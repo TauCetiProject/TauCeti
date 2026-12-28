@@ -75,6 +75,13 @@ theorem IsTrivialRelation.map {F G : ModCat.{w} C} {X : C} {n : ℕ} {Y : Fin n 
   intro j
   rw [← map_relation_sum, hy j]
 
+/-- The zero family gives a trivial relation for any row of morphisms. -/
+@[simp]
+theorem IsTrivialRelation.zero {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j) :
+    F.IsTrivialRelation β (fun _ ↦ 0) :=
+  isTrivialRelation_def.mpr
+    ⟨0, Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, by simp, fun i ↦ i.elim0⟩
+
 /-- The pointwise sum of two trivial relations for the same row is trivial. -/
 theorem IsTrivialRelation.add {X : C} {n : ℕ} {Y : Fin n → C}
     {β : ∀ j, X ⟶ Y j} {y y' : ∀ j, F.obj.obj (op (Y j))}
@@ -120,13 +127,13 @@ theorem flat_iff_of_iso {G : ModCat.{w} C} (e : F ≅ G) : F.Flat ↔ G.Flat :=
 /-- A zero module is flat. -/
 theorem Flat.of_isZero (hF : IsZero F) : F.Flat where
   isTrivialRelation {X n Y} β y _ := by
-    refine isTrivialRelation_def.mpr
-      ⟨0, Fin.elim0, (fun i ↦ i.elim0), (fun i ↦ i.elim0), ?_, fun i ↦ i.elim0⟩
-    intro j
-    rw [Finset.univ_eq_empty, Finset.sum_empty]
+    suffices hy : y = fun _ ↦ 0 by
+      rw [hy]
+      exact IsTrivialRelation.zero β
+    funext j
     simpa only [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, ConcreteCategory.id_apply,
       ObjectProperty.zero_hom, NatTrans.app_zero, AddCommGrpCat.hom_zero,
-      AddMonoidHom.zero_apply] using
+      zero_apply] using
       congrArg (fun f : F ⟶ F ↦ f.hom.app (op (Y j)) (y j)) ((IsZero.iff_id_eq_zero F).mp hF)
 
 /-- Flatness as an object property on the category of modules. -/

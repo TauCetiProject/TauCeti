@@ -41,6 +41,8 @@ its regularity at a point also loses one derivative.
   family is jointly `C^n` when `n + 1 ≤ m`.
 * `ContMDiffAt.deriv_uncurry`: the partial derivative in a scalar parameter of a jointly `C^m`
   function is jointly `C^n` when `n + 1 ≤ m`.
+* `ContMDiffOn.continuousOn_derivWithin_fst`: the within-set partial derivative in a real
+  parameter is jointly continuous when the parameter set has unique derivatives.
 * `TauCeti.continuous_deriv_slice_fst_of_contMDiffAt`: the partial derivative in a scalar
   parameter is continuous along any slice where the family is jointly `C¹`.
 * `TauCeti.continuous_mul_deriv_slice_fst_of_zero_off`: a continuous weight supported on a
@@ -168,6 +170,43 @@ theorem ContMDiffAt.mfderiv_right {f : P → M → N} {p₀ : P × M}
     (fun (p : P × M) (x : M) ↦ f p.1 x) Prod.snd contMDiffAt_snd hmn
 
 end Family
+
+section WithinReal
+
+open Function Set
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
+  {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
+
+/-- A jointly `C¹` function on `s × K` has a continuous partial derivative in the
+real variable within `s`, provided `s` has unique derivatives. -/
+theorem ContMDiffOn.continuousOn_derivWithin_fst {s : Set ℝ} {K : Set M} {ρ : ℝ × M → ℝ}
+    (hρ : ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ) 1 ρ (s ×ˢ K)) (hs : UniqueDiffOn ℝ s) :
+    ContinuousOn (fun p ↦ derivWithin (fun r ↦ ρ (r, p.2)) s p.1) (s ×ˢ K) := by
+  intro p hp
+  let f (q : ℝ × M) (r : ℝ) := ρ (r, q.2)
+  have hmap : ContMDiff ((𝓘(ℝ).prod I).prod 𝓘(ℝ)) (𝓘(ℝ).prod I) 1
+      (fun q : (ℝ × M) × ℝ ↦ (q.2, q.1.2)) :=
+    contMDiff_snd.prodMk (contMDiff_snd.comp contMDiff_fst)
+  have hmaps : MapsTo (fun q : (ℝ × M) × ℝ ↦ (q.2, q.1.2))
+      ((s ×ˢ K) ×ˢ s) (s ×ˢ K) := fun _ hq ↦ ⟨hq.2, hq.1.2⟩
+  have hf : ContMDiffWithinAt ((𝓘(ℝ).prod I).prod 𝓘(ℝ)) 𝓘(ℝ) 1 (uncurry f)
+      ((s ×ˢ K) ×ˢ s) (p, p.1) :=
+    (hρ p hp).comp (p, p.1) (hmap _).contMDiffWithinAt hmaps
+  have h := hf.mfderivWithin_apply (g := Prod.fst) (g₁ := id) (g₂ := fun _ ↦ (1 : ℝ))
+    (m := 0) contMDiffWithinAt_fst contMDiffWithinAt_id contMDiffWithinAt_const
+    (by simp) (mapsTo_id _) hp mapsTo_fst_prod hs.uniqueMDiffOn
+  convert h.continuousWithinAt using 1
+  funext q
+  simp only [id_eq]
+  -- The derivative uses the tangent-fibre instances but the model-space formula uses those
+  -- on ℝ. `erw` unfolds the fibre instances to identify the two model-space coordinates.
+  erw [inTangentCoordinates_model_space (I := 𝓘(ℝ)) (I' := 𝓘(ℝ))]
+  rw [← fderivWithin_derivWithin, mfderivWithin_eq_fderivWithin]
+  rfl
+
+end WithinReal
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]

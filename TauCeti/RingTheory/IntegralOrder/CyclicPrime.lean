@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GroupAlgebra.CyclicPrime
+public import TauCeti.RepresentationTheory.GroupAlgebra.Cyclic.Prime
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 

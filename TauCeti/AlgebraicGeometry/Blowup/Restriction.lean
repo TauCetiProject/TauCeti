@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Restricting a blowup away from its centre
@@ -16,7 +18,10 @@ import TauCeti.AlgebraicGeometry.Restrict
 The blowup of a scheme along an ideal sheaf is an isomorphism over every open disjoint
 from the closed subscheme defined by the ideal. No finite-generation hypothesis is needed.
 This allows blowups with centre in a special fibre to preserve the complementary open,
-including its identification with the generic fibre.
+including its identification with the generic fibre. Fibres outside the centre are subsingletons
+(`subsingleton_preimage_blowupToBase_of_notMem_support`).
+For the blowup at a closed point, every non-closed point with closed image lies over the centre
+(`blowupToBase_vanishingIdeal_closure_singleton_eq_of_not_isClosed`).
 
 The proof uses the affine blowup calculation and the affine charts of relative `Proj`.
 It does not require a global universal property for the blowup.
@@ -95,6 +100,30 @@ instance isIso_blowupToBase_restrict_compl_support :
     IsIso (I.blowupToBase ∣_ I.support.compl) :=
   I.isIso_blowupToBase_restrict_of_disjoint_support disjoint_compl_left
 
+/-- Blowup fibres are subsingletons outside the support of the centre. -/
+theorem subsingleton_preimage_blowupToBase_of_notMem_support
+    {z : X} (hz : z ∉ I.support) : (I.blowupToBase ⁻¹' {z}).Subsingleton :=
+  I.blowupToBase.subsingleton_preimage_singleton_of_mem_isoLocus
+    ((I.blowupToBase.le_isoLocus_iff (U := I.support.compl)).mpr inferInstance hz)
+
+/-- The blowup of a closed point has subsingleton fibres away from that point. -/
+theorem subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne {p z : X}
+    (hp : IsClosed ({p} : Set X)) (hz : z ≠ p) :
+    ((vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase ⁻¹' {z}).Subsingleton := by
+  apply subsingleton_preimage_blowupToBase_of_notMem_support
+  rw [← SetLike.mem_coe, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk, hp.closure_eq]
+  exact hz
+
+/-- A non-closed point of the blowup at a closed point `p` whose image is closed lies over `p`. -/
+theorem blowupToBase_vanishingIdeal_closure_singleton_eq_of_not_isClosed {p : X}
+    (hp : IsClosed ({p} : Set X)) {q : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}
+    (hq : IsClosed ({(vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase q} : Set X))
+    (hqncl : ¬ IsClosed ({q} : Set _)) :
+    (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase q = p := by
+  by_contra hne
+  have hsub := subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne hp hne
+  exact hqncl (hsub.eq_singleton_of_mem rfl ▸ hq.preimage (Scheme.Hom.continuous _))
+
 /-- The blowup map on the complement of the exceptional divisor is an open immersion into the
 base scheme. -/
 theorem isOpenImmersion_compl_support_ι_comp_blowupToBase :
@@ -112,5 +141,21 @@ theorem eq_comp_inv_blowupToBase_restrict_compl_support {Y : Scheme.{u}}
   have H := (isPullback_morphismRestrict I.blowupToBase I.support.compl).flip
   have e := (asIso (I.blowupToBase ∣_ I.support.compl)).eq_comp_inv.mpr (H.lift_snd l g h)
   rw [← H.lift_fst l g h, e, Category.assoc, asIso_inv]
+
+/-- If an ideal sheaf `I` is regular of codimension zero, then the preimage of `V(I)ᶜ` under the
+blowup morphism is all of `Bl_I X`. -/
+theorem preimage_compl_support_blowupToBase_eq_top (hI : I.IsLocallyRegular 0) :
+    I.blowupToBase ⁻¹ᵁ I.support.compl = ⊤ := by
+  refine top_unique fun z _ ↦ ?_
+  by_contra hz
+  have hzS : I.blowupToBase z ∈ I.support := by
+    by_contra h
+    exact hz (I.blowupToBase.mem_preimage.mpr h)
+  obtain ⟨U, hzU, rs, hlen, -, hIU⟩ := (isLocallyRegular_iff.mp hI) (I.blowupToBase z) hzS
+  obtain rfl : rs = [] := List.length_eq_zero_iff.mp hlen
+  have hspan : Ideal.span (Set.range (Fin.elim0 : Fin 0 → Γ(X, U))) = I.ideal U := by
+    rw [← Ideal.ofList_ofFn, List.ofFn_zero, hIU]
+  obtain ⟨i, -⟩ := I.exists_mem_range_affineBlowupι_blowupChart U.property hspan hzU
+  exact i.elim0
 
 end AlgebraicGeometry.Scheme.IdealSheafData

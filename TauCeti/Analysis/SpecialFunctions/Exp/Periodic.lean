@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Algebra.Module.Projective
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # The periods of `exp (π i ·)` and `exp (2 π i ·)`, and branches of the logarithm
@@ -33,12 +35,16 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
-* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`.
+* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`;
+  `Complex.exp_intCast_mul_pi_mul_I`, `Complex.exp_neg_intCast_mul_pi_mul_I`:
+  `exp (±n π i) = (-1) ^ n`.
 * `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is real for real `x`, then
   `x` is an integer `k` and `exp (π x i) = (-1) ^ k`.
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
   integer `k`.
 * `Complex.exp_two_pi_mul_I_mul_eq_one_iff`: `exp (2 π i z) = 1` iff `z` is an integer.
+* `Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff`: `exp (2 π i z) = exp (2 π i w)` iff
+  `z - w` is an integer.
 * `Complex.exp_neg_two_pi_mul_I_mul_add_intCast`: `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for
   an integer `k`.
 * `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_mul_I`: `exp (-2 π i (k + y i)) = exp (2 π y)` for
@@ -49,13 +55,19 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one`: pole-exclusion lemmas
   for `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
+* `Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one`: if
+  `exp (2 π i r) ^ n = 1`, then `n * r` is an integer, including `n = 0`.
+* `Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one`: for
+  `0 ≤ r < 1` and positive `t`, that integer lies in `[0, t)`.
 * `Complex.exp_two_pi_mul_I_mul_zpow_mul_exp`:
   `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
   and arbitrary complex `x`, `y` and `τ`.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal`: `‖exp (2 π i x)‖ = 1` for real `x`.
-* `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
+* `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`;
+  `Complex.norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I`: `‖exp (2 π a t i)‖ = 1` for real `a`, `t`.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq`: `exp (2 π i τ) = exp (π i τ) ^ 2`.
 * `Complex.norm_exp_two_pi_mul_I_mul`: `‖q‖ = exp (-2 π Im τ)` for `q = exp (2 π i τ)`.
+* `Complex.norm_exp_two_pi_mul_I_mul_eq_one_iff`: `‖exp (2 π i τ)‖ = 1` iff `τ` is real.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add`: for real `x` and complex `y`,
   `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x`;
   `Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal` is the case of real `y`, where the
@@ -74,6 +86,10 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `TauCeti.expTwoPiIMulHom`: the exponential `x ↦ exp (2 π i x)` as a homomorphism from `ℂ`
   onto the units of `ℂ`, written additively (`TauCeti.surjective_expTwoPiIMulHom`), with kernel
   `ℤ` (`TauCeti.ker_expTwoPiIMulHom`).
+* `TauCeti.expPiIMulHom`: the homomorphism `z ↦ exp (π i z)`, with period group `2 ℤ`.
+  `TauCeti.exists_expPiIMulHom_eq` lifts a homomorphism from an abelian group with projective
+  underlying ℤ-module. `TauCeti.exists_eq_two_mul_dual` describes homomorphisms killed by
+  `expPiIMulHom` as twice integral ones.
 * `Complex.eq_of_exp_eq_of_abs_im_sub_lt`, `Complex.eq_of_exp_eq_of_norm_sub_lt`: local
   injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
 * `Complex.exp_ne_exp_neg`: an exponential differs from its reciprocal away from `π i ℤ`.
@@ -95,6 +111,14 @@ theorem exp_pi_mul_I_mul_eq_of_sub_eq {a b : ℂ} {m : ℤ} (h : a - b = 2 * m) 
 /-- The sign `(-1) ^ n` as an exponential: `(-1) ^ n = exp (n π i)` for an integer `n`. -/
 theorem neg_one_zpow_eq_exp_intCast_mul_pi_mul_I (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
   rw [exp_intCast_mul, exp_pi_mul_I]
+
+/-- `exp (n π i) = (-1) ^ n` for an integer `n`. -/
+theorem exp_intCast_mul_pi_mul_I (n : ℤ) : cexp (n * π * I) = (-1) ^ n := by
+  rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
+
+/-- `exp (-(n π i)) = (-1) ^ n` for an integer `n`. -/
+theorem exp_neg_intCast_mul_pi_mul_I (n : ℤ) : cexp (-(n * π * I)) = (-1) ^ n := by
+  rw [exp_neg, exp_intCast_mul_pi_mul_I, ← inv_zpow, inv_neg_one]
 
 /-- If `exp (π x i)` is a real number `u` for a real number `x`, then `x` is an integer `k` with
 `(-1) ^ k = u`. -/
@@ -126,6 +150,14 @@ theorem exp_two_pi_mul_I_mul_eq_one_iff {z : ℂ} :
   · obtain ⟨k, hk⟩ := exp_eq_one_iff.mp h
     exact ⟨k, mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination hk)⟩
   · rw [hm, mul_comm (2 * π * I : ℂ), exp_int_mul_two_pi_mul_I]
+
+/-- `exp (2 π i z) = exp (2 π i w)` if and only if `z - w` is an integer: an exponent `r` with
+`exp (2 π i r)` a given nonzero number is determined exactly up to adding an integer. -/
+theorem exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff {z w : ℂ} :
+    cexp (2 * π * I * z) = cexp (2 * π * I * w) ↔ ∃ m : ℤ, z = w + m := by
+  rw [exp_eq_exp_iff_exists_int]
+  refine exists_congr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
+  exact mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination h)
 
 /-- `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for an integer `k`. -/
 @[simp]
@@ -206,6 +238,12 @@ the order of the holonomies `exp (2 π θ i)` of flat lines. -/
 theorem norm_exp_two_pi_mul_ofReal_mul_I (x : ℝ) : ‖cexp (2 * π * x * I)‖ = 1 := by
   rw [mul_right_comm, norm_exp_two_pi_mul_I_mul_ofReal]
 
+/-- `‖exp (2 π a t i)‖ = 1` for real `a` and `t`: the character `t ↦ exp (2 π a t i)` of `ℝ` with
+frequency `a` has values of norm `1`. -/
+theorem norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I (a t : ℝ) :
+    ‖cexp (2 * π * a * t * I)‖ = 1 := by
+  simpa [mul_assoc] using norm_exp_two_pi_mul_ofReal_mul_I (a * t)
+
 /-- `q = exp (2 π i τ)` is the square of `exp (π i τ)`, for every complex `τ`. -/
 theorem exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ) :
     cexp (2 * π * I * τ) = cexp (π * I * τ) ^ 2 := by
@@ -218,6 +256,20 @@ theorem exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ) :
 theorem norm_exp_two_pi_mul_I_mul (τ : ℂ) :
     ‖cexp (2 * π * I * τ)‖ = Real.exp (-(2 * π * τ.im)) := by
   simp [norm_exp]
+
+/-- The polar form of `q = exp (2 π i τ)`: `q = exp (2 π i Re τ) exp (-2 π Im τ)`. -/
+theorem exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im (τ : ℂ) :
+    cexp (2 * π * I * τ) = cexp (2 * π * I * τ.re) * (Real.exp (-(2 * π * τ.im)) : ℝ) := by
+  rw [ofReal_exp, ← exp_add]
+  congr 1
+  conv_lhs => rw [← re_add_im τ]
+  push_cast
+  linear_combination (2 * π * (τ.im : ℂ)) * I_sq
+
+/-- `exp (2 π i τ)` lies on the unit circle exactly when `τ` is real. -/
+theorem norm_exp_two_pi_mul_I_mul_eq_one_iff {τ : ℂ} : ‖cexp (2 * π * I * τ)‖ = 1 ↔ τ.im = 0 := by
+  rw [norm_exp_two_pi_mul_I_mul, Real.exp_eq_one_iff, neg_eq_zero,
+    mul_eq_zero_iff_left (by positivity)]
 
 /-- `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x` for `q = exp (2 π i τ)`, real `x` and
 complex `y` and `τ`. -/
@@ -250,6 +302,31 @@ theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
     cexp (2 * π * I * x) = 1 ↔ ∃ n : ℤ, x = n := by
   rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
   exact_mod_cast Iff.rfl
+
+/-- If the shift exponential has `n`-th power one, then `n * r` has an integral lift.
+This also applies to `n = 0`. -/
+theorem exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (n : ℕ) (r : ℝ)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ n = 1) :
+    ∃ z : ℤ, (n : ℝ) * r = z := by
+  rw [exp_two_pi_mul_I_mul_pow] at h
+  exact (exp_two_pi_mul_I_mul_ofReal_eq_one_iff _).mp (by simpa [mul_assoc] using h)
+
+/-- For the normalized representative `0 ≤ r < 1`, the integral lift lies in the canonical
+residue interval `0 ≤ z < t`. -/
+theorem exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+    (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
+    ∃ z : ℤ, (t : ℝ) * r = z ∧ 0 ≤ z ∧ z < t := by
+  obtain ⟨z, hz⟩ := exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) r h
+  refine ⟨z, hz, ?_, ?_⟩
+  · have hz0 : (0 : ℝ) ≤ z := by
+      rw [← hz]
+      exact mul_nonneg (by positivity) hr0
+    exact_mod_cast hz0
+  · have hzlt : (z : ℝ) < t := by
+      rw [← hz]
+      nlinarith [show (0 : ℝ) < t by positivity]
+    exact_mod_cast hzlt
 
 /-- Off the real axis, `exp (2 π i (x τ + y)) = 1` for real `x` and `y` if and only if `x = 0` and
 `y` is an integer: the imaginary part `x Im τ` of `x τ + y` must vanish. This holds in both the
@@ -344,6 +421,69 @@ theorem ker_expTwoPiIMulHom : expTwoPiIMulHom.ker = AddSubgroup.zmultiples (1 : 
   rw [AddMonoidHom.mem_ker, expTwoPiIMulHom_apply, ofMul_eq_zero, Units.ext_iff,
     Units.val_mk0, Units.val_one, exp_two_pi_mul_I_mul_eq_one_iff, AddSubgroup.mem_zmultiples_iff]
   simp [eq_comm]
+
+open scoped ComplexConjugate
+
+/-- The homomorphism `z ↦ exp(π i z)` from `ℂ` to `ℂˣ`, written additively. -/
+noncomputable def expPiIMulHom : ℂ →+ Additive ℂˣ :=
+  expTwoPiIMulHom.comp (AddMonoidHom.mulLeft (1 / 2 : ℂ))
+
+/-- The value of the half-scaled exponential. -/
+@[simp]
+theorem expPiIMulHom_apply (z : ℂ) :
+    expPiIMulHom z = .ofMul (Units.mk0 (exp (π * I * z)) (exp_ne_zero _)) := by
+  rw [expPiIMulHom, AddMonoidHom.comp_apply, expTwoPiIMulHom_apply]
+  apply Additive.toMul.injective
+  apply Units.ext
+  rw [toMul_ofMul, toMul_ofMul, Units.val_mk0, Units.val_mk0]
+  congr 1
+  rw [AddMonoidHom.coe_mulLeft]
+  ring
+
+/-- Every complex unit is a value of the half-scaled exponential. -/
+theorem expPiIMulHom_surjective : Function.Surjective expPiIMulHom := by
+  refine surjective_expTwoPiIMulHom.comp ?_
+  rw [AddMonoidHom.coe_mulLeft]
+  exact mul_left_surjective₀ (a := (1 / 2 : ℂ)) (by norm_num)
+
+/-- The half-scaled exponential kills exactly the even integers. -/
+theorem expPiIMulHom_eq_zero_iff {z : ℂ} : expPiIMulHom z = 0 ↔ ∃ n : ℤ, z = 2 * n := by
+  rw [expPiIMulHom, AddMonoidHom.comp_apply, ← AddMonoidHom.mem_ker, ker_expTwoPiIMulHom,
+    AddSubgroup.mem_zmultiples_iff]
+  simp only [AddMonoidHom.coe_mulLeft, zsmul_eq_mul, mul_one]
+  exact exists_congr fun n ↦ by rw [one_div, eq_inv_mul_iff_mul_eq₀ two_ne_zero, eq_comm]
+
+/-- The half-scaled exponential sends an integer to the corresponding power of `-1`. -/
+theorem expPiIMulHom_intCast (n : ℤ) : expPiIMulHom n = .ofMul ((-1) ^ n) := by
+  apply Additive.toMul.injective
+  apply Units.ext
+  rw [expPiIMulHom_apply, toMul_ofMul, toMul_ofMul, Units.val_mk0, Units.val_zpow_eq_zpow_val,
+    Units.val_neg, Units.val_one, mul_comm, ← neg_one_zpow_eq_exp_intCast_mul_pi_mul_I]
+
+/-- Conjugating a value of the half-scaled exponential negates the conjugate of its argument. -/
+theorem map_conj_expPiIMulHom (z : ℂ) :
+    Units.map (conjAe : ℂ →* ℂ) (expPiIMulHom z).toMul = (expPiIMulHom (-conj z)).toMul := by
+  apply Units.ext
+  simp [← exp_conj, conjAe_coe]
+
+/-- A homomorphism to `ℂˣ` from an abelian group projective over `ℤ` has a logarithm. -/
+theorem exists_expPiIMulHom_eq {A : Type*} [AddCommGroup A] [Module.Projective ℤ A]
+    (f : A →+ Additive ℂˣ) : ∃ v : A →+ ℂ, ∀ x, expPiIMulHom (v x) = f x := by
+  obtain ⟨v, hv⟩ := Module.projective_lifting_property expPiIMulHom.toIntLinearMap
+    f.toIntLinearMap expPiIMulHom_surjective
+  exact ⟨v.toAddMonoidHom, fun x ↦ LinearMap.congr_fun hv x⟩
+
+/-- A homomorphism to `ℂ` that `expPiIMulHom` kills is twice an integral one. -/
+theorem exists_eq_two_mul_dual {A : Type*} [AddCommGroup A] {v : A →+ ℂ}
+    (h : ∀ x, expPiIMulHom (v x) = 0) : ∃ l : Module.Dual ℤ A, ∀ x, v x = 2 * (l x : ℂ) := by
+  let i : ℤ →ₗ[ℤ] ℂ :=
+    ((AddMonoidHom.mulLeft (2 : ℂ)).comp (Int.castAddHom ℂ)).toIntLinearMap
+  have hi : Function.Injective i :=
+    (mul_right_injective₀ two_ne_zero).comp Int.cast_injective
+  have hf : ∀ x, ∃ n, i n = v.toIntLinearMap x :=
+    fun x ↦ (expPiIMulHom_eq_zero_iff.mp (h x)).imp fun _ hn ↦ hn.symm
+  exact ⟨LinearMap.codRestrictOfInjective v.toIntLinearMap i hi hf,
+    fun x ↦ (LinearMap.codRestrictOfInjective_comp_apply v.toIntLinearMap i hi hf x).symm⟩
 
 end TauCeti
 

@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Order.Atoms
+public import TauCeti.Order.Essential
 
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Order.Minimal
 
 /-!
 # Superfluous elements of a lattice
@@ -17,6 +18,9 @@ import Mathlib.Data.Fintype.Lattice
 An element is superfluous if every element that joins with it to give the top is already the top.
 In a subobject lattice this describes the kernels of essential epimorphisms. The definition and
 the lattice results generalize the superfluous submodule API.
+
+Essential atoms are precisely the least nonzero elements. By order duality, superfluous
+coatoms are precisely the greatest proper elements.
 
 ## Reference
 
@@ -36,6 +40,25 @@ def IsSuperfluous (a : α) : Prop :=
 /-- The defining condition for a superfluous element. -/
 theorem isSuperfluous_iff {a : α} : IsSuperfluous a ↔ ∀ b : α, a ⊔ b = ⊤ → b = ⊤ :=
   (Iff.rfl)
+
+attribute [to_dual existing IsSuperfluous] IsEssential
+attribute [to_dual existing isSuperfluous_iff] isEssential_iff
+
+/-- An essential atom is precisely a least nonzero element. -/
+@[to_dual isGreatest_ne_top_iff_isCoatom_and_isSuperfluous
+  /-- A superfluous coatom is precisely a greatest proper element. -/]
+theorem isLeast_ne_bot_iff_isAtom_and_isEssential {α : Type*} [SemilatticeInf α] [OrderBot α]
+    {a : α} : IsLeast {b | b ≠ ⊥} a ↔ IsAtom a ∧ IsEssential a := by
+  rw [isEssential_iff]
+  constructor
+  · intro h
+    refine ⟨minimal_ne_bot_iff.mp h.minimal, ?_⟩
+    intro b hab
+    by_contra hb
+    exact h.1 ((inf_eq_left.mpr (h.2 hb)).symm.trans hab)
+  · rintro ⟨ha, h⟩
+    exact ⟨ha.ne_bot, fun b hb ↦ ha.not_disjoint_iff_le.mp
+      fun hd ↦ hb (h b (disjoint_iff.mp hd))⟩
 
 /-- If a superfluous element and a second element join to the top, the second is the top. -/
 theorem IsSuperfluous.eq_top_of_sup_eq_top {a b : α} (ha : IsSuperfluous a)

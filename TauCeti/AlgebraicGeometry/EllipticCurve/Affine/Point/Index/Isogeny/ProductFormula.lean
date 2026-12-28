@@ -324,13 +324,7 @@ private theorem finprod_finiteKummerRatio_mul_tamagawaProduct_of_forall_eq
     (h : ∀ v, φ.finiteKummerRatio v = f v * E₂.tamagawaNumberAt v / E₁.tamagawaNumberAt v) :
     (∏ᶠ v : HeightOneSpectrum R, φ.finiteKummerRatio v) * E₁.tamagawaProduct (R := R) =
       (∏ᶠ v : HeightOneSpectrum R, f v) * E₂.tamagawaProduct (R := R) := by
-  have hcast_tam (E : WeierstrassCurve K) [E.IsElliptic] :
-      (E.tamagawaProduct (R := R) : ℚ) =
-        ∏ᶠ v : HeightOneSpectrum R, (E.tamagawaNumberAt v : ℚ) := by
-    rw [E.tamagawaProduct_def]
-    exact MonoidHom.map_finprod (Nat.castRingHom ℚ).toMonoidHom
-      E.hasFiniteMulSupport_tamagawaNumberAt
-  rw [hcast_tam E₁, hcast_tam E₂,
+  rw [← finprod_cast_tamagawaNumberAt (R := R) E₁, ← finprod_cast_tamagawaNumberAt (R := R) E₂,
     ← finprod_mul_distrib (φ.hasFiniteMulSupport_finiteKummerRatio hφK)
       (E₁.hasFiniteMulSupport_tamagawaNumberAt.fun_comp Nat.cast_one),
     ← finprod_mul_distrib hf (E₂.hasFiniteMulSupport_tamagawaNumberAt.fun_comp Nat.cast_one)]

@@ -19,6 +19,9 @@ import TauCeti.Topology.Algebra.Module.DualContinuity
 /-!
 # Module topology in coordinates and presentations
 
+Sets compact in the module topology remain compact in every topology making addition and
+scalar multiplication continuous (`IsCompact.of_moduleTopology`).
+
 The module topology on a module with a basis over a Hausdorff topological semiring is Hausdorff.
 Its basis coordinates give a continuous injection into a product of copies of the scalars; the
 basis may be infinite.
@@ -86,6 +89,15 @@ organizational `ModuleTopology` namespace.
 -/
 
 public section
+
+/-- A set compact in the module topology is compact in any topology for which addition and
+scalar multiplication are continuous. -/
+theorem IsCompact.of_moduleTopology {R M : Type*} [TopologicalSpace R] [Add M] [SMul R M]
+    [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul R M] {s : Set M}
+    (hs : @IsCompact M (moduleTopology R M) s) : IsCompact s := by
+  rw [← Set.image_id s]
+  exact @IsCompact.image M M (moduleTopology R M) _ s id hs
+    (continuous_id_of_le (moduleTopology_le R M))
 
 namespace IsModuleTopology
 

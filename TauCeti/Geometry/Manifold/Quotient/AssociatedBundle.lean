@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Core.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 public import TauCeti.Topology.Covering.AssociatedBundle
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Basic
 
 /-!
@@ -101,6 +102,7 @@ holomorphically trivial exactly when `χ = 1`
 public section
 
 open Bundle Filter Module Set Topology
+open TauCeti.AutomorphicBundles (AutomorphyFactor)
 open scoped Manifold ContDiff
 
 namespace IsQuotientCoveringMap
@@ -262,11 +264,16 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
-  have : MemTrivializationAtlas ((hp.associatedCore ρ).localTriv y) := ⟨⟨y, rfl⟩⟩
-  rw [Trivialization.contMDiffAt_section_iff ((hp.associatedCore ρ).localTriv y)
-      (hp.mem_associatedCore_baseSet_self ρ y),
-    ← hpd.contMDiffAt_comp_iff hm]
-  exact (hp.eventuallyEq_localTriv_associatedSectionEquiv ρ σ y).contMDiffAt_iff
+  -- The associated core is opaque outside its defining module. Transport the smoothness
+  -- instance first so the total space in the automorphy criterion has a manifold structure.
+  have hcore := hp.isContMDiff_associatedCore (IB := IB) (n := m) ρ
+  rw [hp.associatedCore_eq_automorphyCore ρ] at hcore
+  rw [hp.associatedSectionEquiv_coe ρ σ]
+  refine Iff.trans ?_ (hp.contMDiffAt_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
+    (fun _ ↦ by simp [continuous_const]) hpd hm (hcore := hcore) (σ := σ))
+  exact iff_of_eq (congrArg (fun c : VectorBundleCore 𝕜 X F E ↦
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ (⟨x, σ x⟩ : c.TotalSpace)) (p y))
+      (hp.associatedCore_eq_automorphyCore ρ))
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the associated bundle is
 `C^m` exactly when the corresponding equivariant function is `C^m`. -/
@@ -494,7 +501,7 @@ theorem exists_trivialization_baseSet_eq_univ_associatedCore_iff_eq_one [Connect
       e.symm_apply_apply_mk (hx _), e₀,
       ((hp.associatedCore ρ).localTriv y₀).apply_mk_symm hy₀] using
       (congrFun hv' y₀).symm
-  simpa only [hv, MonoidHom.one_apply, Units.val_one, one_apply_eq_self] using hv'G g
+  simpa only [hv, one_apply, Units.val_one, one_apply_eq_self] using hv'G g
 
 /-- If `p` is differentiable with compact connected complex covering manifold `E`, the line
 bundle of a character `χ` over `X` has a global trivialization in its maximal `C^n` atlas,

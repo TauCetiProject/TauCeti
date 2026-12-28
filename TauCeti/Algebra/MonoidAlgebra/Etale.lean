@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.NotReduced
 public import Mathlib.RingTheory.Smooth.Fiber
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.RingTheory.Unramified.Differentials
 
 /-!
 # Étaleness of commutative group algebras
@@ -15,7 +16,8 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 A commutative group algebra is étale when the group order is invertible in the
 base ring. Over a field this condition is also necessary: an étale algebra over a
 field is finite, and torsion of prime order equal to the characteristic produces a
-nonzero nilpotent. Applied to character groups, this detects the infinitesimal
+nonzero nilpotent. For a finite group the same condition decides whether the group
+algebra over a field is reduced. Applied to character groups, this detects the infinitesimal
 structure of finite diagonalizable groups.
 
 ## References
@@ -37,12 +39,6 @@ variable (R G : Type*) [CommRing R] [CommGroup G]
 invertible in the base ring. -/
 theorem formallyUnramified_of_isUnit_card (h : IsUnit (Nat.card G : R)) :
     Algebra.FormallyUnramified R (MonoidAlgebra R G) := by
-  constructor
-  suffices (⊤ : Submodule (MonoidAlgebra R G)
-      (KaehlerDifferential R (MonoidAlgebra R G))) ≤ ⊥ from
-    (subsingleton_iff_forall_eq 0).mpr fun x => this trivial
-  rw [← KaehlerDifferential.span_range_derivation, Submodule.span_le]
-  rintro _ ⟨x, rfl⟩
   let D := KaehlerDifferential.D R (MonoidAlgebra R G)
   have hsingle (g : G) : D (single g 1) = 0 := by
     have hp : (single g (1 : R)) ^ Nat.card G = 1 := by
@@ -52,14 +48,13 @@ theorem formallyUnramified_of_isUnit_card (h : IsUnit (Nat.card G : R)) :
     have hu : IsUnit ((single g (1 : R)) ^ (Nat.card G - 1)) :=
       ((Group.isUnit g).map (MonoidAlgebra.of R G)).pow _
     exact hu.smul_eq_zero.mp (h.smul_eq_zero.mp hd.symm)
-  have hzero (y : MonoidAlgebra R G) : D y = 0 := by
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => exact D.map_zero
-    | add x y hx hy => exact (D.map_add x y).trans (by rw [hx, hy, add_zero])
-    | single g r =>
-      simpa only [smul_single, smul_eq_mul, mul_one] using
-        (D.map_smul r (single g 1)).trans (by rw [hsingle, smul_zero])
-  exact hzero x
+  refine Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr fun y ↦ ?_
+  induction y using MonoidAlgebra.induction_linear with
+  | zero => exact D.map_zero
+  | add x y hx hy => exact (D.map_add x y).trans (by rw [hx, hy, add_zero])
+  | single g r =>
+    simpa only [smul_single, smul_eq_mul, mul_one] using
+      (D.map_smul r (single g 1)).trans (by rw [hsingle, smul_zero])
 
 /-- A commutative group algebra is étale if its group order is invertible in the base ring. This
 includes arbitrary, possibly non-Noetherian, base rings. For an infinite group the order
@@ -90,5 +85,14 @@ theorem etale_iff_isUnit_card (k : Type*) [Field k] :
   by_contra h
   exact not_isReduced_monoidAlgebra_of_not_isUnit_card k G h
     (Algebra.FormallyUnramified.isReduced_of_field k _)
+
+/-- Over a field, the group algebra of a finite commutative group is reduced exactly when the order
+of the group is invertible. -/
+theorem isReduced_iff_isUnit_card (k : Type*) [Field k] [Finite G] :
+    IsReduced (MonoidAlgebra k G) ↔ IsUnit (Nat.card G : k) := by
+  refine ⟨fun h => by_contra fun hu => not_isReduced_monoidAlgebra_of_not_isUnit_card k G hu h,
+    fun h => ?_⟩
+  have := formallyUnramified_of_isUnit_card k G h
+  exact Algebra.FormallyUnramified.isReduced_of_field k _
 
 end TauCeti.MonoidAlgebra

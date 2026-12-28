@@ -6,19 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
-public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
-# Continuous linear alternatization
+# Norm bound of alternatization
 
-Mathlib's `ContinuousMultilinearMap.alternatization` is the signed permutation sum.
-Here it is bundled as a continuous linear map, with its factorial norm bound.
-Its value on alternating maps is given by the factorial identity in
-`TauCeti.Topology.Algebra.Module.Alternating.Basic`. Dividing by the factorial gives a
-retraction onto alternating maps when the factorial is nonzero in the scalar field,
-useful for transporting smoothness from multilinear maps.
+Mathlib's `ContinuousMultilinearMap.alternatization` is the signed permutation sum, bundled as a
+continuous linear map in `ContinuousMultilinearMap.alternatizationL`. Here it gets its factorial
+norm bound (`ContinuousMultilinearMap.norm_alternatization_le`). Dividing the alternatization
+of an alternating map's underlying multilinear map by the arity factorial recovers the original
+map when that factorial is nonzero in the scalar field
+(`ContinuousAlternatingMap.inv_factorial_smul_alternatization` in
+`TauCeti.Topology.Algebra.Module.Alternating.Basic`).
 
-The construction uses Yury Kudryashov's alternatization in
+The bound is for Yury Kudryashov's alternatization in
 `Mathlib.Topology.Algebra.Module.Alternating.Basic`.
 -/
 
@@ -53,34 +53,5 @@ theorem norm_alternatization_le
     _ = _ := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul,
         mul_assoc]
-
-/-- Alternatization, the signed sum over permutations, as a continuous linear map. -/
-def alternatizationCLM :
-    ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) F →L[𝕜] E [⋀^ι]→L[𝕜] F :=
-  LinearMap.mkContinuous
-    { toFun := ContinuousMultilinearMap.alternatization
-      map_add' := map_add _
-      map_smul' := by
-        intro c f
-        ext v
-        simp [ContinuousMultilinearMap.alternatization_apply_apply, Finset.smul_sum,
-          smul_comm c] }
-    (Fintype.card ι).factorial ContinuousMultilinearMap.norm_alternatization_le
-
-/-- The continuous linear alternatization evaluates to Mathlib's signed permutation sum. -/
-@[simp] theorem alternatizationCLM_apply
-    (f : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) F) :
-    alternatizationCLM f = ContinuousMultilinearMap.alternatization f := (rfl)
-
-
-
-/-- Normalized alternatization recovers an alternating map when the arity factorial
-is nonzero in the scalar field. -/
-theorem _root_.ContinuousAlternatingMap.inv_factorial_smul_alternatizationCLM
-    [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
-    ((Fintype.card ι).factorial : 𝕜)⁻¹ • alternatizationCLM φ.toContinuousMultilinearMap = φ := by
-  rw [alternatizationCLM_apply,
-    ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
-    ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
 
 end ContinuousMultilinearMap

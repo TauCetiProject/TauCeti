@@ -140,7 +140,9 @@ theorem eLpNorm_fourierInv_precomp_le {p q : ℝ≥0∞}
     calc ‖φ.comp (m (-ξ))‖ ≤ ‖φ‖ * ‖m (-ξ)‖ := opNorm_comp_le _ _
       _ ≤ ‖φ‖ * max B 0 := by gcongr; exact hξ.trans (le_max_left B 0)
       _ = max B 0 * ‖φ‖ := mul_comm _ _
-  apply eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap hq ham hab (C := C) ?_ hv hvq
+  apply eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap hq (isFourierSymbol_iff.mpr
+    ⟨⟨_, hab⟩, fun x ↦ (ContinuousLinearMap.apply ℂ _ x).continuous.comp_aestronglyMeasurable ham⟩)
+    (C := C) ?_ hv hvq
   intro s
   have hs := eLpNorm_fourierInv_precomp_fourier_le (q := q) hp hm hb hT (𝓕⁻ s)
   have hF : 𝓕 ((𝓕⁻ s : 𝓢(V, StrongDual ℂ Y)) : V → StrongDual ℂ Y) = s := by

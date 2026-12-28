@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.Icc
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Basic
 public import TauCeti.Geometry.Polygon.Inscribed
 

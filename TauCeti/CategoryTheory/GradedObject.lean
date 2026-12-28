@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Abelian.Transfer
 public import Mathlib.CategoryTheory.GradedObject.Single
 public import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Preadditive.Pi
 
 /-!
 # Additive structures on graded objects
@@ -23,7 +24,8 @@ and scaled componentwise (`CategoryTheory.GradedObject.add_apply`,
 `CategoryTheory.GradedObject.smul_apply`).
 It also records that the canonical reindexing and shift functors are additive and linear, that
 evaluation in a single degree preserves finite limits and colimits, so that a short exact sequence
-of graded objects is short exact in every degree, and that totalizing a graded object,
+of graded objects is short exact in every degree, that graded objects have the colimits that `C`
+has (`TauCeti.gradedObjectHasColimitsOfShape`), and that totalizing a graded object,
 `X ↦ ∐ᵢ Xᵢ`, is left adjoint to the constant graded object
 (`TauCeti.gradedObjectTotalAdjunction`), and is the colimit functor of the corresponding discrete
 diagram (`TauCeti.gradedObjectTotalIso`). Totalizing is therefore additive and preserves all
@@ -32,6 +34,9 @@ it is an exact functor. The total object of an object placed in a single degree 
 (`TauCeti.gradedObjectTotalSingleIso`). A scalar `r` with `r • 𝟙 = 0` on each summand
 of a coproduct `X.mapObj p i` also kills the coproduct
 (`CategoryTheory.GradedObject.smul_id_mapObj_eq_zero`).
+
+The functor `CategoryTheory.GradedObject.characterShift` pulls back along right subtraction.
+The comparisons `characterShiftZero` and `characterShiftAdd` act by transport in each degree.
 
 Mathlib provides the category of graded objects and its grading shift, but not these
 structures. They are what homological algebra needs: `Ext` groups, and hence the graded
@@ -51,22 +56,10 @@ variable {C : Type u} [Category.{v} C]
 
 namespace TauCeti
 
-/-- Pointwise addition of morphisms of graded objects. -/
-instance gradedObjectHomAdd (β : Type w) [Preadditive C] (X Y : GradedObject β C) :
-    Add (X ⟶ Y) :=
-  ⟨fun f g i => f i + g i⟩
-
-/-- Pointwise negation of morphisms of graded objects. -/
-instance gradedObjectHomNeg (β : Type w) [Preadditive C] (X Y : GradedObject β C) :
-    Neg (X ⟶ Y) :=
-  ⟨fun f i => -f i⟩
-
 /-- The pointwise preadditive structure on Mathlib's category of graded objects. -/
 instance gradedObjectPreadditive (β : Type w) [Preadditive C] :
-    Preadditive (GradedObject β C) where
-  homGroup X Y := inferInstanceAs (AddCommGroup (∀ i, X i ⟶ Y i))
-  add_comp := by intros; funext i; apply add_comp
-  comp_add := by intros; funext i; apply comp_add
+    Preadditive (GradedObject β C) :=
+  inferInstanceAs (Preadditive (∀ _ : β, C))
 
 /-- The pointwise linear structure on Mathlib's category of graded objects. -/
 instance gradedObjectLinear (β : Type w) (R : Type t) [Semiring R] [Preadditive C] [Linear R C] :
@@ -120,6 +113,73 @@ theorem smul_id_mapObj_eq_zero {β : Type w} {γ : Type*} {R : Type*} [Semiring 
     rw [Linear.comp_smul, Category.comp_id, comp_zero,
       ← Category.id_comp (X.ιMapObj p j i hj), ← Linear.smul_comp, h j hj, zero_comp]
 
+section CharacterShift
+
+variable {M : Type w}
+
+section
+
+variable [Sub M]
+
+/-- Pullback along subtraction of the character weight. -/
+-- The map formula compares morphisms with reindexed sources and targets. Its type needs
+-- the component objects to agree definitionally, as in Mathlib `GradedObject.comap`.
+abbrev characterShift (C : Type*) [Category* C] (m : M) : GradedObject M C ⥤ GradedObject M C :=
+  comap C (· - m)
+
+/-- The component in degree `n` comes from degree `n - m`. -/
+@[simp]
+lemma characterShift_obj_apply (m : M) (X : GradedObject M C) (n : M) :
+    (characterShift C m).obj X n = X (n - m) := (rfl)
+
+/-- The map in degree `n` is the original map in degree `n - m`. -/
+@[simp]
+lemma characterShift_map_apply (m : M) {X Y : GradedObject M C} (f : X ⟶ Y) (n : M) :
+    (characterShift C m).map f n = f (n - m) := (rfl)
+
+end
+
+/-- The zero weight acts by the identity. -/
+def characterShiftZero (C : Type*) [Category* C] (M : Type*) [SubNegZeroMonoid M] :
+    characterShift C (0 : M) ≅ 𝟭 (GradedObject M C) :=
+  comapEq C (f := (· - (0 : M))) (g := id) (funext sub_zero)
+
+/-- The forward map of `characterShiftZero` transports the component in degree `n`. -/
+@[simp]
+lemma characterShiftZero_hom_app_apply [SubNegZeroMonoid M]
+    (X : GradedObject M C) (n : M) :
+    (characterShiftZero C M).hom.app X n =
+      eqToHom (congrArg X (sub_zero n)) := (rfl)
+
+/-- The inverse map of `characterShiftZero` transports the component in degree `n`. -/
+@[simp]
+lemma characterShiftZero_inv_app_apply [SubNegZeroMonoid M]
+    (X : GradedObject M C) (n : M) :
+    (characterShiftZero C M).inv.app X n =
+      eqToHom (congrArg X ((sub_zero n).symm)) := (rfl)
+
+/-- Acting first by `m` and then by `k` shifts by the sum of the weights. -/
+def characterShiftAdd [SubtractionMonoid M] (C : Type*) [Category* C] (m k : M) :
+    characterShift C m ⋙ characterShift C k ≅ characterShift C (m + k) :=
+  comapEq C (f := fun n => n - k - m) (g := (· - (m + k)))
+    (funext fun n => (sub_add_eq_sub_sub_swap n m k).symm)
+
+/-- The forward map of `characterShiftAdd` transports the component in degree `n`. -/
+@[simp]
+lemma characterShiftAdd_hom_app_apply [SubtractionMonoid M] (m k : M)
+    (X : GradedObject M C) (n : M) :
+    (characterShiftAdd C m k).hom.app X n =
+      eqToHom (congrArg X ((sub_add_eq_sub_sub_swap n m k).symm)) := (rfl)
+
+/-- The inverse map of `characterShiftAdd` transports the component in degree `n`. -/
+@[simp]
+lemma characterShiftAdd_inv_app_apply [SubtractionMonoid M] (m k : M)
+    (X : GradedObject M C) (n : M) :
+    (characterShiftAdd C m k).inv.app X n =
+      eqToHom (congrArg X (sub_add_eq_sub_sub_swap n m k)) := (rfl)
+
+end CharacterShift
+
 end CategoryTheory.GradedObject
 
 namespace TauCeti
@@ -166,29 +226,32 @@ instance gradedObjectHasFiniteLimits (β : Type w) [HasFiniteLimits C] :
     HasFiniteLimits (GradedObject β C) :=
   ⟨fun _ => Adjunction.hasLimitsOfShape_of_equivalence (piEquivalenceFunctorDiscrete β C).functor⟩
 
-/-- The projection `GradedObject.eval b` is evaluation at `⟨b⟩` under the equivalence of graded
-objects with functors out of the discrete category. -/
-private def gradedObjectEvalIso (β : Type w) (b : β) :
-    (piEquivalenceFunctorDiscrete β C).functor ⋙ (evaluation _ C).obj ⟨b⟩ ≅
-      GradedObject.eval b :=
-  -- Both functors send `X` to `X b` and `f` to `f b`, by their definitions.
-  Iso.refl _
+/-- Graded objects have the colimits of a given shape that exist in the underlying category. -/
+instance gradedObjectHasColimitsOfShape (β : Type w) (J : Type*) [Category* J]
+    [HasColimitsOfShape J C] : HasColimitsOfShape J (GradedObject β C) :=
+  Adjunction.hasColimitsOfShape_of_equivalence (piEquivalenceFunctorDiscrete β C).functor
+
+/-- Graded objects in a category with coproducts have coproducts. -/
+instance gradedObjectHasCoproducts (β : Type w) [HasCoproducts.{w₁} C] :
+    HasCoproducts.{w₁} (GradedObject β C) where
 
 /-- Finite limits of graded objects are computed pointwise. -/
 instance gradedObjectEvalPreservesFiniteLimits [HasFiniteLimits C] (β : Type w) (b : β) :
     PreservesFiniteLimits (GradedObject.eval (C := C) b) :=
-  preservesFiniteLimits_of_natIso (gradedObjectEvalIso β b)
+  -- `GradedObject.eval b` and `Pi.eval _ b` agree by unfolding (both send `X` to `X b` and `f` to
+  -- `f b`); Mathlib identifies the latter with evaluation at `⟨b⟩` under the equivalence of
+  -- graded objects with functors out of the discrete category. The same holds below.
+  preservesFiniteLimits_of_natIso (piEquivalenceFunctorDiscreteCompEvaluationIso C b)
 
 /-- Finite colimits of graded objects are computed pointwise. -/
 instance gradedObjectEvalPreservesFiniteColimits [HasFiniteColimits C] (β : Type w) (b : β) :
     PreservesFiniteColimits (GradedObject.eval (C := C) b) :=
-  preservesFiniteColimits_of_natIso (gradedObjectEvalIso β b)
+  preservesFiniteColimits_of_natIso (piEquivalenceFunctorDiscreteCompEvaluationIso C b)
 
 /-- The pointwise abelian structure on Mathlib's category of graded objects. -/
 noncomputable instance gradedObjectAbelian (β : Type w) [Abelian C] :
-    Abelian (GradedObject β C) := by
-  let _ : Preadditive (β → C) := gradedObjectPreadditive β
-  exact abelianOfEquivalence (piEquivalenceFunctorDiscrete β C).functor
+    Abelian (GradedObject β C) :=
+  abelianOfEquivalence (piEquivalenceFunctorDiscrete β C).functor
 
 /-- **Totalizing a graded object is left adjoint to the constant graded object**: morphisms
 `∐ᵢ Xᵢ ⟶ Y` correspond to families of morphisms `Xᵢ ⟶ Y`. -/
@@ -212,8 +275,7 @@ noncomputable def gradedObjectTotalIso (β : Type) (C : Type u) [Category.{v} C]
 object functor. -/
 instance gradedObjectTotalAdditive (β : Type) (C : Type u) [Category.{v} C] [Preadditive C]
     [HasCoproducts.{0} C] : (GradedObject.total β C).Additive :=
-  let _ : Preadditive (β → C) := gradedObjectPreadditive β
-  have : (Functor.pi' fun _ : β ↦ 𝟭 C).Additive := ⟨rfl⟩
+  have : (Functor.pi' fun _ : β ↦ 𝟭 C).Additive := Pi.additive_pi' _
   (gradedObjectTotalAdjunction β C).left_adjoint_additive
 
 /-- Totalizing a graded object preserves all colimits, being a left adjoint. -/

@@ -67,14 +67,6 @@ theorem hasIntegral_GP_iff_Henstock_of_unique {ι E F : Type*} [Fintype ι] [Uni
       simp
     · simp
 
-/-- In dimension one the `GP` and Henstock integrals coincide. This is the interval-coordinate
-specialization used by the Henstock FTC. -/
-theorem hasIntegral_GP_iff_Henstock_fin_one {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {I : Box (Fin 1)} {f : (Fin 1 → ℝ) → E}
-    {vol : Fin 1 →ᵇᵃ E →L[ℝ] F} {y : F} :
-    HasIntegral I IntegrationParams.GP f vol y ↔
-      HasIntegral I IntegrationParams.Henstock f vol y := hasIntegral_GP_iff_Henstock_of_unique
-
 /-- Henstock–Kurzweil FTC for continuous Banach-valued primitives, with a countable exceptional
 set. There is no integrability or boundedness requirement on the derivative; its values on the
 exceptional set do not affect the integral. -/
@@ -85,7 +77,7 @@ private theorem hasIntegral_Henstock_of_hasDerivWithinAt_off_countable_of_comple
     (hd : ∀ x ∈ Icc a b \ s, HasDerivWithinAt f (f' x) (Icc a b) x) :
     HasIntegral (intervalBox a b hab) IntegrationParams.Henstock
       (fun x ↦ f' (x 0)) BoxAdditiveMap.volume (f b - f a) := by
-  apply hasIntegral_GP_iff_Henstock_fin_one.mp
+  apply hasIntegral_GP_iff_Henstock_of_unique.mp
   have hmap : MapsTo (fun x : Fin 1 → ℝ ↦ x 0) (Box.Icc (intervalBox a b hab)) (Icc a b) := by
     intro x hx
     exact mem_Icc_intervalBox.mp hx

@@ -39,9 +39,12 @@ polynomial congruent to `X ^ d` modulo an ideal of small elements.
 
 Applied to the equation of integrality mapped into an `R`-algebra, the root bound shows that such
 an `f` which is at most `1` on the image of `R` is at most `1` on every element integral over `R`
-(`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`). This is the common argument behind
-the bounds for nonarchimedean absolute values (`AbsoluteValue.apply_le_one_of_isIntegral`) and
-for power-multiplicative ultrametric seminorms (`IsUltrametricDist.norm_le_one_of_isIntegral`).
+(`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le`). This is the common argument
+behind the bounds for power-multiplicative ultrametric seminorms
+(`IsUltrametricDist.norm_le_one_of_isIntegral`). Mathlib's
+`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul` is the case of bundled ring seminorms with
+values in a strictly ordered semiring, and Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral`
+the case of absolute values.
 
 For real-valued `f` with `f 0 = 0`, taking `(d - i)`-th roots gives the root bound
 `Polynomial.Monic.apply_le_iSup_apply_coeff_rpow_of_eval_eq_zero` over every ring, in
@@ -169,10 +172,14 @@ variable {R F Γ : Type*} [CommRing R] [Ring F] [Algebra R F] [MonoidWithZero Γ
 seminorm, which is at most `1` on the image of `R` is at most `1` on every element integral
 over `R`.
 
+Unlike Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`, `f` is an unbundled
+function into a linearly ordered monoid with zero, such as a valuation, with nonnegativity and
+submultiplicativity as hypotheses.
+
 This is the forward implication of Mathlib's `Valuation.Integers.isIntegral_iff_v_le_one` for
 such functions, and the proof follows it: a coefficient `aᵢ` of the equation of integrality has
 `f x ^ (d - i) ≤ f aᵢ ≤ 1`. -/
-theorem apply_le_one_of_isIntegral_of_isPowMul (hf_na : IsNonarchimedean f)
+theorem apply_le_one_of_isIntegral_of_isPowMul_of_mul_le (hf_na : IsNonarchimedean f)
     (hf_nn : ∀ a, 0 ≤ f a) (hf_mul : ∀ a b, f (a * b) ≤ f a * f b) (hf_pm : IsPowMul f)
     (h : ∀ r : R, f (algebraMap R F r) ≤ 1) {x : F} (hx : IsIntegral R x) : f x ≤ 1 := by
   by_contra! hx1

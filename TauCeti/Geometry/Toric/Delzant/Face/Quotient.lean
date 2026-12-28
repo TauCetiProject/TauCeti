@@ -62,6 +62,12 @@ is the only active facet of the quotient presentation.
   in `s`, a nonempty face is cut out by the facets meeting it.
 * `TauCeti.Toric.facetFace_eq_image_facetPolyhedron`: the face is the translate of the polyhedron
   of the quotient presentation.
+* `TauCeti.Toric.preimage_facetFace_eq_facetPolyhedron`: that polyhedron is the set of covectors
+  `y` with `x₀ + y ∘ g` on the face; this needs no condition on the kernel of `g`.
+* `TauCeti.Toric.range_eq_facetPolyhedron_of_add_comp_eq`: a map `ν` with `x₀ + ν ∘ g` onto the
+  face, for surjective `g`, maps onto that polyhedron.
+* `TauCeti.Toric.image_val_preimage_activeSet`: at a point of the face, the facets meeting the face
+  through it are the facets of `Δ` through it outside `s`.
 * `TauCeti.Toric.IsDelzant.isDelzant_face`: a nonempty face of a Delzant polytope is a Delzant
   polytope for the quotient lattice.
 * `TauCeti.Toric.IsDelzant.isIntegralLattice_face`: the quotient lattice map is an
@@ -141,6 +147,43 @@ private theorem map_eq_zero_of_ker_eq_span
   fun _ hj ↦ LinearMap.mem_ker.1
     ((ker_toIntLinearMap_eq_span hf).ge (Submodule.subset_span (mem_image_of_mem u hj)))
 
+/-- **The face polyhedron of the quotient presentation.** Let `f : N →+ N'` kill the normals in
+`s`, and let `g : V →L[ℝ] V'` satisfy `g ∘ i = i' ∘ f`. For a nonempty face `F_s` and a point `x₀`
+on the facets in `s`, the covectors `y` of `V'` with `x₀ + y ∘ g ∈ F_s` form the polyhedron with
+normals `f (u m)` and support constants `c m - ⟨x₀, u m⟩`, for the facets `m ∉ s` meeting `F_s`. -/
+theorem preimage_facetFace_eq_facetPolyhedron [Finite ι] (hfg : ∀ n, g (i n) = i' (f n))
+    (hf : ∀ j ∈ s, f (u j) = 0) (hs : (facetFace i u c s).Nonempty)
+    (hx₀ : ∀ j ∈ s, x₀ (i (u j)) = c j) :
+    (fun y : StrongDual ℝ V' ↦ x₀ + y.comp g) ⁻¹' facetFace i u c s =
+      facetPolyhedron i' (fun m : faceFacets i u c s ↦ f (u m)) fun m ↦ c m - x₀ (i (u m)) := by
+  rw [facetFace_eq_setOf_faceFacets hs]
+  ext y
+  simp only [mem_preimage, mem_ofPred_eq, mem_facetPolyhedron, Subtype.forall, add_apply,
+    ContinuousLinearMap.comp_apply, hfg]
+  refine ⟨fun h m hm ↦ by linarith [h.2 m hm], fun h ↦ ⟨fun j hj ↦ by simp [hf j hj, hx₀ j hj],
+    fun m hm ↦ by linarith [h m hm]⟩⟩
+
+/-- **Maps onto a face, read in the quotient presentation.** Let `f : N →+ N'` kill the normals
+in `s`, let `g : V →L[ℝ] V'` be surjective with `g ∘ i = i' ∘ f`, and let `x₀` lie on the facets
+in `s` of a nonempty face `F_s`. If two maps `μ : Z → V*` and `ν : Z → V'*` satisfy
+`μ z = x₀ + ν z ∘ g` and `μ` has image `F_s`, then `ν` has image the polyhedron with normals
+`f (u m)` and support constants `c m - ⟨x₀, u m⟩`, for the facets `m ∉ s` meeting `F_s`. -/
+theorem range_eq_facetPolyhedron_of_add_comp_eq [Finite ι] {Z : Type*} {μ : Z → StrongDual ℝ V}
+    {ν : Z → StrongDual ℝ V'} (hg : Function.Surjective g) (hfg : ∀ n, g (i n) = i' (f n))
+    (hf : ∀ j ∈ s, f (u j) = 0) (hs : (facetFace i u c s).Nonempty)
+    (hx₀ : ∀ j ∈ s, x₀ (i (u j)) = c j) (hμ : range μ = facetFace i u c s)
+    (hνμ : ∀ z, x₀ + (ν z).comp g = μ z) :
+    range ν =
+      facetPolyhedron i' (fun m : faceFacets i u c s ↦ f (u m)) fun m ↦ c m - x₀ (i (u m)) := by
+  rw [← preimage_facetFace_eq_facetPolyhedron hfg hf hs hx₀, ← hμ]
+  ext y
+  refine ⟨?_, fun ⟨z, hz⟩ ↦ ⟨z, ContinuousLinearMap.ext fun w ↦ ?_⟩⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨z, (hνμ z).symm⟩
+  · -- `ν z` and `y` agree after composing with the surjection `g`.
+    obtain ⟨v, rfl⟩ := hg w
+    exact DFunLike.congr_fun (add_left_cancel ((hνμ z).trans hz)) v
+
 /-- **A face as a polyhedron of the quotient.** Let `f : N →+ N'` kill the normals in `s`, and
 let `g : V →L[ℝ] V'` map to a finite-dimensional space, with kernel inside the span of the
 normals `i (u j)`, `j ∈ s`, and `g ∘ i = i' ∘ f`. For a nonempty face `F_s` and a point `x₀` on
@@ -153,30 +196,24 @@ theorem facetFace_eq_image_facetPolyhedron [Finite ι] [FiniteDimensional ℝ V'
     (hs : (facetFace i u c s).Nonempty) (hx₀ : ∀ j ∈ s, x₀ (i (u j)) = c j) :
     facetFace i u c s = (fun y : StrongDual ℝ V' ↦ x₀ + y.comp g) ''
       facetPolyhedron i' (fun m : faceFacets i u c s ↦ f (u m)) fun m ↦ c m - x₀ (i (u m)) := by
-  rw [facetFace_eq_setOf_faceFacets hs]
-  ext x
-  simp only [mem_ofPred_eq, mem_image, mem_facetPolyhedron, Subtype.forall]
-  constructor
-  · rintro ⟨hxs, hxF⟩
-    -- The covector `x - x₀` kills the kernel of `g`, so it factors through `g`.
-    have hker : (x - x₀).toLinearMap ∈ (LinearMap.ker g.toLinearMap).dualAnnihilator := by
-      refine (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ LinearMap.mem_ker.1 <|
-        (Submodule.span_le (p := LinearMap.ker (x - x₀).toLinearMap)).2 ?_ (hg hv)
-      rintro _ ⟨j, hj, rfl⟩
-      simp [hxs j hj, hx₀ j hj]
-    rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hker
-    obtain ⟨y, hy⟩ := hker
-    have hyg (v : V) : y (g v) = (x - x₀) v := LinearMap.congr_fun hy v
-    refine ⟨LinearMap.toContinuousLinearMap y, fun m hm ↦ ?_, ?_⟩
-    · simp only [LinearMap.coe_toContinuousLinearMap', ← hfg, hyg]
-      simpa using hxF m hm
-    · ext v
-      simp [hyg]
-  · rintro ⟨y, hy, rfl⟩
-    refine ⟨fun j hj ↦ by simp [hfg, hf j hj, hx₀ j hj], fun m hm ↦ ?_⟩
-    have := hy m hm
-    simp only [add_apply, ContinuousLinearMap.comp_apply, hfg]
-    linarith
+  refine Subset.antisymm (fun x hx ↦ ?_)
+    (image_subset_iff.2 (preimage_facetFace_eq_facetPolyhedron hfg hf hs hx₀).ge)
+  rw [facetFace_eq_setOf_faceFacets hs] at hx
+  obtain ⟨hxs, hxF⟩ := hx
+  -- The covector `x - x₀` kills the kernel of `g`, so it factors through `g`.
+  have hker : (x - x₀).toLinearMap ∈ (LinearMap.ker g.toLinearMap).dualAnnihilator := by
+    refine (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ LinearMap.mem_ker.1 <|
+      (Submodule.span_le (p := LinearMap.ker (x - x₀).toLinearMap)).2 ?_ (hg hv)
+    rintro _ ⟨j, hj, rfl⟩
+    simp [hxs j hj, hx₀ j hj]
+  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hker
+  obtain ⟨y, hy⟩ := hker
+  have hyg (v : V) : y (g v) = (x - x₀) v := LinearMap.congr_fun hy v
+  refine ⟨LinearMap.toContinuousLinearMap y, mem_facetPolyhedron.2 fun m ↦ ?_, ?_⟩
+  · simp only [LinearMap.coe_toContinuousLinearMap', ← hfg, hyg]
+    simpa using hxF m m.property
+  · ext v
+    simp [hyg]
 
 /-- The facets of the quotient presentation active at `y` are the facets outside `s` meeting `F_s`
 that are active at `x₀ + y ∘ g` for the presentation of `Δ`. -/
@@ -189,21 +226,16 @@ theorem activeSet_facetPairing_face (hfg : ∀ n, g (i n) = i' (f n)) (y : Stron
     ContinuousLinearMap.comp_apply, hfg]
   constructor <;> intro h <;> linarith
 
-/-- The face `F_s` lies in the affine subspace through `x₀` of the covectors `x₀ + y ∘ g`: so
-`y ↦ x₀ + y ∘ g` maps the quotient polyhedron bijectively onto `F_s`, and the quotient polyhedron
-is the preimage of `F_s`. -/
-private theorem facetPolyhedron_face_eq_preimage [Finite ι] [FiniteDimensional ℝ V']
-    (hfg : ∀ n, g (i n) = i' (f n)) (hf : ∀ j ∈ s, f (u j) = 0)
-    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun j ↦ i (u j)) '' s))
-    (hgs : Function.Surjective g) (hs : (facetFace i u c s).Nonempty)
-    (hx₀ : ∀ j ∈ s, x₀ (i (u j)) = c j) :
-    facetPolyhedron i' (fun m : faceFacets i u c s ↦ f (u m)) (fun m ↦ c m - x₀ (i (u m))) =
-      (fun y : StrongDual ℝ V' ↦ x₀ + y.comp g) ⁻¹' facetFace i u c s := by
-  rw [facetFace_eq_image_facetPolyhedron hfg hf hg hs hx₀]
-  exact (((add_right_injective x₀).comp fun _ _ ↦
-    (ContinuousLinearMap.cancel_right hgs).1).preimage_image _).symm
-
 end LatticeMap
+
+/-- At a point `x` of `F_s`, the facets meeting `F_s` that pass through `x`, read as facets of `Δ`,
+are the facets of `Δ` through `x` outside `s`. -/
+theorem image_val_preimage_activeSet (hx : x ∈ facetFace i u c s) :
+    Subtype.val '' (Subtype.val ⁻¹' activeSet (facetPairing i u) c x : Set (faceFacets i u c s)) =
+      activeSet (facetPairing i u) c x \ s := by
+  rw [image_preimage_eq_inter_range, Subtype.range_coe]
+  exact Subset.antisymm (fun _ hm ↦ ⟨hm.1, notMem_of_mem_faceFacets hm.2⟩)
+    fun _ hm ↦ ⟨hm.1, mem_faceFacets_of_mem_activeSet hx hm.1 hm.2⟩
 
 /-! ### The face of a Delzant polytope is Delzant -/
 
@@ -217,7 +249,6 @@ bounded: it is the preimage of the compact face under the closed embedding `y �
 private theorem isBounded_face [Finite ι] [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
     (hΔ : IsDelzant i u c)
     (hfg : ∀ n, g (i n) = i' (f n)) (hf : ∀ j ∈ s, f (u j) = 0)
-    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun j ↦ i (u j)) '' s))
     (hgs : Function.Surjective g) (hs : (facetFace i u c s).Nonempty)
     (hx₀ : ∀ j ∈ s, x₀ (i (u j)) = c j) :
     Bornology.IsBounded (facetPolyhedron i' (fun m : faceFacets i u c s ↦ f (u m))
@@ -229,15 +260,8 @@ private theorem isBounded_face [Finite ι] [FiniteDimensional ℝ V] [FiniteDime
     (Homeomorph.addLeft x₀).isClosedEmbedding.comp (LinearMap.isClosedEmbedding_of_injective hL)
   have hF : IsCompact (facetFace i u c s) :=
     hΔ.isCompact.of_isClosed_subset (isClosed_facetFace s) (facetFace_subset_facetPolyhedron s)
-  rw [facetPolyhedron_face_eq_preimage hfg hf hg hgs hs hx₀]
+  rw [← preimage_facetFace_eq_facetPolyhedron hfg hf hs hx₀]
   exact (hemb.isCompact_preimage hF).isBounded
-
-/-- At a point `x` of `F_s`, the facets meeting `F_s` that pass through `x` are the facets of `Δ`
-through `x` outside `s`. -/
-private theorem activeSet_inter_faceFacets (hx : x ∈ facetFace i u c s) :
-    activeSet (facetPairing i u) c x ∩ faceFacets i u c s = activeSet (facetPairing i u) c x \ s :=
-  Subset.antisymm (fun _ hm ↦ ⟨hm.1, notMem_of_mem_faceFacets hm.2⟩)
-    fun _ hm ↦ ⟨hm.1, mem_faceFacets_of_mem_activeSet hx hm.1 hm.2⟩
 
 /-- **Vertices of the quotient presentation.** A vertex `y` of the quotient presentation of a
 nonempty face `F_s` of a Delzant polytope gives the vertex `x₀ + y ∘ g` of `Δ`, and the normals of
@@ -263,8 +287,7 @@ private theorem isSmoothVertex_face [Finite ι] [FiniteDimensional ℝ V'] (hΔ 
   -- The facets of `F_s` through `y` are the facets of `Δ` through `x` outside `s`.
   have hT : Subtype.val '' activeSet (facetPairing i' fun m : faceFacets i u c s ↦ f (u m))
       (fun m ↦ c m - x₀ (i (u m))) y = activeSet (facetPairing i u) c x \ s := by
-    rw [activeSet_facetPairing_face hfg, image_preimage_eq_inter_range, Subtype.range_coe,
-      activeSet_inter_faceFacets hxF]
+    rw [activeSet_facetPairing_face hfg, image_val_preimage_activeSet hxF]
   -- The point `x` is a vertex of `Δ`: its active normals and the kernel of `g` span `V`.
   have hxv : x ∈ (facetPolyhedron i u c).extremePoints ℝ := by
     refine mem_extremePoints_facetPolyhedron_iff_span_eq_top.2 ⟨(mem_facetFace.1 hxF).1, ?_⟩
@@ -304,7 +327,7 @@ theorem isDelzant_face [Finite ι] (hΔ : IsDelzant i u c) (hi : IsIntegralLatti
   have := hi.finiteDimensional
   have : FiniteDimensional ℝ V' := Module.Finite.of_surjective g.toLinearMap hgs
   have hf₀ := map_eq_zero_of_ker_eq_span hf
-  refine ⟨isBounded_face hΔ hfg hf₀ hg hgs hs hx₀,
+  refine ⟨isBounded_face hΔ hfg hf₀ hgs hs hx₀,
     fun y hy ↦ isSmoothVertex_face hΔ hi hfg hf hfs hg hs hx₀ hy, fun m ↦ ?_⟩
   -- A facet `m ∉ s` meeting `F_s` has a point on exactly the facets `s ∪ {m}` of `Δ`, whose
   -- active facets in the quotient presentation are `{m}`.

@@ -50,25 +50,21 @@ public section
 
 open CategoryTheory Limits MonoidalCategory MonoidalClosed
 
-namespace TauCeti
-
 universe u
 
 noncomputable section
 
 variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+  {R : Sheaf J CommRingCat.{u}}
 
-namespace SheafOfModules
+namespace TauCeti.SheafOfModules
 
 open _root_.SheafOfModules
 
-variable {R : Sheaf J CommRingCat.{u}} (I : Type u) [Finite I]
+section Pairing
 
-variable {I}
+variable (I : Type u) [Finite I]
 
-variable (I) in
 /-- The free sheaf of modules on a finite type is self-dual: the evaluation pairs the basis
 sections `ιFree i` and `ιFree j` to `δᵢⱼ`, and the coevaluation is `∑ i, ιFree i ⊗ ιFree i`. -/
 instance exactPairingFree :
@@ -76,16 +72,16 @@ instance exactPairingFree :
   have := Fintype.ofFinite I
   exactPairingCongr (biproductIsoFree I).symm (biproductIsoFree I).symm
 
+variable {I}
+
 /-- The evaluation of `free I` is the evaluation of the biproduct of copies of the unit,
 transported along `biproductIsoFree`. -/
 private theorem evaluation_free_eq :
     ε_ (free (R := ringCatSheaf R) I) (free I) =
       ((biproductIsoFree I).inv ⊗ₘ (biproductIsoFree I).inv) ≫
         ε_ (⨁ fun _ : I ↦ 𝟙_ (SheafOfModules.{u} (ringCatSheaf R))) (⨁ fun _ ↦ 𝟙_ _) := by
-  -- The evaluation of `exactPairingCongr` whiskers the evaluation of the biproduct pairing by
-  -- the two isomorphisms, one on each side.
   rw [tensorHom_def', Category.assoc]
-  rfl
+  exact exactPairingCongr_evaluation (biproductIsoFree I).symm (biproductIsoFree I).symm
 
 /-- The coevaluation of `free I` is the coevaluation of the biproduct of copies of the unit,
 transported along `biproductIsoFree`. -/
@@ -93,10 +89,8 @@ private theorem coevaluation_free_eq :
     η_ (free (R := ringCatSheaf R) I) (free I) =
       η_ (⨁ fun _ : I ↦ 𝟙_ (SheafOfModules.{u} (ringCatSheaf R))) (⨁ fun _ ↦ 𝟙_ _) ≫
         ((biproductIsoFree I).hom ⊗ₘ (biproductIsoFree I).hom) := by
-  -- The coevaluation of `exactPairingCongr` whiskers the coevaluation of the biproduct pairing
-  -- by the inverses of the two isomorphisms.
-  rw [tensorHom_def', ← Category.assoc]
-  rfl
+  rw [tensorHom_def']
+  exact exactPairingCongr_coevaluation (biproductIsoFree I).symm (biproductIsoFree I).symm
 
 /-- The evaluation of the free sheaf on a finite type pairs each basis section with itself to
 `1`. -/
@@ -104,26 +98,30 @@ private theorem coevaluation_free_eq :
 theorem ιFree_tensorHom_ιFree_evaluation (i : I) :
     (ιFree i ⊗ₘ ιFree i) ≫ ε_ (free (R := ringCatSheaf R) I) (free I) =
       (ρ_ (𝟙_ (SheafOfModules.{u} (ringCatSheaf R)))).hom := by
-  rw [evaluation_free_eq, tensorHom_comp_tensorHom_assoc, ιFree_biproductIsoFree_inv,
+  rw [evaluation_free_eq, tensorHom_comp_tensorHom_assoc,
+    ιFree_biproductIsoFree_inv (R := R) i,
     ExactPairing.biproduct_ι_tensorHom_biproduct_ι_evaluation, ExactPairing.unit_evaluation]
 
 /-- The evaluation of the free sheaf on a finite type pairs distinct basis sections to `0`. -/
 @[reassoc (attr := simp)]
 theorem ιFree_tensorHom_ιFree_evaluation_of_ne {i j : I} (h : i ≠ j) :
     (ιFree i ⊗ₘ ιFree j) ≫ ε_ (free (R := ringCatSheaf R) I) (free I) = 0 := by
-  rw [evaluation_free_eq, tensorHom_comp_tensorHom_assoc, ιFree_biproductIsoFree_inv,
-    ιFree_biproductIsoFree_inv, ExactPairing.biproduct_ι_tensorHom_biproduct_ι_evaluation_of_ne h]
+  rw [evaluation_free_eq, tensorHom_comp_tensorHom_assoc,
+    ιFree_biproductIsoFree_inv (R := R) i, ιFree_biproductIsoFree_inv (R := R) j,
+    ExactPairing.biproduct_ι_tensorHom_biproduct_ι_evaluation_of_ne h]
+
+end Pairing
 
 /-- The coevaluation of the free sheaf on a finite type is the sum of the tensor squares of the
 basis sections. -/
-theorem coevaluation_free [Fintype I] :
+theorem coevaluation_free {I : Type u} [Fintype I] :
     η_ (free (R := ringCatSheaf R) I) (free I) =
       ∑ i, (ρ_ (𝟙_ (SheafOfModules.{u} (ringCatSheaf R)))).inv ≫ (ιFree i ⊗ₘ ιFree i) := by
   rw [coevaluation_free_eq, ExactPairing.biproduct_coevaluation, Preadditive.sum_comp]
   simp only [ExactPairing.unit_coevaluation, Category.assoc, tensorHom_comp_tensorHom]
-  simp only [tensorUnit_eq, biproduct_ι_biproductIsoFree_hom]
+  simp only [tensorUnit_eq, biproduct_ι_biproductIsoFree_hom (R := R)]
 
-variable (I)
+variable (I : Type u) [Finite I]
 
 /-- The internal Hom out of a finite free sheaf of modules is tensoring with that sheaf, since
 the free sheaf is its own dual. -/
@@ -187,8 +185,15 @@ theorem ιFree_tensorHom_dualFreeι_comp_ev_of_ne {i j : I} (h : i ≠ j) :
     (tensorHom_ihomUnitIso_inv_comp_ev (D := free I) (Y := free I) (ιFree i) (ιFree j)).trans
       (ιFree_tensorHom_ιFree_evaluation_of_ne (R := R) h)
 
+end TauCeti.SheafOfModules
+
+namespace SheafOfModules
+
+open TauCeti.SheafOfModules (ringCatSheaf dualFreeι dualFreeι_comp_dualFreeIso_hom
+  ιFree_tensorHom_dualFreeι_comp_ev freePUnitIsoUnit_inv)
+
 /-- Evaluation of the standard free rank-one sheaf against its dual is an isomorphism. -/
-instance _root_.SheafOfModules.isIso_evaluation_dual_freePUnit :
+instance isIso_evaluation_dual_freePUnit :
     IsIso ((ihom.ev (free (R := ringCatSheaf R) PUnit)).app
       (unit (ringCatSheaf R))) := by
   let ι := ιFree (R := ringCatSheaf R) PUnit.unit
@@ -197,8 +202,8 @@ instance _root_.SheafOfModules.isIso_evaluation_dual_freePUnit :
     rw [← freePUnitIsoUnit_inv]
     infer_instance
   let ιdual := dualFreeι (R := R) PUnit.unit
-  have : IsIso ιdual := by
-    exact IsIso.of_isIso_fac_right (dualFreeι_comp_dualFreeIso_hom (R := R) PUnit.unit)
+  have : IsIso ιdual :=
+    IsIso.of_isIso_fac_right (dualFreeι_comp_dualFreeIso_hom (R := R) PUnit.unit)
   have : IsIso (ι ⊗ₘ ιdual) := inferInstance
   have hevaluation := ιFree_tensorHom_dualFreeι_comp_ev (R := R) PUnit.unit
   have : IsIso ((ι ⊗ₘ ιdual) ≫
@@ -209,8 +214,8 @@ instance _root_.SheafOfModules.isIso_evaluation_dual_freePUnit :
 
 /-- Evaluation against the dual is an isomorphism for a sheaf isomorphic to the standard free
 rank-one sheaf. -/
-theorem _root_.SheafOfModules.isIso_evaluation_dual_of_iso_freePUnit
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf R))
+theorem isIso_evaluation_dual_of_iso_freePUnit
+    (M : SheafOfModules.{u} (ringCatSheaf R))
     (e : free (R := ringCatSheaf R) PUnit ≅ M) :
     IsIso ((ihom.ev M).app (unit (ringCatSheaf R))) := by
   have h := id_tensor_pre_app_comp_ev e.hom (unit (ringCatSheaf R))
@@ -226,5 +231,3 @@ theorem _root_.SheafOfModules.isIso_evaluation_dual_of_iso_freePUnit
 end SheafOfModules
 
 end
-
-end TauCeti

@@ -30,6 +30,14 @@ the one-dimensional Wasserstein space `P_p(ℝ)`, `1 < p < ∞`, is seen to be u
 
 * `MeasureTheory.Lp.strictConvexSpace` — `Lᵖ(μ; E)` is strictly convex for `1 < p < ∞` when `E`
   is.
+* `MeasureTheory.eLpNorm_add_eq_add_iff` — for `1 < p < ∞`, a strictly convex `E` and
+  `f, g ∈ Lᵖ(μ; E)` nonzero, Minkowski's inequality `‖f + g‖_p ≤ ‖f‖_p + ‖g‖_p` is an equality
+  exactly when `f = c • g` almost everywhere for some `c > 0`.
+
+## References
+
+* G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities*, 2nd edition, Cambridge University
+  Press, 1952, Theorem 198, p. 146, for the equality case of Minkowski's inequality.
 -/
 
 public section
@@ -37,10 +45,12 @@ public section
 open Set
 open scoped ENNReal
 
-namespace MeasureTheory.Lp
+namespace MeasureTheory
 
 variable {α E : Type*} {m : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
   [NormedSpace ℝ E] [StrictConvexSpace ℝ E] {p : ℝ≥0∞}
+
+namespace Lp
 
 /-- The midpoint inequality for `v ↦ ‖v‖ ^ q`, read in `ℝ≥0∞`, as a non-strict inequality together
 with its equality case. -/
@@ -107,4 +117,24 @@ theorem strictConvexSpace [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
   filter_upwards [hFG] with x hx
   exact (enorm_midpoint_rpow_le hq _ _).2 hx
 
-end MeasureTheory.Lp
+end Lp
+
+/-- **Equality in Minkowski's inequality.** Let `1 < p < ∞` and let `f, g ∈ Lᵖ(μ; E)`, neither of
+them zero almost everywhere, have values in a strictly convex real normed space `E`. Then
+`‖f + g‖_p = ‖f‖_p + ‖g‖_p` exactly when `f = c • g` almost everywhere for some `c > 0`. -/
+theorem eLpNorm_add_eq_add_iff {f g : α → E} (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p μ)
+    (hg : MemLp g p μ) (hf0 : ¬ f =ᵐ[μ] 0) (hg0 : ¬ g =ᵐ[μ] 0) :
+    eLpNorm (f + g) p μ = eLpNorm f p μ + eLpNorm g p μ ↔ ∃ c : ℝ, 0 < c ∧ f =ᵐ[μ] c • g := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  have := Lp.strictConvexSpace (μ := μ) (E := E) hp hp_top
+  have hne {h : α → E} (hh : MemLp h p μ) (h0 : ¬ h =ᵐ[μ] 0) : hh.toLp h ≠ 0 := fun hz ↦
+    h0 ((MemLp.toLp_eq_toLp_iff hh MemLp.zero).1 hz)
+  rw [← ENNReal.toReal_eq_toReal_iff' (hf.add hg).eLpNorm_lt_top.ne
+      (ENNReal.add_ne_top.2 ⟨hf.eLpNorm_lt_top.ne, hg.eLpNorm_lt_top.ne⟩),
+    ENNReal.toReal_add hf.eLpNorm_lt_top.ne hg.eLpNorm_lt_top.ne, ← Lp.norm_toLp _ (hf.add hg),
+    ← Lp.norm_toLp _ hf, ← Lp.norm_toLp _ hg, MemLp.toLp_add hf hg, ← sameRay_iff_norm_add,
+    ← exists_pos_right_iff_sameRay (hne hf hf0) (hne hg hg0)]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  rw [← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
+
+end MeasureTheory

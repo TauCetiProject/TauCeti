@@ -146,6 +146,12 @@ private theorem eLpNorm_gaussianPair_lt_top (hp : p ≠ ⊤) (x y : X) :
     exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
   exact eLpNorm_add_lt_top hx hy
 
+/-- A Gaussian combination of two vectors belongs to `Lᵖ` at every finite exponent. -/
+theorem memLp_gaussianPair (hp : p ≠ ∞) (x y : X) :
+    MemLp (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+  memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (eLpNorm_gaussianPair_lt_top hp x y)
+
 /-- Multiplication by `c = ‖c‖ e^{iθ}` replaces the Gaussian pair by `‖c‖` times its rotation by
 `θ`, which has the same law up to the factor `‖c‖`. -/
 private theorem eLpNorm_gaussianPair_smul (p : ℝ≥0∞) (c : ℂ) (z : Complexification X) :

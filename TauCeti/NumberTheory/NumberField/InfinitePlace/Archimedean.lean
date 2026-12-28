@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Analysis.AbsoluteValue.Rpow
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
+import Mathlib.Analysis.Normed.Field.Ultra
+import TauCeti.Analysis.AbsoluteValue.Completion
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 
 /-!
@@ -47,9 +51,14 @@ required to be archimedean absolute values, not infinite places.
 
 * `AbsoluteValue.exists_infinitePlace_rpow_eq`, `AbsoluteValue.apply_eq_infinitePlace_rpow`: `v` is
   a power of an infinite place, with exponent `log₂ (v 2) ∈ (0, 1]`.
+* `AbsoluteValue.mult_infinitePlace_eq_ite`: the infinite place of `v` has multiplicity `2` if the
+  completion at `v` is `ℂ`, and `1` otherwise.
+* `AbsoluteValue.liesOver_infinitePlace`: if `u` lies over `v`, then the infinite place of `u` lies
+  over that of `v`.
 * `AbsoluteValue.exists_archExtension_eq`, `AbsoluteValue.archExtension_injective`: the absolute
   values of `L` above `v` are the `archExtension hv w` with `w` above `v.infinitePlace hv`, each
   obtained once.
+* `AbsoluteValue.infinitePlace_archExtension`: the infinite place of `archExtension hv w` is `w`.
 * `AbsoluteValue.prod_archExtension_pow_mult`: the norm formula at `v`.
 
 ## References
@@ -76,7 +85,7 @@ theorem exists_infinitePlace_rpow_eq (hv : ¬ IsNonarchimedean v) :
   -- `v` is bounded on the integers unless its restriction to `ℚ` is nontrivial.
   have hnt : (v.under ℚ).IsNontrivial := by
     by_contra h
-    refine hv (isNonarchimedean_of_forall_natCast_le_one fun n ↦ ?_)
+    refine hv (AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ ?_)
     rcases eq_or_ne (n : ℚ) 0 with hn | hn
     · simp [show (n : K) = 0 by exact_mod_cast hn]
     · have := (v.under ℚ).not_isNontrivial_iff.mp h _ hn
@@ -121,6 +130,18 @@ theorem infinitePlace_eq_iff (hv : ¬ IsNonarchimedean v) {w : InfinitePlace K} 
 theorem infinitePlace_val (w : InfinitePlace K) : w.val.infinitePlace w.not_isNonarchimedean = w :=
   (infinitePlace_eq_iff _).mpr .rfl
 
+/-- The multiplicity of the infinite place of an archimedean absolute value `v` is `2` if the
+completion at `v` is isomorphic to `ℂ`, and `1` otherwise. -/
+theorem mult_infinitePlace_eq_ite (hv : ¬ IsNonarchimedean v)
+    [Decidable (Nonempty (v.Completion ≃+* ℂ))] :
+    (v.infinitePlace hv).mult = if Nonempty (v.Completion ≃+* ℂ) then 2 else 1 := by
+  let e := (isEquiv_infinitePlace hv).completionEquiv.toAlgEquiv.toRingEquiv
+  rcases (v.infinitePlace hv).isReal_or_isComplex with h | h
+  · rw [h.mult_eq_one, ite_eq_right]
+    exact fun ⟨f⟩ ↦ h.not_nonempty_ringEquiv_complex ⟨e.symm.trans f⟩
+  · rw [h.mult_eq_two, ite_eq_left
+      ⟨e.trans (NumberField.InfinitePlace.Completion.ringEquivComplexOfIsComplex h)⟩]
+
 /-! ### Extensions to a field extension -/
 
 variable {L : Type*} [Field L]
@@ -153,6 +174,17 @@ theorem archExtension_inj (hv : ¬ IsNonarchimedean v) {w w' : InfinitePlace L} 
     archExtension hv w = archExtension hv w' ↔ w = w' :=
   (archExtension_injective hv).eq_iff
 
+/-- `AbsoluteValue.archExtension hv w` is a power of `w`, hence equivalent to it. -/
+theorem isEquiv_archExtension (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L) :
+    (archExtension hv w).IsEquiv w.val :=
+  (w.val.isEquiv_rpow _ _).symm
+
+/-- The infinite place of `AbsoluteValue.archExtension hv w` is `w`. -/
+@[simp]
+theorem infinitePlace_archExtension {hv : ¬ IsNonarchimedean v} {w : InfinitePlace L}
+    (h : ¬ IsNonarchimedean (archExtension hv w)) : (archExtension hv w).infinitePlace h = w :=
+  (infinitePlace_eq_iff h).mpr (isEquiv_archExtension hv w)
+
 variable [Algebra K L]
 
 /-- `AbsoluteValue.archExtension hv w` lies over `v` when `w` lies over the infinite place of
@@ -163,6 +195,17 @@ instance liesOver_archExtension (hv : ¬ IsNonarchimedean v) (w : InfinitePlace 
     rw [under_apply, archExtension_apply, InfinitePlace.coe_apply,
       LiesOver.apply_algebraMap (v.infinitePlace hv).val, ← InfinitePlace.coe_apply,
       ← apply_eq_infinitePlace_rpow]⟩
+
+/-- If an absolute value `u` of `L` lies over an archimedean absolute value `v` of `K`, then the
+infinite place of `u` lies over the infinite place of `v`. -/
+instance liesOver_infinitePlace (hv : ¬ IsNonarchimedean v) {u : AbsoluteValue L ℝ}
+    (hu : ¬ IsNonarchimedean u) [u.LiesOver v] :
+    (u.infinitePlace hu).LiesOver (v.infinitePlace hv) := by
+  -- The restriction of the infinite place of `u` is an infinite place equivalent to `v`.
+  refine InfinitePlace.liesOver_iff_comap_eq.mpr ((infinitePlace_eq_iff hv).mpr fun a b ↦ ?_).symm
+  simpa only [LiesOver.apply_algebraMap v, ← InfinitePlace.coe_apply,
+    InfinitePlace.comap_apply] using
+    isEquiv_infinitePlace hu (algebraMap K L a) (algebraMap K L b)
 
 /-- Every absolute value `u` of `L` lying over an archimedean absolute value `v` of `K` is
 `AbsoluteValue.archExtension hv w` for an infinite place `w` of `L` over the infinite place
@@ -175,15 +218,8 @@ theorem exists_archExtension_eq (hv : ¬ IsNonarchimedean v) (u : AbsoluteValue 
   have h2 : u 2 = v 2 := by
     rw [← map_ofNat (algebraMap K L) 2]
     exact LiesOver.apply_algebraMap v 2
-  have ht := logb_two_apply_two_pos hv
-  refine ⟨u.infinitePlace hu, ⟨AbsoluteValue.ext fun a ↦ ?_⟩, AbsoluteValue.ext fun y ↦ ?_⟩
-  · have h := (apply_eq_infinitePlace_rpow hu (algebraMap K L a)).symm.trans
-      ((LiesOver.apply_algebraMap v a).trans (apply_eq_infinitePlace_rpow hv a))
-    rw [h2] at h
-    rw [under_apply]
-    exact Real.rpow_left_injOn ht.ne' ((u.infinitePlace hu).val.nonneg _)
-      ((v.infinitePlace hv).val.nonneg a) h
-  · rw [archExtension_apply, ← h2, ← apply_eq_infinitePlace_rpow]
+  refine ⟨u.infinitePlace hu, liesOver_infinitePlace hv hu, AbsoluteValue.ext fun y ↦ ?_⟩
+  rw [archExtension_apply, ← h2, ← apply_eq_infinitePlace_rpow]
 
 variable [FiniteDimensional K L]
 

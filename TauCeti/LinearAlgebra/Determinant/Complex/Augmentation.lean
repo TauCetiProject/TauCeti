@@ -62,6 +62,9 @@ orientations; this file proves only the linear algebra.
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`,
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_iff`: the sign is read off any vector
   of the orientation.
+* `Module.Ray.complexAugmentationSign_rayOfNeZero_detLineEquivOfBijectiveProd_symm`: the
+  orientations corresponding to the same vector of `det V` for two bijective augmented maps have
+  the same sign.
 * `Module.Ray.complexAugmentationSign_neg`: the opposite orientation has the opposite sign.
 * `Module.Ray.complexAugmentationSign_eq_of_eq_one_iff`: at bijective augmented maps, two
   orientations whose signs are `1` together have the same sign.
@@ -69,6 +72,8 @@ orientations; this file proves only the linear algebra.
   `Module.Ray.complexAugmentationSign_map_detLineCongr`: the sign does not change when the
   orientation is carried along isomorphisms of kernels and cokernels, or along a commuting square
   of isomorphisms, compatible with the conditions.
+* `Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv`: the same for conditions which
+  correspond through a complex-linear isomorphism.
 * `Module.Ray.complexAugmentationSign_restrictScalars_comp`: the sign does not change when the
   conditions are followed by a complex-linear isomorphism.
 * `Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapOrderedEquiv_symm_tprod`,
@@ -224,6 +229,23 @@ theorem complexAugmentationSign_eq_of_eq_one_iff (h : Function.Bijective (f.prod
   · exact absurd (key.1 ht) (by rw [hs]; decide)
   · rw [hs, ht]
 
+/-- **The complex sign of the orientation corresponding to a vector of `det V`.** If `f.prod g` and
+`f'.prod g'` are bijective, with conditions in the same space `V`, the orientations of the
+elements of `det f` and `det f'` corresponding to a nonzero `c ∈ det V` under
+`LinearMap.detLineEquivOfBijectiveProd` have the same complex sign: both are `1` exactly when `c`
+is complex positive. -/
+theorem complexAugmentationSign_rayOfNeZero_detLineEquivOfBijectiveProd_symm
+    (h : Function.Bijective (f.prod g)) (h' : Function.Bijective (f'.prod g'))
+    {c : detLine ℝ V} (hc : c ≠ 0) :
+    (rayOfNeZero ℝ ((f'.detLineEquivOfBijectiveProd g' h').symm c)
+        ((LinearEquiv.map_ne_zero_iff _).2 hc)).complexAugmentationSign g' =
+      (rayOfNeZero ℝ ((f.detLineEquivOfBijectiveProd g h).symm c)
+        ((LinearEquiv.map_ne_zero_iff _).2 hc)).complexAugmentationSign g := by
+  refine complexAugmentationSign_eq_of_eq_one_iff h h' ?_
+  rw [complexAugmentationSign_rayOfNeZero_eq_one_iff h',
+    complexAugmentationSign_rayOfNeZero_eq_one_iff h, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
+
 /-- **The complex sign is invariant under isomorphisms of kernels and cokernels.** Let `e₁` and
 `e₂` be isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁` compatible with
 the conditions: `g' (e₁ k) = g k` on the kernel of `f`. Carrying an orientation of the
@@ -300,11 +322,8 @@ theorem complexAugmentationSign_restrictScalars_comp (ψ : V ≃ₗ[ℂ] V')
       o.complexAugmentationSign g := by
   -- The two augmented maps differ by the isomorphism `1 × ψ` of their targets.
   have hb : Function.Bijective (f.prod ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g)) ↔
-      Function.Bijective (f.prod g) := by
-    have hcomp : f.prod ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) =
-        ((LinearEquiv.refl ℝ N).prodCongr (ψ.restrictScalars ℝ)).toLinearMap ∘ₗ f.prod g := by
-      ext <;> simp
-    rw [hcomp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
+      Function.Bijective (f.prod g) :=
+    LinearMap.bijective_prod_comp_iff f g (ψ.restrictScalars ℝ)
   by_cases h : Function.Bijective (f.prod g)
   · induction o using Module.Ray.ind with | h x hx => ?_
     -- The image of `x` for the conditions `ψ ∘ g` is the image of the one for `g` under `ψ`,
@@ -318,6 +337,21 @@ theorem complexAugmentationSign_restrictScalars_comp (ψ : V ≃ₗ[ℂ] V')
     exact (complexAugmentationSign_rayOfNeZero_eq_iff h hx hs).1 rfl
   · rw [complexAugmentationSign_of_not_bijective h,
       complexAugmentationSign_of_not_bijective (mt hb.1 h)]
+
+/-- **The complex sign is invariant under conjugation up to a complex isomorphism of the
+conditions.** Transporting an orientation of the determinant line of `f` along a commuting square
+`f' ∘ e₁ = e₂ ∘ f` of isomorphisms (`LinearMap.detLineCongr`) does not change its complex sign, when
+the conditions correspond through a complex-linear isomorphism `ψ : V ≃ V'`:
+`g' (e₁ m) = ψ (g m)`. -/
+theorem complexAugmentationSign_map_detLineCongr_of_equiv {M' N' : Type*} [AddCommGroup M']
+    [Module ℝ M'] [AddCommGroup N'] [Module ℝ N'] {f' : M' →ₗ[ℝ] N'} {g' : M' →ₗ[ℝ] V'}
+    (e₁ : M ≃ₗ[ℝ] M') (e₂ : N ≃ₗ[ℝ] N') (h : f' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (ψ : V ≃ₗ[ℂ] V') (hg : ∀ m, g' (e₁ m) = ψ (g m)) (o : Module.Ray ℝ f.detLine) :
+    (Module.Ray.map (f.detLineCongr e₁ e₂ h) o).complexAugmentationSign g' =
+      o.complexAugmentationSign g :=
+  (complexAugmentationSign_map_detLineCongr e₁ e₂ h
+    (g := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) hg o).trans
+    (complexAugmentationSign_restrictScalars_comp ψ o)
 
 end Relabel
 

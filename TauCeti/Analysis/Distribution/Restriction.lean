@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SmulLeft
+import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
@@ -33,6 +34,10 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
 * `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
   restricts to zero on a neighbourhood of each point outside its support.
+* `Distribution.restrictCLM_eq_restrictCLM_iff_disjoint_dsupport`: two distributions agree on
+  an open set if and only if the support of their difference does not meet it.
+* `Distribution.restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset`: two distributions agree away
+  from a closed set `A` if and only if their difference is supported in `A`.
 
 ## References
 
@@ -98,7 +103,7 @@ theorem restrictCLM_smulLeftCLM (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
 
 /-- Restriction to `Ω' ≤ Ω` commutes with multiplication by a function `C^n` on `Ω`. -/
 @[simp]
-theorem restrictCLM_smulLeftCLMOfContDiffOn [FiniteDimensional ℝ E] {g : E → ℝ}
+theorem restrictCLM_smulLeftCLMOfContDiffOn {g : E → ℝ}
     (hg : ContDiffOn ℝ n g Ω) (h : Ω' ≤ Ω) (T : 𝓓'^{n}(Ω, F)) :
     (restrictCLM (smulLeftCLMOfContDiffOn hg T) : 𝓓'^{n}(Ω', F)) =
       smulLeftCLMOfContDiffOn (hg.mono h) (restrictCLM T) := by
@@ -149,5 +154,43 @@ theorem exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport {T : 𝓓'^{n
   refine hTU _ ?_
   rw [TestFunction.coe_monoCLM_of_le le_rfl inf_le_right]
   exact φ.tsupport_subset.trans inf_le_left
+
+/-- Two distributions on `Ω` agree on an open subset `Ω'` if and only if the support of their
+difference does not meet `Ω'`. -/
+theorem restrictCLM_eq_restrictCLM_iff_disjoint_dsupport {S T : 𝓓'^{n}(Ω, F)} (hΩ' : Ω' ≤ Ω) :
+    (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ Disjoint (Ω' : Set E) (dsupport (S - T)) := by
+  have hcomp : (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔
+      (S - T) ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', ℝ) →L[ℝ] 𝓓^{n}(Ω, ℝ)) = 0 := by
+    rw [← sub_eq_zero, ← map_sub]
+    -- A distribution is a `→L_c` map, a `def` synonym of `→L`, so `(S - T) ∘L monoCLM` only
+    -- typechecks by unfolding that synonym. Rewriting with `ContinuousLinearMap.comp_apply`
+    -- therefore fails (its target is not type-correct at reducible transparency), and the
+    -- composite is evaluated by `change`.
+    constructor
+    · intro h
+      refine ContinuousLinearMap.ext fun φ ↦ ?_
+      change (S - T) (TestFunction.monoCLM ℝ φ) = 0
+      simpa using DFunLike.congr_fun h φ
+    · intro h
+      ext φ
+      have hφ : (S - T) (TestFunction.monoCLM ℝ φ) = 0 := DFunLike.congr_fun h φ
+      simpa using hφ
+  rw [hcomp]
+  exact ⟨fun h ↦ disjoint_left.2 fun x hx ↦ notMem_dsupport_of_comp_monoCLM_eq_zero hΩ' h hx,
+    comp_monoCLM_eq_zero_of_disjoint hΩ'⟩
+
+/-- **The ambiguity of an extension across a closed set.** Two distributions on `Ω` agree away from
+a closed set `A` if and only if their difference is supported in `A`. -/
+theorem restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset {S T : 𝓓'^{n}(Ω, F)} {A : Set E}
+    (hA : IsClosed A) (hΩ' : (Ω' : Set E) = (Ω : Set E) \ A) :
+    (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ dsupport (S - T) ⊆ A := by
+  have hle : Ω' ≤ Ω := fun x hx ↦ (hΩ'.subset hx).1
+  rw [restrictCLM_eq_restrictCLM_iff_disjoint_dsupport hle]
+  refine ⟨fun h ↦ ?_, fun h ↦ disjoint_left.2 fun x hx hxs ↦ (hΩ'.subset hx).2 (h hxs)⟩
+  -- A test function on `Ω` supported off `A` is supported in `Ω'`.
+  have hvan : IsVanishingOn (S - T) Aᶜ := fun φ hφ ↦
+    (isVanishingOn_iff_disjoint_dsupport (S - T) Ω'.isOpen).2 h φ
+      (hΩ' ▸ fun x hx ↦ ⟨φ.tsupport_subset hx, hφ hx⟩)
+  exact hvan.dsupport_subset hA
 
 end Distribution

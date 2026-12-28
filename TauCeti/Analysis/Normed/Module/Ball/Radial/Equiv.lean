@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Radial coordinates in a seminormed space
@@ -119,10 +120,7 @@ positive values, then `(u, y) ↦ ρ y • u` is an open embedding of `sphere (0
 theorem _root_.Topology.IsOpenEmbedding.smul_coe_sphere {Y : Type*} [TopologicalSpace Y]
     {ρ : Y → ℝ} (hρ : Topology.IsOpenEmbedding ρ) (hpos : ∀ y, 0 < ρ y) :
     Topology.IsOpenEmbedding fun q : sphere (0 : E) 1 × Y => ρ q.2 • (q.1 : E) := by
-  have hρ' : Topology.IsOpenEmbedding (codRestrict ρ (Ioi 0) fun y ↦ mem_Ioi.2 (hpos y)) := by
-    refine ⟨hρ.isEmbedding.codRestrict _ _, ?_⟩
-    rw [range_codRestrict]
-    exact hρ.isOpen_range.preimage continuous_subtypeVal
+  have hρ' := hρ.codRestrict (Ioi 0) fun y ↦ mem_Ioi.2 (hpos y)
   exact (isOpen_lt continuous_const continuous_norm).isOpenEmbedding_subtypeVal.comp
     ((homeomorphUnitSphereProdOfNormPos E).symm.isOpenEmbedding.comp
       (Topology.IsOpenEmbedding.id.prodMap hρ'))

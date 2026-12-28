@@ -62,4 +62,14 @@ theorem brauerGroupEquivBr_baseChange (σ : L →ₐ[K] SeparableClosure K)
     AddEquiv.symm_apply_apply,
     (ContCohomology.explicitH2AddEquivContinuousCohomology _ _).injective h]
 
+/-- A finite separable extension splits a central simple algebra exactly when its
+cohomological Brauer class vanishes after base change. -/
+theorem brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff [Algebra.IsSeparable K L]
+    (A : CSA.{u, u} K) :
+    brBaseChange K L (brauerGroupEquivBr K (.ofMul (BrauerGroup.mk A))) = 0 ↔
+      Algebra.IsSplittingField K A L := by
+  rw [brBaseChange_eq_brRes K L IsSepClosed.lift, ← brauerGroupEquivBr_baseChange,
+    map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero]
+  exact BrauerGroup.mk_mem_ker_baseChange_iff_isSplittingField K L
+
 end TauCeti.ClassFieldTheory

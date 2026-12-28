@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Orientation
 public import Mathlib.Topology.VectorBundle.Riemannian
-public import TauCeti.Geometry.Manifold.Orientation.Euclidean
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.EulerNumber
 public import TauCeti.Topology.Circle.Degree

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.TangentSpace.SplitSquareZero
+import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Derivation
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Integer powers on first-order points of group schemes
@@ -78,31 +80,22 @@ theorem zpow_tangentTest (x : tangentTest K M ⟶ G)
   rw [← hscale, ← map_zpow]
   simp [scale]
 
-/-- An integer that vanishes in the base ring kills every first-order point at the identity. -/
-theorem zpow_eq_one_of_tangentTestReduction_comp_eq_one (x : tangentTest K M ⟶ G)
-    (hx : tangentTestReduction K M ≫ x = 1) {n : ℤ} (hn : (n : K) = 0) :
-    x ^ n = 1 := by
-  rw [zpow_tangentTest x hx, hn, zero_smul, tangentTestMap_zero, Category.assoc, hx,
-    MonObj.comp_one]
-
 /-- A first-order point at the identity whose `n`-th power is trivial is itself trivial, whenever
 `n` is a unit in the base ring. -/
 theorem eq_one_of_zpow_eq_one_of_tangentTestReduction_comp_eq_one (x : tangentTest K M ⟶ G)
     (hx : tangentTestReduction K M ≫ x = 1) {n : ℤ} (hn : IsUnit (n : K)) (hxn : x ^ n = 1) :
     x = 1 := by
-  obtain ⟨u, hu⟩ := hn
-  have hmul : (((u⁻¹ : Kˣ) : K) • (LinearMap.id : M →ₗ[K] M)).comp
-      ((n : K) • (LinearMap.id : M →ₗ[K] M)) = LinearMap.id := by
-    ext m
-    simp [← hu, smul_smul]
-  calc
-    x = tangentTestMap (LinearMap.id : M →ₗ[K] M) ≫ x := by simp
-    _ = tangentTestMap (((u⁻¹ : Kˣ) : K) • (LinearMap.id : M →ₗ[K] M)) ≫
-        tangentTestMap ((n : K) • (LinearMap.id : M →ₗ[K] M)) ≫ x := by
-      rw [← Category.assoc, tangentTestMap_comp, hmul]
-    _ = tangentTestMap (((u⁻¹ : Kˣ) : K) • (LinearMap.id : M →ₗ[K] M)) ≫ x ^ n := by
-      rw [zpow_tangentTest x hx n]
-    _ = 1 := by rw [hxn, MonObj.comp_one]
+  let i := tangentTestReduction K M
+  let h := (tangentTest K M).hom
+  have hu : IsUnit (n : Γ((tangentTest K M).left, ⊤)) := by
+    simpa using (((CommRingCat.isUnit_intCast_ΓSpec_iff (.of K) n).2 hn).map h.appTop.hom)
+  have hx' : x ∈ infinitesimalPoints G i.left h := by
+    rw [mem_infinitesimalPoints_iff_left]
+    exact congrArg Over.Hom.left (hx.trans (MonObj.comp_one i).symm)
+  let p : infinitesimalPoints G i.left h := ⟨x, hx'⟩
+  have hp : p ^ n = 1 := Subtype.ext hxn
+  have hsub := (bijective_zpow_infinitesimalPoints_of_isUnit i.left h G hu).injective
+  exact congrArg Subtype.val (hsub (hp.trans (one_zpow n).symm))
 
 /-- A first-order point at the identity whose `n`-th natural power is trivial is itself trivial,
 whenever `n` is a unit in the base ring. -/

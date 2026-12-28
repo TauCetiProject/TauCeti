@@ -949,7 +949,7 @@ theorem sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub {m : ℕ} 
     u x - ∫ y in S, ψ y • taylorPolynomial m u y x ∂μ =
       ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := by
   have hi : IntegrableOn (fun y ↦ ψ y • taylorPolynomial m u y x) S μ :=
-    (hψ.smul ((continuousOn_taylorPolynomial_center hΩ hu x).mono hSΩ)).integrableOn_compact hS
+    (hψ.smul ((hu.continuousOn_taylorPolynomial_center hΩ x).mono hSΩ)).integrableOn_compact hS
   have hc : IntegrableOn (fun y ↦ ψ y • u x) S μ :=
     (hψ.smul (continuousOn_const (c := u x))).integrableOn_compact hS
   simp_rw [smul_sub]

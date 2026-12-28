@@ -12,6 +12,9 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # Linear independence of the rows of an embeddings matrix
@@ -45,6 +48,10 @@ and embeddings `σ`, `τ` into any field, `∑ i, σ (b i) * τ (b.traceDual i) 
 algebraically closed target, where the matrices are square, this says that the embeddings matrices
 of `b` and of its trace dual are inverse to each other up to transposition.
 
+For a basis `b` of a free `A`-algebra `B` and a domain `C`, Dedekind's independence of the
+embeddings `B →ₐ[A] C` gives the transposed embeddings matrix of `b` a right inverse over the
+fraction field of `C`; clearing denominators, it has a right inverse up to a nonzero scalar of `C`.
+
 ## Main results
 
 * `Algebra.linearIndependent_embeddingsMatrix_row`: if `α` is linearly independent over `F`, the
@@ -52,10 +59,15 @@ of `b` and of its trace dual are inverse to each other up to transposition.
 * `Algebra.linearIndependent_embeddingsMatrix_row_iff`: the converse also holds.
 * `Module.Basis.embeddingsMatrix_eq_transpose_mul`: the embeddings matrix of `y` is the transposed
   coordinate matrix of `y` in a basis `b` times the embeddings matrix of `b`.
-* `Algebra.embeddingsMatrix_add`, `Algebra.embeddingsMatrix_sumElim`: the embeddings matrix of a
-  sum of families, and of a family indexed by a sum.
+* `Algebra.embeddingsMatrix_add`, `Algebra.embeddingsMatrix_sumElim`,
+  `Algebra.embeddingsMatrix_comp`: the embeddings matrix of a sum of families, of a family indexed
+  by a sum, and of a reindexed family.
+* `Algebra.conjTranspose_mul_self_embeddingsMatrix_comp_equiv`: reindexing a family along an
+  equivalence keeps the Gram matrix of its embeddings matrix.
 * `Module.Basis.sum_apply_mul_apply_traceDual`: the duality of embeddings for a basis and its
   trace dual.
+* `Module.Basis.exists_ne_zero_sum_algHom_mul_eq_ite`: over a domain, the transposed embeddings
+  matrix of a basis has a right inverse up to a nonzero scalar.
 
 ## References
 
@@ -140,6 +152,21 @@ theorem embeddingsMatrix_sumElim (u : ι → B) (v : κ → B) :
       Matrix.fromRows (embeddingsMatrix A C u) (embeddingsMatrix A C v) := by
   ext (i | i) σ <;> simp
 
+/-- The embeddings matrix of a reindexed family is the reindexed embeddings matrix. -/
+@[simp]
+theorem embeddingsMatrix_comp (u : κ → B) (e : ι → κ) :
+    embeddingsMatrix A C (u ∘ e) = (embeddingsMatrix A C u).submatrix e _root_.id :=
+  rfl
+
+open Matrix in
+/-- Reindexing a family along an equivalence does not change the Gram matrix `Aᴴ A` of its
+embeddings matrix `A`. -/
+theorem conjTranspose_mul_self_embeddingsMatrix_comp_equiv [StarRing C] [Fintype ι] [Fintype κ]
+    (u : κ → B) (e : ι ≃ κ) :
+    (embeddingsMatrix A C (u ∘ e))ᴴ * embeddingsMatrix A C (u ∘ e) =
+      (embeddingsMatrix A C u)ᴴ * embeddingsMatrix A C u := by
+  rw [embeddingsMatrix_comp, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+
 end Families
 
 end Algebra
@@ -160,6 +187,43 @@ theorem embeddingsMatrix_eq_transpose_mul [Fintype ι] {A B : Type*} (C : Type*)
   ext a σ
   conv_lhs => rw [Algebra.embeddingsMatrix_apply, ← b.sum_repr (y a)]
   simp [Matrix.mul_apply, toMatrix_apply, Algebra.smul_def]
+
+/-- The matrix `(η (b i))` of the values of the embeddings on a basis `b` of `B` has a right
+inverse up to a nonzero scalar of the domain `C`. -/
+theorem exists_ne_zero_sum_algHom_mul_eq_ite [Fintype ι] {A B C : Type*} [CommRing A]
+    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] [IsDomain C]
+    [DecidableEq (B →ₐ[A] C)] (b : Basis ι A B) :
+    ∃ c : C, c ≠ 0 ∧ ∃ W : ι → (B →ₐ[A] C) → C,
+      ∀ η' η, ∑ i, η' (b i) * W i η = if η' = η then c else 0 := by
+  classical
+  let E := B →ₐ[A] C
+  have : Module.Free A B := .of_basis b
+  have : Module.Finite A B := .of_basis b
+  have : Fintype E := Fintype.ofFinite E
+  let L := FractionRing C
+  -- The rows of the matrix are linearly independent over `C` by Dedekind's independence of the
+  -- embeddings, hence over the fraction field `L`.
+  let Mx : Matrix E ι C := (Algebra.embeddingsMatrix A C b).transpose
+  have hrowC : LinearIndependent C Mx.row := by
+    convert (linearIndependent_algHom_toLinearMap A B C).map'
+      (b.constr C).symm.toLinearMap (b.constr C).symm.ker using 1
+    ext η i
+    simp [Mx]
+  have hrowL : LinearIndependent L (Mx.map (algebraMap C L)).row :=
+    (linearIndependent_algebraMap_comp_iff (S := L) (v := Mx.row)).mpr hrowC
+  -- So `Mx` has a right inverse over `L`; clearing its denominators gives the claim.
+  obtain ⟨R, hR⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.mp hrowL.mulVec_surjective
+  obtain ⟨⟨c, hc⟩, W, hW⟩ :=
+    TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors C) R
+  refine ⟨c, nonZeroDivisors.ne_zero hc, fun i η ↦ W i η, fun η' η ↦ ?_⟩
+  apply IsFractionRing.injective C L
+  have hRW : Mx.map (algebraMap C L) * W.map (algebraMap C L) = algebraMap C L c • 1 := by
+    rw [hW, Matrix.mul_smul, hR, algebraMap_smul]
+  have := congrFun (congrFun hRW η') η
+  simp only [Matrix.mul_apply, Matrix.map_apply, Matrix.smul_apply, Matrix.one_apply, Mx,
+    Matrix.transpose_apply, Algebra.embeddingsMatrix_apply, smul_eq_mul] at this
+  rw [map_sum]
+  simpa [apply_ite] using this
 
 section TraceDual
 

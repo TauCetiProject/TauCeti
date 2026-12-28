@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Idempotents.Hom
 public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 public import TauCeti.RingTheory.Jacobson.Basic
 public import Mathlib.RingTheory.HopkinsLevitzki
+public import TauCeti.RingTheory.Jacobson.Semilocal
 
 /-!
 # Local corners
@@ -136,7 +137,7 @@ variable {A : Type*} [Ring A] {e : A}
 
 /-- **An idempotent that is primitive modulo the Jacobson radical has a local corner**, when the
 radical quotient is semisimple. -/
-theorem isLocalRing_corner_of_isPrimitiveIdempotent_mk [IsSemisimpleRing (A ⧸ Ring.jacobson A)]
+theorem isLocalRing_corner_of_isPrimitiveIdempotent_mk [IsSemilocalRing A]
     (he : IsIdempotentElem e)
     (hp : IsPrimitiveIdempotent (Ideal.Quotient.mk (Ring.jacobson A) e)) :
     IsLocalRing he.Corner := by

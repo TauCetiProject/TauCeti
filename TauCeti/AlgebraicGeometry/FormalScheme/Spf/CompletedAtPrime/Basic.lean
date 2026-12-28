@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.CohenMacaulay.Basic
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Localization.LocalizationLocalization
-import TauCeti.RingTheory.AdicCompletion.Localization
+import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Flat.Colimit
 import TauCeti.RingTheory.Ideal.Maps

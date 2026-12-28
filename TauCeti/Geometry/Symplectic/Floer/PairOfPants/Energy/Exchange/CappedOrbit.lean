@@ -110,7 +110,7 @@ theorem pairOfPantsGluedDisc_comp_exchangeMap {M : Type*} (D₀ D₁ u : ℝ × 
 section Manifold
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
 
 /-- **The asymptotic capped actions do not change under `Φ_c`.** For `|c| ≤ 1` and a map `u`
 which is `C¹` on `S`, the asymptotic capped action of a loop at an end of `S`, capped by a map `D`
@@ -164,7 +164,7 @@ open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {c : ℝ}
 
 /-- **The energy identity of the input-exchange family at its capped asymptotic orbits.** Let

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Fourier.HaagerupZsido.Fourier
 import TauCeti.Analysis.Fourier.HaagerupZsido.Mass
-import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
+import TauCeti.Analysis.InnerProductSpace.BorelCalculus.FiniteResolution
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 
 /-!
@@ -47,11 +47,10 @@ and needs neither completeness nor finite dimension.
 
 ## Approximation
 
-A self-adjoint operator `A` is the norm limit of finite sums `∑ c • P(B_c)` of its spectral
-projections with each `c` in the spectrum of `A`
-(`ContinuousLinearMap.exists_seq_tendsto_borelCalculus_ofSimpleFunc`). These approximants have
-their spectra inside those of `A` and `B`, so they stay separated by `δ`, and the bound passes to
-the limit.
+A self-adjoint operator `A` is the norm limit of finite sums `∑ t • P t` over finite spectral
+resolutions `(P t)` labelled by points `t` of its spectrum
+(`IsSelfAdjoint.exists_seq_tendsto_sum_smul_cfc`). The labels of the approximants of `A` and `B`
+stay separated by `δ`, so the finite bound applies, and it passes to the limit.
 
 ## Main statements
 
@@ -240,44 +239,6 @@ section SelfAdjoint
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- If a simple function `s` on the spectrum of a self-adjoint operator `a` takes its values in
-the spectrum, then `s(a)` is the real combination `∑ c • P(s ⁻¹' {c})` of the spectral projections
-of its fibres. -/
-private theorem borelCalculus_ofSimpleFunc_eq_sum_re_smul {a : E →L[ℂ] E} [IsStarNormal a]
-    (ha : IsSelfAdjoint a) {s : SimpleFunc (spectrum ℂ a) ℂ} (hs : ∀ z, s z ∈ spectrum ℂ a) :
-    a.borelCalculus (BoundedBorelFunction.ofSimpleFunc s) = ∑ c ∈ s.range,
-      ((c.re : ℝ) : ℂ) • a.spectralPVM.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  rw [← integral_spectralPVM, ProjValMeasure.integral_ofSimpleFunc]
-  refine Finset.sum_congr rfl fun c hc ↦ ?_
-  obtain ⟨z, rfl⟩ := SimpleFunc.mem_range.mp hc
-  exact congrArg (· • _) (ha.mem_spectrum_eq_re (hs z))
-
-/-- The pairwise Sylvester bound for finite real combinations of the spectral projections of the
-fibres of simple functions on the two spectra, with values in the spectra. -/
-private theorem mul_norm_le_pi_div_two_mul_norm_borelCalculus_sylvester_borelCalculus_apply
-    {a : E →L[ℂ] E} {b : F →L[ℂ] F} [IsStarNormal a] [IsStarNormal b] (ha : IsSelfAdjoint a)
-    (hb : IsSelfAdjoint b) {δ : ℝ} (h : ∀ z ∈ spectrum ℂ a, ∀ w ∈ spectrum ℂ b, δ ≤ ‖z - w‖)
-    {s : SimpleFunc (spectrum ℂ a) ℂ} {t : SimpleFunc (spectrum ℂ b) ℂ}
-    (hs : ∀ z, s z ∈ spectrum ℂ a) (ht : ∀ w, t w ∈ spectrum ℂ b) (X : F →L[ℂ] E) :
-    δ * ‖X‖ ≤ π / 2 * ‖(a.borelCalculus (BoundedBorelFunction.ofSimpleFunc s)).sylvester
-      (b.borelCalculus (BoundedBorelFunction.ofSimpleFunc t)) X‖ := by
-  rw [borelCalculus_ofSimpleFunc_eq_sum_re_smul ha hs,
-    borelCalculus_ofSimpleFunc_eq_sum_re_smul hb ht]
-  refine mul_norm_le_pi_div_two_mul_norm_sum_smul_sylvester_sum_smul_apply
-    (fun c _ ↦ (a.spectralPVM.isSelfAdjoint_proj _ _).isSymmetric)
-    (fun d _ ↦ (b.spectralPVM.isSelfAdjoint_proj _ _).isSymmetric)
-    (fun c _ c' _ hcc' ↦ a.spectralPVM.proj_mul_eq_zero_of_disjoint _ _
-      ((Set.disjoint_singleton.mpr hcc').preimage s))
-    (fun d _ d' _ hdd' ↦ b.spectralPVM.proj_mul_eq_zero_of_disjoint _ _
-      ((Set.disjoint_singleton.mpr hdd').preimage t))
-    (a.spectralPVM.sum_proj_preimage_singleton s) (b.spectralPVM.sum_proj_preimage_singleton t)
-    (fun c hc d hd ↦ ?_) X
-  obtain ⟨z, rfl⟩ := SimpleFunc.mem_range.mp hc
-  obtain ⟨w, rfl⟩ := SimpleFunc.mem_range.mp hd
-  have hδ := h _ (hs z) _ (ht w)
-  rwa [ha.mem_spectrum_eq_re (hs z), hb.mem_spectrum_eq_re (ht w), ← Complex.ofReal_sub,
-    Complex.norm_real, Real.norm_eq_abs] at hδ
-
 /-- **The pairwise Sylvester bound** of Bhatia, Davis and McIntosh. Let `A` and `B` be bounded
 self-adjoint operators on complex Hilbert spaces of any dimension. If every point of the spectrum
 of `A` is at distance at least `δ` from every point of the spectrum of `B`, then
@@ -287,20 +248,25 @@ theorem mul_norm_le_pi_div_two_mul_norm_sylvester_apply {A : E →L[ℂ] E} {B :
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {δ : ℝ}
     (h : ∀ z ∈ spectrum ℂ A, ∀ w ∈ spectrum ℂ B, δ ≤ ‖z - w‖) (X : F →L[ℂ] E) :
     δ * ‖X‖ ≤ π / 2 * ‖A.sylvester B X‖ := by
-  have := hA.isStarNormal
-  have := hB.isStarNormal
-  -- Approximate `A` and `B` by finite spectral sums with values in their spectra.
-  obtain ⟨s, hs, hsA⟩ := A.exists_seq_tendsto_borelCalculus_ofSimpleFunc
-  obtain ⟨t, ht, htB⟩ := B.exists_seq_tendsto_borelCalculus_ofSimpleFunc
-  have hlim : Tendsto (fun n ↦ (A.borelCalculus (BoundedBorelFunction.ofSimpleFunc (s n))).sylvester
-      (B.borelCalculus (BoundedBorelFunction.ofSimpleFunc (t n))) X) atTop
-      (𝓝 (A.sylvester B X)) := by
+  -- Approximate `A` and `B` by finite spectral resolutions labelled by points of their spectra.
+  obtain ⟨σ, P, hσ, hP, hPP, hP1, -, hPA⟩ := hA.exists_seq_tendsto_sum_smul_cfc
+  obtain ⟨τ, Q, hτ, hQ, hQQ, hQ1, -, hQB⟩ := hB.exists_seq_tendsto_sum_smul_cfc
+  have hlim : Tendsto (fun n ↦ (∑ t ∈ σ n, (t : ℂ) • P n t).sylvester
+      (∑ u ∈ τ n, (u : ℂ) • Q n u) X) atTop (𝓝 (A.sylvester B X)) := by
+    have hA' := hPA id continuousOn_id
+    have hB' := hQB id continuousOn_id
+    simp only [cfc_id' ℝ A, cfc_id' ℝ B, id, ← Complex.coe_smul] at hA' hB'
     simp only [sylvester_apply]
-    exact (((compL ℂ F E E).flip X).continuous.tendsto A |>.comp hsA).sub
-      ((compL ℂ F F E X).continuous.tendsto B |>.comp htB)
-  exact ge_of_tendsto' ((hlim.norm).const_mul _) fun n ↦
-    mul_norm_le_pi_div_two_mul_norm_borelCalculus_sylvester_borelCalculus_apply hA hB h
-      (hs n) (ht n) X
+    exact (((compL ℂ F E E).flip X).continuous.tendsto A |>.comp hA').sub
+      ((compL ℂ F F E X).continuous.tendsto B |>.comp hB')
+  refine ge_of_tendsto' ((hlim.norm).const_mul _) fun n ↦
+    mul_norm_le_pi_div_two_mul_norm_sum_smul_sylvester_sum_smul_apply
+      (fun t _ ↦ (hP n t).isSelfAdjoint.isSymmetric) (fun u _ ↦ (hQ n u).isSelfAdjoint.isSymmetric)
+      (fun t _ t' _ htt' ↦ hPP n htt') (fun u _ u' _ huu' ↦ hQQ n huu') (hP1 n) (hQ1 n)
+      (fun t ht u hu ↦ ?_) X
+  have hδ := h _ ((spectrum.algebraMap_mem_iff ℂ).2 (hσ n t ht)) _
+    ((spectrum.algebraMap_mem_iff ℂ).2 (hτ n u hu))
+  simpa [← Complex.ofReal_sub, Complex.norm_real] using hδ
 
 end SelfAdjoint
 

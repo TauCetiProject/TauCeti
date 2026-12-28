@@ -36,8 +36,9 @@ namespace TauCeti
 variable {G S E : Type*} [Group G] [Group S] [MeasurableSpace S]
   [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- Average the coefficient `c` based at `x` against the inverse of the isometric action `ρ`,
-using the right invariant measure on the averaging group in applications. -/
+/-- Average the coefficient `c` based at `x` against the inverse of the isometric action `ρ`, using
+the right invariant measure on the averaging group in applications. Where the integral diverges, or
+if `E` is not complete, its value is `0` by convention. -/
 noncomputable def besselAverage (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
     (c : G → ℂ) (v : E) (x y : G) : E :=
   ∫ s, c (x⁻¹ * j s * y) • ρ s⁻¹ v ∂ν
@@ -82,6 +83,15 @@ theorem norm_besselAverage_le (ν : Measure S) (j : S →* G) (ρ : S →* E ≃
   rw [besselAverage_def, ← integral_mul_const]
   simpa only [norm_besselAverage_integrand] using
     norm_integral_le_integral_norm (μ := ν) (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v)
+
+/-- The extended norm of the Bessel average is at most the lower Lebesgue integral of the extended
+norm of the coefficient on the orbit, times that of the vector. -/
+theorem eNorm_besselAverage_le (ν : Measure S) (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E)
+    (c : G → ℂ) (v : E) (x y : G) :
+    ‖besselAverage ν j ρ c v x y‖ₑ ≤ (∫⁻ s, ‖c (x⁻¹ * j s * y)‖ₑ ∂ν) * ‖v‖ₑ := by
+  rw [besselAverage_def, ← lintegral_mul_const' _ _ eNorm_ne_top]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun s ↦ ?_)
+  rw [eNorm_smul, LinearIsometryEquiv.eNorm_map]
 
 /-- For a right-invariant averaging measure `ν`, left translation by `j t` acts on the
 Bessel average by `ρ t`. -/
@@ -129,7 +139,8 @@ theorem besselAverage_add_vector {v₁ v₂ : E} (x y : G)
 
 variable [MeasurableSpace G] [MeasurableMul₂ G]
 
-/-- The Bessel average is strongly measurable in the ambient group variable. -/
+/-- For an s-finite measure `ν`, measurable `j` and `c`, and an a.e. strongly measurable orbit
+`s ↦ ρ(s)⁻¹ v`, the Bessel average is strongly measurable in the ambient group variable. -/
 theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j) (hc : Measurable c)
     (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν) :
     StronglyMeasurable (besselAverage ν j ρ c v x) := by
@@ -141,6 +152,19 @@ theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j
   funext y
   rw [besselAverage_def]
   exact integral_congr_ae (hv.ae_eq_mk.mono fun s hs ↦ congrArg (c (x⁻¹ * j s * y) • ·) hs)
+
+/-- If the measure `μq` unfolds along `j` to the left-invariant measure `μ`, then the Bessel average
+of a `μ`-integrable coefficient is `μq`-integrable. Here `ν` is s-finite, `j` and the coefficient
+are measurable, and the orbit `s ↦ ρ(s)⁻¹ v` is a.e. strongly measurable. -/
+theorem integrable_besselAverage [SFinite ν] {μq μ : Measure G} [μ.IsMulLeftInvariant]
+    (hunfold : MeasurePreserving (fun a : G × S ↦ j a.2 * a.1) (μq.prod ν) μ)
+    (hj : Measurable j) (hc : Measurable c) (hcμ : Integrable c μ)
+    (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν) (x : G) :
+    Integrable (besselAverage ν j ρ c v x) μq := by
+  have h := hunfold.integrable_comp_of_integrable (hcμ.comp_mul_left x⁻¹)
+  refine (h.norm.integral_prod_left.mul_const ‖v‖).mono'
+    (stronglyMeasurable_besselAverage x hj hc hv).aestronglyMeasurable (.of_forall fun y ↦ ?_)
+  simpa only [Function.comp_def, mul_assoc] using norm_besselAverage_le ν j ρ c v x y
 
 /-- A reproducing right-convolution kernel reproduces the Bessel average at `y` if the orbital
 translates at `y * g` are absolutely integrable for almost every `g` and their masses are

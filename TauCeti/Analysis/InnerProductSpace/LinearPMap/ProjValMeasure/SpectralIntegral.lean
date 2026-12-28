@@ -22,6 +22,8 @@ the graph, and maximality of self-adjoint operators identifies the two partial m
 the whole real coordinate operator with its canonical PVM.
 `IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq` identifies the canonical PVM
 of a whole real multiplier with the pushforward PVM under that multiplier.
+`IsSelfAdjoint.smul_eq_spectralIntegral` expresses multiplication by a nonzero complex scalar
+through the canonical coordinate spectral integral, domains included.
 `IsSelfAdjoint.spectralPVM_adjointComp_eq_map_sq` identifies the canonical PVM of `Q.adjointComp`
 with the pushforward of the self-adjoint `Q`'s PVM under `t ↦ t²`, without positivity of `Q`.
 
@@ -102,6 +104,20 @@ theorem _root_.IsSelfAdjoint.spectralIntegral_ofReal_spectralPVM (hA : IsSelfAdj
     exact P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ => s) measurable_id
   exact LinearPMap.eq_of_le_of_isSelfAdjoint hT hA hTA
 
+/-- A nonzero scalar multiple of a self-adjoint operator is the coordinate spectral integral
+with the coordinate multiplied by that scalar, with equality of domains. The scalar is any
+nonzero complex number; the real-symbol form is one `Complex.ofReal_mul` away. -/
+theorem _root_.IsSelfAdjoint.smul_eq_spectralIntegral (hA : IsSelfAdjoint A)
+    {c : ℂ} (hc : c ≠ 0) :
+    c • A = (A.spectralPVM hA).spectralIntegral
+      (fun t : ℝ ↦ c * (t : ℂ)) (by fun_prop) := by
+  conv_lhs => rw [← hA.spectralIntegral_ofReal_spectralPVM]
+  refine ((A.spectralPVM hA).spectralIntegral_smul
+    hc Complex.continuous_ofReal.measurable).symm.trans ?_
+  apply (A.spectralPVM hA).spectralIntegral_congr_ae
+  exact Filter.Eventually.of_forall fun t ↦ by
+    simp only [Pi.smul_apply, smul_eq_mul]
+
 /-- A PVM representing the entire coordinate operator is the canonical spectral PVM.
 The whole-map premise includes the coordinate's domain. -/
 theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H →ₗ.[ℂ] H}
@@ -131,10 +147,11 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H
   have hr : z • P.integral r x - A ⟨P.integral r x, hm⟩ = x := by rw [hv]; abel
   have hc := isResolventAt_resolvent (hA.mem_continuousResolventSet_of_im_ne_zero hz.ne')
   have he := hc.apply_smul_sub ⟨P.integral r x, hm⟩
-  rw [hr] at he
-  rw [he]
+  rw [hr, Submodule.coe_mk] at he
+  have hi := (P.integral_diag_eq_inner_integral r x).symm
+  rw [← he] at hi
   simpa only [r, BoundedBorelFunction.resolventSymbol_apply] using
-    (P.integral_diag_eq_inner_integral r x).symm
+    hi
 
 /-- The canonical PVM of any whole real spectral multiplier is the pushforward PVM. -/
 theorem _root_.IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq

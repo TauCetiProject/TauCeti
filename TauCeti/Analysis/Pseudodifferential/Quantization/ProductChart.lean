@@ -50,10 +50,12 @@ The same holds for chart operators of the second factor, amplified to `1 ⊗ Q`
 These are the chart-by-chart comparisons of the external product of two elliptic operators with
 classical operators on the product, each of whose entries is a lift `P ⊗ 1` or `1 ⊗ Q`.
 
-For `ℝᴺ = ℝ^{n + n'}` the product charts `TauCeti.prodEuclideanChartedSpace` use
+In any such coordinates `e` the uncut lift of a symbol along either factor acts on the slices of
+its input (`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv`,
+`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv`). For
+`ℝᴺ = ℝ^{n + n'}` the product charts `TauCeti.prodEuclideanChartedSpace` use
 `EuclideanSpace.finAddEquivProd`, which is `WithLp.ofLp` after the linear isometry
-`(LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ finSumFinEquiv.symm).trans
-(PiLp.sumPiLpEquivProdLpPiLp 2 _)`, a choice of `e`.
+`EuclideanSpace.finAddLinearIsometryEquivProd`, a choice of `e`.
 
 ## References
 
@@ -113,9 +115,7 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv_smulLef
   have hχ : (fun z ↦ ψ (e z).fst * θ' (e z).snd).HasTemperateGrowth :=
     (contDiff_and_hasCompactSupport_mul e hψ hψc hθ' hθ'c).2.hasTemperateGrowth
       (contDiff_and_hasCompactSupport_mul e hψ hψc hθ' hθ'c).1
-  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice (e z).fst
-  rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e
-    (a.continuous_coefficient_slice _).aestronglyMeasurable hC]
+  rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e a]
   -- The slice of `ρ u` at `y` is `θ'(y) ψ v(·, y)`.
   have hslice : SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv
@@ -216,9 +216,7 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv_smulLef
   have hχ : (fun z ↦ θ' (e z).fst * ψ (e z).snd).HasTemperateGrowth :=
     (contDiff_and_hasCompactSupport_mul e hθ' hθ'c hψ hψc).2.hasTemperateGrowth
       (contDiff_and_hasCompactSupport_mul e hθ' hθ'c hψ hψc).1
-  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice (e z).snd
-  rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e
-    (b.continuous_coefficient_slice _).aestronglyMeasurable hC]
+  rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e b]
   -- The slice of `ρ u` at `x` is `θ'(x) ψ v(x, ·)`.
   have hslice : SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv

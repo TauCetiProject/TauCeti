@@ -140,6 +140,33 @@ theorem singleObjXSelf_hom_linearHomComplexEvaluation_f_apply
       rw [cochainToTensorUnitLinearEquiv_apply, linearDualXEquiv_apply]
       exact Iso.inv_hom_id_apply _ _)
 
+/-- The value of the evaluation on `φ ⊗ a`, for `φ` of degree `q` and `a` of degree `p` with
+`q + p = 0`: the form of `TauCeti.singleObjXSelf_hom_linearHomComplexEvaluation_f_apply` for an
+arbitrary splitting of the degree `0`. -/
+lemma singleObjXSelf_hom_linearHomComplexEvaluation_f_apply_of_add_eq_zero
+    (A : CochainComplex (ModuleCat.{v} R) ℤ) {p q : ℤ} (h : q + p = 0)
+    (φ : (linearDual R A).X q) (a : A.X p) :
+    (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom.hom
+        (((linearHomComplexEvaluation R A).f 0).hom
+          ((HomologicalComplex.ιTensorObj (linearDual R A) A q p 0 h).hom (φ ⊗ₜ a))) =
+      linearDualXEquiv A (by omega) φ a := by
+  obtain rfl : q = -p := by omega
+  exact singleObjXSelf_hom_linearHomComplexEvaluation_f_apply A φ a
+
+/-- The same value, with the dual complex written as the Hom complex into the tensor unit of
+complexes, as in the type of `TauCeti.linearHomComplexEvaluation`. This presentation of the tensor
+unit differs from the `ModuleCat.of R R` of `CochainComplex.linearDual` up to unfolding only, so
+rewriting needs this form separately. -/
+lemma singleObjXSelf_hom_linearHomComplexEvaluation_f_apply_of_add_eq_zero'
+    (A : CochainComplex (ModuleCat.{v} R) ℤ) {p q : ℤ} (h : q + p = 0)
+    (φ : (linearHomComplex R A (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ))).X q) (a : A.X p) :
+    (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom.hom
+        (((linearHomComplexEvaluation R A).f 0).hom
+          ((HomologicalComplex.ιTensorObj (linearHomComplex R A (𝟙_ _)) A q p 0 h).hom
+            (φ ⊗ₜ a))) =
+      linearDualXEquiv A (by omega) φ a :=
+  singleObjXSelf_hom_linearHomComplexEvaluation_f_apply_of_add_eq_zero A h φ a
+
 /-- **Applying the dual-tensor comparison is evaluation.** The cochain that the dual-tensor
 comparison assigns to `b ⊗ φ`, applied to `a ∈ A ≅ Hom(R[0], A)`, is `b ⊗ φ(a) ≅ b • φ(a)` in
 `B ≅ Hom(R[0], B)`. -/

@@ -22,6 +22,8 @@ It extends the finite-dimensional, totally ordered setting of Ágoston–Dlab–
 arbitrary ring and an arbitrary `LE` relation; its intended application is a preorder.
 Pointwise isomorphisms of the family and surjective relabellings preserving the relevant
 order comparisons preserve the standard quotients, compatibly with their projections.
+If `P i` is projective, its standard quotients for two relations are isomorphic exactly
+when their kernels coincide. The other modules in the family need not be projective.
 
 ## References
 
@@ -66,6 +68,14 @@ theorem traceFamily_le_standardKernel {J : Type w'} (e : J → I) (he : ∀ j, �
   rw [standardKernel_def]
   exact Module.traceFamily_comp_le R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
     (fun j : J ↦ ⟨e j, he j⟩)
+
+/-- Enlarging the set of allowed labels at a fixed label shrinks its standard kernel. -/
+theorem standardKernel_le_of_le (P : I → ModuleCat.{v} R) (s : I → I → Prop)
+    (i : I) (h : ∀ j, j ≤ i → s j i) :
+    @standardKernel R _ I ⟨s⟩ P i ≤ standardKernel P i := by
+  rw [@standardKernel_def R _ I ⟨s⟩]
+  exact traceFamily_le_standardKernel P i (fun j : {j // ¬s j i} ↦ j.val)
+    (fun j e ↦ j.property (h _ e))
 
 /-- Every map from an excluded label has range contained in the standard kernel. -/
 theorem range_le_standardKernel (j : I) (hji : ¬j ≤ i) (f : P j ⟶ P i) :
@@ -206,13 +216,13 @@ theorem standardQuotientHomEquiv_symm_apply (N : ModuleCat.{v} R)
 /-- An excluded projective module has no nonzero map to the standard quotient. Projectivity
 is required only of this excluded source, not of `P i` or the rest of the family. -/
 theorem hom_standardQuotient_eq_zero (j : I) (hji : ¬j ≤ i)
-    [Module.Projective R (P j)] (f : P j ⟶ standardQuotient P i) : f = 0 :=
+    [Projective (P j)] (f : P j ⟶ standardQuotient P i) : f = 0 :=
   Module.hom_traceQuotient_eq_zero (fun j : {j // ¬j ≤ i} ↦ P j) (P i) ⟨j, hji⟩ f
 
 /-- A nonzero map between standard quotients forces the source label to be at most the target
 label when the module at the source label is projective. -/
 theorem le_of_standardQuotient_hom_ne_zero (P : I → ModuleCat.{v} R) {i j : I}
-    [Module.Projective R (P i)]
+    [Projective (P i)]
     {f : standardQuotient P i ⟶ standardQuotient P j} (hf : f ≠ 0) : i ≤ j := by
   by_contra hij
   exact hf ((Limits.comp_eq_zero_iff_of_epi (standardQuotientπ P i)).1
@@ -242,6 +252,33 @@ theorem standardQuotientπ_standardQuotientIsoOfKerEq_hom {N : ModuleCat.{v} R}
     standardQuotientπ P i ≫ (standardQuotientIsoOfKerEq P i g hg).hom = g := by
   ext x
   simp
+
+/-- For a projective at `i`, an embedding of another standard quotient into the one
+at `i` forces reverse inclusion of their defining kernels in `P i`. -/
+theorem standardKernel_le_of_mono_standardQuotient (s : I → I → Prop) [Projective (P i)]
+    (e : @standardQuotient R _ I ⟨s⟩ P i ⟶ standardQuotient P i) [Mono e] :
+    standardKernel P i ≤ @standardKernel R _ I ⟨s⟩ P i := by
+  obtain ⟨a, ha⟩ := Projective.factors
+    (@standardQuotientπ R _ I ⟨s⟩ P i ≫ e) (standardQuotientπ P i)
+  rw [← @ker_standardQuotientπ R _ I ⟨s⟩, standardKernel_le_ker_iff]
+  intro j hj g
+  apply Limits.zero_of_comp_mono e
+  rw [Category.assoc, ← ha, ← Category.assoc]
+  exact (standardKernel_le_ker_iff P i _).mp (ker_standardQuotientπ P i).ge j hj (g ≫ a)
+
+/-- Two standard quotients of the same projective are isomorphic exactly when their
+kernels coincide. The isomorphism need not respect the projections. -/
+theorem nonempty_iso_standardQuotient_iff_standardKernel_eq (P : I → ModuleCat.{v} R)
+    (s : I → I → Prop) (i : I) [Projective (P i)] :
+    Nonempty (standardQuotient P i ≅ @standardQuotient R _ I ⟨s⟩ P i) ↔
+      standardKernel P i = @standardKernel R _ I ⟨s⟩ P i := by
+  constructor
+  · rintro ⟨e⟩
+    exact le_antisymm (standardKernel_le_of_mono_standardQuotient P i s e.inv)
+      (@standardKernel_le_of_mono_standardQuotient R _ I ⟨s⟩ P i (· ≤ ·) _ e.hom _)
+  · intro h
+    exact ⟨standardQuotientIsoOfKerEq P i (@standardQuotientπ R _ I ⟨s⟩ P i)
+      ((@ker_standardQuotientπ R _ I ⟨s⟩ P i).trans h.symm)⟩
 
 variable {P i}
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.ExponentialDichotomy
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -94,11 +93,10 @@ theorem saddle_apply (p : ℝ × ℝ) : saddle p = (-p.1, 2 * p.2) :=
 theorem exp_smul_saddle_apply (t : ℝ) (p : ℝ × ℝ) :
     exp (t • saddle) p = (Real.exp (-t) * p.1, Real.exp (2 * t) * p.2) := by
   have h₁ : exp (t • saddle) (p.1, 0) = Real.exp (-t) • (p.1, 0) := by
-    rw [Real.exp_eq_exp_ℝ]
-    exact (t • saddle).exp_apply_of_apply_eq_smul (by ext <;> simp)
-  have h₂ : exp (t • saddle) (0, p.2) = Real.exp (2 * t) • (0, p.2) := by
-    rw [Real.exp_eq_exp_ℝ]
-    exact (t • saddle).exp_apply_of_apply_eq_smul (by ext <;> simp; ring)
+    simpa using ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (A := saddle) (v := (p.1, 0))
+      (μ := -1) (by ext <;> simp) t
+  have h₂ : exp (t • saddle) (0, p.2) = Real.exp (2 * t) • (0, p.2) :=
+    ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (by ext <;> simp) t
   rw [show p = (p.1, 0) + (0, p.2) by simp, map_add, h₁, h₂]
   ext <;> simp
 
@@ -198,12 +196,12 @@ theorem unstableSubspace_saddle :
 
 /-- The stable subspace of the saddle is a line. -/
 theorem finrank_stableSubspace_saddle : Module.finrank ℝ saddle.stableSubspace = 1 := by
-  rw [stableSubspace_saddle, LinearMap.ker_snd,
+  rw [stableSubspace_saddle, LinearMap.ker_snd, ← LinearMap.range_inl,
     LinearMap.finrank_range_of_inj LinearMap.inl_injective, Module.finrank_self]
 
 /-- The unstable subspace of the saddle is a line. -/
 theorem finrank_unstableSubspace_saddle : Module.finrank ℝ saddle.unstableSubspace = 1 := by
-  rw [unstableSubspace_saddle, LinearMap.ker_fst,
+  rw [unstableSubspace_saddle, LinearMap.ker_fst, ← LinearMap.range_inr,
     LinearMap.finrank_range_of_inj LinearMap.inr_injective, Module.finrank_self]
 
 /-- **The axis `x = 0` is not stable**: along it the forward flow `e^{2 t} y` is unbounded. -/
@@ -323,8 +321,8 @@ theorem contraction_apply (x : ℝ) : contraction x = -x :=
 
 /-- The flow of the contraction is `x ↦ e^{-t} x`. -/
 theorem exp_smul_contraction_apply (t x : ℝ) : exp (t • contraction) x = Real.exp (-t) * x := by
-  rw [Real.exp_eq_exp_ℝ, ← smul_eq_mul]
-  exact (t • contraction).exp_apply_of_apply_eq_smul (by simp)
+  simpa using ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (A := contraction) (v := x)
+    (μ := -1) (by simp) t
 
 /-- **Every point is stable for the contraction.** -/
 theorem stableSubspace_contraction : contraction.stableSubspace = ⊤ := by

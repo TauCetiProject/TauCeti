@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.RatFunc.Ostrowski
 public import TauCeti.FieldTheory.FunctionField.Place.Adic
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.RingTheory.Polynomial.HeightOneSpectrum
+public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 
 /-!
 # The places of the rational function field
@@ -30,9 +31,13 @@ becomes the bijection `TauCeti.Place.ratFuncEquiv`.
 ## Main definitions
 
 * `TauCeti.Place.infty`: the place at infinity of `k(x)`.
-* `TauCeti.Place.inftyResidueFieldEquiv`: the identification of its residue field with `k`.
+* `TauCeti.Place.inftyResidueFieldEquiv`: the identification of its residue field with `k`, and
+  `TauCeti.Place.inftyResidueFieldEquivValuationSubring`: the same for the residue field of its
+  valuation.
 * `TauCeti.Place.adicOfIrreducible`: the finite place of an irreducible polynomial `q`, with
-  `TauCeti.Place.adicOfIrreducibleResidueFieldEquiv` identifying its residue field with `k[X]/(q)`.
+  `TauCeti.Place.adicOfIrreducibleResidueFieldEquiv` identifying its residue field with `k[X]/(q)`;
+  `TauCeti.Place.adicOfIrreducibleResidueFieldEquivQuotient` is the same identification for the
+  residue field of the valuation subring.
 * `TauCeti.Place.ratFuncEquiv` and `TauCeti.Place.ratFuncEquivMonicIrreducible`: the classification
   of the places of `k(x)`, indexed by the height-one primes of `k[X]` and by the monic irreducible
   polynomials respectively.
@@ -130,6 +135,16 @@ theorem valuation_infty [inst : DecidableEq (RatFunc k)] :
 
 variable {k}
 
+/-- **Uniqueness of the valuation ring at infinity.** If a valuation of `k(x)` is trivial on `k` and
+greater than one on `x`, then its valuation ring is that of the place at infinity. -/
+theorem valuationSubring_eq_integers_infty_of_one_lt_valuation_X {Γ : Type*}
+    [LinearOrderedCommGroupWithZero Γ] {w : Valuation (RatFunc k) Γ} [w.IsTrivialOn k]
+    (h : 1 < w RatFunc.X) : w.valuationSubring = (infty k).integers := by
+  classical
+  rw [integers_def, valuation_infty]
+  exact (Valuation.isEquiv_iff_valuationSubring _ _).1
+    (RatFunc.valuation_isEquiv_inftyValuation_of_one_lt_valuation_X h)
+
 theorem valuation_infty_apply {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f = WithZero.exp f.intDegree := by
   classical
@@ -144,6 +159,17 @@ theorem ord_infty (f : RatFunc k) : (infty k).ord f = -f.intDegree := by
   · simp
   · rw [Place.ord_def, valuation_infty_apply hf, WithZero.log_exp]
 
+/-- The order of a polynomial at the place at infinity is minus its degree. -/
+theorem ord_infty_algebraMap (f : k[X]) :
+    (infty k).ord (algebraMap k[X] (RatFunc k) f) = -f.natDegree := by
+  rw [ord_infty, RatFunc.intDegree_polynomial]
+
+/-- The order of a polynomial at the place at infinity is prime to `n` when its degree is. -/
+theorem gcd_ord_infty_algebraMap_eq_one_of_coprime {n : ℕ} {f : k[X]}
+    (hc : n.Coprime f.natDegree) :
+    Int.gcd n ((infty k).ord (algebraMap k[X] (RatFunc k) f)) = 1 := by
+  rwa [ord_infty_algebraMap, Int.gcd_neg, Int.gcd_natCast_natCast]
+
 /-- `x⁻¹` is a prime element for the place at infinity (Stichtenoth, Proposition 1.2.1(c)). -/
 theorem isUniformizer_infty : (infty k).valuation.IsUniformizer (RatFunc.X : RatFunc k)⁻¹ := by
   rw [isUniformizer_iff_ord_eq_one, ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
@@ -153,9 +179,45 @@ and residues at `P_∞` are taken. -/
 theorem ord_infty_inv_X : (infty k).ord (RatFunc.X : RatFunc k)⁻¹ = 1 := by
   rw [ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
 
+/-- The inverse of the coordinate is regular at the place at infinity. -/
+theorem inv_X_mem_integers_infty : (RatFunc.X : RatFunc k)⁻¹ ∈ (infty k).integers :=
+  (infty k).mem_integers_iff_ord_nonneg.mpr (by rw [ord_infty_inv_X]; exact zero_le_one)
+
 theorem valuation_infty_lt_one_iff {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f < 1 ↔ f.intDegree < 0 := by
   rw [valuation_infty_apply hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]
+
+/-- The valuation at infinity of `x ^ m` is `exp m`. -/
+theorem valuation_infty_X_zpow (m : ℤ) :
+    (infty k).valuation ((RatFunc.X : RatFunc k) ^ m) = WithZero.exp m := by
+  classical
+  rw [valuation_infty, RatFunc.inftyValuation.X_zpow]
+
+/-- A nonzero `f` times `x ^ m` is regular at infinity exactly when `deg f + m ≤ 0`. -/
+theorem mul_X_zpow_mem_integers_infty_iff {f : RatFunc k} (hf : f ≠ 0) (m : ℤ) :
+    f * RatFunc.X ^ m ∈ (infty k).integers ↔ f.intDegree + m ≤ 0 := by
+  rw [mem_integers_iff, map_mul, valuation_infty_X_zpow, valuation_infty_apply hf,
+    ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+
+/-- Multiplying a function that vanishes at infinity by `x` keeps it regular there: `x⁻¹` is a
+uniformizer at infinity. -/
+theorem X_mul_mem_integers_infty_of_valuation_lt_one {f : RatFunc k}
+    (hf : (infty k).valuation f < 1) : RatFunc.X * f ∈ (infty k).integers := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  rw [valuation_infty_lt_one_iff hf0] at hf
+  rw [mul_comm, ← zpow_one (RatFunc.X : RatFunc k), mul_X_zpow_mem_integers_infty_iff hf0]
+  omega
+
+/-- A polynomial `a` times `x ^ m` is regular at infinity exactly when `deg a + m ≤ 0`, or
+`a = 0`. -/
+theorem algebraMap_mul_X_zpow_mem_integers_infty_iff (a : k[X]) (m : ℤ) :
+    algebraMap k[X] (RatFunc k) a * RatFunc.X ^ m ∈ (infty k).integers ↔
+      (a ≠ 0 → (a.natDegree : ℤ) + m ≤ 0) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rw [mul_X_zpow_mem_integers_infty_iff (by simpa using ha), RatFunc.intDegree_polynomial]
+  simp [ha]
 
 /-! ### The residue field at infinity -/
 
@@ -234,6 +296,54 @@ def inftyResidueFieldEquiv : k ≃ₐ[k] (infty k).ResidueField :=
 theorem inftyResidueFieldEquiv_apply (c : k) :
     inftyResidueFieldEquiv k c = algebraMap k (infty k).ResidueField c :=
   residueFieldEquivOfDegreeEqOne_apply _ _ _
+
+/-- The canonical isomorphism from `k` to the residue field of the valuation at infinity: the
+equivalence `TauCeti.Place.inftyResidueFieldEquiv`, in the form on which constructions attached to a
+valuation, such as the residues of Milnor K-theory, take values. -/
+noncomputable def inftyResidueFieldEquivValuationSubring :
+    k ≃+* IsLocalRing.ResidueField (infty k).valuation.valuationSubring :=
+  (inftyResidueFieldEquiv k).toRingEquiv.trans (infty k).residueFieldEquivValuationSubring
+
+/-- A constant is sent to the residue of the constant function. -/
+@[simp]
+theorem inftyResidueFieldEquivValuationSubring_apply (c : k) :
+    inftyResidueFieldEquivValuationSubring k c = IsLocalRing.residue _ ⟨RatFunc.C c, by
+      rw [← RatFunc.algebraMap_eq_C, ← integers_def]
+      exact (infty k).algebraMap_mem_integers c⟩ := by
+  rw [inftyResidueFieldEquivValuationSubring, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
+    inftyResidueFieldEquiv_apply, algebraMap_residueField,
+    residueFieldEquivValuationSubring_residue]
+  -- the algebra map from `k` to the valuation ring is `algebraMap k (RatFunc k)` by definition
+  exact congrArg _ (Subtype.ext (DFunLike.congr_fun (RatFunc.algebraMap_eq_C (K := k)) c))
+
+/-- The inverse isomorphism, through the residue field of the place at infinity. -/
+theorem inftyResidueFieldEquivValuationSubring_symm_apply
+    (x : IsLocalRing.ResidueField (infty k).valuation.valuationSubring) :
+    (inftyResidueFieldEquivValuationSubring k).symm x =
+      (inftyResidueFieldEquiv k).symm ((infty k).residueFieldEquivValuationSubring.symm x) :=
+  (rfl)
+
+/-- The inverse isomorphism sends the residue of a constant function to the constant. -/
+@[simp]
+theorem inftyResidueFieldEquivValuationSubring_symm_residue_C (c : k)
+    (h : RatFunc.C c ∈ (infty k).valuation.valuationSubring) :
+    (inftyResidueFieldEquivValuationSubring k).symm
+      (IsLocalRing.residue _ ⟨RatFunc.C c, h⟩) = c := by
+  rw [RingEquiv.symm_apply_eq, inftyResidueFieldEquivValuationSubring_apply]
+
+/-- The isomorphisms of `k` and `k'` with the residue fields at infinity of `k(x)` and `k'(x)` are
+compatible with `k → k'`, for every `k(x)`-algebra structure on `k'(x)` that is compatible with
+`k → k'` and along which the valuation at infinity of `k'(x)` extends that of `k(x)`. -/
+theorem inftyResidueFieldEquivValuationSubring_algebraMap {k' : Type*} [Field k'] [Algebra k k']
+    [Algebra (RatFunc k) (RatFunc k')] [IsScalarTower k (RatFunc k) (RatFunc k')]
+    [(infty k).valuation.HasExtension (infty k').valuation] (c : k) :
+    inftyResidueFieldEquivValuationSubring k' (algebraMap k k' c) =
+      algebraMap _ _ (inftyResidueFieldEquivValuationSubring k c) := by
+  rw [inftyResidueFieldEquivValuationSubring_apply, inftyResidueFieldEquivValuationSubring_apply,
+    IsLocalRing.ResidueField.algebraMap_residue]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq]
+  simp only [← RatFunc.algebraMap_eq_C, ← IsScalarTower.algebraMap_apply]
 
 instance finiteDimensional_residueField_infty : Module.Finite k (infty k).ResidueField :=
   Module.Finite.equiv (inftyResidueFieldEquiv k).toLinearEquiv
@@ -322,6 +432,74 @@ theorem adicOfIrreducibleResidueFieldEquiv_mk {q : k[X]} (hq : Irreducible q) (r
           r) := by
   simp only [adicOfIrreducibleResidueFieldEquiv, AlgEquiv.trans_apply,
     Ideal.quotientEquivAlgOfEq_mk, quotientAlgEquivResidueFieldOfPrime_mk]
+
+/-- The identification of the residue field at the place of an irreducible polynomial `q` with
+`k[X] / (q)`, for the residue field of the valuation subring. This is the form for reduced unit
+parts and the residues of Milnor K-theory, which take values in that residue field; compare
+`TauCeti.Place.residueFieldEquivValuationSubring`. -/
+def adicOfIrreducibleResidueFieldEquivQuotient {q : k[X]} (hq : Irreducible q) :
+    IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring ≃+*
+      k[X] ⧸ Ideal.span {q} :=
+  (adicOfIrreducible hq).residueFieldEquivValuationSubring.symm.trans
+    (adicOfIrreducibleResidueFieldEquiv hq).symm.toRingEquiv
+
+@[simp]
+theorem adicOfIrreducibleResidueFieldEquivQuotient_residueFieldEquivValuationSubring {q : k[X]}
+    (hq : Irreducible q) (x : (adicOfIrreducible hq).ResidueField) :
+    adicOfIrreducibleResidueFieldEquivQuotient hq
+        ((adicOfIrreducible hq).residueFieldEquivValuationSubring x) =
+      (adicOfIrreducibleResidueFieldEquiv hq).symm x := by
+  simp [adicOfIrreducibleResidueFieldEquivQuotient]
+
+/-- Reduction at a place equal to `P` is reduction at `P` followed by the cast between the residue
+fields. -/
+private theorem residue_eq_cast {P Q : Place k (RatFunc k)} (h : P = Q) (x : P.integers)
+    (hx : (x : RatFunc k) ∈ Q.integers) :
+    IsLocalRing.residue Q.integers ⟨x, hx⟩ =
+      cast (congrArg Place.ResidueField h) (IsLocalRing.residue P.integers x) := by
+  subst h
+  rfl
+
+/-- The residue of a polynomial at the place of an irreducible polynomial `q` is its class
+modulo `q`. -/
+@[simp]
+theorem adicOfIrreducibleResidueFieldEquivQuotient_residue {q : k[X]} (hq : Irreducible q)
+    (r : k[X])
+    (hr : algebraMap k[X] (RatFunc k) r ∈ (adicOfIrreducible hq).valuation.valuationSubring) :
+    adicOfIrreducibleResidueFieldEquivQuotient hq
+        (IsLocalRing.residue _ ⟨algebraMap k[X] (RatFunc k) r, hr⟩) =
+      Ideal.Quotient.mk _ r := by
+  -- The only step not handled by `simp`: the place of `q` is `ofPrime` of its height-one prime,
+  -- so reduction at it is reduction at `ofPrime` followed by a cast of residue fields.
+  have hx : (algebraMap k[X] (ofPrime k (RatFunc k) (HeightOneSpectrum.ofIrreducible hq)).integers
+      r : RatFunc k) = algebraMap k[X] (RatFunc k) r :=
+    (IsScalarTower.algebraMap_apply k[X] _ (RatFunc k) r).symm
+  have key : IsLocalRing.residue (adicOfIrreducible hq).integers
+      ⟨algebraMap k[X] (RatFunc k) r, by rw [integers_def]; exact hr⟩ =
+      cast (congrArg Place.ResidueField (adicOfIrreducible_def hq).symm)
+        (algebraMap k[X] (ofPrime k (RatFunc k)
+          (HeightOneSpectrum.ofIrreducible hq)).ResidueField r) := by
+    rw [algebraMap_residueField, ← residue_eq_cast (adicOfIrreducible_def hq).symm _
+      (by rw [hx, integers_def]; exact hr)]
+    exact congrArg _ (Subtype.ext hx.symm)
+  simpa [adicOfIrreducibleResidueFieldEquivQuotient, AlgEquiv.symm_apply_eq] using key
+
+/-- The reduced unit part at the place of an irreducible polynomial `q` of a polynomial `r` of order
+zero there is the class of `r` modulo `q`, relative to any `t` of order one. -/
+theorem adicOfIrreducibleResidueFieldEquivQuotient_unitPartResidue {q : k[X]} (hq : Irreducible q)
+    {t : (RatFunc k)ˣ} (ht : (adicOfIrreducible hq).valuation.ord (t : RatFunc k) = 1)
+    {r : k[X]} {u : (RatFunc k)ˣ} (hu : algebraMap k[X] (RatFunc k) r = u)
+    (hord : (adicOfIrreducible hq).valuation.ord (u : RatFunc k) = 0) :
+    adicOfIrreducibleResidueFieldEquivQuotient hq
+        ((adicOfIrreducible hq).valuation.unitPartResidue t ht u : IsLocalRing.ResidueField _) =
+      Ideal.Quotient.mk _ r := by
+  rw [Valuation.unitPartResidue_of_ord_eq_zero _ _ _ hord,
+    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
+    ← adicOfIrreducibleResidueFieldEquivQuotient_residue hq r (by
+      rw [Valuation.mem_valuationSubring_iff_ord_nonneg, hu, hord])]
+  congr 2
+  ext
+  simp [hu]
 
 /-! ### The classification -/
 

@@ -30,8 +30,6 @@ maximal order is already coprime to `𝔣` in `O`.
   `(x) + C = R`; no finiteness is needed here.
 * `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`: the class of `x` is a unit modulo `C` exactly
   when `x` lies in no prime ideal containing `C`.
-* `Ideal.Quotient.isUnit_mk_span_singleton_iff`: the class of `b` is a unit modulo `a` exactly
-  when `a` and `b` are coprime.
 * `Ideal.sup_eq_top_of_pow_sub_one_mem`: an element with a positive power congruent to `1` modulo
   a left ideal `I` of any ring is coprime to `I`.
 * `Ideal.exists_pow_sub_one_mem_iff_sup_eq_top`: if the unit group of `R ⧸ C` is torsion, an
@@ -69,12 +67,6 @@ theorem Quotient.isUnit_mk_iff_forall_isPrime {x : R} :
   obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hne
   exact h m hm.isPrime (le_sup_right.trans hle)
     (hle (le_sup_left (a := span {x}) (mem_span_singleton_self x)))
-
-/-- The class of `b` is a unit of `R ⧸ (a)` exactly when `a` and `b` are coprime. -/
-theorem Quotient.isUnit_mk_span_singleton_iff {a b : R} :
-    IsUnit (Quotient.mk (span {a}) b) ↔ IsCoprime a b := by
-  rw [Quotient.isUnit_mk_iff, ← isCoprime_iff_sup_eq, isCoprime_span_singleton_iff,
-    isCoprime_comm]
 
 /-- An element with a positive power congruent to `1` modulo a left ideal `I` is coprime to `I`:
 `1 = x ^ (n - 1) * x - (x ^ n - 1)`. No commutativity or finiteness is needed. -/

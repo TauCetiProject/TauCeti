@@ -27,11 +27,14 @@ For `ι` nonempty the size is at least `1`, so a cusp kernel of order `B` is one
 same order (`TauCeti.IsCuspKernel.star`), by `TauCeti.IsIdempotentKernel.star`. When `G_∞(s)` is
 compact, as it is for definite signs, the constant `μ(G_∞(s))⁻¹` is a cusp kernel of every order
 for every finite nonzero measure `μ` (`TauCeti.IsCuspKernel.const`), by
-`TauCeti.IsIdempotentKernel.const`.
+`TauCeti.IsIdempotentKernel.const`. A *conjugate pair of cusp kernels*
+(`TauCeti.IsConjCuspKernelPair`) is a pair `k false`, `k true` of cusp kernels of order `0` with
+`k (!d) = star (k d)`; it is determined by `k false` (`TauCeti.IsConjCuspKernelPair.of_false`).
 
 ## Main definitions
 
 * `TauCeti.IsCuspKernel μ B e`: `e` is a cusp kernel of order `B` on `G_∞(s)` for `μ`.
+* `TauCeti.IsConjCuspKernelPair μ k`: `k false`, `k true` are conjugate cusp kernels of order `0`.
 
 ## Main results
 
@@ -39,6 +42,8 @@ for every finite nonzero measure `μ` (`TauCeti.IsCuspKernel.const`), by
 * `TauCeti.IsCuspKernel.exists_norm_le_div`: `|e(x)| ≤ C / ‖x‖ ^ B`.
 * `TauCeti.IsCuspKernel.star`: the conjugate of a cusp kernel is a cusp kernel of the same order.
 * `TauCeti.IsCuspKernel.const`: on a compact `G_∞(s)`, the normalized constant is a cusp kernel.
+* `TauCeti.IsConjCuspKernelPair.of_false`: a cusp kernel of order `0` and its conjugate form a
+  conjugate pair.
 
 ## Provenance
 
@@ -48,7 +53,9 @@ Anthropic, PBC). There `G_∞(s)` is the product over the infinite places of the
 groups and carries its Haar measure; here it is `TauCeti.infiniteAdelicUnitaryGroup`, whose
 components are `TauCeti.infiniteAdelicUnitaryGroup.proj`, and the measure is a parameter, as in
 `TauCeti.IsIdempotentKernel`. The size `‖x‖` is the named definition
-`TauCeti.infiniteAdelicUnitaryGroup.size`.
+`TauCeti.infiniteAdelicUnitaryGroup.size`. The conjugate pairs are `New.Exchange.IsConjKernelPair`
+of `src/Lib/Weil/Seesaw.lean` of leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`,
+Apache 2.0), a structure here instead of a conjunction.
 
 [conv]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean
 -/
@@ -148,5 +155,26 @@ theorem const [CompactSpace (infiniteAdelicUnitaryGroup E s)] [IsFiniteMeasure �
     hk.integral_mul_inv_mul y
 
 end IsCuspKernel
+
+/-- Two functions `k false`, `k true` on `G_∞(s)` form a **conjugate pair of cusp kernels** for the
+measure `μ`: both are cusp kernels of order `0`, and each is the complex conjugate of the other. -/
+structure IsConjCuspKernelPair (μ : Measure (infiniteAdelicUnitaryGroup E s))
+    (k : Bool → infiniteAdelicUnitaryGroup E s → ℂ) : Prop where
+  /-- Both functions are cusp kernels of order `0`. -/
+  isCuspKernel (d : Bool) : IsCuspKernel μ 0 (k d)
+  /-- Each function is the complex conjugate of the other. -/
+  apply_not (d : Bool) : k (!d) = star (k d)
+
+/-- A cusp kernel `k false` of order `0` and its conjugate `k true = star (k false)` form a
+conjugate pair of cusp kernels. -/
+theorem IsConjCuspKernelPair.of_false {μ : Measure (infiniteAdelicUnitaryGroup E s)}
+    {k : Bool → infiniteAdelicUnitaryGroup E s → ℂ} (hk : IsCuspKernel μ 0 (k false))
+    (ht : k true = star (k false)) : IsConjCuspKernelPair μ k where
+  isCuspKernel
+    | false => hk
+    | true => ht ▸ hk.star
+  apply_not
+    | false => ht
+    | true => by rw [Bool.not_true, ht, star_star]
 
 end TauCeti

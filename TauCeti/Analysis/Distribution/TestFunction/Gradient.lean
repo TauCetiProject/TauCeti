@@ -56,9 +56,8 @@ theorem inner_fderiv_gradient_apply (φ : 𝓓(Ω, ℝ)) (v w x : E) :
 /-- The derivative of `∇φ` in the direction `v` is the gradient of `∂_v φ`. -/
 theorem fderiv_gradient_apply (φ : 𝓓(Ω, ℝ)) (v x : E) :
     fderiv ℝ (∇ (φ : E → ℝ)) x v = ∇ (∂_{v} φ : 𝓓(Ω, ℝ)) x := by
-  refine ext_inner_right ℝ fun w ↦ ?_
-  rw [inner_fderiv_gradient_apply, lineDerivOp_comm, real_inner_comm,
-    ← lineDerivCLM_apply_eq_inner _ le_top, ← lineDerivOp_eq_lineDerivCLM ℝ]
+  rw [coe_lineDerivOp_eq_fderiv]
+  exact (φ.contDiff.of_le (by simp)).contDiffAt.fderiv_gradient_apply v
 
 /-- Directional derivatives commute with the gradient of test functions: `∂_v ∇φ = ∇(∂_v φ)`. -/
 theorem lineDerivOp_gradientCLM (v : E) (φ : 𝓓(Ω, ℝ)) :

@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -187,9 +188,7 @@ theorem Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (e : E ≃L[ℝ] E)
       rw [hw, Wkp.iteratedGradient_zero (mu := mu) (Omega := U) (p := p) w₁] at h
       simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm _ c] at h
       exact (h.ae_eq (hD c f)).trans (hDe c f)
-    filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hentry (b j) (b i)] with x hx
-    exact ContinuousLinearMap.coe_injective (b.toBasis.ext fun i =>
-      InnerProductSpace.ext_inner_right_basis b.toBasis fun j => by simpa using hx i j)
+    exact ae_eq_of_forall_inner_apply_ae_eq b.toBasis b.toBasis fun i j => hentry (b j) (b i)
   · rw [Wkp.firstOrder_one, hw]
     exact W1p.compContinuousLinearEquivL_mem_w1p0Submodule e hUW hu
 

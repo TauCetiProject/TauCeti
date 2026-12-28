@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Henselian
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
+import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.UnitDet
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.Basic
 
@@ -45,6 +47,12 @@ determinant, so the Jordan data of a lattice at an odd prime are these ranks and
   prime, the Jordan constituents up to isometry classify the local isometry class.
 * `TauCeti.IntegralLattice.isModular_localIntegralForm_rankOne_pow_mul`: the localization of the
   rank-one lattice `⟨p ^ i * u⟩` with `p ∤ u` is a single constituent of scale `p ^ i`.
+* `TauCeti.IntegralLattice.determinant_ne_zero_of_isJordanSplitting`: conversely, a Jordan
+  splitting of the localization forces `det L ≠ 0`.
+* `TauCeti.IntegralLattice.degree_ranks_eq_finrank_of_isJordanSplitting`,
+  `TauCeti.IntegralLattice.padicValInt_determinant_eq_weight_ranks`: for every Jordan splitting of
+  the localization at `p`, the ranks `nᵢ` add up to the rank of the lattice, and the valuation of
+  the determinant is `∑ i, nᵢ * i`.
 
 ## References
 
@@ -113,6 +121,58 @@ theorem isModular_localIntegralForm_rankOne_pow_mul (i : ℕ) {u : ℤ} (hu : ¬
     (by simpa using PadicInt.isUnit_intCast_iff.mpr hu)
   rw [localIntegralForm_baseChange_apply_of_unique, rankOne_determinant, Matrix.of_apply,
     Int.cast_mul, Int.cast_pow, Int.cast_natCast]
+
+section Determinant
+
+variable {L p}
+
+/-- **A Jordan splitting of the localization forces a nonzero determinant.** If the localization
+of `L` at `p` has a Jordan splitting with respect to some `π ≠ 0`, then `det L ≠ 0`: the Gram
+determinant is a unit square times a power of `π` times the unit determinants of the unimodular
+rescalings of the constituents. This is the converse of
+`TauCeti.IntegralLattice.exists_isJordanSplitting_localIntegralForm`. -/
+theorem determinant_ne_zero_of_isJordanSplitting {π : ℤ_[p]}
+    {N : ℕ → Submodule ℤ_[p] (L.LocalCarrier p)}
+    (hN : (L.localIntegralForm p).IsJordanSplitting π N) (hπ : π ≠ 0) : L.determinant ≠ 0 := by
+  have := hN.free
+  have h := hN.det_toMatrix_ne_zero hπ ((Module.finBasis ℤ L).baseChange ℤ_[p])
+  rw [det_toMatrix_localIntegralForm] at h
+  rintro h0
+  simp [h0] at h
+
+/-- **The ranks of a Jordan splitting of the localization add up to the rank of the lattice.**
+This holds for every Jordan splitting of the localization of `L` at `p`, with respect to any `π`. -/
+theorem degree_ranks_eq_finrank_of_isJordanSplitting {π : ℤ_[p]}
+    {N : ℕ → Submodule ℤ_[p] (L.LocalCarrier p)}
+    (hN : (L.localIntegralForm p).IsJordanSplitting π N) :
+    hN.ranks.degree = Module.finrank ℤ L := by
+  rw [hN.degree_ranks_eq_finrank, Module.finrank_baseChange]
+
+/-- **The `p`-part of the determinant, read off a Jordan splitting.** For every Jordan splitting
+of the localization of `L` at `p` with respect to `π = p`, with constituents of scales `p ^ i` and
+ranks `nᵢ`, the valuation of the determinant is `v_p(det L) = ∑ i, nᵢ * i`. No nondegeneracy
+hypothesis is needed: a Jordan splitting forces `det L ≠ 0`. -/
+theorem padicValInt_determinant_eq_weight_ranks {π : ℤ_[p]}
+    {N : ℕ → Submodule ℤ_[p] (L.LocalCarrier p)}
+    (hN : (L.localIntegralForm p).IsJordanSplitting π N) (hπ : π = p) :
+    padicValInt p L.determinant = hN.ranks.weight id := by
+  subst hπ
+  have := hN.free; have := hN.finite
+  have hp0 : (p : ℤ_[p]) ≠ 0 := PadicInt.irreducible_p.ne_zero
+  let d (i : ℕ) := Module.finBasis ℤ_[p] (N i)
+  obtain ⟨u, hu⟩ := hN.exists_det_toMatrix_eq_unit_sq_mul
+    ((Module.finBasis ℤ L).baseChange ℤ_[p]) d
+  rw [det_toMatrix_localIntegralForm] at hu
+  have hD := hN.isUnit_prod_det_constituentForm (mem_nonZeroDivisors_of_ne_zero hp0) d
+  -- `det L` and `p ^ (∑ i, nᵢ * i)` differ by a unit.
+  have hassoc : Associated ((p : ℤ_[p]) ^ hN.ranks.weight id) (L.determinant : ℤ_[p]) :=
+    ⟨u ^ 2 * hD.unit, by rw [hu, Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec]; ring⟩
+  have h := (PadicInt.associated_intCast_pow_padicValInt (p := p)
+    (determinant_ne_zero_of_isJordanSplitting hN hp0)).symm.trans hassoc.symm
+  exact le_antisymm ((pow_dvd_pow_iff hp0 PadicInt.irreducible_p.not_isUnit).mp h.dvd)
+    ((pow_dvd_pow_iff hp0 PadicInt.irreducible_p.not_isUnit).mp h.symm.dvd)
+
+end Determinant
 
 end IntegralLattice
 

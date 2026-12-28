@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.Skyscraper
-public import TauCeti.AlgebraicGeometry.Scheme.Regular
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Germ
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Space
 import Mathlib.Topology.Sheaves.LocallySurjective
 
@@ -76,60 +74,22 @@ section LocallyNoetherian
 variable [IsLocallyNoetherian X] {D : SchemeWeilDivisor X} {y : CodimensionOnePoint X}
   {g : X.functionFieldˣ}
 
-/-- If `g` has order `D(y) + 1` at `y`, then `g` times a section of `𝒪_X(D + y)` over an open
-subset containing `y` lies in the local ring at `y`. -/
-private lemma exists_algebraMap_eq_mul
+/-- The `𝒪_X(D + y)`-section form of `exists_algebraMap_eq_mul` for a rational function `g` of
+order `D(y) + 1` at `y`. -/
+private lemma exists_algebraMap_eq_mul_sheaf
     (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1) {U : X.Opens} [Nonempty U]
-    (hy : (y : X) ∈ U) {s : Γ(Scheme.rationalFunctions X, U)}
-    (hs : s ∈ sections (D + WeilDivisor.ofPoint y) U) :
-    ∃ r : X.presheaf.stalk (y : X),
-      algebraMap _ X.functionField r = g * Scheme.rationalFunctionsEquiv U s := by
-  refine Scheme.exists_algebraMap_stalk_eq_of_ord_nonneg ?_
-  rcases eq_or_ne (Scheme.rationalFunctionsEquiv U s) 0 with hf | hf
-  · simp [hf]
-  · have h := (mem_sections_iff.mp hs).resolve_left hf y hy
-    rw [Scheme.ord_mul g.ne_zero hf, hg]
-    simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at h
-    omega
-
-/-- A section `s` of `𝒪_X(D + y)` over an open subset containing `y` is a section of `𝒪_X(D)`
-exactly when the regular function `g s` at `y` vanishes at `y`, where `g` has order `D(y) + 1`
-at `y`. -/
-private lemma mem_sections_iff_mem_maximalIdeal
-    (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1) {U : X.Opens} [Nonempty U]
-    (hy : (y : X) ∈ U) {s : Γ(Scheme.rationalFunctions X, U)}
-    (hs : s ∈ sections (D + WeilDivisor.ofPoint y) U) {r : X.presheaf.stalk (y : X)}
-    (hr : algebraMap _ X.functionField r = g * Scheme.rationalFunctionsEquiv U s) :
-    s ∈ sections D U ↔ r ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk (y : X)) := by
-  rw [mem_sections_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  rcases eq_or_ne (Scheme.rationalFunctionsEquiv U s) 0 with hf | hf
-  · have : r = 0 :=
-      IsFractionRing.injective _ X.functionField (by rw [hr, hf, mul_zero, map_zero])
-    simp [hf, this]
-  have hr0 : algebraMap _ X.functionField r ≠ 0 := by
-    rw [hr]
-    exact mul_ne_zero g.ne_zero hf
-  -- In a discrete valuation ring the units are the elements of order zero.
-  have hunit : IsUnit r ↔ X.ord (algebraMap _ X.functionField r) y = 0 := by
-    rw [Scheme.ord_eq_iff y.property hr0, ofAdd_zero]
-    exact Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing
-  rw [hunit, hr, Scheme.ord_mul g.ne_zero hf, hg]
-  have hs' := (mem_sections_iff.mp hs).resolve_left hf
-  have hy' := hs' y hy
-  simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at hy'
-  simp only [hf, false_or]
-  refine ⟨fun h ↦ by have := h y hy; omega, fun h z hz ↦ ?_⟩
-  by_cases hzy : z = y
-  · subst hzy
-    omega
-  · simpa [WeilDivisor.coeff_ofPoint_of_ne hzy] using hs' z hz
+    (hy : (y : X) ∈ U) (t : Γ(sheaf (D + WeilDivisor.ofPoint y), U)) :
+    ∃ r : X.presheaf.stalk (y : X), algebraMap _ X.functionField r =
+      g * Scheme.rationalFunctionsEquiv U (Scheme.Modules.Hom.app (sheafι _) U t) :=
+  exists_algebraMap_eq_mul
+    (by rw [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self, hg]) hy (sheafι_app_mem _ U t)
 
 /-- The residue at `y` of `g` times a section of `𝒪_X(D + y)` over an open subset containing
 `y`. -/
 private def localResidueFun (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
     (U : X.Opens) [Nonempty U] (hy : (y : X) ∈ U) (t : Γ(sheaf (D + WeilDivisor.ofPoint y), U)) :
     X.residueField y :=
-  X.residue y (exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)).choose
+  X.residue y (exists_algebraMap_eq_mul_sheaf hg hy t).choose
 
 private lemma localResidueFun_eq (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
     (U : X.Opens) [Nonempty U] (hy : (y : X) ∈ U) (t : Γ(sheaf (D + WeilDivisor.ofPoint y), U))
@@ -140,7 +100,7 @@ private lemma localResidueFun_eq (hg : X.ord (g : X.functionField) y = WeilDivis
   rw [localResidueFun]
   congr 1
   exact IsFractionRing.injective _ X.functionField
-    ((exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)).choose_spec.trans hr.symm)
+    ((exists_algebraMap_eq_mul_sheaf hg hy t).choose_spec.trans hr.symm)
 
 /-- `localResidueFun` as an additive map. -/
 private def localResidue (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
@@ -150,8 +110,8 @@ private def localResidue (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff
   map_zero' := by
     rw [localResidueFun_eq hg U hy 0 (r := 0) (by simp), map_zero]
   map_add' s t := by
-    obtain ⟨a, ha⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U s)
-    obtain ⟨b, hb⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)
+    obtain ⟨a, ha⟩ := exists_algebraMap_eq_mul_sheaf hg hy s
+    obtain ⟨b, hb⟩ := exists_algebraMap_eq_mul_sheaf hg hy t
     rw [localResidueFun_eq hg U hy s ha, localResidueFun_eq hg U hy t hb,
       localResidueFun_eq hg U hy (s + t) (r := a + b) (by simp [ha, hb, mul_add]), map_add]
 
@@ -187,7 +147,7 @@ private lemma residueApp_naturality
   · have hyU : (y : X) ∈ U := i.le hyV
     have : Nonempty V := ⟨⟨y, hyV⟩⟩
     have : Nonempty U := ⟨⟨y, hyU⟩⟩
-    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg hyU (sheafι_app_mem _ U t)
+    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul_sheaf hg hyU t
     refine (Scheme.skyscraperResidueFieldEquiv (y : X) hyV).injective ?_
     rw [Scheme.skyscraperResidueFieldEquiv_map, skyscraperResidueFieldEquiv_residueApp hg hyU t hr,
       skyscraperResidueFieldEquiv_residueApp hg hyV _ (r := r)]
@@ -206,7 +166,7 @@ private lemma residueApp_smul
     residueApp hg U (a • t) = a • residueApp hg U t := by
   by_cases hy : (y : X) ∈ U
   · have : Nonempty U := ⟨⟨y, hy⟩⟩
-    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)
+    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul_sheaf hg hy t
     refine (Scheme.skyscraperResidueFieldEquiv (y : X) hy).injective ?_
     rw [Scheme.skyscraperResidueFieldEquiv_smul, skyscraperResidueFieldEquiv_residueApp hg hy t hr,
       skyscraperResidueFieldEquiv_residueApp hg hy _ (r := X.presheaf.germ U y hy a * r),
@@ -252,12 +212,12 @@ of the residue morphism, followed by the canonical identification with the resid
 lemma residueMap_sheafι_app
     (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
     (s : Γ(sheaf (D + WeilDivisor.ofPoint y), ⊤)) :
-    residueMap D y g.ne_zero hg
+    residueMap D y hg
         ⟨Scheme.Modules.Hom.app (sheafι _) ⊤ s, sheafι_app_mem _ ⊤ s⟩ =
       Scheme.skyscraperResidueFieldEquiv (y : X) (by simp)
         (Scheme.Modules.Hom.app (toSkyscraperResidueField g hg) ⊤ s) := by
-  obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg (by simp) (sheafι_app_mem _ ⊤ s)
-  rw [residueMap_eq_residue g.ne_zero hg _ hr,
+  obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul_sheaf hg trivial s
+  rw [residueMap_eq_residue hg _ hr,
     skyscraperResidueFieldEquiv_toSkyscraperResidueField_app hg (by simp) s hr]
 
 /-- **The kernel of `𝒪_X(D + y) ⟶ κ(y)_y` is `𝒪_X(D)`**, on sections: a section of
@@ -270,7 +230,7 @@ lemma toSkyscraperResidueField_app_eq_zero_iff
       Scheme.Modules.Hom.app (sheafι _) U t ∈ sections D U := by
   by_cases hy : (y : X) ∈ U
   · have : Nonempty U := ⟨⟨y, hy⟩⟩
-    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)
+    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul_sheaf hg hy t
     rw [mem_sections_iff_mem_maximalIdeal hg hy (sheafι_app_mem _ U t) hr,
       ← IsLocalRing.residue_eq_zero_iff,
       ← (Scheme.skyscraperResidueFieldEquiv (y : X) hy).map_eq_zero_iff,

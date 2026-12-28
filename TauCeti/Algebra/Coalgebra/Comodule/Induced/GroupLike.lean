@@ -8,12 +8,13 @@ module
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
-public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -50,6 +51,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 
 ## Main declarations
 
+* `LinearMap.leftSemiInvariants`: the elements `c` with `∑ f c₁ ⊗ c₂ = h ⊗ c`, for a linear
+  map `f` and any `h`, as a subcomodule of the regular comodule.
 * `GroupLike.leftWeightSubcomodule`: the functions with `F(b g) = χ(b) F(g)`, as a subcomodule of
   the regular comodule.
 * `GroupLike.matrixCoefficient_mem_leftWeightSubcomodule`: the matrix coefficients of a linear
@@ -61,6 +64,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
   inverse comodule morphisms between the comodule induced from `χ` and
   `GroupLike.leftWeightSubcomodule`, given by `r ⊗ c ↦ r • c` and `c ↦ 1 ⊗ c`.
+* `TauCeti.Comodule.inducedFunctorObjGroupLikeIso`: these morphisms as an isomorphism in the
+  category of comodules.
 * `TauCeti.Comodule.counit_inducedGroupLikeHom`: evaluation at the identity is the counit.
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
@@ -81,6 +86,58 @@ attribute [local instance] TauCeti.Comodule.cofree
 
 universe u v w x
 
+namespace TauCeti.Comodule
+
+section SemiInvariants
+
+variable {R : Type u} {C : Type v} {D : Type w}
+variable [CommRing R]
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+variable [AddCommMonoid D] [Module R D]
+
+/-- For a linear map `f : C → D` and an element `h` of `D`, the elements `c` of `C` with
+`∑ f c₁ ⊗ c₂ = h ⊗ c` form a subcomodule of the regular comodule. For a function on a group this
+says that the function is semi-invariant under the left translations by a subgroup, and the coaction
+is the right translation. -/
+noncomputable def _root_.LinearMap.leftSemiInvariants (f : C →ₗ[R] D) (h : D) : Subcomodule R C C :=
+  Hom.ker (Hom.cofreeLift (C := C) f -
+    Hom.cofreeLift (C := C) (LinearMap.toSpanSingleton R D h ∘ₗ Coalgebra.counit))
+
+/-- An element `c` is left semi-invariant exactly when `∑ f c₁ ⊗ c₂ = h ⊗ c`. -/
+@[simp]
+theorem _root_.LinearMap.mem_leftSemiInvariants {f : C →ₗ[R] D} {h : D} {c : C} :
+    c ∈ f.leftSemiInvariants h ↔ f.rTensor C (Coalgebra.comul c) = h ⊗ₜ[R] c := by
+  -- `sub_eq_zero` needs a group; this is the instance `Hom.sub_apply` uses for the difference
+  -- in `leftSemiInvariants`.
+  let _ : AddCommGroup (D ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
+  rw [LinearMap.leftSemiInvariants, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
+  simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
+
+/-- Left semi-invariance descends to a linear map with larger kernel: if
+`(f ⊗ id) Δ(c) = f c₀ ⊗ c`, then `(g ⊗ id) Δ(c) = g c₀ ⊗ c`. -/
+theorem _root_.LinearMap.leftSemiInvariants_le_of_ker_le
+    {E : Type*} [AddCommMonoid E] [Module R E] (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (hfg : LinearMap.ker f ≤ LinearMap.ker g) {c₀ : C} :
+    f.leftSemiInvariants (f c₀) ≤ g.leftSemiInvariants (g c₀) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup R
+  intro c hc
+  rw [LinearMap.mem_leftSemiInvariants] at hc ⊢
+  have hex := Module.Flat.rTensor_exact C (LinearMap.exact_subtype_ker_map f)
+  obtain ⟨y, hy⟩ := (hex (Coalgebra.comul c - c₀ ⊗ₜ[R] c)).mp (by
+    rw [map_sub, hc, LinearMap.rTensor_tmul, sub_self])
+  have h0 : g ∘ₗ (LinearMap.ker f).subtype = 0 :=
+    LinearMap.ext fun x ↦ hfg x.property
+  have := congrArg (g.rTensor C) hy
+  rw [← LinearMap.rTensor_comp_apply, h0, map_sub, LinearMap.rTensor_zero,
+    LinearMap.zero_apply, LinearMap.rTensor_tmul, eq_comm, sub_eq_zero] at this
+  exact this
+
+end SemiInvariants
+
+end TauCeti.Comodule
+
 namespace GroupLike
 
 open TauCeti TauCeti.Comodule
@@ -98,19 +155,14 @@ consists of the `c` with `∑ f c₁ ⊗ c₂ = χ ⊗ c` (`GroupLike.mem_leftWe
 functions `F` with `F(b g) = χ(b) F(g)`, under right translation. -/
 noncomputable def leftWeightSubcomodule (χ : GroupLike R D) (f : C →ₗc[R] D) :
     Subcomodule R C C :=
-  Hom.ker (Hom.cofreeLift (C := C) (f : C →ₗ[R] D) -
-    Hom.cofreeLift (C := C) (LinearMap.toSpanSingleton R D (χ : D) ∘ₗ Coalgebra.counit))
+  (f : C →ₗ[R] D).leftSemiInvariants (χ : D)
 
 /-- An element `c` has left weight `χ` exactly when `∑ f c₁ ⊗ c₂ = χ ⊗ c`. -/
 @[simp]
 theorem mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D} {c : C} :
     c ∈ χ.leftWeightSubcomodule f ↔
-      (f : C →ₗ[R] D).rTensor C (Coalgebra.comul c) = (χ : D) ⊗ₜ[R] c := by
-  -- `sub_eq_zero` needs a group; this is the instance `Hom.sub_apply` uses for the difference
-  -- in `leftWeightSubcomodule`.
-  let _ : AddCommGroup (D ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
-  rw [leftWeightSubcomodule, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
-  simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
+      (f : C →ₗ[R] D).rTensor C (Coalgebra.comul c) = (χ : D) ⊗ₜ[R] c :=
+  LinearMap.mem_leftSemiInvariants
 
 /-- **Matrix coefficients of a semi-invariant functional have its weight.** Let `φ` be a linear
 functional on a `C`-comodule `M` which is semi-invariant of weight `χ` along `f`: the image under
@@ -122,16 +174,10 @@ attaches to `φ`. -/
 theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid M] [Module R M]
     [Comodule R C M] {χ : GroupLike R D} {f : C →ₗc[R] D} {φ : Module.Dual R M}
     (hφ : ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (χ : D)) (m : M) :
-    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f := by
-  have h : (f : C →ₗ[R] D) ∘ₗ matrixCoefficientLinear (C := C) φ =
-      LinearMap.toSpanSingleton R D (χ : D) ∘ₗ φ :=
-    LinearMap.ext fun m ↦ by simpa using hφ m
-  rw [mem_leftWeightSubcomodule, comul_matrixCoefficient, LinearMap.rTensor_def,
-    ← LinearMap.comp_apply, ← TensorProduct.map_comp, h, LinearMap.comp_id,
-    matrixCoefficient_def]
-  induction coact (R := R) (C := C) m with
-  | tmul x c => simp [TensorProduct.smul_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
+    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f :=
+  mem_leftWeightSubcomodule.mpr <|
+    LinearMap.rTensor_comul_matrixCoefficient
+      (LinearMap.mem_semiInvariantFunctionals.mpr fun v ↦ by simpa using hφ v) m
 
 /-- **The restriction of a function of left weight `χ`.** A function `F` with
 `F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/
@@ -325,5 +371,43 @@ theorem counit_inducedGroupLikeHom
   induction s using TensorProduct.inductionOn with
   | tmul r c => simp [mul_comm]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+section
+
+variable {R : Type u} [CommRing R] {C : Type max u v} [AddCommMonoid C] [Module R C]
+  [Coalgebra R C] [Module.Flat R C] {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+  (f : C →ₗc[R] D) (χ : GroupLike R D)
+
+/-- **Induction of a character, as an isomorphism of comodules.** The induction functor sends the
+base ring, on which `D` coacts through the group-like element `χ`, to the comodule of functions of
+left weight `χ`. -/
+noncomputable def inducedFunctorObjGroupLikeIso :
+    letI := groupLike (R := R) (C := D) (M := R) χ
+    (ComoduleCat.inducedFunctor f).obj (.of R D R) ≅ .of R C (χ.leftWeightSubcomodule f) :=
+  letI := groupLike (R := R) (C := D) (M := R) χ
+  { hom := inducedGroupLikeHom f χ
+    inv := inducedGroupLikeInv f χ
+    hom_inv_id := by
+      apply ComoduleCat.hom_ext
+      intro t
+      rw [ComoduleCat.comp_apply, ComoduleCat.id_apply]
+      exact inducedGroupLikeInv_inducedGroupLikeHom f χ t
+    inv_hom_id := by
+      apply ComoduleCat.hom_ext
+      intro c
+      rw [ComoduleCat.comp_apply, ComoduleCat.id_apply]
+      exact inducedGroupLikeHom_inducedGroupLikeInv f χ c }
+
+/-- The isomorphism `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeHom`. -/
+@[simp]
+theorem inducedFunctorObjGroupLikeIso_hom :
+    (inducedFunctorObjGroupLikeIso.{u, v, w} f χ).hom = inducedGroupLikeHom f χ := (rfl)
+
+/-- The inverse of `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeInv`. -/
+@[simp]
+theorem inducedFunctorObjGroupLikeIso_inv :
+    (inducedFunctorObjGroupLikeIso.{u, v, w} f χ).inv = inducedGroupLikeInv f χ := (rfl)
+
+end
 
 end TauCeti.Comodule

@@ -44,6 +44,16 @@ a smooth section of `ℂ ⊗ E` lying in `H^s(M; E)` is real
   `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`), and the index of the realization
   with the index of `D` on smooth sections
   (`TauCeti.IsSectionClassicalElliptic.index_sectionChartRealSobolevExtension_eq_index`).
+* **The Sobolev scale.** For `s ≤ u`, if the realization at the order `s` maps `x` into
+  `H^(u - m)(M; E') ⊆ H^(s - m)(M; E')`, then `x` lies in `H^u(M; E) ⊆ H^s(M; E)`
+  (`TauCeti.IsSectionClassicalElliptic.exists_sectionChartRealSobolevInclusion_eq`), by elliptic
+  regularity for `D_ℂ` and because a fixed point of conjugation stays one under the injective
+  inclusion. So the realizations at the orders `u` and `s` and the inclusions form a regularity
+  square, and the identification of the determinant line of `D` on smooth sections with that of
+  the realization at the order `s` factors through the order `u`
+  (`TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv_eq_trans`).
+  An orientation read on smooth sections therefore does not depend on the Sobolev order as soon as
+  the orientations of the realizations correspond under the inclusions.
 
 These are the real counterparts of
 `TauCeti.IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension`,
@@ -69,6 +79,11 @@ complement of the smooth range, for instance on harmonic forms.
   regularity for the real realization.
 * `TauCeti.IsSectionClassicalElliptic.index_sectionChartRealSobolevExtension_eq_index`: the index
   of the real realization is the index of `D` on smooth sections.
+* `TauCeti.IsSectionClassicalElliptic.exists_sectionChartRealSobolevInclusion_eq`: elliptic
+  regularity for the real realization on the Sobolev scale.
+* `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv_eq_trans`: the
+  identifications of the determinant line on smooth sections at two Sobolev orders are related by
+  the inclusions.
 -/
 
 public section
@@ -374,6 +389,89 @@ theorem IsSectionClassicalElliptic.index_sectionChartRealSobolevExtension_eq_ind
       hb' hD hψ hρψ hφ hχφ s)
     (hDe.range_sectionChartRealSobolevExtension_sup_range_eq_top he ψ t ρ hρ b hb he' φ t' χ hχ b'
       hb' hD hψ hρψ hφ hχφ s)).symm
+
+/-! ### Independence of the Sobolev order -/
+
+/-- **Elliptic regularity for the real realization on the Sobolev scale.** On a compact manifold,
+let `D` be a real operator whose complexification is an elliptic classical pseudodifferential
+operator of order `m`, and let `s ≤ u`. If the real realization `H^s(M; E) → H^(s - m)(M; E')` of
+`D` maps `x` into `H^(u - m)(M; E') ⊆ H^(s - m)(M; E')`, then `x` lies in
+`H^u(M; E) ⊆ H^s(M; E)`. -/
+theorem IsSectionClassicalElliptic.exists_sectionChartRealSobolevInclusion_eq
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s u : ℝ} (hsu : s ≤ u)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s)
+    (y : sectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (u - m))
+    (hxy : sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv D)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
+          (le_refl (s - m))) x =
+      sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb' (by linarith : s - m ≤ u - m) y) :
+    ∃ x', sectionChartRealSobolevInclusion he ψ t ρ hρ b hb hsu x' = x := by
+  -- Elliptic regularity for the complexification places `x` in `H^u(M; ℂ ⊗ E)`.
+  obtain ⟨z, hz⟩ := hDe.exists_sectionChartSobolevInclusion_eq hD hψ hρψ hφ hχφ hsu
+    (x := x.val) (y := y.val) (by simpa using congrArg Subtype.val hxy)
+  -- Conjugation commutes with the injective inclusion and fixes `x`, so it fixes `z`.
+  have hzr : z ∈ sectionChartRealSobolevSpace he ψ t ρ hρ b hb u := by
+    rw [mem_sectionChartRealSobolevSpace_iff]
+    refine sectionChartSobolevInclusion_injective he ψ (fun i ↦ (t i).complexification) ρ hρ b hsu
+      ?_
+    have h := DFunLike.congr_fun
+      (sectionChartSobolevInclusion_comp_sectionChartSobolevConj he ψ t ρ hρ b hb hsu) z
+    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars'] at h
+    rw [h, hz]
+    exact (mem_sectionChartRealSobolevSpace_iff he ψ t ρ hρ b hb).1 x.property
+  exact ⟨⟨z, hzr⟩, Subtype.ext (by rw [coe_sectionChartRealSobolevInclusion_apply]; exact hz)⟩
+
+/-- **The determinant line on smooth sections across Sobolev orders.** On a compact manifold, let
+`D` be a real operator whose complexification is an elliptic classical pseudodifferential operator
+of order `m`, and let `s ≤ u`. The identification of the determinant line of `D` on smooth sections
+with that of its real realization at the order `s`
+(`TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`) is the identification
+at the order `u`, followed by the identification of the regularity square formed by the real
+realizations at the orders `u` and `s` and the inclusions `H^u ⊆ H^s`, `H^(u - m) ⊆ H^(s - m)`
+(`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`): the composite square is the regularity
+square of the order `s` (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_trans`). -/
+theorem IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv_eq_trans
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s u : ℝ} (hsu : s ≤ u) :
+    hDe.sectionChartRealSobolevDetLineEquiv he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ hφ hχφ
+        s =
+      (hDe.sectionChartRealSobolevDetLineEquiv he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ hφ
+          hχφ u).trans
+        ((isFredholm_sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+          (complexifyLinearMap_conjEquiv D)
+          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
+            (le_refl (s - m)))
+          (hDe.isFredholm_sectionChartSobolevExtension hD hψ hρψ hφ hχφ
+            s)).detLineEquivOfRegularity
+          (i := (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb hsu).toLinearMap)
+          (j := (sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb'
+            (by linarith : s - m ≤ u - m)).toLinearMap)
+          (sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion he ψ t ρ hρ b hb he' φ
+            t' χ hχ b' hb' hD hψ hρψ hsu (by linarith) le_rfl le_rfl)
+          (sectionChartRealSobolevInclusion_injective he ψ t ρ hρ b hb hsu)
+          (sectionChartRealSobolevInclusion_injective he' φ t' χ hχ b' hb' _)
+          (denseRange_sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb' _)
+          (hDe.exists_sectionChartRealSobolevInclusion_eq he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD
+            hψ hρψ hφ hχφ hsu)) := by
+  rw [hDe.sectionChartRealSobolevDetLineEquiv_def he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ
+      hφ hχφ s,
+    hDe.sectionChartRealSobolevDetLineEquiv_def he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ
+      hφ hχφ u]
+  exact Eq.symm <| ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_trans
+    (hii := sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb hsu)
+    (hjj := sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' _)
+    (hjd'' := denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m)) ..
 
 end Realization
 

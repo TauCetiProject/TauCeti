@@ -27,8 +27,7 @@ the classical structural facts about c.e. degrees. Degrees are those of Mathlib'
 * Splitting a c.e. set against the halting set `(∅ : Set ℕ).jump` shows that every c.e. degree is
   the supremum of two low c.e. degrees.
 * Hence no nonzero c.e. degree is minimal among c.e. degrees: a half of the splitting of `B`
-  against itself has nonzero degree strictly below that of `B`, so no c.e. degree covers the
-  computable degree.
+  against itself has nonzero degree strictly below that of `B`.
 * Splitting the halting set against a noncomputable c.e. set `B` gives two halves, neither of
   which computes `B`. If `B` is incomplete, the halves cannot both reduce to `B`, so at least one
   of them is incomparable with `B`. Which half has this property is not determined by the
@@ -51,8 +50,7 @@ the classical structural facts about c.e. degrees. Degrees are those of Mathlib'
   the supremum of two incomparable low c.e. degrees strictly below it.
 * `TauCeti.exists_split_low`, `TauCeti.exists_low_degrees_sup_eq`: every c.e. set splits into two
   low c.e. sets, and every c.e. degree is the supremum of two low c.e. degrees.
-* `TauCeti.exists_low_degree_mem_Ioo`, `TauCeti.not_covBy_degree_of_rePred`: no nonzero c.e.
-  degree is minimal.
+* `TauCeti.exists_low_degree_mem_Ioo`: no nonzero c.e. degree is minimal.
 * `TauCeti.exists_split_jump_empty_incomparable_half`,
   `TauCeti.exists_low_incomparable_degree`: every nonzero incomplete c.e. degree is incomparable
   with some low c.e. degree.
@@ -240,16 +238,6 @@ theorem exists_low_degree_mem_Ioo (hB : REPred (· ∈ B)) (hnc : ¬ComputablePr
   -- a computable half would reduce to the other half
   exact ⟨Set.empty_turingReducible _,
     fun h => hinc (turingDegree_le_iff.2 (h.trans (Set.empty_turingReducible _)))⟩
-
-/-- **No c.e. degree covers the computable degree:** no c.e. set has minimal nonzero Turing
-degree. -/
-theorem not_covBy_degree_of_rePred (hB : REPred (· ∈ B)) :
-    ¬(toAntisymmetrization TuringReducible (∅ : Set ℕ).oracle ⋖
-      toAntisymmetrization TuringReducible B.oracle) := fun hcov => by
-  have hnc : ¬ComputablePred (· ∈ B) := fun hc =>
-    hcov.lt.not_ge (turingDegree_le_iff.2 ((Set.turingReducible_empty_iff B).2 hc))
-  obtain ⟨A, -, -, h₀A, hAB⟩ := exists_low_degree_mem_Ioo hB hnc
-  exact hcov.2 h₀A hAB
 
 /-- **Splitting the halting set against an incomplete c.e. set.** For a noncomputable c.e. set
 `B`, the halting set `(∅ : Set ℕ).jump` is the disjoint union of two low c.e. sets, neither of

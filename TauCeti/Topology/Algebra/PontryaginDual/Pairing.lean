@@ -188,7 +188,7 @@ def addPairingDual (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2)) :
     rw [← ofAdd_toAdd x, toPontryaginDual_apply, PontryaginDual.one_apply]
     simp
   map_mul' y y' := PontryaginDual.ext fun x ↦ by
-    rw [← ofAdd_toAdd x, PontryaginDual.mul_apply, toPontryaginDual_apply,
+    rw [← ofAdd_toAdd x, mul_apply, toPontryaginDual_apply,
       toPontryaginDual_apply, toPontryaginDual_apply]
     simp [AddChar.map_add_eq_mul]
 

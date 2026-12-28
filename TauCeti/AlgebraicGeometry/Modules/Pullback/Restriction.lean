@@ -1,0 +1,59 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+
+/-!
+# Restriction of sections along an open immersion
+
+The restriction adjunction transports a section through its pushforward description.
+The structure sheaf map transposes to the canonical restriction unit isomorphism.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+/-- The transpose of the structure sheaf map is the restriction unit isomorphism. -/
+@[simp] theorem restrictAdjunction_homEquiv_symm_unitToPushforwardObjUnit
+    {X Y : Scheme.{u}} (j : X ⟶ Y) [IsOpenImmersion j] :
+    ((Scheme.Modules.restrictAdjunction j).homEquiv (𝟙_ Y.Modules)
+      (𝟙_ X.Modules)).symm (SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom) =
+      (Scheme.Modules.restrictUnitIso j).hom := by
+  refine (Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm j
+    (M := 𝟙_ Y.Modules) (N := 𝟙_ X.Modules) _).symm.trans ?_
+  refine Eq.trans (congrArg (_ ≫ ·) ((Equiv.symm_apply_eq _).2
+    (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j).symm)) ?_
+  exact Scheme.Modules.restrictFunctorIsoPullback_unit j
+
+/-- A section restricts to a given local section if their images agree under an adjoint
+pair of comparison maps whose restriction is invertible. -/
+theorem restrictUnitIso_inv_comp_restrictFunctor_map_eq {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules}
+    (p : M ⟶ (Scheme.Modules.pushforward j).obj N)
+    (e : M.restrict j ≅ N)
+    (he : e.hom = ((Scheme.Modules.restrictAdjunction j).homEquiv _ _).symm p)
+    (x : 𝟙_ Y.Modules ⟶ M) (y : 𝟙_ X.Modules ⟶ M.restrict j)
+    (h : x ≫ p = SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom ≫
+      (Scheme.Modules.pushforward j).map (y ≫ e.hom)) :
+    (Scheme.Modules.restrictUnitIso j).inv ≫ (Scheme.Modules.restrictFunctor j).map x = y := by
+  apply (cancel_mono e.hom).mp
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) he)).trans ?_
+  refine (congrArg (_ ≫ ·) ((Scheme.Modules.restrictAdjunction j).homEquiv_naturality_left_symm
+    x p).symm).trans ?_
+  refine (congrArg (_ ≫ ·) (congrArg _ h)).trans ?_
+  refine (congrArg (_ ≫ ·) ((Scheme.Modules.restrictAdjunction j).homEquiv_naturality_right_symm
+    (X := 𝟙_ Y.Modules) (Y := 𝟙_ X.Modules) _ _)).trans ?_
+  have hu := restrictAdjunction_homEquiv_symm_unitToPushforwardObjUnit j
+  exact (congrArg (_ ≫ ·) (congrArg (· ≫ _) hu)).trans (Iso.inv_hom_id_assoc _ _)
+
+end AlgebraicGeometry.Scheme.Modules

@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
 # Global properties of the relative Grassmannian
@@ -135,3 +137,19 @@ theorem isEmpty_grassmannian_of_rankAtStalk_lt [E.IsFiniteType]
   exact isEmptyElim y
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry
+
+variable {X : Scheme.{u}} (Q : FiniteLocallyFreeSheaf X) {k : ℕ}
+
+/-- The Grassmannian of full-rank quotients of a vector bundle is the base scheme. -/
+theorem isIso_grassmannianToBase_of_rank_eq (hk : ∀ x, Q.rank x = k) :
+    IsIso (Scheme.Modules.grassmannianToBase Q.obj k) :=
+  Scheme.Modules.isIso_grassmannianToBase_of_rankAtStalk_eq
+    (fun U ↦ ((Q.obj.isFiniteLocallyFree_iff_forall_isAffineOpen).1
+      Q.property U U.property).2)
+    ((Q.forall_rankAtStalk_sections_iff (P := (· = k))).2 hk)
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

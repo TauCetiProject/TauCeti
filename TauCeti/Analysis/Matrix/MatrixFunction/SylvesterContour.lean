@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.Matrix.MatrixFunction.CircleIntegral
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The contour solution of the Sylvester equation
@@ -109,9 +110,9 @@ theorem sylvesterMap_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C
   have hR := pos_of_mem_ball (hA hμ)
   -- The circle passes through neither spectrum.
   have hA' : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ A := fun z hz h ↦
-    (mem_ball.1 (hA h)).ne (abs_of_pos hR ▸ mem_sphere.1 hz)
+    sphere_abs_disjoint_ball.notMem_of_mem_left hz (hA h)
   have hB' : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ B := fun z hz h ↦
-    hB.notMem_of_mem_left h (sphere_subset_closedBall (abs_of_pos hR ▸ hz))
+    hB.notMem_of_mem_left h (sphere_abs_subset_closedBall hR.le hz)
   set P : ℂ → Matrix m m ℂ := fun z ↦ (z • (1 : Matrix m m ℂ) - A)⁻¹
   set Q : ℂ → Matrix n n ℂ := fun z ↦ (z • (1 : Matrix n n ℂ) - B)⁻¹
   have hP : ContinuousOn P (sphere c |R|) := TauCeti.continuousOn_inv_smul_one_sub hA'

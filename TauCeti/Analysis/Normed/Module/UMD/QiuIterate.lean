@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate
+public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.LpEquiv
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.UMD.DirectSum
-import TauCeti.Analysis.Normed.Module.UMD.Hilbert
+import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 
 /-!

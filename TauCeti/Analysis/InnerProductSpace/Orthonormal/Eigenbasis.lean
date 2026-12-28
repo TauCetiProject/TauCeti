@@ -32,6 +32,10 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
   eigenbasis, `P (T y) = λ • P y`.
 * `OrthonormalBasis.starProjection_eigenspace_pow_apply_apply_of_eigenbasis`: the corresponding
   formula for powers of `T`.
+* `OrthonormalBasis.sum_starProjection_eigenspace_apply_of_eigenbasis`: resolution of the
+  identity, `∑_λ P_λ x = x`, over any finset containing every `d i`.
+* `OrthonormalBasis.pow_apply_eq_sum_starProjection_eigenspace_of_eigenbasis`: spectral
+  decomposition of the powers, `Tᵏ x = ∑_λ λᵏ P_λ x`.
 * `OrthonormalBasis.repr_starProjection_dominantSubspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the dominant subspace at level `α` keeps the coordinates of
   index `i` with `α ≤ ‖d i‖` and kills the others;
@@ -124,6 +128,29 @@ theorem starProjection_eigenspace_pow_apply_apply_of_eigenbasis
             b.starProjection_eigenspace_apply_apply_of_eigenbasis hbd]
         _ = lam ^ (k + 1) • (eigenspace T lam).starProjection y := by
           rw [ih, smul_smul, pow_succ']
+
+/-- **Resolution of the identity.** If `T` has an orthonormal eigenbasis `b`, with
+`T (b i) = d i • b i`, a vector is the sum of its orthogonal projections onto the eigenspaces of
+`T`, over any finset containing every `d i`. -/
+theorem sum_starProjection_eigenspace_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E)
+    {T : E →ₗ[𝕜] E} {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i) {s : Finset 𝕜}
+    (hs : ∀ i, d i ∈ s) [∀ lam, (eigenspace T lam).HasOrthogonalProjection] (x : E) :
+    ∑ lam ∈ s, (eigenspace T lam).starProjection x = x := by
+  refine b.repr.injective (PiLp.ext fun i ↦ ?_)
+  simp [b.repr_starProjection_eigenspace_apply_of_eigenbasis hbd, hs i]
+
+/-- **Spectral decomposition of the powers.** If `T` has an orthonormal eigenbasis `b`, with
+`T (b i) = d i • b i`, then `Tᵏ x = ∑ λᵏ • P_λ x`, where `P_λ` is the orthogonal projection onto
+the eigenspace of `λ`, over any finset containing every `d i`. -/
+theorem pow_apply_eq_sum_starProjection_eigenspace_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E)
+    {T : E →ₗ[𝕜] E} {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i) {s : Finset 𝕜}
+    (hs : ∀ i, d i ∈ s) [∀ lam, (eigenspace T lam).HasOrthogonalProjection] (k : ℕ) (x : E) :
+    (T ^ k) x = ∑ lam ∈ s, lam ^ k • (eigenspace T lam).starProjection x := by
+  conv_lhs => rw [← b.sum_starProjection_eigenspace_apply_of_eigenbasis hbd hs x, map_sum]
+  refine Finset.sum_congr rfl fun lam _ ↦ ?_
+  rcases eq_or_ne ((eigenspace T lam).starProjection x) 0 with h0 | h0
+  · rw [h0, map_zero, smul_zero]
+  · exact (hasEigenvector_iff.mpr ⟨Submodule.starProjection_apply_mem _ x, h0⟩).pow_apply k
 
 /-- In an orthonormal eigenbasis `b` of `T`, with `T (b i) = d i • b i`, the orthogonal projection
 onto the dominant subspace of `T` at level `α` keeps the coordinates of index `i` with

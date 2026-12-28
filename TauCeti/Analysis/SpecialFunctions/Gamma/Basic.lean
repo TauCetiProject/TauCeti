@@ -63,6 +63,7 @@ These bounds control the growth of hypergeometric coefficients.
   integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
+* `Complex.differentiable_const_cpow_mul_inv_Gamma` — `s ↦ a ^ s Γ(s)⁻¹` is entire.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
   positive parameters.
 * `Real.exists_abs_inv_Gamma_le` — `(Real.Gamma s)⁻¹` is bounded on `[a, ∞)`.
@@ -73,6 +74,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves`, `Complex.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Real.doubleFactorial_add_two_mul_mul_Gamma` — `(y + 2j)‼ Γ(y/2 + 1) = y‼ 2^j Γ(y/2 + 1 + j)`.
 * `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two` — `Γ(3 / 2) = Γ(1 / 2) / 2` in `ℂ`.
 * `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
   values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
@@ -121,9 +123,6 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.inv_Gamma_add_natCast_le` — `(Γ(s + k))⁻¹ ≤ (Γ s)⁻¹ / k!` for `1 ≤ s`, the real
   specialization giving factorial decay of the reciprocal Gamma function along natural-number
   shifts on `[1, ∞)`.
-* `Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast`,
-  `Real.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast` — `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`
-  for all `s` and `n`, including at the nonpositive integer poles of `Γ`.
 * `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
   `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
   sides vanish.
@@ -287,6 +286,20 @@ theorem Gamma_three_halves : Gamma (3 / 2) = √π / 2 := by
     ring
   rwa [harg, hval] at h
 
+/-- Double factorials of equal parity as a quotient of Gamma values:
+`(y + 2j)‼ Γ(y/2 + 1) = y‼ 2^j Γ(y/2 + 1 + j)`, that is, `(y + 2j)‼ / y‼ = 2^j (y/2 + 1)ⱼ`. -/
+theorem doubleFactorial_add_two_mul_mul_Gamma (y j : ℕ) :
+    ((y + 2 * j)‼ : ℝ) * Gamma (y / 2 + 1) = y‼ * 2 ^ j * Gamma (y / 2 + 1 + j) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have hpos : 0 < (y : ℝ) / 2 + 1 + j := by positivity
+    rw [show y + 2 * (j + 1) = y + 2 * j + 2 by ring, Nat.doubleFactorial_add_two, Nat.cast_mul,
+      mul_assoc, ih]
+    push_cast
+    rw [← add_assoc, Gamma_add_one hpos.ne']
+    ring
+
 /-- **Euler's limit formula in ratio form.** For every real `s`, `Γ(n + 1 + s)` is asymptotic to
 `n ^ s * n!` as the natural number `n` tends to infinity: the case `x = n` of
 `Γ(x + 1)/Γ(x + (1 + s)) ∼ x^{-s}` (`Real.isEquivalent_Gamma_add_one_div_Gamma_add`), inverted
@@ -391,6 +404,20 @@ theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
   simp only [neg_re, natCast_re] at heq
   linarith [n.cast_nonneg (α := ℝ)]
 
+/-- The function `s ↦ a ^ s Γ(s)⁻¹` is entire, since `1 / Γ` is. For `a = 0` it vanishes
+identically: `0 ^ s = 0` for `s ≠ 0`, and `Γ(0)⁻¹ = 0`. -/
+theorem differentiable_const_cpow_mul_inv_Gamma (a : ℂ) :
+    Differentiable ℂ fun s : ℂ ↦ a ^ s * (Gamma s)⁻¹ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have h0 : (fun s : ℂ ↦ (0 : ℂ) ^ s * (Gamma s)⁻¹) = 0 := by
+      funext s
+      rcases eq_or_ne s 0 with rfl | hs
+      · simp [Gamma_zero]
+      · simp [zero_cpow hs]
+    rw [h0]
+    exact differentiable_const 0
+  · exact (differentiable_id.const_cpow (Or.inl ha)).mul differentiable_one_div_Gamma
+
 /-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
 theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) := by
@@ -429,6 +456,31 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc]
     ring
+
+/-- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`: at a pole `c = -k` of `Γ` the left side is `0`, and so
+is `Γ(c + n)` for `n ≤ k` and `(c)ₙ` for `n > k`. -/
+theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
+    Gamma c = Gamma (c + n) / (ascPochhammer ℂ n).eval c := by
+  apply inv_injective
+  rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
+
+/-- The downward Gamma recurrence `Γ(c) = (c - n)ₙ Γ(c - n)` holds whenever `(c - n)ₙ ≠ 0`,
+including at the poles of `Γ(c)`. -/
+theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {c : ℂ} {n : ℕ}
+    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) :
+    Gamma c = (ascPochhammer ℂ n).eval (c - n) * Gamma (c - n) := by
+  rw [Gamma_eq_Gamma_add_div_ascPochhammer n (c - n), sub_add_cancel, mul_div_cancel₀ _ hc]
+
+/-- The ratio `(−s)ₖ / Γ(s + 1) = (−1)ᵏ / Γ(s − k + 1)` holds even at poles of Gamma. -/
+theorem ascPochhammer_eval_neg_div_Gamma (s : ℂ) (k : ℕ) :
+    (ascPochhammer ℂ k).eval (-s) / Gamma (s + 1) = (-1) ^ k / Gamma (s - k + 1) := by
+  have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s - k + 1) k
+  have hp := TauCeti.ascPochhammer_eval_neg_sub_add_one (-s) k
+  rw [neg_neg] at hp
+  have hs : s - k + 1 + k = s + 1 := by ring
+  rw [hp, hs] at h
+  rw [div_eq_mul_inv, div_eq_mul_inv, h]
+  rcases neg_one_pow_eq_or (R := ℂ) k with hk | hk <;> rw [hk] <;> ring
 
 /-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)
@@ -547,17 +599,6 @@ theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
         hkey.trans (mul_le_mul (hB (x - n) ⟨by linarith, by linarith⟩) hpoly (by positivity) hB₀)
     _ = B * (A + 1) ^ N * (2 ^ N) ^ n := by ring
 
-/-- For every complex `s` and natural `n`, `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`, where
-`(s)_n = (ascPochhammer ℂ n).eval s`. Unlike `Complex.Gamma_add_nat_div_Gamma_eq`, this holds at
-the nonpositive integer poles of `Γ` as well, where Mathlib sets `Γ(-k) = 0`. -/
-theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) (n : ℕ) :
-    (Gamma s)⁻¹ = (ascPochhammer ℂ n).eval s * (Gamma (s + n))⁻¹ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
-      Nat.cast_succ, ← add_assoc, mul_assoc]
-
 open scoped Real in
 /-- The reflection formula at `c - k`: when `sin (π * c) ≠ 0`,
 `(-1)^k / k! · Γ(c - k) = (π / sin (π * c)) / (k! * Γ(1 - c + k))`. -/
@@ -590,11 +631,9 @@ integer poles where `(Γ s)⁻¹ = 0`. -/
 theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℝ) (n : ℕ) :
     (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
   have h := Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) n
-  have heval : (ascPochhammer ℂ n).eval (s : ℂ) = (((ascPochhammer ℝ n).eval s : ℝ) : ℂ) := by
-    simpa using Polynomial.eval_map_apply Complex.ofRealHom s (p := ascPochhammer ℝ n)
   have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  rw [hcast, Complex.Gamma_ofReal, Complex.Gamma_ofReal, heval, ← Complex.ofReal_inv,
-    ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
+  rw [hcast, Complex.Gamma_ofReal, Complex.Gamma_ofReal, ← Complex.ascPochhammer_eval_ofReal,
+    ← Complex.ofReal_inv, ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
   exact Complex.ofReal_injective h
 
 /-- Shifting the argument of the reciprocal Gamma function down by `n` multiplies it by a falling
@@ -727,18 +766,6 @@ theorem inv_Gamma_add_natCast_le {s : ℝ} (hs : 1 ≤ s) (k : ℕ) :
   have h := Complex.norm_inv_Gamma_add_natCast_le (s := s) (by simpa using hs) k
   have hcast : (s : ℂ) + k = ((s + k : ℝ) : ℂ) := by push_cast; ring
   rwa [hcast, hnorm (s + k) (by positivity), hnorm s (by positivity)] at h
-
-/-- For every real `s` and natural `n`, `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`, including at the
-nonpositive integer poles of `Γ`. -/
-theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℝ) (n : ℕ) :
-    (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
-  have h := Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) n
-  have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  have hp : (ascPochhammer ℂ n).eval (s : ℂ) = (((ascPochhammer ℝ n).eval s : ℝ) : ℂ) :=
-    (ascPochhammer_eval₂ Complex.ofRealHom n (s : ℂ)).trans
-      (Polynomial.eval₂_at_apply Complex.ofRealHom s)
-  rw [hcast, hp, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
-  exact_mod_cast h
 
 end Real
 
@@ -953,6 +980,12 @@ theorem isEquivalent_factorial_div_ascPochhammer_eval_succ {s : ℂ} (hs : ∀ m
 end Complex
 
 namespace Complex
+
+open scoped Nat in
+/-- `Γ(2ℓ + 2) = (2ℓ + 1)!` for every natural number `ℓ`. -/
+theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
+    Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
+  rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
 
 /-- Gamma is analytic away from the nonpositive integers. -/
 @[fun_prop]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic

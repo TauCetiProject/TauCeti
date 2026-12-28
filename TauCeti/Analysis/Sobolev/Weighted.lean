@@ -294,7 +294,7 @@ theorem memWeightedLp_norm_rpow_compl_closedBall_iff [Nontrivial E] {p : ℝ≥0
     MemWeightedLp (fun x : E => ‖x‖ ^ (-t)) p δ (μ.restrict (closedBall 0 R)ᶜ) ↔ -t < δ := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   rw [memWeightedLp_iff_memLp, memLp_congr_ae (weight_smul_norm_rpow_ae_eq μ hR.le p t δ),
-    memLp_norm_rpow_compl_closedBall_iff hR hp0 hp, weight_exponent_mul hp'.ne', sub_lt_iff_lt_add,
+    memLp_norm_rpow_compl_closedBall_iff hR hp, weight_exponent_mul hp'.ne', sub_lt_iff_lt_add,
     neg_add_cancel, neg_lt_zero, mul_pos_iff_of_pos_right hp']
   constructor <;> intro h <;> linarith
 
@@ -334,7 +334,7 @@ theorem weightedELpNorm_norm_rpow_compl_closedBall {p : ℝ≥0∞} (hp0 : p ≠
       ← Real.rpow_mul (norm_nonneg x)]
   rw [weightedELpNorm_def, eLpNorm_congr_ae (weight_smul_norm_rpow_ae_eq μ hR.le p t δ),
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hmeas, hlin,
-    integral_norm_rpow_compl_closedBall (by linarith) hR, hns, neg_neg]
+    integral_norm_rpow_compl_closedBall (by linarith) hR.le, hns, neg_neg]
 
 /-- A nonzero constant lies in `Lᵖ_δ` of the exterior `{x | R < ‖x‖}`, for finite nonzero `p` and
 `R > 0`, exactly when `0 < δ`. In particular constants are not in `L²_{-(n - 2)/2}` for `n ≥ 2`. -/

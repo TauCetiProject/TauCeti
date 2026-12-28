@@ -21,12 +21,15 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
 
 * `ExteriorAlgebra.ringHom_ext`: specialization of `CliffordAlgebra.ringHom_ext` to
   `ExteriorAlgebra R M` in terms of `ExteriorAlgebra.ι R`.
+* `ExteriorAlgebra.induction_of_span_eq_top`, `ExteriorAlgebra.ringHom_ext_of_span_eq_top`:
+  induction and extensionality from scalars and a spanning family of degree-one generators.
 * `ExteriorAlgebra.semilinearMap`, `ExteriorAlgebra.semilinearMap_algebraMap`,
   `ExteriorAlgebra.semilinearMap_ι`, `ExteriorAlgebra.semilinearMap_ιMulti`,
   `ExteriorAlgebra.semilinearMap_smul`,
   `ExteriorAlgebra.semilinearMapLinear`, `ExteriorAlgebra.semilinearMapLinear_apply`,
   `ExteriorAlgebra.semilinearMap_linearMap`, `ExteriorAlgebra.semilinearMap_id`,
   `ExteriorAlgebra.semilinearMap_comp`, `ExteriorAlgebra.semilinearMap_comp_apply`,
+  `ExteriorAlgebra.semilinearMapLinear_id`, `ExteriorAlgebra.semilinearMapLinear_comp`,
   `ExteriorAlgebra.map_semilinearMap`,
   `ExteriorAlgebra.semilinearMap_map`,
   `ExteriorAlgebra.semilinearMap_map_smul`,
@@ -34,6 +37,8 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
   `ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
   `ExteriorAlgebra` and its compatibility with `ExteriorAlgebra.map`, identity, composition,
   grade involution, and `algebraMapInv`.
+* `ExteriorAlgebra.semilinearMap_mem_exteriorPower`: `semilinearMap f` preserves the exterior
+  degree.
 
 ## Provenance
 
@@ -63,6 +68,26 @@ theorem ringHom_ext {S : Type u₃} [Semiring S] {f g : ExteriorAlgebra R M →+
     (h_gen : ∀ v : M, f (ExteriorAlgebra.ι R v) = g (ExteriorAlgebra.ι R v)) :
     f = g :=
   CliffordAlgebra.ringHom_ext h_scalar h_gen
+
+/-- Induction principle for an exterior algebra `ExteriorAlgebra R M` from a family `v` spanning
+`M`: it suffices to treat scalars, the generators `ExteriorAlgebra.ι R (v i)`, products and sums. -/
+theorem induction_of_span_eq_top {σ : Type*} {v : σ → M}
+    (hv : Submodule.span R (Set.range v) = ⊤) {motive : ExteriorAlgebra R M → Prop}
+    (algebraMap : ∀ r : R, motive (algebraMap R _ r))
+    (ι : ∀ i, motive (ExteriorAlgebra.ι R (v i)))
+    (mul : ∀ x y, motive x → motive y → motive (x * y))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : ExteriorAlgebra R M) :
+    motive x :=
+  CliffordAlgebra.induction_of_span_eq_top hv algebraMap ι mul add x
+
+/-- A ring homomorphism out of an exterior algebra is determined by its values on scalars and on
+the generators `ExteriorAlgebra.ι R (v i)`, for a family `v` spanning the module. -/
+theorem ringHom_ext_of_span_eq_top {S : Type u₃} [Semiring S] {σ : Type*} {v : σ → M}
+    (hv : Submodule.span R (Set.range v) = ⊤) {f g : ExteriorAlgebra R M →+* S}
+    (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h_gen : ∀ i, f (ExteriorAlgebra.ι R (v i)) = g (ExteriorAlgebra.ι R (v i))) :
+    f = g :=
+  CliffordAlgebra.ringHom_ext_of_span_eq_top hv h_scalar h_gen
 
 end RingHomExt
 
@@ -137,6 +162,13 @@ theorem semilinearMap_comp_apply {R'' : Type u₃} {M'' : Type v₃} [CommRing R
     semilinearMap (g ∘ₛₗ f) x = semilinearMap g (semilinearMap f x) :=
   DFunLike.congr_fun (semilinearMap_comp g f) x
 
+/-- Composition law for `semilinearMapLinear` on two composable semilinear maps. -/
+theorem semilinearMapLinear_comp {R'' : Type u₃} {M'' : Type v₃} [CommRing R''] [AddCommGroup M'']
+    [Module R'' M''] {b : R' →+* R''} {c : R →+* R''} [RingHomCompTriple a b c]
+    (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') :
+    semilinearMapLinear (g ∘ₛₗ f) = semilinearMapLinear g ∘ₛₗ semilinearMapLinear f :=
+  LinearMap.ext (semilinearMap_comp_apply g f)
+
 /-- `semilinearMap f` commutes with the grade involution `CliffordAlgebra.involute`. -/
 @[simp]
 theorem semilinearMap_involute (f : M →ₛₗ[a] M') (x : ExteriorAlgebra R M) :
@@ -156,6 +188,19 @@ theorem algebraMapInv_semilinearMap (f : M →ₛₗ[a] M') (x : ExteriorAlgebra
       a.comp (ExteriorAlgebra.algebraMapInv (R := R) (M := M)).toRingHom :=
     ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp [ExteriorAlgebra.algebraMapInv_ι])
   exact DFunLike.congr_fun h x
+
+/-- `semilinearMap f` preserves the exterior degree: it carries `⋀[R]^n M` into `⋀[R']^n M'`. -/
+theorem semilinearMap_mem_exteriorPower (f : M →ₛₗ[a] M') {n : ℕ} {x : ExteriorAlgebra R M}
+    (hx : x ∈ ⋀[R]^n M) : semilinearMap f x ∈ ⋀[R']^n M' := by
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap r =>
+    rw [semilinearMap_algebraMap, exteriorPower, pow_zero]
+    exact Submodule.algebraMap_mem _
+  | add x y i _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | mem_mul m hm i x _ hx =>
+    obtain ⟨v, rfl⟩ := hm
+    rw [map_mul, semilinearMap_ι, exteriorPower, pow_succ']
+    exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
 
 end Semilinear
 
@@ -211,6 +256,12 @@ variable {R : Type u₁} {M : Type v₁} [CommRing R] [AddCommGroup M] [Module R
 theorem semilinearMap_id :
     semilinearMap (LinearMap.id : M →ₗ[R] M) = RingHom.id (ExteriorAlgebra R M) := by
   simp
+
+/-- The identity linear map induces the identity linear map on `ExteriorAlgebra R M`. -/
+@[simp]
+theorem semilinearMapLinear_id :
+    semilinearMapLinear (LinearMap.id : M →ₗ[R] M) = LinearMap.id :=
+  LinearMap.ext fun x ↦ by simp
 
 end Id
 

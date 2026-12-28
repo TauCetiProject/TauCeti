@@ -468,7 +468,7 @@ private theorem exists_eq_det_sub_one_mul {G : Subgroup (SpecialLinearGroup (Fin
   obtain ⟨q, rfl⟩ := hx'
   refine ⟨q, mul_comm _ _, or_iff_not_imp_left.mpr fun hq ↦ ?_⟩
   rw [totalDegree_mul_of_isDomain hq (det_mvPolynomialX_sub_one_ne_zero (by simp)),
-    totalDegree_det_mvPolynomialX_sub_one (n := Fin 2) (by simp), Fintype.card_fin]
+    totalDegree_det_mvPolynomialX_sub_one, Fintype.card_fin]
 
 /-- The polynomials of total degree at most `m` vanishing on an open subgroup of `SL₂(ℤ_p)` are
 `(det - 1)` times those of total degree at most `m - 2`, a space of dimension `C(m + 2, 4)`. -/
@@ -506,7 +506,7 @@ private theorem finrank_restrictTotalDegree_inf_ker
         · exact ⟨q, (mem_restrictTotalDegree _ _ _).mpr (by omega), rfl⟩
       · rintro ⟨q, hq, rfl⟩
         refine ⟨(totalDegree_mul _ _).trans ?_, by simp⟩
-        rw [totalDegree_det_mvPolynomialX_sub_one (n := Fin 2) (by simp), Fintype.card_fin]
+        rw [totalDegree_det_mvPolynomialX_sub_one, Fintype.card_fin]
         have := (mem_restrictTotalDegree _ _ _).mp hq
         omega
     rw [hmap, ← (Submodule.equivMapOfInjective _

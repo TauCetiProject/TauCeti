@@ -43,6 +43,15 @@ namespace CategoryTheory.Functor
 
 variable {A D E : Type*} [Category* A] [Category* D] [Category* E]
 
+/-- A subobject of `F.obj X` whose domain belongs to the essential image lifts over
+`X` if `F` is full and reflects monomorphisms. -/
+theorem exists_mono_of_mem_essImage (F : A ⥤ D) [F.Full] [F.ReflectsMonomorphisms]
+    {X : A} {Y : D} (i : Y ⟶ F.obj X) [Mono i] (hY : F.essImage Y) :
+    ∃ (Z : A) (j : Z ⟶ X) (_ : Mono j) (e : F.obj Z ≅ Y), e.hom ≫ i = F.map j := by
+  obtain ⟨Z, ⟨e⟩⟩ := hY
+  obtain ⟨j, hj⟩ := F.map_surjective (e.hom ≫ i)
+  exact ⟨Z, j, F.mono_of_mono_map (by rw [hj]; infer_instance), e, hj.symm⟩
+
 /-- Let `T : A ⥤ D ⥤ E` preserve, in its first variable, the coproduct of a family `M`, and let
 coproducts of monomorphisms of this shape in `E` be monomorphisms. If each `T.obj (M i)` preserves
 monomorphisms, then so does `T.obj (∐ M)`. -/

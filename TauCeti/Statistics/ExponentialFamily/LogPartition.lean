@@ -21,7 +21,9 @@ import Mathlib.Probability.Moments.Variance
 
 At an interior natural parameter, the log partition function is analytic. Its gradient
 is the mean of the statistic and its Hessian is the covariance of its linear projections,
-both taken under the tilted law. In a minimal family the Hessian is positive definite. For a
+both taken under the tilted law. In a minimal family the Hessian is positive definite. The
+integral of an essentially bounded observable under the family, such as the power function of a
+test, is analytic in the natural parameter on the interior of the natural parameter space. For a
 real statistic, integrals of bounded weights against `e^{η T}` may be differentiated under the
 integral sign at interior parameters.
 
@@ -71,6 +73,34 @@ theorem analyticOnNhd_logPartition :
   have ha : AnalyticAt ℝ Z η := hp.analyticAt
   have hpos : 0 < Z η := integral_exp_pos (mem_naturalParameterSpace.mp (interior_subset hη))
   simpa only [Function.comp_def, Z] using (analyticAt_log hpos).comp ha
+
+/-- The integral of an essentially bounded observable under the exponential family is analytic in
+the natural parameter throughout the interior of the natural parameter space. In particular the
+power function of a test is analytic there. -/
+theorem analyticOnNhd_integral_exponentialFamilyMeasure_of_ae_abs_le {g : X → ℝ}
+    (hg : AEStronglyMeasurable g ν) {C : ℝ} (hC : ∀ᵐ x ∂ν, |g x| ≤ C) :
+    AnalyticOnNhd ℝ (fun η ↦ ∫ x, g x ∂exponentialFamilyMeasure ν T η)
+      (interior (naturalParameterSpace ν T)) := by
+  intro η hη
+  obtain rfl | hν := eq_zero_or_neZero ν
+  · simpa using analyticAt_const (𝕜 := ℝ) (v := (0 : ℝ)) (x := η)
+  have hT := aestronglyMeasurable_of_mem_interior_naturalParameterSpace hη
+  obtain ⟨r, hr, h⟩ := exists_integrable_exp_inner_add_mul_norm hη
+  let radius : ℝ≥0 := ⟨r, hr.le⟩
+  have hpos : 0 < radius := hr
+  have hi : Integrable (fun x ↦ exp (⟪η, T x⟫ + (radius : ℝ) * ‖T x‖)) ν := h
+  -- The weighted and the unweighted exponential integrals both have power series at `η`.
+  have hnum := hasFPowerSeriesOnBall_exponentialIntegral hT hg hpos
+    (hi.mul_bdd (c := C) hg.norm (hC.mono fun x hx ↦ by rwa [norm_norm, Real.norm_eq_abs]))
+  have hden := hasFPowerSeriesOnBall_exponentialIntegral hT (w := fun _ ↦ 1)
+    aestronglyMeasurable_const hpos (by simpa only [norm_one, mul_one] using hi)
+  simp only [mul_one] at hden
+  have hne : ∫ x, exp ⟪η, T x⟫ ∂ν ≠ 0 :=
+    (integral_exp_pos (mem_naturalParameterSpace.mp (interior_subset hη))).ne'
+  have hdiv := hnum.analyticAt.div hden.analyticAt hne
+  simp only [funext fun η' ↦ integral_exponentialFamilyMeasure_eq_div (ν := ν) (T := T)
+    (η := η') g]
+  exact hdiv
 
 private theorem fderiv_logPartition_apply_eq_integral
     (hη : η ∈ interior (naturalParameterSpace ν T)) (v : E) :

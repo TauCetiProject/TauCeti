@@ -33,6 +33,7 @@ the binomial coefficient `n.choose 2`.
 ## Main results
 
 * `Int.zero_le_mul_sub_one` : `0 ≤ t * (t - 1)`.
+* `Int.one_le_sq_sub_three_mul_add_three` : `1 ≤ n ^ 2 - 3 * n + 3`.
 * `Int.zero_le_mul_sub_of_abs_le_one` : `0 ≤ s * (s - δ)` whenever `|δ| ≤ 1`.
 * `Int.mul_sub_le_of_between` : a bound on `s * (s - ε)` at two integers holds between them.
 * `Int.mul_sub_le_mul_sub_of_between` : between a minimum `m` or `m + 1` of
@@ -58,6 +59,11 @@ and `t`. -/
 theorem zero_le_mul_sub_one (t : ℤ) : 0 ≤ t * (t - 1) := by
   rw [mul_sub_one, ← sq, sub_nonneg]
   exact le_self_sq t
+
+/-- Every integer `n` satisfies `1 ≤ n ^ 2 - 3 * n + 3`: the difference of the two sides is the
+product `(n - 1) * (n - 2)` of two consecutive integers. Over `ℝ` this fails at `n = 3 / 2`. -/
+theorem one_le_sq_sub_three_mul_add_three (n : ℤ) : 1 ≤ n ^ 2 - 3 * n + 3 := by
+  linear_combination zero_le_mul_sub_one (n - 1)
 
 /-- For an integer `δ` with `|δ| ≤ 1`, the product `s * (s - δ)` is nonnegative: it is a square
 for `δ = 0` and a product of consecutive integers for `δ = ±1`. The bound is sharp: if
@@ -106,6 +112,16 @@ theorem even_sum_sq_iff {ι : Type*} (s : Finset ι) (c : ι → ℤ) :
     Even (∑ i ∈ s, c i ^ 2) ↔ Even (∑ i ∈ s, c i) := by
   rw [← even_sub, ← Finset.sum_sub_distrib, even_iff_two_dvd]
   exact Finset.dvd_sum fun i _ => two_dvd_sq_sub_self (c i)
+
+/-- `∑ mᵢ bᵢ` is even when `∑ mᵢ bᵢ²` is, since every `bᵢ² - bᵢ` is even. -/
+theorem even_sum_mul_of_even_sum_mul_sq {ι : Type*} {s : Finset ι} {m b : ι → ℤ}
+    (h : Even (∑ i ∈ s, m i * b i ^ 2)) : Even (∑ i ∈ s, m i * b i) := by
+  have hd : Even (∑ i ∈ s, m i * b i ^ 2 - ∑ i ∈ s, m i * b i) := by
+    rw [← Finset.sum_sub_distrib, even_iff_two_dvd]
+    refine Finset.dvd_sum fun i _ ↦ ?_
+    rw [← mul_sub]
+    exact dvd_mul_of_dvd_right (two_dvd_sq_sub_self (b i))
+  simpa using h.sub hd
 
 /-- The halved product `m (m - 1) / 2` of consecutive integers is an exact quotient. -/
 @[simp]

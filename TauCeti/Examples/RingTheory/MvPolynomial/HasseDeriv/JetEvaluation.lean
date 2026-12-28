@@ -45,7 +45,7 @@ example :
   rw [hM]
   calc 2 = (Matrix.submatrix !![(1 : ℤ), 0, 0; 0, 1, 2] id ![0, 1]).rank := by
         rw [Matrix.rank_of_det_ne_zero (by simp [Matrix.det_fin_two]), Fintype.card_fin]
-    _ ≤ _ := Matrix.rank_submatrix_le _ _ _
+    _ ≤ _ := Matrix.rank_submatrix_le_of_finite_width _ _ _
 
 /-- The nonzero polynomial `X² - 2X` satisfies both prescribed vanishing conditions. -/
 example :

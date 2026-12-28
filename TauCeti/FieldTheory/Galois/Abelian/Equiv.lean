@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Abelian
+public import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.Algebra.Algebra.Equiv
 
 /-!
@@ -22,6 +23,8 @@ commutativity of the Galois group transports across the same square.
   compatible pair of ring equivalences.
 * `IsAbelianGalois.iff_of_equiv_equiv`: equivalence of `IsAbelianGalois` across a commuting square
   of ring equivalences.
+* `RingEquiv.isAbelianGalois_mapIntermediateField`: transporting an intermediate field along
+  compatible ring equivalences (`RingEquiv.mapIntermediateField`) preserves `IsAbelianGalois`.
 -/
 
 public section
@@ -51,5 +54,21 @@ theorem iff_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
       g.eq_symm_apply.mpr <| by simpa using (RingHom.congr_fun hcomp (f.symm x)).symm⟩
 
 end IsAbelianGalois
+
+namespace RingEquiv
+
+variable {K K' Ω Ω' : Type*} [Field K] [Field K'] [Field Ω] [Field Ω']
+  [Algebra K Ω] [Algebra K' Ω']
+
+/-- Transporting an abelian Galois intermediate field along compatible ring equivalences yields an
+abelian Galois intermediate field. -/
+instance isAbelianGalois_mapIntermediateField (ρ : Ω ≃+* Ω') (σ : K ≃+* K')
+    (hρ : ∀ c : K, ρ (algebraMap K Ω c) = algebraMap K' Ω' (σ c))
+    (F : IntermediateField K Ω) [IsAbelianGalois K F] :
+    IsAbelianGalois K' (ρ.mapIntermediateField σ hρ F) :=
+  IsAbelianGalois.of_equiv_equiv σ (ρ.intermediateFieldMap σ hρ F) <|
+    RingHom.ext fun c ↦ (ρ.intermediateFieldMap_algebraMap σ hρ F c).symm
+
+end RingEquiv
 
 end

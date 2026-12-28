@@ -115,23 +115,48 @@ theorem cochainsMap2_res_sub_eq_d1_of_conj (κ : V →* U)
     d1_apply, Subgroup.smul_def] using h
 
 variable [ContinuousMul G] [ContinuousMul U] [ContinuousMul V] in
-/-- Conjugation carries restriction to `U` to restriction to `V` in degree two.
-The cochain correction is the differential of a continuous restricted bar homotopy. -/
+/-- Conjugation carries restriction to `U` to restriction to `V` in degree two. -/
 theorem explicitMap2_explicitRes2_of_conj (x : H2 G M) :
     explicitMap2 U M V M κ f (by exact continuous_of_eq_smul g hf)
       (inverseConjugation_smul_of_eq G M U V g κ hκ f hf)
       (explicitRes2 G M U x) = explicitRes2 G M V x := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    rw [explicitRes2_mk, explicitMap2_mk, explicitRes2_mk, H2pi_eq_iff]
-    refine mem_B2_iff.2 ⟨fun v : V => inverseConjugationHomotopy2 g c v,
-      (continuous_inverseConjugationHomotopy2 g (mem_Z2_iff.1 c.property).1).comp
-        continuous_subtypeVal, ?_⟩
-    funext ⟨v, w⟩
-    simpa [cocyclesMap2_apply, cochainsMap2_apply] using
-      congrFun (cochainsMap2_res_sub_eq_d1_of_conj G M U V g f hf (κ : V →* U) hκ c).symm
-        (v, w)
+  rw [explicitRes2_eq_explicitMap2, explicitRes2_eq_explicitMap2, ← AddMonoidHom.comp_apply,
+    ← explicitMap2_comp G M U M _ _ _ _ V M _ _ _ _]
+  exact congrArg (fun F => F x)
+    (explicitMap2_eq_of_conj G M V M (ContinuousMonoidHom.subgroupSubtype V)
+      ((ContinuousMonoidHom.subgroupSubtype U).comp κ) (AddMonoidHom.id M)
+      (f.comp (AddMonoidHom.id M)) continuous_id _ _ _ g
+      (fun v => by simpa using hκ v) (fun m => by simpa using hf m))
 
 end PositiveDegrees
+
+/-- Restriction to conjugate subgroups has the same kernel in degree one: if
+`V = U.map (MulAut.conj g)`, then `explicitRes1 G M U x = 0 ↔ explicitRes1 G M V x = 0`. -/
+theorem explicitRes1_eq_zero_iff_of_eq_map_conj {G : Type uG} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {M : Type uM} [AddCommGroup M] [TopologicalSpace M]
+    [IsTopologicalAddGroup M] [DistribMulAction G M] [ContinuousSMul G M]
+    {U V : Subgroup G} {g : G} (hUV : V = U.map (MulAut.conj g)) (x : H1 G M) :
+    explicitRes1 G M U x = 0 ↔ explicitRes1 G M V x = 0 := by
+  have hdir (A B : Subgroup G) (σ : G) (hAB : B = A.map (MulAut.conj σ))
+      (hx : explicitRes1 G M A x = 0) : explicitRes1 G M B x = 0 := by
+    have hmem (b : B) : σ⁻¹ * (b : G) * σ ∈ A := by
+      have hb : (b : G) ∈ A.map (MulAut.conj σ) := hAB ▸ b.property
+      obtain ⟨a, ha, hab⟩ := hb
+      have ha' : σ⁻¹ * (b : G) * σ = a := by
+        simp [← hab, MulAut.conj_apply, mul_assoc]
+      rwa [ha']
+    let κ : B →ₜ* A :=
+      { toFun b := ⟨σ⁻¹ * (b : G) * σ, hmem b⟩
+        map_one' := Subtype.ext (by simp)
+        map_mul' a b := Subtype.ext (by simp [mul_assoc])
+        continuous_toFun :=
+          ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
+    have hconj := explicitMap1_explicitRes1_of_conj G M A B σ κ (fun _ ↦ rfl)
+      (DistribSMul.toAddMonoidHom M σ) (fun _ ↦ rfl) x
+    rw [← hconj, hx, map_zero]
+  refine ⟨hdir U V g hUV, hdir V U g⁻¹ ?_⟩
+  rw [hUV, Subgroup.map_map]
+  ext y
+  simp [MulAut.conj_apply, mul_assoc]
 
 end TauCeti.ContCohomology

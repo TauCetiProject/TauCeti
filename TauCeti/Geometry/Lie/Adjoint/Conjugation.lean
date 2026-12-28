@@ -15,12 +15,19 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 This file packages conjugation by an element of a Lie group as a smooth self-diffeomorphism. The
 resulting map from the group to its group of smooth self-diffeomorphisms is a group homomorphism.
 Differentiating each conjugation diffeomorphism at the identity yields the group adjoint action
-developed in subsequent files.
+developed in subsequent files. With the charts and the group law of `G`, the conjugation-action
+copy `ConjAct G` is itself a Lie group, compact when `G` is, so that the orbit spaces of conjugation
+actions are treated by the quotient manifold theorems for Lie group actions.
 
 ## Main definitions
 
 * `TauCeti.Lie.conjDiffeomorph`: conjugation by `g` as a smooth diffeomorphism.
 * `TauCeti.Lie.conj`: the conjugation homomorphism into smooth self-diffeomorphisms.
+
+## Main results
+
+* `TauCeti.Lie.instLieGroupConjAct`: `ConjAct G` is a Lie group.
+* `TauCeti.Lie.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
 -/
 
 public section
@@ -40,6 +47,16 @@ instance instTopologicalSpaceConjAct : TopologicalSpace (ConjAct G) := topG
 
 /-- The conjugation-action copy of a Lie group carries the original manifold charts. -/
 instance instChartedSpaceConjAct : ChartedSpace H (ConjAct G) := chartsG
+
+/-- The conjugation-action copy of a Lie group, with the charts and the group law of `G`, is a Lie
+group. -/
+instance instLieGroupConjAct : LieGroup I n (ConjAct G) :=
+  -- The topology, charts and group law of `ConjAct G` are by definition those of `G`.
+  inferInstanceAs (LieGroup I n G)
+
+/-- The conjugation-action copy of a compact group is compact. -/
+instance instCompactSpaceConjAct [CompactSpace G] : CompactSpace (ConjAct G) :=
+  inferInstanceAs (CompactSpace G)
 
 /-- **Conjugation is jointly `C^n`.** The map `(g, x) ↦ g * x * g⁻¹` on a Lie group is `C^n` as a
 map out of the product manifold; this is the manifold counterpart of

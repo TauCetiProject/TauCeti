@@ -123,10 +123,7 @@ private theorem mpullback_apply_fundamentalVectorField (hι : ContMDiff I' J ∞
     (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ) (p : P)
     (ξ : GroupLieAlgebra I G) :
     (SmoothForm.mpullback ι hι θ).val p ![fundamentalVectorField I' ξ p] = -(c - κ) ξ := by
-  rw [SmoothForm.mpullback_apply_one, mfderiv_fundamentalVectorField_of_map_smul
-    (hι.mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) p).mdifferentiableAt
-      (by simp)) (fun g ↦ hιG g p) ξ]
+  rw [SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul hι hιG θ p ξ]
   have h := hκ p ξ
   rw [hμ p] at h
   simp only [LinearMap.sub_apply]
@@ -208,9 +205,7 @@ theorem deRhamCohomology_mk_eq_of_mextDeriv_eq (hθ : mextDeriv θ.val = σ.val)
   obtain ⟨γ, hγ⟩ :=
     exists_eq_add_mextDerivₗ_of_mextDeriv_eq hθ hθinv hι hιG hμ hκ hαinv hα hω hF
   -- The difference of the two sides is the exact form `d γ`.
-  refine (deRhamCohomology.mk_eq_mk_iff _ 2 _ _).2 ?_
-  simp only [hγ, add_sub_cancel_left, exactForms_succ]
-  exact LinearMap.mem_range_self _ γ
+  exact deRhamCohomology.mk_eq_mk_of_eq_add_mextDerivₗ _ γ hγ
 
 section ConnectionForm
 

@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
+public import Mathlib.Algebra.Module.Projective
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.QuadraticForm.Projective
 import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Tactic.NoncommRing
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
@@ -21,7 +23,9 @@ linear equivalence with the exterior algebra, and the commutation rule
 `CliffordAlgebra.ι_mul_ι_eq_ι_smul_sub_mul_ι` moving a vector past another, together with the
 square of a scalar plus a vector (`CliffordAlgebra.algebraMap_add_ι_mul_self`) and the
 extensionality of algebra equivalences on generators (`CliffordAlgebra.algEquiv_ext_ι`) and of
-ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`).
+ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`), as well as
+induction and ring-homomorphism extensionality from a spanning family
+(`CliffordAlgebra.induction_of_span_eq_top`, `CliffordAlgebra.ringHom_ext_of_span_eq_top`).
 A vector squares to its scalar inside a product (`CliffordAlgebra.ι_mul_ι_mul_eq_algebraMap_mul`),
 and `(e f) (f e) = Q e Q f` (`CliffordAlgebra.ι_mul_ι_mul_ι_mul_ι_swap`).
 Rescaling the factors of a product of vectors pulls the scalars out in front
@@ -29,12 +33,14 @@ Rescaling the factors of a product of vectors pulls the scalars out in front
 
 For a free module, in every characteristic, `-Q` is the quadratic form of a bilinear form
 (Mathlib's `LinearMap.BilinMap.toQuadraticMap_surjective`), so `CliffordAlgebra.changeForm`
-compares `C(Q)` with the exterior algebra. This gives linear left inverses of `ι` and of the
-scalars (`CliffordAlgebra.exists_leftInverse_ι_of_free`,
-`CliffordAlgebra.exists_leftInverse_algebraMap_of_free`), hence injectivity of `ι` and of the
-scalars (`CliffordAlgebra.ι_injective_of_free`, `CliffordAlgebra.algebraMap_injective_of_free`),
-and invertibility of `Q(m)` for an invertible vector `ι(m)`
-(`CliffordAlgebra.isUnit_of_isUnit_ι_of_free`).
+compares `C(Q)` with the exterior algebra. A form on a projective module `M` is a retract of a form
+on the free module `M →₀ R` (`QuadraticMap.exists_isometry_comp_eq_id_of_projective`). For a
+projective module, in every characteristic, this gives linear left inverses of `ι` and of the
+scalars (`CliffordAlgebra.exists_leftInverse_ι_of_projective`,
+`CliffordAlgebra.exists_leftInverse_algebraMap_of_projective`), hence injectivity of `ι` and of the
+scalars (`CliffordAlgebra.ι_injective_of_projective`,
+`CliffordAlgebra.algebraMap_injective_of_projective`), and invertibility of `Q(m)` for an
+invertible vector `ι(m)` (`CliffordAlgebra.isUnit_of_isUnit_ι_of_projective`).
 
 Twisted conjugation `ι m ↦ involute x * ι m * x⁻¹` by a unit preserves the square of a vector
 (`CliffordAlgebra.algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv`), in every characteristic.
@@ -119,6 +125,36 @@ theorem ringHom_ext {Q : QuadraticForm R M} {S : Type*} [Semiring S]
     (h_gen : ∀ v : M, f (ι Q v) = g (ι Q v)) : f = g := by
   refine RingHom.ext fun x ↦ ?_
   induction x using CliffordAlgebra.induction <;> simp_all
+
+/-- Induction principle for a Clifford algebra `CliffordAlgebra Q` from a family `v` spanning `M`:
+it suffices to treat scalars, the generators `ι Q (v i)`, products and sums. -/
+theorem induction_of_span_eq_top {Q : QuadraticForm R M} {σ : Type*} {v : σ → M}
+    (hv : Submodule.span R (Set.range v) = ⊤) {motive : CliffordAlgebra Q → Prop}
+    (algebraMap : ∀ r : R, motive (algebraMap R _ r))
+    (ι : ∀ i, motive (CliffordAlgebra.ι Q (v i)))
+    (mul : ∀ x y, motive x → motive y → motive (x * y))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : CliffordAlgebra Q) :
+    motive x := by
+  refine CliffordAlgebra.induction algebraMap (fun m ↦ ?_) mul add x
+  induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span R (Set.range v)) using
+    Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨i, rfl⟩ := hm
+    exact ι i
+  | zero => simpa using algebraMap 0
+  | add m m' _ _ hm hm' => simpa using add _ _ hm hm'
+  | smul r m _ hm => simpa [Algebra.smul_def] using mul _ _ (algebraMap r) hm
+
+/-- A ring homomorphism out of a Clifford algebra is determined by its values on scalars and on
+the generators `ι Q (v i)`, for a family `v` spanning the module. -/
+theorem ringHom_ext_of_span_eq_top {Q : QuadraticForm R M} {S : Type*} [Semiring S] {σ : Type*}
+    {v : σ → M} (hv : Submodule.span R (Set.range v) = ⊤) {f g : CliffordAlgebra Q →+* S}
+    (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h_gen : ∀ i, f (CliffordAlgebra.ι Q (v i)) = g (CliffordAlgebra.ι Q (v i))) :
+    f = g :=
+  RingHom.ext <| induction_of_span_eq_top hv h_scalar h_gen
+    (fun _ _ hx hy ↦ by rw [map_mul, map_mul, hx, hy])
+    (fun _ _ hx hy ↦ by rw [map_add, map_add, hx, hy])
 
 /-- Rescaling every factor of a product of vectors collects the product of the scalars in front
 of the product. -/
@@ -248,7 +284,7 @@ theorem algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv {Q : QuadraticForm 
         -- The scalar `Q m` commutes past `involute x`, which then cancels `involute x⁻¹`.
         rw [← Algebra.commutes, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
 
-/-! ### Free modules in every characteristic -/
+/-! ### Projective modules in every characteristic -/
 
 section Free
 
@@ -257,20 +293,16 @@ variable [Module.Free R M]
 /-- **`ι` has a linear left inverse for a free module**, in every characteristic:
 `ExteriorAlgebra.ιInv` after `CliffordAlgebra.changeForm` to the exterior algebra. It is the
 counterpart of `CliffordAlgebra.ιInv`, which needs `2` to be invertible. -/
-theorem exists_leftInverse_ι_of_free (Q : QuadraticForm R M) :
+private theorem exists_leftInverse_ι_of_free (Q : QuadraticForm R M) :
     ∃ f : CliffordAlgebra Q →ₗ[R] M, Function.LeftInverse f (ι Q) := by
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
   refine ⟨ExteriorAlgebra.ιInv ∘ₗ changeForm hB, fun m => ?_⟩
   rw [LinearMap.comp_apply, changeForm_ι]
   exact ExteriorAlgebra.ι_leftInverse m
 
-/-- **`ι` is injective for a free module**, in every characteristic. -/
-theorem ι_injective_of_free (Q : QuadraticForm R M) : Function.Injective (ι Q) :=
-  (exists_leftInverse_ι_of_free Q).choose_spec.injective
-
 /-- **The scalars have a linear left inverse for a free module**, in every characteristic:
 `ExteriorAlgebra.algebraMapInv` after `CliffordAlgebra.changeForm` to the exterior algebra. -/
-theorem exists_leftInverse_algebraMap_of_free (Q : QuadraticForm R M) :
+private theorem exists_leftInverse_algebraMap_of_free (Q : QuadraticForm R M) :
     ∃ f : CliffordAlgebra Q →ₗ[R] R,
       Function.LeftInverse f (algebraMap R (CliffordAlgebra Q)) := by
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
@@ -279,23 +311,55 @@ theorem exists_leftInverse_algebraMap_of_free (Q : QuadraticForm R M) :
   rw [LinearMap.comp_apply, changeForm_algebraMap, AlgHom.toLinearMap_apply]
   exact ExteriorAlgebra.algebraMap_leftInverse M r
 
-/-- **The scalars embed in the Clifford algebra of a free module**, in every characteristic. -/
-theorem algebraMap_injective_of_free (Q : QuadraticForm R M) :
-    Function.Injective (algebraMap R (CliffordAlgebra Q)) :=
-  (exists_leftInverse_algebraMap_of_free Q).choose_spec.injective
+end Free
 
-/-- **An invertible vector has invertible square** for a free module, in every characteristic:
-if `ι(m)` is a unit then so is `Q(m)`. -/
-theorem isUnit_of_isUnit_ι_of_free {Q : QuadraticForm R M} {m : M} (h : IsUnit (ι Q m)) :
+section Projective
+
+variable [Module.Projective R M]
+
+/-- **`ι` has a linear left inverse for a projective module**, in every characteristic. -/
+theorem exists_leftInverse_ι_of_projective (Q : QuadraticForm R M) :
+    ∃ f : CliffordAlgebra Q →ₗ[R] M, Function.LeftInverse f (ι Q) := by
+  -- `Q` is a retract, by isometries `i` and `s`, of a form `Q'` on a free module.
+  obtain ⟨Q', i, s, h⟩ := Q.exists_isometry_comp_eq_id_of_projective
+  obtain ⟨φ, hφ⟩ := exists_leftInverse_ι_of_free Q'
+  refine ⟨s.toLinearMap ∘ₗ φ ∘ₗ (map i).toLinearMap, fun m ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_apply_ι, hφ,
+    QuadraticMap.Isometry.coe_toLinearMap, ← QuadraticMap.Isometry.comp_apply, h,
+    QuadraticMap.Isometry.id_apply]
+
+/-- **`ι` is injective for a projective module**, in every characteristic. -/
+theorem ι_injective_of_projective (Q : QuadraticForm R M) : Function.Injective (ι Q) :=
+  (exists_leftInverse_ι_of_projective Q).choose_spec.injective
+
+/-- For a form `Q` on a projective module, the structure map `R → C(Q)` has an `R`-linear left
+inverse, in every characteristic. -/
+theorem exists_leftInverse_algebraMap_of_projective (Q : QuadraticForm R M) :
+    ∃ f : CliffordAlgebra Q →ₗ[R] R,
+      Function.LeftInverse f (algebraMap R (CliffordAlgebra Q)) := by
+  -- Restrict a left inverse for the Clifford algebra of a form on a free module.
+  obtain ⟨Q', i, -, -⟩ := Q.exists_isometry_comp_eq_id_of_projective
+  obtain ⟨φ, hφ⟩ := exists_leftInverse_algebraMap_of_free Q'
+  exact ⟨φ ∘ₗ (map i).toLinearMap, fun r ↦ by simpa using hφ r⟩
+
+/-- **The scalars embed in the Clifford algebra of a projective module**, in every
+characteristic. -/
+theorem algebraMap_injective_of_projective (Q : QuadraticForm R M) :
+    Function.Injective (algebraMap R (CliffordAlgebra Q)) :=
+  (exists_leftInverse_algebraMap_of_projective Q).choose_spec.injective
+
+/-- **An invertible vector has invertible square** for a projective module, in every
+characteristic: if `ι(m)` is a unit then so is `Q(m)`. -/
+theorem isUnit_of_isUnit_ι_of_projective {Q : QuadraticForm R M} {m : M} (h : IsUnit (ι Q m)) :
     IsUnit (Q m) := by
   have hsq : IsUnit (algebraMap R (CliffordAlgebra Q) (Q m)) := by
     rw [← ι_sq_scalar]
     exact h.mul h
-  obtain ⟨f, hf⟩ := exists_leftInverse_algebraMap_of_free Q
+  obtain ⟨f, hf⟩ := exists_leftInverse_algebraMap_of_projective Q
   simpa only [Algebra.algebraMap_self, RingHom.id_apply] using
     hsq.algebraMap_of_algebraMap f (by simpa only [map_one] using hf 1)
 
-end Free
+end Projective
 
 /-- A Clifford element annihilated by every left contraction is a scalar. -/
 theorem exists_eq_algebraMap_of_contractLeft_eq_zero [Module.Free R M]

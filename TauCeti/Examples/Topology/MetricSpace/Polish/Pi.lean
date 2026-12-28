@@ -37,4 +37,4 @@ example : PolishSpace (Fin 3 → ℕ → Bool) := inferInstance
 
 -- Cantor space is perfect and Polish, so it has cardinality continuum.
 example : #(univ : Set (ℕ → Bool)) = 𝔠 :=
-  (PerfectSpace.univ_perfect (α := ℕ → Bool)).mk_eq_continuum univ_nonempty
+  (PerfectSpace.univ_perfect (X := ℕ → Bool)).mk_eq_continuum univ_nonempty

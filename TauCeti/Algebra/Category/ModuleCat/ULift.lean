@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Module.LocalizedModule.Map
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 import Mathlib.CategoryTheory.Adjunction.Limits
@@ -33,7 +34,11 @@ preserves filtered colimits indexed in the universe of its source, with no const
 universe of the ring (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`): followed by the
 forgetful functor it is the forgetful functor followed by the universe lift of types
 (`ModuleCat.uliftFunctorForgetIso`), and the forgetful functor of modules preserves filtered
-colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them.
+colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them. Lifting twice is
+naturally lifting once (`ModuleCat.uliftFunctorCompIso`).
+
+Raising a localization of modules, and restricting scalars to `ULift R`, gives a localization of
+`ULift R`-modules (`ModuleCat.isLocalizedModule_restrictScalars_uliftFunctor_map`).
 -/
 
 public section
@@ -120,6 +125,48 @@ instance uliftFunctor_preservesFilteredColimitsOfSize :
     have : ReflectsColimitsOfShape J (forget (ModuleCat.{max w' w} R)) :=
       reflectsColimitsOfShape_of_reflectsIsomorphisms
     exact preservesColimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, w'} R) (forget _)
+
+/-- Lifting the universe of a module twice is lifting it once, naturally in the module. -/
+def uliftFunctorCompIso :
+    uliftFunctor.{w, u} R ⋙ uliftFunctor.{w', max u w} R ≅ uliftFunctor.{max w w', u} R :=
+  NatIso.ofComponents (fun _ ↦ LinearEquiv.toModuleIso
+    ((ULift.moduleEquiv.trans ULift.moduleEquiv).trans ULift.moduleEquiv.symm)) (by
+    intro X Y g
+    ext x
+    -- Both composites lower `x` through the two lifts, apply `g`, and lift once.
+    rfl)
+
+/-- The forward map of `ModuleCat.uliftFunctorCompIso` lowers both lifts and lifts once. -/
+@[simp]
+theorem uliftFunctorCompIso_hom_app_apply (X : ModuleCat.{u} R)
+    (x : (uliftFunctor.{w', max u w} R).obj ((uliftFunctor.{w, u} R).obj X)) :
+    dsimp% (uliftFunctorCompIso (R := R)).hom.app X x = ULift.up x.down.down :=
+  (rfl)
+
+/-- The inverse map of `ModuleCat.uliftFunctorCompIso` lowers the lift and lifts twice. -/
+@[simp]
+theorem uliftFunctorCompIso_inv_app_apply (X : ModuleCat.{u} R)
+    (x : (uliftFunctor.{max w w', u} R).obj X) :
+    dsimp% (uliftFunctorCompIso.{u, v, w, w'} (R := R)).inv.app X x =
+      ULift.up (ULift.up x.down) :=
+  (rfl)
+
+/-- Raising the universe of a localization of `R`-modules at `S`, and restricting scalars to
+`ULift R`, gives a localization at the image of `S` in `ULift R`. -/
+lemma isLocalizedModule_restrictScalars_uliftFunctor_map {R : Type v} [CommRing R]
+    (S : Submonoid R) {X Y : ModuleCat.{w} R} (g : X ⟶ Y) (h : IsLocalizedModule S g.hom) :
+    IsLocalizedModule (S.map (ULift.ringEquiv.{v, u} (R := R)).symm)
+      ((restrictScalars (ULift.ringEquiv.{v, u} (R := R)).toRingHom).map
+        ((uliftFunctor.{w'} R).map g)).hom := by
+  -- `ULift.up` is semilinear along `ULift.up : R → ULift R`, and the raised map is `g` conjugated
+  -- by `ULift.up`, by definition of `restrictScalars` and `uliftFunctor`.
+  let σ : R →+* ULift.{u} R := (ULift.ringEquiv.{v, u} (R := R)).symm.toRingHom
+  let eX : X →ₛₗ[σ] (restrictScalars (ULift.ringEquiv.{v, u} (R := R)).toRingHom).obj
+      ((uliftFunctor.{w'} R).obj X) := ⟨⟨ULift.up, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let eY : Y →ₛₗ[σ] (restrictScalars (ULift.ringEquiv.{v, u} (R := R)).toRingHom).obj
+      ((uliftFunctor.{w'} R).obj Y) := ⟨⟨ULift.up, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  exact (IsLocalizedModule.iff_of_bijective_semilinearMap S g.hom _ eX eY ULift.up_bijective
+    ULift.up_bijective fun _ ↦ rfl).1 h
 
 end ModuleCat
 

@@ -12,7 +12,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Compactness
 import TauCeti.Analysis.RCLike.OperatorNorm
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Finite-energy pseudoholomorphic planes in a symplectic vector space, and no bubbling
@@ -116,14 +116,7 @@ private theorem integral_norm_fderiv_one_sq_ball_eq_zero_of_integrable
           (Eventually.of_forall fun _ ↦ sq_nonneg _))
         (Real.rpow_nonneg (div_nonneg hr.le (hr.le.trans hb)) _))
   -- `E (r / b)^α = E r^α b^(-α)` tends to zero as `b → ∞`.
-  have hlim : Tendsto (fun b : ℝ ↦ E * (r / b) ^ α) atTop (𝓝 0) := by
-    have h := ((tendsto_rpow_neg_atTop hα).const_mul (r ^ α)).const_mul E
-    rw [mul_zero, mul_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with b hb
-    rw [Real.div_rpow hr.le hb.le, Real.rpow_neg hb.le, div_eq_mul_inv]
-  exact le_antisymm (ge_of_tendsto hlim (by
-      filter_upwards [eventually_ge_atTop r] with b hb using hbound b hb))
+  exact le_antisymm (Real.nonpos_of_forall_le_mul_div_rpow hr.le hα hbound)
     (setIntegral_nonneg measurableSet_ball fun _ _ ↦ sq_nonneg _)
 
 /-- **A finite-energy pseudoholomorphic punctured plane has vanishing derivative.** Let `u` be a
@@ -209,12 +202,7 @@ theorem exists_pos_lt_forall_setIntegral_norm_fderiv_one_sq_ball_lt
   have hα : 0 < α := by positivity
   -- The power law with outer radius `ρ / 2` bounds the energy of `B_r(z)` by
   -- `max E 0 (2 r / ρ)^α`, which tends to zero with `r`.
-  have hlim : Tendsto (fun r : ℝ ↦ max E 0 * (r / (ρ / 2)) ^ α) (𝓝[>] 0) (𝓝 0) := by
-    have h : ContinuousAt (fun r : ℝ ↦ max E 0 * (r / (ρ / 2)) ^ α) 0 :=
-      continuousAt_const.mul ((continuousAt_id.div_const _).rpow_const (Or.inr hα.le))
-    simpa [Real.zero_rpow hα.ne'] using h.tendsto.mono_left nhdsWithin_le_nhds
-  obtain ⟨r, hrδ, hr, hrb⟩ :=
-    ((hlim.eventually (gt_mem_nhds hδ)).and (Ioc_mem_nhdsGT (half_pos hρ))).exists
+  obtain ⟨r, ⟨hr, hrb⟩, hrδ⟩ := Real.exists_mem_Ioc_mul_div_rpow_lt (max E 0) (half_pos hρ) hα hδ
   refine ⟨r, hr, hrb.trans_lt (half_lt_self hρ), fun u z hu hCR huK hint hE ↦ ?_⟩
   have hball : ∫ y in ball z (ρ / 2), ‖fderiv ℝ u y 1‖ ^ 2 ≤ max E 0 :=
     (setIntegral_mono_set hint (Eventually.of_forall fun _ ↦ sq_nonneg _)

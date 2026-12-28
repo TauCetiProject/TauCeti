@@ -6,6 +6,7 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 
 /-!
 # Measurable reindexing of projection-valued measures
@@ -18,6 +19,10 @@ Identity and composition of measurable maps are respected by this construction. 
 against the transported measure is the change of variables `∫ f d(P.map κ) = ∫ (f ∘ κ) dP` for
 bounded Borel symbols `f` (`integral_map`); this is how a spectral integral over one parameter
 space is rewritten as one over another, for instance from a compact spectrum to the real line.
+
+Measurable maps that agree PVM-almost everywhere transport the same PVM (`map_congr_ae`); for a
+countably separated target this characterizes equality of transported PVMs (`map_eq_map_iff`,
+`map_eq_self_iff`).
 
 The underlying projection-valued measure and its diagonal-measure representation come from
 `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic`, adapted from the Kitware DKPS
@@ -64,6 +69,15 @@ theorem map_diag (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) (ξ 
     (P.map f hf).diag ξ = Measure.map f (P.diag ξ) :=
   (rfl)
 
+/-- Measurable maps agreeing PVM-almost everywhere transport the same PVM. -/
+theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
+    (hf : Measurable f) (hg : Measurable g) (hfg : f =ᶠ[P.ae] g) :
+    P.map f hf = P.map g hg := by
+  apply ext_of_diag
+  intro x
+  rw [map_diag, map_diag]
+  exact Measure.map_congr (P.ae_diag_of_ae x hfg)
+
 /-- Transport along the identity measurable map leaves the PVM unchanged. -/
 @[simp]
 theorem map_id (P : ProjValMeasure X H) :
@@ -71,6 +85,28 @@ theorem map_id (P : ProjValMeasure X H) :
   apply ProjValMeasure.ext
   intro B hB
   simp only [map_proj, Set.preimage_id]
+
+/-- Two measurable maps into a countably separated space transport a PVM to the same
+projection-valued measure exactly when they agree PVM-almost everywhere. -/
+theorem map_eq_map_iff [MeasurableSpace.CountablySeparated Y] (P : ProjValMeasure X H)
+    {f g : X → Y} (hf : Measurable f) (hg : Measurable g) :
+    P.map f hf = P.map g hg ↔ f =ᶠ[P.ae] g := by
+  refine ⟨fun h => ?_, P.map_congr_ae hf hg⟩
+  -- Each diagonal measure has the countable intersection property, so the separating family
+  -- argument applies to it; PVM-almost everywhere is exactly diagonal-almost everywhere for all.
+  rw [Filter.EventuallyEq, P.eventually_ae_iff fun x => f x = g x]
+  intro ξ
+  refine Filter.EventuallyEq.of_forall_separating_preimage MeasurableSet fun U hU => ?_
+  have hAB : P.proj (f ⁻¹' U) (hf hU) = P.proj (g ⁻¹' U) (hg hU) := by
+    simpa only [map_proj] using congrArg (fun Q : ProjValMeasure Y H => Q.proj U hU) h
+  exact P.ae_diag_le_ae ξ ((P.proj_eq_proj_iff_ae_eq (hf hU) (hg hU)).mp hAB)
+
+/-- A measurable self-map of a countably separated space preserves a PVM exactly when it
+agrees PVM-almost everywhere with the identity. -/
+theorem map_eq_self_iff [MeasurableSpace.CountablySeparated X] (P : ProjValMeasure X H)
+    {f : X → X} (hf : Measurable f) :
+    P.map f hf = P ↔ f =ᶠ[P.ae] id := by
+  simpa only [map_id] using P.map_eq_map_iff hf measurable_id
 
 /-- Transport along two measurable maps equals transport along their composition. -/
 @[simp]

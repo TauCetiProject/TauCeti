@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Composition
-public import TauCeti.Combinatorics.Young.SkewTableau
+public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
 /-!
 # Ribbon shapes and their tableaux
@@ -38,7 +38,11 @@ the two. This is the word model of ribbon Schur polynomials.
 ## Main results
 
 * `Composition.mem_ribbonOuter`, `Composition.mem_ribbonInner`: the cells of the two diagrams.
-* `Composition.card_ribbonOuter_sub_card_ribbonInner`: the ribbon of a composition of `n` has
+* `Composition.rowLen_ribbonOuter`, `Composition.rowLen_ribbonInner`,
+  `Composition.colLen_zero_ribbonOuter`: the row lengths of the two diagrams, and the number of
+  rows.
+* `Composition.card_ribbonOuter_sub_card_ribbonInner`,
+  `Composition.add_card_ribbonInner_eq_card_ribbonOuter`: the ribbon of a composition of `n` has
   `n` cells.
 * `Composition.card_ribbonOuter_of_ribbonInner_eq_bot`: a ribbon with empty inner diagram has an
   outer diagram of `n` cells.
@@ -137,6 +141,43 @@ theorem mem_ribbon_iff {x : ℕ × ℕ} :
     omega
   · simp only [hx, false_and, not_false_eq_true, and_true]
 
+/-- The row `r` of the outer diagram of the ribbon has length
+`c.sizeUpTo (ℓ(c) - r) - (ℓ(c) - 1 - r)`; for `r ≥ ℓ(c)` both sides are `0`. -/
+theorem rowLen_ribbonOuter (r : ℕ) :
+    c.ribbonOuter.rowLen r = c.sizeUpTo (c.length - r) - (c.length - 1 - r) :=
+  eq_of_forall_lt_iff fun j => by
+    rw [← YoungDiagram.mem_iff_lt_rowLen]
+    simp only [mem_ribbonOuter]
+    rcases lt_or_ge r c.length with hr | hr
+    · omega
+    · rw [show c.length - r = 0 by omega, sizeUpTo_zero]
+      omega
+
+/-- The row `r` of the inner diagram of the ribbon has length
+`c.sizeUpTo (ℓ(c) - 1 - r) - (ℓ(c) - 1 - r)`; for `r ≥ ℓ(c)` both sides are `0`. -/
+theorem rowLen_ribbonInner (r : ℕ) :
+    c.ribbonInner.rowLen r = c.sizeUpTo (c.length - 1 - r) - (c.length - 1 - r) :=
+  eq_of_forall_lt_iff fun j => by
+    rw [← YoungDiagram.mem_iff_lt_rowLen]
+    simp only [mem_ribbonInner]
+    rcases lt_or_ge r c.length with hr | hr
+    · omega
+    · rw [show c.length - 1 - r = 0 by omega, sizeUpTo_zero]
+      omega
+
+/-- The outer diagram of the ribbon of `c` has `ℓ(c)` rows. -/
+@[simp]
+theorem colLen_zero_ribbonOuter : c.ribbonOuter.colLen 0 = c.length :=
+  eq_of_forall_lt_iff fun r => by
+    rw [← YoungDiagram.mem_iff_lt_colLen]
+    have h := c.le_sizeUpTo (b := c.length - r) (Nat.sub_le _ _)
+    simp only [mem_ribbonOuter]
+    omega
+
+/-- The inner diagram of the ribbon of `c` has at most `ℓ(c)` rows. -/
+theorem colLen_zero_ribbonInner_le : c.ribbonInner.colLen 0 ≤ c.length :=
+  not_lt.1 fun h => by simpa using YoungDiagram.mem_iff_lt_colLen.2 h
+
 /-- The ribbon of the composition `(n)` with a single block is one row: its inner diagram is
 empty. -/
 @[simp]
@@ -147,8 +188,7 @@ theorem ribbonInner_single (h : 0 < n) : (single n h).ribbonInner = ⊥ := by
 /-- The ribbon of the composition `(n)` with a single block is one row: its outer diagram has no
 second row. -/
 theorem colLen_ribbonOuter_single_le (h : 0 < n) : (single n h).ribbonOuter.colLen 0 ≤ 1 := by
-  by_contra hc
-  simpa using YoungDiagram.mem_iff_lt_colLen.mpr (not_le.mp hc)
+  simp
 
 /-- The ribbon of the composition `(1, …, 1)` is one column: its inner diagram is empty. -/
 @[simp]
@@ -251,6 +291,15 @@ theorem card_ribbonOuter_sub_card_ribbonInner : c.ribbonOuter.card - c.ribbonInn
   rw [YoungDiagram.card, YoungDiagram.card,
     ← card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr c.ribbonInner_le_ribbonOuter),
     ← Fintype.card_coe, ← Fintype.card_congr c.ribbonCellEquiv, Fintype.card_fin]
+
+/-- **The ribbon of a composition of `n` has `n` cells**, without truncated subtraction: the outer
+diagram has `n` more cells than the inner one. -/
+theorem add_card_ribbonInner_eq_card_ribbonOuter :
+    n + c.ribbonInner.card = c.ribbonOuter.card := by
+  have h₁ := c.card_ribbonOuter_sub_card_ribbonInner
+  have h₂ := Finset.card_le_card (YoungDiagram.cells_subset_iff.2 c.ribbonInner_le_ribbonOuter)
+  simp only [YoungDiagram.card] at h₁ ⊢
+  omega
 
 /-- A ribbon whose inner diagram is empty has an outer diagram of `n` cells. -/
 theorem card_ribbonOuter_of_ribbonInner_eq_bot (h : c.ribbonInner = ⊥) :

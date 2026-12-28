@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSe
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 import TauCeti.RepresentationTheory.Rep.Flat
 import TauCeti.RepresentationTheory.Rep.Projective
 

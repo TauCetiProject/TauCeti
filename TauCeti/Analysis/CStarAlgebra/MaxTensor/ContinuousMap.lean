@@ -21,8 +21,6 @@ isometric for both the minimal and the maximal C*-norm:
 
 * `TauCeti.minTensorNorm_continuousMap` and `TauCeti.maxTensorNorm_continuousMap`:
   `‖z‖_min = ‖z‖_max = ‖(continuousMapTensorHom ℂ X Y) z‖_∞`;
-* `TauCeti.minTensorNorm_eq_maxTensorNorm_continuousMap`: the two norms agree on
-  `C(X) ⊗[ℂ] C(Y)`;
 * `TauCeti.continuousMapTensorHom_injective`: the map is injective; its range is dense by
   Stone–Weierstrass (`TauCeti.denseRange_continuousMapTensorHom`).
 
@@ -258,11 +256,6 @@ theorem minTensorNorm_continuousMap (z : C(X, ℂ) ⊗[ℂ] C(Y, ℂ)) :
     minTensorNorm C(X, ℂ) C(Y, ℂ) z = ‖continuousMapTensorHom ℂ X Y z‖ :=
   le_antisymm ((minTensorNorm_le_maxTensorNorm z).trans (maxTensorNorm_continuousMap z).le)
     (norm_continuousMapTensorHom_le_minTensorNorm z)
-
-/-- **The minimal and maximal C*-norms on `C(X) ⊙ C(Y)` agree.** -/
-theorem minTensorNorm_eq_maxTensorNorm_continuousMap (z : C(X, ℂ) ⊗[ℂ] C(Y, ℂ)) :
-    minTensorNorm C(X, ℂ) C(Y, ℂ) z = maxTensorNorm C(X, ℂ) C(Y, ℂ) z := by
-  rw [minTensorNorm_continuousMap, maxTensorNorm_continuousMap]
 
 /-- The star homomorphism `C(X) ⊗[ℂ] C(Y) → C(X × Y)` is injective. -/
 theorem continuousMapTensorHom_injective : Function.Injective (continuousMapTensorHom ℂ X Y) := by

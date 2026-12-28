@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Multiplicity
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
 
 /-!
@@ -22,20 +23,26 @@ for the dimension of the eigenspace of `h` on `M` at `j`, the jump of the weight
 
 * `m_n + d_(n+2) = d_n`, so that `m_n = d_n - d_(n+2) ≥ 0`, and conversely
   `d_i = ∑_k m_(|i| + 2k)`;
+* `m_n` is the dimension of the space of primitive vectors of weight `n`, the vectors of `M_n`
+  killed by `e`;
 * for the zero triple, `M|_t` is `dim M` copies of the trivial module `V(0)`: `m_0 = dim M` and
   `m_n = 0` for `n ≠ 0`.
 
-The first two are the `sl₂` formulas of `TauCeti/Algebra/Lie/Sl2/Multiplicity.lean`, read through
-the action of the Cartan element `E₀₀ - E₁₁` on `M|_t` by `h`
-(`TauCeti.IsSl2TripleOrZero.toEnd_compLieHom_singleSubSingle`). They make explicit which
-`sl₂`-module the dimensions of the weight filtration determine
-(`TauCeti.IsSl2TripleOrZero.finrank_weightFiltration_eq_iff_exists_intertwiner`).
+The two formulas of the first item are the `sl₂` formulas of
+`TauCeti/Algebra/Lie/Sl2/Multiplicity.lean`, read through the action of the Cartan element
+`E₀₀ - E₁₁` on `M|_t` by `h` (`TauCeti.IsSl2TripleOrZero.toEnd_compLieHom_singleSubSingle`). They
+make explicit which `sl₂`-module the dimensions of the weight filtration determine
+(`TauCeti.IsSl2TripleOrZero.finrank_weightFiltration_eq_iff_exists_intertwiner`). The second item
+compares `m_n + d_(n+2) = d_n` with `dim (ker e ∩ M_n) + d_(n+2) = d_n`, which holds because `e`
+maps `M_n` onto `M_(n+2)`.
 
 ## Main results
 
 * `TauCeti.IsSl2TripleOrZero.isotypicMultiplicity_add_finrank_eigenspace`: `m_n + d_(n+2) = d_n`.
 * `TauCeti.IsSl2TripleOrZero.finrank_eigenspace_eq_finsum_isotypicMultiplicity`:
   `d_i = ∑_k m_(|i| + 2k)`.
+* `TauCeti.IsSl2TripleOrZero.isotypicMultiplicity_eq_finrank_ker_toEnd_e_inf_eigenspace`:
+  `m_n = dim (ker e ∩ M_n)`.
 * `TauCeti.IsSl2TripleOrZero.isotypicMultiplicity_of_h_eq_zero`: the restriction along the zero
   triple is `dim M` copies of `V(0)`.
 
@@ -87,6 +94,22 @@ theorem finrank_eigenspace_eq_finsum_isotypicMultiplicity (t : IsSl2TripleOrZero
   have := LieModule.compLieHom (R := K) M (t.toLieHom K)
   rw [← t.toEnd_compLieHom_singleSubSingle K M]
   exact Sl2Std.finrank_eigenspace_eq_finsum_isotypicMultiplicity i
+
+/-- **The multiplicity of `V(n)` counts the primitive vectors of weight `n`.** For a zero-inclusive
+triple `(h, e, f)` and a finite-dimensional `L`-module `M`, the multiplicity of `V(n)` in `M`
+restricted to `sl₂` along the triple is the dimension of the space of vectors of weight `n` killed
+by `e`. -/
+theorem isotypicMultiplicity_eq_finrank_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero h e f)
+    (n : ℕ) :
+    letI := LieRingModule.compLieHom M (t.toLieHom K)
+    haveI := LieModule.compLieHom (R := K) M (t.toLieHom K)
+    isotypicMultiplicity K (SpecialLinear.sl (Fin 2) K) M (Sl2Std K n) =
+      finrank K
+        (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) := by
+  have h₁ := t.isotypicMultiplicity_add_finrank_eigenspace (K := K) (M := M) n
+  have h₂ := t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+    (K := K) (M := M) n
+  omega
 
 /-- **The restriction along the zero triple is `dim M` copies of `V(0)`.** For a zero-inclusive
 triple with `h = 0` (so that `e = f = 0` as well) and a finite-dimensional `L`-module `M`, the

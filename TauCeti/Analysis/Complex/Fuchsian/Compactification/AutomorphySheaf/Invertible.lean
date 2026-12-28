@@ -670,13 +670,9 @@ theorem automorphyDescent_mul_self_eventuallyEq {D : Γ.CuspDatum} {s g : SL(2, 
   -- `2 k` and exponent `0`
   have h := TauCeti.Subgroup.CuspDatum.automorphyFrame_mul_automorphyDescent hs hg hk
     (fun σ _ ↦ hF.apply_smul g hgΓ σ) hr hτ
-  rw [Pi.mul_apply, ← h, TauCeti.Subgroup.CuspDatum.automorphyFrame_def,
-    TauCeti.Subgroup.CuspDatum.automorphyFrame_def,
-    ← TauCeti.Subgroup.CuspDatum.sqrtCoordinate_sq, ← mul_neg (2 : ℤ) k, two_mul (-k),
-    zpow_add₀ (denom_ne_zero _ τ)]
-  generalize denom (Matrix.SpecialLinearGroup.mapGL ℝ s) τ ^ (-k) = c
-  simp only [Pi.mul_apply, Pi.pow_apply, id_eq]
-  ring
+  simp only [Pi.mul_apply, Pi.pow_apply, id_eq, ← h, sq]
+  rw [mul_mul_mul_comm, TauCeti.Subgroup.CuspDatum.automorphyFrame_mul_automorphyFrame,
+    show (r + r) % 2 = 0 by omega, show (r + r) / 2 = r by omega, ← two_mul k, mul_assoc]
 
 /-- **The order of the coefficient of the square of a section at a cusp** is `r` plus twice the
 order of the coefficient of the section. -/

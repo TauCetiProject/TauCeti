@@ -5,9 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Naturality
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.BundleMap
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Prod
 import TauCeti.Geometry.Symplectic.JHolomorphic.Prod.Linearization
@@ -42,7 +49,14 @@ of `J` and `L` read in the charts of the factors
 (`TauCeti.normalizedCauchyRiemannLinearization_prodMk`).
 
 This splitting reduces the linearized operator of a curve in a product, such as a sphere
-`z ↦ (g • z, t)` in `S² × T` for a product structure, to those of its two components.
+`z ↦ (g • z, t)` in `S² × T` for a product structure, to those of its two components. The smooth
+sections along `f` are the pairs `(ξ₁, ξ₂)` of smooth sections `ξ₁` along `f₁` and `ξ₂` along `f₂`
+(`TauCeti.prodSectionEquiv`), and the components of a vector along `f` are its images under the
+differentials of the projections of `P × M`
+(`TauCeti.prodFiberEquiv_symm_eq_targetDifferentialSection`). So for pseudoholomorphic curves:
+
+* `D_f (ξ₁, ξ₂) = 0` exactly when `D_{f₁} ξ₁ = 0` and `D_{f₂} ξ₂ = 0`;
+* `f` is regular, that is `D_f` is onto on smooth sections, exactly when `f₁` and `f₂` are.
 
 ## Main results
 
@@ -50,6 +64,15 @@ This splitting reduces the linearized operator of a curve in a product, such as 
   a curve in a product is the pair of the normalized linearizations of its components.
 * `TauCeti.linearizedCauchyRiemannOperator_prodMk`: the linearized operator of a curve in a
   product is the direct sum of the linearized operators of its components.
+* `TauCeti.prodSectionEquiv`: smooth sections along a curve in a product are pairs of smooth
+  sections along its components.
+* `TauCeti.prodSectionEquiv_mem_ker_iff` and
+  `TauCeti.mem_ker_linearizedCauchyRiemannSmoothL_prodMk_iff`: the kernel of the linearized operator
+  of a curve in a product, for a pair of sections and for an arbitrary section.
+* `TauCeti.linearizedCauchyRiemannSmoothL_prodMk_surjective_iff`: a curve in a product is regular
+  exactly when its components are.
+* `TauCeti.exists_mem_ker_linearizedCauchyRiemannSmoothL_prodMk_apply_eq`: evaluation of the kernel
+  at a point is onto if it is for both components.
 
 ## References
 
@@ -127,12 +150,9 @@ theorem normalizedManifoldCauchyRiemannLinearization_prodMk {ξ₁ : ∀ y : S, 
   set w₂ := writtenInExtChartAt 𝓘(ℝ, ℂ) I' x f₂
   set η₁ := Manifold.sectionCoord ℝ (F := E) f₁ ξ₁ (f₁ x) ∘ ψ
   set η₂ := Manifold.sectionCoord ℝ (F := F) f₂ ξ₂ (f₂ x) ∘ ψ
-  have hf (y : S) : f y = (f₁ y, f₂ y) := rfl
   -- In the product chart the curve is the pair of its components read in the charts of the factors.
-  have hw : writtenInExtChartAt 𝓘(ℝ, ℂ) (I.prod I') x f = fun z ↦ (w₁ z, w₂ z) := by
-    funext z
-    simp only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe, Function.comp_apply,
-      w₁, w₂, hf]
+  have hw : writtenInExtChartAt 𝓘(ℝ, ℂ) (I.prod I') x f = fun z ↦ (w₁ z, w₂ z) :=
+    writtenInExtChartAt_prodMk
   -- Near the chart image of `x`, the section `ξ = (ξ₁, ξ₂)` has the pair of coordinates of `ξ₁`
   -- and `ξ₂`.
   have hsec : Manifold.sectionCoord ℝ (F := E × F) f ξ (f x) ∘ ψ =ᶠ[𝓝 a]
@@ -157,7 +177,7 @@ theorem normalizedManifoldCauchyRiemannLinearization_prodMk {ξ₁ : ∀ y : S, 
       (normalizedCauchyRiemannLinearization (lsmul ℝ ℂ Complex.I) (J.inChart (f₁ x)) w₁ η₁ a v,
         normalizedCauchyRiemannLinearization (lsmul ℝ ℂ Complex.I) (L.inChart (f₂ x)) w₂ η₂ a
           v) := by
-    rw [hw, hsec.normalizedCauchyRiemannLinearization_eq,
+    rw [hw, hsec.normalizedCauchyRiemannLinearization_eq .rfl,
       normalizedCauchyRiemannLinearization_prodMk hJ hJ₁ hJ₂ hd₁ hd₂ hη₁ hη₂,
       ContinuousLinearMap.prod_apply]
   -- Each linearization is its coordinate formula in the preferred charts at `x` and its image.
@@ -226,5 +246,318 @@ theorem linearizedCauchyRiemannOperator_prodMk
     congrArg _ <| (normalizedManifoldCauchyRiemannLinearization_prodMk f₁ f₂ J L hξ₁ hξ₂ v).trans <|
       Prod.ext (fiberEquiv_linearizedCauchyRiemannOperator_apply f₁ J ξ₁ x v).symm
         (fiberEquiv_linearizedCauchyRiemannOperator_apply f₂ L ξ₂ x v).symm
+
+/-! ### Smooth sections: kernel and regularity -/
+
+section Section
+
+open SmoothAlmostComplexStructure Module
+open scoped TauCeti.ComplexManifold
+
+omit [I.Boundaryless] [I'.Boundaryless]
+
+variable (G₁ G₂ G : Type*) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G₁)]
+  [NormedAddCommGroup G₂] [NormedSpace ℂ G₂] [FiniteDimensional ℂ G₂]
+  [Fact (finrank ℝ F = 2 * finrank ℂ G₂)]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ (E × F) = 2 * finrank ℂ G)]
+
+/-- The complex structure `x ↦ J (f₁ x)` on `f₁ *ᵖ TP`. -/
+local notation "J₁" => (pullbackComplexStructure J f₁)
+
+/-- The complex structure `x ↦ L (f₂ x)` on `f₂ *ᵖ TM`. -/
+local notation "J₂" => (pullbackComplexStructure L f₂)
+
+/-- The complex structure `x ↦ (J × L) (f₁ x, f₂ x)` on the pullback of `T(P × M)`. -/
+local notation "J₁₂" => (pullbackComplexStructure (prod J L)
+  (f₁.prodMk f₂ : C^∞⟮𝓘(ℝ, ℂ), S; I.prod I', P × M⟯))
+
+local instance instVectorBundleRealPullbackProdFst : VectorBundle ℝ G₁ (J₁).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G₁ _
+
+local instance instVectorBundleRealPullbackProdSnd : VectorBundle ℝ G₂ (J₂).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G₂ _
+
+local instance instVectorBundleRealPullbackProdMk : VectorBundle ℝ G (J₁₂).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G _
+
+variable {f₁ f₂ J L G₁ G₂}
+
+/-- **A pair of smooth sections is a smooth section.** If `ξ₁` and `ξ₂` are smooth sections of
+`f₁^*(TP, J)` and `f₂^*(TM, L)`, then `(ξ₁, ξ₂)` is a smooth section of `f^*(T(P × M), J × L)` for
+`f = (f₁, f₂)`. -/
+private theorem contMDiff_mk_prodFiberEquiv {ξ₁ : ∀ y : S, (J.pullbackComplexStructure f₁).Fiber y}
+    {ξ₂ : ∀ y : S, (L.pullbackComplexStructure f₂).Fiber y}
+    (h₁ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G₁)) ∞ (fun y ↦ TotalSpace.mk' G₁ y (ξ₁ y)))
+    (h₂ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G₂)) ∞ (fun y ↦ TotalSpace.mk' G₂ y (ξ₂ y))) :
+    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) ∞ (fun y ↦ TotalSpace.mk' G
+      (E := ((J.prod L).pullbackComplexStructure (f₁.prodMk f₂)).Fiber) y
+        (J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ₁ y, ξ₂ y))) := by
+  have h₁' := (Bundle.Pullback.contMDiff_mk_iff f₁ f₁.contMDiff).1
+    ((J.pullbackComplexStructure f₁).contMDiff_section_fiberEquiv G₁
+    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (f₁.contMDiff x)) h₁)
+  have h₂' := (Bundle.Pullback.contMDiff_mk_iff f₂ f₂.contMDiff).1
+    ((L.pullbackComplexStructure f₂).contMDiff_section_fiberEquiv G₂
+    (fun x ↦ L.contMDiffAt_pullbackComplexStructure (f₂.contMDiff x)) h₂)
+  have h : ContMDiff 𝓘(ℝ, ℂ) ((I.prod I').prod 𝓘(ℝ, E × F)) ∞ (fun y ↦ TotalSpace.mk' (E × F)
+      (E := (TangentSpace (I.prod I') : P × M → Type _)) (f₁ y, f₂ y)
+        ((Manifold.tangentSpaceProdEquiv (f₁ y, f₂ y)).symm
+          ((J.pullbackComplexStructure f₁).fiberEquiv y (ξ₁ y),
+            (L.pullbackComplexStructure f₂).fiberEquiv y (ξ₂ y)))) :=
+    (contMDiff_equivTangentBundleProd_symm.comp (h₁'.prodMk h₂')).congr fun y ↦
+      Manifold.mk_tangentSpaceProdEquiv_symm (f₁ y, f₂ y) _ _
+  refine (((J.prod L).pullbackComplexStructure (f₁.prodMk f₂)).contMDiff_section_fiberEquiv_symm G
+    (fun x ↦ (J.prod L).contMDiffAt_pullbackComplexStructure ((f₁.prodMk f₂).contMDiff x))
+      ((Bundle.Pullback.contMDiff_mk_iff (E := (TangentSpace (I.prod I') : P × M → Type _))
+        (f₁.prodMk f₂) (f₁.prodMk f₂).contMDiff).2 h)).congr fun y ↦ ?_
+  exact congrArg _ (((J.prod L).pullbackComplexStructure (f₁.prodMk f₂)).fiberEquiv y
+    |>.eq_symm_apply.2 (fiberEquiv_prodFiberEquiv f₁ f₂ J L y (ξ₁ y) (ξ₂ y)))
+
+variable (f₁ f₂ J L G₁ G₂)
+
+/-- The differential of the projection `P × M → P` along `f = (f₁, f₂)`, as a smooth bundle map from
+`f^*(T(P × M), J × L)` to `f₁^*(TP, J)`. -/
+local notation "dfst" => (targetDifferentialSection G G₁ ContMDiffMap.fst
+  (f₁.prodMk f₂ : C^∞⟮𝓘(ℝ, ℂ), S; I.prod I', P × M⟯) (J := prod J L) (J' := J)
+    fun _ ↦ isPseudoholomorphic_fst_prod.isPseudoholomorphicAt _)
+
+/-- The differential of the projection `P × M → M` along `f = (f₁, f₂)`, as a smooth bundle map from
+`f^*(T(P × M), J × L)` to `f₂^*(TM, L)`. -/
+local notation "dsnd" => (targetDifferentialSection G G₂ ContMDiffMap.snd
+  (f₁.prodMk f₂ : C^∞⟮𝓘(ℝ, ℂ), S; I.prod I', P × M⟯) (J := prod J L) (J' := L)
+    fun _ ↦ isPseudoholomorphic_snd_prod.isPseudoholomorphicAt _)
+
+/-- The two components of a vector of `f^*(T(P × M), J × L)` are its images under the differentials
+of the projections of `P × M`. -/
+theorem prodFiberEquiv_symm_eq_targetDifferentialSection (x : S) (w : (J₁₂).Fiber x) :
+    (J.prodFiberEquiv L (f₁ x) (f₂ x)).symm w = (dfst x w, dsnd x w) := by
+  obtain ⟨⟨v₁, v₂⟩, rfl⟩ := (J.prodFiberEquiv L (f₁ x) (f₂ x)).surjective w
+  have h := fiberEquiv_prodFiberEquiv f₁ f₂ J L x v₁ v₂
+  -- Compare the components in the real tangent spaces. There `dfst` is `mfderiv Prod.fst` at
+  -- `(f₁ x, f₂ x)`, which takes the first component of the reading `h`; likewise for `dsnd`. The
+  -- reading `h` is a vector of the fibre of `f *ᵖ T(P × M)` at `x`, while the derivative acts on
+  -- `T_(f₁ x, f₂ x) (P × M)`, and `ContMDiffMap.fst` coerces to `Prod.fst`. These agree only by
+  -- unfolding definitions, which `rw` does not do, so the steps are applied as terms.
+  refine ((J.prodFiberEquiv L (f₁ x) (f₂ x)).symm_apply_apply _).trans (Prod.ext ?_ ?_)
+  · refine ((J₁).fiberEquiv x).injective ?_
+    refine Eq.symm ((fiberEquiv_targetDifferentialSection_apply G G₁ ContMDiffMap.fst
+      (f₁.prodMk f₂) _ x _).trans ?_)
+    refine (congrArg _ h).trans ((mfderiv_fst_apply (I := I) (J := I') (f₁ x, f₂ x) _).trans ?_)
+    rw [Manifold.tangentSpaceProdEquiv_symm_apply]
+  · refine ((J₂).fiberEquiv x).injective ?_
+    refine Eq.symm ((fiberEquiv_targetDifferentialSection_apply G G₂ ContMDiffMap.snd
+      (f₁.prodMk f₂) _ x _).trans ?_)
+    refine (congrArg _ h).trans ((mfderiv_snd_apply (I := I) (J := I') (f₁ x, f₂ x) _).trans ?_)
+    rw [Manifold.tangentSpaceProdEquiv_symm_apply]
+
+/-- The smooth section `(ξ₁, ξ₂)` of `f^*(T(P × M), J × L)`; the function underlying
+`TauCeti.prodSectionEquiv`. -/
+private def prodMkSection (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) :
+    Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯ :=
+  ⟨fun y ↦ J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ.1 y, ξ.2 y),
+    contMDiff_mk_prodFiberEquiv G ξ.1.contMDiff ξ.2.contMDiff⟩
+
+private theorem prodMkSection_apply
+    (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) (y : S) :
+    prodMkSection f₁ f₂ J L G₁ G₂ G ξ y = J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ.1 y, ξ.2 y) :=
+  rfl
+
+private theorem prodMkSection_clmApply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯) :
+    prodMkSection f₁ f₂ J L G₁ G₂ G ((dfst).clmApply ξ, (dsnd).clmApply ξ) = ξ :=
+  -- The fibres of `f₁^*(TP, J)` and `f₂^*(TM, L)` at `y` are those of `(TP, J)` at `f₁ y` and of
+  -- `(TM, L)` at `f₂ y` only by unfolding `pullbackComplexStructure`, so the evaluation lemmas are
+  -- applied as terms.
+  ContMDiffSection.ext fun y ↦ (prodMkSection_apply f₁ f₂ J L G₁ G₂ G _ y).trans <|
+    (congrArg (J.prodFiberEquiv L (f₁ y) (f₂ y)) (Prod.ext (ContMDiffSection.clmApply_apply ..)
+      (ContMDiffSection.clmApply_apply ..))).trans
+        ((J.prodFiberEquiv L (f₁ y) (f₂ y)).symm_apply_eq.1
+          (prodFiberEquiv_symm_eq_targetDifferentialSection f₁ f₂ J L G₁ G₂ G y (ξ y))).symm
+
+private theorem clmApply_prodMkSection
+    (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) :
+    ((dfst).clmApply (prodMkSection f₁ f₂ J L G₁ G₂ G ξ),
+      (dsnd).clmApply (prodMkSection f₁ f₂ J L G₁ G₂ G ξ)) = ξ := by
+  have h (y : S) := (prodFiberEquiv_symm_eq_targetDifferentialSection f₁ f₂ J L G₁ G₂ G y
+    (prodMkSection f₁ f₂ J L G₁ G₂ G ξ y)).symm.trans
+      ((J.prodFiberEquiv L (f₁ y) (f₂ y)).symm_apply_apply _)
+  refine Prod.ext (ContMDiffSection.ext fun y ↦ ?_) (ContMDiffSection.ext fun y ↦ ?_)
+  · exact (ContMDiffSection.clmApply_apply ..).trans (congrArg Prod.fst (h y))
+  · exact (ContMDiffSection.clmApply_apply ..).trans (congrArg Prod.snd (h y))
+
+/-- The components of a smooth section along `(f₁, f₂)`, as a linear map; the inverse of
+`TauCeti.prodSectionEquiv`. -/
+private def prodSectionProj : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯ →ₗ[ℝ]
+    (Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) :=
+  ((dfst).clmApplyLinearMap.restrictScalars ℝ).prod ((dsnd).clmApplyLinearMap.restrictScalars ℝ)
+
+private theorem prodSectionProj_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯) :
+    prodSectionProj f₁ f₂ J L G₁ G₂ G ξ = ((dfst).clmApply ξ, (dsnd).clmApply ξ) :=
+  Prod.ext (ContMDiffSection.clmApplyLinearMap_apply _ ξ)
+    (ContMDiffSection.clmApplyLinearMap_apply _ ξ)
+
+/-- **Smooth sections along a curve in a product are pairs of smooth sections.** For `f = (f₁, f₂)`,
+the real linear equivalence which takes a pair of smooth sections `ξ₁` of `f₁^*(TP, J)` and `ξ₂` of
+`f₂^*(TM, L)` to the smooth section `(ξ₁, ξ₂)` of `f^*(T(P × M), J × L)`. Its inverse applies the
+differentials of the projections of `P × M`. -/
+def prodSectionEquiv :
+    (Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) ≃ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯ :=
+  LinearEquiv.symm
+    { prodSectionProj f₁ f₂ J L G₁ G₂ G with
+      invFun := prodMkSection f₁ f₂ J L G₁ G₂ G
+      left_inv := fun ξ ↦ (congrArg _ (prodSectionProj_apply f₁ f₂ J L G₁ G₂ G ξ)).trans
+        (prodMkSection_clmApply f₁ f₂ J L G₁ G₂ G ξ)
+      right_inv := fun ξ ↦ (prodSectionProj_apply f₁ f₂ J L G₁ G₂ G _).trans
+        (clmApply_prodMkSection f₁ f₂ J L G₁ G₂ G ξ) }
+
+/-- The value at `y` of the section `(ξ₁, ξ₂)` is the pair `(ξ₁ y, ξ₂ y)`. -/
+@[simp]
+theorem prodSectionEquiv_apply
+    (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) (y : S) :
+    prodSectionEquiv f₁ f₂ J L G₁ G₂ G ξ y =
+      J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ.1 y, ξ.2 y) :=
+  (rfl)
+
+/-- The components of a smooth section along `(f₁, f₂)` are its images under the differentials of
+the projections of `P × M`. -/
+@[simp]
+theorem prodSectionEquiv_symm_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯) :
+    (prodSectionEquiv f₁ f₂ J L G₁ G₂ G).symm ξ = ((dfst).clmApply ξ, (dsnd).clmApply ξ) :=
+  prodSectionProj_apply f₁ f₂ J L G₁ G₂ G ξ
+
+/-- The differential of the projection `P × M → P` takes the section `(ξ₁, ξ₂)` to `ξ₁`. -/
+@[simp]
+theorem clmApply_fst_prodSectionEquiv
+    (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) :
+    (dfst).clmApply (prodSectionEquiv f₁ f₂ J L G₁ G₂ G ξ) = ξ.1 :=
+  congrArg Prod.fst (clmApply_prodMkSection f₁ f₂ J L G₁ G₂ G ξ)
+
+/-- The differential of the projection `P × M → M` takes the section `(ξ₁, ξ₂)` to `ξ₂`. -/
+@[simp]
+theorem clmApply_snd_prodSectionEquiv
+    (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯ × Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) :
+    (dsnd).clmApply (prodSectionEquiv f₁ f₂ J L G₁ G₂ G ξ) = ξ.2 :=
+  congrArg Prod.snd (clmApply_prodMkSection f₁ f₂ J L G₁ G₂ G ξ)
+
+/-- A smooth section along `(f₁, f₂)` is the pair of its images under the differentials of the
+projections of `P × M`. -/
+@[simp]
+theorem prodSectionEquiv_clmApply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯) :
+    prodSectionEquiv f₁ f₂ J L G₁ G₂ G ((dfst).clmApply ξ, (dsnd).clmApply ξ) = ξ :=
+  prodMkSection_clmApply f₁ f₂ J L G₁ G₂ G ξ
+
+variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless]
+variable {f₁ f₂ J L}
+
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+/-- The linearized operator of `(f₁, f₂)` on a pair of smooth sections is the pair of the linearized
+operators of `f₁` and `f₂`. This is `TauCeti.linearizedCauchyRiemannOperator_prodMk` for smooth
+sections. -/
+theorem linearizedCauchyRiemannOperator_prodSectionEquiv (ξ₁ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯)
+    (ξ₂ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯) (x : S) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    linearizedCauchyRiemannOperator (f₁.prodMk f₂) (J.prod L)
+        (prodSectionEquiv f₁ f₂ J L G₁ G₂ G (ξ₁, ξ₂)) x v =
+      J.prodFiberEquiv L (f₁ x) (f₂ x) (linearizedCauchyRiemannOperator f₁ J ξ₁ x v,
+        linearizedCauchyRiemannOperator f₂ L ξ₂ x v) :=
+  (J.prodFiberEquiv L (f₁ x) (f₂ x)).symm_apply_eq.1 <|
+    linearizedCauchyRiemannOperator_prodMk f₁ f₂ J L
+    (J.mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv G₁
+      ((f₁.contMDiff x).of_le (by simp)) ((ξ₁.contMDiff x).mdifferentiableAt (by simp)))
+    (L.mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv G₂
+      ((f₂.contMDiff x).of_le (by simp)) ((ξ₂.contMDiff x).mdifferentiableAt (by simp))) v
+
+/-- **The kernel of the linearized operator of a curve in a product.** The pair `(ξ₁, ξ₂)` solves
+`D_f ξ = 0` for `f = (f₁, f₂)` exactly when `D_{f₁} ξ₁ = 0` and `D_{f₂} ξ₂ = 0`. -/
+theorem prodSectionEquiv_mem_ker_iff
+    (hf₁ : IsPseudoholomorphic (ofComplexManifold ℂ S) J f₁)
+    (hf₂ : IsPseudoholomorphic (ofComplexManifold ℂ S) L f₂)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.prod L) (f₁.prodMk f₂))
+    {ξ₁ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₁, (J₁).Fiber⟯} {ξ₂ : Cₛ^∞⟮𝓘(ℝ, ℂ); G₂, (J₂).Fiber⟯} :
+    prodSectionEquiv f₁ f₂ J L G₁ G₂ G (ξ₁, ξ₂) ∈
+        LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) ↔
+      ξ₁ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G₁ hf₁) ∧
+        ξ₂ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G₂ hf₂) := by
+  simp only [mem_ker_linearizedCauchyRiemannSmoothL_iff]
+  rw [← forall_and]
+  refine forall_congr' fun x ↦ ?_
+  rw [← forall_and]
+  refine forall_congr' fun v ↦ ?_
+  rw [linearizedCauchyRiemannOperator_prodSectionEquiv]
+  exact (J.prodFiberEquiv L (f₁ x) (f₂ x)).map_eq_zero_iff.trans Prod.mk_eq_zero
+
+/-- **The kernel of the linearized operator of a curve in a product, for an arbitrary section.** A
+smooth section `ξ` along `f = (f₁, f₂)` solves `D_f ξ = 0` exactly when its images under the
+differentials of the projections of `P × M` solve the linearized equations of `f₁` and `f₂`. -/
+theorem mem_ker_linearizedCauchyRiemannSmoothL_prodMk_iff
+    (hf₁ : IsPseudoholomorphic (ofComplexManifold ℂ S) J f₁)
+    (hf₂ : IsPseudoholomorphic (ofComplexManifold ℂ S) L f₂)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.prod L) (f₁.prodMk f₂))
+    {ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J₁₂).Fiber⟯} :
+    ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) ↔
+      (dfst).clmApply ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G₁ hf₁) ∧
+        (dsnd).clmApply ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G₂ hf₂) := by
+  have h := prodSectionEquiv_mem_ker_iff G₁ G₂ G hf₁ hf₂ hf (ξ₁ := (dfst).clmApply ξ)
+    (ξ₂ := (dsnd).clmApply ξ)
+  rwa [prodSectionEquiv_clmApply] at h
+
+/-- **A curve in a product with regular components is regular.** If the linearized operators of `f₁`
+for `J` and of `f₂` for `L` are onto on smooth sections, then so is that of `(f₁, f₂)` for
+`J × L`. -/
+theorem linearizedCauchyRiemannSmoothL_prodMk_surjective
+    (hf₁ : IsPseudoholomorphic (ofComplexManifold ℂ S) J f₁)
+    (hf₂ : IsPseudoholomorphic (ofComplexManifold ℂ S) L f₂)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.prod L) (f₁.prodMk f₂))
+    (h₁ : Function.Surjective (linearizedCauchyRiemannSmoothL G₁ hf₁))
+    (h₂ : Function.Surjective (linearizedCauchyRiemannSmoothL G₂ hf₂)) :
+    Function.Surjective (linearizedCauchyRiemannSmoothL G hf) := by
+  intro η
+  obtain ⟨ξ₁, hξ₁⟩ := h₁ (smoothZeroOneSectionsMap dfst (targetDifferentialSection_I_smul G G₁ _) η)
+  obtain ⟨ξ₂, hξ₂⟩ := h₂ (smoothZeroOneSectionsMap dsnd (targetDifferentialSection_I_smul G G₂ _) η)
+  refine ⟨prodSectionEquiv f₁ f₂ J L G₁ G₂ G (ξ₁, ξ₂), ?_⟩
+  ext x v
+  rw [linearizedCauchyRiemannSmoothL_apply, linearizedCauchyRiemannOperator_prodSectionEquiv,
+    ← linearizedCauchyRiemannSmoothL_apply hf₁, ← linearizedCauchyRiemannSmoothL_apply hf₂, hξ₁,
+    hξ₂]
+  refine ((J.prodFiberEquiv L (f₁ x) (f₂ x)).eq_symm_apply).1 ?_
+  refine Eq.trans ?_ (prodFiberEquiv_symm_eq_targetDifferentialSection f₁ f₂ J L G₁ G₂ G x _).symm
+  exact Prod.ext (smoothZeroOneSectionsMap_apply _ _ η x v)
+    (smoothZeroOneSectionsMap_apply _ _ η x v)
+
+/-- **A curve in a product is regular exactly when its components are.** On a σ-compact Hausdorff
+Riemann surface, the linearized operator of `(f₁, f₂)` for `J × L` is onto on smooth sections
+exactly when those of `f₁` for `J` and of `f₂` for `L` are. -/
+theorem linearizedCauchyRiemannSmoothL_prodMk_surjective_iff [T2Space S] [SigmaCompactSpace S]
+    (hf₁ : IsPseudoholomorphic (ofComplexManifold ℂ S) J f₁)
+    (hf₂ : IsPseudoholomorphic (ofComplexManifold ℂ S) L f₂)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.prod L) (f₁.prodMk f₂)) :
+    Function.Surjective (linearizedCauchyRiemannSmoothL G hf) ↔
+      Function.Surjective (linearizedCauchyRiemannSmoothL G₁ hf₁) ∧
+        Function.Surjective (linearizedCauchyRiemannSmoothL G₂ hf₂) := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦
+    linearizedCauchyRiemannSmoothL_prodMk_surjective G₁ G₂ G hf₁ hf₂ hf h.1 h.2⟩
+  · exact linearizedCauchyRiemannSmoothL_comp_surjective G G₁ (g := ContMDiffMap.fst)
+      isPseudoholomorphic_fst_prod hf (fun x v ↦ ⟨(v, 0), mfderiv_fst_apply _ _⟩) h
+  · exact linearizedCauchyRiemannSmoothL_comp_surjective G G₂ (g := ContMDiffMap.snd)
+      isPseudoholomorphic_snd_prod hf (fun x v ↦ ⟨(0, v), mfderiv_snd_apply _ _⟩) h
+
+/-- **Evaluation of the kernel for a curve in a product.** If the smooth solutions of
+`D_{f₁} ξ = 0` and of `D_{f₂} ξ = 0` take every value at `x`, then so do those of `D_f ξ = 0` for
+`f = (f₁, f₂)`. -/
+theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_prodMk_apply_eq
+    (hf₁ : IsPseudoholomorphic (ofComplexManifold ℂ S) J f₁)
+    (hf₂ : IsPseudoholomorphic (ofComplexManifold ℂ S) L f₂)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.prod L) (f₁.prodMk f₂)) {x : S}
+    (h₁ : ∀ v, ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G₁ hf₁), ξ x = v)
+    (h₂ : ∀ v, ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G₂ hf₂), ξ x = v)
+    (v : (J₁₂).Fiber x) :
+    ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf), ξ x = v := by
+  obtain ⟨⟨v₁, v₂⟩, rfl⟩ := (J.prodFiberEquiv L (f₁ x) (f₂ x)).surjective v
+  obtain ⟨ξ₁, hξ₁, rfl⟩ := h₁ v₁
+  obtain ⟨ξ₂, hξ₂, rfl⟩ := h₂ v₂
+  exact ⟨prodSectionEquiv f₁ f₂ J L G₁ G₂ G (ξ₁, ξ₂),
+    (prodSectionEquiv_mem_ker_iff G₁ G₂ G hf₁ hf₂ hf).2 ⟨hξ₁, hξ₂⟩, prodSectionEquiv_apply ..⟩
+
+end Section
 
 end TauCeti

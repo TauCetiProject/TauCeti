@@ -238,12 +238,8 @@ private theorem card_filter_φ_levelRep_eq (hmh : m.Coprime h) [NeZero h] (v : �
     #{r : ZMod h | E.φ (E.levelRep v r) = v} = #{i : Fin h | μ i ≤ v} := by
   obtain ⟨seq, hseq⟩ := E.exists_isSequenceDecomposition
   obtain ⟨e, he⟩ := hseq.exists_perm
-  have hφseq (l : Fin h) (j : ℕ) : E.φ (seq l j) = ((μ (e l) + j : ℕ) : WithBot ℕ) := by
-    induction j with
-    | zero => simpa using he l
-    | succ j ih => rw [hseq.φ_succ, ih]; norm_cast
   have hφv (l : Fin h) (hl : μ (e l) ≤ v) : E.φ (seq l (v - μ (e l))) = v := by
-    rw [hφseq]; congr 1; omega
+    rw [hseq.φ_seq (he l)]; congr 1; omega
   rw [← Finset.card_equiv e (s := {l | μ (e l) ≤ v}) (by simp)]
   -- Send the sequence `l` to the residue of its term with `φ = v`.
   refine (Finset.card_bij (fun l _ => ((seq l (v - μ (e l)) : ℤ) : ZMod h)) ?_ ?_ ?_).symm
@@ -259,7 +255,7 @@ private theorem card_filter_φ_levelRep_eq (hmh : m.Coprime h) [NeZero h] (v : �
     simp only [mem_filter, mem_univ, true_and] at hr ⊢
     obtain ⟨⟨l, j⟩, hlj⟩ := hseq.range_eq.symm ▸ (E.levelRep_spec hmh v r).1
     simp only at hlj
-    rw [← hlj, hφseq] at hr
+    rw [← hlj, hseq.φ_seq (he l)] at hr
     have hj : μ (e l) + j = v := by exact_mod_cast hr
     refine ⟨l, by omega, ?_⟩
     rw [show v - μ (e l) = j by omega, hlj, (E.levelRep_spec hmh v r).2.1]

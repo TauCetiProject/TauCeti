@@ -17,7 +17,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.HermiteInterpolation
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Loewner matrices and the Daleckii–Krein formula

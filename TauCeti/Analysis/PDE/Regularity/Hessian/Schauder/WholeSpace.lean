@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Interior
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
@@ -345,9 +346,8 @@ private theorem holderWith_inv_smul_coefficients {α L M K : ℝ≥0} {lam : ℝ
       HolderWith (K * ‖lam⁻¹‖₊) α (fun x => ∑ i, ∑ j, (lam⁻¹ • a) x i j •
         fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
   refine ⟨fun i j => ((hL i j).smul lam⁻¹).mono (mul_nnnorm_inv_le_of_le_mul hlam hLM), ?_⟩
-  convert hK.smul lam⁻¹ using 1
-  ext x
-  simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+  rw [sum_smul_fderiv_fderiv_smul_coefficients]
+  exact hK.smul lam⁻¹
 
 /-- **The global Schauder estimate on the whole space, normalized by the ellipticity constant.**
 Let `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every bound `M` there

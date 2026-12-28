@@ -62,6 +62,11 @@ structure IsClassicalTilting (T : FGModuleCat.{u} A) : Prop where
   /-- The regular left module has a finite coresolution by `add T`. -/
   coresolution : (additiveClosure T).op.hasFiniteResolution (op (of A A))
 
+/-- A classical tilting module has a natural number bound on its projective dimension. -/
+theorem IsClassicalTilting.exists_hasProjectiveDimensionLE (hT : T.IsClassicalTilting) :
+    ∃ n, HasProjectiveDimensionLE T n :=
+  (projectiveDimension_ne_top_iff T).1 hT.projectiveDimension_lt_top.ne
+
 /-- The regular left module is a classical tilting module. -/
 theorem isClassicalTilting_regular (A : Type u) [Ring A] [IsNoetherianRing A] :
     IsClassicalTilting (of A A) := by
@@ -135,6 +140,13 @@ theorem IsClassicalCotilting.iff_of_isInjectiveEnvelope
     fun t ↦ ⟨t.injectiveDimension_lt_top, t.selfExt, h.mpr t.resolution⟩⟩
 
 variable {hf : IsInjectiveEnvelope f}
+
+/-- A classical cotilting module has a natural number bound on its injective dimension. -/
+theorem IsClassicalCotilting.exists_hasInjectiveDimensionLE (hT : T.IsClassicalCotilting hf) :
+    letI := IsArtinianRing.of_finite R A
+    ∃ n, HasInjectiveDimensionLE T n := by
+  have := IsArtinianRing.of_finite R A
+  exact (injectiveDimension_ne_top_iff T).1 hT.injectiveDimension_lt_top.ne
 
 /-- The Matlis dual of the regular right module is a classical cotilting module. -/
 theorem isClassicalCotilting_matlisDualRegular (hf : IsInjectiveEnvelope f) :

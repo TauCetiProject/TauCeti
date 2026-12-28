@@ -81,7 +81,7 @@ public section
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
-open TauCeti.Complex (realChart realChart_zero_add_one_mul)
+open TauCeti.Complex (realChart realChart_zero_add_one_mul realChart_zero_add_one_mul_eq_id)
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -89,7 +89,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {q : Puncture}
   {Ha Hb : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jr Jp : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -149,7 +149,6 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart_plumbedP
     (hvx : TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart r (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  have hid : (realChart fun w : ℂ ↦ 0 + 1 * w) = id := funext realChart_zero_add_one_mul
   -- Beyond `max T₀ 2` the free end `r`, read through the identity `w ↦ 0 + 1 w`, carries the end
   -- data `Hb r (t) dt` and `J_r(t)`, and lies in the plumbed spheres.
   have hk (k : ℕ) :=
@@ -164,7 +163,7 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart_plumbedP
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl hR ?_
     (v := fun z ↦ v (positiveEndChart r z)) ?_ ?_ hvx
   -- Read through the identity, the readings are `uₖ ∘ φ'_r` and the limit is `v ∘ φ'_r`.
-  · simpa only [hid, comp_id] using hE
+  · simpa only [realChart_zero_add_one_mul_eq_id, comp_id] using hE
   · simpa only [realChart_zero_add_one_mul] using hv
   · simpa only [realChart_zero_add_one_mul] using hg
 
@@ -208,7 +207,6 @@ theorem tendstoUniformlyOn_positiveEndChart_plumbedPerturbation_of_tendstoUnifor
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart r (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
-  have hid : (realChart fun w : ℂ ↦ 0 + 1 * w) = id := funext realChart_zero_add_one_mul
   -- Beyond `max T₀ 2` the free end `r`, read through the identity `w ↦ 0 + 1 w`, carries the end
   -- data `Hb r (t) dt` and `J_r(t)`, and lies in the plumbed spheres.
   have hk (k : ℕ) :=
@@ -223,7 +221,7 @@ theorem tendstoUniformlyOn_positiveEndChart_plumbedPerturbation_of_tendstoUnifor
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl hR ?_
     (v := fun z ↦ v (positiveEndChart r z)) ?_ ?_ hgx
   -- Read through the identity, the readings are `uₖ ∘ φ'_r` and the limit is `v ∘ φ'_r`.
-  · simpa only [hid, comp_id] using hE
+  · simpa only [realChart_zero_add_one_mul_eq_id, comp_id] using hE
   · simpa only [realChart_zero_add_one_mul] using hv
   · simpa only [realChart_zero_add_one_mul] using hg
 
@@ -266,7 +264,6 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_p
     (hg : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       Tendsto (fun k ↦ e (u k (positiveEndChart r (s + R k, t)))) atTop (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  have hid : (realChart fun w : ℂ ↦ 0 + 1 * w) = id := funext realChart_zero_add_one_mul
   -- Beyond `max T₀ 2` the free end `r`, read through the identity `w ↦ 0 + 1 w`, carries the end
   -- data `Hb r (t) dt` and `J_r(t)`, and lies in the plumbed spheres.
   have hk (k : ℕ) :=
@@ -281,7 +278,7 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_p
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl ?_ hR ?_ ?_
   -- Read through the identity, the readings are `uₖ ∘ φ'_r`.
   · simpa only [realChart_zero_add_one_mul] using hux
-  · simpa only [hid, comp_id] using hE
+  · simpa only [realChart_zero_add_one_mul_eq_id, comp_id] using hE
   · simpa only [realChart_zero_add_one_mul] using hg
 
 /-- **Without breaking along a free end of the receiving pair of pants, the limit keeps the end
@@ -324,7 +321,6 @@ theorem tendstoUniformlyOn_positiveEndChart_plumbedPerturbation_of_forall_tendst
         (𝓝 (e (v (positiveEndChart r (s, t)))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart r (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
-  have hid : (realChart fun w : ℂ ↦ 0 + 1 * w) = id := funext realChart_zero_add_one_mul
   -- Beyond `max T₀ 2` the free end `r`, read through the identity `w ↦ 0 + 1 w`, carries the end
   -- data `Hb r (t) dt` and `J_r(t)`, and lies in the plumbed spheres.
   have hk (k : ℕ) :=
@@ -340,7 +336,7 @@ theorem tendstoUniformlyOn_positiveEndChart_plumbedPerturbation_of_forall_tendst
     (v := fun z ↦ v (positiveEndChart r z)) ?_
   -- Read through the identity, the readings are `uₖ ∘ φ'_r` and the limit is `v ∘ φ'_r`.
   · simpa only [realChart_zero_add_one_mul] using hux
-  · simpa only [hid, comp_id] using hE
+  · simpa only [realChart_zero_add_one_mul_eq_id, comp_id] using hE
   · simpa only [realChart_zero_add_one_mul] using hv
 
 /-! ### The inputs of the inserted pair of pants -/

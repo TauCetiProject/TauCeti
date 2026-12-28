@@ -28,7 +28,8 @@ are not isomorphic at all (already their degree-`0` terms differ in size for the
 `G` of order `2`, `U = ⊥` and `A = ZMod 2`); only the maps induced on cohomology are isomorphisms.
 
 The degrees `0` and `1` are the base cases, where the canonical map agrees with the explicit
-low-degree Shapiro isomorphisms (`TauCeti.ContinuousCohomology.bijective_shapiroMap_of_le_two`).
+low-degree Shapiro isomorphisms (`TauCeti.ContinuousCohomology.bijective_shapiroMap_zero`,
+`TauCeti.ContinuousCohomology.bijective_shapiroMap_one`).
 The step from degree `n + 1` to degree `n + 2` is dimension shifting. The short exact sequence
 `0 → A → Coind_1^U A → Q → 0` of `TauCeti.ContCohomology.coindShortExact U ⊥ A`, with
 `Q = Coind_1^U A ⧸ A`, and its coinduction to `G` fit into the commuting square
@@ -156,8 +157,9 @@ the Shapiro map is restriction followed by evaluation at `1`. This holds for eve
 every topological group `G`. -/
 @[reassoc]
 theorem coeffMap_unit_comp_shapiroMap (n : ℕ) :
-    coeffMap (ofDiscreteModuleMap (DiscreteCoind.unit G U M).toAddMonoidHom.toIntLinearMap
-        fun g m => _root_.map_smul (DiscreteCoind.unit G U M) g m) n ≫ shapiroMap U M n =
+    (continuousCohomologyFunctor _ _ n).map
+      (ofDiscreteModuleMap (DiscreteCoind.unit G U M).toAddMonoidHom.toIntLinearMap
+        fun g m => _root_.map_smul (DiscreteCoind.unit G U M) g m) ≫ shapiroMap U M n =
       res U (ofDiscreteModule ℤ G M) n := by
   -- The restriction of the unit followed by the counit is the identity of `M` over `U`.
   have hcomp : (TopRep.resFunctor (U.subtype : U →* G)).map
@@ -186,9 +188,10 @@ theorem coeffMap_unit_comp_shapiroMap (n : ℕ) :
   -- coefficient map of `hcomp`, which is the identity. The composites are reassociated by hand,
   -- since their middle objects agree only up to `res_ofDiscreteModule`.
   refine (coeffMap_comp_res_assoc U _ n _).trans ?_
-  exact ((congrArg (res U _ n ≫ ·) ((coeffMap_comp _ _ n).symm.trans
-    (congrArg (coeffMap · n) hcomp))).trans
-      ((congrArg (res U _ n ≫ ·) (coeffMap_id _ n)).trans (Category.comp_id _)))
+  exact ((congrArg (res U _ n ≫ ·) (((continuousCohomologyFunctor _ _ n).map_comp _ _).symm.trans
+    (congrArg ((continuousCohomologyFunctor _ _ n).map ·) hcomp))).trans
+      ((congrArg (res U _ n ≫ ·) ((continuousCohomologyFunctor _ _ n).map_id _)).trans
+        (Category.comp_id _)))
 
 end Unit
 
@@ -276,8 +279,9 @@ followed by the inverse of Shapiro's isomorphism, is the coefficient map of the 
 theorem res_comp_shapiroIso_inv (M : Type u) [AddCommGroup M] [TopologicalSpace M]
     [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M] (n : ℕ) :
     res U (ofDiscreteModule ℤ G M) n ≫ (shapiroIso U hU M n).inv =
-      coeffMap (ofDiscreteModuleMap (DiscreteCoind.unit G U M).toAddMonoidHom.toIntLinearMap
-        fun g m => _root_.map_smul (DiscreteCoind.unit G U M) g m) n := by
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (DiscreteCoind.unit G U M).toAddMonoidHom.toIntLinearMap
+        fun g m => _root_.map_smul (DiscreteCoind.unit G U M) g m) := by
   refine (Iso.comp_inv_eq _).2 ?_
   rw [shapiroIso_hom]
   exact (coeffMap_unit_comp_shapiroMap U M n).symm
@@ -306,14 +310,14 @@ cochain map `σ ↦ ev₁ ∘ σ ∘ ι` of the compatible pair of the inclusion
 coinduction counit `ev₁` (evaluation at `1`). -/
 noncomputable def shapiroCochainMapTopRep (A : SmoothDiscreteTopRep.{v, u, u} R U) :
     TopRep.homogeneousCochains (coindTopRep R G U A).obj ⟶ TopRep.homogeneousCochains A.obj :=
-  _root_.ContinuousCohomology.cochainsMap (ContinuousMonoidHom.subgroupSubtype U)
+  _root_.ContinuousCohomology.cochainsResMap (ContinuousMonoidHom.subgroupSubtype U)
     (TopRep.ofHom (coindCounit R G U A))
 
 /-- The defining equation of `shapiroCochainMapTopRep`: Mathlib's cochain map of the inclusion
 `U → G` and the coinduction counit. -/
 theorem shapiroCochainMapTopRep_def (A : SmoothDiscreteTopRep.{v, u, u} R U) :
     shapiroCochainMapTopRep U A =
-      _root_.ContinuousCohomology.cochainsMap (ContinuousMonoidHom.subgroupSubtype U)
+      _root_.ContinuousCohomology.cochainsResMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.ofHom (coindCounit R G U A)) := (rfl)
 
 /-- The canonical Shapiro map for a smooth discrete topological representation over any ring:
@@ -334,7 +338,7 @@ theorem homologyMap_shapiroCochainMapTopRep (A : SmoothDiscreteTopRep.{v, u, u} 
 `U → G` and the coinduction counit. -/
 theorem shapiroMapTopRep_def (A : SmoothDiscreteTopRep.{v, u, u} R U) (n : ℕ) :
     shapiroMapTopRep U A n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.ofHom (coindCounit R G U A)) n := (rfl)
 
 /-- The coefficient square behind the comparison of the two Shapiro maps: transporting a

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Computability.PartrecCode
 public import Mathlib.Computability.TuringDegree
+public import Mathlib.Data.Set.Countable
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.PFun.Basic
 
@@ -82,6 +83,8 @@ program uniformly in the oracle.
   and restricting partial decoding to a program's domain.
 * `TauCeti.Oracle.Single.Code.turingReducible_iff_exists_code`: the same for Turing
   reducibility.
+* `PFun.countable_setOf_turingReducible`: only countably many partial functions are Turing
+  reducible to a given oracle.
 
 ## References
 
@@ -486,6 +489,21 @@ theorem eval_comp_oracle {c : Code} {n a : ℕ} (h : eval O c n = Part.some a) :
     eval O (comp oracle c) n = O a := by
   rw [eval_comp, h, PFun.some_bind, eval_oracle]
 
+/-- Composing with `succ` maps the output of a program by `Nat.succ`. -/
+theorem eval_comp_succ (c : Code) (n : ℕ) :
+    eval O (comp succ c) n = (eval O c n).map Nat.succ := by
+  ext y
+  rw [eval_comp, Part.mem_map_iff]
+  exact Part.mem_bind_iff.trans (by simp [eval_succ, eq_comm])
+
+/-- Evaluating `comp cf (pair c₁ c₂)` when `c₁` returns `a` and `c₂` returns `b` evaluates `cf`
+at `Nat.pair a b`. -/
+theorem eval_comp_pair {cf c₁ c₂ : Code} {n a b : ℕ}
+    (h₁ : a ∈ eval O c₁ n) (h₂ : b ∈ eval O c₂ n) :
+    eval O (comp cf (pair c₁ c₂)) n = eval O cf (Nat.pair a b) := by
+  rw [eval_comp, eval_pair_of_left_eq_some (Part.eq_some_iff.2 h₁),
+    Part.eq_some_iff.2 h₂, Part.map_some, PFun.some_bind]
+
 /-- Evaluation of a composed program is partial-function composition. -/
 theorem eval_comp_eq (O : ℕ →. ℕ) (cf cg : Code) :
     eval O (comp cf cg) = (eval O cf).comp (eval O cg) :=
@@ -697,6 +715,12 @@ computes `f` relative to the oracle `g`. -/
 theorem turingReducible_iff_exists_code {f g : ℕ →. ℕ} :
     TuringReducible f g ↔ ∃ c, eval g c = f := by
   rw [TuringReducible, RecursiveIn.iff_nat, exists_code]
+
+/-- Only countably many partial functions are Turing reducible to a given oracle: each is computed
+by a program relative to it. -/
+theorem _root_.PFun.countable_setOf_turingReducible (g : ℕ →. ℕ) :
+    {f | TuringReducible f g}.Countable :=
+  (Set.countable_range (eval g)).mono fun _ hf => turingReducible_iff_exists_code.1 hf
 
 /-- Restricting partial decoding `ℕ →. α` to the domain of an oracle program `c` on encoded
 inputs is recursive in the oracle. -/

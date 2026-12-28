@@ -166,7 +166,7 @@ theorem isLocallyConstant_domRestrict_fixedPoints {F : Type*} [NormedAddCommGrou
 set has arbitrarily small open neighbourhoods in it which are images of convex sets of tangent
 vectors under the exponential map at `p`. -/
 theorem locallyConnectedSpace_fixedPoints : LocallyConnectedSpace (fixedPoints K M) := by
-  refine locallyConnectedSpace_iff_subsets_isOpen_isConnected (α := fixedPoints K M) |>.2
+  refine locallyConnectedSpace_iff_subsets_isOpen_isConnected (X := fixedPoints K M) |>.2
     fun ⟨p, hp⟩ U hU ↦ ?_
   obtain ⟨N, hN, hNU⟩ := (mem_nhds_subtype _ _ _).1 hU
   obtain ⟨e, W, s, hWo, hpW, hWN, hs, hse, -, -, -, hWs⟩ :=

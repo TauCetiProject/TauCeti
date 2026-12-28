@@ -205,6 +205,15 @@ def openCoverSingularTotalMap {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y
   HomologicalComplex₂.total.map (openCoverSingularBicomplexMap U R V f r hf)
     (ComplexShape.down ℕ)
 
+/-- The map of total complexes induced by a map of covered spaces is the map of total complexes
+of the induced bicomplex map. -/
+theorem openCoverSingularTotalMap_def {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
+    (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
+    openCoverSingularTotalMap U R V f r hf =
+      HomologicalComplex₂.total.map (openCoverSingularBicomplexMap U R V f r hf)
+        (ComplexShape.down ℕ) :=
+  (rfl)
+
 /-- The total map on a summand is induced by the bicomplex map in that bidegree. -/
 @[reassoc (attr := simp)]
 theorem openCoverSingularTotalMap_inclusion {Y : TopCat.{u}} {κ : Type u}

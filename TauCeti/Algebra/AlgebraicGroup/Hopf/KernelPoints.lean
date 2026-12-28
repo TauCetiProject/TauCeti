@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Points of kernel quotients
@@ -44,6 +46,13 @@ closed-subgroup inclusion assumes the source Hopf algebra `H` is commutative.
   the kernel consists exactly of points obtained by pre-composition with the morphism.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range_mapPointsFunctor`: its form
   for morphisms of bundled commutative Hopf algebras.
+* `BialgHom.quotientPointsSubgroup_kerOfSurjective_comp_eq_map`: the image on points
+  when the map to the quotient by the subgroup ideal is surjective.
+* `BialgHom.quotientPointsSubgroup_comapOfSurjective_eq_map`: the pullback formula for
+  a surjective homomorphism of Hopf algebras over a commutative base.
+* `TauCeti.HopfIdeal.map_quotientPointsSubgroup` and
+  `TauCeti.HopfIdeal.quotientPointsSubgroup_comap_eq_map`: the image of the points of a closed
+  subgroup under a homomorphism, and the points of its image.
 
 ## References
 
@@ -199,7 +208,76 @@ theorem quotientPointsSubgroup_kerOfSurjective_eq_range_mapPointsFunctor
       ((CommHopfAlgCat.Hom.mapPointsFunctor f).app A).hom.range :=
   quotientPointsSubgroup_kerOfSurjective_eq_range f.hom hf A
 
+/-- The image of the points of the closed subgroup `Spec L → Spec K`, for a surjective coordinate
+morphism `g : K ⟶ L`, under the homomorphism `Spec K → Spec H` represented by `f : H ⟶ K`. -/
+theorem map_quotientPointsSubgroup_kerOfSurjective {H K L : _root_.CommHopfAlgCat.{v} R}
+    (f : H ⟶ K) (g : K ⟶ L) (hg : Function.Surjective g.hom) (A : CommAlgCat.{x} R) :
+    (CommHopfAlgCat.quotientPointsSubgroup K (kerOfSurjective g.hom hg) A).map
+        (BialgHom.mapDomain (A := A) f.hom) =
+      (BialgHom.mapDomain (A := A) (f ≫ g).hom).range :=
+  (congrArg (Subgroup.map (BialgHom.mapDomain (A := A) f.hom))
+    (quotientPointsSubgroup_kerOfSurjective_eq_range g.hom hg A)).trans
+    ((MonoidHom.map_range _ _).trans (congrArg MonoidHom.range
+      (by rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp])))
+
+/-- The image of the points of a closed subgroup under a homomorphism, as the range of the
+restriction of the homomorphism to the subgroup. -/
+theorem map_quotientPointsSubgroup {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K)
+    (J : HopfIdeal R K) (A : CommAlgCat.{x} R) :
+    (CommHopfAlgCat.quotientPointsSubgroup K J A).map (BialgHom.mapDomain (A := A) f.hom) =
+      (BialgHom.mapDomain (A := A) (f ≫ CommHopfAlgCat.mkQuotient K J).hom).range := by
+  rw [← map_quotientPointsSubgroup_kerOfSurjective f _ (CommHopfAlgCat.mkQuotient_surjective K J)]
+  simp only [CommHopfAlgCat.hom_mkQuotient, kerOfSurjective_mkBialgHom]
+
 end CommSource
+
+section Image
+
+variable [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- If the restriction of a group morphism to a closed subgroup is a closed immersion,
+the points of its scheme-theoretic image are precisely the images of its points.
+Only the composite to the quotient Hopf algebra needs to be surjective. -/
+theorem _root_.BialgHom.quotientPointsSubgroup_kerOfSurjective_comp_eq_map
+    (f : H →ₐc[R] K) (J : HopfIdeal R K)
+    (hJ : Function.Surjective ((Bialgebra.Quotient.mkBialgHom J.toIdeal).comp f))
+    (A : CommAlgCat.{x} R) :
+    CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
+        (kerOfSurjective ((Bialgebra.Quotient.mkBialgHom J.toIdeal).comp f) hJ) A =
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R K) J A).map
+        (BialgHom.mapDomain (A := A) f) := by
+  rw [quotientPointsSubgroup_kerOfSurjective_eq_range, BialgHom.mapDomain_comp,
+    ← MonoidHom.map_range,
+    ← quotientPointsSubgroup_kerOfSurjective_eq_range _
+      (Bialgebra.Quotient.mkBialgHom_surjective J.toIdeal),
+    kerOfSurjective_mkBialgHom]
+
+/-- For a closed immersion of affine groups, the inverse image of a Hopf ideal
+cuts out the image of the corresponding subgroup on points. -/
+theorem _root_.BialgHom.quotientPointsSubgroup_comapOfSurjective_eq_map
+    (f : H →ₐc[R] K) (hf : Function.Surjective f) (J : HopfIdeal R K)
+    (A : CommAlgCat.{x} R) :
+    CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
+        (J.comapOfSurjective f hf) A =
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R K) J A).map
+        (BialgHom.mapDomain (A := A) f) := by
+  rw [comapOfSurjective_eq_kerOfSurjective]
+  exact f.quotientPointsSubgroup_kerOfSurjective_comp_eq_map J _ A
+
+end Image
+
+/-- **Points of an image.** If a homomorphism `Spec K → Spec H`, represented by `f : H ⟶ K`,
+restricts to a closed immersion on the closed subgroup cut out by `J`, then the points of the image
+of this subgroup, cut out by `J.comap f`, are the images of its points. -/
+theorem quotientPointsSubgroup_comap_eq_map {k : Type u} [CommRing k]
+    {H K : _root_.CommHopfAlgCat.{v} k} (f : H ⟶ K) (J : HopfIdeal k K)
+    [Module.Flat k (K ⧸ J.toIdeal)]
+    [Module.Flat k (H ⧸ Ideal.comap (f.hom : H →+* K) J.toIdeal)]
+    (hJ : Function.Surjective (f ≫ CommHopfAlgCat.mkQuotient K J).hom) (A : CommAlgCat.{x} k) :
+    CommHopfAlgCat.quotientPointsSubgroup H (J.comap f.hom) A =
+      (CommHopfAlgCat.quotientPointsSubgroup K J A).map (BialgHom.mapDomain (A := A) f.hom) := by
+  rw [← CommHopfAlgCat.kerOfSurjective_comp_mkQuotient f J hJ]
+  exact f.hom.quotientPointsSubgroup_kerOfSurjective_comp_eq_map J hJ A
 
 end HopfIdeal
 

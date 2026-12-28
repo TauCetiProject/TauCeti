@@ -68,11 +68,11 @@ frequency derivative of its Fourier transform.
   is continuous when `ξ ↦ a(x, ξ)` is continuous with a growth bound at the single point `x`.
 * `TauCeti.quantizeSchwartzValue_id`, `TauCeti.quantizeSchwartzValue_comp_fst`,
   `TauCeti.quantizeSchwartzValue_eq_fourierMultiplierCLM` and
-  `TauCeti.quantizeSchwartzValue_inner_eq_lineDerivOp`: the quantization of `1` is the
-  identity, a position-only coefficient acts by multiplication, a frequency-only coefficient
-  gives Mathlib's Fourier multiplier `SchwartzMap.fourierMultiplierCLM` rescaled by `2π`, and
-  `ξ ↦ ⟪ξ, v⟫` quantizes to `-i ∂_v`. In particular the differential symbol of `∂_v` is
-  `i ⟪ξ, v⟫`.
+  `TauCeti.quantizeSchwartzValue_inner_eq_lineDerivOp`: for complete `V`
+  and `W`, the quantization of `1` is the identity, a position-only coefficient acts by
+  multiplication, and `ξ ↦ ⟪ξ, v⟫` quantizes to `-i ∂_v`, so that the differential symbol of
+  `∂_v` is `i ⟪ξ, v⟫`. For any `V`, a scalar frequency-only coefficient of temperate growth gives
+  Mathlib's Fourier multiplier `SchwartzMap.fourierMultiplierCLM` rescaled by `2π`.
 * `TauCeti.quantizeSchwartzValue_arrowCongr`: the quantization is compatible with isomorphisms
   `V ≃L[ℂ] V'` and `W ≃L[ℂ] W'` of the coefficient spaces.
 * `TauCeti.quantizeSchwartzValue_eq_integral_smul_fourierInv`: if the frequency slice of `a` at
@@ -88,16 +88,21 @@ frequency derivative of its Fourier transform.
   `a : TauCeti.Symbol n V W m`, `Op(a) u` is continuous, and if `a` has compact spatial support
   then so does `Op(a) u`, which therefore lies in every `Lᵖ`.
 * `TauCeti.Symbol.quantizeSchwartzValue_ofSpatial` and
-  `TauCeti.Symbol.quantizeSchwartzValue_const`: the symbol `f(x)` quantizes to multiplication by
-  `f`, and a constant symbol `T` to `T`.
-* `TauCeti.Symbol.quantizeSchwartzValue_ofSpatial_comp`: composing a symbol on the left with a
-  smooth operator-valued function `f` of the position composes its quantization with `f`.
+  `TauCeti.Symbol.quantizeSchwartzValue_const`: for complete `V` and `W`, the symbol `f(x)`
+  quantizes to multiplication by `f`, and a constant symbol `T` to `T`.
+* `TauCeti.Symbol.quantizeSchwartzValue_ofSpatial_comp`: for complete target spaces,
+  composing a symbol on the left with a smooth operator-valued function `f` of the position composes
+  its quantization with `f`.
 * `TauCeti.Symbol.quantizeSchwartzValue_smulLeft`: multiplying a symbol by a smooth function `ψ`
   of the position multiplies its quantization by `ψ`, `Op(ψ a) u = ψ Op(a) u`.
-* `TauCeti.Symbol.quantizeSchwartzValue_comp_comp`: quantizing `L ∘ a(x, ξ) ∘ K` for constant
-  maps `L` and `K` of the fibres gives `L ∘ Op(a) (K ∘ u)`.
-* `TauCeti.Symbol.quantizeSchwartzValue_map_singleEntryMap`: a scalar symbol placed into
-  `V →L[ℂ] W` by `w ∘ a(x, ξ) ∘ K` quantizes to `Op(a) (K ∘ u) • w`.
+* `TauCeti.Symbol.quantizeSchwartzValue_comp_comp`: for complete fibres,
+  quantizing `L ∘ a(x, ξ) ∘ K` for constant maps `L` and `K` of the fibres gives
+  `L ∘ Op(a) (K ∘ u)`.
+* `TauCeti.Symbol.quantizeSchwartzValue_postcompCLM_of_comp_eq`: for complete
+  fibres, if constant maps `K` and `L` of the fibres intertwine `a` with a coefficient `b`,
+  `b(x, ξ) ∘ K = L ∘ a(x, ξ)`, then `Op(b) (K ∘ u) = L ∘ Op(a) u`.
+* `TauCeti.Symbol.quantizeSchwartzValue_map_singleEntryMap`: for complete `V` and `W`, a
+  scalar symbol placed into `V →L[ℂ] W` by `w ∘ a(x, ξ) ∘ K` quantizes to `Op(a) (K ∘ u) • w`.
 * `TauCeti.differentiable_quantizeSchwartzValue` and
   `TauCeti.fderiv_quantizeSchwartzValue_apply`: `Op(a) u` is differentiable for a `C¹`
   coefficient whose values and position derivatives have growth bounds locally uniform in `x`,
@@ -920,6 +925,10 @@ end CLM
 
 section Examples
 
+/-! ### Examples
+
+The first, second and fourth examples need complete values, in order to use Fourier inversion. -/
+
 variable [CompleteSpace V]
 
 /-- A coefficient depending only on the position quantizes to multiplication:
@@ -1024,7 +1033,10 @@ theorem quantizeSchwartzValue_eq_integral_smul_fourierInv
 
 end Superposition
 
-/-! ### Quantization of symbols -/
+/-! ### Quantization of symbols
+
+The results below on composition with maps of the fibres, on matrix entries and on symbols that do
+not depend on the frequency are for complete spaces of values. -/
 
 namespace Symbol
 
@@ -1117,6 +1129,25 @@ theorem quantizeSchwartzValue_comp_comp [CompleteSpace V] [CompleteSpace W] {V' 
       (a.continuous_coefficient_slice x).aestronglyMeasurable hC (𝓕 (u.postcompCLM K)))]
   simp only [ContinuousLinearMap.comp_apply, SchwartzMap.fourier_postcompCLM_apply,
     Circle.smul_def, map_smul]
+
+/-- **Quantization intertwines constant maps of the fibres.** Let `K : V →L[ℂ] V'` and
+`L : W →L[ℂ] W'` intertwine a symbol `a` with a coefficient `b`, `b(x, ξ) ∘ K = L ∘ a(x, ξ)`.
+Then `Op(b) (K ∘ u) = L ∘ Op(a) u`. -/
+theorem quantizeSchwartzValue_postcompCLM_of_comp_eq [CompleteSpace V] [CompleteSpace W]
+    {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [CompleteSpace V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W'] (a : Symbol n V W m)
+    {b : CoordinateSpace n × CoordinateSpace n → V' →L[ℂ] W'} (K : V →L[ℂ] V') (L : W →L[ℂ] W')
+    (h : ∀ p, b p ∘L K = L ∘L a.coefficient p) (u : 𝓢(CoordinateSpace n, V))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue b (u.postcompCLM K) x = L (quantizeSchwartzValue a.coefficient u x) := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice x
+  rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def, ← L.integral_comp_comm
+    (integrable_quantizeSchwartzValue_integrand
+      (a.continuous_coefficient_slice x).aestronglyMeasurable hC (𝓕 u))]
+  congr 1
+  funext ζ
+  rw [SchwartzMap.fourier_postcompCLM_apply, ← ContinuousLinearMap.comp_apply (b _) K, h]
+  simp only [ContinuousLinearMap.comp_apply, Circle.smul_def, map_smul]
 
 /-- Quantizing a scalar symbol placed into `V →L[ℂ] W` by `TauCeti.Symbol.singleEntryMap K w` on
 `u` gives the quantization of the scalar symbol on `K ∘ u`, times `w`. -/

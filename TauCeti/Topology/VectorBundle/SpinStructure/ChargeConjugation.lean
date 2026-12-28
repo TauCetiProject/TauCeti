@@ -63,7 +63,7 @@ well-defined fibrewise conjugate-linear isometric isomorphism
 conjugate (`TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv`). This is charge conjugation
 of spinors `ψ ↦ j ψ`. It is continuous on total spaces and commutes with Clifford multiplication,
 because the frames `p` of `s` and `[p, 1]` of `s.chargeConj` give the same frame of `E`
-(`TauCeti.SpinCStructure.frameAt_chargeConj_inl`).
+(`TauCeti.SpinCStructure.frameAt_chargeConjInl`).
 
 **Involutivity on bundles.** The equivalence `s.chargeConj.chargeConj ≃ s` identifies the
 associated bundles of the two structures
@@ -79,30 +79,38 @@ central gauge transformation `-1`
 ## Main definitions
 
 * `TauCeti.SpinCStructure.chargeConj`: the charge conjugate of a `Spinᶜ` structure.
+* `TauCeti.SpinCStructure.chargeConjInl`: the canonical map `p ↦ [p, 1]` to its principal bundle.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv`: the fibrewise conjugate-linear
   isomorphism `L(s.chargeConj) ≃ L(s)`.
 * `TauCeti.OrthonormalFrameLift.Equiv.chargeConj`: equivalences of charge conjugates.
 * `TauCeti.SpinCStructure.chargeConjChargeConjEquiv`: `s.chargeConj.chargeConj ≃ s`.
+* `TauCeti.SpinCStructure.ofChargeConj`: the canonical map `[p, h] ↦ p • χ(h)` back to the
+  principal bundle of `s`.
 * `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv`: charge conjugation of spinors, the
   fibrewise conjugate-linear isometric isomorphism `W^ε(s)_x ≃ W'^ε'(s.chargeConj)_x`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConj_inl`:
-  the frame of `[p, 1]` is the frame of `p`.
+* `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConjInl`,
+  `TauCeti.SpinCStructure.frameFiber_chargeConjInl`: the frame of `[p, 1]` is the frame of `p`.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv_mk`: the formula
   `[[p, h], w] ↦ [p, conj (det h w)]`.
 * `TauCeti.SpinCStructure.continuous_determinantLineChargeConjEquiv`: it is continuous on total
   spaces.
 * `TauCeti.SpinCStructure.firstChernClass_chargeConj`: `c₁(s.chargeConj) = -c₁(s)`.
 * `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_mk`,
-  `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_symm_mk`: the formulas
-  `[p, ψ] ↦ [[p, 1], j ψ]` and `[[p, h], φ] ↦ [p, j⁻¹ (h φ)]`.
+  `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_symm_mk`,
+  `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_symm_mk_eq_mk_ofChargeConj`: the formulas
+  `[p, ψ] ↦ [[p, 1], j ψ]`, `[[p, h], φ] ↦ [p, j⁻¹ (h φ)]` and `[q, φ] ↦ [q · χ, j⁻¹ φ]`.
 * `TauCeti.SpinCStructure.continuous_halfSpinorBundleChargeConjEquiv`,
   `TauCeti.SpinCStructure.continuous_halfSpinorBundleChargeConjEquiv_symm`: charge conjugation of
   spinors and its inverse are continuous on total spaces.
+* `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_circle_smul`: `j (u ψ) = u⁻¹ (j ψ)` for
+  `u ∈ U(1)`.
 * `TauCeti.SpinCStructure.cliffordMul_halfSpinorBundleChargeConjEquiv`:
   `c(v) (j ψ) = j (c(v) ψ)`.
+* `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_associatedContinuousLinearEquiv`:
+  charge conjugation of spinors is natural in equivalences `φ : s ≃ t` of `Spinᶜ` structures.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv_determinantLineChargeConjEquiv`:
   conjugating determinant lines twice is the identification induced by
   `s.chargeConj.chargeConj ≃ s`.
@@ -171,6 +179,28 @@ line is the conjugate of that of `s`, so `c₁(s.chargeConj) = -c₁(s)`
 def chargeConj (s : SpinCStructure F V n) : SpinCStructure F V n :=
   s.extendSpinC χ hχ hπχ
 
+/-- **The canonical map to the charge conjugate**: `p ↦ [p, 1]`, from the principal bundle `P` of
+a `Spinᶜ` structure to the principal bundle `P ×_χ Spinᶜ(n)` of its charge conjugate. It is
+equivariant along `χ` (`TauCeti.SpinCStructure.chargeConjInl_smul`) and preserves frames
+(`TauCeti.SpinCStructure.frameAt_chargeConjInl`). -/
+def chargeConjInl (s : SpinCStructure F V n) (x : X) (p : s.P x) : s.chargeConj.P x :=
+  Extend.inl χ hχ p
+
+/-- The canonical map to the charge conjugate sends `p` to `[p, 1]`. -/
+theorem chargeConjInl_def (s : SpinCStructure F V n) (x : X) (p : s.P x) :
+    s.chargeConjInl x p = Extend.inl χ hχ p :=
+  (rfl)
+
+/-- **The canonical map to the charge conjugate is equivariant along `χ`**:
+`[p • g, 1] = [p, 1] • χ(g)`. -/
+@[simp]
+theorem chargeConjInl_smul (s : SpinCStructure F V n) (x : X) (p : s.P x)
+    (g : SpinC) :
+    s.chargeConjInl x (MulOpposite.op g • p) =
+      MulOpposite.op (χ g) • s.chargeConjInl x p := by
+  rw [chargeConjInl_def, chargeConjInl_def]
+  exact Extend.inl_smul χ hχ p g
+
 /-- **The frame of `[p, 1]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`. -/
 @[simp]
 theorem toFrame_chargeConj_inl (s : SpinCStructure F V n) (x : X) (p : s.P x) :
@@ -180,9 +210,18 @@ theorem toFrame_chargeConj_inl (s : SpinCStructure F V n) (x : X) (p : s.P x) :
 /-- **The frame of `[p, 1]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`,
 as a frame of the fibre. -/
 @[simp]
-theorem frameAt_chargeConj_inl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
-    s.chargeConj.frameAt (Extend.inl χ hχ p) = s.frameAt p :=
-  s.frameAt_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+theorem frameAt_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
+    s.chargeConj.frameAt (s.chargeConjInl x p) = s.frameAt p := by
+  rw [chargeConjInl_def]
+  exact s.frameAt_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+    spinCGroup.continuous_toSpecialOrthogonal_apply p
+
+/-- The frame of `[p, 1]` in the charge conjugate is the frame of `p`, as points of the orthonormal
+frame bundle. -/
+@[simp]
+theorem frameFiber_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
+    s.chargeConj.frameFiber x (s.chargeConjInl x p) = s.frameFiber x p :=
+  s.frameFiber_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
     spinCGroup.continuous_toSpecialOrthogonal_apply p
 
 /-- **The frame of `[p, h]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`
@@ -248,6 +287,37 @@ theorem chargeConjChargeConjEquiv_toEquiv_mk (s : SpinCStructure F V n) (x : X) 
     spinCGroup.continuous_toSpecialOrthogonal_apply x p h k)).trans <|
     OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_mk (x := x) (p := p) ..
 
+/-- **The canonical map from the charge conjugate back to `s`**: `[p, h] ↦ p • χ(h)`, from the
+principal bundle `P ×_χ Spinᶜ(n)` of the charge conjugate of a `Spinᶜ` structure to its principal
+bundle `P`. It is the canonical map of `s.chargeConj` to its own charge conjugate, read in `s`
+through `s.chargeConj.chargeConj ≃ s`. It is equivariant along `χ`
+(`TauCeti.SpinCStructure.ofChargeConj_smul`) and inverts `p ↦ [p, 1]`
+(`TauCeti.SpinCStructure.ofChargeConj_chargeConjInl`). -/
+def ofChargeConj (s : SpinCStructure F V n) (x : X) (q : s.chargeConj.P x) : s.P x :=
+  (chargeConjChargeConjEquiv s).toEquiv x (s.chargeConj.chargeConjInl x q)
+
+/-- The canonical map from the charge conjugate sends `[p, h]` to `p • χ(h)`. -/
+@[simp]
+theorem ofChargeConj_mk (s : SpinCStructure F V n) (x : X) (p : s.P x) (h : SpinC) :
+    s.ofChargeConj x (Extend.mk χ hχ p h) = op (spinCGroup.chargeConj _ hQ h) • p :=
+  (congrArg ((chargeConjChargeConjEquiv s).toEquiv x) ((s.chargeConj.chargeConjInl_def x _).trans
+    (Extend.inl_def χ hχ _))).trans
+      ((chargeConjChargeConjEquiv_toEquiv_mk s x p h 1).trans (by rw [mul_one]))
+
+/-- The canonical map from the charge conjugate sends `[p, 1]` to `p`. -/
+@[simp]
+theorem ofChargeConj_chargeConjInl (s : SpinCStructure F V n) (x : X) (p : s.P x) :
+    s.ofChargeConj x (s.chargeConjInl x p) = p := by
+  rw [chargeConjInl_def, Extend.inl_def]
+  exact (s.ofChargeConj_mk x p 1).trans (by rw [map_one, op_one, one_smul])
+
+/-- The canonical map from the charge conjugate is equivariant along `χ`. -/
+@[simp]
+theorem ofChargeConj_smul (s : SpinCStructure F V n) (x : X) (q : s.chargeConj.P x) (g : SpinC) :
+    s.ofChargeConj x (op g • q) = op (χ g) • s.ofChargeConj x q :=
+  (congrArg ((chargeConjChargeConjEquiv s).toEquiv x)
+    (s.chargeConj.chargeConjInl_smul x q g)).trans ((chargeConjChargeConjEquiv s).map_smul x _ _)
+
 end SpinCStructure
 
 end Structure
@@ -298,13 +368,13 @@ theorem determinantLineChargeConjEquiv_mk (s : SpinCStructure F V n) {x : X} (p 
 
 /-- **The comparison of determinant lines at `[p, 1]`**: `[[p, 1], w] ↦ [p, conj w]`. -/
 @[simp]
-theorem determinantLineChargeConjEquiv_inl (s : SpinCStructure F V n) {x : X} (p : s.P x)
-    (w : DeterminantModel n) :
-    s.determinantLineChargeConjEquiv x
-        (AssociatedBundle.mk (P := Extend s.P χ hχ) SpinC (Extend.inl χ hχ p) w) =
+theorem determinantLineChargeConjEquiv_mk_chargeConjInl (s : SpinCStructure F V n) {x : X}
+    (p : s.P x) (w : DeterminantModel n) :
+    s.determinantLineChargeConjEquiv x (AssociatedBundle.mk SpinC (s.chargeConjInl x p) w) =
       AssociatedBundle.mk SpinC p
         (DeterminantModel.toComplex.symm (starRingEnd ℂ (DeterminantModel.toComplex w))) := by
-  rw [Extend.inl_def, determinantLineChargeConjEquiv_mk, map_one, Circle.coe_one, one_mul]
+  rw [chargeConjInl_def, Extend.inl_def]
+  exact (s.determinantLineChargeConjEquiv_mk p 1 w).trans (by rw [map_one, Circle.coe_one, one_mul])
 
 /-- **The comparison of determinant lines is continuous** on total spaces. -/
 theorem continuous_determinantLineChargeConjEquiv (s : SpinCStructure F V n) :
@@ -313,11 +383,16 @@ theorem continuous_determinantLineChargeConjEquiv (s : SpinCStructure F V n) :
         (s.determinantLineChargeConjEquiv v.proj v.snd) :=
   Extend.continuous_associatedEquivOfEquivariant_symm χ hχ DeterminantModel.conj conj_smul
 
-/-- The equivalence `s.chargeConj.chargeConj ≃ s` sends `[[p, 1], 1]` to `p`. -/
+/-- The equivalence `s.chargeConj.chargeConj ≃ s` sends `[[p, 1], 1]` to `p`, stated with the
+canonical maps `TauCeti.SpinCStructure.chargeConjInl`. -/
 @[simp]
-theorem chargeConjChargeConjEquiv_toEquiv_inl_inl (s : SpinCStructure F V n) (x : X)
-    (p : s.P x) :
-    (chargeConjChargeConjEquiv s).toEquiv x (Extend.inl χ hχ (Extend.inl χ hχ p)) = p := by
+theorem chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl (s : SpinCStructure F V n)
+    (x : X) (p : s.P x) :
+    (chargeConjChargeConjEquiv s).toEquiv x (s.chargeConj.chargeConjInl x (s.chargeConjInl x p)) =
+      p := by
+  -- `chargeConjInl` is `Extend.inl χ hχ` (`chargeConjInl_def`); rewriting with it under the
+  -- dependent argument is not type-correct, so unfold it by `change` instead.
+  change (chargeConjChargeConjEquiv s).toEquiv x (Extend.inl χ hχ (Extend.inl χ hχ p)) = p
   rw [Extend.inl_def, Extend.inl_def, chargeConjChargeConjEquiv_toEquiv_mk, map_one, mul_one,
     op_one, one_smul]
 
@@ -333,15 +408,12 @@ theorem determinantLineChargeConjEquiv_determinantLineChargeConjEquiv (s : SpinC
   -- Read `z` in the frame `[[p₀, 1], 1]`.
   set p₀ := Classical.arbitrary (s.P x)
   obtain ⟨w, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (F := DeterminantModel n)
-    (P := s.chargeConj.chargeConj.P) (Extend.inl χ hχ (Extend.inl χ hχ p₀))).2 z
-  -- `s.chargeConj.chargeConj.P` unfolds to the double extension, on which the frame formulas are
-  -- stated.
-  refine ((congrArg (s.determinantLineChargeConjEquiv x)
-    (s.chargeConj.determinantLineChargeConjEquiv_inl (Extend.inl χ hχ p₀) w)).trans
-      ((s.determinantLineChargeConjEquiv_inl p₀ _).trans ?_)).trans
-    (PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ _ w).symm
-  rw [chargeConjChargeConjEquiv_toEquiv_inl_inl, LinearIsometryEquiv.apply_symm_apply,
-    Complex.conj_conj, LinearIsometryEquiv.symm_apply_apply]
+    (P := s.chargeConj.chargeConj.P) (s.chargeConj.chargeConjInl x (s.chargeConjInl x p₀))).2 z
+  rw [determinantLineChargeConjEquiv_mk_chargeConjInl,
+    determinantLineChargeConjEquiv_mk_chargeConjInl,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl,
+    LinearIsometryEquiv.apply_symm_apply, Complex.conj_conj, LinearIsometryEquiv.symm_apply_apply]
 
 end SpinCStructure
 
@@ -407,9 +479,9 @@ omit [Fact (Module.finrank ℝ V = 4)] in
 /-- **The vector frame of `[p, 1]`** in the charge conjugate of a `Spinᶜ` structure of rank four
 is the vector frame `κ_p` of `p`. -/
 @[simp]
-theorem vectorFrame_chargeConj_inl (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
-    s.chargeConj.vectorFrame b (Extend.inl χ₄ hχ₄ p) = s.vectorFrame b p :=
-  vectorFrame_eq_of_frameAt_eq (frameAt_chargeConj_inl s p)
+theorem vectorFrame_chargeConjInl (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
+    s.chargeConj.vectorFrame b (s.chargeConjInl x p) = s.vectorFrame b p :=
+  OrthonormalFrameLift.vectorFrame_eq_of_frameAt_eq (frameAt_chargeConjInl s p)
 
 /-- **Charge conjugation of spinors** `ψ ↦ j ψ`: the fibrewise conjugate-linear isometric
 isomorphism `W^ε(s)_x ≃ W'^ε'(s.chargeConj)_x` from the half-spinors of a `Spinᶜ` structure of rank
@@ -444,11 +516,20 @@ the principal bundle over `x`. -/
 theorem halfSpinorBundleChargeConjEquiv_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
     (ψ : o.HalfSpinModel hQV b ρ hρ ε) :
     s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x (AssociatedBundle.mk SpinC₄ p ψ) =
-      AssociatedBundle.mk (P := s.chargeConj.P) SpinC₄ (Extend.inl χ₄ hχ₄ p)
-        (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ) :=
+      AssociatedBundle.mk (P := s.chargeConj.P) SpinC₄ (s.chargeConjInl x p)
+        (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ) := by
   -- By definition, `halfSpinorBundleChargeConjEquiv` applies the associated map of `j`.
-  Extend.associatedEquivOfEquivariant_mk χ₄ hχ₄ _
+  rw [chargeConjInl_def]
+  exact Extend.associatedEquivOfEquivariant_mk χ₄ hχ₄ _
     (Orientation.HalfSpinModel.conjEquiv_smul hρ hρ' j hj hε) p ψ
+
+/-- **Charge conjugation of spinors inverts gauge transformations**: `Θ (u ψ) = u⁻¹ Θ ψ` for
+`u ∈ U(1)`. -/
+theorem halfSpinorBundleChargeConjEquiv_circle_smul (s : SpinCStructure F E 4) {x : X}
+    (u : Circle) (ψ : s.halfSpinorBundle o hQV b ρ hρ ε x) :
+    s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x ((u : ℂ) • ψ) =
+      ((u⁻¹ : Circle) : ℂ) • s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x ψ := by
+  rw [LinearIsometryEquiv.map_smulₛₗ, Circle.coe_inv_eq_conj]
 
 /-- **The inverse of charge conjugation of spinors in a frame**: `[[p, h], φ] ↦ [p, j⁻¹ (h φ)]`
 for every point `[p, h]` of the principal bundle of the charge conjugate over `x`. -/
@@ -465,13 +546,33 @@ theorem halfSpinorBundleChargeConjEquiv_symm_mk (s : SpinCStructure F E 4) {x : 
 
 /-- **The inverse of charge conjugation of spinors at `[p, 1]`**: `[[p, 1], ψ] ↦ [p, j⁻¹ ψ]`. -/
 @[simp]
-theorem halfSpinorBundleChargeConjEquiv_symm_mk_inl (s : SpinCStructure F E 4) {x : X}
+theorem halfSpinorBundleChargeConjEquiv_symm_mk_chargeConjInl (s : SpinCStructure F E 4) {x : X}
     (p : s.P x) (ψ : o.HalfSpinModel hQV b ρ' hρ' ε') :
     (s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x).symm
-        (AssociatedBundle.mk (P := s.chargeConj.P) SpinC₄ (Extend.inl χ₄ hχ₄ p) ψ) =
+        (AssociatedBundle.mk (P := s.chargeConj.P) SpinC₄ (s.chargeConjInl x p) ψ) =
       AssociatedBundle.mk SpinC₄ p
         ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm ψ) := by
-  rw [Extend.inl_def, halfSpinorBundleChargeConjEquiv_symm_mk, one_smul]
+  rw [chargeConjInl_def, Extend.inl_def, halfSpinorBundleChargeConjEquiv_symm_mk, one_smul]
+
+/-- **The inverse of charge conjugation of spinors in a frame of the charge conjugate**:
+`[q, φ] ↦ [q · χ, j⁻¹ φ]`. It is the map of associated bundles over the canonical map
+`[p, h] ↦ p • χ(h)` (`TauCeti.SpinCStructure.ofChargeConj`) from the charge conjugate back to `s`
+and the model map `j⁻¹`. -/
+theorem halfSpinorBundleChargeConjEquiv_symm_mk_eq_mk_ofChargeConj (s : SpinCStructure F E 4)
+    {x : X} (q : s.chargeConj.P x) (φ : o.HalfSpinModel hQV b ρ' hρ' ε') :
+    (s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x).symm
+        (AssociatedBundle.mk SpinC₄ q φ) =
+      AssociatedBundle.mk SpinC₄ (s.ofChargeConj x q)
+        ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm φ) := by
+  obtain ⟨p, h, rfl⟩ := Extend.exists_mk (P := s.P) (ρ := χ₄) (hρ := hχ₄) (b := x) q
+  -- `j⁻¹ (h φ) = χ(h) (j⁻¹ φ)`.
+  have hj' : (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm (h • φ) =
+      spinCGroup.chargeConj (realCliffordForm 4 0) hpos h •
+        (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm φ := by
+    rw [LinearIsometryEquiv.symm_apply_eq, Orientation.HalfSpinModel.conjEquiv_smul,
+      spinCGroup.chargeConj_chargeConj, LinearIsometryEquiv.apply_symm_apply]
+  refine (s.halfSpinorBundleChargeConjEquiv_symm_mk o hQV b hρ hρ' j hj hε p h φ).trans ?_
+  rw [ofChargeConj_mk, AssociatedBundle.mk_smul, hj']
 
 /-- **Charge conjugation of spinors is continuous** on total spaces. -/
 theorem continuous_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E 4) :
@@ -501,10 +602,30 @@ theorem cliffordMul_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E 4) {
       s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj (by rw [hδ, hδ', map_neg, hε]) x
         (s.cliffordMul o hQV b ρ hρ hδ x v ψ) := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  rw [halfSpinorBundleChargeConjEquiv_mk, cliffordMul_mk, halfSpinorBundleChargeConjEquiv_mk]
-  -- `rw` does not unfold `chargeConj`, so the point `[p, 1]` of `s.chargeConj.P x` is explicit.
-  rw [s.chargeConj.cliffordMul_mk hδ' (Extend.inl χ₄ hχ₄ p), vectorFrame_chargeConj_inl,
+  rw [halfSpinorBundleChargeConjEquiv_mk, cliffordMul_mk, cliffordMul_mk,
+    halfSpinorBundleChargeConjEquiv_mk, vectorFrame_chargeConjInl,
     Orientation.HalfSpinModel.cliffordMul_conjEquiv]
+
+/-- **Charge conjugation of spinors is natural**: for an equivalence `φ : s ≃ t` of `Spinᶜ`
+structures of rank four, charge conjugating the image of a spinor under `φ` gives the image of its
+charge conjugate under the induced equivalence of charge conjugates
+(`TauCeti.OrthonormalFrameLift.Equiv.chargeConj`). In frames both send `[p, ψ]` to
+`[[φ p, 1], j ψ]`. -/
+theorem halfSpinorBundleChargeConjEquiv_associatedContinuousLinearEquiv
+    {s t : SpinCStructure F E 4} (φ : s.Equiv t) {x : X}
+    (ψ : s.halfSpinorBundle o hQV b ρ hρ ε x) :
+    t.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQV b ρ hρ ε) x ψ) =
+      φ.chargeConj.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQV b ρ' hρ' ε') x
+        (s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x ψ) := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, halfSpinorBundleChargeConjEquiv_mk,
+    halfSpinorBundleChargeConjEquiv_mk]
+  refine Eq.symm ((PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ _ _).trans
+    (congrArg (AssociatedBundle.mk SpinC₄ · _) ?_))
+  -- The point `[φ p, 1]` is the image of `[p, 1]` under the induced equivalence.
+  rw [chargeConjInl_def, chargeConjInl_def, Extend.inl_def, Extend.inl_def,
+    OrthonormalFrameLift.Equiv.chargeConj_toEquiv_mk]
 
 section Involution
 
@@ -529,9 +650,8 @@ theorem chargeConjChargeConjEquiv_halfSpinorBundleChargeConjEquiv_mk (s : SpinCS
         (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ)) := by
   rw [halfSpinorBundleChargeConjEquiv_mk,
     s.chargeConj.halfSpinorBundleChargeConjEquiv_mk o hQV b hρ' hρ'' j' hj' hε'
-      (Extend.inl χ₄ hχ₄ p)]
-  exact (PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ _ _).trans
-    (congrArg (AssociatedBundle.mk SpinC₄ · _) (s.chargeConjChargeConjEquiv_toEquiv_inl_inl x p))
+      (s.chargeConjInl x p), PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl]
 
 /-- **Charge conjugation of spinors is involutive modulo the central gauge group.** If
 `j' ∘ j = -1`, as for the quaternionic structure `j` of the spinors, where `j' = j` and `j² = -1`,

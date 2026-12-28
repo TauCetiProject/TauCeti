@@ -47,6 +47,8 @@ Hecke character coming from a ray class character has finite order.
   divisor is equivalent to membership of the corresponding Hecke-character pullback range.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.isFiniteOrder_ofRayClassCharacter`: Hecke characters
   coming from ray class characters have finite order.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.continuous_coe_apply_mk`: evaluating a Hecke character
+  on idele representatives is continuous into `ℂ`.
 
 ## References
 
@@ -186,6 +188,11 @@ group is finite. -/
 theorem isFiniteOrder_ofRayClassCharacter (χ : RayClassCharacter 𝔪) :
     (ofRayClassCharacter 𝔪 χ).IsFiniteOrder :=
   (ofRayClassCharacter 𝔪).isOfFinOrder (isOfFinOrder_of_finite χ)
+
+/-- Evaluating a Hecke character on idele representatives gives a continuous map `𝔸_K^× → ℂ`. -/
+theorem continuous_coe_apply_mk (χ : HeckeCharacter K) :
+    Continuous (fun b : IdeleGroup (𝓞 K) K ↦ (χ (QuotientGroup.mk b) : ℂ)) :=
+  Units.continuous_val.comp (χ.continuous.comp QuotientGroup.continuous_mk)
 
 end HeckeCharacter
 

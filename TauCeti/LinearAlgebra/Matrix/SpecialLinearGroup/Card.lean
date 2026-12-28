@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
@@ -15,6 +16,8 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.Data.Nat.GCD
+import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -35,9 +38,9 @@ The formula comes from two reductions, valid for `SL n` of any size:
 * **Coprime moduli.** By the Chinese remainder theorem `SL n (ℤ/abℤ) ≃* SL n (ℤ/aℤ) × SL n (ℤ/bℤ)`
   for coprime `a` and `b`.
 
-Combined with `|SL₂(𝔽_p)| = p (p² - 1)` this gives the closed formula, stated with denominators
-cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinite ring `R` and
-`n ≥ 2`.
+Combined with `|SL₂(𝔽_p)| = p (p² - 1)` this gives the closed formula, first with denominators
+cleared and then as an identity in an arbitrary field. At `N = 0` both sides vanish, since `SL n R`
+is infinite for an infinite ring `R` and `n ≥ 2`.
 
 ## Main results
 
@@ -49,8 +52,13 @@ cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinit
 * `Matrix.natCard_SL_zmod_eq_prod_factorization`: the order of `SL n (ℤ/N)` as a product over the
   prime powers exactly dividing `N`.
 * `TauCeti.natCard_SL_fin_two`, `TauCeti.natCard_SL_fin_two_zmod`: `|SL₂(𝔽_q)| = q (q² - 1)`.
+* `TauCeti.not_sq_dvd_natCard_SL_fin_two_zmod`: `p²` does not divide `|SL₂(𝔽_p)|`.
+* `Subgroup.index_SL_fin_two_of_natCard_eq`: a subgroup of `SL₂(𝔽_q)` of order `q` has index
+  `q² - 1`.
 * `TauCeti.natCard_SL_fin_two_zmod_prime_pow`: `|SL₂(ℤ/p^kℤ)| = p^(3k - 2) (p² - 1)` for `1 ≤ k`.
-* `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`.
+* `TauCeti.natCard_SL_fin_two_zmod_eq_mul_prod`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`, with
+  denominators cleared in `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`.
+* `TauCeti.dvd_natCard_SL_fin_two_zmod`: `N` divides `|SL₂(ℤ/N)|`.
 
 ## References
 
@@ -171,6 +179,13 @@ theorem natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
     Nat.card SL(2, ZMod p) = p * (p ^ 2 - 1) := by
   rw [natCard_SL_fin_two, Nat.card_zmod]
 
+/-- `p ^ 2` does not divide `|SL₂(𝔽_p)| = p (p ^ 2 - 1)`. -/
+theorem not_sq_dvd_natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
+    ¬ p ^ 2 ∣ Nat.card SL(2, ZMod p) := by
+  have hp : p.Prime := Fact.out
+  rw [natCard_SL_fin_two_zmod, pow_two p, Nat.mul_dvd_mul_iff_left hp.pos, ← pow_two]
+  exact hp.coprime_iff_not_dvd.1 (Nat.coprime_pow_sub_one hp.ne_zero two_ne_zero)
+
 /-- **The order of `SL₂(ℤ/p^kℤ)`** for a prime `p` and `1 ≤ k` is `p ^ (3 * k - 2) * (p ^ 2 - 1)`.
 -/
 theorem natCard_SL_fin_two_zmod_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
@@ -199,4 +214,48 @@ theorem natCard_SL_fin_two_zmod_mul_prod_primeFactors (N : ℕ) :
   rw [natCard_SL_fin_two_zmod, hk, Fintype.card_fin, Nat.add_sub_cancel]
   ring
 
+/-- `N` divides the order of `SL₂(ℤ/Nℤ)`. At `N = 0` that order is `0`, since `SL₂(ℤ)` is infinite.
+-/
+theorem dvd_natCard_SL_fin_two_zmod (N : ℕ) : N ∣ Nat.card SL(2, ZMod N) := by
+  have h := natCard_SL_fin_two_zmod_mul_prod_primeFactors N
+  rw [Finset.prod_pow] at h
+  -- the product `r` of the primes dividing `N` divides `N`, so `N³` is a multiple of `N r²`
+  obtain ⟨m, hm⟩ := pow_dvd_pow_of_dvd (Nat.prod_primeFactors_dvd N) 2
+  have hr : 0 < (∏ p ∈ N.primeFactors, p) ^ 2 :=
+    pow_pos (Finset.prod_pos fun p hp ↦ Nat.pos_of_mem_primeFactors hp) 2
+  refine ⟨m * ∏ p ∈ N.primeFactors, (p ^ 2 - 1), Nat.eq_of_mul_eq_mul_right hr ?_⟩
+  rw [h, pow_succ, hm]
+  ring
+
+/-- **The order of `SL₂(ℤ/Nℤ)`** is `N³ ∏_{p ∣ N} (1 - 1/p²)`, as an identity in any field `K`. If
+`N = 0` in `K`, both sides vanish. -/
+theorem natCard_SL_fin_two_zmod_eq_mul_prod {K : Type*} [Field K] (N : ℕ) :
+    (Nat.card SL(2, ZMod N) : K) = N ^ 3 * ∏ p ∈ N.primeFactors, (1 - 1 / (p : K) ^ 2) := by
+  by_cases hN : (N : K) = 0
+  · rw [hN, zero_pow three_ne_zero, zero_mul]
+    exact zero_dvd_iff.mp (hN ▸ Nat.cast_dvd_cast (dvd_natCard_SL_fin_two_zmod N))
+  have hp₀ {p : ℕ} (hp : p ∈ N.primeFactors) : (p : K) ≠ 0 :=
+    ne_zero_of_dvd_ne_zero hN (Nat.cast_dvd_cast (Nat.dvd_of_mem_primeFactors hp))
+  have hne : ∏ p ∈ N.primeFactors, (p : K) ^ 2 ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun p hp ↦ pow_ne_zero 2 (hp₀ hp)
+  refine mul_right_cancel₀ hne ?_
+  have h := congrArg (Nat.cast : ℕ → K) (natCard_SL_fin_two_zmod_mul_prod_primeFactors N)
+  simp only [Nat.cast_mul, Nat.cast_prod, Nat.cast_pow] at h
+  rw [h, mul_assoc, ← Finset.prod_mul_distrib]
+  refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
+  have := hp₀ hp
+  rw [Nat.cast_pred (pow_pos (Nat.pos_of_mem_primeFactors hp) 2), Nat.cast_pow]
+  field_simp
+
 end TauCeti
+
+namespace Subgroup
+
+/-- Every subgroup of `SL₂(𝔽_q)` whose order is `q` has index `q ^ 2 - 1`. -/
+theorem index_SL_fin_two_of_natCard_eq {F : Type*} [Field F] [Finite F] (H : Subgroup SL(2, F))
+    (hH : Nat.card H = Nat.card F) : H.index = Nat.card F ^ 2 - 1 := by
+  have h := H.index_mul_card
+  rw [hH, TauCeti.natCard_SL_fin_two] at h
+  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos (by rw [h, mul_comm])
+
+end Subgroup

@@ -7,7 +7,11 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLocal
+public import TauCeti.RingTheory.DedekindDomain.Factorization
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
+
+import TauCeti.NumberTheory.LocalField.Unramified.Character
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 
 /-!
 # Idele class characters attached to continuous Galois characters
@@ -24,21 +28,29 @@ group with a T₁ topology, in particular the multiplicative group of a p-adic f
   image of inertia. In particular unramifiedness passes in both directions. At an unramified
   place, `ideleClassCharacter_ofAdicCompletion_of_isUniformizer` evaluates any uniformizer
   at any **arithmetic** Frobenius lift.
+* `ideleClassCharacter_ofAdicCompletion_of_unramified` evaluates any nonzero local element
+  by raising that Frobenius value to the normalized valuation. For a number-field element
+  `ideleClassCharacter_ofAdicCompletion_algebraMap_of_unramified` expresses the exponent
+  as its multiplicity in a principal fractional ideal.
 
 The arithmetic convention is that of `absoluteGlobalArtinMap`. The finite-idele map
 `finiteIdeleArtinMap` uses the geometric convention, hence the inverse in
-`ideleClassCharacter_ofFiniteIdele`. The local character formulas follow from
+`ideleClassCharacter_ofFiniteIdele`. The finite idele of a totally positive principal element
+is evaluated at one. The local character formulas follow from
 `absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap` and
 `absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt`.
 
 ## References
 
 * J. S. Milne, *Class Field Theory*, Chapter V, Proposition 5.2 and Theorem 5.3.
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, §2.4.
 -/
 
 public noncomputable section
 
+open scoped NumberField nonZeroDivisors
 open TauCeti TauCeti.ClassFieldTheory NumberField IsDedekindDomain
+open IsDedekindDomain.FiniteAdeleRing ValuativeRel
 
 namespace ContinuousMonoidHom
 
@@ -118,6 +130,23 @@ theorem ideleClassCharacter_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
       (TopologicalAbelianization.lift χ (finiteIdeleArtinMap K a))⁻¹ := by
   rw [ideleClassCharacter_apply, finiteIdeleArtinMap_apply, map_inv, inv_inv]
 
+/-- The arithmetic character on finite ideles kills totally positive principal elements. -/
+theorem ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_isTotallyPositive {x : Kˣ}
+    (hx : IsTotallyPositive (x : K)) :
+    χ.ideleClassCharacter
+      (IdeleGroup.ofFiniteIdele (𝓞 K) K (unitEmbedding (𝓞 K) K x)) = 1 := by
+  rw [ideleClassCharacter_ofFiniteIdele,
+    finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive hx, map_one, inv_one]
+
+/-- Principal reciprocity in the simp normal form of total positivity. -/
+@[simp]
+theorem ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_pos {x : Kˣ}
+    (hx : ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < InfinitePlace.embedding_of_isReal hw ↑x) :
+    χ.ideleClassCharacter
+      (IdeleGroup.ofFiniteIdele (𝓞 K) K (unitEmbedding (𝓞 K) K x)) = 1 :=
+  χ.ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_isTotallyPositive
+    (isTotallyPositive_iff.mpr hx)
+
 /-- The idele class character attached to the continuous Galois character `χ` is
 trivial on the identity component. -/
 theorem ideleClassCharacter_eq_one_of_mem_connectedComponent
@@ -194,6 +223,44 @@ theorem ideleClassCharacter_ofAdicCompletion_of_isUniformizer
   rw [map_mul, map_inv, inv_mul_eq_one] at hm
   rw [ideleClassCharacter_ofAdicCompletion, ← hτ, TopologicalAbelianization.lift_mk]
   exact hm
+
+/-- At an unramified place the local component takes the value on any arithmetic Frobenius
+lift to the power given by the normalized valuation. -/
+theorem ideleClassCharacter_ofAdicCompletion_of_unramified
+    (hχ : inertiaSubgroup F ≤ (ρ).toMonoidHom.ker)
+    {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobeniusLift F σ) (x : Fˣ) :
+    χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) =
+      χ (Field.absoluteGaloisGroup.mapOfAlgebra K F σ) ^ (normalizedValuation F x).toAdd := by
+  let δ := χ.ideleClassCharacter.toMonoidHom.comp (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v)
+  have hδ (u : Fˣ) (hu : valuation F (u : F) = 1) : δ u = 1 :=
+    MonoidHom.mem_ker.mp ((χ.unitFiltration_zero_le_ker_ideleClassCharacter_iff v).mpr hχ
+      ((mem_unitFiltration_zero u).mpr hu))
+  obtain ⟨π, hπ⟩ := exists_isUniformizer F
+  have he := apply_eq_unramifiedCharacter_of_isUniformizer (δ := δ) hδ hπ x
+  have hπ' : δ π = χ (Field.absoluteGaloisGroup.mapOfAlgebra K F σ) := by
+    simpa only [δ, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
+      MonoidHom.coe_ofClass] using
+      χ.ideleClassCharacter_ofAdicCompletion_of_isUniformizer v hχ hπ hσ
+  rw [unramifiedCharacter_apply, hπ'] at he
+  simpa only [δ, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass] using he
+
+/-- On a number-field element the local exponent is the multiplicity of the prime in the
+principal fractional ideal. Negative multiplicities are permitted. -/
+theorem ideleClassCharacter_ofAdicCompletion_algebraMap_of_unramified
+    (hχ : inertiaSubgroup F ≤ (ρ).toMonoidHom.ker)
+    {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobeniusLift F σ) (x : Kˣ) :
+    χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v
+      (Units.map (algebraMap K F : K →* F) x)) =
+      χ (Field.absoluteGaloisGroup.mapOfAlgebra K F σ) ^
+        FractionalIdeal.count K v (FractionalIdeal.spanSingleton (𝓞 K)⁰ (x : K)) := by
+  rw [ideleClassCharacter_ofAdicCompletion_of_unramified χ v hχ hσ,
+    FractionalIdeal.count_spanSingleton_eq_neg_log_valuation]
+  congr 1
+  rw [← WithZero.log_exp ((normalizedValuation F
+      (Units.map (algebraMap K F : K →* F) x)).toAdd),
+    WithZero.exp_eq_coe_ofAdd, ofAdd_toAdd,
+    v.coe_normalizedValuation_unitsMap_algebraMap (K := K) x, WithZero.log_inv]
 
 end Finite
 

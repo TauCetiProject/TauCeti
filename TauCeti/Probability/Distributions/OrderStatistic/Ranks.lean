@@ -70,6 +70,8 @@ preserves the law of the sample and its absolute ranks.
   indexed by a finite type is the strict maximum with probability `1 / card ι`;
 * `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of a sample from a
   probability law with null singletons are uniform on the permutations shifted by one;
+* `TauCeti.measurableSet_signs_absRank` — the set of vectors with given signs and given absolute
+  ranks is measurable;
 * `MeasureTheory.Measure.measure_signs_absRank_eq` — for a symmetric probability law with null
   singletons, every sign
   vector and every absolute-rank permutation, shifted by one, together have probability
@@ -472,8 +474,9 @@ variable {α : Type*} [AddGroup α] [LinearOrder α] [AddLeftStrictMono α] [Top
   [MeasurableNeg α] {n : ℕ}
 
 omit [AddLeftStrictMono α] in
-/-- The event that an i.i.d. sample has signs `b` and absolute ranks `σ + 1` is measurable. -/
-private theorem measurableSet_signs_absRank (b : Fin n → Bool) (σ : Equiv.Perm (Fin n)) :
+/-- The set of vectors `x` with signs `b` (`0 < x i` exactly when `b i`) and absolute ranks
+`σ + 1` is measurable. -/
+theorem measurableSet_signs_absRank (b : Fin n → Bool) (σ : Equiv.Perm (Fin n)) :
     MeasurableSet
       {x : Fin n → α | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} := by
   refine measurableSet_setOfPred.2 (Measurable.and ?_ (Measurable.forall fun i ↦ ?_))

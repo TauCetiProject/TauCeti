@@ -90,6 +90,8 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
 * `ClosedSubgroup.liftOfMemOn`, `ClosedSubgroup.coe_liftOfMemOn`,
   `ClosedSubgroup.coe_comp_liftOfMemOn`: set-theoretic lift of a matrix-valued map landing in `G`
   on an open set.
+* `ClosedSubgroup.exists_continuousMap_coe_eq`: a continuous matrix-valued map with values in `G`
+  is a continuous map into `G`.
 * `ClosedSubgroup.mem_matrixLieAlgebra_iff`: exponential-line membership criterion.
 * `ClosedSubgroup.mem_matrixLieAlgebra_of_tendsto`: the limit criterion, a limit `X` of matrices
   `Xₖ` with `exp (tₖ • Xₖ) ∈ G` for positive scales `tₖ → 0` lies in the Lie algebra.
@@ -209,6 +211,15 @@ theorem coe_comp_liftOfMemOn (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) {
     (fun x : X ↦ ((G.liftOfMemOn hOmem x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
       O ∘ Subtype.val :=
   funext (G.coe_liftOfMemOn hOmem)
+
+/-- A continuous matrix-valued map with values in `G` is a continuous map into `G`. -/
+theorem exists_continuousMap_coe_eq {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} {X : Type*}
+    [TopologicalSpace X] {f : X → Matrix n n 𝕜} (hf : Continuous f)
+    (hG : ∀ x, f x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    ∃ g : C(X, G), ∀ x, ((g x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = f x := by
+  choose g hgG hg using hG
+  exact ⟨⟨fun x ↦ ⟨g x, hgG x⟩, continuous_induced_rng.2 (continuous_induced_rng.2
+    (hf.congr fun x ↦ (hg x).symm))⟩, hg⟩
 
 /-- The subgroup of the general linear group carried by a closed subgroup of `U(n)`, its image
 under `Unitary.toUnits`. -/
@@ -333,7 +344,7 @@ private theorem forall_exp_mem_iff (G : ClosedSubgroup (Matrix.unitaryGroup n �
     (∀ t : ℝ, ∃ g ∈ G, (g : Matrix n n 𝕜) = NormedSpace.exp (t • X)) ↔
       (unitsLieAlgebraLieEquiv (R := Matrix n n 𝕜)).symm X ∈
         lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G) := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff (isClosed_toGL G)]
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff]
   refine forall_congr' fun t ↦ Iff.trans ?_ mem_toGL.symm
   simp only [Units.ext_iff, Unitary.val_toUnits_apply, expUnit_coe]
   -- Membership in `G` is elaborated for the entrywise and for the operator-norm topology on
@@ -530,10 +541,11 @@ theorem eq_zero_of_mem_matrixLieAlgebra_of_countable
   rw [TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable (G.coe_toGL ▸ hG.image _),
     LieSubalgebra.mem_bot] at h
   have h0 := congrArg TauCeti.Lie.unitsLieAlgebraLieEquiv h
-  rw [LieEquiv.apply_symm_apply, map_zero] at h0
+  rw [LieEquiv.apply_symm_apply] at h0
   -- The two sides carry the zero of the operator-norm and of the entrywise structure on the
-  -- matrices, which agree by definition.
-  exact h0
+  -- matrices, which agree by definition. `LinearEquiv.map_zero` takes the zero of the Lie algebra
+  -- of `(Matrix n n 𝕜)ˣ` from the equivalence, instead of searching for it as `map_zero` would.
+  exact h0.trans TauCeti.Lie.unitsLieAlgebraLieEquiv.toLinearEquiv.map_zero
 
 /-- Every countable closed subgroup of `Matrix.unitaryGroup n 𝕜` has trivial Lie algebra `⊥`. -/
 theorem matrixLieAlgebra_eq_bot_of_countable

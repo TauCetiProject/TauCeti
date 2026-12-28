@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+
 /-!
 # Exponentials of linear forms over binary configurations
 
@@ -21,6 +23,9 @@ Boltzmann machine.
 With `x i = a * (2 * bit z₀ i - 1)` and `a` large, the exponential weight concentrates on the
 single configuration `z₀`: every other configuration loses at least `a` in the exponent. So such
 weights separate any nonnegative vector `q` from a probability vector `p` with `p z₀ < q z₀`.
+Dropping the term of one unit `l` from the form, the weight instead concentrates on the edge
+`{z | ∀ i ≠ l, z i = z₀ i}` of the cube, and an affine term in `bit z l` then prescribes its
+limits at the two points of the edge.
 
 ## Main results
 
@@ -30,11 +35,14 @@ weights separate any nonnegative vector `q` from a probability vector `p` with `
 * `TauCeti.exists_sum_sub_mul_exp_sum_mul_bit_neg`: if `p v₀ < q v₀` for a probability vector
   `p` and a nonnegative vector `q`, some weights `exp (∑ j, w j * bit v j)` have a smaller mean
   under `p` than under `q`.
+* `TauCeti.exists_tendsto_exp_add_sum_mul_bit`: exponentials of affine forms
+  `c n + ∑ j, w n j * bit v j` converge to any nonnegative function of `v l` on the edge
+  `{v | ∀ j ≠ l, v j = y j}` and to `0` off it.
 -/
 
 public section
 
-open Real
+open Real Filter Topology
 
 namespace TauCeti
 
@@ -116,5 +124,62 @@ theorem exists_sum_sub_mul_exp_sum_mul_bit_neg [DecidableEq σ] {p q : (σ → B
     rw [← exp_add, add_sub_cancel]
   simp only [hexp, mul_left_comm _ (exp (s v₀)), ← Finset.mul_sum]
   exact mul_neg_of_pos_of_neg (exp_pos _) hneg
+
+/-- **Exponentials of affine forms approximate a function on an edge of the cube.** For a
+configuration `y`, a unit `l` and nonnegative values `g b`, some affine forms
+`c n + ∑ j, w n j * bit v j` have exponentials converging to `g (v l)` at every `v` of the edge
+`{v | ∀ j ≠ l, v j = y j}` and to `0` at every other configuration. -/
+theorem exists_tendsto_exp_add_sum_mul_bit [DecidableEq σ] (y : σ → Bool) (l : σ)
+    {g : Bool → ℝ} (hg : ∀ b, 0 ≤ g b) :
+    ∃ (w : ℕ → σ → ℝ) (c : ℕ → ℝ), ∀ v, Tendsto (fun n ↦ exp (c n + ∑ j, w n j * bit v j))
+      atTop (𝓝 (if ∀ j, j ≠ l → v j = y j then g (v l) else 0)) := by
+  -- The exponent is `β n (v l) - n * D v`, where `exp (β n b) = g b + exp (-n)` and `D v` counts
+  -- the units `j ≠ l` at which `v` differs from `y`.
+  set β : ℕ → Bool → ℝ := fun n b ↦ log (g b + exp (-n))
+  set D : (σ → Bool) → ℝ := fun v ↦ ∑ j, if j = l ∨ v j = y j then 0 else 1
+  set w : ℕ → σ → ℝ := fun n j ↦ if j = l then β n true - β n false else n * (2 * bit y j - 1)
+  set c : ℕ → ℝ := fun n ↦ β n false - ∑ j, if j = l then 0 else n * (2 * bit y j - 1) * bit y j
+  refine ⟨w, c, fun v ↦ ?_⟩
+  have hexp (n : ℕ) : exp (c n + ∑ j, w n j * bit v j) =
+      (g (v l) + exp (-n)) * exp (-(n * D v)) := by
+    have hterm (j : σ) : w n j * bit v j - (if j = l then 0 else n * (2 * bit y j - 1) * bit y j) =
+        (if j = l then (β n true - β n false) * bit v j else 0) -
+          n * (if j = l ∨ v j = y j then 0 else 1) := by
+      by_cases hj : j = l
+      · simp [w, hj]
+      · simp only [w, hj, ↓reduceIte, false_or, bit_def]
+        cases v j <;> cases y j <;> norm_num
+    have hsum : ∑ j, w n j * bit v j - ∑ j, (if j = l then 0 else n * (2 * bit y j - 1) * bit y j)
+        = (β n true - β n false) * bit v l - n * D v := by
+      rw [← Finset.sum_sub_distrib]
+      simp only [hterm, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
+        Finset.mul_sum, D]
+    have hβ : β n false + (β n true - β n false) * bit v l = β n (v l) := by
+      cases h : v l <;> simp [h]
+    have hβexp : exp (β n (v l)) = g (v l) + exp (-n) :=
+      exp_log (add_pos_of_nonneg_of_pos (hg _) (exp_pos _))
+    rw [← hβexp, ← exp_add, ← hβ]
+    congr 1
+    linarith
+  simp_rw [hexp]
+  have hg' : Tendsto (fun n : ℕ ↦ g (v l) + exp (-(n : ℝ))) atTop (𝓝 (g (v l))) := by
+    simpa using (tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop).const_add
+      (g (v l))
+  have hD : 0 ≤ D v := Finset.sum_nonneg fun j _ ↦ by split_ifs <;> norm_num
+  split_ifs with hv
+  · -- On the edge `D v = 0`.
+    have hD0 : D v = 0 := Finset.sum_eq_zero fun j _ ↦ by
+      by_cases hj : j = l <;> simp [hj, hv j]
+    simpa [hD0] using hg'
+  · -- Off the edge `D v > 0`, so `exp (-(n * D v)) → 0`.
+    have hDpos : 0 < D v := by
+      refine hD.lt_of_ne fun h ↦ hv fun j hj ↦ ?_
+      have := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ by split_ifs <;> norm_num).1 h.symm j
+        (Finset.mem_univ j)
+      simpa [hj] using this
+    have hexp0 : Tendsto (fun n : ℕ ↦ exp (-(n * D v))) atTop (𝓝 0) :=
+      tendsto_exp_neg_atTop_nhds_zero.comp
+        (tendsto_natCast_atTop_atTop.atTop_mul_const hDpos)
+    simpa using hg'.mul hexp0
 
 end TauCeti

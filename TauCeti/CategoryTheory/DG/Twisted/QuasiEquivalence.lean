@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.DG.AdditiveClosure.QuasiEquivalence
 public import TauCeti.CategoryTheory.DG.ShiftClosure.QuasiEquivalence
 public import TauCeti.CategoryTheory.DG.Twisted.Functor
-public import TauCeti.CategoryTheory.Triangulated.MapBijective
+public import TauCeti.CategoryTheory.Triangulated.MapBijective.Basic
 
 /-!
 # Quasi-equivalences and pretriangulated envelopes

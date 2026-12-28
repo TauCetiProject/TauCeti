@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Sphere.LinearIsometry
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -122,7 +122,7 @@ theorem sphereFrame_unitSphereEquiv_comp
       e.toContinuousLinearEquiv ∘ fun x ↦ (f x : EuclideanSpace ℝ (Fin (n + 1))) :=
     funext fun x ↦ LinearIsometryEquiv.coe_unitSphereEquiv_apply e (f x)
   refine funext fun j ↦ Fin.cases ?_ (fun k ↦ ?_) j
-  · simp [LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+  · simp
   · rw [sphereFrame_succ, h, Function.comp_apply, sphereFrame_succ]
     exact ContinuousLinearEquiv.mvfderiv_comp_apply e.toContinuousLinearEquiv _ p _
 

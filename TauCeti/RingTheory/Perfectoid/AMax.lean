@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Jacobson.Ideal
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
+public import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
-import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
 
@@ -59,9 +60,15 @@ of it.
   `W(S)[ξ/p]`, the extension `AMaxPre.map` of `WittVector.frobenius`.
 * `TauCeti.Perfectoid.AMax`, `TauCeti.Perfectoid.AMax.xiDivP`,
   `TauCeti.Perfectoid.AMax.algebraMap_xiDivP`, `TauCeti.Perfectoid.AMax.natCast_mul_xiDivP`,
-  `TauCeti.Perfectoid.AMax.instIsAdicComplete`, `TauCeti.Perfectoid.AMax.isSMulRegular_natCast`,
-  `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`: the `p`-adic completion `A_max`, its
-  completeness, and its `p`-torsion-freeness.
+  `TauCeti.Perfectoid.AMax.isSMulRegular_natCast`,
+  `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`: the `p`-adic completion `A_max` and its
+  `p`-torsion-freeness. It is `p`-adically complete by `AdicCompletion.isAdicComplete_span_natCast`.
+* `TauCeti.Perfectoid.AMax.algebraMap_mu_eq_natCast_mul`,
+  `TauCeti.Perfectoid.AMax.natCast_dvd_frobeniusEquiv_symm_mu_pow`,
+  `TauCeti.Perfectoid.AMax.natCast_pow_dvd_mu_pow`,
+  `TauCeti.Perfectoid.AMax.frobeniusEquiv_symm_mu_mul_xiDivP_mem_jacobson`: `μ = p τ (ξ / p)` for
+  `τ = φ⁻¹(μ)`, `p ∣ τ ^ (p - 1)` and `p ^ p ∣ μ ^ (p - 1)` in `A_max`, and `τ (ξ / p)` lies in the
+  Jacobson radical of `A_max`.
 * `TauCeti.Perfectoid.AMax.ringHom_ext`: uniqueness of ring homomorphisms out of `A_max` into
   `p`-adically separated targets.
 * `TauCeti.Perfectoid.AMax.map`, `TauCeti.Perfectoid.AMax.map_algebraMap_pre`,
@@ -73,10 +80,20 @@ of it.
   `TauCeti.Perfectoid.AMax.frobenius_algebraMap`,
   `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_xiDivP`,
   `TauCeti.Perfectoid.AMax.frobenius_xiDivP_of_eq`: canonical Frobenius endomorphism on `A_max`.
+* `TauCeti.Perfectoid.AMax.divP`, `TauCeti.Perfectoid.AMax.divP_def`,
+  `TauCeti.Perfectoid.AMax.natCast_mul_divP`,
+  `TauCeti.Perfectoid.AMax.eq_divP_iff`, `TauCeti.Perfectoid.AMax.divP_xi`,
+  `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_divP`,
+  `TauCeti.Perfectoid.AMax.frobenius_divP_teichmuller`: the element `a / p` of `A_max` for
+  `a ∈ (p, ξ)`, characterized by `p * (a / p) = a`, and Frobenius on it; for `a = [ϖ]`,
+  `φ([ϖ] / p) = p ^ (p - 1) ([ϖ] / p) ^ p`, the identity behind Brinon's proof that Frobenius is
+  injective on `A_max`.
 * `TauCeti.Perfectoid.AMax.lift`, `TauCeti.Perfectoid.AMax.lift_algebraMap`,
   `TauCeti.Perfectoid.AMax.lift_xiDivP`, `TauCeti.Perfectoid.AMax.theta`,
   `TauCeti.Perfectoid.AMax.theta_algebraMap`, `TauCeti.Perfectoid.AMax.theta_xiDivP`: universal
   property of `A_max` and Fontaine's map `θ : A_max →+* A` when `ξ` is regular modulo `p`.
+* `TauCeti.Perfectoid.BMaxPlus.instAlgebraPadic`: the `ℚ_p`-algebra structure of `B⁺_max`, as
+  the localization of the `ℤ_p`-algebra `A_max` at the powers of `p`.
 * `TauCeti.Perfectoid.BMaxPlus`, `TauCeti.Perfectoid.BMaxPlus.isUnit_natCast`,
   `TauCeti.Perfectoid.BMaxPlus.algebraMap_injective`, `TauCeti.Perfectoid.BMaxPlus.map`,
   `TauCeti.Perfectoid.BMaxPlus.map_def`, `TauCeti.Perfectoid.BMaxPlus.map_algebraMap`,
@@ -85,6 +102,7 @@ of it.
   `TauCeti.Perfectoid.BMaxPlus.frobenius_eq_map`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap_wittVector`,
+  `TauCeti.Perfectoid.BMaxPlus.iterate_frobenius_algebraMap_wittVector`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_invSelf`, `TauCeti.Perfectoid.BMaxPlus.theta`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap_wittVector`,
@@ -94,6 +112,8 @@ of it.
   `B⁺_max →+* B'⁺_max` of `σ` (the localization of `AMax.map`, fixing `1 / p`), its Frobenius, and
   its rationalized Fontaine homomorphism `θ : B⁺_max →+* A[1/p]`, which on `W(A♭)` is Fontaine's
   map followed by `A → A[1/p]`.
+* `TauCeti.Perfectoid.BMaxPlus.isLocalizedModule_toAlgHom`: `A_max → B⁺_max` is the localization
+  at the powers of `p`, as a linear map over any ring `R` with `Algebra R A_max`.
 
 ## Provenance
 
@@ -110,6 +130,8 @@ step behind `AMaxPre.map`, `AMax.map` and `BMaxPlus.map` is the one behind the a
 
 * Pierre Colmez, *Espaces de Banach de dimension finie*, J. Inst. Math. Jussieu 1 (2002),
   331–439, §§4–5 (construction of the period rings `A_max` and `B⁺_max`).
+* Olivier Brinon, *On the injectivity of Frobenius on `p`-adic period rings*, Proc. Amer. Math.
+  Soc. 150 (2022), 75–78 (the element `x = [p♭] / p` and `φ(x) = p ^ (p - 1) x ^ p`).
 * Laurent Berger, *Représentations modulaires de `GL₂(ℚ_p)` et représentations galoisiennes de
   dimension 2*, Astérisque 330 (2010), 263–279 (explicit blowup presentation of `A_max`).
 -/
@@ -345,10 +367,47 @@ theorem natCast_mul_xiDivP (ε : S) :
   have h := congrArg (algebraMap (AMaxPre p ε) (AMax p ε)) (AMaxPre.natCast_mul_xiDivP p ε)
   simpa only [map_mul, map_natCast, algebraMap_xiDivP, ← IsScalarTower.algebraMap_apply] using h
 
-/-- `A_max` is `p`-adically complete. -/
-instance instIsAdicComplete (ε : S) : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
-  (IsAdicComplete.span_natCast_iff (R := AMaxPre p ε) (S := AMax p ε) (M := AMax p ε) p).mp
-    (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
+/-- `μ = p (φ⁻¹(μ) (ξ / p))` in `A_max`. -/
+theorem algebraMap_mu_eq_natCast_mul (ε : S) :
+    algebraMap (WittVector p S) (AMax p ε) (mu p ε) =
+      p * (algebraMap (WittVector p S) (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) *
+        xiDivP p ε) := by
+  conv_lhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm]
+  rw [map_mul, ← natCast_mul_xiDivP]
+  ring
+
+/-- `p` divides `φ⁻¹(μ) ^ (p - 1)` in `A_max`. -/
+theorem natCast_dvd_frobeniusEquiv_symm_mu_pow (ε : S) :
+    (p : AMax p ε) ∣
+      algebraMap (WittVector p S) (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) ^ (p - 1) := by
+  obtain ⟨c, hc⟩ := natCast_dvd_xi_sub_frobeniusEquiv_symm_mu_pow p ε
+  refine ⟨xiDivP p ε - algebraMap (WittVector p S) (AMax p ε) c, ?_⟩
+  have h := congrArg (algebraMap (WittVector p S) (AMax p ε)) hc
+  rw [map_sub, map_mul, map_pow, map_natCast, ← natCast_mul_xiDivP] at h
+  linear_combination -h
+
+/-- `p ^ p` divides `μ ^ (p - 1)` in `A_max`. In particular `μ ^ (p - 1) ∈ p ^ 2 A_max`, also for
+`p = 2`. -/
+theorem natCast_pow_dvd_mu_pow (ε : S) :
+    (p : AMax p ε) ^ p ∣ algebraMap (WittVector p S) (AMax p ε) (mu p ε) ^ (p - 1) := by
+  obtain ⟨c, hc⟩ := natCast_dvd_frobeniusEquiv_symm_mu_pow p ε
+  refine ⟨xiDivP p ε ^ (p - 1) * c, ?_⟩
+  rw [algebraMap_mu_eq_natCast_mul, mul_pow, mul_pow, hc,
+    ← pow_sub_one_mul (Fact.out : p.Prime).ne_zero (p : AMax p ε)]
+  ring
+
+/-- `φ⁻¹(μ) (ξ / p)` lies in the Jacobson radical of `A_max`: its `(p - 1)`-st power is divisible
+by `p`. -/
+theorem frobeniusEquiv_symm_mu_mul_xiDivP_mem_jacobson (ε : S) :
+    algebraMap (WittVector p S) (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) * xiDivP p ε ∈
+      Ring.jacobson (AMax p ε) := by
+  have hrad := (⊥ : Ideal (AMax p ε)).isRadical_jacobson
+  rw [Ideal.jacobson_bot] at hrad
+  refine hrad ⟨p - 1, ?_⟩
+  rw [mul_pow]
+  exact IsAdicComplete.le_jacobson (Ideal.span {(p : AMax p ε)})
+    (Ideal.mul_mem_right _ _
+      (Ideal.mem_span_singleton.mpr (natCast_dvd_frobeniusEquiv_symm_mu_pow p ε)))
 
 /-- `A_max` is `p`-torsion-free. -/
 theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMax p ε) (p : AMax p ε) := by
@@ -484,6 +543,65 @@ theorem frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
   rw [← algebraMap_xiDivP, frobenius_algebraMap_pre, AMaxPre.frobenius_xiDivP_of_eq p ε c hc]
   simp [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε)]
 
+/-- The element `a / p` of `A_max` for `a ∈ (p, ξ)`: the image of `a / p ∈ W(S)[ξ/p]`. For `a = ξ`
+it is `AMax.xiDivP` (`AMax.divP_xi`); for a Teichmüller representative `a = [ϖ]` it is the
+element `[ϖ] / p` on which Frobenius acts by `x ↦ p ^ (p - 1) x ^ p`
+(`AMax.frobenius_divP_teichmuller`). -/
+noncomputable def divP (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) : AMax p ε :=
+  algebraMap (AMaxPre p ε) (AMax p ε)
+    ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩
+
+/-- `AMax.divP` is the image in `A_max` of the fraction `a / p` of the blowup `W(S)[ξ/p]`. -/
+theorem divP_def (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    divP p ε a ha = algebraMap (AMaxPre p ε) (AMax p ε)
+      ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩ :=
+  (rfl)
+
+/-- The defining relation `p * (a / p) = a` in `A_max`. -/
+@[simp]
+theorem natCast_mul_divP (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    (p : AMax p ε) * divP p ε a ha = algebraMap (WittVector p S) (AMax p ε) a := by
+  simpa only [map_natCast, IsScalarTower.toAlgHom_apply, divP] using
+    Ideal.algebraMap_mul_algHom_divBy
+      (IsScalarTower.toAlgHom (WittVector p S) (AMaxPre p ε) (AMax p ε)) ha
+
+/-- Since `A_max` is `p`-torsion-free, `a / p` is the unique `y` with `p * y = a`. -/
+theorem eq_divP_iff (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) (y : AMax p ε) :
+    y = divP p ε a ha ↔ (p : AMax p ε) * y = algebraMap (WittVector p S) (AMax p ε) a := by
+  rw [← natCast_mul_divP p ε a ha]
+  exact (isSMulRegular_natCast p ε).eq_iff.symm
+
+/-- `AMax.divP` at `a = ξ` is `ξ / p`. -/
+@[simp]
+theorem divP_xi (ε : S) :
+    divP p ε (xi p ε) (Ideal.subset_span (by simp)) = xiDivP p ε :=
+  ((eq_divP_iff p ε _ _ _).mpr (natCast_mul_xiDivP p ε)).symm
+
+/-- `AMax.frobenius` sends `a / p` to an element whose product with `p` is `φ(a)`. -/
+@[simp]
+theorem natCast_mul_frobenius_divP (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    (p : AMax p ε) * frobenius p ε (divP p ε a ha) =
+      algebraMap (WittVector p S) (AMax p ε) (WittVector.frobenius a) := by
+  rw [← map_natCast (frobenius p ε) p, ← map_mul, natCast_mul_divP, frobenius_algebraMap,
+    WittVector.frobeniusEquiv_apply]
+
+/-- Frobenius on the element `x = [ϖ] / p` of `A_max`: `φ(x) = p ^ (p - 1) x ^ p`, since
+`p φ(x) = φ([ϖ]) = [ϖ] ^ p = (p x) ^ p` and `A_max` is `p`-torsion-free. -/
+theorem frobenius_divP_teichmuller (ε : S) (ϖ : S)
+    (hϖ : teichmuller p ϖ ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    frobenius p ε (divP p ε (teichmuller p ϖ) hϖ) =
+      (p : AMax p ε) ^ (p - 1) * divP p ε (teichmuller p ϖ) hϖ ^ p := by
+  refine isSMulRegular_natCast p ε ?_
+  simp only [smul_eq_mul]
+  rw [natCast_mul_frobenius_divP, WittVector.frobenius_teichmuller, map_pow,
+    ← natCast_mul_divP p ε _ hϖ, mul_pow, ← mul_assoc,
+    mul_pow_sub_one (Fact.out : p.Prime).ne_zero]
+
 /-- Universal property of `A_max`: when `ξ` is regular modulo `p` in `W(S)`, any ring homomorphism
 `f : W(S) →+* R` into a `p`-adically complete ring `R` together with `x : R` satisfying
 `f (ξ) = p * x` extends to `A_max →+* R` sending `ξ / p` to `x`. -/
@@ -572,6 +690,15 @@ theorem algebraMap_injective (ε : S) :
     Function.Injective (algebraMap (AMax p ε) (BMaxPlus p ε)) :=
   IsLocalization.injective _ (Submonoid.powers_le.mpr (AMax.natCast_mem_nonZeroDivisors p ε))
 
+/-- `B⁺_max` is the localization of `A_max` at the powers of `p`, as a module over any ring `R`
+with an algebra structure on `A_max` (`R` acts on the localization `B⁺_max` through `A_max`). -/
+theorem isLocalizedModule_toAlgHom (ε : S) (R : Type*) [CommSemiring R] [Algebra R (AMax p ε)] :
+    IsLocalizedModule (Submonoid.powers (p : R))
+      (IsScalarTower.toAlgHom R (AMax p ε) (BMaxPlus p ε)).toLinearMap := by
+  refine isLocalizedModule_iff_isLocalization.mpr ?_
+  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
+  infer_instance
+
 section Map
 
 variable {p} {S' : Type*} [CommRing S'] [CharP S' p] [PerfectRing S' p] {ε : S} {ε' : S'}
@@ -639,6 +766,15 @@ theorem frobenius_algebraMap_wittVector (ε : S) (a : WittVector p S) :
       algebraMap (WittVector p S) (BMaxPlus p ε) (frobeniusEquiv p S a) := by
   rw [frobenius_eq_map, map_algebraMap_wittVector, WittVector.frobeniusEquiv_apply]
 
+/-- The iterates of `BMaxPlus.frobenius` restrict to those of the Witt vector Frobenius on
+`W(S)`. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_wittVector (ε : S) (k : ℕ) (a : WittVector p S) :
+    (frobenius p ε)^[k] (algebraMap (WittVector p S) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p S) (BMaxPlus p ε) ((frobeniusEquiv p S)^[k] a) :=
+  (Function.Semiconj.iterate_right (fun x ↦ (frobenius_algebraMap_wittVector p ε x).symm) k
+    a).symm
+
 /-- `BMaxPlus.frobenius` fixes `1 / p`. -/
 @[simp]
 theorem frobenius_invSelf (ε : S) :
@@ -704,6 +840,30 @@ theorem theta_algebraMap_xiDivP {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) :
     theta p ε hξ hθ (algebraMap (AMax p ε) (BMaxPlus p ε) (AMax.xiDivP p ε)) = 0 := by
   rw [theta_algebraMap, AMax.theta_xiDivP, map_zero]
+
+section Padic
+
+variable [Algebra ℤ_[p] (WittVector p S)]
+
+/-- `B⁺_max = A_max[1/p]` is the localization of `A_max` at the image of the powers of `p` in
+`ℤ_p`. -/
+theorem isLocalization_algebraMapSubmonoid_padicInt (ε : S) :
+    IsLocalization (Algebra.algebraMapSubmonoid (AMax p ε) (Submonoid.powers (p : ℤ_[p])))
+      (BMaxPlus p ε) := by
+  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
+  infer_instance
+
+/-- The rational scalars of `B⁺_max = A_max[1/p]`: the algebra structure of a localization of the
+`ℤ_p`-algebra `A_max` over the localization `ℚ_p = ℤ_p[1/p]`. -/
+noncomputable instance instAlgebraPadic {ε : S} : Algebra ℚ_[p] (BMaxPlus p ε) :=
+  haveI := isLocalization_algebraMapSubmonoid_padicInt p ε
+  localizationAlgebra (Submonoid.powers (p : ℤ_[p])) (AMax p ε)
+
+instance instIsScalarTowerPadic {ε : S} : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPlus p ε) :=
+  haveI := isLocalization_algebraMapSubmonoid_padicInt p ε
+  isScalarTower_localizationAlgebra (Submonoid.powers (p : ℤ_[p])) (AMax p ε)
+
+end Padic
 
 end BMaxPlus
 

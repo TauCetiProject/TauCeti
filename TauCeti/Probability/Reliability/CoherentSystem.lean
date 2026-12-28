@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Powerset
@@ -12,6 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Piecewise
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # Coherent systems and the reliability function
@@ -42,6 +44,8 @@ system works with probability `reliability W p`.
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
 * `TauCeti.Reliability.reliability_nonneg`, `TauCeti.Reliability.reliability_le_one`: the
   reliability function takes values in `[0, 1]` on `[0, 1]^ι`.
+* `TauCeti.Reliability.reliability_indicator_one`: at the indicator vector of a set `s`, the
+  reliability function is `1` when `s` is a working set and `0` otherwise.
 * `TauCeti.Reliability.reliability_mono`: for a system closed upwards, the reliability function
   is monotone on `[0, 1]^ι`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one_of_isUpperSet`: for a system closed
@@ -165,10 +169,14 @@ theorem reliability_le_one (W : Finset (Finset ι)) {p : ι → ℝ} (hp : ∀ i
 /-- The term of `s` in the reliability function is a product over all components. -/
 theorem reliability_eq_sum_prod_ite (W : Finset (Finset ι)) (p : ι → ℝ) :
     reliability W p = ∑ s ∈ W, ∏ j, if j ∈ s then p j else 1 - p j := by
-  rw [reliability_def]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Finset.prod_ite]
-  simp [← Finset.compl_filter]
+  simp only [reliability_def, Finset.prod_mul_prod_compl_eq_prod_ite]
+
+/-- At the indicator vector of a set `s` of components, the reliability function is `1` when `s`
+is a working set and `0` otherwise: on `{0, 1}^ι` it is the structure function of the system. -/
+@[simp]
+theorem reliability_indicator_one (W : Finset (Finset ι)) (s : Finset ι) :
+    reliability W ((s : Set ι).indicator 1) = if s ∈ W then 1 else 0 := by
+  simp only [reliability_def, Finset.prod_indicator_mul_prod_compl_eq_ite, Finset.sum_ite_eq]
 
 /-- The factors of the term of `s` at the coordinates other than `i`. -/
 private noncomputable def offWeight (p : ι → ℝ) (i : ι) (s : Finset ι) : ℝ :=

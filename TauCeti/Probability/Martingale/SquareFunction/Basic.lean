@@ -155,6 +155,21 @@ theorem eNorm_hilbertSquareFunctionLift_terminal (f : ℕ → Ω → E) (N : ℕ
   exact hsq.trans (by simpa only [ENNReal.rpow_two] using
     (jumpNorm_rpow f N two_ne_zero ω).symm)
 
+/-- At every time the extended norm of the lift is at most the square function at its horizon:
+each coordinate of the lift is either zero or the corresponding coordinate at the horizon. -/
+theorem eNorm_hilbertSquareFunctionLift_le (f : ℕ → Ω → E) (N t : ℕ) (ω : Ω) :
+    ‖hilbertSquareFunctionLift f N t ω‖ₑ ≤ jumpNorm f N 2 ω := by
+  rw [← eNorm_hilbertSquareFunctionLift_terminal, eNorm_le_iff_norm_le]
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
+  refine sum_le_sum fun i _ ↦ Fin.cases (by simp) (fun j ↦ ?_) i
+  rcases lt_or_ge (j : ℕ) t with hj | hj
+  · rw [hilbertSquareFunctionLift_apply_succ_of_lt f N t ω j hj,
+      hilbertSquareFunctionLift_apply_succ_of_lt f N N ω j j.isLt]
+  · rw [hilbertSquareFunctionLift_apply_succ_of_le f N t ω j hj, norm_zero,
+      zero_pow two_ne_zero]
+    exact sq_nonneg _
+
 end Norm
 
 variable [NormedAddCommGroup E] [MeasurableSpace Ω] {μ : Measure Ω}

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
+import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
 /-!
 # Helly's lemma
@@ -175,36 +176,11 @@ theorem exists_norm_lt_and_forall_apply_eq_iff {ι : Type*} [Fintype ι]
           rw [mul_div_assoc', div_le_iff₀ (by positivity)]
           nlinarith [norm_nonneg g]
         nlinarith
-  · classical
-    -- The prescribed values define a functional of norm at most `M` on the span of the `f i`,
-    -- which Hahn–Banach extends to the bidual; Helly's lemma then applies.
-    let L := Fintype.linearCombination 𝕜 f
-    let l := Fintype.linearCombination 𝕜 c
-    have hl : ∀ a, ‖l a‖ ≤ M * ‖L a‖ := fun a ↦ by
-      simpa [L, l, Fintype.linearCombination_apply, smul_eq_mul] using h a
-    have hker : LinearMap.ker L ≤ LinearMap.ker l := fun a ha ↦ by
-      have := hl a
-      rw [LinearMap.mem_ker.1 ha, norm_zero, mul_zero, norm_le_zero_iff] at this
-      exact this
-    let ψ : LinearMap.range L →ₗ[𝕜] 𝕜 :=
-      (LinearMap.ker L).liftQ l hker ∘ₗ L.quotKerEquivRange.symm.toLinearMap
-    have hψ : ∀ a, ψ ⟨L a, LinearMap.mem_range_self L a⟩ = l a := fun a ↦ by
-      simp [ψ, LinearMap.quotKerEquivRange_symm_apply_image]
-    have hψM : ∀ w, ‖ψ w‖ ≤ M * ‖w‖ := by
-      rintro ⟨_, a, rfl⟩
-      rw [hψ]
-      exact hl a
-    obtain ⟨φ, hφ, hφn⟩ := exists_extension_norm_eq (LinearMap.range L) (ψ.mkContinuous M hψM)
+  · -- The prescribed values extend to an element of the bidual of norm at most `M`; Helly's lemma
+    -- then applies.
+    obtain ⟨φ, hφn, hφ⟩ := (exists_strongDual_norm_le_and_forall_apply_eq_iff f c hM).2 fun a ↦ by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype] using h a
     obtain ⟨x, hx, hfx⟩ := φ.exists_norm_lt_and_forall_apply_eq f hε
-    refine ⟨x, hx.trans_le ?_, fun i ↦ ?_⟩
-    · rw [hφn]
-      gcongr
-      exact ContinuousLinearMap.opNorm_le_bound _ hM hψM
-    · have hLi : L (Pi.single i 1) = f i := by
-        simp [L, Fintype.linearCombination_apply]
-      have := hφ ⟨L (Pi.single i 1), LinearMap.mem_range_self L _⟩
-      simp only [LinearMap.mkContinuous_apply, hψ] at this
-      rw [hfx, ← hLi]
-      simpa [l, Fintype.linearCombination_apply, Pi.single_apply] using this
+    exact ⟨x, hx.trans_le (by gcongr), fun i ↦ (hfx i).trans (hφ i)⟩
 
 end TauCeti

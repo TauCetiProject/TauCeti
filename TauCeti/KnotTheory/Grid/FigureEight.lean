@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Homology.EulerCharacteristic
+public import TauCeti.KnotTheory.Grid.Homology.Series.EulerCharacteristic
 
 import Mathlib.GroupTheory.Perm.Cycle.Concrete
 
@@ -37,6 +38,11 @@ contributions of the five copies of the stabilization space `W`, with bigradings
 trefoil grid of `TauCeti.KnotTheory.Grid.TorusLink.EulerCharacteristic`, this is a second worked
 example of the grid determinant formula, on a grid whose `O`-markings are not on the diagonal.
 
+Cancelling the five factors `1 - t⁻¹` with
+`GridDiagram.IsKnot.gradedSimplyBlockedHomologyEulerChar_eq_of_gradedHomologyEulerChar_eq` then
+gives the Euler characteristic of simply blocked homology `G-hat`: it is `-t + 3 - t⁻¹`, written
+`-T 1 + 3 - T (-1)` because that Euler characteristic records the Alexander grading itself.
+
 The name records the intended knot type; as for the torus link grids, that this diagram presents
 the figure-eight knot is not proved, since the comparison of grid diagrams with other
 presentations of knots is not formalized. The calculation does not compute homology ranks.
@@ -51,6 +57,8 @@ presentations of knots is not formalized. The calculation does not compute homol
 * `TauCeti.GridDiagram.stateSum_figureEight`: its factored alternating Alexander state sum.
 * `TauCeti.OddComponentGridDiagram.gradedHomologyEulerChar_figureEight`: the same formula for the
   graded Euler characteristic of its fully blocked homology over `ZMod 2`.
+* `TauCeti.GridDiagram.gradedSimplyBlockedHomologyEulerChar_figureEight`: the Euler
+  characteristic of its simply blocked homology `G-hat` over `ZMod 2` is `-t + 3 - t⁻¹`.
 
 ## References
 
@@ -181,5 +189,21 @@ theorem gradedHomologyEulerChar_figureEight :
   exact GridDiagram.stateSum_figureEight
 
 end OddComponentGridDiagram
+
+namespace GridDiagram
+
+/-- The Alexander-graded Euler characteristic of simply blocked homology `G-hat` over `ZMod 2` of
+the size-six figure-eight grid is `-t + 3 - t⁻¹`, for every blocked column `i`: the factor
+`(1 - t⁻¹) ^ (n - 1)` of
+`TauCeti.OddComponentGridDiagram.gradedHomologyEulerChar_figureEight` comes from the `n - 1`
+unblocked columns. -/
+theorem gradedSimplyBlockedHomologyEulerChar_figureEight (i : Fin 6) :
+    isKnot_figureEight.gradedSimplyBlockedHomologyEulerChar (ZMod 2) i = -T 1 + 3 - T (-1) := by
+  apply IsKnot.gradedSimplyBlockedHomologyEulerChar_eq_of_gradedHomologyEulerChar_eq
+  rw [OddComponentGridDiagram.gradedHomologyEulerChar_figureEight]
+  simp only [map_add, map_sub, map_neg, map_ofNat, LaurentPolynomial.mapDomainAlgHom_mulRight_T]
+  norm_num
+
+end GridDiagram
 
 end TauCeti

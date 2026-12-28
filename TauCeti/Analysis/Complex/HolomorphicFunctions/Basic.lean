@@ -145,6 +145,24 @@ theorem extend_zero : extend (0 : holomorphicFunctions U) = 0 := by
   · simp [extend_apply _ ⟨z, hz⟩]
   · simp [hz]
 
+/-- The zero extension of a sum is the sum of the zero extensions. -/
+@[simp]
+theorem extend_add (f g : holomorphicFunctions U) : extend (f + g) = extend f + extend g := by
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_add Subtype.val (f : C(U, ℂ)) g 0 0
+
+/-- The zero extension of a scalar multiple is the scalar multiple of the zero extension. -/
+@[simp]
+theorem extend_smul (c : ℂ) (f : holomorphicFunctions U) : extend (c • f) = c • extend f := by
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_smul c Subtype.val (f : C(U, ℂ)) 0
+
+/-- The zero extension of a finite sum is the sum of the zero extensions. -/
+@[simp]
+theorem extend_sum {ι : Type*} (s : Finset ι) (f : ι → holomorphicFunctions U) :
+    extend (∑ i ∈ s, f i) = ∑ i ∈ s, extend (f i) :=
+  map_sum (AddMonoidHom.mk' extend extend_add) f s
+
 /-- The zero extension of a product is the product of the zero extensions. -/
 @[simp]
 theorem extend_mul (f g : holomorphicFunctions U) : extend (f * g) = extend f * extend g := by
@@ -158,6 +176,18 @@ def coordinate (U : Opens ℂ) : holomorphicFunctions U :=
 @[simp]
 theorem coordinate_apply (z : U) : (coordinate U).val z = z :=
   of_apply id differentiableOn_id z
+
+/-- Near a point of the domain, the zero extension of a constant function is that constant. -/
+theorem extend_algebraMap_eventuallyEq {a : ℂ} (ha : a ∈ U) (c : ℂ) :
+    extend (algebraMap ℂ (holomorphicFunctions U) c) =ᶠ[𝓝 a] fun _ ↦ c := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
+
+/-- Near a point `a` of the domain, the zero extension of `z - a` is `z - a`. -/
+theorem extend_coordinate_sub_eventuallyEq {a : ℂ} (ha : a ∈ U) :
+    extend (coordinate U - algebraMap ℂ _ a) =ᶠ[𝓝 a] fun z ↦ z - a := by
+  filter_upwards [U.isOpen.mem_nhds ha] with z hz
+  simp [extend_apply _ ⟨z, hz⟩]
 
 /-- Restriction along an inclusion of open domains. -/
 noncomputable def restrict (h : V ≤ U) : holomorphicFunctions U →ₐ[ℂ] holomorphicFunctions V :=

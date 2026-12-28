@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
 # The complex Gamma function on vertical lines
@@ -85,11 +86,8 @@ namespace Complex
 /-- On the right half-plane the complex Gamma function is bounded by the real Gamma function of
 the real part: `‖Γ(s)‖ ≤ Γ(Re s)`. -/
 theorem norm_Gamma_le_Gamma_re {s : ℂ} (hs : 0 < s.re) : ‖Gamma s‖ ≤ Real.Gamma s.re := by
-  rw [Gamma_eq_integral hs, Real.Gamma_eq_integral hs, GammaIntegral]
-  refine (norm_integral_le_integral_norm _).trans_eq (setIntegral_congr_fun measurableSet_Ioi
-    fun x (hx : 0 < x) ↦ ?_)
-  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-    norm_cpow_eq_rpow_re_of_pos hx, sub_re, one_re]
+  rw [Gamma_eq_integral hs, GammaIntegral, ← integral_norm_exp_neg_mul_cpow hs]
+  exact norm_integral_le_integral_norm _
 
 /-- The bound `‖Γ(s)‖ ≤ 1` holds at every height in the closed strip `1 ≤ Re s ≤ 2`. -/
 theorem norm_Gamma_le_one_of_re_mem_Icc {s : ℂ} (hs : s.re ∈ Icc 1 2) : ‖Gamma s‖ ≤ 1 := by

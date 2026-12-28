@@ -220,8 +220,9 @@ theorem IsCalibratedImmersion.integralTopForm_mpullback_eq_immersionVolume {k : 
     {hinj : ∀ x, Function.Injective (mfderiv I' I f x)}
     {o : Manifold.Orientation I' N (Fin k)}
     (hcal : IsCalibratedImmersion g φ f hf hinj o) :
-    integralTopForm o (mpullback I' I f φ) = immersionVolume g f hf hinj o := by
-  rw [immersionVolume_def]
+    integralTopForm o (mpullback I' I f φ) =
+      immersionVolume g f (hf.of_le (by simp)) hinj o := by
+  rw [immersionVolume_eq_integralTopForm_pullback g f _ (by simpa using hf)]
   exact congrArg (integralTopForm o) ((isCalibratedImmersion_iff g φ f hf hinj o).1 hcal)
 
 /-- On a compact source `N`, the integral of `f^* φ` along an immersion calibrated by `φ` equals the
@@ -235,7 +236,7 @@ theorem IsCalibratedImmersion.integralTopForm_mpullback_eq_riemannianTotalVolume
     integralTopForm o (mpullback I' I f φ) =
       riemannianTotalVolume I' (WithMetric (g.pullback f hf hinj)) :=
   hcal.integralTopForm_mpullback_eq_immersionVolume.trans
-    (immersionVolume_eq_riemannianTotalVolume g f hf hinj o)
+    (immersionVolume_eq_riemannianTotalVolume g f (hf.of_le (by simp)) (by simpa using hf) hinj o)
 
 section Transport
 

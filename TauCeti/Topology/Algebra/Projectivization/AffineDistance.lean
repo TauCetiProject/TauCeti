@@ -116,9 +116,9 @@ private theorem norm_sq_add_norm_sq_sub_smul_ne_zero (v : Fin (n + 1) → 𝕜) 
     ‖v i‖ ^ 2 + ‖WithLp.toLp 2 (fun j ↦ v (i.succAbove j)) - v i • a‖ ^ 2 ≠ 0 := by
   intro h0
   have hi : v i = 0 := by
-    simpa using (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h0 |>.1
+    simpa using (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h0 |>.1
   have hrest : ∀ j, v (i.succAbove j) = 0 := by
-    have h := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h0 |>.2
+    have h := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h0 |>.2
     rw [hi, zero_smul, sub_zero, sq_eq_zero_iff, norm_eq_zero, WithLp.toLp_eq_zero] at h
     exact congr_fun h
   refine hv (funext fun k ↦ ?_)

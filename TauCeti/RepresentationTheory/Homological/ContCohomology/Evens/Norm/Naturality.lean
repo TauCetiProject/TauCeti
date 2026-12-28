@@ -23,7 +23,7 @@ finite index such that `φ` restricts to `ψ : V → U`, and suppose that `φ` i
 for every `x ∈ Hⁿ(U, 𝔽₂)` (`OpenSubgroup.trivialF2Map_evensNorm`). The main case is inflation:
 for a normal subgroup `N ≤ U`, the quotient map `G → G ⧸ N` identifies `G ⧸ U` with the cosets of
 the image of `U`, so inflating the norm from `G ⧸ N` is the norm of the inflated class
-(`OpenSubgroup.trivialF2Map_quotientMkContinuousMonoidHom_evensNorm`). No closedness of `N` is
+(`OpenSubgroup.trivialF2Map_quotientTopGroupMk_evensNorm`). No closedness of `N` is
 needed.
 
 The same holds for the norm in characteristic two with coefficients in a discrete commutative ring
@@ -44,7 +44,7 @@ product along the original one.
 ## Main results
 
 * `OpenSubgroup.trivialF2Map_evensNorm`: the Evens norm is natural in the group.
-* `OpenSubgroup.trivialF2Map_quotientMkContinuousMonoidHom_evensNorm`: the Evens norm commutes
+* `OpenSubgroup.trivialF2Map_quotientTopGroupMk_evensNorm`: the Evens norm commutes
   with inflation.
 * `OpenSubgroup.map_evensNormCharTwo`: the Evens norm in characteristic two is natural in the
   group and in the coefficient ring.
@@ -162,8 +162,8 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
       smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s (ofSmoothDiscretePair F) ≫ Q)
     {n : ℕ} (z : (TopRep.homogeneousCochains X.obj).X n)
     (hz : ((TopRep.homogeneousCochains X.obj).d n (n + 1)).hom z = 0) :
-    _root_.ContinuousCohomology.map φ f (Fintype.card (G ⧸ U.toSubgroup) * n)
-        (ContinuousCohomology.coeffMap P (Fintype.card (G ⧸ U.toSubgroup) * n)
+    _root_.ContinuousCohomology.resMap φ f (Fintype.card (G ⧸ U.toSubgroup) * n)
+        ((continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map P
           (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen'
             (s.map (φ : H →* G) e he) X hX (X.obj.cochainToGradedResolution n z)
             (X.obj.cochainToGradedResolution_mem n z)
@@ -171,10 +171,10 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
             (by rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution, hz,
               map_zero]))) =
       (ContinuousCohomology.degreeCast N (by rw [Fintype.card_congr e])).hom
-        (ContinuousCohomology.coeffMap Q (Fintype.card (H ⧸ V.toSubgroup) * n)
+        ((continuousCohomologyFunctor _ _ (Fintype.card (H ⧸ V.toSubgroup) * n)).map Q
           (smoothTensorInducedDiagonalClass.{0, u, u} V.toSubgroup V.isOpen' s Y hY
             (Y.obj.cochainToGradedResolution n
-              (((_root_.ContinuousCohomology.cochainsMap ψ F).f n).hom z))
+              (((_root_.ContinuousCohomology.cochainsResMap ψ F).f n).hom z))
             (Y.obj.cochainToGradedResolution_mem n _)
             (Y.obj.cochainToGradedResolution_invariant n _)
             (by rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution,
@@ -190,7 +190,8 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
   -- Move the push-forward past the degree transport.
   refine (ConcreteCategory.comp_apply _ _ _).symm.trans <|
     (ConcreteCategory.congr_hom (ContinuousCohomology.degreeCast_naturality
-      (fun k ↦ ContinuousCohomology.coeffMap Q k) (by rw [Fintype.card_congr e])).symm _).trans
+      (fun k ↦ (continuousCohomologyFunctor _ _ k).map Q) (by rw [Fintype.card_congr e])).symm
+        _).trans
       ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   -- Pulling back the included cocycle is including the pulled-back cocycle.
   simp only [TopRep.gradedResolutionMap_cochainToGradedResolution]
@@ -301,12 +302,12 @@ degree `[H : V] n` to `[G : U] n`. For `φ` a quotient map this is compatibility
 for `φ` the identity it is naturality in the coefficient ring. -/
 theorem map_evensNormCharTwo {n : ℕ}
     (x : continuousCohomology n (ofDiscreteModule ℤ U.toSubgroup A)) :
-    _root_.ContinuousCohomology.map φ
+    _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf)
         (Fintype.card (G ⧸ U.toSubgroup) * n) (U.evensNormCharTwo A hA x) =
       (ContinuousCohomology.degreeCast (ofDiscreteModule ℤ H B)
         (by rw [Fintype.card_congr e])).hom
-        (V.evensNormCharTwo B hB (_root_.ContinuousCohomology.map ψ
+        (V.evensNormCharTwo B hB (_root_.ContinuousCohomology.resMap ψ
           (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
             f.toAddMonoidHom.toIntLinearMap
             -- The public statement cannot name the private `map_smul_restrict`.
@@ -335,11 +336,11 @@ variable [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup] [Fintype (G ⧸ 
 inflating to `G` the norm from the image `U / N` of `U` in `G ⧸ N` gives the norm from `U` of the
 inflated class: `infl (N_{U/N}^{G/N} x) = N_U^G (infl x)`, after transporting the degree along
 `[G ⧸ N : U / N] = [G : U]`. -/
-theorem trivialF2Map_quotientMkContinuousMonoidHom_evensNorm {N : Subgroup G} [N.Normal]
+theorem trivialF2Map_quotientTopGroupMk_evensNorm {N : Subgroup G} [N.Normal]
     (hNU : N ≤ U.toSubgroup)
     [Fintype ((G ⧸ N) ⧸ (Subgroup.quotientOpenSubgroup N U).toSubgroup)] {n : ℕ}
     (x : continuousCohomology n (trivialF2 (Subgroup.quotientOpenSubgroup N U).toSubgroup)) :
-    trivialF2Map (Subgroup.quotientMkContinuousMonoidHom N)
+    trivialF2Map (QuotientTopGroup.mk N)
         (Fintype.card ((G ⧸ N) ⧸ (Subgroup.quotientOpenSubgroup N U).toSubgroup) * n)
         ((Subgroup.quotientOpenSubgroup N U).evensNorm x) =
       (ContinuousCohomology.degreeCast (trivialF2 G)
@@ -349,14 +350,14 @@ theorem trivialF2Map_quotientMkContinuousMonoidHom_evensNorm {N : Subgroup G} [N
         (U.evensNorm (trivialF2Map ⟨Subgroup.quotientOpenSubgroupMap N U,
           Subgroup.continuous_quotientOpenSubgroupMap N U⟩ n x)) :=
   trivialF2Map_evensNorm (U := Subgroup.quotientOpenSubgroup N U) (V := U)
-    (Subgroup.quotientMkContinuousMonoidHom N)
+    (QuotientTopGroup.mk N)
     ⟨Subgroup.quotientOpenSubgroupMap N U, Subgroup.continuous_quotientOpenSubgroupMap N U⟩
     (fun u ↦ (Subgroup.coe_quotientOpenSubgroupMap N U u).trans
-      (Subgroup.quotientMkContinuousMonoidHom_apply N u).symm)
+      (QuotientTopGroup.mk_apply N u).symm)
     (e := (QuotientGroup.quotientEquivQuotientMapOfLE hNU).trans
       (Subgroup.quotientEquivOfEq (Subgroup.toSubgroup_quotientOpenSubgroup N U).symm))
     (fun g ↦ by
       rw [Equiv.trans_apply, QuotientGroup.quotientEquivQuotientMapOfLE_mk,
-        Subgroup.quotientEquivOfEq_mk, Subgroup.quotientMkContinuousMonoidHom_apply]) x
+        Subgroup.quotientEquivOfEq_mk, QuotientTopGroup.mk_apply]) x
 
 end OpenSubgroup

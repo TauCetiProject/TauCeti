@@ -48,6 +48,8 @@ and the reindexing results therefore take a point in the fiber as an argument.
 * `AddMonoidHom.apply_eq_apply_iff_exists_vadd_eq` (and
   `MonoidHom.apply_eq_apply_iff_exists_smul_eq`): the fibers are the orbits of the kernel, acting
   by translation.
+* `AddMonoidHom.existsUnique_preimage_iff_ker_eq_bot` (and its multiplicative form):
+  an inhabited fiber is unique exactly when the kernel is trivial.
 * `AddMonoidHom.card_fiber_eq_card_ker` (and `MonoidHom.card_fiber_eq_card_ker`): a nonempty
   fiber has as many elements as the kernel.
 * `AddMonoidHom.natCard_fiber_eq_ite` (and `MonoidHom.natCard_fiber_eq_ite`): the fiber over `b`
@@ -60,7 +62,8 @@ and the reindexing results therefore take a point in the fiber as an argument.
   `MonoidHom.prod_fiber_eq_prod_ker_mul_left`): summing an arbitrary function over a nonempty fiber
   is summing its values on `a + t` over the kernel.
 * `AddMonoidHom.sum_comp_of_surjective` (and `MonoidHom.prod_comp_of_surjective`): summing
-  `g ∘ f` along a surjective homomorphism counts each value of `g` as often as the kernel.
+  `g ∘ f` along a surjective homomorphism counts each value of `g` as often as the kernel;
+  `MonoidHom.sum_comp_of_surjective` is the same for a function with additive values.
 * `AddMonoidHom.natCard_preimage_of_surjective` (and `MonoidHom.natCard_preimage_of_surjective`):
   the preimage of a set under a surjective homomorphism has as many elements as the set times the
   kernel.
@@ -122,6 +125,41 @@ theorem MonoidHom.subtypeFiberEquivKer_symm_apply {G H : Type*} [Group G] [MulOn
     (f : G →* H) {b : H} {a : G} (ha : f a = b) (t : f.ker) :
     (((f.subtypeFiberEquivKer ha).symm t : {x : G // f x = b}) : G) = a * (t : G) := by
   simp [MonoidHom.subtypeFiberEquivKer]
+
+namespace MonoidHom
+
+/-- An inhabited fiber of a homomorphism from a group is unique precisely when its kernel
+is trivial. No inverse, cancellation, or associativity assumption is needed on the codomain. -/
+@[to_additive /-- An inhabited fiber of an additive homomorphism from a group is unique
+precisely when its kernel is trivial. The codomain only needs addition with zero. -/]
+theorem existsUnique_preimage_iff_ker_eq_bot
+    {G M : Type*} [Group G] [MulOneClass M] (f : G →* M) {y : M}
+    (hy : y ∈ Set.range f) : (∃! x, f x = y) ↔ f.ker = ⊥ := by
+  obtain ⟨a, ha⟩ := hy
+  constructor
+  · intro h
+    have hFiber : Subsingleton {x : G // f x = y} :=
+      ⟨fun x z ↦ Subtype.ext (h.unique x.property z.property)⟩
+    have hKer : Subsingleton f.ker :=
+      (f.subtypeFiberEquivKer ha).subsingleton_congr.mp hFiber
+    exact @Subgroup.eq_bot_of_subsingleton _ _ f.ker hKer
+  · intro hker
+    exact (f.ker_eq_bot_iff.mp hker).existsUnique_iff_exists.mpr ⟨a, ha⟩
+
+/-- Without a range hypothesis, existence and a trivial kernel are separate requirements. -/
+@[to_additive /-- Without a range hypothesis, existence and a trivial additive kernel are
+separate requirements. -/]
+theorem existsUnique_preimage_iff_mem_range_and_ker_eq_bot
+    {G M : Type*} [Group G] [MulOneClass M] (f : G →* M) (y : M) :
+    (∃! x, f x = y) ↔ y ∈ Set.range f ∧ f.ker = ⊥ := by
+  constructor
+  · intro h
+    have hy : y ∈ Set.range f := ⟨h.choose, h.choose_spec.1⟩
+    exact ⟨hy, (f.existsUnique_preimage_iff_ker_eq_bot hy).mp h⟩
+  · rintro ⟨hy, hker⟩
+    exact (f.existsUnique_preimage_iff_ker_eq_bot hy).mpr hker
+
+end MonoidHom
 
 /-- **The fibers are the orbits of the kernel**, acting by left multiplication: `f x = f y`
 exactly when `y = k * x` for some `k` in the kernel. -/
@@ -209,6 +247,16 @@ theorem MonoidHom.prod_comp_of_surjective {G H M : Type*} [Group G] [MulOneClass
   rw [← f.card_fiber_eq_card_ker ha, Nat.card_eq_fintype_card, ← Finset.card_univ,
     ← Finset.prod_const]
   exact Finset.prod_congr rfl fun x _ ↦ by rw [x.property]
+
+/-- **A sum along a surjective homomorphism of groups.** Every fiber of a surjective `f` is a copy
+of its kernel, so the sum of `g ∘ f` over `G` is the order of the kernel times the sum of `g` over
+`H`. This is `MonoidHom.prod_comp_of_surjective` for a function with additive values. -/
+theorem MonoidHom.sum_comp_of_surjective {G H M : Type*} [Group G] [MulOneClass H]
+    [AddCommMonoid M] [Fintype G] [Fintype H] (f : G →* H) (hf : Function.Surjective f)
+    (g : H → M) : ∑ x, g (f x) = Nat.card f.ker • ∑ y, g y :=
+  Multiplicative.ofAdd.injective <| by
+    simpa only [ofAdd_sum, ofAdd_nsmul] using
+      f.prod_comp_of_surjective hf fun y ↦ Multiplicative.ofAdd (g y)
 
 /-- **The preimage of a set under a surjective homomorphism** is as large as the set times the
 kernel: over each point of `t` the fiber is a copy of the kernel. As an identity of `Nat.card`s

@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+public import TauCeti.Analysis.Matrix.Resolvent.Outlier
 import TauCeti.Algebra.QuadraticDiscriminant.Sqrt
+import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The secular equation of a spike outside the semicircle support
@@ -21,9 +25,17 @@ inverse of `θ²` times the derivative of that sum
 (`Matrix.IsHermitian.norm_star_dotProduct_sq_eq_inv`). The sum is the real transform of the
 spectral measure of `H` in the state `u`. When this spectral measure is close to the semicircle
 law, the deterministic candidates for these quantities are the secular function `1 + θ m(x)` and
-`(θ² m'(x))⁻¹`. Identifying the actual limits of the outliers and their overlaps requires the
-convergence of the outliers and of the resolvent derivative at them, which this file does not
-prove.
+`(θ² m'(x))⁻¹`.
+
+The last section turns these candidates into limits for the standard law (`a = 0`, `v = 1`),
+whose transform we write `m₀`. For Hermitian matrices `H k` whose largest eigenvalue tends to `2`
+and whose isotropic resolvent `uᴴ (H k - z)⁻¹ u` tends to `m₀(z)` in the upper half-plane, the
+general theorems of `TauCeti.Analysis.Matrix.Resolvent.Outlier` apply: the largest eigenvalue of
+`H k + θ u uᴴ`, `θ ≥ 0`, tends to `θ + 1 / θ` if `θ > 1` and to `2` otherwise, and for `θ > 0` the
+squared overlap of its top eigenvectors with `u` tends to `1 - 1 / θ ^ 2` if `θ > 1` and to `0`
+otherwise. In the subcritical case the overlap is controlled by the blow-up of `m₀'(x)` as `x`
+decreases to the edge `2`
+(`TauCeti.Probability.tendsto_deriv_resolventTransform_semicircleReal_nhdsGT`).
 
 The real-axis facts about `m` are proved in
 `TauCeti.Probability.Distributions.Semicircle.ResolventTransform`: above the upper edge,
@@ -49,6 +61,12 @@ candidate squared overlap `1 - 1 / θ²` of a spiked Wigner matrix.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal_add_add_div`,
   `TauCeti.Probability.inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div`: the
   derivative at the outlier location and the candidate squared overlap `1 - v / θ²`.
+* `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`: the largest eigenvalue of
+  `H k + θ u uᴴ` for Hermitian matrices whose isotropic resolvent tends to that of the standard
+  semicircle law.
+* `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_of_one_lt`,
+  `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_of_le_one`: the squared overlap of its top
+  eigenvectors with `u`, for the same matrices.
 
 ## Implementation notes
 
@@ -61,7 +79,8 @@ support.
 ## References
 
 * F. Benaych-Georges, R. R. Nadakuditi, *The eigenvalues and eigenvectors of finite, low rank
-  perturbations of large random matrices*, Adv. Math. 227 (2011), 494–521, §3.1.
+  perturbations of large random matrices*, Adv. Math. 227 (2011), 494–521, Theorems 2.1 and 2.3,
+  §§3.1, 4 and 5.
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
   Cambridge University Press, 2010, §2.4.1.
 -/
@@ -72,7 +91,7 @@ noncomputable section
 
 open MeasureTheory Set Filter
 
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -273,5 +292,150 @@ theorem inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (hθ : �
   have hθ0 : θ ≠ 0 := abs_pos.1 ((Real.sqrt_nonneg _).trans_lt hθ)
   rw [deriv_resolventTransform_semicircleReal_add_add_div hθ]
   field_simp
+
+/-! ### The standard semicircle law -/
+
+/-- The edge `a + 2√v` of the standard semicircle law is `2`. -/
+private theorem zero_add_two_mul_sqrt_one : (0 : ℝ) + 2 * √((1 : ℝ≥0) : ℝ) = 2 := by simp
+
+/-- For `θ > 1`, the outlier location `θ + θ⁻¹` of the standard semicircle law lies beyond its
+edge `2`. -/
+private theorem two_lt_add_inv_of_one_lt (hθ : 1 < θ) : 2 < θ + θ⁻¹ := by
+  simpa [zero_add_two_mul_sqrt_one] using
+    add_two_mul_sqrt_lt_add_add_div (a := 0) (v := 1) (θ := θ) (by simpa using hθ)
+
+/-! ### Spiked matrices with a semicircular isotropic resolvent
+
+Let `H n` be Hermitian matrices whose largest eigenvalue tends to `2` and whose isotropic resolvent
+`uᴴ (H n - z)⁻¹ u` in deterministic unit vectors `u = u n` tends to the transform `m(z)` of the
+standard semicircle law at every `z` in the upper half-plane. The largest eigenvalue of the spiked
+matrix `H n + θ u uᴴ`, `θ ≥ 0`, then tends to `θ + 1 / θ` if `θ > 1` and to `2` otherwise, and for
+`θ > 0` the squared overlap of its top eigenvectors with `u` tends to `1 - 1 / θ ^ 2` if `θ > 1`
+and to `0` otherwise. These are the semicircular cases of the theorems of
+`TauCeti.Analysis.Matrix.Resolvent.Outlier`. -/
+
+section Sequences
+
+open Matrix Complex
+
+variable {ι : ℕ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
+  {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {u : ∀ k, ι k → ℂ}
+
+include hH in
+/-- If the top of the spectrum tends to `2` and the isotropic resolvent tends to the semicircle
+transform in the upper half-plane, then it does so at every real `x > 2`. -/
+private theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec
+    (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (x : ℝ) (hx : 2 < x) :
+    Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : ℂ) • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 ((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ)) := by
+  have hcont : ContinuousAt (resolventTransform (semicircleReal 0 1) : ℂ → ℂ) (x : ℂ) := by
+    refine (hasDerivAt_resolventTransform (x : ℂ) ?_).continuousAt
+    rintro ⟨t, ht, htx⟩
+    rw [Complex.coe_algebraMap, ofReal_inj] at htx
+    exact notMem_support_semicircleReal_of_lt (by rwa [zero_add_two_mul_sqrt_one, htx]) ht
+  have hne : (𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)).NeBot := by
+    rw [← mem_closure_iff_nhdsWithin_neBot, Complex.closure_setOfPred_lt_im]
+    simp
+  rw [← Measure.resolventTransform_ofReal]
+  exact tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds hH
+    (l' := 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)) (.of_forall fun k ↦ (hu k).le)
+    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) hx nhdsWithin_le_nhds
+    (eventually_nhdsWithin_of_forall hiso) (hcont.tendsto.mono_left nhdsWithin_le_nhds)
+
+include hH in
+/-- **The largest eigenvalue of a spiked matrix with a semicircular isotropic resolvent**
+(Benaych-Georges–Nadakuditi, Theorem 2.1 and §3.1). Let `H k` be Hermitian matrices whose largest
+eigenvalue tends to `2`, and `u k` unit vectors such that `uᴴ (H k - z)⁻¹ u` tends to the
+transform `m(z)` of the standard semicircle law at every `z` in the upper half-plane. For `θ ≥ 0`
+the largest eigenvalue of `H k + θ u uᴴ` tends to `θ + θ⁻¹` if `θ > 1` and to `2` if `θ ≤ 1`. -/
+theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hθ : 0 ≤ θ) (hB : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))).IsHermitian) :
+    Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) atTop
+      (𝓝 (if 1 < θ then θ + θ⁻¹ else 2)) := by
+  have hedge {y : ℝ} (hy : 2 < y) : (0 : ℝ) + 2 * √((1 : ℝ≥0) : ℝ) < y := by
+    rwa [zero_add_two_mul_sqrt_one]
+  have hρ : (0 : ℝ) + θ + ((1 : ℝ≥0) : ℝ) / θ = θ + θ⁻¹ := by simp
+  have h2ρ : 2 ≤ if 1 < θ then θ + θ⁻¹ else 2 := by
+    split_ifs with hθ1
+    exacts [(two_lt_add_inv_of_one_lt hθ1).le, le_rfl]
+  refine tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent hH h2
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso) hθ h2ρ
+    (fun y hy hyρ ↦ ?_) (fun y hy ↦ ?_) hB
+  · split_ifs at hyρ with hθ1
+    · exact (one_add_mul_resolventTransform_semicircleReal_neg_iff (hedge hy)).2
+        ⟨by simpa using hθ1, by rwa [hρ]⟩
+    · exact absurd hyρ hy.le.not_gt
+  · refine (one_add_mul_resolventTransform_semicircleReal_pos_iff (hedge (h2ρ.trans_lt hy))).2 ?_
+    split_ifs at hy with hθ1
+    exacts [.inr (by rwa [hρ]), .inl (by simpa using not_lt.1 hθ1)]
+
+include hH in
+/-- **The overlap of a supercritical outlier eigenvector** (Benaych-Georges–Nadakuditi,
+Theorem 2.3 and §3.1). Under the hypotheses of
+`TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`, for `θ > 1` and any unit
+eigenvectors `e k` of `H k + θ u uᴴ` for its largest eigenvalue, the squared overlap
+`‖uᴴ e k‖ ^ 2` tends to `1 - 1 / θ ^ 2`. -/
+theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hθ : 1 < θ) (hB : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))).IsHermitian)
+    {e : ∀ k, ι k → ℂ} (he : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))) *ᵥ e k =
+      ((⨆ j, (hB k).eigenvalues j : ℝ) : ℂ) • e k) (he₁ : ∀ k, star (e k) ⬝ᵥ e k = 1) :
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) atTop (𝓝 (1 - 1 / θ ^ 2)) := by
+  have hθ0 : 0 < θ := one_pos.trans hθ
+  have hθv : √((1 : ℝ≥0) : ℝ) < |θ| := by simpa [abs_of_pos hθ0] using hθ
+  have hρ : (0 : ℝ) + θ + ((1 : ℝ≥0) : ℝ) / θ = θ + θ⁻¹ := by simp
+  have h2ρ := two_lt_add_inv_of_one_lt hθ
+  have hedge : Ioi (0 + 2 * √((1 : ℝ≥0) : ℝ)) ∈ 𝓝 (θ + θ⁻¹) :=
+    Ioi_mem_nhds (by rwa [zero_add_two_mul_sqrt_one])
+  have hd : deriv (resolventTransform (semicircleReal 0 1) : ℝ → ℝ) (θ + θ⁻¹) =
+      (θ ^ 2 - 1)⁻¹ := by
+    simpa [hρ] using deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
+  have hlim : (θ ^ 2 * deriv (resolventTransform (semicircleReal 0 1) : ℝ → ℝ) (θ + θ⁻¹))⁻¹ =
+      1 - 1 / θ ^ 2 := by
+    simpa [hρ] using inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
+  rw [← hlim]
+  refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso) hθ0.ne' h2ρ
+    (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
+    (hd ▸ inv_ne_zero (by nlinarith)) ?_ (.of_forall he) (.of_forall he₁)
+  simpa [hθ] using tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ0.le hB
+
+include hH in
+/-- **The overlap of a subcritical top eigenvector** (Benaych-Georges–Nadakuditi, Theorem 2.3 and
+§3.1). Under the hypotheses of `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`,
+for `0 < θ ≤ 1` and any unit eigenvectors `e k` of `H k + θ u uᴴ` for its largest eigenvalue, the
+squared overlap `‖uᴴ e k‖ ^ 2` tends to `0`. -/
+theorem tendsto_norm_star_dotProduct_sq_of_le_one (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
+    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+    (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
+      (𝓝 (resolventTransform (semicircleReal 0 1) z)))
+    (hθ : 0 < θ) (hθ1 : θ ≤ 1)
+    (hB : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))).IsHermitian)
+    {e : ∀ k, ι k → ℂ} (he : ∀ k, (H k + (θ : ℂ) • vecMulVec (u k) (star (u k))) *ᵥ e k =
+      ((⨆ j, (hB k).eigenvalues j : ℝ) : ℂ) • e k) (he₁ : ∀ k, star (e k) ⬝ᵥ e k = 1) :
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) atTop (𝓝 0) := by
+  have hblow := tendsto_deriv_resolventTransform_semicircleReal_nhdsGT (a := 0) (v := 1)
+  rw [zero_add_two_mul_sqrt_one] at hblow
+  refine tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent hH
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso)
+    hθ.ne' hblow ?_ (.of_forall fun k j ↦ ?_) (.of_forall he) (.of_forall he₁)
+  · simpa [not_lt.2 hθ1] using
+      tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ.le hB
+  · -- The top eigenvalue of the spiked matrix is at least every eigenvalue of `H k`.
+    exact ((hH k).eigenvalues_le_eigenvalues_add_smul_vecMulVec hθ.le (u k) (hB k) j).trans
+      (le_ciSup (Finite.bddAbove_range _) j)
+
+end Sequences
 
 end TauCeti.Probability

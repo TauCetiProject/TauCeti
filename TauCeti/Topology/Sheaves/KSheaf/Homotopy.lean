@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.Thin
 public import TauCeti.Topology.Sheaves.KSheaf.Basic
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Homotopy K-sheaves
@@ -59,7 +60,8 @@ that every compact set has a compact neighbourhood.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.quasiIso_desc`: in a homotopy K-sheaf, the map to `F(K)`
   from any colimit over the compact neighbourhoods of `K` is a quasi-isomorphism.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.of_iso`: a K-presheaf isomorphic to a homotopy K-sheaf is a
-  homotopy K-sheaf.
+  homotopy K-sheaf; its colimit axiom alone passes along isomorphisms by
+  `TopCat.KPresheaf.exists_isColimit_quasiIso_desc_of_iso`.
 * `TopCat.KPresheaf.isPullback_homologyMap`: where `mayerVietorisDesc` is a quasi-isomorphism,
   the cohomology squares are pullbacks in the degree above a degree where `F(K₂ ∩ K₃)` has no
   cohomology.
@@ -229,6 +231,28 @@ theorem quasiIso_mayerVietorisDesc_of_iso {F G : KPresheaf (CochainComplex C ℤ
         (biprod.mapIso (e.app (op K₂)) (e.app (op K₃))) (by apply biprod.hom_ext <;> simp))
       (e.app (op K₁)) (mappingConeMap_comp_mayerVietorisDesc e.hom h))
 
+omit [T2Space X] in
+/-- The colimit axiom passes along isomorphisms: if the map to `F(K)` from a colimit over the
+compact neighbourhoods of `K` is a quasi-isomorphism, so is the map to `G(K)` for a K-presheaf
+`G` isomorphic to `F`. -/
+theorem exists_isColimit_quasiIso_desc_of_iso {F G : KPresheaf (CochainComplex C ℤ) X}
+    (e : F ≅ G) (K : Compacts X)
+    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ G)) (hc : IsColimit c),
+      QuasiIso (hc.desc (G.coconeOfCompacts K)) := by
+  obtain ⟨c, hc, _⟩ := hF
+  -- transport the colimit cocone of `F` along `e`
+  let α := Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e
+  let hc' := (IsColimit.precomposeInvEquiv α c).symm hc
+  refine ⟨(Cocone.precompose α.inv).obj c, hc', ?_⟩
+  have : hc'.desc (G.coconeOfCompacts K) = hc.desc (F.coconeOfCompacts K) ≫ e.hom.app (op K) :=
+    hc'.hom_ext fun L ↦ by
+      rw [IsColimit.fac, ← cancel_epi (α.hom.app L)]
+      simp [α]
+  rw [this]
+  infer_instance
+
 /-- A K-presheaf isomorphic to a homotopy K-sheaf is a homotopy K-sheaf. -/
 theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)
     (hF : F.IsHomotopyKSheaf) : G.IsHomotopyKSheaf where
@@ -236,18 +260,8 @@ theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : 
   quasiIso_mayerVietorisDesc h :=
     have := hF.quasiIso_mayerVietorisDesc h
     quasiIso_mayerVietorisDesc_of_iso e h
-  exists_isColimit_quasiIso_desc K := by
-    obtain ⟨c, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
-    -- transport the colimit cocone of `F` along `e`
-    let α := Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e
-    let hc' := (IsColimit.precomposeInvEquiv α c).symm hc
-    refine ⟨(Cocone.precompose α.inv).obj c, hc', ?_⟩
-    have : hc'.desc (G.coconeOfCompacts K) = hc.desc (F.coconeOfCompacts K) ≫ e.hom.app (op K) :=
-      hc'.hom_ext fun L ↦ by
-        rw [IsColimit.fac, ← cancel_epi (α.hom.app L)]
-        simp [α]
-    rw [this]
-    infer_instance
+  exists_isColimit_quasiIso_desc K :=
+    exists_isColimit_quasiIso_desc_of_iso e K (hF.exists_isColimit_quasiIso_desc K)
 
 /-- If the map `mappingCone φ ⟶ F(K₁)` of a bicartesian square is a quasi-isomorphism and `F(K₁)`
 has vanishing cohomology in degree `i`, then the square of cohomology groups in degree `i + 1` is
@@ -335,33 +349,29 @@ theorem IsHomotopyKSheaf.exactAt_of_bicartSq (hF : F.IsHomotopyKSheaf)
     (F.isPullback_homologyMap h hij h₁).hom_ext (h₂.eq_of_tgt _ _) (h₃.eq_of_tgt _ _)
 
 /-- In a homotopy K-sheaf, vanishing of cohomology in degrees `≤ n` on compact sets is local: if
-every point has a neighbourhood `U` such that the cohomology of `F(K)` vanishes in degrees `≤ n`
-for every compact `K ⊆ U`, then the cohomology of `F(K)` vanishes in degrees `≤ n` for every
-compact `K`. -/
+every point of a compact set `K` has a neighbourhood `U` such that the cohomology of `F(L)`
+vanishes in degrees `≤ n` for every compact `L ⊆ K ∩ U`, then the cohomology of `F(K)` vanishes in
+degrees `≤ n`. -/
 theorem IsHomotopyKSheaf.exactAt_of_forall_mem_nhds (hF : F.IsHomotopyKSheaf) {n : ℤ}
-    (hloc : ∀ x : X, ∃ U ∈ 𝓝 x, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ n,
-      (F.obj (op K)).ExactAt i)
-    (K : Compacts X) {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
+    (K : Compacts X)
+    (hloc : ∀ x ∈ K, ∃ U ∈ 𝓝 x, ∀ L ≤ K, (L : Set X) ⊆ U → ∀ i ≤ n, (F.obj (op L)).ExactAt i)
+    {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
   classical
-  choose U hU hUK using hloc
-  -- `K` is a finite union of compact sets `L x`, each inside the interior of `U x`
-  obtain ⟨t, -, hKt⟩ := K.isCompact.elim_nhds_subcover (fun x ↦ interior (U x))
-    (fun x _ ↦ interior_mem_nhds.2 (hU x))
-  obtain ⟨L, hL, hLU, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) hKt
-  let L' (x : X) : Compacts X := ⟨L x, hL x⟩
-  have hL' (x : X) (K' : Compacts X) (hK' : K' ≤ L' x) {i : ℤ} (hi : i ≤ n) :
-      (F.obj (op K')).ExactAt i :=
-    hUK x K' ((SetLike.coe_subset_coe.2 hK').trans ((hLU x).trans interior_subset)) i hi
+  -- `K` is a finite union of compact sets `L x`, on whose compact subsets the cohomology vanishes
+  obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds
+    (p := fun L ↦ L ≤ K → ∀ i ≤ n, (F.obj (op L)).ExactAt i) fun x hx ↦
+      (hloc x hx).imp fun _ ⟨hU, h⟩ ↦ ⟨hU, fun L hLU hLK ↦ h L hLK hLU⟩
   -- the cohomology vanishes on every finite union of the `L x`
-  have key (s : Finset X) : ∀ i ≤ n, (F.obj (op (s.sup L'))).ExactAt i := by
+  have key (s : Finset K) : ∀ i ≤ n, (F.obj (op (s.sup L))).ExactAt i := by
     induction s using Finset.induction_on with
     | empty => exact fun i _ ↦ hF.acyclic_bot i
     | insert a s _ ih =>
       intro i hi
       rw [Finset.sup_insert]
       exact hF.exactAt_of_bicartSq ⟨rfl, rfl⟩ (sub_add_cancel i 1)
-        (hL' a _ inf_le_left (by omega)) (hL' a _ le_rfl hi) (ih i hi)
-  have hK : K = t.sup L' := Compacts.ext <| by simp [Compacts.coe_finset_sup, L', hKL]
+        ((hL a).2 _ inf_le_left (inf_le_left.trans (hL a).1) _ (by omega))
+        ((hL a).2 _ le_rfl (hL a).1 i hi) (ih i hi)
+  have hK : K = t.sup L := le_antisymm hKL (Finset.sup_le fun x _ ↦ (hL x).1)
   exact hK ▸ key t i hi
 
 end Vanishing

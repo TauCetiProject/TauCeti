@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import TauCeti.RingTheory.AdicCompletion.LocalRing
 public import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # Completion of a discrete valuation ring
@@ -62,23 +64,20 @@ theorem isUnit_iff_not_dvd_of_isMaximal_span [(span {r}).IsMaximal]
   have hm := isMaximal_map_of_le I I le_rfl (Submodule.fg_span_singleton r)
   have hc := isAdicComplete_self I (Submodule.fg_span_singleton r)
   have := isLocalRing_of_isAdicComplete_maximal (I.map (algebraMap R (AdicCompletion I R)))
-  apply not_iff_not.mp
-  rw [not_not, ← mem_nonunits_iff, ← mem_maximalIdeal, ← eq_maximalIdeal hm, map_span,
-    Set.image_singleton, mem_span_singleton]
+  exact TauCeti.IsLocalRing.isUnit_iff_not_dvd
+    (by rw [← eq_maximalIdeal hm, map_span, Set.image_singleton])
 
 /-- Every nonzero element of the completion at a principal maximal ideal is associated to a
 power of its generator. -/
 theorem exists_associated_pow_of_isMaximal_span [(span {r}).IsMaximal]
     {x : AdicCompletion (span {r}) R} (hx : x ≠ 0) :
     ∃ n : ℕ, Associated (algebraMap R (AdicCompletion (span {r}) R) r ^ n) x := by
-  have hc := isAdicComplete_self (span {r}) (Submodule.fg_span_singleton r)
-  rw [map_span, Set.image_singleton] at hc
   let t := algebraMap R (AdicCompletion (span {r}) R) r
   have hfin : FiniteMultiplicity t x := by
     apply FiniteMultiplicity.not_iff_forall.not_right.mpr
     intro h
     apply hx
-    exact IsHausdorff.haus (I := span {t}) inferInstance x fun n ↦ by
+    exact IsHausdorff.haus (isAdicComplete_span_algebraMap r).toIsHausdorff x fun n ↦ by
       simpa only [SModEq.zero, smul_eq_mul, Ideal.mul_top,
         span_singleton_pow, mem_span_singleton] using h n
   obtain ⟨u, hu, hnu⟩ := hfin.exists_eq_pow_mul_and_not_dvd

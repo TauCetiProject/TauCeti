@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Erf.Series
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hermite.Bound
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 
 /-!
@@ -71,7 +72,7 @@ polynomial specialization `D_m(y) = exp(-y² / 4) He_m(y)`.
    `|r| ≤ 1` (including the endpoints `r = ∓1`, i.e. `t = ±π / 4`) converges, its sum equals the
    rotated integral at `(x - r y) / √(1 + r²)`.
 5. **Pochhammer–Gamma normalization:** Multiplying termwise by `(s)_m (Γ(s + m))⁻¹ = (Γ s)⁻¹`
-   (`Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast`) transfers summability
+   (`Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add`) transfers summability
    (including unconditionally at the nonpositive integer poles `s = -n`, where every term vanishes),
    `M`-shifted tail holomorphy, closed-form `HasSum` (including complex `r` and `r = -tan t`), and
    radial limits directly to the Gamma-normalized Laplace kernel of `U(s - 1 / 2, x)`.
@@ -656,26 +657,10 @@ theorem hasSum_neg_tan_pow_div_factorial_mul_hermite_mul_integral {s : ℂ} (hs 
   have ht_Ioo : t ∈ Ioo (-(π / 2)) (π / 2) := by
     obtain ⟨h1, h2⟩ := abs_le.mp ht_le
     exact ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  have hpi4_Ioo : π / 4 ∈ Ioo (-(π / 2)) (π / 2) :=
-    ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  have hnpi4_Ioo : -(π / 4) ∈ Ioo (-(π / 2)) (π / 2) :=
-    ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
   have hcos : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ht_Ioo
   have htan : |-Real.tan t| < 1 ∨ (|-Real.tan t| ≤ 1 ∧ 0 < x.re) := by
     rw [abs_neg]
-    rcases ht with hlt | ⟨hle, hx⟩
-    · obtain ⟨h1, h2⟩ := abs_lt.mp hlt
-      refine Or.inl (abs_lt.mpr ⟨?_, ?_⟩)
-      · have h := Real.strictMonoOn_tan hnpi4_Ioo ht_Ioo h1
-        rwa [Real.tan_neg, Real.tan_pi_div_four] at h
-      · have h := Real.strictMonoOn_tan ht_Ioo hpi4_Ioo h2
-        rwa [Real.tan_pi_div_four] at h
-    · obtain ⟨h1, h2⟩ := abs_le.mp hle
-      refine Or.inr ⟨abs_le.mpr ⟨?_, ?_⟩, hx⟩
-      · have h := Real.strictMonoOn_tan.monotoneOn hnpi4_Ioo ht_Ioo h1
-        rwa [Real.tan_neg, Real.tan_pi_div_four] at h
-      · have h := Real.strictMonoOn_tan.monotoneOn ht_Ioo hpi4_Ioo h2
-        rwa [Real.tan_pi_div_four] at h
+    exact ht.imp Real.abs_tan_lt_one (And.imp_left Real.abs_tan_le_one)
   have hsum := hasSum_pow_div_factorial_mul_hermite_mul_integral hs x y htan
   have hsqrt : Real.sqrt (1 + (-Real.tan t) ^ 2) = (Real.cos t)⁻¹ := by
     rw [neg_sq, ← inv_inv (Real.sqrt (1 + Real.tan t ^ 2)), Real.inv_sqrt_one_add_tan_sq hcos]
@@ -806,7 +791,7 @@ private theorem ascPochhammer_mul_hermite_mul_inv_Gamma_eq (s r : ℂ) (y : ℝ)
     r ^ m / (m ! : ℂ) * (ascPochhammer ℂ m).eval s * aeval (y : ℂ) (hermite m) *
         (Complex.Gamma (s + m))⁻¹ * I =
       (Complex.Gamma s)⁻¹ * (r ^ m / (m ! : ℂ) * aeval (y : ℂ) (hermite m) * I) := by
-  rw [Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast s m]
+  rw [Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add s m]
   ring
 
 /-- Norm-summability of the Pochhammer–Gamma–normalized Laplace–Hermite series, covering the

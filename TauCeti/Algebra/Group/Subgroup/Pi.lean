@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Algebra.Group.Pi.Lemmas
+public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
-# Product subgroups
+# Subgroups of a product of groups
 
 For a family of subgroups `H : ∀ i, Subgroup (G i)`, Mathlib defines `Subgroup.pi Set.univ H` as
 the subgroup of `∀ i, G i` whose `i`-th coordinate lies in `H i`, and `Equiv.Set.univPi` identifies
@@ -21,7 +24,13 @@ analogue of `Subgroup.prodEquiv`, and deduces over a finite index type that `Sub
 has order `∏ i, #(H i)` (`Subgroup.card_pi`; compare Mathlib's `Subgroup.index_pi` for the index of
 a family of subgroups of a single group).
 
+Commuting an element of a normal subgroup with a tuple supported at one coordinate produces
+an element of the subgroup supported at that coordinate.
+
 ## Main definitions and results
+
+* `Subgroup.Normal.commutator_map_eval_le_comap_mulSingle` lifts commutators of a projection
+  to elements of the normal subgroup supported at that coordinate.
 
 * `Subgroup.piEquiv`, `AddSubgroup.piEquiv`: `Subgroup.pi Set.univ H ≃* ∀ i, H i` and
   `AddSubgroup.pi Set.univ H ≃+ ∀ i, H i`.
@@ -35,11 +44,16 @@ a family of subgroups of a single group).
   then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 * `Subgroup.comap_pi_sup_zpowers`: adjoining an element can enlarge a single coordinate of
   a product subgroup pulled back along a homomorphism, even if the map is not surjective.
+* `Subgroup.pi_normal`: a product of normal subgroups is normal.
 * `Subgroup.pi_inf`, `Subgroup.pi_sup`: products of subgroups commute with intersections, and with
   joins when one family is normal.
+* `Subgroup.forall_exists_mul_inv_comp_mem_iff`: tuples of cosets of `P` pull back surjectively
+  along a map of index types `ζ` exactly if `P` is the whole group or `ζ` is injective.
 * `Subgroup.map_piMap_pi`, `MonoidHom.ker_piMap`, `MonoidHom.range_piMap` (and additive forms):
   images, kernels and ranges under a product of homomorphisms `MonoidHom.piMap` are computed
   coordinatewise.
+* `AddSubgroup.mem_of_single_one_mem`: over a finite index type, an additive subgroup of `ι → ℤ`
+  that contains the unit vectors contains every vector.
 -/
 
 public section
@@ -93,6 +107,12 @@ section PiMap
 
 variable {η : Type*} {f : η → Type*} [∀ i, Group (f i)]
 
+/-- A product of normal subgroups is normal. -/
+@[to_additive /-- A product of normal additive subgroups is normal. -/]
+instance pi_normal (I : Set η) (H : ∀ i, Subgroup (f i)) [hH : ∀ i, (H i).Normal] :
+    (pi I H).Normal :=
+  ⟨fun x hx y i hi ↦ (hH i).conj_mem (x i) (hx i hi) (y i)⟩
+
 /-- The product of the intersections of two families of subgroups is the intersection of their
 products. -/
 @[to_additive /-- The product of the intersections of two families of additive subgroups is the
@@ -126,6 +146,29 @@ theorem map_piMap_pi (φ : ∀ i, f i →* g i) (H : ∀ i, Subgroup (f i)) :
   SetLike.coe_injective (Set.piMap_image_univ_pi (fun i ↦ φ i) fun i ↦ H i)
 
 end PiMap
+
+/-- For a subgroup `P` of `L` and a map `ζ : I → J`, every tuple of right cosets `P g i` indexed by
+`I` is of the form `P l (ζ i)` for a tuple `l` indexed by `J` if and only if `P = L` or `ζ` is
+injective. -/
+@[to_additive
+/-- For an additive subgroup `P` of `L` and a map `ζ : I → J`, every tuple of right cosets
+`P + g i` indexed by `I` is of the form `P + l (ζ i)` for a tuple `l` indexed by `J` if and only if
+`P = L` or `ζ` is injective. -/]
+theorem forall_exists_mul_inv_comp_mem_iff {L I J : Type*} [Group L] {P : Subgroup L} {ζ : I → J} :
+    (∀ g : I → L, ∃ l : J → L, ∀ i, g i * (l (ζ i))⁻¹ ∈ P) ↔ P = ⊤ ∨ Function.Injective ζ := by
+  classical
+  constructor
+  · refine fun h ↦ or_iff_not_imp_right.mpr fun hinj ↦ (eq_top_iff' P).mpr fun x ↦ ?_
+    obtain ⟨i, i', hi, hne⟩ := Function.not_injective_iff.mp hinj
+    obtain ⟨l, hl⟩ := h (Pi.mulSingle i x)
+    have h₁ := hl i
+    have h₂ := hl i'
+    rw [Pi.mulSingle_eq_same] at h₁
+    rw [Pi.mulSingle_eq_of_ne hne.symm, one_mul, ← hi] at h₂
+    exact (P.mul_mem_cancel_right h₂).mp h₁
+  · rintro (rfl | hinj) g
+    · exact ⟨1, fun i ↦ mem_top _⟩
+    · exact ⟨Function.extend ζ g 1, fun i ↦ by simp [hinj.extend_apply]⟩
 
 /-- Adjoining `z` to the inverse image of a product of subgroups enlarges only `H i` if
 `ρ z j` belongs to `H j` at every index `j ≠ i` and `ρ z i` normalizes `H i`.
@@ -167,6 +210,14 @@ theorem comap_pi_sup_zpowers {G I : Type*} [Group G] [DecidableEq I]
   simpa [mul_assoc, ← zpow_add] using hproduct
 
 end Subgroup
+
+/-- The unit vectors generate the additive group of integer vectors with finitely many entries: an
+additive subgroup that contains all `Pi.single i 1` contains every vector. -/
+theorem _root_.AddSubgroup.mem_of_single_one_mem {ι : Type*} [Finite ι] [DecidableEq ι]
+    (H : AddSubgroup (ι → ℤ)) (h : ∀ i, Pi.single i 1 ∈ H) (a : ι → ℤ) : a ∈ H :=
+  H.pi_mem_of_single_mem a fun i ↦ by
+    have := zsmul_mem (h i) (a i)
+    rwa [← Pi.single_zsmul, smul_eq_mul, mul_one] at this
 
 namespace MonoidHom
 
@@ -223,3 +274,28 @@ theorem subgroup_pi_univ_eq_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G 
     exact Subgroup.mem_top _
 
 end Set
+
+namespace Subgroup.Normal
+
+open scoped commutatorElement
+
+variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+
+/-- In a normal subgroup of a product, commutators of a coordinate projection with the entire
+factor lift to elements supported just on that coordinate. -/
+theorem commutator_map_eval_le_comap_mulSingle [DecidableEq ι]
+    (H : Subgroup (∀ i, G i)) [H.Normal] (i : ι) :
+    ⁅H.map (Pi.evalMonoidHom G i), (⊤ : Subgroup (G i))⁆ ≤ H.comap (MonoidHom.mulSingle G i) := by
+  apply commutator_le.mpr
+  rintro _ ⟨g, hg, rfl⟩ x _
+  have hx : Pi.mulSingle i x ∈ (⊤ : Subgroup (∀ j, G j)) := Subgroup.mem_top _
+  have hmem := commutator_le_left H ⊤ (commutator_mem_commutator hg hx)
+  rw [Subgroup.mem_comap, MonoidHom.mulSingle_apply, Pi.evalMonoidHom_apply]
+  convert hmem using 1
+  ext j
+  by_cases hj : j = i
+  · subst j
+    simp [commutatorElement_def]
+  · simp [commutatorElement_def, Pi.mulSingle_eq_of_ne hj]
+
+end Subgroup.Normal

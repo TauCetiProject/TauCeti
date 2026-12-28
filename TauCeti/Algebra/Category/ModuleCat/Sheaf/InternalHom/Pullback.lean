@@ -38,7 +38,6 @@ variable {X Y : TopCat.{u}} {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRi
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (φ : ringCatSheaf 𝒪X ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
-  [(pushforward.{u} φ).IsRightAdjoint]
   (M N : SheafOfModules.{u} (ringCatSheaf 𝒪X))
 
 /-- Evaluating the pulled-back local morphism on a pulled-back section gives the pullback of

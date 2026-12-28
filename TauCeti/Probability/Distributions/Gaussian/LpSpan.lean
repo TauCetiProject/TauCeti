@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
@@ -30,7 +31,8 @@ exponent `p`, its `Lᵖ` norm is `c * √(∑ i, ‖a i‖ ^ 2)`, where `c` is t
 * for a standard proper complex Gaussian (`E ‖γ‖ ^ 2 = 1`), `c = Γ (1 + p / 2) ^ (1 / p)`.
 
 These values come from the absolute moments of `γ`, which are moments of the chi laws with one and
-two degrees of freedom.
+two degrees of freedom. By Stirling's formula for `Γ`, the real constant grows like `√(v p / e)` as
+`p → ∞`.
 
 Consequently, for `1 ≤ p < ∞`, an independent Gaussian family `g` of this kind in `Lᵖ`, real
 centered with a common variance `v ≠ 0` or standard proper complex, spans an isometric copy of
@@ -48,6 +50,8 @@ functions.
   `TauCeti.Probability.eLpNorm_id_gaussianReal_ne_zero` and
   `TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`: the real Gaussian constant is finite
   and, for nonzero variance, nonzero and positive.
+* `TauCeti.Probability.tendsto_toReal_eLpNorm_id_gaussianReal_div_sqrt_atTop`: the real Gaussian
+  constant divided by `√p` tends to `√(v / e)`.
 * `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar_ne_top`,
   `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar_ne_zero` and
   `TauCeti.Probability.toReal_eLpNorm_id_properComplexGaussianScalar_pos`: the same for the
@@ -74,8 +78,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal Real
+open MeasureTheory ProbabilityTheory Filter
+open scoped ENNReal NNReal Real Topology
 
 namespace TauCeti.Probability
 
@@ -96,6 +100,59 @@ theorem eLpNorm_id_gaussianReal (v : ℝ≥0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
   rw [hmom, mul_div_assoc,
     Real.mul_rpow (by positivity) hΓ, ← Real.rpow_mul (by positivity),
     div_mul_eq_mul_div, mul_inv_cancel₀ hp'.ne', ← Real.sqrt_eq_rpow]
+
+/-- The `Lᵖ` norm of a centered real Gaussian of variance `v` grows like `√(v p / e)`:
+divided by `√p`, it tends to `√(v / e)` as `p → ∞`. -/
+theorem tendsto_toReal_eLpNorm_id_gaussianReal_div_sqrt_atTop (v : ℝ≥0) :
+    Tendsto (fun p : ℝ ↦ (eLpNorm id (ENNReal.ofReal p) (gaussianReal 0 v)).toReal / √p)
+      atTop (𝓝 √(v / Real.exp 1)) := by
+  -- Write the quotient as `√(2 v) * exp (B p)`, with
+  -- `B p = log (Γ ((p + 1) / 2) / √π) / p - log p / 2`.
+  set B : ℝ → ℝ := fun p ↦
+    Real.log (Real.Gamma ((p + 1) / 2) / √π) / p - Real.log p / 2 with hB_def
+  have hx : Tendsto (fun p : ℝ ↦ (p + 1) / 2) atTop atTop :=
+    (tendsto_atTop_add_const_right _ 1 tendsto_id).atTop_div_const two_pos
+  have hxp : Tendsto (fun p : ℝ ↦ (p + 1) / 2 / p) atTop (𝓝 (1 / 2)) := by
+    have h : Tendsto (fun p : ℝ ↦ 1 / 2 + p⁻¹ / 2) atTop (𝓝 (1 / 2)) := by
+      simpa using tendsto_const_nhds.add ((tendsto_inv_atTop_zero (𝕜 := ℝ)).div_const 2)
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with p hp
+    field_simp
+  have hlog : Tendsto (fun p ↦ Real.log p / p) atTop (𝓝 0) :=
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero
+  -- `B p = (log Γ(x) / x - log x) (x / p) + (x / p) log (x / p) + log p / p / 2 - log √π / p`
+  -- for `x = (p + 1) / 2`, and each summand converges.
+  have hB : Tendsto B atTop (𝓝 (-(1 + Real.log 2) / 2)) := by
+    have h := ((((Real.tendsto_log_Gamma_div_sub_log_atTop.comp hx).mul hxp).add
+      (hxp.mul (hxp.log (by norm_num)))).add (hlog.div_const 2)).sub
+      (tendsto_const_nhds (x := Real.log √π) |>.mul tendsto_inv_atTop_zero)
+    convert h.congr' (f₂ := B) ?_ using 2
+    · rw [one_div, Real.log_inv]
+      ring
+    filter_upwards [eventually_gt_atTop 0] with p hp
+    have hx0 : 0 < (p + 1) / 2 := by positivity
+    simp only [hB_def, Function.comp_apply]
+    rw [Real.log_div (Real.Gamma_pos_of_pos hx0).ne' (by positivity),
+      Real.log_div hx0.ne' hp.ne']
+    field_simp
+    ring
+  have hlim := tendsto_const_nhds (x := √(2 * (v : ℝ))) |>.mul
+    ((Real.continuous_exp.tendsto _).comp hB)
+  convert hlim.congr' (f₂ := fun p : ℝ ↦
+      (eLpNorm id (ENNReal.ofReal p) (gaussianReal 0 v)).toReal / √p) ?_ using 2
+  · -- `√(2 v) exp (-(1 + log 2) / 2) = √(2 v) / √(2 e) = √(v / e)`.
+    rw [Real.exp_half, ← Real.sqrt_mul (by positivity)]
+    congr 1
+    simp only [Real.exp_neg, Real.exp_add, Real.exp_log two_pos]
+    field_simp
+  filter_upwards [eventually_gt_atTop 0] with p hp
+  have hΓ : 0 < Real.Gamma ((p + 1) / 2) / √π :=
+    div_pos (Real.Gamma_pos_of_pos (by positivity)) (by positivity)
+  rw [eLpNorm_id_gaussianReal v (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal (by positivity)]
+  simp only [hB_def, Function.comp_apply, Real.exp_sub, Real.sqrt_eq_rpow p,
+    Real.rpow_def_of_pos hΓ, Real.rpow_def_of_pos hp]
+  ring_nf
 
 /-- The `Lᵖ` norm of a real Gaussian is finite, for `p < ∞`. -/
 theorem eLpNorm_id_gaussianReal_lt_top (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :

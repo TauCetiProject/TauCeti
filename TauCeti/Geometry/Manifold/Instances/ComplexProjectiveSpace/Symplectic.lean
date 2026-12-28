@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
@@ -71,6 +72,8 @@ under multiplication by `i`, and `ω_FS(v, i v) = Re H(v', v')` is positive for 
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.fubiniStudyForm n`: the Fubini–Study form of `CPⁿ`.
+* `TauCeti.ComplexProjectiveSpace.fubiniStudyClosedForm n`: the Fubini–Study form as a closed
+  two-form.
 
 ## Main results
 
@@ -99,6 +102,8 @@ under multiplication by `i`, and `ω_FS(v, i v) = Re H(v', v')` is positive for 
   the affine chart `X_k ≠ 0`.
 * `TauCeti.ComplexProjectiveSpace.compatible_fubiniStudyForm`: it is compatible with the standard
   complex structure of `CPⁿ`.
+* `TauCeti.ComplexProjectiveSpace.tames_fubiniStudyClosedForm`: so the closed form tames the
+  standard complex structure of `CPⁿ`.
 
 ## References
 
@@ -328,6 +333,21 @@ variable (n) in
 theorem mextDeriv_fubiniStudyForm : mextDeriv (fubiniStudyForm n).val = 0 :=
   (SmoothForm.isClosed_def _).1 isSymplectic_fubiniStudyForm.isClosed
 
+variable (n) in
+/-- The Fubini–Study form of `CPⁿ`, as a closed two-form: the form that the areas of homology
+classes and of curves in `CPⁿ` are computed with. -/
+def fubiniStudyClosedForm : closedForms 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) 2 :=
+  ⟨fubiniStudyForm n, (mem_closedForms _ _).2 (mextDeriv_fubiniStudyForm n)⟩
+
+variable (n) in
+/-- The closed form `TauCeti.ComplexProjectiveSpace.fubiniStudyClosedForm n` is the Fubini–Study
+form. -/
+@[simp]
+theorem coe_fubiniStudyClosedForm :
+    (fubiniStudyClosedForm n : SmoothForm 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) ℝ 2) =
+      fubiniStudyForm n :=
+  (rfl)
+
 /-! ### The Fubini–Study form and the Fubini–Study Hermitian form -/
 
 /-- **The Fubini–Study form is the imaginary part of the Fubini–Study Hermitian form.** At the
@@ -471,5 +491,13 @@ theorem compatible_fubiniStudyForm :
     rw [eval₂_fubiniStudyForm_eq_im_fubiniStudyHermitian, map_smul, map_smul, smul_eq_mul,
       Complex.I_mul_im]
     exact re_fubiniStudyHermitian_affineVector_insertZeroL_self_pos _ _ hv
+
+/-- **The Fubini–Study closed form tames the complex structure** of `CPⁿ`:
+`ω_FS(v, i v) > 0` for every nonzero tangent vector `v`. -/
+theorem tames_fubiniStudyClosedForm :
+    SmoothTwoForm.Tames (fubiniStudyClosedForm n).val
+      (SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) (ComplexProjectiveSpace n)) := by
+  rw [coe_fubiniStudyClosedForm]
+  exact compatible_fubiniStudyForm.tames
 
 end TauCeti.ComplexProjectiveSpace

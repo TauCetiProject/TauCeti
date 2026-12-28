@@ -40,12 +40,18 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   than its last value when there are at least two indices.
 * `Monotone.Icc_castSucc_succ_subset`: every consecutive interval of a monotone finite sequence
   lies in the interval between its first and last values.
+* `Monotone.succ_mem_Icc_of_lt`: the right endpoint of an earlier interval lies between its
+  left endpoint and any upper bound for the left endpoint of a later interval.
 * `Monotone.eq_apply_zero_of_zero_eq_last`: a monotone finite sequence with equal first and last
   values is constant.
 * `Monotone.comp_add_val`: finitely many consecutive terms of a monotone sequence are monotone.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
+* `Fin.exists_forall_iff_val_lt`: a property of the elements of `Fin n` which passes to smaller
+  elements holds exactly below some `k : Fin (n + 1)`.
+* `Fin.exists_lt_iff`: existential quantification over indices of `Fin n` strictly below `t`
+  coincides with existential quantification over natural numbers strictly below `t.val`.
 -/
 
 public section
@@ -189,6 +195,25 @@ theorem isLowerSet_iff_exists_eq_setOf_val_lt {n : ℕ} {s : Set (Fin n)} :
   · rintro ⟨m, rfl⟩ i j hji hi
     exact (le_def.1 hji).trans_lt hi
 
+/-- A property of the elements of `Fin n` which passes to smaller elements holds exactly below some
+`k : Fin (n + 1)`. -/
+theorem exists_forall_iff_val_lt {n : ℕ} {Q : Fin n → Prop}
+    (hQ : ∀ ⦃i j⦄, i ≤ j → Q j → Q i) :
+    ∃ k : Fin (n + 1), ∀ j : Fin n, Q j ↔ j.val < k.val := by
+  obtain ⟨m, hm⟩ := isLowerSet_iff_exists_eq_setOf_val_lt.1
+    (show IsLowerSet {j | Q j} from fun _ _ h ↦ hQ h)
+  refine ⟨⟨min m n, by omega⟩, fun j ↦ (Set.ext_iff.1 hm j).trans ?_⟩
+  have := j.isLt
+  simp only [mem_ofPred_eq]
+  omega
+
+/-- Existential quantification over indices of `Fin n` strictly below `t` is equivalent to
+existential quantification over natural numbers strictly below `t.val`. -/
+theorem exists_lt_iff {n : ℕ} {t : Fin n} {P : ℕ → Prop} :
+    (∃ i : Fin n, i < t ∧ P i.val) ↔ ∃ i < t.val, P i :=
+  ⟨fun ⟨i, hlt, hp⟩ ↦ ⟨i.val, hlt, hp⟩,
+   fun ⟨i, hlt, hp⟩ ↦ ⟨⟨i, lt_trans hlt t.isLt⟩, hlt, hp⟩⟩
+
 end Fin
 
 /-- The first value of a strictly increasing finite sequence with at least two indices is less
@@ -204,6 +229,13 @@ theorem Monotone.Icc_castSucc_succ_subset {α : Type*} [Preorder α] {n : ℕ}
     (hx : Monotone x) (i : Fin n) :
     Icc (x i.castSucc) (x i.succ) ⊆ Icc (x 0) (x (Fin.last n)) :=
   Icc_subset_Icc (hx (Fin.zero_le _)) (hx (Fin.le_last _))
+
+/-- In a monotone finite sequence, if `k < i` and `x i ≤ a`, then `x (k + 1) ∈ [x k, a]`. -/
+theorem Monotone.succ_mem_Icc_of_lt {α : Type*} [Preorder α] {n : ℕ}
+    {x : Fin (n + 1) → α} (hx : Monotone x) {k i : Fin n}
+    (hki : k < i) {a : α} (ha : x i.castSucc ≤ a) :
+    x k.succ ∈ Icc (x k.castSucc) a :=
+  ⟨hx (Fin.castSucc_le_succ k), (hx (Fin.succ_le_castSucc_iff.mpr hki)).trans ha⟩
 
 /-- A monotone finite sequence whose first and last values agree is constant. -/
 theorem Monotone.eq_apply_zero_of_zero_eq_last {α : Type*} [PartialOrder α] {n : ℕ}

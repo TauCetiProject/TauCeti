@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Functor
@@ -21,8 +20,9 @@ rings on `D` and `C`, and `φ : S ⟶ F_* R` a morphism of the underlying sheave
 equips the pushforward `SheafOfModules.pushforward φ` of sheaves of modules with its canonical lax
 monoidal structure, whose tensor map `φ_* M ⊗ φ_* N ⟶ φ_* (M ⊗ N)` is induced by the sectionwise
 map `m ⊗ n ↦ m ⊗ n`, and whose unit map is Mathlib's `SheafOfModules.unitToPushforwardObjUnit φ`.
-Consequently the pullback functor, the left adjoint of the pushforward, is oplax monoidal: it
-carries comparison maps `φ^* (M ⊗ N) ⟶ φ^* M ⊗ φ^* N` and `φ^* S ⟶ R`, the latter being
+On these small sites the pushforward is automatically a right adjoint. Its left adjoint,
+the pullback functor, is therefore oplax monoidal. Its comparison maps are
+`φ^* (M ⊗ N) ⟶ φ^* M ⊗ φ^* N` and `φ^* S ⟶ R`, the latter being
 Mathlib's `SheafOfModules.pullbackObjUnitToUnit φ`. The pushforward tensor map respects symmetry
 (`SheafOfModules.pushforwardLaxBraided`), and so does the pullback tensor comparison
 (`SheafOfModules.pullback_map_braiding_hom_comp_δ`), without requiring its invertibility.
@@ -77,7 +77,7 @@ maps of the pullback along a composite are the composites of the comparison maps
 
 ## References
 
-* The Stacks Project, *Sheaves of Modules*, Lemma 03EL (pullback of a tensor product), which
+* The Stacks Project, *Modules on Sites*, Lemma 03EL (pullback of a tensor product), which
   shows that the comparison map of pullback constructed here is an isomorphism.
 -/
 
@@ -91,6 +91,8 @@ universe u
 noncomputable section
 
 namespace SheafOfModules
+
+section Pushforward
 
 variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
@@ -400,7 +402,12 @@ instance isMonoidal_pushforwardComp_hom : NatTrans.IsMonoidal (pushforwardComp �
 
 end Comp
 
-variable [(pushforward.{u} φ).IsRightAdjoint]
+end Pushforward
+
+variable {C D : Type u} [SmallCategory C] [SmallCategory D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+  {F : C ⥤ D} [F.IsContinuous J K] {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
+  (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
 
 /-- The pullback of sheaves of modules is oplax monoidal, as the left adjoint of the lax monoidal
 pushforward. Its unit map is `SheafOfModules.pullbackObjUnitToUnit φ`
@@ -420,7 +427,7 @@ instance isMonoidal_pullbackPushforwardAdjunction :
 `SheafOfModules.pullbackObjUnitToUnit φ`. -/
 @[simp]
 lemma pullback_η : Functor.OplaxMonoidal.η (pullback.{u} φ) = pullbackObjUnitToUnit φ := by
-  rw [pullbackOplaxMonoidal, Adjunction.leftAdjointOplaxMonoidal_η, pushforward_ε]
+  rw [pullbackOplaxMonoidal, Adjunction.leftAdjointOplaxMonoidal_η, pushforward_ε φ]
   exact pullbackPushforwardAdjunction_homEquiv_symm_unitToPushforwardObjUnit φ
 
 /-- The tensor map `φ^* (M ⊗ N) ⟶ φ^* M ⊗ φ^* N` of the pullback of sheaves of modules is the
@@ -435,7 +442,7 @@ lemma pullback_δ (M N : SheafOfModules.{u} (ringCatSheaf S)) :
           Functor.LaxMonoidal.μ (pushforward φ) _ _) :=
   Adjunction.leftAdjointOplaxMonoidal_δ _ _ _
 
-/-- On sections over an object of an arbitrary site, the tensor comparison of pullback sends
+/-- On sections over an object of a small site, the tensor comparison of pullback sends
 an adjunction-unit image of a pure tensor to the tensor of its adjunction-unit images. -/
 lemma pullback_δ_app_unit_tmul (M N : SheafOfModules.{u} (ringCatSheaf S)) (U : Cᵒᵖ)
     (m : M.val.obj U) (n : N.val.obj U) :
@@ -475,19 +482,18 @@ lemma pullback_map_braiding_hom_comp_δ (M N : SheafOfModules.{u} (ringCatSheaf 
 section Comp
 
 variable {E : Type u} [SmallCategory E] {L : GrothendieckTopology E}
-  [L.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [HasWeakSheafify L AddCommGrpCat.{u}] [L.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  {G : D ⥤ E} [G.IsContinuous K L] [(F ⋙ G).IsContinuous J L] {T : Sheaf L CommRingCat.{u}}
+  {G : D ⥤ E} [G.IsContinuous K L] {T : Sheaf L CommRingCat.{u}}
   (ψ : ringCatSheaf R ⟶ (G.sheafPushforwardContinuous RingCat.{u} K L).obj (ringCatSheaf T))
-  [(pushforward.{u} ψ).IsRightAdjoint]
 
 /-- The unit map of the pullback along a composite is the composite of the unit maps of the two
 pullbacks, through the composition isomorphism `SheafOfModules.pullbackComp`. -/
 lemma pullback_comp_η :
+    letI := Functor.isContinuous_comp F G J K L
     Functor.OplaxMonoidal.η (pullback.{u} (pushforwardCompHom φ ψ)) =
       (pullbackComp φ ψ).inv.app (𝟙_ _) ≫
         (pullback ψ).map (Functor.OplaxMonoidal.η (pullback φ)) ≫
         Functor.OplaxMonoidal.η (pullback ψ) := by
+  have := Functor.isContinuous_comp F G J K L
   have h := Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv
     ((pullbackPushforwardAdjunction φ).comp (pullbackPushforwardAdjunction ψ))
     (pullbackPushforwardAdjunction _) (conjugateEquiv_pullbackComp_inv φ ψ)
@@ -499,11 +505,13 @@ two pullbacks, through the composition isomorphism `SheafOfModules.pullbackComp`
 `SheafOfModules.pullback_comp_η`, this says that the composition isomorphism of pullbacks is an
 isomorphism of oplax monoidal functors. -/
 lemma pullback_comp_δ (M N : SheafOfModules.{u} (ringCatSheaf S)) :
+    letI := Functor.isContinuous_comp F G J K L
     Functor.OplaxMonoidal.δ (pullback.{u} (pushforwardCompHom φ ψ)) M N =
       (pullbackComp φ ψ).inv.app (M ⊗ N) ≫
         (pullback ψ).map (Functor.OplaxMonoidal.δ (pullback φ) M N) ≫
         Functor.OplaxMonoidal.δ (pullback ψ) _ _ ≫
         ((pullbackComp φ ψ).hom.app M ⊗ₘ (pullbackComp φ ψ).hom.app N) := by
+  have := Functor.isContinuous_comp F G J K L
   have h := Adjunction.app_tensor_comp_δ_of_conjugateEquiv
     ((pullbackPushforwardAdjunction φ).comp (pullbackPushforwardAdjunction ψ))
     (pullbackPushforwardAdjunction _) (conjugateEquiv_pullbackComp_inv φ ψ) M N

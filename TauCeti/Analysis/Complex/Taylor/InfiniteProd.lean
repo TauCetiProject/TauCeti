@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
@@ -40,8 +41,12 @@ roots of unity; see `TauCeti/NumberTheory/ModularForms/QExpansion/Product.lean`.
   uniformly on the open unit disc.
 * `TauCeti.analyticOnNhd_tprod_one_sub_mul_pow`: `P` is analytic on that disc.
 * `TauCeti.analyticAt_tprod_one_sub_mul_pow`: `P` is analytic at `0`.
+* `TauCeti.iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_eq_coeff_prod`: the Taylor
+  coefficients equal the stabilized coefficients of the finite partial products.
 * `TauCeti.iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem`: the Taylor coefficients of `P`
   at `0` lie in `K`.
+* `TauCeti.map_iteratedDeriv_tprod_one_sub_mul_pow_div_factorial`: a field embedding acts on
+  these coefficients by acting on the coefficients of the factors, without continuity.
 -/
 
 public section
@@ -57,10 +62,16 @@ variable {K : Subring ℂ} {c : ℕ → ℂ} {e : ℕ → ℕ} {B : ℝ}
 private noncomputable def partialProd (hcK : ∀ n, c n ∈ K) (e : ℕ → ℕ) (M : ℕ) : K[X] :=
   ∏ i ∈ Finset.range M, (1 - C ⟨c i, hcK i⟩ * X ^ e i)
 
+private theorem map_partialProd (hcK : ∀ n, c n ∈ K) (M : ℕ) :
+    (partialProd hcK e M).map K.subtype =
+      ∏ i ∈ Finset.range M, (1 - C (c i) * X ^ e i) := by
+  simp [partialProd, Polynomial.map_prod]
+
 private theorem eval_map_partialProd (hcK : ∀ n, c n ∈ K) (M : ℕ) (x : ℂ) :
     ((partialProd hcK e M).map K.subtype).eval x =
       ∏ i ∈ Finset.range M, (1 - c i * x ^ e i) := by
-  simp [partialProd, Polynomial.map_prod, Polynomial.eval_prod]
+  rw [map_partialProd]
+  simp [Polynomial.eval_prod]
 
 /-- Once the factors have degree greater than `k`, the coefficient of `Xᵏ` of the partial
 products stops changing. -/
@@ -113,12 +124,12 @@ theorem analyticAt_tprod_one_sub_mul_pow (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀
     AnalyticAt ℂ (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 :=
   analyticOnNhd_tprod_one_sub_mul_pow hc he 0 (Metric.mem_ball_self (by norm_num))
 
-/-- **The Taylor coefficients of `∏ (1 - c n * x ^ e n)` at `0` lie in `K`** when every `c n`
-lies in the subring `K` of `ℂ`, `c` is bounded and `n ≤ e n`. The `k`-th coefficient is that of
-the partial product over `n ≤ k`. -/
-theorem iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem (hcK : ∀ n, c n ∈ K)
+/-- The Taylor coefficient of the product is the stabilized coefficient of its partial
+products over the coefficient subring. -/
+private theorem iteratedDeriv_tprod_div_factorial_eq_partialProd (hcK : ∀ n, c n ∈ K)
     (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀ n, n ≤ e n) (k : ℕ) :
-    iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k ! ∈ K := by
+    iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k ! =
+      ((partialProd hcK e (k + 1)).coeff k : ℂ) := by
   have hT := (tendstoLocallyUniformlyOn_eval_partialProd hcK hc he
     ).taylorSeries_eq_of_eventually_coeff_eq
     (P := PowerSeries.mk fun k ↦ ((partialProd hcK e (k + 1)).coeff k : ℂ))
@@ -131,6 +142,37 @@ theorem iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem (hcK : ∀ n, c n 
         Subring.coe_subtype]
   rw [← (analyticAt_tprod_one_sub_mul_pow hc he).coeff_taylorSeries_eq_iteratedDeriv_div, hT,
     PowerSeries.coeff_mk]
+
+/-- The `k`-th Taylor coefficient of `∏ (1 - c n * x ^ e n)` at zero is the coefficient of
+`Xᵏ` in the finite product over `n ≤ k`. In particular it is algebraic in these finitely many
+values of `c`, even when a coefficient map is not continuous. -/
+theorem iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_eq_coeff_prod
+    (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀ n, n ≤ e n) (k : ℕ) :
+    iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k ! =
+      (∏ n ∈ Finset.range (k + 1), (1 - C (c n) * X ^ e n) : ℂ[X]).coeff k := by
+  rw [iteratedDeriv_tprod_div_factorial_eq_partialProd (K := ⊤)
+    (fun _ ↦ Subring.mem_top _) hc he, ← Subring.coe_subtype (⊤ : Subring ℂ),
+    ← coeff_map, map_partialProd]
+
+/-- **The Taylor coefficients of `∏ (1 - c n * x ^ e n)` at `0` lie in `K`** when every `c n`
+lies in the subring `K` of `ℂ`, `c` is bounded and `n ≤ e n`. The `k`-th coefficient is that of
+the partial product over `n ≤ k`. -/
+theorem iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem (hcK : ∀ n, c n ∈ K)
+    (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀ n, n ≤ e n) (k : ℕ) :
+    iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k ! ∈ K := by
+  rw [iteratedDeriv_tprod_div_factorial_eq_partialProd hcK hc he]
   exact SetLike.coe_mem _
+
+/-- A field embedding applied to the Taylor coefficients of a convergent monomial product
+replaces each coefficient of its factors by its image. Both coefficient sequences must be
+bounded; continuity of the embedding is unnecessary. -/
+theorem map_iteratedDeriv_tprod_one_sub_mul_pow_div_factorial {σ : ℂ →+* ℂ}
+    (hc : ∀ n, ‖c n‖ ≤ B) {B' : ℝ} (hc' : ∀ n, ‖σ (c n)‖ ≤ B')
+    (he : ∀ n, n ≤ e n) (k : ℕ) :
+    σ (iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k !) =
+      iteratedDeriv k (fun x ↦ ∏' n, (1 - σ (c n) * x ^ e n)) 0 / k ! := by
+  rw [iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_eq_coeff_prod hc he,
+    iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_eq_coeff_prod hc' he, ← coeff_map]
+  simp [Polynomial.map_prod]
 
 end TauCeti

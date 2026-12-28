@@ -106,17 +106,6 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn_quadrant {Ξ : L → ℝ × (�
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧
       (∀ ρ, (χ ρ : ℝ × (ℝ × F)) = (min (Ξ ρ).1 (Ξ ρ).2.1, (Ξ ρ).1 - (Ξ ρ).2.1, (Ξ ρ).2.2)) ∧
       ∀ ρ, (χ ρ : ℝ × (ℝ × F)).1 = 0 ↔ (Ξ ρ).1 = 0 ∨ (Ξ ρ).2.1 = 0 := by
-  -- `Ξ w = 0`: `Ξ (Λ s) = s` tends both to `Ξ w` and to `0`, since the open quadrant accumulates
-  -- at `0`, along the points `(t, t, 0)` with `t > 0`.
-  have : (𝓝[{s : ℝ × (ℝ × F) | 0 < s.1 ∧ 0 < s.2.1}] 0).NeBot := by
-    rw [← mem_closure_iff_nhdsWithin_neBot]
-    refine mem_closure_of_tendsto (f := fun t : ℝ ↦ ((t, t, 0) : ℝ × (ℝ × F))) (b := 𝓝[>] 0)
-      (((by fun_prop : Continuous fun t : ℝ ↦ ((t, t, 0) : ℝ × (ℝ × F))).tendsto' 0 0
-        (by simp)).mono_left nhdsWithin_le_nhds) ?_
-    exact eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ⟨ht, ht⟩
-  have hw0 : Ξ w = 0 :=
-    tendsto_nhds_unique (((hcont w (mem_of_mem_nhds hNw)).continuousAt hNw).tendsto.comp hΛ)
-      ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))
   -- Fold the quadrant onto the half-space, and read `Ξ` through the fold. The unfolding carries
   -- the open half-space near `0` into the open quadrant near `0`.
   have hU : Tendsto (quadrantFoldHomeomorph F).symm (𝓝[{s | 0 < s.1}] 0)
@@ -129,7 +118,7 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn_quadrant {Ξ : L → ℝ × (�
     (Ξ := quadrantFoldHomeomorph F ∘ Ξ) hNw hNc
     ((quadrantFoldHomeomorph F).continuous.comp_continuousOn hcont)
     ((quadrantFoldHomeomorph F).injective.comp_injOn hinj)
-    (fun ρ hρ ↦ le_min (hnonneg ρ hρ).1 (hnonneg ρ hρ).2) (by simp [hw0])
+    (fun ρ hρ ↦ le_min (hnonneg ρ hρ).1 (hnonneg ρ hρ).2)
     (Λ := Λ ∘ (quadrantFoldHomeomorph F).symm) (hΛ.comp hU)
     ((hU.eventually hΞΛ).mono fun s hs ↦ by simp only [comp_apply, hs, Homeomorph.apply_symm_apply])
   refine ⟨O, δ, χ, hO, hwO, hON, hδ, hχ, fun ρ ↦ ?_⟩

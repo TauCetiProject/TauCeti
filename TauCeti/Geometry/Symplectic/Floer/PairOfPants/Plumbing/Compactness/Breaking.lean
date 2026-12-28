@@ -141,11 +141,11 @@ theorem plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positi
         (r.endCoord (equivRealProdCLM.symm (positiveEndChart r ζ))).re := by
       rw [endSign_mul_re_endCoord_positiveEndChart]
       linarith [le_max_right T₀ 2]
-    refine ⟨r.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hpos, fun h ↦ ?_⟩
-    -- The point `ψ_L(1)` lies far out on the end `q`, at the height `L + Re ζ_∞(1) > 0`.
+    -- The point `ψ_L(1)` lies beyond the height `L > 0` of the end `q`.
     have hnp := endSign_mul_re_endCoord_nonpos hrq hpos
-    rw [h, endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L one_ne_zero] at hnp
-    linarith [re_endCoord_inf_one_pos]
+    rw [endSign_eq_one hq, one_mul] at hnp
+    exact ⟨r.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hpos,
+      q.ne_plumbingMap_one_of_re_endCoord_le (by linarith)⟩
 
 /-- **An input of the inserted pair of pants beyond `max T₀ 2`.** Let `p ≠ ∞` be an input of the
 inserted pair of pants and `L > 0`. Read through the plumbing map `ψ_L(w) = c_q + f_L w`, whose
@@ -209,7 +209,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Ha Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
 

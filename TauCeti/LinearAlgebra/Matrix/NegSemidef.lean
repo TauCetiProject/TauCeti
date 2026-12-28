@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
@@ -53,11 +54,16 @@ moreover a strict ordered ring (`IsStrictOrderedRing`).
   semidefinite.
 * `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`: under connectedness, its isotropic
   vectors are exactly the vectors proportional to `m`.
+* `Matrix.dotProduct_mulVec_neg_of_mulVec_eq_zero`: under connectedness, the quadratic form is
+  negative at every nonzero vector vanishing at some index.
 * `Matrix.mulVec_eq_zero_iff_of_mulVec_eq_zero`: under the same hypotheses, so is its kernel.
 * `Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero`,
-  `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the last two results for
-  an integer matrix, over a possibly noncommutative ring, linearly ordered as an ordered ring for
-  the first and as a strict ordered ring for the second.
+  `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`,
+  `Matrix.map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the last three results for an integer
+  matrix, over a possibly noncommutative ring, linearly ordered as an ordered ring for the first
+  and as a strict ordered ring for the other two.
+* `Matrix.ker_mulVecLin_eq_span_of_mulVec_eq_zero`: over a linearly ordered field, the kernel of
+  `A` is the line spanned by `m`.
 -/
 
 public section
@@ -174,6 +180,22 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
         dotProduct_zero]
     rw [hscale] at h₀
     exact (mul_eq_zero.mp h₀).resolve_left (pow_ne_zero 2 (hm i₀).ne')
+
+/-- Under the hypotheses of `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`, the quadratic
+form of `A` is negative at every nonzero vector `x` vanishing at some index: the isotropic vectors
+are proportional to `m`, which has no zero entry
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
+theorem dotProduct_mulVec_neg_of_mulVec_eq_zero {A : Matrix C C K}
+    (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
+    (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
+    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) {x : C → K}
+    (hx : x ≠ 0) {i : C} (hi : x i = 0) : x ⬝ᵥ A *ᵥ x < 0 := by
+  refine (dotProduct_mulVec_nonpos_of_mulVec_eq_zero hnonneg hm hAm hmA x).lt_of_ne
+    fun h ↦ hx (funext fun j ↦ ?_)
+  have hji := (dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg hconnected hm hAm hmA
+    x).mp h j i
+  rw [hi, mul_zero, mul_eq_zero] at hji
+  exact hji.resolve_left (hm i).ne'
 
 /-- Under the hypotheses of `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`, the kernel
 of `A` consists of the vectors proportional to `m`: `A x = 0` exactly when `mⱼ xᵢ = mᵢ xⱼ` for all
@@ -438,6 +460,62 @@ theorem dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero [LinearOrder
     exact (mul_eq_zero.mp h₀).resolve_left
       (Int.cast_ne_zero.mpr (mul_ne_zero (hm i₀).ne' (hm i₀).ne'))
 
+/-- Under the hypotheses of `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`,
+the kernel of `A` over a ring with a linear order making it a strict ordered ring
+(`IsStrictOrderedRing`), commutative or not, consists of the vectors proportional to `m`:
+`A x = 0` exactly when `mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
+theorem map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero [LinearOrder K]
+    [IsStrictOrderedRing K] {A : Matrix C C ℤ} (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
+    (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
+    {m : C → ℤ} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
+    A.map (Int.cast : ℤ → K) *ᵥ x = 0 ↔ ∀ i j, (m j : K) * x i = m i * x j := by
+  refine ⟨fun hx ↦ (dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg
+    hconnected hm hAm hmA x).mp (by rw [hx, dotProduct_zero]), fun h ↦ ?_⟩
+  rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
+  · exact Subsingleton.elim _ _
+  have hx : m i₀ • x = fun j ↦ (m j : K) * x i₀ := funext fun j ↦ by
+    simpa [zsmul_eq_mul] using h j i₀
+  -- Scaling by the positive integer `m i₀` turns `x` into a multiple of `m`, which `A` kills.
+  have h₀ : m i₀ • (A.map (Int.cast : ℤ → K) *ᵥ x) = 0 := by
+    rw [← mulVec_smul, hx, map_intCast_mulVec_mul_const, hAm]
+    funext i
+    simp
+  funext i
+  have hi := congrFun h₀ i
+  simp only [Pi.smul_apply, zsmul_eq_mul, Pi.zero_apply] at hi
+  exact (mul_eq_zero.mp hi).resolve_left (Int.cast_ne_zero.mpr (hm i₀).ne')
+
 end IntCast
+
+section Field
+
+variable [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- Under the hypotheses of `Matrix.mulVec_eq_zero_iff_of_mulVec_eq_zero`, over a linearly ordered
+field the kernel of `A` is the line spanned by `m`
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
+theorem ker_mulVecLin_eq_span_of_mulVec_eq_zero {A : Matrix C C K}
+    (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
+    (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
+    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) :
+    LinearMap.ker A.mulVecLin = Submodule.span K {m} := by
+  ext x
+  rw [LinearMap.mem_ker, mulVecLin_apply,
+    mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg hconnected hm hAm hmA,
+    Submodule.mem_span_singleton]
+  constructor
+  · intro h
+    rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
+    · exact ⟨0, Subsingleton.elim _ _⟩
+    refine ⟨x i₀ / m i₀, funext fun j ↦ ?_⟩
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [div_mul_eq_mul_div, div_eq_iff (hm i₀).ne']
+    linear_combination -h j i₀
+  · rintro ⟨a, rfl⟩ i j
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+
+end Field
 
 end Matrix

@@ -246,6 +246,15 @@ theorem toUngradedAInfinityBimodule_toAInfinityBimodule :
   ext i j a b x
   rw [AInfinityBimodule.toUngradedAInfinityBimodule_act, toAInfinityBimodule_m]
 
+/-- The operations of the `ℤ`-graded bimodule built from an integer graded bimodule, as
+multilinear maps (`TauCeti.AInfinityBimodule.ungradedAct`), are the operations of the ungraded
+bimodule. -/
+@[simp]
+theorem toAInfinityBimodule_ungradedAct :
+    (Mm.toAInfinityBimodule h𝒜 hℬ G hG).ungradedAct = Mm.act := by
+  rw [← AInfinityBimodule.toUngradedAInfinityBimodule_act_eq,
+    toUngradedAInfinityBimodule_toAInfinityBimodule]
+
 end ToAInfinityBimodule
 
 end UngradedAInfinityBimodule

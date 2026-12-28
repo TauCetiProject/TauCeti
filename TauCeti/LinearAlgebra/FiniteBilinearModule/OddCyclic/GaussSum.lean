@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Orthogonal.GaussSum
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Torsion
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.LegendreSymbol.Complex
@@ -173,14 +174,14 @@ private theorem gaussSum_oddCyclic_prime {p : ℕ} [Fact p.Prime] (hp : Odd p) {
     rw [← h2', ← one_mul (quadraticChar (ZMod p) h), ← hsq, sq, mul_assoc, ← map_mul, h2,
       map_one, mul_one]
   have hsum : ∑ x : ZMod p, ψ (x ^ 2) = ∑ r ∈ Finset.range p, cexp (2 * π * I * r ^ 2 / p) := by
-    refine (Finset.sum_nbij' (fun r : ℕ ↦ (r : ZMod p)) (fun x ↦ x.val) (by simp)
-      (fun x _ ↦ Finset.mem_range.2 (ZMod.val_lt x)) (fun r hr ↦ ?_) (fun x _ ↦ by simp)
-      fun r _ ↦ ?_).symm
-    · exact ZMod.val_cast_of_lt (Finset.mem_range.1 hr)
-    · simp only [ψ, AddChar.compAddMonoidHom_apply, ← Nat.cast_pow, ZMod.toRatAddCircle_natCast,
-        expCircle_coe]
-      push_cast
-      ring_nf
+    rw [← ZMod.sum_stdAddChar_sq]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    obtain ⟨r, rfl⟩ := ZMod.natCast_zmod_surjective x
+    rw [ZMod.stdAddChar_natCast_sq]
+    simp only [ψ, AddChar.compAddMonoidHom_apply, ← Nat.cast_pow, ZMod.toRatAddCircle_natCast,
+      expCircle_coe]
+    push_cast
+    ring_nf
   rw [gaussSum_eq_sum]
   calc ∑ x : ZMod p, expCircle ((oddCyclic p hp θ).quadratic x)
       = ∑ x : ZMod p, ψ ((θ * h) * x ^ 2) := by

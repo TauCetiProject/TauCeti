@@ -31,9 +31,9 @@ with continuous linear maps of the coefficients (`TauCeti.homologyPeriodHom_mapC
 
 For smooth real forms the homomorphism only depends on the de Rham class, and it determines the
 class, with no connectedness assumption: `TauCeti.deRhamCohomology.homologyPeriod` is an injective
-linear map from `H¹_dR(M)` to the homomorphisms `H₁(M; ℤ) → ℝ`. A closed form with vanishing periods
-has a primitive on each path component, the integral from a base point of the component
-(`TauCeti.exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero`, for any coefficients).
+linear map from `H¹_dR(M)` to the homomorphisms `H₁(M; ℤ) → ℝ`. A closed `C^r` form (`1 ≤ r`) with
+vanishing periods has a `C^r` primitive (`TauCeti.exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero`,
+for any coefficients).
 
 The singular chains are those of `TopCat.of M` in `TopCat.{0}`, so `M` and the coefficients live
 in `Type`.
@@ -186,7 +186,7 @@ theorem homologyPeriodHom_add (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ =
   homologyPeriodHom_eq_of_simplexChain (chainsDesc (fun s ↦ pathClassIntegral φ (.mk (path₁ s))) +
       chainsDesc (fun s ↦ pathClassIntegral ψ (.mk (path₁ s))))
     (fun c ↦ by
-      rw [AddMonoidHom.add_apply, homologyPeriodHom_H₁AddEquivHomology_mk,
+      rw [add_apply, homologyPeriodHom_H₁AddEquivHomology_mk,
         homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.add_apply])
     fun s ↦ by
       rw [LinearMap.add_apply, chainsDesc_simplexChain_one, chainsDesc_simplexChain_one,
@@ -220,7 +220,7 @@ theorem homologyPeriodHom_mapCoeff {G : Type} [NormedAddCommGroup G] [NormedSpac
 theorem homologyPeriodHom_undef (h : ¬(IsSmoothForm I 1 φ ∧ mextDeriv φ = 0)) :
     homologyPeriodHom φ = 0 :=
   homology_one_addMonoidHom_ext fun c ↦ by
-    rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply]
+    rw [homologyPeriodHom_H₁AddEquivHomology_mk, zero_apply]
     refine LinearMap.congr_fun (singularChains_linearMap_ext (L' := 0) fun s ↦ ?_) _
     rw [chainsDesc_simplexChain_one, pathClassIntegral_undef h, LinearMap.zero_apply]
 
@@ -288,7 +288,7 @@ derivative of a `C²` function vanish. -/
 theorem homologyPeriodHom_mextDeriv {ψ : RoughForm I M F 0} (hψ : IsSmoothForm I 2 ψ) :
     homologyPeriodHom (mextDeriv ψ) = 0 := by
   refine homology_one_addMonoidHom_ext fun c ↦ ?_
-  rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply,
+  rw [homologyPeriodHom_H₁AddEquivHomology_mk, zero_apply,
     chainsDesc_pathClassIntegral_mextDeriv hψ, LinearMap.comp_apply, mem_cycles₁_iff.1 c.property,
     map_zero]
 
@@ -307,7 +307,7 @@ private theorem pathClassIntegral_mk_eq_of_homologyPeriodHom_eq_zero
     pathClassIntegral φ (.mk p) = pathClassIntegral φ (.mk q) := by
   subst e
   have hl := homologyPeriodHom_loopClass (φ := φ) (p.trans q.symm)
-  rw [h, AddMonoidHom.zero_apply, Path.Homotopic.Quotient.mk_trans,
+  rw [h, zero_apply, Path.Homotopic.Quotient.mk_trans,
     Path.Homotopic.Quotient.mk_symm, pathClassIntegral_trans, pathClassIntegral_symm,
     ← sub_eq_add_neg] at hl
   exact sub_eq_zero.mp hl.symm
@@ -333,7 +333,8 @@ theorem exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero {r : ℕ∞} (hr : 1 �
   -- The primitive is the integral from a base point chosen in each path component.
   obtain ⟨b, hb, hbj⟩ := exists_pathComponent_representative (X := M)
   set f : M → F := fun y ↦ pathClassIntegral φ (.mk (hb y).somePath)
-  refine exists_mextDeriv_eq_of_forall_eventuallyEq_add_const (f := f) fun x ↦ ?_
+  refine ⟨RoughForm.ofFunction I f,
+    isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const fun x ↦ ?_⟩
   -- Near `x`, `f` differs by a constant from a local primitive `g` of `φ`.
   obtain ⟨g, hg, U, hxU, hgU⟩ := exists_contMDiff_isPrimitiveOn hr hφ hclosed x
   refine ⟨g, f x - g x, hg.contMDiffAt, ?_, hgU.mextDeriv_eq x hxU⟩

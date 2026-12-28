@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Generation
 
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Geometry.Convex.Cone.Basis
+
 /-!
 # The faces of a regular cone are indexed by subsets of its rays
 
@@ -29,6 +32,12 @@ a square in `ℝ³`, spanned by `(1, 0, 1)`, `(0, 1, 1)`, `(-1, 0, 1)` and `(0, 
 with four rays, but the cone spanned by two opposite rays is not a face, so its ten faces do not
 exhaust the sixteen subsets of its rays.
 
+Counting dimensions of faces also characterizes simplicial cones by their rays: a salient finitely
+generated cone is simplicial exactly when it has as many rays as the dimension of its span, that
+is, when its primitive ray generators are linearly independent. In the same way a toric cone
+spanning the ambient space is regular exactly when its primitive ray generators form an integral
+basis of the lattice.
+
 Conversely, the cone spanned by the images of some vectors of an integral basis is regular: its
 rays are indexed by those vectors, which are primitive, and the basis extends them.
 
@@ -38,6 +47,14 @@ rays are indexed by those vectors, which are primitive, and the basis extends th
   `TauCeti.Toric.apply_mem_iff_toricRayEquivOfLinearIndependent`: the rays of the cone hull of a
   linearly independent family are indexed by the family, each ray containing exactly one of its
   members.
+* `TauCeti.Toric.ToricRay.isSimplicial_iff_card_eq_finrank_span` and
+  `TauCeti.Toric.ToricRay.isSimplicial_iff_linearIndependent`: a salient finitely generated cone is
+  simplicial exactly when it has as many rays as the dimension of its span, or equivalently when
+  nonzero vectors chosen on its rays are linearly independent.
+* `TauCeti.Toric.IsToricCone.isSimplicial_iff_linearIndependent` and
+  `TauCeti.Toric.IsToricCone.isSimplicial_iff_card_eq_finrank`: a toric cone is simplicial exactly
+  when its primitive ray generators are linearly independent; for a cone spanning the ambient
+  space, exactly when it has as many rays as the rank of the lattice.
 * `TauCeti.Toric.exists_face_rays_eq_of_isSimplicial`: any subset of the rays of a simplicial
   cone is exactly the set of rays contained in one of its faces.
 * `TauCeti.Toric.IsRegularCone.faceOrderIso`: the face lattice of a regular cone is the lattice
@@ -49,8 +66,22 @@ rays are indexed by those vectors, which are primitive, and the basis extends th
   subset of rays is the cone spanned by the corresponding primitive ray generators.
 * `TauCeti.Toric.isRegularCone_hull_image_basis`: the cone spanned by the images of some vectors
   of an integral basis is regular.
-* `TauCeti.Toric.IsExtendingBasis.surjective_of_span_eq_top`: the primitive ray generators of a
-  regular cone spanning the ambient space form an integral basis.
+* `TauCeti.Toric.IsExtendingBasis.surjective_of_span_eq_top`: an extending basis of a regular cone
+  spanning the ambient space has only ray indices.
+* `TauCeti.Toric.IsRegularCone.primitiveGeneratorBasis` and
+  `TauCeti.Toric.IsToricCone.isRegularCone_iff_exists_basis`: the primitive ray generators of a
+  regular cone spanning the ambient space form an integral basis indexed by the rays, and a toric
+  cone spanning the ambient space is regular exactly when they do.
+* `TauCeti.Toric.IsRegularCone.exists_basis_eq_hull_of_span_eq_top` and
+  `TauCeti.Toric.IsRegularCone.exists_basis_eq_hull_pair_of_finrank_eq_two`: a regular cone
+  spanning the ambient space is the cone spanned by the images of an integral basis; in rank two,
+  of an integral basis pair.
+
+The cone of a lattice basis is the positive orthant in its scalar extension.
+* `IsIntegralLattice.hull_basis_eq_hull_range` identifies the two cones.
+* `IsIntegralLattice.mem_hull_basis_iff` tests nonnegativity in all basis coordinates.
+* `IsIntegralLattice.finrank_span_hull_basis` computes the dimension for a finite basis.
+* `IsIntegralLattice.isFaceOf_hull_basis_singleton` gives the coordinate rays as faces.
 
 ## References
 
@@ -160,6 +191,55 @@ theorem finrank_span_face_eq_card_rays_of_isSimplicial (hσ : σ.IsSimplicial) (
     exact PointedCone.subset_hull ⟨a, rfl⟩
   rw [he]
   simpa using (Nat.card_congr (toricRayEquivOfLinearIndependent v hv hcone)).symm
+
+/-- Nonzero vectors chosen on the rays of a salient finitely generated cone are linearly
+independent exactly when the cone has as many rays as the dimension of its linear span. -/
+private theorem ToricRay.linearIndependent_iff_card_eq_finrank_span (hσ : σ.FG)
+    (hsal : (σ : ConvexCone ℝ V).Salient) {v : ToricRay σ → V} (hv : ∀ ρ, v ρ ∈ ρ)
+    (hv0 : ∀ ρ, v ρ ≠ 0) :
+    LinearIndependent ℝ v ↔
+      Nat.card (ToricRay σ) = Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) := by
+  have := ToricRay.finite_of_fg hσ
+  let _ := Fintype.ofFinite (ToricRay σ)
+  rw [_root_.linearIndependent_iff_card_eq_finrank_span, Fintype.card_eq_nat_card, Set.finrank,
+    ToricRay.span_range_eq hσ hsal hv hv0]
+
+/-- A salient finitely generated cone is simplicial exactly when it has as many rays as the
+dimension of its linear span. -/
+theorem ToricRay.isSimplicial_iff_card_eq_finrank_span (hσ : σ.FG)
+    (hsal : (σ : ConvexCone ℝ V).Salient) :
+    σ.IsSimplicial ↔ Nat.card (ToricRay σ) = Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) := by
+  refine ⟨fun hs ↦ (finrank_span_face_eq_card_rays_of_isSimplicial hs ⟨σ, .refl σ⟩).symm,
+    fun hcard ↦ ?_⟩
+  have := ToricRay.finite_of_fg hσ
+  choose v hv hv0 using fun ρ : ToricRay σ ↦ ρ.exists_mem_ne_zero
+  have hli := (ToricRay.linearIndependent_iff_card_eq_finrank_span hσ hsal hv hv0).2 hcard
+  exact ⟨_, Set.finite_range v, (linearIndepOn_id_range_iff hli.injective).2 hli,
+    ToricRay.hull_range_eq hσ hsal hv hv0⟩
+
+/-- A salient finitely generated cone is simplicial exactly when a family choosing a nonzero
+vector on each of its rays is linearly independent. -/
+theorem ToricRay.isSimplicial_iff_linearIndependent (hσ : σ.FG)
+    (hsal : (σ : ConvexCone ℝ V).Salient) {v : ToricRay σ → V} (hv : ∀ ρ, v ρ ∈ ρ)
+    (hv0 : ∀ ρ, v ρ ≠ 0) : σ.IsSimplicial ↔ LinearIndependent ℝ v := by
+  rw [ToricRay.isSimplicial_iff_card_eq_finrank_span hσ hsal,
+    ToricRay.linearIndependent_iff_card_eq_finrank_span hσ hsal hv hv0]
+
+/-- A toric cone is simplicial exactly when the images of its primitive ray generators are
+linearly independent. -/
+theorem IsToricCone.isSimplicial_iff_linearIndependent (hi : IsIntegralLattice i)
+    (hσ : IsToricCone i σ) :
+    σ.IsSimplicial ↔ LinearIndependent ℝ fun ρ : ToricRay σ ↦ i (primitiveGenerator hi hσ ρ) :=
+  ToricRay.isSimplicial_iff_linearIndependent hσ.fg hσ.salient (primitiveGenerator_mem hi hσ)
+    fun ρ ↦ by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ)
+
+/-- A toric cone spanning the ambient space is simplicial exactly when it has as many rays as the
+rank of the lattice. -/
+theorem IsToricCone.isSimplicial_iff_card_eq_finrank (hi : IsIntegralLattice i)
+    (hσ : IsToricCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    σ.IsSimplicial ↔ Nat.card (ToricRay σ) = Module.finrank ℤ N := by
+  rw [ToricRay.isSimplicial_iff_card_eq_finrank_span hσ.fg hσ.salient, hspan, finrank_top,
+    hi.finrank_eq]
 
 /-- Any subset of the rays of a simplicial cone is exactly the set of rays contained in a face.
 The empty subset gives the zero face. -/
@@ -305,5 +385,112 @@ theorem IsExtendingBasis.surjective_of_span_eq_top (hi : IsIntegralLattice i)
   have hle := Submodule.span_le.2 hσle
   rw [hspan] at hle
   exact hle Submodule.mem_top
+
+
+/-- The primitive ray generators of a regular cone spanning the ambient space span the lattice. -/
+theorem IsRegularCone.span_primitiveGenerator_eq_top (hi : IsIntegralLattice i)
+    (hσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    Submodule.span ℤ (Set.range (primitiveGenerator hi hσ.toIsToricCone)) = ⊤ := by
+  obtain ⟨n, b, r, hb⟩ := hσ.exists_basis
+  have hgen : primitiveGenerator hi hσ.toIsToricCone = b ∘ r :=
+    funext fun ρ ↦ ((hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator hi
+      hσ.toIsToricCone).symm
+  rw [hgen, (hb.surjective_of_span_eq_top hi hσ.toIsToricCone hspan).range_comp, b.span_eq]
+
+/-- The primitive ray generators of a regular cone spanning the ambient space, as an integral
+basis of the lattice indexed by the rays. -/
+noncomputable def IsRegularCone.primitiveGeneratorBasis (hi : IsIntegralLattice i)
+    (hσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    Module.Basis (ToricRay σ) ℤ N :=
+  .mk ((linearIndependent_comp_iff_of_liftBaseChange_injective
+      hi.isBaseChange.liftBaseChange_injective).1 (hσ.linearIndependent_primitiveGenerator hi))
+    (hσ.span_primitiveGenerator_eq_top hi hspan).ge
+
+/-- The basis vector of `TauCeti.Toric.IsRegularCone.primitiveGeneratorBasis` indexed by a ray
+is the primitive generator of that ray. -/
+@[simp]
+theorem IsRegularCone.coe_primitiveGeneratorBasis (hi : IsIntegralLattice i)
+    (hσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    ⇑(hσ.primitiveGeneratorBasis hi hspan) = primitiveGenerator hi hσ.toIsToricCone :=
+  Module.Basis.coe_mk _ _
+
+/-- A toric cone spanning the ambient space is regular exactly when its primitive ray generators
+form an integral basis of the lattice. -/
+theorem IsToricCone.isRegularCone_iff_exists_basis (hi : IsIntegralLattice i)
+    (hσ : IsToricCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    IsRegularCone i σ ↔ ∃ b : Module.Basis (ToricRay σ) ℤ N, ⇑b = primitiveGenerator hi hσ := by
+  refine ⟨fun h ↦ ⟨h.primitiveGeneratorBasis hi hspan, h.coe_primitiveGeneratorBasis hi hspan⟩,
+    fun ⟨b, hb⟩ ↦ ?_⟩
+  have h := isRegularCone_hull_image_basis hi b Set.univ
+  rwa [Set.image_univ, hb, hσ.hull_primitiveGenerator hi] at h
+
+/-- A regular cone spanning the ambient space is the cone spanned by the images of an integral
+basis: its primitive ray generators form such a basis. -/
+theorem IsRegularCone.exists_basis_eq_hull_of_span_eq_top (hi : IsIntegralLattice i)
+    (hσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    ∃ b : Module.Basis (Fin (Module.finrank ℤ N)) ℤ N,
+      σ = PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) := by
+  have := ToricRay.finite_of_fg hσ.fg
+  let B := hσ.primitiveGeneratorBasis hi hspan
+  let e := Finite.equivFinOfCardEq (Module.finrank_eq_nat_card_basis B).symm
+  refine ⟨B.reindex e, ?_⟩
+  rw [Set.range_comp' i, Module.Basis.range_reindex, coe_primitiveGeneratorBasis,
+    hσ.toIsToricCone.hull_primitiveGenerator hi]
+
+/-- In rank two, a two-dimensional regular cone is the cone spanned by the images of an integral
+basis pair. -/
+theorem IsRegularCone.exists_basis_eq_hull_pair_of_finrank_eq_two (hi : IsIntegralLattice i)
+    (hrank : Module.finrank ℤ N = 2) (hσ : IsRegularCone i σ)
+    (hdim : Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 2) :
+    ∃ b : Module.Basis (Fin 2) ℤ N, σ = PointedCone.hull ℝ {i (b 0), i (b 1)} := by
+  have _ := hi.finiteDimensional
+  obtain ⟨b, hb⟩ := hσ.exists_basis_eq_hull_of_span_eq_top hi
+    (Submodule.eq_top_of_finrank_eq (by rw [hdim, ← hi.finrank_eq, hrank]))
+  refine ⟨b.reindex (finCongr hrank), ?_⟩
+  rw [hb, ← Fin.range_fin_two (fun j ↦ i (b.reindex (finCongr hrank) j))]
+  congr 1
+  simp only [Module.Basis.reindex_apply]
+  exact ((finCongr hrank).symm.surjective.range_comp fun j ↦ i (b j)).symm
+
+variable {ι : Type*}
+
+/-- The cone of an integral basis equals the cone of its scalar extension. -/
+theorem IsIntegralLattice.hull_basis_eq_hull_range (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) :
+    PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) =
+      PointedCone.hull ℝ (Set.range (hi.isBaseChange.basis b)) := by
+  congr 2
+  funext j
+  simp only [IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap]
+
+/-- The cone of a finite lattice basis spans a space of dimension equal to the basis size. -/
+theorem IsIntegralLattice.finrank_span_hull_basis [Fintype ι] (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) :
+    Module.finrank ℝ (Submodule.span ℝ
+      (PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) : Set V)) = Fintype.card ι := by
+  rw [hi.hull_basis_eq_hull_range b]
+  let B := hi.isBaseChange.basis b
+  have ht : Submodule.span ℝ (PointedCone.hull ℝ (Set.range B) : Set V) = ⊤ := by
+    rw [eq_top_iff, ← B.span_eq]
+    exact Submodule.span_mono PointedCone.subset_hull
+  rw [ht, finrank_top]
+  exact Module.finrank_eq_card_basis B
+
+/-- A lattice point belongs to the basis cone exactly when every coordinate is nonnegative. -/
+theorem IsIntegralLattice.mem_hull_basis_iff (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) (w : N) :
+    i w ∈ PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) ↔ ∀ j, 0 ≤ b.repr w j := by
+  have hr (j : ι) : (hi.isBaseChange.basis b).repr (i w) j = (b.repr w j : ℝ) := by
+    simpa using hi.isBaseChange.basis_repr_comp_apply b w j
+  rw [hi.hull_basis_eq_hull_range, Module.Basis.mem_pointedCone_hull_range_iff]
+  simp only [hr, Int.cast_nonneg_iff]
+
+/-- Each basis vector spans a face of the cone of the basis. -/
+theorem IsIntegralLattice.isFaceOf_hull_basis_singleton (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) (j : ι) :
+    (PointedCone.hull ℝ {i (b j)}).IsFaceOf
+      (PointedCone.hull ℝ (Set.range fun l ↦ i (b l))) := by
+  simpa only [Set.image_singleton] using
+    PointedCone.isFaceOf_hull_image (hi.linearIndependent_basis b) rfl {j}
 
 end TauCeti.Toric

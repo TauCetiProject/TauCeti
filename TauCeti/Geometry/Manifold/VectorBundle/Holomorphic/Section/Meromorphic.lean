@@ -16,7 +16,10 @@ Let `s` be a section of a holomorphic line bundle `L` on a Riemann surface whose
 trivialization at a point `x` is meromorphic at `x`. Then `s` is holomorphic on a punctured
 neighbourhood of `x` (`TauCeti.RiemannSurface.eventually_contMDiffAt_mk_of_meromorphicAt`) and,
 if that coordinate has finite order at `x`, nonzero there
-(`TauCeti.RiemannSurface.eventually_ne_zero_of_meromorphicOrderAt_ne_top`).
+(`TauCeti.RiemannSurface.eventually_ne_zero_of_meromorphicOrderAt_ne_top`). The order is `⊤`
+exactly when `s` vanishes on a punctured neighbourhood of `x`
+(`TauCeti.RiemannSurface.meromorphicOrderAt_trivializationAt_eq_top_iff`), and it is `0` where `s`
+is continuous and nonzero (`TauCeti.RiemannSurface.meromorphicOrderAt_trivializationAt_eq_zero`).
 -/
 
 public section
@@ -53,5 +56,26 @@ theorem eventually_ne_zero_of_meromorphicOrderAt_ne_top
     ((trivializationAt ℂ L x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℂ L x))]
     with y hy hyb h
   exact hy ((Trivialization.snd_apply_eq_zero_iff ℂ _ hyb).2 h)
+
+/-- The coordinate of a section of `L` in the trivialization at `x` has order `⊤` at `x` exactly
+when the section vanishes on a punctured neighbourhood of `x`. -/
+theorem meromorphicOrderAt_trivializationAt_eq_top_iff :
+    meromorphicOrderAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x = ⊤ ↔
+      ∀ᶠ y in 𝓝[≠] x, s y = 0 := by
+  rw [meromorphicOrderAt_eq_top_iff]
+  refine eventually_congr ?_
+  filter_upwards [nhdsWithin_le_nhds
+    ((trivializationAt ℂ L x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℂ L x))]
+    with y hyb
+  exact Trivialization.snd_apply_eq_zero_iff ℂ _ hyb
+
+/-- A section of `L` which is continuous and nonzero at `x` has a coordinate of order `0` at `x` in
+the trivialization at `x`. -/
+theorem meromorphicOrderAt_trivializationAt_eq_zero
+    (hs : ContinuousAt (fun z ↦ TotalSpace.mk' ℂ z (s z)) x) (hx : s x ≠ 0) :
+    meromorphicOrderAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x = 0 :=
+  meromorphicOrderAt_eq_zero_of_continuousAt ((FiberBundle.continuousAt_totalSpace ℂ _).1 hs).2
+    fun h ↦ hx ((Trivialization.snd_apply_eq_zero_iff ℂ _
+      (mem_baseSet_trivializationAt ℂ L x)).1 h)
 
 end TauCeti.RiemannSurface

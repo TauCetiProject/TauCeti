@@ -54,6 +54,7 @@ This needs no compactness.
 * `Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact`: an open subgroup has finite index in every
   compact subgroup; `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact` is the same fact as a
   `Subgroup.IsFiniteRelIndex` statement.
+* `Subgroup.Commensurable.of_isCompact_of_isOpen`: two compact open subgroups are commensurable.
 * `Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen`: a compact open subgroup is
   commensurated by every element of the group.
 * `OpenSubgroup.finiteIndex_comap`: the preimage of an open subgroup of finite index under a
@@ -66,6 +67,17 @@ This needs no compactness.
   finite index contains an open normal subgroup of the ambient group.
 * `Subgroup.exists_isOpen_isCoatom_le_of_isOpen`: if multiplication is separately continuous, a
   proper open subgroup of finite index lies in a maximal subgroup, which is open.
+* `OpenSubgroup.exists_le_normal_mem_coprime_index`: an open subgroup `P` of index prime to `ℓ`
+  normalised by `z` is normal, of index prime to `ℓ`, in an open subgroup of index prime to `ℓ`
+  containing `z`.
+
+## Provenance
+
+`OpenSubgroup.exists_le_normal_mem_coprime_index` is adapted from the lemma of the same name in
+`src/Lib/ClassField/GreenbergWiles/CocycleCounts.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic,
+PBC).
 -/
 
 public section
@@ -112,6 +124,16 @@ theorem Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {U U' : Subgroup G}
     (hU' : IsOpen (U' : Set G)) (hU : IsCompact (U : Set G)) : U'.IsFiniteRelIndex U :=
   ⟨relIndex_ne_zero_of_isOpen_of_isCompact hU' hU⟩
+
+/-- **Compact open subgroups are commensurable.** Each of `U` and `V` is open, so it has finite
+index in the other, which is compact. -/
+@[to_additive /-- **Compact open additive subgroups are commensurable.** Each of `U` and `V` is
+open, so it has finite index in the other, which is compact. -/]
+theorem Subgroup.Commensurable.of_isCompact_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
+    (hUo : IsOpen (U : Set G)) (hVc : IsCompact (V : Set G)) (hVo : IsOpen (V : Set G)) :
+    U.Commensurable V :=
+  ⟨isFiniteRelIndex_of_isOpen_of_isCompact hUo hVc, isFiniteRelIndex_of_isOpen_of_isCompact hVo hUc⟩
 
 open scoped Pointwise in
 /-- **A compact open subgroup is commensurated by every element.** Each conjugate `g U g⁻¹` is
@@ -223,3 +245,22 @@ theorem OpenNormalSubgroup.exists_le_map_subtype {H : Subgroup G} (hH : IsOpen (
   exact ⟨{ toSubgroup := K.normalCore, isOpen' := K.isOpen_normalCore hK }, K.normalCore_le⟩
 
 end NormalCore
+
+section Normalizer
+
+/-- **An overgroup of index prime to `ℓ`**: if `P` is an open subgroup of index prime to `ℓ` and
+`z` normalises `P`, there is an open subgroup `B` containing `P` and `z`, in which `P` is normal of
+index prime to `ℓ`, and whose index is prime to `ℓ`. -/
+theorem OpenSubgroup.exists_le_normal_mem_coprime_index {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (P : OpenSubgroup G) {ℓ : ℕ} (hcop : ℓ.Coprime P.toSubgroup.index)
+    {z : G} (hz : z ∈ Subgroup.normalizer (P : Set G)) :
+    ∃ B : OpenSubgroup G, P ≤ B ∧ (P.toSubgroup.subgroupOf B).Normal ∧ z ∈ B ∧
+      ℓ.Coprime (P.toSubgroup.subgroupOf B).index ∧ ℓ.Coprime B.toSubgroup.index := by
+  -- `B` is the normaliser of `P`
+  let B : OpenSubgroup G := ⟨_, Subgroup.isOpen_mono P.toSubgroup.le_normalizer P.isOpen⟩
+  have hcop' : ℓ.Coprime (P.toSubgroup.relIndex B * B.toSubgroup.index) := by
+    rwa [Subgroup.relIndex_mul_index Subgroup.le_normalizer]
+  exact ⟨B, Subgroup.le_normalizer, Subgroup.normal_in_normalizer, hz,
+    Nat.coprime_mul_iff_right.mp hcop'⟩
+
+end Normalizer

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import TauCeti.RingTheory.Localization.Away.Basic
 
 import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.Algebra.Regular.NatCast
@@ -78,6 +79,17 @@ theorem IsRegular.adicCompletion (hr : IsRegular r) :
   (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr
     ((isSMulRegular_algebraMap_iff (AdicCompletion (Ideal.span {r}) R)).mpr
       hr.left.isSMulRegular.adicCompletion)
+
+/-- Multiplication by `p` is injective on the `p`-adic completion of any subalgebra of
+`R[1/p]`. -/
+theorem Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway (p : ℕ)
+    (S : Subalgebra R (Localization.Away (p : R))) :
+    IsSMulRegular (AdicCompletion (Ideal.span {(p : S)}) S)
+      (p : AdicCompletion (Ideal.span {(p : S)}) S) := by
+  have h : IsRegular (p : S) :=
+    (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr
+      (Subalgebra.isSMulRegular_natCast_localizationAway p S)
+  simpa only [map_natCast] using h.adicCompletion.left.isSMulRegular
 
 /-- An element that is regular on `M ⧸ Iⁿ M` for every `n` is regular on the `I`-adic completion
 of `M`. -/

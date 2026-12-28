@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Groupoid.VertexGroup
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import TauCeti.CategoryTheory.Category.QuiverTotal
 import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -45,14 +46,19 @@ orbits of the action.
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.totalEquiv`: the arrows of `G ⋉ X` are `G × X`; this holds for
-  any monoid action.
+  any monoid action. In a pullback of `G ⋉ X`, an arrow is determined by its source, its target
+  and its label (`CategoryTheory.ActionCategory.inducedCategory_total_ext`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivAut`: the stabilizer of `x` is the
   automorphism group of `x`, compatibly with Mathlib's `ActionCategory.stabilizerIsoEnd`
   (`CategoryTheory.ActionCategory.toEnd_stabilizerMulEquivAut`), with transport along arrows
   (`CategoryTheory.ActionCategory.autMulEquivOfIso_stabilizerMulEquivAut`), and with fully faithful
   functors (`CategoryTheory.ActionCategory.stabilizerMulEquivAutOfFullyFaithful`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivAutInducedCategory`: in the pullback of the
-  action groupoid along a map `σ`, the automorphism group of `y` is the stabilizer of `σ y`.
+  action groupoid along a map `σ`, the automorphism group of `y` is the stabilizer of `σ y`; in
+  particular they have the same number of elements
+  (`CategoryTheory.ActionCategory.natCard_aut_inducedCategory`), and the arrows from `y` to `y'`
+  exist exactly when `σ y` and `σ y'` lie in one orbit
+  (`CategoryTheory.ActionCategory.nonempty_hom_inducedCategory_iff`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivVertexGroupMulOpposite`: the stabilizer is the
   opposite of the vertex group.
 * `CategoryTheory.ActionCategory.stabilizer_eq_bot_of_faithful`: if `G ⋉ X` has a faithful functor
@@ -133,6 +139,26 @@ theorem totalEquiv_symm_apply_hom_hom (p : M × X) :
 theorem eqToHom_hom {a b : ActionCategory M X} (h : a = b) : (eqToHom h).hom = (1 : M) := by
   subst h
   rfl
+
+/-- The label of a composite of total arrows is the product of the labels, the second arrow's
+label on the left. -/
+@[simp]
+theorem comp_hom_hom (a b : Quiver.Total (ActionCategory M X)) (h : a.right = b.left) :
+    (a.comp b h).hom.hom = b.hom.hom * a.hom.hom := by
+  rw [Quiver.Total.comp_def]
+  simp
+
+/-- An arrow of a pullback of `M ⋉ X`, the induced category along a map `F` to the objects, is
+determined by its source, its target and its label. -/
+theorem inducedCategory_total_ext {Y : Type*} {F : Y → ActionCategory M X}
+    {a b : Quiver.Total (InducedCategory (ActionCategory M X) F)} (hl : a.left = b.left)
+    (hr : a.right = b.right) (hh : a.hom.hom.hom = b.hom.hom.hom) : a = b := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨x', y', f'⟩ := b
+  obtain rfl : x = x' := hl
+  obtain rfl : y = y' := hr
+  congr 1
+  exact InducedCategory.hom_ext (Functor.Elements.hom_ext hh)
 
 end Arrows
 
@@ -258,6 +284,13 @@ theorem coe_stabilizerMulEquivAutInducedCategory_symm_apply {Y : Type*} (σ : Y 
     (e : Aut (C := InducedCategory (ActionCategory G X) fun y ↦ objEquiv G X (σ y)) y) :
     ((stabilizerMulEquivAutInducedCategory G σ y).symm e : G) = e.asIso.hom.hom.hom := (rfl)
 
+/-- In the pullback of the action groupoid along `σ`, the automorphism group of `y` has as many
+elements as the stabilizer of `σ y`. -/
+theorem natCard_aut_inducedCategory {Y : Type*} (σ : Y → X) (y : Y) :
+    Nat.card (Aut (C := InducedCategory (ActionCategory G X) fun y ↦ objEquiv G X (σ y)) y) =
+      Nat.card (stabilizer G (σ y)) :=
+  Nat.card_congr (stabilizerMulEquivAutInducedCategory G σ y).toEquiv.symm
+
 variable (G)
 
 /-- The stabilizer of `x` is the opposite of Mathlib's vertex group at the corresponding object.
@@ -330,6 +363,13 @@ section Orbits
 theorem nonempty_hom_iff {M : Type*} [Monoid M] [MulAction M X] {x y : X} :
     Nonempty (objEquiv M X x ⟶ objEquiv M X y) ↔ ∃ m : M, m • x = y :=
   ⟨fun ⟨f⟩ => ⟨f.hom, hom_smul f⟩, fun ⟨m, hm⟩ => ⟨Functor.Elements.homMk m hm⟩⟩
+
+/-- In the pullback of the action category along `σ : Y → X`, there is an arrow from `y` to `y'`
+exactly when some `m` carries `σ y` to `σ y'`. -/
+theorem nonempty_hom_inducedCategory_iff {M : Type*} [Monoid M] [MulAction M X] {Y : Type*}
+    {σ : Y → X} {y y' : InducedCategory (ActionCategory M X) fun y : Y ↦ objEquiv M X (σ y)} :
+    Nonempty (y ⟶ y') ↔ ∃ m : M, m • σ y = σ y' :=
+  InducedCategory.homEquiv.nonempty_congr.trans nonempty_hom_iff
 
 /-- Two objects of the action groupoid are isomorphic exactly when the corresponding points lie
 in the same orbit. -/

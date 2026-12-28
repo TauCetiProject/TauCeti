@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Reflexive
+public import TauCeti.Analysis.Normed.Lp.Dual.Family
 
 /-!
 # Reflexivity of `ℓᵖ`
 
-Over real or complex scalars, `ℓᵖ` is reflexive for `1 < p < ∞`
-(`lp.surjective_inclusionInDoubleDual`): its dual is `ℓ^q` for the conjugate exponent `q`, whose
-dual is in turn `ℓᵖ`, and the two scalar series pairings agree.
+Over real or complex scalars, an `ℓᵖ` sum of reflexive normed spaces is reflexive for
+`1 < p < ∞` (`lp.surjective_inclusionInDoubleDual`). The fibres may depend on the index,
+and the index type is arbitrary. Dependent sequence duality identifies a bidual element
+with an `ℓᵖ` family of fibre bidual elements, using `lp.strongDualEquiv`. Reflexivity supplies
+their preimages, whose norms agree coordinatewise, so they form an `ℓᵖ` family as well.
 
 On an infinite index type, `ℓ¹` is not reflexive
 (`lp.not_surjective_inclusionInDoubleDual_one`). Indeed `ℓ¹` is isometric to the dual of `c₀`,
@@ -62,21 +65,29 @@ theorem not_isShrinking_toSchauderBasis_unconditionalBasis_one :
       |>.surjective_inclusionInDoubleDual_of_isShrinking_of_isBoundedlyComplete h
         (isBoundedlyComplete_toSchauderBasis_unconditionalBasis _)
 
-/-- For `1 < p < ∞`, `ℓᵖ` is reflexive. -/
-theorem surjective_inclusionInDoubleDual {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp₁ : 1 < p) (hp : p ≠ ∞) :
-    Surjective (inclusionInDoubleDual 𝕜 (lp (fun _ : ι ↦ 𝕜) p)) := by
+/-- For `1 < p < ∞`, an arbitrary dependent ℓᵖ sum of reflexive normed spaces is
+reflexive. Neither completeness of the fibres nor countability of the index type
+needs to be assumed separately. -/
+theorem surjective_inclusionInDoubleDual {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp₁ : 1 < p) (hp : p ≠ ∞)
+    (hE : ∀ i, Surjective (inclusionInDoubleDual 𝕜 (E i))) :
+    Surjective (inclusionInDoubleDual 𝕜 (lp E p)) := by
   have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hq : p.conjExponent ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt _ p).2 hp₁).ne
-  let D := dualEquiv 𝕜 ι p.conjExponent p hp
-  let D' := dualEquiv 𝕜 ι p p.conjExponent hq
+  let D := strongDualEquiv 𝕜 E p.conjExponent p hp
+  let D' := strongDualEquiv 𝕜 (fun i ↦ StrongDual 𝕜 (E i)) p p.conjExponent hq
   intro Φ
-  -- The preimage of `Φ` is the element of `ℓᵖ` representing `Φ ∘ D` on `ℓ^q`.
-  set φ := Φ.comp D.toContinuousLinearEquiv.toContinuousLinearMap
-  refine ⟨D'.symm φ, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := D.surjective f
-  have h : Φ (D a) = D' (D'.symm φ) a := by
-    simp [φ]
-  rw [dual_def, h]
-  simp only [D, D', dualEquiv_apply, mul_comm]
+  let a := D'.symm (Φ.comp D.toContinuousLinearEquiv.toContinuousLinearMap)
+  choose x hx using fun i ↦ hE i (a i)
+  have hnorm (i : ι) : ‖x i‖ = ‖a i‖ := by
+    rw [← hx i]
+    exact ((inclusionInDoubleDualLi 𝕜 (E := E i)).norm_map (x i)).symm
+  let v : lp E p := ⟨x, a.memℓp.mono' fun i ↦ (hnorm i).le⟩
+  refine ⟨v, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  obtain ⟨b, rfl⟩ := D.surjective f
+  have hΦ : Φ (D b) = D' a b := by simp [a]
+  rw [dual_def, hΦ]
+  simp only [D, D', strongDualEquiv_apply, ← hx, dual_def, v, lp.coe_mk]
 
 end lp

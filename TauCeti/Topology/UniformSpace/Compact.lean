@@ -11,6 +11,7 @@ import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UniformSpace.Separation
 import Mathlib.Topology.UniformSpace.Compact
+import Mathlib.Topology.UniformSpace.OfCompactT2
 
 /-!
 # Compact sets in uniform spaces: separating maps, disjoint images and near retractions
@@ -48,6 +49,12 @@ If `X = A ∪ B` is covered by two closed sets with compact intersection, there 
 `A`, `B` into `B`, and the points near any point of `A` (of `B`) into `A` (into `B`)
 (`IsCompact.exists_mapsTo_mapsTo_forall_exists_nhds`). This is what excision for closed covers in
 Alexander–Spanier cohomology uses.
+
+## Neighbourhoods of the diagonal of a compact space
+
+On a compact R₁ space the neighbourhoods of the diagonal are the entourages of the uniformity
+`uniformSpaceOfCompactR1`, so every one contains the composite `D₁ ○ D₁` of a smaller one
+(`TauCeti.exists_mem_nhdsSet_diagonal_comp_subset`).
 -/
 
 public section
@@ -217,3 +224,17 @@ theorem IsCompact.exists_mapsTo_mapsTo_forall_exists_nhds {X : Type*} [UniformSp
       fun y hy ↦ hy.2.1, fun y hy ↦ by rw [hρW' hy.1]; exact hy.2.1,
       fun h ↦ ⟨h, (hV₀A h).mono_left fun _ hy ↦ hy.2.2⟩,
       fun h ↦ ⟨h, (hV₀B h).mono_left fun _ hy ↦ hy.2.2⟩⟩
+
+namespace TauCeti
+
+/-- On a compact R₁ space, every neighbourhood `D` of the diagonal contains the composite `D₁ ○ D₁`
+of a smaller one: the neighbourhoods of the diagonal are the entourages of
+`uniformSpaceOfCompactR1`. -/
+theorem exists_mem_nhdsSet_diagonal_comp_subset {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [R1Space X] {D : SetRel X X} (hD : D ∈ 𝓝ˢ (Set.diagonal X)) :
+    ∃ D₁ ∈ 𝓝ˢ (Set.diagonal X), SetRel.comp D₁ D₁ ⊆ D := by
+  let _ : UniformSpace X := uniformSpaceOfCompactR1
+  rw [nhdsSet_diagonal_eq_uniformity] at hD ⊢
+  exact comp_mem_uniformity_sets hD
+
+end TauCeti

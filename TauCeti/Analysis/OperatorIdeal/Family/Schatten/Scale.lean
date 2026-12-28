@@ -55,6 +55,9 @@ closed), so every Schatten class is a Banach space.
   compact.
 * `TauCeti.lowerSemicontinuous_schattenGauge`, `TauCeti.completeSpace_schattenClass`: lower
   semicontinuity and completeness.
+* `TauCeti.SchattenClass.tendsto_iff_tendsto_schattenGauge_sub`,
+  `TauCeti.SchattenClass.schattenGauge_le_of_tendsto`: limits in `S_p` are limits in the gauge
+  and keep uniform gauge bounds.
 
 ## References
 
@@ -203,6 +206,13 @@ theorem schattenOperatorGauge_apply (X : E →L[𝕜] F) :
 theorem schattenGauge_eq_zero_iff {X : E →L[𝕜] F} : schattenGauge p X = 0 ↔ X = 0 := by
   rw [← schattenOperatorGauge_apply, OperatorGauge.map_eq_zero_iff]
 
+/-- The extended Schatten gauge of a finite sum is at most the sum of the gauges. -/
+theorem schattenGauge_sum_le {ι : Type*} (s : Finset ι) (X : ι → E →L[𝕜] F) :
+    schattenGauge p (∑ i ∈ s, X i) ≤ ∑ i ∈ s, schattenGauge p (X i) := by
+  simpa only [schattenOperatorGauge_apply] using
+    Finset.le_sum_of_subadditive (schattenOperatorGauge p E F) (by simp)
+      (schattenGauge_add_le p) s X
+
 variable (E F) in
 /-- For a finite exponent, the extended Schatten operator gauge is the operator gauge of the
 Schatten family. -/
@@ -224,6 +234,23 @@ abbrev SchattenClass : Type _ :=
 theorem SchattenClass.enorm_eq_schattenGauge (A : SchattenClass 𝕜 p E F) :
     ‖A‖ₑ = schattenGauge p A.toContinuousLinearMap :=
   OperatorGauge.Carrier.enorm_eq_gauge A
+
+/-- **Convergence in `S_p`.** A net in `S_p` converges to `B` exactly when the underlying
+operators converge to `B` in the extended Schatten gauge. -/
+theorem SchattenClass.tendsto_iff_tendsto_schattenGauge_sub {α : Type*} {l : Filter α}
+    {f : α → SchattenClass 𝕜 p E F} {B : SchattenClass 𝕜 p E F} :
+    Tendsto f l (𝓝 B) ↔ Tendsto (fun a ↦
+      schattenGauge p ((f a).toContinuousLinearMap - B.toContinuousLinearMap)) l (𝓝 0) := by
+  simp only [tendsto_iff_eNorm_sub_tendsto_zero, SchattenClass.enorm_eq_schattenGauge,
+    OperatorGauge.Carrier.toContinuousLinearMap_sub]
+
+/-- A limit in `S_p` of operators of gauge at most `c` has gauge at most `c`. -/
+theorem SchattenClass.schattenGauge_le_of_tendsto {α : Type*} {l : Filter α} [l.NeBot]
+    {f : α → SchattenClass 𝕜 p E F} {B : SchattenClass 𝕜 p E F} (hf : Tendsto f l (𝓝 B))
+    {c : ℝ≥0∞} (hc : ∀ a, schattenGauge p (f a).toContinuousLinearMap ≤ c) :
+    schattenGauge p B.toContinuousLinearMap ≤ c := by
+  simp only [← SchattenClass.enorm_eq_schattenGauge] at hc ⊢
+  exact le_of_tendsto' hf.eNorm hc
 
 /-- For a finite exponent, an operator lies in `S_p` exactly when the `p`-th powers of its
 approximation numbers are summable. -/

@@ -293,7 +293,7 @@ of `p` are dense. -/
 theorem dense_setOf_exists_mul_natCast_pow_eq_toIntervalRing (hρ : ρ₁ ≤ ρ₂) :
     Dense {x : B | ∃ (n : ℕ) (a : A),
       x * (p : B) ^ n = toIntervalRing p hv hϖ hϖ' hρ₁ hρ₂ hρ a} := by
-  apply Dense.mono _ (Completion.denseRange_coe (α := B₀))
+  apply Dense.mono _ (Completion.denseRange_coe (X := B₀))
   rintro _ ⟨x, rfl⟩
   exact exists_coe_mul_natCast_pow_eq_toIntervalRing p hv hϖ hϖ' hρ₁ hρ₂ hρ x
 

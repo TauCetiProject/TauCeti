@@ -267,7 +267,7 @@ private theorem action_vadd {ι : Type*} {P : ι → Type*} [∀ i, AddTorsor (P
     (hA : ∀ i γ (D : P i), A ⟨i, γ +ᵥ D⟩ = PeriodGroup.area ω c γ + A ⟨i, D⟩) (i : ι)
     (γ : PeriodGroup ω c) (D : P i) :
     A ⟨i, γ +ᵥ D⟩ = A ⟨i, D⟩ - (-PeriodGroup.area ω c) γ := by
-  rw [hA, AddMonoidHom.neg_apply, sub_neg_eq_add, add_comm]
+  rw [hA, neg_apply, sub_neg_eq_add, add_comm]
 
 variable (hker : c.ker ≤ ω.ker)
   {ι₀ : Type*} [Finite ι₀] {P₀ : ι₀ → Type*} [∀ k, AddTorsor (PeriodGroup ω c) (P₀ k)]

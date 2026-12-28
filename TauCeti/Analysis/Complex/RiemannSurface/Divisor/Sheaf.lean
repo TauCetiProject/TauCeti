@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # The sheaf `𝒪_D` of a divisor on a Riemann surface
@@ -534,9 +535,8 @@ one-dimensional complex vector space. -/
 @[simp]
 theorem finrank_divisorSheaf_zero [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [ConnectedSpace X] :
     Module.finrank ℂ ((divisorSheaf (0 : WeilDivisor X)).obj.obj (op ⊤)) = 1 :=
-  (((sheafToPresheaf _ _).mapIso (divisorSheafZeroIso X)).app
-    (op ⊤)).toLinearEquiv.finrank_eq.trans
-      (holomorphicStructureSheafModules.finrank_globalSections 𝓘(ℂ) X)
+  (Topology.finrank_obj_top_eq_of_iso (divisorSheafZeroIso X)).trans
+    (holomorphicStructureSheafModules.finrank_globalSections 𝓘(ℂ) X)
 
 end Zero
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import TauCeti.Analysis.Calculus.FDeriv.NormalSegment
+import TauCeti.Analysis.Calculus.FDeriv.Normal.Segment
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
 
 /-!

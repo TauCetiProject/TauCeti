@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Divisor sheaves of linearly equivalent divisors
@@ -287,8 +288,7 @@ theorem finrank_divisorSheaf_globalSections_eq_of_linearlyEquivalent {D E : Weil
     (h : (MeromorphicFunction.orderSystem X).LinearlyEquivalent D E) :
     Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) =
       Module.finrank ℂ ((divisorSheaf E).obj.obj (op ⊤)) :=
-  (((sheafToPresheaf _ _).mapIso (divisorSheafIsoOfLinearlyEquivalent h)).app
-    (op ⊤)).toLinearEquiv.finrank_eq
+  Topology.finrank_obj_top_eq_of_iso (divisorSheafIsoOfLinearlyEquivalent h)
 
 end Sheaf
 

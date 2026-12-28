@@ -33,6 +33,9 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
   that of the Euclidean ball of the same radius.
 * `EuclideanSpace.measurePreserving_consEquivL`: splitting off the first coordinate identifies the
   volume of `ℝⁿ⁺¹` with the product of the volumes of `ℝ` and `ℝⁿ`.
+* `EuclideanSpace.quasiMeasurePreserving_toLp_mul`: scaling the coordinates by nonzero factors is
+  quasi-measure-preserving.
+* `EuclideanSpace.ae_forall_apply_ne_zero`: almost every point has no vanishing coordinate.
 * `TauCeti.measurePreserving_euclideanPlaneEquivProd`: the coordinates of the Euclidean plane
   identify its volume with the product of Lebesgue measures on `ℝ × ℝ`.
 * `TauCeti.measurePreserving_euclideanSpaceEquivProd`: splitting off the `i`-th coordinate,
@@ -127,6 +130,28 @@ theorem measurePreserving_consEquivL (n : ℕ) : MeasurePreserving (consEquivL �
   convert ((PiLp.volume_preserving_toLp (Fin (n + 1))).comp hcons).comp h using 1
   ext z i
   refine Fin.cases ?_ (fun j => ?_) i <;> simp
+
+/-- Scaling each coordinate of `EuclideanSpace ℝ ι` by a nonzero factor is quasi-measure-preserving
+for the volume: it is the linear map of a diagonal matrix with nonzero determinant. -/
+theorem quasiMeasurePreserving_toLp_mul {c : ι → ℝ} (hc : ∀ i, c i ≠ 0) :
+    QuasiMeasurePreserving (fun ξ : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ c i * ξ i)
+      volume volume := by
+  classical
+  have hdiag := Measure.LinearMap.quasiMeasurePreserving volume (Matrix.diagonal c).mulVecLin
+    (by
+      rw [Matrix.det_mulVecLin, Matrix.det_diagonal]
+      exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hc i)
+  convert (PiLp.volume_preserving_toLp ι).quasiMeasurePreserving.comp
+    (hdiag.comp (PiLp.volume_preserving_ofLp ι).quasiMeasurePreserving) using 1
+  ext ξ i
+  simp [Matrix.mulVec_diagonal]
+
+/-- Almost every point of `EuclideanSpace ℝ ι` has no vanishing coordinate: the coordinate
+hyperplanes are null. -/
+theorem ae_forall_apply_ne_zero : ∀ᵐ ξ : EuclideanSpace ℝ ι, ∀ i, ξ i ≠ 0 :=
+  ae_all_iff.2 fun i ↦
+    (PiLp.volume_preserving_ofLp ι).quasiMeasurePreserving.ae (p := fun x ↦ x i ≠ 0)
+      (by simpa only [volume_pi] using Measure.ae_eval_ne (fun _ ↦ volume) i 0)
 
 end EuclideanSpace
 

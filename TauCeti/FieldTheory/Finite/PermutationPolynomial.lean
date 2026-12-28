@@ -9,10 +9,14 @@ public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.Basic.Complex.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.FieldTheory.Finite.PowerSums
 import TauCeti.Algebra.CharP.PowerSum
 import TauCeti.Algebra.Polynomial.Div
+import TauCeti.Analysis.Fourier.FiniteAbelian.UniformDistance
 
 /-!
 # Permutation polynomials of a finite field
@@ -21,7 +25,9 @@ Let `K` be a finite field with `q` elements and characteristic `p`. The polynomi
 vanishes on `K`, so a polynomial `f` and its remainder modulo `X ^ q - X` define the same map
 `K → K`. The sum `∑ c, g(c)` is minus the coefficient of `X ^ (q - 1)` in the remainder of `g`.
 With the power sum criterion `TauCeti.FiniteField.injective_iff_sum_pow` for injectivity, this
-gives Hermite's criterion for permutation polynomials.
+gives Hermite's criterion for permutation polynomials. Fourier analysis on the additive group gives
+a second criterion, by the sums `∑ c, ψ (f(c))` over the nontrivial additive characters `ψ`; it
+holds over every finite ring.
 
 ## Main statements
 
@@ -40,12 +46,15 @@ gives Hermite's criterion for permutation polynomials.
   `q - 1`.
 * `Polynomial.not_isPermutationPolynomial_of_natDegree_dvd_card_sub_one`: a polynomial whose
   degree `d > 1` divides `q - 1` is not a permutation polynomial.
+* `Polynomial.isPermutationPolynomial_iff_sum_addChar`: over a finite ring, `f` is a permutation
+  polynomial exactly when `∑ c, ψ (f(c)) = 0` for every nontrivial additive character
+  `ψ : R → ℂ`.
 
 ## References
 
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
   Applications 20, Cambridge University Press, 1997: Lemma 7.2, p. 348; Theorem 7.4 and
-  Corollary 7.5, p. 349; Theorem 7.6, p. 350.
+  Corollary 7.5, p. 349; Theorems 7.6 and 7.7, p. 350.
 -/
 
 public section
@@ -203,5 +212,14 @@ theorem not_isPermutationPolynomial_of_natDegree_dvd_card_sub_one {f : K[X]}
   exact pow_ne_zero t (ne_zero_of_natDegree_gt hd) hS
 
 end Finite
+
+/-- **The criterion by additive characters**: over a finite ring `R`, in particular over a finite
+field, `f` is a permutation polynomial exactly when `∑ c, ψ (f(c)) = 0` for every nontrivial
+additive character `ψ : R → ℂ` (Lidl and Niederreiter, Theorem 7.7). -/
+theorem isPermutationPolynomial_iff_sum_addChar {R : Type*} [Ring R] [Finite R] {f : R[X]} :
+    IsPermutationPolynomial f ↔ ∀ ψ : AddChar R ℂ, ψ ≠ 1 → ∑ᶠ c, ψ (f.eval c) = 0 := by
+  have := Fintype.ofFinite R
+  simp only [isPermutationPolynomial_iff, finsum_eq_sum_of_fintype]
+  exact TauCeti.bijective_iff_forall_sum_addChar_eq_zero _
 
 end Polynomial

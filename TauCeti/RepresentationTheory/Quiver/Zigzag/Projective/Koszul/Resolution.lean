@@ -307,7 +307,7 @@ private theorem exists_zigzagKoszulDifferential_eq_mul (v : V)
     (arrow G ((G.mem_neighborSet v j).1 j.property)) (by
       have h' : σ (ofArrow (arrow G ((G.mem_neighborSet v j).1 j.property))) *
           σ (vertexIdempotent k (vertex G v)) = 0 := congrArg Subtype.val h
-      rwa [← map_mul, ofArrow_mul_vertexIdempotent] at h')
+      rwa [← map_mul, ofArrow_mul_vertexIdempotent_self] at h')
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one k ht
   refine ⟨Pi.single (j : V) (φ.smulRight z), ?_⟩
   rw [coe_zigzagKoszulDifferential_apply, Finset.sum_eq_single j]

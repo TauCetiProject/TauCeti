@@ -254,9 +254,9 @@ theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → �
     projectiveLineFan.divisorClass a = projectiveLineFan.divisorClass b ↔
       a projectiveLinePositiveRay + a projectiveLineNegativeRay =
         b projectiveLinePositiveRay + b projectiveLineNegativeRay := by
-  rw [Fan.divisorClass_eq_divisorClass_iff]
+  rw [divisorClass_eq_divisorClass_iff]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ ?_⟩
-  · simp only [hu, Pi.add_apply, Fan.characterDivisor_apply,
+  · simp only [hu, Pi.add_apply, characterDivisor_apply,
       primitiveGenerator_projectiveLinePositiveRay, primitiveGenerator_projectiveLineNegativeRay,
       map_neg]
     omega
@@ -264,7 +264,7 @@ theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → �
       Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0, funext fun rho ↦ ?_⟩
     rcases projectiveLineFan_ray_eq_or rho with rfl | rfl
     · simp
-    · simp only [Pi.add_apply, Fan.characterDivisor_apply,
+    · simp only [Pi.add_apply, characterDivisor_apply,
         primitiveGenerator_projectiveLineNegativeRay, map_neg, AddMonoidHom.smul_apply,
         Pi.evalAddMonoidHom_apply, Pi.one_apply, smul_eq_mul, mul_one]
       omega
@@ -284,17 +284,17 @@ theorem finrank_classGroup_projectiveLineFan :
 invariant divisor. -/
 noncomputable def projectiveLineFanClassGroupAddEquivInt : projectiveLineFan.ClassGroup ≃+ ℤ :=
   AddEquiv.ofBijective
-    (Fan.ClassGroup.lift
+    (ClassGroup.lift (v := Fan.Ray.primitiveGenerator)
       (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
         LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) fun u ↦ by
-      simp [Fan.characterDivisor_apply, primitiveGenerator_projectiveLinePositiveRay,
+      simp [primitiveGenerator_projectiveLinePositiveRay,
         primitiveGenerator_projectiveLineNegativeRay]).toAddMonoidHom
     ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      obtain ⟨a, rfl⟩ := Fan.divisorClass_surjective x
+      obtain ⟨a, rfl⟩ := divisorClass_surjective x
       rw [← map_zero projectiveLineFan.divisorClass, divisorClass_projectiveLineFan_eq_iff]
-      simpa [Fan.ClassGroup.lift_divisorClass] using hx,
+      simpa using hx,
     fun d ↦ ⟨projectiveLineFan.divisorClass (Pi.single projectiveLinePositiveRay d), by
-      simp [Fan.ClassGroup.lift_divisorClass, projectiveLinePositiveRay_ne_negativeRay.symm]⟩⟩
+      simp [projectiveLinePositiveRay_ne_negativeRay.symm]⟩⟩
 
 /-- `projectiveLineFanClassGroupAddEquivInt` sends the class of an invariant divisor to its degree
 `a₊ + a₋`. -/
@@ -302,7 +302,7 @@ noncomputable def projectiveLineFanClassGroupAddEquivInt : projectiveLineFan.Cla
 theorem projectiveLineFanClassGroupAddEquivInt_divisorClass (a : projectiveLineFan.Ray → ℤ) :
     projectiveLineFanClassGroupAddEquivInt (projectiveLineFan.divisorClass a) =
       a projectiveLinePositiveRay + a projectiveLineNegativeRay :=
-  Fan.ClassGroup.lift_divisorClass
+  ClassGroup.lift_divisorClass
     (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
       LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) _ a
 

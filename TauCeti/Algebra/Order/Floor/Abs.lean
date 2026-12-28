@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Ring
-import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Lattice
 
 /-!
 # Floors and absolute values
@@ -22,6 +22,8 @@ estimate known at integer orders is interpolated to the real order `a`.
 * `Int.natAbs_floor_add_one_le_natCeil_abs`: `|⌊a⌋ + 1| ≤ ⌈|a|⌉₊` when `Int.fract a ≠ 0`.
 * `Int.abs_floor_sub_floor_sub_lt`: `|(⌊b⌋ - ⌊a⌋) - (b - a)| < 1`, for any `a` and `b`.
 * `Int.abs_floor_sub_floor_le_one`: `|⌊b⌋ - ⌊a⌋| ≤ 1` when `|b - a| ≤ 1`.
+* `Int.abs_le_abs_floor_add_ite`: the endpoint of the unit cell `[⌊a⌋, ⌊a⌋ + 1]` farther from
+  zero dominates `a` in absolute value.
 * `Int.abs_floor_mul_natCast_le`: for `w ∈ [-1, 1]` and a natural number `n`,
   `|⌊w * n⌋| ≤ n`.
 * `Int.abs_floor_mul_natCast_div_natCast_sub_le`: for `0 < n`, `⌊w * n⌋ / n` is within `1 / n`
@@ -77,6 +79,20 @@ theorem abs_floor_sub_floor_le_one {a b : R} (h : |b - a| ≤ 1) : |⌊b⌋ - �
     exact floor_mono (sub_le_iff_le_add'.1 h₁)
   exact abs_le.2 ⟨by omega, by omega⟩
 
+/-- The endpoint of the unit cell `[⌊a⌋, ⌊a⌋ + 1]` farther from zero, `⌊a⌋ + 1` when
+`0 ≤ ⌊a⌋` and `⌊a⌋` otherwise, dominates `a` in absolute value. -/
+theorem abs_le_abs_floor_add_ite (a : R) :
+    |a| ≤ |((⌊a⌋ + if 0 ≤ ⌊a⌋ then 1 else 0 : ℤ) : R)| := by
+  split_ifs with h
+  · have h0 : (0 : R) ≤ ⌊a⌋ := by exact_mod_cast h
+    push_cast
+    rw [abs_of_nonneg (h0.trans (floor_le a)), abs_of_nonneg (add_nonneg h0 zero_le_one)]
+    exact (lt_floor_add_one a).le
+  · have h0 : (⌊a⌋ : R) + 1 ≤ 0 := by exact_mod_cast (show ⌊a⌋ + 1 ≤ 0 by omega)
+    have h0' : (⌊a⌋ : R) < 0 := by exact_mod_cast (show ⌊a⌋ < 0 by omega)
+    rw [add_zero, abs_of_neg ((lt_floor_add_one a).trans_le h0), abs_of_neg h0']
+    exact neg_le_neg (floor_le a)
+
 /-- In an ordered ring with a floor, for `w ∈ [-1, 1]` and a natural number `n`, the integer
 `⌊w * n⌋` lies in `[-n, n]`. -/
 theorem abs_floor_mul_natCast_le {w : R} (hw : w ∈ Set.Icc (-1 : R) 1) (n : ℕ) :
@@ -94,12 +110,8 @@ theorem abs_floor_mul_natCast_le {w : R} (hw : w ∈ Set.Icc (-1 : R) 1) (n : �
 theorem abs_floor_mul_natCast_div_natCast_sub_le {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] [FloorRing K] (w : K) {n : ℕ} (hn : 0 < n) :
     |(⌊w * n⌋ : K) / n - w| ≤ 1 / n := by
-  have hP : (0 : K) < n := by exact_mod_cast hn
-  have hfl := floor_le (w * n)
-  have hlt := lt_floor_add_one (w * n)
-  have heq : (⌊w * n⌋ : K) / n - w = ((⌊w * n⌋ : K) - w * n) / n := by
-    rw [sub_div, mul_div_cancel_right₀ _ hP.ne']
-  rw [heq, abs_div, abs_of_pos hP, div_le_div_iff_of_pos_right hP, abs_le]
-  constructor <;> linarith
+  simpa only [zero_add, sub_zero, one_div, div_inv_eq_mul, inv_mul_eq_div, abs_inv, Nat.abs_cast]
+    using TauCeti.abs_add_mul_floor_sub_div_sub_le 0
+      (one_div_ne_zero (Nat.cast_ne_zero.2 hn.ne')) w
 
 end Int

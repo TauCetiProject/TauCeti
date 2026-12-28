@@ -294,7 +294,7 @@ private theorem prod_encodeIdeal_le_absNorm {I : Ideal (𝓞 F)} (hI : I ≠ ⊥
   gcongr with Q hQ
   have hQ0 : Q ≠ ⊥ := ne_zero_of_mem_normalizedFactors (Multiset.mem_toFinset.mp hQ)
   exact Nat.le_of_dvd (Nat.pos_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hQ0))
-    (by simpa [absNormUnder] using Int.absNorm_under_dvd_absNorm Q)
+    (by simpa [absNormUnder] using Ideal.absNorm_dvd_absNorm_of_liesOver _ Q)
 
 /-
 Recovery: the multiplicity of a prime `P` in `I` is the `absNormUnder P`-adic

@@ -113,7 +113,7 @@ theorem not_injective_contRepRingRes_units_int [Subsingleton H] (φ : H →ₜ* 
     (continuous_of_discreteTopology) fun h => ?_
   have := congr(($h (-1 : ℤˣ) : k))
   simp only [RingHom.toMonoidHom_eq_coe, Units.map_neg, map_one, Units.val_neg, Units.val_one,
-    MonoidHom.one_apply] at this
+    one_apply] at this
   exact hk (neg_one_eq_one_iff.mp this)
 
 end TauCeti

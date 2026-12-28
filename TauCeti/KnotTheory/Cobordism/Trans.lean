@@ -743,9 +743,7 @@ private instance : Orientable ((𝓡 1).prod 𝓘(ℝ)) (Stack S₁ S₂) := by
   -- Both are read off the overlap, by the inclusion into the lower part and by the transition.
   exact (map_orientationAt_eq_of_comp_eventuallyEq (isLocalDiffeomorph_proj_inl S₁ S₂)
     (isLocalDiffeomorph_proj_inr S₁ S₂) (isOrientationPreservingAt_restrict o₁ _ ⟨x, hx⟩)
-    (ho ⟨x, hx⟩) ((isLocalDiffeomorph_subtype_val _).mdifferentiableAt (NeZero.ne ∞))
-    ((isLocalDiffeomorph_transition S₁ S₂ _).mdifferentiableAt (NeZero.ne ∞))
-    (.of_eq (proj_inr_comp_transition S₁ S₂).symm) :)
+    (ho ⟨x, hx⟩) (.of_eq (proj_inr_comp_transition S₁ S₂).symm) :)
 
 /-! ### The composite -/
 

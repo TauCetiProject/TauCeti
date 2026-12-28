@@ -178,13 +178,6 @@ theorem dualityMap0_zmod_bijective_of_isPrimitiveRoot
     Function.Bijective (dualityMap0 H (ZMod n) (ZMod n)) :=
   dualityMap0_zmod_bijective_of_addEquiv htriv (h2ZModEquiv hζ φ htriv)
 
-/-- `H¹(H, ℤ/n)` is finite for a topological group `H` isomorphic to `G_K`, when the local field
-`K` contains a primitive `n`th root of unity. -/
-private theorem finite_H1_zmod [ContinuousSMul H (ZMod n)] : Finite (H1 H (ZMod n)) := by
-  have : NeZero (n : K) := ⟨hζ.neZero'.out⟩
-  exact Finite.of_equiv _ ((cohomFpLinearEquiv n ((absoluteGaloisGroupRestrictEquiv K).trans φ)
-    1).toAddEquiv.trans (cohomFpAddEquivH1 n H htriv)).toEquiv
-
 variable (A : Type*) [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
   [DistribMulAction H A] [Finite A] (hA : ∀ a : A, n • a = 0)
   (hAtriv : ∀ (h : H) (a : A), h • a = a)
@@ -214,7 +207,7 @@ theorem dualityMap1_bijective_of_isPrimitiveRoot
     (_ : ContinuousSMul H (ZMod n) := continuousSMul_of_forall_smul_eq_self htriv)
     (_ : ContinuousSMul H A := continuousSMul_of_forall_smul_eq_self hAtriv) :
     Function.Bijective (dualityMap1 H A (ZMod n)) :=
-  have := finite_H1_zmod hζ φ htriv
+  have := finite_H1_of_isPrimitiveRoot_of_natCard_dvd K hζ φ (ZMod n) (by simp) htriv
   dualityMap1_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)

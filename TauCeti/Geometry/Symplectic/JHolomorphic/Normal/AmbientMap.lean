@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
-import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
 /-!
@@ -39,7 +38,8 @@ on normal sections `ν` of `f` differentiable at the point considered.
   (`TauCeti.SmoothEmbedding.normalClass_cauchyRiemannLinearization_eq_of_lift`). At a solution of
   the Cauchy–Riemann equation the linearization is natural under the `C²` target map `Ψ`, which
   intertwines the structures read in the charts
-  (`TauCeti.cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero`).
+  (`TauCeti.cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`,
+  from `TauCeti.cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero`).
 * Together these give the statement for the normal Cauchy–Riemann operators on the complex normal
   bundles (`TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_normalMap`).
 
@@ -196,35 +196,17 @@ private theorem cauchyRiemannLinearization_fderiv_normalChartLift (hn : n ≠ 0)
       mfderiv I' I'' v (f x) (f.normalChartLinearization hn j J ν x w) := by
   set z₀ := extChartAt I x x
   set u := writtenInExtChartAt I I' x f
-  set Ψ := writtenInExtChartAt I' I'' (f x) v
   have huz₀ : u z₀ = extChartAt I' (f x) (f x) :=
     writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
-  have hΨ : ContDiffAt ℝ 2 Ψ (u z₀) := contDiffAt_writtenInExtChartAt_of_contMDiff hv x
-  -- `dΨ` intertwines the structures read in the charts at `f x` and `v (f x)`.
-  have hJK : ∀ᶠ y in 𝓝 (u z₀), (fderiv ℝ Ψ y).comp (J.inChart (f x) y) =
-      (K.inChart (v (f x)) (Ψ y)).comp (fderiv ℝ Ψ y) := by
-    rw [huz₀]
-    filter_upwards [eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hvJ] with y hy
-    exact ContinuousLinearMap.ext fun w ↦ fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero hy w
-  have hJ : DifferentiableAt ℝ (J.inChart (f x)) (u z₀) := by
-    rw [huz₀]
-    exact ((J.contDiffOn_inChart (f x)).contDiffAt
-      (extChartAt_target_mem_nhds (f x))).differentiableAt (by simp)
-  have hK : DifferentiableAt ℝ (K.inChart (v (f x))) (Ψ (u z₀)) := by
-    have hΨc : Ψ (extChartAt I' (f x) (f x)) = extChartAt I'' (v (f x)) (v (f x)) :=
-      writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source (f x))
-    rw [huz₀, hΨc]
-    exact ((K.contDiffOn_inChart (v (f x))).contDiffAt
-      (extChartAt_target_mem_nhds (v (f x)))).differentiableAt (by simp)
-  have hcomp := cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
-    (j.inChart x z₀) (J.inChart (f x)) (K.inChart (v (f x))) u (f.normalChartLift hn ν x) Ψ z₀
+  have hcomp := cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero
+    (hv (f x)) hvJ (j.inChart x z₀) huz₀
     ((f.contMDiff x).mdifferentiableAt hn).differentiableAt_writtenInExtChartAt hξ
-    hΨ hJ hK hJK (eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hf).self_of_nhds
+    (eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hf).self_of_nhds
   have hlin : f.normalChartLinearization hn j J ν x =
       cauchyRiemannLinearization (j.inChart x z₀) (J.inChart (f x)) u
         (f.normalChartLift hn ν x) z₀ :=
     normalChartLinearization_def ν x
-  have hdv : fderiv ℝ Ψ (u z₀) = mfderiv I' I'' v (f x) := by
+  have hdv : fderiv ℝ (writtenInExtChartAt I' I'' (f x) v) (u z₀) = mfderiv I' I'' v (f x) := by
     rw [huz₀]
     exact ((hv (f x)).mdifferentiableAt two_ne_zero).fderiv_writtenInExtChartAt
   rw [cauchyRiemannLinearization_writtenInExtChartAt_comp h, hcomp,

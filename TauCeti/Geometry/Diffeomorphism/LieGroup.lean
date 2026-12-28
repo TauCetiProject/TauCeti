@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Diffeomorphism.Inversion
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 
 /-!
 # Evaluation on the diffeomorphism group of a compact Lie group

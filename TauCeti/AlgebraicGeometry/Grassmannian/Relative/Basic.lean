@@ -11,6 +11,10 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 
+import TauCeti.AlgebraicGeometry.Gluing.Relative
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
+
 /-!
 # The Grassmannian of a quasi-coherent sheaf over an arbitrary base
 
@@ -57,8 +61,14 @@ over arbitrary `X`-schemes are not treated here.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianChartMap_comp`: the comparison morphisms compose.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianι_fromSpec`: over an affine open `U`,
   the relative Grassmannian is `G(k, Γ(E, U))` over `Spec Γ(X, U)`.
+* `AlgebraicGeometry.Scheme.Modules.opensRange_grassmannianι`: the part over an affine open `U` is
+  the inverse image of `U`.
 * `AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianι_eq_top`: the parts over the
   affine opens cover the relative Grassmannian.
+* `AlgebraicGeometry.Scheme.Hom.grassmannian_hom_ext_of_affinePairs`: for `f : Y ⟶ X`, it
+  suffices to test equality on the parts over affine opens of `Y` mapping into affine opens of `X`.
+  `AlgebraicGeometry.Scheme.Hom.grassmannian_hom_ext_of_affineTriples` is the analogue for two
+  composable morphisms.
 * `AlgebraicGeometry.Scheme.Modules.grassmannian_hom_ext`: morphisms out of the relative
   Grassmannian are determined by their restrictions to the parts over the affine opens.
 * `AlgebraicGeometry.Scheme.Modules.isIso_grassmannianι_top`: over an affine scheme `X`, the part
@@ -341,6 +351,13 @@ instance isOpenImmersion_grassmannianι (U : X.affineOpens) :
   MorphismProperty.of_isPullback (P := @IsOpenImmersion) (isPullback_grassmannianι E k U)
     inferInstance
 
+/-- The part of the relative Grassmannian over an affine open `U` is the inverse image of `U` under
+the structure morphism. -/
+theorem opensRange_grassmannianι (U : X.affineOpens) :
+    (grassmannianι E k U).opensRange = grassmannianToBase E k ⁻¹ᵁ U.val := by
+  rw [← U.val.opensRange_ι,
+    Scheme.preimage_opensRange_of_isPullback (isPullback_grassmannianι E k U)]
+
 /-- The parts of the relative Grassmannian over the affine opens cover it. -/
 theorem iSup_opensRange_grassmannianι_eq_top :
     ⨆ U : X.affineOpens, (grassmannianι E k U).opensRange = ⊤ :=
@@ -418,3 +435,28 @@ instance isIso_grassmannianι_top [IsAffine X] :
   exact (isPullback_grassmannianι_fromSpec E k ⟨⊤, isAffineOpen_top X⟩).isIso_snd_of_isIso
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- For a morphism `f : Y ⟶ X`, two maps out of the relative Grassmannian over `Y` agree
+if they agree on the charts over affine opens `V` contained in the preimage of some affine
+open `U` of `X`. -/
+theorem grassmannian_hom_ext_of_affinePairs {X Y : Scheme.{u}} (f : Y ⟶ X)
+    {F : Y.Modules} [F.IsQuasicoherent] {d : ℕ}
+    {Z : Scheme.{u}} {a b : F.grassmannian d ⟶ Z}
+    (h : ∀ (V : Y.affineOpens) (U : X.affineOpens), V.val ≤ f ⁻¹ᵁ U.val →
+      F.grassmannianι d V ≫ a = F.grassmannianι d V ≫ b) : a = b :=
+  (Modules.grassmannianGluingData F d).hom_ext_of_affinePairs f h
+
+/-- For morphisms `h : T ⟶ Y` and `f : Y ⟶ X`, two maps out of the relative Grassmannian over `T`
+agree if they agree on the charts over affine opens `V'` contained in the preimage of some affine
+open `V` of `Y`, which is itself contained in the preimage of some affine open `U` of `X`. -/
+theorem grassmannian_hom_ext_of_affineTriples {T X Y : Scheme.{u}} (h : T ⟶ Y) (f : Y ⟶ X)
+    {F : T.Modules} [F.IsQuasicoherent] {d : ℕ} {Z : Scheme.{u}} {a b : F.grassmannian d ⟶ Z}
+    (hab : ∀ (V' : T.affineOpens) (V : Y.affineOpens) (U : X.affineOpens),
+      V'.val ≤ h ⁻¹ᵁ V.val → V.val ≤ f ⁻¹ᵁ U.val →
+        F.grassmannianι d V' ≫ a = F.grassmannianι d V' ≫ b) : a = b :=
+  (Modules.grassmannianGluingData F d).hom_ext_of_isOpenCover (h.isOpenCover_affineTriple f)
+    fun p ↦ hab _ _ _ p.property.1 p.property.2
+
+end AlgebraicGeometry.Scheme.Hom

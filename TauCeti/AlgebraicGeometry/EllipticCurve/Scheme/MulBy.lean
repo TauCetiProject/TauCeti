@@ -16,12 +16,13 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Multiplication by an integer on the projective Weierstrass model
@@ -43,9 +44,9 @@ is dominant, and its pullback of rational functions `[n]^* : K(E) ⟶ K(E)`
 identification `projModelFunctionFieldEquiv` of `K(E)` with `W.toAffine.FunctionField`. This
 identifies the extension of function fields induced by the scheme `[n]` with the one whose degree
 `n²` is computed from the equations (`TauCeti.Isogeny.degree_mulByIntIsogenyOfNeZero`), so
-`[K(E) : [n]^* K(E)] = n²`. Over a field `[n]` is also flat, being a dominant morphism to a curve
-smooth over the field. For a finite flat dominant morphism of integral schemes the rank at every
-point is the degree of the function-field extension
+`[K(E) : [n]^* K(E)] = n²`. Over a field `[n]` is also flat, being a dominant morphism from an
+integral scheme to a curve smooth over the field. For a finite flat dominant morphism of integral
+schemes the rank at every point is the degree of the function-field extension
 (`AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`), so together with
 the finiteness of `[n]` these compute the rank of `[n]` over a field as `n²`: the fibre of `[n]`
 over every point is the spectrum of an algebra of dimension `n²` over its residue field.
@@ -123,8 +124,8 @@ noncomputable def projModelMulBy (n : ℤ) : W.projModel ⟶ W.projModel :=
 `Spec R`, to `x ^ n`. -/
 @[reassoc (attr := simp)]
 theorem comp_projModelMulBy {Z : Over (Spec (.of R))} (x : Z ⟶ Over.mk W.projModelOver)
-    (n : ℤ) : x.left ≫ W.projModelMulBy n = (x ^ n).left := by
-  rw [projModelMulBy, ← Over.comp_left, GrpObj.comp_zpow, Category.comp_id]
+    (n : ℤ) : x.left ≫ W.projModelMulBy n = (x ^ n).left :=
+  x.left_comp_zpow_left n
 
 /-- Multiplication by `n` lies over `Spec R`. -/
 @[reassoc (attr := simp)]
@@ -376,10 +377,7 @@ theorem projModelPoint_projModelMulBy_of_zsmul_eq_zero [DecidableEq L] {x y : L}
       Spec.map (CommRingCat.ofHom g) ≫ W.projModelZero := by
   rw [← projModelPointsEquiv_symm_some_projModelBaseChange W g h, Category.assoc,
     projModelPointsEquiv_symm_projModelBaseChange_projModelMulBy, hn,
-    ← projModelZero_projModelBaseChange]
-  congr 2
-  exact congrArg Subtype.val
-    ((Equiv.symm_apply_eq _).mpr (projModelPointsEquiv_projModelZero _).symm)
+    projModelPointsEquiv_symm_zero, projModelZero_projModelBaseChange]
 
 end FieldPoints
 
@@ -565,7 +563,7 @@ theorem projModelFunctionFieldEquiv_mulByFunctionFieldPullback (n : ℤ) [NeZero
   simp
 
 /-- Over a field, multiplication by a nonzero integer on the projective Weierstrass model is
-flat, as is every dominant morphism to a curve smooth over a field. -/
+flat, as is every dominant morphism from an integral scheme to a curve smooth over a field. -/
 instance flat_projModelMulBy (n : ℤ) [NeZero n] : Flat (W.projModelMulBy n) :=
   (W.projModelMulBy n).flat_of_isDominant_of_smooth W.projModelOver
 

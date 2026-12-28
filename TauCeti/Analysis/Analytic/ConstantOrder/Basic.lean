@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Analysis.Analytic.Constructions
 public import TauCeti.Analysis.Analytic.IntervalIntegral
 import TauCeti.Analysis.Analytic.Hadamard
+import TauCeti.Analysis.Analytic.Order
 
 /-!
 # Constant order of vanishing in a distinguished variable
@@ -234,7 +235,7 @@ theorem AnalyticAt.eventually_analyticOrderAt_eq_natCast_iff {G : E × 𝕜 → 
     have hGx₀ := h.self_of_nhds
     rw [nhds_prod_eq] at hGu
     rw [analyticOrderAt_congr (g := (· - y₀) ^ m • fun y ↦ u (x₀, y)) hGu.curry.self_of_nhds,
-      analyticOrderAt_smul (by fun_prop) hux, analyticOrderAt_centeredMonomial] at hGx₀
+      TauCeti.analyticOrderAt_sub_pow_smul m hux] at hGx₀
     have h0 : analyticOrderAt (fun y ↦ u (x₀, y)) y₀ = 0 := by
       refine nonpos_iff_eq_zero.1 ((ENat.add_le_add_iff_left (ENat.natCast_ne_top m)).1 ?_)
       rw [add_zero, hGx₀]

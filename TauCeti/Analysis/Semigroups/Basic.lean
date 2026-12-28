@@ -14,7 +14,7 @@ public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 
 This file contains the foundational C₀-semigroup structures, the nonnegative-time API
 (`map_zero`, `map_add`, `continuousAt_zero`, and their pointwise/tendsto forms),
-the `realOperator` real-time shim,
+the `realOperator` real-time extension and its rebasing law `realOperator_apply_eq_sub_apply`,
 operator-norm local boundedness, and strong continuity within the nonnegative half-line.
 
 ## References
@@ -194,6 +194,12 @@ theorem realOperator_add_apply (S : StronglyContinuousSemigroup X) (s t : ℝ) (
     (ht : 0 ≤ t) (x : X) : S.realOperator (s + t) x = S.realOperator s (S.realOperator t x) := by
   rw [S.realOperator_add s t hs ht, ContinuousLinearMap.comp_apply]
 
+/-- Rebase a real-time orbit at an earlier nonnegative time. -/
+theorem realOperator_apply_eq_sub_apply (S : StronglyContinuousSemigroup X)
+    {s t : ℝ} (hs : 0 ≤ s) (ht : s ≤ t) (x : X) :
+    S.realOperator t x = S.realOperator (t - s) (S.realOperator s x) := by
+  rw [← S.realOperator_add_apply (t - s) s (sub_nonneg.mpr ht) hs, sub_add_cancel]
+
 /-- Submultiplicativity of the real-time operator norm at nonnegative times: the semigroup law
 `S.realOperator (s + t) = S.realOperator s ∘ S.realOperator t` bounds the norm of the composite
 by the product of the norms. -/
@@ -245,6 +251,13 @@ theorem toStronglyContinuousSemigroup_apply (S : ContractionSemigroup X) (t : �
     S.toStronglyContinuousSemigroup t = S t :=
   rfl
 
+/-- A contraction semigroup's real-time orbit evaluates at the nonnegative part of the time.
+This is an explicit rewrite: keeping `realOperator` folded in simp allows orbit derivative
+lemmas to match. -/
+theorem toStronglyContinuousSemigroup_realOperator_apply (S : ContractionSemigroup X)
+    (t : ℝ) (x : X) : S.toStronglyContinuousSemigroup.realOperator t x = S t.toNNReal x := by
+  rw [StronglyContinuousSemigroup.realOperator_def, toStronglyContinuousSemigroup_apply]
+
 end ContractionSemigroup
 
 /-! ## Basic Properties -/
@@ -295,7 +308,8 @@ private theorem StronglyContinuousSemigroup.norm_realOperator_apply_le_pow_mul_o
         push_cast [Nat.succ_eq_add_one] at ht_ub; linarith
       calc ‖S.realOperator t x‖
           = ‖S.realOperator δ (S.realOperator (t - δ) x)‖ := by
-            rw [← S.realOperator_add_apply δ (t - δ) hδ_pos.le htd_nn, add_sub_cancel]
+            rw [S.realOperator_apply_eq_sub_apply htd_nn (sub_le_self _ hδ_pos.le) x,
+              sub_sub_cancel]
         _ ≤ ‖S.realOperator δ‖ * ‖S.realOperator (t - δ) x‖ :=
             ContinuousLinearMap.le_opNorm _ _
         _ ≤ L * (L ^ k * B) := by
@@ -328,17 +342,16 @@ private theorem StronglyContinuousSemigroup.exists_norm_realOperator_apply_le_on
   rintro ⟨t, ht0, ht1⟩
   exact S.norm_realOperator_apply_le_pow_mul_of_near_zero x hδ_pos h_near N t ht0 (by linarith)
 
-/-- Right continuity of the real-time orbit at a nonnegative time `t₀`, from strong continuity at
-`0` and the semigroup law `S (t₀ + (t - t₀)) = S t₀ ∘ S (t - t₀)`. -/
+/-- Right continuity of the real-time orbit at a nonnegative time `t₀` follows by applying
+strong continuity at zero to the orbit of `S t₀ x`. -/
 private theorem StronglyContinuousSemigroup.realOperator_continuousWithinAt_Ici
     (S : StronglyContinuousSemigroup X) (x : X) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) :
     ContinuousWithinAt (fun t => S.realOperator t x) (Set.Ici t₀) t₀ := by
-  have h : ContinuousAt (fun t => S.realOperator t₀ (S.realOperator (t - t₀) x)) t₀ :=
-    (S.realOperator t₀).continuous.continuousAt.comp
-      ((S.realOperator_continuousAt_zero x).comp_of_eq (continuous_sub_right t₀).continuousAt
-        (sub_self t₀))
+  have h : ContinuousAt (fun t => S.realOperator (t - t₀) (S.realOperator t₀ x)) t₀ :=
+    (S.realOperator_continuousAt_zero (S.realOperator t₀ x)).comp_of_eq
+      (continuous_sub_right t₀).continuousAt (sub_self t₀)
   refine (h.continuousWithinAt.congr (fun t (ht : t₀ ≤ t) => ?_) ?_)
-  · rw [← S.realOperator_add_apply t₀ (t - t₀) ht₀ (sub_nonneg.mpr ht), add_sub_cancel]
+  · rw [S.realOperator_apply_eq_sub_apply ht₀ ht x]
   · rw [sub_self, S.realOperator_zero_apply]
 
 /-- Left continuity of the real-time orbit at `t₀` within `[0, t₀]`, given a positive bound `C`
@@ -355,7 +368,8 @@ private theorem StronglyContinuousSemigroup.realOperator_continuousWithinAt_Icc
   refine ⟨δ, hδ_pos, fun t ⟨ht0, htt₀⟩ ht_dist => ?_⟩
   have h_diff : S.realOperator t x - S.realOperator t₀ x =
       S.realOperator t (x - S.realOperator (t₀ - t) x) := by
-    rw [map_sub, ← S.realOperator_add_apply t (t₀ - t) ht0 (sub_nonneg.mpr htt₀), add_sub_cancel]
+    rw [map_sub, S.realOperator_apply_eq_sub_apply (sub_nonneg.mpr htt₀) (sub_le_self _ ht0) x,
+      sub_sub_cancel]
   rw [dist_eq_norm, h_diff]
   calc ‖S.realOperator t (x - S.realOperator (t₀ - t) x)‖
       ≤ ‖S.realOperator t‖ * ‖x - S.realOperator (t₀ - t) x‖ := (S.realOperator t).le_opNorm _

@@ -314,7 +314,7 @@ private theorem coe_cyclicTwoH2ToH0_dualityMap1_mk [DiscreteTopology G] [Fintype
   have hcoc := (mem_Z1_iff.mp a.property).2 g g
   rw [hgg, ha1] at hcoc
   simp only [AddMonoidHom.flip_apply, InternalHom.evalPairing_apply, ha1, map_zero,
-    AddMonoidHom.zero_apply, zero_add, InternalHom.toAddMonoidHom_smul, homAction_apply,
+    zero_apply, zero_add, InternalHom.toAddMonoidHom_smul, homAction_apply,
     inv_eq_of_mul_eq_one_right hgg, eq_neg_of_add_eq_zero_left hcoc.symm, map_neg, hgN, neg_neg]
 
 private theorem dualityMap1_injective_of_discrete [DiscreteTopology G]
@@ -341,7 +341,7 @@ private theorem dualityMap1_injective_of_discrete [DiscreteTopology G]
       rw [AddMonoidHom.mem_ker, normHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
       ext m
       simp only [InternalHom.toAddMonoidHom_add, InternalHom.toAddMonoidHom_smul,
-        InternalHom.toAddMonoidHom_zero, AddMonoidHom.add_apply, AddMonoidHom.zero_apply,
+        InternalHom.toAddMonoidHom_zero, add_apply, zero_apply,
         homAction_apply, inv_eq_of_mul_eq_one_right hgg, hN g hg1]
       have hgm : ψ (g • m) = ψ m := by
         have hmk : (QuotientAddGroup.mk (g • m - m) : M ⧸ (diffHom M g).range) = 0 :=
@@ -351,7 +351,7 @@ private theorem dualityMap1_injective_of_discrete [DiscreteTopology G]
       rw [hgm, add_neg_cancel]
     let b := z1OfMemKerNorm hg1 hguniq hgg ⟨InternalHom.of G ψ, hψker⟩
     have heval := coe_cyclicTwoH2ToH0_dualityMap1_mk hg1 hguniq hgg hzpow (hN g hg1) a b
-    rw [hx, AddMonoidHom.zero_apply, map_zero, AddSubgroup.coe_zero,
+    rw [hx, zero_apply, map_zero, AddSubgroup.coe_zero,
       z1OfMemKerNorm_val_gen] at heval
     exact hf ((AddEquiv.map_eq_zero_iff e.symm).mp heval.symm)
 

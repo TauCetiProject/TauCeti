@@ -125,12 +125,6 @@ theorem coe_toIsometryMatrices_basis_change {κ : Type*} [Fintype κ] [Decidable
   rw [coe_toIsometryMatrices_apply, coe_toIsometryMatrices_apply,
     basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
 
-/-- The determinant of a unit of the submonoid of matrices preserving a Gram matrix is a unit. -/
-private theorem isUnit_det_coe_units (b : Basis ι ℤ L)
-    (u : (isometryMatrices (L.gramMatrix b))ˣ) :
-    IsUnit ((u : isometryMatrices (L.gramMatrix b)) : Matrix ι ι ℤ).det :=
-  isUnit_isometryMatrices_iff.mp u.isUnit
-
 /-- The automorphism of the carrier represented in a basis `b` by a matrix of unit determinant
 preserving the Gram matrix of `b` preserves the integral form. -/
 private theorem integralForm_toLinearEquiv (b : Basis ι ℤ L) {X : Matrix ι ι ℤ}
@@ -149,7 +143,7 @@ isometry acting on the carrier by the matrix in `b`. -/
 noncomputable def toUnitsIsometryMatrices (b : Basis ι ℤ L) :
     Isometry L L ≃* (isometryMatrices (L.gramMatrix b))ˣ where
   toFun := (toIsometryMatrices b).toHomUnits
-  invFun u := ofCarrierEquiv (Matrix.toLinearEquiv b _ (isUnit_det_coe_units b u))
+  invFun u := ofCarrierEquiv (Matrix.toLinearEquiv b _ (isUnit_isometryMatrices_iff.mp u.isUnit))
     (integralForm_toLinearEquiv b (u : isometryMatrices (L.gramMatrix b)).property _)
   left_inv e := carrierEquiv_injective <| LinearEquiv.ext fun x ↦ by
     rw [carrierEquiv_ofCarrierEquiv, Matrix.toLinearEquiv_apply, MonoidHom.coe_toHomUnits,

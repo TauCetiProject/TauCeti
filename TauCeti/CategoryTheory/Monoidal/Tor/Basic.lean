@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Tor
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import Mathlib.CategoryTheory.Abelian.Exact
@@ -34,7 +36,7 @@ sequence with `P₁` and `P₀` projective. Then
 
 Symmetrically, `Tor'₁(M, X)`, for Mathlib's `CategoryTheory.Tor'` deriving the first variable, is
 the kernel of `S.f ▷ X : P₁ ⊗ X ⟶ P₀ ⊗ X`
-(`CategoryTheory.ShortComplex.ShortExact.tor'OneIsoKernel`).
+(`CategoryTheory.ShortComplex.ShortExact.tor'OneIsoKernel`), with the same naturality.
 
 Over a principal ideal domain the boundaries and cycles of a complex of free modules are free, so
 the homology `Hⱼ` has the presentation `0 ⟶ Bⱼ ⟶ Zⱼ ⟶ Hⱼ ⟶ 0`. This identifies the `Tor₁` terms
@@ -52,7 +54,12 @@ every `X ⊗ P`. In particular every `Torₙ(X, Y)` vanishes when `X` does
 
 Through a projective resolution `P` of `Y`, the map `Torₙ(f, Y)` is the map induced on the
 homology of `X ⊗ P` by `f ▷ P`
-(`CategoryTheory.ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom`).
+(`CategoryTheory.ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom`). So `Torₙ(-, Y)` is
+the homology of `P` with coefficients (`HomologicalComplex.homologyCoefficients`), as a functor
+(`CategoryTheory.ProjectiveResolution.torFlipIsoHomologyCoefficients`).
+
+`Torₙ(X, -)` is additive, and `R`-linear when the tensor product is `R`-linear, as a left derived
+functor of `X ⊗ -`.
 
 When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`
 preserves colimits of shape `J` (`CategoryTheory.preservesColimitsOfShape_Tor_flip_obj`), and in
@@ -132,6 +139,14 @@ lemma Tor_map_app_comp_torOneIsoKernel_hom {X Y : C} (f : X ⟶ Y) :
         kernel.map (X ◁ S.f) (Y ◁ S.f) (f ▷ S.X₁) (f ▷ S.X₂) (whisker_exchange f S.f) :=
   hS.leftDerived_app_comp_leftDerivedOneIsoKernel_hom _ ((tensoringLeft C).map f)
 
+/-- The identification of `Tor'₁(M, X)` with the kernel of `S.f ▷ X` is natural in `X`. -/
+@[reassoc]
+lemma Tor'_obj_map_comp_tor'OneIsoKernel_hom {X Y : C} (f : X ⟶ Y) :
+    ((Tor' C 1).obj S.X₃).map f ≫ (hS.tor'OneIsoKernel Y).hom =
+      (hS.tor'OneIsoKernel X).hom ≫
+        kernel.map (S.f ▷ X) (S.f ▷ Y) (S.X₁ ◁ f) (S.X₂ ◁ f) (whisker_exchange S.f f).symm :=
+  hS.leftDerived_app_comp_leftDerivedOneIsoKernel_hom _ ((tensoringRight C).map f)
+
 variable {hS} (hS' : S'.ShortExact) [Projective S'.X₁] [Projective S'.X₂]
 
 /-- The identification of `Tor₁(X, M)` with the kernel of `X ◁ S.f` is natural in maps of
@@ -142,6 +157,16 @@ lemma Tor_obj_map_comp_torOneIsoKernel_hom (X : C) (φ : S ⟶ S') :
       (hS.torOneIsoKernel X).hom ≫
         kernel.map (X ◁ S.f) (X ◁ S'.f) (X ◁ φ.τ₁) (X ◁ φ.τ₂)
           (by simp only [← whiskerLeft_comp, φ.comm₁₂]) :=
+  leftDerived_map_comp_leftDerivedOneIsoKernel_hom _ hS' φ
+
+/-- The identification of `Tor'₁(M, X)` with the kernel of `S.f ▷ X` is natural in maps of
+projective presentations. -/
+@[reassoc]
+lemma Tor'_map_app_comp_tor'OneIsoKernel_hom (X : C) (φ : S ⟶ S') :
+    ((Tor' C 1).map φ.τ₃).app X ≫ (hS'.tor'OneIsoKernel X).hom =
+      (hS.tor'OneIsoKernel X).hom ≫
+        kernel.map (S.f ▷ X) (S'.f ▷ X) (φ.τ₁ ▷ X) (φ.τ₂ ▷ X)
+          (by simp only [← comp_whiskerRight, φ.comm₁₂]) :=
   leftDerived_map_comp_leftDerivedOneIsoKernel_hom _ hS' φ
 
 end ShortComplex.ShortExact
@@ -169,6 +194,13 @@ lemma isZero_Tor_of_isZero_left {X : C} (hX : IsZero X) (Y : C) (n : ℕ) :
 /-- `Tor` is additive in its second variable, the one that is derived. -/
 instance (X : C) (n : ℕ) : ((Tor C n).obj X).Additive :=
   inferInstanceAs (((tensoringLeft C).obj X).leftDerived n).Additive
+
+/-- `Tor` is `R`-linear in its second variable, the one that is derived, when the tensor product is
+`R`-linear (for instance in `ModuleCat R` over a commutative ring `R`): `Torₙ(X, -)` is a left
+derived functor of the `R`-linear functor `X ⊗ -`. -/
+instance (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] (X : C) (n : ℕ) :
+    ((Tor C n).obj X).Linear R :=
+  inferInstanceAs ((((tensoringLeft C).obj X).leftDerived n).Linear R)
 
 /-- `Tor'` is additive in its second variable, the one that is not derived. -/
 instance (X : C) (n : ℕ) : ((Tor' C n).obj X).Additive where
@@ -202,11 +234,41 @@ lemma ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom {X₁ X₂ Y :
   -- `(Tor C n).map f` is by definition `NatTrans.leftDerived ((tensoringLeft C).map f) n`.
   P.leftDerived_app_comp_isoLeftDerivedObj_hom ((tensoringLeft C).map f) n
 
-/-- The functor sending `X` to the complex `X ⊗ P` for a projective resolution `P` of `Y`. -/
-private def tensorResolutionFunctor {Y : C} (P : ProjectiveResolution Y) :
-    C ⥤ ChainComplex C ℕ where
-  obj X := (((tensoringLeft C).obj X).mapHomologicalComplex _).obj P.complex
-  map f := (NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) _).app P.complex
+/-- **`Tor` is homology with coefficients.** For a projective resolution `P` of `Y`, the functor
+`Torₙ(-, Y)` is `X ↦ Hₙ(X ⊗ P)`. -/
+noncomputable def ProjectiveResolution.torFlipIsoHomologyCoefficients {Y : C}
+    (P : ProjectiveResolution Y) (n : ℕ) :
+    (Tor C n).flip.obj Y ≅ P.complex.homologyCoefficients n :=
+  NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦
+    -- `((Tor C n).flip.obj Y).map f` is `((Tor C n).map f).app Y`, and the image of `f` under
+    -- `P.complex.homologyCoefficients n` is the map induced on homology by `f ▷ P`, both by
+    -- definition
+    P.Tor_map_app_comp_isoLeftDerivedObj_hom f n
+
+/-- At `X`, `torFlipIsoHomologyCoefficients` is the computation of `Torₙ(X, Y) = Lₙ(X ⊗ -)(Y)` by
+the resolution `P`. -/
+@[simp]
+lemma ProjectiveResolution.torFlipIsoHomologyCoefficients_hom_app {Y : C}
+    (P : ProjectiveResolution Y) (n : ℕ) (X : C) :
+    (P.torFlipIsoHomologyCoefficients n).hom.app X =
+      (P.isoLeftDerivedObj ((tensoringLeft C).obj X) n).hom :=
+  (rfl)
+
+/-- At `X`, the inverse of `torFlipIsoHomologyCoefficients` is the inverse of the computation of
+`Torₙ(X, Y) = Lₙ(X ⊗ -)(Y)` by the resolution `P`. -/
+@[simp]
+lemma ProjectiveResolution.torFlipIsoHomologyCoefficients_inv_app {Y : C}
+    (P : ProjectiveResolution Y) (n : ℕ) (X : C) :
+    (P.torFlipIsoHomologyCoefficients n).inv.app X =
+      (P.isoLeftDerivedObj ((tensoringLeft C).obj X) n).inv :=
+  (rfl)
+
+/-- `Torₙ(X, Y)` vanishes exactly when the homology in degree `n` of a projective resolution of `Y`
+with coefficients in `X` does. -/
+lemma ProjectiveResolution.isZero_Tor_iff {Y : C} (P : ProjectiveResolution Y) (X : C) (n : ℕ) :
+    IsZero (((Tor C n).obj X).obj Y) ↔ IsZero ((P.complex.homologyCoefficients n).obj X) :=
+  -- `((Tor C n).flip.obj Y).obj X` is `((Tor C n).obj X).obj Y` by definition
+  ((P.torFlipIsoHomologyCoefficients n).app X).isZero_iff
 
 /-- When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`
 preserves colimits of shape `J`: it is the homology of `X ⊗ P` for a projective resolution `P` of
@@ -215,17 +277,12 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
     [HasExactColimitsOfShape J C] [∀ Z : C, PreservesColimitsOfShape J (tensorRight Z)] (Y : C)
     (n : ℕ) : PreservesColimitsOfShape J ((Tor C n).flip.obj Y) := by
   let P := projectiveResolution Y
-  have : PreservesColimitsOfShape J (tensorResolutionFunctor P) :=
+  have : PreservesColimitsOfShape J P.complex.tensorCoefficients :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
+      -- evaluating the functor `X ↦ X ⊗ P` in degree `k` gives `tensorRight (P.complex.X k)`, by
+      -- definition
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
-  let e : (Tor C n).flip.obj Y ≅
-      tensorResolutionFunctor P ⋙ HomologicalComplex.homologyFunctor C _ n :=
-    NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦
-      -- `((Tor C n).flip.obj Y).map f` is `((Tor C n).map f).app Y`, and the image of `f` under
-      -- `tensorResolutionFunctor P ⋙ homologyFunctor` is the map induced on homology by `f ▷ P`,
-      -- both by definition
-      P.Tor_map_app_comp_isoLeftDerivedObj_hom f n
-  exact preservesColimitsOfShape_of_natIso e.symm
+  exact preservesColimitsOfShape_of_natIso (P.torFlipIsoHomologyCoefficients n).symm
 
 /-- If colimits of shape `J` are exact and preserved by tensoring on the right, and `Torₙ(-, Y)`
 vanishes on every term of a diagram `F : J ⥤ C`, then it vanishes on the colimit of `F`. -/

@@ -172,6 +172,11 @@ theorem meyersCoefficient_eq_radialCoefficient :
       radialCoefficient (meyersEigenvalue n μ) (1 - meyersEigenvalue n μ) :=
   (rfl)
 
+/-- Meyers' coefficient is a symmetric matrix at every point. -/
+theorem isSymm_meyersCoefficient (x : EuclideanSpace ℝ (Fin (n + 2))) :
+    (meyersCoefficient μ x).IsSymm :=
+  isSymm_radialCoefficient x
+
 /-- The bilinear form of Meyers' coefficient: with `κ = μ (μ + n) / (n + 1)`,
 `ηᵀ a(x) ξ = κ ⟪η, ξ⟫ + (1 - κ) ⟪η, x⟫ ⟪x, ξ⟫ / ‖x‖²`. -/
 theorem dotProduct_meyersCoefficient_mulVec (x η ξ : EuclideanSpace ℝ (Fin (n + 2))) :

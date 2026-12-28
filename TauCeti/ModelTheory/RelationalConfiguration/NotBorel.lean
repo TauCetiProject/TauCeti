@@ -73,9 +73,9 @@ theorem exists_mem_linearOrderClass_not_isoSetoid_bfEquivSetoid {β : Ordinal.{0
   -- the two well-orders are countable and infinite, so they are carried by `ℕ`
   have hcode (δ : Ordinal.{0}) (hδ : 0 < δ) (hδω : δ < ω) :
       Nonempty ((ω ^ (1 + β) * δ).ToType ≃ ℕ) :=
-    nonempty_toType_equiv_of_omega0_le_of_lt_omega_one
-      ((left_le_opow ω hpos).trans (le_mul_left _ hδ))
-      (isPrincipal_mul_omega 1 hω (hδω.trans omega0_lt_omega_one))
+    nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one.2
+      ⟨(left_le_opow ω hpos).trans (le_mul_left _ hδ),
+        isPrincipal_mul_omega 1 hω (hδω.trans omega0_lt_omega_one)⟩
   obtain ⟨e₁⟩ := hcode 1 zero_lt_one one_lt_omega0
   obtain ⟨e₂⟩ := hcode 2 zero_lt_two (natCast_lt_omega0 2)
   refine ⟨e₁.encodeVia, e₁.encodeVia_mem_linearOrderClass, e₂.encodeVia,

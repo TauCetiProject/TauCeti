@@ -242,7 +242,8 @@ private lemma exists_offset_of_primeFactors_subset (hp : 0 < p)
     ∃ j : ℕ, j < p ∧ (p : ℤ) ∣ b - a * j := by
   have hgcd : Int.gcd a p = 1 :=
     Int.isCoprime_iff_gcd_eq_one.mp (isCoprime_of_primeFactors_subset hp hpN ha)
-  obtain ⟨r, hr0, hrlt, hr⟩ := Int.exists_nonneg_lt_and_dvd_mul_sub a b p hp hgcd
+  obtain ⟨r, hr0, hrlt, hr⟩ :=
+    Int.exists_nonneg_lt_and_dvd_mul_sub a b p hp (by rw [hgcd]; exact one_dvd _)
   refine ⟨r.toNat, ?_, ?_⟩
   · omega
   · rw [Int.toNat_of_nonneg hr0]

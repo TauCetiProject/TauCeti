@@ -585,7 +585,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer MeasureTheory
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Puncture → ℝ → M → ℝ}
 
 /-- **Curvature of a datum plus a far-away translated plane datum.** Let `K` be a perturbation

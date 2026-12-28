@@ -25,7 +25,10 @@ read as a linear functional rather than as an alternating map of one argument
 `α.inChartAt c = L ∘ pr₂ ∘ ψ ∘ α ∘ φ⁻¹`,
 
 where `L` is the linear isometry `ContinuousAlternatingMap.ofSubsingletonLIE` and `α` stands for
-its section `M → T*M` (`TauCeti.SmoothForm.eqOn_inChartAt_ofSubsingletonLIE_comp`). So the
+its section `M → T*M` (`TauCeti.SmoothForm.eqOn_inChartAt_ofSubsingletonLIE_comp`). Hence
+one-forms `α_p` whose sections depend jointly continuously on a parameter `p` and the base point
+have jointly continuous coordinate expressions
+(`TauCeti.SmoothForm.continuousOn_inChartAt_of_continuous_degreeOneEquiv`). Likewise, the
 coordinate derivatives of a one-form are those of the fibre component of its section in the
 charts of `T*M`, the coordinate derivatives that define the weak Whitney topology on smooth maps
 `M → T*M` (`ContMDiffMap.manifoldWeakWhitneyTopology`). Consequently, if the sections of smooth
@@ -90,6 +93,32 @@ theorem eqOn_inChartAt_ofSubsingletonLIE_comp (α : SmoothForm I M ℝ 1)
       (extChartAt I z₀.proj).target := fun z hz ↦ by
   rw [inChartAt_eq_ofSubsingleton_extChartAt_snd α z₀ hz]
   simp only [Function.comp_apply, hf, ContinuousAlternatingMap.ofSubsingletonLIE_apply]
+
+/-- **One-forms with jointly continuous cotangent sections have jointly continuous coordinate
+expressions.** Let `θ_p`, for `p` in a topological space, be smooth one-forms whose sections
+`(p, x) ↦ θ_p x` of the cotangent bundle are jointly continuous. Then their coordinate expressions
+`(p, z) ↦ (θ_p).inChartAt c z` are jointly continuous on the target of the extended chart at `c`:
+they are the fibre coordinates of the sections in a chart of the cotangent bundle. -/
+theorem continuousOn_inChartAt_of_continuous_degreeOneEquiv {P : Type*} [TopologicalSpace P]
+    {θ : P → SmoothForm I M ℝ 1}
+    (hθ : Continuous fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q.2 (degreeOneEquiv (θ q.1) q.2))
+    (c : M) :
+    ContinuousOn (fun q : P × E ↦ RoughForm.inChartAt (θ q.1).val c q.2)
+      (univ ×ˢ (extChartAt I c).target) := by
+  let z₀ : CotangentBundle I M := TotalSpace.mk' (E →L[ℝ] ℝ) c 0
+  -- The sections, read through the inverse chart of `M` at `c`.
+  have hsec : ContinuousOn (fun q : P × E ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ((extChartAt I c).symm q.2)
+      (degreeOneEquiv (θ q.1) ((extChartAt I c).symm q.2))) (univ ×ˢ (extChartAt I c).target) :=
+    hθ.comp_continuousOn (continuousOn_fst.prodMk ((continuousOn_extChartAt_symm c).comp
+      continuousOn_snd fun q (hq : q ∈ univ ×ˢ (extChartAt I c).target) ↦ hq.2))
+  refine ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ)
+    (0 : Fin 1)).continuous.comp_continuousOn ((continuousOn_extChartAt z₀).comp hsec
+      fun q hq ↦ CotangentBundle.mk'_mem_extChartAt_source z₀
+        ((extChartAt I c).map_target hq.2) _).snd).congr fun q hq ↦ ?_
+  rw [Function.comp_apply, ContinuousAlternatingMap.ofSubsingletonLIE_apply]
+  exact inChartAt_eq_ofSubsingleton_extChartAt_snd (θ q.1) z₀ hq.2
 
 end Chart
 

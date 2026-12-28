@@ -24,9 +24,13 @@ product basis `ProjectiveTensor.basis b b'`, whose coordinates we write `ℓ`.
 These are the data from which the Sobolev spaces of sections of `V ⊠ W` over `M × N` are read
 (`TauCeti.sectionChartReading`): the product function is supported in the base set of the product
 trivialization
-(`Bundle.Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor`); if `ρ = 1` on
-the support of `ψ` read through `e`, and `χ = 1` on that of `φ` read through `e'`, then the
-product function is `1` on the support of the product cutoff read through the product chart
+(`Bundle.Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor`), and so is the
+product cutoff read through the product chart when `ψ` and `φ` are read inside the base sets
+(`Bundle.Trivialization.symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor`),
+as is the source of the product chart when those of `e` and `e'` are
+(`Bundle.Trivialization.prodEuclidean_source_subset_baseSet_externalTensor`);
+if `ρ = 1` on the support of `ψ` read through `e`, and `χ = 1` on that of `φ` read through `e'`,
+then the product function is `1` on the support of the product cutoff read through the product chart
 (`ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one`); and products of cutoffs whose
 pullbacks add up to `1` on the factors add up to `1` on `M × N`
 (`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`).
@@ -40,6 +44,9 @@ factor by factor:
 * the cut-off frame coefficient of `σ` for the product data is the product of the cut-off frame
   coefficients of `s` and `u`
   (`Bundle.Trivialization.cutoffFrameCoeff_externalTensor_apply_of_eq_tmul`);
+* dually, the cut-off frame section of the product data at a pure tensor `v ⊗ w` of model vectors
+  is the tensor product of the cut-off frame sections of the factors at `v` and `w`
+  (`Bundle.Trivialization.cutoffFrameSection_externalTensor_apply`);
 * consequently the chart reading `θ · ((ρ ⊠ χ) ℓ((t ⊠ t') σ) ∘ c⁻¹)` of `σ` in the product
   chart `c` with the product cutoff `θ` is the tensor product of the chart readings of `s` and
   `u`, composed with the identification `EuclideanSpace.finAddEquivProd` of `ℝⁿ⁺ᵐ` with `ℝⁿ × ℝᵐ`
@@ -92,6 +99,39 @@ theorem tsupport_prodEuclideanMul_subset_baseSet_externalTensor (hρ : tsupport 
   rw [baseSet_externalTensor]
   exact (ContMDiffMap.tsupport_prodEuclideanMul_subset ρ χ).trans (prod_mono hρ hχ)
 
+omit [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [∀ y, Module ℝ (W y)] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace m)] [ChartedSpace (CoordinateSpace n) M]
+  [ChartedSpace (CoordinateSpace m) N] in
+/-- A product cutoff `ψ ⊠ φ` of cutoffs whose supports lie, read through the charts `e` and `e'`, in
+the base sets of `t` and `t'` has support in the base set of `t ⊠ t'`, read through the product
+chart. -/
+theorem symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : OpenPartialHomeomorph N (CoordinateSpace m)} {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : e.symm '' tsupport ψ ⊆ t.baseSet)
+    (hφ : e'.symm '' tsupport φ ⊆ t'.baseSet) :
+    (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ φ) ⊆
+      (t.externalTensor ℂ t').baseSet := by
+  rintro _ ⟨z, hz, rfl⟩
+  have h := OpenPartialHomeomorph.tsupport_prodEuclideanCutoff_subset ψ φ hz
+  rw [baseSet_externalTensor, OpenPartialHomeomorph.prodEuclidean_symm_apply]
+  exact ⟨hψ ⟨_, h.1, rfl⟩, hφ ⟨_, h.2, rfl⟩⟩
+
+omit [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [∀ y, Module ℝ (W y)] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace m)] [ChartedSpace (CoordinateSpace n) M]
+  [ChartedSpace (CoordinateSpace m) N] in
+/-- The source of a product chart lies in the base set of `t ⊠ t'` when the sources of the factor
+charts lie in the base sets of `t` and `t'`. -/
+theorem prodEuclidean_source_subset_baseSet_externalTensor
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : OpenPartialHomeomorph N (CoordinateSpace m)} (hE : e.source ⊆ t.baseSet)
+    (hE' : e'.source ⊆ t'.baseSet) :
+    (e.prodEuclidean e').source ⊆ (t.externalTensor ℂ t').baseSet := by
+  rw [OpenPartialHomeomorph.prodEuclidean_source, baseSet_externalTensor]
+  exact prod_mono hE hE'
+
 variable [VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)
     𝓘(ℝ, CoordinateSpace (n + m))]
@@ -122,6 +162,33 @@ theorem cutoffFrameCoeff_externalTensor_apply_of_eq_tmul (hρ : tsupport ρ ⊆ 
     rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
     · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (hρ h')]
     · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (hχ h')]
+
+/-- **Cut-off frame sections of a product frame.** At a pure tensor `v ⊗ w` of model vectors, the
+cut-off frame section `(ρ ⊠ χ) (t ⊠ t')⁻¹ (v ⊗ w)` of the product frame is the tensor product
+`(x, y) ↦ ρ x t⁻¹ v ⊗ χ y t'⁻¹ w` of the cut-off frame sections of the factors. -/
+theorem cutoffFrameSection_externalTensor_apply (hρ : tsupport ρ ⊆ t.baseSet)
+    (hχ : tsupport χ ⊆ t'.baseSet) (v : F) (w : G) (p : M × N) :
+    (t.externalTensor ℂ t').cutoffFrameSection (ρ.prodEuclideanMul χ)
+        (tsupport_prodEuclideanMul_subset_baseSet_externalTensor hρ hχ)
+        (ProjectiveTensor.mk (v ⊗ₜ[ℂ] w)) p =
+      (t.cutoffFrameSection ρ hρ v p.1 ⊗ₜ[ℂ] t'.cutoffFrameSection χ hχ w p.2 :
+        ExternalTensor ℂ V W p) := by
+  by_cases hp : p ∈ t.baseSet ×ˢ t'.baseSet
+  · have hp' : p ∈ (t.externalTensor ℂ t').baseSet := by rwa [baseSet_externalTensor]
+    have hvw : ((ρ p.1 * χ p.2 : ℝ) : ℂ) • ProjectiveTensor.mk (v ⊗ₜ[ℂ] w) =
+        ProjectiveTensor.mk (((ρ p.1 : ℂ) • v) ⊗ₜ[ℂ] ((χ p.2 : ℂ) • w)) := by
+      rw [TensorProduct.smul_tmul_smul, ProjectiveTensor.mk_smul, Complex.ofReal_mul]
+    rw [cutoffFrameSection_apply_eq_symmL _ _ _ _ hp',
+      t.cutoffFrameSection_apply_eq_symmL _ _ _ hp.1,
+      t'.cutoffFrameSection_apply_eq_symmL _ _ _ hp.2, ContMDiffMap.prodEuclideanMul_apply, hvw,
+      symmL_apply (R := ℂ) _ hp', externalTensor_symm_apply_tmul hp,
+      symmL_apply (R := ℂ) _ hp.1, symmL_apply (R := ℂ) _ hp.2]
+  · -- Off the product of the base sets one of the cutoffs vanishes, and both sides are `0`.
+    rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
+    · have h0 : ρ p.1 = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ h (hρ h')
+      simp [h0, ExternalTensor.zero_tmul]
+    · have h0 : χ p.2 = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ h (hχ h')
+      simp [h0, ExternalTensor.tmul_zero]
 
 variable [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [IsManifold 𝓘(ℝ, CoordinateSpace m) ∞ N]

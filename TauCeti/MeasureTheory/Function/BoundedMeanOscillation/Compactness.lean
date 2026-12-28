@@ -53,8 +53,8 @@ integrals of `‖f y - f w‖` over pairs of points at distance at most `2t`, wh
 one on a ball containing `K` then turns the family into one supported in a fixed bounded set,
 bounded in `L¹`, whose translations are uniformly small in `L¹`, and the Fréchet–Kolmogorov
 criterion (`TauCeti.totallyBounded_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl`) applies.
-A diagonal argument (`TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`) gives the
-convergent subsequence. The mean oscillation of a function on a ball is continuous for
+A diagonal argument (`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure`)
+gives the convergent subsequence. The mean oscillation of a function on a ball is continuous for
 convergence in `L¹` of that ball, which passes the bound by `η` to the limit.
 
 ## References
@@ -371,24 +371,19 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le {u : ℕ �
     obtain ⟨M, hM⟩ := hbdd K hK
     exact ⟨(hmeas n).restrict, (hM n).trans_lt ENNReal.coe_lt_top⟩
   -- On each compact `K` the sequence is relatively compact in `L¹(K)`.
-  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure
-    (p := 1) (u := u) isOpen_univ (fun n K hK _ => memLp_one_iff_integrable.2 (hint n K hK))
-    fun K hK _ => by
+  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure
+    (u := u) isOpen_univ (fun n K hK _ => hint n K hK) fun K hK _ => by
       have hT := totallyBounded_of_setLIntegral_le_of_vmoModulus_le (S := range u)
         (by rintro _ ⟨n, rfl⟩; exact hmeas n)
         (fun L hL => (hbdd L hL).imp fun M hM => by rintro _ ⟨n, rfl⟩; exact hM n) hη
         (by rintro _ ⟨n, rfl⟩; exact huη n) hK
       simpa using hT.closure.isCompact_of_isClosed isClosed_closure
-  have hvK (K : Set E) (hK : IsCompact K) : IntegrableOn v K μ :=
-    memLp_one_iff_integrable.1 (hv K hK (subset_univ K))
+  rw [locallyIntegrableOn_univ] at hv
+  have hvK (K : Set E) (hK : IsCompact K) : IntegrableOn v K μ := hv.integrableOn_isCompact hK
   have hlim' (K : Set E) (hK : IsCompact K) :
-      Tendsto (fun j => ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
-    refine (hlim K hK (subset_univ K)).congr fun j => ?_
-    rw [eLpNorm_one_eq_lintegral_eNorm ((hint _ K hK).aestronglyMeasurable.sub
-      (hvK K hK).aestronglyMeasurable)]
-    simp only [Pi.sub_apply]
-  refine ⟨v, (locallyIntegrable_iff).2 hvK, fun r => vmoModulus_le fun c s hsr => ?_, φ, hφ,
-    hlim'⟩
+      Tendsto (fun j => ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) :=
+    hlim K hK (subset_univ K)
+  refine ⟨v, hv, fun r => vmoModulus_le fun c s hsr => ?_, φ, hφ, hlim'⟩
   rcases le_or_gt s 0 with hs | hs
   · simp [ball_eq_empty.2 hs]
   -- The mean oscillation on `B(c, s)` passes to the limit along the subsequence.

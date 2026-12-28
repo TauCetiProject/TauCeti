@@ -19,6 +19,8 @@ completeness. On Hilbert spaces it is the inner product with the Hilbert adjoint
 * `TauCeti.adjointFunctional`: the functional induced by `K` and `v`.
 * `TauCeti.adjointFunctional_apply`: its value at a vector.
 * `TauCeti.adjointFunctional_eq_innerSL_adjoint`: its relation to the Hilbert adjoint.
+* `ContinuousLinearMap.toDual_comp_eq_toDual_adjoint`: the same relation for the Riesz
+  isomorphism, `(toDual ℝ V v).comp L = toDual ℝ H (L† v)`.
 -/
 
 public section
@@ -57,5 +59,13 @@ theorem adjointFunctional_eq_innerSL_adjoint (L : H →L[ℝ] V) (v : V) :
     adjointFunctional L v = innerSL ℝ (adjoint L v) := by
   ext x
   rw [adjointFunctional_apply, innerSL_apply_apply, adjoint_inner_left]
+
+/-- On Hilbert spaces, precomposing the Riesz functional `⟪v, ·⟫` with `L` gives the Riesz
+functional of `L† v`. -/
+theorem _root_.ContinuousLinearMap.toDual_comp_eq_toDual_adjoint (L : H →L[ℝ] V) (v : V) :
+    (InnerProductSpace.toDual ℝ V v).comp L = InnerProductSpace.toDual ℝ H (adjoint L v) := by
+  ext x
+  rw [comp_apply, InnerProductSpace.toDual_apply_apply, InnerProductSpace.toDual_apply_apply,
+    adjoint_inner_left]
 
 end TauCeti

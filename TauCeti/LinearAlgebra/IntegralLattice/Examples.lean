@@ -125,6 +125,12 @@ noncomputable def hyperbolicPlaneBasis : Basis (Fin 2) ℤ hyperbolicPlane :=
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hyperbolicPlaneMatrix]
 
+/-- Pairing the basis vectors of the hyperbolic plane gives one exactly off the diagonal. -/
+@[simp] theorem integralForm_hyperbolicPlaneBasis_apply (a b : Fin 2) :
+    hyperbolicPlane.integralForm (hyperbolicPlaneBasis a) (hyperbolicPlaneBasis b) =
+      !![0, 1; 1, 0] a b := by
+  rw [← gramMatrix_apply, gramMatrix_hyperbolicPlaneBasis]
+
 /-- The form of the hyperbolic plane in its isotropic basis `e`, `f`:
 `B(α e + β f, a e + b f) = α b + β a`. -/
 theorem integralForm_hyperbolicPlaneBasis (α β a b : ℤ) :

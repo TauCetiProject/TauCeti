@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Derivation
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 import Mathlib.Analysis.Complex.RealDeriv
+import TauCeti.RingTheory.Derivation.Comp
 
 /-!
 # Complex derivations of complex-valued smooth functions
@@ -86,40 +87,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `C^n(M, ℝ)` sending `u` to the real part of `δ u`. -/
 def re (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
     Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯ :=
-  Derivation.mk'
-    (ContMDiffMap.re ∘ₗ ((δ : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯).restrictScalars ℝ)
-      ∘ₗ ContMDiffMap.ofReal.toLinearMap)
-    fun u v ↦ by
-      ext x
-      simp [ContMDiffMap.mul_re]
+  ContMDiffMap.ofReal.derivationComp ContMDiffMap.re (fun u v ↦
+    ContMDiffMap.re_ofReal_mul u v) (δ.restrictScalars ℝ)
 
 /-- The imaginary part of a complex derivation `δ` of `C^n(M, ℂ)`: the real derivation of
 `C^n(M, ℝ)` sending `u` to the imaginary part of `δ u`. -/
 def im (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
     Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯ :=
-  Derivation.mk'
-    (ContMDiffMap.im ∘ₗ ((δ : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯).restrictScalars ℝ)
-      ∘ₗ ContMDiffMap.ofReal.toLinearMap)
-    fun u v ↦ by
-      ext x
-      simp [ContMDiffMap.mul_im]
+  ContMDiffMap.ofReal.derivationComp ContMDiffMap.im (fun u v ↦
+    ContMDiffMap.im_ofReal_mul u v) (δ.restrictScalars ℝ)
 
 @[simp]
 theorem re_apply (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (u : C^n⟮I, M; ℝ⟯) : δ.re u = (δ (ContMDiffMap.ofReal u)).re :=
-  (rfl)
+    (u : C^n⟮I, M; ℝ⟯) : δ.re u = (δ (ContMDiffMap.ofReal u)).re := by
+  rw [re, AlgHom.derivationComp_apply, Derivation.restrictScalars_apply]
 
 @[simp]
 theorem im_apply (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (u : C^n⟮I, M; ℝ⟯) : δ.im u = (δ (ContMDiffMap.ofReal u)).im :=
-  (rfl)
+    (u : C^n⟮I, M; ℝ⟯) : δ.im u = (δ (ContMDiffMap.ofReal u)).im := by
+  rw [im, AlgHom.derivationComp_apply, Derivation.restrictScalars_apply]
 
 /-- A complex derivation acts on a real function through its real and imaginary parts. -/
 theorem ofReal_re_add_I_smul_ofReal_im
     (δ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (u : C^n⟮I, M; ℝ⟯) :
     ContMDiffMap.ofReal (δ.re u) + Complex.I • ContMDiffMap.ofReal (δ.im u) =
-      δ (ContMDiffMap.ofReal u) :=
-  ContMDiffMap.ofReal_re_add_I_smul_im _
+      δ (ContMDiffMap.ofReal u) := by
+  rw [re_apply, im_apply, ContMDiffMap.ofReal_re_add_I_smul_im]
 
 /-- A complex derivation of `C^n(M, ℂ)` is determined by its values on real-valued functions. -/
 theorem ext_ofReal {δ₁ δ₂ : Derivation ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}

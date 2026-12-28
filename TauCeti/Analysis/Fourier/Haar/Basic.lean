@@ -17,6 +17,8 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 The function `TauCeti.haarStep` is one on the left half of `[0, 1)`, minus one on the
 right half, and zero elsewhere. Unlike the Haar basis on the unit interval, it is defined
 on the whole line, so its translates and dilates can be convolved with functions on ℝ.
+It vanishes off `[0, 1)`, and so do the Haar steps `u ↦ haarStep (2 ^ d * u - i)`,
+`i < 2 ^ d`, of depth `d` and every combination of them; such combinations are measurable.
 The correlation `TauCeti.shiftCorrelation k` averages a normed-space-valued shift generator
 against this real scalar step. It is convolution with the reflected step and preserves
 integrability.
@@ -65,6 +67,73 @@ theorem integral_haarStep : ∫ x, haarStep x = 0 := by
   · norm_num [integral_indicator_const, Real.volume_real_Ico]
   all_goals exact integrable_indicator_Ico_one _ _
 
+/-- The Haar step vanishes off the half-open unit interval. -/
+theorem haarStep_eq_zero_of_notMem_Ico {x : ℝ} (hx : x ∉ Ico (0 : ℝ) 1) : haarStep x = 0 := by
+  rw [haarStep_apply]
+  simp only [mem_Ico] at hx
+  split_ifs <;> grind
+
+/-- The support of the Haar step lies in the half-open unit interval. -/
+theorem support_haarStep_subset : Function.support haarStep ⊆ Ico 0 1 :=
+  Function.support_subset_iff'.2 fun _ ↦ haarStep_eq_zero_of_notMem_Ico
+
+/-- The Haar step has norm at most one everywhere. -/
+theorem norm_haarStep_le (x : ℝ) : ‖haarStep x‖ ≤ 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num
+
+/-- The square of the Haar step is one on the half-open unit interval. -/
+theorem haarStep_mul_self_of_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
+    haarStep x * haarStep x = 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num at *
+  grind [hx.1, hx.2]
+
+section Depth
+
+variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
+
+/-- A Haar step `u ↦ haarStep (2 ^ d * u - i)` of depth `d`, with `i < 2 ^ d`, vanishes off
+`[0, 1)`. -/
+theorem haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico {i : ℕ} (hi : i < 2 ^ d) {u : ℝ}
+    (hu : u ∉ Ico (0 : ℝ) 1) : haarStep (2 ^ d * u - i) = 0 := by
+  refine haarStep_eq_zero_of_notMem_Ico fun h ↦ hu ?_
+  have hi' : (i : ℝ) + 1 ≤ 2 ^ d := by exact_mod_cast hi
+  constructor
+  · nlinarith [h.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+  · nlinarith [h.2]
+
+/-- A combination `k u = ∑ i < 2 ^ d, c i * haarStep (2 ^ d * u - i)` of the Haar steps of
+depth `d` is supported in `[0, 1)`. -/
+theorem support_subset_Ico_of_eq_sum_haarStep
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) :
+    Function.support k ⊆ Ico 0 1 := by
+  intro u hu
+  rw [Function.mem_support, hk] at hu
+  obtain ⟨i, hi, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
+  exact not_not.1 fun h ↦ right_ne_zero_of_mul hne
+    (haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico (Finset.mem_range.1 hi) h)
+
+/-- A combination `k u = ∑ i < 2 ^ d, c i * haarStep (2 ^ d * u - i)` of the Haar steps of
+depth `d` is measurable. -/
+theorem measurable_of_eq_sum_haarStep
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) :
+    Measurable k := by
+  rw [funext hk]
+  fun_prop
+
+/-- A combination of Haar steps of depth `d` is bounded pointwise by the sum of the
+norms of its coefficients. -/
+theorem norm_le_of_eq_sum_haarStep
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) (u : ℝ) :
+    ‖k u‖ ≤ ∑ i ∈ Finset.range (2 ^ d), ‖c i‖ := by
+  rw [hk]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [norm_mul, haarStep_apply]
+  split_ifs <;> simp
+
+end Depth
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The correlation of a shift generator with the Haar step, with the convention
@@ -88,6 +157,40 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
     Integrable (shiftCorrelation k) := by
   rw [shiftCorrelation_eq_convolution]
   exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
+
+/-- The Haar correlation of a strongly measurable generator is strongly measurable. -/
+@[fun_prop]
+theorem stronglyMeasurable_shiftCorrelation {k : ℝ → E} (hk : StronglyMeasurable k) :
+    StronglyMeasurable (shiftCorrelation k) := by
+  rw [funext (shiftCorrelation_def k)]
+  exact ((measurable_haarStep.comp measurable_snd).stronglyMeasurable.smul
+    (hk.comp_measurable (measurable_fst.add measurable_snd))).integral_prod_right'
+
+/-- Haar correlation preserves a uniform pointwise norm bound. -/
+theorem norm_shiftCorrelation_le {k : ℝ → E} {M : ℝ} (hM : ∀ t, ‖k t‖ ≤ M) (t : ℝ) :
+    ‖shiftCorrelation k t‖ ≤ M := by
+  have hi : Integrable ((Ico (0 : ℝ) 1).indicator (fun _ ↦ M)) :=
+    (integrableOn_const (C := M)).integrable_indicator measurableSet_Ico
+  have hbound := norm_integral_le_of_norm_le hi (Filter.Eventually.of_forall fun u ↦
+    show ‖haarStep u • k (t + u)‖ ≤ (Ico (0 : ℝ) 1).indicator (fun _ ↦ M) u from by
+      by_cases hu : u ∈ Ico (0 : ℝ) 1
+      · rw [indicator_of_mem hu, norm_smul, haarStep_apply]
+        split_ifs <;> simp_all
+      · simp [haarStep_eq_zero_of_notMem_Ico hu, indicator_of_notMem hu])
+  simpa [shiftCorrelation_def, integral_indicator_const, Real.volume_real_Ico] using hbound
+
+/-- A generator supported on the unit cell has Haar correlation supported in `[-1, 1]`. -/
+theorem support_shiftCorrelation_subset {k : ℝ → E}
+    (hks : Function.support k ⊆ Ico 0 1) :
+    Function.support (shiftCorrelation k) ⊆ Icc (-1) 1 := by
+  rw [shiftCorrelation_eq_convolution]
+  rintro t ht
+  obtain ⟨u, hu, v, hv, rfl⟩ := support_convolution_subset (ContinuousLinearMap.lsmul ℝ ℝ) ht
+  have hu' : -u ∈ Ico (0 : ℝ) 1 := by
+    by_contra h
+    exact hu (haarStep_eq_zero_of_notMem_Ico h)
+  have hv' := hks hv
+  constructor <;> linarith [hu'.1, hu'.2, hv'.1, hv'.2]
 
 /-- Correlation with the Haar step is the difference of the integrals over its two halves. -/
 theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
-public import TauCeti.AlgebraicGeometry.Curves.HighDegree
+public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 
 /-!

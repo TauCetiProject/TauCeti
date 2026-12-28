@@ -46,13 +46,13 @@ private theorem castLE_last_eq_natAdd_zero : ι₁ (Fin.last k) = ι₂ 0 := by
   simp
 
 private theorem exists_glue_flag
-    (U : ∀ i, G(q (ι₁ i), M; R)) (V : ∀ i, G(q (ι₂ i), M; R))
-    (hu : ∀ ⦃i j⦄, i < j → (U i).toSubmodule ≤ (U j).toSubmodule)
-    (hv : ∀ ⦃i j⦄, i < j → (V i).toSubmodule ≤ (V j).toSubmodule)
-    (h : U (Fin.last k) = V 0) :
-    ∃ W : ∀ i, G(q i, M; R),
-      (∀ ⦃i j⦄, i < j → (W i).toSubmodule ≤ (W j).toSubmodule) ∧
-      (∀ i, W (ι₁ i) = U i) ∧ (∀ i, W (ι₂ i) = V i) := by
+    (U : GrassmannianFlag R M (q ∘ ι₁)) (V : GrassmannianFlag R M (q ∘ ι₂))
+    (h : U.val (Fin.last k) = V.val 0) :
+    ∃ W : GrassmannianFlag R M q,
+      (∀ i, W.val (ι₁ i) = U.val i) ∧ (∀ i, W.val (ι₂ i) = V.val i) := by
+  obtain ⟨U, hu⟩ := U
+  obtain ⟨V, hv⟩ := V
+  dsimp only at h
   let W := Fin.addCases (motive := fun i ↦ G(q i, M; R))
     (m := k) (n := m + 1) (fun i ↦ U i.castSucc) V
   have hl (i : Fin k) : W (i.castAdd (m + 1)) = U i.castSucc := Fin.addCases_left i
@@ -65,7 +65,7 @@ private theorem exists_glue_flag
       exact (hr 0).trans h.symm
     | cast i =>
       exact (eq_of_heq (congr_arg_heq W (castLE_castSucc_eq_castAdd k m i))).trans (hl i)
-  refine ⟨W, ?_, hprefix, hr⟩
+  refine ⟨⟨W, ?_⟩, hprefix, hr⟩
   intro i j
   induction i using Fin.addCases <;> induction j using Fin.addCases
   · rw [hl, hl]
@@ -74,8 +74,7 @@ private theorem exists_glue_flag
     intro _
     refine (hu (Fin.castSucc_lt_last _)).trans ?_
     rw [h]
-    have hm : Monotone fun i ↦ (V i).toSubmodule := monotone_iff_forall_lt.mpr hv
-    exact hm (Fin.zero_le _)
+    exact GrassmannianFlag.mono ⟨V, hv⟩ (Fin.zero_le _)
   · simp only [Fin.lt_def, Fin.val_natAdd, Fin.val_castAdd]
     omega
   · rw [hr, hr]
@@ -105,18 +104,17 @@ theorem isPullback_flagSchemeForget_split :
   have h : (flagSchemeHomEquiv a').val (Fin.last k) = (flagSchemeHomEquiv b').val 0 :=
     toSchemeHom_injective (((toSchemeHom_flagSchemeHomEquiv_apply a' _).trans hab).trans
       (toSchemeHom_flagSchemeHomEquiv_apply b' _).symm)
-  obtain ⟨W, hw, hl, hr⟩ := exists_glue_flag A (A ⊗[R] M) k m q _ _
-    (flagSchemeHomEquiv a').property (flagSchemeHomEquiv b').property h
-  let c : Over.mk (Spec.algebraMap R A) ⟶ flagScheme R M q := flagSchemeHomEquiv.symm ⟨W, hw⟩
+  obtain ⟨W, hl, hr⟩ := exists_glue_flag A (A ⊗[R] M) k m q _ _ h
+  let c : Over.mk (Spec.algebraMap R A) ⟶ flagScheme R M q := flagSchemeHomEquiv.symm W
   have project {n : ℕ} {e : Fin n → Fin (k + (m + 1))} (he : Monotone e)
       (x : Over.mk (Spec.algebraMap R A) ⟶ flagScheme R M (q ∘ e))
-      (hx : ∀ i, W (e i) = (flagSchemeHomEquiv x).val i) :
+      (hx : ∀ i, W.val (e i) = (flagSchemeHomEquiv x).val i) :
       c.left ≫ (flagSchemeForget R M q he).left = x.left := by
     suffices c ≫ flagSchemeForget R M q he = x from congrArg Over.Hom.left this
     apply flagSchemeHomEquiv.injective
     refine Subtype.ext (funext fun i ↦ ?_)
-    simp only [flagSchemeHomEquiv_comp_flagSchemeForget, c, Equiv.apply_symm_apply]
-    exact hx i
+    simpa only [flagSchemeHomEquiv_comp_flagSchemeForget, GrassmannianFlag.restrict_val,
+      c, Equiv.apply_symm_apply] using hx i
   have ha := project (Fin.strictMono_castLE _).monotone a' hl
   have hb := project (Fin.strictMono_natAdd k).monotone b' hr
   refine ⟨c.left, ⟨ha, hb⟩, ?_⟩

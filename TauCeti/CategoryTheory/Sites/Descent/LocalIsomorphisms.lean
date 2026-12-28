@@ -81,6 +81,16 @@ lemma coe_isomSubfunctorObjEquiv_symm_apply (M N : F.obj (.mk (op U))) (T : (Ove
       (F.map T.unop.hom.op.toLoc).toFunctor.obj N) :
     dsimp% ((F.isomSubfunctorObjEquiv M N T).symm e).val = e.hom := (rfl)
 
+/-- Restricting a section of `Isom(M, N)` along `g : T ⟶ T'` pulls its isomorphism back along
+`g`. -/
+lemma isomSubfunctorObjEquiv_map_hom (M N : F.obj (.mk (op U))) {T T' : Over U} (g : T ⟶ T')
+    (φ : (F.isomSubfunctor M N).toFunctor.obj (op T')) :
+    (F.isomSubfunctorObjEquiv M N (op T) ((F.isomSubfunctor M N).toFunctor.map g.op φ)).hom =
+      pullHom (F.isomSubfunctorObjEquiv M N (op T') φ).hom g.left T.hom T.hom (Over.w g)
+        (Over.w g) :=
+  -- The restriction maps of `F.presheafHom M N` are `pullHom` by definition.
+  (rfl)
+
 /-- The presheaf `Isom(M, N)` of a prestack is a sheaf. -/
 lemma isSheaf_isomSubfunctor (J : GrothendieckTopology C) [F.IsPrestack J]
     (M N : F.obj (.mk (op U))) : Presheaf.IsSheaf (J.over U) (F.isomSubfunctor M N).toFunctor := by

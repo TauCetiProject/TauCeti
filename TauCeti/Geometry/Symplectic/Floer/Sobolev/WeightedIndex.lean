@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.DegenerateEnd
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Cylinder
@@ -117,7 +117,7 @@ private theorem eventually_norm_floerJetCoeff_sub_smul_fst_sub_le (ω : Symplect
         Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (fun t : ℝ ↦ S' s t) (s, t)‖ ≤ ε := by
   filter_upwards [eventually_norm_floerJetCoeff_sub_lt ω J₀ hH hx hux hl (half_pos hε),
-    (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F))).1 hS'l (ε / 2) (half_pos hε),
+    (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F))).1 hS'l (ε / 2) (half_pos hε),
     hcl] with s h₁ h₂ h₃ t ht
   -- Compare both with the stationary operator `∂s + i (∂t - (S_x(t) - δ i))` of the end.
   have hSt : fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) - δ • J₀ - S' s t =
@@ -232,7 +232,7 @@ theorem index_floerWeightedSobolevOperator_eq_familyDomainTrajectoryOperator {c 
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index := by
   -- The model is the cylinder operator `∂s + i (∂t - S'(s, t))` of the path `S' = S - λ i`.
   have hS'c : Continuous fun s ↦ S s - lam s • K₀ := hS.sub (hlam.smul continuous_const)
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hS'c
+  obtain ⟨B, hB⟩ := hS'c.exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F))
     (hbot.sub (hlbot.smul_const K₀)) (htop.sub (hltop.smul_const K₀))
   obtain ⟨M₀, hM₀def⟩ : ∃ M₀ : ℝ × ℝ → F × F × F →L[ℝ] F, M₀ = fun z ↦
       Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -248,7 +248,7 @@ theorem index_floerWeightedSobolevOperator_eq_familyDomainTrajectoryOperator {c 
   obtain ⟨M, hMdef⟩ : ∃ M : ℝ × ℝ → F × F × F →L[ℝ] F, M = fun z ↦
       ω.floerJetCoeff (fun _ _ ↦ J₀) Ks Kt u z - c z.1 • ContinuousLinearMap.fst ℝ F (F × F) :=
     ⟨_, rfl⟩
-  obtain ⟨Bc, hBc⟩ := exists_forall_norm_le_of_eventually_eq hc
+  obtain ⟨Bc, hBc⟩ := hc.exists_forall_norm_le_of_eventually_eq
     (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
   have hMb : MemLp M ∞ stripMeasure := by
     rw [hMdef]

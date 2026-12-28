@@ -60,8 +60,10 @@ the base change map of even Clifford algebras sends `z` to `z`.
 
 ## Main results
 
-* `TauCeti.isIdempotentElem_splitEvenCentralIdempotent`: `z` is idempotent.
-* `TauCeti.ι_mul_splitEvenCentralIdempotent`: `v z = (1 - z) v` for every vector `v`.
+* `TauCeti.isIdempotentElem_splitEvenCentralIdempotent`: `z` is idempotent, and
+  `TauCeti.isIdempotentElem_coe_splitEvenCentralIdempotent`: so is its image in `C(q)`.
+* `TauCeti.ι_mul_splitEvenCentralIdempotent`: `v z = (1 - z) v` for every vector `v`, and
+  `TauCeti.ι_mul_one_sub_splitEvenCentralIdempotent`: `v (1 - z) = z v`.
 * `TauCeti.splitEvenCentralIdempotent_mem_center`: `z` is central in `C₀(q)`.
 * `TauCeti.spinAction_splitEvenCentralIdempotent_one`,
   `TauCeti.spinAction_one_sub_splitEvenCentralIdempotent_one`: `z` kills the vacuum `1 ∈ ⋀ Rⁿ` of
@@ -128,6 +130,11 @@ variable (R) in
 /-- The complementary idempotent `fᵢ eᵢ = 1 - eᵢ fᵢ` of the pair `i`. -/
 private noncomputable abbrev cFE (i : Fin n) : CliffordAlgebra (splitEvenForm R n) :=
   ι _ (vecF R n i) * ι _ (vecE R n i)
+
+/-- The vector `δᵢ*` of `TauCeti.splitEvenDualBasis` is `vecF R n i = (δᵢ*, 0)`. -/
+private theorem splitEvenDualBasis_inl_eq_vecF (i : Fin n) :
+    splitEvenDualBasis R n (.inl i) = vecF R n i :=
+  Prod.ext (LinearMap.ext fun y ↦ by simp) (by simp)
 
 private theorem coe_parity_nil : ((parity R n [] : even q) : CliffordAlgebra q) = 0 := rfl
 
@@ -223,6 +230,14 @@ private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
   (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))
     (isOrtho_polarBilin.mp (h.polar_right_right hij))).symm
 
+/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `ι δᵢ* ι δᵢ` of the pair `i` commutes
+with the vector `ι δⱼ` of every other pair `j`. -/
+theorem commute_ι_mul_ι_splitEvenDualBasis_inr_of_ne {i j : Fin n} (hij : i ≠ j) :
+    Commute (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i)))
+      (ι q (splitEvenDualBasis R n (.inr j))) := by
+  rw [splitEvenDualBasis_inl_eq_vecF, splitEvenDualBasis_inr, splitEvenDualBasis_inr]
+  exact (commute_cFE_of_commute_cEF (commute_ι_vecE_cEF hij)).symm
+
 /-- `eⱼ (eⱼ fⱼ) = 0 = (fⱼ eⱼ) eⱼ`. -/
 private theorem semiconjBy_ι_vecE_cEF (j : Fin n) :
     SemiconjBy (ι q (vecE R n j)) (cEF R j) (cFE R j) := by
@@ -297,7 +312,7 @@ private theorem coe_splitEvenCentralIdempotent :
   rfl
 
 /-- `z` is idempotent as an element of `C(q)`. -/
-private theorem isIdempotentElem_coe_splitEvenCentralIdempotent :
+theorem isIdempotentElem_coe_splitEvenCentralIdempotent :
     IsIdempotentElem (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
   isIdempotentElem_parity (List.finRange n)
 
@@ -356,7 +371,7 @@ theorem ι_mul_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
       (List.nodup_finRange n) (hj j)
 
 /-- The complement `1 - z` is exchanged with `z` by every vector: `v (1 - z) = z v`. -/
-private theorem ι_mul_one_sub_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
+theorem ι_mul_one_sub_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
     SemiconjBy (ι q v) (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q))
       (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
   simpa only [sub_sub_cancel] using
@@ -382,16 +397,6 @@ theorem splitEvenCentralIdempotent_mem_center :
 
 /-! ### The Fock action on the vacuum -/
 
-/-- The first isotropic summand of the split polarization is free, with basis `splitEvenBasis`. -/
-private local instance free_splitEvenPolarization_W :
-    Module.Free R (splitEvenPolarization R n).W :=
-  .of_basis (splitEvenBasis R n)
-
-/-- The first isotropic summand of the split polarization is finite. -/
-private local instance finite_splitEvenPolarization_W :
-    Module.Finite R (splitEvenPolarization R n).W :=
-  .of_basis (splitEvenBasis R n)
-
 private theorem vecF_mem_W' (i : Fin n) : vecF R n i ∈ (splitEvenPolarization R n).W' := by
   rw [splitEvenPolarization_W']
   simp [Submodule.mem_prod]
@@ -409,6 +414,14 @@ private theorem spinAction_cFE_one (i : Fin n) :
     spinAction q (splitEvenPolarization R n) (cFE R i) 1 = 1 := by
   rw [← one_sub_cEF]
   simp only [map_sub, map_one, LinearMap.sub_apply, one_apply_eq_self, spinAction_cEF_one, sub_zero]
+
+/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `ι δᵢ* ι δᵢ` fixes the vacuum
+`1 ∈ ⋀W` of the Fock module. -/
+theorem spinAction_ι_mul_ι_splitEvenDualBasis_one (i : Fin n) :
+    spinAction q (splitEvenPolarization R n)
+      (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i))) 1 = 1 := by
+  rw [splitEvenDualBasis_inl_eq_vecF, splitEvenDualBasis_inr]
+  exact spinAction_cFE_one i
 
 /-- The parity element kills the vacuum. -/
 private theorem spinAction_parity_one (l : List (Fin n)) :

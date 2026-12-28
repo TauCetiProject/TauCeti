@@ -24,6 +24,8 @@ of a polynomial ring in a separable extension is no longer a polynomial ring.
 
 ## Main results
 
+* `TauCeti.mem_range_algebraMap_of_isSeparable_of_fixed`: for `E / F` normal, a separable element
+  of `E` fixed by `Gal(E/F)` lies in `F`.
 * `TauCeti.IntermediateField.isPurelyInseparable_fixedField_top`: for `E / F` normal, the fixed
   field of `Gal(E/F)` is purely inseparable over `F`.
 
@@ -37,6 +39,19 @@ public section
 
 namespace TauCeti
 
+/-- In a normal extension `E / F`, an element of `E` that is separable over `F` and fixed by every
+automorphism of `E` over `F` lies in `F`: each of its conjugates is its image under some
+automorphism. Without separability the fixed field can be a nontrivial purely inseparable
+extension of `F`; `TauCeti.IntermediateField.isPurelyInseparable_fixedField_top` bounds it. -/
+theorem mem_range_algebraMap_of_isSeparable_of_fixed {F E : Type*} [Field F] [Field E]
+    [Algebra F E] [Normal F E] {x : E} (hsep : IsSeparable F x) (hx : ∀ σ : Gal(E/F), σ x = x) :
+    x ∈ Set.range (algebraMap F E) := by
+  rw [← Algebra.mem_bot]
+  by_contra h
+  obtain ⟨y, hne, hy⟩ := (notMem_iff_exists_ne_and_isConjRoot hsep (Normal.splits ‹_› _)).mp h
+  obtain ⟨σ, rfl⟩ := hy.symm.exists_algEquiv
+  exact hne (hx σ).symm
+
 /-- Source: Stacks, Fields, Lemma 9.27.3(2): "`F ⊂ E_insep` is purely inseparable", with
 `E_insep = E^{Aut(E/F)}` (proof: "Details omitted"). For a normal extension `E / F`, the fixed
 field of the full automorphism group is purely inseparable over `F`. -/
@@ -47,15 +62,8 @@ theorem IntermediateField.isPurelyInseparable_fixedField_top (F E : Type*) [Fiel
   -- The explicit inclusion avoids inferring the intermediate field through a scalar tower.
   have hsep : IsSeparable F (x : E) :=
     hx.map (IntermediateField.val _) Subtype.val_injective
-  -- Every conjugate of `x` is `σ x` for some automorphism `σ`, which fixes `x`; so `x` has no
-  -- conjugate besides itself, and being separable it lies in `F`.
-  have hbot : (x : E) ∈ (⊥ : Subalgebra F E) := by
-    by_contra h
-    obtain ⟨y, hne, hy⟩ :=
-      (notMem_iff_exists_ne_and_isConjRoot hsep (Normal.splits ‹_› _)).mp h
-    obtain ⟨σ, rfl⟩ := hy.symm.exists_algEquiv
-    exact hne (x.property ⟨σ, Subgroup.mem_top σ⟩).symm
-  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp hbot
+  obtain ⟨a, ha⟩ :=
+    mem_range_algebraMap_of_isSeparable_of_fixed hsep fun σ ↦ x.property ⟨σ, Subgroup.mem_top σ⟩
   exact ⟨a, Subtype.ext <| (IntermediateField.coe_algebraMap_apply _ a).trans ha⟩
 
 end TauCeti

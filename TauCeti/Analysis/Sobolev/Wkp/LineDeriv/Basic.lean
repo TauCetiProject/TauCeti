@@ -46,6 +46,9 @@ No boundedness or boundary regularity of `Ω` is assumed.
   of `W^{k+1,p}(Ω)` lies in `W^{k,p}(Ω)`.
 * `TauCeti.Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq`: the first derivatives
   of an element of `W^{2,p}(Ω)` lie in `W^{1,p}(Ω)`, with gradients given by the weak Hessian.
+* `TauCeti.Wkp.inner_iteratedGradient_one_ae_eq_of_hasWeakLineDerivOn`: an entry `⟪D²u w, v⟫`
+  of the weak Hessian is the weak derivative in the direction `w` of any weak derivative of `u`
+  in the direction `v`.
 * `TauCeti.Wkp.lineDerivL`: the directional weak derivative as a bounded operator
   `W^{k+1,p}(Ω) → W^{k,p}(Ω)`, characterised by `TauCeti.Wkp.hasWeakLineDerivOn_lineDerivL`, and
   bundled bilinearly in the direction and function as `TauCeti.Wkp.lineDerivBilinL`.
@@ -237,6 +240,18 @@ theorem Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq (u : Wkp mu
   rw [Wkp.iteratedGradient_zero] at hdg
   filter_upwards [(contractL v 0).coeFn_compLp (Wkp.iteratedGradient 1 u)] with x hx
   rw [hdg, hx, inner_contractL_zero, real_inner_comm]
+
+/-- An entry `⟪D²W w, v⟫` of the weak Hessian of `W ∈ W^{2,p}(Ω)` is, almost everywhere on `Ω`,
+`G w`, where `g` is the weak derivative of `W` in the direction `v` and `G` is the weak derivative
+of `g`. -/
+theorem Wkp.inner_iteratedGradient_one_ae_eq_of_hasWeakLineDerivOn (W : Wkp mu Omega p 2)
+    {v : E} {g : E → ℝ} {G : E → E →L[ℝ] ℝ} (hg : HasWeakLineDerivOn mu Omega (Wkp.value 2 W) g v)
+    (hG : HasWeakFDerivOn mu Omega g G) (w : E) :
+    (fun x => ⟪Wkp.iteratedGradient 1 W x w, v⟫_ℝ) =ᵐ[mu.restrict Omega] fun x => G x w := by
+  obtain ⟨d, hdv, hdg⟩ := Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq W v
+  have hgrad := ((W1p.hasWeakFDerivOn d).congr_ae (hdv.ae_eq hg)).ae_eq hG
+  filter_upwards [hdg w, hgrad] with x h1 h2
+  rw [← h1, ← innerSL_apply_apply ℝ (W1p.gradient d x) w, h2]
 
 /-! ### The directional derivative as a bounded operator -/
 

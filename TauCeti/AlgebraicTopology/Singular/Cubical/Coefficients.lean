@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Augment
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Normalized
 
 /-!
@@ -17,7 +18,8 @@ degenerate chains yields the induced `φ`-semilinear map `TauCeti.NormalizedCubi
 on normalized cubical chains, and a ring isomorphism `e : R ≃+* S` induces a semilinear equivalence
 `TauCeti.NormalizedCubicalChain.ringEquiv` in any universe of spaces and rings. On `0`-chains, read
 as formal combinations of points, change of coefficients applies `φ` to the coefficient of each
-point (`TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`).
+point (`TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`), so it applies `φ` to the
+augmentation (`TauCeti.NormalizedCubicalChain.augment_mapRingHom`).
 
 Because `TauCeti.NormalizedCubicalChain X R n` decouples the universe of the space `X` from the
 universe of the coefficient ring `R`, applying `NormalizedCubicalChain.ringEquiv` to
@@ -245,6 +247,14 @@ theorem zeroEquiv_mapRingHom (φ : R →+* S) (a : NormalizedCubicalChain X R 0)
   | zero => simp
   | add g g' hg hg' => rw [map_add, map_add, map_add, hg, hg', Finsupp.mapRange_add (map_add φ)]
   | single x r => simp [zeroEquiv_symm_single]
+
+/-- **Change of coefficients commutes with the augmentation**: the augmentation of the `0`-chain
+`φ a` is the image under `φ` of the augmentation of `a`. -/
+@[simp]
+theorem augment_mapRingHom (φ : R →+* S) (a : NormalizedCubicalChain X R 0) :
+    augment X S (mapRingHom X φ 0 a) = φ (augment X R a) := by
+  rw [augment_eq_sum_zeroEquiv, augment_eq_sum_zeroEquiv, zeroEquiv_mapRingHom,
+    Finsupp.sum_mapRange_index fun _ ↦ rfl, map_finsuppSum]
 
 variable (X) in
 /-- Semilinear equivalence of normalized cubical chains induced by a ring isomorphism

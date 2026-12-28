@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
@@ -34,11 +35,20 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
 
 * `TauCeti.exists_finrank_eq_pow_of_maximal_isPExtension`: if `E / F` is normal, every
   finite extension of a prime-to-`p` closure inside `E` has `p`-power degree.
+* `TauCeti.mem_of_maximal_isPExtension_of_aeval_eq_zero`: a prime-to-`p` closure in `E` contains the
+  roots in `E` of its nonzero polynomials of degree less than `p`.
+* `TauCeti.exists_pow_eq_of_maximal_isPExtension`: a prime-to-`p` closure in a separably closed
+  field contains `n`-th roots of its elements when `n < p` is nonzero in the field.
 * `TauCeti.maximal_isPExtension_compl_singleton_iff`: for a prime `p` and `E / F` normal, the
   prime-to-`p` closures are exactly the `{p}ᶜ`-subextensions all of whose finite extensions in `E`
   have `p`-power degree.
 * `TauCeti.exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure`: inside an
   algebraic closure, every finite field extension of a prime-to-`p` closure has `p`-power degree.
+* `TauCeti.exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure`: equivalently, every
+  irreducible polynomial over such a closure has `p`-power degree.
+* `TauCeti.irreducible_map_of_isPExtension_compl_singleton`: an irreducible polynomial of degree
+  `p` stays irreducible over a `{p}ᶜ`-extension whose irreducible polynomials have `p`-power
+  degree, such as a prime-to-`p` closure.
 
 ## References
 
@@ -49,6 +59,7 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
 public section
 
 open Module IntermediateField
+open scoped Polynomial
 
 namespace TauCeti
 
@@ -68,6 +79,33 @@ private theorem finrank_eq_one_of_maximal_isPExtension
   have hbot : lift H = ⊥ := eq_bot_of_maximal_isPExtension hK <|
     (isPExtension_congr (liftAlgEquiv H)).1 (isPExtension_iff_isPNumber_finrank.2 hH)
   rw [(liftAlgEquiv H).toLinearEquiv.finrank_eq, hbot, IntermediateField.finrank_bot]
+
+/-- **Roots of polynomials of degree less than `p`.** If `K` is a prime-to-`p` closure of `F` in
+`E`, then `K` contains every root in `E` of a nonzero polynomial over `K` of degree less than
+`p`. -/
+theorem mem_of_maximal_isPExtension_of_aeval_eq_zero {p : ℕ}
+    (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) {f : K[X]}
+    (hf : f ≠ 0) (hdeg : f.natDegree < p) {x : E} (hx : Polynomial.aeval x f = 0) : x ∈ K := by
+  have hint : IsIntegral K x := isAlgebraic_iff_isIntegral.1 ⟨f, hf, hx⟩
+  have := adjoin.finiteDimensional hint
+  have hlt : finrank K K⟮x⟯ < p := (adjoin.finrank hint).trans_lt
+    ((Polynomial.natDegree_le_of_dvd (minpoly.dvd K x hx) hf).trans_lt hdeg)
+  have hbot : K⟮x⟯ = ⊥ := eq_bot_of_maximal_isPExtension hK <|
+    isPExtension_iff_isPNumber_finrank.2 <| isPNumber_iff.2
+      ⟨finrank_pos, fun q _ hq ↦ ((Nat.le_of_dvd finrank_pos hq).trans_lt hlt).ne⟩
+  obtain ⟨y, rfl⟩ := mem_bot.1 (adjoin_simple_eq_bot_iff.1 hbot)
+  exact y.property
+
+/-- **Roots of order less than `p`.** If `K` is a prime-to-`p` closure of `F` in a separably closed
+field `E`, and `n < p` is nonzero in `E`, then every element of `K` has an `n`-th root in `K`. -/
+theorem exists_pow_eq_of_maximal_isPExtension [IsSepClosed E] {p n : ℕ} [NeZero (n : E)]
+    (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) (hn : n < p) (c : K) :
+    ∃ d : K, d ^ n = c := by
+  obtain ⟨z, hz⟩ := IsSepClosed.exists_pow_nat_eq (c : E) n
+  have hzK : z ∈ K := mem_of_maximal_isPExtension_of_aeval_eq_zero hK
+    (Polynomial.X_pow_sub_C_ne_zero (NeZero.pos_of_neZero_natCast E) c)
+    (by rwa [Polynomial.natDegree_X_pow_sub_C]) (by simp [hz])
+  exact ⟨⟨z, hzK⟩, Subtype.ext (by simpa using hz)⟩
 
 end Maximal
 
@@ -188,5 +226,62 @@ theorem exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure [IsAlgClos
   have : FiniteDimensional K φ.fieldRange := e.toLinearEquiv.finiteDimensional
   obtain ⟨n, hn⟩ := exists_finrank_eq_pow_of_maximal_isPExtension hK φ.fieldRange
   exact ⟨n, e.toLinearEquiv.finrank_eq.trans hn⟩
+
+open Polynomial in
+/-- **Irreducible polynomials over a prime-to-`p` closure in an algebraic closure** have `p`-power
+degree. -/
+theorem exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure [IsAlgClosure F E]
+    (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) {f : K[X]}
+    (hf : Irreducible f) : ∃ n, f.natDegree = p ^ n := by
+  have := Fact.mk hf
+  have := (AdjoinRoot.powerBasis hf.ne_zero).finite
+  obtain ⟨n, hn⟩ := exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure hK (AdjoinRoot f)
+  rw [(AdjoinRoot.powerBasis hf.ne_zero).finrank, AdjoinRoot.powerBasis_dim] at hn
+  exact ⟨n, hn⟩
+
+open Polynomial in
+/-- **Irreducible polynomials of degree `p` stay irreducible over a prime-to-`p` extension.** Let
+`L / F` be a `{p}ᶜ`-extension for a prime `p`, over which every irreducible polynomial has
+`p`-power degree, as over a prime-to-`p` closure of `F` in an algebraic closure
+(`TauCeti.exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure`). Then an irreducible
+polynomial over `F` of degree `p` stays irreducible over `L`. -/
+theorem irreducible_map_of_isPExtension_compl_singleton {L : Type*} [Field L] [Algebra F L]
+    (hp : p.Prime) (hL : IsPExtension {p}ᶜ F L)
+    (hpow : ∀ g : L[X], Irreducible g → ∃ k, g.natDegree = p ^ k) {f : F[X]} (hf : Irreducible f)
+    (hdeg : f.natDegree = p) : Irreducible (f.map (algebraMap F L)) := by
+  have hg0 : f.map (algebraMap F L) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (algebraMap F L).injective).2 hf.ne_zero
+  have hgdeg : (f.map (algebraMap F L)).natDegree = p := by rw [natDegree_map, hdeg]
+  have hgu : ¬IsUnit (f.map (algebraMap F L)) := fun h ↦
+    hp.ne_zero (hgdeg ▸ natDegree_eq_zero_of_isUnit h)
+  obtain ⟨r, hr, u, hu⟩ := WfDvdMonoid.exists_irreducible_factor hgu hg0
+  obtain ⟨k, hk⟩ := hpow r hr
+  have hu0 : u ≠ 0 := by rintro rfl; exact hg0 (by rw [hu, mul_zero])
+  have hdeg' : (r * u).natDegree = p := hu ▸ hgdeg
+  rw [natDegree_mul hr.ne_zero hu0] at hdeg'
+  rcases k with _ | k
+  · -- `r` is linear, so `f` has a root `c` in `L`, and `F⟮c⟯` is a subextension of degree `p`.
+    exfalso
+    obtain ⟨c, hc⟩ := exists_root_of_degree_eq_one
+      ((degree_eq_iff_natDegree_eq_of_pos one_pos).2 (by rw [hk, pow_zero]))
+    have hfc : aeval c f = 0 := by
+      rw [← eval_map_algebraMap, hu, eval_mul, hc.eq_zero, zero_mul]
+    have := hL.isAlgebraic
+    have hint : IsIntegral F c := Algebra.IsIntegral.isIntegral c
+    have hmin : (minpoly F c).natDegree = p := by
+      rw [← minpoly.eq_of_irreducible hf hfc,
+        natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.2 hf.ne_zero)), hdeg]
+    have := adjoin.finiteDimensional hint
+    have h := hL.isPNumber_finrank F⟮c⟯
+    rw [adjoin.finrank hint, hmin, isPNumber_prime_iff hp] at h
+    exact h rfl
+  · -- `r` has degree at least `p`, so the cofactor `u` is a nonzero constant.
+    have hu1 : u.natDegree = 0 := by
+      have : p ≤ r.natDegree := hk ▸ Nat.le_self_pow (Nat.succ_ne_zero k) p
+      omega
+    have hunit : IsUnit u := isUnit_iff_degree_eq_zero.2 <| by
+      rw [degree_eq_natDegree hu0, hu1, Nat.cast_zero]
+    rw [hu]
+    exact (irreducible_mul_isUnit hunit).2 hr
 
 end TauCeti

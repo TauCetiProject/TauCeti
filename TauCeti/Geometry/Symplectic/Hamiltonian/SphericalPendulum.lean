@@ -22,7 +22,7 @@ cotangent bundle of the sphere, realized inside `ℝ³ × ℝ³` as
 `T*S² = {(q, p) : ‖q‖ = 1, ⟪q, p⟫ = 0}` (`TauCeti.sphericalPendulumPhaseSpace`). The energy is
 `H(q, p) = ‖p‖² / 2 + q₃` and the vertical component of the angular momentum is
 `J(q, p) = q₁ p₂ - q₂ p₁`; together they form the energy–momentum map
-`F = (H, J)` (`TauCeti.sphericalPendulumEnergyMomentum`). Lean indexes the coordinates of
+`F = (H, J)` (`TauCeti.sphericalPendulumEnergyMomentumMap`). Lean indexes the coordinates of
 `EuclideanSpace ℝ (Fin 3)` by `0, 1, 2`, so `q₃` is `q 2`.
 
 The basic identity is that on `T*S²` the square of the vertical momentum is determined by the
@@ -58,25 +58,25 @@ pole.
 
 ## Main results
 
-* `TauCeti.contDiff_sphericalPendulumEnergyMomentum` and
-  `TauCeti.fderiv_sphericalPendulumEnergyMomentum_apply`: the energy–momentum map `F = (H, J)` is
+* `TauCeti.contDiff_sphericalPendulumEnergyMomentumMap` and
+  `TauCeti.fderiv_sphericalPendulumEnergyMomentumMap_apply`: the energy–momentum map `F = (H, J)` is
   smooth on `ℝ³ × ℝ³`, with differential `dH (a, b) = ⟪p, b⟫ + a₃`,
   `dJ (a, b) = a₁ p₂ - a₂ p₁ + q₁ b₂ - q₂ b₁`.
 * `TauCeti.sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace`: `p₃² = 2 (H - q₃) (1 - q₃²) - J²`.
-* `TauCeti.fst_sphericalPendulumEnergyMomentum_eq`: `H = V_J(q₃) + p₃² / (2 (1 - q₃²))` away
+* `TauCeti.fst_sphericalPendulumEnergyMomentumMap_eq`: `H = V_J(q₃) + p₃² / (2 (1 - q₃²))` away
   from the poles.
-* `TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentum`: the heights occurring in a
+* `TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentumMap`: the heights occurring in a
   fibre of `F`.
-* `TauCeti.image_sphericalPendulumEnergyMomentum`: the image of the energy–momentum map.
-* `TauCeti.mem_interior_image_sphericalPendulumEnergyMomentum`: `(1, 0)` lies in the interior of
+* `TauCeti.image_sphericalPendulumEnergyMomentumMap`: the image of the energy–momentum map.
+* `TauCeti.mem_interior_image_sphericalPendulumEnergyMomentumMap`: `(1, 0)` lies in the interior of
   the image.
-* `TauCeti.fst_sphericalPendulumEnergyMomentum_eq_neg_one_iff`: the energy `-1` is attained only
+* `TauCeti.fst_sphericalPendulumEnergyMomentumMap_eq_neg_one_iff`: the energy `-1` is attained only
   at the south pole at rest.
 * `TauCeti.isMinOn_sphericalPendulumEffectivePotential_iff` and
   `TauCeti.existsUnique_isMinOn_sphericalPendulumEffectivePotential`: the minimum of `V_j`.
-* `TauCeti.mk_mem_image_sphericalPendulumEnergyMomentum_iff_of_isMinOn`: for `j ≠ 0`, the values
+* `TauCeti.mk_mem_image_sphericalPendulumEnergyMomentumMap_iff_of_isMinOn`: for `j ≠ 0`, the values
   of `F` with second coordinate `j` are the `h ≥ min V_j`.
-* `TauCeti.sphericalPendulumEnergyMomentum_eq_iff_of_isMinOn`: the fibre over the boundary
+* `TauCeti.sphericalPendulumEnergyMomentumMap_eq_iff_of_isMinOn`: the fibre over the boundary
   point `(min V_j, j)` is the relative equilibrium at height `z_j`.
 * `TauCeti.isProperMap_sphericalPendulumHamiltonian_comp_subtypeVal`: the energy is proper.
 * `TauCeti.convexOn_sphericalPendulumEffectivePotential`: the effective potential is convex.
@@ -131,74 +131,72 @@ theorem continuous_sphericalPendulumHamiltonian : Continuous sphericalPendulumHa
   unfold sphericalPendulumHamiltonian
   fun_prop
 
+/-- The energy of the spherical pendulum is smooth on `ℝ³ × ℝ³`. -/
+theorem contDiff_sphericalPendulumHamiltonian {n : WithTop ℕ∞} :
+    ContDiff ℝ n sphericalPendulumHamiltonian := by
+  unfold sphericalPendulumHamiltonian
+  exact (((contDiff_norm_sq ℝ).comp contDiff_snd).div_const 2).add
+    ((contDiff_piLp_apply 2).comp contDiff_fst)
+
 /-- The energy–momentum map `F = (H, J)` of the spherical pendulum: the energy
 `H(q, p) = ‖p‖² / 2 + q₃` together with the vertical angular momentum `J(q, p) = q₁ p₂ - q₂ p₁`,
 the angular momentum `TauCeti.angularMomentum` in the horizontal coordinate plane. -/
-noncomputable def sphericalPendulumEnergyMomentum
+noncomputable def sphericalPendulumEnergyMomentumMap
     (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
     ℝ × ℝ :=
   (sphericalPendulumHamiltonian x,
     angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1) x)
 
 @[simp]
-theorem sphericalPendulumEnergyMomentum_apply (q p : EuclideanSpace ℝ (Fin 3)) :
-    sphericalPendulumEnergyMomentum (q, p) = (‖p‖ ^ 2 / 2 + q 2, q 0 * p 1 - q 1 * p 0) := by
-  simp [sphericalPendulumEnergyMomentum, EuclideanSpace.inner_single_right]
+theorem sphericalPendulumEnergyMomentumMap_apply (q p : EuclideanSpace ℝ (Fin 3)) :
+    sphericalPendulumEnergyMomentumMap (q, p) = (‖p‖ ^ 2 / 2 + q 2, q 0 * p 1 - q 1 * p 0) := by
+  simp [sphericalPendulumEnergyMomentumMap, EuclideanSpace.inner_single_right]
 
 @[simp]
-theorem fst_sphericalPendulumEnergyMomentum
+theorem fst_sphericalPendulumEnergyMomentumMap
     (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-    (sphericalPendulumEnergyMomentum x).1 = sphericalPendulumHamiltonian x :=
+    (sphericalPendulumEnergyMomentumMap x).1 = sphericalPendulumHamiltonian x :=
   (rfl)
 
 @[simp]
-theorem snd_sphericalPendulumEnergyMomentum
+theorem snd_sphericalPendulumEnergyMomentumMap
     (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-    (sphericalPendulumEnergyMomentum x).2 =
+    (sphericalPendulumEnergyMomentumMap x).2 =
       angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1) x :=
   (rfl)
 
 @[fun_prop]
-theorem continuous_sphericalPendulumEnergyMomentum :
-    Continuous sphericalPendulumEnergyMomentum :=
-  continuous_sphericalPendulumHamiltonian.prodMk <|
-    continuous_iff_continuousAt.2 fun x ↦ (hasFDerivAt_angularMomentum _ _ x).continuousAt
+theorem continuous_sphericalPendulumEnergyMomentumMap :
+    Continuous sphericalPendulumEnergyMomentumMap :=
+  continuous_sphericalPendulumHamiltonian.prodMk (contDiff_angularMomentum (n := 0) _ _).continuous
 
-/-- The energy–momentum map, with the energy and the angular momentum unfolded. -/
-private theorem sphericalPendulumEnergyMomentum_eq_fun :
-    sphericalPendulumEnergyMomentum = fun y ↦ (‖y.2‖ ^ 2 * 2⁻¹ + y.1 2,
-      ⟪y.1, EuclideanSpace.single 0 1⟫_ℝ * ⟪y.2, EuclideanSpace.single 1 1⟫_ℝ -
-        ⟪y.1, EuclideanSpace.single 1 1⟫_ℝ * ⟪y.2, EuclideanSpace.single 0 1⟫_ℝ) := by
+/-- The energy–momentum map, with the energy unfolded. -/
+private theorem sphericalPendulumEnergyMomentumMap_eq_fun :
+    sphericalPendulumEnergyMomentumMap = fun y ↦ (‖y.2‖ ^ 2 * 2⁻¹ + y.1 2,
+      angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1) y) := by
   funext ⟨q, p⟩
-  rw [Prod.ext_iff, fst_sphericalPendulumEnergyMomentum, snd_sphericalPendulumEnergyMomentum,
-    sphericalPendulumHamiltonian_apply, angularMomentum_apply]
+  rw [Prod.ext_iff, fst_sphericalPendulumEnergyMomentumMap, snd_sphericalPendulumEnergyMomentumMap,
+    sphericalPendulumHamiltonian_apply]
   exact ⟨by ring, rfl⟩
 
 /-- The energy–momentum map of the spherical pendulum is smooth on `ℝ³ × ℝ³`. -/
-theorem contDiff_sphericalPendulumEnergyMomentum {n : WithTop ℕ∞} :
-    ContDiff ℝ n sphericalPendulumEnergyMomentum := by
-  rw [sphericalPendulumEnergyMomentum_eq_fun]
-  exact ((((contDiff_norm_sq ℝ).comp contDiff_snd).mul contDiff_const).add
-    ((contDiff_piLp_apply 2).comp contDiff_fst)).prodMk
-    (((contDiff_fst.inner ℝ contDiff_const).mul (contDiff_snd.inner ℝ contDiff_const)).sub
-      ((contDiff_fst.inner ℝ contDiff_const).mul (contDiff_snd.inner ℝ contDiff_const)))
+theorem contDiff_sphericalPendulumEnergyMomentumMap {n : WithTop ℕ∞} :
+    ContDiff ℝ n sphericalPendulumEnergyMomentumMap :=
+  contDiff_sphericalPendulumHamiltonian.prodMk (contDiff_angularMomentum _ _)
 
 /-- The differential of the energy–momentum map: `dH (a, b) = ⟪p, b⟫ + a₃` and
 `dJ (a, b) = a₁ p₂ - a₂ p₁ + q₁ b₂ - q₂ b₁`. -/
-theorem fderiv_sphericalPendulumEnergyMomentum_apply
+theorem fderiv_sphericalPendulumEnergyMomentumMap_apply
     (x v : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-    fderiv ℝ sphericalPendulumEnergyMomentum x v =
+    fderiv ℝ sphericalPendulumEnergyMomentumMap x v =
       (⟪x.2, v.2⟫_ℝ + v.1 2, v.1 0 * x.2 1 - v.1 1 * x.2 0 + x.1 0 * v.2 1 - x.1 1 * v.2 0) := by
-  -- The angular momentum component is `TauCeti.hasFDerivAt_angularMomentum`.
   have h : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3) ↦
       (‖y.2‖ ^ 2 * 2⁻¹ + y.1 2,
-        ⟪y.1, EuclideanSpace.single 0 1⟫_ℝ * ⟪y.2, EuclideanSpace.single 1 1⟫_ℝ -
-          ⟪y.1, EuclideanSpace.single 1 1⟫_ℝ * ⟪y.2, EuclideanSpace.single 0 1⟫_ℝ)) _ x :=
+        angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1) y)) _ x :=
     ((((hasStrictFDerivAt_norm_sq x.2).hasFDerivAt.comp x hasFDerivAt_snd).mul_const _).add
       ((PiLp.hasFDerivAt_apply 2 x.1 2).comp x hasFDerivAt_fst)).prodMk
-      ((hasFDerivAt_angularMomentum _ _ x).congr_of_eventuallyEq
-        (.of_forall fun y ↦ (angularMomentum_apply _ _ y.1 y.2).symm))
-  rw [sphericalPendulumEnergyMomentum_eq_fun, h.fderiv]
+      (hasFDerivAt_angularMomentum _ _ x)
+  rw [sphericalPendulumEnergyMomentumMap_eq_fun, h.fderiv]
   simp [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right]
   ring
 
@@ -239,11 +237,11 @@ map:
 theorem sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) :
-    x.2 2 ^ 2 = 2 * ((sphericalPendulumEnergyMomentum x).1 - x.1 2) * (1 - x.1 2 ^ 2) -
-      (sphericalPendulumEnergyMomentum x).2 ^ 2 := by
+    x.2 2 ^ 2 = 2 * ((sphericalPendulumEnergyMomentumMap x).1 - x.1 2) * (1 - x.1 2 ^ 2) -
+      (sphericalPendulumEnergyMomentumMap x).2 ^ 2 := by
   obtain ⟨hq, hqp⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
   obtain ⟨q, p⟩ := x
-  simp only [sphericalPendulumEnergyMomentum_apply, EuclideanSpace.real_norm_sq_eq,
+  simp only [sphericalPendulumEnergyMomentumMap_apply, EuclideanSpace.real_norm_sq_eq,
     Fin.sum_univ_three] at hq hqp ⊢
   -- Lagrange's identity in the horizontal plane, together with the two constraints.
   linear_combination (p 0 ^ 2 + p 1 ^ 2) * hq - (q 0 * p 0 + q 1 * p 1 - q 2 * p 2) * hqp
@@ -266,24 +264,24 @@ theorem apply_two_le_sphericalPendulumHamiltonian
   linarith
 
 /-- At the poles `q₃ = ±1` of the phase space the vertical angular momentum vanishes. -/
-theorem snd_sphericalPendulumEnergyMomentum_eq_zero_of_sq_eq_one
+theorem snd_sphericalPendulumEnergyMomentumMap_eq_zero_of_sq_eq_one
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) (hz : x.1 2 ^ 2 = 1) :
-    (sphericalPendulumEnergyMomentum x).2 = 0 := by
+    (sphericalPendulumEnergyMomentumMap x).2 = 0 := by
   have h := sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace hx
   rw [hz, sub_self, mul_zero, zero_sub] at h
-  nlinarith [sq_nonneg (x.2 2), sq_nonneg (sphericalPendulumEnergyMomentum x).2]
+  nlinarith [sq_nonneg (x.2 2), sq_nonneg (sphericalPendulumEnergyMomentumMap x).2]
 
 /-- Points of the phase space with nonzero vertical angular momentum are away from the poles: their
 height `q₃` lies in `(-1, 1)`. -/
-theorem apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentum_ne_zero
+theorem apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentumMap_ne_zero
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
-    (hx : x ∈ sphericalPendulumPhaseSpace) (hJ : (sphericalPendulumEnergyMomentum x).2 ≠ 0) :
+    (hx : x ∈ sphericalPendulumPhaseSpace) (hJ : (sphericalPendulumEnergyMomentumMap x).2 ≠ 0) :
     x.1 2 ∈ Ioo (-1) 1 :=
   ((sq_lt_one_iff_abs_lt_one _).trans abs_lt).1 <| lt_of_le_of_ne
     (by nlinarith [(apply_two_mem_Icc_of_mem_sphericalPendulumPhaseSpace hx).1,
       (apply_two_mem_Icc_of_mem_sphericalPendulumPhaseSpace hx).2])
-    fun h1 ↦ hJ (snd_sphericalPendulumEnergyMomentum_eq_zero_of_sq_eq_one hx h1)
+    fun h1 ↦ hJ (snd_sphericalPendulumEnergyMomentumMap_eq_zero_of_sq_eq_one hx h1)
 
 /-- At the poles `q₃ = ±1` of the phase space the vertical momentum vanishes. -/
 theorem snd_two_eq_zero_of_mem_sphericalPendulumPhaseSpace_of_sq_eq_one
@@ -292,16 +290,16 @@ theorem snd_two_eq_zero_of_mem_sphericalPendulumPhaseSpace_of_sq_eq_one
     x.2 2 = 0 := by
   have h := sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace hx
   rw [hz, sub_self, mul_zero, zero_sub] at h
-  nlinarith [sq_nonneg (x.2 2), sq_nonneg (sphericalPendulumEnergyMomentum x).2]
+  nlinarith [sq_nonneg (x.2 2), sq_nonneg (sphericalPendulumEnergyMomentumMap x).2]
 
 /-- Away from the poles the energy of the spherical pendulum is the effective potential at the
 height `q₃` plus the kinetic energy of the vertical motion:
 `H = V_J(q₃) + p₃² / (2 (1 - q₃²))`. -/
-theorem fst_sphericalPendulumEnergyMomentum_eq
+theorem fst_sphericalPendulumEnergyMomentumMap_eq
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) (hz : x.1 2 ^ 2 < 1) :
-    (sphericalPendulumEnergyMomentum x).1 =
-      sphericalPendulumEffectivePotential (sphericalPendulumEnergyMomentum x).2 (x.1 2) +
+    (sphericalPendulumEnergyMomentumMap x).1 =
+      sphericalPendulumEffectivePotential (sphericalPendulumEnergyMomentumMap x).2 (x.1 2) +
         x.2 2 ^ 2 / (2 * (1 - x.1 2 ^ 2)) := by
   have h := sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace hx
   have hz' : 1 - x.1 2 ^ 2 ≠ 0 := (sub_pos.2 hz).ne'
@@ -313,9 +311,9 @@ theorem fst_sphericalPendulumEnergyMomentum_eq
 theorem sphericalPendulumEffectivePotential_le
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) (hz : x.1 2 ^ 2 < 1) :
-    sphericalPendulumEffectivePotential (sphericalPendulumEnergyMomentum x).2 (x.1 2) ≤
-      (sphericalPendulumEnergyMomentum x).1 := by
-  rw [fst_sphericalPendulumEnergyMomentum_eq hx hz]
+    sphericalPendulumEffectivePotential (sphericalPendulumEnergyMomentumMap x).2 (x.1 2) ≤
+      (sphericalPendulumEnergyMomentumMap x).1 := by
+  rw [fst_sphericalPendulumEnergyMomentumMap_eq hx hz]
   have : 0 < 1 - x.1 2 ^ 2 := sub_pos.2 hz
   have : 0 ≤ x.2 2 ^ 2 / (2 * (1 - x.1 2 ^ 2)) := by positivity
   linarith
@@ -325,8 +323,8 @@ theorem sphericalPendulumEffectivePotential_le
 /-- **The heights in a fibre of the energy–momentum map.** The heights `q₃` of the points of the
 spherical pendulum with energy `h` and vertical angular momentum `j` are exactly the
 `z ∈ [-1, 1]` with `z ≤ h` and `j² ≤ 2 (h - z) (1 - z²)`. -/
-theorem image_apply_two_preimage_sphericalPendulumEnergyMomentum (c : ℝ × ℝ) :
-    (fun x ↦ x.1 2) '' (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {c}) =
+theorem image_apply_two_preimage_sphericalPendulumEnergyMomentumMap (c : ℝ × ℝ) :
+    (fun x ↦ x.1 2) '' (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {c}) =
       {z | z ∈ Icc (-1) 1 ∧ z ≤ c.1 ∧ c.2 ^ 2 ≤ 2 * (c.1 - z) * (1 - z ^ 2)} := by
   ext z
   constructor
@@ -355,7 +353,7 @@ theorem image_apply_two_preimage_sphericalPendulumEnergyMomentum (c : ℝ × ℝ
         Matrix.tail_cons]
       field_simp
       ring
-    · simp only [mem_preimage, sphericalPendulumEnergyMomentum_apply,
+    · simp only [mem_preimage, sphericalPendulumEnergyMomentumMap_apply,
         EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three, mem_singleton_iff, Prod.mk.injEq,
         Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
@@ -373,7 +371,7 @@ theorem image_apply_two_preimage_sphericalPendulumEnergyMomentum (c : ℝ × ℝ
         Fin.sum_univ_three]
       simp [hz]
     · simp [PiLp.inner_apply, Fin.sum_univ_three]
-    · simp only [mem_preimage, sphericalPendulumEnergyMomentum_apply,
+    · simp only [mem_preimage, sphericalPendulumEnergyMomentumMap_apply,
         EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three, mem_singleton_iff, Prod.mk.injEq,
         Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, hu, hj0]
@@ -382,11 +380,11 @@ theorem image_apply_two_preimage_sphericalPendulumEnergyMomentum (c : ℝ × ℝ
 /-- **The image of the energy–momentum map** of the spherical pendulum: `(h, j)` is a value of
 `F = (H, J)` on the phase space exactly when some height `z ∈ [-1, 1]` has `z ≤ h` and
 `j² ≤ 2 (h - z) (1 - z²)`. -/
-theorem image_sphericalPendulumEnergyMomentum :
-    sphericalPendulumEnergyMomentum '' sphericalPendulumPhaseSpace =
+theorem image_sphericalPendulumEnergyMomentumMap :
+    sphericalPendulumEnergyMomentumMap '' sphericalPendulumPhaseSpace =
       {c | ∃ z ∈ Icc (-1) 1, z ≤ c.1 ∧ c.2 ^ 2 ≤ 2 * (c.1 - z) * (1 - z ^ 2)} := by
   ext c
-  have h := congrArg Set.Nonempty (image_apply_two_preimage_sphericalPendulumEnergyMomentum c)
+  have h := congrArg Set.Nonempty (image_apply_two_preimage_sphericalPendulumEnergyMomentumMap c)
   simp only [image_nonempty, eq_iff_iff] at h
   rw [mem_ofPred_eq]
   -- Both sides only repackage the existentials of `h`.
@@ -396,31 +394,31 @@ theorem image_sphericalPendulumEnergyMomentum :
 
 /-- The value `(1, 0)` of the unstable equilibrium lies in the interior of the image of the
 energy–momentum map. -/
-theorem mem_interior_image_sphericalPendulumEnergyMomentum :
+theorem mem_interior_image_sphericalPendulumEnergyMomentumMap :
     ((1 : ℝ), (0 : ℝ)) ∈
-      interior (sphericalPendulumEnergyMomentum '' sphericalPendulumPhaseSpace) := by
-  rw [mem_interior_iff_mem_nhds, image_sphericalPendulumEnergyMomentum]
+      interior (sphericalPendulumEnergyMomentumMap '' sphericalPendulumPhaseSpace) := by
+  rw [mem_interior_iff_mem_nhds, image_sphericalPendulumEnergyMomentumMap]
   -- The height `z = 0` occurs in every fibre over `{j² < h}`.
   filter_upwards [(isOpen_lt (f := fun c : ℝ × ℝ ↦ c.2 ^ 2) (by fun_prop)
     continuous_fst).mem_nhds (by norm_num)] with c hc
   exact ⟨0, by norm_num, by nlinarith, by nlinarith⟩
 
 /-- With vertical angular momentum zero, the values of the energy are the `h ≥ -1`. The bottom
-value is described by `TauCeti.fst_sphericalPendulumEnergyMomentum_eq_neg_one_iff`. -/
-theorem mk_zero_mem_image_sphericalPendulumEnergyMomentum_iff (h : ℝ) :
-    (h, 0) ∈ sphericalPendulumEnergyMomentum '' sphericalPendulumPhaseSpace ↔ -1 ≤ h := by
-  rw [image_sphericalPendulumEnergyMomentum]
+value is described by `TauCeti.fst_sphericalPendulumEnergyMomentumMap_eq_neg_one_iff`. -/
+theorem mk_zero_mem_image_sphericalPendulumEnergyMomentumMap_iff (h : ℝ) :
+    (h, 0) ∈ sphericalPendulumEnergyMomentumMap '' sphericalPendulumPhaseSpace ↔ -1 ≤ h := by
+  rw [image_sphericalPendulumEnergyMomentumMap]
   refine ⟨fun ⟨z, hz, hzh, _⟩ ↦ hz.1.trans hzh, fun hh ↦ ⟨-1, by norm_num, hh, by norm_num⟩⟩
 
 /-- **The bottom of the energy.** The energy of the spherical pendulum is `-1` exactly at the
 equilibrium at rest at the south pole, `q = (0, 0, -1)` and `p = 0`. -/
-theorem fst_sphericalPendulumEnergyMomentum_eq_neg_one_iff
+theorem fst_sphericalPendulumEnergyMomentumMap_eq_neg_one_iff
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) :
-    (sphericalPendulumEnergyMomentum x).1 = -1 ↔ x = (!₂[0, 0, -1], 0) := by
+    (sphericalPendulumEnergyMomentumMap x).1 = -1 ↔ x = (!₂[0, 0, -1], 0) := by
   obtain ⟨hq, -⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
   obtain ⟨q, p⟩ := x
-  simp only [sphericalPendulumEnergyMomentum_apply] at hq ⊢
+  simp only [sphericalPendulumEnergyMomentumMap_apply] at hq ⊢
   constructor
   · intro hH
     -- Both `‖p‖² / 2` and `q₃ + 1` are nonnegative and they add up to zero.
@@ -589,12 +587,12 @@ theorem sphericalPendulumEffectivePotential_eq_of_eq_zero {j z : ℝ} (hz : z �
 /-- **The boundary of the energy–momentum image.** For `j ≠ 0`, let `z₀` be the minimum of the
 effective potential `V_j` on `(-1, 1)`. Then `(h, j)` is a value of the energy–momentum map of
 the spherical pendulum exactly when `h ≥ V_j(z₀)`. -/
-theorem mk_mem_image_sphericalPendulumEnergyMomentum_iff_of_isMinOn {j z₀ : ℝ} (hj : j ≠ 0)
+theorem mk_mem_image_sphericalPendulumEnergyMomentumMap_iff_of_isMinOn {j z₀ : ℝ} (hj : j ≠ 0)
     (hz₀ : z₀ ∈ Ioo (-1) 1)
     (hmin : IsMinOn (sphericalPendulumEffectivePotential j) (Ioo (-1) 1) z₀) (h : ℝ) :
-    (h, j) ∈ sphericalPendulumEnergyMomentum '' sphericalPendulumPhaseSpace ↔
+    (h, j) ∈ sphericalPendulumEnergyMomentumMap '' sphericalPendulumPhaseSpace ↔
       sphericalPendulumEffectivePotential j z₀ ≤ h := by
-  rw [image_sphericalPendulumEnergyMomentum, mem_ofPred_eq]
+  rw [image_sphericalPendulumEnergyMomentumMap, mem_ofPred_eq]
   constructor
   · rintro ⟨z, ⟨hz₁, hz₂⟩, -, hjz⟩
     -- The endpoints `z = ±1` would force `j = 0`.
@@ -612,25 +610,25 @@ theorem mk_mem_image_sphericalPendulumEnergyMomentum_iff_of_isMinOn {j z₀ : �
 `V_j` on `(-1, 1)`. A point of the phase space lies in the fibre of the energy–momentum map over
 the boundary value `(V_j(z₀), j)` exactly when it has vertical angular momentum `j`, height `z₀`
 and vanishing vertical momentum: these are the horizontal circular motions at height `z₀`. -/
-theorem sphericalPendulumEnergyMomentum_eq_iff_of_isMinOn {j z₀ : ℝ} (hj : j ≠ 0)
+theorem sphericalPendulumEnergyMomentumMap_eq_iff_of_isMinOn {j z₀ : ℝ} (hj : j ≠ 0)
     (hz₀ : z₀ ∈ Ioo (-1) 1)
     (hmin : IsMinOn (sphericalPendulumEffectivePotential j) (Ioo (-1) 1) z₀)
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) :
-    sphericalPendulumEnergyMomentum x = (sphericalPendulumEffectivePotential j z₀, j) ↔
-      (sphericalPendulumEnergyMomentum x).2 = j ∧ x.1 2 = z₀ ∧ x.2 2 = 0 := by
+    sphericalPendulumEnergyMomentumMap x = (sphericalPendulumEffectivePotential j z₀, j) ↔
+      (sphericalPendulumEnergyMomentumMap x).2 = j ∧ x.1 2 = z₀ ∧ x.2 2 = 0 := by
   -- Points with `J = j ≠ 0` are away from the poles.
-  have hpole (hJ : (sphericalPendulumEnergyMomentum x).2 = j) : x.1 2 ^ 2 < 1 :=
+  have hpole (hJ : (sphericalPendulumEnergyMomentumMap x).2 = j) : x.1 2 ^ 2 < 1 :=
     ((sq_lt_one_iff_abs_lt_one _).trans abs_lt).2
-      (apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentum_ne_zero hx (hJ ▸ hj))
+      (apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentumMap_ne_zero hx (hJ ▸ hj))
   constructor
   · intro hF
-    have hJ : (sphericalPendulumEnergyMomentum x).2 = j := congrArg Prod.snd hF
-    have hH : (sphericalPendulumEnergyMomentum x).1 = sphericalPendulumEffectivePotential j z₀ :=
+    have hJ : (sphericalPendulumEnergyMomentumMap x).2 = j := congrArg Prod.snd hF
+    have hH : (sphericalPendulumEnergyMomentumMap x).1 = sphericalPendulumEffectivePotential j z₀ :=
       congrArg Prod.fst hF
-    have hzI := apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentum_ne_zero hx (hJ ▸ hj)
+    have hzI := apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentumMap_ne_zero hx (hJ ▸ hj)
     have hz := hpole hJ
-    have hE := fst_sphericalPendulumEnergyMomentum_eq hx hz
+    have hE := fst_sphericalPendulumEnergyMomentumMap_eq hx hz
     rw [hJ, hH] at hE
     have hd : 0 < 2 * (1 - x.1 2 ^ 2) := by linarith
     have hkin : 0 ≤ x.2 2 ^ 2 / (2 * (1 - x.1 2 ^ 2)) := by positivity
@@ -649,7 +647,7 @@ theorem sphericalPendulumEnergyMomentum_eq_iff_of_isMinOn {j z₀ : ℝ} (hj : j
       ((isMinOn_sphericalPendulumEffectivePotential_iff hj hz₀).1 hmin) hzI hne
     linarith
   · rintro ⟨hJ, hz, hp⟩
-    have hE := fst_sphericalPendulumEnergyMomentum_eq hx (hpole hJ)
+    have hE := fst_sphericalPendulumEnergyMomentumMap_eq hx (hpole hJ)
     rw [hJ, hz, hp] at hE
     rw [zero_pow two_ne_zero, zero_div, add_zero] at hE
     exact Prod.ext hE hJ
@@ -720,10 +718,10 @@ private theorem mem_sphericalPendulumPhaseSpace_cylindricalPoint_iff {φ r z a b
 
 /-- In cylindrical coordinates the energy is `(a² + b² + w²) / 2 + z` and the vertical angular
 momentum is `r b`. -/
-private theorem sphericalPendulumEnergyMomentum_cylindricalPoint (φ r z a b w : ℝ) :
-    sphericalPendulumEnergyMomentum (cylindricalPoint φ r z a b w) =
+private theorem sphericalPendulumEnergyMomentumMap_cylindricalPoint (φ r z a b w : ℝ) :
+    sphericalPendulumEnergyMomentumMap (cylindricalPoint φ r z a b w) =
       ((a ^ 2 + b ^ 2 + w ^ 2) / 2 + z, r * b) := by
-  simp only [cylindricalPoint, sphericalPendulumEnergyMomentum_apply,
+  simp only [cylindricalPoint, sphericalPendulumEnergyMomentumMap_apply,
     EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Prod.mk.injEq]
   have hsc := Real.sin_sq_add_cos_sq φ
@@ -816,20 +814,20 @@ private theorem continuousOn_fibreSheet (h j s : ℝ) :
 private theorem zeroFibreSheet_mem {h s z : ℝ} (hs : s = 1 ∨ s = -1) (hz : z ∈ Icc (-1 : ℝ) 1)
     (hzh : z ≤ h) (φ : ℝ) :
     zeroFibreSheet h s (z, φ) ∈
-      sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, 0)} := by
+      sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, 0)} := by
   have hs2 : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> norm_num
   have hr : √(1 - z ^ 2) ^ 2 = 1 - z ^ 2 := Real.sq_sqrt (by nlinarith [hz.1, hz.2])
   have hu : √(2 * (h - z)) ^ 2 = 2 * (h - z) := Real.sq_sqrt (by linarith)
   rw [mem_inter_iff, mem_preimage, mem_singleton_iff, zeroFibreSheet,
     mem_sphericalPendulumPhaseSpace_cylindricalPoint_iff,
-    sphericalPendulumEnergyMomentum_cylindricalPoint]
+    sphericalPendulumEnergyMomentumMap_cylindricalPoint]
   refine ⟨⟨by linear_combination hr, by ring⟩, Prod.ext ?_ (by simp)⟩
   linear_combination (s ^ 2 * √(2 * (h - z)) ^ 2 / 2) * hr + (s ^ 2 / 2) * hu + (h - z) * hs2
 
 /-- Every point of the fibre over `(h, 0)` lies on one of its two sheets. -/
 private theorem exists_zeroFibreSheet_eq {h : ℝ}
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
-    (hx : x ∈ sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, 0)}) :
+    (hx : x ∈ sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, 0)}) :
     ∃ s, (s = 1 ∨ s = -1) ∧ ∃ z ∈ Icc (-1 : ℝ) 1, z ≤ h ∧ ∃ φ, zeroFibreSheet h s (z, φ) = x := by
   obtain ⟨hx, hF⟩ := hx
   rw [mem_preimage, mem_singleton_iff] at hF
@@ -838,7 +836,7 @@ private theorem exists_zeroFibreSheet_eq {h : ℝ}
   obtain ⟨φ, r, z, a, b, w, hr, rfl, hpole⟩ := exists_eq_cylindricalPoint x
   simp only [cylindricalPoint_fst_two, cylindricalPoint_snd_two] at hw
   obtain ⟨hx1, hx2⟩ := mem_sphericalPendulumPhaseSpace_cylindricalPoint_iff.1 hx
-  rw [sphericalPendulumEnergyMomentum_cylindricalPoint, Prod.mk.injEq] at hF
+  rw [sphericalPendulumEnergyMomentumMap_cylindricalPoint, Prod.mk.injEq] at hF
   obtain ⟨hF1, hF2⟩ := hF
   have hz : z ∈ Icc (-1 : ℝ) 1 := ⟨by nlinarith, by nlinarith⟩
   have hrz : √(1 - z ^ 2) = r := by
@@ -883,7 +881,7 @@ private theorem exists_zeroFibreSheet_eq {h : ℝ}
 private theorem fibreSheet_mem {h j s z : ℝ} (hs : s = 1 ∨ s = -1) (hz : z ∈ Ioo (-1 : ℝ) 1)
     (hzj : j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2)) (φ : ℝ) :
     fibreSheet h j s (z, φ) ∈
-      sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, j)} := by
+      sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, j)} := by
   have hs2 : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> norm_num
   have hz2 : 0 < 1 - z ^ 2 := by nlinarith [hz.1, hz.2]
   have hr : √(1 - z ^ 2) ^ 2 = 1 - z ^ 2 := Real.sq_sqrt hz2.le
@@ -892,7 +890,7 @@ private theorem fibreSheet_mem {h j s z : ℝ} (hs : s = 1 ∨ s = -1) (hz : z �
     Real.sq_sqrt (by linarith)
   rw [mem_inter_iff, mem_preimage, mem_singleton_iff, fibreSheet,
     mem_sphericalPendulumPhaseSpace_cylindricalPoint_iff,
-    sphericalPendulumEnergyMomentum_cylindricalPoint]
+    sphericalPendulumEnergyMomentumMap_cylindricalPoint]
   refine ⟨⟨by linear_combination hr, by field_simp; ring⟩, Prod.ext ?_ (by field_simp)⟩
   field_simp
   rw [hW, hr, hs2]
@@ -901,7 +899,7 @@ private theorem fibreSheet_mem {h j s z : ℝ} (hs : s = 1 ∨ s = -1) (hz : z �
 /-- For `j ≠ 0`, every point of the fibre over `(h, j)` lies on one of its two sheets. -/
 private theorem exists_fibreSheet_eq {h j : ℝ} (hj : j ≠ 0)
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
-    (hx : x ∈ sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, j)}) :
+    (hx : x ∈ sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, j)}) :
     ∃ s, (s = 1 ∨ s = -1) ∧ ∃ z ∈ Ioo (-1 : ℝ) 1, j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2) ∧
       ∃ φ, fibreSheet h j s (z, φ) = x := by
   obtain ⟨hx, hF⟩ := hx
@@ -911,7 +909,7 @@ private theorem exists_fibreSheet_eq {h j : ℝ} (hj : j ≠ 0)
   obtain ⟨φ, r, z, a, b, w, hr, rfl, -⟩ := exists_eq_cylindricalPoint x
   simp only [cylindricalPoint_fst_two, cylindricalPoint_snd_two] at hw2
   obtain ⟨hx1, hx2⟩ := mem_sphericalPendulumPhaseSpace_cylindricalPoint_iff.1 hx
-  rw [sphericalPendulumEnergyMomentum_cylindricalPoint, Prod.mk.injEq] at hF
+  rw [sphericalPendulumEnergyMomentumMap_cylindricalPoint, Prod.mk.injEq] at hF
   obtain ⟨_, hF2⟩ := hF
   -- Since `r b = j ≠ 0`, the point is off the axis.
   have hr0 : 0 < r := hr.lt_of_ne fun h0 ↦ hj (by rw [← hF2, ← h0, zero_mul])
@@ -938,7 +936,7 @@ private theorem exists_fibreSheet_eq {h j : ℝ} (hj : j ≠ 0)
 /-- The fibre over `(h, 0)` is the union of its two sheets, parametrized by the heights in
 `[-1, 1]` below `h` and all angles. -/
 private theorem fibre_zero_eq_union (h : ℝ) :
-    sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, 0)} =
+    sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, 0)} =
       zeroFibreSheet h 1 '' ({z ∈ Icc (-1 : ℝ) 1 | z ≤ h} ×ˢ univ) ∪
         zeroFibreSheet h (-1) '' ({z ∈ Icc (-1 : ℝ) 1 | z ≤ h} ×ˢ univ) := by
   refine Subset.antisymm (fun x hx ↦ ?_) ?_
@@ -953,7 +951,7 @@ private theorem fibre_zero_eq_union (h : ℝ) :
 /-- For `j ≠ 0` the fibre over `(h, j)` is the union of its two sheets, parametrized by the
 heights `z ∈ (-1, 1)` with `j² ≤ 2 (h - z) (1 - z²)` and all angles. -/
 private theorem fibre_eq_union_of_ne_zero {h j : ℝ} (hj : j ≠ 0) :
-    sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, j)} =
+    sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, j)} =
       fibreSheet h j 1 '' ({z ∈ Ioo (-1 : ℝ) 1 | j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2)} ×ˢ univ) ∪
         fibreSheet h j (-1) ''
           ({z ∈ Ioo (-1 : ℝ) 1 | j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2)} ×ˢ univ) := by
@@ -976,7 +974,7 @@ potential is at most `h`, which form an interval by its convexity, and for `j = 
 `[-1, 1]` below `h`. The sheets meet where `p₃ = 0`: for `j ≠ 0` at the top height of the fibre,
 and for `j = 0` at the south pole. -/
 theorem isPreconnected_sphericalPendulumPhaseSpace_inter_preimage_singleton (c : ℝ × ℝ) :
-    IsPreconnected (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {c}) := by
+    IsPreconnected (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {c}) := by
   obtain ⟨h, j⟩ := c
   rcases eq_or_ne j 0 with rfl | hj
   · rw [fibre_zero_eq_union]
@@ -1018,18 +1016,18 @@ theorem isPreconnected_sphericalPendulumPhaseSpace_inter_preimage_singleton (c :
 
 /-- Every value `c` of the energy–momentum map of the spherical pendulum has a connected fibre. -/
 theorem isConnected_sphericalPendulumPhaseSpace_inter_preimage_singleton {c : ℝ × ℝ}
-    (hc : c ∈ sphericalPendulumEnergyMomentum '' sphericalPendulumPhaseSpace) :
-    IsConnected (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {c}) := by
+    (hc : c ∈ sphericalPendulumEnergyMomentumMap '' sphericalPendulumPhaseSpace) :
+    IsConnected (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {c}) := by
   obtain ⟨x, hx, rfl⟩ := hc
   exact ⟨⟨x, hx, rfl⟩, isPreconnected_sphericalPendulumPhaseSpace_inter_preimage_singleton _⟩
 
 /-- Every fibre of the energy–momentum map of the spherical pendulum is compact, as a closed
 subset of a compact energy sublevel set. -/
 theorem isCompact_sphericalPendulumPhaseSpace_inter_preimage_singleton (c : ℝ × ℝ) :
-    IsCompact (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {c}) :=
+    IsCompact (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {c}) :=
   (isCompact_sphericalPendulumPhaseSpace_inter_preimage_Iic c.1).of_isClosed_subset
     (isClosed_sphericalPendulumPhaseSpace.inter
-      (isClosed_singleton.preimage continuous_sphericalPendulumEnergyMomentum))
+      (isClosed_singleton.preimage continuous_sphericalPendulumEnergyMomentumMap))
     fun _ ⟨hx, hF⟩ ↦ ⟨hx, le_of_eq (congrArg Prod.fst hF)⟩
 
 end TauCeti

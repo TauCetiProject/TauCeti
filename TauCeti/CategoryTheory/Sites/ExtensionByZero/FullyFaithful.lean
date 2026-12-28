@@ -18,7 +18,8 @@ The essential image of `G : C ⥤ D` is downward closed if every arrow `d ⟶ G.
 in the essential image. Examples include `Over.forget U` for a subterminal object `U` and the
 inclusion of the small étale site of an open subscheme.
 
-For fully faithful `G` with this property, the pointwise left Kan extension along `G.op` of a
+In `TauCeti.CategoryTheory.Functor.KanExtension.Adjunction` we show that for fully faithful
+`G` with this property, the pointwise left Kan extension along `G.op` of a
 presheaf `F : Cᵒᵖ ⥤ A` exists whenever `A` has an initial object. Its value at `op (G.obj c)` is
 isomorphic to `F.obj (op c)`, and its value off the essential image is initial. If `A` has a zero
 object, this extension by zero preserves limits of any shape computed pointwise in `Cᵒᵖ ⥤ A`.
@@ -30,10 +31,6 @@ interval of a preorder, see `TauCeti.CategoryTheory.SheafExtensionByZero`.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.LeftExtension.IsPointwiseLeftKanExtensionAt.isInitialOfNotEssImage`
-  computes the value off the image. On the image, see
-  `CategoryTheory.Functor.lanCompEvaluationIsoOfIso`.
-* `CategoryTheory.Functor.hasPointwiseLeftKanExtension_op_of_fullyFaithful` gives existence.
 * `CategoryTheory.Functor.preservesLimitsOfShape_lan_op_of_fullyFaithful` and
   `CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful` give preservation
   of limits for presheaves and sheaves respectively.
@@ -53,39 +50,7 @@ variable {C D : Type*} [Category* C] [Category* D] {G : C ⥤ D}
   (hG : G.FullyFaithful) (hclosed : ∀ ⦃d : D⦄ ⦃c : C⦄, (d ⟶ G.obj c) → G.essImage d)
   {A : Type*} [Category* A]
 
-include hclosed
-
-private lemma isEmpty_costructuredArrow_op_of_not_essImage {d : D} (hd : ¬ G.essImage d) :
-    IsEmpty (CostructuredArrow G.op (op d)) :=
-  ⟨fun f ↦ hd (hclosed f.hom.unop)⟩
-
-/-- Outside the downward closed essential image of `G`, a pointwise left Kan extension along
-`G.op` has initial value. This only requires the pointwise property at the given object. -/
-noncomputable def LeftExtension.IsPointwiseLeftKanExtensionAt.isInitialOfNotEssImage
-    {F : Cᵒᵖ ⥤ A} {E : G.op.LeftExtension F} {d : D}
-    (hE : E.IsPointwiseLeftKanExtensionAt (op d)) (hd : ¬ G.essImage d) :
-    IsInitial (E.right.obj (op d)) :=
-  have := isEmpty_costructuredArrow_op_of_not_essImage hclosed hd
-  isColimitEquivIsInitialOfIsEmpty A (E.coconeAt (op d)) hE
-
-include hG
-
-/-- If `G` is fully faithful with downward closed essential image, presheaves with values in a
-category with an initial object have pointwise left Kan extensions along `G.op`. -/
-lemma hasPointwiseLeftKanExtension_op_of_fullyFaithful [HasInitial A] (F : Cᵒᵖ ⥤ A) :
-    G.op.HasPointwiseLeftKanExtension F := by
-  intro d
-  by_cases hd : G.essImage d.unop
-  · obtain ⟨c, ⟨e⟩⟩ := hd
-    have := hG.full
-    have := hG.faithful
-    exact (hasPointwiseLeftKanExtensionAt_iff_of_iso G.op F e.op.symm).mp
-      (HasColimit.mk ⟨_, colimitOfDiagramTerminal
-        (CostructuredArrow.mkIdTerminal (S := G.op) (Y := op c)) _⟩)
-  · have := isEmpty_costructuredArrow_op_of_not_essImage hclosed hd
-    have : HasColimitsOfShape (CostructuredArrow G.op d) A :=
-      hasColimitsOfShape_of_equivalence (equivalenceOfIsEmpty (Discrete PEmpty.{1}) _)
-    infer_instance
+include hG hclosed
 
 variable [HasZeroObject A]
 

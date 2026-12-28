@@ -12,6 +12,7 @@ import TauCeti.Algebra.Polynomial.DivX
 
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.RingTheory.Polynomial.Tower
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # The adjugate from the positive-degree characteristic coefficients
@@ -19,7 +20,8 @@ import Mathlib.RingTheory.Polynomial.Tower
 The formula `Matrix.adjugate_eq_smul_aeval_charpoly_divX` recovers the actual adjugate from
 the positive-degree characteristic coefficients, even for singular matrices.
 Thus `AlgHom.adjugate_mem_range_of_charpoly_coeff_succ_mem_range` descends the adjugate without
-having to lift the determinant.
+having to lift the determinant, and `Commute.adjugate_left` shows that the adjugate commutes with
+every matrix commuting with the original one.
 
 ## References
 
@@ -65,6 +67,14 @@ theorem Matrix.adjugate_eq_smul_aeval_charpoly_divX {R n : Type*} [CommRing R] [
   -- Replace the adjugate of `-M` and cancel the two powers of `-1`.
   rw [heval, hcoeff, ← neg_one_smul R M, Matrix.adjugate_smul, smul_smul, ← mul_pow]
   simp only [neg_mul_neg, one_mul, one_pow, one_smul]
+
+/-- A matrix commuting with `A` commutes with the adjugate of `A`, which is a polynomial in `A`
+(`Matrix.adjugate_eq_smul_aeval_charpoly_divX`). No invertibility of `A` is needed. -/
+theorem Commute.adjugate_left {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} (h : Commute A B) : Commute A.adjugate B := by
+  rw [Matrix.adjugate_eq_smul_aeval_charpoly_divX]
+  exact (Algebra.commute_of_mem_adjoin_singleton_of_commute
+    (aeval_mem_adjoin_singleton R A) h.symm).symm.smul_left _
 
 /-- If the positive-degree characteristic coefficients of `ρ w` come from `B`, its adjugate
 lies in the range of `ρ` without any assumption on the determinant. -/

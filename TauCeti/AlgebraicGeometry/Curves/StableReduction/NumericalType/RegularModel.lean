@@ -232,8 +232,9 @@ theorem specialFiberNumericalType_weight_mul_genus
     ((toBase.specialFiberNumericalType hX hη hC hπ hconn).weight i : ℕ) *
         (toBase.specialFiberNumericalType hX hη hC hπ hconn).genus i =
       Module.finrank (ResidueField R) (Cohomology (InvertibleSheaf.trivial (vanishingIdeal
-        ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme).obj 1) :=
-  toBase.specialFiberWeight_mul_finrank_cohomology_one _
+        ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme).obj 1) := by
+  rw [specialFiberNumericalType_weight, specialFiberNumericalType_genus]
+  exact toBase.specialFiberWeight_mul_finrank_cohomology_one _
 
 /-- **Uniformizer independence of `specialFiberNumericalType`.** Any two generators
 of `maximalIdeal R` define the same `TauCeti.NumericalType`. -/

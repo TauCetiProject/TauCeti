@@ -72,6 +72,8 @@ finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue a
 * `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeMap_algebraMap`,
   `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap`: `N_π(res_π x) = deg(π) x` and
   `N_{a/F}(res x) = [F⟮a⟯ : F] x`.
+* `TauCeti.MilnorK.ratFuncPlaceTransfer_eq_degreeMap_algHom`: at a place of degree one, `N_π` is
+  the map induced by the `F`-algebra map `F[t]/(π) → F`.
 * `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeZeroEquiv`,
   `TauCeti.MilnorK.simpleTransfer_degreeZeroEquiv`: in degree zero `N_π` and `N_{a/F}` are
   multiplication by `deg(π)` and by `[F⟮a⟯ : F]`.
@@ -250,6 +252,40 @@ theorem ratFuncPlaceTransfer_degreeMap_algebraMap (π : {π : F[X] // π.Monic �
     (by rw [coe_degreeMap]; exact ratFuncResidue_map_C_mul_ofUnit_self π x)
     (fun p hp ↦ ratFuncResidue_map_C_mul_ofUnit_of_ne hp x)]
   simp [RatFunc.coe_polyUnit, RatFunc.intDegree_polynomial, Nat.cast_comm]
+
+/-- **The transfer at a place of degree one** is the map induced by the `F`-algebra map
+`φ : F[t]/(π) → F`, the inverse of the structure map, which is an isomorphism. Such a `φ` exists
+only when `π` has degree one. -/
+theorem ratFuncPlaceTransfer_eq_degreeMap_algHom
+    (π : {π : F[X] // π.Monic ∧ Irreducible π}) (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →ₐ[F] F)
+    {n : ℕ} (x : degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) :
+    ratFuncPlaceTransfer F n π x = degreeMap (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F) n x := by
+  -- The field `F[t]/(π)` embeds in `F`, so `π` has degree one.
+  have hπ : (π : F[X]).natDegree = 1 := by
+    have : (Ideal.span {(π : F[X])}).IsMaximal :=
+      PrincipalIdealRing.isMaximal_of_irreducible π.property.2
+    let := Ideal.Quotient.field (Ideal.span {(π : F[X])})
+    refine le_antisymm ?_ π.property.2.natDegree_pos
+    rw [← finrank_quotient_span_eq_natDegree, ← Module.finrank_self F]
+    exact LinearMap.finrank_le_finrank_of_injective (f := φ.toLinearMap)
+      (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F).injective
+  -- The class of `t` is the constant `-π(0)`, since `π = t + π(0)`.
+  have hX : Ideal.Quotient.mk (Ideal.span {(π : F[X])}) X =
+      algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])}) (-(π : F[X]).coeff 0) := by
+    rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, Polynomial.algebraMap_eq, map_neg,
+      sub_neg_eq_add, ← π.property.1.eq_X_add_C hπ]
+    exact Ideal.mem_span_singleton_self _
+  -- So `φ` is inverse to the structure map, and `x` is the image of `φ x`.
+  have hφ : (Algebra.ofId F (F[X] ⧸ Ideal.span {(π : F[X])})).comp φ = AlgHom.id F _ :=
+    Ideal.Quotient.algHom_ext F <| Polynomial.algHom_ext <| by simp [hX]
+  have hx : degreeMap (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) n
+      (degreeMap (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F) n x) = x := by
+    have : (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})).comp
+        (φ : (F[X] ⧸ Ideal.span {(π : F[X])}) →+* F) = RingHom.id _ :=
+      congrArg AlgHom.toRingHom hφ
+    rw [degreeMap_degreeMap, this, degreeMap_id, LinearMap.id_apply]
+  conv_lhs => rw [← hx]
+  rw [ratFuncPlaceTransfer_degreeMap_algebraMap, hπ, one_smul]
 
 /-- **The transfer at a finite place in degree zero** is multiplication by `deg(π)` on
 `K_0ᴹ = ℤ`: `N_π(m) = deg(π) m`. -/

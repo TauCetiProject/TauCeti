@@ -431,30 +431,15 @@ theorem bijective_stationarySobolevOperator_ofComplexModule
       F →ₗ[ℝ] F) ≠ 0) :
     Function.Bijective (stationarySobolevOperator
       (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t) := by
-  set J₀ := AlmostComplexStructure.ofComplexModule F with hJ₀def
+  set J₀ := AlmostComplexStructure.ofComplexModule F
   have hSc : Continuous fun t : ℝ ↦ S t := hS₁.continuous
   have hJc : Continuous fun _ : ℝ ↦ J₀.toLinearMap.toContinuousLinearMap := continuous_const
-  -- The standard symplectic form `ω₀ = Im ⟪·, ·⟫` of `F`, which is compatible with `J₀ = i`.
-  set B : LinearMap.BilinForm ℝ F := LinearMap.mk₂ ℝ (fun v w ↦ (inner ℂ v w).im)
-    (fun v v' w ↦ by simp [inner_add_left]) (fun c v w ↦ by
-      simp [← Complex.coe_smul, inner_smul_left])
-    (fun v w w' ↦ by simp [inner_add_right]) (fun c v w ↦ by
-      simp [← Complex.coe_smul, inner_smul_right])
-  have hB (v w : F) : B v w = (inner ℂ v w).im := LinearMap.mk₂_apply ..
-  have hBJ (v : F) : B v (J₀ v) = ‖v‖ ^ 2 := by
-    rw [hB, AlmostComplexStructure.ofComplexModule_apply, inner_smul_right,
-      inner_self_eq_norm_sq_to_K]
-    simp [← Complex.ofReal_pow]
-  set ω₀ : SymplecticForm F := SymplecticForm.ofTames B
-    (fun v ↦ by simp [hB, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow])
-    fun v hv ↦ by rw [hBJ]; positivity
-  have hω₀ (v w : F) : ω₀ v w = (inner ℂ v w).im := SymplecticForm.ofTames_apply _ _ v w
-  have hJ₀ : ω₀.Compatible J₀ := .of_tames ((SymplecticForm.invariant_iff _ _).2 fun v w ↦ by
-      simp only [hω₀, hJ₀def, AlmostComplexStructure.ofComplexModule_apply, inner_smul_left,
-        inner_smul_right]
-      simp [← mul_assoc]) (SymplecticForm.tames_ofTames _ _)
-  have hSω (t : ℝ) (v w : F) : ω₀ (S t v) w + ω₀ v (S t w) = 0 := by
-    simpa only [hω₀] using hS t v w
+  -- The standard symplectic form `Im ⟪·, ·⟫` of `F` is compatible with `J₀ = i`; the term checks
+  -- by unfolding the `set` abbreviation `J₀`.
+  have hJ₀ : (imInnerSymplecticForm F).Compatible J₀ := imInnerSymplecticForm_compatible
+  have hSω (t : ℝ) (v w : F) :
+      imInnerSymplecticForm F (S t v) w + imInnerSymplecticForm F v (S t w) = 0 := by
+    simpa only [imInnerSymplecticForm_apply] using hS t v w
   -- `D` is injective with closed and dense range.
   refine ⟨injective_stationarySobolevOperator (fun _ ↦ hJ₀) hJc hSω hSc hdet, ?_⟩
   rw [← range_eq_univ, ← (isClosed_range_stationarySobolevOperator (fun _ ↦ hJ₀) hJc hSω hSc

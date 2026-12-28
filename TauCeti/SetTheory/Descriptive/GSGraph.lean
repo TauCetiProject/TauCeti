@@ -314,25 +314,19 @@ non-meagre subset of Cantor space with the Baire property contains both ends of 
 edge of `orientedGS S`. -/
 theorem exists_mem_orientedGS_of_not_isMeagre (hS : DenseWords S) (hA : BaireMeasurableSet A)
     (hn : ¬ IsMeagre A) : ∃ a ∈ A, ∃ b ∈ A, (a, b) ∈ orientedGS S := by
-  -- `A` differs from an open set `u` by a meagre set, so `u` is nonempty.
-  obtain ⟨u, hu, hAu⟩ := hA.residualEq_isOpen
-  have huA : IsMeagre (u \ A) := hAu.mono fun _ hx hxuA ↦ hxuA.2 (hx.2 hxuA.1)
-  have hAu' : IsMeagre (A \ u) := hAu.mono fun _ hx hxAu ↦ hxAu.2 (hx.1 hxAu.1)
-  obtain ⟨x, hx⟩ : u.Nonempty :=
-    nonempty_of_not_isMeagre fun h ↦ hn ((hAu'.union h).mono (subset_sdiff_union A u))
-  -- By density, `u` contains the cylinder of a word `s ∈ S`.
-  obtain ⟨_, ⟨y, n, rfl⟩, -, hyu⟩ :=
-    (isTopologicalBasis_cylinders fun _ ↦ Bool).exists_subset_of_mem_open hx hu
-  obtain ⟨s, hs, hrs⟩ := hS (res y n).reverse
-  have hsu : wordCylinder s ⊆ u :=
-    hrs.wordCylinder_subset.trans ((wordCylinder_reverse_res y n).trans_subset hyu)
+  -- `A` is comeagre in the cylinder of a word `w`, which by density contains the cylinder of a
+  -- word `s ∈ S`.
+  obtain ⟨w, huA⟩ := hA.exists_isMeagre_wordCylinder_sdiff hn
+  obtain ⟨s, hs, hws⟩ := hS w
+  have hsu : wordCylinder s ⊆ wordCylinder w := hws.wordCylinder_subset
   -- The flip at `s.length` carries the `false` half of `wordCylinder s` onto the `true` half, so
-  -- some point of the `false` half lies, together with its flip, outside `u \ A`.
+  -- some point of the `false` half lies, together with its flip, outside `wordCylinder w \ A`.
   set f := flipAt s.length
   have hf : f '' wordCylinder (s ++ [false]) ⊆ wordCylinder s := by
     rw [image_flipAt_wordCylinder_append_singleton]
     exact (List.prefix_append s [!false]).wordCylinder_subset
-  obtain ⟨a, ha, haM⟩ : (wordCylinder (s ++ [false]) \ (u \ A ∪ f ⁻¹' (u \ A))).Nonempty := by
+  obtain ⟨a, ha, haM⟩ : (wordCylinder (s ++ [false]) \
+      (wordCylinder w \ A ∪ f ⁻¹' (wordCylinder w \ A))).Nonempty := by
     refine nonempty_of_not_isMeagre fun h ↦
       not_isMeagre_of_isOpen (isOpen_wordCylinder (s ++ [false])) (wordCylinder_nonempty _) ?_
     exact (h.union (huA.union (huA.preimage_of_isOpenMap f.continuous f.isOpenMap))).mono

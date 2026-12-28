@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 public import TauCeti.Geometry.Manifold.DeRham.Circle
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # The period of the angular form on the standard loop of the circle
@@ -71,7 +71,7 @@ theorem d_ιChainComplex_circleLoopSimplex :
     (((smoothSingularSubcomplex (𝓡 1) Circle : SSet).chainComplex (ModuleCat.of ℤ ℤ)).d 1 0).hom
       (((smoothSingularSubcomplex (𝓡 1) Circle : SSet).ιChainComplex
         (R := ModuleCat.of ℤ ℤ) circleLoopSimplex).hom 1) = 0 := by
-  rw [← ConcreteCategory.comp_apply, SSet.ιChainComplex_d]
+  rw [SSet.ιChainComplex_d_apply]
   simp [Fin.sum_univ_two, circleLoopSimplex_eq_ofCurve]
 
 /-- The homology class in `H₁^sm(S¹; ℤ)` of the standard loop `t ↦ exp (2π i t)`. -/

@@ -102,7 +102,7 @@ theorem mem_adjoin_simple_iff_natAbs_dvd (hm : 0 < m) (hζ : IsPrimitiveRoot ζ 
     mem_of_sq_eq_of_isFundamentalDiscr hm hζ (mem_adjoin_simple_self ℚ ζ) hD hdvd hx⟩
   let _ : NeZero m := ⟨hm.ne'⟩
   -- Write `x = p(ζ)` for a rational polynomial `p`.
-  have hζint : IsIntegral ℚ ζ := (hζ.isIntegral hm).tower_top
+  have hζint : IsIntegral ℚ ζ := hζ.isIntegral hm
   rw [← mem_toSubalgebra, adjoin_simple_toSubalgebra_of_isAlgebraic hζint.isAlgebraic,
     Algebra.adjoin_singleton_eq_range_aeval] at hxζ
   obtain ⟨p, rfl⟩ := (AlgHom.mem_range _).mp hxζ
@@ -128,7 +128,7 @@ theorem mem_adjoin_simple_iff_natAbs_dvd (hm : 0 < m) (hζ : IsPrimitiveRoot ζ 
     simpa [sub_eq_zero] using hroot
   have hymem : aeval μ p ∈ ℚ⟮μ⟯ := by
     rw [← mem_toSubalgebra, adjoin_simple_toSubalgebra_of_isAlgebraic
-      (hμ.isIntegral hm).tower_top.isAlgebraic, Algebra.adjoin_singleton_eq_range_aeval]
+      (hμ.isIntegral (A := ℚ) hm).isAlgebraic, Algebra.adjoin_singleton_eq_range_aeval]
     exact AlgHom.mem_range_self _ p
   exact natAbs_dvd_of_adjoin_sqrt_le_cyclotomic hD (dvd_mul_left _ _) (dvd_mul_right _ _)
     ℚ⟮μ⟯ hy (adjoin_simple_le_iff.mpr hymem)

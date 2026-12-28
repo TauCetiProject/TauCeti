@@ -23,12 +23,9 @@ normal radius at every point, so maps which are uniformly closer than `r` are ho
 the step of the minimization of length in a free homotopy class of loops showing that a uniform
 limit of loops in the class stays in the class.
 
-The continuity of the homotopy rests on that of `(x, y) ↦ (x, log_x y)`. It is smooth over an
-open set of base points (`TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog`); here the
-base points are only those at which the tangent ball of radius `r` is a normal domain, which need
-not form an open set, and the logarithm is still continuous there: near a pair `(x, y)`, the
-local inverse of `(x, v) ↦ (x, exp_x v)` at `(x, log_x y)` keeps the base point and lands in the
-tube of vectors of norm less than `r`, where `exp_x` is injective.
+The logarithm `(x, y) ↦ (x, log_x y)` is smooth on all normal pairs of radius `r`
+(`TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs`). Its continuity
+there suffices for the homotopy, even when the base points do not form an open set.
 
 ## Main results
 
@@ -75,17 +72,17 @@ theorem homotopicRel_of_forall_mem_riemannianExp_image_ball {X : Type*} [Topolog
     {f g : C(X, M)} {S : Set X} (hf : ∀ z, IsNormalDomain I M (f z) (Metric.ball 0 r))
     (hg : ∀ z, g z ∈ riemannianExp I M (f z) '' Metric.ball 0 r) (hS : ∀ z ∈ S, f z = g z) :
     f.HomotopicRel g S := by
-  have hlog := continuousOn_totalSpaceMk_riemannianLog.comp_continuous
-    ((f.continuous.comp continuous_snd).prodMk (g.continuous.comp continuous_snd))
-    fun p : unitInterval × X ↦ ⟨hf p.2, hg p.2⟩
+  have hlog :=
+    contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs.continuousOn.comp_continuous
+      ((f.continuous.comp continuous_snd).prodMk (g.continuous.comp continuous_snd))
+      fun p : unitInterval × X ↦ mem_normalDomainPairs.mpr ⟨hf p.2, hg p.2⟩
   have hsmul := (TauCeti.VectorBundle.continuous_smul ℝ E (TangentSpace I : M → Type _)).comp
     ((continuous_subtypeVal.comp continuous_fst).prodMk hlog)
   refine ⟨{
     toFun := fun p ↦
       riemannianExp I M (f p.2) ((p.1 : ℝ) • riemannianLog I M (f p.2) (Metric.ball 0 r) (g p.2))
     continuous_toFun := continuousOn_riemannianExp_tangentBundle.comp_continuous hsmul fun p ↦
-      (hf p.2).subset_expDomain ((hf p.2).smul_mem (riemannianLog_mem
-          (hg p.2)) p.1.property.1 p.1.property.2)
+      (hf p.2).smul_riemannianLog_mem_expDomain (hg p.2) p.1.property
     map_zero_left := fun z ↦ by simp
     map_one_left := fun z ↦ by simp [riemannianExp_riemannianLog (hg z)]
     prop' := fun t z hz ↦ ?_ }⟩

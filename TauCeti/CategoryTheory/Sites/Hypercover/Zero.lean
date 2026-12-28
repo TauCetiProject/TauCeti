@@ -1,16 +1,19 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
+public import Mathlib.CategoryTheory.MorphismProperty.Local
 public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 
 import Mathlib.CategoryTheory.Sites.Sieves.Basic
 import Mathlib.CategoryTheory.Sites.Sieves.Presieve
+import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Sites.Canonical
 
 /-!
@@ -38,6 +41,14 @@ precoverage on schemes this says that morphisms over a base scheme are fppf-loca
 * `CategoryTheory.Precoverage.ZeroHypercover.over_hom_ext`: for a precoverage generating a
   subcanonical topology, two morphisms over `S` agreeing after base change to the members of a
   `0`-hypercover of `S` are equal.
+* `CategoryTheory.Precoverage.ZeroHypercover.jointlyReflectIsomorphisms_overPullback`: if
+  isomorphisms are local at the target, base change to the members of a `0`-hypercover of `S`
+  jointly reflects isomorphisms in `Over S`.
+
+## Source
+
+The criterion for isomorphisms is adapted from `Grassmannians.Refinement.isIsoOfOpenCover`, stated
+for open covers of schemes in Richard Eager's unpublished Lean formalization of Grassmannians.
 -/
 
 public section
@@ -92,6 +103,30 @@ theorem over_hom_ext {J : Precoverage C} [J.toGrothendieck.Subcanonical] {S : C}
   have key : pullback.fst U.hom (E.f i) ≫ f₁.left = pullback.fst U.hom (E.f i) ≫ f₂.left := by
     simpa using congr($(h i).left ≫ pullback.fst V.hom (E.f i))
   rw [← pullback.lift_fst g a hag.symm, Category.assoc, Category.assoc, key]
+
+/-- If isomorphisms are local at the target for a precoverage `J` stable under base change, base
+change to the members of a `J`-`0`-hypercover `E` of `S` jointly reflects isomorphisms in
+`Over S`: a morphism over `S` is an isomorphism if its base change to each member of `E` is.
+For instance, this holds for an open cover of a scheme. -/
+theorem jointlyReflectIsomorphisms_overPullback {J : Precoverage C} [J.IsStableUnderBaseChange]
+    [(MorphismProperty.isomorphisms C).IsLocalAtTarget J] {S : C} (E : J.ZeroHypercover.{w} S)
+    [∀ i, HasPullbacksAlong (E.f i)] :
+    JointlyReflectIsomorphisms fun i ↦ Over.pullback (E.f i) where
+  isIso {U V} f hf := by
+    -- The underlying morphism is an isomorphism after base change to `V ×_S E.X i` for each `i`.
+    have : IsIso f.left := by
+      have (i : E.I₀) : HasPullback V.hom (E.f i) := inferInstance  -- for `E.pullback₁ V.hom`
+      refine (MorphismProperty.isomorphisms.iff _).mp <|
+        MorphismProperty.IsLocalAtTarget.of_forall_pullbackSnd (E.pullback₁ V.hom).mem₀ ?_
+      -- The index of the pulled-back cover is `E.I₀` by definition. Its `simps` lemmas cannot
+      -- rewrite `(E.pullback₁ V.hom).f i` under that index, so the two definitions are unfolded.
+      rintro _ _ _ ⟨(i : E.I₀)⟩
+      rw [MorphismProperty.isomorphisms.iff]
+      dsimp only [pullback₁, PreZeroHypercover.pullback₁]
+      have := hf i
+      rw [← (Over.isPullback_pullback_map_left (E.f i) f).flip.isoPullback_inv_snd]
+      infer_instance
+    exact (isIso_iff_of_reflects_iso f (Over.forget S)).mp this
 
 end CategoryTheory.Precoverage.ZeroHypercover
 

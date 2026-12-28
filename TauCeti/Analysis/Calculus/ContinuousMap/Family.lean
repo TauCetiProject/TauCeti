@@ -74,7 +74,7 @@ theorem hasFDerivAt_comp_prodMk {v : C(K × E, F)} {D : C(K × E, E →L[𝕜] F
   intro c hc
   -- Along the inputs of a small ball around `f`, the derivatives are uniformly `c`-close to
   -- those along `f`.
-  obtain ⟨δ, hδ, hd⟩ := (Metric.continuous_iff (α := C(K, E)) (β := C(K, E →L[𝕜] F))).1
+  obtain ⟨δ, hδ, hd⟩ := (Metric.continuous_iff (X := C(K, E)) (Y := C(K, E →L[𝕜] F))).1
     (continuous_comp_prodMk D) f c hc
   rw [Metric.eventually_nhds_iff_ball]
   refine ⟨δ, hδ, fun g hg ↦ (norm_le _ (mul_nonneg hc.le (norm_nonneg _))).2 fun t ↦ ?_⟩

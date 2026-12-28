@@ -62,8 +62,11 @@ The proof has two steps.
 
 ## Main results
 
-* `TauCeti.BorderedHeegaardRegionSystem.typeDChordProduct_mem_gradedPart`: the refined grading of
-  `I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)`.
+* `TauCeti.BorderedHeegaardRegionSystem.typeDChordProduct_mem_matchedSummand`: the summand of
+  `I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)` by its number of strands.
+* `TauCeti.BorderedHeegaardRegionSystem.typeDChordProduct_mem_gradedPart_prod_grading`,
+  `TauCeti.BorderedHeegaardRegionSystem.typeDChordProduct_mem_gradedPart`: the unrefined and the
+  refined grading of `I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)`.
 * `TauCeti.BorderedHeegaardRegionSystem.mem_homogeneousMatrices_of_forall_mem_typeDCoefficients`:
   the grading law `gr(a) gr(y) = λ^(-k) gr(x)` of matrices of type `D` coefficients of index `k`.
 
@@ -111,6 +114,44 @@ theorem typeDChordProduct_def (x y : H.Generator) (ρ : List (StrandDiagram (Fin
             chordElement R (H.matching ∘ Fin.rev) (φ.reverse.map Fin.revOrderIso)).prod *
         matchedIdem R (H.matching ∘ Fin.rev) (H.occupied y)ᶜ :=
   (rfl)
+
+/-- In a diagram of genus `g` with `2k` `α`-arcs and `g - k` `α`-circles, the element
+`I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)` lies in the summand with `k` strands of the algebra of the
+reversed matched circle. -/
+theorem typeDChordProduct_mem_matchedSummand [Fintype AlphaCircle] {k : ℕ}
+    (hk : Fintype.card AlphaCircle + k = g) (hArc : Fintype.card Arc = 2 * k) (x y : H.Generator)
+    (ρ : List (StrandDiagram (Fin n))) :
+    H.typeDChordProduct R x y ρ ∈ matchedSummand R (H.matching ∘ Fin.rev) k := by
+  set M := H.matching ∘ Fin.rev
+  have hx := H.typeDIdem_mem_matchedSummand R M hk hArc x
+  have hy := H.typeDIdem_mem_matchedSummand R M hk hArc y
+  rw [BorderedHeegaardIntersectionSystem.typeDIdem_def, mem_matchedSummand] at hx hy
+  -- Multiplying an element of the matched subalgebra by the chord elements keeps it there.
+  have hprod : ∀ (l : List (StrandDiagram (Fin n))) (a : StrandsAlgebra R (Fin n)),
+      a ∈ matchedSubalgebra R M → a * (l.map fun φ ↦
+        chordElement R M (φ.reverse.map Fin.revOrderIso)).prod ∈ matchedSubalgebra R M := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons φ l ih =>
+      intro a ha
+      rw [List.map_cons, List.prod_cons, ← mul_assoc]
+      exact ih _ (mul_mem ha
+        (matchedAlgebra_le_matchedSubalgebra (chordElement_mem_matchedAlgebra _)))
+  rw [typeDChordProduct_def]
+  exact mem_matchedSummand.2 ⟨mul_mem (hprod ρ _ hx.1) hy.1,
+    mul_mem_strandSummand_left (mul_mem_strandSummand_left hx.2 _) _⟩
+
+/-- The element `I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)` has the unrefined grading
+`gr'(-ρ₁) ⋯ gr'(-ρₖ)` of the rotated chords: the idempotents have grading `1`. -/
+theorem typeDChordProduct_mem_gradedPart_prod_grading (x y : H.Generator)
+    (ρ : List (StrandDiagram (Fin n))) :
+    H.typeDChordProduct R x y ρ ∈
+      gradedPart R (ρ.map fun φ ↦ (φ.reverse.map Fin.revOrderIso).grading).prod := by
+  rw [typeDChordProduct_def]
+  simpa only [one_mul, mul_one] using mul_mem_gradedPart (mul_mem_gradedPart
+    (matchedIdem_mem_gradedPart _) (list_prod_map_mem_gradedPart ρ fun φ _ ↦
+      chordElement_mem_gradedPart _)) (matchedIdem_mem_gradedPart _)
 
 variable {s₀ : Finset Arc} (ψ : MatchedGradingRefinement H.matching s₀)
 

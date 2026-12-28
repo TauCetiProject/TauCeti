@@ -9,8 +9,11 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -36,6 +39,12 @@ so the Laplacian controls the whole Hessian of `u` in `L²`. This is the `p = 2`
 Calderón–Zygmund estimate `‖D²u‖_{Lᵖ} ≤ C ‖Δu‖_{Lᵖ}`, and the `L²` input to elliptic regularity
 for the Laplacian on `ℝⁿ`.
 
+On the line, `𝓕 (f^{(n)}) ξ = (2πiξ) ^ n 𝓕 f ξ` for the operator `SchwartzMap.derivCLM ^ n`. The
+resulting decay `‖𝓕 f ξ‖ = O(|ξ| ^ (-n))` is stated for all compositions `L ∘ f` with a continuous
+linear map `L` into a complex space, with a constant proportional to `‖L‖`. This is the form needed
+to estimate a function with values in a real Banach space, which has no Fourier transform of its
+own, by testing it against continuous linear forms.
+
 Fourier multipliers are additive in their symbol and commute with the Laplacian. For every
 bilinear pairing `∫ M (f x) (h x)` of Schwartz functions, the transpose of the multiplier with
 symbol `g` is the multiplier with the reflected symbol `g (-ξ)`; in particular a multiplier with an
@@ -59,8 +68,19 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 `y ↦ exp(i ⟪y, ξ⟫) φ(ε y) v` is a Schwartz function whose Fourier transform
 `|ε|⁻ⁿ 𝓕 φ (ε⁻¹ (ζ - ξ / 2π)) v` concentrates at the frequency `ξ / 2π` as `ε → 0`.
 
+Inverse transforms of compactly supported Schwartz frequency data are dense in Bochner `Lᵖ`
+at every finite exponent at least one, providing test inputs for sharp frequency cutoffs.
+
+For an arbitrary Schwartz multiplier, `SchwartzMap.dyadicPiece` takes the inverse transform
+after dilation by `2 ^ n` and amplitude scaling by `2 ^ (-n * α)`. Its absolute moment of order
+`β` scales by `2 ^ (n * (β - α))`. In particular, for `0 ≤ β < α` these moments are summable.
+This controls weighted kernel norms when reconstructing a low-frequency multiplier from
+dilates of one annular piece.
+
 ## Main declarations
 
+* `SchwartzMap.dense_image_fourierInv_toLp_hasCompactSupport`: density of inverse transforms
+  of compactly supported Schwartz frequency data in finite-exponent Bochner `Lᵖ`.
 * `SchwartzMap.integral_fourierInv_eq_apply_zero`: the integral of the inverse transform is the
   value at the origin for a complex Banach target.
 * `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
@@ -80,7 +100,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 * `SchwartzMap.fourier_smulLeftCLM_fourierInv_eq`: `𝓕 (g • 𝓕⁻ f) = 𝓕⁻ (g (-·) • 𝓕 f)`.
 * `SchwartzMap.integral_bilin_fourierMultiplierCLM_eq`: the transpose of a Fourier multiplier for
   bilinear pairings has the reflected symbol, `∫ M (T_g f) h = ∫ M f (T_{g (-·)} h)`.
-* `SchwartzMap.fourier_fourier_apply`: `𝓕 (𝓕 f) x = f (-x)`.
+* `SchwartzMap.fourier_fourier`, `SchwartzMap.fourier_fourier_apply`: applying the Fourier
+  transform twice reflects the Schwartz function through the origin.
 * `SchwartzMap.integral_bilin_fourier_fourier`: bilinear Plancherel,
   `∫ M (𝓕 f ξ) (𝓕 g ξ) dξ = ∫ M (f x) (g (-x)) dx`.
 * `SchwartzMap.integral_bilin_fourier_fourier_eq_of_forall_integral_bilin_eq`: an operator with
@@ -88,6 +109,10 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
   pairings.
 
 * `SchwartzMap.fourier_lineDerivOp_apply`: the Fourier transform of a directional derivative.
+* `SchwartzMap.fourier_derivCLM_apply`, `SchwartzMap.fourier_derivCLM_pow_apply`: on the line,
+  `𝓕 f' ξ = 2πiξ 𝓕 f ξ` and `𝓕 (f^{(n)}) ξ = (2πiξ) ^ n 𝓕 f ξ`.
+* `SchwartzMap.one_add_pow_mul_norm_fourier_postcompCLM_le`: on the line,
+  `(1 + |ξ| ^ n) ‖𝓕 (L ∘ f) ξ‖ ≤ ‖L‖ (∫ ‖f‖ + (2π) ^ (-n) ∫ ‖f^{(n)}‖)`.
 * `SchwartzMap.support_fourier_lineDerivOp_subset`,
   `SchwartzMap.support_fourier_iteratedLineDerivOp_subset`: differentiation does not enlarge the
   support of the Fourier transform.
@@ -129,6 +154,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 * `SchwartzMap.fourier_cutoffExponential`: its Fourier transform.
 * `SchwartzMap.tendsto_integral_mul_cutoffExponential`: as `ε → 0`, it tends to the exponential
   `φ(0) exp(i ⟪y, ξ⟫)` as a tempered distribution, tested against integrable functions.
+* `MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`: Parseval's pairing
+  `∫ g a = ∫ 𝓕⁻ g · 𝓕 a` of an integrable function `g` with a Schwartz function `a`.
 
 ## References
 
@@ -144,6 +171,27 @@ open scoped FourierTransform SchwartzMap RealInnerProductSpace Real Laplacian Li
 open FourierTransform MeasureTheory
 
 namespace SchwartzMap
+
+section CompactFrequencyDensity
+
+open scoped ENNReal
+
+variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Inverse transforms of compactly supported Schwartz frequency data form a dense subset
+of Bochner `Lᵖ` at every finite exponent at least one. -/
+theorem dense_image_fourierInv_toLp_hasCompactSupport (hp : p ≠ ∞) :
+    Dense ((fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) ''
+      {φ : 𝓢(V, X) | HasCompactSupport (φ : V → X)}) := by
+  have hd : DenseRange (fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) :=
+    (denseRange_toLpCLM (F := X) hp).comp
+      (fourierCLE ℂ 𝓢(V, X)).symm.surjective.denseRange (toLpCLM ℝ X p volume).continuous
+  exact hd.dense_image (by fun_prop) dense_hasCompactSupport
+
+end CompactFrequencyDensity
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
@@ -332,6 +380,13 @@ theorem fourier_fourier_apply (f : 𝓢(E, F)) (x : E) : 𝓕 (𝓕 f) x = f (-x
   have h := fourierInv_apply_eq_fourier_neg (𝓕 f) (-x)
   rwa [neg_neg, fourierInv_fourier_eq, eq_comm] at h
 
+/-- Applying the Fourier transform twice to a Schwartz function gives its pullback by negation. -/
+theorem fourier_fourier (f : 𝓢(E, F)) :
+    𝓕 (𝓕 f) = compCLMOfContinuousLinearEquiv ℂ
+      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv f := by
+  ext x
+  simp
+
 /-- **Bilinear Plancherel**: the bilinear pairing of the Fourier transforms of two Schwartz
 functions is the pairing of the first with the reflection of the second,
 `∫ M (𝓕 f ξ) (𝓕 g ξ) dξ = ∫ M (f x) (g (-x)) dx`. No complex conjugation is involved; the
@@ -382,6 +437,42 @@ theorem fourier_iteratedLineDerivOp_apply (u : 𝓢(E, F)) {k : ℕ} (v : Fin k 
     rw [LineDeriv.iteratedLineDerivOp_succ_left, fourier_lineDerivOp_apply, ih,
       smul_smul, Fin.prod_univ_succ]
     simp only [Fin.tail_def]
+
+/-- The Fourier transform of the `n`-th derivative of a Schwartz function on the line is
+`(2πiξ) ^ n` times its Fourier transform. -/
+theorem fourier_derivCLM_pow_apply (f : 𝓢(ℝ, F)) (n : ℕ) (ξ : ℝ) :
+    𝓕 ((derivCLM ℂ F ^ n) f) ξ = (2 * π * Complex.I * ξ) ^ n • 𝓕 f ξ := by
+  have h := Real.fourier_iteratedDeriv (N := ⊤) (f.smooth ⊤)
+    (fun k _ ↦ f.coe_derivCLM_pow (𝕜 := ℂ) k ▸ SchwartzMap.integrable _) (le_top (a := (n : ℕ∞)))
+  rw [fourier_coe, coe_derivCLM_pow, h, fourier_coe]
+
+/-- The Fourier transform of the derivative of a Schwartz function on the line is `2πiξ` times its
+Fourier transform. -/
+theorem fourier_derivCLM_apply (f : 𝓢(ℝ, F)) (ξ : ℝ) :
+    𝓕 (derivCLM ℂ F f) ξ = (2 * π * Complex.I * ξ) • 𝓕 f ξ := by
+  simpa only [pow_one] using f.fourier_derivCLM_pow_apply 1 ξ
+
+/-- **Decay of the Fourier transform of `L ∘ f`, uniformly in `L`.** For a Schwartz function `f` on
+the line with values in a real normed space and a continuous linear map `L` into a complex normed
+space, `𝓕 (L ∘ f)` decays like `|ξ| ^ (-n)`, with a constant proportional to `‖L‖`. -/
+theorem one_add_pow_mul_norm_fourier_postcompCLM_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (f : 𝓢(ℝ, G)) (L : G →L[ℝ] F) (n : ℕ) (ξ : ℝ) :
+    (1 + |ξ| ^ n) * ‖𝓕 (f.postcompCLM L) ξ‖ ≤
+      ‖L‖ * ((∫ x, ‖f x‖) + ((2 * π) ^ n)⁻¹ * ∫ x, ‖iteratedDeriv n f x‖) := by
+  have hb (k : ℕ) : ∫ x, ‖iteratedDeriv k (f.postcompCLM L) x‖ ≤
+      ‖L‖ * ∫ x, ‖iteratedDeriv k f x‖ := by
+    rw [coe_postcompCLM]
+    simpa only [norm_iteratedFDeriv_eq_norm_iteratedDeriv] using
+      f.integral_norm_iteratedFDeriv_comp_left_le (μ := volume) L k
+  have h := Real.one_add_pow_mul_norm_fourier_le (n := n) ((f.postcompCLM L).smooth n)
+    (fun k _ ↦ (f.postcompCLM L).coe_derivCLM_pow (𝕜 := ℝ) k ▸ SchwartzMap.integrable _) ξ
+  rw [fourier_coe]
+  calc _ ≤ _ := h
+    _ ≤ ‖L‖ * (∫ x, ‖f x‖) + ((2 * π) ^ n)⁻¹ * (‖L‖ * ∫ x, ‖iteratedDeriv n f x‖) := by
+        gcongr
+        · simpa only [iteratedDeriv_zero] using hb 0
+        · exact hb n
+    _ = _ := by ring
 
 /-- The frequencies of a directional derivative of a Schwartz function are among those of the
 function. -/
@@ -793,4 +884,71 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
     𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
   rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
 
+section DyadicPiece
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The inverse Fourier transform of a Schwartz multiplier dilated by `2 ^ n`
+and weighted by `(2 ^ n) ^ (-α)`. No support condition is imposed on the multiplier. -/
+noncomputable def dyadicPiece (α : ℝ) (k : 𝓢(E, F)) (n : ℕ) : 𝓢(E, F) :=
+  (((2 : ℝ) ^ n) ^ (-α) : ℝ) •
+    (𝓕⁻ (k.dilate (show (2 : ℝ) ^ n ≠ 0 from by positivity)))
+
+/-- Formula for the kernel of the amplitude-weighted dilation. -/
+theorem dyadicPiece_def (α : ℝ) (k : 𝓢(E, F)) (n : ℕ) :
+    dyadicPiece α k n = (((2 : ℝ) ^ n) ^ (-α) : ℝ) •
+      (𝓕⁻ (k.dilate (show (2 : ℝ) ^ n ≠ 0 from by positivity))) := (rfl)
+
+/-- Fourier transformation recovers the amplitude-weighted dilation of the multiplier. -/
+@[simp]
+theorem fourier_dyadicPiece [CompleteSpace F] (α : ℝ) (k : 𝓢(E, F)) (n : ℕ) (ξ : E) :
+    𝓕 (dyadicPiece α k n : E → F) ξ = (((2 : ℝ) ^ n) ^ (-α) : ℝ) • k (((2 : ℝ) ^ n) • ξ) := by
+  rw [← SchwartzMap.fourier_coe, dyadicPiece_def, FourierTransform.fourier_smul,
+    fourier_fourierInv_eq, smul_apply, SchwartzMap.dilate_apply]
+
+/-- Scaling law for the totalized integral, valid for all real orders. If the integrand
+is not integrable the integral is zero by convention. For genuine finite moments see
+`summable_moment_dyadicPiece`. -/
+theorem integral_moment_dyadicPiece (α β : ℝ) (k : 𝓢(E, F)) (n : ℕ) :
+    (∫ x, ‖x‖ ^ β * ‖dyadicPiece α k n x‖) =
+      ((2 : ℝ) ^ (β - α)) ^ n * ∫ x, ‖x‖ ^ β * ‖𝓕⁻ k x‖ := by
+  have hd : 0 < (2 : ℝ) ^ n := by positivity
+  simp only [dyadicPiece_def, smul_apply, norm_smul, Real.norm_of_nonneg
+    (Real.rpow_nonneg hd.le (-α)), SchwartzMap.fourierInv_coe, SchwartzMap.coe_dilate]
+  simp_rw [mul_left_comm (‖_‖ ^ β) (((2 : ℝ) ^ n) ^ (-α))]
+  rw [integral_const_mul, TauCeti.integral_norm_rpow_mul_norm_fourierInv_comp_smul _ _ hd.ne',
+    abs_of_pos hd, ← mul_assoc, ← Real.rpow_add hd,
+    neg_add_eq_sub, ← Real.rpow_pow_comm (by norm_num : (0 : ℝ) ≤ 2)]
+
+/-- When `β < α`, the absolute `β`-moments of the kernels are finite and summable for
+`β > -dim E`. The nonnegative case includes the zeroth moment in dimension zero. -/
+theorem summable_moment_dyadicPiece {α β : ℝ}
+    (hβ : 0 ≤ β ∨ -(Module.finrank ℝ E : ℝ) < β) (h : β < α) (k : 𝓢(E, F)) :
+    (∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖dyadicPiece α k n x‖)) ∧
+    Summable fun n ↦ ∫ x, ‖x‖ ^ β * ‖dyadicPiece α k n x‖ := by
+  refine ⟨fun n ↦ ?_, ?_⟩
+  · rcases hβ with hβ | hβ
+    · exact (dyadicPiece α k n).integrable_norm_rpow_mul_norm hβ
+    · simpa only [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+        ((dyadicPiece α k n).integrable_norm_rpow_smul_of_neg_finrank_lt volume hβ).norm
+  simp_rw [integral_moment_dyadicPiece]
+  exact (summable_geometric_of_lt_one (by positivity)
+    (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.mpr h))).mul_right _
+
+end DyadicPiece
+
 end SchwartzMap
+
+/-- **Parseval's pairing against a Schwartz function.** For an integrable `g` and a Schwartz
+function `a`, `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`. -/
+theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {g : E → ℂ} (hg : Integrable g) (a : 𝓢(E, ℂ)) :
+    ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
+  -- Self-duality of `𝓕⁻` for integrable functions, paired with `𝓕 a`, whose inverse is `a`.
+  have h := hg.integral_bilin_fourierInv_eq (𝓕 a).integrable (.mul ℂ ℂ)
+  simp only [ContinuousLinearMap.mul_apply', ← SchwartzMap.fourierInv_coe,
+    FourierTransform.fourierInv_fourier_eq] at h
+  exact h.symm

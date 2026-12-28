@@ -74,7 +74,7 @@ theorem norm_integralClosure_le_one {K : IntermediateField ℚ_[p] Ω}
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := Ω)
   have hx : IsIntegral ℤ_[p] (x : Ω) := x.property.algebraMap
   rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm]
-  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul
+  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le
     norm_nonneg norm_mul_le (fun x n _ ↦ norm_pow x n)
     (fun a ↦ (PadicInt.norm_algebraMap a).trans_le (PadicInt.norm_le_one a)) hx
 

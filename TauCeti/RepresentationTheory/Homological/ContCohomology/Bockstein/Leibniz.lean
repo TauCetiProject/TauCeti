@@ -106,11 +106,11 @@ private theorem inclPair_cupCochain_left (μ : B →+ B →+ B)
     (hincl_left : ∀ (a : A) (b : B), μ (S.incl a) b = S.incl (μL a (S.proj b))) (k n : ℕ)
     (α : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).X k)
     (β : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X n) :
-    (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (k + n)
+    (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (k + n)
         ((ofDiscreteModulePairing μL hμL).cupCochain k n α
-          ((cochainsMap (ContinuousMonoidHom.id G) S.projPair).f n β)) =
+          ((cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f n β)) =
       (ofDiscreteModulePairing μ hμ).cupCochain k n
-        ((cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f k α) β := by
+        ((cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f k α) β := by
   have hν (g : G) (a : A) (b : B) :
       μL.compl₂ S.proj (g • a) (g • b) = g • μL.compl₂ S.proj a b := by
     rw [AddMonoidHom.compl₂_apply, AddMonoidHom.compl₂_apply, S.proj_equivariant, hμL]
@@ -134,7 +134,7 @@ private theorem inclPair_cupCochain_left (μ : B →+ B →+ B)
           (ofDiscreteModulePair_hom_apply (ContinuousMonoidHom.id G : G →* G)
             S.incl.toIntLinearMap S.incl_equivariant (a : A)).symm))
     k n α β
-  rw [cochainsMap_id] at h₁
+  rw [cochainsResMap_id] at h₁
   simp only [HomologicalComplex.id_f, ConcreteCategory.id_apply] at h₁
   rw [← h₁, h₂]
 
@@ -146,11 +146,11 @@ private theorem inclPair_cupCochain_right (μ : B →+ B →+ B)
     (hincl_right : ∀ (b : B) (a : A), μ b (S.incl a) = S.incl (μR (S.proj b) a)) (k n : ℕ)
     (β : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X k)
     (α : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).X n) :
-    (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (k + n)
+    (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (k + n)
         ((ofDiscreteModulePairing μR hμR).cupCochain k n
-          ((cochainsMap (ContinuousMonoidHom.id G) S.projPair).f k β) α) =
+          ((cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f k β) α) =
       (ofDiscreteModulePairing μ hμ).cupCochain k n β
-        ((cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f n α) := by
+        ((cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f n α) := by
   have hν (g : G) (b : B) (a : A) :
       μR.comp S.proj (g • b) (g • a) = g • μR.comp S.proj b a := by
     rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, S.proj_equivariant, hμR]
@@ -175,7 +175,7 @@ private theorem inclPair_cupCochain_right (μ : B →+ B →+ B)
           (ofDiscreteModulePair_hom_apply (ContinuousMonoidHom.id G : G →* G)
             S.incl.toIntLinearMap S.incl_equivariant (a : A)).symm))
     k n β α
-  rw [cochainsMap_id] at h₁
+  rw [cochainsResMap_id] at h₁
   simp only [HomologicalComplex.id_f, ConcreteCategory.id_apply] at h₁
   rw [← h₁, h₂]
 
@@ -189,11 +189,11 @@ private theorem projPair_cupCochain (μ : B →+ B →+ B)
     (hproj : ∀ b b' : B, S.proj (μ b b') = μC (S.proj b) (S.proj b')) (m n : ℕ)
     (a₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
     (b₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X n) :
-    (cochainsMap (ContinuousMonoidHom.id G) S.projPair).f (m + n)
+    (cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f (m + n)
         ((ofDiscreteModulePairing μ hμ).cupCochain m n a₂ b₂) =
       (ofDiscreteModulePairing μC hμC).cupCochain m n
-        ((cochainsMap (ContinuousMonoidHom.id G) S.projPair).f m a₂)
-        ((cochainsMap (ContinuousMonoidHom.id G) S.projPair).f n b₂) :=
+        ((cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f m a₂)
+        ((cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f n b₂) :=
   (ofDiscreteModulePairing μ hμ).cupCochain_cochainsMap
     (ofDiscreteModulePairing μC hμC) (ContinuousMonoidHom.id G) S.projPair S.projPair S.projPair
     (fun b b' ↦
@@ -216,9 +216,9 @@ private theorem inclPair_iCycles_eq_d_cupCochain_left (μ : B →+ B →+ B)
     (a₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
     (b₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X n)
     (a₁ : cocycles (ofDiscreteModule ℤ G A) (m + 1))
-    (hb₂ : (cochainsMap (ContinuousMonoidHom.id G) S.projPair).f n b₂ =
+    (hb₂ : (cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f n b₂ =
       (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).iCycles n b)
-    (ha₁ : (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (m + 1)
+    (ha₁ : (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (m + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + 1) a₁) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d m (m + 1)).hom a₂)
     (w : cocycles (ofDiscreteModule ℤ G A) (m + n + 1))
@@ -227,7 +227,7 @@ private theorem inclPair_iCycles_eq_d_cupCochain_left (μ : B →+ B →+ B)
         (Nat.add_right_comm m 1 n)).hom
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + 1 + n)
           ((ofDiscreteModulePairing μL hμL).cupCocycles (m + 1) n a₁ b))) :
-    (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
+    (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + n + 1) w) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).XIsoOfEq
         (Nat.add_right_comm m 1 n)).hom
@@ -238,7 +238,7 @@ private theorem inclPair_iCycles_eq_d_cupCochain_left (μ : B →+ B →+ B)
   rw [ha₁, hb₂] at key
   rw [hw, TopPairing.iCycles_cupCocycles, ← key]
   exact (ConcreteCategory.congr_hom (HomologicalComplex.XIsoOfEq_hom_naturality
-    (cochainsMap (ContinuousMonoidHom.id G) S.inclPair) (Nat.add_right_comm m 1 n)) _).symm
+    (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair) (Nat.add_right_comm m 1 n)) _).symm
 
 omit [CompactSpace G] [ContinuousSMul G B] in
 /-- The second term of the Leibniz rule on lifts: if `a₂` lifts `a`, and `b₂` lifts `b` with
@@ -251,12 +251,12 @@ private theorem inclPair_iCycles_eq_d_cupCochain_right (μ : B →+ B →+ B)
     (a₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
     (b₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X n)
     (b₁ : cocycles (ofDiscreteModule ℤ G A) (n + 1))
-    (ha₂ : (cochainsMap (ContinuousMonoidHom.id G) S.projPair).f m a₂ =
+    (ha₂ : (cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f m a₂ =
       (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).iCycles m a)
-    (hb₁ : (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (n + 1)
+    (hb₁ : (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (n + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (n + 1) b₁) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d n (n + 1)).hom b₂) :
-    (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
+    (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + n + 1)
           ((ofDiscreteModulePairing μR hμR).cupCocycles m (n + 1) a b₁)) =
       (ofDiscreteModulePairing μ hμ).cupCochain m (n + 1) a₂
@@ -283,14 +283,14 @@ private theorem inclPair_iCycles_eq_d_cupCochain (μ : B →+ B →+ B)
     (b₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X n)
     (a₁ : cocycles (ofDiscreteModule ℤ G A) (m + 1))
     (b₁ : cocycles (ofDiscreteModule ℤ G A) (n + 1))
-    (ha₂ : (cochainsMap (ContinuousMonoidHom.id G) S.projPair).f m a₂ =
+    (ha₂ : (cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f m a₂ =
       (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).iCycles m a)
-    (hb₂ : (cochainsMap (ContinuousMonoidHom.id G) S.projPair).f n b₂ =
+    (hb₂ : (cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f n b₂ =
       (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).iCycles n b)
-    (ha₁ : (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (m + 1)
+    (ha₁ : (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (m + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + 1) a₁) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d m (m + 1)).hom a₂)
-    (hb₁ : (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (n + 1)
+    (hb₁ : (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (n + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (n + 1) b₁) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d n (n + 1)).hom b₂)
     (w : cocycles (ofDiscreteModule ℤ G A) (m + n + 1))
@@ -299,7 +299,7 @@ private theorem inclPair_iCycles_eq_d_cupCochain (μ : B →+ B →+ B)
         (Nat.add_right_comm m 1 n)).hom
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + 1 + n)
           ((ofDiscreteModulePairing μL hμL).cupCocycles (m + 1) n a₁ b))) :
-    (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
+    (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
         ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + n + 1)
           (w + (-1 : ℤ) ^ m • (ofDiscreteModulePairing μR hμR).cupCocycles m (n + 1) a b₁)) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d (m + n) (m + n + 1)).hom
@@ -338,7 +338,7 @@ theorem delta_cup (μ : B →+ B →+ B) (hμ : ∀ (g : G) (b b' : B), μ (g �
   obtain ⟨b₂, b₁, hb₂, hb₁⟩ := S.exists_delta_witness n b
   rw [S.continuousCochainsShortExact_g_f_apply] at ha₂ hb₂
   rw [S.continuousCochainsShortExact_f_f_apply] at ha₁ hb₁
-  have h₂ : (cochainsMap (ContinuousMonoidHom.id G) S.projPair).f (m + n)
+  have h₂ : (cochainsResMap (ContinuousMonoidHom.id G) S.projPair).f (m + n)
       ((ofDiscreteModulePairing μ hμ).cupCochain m n a₂ b₂) =
       (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).iCycles (m + n)
         ((ofDiscreteModulePairing μC hμC).cupCocycles m n a b) := by
@@ -347,7 +347,7 @@ theorem delta_cup (μ : B →+ B →+ B) (hμ : ∀ (g : G) (b b' : B), μ (g �
   -- the cocycle representing the right-hand side, and the Leibniz rule for the lift `a₂ ⌣ b₂`
   set w := cocyclesDegreeCast (X := ofDiscreteModule ℤ G A) (Nat.add_right_comm m 1 n)
     ((ofDiscreteModulePairing μL hμL).cupCocycles (m + 1) n a₁ b) with hw
-  have h₁ : (cochainsMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
+  have h₁ : (cochainsResMap (ContinuousMonoidHom.id G) S.inclPair).f (m + n + 1)
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + n + 1)
         (w + (-1 : ℤ) ^ m • (ofDiscreteModulePairing μR hμR).cupCocycles m (n + 1) a b₁)) =
       ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d (m + n) (m + n + 1)).hom

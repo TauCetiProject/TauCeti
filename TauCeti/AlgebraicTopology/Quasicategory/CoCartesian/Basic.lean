@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # CoCartesian edges and coCartesian fibrations
@@ -53,6 +56,8 @@ homotopy `X_s × Δ[1] ⟶ X` over `e`, starting at the inclusion of `X_s`, whos
 * `SSet.CoCartesianFibration.of_isPullback`, `SSet.CoCartesianFibration.comp`: coCartesian
   fibrations are stable under base change and composition, and isomorphisms are coCartesian
   fibrations.
+* `SSet.CoCartesianTransport.exists_isCoCartesian`: a transport along `e` supplies a coCartesian
+  edge over `e` from each vertex of the source fiber to its transported value.
 
 ## References
 
@@ -191,23 +196,8 @@ lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X �
       (Edge.mk (b.app _ e'.edge) (by rw [← δ_naturality_apply, e'.src_eq, hx])
         (by rw [← δ_naturality_apply, e'.tgt_eq]))
     simp only [Edge.map_edge, Edge.mk_edge] at hfe
-    -- The lift in `X'` of the edge `f` of `X` and the edge `e'` of `S'`.
-    let φ : Δ[1] ⟶ X' := sq.lift (yonedaEquiv.symm f.edge) (yonedaEquiv.symm e'.edge)
-      (by rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, hfe])
-    have hsrc : X'.δ 1 (yonedaEquiv φ) = x' := by
-      apply yonedaEquiv.symm.injective
-      rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
-      refine sq.hom_ext ?_ ?_
-      · rw [Category.assoc, sq.lift_fst, stdSimplex.δ_comp_yonedaEquiv_symm, f.src_eq,
-          yonedaEquiv_symm_comp]
-      · rw [Category.assoc, sq.lift_snd, stdSimplex.δ_comp_yonedaEquiv_symm, e'.src_eq,
-          yonedaEquiv_symm_comp]
-    refine ⟨_, Edge.mk (yonedaEquiv φ) hsrc rfl, Edge.IsCoCartesian.of_isPullback sq
-      (hf.of_edge_eq ?_), ?_⟩
-    · simp only [Edge.map_edge, Edge.mk_edge]
-      rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
-    · simp only [Edge.map_edge, Edge.mk_edge]
-      rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
+    obtain ⟨y', f', hf't, hf'p'⟩ := Edge.exists_map_edge_eq_of_isPullback sq f e' hfe
+    exact ⟨y', f', Edge.IsCoCartesian.of_isPullback sq (hf.of_edge_eq hf't.symm), hf'p'⟩
 
 /-- A composite of coCartesian fibrations is a coCartesian fibration: lift an edge first along
 `r` and then along `p`. -/
@@ -311,6 +301,25 @@ lemma ofEdgeEq_ofEdgeEq {p : X ⟶ S} {s t : S _⦋0⦌} {e e' e'' : Edge s t}
     (T.ofEdgeEq h).ofEdgeEq k = T.ofEdgeEq (h.trans k) :=
   ext rfl
 
+/-- A coCartesian transport along `e` supplies, for every vertex `x` of the source fiber, a
+`p`-coCartesian edge over `e` from `x` to its transported value: the restriction of the homotopy
+to `x`. -/
+lemma exists_isCoCartesian {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t}
+    (T : CoCartesianTransport p e) (x : (fiber p s : SSet) _⦋0⦌) :
+    ∃ f : Edge x.val (T.functor.app _ x).val, f.IsCoCartesian p ∧ (f.map p).edge = e.edge ∧
+      f.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) := by
+  let H := Homotopy.mk' T.homotopy T.ι₀_homotopy T.ι₁_homotopy
+  have h₀ : (fiber p s).ι.app _ x = x.val := by rw [Subfunctor.ι_app, TypeCat.ofHom_apply]
+  have h₁ : (T.functor ≫ (fiber p t).ι).app _ x = (T.functor.app _ x).val := by
+    rw [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
+  let g : Edge x.val (T.functor.app _ x).val :=
+    (H.component x).ofEq h₀ h₁
+  have hg : g.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) :=
+    (Edge.ofEq_edge _ h₀ h₁).trans (by rw [H.component_edge, Homotopy.mk'_h])
+  refine ⟨g, (T.isCoCartesian x).of_edge_eq hg.symm, ?_, hg⟩
+  rw [Edge.map_edge, hg, ← yonedaEquiv_comp, Category.assoc, T.homotopy_comp,
+    lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
+
 /-- The map to the product of target fibres defined by a family of chosen transports with
 a common source, whenever that product exists. -/
 noncomputable def piFunctor {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
@@ -344,12 +353,11 @@ noncomputable def ofIsIso (p : X ⟶ S) [IsIso p] {s t : S _⦋0⦌} (e : Edge s
   ι₀_homotopy := by
     rw [← cancel_mono p]
     simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero, fiber.ι_comp]
+    rw [e.ι₀_snd_yonedaEquiv_symm_edge, fiber.ι_comp]
   ι₁_homotopy := by
     rw [← cancel_mono p]
     simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one, fiber.ι_comp,
-      comp_const]
+    rw [e.ι₁_snd_yonedaEquiv_symm_edge, fiber.ι_comp, comp_const]
   homotopy_comp := by simp
   isCoCartesian _ := Edge.isCoCartesian_of_isIso _ _
 

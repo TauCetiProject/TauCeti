@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.Strip.ProductSection
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -35,9 +36,12 @@ Lagrangian boundary conditions is the trajectory operator
 `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator` of the boundary value operators
 `J (d/dt - S(s))` (`TauCeti.Analysis.ODE.BoundaryValue.Strip`), and on which its index is a spectral
 flow. Slicing is the map through which a strip operator on `W^{1,2}_F(ℝ × [0, 1], X)` is compared
-with that trajectory operator; this file constructs it and shows that it is bounded below, while
-its intertwining with the two realizations of a strip operator and its surjectivity are not proved
-here.
+with that trajectory operator; this file constructs it and shows that it is bounded below. Slicing
+intertwines the two realizations of a strip operator
+(`TauCeti.StripSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`, in
+`TauCeti.Analysis.Sobolev.Strip.Slicing.TrajectoryOperator`), and it is onto at Lagrangian
+boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`, in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Slice`).
 
 * **Slices.** By Fubini's theorem for Bochner spaces (`MeasureTheory.Lp.curryEquiv`), sending a
   section `f` of the strip to the path `s ↦ f(s, ·)` of its slices is a linear isometric
@@ -70,7 +74,9 @@ here.
 * **Bounded below.** `‖x‖ ≤ 2 ‖sliceH1L F₀ F₁ x‖`
   (`TauCeti.StripSobolev.norm_le_two_mul_norm_sliceH1L`), so slicing is injective with closed
   range (`TauCeti.StripSobolev.injective_sliceH1L`,
-  `TauCeti.StripSobolev.isClosed_range_sliceH1L`).
+  `TauCeti.StripSobolev.isClosed_range_sliceH1L`). When it is moreover onto, it is an isomorphism
+  of Banach spaces (`TauCeti.StripSobolev.sliceH1Equiv`, in
+  `TauCeti.Analysis.Sobolev.Strip.Slicing.TrajectoryOperator`).
 
 The construction follows the slicing of the cylinder into paths of loops,
 `TauCeti.CylinderSobolev.sliceH1L` in `TauCeti.Analysis.Sobolev.Cylinder.Slice.Sobolev`, where
@@ -220,9 +226,7 @@ private theorem integral_deriv_smul_add_integral_smul_eq_zero (hp : p ≠ ⊤)
     rw [h, neg_add_cancel]
   have hzero := isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
     (((Lp.memLp A).locallyIntegrable Fact.out).locallyIntegrableOn _) hpair
-  have hIoo : ∀ᵐ t ∂μ₁, t ∈ Ioo (0 : ℝ) 1 := by
-    rw [Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (0 : ℝ)) (b := 1)).symm]
-    exact ae_restrict_mem measurableSet_Ioo
+  have hIoo : ∀ᵐ t ∂μ₁, t ∈ Ioo (0 : ℝ) 1 := ae_restrict_Ioc_mem_Ioo 0 1
   exact (Lp.eq_zero_iff_ae_eq_zero).2 (by filter_upwards [hzero, hIoo] with t h₁ h₂ using h₁ h₂)
 
 /-- **The slices of a weak `s`-derivative are the weak derivative of the slices.** For

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
@@ -268,6 +269,42 @@ instance quasicategory [Quasicategory C] (p : K ⟶ C) : Quasicategory (coslice 
   quasicategory_of_innerFibration (π p)
 
 end coslice
+
+namespace join
+
+open MonoidalCategory
+
+variable {X Y : SSet.{u}} [C.Quasicategory]
+
+/-- A map from a join extends across the cylinder on its second factor given any
+homotopy of the second factor starting at the restriction of the map. -/
+theorem exists_extension_map_id_ι₀ (f : join X Y ⟶ C) (H : Y ⊗ Δ[1] ⟶ C)
+    (h : inr X Y ≫ f = ι₀ ≫ H) :
+    ∃ b : join X (Y ⊗ Δ[1]) ⟶ C, map (𝟙 X) ι₀ ≫ b = f ∧ inr _ _ ≫ b = H := by
+  let s := inl X Y ≫ f
+  let t : Y ⟶ coslice s := coslice.homEquiv.symm ⟨f, rfl⟩
+  have sq : CommSq t ι₀ (coslice.π s) H :=
+    ⟨by rw [coslice.comp_π, Equiv.apply_symm_apply, h]⟩
+  have := (leftAnodyneExtensions_ι₀ Y).hasLiftingProperty (coslice.π s)
+  refine ⟨(coslice.homEquiv sq.lift).val, ?_, ?_⟩
+  · rw [← coslice.homEquiv_comp_coe, sq.fac_left, Equiv.apply_symm_apply]
+  · rw [← coslice.comp_π, sq.fac_right]
+
+/-- A map from a join extends across the cylinder on its first factor given any
+homotopy of the first factor ending at the restriction of the map. -/
+theorem exists_extension_map_ι₁_id (f : join X Y ⟶ C) (H : X ⊗ Δ[1] ⟶ C)
+    (h : inl X Y ≫ f = ι₁ ≫ H) :
+    ∃ a : join (X ⊗ Δ[1]) Y ⟶ C, map ι₁ (𝟙 Y) ≫ a = f ∧ inl _ _ ≫ a = H := by
+  let s := inr X Y ≫ f
+  let t : X ⟶ slice s := slice.homEquiv.symm ⟨f, rfl⟩
+  have sq : CommSq t ι₁ (slice.π s) H :=
+    ⟨by rw [slice.comp_π, Equiv.apply_symm_apply, h]⟩
+  have := (rightAnodyneExtensions_ι₁ X).hasLiftingProperty (slice.π s)
+  refine ⟨(slice.homEquiv sq.lift).val, ?_, ?_⟩
+  · rw [← slice.homEquiv_comp_coe, sq.fac_left, Equiv.apply_symm_apply]
+  · rw [← slice.comp_π, sq.fac_right]
+
+end join
 
 namespace comma
 

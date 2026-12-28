@@ -30,6 +30,9 @@ representations over a commutative ring.
 * `MonoidHom.actionRes_id`: restriction along the identity is the identity functor.
 * `Action.res_ρ_comm_ρAut_hom`: conjugation by `g` intertwines restrictions along
   `σ ∘ φ` and `σ'`, with the compatibility required by `Action.mkIso`.
+* `CategoryTheory.Functor.mapActionResIso`: restriction of actions along `f` commutes with
+  `F.mapAction`, up to a natural isomorphism, with the lemmas `mapActionResIso_hom_app_hom` and
+  `mapActionResIso_inv_app_hom`.
 * `MonoidHom.finrank_hom_actionRes_of_surjective`: restriction along a surjective monoid
   homomorphism preserves the finrank of morphism spaces in a linear category.
 -/
@@ -78,3 +81,28 @@ theorem MonoidHom.finrank_hom_actionRes_of_surjective {k : Type*} [Semiring k]
       Module.finrank k (X ⟶ Y) := by
   let : (Action.res V f).Full := Action.full_res V f hf
   exact ((Action.res V f).homLinearEquiv k X Y).finrank_eq.symm
+
+/-- For a functor `F : V ⥤ W`, restriction of actions along `f : G →* H` commutes with
+`F.mapAction`, up to a natural isomorphism. -/
+def CategoryTheory.Functor.mapActionResIso {V W : Type*} [Category V] [Category W]
+    {G H : Type*} [Monoid G] [Monoid H] (F : V ⥤ W) (f : G →* H) :
+    F.mapAction H ⋙ Action.res W f ≅ Action.res V f ⋙ F.mapAction G :=
+  NatIso.ofComponents
+    (fun X => Action.mkIso (Iso.refl (F.obj X.V)) fun _ =>
+      (Category.comp_id _).trans (Category.id_comp _).symm)
+    fun _ => Action.hom_ext _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- The underlying morphism of the component of `mapActionResIso` at `X` is the identity. -/
+@[simp]
+theorem CategoryTheory.Functor.mapActionResIso_hom_app_hom {V W : Type*} [Category V] [Category W]
+    {G H : Type*} [Monoid G] [Monoid H] (F : V ⥤ W) (f : G →* H) (X : Action V H) :
+    ((F.mapActionResIso f).hom.app X).hom = 𝟙 (F.obj X.V) :=
+  (rfl)
+
+/-- The underlying morphism of the inverse component of `mapActionResIso` at `X` is the
+identity. -/
+@[simp]
+theorem CategoryTheory.Functor.mapActionResIso_inv_app_hom {V W : Type*} [Category V] [Category W]
+    {G H : Type*} [Monoid G] [Monoid H] (F : V ⥤ W) (f : G →* H) (X : Action V H) :
+    ((F.mapActionResIso f).inv.app X).hom = 𝟙 (F.obj X.V) :=
+  (rfl)

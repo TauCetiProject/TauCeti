@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Bicategory.Adjunction.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
@@ -189,7 +190,7 @@ lemma actComp_left_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H
     (actComp actions p (𝟙 _) a a).hom.app X ≫
         (act actions p a).map ((actId actions p).hom.app X) = 𝟙 _ := by
   have := (actions p).mapComp'_hom_app_comp_map_mapId'_hom_app
-    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc (by simp) X
+    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc X
   simpa [actComp_hom_app, actId_hom_app, act] using this
 
 /-- Right unitality of the composition comparisons of the prescribed action at `p`. -/
@@ -199,7 +200,7 @@ lemma actComp_right_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star 
     (actComp actions p a (𝟙 _) a).hom.app X ≫
         (actId actions p).hom.app ((act actions p a).obj X) = 𝟙 _ := by
   have := (actions p).mapComp'_hom_app_comp_mapId'_hom_app
-    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc (by simp) X
+    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc X
   simpa [actComp_hom_app, actId_hom_app, act] using this
 
 end PrescribedAction
@@ -421,6 +422,28 @@ lemma transportComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶
           (L.jointMap h).map ((L.fiberEquivalence q).unit.app
             ((L.jointMap g).obj ((L.fiberEquivalence p).inverse.obj X)))) := by
   simp [transportComp, transport]
+
+/-- The composition isomorphism of transport along `g` and `h` is compatible with that of the joint
+functors through the units of the fiber comparisons: transporting `Y` along `g ≫ h` in one step
+or in two steps gives the same comparison `e_r (F (h, 1) (F (g, 1) Y)) ⟶ E_h (E_g (e_p Y))` on
+prescribed fibers. -/
+lemma map_jointMapComp_inv_app_comp_map_unit_comp_transportComp_inv_app {p q r : Γ}
+    (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r) (hgh : g ≫ h = gh) (Y : L.jointFiber p) :
+    (L.fiberEquivalence r).functor.map ((L.jointMapComp g h gh hgh).inv.app Y) ≫
+      (L.fiberEquivalence r).functor.map ((L.jointMap gh).map ((L.fiberEquivalence p).unit.app Y)) ≫
+        (L.transportComp g h gh hgh).inv.app ((L.fiberEquivalence p).functor.obj Y) =
+    (L.fiberEquivalence r).functor.map ((L.jointMap h).map
+        ((L.fiberEquivalence q).unit.app ((L.jointMap g).obj Y))) ≫
+      (L.transport h).map ((L.fiberEquivalence q).functor.map
+        ((L.jointMap g).map ((L.fiberEquivalence p).unit.app Y))) := by
+  have h₁ := (L.jointMapComp g h gh hgh).hom.naturality ((L.fiberEquivalence p).unit.app Y)
+  have h₂ := (L.fiberEquivalence q).unit_naturality
+    ((L.jointMap g).map ((L.fiberEquivalence p).unit.app Y))
+  dsimp only [Functor.comp_map] at h₁
+  rw [transportComp_inv_app, transport_map]
+  dsimp only [Functor.id_obj, Functor.comp_obj, transport_obj] at h₁ h₂ ⊢
+  simp only [← Functor.map_comp]
+  rw [reassoc_of% h₁, Iso.inv_hom_id_app_assoc, ← Functor.map_comp, h₂]
 
 /-- Left unitality of the composition comparisons of the joint pseudofunctor along `Γ`. -/
 @[reassoc]
@@ -952,7 +975,8 @@ at `g ≫ h` is the inverse of `transportComp`, so that `E_(g ≫ h) ≅ E_g ⋙
       simp only [Iso.symm_hom]
       exact LocallyDiscrete.inv_associativity_of_hom_associativity
         (fun g h gh hgh ↦ L.transportComp g h gh hgh)
-        L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
+        f g h fg gh fgh hfg hgh hfgh X
+        (L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X))
     (fun g X ↦ by
       rw [Iso.symm_hom, ← L.transportComp_left_unitality g X, Iso.inv_hom_id_app])
     (fun g X ↦ by

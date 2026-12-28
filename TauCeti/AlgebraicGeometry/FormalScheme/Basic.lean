@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Restrict
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Discrete
 public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.CategoryTheory.RestrictedYoneda
 public import TauCeti.Geometry.RingedSpace.OpenImmersion
 
 /-!
@@ -20,9 +21,10 @@ hypothesis is imposed. Its morphisms are the morphisms of the underlying locally
 spaces; no topology on sections is added to the carrier.
 
 We construct the category, its fully faithful forgetful functor, affine formal schemes,
-and the fully faithful inclusion of ordinary schemes. Completed localization supplies
-arbitrarily small affine formal neighbourhoods, so open restrictions are formal schemes.
-These constructions provide the carrier on which ideals and thickenings can be defined.
+the fully faithful inclusion of ordinary schemes, and the presheaf on schemes that a formal scheme
+defines. Completed localization supplies arbitrarily small affine formal neighbourhoods, so open
+restrictions are formal schemes. These constructions provide the carrier on which ideals and
+thickenings can be defined.
 
 The category construction follows Mathlib's `AlgebraicGeometry.Scheme`, using
 `CategoryTheory.InducedCategory` for the morphisms.
@@ -417,23 +419,6 @@ theorem forgetToLocallyRingedSpace_map_ofSchemeSpecIso_inv (R : Type u) [CommRin
     forgetToLocallyRingedSpace.map (ofSchemeSpecIso R).inv =
       (Spf.discreteIsoSpec R).hom := (rfl)
 
-/-- Every affine open of an ordinary scheme `X` is an affine formal open of `ofScheme.obj X`. -/
-theorem isAffineOpen_ofScheme {X : Scheme.{u}} {U : X.Opens}
-    (hU : AlgebraicGeometry.IsAffineOpen U) : (ofScheme.obj X).IsAffineOpen U := by
-  let R : Type u := X.presheaf.obj (op U)
-  let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
-  exact ((ofScheme.obj X).isAffineOpen_iff U).mpr ⟨R, inferInstance, ⊥, inferInstance,
-    inferInstance, ⟨Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫
-      (Spf.discreteIsoSpec R).symm⟩⟩
-
-/-- Viewing schemes as formal schemes does not change their morphisms. -/
-noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where
-  preimage f := ⟨f.hom⟩
-
-instance : ofScheme.Full := fullyFaithfulOfScheme.full
-
-instance : ofScheme.Faithful := fullyFaithfulOfScheme.faithful
-
 /-- An affine open `U` of a scheme `X` is an affine formal open of `X` regarded as a formal
 scheme: it is the image of the formal spectrum of the discrete ring `Γ(X, U)`. -/
 theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : Scheme.{u}}
@@ -447,6 +432,29 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : S
     @LocallyRingedSpace.IsOpenImmersion.comp _ _ _ e.inv inferInstance hU.fromSpec.toLRSHom
       hU.isOpenImmersion_fromSpec,
     (LocallyRingedSpace.range_iso_inv_comp e _).trans hU.range_fromSpec⟩
+
+/-- Viewing schemes as formal schemes does not change their morphisms. -/
+noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where
+  preimage f := ⟨f.hom⟩
+
+instance : ofScheme.Full := fullyFaithfulOfScheme.full
+
+instance : ofScheme.Faithful := fullyFaithfulOfScheme.faithful
+
+/-- The presheaf on schemes of a formal scheme `X`, whose value on a scheme `W` is the set of
+morphisms of formal schemes `W ⟶ X`. -/
+@[expose]
+noncomputable def schemePoints (X : FormalScheme.{u}) : Scheme.{u}ᵒᵖ ⥤ Type u :=
+  (Presheaf.restrictedYoneda ofScheme).obj X
+
+@[simp]
+theorem schemePoints_obj (X : FormalScheme.{u}) (W : Scheme.{u}ᵒᵖ) :
+    X.schemePoints.obj W = (ofScheme.obj W.unop ⟶ X) := (rfl)
+
+/-- Restriction of a morphism `W ⟶ X` along a morphism of schemes is composition. -/
+@[simp]
+theorem schemePoints_map_apply {X : FormalScheme.{u}} {W W' : Scheme.{u}} (g : W' ⟶ W)
+    (f : ofScheme.obj W ⟶ X) : X.schemePoints.map g.op f = ofScheme.map g ≫ f := (rfl)
 
 /-- Forgetting the formal atlas of an ordinary scheme recovers the original scheme's
 locally ringed space, on objects and morphisms. -/

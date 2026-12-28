@@ -246,6 +246,17 @@ theorem coefficient_expansionRightNormalizedResolventParametrix (N : ℕ) :
       ∑ j ∈ range N, (expansionRightNormalizedResolventTerms p hp a j).coefficient := by
   simp [expansionRightNormalizedResolventParametrix, coefficient_sum]
 
+/-- **The truncated parametrix of a one-term expansion.** Without lower-order terms, the truncated
+right parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
+@[simp]
+theorem expansionRightNormalizedResolventParametrix_zero_right (N : ℕ) :
+    expansionRightNormalizedResolventParametrix p hp (fun _ ↦ 0) N =
+      rightNormalizedResolventParametrix p hp N := by
+  refine coefficient_injective ?_
+  rw [coefficient_expansionRightNormalizedResolventParametrix,
+    expansionRightNormalizedResolventTerms_zero_right,
+    coefficient_rightNormalizedResolventParametrix]
+
 /-- The truncation `Bₙ = ∑_{j < N} qⱼ` of the formal right parametrix of an expansion decays in the
 parameter. -/
 theorem hasParameterDecay_expansionRightNormalizedResolventParametrix (N : ℕ) :
@@ -299,9 +310,7 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_add {μ μ'
     rw [Symbol.coefficient_sharpTerm_eq_add_left (a₁ := Symbol.inclusion hd p + S) (a₂ := e)
         (by simp [X]) b k,
       Symbol.coefficient_sharpTerm_eq_add_left (a₁ := p) (a₂ := S) (by simp) b k, hS]
-  rw [Symbol.coefficient_sharpTerm_eq_add_left hcX,
-    Symbol.coefficient_sharpTerm_eq_sum_left (a₀ := (-r) • X) (univ : Finset Unit) (fun _ ↦ -r)
-      (fun _ ↦ X) (by simp) b k, hX]
+  rw [Symbol.coefficient_sharpTerm_eq_add_left hcX, Symbol.coefficient_smul_sharpTerm, hX]
   simp [sub_eq_add_neg]
   abel
 
@@ -615,6 +624,17 @@ theorem coefficient_expansionLeftNormalizedResolventParametrix (N : ℕ) :
       ∑ j ∈ range N, (expansionLeftNormalizedResolventTerms p hp a j).coefficient := by
   simp [expansionLeftNormalizedResolventParametrix, coefficient_sum]
 
+/-- **The truncated left parametrix of a one-term expansion.** Without lower-order terms, the
+truncated left parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
+@[simp]
+theorem expansionLeftNormalizedResolventParametrix_zero_right (N : ℕ) :
+    expansionLeftNormalizedResolventParametrix p hp (fun _ ↦ 0) N =
+      leftNormalizedResolventParametrix p hp N := by
+  refine coefficient_injective ?_
+  rw [coefficient_expansionLeftNormalizedResolventParametrix,
+    expansionLeftNormalizedResolventTerms_zero_right,
+    coefficient_leftNormalizedResolventParametrix]
+
 /-- The truncation `Bₙ = ∑_{j < N} qⱼ` of the formal left parametrix of an expansion decays in the
 parameter. -/
 theorem hasParameterDecay_expansionLeftNormalizedResolventParametrix (N : ℕ) :
@@ -668,9 +688,7 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_add_right {
     rw [Symbol.coefficient_sharpTerm_eq_add_right (b₁ := Symbol.inclusion hd p + S) (b₂ := e)
         (by simp [X]) b k,
       Symbol.coefficient_sharpTerm_eq_add_right (b₁ := p) (b₂ := S) (by simp) b k, hS]
-  rw [Symbol.coefficient_sharpTerm_eq_add_right hcX,
-    Symbol.coefficient_sharpTerm_eq_sum_right (b₀ := (-r) • X) (univ : Finset Unit) (fun _ ↦ -r)
-      (fun _ ↦ X) (by simp) b k, hX]
+  rw [Symbol.coefficient_sharpTerm_eq_add_right hcX, Symbol.coefficient_sharpTerm_smul, hX]
   simp [sub_eq_add_neg]
   abel
 

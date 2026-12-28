@@ -11,6 +11,7 @@ public import Mathlib.Topology.Covering.AddCircle
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
+public import TauCeti.Topology.VectorBundle.SymmetricBilinear
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Contractible
@@ -38,8 +39,10 @@ of a `C¹` field bounded by `L` moves every angle by at most `L` per unit time
 
 ## Main results
 
-* `AddCircle.trivializationAt_tangent_snd`: the trivializations of the tangent bundle of the
-  circle do not change tangent vectors.
+* `AddCircle.trivializationAt_tangent_snd`, `AddCircle.symmL_trivializationAt_tangent`: the
+  trivializations of the tangent bundle of the circle do not change tangent vectors.
+* `AddCircle.symmetricBilinearMaps_trivializationAt_tangent_snd`: nor do the induced
+  trivializations of `Sym²(T*S¹)` change symmetric bilinear forms.
 * `AddCircle.contMDiffAt_totalSpace_mk_iff`, `AddCircle.contMDiff_totalSpace_mk_iff`: a map into
   the tangent bundle of the circle is `C^n` exactly when its base point and its real coordinate
   are.
@@ -88,6 +91,35 @@ theorem trivializationAt_tangent_snd {x : AddCircle p} {z : TangentBundle 𝓘(�
     modelWithCornersSelf_coe_symm, CompTriple.comp_eq]
   rw [hchange.fderiv_eq, fderiv_add_const, fderiv_fun_id]
   -- The tangent line at `z.proj` is `ℝ`, on which the identity acts trivially.
+  rfl
+
+/-- **The inverse trivializations of the tangent bundle of the circle are the identity.** At a point
+`y` of the source of the chart at `x`, the inverse of the trivialization of the tangent bundle at
+`x` is the identity of the tangent line `ℝ`. -/
+theorem symmL_trivializationAt_tangent {x y : AddCircle p} (hy : y ∈ (chartAt ℝ x).source) :
+    (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x).symmL ℝ y = (1 : ℝ →L[ℝ] ℝ) := by
+  set e := trivializationAt ℝ (TangentSpace (𝓘(ℝ) : ModelWithCorners ℝ ℝ ℝ)) x
+  have hb : y ∈ e.baseSet := by simpa [e] using hy
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have h := trivializationAt_tangent_snd (z := (⟨y, e.symm y v⟩ : TangentBundle 𝓘(ℝ) _)) hy
+  rw [Trivialization.apply_mk_symm _ hb] at h
+  rw [Trivialization.symmL_apply _ hb]
+  exact h.symm
+
+/-- **The induced trivializations of `Sym²(T*S¹)` are the identity.** In the trivialization of the
+bundle of symmetric bilinear forms induced by the trivialization of the tangent bundle of the
+circle at `x`, a symmetric bilinear form on the tangent line `ℝ` at a point of the source of the
+chart at `x` is its own coordinate expression. -/
+theorem symmetricBilinearMaps_trivializationAt_tangent_snd {x y : AddCircle p}
+    (hy : y ∈ (chartAt ℝ x).source)
+    (β : TauCeti.symmetricBilinearMaps ℝ (TangentSpace 𝓘(ℝ) y) ℝ) :
+    ((trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x).symmetricBilinearMaps ℝ ℝ ⟨y, β⟩).2 = β := by
+  have hv (v : ℝ) : (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x).symmL ℝ y v = v :=
+    DFunLike.congr_fun (symmL_trivializationAt_tangent hy) v
+  rw [Trivialization.symmetricBilinearMaps_apply]
+  refine Subtype.ext (ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_)
+  rw [ContinuousLinearMap.symmetricBilinearMapsComp_apply, hv, hv]
+  -- Both sides apply `β` to `v` and `w`, read as tangent vectors at `y`, which are real numbers.
   rfl
 
 variable {n : ℕ∞ω} {F H N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]

@@ -18,11 +18,11 @@ lower integral of every even weight `φ |t|` with `φ` monotone on `[0, ∞)`
 length attains the minimum precisely when it agrees with the interval almost everywhere
 (`TauCeti.lintegral_eball_eq_iff`).
 
-Steiner symmetrization centers each line section. On a line at squared distance `a` from
-the origin, the squared norm is `a + t ^ 2`. Thus `TauCeti.lintegral_eball_add_sq_le` and
-`TauCeti.lintegral_eball_add_sq_eq_iff` give the sectionwise comparison and equality case
-for the decrease of the second moment. The closed-ball moment bounds in
-`TauCeti.MeasureTheory.Integral.Lebesgue.Radial` give continuity in the convergence argument.
+Steiner symmetrization centers each line section. On a line at distance `‖y‖` from the origin,
+the norm is `√(‖y‖ ^ 2 + |t| ^ 2)`, so applying `TauCeti.lintegral_eball_le` and
+`TauCeti.lintegral_eball_eq_iff` to `r ↦ φ √(‖y‖ ^ 2 + r ^ 2)` gives the sectionwise comparison
+and equality case for radial moments under Steiner symmetrization. The closed-ball moment bounds
+in `TauCeti.MeasureTheory.Integral.Lebesgue.Radial` give continuity in the convergence argument.
 -/
 
 public section
@@ -74,28 +74,5 @@ theorem lintegral_eball_eq_iff {φ : ℝ → ℝ≥0∞} (hφ : StrictMonoOn φ 
   rw [hball]
   simpa only [dist_zero_right, Real.norm_eq_abs] using
     setLIntegral_ball_eq_iff (μ := volume) hs (hmass.trans_ne hfin) hmass hφ
-
-/-- Centering any subset of the real line decreases its shifted quadratic moment
-`∫⁻ t in s, ENNReal.ofReal (a + t ^ 2)`, allowing arbitrary `a : ℝ`, non-measurable `s`, infinite
-length, and an infinite moment. -/
-theorem lintegral_eball_add_sq_le (s : Set ℝ) (a : ℝ) :
-    (∫⁻ t in Metric.eball (0 : ℝ) (volume s / 2), ENNReal.ofReal (a + t ^ 2)) ≤
-      ∫⁻ t in s, ENNReal.ofReal (a + t ^ 2) := by
-  have hmono : MonotoneOn (fun r : ℝ ↦ ENNReal.ofReal (a + r ^ 2)) (Ici 0) :=
-    fun x hx y _ hxy ↦ ENNReal.ofReal_le_ofReal (by gcongr)
-  simpa only [sq_abs] using lintegral_eball_le hmono s
-
-/-- Equality in the centered-interval quadratic-moment comparison characterizes the centered
-interval up to Lebesgue-null sets for a null-measurable set `s` of finite length and `0 ≤ a`. -/
-theorem lintegral_eball_add_sq_eq_iff {s : Set ℝ} (hs : NullMeasurableSet s volume)
-    (hfin : volume s ≠ ∞) (a : ℝ) (ha : 0 ≤ a) :
-    (∫⁻ t in Metric.eball (0 : ℝ) (volume s / 2), ENNReal.ofReal (a + t ^ 2)) =
-      (∫⁻ t in s, ENNReal.ofReal (a + t ^ 2)) ↔
-        s =ᵐ[volume] Metric.eball (0 : ℝ) (volume s / 2) := by
-  have hstrict : StrictMonoOn (fun r : ℝ ↦ ENNReal.ofReal (a + r ^ 2)) (Ici 0) := by
-    intro x (hx : 0 ≤ x) y _ hxy
-    have hy : 0 < y := hx.trans_lt hxy
-    exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 (by nlinarith)
-  simpa only [sq_abs] using lintegral_eball_eq_iff hstrict hs hfin
 
 end TauCeti

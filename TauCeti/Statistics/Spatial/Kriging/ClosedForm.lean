@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Statistics.Spatial.Kriging.Universal
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -30,9 +32,19 @@ explicit solution, given through the generalized least-squares estimate of `β`.
 * `TauCeti.transpose_mul_inv_mul_glsMatrix`, `TauCeti.transpose_mulVec_inv_mulVec_gls_residual`:
   the GLS matrix satisfies the normal equations, and its residual is orthogonal to the design
   matrix with respect to `𝐊⁻¹`.
+* `TauCeti.dotProduct_inv_mulVec_sub_mulVec_eq_add`: the generalized least-squares
+  decomposition `(y − 𝐗β)ᵀK⁻¹(y − 𝐗β) = (y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) + (𝐗(β̂ − β))ᵀK⁻¹(𝐗(β̂ − β))`.
+* `TauCeti.dotProduct_inv_mulVec_gls_residual_le`, `TauCeti.dotProduct_inv_mulVec_gls_residual_lt`:
+  for positive definite `K` and `𝐗` of full column rank, `β̂` is the unique minimizer of
+  `(y − 𝐗β)ᵀK⁻¹(y − 𝐗β)`.
 * `TauCeti.glsMatrix_mul_eq_one_of_posDef`: for positive definite `𝐊` and `𝐅` of full column
   rank, `glsMatrix K F * F = 1`.
 * `TauCeti.transpose_glsMatrix`: for symmetric `𝐊⁻¹`, `(glsMatrix K F)ᵀ = 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`.
+* `TauCeti.glsMatrix_smul`: `glsMatrix (c • K) F = glsMatrix K F` for `c ≠ 0`.
+* `TauCeti.inv_dotProduct_contrast_eq`: the quadratic form of the contrasts `Aᵀy` for `AᵀSA` is
+  the quadratic form of the generalized least-squares residual for `S`.
+* `TauCeti.glsMatrix_one_one_mulVec`: for identity covariance and a constant mean, the GLS
+  estimate is the sample mean.
 * `TauCeti.isBLUP_universalKriging`: for nonsingular `𝐊` and `𝐅` of full column rank, the weights
   `𝐊⁻¹𝐤 + 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹g`, with `g = f(x₀) − 𝐅ᵀ𝐊⁻¹𝐤`, give the best linear unbiased predictor;
   it equals `f(x₀)ᵀ𝐛 + 𝐤ᵀ𝐊⁻¹(𝐙 − 𝐅𝐛)`, and its mean squared error is
@@ -49,7 +61,9 @@ probability measure is the case of interest.
 
 The definition of `glsMatrix` and the statement and proof of the universal kriging theorem
 are adapted from `MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
-(<https://github.com/bjbraams/lean-MSSS>) (`glsMatrix`, `isBLUP_universalKriging`).
+(<https://github.com/bjbraams/lean-MSSS>) (`glsMatrix`, `isBLUP_universalKriging`); the
+decomposition `dotProduct_inv_mulVec_sub_mulVec_eq_add` of the generalized least-squares criterion
+is adapted from the same file (`gls_isMinOn_gaussianLikelihood`).
 
 ## References
 
@@ -103,6 +117,52 @@ theorem transpose_mulVec_inv_mulVec_gls_residual {K : Matrix ι ι R} {F : Matri
   simp only [mulVec_sub, mulVec_mulVec, ← Matrix.mul_assoc,
     transpose_mul_inv_mul_glsMatrix h, sub_self]
 
+/-- **The generalized least-squares decomposition.** If `𝐗ᵀK⁻¹𝐗` is invertible and `K⁻¹` is
+symmetric, then with `β̂ = glsMatrix K 𝐗 *ᵥ y`, for every `β`,
+`(y − 𝐗β)ᵀK⁻¹(y − 𝐗β) = (y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) + (𝐗(β̂ − β))ᵀK⁻¹(𝐗(β̂ − β))`. -/
+theorem dotProduct_inv_mulVec_sub_mulVec_eq_add {K : Matrix ι ι R}
+    {X : Matrix ι κ R} (h : IsUnit (Xᵀ * K⁻¹ * X).det) (hK : K⁻¹.IsSymm) (y : ι → R)
+    (β : κ → R) :
+    (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) =
+      (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) +
+        (X *ᵥ (glsMatrix K X *ᵥ y - β)) ⬝ᵥ (K⁻¹ *ᵥ (X *ᵥ (glsMatrix K X *ᵥ y - β))) := by
+  set b := glsMatrix K X *ᵥ y with hb
+  set r := y - X *ᵥ b with hr
+  -- The residual `r` is `K⁻¹`-orthogonal to the column space of `𝐗`.
+  have hcross (δ : κ → R) : (X *ᵥ δ) ⬝ᵥ (K⁻¹ *ᵥ r) = 0 := by
+    rw [dotProduct_comm, ← dotProduct_transpose_mulVec, hr, hb,
+      transpose_mulVec_inv_mulVec_gls_residual h, dotProduct_zero]
+  have hsum : y - X *ᵥ β = r + X *ᵥ (b - β) := by
+    rw [hr, mulVec_sub, sub_add_sub_cancel]
+  rw [hsum, hK.add_dotProduct_mulVec_add, hK.dotProduct_mulVec_comm (x := r) (y := X *ᵥ (b - β)),
+    hcross, mul_zero, add_zero]
+
+/-- **Generalized least squares minimizes the `K⁻¹`-weighted residual sum of squares.** For a
+positive definite `K` and `𝐗` of full column rank, `β̂ = glsMatrix K 𝐗 *ᵥ y` satisfies
+`(y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) ≤ (y − 𝐗β)ᵀK⁻¹(y − 𝐗β)` for every `β`. -/
+theorem dotProduct_inv_mulVec_gls_residual_le {K : Matrix ι ι ℝ} (hK : K.PosDef)
+    {X : Matrix ι κ ℝ} (hX : Function.Injective X.mulVec) (y : ι → ℝ) (β : κ → ℝ) :
+    (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) ≤
+      (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
+  rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
+    hK.inv.isHermitian.isSymm y β]
+  simpa only [star_trivial, le_add_iff_nonneg_right] using
+    hK.inv.posSemidef.dotProduct_mulVec_nonneg (X *ᵥ (glsMatrix K X *ᵥ y - β))
+
+/-- **Uniqueness of the generalized least-squares estimate.** For a positive definite `K` and `𝐗`
+of full column rank, every `β ≠ glsMatrix K 𝐗 *ᵥ y` has a strictly larger `K⁻¹`-weighted residual
+sum of squares. -/
+theorem dotProduct_inv_mulVec_gls_residual_lt {K : Matrix ι ι ℝ} (hK : K.PosDef)
+    {X : Matrix ι κ ℝ} (hX : Function.Injective X.mulVec) (y : ι → ℝ) {β : κ → ℝ}
+    (hβ : β ≠ glsMatrix K X *ᵥ y) :
+    (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) <
+      (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
+  have hd : X *ᵥ (glsMatrix K X *ᵥ y - β) ≠ 0 := fun h ↦
+    hβ (sub_eq_zero.1 (hX (h.trans (mulVec_zero X).symm))).symm
+  rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
+    hK.inv.isHermitian.isSymm y β]
+  simpa only [star_trivial, lt_add_iff_pos_right] using hK.inv.dotProduct_mulVec_pos hd
+
 /-- For a symmetric `𝐊⁻¹`, the transpose of the generalized least-squares matrix is
 `𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`. -/
 theorem transpose_glsMatrix {K : Matrix ι ι R} (hK : K⁻¹.IsSymm) (F : Matrix ι κ R) :
@@ -116,6 +176,55 @@ least-squares matrix is a left inverse of `𝐅`. -/
 theorem glsMatrix_mul_eq_one_of_posDef {K : Matrix ι ι ℝ} (hK : K.PosDef) {F : Matrix ι κ ℝ}
     (hF : Function.Injective F.mulVec) : glsMatrix K F * F = 1 :=
   glsMatrix_mul_eq_one (hK.isUnit_det_transpose_mul_inv_mul hF)
+
+/-- The generalized least-squares matrix does not depend on the scale of the covariance matrix. -/
+theorem glsMatrix_smul {𝕜 : Type*} [Field 𝕜] {c : 𝕜} (hc : c ≠ 0) (K : Matrix ι ι 𝕜)
+    (F : Matrix ι κ 𝕜) : glsMatrix (c • K) F = glsMatrix K F := by
+  simp only [glsMatrix_def, nonsing_inv_smul, Matrix.mul_smul, Matrix.smul_mul, inv_inv,
+    smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+variable {μ : Type*} [Fintype μ] [DecidableEq μ]
+  {X : Matrix ι κ ℝ} {A : Matrix ι μ ℝ} {S : Matrix ι ι ℝ}
+
+/-- **The quadratic form of the contrasts.** For `𝐗` of full column rank `q` and `n - q`
+independent contrasts `A`, the quadratic form of the inverse of `AᵀSA` at the contrasts `Aᵀy` is
+the quadratic form of `S⁻¹` at the generalized least-squares residual of `y`. -/
+theorem inv_dotProduct_contrast_eq (hX : Function.Injective X.mulVec) (hA : Aᵀ * X = 0)
+    (hAr : Function.Injective A.mulVec) (hcard : Fintype.card μ + Fintype.card κ = Fintype.card ι)
+    (hS : S.PosDef) (y : ι → ℝ) :
+    (Aᵀ *ᵥ y) ⬝ᵥ ((Aᵀ * S * A)⁻¹ *ᵥ (Aᵀ *ᵥ y)) =
+      (y - X *ᵥ (glsMatrix S X *ᵥ y)) ⬝ᵥ (S⁻¹ *ᵥ (y - X *ᵥ (glsMatrix S X *ᵥ y))) := by
+  have hSu : IsUnit S.det := (isUnit_iff_isUnit_det _).1 hS.isUnit
+  have hASA : IsUnit (Aᵀ * S * A).det := (isUnit_iff_isUnit_det _).1 (by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      (hS.conjTranspose_mul_mul_same hAr).isUnit)
+  set r := y - X *ᵥ (glsMatrix S X *ᵥ y) with hr
+  -- the residual `r` has the same contrasts as `y`
+  have hAy : Aᵀ *ᵥ y = Aᵀ *ᵥ r := by
+    rw [hr, mulVec_sub, mulVec_mulVec, hA, zero_mulVec, sub_zero]
+  -- `S⁻¹ r` is orthogonal to the columns of `𝐗`, hence in the range of `A`
+  obtain ⟨c, hc⟩ : ∃ c, A *ᵥ c = S⁻¹ *ᵥ r := by
+    have hker := ker_mulVecLin_eq_span_of_dotProduct_eq_zero (x := A.col) (A := Xᵀ) hcard
+      (mulVec_injective_iff.1 hAr) (mulVec_injective_iff.1 hX)
+      fun i j ↦ congrFun (congrFun hA i) j
+    have hmem : S⁻¹ *ᵥ r ∈ LinearMap.ker Xᵀ.mulVecLin :=
+      transpose_mulVec_inv_mulVec_gls_residual (hS.isUnit_det_transpose_mul_inv_mul hX) y
+    rwa [hker, ← range_mulVecLin] at hmem
+  have hrc : r = S *ᵥ (A *ᵥ c) := by
+    rw [hc, mulVec_mulVec, mul_nonsing_inv _ hSu, one_mulVec]
+  have hArc : Aᵀ *ᵥ r = (Aᵀ * S * A) *ᵥ c := by
+    rw [hrc, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
+  rw [hAy, ← hc, hArc, mulVec_mulVec, nonsing_inv_mul _ hASA, one_mulVec, ← hArc,
+    ← dotProduct_transpose_mulVec, dotProduct_comm]
+
+/-- For the identity covariance matrix and a constant mean, the generalized least-squares estimate
+is the sample mean. -/
+theorem glsMatrix_one_one_mulVec (y : ι → ℝ) :
+    glsMatrix 1 (Matrix.of fun (_ : ι) (_ : Fin 1) ↦ (1 : ℝ)) *ᵥ y =
+      fun _ ↦ (∑ j, y j) / Fintype.card ι := by
+  ext i
+  simp [glsMatrix_def, inv_subsingleton, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
+    Finset.mul_sum, div_eq_inv_mul, Subsingleton.elim i 0]
 
 end GLS
 

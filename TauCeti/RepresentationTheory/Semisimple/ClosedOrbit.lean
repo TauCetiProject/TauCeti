@@ -1,0 +1,219 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
+public import TauCeti.RepresentationTheory.BrauerNesbitt
+public import TauCeti.RepresentationTheory.Matrix.ConjugationOrbit
+public import TauCeti.RingTheory.Semisimple.Criteria
+import TauCeti.Algebra.MonoidAlgebra.BlockDiagonal
+import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.RepresentationTheory.AsAlgebraHom
+
+/-!
+# Closed conjugation orbits of matrix representations
+
+Let `ρ` be a representation of a monoid `G` on a finite-dimensional vector space `V` with basis `b`.
+The matrix entries of the operators `ρ g` form a point of the affine space with coordinates
+`(g, i, j)`, and `GL(V)` acts on these points by simultaneous conjugation. This file proves that
+over an infinite field the orbit `ρ.conjugationOrbit b` is Zariski closed exactly
+when `ρ` is semisimple.
+
+The closure `zariskiClosure k` consists of the common zeros of all polynomials in the matrix
+entries that vanish on the orbit. Each polynomial involves finitely many elements of `G`, so no
+finiteness of `G` is needed.
+
+## Main results
+
+* `Representation.exists_of_mem_zariskiClosure_conjugationOrbit`: a point of the orbit
+  closure is a representation that satisfies every linear relation between the operators `ρ g` and
+  has the same characteristic polynomials.
+* `Representation.familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit`:
+  over an infinite field, if `p` is a projection onto an invariant subspace, then the block diagonal
+  part of `ρ` with respect to `p` lies in the orbit closure.
+* `Representation.zariskiClosure_isClosed_conjugationOrbit_iff`: the orbit is closed if and only
+  if `ρ` is semisimple.
+
+## References
+
+* M. Artin, *On Azumaya algebras and finite dimensional representations of rings*,
+  J. Algebra 11 (1969), 532–563, §12, for representations of an algebra.
+* R. W. Richardson, *Conjugacy classes of n-tuples in Lie algebras and algebraic groups*,
+  Duke Math. J. 57 (1988), 1–35, Theorem 3.6, for tuples in a reductive group.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Proposition VIII.3.2, for semisimple parameters.
+-/
+
+public section
+
+noncomputable section
+
+open MvPolynomial
+open scoped MonoidAlgebra
+
+namespace Representation
+
+open TauCeti Module.Basis
+
+variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fintype ι]
+  [DecidableEq ι] (ρ : Representation k G V) (b : Module.Basis ι k V)
+
+local notation "Xₘ" g:max => Matrix.map (Matrix.mvPolynomialX ι ι k) (rename (Prod.mk g))
+
+/-- A point of the closure of the conjugation orbit of `ρ` is a representation. Every element of the
+monoid algebra that acts by zero through `ρ` acts by zero through it, and it has the same
+characteristic polynomials as `ρ`. -/
+theorem exists_of_mem_zariskiClosure_conjugationOrbit [FiniteDimensional k V]
+    {x : G × ι × ι → k}
+    (hx : x ∈ zariskiClosure k (ρ.conjugationOrbit b)) :
+    ∃ σ : Representation k G V, b.familyCoordinates σ = x ∧
+      (∀ a : k[G], ρ.asAlgebraHom a = 0 → σ.asAlgebraHom a = 0) ∧
+      ∀ g, (ρ g).charpoly = (σ g).charpoly := by
+  rw [zariskiClosure_apply] at hx
+  obtain ⟨y, rfl⟩ := b.familyCoordinates.surjective x
+  let c (e : V ≃ₗ[k] V) : Representation k G V := (e.conjAlgEquiv k : _ →* _).comp ρ
+  have key (P : Matrix ι ι (MvPolynomial (G × ι × ι) k))
+      (hP : ∀ e, (aeval (b.familyCoordinates (c e))).mapMatrix P = 0) :
+      (aeval (b.familyCoordinates y)).mapMatrix P = 0 := by
+    ext i j
+    refine hx (P i j) ?_
+    intro z hz
+    obtain ⟨e, rfl⟩ := (ρ.mem_conjugationOrbit b).mp hz
+    exact congrFun₂ (hP e) i j
+  have key' (P Q : Matrix ι ι (MvPolynomial (G × ι × ι) k))
+      (hPQ : ∀ e, (aeval (b.familyCoordinates (c e))).mapMatrix P =
+        (aeval (b.familyCoordinates (c e))).mapMatrix Q) :
+      (aeval (b.familyCoordinates y)).mapMatrix P =
+        (aeval (b.familyCoordinates y)).mapMatrix Q := by
+    have h := key (P - Q) fun e ↦ by rw [map_sub, hPQ e, sub_self]
+    rwa [map_sub, sub_eq_zero] at h
+  have hone : y 1 = 1 := by
+    have h := key' (Xₘ 1) 1 fun e ↦ by
+      rw [mapMatrix_familyCoordinates, map_one (c e), LinearMap.toMatrix_one, map_one]
+    rw [mapMatrix_familyCoordinates, map_one (AlgHom.mapMatrix _), ← LinearMap.toMatrix_one b] at h
+    exact (LinearMap.toMatrix b b).injective h
+  have hmul (g g' : G) : y (g * g') = y g * y g' := by
+    have h := key' (Xₘ (g * g')) (Xₘ g * Xₘ g')
+      fun e ↦ by simp only [map_mul, mapMatrix_familyCoordinates, LinearMap.toMatrix_mul]
+    simp only [map_mul, mapMatrix_familyCoordinates, ← LinearMap.toMatrix_mul] at h
+    exact (LinearMap.toMatrix b b).injective h
+  let σ : Representation k G V := ⟨⟨y, hone⟩, hmul⟩
+  refine ⟨σ, rfl, fun a ha ↦ ?_, fun g ↦ ?_⟩
+  · have h := key (∑ g ∈ a.coeff.support, a.coeff g • Xₘ g) fun e ↦ by
+      let E : ρ.Equiv (c e) := .mk e fun g ↦ LinearMap.ext fun v ↦ by simp [c]
+      rw [mapMatrix_familyCoordinates_sum, ← E.conjAlgEquiv_asAlgebraHom, ha, map_zero, map_zero]
+    exact (LinearMap.toMatrix b b).injective
+      ((mapMatrix_familyCoordinates_sum σ b a).symm.trans (h.trans (map_zero _).symm))
+  · ext m
+    have hchar (τ : G → Module.End k V) : aeval (b.familyCoordinates τ)
+        ((Xₘ g).charpoly.coeff m) = (τ g).charpoly.coeff m := by
+      rw [← LinearMap.charpoly_toMatrix (τ g) b, ← mapMatrix_familyCoordinates b τ g]
+      exact (Polynomial.coeff_map _ _).symm.trans
+        (congrArg (fun q : Polynomial k ↦ q.coeff m) (Matrix.charpoly_map _ _).symm)
+    have h := hx ((Xₘ g).charpoly.coeff m - C ((ρ g).charpoly.coeff m)) (by
+      intro z hz
+      obtain ⟨e, rfl⟩ := (ρ.mem_conjugationOrbit b).mp hz
+      rw [map_sub, hchar, aeval_C, sub_eq_zero]
+      exact congrArg (fun q : Polynomial k ↦ q.coeff m) (LinearEquiv.charpoly_conj e (ρ g)))
+    rw [map_sub, hchar, aeval_C, sub_eq_zero] at h
+    exact h.symm
+
+/-- Let `p` be a projection onto an invariant subspace, over an infinite field. The block diagonal
+part `g ↦ ρ g - p * ρ g + ρ g * p` of `ρ` lies in the closure of the conjugation orbit. -/
+theorem familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit
+    [Infinite k] {p : Module.End k V} (hp : p * p = p) (h : ∀ g, p * ρ g * p = ρ g * p) :
+    (b.familyCoordinates fun g ↦ ρ g - p * ρ g + ρ g * p) ∈
+      zariskiClosure k (ρ.conjugationOrbit b) := by
+  rw [zariskiClosure_apply]
+  let D (g : G) : Module.End k V := p * ρ g - ρ g * p
+  -- The point is the value at `t = 0` of a line whose value at `t ≠ 0` is the conjugate of `ρ` by
+  -- the scaling `d t` of the range of `p` by `t`.
+  refine mem_zeroLocus_vanishingIdeal_of_forall_add_smul_mem (v := b.familyCoordinates D)
+    fun t ht ↦ ?_
+  let d (r : k) : Module.End k V := r • p + (1 - p)
+  have hd (r s : k) (hrs : r * s = 1) : d r * d s = 1 := by
+    dsimp only [d]
+    rw [IsIdempotentElem.smul_add_one_sub_mul_smul_add_one_sub hp, hrs, one_smul]
+    abel
+  let e : V ≃ₗ[k] V := .ofLinearMap (d t) (d t⁻¹) (hd _ _ (mul_inv_cancel₀ ht))
+    (hd _ _ (inv_mul_cancel₀ ht))
+  have he (g : G) : e.conjAlgEquiv k (ρ g) = d t * ρ g * d t⁻¹ :=
+    LinearMap.ext fun v ↦ by simp [e, LinearEquiv.conjAlgEquiv_apply]
+  have hdg (g : G) : d t * ρ g = (ρ g - p * ρ g + ρ g * p + t • D g) * d t := by
+    simp only [d, D, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm,
+      sub_mul, mul_sub, h, mul_assoc, hp, sub_self, smul_zero, add_zero]
+    module
+  have hconj (g : G) : e.conjAlgEquiv k (ρ g) = ρ g - p * ρ g + ρ g * p + t • D g := by
+    rw [he, hdg, mul_assoc, hd _ _ (mul_inv_cancel₀ ht), mul_one]
+  refine (ρ.mem_conjugationOrbit b).mpr ⟨e, funext fun ⟨g, i, j⟩ ↦ ?_⟩
+  simp only [Module.Basis.familyCoordinates_apply, hconj, map_add, map_smul, Pi.add_apply,
+    Pi.smul_apply, Matrix.add_apply, Matrix.smul_apply]
+
+/-- Over an infinite field, a representation with closed conjugation orbit is semisimple. -/
+theorem isSemisimpleRepresentation_of_zariskiClosure_isClosed [Infinite k]
+    (hρ : (zariskiClosure k).IsClosed (ρ.conjugationOrbit b)) :
+    ρ.IsSemisimpleRepresentation := by
+  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
+  have : FiniteDimensional k V := .of_basis b
+  refine .of_forall_nonempty_linearEquiv_prod_quotient k fun U ↦ ?_
+  -- `E` carries the action of `k[G]` on `ρ.asModule` to the operators `ρ g` on `V`.
+  let E : ρ.asModule ≃ₗ[k] V := ρ.asModuleEquiv
+  have hs (g : G) (w : ρ.asModule) : E (MonoidAlgebra.single g (1 : k) • w) = ρ g (E w) := by
+    rw [ρ.asModuleEquiv_map_smul, ρ.asAlgebraHom_single_one]
+  let U' : Submodule k V := (Subrepresentation.ofSubmodule' U).toSubmodule
+  have hU (g : G) : U' ∈ Module.End.invtSubmodule (ρ g) := fun _ hv ↦
+    (Subrepresentation.ofSubmodule' U).apply_mem_toSubmodule g hv
+  -- `E` is the identity map from the module `ρ.asModule` to its underlying space `V`.
+  have hE {v : ρ.asModule} : E v ∈ U' ↔ v ∈ U := Subrepresentation.mem_ofSubmodule'_iff (w := E v)
+  obtain ⟨W, hW⟩ := U'.exists_isCompl
+  let p : Module.End k V := U'.projection W hW
+  have hp : LinearMap.IsProj U' p :=
+    ⟨Submodule.projection_apply_mem hW, fun _ ↦ Submodule.projection_apply_of_mem_left hW⟩
+  have hpρ (g : G) : p * ρ g * p = ρ g * p :=
+    (mul_assoc _ _ _).trans (hp.mem_invtSubmodule_iff.mp (hU g))
+  have hmem := ρ.familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit b
+    hp.isIdempotentElem.eq hpρ
+  rw [hρ.closure_eq] at hmem
+  obtain ⟨e, he⟩ := (ρ.mem_conjugationOrbit b).mp hmem
+  have he (g : G) (v : V) : e (ρ g v) = ρ g (e v) - p (ρ g (e v)) + ρ g (p (e v)) := by
+    simpa using
+      LinearMap.congr_fun (congrFun (b.familyCoordinates.injective he) g) (e v)
+  refine U.nonempty_linearEquiv_prod_quotient_of_blockDiagonal_conj
+    (p := E.symm.toLinearMap ∘ₗ p ∘ₗ E.toLinearMap)
+    ⟨fun v ↦ ?_, fun v hv ↦ E.injective ?_⟩ (E.trans (e.trans E.symm)) fun g v ↦ E.injective ?_
+  · exact hE.mp (by simpa using hp.map_mem (E v))
+  · simpa using hp.map_id _ (hE.mpr hv)
+  · simp only [hs, map_add, map_sub, LinearEquiv.trans_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, E.apply_symm_apply]
+    exact he g (E v)
+
+/-- The conjugation orbit of a semisimple representation is closed, over any field. -/
+theorem zariskiClosure_isClosed_conjugationOrbit [ρ.IsSemisimpleRepresentation] :
+    (zariskiClosure k).IsClosed (ρ.conjugationOrbit b) := by
+  refine ClosureOperator.isClosed_iff_closure_le.mpr fun x hx ↦ ?_
+  have : FiniteDimensional k V := .of_basis b
+  obtain ⟨σ, rfl, hker, hchar⟩ :=
+    ρ.exists_of_mem_zariskiClosure_conjugationOrbit b hx
+  have hs := ρ.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule.mp ‹_›
+  have : Module.Finite (Module.End k[G] ρ.asModule) ρ.asModule :=
+    .of_restrictScalars_finite k _ _
+  have : σ.IsSemisimpleRepresentation := by
+    rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
+    exact .of_annihilator_le (M := ρ.asModule) fun a ha ↦
+      σ.mem_annihilator_asModule_iff.mpr (hker a (ρ.mem_annihilator_asModule_iff.mp ha))
+  exact (ρ.familyCoordinates_mem_conjugationOrbit_iff b).mpr
+    (nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation ρ σ hchar)
+
+/-- **Closed orbits are the semisimple representations.** Over an infinite field, the conjugation
+orbit of a finite-dimensional representation is Zariski closed exactly when the representation is
+semisimple. -/
+theorem zariskiClosure_isClosed_conjugationOrbit_iff [Infinite k] :
+    (zariskiClosure k).IsClosed (ρ.conjugationOrbit b) ↔
+      ρ.IsSemisimpleRepresentation :=
+  ⟨ρ.isSemisimpleRepresentation_of_zariskiClosure_isClosed b,
+    fun _ ↦ ρ.zariskiClosure_isClosed_conjugationOrbit b⟩
+
+end Representation

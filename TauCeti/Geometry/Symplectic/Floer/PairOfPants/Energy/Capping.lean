@@ -97,7 +97,7 @@ open Floer MeasureTheory Function Real
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {q : Puncture} {L : ℝ}
 
 /-- **The curvature of the capping family is integrable.** Plumb the negative plane with
@@ -153,7 +153,7 @@ theorem abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le
 
 namespace IsNondegenerate
 
-omit [IsManifold I ⊤ M] in
+omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- Along the ends of `S`, the Hamiltonian terms `∫₀¹ (update H q 0)_r(t, u(φ_r(±R + i t))) dt` of
 the capped datum converge to those at the loops `x_r`: on the capped end `q` they vanish, and on
 the other ends the loops converge. -/

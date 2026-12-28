@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Johnson
+public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 
 /-!
@@ -19,9 +20,18 @@ two facets are adjacent exactly when they share `d - 1` elements (a ridge), so t
 the induced subgraph of the Johnson graph `J(|α|, d)` on `C`. It is also called the dual graph or
 the adjacency graph of the complex.
 
+A family is normal when, for every finite set `S`, its members containing `S` (the star of `S`)
+induce a preconnected subgraph of the facet graph; for `S = ∅` this says that the facet graph is
+preconnected. Purity is not part of this definition. Normal families that are pure (all members
+have the same size) are the abstract setting in which the diameter bounds of Larman and of Kalai
+and Kleitman hold.
+
 ## Main definitions
 
 * `Finset.facetGraph C`: the facet graph of `C`.
+* `Finset.facetStar C S`: the members of `C` that contain `S`, as a set of vertices of the facet
+  graph.
+* `Finset.IsNormalComplex C`: every star induces a preconnected subgraph of the facet graph.
 * `Finset.facetGraphEmbedding`: for a family of `k`-element sets, the inclusion of the facet graph
   into the Johnson graph `TauCeti.johnsonGraph α k`, which preserves and reflects adjacency.
 
@@ -32,12 +42,17 @@ the adjacency graph of the complex.
 * `Finset.sub_one_mul_facetGraph_dist_add_le_choose`: if all members of `C` are `d`-element
   subsets of `V`, any two members `X`, `Y` satisfy `(d - 1) * dist X Y + d ≤ C(|V|, d - 1)`. No
   connectivity is assumed: `SimpleGraph.dist` is `0` for members in different components.
+* `Finset.isNormalComplex_iff`: `C` is normal exactly when any two members containing `S` are
+  joined by a walk in the facet graph through members containing `S`.
+* `Finset.IsNormalComplex.connected`: the facet graph of a nonempty normal family is connected.
 
 ## References
 
 * F. Santos, *Recent progress on the combinatorial diameter of polytopes and simplicial
   complexes*, TOP 21 (2013), 426-460; arXiv:1307.5900v1. The facet graph is the adjacency (dual)
-  graph of Section 2.2, and the distance bound is the count in the proof of Corollary 2.7.
+  graph of Section 2.2, the distance bound is the count in the proof of Corollary 2.7, and normal
+  complexes are those of Definition 3.1. Santos states normality for pure complexes; here purity
+  is a separate hypothesis rather than part of `Finset.IsNormalComplex`.
 -/
 
 public section
@@ -167,5 +182,64 @@ theorem sub_one_mul_facetGraph_dist_add_le_choose {V : Finset α} {d : ℕ} {C :
     exact key p hp
   · rw [SimpleGraph.dist_eq_zero_of_not_reachable hr]
     simpa using key (SimpleGraph.Walk.nil (u := X)) (by simp)
+
+omit [DecidableEq α] in
+/-- The star of a finite set `S` in a family `C`: the members of `C` that contain `S`, as a set of
+vertices of the facet graph. -/
+def facetStar (C : Finset (Finset α)) (S : Finset α) : Set C :=
+  {X | S ⊆ (X : Finset α)}
+
+omit [DecidableEq α] in
+/-- A member of `C` lies in the star of `S` exactly when it contains `S`. -/
+@[simp]
+theorem mem_facetStar {C : Finset (Finset α)} {S : Finset α} {X : C} :
+    X ∈ C.facetStar S ↔ S ⊆ (X : Finset α) :=
+  Iff.rfl
+
+/-- A family `C` of finite sets is a normal complex when, for every finite set `S`, the members of
+`C` containing `S` induce a preconnected subgraph of the facet graph. For `S = ∅` this says that
+the facet graph is preconnected, and for `S` contained in no member it holds trivially. Unlike
+Santos' Definition 3.1, purity is not part of this definition: results about normal pure
+complexes assume it as a separate hypothesis. -/
+def IsNormalComplex (C : Finset (Finset α)) : Prop :=
+  ∀ S : Finset α, (C.facetGraph.induce (C.facetStar S)).Preconnected
+
+/-- The defining property of a normal complex: every star induces a preconnected subgraph of the
+facet graph. -/
+theorem isNormalComplex_def {C : Finset (Finset α)} :
+    C.IsNormalComplex ↔ ∀ S : Finset α, (C.facetGraph.induce (C.facetStar S)).Preconnected :=
+  Iff.rfl
+
+/-- A family `C` is a normal complex exactly when any two members containing a set `S` are joined
+by a walk in the facet graph all of whose members contain `S`. -/
+theorem isNormalComplex_iff {C : Finset (Finset α)} :
+    C.IsNormalComplex ↔ ∀ S : Finset α, ∀ X Y : C, S ⊆ (X : Finset α) → S ⊆ (Y : Finset α) →
+      ∃ p : C.facetGraph.Walk X Y, ∀ Z ∈ p.support, S ⊆ (Z : Finset α) := by
+  refine forall_congr' fun S ↦ ⟨fun h X Y hX hY ↦ ?_, fun h X Y ↦ ?_⟩
+  · exact SimpleGraph.reachable_induce_iff.1 (h ⟨X, hX⟩ ⟨Y, hY⟩)
+  · exact SimpleGraph.reachable_induce_iff.2 (h X Y X.property Y.property)
+
+namespace IsNormalComplex
+
+variable {C : Finset (Finset α)}
+
+/-- In a normal complex, two members containing `S` are joined by a walk in the facet graph all of
+whose members contain `S`. -/
+theorem exists_walk (hC : C.IsNormalComplex) {S : Finset α} {X Y : C}
+    (hX : S ⊆ (X : Finset α)) (hY : S ⊆ (Y : Finset α)) :
+    ∃ p : C.facetGraph.Walk X Y, ∀ Z ∈ p.support, S ⊆ (Z : Finset α) :=
+  isNormalComplex_iff.1 hC S X Y hX hY
+
+/-- The facet graph of a normal complex is preconnected. -/
+theorem preconnected (hC : C.IsNormalComplex) : C.facetGraph.Preconnected := fun X Y ↦
+  let ⟨p, _⟩ := hC.exists_walk (X := X) (Y := Y) (empty_subset _) (empty_subset _)
+  ⟨p⟩
+
+/-- The facet graph of a nonempty normal complex is connected. -/
+theorem connected (hC : C.IsNormalComplex) (hne : C.Nonempty) : C.facetGraph.Connected :=
+  have : Nonempty C := hne.to_subtype
+  ⟨hC.preconnected⟩
+
+end IsNormalComplex
 
 end Finset

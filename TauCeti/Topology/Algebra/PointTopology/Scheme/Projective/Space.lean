@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Field
 
@@ -79,8 +80,10 @@ private theorem fromOfGlobalSections_projEval_eq {v : ι → K} {k : ι} (hk : v
       Spec.map (CommRingCat.ofHom (projChartEval v (IsUnit.mk0 _ hk)).toRingHom) ≫
         Proj.awayι (homogeneousSubmodule K (ι → K)) (projCoord K k) (projCoord_mem k) one_pos := by
   rw [projChartEval_toRingHom]
+  have hv : v ≠ 0 := Function.ne_iff.mpr ⟨k, hk⟩
   exact Proj.fromOfGlobalSections_Spec_eq_awayLift _
-    (map_irrelevant_projEval_eq_top (v := v) (IsUnit.mk0 _ hk)) one_pos (projCoord_mem k) _
+    (map_irrelevant_projEval_eq_top (v := v) (span_range_eq_top_of_ne_zero hv))
+    one_pos (projCoord_mem k) _
 
 /-- The `K`-point of `ℙ(K^ι) = Proj (Sym_K (ι → K))` with homogeneous coordinates `v ≠ 0`: the
 morphism `Spec K ⟶ ℙ(K^ι)` of `Proj.fromOfGlobalSections` for the evaluation `X_i ↦ v i`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
+public import TauCeti.Data.Bool.Lattice
 
 /-!
 # Clauses, models and entailment
@@ -38,6 +39,7 @@ negation flips the polarity.
 * `TauCeti.Propositional.Satisfies τ C`: some literal of `C` is true under `τ`.
 * `TauCeti.Propositional.Models τ S`: `τ` satisfies every clause of the clause set `S`.
 * `TauCeti.Propositional.Satisfiable S`: `S` has a model.
+* `TauCeti.Propositional.infModels S`: the pointwise infimum of all models of `S`.
 * `TauCeti.Propositional.Entails S C`: every model of `S` satisfies `C`.
 * `TauCeti.Propositional.Clause.IsTautology C`: `C` contains a literal and its negation.
 * `TauCeti.Propositional.Clause.vars`, `TauCeti.Propositional.CNF.vars`: the variables occurring
@@ -51,12 +53,19 @@ negation flips the polarity.
   `TauCeti.Propositional.not_satisfiable_of_empty_mem`: the empty clause is satisfied by no
   assignment, the empty clause set by every assignment, and a clause set containing the empty
   clause is unsatisfiable.
+* `TauCeti.Propositional.exists_clause_forall_satisfies_iff_ne`: over finitely many variables,
+  a single clause can exclude exactly one specified assignment.
 * `TauCeti.Propositional.Clause.isTautology_iff_forall_satisfies`: a clause is tautological
   exactly when every assignment satisfies it.
 * `TauCeti.Propositional.satisfies_congr`, `TauCeti.Propositional.models_congr`: satisfaction of a
   clause and of a formula depends only on the values of the assignment at their variables.
 * `TauCeti.Propositional.eq_of_mem_vars_of_not_satisfies`: two assignments that falsify a clause
   agree at its variables.
+* `TauCeti.Propositional.infModels_eq_true_iff` and
+  `TauCeti.Propositional.infModels_eq_false_iff`: the pointwise infimum of all models is
+  characterized at each variable by the models that make it true or false.
+* `TauCeti.Propositional.infModels_le`, `TauCeti.Propositional.le_infModels_iff`: the infimum of
+  all models lies below every model and is the greatest such lower bound.
 * `TauCeti.Propositional.Models.mono`, `TauCeti.Propositional.Satisfiable.mono`,
   `TauCeti.Propositional.Entails.mono_left`: models and satisfiability are antitone and
   entailment is monotone in the clause set.
@@ -239,6 +248,22 @@ satisfied. -/
 theorem Satisfies.mono (h : Satisfies τ C) (hCD : C ⊆ D) : Satisfies τ D :=
   let ⟨l, hl, hτ⟩ := h
   ⟨l, hCD hl, hτ⟩
+
+/-- Over finitely many variables a single clause can exclude exactly one specified
+assignment. For an empty variable type this is the empty clause. -/
+theorem exists_clause_forall_satisfies_iff_ne [Finite V] (τ : V → Bool) :
+    ∃ D : Clause V, ∀ σ, Satisfies σ D ↔ σ ≠ τ := by
+  -- Take all literals false under τ.
+  obtain ⟨D, hD⟩ := (Set.finite_range fun v ↦ (v, !τ v)).exists_finset
+  refine ⟨D, fun σ ↦ ?_⟩
+  rw [Function.ne_iff]
+  constructor
+  · intro h
+    obtain ⟨l, hl, ht⟩ := satisfies_iff.mp h
+    obtain ⟨v, rfl⟩ := Set.mem_range.mp ((hD l).mp hl)
+    exact ⟨v, Bool.eq_not_iff.mp ht⟩
+  · rintro ⟨v, hv⟩
+    exact satisfies_of_mem ((hD _).mpr (Set.mem_range_self v)) (Bool.eq_not_iff.mpr hv)
 
 /-! ### Tautologies -/
 
@@ -463,6 +488,39 @@ theorem Satisfiable.mono (h : Satisfiable T) (hST : S ⊆ T) : Satisfiable S :=
 /-- A clause set containing the empty clause is unsatisfiable. -/
 theorem not_satisfiable_of_empty_mem (h : ∅ ∈ S) : ¬Satisfiable S :=
   fun ⟨_, hτ⟩ ↦ not_satisfies_empty (hτ.satisfies h)
+
+/-! ### Infimum of models -/
+
+/-- The pointwise infimum of all models of a clause set. -/
+noncomputable def infModels (S : Set (Clause V)) : V → Bool :=
+  sInf {τ : V → Bool | Models τ S}
+
+/-- The infimum assignment is the ordinary infimum of the set of models. -/
+theorem infModels_def : infModels S = sInf {τ : V → Bool | Models τ S} := by rfl
+
+/-- A variable is true in the infimum exactly when it is true in every model. -/
+@[simp]
+theorem infModels_eq_true_iff (v : V) :
+    infModels S v = true ↔ ∀ τ, Models τ S → τ v = true := by
+  rw [infModels_def, Pi.sInf_apply_eq_true_iff]
+  simp only [Set.mem_ofPred_eq]
+
+/-- A variable is false in the infimum exactly when some model makes it false. -/
+@[simp]
+theorem infModels_eq_false_iff (v : V) :
+    infModels S v = false ↔ ∃ τ, Models τ S ∧ τ v = false := by
+  rw [infModels_def, Pi.sInf_apply_eq_false_iff]
+  simp only [Set.mem_ofPred_eq]
+
+/-- Every model lies above the pointwise infimum of all models. -/
+theorem infModels_le (hτ : Models τ S) : infModels S ≤ τ :=
+  sInf_le hτ
+
+/-- A lower bound of all models lies below their pointwise infimum. -/
+theorem le_infModels_iff {ρ : V → Bool} :
+    ρ ≤ infModels S ↔ ∀ τ, Models τ S → ρ ≤ τ := by
+  rw [infModels_def]
+  exact le_sInf_iff
 
 /-! ### Entailment -/
 

@@ -7,11 +7,12 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
-# Formal implicit functions with identity linear part
+# Formal implicit functions
 
 * `MvPowerSeries.existsUnique_fixedPoint_of_order_sub` gives a fixed point for a map of
   zero-constant tuples that raises the order of differences by one.
@@ -20,11 +21,23 @@ import TauCeti.RingTheory.MvPowerSeries.Rename
 * `MvPowerSeries.subst_eq_X_of_subst_eq_X` shows that an inverse of such a tuple is two-sided.
 * `MvPowerSeries.existsUnique_subst_sumElim_X_eq_zero_of_killCompl_eq_X` constructs
   the inverse tuple of a two-block law from its left unit equation.
+* `MvPowerSeries.existsUnique_subst_eq_zero`: the formal implicit function theorem: if
+  `a(0, 0) = 0` and the coefficient of `y` in `a(x, y)` is a unit, then for every series `x`
+  with zero constant coefficient there is exactly one series `f` with zero constant coefficient
+  and `a(x, f) = 0`.
+* `PowerSeries.existsUnique_subst_eq_zero`: its one-variable case `a(X, f) = 0`.
 
 The fixed point uses `MvPowerSeries.exists_forall_le_order_sub`; the substitution estimate
 uses `MvPowerSeries.le_order_subst_sub_subst` and Mathlib's `MvPowerSeries.subst_sub`.
 For the degree-by-degree construction of the inverse of a formal group law, see Stix,
 *A course on finite flat group schemes and p-divisible groups*, §10.2.2.
+
+The implicit function theorem is the fixed point of `f ↦ f - u⁻¹ a(x, f)`, with `u` the
+coefficient of `y` in `a`: in degrees up to `n`, `a(x, f) - a(x, g)` agrees with `u (f - g)` when
+`f - g` has order at least `n` (`MvPowerSeries.coeff_subst_sub_subst_of_degree_le`). It is
+M. Kauers and P. Paule, *The Concrete Tetrahedron*, Springer, 2011, Theorem 2.9, p. 33, there
+over a field; the statement over a commutative ring follows B. Braams, `lean-COMB`, file
+`COMB/FormalSeries/ImplicitFunction.lean` (<https://github.com/bjbraams/lean-COMB>).
 -/
 
 public section
@@ -229,6 +242,72 @@ theorem existsUnique_subst_sumElim_X_eq_zero_of_killCompl_eq_X [Finite σ] [Fini
         exact (congrArg (fun z ↦ z - l i) hi).trans (zero_sub _)
     exact Subtype.ext (funext fun i ↦ congrArg (fun d ↦ d.val (Sum.inr i)) hc')
 
+/-- **The formal implicit function theorem.** Let `a(x, y)` be a power series in two variables
+over a commutative ring with `a(0, 0) = 0` and with `∂a/∂y (0, 0)`, the coefficient of `y`, a
+unit. For every series `x` with zero constant coefficient there is exactly one series `f` with
+zero constant coefficient and `a(x, f) = 0`. -/
+theorem existsUnique_subst_eq_zero {a : MvPowerSeries (Fin 2) R} (ha : constantCoeff a = 0)
+    (ha₁ : IsUnit (coeff (Finsupp.single 1 1) a)) {x : MvPowerSeries τ R}
+    (hx : constantCoeff x = 0) :
+    ∃! f : MvPowerSeries τ R, constantCoeff f = 0 ∧ a.subst ![x, f] = 0 := by
+  have hpair {f : MvPowerSeries τ R} (hf : constantCoeff f = 0) :
+      ∀ i, constantCoeff ((![x, f] : Fin 2 → MvPowerSeries τ R) i) = 0 :=
+    Fin.forall_fin_two.mpr ⟨hx, hf⟩
+  let v : R := ↑ha₁.unit⁻¹
+  -- The equation `a(x, f) = 0` is the fixed-point equation `f = f - v a(x, f)`.
+  let F (f : {f : Unit → MvPowerSeries τ R // ∀ i, constantCoeff (f i) = 0}) :
+      {f : Unit → MvPowerSeries τ R // ∀ i, constantCoeff (f i) = 0} :=
+    ⟨fun _ ↦ f.val () - C v * a.subst ![x, f.val ()], fun _ ↦ by
+      rw [map_sub, map_mul, f.prop, constantCoeff_subst_eq_zero
+        (hasSubst_of_constantCoeff_zero (hpair (f.prop ()))) (hpair (f.prop ())) ha,
+        mul_zero, sub_zero]⟩
+  have hcontract {f g : {f : Unit → MvPowerSeries τ R // ∀ i, constantCoeff (f i) = 0}}
+      {n : ℕ} (h : ∀ i, (n : ℕ∞) ≤ (f.val i - g.val i).order) (i : Unit) :
+      ((n + 1 : ℕ) : ℕ∞) ≤ ((F f).val i - (F g).val i).order := by
+    refine nat_le_order fun e he ↦ ?_
+    have hfg : ∀ j, (n : ℕ∞) ≤ ((![x, f.val ()] : Fin 2 → MvPowerSeries τ R) j -
+        (![x, g.val ()] : Fin 2 → MvPowerSeries τ R) j).order :=
+      Fin.forall_fin_two.mpr ⟨by simp, h ()⟩
+    have hd := coeff_subst_sub_subst_of_degree_le a (hpair (f.prop ())) (hpair (g.prop ())) hfg
+      (Nat.lt_succ_iff.mp he)
+    have he' : (F f).val i - (F g).val i = (f.val () - g.val ()) -
+        C v * (a.subst ![x, f.val ()] - a.subst ![x, g.val ()]) := by
+      dsimp only [F]
+      ring
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, sub_self, map_zero,
+      smul_eq_mul, mul_zero, zero_add] at hd
+    rw [he', map_sub, coeff_C_mul, hd, ← mul_assoc, ← ha₁.unit_spec, Units.inv_mul, one_mul,
+      sub_self]
+  have hsolve (f : {f : Unit → MvPowerSeries τ R // ∀ i, constantCoeff (f i) = 0}) :
+      F f = f ↔ a.subst ![x, f.val ()] = 0 := by
+    rw [Subtype.ext_iff, funext_iff, Unique.forall_iff]
+    dsimp only [F]
+    rw [sub_eq_self, ((Units.isUnit _).map C).mul_right_eq_zero]
+  obtain ⟨f, hf, huniq⟩ := existsUnique_fixedPoint_of_order_sub F (fun h i ↦ hcontract h i)
+  refine ⟨f.val (), ⟨f.prop (), (hsolve f).mp hf⟩, fun g ⟨hg₀, hg⟩ ↦ ?_⟩
+  let g' : {f : Unit → MvPowerSeries τ R // ∀ i, constantCoeff (f i) = 0} :=
+    ⟨fun _ ↦ g, fun _ ↦ hg₀⟩
+  exact congrArg (fun f ↦ f.val ()) (huniq g' ((hsolve g').mpr hg))
+
 end CommRing
 
 end MvPowerSeries
+
+namespace PowerSeries
+
+open scoped PowerSeries
+
+variable {R : Type*} [CommRing R]
+
+/-- **The formal implicit function theorem** in one variable: if `a(x, y)` is a power series in
+two variables over a commutative ring with `a(0, 0) = 0` and with `∂a/∂y (0, 0)`, the coefficient
+of `y`, a unit, then there is exactly one power series `f` with `f(0) = 0` and `a(X, f) = 0`. -/
+theorem existsUnique_subst_eq_zero {a : MvPowerSeries (Fin 2) R}
+    (ha : MvPowerSeries.constantCoeff a = 0)
+    (ha₁ : IsUnit (MvPowerSeries.coeff (Finsupp.single 1 1) a)) :
+    ∃! f : R⟦X⟧, constantCoeff f = 0 ∧ a.subst ![(X : R⟦X⟧), f] = 0 := by
+  have hX : MvPowerSeries.constantCoeff (X : R⟦X⟧) = 0 := by
+    rw [← constantCoeff_eq, constantCoeff_X]
+  simpa only [← constantCoeff_eq] using MvPowerSeries.existsUnique_subst_eq_zero ha ha₁ hX
+
+end PowerSeries

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, PDEAtlas Team
 module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.PDE.HopfLax.Basic
 import TauCeti.Analysis.Convex.Legendre.Strong
 import TauCeti.Analysis.PDE.HopfLax.Lipschitz
@@ -18,7 +18,7 @@ import TauCeti.Analysis.Convex.Strong
 For a Lagrangian `L` and an initial datum `g`, the Hopf–Lax value
 `u (t, x) = inf_y (g y + t L (t⁻¹ (x - y)))` is semiconcave in `x` in two ways, which are
 Lemmas 3 and 4 of Evans §3.3.3. Semiconcavity with constant `C` is signed strong concavity
-`StrongConcaveOn univ (-C)`, as explained in `TauCeti.Analysis.Convex.Semiconcave`, and both
+`StrongConcaveOn univ (-C)`, as explained in `TauCeti.Analysis.Convex.Semiconcave.Basic`, and both
 statements hold for any uniform concavity modulus `ψ`.
 
 * Semiconcavity of the datum passes to `u (t, ·)`. Writing `y = x - z`, the value is the infimum

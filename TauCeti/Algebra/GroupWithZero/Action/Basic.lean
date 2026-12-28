@@ -19,6 +19,8 @@ import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 The scalar rescaling identity `TauCeti.div_mul_smul_smul_cancel_left` cancels a nonzero factor
 in the denominator against a scalar action, including when the remaining denominator is zero.
+An action commuting with a scalar action with zero fixes `0`
+(`TauCeti.smul_zero_of_smulCommClass`).
 If `t` is the preimage of `s` under scaling by a nonzero `r`, then `s` is the preimage of `t` under
 scaling by `r⁻¹` (`TauCeti.eq_preimage_inv_smul_of_eq_preimage_smul₀`).
 
@@ -44,6 +46,11 @@ theorem eq_preimage_inv_smul_of_eq_preimage_smul₀ {G₀ X : Type*} [GroupWithZ
     [MulAction G₀ X] {r : G₀} (hr : r ≠ 0) {s t : Set X} (h : t = (r • ·) ⁻¹' s) :
     s = (r⁻¹ • ·) ⁻¹' t := by
   rw [h, Set.preimage_smul_inv₀ hr, Set.preimage_smul₀ hr, smul_inv_smul₀ hr]
+
+/-- An action commuting with a scalar action with zero fixes `0`: `m • 0 = m • (0 • 0) = 0`. -/
+theorem smul_zero_of_smulCommClass (R : Type*) {M α : Type*} [Zero R] [Zero α]
+    [SMulWithZero R α] [SMul M α] [SMulCommClass M R α] (m : M) : m • (0 : α) = 0 := by
+  rw [← zero_smul R (0 : α), smul_comm, zero_smul, zero_smul]
 
 end TauCeti
 

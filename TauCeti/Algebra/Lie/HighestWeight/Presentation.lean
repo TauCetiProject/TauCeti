@@ -185,7 +185,7 @@ theorem maximalSubmodule_vermaModule_eq_iSup_lieSpan
         {((toEnd K L (VermaModule b lam) (f i)) ^ (n i + 1)) (vermaGenerator b lam)} :=
   maximalSubmodule_eq_iSup_lieSpan_of_isHighestWeightVector_of_lieSpan_eq_top
     (isHighestWeightVector_vermaGenerator b lam)
-    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) hn hf hf0
+    (lieSpan_vermaGenerator_eq_top b lam) hn hf hf0
 
 /-! ### The resolution in degrees at most one -/
 

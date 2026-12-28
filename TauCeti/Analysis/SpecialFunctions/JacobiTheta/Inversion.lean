@@ -71,13 +71,12 @@ theorem jacobiThetaThree_neg_inv (z τ : ℂ) :
 theorem jacobiThetaFour_neg_inv (z τ : ℂ) :
     (-I * τ) ^ (1 / 2 : ℂ) * jacobiThetaFour z τ =
       cexp (I * (-1 / τ) * z ^ 2 / π) * jacobiThetaTwo (z * (-1 / τ)) (-1 / τ) := by
-  rcases eq_or_ne τ 0 with rfl | hτ
-  · simp [jacobiThetaFour_undef, jacobiThetaTwo_undef]
   rw [← jacobiThetaThree_add_pi_div_two, jacobiThetaThree_neg_inv,
     show (z + π / 2) * (-1 / τ) = z * (-1 / τ) + π * (-1 / τ) / 2 by ring,
     jacobiThetaThree_add_pi_mul_div_two, thetaMultiplier_def, ← mul_assoc, ← exp_neg,
     ← exp_add]
   congr 2
+  generalize -1 / τ = u
   field_simp
   ring
 
@@ -103,8 +102,6 @@ theorem jacobiThetaTwo_neg_inv (z τ : ℂ) :
 theorem jacobiThetaOne_neg_inv (z τ : ℂ) :
     (-I * τ) ^ (1 / 2 : ℂ) * jacobiThetaOne z τ =
       -I * cexp (I * (-1 / τ) * z ^ 2 / π) * jacobiThetaOne (z * (-1 / τ)) (-1 / τ) := by
-  rcases eq_or_ne τ 0 with rfl | hτ
-  · simp [jacobiThetaOne_undef]
   -- `θ₁(z|τ) = -θ₂(z + π/2|τ)` and `(z + π/2)τ′ = zτ′ + πτ′/2`
   rw [← neg_neg (jacobiThetaOne z τ), ← jacobiThetaTwo_add_pi_div_two, mul_neg,
     jacobiThetaTwo_neg_inv, show (z + π / 2) * (-1 / τ) = z * (-1 / τ) + π * (-1 / τ) / 2 by ring,
@@ -113,6 +110,7 @@ theorem jacobiThetaOne_neg_inv (z τ : ℂ) :
       cexp (I * (-1 / τ) * z ^ 2 / π) * cexp (I * (z * (-1 / τ)) + π * I * (-1 / τ) / 4) := by
     rw [← exp_add]
     congr 1
+    generalize -1 / τ = u
     field_simp
     ring
   rw [h]

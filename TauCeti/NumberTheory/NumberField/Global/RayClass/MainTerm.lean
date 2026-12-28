@@ -80,6 +80,7 @@ theorem rayClassIdealMainTerm_pos (𝔪 : Modulus K) : 0 < rayClassIdealMainTerm
   refine mul_pos (div_pos (dedekindZeta_residue_pos K) (mod_cast Nat.card_pos))
     (Finset.prod_pos fun v _ ↦ ?_)
   -- a height-one prime has absolute norm at least two, so its correction factor is positive
-  exact sub_pos.mpr (inv_lt_one_of_one_lt₀ (mod_cast HeightOneSpectrum.one_lt_absNorm v))
+  exact sub_pos.mpr
+    (inv_lt_one_of_one_lt₀ (mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top))
 
 end TauCeti.GlobalNumberFields

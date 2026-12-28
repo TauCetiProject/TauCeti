@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Cover.Etale
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
@@ -130,26 +130,8 @@ theorem IsNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsNormalCrossings
   rw [← comap_comp, pullback.condition, comap_comp]
   exact hSNC.comap (pullback.snd f g)
 
-section Cover
 
-private theorem isNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ
-    {ι : Type*} [Finite ι] {U : ι → Scheme.{u}}
-    (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)] (hcov : ⋃ i, Set.range (f i) = Set.univ)
-    {D : X.IdealSheafData} (hD : ∀ i, (D.comap (f i)).IsNormalCrossings) :
-    D.IsNormalCrossings := by
-  simp only [isNormalCrossings_iff] at hD
-  choose V g hgE hgS hgSNC using hD
-  let q : (∐ V) ⟶ X := Sigma.desc fun i ↦ g i ≫ f i
-  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-  have hqE : Etale q := IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
-  have hqS : Surjective q := by
-    refine Surjective.sigmaDesc_of_union_range_eq_univ ?_
-    have hrange (i : ι) : Set.range (g i ≫ f i) = Set.range (f i) :=
-      range_eq_range_of_surjective _ _ (g i) rfl
-    simpa only [hrange] using hcov
-  refine ⟨∐ V, q, hqE, hqS, isStrictNormalCrossings_sigma V fun i ↦ ?_⟩
-  rw [← comap_comp, Sigma.ι_comp_desc, comap_comp]
-  exact hgSNC i
+section Cover
 
 /-- A finite family of étale morphisms whose images cover the support detects normal crossings
 divisors. -/
@@ -157,30 +139,18 @@ theorem isNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι] {U 
     (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)] {D : X.IdealSheafData}
     (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (f i))
     (hD : ∀ i, (D.comap (f i)).IsNormalCrossings) : D.IsNormalCrossings := by
-  -- Adjoin the open complement, where the inverse image of the divisor is empty.
-  let W : X.Opens := D.support.compl
-  let V : Option ι → Scheme.{u} := fun i ↦ i.elim W.toScheme U
-  let g : ∀ i, V i ⟶ X
-    | none => W.ι
-    | some i => f i
-  have : ∀ i, Etale (g i) := by
+  refine D.support.exists_surjective_etale_of_finite_family
+    (fun v ↦ (D.comap v).IsStrictNormalCrossings) ?_ ?_ f hcov ?_
+  · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
+    exact isStrictNormalCrossings_top
+  · intro κ _ V g hg
+    apply isStrictNormalCrossings_sigma V
     intro i
-    cases i
-    · exact (inferInstance : Etale W.ι)
-    · exact ‹∀ i, Etale (f i)› _
-  refine isNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ g ?_ ?_
-  · apply Set.eq_univ_of_univ_subset
-    have hg₀ : Set.range (g none) = (D.support : Set X)ᶜ := W.range_ι
-    have hgs (i : ι) : Set.range (g (some i)) = Set.range (f i) := rfl
-    rw [Set.iUnion_option, hg₀, ← Set.compl_union_self (D.support : Set X)]
-    simpa only [hgs] using Set.union_subset_union_right (D.support : Set X)ᶜ hcov
+    rw [← comap_comp, Sigma.ι_comp_desc]
+    exact hg i
   · intro i
-    cases i with
-    | none =>
-      have htop : D.comap W.ι = ⊤ :=
-        (D.comap_eq_top_iff _).mpr W.ι_preimage_self
-      exact htop.symm ▸ isNormalCrossings_top
-    | some i => exact hD i
+    obtain ⟨V, g, hg, hs, h⟩ := hD i
+    exact ⟨V, g, hg, hs, by rw [comap_comp]; exact h⟩
 
 /-- A divisor is normal crossings if and only if each inverse image along a finite family of
 étale morphisms whose images cover its support is normal crossings. -/
@@ -211,16 +181,10 @@ theorem isNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData}
     (hD : ∀ x : D.support, ∃ (U : Scheme.{u}) (f : U ⟶ X),
       Etale f ∧ (x : X) ∈ Set.range f ∧ (D.comap f).IsNormalCrossings) :
     D.IsNormalCrossings := by
-  choose U f hfE hxf hfNC using hD
-  have hopen : ∀ x, IsOpen (Set.range (f x)) := fun x ↦
-    (f x).isOpenMap.isOpen_range
-  obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun x ↦ Set.range (f x)) hopen
-    fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxf ⟨x, hx⟩⟩
-  refine isNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ f i.val) ?_
-    fun i ↦ hfNC i.val
-  intro x hx
-  obtain ⟨y, hy, hyx⟩ := Set.mem_iUnion₂.mp (hs hx)
-  exact Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hyx⟩
+  obtain ⟨ι, _, U, g, _, hcov, hg⟩ :=
+    Set.exists_finite_etale_family_of_isCompact D.support
+      (fun v ↦ (D.comap v).IsNormalCrossings) hcomp hD
+  exact isNormalCrossings_of_finite_family_of_etale g hcov hg
 
 end Cover
 

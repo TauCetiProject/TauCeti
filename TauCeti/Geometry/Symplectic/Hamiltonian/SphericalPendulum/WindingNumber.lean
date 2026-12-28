@@ -228,16 +228,17 @@ private theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul_of_circle
     (hα₂ : ∀ w, α₂ w =
       ![sphericalPendulumPeriod 1 r, -sphericalPendulumRotationAngle 1 r] ⬝ᵥ w)
     (hαJ : ∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w)
-    (h₂ : α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl).periodLattice
+    (h₂ : α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec
+        le_rfl).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x₀) :
     (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk ℓ) ⟨α₂, h₂⟩).val =
       α₂ + Circle.degree (ℓ.map sphericalPendulumDirection.continuous) • αJ := by
   set hL := isCoveringMap_latticeProj_periodLattice
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
   -- The loop `c(s) = γ(π/2 + 2πs)` at `x₀`, of winding number one.
   set c := sphericalPendulumCircleLoop hγU hx₀
@@ -251,7 +252,8 @@ private theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul_of_circle
       (latticeMonodromy_sphericalPendulum_rotation le_rfl c hαJ)
   -- The period lattice at `x₀`, as a subgroup of the covectors of the tangent space.
   set Λ : AddSubgroup (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x₀ →L[ℝ] ℝ) :=
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl).periodLattice
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec
+        le_rfl).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x₀
   have hT₂ : (latticeMonodromyHom hL x₀ (FundamentalGroup.fromPath (.mk c))).val ⟨α₂, h₂⟩ =
       ⟨α₂, h₂⟩ + (⟨αJ, hJ⟩ : Λ) :=
@@ -431,11 +433,12 @@ private theorem exists_latticeMonodromy_sphericalPendulum_period_eq_add_zsmul (h
     (hαy : ∀ w, αy w =
       ![sphericalPendulumPeriod 1 (-r), -sphericalPendulumRotationAngle 1 (-r)] ⬝ᵥ w)
     (hαJ : ∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w)
-    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl).periodLattice
+    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec
+        le_rfl).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x) :
     ∃ n : ℤ, (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk p) ⟨αx, hx⟩).val = αy + n • αJ := by
   obtain ⟨b, hb, hbΛ, hb₁, n, hb₂⟩ := exists_continuousOn_mem_closure_sphericalPendulumPeriod hr
@@ -469,15 +472,16 @@ private theorem exists_path_latticeMonodromy_sphericalPendulum_period
     (hα₂ : ∀ w, α₂ w = ![sphericalPendulumPeriod ((b : Fin 2 → ℝ) 0) ((b : Fin 2 → ℝ) 1),
       -sphericalPendulumRotationAngle ((b : Fin 2 → ℝ) 0) ((b : Fin 2 → ℝ) 1)] ⬝ᵥ w)
     (hαJ : ∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w)
-    (h₀ : α₀ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl).periodLattice
+    (h₀ : α₀ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec
+        le_rfl).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x₀) :
     ∃ (q : Path x₀ b) (n : ℤ), (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk q) ⟨α₀, h₀⟩).val = α₂ + n • αJ := by
   set hL := isCoveringMap_latticeProj_periodLattice
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
   rcases hb.lt_or_gt with hb | hb
   · -- Below the axis: the left half of the unit circle to `(1, -1)`, then a path below the axis.
@@ -530,16 +534,17 @@ theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul
     (hα₂ : ∀ w, α₂ w = ![sphericalPendulumPeriod ((b : Fin 2 → ℝ) 0) ((b : Fin 2 → ℝ) 1),
       -sphericalPendulumRotationAngle ((b : Fin 2 → ℝ) 0) ((b : Fin 2 → ℝ) 1)] ⬝ᵥ w)
     (hαJ : ∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w)
-    (h₂ : α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl).periodLattice
+    (h₂ : α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec
+        le_rfl).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b) :
     (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk ℓ) ⟨α₂, h₂⟩).val =
       α₂ + Circle.degree (ℓ.map sphericalPendulumDirection.continuous) • αJ := by
   set hL := isCoveringMap_latticeProj_periodLattice
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
   -- A path `q` from `x₀ = (1, 1)` to `b` transporting `γ₂(x₀)` to `γ₂(b) + n γ_J`.
   have hγU := mem_sphericalPendulumRegularValues_circle one_pos le_rfl
@@ -596,10 +601,10 @@ cyclic; at a point `(1, r)` it is generated by `[[1, 1], [0, 1]]` in the basis `
 theorem latticeMonodromyHom_sphericalPendulum_injective (x₀ : sphericalPendulumRegularValues) :
     Injective (latticeMonodromyHom
       (isCoveringMap_latticeProj_periodLattice
-        (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+        (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
         (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed) x₀) := by
   set hL := isCoveringMap_latticeProj_periodLattice
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl)
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
   -- First at the point `x₁ = (1, 1)` of the unit circle about `(1, 0)`.
   have hγU := mem_sphericalPendulumRegularValues_circle one_pos le_rfl

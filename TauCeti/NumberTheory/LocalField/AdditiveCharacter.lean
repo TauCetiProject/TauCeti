@@ -13,6 +13,7 @@ import Mathlib.Algebra.Group.Hom.Instances
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.NumberTheory.LocalField.Logarithm
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.Padics.Module
@@ -74,6 +75,8 @@ characters of a split torus.
   `TauCeti.addLogDeriv_surjective`: the logarithmic derivative, its kernel (a line) and its
   surjectivity.
 * `TauCeti.finrank_continuousAddHom_units`: `dim_E Hom(Kˣ, E) = 1 + [K : ℚ_p]`.
+* `TauCeti.finrank_comap_addLogDeriv`: the characters whose logarithmic derivative lies in a
+  subspace `V` of `Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`.
 
 ## References
 
@@ -261,7 +264,7 @@ def addLogDeriv : continuousAddHom (Additive Kˣ) E E →ₗ[E] K →ₗ[ℚ_[p]
     obtain ⟨j, hj⟩ := (exists_linearization (p := p) φ).choose_spec
     obtain ⟨k, hk⟩ := (exists_linearization (p := p) (ψ + φ)).choose_spec
     refine linearMap_eq_of_forall_unitFiltration (p := p) hk (j := max i j) fun u hu ↦ ?_
-    rw [Submodule.coe_add, AddMonoidHom.add_apply, LinearMap.add_apply,
+    rw [Submodule.coe_add, add_apply, LinearMap.add_apply,
       hi u (unitFiltration_antitone (le_max_left _ _) hu),
       hj u (unitFiltration_antitone (le_max_right _ _) hu)]
   map_smul' c ψ := by
@@ -371,6 +374,16 @@ variable (p K E) in
 theorem finrank_continuousAddHom_units :
     finrank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K :=
   Module.finrank_eq_of_rank_eq (by rw [rank_continuousAddHom_units p K E]; norm_cast)
+
+variable (p K) in
+/-- The continuous characters of `Kˣ` whose logarithmic derivative lies in a subspace `V` of
+`Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`: the smooth line together with a lift of
+`V`. -/
+theorem finrank_comap_addLogDeriv (V : Submodule E (K →ₗ[ℚ_[p]] E)) :
+    finrank E (V.comap (addLogDeriv p K E)) = 1 + finrank E V := by
+  have := finite_continuousAddHom_units p K E
+  rw [LinearMap.finrank_comap_of_surjective (addLogDeriv_surjective K E),
+    finrank_ker_addLogDeriv, add_comm]
 
 end Continuous
 

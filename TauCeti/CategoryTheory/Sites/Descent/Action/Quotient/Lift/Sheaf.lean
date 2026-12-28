@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Presheaf
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # The sheaf of lifts along the projection to a quotient
 
@@ -160,7 +162,7 @@ private theorem map_pullback_map_mapComp' (a : (actionQuotient G X J).obj (.mk (
   refine Lift.map_pullback_map h _ _ _ _ ?_ L
   have key := (actionQuotient G X J).mapComp'_hom_app_comp_map_mapComp'_hom_app U.hom.op.toLoc
     g.op.toLoc h.op.toLoc (g ≫ U.hom).op.toLoc (h ≫ g).op.toLoc ((h ≫ g) ≫ U.hom).op.toLoc rfl
-    rfl (congrArg (fun k ↦ k.op.toLoc) (Category.assoc h g U.hom).symm) rfl a
+    rfl (congrArg (fun k ↦ k.op.toLoc) (Category.assoc h g U.hom).symm) a
   rw [Iso.symm_hom, Iso.symm_hom]
   exact (Iso.comp_inv_eq _).2 ((Iso.eq_inv_comp _).2 key |>.trans (Category.assoc _ _ _).symm)
 

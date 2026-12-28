@@ -103,7 +103,7 @@ instance instSeminormedAddCommGroup [h : SeminormedAddCommGroup V] :
 /-- The norm of the conjugate is that of `V`, extending `instSeminormedAddCommGroup`. -/
 instance instNormedAddCommGroup [NormedAddCommGroup V] : NormedAddCommGroup (Conjugate V) where
   __ := instSeminormedAddCommGroup
-  eq_of_dist_eq_zero := eq_of_dist_eq_zero (γ := V)
+  eq_of_dist_eq_zero := eq_of_dist_eq_zero (Y := V)
 
 @[simp] theorem norm_toConj [SeminormedAddCommGroup V] (v : V) : ‖toConj v‖ = ‖v‖ := rfl
 @[simp] theorem norm_ofConj [SeminormedAddCommGroup V] (v : Conjugate V) :

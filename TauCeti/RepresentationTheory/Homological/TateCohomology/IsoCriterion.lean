@@ -64,12 +64,6 @@ namespace TauCeti.TateCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] {A B : Rep k G} (f : A ⟶ B)
 
-/-- The morphism `A ⟶ B ⊞ Coind_⊥^G A` with components `f` and the coinduction unit is a
-monomorphism, because its second component `coindBotUnit A` is a monomorphism
-(`coindBotUnit_mono`). -/
-private theorem mono_lift_coindBotUnit : Mono (biprod.lift f (coindBotUnit A)) :=
-  mono_of_mono_fac (biprod.lift_snd f (coindBotUnit A))
-
 variable (A B) in
 /-- On the Tate cohomology of a finite subgroup, the projection `B ⊞ Coind_⊥^G A ⟶ B` is a
 bijection, because the second summand has no Tate cohomology there. -/
@@ -124,7 +118,6 @@ theorem map_res_bijective_of_forall_isPGroup [Finite G] {q : ℤ}
     Function.Bijective ((tateCohomologyFunctor n).map ((resFunctor S.subtype).map f)) := by
   -- The short exact sequence `A ⟶ B ⊞ Coind_⊥^G A ⟶ C` and its restrictions to subgroups; the
   -- `Mono` instance makes the cokernel sequence short exact.
-  have := mono_lift_coindBotUnit f
   set T := ShortComplex.cokernelSequence (biprod.lift f (coindBotUnit A))
   have hT : ∀ (S : Subgroup G) [Fintype S], (T.map (resFunctor S.subtype)).ShortExact :=
     fun S _ ↦ (shortExact_res S.subtype).2 (TauCeti.cokernelSequence_shortExact _)

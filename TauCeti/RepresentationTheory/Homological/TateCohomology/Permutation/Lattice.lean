@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Lattice
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Permutation.Augmentation
 public import TauCeti.RepresentationTheory.Augmentation.BaseChange
-import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # Herbrand quotients of lattices spanning a sum-zero permutation representation
@@ -35,7 +34,7 @@ namespace TauCeti.TateCohomology
 
 open _root_.MulAction
 
-variable {G X : Type} [Group G] [Fintype G] [IsCyclic G] [MulAction G X] [Finite X]
+variable {G X : Type} [Group G] [Fintype G] [IsCyclic G] [MulAction G X]
   {K : Type*} [CommRing K] [Nontrivial K] [Algebra ℚ K]
   (M : Rep ℤ G) [Module.Free ℤ M] [Module.Finite ℤ M]
 
@@ -47,12 +46,8 @@ theorem _root_.Rep.herbrandQuotient_eq_augmentationSubrepresentation_of_isBaseCh
     (hiG : ∀ g x, i (M.ρ g x) =
       (augmentationSubrepresentation K G X).toRepresentation g (i x)) :
     herbrandQuotient M =
-      herbrandQuotient (Rep.of (augmentationSubrepresentation ℤ G X).toRepresentation) := by
-  have : Module.Free ℤ (augmentationSubrepresentation ℤ G X).toSubmodule :=
-    Module.Free.of_basis
-      ((augmentationSubrepresentation ℤ G X).toSubmodule.basisOfPid
-        (MonoidAlgebra.basis X ℤ)).2
-  exact herbrandQuotient_eq_of_isBaseChange
+      herbrandQuotient (Rep.of (augmentationSubrepresentation ℤ G X).toRepresentation) :=
+  herbrandQuotient_eq_of_isBaseChange
     (augmentationSubrepresentation K G X).toRepresentation hi
     (isBaseChange_augmentationScalarMap ℤ K G X) hiG
     (augmentationScalarMap_action ℤ K G X)

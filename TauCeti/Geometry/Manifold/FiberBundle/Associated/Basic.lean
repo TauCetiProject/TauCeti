@@ -70,14 +70,13 @@ action of its structure group is a `C^n` fibre bundle: its transition functions 
 principal bundle, acting on the fibre. The model `IG` of the structure group does not appear in
 the conclusion, so this is not an instance. -/
 theorem TauCeti.AssociatedBundle.contMDiffFiberBundle [ContMDiffSMul IG IF n G F]
-    [h : ContMDiffFiberBundle n G P IB IG] :
+    [ContMDiffFiberBundle n G P IB IG] :
     ContMDiffFiberBundle n F (AssociatedBundle G P F) IB IF := by
   unfold AssociatedBundle
   rw [associatedBundleCore_def]
   -- The transition functions `x ↦ e.coordChange e' x 1` restrict the `C^n` coordinate changes.
   exact contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle n IB IF F _ _ _ _ _ _ _ fun _ _ ↦
-    (h.contMDiffOn_coordChange _ _).comp (contMDiffOn_id.prodMk contMDiffOn_const)
-      fun _ hb ↦ ⟨hb, mem_univ _⟩
+    ContMDiffFiberBundle.contMDiffOn_coordChange_apply (IF := IG) _ _ 1
 
 /-! ### Smoothness of classes -/
 

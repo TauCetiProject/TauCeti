@@ -8,6 +8,9 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import TauCeti.FieldTheory.Minpoly.Dvd
+import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 
 /-!
 # Minimal polynomials of algebraic integers
@@ -27,6 +30,9 @@ the second is the first with its coefficients cast to `ℚ`.
 * `TauCeti.NumberField.minpoly_two_mul_sub_one_of_minpoly_eq_X_sq_sub_X_add`: an algebraic
   integer `ω` with minimal polynomial `X² - X + c` has `2ω - 1` with minimal polynomial
   `X² - (1 - 4c)`.
+* `TauCeti.NumberField.minpoly_int_eq_X_pow_sub_C`: the minimal polynomial of an `n`-th root
+  of a squarefree non-unit `m` is `Xⁿ - m`.
+* `TauCeti.NumberField.adjoin_rat_eq_top_of_pow_eq`: such a root generates a field of degree `n`.
 -/
 
 public section
@@ -126,5 +132,37 @@ theorem minpoly_two_mul_sub_one_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : 
     _root_.NumberField.RingOfIntegers.minpoly_rat_coe, hscale]
   simp
   ring
+
+section Radical
+
+variable {m : ℤ} {n : ℕ}
+
+/-- An integer that is an `n`-th power of an algebraic integer, but not a unit, forces `n ≠ 0`. -/
+private theorem ne_zero_of_pow_eq (hθ : θ ^ n = m) (hu : ¬ IsUnit m) : n ≠ 0 := by
+  rintro rfl
+  have h1 : m = 1 := by exact_mod_cast hθ.symm.trans (pow_zero θ)
+  exact hu (h1 ▸ isUnit_one)
+
+/-- **The minimal polynomial of a radical.** If an algebraic integer `θ` is an `n`-th root of a
+squarefree integer `m` that is not a unit, then its minimal polynomial over `ℤ` is `Xⁿ - m`. -/
+theorem minpoly_int_eq_X_pow_sub_C (hθ : θ ^ n = m) (hm : Squarefree m) (hu : ¬ IsUnit m) :
+    minpoly ℤ θ = X ^ n - C m := by
+  have hn := ne_zero_of_pow_eq hθ hu
+  have haeval : aeval θ (X ^ n - C m) = 0 := by simp [hθ]
+  exact ((monic_X_pow_sub_C m hn).eq_minpoly_of_irreducible_of_aeval_eq_zero
+    (irreducible_X_pow_sub_C_of_squarefree hm hu hn) haeval).symm
+
+/-- **A radical of full degree generates the field.** In a number field of degree `n`, an
+algebraic integer whose `n`-th power is a squarefree non-unit integer generates the field over
+`ℚ`. -/
+theorem adjoin_rat_eq_top_of_pow_eq (hK : Module.finrank ℚ K = n) (hθ : θ ^ n = m)
+    (hm : Squarefree m) (hu : ¬ IsUnit m) : Algebra.adjoin ℚ {(θ : K)} = ⊤ := by
+  have hdeg : (minpoly ℚ (θ : K)).natDegree = n := by
+    rw [_root_.NumberField.RingOfIntegers.minpoly_rat_coe, minpoly_int_eq_X_pow_sub_C hθ hm hu]
+    simpa using natDegree_X_pow_sub_C (a := (m : ℚ))
+  exact (TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq _).mpr
+    (hdeg.trans hK.symm)
+
+end Radical
 
 end TauCeti.NumberField

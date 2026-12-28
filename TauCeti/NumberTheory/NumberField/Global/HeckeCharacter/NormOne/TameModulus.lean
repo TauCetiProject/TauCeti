@@ -39,6 +39,10 @@ same character `χ`.
   finite set `S` of places makes the character tame for `∏_{v ∈ S} v`.
 * `TauCeti.CMType.IsTameFor.inv`, `TauCeti.CMType.IsTameFor.mul`: closure under inverses and under
   products with characters of trivial tame part.
+* `TauCeti.exists_isUnit_one_add_mul_tamePartCharacter_ne_one` and
+  `TauCeti.CMType.IsTameFor.exists_isUnit_one_add_mul_and_apply_ne_one`: for a squarefree `𝔪`
+  and nontrivial `ψ_v`, the character is primitive: for each nonzero `a ∈ R ⧸ 𝔪` some `1 + c a`
+  is a unit at which it is not `1`.
 
 ## References
 
@@ -46,6 +50,9 @@ same character `χ`.
   and `New.Exchange.IsTameFor.mul` in `src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of
   [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
+* Primitivity adapted from `New.Data.isPrimitiveMulChar_of_isTameFor` and
+  `New.Data.exists_modulusResidue_one_add_mul_eq` in `src/New/Determinant/Chain/Moduli.lean` of the
+  same repository and commit; https://github.com/lsernau/grh-lean is Copyright 2026 Anthropic, PBC.
 -/
 
 public section
@@ -77,7 +84,68 @@ theorem tamePartCharacter_apply {M : Type*} [CommMonoid M] (𝔪 : Ideal R)
     (x : (R ⧸ 𝔪)ˣ) :
     tamePartCharacter 𝔪 hQ ψ x =
       ∏ v : Q, ψ v (Units.map (v.val.quotientResidue K (hQ v v.property)).toMonoidHom x) := by
-  simp [tamePartCharacter, MonoidHom.finsetProd_apply]
+  simp [tamePartCharacter, prod_apply]
+
+/-- Let `𝔪` be a squarefree ideal, `Q` the set of primes dividing `𝔪` and `ψ_v` a nontrivial
+character for every `v ∈ Q`. Then `tamePartCharacter 𝔪 _ ψ` is primitive: for every nonzero
+`a ∈ R ⧸ 𝔪` there is `c` such that `1 + c a` is a unit at which the character is not `1`. -/
+theorem exists_isUnit_one_add_mul_tamePartCharacter_ne_one {M : Type*} [CommMonoid M]
+    {𝔪 : Ideal R} (h𝔪 : Squarefree 𝔪) {Q : Finset (HeightOneSpectrum R)}
+    (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal)
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers K))ˣ →* M}
+    (hψ : ∀ v, ψ v ≠ 1) {a : R ⧸ 𝔪} (ha : a ≠ 0) :
+    ∃ (c : R ⧸ 𝔪) (hc : IsUnit (1 + c * a)),
+      tamePartCharacter 𝔪 (fun v hv ↦ (hQ v).1 hv) ψ hc.unit ≠ 1 := by
+  classical
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective a
+  have h𝔪0 : 𝔪 ≠ ⊥ := by simpa using h𝔪.ne_zero
+  obtain ⟨v, hv𝔪, hrv⟩ := Ideal.exists_heightOneSpectrum_notMem_of_squarefree h𝔪
+    fun h ↦ ha (Ideal.Quotient.eq_zero_iff_mem.2 h)
+  have hvQ := (hQ v).2 hv𝔪
+  -- a prime `v` of `Q` with `r ∉ v`, and a residue `x` at `v` with `ψ_v(x) ≠ 1`
+  obtain ⟨x, hx⟩ : ∃ x, ψ ⟨v, hvQ⟩ x ≠ 1 := by
+    by_contra! h
+    exact hψ _ (MonoidHom.ext h)
+  obtain ⟨y, hy⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) x
+  dsimp only at hy
+  -- `z = 1 + c r` reduces to `x` at `v` and to `1` at the other primes of `Q`
+  obtain ⟨c, hzv, hcr⟩ := HeightOneSpectrum.exists_one_add_mul_sub_mem_and_mul_mem Q hrv y
+  set z := 1 + c * r with hz
+  have hzw (w : HeightOneSpectrum R) (hw : w ∈ Q) (hwv : w ≠ v) : z - 1 ∈ w.asIdeal := by
+    simpa [hz] using hcr w hw hwv
+  have hzQ (w : HeightOneSpectrum R) (hw : w ∈ Q) : z ∉ w.asIdeal := by
+    intro hzw'
+    by_cases hwv : w = v
+    · subst hwv
+      have hyv : y - 0 ∈ w.asIdeal := by simpa using sub_mem hzw' hzv
+      have := (w.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K)).2 hyv
+      rw [hy, map_zero, map_zero] at this
+      exact x.ne_zero this
+    · exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (by
+        simpa using sub_mem hzw' (hzw w hw hwv)))
+  have hmk : 1 + Ideal.Quotient.mk 𝔪 c * Ideal.Quotient.mk 𝔪 r = Ideal.Quotient.mk 𝔪 z := by
+    simp [hz]
+  have hc : IsUnit (1 + Ideal.Quotient.mk 𝔪 c * Ideal.Quotient.mk 𝔪 r) := by
+    rw [hmk, Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem h𝔪0]
+    exact fun w hw ↦ hzQ w ((hQ w).2 hw)
+  refine ⟨_, hc, ?_⟩
+  -- the character at `1 + c r` is the product of the `ψ_w` at the residues of `z`
+  have hres (w : Q) : (Units.map (w.val.quotientResidue K ((hQ w).1 w.property)).toMonoidHom
+      hc.unit : IsLocalRing.ResidueField (w.val.adicCompletionIntegers K)) =
+      IsLocalRing.residue _ (algebraMap R (w.val.adicCompletionIntegers K) z) := by
+    rw [Units.coe_map, IsUnit.unit_spec, hmk]
+    exact HeightOneSpectrum.quotientResidue_mk _ _ _
+  rw [tamePartCharacter_apply, Finset.prod_eq_single ⟨v, hvQ⟩]
+  · convert hx
+    ext
+    rw [hres, (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K)).2 hzv, hy]
+  · intro w _ hw
+    convert map_one (ψ w)
+    ext
+    rw [hres, (w.val.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K)).2
+      (hzw w.val w.property fun h ↦ hw (Subtype.ext h))]
+    simp
+  · simp
 
 end TamePartCharacter
 
@@ -157,6 +225,13 @@ theorem mul (h : Φ.IsTameFor 𝔪 ν d χ) {ν' : U →ₜ* Circle} {d' : Infin
   obtain ⟨h𝔪, Q, hQ, ψ, hν, hψ, rfl⟩ := isTameFor_iff.1 h
   refine isTameFor_iff.2 ⟨h𝔪, Q, hQ, ψ, ?_, hψ, rfl⟩
   simpa using hν.mul (ψ' := 1) (hasWeightTamePart_iff.2 fun x hx ↦ by simpa using h'.apply x hx)
+
+/-- If `ν` is tame for a squarefree ideal `𝔪` with character `χ`, then `χ` is primitive: for every
+nonzero `a ∈ 𝓞_E ⧸ 𝔪` there is `c` such that `1 + c a` is a unit with `χ(1 + c a) ≠ 1`. -/
+theorem exists_isUnit_one_add_mul_and_apply_ne_one (h : Φ.IsTameFor 𝔪 ν d χ) (h𝔪 : Squarefree 𝔪)
+    {a : 𝓞 E ⧸ 𝔪} (ha : a ≠ 0) : ∃ (c : 𝓞 E ⧸ 𝔪) (hc : IsUnit (1 + c * a)), χ hc.unit ≠ 1 := by
+  obtain ⟨-, Q, hQ, ψ, -, hψ, rfl⟩ := isTameFor_iff.1 h
+  exact exists_isUnit_one_add_mul_tamePartCharacter_ne_one h𝔪 hQ hψ ha
 
 end IsTameFor
 

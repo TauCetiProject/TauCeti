@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Semisimple
 -- Non-public: used only inside proofs.
+import TauCeti.Algebra.Lie.GeneralLinear.Borel
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Semisimple
@@ -43,6 +45,10 @@ characteristic zero a finite-dimensional representation is semisimple exactly wh
 pairing is nondegenerate on its span, while in characteristic `p` the converse fails by the
 example above.
 
+Over a commutative ring, a representation by upper triangular matrices whose trace pairing is
+nondegenerate on its span has commutative image: the commutator of two of its values is strictly
+upper triangular, so it pairs to zero with the whole span.
+
 ## Main results
 
 * `Representation.finiteDimensional_of_nondegenerate`: a representation with nondegenerate trace
@@ -66,6 +72,8 @@ example above.
   pairing is nondegenerate on its span.**
 * `Matrix.isSemisimpleRepresentation_of_span_range_eq_top`: a matrix representation whose image
   spans the matrix algebra is semisimple, in any characteristic.
+* `MonoidHom.commute_of_isUpperTriangular`: a representation by upper triangular matrices with
+  nondegenerate trace pairing on its span has commutative image.
 * `Representation.not_forall_eq_zero_of_forall_trace_mul_eq_zero_trivial`: the trace pairing of
   a nonzero trivial representation whose dimension vanishes in `k` is degenerate.
 
@@ -124,10 +132,10 @@ theorem isSemisimpleRing_range_asAlgebraHom_of_nondegenerate (ρ : Representatio
     exact x.property
   · -- pair `x` with the element `ρ g` of the image algebra, then commute the trace
     have hg : ρ g ∈ ρ.asAlgebraHom.range := ⟨MonoidAlgebra.of k G g, asAlgebraHom_of ρ g⟩
-    have hlsmul : Algebra.lsmul k k V (⟨ρ g, hg⟩ * x) = ρ g * x :=
-      LinearMap.ext fun v ↦ by simp [Subalgebra.smul_def]
-    rw [LinearMap.trace_mul_comm, ← hlsmul]
-    exact hx _
+    rw [LinearMap.trace_mul_comm]
+    -- `Algebra.lsmul k k V ⟨ρ g, hg⟩ * x` is the subalgebra action of the image element, which
+    -- unfolds definitionally to the endomorphism product `ρ g * ↑x`, so `hx` applies directly.
+    exact hx ⟨ρ g, hg⟩
 
 /-- **A nondegenerate trace pairing makes a representation semisimple**, in every characteristic:
 if no nonzero `k`-combination `f` of the operators `ρ g` has `tr(f ρ(g)) = 0` for every `g`, then
@@ -289,3 +297,31 @@ theorem isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zer
     isSemisimpleRepresentation_of_nondegenerate r⟩
 
 end Matrix
+
+namespace MonoidHom
+
+open Matrix
+
+variable {G K ι : Type*} [Monoid G] [CommRing K] [Fintype ι] [DecidableEq ι] [LinearOrder ι]
+
+/-- **Upper triangular representations with a nondegenerate trace pairing have commutative
+image.** Over a commutative ring, if every `R(g)` is upper triangular and no nonzero `M` in the
+span of the image of `R` has `tr(M R(g)) = 0` for every `g`, then any two `R(g)`, `R(h)` commute:
+the commutator `R(g) R(h) - R(h) R(g)` lies in the span and is strictly upper triangular, so its
+product with every `R(x)` has trace zero. -/
+theorem commute_of_isUpperTriangular (R : G →* Matrix ι ι K)
+    (hnd : ∀ M ∈ Submodule.span K (Set.range R), (∀ g, (M * R g).trace = 0) → M = 0)
+    (hR : ∀ g, (R g).IsUpperTriangular) (g₁ g₂ : G) : Commute (R g₁) (R g₂) := by
+  have hN : R (g₁ * g₂) - R (g₂ * g₁) ∈ Submodule.span K (Set.range R) :=
+    sub_mem (Submodule.subset_span ⟨_, rfl⟩) (Submodule.subset_span ⟨_, rfl⟩)
+  rw [map_mul, map_mul] at hN
+  have hstrict : (R g₁ * R g₂ - R g₂ * R g₁).IsStrictlyUpperTriangular := fun i j hij ↦ by
+    simpa [LieRing.of_associative_ring_bracket] using
+      TauCeti.lie_apply_eq_zero_of_mem_upperTriangular
+        (TauCeti.mem_upperTriangular_iff_blockTriangular.mpr (hR g₁))
+        (TauCeti.mem_upperTriangular_iff_blockTriangular.mpr (hR g₂)) hij
+  -- the commutator is orthogonal to every `R(x)` for the trace pairing
+  refine sub_eq_zero.mp (hnd _ hN fun x ↦ ?_)
+  exact (hstrict.mul_blockTriangular (hR x)).trace_eq_zero
+
+end MonoidHom

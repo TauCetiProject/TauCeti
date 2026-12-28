@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 import TauCeti.Algebra.Module.StablyFree.Semilocal
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Transitivity on unimodular frames over semilocal rings
@@ -45,6 +46,10 @@ being stably free and not free.
   injective `f : k → n` consists of exactly the `n × k` matrices with a left inverse.
 * `Matrix.exists_toCols₁_eq_iff`: a matrix over a semilocal ring is the first columns of an
   invertible matrix if and only if it has a left inverse.
+* `Matrix.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames`: a matrix over a semilocal
+  ring whose transpose is a frame is the last rows of the inverse of an invertible matrix.
+* `Matrix.exists_toRows₂_inv_eq_iff`: a matrix over a semilocal ring is the last rows of the
+  inverse of an invertible matrix if and only if it has a right inverse.
 
 ## References
 
@@ -185,5 +190,32 @@ theorem exists_toCols₁_eq_iff [Finite (MaximalSpectrum R)] (y : Matrix (b ⊕ 
     exact ⟨k, (hcols k).trans hk⟩
   · rintro ⟨k, hk⟩
     exact ⟨k, (hcols k).symm.trans hk⟩
+
+/-- Over a commutative semilocal ring, a matrix whose transpose is a frame is the last rows of the
+inverse of an invertible matrix. -/
+theorem exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames [Finite (MaximalSpectrum R)]
+    (x : Matrix a (b ⊕ a) R) (hx : xᵀ ∈ TauCeti.unimodularFrames R (b ⊕ a) a) :
+    ∃ k : GL (b ⊕ a) R, (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x := by
+  -- `xᵀ` is the last columns of some `g`, so `x` is the last rows of `gᵀ`.
+  rw [← TauCeti.orbit_submatrix_one Sum.inr_injective] at hx
+  obtain ⟨g, hg⟩ := hx
+  refine ⟨((GeneralLinearGroup.transposeMulEquiv _ g).unop)⁻¹, ?_⟩
+  rw [inv_inv, ← transpose_transpose x, ← hg]
+  ext i j
+  simp [GeneralLinearGroup.smul_def, Matrix.mul_apply, Matrix.one_apply]
+
+/-- Over a commutative semilocal ring, a matrix is the last rows of the inverse of an invertible
+matrix if and only if it has a right inverse. -/
+theorem exists_toRows₂_inv_eq_iff [Finite (MaximalSpectrum R)] (x : Matrix a (b ⊕ a) R) :
+    (∃ k : GL (b ⊕ a) R, (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x) ↔
+      ∃ t : Matrix (b ⊕ a) a R, x * t = 1 := by
+  constructor
+  · -- The last columns of `k` are a right inverse of the last rows of `k⁻¹`.
+    rintro ⟨k, rfl⟩
+    exact ⟨k.val.toCols₂, submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul k)⟩
+  · -- A right inverse `t` of `x` gives the left inverse `tᵀ` of `xᵀ`.
+    rintro ⟨t, ht⟩
+    exact x.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames
+      (TauCeti.mem_unimodularFrames_iff.mpr ⟨tᵀ, by rw [← transpose_mul, ht, transpose_one]⟩)
 
 end Matrix

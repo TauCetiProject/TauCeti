@@ -28,7 +28,6 @@ The halved relations needed for a square-zero `sl₂` triple in characteristic z
 
 * `TauCeti.Sl2.squareZeroMatrixHom`: the action of the full two-by-two matrix monoid.
 * `TauCeti.Sl2.squareZeroSL2Hom`: its restriction to the special linear group, valued in units.
-* `TauCeti.Sl2.mul_root_eq_lower_mul_torus_mul_upper`: the rank-one Gauss factorization.
 
 ## References
 
@@ -103,28 +102,5 @@ theorem coe_squareZeroSL2Hom_diagonal (u : Rˣ) :
       (Matrix.SpecialLinearGroup.diag2nUnit (by decide : (0 : Fin 2) ≠ 1) u) : A) =
       1 + ((u : R) - 1) • (E * F) + (((u⁻¹ : Rˣ) : R) - 1) • (F * E) := by
   simp [coe_squareZeroSL2Hom, Matrix.SpecialLinearGroup.diag2nUnit_coe]
-
-include hEE hFF hEFE hFEF in
-/-- The rank-one Gauss factorization on the open set where `1 + a * b` is a unit.
-The middle factor is the coroot value, written using the two idempotents. -/
-theorem mul_root_eq_lower_mul_torus_mul_upper (a b : R) (u : Rˣ)
-    (hu : (u : R) = 1 + a * b) :
-    (1 + a • E) * (1 + b • F) =
-      (1 + (b * ((u⁻¹ : Rˣ) : R)) • F) *
-        (1 + ((u : R) - 1) • (E * F) + (((u⁻¹ : Rˣ) : R) - 1) • (F * E)) *
-        (1 + (a * ((u⁻¹ : Rˣ) : R)) • E) := by
-  have hunit : (1 + a * b) * ((u⁻¹ : Rˣ) : R) = 1 := by
-    rw [← hu]
-    exact Units.mul_inv u
-  have hmatrix :
-      (!![1, a; 0, 1] : Matrix (Fin 2) (Fin 2) R) * !![1, 0; b, 1] =
-        !![1, 0; b * ((u⁻¹ : Rˣ) : R), 1] * !![(u : R), 0; 0, ((u⁻¹ : Rˣ) : R)] *
-          !![1, a * ((u⁻¹ : Rˣ) : R); 0, 1] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp only [Matrix.mul_fin_two, Matrix.of_apply, hu] <;>
-      grind
-  have h := congrArg (squareZeroMatrixHom E F hEE hFF hEFE hFEF) hmatrix
-  simp only [map_mul] at h
-  simpa [squareZeroMatrixHom_apply] using h
 
 end TauCeti.Sl2

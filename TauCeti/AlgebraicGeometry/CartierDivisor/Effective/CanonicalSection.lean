@@ -23,16 +23,6 @@ is `a` times the generator `f⁻¹` of `𝒪_X(D)`, so it vanishes on `U` exactl
 particular `s_D` does not vanish at the generic point, and at a point where it does not vanish
 every local equation of `D` is a unit of the local ring.
 
-Twisting by powers of `s_D` removes `D` from nonvanishing loci. If `E` is the effective Cartier
-divisor cut out by an ideal `I`, a section `t` of a line bundle `L` gives, for `n > 0`, a section
-`t ⊗ s_E^{⊗ n}` of the twist `L(nE)`, vanishing along `E`, whose nonvanishing locus is `X_t ∖ E`;
-when `X_t` is affine, so is `X_t ∖ E`
-(`IdealSheafData.isAffineOpen_inf_support_compl_of_locallyPrincipal`, applied to
-`IsEffectiveCartier.locallyPrincipal`). In the contraction of an exceptional curve `E` of the first
-kind, the twists of the sections defining an initial projective embedding, together with a section
-of `L(nE)` generating it along `E`, define a morphism to projective space; the first map in its
-Stein factorization is the contraction.
-
 On an integral scheme of dimension at most one with Noetherian underlying space, for instance a
 proper integral curve over a field, the complement of a nonempty open `V` is a finite set of closed
 points. Each of them is a zero of an effective Cartier divisor, the divisor of a regular function
@@ -57,9 +47,6 @@ II.5.14).
   the regular function `a` is an equation of `D`, `U ∩ X_{s_D} = D(a)`.
 * `Scheme.CartierDivisor.IsEffective.nonvanishingLocus_canonicalSection`: the nonvanishing locus of
   `s_D` is the complement of the support of the closed subscheme cut out by `D`.
-* `IdealSheafData.IsEffectiveCartier.exists_nonvanishingLocus_eq_inf_support_compl`:
-  for an effective Cartier divisor `E`, a section `t` of `L` and `n > 0`, every line bundle in the
-  class of `L(nE)` has a section with nonvanishing locus `X_t ∖ E`.
 * `Scheme.CartierDivisor.exists_isEffective_nonvanishingLocus_le`: on an
   integral scheme of dimension at most one with Noetherian underlying space, every nonempty open
   contains the nonvanishing locus of the canonical section of some effective Cartier divisor.
@@ -72,12 +59,6 @@ II.5.14).
   the canonical section of the invertible sheaf of an effective Cartier divisor, and
   [Lemma 31.15.10](https://stacks.math.columbia.edu/tag/01X0), identifying its zero scheme with the
   divisor.
-* The Stacks Project, [Lemma 54.16.8](https://stacks.math.columbia.edu/tag/0C2M), whose proof uses
-  sections of `L(nE)` that vanish along an exceptional curve `E` and whose nonvanishing loci away
-  from `E` are those of the original sections, `X_t ∖ E`.
-* The twisting of sections away from `E` follows `exists_twisted_sections` in
-  [QPainleve's global generation from an ample Cartier restriction](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/EffectiveCartierDivisor/GlobalGeneration.lean)
-  (Apache-2.0).
 -/
 
 public section
@@ -200,6 +181,65 @@ theorem IsEffective.inf_nonvanishingLocus_canonicalSection (hD : D.IsEffective) 
       hD.rationalFunctionsEquiv_sheafι_app_map_canonicalSection, mul_one, ← ha] at h
   rw [← Scheme.Modules.nonvanishingLocus_map,
     Scheme.Modules.nonvanishingLocus_eq_basicOpen τ (𝟙 U), hs]
+
+/-- A Cartier divisor with a regular equation on `U` and trivial on `W`, where `U ⊔ W = ⊤`, is
+effective, and its canonical section vanishes exactly where the equation does. -/
+theorem exists_isEffective_nonvanishingLocus_eq {X : Scheme.{u}} [IsIntegral X]
+    {U W : X.Opens} [Nonempty U] [Nonempty W] (hUW : U ⊔ W = ⊤) {D : CartierDivisor X}
+    {f : X.functionFieldˣ} {a : Γ(X, U)} (ha : X.germToFunctionField U a = f)
+    (hDU : D |_ U = rationalUnitClass X U (Additive.ofMul f)) (hDW : D |_ W = 0) :
+    ∃ hD : D.IsEffective, D.sheaf.nonvanishingLocus hD.canonicalSection = X.basicOpen a ⊔ W := by
+  have hDW' : rationalUnitClass X W (Additive.ofMul 1) = D |_ W := by
+    rw [hDW, ofMul_one, map_zero]
+  have hD := isEffective_of_restrict_eq_zero hUW ha hDU hDW
+  refine ⟨hD, ?_⟩
+  have hU := hD.inf_nonvanishingLocus_canonicalSection hDU.symm ha
+  have hW := hD.inf_nonvanishingLocus_canonicalSection hDW' (a := 1) (by simp)
+  rw [X.basicOpen_one] at hW
+  calc D.sheaf.nonvanishingLocus hD.canonicalSection
+      = (U ⊔ W) ⊓ D.sheaf.nonvanishingLocus hD.canonicalSection := by rw [hUW, top_inf_eq]
+    _ = X.basicOpen a ⊔ W := by rw [inf_sup_right, hU, hW]
+
+/-- **The divisors of zeros and of poles.** Let `U` and `W` be open subsets covering an integral
+scheme, and `f` a rational function regular on `U` whose inverse is regular on `W`. Then
+`div f = P - N` for effective Cartier divisors `P` and `N`, whose canonical sections vanish exactly
+at the zeros of `f` on `U` and at the zeros of `f⁻¹` on `W` respectively. -/
+theorem exists_isEffective_eq_add_principalCartierDivisor {X : Scheme.{u}} [IsIntegral X]
+    {U W : X.Opens} [Nonempty U] [Nonempty W] (hUW : U ⊔ W = ⊤) {f : X.functionFieldˣ}
+    {a : Γ(X, U)} (ha : X.germToFunctionField U a = f) {b : Γ(X, W)}
+    (hb : X.germToFunctionField W b = ((f⁻¹ : X.functionFieldˣ) : X.functionField)) :
+    ∃ (P N : CartierDivisor X) (hP : P.IsEffective) (hN : N.IsEffective),
+      P = N + principalCartierDivisor X f ∧
+      P.sheaf.nonvanishingLocus hP.canonicalSection = X.basicOpen a ⊔ W ∧
+      N.sheaf.nonvanishingLocus hN.canonicalSection = X.basicOpen b ⊔ U := by
+  have : Nonempty (U ⊓ W : X.Opens) := ⟨⟨_, genericPoint_mem U, genericPoint_mem W⟩⟩
+  -- On `U ⊓ W` the function `f` is a unit, with inverse `b`.
+  have hfUW : rationalUnitClass X (U ⊓ W) (Additive.ofMul f) = 0 := by
+    let iU : U ⊓ W ⟶ U := homOfLE inf_le_left
+    let iW : U ⊓ W ⟶ W := homOfLE inf_le_right
+    have ha' : X.germToFunctionField (U ⊓ W) (X.presheaf.map iU.op a) = f :=
+      (X.presheaf.germ_res_apply _ _ _ a).trans ha
+    have hb' : X.germToFunctionField (U ⊓ W) (X.presheaf.map iW.op b) =
+        ((f⁻¹ : X.functionFieldˣ) : X.functionField) :=
+      (X.presheaf.germ_res_apply _ _ _ b).trans hb
+    have hab : X.presheaf.map iU.op a * X.presheaf.map iW.op b = 1 :=
+      X.germToFunctionField_injective (U ⊓ W) (by rw [map_mul, ha', hb', map_one, Units.mul_inv])
+    convert rationalUnitClass_germToFunctionField_eq_zero X (U ⊓ W)
+      ⟨_, _, hab, by rw [mul_comm, hab]⟩ using 2
+    exact congrArg Additive.ofMul (Units.ext ha'.symm)
+  obtain ⟨P, hPU, hPW⟩ := CartierDivisor.exists_restrict_eq_and_restrict_eq_zero hUW f hfUW
+  have hNU : (P - principalCartierDivisor X f) |_ U = 0 := by
+    have h := principalCartierDivisor_restrict X f U
+    simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_sub] at hPU h ⊢
+    rw [hPU, h, sub_self]
+  have hNW : (P - principalCartierDivisor X f) |_ W =
+      rationalUnitClass X W (Additive.ofMul f⁻¹) := by
+    have h := principalCartierDivisor_restrict X f W
+    simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_sub] at hPW h ⊢
+    rw [hPW, h, zero_sub, ofMul_inv, map_neg]
+  obtain ⟨hP, hXP⟩ := exists_isEffective_nonvanishingLocus_eq hUW ha hPU hPW
+  obtain ⟨hN, hXN⟩ := exists_isEffective_nonvanishingLocus_eq ((sup_comm W U).trans hUW) hb hNW hNU
+  exact ⟨P, _, hP, hN, (sub_add_cancel _ _).symm, hXP, hXN⟩
 
 /-- **The canonical section vanishes exactly on the divisor.** For an effective Cartier divisor `D`
 on an integral scheme, the nonvanishing locus of the canonical section `s_D` of `𝒪_X(D)` is the
@@ -334,50 +374,3 @@ end
 end AlgebraicGeometry
 
 end TauCeti
-
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-
-open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.CartierDivisor
-
-universe u
-
-variable {X : Scheme.{u}} [IsIntegral X] {I : X.IdealSheafData}
-
-/-- **Twisting sections away from an effective Cartier divisor.** Let `E` be the effective Cartier
-divisor cut out by `I` on an integral scheme, so that `𝒪_X(E)` has the class `[I]⁻¹`. Let `t` be a
-section over `U` of a line bundle `L` and `n > 0`. Every line bundle `M` in the class of the twist
-`L(nE) = L ⊗ 𝒪_X(E)^{⊗ n}` has a section over `U` whose nonvanishing locus is exactly `X_t ∖ E`:
-the product of `t` with the `n`-th power of the canonical section of `𝒪_X(E)`, a section of
-`L(nE)`, transported to `M` along a chosen isomorphism `L(nE) ≅ M`. -/
-theorem IsEffectiveCartier.exists_nonvanishingLocus_eq_inf_support_compl
-    (hI : I.IsEffectiveCartier) {L M : InvertibleSheaf X} {n : ℕ} (hn : 0 < n)
-    (hM : LineBundleClass.mk M =
-      LineBundleClass.mk L * (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ ^ n)
-    {U : X.Opens} (t : Γ(L.obj, U)) :
-    ∃ s : Γ(M.obj, U), M.obj.nonvanishingLocus s = L.obj.nonvanishingLocus t ⊓ I.support.compl := by
-  let D := hI.toCartierDivisor
-  have hD : D.IsEffective := hI.isEffective_toCartierDivisor
-  -- The line bundle `𝒪_X(E)`, with underlying sheaf `D.sheaf`, so that the canonical section is
-  -- one of its sections (the body of `Scheme.CartierDivisor.toInvertibleSheaf` is not exposed).
-  let O : InvertibleSheaf X := ⟨D.sheaf, inferInstance⟩
-  -- The `n`-th power of the canonical section of `𝒪_X(E)` vanishes nowhere exactly off `E`.
-  obtain ⟨σ, hσ⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow
-    (L₀ := O) (L := TauCeti.tensorPow O n) hn (LineBundleClass.mk_tensorPow _ n)
-    (D.sheaf.presheaf.map (homOfLE le_top : U ⟶ ⊤).op hD.canonicalSection)
-  have hclass : LineBundleClass.mk (L.tensorProduct (TauCeti.tensorPow O n)) =
-      LineBundleClass.mk M := by
-    have hO : LineBundleClass.mk O = (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ :=
-      (toLineBundleClass_eq_mk_iff.mpr ⟨Iso.refl _⟩).symm.trans
-        hI.toLineBundleClass_toCartierDivisor
-    rw [LineBundleClass.mk_tensorProduct, LineBundleClass.mk_tensorPow, hO, hM]
-  obtain ⟨φ⟩ := LineBundleClass.mk_eq_mk_iff.mp hclass
-  refine ⟨φ.hom.app U ((L.tensorProductObjIso _).symm.hom.app U
-    (Scheme.Modules.tmulRight L.obj σ t)), ?_⟩
-  simp only [Scheme.Modules.nonvanishingLocus_hom_app, Scheme.Modules.nonvanishingLocus_tmulRight,
-    hσ]
-  -- `O.obj` is `D.sheaf` only up to unfolding `O`, which `simp` does not do.
-  rw [Scheme.Modules.nonvanishingLocus_map, hD.nonvanishingLocus_canonicalSection,
-    hI.idealSheaf_toCartierDivisor, ← inf_assoc,
-    inf_eq_left.mpr (Scheme.Modules.nonvanishingLocus_le t)]
-
-end AlgebraicGeometry.Scheme.IdealSheafData

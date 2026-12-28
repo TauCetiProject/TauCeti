@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Blocks
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
 
 /-!
 # Connected components of the diagram under matrix mutation
@@ -22,6 +22,10 @@ entry between vertices in distinct connected components of this graph, and it is
 it preserves the reachability relation. Hence connectedness of the diagram is an invariant of the
 mutation class, and the connected components of `B` and of any matrix in its mutation class are
 canonically equivalent, with the same supports.
+
+A mutation word yields a finite-type Cartan companion exactly when the index set is finite and
+each connected component admits such a word. The component words combine because entries between
+distinct components vanish.
 
 ## Main results
 
@@ -166,3 +170,53 @@ theorem supp_connectedComponentEquivMatrixMutationWord_symm (h : B.IsSkewSymmetr
 end Components
 
 end Matrix.IsSkewSymmetrizer
+
+/-- Mutation words preserve connectedness for skew-symmetrizable exchange matrices. -/
+theorem Matrix.IsSkewSymmetrizable.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff
+    {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizable) (w : List K) :
+    (diagramGraph
+        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).Connected ↔
+      (diagramGraph B.cartanCompanion).Connected := by
+  obtain ⟨_, hs⟩ := isSkewSymmetrizable_iff.mp h
+  exact hs.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w
+
+namespace Matrix.IsSkewSymmetrizable
+
+variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ}
+
+/-- Entries between different connected components of the diagram vanish. -/
+theorem apply_eq_zero_of_connectedComponentMk_ne (h : B.IsSkewSymmetrizable) (i j : K)
+    (hne : (diagramGraph B.cartanCompanion).connectedComponentMk i ≠
+      (diagramGraph B.cartanCompanion).connectedComponentMk j) : B i j = 0 :=
+  (isSkewSymmetrizable_iff.mp h).choose_spec.apply_eq_zero_of_connectedComponentMk_ne hne
+
+/-- Mutation to finite type can be tested independently on each connected component. -/
+theorem exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedComponent
+    (h : B.IsSkewSymmetrizable) :
+    (∃ w : List K, IsFiniteType
+        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) ↔
+      Finite K ∧ ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
+        ∃ w : List C.supp, IsFiniteType
+          (matrixMutationWord (Function.Embedding.refl C.supp)
+            (B.submatrix Subtype.val Subtype.val) w).cartanCompanion :=
+  exists_isFiniteType_cartanCompanion_iff_finite_and_forall_fiber
+    h.apply_eq_zero_of_connectedComponentMk_ne
+
+theorem exists_isFiniteType_component (h : B.IsSkewSymmetrizable)
+    (hft : ∃ w : List K, IsFiniteType
+      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
+    (C : (diagramGraph B.cartanCompanion).ConnectedComponent) :
+    ∃ w : List C.supp, IsFiniteType (matrixMutationWord (Function.Embedding.refl C.supp)
+      (B.submatrix Subtype.val Subtype.val) w).cartanCompanion :=
+  (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedComponent.mp hft).2 C
+
+/-- The Cartan companion of a component block has connected diagram. -/
+theorem connected_diagramGraph_cartanCompanion_component
+    (C : (diagramGraph B.cartanCompanion).ConnectedComponent) :
+    (diagramGraph (B.submatrix (fun x : C.supp ↦ x.val)
+      Subtype.val).cartanCompanion).Connected := by
+  rw [Matrix.cartanCompanion_submatrix _ Subtype.val_injective,
+    diagramGraph_submatrix Subtype.val_injective]
+  exact C.connected_toSimpleGraph
+
+end Matrix.IsSkewSymmetrizable

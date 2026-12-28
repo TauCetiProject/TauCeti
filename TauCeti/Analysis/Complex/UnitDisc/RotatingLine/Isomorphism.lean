@@ -35,8 +35,11 @@ By the open mapping theorem the augmented operator is therefore a Banach isomorp
 `X_3 ≃L[ℝ] C^{0,α}(D) × ℂ × ℂ` (`TauCeti.rotatingLineAugmentedEquiv`), and its inverse gives the
 a priori estimate
 `‖u‖_{C^{1,α}} ≤ C (‖∂u/∂(conj z)‖_{C^α} + |u 0| + |∂ₛu(0)|)` on `X_3`
-(`TauCeti.exists_norm_le_mul_norm_augmentedConjWirtingerDerivL`). This is the rank-one case of
-the normalized real-boundary disc solver of the linear theory of holomorphic discs.
+(`TauCeti.exists_norm_le_mul_norm_augmentedConjWirtingerDerivL`). With zero forcing its inverse is
+explicit: the solution with centre value `a` and first jet `b` is the cubic
+`a + b z + conj b z² + conj a z³` (`TauCeti.extend_rotatingLineAugmentedEquiv_symm_zero`). This is
+the rank-one case of the normalized real-boundary disc solver of the linear theory of holomorphic
+discs.
 
 ## Main declarations
 
@@ -49,6 +52,7 @@ the normalized real-boundary disc solver of the linear theory of holomorphic dis
   `X_k` for `k ≥ 3`.
 * `TauCeti.injOn_augmentedConjWirtingerDerivL`: injectivity on `X_3`.
 * `TauCeti.rotatingLineAugmentedEquiv`: the Banach isomorphism `X_3 ≃L[ℝ] C^{0,α}(D) × ℂ × ℂ`.
+* `TauCeti.extend_rotatingLineAugmentedEquiv_symm_zero`: its inverse on zero forcing.
 
 ## References
 
@@ -260,6 +264,39 @@ theorem rotatingLineAugmentedEquiv_apply (hα0 : 0 < α) (hα1 : α < 1)
     (u : rotatingLineSubspace 3 α) :
     rotatingLineAugmentedEquiv hα0 hα1 u = augmentedConjWirtingerDerivL α ℂ u :=
   (rfl)
+
+/-! ### The solutions with zero forcing -/
+
+/-- **The kernel of the normalized disc problem.** For `0 < α < 1` and `a b : ℂ`, the solution
+`u ∈ C^{1,α}(D)` with boundary values on the rotating lines `e^{3iθ/2} ℝ`, zero forcing
+`∂u/∂(conj z) = 0`, centre value `u 0 = a` and first jet `∂ₛu(0) = b` is the cubic
+`a + b z + conj b z² + conj a z³` on the open disc. -/
+@[simp]
+theorem extend_rotatingLineAugmentedEquiv_symm_zero (hα0 : 0 < α) (hα1 : α < 1) (a b : ℂ)
+    {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
+    ((rotatingLineAugmentedEquiv hα0 hα1).symm (0, a, b) :
+        CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).extend z =
+      a + b * z + conj b * z ^ 2 + conj a * z ^ 3 := by
+  generalize hV : (rotatingLineAugmentedEquiv hα0 hα1).symm (0, a, b) = V
+  have hV' : augmentedConjWirtingerDerivL α ℂ (V : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ) =
+      (0, a, b) := by
+    rw [← rotatingLineAugmentedEquiv_apply hα0 hα1, ← hV,
+      ContinuousLinearEquiv.apply_symm_apply]
+  rw [augmentedConjWirtingerDerivL_apply, Prod.mk.injEq, Prod.mk.injEq] at hV'
+  obtain ⟨hd, h0, h1⟩ := hV'
+  -- The solution is holomorphic, so it is the cubic determined by its centre value and first jet.
+  have hu : DiffContOnCl ℂ (V : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend
+      (ball 0 1) :=
+    coe_unitBallOpens ℂ ▸
+      diffContOnCl_closureExtend_of_conjWirtingerDerivL_eq_zero (convex_unitBallOpens ℂ) hd
+  have h0' := mem_ball_self (x := (0 : ℂ)) one_pos
+  have hcl0 := V.val.closureExtend_eventuallyEq_extend (mem_unitBallOpens_iff_mem_ball.2 h0')
+  have hderiv : deriv V.val.closureExtend 0 = b := by
+    rw [← h1, ← hcl0.fderiv_eq, (hu.differentiableAt isOpen_ball h0').fderiv_restrictScalars ℝ,
+      ContinuousLinearMap.coe_restrictScalars', fderiv_apply_one_eq_deriv]
+  rw [← (V.val.closureExtend_eventuallyEq_extend (mem_unitBallOpens_iff_mem_ball.2 hz)).eq_of_nhds,
+    hu.eqOn_cubic_of_eq_zpow_mul_conj (mem_rotatingLineSubspace_iff.1 V.property)
+      (ball_subset_closedBall hz), hderiv, hcl0.eq_of_nhds, h0]
 
 /-- **The Schauder estimate for the normalized disc problem.** For `0 < α < 1` there is a constant
 `C` such that every element `u` of `C^{1,α}(D)` with boundary values on the rotating lines

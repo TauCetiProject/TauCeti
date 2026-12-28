@@ -22,6 +22,9 @@ dimension `W` is Lagrangian exactly when `Wᗮ = J W`.
 * `TauCeti.AlmostComplexStructure.orthogonal_symplecticForm`: `W^ω = (J W)ᗮ`.
 * `TauCeti.AlmostComplexStructure.isLagrangian_symplecticForm_iff_orthogonal_eq`: `W` is
   Lagrangian exactly when `Wᗮ = J W`.
+* `TauCeti.SymplecticForm.IsIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner`: if the
+  inner product is the metric `ω(·, J ·)`, an isotropic subspace `L` of `ω` satisfies
+  `⟪J u, v⟫ = 0` for `u v ∈ L`.
 
 ## References
 
@@ -60,3 +63,20 @@ theorem isLagrangian_symplecticForm_iff_orthogonal_eq [FiniteDimensional ℝ V] 
     rw [← h, Submodule.orthogonal_orthogonal]
 
 end TauCeti.AlmostComplexStructure
+
+namespace TauCeti.SymplecticForm
+
+open scoped RealInnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {ω : SymplecticForm V}
+  {J : AlmostComplexStructure V} {L : Submodule ℝ V}
+
+/-- If the inner product of `V` is the metric `ω(·, J ·)`, a subspace isotropic for `ω` is
+isotropic for `⟪J ·, ·⟫`: `⟪J u, v⟫ = ω(u, v) = 0` for `u v ∈ L`. -/
+theorem IsIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL : ω.IsIsotropic L) : ∀ u ∈ L, ∀ v ∈ L, ⟪J u, v⟫ = 0 :=
+  fun u hu v hv ↦ by
+    rw [inner_apply_left_eq_of_apply_apply_eq_inner hg]
+    exact mem_orthogonal_iff.1 (isIsotropic_iff_le.1 hL hv) u hu
+
+end TauCeti.SymplecticForm

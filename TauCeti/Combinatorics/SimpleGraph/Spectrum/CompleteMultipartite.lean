@@ -39,6 +39,9 @@ and `0`; the rank of each product is the product of the ranks
 * `SimpleGraph.adjMatrix_top_eq_averaging`: the decomposition `A(Kₙ) = (n - 1) P - (1 - P)` along
   the averaging matrix `P = J / n`.
 * `SimpleGraph.adjSpectrum_completeBipartiteGraph`: the spectrum of `K_{a,b}`.
+* `SimpleGraph.largestEigenvalue_completeBipartiteGraph`: the largest adjacency eigenvalue of
+  `K_{a,b}` is `√(ab)`.
+* `SimpleGraph.isRamanujan_completeBipartiteGraph`: `K_{q+1,q+1}` is Ramanujan for `q`.
 * `SimpleGraph.adjSpectrum_completeEquipartiteGraph`: the spectrum of `K_{r × t}`.
 
 ## References
@@ -145,6 +148,37 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
   simp only [Option.elim_none, Option.elim_some, Fintype.sum_bool, hr, hr₀,
     ite_true, Bool.false_eq_true, ite_false, Multiset.replicate_one]
   rw [add_comm, Multiset.singleton_add, Multiset.cons_add, Multiset.singleton_add]
+
+/-- The largest adjacency eigenvalue of the complete bipartite graph `K_{a,b}` (for `a, b ≥ 1`)
+is `√(ab)`. -/
+@[simp]
+theorem largestEigenvalue_completeBipartiteGraph [Nonempty V] [Nonempty W] :
+    (completeBipartiteGraph V W).largestEigenvalue =
+      √((Fintype.card V : ℝ) * Fintype.card W) := by
+  have hspec := adjSpectrum_completeBipartiteGraph (V := V) (W := W)
+  have hs0 : 0 ≤ √((Fintype.card V : ℝ) * Fintype.card W) := Real.sqrt_nonneg _
+  have hmem := (completeBipartiteGraph V W).largestEigenvalue_mem_adjSpectrum
+  have hle := (completeBipartiteGraph V W).le_largestEigenvalue_of_mem_adjSpectrum
+    (hspec ▸ Multiset.mem_cons_self _ _)
+  rw [hspec] at hmem
+  simp only [Multiset.mem_cons, Multiset.mem_replicate] at hmem
+  rcases hmem with h | h | ⟨-, h⟩ <;> linarith
+
+/-- `K_{q+1,q+1}` is a Ramanujan graph for the parameter `q`: its adjacency eigenvalues are
+`±(q + 1)` and `0`. -/
+theorem isRamanujan_completeBipartiteGraph {q : ℕ} (hV : Fintype.card V = q + 1)
+    (hW : Fintype.card W = q + 1) : (completeBipartiteGraph V W).IsRamanujan q := by
+  have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
+  have : Nonempty W := Fintype.card_pos_iff.1 (by omega)
+  have habs : |(q : ℝ) + 1| = q + 1 := abs_of_nonneg (by positivity)
+  rw [isRamanujan_iff_adjSpectrum, adjSpectrum_completeBipartiteGraph, hV, hW,
+    Real.sqrt_mul_self (by positivity)]
+  intro θ hθ hne
+  simp only [Multiset.mem_cons, Multiset.mem_replicate, Nat.cast_add, Nat.cast_one] at hθ
+  rcases hθ with rfl | rfl | ⟨-, rfl⟩
+  · exact absurd habs hne
+  · exact absurd (by rw [abs_neg, habs]) hne
+  · simp
 
 /-- The adjacency matrix `J - I` of the complete graph on `n` vertices is `(n - 1) P - (I - P)`,
 for the averaging matrix `P = J / n`. -/

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Vertex.Module.Hom
 import TauCeti.Algebra.Vertex.Module.Identities
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.Binomial
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The derivative quotient of the mode space
@@ -97,6 +99,14 @@ def generator (a : V) (m : ℤ) : ModeQuotient A :=
 theorem mk_single (a : V) (m : ℤ) :
     Submodule.Quotient.mk (Finsupp.single m a) = generator A a m := (rfl)
 
+/-- The mode generator at a fixed loop index, as a linear map in the state. -/
+def generatorₗ (m : ℤ) : V →ₗ[R] ModeQuotient A :=
+  (LinearMap.range A.modeDerivation).mkQ.comp (Finsupp.lsingle m)
+
+/-- The linear generator map sends a state to its mode generator. -/
+@[simp]
+theorem generatorₗ_apply (m : ℤ) (a : V) : generatorₗ A m a = generator A a m := (rfl)
+
 /-- A quotient generator is additive in its state. -/
 @[simp]
 theorem generator_add (a b : V) (m : ℤ) :
@@ -125,6 +135,26 @@ theorem generator_translation (a : V) (m : ℤ) :
     Submodule.mkQ_apply, mk_single, mk_single] at h
   rw [neg_smul, eq_neg_iff_add_eq_zero]
   exact h
+
+/-- Translation powers have integer falling-factorial coefficients over any commutative ring. -/
+theorem generator_translation_pow_zsmul (A : FormalVertexAxioms R V) (a : V) (n : ℤ) (j : ℕ) :
+    generator A ((A.translation ^ j) a) n =
+      ((-1 : ℤ) ^ j * (j.factorial : ℤ) * Ring.choose n j) •
+        generator A a (n - j) := by
+  induction j generalizing n with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ', mul_apply_eq_comp, generator_translation, ih (n - 1),
+      ← Int.cast_neg, Int.cast_smul_eq_zsmul, smul_smul]
+    have hindex : n - 1 - (j : ℤ) = n - ((j + 1 : ℕ) : ℤ) := by
+      rw [Nat.cast_add, Nat.cast_one]
+      omega
+    rw [hindex]
+    congr 1
+    have hc := TauCeti.Ring.add_one_mul_choose_add_one n j
+    rw [pow_succ, Nat.factorial_succ]
+    push_cast
+    linear_combination ((-1 : ℤ) ^ j * (j.factorial : ℤ)) * hc
 
 section UniversalProperty
 

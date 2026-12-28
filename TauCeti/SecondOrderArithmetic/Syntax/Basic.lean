@@ -28,6 +28,8 @@ and universal number quantification `∀ⁿ φ`.
 * `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
   `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and
   `exs`: variable-management combinators and quantifier closures.
+* `TauCeti.SecondOrder.BoundedFormula.IsSetQF`: language-polymorphic predicate for formulas
+  containing no set quantifiers (allowing free and bound set variables).
 * `FirstOrder.Language.BoundedFormula.toSecondOrder` and `FirstOrder.Language.Theory.toSecondOrder`:
   canonical embeddings of first-order syntax into second-order syntax.
 * `FirstOrder.Language.LHom.onSecondOrderBoundedFormula` and
@@ -169,6 +171,31 @@ theorem not_def {n s : ℕ} (φ : BoundedFormula L α β n s) : ∼φ = φ.imp �
 /-- `∃ⁿ φ` is `∼∀ⁿ ∼φ`. -/
 theorem exN_def {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) : ∃ⁿ φ = ∼(∀ⁿ (∼φ)) :=
   (rfl)
+
+/-- `∃ⁿ φ` expanded directly to constructors `.imp (.allN (.imp φ .falsum)) .falsum`. -/
+theorem exN_eq_imp_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (∃ⁿ φ) = .imp (.allN (.imp φ .falsum)) .falsum :=
+  (rfl)
+
+/-- Existential number quantification `BoundedFormula.exN` is injective. -/
+theorem exN_injective {n s : ℕ} :
+    Function.Injective (BoundedFormula.exN :
+      BoundedFormula L α β (n + 1) s → BoundedFormula L α β n s) := by
+  intro φ ψ h
+  simp only [exN_def, not_def, imp.injEq, allN.injEq, and_true] at h
+  exact h
+
+/-- `φ` is strictly smaller than `∃ⁿ φ` under `sizeOf`. -/
+theorem sizeOf_lt_sizeOf_exN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    sizeOf φ < sizeOf (∃ⁿ φ) := by
+  simp [exN_eq_imp_allN]
+  omega
+
+/-- `φ` is strictly smaller than `∀ⁿ φ` under `sizeOf`. -/
+theorem sizeOf_lt_sizeOf_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    sizeOf φ < sizeOf (∀ⁿ φ) := by
+  simp
+  omega
 
 /-- `∃ˢ φ` is `∼∀ˢ ∼φ`. -/
 theorem exS_def {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) : ∃ˢ φ = ∼(∀ˢ (∼φ)) :=
@@ -681,6 +708,146 @@ theorem alls_def {n s : ℕ} (φ : BoundedFormula L α β n s) :
 theorem exs_def {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.exs = exsS (exsN φ) := (rfl)
 
+section SetQF
+
+/-- Second-order quantifier-free formulas over `L` (no set quantifiers; free and bound set
+variables allowed). -/
+inductive IsSetQF : {n s : ℕ} → BoundedFormula L α β n s → Prop
+  | falsum {n s : ℕ} : IsSetQF (.falsum : BoundedFormula L α β n s)
+  | equal {n s : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+      IsSetQF (.equal t₁ t₂ : BoundedFormula L α β n s)
+  | rel {n s l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+      IsSetQF (.rel (s := s) R ts)
+  | mem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : β ⊕ Fin s) : IsSetQF (.mem t X)
+  | imp {n s : ℕ} {φ ψ : BoundedFormula L α β n s} :
+      IsSetQF φ → IsSetQF ψ → IsSetQF (.imp φ ψ)
+  | allN {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
+      IsSetQF φ → IsSetQF (.allN φ)
+
+@[simp] theorem isSetQF_falsum {n s : ℕ} : (.falsum : BoundedFormula L α β n s).IsSetQF := .falsum
+@[simp] theorem isSetQF_bot {n s : ℕ} : (⊥ : BoundedFormula L α β n s).IsSetQF := .falsum
+@[simp] theorem isSetQF_equal {n s : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (t₁ =' t₂ : BoundedFormula L α β n s).IsSetQF := .equal t₁ t₂
+@[simp] theorem isSetQF_rel {n s l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (BoundedFormula.rel R ts : BoundedFormula L α β n s).IsSetQF := .rel R ts
+@[simp] theorem isSetQF_mem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : β ⊕ Fin s) :
+    (BoundedFormula.mem t X : BoundedFormula L α β n s).IsSetQF := .mem t X
+@[simp] theorem isSetQF_bdMem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : Fin s) :
+    (bdMem t X : BoundedFormula L α β n s).IsSetQF := by rw [bdMem_def]; exact .mem t (.inr X)
+@[simp] theorem not_isSetQF_allS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
+    ¬ (∀ˢ φ).IsSetQF := fun h => by cases h
+
+@[simp] theorem isSetQF_imp_iff {n s : ℕ} {φ ψ : BoundedFormula L α β n s} :
+    (φ ⟹ ψ).IsSetQF ↔ φ.IsSetQF ∧ ψ.IsSetQF :=
+  ⟨fun h => by cases h with | imp h₁ h₂ => exact ⟨h₁, h₂⟩, fun ⟨h₁, h₂⟩ => h₁.imp h₂⟩
+
+@[simp] theorem isSetQF_allN_iff {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
+    (∀ⁿ φ).IsSetQF ↔ φ.IsSetQF :=
+  ⟨fun h => by cases h with | allN hφ => exact hφ, fun h => h.allN⟩
+
+@[simp] theorem isSetQF_not_iff {n s : ℕ} {φ : BoundedFormula L α β n s} :
+    (∼φ).IsSetQF ↔ φ.IsSetQF := by simp [not_def]
+
+@[simp] theorem isSetQF_top {n s : ℕ} : (⊤ : BoundedFormula L α β n s).IsSetQF := by simp [top_def]
+
+@[simp] theorem isSetQF_inf_iff {n s : ℕ} {φ ψ : BoundedFormula L α β n s} :
+    (φ ⊓ ψ).IsSetQF ↔ φ.IsSetQF ∧ ψ.IsSetQF := by simp [inf_def]
+
+@[simp] theorem isSetQF_sup_iff {n s : ℕ} {φ ψ : BoundedFormula L α β n s} :
+    (φ ⊔ ψ).IsSetQF ↔ φ.IsSetQF ∧ ψ.IsSetQF := by simp [sup_def]
+
+@[simp] theorem isSetQF_iff_iff {n s : ℕ} {φ ψ : BoundedFormula L α β n s} :
+    (φ ⇔ ψ).IsSetQF ↔ φ.IsSetQF ∧ ψ.IsSetQF := by
+  simp only [iff_def, isSetQF_inf_iff, isSetQF_imp_iff]
+  exact ⟨fun h => h.1, fun ⟨h₁, h₂⟩ => ⟨⟨h₁, h₂⟩, ⟨h₂, h₁⟩⟩⟩
+
+@[simp] theorem isSetQF_exN_iff {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
+    (∃ⁿ φ).IsSetQF ↔ φ.IsSetQF := by simp [exN_def]
+
+@[simp] theorem not_isSetQF_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
+    ¬ (∃ˢ φ).IsSetQF := by simp [exS_def]
+
+theorem IsSetQF.not {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
+    (∼φ).IsSetQF := isSetQF_not_iff.mpr h
+theorem IsSetQF.inf {n s : ℕ} {φ ψ : BoundedFormula L α β n s}
+    (hφ : φ.IsSetQF) (hψ : ψ.IsSetQF) : (φ ⊓ ψ).IsSetQF := isSetQF_inf_iff.mpr ⟨hφ, hψ⟩
+theorem IsSetQF.sup {n s : ℕ} {φ ψ : BoundedFormula L α β n s}
+    (hφ : φ.IsSetQF) (hψ : ψ.IsSetQF) : (φ ⊔ ψ).IsSetQF := isSetQF_sup_iff.mpr ⟨hφ, hψ⟩
+theorem IsSetQF.iff {n s : ℕ} {φ ψ : BoundedFormula L α β n s}
+    (hφ : φ.IsSetQF) (hψ : ψ.IsSetQF) : (φ ⇔ ψ).IsSetQF := isSetQF_iff_iff.mpr ⟨hφ, hψ⟩
+theorem IsSetQF.exN {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s}
+    (h : φ.IsSetQF) : (∃ⁿ φ).IsSetQF := isSetQF_exN_iff.mpr h
+
+/-- Universal number closure preserves `IsSetQF`. -/
+theorem IsSetQF.allsN {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
+    φ.allsN.IsSetQF := by
+  induction n with
+  | zero => simpa using h
+  | succ _ ih => simpa using ih h.allN
+
+/-- Existential number closure preserves `IsSetQF`. -/
+theorem IsSetQF.exsN {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
+    φ.exsN.IsSetQF := by
+  induction n with
+  | zero => simpa using h
+  | succ _ ih => simpa using ih h.exN
+
+/-- Free-variable relabelling preserves `IsSetQF`. -/
+theorem IsSetQF.relabel {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF)
+    (f : α → α') (g : β → β') : (φ.relabel f g).IsSetQF := by
+  induction h <;> simp [*]
+
+/-- Free number-variable substitution preserves `IsSetQF`. -/
+theorem IsSetQF.subst {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF)
+    (σ : α → L.Term α') : (φ.subst σ).IsSetQF := by
+  induction h <;> simp [*]
+
+/-- Simultaneous bound number-variable substitution preserves `IsSetQF`. -/
+theorem IsSetQF.substBoundN {m n s : ℕ} {φ : BoundedFormula L α β m s} (h : φ.IsSetQF)
+    (σ : Fin m → L.Term (α ⊕ Fin n)) : (φ.substBoundN σ).IsSetQF := by
+  induction h generalizing n <;> simp [*]
+
+/-- Substituting a term for `Fin.last n` preserves `IsSetQF`. -/
+theorem IsSetQF.substLast {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} (h : φ.IsSetQF)
+    (t : L.Term (α ⊕ Fin n)) : (φ.substLast t).IsSetQF := by
+  rw [substLast_def]; exact h.substBoundN _
+
+/-- Substituting a shifted term for `Fin.last n` preserves `IsSetQF`. -/
+theorem IsSetQF.substLastShift {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} (h : φ.IsSetQF)
+    (t : L.Term (α ⊕ Fin (n + 1))) : (φ.substLastShift t).IsSetQF := by
+  rw [substLastShift_def]; exact h.substBoundN _
+
+/-- Weakening bound number variables preserves `IsSetQF`. -/
+theorem IsSetQF.liftN {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
+    φ.liftN.IsSetQF := by
+  rw [liftN_def]; exact h.substBoundN _
+
+/-- Bound set-variable renaming preserves `IsSetQF`. -/
+theorem IsSetQF.renameS {n s s' : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF)
+    (τ : Fin s → Fin s') : (φ.renameS τ).IsSetQF := by
+  induction h generalizing s' with | mem t X => cases X <;> simp | _ => simp [*]
+
+/-- Weakening bound set variables preserves `IsSetQF`. -/
+theorem IsSetQF.liftS {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
+    φ.liftS.IsSetQF := by
+  rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Decidability of `IsSetQF`. -/
+instance decidableIsSetQF :
+    {n s : ℕ} → (φ : BoundedFormula L α β n s) → Decidable φ.IsSetQF
+  | _, _, .falsum => isTrue .falsum
+  | _, _, .equal _ _ => isTrue (.equal _ _)
+  | _, _, .rel R ts => isTrue (.rel R ts)
+  | _, _, .mem _ _ => isTrue (.mem _ _)
+  | _, _, .imp φ ψ =>
+    @decidable_of_iff' (φ ⟹ ψ).IsSetQF (φ.IsSetQF ∧ ψ.IsSetQF) isSetQF_imp_iff
+      (@instDecidableAnd _ _ (decidableIsSetQF φ) (decidableIsSetQF ψ))
+  | _, _, .allN φ =>
+    @decidable_of_iff' (∀ⁿ φ).IsSetQF φ.IsSetQF isSetQF_allN_iff (decidableIsSetQF φ)
+  | _, _, .allS _ => isFalse (not_isSetQF_allS _)
+
+end SetQF
+
 end BoundedFormula
 
 end TauCeti.SecondOrder
@@ -797,6 +964,11 @@ theorem toSecondOrder_injective {n : ℕ} :
 @[simp] theorem toSecondOrder_inj {n : ℕ} {φ ψ : L.BoundedFormula α n} :
     φ.toSecondOrder (β := β) (s := s) = ψ.toSecondOrder (β := β) (s := s) ↔ φ = ψ :=
   toSecondOrder_injective.eq_iff
+
+/-- Every embedded first-order bounded formula is second-order quantifier-free (`IsSetQF`). -/
+@[simp] theorem isSetQF_toSecondOrder {n : ℕ} (φ : L.BoundedFormula α n) :
+    (φ.toSecondOrder (β := β) (s := s)).IsSetQF := by
+  induction φ <;> simp [*]
 
 end ToSecondOrderSimp
 
@@ -1040,6 +1212,12 @@ variable (g : L →ᴸ L') {α β : Type*}
     (φ : TauCeti.SecondOrder.BoundedFormula L α β n s) :
     g.onSecondOrderBoundedFormula φ.exs = (g.onSecondOrderBoundedFormula φ).exs := by
   simp [TauCeti.SecondOrder.BoundedFormula.exs_def]
+
+/-- First-order language homomorphisms preserve `IsSetQF`. -/
+theorem isSetQF_onSecondOrderBoundedFormula {n s : ℕ}
+    {φ : TauCeti.SecondOrder.BoundedFormula L α β n s} (h : φ.IsSetQF) :
+    (g.onSecondOrderBoundedFormula φ).IsSetQF := by
+  induction h <;> simp [*]
 
 end OnSecondOrderSimp
 

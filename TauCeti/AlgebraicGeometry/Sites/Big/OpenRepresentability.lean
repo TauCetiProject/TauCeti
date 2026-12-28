@@ -6,7 +6,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Representability
+public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
+import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
 /-!
 # Representability from open charts on affine tests
@@ -18,6 +22,9 @@ test schemes.
 The relative criterion follows from the absolute open-chart criterion by applying the native
 presheaf of pairs consisting of a structure morphism and a relative section.
 
+For a presheaf already represented by a scheme, a chart satisfying the injectivity and
+open inverse image conditions on affine schemes gives an open immersion into that scheme.
+
 ## References
 
 * The Stacks Project, Tag 01JJ.
@@ -27,11 +34,15 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.Scheme.LocalRepresentability
 
-variable {S : Scheme.{u}} (P : (Over S)ᵒᵖ ⥤ Type u)
+variable {S : Scheme.{u}}
+
+section
+
+variable (P : (Over S)ᵒᵖ ⥤ Type v)
 
 /-- Pull a relative section back along a morphism of underlying schemes. -/
 private def chartElement {T : Scheme.{u}} {Y : Over S} (a : T ⟶ Y.left)
@@ -65,6 +76,12 @@ private lemma isSheaf_sigma (hP : Presheaf.IsSheaf (zariskiTopology.over S) P) :
   rw [isSheaf_iff_isSheaf_of_type] at hP ⊢
   exact (Over.isSheaf_over_iff_isSheaf_sigmaPresheaf zariskiTopology
     ((isSheaf_iff_isSheaf_of_type _ _).1 (zariskiTopology.yoneda.obj S).property)).mp hP
+
+end
+
+section
+
+variable (P : (Over S)ᵒᵖ ⥤ Type u)
 
 section
 
@@ -138,15 +155,12 @@ private lemma exists_open_pullback_chartMap
         (∃ b : W ⟶ X i, P.map a.op x = P.map b.op (ξ i)) ↔ Set.range a.left ⊆ U)
     (i : ι) (T : Scheme.{u}) (x : (Over.sigmaPresheaf P).obj (op T)) :
     ∃ (U : T.Opens) (c : (U : Scheme.{u}) ⟶ (X i).left),
-      (∀ (V : Scheme.{u}) (e : V ⟶ (X i).left) (a : V ⟶ T),
+      ∀ (V : Scheme.{u}) (e : V ⟶ (X i).left) (a : V ⟶ T),
         (chartMap X ξ i).app (op V) e = (Over.sigmaPresheaf P).map a.op x ↔
-          ∃ d : V ⟶ U, d ≫ c = e ∧ d ≫ U.ι = a) ∧
-      ∀ t : T, (∃ (W : Over S) (a : W ⟶ Over.mk x.1) (b : W ⟶ X i),
-        t ∈ Set.range a.left ∧ P.map a.op x.2 = P.map b.op (ξ i)) →
-          t ∈ U := by
+          ∃ d : V ⟶ U, d ≫ c = e ∧ d ≫ U.ι = a := by
   obtain ⟨U, hU⟩ := hopen i (Over.mk x.1) x.2
   obtain ⟨c, hc⟩ := exists_isPullback_chartMap (hinj i) hU
-  refine ⟨U, c, fun V e a ↦ ?_, fun t ⟨W, a, b, ht, h⟩ ↦ (hU W a).1 ⟨b, h⟩ ht⟩
+  refine ⟨U, c, fun V e a ↦ ?_⟩
   rw [chartMap_app, ← hc V e a, chartElement_sigma]
 
 /-- A Zariski sheaf over a base, locally covered by representable open subfunctors,
@@ -166,7 +180,7 @@ theorem isRepresentable_of_isSheaf_over (hP : Presheaf.IsSheaf (zariskiTopology.
   have hpb := exists_open_pullback_chartMap P X ξ hinj hopen
   have hf (i : ι) : IsOpenImmersion.presheaf (f i) := by
     refine MorphismProperty.relative.of_exists (fun T g ↦ ?_)
-    obtain ⟨U, c, hc, -⟩ := hpb i T (yonedaEquiv g)
+    obtain ⟨U, c, hc⟩ := hpb i T (yonedaEquiv g)
     refine ⟨U, yoneda.map c, U.ι, IsPullback.of_forall_isPullback_app (fun V ↦ ?_),
       inferInstance⟩
     rw [Types.isPullback_iff]
@@ -181,29 +195,23 @@ theorem isRepresentable_of_isSheaf_over (hP : Presheaf.IsSheaf (zariskiTopology.
       rw [← map_yonedaEquiv g] at h
       exact (hc V.unop e a).1 h
   have : Presheaf.IsLocallySurjective zariskiTopology (Sigma.desc f) := by
-    refine ⟨fun {T} x ↦ ?_⟩
-    have H (t : T) : ∃ (i : ι) (U : T.Opens) (c : (U : Scheme.{u}) ⟶ (X i).left),
-        t ∈ U ∧ (f i).app (op U) c = (Over.sigmaPresheaf P).map U.ι.op x := by
-      obtain ⟨i, W, a, b, ht, h⟩ := hcov (Over.mk x.1) x.2 t
-      obtain ⟨U, c, hc, hU⟩ := hpb i T x
-      exact ⟨i, U, c, hU t ⟨W, a, b, ht, h⟩, (hc _ _ _).2 ⟨𝟙 _, by simp, by simp⟩⟩
-    choose i U c ht hc using H
-    rw [mem_grothendieckTopology_iff]
-    refine ⟨Scheme.Cover.mkOfCovers T (fun t ↦ (U t : Scheme.{u})) (fun t ↦ (U t).ι)
-      (fun t ↦ ⟨t, by
-        have h : t ∈ Set.range (U t).ι := by rw [Scheme.Opens.range_ι]; exact ht t
-        exact h⟩), ?_⟩
-    rintro V g ⟨t⟩
-    refine ⟨(Sigma.ι (fun i ↦ yoneda.obj (X i).left) (i t)).app _ (c t), ?_⟩
-    refine (congr_arg
-      (fun φ : yoneda.obj (X (i t)).left ⟶ F.obj ↦ φ.app (op (U t : Scheme)) (c t))
-      (Sigma.ι_comp_desc f (i t))).trans (hc t)
+    refine isLocallySurjective_sigmaDesc hf fun T g t ↦ ?_
+    obtain ⟨x, rfl⟩ := yonedaEquiv.symm.surjective g
+    obtain ⟨i, W, a, b, ⟨w, rfl⟩, h⟩ := hcov (Over.mk x.1) x.2 t
+    have hw : (f i).app (op W.left) b.left = (Over.sigmaPresheaf P).map a.left.op x := by
+      rw [chartMap_app, ← chartElement_sigma]
+      exact ((chartElement_eq_iff P a b x.2 (ξ i)).2 h).symm
+    exact ⟨i, (hf i).rep.fiberLift a.left b.left hw w, by
+      rw [← Hom.comp_apply, (hf i).rep.fiberLift_snd]⟩
   have := Scheme.LocalRepresentability.isRepresentable (F := F) hf
   exact Over.isRepresentable_of_isRepresentable_sigmaPresheaf
 
+end
+
 section Affine
 
-variable {P} {ι : Type u} {X : ι → Over S} {ξ : ∀ i, P.obj (op (X i))}
+variable {P : (Over S)ᵒᵖ ⥤ Type v} {ι : Type u} {X : ι → Over S}
+  {ξ : ∀ i, P.obj (op (X i))}
 
 private lemma exists_map_eq_iff_exists_chartElement_eq {W T : Over S} (a : W ⟶ T) (x : P.obj (op T))
     (i : ι) : (∃ b : W ⟶ X i, P.map a.op x = P.map b.op (ξ i)) ↔
@@ -329,10 +337,68 @@ private lemma exists_opens_chartElement {i : ι}
     rw [← Functor.map_comp_apply, ← op_comp, ← Scheme.Hom.resLE_comp_ι, op_comp,
       Functor.map_comp_apply, hc, chartElement_comp]
 
+private lemma chartConditions_of_isAffine
+    (hP : Presheaf.IsSheaf (zariskiTopology.over S) P)
+    (i : ι)
+    (hinj : ∀ {T : Over S} [IsAffine T.left] (a b : T ⟶ X i),
+      P.map a.op (ξ i) = P.map b.op (ξ i) → a = b)
+    (hopen : ∀ (T : Over S) [IsAffine T.left] (x : P.obj (op T)), ∃ U : T.left.Opens,
+      ∀ (W : Over S) [IsAffine W.left] (a : W ⟶ T),
+        (∃ b : W ⟶ X i, P.map a.op x = P.map b.op (ξ i)) ↔ Set.range a.left ⊆ U) :
+    (∀ {T : Over S} (a b : T ⟶ X i), P.map a.op (ξ i) = P.map b.op (ξ i) → a = b) ∧
+      (∀ (T : Over S) (x : P.obj (op T)), ∃ U : T.left.Opens,
+        ∀ (W : Over S) (a : W ⟶ T),
+          (∃ b : W ⟶ X i, P.map a.op x = P.map b.op (ξ i)) ↔ Set.range a.left ⊆ U) := by
+  have hinj' {T : Scheme.{u}} (c c' : T ⟶ (X i).left)
+      (h : chartElement P c (ξ i) = chartElement P c' (ξ i)) : c = c' :=
+    eq_of_chartElement_eq hinj h
+  have hmap {T : Scheme.{u}} (s : (Over.sigmaPresheaf P).obj (op T)) {W : Scheme.{u}} (a : W ⟶ T) :
+      (Over.sigmaPresheaf P).map a.op s = chartElement P (Y := Over.mk s.1) a s.2 := by
+    exact (chartElement_sigma P a s).symm
+  refine ⟨fun {T} a b h ↦ ?_, fun T x ↦ ?_⟩
+  · exact Over.OverMorphism.ext (hinj' _ _
+      ((chartElement_eq_iff P a b _ _).2 h))
+  · obtain ⟨U, hU⟩ := exists_opens_chartElement hP hinj' (i := i) (fun T hT s ↦ by
+      obtain ⟨U, hU⟩ := @hopen (Over.mk s.1) hT s.2
+      refine ⟨U, fun W hW a ↦ ?_⟩
+      rw [hmap]
+      exact (exists_map_eq_iff_exists_chartElement_eq _ _ i).symm.trans
+        (@hU (Over.mk (a ≫ s.1)) hW (Over.homMk a rfl))) (chartElement P (𝟙 T.left) x)
+    refine ⟨U, fun W a ↦ ?_⟩
+    rw [exists_map_eq_iff_exists_chartElement_eq, ← hU, chartElement_comp,
+      Category.comp_id]
+
 end Affine
 
+/-- A chart with injective restriction and open inverse images on affine test schemes
+defines an open immersion into a representing scheme. -/
+theorem isOpenImmersion_of_chart {P : (Over S)ᵒᵖ ⥤ Type v} {A Y : Over S}
+    (r : P.RepresentableBy Y) (ζ : P.obj (op A))
+    (hinj : ∀ {W : Over S} [IsAffine W.left] (c d : W ⟶ A), P.map c.op ζ = P.map d.op ζ → c = d)
+    (hopen : ∀ (T : Over S) [IsAffine T.left] (x : P.obj (op T)), ∃ U : T.left.Opens,
+      ∀ (W : Over S) [IsAffine W.left] (a : W ⟶ T),
+        (∃ c : W ⟶ A, P.map a.op x = P.map c.op ζ) ↔ Set.range a.left ⊆ U) :
+    IsOpenImmersion (r.homEquiv.symm ζ).left := by
+  let : P.IsRepresentable := r.isRepresentable
+  have hP : Presheaf.IsSheaf (zariskiTopology.over S) P :=
+    (isSheaf_iff_isSheaf_of_type _ _).2
+      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable P)
+  obtain ⟨hinj', hopen'⟩ := chartConditions_of_isAffine (X := fun _ : PUnit.{u + 1} ↦ A)
+    (ξ := fun _ ↦ ζ) hP PUnit.unit hinj hopen
+  obtain ⟨U, hU⟩ := hopen' Y (r.homEquiv (𝟙 Y))
+  let ψ := r.homEquiv.symm ζ
+  have hψ : r.homEquiv ψ = ζ := r.homEquiv.apply_symm_apply ζ
+  have factor {W : Over S} (a : W ⟶ Y) (c : W ⟶ A) :
+      c ≫ ψ = a ↔ r.homEquiv a = P.map c.op ζ := by
+    rw [← r.homEquiv.injective.eq_iff, r.homEquiv_comp, hψ, eq_comm]
+  have : Mono ψ := ⟨fun c d h ↦ hinj' c d
+    (((factor (d ≫ ψ) c).mp h).symm.trans ((factor (d ≫ ψ) d).mp rfl))⟩
+  apply ψ.isOpenImmersion_of_factorsThrough U
+  intro W a
+  simpa only [← r.homEquiv_eq a, ← factor a] using hU W a
+
 /-- Representability by open charts can be checked on affine test schemes. -/
-theorem isRepresentable_of_isSheaf_over_of_isAffine
+theorem isRepresentable_of_isSheaf_over_of_isAffine (P : (Over S)ᵒᵖ ⥤ Type u)
     (hP : Presheaf.IsSheaf (zariskiTopology.over S) P)
     {ι : Type u} (X : ι → Over S) (ξ : ∀ i, P.obj (op (X i)))
     (hinj : ∀ i {T : Over S} [IsAffine T.left] (a b : T ⟶ X i),
@@ -344,25 +410,9 @@ theorem isRepresentable_of_isSheaf_over_of_isAffine
       ∃ (i : ι) (W : Over S) (a : W ⟶ T) (b : W ⟶ X i),
         t ∈ Set.range a.left ∧ P.map a.op x = P.map b.op (ξ i)) :
     P.IsRepresentable := by
-  have hinj' (i : ι) {T : Scheme.{u}} (c c' : T ⟶ (X i).left)
-      (h : chartElement P c (ξ i) = chartElement P c' (ξ i)) : c = c' :=
-    eq_of_chartElement_eq (hinj i) h
-  have hmap {T : Scheme.{u}} (s : (Over.sigmaPresheaf P).obj (op T)) {W : Scheme.{u}} (a : W ⟶ T) :
-      (Over.sigmaPresheaf P).map a.op s = chartElement P (Y := Over.mk s.1) a s.2 := by
-    exact (chartElement_sigma P a s).symm
-  refine isRepresentable_of_isSheaf_over P hP X ξ (fun i T a b h ↦ ?_) (fun i T x ↦ ?_)
+  have H i := chartConditions_of_isAffine hP i (hinj i) (hopen i)
+  refine isRepresentable_of_isSheaf_over P hP X ξ (fun i ↦ (H i).1) (fun i ↦ (H i).2)
     (fun T x t ↦ ?_)
-  · exact Over.OverMorphism.ext (hinj' i _ _
-      ((chartElement_eq_iff P a b _ _).2 h))
-  · obtain ⟨U, hU⟩ := exists_opens_chartElement hP (hinj' i) (i := i) (fun T hT s ↦ by
-      obtain ⟨U, hU⟩ := @hopen i (Over.mk s.1) hT s.2
-      refine ⟨U, fun W hW a ↦ ?_⟩
-      rw [hmap]
-      exact (exists_map_eq_iff_exists_chartElement_eq _ _ i).symm.trans
-        (@hU (Over.mk (a ≫ s.1)) hW (Over.homMk a rfl))) (chartElement P (𝟙 T.left) x)
-    refine ⟨U, fun W a ↦ ?_⟩
-    rw [exists_map_eq_iff_exists_chartElement_eq, ← hU, chartElement_comp,
-      Category.comp_id]
   · obtain ⟨V : T.left.Opens, hV, ht, -⟩ :=
       TopologicalSpace.Opens.isBasis_iff_nbhd.1 T.left.isBasis_affineOpens
         (show t ∈ (⊤ : T.left.Opens) from trivial)

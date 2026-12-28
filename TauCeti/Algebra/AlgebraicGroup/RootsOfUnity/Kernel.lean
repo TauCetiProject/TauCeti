@@ -68,10 +68,10 @@ group functors: every `μ_n`-point maps to a root of unity, whose `n`th power is
 theorem powEnd_comp_inclusion (n : ℕ) :
     (DiagonalizableGroup.powEnd (R := R) (A := A) (n : ℤ)).comp (inclusion n) = 1 := by
   refine MonoidHom.ext fun f => ?_
-  rw [MonoidHom.comp_apply, MonoidHom.one_apply]
+  rw [MonoidHom.comp_apply, one_apply]
   apply DiagonalizableGroup.pointsMulEquiv_ext
   rw [DiagonalizableGroup.pointsMulEquiv_powEnd, DiagonalizableGroup.pointsMulEquiv_apply,
-    charOfPoint_inclusion_ofAdd_one, map_one, MonoidHom.one_apply, zpow_natCast]
+    charOfPoint_inclusion_ofAdd_one, map_one, one_apply, zpow_natCast]
   exact (mem_rootsOfUnity n _).mp (SetLike.coe_mem (pointsMulEquiv (R := R) (A := A) n f))
 
 /-- The `n`th power endomorphism annihilates every `μ_n`-point, in element form. This is not a
@@ -96,7 +96,7 @@ private theorem mem_range_inclusion (n : ℕ)
   have hun : DiagonalizableGroup.pointsMulEquiv g (Multiplicative.ofAdd (1 : ℤ)) ^ n = 1 := by
     have h1 :
         DiagonalizableGroup.pointsMulEquiv g (Multiplicative.ofAdd (1 : ℤ)) ^ (n : ℤ) = 1 := by
-      rw [← DiagonalizableGroup.pointsMulEquiv_powEnd, hg, map_one, MonoidHom.one_apply]
+      rw [← DiagonalizableGroup.pointsMulEquiv_powEnd, hg, map_one, one_apply]
     rwa [zpow_natCast] at h1
   refine ⟨(pointsMulEquiv (R := R) (A := A) n).symm
       ⟨DiagonalizableGroup.pointsMulEquiv g (Multiplicative.ofAdd (1 : ℤ)),

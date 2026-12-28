@@ -74,7 +74,7 @@ The root-space grading and bracket-word spanning arguments adapt those for Serre
 ## Main results
 
 * `TauCeti.KacMoody.iSupIndep_rootSpace`, `TauCeti.KacMoody.lie_mem_rootSpace`,
-  `TauCeti.KacMoody.map_chevalleyInvolution_rootSpace`.
+  `TauCeti.KacMoody.map_chevalleyInvolution_rootSpace`, `TauCeti.KacMoody.finrank_rootSpace_neg`.
 * `TauCeti.KacMoody.isInternal_rootSpace`, `TauCeti.KacMoody.isInternal_rootSpace_rootLattice`,
   `TauCeti.KacMoody.rootSpace_eq_bot_of_notMem_posRootCone_of_neg_notMem`,
   `TauCeti.KacMoody.rootSpace_eq_span_rightNormedBracket_positiveGenerator`,
@@ -198,6 +198,14 @@ private theorem map_chevalleyInvolution_rootSpace_le (α : Module.Dual K H) :
       map_chevalleyInvolution_rootSpace_le R (-α) hmem
   · rw [LieHom.coe_toLinearMap, LieEquiv.coe_coe, chevalleyInvolution_chevalleyInvolution]
 
+/-- The root spaces `𝔤_α` and `𝔤_{-α}` have the same dimension, since the Chevalley involution
+maps one onto the other: the multiplicity of `-α` is that of `α`. -/
+@[simp]
+theorem finrank_rootSpace_neg (α : Module.Dual K H) :
+    Module.finrank K (rootSpace R (-α)) = Module.finrank K (rootSpace R α) := by
+  rw [← map_chevalleyInvolution_rootSpace]
+  exact LinearEquiv.finrank_map_eq (chevalleyInvolution R).toLinearEquiv _
+
 private theorem map_chevalleyInvolution_biSup_rootSpace (p : Module.Dual K H → Prop) :
     (⨆ (α : Module.Dual K H) (_ : p α), rootSpace R α).map (chevalleyInvolution R).toLinearMap =
       ⨆ (α : Module.Dual K H) (_ : p (-α)), rootSpace R α := by
@@ -300,6 +308,27 @@ theorem iSup_rootSpace_rootLattice_eq_top :
     · exact R.posRootCone_le_rootLattice hpos
     · simpa using R.rootLattice.neg_mem (R.posRootCone_le_rootLattice hneg)
   exact le_iSup (fun β : R.rootLattice => rootSpace R β) ⟨α, hmem⟩
+
+/-- An additive property of elements of the Kac–Moody algebra holds everywhere if it holds for
+root vectors with weights in the root lattice. -/
+theorem induction_rootSpace {C : PresentedLieAlgebra R → Prop}
+    (h0 : C 0) (hadd : ∀ x y, C x → C y → C (x + y))
+    (h : ∀ α ∈ R.rootLattice, ∀ x ∈ rootSpace R α, C x) (x) : C x := by
+  have hx : x ∈ ⨆ α : R.rootLattice, rootSpace R α := by
+    rw [iSup_rootSpace_rootLattice_eq_top]; trivial
+  exact Submodule.iSup_induction _ (motive := C) hx (fun α x hx => h α α.property x hx) h0 hadd
+
+/-- Reduction of a property closed under zero and addition in each variable to pairs of root
+vectors with weights in the root lattice. -/
+theorem induction_rootSpace₂
+    {C : PresentedLieAlgebra R → PresentedLieAlgebra R → Prop}
+    (zero_left : ∀ y, C 0 y) (zero_right : ∀ x, C x 0)
+    (add_left : ∀ x x' y, C x y → C x' y → C (x + x') y)
+    (add_right : ∀ x y y', C x y → C x y' → C x (y + y'))
+    (h : ∀ α ∈ R.rootLattice, ∀ x ∈ rootSpace R α,
+      ∀ β ∈ R.rootLattice, ∀ y ∈ rootSpace R β, C x y) (x y) : C x y :=
+  induction_rootSpace R (zero_left y) (fun x x' => add_left x x' y)
+    (fun α hα x hx => induction_rootSpace R (zero_right x) (add_right x) (h α hα x hx) y) x
 
 /-- The root spaces indexed by `Module.Dual K H` span `PresentedLieAlgebra R`. -/
 theorem iSup_rootSpace_eq_top : (⨆ α : Module.Dual K H, rootSpace R α) = ⊤ := by
@@ -493,6 +522,12 @@ theorem rootSpace_zero_eq :
       negativeSubalgebra_sup_cartanSubalgebra_sup_positiveSubalgebra_eq_top]
     exact le_top
 
+/-- An element of the zero root space is the image of an element of the realization. -/
+theorem mem_rootSpace_zero_iff {x : PresentedLieAlgebra R} :
+    x ∈ rootSpace R 0 ↔ ∃ h, cartanElement R h = x := by
+  rw [rootSpace_zero_eq]
+  exact mem_cartanSubalgebra_iff R
+
 /-- Over a field of characteristic zero, `n⁺` is the direct sum of the root spaces of nonzero
 elements of the positive root cone `Q₊`. -/
 theorem positiveSubalgebra_toSubmodule_eq_biSup_rootSpace :
@@ -565,6 +600,13 @@ theorem rootSpace_nsmul_root_eq_bot (i : I) {m : ℕ} (hm : 2 ≤ m) :
 theorem rootSpace_neg_nsmul_root_eq_bot (i : I) {m : ℕ} (hm : 2 ≤ m) :
     rootSpace R (-(m • R.root i)) = ⊥ := by
   rw [← map_chevalleyInvolution_rootSpace, rootSpace_nsmul_root_eq_bot R i hm, Submodule.map_bot]
+
+/-- An integral multiple of a simple root other than `0` or `±1` has zero root space. -/
+theorem rootSpace_zsmul_root_eq_bot (i : I) {k : ℤ} (hk : k ≠ 0) (h1 : k ≠ 1)
+    (h2 : k ≠ -1) : rootSpace R (k • R.root i) = ⊥ := by
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · simpa using rootSpace_nsmul_root_eq_bot R i (m := n) (by omega)
+  · simpa using rootSpace_neg_nsmul_root_eq_bot R i (m := n) (by omega)
 
 private theorem fg_rootSpace_of_notMem_neg {α : Module.Dual K H}
     (hneg : -α ∉ R.posRootCone) : (rootSpace R α).FG := by

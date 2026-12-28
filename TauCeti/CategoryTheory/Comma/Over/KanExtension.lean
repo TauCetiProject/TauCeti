@@ -9,23 +9,26 @@ public import Mathlib.CategoryTheory.Adjunction.Comma
 public import Mathlib.CategoryTheory.Adjunction.Opposites
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Functor.KanExtension.Pointwise
+import TauCeti.CategoryTheory.Functor.KanExtension.Adjunction
 
 /-!
-# Right Kan extensions along `Over.forget`
+# Pointwise Kan extensions along the opposite of `Over.forget`
 
-In a category `C` with binary products, the forgetful functor `Over.forget X` has the right
-adjoint `Over.star X`, sending `Y` to the projection `X ⨯ Y ⟶ X`. This file records that, as a
-consequence, every presheaf on `Over X` has a pointwise right Kan extension along
-`(Over.forget X).op`, with value at `Y` the value at `X ⨯ Y`; so restriction of presheaves along
-`Over.forget X` has a right adjoint. This is the input that
-`CategoryTheory.GrothendieckTopology.isLeftAdjoint_overPullback` asks for. In a preordered set
-with binary infima, such as the open subsets of a topological space, the product is the infimum
-and the value at `V` is the value at `V ⊓ U`.
+For `X : C`, restriction of presheaves from `C` to the slice `Over X` is precomposition
+with `(Over.forget X).op`. Its left and right adjoints are given by Kan extensions.
+
+* If `X` is subterminal and the coefficients have an initial object, the left Kan extension
+  agrees with the original presheaf on objects over `X` and is initial elsewhere.
+* If `C` has binary products, the right Kan extension at `Y` is evaluation at the projection
+  `X ⨯ Y ⟶ X`. In a preordered set with binary infima, this is evaluation at `X ⊓ Y`.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.hasPointwiseRightKanExtension_overForget_op`: every presheaf on
-  `Over X` has a pointwise right Kan extension along `(Over.forget X).op`.
+* `TauCeti.CategoryTheory.overForget_essImage_of_hom`: the essential image of `Over.forget X`
+  is downward closed for every `X`.
+* `TauCeti.CategoryTheory.hasPointwiseLeftKanExtension_overForget_op` and
+  `TauCeti.CategoryTheory.hasPointwiseRightKanExtension_overForget_op` give the respective
+  pointwise existence results.
 -/
 
 public section
@@ -36,10 +39,22 @@ namespace TauCeti.CategoryTheory
 
 universe u v w w'
 
-/-- In a category with binary products, restriction of presheaves to `Over X` has a right adjoint:
-the right Kan extension along `Over.forget X` exists, and its value at `Y` is the value at
-`X ⨯ Y`. The object `Over.star X` of `X ⨯ Y` is the initial structured arrow at `Y`, provided by
-the adjunction `Over.forget X ⊣ Over.star X`. -/
+/-- The essential image of the forgetful functor from a slice is closed under precomposition.
+Any object mapping to an object over `X` itself admits a map to `X`. -/
+lemma overForget_essImage_of_hom {C : Type u} [Category.{w'} C] (X : C)
+    ⦃Y : C⦄ ⦃Z : Over X⦄ (f : Y ⟶ (Over.forget X).obj Z) : (Over.forget X).essImage Y :=
+  ⟨Over.mk (f ≫ Z.hom), ⟨Iso.refl _⟩⟩
+
+/-- Presheaves on the slice over a subterminal object have pointwise left Kan extensions
+along the opposite forgetful functor if the coefficients have an initial object. -/
+instance hasPointwiseLeftKanExtension_overForget_op {C : Type u} [Category.{w'} C]
+    (X : C) [(Over.forget X).Full] {D : Type v} [Category.{w} D] [HasInitial D]
+    (F : (Over X)ᵒᵖ ⥤ D) : (Over.forget X).op.HasPointwiseLeftKanExtension F :=
+  _root_.CategoryTheory.Functor.hasPointwiseLeftKanExtension_op_of_fullyFaithful
+    (.ofFullyFaithful (Over.forget X)) (overForget_essImage_of_hom X) F
+
+/-- With binary products, the pointwise right Kan extension along `(Over.forget X).op`
+exists and takes at `Y` the value of the presheaf at the projection `X ⨯ Y ⟶ X`. -/
 instance hasPointwiseRightKanExtension_overForget_op {C : Type u} [Category.{w'} C]
     [HasBinaryProducts C] (X : C) {D : Type v} [Category.{w} D] (F : (Over X)ᵒᵖ ⥤ D) :
     (Over.forget X).op.HasPointwiseRightKanExtension F := fun Y ↦

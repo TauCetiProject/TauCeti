@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge.Derivative
+import TauCeti.Geometry.Manifold.Riemannian.Rademacher
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -19,6 +21,9 @@ On a carrier whose boundary is Haar-null, the area equals the Hausdorff integral
 the multiplicity. This gives invariance under Lipschitz reparametrizations that are
 bijective on their parameter sets. The area and energy of a Lipschitz map on a planar
 carrier are at most the square of its Lipschitz constant times the carrier measure.
+For a locally Lipschitz parametrization on the open unit ball, an outer map differentiable
+on its image with differential norm at most `C` gives a composite area on the closed ball
+of at most `C ^ dim F` times the original area.
 
 ## References
 
@@ -35,6 +40,8 @@ open Bundle Filter Function MeasureTheory Set
 open scoped Bundle ContDiff ENNReal Manifold NNReal Topology
 
 namespace TauCeti
+
+section
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -174,6 +181,46 @@ theorem parametricAreaOn_toReal_eq_integral_of_isCompact_convex
   parametricAreaOn_toReal_eq_integral b
     (interior_ae_eq_of_null_frontier (hconvex.addHaar_frontier volume)).symm
     hcompact.measure_lt_top hf
+
+end
+
+section Postcomp
+
+open _root_.Manifold Metric
+
+variable {F E E' H H' M N : Type*}
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (TangentSpace I : M → Type _)] [IsRiemannianManifold I M]
+  [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [RiemannianBundle (TangentSpace J : N → Type _)]
+
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace
+
+/-- For `f` locally Lipschitz on the open unit ball and `g` differentiable on its image with
+differential norm at most `C`, the area of `g ∘ f` on the closed unit ball is at most
+`C ^ dim F` times the area of `f`. -/
+theorem _root_.LocallyLipschitzOn.parametricAreaOn_postcomp_le_closedBall
+    {f : F → M} (hf : LocallyLipschitzOn (ball 0 1) f) {g : M → N} {C : ℝ≥0}
+    (hg : ∀ y ∈ f '' ball 0 1, MDifferentiableAt I J g y)
+    (hC : ∀ y ∈ f '' ball 0 1, ‖mfderiv I J g y‖ ≤ (C : ℝ)) :
+    parametricAreaOn J (g ∘ f) (closedBall 0 1) ≤
+      (C : ℝ≥0∞) ^ Module.finrank ℝ F * parametricAreaOn I f (closedBall 0 1) := by
+  have hdiff : ∀ᵐ x ∂(volume : Measure F).restrict (ball 0 1),
+      MDifferentiableAt 𝓘(ℝ, F) I f x ∧ MDifferentiableAt I J g (f x) ∧
+        ‖mfderiv I J g (f x)‖ ≤ (C : ℝ) := by
+    filter_upwards [hf.ae_restrict_mdifferentiableAt (I := I) isOpen_ball (μ := volume),
+      ae_restrict_mem isOpen_ball.measurableSet] with x hfx hx
+    exact ⟨hfx, hg _ (mem_image_of_mem f hx), hC _ (mem_image_of_mem f hx)⟩
+  rw [← (volume : Measure F).restrict_closedBall_eq_restrict_ball_of_ne_zero 0 one_ne_zero] at hdiff
+  exact hdiff.parametricAreaOn_postcomp_le
+
+end Postcomp
 
 end TauCeti
 

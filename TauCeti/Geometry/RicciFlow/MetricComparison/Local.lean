@@ -16,6 +16,11 @@ A Ricci bound on a ball for the reference metric compares distances to those
 in any other slice, provided short paths joining the endpoints stay in the ball.
 Nonnegative Ricci curvature gives monotonicity of distance across the time interval.
 
+An upper Ricci bound on an initial reference ball also controls evolving balls.
+If the initial closed ball of radius `R` about their center fits within the reference ball
+by the distance budget and `exp (K * (b - a)) * L ≤ R`, the closure of the union of
+the evolving open `L`-balls lies in that initial closed ball.
+
 ## References
 
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Lemma 3.15.
@@ -127,5 +132,56 @@ theorem IsRicciFlowOn.continuousOn_riemannianEDist_of_ricci_bound_on_terminal_ba
     hflow.riemannianEDist_le_exp_mul_of_ricci_bound_on_terminal_ball hRic hbound hs ht hq
 
 end TerminalBall
+
+section EvolvingBalls
+
+variable {a b : ℝ} {p x : M} {r R L : ℝ≥0∞} {K : ℝ≥0}
+
+/-- Under a local upper Ricci bound, the initial closed ball contains the closure of the union
+of the small evolving balls when the reference radius budget holds. -/
+theorem IsRicciFlowOn.closure_biUnion_subset_setOfPred_riemannianEDist_le
+    (hflow : IsRicciFlowOn g (Icc a b))
+    (hbudget : riemannianEDist I (toWithMetric (g a) p) (toWithMetric (g a) x) + R < r)
+    (hsmall : ENNReal.ofReal (Real.exp (K * (b - a))) * L ≤ R)
+    (hRic : ∀ t ∈ interior (Icc a b), ∀ z : M,
+      riemannianEDist I (toWithMetric (g a) p) (toWithMetric (g a) z) < r →
+      ∀ v : TangentSpace I z, (g t).ricciTensor z v v ≤ K * (g t).inner z v v) :
+    closure (⋃ t ∈ Icc a b, {y : M |
+      riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y) < L}) ⊆
+      {y : M | riemannianEDist I (toWithMetric (g a) x) (toWithMetric (g a) y) ≤ R} := by
+  have hclosed : IsClosed {y : M |
+      riemannianEDist I (toWithMetric (g a) x) (toWithMetric (g a) y) ≤ R} :=
+    (TauCeti.Manifold.isClosed_setOfPred_riemannianEDist_le I _ R).preimage continuous_toWithMetric
+  refine closure_minimal ?_ hclosed
+  simp only [iUnion_subset_iff]
+  intro t ht y hy
+  let C : ℝ≥0 := ⟨Real.exp (K * (b - a)), Real.exp_nonneg _⟩
+  have hCval : (C : ℝ) = Real.exp (K * (b - a)) := NNReal.coe_mk _ _
+  have hC : C ≠ 0 := (NNReal.coe_pos.mp (hCval ▸ Real.exp_pos _)).ne'
+  have hcoe : (C : ℝ≥0∞) = ENNReal.ofReal (Real.exp (K * (b - a))) := by
+    rw [← hCval, ENNReal.ofReal_coe_nnreal]
+  have hlt : riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y) < L := hy
+  have hdist : (C : ℝ≥0∞) * riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y) ≤ R :=
+    (mul_le_mul_right hlt.le _).trans (hcoe ▸ hsmall)
+  have hpair : riemannianEDist I (toWithMetric (g a) p) (toWithMetric (g a) x) +
+      C * riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y) < r :=
+    (add_le_add_right hdist _).trans_lt hbudget
+  refine (riemannianEDist_toWithMetric_le_mul_toWithMetric_of_target_ball hC hpair ?_).trans hdist
+  intro z hz v
+  rw [hCval]
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
+  have hderiv (s : ℝ) (hs : s ∈ Icc a t) := (hflow.hasDerivWithinAt s (hsub hs) z v v).mono hsub
+  have hle := Manifold.inner_self_le_exp_mul_of_ricci_upper_bound g ht.1 z v
+    (fun s hs ↦ (hderiv s hs).continuousWithinAt)
+    (fun s hs ↦ hderiv s (interior_subset hs))
+    (fun s hs ↦ hRic s (interior_mono hsub hs) z hz v)
+  have hwle : Real.exp (2 * (K : ℝ) * (t - a)) ≤ Real.exp (K * (b - a)) ^ 2 := by
+    rw [pow_two, ← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    have htK := mul_le_mul_of_nonneg_left (sub_le_sub_right ht.2 a) K.coe_nonneg
+    nlinarith only [htK]
+  exact hle.trans (mul_le_mul_of_nonneg_right hwle ((g t).toRiemannianMetric.inner_self_nonneg z v))
+
+end EvolvingBalls
 
 end TauCeti

@@ -41,6 +41,8 @@ measures the failure of the Weil operators of `Δ` to multiply
 * `TauCeti.HeisenbergDatum.prod`: the product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂`
   of two Heisenberg data, a Heisenberg datum on `W₁ × W₂`.
 * `TauCeti.HeisenbergDatum.Representation β X`: a representation of `β` on `X`.
+* `TauCeti.HeisenbergDatum.Representation.conj`: the transport `x ↦ U ∘ ϱ x ∘ U⁻¹` of a
+  representation `ϱ` along a linear isometry equivalence `U`.
 * `TauCeti.HeisenbergDatum.IsVacuum β μ e`: `e` is a vacuum for `β` and `μ`.
 * `TauCeti.HeisenbergDatum.Multiplier β μ G`: a multiplier for an action of `G` that preserves `β`
   and `μ`, and `TauCeti.HeisenbergDatum.Multiplier.cocycle`, its cocycle for a vacuum.
@@ -52,6 +54,8 @@ measures the failure of the Weil operators of `Δ` to multiply
   one.
 * `TauCeti.HeisenbergDatum.IsVacuum.map_apply`: the identity and complex conjugation fix the
   values of a vacuum.
+* `TauCeti.HeisenbergDatum.IsVacuum.isLocallyFiniteMeasure`: a translation invariant measure
+  carrying a vacuum is locally finite.
 * `TauCeti.HeisenbergDatum.IsVacuum.isNegInvariant`: on a second countable group, a translation
   invariant measure carrying a vacuum is invariant under negation.
 * `TauCeti.HeisenbergDatum.Representation.apply_apply_comm`: the commutation relation
@@ -260,6 +264,50 @@ theorem topologicalClosure_span_mem_invtSubmodule (ξ : X) (x : W) :
   simp only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, apply_apply]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨x + y, rfl⟩)
 
+section Conj
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+
+-- The name is quoted because `conj` is the complex conjugation notation in this file.
+/-- The transport of a representation `ϱ` of `β` on `X` along a linear isometry equivalence
+`U : X ≃ₗᵢ[ℂ] Y`: the representation `x ↦ U ∘ ϱ x ∘ U⁻¹` of `β` on `Y`. -/
+def «conj» (U : X ≃ₗᵢ[ℂ] Y) : β.Representation Y where
+  toFun x := (U : X →L[ℂ] Y) ∘L ϱ x ∘L (U.symm : Y →L[ℂ] X)
+  apply_apply' x y w := by simp [apply_apply]
+  norm_apply' x w := by simp
+  continuous_uncurry' := U.continuous.comp <|
+    ϱ.continuous_apply_apply continuous_fst (U.symm.continuous.comp continuous_snd)
+
+/-- The transport `ϱ.conj U` acts by `U ∘ ϱ x ∘ U⁻¹`. -/
+@[simp]
+theorem conj_apply (U : X ≃ₗᵢ[ℂ] Y) (x : W) (w : Y) : ϱ.conj U x w = U (ϱ x (U.symm w)) :=
+  (rfl)
+
+/-- Transport along the identity does not change a representation. -/
+@[simp]
+theorem conj_refl : ϱ.conj (LinearIsometryEquiv.refl ℂ X) = ϱ := by
+  cases ϱ
+  simp [«conj»]
+
+/-- Transport along `U.trans U'` is transport along `U` followed by transport along `U'`. -/
+@[simp]
+theorem conj_trans {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] (U : X ≃ₗᵢ[ℂ] Y)
+    (U' : Y ≃ₗᵢ[ℂ] Z) : ϱ.conj (U.trans U') = (ϱ.conj U).conj U' :=
+  -- By definition both sides have the operators `U' ∘ U ∘ ϱ x ∘ U.symm ∘ U'.symm`.
+  (rfl)
+
+/-- Transport along `U` and then along `U.symm` gives back the representation. -/
+@[simp]
+theorem conj_conj_symm (U : X ≃ₗᵢ[ℂ] Y) : (ϱ.conj U).conj U.symm = ϱ := by
+  rw [← conj_trans, LinearIsometryEquiv.self_trans_symm, conj_refl]
+
+/-- Transport along `U.symm` and then along `U` gives back the representation. -/
+@[simp]
+theorem conj_symm_conj (U : Y ≃ₗᵢ[ℂ] X) : (ϱ.conj U.symm).conj U = ϱ := by
+  rw [← conj_trans, LinearIsometryEquiv.symm_trans_self, conj_refl]
+
+end Conj
+
 end Representation
 
 /-- A *vacuum* for a Heisenberg datum `β` and a measure `μ`: a continuous, integrable, even,
@@ -311,18 +359,21 @@ theorem norm_le_one (he : β.IsVacuum μ e) (x : W) : ‖e x‖ ≤ 1 := by
 theorem norm_kernel_le_one (he : β.IsVacuum μ e) (x y : W) : ‖β y x * e (x - y)‖ ≤ 1 := by
   simpa using he.norm_le_one (x - y)
 
+/-- A measure invariant under the translations of `W` that carries a vacuum `e` is locally
+finite: the open neighbourhood `{x | 1/2 < ‖e x‖}` of `0` has finite measure, as `e` is
+integrable, and so have its translates. -/
+theorem isLocallyFiniteMeasure [ContinuousConstVAdd W W] [VAddInvariantMeasure W W μ]
+    (he : β.IsVacuum μ e) : IsLocallyFiniteMeasure μ :=
+  isLocallyFiniteMeasure_of_vaddInvariant W (isOpen_lt continuous_const he.continuous.norm)
+    (⟨0, by norm_num [he.apply_zero]⟩ : {x | 2⁻¹ < ‖e x‖}.Nonempty)
+    (he.integrable.measure_norm_gt_lt_top (by norm_num)).ne
+
 /-- A translation invariant measure that carries a vacuum is invariant under negation: it is
 finite on the open neighbourhood `{‖e‖ > 1/2}` of `0`, hence locally finite, and an s-finite
 translation invariant measure on an abelian group is invariant under negation. -/
 theorem isNegInvariant [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W]
     (he : β.IsVacuum μ e) [μ.IsAddLeftInvariant] : μ.IsNegInvariant := by
-  have hUo : IsOpen {z : W | 1 / 2 < ‖e z‖} := isOpen_lt continuous_const he.continuous.norm
-  have hU0 : (0 : W) ∈ {z : W | 1 / 2 < ‖e z‖} := by norm_num [he.apply_zero]
-  have hUfin : μ {z : W | 1 / 2 < ‖e z‖} ≠ ⊤ :=
-    ((measure_mono (Set.ofPred_subset_ofPred.2 fun _ hz ↦ hz.le :
-      {z : W | 1 / 2 < ‖e z‖} ⊆ {z | 1 / 2 ≤ ‖e z‖})).trans_lt
-      (he.integrable.measure_norm_ge_lt_top (by norm_num))).ne
-  have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant W hUo ⟨0, hU0⟩ hUfin
+  have := he.isLocallyFiniteMeasure
   exact Measure.isNegInvariant_of_isAddRightInvariant μ
 
 end IsVacuum

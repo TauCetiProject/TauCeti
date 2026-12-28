@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
 import TauCeti.MeasureTheory.Function.Lp.EuclideanComp
 import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # The chain rule for the Malliavin derivative
@@ -30,6 +31,8 @@ which is how Stein's method meets the Malliavin calculus.
   in the graph of the Malliavin derivative, so does `(φ(F), ∑ᵢ ∂ᵢφ(F) Dᵢ)`.
 * `TauCeti.mem_sobolev12_comp` and `TauCeti.IsIsonormal.malliavinDeriv_comp`: the chain rule,
   `φ(F) ∈ 𝔻^{1,2}` and `D φ(F) = ∑ᵢ ∂ᵢφ(F) DFᵢ`.
+* `TauCeti.mk_mem_malliavinGraph_comp_real`: the chain rule on the graph in one variable,
+  `(φ(F), φ′(F) D)` for `φ : ℝ → ℝ` of class `C¹` with bounded derivative.
 
 ## Implementation notes
 
@@ -170,7 +173,8 @@ private theorem mk_mem_malliavinGraph_comp_of_hasTemperateGrowth [IsFiniteMeasur
       (D₀ := fun i ↦ (x i).2) (M := fun k ω ↦ fderiv ℝ φ (WithLp.toLp 2 fun i ↦ (y i k).1 ω))
       (M₀ := fun ω ↦ fderiv ℝ φ (WithLp.toLp 2 fun i ↦ (x i).1 ω))
       (fun k ↦ (hφ1.continuous_fderiv one_ne_zero).comp_aestronglyMeasurable
-        (aestronglyMeasurable_toLp fun i ↦ Lp.aestronglyMeasurable _)) (fun _ _ ↦ hC _) ?_
+        (AEStronglyMeasurable.of_eval_piLp fun i ↦ Lp.aestronglyMeasurable _))
+      (fun _ _ ↦ hC _) ?_
       fun i ↦ (continuous_snd.tendsto _).comp (hlim i)).congr' ?_
     · filter_upwards [hvec] with ω hω
       exact ((hφ1.continuous_fderiv one_ne_zero).tendsto _).comp hω
@@ -190,7 +194,8 @@ theorem mk_mem_malliavinGraph_comp [IsFiniteMeasure P] {x : Fin m → Lp ℝ 2 P
     hφ.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv hC
   have hψ1 (n : ℕ) : ContDiff ℝ 1 (ψ n) := (hψ n).1.of_le (by simp)
   have hmeas : AEStronglyMeasurable (fun ω ↦ (WithLp.toLp 2 fun i ↦ (x i).1 ω :
-      EuclideanSpace ℝ (Fin m))) P := aestronglyMeasurable_toLp fun i ↦ Lp.aestronglyMeasurable _
+      EuclideanSpace ℝ (Fin m))) P :=
+    AEStronglyMeasurable.of_eval_piLp fun i ↦ Lp.aestronglyMeasurable _
   have hG' (n : ℕ) := memLp_comp_toLp_of_norm_fderiv_le (fun i ↦ Lp.memLp (x i).1)
     ((hψ1 n).differentiable one_ne_zero) (hψC n)
   have hD' (n : ℕ) := memLp_sum_fderiv_smul (fun i ↦ Lp.aestronglyMeasurable (x i).1)
@@ -259,5 +264,26 @@ theorem IsIsonormal.malliavinDeriv_comp [CompleteSpace H] (hW : IsIsonormal W P)
     (x := fun i ↦ (F i, malliavinDeriv W P (F i)))
     (fun i ↦ mk_malliavinDeriv_mem_malliavinGraph (hF i)) hφ hC hG hD.coeFn_toLp)]
   exact hD.coeFn_toLp
+
+/-- **The chain rule on the graph, in one variable.** On a finite measure space, let `(F, D)` lie
+in the graph of the Malliavin derivative and let `φ : ℝ → ℝ` be `C¹` with `|φ'| ≤ C`. Then
+`(φ(F), φ'(F) D)` lies in the graph. This is `TauCeti.mk_mem_malliavinGraph_comp` for `m = 1`. -/
+theorem mk_mem_malliavinGraph_comp_real [IsFiniteMeasure P] {x : Lp ℝ 2 P × Lp H 2 P}
+    (hx : x ∈ malliavinGraph W P) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) {C : ℝ}
+    (hC : ∀ t, |deriv φ t| ≤ C) {G : Lp ℝ 2 P} {D : Lp H 2 P}
+    (hG : G =ᵐ[P] fun ω ↦ φ (x.1 ω)) (hD : D =ᵐ[P] fun ω ↦ deriv φ (x.1 ω) • x.2 ω) :
+    (G, D) ∈ malliavinGraph W P := by
+  -- `φ` read on the single coordinate of `ℝ¹`.
+  set π : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  have hfd (v : EuclideanSpace ℝ (Fin 1)) : fderiv ℝ (φ ∘ π) v = deriv φ (v 0) • π :=
+    ((hφ.differentiable one_ne_zero (π v)).hasDerivAt.comp_hasFDerivAt v π.hasFDerivAt).fderiv
+  refine mk_mem_malliavinGraph_comp (x := fun _ : Fin 1 ↦ x) (fun _ ↦ hx) (φ := φ ∘ π)
+    (hφ.comp π.contDiff) (C := C) (fun v ↦ ?_) (hG.trans (.of_forall fun ω ↦ ?_))
+    (hD.trans (.of_forall fun ω ↦ ?_))
+  · rw [hfd, norm_smul, Real.norm_eq_abs]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (PiLp.norm_proj_le_one 0)).trans (hC (v 0))
+  · simp [π]
+  · simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, hfd]
+    simp [π]
 
 end TauCeti

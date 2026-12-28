@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
-public import Mathlib.Algebra.Ring.Hom.Defs
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -20,10 +20,15 @@ is the elementary form of Hilbert's Theorem 90 for a quadratic extension, with e
 
 The units `c` with `τ c * c = 1` form a subgroup of `Rˣ`, the norm-one units. For the
 conjugation of a quadratic extension `E/F` this is the norm-one torus `E¹`.
+More generally, for a commutative `R`-algebra `A` with a multiplicative map `c`, the pairs `(a, μ)`
+of units with `c a * a = algebraMap R A μ` form a subgroup of `Aˣ × Rˣ`.
+If `u` is a norm-one unit and `1 + u` is the value of a unit `w`, then `u = w / σ w`. This is an
+explicit witness for Hilbert's Theorem 90.
 
 ## Main definitions
 
 * `TauCeti.normOneSubgroup`: the subgroup `{c ∈ Rˣ | σ c * c = 1}` for a ring endomorphism `σ`.
+* `TauCeti.normEqAlgebraMapSubgroup`: the pairs `(a, μ)` of units with `c a * a = algebraMap R A μ`.
 
 ## Main results
 
@@ -31,10 +36,14 @@ conjugation of a quadratic extension `E/F` this is the norm-one torus `E¹`.
   `d`, then for every `x` there exists `z` with `z + x * τ z ≠ 0`.
 * `TauCeti.exists_ne_zero_mul_apply_eq_of_apply_mul_self_eq_one`: if `τ x * x = 1`, then
   `x * τ y = y` for some `y ≠ 0`.
+* `Units.div_map_eq_of_apply_mul_self_eq_one`: if `σ u * u = 1` and the unit `w` has the
+  value `1 + u`, then `w / σ w = u`.
 
 ## References
 
 * S. Lang, *Algebra*, third edition, Chapter VI, Theorem 6.3.
+* Z. Yun and W. Zhang, *Shtukas and the Taylor expansion of L-functions (II)*, Ann. of Math. (2)
+  189 (2019), appendix A.3.3, p. 524, <https://math.mit.edu/~zyun/GZW_ramified_published.pdf>.
 -/
 
 public section
@@ -77,6 +86,32 @@ def normOneSubgroup (σ : S →+* S) : Subgroup Sˣ :=
 @[simp]
 theorem mem_normOneSubgroup {σ : S →+* S} {c : Sˣ} : c ∈ normOneSubgroup σ ↔ σ c * c = 1 := by
   simp [normOneSubgroup, Units.ext_iff]
+
+/-- The pairs `(a, μ)` of a unit `a` of `A` and a unit `μ` of `R` with
+`c a * a = algebraMap R A μ`, as the equalizer of `(a, μ) ↦ c a * a` and `(a, μ) ↦ μ`. For a CM
+involution `c` these are the units of `A` whose norm comes from a unit of `R`, together with that
+unit. -/
+def normEqAlgebraMapSubgroup (R : Type*) {A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (c : A →* A) : Subgroup (Aˣ × Rˣ) :=
+  ((Units.map c * MonoidHom.id Aˣ).comp (MonoidHom.fst Aˣ Rˣ)).eqLocus
+    ((Units.map (algebraMap R A : R →* A)).comp (MonoidHom.snd Aˣ Rˣ))
+
+/-- A pair `(a, μ)` of units lies in `normEqAlgebraMapSubgroup R c` exactly when
+`c a * a = algebraMap R A μ`. -/
+@[simp]
+theorem mem_normEqAlgebraMapSubgroup {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] {c : A →* A} {p : Aˣ × Rˣ} :
+    p ∈ normEqAlgebraMapSubgroup R c ↔ c p.1 * p.1 = algebraMap R A p.2 :=
+  Units.ext_iff.trans (by simp)
+
+/-- For a ring endomorphism `σ`, a unit `u` with `σ u * u = 1`, and a unit `w` with value
+`1 + u`, the quotient `w / σ w` equals `u`. -/
+theorem _root_.Units.div_map_eq_of_apply_mul_self_eq_one {S : Type*} [Semiring S] (u : Sˣ)
+    (σ : S →+* S) (hu : σ u * u = 1) (w : Sˣ) (hw : (w : S) = 1 + u) :
+    w / Units.map (σ : S →* S) w = u := by
+  have hu' : (u : S) * σ u = 1 := by rw [← Units.inv_eq_of_mul_eq_one_left hu, Units.mul_inv]
+  rw [div_eq_iff_eq_mul, Units.ext_iff]
+  simp [hw, mul_add, hu', add_comm]
 
 end NormOne
 

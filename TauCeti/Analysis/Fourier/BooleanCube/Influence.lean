@@ -349,6 +349,12 @@ omit [Fintype ι] in
     𝔼 x, cubeDeriv i f x ^ 2 = influence i f := by
   simp [cubeDeriv_eq_walsh_smul, mul_pow, influence_def, div_eq_inv_mul]
 
+/-- The derivative in direction `i` vanishes exactly when `i` has influence `0`. -/
+theorem cubeDeriv_eq_zero_iff (i : ι) (f : (ι → ZMod 2) → ℝ) :
+    cubeDeriv i f = 0 ↔ influence i f = 0 := by
+  rw [← expect_cubeDeriv_sq, expect_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _, funext_iff]
+  simp
+
 omit [Fintype ι] in
 /-- A uniform bound on the absolute value of a function bounds its derivatives. -/
 lemma abs_cubeDeriv_le (i : ι) {f : (ι → ZMod 2) → ℝ} {C : ℝ} (hf : ∀ x, |f x| ≤ C)
@@ -405,6 +411,18 @@ theorem sum_lt_card_sq_walshCoeff_le_totalInfluence_div (k : ℕ) (f : (ι → Z
   rw [mul_comm]
   gcongr
   exact_mod_cast (mem_filter.1 hS).2
+
+/-- An even cube function has spectral gap at least two: every nonconstant Walsh
+coefficient below degree two vanishes, so twice its variance is at most its total influence.
+This is the even-function Poincaré bound of Latała and Oleszkiewicz,
+On the best constant in the Khinchin–Kahane inequality (1994), pp. 101–104. -/
+theorem two_mul_variance_le_totalInfluence_of_add_one_eq {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f (x + 1) = f x) :
+    2 * variance f ≤ totalInfluence f := by
+  apply mul_variance_le_totalInfluence 2
+  intro S hpos hlt
+  have hcard : S.card = 1 := by omega
+  exact walshCoeff_eq_zero_of_add_one_eq_of_odd hf (by simp [hcard])
 
 /-- **The Poincaré inequality on the Boolean cube:** variance is at most total influence. -/
 theorem variance_le_totalInfluence (f : (ι → ZMod 2) → ℝ) :

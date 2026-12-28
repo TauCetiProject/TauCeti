@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 
@@ -12,7 +13,9 @@ public import Mathlib.CategoryTheory.Preadditive.Opposite
 # Ext with an action on the source
 
 An action of a semiring on the source through its opposite endomorphism ring acts by
-precomposition on Ext. The resulting module is covariant in the target.
+precomposition on Ext. The resulting module is covariant in the target: for an action of a ring
+`B`, pushforward along morphisms of targets makes `Extⁿ(X, -)` an additive functor to
+`B`-modules (`TauCeti.Abelian.ExtWithSourceAction.functor`).
 -/
 
 public noncomputable section
@@ -131,6 +134,42 @@ theorem toExt_linearEquivOfCompat {V : Type*} [AddCommGroup V] [Module A V] (e :
       e (a • x) = (Ext.mk₀ (ρ a).unop.asHom).comp (e x) (zero_add n)) (x : V) :
     toExt ρ (linearEquivOfCompat ρ e he x) = e x :=
   (toExt ρ).apply_symm_apply _
+
+/-- Pushforward on Ext is additive in the morphism of targets. -/
+@[simp]
+protected theorem map_add (f g : Y ⟶ Y') : map ρ (n := n) (f + g) = map ρ f + map ρ g := by
+  ext x
+  apply (toExt ρ).injective
+  simp [Ext.mk₀_add, Ext.comp_add]
+
+section Functor
+
+variable {B : Type*} [Ring B] (ρ : B →+* (End X)ᵐᵒᵖ) (n : ℕ)
+
+/-- **`Extⁿ(X, -)` as a functor to `B`-modules**, for an action `ρ` of a ring `B` on the source
+`X`: it sends `Y` to `Extⁿ(X, Y)`, on which `B` acts by precomposition through `ρ`, and a
+morphism of targets to pushforward along it (`TauCeti.Abelian.ExtWithSourceAction.map`). -/
+-- Exposed so that its values are the modules `ExtWithSourceAction ρ Y n`, on which its maps act.
+@[expose]
+def functor : C ⥤ ModuleCat.{w} B where
+  obj Y := ModuleCat.of B (ExtWithSourceAction ρ Y n)
+  map f := ModuleCat.ofHom (map ρ f)
+  map_id _ := ModuleCat.hom_ext (map_id ρ)
+  map_comp f g := ModuleCat.hom_ext (map_comp ρ f g)
+
+@[simp]
+theorem functor_obj (Y : C) :
+    (functor ρ n).obj Y = ModuleCat.of B (ExtWithSourceAction ρ Y n) :=
+  (rfl)
+
+@[simp]
+theorem functor_map_hom {Y Y' : C} (f : Y ⟶ Y') : ((functor ρ n).map f).hom = map ρ f :=
+  (rfl)
+
+instance : (functor ρ n).Additive where
+  map_add {_ _ f g} := ModuleCat.hom_ext (ExtWithSourceAction.map_add ρ f g)
+
+end Functor
 
 end ExtWithSourceAction
 

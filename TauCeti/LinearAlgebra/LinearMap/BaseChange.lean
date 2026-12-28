@@ -20,6 +20,9 @@ The canonical map from `A ⊗[R] Hom_R(M,N)` to `Hom_A(A ⊗[R] M, A ⊗[R] N)` 
 no finiteness condition is needed on `N` or on the commutative value algebra `A`.
 This comparison allows a scalar-extended Hom representation to act on scalar-extended vectors.
 
+The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map from `M` to an `A`-module
+`N` is surjective (`LinearMap.liftBaseChange_surjective`).
+
 When the coefficient algebra is faithfully flat, extension of scalars is injective on linear
 maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits checking equality of
 linear maps after extension of scalars; in particular only the identity extends to the identity
@@ -69,6 +72,13 @@ theorem tensorProduct_distribBaseChange_symm_tmul
               simp [TensorProduct.smul_tmul', Algebra.smul_def, mul_comm, mul_left_comm,
                 mul_assoc]
 
+variable (A) in
+/-- The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map `M → N` is surjective. -/
+theorem liftBaseChange_surjective [Module A N] [IsScalarTower R A N] {l : M →ₗ[R] N}
+    (hl : Function.Surjective l) : Function.Surjective (l.liftBaseChange A) := fun n ↦ by
+  obtain ⟨m, rfl⟩ := hl n
+  exact ⟨1 ⊗ₜ m, liftBaseChange_one_tmul A l m⟩
+
 end LinearMap
 
 public section
@@ -81,7 +91,7 @@ universe u v w x
 
 variable {R : Type u} {A : Type v} {M : Type w} {N : Type x}
 variable [CommRing R] [Ring A] [Algebra R A]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 variable [Module.FaithfullyFlat R A]
 
 /-- Over a faithfully flat coefficient algebra, extension of scalars loses no information about a
@@ -93,14 +103,12 @@ flatness of the coefficient algebra asks nothing of `N`. -/
 theorem baseChange_injective :
     Function.Injective (baseChange A : (M →ₗ[R] N) → A ⊗[R] M →ₗ[A] A ⊗[R] N) := by
   intro f g h
-  apply sub_eq_zero.mp
-  apply (Module.FaithfullyFlat.zero_iff_lTensor_zero R A (f - g)).mpr
-  have hTensor : f.lTensor A = g.lTensor A := by
-    apply LinearMap.ext
-    intro z
-    simpa only [← baseChange_eq_lTensor] using DFunLike.congr_fun h z
-  rw [lTensor_sub, hTensor]
-  exact _root_.sub_self (g.lTensor A)
+  -- A module over a ring is an additive group, so differences in `N` are available.
+  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+  refine LinearMap.ext fun m ↦ ?_
+  have hm := LinearMap.congr_fun h ((1 : A) ⊗ₜ[R] m)
+  rwa [baseChange_tmul, baseChange_tmul, ← sub_eq_zero, ← TensorProduct.tmul_sub,
+    Module.FaithfullyFlat.one_tmul_eq_zero_iff, sub_eq_zero] at hm
 
 end LinearMap
 

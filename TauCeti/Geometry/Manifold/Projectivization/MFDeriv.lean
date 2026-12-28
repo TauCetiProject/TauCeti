@@ -35,7 +35,9 @@ of the tangent vectors that `dF` sends into the line `𝕜 (F x)`
 `dF` and the line `𝕜 (F x)` together span `𝕜ⁿ⁺¹`
 (`Projectivization.surjective_mfderiv_iff_of_eventually_eq_mk`). This reduces derivatives of maps
 to projective space given in homogeneous coordinates, such as the evaluation maps of lines and the
-maps induced by linear maps, to linear algebra in `𝕜ⁿ⁺¹`.
+maps induced by linear maps, to linear algebra in `𝕜ⁿ⁺¹`. In the same way, a function `g` on
+projective space with `g [w] = F w` near `v` has derivative at `[v]` sending `mfderivMk v w` to
+the derivative of `F` at `v` along `w` (`Projectivization.mfderiv_mfderivMk_of_eventually_eq`).
 
 In the standard affine chart at a coordinate `i` with `v i ≠ 0` the projection reads
 `w ↦ (w (i.succAbove k) / w i)_k`, whose derivative at `v` sends `h` to
@@ -52,6 +54,8 @@ are read off from this formula, the inverse chart having an invertible derivativ
   depend on the representative of `[v]`, up to the matching rescaling.
 * `Projectivization.hasMFDerivAt_of_eventually_eq_mk`, `Projectivization.mfderiv_eq_mfderivMk_comp`:
   the chain rule for maps given in homogeneous coordinates.
+* `Projectivization.mfderiv_mfderivMk_of_eventually_eq`: the derivative of a function given in
+  homogeneous coordinates `F`, read through the derivative of the projection, is that of `F`.
 * `Projectivization.isInvertible_mfderiv_affineChart_symm`: the inverse of each standard affine
   chart has an invertible derivative.
 * `Projectivization.injective_mfderiv_affineChart_comp`: reading a map to projective space in a
@@ -322,6 +326,41 @@ theorem surjective_mfderiv_iff_of_eventually_eq_mk
   exact key _
 
 end HomogeneousCoordinates
+
+section Functions
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {g : ℙ 𝕜 (Fin (n + 1) → 𝕜) → E} {F : (Fin (n + 1) → 𝕜) → E}
+
+/-- **The derivative of a function given in homogeneous coordinates.** If `g [w] = F w` for all
+`w ≠ 0` near `v ≠ 0`, with `g` differentiable at `[v]` and `F` differentiable at `v`, then the
+derivative of `g` at `[v]`, applied to the derivative `Projectivization.mfderivMk v w` of the
+projection along `w`, is the derivative of `F` at `v` along `w`. -/
+theorem mfderiv_mfderivMk_of_eventually_eq {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0)
+    (hgv : MDifferentiableAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) g (mk 𝕜 v hv))
+    (hFv : DifferentiableAt 𝕜 F v)
+    (hg : ∀ᶠ w in 𝓝 v, ∀ hw : w ≠ 0, g (mk 𝕜 w hw) = F w) (w : Fin (n + 1) → 𝕜) :
+    mfderiv 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) g (mk 𝕜 v hv) (mfderivMk v w) = fderiv 𝕜 F v w := by
+  classical
+  -- The projection `w ↦ [w]`, with some value at `0`, has derivative `mfderivMk v` at `v`.
+  obtain ⟨m, hm, hmv, hmy⟩ : ∃ m : (Fin (n + 1) → 𝕜) → ℙ 𝕜 (Fin (n + 1) → 𝕜),
+      HasMFDerivAt 𝓘(𝕜, Fin (n + 1) → 𝕜) 𝓘(𝕜, Fin n → 𝕜) m v (mfderivMk v) ∧
+        m v = mk 𝕜 v hv ∧ ∀ y (hy : y ≠ 0), m y = mk 𝕜 y hy :=
+    ⟨_, hasMFDerivAt_mk hv, by simp [hv], fun y hy ↦ by simp [hy]⟩
+  have hg' : HasMFDerivAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) g (m v)
+      (mfderiv 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) g (mk 𝕜 v hv)) :=
+    hmv ▸ hgv.hasMFDerivAt
+  -- Near `v`, the composite of `g` with the projection is `F`.
+  have h := (hg'.comp v hm).congr_of_eventuallyEq (f₁ := F) ?_
+  · -- Evaluate both derivatives at `w`, as in `ContinuousLinearMap.comp_apply` (which holds by
+    -- `rfl`); it cannot be rewritten with, since the composite goes through the tangent space at
+    -- `m v`, whose module structure is that of the model space only definitionally.
+    exact DFunLike.congr_fun (h.mfderiv.symm.trans
+      (hasMFDerivAt_iff_hasFDerivAt.2 hFv.hasFDerivAt).mfderiv) w
+  filter_upwards [hg, isOpen_ne.mem_nhds hv] with y hy hy0
+  rw [Function.comp_apply, hmy y hy0, hy hy0]
+
+end Functions
 
 /-! ### Maps read in a standard affine chart -/
 

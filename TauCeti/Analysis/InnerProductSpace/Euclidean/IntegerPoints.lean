@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Data.Pi.Interval
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LatticeSum
+import TauCeti.Data.Int.SumSquares
 
 /-!
 # Integer points in Euclidean balls
@@ -39,20 +41,31 @@ coefficients.
 
 ## Main results
 
+* `TauCeti.tsum_add_smul_latticePoint`: shifting by a lattice vector preserves the sum over
+  lattice translates.
+* `TauCeti.latticePoint_injective`: distinct integer vectors have distinct lattice points.
 * `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
 * `TauCeti.tendsto_inv_smul_latticePoint_floor`: as `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of
   the cells of side `R⁻¹` containing `x` tend to `x`.
+* `TauCeti.norm_smul_latticePoint_floor_sub_le`: the corner `ε ⌊ε⁻¹ ξ⌋` of the cell of side
+  `ε > 0` containing `ξ` lies within `√n ε` of `ξ`.
+* `TauCeti.abs_inv_smul_latticePoint_le_one_iff_mem_Icc`: for `L > 0`, the rescaled lattice points
+  `L⁻¹ • latticePoint x` in the cube `[-1, 1]ⁿ` are those of the integer points `x` of the box of
+  radius `⌊L⌋`.
 * `TauCeti.injective_of_norm_latticePoint_eq_two_pow`: integer points whose lattice points have
   the norms `2^j` are distinct.
 * `TauCeti.norm_le_norm_latticePoint` and `TauCeti.norm_latticePoint_le`: the supremum norm of
   `j : ι → ℤ` is at most the Euclidean norm of its lattice point, which is at most `card ι` times
   the supremum norm.
 * `TauCeti.finite_setOf_norm_latticePoint_le`: a closed ball contains finitely many lattice
-  points.
+  points, so a family on `ι → ℤ` that vanishes outside a ball is summable
+  (`TauCeti.summable_of_forall_lt_norm_latticePoint`).
 * `TauCeti.card_le_of_forall_norm_latticePoint_le`: the bound `(e (1 + √π R / √n))ⁿ`.
 * `TauCeti.exists_finset_le_card_and_forall_norm_latticePoint_mem`: conversely, for
   `R ≥ 8 √n` the annulus `3R/4 ≤ ‖latticePoint p‖ ≤ R` contains at least `(R / (8 √n))ⁿ` lattice
   points.
+* `LinearIsometry.exists_perm_units_of_forall_latticePoint`: a linear isometry of `ℝⁿ` that maps
+  integer points to integer points is a signed permutation of the coordinates.
 * `EuclideanSpace.eight_mul_norm_sub_latticePoint_round_sq_le_sum_one_sub_cos`: the distance to
   the rounded integer point through `∑ k, (1 - cos (2π x k))`.
 
@@ -76,8 +89,35 @@ noncomputable def latticePoint {ι : Type*} (j : ι → ℤ) : EuclideanSpace �
 theorem latticePoint_apply {ι : Type*} (j : ι → ℤ) (i : ι) : latticePoint j i = j i :=
   (rfl)
 
+/-- The coordinate vector of a lattice point is its integer vector cast to `ℝ`. -/
+@[simp]
+theorem ofLp_latticePoint {ι : Type*} (j : ι → ℤ) :
+    WithLp.ofLp (latticePoint j) = fun i ↦ (j i : ℝ) :=
+  (rfl)
+
+/-- The lattice point of `j + k` is the sum of the lattice points of `j` and `k`. -/
+theorem latticePoint_add {ι : Type*} (j k : ι → ℤ) :
+    latticePoint (j + k) = latticePoint j + latticePoint k := by
+  ext i
+  simp
+
+/-- Shifting the base point by a lattice vector permutes the terms of the sum over translates. -/
+theorem tsum_add_smul_latticePoint {ι : Type*} {c : ℝ} {α : Type*}
+    [AddCommMonoid α] [TopologicalSpace α]
+    (φ : EuclideanSpace ℝ ι → α) (ω : EuclideanSpace ℝ ι) (k : ι → ℤ) :
+    ∑' j, φ (ω + c • latticePoint k + c • latticePoint j) =
+      ∑' j, φ (ω + c • latticePoint j) := by
+  simp only [add_assoc, ← smul_add, ← latticePoint_add]
+  exact (Equiv.addLeft k).tsum_eq fun j ↦ φ (ω + c • latticePoint j)
+
 theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
     latticePoint (j - j') = latticePoint j - latticePoint j' := by
+  ext i
+  simp
+
+/-- The lattice point of the zero integer vector is the origin. -/
+@[simp]
+theorem latticePoint_zero {ι : Type*} : latticePoint (0 : ι → ℤ) = 0 := by
   ext i
   simp
 
@@ -85,6 +125,15 @@ theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
 theorem latticePoint_neg {ι : Type*} (j : ι → ℤ) : latticePoint (-j) = -latticePoint j := by
   ext i
   simp
+
+/-- Distinct integer vectors have distinct lattice points. -/
+theorem latticePoint_injective {ι : Type*} : Function.Injective (latticePoint (ι := ι)) :=
+  fun _ _ h ↦ funext fun i ↦ by simpa using congrArg (· i) h
+
+/-- A lattice point is the origin only for the zero integer vector. -/
+@[simp]
+theorem latticePoint_eq_zero_iff {ι : Type*} {j : ι → ℤ} : latticePoint j = 0 ↔ j = 0 :=
+  latticePoint_injective.eq_iff' latticePoint_zero
 
 /-- The lattice point of the integer vector `m eᵢ` is the vector `m eᵢ` of `EuclideanSpace ℝ ι`. -/
 @[simp]
@@ -135,6 +184,38 @@ theorem tendsto_inv_smul_latticePoint_floor {ι α : Type*} {l : Filter α} {R :
   simp [latticePoint_apply]
 
 variable {ι : Type*} [Fintype ι]
+
+/-- For `L > 0`, the rescaled lattice point `L⁻¹ • latticePoint x` lies in the cube `[-1, 1]ⁿ`
+exactly when `x` lies in the box `[-⌊L⌋, ⌊L⌋]ⁿ` of integer vectors. -/
+theorem abs_inv_smul_latticePoint_le_one_iff_mem_Icc [DecidableEq ι] {L : ℝ} (hL : 0 < L)
+    {x : ι → ℤ} :
+    (∀ i, |(L⁻¹ • latticePoint x) i| ≤ 1) ↔ x ∈ Icc (-(⌊L⌋₊ : ι → ℤ)) ⌊L⌋₊ := by
+  rw [mem_Icc_neg_iff_forall_abs_le]
+  refine forall_congr' fun i ↦ ?_
+  have hscale : |(L⁻¹ • latticePoint x) i| ≤ 1 ↔ |(x i : ℝ)| ≤ L := by
+    simp [abs_mul, abs_of_pos hL, inv_mul_le_one₀ hL]
+  rw [hscale, Pi.natCast_apply, Int.natCast_floor_eq_floor hL.le, Int.le_floor, Int.cast_abs]
+
+/-- The corner `ε ⌊ε⁻¹ ξ⌋` of the lattice cell containing `ξ` at mesh `ε > 0` lies within `√n ε` of
+`ξ`, where `n` is the cardinality of `ι`. -/
+theorem norm_smul_latticePoint_floor_sub_le {ε : ℝ} (hε : 0 < ε) (ξ : EuclideanSpace ℝ ι) :
+    ‖ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ‖ ≤ √(Fintype.card ι) * ε := by
+  have hcoord (i : ι) : ‖(ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ) i‖ ^ 2 ≤ ε ^ 2 := by
+    have hξ : ε * (ε⁻¹ * ξ i) = ξ i := by field_simp
+    have h₁ := mul_le_mul_of_nonneg_left (Int.floor_le (ε⁻¹ * ξ i)) hε.le
+    have h₂ := mul_lt_mul_of_pos_left (Int.lt_floor_add_one (ε⁻¹ * ξ i)) hε
+    rw [hξ] at h₁
+    rw [mul_add, hξ, mul_one] at h₂
+    simp only [PiLp.sub_apply, PiLp.smul_apply, latticePoint_apply, smul_eq_mul,
+      Real.norm_eq_abs, sq_abs]
+    nlinarith
+  calc ‖ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ‖
+      ≤ √(Fintype.card ι * ε ^ 2) := by
+        rw [EuclideanSpace.norm_eq]
+        refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun i _ ↦ hcoord i).trans ?_)
+        simp
+    _ = √(Fintype.card ι) * ε := by
+        rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hε.le]
 
 /-- The supremum norm of an integer vector is at most the Euclidean norm of its lattice point. -/
 theorem norm_le_norm_latticePoint (j : ι → ℤ) : ‖j‖ ≤ ‖latticePoint j‖ :=
@@ -187,6 +268,13 @@ theorem finite_setOf_norm_latticePoint_le (R : ℝ) :
     {p : ι → ℤ | ‖latticePoint p‖ ≤ R}.Finite :=
   (Set.Finite.pi' fun _ ↦ (Icc (-(⌈R⌉₊ : ℤ)) ⌈R⌉₊).finite_toSet).subset
     fun _ hp i ↦ mem_Icc_of_norm_latticePoint_le hp i
+
+/-- A family indexed by the integer vectors that vanishes at the lattice points outside a ball about
+the origin is summable, since only finitely many of its terms are nonzero. -/
+theorem summable_of_forall_lt_norm_latticePoint {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    {c : (ι → ℤ) → M} {R : ℝ} (hc : ∀ p, R < ‖latticePoint p‖ → c p = 0) : Summable c :=
+  summable_of_hasFiniteSupport <| (finite_setOf_norm_latticePoint_le R).subset fun p hp ↦
+    not_lt.1 fun h ↦ hp (hc p h)
 
 /-- A finite set of lattice points of the closed ball of radius `R ≥ 0` about the origin of
 `EuclideanSpace ℝ ι` has at most `(e (1 + √π R / √n))ⁿ` elements, where `n` is the cardinality
@@ -295,5 +383,45 @@ theorem exists_finset_le_card_and_forall_norm_latticePoint_mem [Nonempty ι] {R 
         _ = R ^ 2 := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hKt]
     rw [hnorm]
     exact ⟨Real.le_sqrt_of_sq_le hlo, Real.sqrt_le_iff.2 ⟨hR0, hhi⟩⟩
+
+/-- **Linear isometries preserving the integer points.** A linear isometry of `ℝⁿ` that maps
+integer points to integer points is a signed permutation of the coordinates. -/
+theorem _root_.LinearIsometry.exists_perm_units_of_forall_latticePoint
+    (g : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι)
+    (hg : ∀ x : ι → ℤ, ∃ y : ι → ℤ, g (latticePoint x) = latticePoint y) :
+    ∃ (σ : Equiv.Perm ι) (ε : ι → ℤˣ), ∀ y i, g y i = ((ε i : ℤ) : ℝ) * y (σ i) := by
+  classical
+  -- The image of each basis vector is an integer point of norm `1`, hence `±` a basis vector.
+  have h (i : ι) : ∃ (j : ι) (u : ℤˣ), g (EuclideanSpace.single i 1) =
+      EuclideanSpace.single j ((u : ℤ) : ℝ) := by
+    obtain ⟨y, hy⟩ := hg (Pi.single i 1)
+    have hnorm : ‖latticePoint y‖ = 1 := by simp [← hy]
+    have hsum : ∑ j, y j ^ 2 = 1 := by
+      rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one] at hnorm
+      exact_mod_cast (by simpa using hnorm : ∑ j, (y j : ℝ) ^ 2 = 1)
+    rw [latticePoint_single, Int.cast_one] at hy
+    obtain ⟨j, rfl | rfl⟩ := sum_sq_eq_one_iff.mp hsum
+    · exact ⟨j, 1, by simpa using hy⟩
+    · refine ⟨j, -1, ?_⟩
+      rw [hy, ← Pi.single_neg, latticePoint_single]
+      simp
+  choose τ u hτ using h
+  have hinj : Function.Injective τ := fun i j hij ↦ by
+    by_contra hne
+    have h0 := g.inner_map_map (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+    rw [hτ, hτ, hij] at h0
+    simp [EuclideanSpace.inner_single_left, hne] at h0
+  let e : Equiv.Perm ι := Equiv.ofBijective τ (Finite.injective_iff_bijective.mp hinj)
+  refine ⟨e.symm, fun i ↦ u (e.symm i), fun y i ↦ ?_⟩
+  obtain ⟨j, rfl⟩ := e.surjective i
+  have hy : y = ∑ k, y k • EuclideanSpace.single k (1 : ℝ) := by
+    ext l
+    simp [Pi.single_apply]
+  conv_lhs => rw [hy]
+  rw [map_sum, WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single j]
+  · simp [hτ, e, mul_comm]
+  · intro k _ hk
+    simp [hτ, e, hinj.eq_iff, hk.symm]
+  · simp
 
 end TauCeti

@@ -55,8 +55,9 @@ inductive RealRelationRel : ℕ → Type
 def realRelationLanguage : Language := ⟨fun _ => Empty, RealRelationRel⟩
   deriving IsRelational
 
-instance : Uncountable (realRelationLanguage.Relations 2) :=
-  (show Function.Injective (RealRelationRel.rel : ℝ → realRelationLanguage.Relations 2) from
+instance : Uncountable (Σ n, realRelationLanguage.Relations (n + 2)) :=
+  (show Function.Injective fun r : ℝ =>
+      (⟨0, RealRelationRel.rel r⟩ : Σ n, realRelationLanguage.Relations (n + 2)) from
     fun _ _ h => by cases h; rfl).uncountable
 
 -- Isomorphism of configurations of uncountably many unary predicates is back-and-forth

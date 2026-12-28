@@ -80,6 +80,26 @@ lemma homAsOverEquiv_apply (T : Over S) (f : T ⟶ 𝔸(n; S).asOver S) (i : n) 
     homAsOverEquiv T f i = f.left.appTop (coord S i) :=
   (rfl)
 
+/-- The coordinates of a map to an affine space indexed by a lifted type. -/
+def homAsOverULiftEquiv {ι : Type} (T : Over S) :
+    (T ⟶ 𝔸(ULift.{u} ι; S).asOver S) ≃ (ι → Γ(T.left, ⊤)) :=
+  (homAsOverEquiv T).trans (Equiv.arrowCongr Equiv.ulift (Equiv.refl _))
+
+/-- Each unlifted index records the pullback of its lifted coordinate. -/
+@[simp]
+lemma homAsOverULiftEquiv_apply {ι : Type} (T : Over S)
+    (f : T ⟶ 𝔸(ULift.{u} ι; S).asOver S) (i : ι) :
+    homAsOverULiftEquiv T f i = f.left.appTop (coord S (ULift.up i)) :=
+  homAsOverEquiv_apply T f (ULift.up i)
+
+/-- The inverse constructs the affine-space point from an `ι`-indexed tuple by reindexing
+along `ULift.down`. -/
+@[simp]
+lemma homAsOverULiftEquiv_symm_apply_left {ι : Type} (T : Over S)
+    (v : ι → Γ(T.left, ⊤)) :
+    ((homAsOverULiftEquiv T).symm v).left = homOfVector T.hom (fun i ↦ v i.down) :=
+  (rfl)
+
 /-- The point of affine space of a tuple of functions `v` is `homOfVector T.hom v`. -/
 @[simp]
 lemma homAsOverEquiv_symm_apply_left (T : Over S) (v : n → Γ(T.left, ⊤)) :

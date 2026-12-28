@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -35,6 +36,18 @@ characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`). 
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
 `algebraMap A Q a * algebraMap B Q b`.
+
+The algebra `A ⊗[R] B` is the tensor product of `A` and `B` through the products
+`(a ⊗ 1) * (1 ⊗ b)`, in the sense of Mathlib's `IsTensorProduct`
+(`TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`).
+
+The ring homomorphism `a ↦ a ⊗ₜ 1` has three forms in Mathlib. The lemmas
+`TauCeti.Algebra.TensorProduct.toRingHom_includeLeft` and
+`TauCeti.Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom` rewrite the underlying ring
+homomorphism of `includeLeft` and the structure map of `A ⊗[R] B` over `A` to
+`includeLeftRingHom`. If `R → A` is surjective, a map which is an `R`-algebra homomorphism on the
+tensors `1 ⊗ b` fixes the image of this structure map
+(`Algebra.TensorProduct.apply_algebraMap_of_one_tmul`).
 -/
 
 public section
@@ -146,6 +159,17 @@ theorem subsingleton_of_natCast_eq_zero {R A B : Type*} [CommSemiring R] [Semiri
     simpa [Algebra.TensorProduct.natCast_def, h0, one_def] using
       natCast_mul_tmul_natCast_inv (R := R) (B := B) hp (1 : A)
 
+/-- Let `R → A` be surjective. A map `A ⊗[R] B → A ⊗[R] C` which is given by an `R`-algebra
+homomorphism `f` on the tensors `1 ⊗ b` fixes the coefficients in `A`. -/
+theorem apply_algebraMap_of_one_tmul {R A B C F : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Semiring C] [Algebra R A] [Algebra R B] [Algebra R C] [FunLike F B C]
+    [AlgHomClass F R B C] (hA : Function.Surjective (algebraMap R A)) {e : A ⊗[R] B → A ⊗[R] C}
+    {f : F} (he : ∀ b, e ((1 : A) ⊗ₜ[R] b) = 1 ⊗ₜ[R] f b) (a : A) :
+    e (algebraMap A (A ⊗[R] B) a) = algebraMap A (A ⊗[R] C) a := by
+  obtain ⟨r, rfl⟩ := hA a
+  rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, algebraMap_apply',
+    algebraMap_apply', he, AlgHomClass.commutes]
+
 end Algebra.TensorProduct
 
 namespace TauCeti
@@ -176,3 +200,32 @@ theorem algebraMap_tensorProduct_tmul {R A B Q : Type*} [CommSemiring R] [CommSe
 end RightAlgebra
 
 end TauCeti
+
+namespace TauCeti.Algebra.TensorProduct
+
+/-- The tensor product `A ⊗[R] B` of two `R`-algebras is the tensor product of `A` and `B`
+through the products `(a ⊗ 1) * (1 ⊗ b)`. -/
+theorem isTensorProduct_mul_includeLeft_includeRight (R A B : Type*) [CommSemiring R]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] :
+    IsTensorProduct ((LinearMap.mul R (A ⊗[R] B)).compl₁₂
+      (_root_.Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B).toLinearMap
+      (_root_.Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B).toLinearMap) :=
+  .of_equiv (.refl R _) fun a b ↦ by simp
+
+/-- The ring homomorphism underlying the algebra homomorphism `includeLeft` is
+`includeLeftRingHom`. -/
+theorem toRingHom_includeLeft {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] [Algebra S A] [SMulCommClass R S A] :
+    ((_root_.Algebra.TensorProduct.includeLeft : A →ₐ[S] A ⊗[R] B) : A →+* A ⊗[R] B) =
+      _root_.Algebra.TensorProduct.includeLeftRingHom :=
+  RingHom.ext fun a ↦ by
+    rw [RingHom.coe_coe, _root_.Algebra.TensorProduct.includeLeft_apply,
+      _root_.Algebra.TensorProduct.includeLeftRingHom_apply]
+
+/-- The structure map of `A ⊗[R] B` as an `A`-algebra is `includeLeftRingHom`. -/
+theorem algebraMap_eq_includeLeftRingHom {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] :
+    algebraMap A (A ⊗[R] B) = _root_.Algebra.TensorProduct.includeLeftRingHom := by
+  rw [_root_.Algebra.TensorProduct.algebraMap_def, _root_.Algebra.algebraMap_self, RingHom.comp_id]
+
+end TauCeti.Algebra.TensorProduct

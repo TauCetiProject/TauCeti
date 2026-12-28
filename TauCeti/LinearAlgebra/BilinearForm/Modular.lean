@@ -374,6 +374,13 @@ theorem _root_.Module.Basis.isModular_of_isUnit_det {ι : Type*} [Fintype ι] [D
     simpa [LinearMap.toMatrix₂_apply] using congrFun (congrFun hCG i) j
   simp [LinearMap.toMatrix₂_apply, hC, hG]
 
+/-- **A rank-one form is modular.** The form `⟨a * u⟩` on `R¹`, with `u` a unit, is
+`a`-modular. -/
+theorem isModular_toBilin'_mul {u : R} (hu : IsUnit u) :
+    (Matrix.toBilin' !![a * u]).IsModular a :=
+  (Pi.basisFun R (Fin 1)).isModular_of_isUnit_det (G := !![u])
+    (fun i j ↦ by fin_cases i; fin_cases j; simp [Matrix.toBilin'_apply']) (by simpa using hu)
+
 /-- **A Gram block of unit determinant spans a modular submodule.** If the Gram matrix of a finite
 family `v` is `a` times a matrix of unit determinant, with `a` a non-zero-divisor, then the
 restriction of `B` to the span of `v` is `a`-modular. -/

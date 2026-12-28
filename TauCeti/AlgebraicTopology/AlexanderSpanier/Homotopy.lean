@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialObject.ChainHomotopy
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
@@ -80,7 +80,7 @@ where closedness of `A` enters.
 The simplicial homotopy between the pullbacks along `f` and `g`, and the local tactic
 `prism_tuple_ext` that checks its simplicial identities case by case, are adapted from
 `CategoryTheory.Arrow.mapCechNerveHomotopy` and its local tactic `cech_nerve_homotopy_ext` in
-`TauCeti.AlgebraicTopology.CechNerve`.
+`TauCeti.AlgebraicTopology.CechNerve.Basic`.
 
 Let `F` be a homotopy from `f₀` to `f₁` and fix a cocycle `φ` on `Y`. Its coboundary is locally
 zero, so each point of `Y` has a neighbourhood on whose tuples `δ φ` vanishes. By continuity of

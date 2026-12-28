@@ -165,7 +165,7 @@ def productHorizontalEquiv (I : ModelWithCorners ℝ E H) (p : ℝ × M) :
   have h : productHorizontal I p = S.comap e.toLinearMap := by
     ext v
     rw [mem_productHorizontal_iff, Submodule.mem_comap]
-    simp only [S, Submodule.snd, Submodule.comap_bot, LinearMap.mem_ker, LinearMap.fst_apply]
+    simp only [S, Submodule.snd, LinearMap.mem_ker, LinearMap.fst_apply]
     -- The tangent product equivalence acts as the identity on the underlying model product.
     rfl
   exact ((LinearEquiv.ofEq _ _ h).trans (e.ofSubmodule' S)).trans

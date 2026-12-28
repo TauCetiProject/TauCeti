@@ -33,6 +33,8 @@ scheme is its local ring.
 
 ## Main definitions and results
 
+* `Ideal.ResidueField.exists_mul_algebraMap_eq`: every element of `κ(P)` is a fraction `x / y` of
+  elements of `R` with `y ∉ P`.
 * `Ideal.ResidueField.map_comp_map`: the residue field maps of `f` and `g` compose to that of
   `g ∘ f`.
 * `Ideal.ResidueField.map_bijective_of_comap`: if an `R`-algebra retraction `τ : S →ₐ[R] R` pulls a
@@ -49,11 +51,23 @@ scheme is its local ring.
   `κ(𝔪_R) → κ(𝔮)` surjective is the kernel of an `R`-algebra map `S →ₐ[R] ResidueField R`.
 * `Ideal.bijective_algebraMap_residueField_of_mem_minimalPrimes`: at a minimal prime `p` with
   `R_p` reduced, for instance a minimal prime of a reduced ring, `R_p → κ(p)` is bijective.
+* `Ideal.map_algebraMap_residueField_eq_top_iff`: an ideal `I` extends to the unit ideal of `κ(p)`
+  iff `I ⊄ p`.
 -/
 
 public section
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+
+/-- Every element `z` of the residue field `κ(P)` at a prime ideal `P` is a fraction `x / y` of
+elements of `R` with `y ∉ P`. -/
+theorem Ideal.ResidueField.exists_mul_algebraMap_eq (P : Ideal R) [P.IsPrime] (z : P.ResidueField) :
+    ∃ x, ∃ y ∉ P, z * algebraMap R P.ResidueField y = algebraMap R P.ResidueField x := by
+  obtain ⟨⟨x, y, hy⟩, hxy⟩ := IsLocalization.surj (nonZeroDivisors (R ⧸ P)) z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨x, y, fun h ↦ nonZeroDivisors.ne_zero hy (Ideal.Quotient.eq_zero_iff_mem.mpr h),
+    by simpa only [Ideal.algebraMap_quotient_residueField_mk] using hxy⟩
 
 /-- The residue field maps `κ(P) → κ(Q)` along `f` and `κ(Q) → κ(Q')` along `g` compose to the
 residue field map `κ(P) → κ(Q')` along `g ∘ f`. -/
@@ -214,3 +228,12 @@ theorem Ideal.bijective_algebraMap_residueField_of_mem_minimalPrimes (p : Ideal 
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, IsLocalRing.residue_surjective⟩
   rw [IsLocalRing.residue_eq_zero_iff, hm] at hx
   exact Ideal.mem_bot.mp hx
+
+/-- The extension of an ideal `I` to the residue field `κ(p)` of a prime `p` is the unit ideal iff
+`I` is not contained in `p`. -/
+theorem Ideal.map_algebraMap_residueField_eq_top_iff (I p : Ideal R) [p.IsPrime] :
+    I.map (algebraMap R p.ResidueField) = ⊤ ↔ ¬ I ≤ p := by
+  have h := Ideal.map_eq_bot_iff_le_ker (I := I) (algebraMap R p.ResidueField)
+  rw [Ideal.ker_algebraMap_residueField] at h
+  rw [← h]
+  rcases Ideal.eq_bot_or_top (I.map (algebraMap R p.ResidueField)) with h' | h' <;> simp [h']

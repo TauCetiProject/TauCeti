@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Unramified
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Etale
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Equalizer
 
 /-!
 # Torsion points of an elliptic curve agree on an open and closed subscheme
@@ -18,10 +19,11 @@ Let `E` be an elliptic curve over a scheme `S` and `n` an integer invertible in 
 field of `S`. Two points `x y : Z ⟶ E` with values in some `Z` over `S`, both killed by
 multiplication by `n`, agree on an open and closed subscheme of `Z`. The equalizer of `x` and `y`
 is closed in `Z` because `E` is separated over `S` (Mathlib's
-`isClosedImmersion_equalizer_ι_left`). It is open because `x` and `y` factor through the torsion
-scheme `E[n]`, which is formally unramified and locally of finite type over `S`
-(`EllipticCurveGeom.formallyUnramified_torsion_hom`), and the equalizer of two morphisms into
-such a scheme is open (`isOpenImmersion_equalizer_ι_left`).
+`isClosedImmersion_equalizer_ι_left`). It is open because multiplication by `n` on `E` is étale
+(`EllipticCurveGeom.etale_mulBy_left_of_forall_intCast_ne_zero`), by the statements for group
+schemes with unramified multiplication by `n`
+(`TauCeti.GroupScheme.isOpenImmersion_equalizer_ι_left_of_zpow_eq_one` and
+`TauCeti.GroupScheme.isClopen_range_equalizer_ι_left_of_zpow_eq_one`).
 
 Applied to `[d]x` and the zero point, this makes each condition `[d]x = 0` open and closed
 inside the closed locus where `[n]x = 0`. So the locus where a point is killed by `n`, and at no
@@ -38,6 +40,9 @@ is not an open immersion, as the local ring of `E[p]` at the origin is not a fie
   point and the zero point is the set where the point meets the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one`:
   two points killed by `n` agree on an open subscheme.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_opens_ι_comp_left_eq_of_mulBy_eq_one`:
+  two sections killed by `n` with the same base change along `f : S' ⟶ S` agree near every point of
+  the image of `f`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isClopen_range_equalizer_ι_left_of_mulBy_eq_one`:
   the set where they agree is open and closed.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOpenImmersion_equalizer_ι_comp_mulBy_left`: for
@@ -50,7 +55,7 @@ is not an open immersion, as the local ring of `E[p]` at the origin is not a fie
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry MonObj
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry MonObj
 
 universe u
 
@@ -73,18 +78,28 @@ theorem isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one
     (hn : ∀ s : S, (n : S.residueField s) ≠ 0) {x y : Z ⟶ Over.mk E.structureMap}
     (hx : x ≫ E.mulBy n = 1) (hy : y ≫ E.mulBy n = 1) :
     IsOpenImmersion (equalizer.ι x y).left := by
-  have := E.formallyUnramified_torsion_hom hn
-  obtain ⟨x, rfl⟩ := (exists_comp_torsionι_iff x).mpr hx
-  obtain ⟨y, rfl⟩ := (exists_comp_torsionι_iff y).mpr hy
-  -- As `E[n] ⟶ E` is a monomorphism, the equalizer of the two points of `E` is the equalizer of
-  -- the two points of `E[n]`, which is open since `E[n]` is unramified over `S`.
-  let e := (isEqualizerCompMono (equalizerIsEqualizer x y) (E.torsionι n)).conePointUniqueUpToIso
-    (equalizerIsEqualizer (x ≫ E.torsionι n) (y ≫ E.torsionι n))
-  have he : e.hom ≫ equalizer.ι (x ≫ E.torsionι n) (y ≫ E.torsionι n) = equalizer.ι x y :=
-    IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
-  rw [← MorphismProperty.cancel_left_of_respectsIso @IsOpenImmersion e.hom.left,
-    ← Over.comp_left, he]
-  infer_instance
+  have : Etale (𝟙 (Over.mk E.structureMap) ^ n).left :=
+    E.mulBy_eq_zpow n ▸ E.etale_mulBy_left_of_forall_intCast_ne_zero hn
+  rw [comp_mulBy] at hx hy
+  exact GroupScheme.isOpenImmersion_equalizer_ι_left_of_zpow_eq_one hx hy
+
+/-- **Torsion sections which agree after a base change agree nearby.** Let the integer `n` be
+invertible in every residue field of `S`, and let `x` and `y` be `S`-points of `E` killed by
+multiplication by `n`. If `x` and `y` have the same base change along `f : S' ⟶ S`, for instance
+along a geometric point of `S`, then they agree on an open neighbourhood of every point
+`s` in the image of `f`. -/
+theorem exists_opens_ι_comp_left_eq_of_mulBy_eq_one
+    (hn : ∀ s : S, (n : S.residueField s) ≠ 0) {x y : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hx : x ≫ E.mulBy n = 1) (hy : y ≫ E.mulBy n = 1) {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
+    {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S} (hg : IsPullback g E'.structureMap E.structureMap f)
+    (h0 : E'.zero ≫ g = f ≫ E.zero) (h : pointsPullback hg h0 x = pointsPullback hg h0 y)
+    {s : S} {s' : S'} (hs : f s' = s) : ∃ U : S.Opens, s ∈ U ∧ U.ι ≫ x.left = U.ι ≫ y.left := by
+  subst hs
+  have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one hn hx hy
+  refine exists_opens_ι_comp_left_eq x y ((range_equalizer_ι_left_of_section x y).ge ?_)
+  have h' : f ≫ x.left = f ≫ y.left := by
+    rw [← pointsPullback_left_comp hg h0, h, pointsPullback_left_comp]
+  simpa using congr($h' s')
 
 /-- **Torsion points agree on an open and closed set.** If the integer `n` is invertible in every
 residue field of `S`, the set of points of `Z` over which two points of `E` with values in `Z`,
@@ -93,11 +108,12 @@ theorem isClopen_range_equalizer_ι_left_of_mulBy_eq_one
     (hn : ∀ s : S, (n : S.residueField s) ≠ 0) {x y : Z ⟶ Over.mk E.structureMap}
     (hx : x ≫ E.mulBy n = 1) (hy : y ≫ E.mulBy n = 1) :
     IsClopen (Set.range (equalizer.ι x y).left) := by
-  have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one hn hx hy
+  have : Etale (𝟙 (Over.mk E.structureMap) ^ n).left :=
+    E.mulBy_eq_zpow n ▸ E.etale_mulBy_left_of_forall_intCast_ne_zero hn
   -- instance search does not unfold `(Over.mk E.structureMap).hom` to `E.structureMap`
   have : IsSeparated (Over.mk E.structureMap).hom := inferInstanceAs (IsSeparated E.structureMap)
-  exact ⟨(equalizer.ι x y).left.isClosedEmbedding.isClosed_range,
-    (equalizer.ι x y).left.isOpenEmbedding.isOpen_range⟩
+  rw [comp_mulBy] at hx hy
+  exact GroupScheme.isClopen_range_equalizer_ι_left_of_zpow_eq_one hx hy
 
 /-- **The killed-by-`d` locus is open in the killed-by-`n` locus.** Let `x` be any point of `E`
 with values in `Z`, and let the integer `n` be invertible in every residue field of `S`. Inside

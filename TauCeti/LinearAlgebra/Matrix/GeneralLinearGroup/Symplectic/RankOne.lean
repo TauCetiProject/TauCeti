@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
+public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
@@ -25,8 +27,6 @@ inside `GL(2, R)`.
 * `TauCeti.JFin_one_eq`: the alternating form `JFin 1` written out.
 * `TauCeti.commute_JFin_one_iff`: the matrices commuting with `JFin 1` are those of the form
   `!![a, -b; b, a]`.
-* `TauCeti.submatrix_mul_JFin_mul_transpose`: reindexing `M J Mᵀ` along `finSumFinEquiv` gives the
-  same product with Mathlib's `Matrix.J`.
 * `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
   `M J Mᵀ = det(M) J`.
 * `Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin`: `SL(2, R)` lies in `Sp(2, R)`.
@@ -35,6 +35,8 @@ inside `GL(2, R)`.
   `SL(2, R)`, via `Matrix.SpecialLinearGroup.toGLKerEquiv`.
 * `TauCeti.GLSymplectic.det_one_sub_eq_two_sub_trace`: a symplectic `2 × 2` matrix `A`, indexed by
   `ι ⊕ ι` for a one-element type `ι`, satisfies `det (1 - A) = 2 - trace A`.
+* `TauCeti.GLSymplecticFin.finrank_fixedSubmodule_eq_one_of_isUnipotent`: a nonidentity
+  unipotent symplectic matrix over a field fixes exactly one line.
 -/
 
 public section
@@ -68,28 +70,13 @@ section JFin
 
 variable {R}
 
-/-- Reindexing `M J Mᵀ` along `finSumFinEquiv` gives the same product for the reindexed `M` and
-Mathlib's `Matrix.J`. -/
-theorem submatrix_mul_JFin_mul_transpose {m : ℕ} (M : Matrix (Fin (m + m)) (Fin (m + m)) R) :
-    (M * JFin m R * Mᵀ).submatrix finSumFinEquiv finSumFinEquiv =
-      M.submatrix finSumFinEquiv finSumFinEquiv * J (Fin m) R *
-        Mᵀ.submatrix finSumFinEquiv finSumFinEquiv := by
-  rw [← JFin_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
-
 /-- A `2 × 2` matrix scales the transported alternating form by its determinant:
-`M J Mᵀ = det(M) J`. This is `Matrix.transpose_mul_J_mul_eq_det_smul` read through the
-reindexing. -/
+`M J Mᵀ = det(M) J`. This is `Matrix.mul_J_submatrix_mul_transpose_eq_det_smul` for the
+index equivalence `finSumFinEquiv.symm`. -/
 theorem _root_.Matrix.mul_JFin_one_mul_transpose_eq_det_smul
     (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
     M * JFin 1 R * Mᵀ = M.det • JFin 1 R := by
-  -- Apply the `Fin 1 ⊕ Fin 1` statement to `Mᵀ` read in those coordinates, then compare both
-  -- sides after reindexing along `finSumFinEquiv`.
-  apply (reindex finSumFinEquiv.symm finSumFinEquiv.symm).injective
-  have h := transpose_mul_J_mul_eq_det_smul (Mᵀ.submatrix finSumFinEquiv finSumFinEquiv)
-  rw [transpose_submatrix, transpose_transpose, det_submatrix_equiv_self, det_transpose] at h
-  rw [reindex_apply, reindex_apply, Equiv.symm_symm, submatrix_mul_JFin_mul_transpose, h,
-    ← JFin_submatrix]
-  exact (congrFun₂ (submatrix_smul M.det (JFin 1 R)) _ _).symm
+  rw [JFin_eq_submatrix, mul_J_submatrix_mul_transpose_eq_det_smul]
 
 end JFin
 
@@ -163,3 +150,36 @@ theorem GLSymplectic.det_one_sub_eq_two_sub_trace {ι : Type*} [Fintype ι] [Dec
       (GLSymplectic.mem_iff_mem_symplecticGroup.1 A.property)]), trace_reindex_self]
 
 end TauCeti
+
+namespace TauCeti.GLSymplecticFin
+
+open Function Module Subgroup Matrix.GeneralLinearGroup
+
+variable {K : Type*} [Field K]
+
+/-- A nonidentity unipotent in a symplectic plane fixes exactly one line. -/
+theorem finrank_fixedSubmodule_eq_one_of_isUnipotent {g : GLSymplecticFin 1 K}
+    (hu : (toLin g.val).IsUnipotent) (hg : g ≠ 1) :
+    finrank K (toLin g.val : End K (Fin (1 + 1) → K)).fixedSubmodule = 1 := by
+  let T : End K (Fin (1 + 1) → K) := toLin g.val
+  have htop : T.fixedSubmodule ≠ ⊤ := by
+    intro ht
+    apply hg
+    apply Subtype.ext
+    apply toLin.injective
+    rw [Subgroup.coe_one, map_one]
+    exact Units.ext (LinearMap.fixedSubmodule_eq_top_iff.mp ht)
+  have hlt := Submodule.finrank_lt_finrank_of_lt (lt_top_iff_ne_top.mpr htop)
+  rw [finrank_top, finrank_pi, Fintype.card_fin] at hlt
+  refine le_antisymm (Nat.le_of_lt_succ hlt) (Submodule.one_le_finrank_iff.mpr ?_)
+  rw [LinearMap.GeneralLinearGroup.isUnipotent_def] at hu
+  obtain ⟨n, hn⟩ := hu
+  have hgen : T.HasGenEigenvalue 1 n := by
+    rw [End.hasGenEigenvalue_iff, End.genEigenspace_nat, one_smul]
+    dsimp only [T]
+    rw [hn, LinearMap.ker_zero]
+    exact top_ne_bot
+  have he := End.hasEigenvalue_iff.mp (End.hasEigenvalue_of_hasGenEigenvalue hgen)
+  rwa [Module.End.eigenspace_one_eq_fixedSubmodule] at he
+
+end TauCeti.GLSymplecticFin

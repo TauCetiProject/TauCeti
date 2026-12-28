@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
+public import TauCeti.KnotTheory.Grid.Mirror
 public import TauCeti.KnotTheory.Grid.Rotation
 
 /-!
@@ -798,6 +799,16 @@ theorem isKnot_rotate : G.rotate.IsKnot ↔ G.IsKnot := by
 @[simp]
 theorem isKnot_swapMarkings : G.swapMarkings.IsKnot ↔ G.IsKnot := by
   simp [IsKnot]
+
+/-- The reflection preserves the number of link components of a grid diagram. -/
+@[simp]
+theorem componentCount_mirror : G.mirror.componentCount = G.componentCount := by
+  rw [mirror_def, componentCount_relabelColumns]
+
+/-- The reflection of a grid diagram presents a knot exactly when the diagram does. -/
+@[simp]
+theorem isKnot_mirror : G.mirror.IsKnot ↔ G.IsKnot := by
+  rw [isKnot_def, isKnot_def, componentCount_mirror]
 
 end GridDiagram
 

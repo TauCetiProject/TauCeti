@@ -163,10 +163,9 @@ theorem exists_isBicollar_normalCollar
   intro hn ν u hu hu1
   obtain ⟨ε, hε, -, hemb⟩ := exists_isOpenEmbedding_normalExp_comp f hdim hP u hu hu1
   have hc : 0 < 2 * ε / Real.pi := by positivity
-  -- `s ↦ (2ε / π) arctan s` is the inverse of `tan` followed by a homothety
+  -- `s ↦ (2ε / π) arctan s` is the open embedding `arctan` followed by a homothety
   have harctan : IsOpenEmbedding (fun s : ℝ ↦ 2 * ε / Real.pi * Real.arctan s) :=
-    (Homeomorph.mulLeft₀ _ hc.ne').isOpenEmbedding.comp
-      (Real.tanPartialHomeomorph.symm.isOpenEmbedding rfl)
+    (Homeomorph.mulLeft₀ _ hc.ne').isOpenEmbedding.comp Real.isOpenEmbedding_arctan
   refine ⟨ε, hε, hemb (fun p : M × ℝ ↦ (p.1, 2 * ε / Real.pi * Real.arctan p.2))
     (IsOpenEmbedding.id.prodMap harctan) fun p ↦ ?_, fun x ↦ ?_⟩
   · rw [abs_mul, abs_of_pos hc]

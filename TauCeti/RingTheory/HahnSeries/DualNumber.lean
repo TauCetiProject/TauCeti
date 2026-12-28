@@ -34,6 +34,8 @@ coefficients in an arbitrary `A`-algebra `B` are in general not `B ⊗ A⸨t⸩`
 * `HahnSeries.fst_dualNumberEquiv`, `HahnSeries.snd_dualNumberEquiv`: the two components
   are the coefficientwise classical and infinitesimal parts.
 * `HahnSeries.coeff_dualNumberEquiv_symm`: the inverse pairs the coefficients.
+* `HahnSeries.dualNumberEquiv_symm_eps`, `HahnSeries.dualNumberEquiv_symm_comp_inlAlgHom`: the
+  inverse on `ε` and on series over `A`.
 * `HahnSeries.fstHom_comp_dualNumberEquiv`,
   `HahnSeries.mapAlgHom_fstHom_comp_dualNumberEquiv_symm`: the isomorphism and its inverse are
   compatible with the reductions `ε ↦ 0`.
@@ -110,6 +112,19 @@ theorem snd_dualNumberEquiv (x : A[ε]⟦Γ⟧) :
 theorem coeff_dualNumberEquiv_symm (x : A⟦Γ⟧[ε]) (g : Γ) :
     ((dualNumberEquiv R).symm x).coeff g = inl (x.fst.coeff g) + inr (x.snd.coeff g) :=
   coeff_ofDualNumberAlgHom R x g
+
+/-- The inverse isomorphism carries `ε` to the constant series `ε`. -/
+@[simp]
+theorem dualNumberEquiv_symm_eps :
+    (dualNumberEquiv R).symm (ε : A⟦Γ⟧[ε]) = single (0 : Γ) (ε : A[ε]) := by
+  ext g <;> by_cases hg : g = 0 <;> simp [hg, coeff_one]
+
+/-- The inverse isomorphism carries a series over `A` to the same series over `A[ε]`. -/
+@[simp]
+theorem dualNumberEquiv_symm_comp_inlAlgHom :
+    (dualNumberEquiv (Γ := Γ) (A := A) R).symm.toAlgHom.comp (inlAlgHom R A⟦Γ⟧ A⟦Γ⟧) =
+      mapAlgHom (Γ := Γ) (inlAlgHom R A A) := by
+  ext x g <;> simp
 
 /-- The coefficientwise classical part of the inverse image of a dual number is its classical
 part. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
+import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
@@ -135,17 +136,10 @@ private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
     (fun i => i.val.mem) (fun i => i.val.isStarProjection)
     (fun i j hij => le_iff.1 (Subtype.coe_le_coe.2 hij))
   -- The limit inherits `w * p = w` and `q * w = w` from the chain.
-  have hwp : w * p = w := by
-    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := .id ℂ H) (b := p)
-      fun i : c => by
-        rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def, i.val.mul_right]
-    rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def] at h
-    exact h.symm
-  have hqw : q * w = w := by
-    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := q) (b := .id ℂ H)
-      fun i : c => by
-        rw [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def, i.val.mul_left]
-    rwa [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def] at h
+  have hwp : w * p = w :=
+    ContinuousLinearMap.mul_eq_left_of_tendsto hlim fun i : c => i.val.mul_right
+  have hqw : q * w = w :=
+    ContinuousLinearMap.mul_eq_right_of_tendsto hlim fun i : c => i.val.mul_left
   exact ⟨⟨w, hwM, hw, hwp, hqw⟩, fun a ha => le_iff.2 (hwP ⟨a, ha⟩)⟩
 
 /-- There is a partial isometry `v ∈ M` with initial projection under `p` and final projection
@@ -233,8 +227,8 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
     obtain ⟨u, huM, hu, hue, huf⟩ := projectionEquivalent_iff.1 he'f'
     have huPI := ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hu
     have hu0 := eq_zero_of_maximal hp hq hv hvM hvp hqv hmax huPI.isStarProjection_star_mul_self
-      huM (huPI.mul_eq_self_of_star_mul_self_le hp₁ (hue ▸ he'p))
-      (huPI.mul_eq_self_of_mul_star_self_le hq₁ (huf ▸ hf'q))
+      huM (StarOrderedRing.mul_eq_self_of_star_mul_self_le (hue ▸ he'p) hp₁.isIdempotentElem.eq)
+      (StarOrderedRing.mul_eq_self_of_mul_star_self_le (huf ▸ hf'q) hq₁.isIdempotentElem.eq)
     exact he'0 (by rw [← hue, hu0, star_zero, zero_mul])
   -- The central projection `z = 1 - c(p₁)` kills `p₁`, and `1 - z = c(p₁)` kills `q₁`.
   have hc := M.isCentralProjection_centralSupport p₁

@@ -28,6 +28,10 @@ integrable:
   and, eventually, against `μᵢ`, then `∫ q(g) dμᵢ` converges to `∫ q(g) dμ`;
 * `integrable_eval_of_forall_integrable_pow` — the all-moments corollary: every polynomial is
   integrable along `g` when every power of `g` is;
+* `isFiniteMeasure_of_forall_integrable_pow` — over a nontrivial normed ring, the measure is then
+  finite, since the power of order `0` is the constant `1`;
+* `integrable_eval_of_degree_lt` — the finite-order corollary: a polynomial of degree less than
+  `N` is integrable along `g` when `gᵏ` is for every `k < N`;
 * `memLp_eval_of_forall_mem_support` — likewise, `ω ↦ q(g ω)` lies in `Lᵖ` as soon as `gᵏ` does
   for every `k` in the support of `q`;
 * `memLp_pow_of_forall_integrable_pow` and `memLp_eval_of_forall_integrable_pow` — over a normed
@@ -65,6 +69,12 @@ open scoped ENNReal Topology
 section NormedRing
 
 variable {Ω A : Type*} [NormedRing A] [MeasurableSpace Ω] {μ : Measure Ω} {g : Ω → A}
+
+/-- Over a nontrivial normed ring, a measure against which every power of `g` is integrable is
+finite: the power of order `0` is the constant `1`. -/
+theorem isFiniteMeasure_of_forall_integrable_pow [Nontrivial A]
+    (hmom : ∀ k : ℕ, Integrable (fun ω => g ω ^ k) μ) : IsFiniteMeasure μ :=
+  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hmom 0)
 
 /-- A polynomial over a normed ring, evaluated along `g`, is integrable as soon as `gᵏ` is
 integrable for every `k` in its support, being a finite linear combination of these powers. -/
@@ -118,6 +128,14 @@ theorem integrable_eval_of_forall_integrable_pow
     Integrable (fun ω => q.eval (g ω)) μ :=
   integrable_eval_of_forall_mem_support fun k _ => hmom k
 
+/-- A polynomial of degree less than `N` over a normed ring, evaluated along `g`, is integrable as
+soon as `gᵏ` is integrable for every `k < N`. -/
+theorem integrable_eval_of_degree_lt {N : ℕ}
+    (hmom : ∀ k < N, Integrable (fun ω => g ω ^ k) μ) {q : A[X]} (hq : q.degree < N) :
+    Integrable (fun ω => q.eval (g ω)) μ :=
+  integrable_eval_of_forall_mem_support fun k hk =>
+    hmom k (by exact_mod_cast (Polynomial.le_degree_of_mem_supp k hk).trans_lt hq)
+
 /-- A polynomial over a normed ring, evaluated along `g`, lies in `Lᵖ` as soon as `gᵏ` does for
 every `k` in its support, being a finite linear combination of these powers. -/
 theorem memLp_eval_of_forall_mem_support {p : ℝ≥0∞} {q : A[X]}
@@ -137,8 +155,7 @@ theorem memLp_pow_of_forall_integrable_pow (hA : IsPowMul (‖·‖ : A → ℝ)
     MemLp (fun ω => g ω ^ k) p μ := by
   rcases subsingleton_or_nontrivial A with _ | _
   · convert MemLp.zero' (p := p) (μ := μ)
-  have : IsFiniteMeasure μ :=
-    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hmom 0)
+  have : IsFiniteMeasure μ := isFiniteMeasure_of_forall_integrable_pow hmom
   obtain ⟨n, hpn⟩ := ENNReal.exists_nat_gt hp
   have hn : 0 < n := by exact_mod_cast pos_of_gt hpn
   refine MemLp.mono_exponent ?_ hpn.le

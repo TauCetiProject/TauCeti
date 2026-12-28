@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Reduced
 import TauCeti.Topology.Constructible.Jacobson
 

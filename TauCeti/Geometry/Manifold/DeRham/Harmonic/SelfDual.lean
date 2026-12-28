@@ -61,6 +61,23 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
+section Instances
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] {k : ℕ}
+
+-- Instance search for the additive group of this subspace of forms can time out, so it is
+-- declared directly, as for the harmonic forms (`TauCeti.instAddCommGroupHarmonicForms`).
+/-- The additive group of the harmonic self-dual forms, as a submodule. -/
+instance instAddCommGroupComapSubtypeSelfDualFormsHarmonicForms
+    (o : Manifold.Orientation I M (Fin (k + k))) :
+    AddCommGroup ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) :=
+  Submodule.addCommGroup _
+
+end Instances
+
 section Closed
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

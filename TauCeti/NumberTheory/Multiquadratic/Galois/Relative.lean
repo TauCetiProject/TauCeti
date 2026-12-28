@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.RelativeDegree
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # The relative Galois group of a multiquadratic field
@@ -71,15 +72,6 @@ namespace TauCeti.Multiquadratic
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {ι : Type*}
   {d : ι → K} {root : ι → L}
 
-/-- Restricting an `F`-automorphism of `M` to `K` lands in the subgroup fixing `F`. -/
-private theorem restrictScalars_mem_fixingSubgroup
-    (F : IntermediateField K (adjoin K (Set.range root)))
-    (σ : adjoin K (Set.range root) ≃ₐ[F] adjoin K (Set.range root)) :
-    σ.restrictScalars K ∈ F.fixingSubgroup := by
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
-  exact σ.commutes ⟨x, hx⟩
-
 /-- **Relative automorphisms of a multiquadratic field are involutions.** An `F`-automorphism of
 `M = K(rootᵢ : i)` restricts to a `K`-automorphism, and those square to the identity
 (`TauCeti.Multiquadratic.aut_mul_self_eq_one`). -/
@@ -115,7 +107,7 @@ theorem signPattern_restrictScalars_mem [Finite ι] [NeZero (2 : K)]
     signPattern root (σ.restrictScalars K) ∈
       (intermediateFieldEquivSubmodule hroot hindep F).ofDual :=
   (mem_intermediateFieldEquivSubmodule_apply_ofDual_iff hroot hindep F _).mpr
-    ⟨σ.restrictScalars K, restrictScalars_mem_fixingSubgroup F σ, rfl⟩
+    ⟨σ.restrictScalars K, F.restrictScalars_mem_fixingSubgroup σ, rfl⟩
 
 /-- The image of the fixing subgroup of `F` under the sign-pattern Galois-group equivalence is the
 subgroup underlying the `𝔽₂`-subspace attached to `F`. This is

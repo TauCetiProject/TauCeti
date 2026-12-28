@@ -31,8 +31,8 @@ A dependent function on the range of an injection `f` extends to the whole index
 fallback function off the range (`Function.Injective.piExtend`), so restriction
 `g ↦ fun i ↦ g (f i)` of dependent functions along `f` is surjective.
 
-Extensions by zero along postcomposition vanish on functions having a value outside the
-range of the postcomposed map.
+A zero-preserving map commutes with extension by zero. Extensions by zero along postcomposition
+vanish on functions having a value outside the range of the postcomposed map.
 
 ## Main results
 
@@ -46,10 +46,14 @@ range of the postcomposed map.
   `Function.extend_prodMap_subtypeVal_eq`: `Function.extend` evaluates to the fallback at a point
   whenever the extended function agrees with the fallback on every preimage of that point (including
   vacuously off the range).
+* `Function.comp_extend_zero`: a zero-preserving map commutes with extension by zero.
 * `Function.extend_subtypeVal_comp_inclusion`: extending a function on `t` and extending its
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
 * `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
   the range of a map is the extension of its restriction.
+* `Function.FactorsThrough.extend_restrictPreimage`: restricting an extension of `g` along `f` to a
+  set is extending the restriction of `g` to the preimage of the set, if `g` is constant on the
+  fibers of `f` over the points of the set.
 * `Function.FactorsThrough.apply_extend_eq_apply`: gluing. Functions given on blocks of
   coordinates that agree where the blocks meet glue to one function, at which every functional
   of one block takes its value at that block's function.
@@ -60,6 +64,14 @@ range of the postcomposed map.
 public section
 
 namespace Function
+
+/-- A zero-preserving map commutes with extension by zero. -/
+theorem comp_extend_zero {α : Sort*} {β γ δ : Type*} [Zero γ] [Zero δ] (ψ : γ → δ) (hψ : ψ 0 = 0)
+    (f : α → β) (w : α → γ) :
+    ψ ∘ extend f w 0 = extend f (ψ ∘ w) 0 := by
+  have h : ψ ∘ (0 : β → γ) = 0 := funext fun _ ↦ hψ
+  funext b
+  rw [comp_apply, apply_extend ψ, h]
 
 /-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
 preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
@@ -200,6 +212,27 @@ theorem extend_comp_eq_of_forall_notMem_range {α γ : Sort*} {β : Type*} {f : 
   · obtain ⟨a, rfl⟩ := hb
     exact FactorsThrough.extend_apply (fun _ _ h => congrArg v h) e a
   · rw [extend_apply' _ _ _ hb, hv b hb]
+
+/-- If `g` is constant on the fibers of `f` over the points of a set `t`, for instance if `f` is
+injective on `f ⁻¹' t`, then the restriction to `t` of the extension of `g` along `f` is the
+extension of the restriction of `g` to `f ⁻¹' t`, along the map from `f ⁻¹' t` to `t` induced by
+`f`. -/
+theorem FactorsThrough.extend_restrictPreimage {α β : Type*} {γ : Sort*} {f : α → β} {g : α → γ}
+    {t : Set β} (hg : FactorsThrough (fun x : f ⁻¹' t ↦ g x) (t.restrictPreimage f)) (e : β → γ) :
+    extend (t.restrictPreimage f) (fun x ↦ g x) (fun y ↦ e y) = fun y : t ↦ extend f g e y := by
+  rw [← extend_comp_eq_of_forall_notMem_range (f := t.restrictPreimage f)
+    (v := fun y : t ↦ extend f g e y) (e := fun y ↦ e y)]
+  · classical
+    congr 1
+    funext x
+    have h : ∃ a, f a = f x := ⟨x, rfl⟩
+    have hmem : h.choose ∈ f ⁻¹' t := by
+      rw [Set.mem_preimage, h.choose_spec]
+      exact x.property
+    rw [comp_apply, Set.restrictPreimage_coe, extend_def, dite_eq_left h]
+    exact hg (a := x) (b := ⟨h.choose, hmem⟩) (Subtype.ext h.choose_spec.symm)
+  · rw [Set.range_restrictPreimage]
+    exact fun y hy ↦ extend_apply' _ _ _ hy
 
 /-- Gluing along `e : κ → α` the functions `V i` given on the blocks `e '' (p ⁻¹' {i})`, which
 agree wherever two blocks meet (`fun k => V (p k) (e k)` factors through `e`; for instance, the

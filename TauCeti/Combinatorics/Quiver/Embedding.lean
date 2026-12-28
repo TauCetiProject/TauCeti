@@ -14,6 +14,9 @@ A `TauCeti.QuiverEmbedding` models a subquiver, which need not be full, by a pre
 on vertices and on each set of arrows. Its vertex fibers have at most one point; this lets
 constructions such as extension by zero index their values over a vertex without choosing a
 preimage.
+
+`TauCeti.QuiverEmbedding.ofHomEquiv` fixes the vertices and relabels the arrows by a family of
+equivalences, even when the two arrow types live in different universes.
 -/
 
 public section
@@ -52,6 +55,14 @@ abbrev Fiber (v : Q) : Type v' := {u : Q' // φ.obj u = v}
 /-- Each vertex fiber of an embedding contains at most one point. -/
 instance (v : Q) : Subsingleton (φ.Fiber v) :=
   ⟨fun a b ↦ Subtype.ext (φ.obj_injective (a.property.trans b.property.symm))⟩
+
+/-- Equivalences of the arrow types for each ordered pair of vertices give a quiver embedding
+that fixes every vertex. The two quivers may have arrows in different universes. -/
+@[expose, simps obj map]
+def ofHomEquiv {V : Type v} {q : Quiver.{w} V} {q' : Quiver.{w'} V}
+    (e : ∀ a b : V, q.Hom a b ≃ q'.Hom a b) : @QuiverEmbedding V q V q' :=
+  @QuiverEmbedding.mk V q V q' (@Prefunctor.mk V q V q' (fun a ↦ a) fun {a b} ↦ e a b)
+    Function.injective_id fun {a b} ↦ (e a b).injective
 
 end QuiverEmbedding
 

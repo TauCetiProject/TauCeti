@@ -57,6 +57,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`: fundamental classes relative to a
+  subspace, read in local cubical homology.
 * `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a
   subspace are fundamental classes.
 * `TauCeti.isFundamentalClassRel_compl_range_iff`: a fundamental class relative to the complement
@@ -72,6 +74,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   relative fundamental class of an orientation is a fundamental class relative to the boundary.
 * `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
   collared map presenting the boundary.
+* `TauCeti.HomologicalOrientation.homologyMap_ofSubsetMap_id_cubicalFundamentalClassRel`: nor is
+  it changed by the identity map of pairs.
 -/
 
 public section
@@ -372,6 +376,23 @@ theorem isFundamentalClassRel_iff {X : TopCat.{u}} {B : Set X} {n : ℕ}
         ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤ :=
   Iff.rfl
 
+/-- **Fundamental classes in local cubical homology.** A class `ν` of `Hₙ(X, B; k)` is a
+fundamental class relative to `B` exactly when its image in the local cubical homology
+`Hₙ(X, X ∖ {r}; k)` generates it at every point `r ∉ B`. -/
+theorem isFundamentalClassRel_iff_span_homologyMap_eq_top {X : TopCat.{u}} {B : Set X} {n : ℕ}
+    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel ν ↔ ∀ r (hr : r ∉ B), (k ∙ (HomologicalComplex.homologyMap
+      (TopPair.cubicalChainComplexMap k
+        (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr))) n).hom ν) = ⊤ := by
+  rw [isFundamentalClassRel_iff]
+  refine forall₂_congr fun r hr ↦ ?_
+  -- The comparison isomorphism carries the cubical restriction to the singular one.
+  have e := congr(($(TopPair.singularCubicalHomologyIso_inv_naturality k
+    (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) n)).hom ν)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e
+  rw [← ModuleCat.span_singleton_apply_eq_top_iff
+    (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset ({r}ᶜ : Set X)) n).inv, e]
+
 /-- **Unit multiples of fundamental classes.** A unit multiple `a • ν` of a class `ν` of
 `Hₙ(X, B; k)` is a fundamental class relative to `B` exactly when `ν` is, since `a • ν` and `ν`
 generate the same submodule of the local homology at every point. With integral coefficients this
@@ -491,6 +512,18 @@ theorem cubicalFundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' 
     o.cubicalFundamentalClassRel hn hι hιf' hf' = o.cubicalFundamentalClassRel hn hι hιf hf := by
   rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel,
     o.fundamentalClassRel_congr hn hι hιf hf hιf' hf']
+
+/-- Carried along the identity of `X`, as a map from the pair `(X, ∂X)` to itself, the cubical
+relative fundamental class is unchanged, whichever collared maps `f` and `f'` present the boundary.
+This identifies the classes of the two presentations before a change of coefficients. -/
+theorem homologyMap_ofSubsetMap_id_cubicalFundamentalClassRel {N' : Type*} [TopologicalSpace N']
+    {f' : N' → X} (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f')
+    (h : MapsTo (𝟙 (TopCat.of X)) ((range ι)ᶜ : Set (TopCat.of X)) (range ι)ᶜ) :
+    (homologyMap (cubicalChainComplexMap ℤ (ofSubsetMap (𝟙 (TopCat.of X)) h)) n).hom
+        (o.cubicalFundamentalClassRel hn hι hιf' hf') =
+      o.cubicalFundamentalClassRel hn hι hιf hf := by
+  rw [ofSubsetMap_id, cubicalChainComplexMap_id, homologyMap_id, ModuleCat.id_apply,
+    o.cubicalFundamentalClassRel_congr hn hι hιf hf hιf' hf']
 
 /-- **The cubical relative fundamental class is a fundamental class relative to the boundary**: its
 image generates the integral local homology at every interior point, since the relative

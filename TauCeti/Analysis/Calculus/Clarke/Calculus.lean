@@ -11,7 +11,7 @@ import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Topology.Instances.EReal
 
 /-!
-# Fermat's rule, the sum rule and Lebourg's mean value theorem for Clarke's gradient
+# Fermat's rule, the sum and scaling rules and Lebourg's mean value theorem for Clarke's gradient
 
 This file proves the basic calculus rules for Clarke's generalized gradient `∂f(x)`
 (`TauCeti.clarkeSubdiff`), following F. Clarke, *Functional Analysis, Calculus of Variations and
@@ -20,14 +20,19 @@ Optimal Control*, GTM 264, Springer 2013, §10.1.
 * **Fermat's rule** (Clarke, Exercise 10.7(a), p. 197): at a local minimum or a local maximum of
   `f`, `0 ∈ ∂f(x)`. No Lipschitz hypothesis is needed.
 * **The sum rule** (Clarke, Theorem 10.13, p. 200): for `f`, `g` Lipschitz near `x`,
-  `∂(f + g)(x) ⊆ ∂f(x) + ∂g(x)`.
+  `∂(f + g)(x) ⊆ ∂f(x) + ∂g(x)`. Equality for regular `f` and `g` is
+  `TauCeti.ClarkeRegularAt.clarkeSubdiff_add`.
+* **The scaling rule** (Clarke, Proposition 10.11, p. 199): `∂(c • f)(x) = c • ∂f(x)` for every
+  real `c ≠ 0` and every `f`, and for `c = 0` when `f` is Lipschitz near `x`; in particular
+  `∂(-f)(x) = -∂f(x)`.
 * **Lebourg's mean value theorem** (Clarke, Theorem 10.17, p. 201): if `f` is continuous on the
   segment `[x, y]` and Lipschitz near each point of the open segment, then
   `f y - f x = ζ (y - x)` for some `ζ ∈ ∂f(z)` at a point `z` of the open segment.
 
 Along the way we record that adding a linear function `ℓ` shifts `f°(x; v)` by `ℓ v`, that the
-restriction of `f` to a line has generalized directional derivatives bounded by those of `f`, and
-that `(f + g)°(x; v) ≤ f°(x; v) + g°(x; v)` for `f` Lipschitz near `x`.
+restriction of `f` to a line has generalized directional derivatives bounded by those of `f`, that
+`(f + g)°(x; v) ≤ f°(x; v) + g°(x; v)` for `f` Lipschitz near `x`, and that
+`(c • f)°(x; v) = c * f°(x; v)` for `c ≥ 0`.
 
 The sum rule compares support functions: a functional below `(f + g)°(x; ·) ≤ f°(x; ·) + g°(x; ·)`
 is split by the Hahn–Banach theorem (`TauCeti.exists_linearMap_le_sublinear_add_eq`). Lebourg's
@@ -37,11 +42,15 @@ values at `0` and `1` and so has an interior extremum.
 ## Main results
 
 * `TauCeti.clarkeDirDeriv_add_linearMap`, `TauCeti.clarkeDirDeriv_comp_add_smul_le`,
-  `TauCeti.clarkeDirDeriv_add_le_add`: generalized directional derivatives of `f + ℓ`, of the
-  restriction of `f` to a line, and of a sum;
+  `TauCeti.clarkeDirDeriv_add_le_add`, `TauCeti.clarkeDirDeriv_const_smul`: generalized
+  directional derivatives of `f + ℓ`, of the restriction of `f` to a line, of a sum and of a
+  nonnegative multiple;
 * `IsLocalMin.zero_mem_clarkeSubdiff`, `IsLocalMax.zero_mem_clarkeSubdiff`,
   `IsLocalExtr.zero_mem_clarkeSubdiff`: Fermat's rule;
 * `TauCeti.clarkeSubdiff_add_subset`: the sum rule;
+* `TauCeti.clarkeSubdiff_neg`, `TauCeti.clarkeSubdiff_const_smul_of_pos`,
+  `TauCeti.clarkeSubdiff_const_smul_of_ne_zero`, `TauCeti.clarkeSubdiff_const_smul`: the scaling
+  rule;
 * `TauCeti.exists_mem_clarkeSubdiff_eq_sub_of_continuousOn`,
   `TauCeti.exists_mem_clarkeSubdiff_eq_sub`: Lebourg's mean value theorem.
 -/
@@ -75,6 +84,29 @@ theorem clarkeDirDeriv_add_linearMap (f : E → ℝ) (ℓ : E →ₗ[ℝ] ℝ) (
     ring
   rw [clarkeDirDeriv, limsup_congr key, EReal.limsup_coe_add, clarkeDirDeriv_def, add_comm]
 
+/-- Clarke's derivative of `c • f` for a constant `c ≥ 0` is `c` times that of `f`, for every
+function. -/
+theorem clarkeDirDeriv_const_smul (f : E → ℝ) (x v : E) {c : ℝ} (hc : 0 ≤ c) :
+    clarkeDirDeriv (c • f) x v = c * clarkeDirDeriv f x v := by
+  have key : (fun p : E × ℝ => ((((c • f) (p.1 + p.2 • v) - (c • f) p.1) / p.2 : ℝ) : EReal)) =
+      fun p => (c : EReal) * (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal) := by
+    funext p
+    simp only [Pi.smul_apply, smul_eq_mul, ← EReal.coe_mul, ← mul_sub, mul_div_assoc]
+  rw [clarkeDirDeriv, key,
+    EReal.limsup_const_mul_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc) (EReal.coe_ne_top c),
+    clarkeDirDeriv]
+
+/-- **The scaling rule** for a positive constant, for every function:
+`∂(c • f)(x) = c • ∂f(x)`. -/
+theorem clarkeSubdiff_const_smul_of_pos (f : E → ℝ) (x : E) {c : ℝ} (hc : 0 < c) :
+    clarkeSubdiff (c • f) x = c • clarkeSubdiff f x := by
+  ext ζ
+  rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_clarkeSubdiff_iff, mem_clarkeSubdiff_iff]
+  refine forall_congr' fun v => ?_
+  rw [clarkeDirDeriv_const_smul f x v hc.le, ← EReal.div_le_iff_le_mul (EReal.coe_pos.2 hc)
+    (EReal.coe_ne_top c), ← EReal.coe_div]
+  simp [inv_mul_eq_div]
+
 end TauCeti
 
 variable [ContinuousAdd E] [ContinuousSMul ℝ E]
@@ -98,6 +130,26 @@ theorem clarkeDirDeriv_comp_add_smul_le (f : E → ℝ) (x w : E) (t s : ℝ) :
       smul_eq_mul, add_assoc]
   rw [clarkeDirDeriv, key, limsup_comp, clarkeDirDeriv]
   exact limsup_le_limsup_of_le hΦ
+
+/-- The generalized gradient of `-f` is the negative of that of `f`, for every function
+(Clarke, Proposition 10.11, p. 199, for `c = -1`). -/
+@[simp]
+theorem clarkeSubdiff_neg (f : E → ℝ) (x : E) : clarkeSubdiff (-f) x = -clarkeSubdiff f x := by
+  ext ζ
+  rw [Set.mem_neg, mem_clarkeSubdiff_iff, mem_clarkeSubdiff_iff]
+  refine ⟨fun h v => ?_, fun h v => ?_⟩
+  · simpa [clarkeDirDeriv_neg] using h (-v)
+  · simpa [clarkeDirDeriv_neg] using h (-v)
+
+/-- **The scaling rule** for a nonzero constant, for every function:
+`∂(c • f)(x) = c • ∂f(x)`. -/
+theorem clarkeSubdiff_const_smul_of_ne_zero (f : E → ℝ) (x : E) {c : ℝ} (hc : c ≠ 0) :
+    clarkeSubdiff (c • f) x = c • clarkeSubdiff f x := by
+  rcases hc.lt_or_gt with hc | hc
+  · have h : c • f = (-c) • -f := by rw [smul_neg, neg_smul, neg_neg]
+    rw [h, clarkeSubdiff_const_smul_of_pos _ x (neg_pos.2 hc), clarkeSubdiff_neg, smul_set_neg,
+      neg_smul_set, neg_neg]
+  · exact clarkeSubdiff_const_smul_of_pos f x hc
 
 end TauCeti
 
@@ -182,6 +234,22 @@ theorem clarkeSubdiff_add_subset (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, Lipsch
     fun v => by rw [hψ]; exact EReal.coe_le_coe_iff.2 (hℓ₂ v)
   refine ⟨ζ₁, hζ₁, ζ₂, hζ₂, ContinuousLinearMap.ext fun v => ?_⟩
   simpa using LinearMap.congr_fun hsum v
+
+/-- **The scaling rule** (Clarke, Proposition 10.11, p. 199): for `f` Lipschitz near `x` and every
+real `c`, `∂(c • f)(x) = c • ∂f(x)`. For `c ≠ 0` no hypothesis on `f` is needed
+(`TauCeti.clarkeSubdiff_const_smul_of_ne_zero`); for `c = 0` both sides are `{0}` because `∂f(x)`
+is nonempty. -/
+theorem clarkeSubdiff_const_smul (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U) (c : ℝ) :
+    clarkeSubdiff (c • f) x = c • clarkeSubdiff f x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · obtain ⟨K, U, hU, hfU⟩ := hf
+    rw [zero_smul_set (clarkeSubdiff_spec hU hfU).1]
+    ext ζ
+    simp only [mem_clarkeSubdiff_iff, clarkeDirDeriv_const_smul f x _ le_rfl, EReal.coe_zero,
+      zero_mul, EReal.coe_nonpos, Set.mem_zero]
+    refine ⟨fun h => ContinuousLinearMap.ext fun v => le_antisymm (h v) ?_, fun h v => by simp [h]⟩
+    simpa using h (-v)
+  · exact clarkeSubdiff_const_smul_of_ne_zero f x hc
 
 /-- **Lebourg's mean value theorem** (Clarke, Theorem 10.17, p. 201), for `f` continuous on the
 segment `[x, y]` and Lipschitz near each point of the open segment: some point `z` of the open

@@ -1,0 +1,193 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Analysis.MvPolynomial.InnerProductSpace
+public import TauCeti.Analysis.MvPolynomial.Sphere
+
+/-!
+# Spherical designs and the Delsarte–Goethals–Seidel bounds
+
+Let `E` be a real inner product space of dimension `n`. A finite nonempty set `Y` on the sphere
+of radius `r` is a spherical `t`-design (`TauCeti.IsSphericalDesign t Y r`) when every polynomial
+function of degree at most `t` (`TauCeti.polynomialsOfDegreeLE E t`) has the same average over
+`Y` as over the sphere.
+
+When `n ≥ 1` (that is, `E` is nonzero), the restrictions to the unit sphere of the polynomial
+functions of degree at most `t ≥ 1` form a space of dimension
+`C(n + t - 1, t) + C(n + t - 2, t - 1)`: on the sphere, a polynomial of degree at most `t` agrees
+with one whose homogeneous parts have degrees `t` and `t - 1` (multiply the others by powers of
+`‖x‖²`), and such a sum vanishing on the sphere has both parts vanishing there (compare the
+values at `x` and `-x`), hence zero. This dimension count gives two bounds:
+
+* a spherical `2e`-design with `e ≥ 1` has at least `C(n + e - 1, e) + C(n + e - 2, e - 1)`
+  points: a polynomial function `f` of degree at most `e` vanishing on the design has `f²` of
+  degree at most `2e` with average `0` on the design, hence on the sphere, so `f = 0` on the
+  sphere, and restriction to the design is injective;
+* a set of unit vectors whose distinct members have at most `s` inner products has at most
+  `multichoose n s + multichoose n (s - 1)` points, with truncated subtraction; this is
+  `C(n + s - 1, s) + C(n + s - 2, s - 1)` for `s ≥ 1` and `2` for `s = 0`. For each `y` the
+  function `x ↦ ∏ (⟪y, x⟫ - a)`, over the inner products `a ≠ 1`, has degree at most `s`, is
+  nonzero at `y` and vanishes at the other points, so these functions are linearly independent on
+  the sphere.
+
+## Main definitions
+
+* `TauCeti.IsSphericalDesign t Y r`: `Y` is a spherical `t`-design on the sphere of radius `r`.
+
+## Main results
+
+* `TauCeti.IsSphericalDesign.mono`: a spherical `t`-design is a spherical `s`-design for `s ≤ t`.
+* `TauCeti.multichoose_add_multichoose_le_card`: the Delsarte–Goethals–Seidel lower bound for
+  spherical `2e`-designs.
+* `TauCeti.card_le_multichoose_add_multichoose`: the absolute bound for few-distance sets on the
+  unit sphere.
+
+## References
+
+* P. Delsarte, J. M. Goethals and J. J. Seidel, *Spherical codes and designs*, Geom. Dedicata 6
+  (1977), 363–388, §4 (absolute bound) and §5 (lower bound for designs).
+* P. Boyvalenkov, P. Dragnev, D. Hardin, E. Saff and M. Stoyanova, *Universal upper and lower
+  bounds on energy of spherical designs*, arXiv:1509.07837, §2.2, (6), p. 4.
+-/
+
+public section
+
+noncomputable section
+
+open MvPolynomial Module Finset
+open scoped InnerProductSpace
+
+namespace TauCeti
+
+section Sphere
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable [FiniteDimensional ℝ E]
+
+/-- **The absolute bound for few-distance sets.** A set of unit vectors in a real inner
+product space of dimension `n` whose distinct members have at most `s` inner products has at most
+`multichoose n s + multichoose n (s - 1)` points, with truncated subtraction. For `s ≥ 1` this is
+`C(n + s - 1, s) + C(n + s - 2, s - 1)`; for `s = 0` it is the bound `2`. -/
+theorem card_le_multichoose_add_multichoose {s : ℕ} {Y : Finset E} (hY : ∀ y ∈ Y, ‖y‖ = 1)
+    {A : Finset ℝ} (hA : #A ≤ s) (hYA : ∀ x ∈ Y, ∀ y ∈ Y, x ≠ y → ⟪x, y⟫_ℝ ∈ A) :
+    #Y ≤ (finrank ℝ E).multichoose s + (finrank ℝ E).multichoose (s - 1) := by
+  classical
+  refine le_trans ?_ (finrank_map_funLeft_polynomialsOfDegreeLE_le s)
+  set V := (polynomialsOfDegreeLE E s).map
+    (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E))
+  -- the annihilator polynomial of `y`: it vanishes at the other points of `Y`, not at `y`
+  let F : Y → E → ℝ := fun y x ↦ ∏ a ∈ A.erase 1, (⟪(y : E), x⟫_ℝ - a)
+  have hF (y : Y) : F y ∈ polynomialsOfDegreeLE E s := by
+    have hlin : (fun x ↦ ⟪(y : E), x⟫_ℝ ^ 1) ∈ polynomialsOfDegreeLE E 1 :=
+      inner_pow_mem_polynomialsOfDegreeLE le_rfl (y : E)
+    refine polynomialsOfDegreeLE_mono ((Finset.card_erase_le (a := 1)).trans hA) ?_
+    convert Finset.prod_mem_polynomialsOfDegreeLE (d := fun _ ↦ 1) (A.erase 1) fun a _ ↦
+      sub_mem hlin (const_mem_polynomialsOfDegreeLE 1 a) using 1
+    · simp
+    · ext x
+      simp [F, Finset.prod_apply]
+  let G : Y → V := fun y ↦ ⟨_, Submodule.mem_map_of_mem (hF y)⟩
+  have hG : LinearIndependent ℝ G := by
+    refine Fintype.linearIndependent_iff.2 fun c hc y₀ ↦ ?_
+    have hy₀ : (y₀ : E) ∈ Metric.sphere (0 : E) 1 :=
+      mem_sphere_zero_iff_norm.2 (hY _ y₀.property)
+    have h := congrFun (congrArg Subtype.val hc) ⟨y₀, hy₀⟩
+    simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
+      LinearMap.funLeft_apply, smul_eq_mul, Submodule.coe_zero,
+      Pi.zero_apply, G] at h
+    rw [Finset.sum_eq_single y₀ (fun y _ hy ↦ ?_) (by simp)] at h
+    · refine (mul_eq_zero.1 h).resolve_right (Finset.prod_ne_zero_iff.2 fun a ha ↦ ?_)
+      rw [real_inner_self_eq_norm_sq, hY _ y₀.property, one_pow]
+      exact sub_ne_zero.2 (Ne.symm (Finset.ne_of_mem_erase ha))
+    · have hne : (y : E) ≠ y₀ := Subtype.coe_injective.ne hy
+      have hin : ⟪(y : E), y₀⟫_ℝ ∈ A.erase 1 := Finset.mem_erase.2
+        ⟨fun h1 ↦ hne ((inner_eq_one_iff_of_norm_eq_one (hY _ y.property)
+          (hY _ y₀.property)).1 h1), hYA _ y.property _ y₀.property hne⟩
+      simp only [F]
+      rw [Finset.prod_eq_zero hin (sub_self _), mul_zero]
+  simpa using hG.fintype_card_le_finrank
+
+end Sphere
+
+section Design
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- A finite nonempty set on the sphere of radius `r` is a spherical `t`-design when every
+polynomial function of degree `≤ t` has the same average over the set and over the sphere, the
+latter for the normalized `toSphere` measure transported to radius `r`. -/
+def IsSphericalDesign (t : ℕ) (X : Finset E) (r : ℝ) : Prop :=
+  X.Nonempty ∧ (∀ x ∈ X, ‖x‖ = r) ∧
+    ∀ f ∈ polynomialsOfDegreeLE E t,
+      (∑ x ∈ X, f x) / #X =
+        (∫ y, f (r • Subtype.val y) ∂((volume : Measure E).toSphere)) /
+          ((volume : Measure E).toSphere).real Set.univ
+
+/-- Unfolding `IsSphericalDesign`: nonempty, on the sphere of radius `r`, and with equal averages
+over the set and over the sphere for every polynomial function of degree at most `t`. -/
+theorem isSphericalDesign_iff {t : ℕ} {X : Finset E} {r : ℝ} :
+    IsSphericalDesign t X r ↔ X.Nonempty ∧ (∀ x ∈ X, ‖x‖ = r) ∧
+      ∀ f ∈ polynomialsOfDegreeLE E t,
+        (∑ x ∈ X, f x) / #X =
+          (∫ y, f (r • Subtype.val y) ∂((volume : Measure E).toSphere)) /
+            ((volume : Measure E).toSphere).real Set.univ :=
+  Iff.rfl
+
+/-- A spherical `t`-design is a spherical `s`-design for every `s ≤ t`. -/
+theorem IsSphericalDesign.mono {s t : ℕ} {X : Finset E} {r : ℝ} (h : s ≤ t)
+    (hX : IsSphericalDesign t X r) : IsSphericalDesign s X r := by
+  obtain ⟨hne, hnorm, havg⟩ := hX
+  exact ⟨hne, hnorm, fun f hf ↦ havg f (polynomialsOfDegreeLE_mono h hf)⟩
+
+/-- **The Delsarte–Goethals–Seidel lower bound.** For `e ≥ 1`, a spherical `2e`-design on the
+unit sphere of a real inner product space of dimension `n` has at least
+`C(n + e - 1, e) + C(n + e - 2, e - 1)` points. -/
+theorem multichoose_add_multichoose_le_card {e : ℕ} (he : 1 ≤ e) {Y : Finset E}
+    (hY : IsSphericalDesign (2 * e) Y 1) :
+    (finrank ℝ E).multichoose e + (finrank ℝ E).multichoose (e - 1) ≤ #Y := by
+  obtain ⟨⟨y₀, hy₀⟩, hnorm, hdes⟩ := hY
+  have : Nontrivial E := nontrivial_of_ne y₀ 0 (by rintro rfl; simpa using hnorm 0 hy₀)
+  set V := (polynomialsOfDegreeLE E e).map
+    (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E))
+  rw [← finrank_map_funLeft_polynomialsOfDegreeLE he]
+  -- restriction from the sphere to `Y`
+  let πY : (Metric.sphere (0 : E) 1 → ℝ) →ₗ[ℝ] (Y → ℝ) := LinearMap.funLeft ℝ ℝ
+    fun y : Y ↦ (⟨y, mem_sphere_zero_iff_norm.2 (hnorm y y.property)⟩ : Metric.sphere (0 : E) 1)
+  have hμ : ((volume : Measure E).toSphere).real Set.univ ≠ 0 := by
+    have : NeZero (volume : Measure E).toSphere := ⟨Measure.toSphere_ne_zero _⟩
+    exact measureReal_univ_ne_zero
+  have hinj : Function.Injective (πY.domRestrict V) := by
+    refine (injective_iff_map_eq_zero _).2 fun ⟨g, hg⟩ hg0 ↦ ?_
+    obtain ⟨f, hf, rfl⟩ := hg
+    have hfY (y : E) (hy : y ∈ Y) : f y = 0 := by
+      simpa [πY, LinearMap.funLeft_apply] using congrFun hg0 ⟨y, hy⟩
+    -- the design averages `f²`, of degree `≤ 2e`, to its sphere average
+    have hsq := hdes (f * f) (two_mul e ▸ mul_mem_polynomialsOfDegreeLE hf hf)
+    have hsum : ∑ x ∈ Y, (f * f) x = 0 := Finset.sum_eq_zero fun y hy ↦ by simp [hfY y hy]
+    rw [hsum, zero_div, eq_comm, div_eq_zero_iff, or_iff_left hμ] at hsq
+    have hcont : Continuous fun y : Metric.sphere (0 : E) 1 ↦ (f * f) ((1 : ℝ) • (y : E)) :=
+      ((continuous_of_mem_polynomialsOfDegreeLE hf).mul
+        (continuous_of_mem_polynomialsOfDegreeLE hf)).comp (by fun_prop)
+    have hae := (integral_eq_zero_iff_of_nonneg (fun y ↦ mul_self_nonneg _)
+      (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1 hsq
+    have heq := (hcont.ae_eq_iff_eq _ continuous_const).1 hae
+    refine Subtype.ext (funext fun z ↦ ?_)
+    simpa [LinearMap.funLeft_apply] using mul_self_eq_zero.1 (congrFun heq z)
+  calc finrank ℝ V = finrank ℝ (LinearMap.range (πY.domRestrict V)) :=
+        (LinearMap.finrank_range_of_inj hinj).symm
+    _ ≤ finrank ℝ (Y → ℝ) := Submodule.finrank_le _
+    _ = #Y := by simp
+
+end Design
+
+end TauCeti

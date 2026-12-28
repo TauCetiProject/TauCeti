@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.DistinctTriples
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 public import TauCeti.Topology.Compactification.OnePoint.Stabilizer
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup

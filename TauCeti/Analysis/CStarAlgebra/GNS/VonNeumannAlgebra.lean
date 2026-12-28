@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.RightRepresentation
 public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 public import TauCeti.Analysis.VonNeumannAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.VonNeumannAlgebra.Density
 
 /-!
@@ -183,8 +184,10 @@ theorem ofReal_opNorm_gnsVectorState :
 /-- The GNS vector state at `x⋆ x` is the squared norm of `x Ω`. -/
 theorem gnsVectorState_star_mul_self (x : f.gnsVonNeumannAlgebra.toStarSubalgebra) :
     f.gnsVectorState (star x * x) = (‖(x : f.GNS →L[ℂ] f.GNS) f.gnsVector‖ ^ 2 : ℝ) := by
-  simp [gnsVectorState_apply, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
+  rw [gnsVectorState_apply, ← StarSubalgebra.coe_subtype,
+    TauCeti.inner_star_mul_right f.gnsVonNeumannAlgebra.toStarSubalgebra.subtype
+      f.gnsVector f.gnsVector x x, inner_self_eq_norm_sq_to_K]
+  simp
 
 /-- Two vector functionals that agree on the image of the GNS representation agree on the GNS
 von Neumann algebra. -/

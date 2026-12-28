@@ -40,7 +40,8 @@ splits into an unconditional half and a geometric half:
   `TauCeti.subgradientImage_subset_and_restrict_mongeAmpereMeasure_eq_withDensity_div`.
   Under uniform density bounds `lam ≤ f ≤ Lam` on `X` and `m ≤ g ≤ M` on `Y`, any optimal map is
   represented by a potential satisfying the two-sided Aleksandrov Monge–Ampère pinch
-  `(lam / M) • ρ|_Ω ≤ MA_u^Ω ≤ (Lam / m) • ρ|_Ω` on every open convex subdomain `Ω ⊆ X`
+  `(lam / M) • ρ|_Ω ≤ MA_u^Ω ≤ (Lam / m) • ρ|_Ω` on every open convex subdomain `Ω ⊆ X`, with
+  `MA_u ≤ (Lam / m) • ρ|_X` on all of `E`
   (`TauCeti.exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap`).
 * **Sharpness of target convexity.** On `ℝ`, transporting the uniform law on `X = (-1, 1)` to the
   uniform law on the disconnected target `Y = (-2, -1) ∪ (1, 2)` has optimal convex potential
@@ -234,7 +235,9 @@ everywhere on `X` and `m ≤ g ≤ M` almost everywhere on `Y`, where `μ = (ρ.
 is a probability measure. Any optimal quadratic transport map `T` from `μ` to
 `ν = (ρ.restrict Y).withDensity g` agrees `ρ.restrict X`-almost everywhere with the gradient of a
 convex, lower semicontinuous `u : E → EReal` (never `⊥`) satisfying `0 < lam / M`,
-`X ⊆ interior {x | u x ≠ ⊤}`, `∂u(x) ⊆ closure Y`, and the localised two-sided Aleksandrov pinch
+`X ⊆ interior {x | u x ≠ ⊤}`, `∂u(x) ⊆ closure Y`, the two-sided bounds
+`(lam / M) • ρ|_X ≤ MA_u` and `MA_u ≤ (Lam / m) • ρ|_X` (both on all of `E`: the
+Monge–Ampère measure of `u` lives on `X`), and the localised two-sided Aleksandrov pinch
 `((lam / M : ℝ≥0) : ℝ≥0∞) • ρ.restrict Ω ≤ MA_u^Ω ≤ ((Lam / m : ℝ≥0) : ℝ≥0∞) • ρ.restrict Ω` on
 every open convex subdomain `Ω ⊆ X`. -/
 theorem exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap
@@ -258,8 +261,8 @@ theorem exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap
         ((ρ.restrict X).withDensity f) ((ρ.restrict Y).withDensity g)
         (∇ fun x => (u x).toReal) ∧
       X ⊆ interior {x | u x ≠ ⊤} ∧ (∀ x, subdifferential (innerₗ E) u x ⊆ closure Y) ∧
-      ((lam / M : ℝ≥0) : ℝ≥0∞) • ρ.restrict X ≤ (mongeAmpereMeasure ρ u).restrict X ∧
-      (mongeAmpereMeasure ρ u).restrict X ≤ ((Lam / m : ℝ≥0) : ℝ≥0∞) • ρ.restrict X ∧
+      ((lam / M : ℝ≥0) : ℝ≥0∞) • ρ.restrict X ≤ mongeAmpereMeasure ρ u ∧
+      mongeAmpereMeasure ρ u ≤ ((Lam / m : ℝ≥0) : ℝ≥0∞) • ρ.restrict X ∧
       ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)], IsOpen Ω → Convex ℝ Ω → Ω ⊆ X →
         ((lam / M : ℝ≥0) : ℝ≥0∞) • ρ.restrict Ω ≤
           mongeAmpereMeasure ρ (fun y => if y ∈ Ω then ((u y).toReal : EReal) else ⊤) ∧
@@ -282,7 +285,7 @@ theorem exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap
     hflo.mono fun _ hx => ne_of_gt ((ENNReal.coe_pos.2 hlam).trans_le hx)
   have hgpos : ∀ᵐ y ∂ρ.restrict Y, g y ≠ 0 :=
     hglo.mono fun _ hy => ne_of_gt ((ENNReal.coe_pos.2 hm).trans_le hy)
-  obtain ⟨u, hconv, hlsc, hbot, hTu, hopt, hXD, hsubcl, -⟩ :=
+  obtain ⟨u, hconv, hlsc, hbot, hTu, hopt, hXD, hsubcl, hMA⟩ :=
     exists_mongeAmpereMeasure_eq_withDensity_div_of_isKantorovichOptimalTransportMap
       hX hY hf hg hfpos hgpos
       (transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded hXb hYb) hT
@@ -294,7 +297,11 @@ theorem exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap
     ENNReal.coe_ne_top hflo hfhi hglo hghi hdom hopt.toHasLaw
   rw [← ENNReal.coe_div hMpos.ne'] at hlo
   rw [← ENNReal.coe_div hm.ne'] at hhi
-  refine ⟨div_pos hlam hMpos, u, hconv, hlsc, hbot, hTu, hopt, hXD, hsubcl, hlo, hhi,
+  -- The Monge–Ampère measure of `u` lives on `X`.
+  have hMAX : (mongeAmpereMeasure ρ u).restrict X = mongeAmpereMeasure ρ u := by
+    simp only [hMA, restrict_withDensity hX.measurableSet,
+      Measure.restrict_restrict hX.measurableSet, inter_self]
+  refine ⟨div_pos hlam hMpos, u, hconv, hlsc, hbot, hTu, hopt, hXD, hsubcl, hMAX ▸ hlo, hMAX ▸ hhi,
     fun Ω _ hΩo hΩc hΩX => ?_⟩
   obtain ⟨h1, h2⟩ := hΩ Ω hΩo hΩc hΩX
   exact ⟨ENNReal.coe_div hMpos.ne' ▸ h1, ENNReal.coe_div hm.ne' ▸ h2⟩

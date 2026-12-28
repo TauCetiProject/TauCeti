@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Basic.Complex.Basic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -17,11 +18,15 @@ The imaginary part of a complex affine expression with real coefficients factors
 as a real coefficient times the imaginary part of its argument. This reduces imaginary-part
 estimates at division points to real inequalities.
 
+On a vertical strip `u ≤ Re s ≤ v`, the real part of `c + d s`, for a complex shift `c` and a real
+slope `d`, stays within `|d| max |u| |v|` of `Re c` (`Complex.re_add_ofReal_mul_mem_Icc`).
+
 For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal_sq_ne_zero`), as
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 
 Multiplying a complex number by a natural number scales its imaginary part by that natural
-number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`).
+number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`). Dividing
+by a positive natural number also preserves positivity (`Complex.im_div_natCast_pos`).
 
 The points `n + 1 + iy` lie in the open right half-plane
 (`Complex.re_natCast_add_one_add_mul_I_pos`).
@@ -53,6 +58,17 @@ lemma im_ofReal_mul_add_ofReal_div_sub_ofReal_mul (a b d c : ℝ) (z : ℂ) :
   simp only [sub_im, div_ofReal_im, add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
   ring
 
+/-- The real part of `c + d s` lies within `|d| max |u| |v|` of `Re c` when `u ≤ Re s ≤ v`, for a
+complex shift `c` and a real slope `d`. -/
+theorem re_add_ofReal_mul_mem_Icc (c : ℂ) (d : ℝ) {u v : ℝ} {s : ℂ} (hu : u ≤ s.re)
+    (hv : s.re ≤ v) :
+    (c + d * s).re ∈ Set.Icc (c.re - |d| * max |u| |v|) (c.re + |d| * max |u| |v|) := by
+  have h : |d * s.re| ≤ |d| * max |u| |v| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (abs_le_max_abs_abs hu hv) (abs_nonneg d)
+  rw [add_re, re_ofReal_mul]
+  exact ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
+
 /-- The imaginary part of `(k : ℂ) * z` is `k * z.im` for `k : ℕ`. -/
 theorem im_natCast_mul (k : ℕ) (z : ℂ) : ((k : ℂ) * z).im = k * z.im := by
   rw [← ofReal_natCast, im_ofReal_mul]
@@ -63,6 +79,12 @@ theorem im_natCast_mul_pos {k : ℕ} {z : ℂ} (hk : 0 < k) (hz : 0 < z.im) :
     0 < ((k : ℂ) * z).im := by
   rw [im_natCast_mul]
   exact mul_pos (Nat.cast_pos.mpr hk) hz
+
+/-- Dividing a complex number with positive imaginary part by a positive natural number
+preserves positivity of the imaginary part. -/
+theorem im_div_natCast_pos {k : ℕ} {z : ℂ} (hk : 0 < k) (hz : 0 < z.im) : 0 < (z / k).im := by
+  rw [div_natCast_im]
+  exact div_pos hz (Nat.cast_pos.mpr hk)
 
 /-- A positive shifted natural number plus a purely imaginary number has positive real part. -/
 theorem re_natCast_add_one_add_mul_I_pos (n : ℕ) (y : ℝ) :
@@ -130,6 +152,13 @@ theorem im_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
 end Complex
 
 namespace TauCeti
+
+/-- A complex number times its conjugate cannot be negative one. -/
+theorem not_exists_complex_mul_conj_eq_neg_one : ¬ ∃ z : ℂ, z * star z = -1 := by
+  rintro ⟨z, hz⟩
+  rw [Complex.star_def, Complex.mul_conj, ← Complex.ofReal_one, ← Complex.ofReal_neg,
+    Complex.ofReal_inj] at hz
+  exact (not_lt_of_ge (Complex.normSq_nonneg z)) (hz.trans_lt neg_one_lt_zero)
 
 /-- A real number cast to `ℂ` is self-adjoint. This supplies the `Fact (IsSelfAdjoint _)`
 hypothesis of star structures with a parameter, such as the analytic adjoint on Temperley–Lieb

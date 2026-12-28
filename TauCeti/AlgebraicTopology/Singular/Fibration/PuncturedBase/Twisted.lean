@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Fibration.LocalHomology.Twisted
 public import TauCeti.AlgebraicTopology.Singular.Fibration.PuncturedBase
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton.Twisted
+public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
 
 /-!
@@ -52,6 +53,11 @@ is treated in `TauCeti.AlgebraicTopology.Singular.Fibration.TopCell.Twisted`.
 * `livesOverFundamentalClass_iff_twistedHomologyPreimageFiberIso_hom_ne_zero`, in the namespace
   `TauCeti.LocalCoefficientSystem`: and, for a pulled-back system, exactly when its image in the
   shifted homology of the fibre is nonzero.
+* `livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero_of_isZero` and
+  `livesOverFundamentalClassRel_iff_twistedHomologyPreimageFiberIso_hom_ne_zero`, in the namespace
+  `TauCeti.LocalCoefficientSystem`: the same two criteria for a base with boundary, for the classes
+  of `Hₖ(E, E ∖ p⁻¹(U); K)` living over the fundamental class relative to an interior `U` whose
+  complement lies in `A` (`TauCeti.LocalCoefficientSystem.LivesOverFundamentalClassRel`).
 
 ## References
 
@@ -168,6 +174,37 @@ theorem livesOverFundamentalClass_iff_notMem_range_of_isZero
     ((TopPair.ofSubset (X := E) (p ⁻¹' A)).twistedHomology_exact_space K k).moduleCat_range_eq_ker]
   exact LinearMap.mem_ker.symm
 
+/-- **Living over the fundamental class of a base with boundary through an acyclic pair off the
+fibre, with local coefficients**: the nonvanishing criterion corresponding to Lemma 2.9 of
+Barraud–Damian–Humilière–Oancea for a base with boundary which need not be orientable. Let
+`p : E ⟶ B` be a map and `A ⊆ B` a subspace missing `b`, such that `(E ∖ p⁻¹(b), p⁻¹(A))` is acyclic
+with all local coefficients, and let `U ∋ b` be a subset of the base whose complement lies in `A`,
+such as the interior of a base with boundary. For a local coefficient system `K` on `E`, a class
+`α ∈ Hₖ(E, E ∖ p⁻¹(U); K)` lives over the fundamental class at `b` relative to `U` exactly when its
+image under the quotient map `Hₖ(E, E ∖ p⁻¹(U); K) ⟶ Hₖ(E, p⁻¹(A); K)` is nonzero. -/
+theorem livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero_of_isZero
+    (K : LocalCoefficientSystem.{_, u, u} R E) {U : Set B} (hb : b ∈ U)
+    (hUA : (p ⁻¹' U)ᶜ ⊆ p ⁻¹' A) {k : ℕ} (α : K.twistedLocalHomology (p ⁻¹' U) k) :
+    K.LivesOverFundamentalClassRel p hb α ↔
+      ((TopTriple.ofSubset (X := E) hUA).twistedHomologyTotalToOuter.{_, _, u} K k).hom α ≠ 0 := by
+  have := TopCat.isIso_twistedHomologyTotalToOuter_complFiber hbA hz K k
+  -- The restriction to the fibre factors through the quotient by the part over `A`, and the
+  -- second factor is an isomorphism.
+  have h : (TopTriple.ofSubset (X := E) hUA).twistedHomologyTotalToOuter.{_, _, u} K k ≫
+      (TopTriple.ofSubset (X := E)
+        (TopCat.preimage_subset_compl_fiber (p := p) hbA)).twistedHomologyTotalToOuter.{_, _, u}
+        K k =
+      K.twistedHomologyComplRestriction (preimage_mono (singleton_subset_iff.2 hb)) k := by
+    rw [TopTriple.twistedHomologyTotalToOuter_ofSubset_comp,
+      twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  rw [livesOverFundamentalClassRel_iff, ← h, not_iff_not]
+  -- The total pair of the second triple is the outer pair of the first only up to unfolding, so
+  -- the composite is evaluated by unification rather than by `ModuleCat.comp_apply`.
+  exact ((ModuleCat.mono_iff_injective _).1 inferInstance).eq_iff' (map_zero
+    ((TopTriple.ofSubset (X := E)
+      (TopCat.preimage_subset_compl_fiber (p := p) hbA)).twistedHomologyTotalToOuter.{_, _, u}
+      K k).hom)
+
 end IsZero
 
 include hp hbA hA
@@ -279,6 +316,27 @@ theorem livesOverFundamentalClass_iff_twistedHomologyPreimageFiberIso_hom_ne_zer
         (((TopPair.ofSubset (X := E) (p ⁻¹' A)).twistedHomologyπ.{_, _, u}
           ((pullback p.hom).obj L) m).hom α) ≠ 0 := by
   rw [livesOverFundamentalClass_iff_twistedHomologyπ_ne_zero_of_isZero hbA hz, not_iff_not]
+  exact (TopCat.twistedHomologyPreimageFiberIso L e hb hε hε₀ hp hbA hz q m
+    h).toLinearEquiv.map_eq_zero_iff.symm
+
+/-- **Living over the fundamental class of a base with boundary through the twisted shriek map**:
+the form with local coefficients of Lemma 2.9 of Barraud–Damian–Humilière–Oancea for a base with
+boundary. Let `p : E ⟶ B` be a Serre fibration over a `T₁` space, `A ⊆ B` a subspace missing `b`
+such that `(E ∖ p⁻¹(b), p⁻¹(A))` is acyclic with all local coefficients, `U ∋ b` a subset of the
+base whose complement lies in `A`, `b` in the source of a chart `e` of dimension `r`, and `L` a
+local system on `B`. A class `α ∈ H_{q+r}(E, E ∖ p⁻¹(U); p*L)` lives over the fundamental class at
+`b` relative to `U` exactly when its image under
+`H_{q+r}(E, E ∖ p⁻¹(U); p*L) ⟶ H_{q+r}(E, p⁻¹(A); p*L) ≅ H_q(p⁻¹(b); L_b)` is nonzero. For `L` the
+orientation system of the base this is the twisted shriek map of the inclusion of `b`. -/
+theorem livesOverFundamentalClassRel_iff_twistedHomologyPreimageFiberIso_hom_ne_zero {q m : ℕ}
+    (h : q + finrank ℝ V = m) {U : Set B} (hbU : b ∈ U) (hUA : (p ⁻¹' U)ᶜ ⊆ p ⁻¹' A)
+    (α : ((pullback p.hom).obj L).twistedLocalHomology (p ⁻¹' U) m) :
+    ((pullback p.hom).obj L).LivesOverFundamentalClassRel p hbU α ↔
+      (TopCat.twistedHomologyPreimageFiberIso L e hb hε hε₀ hp hbA hz q m h).hom.hom
+        (((TopTriple.ofSubset (X := E) hUA).twistedHomologyTotalToOuter.{_, _, u}
+          ((pullback p.hom).obj L) m).hom α) ≠ 0 := by
+  rw [livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero_of_isZero hbA hz _ hbU
+    hUA, not_iff_not]
   exact (TopCat.twistedHomologyPreimageFiberIso L e hb hε hε₀ hp hbA hz q m
     h).toLinearEquiv.map_eq_zero_iff.symm
 

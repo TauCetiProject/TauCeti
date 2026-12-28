@@ -136,7 +136,7 @@ theorem rpow_add_le_of_forall_natCast (x y : R) : v (x + y) ^ t ≤ v x ^ t + v 
   rcases (Real.rpow_nonneg hS t⁻¹).eq_or_lt with hM0 | hM0
   · -- `M = 0` forces `x = 0` and `y = 0`.
     have h0 := (Real.rpow_eq_zero hS (inv_ne_zero ht.ne')).mp hM0.symm
-    obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).mp h0
+    obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).mp h0
     rw [Real.rpow_eq_zero (v.nonneg _) ht.ne', v.eq_zero] at hx hy
     simp [hx, hy, Real.zero_rpow ht.ne']
   -- `v (x + y) ^ n ≤ (n + 1) * M ^ n` for every `n`, so `v (x + y) ≤ M`.

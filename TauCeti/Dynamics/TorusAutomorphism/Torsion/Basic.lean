@@ -182,7 +182,10 @@ theorem torsionLabel_iterate_smulVecHom (A : Matrix ι ι ℤ) (n : ℕ) (hn : (
   | zero => rfl
   | succ j ih =>
     rw [← torsionLabel_smulVecHom A n hn hp ⟨y, hy⟩]
-    exact ih (smulVecHom_mem_ker_one_sub_pow A n hy) hy'
+    refine Eq.trans ?_
+      (ih (smulVecHom_mem_ker_one_sub_pow A n hy) (by rwa [Function.iterate_succ_apply] at hy'))
+    congr 2
+    exact Function.iterate_succ_apply _ _ _
 
 /-- **Covers multiply torsion labels.** The torsion label of a point of period `n`, regarded as a
 point of period `n k`, is `k` times its torsion label at period `n`. Here `det (1 - Aⁿ) ≠ 0`

@@ -146,11 +146,10 @@ unstable and stable manifolds, and the orbits are the same. -/
 theorem mem_morseTrajectoryRecords_neg (hf : IsMorse 𝓘(ℝ, E) f) {p r : M} {c : ι → ℝ}
     {w : ι → M} :
     w ∈ (hX.neg hf).morseTrajectoryRecords r p (-c) ↔ w ∈ hX.morseTrajectoryRecords p r c := by
-  simp only [mem_morseTrajectoryRecords, hX.neg_flow hf, Flow.unstableSet_reverse,
-    Flow.stableSet_reverse, Flow.reverse_apply, Pi.neg_apply, neg_inj, mem_inter_iff]
-  -- The point of the orbit at time `t` for `-X` is its point at time `-t` for `X`.
-  refine exists_congr fun y ↦ and_congr and_comm (forall_congr' fun i ↦ and_congr_right' ?_)
-  exact ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
+  simp only [mem_morseTrajectoryRecords, hX.exists_neg_flow_eq_iff hf,
+    ← hX.stableSet_eq_unstableSet_neg hf, ← hX.unstableSet_eq_stableSet_neg hf, Pi.neg_apply,
+    neg_inj, mem_inter_iff]
+  exact exists_congr fun y ↦ and_congr_left' and_comm
 
 end Records
 
@@ -212,6 +211,22 @@ theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_symm_apply {x y : M}
       (w : (-c) ⁻¹' Ioo ((-f) x) ((-f) y) → M) ∘
         (Set.equivOfEq (neg_preimage_Ioo_neg_neg c (f y) (f x))).symm :=
   (rfl)
+
+variable {c} in
+/-- A broken trajectory of `X` read backwards twice, a broken trajectory of `-(-X)` on the levels
+`-(-c)`, has the same records as the trajectory, indexed along the equality of the two sets of
+levels, `(-(-c)) ⁻¹' Ioo ((-(-f)) y) ((-(-f)) x) = c ⁻¹' Ioo (f y) (f x)`. -/
+theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_morseBrokenTrajectorySpaceNegHomeomorph
+    {x y : M} (w : hX.morseBrokenTrajectorySpace c x y) :
+    ((hX.neg hf).morseBrokenTrajectorySpaceNegHomeomorph hf.neg (-c) y x
+        (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x y w) :
+        (-(-c)) ⁻¹' Ioo ((-(-f)) y) ((-(-f)) x) → M) =
+      (w : c ⁻¹' Ioo (f y) (f x) → M) ∘ Set.equivOfEq (by simp only [neg_neg]) := by
+  rw [coe_morseBrokenTrajectorySpaceNegHomeomorph_apply,
+    coe_morseBrokenTrajectorySpaceNegHomeomorph_apply]
+  -- Reindexing along two `Set.equivOfEq` maps is reindexing along one: each only changes the
+  -- stated index set, not the index, so the two sides agree definitionally.
+  rfl
 
 /-- **Reading backwards preserves the boundary.** A broken trajectory of `X` from `x` to `y` is
 unbroken exactly when its backward reading, a broken trajectory of `-X` from `y` to `x`, is

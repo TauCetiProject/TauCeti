@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Tactic.Group
 import TauCeti.Data.Nat.Carry
@@ -27,14 +30,24 @@ import TauCeti.Data.Nat.Periodic.Basic
   `k ≥ n`.
 * `TauCeti.pow_pow_eq_self_of_pow_sq_eq_self`: if `a ^ (q ^ 2) = a` then `(a ^ q) ^ q = a`.
 * `TauCeti.pow_pow_eq_self`: if `a ^ q = a`, then `a ^ q ^ k = a` for every `k : ℕ`.
+* `TauCeti.apply_sub_mul_eq_pow_of_pow_eq`: if `x i ^ q = x (i - d)` for all `i : ℤ`, then
+  `x (i - k * d) = x i ^ q ^ k`.
 * `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
-* `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`: if `x ^ 2 = 1`, every odd power of `x` is `x`.
+* `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`, `TauCeti.zpow_eq_self_of_sq_eq_one_of_odd`: if
+  `x ^ 2 = 1`, every odd power of `x` is `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
+* `TauCeti.conj_zpow_eq_zpow_iff`: in a commutative group, `y * x ^ n * y⁻¹ = x ^ m` if and only if
+  `x ^ (m - n) = 1`.
+* `TauCeti.zpow_mul_pow_of_conj_eq_zpow`: in a group, if `s * r * s⁻¹ = r ^ k`, then
+  `(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
+* `TauCeti.pow_mul_pow_eq_pow_of_pow_eq_one`: in a commutative monoid,
+  `(ζ ^ j * z) ^ n = z ^ n` when `ζ ^ n = 1`.
+* `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: if `a ^ n = a`, then `a ^ (n - 1) = 1`.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
 * `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
@@ -97,6 +110,14 @@ theorem pow_pow_eq_self (ha : a ^ q = a) (k : ℕ) : a ^ q ^ k = a := by
   have h := Function.IsFixedPt.iterate (f := (· ^ q)) ha k
   rwa [pow_iterate, Function.IsFixedPt] at h
 
+/-- Going back by `k` steps of length `d` in a sequence with `x i ^ q = x (i - d)` raises the term
+to the power `q ^ k`. The integer `d` may be negative. -/
+theorem apply_sub_mul_eq_pow_of_pow_eq {x : ℤ → M} {d : ℤ} (hx : ∀ i, x i ^ q = x (i - d)) (i : ℤ)
+    (k : ℕ) : x (i - k * d) = x i ^ q ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [Nat.cast_succ, add_one_mul, ← sub_sub, ← hx, ih, ← pow_mul, ← pow_succ]
+
 /-- If `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`. -/
 theorem pow_eq_self_of_pow_sub_one_eq_one {n : ℕ} (hn : n ≠ 0) (ha : a ^ (n - 1) = 1) :
     a ^ n = a := by
@@ -115,6 +136,14 @@ theorem pow_eq_self_of_sq_eq_one_of_odd {x : M} (hx : x ^ 2 = 1) {n : ℕ} (hn :
     x ^ n = x := by
   rw [pow_eq_pow_mod n hx, Nat.odd_iff.mp hn, pow_one]
 
+/-- In a group, if `x ^ 2 = 1`, every odd integer power of `x` is `x`. -/
+@[to_additive zsmul_eq_self_of_two_nsmul_eq_zero_of_odd
+/-- In an additive group, if `2 • x = 0`, every odd integer multiple of `x` is `x`. -/]
+theorem zpow_eq_self_of_sq_eq_one_of_odd {G : Type*} [Group G] {x : G} (hx : x ^ 2 = 1) {n : ℤ}
+    (hn : Odd n) : x ^ n = x := by
+  obtain ⟨m, rfl⟩ := hn
+  rw [zpow_add_one, zpow_mul, zpow_ofNat, hx, one_zpow, one_mul]
+
 /-- In a commutative group, `(a ^ i * b ^ j) ^ k * (a ^ i' * b ^ j') ^ k'` is the monomial with
 exponents `(i * k + i' * k', j * k + j' * k')`: the integer matrix with columns `(i, j)` and
 `(i', j')` acts on the exponent vector `(k, k')`. -/
@@ -130,6 +159,17 @@ theorem mul_pow_mul_eq_pow_succ_mul_pow {M : Type*} [CommMonoid M] (a b : M) (n 
     (a * b) ^ n * a = a ^ (n + 1) * b ^ n := by
   simp only [mul_pow, pow_succ]
   ac_rfl
+
+/-- Multiplying by a power of an `n`-th root of unity does not change the `n`-th power. -/
+theorem pow_mul_pow_eq_pow_of_pow_eq_one {M : Type*} [CommMonoid M] {n : ℕ} {ζ : M}
+    (hζ : ζ ^ n = 1) (j : ℕ) (z : M) : (ζ ^ j * z) ^ n = z ^ n := by
+  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul]
+
+/-- If an integer power of an element equals that element, subtracting one from the exponent
+makes the power equal to one. -/
+theorem zpow_sub_one_eq_one_of_zpow_eq_self {A : Type*} [Group A] {a : A} {n : ℤ}
+    (h : a ^ n = a) : a ^ (n - 1) = 1 := by
+  rw [zpow_sub_one, h, mul_inv_cancel]
 
 /-- Moving a power of `h` across an equation: `a = b * h ^ (n - m)` if and only if
 `a * h ^ m = b * h ^ n`. -/
@@ -209,6 +249,31 @@ with `s : ℕ` is `s` times `(-a) • x`. -/]
 theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
     x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
+
+/-- If `s * r * s⁻¹ = r ^ k`, then
+`(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`. -/
+theorem zpow_mul_pow_of_conj_eq_zpow {G : Type*} [Group G] {r s : G} {k : ℤ}
+    (h : s * r * s⁻¹ = r ^ k) (i : ℤ) (n : ℕ) :
+    (r ^ i * s) ^ n = r ^ (i * ∑ j ∈ Finset.range n, k ^ j) * s ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hs (e : ℤ) : s * r ^ e = r ^ (k * e) * s := by
+      rw [zpow_mul, ← h, conj_zpow, inv_mul_cancel_right]
+    calc (r ^ i * s) ^ (n + 1)
+        = r ^ i * (s * r ^ (i * ∑ j ∈ Finset.range n, k ^ j)) * s ^ n := by
+          rw [pow_succ', ih]
+          simp only [mul_assoc]
+      _ = r ^ (i + k * (i * ∑ j ∈ Finset.range n, k ^ j)) * s ^ (n + 1) := by
+          rw [hs, zpow_add, pow_succ']
+          simp only [mul_assoc]
+      _ = r ^ (i * ∑ j ∈ Finset.range (n + 1), k ^ j) * s ^ (n + 1) := by
+          rw [geom_sum_succ, mul_add, mul_one, add_comm i, mul_left_comm k i]
+
+/-- Raising an integral power commutes with the given natural power. -/
+theorem zpow_pow_eq_of_pow_eq {G : Type*} [DivisionMonoid G] {p q : G} {r : ℕ}
+    (hp : p ^ r = q) (k : ℤ) : (p ^ k) ^ r = q ^ k := by
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, hp]
 
 end TauCeti
 
@@ -290,5 +355,10 @@ theorem powSucc_eq_pow {M : Type*} [Monoid M] (x : M) (n : ℕ) : powSucc x n = 
   | succ n ih => rw [powSucc_succ, ih, ← pow_succ]
 
 end PowSucc
+
+/-- In a commutative group, the equation `y * x ^ n * y⁻¹ = x ^ m` is a condition on `x` only. -/
+theorem conj_zpow_eq_zpow_iff {M : Type*} [CommGroup M] {m n : ℤ} {x y : M} :
+    y * x ^ n * y⁻¹ = x ^ m ↔ x ^ (m - n) = 1 := by
+  rw [mul_inv_cancel_comm, zpow_sub, mul_inv_eq_one, eq_comm]
 
 end TauCeti

@@ -48,6 +48,9 @@ is the Gibbs law of the free energy, `p(v) ∝ exp (b ⬝ v) ∏ i, (1 + exp (hi
   `visibleLaw θ ⊗ₘ hiddenKernel θ`.
 * `TauCeti.RestrictedBoltzmannMachine.map_swap_jointLaw_eq_compProd`: the image of the joint law
   under `Prod.swap` is `hiddenLaw θ ⊗ₘ visibleKernel θ`.
+* `TauCeti.RestrictedBoltzmannMachine.hiddenKernel_eq_const_of_forall_weight_eq_zero`,
+  `TauCeti.RestrictedBoltzmannMachine.visibleKernel_eq_const_of_forall_weight_eq_zero`: with all
+  weights zero the two layers are independent, each conditional law being the marginal law.
 * `TauCeti.RestrictedBoltzmannMachine.visibleLaw_eq_gibbs_freeEnergy`: the visible law is the
   Gibbs law of the free energy.
 
@@ -232,6 +235,37 @@ theorem jointLaw_singleton_eq_mul_visibleKernel (θ : Params ι κ) (v : ι → 
   rw [← map_swap_jointLaw_singleton, map_swap_jointLaw_eq_compProd, ← Set.singleton_prod_singleton,
     Measure.compProd_apply_prod (measurableSet_singleton h) (measurableSet_singleton v),
     lintegral_singleton, mul_comm]
+
+/-! ### Zero weights -/
+
+/-- With all weights zero the hidden layer does not depend on the visible one: every row of the
+hidden kernel is the hidden law. -/
+theorem hiddenKernel_eq_const_of_forall_weight_eq_zero {θ : Params ι κ}
+    (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) :
+    hiddenKernel θ = Kernel.const _ (hiddenLaw θ) := by
+  have hconst : hiddenKernel θ = Kernel.const _ (hiddenKernel θ fun _ ↦ false) := by
+    ext1 v
+    simp [hiddenKernel_apply, hiddenField_def, hθ]
+  have hlaw : hiddenLaw θ = hiddenKernel θ fun _ ↦ false := by
+    rw [hiddenLaw_def, ← Measure.snd, jointLaw_eq_compProd, Measure.snd_compProd]
+    conv_lhs => rw [hconst]
+    rw [Measure.const_comp, measure_univ, one_smul]
+  rw [hconst, hlaw]
+
+/-- With all weights zero the visible layer does not depend on the hidden one: every row of the
+visible kernel is the visible law. -/
+theorem visibleKernel_eq_const_of_forall_weight_eq_zero {θ : Params ι κ}
+    (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) :
+    visibleKernel θ = Kernel.const _ (visibleLaw θ) := by
+  have hconst : visibleKernel θ = Kernel.const _ (visibleKernel θ fun _ ↦ false) := by
+    ext1 h
+    simp [visibleKernel_apply, visibleField_def, hθ]
+  have hlaw : visibleLaw θ = visibleKernel θ fun _ ↦ false := by
+    rw [visibleLaw_def, ← Measure.fst, ← Measure.snd_map_swap, map_swap_jointLaw_eq_compProd,
+      Measure.snd_compProd]
+    conv_lhs => rw [hconst]
+    rw [Measure.const_comp, measure_univ, one_smul]
+  rw [hconst, hlaw]
 
 /-! ### The free energy -/
 

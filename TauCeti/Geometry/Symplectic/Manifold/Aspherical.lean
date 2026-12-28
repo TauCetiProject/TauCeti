@@ -119,7 +119,7 @@ theorem isSymplecticallyAspherical (h : σ.IsSymplecticallyAtoroidal) :
     -- A sphere is a map of the torus whose first Chern number is that of its class in `π₂(M, x)`.
     refine AddMonoidHom.ext fun a ↦ ?_
     obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
-    rw [AddMonoidHom.zero_apply, ← ofMul_toMul a, ← hp,
+    rw [zero_apply, ← ofMul_toMul a, ← hp,
       ← h.isNondegenerate.torusChernNumber_eq_firstChernHom, h.torusChernNumber_eq_zero]
 
 variable {J : SmoothAlmostComplexStructure I M}

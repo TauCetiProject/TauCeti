@@ -178,12 +178,36 @@ theorem isBigO_add_mul_I_sub_exp_rpow {E : Type*} [SeminormedAddCommGroup E]
   · filter_upwards [hlarge] with z hz
     exact hexp (by linarith [le_max_left 1 ‖(h : ℂ) * I‖]) (by linarith [norm_nonneg z])
 
+/-- An exponential-of-power bound on a vertical strip supplies the growth hypothesis of the
+Phragmén–Lindelöf principle on that strip, in the form taken by Mathlib's
+`PhragmenLindelof.vertical_strip`: as `|Im z| → ∞` inside `a < Re z < b`, the function is
+`O(exp (B' exp (c |Im z|)))` for some `c < π / (b - a)`. -/
+theorem exists_isBigO_exp_exp_of_isBigO_exp_rpow {E : Type*} [Norm E] {f : ℂ → E} {a b : ℝ}
+    {A B : ℝ}
+    (hg : f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo a b)] (fun w ↦ Real.exp (B * ‖w‖ ^ A))) :
+    ∃ c < Real.pi / (b - a), ∃ B' : ℝ,
+      f =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
+        fun z ↦ Real.exp (B' * Real.exp (c * |z.im|)) := by
+  rcases le_or_gt b a with hab | hab
+  · exact ⟨Real.pi / (b - a) - 1, sub_one_lt _, 0,
+      IsBigO.of_bound 0 (by simp [Ioo_eq_empty (not_lt.2 hab)])⟩
+  let l := comap (fun w : ℂ ↦ |w.im|) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)
+  have ht : Tendsto (fun w : ℂ ↦ |w.im|) l atTop := tendsto_comap.mono_left inf_le_left
+  have hn : Tendsto (fun w : ℂ ↦ ‖w‖) l atTop :=
+    tendsto_atTop_mono (fun w ↦ abs_im_le_norm w) ht
+  have hl : l ≤ cobounded ℂ := tendsto_id'.mp (tendsto_norm_atTop_iff_cobounded.mp hn)
+  have hπ : 0 < Real.pi / (b - a) := div_pos Real.pi_pos (sub_pos.mpr hab)
+  exact ⟨Real.pi / (b - a) / 2, half_lt_self hπ, 1, by
+    simpa only [one_mul, Function.comp_def] using
+      (hg.mono (le_inf hl inf_le_right)).trans
+        (isBigO_exp_rpow_exp_exp_vertical_strip a b A B (half_pos hπ))⟩
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {f : ℂ → E} {a b C : ℝ} {z : ℂ}
 
 /-- The strip maximum principle under finite-order growth on the strip itself.
 No global holomorphy, global growth bound or boundedness on the strip is assumed. -/
-theorem vertical_strip_of_isBigO_exp_rpow (hab : a < b)
+theorem vertical_strip_of_isBigO_exp_rpow
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b))
     (hg : ∃ A B : ℝ, f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo a b)]
       (fun w ↦ Real.exp (B * ‖w‖ ^ A)))
@@ -191,25 +215,13 @@ theorem vertical_strip_of_isBigO_exp_rpow (hab : a < b)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C)
     (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C := by
   obtain ⟨A, B, hg⟩ := hg
-  let l := comap (fun w : ℂ ↦ |w.im|) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)
-  have ht : Tendsto (fun w : ℂ ↦ |w.im|) l atTop := tendsto_comap.mono_left inf_le_left
-  have hn : Tendsto (fun w : ℂ ↦ ‖w‖) l atTop :=
-    tendsto_atTop_mono (fun w ↦ abs_im_le_norm w) ht
-  have hl : l ≤ cobounded ℂ := by
-    exact tendsto_id'.mp (tendsto_norm_atTop_iff_cobounded.mp hn)
-  have hπ : 0 < Real.pi / (b - a) := div_pos Real.pi_pos (sub_pos.mpr hab)
-  let c := Real.pi / (b - a) / 2
-  have hc : 0 < c := half_pos hπ
-  have hc' : c < Real.pi / (b - a) := half_lt_self hπ
   exact _root_.PhragmenLindelof.vertical_strip hd
-    ⟨c, hc', 1, by
-      simpa only [one_mul, Function.comp_def] using
-        (hg.mono (le_inf hl inf_le_right)).trans
-          (isBigO_exp_rpow_exp_exp_vertical_strip a b A B hc)⟩ ha hb hz.1 hz.2
+    (exists_isBigO_exp_exp_of_isBigO_exp_rpow hg) ha hb hz.1 hz.2
 
 /-- Constant edge bounds interpolate geometrically for a function of finite order on a
-strip. Unlike the bounded three-lines theorem, no interior bound is required as input. -/
-theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ} (hab : a < b)
+strip. Unlike the bounded three-lines theorem, no interior bound is required as input. On the line
+`a = b` the exponents are `1` and `0`, and the bound is the one assumed at `a`. -/
+theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ}
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b))
     (hg : ∃ A B : ℝ, f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo a b)]
       (fun w ↦ Real.exp (B * ‖w‖ ^ A)))
@@ -217,8 +229,10 @@ theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ} (hab : a < b)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C₂)
     (hz : z.re ∈ Icc a b) :
     ‖f z‖ ≤ C₁ ^ (1 - (z.re - a) / (b - a)) * C₂ ^ ((z.re - a) / (b - a)) := by
+  rcases eq_or_lt_of_le (hz.1.trans hz.2) with rfl | hab
+  · simpa using ha z (le_antisymm hz.2 hz.1)
   have hbound : ∀ w : ℂ, w.re ∈ Icc a b → ‖f w‖ ≤ max C₁ C₂ :=
-    fun w hw ↦ vertical_strip_of_isBigO_exp_rpow hab hd hg
+    fun w hw ↦ vertical_strip_of_isBigO_exp_rpow hd hg
       (fun v hv ↦ (ha v hv).trans (le_max_left _ _))
       (fun v hv ↦ (hb v hv).trans (le_max_right _ _)) hw
   exact Complex.HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip' hab hz hd
@@ -226,14 +240,11 @@ theorem norm_le_interp_of_isBigO_exp_rpow {C₁ C₂ : ℝ} (hab : a < b)
 
 /-- Global finite order supplies the strip growth input automatically. The function need
 only be holomorphic in the strip and continuous on its closure. -/
-theorem vertical_strip_of_isFiniteOrder {f : ℂ → ℂ} (hab : a < b)
+theorem vertical_strip_of_isFiniteOrder {f : ℂ → ℂ}
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hg : IsFiniteOrder f)
     (ha : ∀ w : ℂ, w.re = a → ‖f w‖ ≤ C)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C)
-    (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C := by
-  obtain ⟨A, hA⟩ := isFiniteOrder_def.mp hg
-  apply vertical_strip_of_isBigO_exp_rpow hab hd ?_ ha hb hz
-  refine ⟨A + 1, 1, ?_⟩
-  simpa only [one_mul] using (hA.isBigO (by linarith : A < A + 1)).mono inf_le_left
+    (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C :=
+  vertical_strip_of_isBigO_exp_rpow hd (hg.exists_isBigO_exp_mul_rpow _) ha hb hz
 
 end TauCeti.PhragmenLindelof

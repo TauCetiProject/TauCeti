@@ -84,7 +84,7 @@ theorem LSeries_logMul_localArithmeticFactor_eq_tsum
     exact hn.1 (by simp [LSeries.logMul,
       D.localArithmeticFactor_apply_eq_zero_of_not_exists_pow_eq P hpow])
   rw [LSeries_def₀ (by simp), ← (Nat.pow_right_injective
-    (NumberField.HeightOneSpectrum.one_lt_absNorm P)).tsum_eq hsupp]
+    (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)).tsum_eq hsupp]
   refine tsum_congr fun e ↦ ?_
   rw [LSeries.logMul, D.localArithmeticFactor_apply_pow, idealTerm_def,
     P.absNorm_primeIdealPow]
@@ -102,11 +102,11 @@ theorem summable_log_absNorm_mul_idealTerm_primeIdealPow
   have hsum := LSeriesSummable_logMul_of_lt_re hs
   rw [LSeriesSummable] at hsum
   have hsum' := hsum.comp_injective <|
-    Nat.pow_right_injective (NumberField.HeightOneSpectrum.one_lt_absNorm P)
+    Nat.pow_right_injective (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)
   refine hsum'.congr fun e ↦ ?_
   simp only [Function.comp_apply]
   rw [LSeries.term_of_ne_zero (pow_ne_zero e <| Nat.ne_of_gt <|
-      (Nat.zero_lt_one.trans <| NumberField.HeightOneSpectrum.one_lt_absNorm P)), LSeries.logMul,
+      (Nat.zero_lt_one.trans <| Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)), LSeries.logMul,
     D.localArithmeticFactor_apply_pow, idealTerm_def, P.absNorm_primeIdealPow]
   push_cast
   ring
@@ -193,7 +193,7 @@ theorem norm_log_mul_prime_pow_le (P : HeightOneSpectrum (𝓞 K)) (e : ℕ) {σ
       ≤ Real.log (Ideal.absNorm P.asIdeal)
           * ‖χ P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ (σ₀ : ℂ)‖ ^ (e + 1) := by
   have hlogpos : 0 ≤ Real.log (Ideal.absNorm P.asIdeal : ℝ) :=
-    Real.log_nonneg (by exact_mod_cast (NumberField.HeightOneSpectrum.one_lt_absNorm P).le)
+    Real.log_nonneg (by exact_mod_cast (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top).le)
   have hlog : ‖Complex.log (Ideal.absNorm P.asIdeal : ℂ)‖
       = Real.log (Ideal.absNorm P.asIdeal) := by
     rw [← Complex.natCast_log, Complex.norm_real, Real.norm_of_nonneg hlogpos]
@@ -221,7 +221,7 @@ theorem summable_log_absNorm_mul_norm_prime_pow {s s' : ℂ} (h : s.re < s'.re)
     refine ((summable_log_absNorm_mul_norm_idealTerm_of_re_lt_re K h hs).comp_injective
       HeightOneSpectrum.primeIdealPow_one_injective).congr fun P ↦ ?_
     have hP : 0 < Ideal.absNorm P.asIdeal := by
-      have := NumberField.HeightOneSpectrum.one_lt_absNorm P
+      have := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
       omega
     simp only [Function.comp_apply, norm_idealTerm, HeightOneSpectrum.coe_primeIdealPow, pow_one,
       toIdealArithmeticFunction_apply, norm_div, Complex.norm_natCast_cpow_of_pos hP]

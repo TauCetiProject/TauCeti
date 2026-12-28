@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.StripDoubleCover
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Separation.InvFunOn
 
 /-!
@@ -45,6 +46,8 @@ biholomorphic strip parametrization of `Ω`
   whose real part tends to `-∞` at `x₁` and `x₂` and to `+∞` at `y₁` and `y₂`, and for which there
   is a point `b ∈ Ω` such that every point of the strip other than `u b` has exactly two
   preimages in `Ω` and `u b` has exactly one.
+  Over every point of a boundary line of the strip, the closure of `Ω` away from the corners has
+  exactly two points, one on a side ending at `x₁` and one on a side ending at `x₂`.
 * `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`: **the sides**. If
   closed sets `A` and `B`, such as the `α`- and `β`-curves of a Heegaard diagram, cover the
   frontier, meet on it exactly at the corners, and at each corner a side on `A` meets a side on
@@ -65,7 +68,11 @@ The map is obtained from Carathéodory's theorem on the closed upper half-plane,
 `y₂`: if `a₁`, `c` and `a₂` are the real prevertices of `x₁`, `y₁` and `x₂`, the separation
 hypothesis says that `c` lies between `a₁` and `a₂`, and `u` is the inverse of the Carathéodory
 map followed by the upper half-plane model `w ↦ log ((w - a₁) * (w - a₂) / (w - c)) / π` of
-`TauCeti.ncard_inter_preimage_log_sub_mul_sub_div_sub_div_pi`. Uniqueness is the maximum principle
+`TauCeti.ncard_inter_preimage_log_sub_mul_sub_div_sub_div_pi`. Over a boundary line of the strip
+the model has two real preimages, one on the side of `a₁` and one on the side of `a₂`
+(`TauCeti.exists_inter_preimage_log_sub_mul_sub_div_sub_div_pi_eq_pair`), and the Carathéodory map
+carries the real parameters between them and `a₁`, `a₂` to arcs of the frontier ending at `x₁` and
+`x₂`. Uniqueness is the maximum principle
 with finitely many exceptional boundary points,
 `Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_im_eq`, applied to the bounded imaginary
 parts.
@@ -321,6 +328,92 @@ private theorem ncard_inter_preimage_comp {Ω : Set ℂ} {f φ Λ : ℂ → ℂ}
     · rintro ⟨w, ⟨hw, hζw⟩, rfl⟩
       exact ⟨hfH.mapsTo hw, by simpa [comp_apply, hφf w hw] using hζw⟩
   rw [hfib, (hfH.injOn.mono inter_subset_left).ncard_image]
+
+/-- For a Carathéodory map `f`, continuous on the closed upper half-plane, if the real parameters
+between `a` and `t ≠ a`, other than `a`, are sent into `frontier Ω \ C`, then `f a` lies in the
+closure of the component of `frontier Ω \ C` containing `f t`: the image of those parameters is a
+connected arc from `f t` towards `f a`. -/
+private theorem mem_closure_connectedComponentIn_of_continuousOn {Ω C : Set ℂ} {f : ℂ → ℂ}
+    (hfc : ContinuousOn f {z | 0 ≤ z.im}) {a t : ℝ} (hta : t ≠ a)
+    (hI : ∀ s ∈ uIcc a t, s ≠ a → f s ∈ frontier Ω \ C) :
+    f a ∈ closure (connectedComponentIn (frontier Ω \ C) (f t)) := by
+  have hFc : Continuous fun s : ℝ => f s := hfc.comp_continuous continuous_ofReal fun _ => by simp
+  obtain ⟨hpre, hcl⟩ : IsPreconnected (uIcc a t \ {a}) ∧ a ∈ closure (uIcc a t \ {a}) := by
+    rcases hta.lt_or_gt with h | h
+    · rw [uIcc_of_ge h.le, Icc_sdiff_right]
+      exact ⟨isPreconnected_Ico, closure_Ico h.ne ▸ right_mem_Icc.2 h.le⟩
+    · rw [uIcc_of_le h.le, Icc_sdiff_left]
+      exact ⟨isPreconnected_Ioc, closure_Ioc h.ne ▸ left_mem_Icc.2 h.le⟩
+  exact hpre.mem_closure_connectedComponentIn hFc.continuousOn ⟨right_mem_uIcc, hta⟩ hcl
+    hFc.continuousAt.continuousWithinAt fun s ⟨hs, hsa⟩ => hI s hs hsa
+
+/-- **The fibres over the boundary lines, read through a Carathéodory map.** Let `f` be a
+Carathéodory map of the closed upper half-plane onto `closure Ω \ {y₂}`, with inverse `φ`, sending
+the real prevertices `a₁`, `a₂`, `c` to the corners `x₁`, `x₂`, `y₁`. Over a point `ζ` of a
+boundary line of the strip, the map `Λ ∘ φ` of the rectangle has exactly two preimages `w₁ ≠ w₂`
+in the closure of `Ω` away from the corners. They are the images of the two real preimages of `ζ`
+under `Λ`, and `w₁` lies on a side of the rectangle ending at `x₁`, `w₂` on one ending at `x₂`:
+the parameters between `a₁` and the preimage of `w₁` avoid the other prevertices, and so are sent
+to a connected arc of the frontier, away from the corners, from `w₁` to `x₁`. -/
+private theorem exists_inter_preimage_eq_pair_of_caratheodory {Ω : Set ℂ} {f φ : ℂ → ℂ}
+    {x₁ y₁ x₂ y₂ : ℂ} {a₁ a₂ c : ℝ} (hfc : ContinuousOn f {z | 0 ≤ z.im})
+    (hfR : BijOn f {z | z.im = 0} (frontier Ω \ {y₂}))
+    (hφH₀ : MapsTo φ (closure Ω \ {y₂}) {z | 0 ≤ z.im})
+    (hfφ : ∀ z ∈ closure Ω \ {y₂}, f (φ z) = z) (hφf : ∀ w ∈ {z : ℂ | 0 ≤ z.im}, φ (f w) = w)
+    (hfa₁ : f a₁ = x₁) (hfa₂ : f a₂ = x₂) (hfc₁ : f c = y₁) (hq : 0 < (c - a₁) * (a₂ - c))
+    {ζ : ℂ} (hζ : ζ.im = 0 ∨ ζ.im = 1) :
+    ∃ w₁ w₂ : ℂ, w₁ ≠ w₂ ∧
+      (closure Ω \ {x₁, y₁, x₂, y₂}) ∩
+          ((fun w : ℂ => log ((w - a₁) * (w - a₂) / (w - c)) / π) ∘ φ) ⁻¹' {ζ} = {w₁, w₂} ∧
+      x₁ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₁) ∧
+      x₂ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₂) := by
+  set C : Set ℂ := {x₁, y₁, x₂, y₂}
+  obtain ⟨t₁, t₂, hne, hc₁, ha₂₁, ha₁₂, hc₂, hfib⟩ :=
+    exists_inter_preimage_log_sub_mul_sub_div_sub_div_pi_eq_pair hq hζ
+  have hH (t : ℝ) : (t : ℂ) ∈ {z : ℂ | 0 ≤ z.im} := by simp
+  have hinj {s t : ℝ} (h : f s = f t) : s = t := by
+    have := (hφf s (hH s)).symm.trans (h ▸ hφf t (hH t))
+    exact_mod_cast this
+  -- real parameters other than the three prevertices go to the frontier away from the corners
+  have hF {t : ℝ} (ha₁ : t ≠ a₁) (hc : t ≠ c) (ha₂ : t ≠ a₂) : f t ∈ frontier Ω \ C := by
+    obtain ⟨hfr, hy₂⟩ := hfR.mapsTo (show (t : ℂ) ∈ {z : ℂ | z.im = 0} by simp)
+    refine ⟨hfr, ?_⟩
+    simp only [C, mem_insert_iff, mem_singleton_iff, not_or]
+    exact ⟨fun h => ha₁ (hinj (h.trans hfa₁.symm)), fun h => hc (hinj (h.trans hfc₁.symm)),
+      fun h => ha₂ (hinj (h.trans hfa₂.symm)), hy₂⟩
+  -- the two real preimages of `ζ` avoid the prevertices
+  have hmem {t : ℝ} (ht : t = t₁ ∨ t = t₂) : t ≠ a₁ ∧ t ≠ c ∧ t ≠ a₂ := by
+    have : (t : ℂ) ∈ ({(t₁ : ℂ), (t₂ : ℂ)} : Set ℂ) := by rcases ht with rfl | rfl <;> simp
+    rw [← hfib] at this
+    simpa only [mem_insert_iff, mem_singleton_iff, not_or, ofReal_inj] using this.1.2
+  obtain ⟨ha₁, -, -⟩ := hmem (.inl rfl)
+  obtain ⟨-, -, ha₂⟩ := hmem (.inr rfl)
+  refine ⟨f t₁, f t₂, fun h => hne (hinj h), ?_,
+    hfa₁ ▸ mem_closure_connectedComponentIn_of_continuousOn hfc ha₁ fun s hs hsa =>
+      hF hsa (fun h => hc₁ (h ▸ hs)) fun h => ha₂₁ (h ▸ hs),
+    hfa₂ ▸ mem_closure_connectedComponentIn_of_continuousOn hfc ha₂ fun s hs hsa =>
+      hF (fun h => ha₁₂ (h ▸ hs)) (fun h => hc₂ (h ▸ hs)) hsa⟩
+  ext z
+  constructor
+  · rintro ⟨⟨hzcl, hzC⟩, hz⟩
+    have hzy : z ∈ closure Ω \ {y₂} := ⟨hzcl, fun h => hzC (by simp [C, mem_singleton_iff.1 h])⟩
+    have hφz : φ z ∈ ({w : ℂ | 0 ≤ w.im} \ {(a₁ : ℂ), (c : ℂ), (a₂ : ℂ)}) ∩
+        (fun w : ℂ => log ((w - a₁) * (w - a₂) / (w - c)) / π) ⁻¹' {ζ} := by
+      refine ⟨⟨hφH₀ hzy, ?_⟩, hz⟩
+      simp only [mem_insert_iff, mem_singleton_iff, not_or]
+      refine ⟨fun h => hzC ?_, fun h => hzC ?_, fun h => hzC ?_⟩ <;> rw [← hfφ z hzy, h]
+      exacts [hfa₁ ▸ by simp [C], hfc₁ ▸ by simp [C], hfa₂ ▸ by simp [C]]
+    rw [hfib] at hφz
+    rcases hφz with h | h <;> rw [← hfφ z hzy, h] <;> simp
+  · have hfib' {t : ℝ} (ht : t = t₁ ∨ t = t₂) : f t ∈ (closure Ω \ C) ∩
+        ((fun w : ℂ => log ((w - a₁) * (w - a₂) / (w - c)) / π) ∘ φ) ⁻¹' {ζ} := by
+      obtain ⟨h₁, h₂, h₃⟩ := hmem ht
+      have hΛ : (t : ℂ) ∈ ({(t₁ : ℂ), (t₂ : ℂ)} : Set ℂ) := by rcases ht with rfl | rfl <;> simp
+      rw [← hfib] at hΛ
+      exact ⟨⟨frontier_subset_closure (hF h₁ h₂ h₃).1, (hF h₁ h₂ h₃).2⟩, by
+        simpa [comp_apply, hφf t (hH t)] using hΛ.2⟩
+    rintro (rfl | rfl)
+    exacts [hfib' (.inl rfl), hfib' (.inr rfl)]
 
 /-! ### The sides of the rectangle -/
 
@@ -587,6 +680,10 @@ private theorem exists_mapsTo_strip_core {Ω : Set ℂ}
       Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] y₂) (comap re atTop) ∧
       (∃ b ∈ Ω, ∀ ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1},
         (Ω ∩ u ⁻¹' {ζ}).ncard = if ζ = u b then 1 else 2) ∧
+      (∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 → ∃ w₁ w₂ : ℂ, w₁ ≠ w₂ ∧
+        (closure Ω \ {x₁, y₁, x₂, y₂}) ∩ u ⁻¹' {ζ} = {w₁, w₂} ∧
+        x₁ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₁) ∧
+        x₂ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₂)) ∧
       ∀ A B : Set ℂ, IsClosed A → IsClosed B → frontier Ω ⊆ A ∪ B →
         frontier Ω ∩ (A ∩ B) = {x₁, y₁, x₂, y₂} →
         (∀ q ∈ ({x₁, y₁, x₂} : Set ℂ), q ∈ closure (frontier Ω \ A) ∩ closure (frontier Ω \ B)) →
@@ -631,6 +728,8 @@ private theorem exists_mapsTo_strip_core {Ω : Set ℂ}
       (hfc₁ ▸ hcorner c (by simp [corners, hfc₁])),
     (tendsto_log_sub_mul_sub_div_sub_div_pi_cobounded_comap_re_atTop a₁ c a₂).comp
       (hφy.mono_left (nhdsWithin_mono _ hsub)), ⟨f bH, hfH.mapsTo hbH, fun ζ hζ => ?_⟩,
+    fun ζ hζ => exists_inter_preimage_eq_pair_of_caratheodory hfc hfR hφH₀ hfφ hφf hfa₁ hfa₂
+      hfc₁ hq hζ,
     fun A B hA hB hAB hAB' halt => mapsTo_or_of_caratheodory hfc hfR hφc hφR hfφ hφf hfa₁ hfa₂
       hfc₁ hq hA hB hAB hAB' halt⟩
   · exact mapsTo_log_sub_mul_sub_div_sub_div_pi_boundary a₁ c a₂
@@ -649,7 +748,10 @@ holomorphic on `Ω` and continuous on `closure Ω` away from the four corners, w
 the open strip `0 < z.im < 1` and the frontier away from the corners into the two boundary lines,
 whose real part tends to `-∞` at `x₁` and `x₂` and to `+∞` at `y₁` and `y₂` within the closure,
 and which is a double cover with one branch point: for some `b ∈ Ω`, every point of the strip
-other than `u b` has exactly two preimages in `Ω`, and `u b` has exactly one. -/
+other than `u b` has exactly two preimages in `Ω`, and `u b` has exactly one. Every point of a
+boundary line of the strip has exactly two preimages `w₁ ≠ w₂` in the closure of `Ω` away from the
+corners, `x₁` lying in the closure of the side of the frontier through `w₁` (its component away
+from the corners) and `x₂` in the closure of the side through `w₂`. -/
 theorem exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier {Ω : Set ℂ}
     (hΩo : IsOpen Ω) (hΩc : IsConnected Ω) (hΩb : IsBounded Ω) (hΩJ : IsJordanCurve (frontier Ω))
     {x₁ y₁ x₂ y₂ : ℂ} (hx₁ : x₁ ∈ frontier Ω) (hx₂ : x₂ ∈ frontier Ω)
@@ -662,11 +764,15 @@ theorem exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier {Ω :
       Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] x₂) (comap re atBot) ∧
       Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] y₁) (comap re atTop) ∧
       Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] y₂) (comap re atTop) ∧
-      ∃ b ∈ Ω, ∀ ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1},
-        (Ω ∩ u ⁻¹' {ζ}).ncard = if ζ = u b then 1 else 2 := by
-  obtain ⟨u, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, -⟩ :=
+      (∃ b ∈ Ω, ∀ ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1},
+        (Ω ∩ u ⁻¹' {ζ}).ncard = if ζ = u b then 1 else 2) ∧
+      ∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 → ∃ w₁ w₂ : ℂ, w₁ ≠ w₂ ∧
+        (closure Ω \ {x₁, y₁, x₂, y₂}) ∩ u ⁻¹' {ζ} = {w₁, w₂} ∧
+        x₁ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₁) ∧
+        x₂ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₂) := by
+  obtain ⟨u, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, -⟩ :=
     exists_mapsTo_strip_core hΩo hΩc hΩb hΩJ hx₁ hx₂ hy₁ hy₂ hsep
-  exact ⟨u, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩
+  exact ⟨u, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀⟩
 
 /-- **A Jordan rectangle is a branched double cover of the strip with its sides on alternate
 lines.** Let `Ω` be a bounded, connected open subset of `ℂ` whose frontier is a Jordan curve, with
@@ -676,9 +782,10 @@ meeting on it exactly at the four corners, such as the `α`- and `β`-curves alo
 rectangle of a Heegaard diagram, and suppose that each of the corners `x₁`, `y₁` and `x₂` is a
 limit both of points of the frontier outside `A` and of points outside `B`: at each of these
 corners a side on `A` meets a side on `B`, which then also holds at `y₂`. Then the double cover
-`u` of `TauCeti.exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier` can be chosen
-to send the two sides on `A`, the frontier outside `B`, to one boundary line of the strip and the
-two sides on `B`, the frontier outside `A`, to the other. Which of the two lines carries the sides
+`u` of `TauCeti.exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier`, with its
+fibres over the boundary lines, can be chosen to send the two sides on `A`, the frontier outside
+`B`, to one boundary line of the strip and the two sides on `B`, the frontier outside `A`, to the
+other. Which of the two lines carries the sides
 on `A` is decided by `Ω`, `A`, `B` and the corners
 (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`). -/
 theorem exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier {Ω A B : Set ℂ}
@@ -696,13 +803,18 @@ theorem exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier {Ω A 
       Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] y₂) (comap re atTop) ∧
       (∃ b ∈ Ω, ∀ ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1},
         (Ω ∩ u ⁻¹' {ζ}).ncard = if ζ = u b then 1 else 2) ∧
+      (∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 → ∃ w₁ w₂ : ℂ, w₁ ≠ w₂ ∧
+        (closure Ω \ {x₁, y₁, x₂, y₂}) ∩ u ⁻¹' {ζ} = {w₁, w₂} ∧
+        x₁ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₁) ∧
+        x₂ ∈ closure (connectedComponentIn (frontier Ω \ {x₁, y₁, x₂, y₂}) w₂)) ∧
       ((MapsTo u (frontier Ω \ B) {z | z.im = 0} ∧ MapsTo u (frontier Ω \ A) {z | z.im = 1}) ∨
         (MapsTo u (frontier Ω \ B) {z | z.im = 1} ∧
           MapsTo u (frontier Ω \ A) {z | z.im = 0})) := by
   have hmem (q : ℂ) (hq : q ∈ ({x₁, y₁, x₂, y₂} : Set ℂ)) : q ∈ frontier Ω :=
     (hcorners.symm ▸ hq : q ∈ frontier Ω ∩ (A ∩ B)).1
-  obtain ⟨u, h₁, h₂, h₃, -, h₅, h₆, h₇, h₈, h₉, h⟩ := exists_mapsTo_strip_core hΩo hΩc hΩb hΩJ
-    (hmem x₁ (by simp)) (hmem x₂ (by simp)) ⟨hmem y₁ (by simp), hy₁⟩ ⟨hmem y₂ (by simp), hy₂⟩ hsep
-  exact ⟨u, h₁, h₂, h₃, h₅, h₆, h₇, h₈, h₉, h A B hA hB hAB hcorners halt⟩
+  obtain ⟨u, h₁, h₂, h₃, -, h₅, h₆, h₇, h₈, h₉, h₁₀, h⟩ := exists_mapsTo_strip_core hΩo hΩc hΩb
+    hΩJ (hmem x₁ (by simp)) (hmem x₂ (by simp)) ⟨hmem y₁ (by simp), hy₁⟩ ⟨hmem y₂ (by simp), hy₂⟩
+    hsep
+  exact ⟨u, h₁, h₂, h₃, h₅, h₆, h₇, h₈, h₉, h₁₀, h A B hA hB hAB hcorners halt⟩
 
 end TauCeti

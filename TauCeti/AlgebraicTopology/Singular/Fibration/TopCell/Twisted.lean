@@ -75,6 +75,9 @@ exact sequence of the triple `(E, E ∖ F, p⁻¹(Xⁿ⁻¹))` gives the isomorp
 * `TauCeti.LocalCoefficientSystem.livesOverFundamentalClass_iff_twistedHomologyπ_ne_zero`,
   `TauCeti.LocalCoefficientSystem.livesOverFundamentalClass_iff_notMem_range`: living over the
   fundamental class at the centre of the top cell through the skeletal quotient.
+* `livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero`, in the namespace
+  `TauCeti.LocalCoefficientSystem`: the same criterion for a base with boundary, for the classes of
+  `Hₖ(E, E ∖ p⁻¹(U); K)` living over the fundamental class relative to an interior `U`.
 
 ## References
 
@@ -213,6 +216,26 @@ theorem livesOverFundamentalClass_iff_notMem_range
         (TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).map K k).hom :=
   livesOverFundamentalClass_iff_notMem_range_of_isZero (map_zero_notMem_skeletonLT j)
     (TopCat.isZero_twistedHomology_complFiber_preimageSkeletonLT hp hB) K α
+
+/-- **Living over the fundamental class of a base with boundary through the skeletal quotient, with
+local coefficients**: the nonvanishing criterion corresponding to Lemma 2.9 of
+Barraud–Damian–Humilière–Oancea for a base with boundary which need not be orientable. Let
+`p : E ⟶ B` be a Serre fibration and `C ⊆ B` a relative CW complex whose `n`-skeleton is all of `B`
+and which has a single `n`-cell `j`, with centre `b = χⱼ(0)`. Let `U` be a subset of `B` containing
+`b` whose complement lies in the `(n - 1)`-skeleton `Xⁿ⁻¹`, such as the complement of the base of
+`C`. For a local coefficient system `K` on `E`, a class `α ∈ Hₖ(E, E ∖ p⁻¹(U); K)` lives over the
+fundamental class at `b` relative to `U` exactly when its image in `Hₖ(E, p⁻¹(Xⁿ⁻¹); K)` is
+nonzero. -/
+theorem livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero
+    (K : LocalCoefficientSystem.{_, u, u} R E) {U : Set B} (hU : Uᶜ ⊆ (skeletonLT C n : Set B))
+    (hb : map n j 0 ∈ U) {k : ℕ} (α : K.twistedLocalHomology (p ⁻¹' U) k) :
+    K.LivesOverFundamentalClassRel p hb α ↔
+      ((TopTriple.ofSubset (X := E) (preimage_compl.symm.subset.trans (preimage_mono hU) :
+        (p ⁻¹' U)ᶜ ⊆ p ⁻¹' (skeletonLT C n : Set B))).twistedHomologyTotalToOuter.{_, _, u}
+          K k).hom α ≠ 0 :=
+  livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero_of_isZero
+    (map_zero_notMem_skeletonLT j)
+    (TopCat.isZero_twistedHomology_complFiber_preimageSkeletonLT hp hB) K hb _ α
 
 end LocalCoefficientSystem
 

@@ -8,23 +8,79 @@ module
 public import TauCeti.RingTheory.CentralIdempotent
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+public import Mathlib.Algebra.Central.Basic
 
 /-!
-# The corner of an idempotent primitive in the centre
+# Corners of central idempotents
 
-Let `b` be a primitive idempotent of the centre of an `R`-algebra `A`. Then the corner `bAb`,
-which is the two-sided ideal `bA` since `b` is central, has no central idempotents besides `0` and
-`1`. A central idempotent `z` of `bA` commutes with every `x ∈ A` through the compression `b x`,
-so it is a central idempotent of `A` with `b z = z b = z`; primitivity of `b` in the centre leaves
-only `z = 0` and `z = b`.
+Let `e` be a central idempotent of a ring `A`. The corner `eAe` is the two-sided ideal `eA`, and
+compression `x ↦ e x` is a surjective ring map `A → eAe`. An element `z` of the corner commutes
+with every element of the corner exactly when it commutes with every element of `A`: an `x ∈ A`
+acts on `z` through its compression `e x`. Hence the centre of `eAe` is the compression of the
+centre of `A`, and a central algebra stays central on passing to the corner of a central
+idempotent. This computes the centre of a block of an algebra from the centre of the algebra,
+as for the fixed-content blocks `R(ν)` of quiver Hecke algebras.
+
+As an application, let `b` be a primitive idempotent of the centre of an `R`-algebra `A`. Then
+the corner `bAb` has no central idempotents besides `0` and `1`. A central idempotent `z` of `bA`
+is a central idempotent of `A` with `b z = z b = z`; primitivity of `b` in the centre leaves only
+`z = 0` and `z = b`.
 
 ## Main results
 
+* `IsIdempotentElem.val_mem_center_iff`: an element of the corner of a central idempotent is
+  central in the corner exactly when it is central in the ambient ring.
+* `IsIdempotentElem.map_compressAlgHom_center`: the centre of the corner of a central idempotent
+  is the compression of the centre.
+* `IsIdempotentElem.isCentral_corner`: the corner of a central idempotent of a central algebra is
+  a central algebra.
 * `TauCeti.IsPrimitiveIdempotent.centralIdempotents_corner_subset`: the corner of an idempotent
   primitive in the centre has no central idempotents besides `0` and `1`.
 -/
 
 public section
+
+namespace IsIdempotentElem
+
+section NonUnitalSemiring
+
+variable {A : Type*} [NonUnitalSemiring A] {e : A} (he : IsIdempotentElem e)
+
+/-- **The centre of a central idempotent corner.** An element `z` of the corner `eAe` of a
+central idempotent `e` is central in `A` if and only if it is central in `eAe`: every `x ∈ A`
+commutes with `z` as its compression `e x` does. -/
+theorem val_mem_center_iff (hc : IsMulCentral e) {z : he.Corner} :
+    z.val ∈ Set.center A ↔ z ∈ Set.center he.Corner := by
+  simp only [Semigroup.mem_center_iff]
+  exact ⟨fun h y ↦ Subtype.ext (h y.val),
+    fun h x ↦ (he.commute_compress_iff (hc.comm x)).1 (h (he.compress x))⟩
+
+end NonUnitalSemiring
+
+section Algebra
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {e : A}
+  (he : IsIdempotentElem e)
+
+/-- The centre of the corner `eAe` of a central idempotent `e` is the image of the centre of `A`
+under compression `x ↦ e x`. -/
+@[simp]
+theorem map_compressAlgHom_center (hc : IsMulCentral e) :
+    (Subalgebra.center R A).map (he.compressAlgHom R hc) = Subalgebra.center R he.Corner := by
+  refine le_antisymm (Subalgebra.map_center_le_center (he.compressAlgHom_surjective R hc))
+    fun z hz ↦ ⟨z.val, ?_, he.compressAlgHom_val R hc z⟩
+  exact (he.val_mem_center_iff hc).2 hz
+
+/-- **The corner of a central idempotent of a central algebra is central.** If the centre of `A`
+consists of the scalars `R`, so does the centre of `eAe` for a central idempotent `e`. -/
+theorem isCentral_corner (hc : IsMulCentral e) [Algebra.IsCentral R A] :
+    Algebra.IsCentral R he.Corner where
+  out := by
+    rw [← he.map_compressAlgHom_center hc, Algebra.IsCentral.center_eq_bot, Algebra.map_bot]
+
+end Algebra
+
+end IsIdempotentElem
 
 namespace TauCeti
 
@@ -42,15 +98,9 @@ theorem centralIdempotents_corner_subset (hb : IsPrimitiveIdempotent b)
   have hc : IsMulCentral (b : A) := Set.mem_center_iff.mp b.property
   have hbz : (b : A) * z.val = z.val := he.mul_corner_val z
   have hzb : z.val * (b : A) = z.val := he.corner_val_mul z
-  -- `z` commutes with every `x ∈ A`, through the compression `b x`.
-  have hzc (x : A) : x * z.val = z.val * x := by
-    have h := congrArg Subtype.val
-      (mul_comm_of_mem_centralIdempotents hz (he.compressAlgHom R hc x))
-    rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_mul,
-      IsIdempotentElem.val_compressAlgHom] at h
-    calc x * z.val = b * x * z.val := by rw [(hc.comm x).eq, mul_assoc, hbz]
-      _ = z.val * x := by rw [← h, ← mul_assoc, hzb]
-  let f : Subalgebra.center R A := ⟨z.val, Subalgebra.mem_center_iff.2 hzc⟩
+  -- A central element of the corner of the central idempotent `b` is central in `A`.
+  let f : Subalgebra.center R A :=
+    ⟨z.val, (he.val_mem_center_iff hc).2 (mem_centralIdempotents.1 hz).2⟩
   have hzz : z.val * z.val = z.val :=
     congrArg Subtype.val (isIdempotentElem_of_mem_centralIdempotents hz).eq
   -- The unit of the corner is `b`, so `f = b` in the centre gives `z = 1` in the corner.

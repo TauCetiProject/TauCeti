@@ -18,6 +18,11 @@ the total complex to the singular chains of `X`. On the summand of Čech degree 
 of singular chains induced by the projection `∐ᵢ Uᵢ ⟶ X`, and it vanishes on the summands of
 positive Čech degree.
 
+The augmentation is natural: for a map `f` carrying each member `U i` into a member `V (r i)` of
+a family of open subsets of the target, the induced map of total complexes followed by the
+augmentation for `V` is the augmentation for `U` followed by the singular chain map of `f`
+(`TauCeti.TopCat.openCoverSingularTotalMap_comp_openCoverSingularTotalAugmentation`).
+
 When `U` covers `X` and the coefficients lie in an abelian category, this chain map is a
 quasi-isomorphism. The rows of the bicomplex resolve the singular chains which are small for `U`
 (`TauCeti.TopCat.openCoverSmallSingularAugmentationRowHomotopyEquiv`), so the total complex is
@@ -29,6 +34,8 @@ singular chains.
 
 * `TauCeti.TopCat.openCoverSingularTotalAugmentation`: the augmentation of the total
   Čech--singular complex onto the singular chains of `X`.
+* `TauCeti.TopCat.openCoverSingularTotalMap_comp_openCoverSingularTotalAugmentation`: its
+  naturality in maps of covered spaces.
 * `TauCeti.TopCat.quasiIso_openCoverSingularTotalAugmentation`: it is a quasi-isomorphism when `U`
   covers `X`.
 
@@ -114,6 +121,36 @@ theorem ιTotal_openCoverSingularTotalAugmentation_f_succ (p q n : ℕ)
     (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) (p + 1) q n h ≫
         (openCoverSingularTotalAugmentation U R).f n = 0 :=
   HomologicalComplex₂.ιTotal_totalAugmentation_f_succ _ _ _ p q n h
+
+/-- **Naturality of the augmentation onto singular chains.** For a map `f` carrying each member
+`U i` into `V (r i)`, the induced map of total Čech--singular complexes is compatible, through the
+augmentations, with the map of singular chains induced by `f`. -/
+@[reassoc (attr := simp)]
+theorem openCoverSingularTotalMap_comp_openCoverSingularTotalAugmentation {Y : TopCat.{u}}
+    {κ : Type u} (V : κ → Opens Y) (f : X ⟶ Y) (r : ι → κ)
+    (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
+    openCoverSingularTotalMap U R V f r hf ≫ openCoverSingularTotalAugmentation V R =
+      openCoverSingularTotalAugmentation U R ≫
+        ((singularChainComplexFunctor.{u} C).obj R).map f := by
+  -- In Čech degree zero both composites are induced by the projection of the Čech nerve onto the
+  -- base followed by `f`.
+  have hbase : (Arrow.mapCechNerve (openCoverArrowMap U V f r hf)).app (op ⦋0⦌) ≫
+      (openCoverArrow V).augmentedCechNerve.hom.app (op ⦋0⦌) =
+      (openCoverArrow U).augmentedCechNerve.hom.app (op ⦋0⦌) ≫ f :=
+    (WidePullback.lift_base _ _ _ _).trans (congrArg _ (openCoverArrowMap_right U V f r hf))
+  simp only [openCoverSingularTotalMap_def, openCoverSingularTotalAugmentation_def]
+  refine (HomologicalComplex₂.total_map_totalAugmentation _ _ _ _).trans
+    (Eq.trans ?_ (HomologicalComplex₂.totalAugmentation_comp _ _ _ _).symm)
+  congr 1
+  simp only [ChainComplex.single₀ObjXSelf, Iso.refl_hom, Category.comp_id]
+  rw [openCoverSingularAugmentation_f_zero, openCoverSingularAugmentation_f_zero]
+  -- The terms of the column `0` are the singular chains of the Čech nerve only up to unfolding, so
+  -- the image of `hbase` is applied by `refine` instead of rewriting.
+  refine Eq.trans ?_ ((((singularChainComplexFunctor.{u} C).obj R).map_comp _ _).symm.trans
+    ((congrArg _ hbase).trans (((singularChainComplexFunctor.{u} C).obj R).map_comp _ _)))
+  congr 1
+  ext q : 1
+  exact openCoverSingularBicomplexMap_f U R V f r hf 0 q
 
 end Preadditive
 

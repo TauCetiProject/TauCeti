@@ -146,7 +146,7 @@ theorem apply_conj (haN : ∀ n : N, (a : G → M) n = 0) (hbN : ∀ n : N, (b :
   have e2 := hh.apply_mul n g
   have e3 := hh.apply_mul g⁻¹ g
   rw [inv_mul_cancel, hh.apply_one] at e3
-  rw [haN n, map_zero, AddMonoidHom.zero_apply, add_zero] at e2
+  rw [haN n, map_zero, zero_apply, add_zero] at e2
   rw [hbng, ← mul_assoc, e2, smul_add] at e1
   -- The cup term of `e1` is `μ (a g⁻¹) (g⁻¹ • b g)`; `h 1 = 0` (that is, `e3`) expresses it through
   -- `h g⁻¹` and `g⁻¹ • h g`.
@@ -247,7 +247,7 @@ theorem apply_commutatorElement_of_smul_eq_self (g g' : G) :
       groupCohomology.map_one_of_isCocycle₁ (mem_Z1_iff.1 b.property).2]
   simp only [commutatorElement_def, hh.apply_mul_of_smul_eq_self htrivA htrivP,
     hh.apply_inv_of_smul_eq_self htrivA htrivP, ha_mul, ha_inv, hb_inv, map_add, map_neg,
-    AddMonoidHom.add_apply, AddMonoidHom.neg_apply]
+    add_apply, neg_apply]
   abel
 
 include hh htrivA htrivP in

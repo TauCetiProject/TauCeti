@@ -14,14 +14,16 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 Pairing the `(1, 3)` curvature tensor with the fibre inner product via
 `r ![u, v, z, w] = ⟪R(u, v)w, z⟫` defines `CovariantDerivative.curvatureFourTensor cov x`.
-Its algebraic Ricci and scalar contractions match `CovariantDerivative.ricciTensor` and
-`CovariantDerivative.scalarCurvature`.
+Raising the lowered index recovers the tangent curvature operator. The Ricci and scalar
+contractions match `CovariantDerivative.ricciTensor` and `CovariantDerivative.scalarCurvature`.
+Metric compatibility and vanishing torsion give the algebraic curvature symmetries.
 
 ## Main definitions & statements
 
 * `CovariantDerivative.curvatureFourTensor`
 * `CovariantDerivative.curvatureFourTensor_eq_riemannCurvatureTensor`
 * `CovariantDerivative.curvatureFourTensor_apply`
+* `CovariantDerivative.raisedCurvature_curvatureFourTensor`
 * `CovariantDerivative.curvatureFourTensor_antisymm_first`
 * `CovariantDerivative.ricci_curvatureFourTensor`
 * `CovariantDerivative.scalar_curvatureFourTensor`
@@ -72,13 +74,22 @@ theorem curvatureFourTensor_apply (x : M) (u v z w : TangentSpace I x) :
     cov.curvatureFourTensor x ![u, v, z, w] = inner ℝ (cov.curvatureTensor x u v w) z := by
   rw [cov.curvatureFourTensor_eq_riemannCurvatureTensor, cov.riemannCurvatureTensor_apply]
 
+variable {cov} in
+/-- Raising the lowered index of `curvatureFourTensor` recovers the tangent curvature operator. -/
+@[simp] theorem raisedCurvature_curvatureFourTensor (x : M) (a b : TangentSpace I x) :
+    (cov.curvatureFourTensor x).raisedCurvature a b = cov.curvatureTensor x a b := by
+  ext w
+  apply ext_inner_right ℝ
+  intro z
+  rw [FourTensor.inner_raisedCurvature_left, cov.curvatureFourTensor_apply]
+
 /-- `curvatureFourTensor` is antisymmetric in its first pair of arguments. -/
 theorem curvatureFourTensor_antisymm_first (x : M) (u v z w : TangentSpace I x) :
     cov.curvatureFourTensor x ![u, v, z, w] = -cov.curvatureFourTensor x ![v, u, z, w] := by
   simpa only [cov.curvatureFourTensor_eq_riemannCurvatureTensor] using
     cov.riemannCurvatureTensor_antisymm_first x u v w z
 
-/-- The algebraic Ricci contraction of `curvatureFourTensor` is `ricciTensor`. -/
+/-- The Ricci contraction of `curvatureFourTensor` is `ricciTensor`. -/
 @[simp]
 theorem ricci_curvatureFourTensor (x : M) :
     ricci (cov.curvatureFourTensor x) = cov.ricciTensor x := by
@@ -86,7 +97,7 @@ theorem ricci_curvatureFourTensor (x : M) :
   rw [ricci_apply_orthonormalBasis b, cov.ricciTensor_eq_sum_riemannCurvatureTensor x b]
   simp [cov.curvatureFourTensor_eq_riemannCurvatureTensor]
 
-/-- The algebraic scalar contraction of `curvatureFourTensor` is `scalarCurvature`. -/
+/-- The scalar contraction of `curvatureFourTensor` is `scalarCurvature`. -/
 @[simp]
 theorem scalar_curvatureFourTensor (x : M) :
     scalar (cov.curvatureFourTensor x) = cov.scalarCurvature x := by

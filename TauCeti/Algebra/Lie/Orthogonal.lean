@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Orthogonal complements of Lie submodules
@@ -17,6 +19,11 @@ It uses `LinearMap.IsAdjointPair.apply_mem_orthogonalBilin` to transfer stabilit
 to the complement. For a Lie-invariant form the action of `-x` supplies the adjoint to the action
 of `x`, as in Mathlib's `LieAlgebra.InvariantForm.orthogonal`. The underlying `toSubmodule` is
 computed by `LieSubmodule.orthogonalOfAdjointClosed_toSubmodule`.
+
+For a reflexive form with anisotropic diagonal on a finite-dimensional module, an inner product
+for instance, the complement is a complementary Lie submodule
+(`LieSubmodule.isCompl_orthogonalOfAdjointClosed`). This is the complete reducibility behind the
+reductivity criterion of `TauCeti.Algebra.Lie.Reductive.AdjointClosed`.
 -/
 
 public section
@@ -55,5 +62,22 @@ def orthogonalOfAdjointClosed : LieSubmodule R L M where
     z ∈ N.orthogonalOfAdjointClosed B hAdj ↔ ∀ y ∈ N, B y z = 0 := by
   rw [← LieSubmodule.mem_toSubmodule, orthogonalOfAdjointClosed_toSubmodule]
   exact LinearMap.BilinForm.mem_orthogonal_iff
+
+end LieSubmodule
+
+namespace LieSubmodule
+
+variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
+
+/-- For a reflexive form with anisotropic diagonal on a finite-dimensional module, the bundled
+orthogonal complement of a Lie submodule is a complementary Lie submodule. -/
+theorem isCompl_orthogonalOfAdjointClosed (N : LieSubmodule K L M) {B : LinearMap.BilinForm K M}
+    (hAdj : ∀ x : L, ∃ x' : L, LinearMap.IsAdjointPair B B
+      (LieModule.toEnd K L M x') (LieModule.toEnd K L M x))
+    (hrefl : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic) :
+    IsCompl N (N.orthogonalOfAdjointClosed B hAdj) := by
+  rw [← LieSubmodule.isCompl_toSubmodule, orthogonalOfAdjointClosed_toSubmodule]
+  exact B.isCompl_orthogonal_of_anisotropic hrefl hani N.toSubmodule
 
 end LieSubmodule

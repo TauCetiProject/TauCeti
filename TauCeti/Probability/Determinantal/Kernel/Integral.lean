@@ -23,7 +23,8 @@ with no point process in sight.
 * With one index the integral is `∫_{s 0} K x x dμ`, and with two indices it is the iterated
   integral of `K x x K y y - K x y K y x`.
 * For an almost everywhere positive semidefinite kernel, Hadamard's inequality bounds the integral
-  by `∏ᵢ ∫_{s i} K x x dμ`, and the two-index integral is
+  by `∏ᵢ ∫_{s i} K x x dμ`, so the kernel determinant is integrable over the box when these
+  diagonal integrals are finite, and the two-index integral is
   `(∫_B K x x dμ) (∫_{B'} K y y dμ) - ∫_B ∫_{B'} ‖K x y‖² dμ dμ` when the diagonal is integrable on
   `B` and `B'`.
 
@@ -33,6 +34,8 @@ with no point process in sight.
 * `TauCeti.setLIntegral_ofReal_re_det_fin_two`: the integral with two indices.
 * `TauCeti.IsAEPSDKernel.setLIntegral_ofReal_re_det_le_prod`: Hadamard's inequality under the
   integral.
+* `TauCeti.IsAEPSDKernel.integrableOn_det`: the kernel determinant is integrable over every box on
+  whose sides the diagonal has finite integral.
 * `TauCeti.IsAEPSDKernel.toReal_setLIntegral_two_point`: the two-index integral in real form.
 
 ## References
@@ -108,6 +111,29 @@ theorem setLIntegral_ofReal_re_det_le_prod [SigmaFinite μ] (hK : IsAEPSDKernel 
         ENNReal.ofReal_le_ofReal (by simpa using hx.re_det_le_prod_re_diag)
     _ = ∏ i, ENNReal.ofReal (RCLike.re (K (x i) (x i))) :=
         ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by simpa using hx.re_apply_self_nonneg i
+
+/-- **Integrability of the kernel determinants**: for an almost everywhere positive semidefinite
+measurable kernel, the kernel determinant is integrable over every box `s 0 × ⋯ × s (n - 1)` on
+whose sides the diagonal has finite integral, by Hadamard's inequality. -/
+theorem integrableOn_det [SigmaFinite μ] (hK : IsAEPSDKernel K μ) (hKm : Measurable (uncurry K))
+    {n : ℕ} (s : Fin n → Set S)
+    (hfin : ∀ i, ∫⁻ x in s i, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) :
+    IntegrableOn (fun x : Fin n → S ↦ ((Matrix.of K).submatrix x x).det) (univ.pi s)
+      (Measure.pi fun _ ↦ μ) := by
+  refine ⟨(measurable_det_submatrix hKm).aestronglyMeasurable, ?_⟩
+  unfold HasFiniteIntegral
+  calc ∫⁻ x in univ.pi s, ‖((Matrix.of K).submatrix x x).det‖ₑ ∂(Measure.pi fun _ ↦ μ)
+      = ∫⁻ x in univ.pi s, ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)
+          ∂(Measure.pi fun _ ↦ μ) := by
+        refine lintegral_congr_ae
+          ((ae_restrict_of_ae (isAEPSDKernel_iff.1 hK n)).mono fun x hx ↦ ?_)
+        have hD : ‖((Matrix.of K).submatrix x x).det‖ =
+            RCLike.re ((Matrix.of K).submatrix x x).det := by
+          simpa using congrArg RCLike.re (RCLike.norm_of_nonneg' hx.det_nonneg)
+        simp only [← ofReal_norm, hD]
+    _ ≤ ∏ i, ∫⁻ x in s i, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
+        hK.setLIntegral_ofReal_re_det_le_prod hKm s
+    _ < ∞ := ENNReal.prod_lt_top fun i _ ↦ (hfin i).lt_top
 
 /-- The iterated integral of the two-point kernel determinant over `B × B'` in real form, for an
 almost everywhere positive semidefinite measurable kernel with integrable diagonal on `B` and

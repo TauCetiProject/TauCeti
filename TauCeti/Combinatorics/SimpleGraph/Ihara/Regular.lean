@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.Ihara.Bass
@@ -38,8 +39,13 @@ matching, for instance `K₂`) `B = 0` and the formulas fail.
 
 * `SimpleGraph.charpolyRev_hashimotoMatrix_of_isRegularOfDegree`:
   `det (1 - X B) = (1 - X²) ^ (e - n) ∏ᵥ (1 - λ_v X + q X²)`.
+* `SimpleGraph.det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree`: its evaluation at
+  any `u` in a commutative `ℝ`-algebra.
 * `SimpleGraph.charpoly_hashimotoMatrix_of_isRegularOfDegree`:
   `det (X - B) = (X² - 1) ^ (e - n) ∏ᵥ (X² - λ_v X + q)`.
+* `SimpleGraph.charpoly_hashimotoMatrix_eq_prod_adjSpectrum_of_isRegularOfDegree`: the same
+  product taken over the adjacency spectrum `SimpleGraph.adjSpectrum`, the form in which it is
+  evaluated on graphs of known spectrum.
 
 ## References
 
@@ -118,5 +124,34 @@ theorem charpoly_hashimotoMatrix_of_isRegularOfDegree (hG : G.IsRegularOfDegree 
     simp only [map_natCast, eval_add, eval_sub, eval_one, eval_mul, eval_C, eval_X, eval_natCast,
       eval_pow, inv_pow]
     field_simp
+
+/-- **The characteristic polynomial of the Hashimoto matrix over the adjacency spectrum.** If
+`G` is `(q + 1)`-regular with `q ≥ 1`, then `det (X - B) = (X² - 1) ^ (e - n) ∏_θ (X² - θ X + q)`,
+the product running over the adjacency spectrum `SimpleGraph.adjSpectrum` with multiplicity. -/
+theorem charpoly_hashimotoMatrix_eq_prod_adjSpectrum_of_isRegularOfDegree
+    (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) :
+    (G.hashimotoMatrix ℝ).charpoly = (X ^ 2 - 1) ^ (#G.edgeFinset - Fintype.card V) *
+      (G.adjSpectrum.map fun θ ↦ X ^ 2 - C θ * X + C (q : ℝ)).prod := by
+  rw [charpoly_hashimotoMatrix_of_isRegularOfDegree hG hq, adjSpectrum_eq_roots_charpoly,
+    (G.isHermitian_adjMatrix ℝ).roots_charpoly_eq_eigenvalues, Multiset.map_map,
+    prod_eq_multiset_prod, RCLike.ofReal_real_eq_id, Function.id_comp, Function.comp_def]
+
+/-- If `G` is `(q + 1)`-regular with `1 ≤ q`, then for every `u` in a commutative `ℝ`-algebra,
+`det (1 - u B) = (1 - u²) ^ (e - n) ∏ᵥ (1 - λ_v u + q u²)`. -/
+theorem det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree {R : Type*} [CommRing R]
+    [Algebra ℝ R] (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) (u : R) :
+    (1 - u • G.hashimotoMatrix R).det = (1 - u ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
+      ∏ v, (1 - algebraMap ℝ R ((G.isHermitian_adjMatrix ℝ).eigenvalues v) * u + q * u ^ 2) := by
+  have h := congrArg (aeval u) (charpolyRev_hashimotoMatrix_of_isRegularOfDegree hG hq)
+  rw [aeval_charpolyRev_eq_det_one_sub_smul, hashimotoMatrix_map _ (map_zero _) (map_one _)] at h
+  simpa only [map_mul, map_pow, map_prod, map_add, map_sub, map_one, aeval_C, aeval_X,
+    map_natCast] using h
+
+/-- For a `1`-regular graph, `det (1 - u B) = 1` for every `u` in a commutative ring: `B = 0`,
+since no dart has a non-backtracking successor. -/
+theorem det_one_sub_smul_hashimotoMatrix_eq_one_of_isRegularOfDegree_one {R : Type*} [CommRing R]
+    (hG : G.IsRegularOfDegree 1) (u : R) : (1 - u • G.hashimotoMatrix R).det = 1 := by
+  rw [hashimotoMatrix_eq_zero_of_forall_degree_le_one fun v ↦ (hG v).le, smul_zero, sub_zero,
+    det_one]
 
 end SimpleGraph

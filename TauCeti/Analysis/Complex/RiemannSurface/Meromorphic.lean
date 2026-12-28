@@ -62,6 +62,10 @@ and products add the two divisor bounds.
   `TauCeti.RiemannSurface.meromorphicOrderAt_eq_of_mem_maximalAtlas`: chart independence.
 * `TauCeti.RiemannSurface.tendsto_zero_iff_meromorphicOrderAt_pos`: the order is positive exactly
   where the function tends to zero.
+* `TauCeti.RiemannSurface.meromorphicOrderAt_eq_top_iff`: the order is `⊤` exactly when the
+  function vanishes on a punctured neighbourhood, and
+  `TauCeti.RiemannSurface.meromorphicOrderAt_eq_zero_of_continuousAt`: it is `0` at a point of
+  continuity with a nonzero value.
 * `TauCeti.RiemannSurface.MeromorphicAt.eventually_contMDiffAt`: a meromorphic function is
   holomorphic on a punctured neighbourhood of its centre.
 * `TauCeti.RiemannSurface.meromorphicAt_of_eventually_mdifferentiableAt`: a holomorphic function is
@@ -175,6 +179,26 @@ theorem tendsto_zero_iff_meromorphicOrderAt_pos (hf : MeromorphicAt f x) :
     Tendsto f (𝓝[≠] x) (𝓝 0) ↔ 0 < meromorphicOrderAt f x := by
   rw [← (chartAt ℂ x).tendsto_comp_symm_nhdsNE_iff (mem_chart_source ℂ x)]
   exact _root_.tendsto_zero_iff_meromorphicOrderAt_pos hf
+
+/-- The order of a function at `x` is `⊤` exactly when the function vanishes on a punctured
+neighbourhood of `x`. -/
+theorem meromorphicOrderAt_eq_top_iff :
+    meromorphicOrderAt f x = ⊤ ↔ ∀ᶠ y in 𝓝[≠] x, f y = 0 := by
+  rw [meromorphicOrderAt_def, _root_.meromorphicOrderAt_eq_top_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ (tendsto_chartAt_symm_nhdsNE x).eventually h⟩
+  filter_upwards [(tendsto_chartAt_nhdsNE (H := ℂ) x).eventually h,
+    nhdsWithin_le_nhds ((chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x))] with y hy hys
+  simpa only [Function.comp_apply, (chartAt ℂ x).left_inv hys] using hy
+
+/-- A function continuous at `x` with a nonzero value there has order `0` at `x`. -/
+theorem meromorphicOrderAt_eq_zero_of_continuousAt (hf : ContinuousAt f x) (hx : f x ≠ 0) :
+    meromorphicOrderAt f x = 0 := by
+  by_cases hm : MeromorphicAt f x
+  · refine (_root_.tendsto_ne_zero_iff_meromorphicOrderAt_eq_zero hm).1 ⟨f x, hx, ?_⟩
+    simpa [Function.comp_apply, (chartAt ℂ x).left_inv (mem_chart_source ℂ x)] using
+      (hf.tendsto.comp ((chartAt ℂ x).tendsto_symm (mem_chart_source ℂ x))).mono_left
+        nhdsWithin_le_nhds
+  · exact meromorphicOrderAt_of_not_meromorphicAt hm
 
 section IsManifold
 

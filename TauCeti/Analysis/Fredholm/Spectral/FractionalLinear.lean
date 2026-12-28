@@ -18,7 +18,7 @@ Let `k` be a real number and `T` a self-adjoint operator on a real or complex Hi
 `1 + k T` invertible, that is, with `1 + k x ≠ 0` on the spectrum of `T`
 (`spectrum.isUnit_one_add_smul_iff`). The operator `T (1 + k T)⁻¹` is the image of `T`
 under the fractional linear function `x ↦ x / (1 + k x)`
-(`IsSelfAdjoint.cfc_div_one_add_mul`). This function fixes `0`, has derivative `1` there, and is
+(`TauCeti.cfc_div_one_add_mul`). This function fixes `0`, has derivative `1` there, and is
 increasing on each interval avoiding its pole
 `-1 / k`. So an eigenvalue of `T` crossing `0` upwards becomes an eigenvalue of `T (1 + k T)⁻¹`
 crossing `0` upwards, and a continuous path `A` of self-adjoint Fredholm operators along which
@@ -118,7 +118,7 @@ private theorem cfc_indicator_Icc_mul_ringInverse_one_add_smul (hT : IsSelfAdjoi
   have hne := spectrum.isUnit_one_add_smul_iff.1 hk
   have hg : ContinuousOn (fun x : ℝ ↦ x / (1 + k * x)) (spectrum ℝ T) :=
     continuousOn_id.div (continuousOn_const.add (continuousOn_const.mul continuousOn_id)) hne
-  have hS := hT.cfc_div_one_add_mul hk
+  have hS := cfc_div_one_add_mul hk hT
   have hsp : spectrum ℝ (T * Ring.inverse (1 + k • T)) =
       (fun x : ℝ ↦ x / (1 + k * x)) '' spectrum ℝ T := by
     rw [← hS, cfc_map_spectrum _ T]
@@ -154,7 +154,7 @@ private theorem mul_ringInverse_one_add_smul_regular {s : Set ℝ} (hA : Continu
       continuousWithinAt_const.add ((hA t ht).const_smul k)
     have h₂ : ContinuousAt Ring.inverse (1 + k • A t) := hu ▸ NormedRing.inverse_continuousAt u
     exact (hA t ht).mul (ContinuousAt.comp_continuousWithinAt (f := fun t ↦ 1 + k • A t) h₂ h₁)
-  · rw [← (hsa t ht).cfc_div_one_add_mul (hk t ht)]
+  · rw [← cfc_div_one_add_mul (hk t ht) (hsa t ht)]
     exact cfc_predicate _ _
   · obtain ⟨u, hu⟩ := hk t ht
     rw [← hu, Ring.inverse_unit, ContinuousLinearMap.mul_def]

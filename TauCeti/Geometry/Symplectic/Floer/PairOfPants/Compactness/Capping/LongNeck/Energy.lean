@@ -76,6 +76,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
+* `exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants`:
+  on an open window of the pair of pants, given the concentration of energy at the bubbling points
+  and the `C¹` convergence off them, the masses at the bubbling points and the energy bound.
 * `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_pants`:
   on a compact window of the pair of pants, the limit has finite energy off its bubbling points,
   which carry masses at least `δ`, and its energy and the masses together are at most `E`.
@@ -107,7 +110,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
@@ -181,7 +184,7 @@ omit [I.Boundaryless] [CompactSpace M] in
 a solution of the capping datum `K_L` for structures equal to `J` on `Ω` and tamed there solves
 the Floer equation of the pair-of-pants datum, so its energy density for that datum is nonnegative
 on `Ω`; it is integrable over `Ω`, with integral at most the energy `E` of the solution. -/
-private theorem nonneg_and_integrableOn_and_setIntegral_le_capping_pants
+theorem nonneg_and_integrableOn_and_setIntegral_le_capping_pants
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {R L : ℝ}
     (hLR : R + 2 ≤ L) {D Ω : Set (ℝ × ℝ)} (hD : IsCompact D)
@@ -220,6 +223,92 @@ private theorem nonneg_and_integrableOn_and_setIntegral_le_capping_pants
   exact hJΩ z hz ▸ ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation
     (Ha := Pi.single inf (Hb q)) (Hb := Hb) (q := q) hq (by simp) hLR u (hDT (hΩD hz)) ▸
       hfl z (Or.inr (truncation_subset R (hDT (hΩD hz))))
+
+omit [NormedSpace ℝ F] in
+/-- **The masses at the bubbling points of a window of the pair of pants.** Let `uₖ` solve the
+Floer equation of the capping datum `K_{Lₖ}` for structures `Jₖ`, with Floer energy at most `E` and
+neck lengths `Lₖ ≥ R + 2`, and let `Ω` be an open subset of a compact window `D` of the truncation
+`S_R`, with `Jₖ = J` on `Ω` for structures `J` tamed on `D`. Suppose that energy at least `δ` of the
+pair-of-pants datum concentrates at the points of a finite set `Z ⊆ Ω`, and that the `uₖ` converge
+on `Ω \ Z` to a `C¹` map `v`, locally uniformly after applying `e` and in `C¹` in every chart of
+`M`. Then along a subsequence the concentration persists, the energy density of `v` for the
+pair-of-pants datum is integrable on `Ω \ Z`, every `z ∈ Z` carries a mass `m z ≥ δ`, the limit of
+the energies over the discs `B_ε(z)` minus the energy of `v` over the punctured disc, and the
+energy of `v` over `Ω \ Z` and the masses together are at most `E`. -/
+theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {R : ℝ}
+    {D Ω : Set (ℝ × ℝ)} (hD : IsCompact D) (hDT : D ⊆ equivRealProdCLM.symm ⁻¹' truncation R)
+    (hΩ : IsOpen Ω) (hΩD : Ω ⊆ D)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (he : Continuous e) (he_inj : Injective e) {L : ℕ → ℝ}
+    {u : ℕ → ℝ × ℝ → M} {Jk : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {E₀ : ℝ≥0} (hLR : ∀ k, R + 2 ≤ L k)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k) {z | equivRealProdCLM.symm z = q.endCenter ∨
+      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
+    (hfl : ∀ k z, equivRealProdCLM.symm z = q.endCenter ∨
+        equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk k z (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
+            (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap)
+    (hJΩ : ∀ k, ∀ z ∈ Ω, Jk k z = J z)
+    (hE : ∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
+          (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ E₀)
+    {δ : ℝ} {Z : Finset (ℝ × ℝ)} (hZΩ : ↑Z ⊆ Ω)
+    (hconc : ∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) (u n) y)
+    {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop (Ω \ ↑Z))
+    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+      (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ω \ ↑Z) ∩ v ⁻¹' (extChartAt I α).source)) :
+    ∃ (ψ : ℕ → ℕ) (m : ℝ × ℝ → ℝ), StrictMono ψ ∧
+      IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) v)
+        (Ω \ ↑Z) ∧
+      (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+        (u (ψ n)) y) ∧
+      (∀ z ∈ Z, δ ≤ m z) ∧
+      (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
+          (u (ψ n)) y) atTop
+        (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
+      (∫ y in Ω \ ↑Z, ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) v y) +
+        ∑ z ∈ Z, m z ≤ E₀ := by
+  have hΩS : Ω ⊆ thricePuncturedSphereReal :=
+    fun z hz ↦ truncation_subset R (hDT (hΩD hz))
+  -- On `Ω` each `uₖ` solves the Floer equation of the pair-of-pants datum, with energy at most
+  -- `E` there.
+  have hEk (k : ℕ) := nonneg_and_integrableOn_and_setIntegral_le_capping_pants hω hq hHb
+    hHbs (hLR k) hD hDT hΩ.measurableSet hΩD hJt (hu k) (hfl k)
+    (hJΩ k) (hE k)
+  -- The energy densities converge off the bubbling points.
+  have hdens := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+    (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1)
+    (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I) he he_inj
+    (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
+    (fun n ↦ ((hu n).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩS hz.1)).mdifferentiableOn
+      one_ne_zero) hv hconv hdconv
+  -- The energy densities are nonnegative, since the structures are tamed, so the masses account
+  -- for the energy.
+  exact exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration
+    hΩ hZΩ (fun n ↦ (hEk n).1) (fun n ↦ (hEk n).2.1) (fun n ↦ (hEk n).2.2) hdens hconc
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- On a measurable subset `Ω'` of a compact window `D'` of the inserted plane inside the disc
@@ -367,28 +456,12 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
   refine ⟨δ, hδ, fun Ω L u Jk E₀ hΩ hΩD hLR hu hfl hJΩ hE ↦ ?_⟩
   obtain ⟨φ, hφ, Z, hZΩ, -, hconc, -, v, hv, hconv, hpt, hdconv, hvfl⟩ :=
     h0 hΩ hΩD hLR hu hfl hJΩ hE
-  have hΩS : Ω ⊆ thricePuncturedSphereReal :=
-    fun z hz ↦ truncation_subset R (hDT (hΩD hz))
-  -- On `Ω` each `uₖ` solves the Floer equation of the pair-of-pants datum, with energy at most
-  -- `E` there.
-  have hEk (k : ℕ) := nonneg_and_integrableOn_and_setIntegral_le_capping_pants hω hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) (hLR k) hD hDT hΩ.measurableSet hΩD hJt
-    ((hu k).of_le (by norm_num)) (hfl k) (hJΩ k) (hE k)
-  -- The energy densities converge off the bubbling points.
-  have hdens := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
-    (fun z hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1).of_le (by simp))
-    (fun z hz x ↦
-      (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I).of_le (by simp))
-    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
-    (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
-    (fun n ↦ ((hu (φ n)).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩS hz.1)).mdifferentiableOn
-      (by simp)) hv hconv hdconv
-  -- The energy densities are nonnegative, since the structures are tamed, so the masses account
-  -- for the energy.
   obtain ⟨ψ, m, hψ, hint_v, hconcψ, hδm, hm, hmE⟩ :=
-    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration
-      hΩ hZΩ (fun n ↦ (hEk (φ n)).1) (fun n ↦ (hEk (φ n)).2.1) (fun n ↦ (hEk (φ n)).2.2) hdens
-      hconc
+    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants hω hq hHb
+      (fun r ↦ (hHbs r).of_le (by norm_num)) hD hDT hΩ hΩD hJt
+      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj (fun n ↦ hLR (φ n))
+      (fun n ↦ (hu (φ n)).of_le (by norm_num)) (fun n ↦ hfl (φ n)) (fun n ↦ hJΩ (φ n))
+      (fun n ↦ hE (φ n)) hZΩ hconc hv hconv hdconv
   exact ⟨φ ∘ ψ, hφ.comp hψ, Z, v, m, hZΩ, hconcψ, hv, hconv.comp_tendsto hψ.tendsto_atTop,
     fun y hy ↦ (hpt y hy).comp hψ.tendsto_atTop,
     fun α ↦ (hdconv α).comp_tendsto hψ.tendsto_atTop, hvfl, hint_v, hδm, hm, hmE⟩

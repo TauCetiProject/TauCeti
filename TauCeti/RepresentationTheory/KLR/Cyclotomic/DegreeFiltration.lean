@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.AssociatedGraded
+public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Finite
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Map
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
@@ -18,7 +19,9 @@ multiplicative filtration on its cyclotomic quotient. For filtered parameters, t
 homogeneous cyclotomic algebra surjects onto the associated graded of this filtration.
 The comparison takes each coloured generator to its principal symbol. This is the
 quotient comparison used to compare filtered cyclotomic algebras with their homogeneous
-counterparts; no flatness or basis theorem is assumed here.
+counterparts; no flatness or basis theorem is assumed here. For filtered parameters, each
+filtration stage is finite over the coefficient ring and all sufficiently negative stages
+vanish, uniformly in the cyclotomic weight. In particular this filtration is separated.
 
 ## References
 
@@ -214,5 +217,33 @@ theorem toDegreeAssociatedGraded_mem_gradedPiece {d : ℤ}
       laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n Λ)
         (one_mem_degreeFiltration_one P n Λ) d :=
   toDegreeAssociatedGradedHom_apply hP x ▸ GradedFunLike.map_mem _ hx
+
+variable (P n)
+
+omit Λ in
+/-- For filtered parameters, every stage of the cyclotomic degree filtration is finite over
+the coefficient ring. -/
+theorem finite_degreeFiltration_of_isFiltered (hP : P.IsFiltered) (Λ : I → ℕ) (d : ℤ) :
+    Module.Finite k (degreeFiltration P n Λ d) := by
+  have := QuiverHeckeAlgebra.finite_degreeFiltration_of_isFiltered P hP (n := n) d
+  rw [degreeFiltration_def]
+  exact Module.Finite.map _ _
+
+omit Λ in
+/-- For filtered parameters, a single lower bound makes the degree filtration vanish for
+every cyclotomic weight. -/
+theorem exists_forall_lt_degreeFiltration_eq_bot_of_isFiltered (hP : P.IsFiltered) :
+    ∃ N : ℤ, ∀ Λ : I → ℕ, ∀ d < N, degreeFiltration P n Λ d = ⊥ := by
+  obtain ⟨N, hN⟩ :=
+    QuiverHeckeAlgebra.exists_forall_lt_degreeFiltration_eq_bot_of_isFiltered P hP (n := n)
+  exact ⟨N, fun Λ d hd => by rw [degreeFiltration_def, hN d hd, Submodule.map_bot]⟩
+
+omit Λ in
+/-- The cyclotomic degree filtration is separated for filtered parameters. -/
+@[simp]
+theorem iInf_degreeFiltration_of_isFiltered (hP : P.IsFiltered) (Λ : I → ℕ) :
+    ⨅ d, degreeFiltration P n Λ d = ⊥ := by
+  obtain ⟨N, hN⟩ := exists_forall_lt_degreeFiltration_eq_bot_of_isFiltered P n hP
+  exact le_antisymm ((iInf_le _ (N - 1)).trans (by rw [hN Λ _ (by omega)])) bot_le
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

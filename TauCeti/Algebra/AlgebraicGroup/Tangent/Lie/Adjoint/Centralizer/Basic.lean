@@ -22,9 +22,9 @@ the scheme-theoretic centralizer.
 The main result identifies its Lie algebra with the kernel of `ad x`
 (`TauCeti.lieSubalgebra_centralizerHopfIdeal`). The proof differentiates the adjoint
 representation, whose differential is the adjoint action of `𝔤` on itself. No smoothness,
-connectedness or characteristic assumption is needed. For a connected group over an
-algebraically closed field of characteristic zero, the centralizer is the whole group exactly when
-`x` is central in `𝔤`.
+connectedness or characteristic assumption is needed. For a geometrically connected group over a
+field of characteristic zero, the centralizer is the whole group exactly when `x` is central in
+`𝔤`.
 
 Over a field of characteristic zero the centralizer is smooth, by Cartier's theorem, so its
 dimension is `dim ker (ad x)` (`TauCeti.ringKrullDim_quotient_centralizerHopfIdeal`). By rank and
@@ -50,9 +50,9 @@ derivations, where closed subgroups have their Lie subalgebras.
   a rational point exactly when its adjoint action fixes `x`.
 * `TauCeti.mem_lieSubalgebra_centralizerHopfIdeal_iff` and
   `TauCeti.lieSubalgebra_centralizerHopfIdeal`: its Lie algebra is the kernel of `ad x`.
-* `TauCeti.centralizerHopfIdeal_eq_bot_iff_mem_center`: for a connected group over an
-  algebraically closed field of characteristic zero, the centralizer is the whole group exactly
-  when `x` is central.
+* `TauCeti.centralizerHopfIdeal_eq_bot_iff_mem_center`: for a geometrically connected
+  group over a field of characteristic zero, the centralizer is the whole group exactly when `x` is
+  central.
 * `TauCeti.ringKrullDim_quotient_centralizerHopfIdeal` and
   `TauCeti.ringKrullDim_quotient_centralizerHopfIdeal_add_finrank_range_ad`: in characteristic
   zero, `dim C_G(x) = dim ker (ad x)` and `dim G = dim C_G(x) + rank (ad x)`.
@@ -213,17 +213,16 @@ end Basic
 
 section Connected
 
-variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
-variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} [ConnectedSpace (PrimeSpectrum H)]
-
-/-- For a connected affine group over an algebraically closed field of characteristic zero, the
-centralizer of `x` is the whole group exactly when `x` is central in the Lie algebra. -/
-theorem centralizerHopfIdeal_eq_bot_iff_mem_center
+/-- For a geometrically connected affine group over a field of characteristic zero, the centralizer
+of `x` is the whole group exactly when `x` is central in the Lie algebra. -/
+theorem centralizerHopfIdeal_eq_bot_iff_mem_center {k : Type u} [Field k] [CharZero k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
     (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
     centralizerHopfIdeal H x = ⊥ ↔
       x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)) := by
   rw [centralizerHopfIdeal_eq_bot_iff,
-    FiniteTypeCommHopfAlgCat.coact_adjointComodule_eq_tmul_one_iff_mem_center]
+    FiniteTypeCommHopfAlgCat.coact_adjointComodule_eq_tmul_one_iff_mem_center hH]
 
 end Connected
 

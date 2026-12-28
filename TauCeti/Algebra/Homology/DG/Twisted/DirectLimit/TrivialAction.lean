@@ -86,12 +86,6 @@ section Scalar
 variable {R : Type uR} [CommRing R] {P : Type uP} {Q : Type uP} [Fintype P] [Fintype Q]
   {ind : P → ℤ} {indQ : Q → ℤ}
 
-/-- The twisted differential with coefficients in the ground ring, with its trivial grading and
-zero differential, is the product of a row with the matrix. -/
-private theorem twistedDifferential_ring_apply (m : P → P → R) (c : P → R) (y : P) :
-    twistedDifferential m (trivialGrading R R) (0 : R →ₗ[R] R) c y = ∑ x, c x * m x y := by
-  simp
-
 omit [Fintype Q] in
 /-- The continuation map with coefficients in the ground ring is the product of a row with the
 matrix. -/
@@ -184,7 +178,7 @@ private theorem IsRowHomotopy.row_cocycle {Ψ : ContinuationCocycle mP mQ} {T : 
     rw [← sum_sum_mul_mul_eq]
     simp [mP.sum_m_mul_m_of_trivialGrading]
   funext y
-  rw [twistedDifferential_ring_apply, Pi.zero_apply]
+  rw [twistedDifferential_trivialGrading_zero_apply, Pi.zero_apply]
   simp only [sub_mul, Finset.sum_sub_distrib, sum_sum_mul_mul_eq (fun z ↦ mP.m x z)]
   rw [← Ψ.sum_m_mul_ν_of_trivialGrading]
   simp only [hrow, mul_add, Finset.sum_add_distrib, hmm, zero_add, sub_self]
@@ -315,7 +309,7 @@ private theorem exists_isRowHomotopy_insert (hcl : S.KillsClasses) {i k : ι} (h
   · exact ((mem_trivialGrading_iff R R).1 (mem_twistedTotalGrading_iff.1 hvn y)).resolve_left
       (by omega)
   · have hvy := congrFun hv y
-    rwa [twistedDifferential_ring_apply, continuationMap_ring_apply] at hvy
+    rwa [twistedDifferential_trivialGrading_zero_apply, continuationMap_ring_apply] at hvy
 
 /-- **Null-homotopies on all rows.** If every class of the system with coefficients in the ground
 ring is killed by a transition map, then every index `i` has a later index `k` with a continuation

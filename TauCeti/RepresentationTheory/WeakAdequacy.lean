@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
 
 /-!
@@ -152,6 +153,26 @@ theorem semisimpleTraceAnnihilator_eq_ker_trace [ρ.IsTrivial] :
   ext w
   simp [isTrivial_def ρ, End.isSemisimple_id, End.mul_eq_comp]
 
+variable {ρ} in
+/-- Over any field, every element of the trace annihilator pairs to zero, for the trace form, with
+each `scalarOn (ρ g) (Pi.single α 1)` for semisimple `ρ g`. This operator is the `α`-eigenspace
+projection when the eigenspaces span and zero otherwise. In infinite dimension the trace itself
+is zero. -/
+theorem trace_scalarOn_mul_eq_zero_of_mem_semisimpleTraceAnnihilator [DecidableEq K]
+    {w : End K V} (hw : w ∈ ρ.semisimpleTraceAnnihilator) {g : G}
+    (hg : End.IsSemisimple (ρ g)) (α : K) :
+    trace K V (End.scalarOn (ρ g) (Pi.single α 1) * w) = 0 := by
+  by_cases! hV : ¬Module.Finite K V
+  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply]
+  rw [mem_semisimpleTraceAnnihilator] at hw
+  -- `e_{g,α}` is a polynomial in `ρ g`, whose powers are semisimple elements of the image
+  obtain ⟨p, hp⟩ := Algebra.adjoin_singleton_eq_range_aeval K (ρ g) ▸
+    End.scalarOn_mem_adjoin_singleton (ρ g) (Algebra.IsIntegral.isIntegral _) (Pi.single α 1)
+  rw [← hp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_eq_sum_range,
+    Finset.sum_mul, map_sum]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [smul_mul_assoc, map_smul, ← map_pow, hw _ (by rw [map_pow]; exact hg.pow i), smul_zero]
+
 variable [FiniteDimensional K V]
 
 /-- The trace annihilator vanishes if and only if the semisimple elements of the image of `ρ` span
@@ -169,21 +190,6 @@ theorem semisimpleTraceAnnihilator_eq_bot_iff :
   · rw [semisimpleTraceAnnihilator_eq_orthogonal, h, BilinForm.orthogonal_top_eq_bot hB]
 
 variable [DecidableEq K]
-
-variable {ρ} in
-/-- Over any field, every element of the trace annihilator pairs to zero, for the trace form, with
-each eigenspace projection `e_{g,α} = scalarOn (ρ g) (Pi.single α 1)` of a semisimple `ρ g`. -/
-theorem trace_scalarOn_mul_eq_zero_of_mem_semisimpleTraceAnnihilator {w : End K V}
-    (hw : w ∈ ρ.semisimpleTraceAnnihilator) {g : G} (hg : End.IsSemisimple (ρ g)) (α : K) :
-    trace K V (End.scalarOn (ρ g) (Pi.single α 1) * w) = 0 := by
-  rw [mem_semisimpleTraceAnnihilator] at hw
-  -- `e_{g,α}` is a polynomial in `ρ g`, whose powers are semisimple elements of the image
-  obtain ⟨p, hp⟩ := Algebra.adjoin_singleton_eq_range_aeval K (ρ g) ▸
-    hg.scalarOn_mem_adjoin_singleton (Pi.single α 1)
-  rw [← hp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_eq_sum_range,
-    Finset.sum_mul, map_sum]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [smul_mul_assoc, map_smul, ← map_pow, hw _ (by rw [map_pow]; exact hg.pow i), smul_zero]
 
 variable {ρ} in
 /-- If `K` contains the eigenvalues of the semisimple elements `ρ g` of the image, for instance if

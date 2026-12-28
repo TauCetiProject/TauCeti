@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -17,7 +18,9 @@ trace of the product of a Hermitian and a skew-Hermitian matrix is purely imagin
 (`Matrix.IsHermitian.re_trace_mul_eq_zero_of_conjTranspose_eq_neg`), and the trace of the product of
 two skew-Hermitian matrices is real (`Matrix.im_trace_mul_eq_zero_of_conjTranspose_eq_neg`).
 Over a commutative star ring, the star of `tr(z B)` for a Hermitian `B` is `tr(zᴴ B)`
-(`Matrix.IsHermitian.star_trace_mul`).
+(`Matrix.IsHermitian.star_trace_mul`). Over any star ring, the star of the trace of a product of
+Hermitian matrices is the trace of their product in the reverse order
+(`Matrix.star_trace_list_ofFn_prod_of_isHermitian`).
 -/
 
 public section
@@ -29,6 +32,15 @@ theorem IsHermitian.star_trace_mul {R p : Type*} [NonUnitalNonAssocCommSemiring 
     [Fintype p] {B : Matrix p p R} (hB : B.IsHermitian) (z : Matrix p p R) :
     star (z * B).trace = (zᴴ * B).trace := by
   rw [← trace_conjTranspose, conjTranspose_mul, hB.eq, trace_mul_comm]
+
+/-- The conjugate of the trace of a product of Hermitian matrices is the trace of their product in
+the reverse order. -/
+theorem star_trace_list_ofFn_prod_of_isHermitian {κ R : Type*} [Fintype κ] [DecidableEq κ]
+    [Semiring R] [StarRing R] {k : ℕ} {A : Fin k → Matrix κ κ R}
+    (hA : ∀ t, IsHermitian (A t)) :
+    star (List.ofFn A).prod.trace = (List.ofFn fun t ↦ A (Fin.rev t)).prod.trace := by
+  simp only [← trace_conjTranspose, conjTranspose_list_prod, List.map_ofFn, List.reverse_ofFn,
+    Function.comp_def, (hA _).eq]
 
 /-- The trace of the square of a Hermitian complex matrix is its entrywise squared norm sum. -/
 theorem IsHermitian.trace_mul_self_eq_sum_norm_sq {ι : Type*} [Fintype ι]

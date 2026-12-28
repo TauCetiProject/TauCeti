@@ -8,9 +8,12 @@ module
 public import Mathlib.Analysis.LocallyConvex.HahnBanach
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # Continuity of inverses and left inverses of operators
@@ -41,12 +44,15 @@ This gives continuity of quotient-range coordinates for families of valid splitt
 
 ## Main results
 
-* `ContinuousLinearMap.exists_comp_comp_eq_self`: over `ℝ` or `ℂ`, a continuous linear map of
-  finite rank from a topological vector space into a Hausdorff locally convex space has a
+* `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_range`: over `ℝ` or `ℂ`, a
+  continuous linear map of finite rank from a topological vector space into a Hausdorff locally
+  convex space has a generalized inverse (`ContinuousLinearMap.HasGeneralizedInverse`), a
   continuous pseudo-inverse.
 * `ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain`: over `ℝ` or `ℂ`,
   an injective continuous linear map from a finite-dimensional topological vector space into a
   Hausdorff locally convex space has a continuous left inverse.
+* `ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker`: over `ℝ` or `ℂ`, a
+  surjection between Banach spaces with a finite-dimensional kernel has a continuous right inverse.
 * `ContinuousWithinAt.clm_inverse_of_eventually_isInvertible`,
   `ContinuousAt.clm_inverse_of_eventually_isInvertible`: inversion preserves continuity within a
   set or at a point where the family is invertible nearby, without completeness.
@@ -79,13 +85,15 @@ variable {G : Type*} [TopologicalSpace G] [AddCommGroup G] [Module 𝕜 G] [IsTo
   [ContinuousSMul 𝕜 G]
   {F : Type*} [TopologicalSpace F] [AddCommGroup F] [Module 𝕜 F] [T2Space F]
 
-/-- Over `ℝ` or `ℂ`, a continuous linear map `f` of finite rank (for instance, one out of a
-finite-dimensional space) from a topological vector space into a Hausdorff locally convex
-(polynormable) space has a continuous *pseudo-inverse*: a continuous linear map `g` in the
-opposite direction with `f ∘ g ∘ f = f`. This is the continuous counterpart of
-`LinearMap.exists_comp_comp_eq_self`. -/
-theorem exists_comp_comp_eq_self [IsRCLikeNormedField 𝕜] [PolynormableSpace 𝕜 F]
-    (f : G →L[𝕜] F) [FiniteDimensional 𝕜 f.range] : ∃ g : F →L[𝕜] G, f ∘L g ∘L f = f := by
+/-- Over `ℝ` or `ℂ`, a continuous linear map `f` of finite rank from a topological vector space
+into a Hausdorff locally convex (polynormable) space has a generalized inverse, or continuous
+*pseudo-inverse*: a continuous linear map `g` in the opposite direction with `f ∘ g ∘ f = f`. This
+is the continuous counterpart of `LinearMap.exists_comp_comp_eq_self`. It applies in particular to
+every `f` out of a finite-dimensional space, since then `FiniteDimensional 𝕜 f.range` is found by
+instance search. -/
+theorem hasGeneralizedInverse_of_finiteDimensional_range [IsRCLikeNormedField 𝕜]
+    [PolynormableSpace 𝕜 F] (f : G →L[𝕜] F) [FiniteDimensional 𝕜 f.range] :
+    f.HasGeneralizedInverse := by
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   -- Mathlib's Hahn–Banach lemma below assumes `IsTopologicalAddGroup F`, which follows from
   -- `PolynormableSpace 𝕜 F` but is not found by instance search.
@@ -106,10 +114,19 @@ left inverse. -/
 theorem HasLeftInverse.of_injective_of_finiteDimensional_domain [IsRCLikeNormedField 𝕜]
     [PolynormableSpace 𝕜 F] [FiniteDimensional 𝕜 G] {f : G →L[𝕜] F} (hf : Injective f) :
     f.HasLeftInverse := by
-  obtain ⟨g, hg⟩ := f.exists_comp_comp_eq_self
+  obtain ⟨g, hg⟩ := f.hasGeneralizedInverse_of_finiteDimensional_range
   exact ⟨g, fun v ↦ hf congr($hg v)⟩
 
 end ContinuousLinearMap
+
+/-- Over `ℝ` or `ℂ`, a continuous linear surjection between Banach spaces whose kernel is
+finite-dimensional has a continuous linear right inverse. -/
+theorem ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker
+    [IsRCLikeNormedField 𝕜] {E₁ F₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+    [CompleteSpace E₁] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [CompleteSpace F₁]
+    {f : E₁ →L[𝕜] F₁} [FiniteDimensional 𝕜 f.ker] (hf : Surjective f) : f.HasRightInverse :=
+  (f.exists_rightInverse_iff_closedComplemented_ker (f.isQuotientMap hf)).2
+    (.of_finiteDimensional _)
 
 /-- Inversion preserves continuity within a set at a point of an operator family which is
 invertible at that point and eventually invertible within the set, without completeness of

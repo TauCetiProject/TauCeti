@@ -36,6 +36,15 @@ noncomputable def triangle : ElectricalNetwork (Fin 3) where
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
 
+/-- The conductances of the weighted triangle. -/
+theorem triangle_cond (i j : Fin 3) :
+    triangle.cond i j = ![![0, 1, 2], ![1, 0, 3], ![2, 3, 1]] i j := (rfl)
+
+/-- The weights of the weighted triangle are `3, 4, 6`: the loop at `2` counts once. -/
+theorem weight_triangle : triangle.weight = ![3, 4, 6] := by
+  funext x
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_three, triangle_cond]
+
 /-- The weighted triangle is connected. -/
 theorem preconnected_triangle : triangle.graph.Preconnected := by
   have h (u : Fin 3) : triangle.graph.Reachable u 0 := by

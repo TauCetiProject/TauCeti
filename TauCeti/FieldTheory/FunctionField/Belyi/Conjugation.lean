@@ -30,9 +30,8 @@ The coefficient map fixes `t` and `t - 1`, so the bijection it induces between t
 (`TauCeti.Place.equivOfRingEquiv_mapRingEquiv_markedPlace`); the marked places are
 `k`-rational, which is why conjugation preserves them. Consequently conjugation carries algebraic
 Belyi pairs to algebraic Belyi pairs (`TauCeti.IsAlgebraicBelyiPair.of_mapRingEquiv`) of the same
-degree (`TauCeti.finrank_eq_of_mapRingEquiv`, in `TauCeti.FieldTheory.RatFunc.Map`). Place by
-place, `τ` carries the places of `F` over the marked place numbered `i` bijectively onto the places
-of `F'` over the marked place numbered `i`
+degree by `Algebra.finrank_eq_of_equiv_equiv`. For each `i`, the equivalence `τ` carries the places
+of `F` over the marked place numbered `i` bijectively onto the places of `F'` over that place
 (`TauCeti.Place.restrict_equivOfRingEquiv_eq_markedPlace_iff`), with the same ramification indices
 (`TauCeti.Place.ramificationIdx_equivOfRingEquiv_of_comm`) and residue degrees
 (`TauCeti.Place.degree_equivOfRingEquiv`), so the local data `(e, f)` over each marked place are

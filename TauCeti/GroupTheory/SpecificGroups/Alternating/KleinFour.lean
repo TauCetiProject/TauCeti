@@ -419,9 +419,9 @@ theorem existsUnique_kleinFour_conj_smul_eq (hα : Nat.card α ≤ 4)
     obtain ⟨b, rfl⟩ := (isComplement'_kleinFour_iff_exists_stabilizer hα4).mp hD'
     refine ⟨(kleinFourEquiv hα4 a).symm b, ?_, fun v hv => ?_⟩
     · dsimp only
-      rw [← stabilizer_smul_eq_conj_smul, ← Subgroup.smul_def, kleinFourEquiv_symm_apply_smul]
+      rw [MulAction.conj_smul_stabilizer, ← Subgroup.smul_def, kleinFourEquiv_symm_apply_smul]
     · dsimp only at hv
-      rw [← stabilizer_smul_eq_conj_smul, ← Subgroup.smul_def] at hv
+      rw [MulAction.conj_smul_stabilizer, ← Subgroup.smul_def] at hv
       have hva : v • a = b :=
         (existsUnique_stabilizer_eq_of_isComplement'_kleinFour hα4
           (isComplement'_kleinFour_stabilizer hα4 b)).unique hv rfl
@@ -440,9 +440,8 @@ theorem isComplement'_kleinFour_and_stabilizer_le_normalizer_iff (hα4 : Nat.car
     suffices hba : b = a by rw [hba]
     refine eq_of_forall_mem_stabilizer_alternatingGroup_smul_eq hα4.ge fun g hg => ?_
     have hconj : MulAction.stabilizer (alternatingGroup α) (g • b) =
-        MulAction.stabilizer (alternatingGroup α) b := by
-      rw [stabilizer_smul_eq_conj_smul, ← map_conj_eq_conj_smul,
-        Subgroup.mem_normalizer_iff_map_conj_eq.mp (hnorm hg)]
+        MulAction.stabilizer (alternatingGroup α) b :=
+      (MulAction.mem_normalizer_stabilizer_iff b g).mp (hnorm hg)
     exact (existsUnique_stabilizer_eq_of_isComplement'_kleinFour hα4
       (isComplement'_kleinFour_stabilizer hα4 b)).unique hconj rfl
   · rintro rfl

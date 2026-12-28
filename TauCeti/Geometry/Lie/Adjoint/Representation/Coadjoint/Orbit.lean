@@ -113,6 +113,13 @@ instance instT2SpaceQuotientStabilizer :
   have := isClosed_stabilizer_coadjointRepresentation I ν
   QuotientGroup.instT2Space
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- `G` acts continuously on its coadjoint orbit `G ⧸ G_ν` by left multiplication. -/
+instance instContinuousSMulQuotientStabilizer :
+    ContinuousSMul G (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I ∞
+  QuotientGroup.instContinuousSMul
+
 variable (ν)
 
 /-- The projection `G → G ⧸ G_ν` onto a coadjoint orbit is a smooth submersion. -/
@@ -185,9 +192,9 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 `G`, for instance `ν = 0`, its coadjoint orbit has at most one point. -/
 theorem subsingleton_quotient_stabilizer_coadjointRepresentation_of_mem_invariants
     (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
-    Subsingleton (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-  rw [Representation.stabilizer_eq_top_iff_mem_invariants.2 hν]
-  exact QuotientGroup.subsingleton_quotient_top
+    Subsingleton (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+  Representation.subsingleton_quotient_stabilizer_of_forall
+    ((Representation.mem_invariants _ ν).1 hν)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 variable (ν) in

@@ -28,6 +28,9 @@ same way.
 
 ## Main definitions
 
+* `TauCeti.ValuationSpectrum.laurentPresentation` : the presentations `({f, 1}, 1)` and `({1}, f)`
+  of the two pieces, whose numerators span open ideals
+  (`TauCeti.ValuationSpectrum.isOpen_span_laurentPresentation`).
 * `TauCeti.ValuationSpectrum.laurentCoverOpen` : the two pieces `R({f, 1}/1)` and `R({1}/f)` of
   the Laurent cover, indexed by `Bool`. Both are rational opens
   (`TauCeti.ValuationSpectrum.laurentCoverOpen_mem_spaRationalOpens`).
@@ -92,13 +95,15 @@ omit [IsTopologicalRing A] in
 private theorem isOpen_span_of_one_mem {s : Set A} (h : (1 : A) ∈ s) :
     IsOpen (Ideal.span s : Set A) := (Ideal.eq_top_iff_one _).2 (Ideal.subset_span h) ▸ isOpen_univ
 
--- The presentation `({f, 1}, 1)` (`true`) or `({1}, f)` (`false`) of a Laurent piece.
 variable (P) in
-private noncomputable abbrev laurentPresentation (f : A) (b : Bool) : Presentation P where
+/-- The presentation `({f, 1}, 1)` (`true`) or `({1}, f)` (`false`) of the Laurent piece
+`laurentCoverOpen Aplus f b`. -/
+noncomputable abbrev laurentPresentation (f : A) (b : Bool) : Presentation P where
   num := cond b ({f, 1} : Finset A) ({1} : Finset A)
   den := cond b 1 f
-  hasDenominatorPower := hasDenominatorPower_of_isOpen_span P _ _ _ <|
-    isOpen_span_of_one_mem <| by cases b <;> simp
+  hasDenominatorPower := by
+    exact hasDenominatorPower_of_isOpen_span P _ _ _ <|
+      isOpen_span_of_one_mem <| by cases b <;> simp
 
 -- The presentation `({f², f, 1}, 1 · f)` of the overlap of the two Laurent pieces, spelled
 -- `({f * f, f, 1}, 1 * f)` as in `laurentCover_exact` so that the two agree definitionally.
@@ -109,9 +114,9 @@ private noncomputable abbrev laurentOverlapPresentation (f : A) : Presentation P
   hasDenominatorPower := hasDenominatorPower_of_isOpen_span P _ _ _ <|
     isOpen_span_of_one_mem <| by simp
 
--- The numerator ideals of the Laurent pieces are open.
 variable (P) in
-private theorem isOpen_span_laurentPresentation (f : A) (b : Bool) :
+/-- The numerator ideals of the Laurent pieces are open. -/
+theorem isOpen_span_laurentPresentation (f : A) (b : Bool) :
     IsOpen (Ideal.span ((laurentPresentation P f b).num : Set A) : Set A) :=
   isOpen_span_of_one_mem <| by cases b <;> simp
 
@@ -548,7 +553,7 @@ theorem surjective_presentationLimitMap_sub_laurentCoverOpen
   -- After rewriting `huv` with the `AddMonoidHom` coercion lemmas it is the same statement as the
   -- goal; the localisations `Localization.Away (1 * f)` and `{f * f, f, 1}` agree with
   -- `q.den`/`q.num` by `rfl`.
-  simp only [AddMonoidHom.sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
+  simp only [sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
     AddMonoidHom.coe_snd, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass] at huv
   exact huv
 

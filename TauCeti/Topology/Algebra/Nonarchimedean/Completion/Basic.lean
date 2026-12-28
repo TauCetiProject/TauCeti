@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Ring.Ideal
 public import TauCeti.RingTheory.IntegralClosure.PowRelation
 public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
 public import TauCeti.Topology.Algebra.Ring.Subring
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Completions of nonarchimedean groups and rings
@@ -130,7 +131,7 @@ image of `G` under the completion coercion. This unfolds `Subring.topologicalClo
 theorem coe_topologicalClosure_map_coeRingHom (G : Subring A) :
     ((G.map Completion.coeRingHom).topologicalClosure : Set (Completion A))
       = closure (((↑) : A → Completion A) '' (G : Set A)) := by
-  rw [Subring.topologicalClosure_coe, Subring.coe_map, coe_coeRingHom]
+  rw [Subring.coe_topologicalClosure, Subring.coe_map, coe_coeRingHom]
 
 /-- Membership in the closure `Ĝ` in `Â` of the image of a subring `G` of `A`, in the form the
 `closure` API consumes. This is the `mem_`-half of the pair whose `coe_` half is above; the
@@ -254,9 +255,8 @@ variable {A : Type*} [Ring A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologi
 /-- Completion preserves the uniform embedding of a subring into its ambient ring. -/
 theorem isUniformEmbedding_mapRingHom_subtype (G : Subring A) :
     IsUniformEmbedding (Completion.mapRingHom G.subtype (by fun_prop)) := by
-  exact (Completion.isUniformInducing_extension
-    ((Completion.isUniformInducing_coe A).comp
-      isUniformEmbedding_subtypeVal.isUniformInducing)).isUniformEmbedding
+  exact IsUniformInducing.isUniformEmbedding_mapRingHom (f := G.subtype)
+    isUniformEmbedding_subtypeVal.isUniformInducing
 
 /-- The image of the completion of a subring is the closure of its image in the ambient
 completion. No openness or separation assumption on the original ring is needed. -/

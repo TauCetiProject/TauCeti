@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.JordanChain.Partition
+public import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 public import TauCeti.RingTheory.Polynomial.Truncated.Centralizer
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Subalgebra.MulOpposite
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.RingTheory.Polynomial.Truncated.Module
-import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 
 /-!
 # Centralizer dimensions of nilpotent endomorphisms
@@ -44,26 +44,6 @@ open Polynomial MulOpposite
 namespace Module.End
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module.Finite K V]
-
-omit [Module.Finite K V] in
-/-- A nilpotent endomorphism with finite-dimensional kernel lives on a finite-dimensional space. -/
-theorem finite_of_pow_eq_zero_of_finite_ker {f : Module.End K V} {n : ℕ} (hn : f ^ n = 0)
-    (hfin : Module.Finite K (LinearMap.ker f)) : Module.Finite K V := by
-  have hfg : ∀ k : ℕ, (LinearMap.ker (f ^ k)).FG := by
-    intro k
-    induction k with
-    | zero => rw [pow_zero, Module.End.one_eq_id, LinearMap.ker_id]; exact Submodule.fg_bot
-    | succ k ih =>
-      refine Submodule.fg_of_fg_map_of_fg_inf_ker f (s := LinearMap.ker (f ^ (k + 1))) ?_ ?_
-      · refine Submodule.FG.of_le ih ?_
-        rintro _ ⟨v, hv, rfl⟩
-        rw [SetLike.mem_coe, LinearMap.mem_ker, pow_succ, Module.End.mul_eq_comp,
-          LinearMap.comp_apply] at hv
-        exact hv
-      · exact Submodule.FG.of_le (Module.Finite.iff_fg.1 hfin) inf_le_right
-  have h := hfg n
-  rw [hn, LinearMap.ker_zero] at h
-  exact Module.finite_def.2 h
 
 omit [Module.Finite K V] in
 /-- The centralizer of a nilpotent endomorphism of an infinite-dimensional space is
@@ -143,11 +123,7 @@ theorem finrank_centralizer_eq_sum_sq_ker (f : Module.End K V) {n : ℕ}
     let eK := e.restrictScalars K
     -- Transport the scalar-linear endomorphism algebra to the finite block product.
     have hgen : Algebra.adjoin K {op (AdjoinRoot.root (X ^ n : K[X]))} = ⊤ := by
-      have hset : unop ⁻¹' {AdjoinRoot.root (X ^ n : K[X])} =
-          {op (AdjoinRoot.root (X ^ n : K[X]))} := by
-        ext a
-        exact unop_injective.eq_iff' rfl
-      simpa only [Subalgebra.op_adjoin, Subalgebra.op_top, hset] using
+      simpa only [Subalgebra.op_adjoin_singleton, Subalgebra.op_top] using
         congrArg Subalgebra.op (AdjoinRoot.adjoinRoot_eq_top (f := (X ^ n : K[X])))
     have hscalar : Algebra.lsmul K K V (op (AdjoinRoot.root (X ^ n : K[X]))) = f := by
       ext v

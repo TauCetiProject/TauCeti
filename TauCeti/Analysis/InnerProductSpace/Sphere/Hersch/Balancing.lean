@@ -23,10 +23,8 @@ For `μ = 0`, take `a = 0`. Otherwise the proof follows Hersch. The barycentre
 `G(a) = ∫ T_a ∘ Φ dμ` is continuous on the closed unit
 ball by dominated convergence: `‖T_a‖ ≤ 1` there, and `a ↦ T_a(Φ q)` is continuous at `a₀`
 unless `⟪a₀, Φ q⟫ = -1`, which happens only for `‖a₀‖ = 1` and `Φ q = -a₀`, on a null set. On
-the unit sphere `T_v(x) = v` for almost every `x = Φ q`, so `G(v) = μ(X) v`. If `G` had no zero
-in the open ball, `-G / ‖G‖` would be a continuous self-map of the closed ball with values on the
-sphere. Its fixed point `a`, given by Brouwer's theorem, lies on the sphere, where
-`-G(a) / ‖G(a)‖ = -a`, which is impossible.
+the unit sphere `T_v(x) = v` for almost every `x = Φ q`, so `G(v) = μ(X) v`. Applying
+`ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay` to `-G` gives a zero in the open ball.
 
 For a nonconstant holomorphic map of a compact Riemann surface to the sphere the fibres are
 finite, so the hypothesis holds for its area measure.
@@ -112,36 +110,13 @@ theorem exists_integral_herschMap_eq_zero [IsFiniteMeasure μ]
   have hc : 0 < μ.real univ := by
     rw [measureReal_def, ENNReal.toReal_pos_iff]
     exact ⟨Measure.measure_univ_pos.2 hμ, measure_lt_top μ univ⟩
-  by_contra! hne
-  have hG0 : ∀ a ∈ closedBall (0 : E) 1, G a ≠ 0 := by
-    intro a ha
-    rw [mem_closedBall_zero_iff] at ha
-    rcases ha.lt_or_eq with ha | ha
-    · exact hne a (mem_ball_zero_iff.2 ha)
-    · simp only [hG]
-      rw [integral_herschMap_of_norm_eq_one hΦ hfib ha]
-      exact smul_ne_zero hc.ne' (by rintro rfl; simp at ha)
-  have hGc := continuousOn_integral_herschMap hΦm hΦ hfib
-  have hgc : ContinuousOn (fun a ↦ -(‖G a‖⁻¹ • G a)) (closedBall (0 : E) 1) :=
-    ((hGc.norm.inv₀ fun a ha ↦ norm_ne_zero_iff.2 (hG0 a ha)).smul hGc).neg
-  have hunit : ∀ a ∈ closedBall (0 : E) 1, ‖-(‖G a‖⁻¹ • G a)‖ = 1 := fun a ha ↦ by
-    rw [norm_neg]
-    exact norm_smul_inv_norm (hG0 a ha)
-  have hgmaps : MapsTo (fun a ↦ -(‖G a‖⁻¹ • G a)) (closedBall (0 : E) 1)
-      (closedBall (0 : E) 1) := by
-    intro a ha
-    exact mem_closedBall_zero_iff.2 (hunit a ha).le
-  obtain ⟨a, ha, hfix⟩ := brouwerFixedPoint_compactConvex_continuousOn
-    (isCompact_closedBall 0 1) (convex_closedBall 0 1) (nonempty_closedBall.2 zero_le_one)
-    hgc hgmaps
-  have hfix' : -(‖G a‖⁻¹ • G a) = a := hfix
-  have hnorm : ‖a‖ = 1 := hfix' ▸ hunit a ha
-  have hGa : G a = μ.real univ • a := integral_herschMap_of_norm_eq_one hΦ hfib hnorm
-  rw [hGa] at hfix'
-  have hneg : -a = a := by
-    simpa [norm_smul_of_nonneg hc.le, hnorm, smul_smul, hc.ne'] using hfix'
-  rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at hneg
-  have : a = 0 := (smul_eq_zero.1 hneg).resolve_left two_ne_zero
-  simp [this] at hnorm
+  have hbd (a : E) (ha : a ∈ sphere (0 : E) 1) : ¬ SameRay ℝ (a - 0) (-G a) := by
+    simp only [sub_zero, hG]
+    rw [integral_herschMap_of_norm_eq_one hΦ hfib
+      (mem_sphere_zero_iff_norm.1 ha), ← neg_smul, sameRay_smul_right_iff]
+    exact not_or.2 ⟨not_le.2 (neg_lt_zero.2 hc), ne_of_mem_sphere ha one_ne_zero⟩
+  obtain ⟨a, ha, hzero⟩ := (continuousOn_integral_herschMap hΦm hΦ hfib).neg
+    |>.exists_mem_ball_eq_zero_of_not_sameRay zero_le_one hbd
+  exact ⟨a, ha, neg_eq_zero.1 hzero⟩
 
 end TauCeti

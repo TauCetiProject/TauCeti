@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Semicontinuity.Regularization
+import TauCeti.Order.Filter.Basic
+
+/-!
+# Semicontinuous envelopes relative to a set
+
+For `u : X → β` and a set `s ⊆ X`, the *upper semicontinuous envelope* of `u` on `s` is
+`u*(x) = limsup_{y → x, y ∈ s} u(y)`, and the *lower semicontinuous envelope* is
+`u_*(x) = liminf_{y → x, y ∈ s} u(y)`. On `s`, where `u` is locally bounded above, `u*` is the
+least upper semicontinuous function above `u`; dually for `u_*`. They are the semicontinuous
+envelopes of viscosity solution theory, where `s` is the domain `Ω` of the equation and `β = ℝ`.
+
+The definitions and basic order comparisons hold in any conditionally complete lattice, and the
+semicontinuity results hold in any conditionally complete linear order. Local boundedness of `u` is
+a hypothesis where it is needed; the values at points of `s` make the limits automatically
+cobounded.
+
+## Main definitions
+
+* `Set.upperEnvelope s u`: the upper semicontinuous envelope `x ↦ limsup u (𝓝[s] x)`.
+* `Set.lowerEnvelope s u`: the lower semicontinuous envelope `x ↦ liminf u (𝓝[s] x)`.
+
+## Main statements
+
+* `TauCeti.le_upperEnvelope`: `u ≤ u*` on `s`.
+* `TauCeti.upperSemicontinuousOn_upperEnvelope`: `u*` is upper semicontinuous on `s`.
+* `UpperSemicontinuousOn.upperEnvelope_le`: `u* ≤ v` on `s` for every `v` upper semicontinuous on
+  `s` with `u ≤ v` on `s`.
+* `TauCeti.eqOn_upperEnvelope_iff`: `u* = u` on `s` exactly when `u` is upper semicontinuous on
+  `s`.
+* `TauCeti.lowerEnvelope_univ`: on the whole space, in a complete linear order, `u_*` is the
+  regularization `TauCeti.lscRegularization`.
+* The duals `TauCeti.lowerEnvelope_le`, `TauCeti.lowerSemicontinuousOn_lowerEnvelope`,
+  `LowerSemicontinuousOn.le_lowerEnvelope` and `TauCeti.eqOn_lowerEnvelope_iff`.
+
+## References
+
+* M. G. Crandall, H. Ishii and P.-L. Lions, *User's guide to viscosity solutions of second order
+  partial differential equations*, Bull. Amer. Math. Soc. 27 (1992), §4, (4.1).
+* G. Barles, *Solutions de viscosité des équations de Hamilton–Jacobi*, Springer, 1994, §4.1.
+-/
+
+public section
+
+open Filter Set
+open scoped Topology
+
+section ConditionallyCompleteLattice
+
+variable {X β : Type*} [TopologicalSpace X] [ConditionallyCompleteLattice β]
+  {s : Set X} {u v : X → β} {x : X}
+
+/-- The **upper semicontinuous envelope** `u*(x) = limsup_{y → x, y ∈ s} u(y)` of `u` on `s`. It
+is meaningful at points of `s` near which `u` is bounded above. -/
+@[to_dual /-- The **lower semicontinuous envelope** `u_*(x) = liminf_{y → x, y ∈ s} u(y)` of `u`
+on `s`. It is meaningful at points of `s` near which `u` is bounded below. -/]
+noncomputable def Set.upperEnvelope (s : Set X) (u : X → β) (x : X) : β :=
+  limsup u (𝓝[s] x)
+
+@[to_dual]
+theorem Set.upperEnvelope_def (s : Set X) (u : X → β) (x : X) :
+    s.upperEnvelope u x = limsup u (𝓝[s] x) := (rfl)
+
+namespace TauCeti
+
+/-- `u ≤ u*` at points of `s` near which `u` is bounded above. -/
+@[to_dual lowerEnvelope_le /-- `u_* ≤ u` at points of `s` near which `u` is bounded below. -/]
+theorem le_upperEnvelope (hx : x ∈ s) (hb : IsBoundedUnder (· ≤ ·) (𝓝[s] x) u) :
+    u x ≤ s.upperEnvelope u x :=
+  le_limsup_of_frequently_le (fun h ↦ h.self_of_nhdsWithin hx le_rfl) hb
+
+/-- At `x ∈ s`, `u*(x) ≤ v*(x)` whenever `u ≤ v` eventually near `x` within `s` and `v` is bounded
+above near `x` within `s`. -/
+@[to_dual
+  /-- At `x ∈ s`, `v_*(x) ≤ u_*(x)` whenever `v ≤ u` eventually near `x` within `s` and `v` is
+  bounded below near `x` within `s`. -/]
+theorem upperEnvelope_le_upperEnvelope (hx : x ∈ s) (huv : u ≤ᶠ[𝓝[s] x] v)
+    (hb : IsBoundedUnder (· ≤ ·) (𝓝[s] x) v) : s.upperEnvelope u x ≤ s.upperEnvelope v x :=
+  limsup_le_limsup huv (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hx)) hb
+
+end TauCeti
+
+end ConditionallyCompleteLattice
+
+section ConditionallyCompleteLinearOrder
+
+variable {X β : Type*} [TopologicalSpace X] [ConditionallyCompleteLinearOrder β]
+  {s : Set X} {u v : X → β} {x : X}
+
+namespace TauCeti
+
+/-- At `x ∈ s`, `u*(x) ≤ v(x)` for every function `v` that is upper semicontinuous at `x` within
+`s` and satisfies `u ≤ v` eventually near `x` within `s`. -/
+@[to_dual le_lowerEnvelope_of_lowerSemicontinuousWithinAt
+  /-- At `x ∈ s`, `v(x) ≤ u_*(x)` for every function `v` that is lower semicontinuous at `x` within
+  `s` and satisfies `v ≤ u` eventually near `x` within `s`. -/]
+theorem upperEnvelope_le_of_upperSemicontinuousWithinAt (hx : x ∈ s)
+    (hv : UpperSemicontinuousWithinAt v s x) (huv : u ≤ᶠ[𝓝[s] x] v) :
+    s.upperEnvelope u x ≤ v x := by
+  refine le_of_forall_gt fun c hc ↦ ?_
+  obtain ⟨d, hvd, e, hec, hsep⟩ := hc.exists_disjoint_Iio_Ioi
+  refine (limsup_le_of_le (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hx)) ?_).trans_lt hec
+  filter_upwards [hv d hvd, huv] with y hy hyuv
+  exact le_of_forall_gt (hsep _ (hyuv.trans_lt hy))
+
+end TauCeti
+
+/-- **Minimality.** `u* ≤ v` on `s` for every `v` that is upper semicontinuous on `s` and lies
+above `u` on `s`. -/
+@[to_dual LowerSemicontinuousOn.le_lowerEnvelope
+  /-- **Maximality.** `v ≤ u_*` on `s` for every `v` that is lower semicontinuous on `s` and lies
+  below `u` on `s`. -/]
+theorem UpperSemicontinuousOn.upperEnvelope_le (hv : UpperSemicontinuousOn v s)
+    (huv : ∀ y ∈ s, u y ≤ v y) : ∀ x ∈ s, s.upperEnvelope u x ≤ v x :=
+  fun x hx ↦ TauCeti.upperEnvelope_le_of_upperSemicontinuousWithinAt hx (hv x hx)
+    (eventually_mem_nhdsWithin.mono huv)
+
+namespace TauCeti
+
+/-- The upper semicontinuous envelope of a function locally bounded above on `s` is upper
+semicontinuous on `s`. -/
+@[to_dual
+  /-- The lower semicontinuous envelope of a function locally bounded below on `s` is lower
+  semicontinuous on `s`. -/]
+theorem upperSemicontinuousOn_upperEnvelope (hb : ∀ x ∈ s, IsBoundedUnder (· ≤ ·) (𝓝[s] x) u) :
+    UpperSemicontinuousOn (s.upperEnvelope u) s := by
+  intro x hx c hc
+  obtain ⟨d, hd, e, hec, hsep⟩ := hc.exists_disjoint_Iio_Ioi
+  have h := eventually_eventually_nhdsWithin.2 (eventually_lt_of_limsup_lt hd (hb x hx))
+  filter_upwards [h, eventually_mem_nhdsWithin] with y hy hys
+  exact (limsup_le_of_le (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hys))
+    (hy.mono fun _ hb' ↦ le_of_forall_gt (hsep _ hb'))).trans_lt hec
+
+/-- The upper semicontinuous envelope agrees with `u` on `s` exactly when `u` is upper
+semicontinuous on `s`, for `u` locally bounded above on `s`. -/
+@[to_dual (attr := simp)
+  /-- The lower semicontinuous envelope agrees with `u` on `s` exactly when `u` is lower
+  semicontinuous on `s`, for `u` locally bounded below on `s`. -/]
+theorem eqOn_upperEnvelope_iff (hb : ∀ x ∈ s, IsBoundedUnder (· ≤ ·) (𝓝[s] x) u) :
+    EqOn (s.upperEnvelope u) u s ↔ UpperSemicontinuousOn u s := by
+  refine ⟨fun h x hx ↦ UpperSemicontinuousWithinAt.congr_of_eventuallyEq
+    (upperSemicontinuousOn_upperEnvelope hb x hx) hx h.eventuallyEq_nhdsWithin, fun hu x hx ↦ ?_⟩
+  exact le_antisymm (hu.upperEnvelope_le (fun _ _ ↦ le_rfl) x hx) (le_upperEnvelope hx (hb x hx))
+
+end TauCeti
+
+end ConditionallyCompleteLinearOrder
+
+namespace TauCeti
+
+/-- On the whole space and in a complete linear order, the lower semicontinuous envelope is the
+lower semicontinuous regularization `TauCeti.lscRegularization`. -/
+@[simp]
+theorem lowerEnvelope_univ {X γ : Type*} [TopologicalSpace X] [CompleteLinearOrder γ]
+    (u : X → γ) : (univ : Set X).lowerEnvelope u = lscRegularization u := by
+  ext x
+  rw [Set.lowerEnvelope_def, lscRegularization_def, nhdsWithin_univ]
+
+end TauCeti

@@ -135,9 +135,8 @@ theorem coeffMap_smoothTensorInducedDiagonalClass
     {z : A.obj.gradedResolutionModule} (hz : z ∈ A.obj.gradedResolutionPiece n)
     (hinv : ∀ a, A.obj.gradedResolutionTopRep.ρ a z = z)
     (hdz : A.obj.gradedResolutionDifferential z = 0) :
-    ContinuousCohomology.coeffMap.{u, v, max u w}
+    (continuousCohomologyFunctor.{u, v, max u w} _ _ (Fintype.card (G ⧸ U) * n)).map
         ((smoothTensorInductionFunctor R G U hU s).map f).hom
-        (Fintype.card (G ⧸ U) * n)
         (smoothTensorInducedDiagonalClass.{u, v, w} U hU s A hA z hz hinv hdz) =
       smoothTensorInducedDiagonalClass.{u, v, w} U hU s B hB
         (TopRep.gradedResolutionMap (ContinuousMonoidHom.id U) f.hom z)
@@ -151,7 +150,7 @@ theorem coeffMap_smoothTensorInducedDiagonalClass
       (hU.mem_nhds U.one_mem)
   -- The tensor-induced coefficient objects are sealed dictionary presentations; `erw`
   -- aligns these carriers and the identity restriction in the coefficient map.
-  erw [ContinuousCohomology.coeffMap_def, smoothTensorInducedDiagonalClass_eq,
+  erw [continuousCohomologyFunctor_map, smoothTensorInducedDiagonalClass_eq,
     smoothTensorInducedDiagonalClass_eq]
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass (ContinuousMonoidHom.id G)
     (smoothTensorInducedGradedResolutionContraction U hU s A hA)

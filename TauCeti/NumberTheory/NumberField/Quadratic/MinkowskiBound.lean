@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.NumberTheory.EffectiveBounds.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski

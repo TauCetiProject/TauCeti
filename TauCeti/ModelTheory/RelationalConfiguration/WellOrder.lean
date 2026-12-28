@@ -45,6 +45,8 @@ model existence.
   isomorphism-invariant property of `codeRel lt c` is isomorphism invariant.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_wellOrderClass`: the class is isomorphism
   invariant.
+* `TauCeti.RelationalConfiguration.isoSetoid_iff_eq_of_codeRel_eq`: among configurations assigning
+  the same well-order to the distinguished symbol, isomorphism is equality.
 * `TauCeti.RelationalConfiguration.type_eq_of_isoSetoid`: isomorphic coded well-orders have the
   same order type.
 * `TauCeti.RelationalConfiguration.not_countable_image_mk_of_forall_exists_type_eq`: a set of coded
@@ -164,6 +166,23 @@ theorem isomorphismInvariant_wellOrderClass [L.IsRelational] (lt : L.Relations 2
     IsomorphismInvariant (wellOrderClass (V := V) lt) :=
   isomorphismInvariant_setOf_codeRel lt fun e _ => e.symm.toRelEmbedding.isWellOrder
 
+/-- Expansions of the same strict well-order are isomorphic exactly when they agree on every
+atom. Equality of the underlying relations, as opposed to their order types, is essential. -/
+theorem isoSetoid_iff_eq_of_codeRel_eq [L.IsRelational] {lt : L.Relations 2}
+    {c d : RelationalConfiguration L V} (hc : c ∈ wellOrderClass lt)
+    (h : codeRel lt c = codeRel lt d) : isoSetoid L V c d ↔ c = d := by
+  refine ⟨fun hcd => ?_, fun hcd => hcd ▸ (isoSetoid L V).refl c⟩
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  have := mem_wellOrderClass.1 hc
+  let e : codeRel lt c ≃r codeRel lt c := ⟨σ, by
+    intro x y
+    conv => lhs; rw [h]
+    simp⟩
+  have hσ : σ = 1 := by
+    ext x
+    exact (InitialSeg.refl _).eq_relIso e x
+  rw [hσ, one_smul]
+
 /-- Isomorphic coded well-orders have the same order type. -/
 theorem type_eq_of_isoSetoid [L.IsRelational] {lt : L.Relations 2}
     {c d : RelationalConfiguration L V} (hc : c ∈ wellOrderClass lt) (hd : d ∈ wellOrderClass lt)
@@ -264,7 +283,7 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
     {β : Ordinal.{w}} (hωβ : ω ≤ β) (hβ : β < ω₁) :
     ∃ c : RelationalConfiguration L V, ∃ hc : c ∈ wellOrderClass lt,
       @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 hc) = β := by
-  obtain ⟨e⟩ := nonempty_toType_equiv_of_omega0_le_of_lt_omega_one (V := V) hωβ hβ
+  obtain ⟨e⟩ := nonempty_toType_equiv_iff_omega0_le_and_lt_omega_one (V := V).2 ⟨hωβ, hβ⟩
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
   let S := relStructure lt r (Classical.arbitrary V)

@@ -52,6 +52,8 @@ of the full isometry group `PGL(2, ℝ)`.
   continuous.
 * `Matrix.ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL`: over `ℝ`, the map
   `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding.
+* `Matrix.ProjectiveSpecialLinearGroup.discreteTopology_map_toPGL`: the image of a discrete
+  subgroup under `toPGL` is discrete over `ℝ`.
 
 ## References
 
@@ -166,6 +168,12 @@ the open subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ke
 theorem isOpenEmbedding_toPGL :
     IsOpenEmbedding (toPGL : ProjectiveSpecialLinearGroup n ℝ → PGL(n, ℝ)) :=
   .of_continuous_injective_isOpenMap continuous_toPGL toPGL_injective isOpenMap_toPGL
+
+/-- A discrete subgroup of `PSL(n, ℝ)` has discrete image in `PGL(n, ℝ)`. -/
+instance discreteTopology_map_toPGL (Γ : Subgroup (ProjectiveSpecialLinearGroup n ℝ))
+    [DiscreteTopology Γ] : DiscreteTopology (Γ.map toPGL) :=
+  (isOpenEmbedding_toPGL.isEmbedding.homeomorphImage
+    (Γ : Set (ProjectiveSpecialLinearGroup n ℝ))).discreteTopology
 
 end Real
 

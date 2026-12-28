@@ -43,6 +43,7 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
   cannot decrease the order of a vector-valued germ.
 * `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
+* `TauCeti.analyticOrderAt_sub_pow_smul`: multiplication by `(· - z₀) ^ n` adds `n` to the order.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
 * `TauCeti.analyticOrderAt_prod_sub_of_injOn`: a product of linear factors `∏ i ∈ s, (z - r i)`
@@ -54,6 +55,8 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: `f · - f x` has order `1` at `x`
   exactly when `deriv f x ≠ 0`, the `iff` form of Mathlib's
   `AnalyticAt.analyticOrderAt_sub_eq_one_of_deriv_ne_zero`.
+* `TauCeti.analyticOrderAt_eq_one_iff`: a simple zero is a zero at which the function is
+  analytic and its derivative is nonzero.
 * `AnalyticAt.analyticOrderAt_le_of_isBigO` and `AnalyticAt.analyticOrderAt_eq_of_isTheta`: an
   analytic function dominated by `f` vanishes to at least the order of `f`, so analytic functions
   equivalent up to constant factors have the same order.
@@ -151,6 +154,13 @@ theorem analyticOrderAt_prod {ι : Type*} {s : Finset ι} {F : ι → 𝕜 → �
         (Finset.analyticAt_prod _ fun i hi ↦ hF i (Finset.mem_cons_of_mem hi)),
       ih fun i hi ↦ hF i (Finset.mem_cons_of_mem hi)]
 
+/-- Multiplication by a centered monomial adds its degree to the order of an analytic germ,
+including when the germ vanishes identically. -/
+theorem analyticOrderAt_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {z₀ : 𝕜} (n : ℕ) {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f z₀) :
+    analyticOrderAt (𝕜 := 𝕜) ((· - z₀) ^ n • f) z₀ = ↑n + analyticOrderAt f z₀ := by
+  rw [analyticOrderAt_smul (by fun_prop) hf, analyticOrderAt_centeredMonomial]
+
 /-- The analytic order of the polynomial `∏ a ∈ s, (z - a) ^ m a` at `z` is `m z` if `z ∈ s`, and
 `0` otherwise. -/
 theorem analyticOrderAt_prod_sub_pow [DecidableEq 𝕜] (s : Finset 𝕜) (m : 𝕜 → ℕ) (z : 𝕜) :
@@ -218,6 +228,18 @@ theorem _root_.AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero {E : Type
     simp only [pow_one, Pi.sub_apply] at hz
     simp [← hz]
   rwa [hd.deriv]
+
+/-- A function has analytic order one at `x` exactly when it is analytic at `x`, vanishes
+there and has nonzero derivative there. -/
+theorem analyticOrderAt_eq_one_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f : 𝕜 → E} {x : 𝕜} :
+    analyticOrderAt f x = 1 ↔ AnalyticAt 𝕜 f x ∧ f x = 0 ∧ deriv f x ≠ 0 := by
+  constructor
+  · intro h
+    obtain ⟨hf, h0⟩ := analyticOrderAt_ne_zero.1 (h.trans_ne one_ne_zero)
+    exact ⟨hf, h0, hf.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [h0] using h)⟩
+  · rintro ⟨hf, h0, hd⟩
+    exact hf.analyticOrderAt_eq_one_of_zero_deriv_ne_zero h0 hd
 
 /-- A function analytic at `z₀` and dominated there by `f` vanishes to at least the order of `f`
 at `z₀`. No analyticity of `f` is needed: a non-analytic `f` has order `0`. -/

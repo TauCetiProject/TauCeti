@@ -24,6 +24,10 @@ two reduced finite-type closed subgroups with the same points have the same defi
 
 * `TauCeti.HopfIdeal.le_of_quotientPointsSubgroup_le`: recover an inclusion of Hopf ideals from
   the reverse inclusion of their algebraically closed point subgroups.
+* `TauCeti.HopfIdeal.toIdeal_le_radical_of_quotientPointsSubgroup_le`: without reducedness the
+  inclusion holds up to nilpotents.
+* `TauCeti.HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top`: a closed subgroup containing
+  all geometric points of a reduced finite-type affine group is the whole group.
 * `TauCeti.HopfIdeal.eq_of_quotientPointsSubgroup_eq`: reduced finite-type closed subgroups are
   determined by their algebraically closed points.
 * `TauCeti.HopfIdeal.eq_of_le_of_isCocomm_of_maximal_points`: a maximal commutative subgroup
@@ -52,33 +56,46 @@ variable {k : Type u} [Field k]
 variable {K : Type w} [Field K] [Algebra k K] [IsAlgClosed K]
 variable {H : _root_.CommHopfAlgCat.{v} k} {I J : HopfIdeal k H}
 
+/-- If every point cut out by `J` is cut out by `I`, then the functions in `I` are nilpotent modulo
+`J`. Only the quotient by `J` must be of finite type, and no reducedness is needed. -/
+theorem toIdeal_le_radical_of_quotientPointsSubgroup_le
+    [Algebra.FiniteType k (CommHopfAlgCat.quotient H J)]
+    (hpoints : CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k K) ≤
+      CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K)) :
+    I.toIdeal ≤ J.toIdeal.radical := by
+  intro x hx
+  by_contra hxJ
+  obtain ⟨f, hf⟩ := exists_algHom_apply_ne_zero_of_not_isNilpotent (k := k) (K := K)
+    (A := CommHopfAlgCat.quotient H J) (x := (CommHopfAlgCat.mkQuotient H J).hom x) fun ⟨n, hn⟩ ↦
+      hxJ ⟨n, by rwa [← map_pow, CommHopfAlgCat.mkQuotient_eq_zero_iff] at hn⟩
+  have hfx := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp (hpoints <|
+    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H J (CommAlgCat.of k K) (toConv f))
+      x (HopfIdeal.mem_toIdeal.mp hx)
+  rw [CommHopfAlgCat.quotientPointsHom_apply_apply] at hfx
+  exact hf (by simpa [CommHopfAlgCat.mkQuotient_apply] using hfx)
+
 /-- Recover an inclusion of Hopf ideals from the reverse inclusion of their point subgroups.
 
 Only the quotient by the ideal on the right of the conclusion must be reduced and of finite
 type. Those hypotheses make its `K`-valued points separate functions. -/
 theorem le_of_quotientPointsSubgroup_le
     [Algebra.FiniteType k (CommHopfAlgCat.quotient H J)]
-    [IsReduced (CommHopfAlgCat.quotient H J)]
+    [hJ : IsReduced (CommHopfAlgCat.quotient H J)]
     (hpoints : CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k K) ≤
       CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K)) :
-    I ≤ J := by
-  intro x hx
-  apply HopfIdeal.mem_toIdeal.mp
-  apply Ideal.Quotient.eq_zero_iff_mem.mp
-  apply eq_of_forall_algHom_apply_eq (k := k) (K := K)
-  intro f
-  let g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k K) :=
-    CommHopfAlgCat.quotientPointsHom H J (CommAlgCat.of k K) (toConv f)
-  have hgJ : g ∈ CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k K) :=
-    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H J
-      (CommAlgCat.of k K) (toConv f)
-  have hgI := hpoints hgJ
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hgI
-  have hzero :
-      ((CommHopfAlgCat.quotientPointsHom H J (CommAlgCat.of k K) (toConv f)).ofConv) x = 0 :=
-    by simpa only [g] using hgI x hx
-  rw [CommHopfAlgCat.quotientPointsHom_apply_apply] at hzero
-  simpa only [WithConv.ofConv_toConv, map_zero, Ideal.Quotient.mkₐ_eq_mk] using hzero
+    I ≤ J := fun _ hx ↦
+  HopfIdeal.mem_toIdeal.mp <| ((Ideal.isRadical_iff_quotient_reduced _).mpr hJ).radical_le_iff.mpr
+    le_rfl (toIdeal_le_radical_of_quotientPointsSubgroup_le hpoints (HopfIdeal.mem_toIdeal.mpr hx))
+
+/-- A closed subgroup containing all geometric points of a reduced affine group of finite
+type is the whole group. Only the ambient coordinate algebra needs to be reduced. -/
+theorem eq_bot_of_quotientPointsSubgroup_eq_top [Algebra.FiniteType k H] [IsReduced H]
+    (hpoints : CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K) = ⊤) :
+    I = ⊥ := by
+  have : IsReduced (CommHopfAlgCat.quotient H (⊥ : HopfIdeal k H)) :=
+    (CommHopfAlgCat.isReduced_quotient_bot_iff H).mpr inferInstance
+  exact le_bot_iff.mp (le_of_quotientPointsSubgroup_le (K := K) (J := ⊥) (I := I)
+    (le_top.trans hpoints.ge))
 
 /-- Two reduced finite-type closed subgroups of an affine group have the same defining Hopf ideal
 when they have the same points over an algebraically closed extension. -/

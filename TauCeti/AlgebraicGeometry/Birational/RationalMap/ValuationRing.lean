@@ -7,10 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
-public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
+public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 
 /-!
@@ -196,6 +197,25 @@ theorem exists_partialMap_of_valuationRing (sX : X ⟶ S) (sY : Y ⟶ S) [IsInte
 
 end LocalExtension
 
+section DomainOver
+
+variable {X Y S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} [IsIntegral X]
+  [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY]
+
+/-- Every point whose local ring is a valuation ring lies in the relative domain of definition of
+an `S`-rational map into a universally closed, locally of finite type `S`-scheme. -/
+theorem RationalMap.mem_domainOver_of_valuationRing (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    x ∈ f.domainOver sX sY := by
+  obtain ⟨g, hx, hover, hff⟩ :=
+    exists_partialMap_of_valuationRing sX sY f.fromFunctionField
+      (f.fromFunctionField_comp_over sX sY) x
+  have hgf : g.toRationalMap = f :=
+    RationalMap.eq_of_fromFunctionField_eq _ _
+      (by rw [RationalMap.fromFunctionField_toRationalMap, hff])
+  exact RationalMap.mem_domainOver.mpr ⟨g, hover, hx, hgf⟩
+
+end DomainOver
+
 section UniversallyClosed
 
 variable [X.Over S] [Y.Over S] [IsIntegral X] [UniversallyClosed (Y ↘ S)]
@@ -209,31 +229,26 @@ private noncomputable abbrev localExt (x : X) : X.PartialMap Y :=
 
 include hX in
 /-- **Rational maps from schemes with valuation rings as local rings into universally closed
-schemes are defined everywhere**, in the form of the rational map spread out from an `S`-morphism
-`φ : Spec K(X) ⟶ Y`. At a point `x`, the valuative criterion lifts `φ` to `Spec 𝒪_{X,x}`, and the
-lift spreads out to a partial map defined at `x`. -/
-theorem RationalMap.domain_ofFunctionField_eq_top :
-    (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).domain = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have := hX x
-  obtain ⟨g, hx, _, hff⟩ := exists_partialMap_of_valuationRing (X ↘ S) (Y ↘ S) φ hφ x
-  refine RationalMap.mem_domain.mpr ⟨g, hx, RationalMap.eq_of_fromFunctionField_eq _ _ ?_⟩
-  rw [fromFunctionField_ofFunctionField, fromFunctionField_toRationalMap, hff]
-
-include hX in
-/-- **Rational maps from schemes with valuation rings as local rings into universally closed
 schemes are defined everywhere**: let `X` be an integral `S`-scheme whose local rings are valuation
 rings (for instance a normal curve) and `Y` an `S`-scheme universally closed and locally of finite
 type over `S`. Then every `S`-rational map `X ⤏ Y` is defined at every point of `X`. -/
 theorem RationalMap.domain_eq_top_of_valuationRing (f : X ⤏ Y) [f.IsOver (X ↘ S) (Y ↘ S)] :
     f.domain = ⊤ := by
-  obtain ⟨g, hg, rfl⟩ := f.exists_partialMap_over (X ↘ S) (Y ↘ S)
-  have hφ : g.fromFunctionField ≫ Y ↘ S = X.fromSpecStalk _ ≫ X ↘ S := by
-    rw [PartialMap.fromFunctionField, PartialMap.fromSpecStalkOfMem, Category.assoc,
-      g.over (X ↘ S) (Y ↘ S), Opens.fromSpecStalkOfMem_ι_assoc]
-  rw [← domain_ofFunctionField_eq_top hX _ hφ]
-  congr 1
-  exact eq_of_fromFunctionField_eq _ _ (fromFunctionField_ofFunctionField _ _ _ _).symm
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have := hX x
+  exact f.domainOver_le_domain (X ↘ S) (Y ↘ S) (f.mem_domainOver_of_valuationRing x)
+
+include hX in
+/-- **Rational maps from schemes with valuation rings as local rings into universally closed
+schemes are defined everywhere**, in the form of the rational map spread out from an `S`-morphism
+`φ : Spec K(X) ⟶ Y`. At a point `x`, the valuative criterion lifts `φ` to `Spec 𝒪_{X,x}`, and the
+lift spreads out to a partial map defined at `x`. -/
+theorem RationalMap.domain_ofFunctionField_eq_top :
+    (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).domain = ⊤ := by
+  have : (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).IsOver (X ↘ S) (Y ↘ S) :=
+    ⟨⟨PartialMap.ofFromSpecStalk (X ↘ S) (Y ↘ S) φ hφ,
+      ⟨PartialMap.ofFromSpecStalk_comp _ _ _ _⟩, rfl⟩⟩
+  exact domain_eq_top_of_valuationRing (S := S) hX (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ)
 
 /-! ### Extending morphisms from the generic point -/
 
@@ -247,9 +262,8 @@ variable [IsSeparated (Y ↘ S)]
 /-- Two local extensions agree on the overlap of their domains: they are equivalent partial maps,
 since both restrict to `φ` on the generic point, and `Y` is separated over `S`. -/
 private theorem localExtension_compat (x y : X) :
-    pullback.fst (localExt hX φ hφ x).domain.ι (localExt hX φ hφ y).domain.ι ≫
-        (localExt hX φ hφ x).hom =
-      pullback.snd _ _ ≫ (localExt hX φ hφ y).hom := by
+    X.homOfLE inf_le_left ≫ (localExt hX φ hφ x).hom =
+      X.homOfLE inf_le_right ≫ (localExt hX φ hφ y).hom := by
   have := hX x
   have := hX y
   set g := localExt hX φ hφ x
@@ -262,13 +276,10 @@ private theorem localExtension_compat (x y : X) :
       (mem_domain_localExtension (X ↘ S) (Y ↘ S) φ hφ y)
   have : g.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ x⟩
   have : g'.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ y⟩
-  have H := (PartialMap.equiv_iff_of_isSeparated (X ↘ S) (Y ↘ S)).mp
+  exact (PartialMap.equiv_iff_of_isSeparated (X ↘ S) (Y ↘ S)).mp
     (PartialMap.equiv_of_fromSpecStalkOfMem_eq g g' hη hη'
       ((fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ x hη).trans
         (fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ y hη').symm))
-  rw [← cancel_epi (isPullback_opens_inf g.domain g'.domain).isoPullback.hom,
-    IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
-  exact H
 
 /-- **A morphism from the generic point extends to the whole scheme**: for an integral `S`-scheme
 `X` whose local rings are valuation rings and an `S`-scheme `Y` universally closed, locally of
@@ -277,7 +288,8 @@ extending an `S`-morphism `φ : Spec K(X) ⟶ Y` (`fromSpecStalk_homOfFunctionFi
 unique (`eq_homOfFunctionField_iff`). The base `S` need not be separated. -/
 noncomputable def homOfFunctionField : X ⟶ Y :=
   (X.openCoverOfIsOpenCover _ (isOpenCover_domain_localExtension hX φ hφ)).glueMorphisms
-    (fun x ↦ (localExt hX φ hφ x).hom) (localExtension_compat hX φ hφ)
+    (fun x ↦ (localExt hX φ hφ x).hom)
+    (Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp _ _ (localExtension_compat hX φ hφ))
 
 @[reassoc]
 private theorem ι_homOfFunctionField (x : X) :

@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The Fourier integral on `L¹ ∩ L²`
@@ -37,8 +39,9 @@ inequality, in `TauCeti.Analysis.Fourier.HausdorffYoung`.
 The file also records the Fourier transform of an `L²` derivative: if the tempered distribution
 `f` has a Fourier transform `v ∈ L^q`, `1 ≤ q`, and the derivative `∂_m f` is an `L²` function
 `d`, then `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere; the reflection formula
-`𝓕⁻ f(ξ) = 𝓕 f(-ξ)` for `f ∈ L²`; and the Fourier transform of an `L²` dilation: the `L²` Fourier
-transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
+`𝓕⁻ f(ξ) = 𝓕 f(-ξ)` for `f ∈ L²`, with its consequence `𝓕 (𝓕 f)(ξ) = f(-ξ)`; and the Fourier
+transform of an `L²` dilation: the `L²` Fourier transform turns the normalized dilation `D_r` into
+`D_{r⁻¹}`.
 
 ## Main declarations
 
@@ -49,6 +52,8 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Integrable.eLpNorm_fourier_two_eq`: Plancherel's theorem on `L¹ ∩ L²`.
 * `MeasureTheory.Integrable.memLp_fourier_two`: the Fourier integral of a function in `L¹ ∩ L²`
   lies in `L²`.
+* `MeasureTheory.Integrable.memLp_fourier_two_iff`: for `g ∈ L¹`, `𝓕 g ∈ L²` exactly when
+  `g ∈ L²`.
 * `MeasureTheory.Integrable.integral_inner_fourier_fourier`: Parseval's identity on `L¹ ∩ L²`.
 * `MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`: the Fourier transform of an `L²` derivative
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
@@ -57,10 +62,19 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Lp.ext_fourier`: two `L²` functions with almost everywhere equal Fourier
   transforms are equal, and `MeasureTheory.Lp.eq_zero_iff_fourier_ae_eq_zero`, its form for `0`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
+* `MeasureTheory.Lp.coeFn_fourier_fourier`: `𝓕 (𝓕 f) ξ = f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
+* `MeasureTheory.Integrable.eLpNorm_fourier_sub_fourier_toLp`: `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂` for
+  `g ∈ L¹` and `f ∈ L²`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
+* `MeasureTheory.Lp.memLp_top_of_integrable_fourier`: an `L²` function with integrable Fourier
+  transform is essentially bounded.
+* `MeasureTheory.Lp.integrable_of_ae_bandlimited`: an `L²` function that vanishes outside a ball is
+  integrable.
+* `MeasureTheory.MemLp.memLp_top_of_fourier_support`: an `L²` function whose Fourier transform
+  vanishes outside a ball is essentially bounded.
 
 ## References
 
@@ -134,6 +148,24 @@ theorem integral_norm_fourier_sq_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
 theorem memLp_fourier_two (hf : Integrable f) (hf₂ : MemLp f 2) : MemLp (𝓕 f) 2 :=
   (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
     ((hf.eLpNorm_fourier_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
+
+open scoped SchwartzMap in
+/-- The Fourier integral of an integrable function is square integrable exactly when the function
+is. -/
+@[simp]
+theorem memLp_fourier_two_iff {g : E → F} (hg : Integrable g) :
+    MemLp (𝓕 g) 2 ↔ MemLp g 2 := by
+  refine ⟨fun h ↦ ?_, hg.memLp_fourier_two⟩
+  -- As tempered distributions, `g` is the inverse Fourier transform of `𝓕 g ∈ L²`.
+  set u : Lp F 1 (volume : Measure E) := (memLp_one_iff_integrable.mpr hg).toLp g
+  have hu : u =ᵐ[volume] g := MemLp.coeFn_toLp _
+  have hd : 𝓕 (u : 𝓢'(E, F)) = (h.toLp (𝓕 g) : Lp F 2 (volume : Measure E)) := by
+    ext φ
+    rw [Lp.fourier_toTemperedDistribution_apply u hg hu, h.toTemperedDistribution_toLp_apply]
+  have hu' : (u : 𝓢'(E, F)) = (𝓕⁻ (h.toLp (𝓕 g)) : Lp F 2 (volume : Measure E)) := by
+    rw [← Lp.fourierInv_toTemperedDistribution_eq, ← hd, FourierTransform.fourierInv_fourier_eq]
+  have hae := Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.mp hu'
+  exact (Lp.memLp _).ae_eq (hae.symm.trans hu)
 
 open scoped ComplexInnerProductSpace in
 /-- **Parseval's identity on `L¹ ∩ L²`.** The Fourier integrals of two integrable, square
@@ -223,12 +255,32 @@ theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
         rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
         simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
 
+/-- Applying the Fourier transform on `L²` twice reflects the variable:
+`𝓕 (𝓕 f) ξ = f (-ξ)` for almost every `ξ`, for `f ∈ L²`. -/
+theorem coeFn_fourier_fourier (f : Lp F 2 (volume : Measure E)) :
+    (𝓕 (𝓕 f : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ f (-ξ) := by
+  have hneg := (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving
+  filter_upwards [hneg.ae (coeFn_fourierInv (𝓕 f : Lp F 2 (volume : Measure E)))] with ξ hξ
+  rw [neg_neg, FourierTransform.fourierInv_fourier_eq] at hξ
+  exact hξ.symm
+
 /-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
 `‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/
 @[simp]
 theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
     eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
   rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
+
+/-- An `L²` function with an integrable Fourier transform is essentially bounded. -/
+theorem memLp_top_of_integrable_fourier (f : Lp F 2 (volume : Measure E))
+    (hf : Integrable (𝓕 f : Lp F 2 (volume : Measure E)) volume) : MemLp f ∞ volume := by
+  have h := hf.coeFn_fourierInv_toLp (Lp.memLp (𝓕 f))
+  rw [Lp.toLp_coeFn, FourierTransform.fourierInv_fourier_eq] at h
+  refine memLp_top_of_bound (Lp.aestronglyMeasurable f) (∫ ξ, ‖𝓕 f ξ‖) ?_
+  filter_upwards [h] with x hx
+  rw [hx, Real.fourierInv_eq_fourier_neg]
+  exact Real.norm_fourier_le_integral_norm _ _
 
 /-! ### Dilations -/
 
@@ -280,27 +332,64 @@ end Dilation
 
 end MeasureTheory.Lp
 
+namespace MeasureTheory.Integrable
+
+variable [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] {f : E → F}
+
+/-- **Plancherel's theorem for approximations.** For an integrable function `g` and `f ∈ L²`, the
+distance in `L²` from the Fourier integral of `g` to the `L²` Fourier transform of `f` is the
+distance from `g` to `f`. If `g ∉ L²`, both are infinite. -/
+theorem eLpNorm_fourier_sub_fourier_toLp {g : E → F} (hg : Integrable g)
+    (hf : MemLp f 2) :
+    eLpNorm (𝓕 g - ⇑(𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E))) 2 volume =
+      eLpNorm (g - f) 2 volume := by
+  by_cases hg₂ : MemLp g 2
+  · calc eLpNorm (𝓕 g - ⇑(𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E))) 2 volume
+        = eLpNorm (𝓕 ((hg₂.sub hf).toLp (g - f)) : Lp F 2 (volume : Measure E)) 2 volume := by
+          rw [MemLp.toLp_sub hg₂ hf, FourierTransform.fourier_sub]
+          exact eLpNorm_congr_ae (((hg.coeFn_fourier_toLp hg₂).symm.sub .rfl).trans
+            (Lp.coeFn_sub _ _).symm)
+      _ = eLpNorm (g - f) 2 volume := by
+          rw [Lp.eLpNorm_fourier_eq, Lp.eNorm_toLp]
+  · have htop {h k : E → F} (hh : ¬MemLp h 2) (hk : MemLp k 2) :
+        eLpNorm (h - k) 2 volume = ∞ := by
+      by_contra hne
+      exact hh ((memLp_sub_iff_memLp_left hk).1
+        ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hne)))
+    rw [htop hg₂ hf, htop (hg.memLp_fourier_two_iff.not.mpr hg₂) (Lp.memLp _)]
+
+end MeasureTheory.Integrable
+
 namespace MeasureTheory.Lp
 
-open Set
+open Metric
 open scoped Real
 
-/-- A square-integrable function with bounded frequency support is integrable. -/
-theorem integrable_of_ae_bandlimited {t : ℝ} (g : Lp ℂ 2 (volume : Measure ℝ))
-    (h : ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → g ξ = 0) : Integrable (fun ξ ↦ g ξ) := by
-  let K := Icc (-(t / (2 * π))) (t / (2 * π))
-  let : IsFiniteMeasure (volume.restrict K) :=
-    isFiniteMeasure_restrict.mpr isCompact_Icc.measure_lt_top.ne
-  have hi : IntegrableOn (fun ξ ↦ g ξ) K := ((Lp.memLp g).restrict _).integrable one_le_two
-  refine ((integrable_indicator_iff measurableSet_Icc).mpr hi).congr ?_
-  filter_upwards [h] with ξ hξ
-  by_cases hK : ξ ∈ K
-  · exact indicator_of_mem hK _
-  · rw [indicator_of_notMem hK, hξ]
-    by_contra! hh
-    apply hK
-    have hh' : |ξ| ≤ t / (2 * π) :=
-      (le_div_iff₀ Real.two_pi_pos).mpr (by simpa only [mul_comm] using hh)
-    exact abs_le.mp hh'
+/-- A square-integrable function on a finite-dimensional real inner product space that vanishes
+almost everywhere outside a ball centred at zero is integrable. The radius `t / (2 * π)` is that of
+the frequencies `ξ` with `2 * π * ‖ξ‖ ≤ t`. -/
+theorem integrable_of_ae_bandlimited [NormedAddCommGroup F] {t : ℝ}
+    (g : Lp F 2 (volume : Measure E)) (h : ∀ᵐ ξ ∂volume, t < 2 * π * ‖ξ‖ → g ξ = 0) :
+    Integrable (fun ξ ↦ g ξ) := by
+  refine (Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two
+    (s := closedBall 0 (t / (2 * π))) measure_closedBall_lt_top.ne ?_
+  filter_upwards [h] with ξ hξ hK
+  apply hξ
+  rwa [mem_closedBall_zero_iff, not_le, div_lt_iff₀' Real.two_pi_pos] at hK
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.MemLp
+
+/-- A band-limited `L²` function on a finite-dimensional real inner product space is essentially
+bounded: if `f ∈ L²` and `𝓕 f` vanishes almost everywhere on `‖ξ‖ > a`, then `f ∈ L^∞`. -/
+theorem memLp_top_of_fourier_support [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    [CompleteSpace F] {f : E → F} {a : ℝ} (hf : MemLp f 2)
+    (hfs : ∀ᵐ ξ, a < ‖ξ‖ → (𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E)) ξ = 0) :
+    MemLp f ∞ := by
+  refine (memLp_congr_ae hf.coeFn_toLp).1 (Lp.memLp_top_of_integrable_fourier (hf.toLp f)
+    (Lp.integrable_of_ae_bandlimited (t := 2 * Real.pi * a) _ ?_))
+  filter_upwards [hfs] with ξ hξ h
+  exact hξ (lt_of_mul_lt_mul_left h Real.two_pi_pos.le)
+
+end MeasureTheory.MemLp

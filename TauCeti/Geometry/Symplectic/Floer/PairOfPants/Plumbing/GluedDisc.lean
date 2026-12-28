@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Clamp
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
@@ -477,8 +478,8 @@ theorem rectangleIntegral_plumbedGluedDisc [IsManifold I 1 M] {φ : RoughForm I 
 /-- **The area over the inserted piece.** The area of `u` over the image under `ψ` of the part of
 the inserted pair of pants at height at most `L/2` on its end at `∞` is the area of `u ∘ ψ` over
 that part, which is integrable there; the image is measurable and lies in the plumbed sphere. -/
-private theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M)
-    (hq : q ≠ inf) (hL : 0 < L) {u : ℝ × ℝ → M}
+theorem setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_subset
+    [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hL : 0 < L) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
@@ -522,7 +523,7 @@ private theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (�
       (realChart (q.plumbingMap L) w) :=
     (hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds (hψB ⟨w, hw, rfl⟩))).mdifferentiableAt
       one_ne_zero
-  have hcv := ω.integral_eval₂_mfderiv_stdComplexLine_image hBm hinj hψd
+  have hcv := integral_apply_mfderiv_image ω.val hBm hinj hψd
     (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q L w) hmd
   have hAu : IntegrableOn (fun z ↦ SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
@@ -538,12 +539,9 @@ private theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (�
     hBm hinj hψd fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q L w), smul_eq_mul,
         ω.eval₂_mfderiv_comp_stdComplexLine (hψd w hw) (hmd w hw)]).1 hAu
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at hcv hAv
-  refine ⟨hcv, hAv, ?_, hψB⟩
-  rw [image_eq_preimage_of_inverse (leftInverse_realChart_plumbingMap q L)
-    (rightInverse_realChart_plumbingMap q L)]
-  exact hBm.preimage (contDiff_realChart (n := 0)
-    ((contDiff_id.sub contDiff_const).div_const _)).continuous.measurable
+  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at hAv
+  exact ⟨hcv, hAv, hBm.image_of_continuousOn_injOn
+    (contDiff_realChart_plumbingMap q L (n := 0)).continuous.continuousOn hinj, hψB⟩
 
 /-- **The area of a plumbed sphere through caps carried out along its ends.** Plumb the output end
 of a pair of pants into the input end `q ≠ ∞` of another, along a neck of length `L > 4`, through
@@ -598,7 +596,8 @@ theorem setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc
   have hL0 : 0 < L := by linarith
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hφ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  obtain ⟨hcv, hAv, himm, hψB⟩ := setIntegral_image_plumbingMap ω hq hL0 hu hA
+  obtain ⟨hcv, hAv, himm, hψB⟩ :=
+    setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_subset ω hq hL0 hu hA
   -- The plumbed sphere is its two pieces, which meet in a null set.
   have hU := plumbedSphere_eq_union (L := L) hq hL0
   have hd := aedisjoint_inter_image_plumbingMap (L := L) hq

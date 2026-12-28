@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # Bounded continuous functions in `L∞`
@@ -60,6 +61,8 @@ continuous scalar functions a bounded bilinear map, again for every measure
   class of a bounded function.
 * `BoundedContinuousFunction.toLpTop_one`: the constant function one goes to the constant one.
 * `BoundedContinuousFunction.coeFn_mulLpL`: `mulLpL μ p F f` is almost everywhere `F • f`.
+* `BoundedContinuousFunction.lintegral_indicator_smul_rpow_le`: the bound
+  `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` on the mass of a cut-off product.
 * `ContinuousMap.norm_toLp_top`: on a compact finite-measure space whose measure is positive on
   open sets, `‖ContinuousMap.toLp ∞ μ 𝕜 f‖ = ‖f‖`.
 -/
@@ -114,6 +117,11 @@ theorem toLp_top_eq_toLpTop [IsFiniteMeasure μ] :
 /-- The essential supremum norm of a bounded continuous function is at most its supremum norm. -/
 theorem norm_toLpTop_le (f : α →ᵇ E) : ‖toLpTop μ 𝕜 f‖ ≤ ‖f‖ :=
   norm_toAEEqFun_le μ f
+
+/-- The constant function one goes to the constant class one in `L∞`. -/
+@[simp]
+theorem toLpTop_one [One E] : toLpTop μ 𝕜 (1 : α →ᵇ E) = 1 :=
+  Lp.ext ((coeFn_toLpTop μ 1).trans Lp.coeFn_one.symm)
 
 variable [μ.IsOpenPosMeasure]
 
@@ -212,6 +220,33 @@ end BoundedContinuousFunction
 
 namespace BoundedContinuousFunction
 
+variable {α 𝕜 E : Type*} [TopologicalSpace α] [MeasurableSpace α] [SeminormedAddCommGroup 𝕜]
+  [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- The `q`-th power mass of a product with a bounded continuous function, cut off to a set `S`
+and extended by zero: `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` for `q > 0`. Neither
+`S` nor `u` needs to be measurable. -/
+theorem lintegral_indicator_smul_rpow_le {μ : Measure α} {q : ℝ} (hq : 0 < q) (ψ : α →ᵇ 𝕜)
+    (S : Set α) (u : α → E) :
+    ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ ≤
+      (‖ψ‖₊ : ℝ≥0∞) ^ q * ∫⁻ x in S, ‖u x‖ₑ ^ q ∂μ :=
+  calc ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ
+      = ∫⁻ x, S.indicator (fun y ↦ ‖ψ y • u y‖ₑ ^ q) x ∂μ :=
+        lintegral_congr fun x ↦ TauCeti.eNorm_indicator_rpow S (fun y ↦ ψ y • u y) hq x
+    _ ≤ ∫⁻ x in S, ‖ψ x • u x‖ₑ ^ q ∂μ := lintegral_indicator_le _ _
+    _ ≤ ∫⁻ x in S, (‖ψ‖₊ : ℝ≥0∞) ^ q * ‖u x‖ₑ ^ q ∂μ := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ hq.le]
+        gcongr
+        refine eNorm_smul_le.trans ?_
+        gcongr
+        exact_mod_cast ψ.nnNorm_coe_le_nnNorm x
+    _ = _ := lintegral_const_mul' _ _ (by finiteness)
+
+end BoundedContinuousFunction
+
+namespace BoundedContinuousFunction
+
 /-! ### Real-valued functions -/
 
 variable {α : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α]
@@ -244,11 +279,6 @@ theorem toLpTopLinearIsometryEquiv_symm_le_symm_iff [DiscreteTopology α] [μ.Is
     (toLpTopLinearIsometryEquiv μ ℝ).symm φ ≤ (toLpTopLinearIsometryEquiv μ ℝ).symm ψ ↔ φ ≤ ψ := by
   rw [← toLpTop_le_toLpTop_iff μ, toLpTop_toLpTopLinearIsometryEquiv_symm,
     toLpTop_toLpTopLinearIsometryEquiv_symm]
-
-/-- The constant function one goes to the constant class one in `L∞`. -/
-@[simp]
-theorem toLpTop_one : toLpTop μ ℝ (1 : α →ᵇ ℝ) = 1 :=
-  Lp.ext ((coeFn_toLpTop μ 1).trans Lp.coeFn_one.symm)
 
 /-- On a discrete space, if `μ` charges every point, the constant class one in `L∞` is
 represented by the constant function one. -/

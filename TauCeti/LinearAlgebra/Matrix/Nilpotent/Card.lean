@@ -19,6 +19,7 @@ import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.End.Fitting.Basic
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.End.Stable
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
@@ -138,7 +139,8 @@ private noncomputable def fittingBlockData (f : Module.End K V)
   nil := φ.symm.conjRingEquiv (f.restrict (LinearMap.mapsTo_iSup_ker_pow f))
   isNilpotent_nil := (LinearMap.isNilpotent_restrict_iSup_ker_pow f).map _
   aut := ψ.trans ((LinearEquiv.ofBijective (f.restrict (LinearMap.mapsTo_iInf_range_pow f))
-    (LinearMap.bijective_restrict_iInf_range_pow f)).trans ψ.symm)
+    ((Module.End.isStable_of_isArtinian_of_isNoetherian f).bijective_restrict_iInf_range_pow
+      (LinearMap.mapsTo_iInf_range_pow f))).trans ψ.symm)
 
 @[simp]
 private theorem fittingBlockData_frame_apply (f : Module.End K V)

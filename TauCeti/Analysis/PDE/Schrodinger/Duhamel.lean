@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Basic
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The inhomogeneous Schrödinger equation on `L²`
@@ -39,7 +40,8 @@ hypothesis on `G`. Together with the continuity of `u` on `[0, T]` for `G` integ
 (`TauCeti.continuousOn_schrodingerDuhamel_Icc`), this is the Strichartz estimate at the energy pair
 `(∞, 2)`: the solution lies in `C([0, T]; L²)` with
 `sup_{0 ≤ t ≤ T} ‖u(t)‖₂ ≤ ‖f‖₂ + ‖G‖_{L¹([0,T]; L²)}`. The constant cannot be lowered, since for
-`G = 0` the solution is `S(t) f`, whose norm is `‖f‖₂`.
+`G = 0` the solution is `S(t) f`, whose norm is `‖f‖₂`
+(`TauCeti.one_le_of_forall_norm_schrodingerDuhamel_le`).
 
 ## Main declarations
 
@@ -56,6 +58,8 @@ hypothesis on `G`. Together with the continuity of `u` on `[0, T]` for `G` integ
 * `TauCeti.continuousOn_schrodingerDuhamel_Icc`, `TauCeti.continuousOn_schrodingerDuhamel`,
   `TauCeti.integrableOn_schrodingerDuhamel` and `TauCeti.norm_schrodingerDuhamel_le`: continuity
   and integrability in time, and the energy estimate.
+* `TauCeti.one_le_of_forall_norm_schrodingerDuhamel_le`: the constant `1` in the energy estimate
+  cannot be lowered.
 * `TauCeti.isForcedMildSolution_schrodingerDuhamel` and
   `TauCeti.Semigroups.IsForcedMildSolution.eq_schrodingerDuhamel`: Duhamel's formula is the
   unique mild solution.
@@ -218,6 +222,22 @@ theorem norm_schrodingerDuhamel_le (f : Lp F 2 (volume : Measure E))
   refine (intervalIntegral.norm_integral_le_integral_norm_uIoc).trans (le_of_eq ?_)
   exact setIntegral_congr_fun measurableSet_uIoc fun s _ =>
     norm_phasePropagator_apply laplacianSymbol (t - s) (G s)
+
+/-- **The constant `1` in the energy estimate is sharp.** If at some time `t` the bound
+`‖u(t)‖₂ ≤ C (‖f‖₂ + ∫_{Ι(0,t)} ‖G(s)‖₂ ds)` holds for every initial value `f` and every forcing
+term `G`, then `C ≥ 1`: for `G = 0` the solution is `S(t) f`, whose norm is `‖f‖₂`, and `L²(E, F)`
+has a nonzero element when `F` is nontrivial. -/
+theorem one_le_of_forall_norm_schrodingerDuhamel_le [Nontrivial F] {C t : ℝ}
+    (h : ∀ (f : Lp F 2 (volume : Measure E)) (G : ℝ → Lp F 2 (volume : Measure E)),
+      ‖schrodingerDuhamel f G t‖ ≤ C * (‖f‖ + ∫ s in uIoc 0 t, ‖G s‖)) : 1 ≤ C := by
+  have : Nontrivial (Lp F 2 (volume : Measure E)) :=
+    (nontrivial_Lp_iff ENNReal.ofNat_ne_top).2 ⟨‹_›, _, measurableSet_ball,
+      (Metric.measure_ball_pos _ (0 : E) one_pos).ne', measure_ball_lt_top.ne⟩
+  obtain ⟨f, hf⟩ := exists_ne (0 : Lp F 2 (volume : Measure E))
+  have := h f 0
+  rw [schrodingerDuhamel_zero_right, norm_phasePropagator_apply] at this
+  simp only [Pi.zero_apply, norm_zero, integral_zero, add_zero] at this
+  exact le_of_mul_le_mul_right (by rwa [one_mul]) (norm_pos_iff.2 hf)
 
 /-- **Duhamel's formula is a mild solution** of the inhomogeneous Schrödinger equation: of
 `∂ₜu = A u - i G`, `u(0) = f`, where `A` is the generator of the Schrödinger group. -/

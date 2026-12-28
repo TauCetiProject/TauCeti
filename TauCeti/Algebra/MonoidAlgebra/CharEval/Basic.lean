@@ -44,6 +44,8 @@ character sums `TauCeti.subgroupCharSum`.
   `MonoidHom.charEval_subgroupCharSum_eq_zero`: the evaluation of a character sum over a finite
   subgroup `H`, which is `#H` or `0` (row orthogonality); the norm element `∑_{h ∈ H} h` is the
   case of the trivial character.
+* `Module.Basis.addMonoidAlgebraLift_single_one_eq_prod`: the value at `e_y` is the product of
+  the powers `t_j ^ y_j` of the coordinates of `y` in the basis.
 
 ## References
 
@@ -123,7 +125,9 @@ theorem charEval_subgroupCharSum_of_le_ker (χ ψ : G →* Oˣ) (H : Subgroup G)
     (hH : H ≤ (χ * ψ).ker) :
     ψ.charEval (TauCeti.subgroupCharSum ((Units.coeHom O).comp χ) H) = Nat.card H := by
   have h (h : H) : ((χ h : Oˣ) : O) * ψ h = 1 := by
-    rw [← Units.val_mul, ← MonoidHom.mul_apply, hH h.property, Units.val_one]
+    -- The type ascription fixes `mul_apply`'s instance arguments, which `rw ←` cannot infer.
+    rw [← Units.val_mul, ← (mul_apply χ ψ (h : G) : (χ * ψ) (h : G) = _), hH h.property,
+      Units.val_one]
   simp [TauCeti.subgroupCharSum_def, map_sum, h, Nat.card_eq_fintype_card]
 
 /-- The norm element `∑_{h ∈ H} h` of a finite subgroup `H` on which `ψ` is trivial evaluates
@@ -205,6 +209,15 @@ noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → R
 theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
     b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
   rw [addMonoidAlgebraLift_single, Module.Basis.constr_basis, toMul_ofMul]
+
+/-- The value of `b.addMonoidAlgebraLift t` at `e_y` is the product of the powers `t_j ^ y_j`,
+where `y_j` are the coordinates of `y` in the basis `b`. -/
+theorem addMonoidAlgebraLift_single_one_eq_prod (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
+    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
+      ∏ j ∈ (b.repr y).support, ((t j ^ b.repr y j : Rˣ) : R) := by
+  rw [addMonoidAlgebraLift_single, Module.Basis.constr_apply, Finsupp.sum, toMul_sum,
+    Units.coe_prod]
+  simp only [toMul_zsmul, toMul_ofMul]
 
 end Module.Basis
 

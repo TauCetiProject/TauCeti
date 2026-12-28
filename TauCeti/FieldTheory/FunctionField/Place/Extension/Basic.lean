@@ -84,7 +84,8 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.restrict_map_restrictScalars`: transport along an isomorphism over `F`
   preserves the place below.
 * `TauCeti.Place.restrict_self` and `TauCeti.Place.ramificationIdx_self`: along the identity
-  extension, a place restricts to itself with ramification index `1`.
+  extension, a place restricts to itself with ramification index `1`;
+  `TauCeti.Place.valuation_restrict_self` keeps the valuation when the constant field shrinks.
 * `TauCeti.Place.isFractionRing_integralClosure`,
   `TauCeti.Place.isLocalization_integralClosure`,
   `TauCeti.Place.isDedekindDomain_integralClosure`,
@@ -96,6 +97,11 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.algebraMap_mem_integralClosure` and
   `TauCeti.Place.algebraConstantsIntegralClosure`: for `k' / k` integral, the constants `k'` lie in
   `𝒪'_P`, which makes `𝒪'_P` a `k'`-algebra.
+* `TauCeti.Place.algebraMap_mem_integers_of_mem_integralClosure`,
+  `TauCeti.Place.algebraIntegralClosureIntegers` and
+  `TauCeti.Place.isScalarTower_integralClosure_integers`: for `F' / F` algebraic, the local
+  integral closure `𝒪'_P` lies in the valuation ring `𝒪_{P'}` of any place `P'` over `P`, which
+  makes `𝒪_{P'}` an `𝒪'_P`-algebra compatibly with `F'`.
 
 ## References
 
@@ -570,6 +576,21 @@ theorem algebraMap_mem_integers_of_mem_integralClosure
   exact P'.mem_integers_of_isIntegral (R := ((P'.restrict k F).integers))
     (fun a ↦ (mem_integers_restrict_iff k F P' (a : F)).mp a.property) b.property
 
+/-- The local integral closure acts on the valuation ring of `P'` through its inclusion in
+`F'`. Install this algebra locally together with
+`TauCeti.Place.isScalarTower_integralClosure_integers`. -/
+@[instance_reducible]
+noncomputable def algebraIntegralClosureIntegers :
+    Algebra (integralClosure (P'.restrict k F).integers F') P'.integers :=
+  P'.integersAlgebra (algebraMap_mem_integers_of_mem_integralClosure k F P')
+
+/-- The local integral closure action on the valuation ring is compatible with its inclusion
+into `F'`. -/
+theorem isScalarTower_integralClosure_integers :
+    letI := algebraIntegralClosureIntegers k F P'
+    IsScalarTower (integralClosure (P'.restrict k F).integers F') P'.integers F' :=
+  P'.isScalarTower_integers (algebraMap_mem_integers_of_mem_integralClosure k F P')
+
 variable {k F} in
 /-- An element of the local model `𝒪'_P` times one vanishing to order `a` at a place `Q'` over `P`
 vanishes to order `a` at `Q'`. -/
@@ -614,16 +635,23 @@ end RestrictMap
 
 section Self
 
-variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
-
-/-- **A place restricts to itself along the identity extension.** Restriction normalizes the
-valuation pulled back along `algebraMap F F`, which is the identity, and a place's valuation is
-already surjective, hence already normalized. -/
+/-- **Along the identity extension, restriction keeps the valuation**, even when the constant
+field shrinks from `k'` to `k`: restriction normalizes the valuation pulled back along
+`algebraMap F F`, which is the identity, and a place's valuation is already surjective, hence
+already normalized. -/
 @[simp]
-theorem restrict_self : restrict k F P = P := by
-  refine Place.ext ?_
+theorem valuation_restrict_self {k k' F : Type*} [Field k] [Field k'] [Field F] [Algebra k k']
+    [Algebra k F] [Algebra k' F] [IsScalarTower k k' F] (P : Place k' F) :
+    (P.restrict k F).valuation = P.valuation := by
   rw [valuation_restrict, Algebra.algebraMap_self, Valuation.comap_id,
     Valuation.normalization_eq_self_of_surjective _ P.valuation_surjective]
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
+
+/-- **A place restricts to itself along the identity extension.** -/
+@[simp]
+theorem restrict_self : restrict k F P = P :=
+  Place.ext (valuation_restrict_self P)
 
 /-- **The identity extension is unramified**: `e(P ∣ P) = 1`. -/
 @[simp]

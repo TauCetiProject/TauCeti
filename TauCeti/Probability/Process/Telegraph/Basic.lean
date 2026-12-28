@@ -20,13 +20,16 @@ its position is `X_t = ∫₀ᵗ V_s ds` (`TauCeti.Probability.telegraphPosition
 to the count through `Real.toNNReal`, so the velocity at a negative time is the velocity at `0`.
 For holding times that are independent and exponential of a common rate, and a sign `±1`, this is
 the random telegraph process of Goldstein and Kac; its moments are computed in
-`TauCeti.Probability.Process.Telegraph.Moments`.
+`TauCeti.Probability.Process.Telegraph.Moments`, its first-switch equation is proved in
+`TauCeti.Probability.Process.Telegraph.FirstSwitch`, and Kac's first-order system in
+`TauCeti.Probability.Process.Telegraph.KacSystem`.
 
 This file records the pathwise facts. The velocity and the position are the speed times the
 sign times those of the unit-speed process with sign `1`; the position vanishes at time `0` and
-is Lipschitz in time with constant `|c σ|`; and, for measurable holding times and sign, the
-velocity is jointly measurable in time and the sample point and the position at each time is
-measurable.
+is Lipschitz in time with constant `|c σ|`; up to the first switch, at time `T 0`, the particle
+moves at velocity `c σ`, and after it the particle moves as the telegraph process with speed `-c`
+driven by the holding times `T 1, T 2, …`; and, for measurable holding times and sign, the
+velocity and the position are jointly measurable in time and the sample point.
 
 ## Main definitions
 
@@ -38,8 +41,13 @@ measurable.
 * `TauCeti.Probability.telegraphPosition_eq_mul`: `X_t = c σ X¹_t` for the unit-speed position
   `X¹` with sign `1`.
 * `TauCeti.Probability.abs_telegraphPosition_sub_le`: `|X_t - X_s| ≤ |c σ| |t - s|`.
+* `TauCeti.Probability.telegraphPosition_eq_add_telegraphPosition_sub`: the first-switch
+  decomposition `X_t = c σ T 0 + X'_(t - T 0)` for `T 0 ≤ t`, where `X'` has speed `-c` and holding
+  times `T 1, T 2, …`.
+* `TauCeti.Probability.telegraphPosition_eq_sum_of_renewalCountNat_eq`: the affine formula
+  for the position given the number of switches.
 * `TauCeti.Probability.measurable_uncurry_telegraphVelocity`,
-  `TauCeti.Probability.measurable_telegraphPosition`: measurability.
+  `TauCeti.Probability.measurable_uncurry_telegraphPosition`: joint measurability.
 
 ## References
 
@@ -145,6 +153,126 @@ theorem abs_telegraphPosition_le (t : ℝ) (ω : Ω) :
     |telegraphPosition c σ T t ω| ≤ |c * σ ω| * |t| := by
   simpa using abs_telegraphPosition_sub_le c σ T 0 t ω
 
+/-- The particle started at `y` stays within distance `|y| + |c σ| |t|` of `0`. -/
+theorem abs_add_telegraphPosition_le (y t : ℝ) (ω : Ω) :
+    |y + telegraphPosition c σ T t ω| ≤ |y| + |c * σ ω| * |t| :=
+  (abs_add_le _ _).trans (add_le_add_right (abs_telegraphPosition_le c σ T t ω) _)
+
+/-- For a fixed sample point the position is continuous in time. -/
+theorem continuous_telegraphPosition (ω : Ω) : Continuous fun t ↦ telegraphPosition c σ T t ω :=
+  (LipschitzWith.of_dist_le_mul (K := ‖c * σ ω‖₊) fun t s ↦ by
+    simpa [Real.dist_eq] using abs_telegraphPosition_sub_le c σ T s t ω).continuous
+
+/-! ### The first switch -/
+
+/-- Up to the first switch, at time `T 0`, the particle moves at the constant velocity `c σ`. -/
+theorem telegraphPosition_of_nonneg_of_le {t : ℝ} {ω : Ω} (ht₀ : 0 ≤ t) (ht : t ≤ T 0 ω) :
+    telegraphPosition c σ T t ω = c * σ ω * t := by
+  have hV : EqOn (fun s ↦ telegraphVelocity c σ T s ω) (fun _ ↦ c * σ ω) (Ioo 0 t) :=
+    fun s hs ↦ by
+      simp only [telegraphVelocity_def, renewalCountNat_eq_zero_of_lt
+        ((Real.toNNReal_lt_iff_lt_coe hs.1.le).2 (hs.2.trans_le ht)), pow_zero, mul_one]
+  rw [telegraphPosition_def, intervalIntegral.integral_of_le ht₀, integral_Ioc_eq_integral_Ioo,
+    setIntegral_congr_fun measurableSet_Ioo hV, setIntegral_const]
+  simp [ht₀, mul_comm]
+
+/-- **First-switch decomposition.** On a nonexplosive path, after the first switch at time `T 0`
+the particle has covered `c σ T 0` and continues as the telegraph process with speed `-c`
+driven by the remaining holding times `T 1, T 2, …`. -/
+theorem telegraphPosition_eq_add_telegraphPosition_sub {ω : Ω}
+    (hω : Filter.Tendsto (fun n ↦ arrival T n ω) Filter.atTop Filter.atTop) {t : ℝ}
+    (ht : (T 0 ω : ℝ) ≤ t) :
+    telegraphPosition c σ T t ω =
+      c * σ ω * T 0 ω + telegraphPosition (-c) σ (fun n ↦ T (n + 1)) (t - T 0 ω) ω := by
+  have h₀ : (0 : ℝ) ≤ T 0 ω := (T 0 ω).coe_nonneg
+  -- After the first switch, the velocity is that of the process driven by `T 1, T 2, …`.
+  have hV : ∀ s ∈ uIcc 0 (t - T 0 ω), telegraphVelocity c σ T (s + T 0 ω) ω =
+      telegraphVelocity (-c) σ (fun n ↦ T (n + 1)) s ω := by
+    intro s hs
+    rw [uIcc_of_le (sub_nonneg.2 ht)] at hs
+    have hle : T 0 ω ≤ (s + T 0 ω).toNNReal := by
+      rw [Real.toNNReal_add hs.1 h₀, Real.toNNReal_coe]
+      exact le_add_self
+    rw [telegraphVelocity_def, telegraphVelocity_def,
+      renewalCountNat_eq_renewalCountNat_sub_add_one hω hle, Real.toNNReal_add hs.1 h₀,
+      Real.toNNReal_coe, add_tsub_cancel_right, pow_succ]
+    ring
+  -- Split the integral of the velocity at the first switch.
+  have hsplit : telegraphPosition c σ T t ω = telegraphPosition c σ T (T 0 ω) ω +
+      ∫ s in (T 0 ω : ℝ)..t, telegraphVelocity c σ T s ω := by
+    rw [telegraphPosition_def, telegraphPosition_def,
+      intervalIntegral.integral_add_adjacent_intervals
+        (intervalIntegrable_telegraphVelocity c σ T ω 0 (T 0 ω))
+        (intervalIntegrable_telegraphVelocity c σ T ω (T 0 ω) t)]
+  -- Shift the second interval back to start at time `0`.
+  have htail : ∫ s in (T 0 ω : ℝ)..t, telegraphVelocity c σ T s ω =
+      telegraphPosition (-c) σ (fun n ↦ T (n + 1)) (t - T 0 ω) ω := by
+    rw [telegraphPosition_def, ← intervalIntegral.integral_congr hV,
+      intervalIntegral.integral_comp_add_right (fun s ↦ telegraphVelocity c σ T s ω), zero_add,
+      sub_add_cancel]
+  rw [hsplit, telegraphPosition_of_nonneg_of_le c σ T h₀ le_rfl, htail]
+
+section
+
+open Filter
+
+variable {c σ T} {t : ℝ}
+
+private theorem integral_telegraphVelocity_of_le_arrival {ω : Ω}
+    (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) (n : ℕ)
+    (hl : (arrival T n ω : ℝ) ≤ t) (hu : t ≤ arrival T (n + 1) ω) :
+    ∫ s in (arrival T n ω : ℝ)..t, telegraphVelocity c σ T s ω =
+      c * σ ω * (-1) ^ n * (t - arrival T n ω) := by
+  rw [intervalIntegral.integral_congr_uIoo (g := fun _ ↦ c * σ ω * (-1) ^ n),
+    intervalIntegral.integral_const, smul_eq_mul, mul_comm]
+  rw [uIoo_of_le hl]
+  intro s hs
+  have hs₀ := (arrival T n ω).coe_nonneg.trans hs.1.le
+  have hN : renewalCountNat T s.toNNReal ω = n := by
+    rw [renewalCountNat_eq_iff hω, ← NNReal.coe_le_coe, ← NNReal.coe_lt_coe,
+      Real.coe_toNNReal s hs₀]
+    exact ⟨hs.1.le, hs.2.trans_le hu⟩
+  simp only [telegraphVelocity_def, hN]
+
+/-- On the segment after switch `n`, the position is affine in the first `n` holding times.
+The coefficient of each holding time is the difference of its velocity and the current one.
+On explosive paths the count is identically zero and the sum is empty. -/
+theorem telegraphPosition_eq_sum_of_renewalCountNat_eq {ω : Ω}
+    (ht : 0 ≤ t) {n : ℕ}
+    (hn : renewalCountNat T t.toNNReal ω = n) :
+    telegraphPosition c σ T t ω =
+      (∑ k ∈ Finset.range n, c * σ ω * ((-1) ^ k - (-1) ^ n) * T k ω) +
+        c * σ ω * (-1) ^ n * t := by
+  by_cases hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop
+  case neg =>
+    rw [renewalCountNat_eq_zero_of_not_tendsto T hω] at hn
+    subst n
+    simp [telegraphPosition_def, telegraphVelocity_def,
+      renewalCountNat_eq_zero_of_not_tendsto T hω, mul_comm, mul_assoc, mul_left_comm]
+  obtain ⟨hl, hu⟩ := (renewalCountNat_eq_iff hω).1 hn
+  rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ ht] at hl
+  rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ ht] at hu
+  let S (k : ℕ) := (arrival T k ω : ℝ)
+  let V (s : ℝ) := telegraphVelocity c σ T s ω
+  have hint := intervalIntegrable_telegraphVelocity c σ T ω
+  have hsum : ∑ k ∈ Finset.range n, (∫ s in S k..S (k + 1), V s) =
+      ∫ s in (0 : ℝ)..S n, V s := by
+    rw [intervalIntegral.sum_integral_adjacent_intervals (fun k _ ↦ hint (S k) (S (k + 1)))]
+    simp [S, V]
+  have hseg (k : ℕ) : (∫ s in S k..S (k + 1), V s) =
+      c * σ ω * (-1) ^ k * T k ω := by
+    have hle : S k ≤ S (k + 1) := NNReal.coe_le_coe.mpr (monotone_arrival T ω k.le_succ)
+    rw [integral_telegraphVelocity_of_le_arrival hω k hle le_rfl]
+    simp [S, arrival_succ]
+  rw [telegraphPosition_def, ← intervalIntegral.integral_add_adjacent_intervals
+    (hint 0 (S n)) (hint (S n) t), ← hsum,
+    integral_telegraphVelocity_of_le_arrival hω n hl hu.le]
+  simp_rw [hseg, mul_sub, sub_mul, Finset.sum_sub_distrib]
+  rw [← Finset.mul_sum, arrival_def, NNReal.coe_sum]
+  ring
+
+end
+
 /-! ### Measurability -/
 
 variable [MeasurableSpace Ω] {c σ T}
@@ -181,5 +309,13 @@ theorem measurable_telegraphPosition (hT : ∀ n, Measurable (T n)) (hσ : Measu
   have hI : StronglyMeasurable fun ω ↦ ∫ s in Ι 0 t, telegraphVelocity c σ T s ω :=
     (measurable_uncurry_telegraphVelocity hT hσ).stronglyMeasurable.integral_prod_left
   exact (hI.const_smul (if (0 : ℝ) ≤ t then (1 : ℝ) else -1)).measurable
+
+/-- For measurable holding times and sign, the position is jointly measurable in time and the
+sample point. -/
+@[fun_prop]
+theorem measurable_uncurry_telegraphPosition (hT : ∀ n, Measurable (T n)) (hσ : Measurable σ) :
+    Measurable (Function.uncurry (telegraphPosition c σ T)) :=
+  measurable_uncurry_of_continuous_of_measurable (continuous_telegraphPosition c σ T)
+    (measurable_telegraphPosition hT hσ)
 
 end TauCeti.Probability

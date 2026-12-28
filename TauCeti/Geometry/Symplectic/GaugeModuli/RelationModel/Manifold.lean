@@ -71,8 +71,9 @@ made with `open scoped Matrix.Norms.L2Operator` and the local instance
   smooth manifold, smoothly embedded in `SU(r)^{2g}`.
 * `TauCeti.GaugeModuli.range_mfderiv_coe_relationSet`: its tangent space at `x` is the kernel of
   the derivative of the commutator product at `x`.
-* `TauCeti.GaugeModuli.finrank_sub_finrank_specialUnitary`: the model of the atlas has dimension
-  `(2g - 1)(r² - 1)`.
+* `TauCeti.GaugeModuli.finrank_specialUnitaryModel`,
+  `TauCeti.GaugeModuli.finrank_sub_finrank_specialUnitary`: the model space of `SU(r)` has
+  dimension `r² - 1`, and the model of the atlas has dimension `(2g - 1)(r² - 1)`.
 
 ## References
 
@@ -353,20 +354,24 @@ theorem range_mfderiv_coe_relationSet (hζ : IsPrimitiveRoot ζ r) (z : relation
   have := h.finrank_le
   omega
 
+variable (r) in
+/-- **The dimension of `SU(r)`.** The model space of the smooth structure of `SU(r)` has dimension
+`r² - 1`. -/
+theorem finrank_specialUnitaryModel : finrank ℝ 𝔰𝔲ᵣ = r ^ 2 - 1 := by
+  have := specialUnitaryGroup.finrank_groupLieAlgebra (n := Fin r)
+  rw [Fintype.card_fin, ← sq] at this
+  -- The Lie algebra of `SU(r)` is the tangent space at `1`, which is by definition the model
+  -- space `𝔰𝔲ᵣ` of its smooth structure.
+  exact this
+
 variable (r g) in
 /-- **The dimension of the coprime twisted relation set.** The model of the atlas
 `TauCeti.GaugeModuli.relationSetChartedSpace` has dimension
 `dim SU(r)^{2g} - dim SU(r) = (2g - 1)(r² - 1)`. -/
 theorem finrank_sub_finrank_specialUnitary :
     finrank ℝ (Fin g → 𝔰𝔲ᵣ × 𝔰𝔲ᵣ) - finrank ℝ 𝔰𝔲ᵣ = (2 * g - 1) * (r ^ 2 - 1) := by
-  have h : finrank ℝ 𝔰𝔲ᵣ = r * r - 1 := by
-    have := specialUnitaryGroup.finrank_groupLieAlgebra (n := Fin r)
-    rw [Fintype.card_fin] at this
-    -- The Lie algebra of `SU(r)` is the tangent space at `1`, which is by definition the model
-    -- space `𝔰𝔲ᵣ` of its smooth structure.
-    exact this
   -- Only the natural-number arithmetic `g (k + k) - k = (2g - 1) k`, with `k = r² - 1`, remains.
-  simp [Module.finrank_pi_fintype, Module.finrank_prod, h, sq, Nat.sub_mul]
+  simp [Module.finrank_pi_fintype, Module.finrank_prod, finrank_specialUnitaryModel, Nat.sub_mul]
   ring_nf
 
 end TauCeti.GaugeModuli

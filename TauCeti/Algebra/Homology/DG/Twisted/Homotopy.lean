@@ -338,6 +338,29 @@ def ofEq (hν : ν₀ = ν₁) : ParametrizedCocycle ν₀ ν₁ where
 theorem ofEq_h (hν : ν₀ = ν₁) : (ofEq hν).h = 0 :=
   (rfl)
 
+/-- **A parametrized cocycle transported along equalities**: the entries of a parametrized cocycle
+between `ν₀` and `ν₁` form one between continuation cocycles `ν₀'` and `ν₁'` with the same entries,
+between twisting cocycles equal to those of `ν₀` and `ν₁`. This applies when the cocycles agree
+only propositionally, such as images of a cocycle along a morphism of DG algebras and along a
+composite equal to it. -/
+def copy {mP' : TwistingCocycle 𝒜 d P ind} {mQ' : TwistingCocycle 𝒜 d Q indQ}
+    {ν₀' ν₁' : ContinuationCocycle mP' mQ'} (η : ParametrizedCocycle ν₀ ν₁) (hP : mP = mP')
+    (hQ : mQ = mQ') (h₀ : ∀ x y, ν₀.ν x y = ν₀'.ν x y) (h₁ : ∀ x y, ν₁.ν x y = ν₁'.ν x y) :
+    ParametrizedCocycle ν₀' ν₁' where
+  h := η.h
+  mem_graded := η.mem_graded
+  parametrized x y := by
+    subst hP hQ
+    rw [← h₀, ← h₁]
+    exact η.parametrized x y
+
+@[simp]
+theorem copy_h {mP' : TwistingCocycle 𝒜 d P ind} {mQ' : TwistingCocycle 𝒜 d Q indQ}
+    {ν₀' ν₁' : ContinuationCocycle mP' mQ'} (η : ParametrizedCocycle ν₀ ν₁) (hP : mP = mP')
+    (hQ : mQ = mQ') (h₀ : ∀ x y, ν₀.ν x y = ν₀'.ν x y) (h₁ : ∀ x y, ν₁.ν x y = ν₁'.ν x y) :
+    (η.copy hP hQ h₀ h₁).h = η.h :=
+  (rfl)
+
 /-- Over an algebra concentrated in cohomological degrees `≤ 0`, a parametrized cocycle has no
 entries raising the index by more than one: `h x y` has degree `indQ y - ind x - 1`. -/
 theorem h_eq_zero_of_add_one_lt_of_nonpos (η : ParametrizedCocycle ν₀ ν₁)

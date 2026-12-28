@@ -36,7 +36,7 @@ variable {A : Type*} [Ring A] [Algebra ℚ A] {x y z w v s : A}
 /-- G₂ divided-power straightening with the four integer structure constants retained.
 If the brackets of `(x,y)`, `(x,z)`, `(x,w)`, and `(w,z)` are respectively
 `a • z`, `2 • (b • w)`, `3 • (c • v)`, and `3 • (d • s)`, and if `x` commutes with
-`v` and `s`, `y` with `z`, `w` with `v`, and `s` with `z`, `w`, and `v`, then
+`v` and `y` commutes with `z`, then
 `dividedPower m x * dividedPower n y` expands over `chainG2Index m n`. The coefficient
 of the term with nonsimple-root exponents `(i,j,k,l)` is
 `a^i (a*b)^j (a*b*c)^k (a^2*b*d)^l`.
@@ -44,8 +44,7 @@ The constants may be negative or zero; no independence or nilpotence is required
 theorem dividedPower_mul_dividedPower_of_g2_zsmul (a b c d : ℤ)
     (hxy : x * y = y * x + a • z) (hxz : x * z = z * x + 2 • (b • w))
     (hxw : x * w = w * x + 3 • (c • v)) (hwz : w * z = z * w + 3 • (d • s))
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v)
-    (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s) (m n : ℕ) :
+    (hxv : Commute x v) (hyz : Commute y z) (m n : ℕ) :
     dividedPower m x * dividedPower n y =
       ∑ p ∈ chainG2Index m n,
         (a ^ p.1 * (a * b) ^ p.2.1 * (a * b * c) ^ p.2.2.1 *
@@ -71,11 +70,7 @@ theorem dividedPower_mul_dividedPower_of_g2_zsmul (a b c d : ℤ)
     simp only [smul_mul_smul, hwz, smul_add, ← Nat.cast_smul_eq_nsmul ℤ, smul_smul]
     congr 2 <;> ring
   rw [dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul hxy hxz' hxw' hwz'
-    (hxv.smul_right (a * b * c)) (hxs.smul_right (a ^ 2 * b * d)) (hyz.smul_right a)
-    ((hwv.smul_left (a * b)).smul_right (a * b * c))
-    ((hzs.smul_left a).smul_right (a ^ 2 * b * d))
-    ((hws.smul_left (a * b)).smul_right (a ^ 2 * b * d))
-    ((hvs.smul_left (a * b * c)).smul_right (a ^ 2 * b * d))]
+    (hxv.smul_right (a * b * c)) (hyz.smul_right a)]
   simp only [dividedPower_zsmul, smul_mul_assoc, mul_smul_comm, smul_smul]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   congr 1

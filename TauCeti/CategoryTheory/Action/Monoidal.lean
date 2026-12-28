@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Monoidal
+public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Action.Restriction
 
 /-!
 # Restricting an action along a monoid homomorphism is a monoidal functor
@@ -18,6 +20,11 @@ also **monoidal**, and monoidal in the strictest possible way: restricting a ten
 *the same object* as the tensor product of the restrictions, because `(X ⊗ Y).ρ g` is
 `X.ρ g ⊗ₘ Y.ρ g` on the nose, so precomposing with `f` distributes over the tensor product without
 any comparison map. The unit and the tensorator of `Action.res V f` are therefore identities.
+
+Consequently the natural isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` of
+Mathlib are monoidal natural isomorphisms, and so is the square of `Action.res` with
+`Functor.mapAction` for a lax monoidal functor. These express that restriction is compatible with
+identities, composition, equal homomorphisms and change of the monoidal category.
 
 This is the structure a Grothendieck-ring construction needs of a functor before it induces a ring
 homomorphism, and it is what makes restriction of representations a homomorphism of representation
@@ -34,6 +41,18 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
 * `Action.res_ε_hom`, `Action.res_μ_hom`, `Action.res_η_hom`, `Action.res_δ_hom`: all four
   structure maps of the monoidal functor are identities on the underlying objects of `V`. These
   mirror Mathlib's `Action.forget_ε`, `Action.forget_μ`, `Action.forget_η`, `Action.forget_δ`.
+* `Action.resId_isMonoidal`, `Action.resComp_isMonoidal`, `Action.resCongr_isMonoidal`: the
+  natural isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` are monoidal.
+* `CategoryTheory.Functor.mapActionResIso_isMonoidal`: the natural isomorphism
+  `Functor.mapActionResIso` of `F.mapAction` with `Action.res` is monoidal when `F` is
+  lax monoidal.
+* `Action.comp_forget_ε`, `Action.comp_forget_μ`, `Action.comp_comp_forget_ε`,
+  `Action.comp_comp_forget_μ`: the lax monoidal structure maps of a functor into actions,
+  followed by `Action.forget`, are the underlying morphisms of the structure maps of the functor.
+* `Action.comp_res_ε_hom`, `Action.comp_res_μ_hom`: restricting the actions does not change the
+  underlying morphisms of the structure maps of a functor into actions.
+* `Action.tensorUnit_hom_comp_ρ`, `Action.ρ_comp_tensorUnit_hom`: morphisms of actions out of and
+  into the tensor unit are invariant, because the tensor unit carries the trivial action.
 -/
 
 public section
@@ -43,6 +62,26 @@ universe u w
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace Action
+
+section TensorUnit
+
+variable {V : Type u} [Category.{w} V] [MonoidalCategory V] {G : Type*} [Monoid G] {M : Action V G}
+
+/-- A morphism of actions out of the tensor unit is invariant under the action on its target. -/
+@[reassoc]
+theorem tensorUnit_hom_comp_ρ (c : 𝟙_ (Action V G) ⟶ M) (g : G) :
+    c.hom ≫ (M.ρ g).asHom = c.hom := by
+  rw [← c.comm, tensorUnit_ρ, End.one_asHom]
+  exact Category.id_comp _
+
+/-- A morphism of actions into the tensor unit is invariant under the action on its source. -/
+@[reassoc]
+theorem ρ_comp_tensorUnit_hom (d : M ⟶ 𝟙_ (Action V G)) (g : G) :
+    (M.ρ g).asHom ≫ d.hom = d.hom := by
+  rw [d.comm, tensorUnit_ρ, End.one_asHom]
+  exact Category.comp_id _
+
+end TensorUnit
 
 variable (V : Type u) [Category.{w} V] [MonoidalCategory V] {G H : Type*} [Monoid G] [Monoid H]
   (f : G →* H)
@@ -104,4 +143,131 @@ underlying object of `V`, being the inverse of `Action.res_μ_hom`. -/
 theorem res_δ_hom (X Y : Action V H) : (δ (res V f) X Y).hom = 𝟙 (X.V ⊗ Y.V) :=
   (rfl)
 
+section Comp
+
+variable {V} {B C : Type*} [Category* B] [MonoidalCategory B] [Category* C] [MonoidalCategory C]
+
+-- The six lemmas below are not `simp` lemmas: `simp` rewrites their left sides with
+-- `Functor.LaxMonoidal.comp_ε` and `Functor.LaxMonoidal.comp_μ` first.
+
+/-- The unit map of a functor into actions, followed by forgetting the action, is the underlying
+morphism of the unit map of the functor. -/
+theorem comp_forget_ε (A : C ⥤ Action V G) [A.LaxMonoidal] :
+    ε (A ⋙ Action.forget V G) = (ε A).hom := by
+  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map]
+  -- `Action.forget_obj` and `Action.tensorUnit_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+/-- The tensor maps of a functor into actions, followed by forgetting the action, are the underlying
+morphisms of the tensor maps of the functor. -/
+theorem comp_forget_μ (A : C ⥤ Action V G) [A.LaxMonoidal] (X Y : C) :
+    μ (A ⋙ Action.forget V G) X Y = (μ A X Y).hom := by
+  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map]
+  -- `Action.forget_obj` and `Action.tensorObj_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+/-- The unit map of a composite functor into actions, followed by forgetting the action, is the
+underlying morphism of the unit map of the composite. -/
+theorem comp_comp_forget_ε (K : B ⥤ C) [K.LaxMonoidal] (A : C ⥤ Action V G) [A.LaxMonoidal] :
+    ε (K ⋙ A ⋙ Action.forget V G) = (ε (K ⋙ A)).hom := by
+  rw [Functor.LaxMonoidal.comp_ε K (A ⋙ Action.forget V G), comp_forget_ε,
+    Functor.LaxMonoidal.comp_ε K A, comp_hom, Functor.comp_map, forget_map]
+
+/-- The tensor maps of a composite functor into actions, followed by forgetting the action, are the
+underlying morphisms of the tensor maps of the composite. -/
+theorem comp_comp_forget_μ (K : B ⥤ C) [K.LaxMonoidal] (A : C ⥤ Action V G) [A.LaxMonoidal]
+    (X Y : B) : μ (K ⋙ A ⋙ Action.forget V G) X Y = (μ (K ⋙ A) X Y).hom := by
+  rw [Functor.LaxMonoidal.comp_μ K (A ⋙ Action.forget V G), comp_forget_μ,
+    Functor.LaxMonoidal.comp_μ K A, comp_hom, Functor.comp_map, forget_map]
+
+/-- Restricting the actions does not change the underlying morphism of the unit map of a functor
+into actions. -/
+theorem comp_res_ε_hom (A : C ⥤ Action V H) [A.LaxMonoidal] :
+    (ε (A ⋙ res V f)).hom = (ε A).hom := by
+  simp only [Functor.LaxMonoidal.comp_ε, comp_hom, res_ε_hom, res_map_hom]
+  -- `Action.res_obj_V` and `Action.tensorUnit_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+/-- Restricting the actions does not change the underlying morphisms of the tensor maps of a functor
+into actions. -/
+theorem comp_res_μ_hom (A : C ⥤ Action V H) [A.LaxMonoidal] (X Y : C) :
+    (μ (A ⋙ res V f) X Y).hom = (μ A X Y).hom := by
+  simp only [Functor.LaxMonoidal.comp_μ, comp_hom, res_μ_hom, res_map_hom]
+  -- `Action.res_obj_V` and `Action.tensorObj_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+end Comp
+
+-- In the three instances below, `exact (show … by simp)` restates the goal with `X.V` in place of
+-- `((res V f).obj X).V`, as in `Action.resMonoidal`. After the `simp only`, the composites contain
+-- both forms as objects. They agree only after `Action.res` is unfolded, which `dsimp` and `simp`
+-- do not do: `dsimp; simp` fails on each goal with "`simp` made no progress".
+
+/-- The natural isomorphism `Action.resId` from restriction along the identity to the identity
+functor is monoidal. -/
+instance resId_isMonoidal {G : Type*} [Monoid G] : NatTrans.IsMonoidal (resId V (G := G)).hom where
+  unit := by
+    ext
+    simp only [comp_hom, res_ε_hom, resId_hom_app_hom, Functor.LaxMonoidal.id_ε, id_hom]
+    exact (show 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V) by simp)
+  tensor X Y := by
+    ext
+    simp only [comp_hom, tensorHom_hom, res_μ_hom, resId_hom_app_hom, Functor.LaxMonoidal.id_μ,
+      id_hom]
+    exact (show 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V) by simp)
+
+/-- The natural isomorphism `Action.resComp` from successive restrictions to restriction along
+a composite is monoidal. -/
+instance resComp_isMonoidal {K : Type*} [Monoid K] (f : G →* H) (g : H →* K) :
+    NatTrans.IsMonoidal (resComp V f g).hom where
+  unit := by
+    ext
+    simp only [comp_hom, Functor.LaxMonoidal.comp_ε, res_map_hom, res_ε_hom, resComp_hom_app_hom]
+    exact (show (𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V)) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V) by simp)
+  tensor X Y := by
+    ext
+    simp only [comp_hom, tensorHom_hom, Functor.LaxMonoidal.comp_μ, res_map_hom, res_μ_hom,
+      resComp_hom_app_hom]
+    exact (show (𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V)) ≫ 𝟙 (X.V ⊗ Y.V) =
+      (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V) by simp)
+
+/-- The natural isomorphism `Action.resCongr` between restrictions along equal homomorphisms is
+monoidal. -/
+instance resCongr_isMonoidal {f f' : G →* H} (h : f = f') :
+    NatTrans.IsMonoidal (resCongr V h).hom where
+  unit := by
+    ext
+    simp only [comp_hom, res_ε_hom, resCongr_hom]
+    exact (show 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V) by simp)
+  tensor X Y := by
+    ext
+    simp only [comp_hom, tensorHom_hom, res_μ_hom, resCongr_hom]
+    exact (show 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V) by simp)
+
 end Action
+
+namespace CategoryTheory.Functor
+
+variable {V W : Type*} [Category V] [Category W] {G H : Type*} [Monoid G] [Monoid H]
+
+/-- The commuting isomorphism of restriction of actions with `F.mapAction` is monoidal when `F`
+is a lax monoidal functor, hence also when it is monoidal. -/
+instance mapActionResIso_isMonoidal [MonoidalCategory V] [MonoidalCategory W] (F : V ⥤ W)
+    [F.LaxMonoidal] (f : G →* H) : NatTrans.IsMonoidal (F.mapActionResIso f).hom where
+  -- Each `exact (show … by simp)` restates the goal with `F.obj X.V` in place of the underlying
+  -- object of `(F.mapAction H ⋙ Action.res W f).obj X`. The two forms agree only after `Action.res`
+  -- and `Functor.mapAction` are unfolded, so `dsimp; simp` makes no progress here.
+  unit := by
+    ext
+    simp only [Action.comp_hom, Functor.LaxMonoidal.comp_ε, Action.res_map_hom,
+      Functor.mapAction_map_hom, Action.res_ε_hom, mapAction_ε_hom, mapActionResIso_hom_app_hom]
+    exact (show (𝟙 (𝟙_ W) ≫ ε F) ≫ 𝟙 (F.obj (𝟙_ V)) = ε F ≫ F.map (𝟙 (𝟙_ V)) by simp)
+  tensor X Y := by
+    ext
+    simp only [Action.comp_hom, Action.tensorHom_hom, Functor.LaxMonoidal.comp_μ,
+      Action.res_map_hom, Functor.mapAction_map_hom, Action.res_μ_hom, mapAction_μ_hom,
+      mapActionResIso_hom_app_hom]
+    exact (show (𝟙 (F.obj X.V ⊗ F.obj Y.V) ≫ μ F X.V Y.V) ≫ 𝟙 (F.obj (X.V ⊗ Y.V)) =
+      (𝟙 (F.obj X.V) ⊗ₘ 𝟙 (F.obj Y.V)) ≫ μ F X.V Y.V ≫ F.map (𝟙 (X.V ⊗ Y.V)) by simp)
+
+end CategoryTheory.Functor

@@ -34,6 +34,9 @@ any set closed in the ambient real space and contained in the domain.
 A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one exactly on the
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
+For a continuous function `f` and an open set `U` containing `f⁻¹(a)`, there is a smooth
+`[-1, 1]`-valued function equal to `1` on `{f ≤ a} ∖ U` and to `-1` on `{a < f} ∖ U`
+(`Continuous.exists_contMDiff_mem_Icc_eq_one_eq_neg_one`).
 Multiplying by a cutoff with topological support in an open subset `U` turns a smooth map on `U`,
 extended by zero, into a smooth map on the whole manifold (`ContMDiffMap.cutoffExtend`).
 Reference: M. Hirsch, *Differential Topology*, Chapter 2, §2, and Chapter 8, §1.
@@ -41,7 +44,7 @@ Reference: M. Hirsch, *Differential Topology*, Chapter 2, §2, and Chapter 8, §
 
 public section
 
-open Set Function Topology
+open Set Filter Function Topology Manifold
 open scoped Manifold ContDiff
 
 namespace ContMDiffMap
@@ -232,6 +235,38 @@ theorem IsClosed.exists_contMDiffMap_eqOn [SigmaCompactSpace M] {s U : Set M} (h
   have hxs : x ∉ s := fun h ↦ hxW (hsW h)
   exact mem_support.mp hx (by simpa [hxs, hxW] using hG x)
 
+namespace ContMDiffMap
+
+/-- If every compact subset is eventually contained in the smooth locus of the sequence,
+choose a subsequence with global `C^n` representatives that eventually agree as germs on
+every compact subset. -/
+theorem exists_strictMono_contMDiffMap_eventuallyEq_on_compacts
+    [SigmaCompactSpace M]
+    (f : ℕ → M → F)
+    (h : ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in atTop, ∀ x ∈ K,
+      ContMDiffAt I 𝓘(ℝ, F) n (f i) x) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : ℕ → C^n⟮I, M; 𝓘(ℝ, F), F⟯,
+      ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in atTop, ∀ x ∈ K, (g i : M → F) =ᶠ[𝓝 x] f (φ i) := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  let L := CompactExhaustion.choice M
+  obtain ⟨φ, hφ, hreg⟩ := extraction_forall_of_eventually
+    (fun j ↦ h (L (j + 2)) (L.isCompact _))
+  have hext (j : ℕ) : ∃ g : C^n⟮I, M; 𝓘(ℝ, F), F⟯, EqOn g (f (φ j)) (L (j + 1)) := by
+    obtain ⟨g, hg, -⟩ := (L.isCompact (j + 1)).isClosed.exists_contMDiffMap_eqOn
+      (I := I) (n := n) (g := f (φ j)) isOpen_univ (subset_univ _) (fun _ hx ↦
+        ⟨interior (L (j + 2)), isOpen_interior.mem_nhds (L.subset_interior_succ _ hx),
+          f (φ j), fun y hy ↦ (hreg j y (interior_subset hy)).contMDiffWithinAt, fun _ _ ↦ rfl⟩)
+    exact ⟨g, hg⟩
+  choose g hg using hext
+  refine ⟨φ, hφ, g, fun K hK ↦ ?_⟩
+  obtain ⟨j, hj⟩ := L.exists_superset_of_isCompact hK
+  filter_upwards [eventually_ge_atTop j] with i hi x hx
+  have hxL := L.subset_interior_succ i (L.subset hi (hj hx))
+  exact eventually_of_mem (isOpen_interior.mem_nhds hxL) fun y hy ↦ hg i (interior_subset hy)
+
+end ContMDiffMap
+
 /-- **Smooth cutoffs.** A closed set inside an open set of a Hausdorff sigma-compact manifold has
 a smooth cutoff with values in `[0, 1]`, topological support in the open set, and equal to one
 exactly on the closed set. -/
@@ -247,3 +282,24 @@ theorem IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff [SigmaCompactSpace 
   refine ⟨ρ, hsρ, fun x ↦ hrange (mem_range_self x), ?_, hone⟩
   rw [tsupport, hsupp]
   exact hVU
+
+/-- **Smooth functions separating the two sides of a level set.** For a continuous function `f` and
+an open neighbourhood `U` of the level set `f⁻¹(a)`, a Hausdorff sigma-compact manifold has a smooth
+function with values in `[-1, 1]` which, outside `U`, is `1` where `f ≤ a` and `-1` where
+`a < f`. -/
+theorem Continuous.exists_contMDiff_mem_Icc_eq_one_eq_neg_one [SigmaCompactSpace M] {α : Type*}
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] {f : M → α} {a : α} {U : Set M}
+    (hf : Continuous f) (hU : IsOpen U) (hfU : f ⁻¹' {a} ⊆ U) :
+    ∃ s : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ s ∧ (∀ x, s x ∈ Icc (-1) 1) ∧ (∀ x ∉ U, f x ≤ a → s x = 1) ∧
+      ∀ x ∉ U, a < f x → s x = -1 := by
+  obtain ⟨s, hs, hrange, hs0, hs1⟩ := exists_contMDiff_zero_iff_one_iff_of_isClosed
+    (n := (⊤ : ℕ∞)) I ((isClosed_le continuous_const hf).sdiff hU)
+    ((isClosed_le hf continuous_const).sdiff hU) (disjoint_left.2 fun x hx hx' ↦
+      hx.2 (hfU (le_antisymm (mem_ofPred.1 hx'.1) (mem_ofPred.1 hx.1))))
+  refine ⟨fun x ↦ 2 * s x - 1,
+    ((contDiff_const.mul contDiff_id).sub contDiff_const).comp_contMDiff hs, fun x ↦ ?_,
+    fun x hx hxa ↦ ?_, fun x hx hxa ↦ ?_⟩
+  · obtain ⟨h0, h1⟩ := hrange (mem_range_self x)
+    constructor <;> linarith
+  · norm_num [(hs1 x).1 ⟨hxa, hx⟩]
+  · norm_num [(hs0 x).1 ⟨hxa.le, hx⟩]

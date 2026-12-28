@@ -38,7 +38,8 @@ The proof of the extension has two steps, as for martingale type and cotype in
   finitely-valued martingale for the measure restricted to a set of finite measure
   (`TauCeti.MartingaleOnCover.exists_simple_martingale_eLpNorm_sub_lt`). The `Lᵖ` norms of the
   Rademacher maximal functions of the two processes differ by at most `(n + 1) δ`
-  (`TauCeti.eLpNorm_rademacherMaximalFunction_le_add`). Letting `δ → 0` gives the bound.
+  (`TauCeti.eLpNorm_rademacherMaximalFunction_le_add`). Letting `δ → 0` gives the bound
+  (`TauCeti.eLpNorm_rademacherMaximalFunction_le_of_forall_approx`).
 
 ## Main results
 
@@ -106,10 +107,8 @@ theorem RMFBound.eLpNorm_le_of_martingaleOnCover (h : RMFBound 𝕜 X p C) (hp :
     (hL : ∀ j ≤ n, MemLp (f j) (.ofReal p) μ) :
     eLpNorm (rademacherMaximalFunction 𝕜 f n) (.ofReal p) μ ≤ C * eLpNorm (f n) (.ofReal p) μ := by
   have hp' : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  -- Approximate within `δ`, where `(C + n + 1) δ < ε`.
-  have hK : (C : ℝ≥0∞) + (n + 1) ≠ ∞ := by finiteness
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hK (ENNReal.coe_ne_zero.2 hε.ne')
+  refine eLpNorm_rademacherMaximalFunction_le_of_forall_approx hp' ENNReal.coe_ne_top
+    (fun j hj ↦ (hL j hj).aestronglyMeasurable) fun δ hδ ↦ ?_
   obtain ⟨s, G, g, -, hμs, hg, -, -, -, hgfin, hfg, -⟩ :=
     hf.exists_simple_martingale_eLpNorm_sub_lt hp' ENNReal.ofReal_ne_top hL
       (ENNReal.coe_ne_zero.2 hδ.ne')
@@ -127,27 +126,9 @@ theorem RMFBound.eLpNorm_le_of_martingaleOnCover (h : RMFBound 𝕜 X p C) (hp :
         not_not.1 fun hωs ↦ hω <| by
           have h0 : (fun j : Fin (n + 1) ↦ g j ω) = 0 := funext fun j ↦ (hgfin j).2 ω hωs
           rw [rademacherMaximalFunction_def, h0, rademacherMaximalNorm_zero]
-  calc eLpNorm (rademacherMaximalFunction 𝕜 f n) (.ofReal p) μ
-      ≤ eLpNorm (rademacherMaximalFunction 𝕜 g n) (.ofReal p) μ + (n + 1) * δ :=
-        eLpNorm_rademacherMaximalFunction_le_add hp' (fun j hj ↦ (hL j hj).aestronglyMeasurable)
-          (fun j _ ↦ hgm j) fun j hj ↦ (hfg j hj).le
-    _ ≤ C * eLpNorm (g n) (.ofReal p) μ + (n + 1) * δ := by
-        rw [← hRs, ← hgn]
-        gcongr
-        exact h.eLpNorm_le_of_finite_range hg fun j _ ↦ (hgfin j).1
-    _ ≤ C * (eLpNorm (f n) (.ofReal p) μ + δ) + (n + 1) * δ := by
-        gcongr
-        calc eLpNorm (g n) (.ofReal p) μ
-            ≤ eLpNorm (f n) (.ofReal p) μ + eLpNorm (g n - f n) (.ofReal p) μ := by
-              simpa using eLpNorm_add_le (f := f n) (g := g n - f n) hp'
-          _ ≤ eLpNorm (f n) (.ofReal p) μ + δ := by
-              rw [eLpNorm_sub_comm]
-              exact add_le_add le_rfl (hfg n le_rfl).le
-    _ = C * eLpNorm (f n) (.ofReal p) μ + (C + (n + 1)) * δ := by ring
-    _ ≤ C * eLpNorm (f n) (.ofReal p) μ + ε := by
-        gcongr
-        rw [mul_comm]
-        exact hδε.le
+  refine ⟨g, fun j _ ↦ hgm j, fun j hj ↦ (hfg j hj).le, ?_⟩
+  rw [← hRs, ← hgn]
+  exact h.eLpNorm_le_of_finite_range hg fun j _ ↦ (hgfin j).1
 
 /-- **The RMF property over all horizons.** An RMF bound with exponent `p ≥ 1` and constant `C`
 bounds the `Lᵖ` norm of the supremum over all horizons of the Rademacher maximal function of a

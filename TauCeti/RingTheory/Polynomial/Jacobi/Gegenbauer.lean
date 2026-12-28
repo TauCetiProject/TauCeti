@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Rat
-public import Mathlib.Algebra.Polynomial.BigOperators
-public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.Algebra.Polynomial.Smeval
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -42,9 +38,20 @@ the expansion about `1`,
 hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)` with the
 Pochhammer symbols multiplied out.
 
+The three-term recurrence (DLMF 18.9.1) is `Polynomial.gegenbauer_add_two`, and
+`Polynomial.map_gegenbauer` is the compatibility with ring homomorphisms.
+
+The comparison with symmetric Jacobi polynomials
+(`Polynomial.ascPochhammer_smeval_smul_gegenbauer`, DLMF 18.7.1) holds even when the
+normalizing factors are zero divisors. As in `Polynomial.jacobi_succ_contiguous_right`,
+we compare derivatives and values at `1`. Over a field, `Polynomial.gegenbauer_eq_smul_jacobi`
+gives the usual quotient whenever the denominator is nonzero.
+At parameter `1/2` we recover the Legendre polynomial (DLMF 18.7.9), whose successive
+derivatives are odd double factorials times Gegenbauer polynomials.
+
 Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum),
-Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.19 (the derivative)
-and 18.5.9 (the hypergeometric form), <https://dlmf.nist.gov/18>.
+Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.1 (the recurrence),
+18.9.19 (the derivative) and 18.5.9 (the hypergeometric form), <https://dlmf.nist.gov/18>.
 -/
 
 public section
@@ -278,6 +285,50 @@ private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
       coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h (k + 1) (by omega))]
     ring
 
+/-- The identity `C_{n+1}' = X C_n' + (n + 2λ) C_n`. -/
+private theorem derivative_gegenbauer_succ_eq (lam : R) (n : ℕ) :
+    derivative (gegenbauer lam (n + 1)) =
+      X * derivative (gegenbauer lam n) + C ((n : R) + 2 * lam) * gegenbauer lam n := by
+  rw [derivative_gegenbauer]
+  ext m
+  rw [coeff_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative]
+  by_cases h : ∃ k, n = m + 2 * k
+  · obtain ⟨k, rfl⟩ := h
+    rw [coeff_gegenbauer_add_two_mul, coeff_gegenbauer_add_two_mul]
+    simp only [Algebra.smul_def]
+    have hp := ascPochhammer_eval_succ (m + k) lam
+    push_cast at hp ⊢
+    linear_combination
+      2 * (-1 : R) ^ k * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) *
+        hp
+  · push Not at h
+    rw [coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, coeff_gegenbauer_eq_zero_of_forall lam h]
+    ring
+
+/-- **Three-term recurrence** of the Gegenbauer polynomials (DLMF 18.9.1):
+`(n + 2) C_{n+2}^{(λ)} = 2 (n + 1 + λ) X C_{n+1}^{(λ)} - (n + 2λ) C_n^{(λ)}`. -/
+theorem gegenbauer_add_two (lam : R) (n : ℕ) :
+    C ((n : R) + 2) * gegenbauer lam (n + 2) =
+      C (2 * ((n : R) + 1 + lam)) * X * gegenbauer lam (n + 1) -
+        C ((n : R) + 2 * lam) * gegenbauer lam n := by
+  have h₁ := X_mul_derivative_gegenbauer lam (n + 1)
+  have h₂ := X_mul_derivative_gegenbauer lam n
+  have h₃ := derivative_gegenbauer_succ_eq lam (n + 1)
+  have h₄ := derivative_gegenbauer_succ_eq lam n
+  push_cast at h₁ h₃
+  simp only [map_add, map_mul, map_one, map_ofNat] at h₁ h₂ h₃ h₄ ⊢
+  linear_combination -h₁ + X * h₂ + X * h₃ - h₄
+
+/-- A ring homomorphism maps Gegenbauer polynomials to Gegenbauer polynomials. -/
+@[simp]
+theorem map_gegenbauer {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (lam : R) (n : ℕ) :
+    (gegenbauer lam n).map f = gegenbauer (f lam) n := by
+  have h (j : ℕ) : f ((ascPochhammer R j).eval lam) = (ascPochhammer S j).eval (f lam) := by
+    rw [← ascPochhammer_map f, eval_map, eval₂_hom]
+  simp only [gegenbauer_def, Polynomial.map_sum, Polynomial.map_smul, ← eval_eq_smeval, map_mul,
+    map_rat_smul, h, map_pow, map_neg, map_one, Polynomial.map_pow, Polynomial.map_mul, map_X,
+    map_ofNat, Polynomial.map_ofNat]
+
 /-- **Value at one**: `C_n^{(λ)}(1) = (2λ)_n / n!` (DLMF Table 18.6.1). -/
 @[simp]
 theorem eval_one_gegenbauer (lam : R) (n : ℕ) :
@@ -344,5 +395,92 @@ theorem eval_one_add_gegenbauer (lam u : R) (n : ℕ) :
     Nat.sub_add_cancel hkn, eval_smul, eval_mul, eval_C, eval_one_gegenbauer]
   simp only [Algebra.smul_def, map_mul, one_div, mul_inv, mul_add]
   ring
+
+/-- The Gegenbauer–Jacobi identity (DLMF 18.7.1) with the denominator cleared.
+It holds over every commutative rational algebra, including at degenerate parameters. -/
+theorem ascPochhammer_smeval_smul_gegenbauer (lam : R) (n : ℕ) :
+    (ascPochhammer R n).smeval (lam + algebraMap ℚ R (1 / 2)) • gegenbauer lam n =
+      (ascPochhammer R n).smeval (2 * lam) •
+        jacobi (lam - algebraMap ℚ R (1 / 2)) (lam - algebraMap ℚ R (1 / 2)) n := by
+  have : HasUniqueDiv R := .of_module_rat R
+  let h := algebraMap ℚ R (1 / 2)
+  have hh : 2 * h = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  simp only [← eval_eq_smeval]
+  induction n generalizing lam with
+  | zero => simp
+  | succ n ih =>
+    have hshift : lam - h + 1 = lam + h := by linear_combination -hh
+    refine eq_of_derivative_eq_of_eval_eq 1 ?_ ?_
+    · -- Absorb the Jacobi derivative factor into (2λ)_{n+1}, then split off
+      -- the first two factors of (2λ)_{n+2} to shift λ to λ + 1.
+      have hscale : (ascPochhammer R (n + 1)).eval (2 * lam) *
+          (h * (n + (lam - h) + (lam - h) + 2)) =
+          (lam + h) * (2 * lam) * (ascPochhammer R n).eval (2 * (lam + 1)) := by
+        have harg : n + (lam - h) + (lam - h) + 2 = 2 * lam + ((n + 1 : ℕ) : R) := by
+          push_cast
+          linear_combination -hh
+        have htwo : 2 * (lam + 1) = 2 * lam + 1 + 1 := by ring
+        have hhalf : (2 * lam + 1) * h = lam + h := by linear_combination lam * hh
+        have hpoch := (ascPochhammer_eval_succ (n + 1) (2 * lam)).symm
+        rw [ascPochhammer_succ_eval_left n (2 * lam + 1)] at hpoch
+        rw [harg, htwo]
+        linear_combination h * hpoch +
+          (2 * lam) * (ascPochhammer R n).eval (2 * lam + 1 + 1) * hhalf
+      have hrec := ih (lam + 1)
+      rw [← add_right_comm lam h 1, ← sub_add_eq_add_sub] at hrec
+      simp only [derivative_smul, derivative_gegenbauer, derivative_jacobi, ← smul_eq_C_mul,
+        Algebra.smul_def (1 / 2 : ℚ), Polynomial.algebraMap_apply]
+      rw [ascPochhammer_succ_eval_left n (lam + h), mul_smul]
+      rw [smul_comm _ (2 * lam), hrec]
+      simp only [smul_smul]
+      congr 1
+      linear_combination -hscale
+    · rw [eval_smul, eval_smul, eval_one_gegenbauer, eval_one_jacobi, hshift]
+      simp only [eval_eq_smeval, smul_eq_mul, Algebra.smul_def]
+      ring
+
+/-- The Gegenbauer polynomial as a multiple of the symmetric Jacobi polynomial over a
+field of characteristic zero, provided the normalizing denominator is nonzero. -/
+theorem gegenbauer_eq_smul_jacobi {K : Type*} [Field K] [CharZero K] (lam : K) (n : ℕ)
+    (hne : (ascPochhammer K n).eval (lam + 1 / 2) ≠ 0) :
+    gegenbauer lam n =
+      ((ascPochhammer K n).eval (2 * lam) / (ascPochhammer K n).eval (lam + 1 / 2)) •
+        jacobi (lam - 1 / 2) (lam - 1 / 2) n := by
+  rw [div_eq_inv_mul, mul_smul, eq_inv_smul_iff₀ hne]
+  simpa only [← eval_eq_smeval, map_div₀, map_one, map_ofNat] using
+    ascPochhammer_smeval_smul_gegenbauer lam n
+
+/-- The Gegenbauer polynomial with parameter `1/2` is the Legendre polynomial
+in Jacobi normalization (DLMF 18.7.1 and 18.7.9). -/
+theorem gegenbauer_half_eq_jacobi (n : ℕ) :
+    gegenbauer (algebraMap ℚ R (1 / 2)) n = jacobi (0 : R) 0 n := by
+  have : HasUniqueDiv R[X] := .of_module_rat R[X]
+  apply HasUniqueDiv.nsmul_right_injective n.factorial_ne_zero
+  have hh : 2 * algebraMap ℚ R (1 / 2) = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  simpa only [← two_mul, hh, sub_self, ← eval_eq_smeval, ascPochhammer_eval_one,
+    Nat.cast_smul_eq_nsmul] using ascPochhammer_smeval_smul_gegenbauer (algebraMap ℚ R (1 / 2)) n
+
+/-- The `k`-th derivative of the Legendre polynomial of degree `j + k` is
+`(2k-1)‼ Cⱼ^{(k+1/2)}`. At `k = 0` the empty product is represented by `0‼ = 1`. -/
+theorem iterate_derivative_jacobi_zero_zero_eq_gegenbauer (k j : ℕ) :
+    derivative^[k] (jacobi (0 : R) 0 (j + k)) =
+      C ((2 * k - 1)‼ : R) * gegenbauer (k + algebraMap ℚ R (1 / 2)) j := by
+  have hodd : 2 ^ k * (ascPochhammer ℚ k).eval (1 / 2) = ((2 * k - 1)‼ : ℚ) := by
+    rw [TauCeti.two_pow_mul_ascPochhammer_eval_div_two]
+    cases k with
+    | zero => norm_num [Nat.doubleFactorial]
+    | succ k =>
+      rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, Nat.doubleFactorial_eq_prod_odd,
+        prod_range_succ']
+      simp
+  have hscale : 2 ^ k * (ascPochhammer R k).smeval (algebraMap ℚ R (1 / 2)) =
+      ((2 * k - 1)‼ : R) := by
+    rw [← eval_eq_smeval, ← ascPochhammer_map (algebraMap ℚ R), eval_map, eval₂_hom]
+    simpa only [map_mul, map_pow, map_ofNat, map_natCast] using congrArg (algebraMap ℚ R) hodd
+  rw [← gegenbauer_half_eq_jacobi, iterate_derivative_gegenbauer, hscale, add_comm _ (k : R)]
 
 end Polynomial

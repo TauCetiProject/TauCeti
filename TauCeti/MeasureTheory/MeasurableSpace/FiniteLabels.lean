@@ -14,7 +14,8 @@ import Mathlib.Data.Fintype.EquivFin
 # Finite labels in a countably generated measurable space
 
 The finite partitions of a countably generated space have finite index labels. The σ-algebras
-of these labels increase to the ambient σ-algebra.
+of these labels increase to the ambient σ-algebra. Finite prefixes of `mapNatBool`
+also give finite labels. Their atoms decrease to singletons if the space separates points.
 -/
 
 public section
@@ -90,5 +91,38 @@ theorem iSup_comap_finiteGeneratingLabel :
   obtain ⟨n, hn⟩ := mem_iUnion.1 hs
   exact le_iSup (fun n ↦ MeasurableSpace.comap (finiteGeneratingLabel X n) inferInstance) n s
     ((comap_finiteGeneratingLabel X n).symm ▸ measurableSet_generateFrom hn)
+
+/-- The first `n` coordinates of the code `mapNatBool`. -/
+noncomputable def mapNatBoolPrefix (n : ℕ) (x : X) (i : Fin n) : Bool := mapNatBool X x i
+
+@[simp] theorem mapNatBoolPrefix_apply (n : ℕ) (x : X) (i : Fin n) :
+    mapNatBoolPrefix X n x i = mapNatBool X x i := (rfl)
+
+/-- Each finite prefix is measurable. -/
+theorem measurable_mapNatBoolPrefix (n : ℕ) : Measurable (mapNatBoolPrefix X n) := by
+  refine measurable_pi_iff.mpr fun i ↦ ?_
+  simp only [mapNatBoolPrefix_apply]
+  exact (measurable_pi_apply (i : ℕ)).comp (measurable_mapNatBool X)
+
+/-- A longer prefix determines each shorter prefix. -/
+theorem antitone_preimage_mapNatBoolPrefix (x : X) :
+    Antitone fun n ↦ mapNatBoolPrefix X n ⁻¹' {mapNatBoolPrefix X n x} := by
+  intro i j hij y hy
+  simp only [mem_preimage, mem_singleton_iff] at hy ⊢
+  funext k
+  simpa only [mapNatBoolPrefix_apply] using congrFun hy ⟨k, k.isLt.trans_le hij⟩
+
+/-- In a space that separates points, all the prefixes together determine the point. -/
+theorem iInter_preimage_mapNatBoolPrefix [SeparatesPoints X] (x : X) :
+    (⋂ n, mapNatBoolPrefix X n ⁻¹' {mapNatBoolPrefix X n x}) = {x} := by
+  ext y
+  simp only [mem_iInter, mem_preimage, mem_singleton_iff]
+  constructor
+  · intro hy
+    apply injective_mapNatBool X
+    funext k
+    simpa only [mapNatBoolPrefix_apply] using congrFun (hy (k + 1)) ⟨k, Nat.lt_succ_self k⟩
+  · intro hy n
+    exact congrArg (mapNatBoolPrefix X n) hy
 
 end MeasurableSpace

@@ -50,10 +50,10 @@ theorem le_iff_forall_monotone_dual_le :
   refine ⟨fun hxy f hf ↦ hf hxy, fun h ↦ ?_⟩
   -- Otherwise `y - x` lies outside the closed positive cone, and Farkas' lemma separates them.
   by_contra hxy
-  obtain ⟨f, hf, hfyx⟩ := (ProperCone.positive ℝ E).hyperplane_separation_point
+  obtain ⟨f, hf, hfyx⟩ := (ProperCone.nonneg ℝ E).hyperplane_separation_point
     (x₀ := y - x) (by simpa using hxy)
   refine (h f <| (monotone_iff_map_nonneg f).2 fun z hz ↦ hf z ?_).not_gt (by simpa using hfyx)
-  exact ProperCone.mem_positive.2 hz
+  exact ProperCone.mem_nonneg.2 hz
 
 /-- **Monotone functionals separate points.** In a locally convex real ordered vector space with
 closed positive cone, two vectors are equal if and only if every monotone continuous linear

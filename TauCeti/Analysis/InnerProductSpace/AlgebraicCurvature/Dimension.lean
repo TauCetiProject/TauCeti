@@ -43,6 +43,7 @@ four-tensor equals `(Scal / 2) • constantCurvature V` and satisfies `Ric = (Sc
   `TauCeti.FourTensor.IsAlgebraicCurvature.eq_of_apply_self_eq_of_linearIndependent`,
   `TauCeti.FourTensor.eq_zero_of_finrank_le_one_of_antisymm_first`,
   `TauCeti.FourTensor.kulkarniNomizu_eq_zero_of_finrank_le_one`,
+  `TauCeti.FourTensor.IsBivectorSymmetric.isAlgebraicCurvature_of_finrank_lt_four`,
   `TauCeti.FourTensor.finrank_algebraicCurvatureSubmodule`, and
   `TauCeti.FourTensor.eq_smul_constantCurvature_of_finrank_eq_two_of_antisymm`.
 
@@ -163,6 +164,18 @@ end NormedSpace
 section FiniteDimensional
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- In dimension less than four, a bivector-symmetric tensor satisfies the first Bianchi
+identity because its alternating Bianchi four-form vanishes on every quadruple. -/
+theorem IsBivectorSymmetric.isAlgebraicCurvature_of_finrank_lt_four {r : FourTensor V}
+    (hr : IsBivectorSymmetric r) (hdim : Module.finrank ℝ V < 4) : IsAlgebraicCurvature r := by
+  refine ⟨hr.antisymm_first, hr.antisymm_last, hr.swap_pairs, fun u v z w ↦ ?_⟩
+  let x : bivectorSymmetricSubmodule V := ⟨r, mem_bivectorSymmetricSubmodule.mpr hr⟩
+  have hdep : ¬ LinearIndependent ℝ ![u, v, z, w] := fun h ↦
+    (not_le_of_gt hdim) (by simpa using h.fintype_card_le_finrank)
+  calc
+    _ = bianchiAlternatingMap x ![u, v, z, w] := (bianchiAlternatingMap_apply x _).symm
+    _ = 0 := (bianchiAlternatingMap x).map_linearDependent ![u, v, z, w] hdep
 
 /-- On a space of dimension at most `1`, every first-pair antisymmetric four-tensor is zero. -/
 theorem eq_zero_of_finrank_le_one_of_antisymm_first {r : FourTensor V}

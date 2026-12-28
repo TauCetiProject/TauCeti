@@ -38,6 +38,9 @@ what the image-measure statements need.
 * `TauCeti.HardSphere.map_contactScatter_eq_self`,
   `TauCeti.HardSphere.map_reversal_restrict_hardCoreSet_eq_self`: `σ_M` and `ℛ` preserve the
   phase measure and its restriction to `hardCoreSet ε N`.
+* `TauCeti.HardSphere.volume_pairContact_eq_zero`: in a flat position space of positive
+  dimension, a contact of two given particles at a distance `ε` below the injectivity radius
+  is null.
 * `TauCeti.HardSphere.map_contactScatter_volume_restrict_hardCoreSet_eq_self`,
   `TauCeti.HardSphere.map_reversal_volume_eq_self`,
   `TauCeti.HardSphere.map_reversal_volume_restrict_hardCoreSet_eq_self`: the same for the phase
@@ -131,6 +134,27 @@ theorem map_reversal_restrict_hardCoreSet_eq_self [ν.IsNegInvariant]
 end General
 
 section Volume
+
+/-- **A contact of two particles is null.** For distinct particles `i ≠ j` and a diameter `ε`
+below the injectivity radius, the configurations of a flat position space in positive dimension
+with `i` and `j` at distance `ε` have phase volume zero. -/
+theorem volume_pairContact_eq_zero (hd : 0 < d) (hρ : ENNReal.ofReal ε < radius d X) {i j : Fin N}
+    (hij : i ≠ j) :
+    volume {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | dist (Z i).1 (Z j).1 = ε} = 0 := by
+  rcases lt_or_ge ε 0 with hε | hε
+  · -- A negative distance is never attained.
+    refine measure_mono_null (fun Z hZ ↦ ?_) measure_empty
+    exact ((dist_nonneg.trans_eq hZ).not_gt hε).elim
+  have := secondCountableTopology_of_cover (d := d) (X := X)
+  have := sigmaFinite_volume (d := d) (X := X)
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  rw [volume_pi_prod_eq_pi]
+  refine Measure.pi_pairContact_eq_zero volume volume (fun x ↦ ?_) hij
+  rcases hε.eq_or_lt with rfl | hε
+  · refine measure_mono_null sphere_subset_closedBall ?_
+    rw [volume_closedBall_eq x hρ, closedBall_zero]
+    exact measure_singleton _
+  · exact volume_sphere_eq_zero x hε hρ
 
 variable (d N) in
 /-- Below the injectivity radius, the contact scattering is the identity off a null set of

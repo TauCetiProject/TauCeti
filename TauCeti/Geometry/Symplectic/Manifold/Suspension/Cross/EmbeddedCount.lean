@@ -56,6 +56,9 @@ and over every `ℚ`-algebra the coefficient at `c` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)` in
 `Nov(K, H₁(Y_φ; ℤ), N)`
 (`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta`).
+Since every closed orbit has period at least one, the count vanishes in every nonzero class `c`
+of nonpositive integral time period
+(`configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_zero_of_nonpos`).
 In a class of zero vertical period off the range of `χ`, the count vanishes whatever the weights
 (`configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_notMem_range_circleCrossHom`),
 with no hypothesis on the periodic points.
@@ -70,9 +73,16 @@ So Taubes's count in the class `PD_X(pr₂^* ψ)` of a pulled-back label is the 
 (`TauCeti.SmoothMappingTorus.`
 `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta`).
 
-These are the counts at a block almost complex structure, with the labels of the orbit tori
-prescribed by their return maps. The comparison of these labels with the determinant signs of the
-twisted normal operators of the orbit tori is not made here.
+These are the counts at a block almost complex structure, for any weights that take on the orbit
+tori the values prescribed by their return maps. When the vertical restriction of the structure
+does not depend on `s` along the orbit tori, the Euler-product and orbit-zeta counts are restated
+with the weights defined by the determinant signs of the twisted normal operators in
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.TorusWeight`
+(`TauCeti.SmoothMappingTorus.`
+`configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_eulerProduct`,
+`TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_orbitZeta`); the other
+counts of this file are not restated with these weights.
 
 ## Main results
 
@@ -87,6 +97,9 @@ twisted normal operators of the orbit tori is not made here.
   `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta`:
   Taubes's count of embedded curves in the class `χ c` is the coefficient at `c` of the Euler
   product and of the zeta function of the closed orbits.
+* `TauCeti.SmoothMappingTorus.`
+  `configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_zero_of_nonpos`:
+  it vanishes in every nonzero class `χ c` of nonpositive integral time period.
 * `TauCeti.SmoothMappingTorus.`
   `configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_notMem_range_circleCrossHom`:
   it vanishes in every class of zero vertical period off the range of `χ`.
@@ -310,6 +323,35 @@ theorem
     (finite_setOf_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus_le (hσ := hσ)
       (hσc := hσc) hxd hφ hd hmin horb hJ)
     hE hσn hw K c
+
+include hJs hJV hJtame hφ hd hmin hrep hw in
+/-- **Taubes's count vanishes in nonpositive period.** Under the hypotheses of
+`TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta`,
+the weighted count of the configurations of embedded `J`-holomorphic curves in the class `χ c`
+vanishes for every nonzero class `c ∈ H₁(Y_φ; ℤ)` of integral time period
+(`TauCeti.SmoothMappingTorus.intTimePeriodHom`) at most `0`: the orbit zeta function is `1` plus
+classes of period at least `1`. -/
+theorem configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_zero_of_nonpos
+    [CompactSpace M] (hE : Module.finrank ℝ E = 2) (hσc : σ.IsClosed) (hσn : σ.IsNondegenerate)
+    {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
+    (hc : intTimePeriodHom φ c ≤ 0) (hc₀ : c ≠ 0) :
+    configurationCount Disjoint (embeddedCurveClass J) w
+      {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom φ c) = 0 := by
+  classical
+  have h :=
+    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta
+      hJs hJV hJtame hxd hφ hd hmin hrep hw hE hσc hσn ℚ c
+  -- Every closed orbit has period at least `1`, and `c` has period less than `1`.
+  have hmem := mem_periodFiltration.1 (orbitZeta_sub_one_mem_periodFiltration (K := ℚ)
+    (N := timePeriodHom φ) (γ := fun i ↦ closedOrbitHomologyClass (hxd i)) one_pos
+    (fun i ↦ by simpa using Nat.one_le_iff_ne_zero.2 (hd i).ne')
+    fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+      fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))) c
+    (by rw [← intCast_intTimePeriodHom]; exact_mod_cast hc.trans_lt one_pos)
+  rw [coeff_sub, coeff_one] at hmem
+  simp only [hc₀, ↓reduceIte, sub_zero] at hmem
+  exact_mod_cast h.trans hmem
 
 end Count
 

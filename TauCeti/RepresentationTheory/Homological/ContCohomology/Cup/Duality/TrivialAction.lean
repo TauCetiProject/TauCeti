@@ -123,8 +123,8 @@ theorem dualityMap0_injective_of_smul_eq_self [Finite A]
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext (by_contra fun hne ↦ ?_)
   obtain ⟨f, hf⟩ := exists_distribMulActionHom_apply_ne_zero hN e hA hAtriv hne
   have hfx : explicitCoeff0 G A f x = 0 := h₀ <| AddMonoidHom.ext fun b ↦ by
-    rw [dualityMap0_explicitCoeff0, hx, map_zero, AddMonoidHom.zero_apply,
-      AddMonoidHom.zero_apply]
+    rw [dualityMap0_explicitCoeff0, hx, map_zero, zero_apply,
+      zero_apply]
   exact hf (by simpa using congrArg Subtype.val hfx)
 
 end Separation

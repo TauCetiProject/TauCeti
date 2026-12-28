@@ -300,6 +300,15 @@ theorem mextDerivWithin_sub (hs : UniqueMDiffWithinAt I s x)
   rw [sub_eq_add_neg, mextDerivWithin_add hs hφ (by simpa using hη.neg),
     mextDerivWithin_neg hs, sub_eq_add_neg]
 
+/-- The exterior derivative is subtractive on forms whose coordinate expressions in the chart at
+the point are differentiable within `range I` there. -/
+theorem mextDeriv_sub
+    (hφ : DifferentiableWithinAt ℝ (φ.inChartAt x) (range I) (extChartAt I x x))
+    (hη : DifferentiableWithinAt ℝ (η.inChartAt x) (range I) (extChartAt I x x)) :
+    mextDeriv (φ - η) x = mextDeriv φ x - mextDeriv η x := by
+  simp only [← mextDerivWithin_univ]
+  exact mextDerivWithin_sub (uniqueMDiffWithinAt_univ I) (by simpa using hφ) (by simpa using hη)
+
 /-- Swapping two tangent vectors negates the exterior derivative of a one-form. -/
 theorem mextDeriv_apply_swap (φ : RoughForm I M F 1) (x : M) (v w : TangentSpace I x) :
     mextDeriv φ x ![v, w] = -mextDeriv φ x ![w, v] :=
@@ -500,11 +509,8 @@ theorem mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq {f g : M → F} {x : M}
   exact sub_eq_zero.mpr h
 
 /-- The exterior derivative of the `0`-form of the zero function vanishes. -/
-@[simp]
 theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M → F)) = 0 := by
-  funext x
-  ext v
-  simp [mextDeriv_ofFunction]
+  simp
 
 /-- The exterior derivative of a function which is constant near a point vanishes there. -/
 theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}

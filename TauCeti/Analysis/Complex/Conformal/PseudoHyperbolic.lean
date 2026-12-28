@@ -17,14 +17,17 @@ proves that the denominator is nonzero on the open unit disc — hence of positi
 (`TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one`), a positivity side condition
 used when manipulating inequalities involving that denominator — that the hyperbolic defect
 `1 - ‖z‖ ^ 2` is positive there (`TauCeti.one_sub_sq_norm_pos_of_norm_lt_one`) and equals
-`1 - z * conj z` (`TauCeti.one_sub_mul_conj_eq_ofReal`), that `z ↦ z * g z` maps the disc into
+`1 - z * conj z` (`TauCeti.one_sub_mul_conj_eq_ofReal`), that the Moebius map
+`z ↦ (z - w) / (1 - conj w * z)` moves `z` by at most `‖z‖ (1 + ‖w‖)` away from its value at `0`
+(`TauCeti.norm_div_one_sub_conj_mul_add_le`), that `z ↦ z * g z` maps the disc into
 itself when `g` maps it into the closed disc
 (`TauCeti.mapsTo_ball_id_mul_of_mapsTo_closedBall`), that the
 expression is symmetric, that it is strictly less than one for two points of the unit disc —
 hence lies in `Ioo (-1) 1`
 (`TauCeti.pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one`), the interval on which `Real.artanh` is a
 bijection onto `ℝ` — and that it is jointly continuous there
-(`TauCeti.continuousOn_pseudoHyperbolicExpr`).
+(`TauCeti.continuousOn_pseudoHyperbolicExpr`), as it is wherever the denominator does not vanish
+(`TauCeti.continuousAt_pseudoHyperbolicExpr_of_den_ne_zero`).
 The Poincaré defect identity `TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub` compares the
 numerator and the denominator, and yields
 `TauCeti.norm_sub_eq_of_pseudoHyperbolicExpr_eq`: between points of prescribed norms, the
@@ -191,6 +194,32 @@ lemma norm_one_sub_conj_mul_self_of_norm_le_one {w : ℂ} (hw : ‖w‖ ≤ 1) :
   rw [Complex.conj_mul']
   exact_mod_cast Complex.norm_of_nonneg (sub_nonneg.2 (pow_le_one₀ (norm_nonneg w) hw))
 
+/-- The Moebius map `z ↦ (z - w) / (1 - conj w * z)` of a point `w` of the closed unit disc
+moves a point `z` of the closed unit disc by at most `‖z‖ (1 + ‖w‖)` away from its value `-w`
+at `0`. -/
+lemma norm_div_one_sub_conj_mul_add_le {z w : ℂ} (hz : ‖z‖ ≤ 1) (hw : ‖w‖ ≤ 1) :
+    ‖(z - w) / (1 - (starRingEnd ℂ) w * z) + w‖ ≤ ‖z‖ * (1 + ‖w‖) := by
+  by_cases hD0 : 1 - (starRingEnd ℂ) w * z = 0
+  · -- then `conj w * z = 1`, which forces `‖w‖ = ‖z‖ = 1`
+    have h1 := congrArg norm (sub_eq_zero.1 hD0)
+    rw [norm_one, norm_mul, RCLike.norm_conj] at h1
+    rw [hD0, div_zero, zero_add]
+    nlinarith [norm_nonneg w, norm_nonneg z]
+  -- the denominator has norm at least `1 - ‖w‖ ‖z‖ ≥ 1 - ‖w‖`
+  have hD : 1 - ‖w‖ ≤ ‖1 - (starRingEnd ℂ) w * z‖ := by
+    have h := norm_sub_norm_le (1 : ℂ) ((starRingEnd ℂ) w * z)
+    rw [norm_one, norm_mul, RCLike.norm_conj] at h
+    nlinarith [norm_nonneg w, norm_nonneg z]
+  have heq : (z - w) / (1 - (starRingEnd ℂ) w * z) + w =
+      z * (1 - w * conj w) / (1 - (starRingEnd ℂ) w * z) := by
+    rw [div_add' _ _ _ hD0]
+    ring
+  rw [heq, one_sub_mul_conj_eq_ofReal, norm_div, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (sub_nonneg.2 (pow_le_one₀ (norm_nonneg w) hw)),
+    div_le_iff₀ (norm_pos_iff.2 hD0)]
+  calc ‖z‖ * (1 - ‖w‖ ^ 2) = ‖z‖ * (1 + ‖w‖) * (1 - ‖w‖) := by ring
+    _ ≤ ‖z‖ * (1 + ‖w‖) * ‖1 - (starRingEnd ℂ) w * z‖ := by gcongr
+
 /-- For `z` in the closed unit disc and `w` in the open unit disc, zero pseudo-hyperbolic
 expression characterizes equality. -/
 lemma pseudoHyperbolicExpr_eq_zero_iff_of_norm_le_one_of_norm_lt_one {z w : ℂ}
@@ -236,6 +265,13 @@ theorem one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero {z w : ℂ}
   have hD : D ≠ 0 := norm_ne_zero_iff.2 hd
   field_simp
   linear_combination hid
+
+/-- If `z` lies on the unit circle and `w ≠ z`, then the pseudo-hyperbolic expression of `z` and
+`w` is `1`. The point `w` need not lie in the closed unit disc. -/
+lemma pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne {z w : ℂ} (hz : ‖z‖ = 1) (hzw : z ≠ w) :
+    pseudoHyperbolicExpr z w = 1 := by
+  rw [pseudoHyperbolicExpr_eq_norm_div_norm, norm_one_sub_conj_mul_comm, norm_one_sub_conj_mul hz,
+    norm_sub_rev, div_self (norm_ne_zero_iff.2 (sub_ne_zero.2 hzw.symm))]
 
 /-- **Equal norms plus equal pseudo-hyperbolic expression force equal distance.** For four points
 of the open unit disc with `‖z'‖ = ‖z‖` and `‖w'‖ = ‖w‖`, the pseudo-hyperbolic expression
@@ -302,13 +338,21 @@ lemma pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one {z w : ℂ} (hz : ‖z‖ < 1)
   ⟨neg_one_lt_zero.trans_le (pseudoHyperbolicExpr_nonneg z w),
     pseudoHyperbolicExpr_lt_one_of_norm_lt_one hz hw⟩
 
+/-- The pseudo-hyperbolic expression is jointly continuous at every pair of points of `ℂ` at which
+its Moebius denominator does not vanish. -/
+lemma continuousAt_pseudoHyperbolicExpr_of_den_ne_zero {z w : ℂ}
+    (hd : 1 - (starRingEnd ℂ) w * z ≠ 0) :
+    ContinuousAt (fun p : ℂ × ℂ ↦ pseudoHyperbolicExpr p.1 p.2) (z, w) := by
+  simp only [pseudoHyperbolicExpr_def]
+  refine (ContinuousAt.div (by fun_prop) (by fun_prop) ?_).norm
+  exact hd
+
 /-- The pseudo-hyperbolic expression is continuous on the product of two copies of the open
 unit disc, where its Moebius denominator does not vanish. -/
 lemma continuousOn_pseudoHyperbolicExpr :
     ContinuousOn (fun p : ℂ × ℂ ↦ pseudoHyperbolicExpr p.1 p.2)
-      (ball (0 : ℂ) 1 ×ˢ ball (0 : ℂ) 1) := by
-  refine ContinuousOn.congr ?_ fun p _ ↦ pseudoHyperbolicExpr_def p.1 p.2
-  refine (ContinuousOn.div (by fun_prop) (by fun_prop) ?_).norm
-  exact fun p hp ↦ one_sub_conj_mul_ne_zero_of_mem_ball hp.1 hp.2
+      (ball (0 : ℂ) 1 ×ˢ ball (0 : ℂ) 1) := fun _ hp ↦
+  (continuousAt_pseudoHyperbolicExpr_of_den_ne_zero
+    (one_sub_conj_mul_ne_zero_of_mem_ball hp.1 hp.2)).continuousWithinAt
 
 end TauCeti

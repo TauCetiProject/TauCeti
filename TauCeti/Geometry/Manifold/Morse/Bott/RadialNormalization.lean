@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Geometry.Manifold.Morse.Bott.DiscBundle
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -89,20 +90,13 @@ private theorem sq_sqrt_div_mul {p q : ℝ} (hpq : p ≤ q) (hq : q ≤ 0) : √
   · rw [Real.sq_sqrt (div_nonneg_of_nonpos hq hp.le), div_mul_cancel₀ _ hp.ne]
   · rw [le_antisymm hq hpq, mul_zero]
 
-/-- For `p ≤ q ≤ 0` the radial factor `√(q / p)` is at most `1`. -/
-private theorem sqrt_div_le_one {p q : ℝ} (hpq : p ≤ q) (hq : q ≤ 0) : √(q / p) ≤ 1 := by
-  refine Real.sqrt_le_one.2 ?_
-  rcases (hpq.trans hq).lt_or_eq with hp | rfl
-  · exact (div_le_one_of_neg hp).2 hpq
-  · simp
-
 /-- For `p ≤ q ≤ 0` and `t ∈ [0, 1]`, the interpolated factor `σ = 1 - t + t √(q / p)` lies in
 `[√(q / p), 1]`, hence `σ² p` lies between `p` and `q`. -/
 private theorem radialFactor_bounds {p q t : ℝ} (hpq : p ≤ q) (hq : q ≤ 0) (ht : t ∈ Icc 0 1) :
     0 ≤ 1 - t + t * √(q / p) ∧ 1 - t + t * √(q / p) ≤ 1 ∧
       (1 - t + t * √(q / p)) ^ 2 * p ≤ q ∧ p ≤ (1 - t + t * √(q / p)) ^ 2 * p := by
   have hr0 := Real.sqrt_nonneg (q / p)
-  have hr1 := sqrt_div_le_one hpq hq
+  have hr1 := Real.sqrt_div_le_one_of_nonpos_of_le (hpq.trans hq) hpq
   have hrq := sq_sqrt_div_mul hpq hq
   obtain ⟨ht0, ht1⟩ := ht
   have hσr : √(q / p) ≤ 1 - t + t * √(q / p) := by nlinarith

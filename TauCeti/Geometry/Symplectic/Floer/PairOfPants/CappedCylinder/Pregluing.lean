@@ -63,16 +63,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {Hb : ThricePuncturedSphere.Puncture → ℝ → V → ℝ} {L : ℝ}
   {Jm : ℝ → V → V →L[ℝ] V} {J : ℝ × ℝ → V → V →L[ℝ] V} {x : ℝ → V} {u v : ℝ × ℝ → V}
 
-omit [FiniteDimensional ℝ V] in
-/-- For large `-s`, the capped data on the cylinder are the cylindrical data `(J_∞, 0, H_∞)`. -/
-private theorem eventually_cappedCylinderComponent_eq (hHb : Periodic (Hb inf) 1) (hL : 2 ≤ L)
-    (hJm : ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t) :
-    ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t ∧ cappedCylinderComponent Hb L 1 (s, t) = 0 ∧
-      cappedCylinderComponent Hb L Complex.I (s, t) = Hb inf t := by
-  filter_upwards [hJm, eventually_le_atBot (-3)] with s hs hs₃ t
-  refine ⟨hs t, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
-    simp [cappedCylinderComponent_of_le_neg_three hHb hL (z := (s, t)) hs₃]
-
 /-- **Uniformly bounded right inverses along a Floer cylinder glued to the output end of the
 capped pair of pants.** Let `u` be a `C¹` map of the cylinder converging in `C¹` to a one-periodic
 orbit `x` of `H_∞` at `+∞`, with the datum `H_∞(t) dt` and endomorphisms `J_∞(t)`, and `v` a `C¹`

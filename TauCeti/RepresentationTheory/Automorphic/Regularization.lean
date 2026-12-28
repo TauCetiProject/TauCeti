@@ -372,6 +372,23 @@ theorem eq_regularizedSum {g : StrongDual ℝ E → F} (hg : Continuous g)
     g = h.regularizedSum μ :=
   (h.exists_extension μ).choose_spec.2.2.1 g hg he
 
+/-- Changing the measure on the relative space scales the regularized family
+by the same factor as the coroot lattice covolumes, even on the walls. -/
+theorem regularizedSum_eq_addHaarScalarFactor_smul (ν μ : Measure V)
+    [ν.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts ν] [μ.IsAddHaarMeasure]
+    (x : StrongDual ℝ E) :
+    h.regularizedSum ν x =
+      ((ν.addHaarScalarFactor μ : ℝ) : ℂ) • h.regularizedSum μ x := by
+  symm
+  refine congrFun (h.eq_regularizedSum ν
+    ((h.contDiff_regularizedSum μ).continuous.const_smul _) ?_) x
+  intro y hy
+  rw [Pi.smul_apply, h.regularizedSum_eq μ y hy, smul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [smul_smul, Basis.arthurTheta_def, Basis.arthurTheta_def,
+    Measure.addHaarScalarFactor_eq_mul ν μ (b p).addHaar]
+  simp [mul_div_assoc]
+
 /-- Limit of the original quotients through regular parameters, in particular at zero. -/
 theorem tendsto_sum (x : StrongDual ℝ E) :
     Tendsto (fun y : StrongDual ℝ E ↦
@@ -388,6 +405,40 @@ theorem regularizedSum_zero_eq_sum_iteratedDeriv {y : StrongDual ℝ E}
       ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ •
         iteratedDeriv (finrank ℝ V) (fun t : ℝ ↦ c p (t • y)) 0 :=
   (h.exists_extension μ).choose_spec.2.2.2 y hy
+
+/-- In positive relative rank the values at zero, weighted by inverse denominators
+in a regular direction, cancel. These values may differ between components of the
+chamber adjacency graph. -/
+theorem sum_inv_arthurTheta_smul_apply_zero (hV : V ≠ ⊥) {y : StrongDual ℝ E}
+    (hy : ∀ p i, y (b p i) ≠ 0) :
+    ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ • c p 0 = 0 := by
+  cases isEmpty_or_nonempty P with
+  | inl => simp
+  | inr hn =>
+    obtain ⟨p⟩ := hn
+    have := (b p).finiteDimensional_of_finite
+    have hn : finrank ℝ V ≠ 0 := mt Submodule.finrank_eq_zero.mp hV
+    let g := h.regularizedSum μ
+    have hg := (h.contDiff_regularizedSum μ).continuous
+    have he : (fun t : ℝ ↦ ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ •
+        c p (t • y)) = fun t : ℝ ↦ (t : ℂ) ^ finrank ℝ V • g (t • y) := by
+      refine Continuous.ext_on (dense_compl_singleton (0 : ℝ))
+        (continuous_finsetSum _ fun p _ ↦ continuous_const.smul
+          ((h.smooth p).continuous.comp (continuous_id.smul continuous_const)))
+        ((Complex.continuous_ofReal.pow _).smul (hg.comp (continuous_id.smul continuous_const))) ?_
+      intro t ht
+      have ht' : t ≠ 0 := ht
+      have hr : V.imaginaryRestriction (t • y : StrongDual ℝ E) =
+          (t : ℂ) • V.imaginaryRestriction y := by
+        ext1 v
+        simp [mul_left_comm]
+      dsimp only [g]
+      rw [h.regularizedSum_eq μ _ (fun p i ↦ by simp [ht', hy]), hr, smul_sum]
+      refine sum_congr rfl fun p _ ↦ ?_
+      rw [Basis.arthurTheta_smul, smul_smul]
+      congr 1
+      field_simp [Complex.ofReal_ne_zero.mpr ht']
+    simpa [hn] using congrFun he 0
 
 /-- With no simple coroots only the total mass of the zero space remains. For one
 chamber and unit mass this recovers the member itself. -/

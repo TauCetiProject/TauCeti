@@ -31,6 +31,15 @@ This extends the formula for paths of graphs `{x + i A x}` over `ℝⁿ`
 (`Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum_of_souriau_eq_cayley`) to
 arbitrary paths of frames, which need not be transverse to `i ℝⁿ`.
 
+The frame `X t + i Y t` in which the crossing forms are read need not be the unitary frame `γ t`
+itself: any frame `X t + i Y t = γ t g t`, for invertible real matrices `g t`, with `X` and `Y`
+continuous, will do
+(`Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum_of_range_complexFrame_le`).
+Such a frame is again invertible and spans a Lagrangian, `Xᵀ Y = Yᵀ X`, because its Gram matrix
+`gᵀ g` is real, and the rotated charts below only see the Lagrangians it frames. This is the form
+in which the formula applies to a differentiable frame of a path of Lagrangian subspaces, whose
+unitary frames need not be differentiable.
+
 * **Rotated graph charts.** Rotating by a unit complex number `a - i b`, a unitary hence symplectic
   map, takes the frame `X + i Y` to `(a X + b Y) + i (a Y - b X)`. Where `a X + b Y` is invertible
   this frames the graph of the symmetric matrix `Ã = (a Y - b X) (a X + b Y)⁻¹`, and for `a ≠ 0` the
@@ -53,6 +62,8 @@ arbitrary paths of frames, which need not be transverse to `i ℝⁿ`.
 
 * `Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum`: the crossing form
   formula for a path of unitary frames with regular crossings.
+* `Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum_of_range_complexFrame_le`:
+  the same formula, read in any continuous frame of the same Lagrangians.
 
 ## References
 
@@ -265,20 +276,26 @@ private theorem coe_rotation (hab : a ^ 2 + b ^ 2 = 1) :
     (rotation (n := n) hab : Matrix n n ℂ) = (⟨a, -b⟩ : ℂ) • 1 :=
   (rfl)
 
-/-- The rotated frame `(a - i b) (X + i Y)` frames the graph of `rotatedGraph a b X Y`. -/
+/-- The rotated unitary frame `(a - i b) U` of the Lagrangian framed by `X + i Y = U g`, for an
+invertible real matrix `g`, frames the graph of `rotatedGraph a b X Y`. -/
 private theorem souriau_rotation_mul_eq_cayley (hab : a ^ 2 + b ^ 2 = 1) {U : unitaryGroup n ℂ}
-    (hU : (U : Matrix n n ℂ) = X.map (↑) + Complex.I • Y.map (↑)) (hXY : Xᵀ * Y = Yᵀ * X)
-    (hdet : IsUnit (a • X + b • Y).det) :
+    {g : Matrix n n ℝ} (hg : IsUnit g)
+    (hU : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map (↑) = (U : Matrix n n ℂ) * g.map (↑))
+    (hXY : Xᵀ * Y = Yᵀ * X) (hdet : IsUnit (a • X + b • Y).det) :
     (UnitaryGroup.souriau (rotation hab * U) : Matrix n n ℂ) =
       cayley ((rotatedGraph a b X Y).map (↑)) := by
-  refine UnitaryGroup.souriau_eq_cayley_of_coe_eq_mul (M := a • X + b • Y)
+  refine UnitaryGroup.souriau_eq_cayley_of_coe_eq_mul (M := (a • X + b • Y) * g⁻¹)
     (isHermitian_iff_isSymm.2 (isSymm_rotatedGraph a b hXY)) ?_
   have hmap : (rotatedGraph a b X Y).map ((↑) : ℝ → ℂ) * (a • X + b • Y).map (↑) =
       (a • Y - b • X).map (↑) := by
     rw [← rotatedGraph_mul hdet]
     exact (map_ofReal_mul _ _).symm
-  rw [Submonoid.coe_mul, coe_rotation, hU, Matrix.add_mul, Matrix.one_mul,
-    Matrix.smul_mul Complex.I, hmap]
+  have hU' : (U : Matrix n n ℂ) = (X.map (↑) + Complex.I • Y.map (↑)) * g⁻¹.map (↑) := by
+    rw [hU, Matrix.mul_assoc, ← map_ofReal_mul, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hg),
+      map_ofReal_one, Matrix.mul_one]
+  rw [Submonoid.coe_mul, coe_rotation, hU', map_ofReal_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+  congr 1
+  rw [Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul Complex.I, hmap]
   ext i j
   apply Complex.ext
   · simp
@@ -328,16 +345,34 @@ private theorem continuousOn_of_coe_eq {U V : unitaryGroup n ℂ} (γ : Path U V
   · ext i j
     simp [hext t ht]
 
-/-- Along a path of unitary frames `X t + i Y t`, each frame is unitary, and so spans a Lagrangian:
-`(X t)ᵀ Y t = (Y t)ᵀ X t`. -/
-private theorem mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq {U V : unitaryGroup n ℂ}
+/-- A frame `X + i Y = U g` of the Lagrangian `U ℝⁿ`, for a unitary `U` and an invertible real
+matrix `g`, is invertible and spans a Lagrangian: `Xᵀ Y = Yᵀ X`, since its Gram matrix
+`(U g)ᴴ (U g) = gᵀ g` is real. -/
+private theorem det_ne_zero_and_transpose_mul_eq_of_eq_mul {U : unitaryGroup n ℂ}
+    {g : Matrix n n ℝ} (hg : IsUnit g)
+    (hU : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ) = (U : Matrix n n ℂ) * g.map (↑)) :
+    (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)).det ≠ 0 ∧ Xᵀ * Y = Yᵀ * X := by
+  refine ⟨?_, transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq (N := gᵀ * g) ?_⟩
+  · rw [hU, det_mul, det_map_ofReal]
+    exact mul_ne_zero (UnitaryGroup.det_isUnit U).ne_zero
+      (Complex.ofReal_ne_zero.2 ((isUnit_iff_isUnit_det _).1 hg).ne_zero)
+  · rw [hU, conjTranspose_mul, conjTranspose_map_ofReal, Matrix.mul_assoc,
+      ← Matrix.mul_assoc _ (U : Matrix n n ℂ), ← star_eq_conjTranspose,
+      mem_unitaryGroup_iff'.1 U.property, Matrix.one_mul, map_ofReal_mul, transpose_map]
+
+/-- Along a path `γ` of unitary frames with `X t + i Y t = γ t g t` for invertible real matrices
+`g t`, each frame `X t + i Y t` is invertible and spans a Lagrangian. -/
+private theorem det_ne_zero_and_transpose_mul_eq_of_exists_eq_mul {U V : unitaryGroup n ℂ}
     (γ : Path U V) {X Y : ℝ → Matrix n n ℝ}
-    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑)) {t : ℝ}
+    (hγ : ∀ t : I, ∃ g : Matrix n n ℝ, IsUnit g ∧
+      (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ) =
+        (γ t : Matrix n n ℂ) * g.map (↑))
+    {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) :
-    (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map (↑) ∈ unitaryGroup n ℂ ∧
+    ((X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ)).det ≠ 0 ∧
       (X t)ᵀ * Y t = (Y t)ᵀ * X t :=
-  have hU := hγ ⟨t, ht⟩ ▸ (γ ⟨t, ht⟩).property
-  ⟨hU, transpose_mul_eq_transpose_mul_of_mem_unitaryGroup hU⟩
+  have ⟨_, hg, hU⟩ := hγ ⟨t, ht⟩
+  det_ne_zero_and_transpose_mul_eq_of_eq_mul hg hU
 
 /-- **Normalizing a rotation.** If `X + s Y` is invertible, so is `a X + b Y` for the unit vector
 `(a, b)` proportional to `(1, s)`, which has `a ≠ 0`. -/
@@ -357,18 +392,20 @@ rotation `a - i b` makes all the frames `X t + i Y t` graphs over `ℝⁿ`: by
 one for each `s`, cover `[0, 1]`. -/
 private theorem exists_monotone_forall_isUnit_det {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y : ℝ → Matrix n n ℝ}
-    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑)) :
+    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
+    (hγ : ∀ t : I, ∃ g : Matrix n n ℝ, IsUnit g ∧
+      (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ) =
+        (γ t : Matrix n n ℂ) * g.map (↑)) :
     ∃ τ : ℕ → I, τ 0 = 0 ∧ Monotone τ ∧ (∃ N, ∀ m ≥ N, τ m = 1) ∧
       ∀ m, ∃ a b : ℝ, a ^ 2 + b ^ 2 = 1 ∧ a ≠ 0 ∧
         ∀ t ∈ Icc (τ m : ℝ) (τ (m + 1)), IsUnit (a • X t + b • Y t).det := by
-  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
   have hXI : Continuous fun t : I ↦ X t := hX.comp_continuous continuous_subtypeVal Subtype.prop
   have hYI : Continuous fun t : I ↦ Y t := hY.comp_continuous continuous_subtypeVal Subtype.prop
   obtain ⟨τ, hτ0, hτ, hN, hτc⟩ := exists_monotone_Icc_subset_open_cover_unitInterval
     (c := fun s : ℝ ↦ {t : I | (X t + s • Y t).det ≠ 0})
     (fun s ↦ isOpen_ne_fun (hXI.add (hYI.const_smul s)).matrix_det continuous_const)
-    fun t _ ↦ mem_iUnion.2 (exists_det_add_smul_ne_zero (UnitaryGroup.det_isUnit
-      ⟨_, (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ t.property).1⟩).ne_zero)
+    fun t _ ↦ mem_iUnion.2 (exists_det_add_smul_ne_zero
+      (det_ne_zero_and_transpose_mul_eq_of_exists_eq_mul γ hγ t.property).1)
   refine ⟨τ, hτ0, hτ, hN, fun m ↦ ?_⟩
   obtain ⟨s, hs⟩ := hτc m
   obtain ⟨a, b, hab, ha, hunit⟩ := exists_sq_add_sq_eq_one_isUnit_det (n := n) s
@@ -381,7 +418,10 @@ namespace UnitaryGroup
 /-- The crossings of a path of unitary frames with regular crossings are finite in number. -/
 private theorem finite_setOf_det_eq_zero {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
-    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
+    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
+    (hγ : ∀ t : I, ∃ g : Matrix n n ℝ, IsUnit g ∧
+      (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ) =
+        (γ t : Matrix n n ℂ) * g.map (↑))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -389,9 +429,8 @@ private theorem finite_setOf_det_eq_zero {U V : unitaryGroup n ℂ} (γ : Path U
       ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm (realSubspace n)
         (complexFrame (X t) (Y t)) (complexFrame (X' t) (Y' t))).Nondegenerate) :
     {t ∈ Icc (0 : ℝ) 1 | (Y t).det = 0}.Finite := by
-  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
   have hXY (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : (X t)ᵀ * Y t = (Y t)ᵀ * X t :=
-    (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht).2
+    (det_ne_zero_and_transpose_mul_eq_of_exists_eq_mul γ hγ ht).2
   -- The crossings form a closed, hence compact, subset of `[0, 1]` without accumulation points.
   have hclosed : IsClosed {t ∈ Icc (0 : ℝ) 1 | (Y t).det = 0} :=
     (continuous_id.matrix_det.comp_continuousOn hY).preimage_isClosed_of_isClosed isClosed_Icc
@@ -401,8 +440,8 @@ private theorem finite_setOf_det_eq_zero {U V : unitaryGroup n ℂ} (γ : Path U
   rw [Filter.inf_principal_eq_bot]
   -- In a rotated chart around `t₀` the crossings are those of the path of graphs, which are
   -- isolated since they are regular.
-  obtain ⟨s, hs⟩ := exists_det_add_smul_ne_zero (UnitaryGroup.det_isUnit
-    ⟨_, (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht₀.1).1⟩).ne_zero
+  obtain ⟨s, hs⟩ := exists_det_add_smul_ne_zero
+    (det_ne_zero_and_transpose_mul_eq_of_exists_eq_mul γ hγ ht₀.1).1
   obtain ⟨a, b, hab, ha, hunit⟩ := exists_sq_add_sq_eq_one_isUnit_det (n := n) s
   have hunit₀ := hunit _ _ hs
   have hball : ∀ᶠ t in 𝓝 t₀, t ∈ Icc (0 : ℝ) 1 → IsUnit (a • X t + b • Y t).det := by
@@ -433,7 +472,10 @@ invertible, the crossing form formula follows from the formula for pairs of path
 applied to the rotated path and the rotated `ℝⁿ`. -/
 private theorem maslovIndex_eq_frameSig_of_isUnit_det {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
-    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
+    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
+    (hγ : ∀ t : I, ∃ g : Matrix n n ℝ, IsUnit g ∧
+      (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ) =
+        (γ t : Matrix n n ℂ) * g.map (↑))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -445,9 +487,8 @@ private theorem maslovIndex_eq_frameSig_of_isUnit_det {U V : unitaryGroup n ℂ}
     maslovIndex γ =
       ((frameSig (X 0) (Y 0) (X' 0) (Y' 0) + frameSig (X 1) (Y 1) (X' 1) (Y' 1) : ℤ) : ℝ) / 2 +
         ((∑ᶠ t ∈ Ioo (0 : ℝ) 1, frameSig (X t) (Y t) (X' t) (Y' t) : ℤ) : ℝ) := by
-  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
   have hXY (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : (X t)ᵀ * Y t = (Y t)ᵀ * X t :=
-    (mem_unitaryGroup_and_transpose_mul_eq_of_coe_eq γ hγ ht).2
+    (det_ne_zero_and_transpose_mul_eq_of_exists_eq_mul γ hγ ht).2
   set A : ℝ → Matrix n n ℝ := fun t ↦ rotatedGraph a b (X t) (Y t)
   set B : Matrix n n ℝ := (-(b / a)) • 1
   set C : ℝ → Matrix n n ℝ := fun t ↦ rotatedGraphVelocity a b (X t) (Y t) (X' t) (Y' t)
@@ -457,8 +498,8 @@ private theorem maslovIndex_eq_frameSig_of_isUnit_det {U V : unitaryGroup n ℂ}
   let Ψ := Path.refl (rotation (n := n) hab)
   have hγA (t : I) : (souriau ((Ψ.mul γ) t) : Matrix n n ℂ) = cayley ((A t).map (↑)) := by
     rw [Path.mul_apply, Path.refl_apply]
-    exact souriau_rotation_mul_eq_cayley hab (hγ t) (hXY t t.property)
-      (hchart t t.property)
+    obtain ⟨g, hg, hU⟩ := hγ t
+    exact souriau_rotation_mul_eq_cayley hab hg hU (hXY t t.property) (hchart t t.property)
   have hδB (t : I) : (souriau ((Ψ.mul (Path.refl 1)) t) : Matrix n n ℂ) = cayley (B.map (↑)) := by
     rw [Path.mul_apply, Path.refl_apply, Path.refl_apply, mul_one]
     exact souriau_rotation_eq_cayley hab ha
@@ -494,7 +535,10 @@ private theorem maslovIndex_eq_frameSig_of_isUnit_det {U V : unitaryGroup n ℂ}
 crossing form formula, with the crossings of `γ` in `[p, q]`. -/
 private theorem maslovIndex_subpath_eq_frameSig {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
-    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
+    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
+    (hγ : ∀ t : I, ∃ g : Matrix n n ℝ, IsUnit g ∧
+      (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ) =
+        (γ t : Matrix n n ℂ) * g.map (↑))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -517,9 +561,11 @@ private theorem maslovIndex_subpath_eq_frameSig {U V : unitaryGroup n ℂ} (γ :
     rw [one_mul] at h
     exact (h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ by
       simp only [hφ, id]; ring)).hasDerivWithinAt
+  have hφc : ContinuousOn φ (Icc 0 1) := by fun_prop
   have key := maslovIndex_eq_frameSig_of_isUnit_det (γ.subpath p q) (X := fun r ↦ X (φ r))
     (Y := fun r ↦ Y (φ r)) (X' := fun r ↦ (q - p : ℝ) • X' (φ r))
-    (Y' := fun r ↦ (q - p : ℝ) • Y' (φ r)) (fun r ↦ hγ (Icc.convexComb p q r))
+    (Y' := fun r ↦ (q - p : ℝ) • Y' (φ r)) (hX.comp hφc (hφI.mono_right hpqI))
+    (hY.comp hφc (hφI.mono_right hpqI)) (fun r ↦ hγ (Icc.convexComb p q r))
     (fun r hr h0 i j ↦ ?_) (fun r hr h0 ↦ ?_) hab ha fun r hr ↦ hchart _ (hφI hr)
   · simp only [frameSig_smul (sub_pos.2 hpq'), hφ, sub_zero, one_mul, zero_mul, add_zero,
       sub_self, zero_add] at key
@@ -580,7 +626,10 @@ into finitely many pieces, each inside one rotated chart, and the formulas on th
 since the crossings are finite in number. -/
 private theorem maslovIndex_eq_frameSig {U V : unitaryGroup n ℂ} (γ : Path U V)
     {X Y X' Y' : ℝ → Matrix n n ℝ}
-    (hγ : ∀ t : I, (γ t : Matrix n n ℂ) = (X t).map (↑) + Complex.I • (Y t).map (↑))
+    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
+    (hγ : ∀ t : I, ∃ g : Matrix n n ℝ, IsUnit g ∧
+      (X t).map ((↑) : ℝ → ℂ) + Complex.I • (Y t).map ((↑) : ℝ → ℂ) =
+        (γ t : Matrix n n ℂ) * g.map (↑))
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
       HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
         HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
@@ -592,13 +641,13 @@ private theorem maslovIndex_eq_frameSig {U V : unitaryGroup n ℂ} (γ : Path U 
         ((∑ᶠ t ∈ Ioo (0 : ℝ) 1, frameSig (X t) (Y t) (X' t) (Y' t) : ℤ) : ℝ) := by
   set F : ℝ → ℤ := fun t ↦ frameSig (X t) (Y t) (X' t) (Y' t)
   have hfin : (Icc (0 : ℝ) 1 ∩ Function.support F).Finite :=
-    (finite_setOf_det_eq_zero γ hγ hd hreg).subset fun t ⟨ht, hFt⟩ ↦
+    (finite_setOf_det_eq_zero γ hX hY hγ hd hreg).subset fun t ⟨ht, hFt⟩ ↦
       ⟨ht, by_contra fun h ↦ hFt (frameSig_eq_zero h)⟩
   -- Cut `[0, 1]` into pieces, each inside one rotated chart.
-  obtain ⟨τ, hτ0, hτ, ⟨N, hN⟩, hchart⟩ := exists_monotone_forall_isUnit_det γ hγ
+  obtain ⟨τ, hτ0, hτ, ⟨N, hN⟩, hchart⟩ := exists_monotone_forall_isUnit_det γ hX hY hγ
   refine maslovIndex_eq_of_monotone γ hfin hτ0 hτ (hN N le_rfl) fun k hlt ↦ ?_
   obtain ⟨a, b, hab, ha, hunit⟩ := hchart k
-  exact maslovIndex_subpath_eq_frameSig γ hγ hd hreg hlt hab ha hunit
+  exact maslovIndex_subpath_eq_frameSig γ hX hY hγ hd hreg hlt hab ha hunit
 
 /-- **The crossing form formula for the Maslov index of a path of unitary frames.** Let `γ` be a
 path of unitary frames `γ t = X t + i Y t`, with `X t` and `Y t` real matrices, of the Lagrangians
@@ -634,7 +683,49 @@ theorem maslovIndex_eq_lagrangianCrossingForm_add_finsum {U V : unitaryGroup n �
           sigNeg ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
             (realSubspace n) (complexFrame (X t) (Y t)) (complexFrame (X' t) (Y' t)))) : ℤ) :
         ℝ) := by
-  simpa only [frameSig] using maslovIndex_eq_frameSig γ hγ hd hreg
+  obtain ⟨hX, hY⟩ := continuousOn_of_coe_eq γ hγ
+  simpa only [frameSig] using maslovIndex_eq_frameSig γ hX hY
+    (fun t ↦ ⟨1, isUnit_one, by rw [hγ t, map_ofReal_one, Matrix.mul_one]⟩) hd hreg
+
+/-- **The crossing form formula for frames that need not be unitary.** Let `γ` be a path of
+unitary frames of the Lagrangians `Λ t = γ t ℝⁿ`, and `X t + i Y t`, with `X t` and `Y t` real
+matrices continuous on `[0, 1]`, a second frame of the same Lagrangians: the real-linear map
+`u ↦ X t u + i Y t u` is injective with image in `Λ t`, hence onto `Λ t` by dimension. If at each
+crossing, where `Y t` is singular, `X` and `Y` have entrywise derivatives `X' t` and `Y' t` within
+`[0, 1]` and the crossing form `u ↦ Im ⟪X t u + i Y t u, X' t u + i Y' t u⟫` is nondegenerate, then
+the Maslov index of `γ` is the sum of the signatures of these crossing forms, the crossings at the
+endpoints counting one half. Unlike
+`Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum`, the frames `X t + i Y t`
+need not be unitary, so they can be read off any differentiable frame of the path. -/
+theorem maslovIndex_eq_lagrangianCrossingForm_add_finsum_of_range_complexFrame_le
+    {U V : unitaryGroup n ℂ} (γ : Path U V) {X Y X' Y' : ℝ → Matrix n n ℝ}
+    (hX : ContinuousOn X (Icc 0 1)) (hY : ContinuousOn Y (Icc 0 1))
+    (hinj : ∀ t : I, Function.Injective (complexFrame (X t) (Y t)))
+    (hγ : ∀ t : I, LinearMap.range (complexFrame (X t) (Y t)) ≤ (γ t : Matrix n n ℂ).realImage)
+    (hd : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 → ∀ i j,
+      HasDerivWithinAt (fun r ↦ X r i j) (X' t i j) (Icc 0 1) t ∧
+        HasDerivWithinAt (fun r ↦ Y r i j) (Y' t i j) (Icc 0 1) t)
+    (hreg : ∀ t ∈ Icc (0 : ℝ) 1, (Y t).det = 0 →
+      ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm (realSubspace n)
+        (complexFrame (X t) (Y t)) (complexFrame (X' t) (Y' t))).Nondegenerate) :
+    maslovIndex γ =
+      (((sigPos ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
+            (realSubspace n) (complexFrame (X 0) (Y 0)) (complexFrame (X' 0) (Y' 0))) : ℤ) -
+          sigNeg ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
+            (realSubspace n) (complexFrame (X 0) (Y 0)) (complexFrame (X' 0) (Y' 0))) +
+        ((sigPos ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
+            (realSubspace n) (complexFrame (X 1) (Y 1)) (complexFrame (X' 1) (Y' 1))) : ℤ) -
+          sigNeg ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
+            (realSubspace n) (complexFrame (X 1) (Y 1)) (complexFrame (X' 1) (Y' 1)))) : ℤ) :
+          ℝ) / 2 +
+      ((∑ᶠ t ∈ Ioo (0 : ℝ) 1,
+        ((sigPos ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
+            (realSubspace n) (complexFrame (X t) (Y t)) (complexFrame (X' t) (Y' t))) : ℤ) -
+          sigNeg ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm
+            (realSubspace n) (complexFrame (X t) (Y t)) (complexFrame (X' t) (Y' t)))) : ℤ) :
+        ℝ) := by
+  simpa only [frameSig] using maslovIndex_eq_frameSig γ hX hY
+    (fun t ↦ exists_isUnit_and_map_ofReal_add_I_smul_eq_mul (hinj t) (hγ t)) hd hreg
 
 end UnitaryGroup
 

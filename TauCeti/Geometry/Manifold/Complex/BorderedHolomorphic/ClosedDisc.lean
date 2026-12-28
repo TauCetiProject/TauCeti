@@ -153,14 +153,13 @@ theorem im_cayleyChart_pos_iff {z : 𝕔𝔻} : 0 < (cayleyChart ζ hζ z : ℂ)
   rw [im_cayleyChart_apply, div_pos_iff_of_pos_right (by positivity), sub_pos,
     sq_lt_one_iff₀ (norm_nonneg _)]
 
-/-- A point of the source of a Cayley chart has real image exactly when it lies on the unit
-circle. -/
-theorem im_cayleyChart_eq_zero_iff {z : 𝕔𝔻} (hz : z ∈ (cayleyChart ζ hζ).source) :
+/-- The image of a point under a Cayley chart is real exactly when the point lies on the unit
+circle. At `z = -ζ`, outside the source, the chart takes the value `0` and `‖z‖ = 1`, so both sides
+hold there too. -/
+theorem im_cayleyChart_eq_zero_iff {z : 𝕔𝔻} :
     (cayleyChart ζ hζ z : ℂ).im = 0 ↔ ‖(z : ℂ)‖ = 1 := by
-  rw [cayleyChart_source] at hz
-  have hz0 : ‖ζ + z‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 (add_ne_zero_of_ne_neg hz))
-  rw [im_cayleyChart_apply, div_eq_zero_iff, or_iff_left hz0, sub_eq_zero, eq_comm,
-    pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
+  have h : 0 ≤ (cayleyChart ζ hζ z : ℂ).im := (cayleyChart ζ hζ z).property
+  rw [← h.not_lt_iff_eq', im_cayleyChart_pos_iff, z.norm_le_one.not_lt_iff_eq]
 
 /-- The norm of a Cayley chart: `‖I (ζ - z) / (ζ + z)‖ = ‖ζ - z‖ / ‖ζ + z‖`. -/
 theorem norm_coe_cayleyChart_apply (z : 𝕔𝔻) :
@@ -196,6 +195,16 @@ def chartCenter (z : 𝕔𝔻) : ℂ :=
 /-- The defining formula of `chartCenter`. -/
 theorem chartCenter_def (z : 𝕔𝔻) : chartCenter z = if 0 ≤ (z : ℂ).re then 1 else -1 :=
   (rfl)
+
+/-- The preferred chart at the centre of the disc is centred at `1`. -/
+@[simp]
+theorem chartCenter_zero : chartCenter 0 = 1 := by
+  simp [chartCenter_def]
+
+/-- The preferred chart at the boundary point `-1` is centred at `-1`. -/
+@[simp]
+theorem chartCenter_neg_one : chartCenter (-1) = -1 := by
+  simp [chartCenter_def, coe_neg]
 
 /-- The center of the preferred chart lies on the unit circle. -/
 @[simp]
@@ -292,6 +301,18 @@ circle. -/
 theorem notMem_borderedInterior_iff {z : 𝕔𝔻} : z ∉ borderedInterior 𝕔𝔻 ↔ ‖(z : ℂ)‖ = 1 := by
   rw [mem_borderedInterior_iff, not_lt]
   exact ⟨fun h ↦ le_antisymm z.norm_le_one h, fun h ↦ h.ge⟩
+
+/-- The centre of the closed unit disc lies in its interior. -/
+theorem zero_mem_borderedInterior : (0 : 𝕔𝔻) ∈ borderedInterior 𝕔𝔻 := by
+  simp
+
+/-- The point `-1` of the closed unit disc lies on its boundary. -/
+theorem neg_one_notMem_borderedInterior : (-1 : 𝕔𝔻) ∉ borderedInterior 𝕔𝔻 :=
+  notMem_borderedInterior_iff.2 (by simp [coe_neg])
+
+/-- The centre and the boundary point `-1` of the closed unit disc are distinct. -/
+theorem zero_ne_neg_one : (0 : 𝕔𝔻) ≠ -1 := fun h ↦
+  neg_one_notMem_borderedInterior (h ▸ zero_mem_borderedInterior)
 
 /-- The complement of the interior of the closed unit disc is the unit circle. -/
 theorem compl_borderedInterior :

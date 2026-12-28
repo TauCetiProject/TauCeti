@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Stereographic.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # Native round-sphere connection in stereographic coordinates
@@ -86,7 +86,7 @@ theorem christoffelMap_eq {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ V)
     ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
       (𝓡 n) S
   rw [hLC.christoffelMap_apply_eq_christoffelSecondKind
-    b hs (by simp) u v, chartMetric_eq,
+    b (by simp) hs (by simp) u v, chartMetric_eq,
     christoffelSecondKind_metric_apply two_ne_zero]
   norm_num
 

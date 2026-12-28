@@ -30,7 +30,7 @@ def altBool (x : Bool) (n : ℕ) : Bool :=
 /-- Complementing the initial colour complements every term in the sequence. -/
 lemma altBool_not (x : Bool) (n : ℕ) : altBool (!x) n = !(altBool x n) := by
   rw [← altBool_succ]
-  rfl
+  exact (Function.iterate_succ_apply not n x).symm
 
 /-- The tail of the alternating sequence starts with the opposite colour. -/
 lemma altBool_succ_eq_altBool_not (x : Bool) (n : ℕ) : altBool x (n + 1) = altBool (!x) n :=

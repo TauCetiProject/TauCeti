@@ -310,16 +310,11 @@ theorem exists_cycleCellCocycle_differential_eq_of_loopChainToGroupAlgebra_eq_mu
     rw [loopChainToGroupAlgebra_differential, map_mul, hxt, ← mul_assoc,
       ← zero_mul (MonoidAlgebra.single t 1 - 1)] at h
     exact ha.mul_left_eq_zero.1 ((isRegular_single_sub_one_of_not_isOfFinOrder hinf).right h.symm)
-  · -- The truncation of a cycle `α` of augmentation zero is a left multiple `h (t - 1)`.
-    have hker : T α ∈ RingHom.ker (MonoidAlgebra.augmentation R (FundamentalGroup B b)) := by
-      rw [RingHom.mem_ker, augmentation_loopChainToGroupAlgebra, hεα]
-    rw [MonoidAlgebra.ker_augmentation_eq_span_of_closure_eq_top R
-      (s := {t}) (by rw [← Subgroup.zpowers_eq_closure, hgen]), Set.image_singleton,
-      Ideal.mem_span_singleton'] at hker
-    obtain ⟨h, hh⟩ := hker
-    obtain ⟨c, hc⟩ := loopZeroChainToGroupAlgebra_surjective (R := R) (x := b)
-      (h * ↑ha.unit⁻¹)
-    -- Subtracting `δ x`, for a zero chain `δ` lifting `h a⁻¹`, leaves a cycle with vanishing
+  · -- The truncation of a cycle `α` of augmentation zero is a left multiple `h a (t - 1)`.
+    obtain ⟨h, hh⟩ := MonoidAlgebra.exists_mul_mul_single_sub_one_eq_of_augmentation_eq_zero hgen
+      ha (y := T α) (by rw [augmentation_loopChainToGroupAlgebra, hεα])
+    obtain ⟨c, hc⟩ := loopZeroChainToGroupAlgebra_surjective (R := R) (x := b) h
+    -- Subtracting `δ x`, for a zero chain `δ` lifting `h`, leaves a cycle with vanishing
     -- truncation, hence a boundary.
     set δ := cubicalChainLof (MooreLoopSpace B b) R 0 c
     have hδ : cubicalChainDifferential (MooreLoopSpace B b) R δ = 0 :=
@@ -328,8 +323,7 @@ theorem exists_cycleCellCocycle_differential_eq_of_loopChainToGroupAlgebra_eq_mu
       (z := α - δ * x)
       (by rw [map_sub, hα, IsNonUnitalDGAlgebra.map_mul_eq_zero_of_map_eq_zero
         (loopChain_isDGAlgebra B b R).toIsNonUnitalDGAlgebra hδ hdx, sub_zero])
-      (by rw [map_sub, map_mul, loopChainToGroupAlgebra_lof_zero, hc, hxt, ← mul_assoc,
-        mul_assoc h, IsUnit.val_inv_mul, mul_one, hh, sub_self])
+      (by rw [map_sub, map_mul, loopChainToGroupAlgebra_lof_zero, hc, hxt, hh, sub_self])
     exact ⟨δ, w, hδ, by rw [hw, add_sub_cancel]⟩
 
 /-- **Brown's resolution of the ground ring over the chains on the loops of a circle.** Let `B` be

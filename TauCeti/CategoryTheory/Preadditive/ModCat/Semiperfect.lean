@@ -33,11 +33,12 @@ module `Hom(-, X)`, so this is a statement about the finitely generated projecti
   (`TauCeti.ModCat.isSemiperfectCategory_tfae`).
 
 For the second characterization, a finitely generated projective module is a retract of a finite
-sum of representables, hence of a finite biproduct of modules with local endomorphism rings, and
-such retracts are again finite biproducts of modules with local endomorphism rings
-(`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). For the third, a
-finitely generated module whose simple quotients have projective covers has a projective cover by
-a finite biproduct of modules with local endomorphism rings
+sum of representables. Over a semiperfect category each representable decomposes into modules
+with local endomorphism rings. By `TauCeti.exists_iso_biproduct_comp_of_retract`, the retract
+is a finite biproduct of terms from these decompositions. When the representables themselves
+have local endomorphism rings, the same theorem gives a finite sum of representables directly.
+For the third, a finitely generated module whose simple quotients have projective covers has
+a projective cover by a finite biproduct of modules with local endomorphism rings
 (`TauCeti.ModCat.exists_isEssentialEpi_biproduct_of_isCompactElement_top`). Applied to a
 representable module, which is projective and so is its own projective cover, this decomposes it
 as in the first characterization.
@@ -50,6 +51,8 @@ All modules take values in the morphism universe of `C`, the universe of Yoneda.
   every representable is a finite biproduct of projectives with local endomorphism rings.
 * `TauCeti.ModCat.isSemiperfectCategory_iff_isKrullSchmidt_proj`: `C` is semiperfect iff `proj C`
   is Krull-Schmidt.
+* `TauCeti.ModCat.proj_eq_isFiniteFree`: when every endomorphism ring of `C` is local, the finitely
+  generated projective modules are the finite sums of representables.
 * `TauCeti.ModCat.hasProjectiveCover_of_simple`: over a semiperfect category every simple module
   has a projective cover.
 * `TauCeti.ModCat.isSemiperfectCategory_tfae`: `C` is semiperfect iff every representable is a
@@ -101,12 +104,28 @@ theorem isSemiperfectCategory_iff_isKrullSchmidt_proj :
     obtain ⟨U, hU, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 hF
     obtain ⟨m, Y, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.1 hU
     choose n Q _ hQ φ using fun j ↦ isSemiperfectCategory_iff_forall_exists_iso_biproduct.1 h (Y j)
-    exact exists_iso_biproduct_of_retract (fun p : Σ j, Fin (n j) ↦ Q p.1 p.2)
-      (fun p ↦ hQ p.1 p.2) (r.trans (Retract.ofIso
+    obtain ⟨k, σ, -, ψ⟩ := exists_iso_biproduct_comp_of_retract
+      (fun p : Σ j, Fin (n j) ↦ Q p.1 p.2) (fun p ↦ hQ p.1 p.2)
+      (r.trans (Retract.ofIso
         (e ≪≫ biproduct.mapIso (fun j ↦ (φ j).some) ≪≫ biproductBiproductIso _ _)))
+    exact ⟨k, fun i ↦ Q (σ i).1 (σ i).2, fun i ↦ hQ (σ i).1 (σ i).2, ψ⟩
   · have := IsKrullSchmidt.isSemiperfectRing_end ((projYoneda C).obj X)
     exact ((Functor.FullyFaithful.ofFullyFaithful (projYoneda C)).ringEquivEnd
       X).symm.isSemiperfectRing
+
+/-- **Finitely generated projectives are free over a category with local endomorphism rings.**
+When every endomorphism ring of `C` is local, the finitely generated projective modules are exactly
+the finite sums of representables. -/
+theorem proj_eq_isFiniteFree (hC : ∀ X : C, IsLocalRing (End X)) : proj C = isFiniteFree C := by
+  ext F
+  refine ⟨fun hF ↦ ?_, proj_of_isFiniteFree⟩
+  obtain ⟨U, hU, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 hF
+  obtain ⟨m, Y, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.1 hU
+  have hY (j : Fin m) : IsLocalRing (End ((yoneda C).obj (Y j))) :=
+    ((yoneda C).isLocalRing_end_obj_iff (Y j)).2 (hC (Y j))
+  let r' := r.trans (Retract.ofIso e)
+  obtain ⟨n, σ, -, e⟩ := exists_iso_biproduct_comp_of_retract _ hY r'
+  exact isFiniteFree_iff_exists_iso_biproduct.2 ⟨n, Y ∘ σ, e⟩
 
 /-- Every simple module over a semiperfect preadditive category has a projective cover. -/
 theorem hasProjectiveCover_of_simple [IsSemiperfectCategory C] (S : ModCat.{v} C) [Simple S] :

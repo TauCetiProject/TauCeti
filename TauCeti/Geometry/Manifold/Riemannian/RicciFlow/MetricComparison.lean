@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
+import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
@@ -25,6 +26,10 @@ distance and propagate completeness from one time slice.
 The pointwise comparison allows arbitrary convex time sets, including their endpoints.
 It is available for the native Levi-Civita Ricci tensor and in a reciprocal form for the
 Ricci tensor of the bundled metrics. The distance conclusions use a global spatial Ricci bound.
+
+A one-sided comparison needs only the diagonal Ricci equation and an upper Ricci bound in
+the interior of `[a, b]`, and continuity of the pairing on the closed interval. It bounds the
+pairing at `a` by `exp (2 * K * (b - a))` times the pairing at `b`.
 
 ## References
 
@@ -64,6 +69,31 @@ theorem antitoneOn_inner_self_of_ricci_flow {S : Set ℝ} (hS : Convex ℝ S)
   antitoneOn_of_hasDerivWithinAt_nonpos hS hcont
     (fun t ht ↦ (hflow t ht).mono interior_subset)
     (fun t ht ↦ mul_nonpos_of_nonpos_of_nonneg (by norm_num) (hRic t ht))
+
+/-- An upper Ricci bound and the diagonal Ricci equation give a lower bound for the
+metric pairing at the later time. The Ricci hypotheses are needed only in the interior;
+the pairing is continuous on the closed interval. -/
+theorem inner_self_le_exp_mul_of_ricci_upper_bound {a b K : ℝ} (hab : a ≤ b)
+    (x : M) (v : TangentSpace I x)
+    (hcont : ContinuousOn (fun t ↦ (g t).inner x v v) (Icc a b))
+    (heq : ∀ t ∈ interior (Icc a b), HasDerivWithinAt (fun s ↦ (g s).inner x v v)
+      (-2 * (g t).ricciTensor x v v) (Icc a b) t)
+    (hRic : ∀ t ∈ interior (Icc a b), (g t).ricciTensor x v v ≤ K * (g t).inner x v v) :
+    (g a).inner x v v ≤ Real.exp ((2 * K) * (b - a)) * (g b).inner x v v := by
+  have h := mul_exp_neg_integral_le_of_deriv_add_mul_nonneg hab (q := fun _ ↦ 2 * K)
+    hcont continuousOn_const (continuous_const.intervalIntegrable a b)
+    (fun t ht ↦ (heq t (by simpa only [interior_Icc] using ht)).hasDerivAt
+      (Icc_mem_nhds ht.1 ht.2))
+    (fun t ht ↦ by
+      have hle := hRic t (by simpa only [interior_Icc] using ht)
+      linarith only [hle])
+  simp only [intervalIntegral.integral_const, smul_eq_mul] at h
+  have hdiv : (g a).inner x v v / Real.exp ((2 * K) * (b - a)) ≤ (g b).inner x v v := by
+    simpa only [mul_comm (b - a) (2 * K), Real.exp_neg, div_eq_mul_inv] using h
+  calc
+    (g a).inner x v v ≤ (g b).inner x v v * Real.exp ((2 * K) * (b - a)) :=
+      (div_le_iff₀ (Real.exp_pos _)).mp hdiv
+    _ = Real.exp ((2 * K) * (b - a)) * (g b).inner x v v := mul_comm _ _
 
 /-- A Ricci quadratic bound at a fixed point and vector gives exponential comparison of the
 metric pairing between any two included times in a convex time set. Only the diagonal Ricci
@@ -255,24 +285,9 @@ theorem completeSpace_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   let : PseudoEMetricSpace (WithMetric (g s)) := .ofRiemannianMetric I (WithMetric (g s))
   let : PseudoEMetricSpace (WithMetric (g t)) := .ofRiemannianMetric I (WithMetric (g t))
-  intro hc
-  have : CompleteSpace (WithMetric (g s)) := hc
-  let C : ℝ≥0 := .mk (Real.exp (K * |s - t|)) (Real.exp_pos _).le
-  have hL : LipschitzWith C (fun x : WithMetric (g t) ↦ toWithMetric (g s) x.ofWithMetric) := by
-    intro x y
-    -- Convert both metric-copy distances through their Riemannian-manifold instances.
-    rw [IsRiemannianManifold.out (I := I), IsRiemannianManifold.out (I := I)]
-    have h := riemannianEDist_le_exp_mul_of_ricci_bound g hS heq K hRic ht hs
-      x.ofWithMetric y.ofWithMetric
-    have hcoe : (C : ℝ≥0∞) = ENNReal.ofReal (Real.exp (K * |s - t|)) :=
-      ENNReal.ofReal_coe_nnreal.symm
-    simpa only [toWithMetric_ofWithMetric, hcoe] using h
-  exact CompleteSpace.of_comp_eq_id
-    (fun x : WithMetric (g s) ↦ toWithMetric (g t) x.ofWithMetric)
-    (fun x : WithMetric (g t) ↦ toWithMetric (g s) x.ofWithMetric)
-    (by
-      funext x
-      simp only [Function.comp_apply, toWithMetric_ofWithMetric, id_eq])
-    (continuous_toWithMetric.comp continuous_ofWithMetric) hL.uniformContinuous
+  let D : ℝ≥0 := .mk (Real.exp (K * |s - t|)) (Real.exp_pos _).le
+  refine WithMetric.completeSpace_withMetric_of_inner_le (D := D) fun x v ↦ ?_
+  exact inner_self_le_exp_sq_of_ricci_bound g hS x v
+    (fun τ hτ ↦ heq τ hτ x v) K (fun τ hτ ↦ hRic τ hτ x v) ht hs
 
 end TauCeti.Manifold

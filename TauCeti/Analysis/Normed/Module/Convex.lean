@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -18,7 +19,12 @@ diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `
 A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set extends to its closed real convex
 hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
 If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
-closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`).
+closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). For `|ρ| ≤ 1` the norm of
+`x + ρ • y` is at most the convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`
+(`TauCeti.norm_add_smul_le_of_abs_le`).
+
+The image of a subset of a ball under a homothety centred in the same ball has a radius bound
+in terms of the original radius and the ratio (`AffineMap.image_homothety_subset_ball`).
 
 A set that is star-convex with respect to every point of `ball x r` sends every point `y` of its
 closure into its interior along the segment toward `x`: the ball of radius `(1 - t) * r` about
@@ -38,6 +44,10 @@ and ratio `r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball
 not interior the homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
 (`Convex.ball_sub_smul_sub_subset_compl_inter_ball`).
 
+For a convex set `C` containing `ball 0 w`, `w > 0`, its open `h`-thickening is contained in
+`(1 + h / w) • C` (`Convex.thickening_subset_smul`). Its closed `h`-thickening is contained in
+`(1 + h' / w) • C` whenever `h' > max h 0` (`Convex.cthickening_subset_smul`).
+
 Similarly, in a proper real normed space, if a set `Ω` is star-convex about every point of
 `Metric.ball x₀ ρ`, then for every strictly smaller radius `r < ρ` and every `x ∈ Ω`, the closed
 convex hull `closure (convexHull ℝ (insert x (Metric.closedBall x₀ r)))` is contained in `Ω`
@@ -47,6 +57,9 @@ A function compared at nearby points of a closed ball is compared at any two of 
 `φ w ≤ C * φ w'` for `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`, then
 `φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`, by convexity of the ball
 (`TauCeti.le_pow_mul_of_forall_mem_closedBall`).
+
+The convex hull of a nonempty finite family is compact, so it has a point nearest to the origin
+(`TauCeti.exists_mem_convexHull_norm_eq_infDist`).
 
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
@@ -80,6 +93,17 @@ theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q 
   have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
   rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
   nlinarith [norm_nonneg (p - q)]
+
+/-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
+weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of
+their norms. Applied to `-ρ`, it bounds `‖x - ρ • y‖`. -/
+theorem norm_add_smul_le_of_abs_le {ρ : ℝ} (hρ : |ρ| ≤ 1) (x y : E) :
+    ‖x + ρ • y‖ ≤ (1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖ := by
+  obtain ⟨hρ₁, hρ₂⟩ := abs_le.1 hρ
+  have h : x + ρ • y = ((1 + ρ) / 2) • (x + y) + ((1 - ρ) / 2) • (x - y) := by module
+  rw [h]
+  exact convexOn_univ_norm.2 (Set.mem_univ _) (Set.mem_univ _) (by linarith) (by linarith)
+    (by ring)
 
 /-- If `s` is star-convex with respect to every point of `ball x r`, then for every
 `y ∈ closure s` and `0 ≤ t ≤ 1` the ball of radius `(1 - t) * r` about `x + t • (y - x)` lies in
@@ -214,6 +238,15 @@ theorem le_pow_mul_of_forall_mem_closedBall {φ : E → ℝ} {x₀ : E} {r C : �
   have := key m le_rfl
   rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
 
+/-- The convex hull of a nonempty finite family has a point `c` nearest to the origin:
+`‖c‖ = infDist 0 (convexHull ℝ (range a))`. -/
+theorem exists_mem_convexHull_norm_eq_infDist {ι : Type*} [Finite ι] [Nonempty ι] (a : ι → E) :
+    ∃ c ∈ convexHull ℝ (range a), ‖c‖ = infDist 0 (convexHull ℝ (range a)) := by
+  obtain ⟨c, hc, hdist⟩ :=
+    ((finite_range a).isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
+      (range_nonempty a).convexHull 0
+  exact ⟨c, hc, by rw [hdist, dist_zero_left]⟩
+
 end TauCeti
 
 /-- A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set `s` extends to the closed real
@@ -231,6 +264,20 @@ theorem ContinuousLinearMap.norm_le_of_mem_closure_convexHull
         ((convex_closedBall (0 : F) r).linear_preimage _))
       (Metric.isClosed_closedBall.preimage T.continuous)
   simpa using hsub hx
+
+/-- If `S` and `z` lie in a ball of radius `ρ`, the homothetic image of `S` about `z` lies in any
+ball about `z` of radius greater than `‖t‖ * (2 * ρ)`, where `t` is the ratio. -/
+theorem _root_.AffineMap.image_homothety_subset_ball {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} {ξ z : E} {ρ δ t : ℝ} (hS : S ⊆ Metric.ball ξ ρ)
+    (hz : z ∈ Metric.ball ξ ρ) (hr : ‖t‖ * (2 * ρ) < δ) :
+    AffineMap.homothety z t '' S ⊆ Metric.ball z δ := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [Metric.mem_ball, dist_homothety_center]
+  have hdist : dist z y ≤ 2 * ρ := by
+    have h := dist_triangle z ξ y
+    rw [dist_comm ξ y] at h
+    linarith [Metric.mem_ball.1 (hS hy), Metric.mem_ball.1 hz]
+  exact (mul_le_mul_of_nonneg_left hdist (norm_nonneg t)).trans_lt hr
 
 /-- A convex set containing the ball `ball x r` and a point `y` contains the ball of radius
 `(1 - t) * r` about `x + t • (y - x)` for every `0 ≤ t ≤ 1`. -/
@@ -364,3 +411,29 @@ theorem ball_sdiff_singleton_ne_closedBall (c : E) (hr : 0 < r) (c' : E) (r' : �
   fun h => not_convex_ball_sdiff_singleton c hr (h ▸ convex_closedBall c' r')
 
 end TauCeti
+
+open Metric Set in
+open scoped Pointwise in
+/-- A convex set containing the ball of radius `w > 0` about the origin contains its open
+`h`-thickening after dilation by `1 + h / w`. -/
+theorem Convex.thickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : Set E} {w : ℝ} (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
+    (h : ℝ) : Metric.thickening h C ⊆ (1 + h / w) • C := by
+  rcases le_or_gt h 0 with hh | hh
+  · simp [thickening_of_nonpos hh]
+  rw [← add_ball_zero, hC.add_smul zero_le_one (div_nonneg hh.le hw.le), one_smul]
+  have hball_eq : (h / w) • ball (0 : E) w = ball 0 h := by
+    rw [smul_ball (div_pos hh hw).ne', smul_zero, Real.norm_of_nonneg (by positivity),
+      div_mul_cancel₀ _ hw.ne']
+  rw [← hball_eq]
+  exact add_subset_add Subset.rfl (smul_set_mono hball)
+
+open Metric Set in
+open scoped Pointwise in
+/-- A convex set containing the ball of radius `w > 0` about the origin contains its closed
+`h`-thickening after dilation by `1 + h' / w`, whenever `h' > 0` and `h' > h`. -/
+theorem Convex.cthickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : Set E} {w : ℝ} (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
+    {h h' : ℝ} (hh'pos : 0 < h') (hh' : h < h') : Metric.cthickening h C ⊆ (1 + h' / w) • C :=
+  (cthickening_subset_thickening' hh'pos hh' C).trans
+    (hC.thickening_subset_smul hw hball h')

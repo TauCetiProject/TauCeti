@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
 
 /-!
@@ -39,20 +39,8 @@ private theorem abelMap_graph_baseChange [IsSeparated f] [SmoothOfRelativeDimens
         (ULift.up ((graphDivisor f).app (op ((Over.map g).obj T))
           (baseChangePointToBase f g x))) := by
   rw [abelMap_app_graphDivisor, abelMap_app_graphDivisor,
-    relativePicardPresheafBaseChangeIso_hom_app_mk, LineBundleClass.pullback_inv]
-  have h := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-    (graphSection_fst x)
-  have h' := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-    (graphSection_fst (baseChangePointToBase f g x))
-  have hk := ker_graphSection_baseChangePointToBase g x
-  have hPull : Scheme.IdealSheafData.IsEffectiveCartier
-      ((graphSection x).ker.comap (pullbackRightPullbackFstIso g f T.hom).inv) :=
-    hk ▸ h'.isEffectiveCartier
-  have hClass := (Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf
-    h.isEffectiveCartier
-    hPull).trans (LineBundleClass.mk_toInvertibleSheaf_congr hPull h'.isEffectiveCartier
-      hk.symm)
-  exact congrArg (QuotientGroup.mk ∘ Inv.inv) hClass
+    relativePicardPresheafBaseChangeIso_hom_app_mk, LineBundleClass.pullback_inv,
+    pullback_graphDivisorIdealClass]
 
 section Presheaf
 

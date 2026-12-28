@@ -296,7 +296,7 @@ theorem HasCompactSupport.exists_norm_iteratedFDeriv_sub_sub_add_fderiv_le
     ((hfc.iteratedFDeriv (𝕜 := ℝ) i).fderiv (𝕜 := ℝ)).uniformContinuous_of_continuous
       (hg.continuous_fderiv one_ne_zero)
   obtain ⟨δ, hδ, hδε⟩ :=
-    (Metric.uniformContinuous_iff (α := E) (β := E →L[ℝ] E [×i]→L[ℝ] F)).1 hgu ε hε
+    (Metric.uniformContinuous_iff (X := E) (Y := E →L[ℝ] E [×i]→L[ℝ] F)).1 hgu ε hε
   refine ⟨δ, hδ, fun h hh y => ?_⟩
   have hin : (i : WithTop ℕ∞) ≤ n := le_trans (by norm_cast; omega) hi
   have hsub : ContDiff ℝ n fun z ↦ f (z - h) := hf.comp (contDiff_id.sub contDiff_const)

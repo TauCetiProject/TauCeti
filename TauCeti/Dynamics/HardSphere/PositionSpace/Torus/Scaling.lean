@@ -110,19 +110,6 @@ theorem dist_scale (x y : LatticeTorus L) :
     dist (scale L L' hc hL x) (scale L L' hc hL y) = c * dist x y := by
   rw [dist_eq_norm, dist_eq_norm, ← map_sub, norm_scale]
 
-include hc hL in
-omit [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] in
-/-- On a ball of radius below the injectivity radius of `L`, the covering map of `L` is injective,
-and that of `L' = c • L` is injective on the scaled ball. -/
-private theorem injOn_ball {r : ℝ} (hr : ENNReal.ofReal r < injectivityRadius L) :
-    InjOn (mk L) (ball (0 : E[d]) r) ∧ InjOn (mk L') (c • ball (0 : E[d]) r) := by
-  have hB : InjOn (mk L) (ball (0 : E[d]) r) := injOn_mk_ball L hr.le
-  refine ⟨hB, ?_⟩
-  rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-  rw [mk_eq_mk_iff, ← smul_sub, hL, Submodule.smul_mem_pointwise_smul_iff₀ hc.ne',
-    ← mk_eq_mk_iff] at hab
-  rw [hB ha hb hab]
-
 /-- **The scaling isomorphism multiplies the measure by `c^d`**: the lattice Haar measure of
 `ℝ^d / (c • L)` is `c^d` times the image of that of `ℝ^d / L`. -/
 theorem volume_eq_smul_map_scale [IsZLattice ℝ L'] :
@@ -137,7 +124,11 @@ theorem volume_eq_smul_map_scale [IsZLattice ℝ L'] :
   -- A ball `B` on which the covering map of `L` is injective; that of `L'` is injective on `c • B`.
   obtain ⟨r, -, hr0, hr⟩ := ENNReal.lt_iff_exists_real_btwn.1 (injectivityRadius_pos L)
   set B : Set E[d] := ball 0 r
-  obtain ⟨hB, hcB⟩ := injOn_ball L L' hc hL hr
+  have hB := injOn_mk_ball L 0 hr.le
+  have hcB : InjOn (mk L') (c • B) := by
+    rw [← image_smul]
+    apply InjOn.image_of_comp
+    simpa only [Function.comp_def, scale_mk] using (scale L L' hc hL).injective.comp_injOn hB
   have hBm : MeasurableSet B := measurableSet_ball
   have hcBm : MeasurableSet (c • B) := (isOpen_ball.smul₀ hc.ne').measurableSet
   set U := mk L' '' (c • B)

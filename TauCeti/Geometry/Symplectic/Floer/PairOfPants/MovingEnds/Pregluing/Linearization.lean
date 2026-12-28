@@ -82,7 +82,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- Read in the chart `φ'_∞` of the output end, the coefficient field on conformal jets of any Floer
 data for the weight of a sphere with moving input ends is that for the cylindrical weight of the
 pair of pants (`floerConformalJetCoeff_comp_transferCoeff_eq_of_pos`). -/
-private theorem floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff (ω : SymplecticForm V)
+theorem floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff (ω : SymplecticForm V)
     (c : ι → ℂ) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (f : ℝ × ℝ → V)
     (ζ : ℝ × ℝ) :
     (ω.floerConformalJetCoeff (movingEndsWeight c) J Ks Kt f (positiveEndChart inf ζ)).comp
@@ -118,7 +118,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJqp : Periodic Jq 1) {c : ι → ℂ} (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * Real.pi))
+    {c : ι → ℂ} (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * Real.pi))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
@@ -203,6 +203,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
               (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v
                 (ζ.1 - 2 * R, ζ.2))‖ ≤ δ) := by
   have hΩ := isWeight_movingEndsWeight c
+  have hJqp : Periodic Jq 1 := periodic_of_forall_positiveEndChart_eq inf hJeq
   have hx1 : ContDiff ℝ 1 x := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField
     ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le one_le_two) hx
   have hHs' : ∀ t, ContDiff ℝ 2 (H inf t) := fun t ↦ hHs.comp (contDiff_const.prodMk contDiff_id)
@@ -214,8 +215,9 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have hρ := floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff ω c
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx'
-      hdvx'
+    tendstoUniformly_atTop_and_atBot_of_exp_bounds ω (periodic_positiveEndHamiltonian (hH inf)) hxp
+      (U := u ∘ positiveEndChart inf) (fun s t ↦ congrArg u (positiveEndChart_add_one inf s t))
+      hvp hκ hux' hdux' hvx' hdvx'
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
@@ -228,8 +230,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   · simpa only [hρ] using tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq
       hJeq hK hx huq hF hUx hdUx
   filter_upwards [eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le ω hH hHs
-    hJq hJqp hT₀ hJeq hK hx hxp huq hF hv hvp (fun z _ ↦ hvF z) (fun ζ _ ↦ hvB ζ) hUx hdUx hvx
-    hdvx hκ hux' hdux' hvx' hdvx' (by positivity : 0 < min δ 1 / 2),
+    hJq hJqp hT₀ hJeq hK hx hxp huq hF (S₀ := 0) (fun _ _ ↦ hv.contDiffAt) hvp (fun z _ ↦ hvF z)
+    hUx hdUx hvx hdvx hκ hux' hdux' hvx' hdvx' (by positivity : 0 < min δ 1 / 2),
     eventually_ge_atTop (T₀ + 2)] with R hRn hRbig
   have hR1 : 1 ≤ R := by linarith
   refine memLp_and_ae_floerConformalJetCoeff_preglueEnd_of_chart ω hΩ hJ hKs hKt
@@ -246,7 +248,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   · refine ⟨fun h ↦ absurd h (by linarith), fun _ ↦ ?_⟩
     rw [floerConformalJetCoeff_preglueEnd_comp_eq_of_add_one_lt ω
       (Hv := fun p ↦ positiveEndHamiltonian H inf p.2)
-      (fun f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hζ)
+      (fun f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω (hH _) hHs' (hT₀.trans hζ)
+        (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos _ _))
         (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 hf)
       hx1 hxp huq hv hvp hvF hR1 (by linarith) hζN, sub_self, norm_zero]
     positivity
@@ -267,7 +270,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJqp : Periodic Jq 1) {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
+    {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * Real.pi))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -332,7 +335,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
           (preglueEnd inf x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨-, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds ω hH hHs
-      hJq hJqp (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
+      hJq (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
       hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   -- The linear gluing estimate at the output end, with the right inverse of `D_v` after the

@@ -51,10 +51,21 @@ intended throughout.
   `NontriviallyNormedField`, without completeness or separation assumptions.
 * `ContinuousLinearMap.IsFredholm.isInvertible_of_injective_of_index_eq_zero`: an injective
   Fredholm operator of index zero is invertible.
+* `ContinuousLinearMap.IsFredholm.finrank_ker_eq_one_of_forall_eq_smul`: a Fredholm operator of
+  index zero that is not surjective, with kernel contained in a line, has a kernel of dimension one.
 * `ContinuousLinearMap.index_comp`: the index of a composition of Fredholm operators is the sum
   of their indices.
 * `ContinuousLinearMap.isFredholm_iff_of_comp_eq`: operators conjugate under continuous linear
   equivalences are simultaneously Fredholm.
+* `ContinuousLinearMap.FredholmPackage.apply_quasiInverse_apply`,
+  `ContinuousLinearMap.FredholmPackage.comp_quasiInverse_comp`: the quasi-inverse
+  `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package of `T` satisfies
+  `T ∘L pkg.quasiInverse ∘L T = T`. Mathlib's `ContinuousLinearMap.FredholmPackage.isQuasiInverse`
+  only says that it inverts `T` up to maps of finite rank.
+* `ContinuousLinearMap.FredholmPackage.isTopCompl_ker_decDom_X₁`,
+  `ContinuousLinearMap.FredholmPackage.isTopCompl_decCodom_X₀_range`: the essential domain summand
+  of a Fredholm package of `T` is a topological complement of the kernel of `T`, and the range of
+  `T` is a topological complement of the inessential codomain summand.
 * `ContinuousLinearMap.IsFredholm.restrictScalars`: a Fredholm operator over `𝕜'` stays Fredholm
   over a subfield `𝕜` with `𝕜'` finite-dimensional over `𝕜`; for instance, the realification of
   a complex Fredholm operator is Fredholm. Its index is computed by
@@ -222,12 +233,73 @@ lemma IsFredholm.isInvertible_of_injective_of_index_eq_zero {T : E →L[𝕜] F}
   exact isInvertible_iff_isFredholm_and_bijective.2
     ⟨hT, T.bijective_of_injective_of_index_eq_zero hinj h0⟩
 
+/-- **A one-dimensional kernel.** Let `T` be Fredholm of index `0` and not surjective, with kernel
+contained in the line spanned by `w₀`. Then the kernel of `T` has dimension one. -/
+theorem IsFredholm.finrank_ker_eq_one_of_forall_eq_smul {T : E →L[𝕜] F} (hT : T.IsFredholm)
+    (hind : T.index = 0) {w₀ : E}
+    (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[𝕜] F), ∃ y : 𝕜, v = y • w₀)
+    (hs : ¬ Function.Surjective T) :
+    Module.finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) = 1 := by
+  have := hT.finite_ker
+  have := hT.finite_coker
+  have hdim := T.index_eq_finrank_sub
+  rw [hind] at hdim
+  -- The cokernel is nonzero, and the kernel lies in the span of `w₀`.
+  obtain ⟨y, hy⟩ := not_forall.1 hs
+  have hcoker : 0 < Module.finrank 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) :=
+    Module.finrank_pos_iff_exists_ne_zero.2 ⟨Submodule.Quotient.mk y, fun h ↦
+      hy ((LinearMap.mem_range.1 ((Submodule.Quotient.mk_eq_zero _).1 h)))⟩
+  have hle : LinearMap.ker (T : E →ₗ[𝕜] F) ≤ Submodule.span 𝕜 {w₀} := fun v hv ↦ by
+    obtain ⟨c, rfl⟩ := hker v hv
+    exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self w₀)
+  have hspan : Module.finrank 𝕜 (Submodule.span 𝕜 ({w₀} : Set E)) ≤ 1 :=
+    (finrank_span_le_card ({w₀} : Set E)).trans (by simp)
+  have := Submodule.finrank_mono hle
+  omega
+
 /-- The index of a composition of Fredholm operators is the sum of their indices. This is
 Mathlib's `ContinuousLinearMap.IsFredholm.index_comp`, stated for `ContinuousLinearMap.index`
 rather than for the index of the underlying linear maps. -/
 lemma index_comp {S : F →L[𝕜] G} {T : E →L[𝕜] F} (hS : IsFredholm S) (hT : IsFredholm T) :
     (S ∘L T).index = S.index + T.index := by
   simpa only [index_def] using hS.index_comp hT
+
+namespace FredholmPackage
+
+variable {T : E →L[𝕜] F}
+
+/-- The quasi-inverse `decDom.X₁.subtypeL ∘L equiv.symm ∘L decCodom.proj` of a Fredholm package
+of `T` inverts `T` on its range: `T (pkg.quasiInverse (T x)) = T x`. -/
+@[simp]
+theorem apply_quasiInverse_apply (pkg : FredholmPackage T) (x : E) :
+    T (pkg.quasiInverse (T x)) = T x := by
+  have hT (x : E) : T x = pkg.equiv (pkg.decDom.proj x) := by
+    simpa using DFunLike.congr_fun pkg.eq_equiv x
+  simp only [quasiInverse, comp_apply, hT, Submodule.subtypeL_apply,
+    Submodule.projectionOntoL_apply_left, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The quasi-inverse of a Fredholm package of `T` is a generalized inverse of `T`:
+`T ∘L pkg.quasiInverse ∘L T = T`. -/
+@[simp]
+theorem comp_quasiInverse_comp (pkg : FredholmPackage T) : T ∘L pkg.quasiInverse ∘L T = T :=
+  ext pkg.apply_quasiInverse_apply
+
+/-- The essential domain summand of a Fredholm package of `T` is a topological complement of the
+kernel of `T`. -/
+theorem isTopCompl_ker_decDom_X₁ [ContinuousSub E] (pkg : FredholmPackage T) :
+    T.ker.IsTopCompl pkg.decDom.X₁ := by
+  rw [pkg.ker_eq]
+  exact pkg.decDom.isTopCompl.symm
+
+/-- The inessential codomain summand of a Fredholm package of `T` is a topological complement of
+the range of `T`. -/
+theorem isTopCompl_decCodom_X₀_range [ContinuousSub F] (pkg : FredholmPackage T) :
+    pkg.decCodom.X₀.IsTopCompl T.range := by
+  rw [pkg.range_eq]
+  exact pkg.decCodom.isTopCompl.symm
+
+end FredholmPackage
 
 section RestrictScalars
 

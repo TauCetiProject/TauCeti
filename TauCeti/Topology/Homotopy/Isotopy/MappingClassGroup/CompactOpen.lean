@@ -72,35 +72,27 @@ variable [LocallyCompactSpace X]
 /-- The **ambient isotopy of a path** `γ` from the identity in the homeomorphism group of a
 locally compact space: `(t, x) ↦ γ t x`, whose total map has the continuous inverse
 `(t, x) ↦ (t, (γ t)⁻¹ x)` by the exponential law. -/
-def ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) : AmbientIsotopy X where
-  toFun p := γ p.1 p.2
-  continuous_toFun := (γ.continuous.comp continuous_fst).eval continuous_snd
-  isHomeomorph_total' := Homeomorph.isHomeomorph <| .mk
-    { toFun := fun p : I × X ↦ (p.1, γ p.1 p.2)
-      invFun := fun p ↦ (p.1, (γ p.1).symm p.2)
-      left_inv := fun p ↦ by simp
-      right_inv := fun p ↦ by simp }
-    (continuous_fst.prodMk ((γ.continuous.comp continuous_fst).eval continuous_snd))
-    (continuous_fst.prodMk
-      ((continuous_homeomorph_symm.comp (γ.continuous.comp continuous_fst)).eval continuous_snd))
-  map_zero_left' y := by simp
+def ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) : AmbientIsotopy X :=
+  ofContinuousFamily (fun t ↦ γ t) ((γ.continuous.comp continuous_fst).eval continuous_snd)
+    ((continuous_homeomorph_symm.comp (γ.continuous.comp continuous_fst)).eval continuous_snd)
+    (Homeomorph.ext fun y ↦ by simp)
 
 @[simp]
 theorem ofPathHomeomorph_apply {f : X ≃ₜ X} (γ : Path 1 f) (p : I × X) :
     (ofPathHomeomorph γ).toContinuousMap p = γ p.1 p.2 :=
-  (rfl)
+  ofContinuousFamily_apply _ _ _ _ p.1 p.2
 
 /-- The time-`t` slice of the ambient isotopy of a path `γ` is `γ t`. -/
 @[simp]
 theorem homeomorph_ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) (t : I) :
     (ofPathHomeomorph γ).homeomorph t = γ t :=
-  Homeomorph.ext fun y ↦ by simp
+  homeomorph_ofContinuousFamily _ _ _ _ t
 
 /-- The final homeomorphism of the ambient isotopy of a path from `1` to `f` is `f`. -/
 @[simp]
 theorem finalHomeomorph_ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) :
-    (ofPathHomeomorph γ).finalHomeomorph = f :=
-  Homeomorph.ext fun y ↦ by simp
+    (ofPathHomeomorph γ).finalHomeomorph = f := by
+  rw [ofPathHomeomorph, finalHomeomorph_ofContinuousFamily, Path.target]
 
 /-- The ambient isotopy of the path of slices of `Φ` is `Φ`. -/
 @[simp]

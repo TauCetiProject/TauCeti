@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
+public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
+public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import Mathlib.CategoryTheory.Shift.SingleFunctorsLift
 public import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
 
@@ -14,7 +16,9 @@ public import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
 # Single objects and short exact triangles in the bounded derived category
 
 The single functors into the derived category lift to its bounded subcategory in every degree.
-A short exact sequence then gives a distinguished triangle of bounded single objects.
+In degree zero they take values in the heart of the t-structure `t.onBounded` that the canonical
+t-structure `t` induces on the bounded derived category. A short exact sequence gives a
+distinguished triangle of bounded single objects.
 
 ## References
 
@@ -60,6 +64,16 @@ variable {A}
 instance (n : ℤ) : (singleFunctor A n).Additive where
   map_add {_ _ f g} :=
     ObjectProperty.hom_ext _ ((DerivedCategory.singleFunctor A n).map_add (f := f) (g := g))
+
+/-- An object placed in degree zero lies in the heart of the t-structure `t.onBounded` that the
+canonical t-structure `t` of the derived category induces on the bounded derived category. -/
+lemma singleFunctor_obj_mem_heart (X : A) :
+    (DerivedCategory.TStructure.t (C := A)).onBounded.heart ((singleFunctor A 0).obj X) :=
+  (Triangulated.TStructure.mem_heart_iff _ _).2
+    ⟨(ObjectProperty.tStructure_isLE_iff _ _ _ _).2
+        (inferInstanceAs (((DerivedCategory.singleFunctor A 0).obj X).IsLE 0)),
+      (ObjectProperty.tStructure_isGE_iff _ _ _ _).2
+        (inferInstanceAs (((DerivedCategory.singleFunctor A 0).obj X).IsGE 0))⟩
 
 end DerivedCategory.Bounded
 

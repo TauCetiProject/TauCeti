@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
@@ -127,7 +126,8 @@ public section
 open Set Real Function MeasureTheory Filter TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Topology Manifold
-open TauCeti.Complex (realChart realChart_apply realChart_injective)
+open TauCeti.Complex (realChart realChart_apply realChart_injective
+  equivRealProdCLM_symm_realChart)
 
 namespace TauCeti.Floer
 
@@ -162,7 +162,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
 
 /-! ### The curvature and energy of the two pieces, for a manifold target -/
@@ -532,14 +532,11 @@ private theorem contDiffOn_receivingPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ
     ContDiffOn ℝ 2 (fun z ↦ truncationCutoffFactor q (L / 2 + 1) z • u z)
       {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1} := by
-  refine contDiffOn_smul_of_eventuallyEq_zero (isOpen_plumbedSphere q L)
-    (fun z hz ↦ contDiffAt_truncationCutoffFactor (ne_endCenter hz q)) hu fun z hz hzP ↦ ?_
-  have h₁ : Complex.equivRealProdCLM.symm z = q.plumbingMap L 1 := by
-    by_contra h
-    exact hzP ⟨hz, h⟩
-  refine truncationCutoffFactor_eventuallyEq_zero (ne_endCenter hz q) ?_
-  rw [fst_positiveEndCoord, h₁, endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L one_ne_zero]
-  linarith [re_endCoord_inf_one_pos]
+  refine contDiffOn_truncationCutoffFactor_smul (n := 2) (b := L) (by linarith)
+    (hu.mono fun z hz ↦ ⟨hz.1, q.ne_plumbingMap_one_of_re_endCoord_le ?_⟩)
+  have h : (positiveEndCoord q z).1 < L := hz.2
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+  exact h.le
 
 /-- The inserted piece `(1 - β(-s_∞ - L/2 - 1)) (u ∘ ψ)` of a map `u` that is `C²` on the plumbed
 four-punctured sphere vanishes near the preimage under `ψ` of the remaining finite puncture, and
@@ -552,30 +549,12 @@ private theorem contDiffOn_insertedPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ 
       truncationCutoffFactor inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w))
       {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1} := by
-  have hψ := hu.comp (contDiff_realChart_plumbingMap q L).contDiffOn (mapsTo_preimage _ _)
-  refine contDiffOn_smul_of_eventuallyEq_zero
-    ((isOpen_plumbedSphere q L).preimage (contDiff_realChart_plumbingMap q L (n := 0)).continuous)
-    (fun w hw ↦ contDiffAt_truncationCutoffFactor (by simpa using hw.1)) hψ fun w hw hwP ↦ ?_
-  have hψw : Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) =
-      q.plumbingMap L (Complex.equivRealProdCLM.symm w) := by
-    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
-  have hvq : q.plumbingMap L (Complex.equivRealProdCLM.symm w) ≠ q.endCenter := by
-    rw [plumbingMap_apply]
-    intro h
-    have h' : q.plumbingFactor L * Complex.equivRealProdCLM.symm w = 0 := by
-      linear_combination h
-    exact hw.1 ((mul_eq_zero.1 h').resolve_left (q.plumbingFactor_ne_zero L))
-  have hv : q.plumbingMap L (Complex.equivRealProdCLM.symm w) = 0 ∨
-      q.plumbingMap L (Complex.equivRealProdCLM.symm w) = 1 := by
-    by_contra! h
-    exact hwP (by
-      rw [mem_preimage, mem_ofPred_eq, hψw]
-      exact ⟨h, fun h' ↦ hw.2 (q.plumbingMap_injective L h')⟩)
-  refine truncationCutoffFactor_eventuallyEq_zero (by simpa using hw.1) ?_
-  have h := re_endCoord_lt_zero hq hv hvq
-  rw [re_endCoord_plumbingMap q L hw.1] at h
-  rw [fst_positiveEndCoord, endSign_inf]
-  linarith
+  refine contDiffOn_truncationCutoffFactor_smul (n := 2) (b := L) (by linarith)
+    (hu.comp (contDiff_realChart_plumbingMap q L).contDiffOn fun w hw ↦ ?_)
+  have h : (positiveEndCoord inf w).1 < L := hw.2
+  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul] at h
+  rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
+  exact mapsTo_plumbingMap hq ⟨mem_thricePuncturedSphereReal_iff.1 hw.1, by linarith⟩
 
 /-- On the receiving truncation `S_{L/2}`, the receiving piece agrees with the map near every
 point. -/
@@ -583,10 +562,8 @@ private theorem receivingPiece_eventuallyEq (u : ℝ × ℝ → V) {z : ℝ × �
     (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2)) :
     (fun z ↦ truncationCutoffFactor q (L / 2 + 1) z • u z) =ᶠ[𝓝 z] u := by
   have hz' := mem_truncation.1 hz
-  filter_upwards [truncationCutoffFactor_eventuallyEq_one (ne_endCenter ⟨hz'.1, hz'.2.1⟩ q)
-    (by rw [fst_positiveEndCoord]; linarith [hz'.2.2 q] : (positiveEndCoord q z).1 < L / 2 + 1)]
-    with z' hz''
-  rw [hz'', one_smul]
+  exact truncationCutoffFactor_smul_eventuallyEq u (ne_endCenter ⟨hz'.1, hz'.2.1⟩ q)
+    (by rw [fst_positiveEndCoord]; linarith [hz'.2.2 q])
 
 /-- On the inserted truncation `S_{L/2}`, the inserted piece agrees with `u ∘ ψ` near every
 point. -/
@@ -595,10 +572,8 @@ private theorem insertedPiece_eventuallyEq (u : ℝ × ℝ → V) {w : ℝ × �
     (fun w ↦ truncationCutoffFactor inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w)) =ᶠ[𝓝 w]
       fun w ↦ u (realChart (q.plumbingMap L) w) := by
   have hw' := mem_truncation.1 hw
-  filter_upwards [truncationCutoffFactor_eventuallyEq_one (ne_endCenter ⟨hw'.1, hw'.2.1⟩ inf)
-    (by rw [fst_positiveEndCoord]; linarith [hw'.2.2 inf] : (positiveEndCoord inf w).1 < L / 2 + 1)]
-    with w' hw''
-  rw [hw'', one_smul]
+  exact truncationCutoffFactor_smul_eventuallyEq _ (ne_endCenter ⟨hw'.1, hw'.2.1⟩ inf)
+    (by rw [fst_positiveEndCoord]; linarith [hw'.2.2 inf])
 
 /-! ### The energy and curvature of the two pieces -/
 
@@ -901,7 +876,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
 
 /-! ### The energy identity for a manifold target -/

@@ -39,7 +39,9 @@ Conjugating a diffeomorphism `D` which pulls a form `θ'` back to `f θ` by part
 `φ' ∘ D ∘ φ⁻¹`, which pulls `α'` back to `(f ∘ φ⁻¹) α`
 (`PartialDiffeomorph.mpullback_symm_trans_trans_apply`). More simply, if `Ψ` pulls `α'` back to
 `c • β` at `φ x`, then `φ.trans Ψ` pulls `α'` back to `c` times `φ^* β` at `x`
-(`PartialDiffeomorph.mpullback_trans_apply_eq_smul`).
+(`PartialDiffeomorph.mpullback_trans_apply_eq_smul`). For a diffeomorphism `Ψ` and a smooth
+two-form, this is read on tangent vectors in
+`PartialDiffeomorph.eval₂_mfderiv_trans_toPartialDiffeomorph`.
 -/
 
 public section
@@ -134,6 +136,22 @@ theorem mpullback_trans_apply_eq_smul {n : WithTop ℕ∞} (φ : PartialDiffeomo
   rw [coe_trans, mpullback_comp_at (φ.mdifferentiableAt hn hx.1) (Ψ.mdifferentiableAt hn hx.2)]
   ext v
   simp [mpullback_apply, h]
+
+/-- **A smooth two-form along a partial diffeomorphism followed by a diffeomorphism.** Evaluated at
+`Ψ (φ x)` on the images of tangent vectors under the differential of `φ.trans Ψ`, a smooth two-form
+`α` is its pullback along `Ψ`, evaluated at `φ x` on their images under the differential of `φ`. -/
+theorem eval₂_mfderiv_trans_toPartialDiffeomorph [IsManifold I ∞ M] [IsManifold I' ∞ M']
+    (φ : PartialDiffeomorph K I X M ∞) (Ψ : M ≃ₘ⟮I, I'⟯ M') (α : SmoothForm I' M' F 2) {x : X}
+    (hx : x ∈ φ.source) (v w : TangentSpace K x) :
+    α.eval₂ (φ.trans Ψ.toPartialDiffeomorph x)
+        (mfderiv K I' (φ.trans Ψ.toPartialDiffeomorph) x v)
+        (mfderiv K I' (φ.trans Ψ.toPartialDiffeomorph) x w) =
+      (SmoothForm.mpullback Ψ Ψ.contMDiff α).eval₂ (φ x) (mfderiv K I φ x v)
+        (mfderiv K I φ x w) := by
+  rw [coe_trans, Diffeomorph.coe_toPartialDiffeomorph,
+    mfderiv_comp x (Ψ.mdifferentiable (by simp) _) (φ.mdifferentiableAt (by simp) hx),
+    SmoothForm.eval₂_mpullback, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Function.comp_apply]
 
 end Conjugation
 

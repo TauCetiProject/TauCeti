@@ -50,4 +50,13 @@ theorem riemannCurvatureNorm_eq_zero_of_toRiemannianMetric_eq
   rw [g.riemannCurvatureNorm_eq_of_toRiemannianMetric_eq hg]
   exact TauCeti.Manifold.riemannCurvatureNorm_leviCivitaConnection_model_space p
 
+/-- The standard smooth metric of a finite-dimensional real inner product space has zero
+full curvature norm. -/
+@[simp]
+theorem riemannCurvatureNorm_riemannianMetricVectorSpace
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (x : F) :
+    ((riemannianMetricVectorSpace F).ofLE (m := ∞) le_top).riemannCurvatureNorm x = 0 :=
+  riemannCurvatureNorm_eq_zero_of_toRiemannianMetric_eq _ (by
+    rw [toRiemannianMetric_ofLE, TauCeti.toRiemannianMetric_riemannianMetricVectorSpace]) x
+
 end Bundle.ContMDiffRiemannianMetric

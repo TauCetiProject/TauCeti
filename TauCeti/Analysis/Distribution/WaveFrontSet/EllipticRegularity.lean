@@ -696,11 +696,11 @@ private theorem exists_forall_exists_sum_topSymbolMatrix_mul_eq_ite {ι τ : Typ
         Aa * (1 + ‖η‖) ^ (M * (r - 1)) :=
     fun l hl ↦ (TauCeti.norm_iteratedFDeriv_adjugate_apply_le (hA η) (by exact_mod_cast le_top)
       (hent y hy η) j k l hl).trans_eq (by rw [hpow]; ring)
-  obtain ⟨Ψ, hΨK, hΨ, hΨB⟩ := φ.exists_sum_mul_eq_ite_of_forall_det_ne_zero hW hKW hφK
-    (fun i j ↦ (hA η i j).contDiffOn)
+  obtain ⟨Ψ, hΨK, hΨ, hΨB⟩ := φ.exists_sum_mul_eq_ite_of_forall_det_ne_zero (hW.mem_nhdsSet.2 hKW)
+    hφK (fun i j ↦ (hA η i j).contDiffOn)
     (fun y hy ↦ norm_pos_iff.1 ((mul_pos hc' (by positivity)).trans_le (hp y hy η hη hηR)))
-    (Q := Q / (1 + ‖η‖) ^ (M * r)) (G := Aa * (1 + ‖η‖) ^ (M * (r - 1))) (by positivity)
-    (by positivity)
+    (mod_cast le_top) (Q := Q / (1 + ‖η‖) ^ (M * r)) (G := Aa * (1 + ‖η‖) ^ (M * (r - 1)))
+    (by positivity) (by positivity)
     (fun l hl y hy ↦ hQ _ _ y (by positivity) ((ContDiff.matrix_det (hA η)).of_le (by simp))
       (hdet y hy) (hp y (hKW hy) η hη hηR) l hl)
     (fun j k l hl y hy ↦ hadj y hy j k l hl) hB q
@@ -794,7 +794,7 @@ private theorem one_add_norm_pow_succ_mul_norm_localFourier_le {ι τ : Type*} [
         ‖(∑ i, ∑ a ∈ s, c i j a • smulLeftCLM Ω ℂ ⊤ (g i j a) (∂^{m a} (T i))).localFourier φ η‖ ≤
           CP * B)
     (hG : ∀ i j, ∀ a ∈ s, ∀ l ≤ n, ∀ y ∈ K,
-      ‖iteratedFDeriv ℝ l (fun y ↦ (g i j a y : ℂ)) y‖ ≤ G)
+      ‖iteratedFDeriv ℝ l (g i j a) y‖ ≤ G)
     (hT : ∀ i, ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ K → ∀ B : ℝ,
       (∀ l ≤ ρ, ∀ y, ‖iteratedFDeriv ℝ l φ y‖ ≤ B) →
         ∀ η ∈ Γ, (1 + ‖η‖) ^ d * ‖(T i).localFourier φ η‖ ≤ C * B * (1 + ‖η‖) ^ k₀)
@@ -816,8 +816,8 @@ private theorem one_add_norm_pow_succ_mul_norm_localFourier_le {ι τ : Type*} [
   have hD0 : 0 ≤ D := by positivity
   have hgΨ (i j : ι) (a : τ) (ha : a ∈ s) : ∀ l ≤ n, ∀ y,
       ‖iteratedFDeriv ℝ l (TestFunction.smulLeftCLM _ _ _ (g i j a) (Ψ j)) y‖ ≤ 2 ^ n * G * D :=
-    norm_iteratedFDeriv_smulLeftCLM_le (hg i j a) (Ψ j) (hΨK j) hG0
-      (fun l hl y hy ↦ hG i j a ha l hl y hy) (hΨB j)
+    norm_iteratedFDeriv_smulLeftCLM_le (g i j a) (Ψ j) (hΨK j) (mod_cast le_top) hG0
+      (hG i j a ha) (hΨB j)
   have hgΨK (i j : ι) (a : τ) : tsupport (TestFunction.smulLeftCLM _ _ _ (g i j a) (Ψ j)) ⊆ K :=
     (tsupport_smulLeftCLM_subset _ (Ψ j)).trans (inter_subset_right.trans (hΨK j))
   have hw0 : 0 ≤ (1 + ‖η‖) ^ (d + 1) := by positivity
@@ -888,8 +888,8 @@ private theorem exists_localFourier_le_succ {ι τ : Type*} [Fintype ι] [Decida
   obtain ⟨Z, hZ0, hZ⟩ :=
     exists_forall_exists_sum_topSymbolMatrix_mul_eq_ite (Ω := Ω) hg hk hK hW hKW hc' hp n
   obtain ⟨G, hG0, hG⟩ := exists_forall_norm_iteratedFDeriv_le_of_isCompact
-    (Finset.univ ×ˢ Finset.univ ×ˢ s) (f := fun x : ι × ι × τ ↦ fun y ↦ (g x.1 x.2.1 x.2.2 y : ℂ))
-    (n := n) (fun x _ ↦ (ofRealCLM.contDiff.comp (hg _ _ _)).of_le (by exact_mod_cast le_top)) hK
+    (Finset.univ ×ˢ Finset.univ ×ˢ s) (f := fun x : ι × ι × τ ↦ g x.1 x.2.1 x.2.2)
+    (n := n) (fun x _ ↦ (hg _ _ _).of_le (by exact_mod_cast le_top)) hK
   choose Cd hCd0 hCd using fun (i : ι) (a : τ) ↦
     exists_localFourier_iteratedLineDerivOp_sub_le hC (hT i) (m a)
   set S := (∑ j, ∑ i, ∑ a ∈ s, ‖c i j a‖ * Cd i a) +

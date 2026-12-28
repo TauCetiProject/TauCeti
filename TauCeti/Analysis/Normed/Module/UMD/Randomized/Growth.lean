@@ -18,9 +18,11 @@ The optimal upper dyadic randomized constant of the real supremum-norm space wit
 coordinates is at least `√(⌊log₂ N⌋ / 2) / 2`, for every exponent at least one, including
 infinity. The lower constant is at least
 `√⌊log₂ N⌋ / (2^(1/p) kahaneConst 2 p + 1)` at every finite exponent `p ≥ 1`.
-Both families of constants are unbounded with the dimension. These obstructions are useful
-when finite supremum-norm blocks are embedded into a space with a purported uniform
-randomized bound.
+Both families of constants are unbounded with the dimension. Either dyadic bound forces
+the distortion of finite supremum-norm blocks to grow at least as the square root of the
+binary logarithm. Uniformly bounded distortion in arbitrarily large dimensions therefore
+forces both dyadic constants to be infinite at every finite exponent at least one, and
+the upper constant to be infinite also at infinity.
 
 The binary witness from `TauCeti.Probability.Martingale.PaleyWalsh.SupNorm` has terminal norm
 at most two. Its independent randomization has a scalar random walk on the diagonal, whose
@@ -73,11 +75,7 @@ private theorem betaCubeRandom_binary_le (ι : Type*) [Fintype ι] [Nonempty ι]
   have hcard : Fintype.card (Fin n → Bool) ≤ Fintype.card ι := by
     simpa only [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using
       Nat.pow_log_le_self 2 (Fintype.card_ne_zero : Fintype.card ι ≠ 0)
-  let e : (Fin n → Bool) ↪ ι := Classical.choice (Function.Embedding.nonempty_of_card_le hcard)
-  let T : ((Fin n → Bool) → ℝ) →ₗᵢ[ℝ] (ι → ℝ) :=
-    (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : ι ↦ ℝ)).toLinearIsometry.comp
-      ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
-        (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : Fin n → Bool ↦ ℝ)).symm.toLinearIsometry)
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ) hcard
   exact T.betaCubeRandom_le b p
 
 /-- The upper dyadic randomized constant on a finite real supremum-norm space grows at least
@@ -174,5 +172,55 @@ theorem iSup_betaCubeRandom_sup_lower_eq_top {p : ℝ} (hp : 1 ≤ p) :
   have := Real.sq_sqrt (Nat.cast_nonneg n)
   have hnonneg : 0 ≤ A * C := by positivity
   nlinarith [Real.sqrt_nonneg n]
+
+variable {upper : Bool}
+
+/-- Either dyadic randomized bound forces a lower bound on the distortion of each
+finite real supremum space in the fibre. The two comparison factors need not be equal. -/
+theorem CubeRandomBound.sqrt_log_le_mul_of_pi {E ι : Type*} [SeminormedAddCommGroup E]
+    [Fintype ι] {p : ℝ} {A B C : ℝ≥0} (h : CubeRandomBound E upper (.ofReal p) C)
+    (hp : 1 ≤ p) (T : (ι → ℝ) →+ E)
+    (hlo : ∀ x, ‖x‖ ≤ A * ‖T x‖) (hhi : ∀ x, ‖T x‖ ≤ B * ‖x‖) :
+    Real.sqrt (Nat.log 2 (Fintype.card ι)) ≤
+      max (2 * Real.sqrt 2) (2 ^ (1 / p) * kahaneConst 2 p + 1) * (A * C * B : ℝ≥0) := by
+  have hT := (h.of_norm_bounds T hlo hhi).betaCubeRandom_le
+  cases upper
+  · have hl := ENNReal.ofReal_le_coe.mp
+      ((sqrt_log_div_le_betaCubeRandom_sup_lower ι hp).trans hT)
+    exact ((div_le_iff₀ (by positivity)).mp hl).trans
+      (by rw [mul_comm]; gcongr; exact le_max_right _ _)
+  · have hp' : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp
+    have hu := ENNReal.ofReal_le_coe.mp ((sqrt_log_le_betaCubeRandom_sup ι hp').trans hT)
+    rw [Real.sqrt_div (by positivity), div_div] at hu
+    exact ((div_le_iff₀ (by positivity)).mp hu).trans
+      (by rw [mul_comm, mul_comm (Real.sqrt 2)]; gcongr; exact le_max_left _ _)
+
+/-- Uniformly distorted copies of arbitrarily large finite real supremum spaces
+force both dyadic randomized constants to be infinite for `1 ≤ p < ∞`, and the upper
+constant also for `p = ∞`. Only the product of the comparison factors needs to be
+bounded independently of the dimension. -/
+theorem betaCubeRandom_eq_top_of_linfty_blocks {E : Type*} [SeminormedAddCommGroup E]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : upper = false → p ≠ ∞) (D : ℝ≥0)
+    (h : ∀ n : ℕ, ∃ N ≥ n, ∃ (T : (Fin N → ℝ) →+ E) (A B : ℝ≥0), A * B ≤ D ∧
+      (∀ x, ‖x‖ ≤ A * ‖T x‖) ∧ ∀ x, ‖T x‖ ≤ B * ‖x‖) :
+    betaCubeRandom E upper p = ∞ := by
+  by_contra hfin
+  obtain ⟨C, hC⟩ := betaCubeRandom_ne_top_iff.mp hfin
+  have hb : (⨆ n : ℕ, betaCubeRandom (Fin n → ℝ) upper p) ≤
+      ((D * C : ℝ≥0) : ℝ≥0∞) := by
+    refine iSup_le fun n ↦ ?_
+    obtain ⟨N, hn, T, A, B, hAB, hlo, hhi⟩ := h n
+    obtain ⟨S⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ)
+      (ι := Fin n) (ι' := Fin N) (by simpa using hn)
+    refine (S.betaCubeRandom_le _ _).trans ((hC.of_norm_bounds T hlo hhi).mono ?_).betaCubeRandom_le
+    rw [mul_right_comm]
+    exact mul_le_mul_left hAB _
+  apply ENNReal.not_top_le_coe (r := D * C)
+  refine le_trans ?_ hb
+  cases upper
+  · specialize hptop rfl
+    have hp' : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
+    simpa only [ENNReal.ofReal_toReal hptop] using (iSup_betaCubeRandom_sup_lower_eq_top hp').ge
+  · exact (iSup_betaCubeRandom_sup_eq_top hp).ge
 
 end TauCeti.UMD

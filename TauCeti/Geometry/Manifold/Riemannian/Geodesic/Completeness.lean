@@ -74,17 +74,10 @@ theorem lipschitzOnWith_maximalGeodesic :
   have key : ∀ s ∈ geodesicInterval I M p v, ∀ t ∈ geodesicInterval I M p v, s ≤ t →
       edist (maximalGeodesic I M p v s) (maximalGeodesic I M p v t) ≤ ‖v‖₊ * edist s t := by
     intro s hs t ht hst
-    have hsm : ContMDiffOn 𝓘(ℝ, ℝ) I 1 (maximalGeodesic I M p v) (Icc s t) :=
-      ((isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p
-        v).isGeodesicCurveOn.contMDiffOn.mono
-          (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
-    calc edist (maximalGeodesic I M p v s) (maximalGeodesic I M p v t)
-        ≤ pathELength I (maximalGeodesic I M p v) s t :=
-          IsRiemannianManifold.edist_le_pathELength hsm hst
-      _ = ‖v‖ₑ * ENNReal.ofReal (t - s) := pathELength_maximalGeodesic hs ht
-      _ = ‖v‖₊ * edist s t := by
-        rw [edist_dist, Real.dist_eq, abs_sub_comm,
-          abs_of_nonneg (by linarith : (0 : ℝ) ≤ t - s), eNorm_eq_nnNorm]
+    rw [IsRiemannianManifold.out (I := I), edist_dist, Real.dist_eq, abs_sub_comm,
+      abs_of_nonneg (sub_nonneg.mpr hst)]
+    simpa only [riemannianExp_smul, eNorm_eq_nnNorm] using
+      riemannianEDist_riemannianExp_smul_le hst hs ht
   intro s hs t ht
   rcases le_total s t with h | h
   · exact key s hs t ht h
@@ -96,14 +89,8 @@ theorem lipschitzOnWith_maximalGeodesic :
 /-- **The exponential map does not increase the distance from the base point.**  The extended
 distance from `p` to `exp_p v` is at most `‖v‖ₑ`, for every tangent vector `v` at `p`. -/
 theorem edist_riemannianExp_le (p : M) (v : TangentSpace I p) :
-    edist p (riemannianExp I M p v) ≤ ‖v‖ₑ := by
-  by_cases hv : v ∈ expDomain I M p
-  · have h := lipschitzOnWith_maximalGeodesic (I := I) (M := M) (p := p) (v := v)
-      zero_mem_geodesicInterval (mem_expDomain_iff.1 hv)
-    rw [(isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v).base_eq] at h
-    have h01 : edist (0 : ℝ) 1 = 1 := by simp [edist_dist, Real.dist_eq]
-    simpa [riemannianExp_def, eNorm_eq_nnNorm, h01] using h
-  · simp [hv]
+    edist p (riemannianExp I M p v) ≤ ‖v‖ₑ :=
+  (IsRiemannianManifold.out _ _).trans_le (riemannianEDist_riemannianExp_le p v)
 
 section Metric
 

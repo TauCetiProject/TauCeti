@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
-public import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Transport of sections to a bundle with a chosen fibre metric
@@ -41,14 +40,8 @@ variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topolog
 
 /-- The copy carrying a `C^n` metric is a `C^n` Riemannian bundle. -/
 instance (g : ContMDiffRiemannianMetric IB n F E) :
-    let := VectorBundle.isTopologicalAddGroup ℝ F E
-    let := VectorBundle.continuousSMul ℝ F E
-    IsContMDiffRiemannianBundle IB n F (WithFiberMetric g.toContinuousRiemannianMetric) := by
-  intro _ _
-  -- The copy unfolds to `E` with its original fibre operations and topology. Its
-  -- `RiemannianBundle` instance unfolds to `⟨g.toRiemannianMetric⟩`, so Mathlib's instance
-  -- for `E` uses definitionally the same inner products.
-  exact Bundle.instIsContMDiffRiemannianBundle g
+    IsContMDiffRiemannianBundle IB n F (WithFiberMetric g.toContinuousRiemannianMetric) :=
+  ⟨⟨g.inner, g.contMDiff, inner_eq g.toContinuousRiemannianMetric⟩⟩
 
 variable (g : ContinuousRiemannianMetric F E)
 

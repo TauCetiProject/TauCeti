@@ -50,6 +50,6 @@ theorem isCharacterMap_frobenius (p k : ℕ) (A : Type v) [CommRing A] [ExpChar 
     IsCharacterMap (weightTorusPoints A) (frobenius p k A) ((p ^ k : ℕ) • 1) :=
   isCharacterMap_iff.mpr fun s => by
     rw [frobenius_weightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-      MonoidHom.pow_apply, MonoidHom.id_apply]
+      pow_apply, MonoidHom.id_apply]
 
 end TauCeti.E6DoubledMinuscule

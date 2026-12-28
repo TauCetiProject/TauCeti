@@ -86,14 +86,14 @@ theorem det_eq_detChar [Module.Free A M] (ρ : ContinuousRep Γ A M) :
 /-- On the zero module the determinant character is trivial. -/
 theorem det_of_subsingleton [Subsingleton M] (ρ : ContinuousRep Γ A M) : ρ.det = 1 := by
   ext g
-  rw [coe_det_apply_eq_linearMap_det, MonoidHom.one_apply, Units.val_one,
+  rw [coe_det_apply_eq_linearMap_det, one_apply, Units.val_one,
     Subsingleton.elim (ρ g) LinearMap.id, LinearMap.det_id]
 
 /-- The determinant character of the trivial representation is trivial. -/
 @[simp]
 theorem det_trivial : (trivial Γ A M).det = 1 := by
   ext g
-  rw [coe_det_apply, trivial_apply_eq_id, LinearMap.projectiveDet_id, MonoidHom.one_apply,
+  rw [coe_det_apply, trivial_apply_eq_id, LinearMap.projectiveDet_id, one_apply,
     Units.val_one]
 
 variable {G : Type*} [Monoid G] [TopologicalSpace G]

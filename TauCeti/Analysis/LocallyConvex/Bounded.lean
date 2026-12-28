@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.RingTheory.Finiteness.Basic
 
@@ -19,6 +20,11 @@ metrics).
 The translate `(p + ·) ⁻¹' s` of a von Neumann bounded set is von Neumann bounded
 (`Bornology.IsVonNBounded.preimage_add`). This is used to transport Mathlib's gauge, which is
 centred at `0`, to an arbitrary centre.
+
+In a locally convex space, the closed absolutely convex hull of a von Neumann bounded set is von
+Neumann bounded (`Bornology.IsVonNBounded.closedAbsConvexHull`): each closed absolutely convex
+neighbourhood of `0` that absorbs the set absorbs its hull. In a Montel space such a hull is then
+compact, which is how semi-reflexivity of Montel spaces is proved.
 
 Moreover, scaling a von Neumann bounded set by a constant keeps it von Neumann bounded
 (`Bornology.IsVonNBounded.smul_set`), the norms of a continuous semilinear map into a seminormed
@@ -75,6 +81,17 @@ protected theorem IsVonNBounded.smul_set {𝕜 E : Type*} [NormedField 𝕜] [Ad
     obtain ⟨v, hv, hxv⟩ := hr (a⁻¹ * c) hc' hx
     refine ⟨v, hv, ?_⟩
     simp only [← hax, ← hxv, smul_smul, mul_inv_cancel_left₀ ha]
+
+/-- In a locally convex space, the closed absolutely convex hull of a von Neumann bounded set is
+von Neumann bounded. -/
+protected theorem IsVonNBounded.closedAbsConvexHull {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [LocallyConvexSpace 𝕜 E] {s : Set E}
+    (hs : IsVonNBounded 𝕜 s) : IsVonNBounded 𝕜 (closedAbsConvexHull 𝕜 s) := by
+  rw [(nhds_hasBasis_absConvex_closed 𝕜 E).isVonNBounded_iff]
+  rintro V ⟨hV, hVc, hVa⟩
+  filter_upwards [hs hV, eventually_ne_cobounded (0 : 𝕜)] with a ha ha0
+  exact closedAbsConvexHull_min ha ⟨hVa.1.smul a, hVa.2.smul a⟩ (hVc.smul_of_ne_zero ha0)
 
 section Normed
 

@@ -181,18 +181,8 @@ theorem weilMultiplier_adelicLevi_hyperbolic_mul_upsilon_nonneg
       (W.υ (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) : ℂ) := by
   -- `υ(det a)` is the phase of `det a_∞` times `υ_f(det a_f)`.
-  have hυ : (W.υ (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
-      IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) : ℂ) =
-        (∏ w : InfinitePlace E, Φ.completionEmbedding w (w.ideleInfiniteCoord
-          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1))) /
-            ‖(w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E
-              (GeneralLinearGroup.det a.1)) : w.Completion)‖) *
-          W.υ.finitePart (GeneralLinearGroup.det a.2) := by
-    rw [map_mul, Units.val_mul, W.isSplitting.apply_of_mem_integralUnits _
-      (by rw [IdeleGroup.toFiniteIdele_ofInfiniteIdele]; exact one_mem _),
-      CMType.coe_idelePhase_apply, GlobalNumberFields.HeckeCharacter.finitePart_apply]
-  rw [WeilData.weilMultiplier_def, hυ, mul_mul_mul_comm, ← Finset.prod_mul_distrib,
-    adelicUnitaryGroup.coe_finitePart]
+  rw [WeilData.weilMultiplier_def, W.upsilon_ofInfiniteIdele_mul_ofFiniteIdele, mul_mul_mul_comm,
+    ← Finset.prod_mul_distrib, adelicUnitaryGroup.coe_finitePart]
   exact mul_nonneg (Finset.prod_nonneg fun w _ ↦
     conj_det_negBlock_adelicLevi_hyperbolic_mul_nonneg hc hε U₀ Φ w a)
     (finMultiplier_adelicLevi_hyperbolic_mul_nonneg hc hε U₀ W hcO hεO a)

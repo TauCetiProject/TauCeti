@@ -22,9 +22,10 @@ the redundant summability hypothesis on termwise logarithmic derivatives.
 
 ## Main results
 
-* `TendstoLocallyUniformlyOn.logDeriv`: if holomorphic functions `F n` converge locally uniformly to
-  `f` on an open set `U ⊆ ℂ`, then `logDeriv (F n)` converges locally uniformly to `logDeriv f` on
-  every subset `V ⊆ U` where `f` has no zeros.
+* `TendstoLocallyUniformlyOn.logDeriv_of_subset`: if holomorphic functions `F n` converge locally
+  uniformly to `f` on an open set `U ⊆ ℂ`, then `logDeriv (F n)` converges locally uniformly to
+  `logDeriv f` on every subset `V ⊆ U` where `f` has no zeros. (Mathlib's
+  `TendstoLocallyUniformlyOn.logDeriv` is the case `V = U`.)
 * `TendstoLocallyUniformlyOn.tendstoUniformlyOn_logDeriv_of_isCompact`: uniform convergence of
   `logDeriv (F n)` to `logDeriv f` on compact zero-free subsets `K ⊆ U`.
 * `TendstoLocallyUniformlyOn.sum_logDeriv`: for finite partial products indexed along an arbitrary
@@ -58,7 +59,7 @@ variable {ι κ : Type*} {l : Filter κ}
 to `f` on an open set `U ⊆ ℂ` and `F a` is eventually holomorphic on `U`, then `logDeriv (F a)`
 converges locally uniformly to `logDeriv f` on any subset `V ⊆ U` (not necessarily open) where `f`
 does not vanish. -/
-protected theorem logDeriv {F : κ → ℂ → ℂ} {f : ℂ → ℂ} {U V : Set ℂ}
+protected theorem logDeriv_of_subset {F : κ → ℂ → ℂ} {f : ℂ → ℂ} {U V : Set ℂ}
     (hF : TendstoLocallyUniformlyOn F f l U) (hU : IsOpen U)
     (hd : ∀ᶠ a in l, DifferentiableOn ℂ (F a) U) (hVU : V ⊆ U) (hf₀ : ∀ z ∈ V, f z ≠ 0) :
     TendstoLocallyUniformlyOn (fun a ↦ logDeriv (F a)) (logDeriv f) l V := by
@@ -76,7 +77,7 @@ theorem tendstoUniformlyOn_logDeriv_of_isCompact {F : κ → ℂ → ℂ} {f : �
     (hf₀ : ∀ z ∈ K, f z ≠ 0) :
     TendstoUniformlyOn (fun a ↦ logDeriv (F a)) (logDeriv f) l K :=
   (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hK).mp
-    (hF.logDeriv hU hd hKU hf₀)
+    (hF.logDeriv_of_subset hU hd hKU hf₀)
 
 /-- **Locally uniform logarithmic differentiation of finite partial products.** Let
 `I : κ → Finset ι` be any family of finite index sets (for instance `Finset.range` for sequential
@@ -92,7 +93,7 @@ theorem sum_logDeriv {I : κ → Finset ι} {f : ι → ℂ → ℂ} {F : ℂ �
       (logDeriv F) l V := by
   have hd_prod : ∀ᶠ a in l, DifferentiableOn ℂ (fun z ↦ ∏ i ∈ I a, f i z) U :=
     .of_forall fun _ ↦ by fun_prop
-  refine (hF.logDeriv hU hd_prod hVU hF₀).congr fun a z hz ↦ ?_
+  refine (hF.logDeriv_of_subset hU hd_prod hVU hF₀).congr fun a z hz ↦ ?_
   exact logDeriv_fun_prod (fun i _ ↦ hf₀ i z hz)
     fun i _ ↦ (hd i).differentiableAt (hU.mem_nhds (hVU hz))
 

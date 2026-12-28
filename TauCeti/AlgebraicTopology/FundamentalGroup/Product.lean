@@ -26,6 +26,10 @@ from its coordinate loop classes by `Path.Homotopic.prod`, respectively `Path.Ho
 ## Main declarations
 
 * `FundamentalGroup.prodMulEquiv`: `π₁(X × Y, (x, y)) ≃* π₁(X, x) × π₁(Y, y)`.
+* `FundamentalGroup.prodMulEquiv_fromPath_cast_map_prodMap`: the coordinates of the class of the
+  image of a path class under a product map `θ₁ × θ₂`.
+* `FundamentalGroup.commute_mapOfEq_of_prod`: the images in `π₁(Z, z)` of the two factors of a
+  product mapping to `Z` commute.
 * `FundamentalGroup.piMulEquiv`: `π₁(Π i, X i, x) ≃* Π i, π₁(X i, x i)`.
 * `TauCeti.instSimplyConnectedSpaceProd`: a product of two simply connected spaces is simply
   connected, and `IsSimplyConnected.prod` is its form for subsets.
@@ -68,6 +72,56 @@ theorem prodMulEquiv_symm_apply (x : X) (y : Y)
     (γ : FundamentalGroup X x × FundamentalGroup Y y) :
     (prodMulEquiv x y).symm γ = .of (prod γ.1.asHom γ.2.asHom) :=
   (rfl)
+
+section Image
+
+variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] (θ₁ : C(M, X)) (θ₂ : C(N, Y))
+  {x : X} {y : Y}
+
+/-- **The coordinates of the class of an image in a product.** Let `P` be a path class in `M × N`
+whose end points are sent to `(x, y)` by `θ₁ × θ₂`. The coordinates in `π₁(X, x) × π₁(Y, y)` of
+the class of its image are the classes of the images of its coordinate path classes under `θ₁` and
+`θ₂`. -/
+theorem prodMulEquiv_fromPath_cast_map_prodMap {a a' : M} {b b' : N}
+    (P : Path.Homotopic.Quotient (a, b) (a', b')) (h : θ₁.prodMap θ₂ (a, b) = (x, y))
+    (h' : θ₁.prodMap θ₂ (a', b') = (x, y)) :
+    prodMulEquiv x y (fromPath ((P.map (θ₁.prodMap θ₂)).cast h.symm h'.symm)) =
+      (fromPath (((P.map .fst).map θ₁).cast (congrArg Prod.fst h).symm
+          (congrArg Prod.fst h').symm),
+        fromPath (((P.map .snd).map θ₂).cast (congrArg Prod.snd h).symm
+          (congrArg Prod.snd h').symm)) := by
+  induction P using Path.Homotopic.Quotient.ind
+  rw [prodMulEquiv_apply]
+  -- For a path `γ`, both sides of each coordinate are the class of the same path `θ₁ ∘ fst ∘ γ`,
+  -- respectively `θ₂ ∘ snd ∘ γ`, as `Path.map` and `Path.Homotopic.Quotient.cast` act on the
+  -- underlying function. Closing by definitional unfolding is the intended route: rewriting
+  -- `fst ∘ (θ₁ × θ₂)` to `θ₁ ∘ fst` inside `Path.Homotopic.Quotient.map` would change the end
+  -- points in the type of the class, which `rw` cannot do.
+  exact Prod.ext rfl rfl
+
+end Image
+
+/-- **Loops coming from the two factors of a product commute.** If `f : X → Z` and `g : Y → Z` are
+the restrictions of a map `m : X × Y → Z` to `X × {y}` and `{x} × Y`, then the images of `π₁(X, x)`
+and `π₁(Y, y)` in `π₁(Z, z)` commute elementwise. -/
+theorem commute_mapOfEq_of_prod {Z : Type*} [TopologicalSpace Z] (m : C(X × Y, Z)) {f : C(X, Z)}
+    {g : C(Y, Z)} {x : X} {y : Y} {z : Z} (hf : ∀ x', m (x', y) = f x')
+    (hg : ∀ y', m (x, y') = g y') (hx : f x = z) (hy : g y = z)
+    (a : FundamentalGroup X x) (b : FundamentalGroup Y y) :
+    Commute (mapOfEq f hx a) (mapOfEq g hy b) := by
+  have hm : m (x, y) = z := (hf x).trans hx
+  obtain ⟨γ, hγ⟩ := Path.Homotopic.Quotient.mk_surjective a.asHom
+  obtain ⟨δ, hδ⟩ := Path.Homotopic.Quotient.mk_surjective b.asHom
+  obtain ⟨ha, hb⟩ : mapOfEq m hm ((prodMulEquiv x y).symm (a, 1)) = mapOfEq f hx a ∧
+      mapOfEq m hm ((prodMulEquiv x y).symm (1, b)) = mapOfEq g hy b := by
+    constructor <;>
+    · simp only [mapOfEq_apply, prodMulEquiv_symm_apply, one_def, ← hγ, ← hδ, ← Quotient.mk_refl,
+        prod_lift, ← Quotient.mk_map, ← Quotient.mk_cast]
+      congr 2
+      ext t
+      simp [hf, hg]
+  rw [← ha, ← hb]
+  exact ((MonoidHom.commute_inl_inr a b).map (prodMulEquiv x y).symm).map (mapOfEq m hm)
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
 

@@ -24,15 +24,27 @@ bounds the `ℓ¹` distance from the mean by the total size of the nontrivial Fo
 For a probability distribution this is an `ℓ¹` distance to the uniform distribution, and it is how
 equidistribution on a finite group is proved: bound every nontrivial Fourier coefficient.
 
+When every nontrivial coefficient vanishes the deviation is zero. Applied to the number of times a
+map `a : ι → A` takes each value, this says that `a` takes every value equally often exactly when
+`∑ i, ψ (a i) = 0` for every nontrivial character `ψ`; for a self-map of `A` it is a criterion for
+bijectivity.
+
 ## Main results
 
 * `TauCeti.card_mul_eq_sum_addChar`: Fourier inversion, `|A| f(a) = ∑_ψ f̂(ψ) ψ(-a)`.
 * `TauCeti.sum_norm_sub_mean_le_sum_norm_fourier`: the `ℓ¹` bound above.
+* `TauCeti.forall_sum_addChar_eq_zero_iff_card_mul_card_filter`: a map `a : ι → A` takes every
+  value equally often exactly when its nontrivial character sums vanish.
+* `TauCeti.bijective_iff_forall_sum_addChar_eq_zero`: a self-map of `A` is bijective exactly when
+  its nontrivial character sums vanish.
 
 ## References
 
 * E. M. Stein and R. Shakarchi, *Fourier Analysis: An Introduction*, Chapter 7, §2, for Fourier
   inversion on a finite abelian group.
+* R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
+  Applications 20, Cambridge University Press, 1997: Theorem 7.7, p. 350, for the bijectivity
+  criterion over a finite field.
 -/
 
 public section
@@ -81,5 +93,47 @@ theorem sum_norm_sub_mean_le_sum_norm_fourier (f : A → ℂ) :
   refine (sum_le_sum fun a _ ↦ hterm a).trans_eq ?_
   rw [sum_const, card_univ, nsmul_eq_mul, ← mul_assoc,
     mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_mul]
+
+/-- **Equidistribution through characters**: a map `a : ι → A` from a finite type to a finite
+commutative group takes every value equally often, `|A| · #{i | a i = b} = |ι|` for every `b`,
+exactly when `∑ i, ψ (a i) = 0` for every nontrivial character `ψ : A → ℂ`. -/
+theorem forall_sum_addChar_eq_zero_iff_card_mul_card_filter {ι : Type*} [Fintype ι]
+    [DecidableEq A] (a : ι → A) :
+    (∀ ψ : AddChar A ℂ, ψ ≠ 1 → ∑ i, ψ (a i) = 0) ↔
+      ∀ b, Fintype.card A * #{i | a i = b} = Fintype.card ι := by
+  -- Summing `g` against the number of times `a` takes each value is summing `g ∘ a`.
+  have hfib (g : A → ℂ) : ∑ b, (#{i | a i = b} : ℂ) * g b = ∑ i, g (a i) := by
+    simp_rw [natCast_card_filter, sum_mul, ite_mul, one_mul, zero_mul]
+    rw [sum_comm]
+    simp
+  refine ⟨fun h b ↦ ?_, fun h ψ hψ ↦ ?_⟩
+  · -- Fourier inversion of the counting function: only the trivial character contributes.
+    have hinv := card_mul_eq_sum_addChar (fun b ↦ (#{i | a i = b} : ℂ)) b
+    rw [← add_sum_erase _ _ (mem_univ (1 : AddChar A ℂ)),
+      sum_eq_zero (s := univ.erase 1) fun ψ hψ ↦ by rw [hfib, h ψ (ne_of_mem_erase hψ), zero_mul],
+      add_zero, hfib]
+      at hinv
+    simp only [sum_const, card_univ, nsmul_eq_mul, mul_one, one_apply] at hinv
+    exact_mod_cast hinv
+  · have hsum : (Fintype.card A : ℂ) * ∑ i, ψ (a i) = Fintype.card ι * ∑ b, ψ b := by
+      rw [← hfib, mul_sum, mul_sum]
+      refine sum_congr rfl fun b _ ↦ ?_
+      rw [← mul_assoc, ← h b, Nat.cast_mul]
+    rw [AddChar.sum_eq_zero_iff_ne_zero.2 hψ, mul_zero] at hsum
+    exact (mul_eq_zero.1 hsum).resolve_left (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+
+/-- A self-map `a` of a finite commutative group is a bijection exactly when
+`∑ x, ψ (a x) = 0` for every nontrivial character `ψ : A → ℂ`. -/
+theorem bijective_iff_forall_sum_addChar_eq_zero (a : A → A) :
+    Function.Bijective a ↔ ∀ ψ : AddChar A ℂ, ψ ≠ 1 → ∑ x, ψ (a x) = 0 := by
+  classical
+  rw [forall_sum_addChar_eq_zero_iff_card_mul_card_filter]
+  refine ⟨fun ha b ↦ ?_, fun h ↦ Finite.surjective_iff_bijective.1 fun b ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := ha.2 b
+    rw [card_eq_one.2 ⟨x, by ext; simp [ha.1.eq_iff]⟩, mul_one]
+  · have hb : #{x | a x = b} = 1 :=
+      Nat.eq_of_mul_eq_mul_left Fintype.card_pos ((h b).trans (mul_one _).symm)
+    obtain ⟨x, hx⟩ := card_pos.1 (hb ▸ Nat.one_pos)
+    exact ⟨x, (mem_filter.1 hx).2⟩
 
 end TauCeti

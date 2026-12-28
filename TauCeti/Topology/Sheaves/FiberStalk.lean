@@ -51,6 +51,9 @@ the real line and the constant sheaf, the map at `0` is the diagonal `ℤ ⟶ �
 * `TopCat.Presheaf.fiberStalkMap_comp_π`, `TopCat.Presheaf.fiberStalkMap_comp`: the map for a
   composite, coordinatewise and as a factorization through the iterated product.
 * `TopCat.Presheaf.fiberStalkMap_injective`: injectivity for closed maps.
+* `TopCat.Presheaf.exists_pushforward_map_eq_of_forall_germ_eq`: hence two sections of the direct
+  image of a sheaf along a closed map with the same germs along the fiber over `y` agree over the
+  preimage of a neighbourhood of `y`.
 * `TopCat.Presheaf.fiberStalkMap_surjective`: surjectivity for closed maps from a Hausdorff space
   at points with finite fibers.
 * `TopCat.Presheaf.isIso_fiberStalkMap`: under both sets of hypotheses the map is an isomorphism.
@@ -216,6 +219,30 @@ theorem fiberStalkMap_injective (F : X.Sheaf C) {f : X ⟶ Y} (hf : IsClosedMap 
   refine section_ext F ((Opens.map f).obj N) _ _ fun z hz ↦ ?_
   obtain ⟨x, hzx⟩ := Opens.mem_iSup.mp (hV' _ hz.2 z rfl)
   simpa using congrArg (F.presheaf.germ (W x) z hzx) (heq x)
+
+omit [HasProducts.{v} C] in
+/-- Two sections of a direct image `f_* G` of a sheaf along a closed map `f`, which have the same
+germ at every point of the fibre over `y`, agree over `f⁻¹ W` for an open neighbourhood `W` of
+`y`. -/
+theorem exists_pushforward_map_eq_of_forall_germ_eq {G : X.Presheaf C} (hG : G.IsSheaf)
+    {f : X ⟶ Y} (hf : IsClosedMap f) {W₁ : Opens Y}
+    (s t : ToType (((pushforward C f).obj G).obj (op W₁))) {y : Y} (hy : y ∈ W₁)
+    (h : ∀ z (hz : z ∈ (Opens.map f).obj W₁), f z = y → G.germ _ z hz s = G.germ _ z hz t) :
+    ∃ (W : Opens Y) (_ : y ∈ W) (hWW₁ : W ≤ W₁),
+      ((pushforward C f).obj G).map (homOfLE hWW₁).op s =
+        ((pushforward C f).obj G).map (homOfLE hWW₁).op t := by
+  -- the germs at `y` agree, as their images under the injective `fiberStalkMap` agree
+  -- coordinatewise
+  have hst : (f _* G).germ W₁ y hy s = (f _* G).germ W₁ y hy t := by
+    refine fiberStalkMap_injective ⟨G, hG⟩ hf y <|
+      (Concrete.productEquiv _).injective (funext fun x ↦ ?_)
+    rw [Concrete.productEquiv_apply_apply, Concrete.productEquiv_apply_apply,
+      germ_fiberStalkMap_π_apply, germ_fiberStalkMap_π_apply]
+    exact h x.val _ x.property
+  obtain ⟨W, hyW, i₁, i₂, hW⟩ := (f _* G).germ_eq y hy hy s t hst
+  -- morphisms of opens are unique
+  rw [Subsingleton.elim i₂ i₁] at hW
+  exact ⟨W, hyW, leOfHom i₁, hW⟩
 
 /-- For a closed map `f` from a Hausdorff space, every family of germs of a sheaf at the finitely
 many points of a fiber over `y` is the image of a germ of the direct image at `y`. -/

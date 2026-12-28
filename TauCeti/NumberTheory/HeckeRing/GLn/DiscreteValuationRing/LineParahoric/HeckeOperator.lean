@@ -92,9 +92,7 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (Resid
   have := Fintype.ofFinite (DoubleCoset.DecompQuotient (lineParahoric R K i)
     (lineParahoric R K i) (GeneralLinearGroup.diagonal (Pi.mulSingle i π)))
   have := isFiniteRelIndex_lineParahoric R K i
-  have hJK : lineParahoric R K i ≤ integralGL R K ι := by
-    rw [lineParahoric_def]
-    exact Subgroup.map_le_range _ _
+  have hJK : lineParahoric R K i ≤ integralGL R K ι := lineParahoric_le_integralGL
   set J := lineParahoric R K i
   set K₀ := integralGL R K ι
   set a : A := ((Nat.card (ResidueField R) ^ (Fintype.card ι - 2) : ℕ) : A)

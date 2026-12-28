@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
@@ -41,6 +42,13 @@ on `F j` from the given ones along the cover by the images of the `F k`, `k ∈ 
 This is needed when the morphisms are only defined on small enough charts, as for maps out of a
 pullback to the charts of a relative `Proj` lying over a single chart of the base.
 
+A gluing datum is often given by isomorphisms `(F f)^* Mⱼ ≅ Mᵢ` satisfying the cocycle conditions
+(`TauCeti.ModulesGlueData.ofPullback`); its transition morphisms are then bijective over opens
+inside the images of the transition maps (`TauCeti.ModulesGlueData.bijective_ofPullback_map_app`).
+When `colimit F` is identified with a scheme `Y` along `g : colimit F ⟶ Y`, the pushforward of the
+glued module along `g` is the limit of the pushforwards `(ιⱼ ≫ g)_* Mⱼ`
+(`TauCeti.ModulesGlueData.liftPushforward`, `TauCeti.ModulesGlueData.pushforward_hom_ext`).
+
 ## Main definitions
 
 * `TauCeti.ModulesGlueData F`: sheaves of modules on the `F j` with compatible transition maps.
@@ -49,6 +57,15 @@ pullback to the charts of a relative `Proj` lying over a single chart of the bas
   `Mᵢ`.
 * `TauCeti.ModulesGlueData.liftOfCover`: the morphism into the glued module induced by a
   compatible family of morphisms indexed by a downward closed covering set of indices.
+* `TauCeti.ModulesGlueData.ofPullback`: the gluing datum given by isomorphisms of pullbacks
+  satisfying the cocycle conditions.
+* `TauCeti.ModulesGlueData.pushforwardπ`, `TauCeti.ModulesGlueData.liftPushforward`: the
+  projections from the pushforward of the glued module along `g : colimit F ⟶ Y`, and the morphism
+  into it induced by a compatible family.
+* `TauCeti.ModulesGlueData.PushforwardCompatible`, `TauCeti.ModulesGlueData.mapPushforward`: for
+  gluing data `D'` and `D` on diagrams `F'` and `F` and `h : colimit F' ⟶ colimit F`, compatibility
+  of morphisms `h_* (ι'ⱼ)_* M'ⱼ ⟶ (ιⱼ)_* Mⱼ` with the transition morphisms, and the morphism
+  `h_* D'.glued ⟶ D.glued` induced by a compatible family.
 
 ## Main results
 
@@ -114,6 +131,22 @@ def transition {i j : J} (f : i ⟶ j) :
     (Scheme.Modules.pushforwardComp (F.map f) (colimit.ι F j)).hom.app _ ≫
     (Scheme.Modules.pushforwardCongr (colimit.w F f)).hom.app _
 
+/-- The transition can be computed using a map into a pushforward along any morphism equal to
+the diagram morphism. -/
+theorem transition_eq_of_map_comp_pushforwardCongr {i j : J} (f : i ⟶ j)
+    {g : F.obj i ⟶ F.obj j} (e : g = F.map f)
+    (z : D.obj j ⟶ (Scheme.Modules.pushforward g).obj (D.obj i))
+    (hz : D.map f = z ≫ (Scheme.Modules.pushforwardCongr e).hom.app _) :
+    D.transition f =
+      (Scheme.Modules.pushforward (colimit.ι F j)).map z ≫
+        (Scheme.Modules.pushforwardComp g (colimit.ι F j)).hom.app _ ≫
+        (Scheme.Modules.pushforwardCongr
+          ((congrArg (· ≫ colimit.ι F j) e).trans (colimit.w F f))).hom.app _ := by
+  subst g
+  simp only [Scheme.Modules.pushforwardCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id] at hz
+  simp only [transition, hz]
+
 /-- On sections over `U`, the morphism induced by a transition morphism is the transition
 morphism over `ιⱼ⁻¹ U` followed by the restriction along `(F f)⁻¹ ιⱼ⁻¹ U = ιᵢ⁻¹ U`. -/
 theorem transition_app_apply {i j : J} (f : i ⟶ j) (U : (colimit F).Opens)
@@ -122,6 +155,24 @@ theorem transition_app_apply {i j : J} (f : i ⟶ j) (U : (colimit F).Opens)
       (eqToHom (show colimit.ι F i ⁻¹ᵁ U = F.map f ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ U by
         rw [← colimit.w F f]; rfl)).op ((D.map f).app (colimit.ι F j ⁻¹ᵁ U) s) :=
   (rfl)
+
+/-- On sections over `U`, the morphism induced by a transition morphism sends `x` to the restriction
+of `t x` along `ιᵢ⁻¹ U = g⁻¹ ιⱼ⁻¹ U`, for any presentations `M`, `N`, `g` and `t` of `Mⱼ`, `Mᵢ`,
+`F f` and the transition morphism `Mⱼ ⟶ (F f)_* Mᵢ`. -/
+theorem transition_app_heq {i j : J} (f : i ⟶ j) (U : (colimit F).Opens)
+    {M : (F.obj j).Modules} {N : (F.obj i).Modules} {g : F.obj i ⟶ F.obj j}
+    {t : M ⟶ (Scheme.Modules.pushforward g).obj N}
+    {x : Γ((Scheme.Modules.pushforward (colimit.ι F j)).obj (D.obj j), U)}
+    {x' : Γ(M, colimit.ι F j ⁻¹ᵁ U)} {z : Γ(N, g ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ U)}
+    {y : Γ(N, colimit.ι F i ⁻¹ᵁ U)} (hM : D.obj j = M) (hN : D.obj i = N) (hg : F.map f = g)
+    (ht : D.map f ≍ t) (hx : x ≍ x') (hz : t.app (colimit.ι F j ⁻¹ᵁ U) x' = z)
+    (h : colimit.ι F i ⁻¹ᵁ U = g ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ U)
+    (hy : N.presheaf.map (eqToHom h).op z = y) :
+    (D.transition f).app U x ≍ y := by
+  subst hM hN hg hz hy
+  cases ht
+  cases hx
+  exact heq_of_eq (D.transition_app_apply f U _)
 
 /-- The diagram of the pushforwards `(ιⱼ)_* Mⱼ` to `colimit F` of the modules of a gluing
 datum, with the transition morphisms induced by those of the datum. -/
@@ -455,6 +506,16 @@ projection to `(ιᵢ)_* Mᵢ`. -/
 theorem restrictGluedIso_hom (i : J) : (D.restrictGluedIso hD i).hom = D.restrictGluedHom i :=
   (rfl)
 
+/-- The isomorphism `ιᵢ^* glued ≅ glued|_{F i} ≅ Mᵢ` from the pullback of the glued module to `Mᵢ`
+is the transpose of the projection `glued ⟶ (ιᵢ)_* Mᵢ` along `ιᵢ^* ⊣ (ιᵢ)_*`. -/
+theorem restrictFunctorIsoPullback_symm_app_trans_restrictGluedIso_hom (i : J) :
+    ((Scheme.Modules.restrictFunctorIsoPullback (colimit.ι F i)).symm.app D.glued ≪≫
+        D.restrictGluedIso hD i).hom =
+      ((Scheme.Modules.pullbackPushforwardAdjunction (colimit.ι F i)).homEquiv _ _).symm
+        (D.π i) := by
+  rw [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, restrictGluedIso_hom, restrictGluedHom_eq,
+    Scheme.Modules.restrictFunctorIsoPullback_inv_app_comp_homEquiv_symm]
+
 end Bijective
 
 section Cover
@@ -631,6 +692,219 @@ end Lift
 end Cover
 
 end
+
+/-! ### Gluing data from isomorphisms of pullbacks -/
+
+section OfPullback
+
+open Scheme.Modules
+
+variable {J : Type u} [SmallCategory J] {F : J ⥤ Scheme.{u}}
+
+/-- The gluing datum of modules on `F` whose transition morphisms `Mⱼ ⟶ (F f)_* Mᵢ` are the
+transposes of morphisms `e f : (F f)^* Mⱼ ⟶ Mᵢ` compatible with identities and composition
+through the identity and composition isomorphisms of pullback. -/
+-- An abbreviation, so that the modules of the datum unfold reducibly to the given modules when
+-- morphisms out of and into them are composed.
+@[simps obj]
+noncomputable abbrev ofPullback (obj : ∀ j, (F.obj j).Modules)
+    (e : ∀ {i j : J} (f : i ⟶ j), (Scheme.Modules.pullback (F.map f)).obj (obj j) ⟶ obj i)
+    (e_id : ∀ j, e (𝟙 j) =
+      (pullbackCongr (F.map_id j)).hom.app (obj j) ≫ (pullbackId _).hom.app (obj j))
+    (e_comp : ∀ {i j k : J} (f : i ⟶ j) (g : j ⟶ k), e (f ≫ g) =
+      (pullbackCongr (F.map_comp f g)).hom.app (obj k) ≫
+        (pullbackComp (F.map f) (F.map g)).inv.app (obj k) ≫
+          (Scheme.Modules.pullback (F.map f)).map (e g) ≫ e f) :
+    ModulesGlueData F where
+  obj := obj
+  map f := (pullbackPushforwardAdjunction (F.map f)).homEquiv _ _ (e f)
+  map_id j V s := by
+    have h : (pullbackPushforwardAdjunction (F.map (𝟙 j))).homEquiv _ _ (e (𝟙 j)) ≫
+        (pushforwardCongr (F.map_id j)).hom.app _ ≫ (pushforwardId _).hom.app _ = 𝟙 _ := by
+      have nat := ((pushforwardCongr (F.map_id j)).hom ≫ (pushforwardId _).hom).naturality
+        ((pullbackCongr (F.map_id j)).hom.app (obj j) ≫ (pullbackId _).hom.app (obj j))
+      simp only [NatTrans.comp_app, Functor.id_map, Functor.id_obj, Category.assoc] at nat
+      rw [e_id, Adjunction.homEquiv_unit, Category.assoc, nat,
+        reassoc_of% unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app]
+      simp [pullbackCongr]
+    have h' := ConcreteCategory.congr_hom congr(Scheme.Modules.Hom.app $h V) s
+    rw [Hom.comp_app, Hom.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h'
+    exact h'
+  map_comp {i j k} f g V s := by
+    have h : (pullbackPushforwardAdjunction (F.map (f ≫ g))).homEquiv _ _ (e (f ≫ g)) ≫
+        (pushforwardCongr (F.map_comp f g)).hom.app _ =
+        (pullbackPushforwardAdjunction (F.map g)).homEquiv _ _ (e g) ≫
+          (pushforward (F.map g)).map
+            ((pullbackPushforwardAdjunction (F.map f)).homEquiv _ _ (e f)) ≫
+          (pushforwardComp (F.map f) (F.map g)).hom.app _ := by
+      apply ((pullbackPushforwardAdjunction (F.map f ≫ F.map g)).homEquiv _ _).symm.injective
+      rw [pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app,
+        Equiv.symm_apply_apply, e_comp, Iso.inv_hom_id_app_assoc, Equiv.eq_symm_apply]
+      simpa using pullbackPushforwardAdjunction_homEquiv_comp (e g) (e f) (𝟙 _)
+    have h' := ConcreteCategory.congr_hom congr(Scheme.Modules.Hom.app $h V) s
+    rw [Hom.comp_app, Hom.comp_app, Hom.comp_app, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h'
+    exact h'
+
+
+/-- If the morphisms `(F f)^* Mⱼ ⟶ Mᵢ` defining a gluing datum are isomorphisms and the maps
+`F f` are open immersions, its transition morphisms are bijective over opens inside the images of
+the maps `F f`. -/
+theorem bijective_ofPullback_map_app (obj : ∀ j, (F.obj j).Modules)
+    (e : ∀ {i j : J} (f : i ⟶ j), (Scheme.Modules.pullback (F.map f)).obj (obj j) ⟶ obj i)
+    (e_id : ∀ j, e (𝟙 j) =
+      (pullbackCongr (F.map_id j)).hom.app (obj j) ≫ (pullbackId _).hom.app (obj j))
+    (e_comp : ∀ {i j k : J} (f : i ⟶ j) (g : j ⟶ k), e (f ≫ g) =
+      (pullbackCongr (F.map_comp f g)).hom.app (obj k) ≫
+        (pullbackComp (F.map f) (F.map g)).inv.app (obj k) ≫
+          (Scheme.Modules.pullback (F.map f)).map (e g) ≫ e f)
+    {i j : J} (f : i ⟶ j) [IsOpenImmersion (F.map f)] [IsIso (e f)] (V : (F.obj j).Opens)
+    (hV : V ≤ (F.map f).opensRange) :
+    Function.Bijective (((ofPullback obj e e_id e_comp).map f).app V) :=
+  (ConcreteCategory.isIso_iff_bijective _).mp
+    (isIso_pullbackPushforwardAdjunction_homEquiv_app _ _ _ (e f) V hV)
+
+end OfPullback
+
+/-! ### Pushforwards of the glued module -/
+
+section Pushforward
+
+open Scheme.Modules
+
+variable {J : Type u} [SmallCategory J] {F : J ⥤ Scheme.{u}}
+
+variable [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
+  [Quiver.IsThin J]
+variable (D : ModulesGlueData F) {Y : Scheme.{u}} (g : colimit F ⟶ Y)
+
+/-- The projection from the pushforward along `g : colimit F ⟶ Y` of the glued module to the
+pushforward `(ιⱼ ≫ g)_* Mⱼ`. -/
+noncomputable def pushforwardπ (j : J) :
+    (pushforward g).obj D.glued ⟶ (pushforward (colimit.ι F j ≫ g)).obj (D.obj j) :=
+  (pushforward g).map (D.π j) ≫ (pushforwardComp (colimit.ι F j) g).hom.app (D.obj j)
+
+/-- The morphism into the pushforward along `g` of the glued module induced by a family of
+morphisms `A ⟶ (ιⱼ ≫ g)_* Mⱼ` compatible with the transition morphisms. -/
+noncomputable def liftPushforward {A : Y.Modules}
+    (φ : ∀ j, A ⟶ (pushforward (colimit.ι F j ≫ g)).obj (D.obj j))
+    (hφ : ∀ {i j : J} (f : i ⟶ j), φ j ≫ (pushforward (colimit.ι F j ≫ g)).map (D.map f) ≫
+      (pushforwardComp (F.map f) (colimit.ι F j ≫ g)).hom.app _ ≫
+        (pushforwardCongr (by rw [← Category.assoc, colimit.w])).hom.app _ = φ i) :
+    A ⟶ (pushforward g).obj D.glued :=
+  (isLimitOfPreserves (pushforward g) (limit.isLimit D.diagram)).lift
+    { pt := A
+      π :=
+        { app j := φ j.unop ≫ (pushforwardComp (colimit.ι F j.unop) g).inv.app (D.obj j.unop)
+          naturality {j i} f := by
+            rw [← hφ f.unop]
+            -- On sections, both sides are the transition morphism along `f` followed by the
+            -- restriction along an equality of opens.
+            exact Scheme.Modules.hom_ext _ _ fun V ↦ rfl } }
+
+/-- The morphism into the pushforward of the glued module induced by a compatible family has the
+members of the family as its projections. -/
+@[reassoc (attr := simp)]
+theorem liftPushforward_pushforwardπ {A : Y.Modules}
+    (φ : ∀ j, A ⟶ (pushforward (colimit.ι F j ≫ g)).obj (D.obj j))
+    (hφ : ∀ {i j : J} (f : i ⟶ j), φ j ≫ (pushforward (colimit.ι F j ≫ g)).map (D.map f) ≫
+      (pushforwardComp (F.map f) (colimit.ι F j ≫ g)).hom.app _ ≫
+        (pushforwardCongr (by rw [← Category.assoc, colimit.w])).hom.app _ = φ i) (j : J) :
+    D.liftPushforward g φ hφ ≫ D.pushforwardπ g j = φ j := by
+  have h := (isLimitOfPreserves (pushforward g) (limit.isLimit D.diagram)).fac
+  rw [pushforwardπ, ← Category.assoc, liftPushforward]
+  -- The projections of the image cone of the limit cone are the pushforwards of the projections.
+  erw [h]
+  -- The composition isomorphism of pushforwards is the identity on sections.
+  exact Scheme.Modules.hom_ext _ _ fun V ↦ rfl
+
+/-- Two morphisms into the pushforward of the glued module agree if all their projections agree. -/
+theorem pushforward_hom_ext {A : Y.Modules} {a b : A ⟶ (pushforward g).obj D.glued}
+    (h : ∀ j, a ≫ D.pushforwardπ g j = b ≫ D.pushforwardπ g j) : a = b :=
+  (isLimitOfPreserves (pushforward g) (limit.isLimit D.diagram)).hom_ext fun j ↦ by
+    have := h j.unop
+    rw [pushforwardπ, ← Category.assoc, ← Category.assoc, cancel_mono] at this
+    exact this
+
+/-- The projections from the pushforward of the glued module are compatible with the transition
+morphisms. -/
+@[reassoc]
+theorem pushforwardπ_map {i j : J} (f : i ⟶ j) :
+    D.pushforwardπ g j ≫ (pushforward (colimit.ι F j ≫ g)).map (D.map f) ≫
+      (pushforwardComp (F.map f) (colimit.ι F j ≫ g)).hom.app _ ≫
+        (pushforwardCongr (by rw [← Category.assoc, colimit.w])).hom.app _ =
+      D.pushforwardπ g i := by
+  rw [pushforwardπ, pushforwardπ, ← D.π_transition f, Functor.map_comp]
+  -- On sections, both sides are the transition morphism along `f` after the projection, followed
+  -- by the restriction along an equality of opens.
+  exact Scheme.Modules.hom_ext _ _ fun V ↦ rfl
+
+/-- The projections from the pushforward of the glued module along `g ≫ h` are the pushforwards
+along `h` of the projections from the pushforward along `g`. -/
+@[reassoc]
+theorem pushforwardComp_inv_app_comp_map_pushforwardπ {Z : Scheme.{u}} (h : Y ⟶ Z) (j : J) :
+    (pushforwardComp g h).inv.app D.glued ≫ (pushforward h).map (D.pushforwardπ g j) =
+      D.pushforwardπ (g ≫ h) j ≫ (pushforwardComp (colimit.ι F j ≫ g) h).inv.app (D.obj j) :=
+  -- Both sides are the projection on sections, the composition isomorphisms of pushforwards
+  -- being identities on sections.
+  Scheme.Modules.hom_ext _ _ fun _ ↦ rfl
+
+/-- If the transition morphisms of a gluing datum are bijective over opens inside the images of
+the transition maps, the projections from the pushforward of the glued module along `g` are
+bijective over every open whose preimage lies in the image of `F j`. -/
+theorem bijective_pushforwardπ_app
+    (hD : ∀ {i j : J} (f : i ⟶ j) (V : (F.obj j).Opens), V ≤ (F.map f).opensRange →
+      Function.Bijective ((D.map f).app V))
+    {j : J} {W : Y.Opens} (hW : g ⁻¹ᵁ W ≤ (colimit.ι F j).opensRange) :
+    Function.Bijective ((D.pushforwardπ g j).app W) :=
+  D.bijective_π_app hD hW
+
+variable {F' : J ⥤ Scheme.{u}} [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F'.map f)]
+  [(F' ⋙ Scheme.forget).IsLocallyDirected]
+
+-- Compatibility is a structure rather than an equation repeated in each statement. The kernel then
+-- compares two compatibility statements through their data. In the equation itself the data occur
+-- under `Functor.map` and `≫`, which the kernel unfolds first, and for the gluing data of relative
+-- `Proj` this is expensive even if the two sides differ only in proofs of instance arguments.
+/-- Morphisms `h_* (ι'ⱼ)_* M'ⱼ ⟶ (ιⱼ)_* Mⱼ` between the modules of two gluing data, for
+`h : colimit F' ⟶ colimit F`, are **compatible** if they commute with the transition morphisms. -/
+structure PushforwardCompatible (D' : ModulesGlueData F') (D : ModulesGlueData F)
+    (h : colimit F' ⟶ colimit F)
+    (φ : ∀ j, (pushforward h).obj
+      ((pushforward (colimit.ι F' j)).obj (D'.obj j)) ⟶
+        (pushforward (colimit.ι F j)).obj (D.obj j)) : Prop where
+  /-- The morphisms commute with the transition morphisms. -/
+  comp_transition {i j : J} (f : i ⟶ j) :
+    φ j ≫ D.transition f = (pushforward h).map (D'.transition f) ≫ φ i
+
+variable {D' : ModulesGlueData F'} {D} {h : colimit F' ⟶ colimit F}
+  {φ : ∀ j, (pushforward h).obj
+    ((pushforward (colimit.ι F' j)).obj (D'.obj j)) ⟶
+      (pushforward (colimit.ι F j)).obj (D.obj j)}
+
+/-- The projections of the glued module of `D'` followed by compatible morphisms are compatible
+with the transition morphisms of `D`. -/
+theorem PushforwardCompatible.map_π_comp_comp_transition (hφ : PushforwardCompatible D' D h φ)
+    {i j : J} (f : i ⟶ j) :
+    ((pushforward h).map (D'.π j) ≫ φ j) ≫ D.transition f =
+      (pushforward h).map (D'.π i) ≫ φ i := by
+  rw [Category.assoc, hφ.comp_transition f, ← Category.assoc, ← Functor.map_comp, π_transition]
+
+/-- The morphism from the pushforward along `h : colimit F' ⟶ colimit F` of the glued module of `D'`
+to the glued module of `D` induced by compatible morphisms `h_* (ι'ⱼ)_* M'ⱼ ⟶ (ιⱼ)_* Mⱼ`. -/
+noncomputable def mapPushforward (hφ : PushforwardCompatible D' D h φ) :
+    (pushforward h).obj D'.glued ⟶ D.glued :=
+  D.lift (fun j ↦ (pushforward h).map (D'.π j) ≫ φ j)
+    hφ.map_π_comp_comp_transition
+
+/-- The morphism of glued modules induced by compatible morphisms, followed by the projection to
+`(ιⱼ)_* Mⱼ`, is the projection of the source followed by the morphism at `j`. -/
+@[reassoc (attr := simp)]
+theorem mapPushforward_π (hφ : PushforwardCompatible D' D h φ) (j : J) :
+    mapPushforward hφ ≫ D.π j = (pushforward h).map (D'.π j) ≫ φ j :=
+  D.lift_π _ hφ.map_π_comp_comp_transition j
+
+end Pushforward
 
 end ModulesGlueData
 

@@ -26,7 +26,7 @@ projection `p` and the identity matrix `1ₗ` of some size `l`.
 
 The universal property of `K₀(R)` is that of the Grothendieck group: an additive monoid
 homomorphism from `V(R)` to an abelian group extends uniquely along the class map, by
-`Algebra.GrothendieckAddGroup.lift` (with `Algebra.GrothendieckAddGroup.lift_apply_of` and
+`Algebra.GrothendieckAddGroup.lift` (with `Algebra.GrothendieckAddGroup.lift_of` and
 `Algebra.GrothendieckAddGroup.addHom_ext`).
 
 ## Main definitions
@@ -179,12 +179,12 @@ noncomputable def map (f : R →⋆ₙ+* S) : ProjectionKZero R →+ ProjectionK
     ((GrothendieckAddGroup.of : ProjectionMonoid S →+ _).comp (ProjectionMonoid.map f))
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
+-- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_of`.
 /-- On the image of `V(R)`, `TauCeti.ProjectionKZero.map f` is `TauCeti.ProjectionMonoid.map f`.
 -/
 theorem map_of (f : R →⋆ₙ+* S) (x : ProjectionMonoid R) :
     map f (GrothendieckAddGroup.of x) = GrothendieckAddGroup.of (ProjectionMonoid.map f x) :=
-  GrothendieckAddGroup.lift_apply_of _ x
+  GrothendieckAddGroup.lift_of _ x
 
 /-- The image under `TauCeti.ProjectionKZero.map f` of the class of `p` is the class of the
 entrywise image of `p`. -/
@@ -216,7 +216,7 @@ theorem map_map (g : S →⋆ₙ+* T) (f : R →⋆ₙ+* S) (x : ProjectionKZero
 theorem map_eq_zero_of_forall_eq_zero {f : R →⋆ₙ+* S} (hf : ∀ r, f r = 0) : map f = 0 :=
   GrothendieckAddGroup.addHom_ext fun x ↦ by
     rw [map_of, ProjectionMonoid.map_eq_zero_of_forall_eq_zero hf, map_zero,
-      AddMonoidHom.zero_apply]
+      zero_apply]
 
 /-- **Invariance under isomorphism.** A star ring isomorphism `e : R ≃⋆+* S` induces an
 isomorphism `K₀(R) ≃+ K₀(S)`, with inverse induced by `e.symm`. -/

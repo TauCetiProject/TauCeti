@@ -74,9 +74,6 @@ for instance from a completion of a number field to a concrete model such as `�
   comparison of absolute Galois groups.
 * `TauCeti.ClassFieldTheory.artinMap_restrict`: the finite restrictions of the absolute local
   Artin map are the finite local Artin maps.
-* `TauCeti.ClassFieldTheory.restrictNormalHom_eq_one_iff_mem_normGroup_of_mk_eq_artinMap`: for a
-  finite abelian Galois extension `L/K`, the restriction of an Artin representative of `x ∈ Kˣ` to
-  `L` is trivial exactly when `x ∈ N_{L/K}(Lˣ)`.
 * `TauCeti.ClassFieldTheory.abelianization_of_restrictNormalHom_maximalAbelianExtension_artinMap`:
   restricting `artinMap K x` from `K^{ab}` to a finite subextension `M` computes
   `normResidue K M x`.
@@ -85,6 +82,9 @@ for instance from a completion of a number field to a concrete model such as `�
   `TauCeti.ClassFieldTheory.mem_normGroup_of_mk_eq_artinMap_of_fixes`: an element whose Artin
   symbol restricts trivially to (or fixes) a finite Galois extension `M/K` is a norm from `M`, and
   conversely when `M/K` is abelian.
+* `TauCeti.ClassFieldTheory.mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap`: for a finite
+  abelian extension `M` of `K` inside the algebraic closure, `x` is a norm from `M` exactly when a
+  lift of `artinMap K x` lies in `M.fixingSubgroup`.
 * `TauCeti.ClassFieldTheory.mem_normGroup_fixedField_iff`: for a finite abelian extension `M/K`,
   an element is a norm from the fixed field of `H ≤ Gal(M/K)` exactly when its norm residue
   symbol lies in `H`.
@@ -171,19 +171,6 @@ theorem artinMap_restrict (L : Type*) [Field L] [Algebra K L] [FiniteDimensional
     abelianizationRestrict_mk V ⟨_, hmem⟩, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
     Group.abelianizationCongr_of, layerGalEquiv_mk]
 
-/-- **Artin-restriction norm criterion for finite abelian extensions.** If `L/K` is a finite
-abelian Galois extension embedded in the separable closure by `ι` and
-`σ ∈ Gal(AlgebraicClosure K/K)` represents `artinMap K x`, then the restriction of `σ` to `L` is
-trivial if and only if `x` lies in the norm group `N_{L/K}(Lˣ)`. -/
-theorem restrictNormalHom_eq_one_iff_mem_normGroup_of_mk_eq_artinMap
-    (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
-    [IsMulCommutative Gal(L/K)] (ι : L →ₐ[K] SeparableClosure K) (x : Kˣ)
-    (σ : Field.absoluteGaloisGroup K)
-    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x) :
-    ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ) = 1 ↔ x ∈ normGroup K L := by
-  rw [← localArtinMap_eq_zero_iff K L ι x, artinMap_restrict K L ι x σ hσ, ofMul_eq_zero,
-    ← map_one Group.Abelianization.of, Group.Abelianization.of_injective.eq_iff]
-
 /-- **Finite restrictions of `artinMap K` on `K^{ab}/K`.** Let `M` be a finite intermediate field
 of `maximalAbelianExtension K (AlgebraicClosure K) / K`. Reading `artinMap K x` as an automorphism
 of `K^{ab}` via `topologicalAbelianizationEquivMaximalAbelianExtension` and restricting to `M`
@@ -256,20 +243,28 @@ theorem mem_normGroup_of_mk_eq_artinMap_of_fixes {x : Kˣ} (σ : Field.absoluteG
     (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M] [IsGalois K M]
     (hσM : ∀ z : M, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ (z : AlgebraicClosure K) = z) :
     x ∈ normGroup K M := by
-  -- `M` is separable over `K`, so it embeds in the separable closure.
-  let ι : M →ₐ[K] SeparableClosure K :=
-    M.val.codRestrict (separableClosure K (AlgebraicClosure K)).toSubalgebra
-      fun z ↦ mem_separableClosure_iff.2 ((Algebra.IsSeparable.isSeparable K z).map M.val
-        M.val.injective)
-  refine mem_normGroup_of_mk_eq_artinMap_of_restrictNormalHom_eq_one K M ι σ hσ ?_
-  refine AlgEquiv.ext fun y ↦ ι.injective <|
-    (ι.restrictNormalHom_commutes _ y).trans (Subtype.ext ?_)
-  rw [AlgEquiv.one_apply]
-  refine (coe_absoluteGaloisGroupRestrictEquiv_apply K σ (ι y)).trans ?_
-  have hιy : ((ι y : SeparableClosure K) : AlgebraicClosure K) = y :=
-    AlgHom.coe_codRestrict _ _ _ y
-  rw [hιy, hσM y]
-  exact hιy.symm
+  refine mem_normGroup_of_mk_eq_artinMap_of_restrictNormalHom_eq_one K M
+    (IntermediateField.inclusion (le_separableClosure K (AlgebraicClosure K) M)) σ hσ ?_
+  rw [restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv K M σ]
+  exact AlgEquiv.ext fun z ↦ Subtype.ext <|
+    (AlgEquiv.restrictNormalHom_apply M σ z).trans (hσM z)
+
+/-- **The abelian norm criterion inside the algebraic closure.** Let `M` be a finite abelian
+extension of `K` inside `AlgebraicClosure K`, and let `σ` represent the absolute Artin symbol of
+`x ∈ Kˣ`. Then `x` is a norm from `M` exactly when `σ` fixes `M` pointwise. -/
+theorem mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap {x : Kˣ}
+    (σ : Field.absoluteGaloisGroup K)
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x)
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
+    [IsAbelianGalois K M] :
+    x ∈ normGroup K M ↔ σ ∈ M.fixingSubgroup := by
+  -- `Field.absoluteGaloisGroup K` is defined as `Gal(AlgebraicClosure K/K)`, so `σ` is an element
+  -- of the domain of `AlgEquiv.restrictNormalHom M`.
+  have h := MonoidHom.mem_ker (f := AlgEquiv.restrictNormalHom M) (x := σ)
+  rw [IntermediateField.restrictNormalHom_ker] at h
+  rw [mem_normGroup_iff_restrictNormalHom_eq_one_of_mk_eq_artinMap K M _ σ hσ,
+    restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv K M σ]
+  exact h.symm
 
 variable {K} {M : Type*} [Field M] [Algebra K M] [FiniteDimensional K M] [IsAbelianGalois K M] in
 /-- **Norms from a subextension of an abelian extension.** Let `M/K` be a finite abelian extension
@@ -523,7 +518,7 @@ theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
   let iota : K →ₐ[K'] SeparableClosure K' := (Algebra.ofId K' (SeparableClosure K')).comp eA.symm
   -- Along `iota`, `absoluteGaloisGroupExtend` is conjugation by `e'` up to an inner automorphism,
   -- and the norm of `K/K'` is `e`, so `artinMap_norm` gives the claim.
-  obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
+  obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
     ext
     rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,

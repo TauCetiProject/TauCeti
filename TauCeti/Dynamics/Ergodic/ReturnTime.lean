@@ -33,6 +33,9 @@ disjoint, and their union is `⋃ j, T.symm^[j] ⁻¹' A`.
 
 * `TauCeti.lt_positiveReturnTime_iff`: `k < positiveReturnTime T A x` iff `T^[i] x ∉ A` for
   `1 ≤ i ≤ k`.
+* `TauCeti.positiveReturnTime_lt_minimalPeriod`: a periodic point outside `A` that comes to `A`
+  does so in fewer steps than its minimal period.
+* `Function.Semiconj.positiveReturnTime_apply`: return times under a semiconjugacy.
 * `TauCeti.measurable_hittingAfter_iterate` and `TauCeti.measurable_positiveReturnTime`.
 * `MeasureTheory.Conservative.ae_mem_imp_positiveReturnTime_ne_top`: Poincaré recurrence for
   return times.
@@ -89,6 +92,11 @@ theorem positiveReturnTime_ne_zero (T : X → X) (A : Set X) (x : X) :
     positiveReturnTime T A x ≠ 0 :=
   (zero_lt_one.trans_le (one_le_positiveReturnTime T A x)).ne'
 
+/-- A finite return time is positive. -/
+theorem pos_of_positiveReturnTime_eq_coe {T : X → X} {A : Set X} {x : X} {n : ℕ}
+    (h : positiveReturnTime T A x = n) : 0 < n :=
+  Nat.pos_of_ne_zero fun h0 ↦ positiveReturnTime_ne_zero T A x (by rw [h, h0, Nat.cast_zero])
+
 /-- The return time exceeds `k` exactly when the orbit avoids `A` at the times `1, …, k`. -/
 theorem lt_positiveReturnTime_iff {T : X → X} {A : Set X} {x : X} {k : ℕ} :
     (k : ℕ∞) < positiveReturnTime T A x ↔ ∀ i, 0 < i → i ≤ k → T^[i] x ∉ A := by
@@ -115,6 +123,18 @@ theorem positiveReturnTime_eq_coe_iff {T : X → X} {A : Set X} {x : X} {n : ℕ
   · rintro ⟨hA, h⟩
     exact ⟨⟨m + 1, ⟨by omega, le_rfl⟩, hA⟩, fun i hi him ↦ h i hi (by omega)⟩
 
+/-- A periodic point outside `A` whose orbit visits `A` does so before coming back to itself: its
+return time to `A`, when finite, is less than its minimal period. -/
+theorem positiveReturnTime_lt_minimalPeriod {T : X → X} {A : Set X} {x : X} {n : ℕ}
+    (hx : x ∈ Function.periodicPts T) (hxA : x ∉ A) (h : positiveReturnTime T A x = n) :
+    n < Function.minimalPeriod T x := by
+  obtain ⟨hmem, hlt⟩ := (positiveReturnTime_eq_coe_iff (pos_of_positiveReturnTime_eq_coe h)).1 h
+  rw [← Function.iterate_mod_minimalPeriod_eq] at hmem
+  by_contra! hle
+  have hmod := Nat.mod_lt n (Function.minimalPeriod_pos_of_mem_periodicPts hx)
+  refine hlt _ (Nat.pos_of_ne_zero fun h0 ↦ hxA ?_) (hmod.trans_le hle) hmem
+  rwa [h0, Function.iterate_zero_apply] at hmem
+
 /-- The return time is `∞` exactly when the orbit never returns to `A`. -/
 theorem positiveReturnTime_eq_top_iff {T : X → X} {A : Set X} {x : X} :
     positiveReturnTime T A x = ⊤ ↔ ∀ n, 0 < n → T^[n] x ∉ A := by
@@ -127,6 +147,12 @@ theorem positiveReturnTime_ne_top_iff {T : X → X} {A : Set X} {x : X} :
     positiveReturnTime T A x ≠ ⊤ ↔ ∃ n, 0 < n ∧ T^[n] x ∈ A := by
   simp [positiveReturnTime_eq_top_iff]
 
+/-- A periodic point in `A` has a finite return time to `A`. -/
+theorem positiveReturnTime_ne_top_of_mem_periodicPts {T : X → X} {A : Set X} {x : X}
+    (hx : x ∈ Function.periodicPts T) (hxA : x ∈ A) : positiveReturnTime T A x ≠ ⊤ := by
+  obtain ⟨n, hn, hper⟩ := Function.mem_periodicPts.1 hx
+  exact positiveReturnTime_ne_top_iff.2 ⟨n, hn, hper.eq.symm ▸ hxA⟩
+
 /-- At a finite return time, the orbit is in `A`. -/
 theorem iterate_toNat_positiveReturnTime_mem {T : X → X} {A : Set X} {x : X}
     (h : positiveReturnTime T A x ≠ ⊤) : T^[(positiveReturnTime T A x).toNat] x ∈ A := by
@@ -134,6 +160,16 @@ theorem iterate_toNat_positiveReturnTime_mem {T : X → X} {A : Set X} {x : X}
     Function.hittingAfter_mem_of_ne_top (f := fun n ↦ T^[n] x) (A := A) (t₀ := 1) h
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
   simpa [← hn] using hmem
+
+/-- **Return times under a semiconjugacy.** If `e` carries `g` to `T`, that is, `e ∘ g = T ∘ e`,
+then the return time of `e x` to `A` under `T` is that of `x` to the preimage of `A` under `g`. -/
+theorem _root_.Function.Semiconj.positiveReturnTime_apply {Y : Type*} {e : Y → X} {g : Y → Y}
+    {T : X → X} (h : Function.Semiconj e g T) (A : Set X) (x : Y) :
+    positiveReturnTime T A (e x) = positiveReturnTime g (e ⁻¹' A) x := by
+  have horbit : (fun n ↦ T^[n] (e x)) = e ∘ fun n ↦ g^[n] x :=
+    funext fun n ↦ ((h.iterate_right n).eq x).symm
+  simp only [positiveReturnTime_eq_hittingAfter, horbit]
+  exact Function.hittingAfter_comp _ _ _ _
 
 /-- For maps `f` and `g` with `g ∘ f = id`, the set of points of `A` whose return time under `f`
 exceeds `k` is the preimage under `f^[k]` of the set of points whose backward orbit under `g`
@@ -172,6 +208,12 @@ theorem measurable_hittingAfter_iterate {f : X → X} (hf : Measurable f) {A : S
 theorem measurable_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}
     (hA : MeasurableSet A) : Measurable (positiveReturnTime T A) :=
   measurable_hittingAfter_iterate hT hA 1
+
+/-- The positive return time to a measurable set under a measurable map, as a natural number (`0`
+where it is infinite), is measurable. -/
+theorem measurable_toNat_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}
+    (hA : MeasurableSet A) : Measurable fun x ↦ (positiveReturnTime T A x).toNat :=
+  (measurable_from_top (f := ENat.toNat)).comp (measurable_positiveReturnTime hT hA)
 
 /-- For measurable `T` and `A`, the set where the return time exceeds `k` is measurable. -/
 theorem measurableSet_lt_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}

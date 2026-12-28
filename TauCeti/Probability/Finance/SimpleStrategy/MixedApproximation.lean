@@ -111,7 +111,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_one_two
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
       (fun _ ↦ bot_le) (fun k ↦ eLpNorm_le_add_measure_left _ _ _)
   have hdrift : Tendsto (fun k ↦ eLpNorm (E k) 1 μ) atTop (𝓝 0) :=
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two <|
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two <|
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
         (fun _ ↦ bot_le) (fun k ↦ eLpNorm_le_add_measure_right _ _ _)
   -- Add the grid-to-quantization errors to the quantization-to-holding errors.
@@ -189,7 +189,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_mul_one_two
   have hzero (d : ℝ≥0 × Ω → ℝ≥0∞) :
       (ρ.withDensity d).trim hm ({0} ×ˢ (univ : Set Ω)) = 0 := by
     rw [trim_measurableSet_eq hm (by
-      simpa only [NNReal.bot_eq_zero] using
+      simpa only [bot_eq_zero] using
         measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ)]
     exact withDensity_absolutelyContinuous _ _ hρ₀
   let μ := (ρ.withDensity fun p ↦ ‖Function.uncurry D p‖ₑ ^ (1 : ℝ≥0∞).toReal).trim hm

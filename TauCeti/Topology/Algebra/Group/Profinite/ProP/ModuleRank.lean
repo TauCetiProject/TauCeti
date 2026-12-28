@@ -38,6 +38,9 @@ of the statement that `ℤ_p` is the pro-`p` completion of `ℤ`.
 * `TauCeti.free_module_multiplicative_padicInt`,
   `TauCeti.finrank_module_multiplicative_padicInt`: `ℤ_p` is the free `ℤ_[p]`-module of rank one.
 
+* `TauCeti.IsProP.finrank_quotient_add_finrank_subgroup`: free ranks add for a closed
+  subgroup of a topologically finitely generated abelian pro-`p` group and its quotient.
+
 ## References
 
 * L. Ribes and P. Zalesskii, *Profinite Groups*, Section 4.3.
@@ -88,6 +91,29 @@ theorem topologicalGeneratorRankNat_eq_finrank [IsMulTorsionFree A] (hA : IsProP
   have := hA.isTopologicallyFinitelyGenerated_iff_module_finite.mp hfg
   have := hA.isTorsionFree_module_iff.mpr ‹_›
   rw [Module.finrank_eq_spanFinrank_of_free, hA.topologicalGeneratorRankNat_eq_spanFinrank hfg]
+
+/-- **Additivity of free ranks for a closed subgroup and its quotient.** In a topologically
+finitely generated abelian pro-`p` group the `ℤ_[p]`-ranks of the canonical modules of a
+closed subgroup and its quotient sum to that of the ambient group. These ranks count the
+free factors in the structure theorem, whether or not any of the groups has torsion. -/
+theorem finrank_quotient_add_finrank_subgroup (hA : IsProP p A)
+    (hfg : IsTopologicallyFinitelyGenerated A) (H : ClosedSubgroup A) :
+    letI := hA.module
+    letI : IsClosed (H.toSubgroup : Set A) := H.isClosed'
+    letI := (hA.subgroup H.toSubgroup).module
+    letI := (hA.quotient H.toSubgroup).module
+    Module.finrank ℤ_[p] (Additive (A ⧸ H.toSubgroup)) +
+      Module.finrank ℤ_[p] (Additive H.toSubgroup) =
+        Module.finrank ℤ_[p] (Additive A) := by
+  let _ := hA.module
+  have : IsClosed (H.toSubgroup : Set A) := H.isClosed'
+  let _ := (hA.subgroup H.toSubgroup).module
+  let _ := (hA.quotient H.toSubgroup).module
+  have : Module.Finite ℤ_[p] (Additive A) :=
+    hA.isTopologicallyFinitelyGenerated_iff_module_finite.mp hfg
+  rw [← (hA.quotientContinuousLinearEquivModule H).toLinearEquiv.finrank_eq,
+    (hA.subgroupContinuousLinearEquivModule H).toLinearEquiv.finrank_eq]
+  exact (hA.closedSubgroupSubmoduleOrderIso H).toSubmodule.finrank_quotient_add_finrank
 
 end IsProP
 

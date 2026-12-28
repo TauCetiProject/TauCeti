@@ -33,6 +33,8 @@ if and only if some member is.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_π_app_eq_of_isLimit` and
   `TauCeti.AlgebraicGeometry.Scheme.isLimit_ext` give existence and uniqueness of a point
   with the prescribed projections.
+* `TauCeti.AlgebraicGeometry.Scheme.preservesCofilteredLimits_forget` expresses this
+  correspondence as preservation of cofiltered limits by the underlying set functor.
 
 ### Affine transition maps
 
@@ -166,6 +168,16 @@ theorem isLimit_ext [IsCofiltered I] (hc : IsLimit c) {s t : c.pt}
       Subsingleton.elim (d.π.app i a) (d.π.app i b)]
   exact ha.symm.trans (hab ▸ hb)
 
+/-- The underlying set functor preserves small cofiltered limits of schemes with arbitrary
+transition maps. -/
+instance preservesCofilteredLimits_forget : PreservesCofilteredLimits Scheme.forget.{u} where
+  preserves_cofiltered_limits _ _ _ := by
+    refine ⟨fun {D} ↦ ⟨fun {c} hc ↦ ?_⟩⟩
+    rw [Types.isLimit_iff]
+    intro x hx
+    obtain ⟨s, hs⟩ := exists_π_app_eq_of_isLimit x hx hc
+    exact ⟨s, hs, fun t ht ↦ isLimit_ext hc fun i ↦ (ht i).trans (hs i).symm⟩
+
 end Points
 
 variable [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
@@ -251,13 +263,9 @@ theorem topologicalSpace_eq_iInf_induced_of_isLimit (hc : IsLimit c) :
 /-- The underlying topological space of the limit of a cofiltered diagram of schemes with affine
 transition maps is the limit of the underlying spaces. Stacks, Lemma 32.4.2 (0CUF). -/
 instance preservesLimit_forgetToTop : PreservesLimit D Scheme.forgetToTop where
-  preserves {c} hc := by
-    have h : Nonempty (IsLimit ((forget TopCat).mapCone (Scheme.forgetToTop.mapCone c))) := by
-      rw [Types.isLimit_iff]
-      intro x hx
-      obtain ⟨s, hs⟩ := exists_π_app_eq_of_isLimit x hx hc
-      exact ⟨s, hs, fun t ht ↦ isLimit_ext hc fun i ↦ (ht i).trans (hs i).symm⟩
-    rw [TopCat.nonempty_isLimit_iff_eq_induced _ h.some]
-    exact topologicalSpace_eq_iInf_induced_of_isLimit hc
+  preserves {c} hc :=
+    -- Forgetting the topology of this cone gives the cone mapped by Scheme.forget.
+    (TopCat.nonempty_isLimit_iff_eq_induced (Scheme.forgetToTop.mapCone c)
+      (isLimitOfPreserves Scheme.forget hc)).mpr (topologicalSpace_eq_iInf_induced_of_isLimit hc)
 
 end TauCeti.AlgebraicGeometry.Scheme

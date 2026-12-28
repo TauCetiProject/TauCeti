@@ -322,6 +322,26 @@ theorem mem_branchSystem_iff {x : V → ℤ} :
   G.mem_branchSystem_iff.mpr
     ⟨Pi.single_nonneg.mpr zero_le_one, [], Quiver.isSinkAdmissible_nil _, i, by simp⟩
 
+/-- On one vertex the only branch is the simple vector, even in the presence of a loop. -/
+theorem branchSystem_eq_singleton [Subsingleton V] (v : V) :
+    G.branchSystem = {Pi.single v 1} := by
+  have ha (l : List V) (x : V → ℤ) : |G.reflectionList l x v| = |x v| := by
+    induction l generalizing G x with
+    | nil => rfl
+    | cons i l ih =>
+      have he : Finset.univ.erase v = ∅ := by
+        ext j
+        simp [Subsingleton.elim j v]
+      rw [Subsingleton.elim i v, reflectionList_cons, LinearEquiv.trans_apply, ih,
+        reflection_apply_self, he, Finset.sum_empty, add_zero, abs_neg]
+  refine Set.eq_singleton_iff_unique_mem.mpr ⟨G.single_mem_branchSystem v, ?_⟩
+  intro x hx
+  obtain ⟨hn, l, _, i, hi⟩ := G.mem_branchSystem_iff.mp hx
+  funext j
+  have hv := ha l x
+  rw [hi, Subsingleton.elim i v, Pi.single_eq_same, abs_one, abs_of_nonneg (hn v)] at hv
+  rw [Subsingleton.elim j v, Pi.single_eq_same, hv]
+
 /-- A branch is nonzero, since all reflections are linear automorphisms. -/
 theorem ne_zero_of_mem_branchSystem {x : V → ℤ} (hx : x ∈ G.branchSystem) : x ≠ 0 := by
   obtain ⟨_, l, _, i, hi⟩ := G.mem_branchSystem_iff.mp hx
@@ -340,31 +360,6 @@ theorem mem_branchSystem_iff_source {x : V → ℤ} :
   exact ⟨fun h => h.isSourceAdmissible_reverse, fun h => by
     simpa only [Quiver.reflectList_reverse_reflectList, List.reverse_reverse] using
       h.isSinkAdmissible_reverse⟩
-
-/-! ## A changing label -/
-
-/-- The two-vertex graph with Schofield's five-term label on `false → true`. -/
-private def schofield : LabeledGraph Bool where
-  label i j := if i = false ∧ j = true then [1, 2, 2, 1, 3] else [0, 0]
-  isDimensionSequence _ _ := by
-    split
-    · exact schofield_dimensionSequence
-    · exact .base
-
--- The original orientation returns after two sinks, but the incoming coefficient
--- for the third step has changed from one to two.
-example : (schofield.reflectList [true, false]).label false true = [2, 1, 3, 1, 2] := by
-  decide
-
--- The third step sends (1, 2) to (1, 0). Using the original coefficient would give (1, -1).
-example : (fun i => if i then 1 else 3) ∈ schofield.branchSystem := by
-  rw [mem_branchSystem_iff]
-  refine ⟨fun i => by cases i <;> decide, [true, false, true], ?_, false, ?_⟩
-  · simp only [Quiver.isSinkAdmissible_cons, Quiver.isSinkAdmissible_nil,
-      ← toQuiver_reflectAt, isSink_iff]
-    decide
-  · funext i
-    cases i <;> decide
 
 end LabeledGraph
 

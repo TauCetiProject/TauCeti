@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 public import Mathlib.MeasureTheory.Integral.CompactlySupported
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.MeasureTheory.Measure.Tight.ContinuousWeight
@@ -26,8 +25,8 @@ frequently lies in a tight, mass-bounded set: the other terms may have infinite 
 measures with uniformly bounded masses on compact sets, weighting by a positive continuous
 function that decays fast enough along a compact exhaustion makes them tight with bounded mass
 (`TauCeti.exists_isTightMeasureSet_withDensity_of_iSup_measure_ne_top`), which gives vague
-compactness. For probability measures on a Polish space, a weakly convergent
-sequence is tight.
+compactness. For probability measures on a second countable, completely pseudometrizable space, for
+instance a Polish space, a weakly convergent sequence is tight.
 
 ## Main declarations
 
@@ -50,8 +49,15 @@ sequence is tight.
   of Borel measures on a locally compact, σ-compact, metrizable space that frequently lies in a
   set of measures with uniformly bounded masses on every compact set has a subsequence in the set
   converging vaguely to a locally finite measure.
+* `TauCeti.exists_mapClusterPt_of_isTightMeasureSet`: a family of probability measures on a
+  Hausdorff Borel space with tight range has a tight weak cluster point along any nontrivial filter.
 * `TauCeti.isTightMeasureSet_range_of_tendsto`: a weakly convergent sequence of probability
-  measures on a Polish space is tight.
+  measures on a second countable, completely pseudometrizable space is tight.
+* `TauCeti.exists_tendsto_and_fst_eq`: finite measures on a compact metrizable product with a fixed
+  first marginal converge weakly along an ultrafilter to a measure with the same first marginal.
+
+`TauCeti.exists_tendsto_and_fst_eq` is adapted from the limit step of Blackwell's theorem in
+B. Braams, `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>), `CKSD/Inference/Blackwell`.
 -/
 
 public section
@@ -262,21 +268,79 @@ theorem exists_subseq_tendsto_integral_of_iSup_measure_ne_top [LocallyCompactSpa
 
 section ProbabilityMeasure
 
-variable [PolishSpace α] {μs : ℕ → ProbabilityMeasure α} {μ : ProbabilityMeasure α}
+variable {μs : ℕ → ProbabilityMeasure α} {μ : ProbabilityMeasure α}
 
-omit [T2Space α] in
-/-- **A weakly convergent sequence of probability measures on a Polish space is tight.** -/
-theorem isTightMeasureSet_range_of_tendsto (hμ : Tendsto μs atTop (𝓝 μ)) :
+/-- **Tight cluster point of a tight family of probability measures.** A family of probability
+measures on a Hausdorff Borel space with tight range has a weak cluster point along any nontrivial
+filter that is itself tight. -/
+theorem exists_mapClusterPt_of_isTightMeasureSet {ι : Type*} {l : Filter ι} [l.NeBot]
+    {ν : ι → ProbabilityMeasure α}
+    (hTight : IsTightMeasureSet (range fun i ↦ (ν i : Measure α))) :
+    ∃ P : ProbabilityMeasure α, IsTightMeasureSet {(P : Measure α)} ∧ MapClusterPt P l ν := by
+  obtain ⟨K, hKc, hKle, -⟩ := hTight.exists_seq_isCompact_measure_compl_le
+  let K' : ℕ → Set α := Set.accumulate fun n ↦ K (n + 1)
+  let u : ℕ → ℝ≥0 := fun n ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹
+  have hu : Tendsto u atTop (𝓝 0) := NNReal.tendsto_coe.1 <| by
+    simpa [u, one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hC : IsCompact {P : ProbabilityMeasure α | ∀ n, P (K' n)ᶜ ≤ u n} :=
+    isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le hu
+      (isCompact_accumulate fun n ↦ hKc (n + 1)) (Or.inr Set.monotone_accumulate)
+  obtain ⟨P, hPC, hPcl⟩ := hC.exists_mapClusterPt (f := l) (u := ν) (Filter.tendsto_principal.2
+    (.of_forall fun i n ↦ by
+      rw [← ENNReal.coe_le_coe]
+      calc ((ν i (K' n)ᶜ : ℝ≥0) : ℝ≥0∞)
+          = (ν i : Measure α) (K' n)ᶜ := by simp [ProbabilityMeasure.coeFn_def]
+        _ ≤ (ν i : Measure α) (K (n + 1))ᶜ :=
+            measure_mono (compl_subset_compl.2
+              (Set.subset_accumulate (s := fun m ↦ K (m + 1)) (x := n)))
+        _ ≤ u n := by simpa [u] using hKle (n + 1) (ν i : Measure α) (mem_range_self i)))
+  refine ⟨P, isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε hε ↦ ?_, hPcl⟩
+  obtain ⟨n, hn⟩ := ((ENNReal.tendsto_coe.2 hu).eventually (gt_mem_nhds hε)).exists
+  refine ⟨K' n, isCompact_accumulate (fun m ↦ hKc (m + 1)) n, ?_⟩
+  rintro _ rfl
+  simpa [ProbabilityMeasure.coeFn_def] using (ENNReal.coe_le_coe.2 (hPC n)).trans hn.le
+
+omit [T2Space α] [BorelSpace α] in
+/-- **A weakly convergent sequence of probability measures is tight** on a second countable,
+completely pseudometrizable space, for instance a Polish space. -/
+theorem isTightMeasureSet_range_of_tendsto [OpensMeasurableSpace α] [SecondCountableTopology α]
+    [IsCompletelyPseudoMetrizableSpace α] (hμ : Tendsto μs atTop (𝓝 μ)) :
     IsTightMeasureSet (Set.range fun n ↦ (μs n).toMeasure) := by
-  -- Prokhorov's converse asks for a complete metric; a Polish topology supplies one.
-  let : MetricSpace α := TopologicalSpace.completelyMetrizableMetric α
-  have : CompleteSpace α := TopologicalSpace.complete_completelyMetrizableMetric α
-  have hcompact : IsCompact (insert μ (Set.range μs)) := hμ.isCompact_insert_range
+  -- Prokhorov's converse asks for a complete pseudometric, which the topology supplies.
+  let := upgradeIsCompletelyPseudoMetrizable α
   refine (MeasureTheory.isTightMeasureSet_of_isCompact_closure
-    (S := insert μ (Set.range μs)) (by rwa [hcompact.isClosed.closure_eq])).subset ?_
+    (S := insert μ (Set.range μs)) hμ.isCompact_insert_range.closure).subset ?_
   rintro - ⟨n, rfl⟩
   exact ⟨μs n, mem_insert_of_mem _ (mem_range_self n), rfl⟩
 
 end ProbabilityMeasure
+
+open BoundedContinuousFunction in
+/-- Finite measures on a compact metrizable product with fixed first marginal converge weakly
+along any ultrafilter to a measure with the same first marginal. -/
+theorem exists_tendsto_and_fst_eq {A B ι : Type*}
+    [TopologicalSpace A] [CompactSpace A] [MetrizableSpace A] [MeasurableSpace A] [BorelSpace A]
+    [TopologicalSpace B] [CompactSpace B] [MetrizableSpace B] [MeasurableSpace B] [BorelSpace B]
+    {m : Measure A} {R : ι → Measure (A × B)} [∀ n, IsFiniteMeasure (R n)]
+    (U : Ultrafilter ι) (hR : ∀ n, (R n).fst = m) :
+    ∃ ρ : Measure (A × B), IsFiniteMeasure ρ ∧ ρ.fst = m ∧
+      ∀ F : A × B →ᵇ ℝ,
+        Tendsto (fun n ↦ ∫ z, F z ∂R n) U (𝓝 (∫ z, F z ∂ρ)) := by
+  obtain ⟨i⟩ := Filter.nonempty_of_neBot (U : Filter ι)
+  have : IsFiniteMeasure m := hR i ▸ inferInstance
+  let R' (n : ι) : FiniteMeasure (A × B) := ⟨R n, inferInstance⟩
+  obtain ⟨ρ, -, hρ⟩ : ∃ ρ ∈ {ν : FiniteMeasure (A × B) |
+      ν.mass = (m univ).toNNReal}, Tendsto R' U (𝓝 ρ) := by
+    refine (isCompact_setOfPred_finiteMeasure_eq_of_compactSpace _ _).ultrafilter_le_nhds'
+      (U.map R') (Ultrafilter.mem_map.2 (univ_mem' fun n ↦ ?_))
+    rw [mem_preimage, mem_ofPred_eq, ← hR n, Measure.fst_univ, FiniteMeasure.mass,
+      FiniteMeasure.mk_apply]
+  have hmap (n : ι) : (R' n).map Prod.fst = ⟨m, inferInstance⟩ :=
+    Subtype.ext ((FiniteMeasure.toMeasure_map _ _).trans (hR n))
+  have hfst := FiniteMeasure.tendsto_map_of_tendsto_of_continuous R' ρ hρ continuous_fst
+  simp only [hmap] at hfst
+  exact ⟨ρ, inferInstance, (FiniteMeasure.toMeasure_map _ _).symm.trans
+    (congrArg FiniteMeasure.toMeasure (tendsto_nhds_unique hfst tendsto_const_nhds)),
+    FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hρ⟩
 
 end TauCeti

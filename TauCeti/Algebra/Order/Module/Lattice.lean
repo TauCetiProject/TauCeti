@@ -7,12 +7,21 @@ module
 
 public import Mathlib.Algebra.Order.Module.Field
 public import TauCeti.Algebra.Order.Group.Lattice
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Module.LinearMap.Defs
+import Mathlib.Algebra.Order.Module.Basic
 
 /-!
 # Absolute values and scalar multiplication in vector lattices
 
 Absolute value commutes with scalar multiplication over an ordered field.
 This shows that principal order ideals are closed under scalar multiplication.
+Over an ordered ring, a finite combination `∑ i, b i • x i` moves by at most `δ • ∑ i, |x i|`
+when each coefficient moves by at most `δ` (`Finset.sum_smul_le_sum_smul_add_smul_sum_abs`), which
+lets finitely many coefficient vectors approximate the suprema of combinations over a bounded
+coefficient set. A linear map between vector lattices that commutes with absolute values commutes
+with binary suprema (`LinearMap.map_sup_of_map_abs`), since `x ⊔ y = 2⁻¹ • (x + y + |y - x|)`.
 -/
 
 public section
@@ -37,3 +46,31 @@ protected theorem abs_smul (c : 𝕜) (x : E) : |c • x| = |c| • |x| := by
   · rw [abs_of_nonpos hc, ← hnonneg (-c) (neg_nonneg.2 hc), neg_smul, abs_neg]
 
 end TauCeti
+
+/-- Perturbing the coefficients of a finite combination by at most `δ` each raises it by at most
+`δ` times the sum of the absolute values of the vectors. -/
+theorem Finset.sum_smul_le_sum_smul_add_smul_sum_abs {𝕜 E ι : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsOrderedRing 𝕜] [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [Module 𝕜 E]
+    [PosSMulMono 𝕜 E] (s : Finset ι) {b c : ι → 𝕜} {δ : 𝕜} (hbc : ∀ i ∈ s, |b i - c i| ≤ δ)
+    (x : ι → E) : ∑ i ∈ s, b i • x i ≤ ∑ i ∈ s, c i • x i + δ • ∑ i ∈ s, |x i| := by
+  rw [← sub_le_iff_le_add', ← Finset.sum_sub_distrib, Finset.smul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [← sub_smul]
+  calc (b i - c i) • x i ≤ |b i - c i| • |x i| := by
+        rcases le_total 0 (b i - c i) with hd | hd
+        · rw [abs_of_nonneg hd]
+          exact smul_le_smul_of_nonneg_left (le_abs_self _) hd
+        · rw [abs_of_nonpos hd, ← neg_smul_neg]
+          exact smul_le_smul_of_nonneg_left (neg_le_abs _) (neg_nonneg.2 hd)
+    _ ≤ δ • |x i| := by
+      rw [← sub_nonneg, ← sub_smul]
+      exact smul_nonneg (sub_nonneg.2 (hbc i hi)) (abs_nonneg _)
+
+/-- A linear map between vector lattices that commutes with absolute values commutes with binary
+suprema. -/
+theorem LinearMap.map_sup_of_map_abs {𝕜 E F : Type*} [DivisionSemiring 𝕜] [NeZero (2 : 𝕜)]
+    [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [Module 𝕜 E] [AddCommGroup F] [Lattice F]
+    [IsOrderedAddMonoid F] [Module 𝕜 F] (J : E →ₗ[𝕜] F) (hJ : ∀ f, J |f| = |J f|) (f g : E) :
+    J (f ⊔ g) = J f ⊔ J g := by
+  rw [sup_eq_half_smul_add_add_abs_sub' 𝕜 f g, sup_eq_half_smul_add_add_abs_sub' 𝕜 (J f) (J g),
+    map_smul, map_add, map_add, hJ, map_sub]

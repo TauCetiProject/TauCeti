@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Braided.Prod
+public import TauCeti.CategoryTheory.Monoidal.Braided.Prod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Braided.TensorMu
 public import TauCeti.CategoryTheory.Monoidal.Action.ActionCategory.Basic
 
@@ -29,8 +29,7 @@ which Quillen's group completion compares `S` with `S⁻¹S`.
   `S × S ⥤ S⁻¹S`, which is therefore a strict monoidal functor.
 * If `S` is symmetric, so is `S⁻¹S`, with the image of the componentwise symmetry of `S × S`
   (`TauCeti.prodSymmetric`); the inclusion `S × S ⥤ S⁻¹S` is then a braided functor.
-  Its naturality uses that `tensorμ` commutes with the braiding, which needs the symmetry
-  (`TauCeti.tensorμ_comp_braiding`).
+  Its naturality uses the symmetric interchange identity `TauCeti.tensorμ_comp_braiding`.
 
 ## Main definitions
 
@@ -224,9 +223,9 @@ lemma inclusion_map_tensorHom_inclusion_map {x x' y y' : S × S} (f : x ⟶ x') 
 instance : MonoidalCategory (Loc S S) := .ofTensorHom
   (id_tensorHom_id := fun x y ↦ by
     rw [id_eq_inclusion_map x, id_eq_inclusion_map y, inclusion_map_tensorHom_inclusion_map,
-      id_tensorHom_id, Functor.map_id]
+      id_tensorHom_id]
     -- `(inclusion S (S × S)).obj (x.of ⊗ y.of)` is `x ⊗ y` by structure eta
-    rfl)
+    exact (inclusion S (S × S)).map_id (x.of ⊗ y.of))
   (id_tensorHom := fun _ {_ _} _ ↦ rfl)
   (tensorHom_id := fun {_ _} _ _ ↦ rfl)
   (tensorHom_comp_tensorHom := fun f₁ f₂ g₁ g₂ ↦ by

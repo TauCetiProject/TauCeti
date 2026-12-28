@@ -19,8 +19,10 @@ an object of the positive right Ext orthogonal of `W`. Then every object admits 
 coresolution by objects of that orthogonal.
 
 If every object admits a length-`n` coresolution by `W`, then every object in the positive
-left Ext orthogonal of `W` has projective dimension at most `n`. We also prove the dual
-statements for injective dimension and resolutions.
+left Ext orthogonal of `W` has projective dimension at most `n`. Combining the two results,
+the projective dimension bound on `W` passes to the left orthogonal of its right
+orthogonal under the embedding hypothesis. We also prove the dual statements for
+injective dimension and resolutions.
 -/
 
 public section
@@ -97,5 +99,25 @@ theorem hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength
   refine (hasInjectiveDimensionLE_op_iff X n).1 <|
     W.op.hasInjectiveDimensionLE_of_hasFiniteResolutionOfLength (fun M ↦ h M.unop) ?_
   rwa [W.positiveExtRightOrthogonal_op.{w}, op_iff, Opposite.unop_op]
+
+/-- A projective dimension bound on `W` passes to the left orthogonal of its right orthogonal
+if every object embeds in an object of the right orthogonal. -/
+theorem hasProjectiveDimensionLE_of_positiveExtLeftOrthogonal_positiveExtRightOrthogonal
+    (hmono : ∀ M : C, ∃ (Y : C) (i : M ⟶ Y), W.positiveExtRightOrthogonal.{w} Y ∧ Mono i)
+    (hd : ∀ X : C, W X → HasProjectiveDimensionLE X n)
+    {X : C} (hX : W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal.{w} X) :
+    HasProjectiveDimensionLE X n :=
+  W.positiveExtRightOrthogonal.{w}.hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength.{w}
+    (W.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal hmono hd) hX
+
+/-- An injective dimension bound on `W` passes to the right orthogonal of its left orthogonal
+if every object is a quotient of an object of the left orthogonal. -/
+theorem hasInjectiveDimensionLE_of_positiveExtRightOrthogonal_positiveExtLeftOrthogonal
+    (hepi : ∀ M : C, ∃ (Y : C) (p : Y ⟶ M), W.positiveExtLeftOrthogonal.{w} Y ∧ Epi p)
+    (hd : ∀ X : C, W X → HasInjectiveDimensionLE X n)
+    {X : C} (hX : W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal.{w} X) :
+    HasInjectiveDimensionLE X n :=
+  W.positiveExtLeftOrthogonal.{w}.hasInjectiveDimensionLE_of_hasFiniteResolutionOfLength.{w}
+    (W.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal hepi hd) hX
 
 end CategoryTheory.ObjectProperty

@@ -177,8 +177,8 @@ theorem sqDist_def (p q : Vertex n) :
 @[simp] theorem sqDist_eq_zero_iff (p q : Vertex n) : sqDist p q = 0 ↔ p = q := by
   constructor
   · intro h
-    rw [sqDist, add_eq_zero_iff_of_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _))
-      (sq_nonneg _), add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)] at h
+    rw [sqDist, add_eq_zero_iff_of_nonneg_left (add_nonneg (sq_nonneg _) (sq_nonneg _))
+      (sq_nonneg _), add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)] at h
     simp only [sq_eq_zero_iff, sub_eq_zero, Int.natCast_inj] at h
     exact Vertex.ext h.1.1 h.1.2 h.2
   · rintro rfl
@@ -779,8 +779,8 @@ private theorem obtuse_eq_of_inner_eq_two {a' c' : Vertex n} (h : IsRhombus a b 
       (((c.y : ℤ) - a.y) - ((c'.y : ℤ) - a'.y)) ^ 2 +
       (((c.z : ℤ) - a.z) - ((c'.z : ℤ) - a'.z)) ^ 2 = 0 := by
     linear_combination hd2 + hd'2 - 2 * hip
-  rw [add_eq_zero_iff_of_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _)) (sq_nonneg _),
-    add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)] at hdiff
+  rw [add_eq_zero_iff_of_nonneg_left (add_nonneg (sq_nonneg _) (sq_nonneg _)) (sq_nonneg _),
+    add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)] at hdiff
   simp only [sq_eq_zero_iff, sub_eq_zero] at hdiff
   have := h.midpoint_x; have := h.midpoint_y; have := h.midpoint_z
   have := h'.midpoint_x; have := h'.midpoint_y; have := h'.midpoint_z

@@ -197,6 +197,15 @@ theorem map_comp_map_of_comp_eq {g : C(Y, Z)} {f : C(X, Y)} {h : C(X, Z)} (hgf :
   subst hgf
   exact map_comp_map g hg f hf
 
+/-- Composition law for a commuting square: if `g ∘ f = g' ∘ f'`, then the composites of the maps
+induced by `f` and `g` and by `f'` and `g'` agree on homotopy classes. -/
+theorem map_map_of_comp_eq_comp {W : Type*} [TopologicalSpace W] {w : W} {f : C(W, X)}
+    {g : C(X, Z)} {f' : C(W, Y)} {g' : C(Y, Z)} (h : g.comp f = g'.comp f') (hg : g x = z)
+    (hf : f w = x) (hg' : g' y = z) (hf' : f' w = y) (a : HomotopyGroup N W w) :
+    map g hg (map f hf a) = map g' hg' (map f' hf' a) := by
+  rw [map_comp_apply, map_comp_apply]
+  exact map_congr h _ _ a
+
 /-- If `g ∘ f` is the identity, then the induced map of `g` undoes the induced map of `f` on
 homotopy classes. -/
 theorem map_map_of_comp_eq_id (g : C(Y, X)) (f : C(X, Y)) (hf : f x = y) (hg : g y = x)
@@ -308,16 +317,28 @@ theorem pi1MulEquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 
       FundamentalGroup.mapOfEq f hf (pi1MulEquivFundamentalGroup a) :=
   pi1EquivFundamentalGroup_map f hf a
 
+/-- The fundamental-group map is the dimension-one homotopy-group map transported along the
+canonical equivalences. -/
+theorem coe_mapOfEq_eq_comp (f : C(X, Y)) (hf : f x = y) :
+    ⇑(FundamentalGroup.mapOfEq f hf) =
+      pi1EquivFundamentalGroup ∘ map f hf ∘ pi1EquivFundamentalGroup.symm := by
+  funext γ
+  simp
+
+/-- Surjectivity of the dimension-one homotopy-group map is equivalent to surjectivity of the
+fundamental-group map. -/
+theorem surjective_map_iff_surjective_mapOfEq (f : C(X, Y)) (hf : f x = y) :
+    Function.Surjective (map (N := Fin 1) f hf) ↔
+      Function.Surjective (FundamentalGroup.mapOfEq f hf) := by
+  rw [coe_mapOfEq_eq_comp, Function.Surjective.of_comp_iff' (Equiv.bijective _),
+    Function.Surjective.of_comp_iff _ (Equiv.surjective _)]
+
 /-- In dimension one, a map induces a bijection on homotopy groups exactly when it induces a
 bijection of fundamental groups. -/
 theorem bijective_map_iff_bijective_mapOfEq (f : C(X, Y)) (hf : f x = y) :
     Function.Bijective (map (N := Fin 1) f hf) ↔
       Function.Bijective (FundamentalGroup.mapOfEq f hf) := by
-  have h : ⇑(FundamentalGroup.mapOfEq f hf) =
-      pi1EquivFundamentalGroup ∘ map f hf ∘ pi1EquivFundamentalGroup.symm := by
-    funext γ
-    simp
-  rw [h, Function.Bijective.of_comp_iff' (Equiv.bijective _),
+  rw [coe_mapOfEq_eq_comp, Function.Bijective.of_comp_iff' (Equiv.bijective _),
     Function.Bijective.of_comp_iff _ (Equiv.bijective _)]
 
 end HomotopyGroup

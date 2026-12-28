@@ -269,7 +269,7 @@ theorem subset_closure_inter_setOf_fderiv_apply_ne_zero_and_ne_and_ne_of_floerOp
   -- The zeros of `∂ₛu` are isolated in the band, so its nonzeros are dense there.
   have hcod :=
     SymplecticForm.setOf_fderiv_apply_ne_zero_mem_codiscreteWithin_of_floerOperator_eq_zero
-      hB ((isPreconnected_univ (α := ℝ)).prod hTc) hJs hKss hKts hJ hJJ hKs hKt hu hF hne
+      hB ((isPreconnected_univ (X := ℝ)).prod hTc) hJs hKss hKts hJ hJJ hKs hKt hu hF hne
   refine subset_closure_inter_setOf_fderiv_apply_ne_zero_and_ne_and_ne hT hu.continuousOn hxm hxp
     fun z hz ↦ mem_closure_iff_frequently.2 ?_
   have h : univ ×ˢ T ∩ {z | fderiv ℝ u z stdComplexLineReal ≠ 0} ∈ 𝓝[≠] z := by
@@ -512,7 +512,7 @@ theorem subset_closure_inter_regularPoints {ω : SymplecticForm V} [FiniteDimens
     (hp : ∀ t ∈ T, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (xp t))) :
     univ ×ˢ T ⊆ closure (univ ×ˢ T ∩ regularPoints u xm xp) := by
   have hB : IsOpen (univ ×ˢ T : Set (ℝ × ℝ)) := isOpen_univ.prod hT
-  have hBc : IsPreconnected (univ ×ˢ T : Set (ℝ × ℝ)) := (isPreconnected_univ (α := ℝ)).prod hTc
+  have hBc : IsPreconnected (univ ×ˢ T : Set (ℝ × ℝ)) := (isPreconnected_univ (X := ℝ)).prod hTc
   have hu1 : ContDiffOn ℝ 1 u (univ ×ˢ T) := hu.of_le one_le_two
   have hG := isOpen_univ_prod_inter_setOf_fderiv_apply_ne_zero hT hu1
   -- The data `J_t`, `0` and `H_t`, seen on `ℝ × ℝ`, are invariant in `s` and regular along `u`.

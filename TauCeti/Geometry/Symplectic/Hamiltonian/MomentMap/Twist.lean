@@ -19,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Moment twists of Hamiltonian torus actions
@@ -545,7 +546,7 @@ move `x₀` within its orbit. Then there are an open set `V ∋ μ x₀` of `�
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless] [T2Space M]
+theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {x₀ : M}
     (hfree : ∀ᶠ y in 𝓝 x₀, MulAction.stabilizer G y = ⊥) {Φ : M → M}
@@ -646,7 +647,7 @@ private theorem exists_forall_eq_smul_apply {U : Set (StrongDual ℝ E)}
 over an open set `U` of moment values by `γ (μ x)`, preserve `σ` and `μ` and commute with the
 action, which is free over `U`. Near every value `μ x₁ ∈ U`, `γ = exp ∘ k` for a smooth `k` whose
 derivative is symmetric, read in `𝔤**`. -/
-private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space M]
+private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
     (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ U →
@@ -698,11 +699,7 @@ private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space 
       rw [hγ (s c) (by rw [hμs c hcW]; exact hcU), hμs c hcW]
     have h₂ : Φ (s c) = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) • s c := by
       rw [hΦc, momentTwist_apply, hμs c hcW]
-    have hmem : (mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G))⁻¹ * γ c ∈
-        MulAction.stabilizer G (s c) := by
-      rw [MulAction.mem_stabilizer_iff, mul_smul, ← h₁, h₂, inv_smul_smul]
-    rw [hsfree c hcW, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-    exact hmem.symm
+    exact MulAction.smul_left_injective_of_stabilizer_eq_bot (hsfree c hcW) (h₁.symm.trans h₂)
 
 /-- **Continuous lifts of locally smooth lifts are smooth.** Let `k` be continuous on a
 neighbourhood `U` of `c₁`, and near `c₁` let `exp ∘ k = exp ∘ k₁` for a smooth `k₁` whose
@@ -761,7 +758,7 @@ with `dF_c = (b ↦ b (k c))` such that over `U`
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [T2Space M] [PreconnectedSpace G]
+theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [PreconnectedSpace G]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
     {U : Set (StrongDual ℝ E)} (hU : IsOpen U) {c₀ : StrongDual ℝ E} (hUc : StarConvex ℝ c₀ U)
     (hUμ : U ⊆ range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))

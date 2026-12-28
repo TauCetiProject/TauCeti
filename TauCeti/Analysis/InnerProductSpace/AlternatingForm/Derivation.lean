@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
+
+/-!
+# Exterior multiplication on vectors and the derivation of a symmetric endomorphism
+
+Let `V` be a finite-dimensional real inner product space. Exterior multiplication
+`ε_u β = ⟪u, ·⟫ ∧ β` (`TauCeti.wedgeCovector`) by a covector, evaluated on vectors, is the
+alternating sum
+
+`(ε_u β)(w₀, …, wₖ) = ∑ⱼ (-1)ʲ ⟪u, wⱼ⟫ β(w₀, …, ŵⱼ, …, wₖ)`
+
+(`TauCeti.wedgeCovector_apply_eq_sum`).
+
+For an endomorphism `H` of `V` that is symmetric, `⟪H u, w⟫ = ⟪u, H w⟫`, and an orthonormal basis
+`(eᵢ)`, the operator `∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]` on forms of positive degree, where
+`[ε_{eᵢ}, ι_{eⱼ}] a = ε_{eᵢ} ι_{eⱼ} a - ι_{eⱼ} ε_{eᵢ} a`, is twice the derivation of forms induced
+by `H`, which applies `H` to one argument at a time and sums (`LinearMap.alternatingDerivation`),
+minus the trace of `H`:
+
+`(∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}] a)(v) = 2 ∑ₚ a(v₀, …, H vₚ, …, vₖ) - (tr H) a(v)`
+
+(`TauCeti.sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply`). The proof uses the anticommutation
+relation `[ε_{eᵢ}, ι_{eⱼ}] = 2 ε_{eᵢ} ι_{eⱼ} - ⟪eⱼ, eᵢ⟫`,
+`∑ⱼ ⟪eⱼ, y⟫ a(eⱼ, r) = a(y, r)` (`OrthonormalBasis.sum_inner_smul_apply_vecCons`) and the
+alternating sum of contractions `∑ᵢ (-1)ⁱ a(H vᵢ, v̂ᵢ) = ∑ₚ a(v₀, …, H vₚ, …, vₖ)`
+(`ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth`). For the Hessian
+endomorphism of a function this identifies the closed form of the Hessian term of the Witten
+Laplacian with Witten's expression in an orthonormal frame.
+
+## Main results
+
+* `TauCeti.sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply`: the operator
+  `∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]` is `2 D_H - tr H`.
+
+## References
+
+* E. Witten, *Supersymmetry and Morse theory*, J. Differential Geom. **17** (1982), 661–692, §2.
+* H. L. Cycon, R. G. Froese, W. Kirsch and B. Simon, *Schrödinger Operators*, Springer, 1987,
+  Chapter 11.
+-/
+
+public section
+
+open scoped RealInnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+variable [FiniteDimensional ℝ V]
+
+namespace TauCeti
+
+/-- **The frame operator of a symmetric endomorphism**: for a symmetric endomorphism `H` of `V` and
+an orthonormal basis `(eᵢ)`, the operator `∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]` on forms of degree
+`k + 1`, where `[ε_{eᵢ}, ι_{eⱼ}] a = ε_{eᵢ} ι_{eⱼ} a - ι_{eⱼ} ε_{eᵢ} a`, is twice the derivation of
+forms induced by `H` minus the trace of `H`:
+
+`(∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}] a)(v) = 2 ∑ₚ a(v₀, …, H vₚ, …, vₖ) - (∑ⱼ ⟪H eⱼ, eⱼ⟫) a(v)`. -/
+theorem sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (H : V →L[ℝ] V) (hH : ∀ u w, ⟪H u, w⟫ = ⟪u, H w⟫) {k : ℕ}
+    (a : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) (v : Fin (k + 1) → V) :
+    (∑ i, ∑ j, ⟪H (b i), b j⟫ • (wedgeCovector (b i) k (a.curryLeft (b j)) -
+        (wedgeCovector (b i) (k + 1) a).curryLeft (b j))) v =
+      2 * ∑ p, a (Function.update v p (H (v p))) - (∑ j, ⟪H (b j), b j⟫) * a v := by
+  -- `[ε_{eᵢ}, ι_{eⱼ}] = 2 ε_{eᵢ} ι_{eⱼ} - ⟪eⱼ, eᵢ⟫`.
+  have hk (i j : ι) : (wedgeCovector (b i) (k + 1) a).curryLeft (b j) =
+      ⟪b j, b i⟫ • a - wedgeCovector (b i) k (a.curryLeft (b j)) := by
+    have h := curryLeftFlipL_wedgeCovector_add (b j) (b i) k a
+    rw [ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
+      ContinuousAlternatingMap.curryLeftFlipL_apply_apply] at h
+    exact eq_sub_of_add_eq h
+  have htr : ∑ i, ∑ j, ⟪H (b i), b j⟫ * ⟪b j, b i⟫ = ∑ j, ⟪H (b j), b j⟫ :=
+    Finset.sum_congr rfl fun i _ ↦ b.sum_inner_mul_inner (H (b i)) (b i)
+  -- `∑ᵢ ⟪H eᵢ, eⱼ⟫ ε_{eᵢ} = ε_{H eⱼ}`, so the first part is `∑ⱼ ε_{H eⱼ} ι_{eⱼ} a`.
+  have hε : ∑ i, ∑ j, ⟪H (b i), b j⟫ * wedgeCovector (b i) k (a.curryLeft (b j)) v =
+      ∑ p, a (Function.update v p (H (v p))) := by
+    have h₁ (j : ι) : ∑ i, ⟪H (b i), b j⟫ * wedgeCovector (b i) k (a.curryLeft (b j)) v =
+        wedgeCovector (H (b j)) k (a.curryLeft (b j)) v := by
+      rw [wedgeCovector_eq_sum b (H (b j))]
+      simp only [sum_apply, smul_apply, smul_eq_mul, hH]
+    rw [Finset.sum_comm, Finset.sum_congr rfl fun j _ ↦ h₁ j]
+    simp only [wedgeCovector_apply_eq_sum, ContinuousAlternatingMap.curryLeft_apply_apply]
+    rw [← ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth a H v,
+      Finset.sum_comm]
+    refine Finset.sum_congr rfl fun p _ ↦ ?_
+    rw [← b.sum_inner_smul_apply_vecCons a (H (v p)), smul_eq_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hH, smul_eq_mul]
+  have hsplit : (∑ i, ∑ j, ⟪H (b i), b j⟫ • (wedgeCovector (b i) k (a.curryLeft (b j)) -
+      (wedgeCovector (b i) (k + 1) a).curryLeft (b j))) v =
+      2 * ∑ i, ∑ j, ⟪H (b i), b j⟫ * wedgeCovector (b i) k (a.curryLeft (b j)) v -
+        (∑ i, ∑ j, ⟪H (b i), b j⟫ * ⟪b j, b i⟫) * a v := by
+    simp only [hk, sum_apply, smul_apply, sub_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul,
+      ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [hsplit, hε, htr]
+
+end TauCeti

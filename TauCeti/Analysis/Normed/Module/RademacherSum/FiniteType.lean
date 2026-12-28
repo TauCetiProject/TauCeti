@@ -189,6 +189,22 @@ theorem hasType_two_iff_forall_typeConstant_le {C : ℝ≥0} :
     HasType E 2 C ↔ ∀ n, rademacherTypeConstant E n ≤ C := by
   simp only [hasType_iff, rademacherTypeConstant_le_iff C.coe_nonneg]
 
+/-- A type bound controls the finite type-two constants by the finite sequence
+inclusion factor. This is the length estimate for real-sign second moments. -/
+theorem HasType.typeConstant_le {p : ℝ≥0∞} {T : ℝ≥0} (h : HasType E p T)
+    (hp : 0 < p) (hp2 : p ≤ 2) (n : ℕ) :
+    rademacherTypeConstant E n ≤ T * (n : ℝ) ^ (1 / p.toReal - 1 / 2) := by
+  apply (rademacherTypeConstant_le_iff (by positivity)).mpr
+  intro x
+  have hnorm := PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm (p := p)
+    (WithLp.toLp 2 x) hp.ne' hp2 (fun i ↦ norm_nonneg (x i))
+  calc
+    rademacherSecondMoment x ≤ T * ‖WithLp.toLp p x‖ := h.rademacherSecondMoment_le x
+    _ ≤ T * ((n : ℝ) ^ (1 / p.toReal - 1 / 2) * ‖WithLp.toLp 2 x‖) := by
+      gcongr
+      simpa using hnorm
+    _ = _ := by ring
+
 /-- Finite Rademacher type constants are submultiplicative in the length. -/
 theorem rademacherTypeConstant_mul_le (m n : ℕ) :
     rademacherTypeConstant E (m * n) ≤

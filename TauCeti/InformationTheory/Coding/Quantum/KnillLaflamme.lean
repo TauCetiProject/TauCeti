@@ -21,8 +21,9 @@ with the inner product `⟨ψ, φ⟩ = star ψ ⬝ᵥ φ`, and an error is an op
 acting by `Matrix.mulVec`. Writing `P` for the orthogonal projection onto `Q`:
 
 * `E` is **detectable** by `Q` when `P E P = c P` for a scalar `c`, that is, when
-  `⟨ψ, E φ⟩ = c ⟨ψ, φ⟩` for all `ψ, φ ∈ Q`: measuring whether a state lies in the code after the
-  error reveals nothing about the encoded state.
+  `⟨ψ, E φ⟩ = c ⟨ψ, φ⟩` for all `ψ, φ ∈ Q`: the component of `E φ` in the code is `c φ`. When `E`
+  preserves norms on `Q`, as a unitary error does, measuring whether the state lies in the code
+  after the error therefore reveals nothing about the encoded state.
 * A family of errors `E k` is **correctable** by `Q` when there is a recovery channel, given by
   finitely many Kraus operators `R r` with `∑ r, (R r)ᴴ * R r = 1`, such that every `R r (E k ψ)`
   is a scalar multiple `l r k • ψ` of `ψ`, with a scalar independent of `ψ ∈ Q`. Then the channel
@@ -123,6 +124,11 @@ theorem IsDetectable.add {E F : Matrix ι ι ℂ} (hE : Q.IsDetectable E) (hF : 
 theorem IsDetectable.smul {E : Matrix ι ι ℂ} (hE : Q.IsDetectable E) (a : ℂ) :
     Q.IsDetectable (a • E) :=
   Q.detectableOperators.smul_mem a hE
+
+/-- Multiplication by a nonzero scalar does not change whether an error is detectable. -/
+theorem isDetectable_smul_iff {E : Matrix ι ι ℂ} {c : ℂ} (hc : c ≠ 0) :
+    Q.IsDetectable (c • E) ↔ Q.IsDetectable E :=
+  (Q.detectableOperators.smul_mem_iff (x := E) hc).trans (by simp)
 
 /-- The adjoint of a detectable error is detectable. -/
 theorem IsDetectable.conjTranspose {E : Matrix ι ι ℂ} (hE : Q.IsDetectable E) :

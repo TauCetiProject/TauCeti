@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.CrossedProduct.Quaternion
 public import TauCeti.Algebra.CrossedProduct.TwoTorsion
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Cup
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 
@@ -102,7 +103,7 @@ private theorem h2MuToUnits_explicitH2
     ← TauCeti.ContinuousCohomology.coeffMap_eqToHom,
     ← h2KummerToUnits_explicitH2AddEquivContinuousCohomology,
     ← explicitH2AddEquivContinuousCohomology_coeffMap, ← eqToHom_comp_kummerCoeffIsoTrivialF2_inv,
-    TauCeti.ContinuousCohomology.coeffMap_comp]
+    CategoryTheory.Functor.map_comp]
   -- the two sides apply the same composite of coefficient maps, once as a composite morphism and
   -- once as two successive applications
   rfl
@@ -201,8 +202,9 @@ private theorem coboundary_eq {a b : Kˣ} {α β : (SeparableClosure K)ˣ}
       or_false, smul_one, div_one, one_div, mul_one]
   all_goals first
     | exact div_self' _
-    | rw [← smul_mul', ← sq, hβ, smul_units_map_algebraMap]
-    | rw [neg_mul, ← smul_mul', ← sq, hβ, smul_units_map_algebraMap, div_neg, div_one]
+    | rw [← smul_mul', ← sq, hβ, RingHom.toMonoidHom_eq_coe, AlgEquiv.smul_units_map_algebraMap]
+    | rw [neg_mul, ← smul_mul', ← sq, hβ, RingHom.toMonoidHom_eq_coe,
+        AlgEquiv.smul_units_map_algebraMap, div_neg, div_one]
     | rw [← neg_inv, neg_mul, inv_mul_cancel, inv_neg_one]
 
 open scoped Classical in

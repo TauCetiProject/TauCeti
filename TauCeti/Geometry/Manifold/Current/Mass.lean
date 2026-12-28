@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Current.TestForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -51,12 +53,24 @@ theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
   (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
     (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
 
+/-- The comass of a test form has compact support. -/
+theorem hasCompactSupport_norm_formEquiv (s : TestForm I M k) :
+    HasCompactSupport fun x ↦ ‖formEquiv s x‖ :=
+  .intro' s.isCompact_tsupport isClosed_closure fun _ hx ↦
+    norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx)
+
+/-- The comass of a test form is a continuous function when the Riemannian metric is
+continuous. -/
+theorem continuous_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (s : TestForm I M k) : Continuous fun x ↦ ‖formEquiv s x‖ :=
+  (s.isSmoothForm_formEquiv.continuous_comass (isContinuousTangentNorm_norm I M)).congr
+    (RoughForm.comass_normSeminorm _)
+
 /-- The comass of a test form is uniformly bounded when the Riemannian metric is continuous. -/
 theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (s : TestForm I M k) : ∃ C : ℝ≥0, ∀ x, ‖formEquiv s x‖ ≤ C := by
-  have hα : IsSmoothForm I 0 (fun x ↦ formEquiv s x) :=
-    (isSmoothForm_def 0 _).2 ((formEquiv s).contMDiff.of_le bot_le)
-  obtain ⟨C, hC⟩ := hα.exists_bound_norm_of_isCompact (formEquiv s).isCompact_tsupport
+  obtain ⟨C, hC⟩ := (s.isSmoothForm_formEquiv.of_le bot_le).exists_bound_norm_of_isCompact
+    (formEquiv s).isCompact_tsupport
   refine ⟨C, fun x ↦ ?_⟩
   by_cases hx : formEquiv s x = 0
   · rw [norm_formEquiv_eq_zero (formEquiv_apply_eq_zero_iff.1 hx)]
@@ -207,12 +221,9 @@ theorem localMass_union_le [T2Space M] (hU : IsOpen U) (hV : IsOpen V) :
   have hform (f : C^∞⟮I, M; ℝ⟯) :
       TestForm.formEquiv (piece f) = BundleTest.smulLeftCLM f α :=
     TestForm.formEquiv.apply_symm_apply _
-  have hclosedSupport (t : TestForm I M k) :
-      closure {x | TestForm.formEquiv t x ≠ 0} = closure {x | t x ≠ 0} :=
-    congrArg closure (Set.ext fun _ ↦ not_congr TestForm.formEquiv_apply_eq_zero_iff)
-  have hαK : closure {x | α x ≠ 0} = K := hclosedSupport s
+  have hαK : closure {x | α x ≠ 0} = K := TestForm.closure_support_formEquiv s
   have hsupport (f : C^∞⟮I, M; ℝ⟯) : closure {x | piece f x ≠ 0} ⊆ tsupport f ∩ K := by
-    rw [← hclosedSupport (piece f), hform, ← hαK]
+    rw [← TestForm.closure_support_formEquiv (piece f), hform, ← hαK]
     exact BundleTest.tsupport_smulLeftCLM_subset f α
   have hcompl_apply (x : M) : (1 - χ) x = 1 - χ x := by
     rw [ContMDiffMap.coe_sub, Pi.sub_apply, ContMDiffMap.coe_one, Pi.one_apply]
@@ -321,6 +332,17 @@ theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U
 
 /-- The mass of a sum is bounded by the sum of the masses. -/
 theorem mass_add_le : mass (T + S) ≤ mass T + mass S := localMass_add_le
+
+/-- The local mass of a finite sum of currents is at most the sum of the local masses. -/
+theorem localMass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    localMass (∑ i ∈ s, T i) U ≤ ∑ i ∈ s, localMass (T i) U :=
+  Finset.le_sum_of_subadditive (localMass · U) (localMass_zero U).le
+    (fun _ _ ↦ localMass_add_le) s T
+
+/-- The mass of a finite sum of currents is at most the sum of the masses. -/
+theorem mass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    mass (∑ i ∈ s, T i) ≤ ∑ i ∈ s, mass (T i) :=
+  localMass_sum_le s T
 
 /-- The sum of two currents of finite mass has finite mass. -/
 theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=

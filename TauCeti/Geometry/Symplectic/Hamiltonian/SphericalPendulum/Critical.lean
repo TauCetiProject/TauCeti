@@ -21,28 +21,29 @@ points and the critical values of the energy–momentum map `F = (H, J)` restric
 `H = ‖p‖² / 2 + q₃` and `J = q₁ p₂ - q₂ p₁`.
 
 A point `x` is a regular point of `F` on the phase space exactly when `dF_x` maps the tangent
-space `ker dg_x` onto `ℝ²` (`TauCeti.isRegularPoint_sphericalPendulumEnergyMomentum_iff`). If it
+space `ker dg_x` onto `ℝ²` (`TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumMap_iff`). If it
 does not, some nonzero `(l, m)` has `l dH + m dJ` vanishing on `ker dg`, so by the method of
 Lagrange multipliers `l dH + m dJ = a dg₁ + b dg₂` on `ℝ³ × ℝ³`. Solving these six linear
 equations, the critical points are
 
 * the two equilibria at rest at the poles, `q = (0, 0, ±1)` and `p = 0`, where `dF` vanishes on the
   tangent space; these are exactly the rank-zero points of `F`
-  (`TauCeti.mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff`);
+  (`TauCeti.mvfderiv_sphericalPendulumEnergyMomentumMap_eq_zero_iff`);
 * the relative equilibria: the horizontal circular motions, with `p₃ = 0`, at a height `z` and
   vertical angular momentum `j ≠ 0` related by `j² z + (1 - z²)² = 0`. These are exactly the
   points where `z` is the minimum `z_j` of the effective potential
   `V_j(z) = j² / (2 (1 - z²)) + z` on `(-1, 1)`, and `r (r dH - J dJ)` vanishes on the tangent
   space there, `r = 1 - z²`
 
-(`TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentum_iff`). Accordingly the critical
+(`TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentumMap_iff`). Accordingly the critical
 values are `(-1, 0)`, `(1, 0)` and the curve `{(min V_j, j) : j ≠ 0}` of relative equilibria
-(`TauCeti.image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum`), which bounds the image
-of `F` from below. The value `(1, 0)` of the unstable equilibrium, classically the focus–focus
-value of the pendulum, is isolated among the critical values: every other value near it is regular
-(`TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentum_nhdsNE`), since
+(`TauCeti.image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentumMap`), which bounds the
+image of `F` from below. The value `(1, 0)` of the unstable equilibrium, classically the
+focus–focus value of the pendulum, is isolated among the critical values: every other value near it
+is regular
+(`TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentumMap_nhdsNE`), since
 `min V_j ≤ V_j(0) = j² / 2`. It lies in the interior of the image of `F`
-(`TauCeti.mem_interior_image_sphericalPendulumEnergyMomentum`, proved with the image of `F` in
+(`TauCeti.mem_interior_image_sphericalPendulumEnergyMomentumMap`, proved with the image of `F` in
 `TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum`).
 
 On the phase space the tangent space at `(q, p)` is `{(a, b) : ⟪q, a⟫ = 0, ⟪q, b⟫ + ⟪a, p⟫ = 0}`,
@@ -52,14 +53,14 @@ space, then the tangent vector `(0, p)` gives `‖p‖² = 0`, and then the tang
 
 ## Main results
 
-* `TauCeti.isRegularPoint_sphericalPendulumEnergyMomentum_iff`: regular points of `F` on the phase
-  space, through the tangent space `ker dg`.
-* `TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentum_iff`: the critical points.
-* `TauCeti.mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff`: the rank-zero points of `F` are
+* `TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumMap_iff`: regular points of `F` on the
+  phase space, through the tangent space `ker dg`.
+* `TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentumMap_iff`: the critical points.
+* `TauCeti.mvfderiv_sphericalPendulumEnergyMomentumMap_eq_zero_iff`: the rank-zero points of `F` are
   the two poles at rest.
-* `TauCeti.image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum` and
-  `TauCeti.isRegularValue_sphericalPendulumEnergyMomentum_iff`: the critical and regular values.
-* `TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentum_nhdsNE`: the value `(1, 0)`
+* `TauCeti.image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentumMap` and
+  `TauCeti.isRegularValue_sphericalPendulumEnergyMomentumMap_iff`: the critical and regular values.
+* `TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentumMap_nhdsNE`: the value `(1, 0)`
   is an isolated critical value.
 
 ## References
@@ -84,14 +85,14 @@ namespace TauCeti
 space `ker dg` under the differential of `F` on `ℝ³ × ℝ³`. -/
 private theorem range_mvfderiv_eq_map_ker (x : sphericalPendulumPhaseSpace) :
     (mvfderiv 𝓘(ℝ, Fin 4 → ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x).range =
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x).range =
       (fderiv ℝ sphericalPendulumConstraint x).ker.map
-        (fderiv ℝ sphericalPendulumEnergyMomentum x : _ →ₗ[ℝ] ℝ × ℝ) := by
+        (fderiv ℝ sphericalPendulumEnergyMomentumMap x : _ →ₗ[ℝ] ℝ × ℝ) := by
   have hval := isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff.mdifferentiableAt
     (x := x) (by simp)
   have hF : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
-      𝓘(ℝ, ℝ × ℝ) sphericalPendulumEnergyMomentum x :=
-    (contDiff_sphericalPendulumEnergyMomentum (n := 1)).contMDiff.mdifferentiableAt one_ne_zero
+      𝓘(ℝ, ℝ × ℝ) sphericalPendulumEnergyMomentumMap x :=
+    (contDiff_sphericalPendulumEnergyMomentumMap (n := 1)).contMDiff.mdifferentiableAt one_ne_zero
   have h := range_mfderiv_comp hF hval
   rw [range_mfderiv_coe_sphericalPendulumPhaseSpace, mfderiv_eq_fderiv] at h
   rw [TauCeti.range_mvfderiv]
@@ -102,11 +103,11 @@ private theorem range_mvfderiv_eq_map_ker (x : sphericalPendulumPhaseSpace) :
 
 /-- A point of the phase space is a regular point of the energy–momentum map `F = (H, J)` on the
 phase space exactly when the differential of `F` maps the tangent space `ker dg` onto `ℝ²`. -/
-theorem isRegularPoint_sphericalPendulumEnergyMomentum_iff (x : sphericalPendulumPhaseSpace) :
+theorem isRegularPoint_sphericalPendulumEnergyMomentumMap_iff (x : sphericalPendulumPhaseSpace) :
     IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x ↔
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x ↔
       (fderiv ℝ sphericalPendulumConstraint x).ker.map
-        (fderiv ℝ sphericalPendulumEnergyMomentum x : _ →ₗ[ℝ] ℝ × ℝ) = ⊤ := by
+        (fderiv ℝ sphericalPendulumEnergyMomentumMap x : _ →ₗ[ℝ] ℝ × ℝ) = ⊤ := by
   rw [isRegularPoint_iff_surjective_mvfderiv, ← range_mvfderiv_eq_map_ker, LinearMap.range_eq_top,
     ContinuousLinearMap.coe_coe]
 
@@ -196,10 +197,10 @@ private theorem fderiv_coords (q p a b : EuclideanSpace ℝ (Fin 3)) :
     fderiv ℝ sphericalPendulumConstraint (q, p) (a, b) =
         (2 * (q 0 * a 0 + q 1 * a 1 + q 2 * a 2),
           q 0 * b 0 + q 1 * b 1 + q 2 * b 2 + (a 0 * p 0 + a 1 * p 1 + a 2 * p 2)) ∧
-      fderiv ℝ sphericalPendulumEnergyMomentum (q, p) (a, b) =
+      fderiv ℝ sphericalPendulumEnergyMomentumMap (q, p) (a, b) =
         (p 0 * b 0 + p 1 * b 1 + p 2 * b 2 + a 2,
           a 0 * p 1 - a 1 * p 0 + q 0 * b 1 - q 1 * b 0) := by
-  rw [fderiv_sphericalPendulumConstraint_apply, fderiv_sphericalPendulumEnergyMomentum_apply]
+  rw [fderiv_sphericalPendulumConstraint_apply, fderiv_sphericalPendulumEnergyMomentumMap_apply]
   simp only [PiLp.inner_apply, Fin.sum_univ_three, RCLike.inner_apply, conj_trivial]
   refine ⟨Prod.ext ?_ ?_, Prod.ext ?_ ?_⟩ <;> dsimp only <;> ring
 
@@ -209,7 +210,7 @@ private theorem fderiv_apply_eq_zero_of_pole {q p : EuclideanSpace ℝ (Fin 3)}
     (hx : (q, p) ∈ sphericalPendulumPhaseSpace) (hp : p = 0) (hq2 : q 2 ^ 2 = 1)
     {v : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hv : v ∈ (fderiv ℝ sphericalPendulumConstraint (q, p)).ker) :
-    fderiv ℝ sphericalPendulumEnergyMomentum (q, p) v = 0 := by
+    fderiv ℝ sphericalPendulumEnergyMomentumMap (q, p) v = 0 := by
   obtain ⟨hq, -⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
   dsimp only at hq
   obtain ⟨a, b⟩ := v
@@ -229,7 +230,7 @@ on `ℝ³ × ℝ³`, and the point is at rest at a pole or is a relative equilib
 private theorem pole_or_relativeEquilibrium_of_map_ne_top {q p : EuclideanSpace ℝ (Fin 3)}
     (hx : (q, p) ∈ sphericalPendulumPhaseSpace)
     (hne : (fderiv ℝ sphericalPendulumConstraint (q, p)).ker.map
-      (fderiv ℝ sphericalPendulumEnergyMomentum (q, p) : _ →ₗ[ℝ] ℝ × ℝ) ≠ ⊤) :
+      (fderiv ℝ sphericalPendulumEnergyMomentumMap (q, p) : _ →ₗ[ℝ] ℝ × ℝ) ≠ ⊤) :
     (p = 0 ∧ q 2 ^ 2 = 1) ∨ (q 0 * p 1 - q 1 * p 0 ≠ 0 ∧ p 2 = 0 ∧
       (q 0 * p 1 - q 1 * p 0) ^ 2 * q 2 + (1 - q 2 ^ 2) ^ 2 = 0) := by
   obtain ⟨hq, hqp⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
@@ -269,7 +270,7 @@ private theorem map_ne_top_of_pole_or_relativeEquilibrium {q p : EuclideanSpace 
     (hcase : (p = 0 ∧ q 2 ^ 2 = 1) ∨ (q 0 * p 1 - q 1 * p 0 ≠ 0 ∧ p 2 = 0 ∧
       (q 0 * p 1 - q 1 * p 0) ^ 2 * q 2 + (1 - q 2 ^ 2) ^ 2 = 0)) :
     (fderiv ℝ sphericalPendulumConstraint (q, p)).ker.map
-      (fderiv ℝ sphericalPendulumEnergyMomentum (q, p) : _ →ₗ[ℝ] ℝ × ℝ) ≠ ⊤ := by
+      (fderiv ℝ sphericalPendulumEnergyMomentumMap (q, p) : _ →ₗ[ℝ] ℝ × ℝ) ≠ ⊤ := by
   obtain ⟨hq, hqp⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
   dsimp only at hq hqp
   intro htop
@@ -307,23 +308,24 @@ private theorem map_ne_top_of_pole_or_relativeEquilibrium {q p : EuclideanSpace 
 point of the energy–momentum map `F = (H, J)` exactly when it is an equilibrium at rest at one of
 the poles, or a relative equilibrium: a horizontal circular motion with vertical angular momentum
 `j ≠ 0` at the height `z_j` minimizing the effective potential `V_j` on `(-1, 1)`. -/
-theorem not_isRegularPoint_sphericalPendulumEnergyMomentum_iff (x : sphericalPendulumPhaseSpace) :
+theorem not_isRegularPoint_sphericalPendulumEnergyMomentumMap_iff
+    (x : sphericalPendulumPhaseSpace) :
     ¬ IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x ↔
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x ↔
       ((x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).2 = 0 ∧
           (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2 = 1) ∨
-        ((sphericalPendulumEnergyMomentum x).2 ≠ 0 ∧
+        ((sphericalPendulumEnergyMomentumMap x).2 ≠ 0 ∧
           (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).2 2 = 0 ∧
-          IsMinOn (sphericalPendulumEffectivePotential (sphericalPendulumEnergyMomentum x).2)
+          IsMinOn (sphericalPendulumEffectivePotential (sphericalPendulumEnergyMomentumMap x).2)
             (Ioo (-1) 1) ((x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2)) := by
-  rw [isRegularPoint_sphericalPendulumEnergyMomentum_iff]
+  rw [isRegularPoint_sphericalPendulumEnergyMomentumMap_iff]
   obtain ⟨⟨q, p⟩, hx⟩ := x
-  have hJ : (sphericalPendulumEnergyMomentum (q, p)).2 = q 0 * p 1 - q 1 * p 0 := by
-    simp [sphericalPendulumEnergyMomentum_apply]
+  have hJ : (sphericalPendulumEnergyMomentumMap (q, p)).2 = q 0 * p 1 - q 1 * p 0 := by
+    simp [sphericalPendulumEnergyMomentumMap_apply]
   -- Away from the poles, minimizing `V_j` is the equation `j² z + (1 - z²)² = 0`.
-  have hmin (hJ0 : (sphericalPendulumEnergyMomentum (q, p)).2 ≠ 0) :=
+  have hmin (hJ0 : (sphericalPendulumEnergyMomentumMap (q, p)).2 ≠ 0) :=
     isMinOn_sphericalPendulumEffectivePotential_iff hJ0
-      (apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentum_ne_zero hx hJ0)
+      (apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentumMap_ne_zero hx hJ0)
   constructor
   · intro hne
     rcases pole_or_relativeEquilibrium_of_map_ne_top hx hne with h | ⟨hJ0, hp2, hcrit⟩
@@ -339,9 +341,9 @@ theorem not_isRegularPoint_sphericalPendulumEnergyMomentum_iff (x : sphericalPen
 /-- **The rank-zero points of the spherical pendulum.** The differential of the energy–momentum
 map `F = (H, J)` on the phase space vanishes exactly at the two equilibria at rest at the poles,
 `(-e₃, 0)` and `(e₃, 0)`. -/
-theorem mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff (x : sphericalPendulumPhaseSpace) :
+theorem mvfderiv_sphericalPendulumEnergyMomentumMap_eq_zero_iff (x : sphericalPendulumPhaseSpace) :
     mvfderiv 𝓘(ℝ, Fin 4 → ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x = 0 ↔
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x = 0 ↔
       (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
           (-EuclideanSpace.single 2 1, 0) ∨
         (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
@@ -401,14 +403,14 @@ theorem mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff (x : sphericalPendu
 map are the value `(-1, 0)` of the stable equilibrium at the south pole, the value `(1, 0)` of the
 unstable equilibrium at the north pole, and the curve of relative equilibria: the points `(h, j)`
 with `j ≠ 0` at which `h` is the minimum value of the effective potential `V_j` on `(-1, 1)`. -/
-theorem image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum :
-    (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) ''
+theorem image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentumMap :
+    (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) ''
         {x | ¬ IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-          (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x} =
+          (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x} =
       {(-1, 0), (1, 0)} ∪
         {c | c.2 ≠ 0 ∧ IsLeast (sphericalPendulumEffectivePotential c.2 '' Ioo (-1) 1) c.1} := by
   ext c
-  simp only [mem_image, mem_ofPred_eq, not_isRegularPoint_sphericalPendulumEnergyMomentum_iff]
+  simp only [mem_image, mem_ofPred_eq, not_isRegularPoint_sphericalPendulumEnergyMomentumMap_iff]
   constructor
   · rintro ⟨⟨⟨q, p⟩, hx⟩, hcrit, rfl⟩
     rcases hcrit with ⟨hp, hq2⟩ | ⟨hJ0, hp2, hmin⟩
@@ -416,13 +418,13 @@ theorem image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum :
       dsimp only at hp hq2 ⊢
       subst hp
       left
-      rcases sq_eq_one_iff.1 hq2 with h | h <;> simp [sphericalPendulumEnergyMomentum_apply, h]
+      rcases sq_eq_one_iff.1 hq2 with h | h <;> simp [sphericalPendulumEnergyMomentumMap_apply, h]
     · -- The relative equilibria.
       dsimp only at hJ0 hp2 hmin ⊢
       right
       have hz : q 2 ∈ Ioo (-1) 1 :=
-        apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentum_ne_zero hx hJ0
-      have hH := fst_sphericalPendulumEnergyMomentum_eq hx
+        apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentumMap_ne_zero hx hJ0
+      have hH := fst_sphericalPendulumEnergyMomentumMap_eq hx
         (((sq_lt_one_iff_abs_lt_one _).trans abs_lt).2 hz)
       rw [hp2, zero_pow two_ne_zero, zero_div, add_zero] at hH
       refine ⟨hJ0, ⟨q 2, hz, hH.symm⟩, ?_⟩
@@ -434,21 +436,21 @@ theorem image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum :
       · rw [mem_sphericalPendulumPhaseSpace, ← pow_eq_one_iff_of_nonneg (norm_nonneg _)
           two_ne_zero, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
         simp
-      · simp [sphericalPendulumEnergyMomentum_apply]
+      · simp [sphericalPendulumEnergyMomentumMap_apply]
     · refine ⟨⟨(!₂[0, 0, 1], 0), ?_⟩, Or.inl ⟨rfl, by norm_num⟩, ?_⟩
       · rw [mem_sphericalPendulumPhaseSpace, ← pow_eq_one_iff_of_nonneg (norm_nonneg _)
           two_ne_zero, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
         simp
-      · simp [sphericalPendulumEnergyMomentum_apply]
+      · simp [sphericalPendulumEnergyMomentumMap_apply]
     · -- A point of the fibre over the boundary value is a relative equilibrium.
       obtain ⟨h, j⟩ := c
       dsimp only at hj hzc hleast
       have hmin : IsMinOn (sphericalPendulumEffectivePotential j) (Ioo (-1) 1) z :=
         fun w hw ↦ hzc ▸ hleast (mem_image_of_mem _ hw)
-      obtain ⟨x, hx, hFx⟩ := (mk_mem_image_sphericalPendulumEnergyMomentum_iff_of_isMinOn hj hz
+      obtain ⟨x, hx, hFx⟩ := (mk_mem_image_sphericalPendulumEnergyMomentumMap_iff_of_isMinOn hj hz
         hmin h).2 (hzc.le)
       rw [← hzc] at hFx
-      obtain ⟨hJ, hxz, hp⟩ := (sphericalPendulumEnergyMomentum_eq_iff_of_isMinOn hj hz hmin hx).1
+      obtain ⟨hJ, hxz, hp⟩ := (sphericalPendulumEnergyMomentumMap_eq_iff_of_isMinOn hj hz hmin hx).1
         hFx
       refine ⟨⟨x, hx⟩, Or.inr ⟨?_, hp, ?_⟩, ?_⟩
       · rw [hJ]
@@ -460,13 +462,13 @@ theorem image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum :
 /-- **The regular values of the spherical pendulum.** A value of the plane is a regular value of
 the energy–momentum map exactly when it is neither `(-1, 0)`, nor `(1, 0)`, nor a point `(h, j)`
 with `j ≠ 0` at which `h` is the minimum value of the effective potential `V_j` on `(-1, 1)`. -/
-theorem isRegularValue_sphericalPendulumEnergyMomentum_iff (c : ℝ × ℝ) :
+theorem isRegularValue_sphericalPendulumEnergyMomentumMap_iff (c : ℝ × ℝ) :
     IsRegularValue 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) c ↔
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) c ↔
       c ≠ (-1, 0) ∧ c ≠ (1, 0) ∧
         ¬ (c.2 ≠ 0 ∧ IsLeast (sphericalPendulumEffectivePotential c.2 '' Ioo (-1) 1) c.1) := by
   rw [isRegularValue_iff_notMem_image,
-    image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum]
+    image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentumMap]
   simp only [mem_union, mem_insert_iff, mem_singleton_iff, mem_ofPred_eq, not_or, and_assoc,
     ne_eq]
 
@@ -474,15 +476,15 @@ theorem isRegularValue_sphericalPendulumEnergyMomentum_iff (c : ℝ × ℝ) :
 the energy–momentum map close to `(1, 0)`, other than `(1, 0)` itself, is a regular value: near
 `(1, 0)` there are no relative equilibria, whose energies `min V_j ≤ V_j(0) = j² / 2` are small for
 small `j`. -/
-theorem eventually_isRegularValue_sphericalPendulumEnergyMomentum_nhdsNE :
+theorem eventually_isRegularValue_sphericalPendulumEnergyMomentumMap_nhdsNE :
     ∀ᶠ c in 𝓝[≠] ((1 : ℝ), (0 : ℝ)), IsRegularValue 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) c := by
+      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) c := by
   filter_upwards [nhdsWithin_le_nhds
       ((isOpen_lt (f := fun c : ℝ × ℝ ↦ c.2 ^ 2) (by fun_prop) continuous_fst).mem_nhds
         (by norm_num)),
     self_mem_nhdsWithin] with c hc hne
   have hc1 : 0 < c.1 := (sq_nonneg c.2).trans_lt hc
-  refine (isRegularValue_sphericalPendulumEnergyMomentum_iff c).2
+  refine (isRegularValue_sphericalPendulumEnergyMomentumMap_iff c).2
     ⟨fun h ↦ by rw [h] at hc1; norm_num at hc1, hne, fun ⟨_, hleast⟩ ↦ ?_⟩
   -- The minimum of `V_j` is at most `V_j(0) = j² / 2 < h` for `j² < h`.
   have h0 := hleast.2 (mem_image_of_mem _ (show (0 : ℝ) ∈ Ioo (-1) 1 by norm_num))

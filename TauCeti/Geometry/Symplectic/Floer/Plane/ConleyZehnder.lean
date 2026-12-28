@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Index
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.Index
@@ -73,16 +74,34 @@ almost complex structure, nor on the perturbation over the disc
 `TauCeti.SymplecticForm`). Since `u` and `w` agree far out on the end, this carries the formula
 from `w` to `u`, the structure `J` and the perturbation `(K_s, K_t)`.
 
-The end structures are the complex structure `i`, and the plane is the positive plane. The negative
-plane given by `H` is the positive plane given by the reversed Hamiltonian `-H(-t)`
-(`TauCeti.Floer.PSSPlane.perturbation_negative`); its index in terms of the orbits of `H` itself is
-not treated here.
+**The negative plane.** On the negative plane, whose end at `∞` is an output end, the operator
+along a map whose end is a nondegenerate orbit `y` of `H` has index
+
+`ind D_u = n - CZ(H, y)`
+
+(`isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitConleyZehnderIndex`, in
+the namespace `TauCeti.SymplecticForm`). The negative plane given by `H` is the positive plane
+given by the reversed Hamiltonian `H∨(t, y) = -H(-t, y)`
+(`TauCeti.Floer.PSSPlane.perturbation_negative`), whose end lift is that of the negative plane
+after the reflection `z ↦ -z` (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative`). Read in it,
+the end of `u` is the orbit `y∨(t) = y(-t)` of `H∨`. The hypotheses on `H` pass to `H∨`: its
+suspension is Lipschitz
+(`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_reverse`) and its orbits
+in `K` are nondegenerate, being those of `H` run backwards
+(`TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`). So the
+formula for the positive plane gives the index `n + CZ(H∨, y∨)`, and reversing time changes the
+sign of the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`).
+
+In both planes the end structures are the complex structure `i`. The two indices add up to `2n`.
 
 ## Main results
 
 * `isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_add_orbitConleyZehnderIndex`, in
-  the namespace `TauCeti.SymplecticForm`: the operator of a PSS plane whose end is a nondegenerate
-  orbit `y` is Fredholm of index `n + CZ(H, y)`.
+  the namespace `TauCeti.SymplecticForm`: the operator of a positive PSS plane whose end is a
+  nondegenerate orbit `y` is Fredholm of index `n + CZ(H, y)`.
+* `isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitConleyZehnderIndex`, in
+  the namespace `TauCeti.SymplecticForm`: the operator of a negative PSS plane whose end is a
+  nondegenerate orbit `y` is Fredholm of index `n - CZ(H, y)`.
 
 ## References
 
@@ -421,6 +440,101 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_add_orbitC
   refine ⟨h.1, ?_⟩
   rw [h.2]
   exact hindw
+
+/-- **The index of a negative PSS plane is given by the Conley–Zehnder index of its orbit.** Let
+`F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
+symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be a period-one, jointly `C⁴` Hamiltonian with globally
+Lipschitz suspended vector field, whose one-periodic orbits in a compact set `K` are
+nondegenerate, and let `y` be a one-periodic orbit of `H` in `K`. Let `(J, K_s, K_t, u)` be data of
+the negative PSS plane that agree on its end with those of the negative plane of `H` along `y`:
+`u ∘ φ = y` for `s ≤ -T` in the end lift `φ(s, t) = exp (-2π (s + i t))` of the negative plane, and
+on the part `‖w‖ > r` of the plane `J` is the complex structure `i` and `(K_s, K_t)` is the
+perturbation of the negative PSS plane given by `H`. Let `J` tame `ω`, be `C³` along `u` and
+compatible with `ω` along `u` over the disc `‖w‖ ≤ r`, let `u` be `C³` and `(K_s, K_t)` be `C²`
+along `u`. Then the realization `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized Floer
+operator of `(J, K_s, K_t)` along `u` is Fredholm, of index
+
+`ind D_u = n - CZ(H, y)`.
+
+The two plane indices add up to `2n`, the index of the sphere obtained by gluing a positive and a
+negative plane along `y`. -/
+theorem isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitConleyZehnderIndex
+    {H : ℝ → F → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H)) {L : ℝ≥0}
+    (hL : LipschitzWith L ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension H))
+    {K : Set F} (hK : IsCompact K)
+    (hnd : ∀ x : ℝ → F, Periodic x 1 →
+      (∀ t, HasDerivAt x ((imInnerSymplecticForm F).hamiltonianVectorField (H t) (x t)) t) →
+      (∀ t, x t ∈ K) → IsNondegenerateFixedPt 𝓘(ℝ, F)
+        ((imInnerSymplecticForm F).timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    {y : ℝ → F}
+    (hy : ∀ t, HasDerivAt y ((imInnerSymplecticForm F).hamiltonianVectorField (H t) (y t)) t)
+    (hyp : Periodic y 1) (hyK : ∀ t, y t ∈ K)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {r T : ℝ} {u : ℝ × ℝ → F}
+    {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hJ : ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × ℝ) × F ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hJt : ∀ z y, (imInnerSymplecticForm F).Tames (J z y))
+    (hJr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
+      J z = fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (hJc : ∀ z, ‖equivRealProdCLM.symm z‖ ≤ r → (imInnerSymplecticForm F).Compatible (J z (u z)))
+    (hu : ContDiff ℝ 3 u)
+    (hur : ∀ ζ : ℝ × ℝ, T ≤ -ζ.1 → u (realChart negative.cylindricalEndLift ζ) = y ζ.2)
+    (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hKsr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
+      Ks z = fun x ↦ negative.perturbation H (equivRealProdCLM.symm z) x 1)
+    (hKtr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
+      Kt z = fun x ↦ negative.perturbation H (equivRealProdCLM.symm z) x I) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) =
+      Module.finrank ℂ F - (imInnerSymplecticForm F).orbitConleyZehnderIndex
+        (hHs.of_le (by norm_num)) (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
+  -- The reversed Hamiltonian `H∨(t, y) = -H(-t, y)`, for which the negative plane is positive.
+  have hH' : Periodic (fun t y ↦ -H (-t) y) 1 := fun t ↦ funext fun x ↦ by
+    simp only [neg_add, ← sub_eq_add_neg, hH.sub_eq]
+  have hHs' : ContDiff ℝ 4 (uncurry fun t y ↦ -H (-t) y) := hHs.uncurry_neg_comp_neg
+  have hL' := (imInnerSymplecticForm F).lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
+  -- An orbit of `H∨` in `K` is an orbit of `H` in `K` run backwards, so it is nondegenerate.
+  have hnd' (x : ℝ → F) (hxp : Periodic x 1)
+      (hx : ∀ t, HasDerivAt x
+        ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -H (-t) y) (x t)) t)
+      (hxK : ∀ t, x t ∈ K) :
+      IsNondegenerateFixedPt 𝓘(ℝ, F)
+        ((imInnerSymplecticForm F).timeDependentHamiltonianFlow _ hL' 0 1) (x 0) :=
+    isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse _ hL hL'
+      (hHs.of_le (by norm_num)) hH hxp hx
+      (by simpa only [neg_zero] using hnd (fun t ↦ x (-t)) hxp.comp_neg
+            (hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse _ hx)
+            fun t ↦ hxK (-t))
+  -- The orbit `y` of `H`, run backwards, is an orbit `y∨` of `H∨`.
+  have hy' (t : ℝ) : HasDerivAt (fun t ↦ y (-t))
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun z ↦ -H (-t) z) (y (-t))) t :=
+    hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg _
+      (by simpa only [Pi.neg_def, neg_neg] using hy (-t))
+  -- Read through the end lift of the positive plane, the end of `u` is `y∨`.
+  have hur' (ζ : ℝ × ℝ) (hζ : T ≤ ζ.1) :
+      u (realChart positive.cylindricalEndLift ζ) = y (-ζ.2) := by
+    obtain ⟨s, t⟩ := ζ
+    have hφ : realChart negative.cylindricalEndLift (-s, -t) =
+        realChart positive.cylindricalEndLift (s, t) := by
+      simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
+    rw [← hφ]
+    exact hur (-s, -t) (by simpa using hζ)
+  obtain ⟨hD, hind⟩ :=
+    isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_add_orbitConleyZehnderIndex hH'
+      hHs' hL' hK hnd' hy' hyp.comp_neg (fun t ↦ hyK (-t)) hJ hJt hJr hJc hu hur' hKs hKt
+      (fun z hz ↦ by rw [hKsr z hz, perturbation_negative])
+      (fun z hz ↦ by rw [hKtr z hz, perturbation_negative])
+  -- Reversing time changes the sign of the Conley–Zehnder index.
+  have hCZ : (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -H (-t) y)
+      (hHs'.of_le (by norm_num)) (continuous_iff_continuousAt.2 fun t ↦ (hy' t).continuousAt) =
+      -(imInnerSymplecticForm F).orbitConleyZehnderIndex (hHs.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) :=
+    orbitConleyZehnderIndex_comp_neg _ _ hH _ hyp
+  refine ⟨hD, ?_⟩
+  rw [hind, hCZ, sub_eq_add_neg]
 
 end Index
 

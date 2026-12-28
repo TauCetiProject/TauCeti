@@ -108,7 +108,7 @@ open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] {Hb : Puncture → ℝ → M → ℝ} {L : ℝ} {Bb : Puncture → ℝ}
+  [IsManifold I (⊤ : ℕ∞) M] {Hb : Puncture → ℝ → M → ℝ} {L : ℝ} {Bb : Puncture → ℝ}
   {ω : SmoothTwoForm I M} {u : ℝ × ℝ → M} {a b : ℝ}
 
 /-- **The integrated curvature of the capped cylinder is bounded uniformly in the neck length**,

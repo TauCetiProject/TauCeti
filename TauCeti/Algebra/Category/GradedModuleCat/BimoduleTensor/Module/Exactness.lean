@@ -9,20 +9,21 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.Algebra.Category.GradedModuleCat.BimoduleTensor.Basic
-import TauCeti.LinearAlgebra.Dual.Opposite.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Transpose
 
 /-!
-# Exactness of a finite-projective graded bimodule tensor action
+# Exactness of a projective graded bimodule tensor action
 
-A graded `(A,B)`-bimodule finite projective as a right `B`-module acts on graded
-left `B`-modules by an exact functor to graded left `A`-modules. Its underlying
-balanced tensor carrier is naturally the ground-ring linear Hom module out of
-its opposite dual. Opposite-dual reflexivity and finite projectivity supply this
-identification, and projective lifting proves exactness on underlying modules.
-The existing graded exactness criterion then gives preservation of homology.
+A graded `(A,B)`-bimodule projective as a right `B`-module acts on graded left
+`B`-modules by an exact functor to graded left `A`-modules: the balanced tensor
+product with a projective right module is exact on underlying modules, and the
+graded exactness criterion then gives preservation of homology. No finiteness is
+needed for this.
 
-Only finiteness over the balancing algebra on the right is needed. Neither
+If the bimodule is moreover finite as a right `B`-module, the underlying balanced
+tensor carrier is naturally the ground-ring linear Hom module out of its opposite
+dual. Only finiteness over the balancing algebra on the right is needed. Neither
 algebra nor the bimodule is required to be finite over the commutative ground
 ring. The carrier equivalence is not asserted to preserve the internal grading
 or the outer left action. The two module carrier universes are independent.
@@ -54,12 +55,9 @@ def bimoduleModuleTensorHomEquiv
     [Module.Finite Bᵐᵒᵖ M] [Module.Projective Bᵐᵒᵖ M]
     (N : GradedModuleCat.{vN} Δ.piece) :
     GradedModuleCat.bimoduleModuleTensorObj Γ Δ M N ≃ₗ[k]
-      ((M →ₗ[Bᵐᵒᵖ] B) →ₗ[B] N) := by
-  exact (GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).trans
-    ((BalancedTensorProduct.congr ((unopDualEvalEquiv B M).restrictScalars k)
-      (LinearEquiv.refl k N)
-      (fun a m ↦ (unopDualEvalEquiv B M).map_smul (op a) m) (fun _ _ ↦ rfl)).trans
-      (balancedDualTensorHomEquiv k B (M →ₗ[Bᵐᵒᵖ] B) N))
+      ((M →ₗ[Bᵐᵒᵖ] B) →ₗ[B] N) :=
+  (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).trans
+    (BalancedTensorProduct.rightDualHomEquivBase k B M N)
 
 /-- The tensor–Hom equivalence evaluates a pure tensor by applying the functional. -/
 @[simp]
@@ -70,17 +68,8 @@ theorem bimoduleModuleTensorHomEquiv_tmul
     bimoduleModuleTensorHomEquiv Γ Δ M N
         (GradedModuleCat.bimoduleModuleTensorTmul Γ Δ M N m n) p =
       p m • n := by
-  have hc := BalancedTensorProduct.congr_tmul
-    ((unopDualEvalEquiv B M).restrictScalars k) (LinearEquiv.refl k N)
-    (fun a m ↦ (unopDualEvalEquiv B M).map_smul (op a) m) (fun _ _ ↦ rfl) m n
-  unfold bimoduleModuleTensorHomEquiv
-  rw [LinearEquiv.trans_apply,
-    GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv_tmul,
-    LinearEquiv.trans_apply]
-  rw [hc]
-  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.refl_apply,
-    balancedDualTensorHomEquiv_apply, balancedDualTensorHom_tmul,
-    unopDualEvalEquiv_apply]
+  rw [bimoduleModuleTensorHomEquiv, LinearEquiv.trans_apply,
+    bimoduleModuleTensorUnderlyingEquiv_tmul, BalancedTensorProduct.rightDualHomEquivBase_tmul]
 
 /-- The tensor–Hom equivalence is natural in the graded left-module argument. -/
 theorem bimoduleModuleTensorHomEquiv_naturality
@@ -90,57 +79,26 @@ theorem bimoduleModuleTensorHomEquiv_naturality
     (f.hom.compRight k).comp (bimoduleModuleTensorHomEquiv Γ Δ M N).toLinearMap =
       (bimoduleModuleTensorHomEquiv Γ Δ M N').toLinearMap.comp
         ((((GradedModuleCat.bimoduleModuleTensor Γ Δ).obj M).map f).hom.restrictScalars k) := by
-  apply (LinearMap.cancel_right
-    (g := (GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.toLinearMap)
-    (GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.surjective).mp
-  apply BalancedTensorProduct.hom_ext
-  intro m n
-  apply LinearMap.ext
-  intro p
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv_symm_tmul]
-  -- The curried functor uses bimoduleModuleTensorMap with the identity in the bimodule
-  -- variable. Expose that map and the linear-map coercions for its pure-tensor equation.
-  change f.hom (bimoduleModuleTensorHomEquiv Γ Δ M N
-    (GradedModuleCat.bimoduleModuleTensorTmul Γ Δ M N m n) p) =
-    bimoduleModuleTensorHomEquiv Γ Δ M N'
-      ((GradedModuleCat.bimoduleModuleTensorMap Γ Δ (𝟙 M) f).hom
-        (GradedModuleCat.bimoduleModuleTensorTmul Γ Δ M N m n)) p
-  rw [GradedModuleCat.bimoduleModuleTensorMap_tmul, GradedModuleCat.hom_id,
-    LinearMap.id_apply, bimoduleModuleTensorHomEquiv_tmul, bimoduleModuleTensorHomEquiv_tmul]
-  exact f.hom.map_smul _ _
+  refine LinearMap.ext fun z ↦ (LinearMap.congr_fun
+    (BalancedTensorProduct.rightDualHomEquivBase_naturality k B M N f.hom) _).trans ?_
+  exact congrArg (BalancedTensorProduct.rightDualHomEquivBase k B M N')
+    (LinearMap.congr_fun (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ f) z)
 
-/-- A graded bimodule finite projective over the balancing algebra on the right acts
-by a functor preserving homology of graded left modules. -/
+/-- A graded bimodule projective over the balancing algebra on the right, not necessarily finite,
+acts by a functor preserving homology of graded left modules. -/
 theorem bimoduleModuleTensor_preservesHomology
     (M : GradedModuleCat.{vM} (Γ.tensorProduct Δ.opposite).piece)
-    [Module.Finite Bᵐᵒᵖ M] [Module.Projective Bᵐᵒᵖ M] :
+    [Module.Projective Bᵐᵒᵖ M] :
     ((GradedModuleCat.bimoduleModuleTensor.{vM, vN} Γ Δ).obj M).PreservesHomology := by
-  let P := M →ₗ[Bᵐᵒᵖ] B
   apply Functor.preservesHomology_of_map_exact
     ((GradedModuleCat.bimoduleModuleTensor.{vM, vN} Γ Δ).obj M)
   intro S hS
   apply GradedModuleCat.exact_iff.mpr
   have H := GradedModuleCat.exact_iff.mp hS
-  have hHom : Function.Exact
-      ((S.f.hom.compRight k) : (P →ₗ[B] S.X₁) →ₗ[k] (P →ₗ[B] S.X₂))
-      ((S.g.hom.compRight k) : (P →ₗ[B] S.X₂) →ₗ[k] (P →ₗ[B] S.X₃)) := by
-    intro φ
-    constructor
-    · intro hφ
-      let φRange : P →ₗ[B] LinearMap.range S.f.hom :=
-        φ.codRestrict _ fun p ↦ (H (φ p)).1 (by
-          simpa using congrArg (fun f : P →ₗ[B] S.X₃ ↦ f p) hφ)
-      obtain ⟨ψ, hψ⟩ := Module.projective_lifting_property S.f.hom.rangeRestrict φRange
-        (by rintro ⟨y, x, hx⟩; exact ⟨x, Subtype.ext hx⟩)
-      refine ⟨ψ, ?_⟩
-      ext p
-      exact congrArg Subtype.val (LinearMap.congr_fun hψ p)
-    · rintro ⟨ψ, rfl⟩
-      ext p
-      exact H.apply_apply_eq_zero (ψ p)
+  -- The induced maps are the balanced tensor maps, through the identification of the carriers.
   exact (Function.Exact.iff_of_ladder_linearEquiv
-    (bimoduleModuleTensorHomEquiv_naturality Γ Δ M S.f)
-    (bimoduleModuleTensorHomEquiv_naturality Γ Δ M S.g)).mp hHom
+    (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ S.f)
+    (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ S.g)).mp
+    (BalancedTensorProduct.lTensor_exact_of_projective H)
 
 end TauCeti.GradedModuleCat

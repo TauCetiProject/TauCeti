@@ -113,6 +113,12 @@ theorem norm_besselAddChar (c : ℂ) : ‖besselAddChar c‖ = 1 := by
   rw [besselAddChar_apply, Complex.norm_exp, Complex.sub_re, Complex.conj_re, sub_self,
     Real.exp_zero]
 
+/-- The character `ψ` is continuous. -/
+@[fun_prop]
+theorem continuous_besselAddChar : Continuous besselAddChar := by
+  simp_rw [funext besselAddChar_apply]
+  fun_prop
+
 /-- On the Bessel subgroup the character `ψ ∘ σ` is `s ↦ exp(tr(C s))`, for the fixed matrix
 `C = TauCeti.besselTraceMatrix ϱ T`: it is the restriction to `S` of a function given by a formula
 on the whole unitary group of the split form. -/

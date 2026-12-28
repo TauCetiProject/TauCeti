@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Family
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 public import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Data.Set.InjOnUnion
+import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Diffeomorphisms form an open set of maps
@@ -27,6 +29,12 @@ identity when `h` is, such as the projection to `M` of the image of the graph `{
 fixed diffeomorphism of a neighbourhood of the diagonal of `M × M`: for `h` close to the identity
 such a map is close to the identity, hence a diffeomorphism.
 
+The same holds over a noncompact `M` for perturbations with compact support: every map close
+enough to `f₀` which agrees with `f₀` off a fixed compact set `S` is a diffeomorphism
+(`Diffeomorph.eventually_exists_diffeomorph_coe_eq_of_isCompact`). This is the form needed for maps
+of a noncompact manifold equal to the identity outside a common compact set, such as compactly
+supported symplectomorphisms read through a chart of the diagonal.
+
 **Local picture.** Fix `x ∈ M`, the extended charts `φ` at `x` and `ψ` at `f₀ x`, and the
 coordinate representative `u₀ = ψ ∘ f₀ ∘ φ⁻¹` near `c = φ x`. Its derivative `A` at `c` is
 invertible, and on `closedBall c r` the derivative of `u₀` stays within `K / 2` of `A`, where `K`
@@ -41,16 +49,21 @@ onto a ball of fixed radius around `u c`
 for `g` near `f₀`: `g` is injective on a fixed neighbourhood of `x`, has invertible differential
 there, and its image contains a fixed neighbourhood of `f₀ x`.
 
-**Global picture.** Compactness of `M`, and of `N ≅ M`, makes these local statements uniform:
-injectivity on a neighbourhood of every point and of the diagonal persists globally
-(`TauCeti.eventually_injective_of_injOn_fst_prodMk`, applied to the evaluation map, which is
-continuous), invertibility of the differential holds everywhere, and the images cover `N`. A
-bijective local diffeomorphism is a diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`).
+**Global picture.** Compactness makes these local statements uniform on a compact neighbourhood
+`L` of `S` and on `f₀ '' S`: injectivity on a neighbourhood of every point and of the diagonal
+persists on `L` (`TauCeti.eventually_injOn_of_injOn_fst_prodMk`, applied to the evaluation map,
+which is continuous), the maps near `f₀` send `S` into `f₀ '' L`, have invertible differentials
+on `S`, and their images contain `f₀ '' S`. Off `S` a map agreeing with `f₀` is injective with
+invertible differentials, and it reaches every point off `f₀ '' S`. Two points with the same image
+therefore both lie in `L` unless both lie off `S`. A bijective local diffeomorphism is a
+diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). For compact `M` take `S = M`.
 
 ## Main results
 
-* `Diffeomorph.eventually_exists_diffeomorph_coe_eq`: maps near a diffeomorphism in the weak
-  Whitney topology are diffeomorphisms.
+* `Diffeomorph.eventually_exists_diffeomorph_coe_eq_of_isCompact`: maps near a diffeomorphism in
+  the weak Whitney topology which agree with it off a fixed compact set are diffeomorphisms.
+* `Diffeomorph.eventually_exists_diffeomorph_coe_eq`: for compact `M`, maps near a diffeomorphism
+  in the weak Whitney topology are diffeomorphisms.
 * `Diffeomorph.isOpen_range_toContMDiffMap`: the diffeomorphisms form an open subset of the
   `C^n` maps.
 
@@ -334,7 +347,69 @@ private theorem exists_nhds_eventually_injOn (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hn
   exact ⟨(hloc hg).1, (hloc hg).2,
     inter_preimage_ball_subset_range hr (fun z hz ↦ (hg.1 z hz).2) hg.2.2 hgv⟩
 
-variable [CompactSpace M] [T2Space N]
+variable [T2Space N]
+
+/-- **Diffeomorphisms are stable under small compactly supported perturbations.** Let `M` be a
+boundaryless manifold modelled on a finite-dimensional space over `ℝ` or `ℂ`, let `N` be
+Hausdorff, `1 ≤ n`, and let `S ⊆ M` be compact. Every `C^n` map `M → N` close enough to a `C^n`
+diffeomorphism `f₀` in the weak Whitney topology which agrees with `f₀` off `S` is a `C^n`
+diffeomorphism. The manifold `M` need not be compact. -/
+theorem eventually_exists_diffeomorph_coe_eq_of_isCompact (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hn : 1 ≤ n)
+    {S : Set M} (hS : IsCompact S) :
+    ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap,
+      (∀ x ∉ S, g x = f₀ x) → ∃ f : M ≃ₘ^n⟮I, J⟯ N, ⇑f = ⇑g := by
+  have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have : T2Space M := f₀.toHomeomorph.isEmbedding.t2Space
+  have hSc : IsClosed S := hS.isClosed
+  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
+  choose O hO Y hY hev using exists_nhds_eventually_injOn f₀ hn
+  have hcont : ∀ x, ContinuousAt (fun q : C^n⟮I, M; J, N⟯ × M ↦ q.1 q.2)
+      (f₀.toContMDiffMap, x) := fun _ ↦
+    ContMDiffMap.continuous_eval_manifoldWeakWhitney.continuousAt
+  -- A compact set `L` with `S` in its interior; near `f₀` the maps are injective on `L` and map
+  -- `S` into the image under `f₀` of the interior of `L`.
+  obtain ⟨L, hL, hSL⟩ := exists_compact_superset hS
+  have hinjL : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, InjOn g L :=
+    TauCeti.eventually_injOn_of_injOn_fst_prodMk (φ := fun q : C^n⟮I, M; J, N⟯ × M ↦ q.1 q.2)
+      hL (fun x _ ↦ hcont x)
+      (fun x _ ↦ ⟨_, prod_mem_nhds (hev x) (hO x), fun ⟨g, a⟩ hq ⟨g', b⟩ hq' h ↦ by
+        obtain ⟨rfl, hab⟩ := Prod.mk.inj h
+        exact Prod.ext rfl (hq.1.1 hq.2 hq'.2 hab)⟩)
+      f₀.injective.injOn
+  have hmaps : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, ∀ x ∈ S, g x ∈ f₀ '' L :=
+    hS.eventually_forall_of_forall_eventually fun x hx ↦
+      (hcont x).preimage_mem_nhds (mem_of_superset
+        ((f₀.toHomeomorph.isOpenMap _ isOpen_interior).mem_nhds (mem_image_of_mem f₀ (hSL hx)))
+        (image_mono interior_subset))
+  -- Invertible differentials on `S`, and images containing `f₀ '' S`, by compactness.
+  have hinv : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap,
+      ∀ p ∈ S, (mfderiv I J g p).IsInvertible :=
+    hS.eventually_forall_of_forall_eventually fun x _ ↦
+      ((hev x).prod_nhds (hO x)).mono fun q hq ↦ hq.1.2.1 q.2 hq.2
+  have hsurj : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, ∀ w ∈ f₀ '' S, w ∈ range g :=
+    (hS.image f₀.continuous).eventually_forall_of_forall_eventually fun w _ ↦ by
+      have h := (hev (f₀.symm w)).prod_nhds (hY (f₀.symm w))
+      rw [f₀.apply_symm_apply] at h
+      exact h.mono fun q hq ↦ hq.1.2.2 hq.2
+  filter_upwards [hinjL, hmaps, hinv, hsurj] with g hgL hgm hgv hgs hgS
+  -- Off `S` the map `g` agrees with `f₀` near every point, so its differential is invertible.
+  have hloc : IsLocalDiffeomorph I J n g := fun p ↦ by
+    refine (TauCeti.isLocalDiffeomorphAt_iff_exists_mfderiv_eq g.contMDiff.contMDiffOn isOpen_univ
+      (mem_univ p) BoundarylessManifold.isInteriorPoint hn).2 ?_
+    by_cases hp : p ∈ S
+    · exact hgv p hp
+    · have heq : (g : M → N) =ᶠ[𝓝 p] f₀ := eventually_of_mem (hSc.isOpen_compl.mem_nhds hp) hgS
+      rw [heq.mfderiv_eq]
+      exact ⟨(f₀.isLocalDiffeomorph p).mfderivToContinuousLinearEquiv hn0, rfl⟩
+  -- Two points with the same image both lie in `L`, unless both lie off `S`.
+  have hbij : Bijective g :=
+    f₀.bijective.bijective_of_eqOn_compl (fun x hx ↦ hgS x hx) (hSL.trans interior_subset) hgL
+      hgm hgs
+  exact ⟨hloc.diffeomorphOfBijective hbij, hloc.coe_diffeomorphOfBijective _⟩
+
+variable [CompactSpace M]
 
 /-- **Diffeomorphisms are stable under small perturbations in the weak Whitney topology.** Let `M`
 be a compact boundaryless manifold modelled on a finite-dimensional space over `ℝ` or `ℂ`, let `N`
@@ -342,34 +417,9 @@ be Hausdorff and `1 ≤ n`. Every `C^n` map `M → N` close enough to a `C^n` di
 the weak Whitney topology is a `C^n` diffeomorphism. -/
 theorem eventually_exists_diffeomorph_coe_eq (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hn : 1 ≤ n) :
     ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, ∃ f : M ≃ₘ^n⟮I, J⟯ N, ⇑f = ⇑g := by
-  have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
-  have : CompactSpace N := f₀.toHomeomorph.compactSpace
-  choose O hO Y hY hev using exists_nhds_eventually_injOn f₀ hn
-  -- Injectivity near every point, and away from the diagonal by continuity of evaluation.
-  have hinj : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, Injective g :=
-    TauCeti.eventually_injective_of_injOn_fst_prodMk
-      (φ := fun q : C^n⟮I, M; J, N⟯ × M ↦ q.1 q.2)
-      (fun _ ↦ ContMDiffMap.continuous_eval_manifoldWeakWhitney.continuousAt)
-      (fun x ↦ ⟨_, prod_mem_nhds (hev x) (hO x), fun ⟨g, a⟩ hq ⟨g', b⟩ hq' h ↦ by
-        obtain ⟨rfl, hab⟩ := Prod.mk.inj h
-        exact Prod.ext rfl (hq.1.1 hq.2 hq'.2 hab)⟩)
-      f₀.injective
-  -- Invertible differentials everywhere, and surjectivity, by compactness of `M` and of `N`.
-  have hinv : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap,
-      ∀ p ∈ (univ : Set M), (mfderiv I J g p).IsInvertible :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦
-      ((hev x).prod_nhds (hO x)).mono fun q hq ↦ hq.1.2.1 q.2 hq.2
-  have hsurj : ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, ∀ w ∈ (univ : Set N), w ∈ range g :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun w _ ↦ by
-      have h := (hev (f₀.symm w)).prod_nhds (hY (f₀.symm w))
-      rw [f₀.apply_symm_apply] at h
-      exact h.mono fun q hq ↦ hq.1.2.2 hq.2
-  filter_upwards [hinj, hinv, hsurj] with g hgi hgv hgs
-  have hloc : IsLocalDiffeomorph I J n g := fun p ↦
-    (TauCeti.isLocalDiffeomorphAt_iff_exists_mfderiv_eq g.contMDiff.contMDiffOn isOpen_univ
-      (mem_univ p) BoundarylessManifold.isInteriorPoint hn).2 (hgv p (mem_univ p))
-  exact ⟨hloc.diffeomorphOfBijective ⟨hgi, fun w ↦ hgs w (mem_univ w)⟩,
-    hloc.coe_diffeomorphOfBijective _⟩
+  filter_upwards [eventually_exists_diffeomorph_coe_eq_of_isCompact f₀ hn isCompact_univ]
+    with g hg
+  exact hg fun x hx ↦ absurd (mem_univ x) hx
 
 /-- **The diffeomorphisms form an open set of maps.** For a compact boundaryless manifold `M`
 modelled on a finite-dimensional space over `ℝ` or `ℂ`, a Hausdorff manifold `N` and `1 ≤ n`, the

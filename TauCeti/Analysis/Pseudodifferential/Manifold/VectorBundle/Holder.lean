@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Extension
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 import TauCeti.Analysis.Holder.OpenSet.Cutoff
 import TauCeti.Analysis.Holder.Zygmund.Schwartz
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Inclusion
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Hölder estimates for pseudodifferential operators between bundles
@@ -92,6 +95,15 @@ readings with the Hölder norms of the atlases.
   `TauCeti.holderSectionPseudodifferentialCLM_ofContMDiffSection`.
 * `TauCeti.coe_littleHolderSectionPseudodifferentialCLM_apply`: on the little Hölder spaces it is
   the operator `h^{a,α}(E) → h^{b,α'}(F)` of `P`.
+* `TauCeti.toSection_holderSectionPseudodifferentialCLM_congr`,
+  `TauCeti.holderSectionPseudodifferentialCLM_comp` and
+  `TauCeti.holderSectionPseudodifferentialCLM_comp_sub`: independence of the scale, composition,
+  and the parametrix identity `Q (P w) - w = (Q ∘ P - 1) w`.
+* `TauCeti.isCompactOperator_holderSectionPseudodifferentialCLM` and
+  `TauCeti.isCompactOperator_littleHolderSectionPseudodifferentialCLM`: compactness for
+  `b + α' + m < a + α`.
+* `TauCeti.holderSectionPseudodifferentialCLM_mem_smoothSections`: operators of order `-∞` map
+  Hölder sections to smooth sections.
 
 ## References
 
@@ -499,6 +511,148 @@ theorem coe_littleHolderSectionPseudodifferentialCLM_apply
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     LinearMap.codRestrict_apply, holderSectionPseudodifferentialCLM_ofContMDiffSection]
   exact littleHolderSectionPseudodifferentialCLM_ofContMDiffSection hP A B hα0 hα1 hα0' hα1' hm u
+
+/-! ### Independence of the scale, composition and compactness -/
+
+/-- **The operator does not depend on the Hölder scale.** Let `w` and `w'` be elements of the
+Hölder spaces `C^{a,α}(E)` and `C^{c,β}(E)` of two finite bundle atlases with the same underlying
+section. Then the images of `w` in `C^{b,α'}(F)` and of `w'` in `C^{d,β'}(F)` under `P` have the
+same underlying section, also when `P` is considered as an operator of two different orders. -/
+theorem toSection_holderSectionPseudodifferentialCLM_congr {c d : ℕ} {β β' : ℝ≥0} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P ∈ sectionClassicalPseudodifferentialOperators m')
+    (A A' : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B B' : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) (hβ0 : 0 < β) (hβ1 : β < 1)
+    (hβ0' : 0 < β') (hβ1' : β' < 1) (hm' : (d : ℝ) + β' + m' ≤ c + β) {w : HolderSection A a α}
+    {w' : HolderSection A' c β} (h : toSection w = toSection w') :
+    toSection (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w) =
+      toSection (holderSectionPseudodifferentialCLM hP' A' B' c d hβ0 hβ1 hβ0' hβ1' hm' w') := by
+  rw [← toBundleDistribution_eq_iff_toSection_eq,
+    toBundleDistribution_holderSectionPseudodifferentialCLM,
+    toBundleDistribution_holderSectionPseudodifferentialCLM,
+    toBundleDistribution_eq_iff_toSection_eq.2 h, sectionPseudodifferentialCLM_eq_of_mem hP hP']
+
+/-- **Composition.** The operators on the Hölder spaces of classical pseudodifferential operators
+`P : Γ(E) → Γ(F)` and `R : Γ(F) → Γ(G)` compose to that of `R ∘ P`. -/
+theorem holderSectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [FiniteDimensional ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)]
+    [∀ x, AddCommGroup (G x)] [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)]
+    [∀ x, IsScalarTower ℝ ℂ (G x)] [∀ x, TopologicalSpace (G x)]
+    [∀ x, IsTopologicalAddGroup (G x)] [∀ x, ContinuousSMul ℝ (G x)] [FiberBundle U G]
+    [VectorBundle ℝ U G] [VectorBundle ℂ U G] [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)]
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯} {m' : ℝ}
+    {c : ℕ} {γ : ℝ≥0} (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F)
+    (C : FiniteBundleAtlas (CoordinateSpace n) M U G) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hγ0 : 0 < γ) (hγ1 : γ < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (hm' : (c : ℝ) + γ + m' ≤ b + α') :
+    (holderSectionPseudodifferentialCLM hR B C b c hα0' hα1' hγ0 hγ1 hm').comp
+        (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm) =
+      holderSectionPseudodifferentialCLM
+        (comp_mem_sectionClassicalPseudodifferentialOperators hR hP) A C a c hα0 hα1 hγ0 hγ1
+        (by linarith) :=
+  ContinuousLinearMap.ext fun w ↦ toBundleDistribution_injective (by
+    simp [extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hR hP])
+
+/-- **The parametrix identity on the Hölder spaces.** For classical pseudodifferential operators
+`P : Γ(E) → Γ(F)` of order `m` and `Q : Γ(F) → Γ(E)` of order `m'`, let `w` be an element of
+`C^{a,α}(E)` and `v` an element of a Hölder space `C^{c,γ}(E)` with the same underlying section.
+Then `Q (P w) - w` is the image of `v` under `Q ∘ P - 1`. -/
+theorem holderSectionPseudodifferentialCLM_comp_sub {c : ℕ} {γ : ℝ≥0}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m' r : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hR : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators r)
+    (A A' : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hγ0 : 0 < γ) (hγ1 : γ < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (hm' : (a : ℝ) + α + m' ≤ b + α') (hr : (a : ℝ) + α + r ≤ c + γ) {w : HolderSection A a α}
+    {v : HolderSection A' c γ} (hv : toSection v = toSection w) :
+    holderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm'
+        (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w) - w =
+      holderSectionPseudodifferentialCLM hR A' A c a hγ0 hγ1 hα0 hα1 hr v :=
+  toBundleDistribution_injective (by
+    simpa [toBundleDistribution_eq_iff_toSection_eq.2 hv] using
+      extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp_sub hP hQ hR
+        (toBundleDistribution A a α w))
+
+/-- **Operators below the critical order are compact.** For `b + α' + m < a + α`, a classical
+pseudodifferential operator `P` of order `m` is a compact operator `C^{a,α}(E) → C^{b,α'}(F)`
+between the Hölder spaces of finite bundle atlases: it maps `C^{a,α}(E)` boundedly into
+`C^{b,β}(F)` for some `β > α'`, which is compactly included in `C^{b,α'}(F)`. -/
+theorem isCompactOperator_holderSectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m < a + α) :
+    IsCompactOperator
+      (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm.le) := by
+  obtain ⟨β, hβ, hβ'⟩ : ∃ β : ℝ, (α' : ℝ) < β ∧ β < min 1 (a + α - b - m) :=
+    exists_between (lt_min (by exact_mod_cast hα1') (by linarith))
+  lift β to ℝ≥0 using α'.coe_nonneg.trans hβ.le
+  have hβ1 : β < 1 := by exact_mod_cast hβ'.trans_le (min_le_left _ _)
+  have hβα : α' < β := by exact_mod_cast hβ
+  have hmβ : (b : ℝ) + β + m ≤ a + α := by linarith [hβ'.trans_le (min_le_right _ _)]
+  convert (isCompactOperator_inclusionL_of_le_one (A := B) (k := b) (n := ∞) hβ1.le (by simp)
+    hβα).comp_clm
+      (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 (hα0'.trans hβα) hβ1 hmβ) using 1
+  funext w
+  refine ext ?_
+  rw [Function.comp_apply, toSection_inclusionL]
+  exact toSection_holderSectionPseudodifferentialCLM_congr hP hP A A B B hα0 hα1 hα0' hα1' hm.le
+    hα0 hα1 (hα0'.trans hβα) hβ1 hmβ rfl
+
+omit [SigmaCompactSpace M] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
+  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
+/-- **Operators below the critical order are compact on the little Hölder spaces.** For
+`b + α' + m < a + α`, a classical pseudodifferential operator `P` of order `m` is a compact
+operator `h^{a,α}(E) → h^{b,α'}(F)` between the little Hölder spaces of finite bundle atlases. -/
+theorem isCompactOperator_littleHolderSectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m < a + α) :
+    IsCompactOperator
+      (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm.le) := by
+  have := A.compactSpace
+  have := VectorBundle.isTopologicalAddGroup ℝ V E
+  have := VectorBundle.continuousSMul ℝ V E
+  have := VectorBundle.isTopologicalAddGroup ℝ W F
+  have := VectorBundle.continuousSMul ℝ W F
+  convert ((isCompactOperator_holderSectionPseudodifferentialCLM hP A B hα0 hα1 hα0' hα1'
+    hm).comp_clm (littleHolder A a α).subtypeL).codRestrict (V := littleHolder B b α')
+      (fun w ↦ by
+        rw [Function.comp_apply, Submodule.subtypeL_apply,
+          ← coe_littleHolderSectionPseudodifferentialCLM_apply]
+        exact Subtype.property _) (isClosed_littleHolder B b α') using 1
+  funext w
+  exact Subtype.ext (by simp)
+
+/-- **Smoothing operators map Hölder sections to smooth sections.** If a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` has order `-∞`, then the image under `P` of every
+element of `C^{a,α}(E)`, smooth or not, is a smooth section of `F`. -/
+theorem holderSectionPseudodifferentialCLM_mem_smoothSections
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPs : P ∈ sectionSmoothingPseudodifferentialOperators)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) (w : HolderSection A a α) :
+    holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w ∈
+      smoothSections B b α' := by
+  -- The section of `P w` is `C^{k,α'}` for every `k`, as `P` has order `-(k + 1)`.
+  refine mem_smoothSections_iff.2
+    ((B.contMDiff_infty_iff_forall_memHolderSection hα1'.le).2 fun k ↦ ?_)
+  have hPk :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (-(k + 1 : ℝ)) hPs
+  have hk : (k : ℝ) + α' + -(k + 1 : ℝ) ≤ a + α := by
+    linarith [NNReal.coe_lt_one.2 hα1', (Nat.cast_nonneg a : (0 : ℝ) ≤ a), α.coe_nonneg]
+  rw [toSection_holderSectionPseudodifferentialCLM_congr hP hPk A A B B hα0 hα1 hα0' hα1' hm hα0
+    hα1 hα0' hα1' hk (w := w) rfl]
+  exact FiniteBundleAtlas.memHolderSection_toSection _
 
 end HolderSpace
 

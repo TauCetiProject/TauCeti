@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
-public import TauCeti.Topology.Algebra.GroupAction.OrbitFiber
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Fiber
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.OrbitSpace
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The reduced space at a value as the orbit space of the preimage of its coadjoint orbit
@@ -35,6 +34,14 @@ This holds in particular for a compact group, whose coadjoint orbits are compact
 (`isEmbedding_orbitRelQuotientMap_levelSubMulAction_of_compactSpace`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
 
+The orbit space `μ⁻¹(O) / G` is σ-compact when `M` is, since it is a continuous image of the closed
+level `μ⁻¹(c)`. If `O` is locally closed and `M` is finite-dimensional, it is also locally compact,
+since `μ⁻¹(O)` is then a locally closed subset of `M`
+(`sigmaCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction` and
+`locallyCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction`, in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). With Hausdorffness, which holds for a proper
+action, this makes the singular reduced space paracompact.
+
 Local closedness of `O` is what makes the orbit map `G / G_c → O` a homeomorphism
 (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`), and the identification is then
 the general statement for the fibre of an equivariant map over an embedded orbit
@@ -56,6 +63,10 @@ at `c`, and of its pieces, may be computed either on the level `μ⁻¹(c)` with
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelOrbitRelQuotientHomeomorph_symm_mk`: the
   inverse homeomorphism sends the `G`-orbit of `x` with `μ x = Ad*_g c` to the `G_c`-orbit of
   `g⁻¹ • x`.
+* `sigmaCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction`: for a σ-compact `M`, the orbit
+  space `μ⁻¹(O) / G` is σ-compact.
+* `locallyCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction`: for a locally closed orbit and
+  a finite-dimensional `M`, the orbit space `μ⁻¹(O) / G` is locally compact.
 
 ## References
 
@@ -121,6 +132,32 @@ theorem mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (h : σ.IsEquivar
     {x : M} (hx : x ∈ h.levelSubMulAction c) : x ∈ h.orbitPreimageSubMulAction c :=
   h.mem_orbitPreimageSubMulAction.2
     ⟨1, by rw [map_one, one_apply_eq_self, h.mem_levelSubMulAction.1 hx]⟩
+
+/-- A point whose value is `ι_O(o)` for a point `o` of the coadjoint orbit `O = G ⧸ G_c`, read
+through the orbit map `ι_O`, lies in the preimage `μ⁻¹(O)`. -/
+theorem mem_orbitPreimageSubMulAction_of_apply_eq_orbitMap (h : σ.IsEquivariantMomentMap μ)
+    {x : M} {o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c}
+    (hx : μ x = (Lie.coadjointRepresentation ℝ I G).orbitMap c o) :
+    x ∈ h.orbitPreimageSubMulAction c := by
+  rw [← SetLike.mem_coe, coe_orbitPreimageSubMulAction]
+  exact ⟨o, hx.symm⟩
+
+/-- At a value `c` fixed by the coadjoint action, the coadjoint orbit of `c` is `{c}`, so a point
+lies in its preimage exactly when it lies on the level `μ = c`. -/
+theorem mem_orbitPreimageSubMulAction_iff_of_forall_eq (h : σ.IsEquivariantMomentMap μ)
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c) {x : M} :
+    x ∈ h.orbitPreimageSubMulAction c ↔ μ x = c :=
+  h.mem_orbitPreimageSubMulAction.trans
+    ⟨fun ⟨g, hg⟩ ↦ hg.symm.trans (hc g), fun hx ↦ ⟨1, (hc 1).trans hx.symm⟩⟩
+
+/-- The coadjoint orbit of `0` is `{0}`, so its preimage is the zero level `μ⁻¹(0)`.
+
+The priority is high so that simp uses this form, `μ x = 0`, before the general
+`mem_orbitPreimageSubMulAction` turns membership into `0 = μ x`. -/
+@[simp high]
+theorem mem_orbitPreimageSubMulAction_zero (h : σ.IsEquivariantMomentMap μ) {x : M} :
+    x ∈ h.orbitPreimageSubMulAction 0 ↔ μ x = 0 :=
+  h.mem_orbitPreimageSubMulAction_iff_of_forall_eq fun _ ↦ map_zero _
 
 /-! ### The level as the fibre over an embedded orbit -/
 
@@ -203,6 +240,50 @@ theorem levelOrbitRelQuotientHomeomorph_symm_mk (h : σ.IsEquivariantMomentMap �
 
 end LocallyClosed
 
+/-- **The reduced space is σ-compact.** Let a Lie group `G` act smoothly on a σ-compact manifold
+`M` with an equivariant moment map `μ`. Then the orbit space `μ⁻¹(O) / G` of the preimage of the
+coadjoint orbit `O` of `c` is σ-compact: every `G`-orbit in `μ⁻¹(O)` meets the level `μ⁻¹(c)`,
+which is closed in `M`, so `μ⁻¹(O) / G` is a continuous image of the σ-compact space `μ⁻¹(c)`. -/
+theorem sigmaCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction [SigmaCompactSpace M]
+    (h : σ.IsEquivariantMomentMap μ) :
+    SigmaCompactSpace (orbitRel.Quotient G (h.orbitPreimageSubMulAction c)) := by
+  have hc : IsClosed (h.levelSubMulAction c : Set M) := by
+    rw [coe_levelSubMulAction]
+    exact h.toIsMomentMap.isClosed_preimage_singleton c
+  have : SigmaCompactSpace (h.levelSubMulAction c) := hc.sigmaCompactSpace
+  -- Send a point of the level to its `G`-orbit in `μ⁻¹(O)`.
+  let f (z : h.levelSubMulAction c) : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) :=
+    Quotient.mk _ ⟨z, h.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction z.property⟩
+  have hf : Function.Surjective f := by
+    rintro ⟨x⟩
+    obtain ⟨g, hg⟩ := h.mem_orbitPreimageSubMulAction.1 x.property
+    refine ⟨⟨g⁻¹ • (x : M), h.mem_levelSubMulAction.2 ?_⟩, Quotient.sound ⟨g⁻¹, rfl⟩⟩
+    rw [h.apply_smul, ← hg, Representation.inv_self_apply]
+  rw [← isSigmaCompact_univ_iff, ← hf.range_eq]
+  exact isSigmaCompact_range (continuous_quotient_mk'.comp (continuous_subtypeVal.subtype_mk _))
+
+section LocallyCompact
+
+variable [FiniteDimensional ℝ E'] [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
+  [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
+
+/-- **The reduced space at a locally closed coadjoint orbit is locally compact.** Let a Lie group
+`G` act smoothly on a finite-dimensional manifold `M` with an equivariant moment map `μ`. If the
+coadjoint orbit `O` of `c` is locally closed in `𝔤*`, then the orbit space `μ⁻¹(O) / G` is locally
+compact: `μ⁻¹(O)` is a locally closed subset of the locally compact space `M`, and the quotient map
+by a group action is open. -/
+theorem locallyCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction
+    (h : σ.IsEquivariantMomentMap μ)
+    (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c))) :
+    LocallyCompactSpace (orbitRel.Quotient G (h.orbitPreimageSubMulAction c)) := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I'
+  have : LocallyCompactSpace (h.orbitPreimageSubMulAction c) :=
+    (hO.preimage h.toIsMomentMap.continuous).locallyCompactSpace
+  exact MulAction.isOpenQuotientMap_quotientMk.locallyCompactSpace
+
+end LocallyCompact
+
 /-- **The reduced space for a compact group embeds in the orbit space.** For a compact Lie group
 acting smoothly on `M` with an equivariant moment map `μ`, the map `μ⁻¹(c) / G_c → M / G` is a
 topological embedding for every value `c`: the coadjoint orbit of `c` is compact, hence closed. -/
@@ -211,13 +292,8 @@ theorem isEmbedding_orbitRelQuotientMap_levelSubMulAction_of_compactSpace [Compa
   -- The statement does not involve a topology on `𝔤*`; use its module topology.
   let := moduleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
   have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
-    ModuleTopology.t2Space (Module.finBasis ℝ _)
-  refine h.isEmbedding_orbitRelQuotientMap_levelSubMulAction
-    (IsClosed.isLocallyClosed (IsCompact.isClosed ?_))
-  rw [Representation.range_orbitMap]
-  exact isCompact_range (Lie.continuous_coadjointRepresentation_apply.comp
-    (continuous_id.prodMk continuous_const))
+  exact h.isEmbedding_orbitRelQuotientMap_levelSubMulAction
+    (Module.Dual.isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace c).isLocallyClosed
 
 end IsEquivariantMomentMap
 

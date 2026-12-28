@@ -124,7 +124,7 @@ theorem exists_seq_simpleHolding_ae_tendsto_lintegral_mul_enorm_sub_sq
     (by let := hμfin k; exact fun _ _ _ _ ↦ measure_ne_top _ _)
     (by
       have hz : MeasurableSet[ℱ.predictable] ({0} ×ˢ (univ : Set Ω)) := by
-        simpa only [NNReal.bot_eq_zero] using
+        simpa only [bot_eq_zero] using
           measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ
       rw [trim_measurableSet_eq ℱ.predictable_le_prod hz]
       apply withDensity_absolutelyContinuous

@@ -26,7 +26,8 @@ worth zero.
   (`shapleyValue_comp_finsetCongr`).
 * Bounds and strong monotonicity: a lower or upper bound on every marginal contribution of a
   player bounds its Shapley value, and the Shapley value of a player is monotone in its
-  marginal contributions (`shapleyValue_le_shapleyValue_of_forall_sub_le`). A player whose
+  marginal contributions (`shapleyValue_le_shapleyValue_of_forall_sub_le`), hence determined by
+  them (`shapleyValue_eq_shapleyValue_of_forall_sub_eq`). A player whose
   marginal contribution is the constant `c` has Shapley value `c`; a null player has value `0`.
 * Desirability: if `i` adds at most as much as `j` to every coalition containing neither, then
   `i` has Shapley value at most that of `j`; symmetric players have equal values.
@@ -95,6 +96,14 @@ theorem shapleyValue_le_shapleyValue_of_forall_sub_le {v w : Finset ι → ℝ} 
     shapleyValue v i ≤ shapleyValue w i := by
   rw [shapleyValue_def, shapleyValue_def]
   exact sum_shapleyWeight_mul_le_sum h
+
+/-- **Marginality**: a player with the same marginal contributions to two set functions has the
+same Shapley value in both. -/
+theorem shapleyValue_eq_shapleyValue_of_forall_sub_eq {v w : Finset ι → ℝ} {i : ι}
+    (h : ∀ S, i ∉ S → v (insert i S) - v S = w (insert i S) - w S) :
+    shapleyValue v i = shapleyValue w i :=
+  le_antisymm (shapleyValue_le_shapleyValue_of_forall_sub_le fun S hS ↦ (h S hS).le)
+    (shapleyValue_le_shapleyValue_of_forall_sub_le fun S hS ↦ (h S hS).ge)
 
 /-- A lower bound on every marginal contribution of `i` bounds its Shapley value below. -/
 theorem le_shapleyValue_of_forall_le {v : Finset ι → ℝ} {i : ι} {c : ℝ}

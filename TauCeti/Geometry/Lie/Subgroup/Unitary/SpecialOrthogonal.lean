@@ -61,6 +61,14 @@ radius `√(m ⬝ᵥ m)`** (`TauCeti.range_coadjointRepresentation_specialOrthog
 These are the Lie group forms of the statements about the matrix representations in
 `TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit`.
 
+The hat map also gives the Lie algebra of `SO(3)` the dot product `B(û, v̂) = u ⬝ᵥ v`
+(`TauCeti.specialOrthogonalThreeForm`). It is nondegenerate and invariant under the adjoint
+action, which is the rotation `Ad_g û = (g u)^` of `ℝ³`
+(`TauCeti.adjointRepresentation_specialOrthogonalThreeEquiv`), and its identification `B♭` of the
+Lie algebra with its dual is `û ↦ ν_u`
+(`TauCeti.specialOrthogonalThreeForm_specialOrthogonalThreeEquiv`). Through it momentum maps of
+actions of `SO(3)` take values in the Lie algebra (`TauCeti.lieAlgebraMomentMap`).
+
 As for the special unitary group, matrices carry the `ℓ²` operator norm: the statements are made
 with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
 
@@ -72,6 +80,11 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   dimension `3`.
 * `TauCeti.specialOrthogonalThreeDualEquiv`: the dual of the Lie algebra of `SO(3)` is `ℝ³`, the
   vector `m` giving the functional `ν_m` that pairs `ξ` with `m ⬝ᵥ u` when `ξ` corresponds to `û`.
+* `TauCeti.specialOrthogonalThreeEquiv`: the hat map `u ↦ û` from `ℝ³` onto the Lie algebra of
+  `SO(3)`.
+* `TauCeti.specialOrthogonalThreeForm`: the dot product `B(û, v̂) = u ⬝ᵥ v` on the Lie algebra of
+  `SO(3)`, nondegenerate (`TauCeti.nondegenerate_specialOrthogonalThreeForm`) and invariant under
+  the adjoint action (`TauCeti.isInvariantForm_specialOrthogonalThreeForm`).
 * `TauCeti.lieAnnihilator_specialOrthogonalThreeDualEquiv_toSubmodule_eq`,
   `TauCeti.finrank_lieAnnihilator_specialOrthogonalThreeDualEquiv`,
   `TauCeti.lieAnnihilator_specialOrthogonalThreeDualEquiv_eq_top_iff`: the coadjoint stabilizer of
@@ -470,6 +483,89 @@ theorem range_coadjointRepresentation_specialOrthogonalThreeDualEquiv (m : Fin 3
   obtain ⟨p, rfl⟩ := specialOrthogonalThreeDualEquiv.surjective ν
   rw [specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff,
     specialOrthogonalThreeDualEquiv.injective.mem_set_image, Set.mem_ofPred_eq]
+
+/-! ### The invariant dot product on the Lie algebra of `SO(3)` -/
+
+/-- **The hat map onto the Lie algebra of `SO(3)`.** The vector `u ∈ ℝ³` gives the element `û` of
+the Lie algebra of `SO(3)` whose infinitesimal rotation is `v ↦ u ⨯₃ v`: the hat matrix of `u`
+(`TauCeti.soThreeEquiv`) read through `TauCeti.specialOrthogonalLieAlgebraEquiv`. -/
+def specialOrthogonalThreeEquiv : (Fin 3 → ℝ) ≃ₗ[ℝ] 𝔰𝔬₃ :=
+  (soThreeEquiv ℝ).trans (specialOrthogonalLieAlgebraEquiv (Fin 3)).toLinearEquiv.symm
+
+/-- The element `û` of the Lie algebra of `SO(3)` has the hat matrix of `u` as its matrix. -/
+@[simp]
+theorem specialOrthogonalLieAlgebraEquiv_specialOrthogonalThreeEquiv (u : Fin 3 → ℝ) :
+    specialOrthogonalLieAlgebraEquiv (Fin 3) (specialOrthogonalThreeEquiv u) =
+      soThreeEquiv ℝ u := by
+  rw [specialOrthogonalThreeEquiv, LinearEquiv.trans_apply, ← LieEquiv.coe_toLinearEquiv,
+    LinearEquiv.apply_symm_apply]
+
+/-- The vector of an element `ξ` of the Lie algebra of `SO(3)` is the vector of its matrix. -/
+theorem specialOrthogonalThreeEquiv_symm_apply (ξ : 𝔰𝔬₃) :
+    specialOrthogonalThreeEquiv.symm ξ =
+      (soThreeEquiv ℝ).symm (specialOrthogonalLieAlgebraEquiv (Fin 3) ξ) := by
+  rw [specialOrthogonalThreeEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    LieEquiv.coe_toLinearEquiv]
+
+/-- **The adjoint action of the Lie group `SO(3)` is the rotation of `ℝ³`**: `Ad_g û = (g u)^`. -/
+theorem adjointRepresentation_specialOrthogonalThreeEquiv
+    (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (u : Fin 3 → ℝ) :
+    Lie.adjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+        (Matrix.specialOrthogonalGroup (Fin 3) ℝ) g (specialOrthogonalThreeEquiv u) =
+      specialOrthogonalThreeEquiv ((g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ u) := by
+  refine EquivLike.injective (specialOrthogonalLieAlgebraEquiv (Fin 3)) ?_
+  rw [specialOrthogonalLieAlgebraEquiv_adjointRepresentation,
+    specialOrthogonalLieAlgebraEquiv_specialOrthogonalThreeEquiv,
+    specialOrthogonalLieAlgebraEquiv_specialOrthogonalThreeEquiv,
+    specialOrthogonalAdjointRepresentation_soThreeEquiv]
+
+/-- **The invariant dot product on the Lie algebra of `SO(3)`**, `B(û, v̂) = u ⬝ᵥ v`: the dot
+product `TauCeti.soThreeForm` of `so(3)` read through `TauCeti.specialOrthogonalLieAlgebraEquiv`.
+It identifies the Lie algebra of `SO(3)` with its dual by `B♭ : û ↦ ν_u`
+(`TauCeti.specialOrthogonalThreeForm_specialOrthogonalThreeEquiv`). -/
+def specialOrthogonalThreeForm : LinearMap.BilinForm ℝ 𝔰𝔬₃ :=
+  LinearMap.BilinForm.congr (specialOrthogonalLieAlgebraEquiv (Fin 3)).toLinearEquiv.symm
+    (soThreeForm ℝ)
+
+/-- The invariant dot product of `ξ` and `η` is the dot product of their vectors under the hat
+map. -/
+theorem specialOrthogonalThreeForm_apply (ξ η : 𝔰𝔬₃) :
+    specialOrthogonalThreeForm ξ η =
+      specialOrthogonalThreeEquiv.symm ξ ⬝ᵥ specialOrthogonalThreeEquiv.symm η := by
+  rw [specialOrthogonalThreeForm, LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm,
+    LieEquiv.coe_toLinearEquiv, soThreeForm_apply, specialOrthogonalThreeEquiv_symm_apply,
+    specialOrthogonalThreeEquiv_symm_apply]
+
+/-- **The functional `ν_m` is the covector `B♭ m̂` of the invariant dot product**: `B(m̂, ·) = ν_m`.
+So `TauCeti.specialOrthogonalThreeDualEquiv` is the identification `B♭` of the Lie algebra of
+`SO(3)` with its dual, read through the hat map `TauCeti.specialOrthogonalThreeEquiv`. -/
+@[simp]
+theorem specialOrthogonalThreeForm_specialOrthogonalThreeEquiv (m : Fin 3 → ℝ) :
+    specialOrthogonalThreeForm (specialOrthogonalThreeEquiv m) =
+      specialOrthogonalThreeDualEquiv m := by
+  refine LinearMap.ext fun ξ ↦ ?_
+  rw [specialOrthogonalThreeForm_apply, LinearEquiv.symm_apply_apply,
+    specialOrthogonalThreeDualEquiv_apply, specialOrthogonalThreeEquiv_symm_apply]
+
+/-- **The dot product on the Lie algebra of `SO(3)` is invariant under the adjoint action**: the
+isomorphism `TauCeti.specialOrthogonalLieAlgebraEquiv` with `so(3)` carries the adjoint action to
+conjugation (`TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`), which preserves the
+dot product of `so(3)`
+(`TauCeti.isInvariantForm_specialOrthogonalAdjointRepresentation_soThreeForm`). -/
+theorem isInvariantForm_specialOrthogonalThreeForm :
+    Representation.IsInvariantForm
+      (Lie.adjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+        (Matrix.specialOrthogonalGroup (Fin 3) ℝ)) specialOrthogonalThreeForm :=
+  Representation.isInvariantForm_iff.2 fun g ξ η ↦ by
+    rw [specialOrthogonalThreeForm, LinearMap.BilinForm.congr_apply,
+      LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm, LieEquiv.coe_toLinearEquiv,
+      specialOrthogonalLieAlgebraEquiv_adjointRepresentation,
+      specialOrthogonalLieAlgebraEquiv_adjointRepresentation]
+    exact isInvariantForm_specialOrthogonalAdjointRepresentation_soThreeForm.apply g _ _
+
+/-- The dot product on the Lie algebra of `SO(3)` is nondegenerate. -/
+theorem nondegenerate_specialOrthogonalThreeForm : specialOrthogonalThreeForm.Nondegenerate :=
+  nondegenerate_soThreeForm.congr _
 
 end Three
 

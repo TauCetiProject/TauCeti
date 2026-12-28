@@ -295,7 +295,7 @@ theorem cohomologyGrading_addMonoidAlgebra_eq_bot_of_pos {p : ℤ} (hp : 0 < p) 
   refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
   obtain ⟨z, hz, rfl⟩ := (isDGAlgebra_zero 𝒰).isDGRightModule.mem_cohomologyGrading.1 hx
   have hbot : 𝒰 p = ⊥ := AddMonoidAlgebra.gradeBy_eq_bot R fun m ↦ by
-    simp only [AddMonoidHom.neg_apply, Nat.coe_castAddMonoidHom]
+    simp only [neg_apply, Nat.coe_castAddMonoidHom]
     omega
   rw [hbot, Submodule.mem_bot] at hz
   rw [show z = 0 from Subtype.ext hz, Submodule.Quotient.mk_zero]
@@ -321,7 +321,7 @@ theorem ContinuationSystem.not_isZero_of_isColimit_homologyFunctor_powers_addMon
     (α := AddMonoidAlgebra.single (n.toNat - n).toNat 1) ?_ (LinearMap.zero_apply _) ?_ hc
   · convert AddMonoidAlgebra.single_mem_gradeBy (R := R)
       (DFunLike.coe (-(Nat.castAddMonoidHom ℤ) : ℕ →+ ℤ)) (n.toNat - n).toNat 1 using 2
-    simp only [AddMonoidHom.neg_apply, Nat.coe_castAddMonoidHom]
+    simp only [neg_apply, Nat.coe_castAddMonoidHom]
     omega
   · intro j hj
     simp [AddMonoidAlgebra.single_pow] at hj

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Re
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Join
 import Mathlib.Topology.Algebra.Ring.Real
 
 /-!
@@ -37,10 +38,13 @@ barycentre (`AbstractSimplicialComplex.stellarSubdivisionLinearMap_single_eq_fac
 The open apex star corresponds to the points whose carriers contain the face. The cone link,
 identified combinatorially with `closedStar K σ ⊓ deletion K σ` by
 `link_stellarSubdivision_closedStar_singleton`, corresponds to the part of the closed star
-avoiding the face and is fixed pointwise. This boundary is the base of the cone, not the
-ambient topological frontier. The closed star is a neighbourhood of the open apex star relative
-to the polyhedron of the original precomplex (`setOf_support_mem_closedStar_mem_nhds`, in
-`Realization.Star.Basic`), but it need not be one in the ambient weak realization.
+avoiding the face and is fixed pointwise. Tagging the coordinates in the face identifies this
+boundary of the conical neighbourhood with the weak polyhedron of the join `∂σ ∗ Lk(σ)`
+(`coneLinkJoinHomeomorph`, through `closedStarBoundaryJoinHomeomorph`). This boundary is the base
+of the cone, not the ambient topological frontier. The closed star is a neighbourhood of the open
+apex star relative to the polyhedron of the original precomplex
+(`setOf_support_mem_closedStar_mem_nhds`, in `Realization.Star.Basic`), but it need not be one in
+the ambient weak realization.
 
 The construction uses the bijective barycentric map of `Stellar.Realization`, the closed-simplex
 continuity criterion of `Realization.Subcomplex`, and, on finite parts, the compact subpolyhedron
@@ -57,7 +61,7 @@ public section
 
 noncomputable section
 
-open Set Topology AbstractSimplicialComplex
+open Set Topology AbstractSimplicialComplex TauCeti
 
 namespace PreAbstractSimplicialComplex
 
@@ -276,33 +280,64 @@ theorem exists_homeomorph_stellarSubdivision_closedStar (hσ : σ ∈ K)
     ext i
     simp [Finset.stellarSubdivisionLinearMap_apply, hxv]
 
+/-- **The boundary of a conical neighbourhood of a barycentre is a join.** Star the closed star
+of a face `σ` at a fresh vertex `v`. The starred closed star is the cone with apex `v` over the
+link of `v`, and the barycentric homeomorphism of `exists_homeomorph_stellarSubdivision_closedStar`
+fixes that base of the cone pointwise. The realized link of `v` is homeomorphic to the weak
+polyhedron of the join `∂σ ∗ Lk(σ)`, by tagging the coordinates in `σ` on the left and the others
+on the right (`closedStarBoundaryJoinHomeomorph`). For a vertex `σ = {w}` the boundary of `σ` has
+no nonempty face, and the join is the link of `w` (the convention `∅ ∗ X = X`); for an edge with
+empty link it is the two endpoints. -/
+def coneLinkJoinHomeomorph (hσ : σ ∈ K) (hv : ({v} : Finset ι) ∉ closedStar K σ)
+    (hK : closedStar K σ ≤ A.toPreAbstractSimplicialComplex) :
+    {x : Realization A // x.val.support ∈ link (stellarSubdivision (closedStar K σ) σ v) {v}} ≃ₜ
+      {y : Realization (⊤ : AbstractSimplicialComplex (ι ⊕ ι)) //
+        y.val.support ∈ PreAbstractSimplicialComplex.join (simplexBoundary σ) (link K σ)} :=
+  ((Homeomorph.refl _).subtype fun _ => by rw [link_stellarSubdivision_singleton hv]; rfl).trans <|
+    ((closedStar K σ).closedStarBoundaryJoinHomeomorph (by simp [hσ]) hK).trans <|
+      (Homeomorph.refl _).subtype fun _ => by rw [link_closedStar_self]; rfl
+
+/-- The cone link join homeomorphism pushes forward the barycentric coordinates by tagging. -/
+@[simp]
+theorem coneLinkJoinHomeomorph_val (hσ : σ ∈ K) (hv : ({v} : Finset ι) ∉ closedStar K σ)
+    (hK : closedStar K σ ≤ A.toPreAbstractSimplicialComplex)
+    (x : {x : Realization A //
+      x.val.support ∈ link (stellarSubdivision (closedStar K σ) σ v) {v}}) :
+    (coneLinkJoinHomeomorph hσ hv hK x).val.val =
+      Finsupp.mapDomain (partitionEmbedding (· ∈ σ)) x.val.val := by
+  simp [coneLinkJoinHomeomorph]
+
+/-- The inverse cone link join coordinates pull back along the tagging of the vertices. -/
+@[simp]
+theorem coneLinkJoinHomeomorph_symm_val (hσ : σ ∈ K) (hv : ({v} : Finset ι) ∉ closedStar K σ)
+    (hK : closedStar K σ ≤ A.toPreAbstractSimplicialComplex)
+    (y : {y : Realization (⊤ : AbstractSimplicialComplex (ι ⊕ ι)) //
+      y.val.support ∈ PreAbstractSimplicialComplex.join (simplexBoundary σ) (link K σ)}) :
+    ((coneLinkJoinHomeomorph hσ hv hK).symm y).val.val =
+      Finsupp.comapDomain (partitionEmbedding (· ∈ σ)) y.val.val
+        (partitionEmbedding (· ∈ σ)).injective.injOn := by
+  simp [coneLinkJoinHomeomorph]
+
 /-- Stellar equivalent precomplexes have homeomorphic weak polyhedra. The subtypes exclude every
 unused vertex, even though their common ambient complex contains all vertices. -/
 theorem StellarEquivalent.nonempty_homeomorph (h : StellarEquivalent K L) :
     Nonempty ({x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ K} ≃ₜ
       {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ L}) := by
-  have hle (P : PreAbstractSimplicialComplex ι) :
-      P ≤ (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex :=
-    fun _ hτ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-      (P.isRelLowerSet_faces.prop_of_mem hτ)
   refine h.induction_on (P := fun A B => Nonempty
       ({x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ A} ≃ₜ
         {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ B}))
     (fun P Q hPQ => ?_) (fun _ => ⟨Homeomorph.refl _⟩)
     (fun _ _ ⟨e⟩ => ⟨e.symm⟩) (fun _ _ _ ⟨e⟩ ⟨e'⟩ => ⟨e.trans e'⟩)
   obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp hPQ
-  obtain ⟨e, -⟩ := exists_homeomorph_stellarSubdivision hσ hv (hle P) (hle _)
+  obtain ⟨e, -⟩ := exists_homeomorph_stellarSubdivision hσ hv P.le_top
+    (PreAbstractSimplicialComplex.le_top _)
   exact ⟨e.symm⟩
 
 private noncomputable def topRelabelingHomeomorph {κ : Type*} [DecidableEq κ]
     (P : PreAbstractSimplicialComplex ι) (f : ι ↪ κ) :
     {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ P} ≃ₜ
       {y : Realization (⊤ : AbstractSimplicialComplex κ) // y.val.support ∈ P.map f} :=
-  P.relabelingHomeomorph f
-    (fun _ hτ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-      (P.isRelLowerSet_faces.prop_of_mem hτ))
-    (fun _ hτ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-      (P.map f |>.isRelLowerSet_faces.prop_of_mem hτ))
+  P.relabelingHomeomorph f P.le_top (P.map f).le_top
 
 /-- Intrinsic stellar equivalence gives homeomorphic weak polyhedra even when the two complexes
 use different vertex labels. The two relabelings in the definition are removed by the canonical

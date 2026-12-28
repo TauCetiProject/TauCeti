@@ -54,20 +54,6 @@ private theorem contDiffOn_lift_riemannianExp {p : M} {R : ℝ}
     (hm : MapsTo l (Icc a b) (Metric.ball 0 R)) : ContDiffOn ℝ 1 l (Icc a b) := by
   exact contMDiffOn_iff_contDiffOn.mp ((hlocal.comp_contMDiffOn_iff hm hl).1 (hc.congr hp))
 
-/-- A nonsingular exponential ball carries its canonical local diffeomorphism structure. -/
-private theorem isLocalDiffeomorphOn_riemannianExp_ball {p : M} {R : ℝ}
-    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
-      Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
-    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1 (riemannianExp I M p)
-      (Metric.ball 0 R) := by
-  have hdom : Metric.ball (0 : TangentSpace I p) R ⊆ expDomain I M p :=
-    fun v hv ↦ mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v hv)
-  intro v
-  exact isLocalDiffeomorphAt_of_injective_mfderiv
-    (((contMDiffOn_riemannianExp (I := I) p).of_le (by simp)).mono hdom)
-    Metric.isOpen_ball v.property BoundarylessManifold.isInteriorPoint le_rfl
-    (hinj v v.property) (tangentSpaceCastModel I p).toLinearEquiv.finrank_eq
-
 /-- A `C¹` curve of length at most `r` lifts from a vector `u` in its initial fiber
 if the exponential differential is injective on the ball of radius `R > ‖u‖ + r`.
 The lift stays in the closed ball of radius `‖u‖ + r`. -/
@@ -81,8 +67,7 @@ theorem exists_lift_riemannianExp_Icc_from {p : M} {u : TangentSpace I p}
     ∃ l : ℝ → TangentSpace I p, ContDiffOn ℝ 1 l (Icc a b) ∧ l a = u ∧
       EqOn (riemannianExp I M p ∘ l) c (Icc a b) ∧
       MapsTo l (Icc a b) (Metric.closedBall 0 (‖u‖ + r)) := by
-  have hdom : Metric.ball (0 : TangentSpace I p) R ⊆ expDomain I M p :=
-    fun v hv ↦ mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v hv)
+  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
   have hlocal := isLocalDiffeomorphOn_riemannianExp_ball hinj
   have hKU : Metric.closedBall (0 : TangentSpace I p) (‖u‖ + r) ⊆ Metric.ball 0 R :=
     Metric.closedBall_subset_ball huR
@@ -139,9 +124,7 @@ theorem exists_injective_riemannianExp_fiber_at_curve_endpoint {p : M} {ι : Typ
     exists_lift_riemannianExp_Icc_from hr (hmargin i) hinj hc (hproj i) hlen
   let B := Metric.ball (0 : TangentSpace I p) R
   let f := B.domRestrict (riemannianExp I M p)
-  have hf : IsLocalHomeomorph f :=
-    (isLocalDiffeomorphOn_riemannianExp_ball hinj).isLocalHomeomorphOn
-      |>.isLocalHomeomorph_domRestrict Metric.isOpen_ball
+  have hf : IsLocalHomeomorph f := isLocalHomeomorph_riemannianExp_ball hinj
   let L (i : ι) (t : Icc a b) : B :=
     ⟨l i t, Metric.closedBall_subset_ball (hmargin i) (hmaps i t.property)⟩
   have hL (i : ι) : Continuous (L i) :=

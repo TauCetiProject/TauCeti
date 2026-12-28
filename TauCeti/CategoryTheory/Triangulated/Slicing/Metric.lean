@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.Isometry
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
+import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # The generalised metric on slicings
@@ -21,12 +23,19 @@ metric space, the one from which Bridgeland builds the topology on stability con
 
 * `TauCeti.Slicing.edist_le_coe_iff`: Bridgeland's Lemma 6.1 in its infimum form. Each of the two
   conditions on the slices implies the other, so either one alone bounds the distance.
+* `TauCeti.Slicing.edist_le_coe_of_phiPlus_le`: the distance is at most `ε` when `φ⁺` of every
+  semistable object of either slicing, for the other, exceeds its phase by at most `ε`.
 * `TauCeti.Slicing.edist_eq_iSup_P`: Bayer's Lemma 2.8. The distance is the supremum, over the
   objects `E` of the slices of `s`, of the distances between the extreme phases `φ⁺(E)` and
   between `φ⁻(E)` for `s` and for `t`.
 * `TauCeti.Slicing.edist_eq_iSup`: Bridgeland's Lemma 6.1. The same supremum, taken over all
   objects of `C`.
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
+* `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
+  object, the extreme phases are `1`-Lipschitz functions of the slicing.
+* `TauCeti.Slicing.edist_smul_smul_le`: a bound for the distance between `f • s` and `g • t`, for
+  invertible monotone lifts `f` and `g` of degree one circle maps, from the distances `|f a - g b|`
+  at phases `a` and `b` which are no further apart than `s` and `t`.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
 * `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:
@@ -40,6 +49,11 @@ metric space, the one from which Bridgeland builds the topology on stability con
   §6, the paragraph before Lemma 6.1 and Lemma 6.1.
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
   Math. Ann. 375 (2019), §2, Lemma 2.8.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, files `GLTilde/Action/Continuous.lean` and `GLTilde/Action/JointContinuous.lean` of
+  the folder `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/` (MIT licence),
+  whose `exists_slicingDist_relabel_control` and `slicingDist_smul_le_of_displacement` are the
+  counterparts of `edist_smul_smul_le` for `f = g` and for `g = 1`.
 -/
 
 public section
@@ -144,6 +158,32 @@ theorem edist_le_coe_iff {ε : ℝ≥0} :
   rw [edist_eq_iSup_P, iSup_P_le_iff]
   exact ⟨forall_P_le_interval_Icc_symm s t, forall_P_le_interval_Icc_symm t s⟩
 
+/-- The distance between two slicings is at most `ε` when the largest phase of every semistable
+object of either slicing for the other exceeds its phase by at most `ε`. It is enough to test phases
+in one interval `(c, c + 1]` of length one. No bound on the smallest phases is needed. -/
+theorem edist_le_coe_of_phiPlus_le {ε : ℝ≥0} (c : ℝ)
+    (hs : ∀ φ ∈ Ioc c (c + 1), ∀ E, s.P φ E → ¬ IsZero E → t.phiPlus E ≤ φ + ε)
+    (ht : ∀ φ ∈ Ioc c (c + 1), ∀ E, t.P φ E → ¬ IsZero E → s.phiPlus E ≤ φ + ε) :
+    edist s t ≤ ε := by
+  -- a phase `φ` is moved into `(c, c + 1]` by an integer, shifting the object
+  have key (s t : Slicing C)
+      (h : ∀ φ ∈ Ioc c (c + 1), ∀ E, s.P φ E → ¬ IsZero E → t.phiPlus E ≤ φ + ε)
+      {φ : ℝ} {E : C} (hE : s.P φ E) (hE₀ : ¬ IsZero E) : t.phiPlus E ≤ φ + ε := by
+    obtain ⟨n, hn, -⟩ := existsUnique_add_zsmul_mem_Ioc one_pos φ c
+    have := h _ (by simpa using hn) _ ((s.shift_int_iff φ n E).2 hE)
+      (fun h₀ ↦ hE₀ (.of_full_of_faithful_of_isZero (shiftFunctor C n) E h₀))
+    rw [t.phiPlus_shift hE₀] at this
+    linarith
+  rw [edist_le_coe_iff]
+  intro φ E hE
+  by_cases hE₀ : IsZero E
+  · exact (s.interval _).prop_of_isZero hE₀
+  refine (s.interval_Icc_iff hE₀).2 ⟨?_, key t s ht hE hE₀⟩
+  -- `E` maps nonzero to an object of `s.P (φ⁻_s(E))`, so its `t`-phase `φ` is at most `φ⁺_t` there
+  obtain ⟨B, f, hB, hf⟩ := (s.isLeast_phiMinus hE₀).1
+  have := t.le_phiPlus_of_hom_ne_zero hE hf
+  linarith [key s t hs hB fun h₀ ↦ hf (h₀.eq_of_tgt _ _)]
+
 /-- Within distance `ε`, the interval subcategory `t.interval I` lies in `s.interval J` for every
 `J` such that `s.interval J` is closed under extensions and `J` contains `[φ - ε, φ + ε]` for
 each `φ ∈ I`. -/
@@ -208,38 +248,47 @@ noncomputable instance instEMetricSpace : EMetricSpace (Slicing C) where
     simp only [NNReal.coe_zero, sub_zero, add_zero, Icc_self, interval_singleton] at hts hst
     exact Slicing.ext (funext fun φ ↦ le_antisymm (hst φ) (hts φ))
 
-/-- At a nonzero object, the extreme phases for `s.shift a` and for `s.shift b` are `edist a b`
-apart. -/
-private theorem max_edist_shift_shift {X : C} (hX : ¬ IsZero X) (a b : ℝ) :
-    max (edist ((s.shift a).phiPlus X) ((s.shift b).phiPlus X))
-      (edist ((s.shift a).phiMinus X) ((s.shift b).phiMinus X)) = edist a b := by
-  simp [s.shift_phiPlus _ hX, s.shift_phiMinus _ hX, edist_dist, Real.dist_eq, abs_sub_comm]
+/-- At every object `E`, `s ↦ φ⁺_s(E)` is `1`-Lipschitz for the distance between slicings. -/
+theorem lipschitzWith_phiPlus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiPlus E :=
+  .of_edist_le fun s t ↦ s.edist_phiPlus_le_edist t
+
+/-- At every object `E`, `s ↦ φ⁻_s(E)` is `1`-Lipschitz for the distance between slicings. -/
+theorem lipschitzWith_phiMinus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiMinus E :=
+  .of_edist_le fun s t ↦ s.edist_phiMinus_le_edist t
+
+variable {s t} in
+/-- The distance between `f • s` and `g • t` is at most `ε` when `f a` and `g b` are at most `ε`
+apart for all phases `a` and `b` which are no further apart than `s` and `t`. -/
+theorem edist_smul_smul_le {f g : CircleDeg1Liftˣ} {ε : ℝ≥0∞}
+    (h : ∀ a b, edist a b ≤ edist s t → edist (f a) (g b) ≤ ε) :
+    edist (f • s) (g • t) ≤ ε := by
+  rw [edist_eq_iSup]
+  refine iSup_le fun E ↦ ?_
+  by_cases hE : IsZero E
+  · simp [hE]
+  rw [phiPlus_smul _ _ hE, phiPlus_smul _ _ hE, phiMinus_smul _ _ hE, phiMinus_smul _ _ hE]
+  exact max_le (h _ _ (s.edist_phiPlus_le_edist t)) (h _ _ (s.edist_phiMinus_le_edist t))
 
 /-- `c ↦ s.shift c` is `1`-Lipschitz from `ℝ` to the slicings of `C`. -/
-theorem lipschitzWith_shift : LipschitzWith 1 s.shift := by
-  refine LipschitzWith.of_edist_le fun a b ↦ ?_
-  rw [edist_eq_iSup]
-  refine iSup_le fun X ↦ ?_
-  by_cases hX : IsZero X
-  · simp [hX]
-  exact (s.max_edist_shift_shift hX a b).le
+theorem lipschitzWith_shift : LipschitzWith 1 s.shift := .of_edist_le fun a b ↦ by
+  rw [← translate_inv_smul, ← translate_inv_smul]
+  refine edist_smul_smul_le fun x y hxy ↦ ?_
+  obtain rfl : x = y := by simpa using hxy
+  simp
 
 /-- When `C` has a nonzero object, `c ↦ s.shift c` is an isometry from `ℝ` to the slicings
 of `C`. -/
-theorem isometry_shift (hE : ¬ IsZero E) : Isometry s.shift := by
-  intro a b
-  refine le_antisymm (by simpa using s.lipschitzWith_shift.edist_le_mul a b) ?_
-  rw [edist_eq_iSup]
-  exact le_iSup_of_le E (s.max_edist_shift_shift hE a b).ge
+theorem isometry_shift (hE : ¬ IsZero E) : Isometry s.shift := fun a b ↦
+  le_antisymm (by simpa using s.lipschitzWith_shift.edist_le_mul a b) (by
+    simpa [s.shift_phiPlus _ hE] using (s.shift a).edist_phiPlus_le_edist (s.shift b) (E := E))
 
 /-- Shifting two slicings by the same real number does not change their distance. -/
 @[simp]
 theorem edist_shift_cancel_right (c : ℝ) : edist (s.shift c) (t.shift c) = edist s t := by
-  rw [edist_eq_iSup, edist_eq_iSup]
-  refine iSup_congr fun X ↦ ?_
-  by_cases hX : IsZero X
-  · simp [hX]
-  simp [shift_phiPlus _ _ hX, shift_phiMinus _ _ hX, edist_dist, Real.dist_eq]
+  have h (s t : Slicing C) (c : ℝ) : edist (s.shift c) (t.shift c) ≤ edist s t := by
+    rw [← translate_inv_smul, ← translate_inv_smul]
+    exact edist_smul_smul_le fun a b hab ↦ by simpa using hab
+  exact (h s t c).antisymm (by simpa using h (s.shift c) (t.shift c) (-c))
 
 /-- When `C` has a nonzero object, shifting a slicing by `c` moves it by `|c|`. -/
 theorem edist_shift_left (hE : ¬ IsZero E) (c : ℝ) : edist (s.shift c) s = ENNReal.ofReal |c| := by

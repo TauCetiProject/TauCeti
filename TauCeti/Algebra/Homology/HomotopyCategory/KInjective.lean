@@ -200,14 +200,7 @@ of degree-zero maps. -/
 theorem isKInjective_iff_acyclic_homComplex :
     L.IsKInjective ↔ ∀ K : CochainComplex C ℤ, K.Acyclic → (HomComplex K L).Acyclic := by
   refine ⟨fun _ K hK ↦ acyclic_homComplex_of_isKInjective hK,
-    fun hL ↦ ⟨fun {K} f hK ↦ ?_⟩⟩
-  have : Subsingleton (CohomologyClass K L 0) :=
-    (exactAt_homComplex_iff_subsingleton_cohomologyClass 0).mp (hL K hK 0)
-  have hz : CohomologyClass.mk (Cocycle.ofHom f) = 0 := Subsingleton.elim _ _
-  rw [CohomologyClass.mk_eq_zero_iff,
-    mem_coboundaries_iff (Cocycle.ofHom f) (-1) (by simp)] at hz
-  obtain ⟨α, hα⟩ := hz
-  exact ⟨(Cochain.equivHomotopy f 0).symm ⟨α, by simpa using hα.symm⟩⟩
+    fun hL ↦ ⟨fun {K} f hK ↦ nonempty_homotopy_zero_of_exactAt_homComplex (hL K hK 0) f⟩⟩
 
 variable (R : Type w) [Ring R] [Linear R C]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Sturm.Sequence
 public import TauCeti.RingTheory.Polynomial.Subresultant.Euclidean
+import TauCeti.Data.List.GetElem
 
 /-!
 # Exact scaling along the signed remainder sequence
@@ -106,7 +107,7 @@ private theorem natDegree_succ_le_ite_of_getElem?_sturmSeq {p q a b : K[X]} {m i
   rcases i with _ | i
   · simpa [eq_of_getElem?_one_sturmSeq hb] using hq rfl
   · simpa only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte] using
-      (natDegree_lt_of_getElem?_sturmSeq ha hb).le
+      (natDegree_lt_of_getElem?_sturmSeq (by omega) (by omega) ha hb).le
 
 /-- **Exact transport of subresultants along signed remainders.** For the consecutive entries
 `a, b` at positions `i, i + 1`, every subresultant below `deg b` is the corresponding
@@ -125,8 +126,8 @@ theorem subresultant_eq_sturmSubresultantFactor_mul {p q a b : K[X]} {m i j : �
     simp [eq_of_getElem?_zero_sturmSeq ha, eq_of_getElem?_one_sturmSeq hb]
   | succ i ih =>
     -- Recover the preceding entry and append its Euclidean step to the prefix identity.
-    obtain ⟨c, hc⟩ := exists_getElem?_sturmSeq_of_succ ha
-    have hab := natDegree_lt_of_getElem?_sturmSeq ha hb
+    obtain ⟨c, hc⟩ := List.exists_getElem?_of_le (Nat.le_succ i) ha
+    have hab := natDegree_lt_of_getElem?_sturmSeq (by omega) (by omega) ha hb
     have hrec : b = -(c % a) := by
       rw [eq_neg_mod_of_getElem?_sturmSeq hc ha hb, neg_mod]
     have hbc : b.natDegree ≤ (if i = 0 then m else c.natDegree) := by
@@ -152,7 +153,7 @@ theorem subresultant_natDegree_sub_one_eq_sturmSubresultantFactor_mul
       C (-(p.sturmSubresultantFactor q m (b.natDegree - 1) i *
         (-b.leadingCoeff) ^ ((if i = 0 then m else a.natDegree) + 1 - b.natDegree))) * c := by
   have hba := natDegree_succ_le_ite_of_getElem?_sturmSeq hq ha hb
-  have hcb := natDegree_lt_of_getElem?_sturmSeq hb hc
+  have hcb := natDegree_lt_of_getElem?_sturmSeq (by omega) (by omega) hb hc
   have hrec : c = -(a % b) := by
     rw [eq_neg_mod_of_getElem?_sturmSeq ha hb hc, neg_mod]
   rw [subresultant_eq_sturmSubresultantFactor_mul hp ha hb (by omega),
@@ -174,7 +175,7 @@ theorem subresultant_natDegree_eq_sturmSubresultantFactor_mul
           b.leadingCoeff ^ ((if i = 0 then m else a.natDegree) - c.natDegree) *
           (-c.leadingCoeff) ^ (b.natDegree - c.natDegree - 1)))) * c := by
   have hba := natDegree_succ_le_ite_of_getElem?_sturmSeq hq ha hb
-  have hcb := natDegree_lt_of_getElem?_sturmSeq hb hc
+  have hcb := natDegree_lt_of_getElem?_sturmSeq (by omega) (by omega) hb hc
   have hrec : a % b = -c := by
     rw [eq_neg_mod_of_getElem?_sturmSeq ha hb hc, neg_mod, neg_neg]
   rw [subresultant_eq_sturmSubresultantFactor_mul hp ha hb hcb,

@@ -268,21 +268,8 @@ for the quotient topology of `Sym ℂ m`. Through the elementary symmetric chart
 `Sym.coeffHomeomorph`, it is therefore a continuous function of the coefficients `e_j(R)`. -/
 theorem continuous_sum_map_conj_mul_esymm_erase (m k : ℕ) :
     Continuous fun s : Sym ℂ m ↦
-      ((s : Multiset ℂ).map fun w ↦ conj w * ((s : Multiset ℂ).erase w).esymm k).sum := by
-  refine Sym.continuous_iff_comp_ofFn.2 ?_
-  -- On an ordered tuple `f`, the term is the sum over `i` of `\bar fᵢ` times `e_k` of the
-  -- entries of `f` other than the `i`-th.
-  have key (f : Fin m → ℂ) :
-      (((Sym.ofFn f : Sym ℂ m) : Multiset ℂ).map fun w ↦
-          conj w * (((Sym.ofFn f : Sym ℂ m) : Multiset ℂ).erase w).esymm k).sum =
-        ∑ i, conj (f i) * ∑ t ∈ (Finset.univ.erase i).powersetCard k, ∏ l ∈ t, f l := by
-    rw [Sym.coe_ofFn, ← Fin.univ_val_map, Multiset.map_map, Finset.sum_eq_multiset_sum]
-    refine congrArg Multiset.sum (Multiset.map_congr rfl fun i _ ↦ ?_)
-    rw [Function.comp_apply,
-      ← Multiset.map_erase_of_mem f _ (by simp : i ∈ (Finset.univ : Finset (Fin m)).val),
-      ← Finset.erase_val, Finset.esymm_map_val]
-  simp only [Function.comp_def, key]
-  fun_prop
+      ((s : Multiset ℂ).map fun w ↦ conj w * ((s : Multiset ℂ).erase w).esymm k).sum :=
+  Sym.continuous_sum_map_mul_esymm_erase Complex.continuous_conj k
 
 /-- **The zeroth-order term depends continuously on the coefficients.** If `R₀ z` has `m` elements
 for `z ∈ U` and its elementary symmetric functions `e_j(R₀ z)`, `1 ≤ j ≤ m`, are continuous on

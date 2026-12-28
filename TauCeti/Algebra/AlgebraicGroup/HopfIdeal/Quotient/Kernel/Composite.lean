@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
 import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # Kernels of composite affine group morphisms
@@ -55,27 +54,21 @@ variable {R : Type u} [CommRing R] {H K L : _root_.CommHopfAlgCat.{v} R}
 of the group morphism represented by `g`. -/
 noncomputable def kernelCompositeMap (f : H ⟶ K) (g : K ⟶ L) :
     quotient K (kernelHopfIdeal f) ⟶ quotient L (kernelHopfIdeal (f ≫ g)) :=
-  liftQuotient (kernelHopfIdeal f) (g ≫ mkQuotient L (kernelHopfIdeal (f ≫ g))) (by
-    intro x hx
-    apply (mkQuotient_eq_zero_iff L (kernelHopfIdeal (f ≫ g)) (g.hom x)).mpr
-    rw [kernelHopfIdeal_comp]
-    exact HopfIdeal.mem_map_of_mem g.hom (HopfIdeal.mem_toIdeal.mp hx))
+  quotientMap (kernelHopfIdeal f) (kernelHopfIdeal (f ≫ g)) g (kernelHopfIdeal_comp f g).ge
 
 /-- The restriction on kernels sends a quotient representative to the class of its image. -/
 @[simp]
 theorem kernelCompositeMap_mk (f : H ⟶ K) (g : K ⟶ L) (x : K) :
     (kernelCompositeMap f g).hom (Ideal.Quotient.mk (kernelHopfIdeal f).toIdeal x) =
-      Ideal.Quotient.mk (kernelHopfIdeal (f ≫ g)).toIdeal (g.hom x) := by
-  exact (liftQuotient_mk (kernelHopfIdeal f)
-    (g ≫ mkQuotient L (kernelHopfIdeal (f ≫ g))) _ x).trans
-    (mkQuotient_apply L (kernelHopfIdeal (f ≫ g)) (g.hom x))
+      Ideal.Quotient.mk (kernelHopfIdeal (f ≫ g)).toIdeal (g.hom x) :=
+  quotientMap_mk _ _ g _ x
 
 /-- Restriction to kernels commutes with their inclusions into the ambient groups. -/
 @[reassoc (attr := simp)]
 theorem mkQuotient_comp_kernelCompositeMap (f : H ⟶ K) (g : K ⟶ L) :
     mkQuotient K (kernelHopfIdeal f) ≫ kernelCompositeMap f g =
-      g ≫ mkQuotient L (kernelHopfIdeal (f ≫ g)) := by
-  exact mkQuotient_comp_liftQuotient _ _ _
+      g ≫ mkQuotient L (kernelHopfIdeal (f ≫ g)) :=
+  mkQuotient_comp_quotientMap _ _ g _
 
 /-- Restriction along the identity is the identity after identifying its target quotient. -/
 @[simp]
@@ -127,38 +120,19 @@ theorem mkQuotient_comp_kernelCompositeKernelIso_hom (f : H ⟶ K) (g : K ⟶ L)
       quotientMapOfLe L (kernelHopfIdeal_comp_le f g) :=
   mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _
 
-/-- Properties stable under base change pass to the restriction on composite kernels. -/
-private theorem kernelCompositeMap_property
-    {P : ∀ {A B : Type v} [CommRing A] [CommRing B], (A →+* B) → Prop}
-    (hP : RingHom.IsStableUnderBaseChange P) (hiso : RingHom.RespectsIso P)
-    (f : H ⟶ K) (g : K ⟶ L) (hg : P g.hom.toAlgHom.toRingHom) :
-    P (kernelCompositeMap f g).hom.toAlgHom.toRingHom := by
-  let I := (kernelHopfIdeal f).toIdeal
-  have he : (kernelHopfIdeal (f ≫ g)).toIdeal = I.map g.hom.toAlgHom.toRingHom := by
-    rw [kernelHopfIdeal_comp, HopfIdeal.map_toIdeal]
-    rfl
-  let e := Ideal.quotientEquivAlgOfEq L he.symm
-  have hp := hiso.left (Ideal.quotientMap (I.map g.hom.toAlgHom.toRingHom)
-    g.hom.toAlgHom.toRingHom Ideal.le_comap_map) e.toRingEquiv
-    (hP.quotientMap g.hom.toAlgHom.toRingHom I hg)
-  convert hp using 1
-  ext x
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, e]
-  exact kernelCompositeMap_mk f g x
-
 /-- A faithfully flat affine group morphism remains faithfully flat on composite kernels. -/
 theorem faithfullyFlat_kernelCompositeMap (f : H ⟶ K) (g : K ⟶ L)
     (hg : g.hom.toAlgHom.toRingHom.FaithfullyFlat) :
     (kernelCompositeMap f g).hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  kernelCompositeMap_property RingHom.FaithfullyFlat.isStableUnderBaseChange
-    RingHom.FaithfullyFlat.respectsIso f g hg
+  quotientMap_property_of_eq_map RingHom.FaithfullyFlat.isStableUnderBaseChange
+    _ _ g (kernelHopfIdeal_comp f g) hg
 
 /-- A finitely presented affine group morphism remains finitely presented on composite kernels. -/
 theorem finitePresentation_kernelCompositeMap (f : H ⟶ K) (g : K ⟶ L)
     (hg : g.hom.toAlgHom.toRingHom.FinitePresentation) :
     (kernelCompositeMap f g).hom.toAlgHom.toRingHom.FinitePresentation :=
-  kernelCompositeMap_property RingHom.finitePresentation_isStableUnderBaseChange
-    RingHom.finitePresentation_respectsIso f g hg
+  quotientMap_property_of_eq_map RingHom.finitePresentation_isStableUnderBaseChange
+    _ _ g (kernelHopfIdeal_comp f g) hg
 
 section KernelPair
 

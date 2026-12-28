@@ -31,14 +31,18 @@ the same range (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeleton`).
 
 * **Vanishing below the `s`-axis.** The object at `(s, t)` on the first page vanishes when `t < 0`
   (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X`), and, for any map `f`, when
-  `s < 0` (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X_of_neg`).
+  `s < 0` (`TauCeti.TopCat.isZero_serreCohomologySpectralSequence_page_one_X_of_neg`), where
+  both stages of the filtration are the preimage of the base
+  (`TauCeti.TopCat.isZero_singularCohomology_preimageSkeleton_of_neg`).
 * **Strong convergence.** When `C` contains the image of `f`, with no finiteness or dimension
   bound on `C`, the filtration of the cochains is complete and separated in each degree, since
   every singular simplex of `E` lies over a finite skeleton. The induced filtration
   `F^s Hⁿ(E; M)` of the abutment vanishes for `n < s`
   (`TauCeti.TopCat.isZero_serreCohomologySpectralObject_abutmentFiltration`). Over a CW complex
-  `K` containing the image of `f`, on every page `r ≥ 1` with `s < r` and `t + 1 < r` the object
-  at `(s, t)` is the graded piece `F^s H^{s+t} / F^{s+1} H^{s+t}`
+  `K` containing the image of `f`, it is all of `Hⁿ(E; M)` for `s ≤ 0`
+  (`TauCeti.TopCat.isIso_serreCohomologySpectralObject_abutmentFiltrationι`), so it is finite in
+  each degree, and on every page `r ≥ 1` with `s < r` and `t + 1 < r` the object at `(s, t)` is the
+  graded piece `F^s H^{s+t} / F^{s+1} H^{s+t}`
   (`TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded`).
   Unlike the filtration of the singular chains, the stages of the filtration of the cochains
   need not vanish in any degree when `K` is infinite-dimensional, so the convergence uses the
@@ -116,6 +120,19 @@ theorem isZero_singularCohomology_preimageSkeleton (s : ℤ) (n : ℕ) (hn : n <
       (by rw [sub_add_cancel]) rfl m).1
         (isZero_singularHomology_preimageSkeleton_succ hf R (s - 1) m (by lia))
 
+variable (C) in
+/-- **The skeletal filtration has no cohomology left of the base**: for `s < 0` both stages
+`f⁻¹(C^(s))` and `f⁻¹(C^(s-1))` of the filtration are the preimage of the base `D`, so
+`Hⁿ(E_s, E_{s-1}; M) = 0` for any map `f` and in every degree `n`. -/
+theorem isZero_singularCohomology_preimageSkeleton_of_neg (s : ℤ) (hs : s < 0) (n : ℕ) :
+    IsZero ((TopPair.ofInclusion (monotone_preimageSkeleton (C := C) f (by lia : s - 1 ≤ s))
+      ).singularCohomology (ModuleCat.of R R) k M n) :=
+  TopPair.isZero_singularCohomology_of_surjective_map _ _ _ _ (fun y ↦ by
+    refine ⟨⟨y.val, ?_⟩, rfl⟩
+    rw [preimageSkeleton_of_neg (C := C) f (by lia : s - 1 < 0),
+      ← preimageSkeleton_of_neg (C := C) f hs]
+    exact y.property) n
+
 include hf in
 variable (C) in
 /-- **The first page of the cohomological Serre spectral sequence vanishes below the `s`-axis.**
@@ -136,13 +153,9 @@ theorem isZero_serreCohomologySpectralSequence_page_one_X_of_neg (s t : ℤ) (hs
     IsZero (((serreCohomologySpectralSequence C f R k M).page 1).X (s, t)) := by
   rcases lt_or_ge (s + t) 0 with hst | hst
   · exact isZero_filteredSpaceCohomologySpectralSequence_page_one_X _ _ _ _ s t hst
-  refine IsZero.of_iso ?_ (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _
-    (monotone_preimageSkeleton (C := C) f) s t (s - 1) s rfl rfl (s + t).toNat (by lia))
-  exact TopPair.isZero_singularCohomology_of_surjective_map _ _ _ _ (fun y ↦ by
-    refine ⟨⟨y.val, ?_⟩, rfl⟩
-    rw [preimageSkeleton_of_neg (C := C) f (by lia : s - 1 < 0),
-      ← preimageSkeleton_of_neg (C := C) f hs]
-    exact y.property) _
+  exact (isZero_singularCohomology_preimageSkeleton_of_neg R k M C s hs _).of_iso
+    (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _
+      (monotone_preimageSkeleton (C := C) f) s t (s - 1) s rfl rfl (s + t).toNat (by lia))
 
 include hf in
 variable (C) in
@@ -163,6 +176,16 @@ section Absolute
 
 variable {K : Set B} [CWComplex K]
 
+/-- **The filtration of the abutment of the cohomological Serre spectral sequence is exhaustive.**
+Over a CW complex `K ⊆ B`, and for any map `f : E ⟶ B`, the piece `F^s Hⁿ(E; M)` of the filtration
+of the abutment, the image of `Hⁿ(E, E_{s-1}; M)`, is the whole abutment for `s ≤ 0`, since
+`E_{s-1}` is then empty. The piece `F^s` sits at the index `b = -s`, so the condition reads
+`0 ≤ b`. -/
+theorem isIso_serreCohomologySpectralObject_abutmentFiltrationι {b : ℤ} (hb : 0 ≤ b) (n : ℤ) :
+    IsIso ((serreCohomologySpectralObject K f R k M).abutmentFiltrationι b n) :=
+  isIso_filteredSpaceCohomologySpectralObject_abutmentFiltrationι _ k M _
+    (preimageSkeleton_eq_empty f (by lia : (-1 : ℤ) < 0)) (by lia) n
+
 include hf in
 /-- **Strong convergence of the cohomological Serre spectral sequence over a CW complex.** Let
 `f : E ⟶ B` be a Serre fibration with values in a CW complex `K ⊆ B`, with no finiteness or
@@ -179,6 +202,20 @@ def serreCohomologySpectralSequencePageXIsoGraded (hfK : range f ⊆ K) (r : ℤ
     (fun _ hS ↦ exists_subset_preimageSkeleton_of_isCompact f.hom.continuous hfK hS)
     (preimageSkeleton_eq_empty f (by lia))
     (fun s n hn ↦ isZero_singularCohomology_preimageSkeleton hf R k M K s n hn) r hr s t hs ht
+
+/-- `TauCeti.TopCat.serreCohomologySpectralSequencePageXIsoGraded` is the strong convergence
+isomorphism `TauCeti.filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant` of the
+filtration of `E` by the preimages of the skeleta. -/
+lemma serreCohomologySpectralSequencePageXIsoGraded_eq (hfK : range f ⊆ K) (r : ℤ) (hr : 1 ≤ r)
+    (s t : ℤ) (hs : s < r) (ht : t + 1 < r) :
+    serreCohomologySpectralSequencePageXIsoGraded hf R k M hfK r hr s t hs ht =
+      filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant
+        (monotone_preimageSkeleton f)
+        (fun _ hS ↦ exists_subset_preimageSkeleton_of_isCompact f.hom.continuous hfK hS)
+        (preimageSkeleton_eq_empty f (by lia))
+        (fun s n hn ↦ isZero_singularCohomology_preimageSkeleton hf R k M K s n hn) r hr s t hs
+        ht :=
+  (rfl)
 
 end Absolute
 

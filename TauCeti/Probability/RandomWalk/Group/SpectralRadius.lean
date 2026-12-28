@@ -25,7 +25,7 @@ The even return probabilities `q_n = p_{2n}` are supermultiplicative
 (`TauCeti.returnProb_mul_returnProb_le`), positive unless `μ = 0`
 (`TauCeti.returnProb_two_mul_pos`), and at most `m^{2n}` for the
 total mass `m`, so by Fekete's lemma `q_n^(1/n)` converges
-(`TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`). Since `p_n² ≤ p_{2n}`,
+(`TauCeti.iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative`). Since `p_n² ≤ p_{2n}`,
 `p_n^(1/n) ≤ p_{2n}^(1/(2n))` (`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`), so
 the `limsup` of all roots is
 at most the limit along the even times, and at least it since the even times are a subsequence.
@@ -61,17 +61,16 @@ theorem tendsto_returnProb_two_mul_rpow (μ : G → ℝ) (h0 : ∀ g, 0 ≤ μ g
       obtain ⟨k, hk⟩ : ∃ k, 2 * n = k + 1 := ⟨2 * n - 1, by omega⟩
       simp only [u, hk, returnProb_def, convPow_succ', zero_ringConvolution, Pi.zero_apply]
       exact (Real.zero_rpow (by positivity)).symm
-    obtain ⟨L, -, hL⟩ := exists_tendsto_rpow_inv_of_supermultiplicative
+    have hL := (iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative
       (q := fun n ↦ returnProb μ (2 * n)) (returnProb_two_mul_pos h0 hμ hs hμ0)
       (fun m n ↦ by simpa [mul_add] using returnProb_mul_returnProb_le h0 hμ (2 * m) (2 * n))
       (C := (∑' g, μ g) ^ 2) fun n ↦ by
-        simpa [← pow_mul] using returnProb_le_pow h0 hμ.hasSum (2 * n)
-    refine ⟨L ^ (2 : ℝ)⁻¹, (hL.rpow_const (Or.inr (by norm_num))).congr fun n ↦ ?_⟩
+        simpa [← pow_mul] using returnProb_le_pow h0 hμ.hasSum (2 * n)).2
+    refine ⟨_ ^ (2 : ℝ)⁻¹, (hL.rpow_const (Or.inr (by norm_num))).congr fun n ↦ ?_⟩
     rw [← Real.rpow_mul (returnProb_nonneg h0 _)]
     simp only [u]
     push_cast
     rw [mul_inv, mul_comm ((2 : ℝ)⁻¹)]
-  have hb : IsBoundedUnder (· ≤ ·) atTop u := isBoundedUnder_returnProb_rpow h0 hμ
   have hcb (l : Filter ℕ) [l.NeBot] : IsCoboundedUnder (· ≤ ·) l u :=
     isCoboundedUnder_le_of_le l fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _
   -- The `limsup` of all roots is squeezed between the even roots and their limit.
@@ -81,8 +80,8 @@ theorem tendsto_returnProb_two_mul_rpow (μ : G → ℝ) (h0 : ∀ g, 0 ≤ μ g
       exact limsup_le_limsup (Eventually.of_forall
         (returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv h0 hμ)) (hcb atTop)
         hℓ.isBoundedUnder_le
-    · rw [walkSpectralRadius_def, ← hℓ.limsup_eq]
-      exact (tendsto_id.const_mul_atTop' two_pos).limsup_comp_le_limsup (hcb _) hb
+    · rw [← hℓ.limsup_eq]
+      exact limsup_returnProb_two_mul_rpow_le_walkSpectralRadius h0 hμ
   rw [hρ]
   exact hℓ
 

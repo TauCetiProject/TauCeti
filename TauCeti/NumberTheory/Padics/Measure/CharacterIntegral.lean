@@ -41,6 +41,7 @@ natural for it (`characterIntegralAlgHom_comp_mapAlgHom`).
 * `AbstractMeasure.algebraMap_apply`: the scalar measure `r` integrates `f` to `r * f 1`.
 * `AbstractMeasure.convolveFunRight_continuousMonoidHom`: convolution against a character.
 * `AbstractMeasure.mul_apply_one`: the total mass of a convolution.
+* `AbstractMeasure.dirac_mul`: convolution with a Dirac measure is pushforward by translation.
 * `ContinuousMonoidHom.characterIntegralAlgHom_diracHom`: the character integral recovers the
   character on Dirac measures.
 
@@ -83,6 +84,14 @@ theorem algebraMap_apply (r : R) (f : C(G, R)) : algebraMap R D(G, R) r f = r * 
 theorem mul_apply_one (μ ν : D(G, R)) : (μ * ν) 1 = μ 1 * ν 1 := by
   simpa using mul_apply_eq_sum (s := {()}) μ ν (f := 1) (g := fun _ ↦ 1) (h := fun _ ↦ 1)
     (by simp)
+
+/-- Convolving on the left with the Dirac measure at `g` is pushforward by left multiplication by
+`g`. -/
+theorem dirac_mul (g : G) (μ : D(G, R)) : dirac R g * μ = map (ContinuousMap.mulLeft g) μ := by
+  ext f
+  simp only [mul_apply, dirac_apply, convolveFunRight_apply, map_apply]
+  -- both sides integrate `y ↦ f (g * y)`
+  exact congrArg μ (ContinuousMap.ext fun y ↦ by simp)
 
 end AbstractMeasure
 

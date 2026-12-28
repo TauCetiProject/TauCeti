@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.Products.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.Retract
 
 /-!
 # Products of preadditive categories
@@ -179,6 +180,10 @@ instance (F : C ⥤ C') (G : D ⥤ D') [F.Additive] [G.Additive] : (F.prod G).Ad
     · exact F.map_add
     · exact G.map_add
 
+/-- The functor into a product category with two additive components is additive. -/
+instance (F : C ⥤ C') (G : C ⥤ D') [F.Additive] [G.Additive] : (F.prod' G).Additive where
+  map_add := Prod.hom_ext F.map_add G.map_add
+
 end AdditiveFunctors
 
 end TauCeti
@@ -189,70 +194,93 @@ open Limits ZeroObject
 
 variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   [HasZeroMorphisms C] [HasZeroMorphisms D] [HasZeroObject C] [HasZeroObject D]
-  [HasBinaryBiproducts C] [HasBinaryBiproducts D]
+
+private noncomputable def componentsBicone (X : C × D) :
+    BinaryBicone (X.1, (0 : D)) ((0 : C), X.2) :=
+  { pt := X
+    fst := (𝟙 X.1, 0)
+    snd := (0, 𝟙 X.2)
+    inl := (𝟙 X.1, 0)
+    inr := (0, 𝟙 X.2)
+    inl_fst := by
+      apply Prod.hom_ext
+      · exact Category.id_comp _
+      · exact (isZero_zero D).eq_of_src _ _
+    inl_snd := by ext
+    inr_fst := by ext
+    inr_snd := by
+      apply Prod.hom_ext
+      · simp
+      · simp }
+
+private noncomputable def componentsBiconeIsBilimit (X : C × D) :
+    (componentsBicone X).IsBilimit := by
+  refine ⟨BinaryFan.IsLimit.mk _
+    (fun f g => (f.1, g.2))
+    (fun f _ => by
+      apply Prod.hom_ext
+      · exact Category.comp_id _
+      · exact (isZero_zero D).eq_of_tgt _ _)
+    (fun _ g => by
+      apply Prod.hom_ext
+      · exact (isZero_zero C).eq_of_tgt _ _
+      · simp [componentsBicone])
+    (fun f g m h₁ h₂ => by
+      dsimp [componentsBicone] at m h₁ h₂ ⊢
+      apply Prod.hom_ext
+      · exact (Category.comp_id m.1).symm.trans (congrArg (fun p => p.1) h₁)
+      · exact (Category.comp_id m.2).symm.trans (congrArg (fun p => p.2) h₂)),
+    BinaryCofan.IsColimit.mk _
+    (fun f g => (f.1, g.2))
+    (fun f _ => by
+      apply Prod.hom_ext
+      · exact Category.id_comp _
+      · exact (isZero_zero D).eq_of_src _ _)
+    (fun _ g => by
+      apply Prod.hom_ext
+      · exact (isZero_zero C).eq_of_src _ _
+      · simp [componentsBicone])
+    (fun f g m h₁ h₂ => by
+      dsimp [componentsBicone] at m h₁ h₂ ⊢
+      apply Prod.hom_ext
+      · exact (Category.id_comp m.1).symm.trans (congrArg (fun p => p.1) h₁)
+      · exact (Category.id_comp m.2).symm.trans (congrArg (fun p => p.2) h₂))⟩
+
+/-- The two coordinate objects admit a biproduct even when the factors lack general
+binary biproducts. -/
+theorem hasBinaryBiproduct_components (X : C) (Y : D) :
+    HasBinaryBiproduct (X, (0 : D)) ((0 : C), Y) :=
+  HasBinaryBiproduct.mk ⟨_, componentsBiconeIsBilimit (X, Y)⟩
 
 /-- An object of a product of categories with zero morphisms and zero objects is the biproduct
 of its two components, each padded by a zero object in the other coordinate. -/
-noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C), X.2) ≅ X :=
-  let A : C × D := (X.1, (0 : D))
-  let B : C × D := ((0 : C), X.2)
-  let b : BinaryBicone A B :=
-    { pt := X
-      fst := (𝟙 X.1, 0)
-      snd := (0, 𝟙 X.2)
-      inl := (𝟙 X.1, 0)
-      inr := (0, 𝟙 X.2)
-      inl_fst := by
-        apply Prod.hom_ext
-        · exact Category.id_comp _
-        · exact (isZero_zero D).eq_of_src _ _
-      inl_snd := by ext
-      inr_fst := by ext
-      inr_snd := by
-        apply Prod.hom_ext
-        · simp [B]
-        · simp [B] }
-  let hb : b.IsBilimit := by
-    refine ⟨BinaryFan.IsLimit.mk _
-      (fun f g => (f.1, g.2))
-      (fun f _ => by
-        apply Prod.hom_ext
-        · exact Category.comp_id _
-        · exact (isZero_zero D).eq_of_tgt _ _)
-      (fun _ g => by
-        apply Prod.hom_ext
-        · exact (isZero_zero C).eq_of_tgt _ _
-        · simp [b, B])
-      (fun f g m h₁ h₂ => by
-        dsimp [b] at m h₁ h₂ ⊢
-        apply Prod.hom_ext
-        · simpa using congrArg (fun p => p.1) h₁
-        · simpa using congrArg (fun p => p.2) h₂),
-      BinaryCofan.IsColimit.mk _
-      (fun f g => (f.1, g.2))
-      (fun f _ => by
-        apply Prod.hom_ext
-        · exact Category.id_comp _
-        · exact (isZero_zero D).eq_of_src _ _)
-      (fun _ g => by
-        apply Prod.hom_ext
-        · exact (isZero_zero C).eq_of_src _ _
-        · simp [b, B])
-      (fun f g m h₁ h₂ => by
-        dsimp [b] at m h₁ h₂ ⊢
-        apply Prod.hom_ext
-        · simpa using congrArg (fun p => p.1) h₁
-        · simpa using congrArg (fun p => p.2) h₂)⟩
-  (biprod.uniqueUpToIso A B hb).symm
+noncomputable def biprodComponentsIso (X : C × D)
+    [HasBinaryBiproduct (X.1, (0 : D)) ((0 : C), X.2)] : (X.1, (0 : D)) ⊞ ((0 : C), X.2) ≅ X :=
+  (biprod.uniqueUpToIso _ _ (componentsBiconeIsBilimit X)).symm
 
 /-- The forward map of `biprodComponentsIso` is induced by the two coordinate inclusions. -/
 @[simp]
-theorem biprodComponentsIso_hom (X : C × D) :
+theorem biprodComponentsIso_hom (X : C × D)
+    [HasBinaryBiproduct (X.1, (0 : D)) ((0 : C), X.2)] :
     (biprodComponentsIso X).hom = biprod.desc (𝟙 X.1, 0) (0, 𝟙 X.2) := (rfl)
 
 /-- The inverse of `biprodComponentsIso` is induced by the two coordinate projections. -/
 @[simp]
-theorem biprodComponentsIso_inv (X : C × D) :
+theorem biprodComponentsIso_inv (X : C × D)
+    [HasBinaryBiproduct (X.1, (0 : D)) ((0 : C), X.2)] :
     (biprodComponentsIso X).inv = biprod.lift (𝟙 X.1, 0) (0, 𝟙 X.2) := (rfl)
 
 end CategoryTheory.prod
+
+open Limits ZeroObject
+
+/-- A property closed under binary products and retracts holds on a pair precisely when
+it holds on both zero-padded coordinates. -/
+lemma CategoryTheory.ObjectProperty.prop_prod_components_iff
+    {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
+    [HasZeroObject C] [HasZeroObject D]
+    (P : ObjectProperty (C × D)) [P.IsClosedUnderBinaryProducts] [P.IsStableUnderRetracts]
+    (X : C) (Y : D) : P (X, Y) ↔ P (X, 0) ∧ P (0, Y) := by
+  let := CategoryTheory.prod.hasBinaryBiproduct_components X Y
+  exact (P.prop_iff_of_iso (CategoryTheory.prod.biprodComponentsIso (X, Y)).symm).trans
+    (P.prop_biprod_iff _ _)

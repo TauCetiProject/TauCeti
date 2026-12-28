@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
+public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
+public import TauCeti.Topology.Algebra.RestrictedProduct.Commute
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -32,7 +34,10 @@ reference subgroups at every index and trivial on some finite set of indices
 arbitrarily small open subgroups
 (`RestrictedProduct.exists_isOpen_subgroup_subset_of_mem_nhds_one`).
 Dividing an element by its coordinates on a finite set of indices trivialises it there
-(`RestrictedProduct.div_prod_mulSingle_apply`).
+(`RestrictedProduct.div_prod_mulSingle_apply`). The operation `RestrictedProduct.mulIndicator`
+retains a point on a finite set and takes value one elsewhere. Its empty-set and insertion
+formulas describe the finite multiplicative indicators, which are the products of the components in
+the finite set (`RestrictedProduct.mulIndicator_eq_noncommProd`).
 
 Every construction and theorem here is also stated for additive groups (`integralAddSubgroup`,
 `RestrictedProductAddGroup`, `CompactOpenAddSubgroups`, …).
@@ -125,6 +130,30 @@ theorem integralSubgroupOf_self (U : ∀ i, Subgroup (G i)) :
     integralSubgroupOf U U = integralSubgroup U :=
   (rfl)
 
+/-- An element of the factor `G i` lies in the subgroup cut out by a family `V` exactly when it lies
+in `V i`. -/
+@[to_additive /-- An element of the factor `G i` lies in the additive subgroup cut out by a family
+`V` exactly when it lies in `V i`. -/]
+theorem mulSingle_mem_integralSubgroupOf_iff [DecidableEq ι] {U V : ∀ i, Subgroup (G i)} {i : ι}
+    {g : G i} : RestrictedProduct.mulSingle U i g ∈ integralSubgroupOf U V ↔ g ∈ V i := by
+  rw [mem_integralSubgroupOf]
+  refine ⟨fun h ↦ by simpa using h i, fun hg j ↦ ?_⟩
+  obtain rfl | hj := eq_or_ne j i
+  · simpa using hg
+  · simp [RestrictedProduct.mulSingle_eq_of_ne _ _ hj]
+
+/-- An element which is `1` at `i` lies in the subgroup cut out by a family `V` if its components
+at the other indices do. -/
+@[to_additive /-- An element which is `0` at `i` lies in the additive subgroup cut out by a family
+`V` if its components at the other indices do. -/]
+theorem mem_integralSubgroupOf_of_apply_eq_one {U V : ∀ i, Subgroup (G i)} {i : ι}
+    {x : Πʳ i, [G i, (U i : Set (G i))]} (hi : x i = 1) (hx : ∀ j ≠ i, x j ∈ V j) :
+    x ∈ integralSubgroupOf U V := by
+  refine (mem_integralSubgroupOf U V x).2 fun j ↦ ?_
+  obtain rfl | hj := eq_or_ne j i
+  · exact hi ▸ one_mem _
+  · exact hx j hj
+
 /-- Inside a fixed restricted product, the subgroup cut out by a family `V` is contained in the
 one cut out by `V'` exactly when `V i ≤ V' i` at every index: the single-coordinate elements
 detect every `V i`. -/
@@ -132,16 +161,10 @@ detect every `V i`. -/
 theorem integralSubgroupOf_le_integralSubgroupOf_iff (U V V' : ∀ i, Subgroup (G i)) :
     integralSubgroupOf U V ≤ integralSubgroupOf U V' ↔ ∀ i, V i ≤ V' i := by
   classical
-  refine ⟨fun h i g hg ↦ ?_, fun h x hx ↦ ?_⟩
-  · have hx : RestrictedProduct.mulSingle U i g ∈ integralSubgroupOf U V := by
-      refine (mem_integralSubgroupOf U V _).mpr fun j ↦ ?_
-      rcases eq_or_ne j i with rfl | hj
-      · rwa [RestrictedProduct.mulSingle_eq_same]
-      · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ hj]
-        exact one_mem _
-    simpa using (mem_integralSubgroupOf U V' _).mp (h hx) i
-  · rw [mem_integralSubgroupOf] at hx ⊢
-    exact fun i ↦ h i (hx i)
+  refine ⟨fun h i g hg ↦ mulSingle_mem_integralSubgroupOf_iff.1
+    (h (mulSingle_mem_integralSubgroupOf_iff.2 hg)), fun h x hx ↦ ?_⟩
+  rw [mem_integralSubgroupOf] at hx ⊢
+  exact fun i ↦ h i (hx i)
 
 /-- The subgroup cut out by a family `V` lies in the everywhere-integral subgroup exactly when
 `V i ≤ U i` at every index. -/
@@ -293,5 +316,68 @@ theorem div_prod_mulSingle_apply [DecidableEq ι] {G : ι → Type*} [∀ i, Com
       (Finset.prod_pi_mulSingle i (fun j ↦ y j) T)
   rw [div_apply, hprod]
   split_ifs <;> simp
+
+section MulIndicator
+
+variable [DecidableEq ι] {G A : ι → Type*}
+  [∀ i, SetLike (A i) (G i)] {B : ∀ i, A i}
+
+section One
+
+variable [∀ i, One (G i)] [∀ i, OneMemClass (A i) (G i)]
+
+/-- The multiplicative indicator of a restricted-product element keeps its coordinates in `S`
+and takes value one elsewhere. -/
+@[to_additive /-- The indicator of a restricted-product element keeps its coordinates in `S`
+and takes value zero elsewhere. -/]
+def mulIndicator (x : Πʳ i, [G i, B i]) (S : Finset ι) : Πʳ i, [G i, B i] :=
+  ⟨fun i ↦ if i ∈ S then x i else 1,
+    Filter.Eventually.mono S.finite_toSet.compl_mem_cofinite fun i hi ↦ by
+      dsimp only
+      split_ifs with hiS
+      · exact (hi hiS).elim
+      · exact one_mem (B i)⟩
+
+/-- The multiplicative indicator agrees with the original element on the finite set. -/
+@[to_additive (attr := simp) /-- The indicator agrees with the original element
+on the finite set. -/]
+theorem mulIndicator_apply (x : Πʳ i, [G i, B i]) (S : Finset ι) (i : ι) :
+    x.mulIndicator S i = if i ∈ S then x i else 1 := (rfl)
+
+/-- The multiplicative indicator of the empty set is the identity element. -/
+@[to_additive (attr := simp) /-- The indicator of the empty set is the zero element. -/]
+theorem mulIndicator_empty (x : Πʳ i, [G i, B i]) : x.mulIndicator ∅ = 1 := by
+  ext i
+  simp
+
+end One
+
+/-- Inserting a new index into the multiplicative indicator multiplies it by the single element. -/
+@[to_additive /-- Inserting a new index into the indicator adds
+the corresponding single element. -/]
+theorem mulIndicator_insert [∀ i, MulOneClass (G i)] [∀ i, SubmonoidClass (A i) (G i)]
+    (x : Πʳ i, [G i, B i]) {i : ι} {S : Finset ι} (hi : i ∉ S) :
+    x.mulIndicator (insert i S) = mulSingle B i (x i) * x.mulIndicator S := by
+  ext j
+  rw [mul_apply]
+  by_cases hji : j = i
+  · subst j
+    simp [hi]
+  · simp [hji, mulSingle_eq_of_ne _ _ hji]
+
+/-- The multiplicative indicator on a finite set is the product of the components in that set, which
+commute with each other. -/
+@[to_additive /-- The indicator on a finite set is the sum of the components in that set, which
+commute with each other. -/]
+theorem mulIndicator_eq_noncommProd [∀ i, Monoid (G i)] [∀ i, SubmonoidClass (A i) (G i)]
+    (x : Πʳ i, [G i, B i]) (S : Finset ι) :
+    x.mulIndicator S =
+      S.noncommProd (fun i ↦ mulSingle B i (x i)) (pairwise_commute_mulSingle x S) := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert i S hi ih =>
+    rw [mulIndicator_insert x hi, ih, Finset.noncommProd_insert_of_notMem _ _ _ _ hi]
+
+end MulIndicator
 
 end RestrictedProduct

@@ -101,11 +101,11 @@ private theorem tensorComponent_smul (d : ι) (a : A) (m : M) (n : N) :
   classical
   induction a using Decomposition.inductionOn 𝒜 with
   | zero => simp
-  | add a a' ha ha' => simp only [add_smul, map_add, AddMonoidHom.add_apply, ha, ha']
+  | add a a' ha ha' => simp only [add_smul, map_add, _root_.add_apply, ha, ha']
   | @homogeneous i a =>
   induction m using Decomposition.inductionOn G.piece with
   | zero => simp
-  | add m m' hm hm' => simp only [smul_add, map_add, AddMonoidHom.add_apply, hm, hm']
+  | add m m' hm hm' => simp only [smul_add, map_add, _root_.add_apply, hm, hm']
   | @homogeneous p m =>
   induction n using Decomposition.inductionOn H.piece with
   | zero => simp

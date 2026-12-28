@@ -78,7 +78,9 @@ relative homotopy invariance of cubical homology is transported from the simplic
 * `TopPair.cubicalChainComplexMap_eq_zero_of_fac`: a map of pairs whose ambient map factors
   through the target subspace induces the zero map on relative cubical chains.
 * `TopPair.homologyMap_cubicalChainComplexMap_eq`: on relative cubical homology, a map of pairs
-  induces its relative singular homology map, conjugated by the comparison isomorphisms.
+  induces its relative singular homology map, conjugated by the comparison isomorphisms. So it
+  induces an isomorphism on one exactly when it does on the other
+  (`TopPair.isIso_homologyMap_cubicalChainComplexMap_iff`).
 * `TopPair.singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff`: the singular class of a
   cubical cycle of `X` vanishes in `Hₙ(X, S)` exactly when the cycle is a boundary modulo the
   chains supported in `S`.
@@ -655,6 +657,49 @@ theorem IsCubicalRepresentative.eq_zero_iff {c : ((normalizedCubicalChainComplex
     exact ((P.cubicalChainComplex k).moduleCat_homologyπ_eq_zero_iff (m := n + 1) (by simp)
       _).2 ⟨_, rfl⟩
 
+/-- **A representative of the zero class is a relative boundary**, for normalized cubical chains:
+a chain `c` represents the zero class exactly when `c - ∂a` is a chain of the subspace for some
+chain `a` of the ambient space. -/
+theorem IsCubicalRepresentative.eq_zero_iff_exists_map_eq {c : NormalizedCubicalChain P.fst k n}
+    {μ : (P.cubicalChainComplex k).homology n} (h : P.IsCubicalRepresentative k c μ) :
+    μ = 0 ↔ ∃ (a : NormalizedCubicalChain P.fst k (n + 1)) (b : NormalizedCubicalChain P.snd k n),
+      NormalizedCubicalChain.map k P.map.hom n b =
+        c - NormalizedCubicalChain.boundary P.fst k n a := by
+  rw [h.eq_zero_iff]
+  refine exists_congr fun a ↦ exists_congr fun b ↦ ?_
+  -- The two sides agree under the identification of the terms of the chain complex with
+  -- normalized cubical chains.
+  exact ⟨fun hb ↦ (normalizedCubicalChainComplex_map_f_apply ..).symm.trans
+      (hb.trans (congrArg (c - ·) (normalizedCubicalChainComplex_obj_d_apply ..))),
+    fun hb ↦ (normalizedCubicalChainComplex_map_f_apply ..).trans
+      (hb.trans (congrArg (c - ·) (normalizedCubicalChainComplex_obj_d_apply ..).symm))⟩
+
+/-- **Relative cycles represent relative classes**, for normalized cubical chains: a chain whose
+boundary is a chain of the subspace represents a class of the relative homology. -/
+theorem exists_isCubicalRepresentative_of_map_eq_boundary
+    (c : NormalizedCubicalChain P.fst k (n + 1)) (a : NormalizedCubicalChain P.snd k n)
+    (ha : NormalizedCubicalChain.map k P.map.hom n a =
+      NormalizedCubicalChain.boundary P.fst k n c) :
+    ∃ μ, P.IsCubicalRepresentative k c μ :=
+  -- The degree `n + 1 - 1` of the boundary is `n` by definition.
+  exists_isCubicalRepresentative_of_d_mem c
+    ⟨a, (normalizedCubicalChainComplex_map_f_apply ..).trans
+      (ha.trans (normalizedCubicalChainComplex_obj_d_apply ..).symm)⟩
+
+/-- The boundary of a chain representing a relative class is a chain of the subspace. -/
+theorem IsCubicalRepresentative.exists_map_eq_boundary
+    {c : NormalizedCubicalChain P.fst k (n + 1)} {μ : (P.cubicalChainComplex k).homology (n + 1)}
+    (h : P.IsCubicalRepresentative k c μ) :
+    ∃ a, NormalizedCubicalChain.map k P.map.hom n a =
+      NormalizedCubicalChain.boundary P.fst k n c := by
+  obtain ⟨r, hr, -⟩ := (isCubicalRepresentative_iff c μ).1 h
+  have hd := ConcreteCategory.congr_hom ((P.cubicalChainComplex k).iCycles_d (n + 1) n) r
+  simp only [ConcreteCategory.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at hd
+  obtain ⟨a, ha⟩ := (HomologicalComplex.cokernel_d_π_f_apply_eq_zero_iff
+    ((normalizedCubicalChainComplex k).map P.map) (n + 1) n c).1 ((congrArg _ hr).trans hd)
+  exact ⟨a, (normalizedCubicalChainComplex_map_f_apply ..).symm.trans
+    (ha.trans (normalizedCubicalChainComplex_obj_d_apply ..))⟩
+
 /-- **Relative cycles bound when the relative homology vanishes**: if `Hₙ(X, A) = 0`, every
 `n`-chain of `X` whose boundary is a chain of `A` is the boundary of a chain of `X` up to a chain of
 `A`. -/
@@ -795,8 +840,8 @@ theorem cubicalChainOfCube_map_comp_eq_zero {P : TopPair.{u}} {m : ℕ} (c : Sin
 theorem d_cubicalChainOfCube_eq_sum {P : TopPair.{u}} {m : ℕ} (c : SingularCube P.fst (m + 1)) :
     (P.cubicalChainComplex k).d (m + 1) m (cubicalChainOfCube k c) =
       ∑ i : Fin (m + 1), (-1 : k) ^ (i : ℕ) •
-        (cubicalChainOfCube k (SingularCube.face i 0 c) -
-          cubicalChainOfCube k (SingularCube.face i 1 c)) := by
+        (cubicalChainOfCube k (SingularCube.face i 1 c) -
+          cubicalChainOfCube k (SingularCube.face i 0 c)) := by
   rw [cubicalChainOfCube_def, HomologicalComplex.Hom.comm_apply]
   simp only [cubicalChainOfCube_def, ← map_sub, ← map_smul, ← map_sum]
   congr 1
@@ -923,26 +968,26 @@ theorem face_mem_range_map {m : ℕ} {c : SingularCube P.fst (m + 1)}
 
 /-- The **boundary of a relative cube**, read in the subspace. A singular cube `c` of `X` sending
 the boundary of the cube into `A` has its faces in `A`, and this is the signed sum
-`∑ᵢ (-1)ⁱ (cᵢ⁰ - cᵢ¹)` of these faces as a normalized cubical chain of `A`. Its image in `X` is
+`∑ᵢ (-1)ⁱ (cᵢ¹ - cᵢ⁰)` of these faces as a normalized cubical chain of `A`. Its image in `X` is
 the boundary of `c` (`TopPair.map_cubicalBoundaryChainOfCube`). -/
 def cubicalBoundaryChainOfCube {m : ℕ} (c : SingularCube P.fst (m + 1))
     (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map)) :
     NormalizedCubicalChain P.snd k m :=
   ∑ i : Fin (m + 1), (-1 : k) ^ (i : ℕ) •
     (NormalizedCubicalChain.ofCube P.snd k
-        (P.liftSnd (SingularCube.face i 0 c) (face_mem_range_map hc i (.inl rfl))) -
+        (P.liftSnd (SingularCube.face i 1 c) (face_mem_range_map hc i (.inr rfl))) -
       NormalizedCubicalChain.ofCube P.snd k
-        (P.liftSnd (SingularCube.face i 1 c) (face_mem_range_map hc i (.inr rfl))))
+        (P.liftSnd (SingularCube.face i 0 c) (face_mem_range_map hc i (.inl rfl))))
 
-/-- The boundary of a relative cube is the signed sum `∑ᵢ (-1)ⁱ (cᵢ⁰ - cᵢ¹)` of its faces, lifted
+/-- The boundary of a relative cube is the signed sum `∑ᵢ (-1)ⁱ (cᵢ¹ - cᵢ⁰)` of its faces, lifted
 to the subspace. -/
 theorem cubicalBoundaryChainOfCube_def {m : ℕ} (c : SingularCube P.fst (m + 1))
     (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map)) :
     cubicalBoundaryChainOfCube k c hc =
       ∑ i : Fin (m + 1), (-1 : k) ^ (i : ℕ) •
-        (NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 0 c) fun x ↦ by
+        (NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 1 c) fun x ↦ by
             rw [SingularCube.face_apply]; exact hc ⟨i, by simp⟩) -
-          NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 1 c) fun x ↦ by
+          NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 0 c) fun x ↦ by
             rw [SingularCube.face_apply]; exact hc ⟨i, by simp⟩)) :=
   (rfl)
 
@@ -1229,6 +1274,13 @@ theorem homologyMap_cubicalChainComplexMap_eq {P P' : TopPair.{u}} (f : P ⟶ P'
         (singularCubicalHomologyIso k P' n).hom := by
   rw [Iso.eq_inv_comp, singularCubicalHomologyIso_hom_naturality]
 
+/-- A map of pairs induces an isomorphism on relative cubical homology exactly when it induces one
+on relative singular homology. -/
+theorem isIso_homologyMap_cubicalChainComplexMap_iff {P P' : TopPair.{u}} (f : P ⟶ P') (n : ℕ) :
+    IsIso (HomologicalComplex.homologyMap (cubicalChainComplexMap k f) n) ↔
+      IsIso (P.singularHomologyMap f (ModuleCat.of k k) n) := by
+  rw [homologyMap_cubicalChainComplexMap_eq, isIso_comp_left_iff, isIso_comp_right_iff]
+
 /-- The inverse comparison isomorphisms of absolute and relative homology commute with the maps
 from absolute to relative homology: an absolute cubical class, read in relative cubical homology
 and then in relative singular homology, is its image in absolute singular homology read in
@@ -1280,7 +1332,7 @@ theorem singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff {X : Type 
   set c := (((normalizedCubicalChainComplex k).obj (TopCat.of X)).iCycles n).hom z
   -- The cycle `z` represents a relative class `μ`, the image of its absolute class.
   have hc : ((normalizedCubicalChainComplex k).obj P.fst).d n (n - 1) c = 0 :=
-    HomologicalComplex.iCycles_d_apply _ _ _ _
+    HomologicalComplex.moduleCat_d_iCycles_apply _ _ _ _
   obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_d_mem (P := P) c (hc ▸ zero_mem _)
   have hzμ : (HomologicalComplex.homologyMap
         (cokernel.π ((normalizedCubicalChainComplex k).map P.map)) n).hom

@@ -65,6 +65,8 @@ biprincipal, the identity Morita equivalence of `Γ`.
   the action is principal exactly when the principal action map is a diffeomorphism.
 * `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: the arrow carrying one smooth family
   of points to another depends smoothly on the parameter.
+* `TauCeti.IsPrincipalLieGroupoidAction.isOpenQuotientMap`: the base map of a smooth principal
+  action is an open quotient map.
 * `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalLeft`,
   `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalRight`: the unit bibundle is
   biprincipal.
@@ -147,6 +149,13 @@ theorem contMDiff_div_comp {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpac
     (((hP.isSubmersion.isSmoothEmbedding_coe_fiberPairs (by simp)).of_le hn).contMDiff_iff_comp).2
       (hx.prodMk hx')
   exact (hP.contMDiff_div.of_le hn).comp hz
+
+omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [TopologicalSpace C]
+  [IsManifold J ∞ (Quiver.Total C)] in
+/-- **The base map of a smooth principal action is an open quotient map**, being a surjective
+submersion from a boundaryless manifold. -/
+theorem isOpenQuotientMap : IsOpenQuotientMap a :=
+  ⟨hP.surjective, hP.isSubmersion.contMDiff.continuous, hP.isSubmersion.isOpenMap⟩
 
 variable [IsLieGroupoidAction I J K p]
 

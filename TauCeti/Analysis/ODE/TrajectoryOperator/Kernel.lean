@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.ODE.TrajectoryOperator
+public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Support
@@ -70,6 +71,8 @@ difference of dimensions of spaces of square-integrable solutions is
   supported `C¹` path is the value of an element of the weak-derivative graph over `Lᵖ(ℝ, F)`.
 * `TauCeti.WeakDerivStep.kerTrajectoryOperatorEquiv`: the kernel of `D_A` on `W^{1,2}(ℝ, F)` is
   linearly equivalent to `TauCeti.squareIntegrableSolutions A`.
+  It evaluates at time `0` the continuous representative vanishing at infinity
+  (`TauCeti.WeakDerivStep.kerTrajectoryOperatorEquiv_apply_eq_toZeroAtInfty`).
 * `TauCeti.WeakDerivStep.finrank_ker_trajectoryOperator`: the kernel of `D_A` on
   `W^{1,2}(ℝ, F)` has the dimension of `TauCeti.squareIntegrableSolutions A`.
 * `TauCeti.WeakDerivStep.finrank_ker_trajectoryOperator_neg_comp_neg`: the kernels of `D_A` and
@@ -591,6 +594,17 @@ theorem kerTrajectoryOperatorEquiv_apply (hA : Continuous A)
     (kerTrajectoryOperatorEquiv hA AL hAL u : F) = v 0 := by
   rw [kerTrajectoryOperatorEquiv, LinearEquiv.ofBijective_apply, LinearMap.codRestrict_apply,
     kerEval_apply, kerSolution_eq hA hAL u hv huv]
+
+/-- The equivalence `kerTrajectoryOperatorEquiv` evaluates at time `0` the continuous
+representative vanishing at infinity `TauCeti.WeakDerivStep.toZeroAtInfty` of a kernel element. -/
+theorem kerTrajectoryOperatorEquiv_apply_eq_toZeroAtInfty (hA : Continuous A)
+    (AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A)
+    (u : (trajectoryOperator (p := 2) AL).ker) :
+    (kerTrajectoryOperatorEquiv hA AL hAL u : F) =
+      toZeroAtInfty (F := F) ENNReal.ofNat_ne_top u.val 0 :=
+  kerTrajectoryOperatorEquiv_apply hA AL hAL u (toZeroAtInfty _ u.val).continuous
+    (ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty _ u.val))
 
 /-- The kernel of `D_A u = u' + A u` on `W^{1,2}(ℝ, F)` has the dimension of the space of
 square-integrable solutions of `v' + A v = 0`. -/

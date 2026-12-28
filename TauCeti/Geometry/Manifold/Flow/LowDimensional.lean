@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.RestPoint
 public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Closed orbits of vector fields in dimensions zero and one
@@ -79,14 +80,18 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-! ### Dimension zero -/
 
+omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
 /-- **In dimension zero every trajectory is constant.** On a manifold modelled on a space of
 dimension `0`, every vector field vanishes, so every time-`t` map of its flow fixes every point.
 In particular there is no nonstationary closed orbit. -/
-theorem flowOf_eq_self_of_finrank_eq_zero (hE : finrank ℝ E = 0)
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) (p : M) :
-    flowOf v t p = p :=
-  haveI : Subsingleton E := finrank_zero_iff.1 hE
-  flowOf_eq_self_of_eq_zero hv (Subsingleton.elim (α := E) _ _) t
+theorem flowOf_eq_self_of_finrank_eq_zero (hE : finrank ℝ E = 0) (t : ℝ) (p : M) :
+    flowOf v t p = p := by
+  have : Subsingleton E := finrank_zero_iff.1 hE
+  have : IsManifold I 1 M :=
+    isManifold_of_contDiffOn _ _ _ fun _ _ _ _ ↦ contDiffOn_of_subsingleton
+  have hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p :=
+    Bundle.contMDiffAt_section_of_subsingleton (TangentSpace I)
+  exact hv.flowOf_eq_self_of_eq_zero (Subsingleton.elim (α := TangentSpace I p) _ _) t
 
 /-! ### Dimension one -/
 

@@ -59,11 +59,11 @@ components of `Jᶜ`.
 * `TauCeti.IsJordanCurve.connectedComponentIn_eq_filledHull_sdiff_or_compl` — every complementary
   component of a Jordan curve is its inside or its outside. The outside is connected for any
   bounded set, by `TauCeti.isConnected_compl_filledHull`.
-* `TauCeti.IsJordanCurve.eq_filledHull_sdiff_of_isOpen_of_isBounded` and
-  `TauCeti.IsJordanCurve.isConnected_of_isOpen_of_isBounded` — a bounded open set whose frontier
-  is a Jordan curve is the inside of the curve, hence connected.
-* `TauCeti.IsJordanCurve.natCard_connectedComponents_compl_eq_two` — **the Jordan curve theorem**:
-  the complement of a Jordan curve in the plane has exactly two connected components.
+* `TauCeti.IsJordanCurve.eq_filledHull_sdiff_of_isOpen_of_isBounded`,
+  `TauCeti.IsJordanCurve.isConnected_of_isOpen_of_isBounded` and
+  `TauCeti.IsJordanCurve.interior_closure_eq_of_isOpen_of_isBounded` — a bounded open set whose
+  frontier is a Jordan curve is the inside of the curve, hence connected and the interior of its
+  closure.
 * `TauCeti.IsJordanCurve.closure_filledHull_sdiff_biUnion` and
   `TauCeti.IsJordanCurve.frontier_filledHull_sdiff_biUnion` — closure and frontier of a finitely
   connected Jordan region `(filledHull C₀ \ C₀) \ ⋃ i ∈ s, filledHull (C i)`.
@@ -272,31 +272,12 @@ theorem IsJordanCurve.isConnected_of_isOpen_of_isBounded {U : Set ℂ}
   rw [hUJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hUo hUb]
   exact hUJ.isConnected_filledHull_sdiff
 
-/-- **The Jordan curve theorem.** The complement of a Jordan curve in the plane has exactly two
-connected components: by `TauCeti.IsJordanCurve.connectedComponentIn_eq_filledHull_sdiff_or_compl`
-they are its inside `filledHull C \ C` and its unbounded outside `(filledHull C)ᶜ`. -/
-theorem IsJordanCurve.natCard_connectedComponents_compl_eq_two {C : Set ℂ}
-    (hC : IsJordanCurve C) : Nat.card (ConnectedComponents ↥Cᶜ) = 2 := by
-  have hrank : (1 : Cardinal) < Module.rank ℝ ℂ := by
-    rw [Complex.rank_real_complex]
-    exact Cardinal.one_lt_two
-  obtain ⟨x, hx⟩ := hC.nonempty_filledHull_sdiff
-  -- the filled hull of the compact curve is bounded, so some point lies outside it
-  obtain ⟨w, hw⟩ := nonempty_compl_filledHull hC.isCompact.isBounded
-  have hwC : w ∉ C := fun h => hw (subset_filledHull h)
-  rw [Nat.card_eq_two_iff]
-  refine ⟨ConnectedComponents.mk ⟨x, hx.2⟩, ConnectedComponents.mk ⟨w, hwC⟩, fun h => hw ?_,
-    eq_univ_of_forall fun c => ?_⟩
-  · rw [mem_filledHull_iff,
-      ← (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hx.2 hwC).mp h]
-    exact mem_filledHull_iff.mp hx.1
-  · obtain ⟨⟨z, hz⟩, rfl⟩ := ConnectedComponents.surjective_coe c
-    rw [mem_insert_iff, mem_singleton_iff,
-      ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz hx.2,
-      ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz hwC]
-    rw [← hC.filledHull_sdiff_eq_connectedComponentIn hx,
-      ← compl_filledHull_eq_connectedComponentIn hrank hC.isCompact.isBounded hw]
-    exact hC.connectedComponentIn_eq_filledHull_sdiff_or_compl hz
+/-- A bounded open set whose frontier is a Jordan curve is the interior of its closure. -/
+theorem IsJordanCurve.interior_closure_eq_of_isOpen_of_isBounded {U : Set ℂ}
+    (hUJ : IsJordanCurve (frontier U)) (hUo : IsOpen U) (hUb : IsBounded U) :
+    interior (closure U) = U := by
+  rw [hUJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hUo hUb, hUJ.closure_filledHull_sdiff,
+    hUJ.interior_filledHull]
 
 /-! ### Finitely connected Jordan regions -/
 

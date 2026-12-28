@@ -180,7 +180,7 @@ theorem isPerfectMorse_momentFunction (hw : Injective w) (k : Type) [DivisionRin
   refine (isMorse_momentFunction hw).isPerfectMorse_of_forall_ne_add_one fun x hx y hy ↦ ?_
   rw [manifoldMorseIndex_momentFunction hx, manifoldMorseIndex_momentFunction hy]
   rw [criticalPoints_momentFunction_eq_preimage] at hx hy
-  exact manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one hw _ hx _ hy
+  exact manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one _ hx _ hy
 
 variable (n) in
 /-- **The total Betti number of `CPⁿ`.** With coefficients in any division ring, the Betti numbers

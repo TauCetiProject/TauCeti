@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Complex.Circle.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus

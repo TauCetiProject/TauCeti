@@ -201,6 +201,12 @@ theorem traceFamily_def :
     traceFamily R P M = ⨆ j, trace R (P j) M := by
   rfl
 
+/-- The trace of a family in its own trace is the whole trace submodule. -/
+@[simp]
+theorem traceFamily_traceFamily : traceFamily R P (traceFamily R P M) = ⊤ := by
+  rw [traceFamily_def R P M, ← trace_directSum_left]
+  rw [traceFamily_def, ← trace_directSum_left, trace_trace]
+
 /-- Each individual trace lies in the trace of the family. -/
 theorem trace_le_traceFamily (j : ι) :
     trace R (P j) M ≤ traceFamily R P M :=

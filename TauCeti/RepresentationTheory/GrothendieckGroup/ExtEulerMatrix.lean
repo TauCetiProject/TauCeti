@@ -124,8 +124,8 @@ theorem cartanMatrix_transpose_mul_extEulerMatrix_eq_diagonal
       Φ (finiteModulesExactK0Equiv A (cartanMap A (ExactK0.of (P i))))
         (ExactK0.of (S j)) := by
     rw [cartanMap_of_eq_sum P S hSnoniso hSexhaustive i]
-    simp only [map_sum, AddMonoidHom.finsetSum_apply, Matrix.mul_apply,
-      Matrix.transpose_apply, cartanMatrix_apply, map_zsmul, AddMonoidHom.zsmul_apply,
+    simp only [map_sum, sum_apply, Matrix.mul_apply,
+      Matrix.transpose_apply, cartanMatrix_apply, map_zsmul, smul_apply,
       smul_eq_mul, finiteModulesExactK0Equiv_of, hΦ]
     refine Finset.sum_congr rfl fun x _ ↦ congrArg _ ?_
     exact extEulerMatrix_of_of (h := hadm) (X := S x) (Y := S j)

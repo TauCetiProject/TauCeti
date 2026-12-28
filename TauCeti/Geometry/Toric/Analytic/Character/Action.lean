@@ -99,7 +99,7 @@ monomial. -/
 @[simp]
 theorem smul_apply_single (t : AddChar S ℂˣ) (x : AffineSemigroupComplexPoint S) (s : S) :
     (t • x) (MonoidAlgebra.single (ofAdd s) 1) = t s * x (MonoidAlgebra.single (ofAdd s) 1) := by
-  rw [smul_def, MonoidAlgebra.lift_single, one_smul, MonoidHom.mul_apply, MonoidHom.comp_apply,
+  rw [smul_def, MonoidAlgebra.lift_single, one_smul, mul_apply, MonoidHom.comp_apply,
     Units.coeHom_apply, AddChar.toMonoidHom_apply, toAdd_ofAdd, MonoidAlgebra.lift_symm_apply]
 
 /-- The invertible characters of `S` act on the complex points of `S`. -/

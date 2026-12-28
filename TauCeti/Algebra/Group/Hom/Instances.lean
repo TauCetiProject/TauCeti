@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Equiv.Basic
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Hom.Instances
 public import TauCeti.Algebra.Group.Hom.Lift
 import Mathlib.Algebra.Group.Pi.Torsion
@@ -120,7 +121,7 @@ theorem forall_eq_zero_and_exists_eq_of_bijective_of_addEquiv {X Y X₀ Y₀ Z :
   refine ⟨fun y hy => ?_, fun ψ => ?_⟩
   · have hα0 : α (eY.symm y) = α 0 := by
       ext x
-      rw [← h, eY.apply_symm_apply, map_zero, AddMonoidHom.zero_apply]
+      rw [← h, eY.apply_symm_apply, map_zero, zero_apply]
       exact hy _
     rw [← eY.apply_symm_apply y, hα.1 hα0, map_zero]
   · obtain ⟨y, hy⟩ := hα.2 (ψ.comp eX.toAddMonoidHom)
@@ -153,14 +154,29 @@ each element and its inverse. -/
 takes the same value at each element and its negative. -/]
 theorem MonoidHom.inv_eq_self_iff_forall_apply_inv_eq {G H : Type*} [Group G] [CommGroup H]
     (f : G →* H) : f⁻¹ = f ↔ ∀ x, f x⁻¹ = f x := by
-  simp only [MonoidHom.ext_iff, MonoidHom.inv_apply, map_inv]
+  simp only [MonoidHom.ext_iff, inv_apply, map_inv]
+
+/-- When every group element is a square, only the trivial homomorphism is invariant
+under inversion. -/
+@[to_additive /-- When every additive group element is a double, only the zero homomorphism
+is invariant under negation. -/]
+theorem MonoidHom.forall_apply_inv_eq_iff_eq_one {G M : Type*} [Group G] [MulOneClass M]
+    (hG : ∀ g : G, IsSquare g) (f : G →* M) : (∀ g, f g⁻¹ = f g) ↔ f = 1 := by
+  constructor
+  · intro h
+    ext g
+    obtain ⟨x, rfl⟩ := hG g
+    rw [map_mul, one_apply]
+    exact (congrArg (· * f x) (h x).symm).trans (by rw [← map_mul, inv_mul_cancel, map_one])
+  · rintro rfl g
+    rfl
 
 /-- Homomorphisms into a torsion-free commutative monoid form a torsion-free monoid. -/
 @[to_additive /-- Homomorphisms into a torsion-free commutative additive monoid form a torsion-free
 additive monoid. -/]
 instance MonoidHom.instIsMulTorsionFree {M N : Type*} [MulOneClass M] [CommMonoid N]
     [IsMulTorsionFree N] : IsMulTorsionFree (M →* N) :=
-  DFunLike.coe_injective.isMulTorsionFree (MonoidHom.coeFn M N)
+  DFunLike.coe_injective.isMulTorsionFree (FunLike.coeMonoidHom (M →* N))
 
 namespace AddMonoidHom
 

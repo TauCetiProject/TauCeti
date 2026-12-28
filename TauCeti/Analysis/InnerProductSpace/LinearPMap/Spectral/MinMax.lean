@@ -46,6 +46,12 @@ Witten's analytic proof of the Morse inequalities.
   `N` and those with eigenvalue at most `Λ ≥ ε` one of dimension at most `N`, then there are exactly
   `N` eigenvalues at most `ε` and none in `(ε, Λ]`
   (`IsFormalAdjoint.finrank_pointSpectralSubspace_Iic_eq_and_Ioc_eq_bot_of_hilbertBasis`).
+* **Distance below a gap.** If moreover the eigenvalues are nonnegative and none lies in
+  `(ε, Λ]`, then a vector `u` of the domain and its orthogonal projection `Π u` onto the
+  point-spectral subspace selected by `Set.Iic ε` satisfy `Λ ‖u - Π u‖² ≤ re ⟪A u, u⟫`, so for
+  `Λ > 0` the vector `u` is within `(re ⟪A u, u⟫ / Λ) ^ (1 / 2)` of `Π u`
+  (`IsFormalAdjoint.mul_norm_sub_starProjection_sq_le_re_inner_of_hilbertBasis`). Applied to a
+  quasimode, whose quadratic form is small, this places it near the eigenvectors below the gap.
 
 ## References
 
@@ -218,5 +224,39 @@ theorem IsFormalAdjoint.finrank_pointSpectralSubspace_Iic_eq_and_Ioc_eq_bot_of_h
       exact not_le.2 hk.1 hk'
   rw [hA.pointSpectralSubspace_eq_span_image_of_hilbertBasis b hb (hempty ▸ Set.finite_empty),
     hempty, Set.image_empty, Submodule.span_empty]
+
+/-! ### Distance to the point-spectral subspace below a gap -/
+
+/-- **Distance to the eigenvectors below a spectral gap.** Let `A` be symmetric with a Hilbert
+basis `b` of eigenvectors, `A (b k) = λ k • b k` with `λ k ≥ 0`, and suppose that `A` has no
+eigenvalue in `(ε, Λ]`. Let `Π` be the orthogonal projection onto the point-spectral subspace
+selected by `Set.Iic ε`, spanned by the eigenvectors with eigenvalue at most `ε`. Then every `u`
+in the domain satisfies `Λ ‖u - Π u‖² ≤ re ⟪A u, u⟫`: a vector whose quadratic form is small
+compared with `Λ ‖u‖²` is close to these eigenvectors. -/
+theorem IsFormalAdjoint.mul_norm_sub_starProjection_sq_le_re_inner_of_hilbertBasis
+    (hA : A.IsFormalAdjoint A)
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) (hlam : ∀ k, 0 ≤ lam k)
+    {ε Λ : ℝ} (hgap : A.pointSpectralSubspace (Set.Ioc ε Λ) = ⊥)
+    [(A.pointSpectralSubspace (Set.Iic ε)).HasOrthogonalProjection] (u : A.domain) :
+    Λ * ‖(u : E) - (A.pointSpectralSubspace (Set.Iic ε)).starProjection u‖ ^ 2 ≤
+      re ⟪A u, (u : E)⟫_𝕜 := by
+  set V := A.pointSpectralSubspace (Set.Iic ε)
+  have hw : (u : E) - V.starProjection u ∈ Vᗮ := V.sub_starProjection_mem_orthogonal u
+  -- Compare the Parseval sums of `Λ ‖u - Π u‖²` and `re ⟪A u, u⟫` coordinate by coordinate.
+  refine hasSum_le (fun k ↦ ?_) ((b.hasSum_norm_inner_sq _).mul_left Λ)
+    (hA.hasSum_re_inner_of_hilbertBasis b hb u)
+  rcases le_or_gt (lam k) ε with hk | hk
+  · -- Below `ε`, `b k` lies in `V` and `u - Π u` is orthogonal to it.
+    rw [V.inner_right_of_mem_orthogonal (mem_pointSpectralSubspace_of_hilbertBasis b hb hk) hw]
+    simpa using mul_nonneg (hlam k) (sq_nonneg ‖⟪b k, (u : E)⟫_𝕜‖)
+  -- Above `ε`, `b k` is orthogonal to `V`, and the gap puts `λ k` above `Λ`.
+  have hΛ : Λ ≤ lam k := by
+    by_contra! h
+    have hmem := mem_pointSpectralSubspace_of_hilbertBasis b hb (Ω := Set.Ioc ε Λ) ⟨hk, h.le⟩
+    rw [hgap, Submodule.mem_bot] at hmem
+    exact b.orthonormal.ne_zero k hmem
+  rw [inner_sub_right, hA.inner_eq_zero_of_mem_pointSpectralSubspace_of_hilbertBasis b hb
+    (V.starProjection_apply_mem u) (Set.notMem_Iic.2 hk), sub_zero]
+  exact mul_le_mul_of_nonneg_right hΛ (sq_nonneg _)
 
 end LinearPMap

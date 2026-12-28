@@ -39,6 +39,14 @@ to `P.betaStart` is cut into arcs through `Sum.inr 1` and then `Sum.inr 0`
 `TauCeti.HeegaardRegionSystem.leftFingerMove_betaNext_inr_one`,
 `TauCeti.HeegaardRegionSystem.leftFingerMove_betaNext_inr_zero`).
 
+**Generators.** Reversing the `β`-curves back does not change the curve labels of the intersection
+points, so the generators of the new diagram are those of the finger move of the reversed diagram
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveGeneratorEquiv`), joined by the same domains
+(`TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv`) with
+the same Maslov indices
+(`TauCeti.HeegaardRegionSystem.maslovIndex_leftFingerMove_leftFingerMoveGeneratorEquiv`). This is
+how results about the finger move of the reversed diagram are read in the new diagram.
+
 **Domains.** Since reversing the `β`-curves changes neither the domains between generators, nor the
 periodic domains, nor the Maslov indices, the transport of domains of the finger move of the
 reversed diagram, `H.reverseBeta.fingerMoveDomain P`, has all the properties of the transport of
@@ -88,6 +96,8 @@ reflects lying in the same `ε`-class
 
 * `TauCeti.HeegaardRegionSystem.leftFingerMove`: the finger move across a `β`-arc having the
   region of the finger to its left.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveGeneratorEquiv`: the generators of the new diagram
+  are those of the finger move of the reversed diagram.
 * `TauCeti.HeegaardRegionSystem.leftFingerMoveGenerator`: an old generator in the new diagram.
 * `TauCeti.HeegaardRegionSystem.leftFingerMovePeriodicDomainsEquiv`: the periodic domains of the
   two diagrams are identified by transport.
@@ -292,11 +302,44 @@ theorem leftFingerMove_betaNext_inl_of_ne {q : Point} (hq : q ≠ H.betaNext.sym
 
 /-! ### Generators -/
 
+/-- **The generators of the new diagram** are those of the finger move of the reversed diagram:
+reversing the `β`-curves back does not change the curve labels of the intersection points. -/
+def leftFingerMoveGeneratorEquiv :
+    (H.reverseBeta.fingerMove hP).Generator ≃ (H.leftFingerMove hP).Generator :=
+  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv
+
+@[simp]
+theorem leftFingerMoveGeneratorEquiv_fst (y : (H.reverseBeta.fingerMove hP).Generator) :
+    (H.leftFingerMoveGeneratorEquiv hP y).1 = y.1 :=
+  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv_fst y
+
+@[simp]
+theorem coe_leftFingerMoveGeneratorEquiv_snd_apply (y : (H.reverseBeta.fingerMove hP).Generator)
+    (i : Fin n) : ((H.leftFingerMoveGeneratorEquiv hP y).2 i : Point ⊕ Fin 2) = y.2 i :=
+  (H.reverseBeta.fingerMove hP).coe_reverseBetaGeneratorEquiv_snd_apply y i
+
+@[simp]
+theorem leftFingerMoveGeneratorEquiv_symm_fst (y : (H.leftFingerMove hP).Generator) :
+    ((H.leftFingerMoveGeneratorEquiv hP).symm y).1 = y.1 :=
+  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv_symm_fst y
+
+@[simp]
+theorem coe_leftFingerMoveGeneratorEquiv_symm_snd_apply (y : (H.leftFingerMove hP).Generator)
+    (i : Fin n) : (((H.leftFingerMoveGeneratorEquiv hP).symm y).2 i : Point ⊕ Fin 2) = y.2 i :=
+  (H.reverseBeta.fingerMove hP).coe_reverseBetaGeneratorEquiv_symm_snd_apply y i
+
 /-- A generator of the original diagram is a generator of the diagram after the move, using neither
 of the new points. -/
 def leftFingerMoveGenerator (x : H.Generator) : (H.leftFingerMove hP).Generator :=
-  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv
+  H.leftFingerMoveGeneratorEquiv hP
     (H.reverseBeta.fingerMoveGenerator hP (H.reverseBetaGeneratorEquiv x))
+
+/-- An old generator of the finger move of the reversed diagram is an old generator of the new
+diagram. -/
+theorem leftFingerMoveGeneratorEquiv_fingerMoveGenerator (x : H.reverseBeta.Generator) :
+    H.leftFingerMoveGeneratorEquiv hP (H.reverseBeta.fingerMoveGenerator hP x) =
+      H.leftFingerMoveGenerator hP (H.reverseBetaGeneratorEquiv.symm x) := by
+  rw [leftFingerMoveGenerator, Equiv.apply_symm_apply]
 
 @[simp]
 theorem leftFingerMoveGenerator_fst (x : H.Generator) :
@@ -311,7 +354,7 @@ theorem leftFingerMoveGenerator_val (x : H.Generator) (i : Fin n) :
   simp [leftFingerMoveGenerator]
 
 theorem leftFingerMoveGenerator_injective : Function.Injective (H.leftFingerMoveGenerator hP) :=
-  ((H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv.injective.comp
+  ((H.leftFingerMoveGeneratorEquiv hP).injective.comp
     (H.reverseBeta.fingerMoveGenerator_injective hP)).comp H.reverseBetaGeneratorEquiv.injective
 
 /-- Two old generators agree in the new diagram exactly when they agree. -/
@@ -331,6 +374,15 @@ theorem generatorChain_leftFingerMoveGenerator (x : H.Generator) :
       rw [generatorChain_reverseBetaGeneratorEquiv]
 
 /-! ### Domains and periodic domains -/
+
+variable {hP} {x y : (H.reverseBeta.fingerMove hP).Generator} in
+/-- A domain connects two generators in the new diagram exactly when it connects them in the finger
+move of the reversed diagram. -/
+theorem isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv {D : Region ⊕ Fin 2 → ℤ} :
+    (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveGeneratorEquiv hP x)
+        (H.leftFingerMoveGeneratorEquiv hP y) D ↔
+      (H.reverseBeta.fingerMove hP).IsDomainBetween x y D :=
+  isDomainBetween_reverseBeta _
 
 variable {hP} {x y : H.Generator} in
 /-- A transported domain connects the old generators `x` and `y` in the new diagram exactly when
@@ -413,6 +465,12 @@ theorem coe_leftFingerMovePeriodicDomainsEquiv_symm_apply
     ((H.leftFingerMovePeriodicDomainsEquiv hP).symm Q : Region → ℤ) =
       (Q : Region ⊕ Fin 2 → ℤ) ∘ Sum.inl := by
   simp [leftFingerMovePeriodicDomainsEquiv]
+
+/-- The new diagram is weakly admissible exactly when the finger move of the reversed diagram
+is. -/
+theorem weaklyAdmissible_leftFingerMove_iff :
+    (H.leftFingerMove hP).WeaklyAdmissible ↔ (H.reverseBeta.fingerMove hP).WeaklyAdmissible :=
+  weaklyAdmissible_reverseBeta _
 
 /-- The move preserves weak admissibility: a nonnegative periodic domain of the new diagram
 restricts to a nonnegative periodic domain of the old one. -/
@@ -523,6 +581,15 @@ theorem fingerMoveEuler_reverseBeta (P : FingerPath Point) :
   · fin_cases k <;> simp
 
 variable [Fintype Point] [Fintype Region]
+
+/-- The Maslov indices of the new diagram are those of the finger move of the reversed diagram. -/
+@[simp]
+theorem maslovIndex_leftFingerMove_leftFingerMoveGeneratorEquiv (χ' : Region ⊕ Fin 2 → ℤ)
+    (x y : (H.reverseBeta.fingerMove hP).Generator) :
+    (H.leftFingerMove hP).maslovIndex χ' (H.leftFingerMoveGeneratorEquiv hP x)
+        (H.leftFingerMoveGeneratorEquiv hP y) =
+      (H.reverseBeta.fingerMove hP).maslovIndex χ' x y :=
+  (H.reverseBeta.fingerMove hP).maslovIndex_reverseBeta χ' x y
 
 /-- **The Maslov index is unchanged by the move**: a transported domain between old generators has
 the Maslov index of the original domain, for the Euler characteristics of the new regions given by

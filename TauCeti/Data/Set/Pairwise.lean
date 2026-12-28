@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Pairwise.Basic
+import TauCeti.Order.Antichain
 
 /-!
 # Pairwise relations on images of sets, and pairwise disjoint sequences
@@ -19,6 +21,11 @@ public import Mathlib.Data.Set.Pairwise.Basic
 * `Set.exists_pairwise_disjoint_of_forall_exists_diff`: if every set with a property `P` contains
   a piece with a property `Q` whose removal keeps `P`, removing pieces one at a time gives a
   sequence of pairwise disjoint sets with `Q`.
+* `Set.PairwiseDisjoint.bijOn`: choosing in each of a family of pairwise disjoint sets the only
+  point of `A` it contains gives a bijection onto `A`, when the family covers `A`.
+* `Set.PairwiseDisjoint.subset_of_forall_exists_le`: a family of pairwise disjoint nonempty sets is
+  contained in every family with the property that each member of either family lies in a member of
+  the other. So two such families are equal.
 -/
 
 public section
@@ -55,6 +62,27 @@ theorem exists_pairwise_disjoint_of_forall_exists_diff {P Q : Set α → Prop} {
   have hx : x ∈ (U (m + 1)).val := hU (Nat.succ_le_of_lt hmn) (hSv _ _ hxn)
   rw [hsucc] at hx
   exact hx.2 hxm
+
+/-- A set `s` of pairwise disjoint elements other than `⊥`, such as the parts of a partition, is
+contained in every set `t` with the property that each element of either set lies below an element
+of the other. See `IsAntichain.subset_of_forall_exists_le` for antichains. -/
+theorem PairwiseDisjoint.subset_of_forall_exists_le {α : Type*} [PartialOrder α] [OrderBot α]
+    {s t : Set α} (hs : s.PairwiseDisjoint id) (hbot : ⊥ ∉ s) (hst : ∀ a ∈ s, ∃ b ∈ t, a ≤ b)
+    (hts : ∀ b ∈ t, ∃ a ∈ s, b ≤ a) : s ⊆ t :=
+  IsAntichain.subset_of_forall_exists_le (fun _ ha _ hb hne hab ↦
+    ne_of_mem_of_not_mem ha hbot ((hs ha hb hne).eq_bot_of_le hab)) hst hts
+
+/-- **Representatives of a disjoint cover.** Let the pairwise disjoint sets `U x`, `x ∈ Z`, cover
+`A`, and let `φ x` be the only point of `A` in `U x`. Then `φ` is a bijection from `Z` onto
+`A`. -/
+theorem PairwiseDisjoint.bijOn {Z : Set ι} {U : ι → Set α} {A : Set α} {φ : ι → α}
+    (hU : Z.PairwiseDisjoint U) (hφA : MapsTo φ Z A) (hφU : ∀ x ∈ Z, φ x ∈ U x)
+    (huniq : ∀ x ∈ Z, ∀ a ∈ A, a ∈ U x → a = φ x) (hcov : ∀ a ∈ A, ∃ x ∈ Z, a ∈ U x) :
+    BijOn φ Z A := by
+  refine ⟨hφA, fun x hx x' hx' h ↦ by_contra fun hne ↦ ?_, fun a ha ↦ ?_⟩
+  · exact (hU hx hx' hne).ne_of_mem (hφU x hx) (hφU x' hx') h
+  · obtain ⟨x, hx, hax⟩ := hcov a ha
+    exact ⟨x, hx, (huniq x hx a ha hax).symm⟩
 
 end Set
 

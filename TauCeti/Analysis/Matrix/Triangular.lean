@@ -28,6 +28,8 @@ Cholesky factorization.
   triangular matrix is diagonal with diagonal entries of norm `1`.
 * `Matrix.IsUpperTriangular.eq_one_of_mem_unitaryGroup`: a unitary upper triangular matrix with
   positive diagonal is the identity.
+* `Matrix.IsUpperTriangular.eq_of_conjTranspose_mul_self_eq`: an upper triangular matrix `R` with
+  positive diagonal is determined by `Rᴴ * R` (uniqueness of the Cholesky factorization).
 -/
 
 public section
@@ -63,6 +65,34 @@ theorem IsUpperTriangular.eq_one_of_mem_unitaryGroup {M : Matrix ι ι 𝕜}
     · exact h
     · linarith
   · rw [one_apply_ne hij.ne', hM hij]
+
+/-- **Uniqueness of the Cholesky factorization.** Over `ℝ` or `ℂ`, an upper triangular matrix with
+positive diagonal is determined by its Gram matrix `Rᴴ * R`. -/
+theorem IsUpperTriangular.eq_of_conjTranspose_mul_self_eq {R S : Matrix ι ι 𝕜}
+    (hR : R.IsUpperTriangular) (hS : S.IsUpperTriangular) (hRpos : ∀ i, 0 < R i i)
+    (hSpos : ∀ i, 0 < S i i) (h : Rᴴ * R = Sᴴ * S) : R = S := by
+  have hd : IsUnit R.det := isUnit_iff_ne_zero.mpr (hR.det_ne_zero_iff.mpr fun i ↦ (hRpos i).ne')
+  let _ : Invertible R := invertibleOfIsUnitDet R hd
+  have hRinv : R⁻¹.IsUpperTriangular := blockTriangular_inv_of_blockTriangular hR
+  -- `S * R⁻¹` is unitary and upper triangular with positive diagonal
+  have hU : S * R⁻¹ ∈ unitaryGroup ι 𝕜 := by
+    rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+    calc (S * R⁻¹)ᴴ * (S * R⁻¹) = R⁻¹ᴴ * (Sᴴ * S) * R⁻¹ := by
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = (R * R⁻¹)ᴴ * (R * R⁻¹) := by
+          rw [← h]
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = 1 := by rw [mul_nonsing_inv R hd, conjTranspose_one, Matrix.one_mul]
+  have hpos (i : ι) : 0 < (S * R⁻¹) i i := by
+    have hdiag := congrFun (IsUpperTriangular.diag_mul hS hRinv) i
+    simp only [Pi.mul_apply, diag_apply] at hdiag
+    rw [hdiag,
+      eq_inv_of_mul_eq_one_left (inv_apply_diag_mul_of_isUpperTriangular hR i)]
+    exact mul_pos (hSpos i) (RCLike.inv_pos_of_pos (hRpos i))
+  have hone : S * R⁻¹ = 1 :=
+    IsUpperTriangular.eq_one_of_mem_unitaryGroup (hS.mul hRinv) hU hpos
+  calc R = S * R⁻¹ * R := by rw [hone, Matrix.one_mul]
+    _ = S := by rw [Matrix.mul_assoc, nonsing_inv_mul R hd, Matrix.mul_one]
 
 end Matrix
 

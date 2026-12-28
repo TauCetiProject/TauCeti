@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Derivation.Sheaf
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The sheaf of derivations into the ideal of a thickening is a sheaf of modules
@@ -127,6 +126,27 @@ theorem smul_eq_zero_of_app_eq_zero [IsFirstOrderThickening i] {t : Γ(T', U)}
   rw [i.app_presheaf_map_apply, ht, map_zero]
 
 end LocalLiftDerivation
+
+namespace LiftDerivation
+
+/-- Global derivations form a module over the global sections of the thickened scheme. -/
+instance moduleGlobalSections : Module Γ(T', ⊤) (LiftDerivation i a f) :=
+  equivLocalTop.module Γ(T', ⊤)
+
+/-- Evaluate scalar multiplication by a global section on a local section. -/
+@[simp]
+theorem smul_val (r : Γ(T', ⊤)) (D : LiftDerivation i a f) (V : X.Opens) (U) (x : Γ(X, V)) :
+    (r • D).val V U x =
+      T'.presheaf.map (homOfLE (le_top : U.val ≤ ⊤)).op r * D.val V U x := by
+  let e := (equivLocalTop (i := i) (a := a) (f := f)).linearEquiv Γ(T', ⊤)
+  have hsmul : r • D = equivLocalTop.symm (r • equivLocalTop D) := by
+    -- Use the linear equivalence for the transported scalar action.
+    change r • D = e.symm (r • e D)
+    rw [e.symm.map_smul, e.symm_apply_apply]
+  rw [hsmul]
+  rw [equivLocalTop_symm_apply_val, LocalLiftDerivation.smul_val, equivLocalTop_apply_val]
+
+end LiftDerivation
 
 /-- The sections of `𝒪_{T'}` act on the sections of the presheaf of derivations. -/
 noncomputable instance instModuleLiftDerivationPresheafObj (U : (Opens T')ᵒᵖ) :

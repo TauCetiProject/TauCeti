@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
+import Mathlib.Algebra.Module.Equiv.Basic
 import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
@@ -221,5 +224,21 @@ theorem nonempty_iso_twistingSheaf_iff_eq (hV : 2 ≤ Module.finrank k V) (m d :
   rw [← picardTwistEquiv_mk_twistingSheaf hV m, ← picardTwistEquiv_mk_twistingSheaf hV d,
     (LineBundleClass.mk_eq_mk_iff (L := ⟨twistingSheaf 𝒮 m, inferInstance⟩)
       (K := ⟨twistingSheaf 𝒮 d, inferInstance⟩)).mpr h]
+
+/-- The Picard group of `Proj (Sym V)` is free over `ℤ` when `dim V ≥ 2`. -/
+theorem moduleFree_picard_proj (hV : 2 ≤ Module.finrank k V) :
+    Module.Free ℤ (Additive (LineBundleClass ℙ)) :=
+  Module.Free.of_equiv (picardTwistEquiv hV).toIntLinearEquiv.symm
+
+/-- The Picard group of `Proj (Sym V)` is finitely generated over `ℤ` when `dim V ≥ 2`. -/
+theorem moduleFinite_picard_proj (hV : 2 ≤ Module.finrank k V) :
+    Module.Finite ℤ (Additive (LineBundleClass ℙ)) :=
+  Module.Finite.equiv (picardTwistEquiv hV).toIntLinearEquiv.symm
+
+/-- The Picard rank of `Proj (Sym V)` is one when `dim V ≥ 2`. -/
+@[simp]
+theorem finrank_picard_proj (hV : 2 ≤ Module.finrank k V) :
+    Module.finrank ℤ (Additive (LineBundleClass ℙ)) = 1 := by
+  rw [(picardTwistEquiv hV).toIntLinearEquiv.finrank_eq, Module.finrank_self]
 
 end TauCeti.SymmetricAlgebra

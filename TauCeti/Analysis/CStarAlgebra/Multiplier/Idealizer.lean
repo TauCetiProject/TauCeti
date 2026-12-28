@@ -15,7 +15,7 @@ import TauCeti.Analysis.Normed.Algebra.Multiplier.Ideal
 
 This file establishes two structural characterizations of the multiplier algebra `𝓜(ℂ, A)` of a
 C⋆-algebra (complementing `DoubleCentralizer.ofUnitalAlgEquiv`,
-`DoubleCentralizer.ofUnitalStarAlgEquiv`, `DoubleCentralizer.ofUnitalLinearIsometryEquiv`, and the
+`DoubleCentralizer.coeStarAlgEquiv`, `DoubleCentralizer.ofUnitalLinearIsometryEquiv`, and the
 canonical essential ideal `DoubleCentralizer.coeTwoSidedIdeal` in
 `TauCeti.Analysis.Normed.Algebra.Multiplier.Basic`):
 

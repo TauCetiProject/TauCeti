@@ -101,7 +101,6 @@ variable [SimplyConnectedSpace M] [IsManifold I n M] [CompactSpace M] [LocallyCo
 relative to a base point is continuous for the weak Whitney topologies. -/
 theorem continuous_addCircleLift (x₀ : M) :
     Continuous fun g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ ↦ g.addCircleLift x₀ := by
-  classical
   refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
   -- The chart of the circle at `0` is a local lift to `ℝ`, `C^n` on its open source `O`.
   let c := chartAt ℝ (0 : AddCircle T)
@@ -117,21 +116,15 @@ theorem continuous_addCircleLift (x₀ : M) :
   have hδ_apply (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x : M) : δ g x = g x - g₀ x := by
     simp only [δ, coe_sub, Pi.sub_apply]
   -- Read the maps with values in `O` through the chart.
-  let r (h : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ :=
-    if hh : ∀ x, h x ∈ O then σ.comp (h.codRestrictOpens O hh) else 0
-  have hr_apply (h : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (hh : ∀ x, h x ∈ O) (x : M) :
-      r h x = σ ⟨h x, hh x⟩ := by
-    simp only [r, hh, implies_true, dite_true, comp_apply]
-    exact congrArg σ (Subtype.ext (coe_codRestrictOpens_apply h O hh x))
   have hδ₀ (x : M) : δ g₀ x ∈ O := by
     rw [hδ_apply, sub_self]
     exact mem_chart_source ℝ (0 : AddCircle T)
-  have hrδ : ContinuousAt (fun g ↦ r (δ g)) g₀ :=
-    (continuousAt_manifoldWeakWhitney_of_apply_eq O σ hr_apply hδ₀).comp hδ.continuousAt
+  have hrδ : ContinuousAt (fun g ↦ σ.compOpens 0 (δ g)) g₀ :=
+    (continuousAt_compOpens_manifoldWeakWhitney σ 0 hδ₀).comp hδ.continuousAt
   -- Near `g₀`, the angle lift of `g` is the angle lift of `g₀` plus the chart reading of
   -- `g - g₀`, normalized to vanish at `x₀`.
   let L (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ :=
-    g₀.addCircleLift x₀ + (r (δ g) - const (r (δ g) x₀))
+    g₀.addCircleLift x₀ + (σ.compOpens 0 (δ g) - const (σ.compOpens 0 (δ g) x₀))
   have hL : ContinuousAt L g₀ := continuousAt_const.add (hrδ.sub
     (continuous_const_manifoldWeakWhitney.continuousAt.comp
       ((continuous_eval_const_manifoldWeakWhitney x₀).continuousAt.comp hrδ)))
@@ -140,7 +133,7 @@ theorem continuous_addCircleLift (x₀ : M) :
   refine hL.congr (eventually_of_mem hU fun g hg ↦ ?_)
   refine (eq_addCircleLift_iff g x₀).2 ⟨by simp [L], fun x ↦ ?_⟩
   simp only [L, coe_add, coe_sub, Pi.add_apply, Pi.sub_apply, const_apply, AddCircle.coe_add,
-    AddCircle.coe_sub, coe_addCircleLift_apply, hr_apply _ hg, hσ, hδ_apply]
+    AddCircle.coe_sub, coe_addCircleLift_apply, compOpens_apply σ 0 hg, hσ, hδ_apply]
   abel
 
 /-- **Circle-valued maps vanishing near a connected set form a contractible space.** Let `M` be a

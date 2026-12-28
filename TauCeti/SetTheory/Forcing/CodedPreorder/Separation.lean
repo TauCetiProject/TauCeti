@@ -36,8 +36,9 @@ identifies the valuation with the elements of `σ[G]` satisfying `φ` in `M[G]`
   `TauCeti.Forcing.CodedPreorder.sepCode_mem`,
   `TauCeti.Forcing.CodedPreorder.mem_mk_val_decodeName_sepCode`: its elements, that it is a name
   code, that it belongs to the ground for a definable `Φ`, and its valuations.
-* `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sepCode_forces`: the valuation equation of the
-  separation name at a filter generic over the ground.
+* `TauCeti.Forcing.CodedPreorder.sepCode_forces_mem`,
+  `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sepCode_forces`: the separation name of forcing
+  lies in the ground, and its valuation equation at a filter generic over the ground.
 * `TauCeti.Forcing.CodedPreorder.realize_separation_extension`: the generic extension satisfies
   the Separation schema.
 
@@ -158,24 +159,6 @@ section Ground
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf] {α : Type*} [Finite α]
 include hM
 
-/-- The truth lemma at a formula with parameters and one further variable, assigned the ground
-names `v` and `τ`. -/
-private theorem realize_toExtension_sumElim_iff {G : PFilter P.Cond}
-    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 1))
-    (v : α → P.groundNames) (τ : P.groundNames) :
-    φ.Realize (Sum.elim (PName.toExtension (G : Set P.Cond) ∘ v)
-        ![PName.toExtension (G : Set P.Cond) τ]) ↔
-      ∃ p ∈ G, PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p := by
-  have h : PName.toExtension (G : Set P.Cond) ∘ Sum.elim v ![τ] = Sum.elim
-      (PName.toExtension (G : Set P.Cond) ∘ v) ![PName.toExtension (G : Set P.Cond) τ] := by
-    rw [Sum.comp_elim]
-    congr 1
-    funext i
-    rw [Fin.fin_one_eq_zero i]
-    rfl
-  rw [← realize_toExtension_iff_exists_forces hM hG, h, Formula.Realize]
-  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
-
 /-- Forcing of a formula with parameters assigned the ground names `v`, as a relation between a
 condition and the code of the name assigned to the further variable, is definable over the
 ground. -/
@@ -200,6 +183,16 @@ private theorem definable_forces_sepCode (φ : Language.set.Formula (α ⊕ Fin 
   rw [Fin.fin_one_eq_zero i]
   rfl
 
+/-- **The separation name of forcing lies in the ground.** Over a transitive model `M` of ZF, the
+separation name of an element `x` of `M` by forcing of a formula `φ`, with parameters assigned the
+ground names `v` and the further variable assigned the ground name coded by `π`, is an element of
+`M`. -/
+theorem sepCode_forces_mem (hxM : x ∈ M) (φ : Language.set.Formula (α ⊕ Fin 1))
+    (v : α → P.groundNames) :
+    P.sepCode x (fun π p ↦ ∃ τ : P.groundNames, (P.IsNameCode π ∧ P.decodeName π = τ) ∧
+      PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p) ∈ M :=
+  sepCode_mem hM hxM (definable_forces_sepCode hM φ v)
+
 /-- **The valuation equation of the separation name.** Let `M` be a transitive model of ZF, `P` a
 preorder coded in `M`, and `G` a filter generic over `M`. Let `x ∈ M` be a name code and `φ` a
 formula of set theory with one distinguished variable and parameters indexed by a finite type,
@@ -223,16 +216,16 @@ theorem mk_val_decodeName_sepCode_forces {G : PFilter P.Cond}
   · rintro ⟨π, p, hp, ⟨q, hπ, hpq⟩, ⟨τ, ⟨-, hτ⟩, hF⟩, rfl⟩
     refine ⟨⟨π, q, G.mem_of_le hpq hp, hπ, rfl⟩, PName.mem_extension_iff.2 ⟨τ, τ.prop, by rw [hτ]⟩,
       ?_⟩
-    convert (realize_toExtension_sumElim_iff hM hG φ v τ).2 ⟨p, hp, hF⟩
-    rw [PName.coe_toExtension, hτ]
+    convert (realize_sumElim_toExtension_iff hM hG φ v ![τ]).2 ⟨p, hp, hF⟩
+    exact congrArg (fun a ↦ ![a]) (Subtype.ext (by simp [PName.coe_toExtension, hτ]))
   · rintro ⟨⟨π, q, hq, hπ, rfl⟩, hz, hφ⟩
     -- The name coded by `π` is a ground name, and some condition of `G` below `q` forces `φ` of it.
     have hπM : π ∈ M := hM.mem_of_pair_mem_left (hM.mem_trans hπ hxM)
     have hπ' : P.IsNameCode π := (hx.of_pair_mem hπ).1
     let τ : P.groundNames := ⟨P.decodeName π, decodeName_mem_groundNames hπM hπ'⟩
-    obtain ⟨p, hp, hF⟩ := (realize_toExtension_sumElim_iff hM hG φ v τ).1 <| by
+    obtain ⟨p, hp, hF⟩ := (realize_sumElim_toExtension_iff hM hG φ v ![τ]).1 <| by
       convert hφ
-      exact PName.coe_toExtension ..
+      exact congrArg (fun a ↦ ![a]) (Subtype.ext (PName.coe_toExtension ..))
     obtain ⟨r, hr, hrp, hrq⟩ := G.directed p hp q hq
     exact ⟨π, r, hr, ⟨q, hπ, hrq⟩, ⟨τ, ⟨hπ', rfl⟩, hF.mono hrp⟩, rfl⟩
 
@@ -253,11 +246,11 @@ theorem realize_separation_extension {G : PFilter P.Cond} (hG : G.IsGeneric P.co
   refine ⟨PName.toExtension (G : Set P.Cond) ⟨P.decodeName (P.sepCode x fun π p ↦
     ∃ τ : P.groundNames, (P.IsNameCode π ∧ P.decodeName π = τ) ∧
       PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p),
-    decodeName_mem_groundNames (sepCode_mem hM hxM ?_) (isNameCode_sepCode hx)⟩, fun X ↦ ?_⟩
-  · exact definable_forces_sepCode hM φ v
-  · simp only [ZFSet.relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
-      PName.coe_toExtension, mk_val_decodeName_sepCode_forces hM hG hxM hx, mem_sep]
-    exact and_congr_right fun _ ↦ ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨X.prop, h⟩⟩
+    decodeName_mem_groundNames (sepCode_forces_mem hM hxM φ v) (isNameCode_sepCode hx)⟩,
+    fun X ↦ ?_⟩
+  simp only [ZFSet.relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
+    PName.coe_toExtension, mk_val_decodeName_sepCode_forces hM hG hxM hx, mem_sep]
+  exact and_congr_right fun _ ↦ ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨X.prop, h⟩⟩
 
 end Ground
 

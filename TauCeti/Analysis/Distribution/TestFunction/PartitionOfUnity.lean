@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.UniformCutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
@@ -29,8 +32,10 @@ near its support whose own support still has `W` as a neighbourhood
 orders have a common cutoff of any order equal to one near the union of their supports
 (`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`). A family of tests on different
 open sets admits a family of cutoffs equal to one on the respective supports
-(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). These results hold in infinite dimension
-because every test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). Iterating, it admits nested families of
+cutoffs, each equal to one near the support of the previous one
+(`TestFunction.exists_nested_cutoffs`). These results hold in infinite dimension because every
+test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
 
 In finite dimension, let `K ⊆ Ω` be compact and `W` any neighbourhood of `K`. The following
 constructions give tests on `Ω` supported in `W`, even when `W` extends outside `Ω`.
@@ -41,6 +46,12 @@ constructions give tests on `Ω` supported in `W`, even when `W` extends outside
 * For a singleton, `TestFunction.exists_tsupport_subset_apply_eq` prescribes the value at the
   point. `TestFunction.exists_eqOn_one_tsupport_subset` gives an open neighbourhood of the point
   on which the cutoff is one.
+
+For a bounded set `K` and `δ > 0`,
+`Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv` gives a constant `D`. If an
+affine equivalence `T` maps `A` into `K` and the open set `S` onto a set containing the
+`δ`-neighbourhood of `T '' A`, there is a nonnegative test function `ψ` on `S`, at least one on `A`,
+with `|∂_e ∂_e ψ| ≤ D * ‖T.linear e‖ ^ 2`.
 
 ## Dividing and multiplying tests
 
@@ -350,6 +361,18 @@ theorem exists_forall_eq_one_of_mem_tsupport {ι : Type*} {Ω : ι → Opens E} 
     (ψ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
   exact ⟨χ, fun i ↦ (hχ i).self_of_nhdsSet⟩
 
+/-- A family of test functions `φᵢ` on open sets `Ωᵢ` has nested cutoff test functions on `Ωᵢ`:
+`ψᵢ` equal to one near the support of `φᵢ`, `ψ₁ᵢ` equal to one near the support of `ψᵢ`, and
+`θᵢ` equal to one on the support of `ψ₁ᵢ`. -/
+theorem exists_nested_cutoffs {ι : Type*} {Ω : ι → Opens E} {m : ℕ∞} (φ : ∀ i, 𝓓^{m}(Ω i, F)) :
+    ∃ ψ ψ₁ θ : ∀ i, 𝓓^{n}(Ω i, ℝ), (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧
+      (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1) ∧ ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1 := by
+  choose ψ _ hψ _ using fun i ↦ (φ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
+  choose ψ₁ _ hψ₁ _ using fun i ↦
+    (ψ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
+  obtain ⟨θ, hθ⟩ := exists_forall_eq_one_of_mem_tsupport (n := n) ψ₁
+  exact ⟨ψ, ψ₁, θ, hψ, hψ₁, hθ⟩
+
 /-- A test function `ψ` is a test-function multiple of any function `φ` that is nonzero and
 `C^n` at each point of the closed support of `ψ`. -/
 theorem exists_eq_mul_of_tsupport_subset_support {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
@@ -380,6 +403,39 @@ theorem exists_eventually_eq_one_and_mul_eq {𝕜 : Type*} [NormedField 𝕜] [N
 end SupportCutoffs
 
 end TestFunction
+
+open Metric LineDeriv in
+/-- **Uniform cutoffs in affine coordinates.** Let `K` be a bounded set in a finite-dimensional real
+normed space `F` and let `δ > 0`. There is a constant `D` with the following property. Let `T` be an
+affine equivalence onto `F`, let `T` map a set `A` into `K`, and let the image of an open set `S`
+contain the open `δ`-neighbourhood of `T '' A`. Then there is a nonnegative test function `ψ` on `S`
+which is at least `1` on `A` and satisfies `|∂_e ∂_e ψ| ≤ D * ‖T.linear e‖ ^ 2` for every vector
+`e`. -/
+theorem Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {K : Set F} (hK : Bornology.IsBounded K) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ (T : E ≃ᵃ[ℝ] F) (A : Set E) (S : Opens E), T '' A ⊆ K →
+      thickening δ (T '' A) ⊆ T '' S → ∃ ψ : 𝓓(S, ℝ), (∀ x, 0 ≤ ψ x) ∧ (∀ x ∈ A, 1 ≤ ψ x) ∧
+        ∀ e x : E, |∂_{e} (∂_{e} ψ) x| ≤ D * ‖T.linear e‖ ^ 2 := by
+  obtain ⟨D, hD0, hcut⟩ := hK.exists_forall_contDiff_cutoff_thickening hδ 2
+  refine ⟨D, hD0, fun T A S hA hS => ?_⟩
+  obtain ⟨χ, hχ, hχc, hχ0, hχ1, hχs, hχD⟩ := hcut (T '' A) hA
+  let g : E →ᴬ[ℝ] F := T.toContinuousAffineEquiv.toContinuousAffineMap
+  let V : Opens F := ⟨thickening δ (T '' A), isOpen_thickening⟩
+  let ψ : 𝓓(S, ℝ) := (⟨χ, hχ, hχc, hχs⟩ : 𝓓(V, ℝ)).compOfIsProperMap g.contDiff.contDiffOn
+    T.toContinuousAffineEquiv.toHomeomorph.isProperMap
+      fun _ hz => T.injective.mem_set_image.1 (hS hz)
+  have hψ : ⇑ψ = χ ∘ g := TestFunction.compOfIsProperMap_apply _ _ _ _
+  refine ⟨ψ, fun x => hψ ▸ hχ0 _, fun x hx => hψ ▸ hχ1 _ (mem_image_of_mem T hx), fun e x => ?_⟩
+  have hg : g.contLinear e = T.linear e := by
+    simp only [g, ContinuousAffineMap.coe_contLinear,
+      ContinuousAffineEquiv.toContinuousAffineMap_toAffineMap,
+      AffineEquiv.toAffineEquiv_toContinuousAffineEquiv, AffineEquiv.linear_toAffineMap,
+      LinearEquiv.coe_toLinearMap]
+  have h := ψ.norm_lineDerivOp_lineDerivOp_le_of_eq_comp hψ (x := x)
+    (hχ.of_le (by simp)).contDiffAt (hχD 2 le_rfl _) e e
+  rwa [hg, Real.norm_eq_abs, mul_assoc, ← sq] at h
 
 namespace AddMonoidHom
 

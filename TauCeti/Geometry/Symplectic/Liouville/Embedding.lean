@@ -135,7 +135,7 @@ theorem isExactLiouvilleEmbedding_id {V : Set M} (hW : W ⊆ interior V) :
   contMDiff_primitive := contMDiff_const
   eventually_mpullback_eq := Eventually.of_forall fun x ↦ by
     ext v
-    simp [mextDeriv_ofFunction]
+    simp
 
 namespace IsExactLiouvilleEmbedding
 

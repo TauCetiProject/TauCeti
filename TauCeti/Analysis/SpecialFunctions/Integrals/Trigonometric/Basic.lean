@@ -26,6 +26,10 @@ and arbitrary endpoints in the monotone branch. Integrability uses the same subs
 
 Since `log (1 + sin θ)` is an antiderivative of `cos θ / (1 + sin θ)`, the integral of the latter
 over `[0, π/2]` is `log 2` (`TauCeti.integral_cos_div_one_add_sin`).
+
+For `k² ≠ 1`, `θ ↦ (k sin(kθ) cos θ - sin θ cos(kθ))/(k² - 1)` is an antiderivative of
+`cos(kθ) cos θ`, which gives `∫ₐᵇ cos(kθ) cos θ dθ` in closed form
+(`TauCeti.integral_cos_mul_mul_cos`).
 -/
 
 public section
@@ -86,6 +90,25 @@ theorem integral_cos_div_one_add_sin :
     (ContinuousOn.intervalIntegrable (continuous_cos.continuousOn.div
       (continuous_const.add continuous_sin).continuousOn fun θ hθ ↦ (hpos θ hθ).ne'))]
   norm_num
+
+/-- For `k² ≠ 1`, `∫ₐᵇ cos(kθ) cos θ dθ = [(k sin(kθ) cos θ - sin θ cos(kθ))/(k² - 1)]ₐᵇ`. -/
+theorem integral_cos_mul_mul_cos {k : ℝ} (hk : k ^ 2 ≠ 1) (a b : ℝ) :
+    ∫ θ in a..b, cos (k * θ) * cos θ =
+      (k * sin (k * b) * cos b - sin b * cos (k * b)) / (k ^ 2 - 1) -
+        (k * sin (k * a) * cos a - sin a * cos (k * a)) / (k ^ 2 - 1) := by
+  have hk' : k ^ 2 - 1 ≠ 0 := sub_ne_zero.2 hk
+  have hderiv (θ : ℝ) : HasDerivAt (fun θ ↦ (k * sin (k * θ) * cos θ - sin θ * cos (k * θ)) /
+      (k ^ 2 - 1)) (cos (k * θ) * cos θ) θ := by
+    have h₁ : HasDerivAt (fun θ ↦ sin (k * θ)) (cos (k * θ) * k) θ :=
+      ((hasDerivAt_id θ).const_mul k).sin.congr_deriv (by simp)
+    have h₂ : HasDerivAt (fun θ ↦ cos (k * θ)) (-sin (k * θ) * k) θ :=
+      ((hasDerivAt_id θ).const_mul k).cos.congr_deriv (by simp)
+    convert (((h₁.const_mul k).mul (hasDerivAt_cos θ)).sub
+      ((hasDerivAt_sin θ).mul h₂)).div_const (k ^ 2 - 1) using 1
+    field_simp
+    ring
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ ↦ hderiv θ)
+    (by apply Continuous.intervalIntegrable; fun_prop)
 
 /-- The substitutions `r = sin θ` and `r = e^{-t}`:
 `∫_{(0, π/2]} cos θ k(sin θ) dθ = ∫_{(0, ∞)} e^{-t} k(e^{-t}) dt`, both being `∫_{(0, 1)} k`. -/

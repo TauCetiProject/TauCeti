@@ -60,8 +60,12 @@ the zero section (for instance when the derivative of `g i` along the fibres of 
 near the core, is continuous at the core and is the identity there,
 `TauCeti.IsFramedTube.eventually_norm_sub_lt_of_hasFDerivAt`), the class `c i` can be taken to
 be the class pulled back by the Pontryagin–Thom collapse of the tube, its Thom class
-(`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`). The
-identification `E ≃ O(Σ mₐ Cₐ)` of line bundles is not done here.
+(`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`). When
+moreover there are finitely many cores, with compact sources, pairwise disjoint tubes and a closed
+union, the base is Hausdorff, and the local form `u i * g i ^ m i` holds in complex-linear
+trivializations `e i` (`(e i).IsLinear ℂ`), a complex line `E` is isomorphic to the line bundle
+`O(Σ mₐ Cₐ)` of the cores (`TauCeti.exists_continuousLinearEquiv_tubeDivisorCore`, in a later
+file).
 
 The comparison with the zero class rests on the description of the Thom class over an oriented
 trivializing set as the pull-back of the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` along the fibre
@@ -239,16 +243,8 @@ theorem singularCohomologyMap_frame_thomClass {X : Type} [TopologicalSpace X] (g
         (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
   set Ψ : prodThomPair X ℂ ⟶ thomPair ℂ E := TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hΦ⟩)
     fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq)
-  -- Classes of the Thom pair in the top degree are determined on the fibres; the degree
-  -- `finrank ℝ ℂ` of that statement is `2` only propositionally.
-  have key {d : ℕ} (hd : finrank ℝ ℂ = d)
-      {u v : (prodThomPair X ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) d}
-      (h : ∀ x, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d u =
-        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d v) : u = v := by
-    subst hd
-    exact singularCohomology_prodThomPair_ext h
-  refine key Complex.finrank_real_complex fun x ↦ ?_
+  -- Classes of the Thom pair in the top degree are determined on the fibres.
+  refine singularCohomology_prodThomPair_ext_of_finrank_eq Complex.finrank_real_complex fun x ↦ ?_
   have hb := FiberBundle.mem_baseSet_trivializationAt' (F := ℂ) (E := E) (g x)
   set eb := (trivializationAt ℂ E (g x)).continuousLinearEquivAt ℝ (g x) hb
   -- On the fibre over `x`, the frame is the linear isomorphism `Φ x` onto the fibre over `g x`:

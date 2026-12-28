@@ -228,9 +228,8 @@ theorem IsEven.dyadicJordanProfile_eq_unimodularTypeII {L : IntegralLattice V} (
     (hdet : IsUnit (L.determinant : ℤ_[2])) :
     L.dyadicJordanProfile = DyadicJordanProfile.unimodularTypeII (finrank ℤ L)
       (heven.even_finrank_of_isUnit_determinant hdet) := by
-  have hmod : (L.localIntegralForm 2).IsModular (2 ^ 0) := by
-    rw [pow_zero, LinearMap.BilinForm.isModular_one_iff]
-    exact L.isPerfPair_localIntegralForm_of_isUnit_determinant 2 hdet
+  have hmod : (L.localIntegralForm 2).IsModular (2 ^ 0) :=
+    (pow_zero (2 : ℤ_[2])).symm ▸ L.isModular_one_localIntegralForm_of_isUnit_determinant 2 hdet
   rw [dyadicJordanProfile_eq hmod.isJordanSplitting]
   ext i
   · rw [LinearMap.BilinForm.IsJordanSplitting.dyadicJordanProfile_ranks,
@@ -284,8 +283,8 @@ theorem dyadicJordanProfile_rankOne_two_pow_mul (i : ℕ) {u : ℤ} (hu : Odd u)
   · rw [hmod.mem_dyadicJordanProfile_typeI_iff, DyadicJordanProfile.unaryTypeI_typeI,
       Finset.mem_singleton, and_iff_left_iff_imp]
     refine fun _ ↦ ⟨b 0, ?_⟩
-    rw [hb, pow_succ, mul_dvd_mul_iff_left (pow_ne_zero _ two_ne_zero)]
-    exact fun h2 ↦ PadicInt.not_isUnit_two (isUnit_of_dvd_unit h2 hu')
+    rw [hb]
+    exact_mod_cast PadicInt.not_p_pow_succ_dvd_p_pow_mul hu' i
 
 /-- **`⟨2 ^ i u⟩` with `u` odd has dyadic density exponent `i + 1`.** -/
 theorem densityExponent_dyadicJordanProfile_rankOne_two_pow_mul (i : ℕ) {u : ℤ} (hu : Odd u) :

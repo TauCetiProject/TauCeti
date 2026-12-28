@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Node.Branches
 public import TauCeti.RingTheory.Node.Completed
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-import TauCeti.RingTheory.AdicCompletion.Localization
+import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import Mathlib.RingTheory.MvPowerSeries.Equiv
 

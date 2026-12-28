@@ -40,6 +40,8 @@ the disc coordinates centred at a point and at its image, in
   denominator at `y = (a * t + b) / (c * t + d)` and recovers `t` when `a * d - b * c ≠ 0`.
 * `TauCeti.mul_moebius_inv_add_ne_zero`, `TauCeti.moebius_moebius_inv`: the dual statements,
   with the roles of the transformation and its adjugate exchanged.
+* `TauCeti.one_add_div_one_sub_eq_iff`: the Cayley transform `x ↦ (x - 1) / (x + 1)` inverts
+  `k ↦ (1 + k) / (1 - k)` away from `k = 1` and `x = -1`.
 * `RingHom.eq_map_neg_div_of_map_mul_add_map_eq_zero`: at the pole `f c * x + f d = 0` of a
   nonsingular linear fractional transformation with coefficients mapped along `f : K →+* L`,
   `x = f (-d / c)`.
@@ -157,6 +159,15 @@ theorem moebius_moebius_inv {𝕜 : Type*} [Field 𝕜] {a b c d t : 𝕜}
   have h := moebius_inv_moebius (a := d) (b := -b) (c := -c) (d := a)
     (fun h0 ↦ hdet (by linear_combination h0)) hjt
   rwa [sub_neg_eq_add, neg_neg, ← sub_eq_add_neg] at h
+
+/-- **The Cayley transform is inverse to `k ↦ (1 + k) / (1 - k)`.** For `k ≠ 1` and `x ≠ -1`,
+`(1 + k) / (1 - k) = x` exactly when `k = (x - 1) / (x + 1)`. This is
+`TauCeti.moebius_moebius_inv` for the coefficient matrix `!![1, 1; -1, 1]`, written in the forms
+`(1 + k) / (1 - k)` and `(x - 1) / (x + 1)` rather than as `(1 * k + 1) / (-1 * k + 1)`. -/
+theorem one_add_div_one_sub_eq_iff {α : Type*} [Field α] {k x : α} (hk : k ≠ 1)
+    (hx : x + 1 ≠ 0) : (1 + k) / (1 - k) = x ↔ k = (x - 1) / (x + 1) := by
+  rw [div_eq_iff (sub_ne_zero.2 hk.symm), eq_div_iff hx]
+  constructor <;> intro h <;> linear_combination h
 
 /-- **Invariance under rational linear fractional transformations from a one-sided integer bound.**
 Let `f : 𝕜 → α` be a function from a characteristic-zero field into a partial order satisfying

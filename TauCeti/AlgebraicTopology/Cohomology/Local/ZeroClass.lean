@@ -110,9 +110,10 @@ namespace ContinuousMap
 
 variable {B : Type} [TopologicalSpace B]
 
-/-- A function nonzero off `Z` maps the complement of `Z` into `ℂ ∖ {0}`. -/
-theorem mapsTo_compl_compl_zero (g : C(B, ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) :
-    MapsTo g Zᶜ ({0}ᶜ : Set ℂ) :=
+/-- A function nonzero off `Z` maps the complement of `Z` into the nonzero values. -/
+theorem mapsTo_compl_compl_zero {V : Type*} [TopologicalSpace V] [Zero V] (g : C(B, V))
+    {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) :
+    MapsTo g Zᶜ ({0}ᶜ : Set V) :=
   fun b hb ↦ hZ b hb
 
 /-- **The zero class of a complex function.** For a continuous `g : B → ℂ` nonzero off `Z`, the
@@ -292,16 +293,8 @@ private theorem singularCohomologyMap_mulMap_localCohomologyClass :
         (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) =
       TopPair.singularCohomologyMap (prodThomPairSnd {z : ℂ // z ≠ 0} ℂ) 2
         (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
-  -- Classes of the Thom pair in the top degree are determined on the fibres; the degree
-  -- `finrank ℝ ℂ` of that statement is `2` only propositionally.
-  have key {d : ℕ} (hd : finrank ℝ ℂ = d)
-      {x y : (prodThomPair {z : ℂ // z ≠ 0} ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ))
-        ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) d}
-      (h : ∀ w, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ w) d x =
-        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ w) d y) : x = y := by
-    subst hd
-    exact singularCohomology_prodThomPair_ext h
-  refine key Complex.finrank_real_complex fun w ↦ ?_
+  -- Classes of the Thom pair in the top degree are determined on the fibres.
+  refine singularCohomology_prodThomPair_ext_of_finrank_eq Complex.finrank_real_complex fun w ↦ ?_
   let μ : C(ℂ, ℂ) := ⟨(w.val * ·), continuous_const.mul continuous_id⟩
   have hμ : μ ⁻¹' {0} ⊆ {0} := fun z hz ↦ (mul_eq_zero.1 hz).resolve_left w.property
   have h := singularCohomologyMap_localCohomologyClass_of_localIndex μ (mul_zero _) hμ fun o ↦

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Order.Filter.Germ.Algebra
 public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
@@ -13,11 +14,15 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 # Algebras of germs
 
 Composition along a map or germ tending to a filter is a ring or algebra homomorphism on germs.
-Germs of algebra-valued functions inherit the pointwise scalar algebra structure.
-The projection from functions to germs is an algebra homomorphism. This lets subalgebras
-of germs retain the same scalars as their representatives. Along a nontrivial filter the
+For germs of algebra-valued functions this file uses Mathlib's pointwise algebra structure
+`Filter.Germ.instAlgebra` and the projection `Filter.Germ.coeAlgHom`, so subalgebras of germs
+retain the same scalars as their representatives. Along a nontrivial filter the
 canonical map into germs is a local homomorphism, and constant germs of regular elements remain
 regular.
+
+The file also gives the equality criterion for Mathlib's reduced product `Filter.Product`
+(`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`), and the analogous equivalence
+relation on families defined on a set of the filter (`Filter.partialSectionSetoid`).
 -/
 
 public section
@@ -46,25 +51,9 @@ theorem compTendstoRingHom_apply {α β R : Type*} [Semiring R]
 variable {α R A : Type*} {l : Filter α}
   [CommSemiring R] [Semiring A] [Algebra R A]
 
-/-- The pointwise algebra structure on germs, compatible with their existing scalar action. -/
-instance algebra : Algebra R (Germ l A) where
-  algebraMap := (coeRingHom l).comp (algebraMap R (α → A))
-  commutes' r g := inductionOn g fun f ↦
-    (congrArg (fun f : α → A ↦ (f : Germ l A)) (Algebra.commutes r f))
-  smul_def' r g := inductionOn g fun f ↦
-    (congrArg (fun f : α → A ↦ (f : Germ l A)) (Algebra.smul_def r f))
-
 /-- The scalar map to germs is represented by the pointwise scalar map. -/
 theorem algebraMap_eq (r : R) :
     algebraMap R (Germ l A) r = (fun _ : α ↦ algebraMap R A r : Germ l A) := (rfl)
-
-/-- Projection of algebra-valued functions to their germs. -/
-def coeAlgHom (l : Filter α) : (α → A) →ₐ[R] Germ l A where
-  __ := coeRingHom l
-  commutes' _ := rfl
-
-@[simp]
-theorem coeAlgHom_apply (f : α → A) : coeAlgHom (R := R) l f = (f : Germ l A) := (rfl)
 
 /-- Composition of algebra-valued germs along a germ tending to the target filter, as an algebra
 homomorphism. -/
@@ -119,3 +108,43 @@ theorem IsRegular.germ_const {α U : Type*} [Mul U] {l : Filter α} {u : U} (hu 
   · dsimp only at hab
     rw [hu_eq, ← Filter.Germ.coe_mul, ← Filter.Germ.coe_mul] at hab
     exact Filter.Germ.coe_eq.mpr ((Filter.Germ.coe_eq.mp hab).mono fun _ h ↦ hu.right h)
+
+namespace Filter
+
+variable {α : Type*} {ε : α → Type*} {l : Filter α}
+
+/-- Two families are related by the setoid of the reduced product exactly when they agree on a
+set of the filter. -/
+@[simp]
+theorem productSetoid_apply (l : Filter α) (f g : ∀ a, ε a) :
+    l.productSetoid ε f g ↔ ∀ᶠ a in l, f a = g a :=
+  Iff.rfl
+
+/-- Two families have the same class in the reduced product exactly when they agree on a set of
+the filter. This is no `simp` lemma: `simp` reaches the right side by `Quotient.eq'` and
+`productSetoid_apply`. -/
+theorem Product.coe_eq_coe {f g : ∀ a, ε a} :
+    (f : l.Product ε) = (g : l.Product ε) ↔ ∀ᶠ a in l, f a = g a :=
+  (Quotient.eq (r := l.productSetoid ε)).trans (productSetoid_apply l f g)
+
+/-- Agreement on a set of `l`, as an equivalence relation on the partial sections of `ε`, that is,
+on the families defined on a set belonging to `l`. -/
+def partialSectionSetoid (l : Filter α) (ε : α → Type*) :
+    Setoid (Σ J : {J : Set α // J ∈ l}, ∀ a : J.val, ε a.val) where
+  r s t := ∀ᶠ a in l, ∀ (hs : a ∈ s.1.val) (ht : a ∈ t.1.val), s.2 ⟨a, hs⟩ = t.2 ⟨a, ht⟩
+  iseqv :=
+    { refl := fun _ => Eventually.of_forall fun _ _ _ => rfl
+      symm := fun h => h.mono fun _ ha ht hs => (ha hs ht).symm
+      trans := fun {_ t _} h h' => by
+        filter_upwards [h, h', t.1.property] with a ha ha' ht hs hr
+        exact (ha hs ht).trans (ha' ht hr) }
+
+/-- Two partial sections are related exactly when they agree on a set of the filter. -/
+@[simp]
+theorem partialSectionSetoid_apply (l : Filter α)
+    (s t : Σ J : {J : Set α // J ∈ l}, ∀ a : J.val, ε a.val) :
+    l.partialSectionSetoid ε s t ↔
+      ∀ᶠ a in l, ∀ (hs : a ∈ s.1.val) (ht : a ∈ t.1.val), s.2 ⟨a, hs⟩ = t.2 ⟨a, ht⟩ :=
+  Iff.rfl
+
+end Filter

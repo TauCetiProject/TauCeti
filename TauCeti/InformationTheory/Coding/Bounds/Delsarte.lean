@@ -43,7 +43,8 @@ unnormalized distance distribution is nonnegative. -/
 theorem sum_distanceDistribution_mul_krawtchouk_nonneg (k : ℕ) :
     0 ≤ ∑ i ∈ range (Fintype.card ι + 1),
       (C.distanceDistribution i : ℤ) * krawtchouk (Fintype.card α) (Fintype.card ι) k i := by
-  simp_rw [← nsmul_eq_mul, C.sum_distanceDistribution_nsmul, ← C.sum_coe_sort]
+  rw [C.sum_distanceDistribution_mul_krawtchouk k]
+  simp_rw [← C.sum_coe_sort]
   simpa only [Matrix.submatrix_apply, Matrix.of_apply, Int.cast_id] using
     ((posSemidef_krawtchouk_hammingDist ι α ℤ k).submatrix (fun x : C ↦ x.val)).sum_entries_nonneg
 

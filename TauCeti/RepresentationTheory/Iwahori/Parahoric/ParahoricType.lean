@@ -35,6 +35,8 @@ the type prescribes the action of the block parabolic subgroup of `GL_ι(k)`.
 * `Representation.HasParahoricType.F_one`: for a vector `v` with a parahoric type, `F 1 = v`.
 * `Representation.HasParahoricType.apply_eq_self_of_map_residue_eq_one`: a vector with a parahoric
   type is fixed by the matrices with trivial reduction.
+* `Representation.apply_apply_lift_of_forall_map_residue_eq_one`: on such a fixed vector, lifts of
+  residue matrices act multiplicatively.
 * `Representation.hasParahoricType_one_iff_forall_mem_parahoricSubgroup`: the trivial type means
   fixed by the parahoric subgroup; `Representation.hasParahoricType_one_iff` is one block.
 
@@ -109,6 +111,18 @@ theorem HasParahoricType.apply_eq_self_of_map_residue_eq_one
     (hk : GeneralLinearGroup.map (residue R) k = 1) : σ k v = v := by
   rw [h.apply_eq_of_map_residue_eq_one hk, h.F_one]
 
+/-- On a vector fixed by the matrices with trivial reduction, lifts of residue matrices act
+multiplicatively. -/
+theorem apply_apply_lift_of_forall_map_residue_eq_one
+    (hv : ∀ k : GL ι R, GeneralLinearGroup.map (residue R) k = 1 → σ k v = v)
+    {ℓ : GL ι (ResidueField R) → GL ι R}
+    (hℓ : ∀ x, GeneralLinearGroup.map (residue R) (ℓ x) = x) (g x : GL ι (ResidueField R)) :
+    σ (ℓ g) (σ (ℓ x) v) = σ (ℓ (g * x)) v := by
+  have hk : GeneralLinearGroup.map (residue R) ((ℓ (g * x))⁻¹ * (ℓ g * ℓ x)) = 1 := by
+    simp [hℓ]
+  rw [← mul_apply_eq_comp, ← map_mul, ← mul_inv_cancel_left (ℓ (g * x)) (ℓ g * ℓ x), map_mul,
+    mul_apply_eq_comp, hv _ hk]
+
 /-- If block `0` is the image of `e`, then `v` has the trivial parahoric type `(1, 1, fun _ ↦ v)`
 exactly when every element of the parahoric subgroup of `b` fixes `v`. -/
 theorem hasParahoricType_one_iff_forall_mem_parahoricSubgroup
@@ -122,7 +136,7 @@ theorem hasParahoricType_one_iff_forall_mem_parahoricSubgroup
   refine ⟨fun h k hk ↦ (h.apply_eq_of_mem k ((hmem k).2 hk)).trans ?_,
     fun h ↦ ⟨he, fun k x hk _ ↦ (h k ((hmem k).1 hk)).trans ?_⟩⟩
   all_goals simp only [MulChar.toUnitHom_one, detProdCharOn_one, MulChar.one_apply_coe,
-    MonoidHom.one_apply, Units.val_one, one_smul]
+    one_apply, Units.val_one, one_smul]
 
 /-- `v` has the trivial parahoric type `(1, 1, fun _ ↦ v)` for the one-block decomposition of the
 indices exactly when `GL_ι(R)` fixes `v`. -/

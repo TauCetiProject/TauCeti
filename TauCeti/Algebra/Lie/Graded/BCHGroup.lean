@@ -127,4 +127,19 @@ theorem truncationMap_bchLog {k l : ℕ} (h : k ≤ l)
     (LieHom.congr_fun (d.truncatedRestrictScalarsEquiv_comp_truncationMap ℒ h)
       (BCHGroup.log g)).symm
 
+omit [SMul ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] in
+/-- A nonidentity element of the truncated group requires a surviving nonzero degree. -/
+theorem nonempty_cutoff_sdiff_zero_of_ne_one {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)}
+    (ha : a ≠ 1) :
+    (d.cutoff k \ {0}).Nonempty := by
+  have hlog : BCHGroup.log a ≠ 0 := fun hz => ha <| by
+    rw [← BCHGroup.exp_log a, hz, BCHGroup.exp_zero]
+  have hdec : DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) ≠ 0 := fun hz =>
+    hlog <| (DirectSum.decompose (d.truncatedGrading ℒ k)).injective <|
+      hz.trans (DirectSum.decompose_zero _).symm
+  obtain ⟨n, hn⟩ := DFinsupp.ne_iff.mp hdec
+  refine ⟨n, d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ fun hbot => hn ?_⟩
+  exact Subtype.ext <| (Submodule.mem_bot R).mp
+    (hbot ▸ (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) n).property)
+
 end TauCeti.PositiveDegrees

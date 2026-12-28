@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Transform
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
@@ -45,6 +46,14 @@ For modular units one additionally excludes integral parameters.
 
 * `TauCeti.ModularForm.siegelFunction_div_pow_smul_of_mem_Gamma`: `g_{a/N}^{12N / gcd(6, N)}`
   is invariant under `Γ(N)`.
+* `TauCeti.ModularForm.siegelFunction_div_pow_eq_of_intCast_eq`: `g_{a/N}^{12N / gcd(6, N)}`
+  depends only on `a` modulo `N`.
+* `TauCeti.ModularForm.siegelFunction_add_intCast_pow_twelve`: the exact phase of `g_r¹²` under
+  integral translations of `r`.
+* `TauCeti.ModularForm.siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq`,
+  `TauCeti.ModularForm.prod_siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq`: for
+  integral `a`, `g_{b a / N}¹²` depends only on `b` modulo `N`, and `∏ g_{bᵢ a / N}¹²` depends only
+  on `a` modulo `N` when `N` divides `6 ∑ bᵢ²`.
 * `TauCeti.ModularForm.prod_siegelFunction_div_zpow_smul_eq_zpow_mul`: under the quadratic
   relations, `∏ g_{aᵢ/N}^{mᵢ}` is multiplied by `ε ^ ∑ mᵢ` under `γ ∈ Γ(N)`.
 * `TauCeti.ModularForm.pow_twelve_div_gcd_eq_one_of_mem_Gamma`: the multiplier of `γ ∈ Γ(N)`
@@ -77,6 +86,22 @@ theorem siegelFunction_pow_twelve_mul_smul (r : Fin 2 → ℝ) (k : ℕ)
   obtain ⟨ε, hε, hγ⟩ := exists_siegelFunction_smul_eq_mul γ
   rw [hγ, mul_pow, pow_mul ε, hε, one_pow, one_mul]
 
+/-- **Integral translations of the twelfth power.** For `s ∈ ℤ²`,
+`g_{r + s}¹² = e^{12πi (s₂ r₁ - s₁ r₂)} g_r¹²` on the upper half-plane: the twelfth power removes
+the sign in `siegelFunction_add_intCast`. -/
+theorem siegelFunction_add_intCast_pow_twelve (r : Fin 2 → ℝ) (s : Fin 2 → ℤ) {τ : ℂ}
+    (hτ : 0 < τ.im) :
+    siegelFunction (r + fun i ↦ (s i : ℝ)) τ ^ 12 =
+      cexp (2 * π * I * (6 * (s 1 * r 0 - s 0 * r 1))) * siegelFunction r τ ^ 12 := by
+  have hsign (z : ℤ) : ((-1 : ℂ) ^ z) ^ 12 = 1 := by
+    rw [← zpow_natCast, ← _root_.zpow_mul]
+    exact Even.neg_one_zpow ⟨z * 6, by push_cast; ring⟩
+  rw [siegelFunction_add_intCast r s hτ, mul_pow, mul_pow, hsign, one_mul,
+    ← Complex.exp_natCast_mul]
+  congr 2
+  push_cast
+  ring
+
 /-- Integral translation does not change `g_r^(12k)` when the coordinates of
 `6kr` are integral. This includes parameters that are themselves integral. -/
 theorem siegelFunction_add_intCast_pow_twelve_mul (r : Fin 2 → ℝ) (s : Fin 2 → ℤ)
@@ -87,17 +112,12 @@ theorem siegelFunction_add_intCast_pow_twelve_mul (r : Fin 2 → ℝ) (s : Fin 2
   obtain ⟨b, hb⟩ := hr 1
   have ha' : (6 * k : ℂ) * (r 0 : ℂ) = a := by exact_mod_cast ha
   have hb' : (6 * k : ℂ) * (r 1 : ℂ) = b := by exact_mod_cast hb
-  have hexp : cexp (-(π * I * (s 0 * r 1 - s 1 * r 0))) ^ (12 * k) = 1 := by
-    rw [← Complex.exp_natCast_mul]
-    have heq : ((12 * k : ℕ) : ℂ) * (-(π * I * (s 0 * r 1 - s 1 * r 0))) =
-        ((s 1 * a - s 0 * b : ℤ) : ℂ) * (2 * π * I) := by
-      push_cast
-      linear_combination 2 * π * I * ((s 1 : ℂ) * ha' - (s 0 : ℂ) * hb')
-    rw [heq, Complex.exp_intCast_mul, exp_two_pi_mul_I, _root_.one_zpow]
-  have hsign (z : ℤ) : ((-1 : ℂ) ^ z) ^ (12 * k) = 1 := by
-    rw [← zpow_natCast, ← _root_.zpow_mul]
-    exact Even.neg_one_zpow ⟨z * (6 * k), by push_cast; ring⟩
-  rw [siegelFunction_add_intCast r s hτ, mul_pow, mul_pow, hsign, hexp, one_mul, one_mul]
+  have hexp : (k : ℂ) * (2 * π * I * (6 * (s 1 * r 0 - s 0 * r 1))) =
+      ((s 1 * a - s 0 * b : ℤ) : ℂ) * (2 * π * I) := by
+    push_cast
+    linear_combination 2 * π * I * ((s 1 : ℂ) * ha' - (s 0 : ℂ) * hb')
+  rw [pow_mul, siegelFunction_add_intCast_pow_twelve r s hτ, mul_pow, ← pow_mul,
+    ← Complex.exp_natCast_mul, hexp, Complex.exp_int_mul_two_pi_mul_I, one_mul]
 
 /-- For an integral numerator `a`, the power `g_(a/N)^(12k)` is invariant under
 `Γ(N)` as soon as `N` divides `6k`. -/
@@ -128,28 +148,84 @@ theorem siegelFunction_div_pow_smul_of_mem_Gamma {N : ℕ}
     (a : Fin 2 → ℤ) {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma N) (τ : ℍ) :
     siegelFunction (fun i ↦ (a i : ℝ) / N) ↑(γ • τ) ^ (12 * N / Nat.gcd 6 N) =
       siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
-  have hg : Nat.gcd 6 N ∣ N := Nat.gcd_dvd_right 6 N
-  have hexponent : 12 * N / Nat.gcd 6 N = 12 * (N / Nat.gcd 6 N) :=
-    Nat.mul_div_assoc 12 hg
-  rw [hexponent]
-  refine siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _ ?_ hγ τ
-  obtain ⟨m, hm⟩ := Nat.gcd_dvd_left 6 N
-  refine ⟨m, ?_⟩
-  calc
-    6 * (N / Nat.gcd 6 N) = (Nat.gcd 6 N * m) * (N / Nat.gcd 6 N) :=
-      congrArg (· * (N / Nat.gcd 6 N)) hm
-    _ = (Nat.gcd 6 N * (N / Nat.gcd 6 N)) * m := by ring
-    _ = N * m := by rw [Nat.mul_div_cancel' hg]
+  rw [Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
+  exact siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _
+    ⟨_, (Nat.mul_div_gcd_eq_div_gcd_mul 6 N).trans (mul_comm _ _)⟩ hγ τ
+
+/-- **`g_{a/N}^{12N / gcd(6, N)}` depends only on `a` modulo `N`**: if the integral vectors `a`
+and `b` are congruent modulo `N`, then `g_{a/N}` and `g_{b/N}` differ by a root of unity killed
+by the exponent `12N / gcd(6, N)`. -/
+theorem siegelFunction_div_pow_eq_of_intCast_eq {N : ℕ} {a b : Fin 2 → ℤ}
+    (hab : ∀ i, (a i : ZMod N) = b i) (τ : ℍ) :
+    siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) =
+      siegelFunction (fun i ↦ (b i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  -- `a = b + N s` for an integral vector `s`
+  choose s hs using fun i ↦ (ZMod.intCast_eq_intCast_iff_dvd_sub (b i) (a i) N).mp (hab i).symm
+  obtain ⟨t, ht⟩ : ∃ t : ℕ, 6 * (N / Nat.gcd 6 N) = t * N :=
+    ⟨_, Nat.mul_div_gcd_eq_div_gcd_mul 6 N⟩
+  rw [intCast_div_eq_intCast_div_add_intCast (Nat.cast_ne_zero.mpr hN)
+      fun i ↦ sub_eq_iff_eq_add'.mp (hs i),
+    Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
+  refine siegelFunction_add_intCast_pow_twelve_mul _ s _ (fun i ↦ ⟨t * b i, ?_⟩) τ.im_pos
+  have hm' : (6 * (N / Nat.gcd 6 N : ℕ) : ℝ) = t * N := by exact_mod_cast ht
+  rw [hm']
+  push_cast
+  field_simp
+
+/-- **`g_{b a / N}¹²` depends only on the integer `b` modulo `N`**, for a fixed `a ∈ ℤ²`. For the
+twelfth power, a translation `r ↦ r + s` has no phase when `s` is parallel to `r`. -/
+theorem siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq {N : ℕ} {b b' : ℤ}
+    (h : (b : ZMod N) = b') (a : Fin 2 → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
+    siegelFunction (fun i ↦ (b * a i : ℝ) / N) τ ^ 12 =
+      siegelFunction (fun i ↦ (b' * a i : ℝ) / N) τ ^ 12 := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  obtain ⟨c, hc⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub b' b N).mp h.symm
+  have hr := intCast_div_eq_intCast_div_add_intCast (K := ℝ) (Nat.cast_ne_zero.mpr hN)
+    (a := fun i ↦ b * a i) (b := fun i ↦ b' * a i) (s := fun i ↦ c * a i)
+    fun i ↦ by linear_combination a i * hc
+  have hexp : 2 * π * I * (6 * (((c * a 1 : ℤ) : ℂ) * (((b' * a 0 : ℤ) / N : ℝ) : ℂ) -
+      ((c * a 0 : ℤ) : ℂ) * (((b' * a 1 : ℤ) / N : ℝ) : ℂ))) = 0 := by
+    push_cast
+    ring
+  simp only [← Int.cast_mul]
+  rw [hr, siegelFunction_add_intCast_pow_twelve _ _ hτ, hexp, Complex.exp_zero, one_mul]
+
+/-- **Products of twelfth powers over multiples of one vector.** If `N` divides `6 ∑ bᵢ²`, then
+`∏ g_{bᵢ a / N}¹²` depends only on `a ∈ ℤ²` modulo `N`. -/
+theorem prod_siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq {N : ℕ} {ι : Type*}
+    {s : Finset ι} {b : ι → ℤ} (hb : (N : ℤ) ∣ 6 * ∑ i ∈ s, b i ^ 2) {a a' : Fin 2 → ℤ}
+    (h : ∀ j, (a j : ZMod N) = a' j) {τ : ℂ} (hτ : 0 < τ.im) :
+    ∏ i ∈ s, siegelFunction (fun j ↦ (b i * a j : ℝ) / N) τ ^ 12 =
+      ∏ i ∈ s, siegelFunction (fun j ↦ (b i * a' j : ℝ) / N) τ ^ 12 := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have hN' : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN
+  choose c hc using fun j ↦ (ZMod.intCast_eq_intCast_iff_dvd_sub (a' j) (a j) N).mp (h j).symm
+  obtain ⟨d, hd⟩ := hb
+  have hd' : 6 * ∑ i ∈ s, (b i : ℂ) ^ 2 = N * d := by exact_mod_cast congrArg (Int.cast (R := ℂ)) hd
+  -- The phase of the `i`-th factor is proportional to `bᵢ²`.
+  have hterm (i : ι) : siegelFunction (fun j ↦ (b i * a j : ℝ) / N) τ ^ 12 =
+      cexp (2 * π * I * ((c 1 * a' 0 - c 0 * a' 1) / N) * (6 * (b i : ℂ) ^ 2)) *
+        siegelFunction (fun j ↦ (b i * a' j : ℝ) / N) τ ^ 12 := by
+    have hr := intCast_div_eq_intCast_div_add_intCast (K := ℝ) (Nat.cast_ne_zero.mpr hN)
+      (a := fun j ↦ b i * a j) (b := fun j ↦ b i * a' j) (s := fun j ↦ b i * c j)
+      fun j ↦ by linear_combination b i * hc j
+    simp only [← Int.cast_mul]
+    rw [hr, siegelFunction_add_intCast_pow_twelve _ _ hτ]
+    congr 2
+    push_cast
+    ring
+  have hphase : 2 * π * I * ((c 1 * a' 0 - c 0 * a' 1) / N) * (N * d) =
+      ((d * (c 1 * a' 0 - c 0 * a' 1) : ℤ) : ℂ) * (2 * π * I) := by
+    push_cast
+    field_simp
+  rw [Finset.prod_congr rfl fun i _ ↦ hterm i, Finset.prod_mul_distrib, ← Complex.exp_sum,
+    ← Finset.mul_sum, ← Finset.mul_sum, hd', hphase, Complex.exp_int_mul_two_pi_mul_I, one_mul]
 
 /-! ### Products of Siegel functions and the quadratic relations -/
-
-/-- `g_{(0, 1/2)}` has no zero on the upper half-plane, since `g₀ g₁ g₂ = 2 ζ₈`. -/
-private theorem siegelFunction_zero_half_ne_zero (τ : ℍ) :
-    siegelFunction ![0, 1 / 2] τ ≠ 0 := by
-  intro h
-  have h' := siegelFunction_zero_half_mul_half_zero_mul_half_half τ.im_pos
-  rw [h, zero_mul, zero_mul] at h'
-  exact mul_ne_zero two_ne_zero (Complex.exp_ne_zero _) h'.symm
 
 /-- A multiplier of `γ` for the Siegel functions is nonzero. -/
 private theorem ne_zero_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε : ℂ}
@@ -159,7 +235,7 @@ private theorem ne_zero_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε : �
   rintro rfl
   have h := hε ![0, 1 / 2] (γ⁻¹ • UpperHalfPlane.I)
   rw [smul_inv_smul, zero_mul] at h
-  exact siegelFunction_zero_half_ne_zero _ h
+  exact siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _) h
 
 /-- The multiplier of `γ` for the Siegel functions is unique. -/
 private theorem eq_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε ε' : ℂ}
@@ -173,7 +249,8 @@ private theorem eq_of_siegelFunction_smul_eq_mul {γ : SL(2, ℤ)} {ε ε' : ℂ
       (hε' (![0, 1 / 2] ᵥ* (↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ))
         UpperHalfPlane.I)
   rw [SpecialLinearGroup.vecMul_map_inv_vecMul_map] at h
-  exact mul_right_cancel₀ (siegelFunction_zero_half_ne_zero _) h
+  exact mul_right_cancel₀
+    (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) UpperHalfPlane.I.im_pos) h
 
 /-- The integer `N (s₁ s₂ + s₁ + s₂) - (s₁ a₂ - s₂ a₁)` with `s = a B`: for `γ = 1 + N B`, the
 translation `g_{(a/N) γ} = g_{a/N + s}` multiplies `g_{a/N}` by `exp(π i e / N)` for this `e`. -/
@@ -383,15 +460,8 @@ private theorem pow_four_eq_one_of_mem_Gamma_three {γ : SL(2, ℤ)}
     Finset.sum_const, Finset.card_univ, Fintype.card_fin] at h
   have hne (r : Fin 2 → ℝ) (hr : r 1 = 1 / 3 ∨ r 0 = 1 / 3) :
       siegelFunction r UpperHalfPlane.I ≠ 0 := by
-    refine siegelFunction_ne_zero (fun s hs ↦ ?_) UpperHalfPlane.I.im_pos
-    -- A coordinate equal to `1/3` is not an integer.
-    have h3 (k : ℤ) (hk : (k : ℝ) = 1 / 3) : False := by
-      have : (3 * k : ℝ) = 1 := by rw [hk]; norm_num
-      have : 3 * k = 1 := by exact_mod_cast this
-      omega
-    rcases hr with hr | hr
-    · exact h3 (s 1) (by rw [← hr, hs])
-    · exact h3 (s 0) (by rw [← hr, hs])
+    rcases hr with hr | hr <;>
+      exact siegelFunction_ne_zero_of_apply_eq_third (.inl hr) UpperHalfPlane.I.im_pos
   have h₀ : siegelFunction ![0, 1 / 3] UpperHalfPlane.I * siegelFunction ![1 / 3, 0]
       UpperHalfPlane.I * siegelFunction ![1 / 3, 1 / 3] UpperHalfPlane.I *
       siegelFunction ![1 / 3, 2 / 3] UpperHalfPlane.I ≠ 0 :=

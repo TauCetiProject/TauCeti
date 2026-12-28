@@ -65,7 +65,7 @@ theorem exists_pow_eq_one_and_eq_mul_changeLevel (hp : p.Prime) (hr : r ≠ 0)
   have hω : FactorsThrough (χ ^ ((n : ℤ) * n.gcdA m)) p := by
     refine (factorsThrough_iff_ker_unitsMap (dvd_pow_self p hr)).mpr fun u hu ↦ ?_
     rw [MonoidHom.mem_ker, MulChar.toUnitHom_eq, ← MulChar.mulEquivToUnitHom_apply, map_zpow,
-      MonoidHom.zpow_apply, zpow_mul, zpow_natCast, ← map_pow,
+      pow_apply, zpow_mul, zpow_natCast, ← map_pow,
       ZMod.pow_eq_one_of_unitsMap_eq_one (MonoidHom.mem_ker.mp hu), map_one,
       one_zpow]
   refine ⟨χ ^ ((m : ℤ) * n.gcdB m), hω.χ₀, ?_, ?_⟩

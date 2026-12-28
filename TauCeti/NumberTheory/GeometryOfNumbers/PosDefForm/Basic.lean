@@ -69,6 +69,9 @@ namespace PosDefForm
 
 variable {n : ℕ}
 
+/-- The identity matrix is a form, so there are forms of every rank. -/
+instance : Nonempty (PosDefForm n) := ⟨⟨1, .one⟩⟩
+
 /-! ### Evaluation and pairing -/
 
 /-- The pairing `xᵀAy` of a form, as a bilinear form on `ℝⁿ`. -/
@@ -94,6 +97,11 @@ theorem pairing_self (A : PosDefForm n) (x : Fin n → ℝ) : A.pairing x x = A.
 theorem pairing_comm (A : PosDefForm n) (x y : Fin n → ℝ) : A.pairing x y = A.pairing y x := by
   have h : A.valᵀ = A.val := by simpa using A.prop.isHermitian.eq
   rw [pairing_apply, pairing_apply, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, h]
+
+/-- The pairing `xᵀAy` is the dot product of `Ax` with `y`. -/
+theorem pairing_eq_mulVec_dotProduct (A : PosDefForm n) (x y : Fin n → ℝ) :
+    A.pairing x y = (A.val *ᵥ x) ⬝ᵥ y := by
+  rw [pairing_comm, pairing_apply, dotProduct_comm]
 
 /-- **Polarization.** `(x + y)ᵀA(x + y) = xᵀAx + yᵀAy + 2 xᵀAy`. -/
 theorem eval_add (A : PosDefForm n) (x y : Fin n → ℝ) :

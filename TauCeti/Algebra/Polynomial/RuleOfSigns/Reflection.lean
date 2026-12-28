@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.Algebra.Polynomial.Roots
-public import TauCeti.Algebra.Polynomial.CompNegX
+public import TauCeti.Algebra.Polynomial.Comp.NegX
 public import TauCeti.Data.Multiset.Filter
 public import TauCeti.Data.SignType.Parity
 

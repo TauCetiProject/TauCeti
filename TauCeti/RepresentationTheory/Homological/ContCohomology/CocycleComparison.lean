@@ -178,7 +178,7 @@ theorem cocycleEquiv1_naturality
     [DistribMulAction H N] [ContinuousSMul H N]
     (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (c : Z1 G M) :
-    _root_.ContinuousCohomology.cocyclesMap φ
+    _root_.ContinuousCohomology.cocyclesResMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m)) 1
         (cocycleEquiv1 G M c) =
       cocycleEquiv1 H N
@@ -189,7 +189,7 @@ theorem cocycleEquiv1_naturality
   rw [cocycleEquiv1_symm_apply, AddEquiv.symm_apply_apply]
   have e := ConcreteCategory.congr_hom
     (HomologicalComplex.cyclesMap_i
-      (_root_.ContinuousCohomology.cochainsMap φ
+      (_root_.ContinuousCohomology.cochainsResMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m))) 1)
     (cocycleEquiv1 G M c)
   simp only [ConcreteCategory.comp_apply] at e
@@ -307,7 +307,7 @@ theorem cocycleEquiv2_naturality
     [DistribMulAction H N] [ContinuousSMul H N]
     (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (c : Z2 G M) :
-    _root_.ContinuousCohomology.cocyclesMap φ
+    _root_.ContinuousCohomology.cocyclesResMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m)) 2
         (cocycleEquiv2 G M c) =
       cocycleEquiv2 H N
@@ -318,7 +318,7 @@ theorem cocycleEquiv2_naturality
   rw [cocycleEquiv2_symm_apply, AddEquiv.symm_apply_apply]
   have e := ConcreteCategory.congr_hom
     (HomologicalComplex.cyclesMap_i
-      (_root_.ContinuousCohomology.cochainsMap φ
+      (_root_.ContinuousCohomology.cochainsResMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m))) 2)
     (cocycleEquiv2 G M c)
   simp only [ConcreteCategory.comp_apply] at e

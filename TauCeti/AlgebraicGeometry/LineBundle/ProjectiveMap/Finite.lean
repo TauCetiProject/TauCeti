@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
@@ -100,13 +100,14 @@ theorem exists_isFinite_pullback_twistingSheaf_of_isAmple (L : InvertibleSheaf X
   have : IsProper p := (L.objTensorPow d).isProper_projectiveMap_appTop s hcover f
   have : IsFinite p := IsFinite.iff_isProper_and_isAffineHom.mpr ⟨inferInstance, inferInstance⟩
   -- Compose with the closed embedding of polynomial projective space into `ℙ(R^{(T)})`.
-  let j := Proj.polynomialProjectiveEmbedding R T
+  let j :=
+    (Finsupp.basisSingleOne : Module.Basis T R (T →₀ R)).projSymmetricAlgebraIsoPolynomial.inv
   refine ⟨d, hd, T, inferInstance, p ≫ j, inferInstance,
-    by rw [Category.assoc, Proj.polynomialProjectiveEmbedding_projToSpec, hp],
+    by rw [Category.assoc, Module.Basis.projSymmetricAlgebraIsoPolynomial_inv_projToSpec, hp],
     ⟨(Scheme.Modules.pullbackComp p j).symm.app _ ≪≫ (Scheme.Modules.pullback p).mapIso ?_ ≪≫
       (L.objTensorPow d).projectiveMapPullbackTwistingSheafIso s c hcover⟩⟩
   dsimp only [j]
-  rw [Proj.polynomialProjectiveEmbedding_def]
+  rw [Module.Basis.projSymmetricAlgebraIsoPolynomial_inv]
   exact asIso (Proj.pullbackTwistingSheafMap _ _ 1)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

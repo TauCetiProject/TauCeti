@@ -102,7 +102,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {e : M → F}
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] in
@@ -159,9 +159,9 @@ private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ �
       ((contDiff_positiveEndChart q 0).continuous.comp (by fun_prop))
   obtain ⟨κ, hκ, hκQ⟩ := hJc _ (by rintro _ ⟨t, -, rfl⟩; exact hUq _ (by simp))
     (isCompact_Icc.image hcirc)
-  have hJqper : Periodic Jq 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJq (T + 1) (t + 1) x (by linarith), ← hJq (T + 1) t x (by linarith),
-      positiveEndChart_add_one]
+  have hJqper : Periodic Jq 1 :=
+    periodic_of_forall_positiveEndChart_eq q (J := fun ζ ↦ J (A ζ)) fun ζ hζ ↦
+      funext fun x ↦ hJq ζ.1 ζ.2 x hζ
   refine ⟨⟨κ, hκ, fun t x w ↦ ?_⟩, hcomp, fun z hz ↦ ?_, ?_⟩
   · rw [← hJqper.apply_fract t, ← hJq (T + 1) _ x (by linarith)]
     exact hκQ _ ⟨Int.fract t, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, rfl⟩ x w
@@ -560,17 +560,15 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
   -- The orbits of `H_q` are nondegenerate, hence isolated, hence so are those of `H'_q`, and the
   -- `C³` finite-energy half-cylinder converges to one of them.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  have hiso := forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
-      (hHs.of_le (by norm_num)) (K := univ) fun y hy _ ↦ hnd y hy)
   obtain ⟨x, hx, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated
       (contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num)))
       (periodic_positiveEndHamiltonian hH) (fun α ↦ (hJqs α).of_le (by norm_num))
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2)
         (hHs.of_le (by norm_num)) univ) he he_inj hde hκ hJκ hu hper hufl huE
-      (fun x hx ↦ (hiso x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-        hp x' hx' fun _ ↦ mem_univ _)
+      (fun _ ↦ eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq fun y hy ↦
+        hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+          (hHs.of_le (by norm_num)) hy (hnd y hy))
   -- Read with the time `±t` of the end, the orbit of `H'_q` is an orbit of `H_q`.
   obtain ⟨hy, -, hconv', hpt'⟩ :=
     mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart (σ := id) (B := univ)

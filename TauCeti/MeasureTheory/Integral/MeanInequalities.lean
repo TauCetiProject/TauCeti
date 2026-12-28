@@ -21,6 +21,8 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
 # Variants of Hölder's inequality
@@ -71,11 +73,17 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
   `∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t` for `r, s ≥ 0` and
   `0 ≤ t ≤ 1`.
+* `TauCeti.lintegral_ofReal_exp_mul_add_mul_le`: log-convexity of exponential moments,
+  `∫⁻ exp (a f + b g) ≤ (∫⁻ exp f) ^ a (∫⁻ exp g) ^ b` for `a, b ≥ 0` with `a + b = 1`.
 * `TauCeti.lintegral_rpow_mul_rpow_rpow_le`: Hölder's inequality for a geometric mean in `Lʳ`,
   `‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)` for `1 ≤ q` and `0 < r`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
+* `TauCeti.integral_norm_sq_le_two_mul_sq_mul_add`: `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)` when
+  `‖f‖ ≤ c (‖g‖ + ‖h‖)` almost everywhere.
+* `TauCeti.integral_add_integral_le_of_ae_add_le`: `∫ f + ∫ h ≤ ∫ G` for nonnegative `f`, `h`
+  with `f + h ≤ G` almost everywhere and `G` integrable, without integrability of `f` or `h`.
 * `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner` and
   `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner_of_le`: weighted coercivity
   `δ ∫ w ‖η‖² ≤ ∫ w ⟪G, η⟫` bounds `∫ w ‖η‖²` by `δ⁻² ∫ w ‖G‖²`, also after changing to a
@@ -90,6 +98,13 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
   a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
   `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
+* `MeasureTheory.sq_lintegral_le_of_ae_support_subset`: if `u` and `v` are a.e. measurable with
+  respect to `μ.restrict N`, `f` vanishes almost everywhere outside `N`,
+  `f x ^ 2 ≤ u x * v x` for almost every `x` with respect to `μ.restrict N`, and
+  `∫⁻ x in N, u x ∂μ ≤ K`, then `(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ`.
+* `MeasureTheory.sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset`: the unweighted case; if
+  `f` vanishes almost everywhere outside `N` and `μ N ≤ K`, then
+  `(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ`, with no measurability hypothesis on `f`.
 * `MeasureTheory.MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff`: for a finite measure
   `μ` and a real function `f` in `L²(μ)`, equality `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` in the
   Cauchy–Schwarz inequality against the constant function `1` holds exactly when `f` is a.e. equal
@@ -275,6 +290,21 @@ theorem lintegral_rpow_le_rpow_mul_rpow {f : β → ℝ≥0∞} (hf : AEMeasurab
           (mul_nonneg hr ht₁') (mul_nonneg hs ht₀), mul_comm r, mul_comm s]
     _ ≤ _ := ENNReal.lintegral_mul_norm_pow_le (hf.pow_const r) (hf.pow_const s) ht₁' ht₀
           (sub_add_cancel 1 t)
+
+/-- **Log-convexity of exponential moments.** For a.e.-measurable real functions `f` and `g` and
+weights `a, b ≥ 0` with `a + b = 1`,
+`∫⁻ exp (a f + b g) ≤ (∫⁻ exp f) ^ a (∫⁻ exp g) ^ b`. This is Hölder's inequality for `exp f` and
+`exp g`; no finiteness hypothesis is needed in `ℝ≥0∞`. -/
+theorem lintegral_ofReal_exp_mul_add_mul_le {f g : β → ℝ} (hf : AEMeasurable f ν)
+    (hg : AEMeasurable g ν) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (a * f x + b * g x)) ∂ν ≤
+      (∫⁻ x, ENNReal.ofReal (Real.exp (f x)) ∂ν) ^ a *
+        (∫⁻ x, ENNReal.ofReal (Real.exp (g x)) ∂ν) ^ b := by
+  refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_) (ENNReal.lintegral_mul_norm_pow_le
+    hf.exp.ennreal_ofReal hg.exp.ennreal_ofReal ha hb hab)
+  rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le ha,
+    ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
+    ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, mul_comm a, mul_comm b]
 
 /-- **Hölder's inequality for a geometric mean in `Lʳ`.** For `1 ≤ q` and `0 < r`, the geometric
 mean `Ψ ^ (1 / q) Φ ^ (1 - 1 / q)` of two a.e. measurable functions satisfies
@@ -516,6 +546,43 @@ theorem setAverage_le_of_setIntegral_le_add_sq_mul_norm_sq {E : Type*} [NormedAd
   rw [inv_pow]
   field_simp
   ring
+
+/-- **Squared integral bound from a pointwise bound by a sum.** If `‖f‖ ≤ c (‖g‖ + ‖h‖)` almost
+everywhere, with `‖g‖²` and `‖h‖²` integrable, then `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)`. The
+functions are sections of families of seminormed groups, such as the fibres of a vector bundle. -/
+theorem integral_norm_sq_le_two_mul_sq_mul_add {c : ℝ} {E₁ E₂ E₃ : β → Type*}
+    [∀ x, SeminormedAddCommGroup (E₁ x)] [∀ x, SeminormedAddCommGroup (E₂ x)]
+    [∀ x, SeminormedAddCommGroup (E₃ x)] {f : (x : β) → E₁ x} {g : (x : β) → E₂ x}
+    {h : (x : β) → E₃ x} (hg : Integrable (fun x ↦ ‖g x‖ ^ 2) ν)
+    (hh : Integrable (fun x ↦ ‖h x‖ ^ 2) ν) (hf : ∀ᵐ x ∂ν, ‖f x‖ ≤ c * (‖g x‖ + ‖h x‖)) :
+    ∫ x, ‖f x‖ ^ 2 ∂ν ≤ 2 * c ^ 2 * (∫ x, ‖g x‖ ^ 2 ∂ν + ∫ x, ‖h x‖ ^ 2 ∂ν) := by
+  rw [← integral_add hg hh, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) ((hg.add hh).const_mul _) ?_
+  filter_upwards [hf] with x hx
+  have hsq : ‖f x‖ ^ 2 ≤ (c * (‖g x‖ + ‖h x‖)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+  nlinarith [sq_nonneg (‖g x‖ - ‖h x‖)]
+
+/-- **Integrable majorant of a sum of nonnegative functions.** If `0 ≤ f`, `0 ≤ h` and
+`f + h ≤ G` almost everywhere with `G` integrable, then `∫ f + ∫ h ≤ ∫ G`. No integrability of `f`
+or `h` is needed, since a non-integrable one has integral zero. -/
+theorem integral_add_integral_le_of_ae_add_le {f h G : β → ℝ} (hf : 0 ≤ᵐ[ν] f)
+    (hh : 0 ≤ᵐ[ν] h) (hG : Integrable G ν) (hle : ∀ᵐ x ∂ν, f x + h x ≤ G x) :
+    ∫ x, f x ∂ν + ∫ x, h x ∂ν ≤ ∫ x, G x ∂ν := by
+  by_cases hfi : Integrable f ν
+  · by_cases hhi : Integrable h ν
+    · rw [← integral_add hfi hhi]
+      exact integral_mono_ae (hfi.add hhi) hG hle
+    · rw [integral_undef hhi, add_zero]
+      refine integral_mono_of_nonneg hf hG ?_
+      filter_upwards [hh, hle] with x h₁ h₂
+      simp only [Pi.zero_apply] at h₁
+      linarith
+  · rw [integral_undef hfi, zero_add]
+    refine integral_mono_of_nonneg hh hG ?_
+    filter_upwards [hf, hle] with x h₁ h₂
+    simp only [Pi.zero_apply] at h₁
+    linarith
+
 end TauCeti
 
 namespace MeasureTheory
@@ -564,6 +631,46 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
         lintegral_mono_ae (h_sq.mono fun _ hx ↦ ENNReal.sq_le_mul_iff.mp hx)
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
+
+/-- Support-restricted weighted Cauchy–Schwarz inequality for Lebesgue integrals: if `f` vanishes
+almost everywhere outside `N`, `u` and `v` are a.e. measurable with respect to `μ.restrict N`,
+`f x ^ 2 ≤ u x * v x` for almost every `x ∈ N`, and `∫⁻ x in N, u x ∂μ ≤ K`, then
+`(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ`.
+
+Adapted from `New.Floors.PlaceData.IsPairingKernel.pivotL1Norm_sq_le` in
+`grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem sq_lintegral_le_of_ae_support_subset {Z : Type*} [MeasurableSpace Z] {μ : Measure Z}
+    {N : Set Z} {f u v : Z → ℝ≥0∞} {K : ℝ≥0∞} (hsupp : ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ N)
+    (hu : AEMeasurable u (μ.restrict N)) (hv : AEMeasurable v (μ.restrict N))
+    (h_mass : ∫⁻ x in N, u x ∂μ ≤ K) (h_bound : ∀ᵐ x ∂μ.restrict N, f x ^ 2 ≤ u x * v x) :
+    (∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ := by
+  calc (∫⁻ x, f x ∂μ) ^ 2
+    _ = (∫⁻ x in N, f x ∂μ) ^ 2 := by
+      rw [setLIntegral_eq_lintegral_of_ae_compl_eq_zero (hsupp.mono fun _ ↦ not_imp_comm.1)]
+    _ ≤ (∫⁻ x in N, u x ∂μ) * ∫⁻ x in N, v x ∂μ := sq_lintegral_le hu hv h_bound
+    _ ≤ K * ∫⁻ x, v x ∂μ := mul_le_mul' h_mass (setLIntegral_le_lintegral N v)
+
+/-- Unweighted case of `MeasureTheory.sq_lintegral_le_of_ae_support_subset`: if `f` vanishes
+almost everywhere outside `N` and `μ N ≤ K`, then `(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ`.
+No measurability of `f` is needed.
+
+Adapted from `New.Floors.PlaceData.IsPairingKernel.pivotL1Norm_sq_le_of_floorMassLe_one` in
+`grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset {Z : Type*} [MeasurableSpace Z]
+    {μ : Measure Z} {N : Set Z} {f : Z → ℝ≥0∞} {K : ℝ≥0∞}
+    (hsupp : ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ N) (h_mass : μ N ≤ K) :
+    (∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ := by
+  have h := TauCeti.rpow_lintegral_le_measure_univ_rpow_mul (μ := μ.restrict N) (u := f)
+    (r := 2) one_le_two
+  rw [Measure.restrict_apply_univ, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at h
+  simp_rw [ENNReal.rpow_two] at h
+  calc (∫⁻ x, f x ∂μ) ^ 2
+    _ = (∫⁻ x in N, f x ∂μ) ^ 2 := by
+      rw [setLIntegral_eq_lintegral_of_ae_compl_eq_zero (hsupp.mono fun _ ↦ not_imp_comm.1)]
+    _ ≤ μ N * ∫⁻ x in N, f x ^ 2 ∂μ := h
+    _ ≤ K * ∫⁻ x, f x ^ 2 ∂μ := mul_le_mul' h_mass (setLIntegral_le_lintegral N _)
 
 /-- **The equality case of the Cauchy–Schwarz inequality against a constant.** For a finite
 measure `μ` and a real function `f` in `L²(μ)`, `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` if and only if `f` is

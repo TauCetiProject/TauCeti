@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.Padics.Measure.CharacterIntegral
 public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 public import TauCeti.NumberTheory.Padics.Measure.Weight
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
+import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
 # Amice expansions of measure functions on weight discs
@@ -92,10 +94,10 @@ theorem hasSum_weightDiscMeasure_amiceTransform (μ : D(ℤ_[p]ˣ, K))
     (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Kˣ) {t : K}
     (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     HasSum (fun n ↦ (weightDiscMeasure η μ).amiceTransform.coeff n * t ^ n)
-      ((ofCoord η t ht).weightTest.characterIntegralAlgHom μ) := by
+      ((ofCoord η t ht).unitsVal.characterIntegralAlgHom μ) := by
   let ν := weightDiscMeasure η μ
   have heval : ν (PadicInt.mahlerSeries (t ^ ·)) =
-      (ofCoord η t ht).weightTest.characterIntegralAlgHom μ := by
+      (ofCoord η t ht).unitsVal.characterIntegralAlgHom μ := by
     rw [weightDiscMeasure_apply, characterIntegralAlgHom_apply]
     apply congrArg μ
     ext u
@@ -108,28 +110,23 @@ end Amice
 variable [NontriviallyNormedField K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
   [IsUltrametricDist K] [CompleteSpace K]
 
-/-- The character integral on a fixed finite-character disc has an analytic extension defined on
-the open unit ball. -/
-theorem exists_analyticOnNhd_weightDisc (μ : D(ℤ_[p]ˣ, K))
+/-- The character integral on a fixed finite-character disc is given, on the whole open unit ball,
+by a single power series `∑ cₙ tⁿ`. In particular it is analytic there. -/
+theorem exists_hasFPowerSeriesOnBall_weightDisc (μ : D(ℤ_[p]ˣ, K))
     (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Kˣ) :
-    ∃ f : K → K, AnalyticOnNhd K f (Metric.ball 0 1) ∧
+    ∃ (f : K → K) (c : ℕ → K),
+      HasFPowerSeriesOnBall f (FormalMultilinearSeries.ofScalars K c) 0 1 ∧
       ∀ (t : K) (ht : ‖t‖ < 1),
         f t = characterIntegralAlgHom
-          (ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht)).weightTest μ := by
+          (ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht)).unitsVal μ := by
   let ν := weightDiscMeasure η μ
   let c := fun n ↦ ν.amiceTransform.coeff n
   let P := FormalMultilinearSeries.ofScalars K c
-  refine ⟨P.sum, P.analyticOnNhd.mono ?_, fun t ht ↦ ?_⟩
-  · have hP : 1 ≤ P.radius := by
-      simpa using P.le_radius_of_bound ‖toCLMEquiv ν‖ (r := 1) (fun n ↦ by
-        simpa only [NNReal.coe_one, one_pow, mul_one, P,
-          FormalMultilinearSeries.ofScalars_norm] using
-          ν.norm_coeff_amiceTransform_le (fun g ↦ by
-            simpa only [coe_toCLMEquiv] using (toCLMEquiv ν).le_opNorm g) n)
-    have hball : Metric.eball (0 : K) 1 = Metric.ball 0 1 := by
-      simpa only [ENNReal.ofReal_one] using Metric.eball_ofReal (x := (0 : K)) (ε := 1)
-    rw [← hball]
-    exact Metric.eball_subset_eball hP
+  refine ⟨P.sum, c, ?_, fun t ht ↦ ?_⟩
+  · have hP : 1 ≤ P.radius :=
+      FormalMultilinearSeries.one_le_ofScalars_radius_of_bound ‖toCLMEquiv ν‖
+        (ν.norm_toCLMEquiv_le_iff_forall_norm_coeff_le.mp le_rfl)
+    exact (P.hasFPowerSeriesOnBall (one_pos.trans_le hP)).mono one_pos hP
   · simp only [P, FormalMultilinearSeries.sum, FormalMultilinearSeries.ofScalars_apply_eq,
       smul_eq_mul]
     exact

@@ -905,7 +905,7 @@ theorem UniformlyEllipticOn.exists_hasWeakLineDerivOn_and_isWeakSolutionDirichle
   -- suffices.
   have hcoeff := memLp_energyIntegrand_of_bounds (mu := mu) (Omega := Omega) (b := 0) (c := 0)
     (beta := 0) (gamma := 0) ha.upper_nonneg
-    (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
+    (ContinuousOn.aestronglyMeasurable (X := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
       continuousOn_pi.2 fun j => (hsmooth i j).continuousOn) hΩm)
     aestronglyMeasurable_const aestronglyMeasurable_const
     (fun x hx => ha.upper_bound hx) (fun _ _ => by simp) (fun _ _ => by simp)

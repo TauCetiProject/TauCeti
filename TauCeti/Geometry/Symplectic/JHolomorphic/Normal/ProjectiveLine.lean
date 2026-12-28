@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Embedding
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Normal
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Sphere
 
 /-!
 # The incidence sign of a line of complex projective space
@@ -24,17 +27,21 @@ the line is complex linear, and a nonzero incidence sign of a line is `1`
 never counted negatively, for any smooth metric on `CPⁿ⁺¹`.
 
 For `n = 1` this is the sign with which the count of lines of `CP²` through two distinct points
-counts the line through them. That sign is nonzero exactly when the normal operator of the line
-augmented by the evaluation at the two distinct points is bijective
-(`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff`). On a line bundle of degree `1`
-whose operator has index at least `4`, as the Riemann–Roch theorem gives for the normal bundle of a
-line of `CP²`, this bijectivity is
-`TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`.
+counts the line through them, and it is `1`
+(`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). The normal bundle
+of a line of `CP²` has degree `1`
+(`TauCeti.ComplexProjectiveSpace.`
+`evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so this is the case
+of degree `1` of the sign of an embedded sphere through `c₁(N)[S] + 1` distinct points
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two`): by the Riemann–Roch
+formula the normal operator has index `χ(CP¹) + 2 = 4`, twice the number of points.
 
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one_of_ne_zero`: a nonzero
   incidence sign of a line of `CPⁿ⁺¹` is `1`.
+* `TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`: the incidence sign of
+  a line of `CP²` through two distinct points is `1`.
 
 ## References
 
@@ -50,9 +57,11 @@ public section
 noncomputable section
 
 open Bundle Function Module TauCeti.SmoothAlmostComplexStructure
-open scoped Manifold ContDiff TauCeti.ComplexManifold
+open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
 
 namespace TauCeti.ComplexProjectiveSpace
+
+section ProjectiveSpace
 
 variable {n : ℕ} {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
   {P G : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
@@ -80,5 +89,38 @@ theorem normalIncidenceSign_lineEmbedding_eq_one_of_ne_zero (hA : Injective A)
       (isPseudoholomorphic_lineEmbedding hA ∞ (by simp)) x = 1 :=
   SmoothEmbedding.normalIncidenceSign_eq_one_of_ne_zero _ _ _ _ _ _
     (fun _ ↦ by simp [nijenhuis_ofComplexManifold]) h
+
+end ProjectiveSpace
+
+section ProjectivePlane
+
+variable {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ}
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
+
+/-- **The line of `CP²` through two points is counted with sign `1`.** For every smooth metric on
+`CP²` and two distinct points `x` of the Riemann sphere, the incidence sign of the line of an
+injective linear map `A : ℂ² → ℂ³` through the points, with its complex normal bundle read as a
+line bundle, is `1`. The metric `g` is an explicit argument since `CP²` carries no preferred
+metric instance. The normal bundle has first Chern number `1`
+(`TauCeti.ComplexProjectiveSpace.`
+`evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so this is the case
+of degree `1` of `TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two`. -/
+theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
+    (g : RiemannianBundle (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hg : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin 2 → ℂ) ∞ (Fin 2 → ℂ)
+      (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hdim : finrank ℝ P = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ) {ι : Type*} [Finite ι]
+    {x : ι → OnePoint ℂ} (hx : Injective x) (hcard : Nat.card ι = 2) :
+    (lineEmbedding A hA ∞ (by simp)).normalIncidenceSign P ℂ
+      (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) (by simp) hdim
+      (mapsTo_tangentRange_lineEmbedding hA ∞ (by simp))
+      (isPseudoholomorphic_lineEmbedding hA ∞ (by simp)) x = 1 :=
+  SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two _ _ _ _ _ _
+    (by simp [Complex.finrank_real_complex]) hx
+    (by rw [evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding hA hdim,
+      hcard]; norm_num)
+
+end ProjectivePlane
 
 end TauCeti.ComplexProjectiveSpace

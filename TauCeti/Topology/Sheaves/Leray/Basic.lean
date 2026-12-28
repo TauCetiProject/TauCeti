@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Leray
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Leray.Naturality
 public import TauCeti.Topology.Sheaves.Cech.Basic
 
 import TauCeti.CategoryTheory.Limits.Lattice
@@ -57,12 +57,13 @@ namespace TauCeti.Topology
 variable {X : TopCat.{u}} {ι : Type u} {U : ι → Opens X}
 
 /-- The Leray condition on nonempty finite intersections implies it on finite products. -/
-private lemma isLerayProd_of_finset {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (hF : ∀ s : Finset ι, s.Nonempty → ∀ k, Subsingleton (F.H' (k + 1) (s.inf U)))
-    (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ) : Subsingleton (F.H' (k + 1) (∏ᶜ fun j ↦ U (a j))) :=
-  -- the product of the members `U (a j)` is their intersection
-  CompleteLattice.finite_product_of_forall_finset_inf (p := fun W ↦ Subsingleton (F.H' (k + 1) W))
-    U (fun s hs ↦ hF s hs k) a
+lemma isLerayCovering_of_forall_finset_inf
+    {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
+    (hF : ∀ s : Finset ι, s.Nonempty → ∀ k, Subsingleton (F.H' (k + 1) (s.inf U))) :
+    IsLerayCovering U F :=
+  (isLerayCovering_iff U F).2 fun _ a k ↦
+    CompleteLattice.finite_product_of_forall_finset_inf
+      (p := fun W ↦ Subsingleton (F.H' (k + 1) W)) U (fun s hs ↦ hF s hs k) a
 
 variable (U) (hU : ⨆ i, U i = ⊤)
 
@@ -78,15 +79,14 @@ def homologyCechComplexIsoH (F : Sheaf (Opens.grothendieckTopology X) AddCommGrp
     ((cechComplexFunctor U).obj F.obj).homology n ≅
       AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{u} F n) :=
   CategoryTheory.homologyCechComplexIsoH U isTerminalTop ((Opens.coversTop_iff X U).2 hU) F
-    (isLerayProd_of_finset hF) n
+    (isLerayCovering_of_forall_finset_inf hF) n
 
 /-- Leray's theorem for an open cover is Leray's theorem for the family covering the terminal open
 `⊤`, whose finite products are the finite intersections; the Leray condition on the finite
 products may be witnessed by any proof. -/
 theorem homologyCechComplexIsoH_def (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
     (hF : ∀ s : Finset ι, s.Nonempty → ∀ k, Subsingleton (F.H' (k + 1) (s.inf U)))
-    (hF' : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H' (k + 1) (∏ᶜ fun j ↦ U (a j)))) (n : ℕ) :
+    (hF' : IsLerayCovering U F) (n : ℕ) :
     homologyCechComplexIsoH U hU F hF n =
       CategoryTheory.homologyCechComplexIsoH U isTerminalTop ((Opens.coversTop_iff X U).2 hU) F
         hF' n :=

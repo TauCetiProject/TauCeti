@@ -32,6 +32,10 @@ Jordan factors.
   `semisimplePart_toConv_comp` and `unipotentPart_toConv_comp` as their simp-normal forms.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_mapDomain_iff_of_surjective`: precomposition by a
   surjective coordinate morphism detects semisimple points.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_semisimplePart`: the semisimple part of a point is a
+  semisimple point.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_iff_semisimplePart_eq_self`: a point is semisimple exactly
+  when it equals its semisimple part.
 
 ## References
 
@@ -55,6 +59,12 @@ variable [Field k] [CommRing H₁] [CommRing H₂]
 variable [_root_.HopfAlgebra k H₁] [_root_.HopfAlgebra k H₂]
 variable [Field K] [Algebra k K]
 
+/-- The semisimple part of a point is a semisimple point. -/
+@[simp]
+theorem isSemisimplePoint_semisimplePart [PerfectField K] (g : WithConv (H₁ →ₐ[k] K)) :
+    IsSemisimplePoint (Point.semisimplePart k H₁ K g) :=
+  (isSemisimplePoint_def _).2 (Point.isSemisimple_pointsAction_semisimplePart k H₁ K g)
+
 namespace Point
 
 variable [PerfectField K]
@@ -69,10 +79,7 @@ theorem jordanDecomposition_mapDomain (φ : H₁ →ₐc[k] H₂)
   symm
   apply (eq_jordanDecomposition_iff k H₁ K (BialgHom.mapDomain φ g) _ _).2
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [← isSemisimplePoint_def]
-    apply IsSemisimplePoint.mapDomain ?_ φ
-    rw [isSemisimplePoint_def]
-    exact fun M ↦ isSemisimple_pointsAction_semisimplePart k H₂ K g M
+  · exact (isSemisimplePoint_def _).1 ((isSemisimplePoint_semisimplePart g).mapDomain φ)
   · rw [isUnipotentPoint_def]
     intro M
     rw [← Comodule.pointsAction_corestrict_obj φ M]
@@ -148,6 +155,12 @@ theorem isSemisimplePoint_iff_unipotentPart_eq_one (g : WithConv (H₁ →ₐ[k]
       exact hmul
     rw [hg_eq]
     exact hdecomp.1 M
+
+/-- A point is semisimple exactly when it equals its semisimple part. -/
+theorem isSemisimplePoint_iff_semisimplePart_eq_self (g : WithConv (H₁ →ₐ[k] K)) :
+    IsSemisimplePoint g ↔ Point.semisimplePart k H₁ K g = g :=
+  ⟨fun hg ↦ Point.semisimplePart_eq_self k H₁ K ((isSemisimplePoint_def g).mp hg),
+    fun hg ↦ hg ▸ isSemisimplePoint_semisimplePart g⟩
 
 /-- Precomposition with a surjective coordinate Hopf-algebra morphism detects semisimple points.
 

@@ -42,6 +42,8 @@ the places themselves.
   `OrderSystem` on `Additive Fˣ`.  Its finiteness condition is Stichtenoth, Corollary 1.3.4.
 * `TauCeti.Divisor.principal` and `TauCeti.Divisor.principalHom`: `div z` for `z : Fˣ`, and its
   packaging as a group homomorphism `Additive Fˣ →+ Divisor k F` (Definition 1.4.2).
+* `TauCeti.Divisor.unitsAlgebraicClosureEquivKer`: the kernel of the divisor map as the nonzero
+  constants.
 * `TauCeti.Divisor.zeros` and `TauCeti.Divisor.poles`: the zero divisor `(z)₀ = (div z)⁺` and
   the pole divisor `(z)_∞ = (div z)⁻` (Definition 1.4.2).
 
@@ -56,6 +58,8 @@ the places themselves.
 * `TauCeti.Divisor.principal_eq_zero_iff_mem_algebraicClosure`: `div z = 0` exactly when `z` is
   a constant, and `TauCeti.Divisor.principal_eq_zero_iff`: over an exact constant field, exactly
   when `z ∈ kˣ`.
+* `TauCeti.Divisor.natCard_ker_principalHom`: the functions with trivial divisor are one fewer
+  than the elements of the full constant field.
 * `TauCeti.Divisor.exists_units_algebraMap_mul_of_principal_eq`: over an exact constant field,
   two functions with the same divisor differ by a constant, and
   `TauCeti.Divisor.exists_units_algebraMap_mul_of_principal_eq_of_isAlgClosed`: likewise over an
@@ -182,9 +186,22 @@ theorem principal_div (hF : IsFunctionField k F) (y z : Fˣ) :
     principal hF (y / z) = principal hF y - principal hF z :=
   map_sub (principalHom hF) (Additive.ofMul y) (Additive.ofMul z)
 
+/-- A function and its negative have the same divisor. -/
+@[simp]
+theorem principal_neg (hF : IsFunctionField k F) (z : Fˣ) :
+    principal hF (-z) = principal hF z :=
+  WeilDivisor.ext fun P => by
+    rw [coeff_principal, coeff_principal, Units.val_neg, P.ord_neg]
+
 theorem principal_zpow (hF : IsFunctionField k F) (z : Fˣ) (n : ℤ) :
     principal hF (z ^ n) = n • principal hF z := by
   rw [principal, ofMul_zpow, map_zsmul, principalHom_ofMul]
+
+/-- The principal-divisor homomorphism of the order system of the places of `F / k` is
+`TauCeti.Divisor.principalHom`. -/
+theorem orderSystem_principalDivisor (hF : IsFunctionField k F) :
+    (Place.orderSystem hF).principalDivisor = principalHom hF := by
+  rw [principalHom]
 
 /-- The principal divisor of a function is the principal divisor of the order system of the
 places of `F / k`. -/
@@ -234,6 +251,45 @@ theorem principal_eq_zero_iff_mem_algebraicClosure (hF : IsFunctionField k F) (z
   have hP : (principal hF z).coeff P = 0 := by rw [h, WeilDivisor.coeff_zero]
   rw [coeff_principal] at hP
   exact P.mem_integers_iff_ord_nonneg.mpr hP.ge
+
+/-- **The functions with trivial divisor are the nonzero constants**: the kernel of
+`div : Fˣ → Div(F)` has one element fewer than the full constant field of `F`. -/
+theorem natCard_ker_principalHom (hF : IsFunctionField k F) :
+    Nat.card (principalHom hF).ker = Nat.card (algebraicClosure k F) - 1 := by
+  rw [← Nat.card_units]
+  exact Nat.card_congr
+    { toFun z := Units.mk0 ⟨((Additive.toMul (z : Additive Fˣ) : Fˣ) : F),
+          (principal_eq_zero_iff_mem_algebraicClosure hF _).mp <| by
+            rw [← principalHom_apply]
+            exact z.property⟩
+        (Units.ne_zero _ ∘ congrArg Subtype.val)
+      invFun u := ⟨Additive.ofMul (Units.map (algebraMap (algebraicClosure k F) F : _ →* F) u), by
+          rw [AddMonoidHom.mem_ker, principalHom_ofMul,
+            principal_eq_zero_iff_mem_algebraicClosure]
+          exact (u : algebraicClosure k F).property⟩
+      left_inv z := by ext; simp
+      right_inv u := by ext; simp }
+
+/-- **The kernel of the divisor map consists of the nonzero constants**, that is, the nonzero
+elements of the algebraic closure of `k` in `F`. -/
+noncomputable def unitsAlgebraicClosureEquivKer (hF : IsFunctionField k F) :
+    Additive (algebraicClosure k F)ˣ ≃+ (principalHom hF).ker :=
+  .ofBijective ((Units.map (algebraMap (algebraicClosure k F) F).toMonoidHom).toAdditive.codRestrict
+      (principalHom hF).ker fun c ↦ by
+        rw [AddMonoidHom.mem_ker, principalHom_apply, principal_eq_zero_iff_mem_algebraicClosure]
+        exact c.toMul.val.property)
+    ⟨(AddMonoidHom.injective_codRestrict _ _ _).mpr
+        (Units.map_injective (algebraMap (algebraicClosure k F) F).injective), fun ⟨z, hz⟩ ↦ by
+      rw [AddMonoidHom.mem_ker, principalHom_apply,
+        principal_eq_zero_iff_mem_algebraicClosure] at hz
+      exact ⟨.ofMul (Units.mk0 ⟨z.toMul, hz⟩ (Subtype.coe_ne_coe.mp z.toMul.ne_zero)),
+        Subtype.ext (Units.ext rfl)⟩⟩
+
+/-- The element of the kernel given by a nonzero constant `c` is `c`, as a function. -/
+@[simp]
+theorem coe_unitsAlgebraicClosureEquivKer_apply (hF : IsFunctionField k F)
+    (c : Additive (algebraicClosure k F)ˣ) :
+    (((unitsAlgebraicClosureEquivKer hF c : Additive Fˣ).toMul : Fˣ) : F) = c.toMul.val := (rfl)
 
 /-- **Stichtenoth, Definition 1.4.2**, over an exact constant field: `div z = 0` exactly when
 `z ∈ kˣ`.  This is where exactness of the constant field enters — over `ℝ ⊆ ℂ(x)` the function

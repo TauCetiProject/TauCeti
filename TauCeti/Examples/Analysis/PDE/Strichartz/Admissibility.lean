@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
+public import TauCeti.Analysis.PDE.Wave.Sobolev.Seminorm
 public import TauCeti.Analysis.PDE.Wave.TimeExponentTwo
 import TauCeti.Data.ENNReal.Inv
 
@@ -64,6 +65,9 @@ off the estimates they give.
   and the free wave equation satisfies the endpoint estimate
   `‖cos(tD) f + D⁻¹ sin(tD) g‖_{L²_t L⁶_x} ≤ C (∑ⱼ 2^{5j/6} ‖Pⱼ f‖₂ + ∑ⱼ 2^{-j/6} ‖Pⱼ g‖₂)`
   (`exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_finrank_eq_four`).
+  With the homogeneous Sobolev seminorm on the right, the half-wave propagator satisfies
+  `‖W₊(t) f‖_{L²_t L⁶_x} ≤ C |f|_{\dot H^{5/6}}`
+  (`exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm_of_finrank_eq_four`).
 
 ## References
 
@@ -265,5 +269,30 @@ theorem
     rw [hE]
     exact_mod_cast wave_regularity_two_six_of_dim_four
   rwa [hs, show (5 : ℝ) / 6 - 1 = -(1 : ℝ) / 6 by norm_num] at h
+
+/-- **The endpoint Strichartz estimate for the wave equation in dimension four, with the
+`\dot H^{5/6}` seminorm.** Let `E` have dimension `4`. There is `C` such that for every
+`f ∈ L²(E)`,
+
+`‖W₊(t) f‖_{L²_t L⁶_x} ≤ C |f|_{\dot H^{5/6}}`.
+
+This is the instance `d = 4`, `(q, r) = (2, 6)` of
+`TauCeti.exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm`, with the
+regularity `5 / 6` of `wave_regularity_two_six_of_dim_four`. -/
+theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm_of_finrank_eq_four
+    (hE : Module.finrank ℝ E = 4) :
+    ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
+      eLpNorm (fun t ↦ eLpNorm (TauCeti.halfWavePropagator ℂ t f) 6 volume) 2 volume ≤
+        C * Lp.eHomogeneousSobolevNorm f (5 / 6) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
+  have h := TauCeti.exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm
+    (E := E) (q := 2) (r := 6) le_rfl
+    (by rw [hE, NNReal.coe_ofNat, div_self two_ne_zero]
+        exact_mod_cast (wave_two_eq_iff_of_dim_four.2 rfl).le) (by simp)
+  have hs : (Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * ((6 : ℝ≥0∞)⁻¹).toReal -
+      ((2 : ℝ≥0) : ℝ)⁻¹ = 5 / 6 := by
+    rw [hE, NNReal.coe_ofNat]
+    exact_mod_cast wave_regularity_two_six_of_dim_four
+  rwa [hs, ENNReal.coe_ofNat] at h
 
 end TauCeti.Examples.StrichartzAdmissibility

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Composition
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian.Kernel
+public import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney
+import TauCeti.Geometry.Manifold.DeRham.FiniteDimensional.Continuous
 
 /-!
-# The endpoint flux is an open map
+# The endpoint flux is continuous and open
 
 Let `σ` be a symplectic form on a compact Hausdorff boundaryless finite-dimensional manifold `M`,
 let `G_σ = TauCeti.SmoothForm.isotopyStabilizer σ` be the group of final maps of the smooth
@@ -38,17 +40,34 @@ and composition is continuous (`Diffeomorph.continuousMul`). Hence for a neighbo
 in `G_σ`, the maps `φ ∘ ψ_c` with `c` near `0` stay in `U`, and their endpoint fluxes fill the
 image of a neighbourhood of `0 ∈ ℝ^b` under the open map `c ↦ [flux(φ) + ∑ i, c i [ι_(Y i) σ]]`.
 
+**The endpoint flux is continuous** (`TauCeti.continuous_endpointFlux`). Since it is a
+homomorphism of topological groups, continuity at the identity suffices. Fix a Weinstein chart of
+the diagonal (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`). A
+symplectomorphism `g` close to the identity in the `C^∞` topology is read in it as a closed
+one-form `θ` whose graph is close to the zero section, and its endpoint flux is the class of
+`-[θ]` (`Diffeomorph.eventually_exists_endpointFlux_eq_neg_and_mem`). The de Rham class of a
+closed one-form depends continuously on its graph in the `C^∞` topology
+(`TauCeti.deRhamCohomology.continuous_mk_of_continuous_manifoldWeakWhitney`), so `[θ]` is close to
+`0`.
+
 Consequently the isomorphism `G_σ ⧸ Ham(M, σ) ≃* H¹_dR(M) / Γ_σ` induced by the endpoint flux
-(`TauCeti.quotientHamiltonianGroupEquiv`) is an open map for the quotient topology of
-`G_σ ⧸ Ham(M, σ)` (`TauCeti.isOpenMap_quotientHamiltonianGroupEquiv`): its inverse is continuous.
-Continuity of the endpoint flux itself, which would make this isomorphism a homeomorphism, is not
-proved here.
+(`TauCeti.quotientHamiltonianGroupEquiv`) is a homeomorphism for the quotient topology of
+`G_σ ⧸ Ham(M, σ)` (`TauCeti.quotientHamiltonianGroupContinuousMulEquiv`): it is continuous because
+the endpoint flux is, and open because the endpoint flux is
+(`TauCeti.isOpenMap_quotientHamiltonianGroupEquiv`). The group `G_σ` is the identity path
+component `Symp₀(M, σ)` of the group of symplectomorphisms
+(`TauCeti.SmoothTwoForm.IsSymplectic.stabilizerPathComponentOne_eq_isotopyStabilizer`), so this
+is the homeomorphism `Symp₀(M, σ) / Ham(M, σ) ≃ H¹_dR(M) / Γ_σ`. It is a statement about quotient
+topologies only: `Γ_σ` need not be discrete, and neither side need be Hausdorff.
 
 ## Main results
 
 * `TauCeti.isOpenMap_endpointFlux`: the endpoint flux `G_σ → H¹_dR(M) / Γ_σ` is an open map.
 * `TauCeti.isOpenMap_quotientHamiltonianGroupEquiv`: the flux isomorphism
   `G_σ ⧸ Ham(M, σ) ≃* H¹_dR(M) / Γ_σ` is an open map.
+* `TauCeti.continuous_endpointFlux`: the endpoint flux is continuous.
+* `TauCeti.quotientHamiltonianGroupContinuousMulEquiv`: the flux isomorphism
+  `G_σ ⧸ Ham(M, σ) ≃ₜ* H¹_dR(M) / Γ_σ` is an isomorphism of topological groups.
 
 ## References
 
@@ -63,7 +82,7 @@ public section
 noncomputable section
 
 open Set Filter
-open scoped ContDiff Manifold Topology TauCeti.DiffeomorphWeakWhitney
+open scoped ContDiff Manifold Topology TauCeti.DiffeomorphWeakWhitney TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti
 
@@ -142,5 +161,69 @@ theorem isOpenMap_quotientHamiltonianGroupEquiv (hσ : SmoothTwoForm.IsNondegene
     funext (quotientHamiltonianGroupEquiv_mk σ hσ)
   exact IsOpenMap.of_comp QuotientGroup.continuous_mk QuotientGroup.mk_surjective
     (hcomp ▸ isOpenMap_endpointFlux hσ)
+
+/-- **The endpoint flux is continuous.** On a compact Hausdorff boundaryless finite-dimensional
+manifold with a symplectic form `σ`, the endpoint flux `G_σ → H¹_dR(M) / Γ_σ` is continuous, for
+the `C^∞` topology on the group `G_σ` of final maps of diffeotopies preserving `σ`, any Hausdorff
+topological vector space structure on the finite-dimensional space `H¹_dR(M)`, and the quotient
+topology on `H¹_dR(M) / Γ_σ`. -/
+theorem continuous_endpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
+    Continuous (endpointFlux σ) := by
+  have hσs : SmoothTwoForm.IsSymplectic σ.val :=
+    ⟨SmoothForm.mem_closedForms_iff_isClosed.1 σ.property, hσ⟩
+  -- The class `[-θ]` modulo `Γ_σ` depends continuously on the graph of the closed one-form `θ`.
+  let sec : closedForms J M 1 → C^∞⟮J, M; J.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle J M⟯ :=
+    fun θ ↦ (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap
+  let : TopologicalSpace (closedForms J M 1) := .induced sec inferInstance
+  have hc : Continuous fun θ : closedForms J M 1 ↦ Multiplicative.ofAdd
+      ((-deRhamCohomology.mk J 1 θ : deRhamCohomology J M 1) :
+        deRhamCohomology J M 1 ⧸ fluxGroup σ) :=
+    continuous_ofAdd.comp (QuotientAddGroup.continuous_mk.comp
+      (deRhamCohomology.continuous_mk_of_continuous_manifoldWeakWhitney continuous_induced_dom
+        (θ := id) fun θ x ↦ ContMDiffSection.toContMDiffMap_apply _ x).neg)
+  -- The inclusion of `G_σ` into the stabilizer of `σ`.
+  have hι : Tendsto (fun g : SmoothForm.isotopyStabilizer σ.val ↦
+      (⟨g, SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer g.property⟩ :
+        SmoothForm.diffeomorphStabilizer σ.val)) (𝓝 1) (𝓝 1) :=
+    (continuous_subtypeVal.subtype_mk _).tendsto' 1 1 rfl
+  refine continuous_of_continuousAt_one (endpointFlux σ) fun W hW ↦ ?_
+  rw [map_one] at hW
+  -- A neighbourhood `N` of the zero section on whose closed one-forms `[-θ]` lies in `W`.
+  obtain ⟨N, hN, hNW⟩ := mem_comap.1 (nhds_induced sec (0 : closedForms J M 1) ▸
+    hc.continuousAt (x := 0) (by simpa using hW))
+  rw [mem_map]
+  filter_upwards [hι.eventually (hσs.eventually_exists_endpointFlux_eq_neg (N := N)
+    (by simpa [sec] using hN))] with g ⟨θ, hθN, _, hflux⟩
+  rw [mem_preimage, hflux]
+  exact hNW hθN
+
+/-- **The flux isomorphism is an isomorphism of topological groups.** On a compact Hausdorff
+boundaryless finite-dimensional manifold with a symplectic form `σ`, the endpoint flux induces an
+isomorphism of topological groups `G_σ ⧸ Ham(M, σ) ≃ₜ* H¹_dR(M) / Γ_σ`, for the quotient
+topology induced from the `C^∞` topology on `G_σ`, any Hausdorff topological vector space
+structure on `H¹_dR(M)`, and the quotient topology on `H¹_dR(M) / Γ_σ`. Since `G_σ` is the
+identity path component `Symp₀(M, σ)` of the symplectomorphism group
+(`TauCeti.SmoothTwoForm.IsSymplectic.stabilizerPathComponentOne_eq_isotopyStabilizer`), this is
+the homeomorphism `Symp₀(M, σ) / Ham(M, σ) ≃ H¹_dR(M) / Γ_σ`. -/
+def quotientHamiltonianGroupContinuousMulEquiv (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
+    SmoothForm.isotopyStabilizer σ.val ⧸
+        (SmoothForm.hamiltonianGroup σ.val).subgroupOf (SmoothForm.isotopyStabilizer σ.val) ≃ₜ*
+      Multiplicative (deRhamCohomology J M 1 ⧸ fluxGroup σ) :=
+  have hcont : Continuous (quotientHamiltonianGroupEquiv σ hσ) :=
+    (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 <| by
+      simpa only [Function.comp_def, quotientHamiltonianGroupEquiv_mk] using
+        continuous_endpointFlux hσ
+  { quotientHamiltonianGroupEquiv σ hσ with
+    continuous_toFun := hcont
+    continuous_invFun := ((quotientHamiltonianGroupEquiv σ hσ).toEquiv.toHomeomorphOfContinuousOpen
+      hcont (isOpenMap_quotientHamiltonianGroupEquiv hσ)).symm.continuous }
+
+/-- The isomorphism of topological groups `G_σ ⧸ Ham(M, σ) ≃ₜ* H¹_dR(M) / Γ_σ` sends the class of
+`φ` to the endpoint flux of `φ`. -/
+@[simp]
+theorem quotientHamiltonianGroupContinuousMulEquiv_mk (hσ : SmoothTwoForm.IsNondegenerate σ.val)
+    (φ : SmoothForm.isotopyStabilizer σ.val) :
+    quotientHamiltonianGroupContinuousMulEquiv hσ φ = endpointFlux σ φ :=
+  quotientHamiltonianGroupEquiv_mk σ hσ φ
 
 end TauCeti

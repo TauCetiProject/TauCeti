@@ -345,7 +345,8 @@ variable {R M₁ M₂ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] 
 private lemma isInternal_range_inl_inr :
     DirectSum.IsInternal (![range (inl R M₁ M₂), range (inr R M₁ M₂)] : ZMod 2 → _) :=
   (DirectSum.isInternal_submodule_iff_isCompl _ (i := 0) (j := 1) (by decide)
-    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr isCompl_range_inl_inr
+    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr
+      (by rw [LinearMap.range_inl, LinearMap.range_inr]; exact Submodule.isCompl_fst_snd _ _ _)
 
 variable [Module.Free R M₁] [Module.Finite R M₁] [Module.Free R M₂] [Module.Finite R M₂]
 

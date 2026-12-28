@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
-import TauCeti.LinearAlgebra.Matrix.Vec
+import Mathlib.Algebra.Order.Star.Real
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # The complement block of the isotropic expression of the reaction

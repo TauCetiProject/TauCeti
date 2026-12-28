@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.AlongCurve
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -352,15 +353,9 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
       ∀ t i j, ⟪P i t, P j t⟫_ℝ = ⟪e i, e j⟫_ℝ := by
   choose P hPa hP using fun i ↦ hγ.exists_parallel a (e i)
   refine ⟨P, hPa, hP, fun t i j ↦ ?_⟩
-  have hcoord (k : ι) (u : ℝ) :
-      DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ (P k) (γ u)) u :=
-    differentiableAt_sectionCoord γ (P k) ((hP k u).1.mdifferentiableAt (by simp))
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ u))
-  rw [(isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
-    (s := univ) isPreconnected_univ
-    (fun u _ ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
-    (fun u _ ↦ hcoord i u) (fun u _ ↦ hcoord j u) (fun u _ ↦ (hP i u).2)
-    (fun u _ ↦ (hP j u).2) (mem_univ t) (mem_univ a), hPa, hPa]
+  have h := inner_eq_of_parallel_of_contMDiffAt
+    (P := fun u ↦ P i u) (Q := fun u ↦ P j u) (hP i) (hP j)
+  rw [h t a, hPa, hPa]
 
 /-- An orthonormal basis at one point of an all-time geodesic extends to smooth parallel fields
 forming an orthonormal basis at every parameter on the whole line. -/
@@ -385,5 +380,6 @@ theorem IsGeodesicCurve.exists_parallel_orthonormalBasis {γ : ℝ → M}
   refine ⟨OrthonormalBasis.mk hon (hon.linearIndependent.span_eq_top_of_card_eq_finrank' hcard).ge,
     fun i ↦ ?_⟩
   exact congrFun (OrthonormalBasis.coe_mk _ _) i
+
 
 end TauCeti.Manifold

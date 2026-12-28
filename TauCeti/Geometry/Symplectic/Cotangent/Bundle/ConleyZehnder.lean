@@ -86,9 +86,9 @@ restriction to `γ` is a periodic vertical frame. So `TM` has a periodic frame a
 the cylinder is the canonical grading
 (`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`); in particular it
 does not depend on the cylinder. From any other periodic reference frame `φ₀'` the grading through
-cylinders is the canonical grading shifted by twice the Maslov index of the change of frame from
-`φ₀` to `φ₀'`, a constant on the free homotopy class
-(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_add`).
+cylinders is the canonical grading shifted by minus twice the Maslov index of the change of frame
+from `φ₀` to `φ₀'`, a constant on the free homotopy class
+(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_sub`).
 
 Along a loop whose pulled-back tangent bundle is not orientable there is no periodic vertical frame,
 and vertical frames come back to themselves only up to a fixed **monodromy** `T`, `χ 1 = χ 0 ∘ T`.
@@ -140,8 +140,8 @@ every loop carries a periodic or a twisted vertical frame, according to its orie
   cylinder to a loop with a periodic vertical frame carries the canonical grading.
 * `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`: the grading through
   a cylinder from a vertical reference frame is the canonical grading, and
-  `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_add`: from any
-  periodic reference frame it is the canonical grading shifted by a Maslov index on the reference
+  `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_sub`: from any
+  periodic reference frame it is the canonical grading minus twice a Maslov index on the reference
   loop.
 
 ## References
@@ -351,7 +351,7 @@ private theorem exists_isSymplecticFrame_map_eq_ker_mfderiv_proj_of_frame {Y : T
       (stdSymplecticForm (V := F)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ F F)) := by
     have h0F : LinearMap.range (LinearMap.inr ℝ F F) = (⊥ : Submodule ℝ F).prod ⊤ := by
       ext ⟨a, b⟩
-      simp [eq_comm]
+      simp
     rw [h0F]
     exact SymplecticForm.isLagrangian_prod_bot_top
   have hdimW : finrank ℝ W = finrank ℝ (F × F) := by
@@ -999,10 +999,10 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehn
 /-- **The grading through cylinders from any reference frame.** Under the hypotheses of
 `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`, the
 Conley–Zehnder index of `Φ` through the cylinder `u` from any other periodic reference frame `φ₀'`
-along `γ₀` is the canonical grading of `Φ` along `γ`, shifted by twice the Maslov index of the
+along `γ₀` is the canonical grading of `Φ` along `γ`, minus twice the Maslov index of the
 change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` from the vertical reference frame. The shift depends on the
 reference loop and its frames only, not on `γ` or `u`. -/
-theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_add
+theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_sub
     (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u)
     (hφ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
       (fun t : unitInterval ↦ γ₀ t) φ₀)
@@ -1025,12 +1025,12 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehn
     (hΦσ : ∀ (t : unitInterval) v w, (symplecticForm I M).eval₂ (γ t) (Φ t v) (Φ t w) =
       (symplecticForm I M).eval₂ (γ 0) v w) :
     hu.conleyZehnderIndex isSymplectic_symplecticForm.isNondegenerate hφ₀' hφ₀₁' hΦ hΦσ =
-      verticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hγ hγ₀₁ hT hΦ hΦσ +
+      verticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hγ hγ₀₁ hT hΦ hΦσ -
         2 * ω₀.maslovIndex (SmoothTwoForm.transitionLoop hφ₀.continuous hφ₀'.continuous
           (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one hφ₀₁ hφ₀₁'))
           (SmoothTwoForm.apply_transitionLoop_apply hφ₀ hφ₀'
             (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one hφ₀₁ hφ₀₁')) := by
-  rw [hu.conleyZehnderIndex_eq_add_maslovIndex _ hφ₀ hφ₀₁ hφ₀' hφ₀₁' hΦ hΦσ,
+  rw [hu.conleyZehnderIndex_eq_sub_maslovIndex _ hφ₀ hφ₀₁ hφ₀' hφ₀₁' hΦ hΦσ,
     hu.conleyZehnderIndex_eq_verticalConleyZehnderIndex hφ₀ hφ₀₁ hφ₀L hγ hγ₀₁ hT hΦ hΦσ]
 
 end CylinderGrading

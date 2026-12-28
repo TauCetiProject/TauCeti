@@ -31,6 +31,8 @@ groups, not only groups of units. For units of commutative monoids, Mathlib's `U
   composites.
 * `QuotientGroup.pow_eq_one_quotient_range_powMonoidHom`: every `n`-th power class is killed by
   `n`.
+* `QuotientGroup.exists_out_mk_subgroupOf_range_powMonoidHom_eq_mul_pow`: a chosen representative
+  modulo `H ∩ Gⁿ` of an element `x ∈ H` differs from `x` in `G` by an `n`-th power.
 * `QuotientGroup.mk_eq_mk_zpowers_iff`: two elements represent the same class modulo a normal
   cyclic subgroup `Subgroup.zpowers q` iff they differ by an integer power of `q`.
 * `QuotientGroup.finite_ker_powMonoidHom_quotient_zpowers` and
@@ -96,6 +98,18 @@ theorem pow_eq_one_quotient_range_powMonoidHom (n : ℕ)
     x ^ n = 1 := by
   induction x using QuotientGroup.induction_on with
   | H g => rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact ⟨g, rfl⟩
+
+/-- For a subgroup `H` of a commutative group `G` and `x ∈ H`, the chosen representative
+`(QuotientGroup.mk x).out` modulo `H ∩ Gⁿ` differs from `x` in `G` by an `n`-th power. -/
+theorem exists_out_mk_subgroupOf_range_powMonoidHom_eq_mul_pow (H : Subgroup G) (n : ℕ) (x : H) :
+    ∃ z : G,
+      ((QuotientGroup.mk (s := (powMonoidHom n : G →* G).range.subgroupOf H) x).out : G) =
+        (x : G) * z ^ n := by
+  obtain ⟨⟨y, hy⟩, hout⟩ :=
+    QuotientGroup.mk_out_eq_mul ((powMonoidHom n : G →* G).range.subgroupOf H) x
+  obtain ⟨z, hz⟩ := hy
+  have hyz : (y : G) = z ^ n := hz.symm
+  exact ⟨z, (congrArg Subtype.val hout).trans (by simp [hyz])⟩
 
 /-- Two elements represent the same class modulo a normal cyclic subgroup `Subgroup.zpowers q`
 if and only if they differ by an integer power of `q`. -/

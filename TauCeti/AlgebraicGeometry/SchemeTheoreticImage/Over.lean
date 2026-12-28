@@ -69,7 +69,7 @@ lemma toImageOver_imageιOver (f : G ⟶ H) : f.toImageOver ≫ f.imageιOver = 
 
 /-- Transporting a morphism along equalities of its source and target transports its
 scheme-theoretic image and the inclusion into the target. -/
-def imageOverCongr {G' H' : Over S} {f : G ⟶ H} {g : G' ⟶ H'}
+theorem imageOver_congr {G' H' : Over S} {f : G ⟶ H} {g : G' ⟶ H'}
     (hG : G = G') (hH : H = H') (h : f = eqToHom hG ≫ g ≫ eqToHom hH.symm) :
     Σ' hI : f.imageOver = g.imageOver,
       f.imageιOver ≫ eqToHom hH = eqToHom hI ≫ g.imageιOver := by

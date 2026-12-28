@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.CompleteLattice.Basic
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import TauCeti.LinearAlgebra.Pi.FunLeft
 
 /-!
 # Block tuples and the telescoping decomposition of a tuple
@@ -36,6 +38,8 @@ every constant tuple is a block tuple.
 
 ## Main results
 
+* `TauCeti.mem_range_blockTuple_iff`: the block tuples are precisely the tuples fixed by all
+  permutations within the two blocks.
 * `TauCeti.blockTuple_injective`, `TauCeti.finrank_range_blockTuple`: for `0 < j < n` the block
   tuples at `j` form a copy of `M × M`.
 * `TauCeti.range_const_le_range_blockTuple`: every constant tuple is a block tuple at every `j`.
@@ -102,6 +106,34 @@ theorem blockTuple_of_le (hj : n ≤ j) (p : M × M) :
 theorem blockTuple_self (a : M) : blockTuple R M n j (a, a) = Function.const _ a := by
   ext i
   simp
+
+/-- Pulling back the two entries along the Boolean cut gives their block tuple. -/
+theorem blockTuple_eq_funLeft (a b : M) :
+    blockTuple R M n j (a, b) =
+      LinearMap.funLeft R M (fun i : Fin n ↦ decide (i.val < j)) (fun u ↦ if u then a else b) := by
+  funext i
+  simp [LinearMap.funLeft_apply]
+
+/-- The block tuples are exactly the pullbacks along the Boolean map recording whether a
+coordinate lies before the cut. This includes cuts with an empty block. -/
+theorem range_blockTuple_eq_range_funLeft :
+    LinearMap.range (blockTuple R M n j) =
+      LinearMap.range (LinearMap.funLeft R M (fun i : Fin n ↦ decide (i.val < j))) := by
+  apply le_antisymm
+  · rintro _ ⟨⟨a, b⟩, rfl⟩
+    exact ⟨_, (blockTuple_eq_funLeft a b).symm⟩
+  · rintro _ ⟨u, rfl⟩
+    refine ⟨(u true, u false), ?_⟩
+    rw [blockTuple_eq_funLeft]
+    exact congrArg _ (funext fun t ↦ by cases t <;> rfl)
+
+/-- A tuple belongs to the block space exactly when it is fixed by every permutation
+preserving the cut. In particular the Weyl group of the two blocks acts trivially on
+the block space, even though it can move other tuples. -/
+theorem mem_range_blockTuple_iff {v : Fin n → M} :
+    v ∈ LinearMap.range (blockTuple R M n j) ↔
+      ∀ σ ∈ fiberSubgroup (fun i : Fin n ↦ decide (i.val < j)), v ∘ σ = v := by
+  rw [range_blockTuple_eq_range_funLeft, LinearMap.mem_range_funLeft_iff_forall_perm]
 
 /-- Every constant tuple is a block tuple at every `j`. -/
 theorem range_const_le_range_blockTuple :

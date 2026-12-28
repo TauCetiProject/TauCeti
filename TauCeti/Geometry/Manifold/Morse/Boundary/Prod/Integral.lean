@@ -68,7 +68,9 @@ the identity of the constant one:
 
 * `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_right` and
   `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_left`: the signs of the trajectories of a
-  product.
+  product; `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_right_of_mem` and
+  `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_left_of_mem` state them for orientation
+  data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_prod_of_morseIndex_eq_add_one`: the
   boundary coefficients of a product as sums of the signs of its trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_prod_right`,
@@ -467,6 +469,51 @@ theorem signedMorseBoundaryCoeff_prod_of_morseIndex_eq_add_one {p p' : criticalP
 
 include hf hg
 
+/-- **The signs of the trajectories of the first factor, for orientation data.** For Morse–Smale
+`X` and a trajectory `y` of `X` from `p` to `p'`, the sign of the trajectory `(y, q)` of the
+product from `(p, q)` to `(p', q)`, for the products of the charts and of the orientations of `𝔬`
+and `𝔬'`, is the sign of `y`. This is `trajectorySign_prod_right` for the charts of `𝔬` and `𝔬'`. -/
+theorem trajectorySign_prod_right_of_mem (hXs : hX.IsMorseSmale)
+    {p p' : criticalPoints 𝓘(ℝ, E) f} {q : criticalPoints 𝓘(ℝ, E') g}
+    (hpp' : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f p' + 1)
+    (hPQ : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p : M), (q : N)) =
+      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p' : M), (q : N)) + 1)
+    {y : M} (hy : y ∈ hX.morseTrajectorySlice p p') :
+    (hX.prod hY).trajectorySign ((𝔬.chart p).prod (𝔬'.chart q)) ((𝔬.chart p').prod (𝔬'.chart q))
+        ((𝔬.chart p).prodOrientation (𝔬'.chart q) (𝔬.orientation p) (𝔬'.orientation q))
+        ((𝔬.chart p').prodOrientation (𝔬'.chart q) (𝔬.orientation p') (𝔬'.orientation q)) hPQ
+        (y, q) =
+      hX.trajectorySign (𝔬.chart p) (𝔬.chart p') (𝔬.orientation p) (𝔬.orientation p') hpp' y := by
+  obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 hy
+  exact trajectorySign_prod_right (hY := hY) (𝔬.coord_mfderiv_chart p)
+    (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg q.property ⟨hu, hs⟩
+    (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') hXs hf
+      hpp' ⟨hu, hs⟩) hpp' hPQ
+
+/-- **The signs of the trajectories of the second factor, for orientation data.** For Morse–Smale
+`Y` and a trajectory `w` of `Y` from `q` to `q'`, the sign of the trajectory `(p, w)` of the
+product from `(p, q)` to `(p, q')`, for the products of the charts and of the orientations of `𝔬`
+and `𝔬'`, is `(-1) ^ ind p` times the sign of `w`. This is `trajectorySign_prod_left` for the
+charts of `𝔬` and `𝔬'`. -/
+theorem trajectorySign_prod_left_of_mem (hYs : hY.IsMorseSmale)
+    {p : criticalPoints 𝓘(ℝ, E) f} {q q' : criticalPoints 𝓘(ℝ, E') g}
+    (hqq' : manifoldMorseIndex 𝓘(ℝ, E') g q = manifoldMorseIndex 𝓘(ℝ, E') g q' + 1)
+    (hPQ : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p : M), (q : N)) =
+      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p : M), (q' : N)) + 1)
+    {w : N} (hw : w ∈ hY.morseTrajectorySlice q q') :
+    (hX.prod hY).trajectorySign ((𝔬.chart p).prod (𝔬'.chart q)) ((𝔬.chart p).prod (𝔬'.chart q'))
+        ((𝔬.chart p).prodOrientation (𝔬'.chart q) (𝔬.orientation p) (𝔬'.orientation q))
+        ((𝔬.chart p).prodOrientation (𝔬'.chart q') (𝔬.orientation p) (𝔬'.orientation q')) hPQ
+        ((p : M), w) =
+      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p *
+        hY.trajectorySign (𝔬'.chart q) (𝔬'.chart q') (𝔬'.orientation q) (𝔬'.orientation q') hqq'
+          w := by
+  obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 hw
+  exact trajectorySign_prod_left (hX := hX) (𝔬.coord_mfderiv_chart p)
+    (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg p.property ⟨hu, hs⟩
+    (bijective_trajectoryComparison (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hYs hg
+      hqq' ⟨hu, hs⟩) hqq' hPQ
+
 /-- **The boundary coefficients of a product along the second factor.** The coefficient of
 `(p, q')` in the integral Morse boundary of `(p, q)` is the coefficient of `q'` in the boundary of
 `q`, multiplied by the Koszul sign `(-1) ^ ind p`: the trajectories are those of `Y`, and the
@@ -506,12 +553,8 @@ theorem signedMorseBoundaryCoeff_prod_left (hYs : hY.IsMorseSmale) (p : critical
       (finsum_mem_image (Prod.mk_right_injective _).injOn).trans ?_
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hqq', signedTrajectoryCount_def,
     mul_finsum_mem]
-  refine finsum_mem_congr rfl fun w hw ↦ ?_
-  obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 hw
-  exact trajectorySign_prod_left (hX := hX) (hY := hY) (𝔬.coord_mfderiv_chart p)
-    (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg p.property ⟨hu, hs⟩
-    (bijective_trajectoryComparison (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hYs
-      hg hqq' ⟨hu, hs⟩) hqq' hPQ
+  exact finsum_mem_congr rfl fun w hw ↦
+    hX.trajectorySign_prod_left_of_mem hY hf hg 𝔬 𝔬' hYs hqq' hPQ hw
 
 /-- **The boundary coefficients of a product along the first factor.** The coefficient of
 `(p', q)` in the integral Morse boundary of `(p, q)` is the coefficient of `p'` in the boundary of
@@ -551,12 +594,8 @@ theorem signedMorseBoundaryCoeff_prod_right (hXs : hX.IsMorseSmale)
     (finsum_mem_congr hS fun _ _ ↦ rfl).trans <|
       (finsum_mem_image (Prod.mk_left_injective _).injOn).trans ?_
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpp', signedTrajectoryCount_def]
-  refine finsum_mem_congr rfl fun y hy ↦ ?_
-  obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 hy
-  exact trajectorySign_prod_right (hX := hX) (hY := hY) (𝔬.coord_mfderiv_chart p)
-    (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg q.property ⟨hu, hs⟩
-    (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') hXs
-      hf hpp' ⟨hu, hs⟩) hpp' hPQ
+  exact finsum_mem_congr rfl fun y hy ↦
+    hX.trajectorySign_prod_right_of_mem hY hf hg 𝔬 𝔬' hXs hpp' hPQ hy
 
 namespace IsMorseSmale
 

@@ -44,7 +44,7 @@ theorem lineCounterexample_zero : lineCounterexample 0 = 0 := by simp
 theorem lineCounterexample_denominator_ne_zero {p : ℝ²} (hp : p ≠ 0) : p 0 ^ 4 + p 1 ^ 2 ≠ 0 := by
   intro h
   have hz : p 0 ^ 4 = 0 ∧ p 1 ^ 2 = 0 :=
-    (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).mp h
+    (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).mp h
   apply hp
   ext i
   fin_cases i

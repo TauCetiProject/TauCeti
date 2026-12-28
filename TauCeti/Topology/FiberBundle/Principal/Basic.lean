@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Algebra.Group.Action.Opposite
 public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Trivialization
@@ -30,7 +31,7 @@ class `TauCeti.PrincipalBundle` asks for it on every trivialization of the atlas
 preferred trivialization at each point. No second topology is put on the total space.
 
 From equivariance alone each fibre is a `G`-torsor: the action is free
-(`TauCeti.PrincipalBundle.smul_eq_smul_iff`) and transitive
+(`TauCeti.op_smul_eq_op_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
 (`TauCeti.PrincipalBundle.isPretransitive`). The *division map*
 `TauCeti.PrincipalBundle.division G p q` is the unique `g` with `p • g = q`; in any equivariant
 trivialization whose base set contains the base point it reads `(e p).2⁻¹ * (e q).2`. Coordinate
@@ -63,7 +64,7 @@ the fibre `G` of the trivial bundle cannot also be a torsor for the right action
   `TauCeti.PrincipalBundle.smul_division` and `TauCeti.PrincipalBundle.division_eq_iff`.
 * `Bundle.Trivialization.coordChange_eq_mul`: transition maps are left multiplications.
 * `Bundle.Trivialization.coordChange_one_mul_coordChange_one`: the transition functions form a
-  cocycle.
+  cocycle, and `Bundle.Trivialization.coordChange_one_inv`: they invert each other.
 * `Continuous.totalSpaceMk_smul` and `Continuous.division`: continuity of the action and of the
   division map.
 * `TauCeti.PrincipalBundle.trivializationOfSection`: the equivariant trivialization determined by a
@@ -151,6 +152,15 @@ theorem coordChange_one_mul_coordChange_one (e₁ e₂ e₃ : Trivialization G (
     e₂.coordChange e₃ b 1 * e₁.coordChange e₂ b 1 = e₁.coordChange e₃ b 1 := by
   rw [← e₂.coordChange_eq_mul e₃ h₂ h₃, e₁.coordChange_coordChange e₂ e₃ h₁ h₂]
 
+/-- **Transition functions of equivariant trivializations invert each other.** Over a point of
+both base sets, the transition function from `e'` to `e` is the inverse of the one from `e` to
+`e'`. -/
+theorem coordChange_one_inv (e' : Trivialization G (π G P)) [e'.IsEquivariant]
+    (h : b ∈ e.baseSet) (h' : b ∈ e'.baseSet) :
+    (e.coordChange e' b 1)⁻¹ = e'.coordChange e b 1 :=
+  inv_eq_of_mul_eq_one_left <| by
+    rw [e.coordChange_one_mul_coordChange_one e' e h h' h, e.coordChange_same_apply h]
+
 /-- Equivariance of a trivialization `e` of `P` transferred along an equivariant equivalence
 `h : TotalSpace G P ≃ Z` to an unbundled trivialization `t` of `proj : Z → B` holds iff `t`
 intertwines the right `G`-action on `proj ⁻¹' t.baseSet` with right multiplication on `G`. -/
@@ -208,18 +218,15 @@ variable {G P} [PrincipalBundle G P] {b : B}
 
 /-! ### The fibres are torsors -/
 
-/-- **The action on a fibre is free.** -/
-@[simp]
-theorem smul_eq_smul_iff {p : P b} {g h : G} : op g • p = op h • p ↔ g = h := by
-  refine ⟨fun hgh ↦ ?_, fun hgh ↦ hgh ▸ rfl⟩
-  have hb := mem_baseSet_trivializationAt G P b
-  have := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
-  simpa only [(trivializationAt G P b).snd_apply_smul hb, mul_right_inj] using this
-
-/-- An element of `G` fixes a point of a fibre only if it is `1`. -/
-@[simp]
-theorem smul_eq_self_iff {p : P b} {g : G} : op g • p = p ↔ g = 1 := by
-  simpa using smul_eq_smul_iff (G := G) (p := p) (g := g) (h := 1)
+/-- The right action on each principal fibre is free. -/
+instance isCancelSMul (b : B) : IsCancelSMul Gᵐᵒᵖ (P b) where
+  right_cancel' g h p hgh := by
+    apply unop_injective
+    have hb := mem_baseSet_trivializationAt G P b
+    have he := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
+    rw [← op_unop g, ← op_unop h, (trivializationAt G P b).snd_apply_smul hb,
+      (trivializationAt G P b).snd_apply_smul hb, mul_right_inj] at he
+    exact he
 
 variable (G) in
 /-- The division map of a principal bundle: for points `p` and `q` of the fibre over `b`, the unique
@@ -247,7 +254,7 @@ theorem smul_division_mk (p q : P b) :
 
 /-- The division map of `p` and `q` is the unique `g` with `p • g = q`. -/
 theorem division_eq_iff {p q : P b} {g : G} : division G p q = g ↔ op g • p = q := by
-  rw [← smul_eq_smul_iff (p := p), smul_division]
+  rw [← op_smul_eq_op_smul_iff (x := p), smul_division]
   exact eq_comm
 
 /-- **The action on a fibre is transitive.** -/

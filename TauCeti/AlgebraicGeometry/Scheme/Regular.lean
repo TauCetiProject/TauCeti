@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import TauCeti.RingTheory.SerreCondition.Normal
@@ -44,6 +45,8 @@ hypothesis to check.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_algebraMap_stalk_eq_of_forall_ord_nonneg`: at a point
   with integrally closed local ring, a rational function of nonnegative order at every
   codimension-one generization lies in that local ring;
+* `Scheme.exists_germToFunctionField_eq_of_forall_isClosed_singleton`: on a Jacobson scheme, a
+  rational function in the local ring of every closed point of `U` is regular on `U`;
 * `Scheme.exists_germToFunctionField_eq_of_ord_nonneg_of_isIntegrallyClosed` and
   `Scheme.exists_germToFunctionField_eq_of_ord_nonneg`: a rational
   function with nonnegative order at every codimension-one point of `U` is the germ at the generic
@@ -189,6 +192,22 @@ theorem exists_algebraMap_stalk_eq_of_forall_ord_nonneg {x : X}
     IsDiscreteValuationRing.of_ringKrullDim_eq_one <| by
       rw [ringKrullDim_stalk_eq_coheight, y.property, WithBot.coe_one]
   exact exists_algebraMap_stalk_eq_of_ord_nonneg (hf y h)
+
+omit [IsLocallyNoetherian X] in
+/-- On an integral scheme whose closed points are dense in every closed subset, for instance one
+locally of finite type over a field, a rational function lying in the local ring of every closed
+point in a nonempty open subset `U` is the germ of a section of `𝒪_X` over `U`. -/
+theorem exists_germToFunctionField_eq_of_forall_isClosed_singleton [JacobsonSpace X]
+    {U : X.Opens} [Nonempty U] {f : X.functionField}
+    (hf : ∀ x ∈ U, IsClosed {x} →
+      ∃ g : X.presheaf.stalk x, algebraMap (X.presheaf.stalk x) X.functionField g = f) :
+    ∃ a : Γ(X, U), X.germToFunctionField U a = f := by
+  refine exists_germToFunctionField_eq_of_forall_mem_range fun y hy ↦ ?_
+  -- every point `y` of `U` specializes to a closed point of `X` lying in `U`
+  obtain ⟨x, ⟨hxU, hyx⟩, hx⟩ := nonempty_inter_closedPoints (Z := (U : Set X) ∩ closure {y})
+    ⟨y, hy, subset_closure rfl⟩ (U.isOpen.isLocallyClosed.inter isClosed_closure.isLocallyClosed)
+  obtain ⟨g, hg⟩ := hf x hxU hx
+  exact ⟨_, (algebraMap_stalkSpecializes (specializes_iff_mem_closure.2 hyx) g).trans hg⟩
 
 /-- **Algebraic Hartogs' principle.** On a locally Noetherian integral scheme, let `U` be a
 nonempty open subset at whose points the local rings are integrally closed, for instance an open

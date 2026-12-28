@@ -15,10 +15,13 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Analysis.Calculus.FDeriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -84,6 +87,8 @@ Morse-theoretic definitions that use them.
   avoids any prescribed value on a punctured neighbourhood of the point.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
 * `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
+* `TauCeti.norm_fderiv_fderiv_comp_le`: the resulting bound
+  `‖D²(f ∘ φ)‖ ≤ ‖D²f‖ ‖Dφ‖² + ‖Df‖ ‖D²φ‖`.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
@@ -104,12 +109,18 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
+* `TauCeti.norm_fderiv_fderiv_apply_le`: a second directional derivative is bounded by the norm
+  of the second iterated derivative.
+* `TauCeti.fderiv_eq_zero_or_isSymmSndFDerivAt`: over `ℝ` or `ℂ`, at every point, the derivative
+  vanishes or the second derivative is symmetric.
 * `TauCeti.sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg`: contracting the second
   derivative of a `C²` map with an antisymmetric matrix gives zero.
 * `TauCeti.sum_fderiv_sum_fderiv_apply_eq_zero_of_transpose_eq_neg`: the double divergence
   `∑ᵢⱼ ∂ᵢ∂ⱼ Kᵢⱼ` of a `C²` antisymmetric matrix field vanishes.
 * `TauCeti.eqOn_sum_sum_smul_fderiv_fderiv_apply`: the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` only sees
   the coefficients where the second derivative of `g` is nonzero.
+* `TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`: the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` is
+  homogeneous in its coefficients.
 * `TauCeti.fderiv_fderiv_fderiv_apply_comm`: the third derivative of a sufficiently smooth map is
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
@@ -157,6 +168,12 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_scalar_comp_of_fderiv_eq_zero`: where the inner differential vanishes,
   scalar post-composition multiplies the second derivative by the outer derivative.
 * `TauCeti.iteratedDeriv_two_comp`: the second derivative of a map along a curve.
+* `ContDiffAt.deriv_and_deriv_deriv_comp_quadratic_prod`: the first two derivatives along a
+  quadratic curve with a fixed second coordinate.
+* `ContDiffAt.hasDerivAt_comp_and_fderiv_apply`,
+  `ContDiffAt.fderiv_and_second_deriv_comp_of_eventuallyEq_affine`,
+  `ContDiffAt.hasDerivAt_comp_add_smul_and_fderiv_apply`: first and second derivatives along twice
+  differentiable curves and lines, and the affine-along-a-curve consequence.
 * `TauCeti.fderiv_fderiv_apply_self_eq_zero_of_eventually_eq_add_smul`: a line along which a map
   is affine is isotropic for its second derivative.
 * `ContDiffAt.fderiv_fderiv_restrictScalars_apply`: the second derivative of a map which is `C²`
@@ -322,6 +339,25 @@ theorem fderiv_fderiv_comp {f : E → G} {φ : F → E} {b : F}
   rw [fderiv_fderiv_comp_apply hf hφ]
   simp
 
+/-- **A bound on the second derivative of a composition.** If `f` is `C²` at `φ b` and `φ` is `C²`
+at `b`, then `‖D²(f ∘ φ)(b)‖ ≤ ‖D²f(φ b)‖ ‖Dφ(b)‖² + ‖Df(φ b)‖ ‖D²φ(b)‖`. -/
+theorem norm_fderiv_fderiv_comp_le {f : E → G} {φ : F → E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) :
+    ‖fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b‖ ≤
+      ‖fderiv 𝕜 (fderiv 𝕜 f) (φ b)‖ * ‖fderiv 𝕜 φ b‖ ^ 2 +
+        ‖fderiv 𝕜 f (φ b)‖ * ‖fderiv 𝕜 (fderiv 𝕜 φ) b‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w ↦ ?_
+  rw [fderiv_fderiv_comp_apply hf hφ]
+  refine (norm_add_le _ _).trans ?_
+  have h1 := ((fderiv 𝕜 (fderiv 𝕜 f) (φ b)).le_opNorm₂ (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w)).trans
+    (mul_le_mul (mul_le_mul_of_nonneg_left ((fderiv 𝕜 φ b).le_opNorm v)
+      (ContinuousLinearMap.opNorm_nonneg _)) ((fderiv 𝕜 φ b).le_opNorm w) (norm_nonneg _)
+      (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _)
+        (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _) (norm_nonneg _))))
+  have h2 := ((fderiv 𝕜 f (φ b)).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+    ((fderiv 𝕜 (fderiv 𝕜 φ) b).le_opNorm₂ v w) (ContinuousLinearMap.opNorm_nonneg _))
+  linear_combination h1 + h2
+
 /-- **The second derivative at a critical point is a bilinear form pullback.** If `f` is `C²` at
 `φ b`, `φ` is `C²` at `b`, and the differential of `f` vanishes at `φ b`, then the second
 derivative of `f ∘ φ` at `b` is the second derivative of `f` at `φ b` evaluated on the images of
@@ -486,6 +522,27 @@ theorem fderiv_fderiv_apply_comm {n : WithTop ℕ∞} {g : E → F} {x : E}
   rw [fderiv_clm_apply_const_apply hD, fderiv_clm_apply_const_apply hD]
   exact (hg.isSymmSndFDerivAt hn).eq w v
 
+/-- A second directional derivative is bounded by the second iterated derivative: if `fderiv 𝕜 g`
+is differentiable at `x`, the derivative in the direction `w` of `y ↦ Dg(y) v` has norm at most
+`‖D²g(x)‖ ‖v‖ ‖w‖`. -/
+theorem norm_fderiv_fderiv_apply_le {g : E → F} {x : E}
+    (hg : DifferentiableAt 𝕜 (fderiv 𝕜 g) x) (v w : E) :
+    ‖fderiv 𝕜 (fun y ↦ fderiv 𝕜 g y v) x w‖ ≤ ‖iteratedFDeriv 𝕜 2 g x‖ * ‖v‖ * ‖w‖ := by
+  rw [fderiv_clm_apply_const_apply hg, ← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_one,
+    mul_assoc, mul_comm ‖v‖, ← mul_assoc]
+  exact (fderiv 𝕜 (fderiv 𝕜 g) x).le_opNorm₂ w v
+
+/-- Over `ℝ` or `ℂ`, at every point and with no differentiability assumption, the derivative of `f`
+vanishes or the second derivative of `f` is symmetric. -/
+theorem fderiv_eq_zero_or_isSymmSndFDerivAt [IsRCLikeNormedField 𝕜] (f : E → F) (x : E) :
+    fderiv 𝕜 f x = 0 ∨ IsSymmSndFDerivAt 𝕜 f x := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  by_cases hD : DifferentiableAt 𝕜 (fderiv 𝕜 f) x
+  · -- The derivative is nonzero near `x` by continuity, so `f` is differentiable there.
+    exact second_derivative_symmetric_of_eventually ((hD.continuousAt.eventually_ne h).mono
+      fun _ hy ↦ (differentiableAt_of_fderiv_ne_zero hy).hasFDerivAt) hD.hasFDerivAt
+  · exact fun v w ↦ by simp [fderiv_zero_of_not_differentiableAt hD]
+
 open scoped Matrix in
 /-- **An antisymmetric matrix annihilates a second derivative.** For a map that is
 `C^{minSmoothness 𝕜 2}` at `x` (so `C²` over `ℝ` or `ℂ`), directions `v i` and a matrix `A` with
@@ -543,6 +600,15 @@ theorem eqOn_sum_sum_smul_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {g : E �
       simpa [iteratedFDeriv_two_apply] using
         congrArg (fun H ↦ H ![v i, v j]) (Function.notMem_support.1 hx')
     simp [hzero]
+
+/-- **Homogeneity of the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` in its coefficients.** Multiplying the
+coefficient field `a` by a scalar `c` multiplies the operator by `c`. -/
+theorem sum_smul_fderiv_fderiv_smul_coefficients {ι : Type*} [Fintype ι] (c : 𝕜)
+    (a : E → Matrix ι ι 𝕜) (v : ι → E) (g : E → F) :
+    (fun x ↦ ∑ i, ∑ j, (c • a) x i j • fderiv 𝕜 (fderiv 𝕜 g) x (v i) (v j)) =
+      c • fun x ↦ ∑ i, ∑ j, a x i j • fderiv 𝕜 (fderiv 𝕜 g) x (v i) (v j) := by
+  ext x
+  simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, mul_smul]
 
 /-- **The third derivative is symmetric in its last two directions.** For a map that is
 `C^{minSmoothness 𝕜 3}` at `x` (so `C³` over `ℝ` or `ℂ`), differentiating the symmetry of the
@@ -1007,6 +1073,35 @@ theorem iteratedDeriv_two_comp {f : E → F} {γ : 𝕜 → E} {t : 𝕜}
   rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv, fderiv_fderiv_apply_eq_smul_iteratedDeriv] at h
   simpa [fderiv_apply_one_eq_deriv] using h
 
+/-- The first and second derivatives along the curve `σ ↦ (x + σ • ξ + σ ^ 2 • ν, y)`. -/
+theorem _root_.ContDiffAt.deriv_and_deriv_deriv_comp_quadratic_prod {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {f : V × W → G} {x : V} {y : W} (hf : ContDiffAt 𝕜 2 f (x, y)) (ξ ν : V) :
+    deriv (fun σ : 𝕜 ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) 0 = fderiv 𝕜 f (x, y) (ξ, 0) ∧
+    deriv (deriv fun σ : 𝕜 ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) 0 =
+      fderiv 𝕜 (fderiv 𝕜 f) (x, y) (ξ, 0) (ξ, 0) + fderiv 𝕜 f (x, y) ((2 : 𝕜) • ν, 0) := by
+  set γ : 𝕜 → V × W := fun σ ↦ (x + σ • ξ + σ ^ 2 • ν, y)
+  have hγ (σ : 𝕜) : HasDerivAt γ (ξ + ((2 : 𝕜) * σ) • ν, 0) σ := by
+    simpa using HasDerivAt.prodMk ((((hasDerivAt_id σ).smul_const ξ).const_add x).add
+      ((hasDerivAt_pow 2 σ).smul_const ν)) (hasDerivAt_const σ y)
+  have hdγ : deriv γ = fun σ ↦ (ξ + ((2 : 𝕜) * σ) • ν, (0 : W)) := funext fun σ ↦ (hγ σ).deriv
+  have h2γ : iteratedDeriv 2 γ 0 = ((2 : 𝕜) • ν, 0) := by
+    rw [iteratedDeriv_succ, iteratedDeriv_one, hdγ]
+    simpa using HasDerivAt.deriv (HasDerivAt.prodMk
+      ((((hasDerivAt_id (0 : 𝕜)).const_mul (2 : 𝕜)).smul_const ν).const_add ξ)
+      (hasDerivAt_const (0 : 𝕜) (0 : W)))
+  have hγ0 : γ 0 = (x, y) := by simp [γ]
+  have hf' : ContDiffAt 𝕜 2 f (γ 0) := hγ0 ▸ hf
+  have hγc : ContDiffAt 𝕜 2 γ 0 := by fun_prop
+  constructor
+  · have h := fderiv_comp_deriv _ (hf'.differentiableAt two_ne_zero)
+      (hγc.differentiableAt two_ne_zero)
+    rw [hγ0, hdγ] at h
+    simpa [γ, Function.comp_def] using h
+  · have h := iteratedDeriv_two_comp hf' hγc
+    rw [iteratedDeriv_succ, iteratedDeriv_one, h2γ, hdγ, hγ0] at h
+    simpa [γ, Function.comp_def] using h
+
 /-- **A line along which a map is affine is isotropic for its second derivative.** If `f` is `C²`
 at `x` and `f (x + t • v) = f x + t • z` for all `t` near `0`, then `D²f(x)(v, v) = 0`. -/
 theorem fderiv_fderiv_apply_self_eq_zero_of_eventually_eq_add_smul {f : E → F} {x v : E} {z : F}
@@ -1052,6 +1147,54 @@ theorem fderiv_fderiv_re_apply {g : V → ℂ} (hg : ContDiffAt ℂ 2 g x) (v w 
   simp
 
 end Complex
+
+/-- The first and second derivatives of a composition along a twice differentiable curve through a
+point at which `f` is twice continuously differentiable. The first derivative formula holds near
+`t`. -/
+theorem _root_.ContDiffAt.hasDerivAt_comp_and_fderiv_apply {f : E → F} {g g' : 𝕜 → E} {g'' : E}
+    {t : 𝕜} (hf : ContDiffAt 𝕜 2 f (g t)) (hg : ∀ᶠ τ in 𝓝 t, HasDerivAt g (g' τ) τ)
+    (hg' : HasDerivAt g' g'' t) :
+    (∀ᶠ τ in 𝓝 t, HasDerivAt (fun τ ↦ f (g τ)) (fderiv 𝕜 f (g τ) (g' τ)) τ) ∧
+      HasDerivAt (fun τ ↦ fderiv 𝕜 f (g τ) (g' τ))
+        (fderiv 𝕜 (fun x ↦ fderiv 𝕜 f x (g' t)) (g t) (g' t) + fderiv 𝕜 f (g t) g'') t := by
+  refine ⟨?_, ?_⟩
+  · filter_upwards [hg.self_of_nhds.continuousAt.tendsto.eventually (hf.eventually (by simp)), hg]
+      with τ hτf hτg
+    exact (hτf.differentiableAt two_ne_zero).hasFDerivAt.comp_hasDerivAt τ hτg
+  · have h2 := hf.hasFDerivAt_fderiv le_rfl
+    refine ((h2.comp_hasDerivAt t hg.self_of_nhds).clm_apply hg').congr_deriv ?_
+    rw [fderiv_clm_apply_const_apply h2.differentiableAt]
+    rfl
+
+/-- If `f` is twice continuously differentiable at `g t` and affine along the twice differentiable
+curve `g` near `t`, its first derivative along `g` at `t` is the affine slope and its second
+derivative along `g` at `t` vanishes. -/
+theorem _root_.ContDiffAt.fderiv_and_second_deriv_comp_of_eventuallyEq_affine {f : E → F}
+    {g g' : 𝕜 → E} {g'' : E} {t : 𝕜} (hf : ContDiffAt 𝕜 2 f (g t))
+    (hg : ∀ᶠ τ in 𝓝 t, HasDerivAt g (g' τ) τ) (hg' : HasDerivAt g' g'' t)
+    {α β : F} (haff : ∀ᶠ τ in 𝓝 t, f (g τ) = α + τ • β) :
+    fderiv 𝕜 f (g t) (g' t) = β ∧
+      fderiv 𝕜 (fun x ↦ fderiv 𝕜 f x (g' t)) (g t) (g' t) + fderiv 𝕜 f (g t) g'' = 0 := by
+  obtain ⟨hφ, hφ'⟩ := hf.hasDerivAt_comp_and_fderiv_apply hg hg'
+  have hb : ∀ᶠ τ in 𝓝 t, fderiv 𝕜 f (g τ) (g' τ) = β := by
+    filter_upwards [hφ, haff.eventually_nhds] with τ hτ hτaff
+    exact hτ.unique (by
+      simpa using (((hasDerivAt_id τ).smul_const β).const_add α).congr_of_eventuallyEq hτaff)
+  exact ⟨hb.self_of_nhds, hφ'.unique ((hasDerivAt_const t β).congr_of_eventuallyEq hb)⟩
+
+/-- The first and second derivatives along the line `τ ↦ w + τ • v` through a point at which
+`f` is twice continuously differentiable. The first derivative formula holds near `t`. -/
+theorem _root_.ContDiffAt.hasDerivAt_comp_add_smul_and_fderiv_apply {f : E → F}
+    {w v : E} {t : 𝕜} (hf : ContDiffAt 𝕜 2 f (w + t • v)) :
+    (∀ᶠ τ in 𝓝 t, HasDerivAt (fun τ ↦ f (w + τ • v)) (fderiv 𝕜 f (w + τ • v) v) τ) ∧
+      HasDerivAt (fun τ ↦ fderiv 𝕜 f (w + τ • v) v) (fderiv 𝕜 (fderiv 𝕜 f) (w + t • v) v v) t := by
+  have hline (τ : 𝕜) : HasDerivAt (fun τ : 𝕜 ↦ w + τ • v) v τ := by
+    simpa using ((hasDerivAt_id τ).smul_const v).const_add w
+  constructor
+  · filter_upwards [(hline t).continuousAt.tendsto.eventually (hf.eventually (by simp))]
+      with τ hτ
+    exact (hτ.differentiableAt two_ne_zero).hasFDerivAt.comp_hasDerivAt τ (hline τ)
+  · exact hasDerivAt_fderiv_apply_line (hf.hasFDerivAt_fderiv le_rfl).differentiableAt v
 
 end TauCeti
 

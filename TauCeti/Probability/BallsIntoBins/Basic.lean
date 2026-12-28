@@ -46,6 +46,11 @@ theorem le_maxLoad (L : Fin n → ℕ) (i : Fin n) : L i ≤ maxLoad L :=
 @[simp] theorem lt_maxLoad_iff {L : Fin n → ℕ} {k : ℕ} : k < maxLoad L ↔ ∃ i, k < L i := by
   simp [maxLoad]
 
+/-- With at least one bin, the largest load reaches a threshold exactly when some bin does. -/
+@[simp] theorem le_maxLoad_iff [NeZero n] {L : Fin n → ℕ} {k : ℕ} :
+    k ≤ maxLoad L ↔ ∃ i, k ≤ L i := by
+  cases k <;> simp [Nat.succ_le_iff]
+
 /-- With no balls, the largest load is `0`. -/
 @[simp] theorem maxLoad_zero : maxLoad (0 : Fin n → ℕ) = 0 :=
   Nat.le_zero.1 (maxLoad_le_iff.2 fun _ ↦ le_rfl)

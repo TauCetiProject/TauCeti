@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.Real.Inequalities
 import TauCeti.Data.Nat.Cast.Basic
@@ -94,8 +95,8 @@ theorem div_pow_le_toClassFunction_labelChar_one_re :
         ≤ ((normalizedFactors c).map fun P ↦ (Nat.card k : ℝ) ^ P.natDegree).prod :=
           Multiset.prod_map_le_prod_map₀ _ _ (fun P _ ↦ sub_nonneg.mpr (one_le_pow₀ hq.le))
             (fun P _ ↦ sub_le_self _ zero_le_one)
-      _ = (Nat.card k : ℝ) ^ ((normalizedFactors c).map natDegree).sum := by
-          induction normalizedFactors c using Multiset.induction_on <;> simp_all [pow_add]
+      _ = (Nat.card k : ℝ) ^ ((normalizedFactors c).map natDegree).sum :=
+          Multiset.prod_map_pow_eq_pow_sum _ natDegree _
       _ = (Nat.card k : ℝ) ^ Fintype.card n := by
           rw [sum_natDegree_normalizedFactors, ← hn]
   exact div_le_div_of_nonneg_left (Real.prod_range_pow_succ_sub_one_pos hq _).le
@@ -116,7 +117,7 @@ theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_G
       _ ≤ ∑ _ ∈ range r, q⁻¹ := sum_le_sum fun i _ ↦
         mul_le_of_le_one_right hqinv₀ (pow_le_one₀ hqinv₀ hqinv₁)
       _ = r / q := by simp [div_eq_mul_inv, nsmul_eq_mul]
-    exact sub_le_comm.mp ((one_sub_qPochhammer_le_sum hqinv₀ hqinv₁ hqinv₀ hqinv₁ r).trans hsum)
+    exact sub_le_comm.mp ((one_sub_qPochhammer_le_sum hqinv₁ hqinv₀ hqinv₁ r).trans hsum)
   have hlow : (1 - (r : ℝ) / q) / q ^ r ≤
       ((∏ i ∈ range r, (q ^ (i + 1) - 1)) / q ^ r) ^ 2 / (Nat.card (GL n k) : ℝ) := by
     rw [div_pow, div_right_comm, sq_prod_range_pow_sub_one_div_natCard_GL ℝ k]

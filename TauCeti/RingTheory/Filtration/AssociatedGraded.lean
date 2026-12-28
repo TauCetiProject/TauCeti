@@ -42,6 +42,7 @@ This is the finiteness behind the Hilbert polynomial of a finite module.
 
 ## Main results
 
+* `Ideal.Filtration.smul_top_gr_eq_bot`: `I` kills every piece `F.N n ⧸ F.N (n + 1)`.
 * `Ideal.Filtration.AssociatedGraded.mk_eq_zero_iff`: the class of `m ∈ F.N n` in degree `n`
   vanishes exactly when `m ∈ F.N (n + 1)`.
 * `Ideal.Filtration.AssociatedGraded.mk_smul_mk`: the product rule `[a]_i • [m]_j = [a • m]_(i+j)`.
@@ -91,6 +92,16 @@ variable {F}
 theorem gradedPiece_mk_eq_zero_iff {n : ℕ} (m : ↥(F.N n)) :
     (Submodule.Quotient.mk m : F.GradedPiece n) = 0 ↔ (m : M) ∈ F.N (n + 1) := by
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+
+variable (F) in
+/-- `I` kills every graded piece `F.N i ⧸ F.N (i + 1)` of an `I`-filtration. -/
+theorem smul_top_gr_eq_bot (i : ℕ) : I • (⊤ : Submodule R (F.GradedPiece i)) = ⊥ := by
+  refine eq_bot_iff.2 (Submodule.smul_le.2 fun r hr x _ ↦ ?_)
+  induction x using Submodule.Quotient.induction_on with
+  | H x =>
+    rw [Submodule.mem_bot, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_comap]
+    exact F.smul_le i (Submodule.smul_mem_smul hr x.property)
 
 /-- An element of `I ^ i` moves `F.N j` into `F.N (i + j)`. -/
 theorem smul_mem_add {i j : ℕ} {a : R} (ha : a ∈ I ^ i) {m : M} (hm : m ∈ F.N j) :
@@ -425,18 +436,29 @@ theorem _root_.Ideal.stableFiltration_top_N (n : ℕ) :
     (I.stableFiltration (⊤ : Ideal R)).N n = I ^ n := by
   rw [stableFiltration_N, smul_eq_mul, Ideal.mul_top]
 
-private noncomputable def gradedPieceTopEquiv (n : ℕ) :
+/-- The regular module and the ring have the same degree pieces in their adic filtrations. -/
+noncomputable def gradedPieceTopEquiv (n : ℕ) :
     (I.stableFiltration (⊤ : Ideal R)).GradedPiece n ≃ₗ[R] I.GradedPiece n :=
   Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ (stableFiltration_top_N I n)) <| by
     ext x
     simp
 
-private theorem gradedPieceTopEquiv_mk (n : ℕ) (x : ↥((I.stableFiltration (⊤ : Ideal R)).N n)) :
+/-- The piece comparison preserves representatives. -/
+@[simp]
+theorem gradedPieceTopEquiv_mk (n : ℕ) (x : ↥((I.stableFiltration (⊤ : Ideal R)).N n)) :
     gradedPieceTopEquiv I n (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨(x : R), stableFiltration_top_N I n ▸ x.property⟩ :=
-  rfl
+  (rfl)
 
-private theorem gradedPieceTopEquiv_gradedSMul (i j : ℕ) (a : I.GradedPiece i)
+/-- The inverse piece comparison preserves representatives. -/
+@[simp]
+theorem gradedPieceTopEquiv_symm_mk (n : ℕ) (x : ↥(I ^ n)) :
+    (gradedPieceTopEquiv I n).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨(x : R), (stableFiltration_top_N I n).symm ▸ x.property⟩ := by
+  rw [LinearEquiv.symm_apply_eq, gradedPieceTopEquiv_mk]
+
+/-- The graded action on the regular module is graded multiplication. -/
+theorem gradedPieceTopEquiv_gradedSMul (i j : ℕ) (a : I.GradedPiece i)
     (x : (I.stableFiltration (⊤ : Ideal R)).GradedPiece j) :
     gradedPieceTopEquiv I (i + j) (gradedSMul _ i j a x) =
       gradedMul I i j a (gradedPieceTopEquiv I j x) := by
@@ -479,6 +501,12 @@ noncomputable def stableFiltrationTopEquiv :
       I.AssociatedGraded :=
   { gradedTopLinearEquiv I with
     map_smul' := gradedTopLinearEquiv_smul I }
+
+/-- The regular module comparison acts on each coordinate by the piece comparison. -/
+theorem stableFiltrationTopEquiv_apply
+    (x : (I.stableFiltration (⊤ : Ideal R)).AssociatedGraded) (n : ℕ) :
+    stableFiltrationTopEquiv I x n = gradedPieceTopEquiv I n (x n) :=
+  (rfl)
 
 /-- The comparison `stableFiltrationTopEquiv` sends the class of `x ∈ Iⁿ` in degree `n` of the
 associated graded module to its class in degree `n` of `gr_I R`. -/

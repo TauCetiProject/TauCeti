@@ -40,6 +40,7 @@ index.
 * `Subgroup.map_liftSL`, `Subgroup.liftSL_map`: the image of `Γ.liftSL` is `Γ`, and the preimage
   of the image of `Γ ≤ SL(n, R)` is `Γ.withCenter`.
 * `Subgroup.index_liftSL`: `Γ.liftSL` has the index of `Γ`.
+* `Subgroup.liftSL_inf`: lifting commutes with intersections.
 * `Subgroup.normalCore_liftSL` and `Subgroup.quotientNormalCoreLiftSLEquiv`: the normal core
   of `Γ.liftSL` is `Γ.normalCore.liftSL`, giving the canonical isomorphism
   `(SL(n, R) ⧸ Γ.liftSL.normalCore) ≃* (PSL(n, R) ⧸ Γ.normalCore)`.
@@ -49,8 +50,12 @@ index.
 * `Matrix.SpecialLinearGroup.index_map_mk'_of_neg_one_mem` and
   `Matrix.SpecialLinearGroup.two_mul_index_map_mk'_of_neg_one_notMem`: the index of the image in
   `PSL(2, R)` of a subgroup of `SL(2, R)`.
+* `Matrix.SpecialLinearGroup.domRestrict_mk'_injective_of_neg_one_notMem`: a subgroup of
+  `SL(2, R)` not containing `-I` maps isomorphically onto its image in `PSL(2, R)`.
 * `Matrix.SpecialLinearGroup.finiteIndex_map_mk'_center_iff`: that image has finite index exactly
   when the subgroup does.
+* `Matrix.ProjectiveSpecialLinearGroup.isMulTorsionFree_map_toPGL`: a torsion-free subgroup
+  of `PSL(n, R)` has torsion-free image in `PGL(n, R)`.
 
 ## References
 
@@ -221,6 +226,13 @@ theorem range_liftSL :
 theorem liftSL_top : (⊤ : Subgroup (ProjectiveSpecialLinearGroup n R)).liftSL = ⊤ :=
   comap_top _
 
+/-- Lifting commutes with intersections: the full preimage of `Γ ⊓ Γ'` is the intersection of
+the full preimages of `Γ` and `Γ'`. -/
+@[simp]
+theorem liftSL_inf (Γ Γ' : Subgroup (ProjectiveSpecialLinearGroup n R)) :
+    (Γ ⊓ Γ').liftSL = Γ.liftSL ⊓ Γ'.liftSL :=
+  comap_inf _ _ _
+
 /-- The lift of the trivial subgroup is the centre of `SL(n, R)`, which need not be trivial. -/
 @[simp]
 theorem liftSL_bot :
@@ -328,6 +340,20 @@ theorem two_mul_index_map_mk'_of_neg_one_notMem
   rw [index_map_mk'_eq_index_sup, ← withCenter_def,
     index_eq_two_mul_index_withCenter_of_neg_one_notMem h]
 
+/-- The projection `SL(2, R) → PSL(2, R)` is injective on a subgroup `Γ` not containing `-I`: its
+kernel is the centre `{±I}`. So `Γ` is isomorphic to its image, by `MonoidHom.ofInjective` and
+`MonoidHom.domRestrict_range`. -/
+theorem domRestrict_mk'_injective_of_neg_one_notMem
+    (h : (-1 : SpecialLinearGroup (Fin 2) R) ∉ Γ) :
+    Function.Injective
+      ((QuotientGroup.mk' (center (SpecialLinearGroup (Fin 2) R))).domRestrict Γ) := by
+  rw [← MonoidHom.ker_eq_bot_iff, MonoidHom.ker_domRestrict, QuotientGroup.ker_mk',
+    subgroupOf_eq_bot, disjoint_def]
+  intro g hc hg
+  rcases mem_center_iff_eq_one_or_eq_neg_one.mp hc with rfl | rfl
+  · rfl
+  · exact absurd hg h
+
 /-- The image in `PSL(2, R)` of a subgroup of `SL(2, R)` has finite index exactly when the
 subgroup does. -/
 theorem finiteIndex_map_mk'_center_iff :
@@ -341,6 +367,13 @@ theorem finiteIndex_map_mk'_center_iff :
 end Matrix.SpecialLinearGroup
 
 namespace Matrix.ProjectiveSpecialLinearGroup
+
+/-- A torsion-free subgroup of `PSL(n, R)` has torsion-free image in `PGL(n, R)`. -/
+instance isMulTorsionFree_map_toPGL {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (Γ : Subgroup (ProjectiveSpecialLinearGroup n R))
+    [IsMulTorsionFree Γ] : IsMulTorsionFree (Γ.map toPGL) :=
+  let e := (Γ.equivMapOfInjective toPGL toPGL_injective).symm
+  e.injective.isMulTorsionFree e.toMonoidHom
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {F : Type*} [Field F] [IsAlgClosed F]
 

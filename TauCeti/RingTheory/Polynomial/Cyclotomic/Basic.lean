@@ -44,6 +44,10 @@ Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` 
 `n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
 zero ring. Over a field, an irreducible `Φ_n` is separable also when `n` is zero in the field, as it
 comes from the prime field, which is perfect (`Polynomial.separable_cyclotomic_of_irreducible`).
+For an odd prime `p`, an irreducible `Φ_p` forces `p ≠ 0` in the field
+(`Polynomial.natCast_ne_zero_of_irreducible_cyclotomic`), and the irreducible factors of
+`X ^ p - 1 = Φ_p · (X - 1)` are then `X - 1` and `Φ_p` up to units
+(`Polynomial.associated_X_sub_one_or_cyclotomic_of_dvd_X_pow_sub_one`).
 In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
 `Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`, and for every `n`
@@ -51,7 +55,8 @@ In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ (e + 1)}`. Such identities over `ℤ / p` become
 congruences modulo `p` over every ring by `Polynomial.C_dvd_cyclotomic_sub_pow_of_zmod_eq`. Modulo
 an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`
-(`Polynomial.isRoot_cyclotomic_mk_X`).
+(`Polynomial.isRoot_cyclotomic_mk_X`), and every ring homomorphism sends roots of `Φ_n` to roots
+of `Φ_n` (`Polynomial.IsRoot.map_cyclotomic`).
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -82,7 +87,7 @@ theorem cyclotomic_four (R : Type*) [Ring R] : cyclotomic 4 R = X ^ 2 + 1 := by
     simp
   calc cyclotomic 4 ℤ = expand ℤ 2 (cyclotomic 2 ℤ) := by
         simpa only [Nat.reduceMul] using
-          (cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2) (R := ℤ)).symm
+          (expand_cyclotomic_of_dvd (dvd_refl 2) (R := ℤ)).symm
     _ = X ^ 2 + 1 := by simp only [cyclotomic_two, map_add, expand_X, map_one]
 
 end TauCeti
@@ -104,7 +109,7 @@ theorem cyclotomic_twelve (R : Type*) [Ring R] : cyclotomic 12 R = X ^ 4 - X ^ 2
     rw [← map_cyclotomic_int, this]
     simp
   rw [show (12 : ℕ) = 6 * 2 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two (by decide), cyclotomic_six]
+    ← expand_cyclotomic_of_dvd (m := 2) (n := 6) (by decide), cyclotomic_six]
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 
@@ -115,7 +120,7 @@ theorem cyclotomic_eighteen (R : Type*) [Ring R] : cyclotomic 18 R = X ^ 6 - X ^
     rw [← map_cyclotomic_int, this]
     simp
   rw [show (18 : ℕ) = 6 * 3 from rfl,
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_three (by decide), cyclotomic_six]
+    ← expand_cyclotomic_of_dvd (m := 3) (n := 6) (by decide), cyclotomic_six]
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 
@@ -226,6 +231,30 @@ theorem separable_cyclotomic_of_irreducible {K : Type*} [Field K] {n : ℕ}
   · have : CharZero K := CharP.charP_to_charZero K
     exact h.separable
 
+/-- **An irreducible `Φ_p` for an odd prime `p` forces `p ≠ 0`**: in characteristic `p` one has
+`Φ_p = Φ₁ ^ (p - 1) = (X - 1) ^ (p - 1)`, a proper power since `p - 1 ≠ 1`. -/
+theorem natCast_ne_zero_of_irreducible_cyclotomic {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
+    (h : Irreducible (cyclotomic p R)) : (p : R) ≠ 0 := by
+  intro hpR
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.1 fun hR ↦
+    h.not_isUnit ((isUnit_cyclotomic_iff hp.out.ne_zero).2 hR)
+  have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hpR
+  have hpow := cyclotomic_mul_prime_eq_pow_of_not_dvd R (n := 1) (p := p)
+    (Nat.Prime.not_dvd_one hp.out)
+  rw [one_mul] at hpow
+  have := hp.out.two_le
+  exact not_irreducible_pow (by omega) (hpow ▸ h)
+
+/-- **The irreducible factors of `X ^ p - 1` when `Φ_p` is irreducible**: since
+`X ^ p - 1 = Φ_p · (X - 1)`, an irreducible factor is associated to `X - 1` or to `Φ_p`. -/
+theorem associated_X_sub_one_or_cyclotomic_of_dvd_X_pow_sub_one {K : Type*} [Field K] {p : ℕ}
+    [Fact p.Prime] (hΦ : Irreducible (cyclotomic p K)) {q : K[X]} (hq : Irreducible q)
+    (hdvd : q ∣ X ^ p - 1) : Associated q (X - 1) ∨ Associated q (cyclotomic p K) := by
+  rw [← cyclotomic_prime_mul_X_sub_one K p] at hdvd
+  rcases hq.prime.dvd_or_dvd hdvd with h | h
+  · exact Or.inr (hq.associated_of_dvd hΦ h)
+  · exact Or.inl (hq.associated_of_dvd (by simpa using irreducible_X_sub_C (1 : K)) h)
+
 /-- In characteristic `p`, if `p ∣ n` then `Φ_{n p ^ e} = Φ_n ^ (p ^ e)`. This iterates
 `Polynomial.cyclotomic_mul_prime_dvd_eq_pow`. -/
 theorem cyclotomic_mul_prime_pow_eq_pow_of_dvd (R : Type*) [Ring R] {n p : ℕ} [Fact p.Prime]
@@ -296,6 +325,11 @@ theorem isRoot_cyclotomic_mk_X {R : Type*} [CommRing R] {M : Ideal R[X]} {k : �
   rw [IsRoot.def, ← map_cyclotomic k (algebraMap R (R[X] ⧸ M)), eval_map]
   simpa [Ideal.Quotient.eq_zero_iff_mem.2 hk] using
     eval₂_algebraMap_X (cyclotomic k R) (Ideal.Quotient.mkₐ R M)
+
+/-- A ring homomorphism sends the roots of the cyclotomic polynomial `Φ_n` to roots of `Φ_n`. -/
+theorem IsRoot.map_cyclotomic {R S : Type*} [Ring R] [Ring S] {n : ℕ} {ζ : R}
+    (h : (cyclotomic n R).IsRoot ζ) (ψ : R →+* S) : (cyclotomic n S).IsRoot (ψ ζ) := by
+  rw [IsRoot.def, ← Polynomial.map_cyclotomic n ψ, eval_map_apply, h.eq_zero, map_zero]
 
 /-- Over a commutative `ℚ`-algebra, the cyclotomic polynomials `Φ_m` and `Φ_n` are coprime for
 `m ≠ n`. -/

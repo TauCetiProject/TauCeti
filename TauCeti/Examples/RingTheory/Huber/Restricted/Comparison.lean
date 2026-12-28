@@ -7,6 +7,7 @@ module
 
 import Mathlib.RingTheory.Filtration
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.RingTheory.Huber.Restricted.Comparison.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
@@ -132,8 +133,7 @@ example : letI : WithIdeal ℤ[X] := ⟨⊤⟩
   let P := MvPolynomial (Fin 0) ℤ[X]
   let e := restrictedMvPowerSeriesCompletionEquivAdicCompletion (k := 0) hAdic ⟨{1}, by simp⟩
   have : Subsingleton (AdicCompletion ((⊤ : Ideal ℤ[X]).map (MvPolynomial.C : ℤ[X] →+* P)) P) :=
-    ⟨fun _ _ ↦ AdicCompletion.ext fun n ↦ @Subsingleton.elim _ (Submodule.Quotient.subsingleton_iff
-      |>.mpr (by rw [Ideal.map_top, Ideal.top_pow, smul_eq_mul, Ideal.top_mul])) _ _⟩
+    Ideal.subsingleton_adicCompletion_iff.2 (Ideal.map_top _)
   exact one_ne_zero (hinj (e.injective (Subsingleton.elim _ _)))
 -- `(X)`-adic `ℤ[X]` has non-surjective `algebraMap` into `k = 0` completion.
 example : letI : WithIdeal ℤ[X] := ⟨Ideal.span {Polynomial.X}⟩

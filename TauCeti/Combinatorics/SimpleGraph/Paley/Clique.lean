@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
+import TauCeti.Data.Nat.Cast.Field
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
@@ -38,6 +39,12 @@ therefore a clique with `m` elements, and the bound `√q = m` is attained.
 * `TauCeti.cliqueNum_paleyGraph_eq_indepNum`: for `q ≡ 1 (mod 4)`, `ω = α`.
 * `TauCeti.indepNum_le_sqrt_and_cliqueNum_le_sqrt`: for `q ≡ 1 (mod 4)`, `α ≤ √q` and `ω ≤ √q`.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_sq`: for `q ≡ 1 (mod 4)` and `q = m²`, `α = ω = m`.
+* `TauCeti.isClique_paleyGraph_iff`: a set is a clique when one of the differences of any two
+  distinct elements is a square.
+* `TauCeti.indepNum_eq_and_cliqueNum_eq_of_isClique`: for `q ≡ 1 (mod 4)`, a clique with `m`
+  vertices and `√q < m + 1` give `α = ω = m`.
+* `TauCeti.cliqueNum_paleyGraph_le_three`: when `-1` is a square, `ω ≤ 3` follows from the absence
+  of cliques `{0, 1, c, d}`.
 
 ## References
 
@@ -53,6 +60,12 @@ public section
 open Finset SimpleGraph
 
 namespace TauCeti
+
+/-- A set of vertices is a clique of the Paley graph exactly when, for any two distinct elements,
+one of their differences is a square. -/
+theorem isClique_paleyGraph_iff {F : Type*} [Field F] {s : Set F} :
+    (paleyGraph F).IsClique s ↔ s.Pairwise fun x y ↦ IsSquare (x - y) ∨ IsSquare (y - x) :=
+  forall₅_congr fun _ _ _ _ hxy ↦ paleyGraph_adj.trans (and_iff_right hxy)
 
 variable {F : Type*} [Field F] [Finite F]
 
@@ -76,12 +89,9 @@ theorem indepNum_le_sqrt_and_cliqueNum_le_sqrt (hF : Nat.card F % 4 = 1) :
   classical
   rw [cliqueNum_paleyGraph_eq_indepNum hF, and_self]
   have h := indepNum_mul_le (paleyGraph_isSRGWith hF).regular
-  rw [smallestEigenvalue_paleyGraph hF, ← Nat.card_eq_fintype_card] at h
+  rw [smallestEigenvalue_paleyGraph hF, ← Nat.card_eq_fintype_card,
+    Nat.cast_sub_one_div_two (by omega)] at h
   set q := Nat.card F
-  have hk : (((q - 1) / 2 : ℕ) : ℝ) = ((q : ℝ) - 1) / 2 := by
-    rw [Nat.cast_div (by omega) two_ne_zero,
-      Nat.cast_sub Finite.one_lt_card.le, Nat.cast_one, Nat.cast_ofNat]
-  rw [hk] at h
   -- Hoffman's bound reads `α · √q (√q + 1)/2 ≤ √q · √q (√q + 1)/2`.
   have hs : √(q : ℝ) * √(q : ℝ) = q := Real.mul_self_sqrt (Nat.cast_nonneg _)
   have hpos : 0 < √(q : ℝ) * (√(q : ℝ) + 1) / 2 := by
@@ -164,5 +174,46 @@ theorem indepNum_eq_and_cliqueNum_eq_of_sq (hF : Nat.card F % 4 = 1) {m : ℕ}
     exact_mod_cast h
   · obtain ⟨s, hs, hcard⟩ := exists_isClique_paleyGraph_card_eq hF hm.symm
     exact hcard ▸ hs.card_le_cliqueNum
+
+/-- For a finite field with `q ≡ 1 (mod 4)` elements, if the square-root bound gives `ω ≤ m`,
+that is `√q < m + 1`, and the Paley graph has a clique with `m` vertices, then `α = ω = m`. -/
+theorem indepNum_eq_and_cliqueNum_eq_of_isClique (hF : Nat.card F % 4 = 1) {m : ℕ}
+    (hq : √(Nat.card F) < m + 1) {s : Finset F} (hs : (paleyGraph F).IsClique (s : Set F))
+    (hsm : #s = m) : (paleyGraph F).indepNum = m ∧ (paleyGraph F).cliqueNum = m := by
+  rw [← cliqueNum_paleyGraph_eq_indepNum hF, and_self]
+  refine le_antisymm ?_ (hsm ▸ hs.card_le_cliqueNum)
+  have h := (indepNum_le_sqrt_and_cliqueNum_le_sqrt hF).2
+  exact Nat.lt_succ_iff.mp (by exact_mod_cast h.trans_lt hq)
+
+/-- In a finite field in which `-1` is a square, if there are no distinct `c`, `d` outside
+`{0, 1}` with `c`, `d`, `c - 1`, `d - 1` and `c - d` all squares, that is, no clique `{0, 1, c, d}`
+of the Paley graph, then the Paley graph has no clique with `4` vertices: by arc-transitivity, an
+edge of such a clique can be moved to `{0, 1}`. -/
+theorem cliqueNum_paleyGraph_le_three (hsq : IsSquare (-1 : F))
+    (h : ∀ c d : F, c ≠ 0 → d ≠ 0 → c ≠ 1 → d ≠ 1 → c ≠ d → IsSquare c → IsSquare d →
+      IsSquare (c - 1) → IsSquare (d - 1) → ¬IsSquare (c - d)) :
+    (paleyGraph F).cliqueNum ≤ 3 := by
+  classical
+  by_contra! h4
+  obtain ⟨s, hs⟩ := (paleyGraph F).exists_isNClique_cliqueNum
+  obtain ⟨t, hts, ht⟩ := exists_subset_card_eq (hs.card_eq ▸ h4 : 4 ≤ #s)
+  obtain ⟨u, v, w, x, huv, huw, hux, hvw, hvx, hwx, rfl⟩ := card_eq_four.1 ht
+  have hc := hs.isClique.subset (by exact_mod_cast hts)
+  have h01 : (paleyGraph F).Adj 0 1 := by
+    rw [paleyGraph_adj]
+    exact ⟨zero_ne_one, .inr (by simp)⟩
+  obtain ⟨e, heu, hev⟩ := exists_iso_apply_eq_apply_eq (hc (by simp) (by simp) huv) h01
+  -- The images of `w` and `x` are adjacent to each other and to `e u = 0` and `e v = 1`.
+  have he {a b : F} (ha : a ∈ ({u, v, w, x} : Finset F)) (hb : b ∈ ({u, v, w, x} : Finset F))
+      (hab : a ≠ b) : e a ≠ e b ∧ IsSquare (e a - e b) :=
+    (paleyGraph_adj_iff_of_isSquare_neg_one hsq).1
+      (e.map_adj_iff.2 (hc (by exact_mod_cast ha) (by exact_mod_cast hb) hab))
+  obtain ⟨hw0, hw0'⟩ := heu ▸ he (b := u) (by simp) (by simp) huw.symm
+  obtain ⟨hx0, hx0'⟩ := heu ▸ he (b := u) (by simp) (by simp) hux.symm
+  obtain ⟨hw1, hw1'⟩ := hev ▸ he (b := v) (by simp) (by simp) hvw.symm
+  obtain ⟨hx1, hx1'⟩ := hev ▸ he (b := v) (by simp) (by simp) hvx.symm
+  obtain ⟨hwx', hwx''⟩ := he (by simp) (by simp) hwx
+  rw [sub_zero] at hw0' hx0'
+  exact h (e w) (e x) hw0 hx0 hw1 hx1 hwx' hw0' hx0' hw1' hx1' hwx''
 
 end TauCeti

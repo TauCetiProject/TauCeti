@@ -100,7 +100,7 @@ theorem nonempty_cohomFp_addEquiv_of_natCard_eq :
   have he : ∀ (g : G) (m : (trivialFp p G).V), e (g • m) = g • e m := fun g m ↦ by
     rw [smul_trivialFp_V, htriv]
   exact ⟨(ofDiscreteModuleRestrictScalarsIntEquiv (trivialFp p G) n).symm.trans
-    ((ContinuousCohomology.continuousCohomologyFunctor ℤ G n).mapIso
+    ((continuousCohomologyFunctor ℤ G n).mapIso
       (ofDiscreteModuleIso e he)).toContinuousLinearEquiv.toAddEquiv⟩
 
 /-- **The cohomology of a trivial discrete `G`-module of prime order `p` vanishes exactly when that

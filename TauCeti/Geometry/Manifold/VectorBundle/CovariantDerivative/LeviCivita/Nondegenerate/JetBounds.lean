@@ -65,7 +65,7 @@ theorem exists_norm_iteratedFDeriv_leviCivita_christoffelMap_le
       (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) (e.symm y) v u) =ᶠ[𝓝 z]
       fun y ↦ christoffelSecondKind (g.chartMetric x₀) y u v := by
     filter_upwards [hU.mem_nhds hz] with y hy
-    rw [hcov.christoffelMap_extChartAt_symm_eq x₀ hy b, ContinuousLinearMap.flip_apply]
+    rw [hcov.christoffelMap_extChartAt_symm_eq (by simp) x₀ hy b, ContinuousLinearMap.flip_apply]
   rw [(hEq.iteratedFDeriv (𝕜 := ℝ) j).eq_of_nhds]
   have hG := (g.contDiffOn_chartMetric x₀).contDiffAt (hU.mem_nhds hz)
   exact hbound _ (hG.of_le (by exact_mod_cast le_top)) hEll hJets j hj u v

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Discriminant
 public import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
@@ -40,6 +41,10 @@ removes that power of `p`. Over `ℤ_p` this computes the integers of the local 
 * `IsPrimitiveRoot.integralClosure_eq_adjoin_sub_one` and
   `IsPrimitiveRoot.integralClosure_eq_adjoin`: the integral closure of `R` in `L` is
   `R[ζ - 1] = R[ζ]`.
+* `IsPrimitiveRoot.isIntegralClosure_adjoin` identifies `R[ζ]` in any ambient field containing
+  `K` as the integral closure of `R` in `K(ζ)`.
+* `IsPrimitiveRoot.isIntegrallyClosed_adjoin` shows that `R[ζ]` is integrally closed whenever
+  `ζ` lies in a domain containing `R`.
 * `IsPrimitiveRoot.subOneIntegralClosurePowerBasis`: the power basis of `integralClosure R L`
   over `R` with generator `ζ - 1` and dimension `φ(p ^ k)`.
 
@@ -59,7 +64,7 @@ namespace IsPrimitiveRoot
 ring `R`. -/
 theorem isIntegral_sub_one {n : ℕ} (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     {ζ : A} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) : IsIntegral R (ζ - 1) :=
-  (hζ.isIntegral hn).tower_top.sub isIntegral_one
+  (hζ.isIntegral (A := R) hn).sub isIntegral_one
 
 variable {p k : ℕ} [Fact p.Prime] (R : Type*) {L : Type*} [CommRing R] [IsIntegrallyClosed R]
   [Field L] [Algebra R L] {ζ : L}
@@ -122,7 +127,7 @@ theorem integralClosure_eq_adjoin_sub_one [IsCyclotomicExtension {p ^ k} K L]
   -- The discriminant `± p ^ m` of the power basis of `ζ` multiplies `z` into `R[ζ] = R[ζ - 1]`.
   have H := (TauCeti.Algebra.adjoin_sub_one_eq_adjoin ζ).ge
     (Algebra.discr_mul_isIntegral_mem_adjoin K (B := hζ.powerBasis K)
-      (by simpa using (hζ.isIntegral (NeZero.pos _)).tower_top) hz)
+      (by simpa using hζ.isIntegral (A := R) (NeZero.pos _)) hz)
   obtain ⟨u, m, hum⟩ := IsCyclotomicExtension.discr_prime_pow_eq_unit_mul_pow hζ hirr
   -- Multiplying the discriminant `u * p ^ m` by the unit `u` leaves `p ^ m`, as `u * u = 1`.
   have hu : ((u : ℤ) : K) * (u * (p : K) ^ m) = algebraMap R K ((p : R) ^ m) := by
@@ -149,6 +154,45 @@ theorem integralClosure_eq_adjoin [IsCyclotomicExtension {p ^ k} K L]
     (hζ : IsPrimitiveRoot ζ (p ^ k)) (hpR : Prime (p : R)) :
     integralClosure R L = Algebra.adjoin R {ζ} :=
   (hζ.integralClosure_eq_adjoin_sub_one R K hpR).trans (TauCeti.Algebra.adjoin_sub_one_eq_adjoin ζ)
+
+open scoped TauCeti.IntermediateField.algebraAdjoinAdjoin in
+/-- If the rational prime `p` stays prime in the integrally closed domain `R` with fraction
+field `K`, adjoining a primitive `p ^ k`-th root `ζ` gives the integral closure in `K(ζ)`. -/
+theorem isIntegralClosure_adjoin (hζ : IsPrimitiveRoot ζ (p ^ k)) (hpR : Prime (p : R)) :
+    IsIntegralClosure (Algebra.adjoin R {ζ}) R (IntermediateField.adjoin K {ζ}) := by
+  let E := IntermediateField.adjoin K {ζ}
+  let ι := E.val.restrictScalars R
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension K
+  have hgen : IsPrimitiveRoot (IntermediateField.AdjoinSimple.gen K ζ) (p ^ k) := by
+    rwa [← IsPrimitiveRoot.coe_submonoidClass_iff, IntermediateField.AdjoinSimple.coe_gen]
+  refine isIntegralClosure_iff.mpr fun x ↦ ?_
+  rw [← mem_integralClosure_iff, ← Subalgebra.comap_map_eq_self_of_injective
+    (f := ι) Subtype.val_injective (integralClosure R E), Subalgebra.mem_comap,
+    hgen.integralClosure_eq_adjoin R K hpR, AlgHom.map_adjoin_singleton]
+  simp only [ι, AlgHom.restrictScalars_apply, IntermediateField.coe_val,
+    IntermediateField.AdjoinSimple.coe_gen]
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, Subtype.ext (by simp)⟩, by
+    rintro ⟨a, rfl⟩
+    simp⟩
+
+open scoped TauCeti.IntermediateField.algebraAdjoinAdjoin in
+/-- Adjoining a primitive `p ^ k`-th root in a domain containing the integrally closed
+domain `R` preserves integral closedness if the rational prime `p` stays prime in `R`. -/
+theorem isIntegrallyClosed_adjoin {L : Type*} [CommRing L] [IsDomain L] [Algebra R L]
+    [FaithfulSMul R L] {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ k))
+    (hpR : Prime (p : R)) : IsIntegrallyClosed (Algebra.adjoin R {ζ}) := by
+  have := IsDomain.of_faithfulSMul R L
+  let ι := IsScalarTower.toAlgHom R L (FractionRing L)
+  have hι : Function.Injective ι := by
+    simpa only [ι, IsScalarTower.coe_toAlgHom'] using IsFractionRing.injective L (FractionRing L)
+  refine IsIntegrallyClosed.of_equiv
+    ((Algebra.adjoin R {ζ}).equivMapOfInjective ι hι).symm.toRingEquiv (h := ?_)
+  rw [AlgHom.map_adjoin_singleton]
+  let := FractionRing.liftAlgebra R (FractionRing L)
+  let E := IntermediateField.adjoin (FractionRing R) {ι ζ}
+  have := (hζ.map_of_injective hι).isIntegralClosure_adjoin R (FractionRing R) hpR
+  have : IsIntegrallyClosedIn (Algebra.adjoin R {ι ζ}) E := .of_isIntegralClosure R
+  exact IsIntegrallyClosed.of_isIntegrallyClosedIn _ E
 
 /-- The power basis `1, ζ - 1, …, (ζ - 1) ^ (φ(p ^ k) - 1)` of the integral closure of `R` in a
 `p ^ k`-th cyclotomic extension `L` of `K`, where `ζ ∈ L` is a primitive `p ^ k`-th root of

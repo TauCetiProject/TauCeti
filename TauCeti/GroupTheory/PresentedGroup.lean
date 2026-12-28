@@ -42,11 +42,23 @@ public section
 
 namespace PresentedGroup
 
+/-- The presented-group generator is the image of the corresponding free-group generator. -/
+theorem of_eq_mk_of {ι : Type*} {rels : Set (FreeGroup ι)} (i : ι) :
+    PresentedGroup.of (rels := rels) i = PresentedGroup.mk rels (FreeGroup.of i) :=
+  rfl
+
 /-- Lifting the canonical generators is the quotient map on every free-group element. -/
 @[simp]
 theorem lift_of_eq_mk {α : Type*} {rels : Set (FreeGroup α)} (x : FreeGroup α) :
     FreeGroup.lift (of : α → PresentedGroup rels) x = mk rels x :=
   (FreeGroup.lift_unique (mk rels) (fun _ => rfl)).symm
+
+/-- Lifting the values of a homomorphism at the canonical generators gives its composite with the
+quotient map. -/
+theorem freeGroupLift_comp_of {α G : Type*} [Group G] {rels : Set (FreeGroup α)}
+    (φ : PresentedGroup rels →* G) :
+    FreeGroup.lift (fun x ↦ φ (of x)) = φ.comp (mk rels) :=
+  FreeGroup.ext_hom _ _ fun x ↦ by rw [FreeGroup.lift_apply_of, MonoidHom.comp_apply, of_eq_mk_of]
 
 /-- The induced homomorphism evaluates a presented word by the free-group lift. -/
 @[simp]

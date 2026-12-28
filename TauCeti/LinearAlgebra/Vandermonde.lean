@@ -15,10 +15,12 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
+import TauCeti.Dynamics.PeriodicPts.FinRotate
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -144,8 +146,20 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 ## Main results
 
+* `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
+  over the pairs `i < j`.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
+* `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
+  the sign of the permutation, and `TauCeti.det_vandermonde_const_mul`: scaling the `n` nodes by `c`
+  multiplies it by `c ^ (n(n - 1)/2)`.
+* `RingHom.map_det_vandermonde`: a ring homomorphism maps the Vandermonde determinant of `v` to that
+  of the images of the nodes.
+* `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
+  determinant, over any lattice-ordered commutative ring.
+* `TauCeti.abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ`: the absolute determinants of all
+  the nodes and of the nodes other than the first multiply to the product of the absolute gaps from
+  each node other than the first to all the others.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
@@ -171,6 +185,14 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.exists_lt_card_sum_mul_pow_ne_zero`: **nonvanishing power sums.** For pairwise
   distinct nodes `θᵢ` and weights `wᵢ`, not all zero, in a domain, one of the power sums
   `∑ᵢ wᵢ θᵢ ^ k` with `k` less than the number of nodes is nonzero.
+* `TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero` and
+  `TauCeti.sum_mul_pow_eq_zero_of_forall_ge`: **power sums that vanish from some degree on.** If
+  the power sums `∑ᵢ wᵢ θᵢ ^ m` for pairwise distinct nodes of a domain vanish for all `m ≥ m₀`,
+  then the weights at the nonzero nodes vanish. For arbitrary nodes, the power sums then vanish
+  in all positive degrees.
+* `TauCeti.sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero`: **vanishing power sums with vector
+  weights.** If `N` exceeds the number of distinct nonzero nodes `bᵢ` in a field and the power sums
+  `∑ᵢ bᵢ ^ j • vᵢ` vanish for `1 ≤ j < N`, then the `vᵢ` sum to zero over each nonzero node.
 * `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
@@ -186,6 +208,10 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
+* `Matrix.isUnit_vandermonde_iterate`: over a field, the Vandermonde matrix of the nodes
+  `x, f x, …, f^[n - 1] x` is invertible when `n` is at most the minimal period of `x`.
+* `Matrix.vandermonde_iterate_finRotate`: if `f` preserves multiplication and `1`, and
+  `f^[n] x = x`, then `f` maps each row of that matrix to the next one, cyclically.
 * `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
   ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
   is `det (vandermonde v) * ∏ i, (p i).coeff i`.
@@ -195,6 +221,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.det_eval_eq_zero_of_card_lt_of_forall_support_subset`: over any commutative ring, an
   evaluation matrix `(Q j).eval (α i)` has zero determinant when a finset `s` of cardinality
   strictly greater than `t.card` indexes polynomials `Q j` each with `support ⊆ t`.
+* `TauCeti.det_of_zpow_add`: the factor `(∏ r) ^ c` of a generalized Vandermonde determinant
+  `det (r i ^ (c + k j))` with integer exponents.
 * `Nat.Prime.not_natCast_dvd_det_vandermonde_of_injective`: for a prime `p`, if `γ : Fin n → ℤ`
   is injective modulo `p`, then `p` does not divide the Vandermonde determinant of `γ`.
 -/
@@ -205,18 +233,79 @@ namespace TauCeti
 
 open Finset Matrix Polynomial
 
+/-- The Vandermonde determinant is the product of the gaps `dⱼ - dᵢ` over the pairs `i < j`, indexed
+by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single product. -/
+theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
+    (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
+  rw [det_vandermonde]
+  simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
+  rw [← Fintype.prod_sigma']
+  exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
+    fun _ ↦ rfl).symm
+
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
 theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {n : ℕ} (d : Fin n → R) (k : ℕ) :
     |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
-  let e := Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin n ↦ i < j)
-  have h : (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
-    rw [det_vandermonde]
-    simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
-    rw [← Fintype.prod_sigma']
-    exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
-  rw [h, Finset.abs_prod, Finset.prod_pow]
+  rw [det_vandermonde_eq_prod_finStrictUpper, Finset.abs_prod, Finset.prod_pow]
+
+/-- Permuting the nodes multiplies the Vandermonde determinant by the sign of the permutation. -/
+theorem det_vandermonde_comp_perm {R : Type*} [CommRing R] {n : ℕ} (v : Fin n → R)
+    (σ : Equiv.Perm (Fin n)) :
+    (vandermonde (v ∘ σ)).det = Equiv.Perm.sign σ * (vandermonde v).det := by
+  have hV : vandermonde (v ∘ σ) = (vandermonde v).submatrix σ id := by
+    ext i j
+    simp [vandermonde_apply]
+  rw [hV, det_permute]
+
+/-- Scaling the `n` nodes by `c` multiplies the Vandermonde determinant by `c ^ (n(n - 1)/2)`. -/
+theorem det_vandermonde_const_mul {R : Type*} [CommRing R] {n : ℕ} (c : R) (v : Fin n → R) :
+    (vandermonde fun i ↦ c * v i).det = c ^ n.choose 2 * (vandermonde v).det := by
+  have hV : vandermonde (fun i ↦ c * v i) =
+      of fun i j : Fin n ↦ c ^ (j : ℕ) * vandermonde v i j := by
+    ext i j
+    simp [vandermonde_apply, mul_pow]
+  rw [hV, det_mul_row, prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two]
+
+/-- A ring homomorphism maps the Vandermonde determinant of the nodes `v i` to the Vandermonde
+determinant of their images. -/
+theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
+    (f : R →+* S) (v : Fin n → R) :
+    f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
+  simp only [det_vandermonde, map_prod, map_sub]
+
+/-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
+it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice
+order is needed, whereas `Matrix.abs_det_submatrix_equiv_equiv` asks for a linearly ordered ring. -/
+theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : ℕ}
+    (v : Fin n → R) (σ : Equiv.Perm (Fin n)) :
+    |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
+  rw [det_vandermonde_comp_perm]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+
+/-- The absolute Vandermonde determinants of `n + 1` nodes and of the nodes other than the first
+multiply to the product of the absolute gaps from each node other than the first to all the others:
+a gap between two such nodes occurs twice, and a gap to the first node once. -/
+theorem abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {n : ℕ} (v : Fin (n + 1) → R) :
+    |(vandermonde v).det| * |(vandermonde (v ∘ Fin.succ)).det| =
+      ∏ i : Fin n, ∏ j, |v i.succ - v (i.succ.succAbove j)| := by
+  -- Split off the gaps to the first node, on both sides.
+  have hrow (i : Fin n) : ∏ j, |v i.succ - v (i.succ.succAbove j)| =
+      |v i.succ - v 0| * ∏ j ∈ {i}ᶜ, |v i.succ - v j.succ| := by
+    rw [Fin.prod_univ_succAbove_eq_erase fun j ↦ |v i.succ - v j|, ← filter_ne', prod_filter,
+      Fin.prod_univ_succ, ite_eq_left (Fin.succ_ne_zero i).symm, compl_singleton, ← filter_ne',
+      prod_filter]
+    simp only [ne_eq, Fin.succ_inj]
+  have hdet : |(vandermonde v).det| =
+      (∏ i : Fin n, |v i.succ - v 0|) * |(vandermonde (v ∘ Fin.succ)).det| := by
+    simp only [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, abs_mul,
+      abs_prod, Function.comp_apply]
+  rw [prod_congr rfl fun i _ ↦ hrow i, prod_mul_distrib, hdet, mul_assoc,
+    ← prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i : Fin n ↦ |v i.succ - v j.succ|]
+  simp only [det_vandermonde, abs_prod, Function.comp_apply, prod_mul_distrib,
+    abs_sub_comm (v (Fin.succ _)) (v (Fin.succ _))]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
 superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these
@@ -716,6 +805,75 @@ theorem exists_lt_card_sum_mul_pow_ne_zero {ι R : Type*} [CommRing R] [IsDomain
       exact e.symm.sum_comp fun i : s ↦ w i * θ i ^ (k : ℕ)
   exact hw₀ (by simpa using congrFun hv (e ⟨i₀, hi₀⟩))
 
+/-- **Power sums that vanish from some degree on.** Let `θ` be pairwise distinct on a finite set
+`s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m` vanish for all `m ≥ m₀`,
+then `w i = 0` for each `i ∈ s` with `θ i ≠ 0`. -/
+theorem eq_zero_of_forall_ge_sum_mul_pow_eq_zero {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} (hθ : Set.InjOn θ s) {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {i : ι} (hi : i ∈ s) (hθi : θ i ≠ 0) :
+    w i = 0 := by
+  by_contra hw
+  obtain ⟨k, -, hk⟩ := exists_lt_card_sum_mul_pow_ne_zero (w := fun j ↦ w j * θ j ^ m₀) hθ
+    ⟨i, hi, mul_ne_zero hw (pow_ne_zero _ hθi)⟩
+  apply hk
+  rw [← h (m₀ + k) (Nat.le_add_right m₀ k)]
+  simp only [pow_add, mul_assoc]
+
+/-- **Power sums that vanish from some degree on vanish in every positive degree.** Let `θ` be
+any nodes on a finite set `s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m`
+vanish for all `m ≥ m₀`, then they vanish for every `m ≠ 0`. Grouping the indices by their node
+reduces this to distinct nodes, where `eq_zero_of_forall_ge_sum_mul_pow_eq_zero` applies. -/
+theorem sum_mul_pow_eq_zero_of_forall_ge {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {m : ℕ} (hm : m ≠ 0) :
+    ∑ i ∈ s, w i * θ i ^ m = 0 := by
+  classical
+  have key (n : ℕ) : ∑ i ∈ s, w i * θ i ^ n =
+      ∑ x ∈ s.image θ, (∑ i ∈ s with θ i = x, w i) * x ^ n := by
+    rw [← Finset.sum_fiberwise_of_maps_to fun i hi ↦ Finset.mem_image_of_mem θ hi]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+  rw [key]
+  refine Finset.sum_eq_zero fun x hx ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp [hm]
+  · rw [eq_zero_of_forall_ge_sum_mul_pow_eq_zero (θ := id) (Set.injOn_id _)
+      (fun n hn ↦ (key n).symm.trans (h n hn)) hx hx0, zero_mul]
+
+/-- **Vanishing power sums with vector weights.** Let `b` be any nodes on a finite set `s` of
+indices, with values in a field, and let `v i` be vectors. If the power sums
+`∑ i ∈ s, b i ^ j • v i` vanish for `1 ≤ j < N`, where `N` exceeds the number of distinct nonzero
+nodes, then the sum of the `v i` over the indices with node `c` is zero, for every `c ≠ 0`. -/
+theorem sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero {ι K E : Type*} [Field K] [DecidableEq K]
+    [AddCommGroup E] [Module K E] {s : Finset ι} {b : ι → K} {v : ι → E} {N : ℕ}
+    (hN : #((s.image b).erase 0) < N)
+    (h : ∀ j, 1 ≤ j → j < N → ∑ i ∈ s, b i ^ j • v i = 0) {c : K} (hc : c ≠ 0) :
+    ∑ i ∈ s with b i = c, v i = 0 := by
+  by_cases hcb : c ∈ s.image b
+  swap
+  · rw [filter_eq_empty_iff.2 fun i hi hbi ↦ hcb (mem_image.2 ⟨i, hi, hbi⟩), sum_empty]
+  -- The Lagrange polynomial which is `1` at `c` and `0` at `0` and at the other nodes.
+  set t := insert 0 (s.image b)
+  have hct : c ∈ t := mem_insert_of_mem hcb
+  set p := Lagrange.basis t id c
+  have hdeg : p.natDegree < N := by
+    rwa [Lagrange.natDegree_basis (Set.injOn_id _) hct, ← card_erase_of_mem (mem_insert_self 0 _),
+      erase_insert_eq_erase]
+  have hp0 : p.eval 0 = 0 := Lagrange.eval_basis_id_of_ne hc (mem_insert_self 0 _)
+  have hp (i : ι) (hi : i ∈ s) : p.eval (b i) = if b i = c then 1 else 0 :=
+    Lagrange.eval_basis_id_of_mem (mem_insert_of_mem (mem_image_of_mem b hi))
+  calc ∑ i ∈ s with b i = c, v i = ∑ i ∈ s, p.eval (b i) • v i := by
+        rw [sum_filter]
+        exact sum_congr rfl fun i hi ↦ by rw [hp i hi, ite_smul, one_smul, zero_smul]
+    _ = ∑ j ∈ range N, p.coeff j • ∑ i ∈ s, b i ^ j • v i := by
+        simp_rw [eval_eq_sum_range' hdeg, sum_smul, mul_smul, smul_sum]
+        exact sum_comm
+    _ = 0 := sum_eq_zero fun j hj ↦ by
+        rcases Nat.eq_zero_or_pos j with rfl | hj0
+        · rw [coeff_zero_eq_eval_zero, hp0, zero_smul]
+        · rw [h j hj0 (mem_range.1 hj), smul_zero]
+
 /-! ### Moment recovery -/
 
 /-- **Recovering a weighted power from a window of moments.** Let `β` be pairwise distinct nodes
@@ -757,6 +915,18 @@ theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomai
   rw [← hn]
   exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
 
+/-- A finite set `T` in a domain containing a nonzero element has a nonvanishing power sum
+`∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`.
+
+Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+file `POLY/Composition/BurnsidePrime.lean`. -/
+theorem exists_sum_pow_ne_zero {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
+    {u : R} (hu : u ∈ T) (hu0 : u ≠ 0) :
+    ∃ k, 1 ≤ k ∧ k ≤ #T ∧ ∑ u ∈ T, u ^ k ≠ 0 := by
+  obtain ⟨k, hk, h⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (s := T) (θ := id) (w := id) Function.injective_id.injOn ⟨u, hu, hu0⟩
+  exact ⟨k + 1, Nat.succ_pos _, hk, by simpa [pow_succ'] using h⟩
+
 end Finset
 
 namespace Matrix
@@ -773,6 +943,20 @@ theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
   exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
+
+/-- A matrix over a domain vanishes if all its mixed power moments vanish for distinct
+row nodes and distinct column nodes, up to the respective Vandermonde degrees. -/
+theorem eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero [IsDomain R] {m : ℕ}
+    (M : Matrix (Fin m) (Fin n) R) {x : Fin m → R} {y : Fin n → R}
+    (hx : Function.Injective x) (hy : Function.Injective y)
+    (hmom : ∀ (k : Fin m) (l : Fin n),
+      ∑ i, (∑ j, M i j * y j ^ (l : ℕ)) * x i ^ (k : ℕ) = 0) :
+    M = 0 := by
+  ext i j
+  have hrow (l : Fin n) : (fun i ↦ ∑ j, M i j * y j ^ (l : ℕ)) = 0 :=
+    eq_zero_of_forall_pow_sum_mul_pow_eq_zero hx (hmom · l)
+  have := eq_zero_of_forall_pow_sum_mul_pow_eq_zero hy (v := M i) fun l ↦ congr_fun (hrow l) i
+  exact congr_fun this j
 
 /-- The product of the rectangular Vandermonde matrix with a vector `ξ` is the vector of values of
 the polynomial `∑ j, ξ j X ^ j` at the points. -/
@@ -848,6 +1032,23 @@ theorem rank_rectVandermonde_one_of_card_le [Fintype α] {v : α → K}
   have h := rank_rectVandermonde_one hv n
   rwa [ENat.card_eq_coe_fintype_card, min_eq_right (Nat.cast_le.mpr hn), Nat.cast_inj] at h
 
+/-- Over a field, the Vandermonde matrix of the first `n` iterates `x, f x, …, f^[n - 1] x` is
+invertible when `n` is at most the minimal period of `x` under `f`: these iterates are distinct. -/
+theorem isUnit_vandermonde_iterate {f : K → K} {x : K} (hn : n ≤ Function.minimalPeriod f x) :
+    IsUnit (vandermonde fun i : Fin n => f^[i] x) := by
+  rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, det_vandermonde_ne_zero_iff]
+  exact fun i j hij => Fin.ext <| Function.iterate_injOn_Iio_minimalPeriod
+    (Set.mem_Iio.2 (i.isLt.trans_le hn)) (Set.mem_Iio.2 (j.isLt.trans_le hn)) hij
+
+/-- If `f` is a monoid homomorphism, that is, it preserves multiplication and `1`, and
+`f^[n] x = x`, then `f` maps row `m` of the Vandermonde matrix of `x, f x, …, f^[n - 1] x` to row
+`m + 1`, where `m` is taken modulo `n`. -/
+theorem vandermonde_iterate_finRotate {F : Type*} [FunLike F R R] [MonoidHomClass F R R] (f : F)
+    {x : R} (hx : Function.IsPeriodicPt f n x) (m j : Fin n) :
+    vandermonde (fun i : Fin n => f^[i] x) (finRotate n m) j =
+      f (vandermonde (fun i : Fin n => f^[i] x) m j) := by
+  rw [vandermonde_apply, vandermonde_apply, map_pow, hx.iterate_finRotate]
+
 end Matrix
 
 /-- For any family of polynomials `p : Fin n → R[X]` over a commutative ring `R` satisfying
@@ -901,6 +1102,18 @@ theorem det_eval_eq_zero_of_card_lt_of_forall_support_subset {R ι : Type*} [Com
       ← Finset.sum_coe_sort t, ← Equiv.sum_comp e.symm]
   rw [hrow]
   exact Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨d, rfl⟩)
+
+/-- **The factor `(∏ r) ^ c` of a generalized Vandermonde determinant**, with integer exponents:
+`det (r i ^ (c + k j)) = (∏ r) ^ c * det (r i ^ k j)` for nonzero `r i`. -/
+theorem det_of_zpow_add {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {r : n → K}
+    (hr : ∀ i, r i ≠ 0) (c : ℤ) (k : n → ℤ) :
+    (Matrix.of fun i j ↦ r i ^ (c + k j)).det =
+      (∏ i, r i) ^ c * (Matrix.of fun i j ↦ r i ^ k j).det := by
+  have h : (Matrix.of fun i j ↦ r i ^ (c + k j)) =
+      Matrix.of fun i j ↦ r i ^ c * Matrix.of (fun i j ↦ r i ^ k j) i j := by
+    ext i j
+    simp [zpow_add₀ (hr i)]
+  rw [h, Matrix.det_mul_column, Finset.prod_zpow]
 
 /-- If `γ : Fin n → ℤ` is injective modulo a prime `p`, then `p` does not divide the integer
 Vandermonde determinant of `γ`. -/

@@ -196,6 +196,16 @@ theorem hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint {f : ℝ �
   · rw [← he] at hv
     simpa using hv
 
+/-- The family `x³ / 3 - s x` has only birth–death degeneracies at `(0, 0)`: it is transverse
+there, and its third derivative there is `2`. -/
+theorem hasBirthDeathCriticalPointsOn_birthDeathPotential :
+    HasBirthDeathCriticalPointsOn birthDeathPotential {(0, 0)} := by
+  simp only [hasBirthDeathCriticalPointsOn_iff, mem_singleton_iff, forall_eq]
+  refine fun _ ↦ ⟨surjective_fderiv_fderiv_birthDeathPotential, fun v _ hv ↦ ?_⟩
+  rw [fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_three_birthDeathPotential,
+    smul_eq_mul] at hv
+  simpa using hv
+
 namespace HasBirthDeathCriticalPointsOn
 
 /-- **A family with only birth–death degeneracies has finitely many of them in a compact set.** If

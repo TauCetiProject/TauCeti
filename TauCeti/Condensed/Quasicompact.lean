@@ -12,7 +12,7 @@ public import Mathlib.Topology.Category.Stonean.Basic
 public import TauCeti.CategoryTheory.EffectiveEpi.Extensive
 public import TauCeti.CategoryTheory.Sites.EpiMono
 public import TauCeti.CategoryTheory.Sites.Subcanonical
-public import TauCeti.CategoryTheory.Topos.Quasicompact
+public import TauCeti.CategoryTheory.Topos.Quasicompact.Sheaf
 public import TauCeti.Condensed.Colimits
 
 /-!
@@ -30,13 +30,19 @@ profinite sets, as in Paškūnas–Quast, Appendix A.
   space, hence every profinite set, gives a quasicompact condensed set
   (`CompHaus.isQuasicompact_toCondensed`, `Profinite.isQuasicompact_toCondensed`), and the image
   of a quasicompact condensed set under an epimorphism is quasicompact
-  (`CondensedSet.isQuasicompact_of_epi`).
+  (`TauCeti.Topos.IsQuasicompact.of_epi`).
 * A morphism `f : Y ⟶ X` of condensed sets is quasicompact if and only if its pullback along every
   map from a profinite set is quasicompact
   (`CondensedSet.quasicompact_iff_isQuasicompact_pullback`).
 * A condensed set `X` is quasiseparated if and only if the fibre product `S ×_X T` is quasicompact
   for all maps from profinite sets `S` and `T`
   (`CondensedSet.isQuasiseparated_iff_isQuasicompact_pullback`).
+
+Since the condensed set of a profinite set is by definition that of its underlying compact
+Hausdorff space, each criterion holds equally with compact Hausdorff spaces in place of profinite
+sets (`CondensedSet.isQuasicompact_iff_exists_epi_compHaus`,
+`CondensedSet.quasicompact_iff_isQuasicompact_pullback_compHaus`,
+`CondensedSet.isQuasiseparated_iff_isQuasicompact_pullback_compHaus`).
 
 The covering direction uses the density of representables: `X` is covered by the family of all its
 sections over compact Hausdorff spaces
@@ -134,13 +140,16 @@ theorem isQuasicompact_iff_exists_epi (X : CondensedSet.{u}) :
     -- Profinite.toCondensed uses the condensed set of the underlying compact Hausdorff space.
     exact isQuasicompact_of_epi_toCondensed (S := profiniteToCompHaus.obj S) p (hp := hp)⟩
 
-/-- The image of a quasicompact condensed set under an epimorphism is quasicompact. -/
-theorem isQuasicompact_of_epi {X Y : CondensedSet.{u}} (hY : IsQuasicompact Y) (f : Y ⟶ X)
-    [Epi f] : IsQuasicompact X := by
-  obtain ⟨S, p, hp⟩ := exists_epi_of_isQuasicompact hY
-  -- View the profinite source of the composite as its underlying compact Hausdorff space.
-  exact isQuasicompact_of_epi_toCondensed (S := profiniteToCompHaus.obj S) (p ≫ f)
-    (hp := epi_comp' hp ‹Epi f›)
+/-- A condensed set is quasicompact if and only if some compact Hausdorff space maps
+epimorphically onto it. -/
+theorem isQuasicompact_iff_exists_epi_compHaus (X : CondensedSet.{u}) :
+    IsQuasicompact X ↔ ∃ (S : CompHaus.{u}) (p : S.toCondensed ⟶ X), Epi p :=
+  ⟨fun hX ↦ by
+    obtain ⟨S, p, hp⟩ := exists_epi_of_isQuasicompact hX
+    -- The condensed set of a profinite set is by definition that of its underlying compact
+    -- Hausdorff space.
+    exact ⟨profiniteToCompHaus.obj S, p, hp⟩,
+    fun ⟨_, p, _⟩ ↦ isQuasicompact_of_epi_toCondensed p⟩
 
 end CondensedSet
 
@@ -170,7 +179,7 @@ private theorem isQuasicompact_of_isPullback_of_epi {W Y Z X Z' : CondensedSet.{
     IsPullback.of_right (by simpa [v] using (IsPullback.of_hasPullback (p ≫ g) f).flip)
       (by simp [v]) sq.flip
   have : Epi v := (MorphismProperty.epimorphisms _).of_isPullback hv.flip (.infer_property p)
-  exact isQuasicompact_of_epi h v
+  exact IsQuasicompact.of_epi v h
 
 /-- A morphism of condensed sets is quasicompact if and only if its pullback along every map from
 a profinite set is quasicompact. -/
@@ -197,5 +206,28 @@ theorem isQuasiseparated_iff_isQuasicompact_pullback (X : CondensedSet.{u}) :
   refine isQuasicompact_of_isPullback_of_epi sq p ?_
   exact isQuasicompact_of_isPullback_of_epi (IsPullback.of_hasPullback (p ≫ f) g).flip q
     (h T S (q ≫ g) (p ≫ f))
+
+/-- A morphism of condensed sets is quasicompact if and only if its pullback along every map from
+a compact Hausdorff space is quasicompact. -/
+theorem quasicompact_iff_isQuasicompact_pullback_compHaus {X Y : CondensedSet.{u}} (f : Y ⟶ X) :
+    quasicompact f ↔ ∀ (S : CompHaus.{u}) (g : S.toCondensed ⟶ X),
+      IsQuasicompact (pullback g f) :=
+  ⟨fun hf S g ↦ (quasicompact_iff f).1 hf g _ _ (.of_hasPullback g f) S.isQuasicompact_toCondensed,
+    -- The condensed set of a profinite set is by definition that of its underlying compact
+    -- Hausdorff space.
+    fun h ↦ (quasicompact_iff_isQuasicompact_pullback f).2 fun S g ↦
+      h (profiniteToCompHaus.obj S) g⟩
+
+/-- A condensed set `X` is quasiseparated if and only if the fibre product over `X` of any two
+compact Hausdorff spaces is quasicompact. -/
+theorem isQuasiseparated_iff_isQuasicompact_pullback_compHaus (X : CondensedSet.{u}) :
+    IsQuasiseparated X ↔ ∀ (S T : CompHaus.{u}) (f : S.toCondensed ⟶ X)
+      (g : T.toCondensed ⟶ X), IsQuasicompact (pullback f g) :=
+  ⟨fun hX S T f g ↦ (isQuasiseparated_iff X).1 hX f g _ _ (.of_hasPullback f g)
+    S.isQuasicompact_toCondensed T.isQuasicompact_toCondensed,
+    -- The condensed set of a profinite set is by definition that of its underlying compact
+    -- Hausdorff space.
+    fun h ↦ (isQuasiseparated_iff_isQuasicompact_pullback X).2 fun S T f g ↦
+      h (profiniteToCompHaus.obj S) (profiniteToCompHaus.obj T) f g⟩
 
 end CondensedSet

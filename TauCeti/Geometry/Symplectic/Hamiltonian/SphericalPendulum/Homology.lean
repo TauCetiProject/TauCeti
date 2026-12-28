@@ -20,7 +20,7 @@ with `j ≠ 0` strictly above the curve of relative equilibria
 state `x` in its level `F⁻¹(F x)` for `F = ![H, J]`. The fibres of `F` are connected
 (`TauCeti.isConnected_sphericalPendulumPhaseSpace_inter_preimage_singleton`), so `L` is the whole
 fibre over `(h, j)`. Every point of `L` is a regular point of `F`
-(`TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumVec`), so `L` is a Liouville torus, and
+(`TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumMapVec`), so `L` is a Liouville torus, and
 its first integral homology is the stabilizer of `x`
 (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowFirstHomologyEquiv`). That stabilizer is
 free on `(T(h, j), -Θ(h, j))` and `(0, 2π)` (`TauCeti.sphericalPendulumStabilizerBasis`), for the
@@ -69,18 +69,18 @@ namespace TauCeti
 curve of relative equilibria, in its level of `![H, J]`, is a regular point of `![H, J]`. -/
 private theorem isRegularPoint_of_mem_connectedComponentIn {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     ∀ y ∈ connectedComponentIn
-        (sphericalPendulumEnergyMomentumVec ⁻¹' {sphericalPendulumEnergyMomentumVec x}) x,
-      IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumVec y := by
+        (sphericalPendulumEnergyMomentumMapVec ⁻¹' {sphericalPendulumEnergyMomentumMapVec x}) x,
+      IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumMapVec y := by
   intro y hy
-  refine isRegularPoint_sphericalPendulumEnergyMomentumVec hc ?_
+  refine isRegularPoint_sphericalPendulumEnergyMomentumMapVec hc ?_
   -- `y` has the same value of `![H, J]` as `x`, hence the same value of `(H, J)`.
-  have hyx : sphericalPendulumEnergyMomentumVec y = sphericalPendulumEnergyMomentumVec x :=
+  have hyx : sphericalPendulumEnergyMomentumMapVec y = sphericalPendulumEnergyMomentumMapVec x :=
     connectedComponentIn_subset _ _ hy
   rw [← hx]
-  exact ((sphericalPendulumEnergyMomentumVec_eq_iff y _).1 hyx).trans
-    ((sphericalPendulumEnergyMomentumVec_eq_iff x _).1 rfl).symm
+  exact ((sphericalPendulumEnergyMomentumMapVec_eq_iff y _).1 hyx).trans
+    ((sphericalPendulumEnergyMomentumMapVec_eq_iff x _).1 rfl).symm
 
 /-- The phase space `T*S²` of the spherical pendulum has dimension `2 · 2`. -/
 private theorem two_mul_card_eq_finrank :
@@ -96,29 +96,29 @@ component of a state `x` over `(h, j)` in its level of `![H, J]`, which is the w
 `TauCeti.sphericalPendulumFirstHomologyBasis_one`). -/
 def sphericalPendulumFirstHomologyBasis {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     Basis (Fin 2) ℤ (((singularChains ℤ).obj (TopCat.of (connectedComponentIn
-      (sphericalPendulumEnergyMomentumVec ⁻¹' {sphericalPendulumEnergyMomentumVec x}) x))).homology
-        1) :=
+      (sphericalPendulumEnergyMomentumMapVec ⁻¹' {sphericalPendulumEnergyMomentumMapVec x})
+        x))).homology 1) :=
   (sphericalPendulumStabilizerBasis hc hx).map
     (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowFirstHomologyEquiv
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
       two_mul_card_eq_finrank (isRegularPoint_of_mem_connectedComponentIn hc hx)).symm
 
 /-- The basis vectors of `sphericalPendulumFirstHomologyBasis` are the classes of the period loops
 of the basis vectors `(T, -Θ)` and `(0, 2π)` of the stabilizer. -/
 private theorem sphericalPendulumFirstHomologyBasis_apply {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) (i : Fin 2) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) (i : Fin 2) :
     sphericalPendulumFirstHomologyBasis hc hx i =
       H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (connectedComponentIn
-        (sphericalPendulumEnergyMomentumVec ⁻¹' {sphericalPendulumEnergyMomentumVec x}) x))
+        (sphericalPendulumEnergyMomentumMapVec ⁻¹' {sphericalPendulumEnergyMomentumMapVec x}) x))
         (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowPeriodLoop
-          isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-          isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-          isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x
+          isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+          isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+          isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x
           (sphericalPendulumStabilizerBasis hc hx i))) := by
   rw [sphericalPendulumFirstHomologyBasis, Basis.map_apply]
   exact SmoothTwoForm.IsSymplectic.hamiltonianFlowFirstHomologyEquiv_symm_apply _ _ _ _ _ _ _
@@ -127,14 +127,14 @@ private theorem sphericalPendulumFirstHomologyBasis_apply {h j : ℝ}
 loop `t ↦ (t T, -t Θ) • x` of `(T(h, j), -Θ(h, j))`. -/
 theorem sphericalPendulumFirstHomologyBasis_zero {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     sphericalPendulumFirstHomologyBasis hc hx 0 =
       H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (connectedComponentIn
-        (sphericalPendulumEnergyMomentumVec ⁻¹' {sphericalPendulumEnergyMomentumVec x}) x))
+        (sphericalPendulumEnergyMomentumMapVec ⁻¹' {sphericalPendulumEnergyMomentumMapVec x}) x))
         (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowPeriodLoop
-          isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-          isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-          isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x
+          isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+          isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+          isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x
           ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩)) := by
   rw [sphericalPendulumFirstHomologyBasis_apply, sphericalPendulumStabilizerBasis_zero]
 
@@ -142,14 +142,14 @@ theorem sphericalPendulumFirstHomologyBasis_zero {h j : ℝ}
 loop `t ↦ (0, 2π t) • x` of `(0, 2π)`: one full turn about the vertical axis. -/
 theorem sphericalPendulumFirstHomologyBasis_one {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     sphericalPendulumFirstHomologyBasis hc hx 1 =
       H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (connectedComponentIn
-        (sphericalPendulumEnergyMomentumVec ⁻¹' {sphericalPendulumEnergyMomentumVec x}) x))
+        (sphericalPendulumEnergyMomentumMapVec ⁻¹' {sphericalPendulumEnergyMomentumMapVec x}) x))
         (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowPeriodLoop
-          isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-          isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-          isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x
+          isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+          isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+          isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x
           ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩)) := by
   rw [sphericalPendulumFirstHomologyBasis_apply, sphericalPendulumStabilizerBasis_one]
 

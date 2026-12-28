@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperQuotient
 public import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
@@ -34,6 +35,9 @@ yields `TauCeti.artinSlopeList K L M`.
 * `TauCeti.embeddingOrbitCount_eq`, `TauCeti.embeddingOrbitCount_eq_of_algEquiv_left`,
   `TauCeti.artinSlopeList_eq`, `TauCeti.artinSlopeList_eq_of_algEquiv`: overfield independence and
   `L ≃ₐ[K] L'` invariance.
+* `TauCeti.intervalIntegrable_embeddingOrbitCount`: interval integrability in the upper index.
+* `TauCeti.embeddingOrbitCount_of_embeddingSubgroup_eq`: the orbit count of the fixed field of
+  `G^v H`.
 * `TauCeti.count_artinSlopeList_herbrand_add_one`,
   `TauCeti.exists_gt_forall_natLog_div_embeddingOrbitCount_eq_count_artinSlopeList`,
   `TauCeti.mem_artinSlopeList_iff`, `TauCeti.mem_artinSlopeList_self_iff`: multiplicity and
@@ -108,6 +112,25 @@ theorem embeddingOrbitCount_dvd_of_le {u v : RamificationIndexDomain} (h : u ≤
 /-- The orbit count is nondecreasing in the upper index `u`. -/
 theorem embeddingOrbitCount_mono : Monotone (embeddingOrbitCount K L M) := fun _ _ h ↦
   Subgroup.index_antitone (sup_le_sup_right (upperRamificationGroup_antitone K M h) _)
+
+/-- The extended orbit count `u ↦ [G : G^{max u (-1)} H]` is interval-integrable on every compact
+interval. -/
+theorem intervalIntegrable_embeddingOrbitCount (a b : ℝ) :
+    IntervalIntegrable (fun u : ℝ ↦
+        (embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩ : ℝ))
+      MeasureTheory.volume a b :=
+  Monotone.intervalIntegrable fun _ _ h ↦
+    Nat.cast_le.2 (embeddingOrbitCount_mono K L M (Subtype.mk_le_mk.2 (max_le_max_right _ h)))
+
+variable {K L M} in
+/-- If `Gal(M/E) = G^v H`, the orbit count of `E/K` at `u` is that of `L/K` at `min u v`. -/
+theorem embeddingOrbitCount_of_embeddingSubgroup_eq {E : Type*} [Field E] [Algebra K E]
+    [Algebra E M] [IsScalarTower K E M] {v : RamificationIndexDomain}
+    (hE : embeddingSubgroup K E M = upperRamificationGroup K M v ⊔ embeddingSubgroup K L M)
+    (u : RamificationIndexDomain) :
+    embeddingOrbitCount K E M u = embeddingOrbitCount K L M (min u v) := by
+  rw [embeddingOrbitCount_def, embeddingOrbitCount_def, hE, ← sup_assoc,
+    ← (upperRamificationGroup_antitone K M).map_inf]
 
 /-- In a tower `M / L / E / K`, the orbit count for `E` is at most that for `L`. -/
 theorem embeddingOrbitCount_le_of_tower (E : Type*) [Field E] [Algebra K E] [Algebra E L]
@@ -365,6 +388,18 @@ theorem index_lowerRamificationGroup_one_sup_embeddingSubgroup :
       (Nat.mul_pos (inertiaDegree_pos (K := L) (L := M)) (tameRamificationIndex_pos L M))
       (by linear_combination hmul))
 
+/-- On `(0, φ_{M/K}(1)]`, `G^u = G_1`, so the orbit count is
+`inertiaDegree K L * tameRamificationIndex K L`. -/
+theorem embeddingOrbitCount_of_mem_Ioc_herbrand_one {u : RamificationIndexDomain}
+    (hu₁ : (0 : ℝ) < u) (hu₂ : u ≤ herbrand K M ⟨1, by norm_num⟩) :
+    embeddingOrbitCount K L M u = inertiaDegree K L * tameRamificationIndex K L := by
+  have h₀ : herbrand K M ⟨((0 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain 0⟩ < u := by
+    rw [herbrand_of_coe_le_zero K M (by simp)]
+    exact Subtype.mk_lt_mk.2 (by simpa using hu₁)
+  rw [embeddingOrbitCount_def,
+    upperRamificationGroup_eq_of_herbrand_lt_of_le K M h₀ (by simpa using hu₂)]
+  simp
+
 /-- The relative index `[G_1 H : H]` equals `p ^ wildRamificationExponent K L`, where `p` is the
 residue characteristic of `K`. -/
 theorem relIndex_embeddingSubgroup_lowerRamificationGroup_one :
@@ -523,7 +558,7 @@ private theorem exists_gt_forall_upperRamificationGroup_eq_of_ne_succ
 
 /-- Right-hand jump formula for `embeddingOrbitCount` at `u > 0`: immediately past `u`, the orbit
 count multiplies by `p ^ ((artinSlopeList K L M).count ((u : ℝ) + 1))`. -/
-private theorem exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count
+theorem exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count
     {u : RamificationIndexDomain} (hu : (0 : ℝ) < u) :
     ∃ w : RamificationIndexDomain, u < w ∧ ∀ v : RamificationIndexDomain, u < v → v ≤ w →
       embeddingOrbitCount K L M v = embeddingOrbitCount K L M u *

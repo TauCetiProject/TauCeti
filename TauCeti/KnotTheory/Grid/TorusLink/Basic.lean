@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.KnotTheory.Grid.Unknot.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Cycle.Power
 
 /-!
@@ -97,7 +97,8 @@ private theorem not_card_dvd_torus :
 /-! ### The diagram -/
 
 /-- The standard grid diagram of the `(p + 1, q + 1)` torus link, of grid number
-`(p + 1) + (q + 1)`.
+`(p + 1) + (q + 1)`. In the drawing conventions of the library its crossings are negative, so it
+presents the mirror of the positive torus link: `torusLink 1 2` is the left-handed trefoil.
 
 The `O` markings occupy the diagonal squares and the `X` markings the diagonal shifted up by
 `q + 1` rows. Following the markings alternately horizontally and vertically traverses staircases

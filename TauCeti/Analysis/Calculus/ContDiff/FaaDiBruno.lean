@@ -908,19 +908,8 @@ theorem ContDiff.exists_norm_iteratedFDeriv_comp_le [ProperSpace F] {g : F → G
     (hb : ∀ n ≤ m, ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 n f x‖ ≤ C) :
     ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 m (g ∘ f) x‖ ≤ C := by
   obtain ⟨R, hR⟩ := hb 0 (Nat.zero_le _)
-  obtain ⟨A, -, hA⟩ := hg.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
-    (isCompact_closedBall (0 : F) R) (Set.subset_univ _)
-  have hB (k : ℕ) : ∃ B, ∀ x, k ≤ m → ‖iteratedFDeriv 𝕜 k f x‖ ≤ B := by
-    by_cases hk : k ≤ m
-    · exact (hb k hk).imp fun B hB x _ ↦ hB x
-    · exact ⟨0, fun _ hk' ↦ absurd hk' hk⟩
-  choose B hB using hB
-  set B' := ∑ k ∈ Finset.range (m + 1), |B k|
-  refine ⟨max 1 B' ^ m * ∑ _c : OrderedFinpartition m, A, fun x ↦ ?_⟩
-  have hx : f x ∈ Metric.closedBall (0 : F) R := by simpa using hR x
-  refine (hg.contDiffAt.norm_iteratedFDeriv_comp_le_sum hf.contDiffAt (B := B')
-    fun k _ hkm ↦ ?_).trans ?_
-  · exact (hB k x hkm).trans ((le_abs_self _).trans (Finset.single_le_sum (f := fun k ↦ |B k|)
-      (fun _ _ ↦ abs_nonneg _) (Finset.mem_range.2 (by omega))))
-  · gcongr with c
-    exact hA _ c.length_le _ hx
+  obtain ⟨C, hC⟩ := TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists hb
+  obtain ⟨C', hC'⟩ := TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact isOpen_univ
+    (isCompact_closedBall (0 : F) R) (Set.subset_univ _) hg.contDiffOn hf
+    (fun x ↦ by simpa using hR x) fun i _ hi x ↦ hC i hi x
+  exact ⟨C', hC' m le_rfl⟩

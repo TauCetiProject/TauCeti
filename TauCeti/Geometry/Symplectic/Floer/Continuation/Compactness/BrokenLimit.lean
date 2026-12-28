@@ -61,13 +61,15 @@ its end orbits are those of `TauCeti.Geometry.Symplectic.Floer.Continuation.Comp
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit` and
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit`. The end orbits of the
 limit and the starts of the chains agree because the limit is approximated far out along each end,
-away from its finitely many bubbling points.
+away from its finitely many bubbling points (`TauCeti.eq_of_forall_fract_snd_notMem_tendsto` and
+`TauCeti.eq_comp_neg_of_forall_fract_snd_notMem_tendsto`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Breaking`, the orbits along the
 negative end are assumed nondegenerate in the reflected form: every one-periodic orbit of
 `-H₀(-t)` is nondegenerate. Only the end Hamiltonians and the end structures need to be regular;
 nothing is assumed of `J` between the ends beyond tameness and smoothness. Sphere bubbles are
-allowed at the bubbling points, and their trees are not treated here. All results are in the
+allowed at the bubbling points; their bubble trees are attached in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Tree`. All results are in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 ## References
@@ -103,17 +105,17 @@ injective differential into a finite-dimensional normed space, such as a Whitney
 are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property.
 
 Let `uₖ` be smooth continuation cylinders from `H₀` to `H₁`, of period one in `t`, with integrable
-energy density over the strip `ℝ × [0, 1)` and energy at most `E₀` there, converging at `t = 0` to
-a one-periodic orbit `x₁` of `H₁` as `s → ∞`, measured through `e`. Then along a subsequence `φ`
-there are heights `σ i n`, `i < m`, all above `1`, escaping along the end and drifting apart, such
-that every window `(σ i n, σ i n + ℓ)` carries energy at least `δ` for `H₁(t) dt`, and every window
+energy density over the strip `ℝ × [0, 1)` and energy at most `E₀` there, converging at `t = 0` to a
+one-periodic orbit `x₁` of `H₁` as `s → ∞`, measured through `e`. Then along a subsequence `φ` there
+are heights `σ i n`, `i < m`, all above `1`, escaping along the end and drifting apart, such that
+every window `(σ i n, σ i n + ℓ)` carries energy at least `δ` for `H₁(t) dt`, and every window
 `(s, s + ℓ)` far from the base `s = 1` and from all heights carries energy less than `δ`. There are
 one-periodic orbits `γ 0, …, γ m = x₁` of `H₁`, finite sets `Z i` of the strip with
-`#(Z i) * κ ≤ E₀`, and levels `v i`, Floer cylinders of `H₁(t) dt` and `J(1, t)` off the
-translates of `Z i`, of energy at most `E₀`, to which the translates `z ↦ u_(φ n)(z + (σ i n, 0))`
-converge off the translates of `Z i`, locally uniformly after `e`, and which run from `γ i` to
-`γ (i + 1)`. The chain starts at the end orbit of the limit: along every further subsequence `χ`,
-if the `u_(φ (χ n))` converge at `t = 0`, far out along the end, to a map `g` whose loops at `t = 0`
+`#(Z i) * κ ≤ E₀`, and levels `v i`, `C³` Floer cylinders of `H₁(t) dt` and `J(1, t)` on the whole
+plane, of energy at most `E₀`, to which the translates `z ↦ u_(φ n)(z + (σ i n, 0))` converge off
+the translates of `Z i`, locally uniformly after `e`, and which run from `γ i` to `γ (i + 1)`. The
+chain starts at the end orbit of the limit: along every further subsequence `χ`, if the
+`u_(φ (χ n))` converge at `t = 0`, far out along the end, to a map `g` whose loops at `t = 0`
 converge to a one-periodic orbit `x` of `H₁` as `s → ∞`, then `γ 0 = x`. -/
 theorem exists_pos_forall_exists_strictMono_levels_continuationHomotopy (hω : ω.IsNondegenerate)
     (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₁)) (hH₁per : Periodic H₁ 1)
@@ -150,12 +152,10 @@ theorem exists_pos_forall_exists_strictMono_levels_continuationHomotopy (hω : �
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -237,12 +237,10 @@ theorem exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (-(z + (σ i n, 0))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i)
                   y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i))
@@ -346,14 +344,10 @@ private theorem exists_pos_forall_exists_strictMono_and_mem_periodicSolutions_co
   refine ⟨κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, μ, hφ, hZ, hcard, -, -, hv, hvper, hconv, hpt, -, hvfl, hvint, hμ, -, hsum⟩ :=
     hreg hu hper hfl hint hE
-  -- The name of the negative-end theorem fills a whole line, so it starts at the first column.
-  obtain ⟨y₀, hy₀, hconv₀, hpt₀⟩ :=
-exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy
-    hω hH₀ hH₀per hH₁per hJ₀s (fun t x ↦ hJt _ x) (hJper 0) hJ₀ he he_inj hde hnd₀ hv hvper hvfl
-    hvint
-  obtain ⟨y₁, hy₁, hconv₁, hpt₁⟩ :=
-    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
-      hω hH₁ hH₁per hJ₁s (fun t x ↦ hJt _ x) (hJper 1) hJ₁ he he_inj hde hnd₁ hv hvper hvfl hvint
+  obtain ⟨⟨y₀, hy₀, hconv₀, hpt₀⟩, y₁, hy₁, hconv₁, hpt₁⟩ :=
+    exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_neg_continuationHomotopy
+      hω hH₀ hH₁ hH₀per hH₁per hJ₀s hJ₁s (fun t x ↦ hJt _ x) (fun t x ↦ hJt _ x) (hJper 0)
+      (hJper 1) hJ₀ hJ₁ he he_inj hde hnd₀ hnd₁ hv hvper hvfl hvint
   -- The masses of the bubbling points are positive, so the limit has energy at most `E₀`.
   exact ⟨φ, hφ, Z, v, y₀, y₁, hZ, hcard, hv, hvper, hconv, hpt, hvfl, hvint,
     (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hκ.le.trans (hμ z hz))).trans hsum,
@@ -385,16 +379,16 @@ measured through `e`. Then along a subsequence `φ`:
   every window `(s, s + ℓ)` far from the base `s = 1` and from all heights carries energy less than
   `δ`, and one-periodic orbits `y₁ = γ 0, …, γ m = x₁` of `H₁`, such that the translates
   `z ↦ u_(φ n)(z + (σ i n, 0))` converge off the translates of finite sets `Z i`, with
-  `#(Z i) * κ ≤ E₀`, to Floer cylinders `v i` of `H₁(t) dt` and `J(1, t)` of energy at most `E₀`,
-  each running from `γ i` to `γ (i + 1)`;
+  `#(Z i) * κ ≤ E₀`, to `C³` Floer cylinders `v i` of `H₁(t) dt` and `J(1, t)` on the whole plane,
+  of energy at most `E₀`, each running from `γ i` to `γ (i + 1)`;
 * **the negative end,** read in the reflected coordinates `w ↦ -w`: there are heights `σ' i n > 0`,
   `i < m'`, escaping and drifting apart, with the same window conditions for `δ'`, `ℓ'`, the base
   `s = 0` and the energy of the reflected cylinders for `-H₀(-t) dt`, and one-periodic orbits
   `(t ↦ y₀(-t)) = γ' 0, …, γ' m' = (t ↦ x₀(-t))` of `-H₀(-t)`, such that the reflected translates
   `z ↦ u_(φ n)(-(z + (σ' i n, 0)))` converge off the translates of finite sets `Z' i`, with
-  `#(Z' i) * κ ≤ E₀`, to Floer cylinders `v' i` of `-H₀(-t) dt` and `J(0, -t)` of energy at most
-  `E₀`, each running from `γ' i` to `γ' (i + 1)`. Reflected back, `w ↦ v' i (-w)` is a Floer
-  cylinder of `H₀` and `J(0, t)`, and these levels run from `x₀` to `y₀`.
+  `#(Z' i) * κ ≤ E₀`, to `C³` Floer cylinders `v' i` of `-H₀(-t) dt` and `J(0, -t)` on the whole
+  plane, of energy at most `E₀`, each running from `γ' i` to `γ' (i + 1)`. Reflected back,
+  `w ↦ v' i (-w)` is a Floer cylinder of `H₀` and `J(0, t)`, and these levels run from `x₀` to `y₀`.
 
 So the limit configuration is a chain of Floer cylinders of `H₀` from `x₀` to `y₀`, the
 continuation cylinder `v` from `y₀` to `y₁`, and a chain of Floer cylinders of `H₁` from `y₁` to
@@ -469,12 +463,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHo
             γ 0 = y₁ ∧ γ (Fin.last m) = x₁ ∧
             (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1) ∧
             ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
               TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0)))
                 (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i))
                 (univ ×ˢ Ico 0 1) ∧
@@ -501,12 +493,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHo
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1) ∧
             ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
               TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (-(z + (σ i n, 0))))
                 (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i)
                     y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i))
@@ -541,23 +531,18 @@ theorem exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHo
     hneg (u := fun k ↦ u (φ₁ (φ₂ k))) (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
       (fun _ ↦ hint _) (fun _ ↦ hE _) hx₀ fun _ ↦ hux₀ _
   -- The chains start at the end orbits of the limit, which approximates the ends far out.
-  have hw {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :=
-    (eventually_tendsto_of_forall_fract_snd_notMem (w := fun n ↦ u (φ₁ (φ₂ (φ₃ n))))
-      (fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop) hl').mono fun _ hs ↦
-        (he.continuous.tendsto _).comp hs
-  have hγ₁0 : γ₁ 0 = y₁ := hbase₁ hφ₃ (g := v)
-    ((hw eventually_ne_atTop).mono fun s hs ↦ by simpa only [comp_def] using hs) hy₁
-    ((he.continuous.tendsto _).comp (hpt₁ 0))
-  have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) := hbase₂ strictMono_id (g := fun w ↦ v (-w))
-    ((tendsto_neg_atTop_atBot.eventually (hw eventually_ne_atBot)).mono fun s hs ↦ by
-      simpa only [Prod.neg_mk, neg_zero, id, comp_def] using hs)
-    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
-    (by simpa only [Prod.neg_mk, neg_zero, comp_def] using
-      (he.continuous.tendsto _).comp ((hpt₀ 0).comp tendsto_neg_atTop_atBot))
+  have hw (z : ℝ × ℝ) (hz : z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}) :
+      Tendsto (fun n ↦ u (φ₁ (φ₂ (φ₃ n))) z) atTop (𝓝 (v z)) :=
+    (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop
+  have hγ₁0 : γ₁ 0 = y₁ :=
+    eq_of_forall_fract_snd_notMem_tendsto he.continuous (hbase₁ hφ₃) hw hy₁ (hpt₁ 0)
+  have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) :=
+    eq_comp_neg_of_forall_fract_snd_notMem_tendsto he.continuous (hbase₂ strictMono_id) hw
+      ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
+      (hpt₀ 0)
   refine ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), Z, v, y₀, y₁,
     ⟨hZ, hκ (min_le_left _ _) hcard, hv, hvper, hconv.comp_tendsto (hφ₂.comp hφ₃).tendsto_atTop,
-      fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop, hvfl, hvint, hvE, hy₀, hconv₀,
-      hpt₀, hy₁, hconv₁, hpt₁⟩,
+      hw, hvfl, hvint, hvE, hy₀, hconv₀, hpt₀, hy₁, hconv₁, hpt₁⟩,
     ⟨m₁, fun i n ↦ σ₁ i (φ₃ n), fun i j hij ↦ (hσ₁ i j hij).comp hφ₃.tendsto_atTop,
       fun i ↦ (htop₁ i).comp hφ₃.tendsto_atTop, fun i n ↦ hb₁ i (φ₃ n), fun i n ↦ hδ₁ i (φ₃ n),
       hℓ₁.imp fun _ h n ↦ h (φ₃ n), γ₁, Z₁, v₁, hγ₁0, hγ₁, hγ₁per, fun i ↦ ?_⟩,

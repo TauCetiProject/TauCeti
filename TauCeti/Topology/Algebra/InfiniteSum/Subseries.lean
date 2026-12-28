@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Tactic.NormNum.Inv
+import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import Mathlib.Topology.Algebra.UniformMulAction
 import TauCeti.Data.Finset.PairwiseDisjoint
 
 /-!
@@ -22,8 +24,10 @@ corresponding summability criterion (`TauCeti.summable_iff_forall_summable_condi
 The converse selects finite blocks outside a fixed neighbourhood of zero, in successive intervals;
 their union is a subseries with non-Cauchy partial sums.
 
-With a real module structure and continuous scalar multiplication by constants, unconditional
-summability is also equivalent to conditional summability of every signed series
+With a real module structure and continuous scalar multiplication by constants, the Cauchy
+criterion also has a signed-series version
+(`TauCeti.cauchySeq_finset_iff_forall_cauchySeq_signed`), without completeness. With completeness,
+unconditional summability is equivalent to conditional summability of every signed series
 (`TauCeti.summable_iff_forall_summable_conditional_signed`). Averaging a signed series with the
 original series recovers the corresponding subseries. Complex spaces use restriction of scalars.
 
@@ -96,6 +100,43 @@ theorem summable_iff_forall_summable_conditional_subseries [CompleteSpace E] :
 
 end Subseries
 
+open Filter Finset
+
+/-- Finite partial sums are Cauchy if and only if every signed series has Cauchy partial sums
+in the original order in a uniform additive commutative group with a real module structure and
+continuous scalar multiplication by constants. No completeness assumption is needed. -/
+theorem cauchySeq_finset_iff_forall_cauchySeq_signed {E : Type*} [AddCommGroup E]
+    [UniformSpace E] [IsUniformAddGroup E] [Module ℝ E] [ContinuousConstSMul ℝ E]
+    {x : ℕ → E} :
+    (CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, x i) ↔
+      ∀ a : ℕ → Bool, CauchySeq fun n ↦ ∑ i ∈ range n, if a i then x i else -x i := by
+  classical
+  constructor
+  · intro hx a
+    have hu := cauchySeq_finset_iff_forall_cauchySeq_subseries.1 hx a
+    have hv := cauchySeq_finset_iff_forall_cauchySeq_subseries.1 hx (fun i ↦ !(a i))
+    convert hu.add hv.neg using 1
+    ext n
+    simp only [Pi.add_apply, Pi.neg_apply]
+    rw [← sum_neg_distrib, ← sum_add_distrib]
+    apply sum_congr rfl
+    intro i _
+    cases a i <;> simp
+  · intro h
+    have hu := h (fun _ ↦ true)
+    simp only [↓reduceIte] at hu
+    apply cauchySeq_finset_iff_forall_cauchySeq_subseries.2
+    intro a
+    have := uniformContinuousConstSMul_of_continuousConstSMul ℝ E
+    have hsum := (uniformContinuous_const_smul (1 / 2 : ℝ)).comp_cauchySeq (hu.add (h a))
+    convert hsum using 1
+    ext n
+    simp only [Function.comp_apply, Pi.add_apply]
+    rw [← sum_add_distrib, smul_sum]
+    apply sum_congr rfl
+    intro i _
+    cases a i <;> norm_num [← add_smul]
+
 /-- In a complete uniform additive commutative group with a real module structure and continuous
 scalar multiplication by constants, unconditional summability is equivalent to conditional
 summability of every signed series in the original order. Complex spaces use restriction of
@@ -105,18 +146,8 @@ theorem summable_iff_forall_summable_conditional_signed {E : Type*} [AddCommGrou
     [ContinuousConstSMul ℝ E] {x : ℕ → E} :
     Summable x ↔ ∀ a : ℕ → Bool,
       Summable (fun i ↦ if a i then x i else -x i) (SummationFilter.conditional ℕ) := by
-  classical
-  constructor
-  · intro hx a
-    have hu := summable_iff_forall_summable_conditional_subseries.1 hx a
-    have hv := summable_iff_forall_summable_conditional_subseries.1 hx (fun i ↦ !(a i))
-    exact (hu.sub hv).congr fun i ↦ by cases a i <;> simp
-  · intro h
-    have hu := h (fun _ ↦ true)
-    simp only [↓reduceIte] at hu
-    apply summable_iff_forall_summable_conditional_subseries.2
-    intro a
-    exact ((hu.add (h a)).const_smul (1 / 2 : ℝ)).congr fun i ↦ by
-      cases a i <;> norm_num [← add_smul]
+  simp only [summable_conditional_nat_iff]
+  rw [summable_iff_cauchySeq_finset, cauchySeq_finset_iff_forall_cauchySeq_signed]
+  exact forall_congr' fun _ ↦ cauchy_map_iff_exists_tendsto
 
 end TauCeti

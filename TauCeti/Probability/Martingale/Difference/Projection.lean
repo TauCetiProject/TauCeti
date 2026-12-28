@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 
 /-!

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.Graded
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 public import TauCeti.Geometry.Toric.Delzant.Quotient.StanleyReisner
 
 /-!
@@ -29,7 +31,8 @@ homomorphism of `ℤ`-algebras
 
 (`TauCeti.Toric.IsDelzant.facetRingAlgHom`), into the even cohomology ring of `M_Δ` with its cup
 product (`TopCat.evenSingularCohomologyGCommRing`). The theorem of Danilov and Jurkiewicz says
-that this homomorphism is an isomorphism; that comparison is not made here.
+that this homomorphism is an isomorphism (`TauCeti.Toric.IsDelzant.bijective_facetRingAlgHom`, in
+`TauCeti.Geometry.Toric.Delzant.Quotient.DanilovJurkiewicz.Isomorphism`).
 
 The facet classes are formed with singular chain coefficients and cochain values `ULift ℤ`, and
 multiplied along the multiplication of `ULift ℤ`, while the cohomology ring is formed with the unit
@@ -39,10 +42,16 @@ through `TopCat.uliftIntegralCohomologyEquiv`, which carries the cup products to
 ring goes to the facet monomial `D_{j₁} ⌣ ⋯ ⌣ D_{j_r}` (`TauCeti.Toric.IsDelzant.facetMonomial`)
 read in unit coefficients, in degree `2r` (`TauCeti.Toric.IsDelzant.facetRingAlgHom_mk_prod`).
 
+The homomorphism preserves the grading: it sends the degree-`m` part of the facet ring to the
+summand `H^{2m}(M_Δ; ℤ)` (`TauCeti.Toric.IsDelzant.facetRingAlgHom_apply_coe`), through the
+linear map `TauCeti.Toric.IsDelzant.facetRingCohomologyMap`.
+
 ## Main definitions
 
 * `TauCeti.Toric.IsDelzant.facetRingAlgHom`: the homomorphism from the facet ring to the even
   integral cohomology ring of `M_Δ` sending each generator to its facet class.
+* `TauCeti.Toric.IsDelzant.facetRingCohomologyMap`: the component of the homomorphism from the
+  degree-`m` part of the facet ring to `H^{2m}(M_Δ; ℤ)`.
 
 ## Main results
 
@@ -50,6 +59,10 @@ read in unit coefficients, in degree `2r` (`TauCeti.Toric.IsDelzant.facetRingAlg
   `D_j`, in degree `2`.
 * `TauCeti.Toric.IsDelzant.facetRingAlgHom_mk_prod`: the monomial `D_{j₁} ⋯ D_{j_r}` goes to the
   cup product of the facet classes, in degree `2r`.
+* `TauCeti.Toric.IsDelzant.facetRingAlgHom_apply_coe`: a class of degree `m` goes to the summand
+  `H^{2m}(M_Δ; ℤ)`.
+* `TauCeti.Toric.IsDelzant.facetRingAlgHom_pointClass`: the point class goes to the facet monomial
+  of any vertex, in degree `2n`.
 
 ## References
 
@@ -196,5 +209,90 @@ theorem facetRingAlgHom_mk_prod (l : List ι) :
       DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
         (2 * l.length) (hΔ.facetMonomial hi l)) := by
   rw [facetRingAlgHom_mk, aeval_facetRingGenerator_prod_map_X]
+
+/-! ### The graded components of the facet ring map -/
+
+/-- **The degree-`m` component of the facet ring map.** The restriction of
+`TauCeti.Toric.IsDelzant.facetRingAlgHom` to the degree-`m` part of the facet ring, followed by the
+projection to `H^{2m}(M_Δ; ℤ)`. The facet ring map sends the degree-`m` part into this summand
+(`TauCeti.Toric.IsDelzant.facetRingAlgHom_apply_coe`), so nothing is lost by the projection. -/
+def facetRingCohomologyMap (m : ℕ) :
+    facetRingHomogeneousSubmodule i u c ℤ m →ₗ[ℤ]
+      ((TopCat.of (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+        (𝟙_ (ModuleCat.{0} ℤ)) (2 * m) : Type) :=
+  DirectSum.component ℤ ℕ _ m ∘ₗ (hΔ.facetRingAlgHom hi).toLinearMap ∘ₗ
+    (facetRingHomogeneousSubmodule i u c ℤ m).subtype
+
+/-- The component of degree `m` of the facet ring map is the summand `H^{2m}(M_Δ; ℤ)` of the image
+of a class of degree `m`. -/
+@[simp]
+theorem facetRingCohomologyMap_apply {m : ℕ} (a : facetRingHomogeneousSubmodule i u c ℤ m) :
+    hΔ.facetRingCohomologyMap hi m a = hΔ.facetRingAlgHom hi a m :=
+  (rfl)
+
+/-- The facet ring map sends the class of a product of `m` generators to the summand of
+degree `2m`. -/
+private theorem exists_facetRingAlgHom_mk_prod_eq_of {m : ℕ} {s : Finset ι} (hs : s.card = m) :
+    ∃ h, hΔ.facetRingAlgHom hi (Ideal.Quotient.mk _ (∏ j ∈ s, MvPolynomial.X j)) =
+      DirectSum.of (fun k : ℕ ↦ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) m h := by
+  -- The summand of a list monomial is indexed by the length of the list.
+  have key : ∀ (k : ℕ) (y : ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)), k = m →
+      ∃ h, DirectSum.of (fun k : ℕ ↦ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) k y =
+        DirectSum.of _ m h := by
+    rintro k y rfl
+    exact ⟨y, rfl⟩
+  rw [← Finset.prod_map_toList, hΔ.facetRingAlgHom_mk_prod hi]
+  exact key _ _ (s.length_toList.trans hs)
+
+/-- **The facet ring map preserves the grading.** It sends a class `a` of degree `m` of the facet
+ring to the summand `H^{2m}(M_Δ; ℤ)`, where it is `TauCeti.Toric.IsDelzant.facetRingCohomologyMap`
+applied to `a`. -/
+theorem facetRingAlgHom_apply_coe {m : ℕ} (a : facetRingHomogeneousSubmodule i u c ℤ m) :
+    hΔ.facetRingAlgHom hi a = DirectSum.of _ m (hΔ.facetRingCohomologyMap hi m a) := by
+  obtain ⟨x, hx⟩ := hΔ.exists_forall_edgeBasis_apply_ne_zero hi
+  -- The degree-`m` part is spanned by classes of products of `m` generators.
+  have key : ∀ y ∈ facetRingHomogeneousSubmodule i u c ℤ m, ∃ h, hΔ.facetRingAlgHom hi y =
+      DirectSum.of (fun k : ℕ ↦ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) m h := by
+    intro y hy
+    rw [← hΔ.span_range_mk_facetIdeal_descendingMonomial_eq_facetRingHomogeneousSubmodule hi hx m]
+      at hy
+    induction hy using Submodule.span_induction with
+    | mem _ hy =>
+      obtain ⟨v, rfl⟩ := hy
+      beta_reduce
+      rw [descendingMonomial_def]
+      exact hΔ.exists_facetRingAlgHom_mk_prod_eq_of hi v.property
+    | zero => exact ⟨0, by rw [map_zero, map_zero]⟩
+    | add _ _ _ _ h₁ h₂ =>
+      obtain ⟨h₁, e₁⟩ := h₁
+      obtain ⟨h₂, e₂⟩ := h₂
+      exact ⟨h₁ + h₂, by rw [map_add, map_add, e₁, e₂]⟩
+    | smul z _ _ h =>
+      obtain ⟨h, e⟩ := h
+      -- Both actions of `z` are the canonical actions of `ℤ` on additive groups.
+      exact ⟨z • h, by rw [map_zsmul, e, map_zsmul]⟩
+  obtain ⟨h, hh⟩ := key a a.property
+  rw [facetRingCohomologyMap_apply, hh, DirectSum.of_eq_same]
+
+/-- **The image of the point class is the facet monomial of any vertex.** For a vertex `v` of `Δ`
+and a list `l` enumerating the facets through `v` once each, the homomorphism from the facet ring to
+the even integral cohomology ring of `M_Δ` sends the point class to the facet monomial
+`D_{j₁} ⌣ ⋯ ⌣ D_{j_n}` of `l`, in degree `2n`. -/
+theorem facetRingAlgHom_pointClass {v : StrongDual ℝ V}
+    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) {l : List ι}
+    (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v) (hnd : l.Nodup) :
+    hΔ.facetRingAlgHom hi (hΔ.pointClass ℤ hi) =
+      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
+        (2 * l.length) (hΔ.facetMonomial hi l)) := by
+  classical
+  rw [← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩, activeMonomial_def,
+    ← hΔ.facetRingAlgHom_mk_prod hi l, ← List.prod_toFinset _ hnd]
+  congr 3
+  ext j
+  simp [hl]
 
 end TauCeti.Toric.IsDelzant

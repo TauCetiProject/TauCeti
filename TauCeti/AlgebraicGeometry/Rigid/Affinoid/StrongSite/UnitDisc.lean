@@ -189,8 +189,7 @@ theorem covers_openUnitDisc_closedSubdisc {ϖ : K} (hϖ₀ : 0 < ‖ϖ‖) (hϖ�
 /-- Every classical point of `Sp K⟨X⟩` satisfies `|X(x)| ≤ 1`. -/
 theorem pointNorm_unitDiscCoord_le_one (x : MaximalSpectrum T₁) :
     pointNorm K x unitDiscCoord ≤ 1 :=
-  (isAffinoidAlgebra_tate.pointNorm_le_supSeminorm x unitDiscCoord).trans
-    (isAffinoidAlgebra_tate.isPowerBounded_iff_supSeminorm_le_one.mp (isPowerBounded_X 0))
+  isAffinoidAlgebra_tate.isPowerBounded_iff_forall_pointNorm_le_one.mp (isPowerBounded_X 0) x
 
 /-- The closed annulus with inner radius `‖ϖ‖` in the unit disc, represented by the rational
 domain `R(ϖ / X)` for `ϖ ≠ 0`. -/

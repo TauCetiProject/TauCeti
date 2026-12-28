@@ -9,6 +9,7 @@ public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Scalar extension of a decomposition into complementary submodules
@@ -21,8 +22,26 @@ base change of the projection onto `p` is the identity on `p_A` and zero on `q_A
 `M_A` with coordinates `(a, z)` in the base change of the basis `(u₁, u₂)` of `M` is the sum of the
 points of `p_A` and `q_A` with coordinates `a` and `z`.
 
+More generally let `f` be a projection of a module over a commutative semiring onto a submodule `p`
+(`LinearMap.IsProj p f`). If the scalar extension of `f` is a projection onto `q`, then `q` is
+canonically the scalar extension of `p`. This needs no complement, no flatness and no finiteness.
+
+Conversely, a projection of `B ⊗[A] M` onto the scalar extension of `p` descends to a projection of
+`M` onto `p`, if some `A`-linear form on `B` takes the value `1` at `1`.
+
+## Main definitions
+
+* `LinearMap.IsProj.baseChangeEquiv`: the equivalence `B ⊗[A] p ≃ₗ[B] q` for a projection `f` onto
+  `p` such that `f.baseChange B` is a projection onto `q`.
+
 ## Main results
 
+* `LinearMap.IsProj.coe_baseChangeEquiv_apply`, `LinearMap.IsProj.baseChangeEquiv_symm_apply`: the
+  two maps of that equivalence are the scalar extensions of the inclusion of `p` and of the
+  corestriction of `f` to `p`.
+* `LinearMap.IsProj.exists_isProj_of_baseChange`: a projection onto the scalar extension of `p`
+  descends to a projection onto `p` that commutes with every endomorphism of `M` whose scalar
+  extension commutes with the given projection.
 * `Submodule.baseChange_projectionOnto_baseChange_subtype`,
   `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
   projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
@@ -34,6 +53,69 @@ points of `p_A` and `q_A` with coordinates `a` and `z`.
 -/
 
 public section
+
+namespace LinearMap.IsProj
+
+open scoped TensorProduct
+
+variable {A M B : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M] [Semiring B] [Algebra A B]
+  {p : Submodule A M} {f : M →ₗ[A] M} {q : Submodule B (B ⊗[A] M)}
+
+/-- Let `f` be a projection onto `p`, and let its scalar extension be a projection onto `q`. Then
+`q` is the scalar extension of `p`: the inclusion of `p` induces the equivalence
+`B ⊗[A] p ≃ₗ[B] q`, and its inverse is induced by `f`. -/
+noncomputable def baseChangeEquiv (hf : IsProj p f) (hq : IsProj q (f.baseChange B)) :
+    B ⊗[A] p ≃ₗ[B] q :=
+  have hfix (x : B ⊗[A] p) :
+      f.baseChange B (p.subtype.baseChange B x) = p.subtype.baseChange B x := by
+    rw [← comp_apply, ← baseChange_comp, show f ∘ₗ p.subtype = p.subtype from
+      LinearMap.ext fun y ↦ hf.map_id y y.property]
+  .ofLinearMap
+    ((p.subtype.baseChange B).codRestrict q fun x ↦ hfix x ▸ hq.map_mem _)
+    (hf.codRestrict.baseChange B ∘ₗ q.subtype)
+    (LinearMap.ext fun x ↦ Subtype.ext <| by
+      rw [comp_apply, LinearMap.codRestrict_apply, comp_apply, ← comp_apply, ← baseChange_comp,
+        hf.subtype_comp_codRestrict]
+      exact hq.map_id x x.property)
+    (LinearMap.ext fun x ↦ by
+      rw [comp_apply, comp_apply, Submodule.subtype_apply, LinearMap.codRestrict_apply,
+        ← comp_apply, ← baseChange_comp, show hf.codRestrict ∘ₗ p.subtype = id from
+          LinearMap.ext hf.codRestrict_apply_cod, baseChange_id])
+
+/-- The forward map of `LinearMap.IsProj.baseChangeEquiv` is the scalar extension of the inclusion
+of the submodule. -/
+@[simp]
+theorem coe_baseChangeEquiv_apply (hf : IsProj p f) (hq : IsProj q (f.baseChange B))
+    (x : B ⊗[A] p) : (hf.baseChangeEquiv hq x : B ⊗[A] M) = p.subtype.baseChange B x :=
+  (rfl)
+
+/-- The inverse map of `LinearMap.IsProj.baseChangeEquiv` is the scalar extension of the
+corestriction of the projection. -/
+@[simp]
+theorem baseChangeEquiv_symm_apply (hf : IsProj p f) (hq : IsProj q (f.baseChange B)) (x : q) :
+    (hf.baseChangeEquiv hq).symm x = hf.codRestrict.baseChange B x :=
+  (rfl)
+
+/-- **Projections descend from an extension of scalars.** Let `Q` be a projection of `B ⊗[A] M` onto
+the scalar extension of `p`, and let `l` be an `A`-linear form on `B` with `l 1 = 1`. Then
+`x ↦ (l ⊗ id) (Q (1 ⊗ x))` is a projection of `M` onto `p`. It commutes with every endomorphism of
+`M` whose scalar extension commutes with `Q`. -/
+theorem exists_isProj_of_baseChange {Q : Module.End B (B ⊗[A] M)}
+    (hQ : IsProj (p.baseChange B) Q) (l : B →ₗ[A] A) (hl : l 1 = 1) :
+    ∃ P : Module.End A M, IsProj p P ∧
+      ∀ g : Module.End A M, Commute Q (g.baseChange B) → Commute P g := by
+  refine ⟨TensorProduct.lid A M ∘ₗ l.rTensor M ∘ₗ Q.restrictScalars A ∘ₗ TensorProduct.mk A B M 1,
+    ⟨fun x ↦ p.lid_rTensor_mem_of_mem_baseChange l (hQ.map_mem _), fun x hx ↦ ?_⟩,
+    fun g hg ↦ (commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ ?_)⟩
+  · simp [hQ.map_id _ (Submodule.tmul_mem_baseChange_of_mem 1 hx), hl]
+  · have hlg (y : B ⊗[A] M) : TensorProduct.lid A M (l.rTensor M (g.baseChange B y)) =
+        g (TensorProduct.lid A M (l.rTensor M y)) := by
+      induction y with
+      | tmul b m => simp
+      | add y z hy hz => simp only [map_add, hy, hz]
+    simpa [hlg] using congr(TensorProduct.lid A M (l.rTensor M ($hg.eq (1 ⊗ₜ x))))
+
+end LinearMap.IsProj
 
 open Module TensorProduct
 

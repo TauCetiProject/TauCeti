@@ -12,7 +12,10 @@ public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.LinearAlgebra.Orientation.Prod
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The oriented generators of cubes and their cross products
@@ -38,12 +41,13 @@ such generators.
   on the boundary of the cube it differs from the disk inclusion, read through the radial
   homeomorphism of the disk with the cube, by a positive factor, so the two are joined by the
   straight-line homotopy (`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero`). Since the
-  identity cube is `(-1) ^ (n (n + 1) / 2)` times the generator of the cube pair
+  identity cube is `(-1) ^ ((n + 1) (n + 2) / 2)` times the generator of the cube pair
   (`TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle`), the identity cube
-  of `Iⁿ⁺¹` represents `(-1) ^ (n (n + 1) / 2) • g`
+  of `Iⁿ⁺¹` represents `(-1) ^ ((n + 1) (n + 2) / 2) • g`
   (`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle`): it is a
   fundamental chain of the cube relative to its boundary, for the standard orientation up to that
-  sign.
+  sign. So it generates the local homology at `0` over every ring
+  (`TauCeti.span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top`).
 * **Products.** Over a commutative ring `k`, the Künneth cross product of the generators of
   `ℝᵃ⁺¹` and `ℝᵇ⁺¹`, carried to `ℝᵃ⁺¹⁺ᵇ⁺¹` by the concatenation of coordinates
   (`TauCeti.euclideanULiftAppendEquiv`), is `(-1) ^ ((a + 1) (b + 1))` times the generator of
@@ -56,7 +60,7 @@ such generators.
   sign of the dimensions. The proof passes through cubes,
   where the cross product of the identity cubes is the identity cube on the nose
   (`TauCeti.NormalizedCubicalChain.map_appendHomeomorph_crossProduct_ofCube_id`), and the three
-  signs `(-1) ^ (n (n + 1) / 2)` of the identity cubes combine to the Koszul sign.
+  signs `(-1) ^ ((n + 1) (n + 2) / 2)` of the identity cubes combine to the Koszul sign.
 
 * **The plane as `ℂ`.** Reading `ℝ²` as `ℂ` through `x ↦ x₀ + x₁ i`
   (`TauCeti.euclideanULiftComplexEquiv`) carries the standard orientation to
@@ -339,19 +343,33 @@ theorem singularHomologyCubeBoundaryPairIso_inv_comp_singularHomologyMap_cubeBou
 
 /-- **The identity cube as an oriented fundamental chain.** The affine map `y ↦ 2y - 1` carries
 the class of the identity cube of `(Iⁿ⁺¹, ∂Iⁿ⁺¹)`, read in singular homology with coefficients in
-a ring `k`, to `(-1) ^ (n (n + 1) / 2)` times the generator of `Hₙ₊₁(ℝⁿ⁺¹, ℝⁿ⁺¹ ∖ {0}; k)` selected
-by the standard orientation. -/
+a ring `k`, to `(-1) ^ ((n + 1) (n + 2) / 2)` times the generator of `Hₙ₊₁(ℝⁿ⁺¹, ℝⁿ⁺¹ ∖ {0}; k)`
+selected by the standard orientation. -/
 theorem singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle (k : Type w) [Ring k]
     (n : ℕ) :
     TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{w} (n + 1)) (ModuleCat.of k k) (n + 1)
         ((TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{w} (n + 1)) (n + 1)).inv
           (((cubeBoundaryPair.{w} (n + 1)).cubicalChainComplex k).homologyπ (n + 1)
             (cubeBoundaryPairCycle k n))) =
-      (-1 : k) ^ (n * (n + 1) / 2) • stdULiftGenerator k n := by
+      (-1 : k) ^ ((n + 1) * (n + 2) / 2) • stdULiftGenerator k n := by
   rw [singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle, map_smul, stdULiftGenerator,
     ← singularHomologyCubeBoundaryPairIso_inv_comp_singularHomologyMap_cubeBoundaryPairToComplZero,
     ConcreteCategory.comp_apply]
 
+/-- **The affine cube generates the local homology of `ℝⁿ⁺¹` at `0`.** The affine cube
+`y ↦ 2y - 1` of `ℝⁿ⁺¹`, the image of the identity cube of `Iⁿ⁺¹`, generates
+`Hₙ₊₁(ℝⁿ⁺¹, ℝⁿ⁺¹ ∖ {0}; k)` over every ring `k`: it is a unit multiple of the generator selected by
+the standard orientation. -/
+theorem span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top (k : Type w) [Ring k]
+    (n : ℕ) :
+    (k ∙ TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{w} (n + 1)) (ModuleCat.of k k)
+      (n + 1) ((TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{w} (n + 1)) (n + 1)).inv
+        (((cubeBoundaryPair.{w} (n + 1)).cubicalChainComplex k).homologyπ (n + 1)
+          (cubeBoundaryPairCycle k n)))) = ⊤ := by
+  rw [singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle,
+    Submodule.span_singleton_smul_eq (isUnit_neg_one.pow _), stdULiftGenerator,
+    ModuleCat.span_singleton_apply_eq_top_iff]
+  exact Ideal.span_singleton_one
 
 /-! ### Products -/
 
@@ -428,7 +446,7 @@ private abbrev euclideanULiftAppendPairHom (p q : ℕ) :=
         (Set.preimage_mono TopPair.range_ofSubset_map.subset)))
 
 /-- The class of the affine cube `y ↦ 2y - 1` in `(ℝⁿ⁺¹, ℝⁿ⁺¹ ∖ {0})`, read in singular homology,
-is `(-1) ^ (n (n + 1) / 2)` times the generator selected by the standard orientation. -/
+is `(-1) ^ ((n + 1) (n + 2) / 2)` times the generator selected by the standard orientation. -/
 private lemma singularCubicalHomologyIso_inv_cubeClass (m : ℕ) :
     (TopPair.singularCubicalHomologyIso k
         (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (EuclideanSpace ℝ (ULift.{w} (Fin (m + 1)))))))
@@ -437,7 +455,7 @@ private lemma singularCubicalHomologyIso_inv_cubeClass (m : ℕ) :
         (TopPair.cubicalChainComplexMap k (cubeBoundaryPairToComplZero.{w} (m + 1))) (m + 1)
         (((cubeBoundaryPair.{w} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
           (cubeBoundaryPairCycle k m))) =
-      (-1 : k) ^ (m * (m + 1) / 2) • stdULiftGenerator k m := by
+      (-1 : k) ^ ((m + 1) * (m + 2) / 2) • stdULiftGenerator k m := by
   rw [← ModuleCat.comp_apply, TopPair.singularCubicalHomologyIso_inv_naturality,
     ModuleCat.comp_apply]
   exact singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle k m
@@ -532,7 +550,7 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
         (stdULiftGenerator k a ⊗ₜ stdULiftGenerator k b)) =
       (-1 : k) ^ ((a + 1) * (b + 1)) • stdULiftGenerator k (a + 1 + b) := by
   -- Each standard generator is a signed affine cube class.
-  have hg (m : ℕ) : stdULiftGenerator k m = (-1 : k) ^ (m * (m + 1) / 2) •
+  have hg (m : ℕ) : stdULiftGenerator k m = (-1 : k) ^ ((m + 1) * (m + 2) / 2) •
       (TopPair.singularCubicalHomologyIso k
         (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (EuclideanSpace ℝ (ULift.{w} (Fin (m + 1)))))))
         (m + 1)).inv
@@ -540,8 +558,7 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
         (TopPair.cubicalChainComplexMap k (cubeBoundaryPairToComplZero.{w} (m + 1))) (m + 1)
         (((cubeBoundaryPair.{w} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
           (cubeBoundaryPairCycle k m))) := by
-    rw [singularCubicalHomologyIso_inv_cubeClass, smul_smul, ← mul_pow, neg_one_mul, neg_neg,
-      one_pow, one_smul]
+    rw [singularCubicalHomologyIso_inv_cubeClass, smul_smul, neg_one_pow_mul_neg_one_pow, one_smul]
   -- The Künneth map reads the cubical Künneth class through the comparison with singular chains.
   have hK := congrArg (fun φ ↦ HomologicalComplex.homologyMap φ (a + 1 + (b + 1)))
     (cubicalChainComplexProdComparison_comp_cubicalToSingularRel k
@@ -549,9 +566,8 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
       (B := ({0}ᶜ : Set (TopCat.of (EuclideanSpace ℝ (ULift.{w} (Fin (b + 1)))))))
       (ContinuousMap.ofClass (euclideanULiftAppendEquiv.{w} (a + 1) (b + 1)))
       (euclideanULiftAppendEquiv_mapsTo (a + 1) (b + 1)))
-  simp only [HomologicalComplex.homologyMap_comp] at hK
   have hB := homologyMap_cubicalChainComplexMap_cubeClass_cross k a b
-  rw [ι_cubicalHomologyKunnethPair] at hB
+  simp only [HomologicalComplex.homologyMap_comp, ι_cubicalHomologyKunnethPair] at hK hB
   rw [hg a, hg b, hg (a + 1 + b), TensorProduct.smul_tmul_smul, map_smul, map_smul,
     ι_singularHomologyKunnethPair]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_tensorHom]
@@ -578,7 +594,9 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
   simp only [ConcreteCategory.comp_apply] at hK'
   -- `hK'` and `hB` type the append map on presentations of its source equal up to defeq.
   erw [← hK', hB, ← TopPair.singularCubicalHomologyIso_inv]
-  rw [neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two, smul_smul]
+  have hT := neg_one_pow_mul_succ_div_two_succ (M := k)
+  rw [hT a, hT b, hT (a + 1 + b), mul_mul_mul_comm, ← pow_add,
+    neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two, mul_left_comm, smul_smul]
   -- The sides differ only in the degrees `a + 1 + (b + 1)` and `a + 1 + b + 1`, equal by `rfl`.
   rfl
 

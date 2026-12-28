@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.BasepointChange
+public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.Grading
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
@@ -106,6 +107,9 @@ differential vanishes and the hat chain complex is `𝔽₂²` with zero differe
   `TauCeti.HeegaardRegionSystem.maslovIndex_basepointChangeEquiv_circleTimesSphere`: moving the
   basepoint across `α` from the annulus into `B₁` carries `B₁ - B₂` to `-(A + 2 B₂)` and lowers its
   Maslov index from `0` to `-2` at both generators.
+* `TauCeti.HeegaardRegionSystem.mem_arcCycles_circleTimesSphere_iff` and
+  `TauCeti.HeegaardRegionSystem.subsingleton_curveHomology_circleTimesSphere`: the cycles of
+  `α ∪ β`, and the vanishing of the curve homology of the diagram.
 
 ## References
 
@@ -678,6 +682,35 @@ theorem maslovIndex_basepointChangeEquiv_circleTimesSphere (a : Fin 2) :
   norm_num
 
 end BasepointChange
+
+/-! ### Curve homology -/
+
+/-- **The cycles of `α ∪ β`.** In the diagram of `S¹ × S²` every arc runs from one intersection
+point to the other, so a `1`-chain is a cycle exactly when its coefficients on the two arcs
+leaving `p₀` and on the two arcs leaving `p₁` have the same sum. -/
+theorem mem_arcCycles_circleTimesSphere_iff {r : Fin 3} {c : (Fin 2 → ℤ) × (Fin 2 → ℤ)} :
+    c ∈ (circleTimesSphere r).arcCycles ↔ c.1 0 + c.2 0 = c.1 1 + c.2 1 := by
+  rw [mem_arcCycles_iff, funext_iff, Fin.forall_fin_two]
+  simp only [Pi.add_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
+    circleTimesSphere_alphaNext_symm, circleTimesSphere_betaNext_symm, Equiv.swap_apply_left,
+    Equiv.swap_apply_right, Pi.zero_apply]
+  omega
+
+/-- **The curve homology of the diagram of `S¹ × S²` vanishes.** Every cycle of `α ∪ β` is the
+boundary of a domain plus a combination of whole curves. -/
+instance subsingleton_curveHomology_circleTimesSphere {r : Fin 3} :
+    Subsingleton (circleTimesSphere r).CurveHomology := by
+  refine subsingleton_of_forall_eq 0 fun x => ?_
+  obtain ⟨⟨c, hc⟩, rfl⟩ := CurveHomology.mk_surjective _ x
+  rw [CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  have h := mem_arcCycles_circleTimesSphere_iff.mp hc
+  -- the cycle differs from the boundary of the domain with multiplicity `c₀ - c₁` on the bigon
+  -- `B₂`, for `c₀` and `c₁` its coefficients on the two `α`-arcs, by whole curves
+  refine ⟨![0, 0, c.1 0 - c.1 1], mem_curveCycles_iff_exists.mpr
+    ⟨⟨fun _ => c.1 0, fun p => ?_⟩, ⟨fun _ => c.2 0, fun p => ?_⟩⟩⟩ <;>
+  fin_cases p <;> simp
+  -- only the second `β`-coefficient needs the cycle condition
+  omega
 
 end HeegaardRegionSystem
 

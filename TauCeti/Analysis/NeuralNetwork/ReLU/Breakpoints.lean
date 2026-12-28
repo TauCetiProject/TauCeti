@@ -25,8 +25,10 @@ import TauCeti.Topology.Order.Interval.Basic
 `AffineOffFinset` records affine agreement on open intervals avoiding a finite set.
 It is preserved by enlarging this set or taking linear combinations. The empty set
 characterizes globally affine functions by `affineOffFinset_empty_iff`.
-`AffineOffFinset.exists_superset_max_zero` shows that if `g` is affine off `s`, then
-`fun x => max 0 (g x)` is affine off a finite superset of `s` with at most `2 * s.card + 1` points.
+Such a function is injective on an order-connected set avoiding the breakpoints on which it is
+nonconstant (`AffineOffFinset.injOn_of_nonconstant`), so its zeros on the complementary intervals
+where it is nonconstant are at most `s.card + 1` points
+(`AffineOffFinset.exists_finset_nonconstant_zeros`).
 -/
 
 public section
@@ -109,30 +111,6 @@ theorem AffineOffFinset.mul_add_mul {g h : ℝ → ℝ} {s t : Finset ℝ}
     u * g x + v * h x = u * (c * x + e) + v * (d * x + f) := by
       rw [hg_eq hx, hh_eq hx]
     _ = (u * c + v * d) * x + (u * e + v * f) := by ring
-
-/-- Absolute value is affine on intervals avoiding its breakpoint at zero. -/
-example : AffineOffFinset (fun x => |x|) {0} := by
-  intro a b hab
-  by_cases ha : 0 ≤ a
-  · refine ⟨1, 0, ?_⟩
-    intro x hx
-    simpa only [one_mul, add_zero] using abs_of_nonneg (ha.trans hx.1.le)
-  · have hb : b ≤ 0 := by
-      by_contra! hb
-      exact Set.disjoint_left.mp hab ⟨lt_of_not_ge ha, hb⟩ (by simp)
-    refine ⟨-1, 0, ?_⟩
-    intro x hx
-    simpa only [neg_mul, one_mul, add_zero] using abs_of_nonpos (hx.2.le.trans hb)
-
-/-- Absolute value is not `AffineOffFinset` for the empty set. -/
-example : ¬ AffineOffFinset (fun x => |x|) ∅ := by
-  intro h
-  obtain ⟨c, e, heq⟩ := affineOffFinset_empty_iff.mp h
-  have hneg := congrFun heq (-1)
-  have hzero := congrFun heq 0
-  have hpos := congrFun heq 1
-  norm_num at hneg hzero hpos
-  linarith
 
 /-- An `AffineOffFinset` function agrees with an affine map on a closed interval
 disjoint from its breakpoint set. -/
@@ -224,37 +202,5 @@ theorem AffineOffFinset.exists_finset_nonconstant_zeros {g : ℝ → ℝ} {s : F
   have hcard := ncard_le_ncard_of_injOn rank hrank hinj (Finset.finite_toSet _)
   refine ⟨hfin.toFinset, ?_, fun x => hfin.mem_toFinset⟩
   simpa only [ncard_eq_toFinset_card R hfin, ncard_coe_finset, Finset.card_range] using hcard
-
-/-- If `g` is affine off `s`, then `fun x => max 0 (g x)` is affine off some finite
-superset of `s` with at most `2 * s.card + 1` points. -/
-theorem AffineOffFinset.exists_superset_max_zero {g : ℝ → ℝ} {s : Finset ℝ}
-    (hg : AffineOffFinset g s) :
-    ∃ t : Finset ℝ, s ⊆ t ∧ t.card ≤ 2 * s.card + 1 ∧
-      AffineOffFinset (fun x => max 0 (g x)) t := by
-  classical
-  obtain ⟨r, hr, hroot⟩ := hg.exists_finset_nonconstant_zeros
-  have hcard : (s ∪ r).card ≤ 2 * s.card + 1 := by
-    have h := Finset.card_union_le s r
-    lia
-  refine ⟨s ∪ r, Finset.subset_union_left, hcard, affineOffFinset_iff.mpr ?_⟩
-  intro a b hab
-  obtain ⟨c, e, heq⟩ := affineOffFinset_iff.mp (hg.mono Finset.subset_union_left) hab
-  by_cases hn : ∀ x ∈ Ioo a b, 0 ≤ g x
-  · exact ⟨c, e, fun x hx => (max_eq_right (hn x hx)).trans (heq hx)⟩
-  push Not at hn
-  obtain ⟨x, hx, hgx⟩ := hn
-  refine ⟨0, 0, fun y hy => ?_⟩
-  have hgy : g y ≤ 0 := by
-    by_contra! hpos
-    have hseg : [[x, y]] ⊆ Ioo a b := ordConnected_Ioo.uIcc_subset hx hy
-    have hc : ContinuousOn (fun z : ℝ => c * z + e) [[x, y]] := by fun_prop
-    obtain ⟨z, hz, hz0⟩ := intermediate_value_uIcc (hc.congr (heq.mono hseg))
-      (mem_uIcc_of_le hgx.le hpos.le)
-    have havoid : Ioo a b ⊆ (s : Set ℝ)ᶜ := fun _ h hws =>
-      disjoint_left.mp hab h (Finset.mem_union_left r hws)
-    have hzr : z ∈ r := (hroot z).mpr
-      ⟨hz0, x, subset_ordConnectedComponent (hseg hz) havoid hx, ne_of_lt hgx⟩
-    exact disjoint_left.mp hab (hseg hz) (Finset.mem_union_right s hzr)
-  simp only [max_eq_left hgy, zero_mul, add_zero]
 
 end TauCeti

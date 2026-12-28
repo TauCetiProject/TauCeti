@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
+-- The component formula `Functor.rightDerivedFunctorPlusUnit_app` mentions auxiliary proofs
+-- that are private to its module.
+import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 
 /-!
 # Bounded below right derived functors from adapted complexes
@@ -22,10 +25,12 @@ injectives, and let `P` be a class of objects of `C` adapted to `F`:
 Mathlib's bounded below right derived functor
 `F.rightDerivedFunctorPlus : DerivedCategory.Plus C ⥤ DerivedCategory.Plus D` comes with a natural
 map `F.rightDerivedFunctorPlusUnit : F(K) ⟶ RF(K)` for bounded below complexes `K`, which is an
-isomorphism when the terms of `K` are injective. This file shows that it is an isomorphism as soon
-as the terms of `K` lie in `P` (`CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`):
-a bounded below complex of `F`-acyclic objects computes the derived functor. For instance, flasque
-sheaves form such a class for the global sections functor.
+isomorphism when the terms of `K` are injective
+(`CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app_of_injective`). This file shows that
+it is an isomorphism as soon as the terms of `K` lie in `P`
+(`CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`): a bounded below complex of
+`F`-acyclic objects computes the derived functor. For instance, flasque sheaves form such a class
+for the global sections functor.
 
 The proof embeds `K` by a monomorphism and quasi-isomorphism `K ⟶ L` into a bounded below complex
 of injective objects (Mathlib's
@@ -39,8 +44,13 @@ is a quasi-isomorphism (`CategoryTheory.Functor.quasiIso_map_of_mono_of_isStrict
 * `CategoryTheory.Functor.quasiIso_map_of_mono_of_isStrictlyGE`: `F` sends a monomorphism and
   quasi-isomorphism into a bounded below complex, between complexes with terms in `P`, to a
   quasi-isomorphism.
+* `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app_of_injective`: for a bounded below
+  complex `K` with injective terms, the map `F(K) ⟶ RF(K)` is an isomorphism in `D⁺(D)`.
 * `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`: for a bounded below complex `K`
   with terms in `P`, the map `F(K) ⟶ RF(K)` is an isomorphism in `D⁺(D)`.
+* `CategoryTheory.Functor.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app`:
+  every quasi-isomorphism between bounded below complexes that compute the right derived functor
+  has a quasi-isomorphic image under `F`.
 
 ## References
 
@@ -85,6 +95,13 @@ theorem quasiIso_map_of_mono_of_isStrictlyGE {K L : CochainComplex C ℤ} (f : K
 
 variable [HasDerivedCategory C] [HasDerivedCategory D] [EnoughInjectives C]
 
+/-- For an additive functor `F` and a bounded below complex `K` with injective terms, the map
+`F(K) ⟶ RF(K)` in the bounded below derived category of `D` is an isomorphism. -/
+instance isIso_rightDerivedFunctorPlusUnit_app_of_injective (K : CochainComplex.Plus C)
+    [∀ n, Injective (K.obj.X n)] : IsIso (F.rightDerivedFunctorPlusUnit.app K) := by
+  rw [F.rightDerivedFunctorPlusUnit_app]
+  infer_instance
+
 include hP hF in
 /-- **Bounded below complexes in an adapted class compute the right derived functor.** Let `P` be
 a class of objects containing the injective objects, closed under isomorphisms and under cokernels
@@ -97,12 +114,9 @@ theorem isIso_rightDerivedFunctorPlusUnit_app (hinj : ∀ (Y : C), Injective Y �
   obtain ⟨b, _⟩ := K.property
   obtain ⟨L, i, _, hi, hL, hLb⟩ :=
     CochainComplex.Plus.modelCategoryQuillen.exists_mono_quasiIso_injective K.obj (b - 1) b
-  -- `L`, viewed as a bounded below complex of injective objects: mapping its lift back along
-  -- `InjectiveObject.ι C` gives `L` by definition, so `hLb` is the required bound
-  let L' : CochainComplex.Plus (InjectiveObject C) :=
-    ⟨HomologicalComplex.liftObjectProperty _ L hL, b - 1,
-      (CochainComplex.isStrictlyGE_mapHomologicalComplex_obj_iff _ (InjectiveObject.ι C) _).1 hLb⟩
-  let i' : K ⟶ (InjectiveObject.ι C).mapCochainComplexPlus.obj L' := ObjectProperty.homMk i
+  let L' : CochainComplex.Plus C := ⟨L, b - 1, hLb⟩
+  have (n : ℤ) : Injective (L'.obj.X n) := hL n
+  let i' : K ⟶ L' := ObjectProperty.homMk i
   -- `i` and `F(i)` are quasi-isomorphisms; by definition `i'.hom` is `i` and
   -- `(F.mapCochainComplexPlus.map i').hom` is `(F.mapHomologicalComplex _).map i`
   have : IsIso (DerivedCategory.Plus.Q.map i') :=
@@ -120,5 +134,28 @@ theorem isIso_rightDerivedFunctorPlusUnit_app (hinj : ∀ (Y : C), Injective Y �
     rw [← h]
     infer_instance
   exact IsIso.of_isIso_comp_right _ (F.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Q.map i'))
+
+/-- A quasi-isomorphism between bounded below complexes for which the right derived unit
+is an isomorphism is mapped to a quasi-isomorphism. -/
+theorem quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app
+    {K L : CochainComplex.Plus C} (f : K ⟶ L) [QuasiIso f.hom]
+    [IsIso (F.rightDerivedFunctorPlusUnit.app K)] [IsIso (F.rightDerivedFunctorPlusUnit.app L)] :
+    QuasiIso (F.mapCochainComplexPlus.map f).hom := by
+  have : IsIso (DerivedCategory.Plus.Q.map f) :=
+    Localization.inverts DerivedCategory.Plus.Q (CochainComplex.Plus.quasiIso C) f
+      ((CochainComplex.Plus.quasiIso_iff C f).2 inferInstance)
+  have hf := F.rightDerivedFunctorPlusUnit.naturality f
+  dsimp only [Functor.comp_map] at hf
+  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f) ≫
+      F.rightDerivedFunctorPlusUnit.app L) := by
+    rw [hf]
+    infer_instance
+  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f)) :=
+    IsIso.of_isIso_comp_right _ (F.rightDerivedFunctorPlusUnit.app L)
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+  exact (NatIso.isIso_map_iff (DerivedCategory.Plus.QCompιIso D)
+    (F.mapCochainComplexPlus.map f)).1 (by
+      dsimp only [Functor.comp_map]
+      infer_instance)
 
 end CategoryTheory.Functor

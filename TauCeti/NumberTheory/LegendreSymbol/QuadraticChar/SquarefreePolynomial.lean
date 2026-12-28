@@ -165,7 +165,7 @@ theorem sum_quadraticChar_eval_sq_monicSquarefree_add (x : K) (n : ℕ) :
   have hdec (n : ℕ) : A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j) := by
     have h :=
       sum_monic_natDegree_eq_sum_mul_sum_squarefree (quadraticCharEval x * quadraticCharEval x) n
-    simp only [MonoidHom.mul_apply, quadraticCharEval_apply] at h
+    simp only [mul_apply, quadraticCharEval_apply] at h
     simpa only [← sq, hA, hB, hS] using h
   have hA0 : A 0 = 1 := by simp [← hA, toFinset_setOf_monic_natDegree_eq_zero]
   have hA1 (n : ℕ) : A (n + 1) = Fintype.card K ^ n * (Fintype.card K - 1) := by
@@ -216,7 +216,7 @@ private theorem sum_quadraticChar_eval_mul_eval_monicSquarefree_aux (hK : ringCh
   obtain ⟨B, hB⟩ : ∃ B : ℕ → ℤ, ∀ n, ∑ g ∈ (finite_setOf_monic_natDegree_eq K n).toFinset,
       (quadraticChar K (g.eval x) * quadraticChar K (g.eval y)) ^ 2 = B n := ⟨_, fun _ ↦ rfl⟩
   have hdec (n : ℕ) : A n = ∑ j ∈ range (n / 2 + 1), B j * S (n - 2 * j) := by
-    simpa only [MonoidHom.mul_apply, quadraticCharEval_apply, hA, hB, hS] using
+    simpa only [mul_apply, quadraticCharEval_apply, hA, hB, hS] using
       sum_monic_natDegree_eq_sum_mul_sum_squarefree (quadraticCharEval x * quadraticCharEval y) n
   have hyx : IsUnit (y - x) := (sub_ne_zero.2 hxy.symm).isUnit
   have hA1 : A 1 = -1 := by

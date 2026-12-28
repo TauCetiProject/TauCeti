@@ -70,8 +70,7 @@ open scoped TensorProduct
 
 namespace Representation
 
--- `k : Type`, as `Representation.symmetricPower` requires its ring of scalars in `Type`.
-variable {k : Type} {G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V]
 
 /-- The eigenvalues `α^{p+r-1-j} β^j` of `Sym^{p+r-1}` sorted by the exponent `j` of `β`:
@@ -138,9 +137,9 @@ theorem charpoly_symmetricPower_add_sub_one_apply (hV : finrank k V = 2) {r : �
   have hsym (n : ℕ) : ((ρ.symmetricPower n) g).charpoly.map (algebraMap k Ω) =
       ∏ j ∈ Finset.range (n + 1), (X - C (α ^ (n - j) * β ^ j)) := by
     rw [symmetricPower_apply]
-    exact (ρ g).map_charpoly_symmetricPower_map hV hαβ n
+    exact (ρ g).map_charpoly_symmetricPower_map hαβ n
   have hchar : ((ofLinearCharacter (ρ.detChar ^ r)) g).charpoly.aroots Ω = {(α * β) ^ r} := by
-    rw [charpoly_ofLinearCharacter_apply, aroots_X_sub_C, MonoidHom.pow_apply,
+    rw [charpoly_ofLinearCharacter_apply, aroots_X_sub_C, pow_apply,
       Units.val_pow_eq_pow_val, map_pow, coe_detChar_apply, hdet]
   have hfrob : ((ρ.coeffTwist (frobeniusEquiv k p)) g).charpoly.aroots Ω =
       {α ^ p} + {β ^ p} := by

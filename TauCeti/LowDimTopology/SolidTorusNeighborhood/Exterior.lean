@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.Boundary.BicollarSide
 public import TauCeti.Geometry.Manifold.Instances.Torus
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Knot exteriors from solid-torus neighbourhoods
@@ -270,14 +272,12 @@ private theorem norm_sigmoidPolar (q : Circle × ℝ) : ‖sigmoidPolar q‖ = R
     Real.norm_of_nonneg (Real.sigmoid_pos _).le]
 
 private theorem isOpenEmbedding_sigmoidPolar : IsOpenEmbedding sigmoidPolar := by
-  have hσ : IsOpenEmbedding Real.sigmoid :=
-    ⟨IsEmbedding.subtypeVal.comp Topology.isEmbedding_sigmoid, Real.range_sigmoid ▸ isOpen_Ioo⟩
   have hpolar : sigmoidPolar = (fun q : sphere (0 : ℂ) 1 × ℝ => Real.sigmoid q.2 • (q.1 : ℂ)) ∘
       Prod.map Circle.homeomorphSphere id := by
     funext q
     simp [sigmoidPolar]
   rw [hpolar]
-  exact (hσ.smul_coe_sphere Real.sigmoid_pos).comp
+  exact (Real.isOpenEmbedding_sigmoid.smul_coe_sphere Real.sigmoid_pos).comp
     (Circle.homeomorphSphere.isOpenEmbedding.prodMap IsOpenEmbedding.id)
 
 /-- The bicollar of the boundary torus of the half-radius solid torus inside a solid torus
@@ -308,11 +308,8 @@ theorem isBicollar_halveBicollar (h : IsSolidTorusNeighborhood f Φ) :
       right_inv _ := rfl
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  have hι : IsOpenEmbedding (codRestrict sigmoidPolar (closedBall (0 : ℂ) 1) fun q =>
-      mem_closedBall_zero_iff.mpr ((norm_sigmoidPolar q).trans_le (Real.sigmoid_le_one _))) := by
-    refine ⟨isOpenEmbedding_sigmoidPolar.isEmbedding.codRestrict _ _, ?_⟩
-    rw [range_codRestrict]
-    exact isOpenEmbedding_sigmoidPolar.isOpen_range.preimage continuous_subtypeVal
+  have hι := isOpenEmbedding_sigmoidPolar.codRestrict (closedBall (0 : ℂ) 1) fun q =>
+    mem_closedBall_zero_iff.mpr ((norm_sigmoidPolar q).trans_le (Real.sigmoid_le_one _))
   have hb := h.isOpenEmbedding_comp ((hι.prodMap IsOpenEmbedding.id).comp e.isOpenEmbedding) (by
     rintro _ ⟨q, rfl⟩
     exact (norm_sigmoidPolar _).trans_lt (Real.sigmoid_lt_one _))

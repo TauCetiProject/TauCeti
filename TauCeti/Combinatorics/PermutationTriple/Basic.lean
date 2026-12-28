@@ -12,6 +12,7 @@ public import Mathlib.Tactic.Group
 public import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Permutation triples
@@ -467,6 +468,15 @@ theorem IsConnected.ne_zero (ht : t.IsConnected) : n ≠ 0 := ht.1
 
 theorem IsConnected.isPretransitive (ht : t.IsConnected) :
     MulAction.IsPretransitive t.monodromyGroup (Fin n) := ht.2
+
+/-- A triple whose monodromy group is a permutation group `G` of a type `X`, transported to the
+sheets along a numbering `e : X ≃ Fin n`, is connected iff `X` is nonempty and `G` is transitive
+on `X`. -/
+theorem isConnected_iff_of_monodromyGroup_eq_map {X : Type*} (e : X ≃ Fin n)
+    (G : Subgroup (Perm X)) (h : t.monodromyGroup = G.map e.permCongrHom.toMonoidHom) :
+    t.IsConnected ↔ Nonempty X ∧ MulAction.IsPretransitive G X := by
+  rw [isConnected_iff, h, e.isPretransitive_map_permCongrHom_iff, ← Nat.pos_iff_ne_zero,
+    Fin.pos_iff_nonempty, e.nonempty_congr]
 
 /-- Connectedness only depends on the isomorphism class of a triple. -/
 @[simp] theorem isConnected_smul_iff (τ : Perm (Fin n)) (t : PermutationTriple n) :

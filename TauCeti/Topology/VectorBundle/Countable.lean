@@ -65,6 +65,6 @@ theorem exists_countable_locallyFinite_trivialization
     (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
   refine ⟨ρ.gapTrivialization (trivializationAt F E), fun _ ↦ inferInstance,
     Set.eq_univ_of_univ_subset ?_, ρ.locallyFinite_gapTrivialization_baseSet _⟩
-  exact ρ.subset_iUnion_gapTrivialization_baseSet _ hρ
+  exact ρ.subset_iUnion_gapTrivialization_baseSet _ hρ.setOf_pos_subset
 
 end TauCeti

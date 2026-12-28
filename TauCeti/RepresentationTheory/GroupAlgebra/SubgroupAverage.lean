@@ -37,7 +37,7 @@ theorem asAlgebraHom_groupAlgebraSubgroupAverage (H : Subgroup G) [Fintype H]
     ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H) = averageMap (ρ.comp H.subtype) := by
   simp only [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
     Nat.card_eq_fintype_card, Ring.inverse_invertible, subgroupCharSum_def,
-    averageMap, GroupAlgebra.average, map_smul, map_sum, MonoidHom.one_apply, one_smul,
+    averageMap, GroupAlgebra.average, map_smul, map_sum, one_apply, one_smul,
     asAlgebraHom_of, MonoidHom.comp_apply, Subgroup.subtype_apply]
 
 /-- Acting by the average of a finite subgroup projects onto the invariants of the

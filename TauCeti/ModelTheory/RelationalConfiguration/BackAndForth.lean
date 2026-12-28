@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
 public import TauCeti.ModelTheory.BackAndForth.AllLevels
 public import TauCeti.ModelTheory.BackAndForth.ChainLimit
+public import TauCeti.ModelTheory.BackAndForth.ExtensionSpectrum
 
 /-!
 # Back-and-forth levels of relational configurations
@@ -38,6 +39,8 @@ counting the countable models of an infinitary sentence.
   `bfEquivSetoid` unchanged;
 * `TauCeti.RelationalConfiguration.comap_bfEquivSetoid_eq_comap_bfTupleSetoid` — restricting
   `bfEquivSetoid` to a set of configurations pulls back the arity-`0` `bfTupleSetoid`;
+* `TauCeti.RelationalConfiguration.finite_quotient_bfEquivSetoid_natCast` — with finitely many
+  relation symbols, each finite level has finitely many classes;
 * `TauCeti.RelationalConfiguration.isoSetoid_le_bfEquivSetoid` — isomorphic configurations are
   equivalent at every level;
 * `Equiv.bfEquivSetoid_encodeVia_iff` — encodings of two structures on a common carrier are
@@ -144,12 +147,42 @@ theorem bfEquivSetoid_anti : Antitone (bfEquivSetoid L V : Ordinal.{o} → _) :=
   fun α β hαβ c d h =>
     @BFEquiv.mono L _ V V c.toStructure d.toStructure 0 Fin.elim0 Fin.elim0 α β h hαβ
 
+/-- A single back-and-forth class at depth `β` meets exactly one class at each depth
+`α ≤ β`, even when it meets many isomorphism classes. -/
+theorem mk_quotient_comap_bfEquivSetoid_bfClass (c : RelationalConfiguration L V)
+    {α β : Ordinal.{o}} (h : α ≤ β) :
+    Cardinal.mk (Quotient ((bfEquivSetoid L V α).comap
+      (Subtype.val : {d | bfEquivSetoid L V β c d} → _))) = 1 := by
+  let K := {d | bfEquivSetoid L V β c d}
+  have : Nonempty (Quotient ((bfEquivSetoid L V α).comap (Subtype.val : K → _))) :=
+    ⟨Quotient.mk _ ⟨c, (bfEquivSetoid L V β).refl c⟩⟩
+  have : Subsingleton (Quotient ((bfEquivSetoid L V α).comap (Subtype.val : K → _))) := by
+    apply Quotient.subsingleton_iff.mpr
+    apply top_unique
+    intro x y _
+    exact bfEquivSetoid_anti h ((bfEquivSetoid L V β).trans'
+      ((bfEquivSetoid L V β).symm' x.property) y.property)
+  exact Cardinal.mk_eq_one _
+
 /-- Lifting the ordinal depth across universes does not change `bfEquivSetoid`. -/
 @[simp]
 theorem bfEquivSetoid_lift (α : Ordinal.{o}) :
     bfEquivSetoid L V (Ordinal.lift.{o'} α) = bfEquivSetoid L V α := by
   ext c d
   exact @BFEquiv.lift L _ V V c.toStructure d.toStructure 0 α Fin.elim0 Fin.elim0
+
+/-- In a language with finitely many relation symbols, each finite back-and-forth level has
+finitely many classes of configurations. -/
+theorem finite_quotient_bfEquivSetoid_natCast [Finite (Σ n, L.Relations n)] (k : ℕ) :
+    Finite (Quotient (bfEquivSetoid L V (k : Ordinal.{o}))) := by
+  have := @finite_quotient_bfTupleSetoid_natCast L _ (Set.univ : Set (RelationalConfiguration L V))
+    (fun _ => V) (fun c => c.val.toStructure) _ k 0
+  -- Restricted to `Set.univ`, the level is a pullback of the arity-`0` `bfTupleSetoid`.
+  have : Finite (Quotient ((bfEquivSetoid L V (k : Ordinal.{o})).comap
+      (Subtype.val : ↥(Set.univ : Set (RelationalConfiguration L V)) → _))) := by
+    rw [comap_bfEquivSetoid_eq_comap_bfTupleSetoid]
+    exact Finite.of_equiv _ (Setoid.comapQuotientEquiv _ _).symm
+  exact (Quotient.congr (Equiv.Set.univ _) fun _ _ => Setoid.comap_rel ..).finite_iff.mp this
 
 /-- Isomorphic configurations are equivalent at every back-and-forth level. -/
 theorem isoSetoid_le_bfEquivSetoid (α : Ordinal.{o}) : isoSetoid L V ≤ bfEquivSetoid L V α :=

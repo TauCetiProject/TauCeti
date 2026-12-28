@@ -242,7 +242,7 @@ theorem hom_eq_zero_of_traceFamily_le_ker (g : M ⟶ N) [Epi g]
     ((traceFamily_le_ker_iff_comp_eq_zero P M N g).1 h j _)
 
 /-- A projective member of the source family has no nonzero maps into its trace quotient. -/
-theorem hom_traceQuotient_eq_zero (j : ι) [Module.Projective R (P j)]
+theorem hom_traceQuotient_eq_zero (j : ι) [Projective (P j)]
     (f : P j ⟶ traceQuotient P M) : f = 0 :=
   hom_eq_zero_of_traceFamily_le_ker P (traceQuotientπ P M) (ker_traceQuotientπ P M).ge j f
 

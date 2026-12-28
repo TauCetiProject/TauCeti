@@ -10,7 +10,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # The swap of two points: weak specification without strong specification

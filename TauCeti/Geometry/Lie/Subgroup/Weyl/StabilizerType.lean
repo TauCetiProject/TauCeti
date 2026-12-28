@@ -33,14 +33,14 @@ with the root data, and so with the faces of a closed Weyl chamber.
   (`TauCeti.Lie.IsMaximalTorus.exists_map_conj_stabilizer_eq_iff_exists_apply_eq_zero_iff`).
 * **Faces of the closed chamber.** On the closed Weyl chamber
   `C = {X ∈ 𝔱 | 0 ≤ α_i(X₀) α_i(X) for every i}` of a regular `X₀`
-  (`TauCeti.sameSideChamber`), the vanishing pattern of a point says which walls contain it, so
+  (`TauCeti.closedChamber`), the vanishing pattern of a point says which walls contain it, so
   it names the open face of `C` through that point. The stabilizer is therefore constant on each
   open face, and distinct open faces have distinct stabilizers; by the previous item, two open
   faces have conjugate stabilizers exactly when their patterns are related by the Weyl group. The
   correspondence is not injective on types: in `SU(3)`, a point on the wall of `α₁` only and one on
   the wall of `α₂` only have conjugate stabilizers. Every stabilizer type of the adjoint action
   occurs on `C`: each `Z_G(Z)`, `Z ∈ 𝔤`, is conjugate to `Z_G(Y)` for a point `Y` of `C`
-  (`TauCeti.Lie.IsMaximalTorus.exists_mem_sameSideChamber_map_conj_stabilizer_eq`).
+  (`TauCeti.Lie.IsMaximalTorus.exists_mem_closedChamber_map_conj_stabilizer_eq`).
 * **The stabilizer comparison of a cross-section.** For a compact connected group and a regular
   `X₀`, an element `g` of `G` carrying a point `Y` of the closed chamber into the chamber fixes
   `Y`, so `g ∈ Z_G(Y)` (`TauCeti.Lie.IsMaximalTorus.mem_stabilizer_of_Ad_apply_eq`), by the
@@ -54,7 +54,7 @@ with the root data, and so with the faces of a closed Weyl chamber.
 
 Connectedness of `G` is used for the vanishing-pattern, face-pattern and cross-section results,
 but not for `TauCeti.Lie.IsMaximalTorus.exists_map_conj_stabilizer_eq_iff` or for
-`TauCeti.Lie.IsMaximalTorus.exists_mem_sameSideChamber_map_conj_stabilizer_eq`. Without it the
+`TauCeti.Lie.IsMaximalTorus.exists_mem_closedChamber_map_conj_stabilizer_eq`. Without it the
 vanishing pattern alone does not determine the stabilizer: for `G = O(2)` and `T = SO(2)` there
 are no roots, so every point of `𝔱` has the same vanishing pattern, while the stabilizer of `0` is
 `O(2)` and that of a nonzero point is `SO(2)`.
@@ -65,7 +65,7 @@ are no roots, so every point of `𝔱` has the same vanishing pattern, while the
   `𝔱` are conjugate in `G` exactly when they are conjugate by the Weyl group.
 * `TauCeti.Lie.IsMaximalTorus.exists_map_conj_stabilizer_eq_iff_exists_apply_eq_zero_iff`: they are
   conjugate exactly when the Weyl group relates the roots vanishing at the two points.
-* `TauCeti.Lie.IsMaximalTorus.exists_mem_sameSideChamber_map_conj_stabilizer_eq`: every adjoint
+* `TauCeti.Lie.IsMaximalTorus.exists_mem_closedChamber_map_conj_stabilizer_eq`: every adjoint
   stabilizer is conjugate to the stabilizer of a point of a closed chamber.
 * `TauCeti.Lie.IsMaximalTorus.mem_stabilizer_of_Ad_apply_eq`,
   `TauCeti.Lie.IsMaximalTorus.eventually_mem_stabilizer_of_Ad_apply_eq`: elements of `G` relating
@@ -140,7 +140,7 @@ theorem IsMaximalTorus.exists_map_conj_stabilizer_eq_iff (hT : IsMaximalTorus T)
 `T` be a maximal torus of a compact Lie group, `B` a symmetric positive definite invariant form on
 `𝔤`, and `α_i` the roots of nonzero root planes of `𝔱`. For every `X₀ ∈ 𝔱` and `Z ∈ 𝔤`, the adjoint
 stabilizer `Z_G(Z)` is conjugate to `Z_G(Y)` for some `Y` in the closed chamber of `X₀`. -/
-theorem IsMaximalTorus.exists_mem_sameSideChamber_map_conj_stabilizer_eq (hT : IsMaximalTorus T)
+theorem IsMaximalTorus.exists_mem_closedChamber_map_conj_stabilizer_eq (hT : IsMaximalTorus T)
     {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)} {ι : Type*}
     {α : ι → Dual ℝ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
     {V : ι → Submodule ℝ (LeftInvariantDerivation I G)} {J : (i : ι) → Module.End ℝ (V i)}
@@ -149,14 +149,14 @@ theorem IsMaximalTorus.exists_mem_sameSideChamber_map_conj_stabilizer_eq (hT : I
     (h : ∀ i, IsRootPlane B (lieSubalgebraOfSubgroup (I := I) T).toSubmodule (α i) (V i) (J i))
     (hV : ∀ i, V i ≠ ⊥) (X₀ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
     (Z : LeftInvariantDerivation I G) :
-    ∃ Y ∈ sameSideChamber α X₀, ∃ g : G,
+    ∃ Y ∈ closedChamber α X₀, ∃ g : G,
       ((continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer Z).map
           (MulAut.conj g).toMonoidHom =
         (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
           (Y : LeftInvariantDerivation I G) := by
   -- Conjugate `Z` into `𝔱`, then into the chamber by the Weyl group.
   obtain ⟨g, hg⟩ := hT.exists_Ad_mem_lieSubalgebraOfSubgroup Z
-  obtain ⟨w, hw⟩ := hT.exists_weylAdjointRepresentation_mem_sameSideChamber hBs hBp hB h hV X₀
+  obtain ⟨w, hw⟩ := hT.exists_weylAdjointRepresentation_mem_closedChamber hBs hBp hB h hV X₀
     ⟨_, hg⟩
   obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
   refine ⟨_, hw, n * g, ?_⟩
@@ -206,11 +206,11 @@ a compact connected Lie group, a root-plane decomposition with nonzero planes fo
 positive definite invariant form, and a regular `X₀`, if `Ad_g Y = Y'` for points `Y, Y'` of the
 closed chamber of `X₀`, then `Y = Y'`, so `g` lies in the adjoint stabilizer of `Y`. -/
 theorem IsMaximalTorus.mem_stabilizer_of_Ad_apply_eq
-    {Y Y' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hY : Y ∈ sameSideChamber α X₀)
-    (hY' : Y' ∈ sameSideChamber α X₀) {g : G} (hg : Ad (I := I) g Y = Y') :
+    {Y Y' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hY : Y ∈ closedChamber α X₀)
+    (hY' : Y' ∈ closedChamber α X₀) {g : G} (hg : Ad (I := I) g Y = Y') :
     g ∈ (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
       (Y : LeftInvariantDerivation I G) := by
-  have hYY' : Y = Y' := (hT.existsUnique_mem_sameSideChamber_Ad hBs hBp hB hD hV hX₀
+  have hYY' : Y = Y' := (hT.existsUnique_mem_closedChamber_Ad hBs hBp hB hD hV hX₀
     (Y : LeftInvariantDerivation I G)).unique ⟨hY, 1, by simp⟩ ⟨hY', g, hg⟩
   rw [mem_stabilizer_continuousAdjointRepresentation_iff, hg, hYY']
 
@@ -222,8 +222,8 @@ stabilizer `Z_G(X)`. -/
 theorem IsMaximalTorus.eventually_mem_stabilizer_of_Ad_apply_eq
     (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
     ∀ᶠ Y : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule in 𝓝 X,
-      Y ∈ sameSideChamber α X₀ →
-      ∀ (Y' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule), Y' ∈ sameSideChamber α X₀ →
+      Y ∈ closedChamber α X₀ →
+      ∀ (Y' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule), Y' ∈ closedChamber α X₀ →
         ∀ g : G, Ad (I := I) g Y = Y' →
           g ∈ (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
             (X : LeftInvariantDerivation I G) := by

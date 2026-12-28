@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import TauCeti.Combinatorics.Graph.Serre.Subdivide
 public import TauCeti.Combinatorics.PolygonalComplex.Examples
 import Mathlib.Tactic.Ring

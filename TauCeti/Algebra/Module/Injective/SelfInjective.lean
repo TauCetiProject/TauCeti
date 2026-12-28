@@ -48,6 +48,8 @@ annihilator, by the Ikeda--Nakayama criterion
   elements fixed by right multiplication by an idempotent is Baer.
 * `Module.Injective.of_finite_projective`: every finitely generated projective module over a
   self-injective ring is injective.
+* `TauCeti.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero`: in a left self-injective ring, `d ∣ x` if
+  and only if every left annihilator of `d` also annihilates `x`.
 * `Ideal.annihilator_annihilator_of_fg`: a finitely generated ideal of a self-injective
   commutative ring equals its double annihilator.
 
@@ -177,6 +179,16 @@ theorem exists_eq_sum_mul_of_forall_mul_eq_zero' [Module.Injective Rᵐᵒᵖ R]
   rw [hsingle, map_smul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
 
 end Annihilator
+
+/-- **Divisibility from annihilators in a left self-injective ring.** In a ring `R` that is
+injective as a left module over itself, `d ∣ x` if and only if every left annihilator of `d` also
+annihilates `x`. -/
+theorem dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero {R : Type*} [Ring R] [Module.Injective R R]
+    {d x : R} : d ∣ x ↔ ∀ r : R, r * d = 0 → r * x = 0 := by
+  refine ⟨by rintro ⟨c, rfl⟩ r hr; rw [← mul_assoc, hr, zero_mul], fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := exists_eq_sum_mul_of_forall_mul_eq_zero (a := fun _ : Unit ↦ d)
+    fun r hr ↦ h r (hr ())
+  exact ⟨c (), by simpa only [Fintype.sum_unique] using hc⟩
 
 /-- A finitely generated ideal in a self-injective commutative ring is its double
 annihilator. -/

@@ -9,28 +9,28 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordin
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # Christoffel symbols of a nondegenerate Levi-Civita connection in a chart
 
-Let `g` be a smooth symmetric nondegenerate metric on `M`, of any signature. Read in the chart at
-`x₀`, it becomes a field `chartMetric g x₀ : E → E →L[ℝ] E →L[ℝ] ℝ` of symmetric nondegenerate
-bilinear forms on the chart target. This file identifies the Christoffel map of a Levi-Civita
-connection of `g`, read in the canonical tangent-bundle trivialization at `x₀`, with the
-Christoffel symbols of the second kind `christoffelSecondKind` of the chart metric. In particular
-the scalar Christoffel symbols of the connection are given on the chart domain by the classical
-index formula
+Let `g` be a symmetric nondegenerate metric of class `C¹` or better (`1 ≤ k`), of any signature.
+In the chart at `x₀`, it gives a field `chartMetric g x₀ : E → E →L[ℝ] E →L[ℝ] ℝ` of symmetric
+nondegenerate bilinear forms on the chart target. The Christoffel map of a Levi-Civita connection
+of `g`, read in the canonical tangent-bundle trivialization at `x₀`, agrees at interior chart
+points with the Christoffel symbols of the second kind `christoffelSecondKind` of the chart metric.
+The scalar index formulas give the classical formula
 
 `Γᵏᵢⱼ = (1/2) Σ_l g^(kl) (∂ᵢ g_jl + ∂ⱼ g_il - ∂_l g_ij)`.
 
 The index formula using derivatives within the chart target holds throughout the chart domain,
 including boundary and corner points. At interior chart points it also holds with unrestricted
-Fréchet derivatives, giving the comparison with `christoffelSecondKind`. Its metric input is
-the coordinate form `Dg(u)(v, w) = g(Γ(u, v), w) + g(v, Γ(u, w))` of metric compatibility, valid
-for every compatible connection. No extension of the chart metric to an open model domain is
-assumed in the within-derivative formula.
+Fréchet derivatives. With `1 ≤ k`, the coordinate form
+`Dg(u)(v, w) = g(Γ(u, v), w) + g(v, Γ(u, w))` of metric compatibility holds for every compatible
+connection. The within-derivative formula assumes no extension of the chart metric to an open
+model domain.
 
 ## Main definitions and results
 
@@ -65,15 +65,18 @@ namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  (g : ContMDiffNondegenerateMetric (I := I) (M := M)) {x₀ y : M}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {x₀ y : M}
 
 /-! ### Metric compatibility in coordinates -/
 
 section Coordinates
 
-variable [FiniteDimensional ℝ E] {g} {ι : Type*} [Fintype ι] (b : Basis ι ℝ E)
+variable [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] (b : Basis ι ℝ E)
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+
+section FiniteRegularity
+
+variable {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
 
 /-- **Metric compatibility in coordinates.** Let `∇` be compatible with the nondegenerate metric
 `g`, and let `y` be any point of the chart domain at `x₀`, including a boundary or corner point.
@@ -83,7 +86,7 @@ direction `u`, the derivative within the chart target is
 `DG(u)(v, w) = G(Γ(u, v), w) + G(v, Γ(u, w))`.
 -/
 theorem IsMetricCompatible.fderivWithin_chartMetric_apply (h : g.IsMetricCompatible cov)
-    (hy : y ∈ (extChartAt I x₀).source)
+    (hk : 1 ≤ k) (hy : y ∈ (extChartAt I x₀).source)
     (u v w : E) :
     fderivWithin ℝ (g.chartMetric x₀) (extChartAt I x₀).target (extChartAt I x₀ y) u v w =
       g.chartMetric x₀ (extChartAt I x₀ y)
@@ -95,7 +98,7 @@ theorem IsMetricCompatible.fderivWithin_chartMetric_apply (h : g.IsMetricCompati
   set e := trivializationAt E (TangentSpace I) x₀
   have hbase : y ∈ e.baseSet := by simpa [e] using hy
   have hcov := cov.isCovariantDerivativeOn (s := e.baseSet)
-  have hd := ((g.contDiffOn_chartMetric x₀) _ ((extChartAt I x₀).map_source hy))
+  have hd := (g.contDiffOn_chartMetric_of_le hk x₀ _ ((extChartAt I x₀).map_source hy))
     |>.differentiableWithinAt (by simp)
   have hV (v : E) : MDiffAt (T% (fun y' ↦ e.symm y' v)) y :=
     ((contMDiffOn_symm_baseSet (n := 1) v).mdifferentiableOn one_ne_zero).mdifferentiableAt
@@ -145,7 +148,8 @@ Christoffel map of `∇` in the trivialization at `x₀`, applied to the field v
 direction `u`, the derivative of the chart metric is `DG(u)(v, w) = G(Γ(u, v), w) + G(v, Γ(u, w))`.
 -/
 theorem IsMetricCompatible.fderiv_chartMetric_apply (h : g.IsMetricCompatible cov)
-    (hy : y ∈ (extChartAt I x₀).source) (hint : extChartAt I x₀ y ∈ interior (range I))
+    (hk : 1 ≤ k) (hy : y ∈ (extChartAt I x₀).source)
+    (hint : extChartAt I x₀ y ∈ interior (range I))
     (u v w : E) :
     fderiv ℝ (g.chartMetric x₀) (extChartAt I x₀ y) u v w =
       g.chartMetric x₀ (extChartAt I x₀ y)
@@ -154,11 +158,10 @@ theorem IsMetricCompatible.fderiv_chartMetric_apply (h : g.IsMetricCompatible co
         g.chartMetric x₀ (extChartAt I x₀ y) v
           (christoffelMap b (cov.isCovariantDerivativeOn
             (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) y w u) := by
-  have htarget : (extChartAt I x₀).target ∈ 𝓝 (extChartAt I x₀ y) := by
-    rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)]
-    exact extChartAt_target_mem_nhdsWithin' hy
+  have htarget := TauCeti.extChartAt_target_mem_nhds_of_mem_interior
+    ((extChartAt I x₀).map_source hy) hint
   simpa only [fderivWithin_of_mem_nhds (f := g.chartMetric x₀) htarget] using
-    h.fderivWithin_chartMetric_apply b hy u v w
+    h.fderivWithin_chartMetric_apply b hk hy u v w
 
 /-! ### The Christoffel symbols of a Levi-Civita connection -/
 
@@ -169,7 +172,7 @@ trivialization at `x₀`, applied to the field value `v` and the direction `u`, 
 symbol of the second kind `christoffelSecondKind` of the chart metric at the chart image of `y`,
 applied to `u` and `v`. -/
 theorem IsLeviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind
-    (h : g.IsLeviCivitaConnection cov) (hy : y ∈ (extChartAt I x₀).source)
+    (h : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hy : y ∈ (extChartAt I x₀).source)
     (hint : extChartAt I x₀ y ∈ interior (range I)) (v u : E) :
     christoffelMap b (cov.isCovariantDerivativeOn
         (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) y v u =
@@ -187,7 +190,7 @@ theorem IsLeviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind
     (fun u v ↦ by simp only [ContinuousLinearMap.flip_apply, christoffelMap_comm ht b x₀ hy])
     (fun u v w ↦ by
       simpa only [ContinuousLinearMap.flip_apply] using
-        h.isMetricCompatible.fderiv_chartMetric_apply b hy hint u v w)
+        h.isMetricCompatible.fderiv_chartMetric_apply b hk hy hint u v w)
   rw [← hA, ContinuousLinearMap.flip_apply]
 
 /-- On the target of a chart of a boundaryless manifold, the Christoffel map of a
@@ -195,9 +198,9 @@ Levi-Civita connection is the flipped second-kind Christoffel map of its chart m
 The flip exchanges the conventional direction-first order with the connection API's
 section-first order. -/
 theorem IsLeviCivitaConnection.christoffelMap_extChartAt_symm_eq
-    {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
     {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-    [I.Boundaryless] (hcov : g.IsLeviCivitaConnection cov) (x₀ : M) {z : E}
+    [I.Boundaryless] (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (x₀ : M) {z : E}
     (hz : z ∈ (extChartAt I x₀).target) {ι : Type*} [Fintype ι] (b : Basis ι ℝ E) :
     christoffelMap b (cov.isCovariantDerivativeOn
       (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) ((extChartAt I x₀).symm z) =
@@ -206,7 +209,7 @@ theorem IsLeviCivitaConnection.christoffelMap_extChartAt_symm_eq
   have hsrc := e.map_target hz
   have hint : e (e.symm z) ∈ interior (range I) := by simp [I.range_eq_univ]
   ext v u
-  have h := hcov.christoffelMap_apply_eq_christoffelSecondKind b hsrc hint v u
+  have h := hcov.christoffelMap_apply_eq_christoffelSecondKind b hk hsrc hint v u
   -- The comparison theorem writes out the chart in the Christoffel argument.
   have he : extChartAt I x₀ (e.symm z) = z := e.right_inv hz
   rw [he] at h
@@ -216,8 +219,8 @@ theorem IsLeviCivitaConnection.christoffelMap_extChartAt_symm_eq
 Fréchet derivatives within the chart target, so the formula includes boundary and corner points
 and requires no extension of the metric to an open subset of the model space. -/
 theorem IsLeviCivitaConnection.christoffelSymbol_eq_fderivWithin [DecidableEq ι]
-    (h : g.IsLeviCivitaConnection cov) (hy : y ∈ (extChartAt I x₀).source)
-    (i j k : ι) :
+    (h : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k)
+    (hy : y ∈ (extChartAt I x₀).source) (i j k : ι) :
     christoffelSymbol I b (trivializationAt E (TangentSpace I) x₀) cov i j k y =
       2⁻¹ * ∑ l, (LinearMap.toMatrix₂ b b
           (g.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm)⁻¹ k l *
@@ -240,7 +243,7 @@ theorem IsLeviCivitaConnection.christoffelSymbol_eq_fderivWithin [DecidableEq ι
     (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov).2 h.torsion
   have hA (u v : E) : A u v = A v u := christoffelMap_comm ht b x₀ hy u v
   have hcomp (u v w : E) : D u v w = G (A v u) w + G v (A w u) :=
-    h.isMetricCompatible.fderivWithin_chartMetric_apply b hy u v w
+    h.isMetricCompatible.fderivWithin_chartMetric_apply b hk hy u v w
   have hpair (u v w : E) : 2 * G (A v u) w = D u v w + D v u w - D w u v := by
     have h₁ := hcomp u v w
     have h₂ := hcomp v u w
@@ -269,7 +272,7 @@ Christoffel symbols of `∇` in the coordinate frame of `b` are
 chart metric in the basis `b`, `g^(kl)` its inverse, and `∂ᵢ` the derivative in the direction
 `b i`. -/
 theorem IsLeviCivitaConnection.christoffelSymbol_eq [DecidableEq ι]
-    (h : g.IsLeviCivitaConnection cov) (hy : y ∈ (extChartAt I x₀).source)
+    (h : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hy : y ∈ (extChartAt I x₀).source)
     (hint : extChartAt I x₀ y ∈ interior (range I)) (i j k : ι) :
     christoffelSymbol I b (trivializationAt E (TangentSpace I) x₀) cov i j k y =
       2⁻¹ * ∑ l, (LinearMap.toMatrix₂ b b
@@ -277,18 +280,17 @@ theorem IsLeviCivitaConnection.christoffelSymbol_eq [DecidableEq ι]
         (fderiv ℝ (g.chartMetric x₀) (extChartAt I x₀ y) (b i) (b j) (b l) +
           fderiv ℝ (g.chartMetric x₀) (extChartAt I x₀ y) (b j) (b i) (b l) -
           fderiv ℝ (g.chartMetric x₀) (extChartAt I x₀ y) (b l) (b i) (b j)) := by
-  have htarget : (extChartAt I x₀).target ∈ 𝓝 (extChartAt I x₀ y) := by
-    rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)]
-    exact extChartAt_target_mem_nhdsWithin' hy
+  have htarget := TauCeti.extChartAt_target_mem_nhds_of_mem_interior
+    ((extChartAt I x₀).map_source hy) hint
   simpa only [fderivWithin_of_mem_nhds (f := g.chartMetric x₀) htarget] using
-    h.christoffelSymbol_eq_fderivWithin b hy i j k
+    h.christoffelSymbol_eq_fderivWithin b hk hy i j k
 
 omit [Fintype ι] in
 /-- Near a point of the chart domain at `x₀` whose chart image is interior, the Christoffel
 symbols of a Levi-Civita connection of `g`, in the frame of `b`, are the coordinates of the
 Christoffel symbols of the second kind of the chart metric. -/
 theorem IsLeviCivitaConnection.christoffelSymbol_eventuallyEq [Finite ι]
-    (h : g.IsLeviCivitaConnection cov) (hy : y ∈ (extChartAt I x₀).source)
+    (h : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hy : y ∈ (extChartAt I x₀).source)
     (hint : extChartAt I x₀ y ∈ interior (range I)) (i j k : ι) :
     christoffelSymbol I b (trivializationAt E (TangentSpace I) x₀) cov i j k =ᶠ[𝓝 y]
       fun y' ↦ b.repr
@@ -298,8 +300,11 @@ theorem IsLeviCivitaConnection.christoffelSymbol_eventuallyEq [Finite ι]
     with y' hy' hint'
   have := Fintype.ofFinite ι
   rw [← coord_christoffelMap_apply_basis b (cov.isCovariantDerivativeOn (s := _))
-    (by simpa using hy') i j k, h.christoffelMap_apply_eq_christoffelSecondKind b hy' hint',
+    (by simpa using hy') i j k,
+    h.christoffelMap_apply_eq_christoffelSecondKind b hk hy' hint',
     Basis.coord_apply]
+
+end FiniteRegularity
 
 end Coordinates
 

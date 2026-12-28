@@ -38,9 +38,13 @@ does not change the total complex in these degrees.
 
 ## Main definitions and results
 
+* `HomologicalComplex₂.isSplitMono_total_map_f`: a morphism split mono on one antidiagonal
+  induces a split monomorphism of total complexes in that degree.
 * `HomologicalComplex₂.isIso_total_map_f`: a morphism of double complexes which is an
   isomorphism on every term of an antidiagonal induces an isomorphism of total complexes in that
   degree.
+* `HomologicalComplex₂.XIsoOfEq_hom_ιTotal`: transporting the second index of a summand of the
+  total complex along an equality does not change its inclusion.
 * `HomologicalComplex₂.totalShortComplex`, `HomologicalComplex₂.totalShortComplexSplitting`: the
   short complex of total complexes of a short complex of double complexes, split in each degree
   when the latter is split in each bidegree.
@@ -61,6 +65,10 @@ does not change the total complex in these degrees.
   has finitely many nonzero terms, for instance when only finitely many columns are nonzero.
 * `HomologicalComplex₂.finite_antidiagonals_flip`: the antidiagonals of the flip of a double
   complex are finite when those of the double complex are.
+* `HomologicalComplex₂.finite_antidiagonals_of_isZero_X`: the antidiagonals are finite when only
+  finitely many columns are nonzero.
+* `HomologicalComplex₂.isZero_total_X_of_lt`: the total complex vanishes in low degrees when the
+  columns vanish to the left and every column vanishes in low degrees.
 * `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`: the acyclic assembly lemma.
 
 ## References
@@ -82,6 +90,30 @@ section Preadditive
 variable {C : Type*} [Category* C] [Preadditive C] {I₁ I₂ I₁₂ : Type*}
   {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (c₁₂ : ComplexShape I₁₂)
   [TotalComplexShape c₁ c₂ c₁₂] [DecidableEq I₁₂]
+
+/-- Transporting the second index of a summand of the total complex along an equality does not
+change the inclusion of that summand. This is Mathlib's `HomologicalComplex₂.XXIsoOfEq_hom_ιTotal`
+for the isomorphism `HomologicalComplex.XIsoOfEq` of the column, the form produced by the
+naturality of the vertical differentials. -/
+@[reassoc (attr := simp)]
+lemma XIsoOfEq_hom_ιTotal (K : HomologicalComplex₂ C c₁ c₂) [K.HasTotal c₁₂] (i₁ : I₁)
+    {i₂ i₂' : I₂} (h : i₂ = i₂') (i₁₂ : I₁₂) (h' : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂') = i₁₂) :
+    ((K.X i₁).XIsoOfEq h).hom ≫ K.ιTotal c₁₂ i₁ i₂' i₁₂ h' =
+      K.ιTotal c₁₂ i₁ i₂ i₁₂ (by rw [h, h']) :=
+  K.XXIsoOfEq_hom_ιTotal c₁₂ rfl h i₁₂ h'
+
+/-- If the components of a morphism of double complexes are split monomorphisms on the
+antidiagonal `n`, its map of total complexes is a split monomorphism in degree `n`. -/
+lemma isSplitMono_total_map_f {K L : HomologicalComplex₂ C c₁ c₂} [K.HasTotal c₁₂] [L.HasTotal c₁₂]
+    (φ : K ⟶ L) (n : I₁₂)
+    (h : ∀ i₁ i₂, ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n → IsSplitMono ((φ.f i₁).f i₂)) :
+    IsSplitMono ((total.map φ c₁₂).f n) := by
+  refine IsSplitMono.mk' ⟨L.totalDesc fun i₁ i₂ h' ↦
+    have := h i₁ i₂ h'
+    retraction ((φ.f i₁).f i₂) ≫ K.ιTotal c₁₂ i₁ i₂ n h', ?_⟩
+  refine total.hom_ext _ fun i₁ i₂ h' ↦ ?_
+  have := h i₁ i₂ h'
+  simp [ιTotal_map_assoc]
 
 /-- A morphism of double complexes which is an isomorphism on every term `(i₁, i₂)` of the
 antidiagonal `n` induces an isomorphism of total complexes in degree `n`. -/
@@ -208,15 +240,37 @@ lemma finite_antidiagonals_flip [HasZeroMorphisms C]
     {q : ℤ | ¬ IsZero ((K.flip.X q).X (n - q))}.Finite :=
   ((hK n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩
 
+/-- A double complex indexed by `ℤ × ℤ` whose columns vanish outside `[a, b]` has finitely many
+nonzero terms on each antidiagonal. -/
+lemma finite_antidiagonals_of_isZero_X [HasZeroMorphisms C]
+    (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
+    (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) (n : ℤ) :
+    {p : ℤ | ¬ IsZero ((L.X p).X (n - p))}.Finite :=
+  (Set.finite_Icc a b).subset fun p hp ↦ by
+    by_contra h
+    simp only [Set.mem_Icc, not_and_or, not_le] at h
+    exact hp ((HomologicalComplex.eval C _ (n - p)).map_isZero (hL p h))
+
 /-- The total complex of a double complex indexed by `ℤ × ℤ` exists in a category with finite
 coproducts when its columns vanish outside `[a, b]`. -/
 lemma hasTotal_of_isZero_X [Preadditive C] [HasFiniteCoproducts C]
     (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
     (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) : L.HasTotal (ComplexShape.up ℤ) :=
-  hasTotal_of_finite_setOf_not_isZero_X _ L ((Set.finite_Icc a b).subset fun p hp ↦ by
-      by_contra h
-      exact hp (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
-    fun _ _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h
+  hasTotal_of_finite_antidiagonals L (finite_antidiagonals_of_isZero_X L a b hL)
+
+/-- The total complex of a double complex indexed by `ℤ × ℤ` vanishes in the degrees below
+`a + m` when its columns vanish below `a` and every column vanishes below degree `m`: every term
+on such an antidiagonal lies in a column below `a` or in a degree below `m`. -/
+lemma isZero_total_X_of_lt [Preadditive C]
+    (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
+    [L.HasTotal (ComplexShape.up ℤ)] (a m : ℤ) (hL : ∀ p, p < a → IsZero (L.X p))
+    (hL' : ∀ p q, q < m → IsZero ((L.X p).X q)) (n : ℤ) (hn : n < a + m) :
+    IsZero ((L.total (ComplexShape.up ℤ)).X n) :=
+  (IsZero.iff_id_eq_zero _).2 <| total.hom_ext _ fun p q h ↦ IsZero.eq_of_src (by
+    simp only [ComplexShape.π_def] at h
+    by_cases hp : p < a
+    · exact (HomologicalComplex.eval C _ q).map_isZero (hL p hp)
+    · exact hL' p q (by omega)) _ _
 
 variable [Preadditive C] (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
   [L.HasTotal (ComplexShape.up ℤ)] (c : ℤ) (hL : ∀ p, p ≠ c → IsZero (L.X p))

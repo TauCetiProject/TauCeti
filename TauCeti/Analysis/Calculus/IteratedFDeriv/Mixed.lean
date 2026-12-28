@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
-import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.GroupTheory.Perm.Fin
 
@@ -338,7 +338,8 @@ theorem norm_iteratedFDeriv_le_sum_choose_mul_norm_mixedIteratedFDeriv {n : ℕ}
           fun i ↦ V.starProjection (m i))‖ ≤ ‖V.mixedIteratedFDeriv n #S f x‖ * ∏ i, ‖m i‖ := by
     -- A permutation of the slots carrying the first `#S` slots onto `S`.
     obtain ⟨σ, hσ⟩ := Fin.exists_perm_mem_iff_val_lt_card S
-    rw [← hf.iteratedFDeriv_comp_perm_of_le (by simp) _ σ, ← Equiv.prod_comp σ fun i ↦ ‖m i‖]
+    rw [← hf.iteratedFDeriv_comp_perm_of_minSmoothness_le (by simp) _ σ,
+      ← Equiv.prod_comp σ fun i ↦ ‖m i‖]
     have hperm : (S.piecewise (fun i ↦ Vᗮ.starProjection (m i))
         fun i ↦ V.starProjection (m i)) ∘ σ = fun i : Fin n ↦
           if (i : ℕ) < #S then Vᗮ.starProjection (m (σ i)) else V.starProjection (m (σ i)) := by
@@ -411,7 +412,8 @@ theorem mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal {n a : ℕ} (ha : a �
   have hsymm : iteratedFDeriv ℝ (n + 1) f x (Fin.snoc w e) =
       iteratedFDeriv ℝ (n + 1) f x (p.insertNth e w) := by
     rw [← Fin.insertNth_last', ← Fin.cons_comp_cycleRange, ← Fin.cons_comp_cycleRange,
-      hf.iteratedFDeriv_comp_perm_of_le (by simp), hf.iteratedFDeriv_comp_perm_of_le (by simp)]
+      hf.iteratedFDeriv_comp_perm_of_minSmoothness_le (by simp),
+      hf.iteratedFDeriv_comp_perm_of_minSmoothness_le (by simp)]
   rw [mixedIteratedFDeriv_apply, hf.iteratedFDeriv_fderiv_apply_eq_iteratedFDeriv_snoc, hsymm,
     mixedIteratedFDeriv_apply]
   congr 1

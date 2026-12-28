@@ -238,7 +238,7 @@ open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart contDiff_realCha
   det_fderiv_realChart_nonneg)
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ}
 
 omit [Fintype ι] in
@@ -405,7 +405,8 @@ private theorem integrableOn_hamiltonianCurvature_puncturedSpherePerturbation_in
     (fun w (hw : 1 / 2 < w.1) ↦
       equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) (by linarith))
     (fun _ (hw : 1 / 2 < _) ↦
-      perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout i (by linarith))
+      perturbationPullback_realChart_puncturedSpherePerturbation (hH i) (ha i) hsep hout
+        (by linarith))
     (smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)) (hHs i)
     ((mapsTo_realChart_add_mul_cylindricalEndLift hsep hout i).mono_left
       (prod_mono subset_rfl (subset_univ _)))
@@ -548,7 +549,7 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePertu
       equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
         (by linarith [hw.1]))
     (fun _ hw ↦
-      perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout i
+      perturbationPullback_realChart_puncturedSpherePerturbation (hH i) (ha i) hsep hout
         (by linarith [hw.1]))
     (smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)) (hHs i) hR
     (fun z hz ↦ ⟨by linarith [hz.1.1],

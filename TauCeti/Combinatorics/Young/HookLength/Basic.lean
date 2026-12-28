@@ -37,6 +37,9 @@ for such a junk value carry the hypothesis `c ∈ μ` explicitly.
 
 * `YoungDiagram.card_hook`: the hook of a cell has `hookLength` many elements.
 * `YoungDiagram.hookLength_transpose`: transposition preserves hook lengths.
+* `YoungDiagram.hookLength_dropRows`: deleting initial rows preserves the remaining hooks.
+* `YoungDiagram.prod_hookLength_eq_mul_prod_hookLength_dropRows`: split the hook product
+  at any row.
 * `YoungDiagram.hookLength_eq_one_iff`: a cell has hook length `1` exactly when neither the
   cell to its right nor the cell below it lies in the diagram; for a cell of the diagram this says
   that it is a corner, which is `YoungDiagram.isCorner_iff_hookLength_eq_one`.
@@ -269,7 +272,27 @@ theorem hookLength_transpose : hookLength μ.transpose c = hookLength μ c.swap 
 product of all hook lengths is a transposition invariant. -/
 theorem prod_hookLength_transpose :
     ∏ c ∈ μ.transpose.cells, hookLength μ.transpose c = ∏ c ∈ μ.cells, hookLength μ c := by
-  exact Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
+  simp
+
+/-! ### Deleting initial rows -/
+
+/-- Deleting the first `q` rows leaves the hook lengths below them unchanged. -/
+@[simp]
+theorem hookLength_dropRows (μ : YoungDiagram) (q i j : ℕ) :
+    (μ.dropRows q).hookLength (i, j) = μ.hookLength (q + i, j) := by
+  simp only [hookLength_def, armLength_def, legLength_def, rowLen_dropRows, colLen_dropRows,
+    Nat.sub_sub]
+
+/-- Split the hook product into the products along the first `q` rows and the hook product
+of the remaining diagram. -/
+theorem prod_hookLength_eq_mul_prod_hookLength_dropRows (μ : YoungDiagram) (q : ℕ) :
+    ∏ c ∈ μ.cells, μ.hookLength c =
+      (∏ i ∈ Finset.range q, ∏ j ∈ Finset.range (μ.rowLen i), μ.hookLength (i, j)) *
+        ∏ c ∈ (μ.dropRows q).cells, (μ.dropRows q).hookLength c := by
+  have h : μ.colLen 0 ≤ q + μ.colLen 0 := Nat.le_add_left _ _
+  rw [μ.prod_cells_eq_prod_range h, (μ.dropRows q).prod_cells_eq_prod_range (colLen_dropRows_le h),
+    Finset.prod_range_add]
+  simp only [rowLen_dropRows, hookLength_dropRows]
 
 /-! ### Monotonicity along rows and columns -/
 

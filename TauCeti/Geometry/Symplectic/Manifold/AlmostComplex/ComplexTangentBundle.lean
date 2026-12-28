@@ -146,17 +146,17 @@ theorem totalSpaceHomeomorph_mk_complexFrame (J : ContMDiffAlmostComplexStructur
   rw [Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply, complexFrame_apply,
     ContinuousLinearEquiv.apply_symm_apply]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
 /-- Complex frames take the same value in the total space of `(TM, J)` wherever the real frames
 they come from take the same value in the tangent bundle. -/
 theorem mk_complexFrame_eq_mk_complexFrame (J : ContMDiffAlmostComplexStructure I n M)
-    [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)] {b b' : M}
-    {χ : G ≃L[ℝ] TangentSpace I b} {χ' : G ≃L[ℝ] TangentSpace I b'}
+    {b b' : M} {χ : G ≃L[ℝ] TangentSpace I b} {χ' : G ≃L[ℝ] TangentSpace I b'}
     (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (hχ' : ∀ v, χ' (Complex.I • v) = J b' (χ' v))
     {v v' : G} (h : (⟨b, χ v⟩ : TangentBundle I M) = ⟨b', χ' v'⟩) :
     TotalSpace.mk' G b (J.complexFrame χ hχ v) =
       TotalSpace.mk' G b' (J.complexFrame χ' hχ' v') := by
-  refine (J.toContinuousComplexStructure.totalSpaceHomeomorph G).injective ?_
-  rw [totalSpaceHomeomorph_mk_complexFrame, totalSpaceHomeomorph_mk_complexFrame, h]
+  obtain rfl : b = b' := congrArg TotalSpace.proj h
+  rw [complexFrame_apply, complexFrame_apply, TotalSpace.mk_inj.1 h]
 
 /-- A family of complex frames along a map `f` is continuous into the total space of `(TM, J)`
 when the real frames it comes from are continuous into the tangent bundle. -/
@@ -281,6 +281,17 @@ theorem toContMDiff_toContinuousComplexStructure_apply (J : SmoothAlmostComplexS
   ContinuousLinearMap.ext fun v ↦
     (ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x v).trans
       (toContMDiff_apply J n x v)
+
+omit [FiniteDimensional ℝ E] in
+/-- A real frame of `T_b M` complex linear for a smooth almost complex structure `J`, read as a
+frame of `T_b' M` at a point `b'` equal to `b`, is complex linear for `J` there. This is
+`TauCeti.ContMDiffAlmostComplexStructure.apply_I_smul_of_eq` for a smooth structure, and relies in
+the same way on both tangent spaces being definitionally the model space `E`. -/
+theorem apply_I_smul_of_eq (J : SmoothAlmostComplexStructure I M) {b b' : M} (hb : b' = b)
+    {χ : G ≃L[ℝ] TangentSpace I b} (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (v : G) :
+    (χ : G ≃L[ℝ] TangentSpace I b') (Complex.I • v) = J b' (χ v) := by
+  subst hb
+  exact hχ v
 
 /-- **The change between complex frames.** Two continuous frames of the tangent bundle along a map
 `f`, with a complex model `G` and both complex linear for an almost complex structure `J`, differ by

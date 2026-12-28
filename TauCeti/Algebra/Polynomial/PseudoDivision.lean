@@ -33,6 +33,8 @@ constant `f` by `0` is `f`.
 * `Polynomial.pseudoDivModAux f g k`: the state of the loop after `k` steps.
 * `Polynomial.pseudoQuo f g`, `Polynomial.pseudoRem f g`: the pseudo-quotient and the
   pseudo-remainder, the state after `δ` steps.
+* `Polynomial.pseudoRemSeq f g`: the pseudo-remainder sequence `p₀ = f`, `p₁ = g`,
+  `pᵢ₊₂ = pseudoRem pᵢ pᵢ₊₁`.
 
 ## Main results
 
@@ -42,7 +44,8 @@ constant `f` by `0` is `f`.
 * `Polynomial.eq_pseudoQuo_of_eq`: uniqueness of `q` and `r` when `lc(g)` is not a zero divisor.
 * `Polynomial.dvd_pseudoRem`: a common divisor of `f` and `g` divides the pseudo-remainder.
 * `Polynomial.map_pseudoQuo_pseudoRem`: base change along a ring homomorphism that preserves the
-  degrees of `f` and of `g`.
+  degrees of `f` and of `g`, and `Polynomial.map_pseudoRemSeq`: base change of the
+  pseudo-remainder sequence along an injective ring homomorphism.
 * `Polynomial.pseudoQuo_eq_divByMonic`, `Polynomial.pseudoRem_eq_modByMonic`: for a monic `g`,
   pseudo-division is division with remainder by `g`.
 * `Polynomial.pseudoQuo_eq_C_mul_div`, `Polynomial.pseudoRem_eq_C_mul_mod`: over a field, the
@@ -59,7 +62,8 @@ constant `f` by `0` is `f`.
 The definitions and the results of pseudo-division over a commutative ring are adapted from
 B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
 `POLY/Division/PseudoDivision.lean`; the generalization of the identity to every ring, the base
-change and the comparison with division with remainder are new, written with AI assistance (Claude).
+change, the comparison with division with remainder and the pseudo-remainder sequence are new,
+written with AI assistance (Claude).
 -/
 
 public section
@@ -200,6 +204,44 @@ theorem map_pseudoQuo_pseudoRem {S : Type*} [Ring S] (φ : R →+* S) {f g : R[X
   rw [pseudoQuo_def, pseudoRem_def, pseudoQuo_def, pseudoRem_def, hf, hg,
     ← map_pseudoDivModAux φ hf hg]
   simp only [Prod.map_fst, Prod.map_snd, and_self]
+
+/-! ### The pseudo-remainder sequence -/
+
+/-- The pseudo-remainder sequence of `f` and `g`: `p₀ = f`, `p₁ = g`, and `pᵢ₊₂` is the
+pseudo-remainder of `pᵢ` by `pᵢ₊₁`. Since the pseudo-remainder by `0` is `0`
+(`Polynomial.pseudoRem_zero_right`), a zero entry `pᵢ₊₁ = 0` is followed by `pᵢ₊₂ = 0`. -/
+noncomputable def pseudoRemSeq (f g : R[X]) : ℕ → R[X]
+  | 0 => f
+  | 1 => g
+  | i + 2 => pseudoRem (pseudoRemSeq f g i) (pseudoRemSeq f g (i + 1))
+
+/-- `p₀ = f`. -/
+@[simp]
+theorem pseudoRemSeq_zero (f g : R[X]) : pseudoRemSeq f g 0 = f := by
+  rw [pseudoRemSeq]
+
+/-- `p₁ = g`. -/
+@[simp]
+theorem pseudoRemSeq_one (f g : R[X]) : pseudoRemSeq f g 1 = g := by
+  rw [pseudoRemSeq]
+
+/-- The recursion `pᵢ₊₂ = pseudoRem pᵢ pᵢ₊₁`. -/
+theorem pseudoRemSeq_add_two (f g : R[X]) (i : ℕ) :
+    pseudoRemSeq f g (i + 2) = pseudoRem (pseudoRemSeq f g i) (pseudoRemSeq f g (i + 1)) := by
+  rw [pseudoRemSeq]
+
+/-- **Base change of the pseudo-remainder sequence.** An injective ring homomorphism maps the
+pseudo-remainder sequence of `f` and `g` to that of the images of `f` and `g`, since it preserves
+the degree of every polynomial (`Polynomial.map_pseudoQuo_pseudoRem`). -/
+theorem map_pseudoRemSeq {S : Type*} [Ring S] (φ : R →+* S) (hφ : Function.Injective φ)
+    (f g : R[X]) : ∀ i, (pseudoRemSeq f g i).map φ = pseudoRemSeq (f.map φ) (g.map φ) i
+  | 0 => by rw [pseudoRemSeq_zero, pseudoRemSeq_zero]
+  | 1 => by rw [pseudoRemSeq_one, pseudoRemSeq_one]
+  | i + 2 => by
+    rw [pseudoRemSeq_add_two, pseudoRemSeq_add_two, ← map_pseudoRemSeq φ hφ f g i,
+      ← map_pseudoRemSeq φ hφ f g (i + 1)]
+    exact (map_pseudoQuo_pseudoRem φ (natDegree_map_eq_of_injective hφ _)
+      (natDegree_map_eq_of_injective hφ _)).2
 
 end Ring
 

@@ -104,6 +104,8 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`: nondegeneracy.
 * `TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`: with nonzero roots, a separating
   invariant form stays separating on `t`.
+* `TauCeti.IsRootPlaneDecomposition.separatingLeft_restrict`: so its restriction to `t` is
+  separating.
 * `TauCeti.IsRootPlaneDecomposition.isCompl_iSup`: with nonzero roots and an invariant form,
   `L = t ⊕ ⨆ i, E_i`.
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
@@ -113,11 +115,15 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
   form of a torus point is nondegenerate on the planes of the roots not vanishing at it.
 * `TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`: the image of `ad p` is the sum of the
   planes of the roots not vanishing at `p`.
+* `TauCeti.IsRootPlaneDecomposition.range_ad_le_biSup`: the image of `ad p` lies in the sum of
+  the planes of the roots not vanishing at `p`.
 * `TauCeti.IsRootPlaneDecomposition.lie_eq_zero_iff_mem_dualAnnihilator_iSup`,
   `TauCeti.IsRootPlaneDecomposition.lie_lie_dual_eq_zero_iff`: a regular element fixes the
   covectors vanishing on the planes, and fixes no nonzero orbit direction there.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`: the covectors of `t` vanish
   on every sum of planes of nonzero roots.
+* `TauCeti.IsRootPlaneDecomposition.apply_eq_zero_of_mem_range_ad`: the covectors of `t` vanish
+  on the image of `ad p`, for `p ∈ t`.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator`,
   `TauCeti.IsRootPlaneDecomposition.exists_eq_of_mem_dualAnnihilator`,
   `TauCeti.IsRootPlaneDecomposition.mem_dualAnnihilator_iff`: with nonzero roots and a separating
@@ -370,6 +376,19 @@ theorem exists_mem_apply_ne_zero [NoZeroDivisors R] (hD : IsRootPlaneDecompositi
         (fun H' ↦ hD.lie_eq_zero H'.property hv) ⟨w, hw⟩
   exact hv0 (hsep v fun w ↦ LinearMap.mem_ker.1 (hle (hD.sup_eq_top ▸ Submodule.mem_top)))
 
+/-- **The restriction of a separating invariant form to `t` is separating.** In a root-plane
+decomposition with nonzero roots for a separating invariant form `B`, the form `B` restricted to
+`t` has trivial left radical. -/
+theorem separatingLeft_restrict [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) :
+    (B.restrict t).SeparatingLeft := by
+  intro v hv
+  rw [← Submodule.coe_eq_zero]
+  by_contra hv0
+  obtain ⟨H, hH, hne⟩ := hD.exists_mem_apply_ne_zero hB hsep hα v.property hv0
+  -- The restriction evaluates on the underlying vectors, so this says `B v H = 0`.
+  exact hne (hv ⟨H, hH⟩)
+
 /-- **The root planes are a complement of `t`.** In a root-plane decomposition with nonzero roots
 for an invariant form, `L = t ⊕ ⨆ i, E i`. A vector `x = Σ v_i` of `t` lying in the sum of the
 planes is orthogonal to every plane
@@ -506,6 +525,29 @@ theorem apply_mem_dualAnnihilator [NoZeroDivisors R] (hD : IsRootPlaneDecomposit
   simpa only [Set.mem_univ, iSup_true] using
     hD.apply_mem_dualAnnihilator_biSup hB (s := Set.univ) (fun i _ ↦ hα i) p
 
+/-- The image of `ad p`, for `p ∈ t`, lies in the sum of the planes of the roots not vanishing at
+`p`: the bracket with `p` kills `t` and acts on `E_i` by `α_i(p) J_i`. -/
+theorem range_ad_le_biSup (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
+    LinearMap.range (LieAlgebra.ad R L p) ≤ ⨆ i ∈ {i | α i p ≠ 0}, E i := by
+  rw [← Submodule.map_top, ← hD.sup_eq_top, Submodule.map_le_iff_le_comap]
+  refine sup_le (fun H hH ↦ ?_) (iSup_le fun i v hv ↦ ?_)
+  · rw [Submodule.mem_comap, LieAlgebra.ad_apply, hD.lie_eq_zero p.property hH]
+    exact Submodule.zero_mem _
+  rw [Submodule.mem_comap, LieAlgebra.ad_apply, (hD.isRootPlane i).lie_apply p ⟨v, hv⟩]
+  by_cases hi : α i p = 0
+  · rw [hi, zero_smul]
+    exact Submodule.zero_mem _
+  · exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi
+      (Submodule.smul_mem _ _ (J i ⟨v, hv⟩).property))
+
+/-- **The covectors of `t` vanish on the image of `ad p`.** In a root-plane decomposition, for an
+invariant form `B` and `p, q ∈ t`, the covector `B q` vanishes on `⁅p, L⁆`. -/
+theorem apply_eq_zero_of_mem_range_ad [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (p q : t) {ξ : L} (hξ : ξ ∈ LinearMap.range (LieAlgebra.ad R L p)) :
+    B q ξ = 0 :=
+  (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator_biSup hB
+    (s := {i | α i p ≠ 0}) (fun i hi h0 ↦ hi (by simp [h0])) q) ξ (hD.range_ad_le_biSup p hξ)
+
 end IsRootPlaneDecomposition
 
 /-! ### Covectors vanishing on the root planes -/
@@ -568,21 +610,11 @@ root-plane decomposition, `⁅p, L⁆ = ⨆ {E_i | α_i(p) ≠ 0}` for `p ∈ t`
 `t` and acts on `E_i` by `α_i(p) J_i`, and `J_i` is invertible. -/
 theorem range_ad_eq_biSup (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
     LinearMap.range (LieAlgebra.ad K L p) = ⨆ i ∈ {i | α i p ≠ 0}, E i := by
-  refine le_antisymm ?_ (iSup₂_le fun i hi v hv ↦ LinearMap.mem_range.2 ?_)
-  · rw [← Submodule.map_top, ← hD.sup_eq_top, Submodule.map_le_iff_le_comap]
-    refine sup_le (fun H hH ↦ ?_) (iSup_le fun i v hv ↦ ?_)
-    · rw [Submodule.mem_comap, LieAlgebra.ad_apply, hD.lie_eq_zero p.property hH]
-      exact Submodule.zero_mem _
-    rw [Submodule.mem_comap, LieAlgebra.ad_apply, (hD.isRootPlane i).lie_apply p ⟨v, hv⟩]
-    by_cases hi : α i p = 0
-    · rw [hi, zero_smul]
-      exact Submodule.zero_mem _
-    · exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi
-        (Submodule.smul_mem _ _ (J i ⟨v, hv⟩).property))
-  · -- `v = ⁅p, -α_i(p)⁻¹ J_i v⁆`, since `J_i² = -1`.
-    refine ⟨-(α i p)⁻¹ • (J i ⟨v, hv⟩ : L), ?_⟩
-    simp [lie_smul, (hD.isRootPlane i).lie_apply, (hD.isRootPlane i).apply_apply, smul_smul,
-      inv_mul_cancel₀ hi]
+  refine le_antisymm (hD.range_ad_le_biSup p) (iSup₂_le fun i hi v hv ↦ LinearMap.mem_range.2 ?_)
+  -- `v = ⁅p, -α_i(p)⁻¹ J_i v⁆`, since `J_i² = -1`.
+  refine ⟨-(α i p)⁻¹ • (J i ⟨v, hv⟩ : L), ?_⟩
+  simp [lie_smul, (hD.isRootPlane i).lie_apply, (hD.isRootPlane i).apply_apply, smul_smul,
+    inv_mul_cancel₀ hi]
 
 /-- A covector is fixed infinitesimally by `p` exactly when it vanishes on the planes moved
 by `p`. -/

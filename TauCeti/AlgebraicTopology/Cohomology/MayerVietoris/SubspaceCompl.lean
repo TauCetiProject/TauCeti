@@ -20,7 +20,8 @@ for some `v ∈ W'`, the pair `(X, q⁻¹(F ∖ {y ∈ W' | φ y ≤ 0}))` has v
 `Hⁿ(X, ∅) ≅ Hᵐ(X, q⁻¹(F ∖ W))`
 
 for `W` of codimension `c` and `m = n + c` (`TauCeti.subspaceComplPairSingularCohomologyIso`),
-naturally in maps over `F` (`TauCeti.subspaceComplPairSingularCohomologyIso_hom_naturality`).
+naturally in maps over `F` (`TauCeti.subspaceComplPairSingularCohomologyIso_hom_naturality`) and
+in the values (`TauCeti.subspaceComplPairSingularCohomologyIso_hom_coefficient_naturality`).
 
 This is the cohomological form of `TauCeti.subspaceComplPairSingularHomologyIso`, with the same
 proof. The computation removes one dimension at a time, along the extensions `W ⊆ W'` of
@@ -169,6 +170,21 @@ private lemma stepIso_hom_naturality (s : W.LineExtension) (n : ℕ) :
       hS hT n (n + 1) rfl,
     ← TopPair.singularCohomologyMap_comp_assoc, ← hunion, TopPair.singularCohomologyMap_comp_assoc]
 
+variable {M' : C} (g : M ⟶ M') (hqM' : ∀ (W : Submodule ℝ F) (φ : F →ₗ[ℝ] ℝ) (v : F), v ∈ W →
+  φ v = 1 → ∀ n,
+    IsZero ((TopPair.ofSubset (q ⁻¹' {y | y ∈ W ∧ φ y ≤ 0}ᶜ)).singularCohomology R k M' n)) in
+private lemma stepIso_hom_coefficient_naturality (s : W.LineExtension) (n : ℕ) :
+    (stepIso R k M q hq s n).hom ≫ HomologicalComplex.homologyMap
+        (((subspaceComplPair q ∅ W).singularChainComplex R).linearYonedaObjMap k g) (n + 1) =
+      HomologicalComplex.homologyMap
+          (((subspaceComplPair q ∅ s.W').singularChainComplex R).linearYonedaObjMap k g) n ≫
+        (stepIso R k M' q hqM' s n).hom := by
+  rw [stepIso_hom, stepIso_hom, Category.assoc, Category.assoc,
+    TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap,
+    TopCat.singularCohomologyComplMayerVietorisδ_coefficient_naturality_assoc R k g _ _ n (n + 1)
+      rfl,
+    TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc]
+
 end SubspaceComplPairCohomology
 
 open SubspaceComplPairCohomology
@@ -222,5 +238,35 @@ theorem subspaceComplPairSingularCohomologyIso_hom_naturality :
     -- The degree `n + (c + 1)` is `n + c + 1` by definition, so the step is applied by `trans`.
     refine (congrArg (_ ≫ ·) (stepIso_hom_naturality R k M hq hq' f hf _ (n + c))).trans ?_
     rw [← Category.assoc, subspaceComplPairSingularCohomologyIso_hom_naturality c, Category.assoc]
+
+variable {M' : C} (g : M ⟶ M') (hqM' : ∀ (W : Submodule ℝ F) (φ : F →ₗ[ℝ] ℝ) (v : F), v ∈ W →
+  φ v = 1 → ∀ n,
+    IsZero ((TopPair.ofSubset (q ⁻¹' {y | y ∈ W ∧ φ y ≤ 0}ᶜ)).singularCohomology R k M' n)) in
+/-- The isomorphism `Hⁿ(X, ∅) ≅ Hᵐ(X, q⁻¹(F ∖ W))`, for `m = n + c` with `c` the codimension of
+`W`, is natural in the values: a morphism `g : M ⟶ M'`, acting on cochains by postcomposition,
+commutes with the isomorphisms with values in `M` and in `M'`. -/
+@[reassoc]
+theorem subspaceComplPairSingularCohomologyIso_hom_coefficient_naturality :
+    ∀ (c : ℕ) (W : Submodule ℝ F) (hW : finrank ℝ W + c = finrank ℝ F) (n m : ℕ)
+      (h : n + c = m),
+      (subspaceComplPairSingularCohomologyIso R k M q hq c W hW n m h).hom ≫
+          HomologicalComplex.homologyMap
+            (((subspaceComplPair q ∅ W).singularChainComplex R).linearYonedaObjMap k g) m =
+        HomologicalComplex.homologyMap (((subspaceComplPair q ∅
+            (⊤ : Submodule ℝ F)).singularChainComplex R).linearYonedaObjMap k g) n ≫
+          (subspaceComplPairSingularCohomologyIso R k M' q hqM' c W hW n m h).hom
+  | 0, W, hW, n, _, rfl => by
+    rw [subspaceComplPairSingularCohomologyIso, subspaceComplPairSingularCohomologyIso,
+      TopPair.singularCohomologyMapIso_hom, TopPair.singularCohomologyMapIso_hom]
+    -- The degree `n + 0` of the left side is `n`.
+    exact TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap _ g n
+  | c + 1, W, hW, n, _, rfl => by
+    rw [subspaceComplPairSingularCohomologyIso, subspaceComplPairSingularCohomologyIso,
+      Iso.trans_hom, Iso.trans_hom, Category.assoc]
+    -- The degree `n + (c + 1)` is `n + c + 1` by definition, so the step is applied by `trans`.
+    refine (congrArg (_ ≫ ·)
+      (stepIso_hom_coefficient_naturality R k M hq g hqM' _ (n + c))).trans ?_
+    rw [← Category.assoc, subspaceComplPairSingularCohomologyIso_hom_coefficient_naturality c,
+      Category.assoc]
 
 end TauCeti

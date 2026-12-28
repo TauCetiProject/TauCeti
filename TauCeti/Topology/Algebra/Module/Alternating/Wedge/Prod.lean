@@ -79,14 +79,6 @@ theorem wedgeProd_const (φ : E [⋀^Fin k]→L[ℝ] ℝ) (m : ℕ) :
   | zero => ext v; exact (wedgeProd_zero_apply _ v).trans (wedgePow_zero_apply φ v).symm
   | succ m ih => rw [wedgeProd_succ, wedgePow_succ, ih]
 
-/-- Updating a family at `j.castSucc` and restricting it along `Fin.castSucc` updates the
-restriction at `j`. -/
-private theorem update_castSucc_comp_castSucc {m : ℕ} (α : Fin (m + 1) → E [⋀^Fin k]→L[ℝ] ℝ)
-    (j : Fin m) (z : E [⋀^Fin k]→L[ℝ] ℝ) :
-    (fun i : Fin m => Function.update α j.castSucc z i.castSucc) =
-      Function.update (fun i => α i.castSucc) j z :=
-  Function.update_comp_eq_of_injective α (Fin.castSucc_injective m) j z
-
 /-- The wedge product is additive in each factor. -/
 theorem wedgeProd_update_add {m : ℕ} (α : Fin m → E [⋀^Fin k]→L[ℝ] ℝ) (i : Fin m)
     (x y : E [⋀^Fin k]→L[ℝ] ℝ) :
@@ -100,7 +92,8 @@ theorem wedgeProd_update_add {m : ℕ} (α : Fin m → E [⋀^Fin k]→L[ℝ] �
       simp only [wedgeProd_succ, Function.update_self,
         Function.update_of_ne (Fin.castSucc_ne_last _), pairedWedge_add_right]
     | cast j =>
-      simp only [wedgeProd_succ, update_castSucc_comp_castSucc, ih,
+      simp only [wedgeProd_succ, ih,
+        Function.update_comp_eq_of_injective' _ (Fin.castSucc_injective _),
         Function.update_of_ne (Fin.castSucc_ne_last j).symm, pairedWedge_add_left]
 
 /-- The wedge product is homogeneous in each factor. -/
@@ -115,7 +108,8 @@ theorem wedgeProd_update_smul {m : ℕ} (α : Fin m → E [⋀^Fin k]→L[ℝ] �
       simp only [wedgeProd_succ, Function.update_self,
         Function.update_of_ne (Fin.castSucc_ne_last _), pairedWedge_smul_right]
     | cast j =>
-      simp only [wedgeProd_succ, update_castSucc_comp_castSucc, ih,
+      simp only [wedgeProd_succ, ih,
+        Function.update_comp_eq_of_injective' _ (Fin.castSucc_injective _),
         Function.update_of_ne (Fin.castSucc_ne_last j).symm, pairedWedge_smul_left]
 
 /-- The wedge product of a family of `m` real alternating forms of degree `k`, as a multilinear map

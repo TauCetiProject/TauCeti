@@ -837,6 +837,14 @@ theorem signedMorseFundamentalChain_apply (p : criticalPoints 𝓘(ℝ, E) f) :
     hX.signedMorseFundamentalChain 𝔬 oM hf R p = hX.fundamentalSign 𝔬 oM p := by
   rw [signedMorseFundamentalChain, Finsupp.ofSupportFinite_coe]
 
+/-- The signed fundamental chain vanishes at the critical points whose index, read in `ℤ`, is not
+the dimension. -/
+theorem signedMorseFundamentalChain_eq_zero_of_natCast_ne (x : criticalPoints 𝓘(ℝ, E) f)
+    (hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ≠ (finrank ℝ E : ℤ)) :
+    hX.signedMorseFundamentalChain 𝔬 oM hf R x = 0 := by
+  rw [signedMorseFundamentalChain_apply,
+    fundamentalSign_of_morseIndex_ne (fun h ↦ hx (congrArg _ h)), Int.cast_zero]
+
 /-- **Reversing the orientation of `M` negates the fundamental chain.** -/
 @[simp]
 theorem signedMorseFundamentalChain_neg :

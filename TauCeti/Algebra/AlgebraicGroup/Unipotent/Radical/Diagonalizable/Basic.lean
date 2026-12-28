@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
@@ -42,6 +44,10 @@ intersection theorems need no solvability, smoothness or connectedness of `G`; t
 assume `G` reduced (over the algebraically closed `k`, equivalently smooth), which identifies the
 kernel of `G → G ⧸ R_u(G)` with `R_u(G)`.
 
+The same holds for the unipotent radical of a closed subgroup `B` of `G`, as a closed subgroup of
+`G`. If `B` is itself diagonalizable then `R_u(B)` is trivial, and the Lie algebra of `R_u(B)` meets
+that of every diagonalizable closed subgroup trivially.
+
 ## Main declarations
 
 In the `TauCeti.FiniteTypeCommHopfAlgCat` namespace:
@@ -53,6 +59,13 @@ In the `TauCeti.FiniteTypeCommHopfAlgCat` namespace:
 * the `_of_groupLikeSpanned` and `_of_torus` forms of
   `kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augmentation`: for reduced
   `G`, a diagonalizable closed subgroup, or a torus, maps to `G ⧸ R_u(G)` with trivial kernel.
+
+In the `TauCeti.HopfIdeal` namespace:
+
+* `unipotentRadical_eq_augmentation_of_groupLikeSpanned`: a diagonalizable closed subgroup has
+  trivial unipotent radical.
+* `disjoint_lieSubalgebra_unipotentRadical`: the Lie algebras of the unipotent radical of a closed
+  subgroup and of a diagonalizable closed subgroup meet trivially.
 
 ## References
 
@@ -104,17 +117,10 @@ kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augmentation_
         (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G) ≫
           CommHopfAlgCat.mkQuotient G.obj I) =
       HopfIdeal.augmentation k (CommHopfAlgCat.quotient G.obj I) := by
-  -- The kernel of `O(G ⧸ R_u(G)) → O(G) → O(G) ⧸ I` is the image of `I_u` in `O(G) ⧸ I`.
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp,
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff,
     CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
       (isNormal_unipotentRadicalDefiningIdeal G)]
-  -- Both sides are images of Hopf ideals of `O(G)` containing `I`, so they agree exactly when their
-  -- pullbacks to `O(G)` do: these are `I_u ⊔ I` and the augmentation ideal.
-  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff (CommHopfAlgCat.mkQuotient G.obj I).hom
-      (CommHopfAlgCat.mkQuotient_surjective G.obj I),
-    HopfIdeal.comapOfSurjective_map, HopfIdeal.comapOfSurjective_augmentation, sup_comm]
-  have hsup := sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned G hI
-  simpa only [CommHopfAlgCat.hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom] using hsup
+  exact sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned G hI
 
 /-- **A torus of a reduced group maps to the quotient by the unipotent radical with trivial
 kernel**, over an algebraically closed field and scheme-theoretically: if the Hopf ideal `I` cuts
@@ -130,3 +136,33 @@ theorem kernelHopfIdeal_coinvariantsι_unipotentRadical_comp_mkQuotient_eq_augme
     G ((torusCommHopfAlgProperty.split k _ hI).groupLikeSpanned k _)
 
 end TauCeti.FiniteTypeCommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+open FiniteTypeCommHopfAlgCat
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {B J : HopfIdeal k G}
+
+/-- **A diagonalizable closed subgroup has trivial unipotent radical.** -/
+theorem unipotentRadical_eq_augmentation_of_groupLikeSpanned
+    (hB : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G B)) :
+    B.unipotentRadical = augmentation k G := by
+  rw [← sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hB
+    B.smoothUnipotent_unipotentRadical, sup_eq_right.mpr B.le_unipotentRadical]
+
+/-- The Lie algebras of the unipotent radical of a closed subgroup and of a diagonalizable closed
+subgroup meet trivially. -/
+theorem disjoint_lieSubalgebra_unipotentRadical (B : HopfIdeal k G)
+    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) :
+    Disjoint (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule
+      (J.lieSubalgebra (B := k)).toSubmodule := by
+  rw [Submodule.disjoint_def]
+  intro d hdN hdJ
+  have h := (mem_lieSubalgebra_sup_iff J B.unipotentRadical d).mpr ⟨hdJ, hdN⟩
+  rwa [sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hJ
+    B.smoothUnipotent_unipotentRadical, lieSubalgebra_augmentation, LieSubalgebra.mem_bot] at h
+
+end TauCeti.HopfIdeal

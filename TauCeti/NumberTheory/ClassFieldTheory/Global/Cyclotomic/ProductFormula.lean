@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.ArtinNorm
 import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ProductFormula
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -71,8 +72,6 @@ variable (p : ℕ) [Fact p.Prime]
 section Rat
 
 open Rat.HeightOneSpectrum
-
-local instance (ℓ : Nat.Primes) : Fact (ℓ : ℕ).Prime := ⟨ℓ.property⟩
 
 /-- The `p`-adic cyclotomic character of the local Artin symbol of `a ∈ ℚˣ` at the prime `ℓ`. -/
 private abbrev ratLocalFactor (ℓ : ℕ) [Fact ℓ.Prime] (a : ℚˣ) : ℤ_[p]ˣ :=

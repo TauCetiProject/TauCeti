@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Monomial
+import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -112,20 +113,11 @@ theorem fundamentalQuasisymmetric_eq_sum_prod_X (α : Composition n) :
       ∑ f with Monotone f ∧
           ∀ i k : Fin n, (k : ℕ) = i + 1 → k.castSucc ∈ α.boundaries → f i < f k,
         ∏ i, X (f i) := by
-  -- Group the words by their ascent compositions, which are exactly the compositions refining `α`.
+  -- The ascent compositions of these words are exactly the compositions refining `α`.
   rw [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric,
-    ← sum_fiberwise_of_maps_to (g := ascentComposition)
-      (t := univ.filter fun β : Composition n => α.boundaries ⊆ β.boundaries)
-      fun f hf => mem_filter.mpr ⟨mem_univ _,
-        boundaries_subset_boundaries_ascentComposition_iff.mpr (mem_filter.mp hf).2.2⟩]
-  refine sum_congr rfl fun β hβ => ?_
-  rw [monomialQuasisymmetric_eq_sum_prod_X, filter_filter]
-  refine sum_congr (filter_congr fun f _ => ?_) fun _ _ => rfl
-  constructor
-  · rintro ⟨hf, rfl⟩
-    exact ⟨⟨hf, boundaries_subset_boundaries_ascentComposition_iff.mp (mem_filter.mp hβ).2⟩, rfl⟩
-  · rintro ⟨⟨hf, -⟩, h⟩
-    exact ⟨hf, h⟩
+    sum_monomialQuasisymmetric_eq_sum_prod_X]
+  exact sum_congr (filter_congr fun f _ =>
+    and_congr_right fun _ => boundaries_subset_boundaries_ascentComposition_iff) fun _ _ => rfl
 
 open Classical in
 /-- **`F` indexed by a descent set**: for a set `D` of zero-indexed descent positions, the
@@ -252,15 +244,7 @@ theorem monomialQuasisymmetric_eq_sum_fundamentalQuasisymmetric {R : Type*} [Com
     monomialQuasisymmetric σ R α =
       ∑ β with α.boundaries ⊆ β.boundaries,
         (-1 : ℤ) ^ (β.length - α.length) • fundamentalQuasisymmetric σ R β := by
-  simp_rw [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric, Finset.smul_sum]
-  rw [sum_comm' (t' := univ.filter fun γ : Composition n => α.boundaries ⊆ γ.boundaries)
-    (s' := fun γ => univ.filter fun β : Composition n =>
-      α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries) fun β γ => by
-        simp only [mem_filter, mem_univ, true_and]
-        exact ⟨fun ⟨h₁, h₂⟩ => ⟨⟨h₁, h₂⟩, h₁.trans h₂⟩, fun ⟨h, _⟩ => h⟩]
-  simp_rw [← Finset.sum_smul]
-  rw [sum_eq_single_of_mem α (mem_filter.mpr ⟨mem_univ _, Finset.Subset.rfl⟩) fun γ _ hne => by
-    rw [Composition.sum_neg_one_pow_length_sub_length, ite_eq_right (Ne.symm hne), zero_smul],
-    Composition.sum_neg_one_pow_length_sub_length, ite_eq_left rfl, one_smul]
+  exact α.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum
+    (fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric σ R)
 
 end TauCeti

@@ -97,8 +97,7 @@ private noncomputable def modelOverPointedFieldOfModuliAux {P : Place k X} {q : 
     (hq₀ : (q : k) ≠ 0) (hq₁ : (q : k) ≠ 1)
     (hPa : P.restrict k (RatFunc k) = Place.adicOfIrreducible (irreducible_X_sub_C (q : k)))
     (hP : P.degree = 1) :
-    letI : Algebra (RatFunc (X.pointedFieldOfModuli P)) (RatFunc k) :=
-      (ratFuncMapRingHom (X.pointedFieldOfModuli P) k).toAlgebra
+    letI := ratFuncMapAlgebra (X.pointedFieldOfModuli P) k
     letI := X.ratFuncAlgebra (X.pointedFieldOfModuli P)
     { M : Model (X.pointedFieldOfModuli P) X //
       ∃ z : X, (RatFunc k)⟮z⟯ = ⊤ ∧
@@ -106,8 +105,7 @@ private noncomputable def modelOverPointedFieldOfModuliAux {P : Place k X} {q : 
         (minpoly (RatFunc (X.pointedFieldOfModuli P)) z).map
           (algebraMap (RatFunc (X.pointedFieldOfModuli P)) (RatFunc k)) = minpoly (RatFunc k) z ∧
         M.embedding.fieldRange = ((RatFunc (X.pointedFieldOfModuli P))⟮z⟯).toSubfield } := by
-  letI : Algebra (RatFunc (X.pointedFieldOfModuli P)) (RatFunc k) :=
-    (ratFuncMapRingHom (X.pointedFieldOfModuli P) k).toAlgebra
+  letI := ratFuncMapAlgebra (X.pointedFieldOfModuli P) k
   letI := X.ratFuncAlgebra (X.pointedFieldOfModuli P)
   haveI : IsScalarTower (RatFunc (X.pointedFieldOfModuli P)) (RatFunc k) X :=
     X.isScalarTower_ratFuncAlgebra (X.pointedFieldOfModuli P)
@@ -137,8 +135,7 @@ theorem exists_generator_fieldRange_modelOverPointedFieldOfModuli {P : Place k X
     (hq₀ : (q : k) ≠ 0) (hq₁ : (q : k) ≠ 1)
     (hPa : P.restrict k (RatFunc k) = Place.adicOfIrreducible (irreducible_X_sub_C (q : k)))
     (hP : P.degree = 1) :
-    letI : Algebra (RatFunc (X.pointedFieldOfModuli P)) (RatFunc k) :=
-      (ratFuncMapRingHom (X.pointedFieldOfModuli P) k).toAlgebra
+    letI := ratFuncMapAlgebra (X.pointedFieldOfModuli P) k
     letI := X.ratFuncAlgebra (X.pointedFieldOfModuli P)
     ∃ z : X, (RatFunc k)⟮z⟯ = ⊤ ∧
       IsIntegral (RatFunc (X.pointedFieldOfModuli P)) z ∧

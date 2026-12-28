@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 
 /-!
 # The matrix Sylvester map as a Sylvester operator

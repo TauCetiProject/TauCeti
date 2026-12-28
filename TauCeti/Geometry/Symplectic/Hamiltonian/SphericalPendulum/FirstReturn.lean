@@ -86,14 +86,14 @@ private theorem one_sub_sq_mul_horizontal_snd
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) :
     ((1 - x.1 2 ^ 2 : ℝ) : ℂ) * ((x.2 0 : ℂ) + x.2 1 * I) =
-      ((-(x.1 2 * x.2 2) : ℝ) + ((sphericalPendulumEnergyMomentum x).2 : ℂ) * I) *
+      ((-(x.1 2 * x.2 2) : ℝ) + ((sphericalPendulumEnergyMomentumMap x).2 : ℂ) * I) *
         ((x.1 0 : ℂ) + x.1 1 * I) := by
   obtain ⟨hq, hqp⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
   obtain ⟨q, p⟩ := x
   have hqc : (q 0 : ℂ) ^ 2 + (q 1 : ℂ) ^ 2 + (q 2 : ℂ) ^ 2 = 1 := by exact_mod_cast hq
   have hqpc : (q 0 : ℂ) * p 0 + (q 1 : ℂ) * p 1 + (q 2 : ℂ) * p 2 = 0 := by exact_mod_cast hqp
-  simp only [sphericalPendulumEnergyMomentum_apply, ofReal_sub, ofReal_one, ofReal_pow, ofReal_mul,
-    ofReal_neg]
+  simp only [sphericalPendulumEnergyMomentumMap_apply, ofReal_sub, ofReal_one, ofReal_pow,
+    ofReal_mul, ofReal_neg]
   -- With `Q = q₁ + q₂ i`, `P = p₁ + p₂ i` and `J = q₁ p₂ - q₂ p₁`, the difference of the two sides
   -- is `-P (‖q‖² - 1) + Q ⟪q, p⟫ - J q₂ (i² + 1)`.
   linear_combination (-((p 0 : ℂ) + p 1 * I)) * hqc + ((q 0 : ℂ) + q 1 * I) * hqpc -
@@ -167,7 +167,7 @@ private theorem hasDerivWithinAt_div_sqrt_of_isMIntegralCurveOn
       (((γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 0 : ℂ) +
         (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 1 * I) /
         (√(1 - (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2) : ℂ))
-      (((((sphericalPendulumEnergyMomentum (γ t)).2 /
+      (((((sphericalPendulumEnergyMomentumMap (γ t)).2 /
           (1 - (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2) : ℝ) : ℂ) * I) •
         ((((γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 0 : ℂ) +
           (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 1 * I) /
@@ -208,7 +208,7 @@ theorem div_sqrt_eq_exp_integral_mul_I_mul_of_isMIntegralCurveOn_sphericalPendul
     {γ : ℝ → sphericalPendulumPhaseSpace} {t₁ t₂ j : ℝ} (ht : t₁ ≤ t₂)
     (hγ : IsMIntegralCurveOn γ (sphericalPendulumSymplecticForm.hamiltonianVectorField
       fun y ↦ sphericalPendulumHamiltonian y) (Icc t₁ t₂))
-    (hj : (sphericalPendulumEnergyMomentum (γ t₁)).2 = j)
+    (hj : (sphericalPendulumEnergyMomentumMap (γ t₁)).2 = j)
     (hz : ∀ t ∈ Icc t₁ t₂,
       (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2 < 1) :
     (((γ t₂ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 0 : ℂ) +
@@ -220,8 +220,8 @@ theorem div_sqrt_eq_exp_integral_mul_I_mul_of_isMIntegralCurveOn_sphericalPendul
         ((((γ t₁ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 0 : ℂ) +
           (γ t₁ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 1 * I) /
           (√(1 - (γ t₁ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2) : ℂ)) := by
-  have hJ (t : ℝ) (ht' : t ∈ Icc t₁ t₂) : (sphericalPendulumEnergyMomentum (γ t)).2 = j :=
-    (congrArg Prod.snd (sphericalPendulumEnergyMomentum_eq_of_isMIntegralCurveOn
+  have hJ (t : ℝ) (ht' : t ∈ Icc t₁ t₂) : (sphericalPendulumEnergyMomentumMap (γ t)).2 = j :=
+    (congrArg Prod.snd (sphericalPendulumEnergyMomentumMap_eq_of_isMIntegralCurveOn
       isPreconnected_Icc hγ (left_mem_Icc.2 ht) ht')).trans hj
   set x : ℝ → EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3) := fun t ↦ γ t
   -- The angular velocity `j / (1 - q₃²)`, extended continuously to all times by clamping.
@@ -240,7 +240,7 @@ theorem div_sqrt_eq_exp_integral_mul_I_mul_of_isMIntegralCurveOn_sphericalPendul
     intervalIntegral.integral_congr fun u hu ↦ by
       rw [uIcc_of_le ht] at hu
       simp only [ω, hcu u hu]
-  have hA (t : ℝ) (ht' : t ∈ Icc t₁ t₂) : HasDerivAt A ((sphericalPendulumEnergyMomentum
+  have hA (t : ℝ) (ht' : t ∈ Icc t₁ t₂) : HasDerivAt A ((sphericalPendulumEnergyMomentumMap
       (γ t)).2 / (1 - (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2)) t := by
     convert (hωc.integral_hasStrictDerivAt t₁ t).hasDerivAt using 1
     simp only [ω, hcu t ht', hJ t ht', x]
@@ -258,10 +258,10 @@ private theorem sq_lt_one_of_isMIntegralCurveOn {γ : ℝ → sphericalPendulumP
     (hs : IsPreconnected s)
     (hγ : IsMIntegralCurveOn γ (sphericalPendulumSymplecticForm.hamiltonianVectorField
       fun y ↦ sphericalPendulumHamiltonian y) s) {t₀ : ℝ} (ht₀ : t₀ ∈ s)
-    (hj : (sphericalPendulumEnergyMomentum (γ t₀)).2 ≠ 0) {t : ℝ} (ht : t ∈ s) :
+    (hj : (sphericalPendulumEnergyMomentumMap (γ t₀)).2 ≠ 0) {t : ℝ} (ht : t ∈ s) :
     (γ t : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 ^ 2 < 1 := by
-  have hI := apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentum_ne_zero (γ t).property
-    (by rwa [sphericalPendulumEnergyMomentum_eq_of_isMIntegralCurveOn hs hγ ht₀ ht])
+  have hI := apply_two_mem_Ioo_of_snd_sphericalPendulumEnergyMomentumMap_ne_zero (γ t).property
+    (by rwa [sphericalPendulumEnergyMomentumMap_eq_of_isMIntegralCurveOn hs hγ ht₀ ht])
   nlinarith [hI.1, hI.2]
 
 /-- **The rotation integral of the spherical pendulum.** Above the curve of relative equilibria,
@@ -276,7 +276,7 @@ theorem integral_div_one_sub_sq_eq_sphericalPendulumRotationAngle_of_isMIntegral
     (ht₁₂ : t₁ ≤ t₂) (ht₂₃ : t₂ ≤ t₃)
     (hγ : IsMIntegralCurveOn γ (sphericalPendulumSymplecticForm.hamiltonianVectorField
       fun y ↦ sphericalPendulumHamiltonian y) (Icc t₁ t₃))
-    (hF : sphericalPendulumEnergyMomentum (γ t₁) = (h, j))
+    (hF : sphericalPendulumEnergyMomentumMap (γ t₁) = (h, j))
     (h₁ : (γ t₁ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 =
       sphericalPendulumLowerTurningPoint h j)
     (h₂ : (γ t₂ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 =
@@ -300,7 +300,8 @@ theorem integral_div_one_sub_sq_eq_sphericalPendulumRotationAngle_of_isMIntegral
     (hγ.mono (Icc_subset_Icc_right ht₂₃)) hF hpos (Or.inl ⟨h₁, h₂⟩)
     (fun t ht ↦ hmem t (Or.inl ht)) fun z ↦ j / (1 - z ^ 2)
   have hdown := integral_comp_eq_integral_div_sqrt_of_isMIntegralCurveOn_sphericalPendulum ht₂₃
-    (hγ.mono (Icc_subset_Icc_left ht₁₂)) ((sphericalPendulumEnergyMomentum_eq_of_isMIntegralCurveOn
+    (hγ.mono (Icc_subset_Icc_left ht₁₂))
+    ((sphericalPendulumEnergyMomentumMap_eq_of_isMIntegralCurveOn
       isPreconnected_Icc hγ (left_mem_Icc.2 (ht₁₂.trans ht₂₃)) ⟨ht₁₂, ht₂₃⟩).trans hF) hpos
     (Or.inr ⟨h₂, h₃⟩) (fun t ht ↦ hmem t (Or.inr ht)) fun z ↦ j / (1 - z ^ 2)
   rw [← intervalIntegral.integral_add_adjacent_intervals
@@ -319,14 +320,14 @@ private theorem horizontal_snd_eq_mul_of_apply_two_eq_sphericalPendulumLowerTurn
     (hV : sphericalPendulumEffectivePotential j z₀ < h)
     {x y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) (hy : y ∈ sphericalPendulumPhaseSpace)
-    (hFx : sphericalPendulumEnergyMomentum x = (h, j))
-    (hFy : sphericalPendulumEnergyMomentum y = (h, j))
+    (hFx : sphericalPendulumEnergyMomentumMap x = (h, j))
+    (hFy : sphericalPendulumEnergyMomentumMap y = (h, j))
     (hzx : x.1 2 = sphericalPendulumLowerTurningPoint h j)
     (hzy : y.1 2 = sphericalPendulumLowerTurningPoint h j) {c : ℂ}
     (hq : (y.1 0 : ℂ) + y.1 1 * I = c * (x.1 0 + x.1 1 * I)) :
     (y.2 0 : ℂ) + y.2 1 * I = c * (x.2 0 + x.2 1 * I) ∧ y.2 2 = x.2 2 := by
   have hp (w : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
-      (hw : w ∈ sphericalPendulumPhaseSpace) (hFw : sphericalPendulumEnergyMomentum w = (h, j))
+      (hw : w ∈ sphericalPendulumPhaseSpace) (hFw : sphericalPendulumEnergyMomentumMap w = (h, j))
       (hzw : w.1 2 = sphericalPendulumLowerTurningPoint h j) : w.2 2 = 0 := by
     have h2 := sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace hw
     rw [hFw, hzw, two_mul_sub_mul_one_sub_sq_sub_sq_eq hj hz₀ hV] at h2
@@ -362,7 +363,7 @@ theorem apply_add_sphericalPendulumPeriod_eq_apply_sphericalPendulumRotationAngl
     (ht₁₂ : t₁ ≤ t₂) (ht₂₃ : t₂ ≤ t₃)
     (hγ : IsMIntegralCurveOn γ (sphericalPendulumSymplecticForm.hamiltonianVectorField
       fun y ↦ sphericalPendulumHamiltonian y) (Icc t₁ t₃))
-    (hF : sphericalPendulumEnergyMomentum (γ t₁) = (h, j))
+    (hF : sphericalPendulumEnergyMomentumMap (γ t₁) = (h, j))
     (h₁ : (γ t₁ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 =
       sphericalPendulumLowerTurningPoint h j)
     (h₂ : (γ t₂ : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 =
@@ -393,7 +394,7 @@ theorem apply_add_sphericalPendulumPeriod_eq_apply_sphericalPendulumRotationAngl
   -- So is the momentum, since both points are at the lower turning point.
   obtain ⟨hP, hP₂⟩ := horizontal_snd_eq_mul_of_apply_two_eq_sphericalPendulumLowerTurningPoint hj
     hz₀ hV (γ t₁).property (γ t₃).property hF
-    ((sphericalPendulumEnergyMomentum_eq_of_isMIntegralCurveOn
+    ((sphericalPendulumEnergyMomentumMap_eq_of_isMIntegralCurveOn
       isPreconnected_Icc hγ (left_mem_Icc.2 ht₁₃) (right_mem_Icc.2 ht₁₃)).trans hF) h₁ h₃ hQ
   -- The rotation flow rotates the initial point by `Θ` as well.
   obtain ⟨⟨hβq, hβq₂⟩, hβp, hβp₂⟩ :=

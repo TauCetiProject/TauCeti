@@ -19,7 +19,9 @@ tensor factor with right multiplication on `A`.  These identities show, for inst
 kernel of multiplication is stable under the outer bimodule actions.
 
 The multiplication map `TauCeti.LinearMap.mulUnop' R A : A ⊗[R] Aᵐᵒᵖ → A`, `a ⊗ bᵒᵖ ↦ a b`,
-is the variant with the second factor read in the opposite algebra.
+is the variant with the second factor read in the opposite algebra. For a commutative `A` it is
+the underlying linear map of the algebra homomorphism `Algebra.TensorProduct.lmulOp R A`, defined in
+`TauCeti.RingTheory.TensorProduct.Enveloping`.
 
 Right multiplication `LinearMap.mulRight R a` is additive and `R`-linear in `a`
 (`TauCeti.LinearMap.mulRight_add`, `TauCeti.LinearMap.mulRight_smul`), and right multiplication by
@@ -109,6 +111,10 @@ variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
 theorem lmul_eq_lsmul : Algebra.lmul R A = Algebra.lsmul R R A := by
   ext a z
   rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', Algebra.lsmul_apply, smul_eq_mul]
+
+/-- The algebra homomorphism `Algebra.lmul` sends an element to its left multiplication map. -/
+theorem lmul_eq_mulLeft (a : A) : Algebra.lmul R A a = LinearMap.mulLeft R a := by
+  rw [lmul_eq_lsmul, lsmul_eq_mulLeft]
 
 end Algebra
 

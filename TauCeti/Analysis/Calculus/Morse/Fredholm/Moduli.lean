@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Calculus.Morse.Basic
 public import TauCeti.Analysis.Calculus.Morse.FlowExistence
 public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
 import TauCeti.Analysis.Calculus.Morse.Energy
+import TauCeti.Analysis.Calculus.Morse.Orbit.SquareIntegrable
+import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 
 /-!
@@ -49,6 +51,15 @@ the orbit of a point of `W^u(p) ∩ W^s(q)` is a trajectory from `p` to `q`, so 
 is `γ + ξ` for some `ξ ∈ W^{1,2}(ℝ, E)`. The evaluation is the restriction of a continuous map on
 `W^{1,2}(ℝ, E)`, since the continuous representative is bounded by the Sobolev norm.
 
+**Evaluation is a homeomorphism.** Its inverse is continuous as well, so the two descriptions of
+the trajectories agree as topological spaces (`IsIntegralCurve.sobolevModuliHomeomorph`). On the
+moduli the `W^{1,2}` distance is controlled by the `L²` distance, because the derivative of
+`ξ₁ - ξ₂` is the difference of the negative gradients along the trajectories `γ + ξ₁` and
+`γ + ξ₂` (`IsIntegralCurve.norm_sub_sq_le_mul_integral`). The `L²` distance of the orbits of two
+points of `W^u(p) ∩ W^s(q)` tends to `0` as the points approach each other, by the energy estimates
+for the tails of trajectories near nondegenerate critical points in `Morse.Orbit.SquareIntegrable`
+(`Flow.IsNegativeGradient.tendsto_integral_norm_sub_sq`).
+
 ## Main results
 
 * `IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`: two negative gradient trajectories from
@@ -57,6 +68,10 @@ is `γ + ξ` for some `ξ ∈ W^{1,2}(ℝ, E)`. The evaluation is the restrictio
   trajectory, then `ξ` is the orbit of `γ 0 + ξ 0` minus `γ`.
 * `IsIntegralCurve.bijOn_add_toZeroAtInfty_zero`: the evaluation at time `0` is a bijection from
   the Sobolev moduli onto `W^u(p) ∩ W^s(q)`.
+* `IsIntegralCurve.norm_sub_sq_le_mul_integral`: if `γ + ξ₁` and `γ + ξ₂` are integral curves
+  of a `K`-Lipschitz vector field, then `‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²`.
+* `IsIntegralCurve.sobolevModuliHomeomorph`: the evaluation at time `0` is a homeomorphism from the
+  Sobolev moduli onto `W^u(p) ∩ W^s(q)`.
 
 ## References
 
@@ -186,4 +201,163 @@ theorem bijOn_add_toZeroAtInfty_zero (hγ : IsIntegralCurve γ fun _ x ↦ -∇ 
       rw [Pi.add_apply, _root_.Flow.map_zero_apply] at h0
       exact h0
 
+/-- **On the Sobolev moduli the `W^{1,2}` distance is controlled by the `L²` distance.** For a
+`K`-Lipschitz vector field `X`, if `γ + ξ₁` and `γ + ξ₂` are integral curves of `X`, then
+`‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²`, where `ξᵢ t` are the values of the continuous
+representatives. The derivative of `ξ₁ - ξ₂` is `X(γ + ξ₁) - X(γ + ξ₂)`, whose norm is at most
+`K ‖ξ₁ - ξ₂‖`. For `X = -∇f` this applies to negative gradient trajectories. -/
+theorem norm_sub_sq_le_mul_integral {X : E → E} (hX : LipschitzWith K X)
+    {ξ₁ ξ₂ : WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    (h₁ : IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₁))
+      fun _ x ↦ X x)
+    (h₂ : IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₂))
+      fun _ x ↦ X x) :
+    ‖ξ₁ - ξ₂‖ ^ 2 ≤ (1 + (K : ℝ) ^ 2) *
+      ∫ t, ‖toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ₁ t -
+        toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ₂ t‖ ^ 2 := by
+  set w : ℝ → E := fun t ↦ toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ₁ t -
+    toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ₂ t with hw
+  -- `w` is the difference of the two trajectories, a `C¹` representative of `ξ₁ - ξ₂`.
+  have hwγ : w = (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₁)) -
+      (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₂)) := by
+    ext t
+    simp [hw]
+  have hprev : ⇑(prev _ (ξ₁ - ξ₂)) =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] w := by
+    have h := prev_ae_eq_toZeroAtInfty (F := E) ENNReal.ofNat_ne_top (ξ₁ - ξ₂)
+    rw [map_sub, FunLike.coe_sub] at h
+    exact h.filter_mono ae_restrict_le
+  have hXc : Continuous (Function.uncurry fun (_ : ℝ) (y : E) ↦ X y) :=
+    hX.continuous.comp continuous_snd
+  have hcd : ContDiff ℝ 1 w := hwγ ▸
+    (contDiff_one_of_hasDerivAt hXc h₁).sub (contDiff_one_of_hasDerivAt hXc h₂)
+  have hint : Integrable fun t ↦ ‖w t‖ ^ 2 := by
+    have h := (Lp.memLp (prev _ (ξ₁ - ξ₂))).ae_eq hprev
+    rw [Opens.coe_top, Measure.restrict_univ] at h
+    exact h.integrable_norm_pow two_ne_zero
+  rw [norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq, norm_prev_sq_eq_integral hprev,
+    norm_weakFDeriv_sq_eq_integral hcd hprev, add_mul, one_mul, ← integral_const_mul]
+  refine add_le_add le_rfl (integral_mono_of_nonneg (ae_of_all _ fun t ↦ by positivity)
+    (hint.const_mul _) (ae_of_all _ fun t ↦ ?_))
+  -- The derivative of `w` is the difference of the values of `X` along the integral curves.
+  have hderiv : deriv w t = X ((γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₁)) t) -
+      X ((γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₂)) t) := by
+    rw [hwγ]
+    exact ((h₁ t).sub (h₂ t)).deriv
+  beta_reduce
+  rw [hderiv, ← mul_pow, ← dist_eq_norm]
+  gcongr
+  refine (hX.dist_le_mul _ _).trans_eq ?_
+  rw [dist_eq_norm, Pi.add_apply, Pi.add_apply, add_sub_add_left_eq_sub]
+
+/-- Evaluation at time `0` maps the Sobolev moduli to `W^u(p) ∩ W^s(q)` continuously. -/
+private theorem continuous_bijOn_add_toZeroAtInfty_zero_equiv {S : Set E}
+    (h : BijOn (fun ξ ↦ γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ 0)
+      {ξ : WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+        IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+          fun _ x ↦ -∇ f x} S) :
+    Continuous (h.equiv _) :=
+  Continuous.restrict h.mapsTo <| continuous_const.add <|
+    ((continuous_eval_const 0).comp ZeroAtInftyContinuousMap.isometry_toBCF.continuous).comp
+      (toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top).continuous
+/-- The inverse of evaluation at time `0` sends a point `x` of `W^u(p) ∩ W^s(q)` to the orbit of
+`x` minus `γ`. -/
+private theorem toZeroAtInfty_bijOn_add_toZeroAtInfty_zero_equiv_symm
+    (hL : LipschitzWith K (∇ f)) {S : Set E}
+    (h : BijOn (fun ξ ↦ γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ 0)
+      {ξ : WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+        IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+          fun _ x ↦ -∇ f x} S) (x : S) :
+    ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ((h.equiv _).symm x : WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))) =
+      (fun t ↦ negativeGradientFlow f hL t x) - γ := by
+  have hx : γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top
+      ((h.equiv _).symm x : WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) 0 = x :=
+    congrArg Subtype.val ((h.equiv _).apply_symm_apply x)
+  rw [toZeroAtInfty_eq_negativeGradientFlow_sub hL ((h.equiv _).symm x).property, hx]
+
+/-- The inverse of evaluation at time `0` is continuous from `W^u(p) ∩ W^s(q)` to the Sobolev
+moduli: by `IsIntegralCurve.norm_sub_sq_le_mul_integral` the `W^{1,2}` distance of two points of
+the moduli is controlled by the `L²` distance of the orbits, which tends to `0` by
+`Flow.IsNegativeGradient.tendsto_integral_norm_sub_sq`. -/
+private theorem continuous_bijOn_add_toZeroAtInfty_zero_equiv_symm (hf : Differentiable ℝ f)
+    (hL : LipschitzWith K (∇ f)) (hp : IsNondegenerateCriticalPoint f p)
+    (hq : IsNondegenerateCriticalPoint f q)
+    (h : BijOn (fun ξ ↦ γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ 0)
+      {ξ : WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+        IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+          fun _ x ↦ -∇ f x}
+      (_root_.Flow.unstableSet (negativeGradientFlow f hL) p ∩
+        _root_.Flow.stableSet (negativeGradientFlow f hL) q)) :
+    Continuous (h.equiv _).symm := by
+  refine continuous_induced_rng.2 (continuous_iff_continuousAt.2 fun x ↦ ?_)
+  rw [ContinuousAt, Function.comp_apply, tendsto_iff_norm_sub_tendsto_zero]
+  have hlim : Tendsto (fun y : ↥(_root_.Flow.unstableSet (negativeGradientFlow f hL) p ∩
+      _root_.Flow.stableSet (negativeGradientFlow f hL) q) ↦
+        ∫ t, ‖negativeGradientFlow f hL t y - negativeGradientFlow f hL t x‖ ^ 2) (𝓝 x) (𝓝 0) :=
+    (tendsto_nhdsWithin_iff_subtype x.property _ _).1
+    ((isNegativeGradient_negativeGradientFlow f hL).tendsto_integral_norm_sub_sq hf hp hq
+      x.property)
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun y ↦ ?_)
+    (((hlim.const_mul (1 + (K : ℝ) ^ 2)).sqrt).trans_eq (by simp))
+  have hb := norm_sub_sq_le_mul_integral hL.neg ((h.equiv _).symm y).property
+    ((h.equiv _).symm x).property
+  rw [toZeroAtInfty_bijOn_add_toZeroAtInfty_zero_equiv_symm hL h y,
+    toZeroAtInfty_bijOn_add_toZeroAtInfty_zero_equiv_symm hL h x] at hb
+  simp only [Pi.sub_apply, sub_sub_sub_cancel_right] at hb
+  simpa only [Function.comp_apply, abs_norm] using Real.abs_le_sqrt hb
+
+/-- **The Sobolev moduli of trajectories is homeomorphic to the stable–unstable intersection.**
+Let `f` be a differentiable function with globally Lipschitz gradient, with negative gradient
+flow `φ`, and let `γ` be a negative gradient trajectory from a nondegenerate critical point `p`
+at `-∞` to a nondegenerate critical point `q` at `+∞`. Evaluation at time `0`,
+`ξ ↦ γ 0 + ξ 0`, is a homeomorphism from the set of `ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is a
+negative gradient trajectory, with the topology of `W^{1,2}(ℝ, E)`, onto `W^u(p) ∩ W^s(q)`, with
+the topology of `E`. Its inverse sends `x` to the orbit of `x` minus `γ`
+(`IsIntegralCurve.toZeroAtInfty_sobolevModuliHomeomorph_symm_apply`). -/
+noncomputable def sobolevModuliHomeomorph (hγ : IsIntegralCurve γ fun _ x ↦ -∇ f x)
+    (hf : Differentiable ℝ f) (hL : LipschitzWith K (∇ f))
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
+    {ξ : WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+      IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+        fun _ x ↦ -∇ f x} ≃ₜ
+      ↥(_root_.Flow.unstableSet (negativeGradientFlow f hL) p ∩
+        _root_.Flow.stableSet (negativeGradientFlow f hL) q) where
+  toEquiv := (bijOn_add_toZeroAtInfty_zero hγ hf hL hp hq hγp hγq).equiv _
+  continuous_toFun := continuous_bijOn_add_toZeroAtInfty_zero_equiv _
+  continuous_invFun := continuous_bijOn_add_toZeroAtInfty_zero_equiv_symm hf hL hp hq
+    (bijOn_add_toZeroAtInfty_zero hγ hf hL hp hq hγp hγq)
+
+variable (hγ : IsIntegralCurve γ fun _ x ↦ -∇ f x) (hf : Differentiable ℝ f)
+  (hL : LipschitzWith K (∇ f)) (hp : IsNondegenerateCriticalPoint f p)
+  (hq : IsNondegenerateCriticalPoint f q) (hγp : Tendsto γ atBot (𝓝 p))
+  (hγq : Tendsto γ atTop (𝓝 q))
+
+/-- The homeomorphism `IsIntegralCurve.sobolevModuliHomeomorph` is evaluation at time `0`. -/
+theorem coe_sobolevModuliHomeomorph_apply
+    (ξ : {ξ : WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+      IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+        fun _ x ↦ -∇ f x}) :
+    (sobolevModuliHomeomorph hγ hf hL hp hq hγp hγq ξ : E) =
+      γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ 0 :=
+  (rfl)
+
+/-- The inverse of `IsIntegralCurve.sobolevModuliHomeomorph` sends a point `x` of
+`W^u(p) ∩ W^s(q)` to the path whose continuous representative is the orbit of `x` minus `γ`. -/
+theorem toZeroAtInfty_sobolevModuliHomeomorph_symm_apply
+    (x : ↥(_root_.Flow.unstableSet (negativeGradientFlow f hL) p ∩
+      _root_.Flow.stableSet (negativeGradientFlow f hL) q)) :
+    ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top
+        ((sobolevModuliHomeomorph hγ hf hL hp hq hγp hγq).symm x : WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))) =
+      (fun t ↦ negativeGradientFlow f hL t x) - γ :=
+  toZeroAtInfty_bijOn_add_toZeroAtInfty_zero_equiv_symm hL
+    (bijOn_add_toZeroAtInfty_zero hγ hf hL hp hq hγp hγq) x
 end IsIntegralCurve

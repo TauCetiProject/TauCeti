@@ -49,10 +49,12 @@ Over a commutative `ℚ`-algebra `A`, the exponential generating function `y = �
   `O cos X = sin X`, so `E = sec X` and `O = tan X`.
 * `TauCeti.egf_zigzag_mul_cos`: `y cos X = 1 + sin X`.
 * `TauCeti.two_mul_derivative_egf_zigzag`: `2y′ = y² + 1`.
+* `TauCeti.derivative_derivative_egf_zigzag`: `y′′ = y′ y`.
 * `TauCeti.two_mul_zigzag_succ`: `2E_{n+1} = ∑_{k=0}^n (n choose k) E_k E_{n-k}` for `n ≥ 1`.
 * `TauCeti.egf_eulerNumber_mul_exp_add_rescale_neg_one_exp`,
   `TauCeti.egf_eulerNumber_mul_rescale_two_exp_add_one`:
   `∑ 𝐄ₙ Xⁿ/n! = 2/(eˣ + e⁻ˣ) = 2eˣ/(e^{2X} + 1)`.
+* `TauCeti.neg_one_pow_mul_eulerNumber_two_mul_pos`: `(-1)ⁿ 𝐄_{2n} > 0`.
 
 ## References
 
@@ -290,6 +292,17 @@ theorem two_mul_derivative_egf_zigzag :
   rw [derivative_egf_zigzag, ← egf_even_zigzag_add_egf_odd_zigzag]
   linear_combination (-1 : A⟦X⟧) * egf_even_zigzag_sq_sub_egf_odd_zigzag_sq (A := A)
 
+/-- The exponential generating function `y` of the zigzag numbers satisfies `y′′ = y′ y`, the
+derivative of its Riccati equation. -/
+theorem derivative_derivative_egf_zigzag :
+    d⁄dX (d⁄dX (egf fun n => (zigzag n : A))) =
+      d⁄dX (egf fun n => (zigzag n : A)) * egf fun n => (zigzag n : A) := by
+  rw [derivative_egf_zigzag, map_add, derivative_one, Derivation.leibniz,
+    derivative_egf_odd_zigzag, derivative_egf_zigzag, ← egf_even_zigzag_add_egf_odd_zigzag,
+    smul_eq_mul, smul_eq_mul]
+  linear_combination (-egf fun n => if Odd n then (zigzag n : A) else 0) *
+    egf_even_zigzag_sq_sub_egf_odd_zigzag_sq (A := A)
+
 end Trigonometric
 
 /-- **Stanley's symmetric recursion** for the zigzag numbers: for `n ≠ 0`,
@@ -385,6 +398,12 @@ theorem egf_eulerNumber_mul_rescale_two_exp_add_one {A : Type*} [CommRing A] [Al
     congr 1
     exact exp_mul_exp_neg_eq_one
   rw [← h, mul_left_comm, egf_eulerNumber_mul_exp_add_rescale_neg_one_exp, mul_comm]
+
+/-- **Sign of the signed Euler numbers** (DLMF (24.2.7)): `(-1)ⁿ 𝐄_{2n} > 0`. -/
+theorem neg_one_pow_mul_eulerNumber_two_mul_pos (n : ℕ) :
+    0 < (-1) ^ n * eulerNumber (2 * n) := by
+  rw [eulerNumber_two_mul, ← mul_assoc, ← mul_pow]
+  simpa using zigzag_pos (2 * n)
 
 /-! ### Examples -/
 

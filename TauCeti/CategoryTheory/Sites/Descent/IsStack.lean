@@ -496,7 +496,7 @@ private lemma descendIso_component_eq (hu : ∀ j, Sieve.ofArrows (X j) (u j) �
   simp only [Functor.map_comp]
   rw [F.compIso_hom_comp_map_compIso_hom_assoc (p jk.1).op (u jk.1 jk.2).op f.op
       (u jk.1 jk.2 ≫ p jk.1).op (f ≫ u jk.1 jk.2).op q.op op_comp.symm op_comp.symm
-      (by rw [← op_comp, hf]) (by rw [← op_comp, Category.assoc, hf]) N,
+      (by rw [← op_comp, hf]) N,
     ← F.compIso_hom_naturality_assoc (u jk.1 jk.2).op f.op (f ≫ u jk.1 jk.2).op
       op_comp.symm (βIso hu D M α N β jk.1).hom]
 

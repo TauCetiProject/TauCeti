@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Point
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.Points
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 
 /-!
@@ -208,8 +208,7 @@ theorem additionMorphism_projModelVariableChangeIso_hom [W.IsElliptic] :
     (W₁.additionMorphism_projModelVariableChangeIso_hom_of_isReduced C₁)
     (e' := eqToHom (congrArg projModel hV.symm) ≫
       ((W₁.map g).projModelVariableChangeIso (C₁.map g)).hom) (by simp [hVo])
-    (by rw [Category.assoc, projModelVariableChangeIso_hom_projModelBaseChange,
-      eqToHom_trans_assoc, eqToHom_refl, Category.id_comp])
+    (by rw [Category.assoc, projModelBaseChange_projModelVariableChangeIso_hom])
   simpa using (W₁.map g).additionMorphism_eqToHom_comp hV (by simp [hVo]) h
 
 end WeierstrassCurve

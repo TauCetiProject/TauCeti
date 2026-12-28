@@ -18,6 +18,7 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Horizontal
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Int.MulPred
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # The grading of the strands algebra
@@ -81,6 +82,8 @@ product.
 * `TauCeti.StrandGradingGroup.linkingFactorSet`: `L` as a factor set for the trivial action.
 * `TauCeti.StrandGradingGroup.lambda`: the central element `λ = (1, 0)`.
 * `TauCeti.StrandGradingGroup.gPrime`: the subgroup `G'(n)`.
+* `TauCeti.StrandGradingGroup.lambdaGPrime`: `λ` as a central element of `G'(n)`
+  (`TauCeti.StrandGradingGroup.lambdaGPrime_mem_center`).
 * `TauCeti.StrandGradingGroup.negBoundary`: the automorphism `(j, β) ↦ (j, -β)` negating the class.
 * `TauCeti.StrandDiagram.boundary`: the boundary of the class of the strands of a diagram.
 * `TauCeti.StrandDiagram.length`: the total length of the strands of a diagram.
@@ -177,7 +180,7 @@ def linking : (α → ℤ) →+ (α → ℤ) →+ ℚ where
 
 theorem linking_apply (δ₁ δ₂ : α → ℤ) :
     linking δ₁ δ₂ = ∑ p, (δ₁ p : ℚ) * pointMultiplicity p δ₂ := by
-  simp [linking, AddMonoidHom.finsetSum_apply, zsmul_eq_mul]
+  simp [linking, sum_apply, zsmul_eq_mul]
 
 /-- The form `L` takes half-integral values. -/
 theorem exists_linking_eq (δ₁ δ₂ : α → ℤ) :
@@ -506,6 +509,19 @@ theorem exists_maslov_eq_of_mem_gPrime {g : StrandGradingGroup α} (hg : g ∈ g
 theorem lambda_mem_gPrime : (lambda : StrandGradingGroup α) ∈ gPrime :=
   mem_gPrime_iff_sum_sq.2 ⟨⟨1, by simp⟩, by simp⟩
 
+/-- `λ` as an element of `G'(n)`. -/
+def lambdaGPrime : ↥(gPrime (α := α)) :=
+  ⟨lambda, lambda_mem_gPrime⟩
+
+@[simp]
+theorem coe_lambdaGPrime : ((lambdaGPrime : ↥(gPrime (α := α))) : StrandGradingGroup α) = lambda :=
+  (rfl)
+
+/-- `λ` is central in `G'(n)`. -/
+theorem lambdaGPrime_mem_center : (lambdaGPrime : ↥(gPrime (α := α))) ∈ Subgroup.center _ :=
+  Subgroup.mem_center_iff.2 fun a ↦ Subtype.ext <| by
+    simpa using Subgroup.mem_center_iff.1 lambda_mem_center (a : StrandGradingGroup α)
+
 /-- Every class with boundary of total sum zero is the class of an element of `G'(n)`, with
 Maslov component `ε(β)`. -/
 theorem mk_mem_gPrime {δ : α → ℤ} (hδ : ∑ x, δ x = 0) :
@@ -571,7 +587,7 @@ theorem list_prod_mul_negBoundary_reverse_prod (l : List (StrandGradingGroup α)
       mul_assoc, ← mul_assoc l.prod, ih]
     ext
     · simp only [mul_maslov, mk_maslov, negBoundary_maslov, mul_boundary, mk_boundary,
-        negBoundary_boundary, zero_add, map_zero, map_neg, AddMonoidHom.zero_apply,
+        negBoundary_boundary, zero_add, map_zero, map_neg, zero_apply,
         linking_self, List.map_cons, List.sum_cons]
       ring
     · simp
@@ -606,6 +622,13 @@ theorem boundary_apply (φ : StrandDiagram α) (x : α) :
 theorem boundary_idOn (s : Finset α) : (idOn s).boundary = 0 := by
   ext x
   simp [boundary_apply]
+
+/-- The boundary of a single strand from `i` to `j` is `[j] - [i]`. -/
+@[simp]
+theorem boundary_single {i j : α} (h : i ≤ j) :
+    (single i j h).boundary = Pi.single j 1 - Pi.single i 1 := by
+  ext x
+  simp [boundary_apply, target_single, source_single, Pi.single_apply]
 
 /-- The class of a concatenation is the sum of the classes. -/
 theorem boundary_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
@@ -702,6 +725,24 @@ theorem length_le (φ : StrandDiagram α) : φ.length ≤ Fintype.card α ^ 2 :=
 theorem length_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
     (φ.trans ψ).length = φ.length + ψ.length := by
   simp only [length_def, boundary_trans_of_target_eq h, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The total length of a sequence of diagrams is the length functional applied to the sum of the
+boundaries of their classes. -/
+theorem sum_map_length (ρ : List (StrandDiagram α)) :
+    (ρ.map length).sum = ∑ x, (#{y | y < x} : ℤ) * (ρ.map boundary).sum x := by
+  induction ρ with
+  | nil => simp
+  | cons φ ρ ih =>
+    simp only [List.map_cons, List.sum_cons, ih, length_def, Pi.add_apply, mul_add,
+      sum_add_distrib]
+
+/-- A nonempty sequence of diagrams none of which is an identity diagram has positive total
+length. -/
+theorem sum_map_length_pos {ρ : List (StrandDiagram α)} (hρ : ∀ φ ∈ ρ, φ ≠ idOn φ.source)
+    (hne : ρ ≠ []) : 0 < (ρ.map length).sum := by
+  refine List.sum_pos _ (fun ℓ hℓ ↦ ?_) (by simpa using hne)
+  obtain ⟨φ, hφ, rfl⟩ := List.mem_map.1 hℓ
+  exact length_pos (hρ φ hφ)
 
 /-- **A concatenation is an identity diagram exactly when both factors are.** -/
 theorem trans_eq_idOn_source_iff {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
@@ -1133,19 +1174,14 @@ theorem mem_gradedPartBy_iff_of_basis {γ G' : Type*} [LinearOrder γ]
 
 /-- Every element of the strands algebra is a sum of elements homogeneous for `d`. -/
 theorem iSup_gradedPartBy (d : StrandDiagram α → G) : ⨆ g : G, gradedPartBy R d g = ⊤ := by
-  have h : ⋃ g : G, {φ : StrandDiagram α | d φ = g} = Set.univ :=
-    Set.iUnion_eq_univ_iff.2 fun φ ↦ ⟨d φ, rfl⟩
-  simp only [gradedPartBy, ← Submodule.map_iSup, ← Finsupp.supported_iUnion, h,
-    Finsupp.supported_univ, Submodule.map_top, LinearEquiv.range]
+  simp only [gradedPartBy, ← Submodule.map_iSup, Finsupp.iSup_supported_setOf_eq,
+    Submodule.map_top, LinearEquiv.range]
 
 /-- The parts of different degrees for `d` are independent. -/
 theorem iSupIndep_gradedPartBy (d : StrandDiagram α → G) :
-    iSupIndep (gradedPartBy R d) := by
-  refine LinearMap.iSupIndep_map _ (basis R α).repr.symm.injective fun g ↦
-    (Finsupp.disjoint_supported_supported (s := {φ : StrandDiagram α | d φ = g})
-      (t := {φ | d φ ≠ g})
-      (Set.disjoint_left.2 fun _ hφ hφ' ↦ hφ' hφ)).mono_right ?_
-  exact iSup₂_le fun h hne ↦ Finsupp.supported_mono fun φ (hφ : d φ = h) ↦ hφ.trans_ne hne
+    iSupIndep (gradedPartBy R d) :=
+  LinearMap.iSupIndep_map _ (basis R α).repr.symm.injective
+    (Finsupp.iSupIndep_supported_setOf_eq (M := R) R d)
 
 variable [Fintype α]
 

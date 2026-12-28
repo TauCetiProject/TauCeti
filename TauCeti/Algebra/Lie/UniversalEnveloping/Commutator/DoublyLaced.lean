@@ -55,17 +55,18 @@ public section
 
 open Multiplicative (ofAdd toAdd)
 open TensorProduct
+open UniversalEnvelopingAlgebra (ι)
 open scoped commutatorElement
 
 namespace TauCeti.UniversalEnvelopingAlgebra
 
-open Associative _root_.UniversalEnvelopingAlgebra
+open Associative (dividedPower)
 
 section DividedPowerCommutator
 
 variable {K : Type*} [CommRing K] {L : Type*} [LieRing L] [LieAlgebra K L] {A : Type*} [Ring A]
-variable {F : Type*} [FunLike F (_root_.UniversalEnvelopingAlgebra K L) A]
-  [NonUnitalRingHomClass F (_root_.UniversalEnvelopingAlgebra K L) A]
+variable {F : Type*} [FunLike F (UniversalEnvelopingAlgebra K L) A]
+  [NonUnitalRingHomClass F (UniversalEnvelopingAlgebra K L) A]
 variable [Algebra ℚ A] {V : Type*} [AddCommGroup V] [Module A V]
 variable {S : Type*} [SetLike S V] [AddSubgroupClass S V]
 
@@ -74,12 +75,11 @@ attribute [local instance high] Algebra.toModule
 variable {R : Type*} [CommRing R] [Algebra ℤ R]
 
 /-- The two-factor integral exponential product relation along `{α + β, 2α + β}`, with integer
-structure constants `c` and `d` absorbed into the parameters. Only the four vectors' divided powers
-need preserve the lattice. -/
+structure constants `c` and `d` absorbed into the parameters. Neither input needs a nilpotent
+image. If either image fails to be nilpotent, both products vanish. -/
 theorem baseChangeExp_mul_baseChangeExp_of_lie_lie_eq (ρ : F) (M : S) {x y z w : L} {c d : ℤ}
     (hxy : ⁅x, y⁆ = c • z) (hxxy : ⁅x, ⁅x, y⁆⁆ = (2 * d) • w) (hxw : ⁅x, w⁆ = 0)
     (hyz : ⁅y, z⁆ = 0)
-    (hx : IsNilpotent (ρ (ι K x))) (hy : IsNilpotent (ρ (ι K y)))
     (hz : IsNilpotent (ρ (ι K z))) (hw : IsNilpotent (ρ (ι K w)))
     (hMx : ∀ n, ∀ v ∈ M, dividedPower n (ρ (ι K x)) • v ∈ M)
     (hMy : ∀ n, ∀ v ∈ M, dividedPower n (ρ (ι K y)) • v ∈ M)
@@ -95,11 +95,11 @@ theorem baseChangeExp_mul_baseChangeExp_of_lie_lie_eq (ρ : F) (M : S) {x y z w 
     simpa only [Nat.cast_ofNat, ← lie_zsmul, ← hxy] using hxxy
   have hMcz := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
   have hMdw := fun n => Associative.dividedPower_zsmul_smul_mem d _ M (hMw n)
-  rw [← baseChangeExp_zsmul c M hMz hMcz hz, ← baseChangeExp_zsmul d M hMw hMdw hw]
+  rw [← baseChangeExp_zsmul c M hMz (fun _ => hz), ← baseChangeExp_zsmul d M hMw (fun _ => hw)]
   exact baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul M
     (mul_eq_mul_add_zsmul_of_lie_eq ρ hxy) (mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ hxz)
     ((commute_of_lie_eq_zero ρ hxw).smul_right d) ((commute_of_lie_eq_zero ρ hyz).smul_right c)
-    hx hy (hz.smul c) hMx hMy hMcz hMdw t u
+    hMx hMy hMcz hMdw t u
 
 /-- **Steinberg's Chevalley commutator relation for the chain `α + β, 2α + β`.** If
 `⁅x, y⁆ = c • z` and `⁅x, ⁅x, y⁆⁆ = (2 * d) • w` with `⁅x, w⁆ = ⁅y, z⁆ = 0`, then
@@ -124,7 +124,7 @@ theorem commutatorElement_baseChangeExpHom_of_lie_lie_eq (ρ : F) (M : S) {x y z
     commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul M
       (mul_eq_mul_add_zsmul_of_lie_eq ρ hxy) (mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ hxz)
       ((commute_of_lie_eq_zero ρ hxw).smul_right d) ((commute_of_lie_eq_zero ρ hyz).smul_right c)
-      hx hy (hz.smul c) (hw.smul d) hMx hMy hMcz hMdw t u
+      hx hy hMx hMy hMcz hMdw t u
 
 /-- **Steinberg's Chevalley commutator relation for the reversed chain `α + β, α + 2β`.** If
 `⁅x, y⁆ = c • z` and `⁅y, ⁅y, x⁆⁆ = (2 * d) • w` with `⁅y, w⁆ = ⁅x, z⁆ = 0`, then
@@ -152,7 +152,7 @@ theorem commutatorElement_baseChangeExpHom_of_lie_lie_rev_eq (ρ : F) (M : S) {x
     commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul_rev M
       (mul_eq_mul_add_zsmul_of_lie_eq ρ hxy) hzy'
       ((commute_of_lie_eq_zero ρ hyw).smul_right d) ((commute_of_lie_eq_zero ρ hxz).smul_right c)
-      hx hy (hz.smul c) (hw.smul d) hMx hMy hMcz hMdw t u
+      hx hy hMx hMy hMcz hMdw t u
 
 end DividedPowerCommutator
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Algebraic.Integral
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.Algebra.Polynomial.Roots
 
 /-!
@@ -17,7 +18,8 @@ Adding a base-ring constant does not change transcendence, over an arbitrary com
 in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
 of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
-(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`).
+(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`). A transcendental element over a nontrivial
+ring is not a root of unity (`Transcendental.pow_ne_one`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -34,6 +36,16 @@ fixed by some positive power of any `R`-algebra automorphism
 (`IsAlgebraic.exists_pow_apply_eq_self_of_algEquiv`), and an element moved by every positive power
 of an `R`-algebra automorphism is transcendental over `R`
 (`AlgEquiv.transcendental_of_forall_pow_algEquiv_ne_self`).
+In a linearly ordered algebra over a field `K`, a positive element algebraic over `K` is not
+infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
+(`IsAlgebraic.exists_ne_zero_abs_algebraMap_lt`).
+Over a domain, a finite sum of algebraic elements is algebraic (`IsAlgebraic.sum`).
+A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
+`A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
+If `x` is a root of a polynomial `P` of degree `d` whose leading coefficient is a nonzerodivisor,
+then every element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of
+`1, x, …, x ^ (d - 1)` (`Submodule.adjoin_le_saturation_span_range_natDegree`), the
+counterpart for non-monic `P` of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`.
 -/
 
 public section
@@ -104,6 +116,11 @@ theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y
     Transcendental R y⁻¹ :=
   TauCeti.transcendental_inv_iff.mpr hy
 
+/-- **A transcendental element is not a root of unity**: if `x` is transcendental over a nontrivial
+commutative ring `R`, then `x ^ n ≠ 1` for every `n > 0`. -/
+theorem pow_ne_one [Nontrivial R] (hx : Transcendental R x) {n : ℕ} (hn : 0 < n) : x ^ n ≠ 1 :=
+  fun h ↦ hx.pow hn (h ▸ isAlgebraic_one)
+
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/
 theorem algebraMap_of_isAlgebraic {R S A B : Type*}
@@ -152,6 +169,28 @@ end Transcendental
 
 end Transcendental
 
+/-- Over a domain `R`, a finite sum of elements algebraic over `R` is algebraic over `R`. -/
+theorem IsAlgebraic.sum {R S ι : Type*} [CommRing R] [IsDomain R] [CommRing S] [Algebra R S]
+    {s : Finset ι} {f : ι → S} (hf : ∀ i ∈ s, IsAlgebraic R (f i)) :
+    IsAlgebraic R (∑ i ∈ s, f i) :=
+  Subalgebra.sum_mem (Subalgebra.algebraicClosure R S) hf
+
+/-- **A retract of a ring without zero divisors is algebraically closed in it**: a ring homomorphism
+`ψ : A → R` that is a left inverse of `algebraMap R A` fixes every element of `A` algebraic over
+`R`. In particular such an element lies in the image of `R`. -/
+theorem IsAlgebraic.algebraMap_apply_of_leftInverse {R A : Type*} [CommRing R] [Ring A]
+    [NoZeroDivisors A] [Algebra R A] {ψ : A →+* R} (hψ : Function.LeftInverse ψ (algebraMap R A))
+    {a : A} (ha : IsAlgebraic R a) : algebraMap R A (ψ a) = a := by
+  by_contra h
+  have hx : a + algebraMap R A (-ψ a) ≠ 0 := by
+    rwa [map_neg, ← sub_eq_add_neg, sub_ne_zero, ne_comm]
+  -- `a - ψ a` is algebraic over `R` and killed by `ψ`, but divides a nonzero element of `R`
+  have halg : IsAlgebraic R (a + algebraMap R A (-ψ a)) :=
+    of_not_not fun h ↦ (TauCeti.transcendental_add_algebraMap_iff _).mp h ha
+  obtain ⟨r, hr, hdvd⟩ := halg.exists_ne_zero_dvd (mem_nonZeroDivisors_of_ne_zero hx)
+  refine hr ?_
+  simpa [hψ _] using map_dvd ψ hdvd
+
 namespace IsAlgebraic
 
 variable {R A : Type*} [CommRing R] [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A]
@@ -178,6 +217,43 @@ theorem exists_pow_apply_eq_self_of_algEquiv {x : A} (hx : IsAlgebraic R x) (σ 
   refine ⟨j - i, Nat.sub_ne_zero_of_lt hij, (σ ^ i).injective ?_⟩
   rw [← AlgEquiv.mul_apply, ← pow_add, Nat.add_sub_of_le hij.le, heq]
 
+/-- Let `A` be a linearly ordered ring that is an algebra over a field `K`. For every positive
+`ε` in `A` algebraic over `K` there is a nonzero `x` in `K` with `|x| < ε` in `A`. No order on `K`
+is involved. -/
+theorem exists_ne_zero_abs_algebraMap_lt {K A : Type*} [Field K] [Ring A] [LinearOrder A]
+    [IsStrictOrderedRing A] [Algebra K A] {ε : A} (hε : IsAlgebraic K ε) (hε0 : 0 < ε) :
+    ∃ x : K, x ≠ 0 ∧ |algebraMap K A x| < ε := by
+  rcases lt_or_ge 1 ε with h1 | h1
+  · exact ⟨1, one_ne_zero, by simpa using h1⟩
+  -- Since `0 < ε ≤ 1`, every polynomial expression in `ε` is bounded by an element of `K`.
+  have hbound (q : K[X]) : ∃ y : K, |aeval ε q| ≤ algebraMap K A y := by
+    induction q using Polynomial.induction_on' with
+    | add p q hp hq =>
+      obtain ⟨⟨y, hy⟩, z, hz⟩ := hp, hq
+      exact ⟨y + z, by simpa only [map_add] using (abs_add_le _ _).trans (add_le_add hy hz)⟩
+    | monomial n a =>
+      refine ⟨a ^ 2 + 1, ?_⟩
+      rw [aeval_monomial, abs_mul, abs_pow, abs_of_pos hε0, map_add, map_pow, map_one, ← sq_abs]
+      refine (mul_le_of_le_one_right (abs_nonneg _) (pow_le_one₀ hε0.le h1)).trans ?_
+      rcases le_total |algebraMap K A a| 1 with ha | ha
+      · exact ha.trans (le_add_of_nonneg_left (sq_nonneg _))
+      · exact (le_self_pow₀ ha two_ne_zero).trans (le_add_of_nonneg_right zero_le_one)
+  obtain ⟨t, ht, r, hr0, hr⟩ :=
+    hε.exists_ne_zero_eq_adjoin_mul (mem_nonZeroDivisors_of_ne_zero hε0.ne')
+  obtain ⟨q, rfl⟩ := Algebra.adjoin_mem_exists_aeval K _ ht
+  obtain ⟨y, hy⟩ := hbound q
+  have hlt : |aeval ε q| < algebraMap K A (y + 1) := by
+    simpa only [map_add, map_one] using hy.trans_lt (lt_add_one _)
+  have hy0 : 0 < algebraMap K A (y + 1) := (abs_nonneg _).trans_lt hlt
+  have hy1 : y + 1 ≠ 0 := fun h ↦ by simp [h] at hy0
+  -- The image of `r` in `A` is `ε q(ε)`; divide `r` by the bound `y + 1`.
+  refine ⟨r / (y + 1), div_ne_zero hr0 hy1, lt_of_mul_lt_mul_right ?_ hy0.le⟩
+  calc |algebraMap K A (r / (y + 1))| * algebraMap K A (y + 1)
+      = |algebraMap K A r| := by
+        rw [← abs_of_pos hy0, ← abs_mul, ← map_mul, div_mul_cancel₀ _ hy1]
+    _ = ε * |aeval ε q| := by rw [← hr, abs_mul, abs_of_pos hε0]
+    _ < ε * algebraMap K A (y + 1) := mul_lt_mul_of_pos_left hlt hε0
+
 end IsAlgebraic
 
 namespace AlgEquiv
@@ -191,3 +267,52 @@ theorem transcendental_of_forall_pow_algEquiv_ne_self (σ : A ≃ₐ[R] A) {x : 
   fun hx ↦ let ⟨n, hn0, hnx⟩ := hx.exists_pow_apply_eq_self_of_algEquiv σ; h n hn0 hnx
 
 end AlgEquiv
+
+/-- An element transcendental over the source ring cannot come from an algebraic
+intermediate ring. -/
+theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
+    {K L M : Type*} [CommRing K] [CommRing L] [CommRing M]
+    (φ : K →+* L) (ψ : L →+* M)
+    (halg : letI := φ.toAlgebra; Algebra.IsAlgebraic K L) {t : M}
+    (htr : letI := (ψ.comp φ).toAlgebra
+      Transcendental K t) :
+    t ∉ Set.range ψ := by
+  rintro ⟨u, rfl⟩
+  let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
+  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact htr ((halg.isAlgebraic u).algebraMap (A := M))
+
+open scoped nonZeroDivisors in
+/-- If `x` is a root of a polynomial `P` whose leading coefficient is a nonzerodivisor, then every
+element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of the powers `x ^ i`,
+`i < P.natDegree`. This is the counterpart for non-monic `P` of
+`Submodule.span_range_natDegree_eq_adjoin`. -/
+theorem Submodule.adjoin_le_saturation_span_range_natDegree {R A : Type*} [CommRing R]
+    [Ring A] [Algebra R A] {x : A} {P : R[X]} (hP : P.leadingCoeff ∈ R⁰)
+    (hPx : aeval x P = 0) :
+    Subalgebra.toSubmodule (Algebra.adjoin R {x}) ≤
+      saturation R⁰ (span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ))) := by
+  set T := saturation R⁰ (span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ)))
+  have hpow (n : ℕ) : x ^ n ∈ T := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+    by_cases hn : n < P.natDegree
+    · exact mem_saturation_of_mem (subset_span ⟨⟨n, hn⟩, rfl⟩)
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
+    -- Multiplying `P(x) = 0` by `x ^ m` expresses `c • x ^ (d + m)` through lower powers.
+    have key : P.leadingCoeff • x ^ (P.natDegree + m) =
+        -∑ i ∈ Finset.range P.natDegree, P.coeff i • x ^ (m + i) := by
+      have h := congrArg (x ^ m * ·) hPx
+      simp only [aeval_eq_sum_range, Finset.sum_range_succ, coeff_natDegree, mul_zero] at h
+      rw [eq_neg_iff_add_eq_zero, add_comm, ← h, mul_add, Finset.mul_sum]
+      congr 1
+      · exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_smul_comm, pow_add]
+      · rw [mul_smul_comm, ← pow_add, add_comm]
+    refine mem_saturation_of_smul_mem (dvd_refl _) hP ?_
+    rw [key]
+    exact T.neg_mem (T.sum_mem fun i hi ↦
+      T.smul_mem _ (ih _ (by have := Finset.mem_range.mp hi; omega)))
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  rintro _ ⟨Q, rfl⟩
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_sum_range]
+  exact T.sum_mem fun i _ ↦ T.smul_mem _ (hpow i)

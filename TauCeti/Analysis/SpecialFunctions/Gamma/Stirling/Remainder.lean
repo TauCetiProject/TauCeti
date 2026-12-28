@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 
@@ -41,6 +42,10 @@ representations in `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Series.lean
   closed sector avoiding the negative real axis.
 * `Complex.isEquivalent_Gamma_add_cobounded_sector`: Stirling asymptotics for `Γ(z + a)` with
   any fixed complex shift `a`, on those sectors.
+* `Real.isEquivalent_Gamma_add_atTop`: its restriction to the positive real axis,
+  `Γ(x + a) ∼ √(2π) x ^ (x + a - 1/2) e^{-x}` as `x → ∞`, for every real shift `a`.
+* `Real.tendsto_log_Gamma_div_sub_log_atTop`: the leading term `log Γ(x) = x log x - x + o(x)`
+  as `x → ∞`, from the sharp bounds `0 < stirlingRemainder x < 1 / (12 x)`.
 
 ## References
 
@@ -185,3 +190,63 @@ theorem isEquivalent_Gamma_add_cobounded_sector (a : ℂ) {δ : ℝ} (hδ : 0 < 
   ring
 
 end Complex
+
+namespace Real
+
+/-- **Stirling's formula** for the real Gamma function with any fixed real shift `a`:
+`Γ(x + a) ∼ √(2π) x ^ (x + a - 1/2) e^{-x}` as `x → ∞`. -/
+theorem isEquivalent_Gamma_add_atTop (a : ℝ) :
+    (fun x : ℝ => Gamma (x + a)) ~[atTop]
+      fun x => √(2 * π) * x ^ (x + a - 1 / 2) * exp (-x) := by
+  have hδ : (0 : ℝ) < π / 2 := by positivity
+  -- the positive real axis tends to infinity inside the sector `|arg z| ≤ π / 2`
+  have ht : Tendsto (fun x : ℝ => (x : ℂ)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |Complex.arg z| ≤ π - π / 2}) := by
+    refine tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 ?_⟩
+    filter_upwards [eventually_ge_atTop 0] with x hx
+    simp [Complex.arg_ofReal_of_nonneg hx, pi_nonneg]
+  have hC := (Complex.isEquivalent_Gamma_add_cobounded_sector (a : ℂ) hδ).comp_tendsto ht
+  have hC' : (fun x : ℝ => ((Gamma (x + a) : ℝ) : ℂ)) ~[atTop]
+      fun x => ((√(2 * π) * x ^ (x + a - 1 / 2) * exp (-x) : ℝ) : ℂ) := by
+    refine (hC.congr_left (.of_forall fun x => ?_)).congr_right ?_
+    · simp [Function.comp_apply, ← Complex.Gamma_ofReal]
+    · filter_upwards [eventually_gt_atTop 0] with x hx
+      simp only [Function.comp_apply]
+      rw [rpow_def_of_pos hx, mul_assoc, ← exp_add]
+      push_cast
+      rw [← Complex.ofReal_log hx.le]
+      congr 2
+      ring
+  -- both sides are real, so the complex equivalence is the real one
+  refine IsLittleO.of_norm_norm (hC'.isLittleO.norm_norm.congr (fun x => ?_) fun x => ?_) <;>
+    simp only [Pi.sub_apply, ← Complex.ofReal_sub, Complex.norm_real]
+
+
+/-- Stirling's formula to leading order: `log Γ(x) = x log x - x + o(x)` as `x → ∞`, in the
+form `log Γ(x) / x - log x → -1`. -/
+theorem tendsto_log_Gamma_div_sub_log_atTop :
+    Tendsto (fun x ↦ Real.log (Gamma x) / x - Real.log x) atTop (𝓝 (-1)) := by
+  -- The real Stirling remainder `R x` lies in `(0, 1 / (12 x))`, so it tends to zero.
+  set R : ℝ → ℝ := fun x ↦
+    Real.log (Gamma x) - ((x - 1 / 2) * Real.log x - x + Real.log (2 * π) / 2) with hR
+  have hR0 : Tendsto R atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop
+        (tendsto_id.const_mul_atTop (by norm_num : (0 : ℝ) < 12)))
+      ?_ ?_ <;> filter_upwards [eventually_gt_atTop 0] with x hx
+    · have h := (TauCeti.stirlingRemainder_ofReal_re_pos hx).le
+      rwa [TauCeti.stirlingRemainder_ofReal hx, Complex.ofReal_re] at h
+    · have h := (TauCeti.stirlingRemainder_ofReal_re_lt hx).le
+      rwa [TauCeti.stirlingRemainder_ofReal hx, Complex.ofReal_re] at h
+  have hlog : Tendsto (fun x ↦ Real.log x / x) atTop (𝓝 0) :=
+    isLittleO_log_id_atTop.tendsto_div_nhds_zero
+  have h := ((tendsto_const_nhds (x := (-1 : ℝ))).sub (hlog.div_const 2)).add
+    (((tendsto_const_nhds (x := Real.log (2 * π) / 2)).add hR0).mul tendsto_inv_atTop_zero)
+  simp only [zero_div, sub_zero, mul_zero, add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  simp only [hR]
+  field_simp
+  ring
+
+end Real

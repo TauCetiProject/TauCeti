@@ -19,7 +19,9 @@ along a walk from `u` to `v` the holonomy of the coboundary of `φ` is `φ v / �
 Holonomy detects first cohomology: a cochain is a coboundary exactly when its holonomy along every
 closed walk is trivial, so two cochains have the same class in `H¹(G, A)` exactly when they have the
 same holonomy along every closed walk. On a forest a path is determined by its endpoints, so every
-cochain is a coboundary and the first cohomology is trivial.
+cochain is a coboundary and the first cohomology is trivial. In particular, one can assign two
+colours to the vertices of a forest with prescribed agreement or disagreement on each edge.
+This gives the vertex signs used in `TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Acyclic`.
 
 These are the invariants classifying parameter families attached to the edges of a graph up to a
 change of vertex scalars, such as the leading units of the parameters of a simply laced quiver Hecke
@@ -44,6 +46,8 @@ algebra.
 * `SimpleGraph.IsAcyclic.firstCohomology_mk_eq_one`,
   `SimpleGraph.IsAcyclic.subsingleton_firstCohomology`: the first cohomology of a forest is
   trivial.
+* `SimpleGraph.IsAcyclic.exists_bool_eq_iff_of_adj`: a symmetric predicate on edges of a forest
+  can be realized by equality of vertex colours.
 
 ## References
 
@@ -167,6 +171,28 @@ theorem IsAcyclic.firstCohomology_mk_eq_one (hG : G.IsAcyclic) (σ : G.oneCochai
   FirstCohomology.mk_eq_one_of_forall_isPath fun u v p q hp hq ↦
     congrArg (fun r : G.Path u v ↦ r.val.holonomy σ)
       ((hG.subsingleton_path u v).allEq ⟨p, hp⟩ ⟨q, hq⟩)
+
+/-- On a forest, any predicate symmetric on adjacent pairs is realized on those pairs by
+equality of two Boolean vertex colours. -/
+theorem IsAcyclic.exists_bool_eq_iff_of_adj (hG : G.IsAcyclic) (P : V → V → Prop)
+    (hs : ∀ ⦃i j⦄, G.Adj i j → (P i j ↔ P j i)) :
+    ∃ s : V → Bool, ∀ i j, G.Adj i j → (s i = s j ↔ P i j) := by
+  classical
+  let σ : G.Dart → ℤˣ := fun d ↦ if P d.fst d.snd then 1 else -1
+  have hσ : σ ∈ G.oneCochains ℤˣ := mem_oneCochains_iff.mpr fun d ↦ by
+    by_cases h : P d.snd d.fst <;> simp [σ, hs d.adj, h]
+  obtain ⟨ε, hε⟩ := FirstCohomology.mk_eq_one_iff.mp
+    (hG.firstCohomology_mk_eq_one ⟨σ, hσ⟩)
+  refine ⟨fun i ↦ decide (ε i = 1), fun i j hij ↦ ?_⟩
+  have hval : ε j / ε i = if P i j then 1 else -1 := by
+    simpa only [coboundary_apply] using
+      congrArg (fun c : G.oneCochains ℤˣ ↦ (c : G.Dart → ℤˣ) ⟨(i, j), hij⟩) hε
+  have h : ε j = ε i ↔ P i j := by
+    rw [← div_eq_one, hval]
+    by_cases hp : P i j <;> simp [hp]
+  have hi := Int.units_eq_one_or (ε i)
+  have hj := Int.units_eq_one_or (ε j)
+  grind
 
 /-- **The first cohomology of a forest is trivial.** -/
 theorem IsAcyclic.subsingleton_firstCohomology (hG : G.IsAcyclic) :

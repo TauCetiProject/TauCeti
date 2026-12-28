@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace
+import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Biproduct
 
 /-!
 # The total space of a direct sum of vector bundles
@@ -20,19 +20,14 @@ with projections the maps of total spaces induced by the projections `E ⟵ E �
 the direct-sum row of the dictionary between finite locally free sheaves and geometric vector
 bundles (Stacks Project, Tag 01M1; Hartshorne, Exercise II.5.18).
 
-The proof is the Yoneda lemma in `Over X`. For a scheme `q : T ⟶ X` over `X`, morphisms
-`T ⟶ 𝕍(E)` over `X` are global sections of `q^* E` (`totalSpaceHomEquiv`), naturally in `E`
-(`totalSpaceHomEquiv_comp_map`). Pullback of modules is additive, so `q^* (E ⊞ F)` is the direct
-sum of `q^* E` and `q^* F`, and a section of `q^* (E ⊞ F)` is a pair of sections of `q^* E` and
-`q^* F`.
+The isomorphism is obtained from the fibre-product square
+`TauCeti.AlgebraicGeometry.isPullback_totalSpaceScheme_map_fst_snd` (proved for any bilimit bicone
+in `TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Biproduct`) applied to the chosen biproduct
+`E ⊞ F`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.totalSpaceBiprodFanIsLimit`: `𝕍(E ⊞ F)` is the product of `𝕍(E)` and
-  `𝕍(F)` in schemes over `X`;
-* `TauCeti.AlgebraicGeometry.isPullback_totalSpaceScheme_biprod`: it is the fibre product
-  `𝕍(E) ×_X 𝕍(F)`;
-* `TauCeti.AlgebraicGeometry.totalSpaceBiprodIso`: the resulting isomorphism
+* `TauCeti.AlgebraicGeometry.totalSpaceBiprodIso`: the isomorphism
   `𝕍(E ⊞ F) ≅ 𝕍(E) ×_X 𝕍(F)`, natural in `E` and `F`
   (`totalSpaceBiprodIso_hom_naturality`).
 
@@ -58,65 +53,14 @@ variable {X : Scheme.{u}}
 
 attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
 
-/-- The binary fan in schemes over `X` whose cone point is the total space `𝕍(E ⊞ F)` and whose
-projections are the maps of total spaces induced by the projections `E ⟵ E ⊞ F ⟶ F`. -/
-abbrev totalSpaceBiprodFan (E F : FiniteLocallyFreeSheaf X) :
-    BinaryFan ((MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
-      ((MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj F)) :=
-  BinaryFan.mk ((MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map biprod.fst))
-    ((MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map biprod.snd))
-
-/-- For a scheme `q : T ⟶ X` over `X`, pullback of modules is additive, so `q^* (E ⊞ F)`, with
-the pullbacks of the projections, is a product of `q^* E` and `q^* F`. -/
-private def pullbackBiprodIsLimit (E F : FiniteLocallyFreeSheaf X) (T : Over X) :
-    IsLimit ((ObjectProperty.ι _ ⋙ Scheme.Modules.pullback T.hom).mapBinaryBicone
-      (BinaryBiproduct.bicone E F)).toCone :=
-  have := preservesBinaryBiproducts_of_preservesBiproducts
-    ((Scheme.Modules.isFiniteLocallyFree X).ι ⋙ Scheme.Modules.pullback T.hom)
-  (isBinaryBilimitOfPreserves _ (BinaryBiproduct.isBilimit E F)).isLimit
-
-/-- **The total space of a direct sum is a product.** For finite locally free sheaves `E` and `F`
-on `X`, the total space `𝕍(E ⊞ F)`, with the maps induced by the projections
-`E ⟵ E ⊞ F ⟶ F`, is the product of `𝕍(E)` and `𝕍(F)` in schemes over `X`. On points, the lift of
-a pair of sections `s` of `q^* E` and `t` of `q^* F` is the point of the section of
-`q^* (E ⊞ F)` whose projections are `s` and `t`. -/
-def totalSpaceBiprodFanIsLimit (E F : FiniteLocallyFreeSheaf X) :
-    IsLimit (totalSpaceBiprodFan E F) :=
-  BinaryFan.IsLimit.mk _
-    (fun {T} f g ↦ (totalSpaceHomEquiv (E ⊞ F) T).symm
-      ((pullbackBiprodIsLimit E F T).lift
-        (BinaryFan.mk (totalSpaceHomEquiv E T f) (totalSpaceHomEquiv F T g))))
-    (fun {T} _ _ ↦ (totalSpaceHomEquiv E T).injective <|
-      (totalSpaceHomEquiv_comp_map _ T _).trans <|
-        (congrArg (· ≫ _) (Equiv.apply_symm_apply _ _)).trans
-          ((pullbackBiprodIsLimit E F T).fac _ ⟨.left⟩))
-    (fun {T} _ _ ↦ (totalSpaceHomEquiv F T).injective <|
-      (totalSpaceHomEquiv_comp_map _ T _).trans <|
-        (congrArg (· ≫ _) (Equiv.apply_symm_apply _ _)).trans
-          ((pullbackBiprodIsLimit E F T).fac _ ⟨.right⟩))
-    (fun {T} _ _ m hf hg ↦ (totalSpaceHomEquiv (E ⊞ F) T).injective <|
-      (BinaryFan.IsLimit.hom_ext (pullbackBiprodIsLimit E F T)
-        (((totalSpaceHomEquiv_comp_map _ T m).symm.trans (congrArg _ hf)).trans
-          ((pullbackBiprodIsLimit E F T).fac (BinaryFan.mk _ _) ⟨.left⟩).symm)
-        (((totalSpaceHomEquiv_comp_map _ T m).symm.trans (congrArg _ hg)).trans
-          ((pullbackBiprodIsLimit E F T).fac (BinaryFan.mk _ _) ⟨.right⟩).symm)).trans
-        (Equiv.apply_symm_apply _ _).symm)
-
-/-- **The total space of a direct sum is a fibre product.** For finite locally free sheaves `E`
-and `F` on `X`, the total space `𝕍(E ⊞ F)` is the fibre product `𝕍(E) ×_X 𝕍(F)`, with projections
-the maps induced by the projections `E ⟵ E ⊞ F ⟶ F`. -/
-theorem isPullback_totalSpaceScheme_biprod (E F : FiniteLocallyFreeSheaf X) :
-    IsPullback ((totalSpaceScheme X).map (biprod.fst : E ⊞ F ⟶ E)).left
-      ((totalSpaceScheme X).map (biprod.snd : E ⊞ F ⟶ F)).left
-      ((totalSpaceScheme X).obj E).hom ((totalSpaceScheme X).obj F).hom :=
-  Over.isPullback_of_binaryFan_isLimit _ (totalSpaceBiprodFanIsLimit E F)
-
 /-- The isomorphism `𝕍(E ⊞ F) ≅ 𝕍(E) ×_X 𝕍(F)` between the total space of a direct sum and the
 fibre product of the total spaces. -/
 def totalSpaceBiprodIso (E F : FiniteLocallyFreeSheaf X) :
     ((totalSpaceScheme X).obj (E ⊞ F)).left ≅
       pullback ((totalSpaceScheme X).obj E).hom ((totalSpaceScheme X).obj F).hom :=
-  (isPullback_totalSpaceScheme_biprod E F).isoPullback
+  -- `(BinaryBiproduct.bicone E F).pt`, `.fst`, and `.snd` are `E ⊞ F`, `biprod.fst`, and
+  -- `biprod.snd` by definition.
+  (isPullback_totalSpaceScheme_map_fst_snd (BinaryBiproduct.isBilimit E F)).isoPullback
 
 /-- The first projection of `𝕍(E ⊞ F) ≅ 𝕍(E) ×_X 𝕍(F)` is the map of total spaces induced by
 the projection `E ⊞ F ⟶ E`. -/

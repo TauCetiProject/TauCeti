@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.BrauerGroup.Index
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Period
 import Mathlib.Algebra.Field.Shrink
+import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Splitting
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
 
 /-!
@@ -40,6 +42,9 @@ follows that a class killed by `a ≥ 1` is the class of a central simple algebr
   multiple of the orders of the local invariants.
 * `BrauerGroup.exists_mk_eq_and_deg_eq_of_pow_eq_one`: a class killed by `a ≥ 1` has a
   representative of degree `a`.
+* `TauCeti.ClassFieldTheory.exists_divisionAlgebra_of_br`: a Brauer class of a number field is the
+  class of a central division algebra, unique up to isomorphism, whose dimension is the square of
+  the period.
 
 ## References
 
@@ -66,25 +71,9 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
       Module.finrank K L = n ∧ brBaseChange K L x = 0 := by
   obtain ⟨L, _, _, _, hL, hloc, hreal⟩ :=
     NumberField.exists_forall_finrank_adicCompletion_eq K (brauerSupport K x) hn
-  refine ⟨L, inferInstance, inferInstance, inferInstance, hL, ?_⟩
-  have hxL : n • brBaseChange K L x = 0 := by rw [← map_nsmul, hx, map_zero]
-  -- By the Hasse principle over `L`, it is enough that every local invariant vanishes.
-  rw [← one_nsmul (brBaseChange K L x), nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt]
-  simp only [one_nsmul]
-  refine ⟨fun w ↦ ?_, fun w ↦ ?_⟩
-  · rw [finiteInvAt_brBaseChange K L (w.under (𝓞 K)) w]
-    by_cases hv : w.under (𝓞 K) ∈ brauerSupport K x
-    · rw [hloc _ hv w, ← map_nsmul, hx, map_zero]
-    · rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, nsmul_zero]
-  · rcases Nat.even_or_odd n with heven | hodd
-    · have := hreal heven
-      exact infiniteInvAt_eq_zero_of_isComplex L w (IsTotallyComplex.isComplex w) _
-    · -- The invariant at `w` is killed by the coprime integers `n` and `2`.
-      have h2 := AddSubgroup.torsionBy.nsmul_iff.1
-        (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
-      have hn' : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
-        rw [← map_nsmul, hxL, map_zero]
-      exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn', h2⟩
+  exact ⟨L, inferInstance, inferInstance, inferInstance, hL,
+    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex K L hx
+      (fun w hv ↦ (hloc _ hv w).symm.dvd) hreal⟩
 
 end TauCeti.ClassFieldTheory
 
@@ -103,11 +92,8 @@ private theorem index_dvd_orderOf_of_type {K : Type} [Field K] [NumberField K]
   obtain ⟨L, _, _, _, hL, hsplit⟩ := exists_finrank_eq_and_brBaseChange_eq_zero K hpos
     (brauerGroupEquivBr K (.ofMul (mk A)))
     (by rw [← map_nsmul, ← ofMul_pow, pow_orderOf_eq_one, ofMul_one, map_zero])
-  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [brBaseChange_eq_brRes K L σ, ← brauerGroupEquivBr_baseChange,
-    map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero] at hsplit
   rw [BrauerGroup.index_mk, ← hL]
-  exact ((mk_mem_ker_baseChange_iff_isSplittingField K L).1 hsplit).index_dvd_finrank
+  exact ((brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff A).mp hsplit).index_dvd_finrank
 
 variable {K : Type u} [Field K]
 
@@ -185,4 +171,37 @@ theorem orderOf_mk_eq_index (A : CSA.{u, u} K) :
     orderOf (TauCeti.BrauerGroup.mk A) = TauCeti.Algebra.index K A :=
   (BrauerGroup.orderOf_eq_index _).trans (BrauerGroup.index_mk A)
 
+/-- The additive order of the cohomological Brauer class of a central simple algebra
+over a number field equals its index. -/
+theorem addOrderOf_brauerGroupEquivBr_mk_eq_index (A : CSA.{u, u} K) :
+    addOrderOf (TauCeti.ClassFieldTheory.brauerGroupEquivBr K
+      (.ofMul (TauCeti.BrauerGroup.mk A))) = TauCeti.Algebra.index K A := by
+  rw [AddEquiv.addOrderOf_eq, addOrderOf_ofMul_eq_orderOf, orderOf_mk_eq_index]
+
 end CSA
+
+namespace TauCeti.ClassFieldTheory
+
+/-- **The division algebra of a Brauer class of a number field.** Each class `x` is the class of a
+central division algebra. Its dimension is the square of the order of `x`, and it is unique up to
+isomorphism. -/
+theorem exists_divisionAlgebra_of_br {K : Type u} [Field K] [NumberField K] (x : Br K) :
+    ∃ (D : Type u) (_ : DivisionRing D) (_ : Algebra K D) (_ : Algebra.IsCentral K D)
+      (_ : FiniteDimensional K D),
+      brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = x ∧
+      Module.finrank K D = addOrderOf x ^ 2 ∧
+      ∀ (E : Type u) [DivisionRing E] [Algebra K E] [Algebra.IsCentral K E] [FiniteDimensional K E],
+        brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K E))) = x → Nonempty (E ≃ₐ[K] D) := by
+  obtain ⟨D, _, _, _, _, hD⟩ :=
+    BrauerGroup.exists_eq_mk_centralDivisionRing K ((brauerGroupEquivBr K).symm x).toMul
+  have hx : brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = x := by
+    rw [← hD, ofMul_toMul, AddEquiv.apply_symm_apply]
+  refine ⟨D, inferInstance, inferInstance, inferInstance, inferInstance, hx, ?_, ?_⟩
+  · rw [← hx, CSA.addOrderOf_brauerGroupEquivBr_mk_eq_index]
+    exact ((congrArg (· ^ 2) (Algebra.index_eq_deg_of_divisionRing (K := K) D)).trans
+      (Algebra.deg_sq K D)).symm
+  · intro E _ _ _ _ hE
+    exact BrauerGroup.nonempty_algEquiv_of_mk_eq_mk
+      (Additive.ofMul.injective ((brauerGroupEquivBr K).injective (hE.trans hx.symm)))
+
+end TauCeti.ClassFieldTheory

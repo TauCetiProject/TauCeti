@@ -9,17 +9,20 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Lebesgue
 public import TauCeti.Analysis.Normed.Interpolation.Lebesgue
 import Mathlib.Analysis.Complex.Hadamard
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # The complex interpolation space of the Lebesgue couple is `Lᵖ`
 
-Let `1 ≤ p₀, p₁ ≤ ∞`, `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, on a σ-finite measure
+Let `1 ≤ p₀, p₁ ≤ ∞`, `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, on an arbitrary measure
 space, for functions with values in a complex normed space `E`. Every element `u` of the complex
 interpolation space `[L^{p₀}, L^{p₁}]_θ` is a function of `Lᵖ`, with `‖u‖_p ≤ ‖u‖_θ`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.eLpNorm_toAEEqFun_le`). This is the inclusion
@@ -36,8 +39,12 @@ At the endpoints `θ = 0` and `θ = 1` the inclusion is that of the traces,
 `[L^{p₀}, L^{p₁}]_0 ⊆ L^{p₀}` and `[L^{p₀}, L^{p₁}]_1 ⊆ L^{p₁}`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.toFst` and
 `TauCeti.CompatibleCouple.ComplexMethodSpace.toSnd`). For `0 < θ < 1` the proof of the inclusion is
-by duality. By the Hahn–Banach theorem the dual `E⋆` norms `E`, so
-by `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le` it suffices
+by duality. If `p₀ = p₁ = ∞`, the norm of the sum space `L^∞ + L^∞` is already the essential
+supremum (`TauCeti.CompatibleCouple.eLpNorm_toAEEqFun_lebesgue_self`). Otherwise one endpoint
+exponent is finite, and `u` vanishes outside a σ-finite set
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.aefinStronglyMeasurable_toAEEqFun`): it is a limit
+in `L¹ + L^∞` of functions of that endpoint. By the Hahn–Banach theorem the dual `E⋆` norms `E`, so
+by `MeasureTheory.AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le` it suffices
 to bound the pairing `∫ g u` by `‖u‖_θ ‖g‖_{p'}` for integrable simple functions `g` with values in
 `E⋆`, where `p'` is the conjugate exponent. Write `p₀'` and `p₁'` for the conjugates of `p₀` and
 `p₁`, so that `1 / p' = (1 - θ) / p₀' + θ / p₁'`. For an admissible function `F` with `F θ = u`
@@ -58,12 +65,15 @@ three-lines theorem gives `‖Φ θ‖ ≤ ‖F‖ ‖g‖_{p'}`. When `p = 1`, 
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.eLpNorm_toAEEqFun_le`: the function of
   `L¹ + L^∞` represented by `u ∈ [L^{p₀}, L^{p₁}]_θ` has `Lᵖ` norm at most `‖u‖_θ`, and so lies in
   `Lᵖ` (`memLp_toAEEqFun`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.aefinStronglyMeasurable_toAEEqFun`: unless
+  `p₀ = p₁ = ∞`, that function vanishes almost everywhere outside a σ-finite set.
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.lebesgueToLp`: the inclusion
   `[L^{p₀}, L^{p₁}]_θ → Lᵖ`, with `ofLp_lebesgueToLp`, `norm_lebesgueToLp_le`,
   `opNorm_lebesgueToLp_le` and `lebesgueToLp_injective`.
 * `TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`: the isometric identification
   `[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ` for `0 < θ < 1`, whose inverse for `p < ∞` is
-  `lpToLebesgueComplexMethod`.
+  `lpToLebesgueComplexMethod`. On `L^{p₀} ∩ L^{p₁}` it is the identity on functions
+  (`coeFn_lebesgueComplexMethodEquiv_ofInter`).
 
 ## References
 
@@ -369,13 +379,37 @@ private theorem norm_integral_apply_le {q : ℝ≥0∞} {κ : ℝ} (hθ : θ ∈
     _ ≤ (‖u‖ + ε / (N + 1)) * N := mul_le_mul_of_nonneg_right hg'.le hN
     _ < ‖u‖ * N + ε := by linarith
 
+/-- If one of the exponents `p₀`, `p₁` is finite, every element of `[L^{p₀}, L^{p₁}]_θ` vanishes
+almost everywhere outside a σ-finite set. For `p₀ = p₁ = ∞` this can fail, since `[L^∞, L^∞]_θ`
+contains the constant functions. -/
+theorem aefinStronglyMeasurable_toAEEqFun (h : p₀ ≠ ∞ ∨ p₁ ≠ ∞)
+    (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
+    AEFinStronglyMeasurable
+      (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) μ := by
+  have hclosed := (L1AddLinfty.isClosed_setOf_aefinStronglyMeasurable (𝕜 := ℂ) (E := E)
+    (μ := μ)).preimage (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed.continuous
+  -- Functions of `Lᵖ` with `p < ∞` have σ-finite support, and `u` is a limit of such functions.
+  rcases h with h | h
+  · refine closure_minimal ?_ hclosed (toSum_mem_closure_range_fstToSum u)
+    rintro _ ⟨f, rfl⟩
+    simpa using (Lp.finStronglyMeasurable f h).aefinStronglyMeasurable
+  · refine closure_minimal ?_ hclosed (toSum_mem_closure_range_sndToSum u)
+    rintro _ ⟨f, rfl⟩
+    simpa using (Lp.finStronglyMeasurable f h).aefinStronglyMeasurable
+
 /-- `eLpNorm_toAEEqFun_le` for `0 < θ < 1`, by duality and the three-lines theorem. -/
-private theorem eLpNorm_toAEEqFun_le_of_mem_Ioo [SigmaFinite μ] (hθ : θ ∈ Ioo (0 : ℝ) 1)
+private theorem eLpNorm_toAEEqFun_le_of_mem_Ioo (hθ : θ ∈ Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
     eLpNorm (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ ≤
       ENNReal.ofReal ‖u‖ := by
   have hθ' : θ ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hθ
+  -- For `p₀ = p₁ = ∞` the bound holds already for the norm of the sum space.
+  by_cases htop : p₀ = ∞ ∧ p₁ = ∞
+  · obtain rfl := (eq_top_iff_of_inv_eq hθ hp).2 htop
+    obtain ⟨rfl, rfl⟩ := htop
+    exact (eLpNorm_toAEEqFun_lebesgue_self _).trans_le
+      (ENNReal.ofReal_le_ofReal (norm_toSum_le u))
   have hp₁ : 1 ≤ p := one_le_of_inv_eq Fact.out Fact.out hθ' hp
   have : p.HolderConjugate p.conjExponent := .conjExponent hp₁
   -- The conjugate exponents interpolate along the strip with some slope `κ`.
@@ -385,8 +419,9 @@ private theorem eLpNorm_toAEEqFun_le_of_mem_Ioo [SigmaFinite μ] (hθ : θ ∈ I
     (inv_conjExponent_eq_of_inv_eq Fact.out Fact.out hθ' hp)
   -- By duality (Hahn–Banach) it suffices to bound the pairings with integrable simple functions
   -- with values in `E⋆`.
-  refine (AEEqFun.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_apply_le (𝕜 := ℂ)
-    (Y := ⊤) (fun x r hr => ?_) (q' := p.conjExponent) fun g _ hg => ?_
+  refine (aefinStronglyMeasurable_toAEEqFun (not_and_or.1 htop)
+    u).eLpNorm_le_of_forall_enorm_integral_apply_le (𝕜 := ℂ) (Y := ⊤)
+    (fun x r hr => ?_) (q' := p.conjExponent) fun g _ hg => ?_
   · obtain ⟨y, hy, hyx⟩ := exists_dual_vector'' ℂ x
     exact ⟨y, Submodule.mem_top, hy, by rwa [hyx, RCLike.norm_ofReal, abs_norm]⟩
   have hgq : eLpNorm g p.conjExponent μ ≠ ∞ := (SimpleFunc.memLp_of_finite_measure_preimage _
@@ -399,13 +434,13 @@ private theorem eLpNorm_toAEEqFun_le_of_mem_Ioo [SigmaFinite μ] (hθ : θ ∈ I
     _ = ENNReal.ofReal ‖u‖ * eLpNorm g p.conjExponent μ := by
       rw [ENNReal.ofReal_mul (norm_nonneg _), ← hN, ENNReal.ofReal_toReal hgq]
 
-/-- **`[L^{p₀}, L^{p₁}]_θ ⊆ Lᵖ`.** On a σ-finite measure space, let `0 ≤ θ ≤ 1` and
+/-- **`[L^{p₀}, L^{p₁}]_θ ⊆ Lᵖ`.** On any measure space, let `0 ≤ θ ≤ 1` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`. For functions with values in any complex normed space, the
 function of `L¹ + L^∞` represented by an element `u` of the complex interpolation space
 `[L^{p₀}, L^{p₁}]_θ` has `Lᵖ` norm at most `‖u‖_θ`. This is one half of Bergh–Löfström,
 Theorem 5.1.1. At the endpoints `θ = 0` and `θ = 1` it is the contractive inclusions
 `[L^{p₀}, L^{p₁}]_0 ⊆ L^{p₀}` and `[L^{p₀}, L^{p₁}]_1 ⊆ L^{p₁}` (`toFst` and `toSnd`). -/
-theorem eLpNorm_toAEEqFun_le [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
+theorem eLpNorm_toAEEqFun_le (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
     eLpNorm (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ ≤
@@ -423,7 +458,7 @@ theorem eLpNorm_toAEEqFun_le [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
   exact eLpNorm_toAEEqFun_le_of_mem_Ioo ⟨hθ₀, hθ₁⟩ hp u
 
 /-- An element of `[L^{p₀}, L^{p₁}]_θ` is a function of `Lᵖ`. -/
-theorem memLp_toAEEqFun [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
+theorem memLp_toAEEqFun (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
     MemLp (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ := by
@@ -436,7 +471,7 @@ theorem memLp_toAEEqFun [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
   exact (memLp_iff_eLpNorm_of_ne_zero hp0).2
     ((eLpNorm_toAEEqFun_le hθ hp u).trans_lt ENNReal.ofReal_lt_top)
 
-variable [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
+variable (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
 
 private theorem toLp_add (u v : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
@@ -462,7 +497,7 @@ private theorem norm_toLp_le (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpa
 
 variable [Fact (1 ≤ p)]
 
-/-- **The inclusion `[L^{p₀}, L^{p₁}]_θ → Lᵖ`.** On a σ-finite measure space, for `0 ≤ θ ≤ 1` and
+/-- **The inclusion `[L^{p₀}, L^{p₁}]_θ → Lᵖ`.** On any measure space, for `0 ≤ θ ≤ 1` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`, every element of the complex interpolation space of
 the Lebesgue couple is a function of `Lᵖ`. The inclusion does not increase norms
 (`norm_lebesgueToLp_le`) and lies over the embeddings of both spaces into `L¹ + L^∞`
@@ -511,7 +546,7 @@ end ComplexMethodSpace
 
 section Equiv
 
-variable [CompleteSpace E] [SigmaFinite μ] {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+variable [CompleteSpace E] {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
   [Fact (1 ≤ p)] {θ : ℝ}
 
 /-- The inclusion `[L^{p₀}, L^{p₁}]_θ → Lᵖ` is a left inverse of the inclusion
@@ -553,8 +588,8 @@ private theorem bijective_lebesgueToLp :
   ⟨ComplexMethodSpace.lebesgueToLp_injective (Ioo_subset_Icc_self hθ) hp,
     fun f => (exists_lebesgueToLp_eq_and_norm_le hθ hp f).imp fun _ hu => hu.1⟩
 
-/-- **Complex interpolation of Lebesgue spaces** (Calderón; Bergh–Löfström, Theorem 5.1.1). On a
-σ-finite measure space, for `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and the interpolated exponent
+/-- **Complex interpolation of Lebesgue spaces** (Calderón; Bergh–Löfström, Theorem 5.1.1). On
+any measure space, for `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and the interpolated exponent
 `1 / p = (1 - θ) / p₀ + θ / p₁`, the complex interpolation space of the Lebesgue couple of
 functions with values in a complex Banach space is `Lᵖ`, with equal norms:
 `[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ`. The identification is the inclusion
@@ -589,6 +624,15 @@ theorem sumSpaceEmbed_toSum_lebesgueComplexMethodEquiv_symm_apply (f : Lp E p μ
       L1AddLinfty.ofLp f := by
   rw [← ComplexMethodSpace.ofLp_lebesgueToLp (Ioo_subset_Icc_self hθ) hp,
     ← lebesgueComplexMethodEquiv_apply hθ hp, LinearIsometryEquiv.apply_symm_apply]
+
+/-- On `L^{p₀} ∩ L^{p₁}`, the identification of `[L^{p₀}, L^{p₁}]_θ` with `Lᵖ` is the identity on
+functions. -/
+theorem coeFn_lebesgueComplexMethodEquiv_ofInter (x : (lebesgue ℂ E μ p₀ p₁).inter) :
+    ⇑(lebesgueComplexMethodEquiv hθ hp (ComplexMethodSpace.ofInter θ x)) =ᵐ[μ]
+      (lebesgue ℂ E μ p₀ p₁).interFst x := by
+  rw [← L1AddLinfty.ofLp_eq_ofLp_iff (𝕜 := ℂ), lebesgueComplexMethodEquiv_apply,
+    ComplexMethodSpace.ofLp_lebesgueToLp, ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ),
+    sumSpaceEmbed_fstToSum, lebesgue_embed₀]
 
 /-- For `p < ∞`, the inverse of `lebesgueComplexMethodEquiv` is `lpToLebesgueComplexMethod`. -/
 @[simp]

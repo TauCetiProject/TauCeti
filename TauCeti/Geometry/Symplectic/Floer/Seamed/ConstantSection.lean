@@ -165,11 +165,8 @@ theorem torusWangSign_smul_wangδ_constSectionTorusClass
     (SeamedPath.const_apply _ _ t).trans (hg s)
   rw [hsweep,
     SeamedPath.torusWangSign_smul_wangδ_singularHomologyMap_sectionFamily_comp_prodSwap _ ℓ g
-      fun s ↦ SeamedPath.const_apply _ _ 0,
-    AddCircle.fundamentalClass_def, ContinuousMap.singularHomologyMap_loopClass]
-  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
-  rw [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_zero_apply_eq_coe]
-  simpa using hg t
+      fun s ↦ SeamedPath.const_apply _ _ 0]
+  exact singularHomologyMap_fundamentalClass_eq_of_apply_eq γ g fun t ↦ by simpa using hg t
 
 /-- The swept classes of loops of constant sections are injective on `H₁(F; ℤ)`: the Wang boundary
 recovers the class of the loop. -/

@@ -5,22 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import Mathlib.Algebra.CharP.Reduced
+import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!
 # Eigenvalues of linear automorphisms
 
-The eigenvalues of the inverse of a linear automorphism are the inverses of its eigenvalues, and
+The eigenvalues and generalized eigenspaces of the inverse of a linear automorphism are the
+inverses of its eigenvalues and the same generalized eigenspaces at the inverted scalar, and
 transport along a linear equivalence preserves eigenvalues.
 
 ## Main declarations
 
 * `LinearMap.GeneralLinearGroup.hasEigenvalue_inv_iff`: `μ` is an eigenvalue of `g⁻¹` exactly
   when `μ⁻¹` is an eigenvalue of `g`.
+* `LinearMap.GeneralLinearGroup.genEigenspace_inv`: the generalized `μ⁻¹`-eigenspace of `g⁻¹`
+  equals the generalized `μ`-eigenspace of `g`.
+* `LinearMap.GeneralLinearGroup.genEigenspace_inv_units`: the same over a commutative ring, for a
+  unit `μ`.
+* `LinearMap.GeneralLinearGroup.iSup_maxGenEigenspace_inv`: the span of the maximal generalized
+  eigenspaces of `g⁻¹` equals that of `g`.
 * `LinearMap.GeneralLinearGroup.hasEigenvalue_congrLinearEquiv_iff`: transport along a linear
   equivalence preserves eigenvalues.
+* `LinearMap.GeneralLinearGroup.exists_ne_zero_fixed_of_stable_line`: an automorphism
+  whose `p`th power is the identity fixes a nonzero vector on each stable line in
+  characteristic `p`.
 -/
 
 public section
@@ -60,5 +75,68 @@ theorem hasEigenvalue_congrLinearEquiv_iff (e : V ≃ₗ[K] W) (g : GeneralLinea
       Module.End.HasEigenvalue (g : End K V) μ :=
   (TauCeti.hasEigenvalue_iff_of_intertwine (e := e) (g := (congrLinearEquiv e g : End K W))
     (fun x ↦ by simp) μ).symm
+
+/-- Over a commutative ring, the generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear
+automorphism equals the generalized `μ`-eigenspace of `g`, for a unit `μ`. Over a field `μ` can be
+any scalar: see `LinearMap.GeneralLinearGroup.genEigenspace_inv`. -/
+theorem genEigenspace_inv_units {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (g : GeneralLinearGroup R M) (μ : Rˣ) (k : ℕ∞) :
+    Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup R M) : End R M) (μ⁻¹ : Rˣ) k =
+      Module.End.genEigenspace (g : End R M) μ k := by
+  suffices key : ∀ (g : GeneralLinearGroup R M) (μ : Rˣ),
+      Module.End.genEigenspace (g : End R M) μ k ≤
+        Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup R M) : End R M) (μ⁻¹ : Rˣ) k from
+    le_antisymm (by simpa using key g⁻¹ μ⁻¹) (key g μ)
+  intro g μ
+  -- `g⁻¹ - μ⁻¹ = (g - μ) * (-μ⁻¹ • g⁻¹)`, and the second factor commutes with `g`.
+  have h : ((g : End R M) - (μ : R) • 1) *
+      ((-((μ⁻¹ : Rˣ) : R)) • ((g⁻¹ : GeneralLinearGroup R M) : End R M)) =
+        ((g⁻¹ : GeneralLinearGroup R M) : End R M) - ((μ⁻¹ : Rˣ) : R) • 1 := by
+    rw [mul_smul_comm, sub_mul, Units.mul_inv, smul_mul_assoc, one_mul]
+    simp only [smul_sub, smul_smul, neg_mul, Units.inv_mul]
+    module
+  have hle := (g.commute_coe_inv.smul_right (-((μ⁻¹ : Rˣ) : R))).genEigenspace_le_sub_smul_mul
+    (μ : R) k
+  rw [h] at hle
+  exact hle.trans fun v hv ↦ by simpa [Module.End.mem_genEigenspace] using hv
+
+/-- The generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear automorphism of a vector space
+equals the generalized `μ`-eigenspace of `g`. -/
+theorem genEigenspace_inv (g : GeneralLinearGroup K V) (μ : K) (k : ℕ∞) :
+    Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ⁻¹ k =
+      Module.End.genEigenspace (g : End K V) μ k := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · -- Both generalized eigenspaces for the eigenvalue `0` vanish, `g` and `g⁻¹` being injective.
+    have h (g : GeneralLinearGroup K V) : Module.End.genEigenspace (g : End K V) 0 k = ⊥ :=
+      le_bot_iff.mp (((Module.End.genEigenspace (g : End K V) 0).monotone le_top).trans
+        (Module.End.maxGenEigenspace_zero_eq_bot_of_injective g.toLinearEquiv.injective).le)
+    rw [inv_zero, h, h]
+  · simpa using genEigenspace_inv_units g (Units.mk0 μ hμ) k
+
+/-- The span of the maximal generalized eigenspaces of `g⁻¹` equals that of `g`. -/
+theorem iSup_maxGenEigenspace_inv (g : GeneralLinearGroup K V) :
+    ⨆ μ, Module.End.maxGenEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ =
+      ⨆ μ, Module.End.maxGenEigenspace (g : End K V) μ := by
+  rw [← (Equiv.inv K).iSup_comp]
+  simp [Module.End.maxGenEigenspace, genEigenspace_inv]
+
+/-- On a stable line over a field of prime characteristic `p`, an automorphism
+whose `p`th power is the identity fixes a nonzero vector. -/
+theorem exists_ne_zero_fixed_of_stable_line {p : ℕ} [Fact p.Prime] [CharP K p]
+    (g : GeneralLinearGroup K V) (hg : g ^ p = 1) (L : Submodule K V)
+    (hL : Module.finrank K L = 1) (hs : L.map g.val ≤ L) :
+    ∃ v ∈ L, v ≠ 0 ∧ g.val v = v := by
+  obtain ⟨v, hv, hspan⟩ := finrank_eq_one_iff'.mp hL
+  obtain ⟨c, hc⟩ := hspan ⟨g.val v, hs ⟨v, v.prop, rfl⟩⟩
+  have hv' : (v : V) ≠ 0 := Subtype.coe_ne_coe.mpr hv
+  have he : Module.End.HasEigenvector g.val c (v : V) :=
+    ⟨Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val hc.symm), hv'⟩
+  have hg' : g.val ^ p = 1 := by
+    rw [← Units.val_pow_eq_pow_val, hg, Units.val_one]
+  have hc1 : c = 1 := by
+    apply frobenius_inj K p
+    rw [map_one, _root_.frobenius_def]
+    exact Module.End.pow_eq_one_of_hasEigenvalue hg' (Module.End.hasEigenvalue_of_hasEigenvector he)
+  exact ⟨v, v.prop, hv', by simpa only [hc1, one_smul] using he.apply_eq_smul⟩
 
 end LinearMap.GeneralLinearGroup

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Axioms
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Binomial.PascalSum
 
 /-!
@@ -101,7 +102,8 @@ private theorem ncoeff_field_apply_ncoeff_field_apply_vacuum_neg_eq_sum [HasUniq
     -- the Pascal-type identity `(l + 1) C(q, l + 1) = q C(q - 1, l)`
     have hchoose (l : ℕ) : ((l + 1 : ℕ) : ℤ) * Ring.choose q (l + 1) =
         q * Ring.choose (q - 1) l := by
-      simpa [Ring.choose_one_right] using Ring.choose_smul_choose q (n := l + 1) (k := 1) (by omega)
+      push_cast
+      exact TauCeti.Ring.add_one_mul_choose_add_one q l
     have hXK : X (K + 1) = 0 :=
       (hX _).trans (A.ncoeff_field_apply_vacuum_of_nonneg _ _ (by push_cast; omega))
     apply nsmul_right_injective (Nat.succ_ne_zero k)

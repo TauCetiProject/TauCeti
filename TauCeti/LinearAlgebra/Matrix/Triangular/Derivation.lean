@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Data.Int.Order.Units
+import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
 /-!
 # Twisted derivations from lower-triangular `2 × 2` matrices
@@ -134,6 +135,9 @@ theorem triangularDerivation_mul [Semiring A] [Algebra R A]
     | add x y _ _ hx hy => simp [hx.1, hx.2.1, hx.2.2, hy.1, hy.2.1, hy.2.2]
     | mul x y _ _ hx hy =>
       simp [Matrix.mul_apply, Fin.sum_univ_two, hx.1, hx.2.1, hx.2.2, hy.1, hy.2.1, hy.2.2]
-  simp [Matrix.mul_apply, Fin.sum_univ_two, (hdiag a).2.2, (hdiag b).1]
+  have h := matrixEntry_twistedLeibniz_of_ne Φ 1 0 (by decide) σ (AlgHom.id R A)
+    (fun c ↦ (hdiag c).2.2) (fun c ↦ (hdiag c).1) a b
+  rw [add_comm]
+  simpa only [triangularDerivation, AlgHom.id_apply] using h
 
 end TauCeti

@@ -52,6 +52,10 @@ groupoids of `A` and `B`; on `A ∩ B` both functors are induced by the common r
 and `fB` to `π₁(A ∩ B, x)`, so they glue. Uniqueness is the generation half of van Kampen,
 `TauCeti.FundamentalGroup.range_map_subtypeVal_sup_eq_top`.
 
+When the ambient space is simply connected, it follows that a homomorphism out of `π₁(A, x)` that
+kills the image of `π₁(A ∩ B, x)` is trivial; the path connectedness of `A` and `B` needed for
+van Kampen is then automatic from the interior cover.
+
 ## Main declarations
 
 * `TauCeti.vanKampenDesc`: the homomorphism `π₁(X, x) →* K` induced by homomorphisms out of
@@ -60,6 +64,9 @@ and `fB` to `π₁(A ∩ B, x)`, so they glue. Uniqueness is the generation half
   homomorphisms.
 * `TauCeti.vanKampen_hom_ext`: homomorphisms out of `π₁(X, x)` are determined by their
   restrictions to `π₁(A, x)` and `π₁(B, x)`.
+* `TauCeti.vanKampen_eq_one_of_comp_map_inclusion_eq_one`: when the interiors of `A` and `B` cover
+  a simply connected space and `A ∩ B` is path connected, a homomorphism out of `π₁(A, x)` that
+  kills the image of `π₁(A ∩ B, x)` is trivial.
 * `TauCeti.isPushout_fundamentalGroup_union`: the same inclusion-induced pushout for a union
   of two open subspaces.
 * `TauCeti.isPushout_fundamentalGroup`: **the based Seifert--van Kampen theorem**, as a pushout
@@ -342,6 +349,33 @@ theorem vanKampen_hom_ext (hCover : interior A ∪ interior B = univ)
   have htop := FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hAB hxA hxB
   exact MonoidHom.eq_of_eqOn_top fun y _ ↦ (htop.ge.trans hle) (Subgroup.mem_top y)
 
+/-- **A triviality criterion from the based Seifert--van Kampen theorem.** Let the interiors of
+`A` and `B` cover a simply connected space `X`, suppose that `A ∩ B` is path connected, and let
+`x ∈ A ∩ B`. If a homomorphism out of `π₁(A, x)` kills the image of `π₁(A ∩ B, x)`, then it is
+trivial. The path connectedness of `A` and `B` is derived from the interior cover. -/
+theorem vanKampen_eq_one_of_comp_map_inclusion_eq_one [SimplyConnectedSpace X]
+    (hCover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B))
+    (hxA : x ∈ A) (hxB : x ∈ B) (f : FundamentalGroup A ⟨x, hxA⟩ →* K)
+    (hf : f.comp (FundamentalGroup.map (ContinuousMap.inclusion inter_subset_left)
+        ⟨x, mem_inter hxA hxB⟩) = 1) :
+    f = 1 := by
+  obtain ⟨hA, hB⟩ := isPathConnected_of_interior_cover hCover hAB
+  -- Extend `f` by the trivial homomorphism on `B`; compatibility holds by `hf`.
+  have h : f.comp (FundamentalGroup.map (ContinuousMap.inclusion inter_subset_left)
+        ⟨x, mem_inter hxA hxB⟩) =
+      (1 : FundamentalGroup B ⟨x, hxB⟩ →* K).comp
+        (FundamentalGroup.map (ContinuousMap.inclusion inter_subset_right)
+          ⟨x, mem_inter hxA hxB⟩) :=
+    hf.trans (MonoidHom.one_comp _).symm
+  -- `π₁(X, x)` is trivial, so `vanKampenDesc` is trivial, and it restricts to `f` on `A`.
+  exact (vanKampenDesc_comp_map_left hCover hA hB hAB hxA hxB f
+      (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h).symm.trans
+    ((congrArg (fun g : FundamentalGroup X x →* K =>
+        g.comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩))
+      (Subsingleton.elim (vanKampenDesc hCover hA hB hAB hxA hxB f
+        (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h) 1)).trans
+      (MonoidHom.one_comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩)))
+
 /-- **The based Seifert--van Kampen theorem.** If the interiors of `A` and `B` cover `X`, the sets
 `A`, `B` and `A ∩ B` are path connected, and all three contain the basepoint `x`, then the square
 of fundamental groups induced by the inclusions of `A ∩ B` into `A` and `B` and of `A` and `B`
@@ -484,28 +518,18 @@ theorem simplyConnectedSpace_of_interior_union
     (hCover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B))
     [SimplyConnectedSpace A] [SimplyConnectedSpace B] :
     SimplyConnectedSpace X := by
+  have hUnion : A ∪ B = univ :=
+    eq_univ_of_subset (union_subset_union interior_subset interior_subset) hCover
+  have : PathConnectedSpace X := by
+    rw [pathConnectedSpace_iff_univ, ← hUnion]
+    exact (isPathConnected_iff_pathConnectedSpace.mpr inferInstance).union
+      (isPathConnected_iff_pathConnectedSpace.mpr inferInstance) hAB.nonempty
   obtain ⟨z, hzA, hzB⟩ := hAB.nonempty
-  have hAsimple : IsSimplyConnected A := (inferInstance : SimplyConnectedSpace A)
-  have hBsimple : IsSimplyConnected B := (inferInstance : SimplyConnectedSpace B)
-  have hCover' : A ∪ B = univ := by
-    apply univ_subset_iff.mp
-    rw [← hCover]
-    exact union_subset_union interior_subset interior_subset
-  let _ : PathConnectedSpace X := pathConnectedSpace_iff_univ.mpr <| hCover' ▸
-    hAsimple.isPathConnected.union hBsimple.isPathConnected hAB.nonempty
-  have hsurj := vanKampenLift_surjective hzA hzB hCover hAB
-  have hzsub : Subsingleton (FundamentalGroup X z) := by
-    have himage_one (g : Monoid.Coprod (FundamentalGroup A ⟨z, hzA⟩)
-        (FundamentalGroup B ⟨z, hzB⟩)) : vanKampenLift A B z hzA hzB g = 1 := by
-      induction g using Monoid.Coprod.induction_on with
-      | inl g => rw [Subsingleton.elim g 1, map_one, map_one]
-      | inr g => rw [Subsingleton.elim g 1, map_one, map_one]
-      | mul g h hg hh => rw [map_mul, hg, hh, mul_one]
-    constructor
-    intro g h
-    obtain ⟨g', rfl⟩ := hsurj g
-    obtain ⟨h', rfl⟩ := hsurj h
-    rw [himage_one, himage_one]
+  have htop : (⊥ : Subgroup (FundamentalGroup X z)) = ⊤ := by
+    rw [← FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hAB hzA hzB]
+    refine (sup_eq_bot_iff.mpr ?_).symm
+    constructor <;> exact FundamentalGroup.map_range_eq_bot_of_simplyConnectedSpace _ _
+  have := Subgroup.subsingleton_iff.mp (subsingleton_of_bot_eq_top htop)
   exact simplyConnectedSpace_of_subsingleton_fundamentalGroup z
 
 /-- **The based Seifert--van Kampen theorem for a simply connected overlap.**

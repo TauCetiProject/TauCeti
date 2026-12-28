@@ -575,6 +575,13 @@ theorem nonempty_skewAdjointCliffordSystem_of_finrank_eq_four {E : Type*}
   exact nonempty_skewAdjointCliffordSystem_of_algHom_realClifford ρ
     (Quaternion.finrank_eq_four.trans hE.symm)
 
+private theorem nonempty_cliffordModule_zero_seven :
+    Nonempty (CliffordAlgebra (realCliffordForm 0 7) →ₐ[ℝ] Module.End ℝ (Fin 8 → ℝ)) := by
+  obtain ⟨e⟩ := realClifford_classification_of_residue_eq_seven 0 7
+    (by rw [realCliffordResidue_def])
+  exact ⟨(Matrix.toLinAlgEquiv' (R := ℝ) (n := Fin 8)).toAlgHom.comp
+    ((AlgHom.fst ℝ (Matrix (Fin 8) (Fin 8) ℝ) (Matrix (Fin 8) (Fin 8) ℝ)).comp e.toAlgHom)⟩
+
 /-- Every `8`-dimensional real inner product space admits a `7`-generator skew-adjoint Clifford
 system. -/
 theorem nonempty_skewAdjointCliffordSystem_of_finrank_eq_eight {E : Type*}
@@ -582,11 +589,7 @@ theorem nonempty_skewAdjointCliffordSystem_of_finrank_eq_eight {E : Type*}
     Nonempty (SkewAdjointCliffordSystem (Fin 7) E) := by
   have : Fact (finrank ℝ E = 7 + 1) := ⟨hE⟩
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ 7
-  obtain ⟨e⟩ := realClifford_classification_of_residue_eq_seven 0 7
-    (by rw [realCliffordResidue_def])
-  let ρ : CliffordAlgebra (realCliffordForm 0 7) →ₐ[ℝ] Module.End ℝ (Fin 8 → ℝ) :=
-    (Matrix.toLinAlgEquiv' (R := ℝ) (n := Fin 8)).toAlgHom.comp
-      ((AlgHom.fst ℝ _ _).comp e.toAlgHom)
+  obtain ⟨ρ⟩ := nonempty_cliffordModule_zero_seven
   have hW : finrank ℝ (Fin 8 → ℝ) = 8 := by simp
   exact nonempty_skewAdjointCliffordSystem_of_algHom_realClifford ρ (hW.trans hE.symm)
 
@@ -612,13 +615,6 @@ private noncomputable def cliffordModuleZeroThree :
     CliffordAlgebra (realCliffordForm 0 3) →ₐ[ℝ] Module.End ℝ ℍ[ℝ] :=
   (Algebra.lmul ℝ ℍ[ℝ]).comp
     ((AlgHom.fst ℝ ℍ[ℝ] ℍ[ℝ]).comp realCliffordZeroThreeEquivQuaternionProd.toAlgHom)
-
-private theorem nonempty_cliffordModule_zero_seven :
-    Nonempty (CliffordAlgebra (realCliffordForm 0 7) →ₐ[ℝ] Module.End ℝ (Fin 8 → ℝ)) := by
-  obtain ⟨e⟩ := realClifford_classification_of_residue_eq_seven 0 7
-    (by rw [realCliffordResidue_def])
-  exact ⟨(Matrix.toLinAlgEquiv' (R := ℝ) (n := Fin 8)).toAlgHom.comp
-    ((AlgHom.fst ℝ (Matrix (Fin 8) (Fin 8) ℝ) (Matrix (Fin 8) (Fin 8) ℝ)).comp e.toAlgHom)⟩
 
 /-- For `n ∈ {0, 1, 3, 7}`, every `(n + 1)`-dimensional real inner product space `E` admits `n`
 pairwise anticommuting skew-symmetric continuous linear endomorphisms squaring to `-1`. For

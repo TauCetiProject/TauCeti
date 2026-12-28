@@ -10,7 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.MeasureTheory.Integral.Lebesgue.Radial
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Ball
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Moment
-import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Perimeter
+import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Inequality
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.BoundedVariation.Compactness
 import TauCeti.Analysis.BoundedVariation.SmoothApproximation
@@ -51,7 +51,7 @@ moment `M(t) = ∫_t ‖x‖²` as the functional that identifies the limit.
   (`TauCeti.exists_subseq_tendsto_measure_symmDiff_inter_of_perimeter_le`), with a limit `F` of the
   volume of `s` and with `M(F) = m`, because `M` is `R²`-Lipschitz for the volume of symmetric
   differences of sets in `ball 0 R`. If some symmetrization `S_e` moved `F`, it would strictly
-  decrease its second moment (`TauCeti.lintegral_norm_sq_steinerSymmetrization_eq_iff`), and
+  decrease its second moment (`TauCeti.lintegral_comp_norm_steinerSymmetrization_eq_iff`), and
   applying `S_e` along the minimizing sequence would go below `m`. So every symmetrization fixes
   `F` up to a null set, and `F` is a centered ball
   (`TauCeti.exists_ae_eq_ball_of_forall_steinerSymmetrization_ae_eq`). Hence finitely many
@@ -302,8 +302,8 @@ theorem exists_tendsto_volume_iterateSteinerSymmetrization_symmDiff_ball [Nontri
 /-- **The limit of a minimizing sequence.** Let `O` be a family of null-measurable subsets of
 `ball 0 R` that is closed under the symmetrization `S_e`, and let `t j ∈ O` be a sequence whose
 second moments tend to the infimum of the second moment over `O`. If `t j` converges in volume of
-symmetric differences to `F ⊆ ball 0 R`, then `S_e` does not decrease the second moment of `F`. -/
-private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (Set E)} {R : ℝ}
+symmetric differences to `F ⊆ ball 0 R`, then `S_e` fixes `F` almost everywhere. -/
+private theorem steinerSymmetrization_ae_eq_of_tendsto_lintegral_norm_sq {O : Set (Set E)} {R : ℝ}
     (hOm : ∀ t ∈ O, NullMeasurableSet t volume) (hOR : ∀ t ∈ O, t ⊆ ball 0 R) (e : E)
     (he : ‖e‖ = 1) (hOS : ∀ t ∈ O, steinerSymmetrization e he t ∈ O) {t : ℕ → Set E}
     (htO : ∀ j, t j ∈ O)
@@ -311,8 +311,7 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
       (𝓝 (sInf ((fun t => ∫⁻ x in t, ENNReal.ofReal (‖x‖ ^ 2)) '' O))))
     {F : Set E} (hFm : NullMeasurableSet F volume) (hFR : F ⊆ ball 0 R)
     (hlim : Tendsto (fun j => volume (t j ∆ F)) atTop (𝓝 0)) :
-    ∫⁻ x in F, ENNReal.ofReal (‖x‖ ^ 2) ≤
-      ∫⁻ x in steinerSymmetrization e he F, ENNReal.ofReal (‖x‖ ^ 2) := by
+    steinerSymmetrization e he F =ᵐ[volume] F := by
   let M : Set E → ℝ≥0∞ := fun t => ∫⁻ x in t, ENNReal.ofReal (‖x‖ ^ 2)
   have hbound {u : Set E} (hu : u ⊆ ball 0 R) (v : Set E) :
       M u ≤ M v + ENNReal.ofReal (R ^ 2) * volume (u ∆ v) := by
@@ -330,17 +329,29 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
     rw [symmDiff_comm]
     exact hbound hFR (t j)
   -- Symmetrizing along the sequence stays in `O`, and `S_e` contracts symmetric differences.
-  have h := hclim.const_add (M (steinerSymmetrization e he F))
-  rw [add_zero] at h
-  refine hMF.trans (ge_of_tendsto' h fun j => ?_)
-  calc sInf (M '' O) ≤ M (steinerSymmetrization e he (t j)) :=
-        sInf_le (mem_image_of_mem M (hOS _ (htO j)))
-    _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) *
-          volume (steinerSymmetrization e he (t j) ∆ steinerSymmetrization e he F) :=
-        hbound (hOR _ (hOS _ (htO j))) _
-    _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) * volume (t j ∆ F) := by
-        gcongr _ + _ * ?_
-        exact volume_steinerSymmetrization_symmDiff_le e he (hOm _ (htO j)) hFm
+  have hge : M F ≤ M (steinerSymmetrization e he F) := by
+    have h := hclim.const_add (M (steinerSymmetrization e he F))
+    rw [add_zero] at h
+    refine hMF.trans (ge_of_tendsto' h fun j => ?_)
+    calc sInf (M '' O) ≤ M (steinerSymmetrization e he (t j)) :=
+          sInf_le (mem_image_of_mem M (hOS _ (htO j)))
+      _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) *
+            volume (steinerSymmetrization e he (t j) ∆ steinerSymmetrization e he F) :=
+          hbound (hOR _ (hOS _ (htO j))) _
+      _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) * volume (t j ∆ F) := by
+          gcongr _ + _ * ?_
+          exact volume_steinerSymmetrization_symmDiff_le e he (hOm _ (htO j)) hFm
+  have hsq : StrictMonoOn (fun r : ℝ => ENNReal.ofReal (r ^ 2)) (Ici 0) :=
+    fun _ (hx : 0 ≤ _) _ _ h =>
+      (ENNReal.ofReal_lt_ofReal_iff (sq_pos_of_pos (hx.trans_lt h))).2 (by nlinarith)
+  have hle : M (steinerSymmetrization e he F) ≤ M F :=
+    lintegral_comp_norm_steinerSymmetrization_le e he hsq.monotoneOn F
+  have hMfin : M F ≠ ∞ := ne_top_of_le_ne_top
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hFR)))
+    (lintegral_norm_pow_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
+  exact ((lintegral_comp_norm_steinerSymmetrization_eq_iff e he hsq hFm
+    (ne_top_of_le_ne_top hMfin hle)).1 (le_antisymm hle hge)).symm
 
 variable [Nontrivial E]
 
@@ -390,15 +401,11 @@ private theorem exists_volume_ball_eq_and_forall_exists_lt {𝒞 : Set (Set E)} 
     obtain ⟨e, he, n, hn⟩ := htO (φ j)
     rw [← hn, volume_iterateSteinerSymmetrization e he (hm s hs)]
   have hFfin : volume F ≠ ∞ := ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hFR)
-  have hMfin : M F ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hFfin)
-    (lintegral_norm_pow_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
   -- Hence every symmetrization fixes `F` up to a null set, and `F` is a centered ball.
   have hfix (e : E) (he : ‖e‖ = 1) : steinerSymmetrization e he F =ᵐ[volume] F :=
-    ((lintegral_norm_sq_steinerSymmetrization_eq_iff e he hFm hMfin).1
-      (le_antisymm (lintegral_norm_sq_steinerSymmetrization_le e he hFm)
-        (lintegral_norm_sq_le_steinerSymmetrization_of_tendsto (fun t ht => hm t (hO𝒞 ht))
-          (fun t ht => hR t (hO𝒞 ht)) e he (fun t ht => hOS ht e he) (fun j => htO (φ j))
-          ((hu.comp hφ.tendsto_atTop).congr fun j => (htM (φ j)).symm) hFm hFR hlim))).symm
+    steinerSymmetrization_ae_eq_of_tendsto_lintegral_norm_sq (fun t ht => hm t (hO𝒞 ht))
+      (fun t ht => hR t (hO𝒞 ht)) e he (fun t ht => hOS ht e he) (fun j => htO (φ j))
+      ((hu.comp hφ.tendsto_atTop).congr fun j => (htM (φ j)).symm) hFm hFR hlim
   obtain ⟨r, -, hr⟩ := exists_ae_eq_ball_of_forall_steinerSymmetrization_ae_eq hFm hFfin hfix
   refine ⟨r, by rw [← measure_congr hr, hFvol], fun ε hε => ?_⟩
   obtain ⟨j, hj⟩ := (hlim.eventually (gt_mem_nhds hε)).exists

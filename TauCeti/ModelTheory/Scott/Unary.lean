@@ -71,11 +71,8 @@ variable (M)
 at zero: tuples with the same atomic type are back-and-forth equivalent at every level. -/
 theorem selfStabilizesCompletely_zero_of_unary :
     SelfStabilizesCompletely (L := L) M (0 : Ordinal.{o}) :=
-  (selfStabilizesCompletely_def M 0).mpr fun _ a _ =>
-    ⟨fun hab => by
-      obtain ⟨e, rfl⟩ := exists_equiv_comp_eq_of_sameAtomicType_of_unary (BFEquiv.zero.mp hab)
-      exact e.bfEquiv _ a,
-    fun hab => hab.mono le_self_add⟩
+  selfStabilizesCompletely_of_exists_equiv M fun _ _ _ h =>
+    exists_equiv_comp_eq_of_sameAtomicType_of_unary (BFEquiv.zero.mp h)
 
 /-- **Scott height in a unary language.** A structure in a language whose relation symbols have
 arity at most one has Scott height at most `ω`, whatever its cardinality. -/

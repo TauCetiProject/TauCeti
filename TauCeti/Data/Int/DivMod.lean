@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Order.Bounds.Defs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -27,8 +30,14 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.add_one_ediv_of_emod_add_one_eq`, `Int.add_one_emod_of_emod_add_one_eq`: if
   `m % n + 1 = n` then `(m + 1) / n = m / n + 1` (for `n ≠ 0`) and `(m + 1) % n = 0`.
 * `Int.exists_lt_eq_add_mul`: every integer is `k + n * q` with `k : ℕ`, `k < n`, for `n > 0`.
+* `Int.ediv_emod_of_mul_add_fin_eq`: if `n q + j = m` with `j : Fin n`, then `m / n = q` and
+  `m % n = j`.
+* `Int.divModEquiv_natCast`, `Int.divModEquiv_add_natCast`: quotient and remainder by `d` of `r < d`
+  and of `i + d`, for the equivalence `Int.divModEquiv d`.
 * `Int.ediv_add_sub_ediv_eq_zero_or_one`: the quotient by `N` rises by `0` or `1` when the
   numerator rises by `d ∈ [0, N]`.
+* `Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one`: for `0 < x` not divisible by `0 < n`,
+  `|x / n + 1| - |-x / n + 1| = 1`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
@@ -39,6 +48,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
 * `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
   above one of its elements and congruent to it modulo `h`.
+* `TauCeti.mem_lowerBounds_of_forall_notMem_Ico`: a set stable under adding `h` which does not meet
+  a window of length `h` lies above it.
 -/
 
 public section
@@ -78,6 +89,15 @@ theorem ediv_add_sub_ediv_eq_zero_or_one {t d N : ℤ} (hd : 0 ≤ d) (hdN : d �
   have h₂ : (t + d) / N ≤ (t + N) / N := Int.ediv_le_ediv hN (by omega)
   rw [show t + N = t + 1 * N by ring, Int.add_mul_ediv_right _ _ hN.ne'] at h₂
   omega
+
+/-- For `0 < x` not divisible by `0 < n`, negating `x` lowers the floor quotient `x / n + 1` from
+`x / n + 1 ≥ 1` to `-(x / n) ≤ 0`, so `|x / n + 1| - |-x / n + 1| = 1`. -/
+theorem abs_ediv_add_one_sub_abs_neg_ediv_add_one {x : ℤ} (hn : 0 < n) (hx : 0 < x)
+    (hdvd : ¬ n ∣ x) : |x / n + 1| - |-x / n + 1| = 1 := by
+  simp only [Int.neg_ediv, hdvd, ↓reduceIte, Int.sign_eq_one_of_pos hn]
+  have : 0 ≤ x / n := Int.ediv_nonneg hx.le hn.le
+  rw [abs_of_nonneg (by omega), abs_of_nonpos (by omega)]
+  ring
 
 /-- For `0 < q`, multiplying the natural residue `(p % q).toNat` by `j` and reducing modulo `q` in
 `ℕ` gives the integer residue `j * p % q`. -/
@@ -138,6 +158,24 @@ theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
   refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
   rw [toNat_of_nonneg h0, emod_add_mul_ediv]
 
+/-- If `n q + j = m` with `j : Fin n`, then `q` and `j` are the quotient and the remainder of `m`
+by `n`. -/
+theorem ediv_emod_of_mul_add_fin_eq {n : ℕ} {q m : ℤ} {j : Fin n} (h : (n : ℤ) * q + j = m) :
+    m / n = q ∧ m % n = j :=
+  (Int.ediv_emod_unique (by exact_mod_cast j.pos)).mpr
+    ⟨by rw [← h]; ring, by omega, by exact_mod_cast j.isLt⟩
+
+/-- The quotient of `r < d` by `d` is `0` and its remainder is `r`. -/
+theorem divModEquiv_natCast {d : ℕ} [NeZero d] (r : Fin d) : divModEquiv d (r : ℕ) = (0, r) := by
+  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, zero_mul, zero_add]
+
+/-- Adding `d` to an integer raises its quotient by `d` by one and keeps its remainder. -/
+theorem divModEquiv_add_natCast {d : ℕ} [NeZero d] (i : ℤ) :
+    divModEquiv d (i + d) = ((divModEquiv d i).1 + 1, (divModEquiv d i).2) := by
+  have h := (divModEquiv d).symm_apply_apply i
+  rw [divModEquiv_symm_apply] at h
+  rw [← Equiv.eq_symm_apply, divModEquiv_symm_apply, add_one_mul, add_right_comm, h]
+
 end Int
 
 namespace TauCeti
@@ -171,5 +209,24 @@ theorem mem_of_le_of_modEq {h : ℕ} {A : Set ℤ} {a b : ℤ} (hA : ∀ a ∈ A
     omega
   · rw [Int.toNat_of_nonneg (nonneg_of_mul_nonneg_right (hk ▸ sub_nonneg.mpr hle) hh)]
     linear_combination hk
+
+/-- If a set of integers stable under adding `h > 0` does not meet the window `[b, b + h)`, it
+contains no element below the end of this window. -/
+theorem mem_lowerBounds_of_forall_notMem_Ico {h : ℕ} {A : Set ℤ} {b : ℤ} (hh : 0 < h)
+    (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) (hb : ∀ a ∈ Set.Ico b (b + h), a ∉ A) :
+    b + h ∈ lowerBounds A := by
+  intro a ha
+  by_contra! hab
+  -- The integer of the window that is congruent to `a` is at least `a`.
+  have hh' : (0 : ℤ) < h := by exact_mod_cast hh
+  have hlt := Int.emod_lt_of_pos (a - b) hh'
+  have hnn := Int.emod_nonneg (a - b) hh'.ne'
+  have hle : a ≤ b + (a - b) % h := by
+    rcases le_total b a with hba | hba
+    · rw [Int.emod_eq_of_lt (by omega) (by omega)]
+      omega
+    · omega
+  exact hb (b + (a - b) % h) (Set.mem_Ico.mpr (by omega)) (mem_of_le_of_modEq hA ha hle
+    (Int.modEq_iff_dvd.mpr ⟨-((a - b) / h), by linear_combination Int.emod_add_mul_ediv (a - b) h⟩))
 
 end TauCeti

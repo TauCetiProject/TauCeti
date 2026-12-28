@@ -123,11 +123,8 @@ theorem baseChange_one_tmul_two_smul_sub_ne_zero_mappingTorus (p : ℝ) [Fact (0
       (1 ⊗ₜ ((2 : ℤ) • e - κ)) h ≠ 0 := by
   obtain ⟨v, t, hv, ht, hvt, htv, hspan⟩ :=
     MappingTorus.exists_hyperbolicPair_singularCupPairing_addCircleProd φ o hn o' hn' g p hφ hdet
-  have : FiniteDimensional K (K ⊗[ℤ]
-      (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) :=
-    Module.finite_of_finrank_eq_succ
-      (LinearMap.BilinForm.finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span ht hvt htv hspan)
+  have := LinearMap.BilinForm.finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := K) ht
+    hvt htv hspan
   have hh0 : h ≠ 0 := by
     rintro rfl
     simp at hh

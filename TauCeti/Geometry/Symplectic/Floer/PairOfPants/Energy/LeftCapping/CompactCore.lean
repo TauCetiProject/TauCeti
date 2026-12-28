@@ -115,11 +115,11 @@ open Floer CategoryTheory AlgebraicTopology HomotopyGroup
 -- opened, and smoothness `∞` is written out.
 variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {L c : ℝ}
   {δs δt : ℝ × ℝ → M → ℝ} {D U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
   {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
@@ -129,7 +129,8 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
     (TopCat.of M) →+ ℤ}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
+  [T2Space M] in
 /-- The core-perturbed member `K_c + δ` of the capped family and the core-perturbed capping datum
 `K_0 + δ` at `0`, as one-forms `K₁` and `K₀` on `ℂ`, have components `K_c + δ_s`, `K_c + δ_t` and
 `K_0 + δ_s`, `K_0 + δ_t`; both are `C¹` on `S × M`, the pullback of `K₁` along `Φ_c` is `K₀`, and
@@ -141,12 +142,9 @@ private theorem cappedExchangePerturbation_add_aux (hH : ∀ q, Periodic (H q) 1
     (hU₃ : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ < 3)
     (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {K₁ K₀ : ℂ → M → ℂ →L[ℝ] ℝ}
-    (hK₁ : K₁ = fun w x ↦ cappedExchangePerturbation H L c w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM))
+    (hK₁ : K₁ = fun w x ↦ cappedExchangePerturbation H L c w x + perturbationOfComponents δs δt w x)
     (hK₀ : K₀ = fun w x ↦ plumbedPerturbation (Pi.single inf (H zero)) H zero L w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM)) :
+      perturbationOfComponents δs δt w x) :
     ((fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x 1) =
       fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1 +
         δs z x) ∧
@@ -186,7 +184,7 @@ private theorem cappedExchangePerturbation_add_aux (hH : ∀ q, Periodic (H q) 1
   · rw [hK₁s, hK₁t, perturbationPullback_exchangeMap_cappedExchangePerturbation_add
       (by linarith) hc₀ hc₁ (fun z hz ↦ hU₃ z (hDU hz)) hs ht, cappedExchangePerturbation_zero
       (by linarith), hK₀]
-    simp [mul_comm]
+    simp
   · subst hK₀
     exact contMDiffAt_plumbedPerturbation_single_inf_add (by decide) hH hHs hL hδs hδt
   · subst hK₀
@@ -300,12 +298,10 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_add_eq_action_add
   have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by simp)
   -- The perturbed member `K_c + δ` and the perturbed capping datum `K_0 + δ` as one-forms on `ℂ`.
   set K₁ : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ cappedExchangePerturbation H L c w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hK₁def
+    perturbationOfComponents δs δt w x with hK₁def
   set K₀ : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦
     plumbedPerturbation (Pi.single inf (H zero)) H zero L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hK₀def
+    perturbationOfComponents δs δt w x with hK₀def
   obtain ⟨hK₁s, hK₁t, hK₀s, hK₀t, hK, hp, -, -⟩ := cappedExchangePerturbation_add_aux hH hHs hL
     hc₀ hc₁ hδs hδt hDU hU₃ hcore hs ht hK₁def hK₀def
   rw [← hK₁s, ← hK₁t] at hE ⊢
@@ -385,12 +381,10 @@ theorem integrableOn_floerEnergyDensity_cappedExchangePerturbation_add_of_isComp
         δt z x) u) thricePuncturedSphereReal := by
   have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
   set K₁ : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ cappedExchangePerturbation H L c w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hK₁def
+    perturbationOfComponents δs δt w x with hK₁def
   set K₀ : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦
     plumbedPerturbation (Pi.single inf (H zero)) H zero L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hK₀def
+    perturbationOfComponents δs δt w x with hK₀def
   obtain ⟨hK₁s, hK₁t, hK₀s, hK₀t, hK, hp, hK₀, hKH⟩ := cappedExchangePerturbation_add_aux hH hHs
     hL hc₀ hc₁ hδs hδt hDU hU₃ hcore hs ht hK₁def hK₀def
   rw [← hK₁s, ← hK₁t] at hfloer ⊢

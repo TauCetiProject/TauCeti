@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Spanning by polynomial evaluation vectors
@@ -17,6 +23,10 @@ For finitely many polynomials, their value vectors on a box with infinite sides 
 coordinate space exactly when the polynomials are linearly independent. One can remove the
 zero locus of any nonzero polynomial without changing this criterion. In particular, for a
 polynomial basis the evaluations determine every linear map out of the coordinate space.
+
+If each point of a finite set `X` is separated from the others by a polynomial of a subspace `V`,
+then evaluation at `X` maps `V` onto `K^X`, so its image has dimension `#X`. The polynomials of
+total degree at most `#X` separate the points of `X`.
 -/
 
 public section
@@ -51,5 +61,53 @@ theorem span_range_eval_eq_top_iff {K σ ι : Type*} [Field K] [Finite ι]
     exact (Submodule.mem_bot K).mpr ((mul_eq_zero.mp hfg).resolve_right hg)
   exact span_flip_eq_top_iff_linearIndependent.trans
     ⟨fun hp ↦ hp.of_comp E, fun hp ↦ hp.map' E (LinearMap.ker_eq_bot.mpr hE)⟩
+
+section Separating
+
+variable {K σ : Type*} [Field K] {V : Submodule K (MvPolynomial σ K)} {X : Finset (σ → K)}
+
+/-- If each point `x` of a finite set `X` has a polynomial in `V` that is nonzero at `x` and zero
+at the other points of `X`, then evaluation at `X` maps `V` onto `K^X`. -/
+theorem map_pi_aeval_eq_top
+    (hX : ∀ x ∈ X, ∃ F ∈ V, eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0) :
+    V.map (LinearMap.pi fun x : X ↦ (aeval (x : σ → K)).toLinearMap) = ⊤ := by
+  classical
+  rw [eq_top_iff, ← (Pi.basisFun K X).span_eq, Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨F, hF, hFx, hFy⟩ := hX x x.property
+  refine ⟨(eval (x : σ → K) F)⁻¹ • F, Submodule.smul_mem _ _ hF, ?_⟩
+  ext y
+  rcases eq_or_ne y x with rfl | hyx
+  · simp [hFx]
+  · simp [hyx, hFy y y.property (Subtype.coe_ne_coe.mpr hyx)]
+
+/-- If each point `x` of a finite set `X` has a polynomial in `V` that is nonzero at `x` and zero
+at the other points of `X`, then the image of `V` under evaluation at `X` has dimension `#X`. -/
+theorem finrank_map_pi_aeval_eq_card
+    (hX : ∀ x ∈ X, ∃ F ∈ V, eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0) :
+    Module.finrank K (V.map (LinearMap.pi fun x : X ↦ (aeval (x : σ → K)).toLinearMap)) =
+      X.card := by
+  rw [map_pi_aeval_eq_top hX, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
+
+/-- For a finite set `X` and a point `x` there is a polynomial of total degree at most `#X` that is
+nonzero at `x` and zero at the other points of `X`. The variable type `σ` need not be finite. -/
+theorem exists_totalDegree_le_card_eval_ne_zero_and_forall_eval_eq_zero (X : Finset (σ → K))
+    (x : σ → K) : ∃ F : MvPolynomial σ K, F.totalDegree ≤ X.card ∧
+      eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0 := by
+  classical
+  -- For `y ≠ x` take the factor `X i - y i` with a coordinate `i` at which `x` and `y` differ.
+  choose i hi using fun y : X.erase x ↦ Function.ne_iff.1 (Finset.ne_of_mem_erase y.property)
+  refine ⟨∏ y ∈ (X.erase x).attach, (MvPolynomial.X (i y) - C (y.val (i y))), ?_, ?_,
+    fun y hy hyx ↦ ?_⟩
+  · refine (totalDegree_prod_X_sub_C_le _ _ _).trans ?_
+    rw [Finset.card_attach]
+    exact Finset.card_erase_le
+  · rw [eval_prod]
+    exact Finset.prod_ne_zero_iff.2 fun y _ ↦ by simpa [sub_eq_zero] using (hi y).symm
+  · rw [eval_prod]
+    exact Finset.prod_eq_zero
+      (Finset.mem_attach _ ⟨y, Finset.mem_erase.2 ⟨hyx, hy⟩⟩) (by simp)
+
+end Separating
 
 end MvPolynomial

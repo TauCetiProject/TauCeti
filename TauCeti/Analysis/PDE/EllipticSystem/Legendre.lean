@@ -51,6 +51,9 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   `λ > 0` it is invertible at `η ≠ 0` (`TauCeti.PDE.isUnit_det_systemSymbol`), and
   `‖A(η)⁻¹‖ ≤ (λ |η|²)⁻¹` in the Euclidean operator norm
   (`TauCeti.PDE.l2_opNorm_inv_systemSymbol_le`), for every `η`.
+* `TauCeti.PDE.legendreHadamard_complex`: for a real `A`, the Legendre–Hadamard condition with
+  constant `λ` gives `Re ((ζ ⊗ η)^* A (ζ ⊗ η)) ≥ λ |ζ|² |η|²` for complex `ζ` and real `η`, by
+  applying it to the real and imaginary parts of `ζ`.
 * `TauCeti.PDE.legendre_iff_of_coefficientSymmetricPart_eq` and
   `TauCeti.PDE.legendreHadamard_iff_of_coefficientSymmetricPart_eq`: for real `A`, both
   conditions depend only on the symmetric part `(A + Aᵀ) / 2` of `A`.
@@ -337,6 +340,36 @@ theorem l2_opNorm_inv_systemSymbol_le [DecidableEq κ] (hlam : 0 < lam)
 
 end Invertibility
 
+/-! ### Complex rank-one matrices -/
+
+section Complex
+
+open scoped ComplexConjugate
+
+variable [Fintype κ] {A : Matrix (κ × ι) (κ × ι) ℝ} {lam : ℝ}
+
+/-- **The Legendre–Hadamard condition on complex rank-one matrices.** If a real tensor `A`
+satisfies the Legendre–Hadamard condition with constant `λ`, then for every `ζ ∈ ℂ^N` and
+`η ∈ ℝ^d`, `Re ((ζ ⊗ η)^* A (ζ ⊗ η)) ≥ λ |ζ|² |η|²`: the real and imaginary parts of `ζ` contribute
+separately. -/
+theorem legendreHadamard_complex
+    (hA : ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    (ζ : κ → ℂ) (η : ι → ℝ) :
+    lam * (∑ i, ‖ζ i‖ ^ 2) * (∑ α, η α ^ 2) ≤
+      ∑ q, ∑ q', A q q' * (conj (ζ q.1 * η q.2) * (ζ q'.1 * η q'.2)).re := by
+  have h := add_le_add (hA (fun i => (ζ i).re) η) (hA (fun i => (ζ i).im) η)
+  convert h using 1
+  · simp only [Complex.sq_norm, Complex.normSq_apply, ← sq, Finset.sum_add_distrib]
+    ring
+  · simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun q' _ => ?_
+    simp only [map_mul, Complex.conj_ofReal, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
+    ring
+
+end Complex
+
 /-! ### Dependence on the symmetric part -/
 
 section SymmetricPart
@@ -516,6 +549,35 @@ theorem dotProduct_isotropicTensor_mulVec_eq_symmetricPart [Field R] [NeZero (2 
     simp only [Finset.mul_sum, hpt, Finset.sum_add_distrib, ← Finset.sum_div,
       Finset.sum_sub_distrib, hswap, sub_self, zero_div, add_zero]
   rw [dotProduct_isotropicTensor_mulVec, hsum, mul_left_comm, mul_assoc]
+
+omit [Fintype ι] in
+/-- The difference of the two tensors for the Lamé operator is antisymmetric in the
+spatial indices. -/
+theorem isotropicTensor_sub_antisymm [CommRing R] (lam mu : R) (i j α β : ι) :
+    (isotropicTensor lam mu - (mu • 1 + isotropicTensor (lam + mu) 0) :
+      Matrix (ι × ι) (ι × ι) R) (i, α) (j, β) =
+      -(isotropicTensor lam mu - (mu • 1 + isotropicTensor (lam + mu) 0) :
+        Matrix (ι × ι) (ι × ι) R) (i, β) (j, α) := by
+  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    Prod.mk.injEq, isotropicTensor_apply, smul_eq_mul, eq_comm (a := j)]
+  ring
+
+/-- The quadratic form of the alternative Lamé tensor is `μ |ξ|² + (λ + μ) (tr ξ)²`. -/
+theorem dotProduct_smul_one_add_isotropicTensor_mulVec [CommSemiring R] (lam mu : R)
+    (ξ : ι × ι → R) :
+    ξ ⬝ᵥ ((mu • 1 + isotropicTensor (lam + mu) 0) *ᵥ ξ) =
+      mu * (ξ ⬝ᵥ ξ) + (lam + mu) * (∑ i, ξ (i, i)) ^ 2 := by
+  simp [add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul,
+    dotProduct_isotropicTensor_mulVec]
+
+/-- If `λ + μ ≥ 0`, the alternative Lamé tensor satisfies the Legendre bound with constant `μ`.
+For `μ > 0` and dimension at least two this distinguishes it from the isotropic tensor
+by `isotropicTensor_legendre_nonpos`. -/
+theorem smul_one_add_isotropicTensor_legendre [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {lam mu : R} (h : 0 ≤ lam + mu) (ξ : ι × ι → R) :
+    mu * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ ((mu • 1 + isotropicTensor (lam + mu) 0) *ᵥ ξ) := by
+  rw [dotProduct_smul_one_add_isotropicTensor_mulVec]
+  exact le_add_of_nonneg_right (mul_nonneg h (sq_nonneg _))
 
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {lam mu c : R}
 

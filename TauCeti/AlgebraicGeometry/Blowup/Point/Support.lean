@@ -123,9 +123,6 @@ theorem ringKrullDim_stalk_eq_two_of_mem_support_blowupTransform
   have hzclosed := isClosed_singleton_of_mem_support_blowupTransform hdim hI hr' hz
   have hzp : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowupToBase z = p :=
     hI (((vanishingIdeal ⟨closure {p}, isClosed_closure⟩).support_blowupTransform_le I r) hz)
-  revert z
-  rw [← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
-  intro z _ hzclosed hzp
-  exact ringKrullDim_stalk_blowup_eq_two_of_isClosed hdim hzclosed hzp
+  exact ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed hdim hzclosed hzp
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -193,7 +193,7 @@ theorem domRestrict_ker_unitsMap_toUnitHom_changeLevel_jacobiChar_ne_one {R : Ty
     exists_mem_ker_unitsMap_changeLevel_jacobiChar_eq_neg_one R hs hs1 hsq hsm
   intro h
   have h1 := congrArg Units.val (DFunLike.congr_fun h ⟨u, hu⟩)
-  rw [MonoidHom.domRestrict_apply, MulChar.coe_toUnitHom, hval, MonoidHom.one_apply,
+  rw [MonoidHom.domRestrict_apply, MulChar.coe_toUnitHom, hval, one_apply,
     Units.val_one] at h1
   exact hR h1
 

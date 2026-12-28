@@ -28,6 +28,9 @@ defect `|a(∞, x)|² - |b(∞, x)|²` equals `1` almost everywhere, and `a(∞,
 
 * `TauCeti.integral_log_norm_diracScatteringABoundary_comp_add_le`: the Plancherel inequality
   for the tail `q(s + ·)`, `∫ log |a_{>s}(∞, x)| dx ≤ (π/2) ∫_s^∞ |q|²`.
+* `TauCeti.ae_abs_log_norm_diracScatteringABoundary_sub_sub_le`: for every `ε > 0` and almost
+  every `x`, the cross term of the concatenation law satisfies
+  `|log |a(∞, x)| - log |a(s, x)| - log |a_{>s}(∞, x)|| ≤ ε log |a(s, x)| + ε⁻¹ log |a_{>s}(∞, x)|`.
 * `TauCeti.ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq_one`: for almost every `x`,
   `|a(∞, x)|² (1 - |q^*(x)|²) = 1`, that is `|a(∞, x)|² - |b(∞, x)|² = 1`, since
   `b(∞, x) = q^*(x) a(∞, x)`. Hence `-log (1 - |q^*(x)|²) = 2 log |a(∞, x)|`
@@ -50,9 +53,10 @@ defect `D` of `q` is that of the tail, so `log D ≤ 2 log |a_{>s}(∞, ·)|` al
 `∫ log D ≤ π ∫_s^∞ |q|² → 0`; as `D ≥ 1`, this forces `D = 1`.
 
 For the identity, write `a(∞, x) = a₂ a₁ (1 + w)` with `a₁ = a(s, x)`, `a₂` the boundary value of
-the tail and `|w| = |ρ₁| |ρ₂| < 1`. Then `log |1 + w| ≥ log (1 - |ρ₁| |ρ₂|)`, and for every
+the tail and `|w| = |ρ₁| |ρ₂| < 1`. Then `|log |1 + w|| ≤ -log (1 - |ρ₁| |ρ₂|)`, and for every
 `ε > 0` the weighted arithmetic-geometric mean bound `Real.neg_log_one_sub_mul_le` together with
 `-log (1 - |ρ₁|²) = 2 log |a₁|` and `-log (1 - |ρ₂|²) ≤ 2 log |a₂|` gives
+`|log |1 + w|| ≤ ε log |a₁| + ε⁻¹ log |a₂|`, hence
 `log |a(∞, x)| ≥ (1 - ε) log |a₁| + (1 - ε⁻¹) log |a₂|`. Integrating with the finite Plancherel
 identity for `a₁` and the tail inequality for `a₂`, then letting `s → ∞` and `ε → 0`, gives
 `∫ log |a(∞, x)| dx ≥ (π/2) ∫₀^∞ |q|²`.
@@ -183,13 +187,16 @@ theorem ae_neg_log_one_sub_norm_diracNonlinearFourierBoundary_sq_eq :
   push_cast at hlog
   linarith
 
-/-- For a square-integrable potential, a time `s ≥ 0` and `ε > 0`, almost every real `x`
-satisfies `log |a(∞, x)| ≥ (1 - ε) log |a(s, x)| + (1 - ε⁻¹) log |a_{>s}(∞, x)|`, where `a_{>s}`
-is the boundary transmission of the tail `q(s + ·)`. -/
-private theorem ae_le_log_norm_diracScatteringABoundary {s ε : ℝ} (hs : 0 ≤ s) (hε : 0 < ε) :
-    ∀ᵐ x : ℝ, (1 - ε) * Real.log ‖diracScatteringA q s x‖ +
-        (1 - ε⁻¹) * Real.log ‖diracScatteringABoundary (fun u ↦ q (s + u)) x‖ ≤
-      Real.log ‖diracScatteringABoundary q x‖ := by
+/-- **The cross term of the concatenation law.** For a square-integrable potential, a time
+`s ≥ 0` and `ε > 0`, almost every real `x` satisfies
+`|log |a(∞, x)| - log |a(s, x)| - log |a_{>s}(∞, x)|| ≤ ε log |a(s, x)| + ε⁻¹ log |a_{>s}(∞, x)|`,
+where `a_{>s}` is the boundary transmission of the tail `q(s + ·)`. -/
+theorem ae_abs_log_norm_diracScatteringABoundary_sub_sub_le {s ε : ℝ} (hs : 0 ≤ s)
+    (hε : 0 < ε) :
+    ∀ᵐ x : ℝ, |Real.log ‖diracScatteringABoundary q x‖ - Real.log ‖diracScatteringA q s x‖ -
+        Real.log ‖diracScatteringABoundary (fun u ↦ q (s + u)) x‖| ≤
+      ε * Real.log ‖diracScatteringA q s x‖ +
+        ε⁻¹ * Real.log ‖diracScatteringABoundary (fun u ↦ q (s + u)) x‖ := by
   have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hs
   have hI : IntegrableOn q (Icc 0 s) := hq.integrableOn_Icc_of_Ici one_le_two
   filter_upwards [ae_diracScatteringABoundary_eq_mul_one_add hq hs,
@@ -203,11 +210,8 @@ private theorem ae_le_log_norm_diracScatteringABoundary {s ε : ℝ} (hs : 0 ≤
   set u := exp (2 * I * (s * x)) * conj a₁ / a₁
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x
   set ρ₁ := diracScatteringRho q s x
-  -- `|a₁|² (1 - |ρ₁|²) = 1`, so `|ρ₁| < 1` and `-log (1 - |ρ₁|²) = 2 log |a₁|`
-  have hD₁ : 0 < 1 - ‖ρ₁‖ ^ 2 := pos_of_mul_pos_right
-    ((norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq hI hs x).symm ▸ one_pos)
-    (sq_nonneg _)
-  have hρ₁ : ‖ρ₁‖ < 1 := by nlinarith [norm_nonneg ρ₁]
+  -- `|ρ₁| < 1` and `-log (1 - |ρ₁|²) = 2 log |a₁|`
+  have hρ₁ : ‖ρ₁‖ < 1 := norm_diracScatteringRho_lt_one hI hs (by simp)
   have hL₁ : -Real.log (1 - ‖ρ₁‖ ^ 2) = 2 * Real.log ‖a₁‖ := by
     rw [show ρ₁ = _ from diracScatteringRho_def q s x,
       log_one_sub_norm_diracScatteringB_div_A_sq hI hs x]
@@ -221,8 +225,9 @@ private theorem ae_le_log_norm_diracScatteringABoundary {s ε : ℝ} (hs : 0 ≤
   have hnorm1w : 1 - ‖ρ₁‖ * ‖ρ₂‖ ≤ ‖1 + u * ρ₂ * conj ρ₁‖ := by
     have := norm_sub_norm_le (1 : ℂ) (-(u * ρ₂ * conj ρ₁))
     rwa [norm_one, norm_neg, hw, sub_neg_eq_add] at this
-  have hlog1w : Real.log (1 - ‖ρ₁‖ * ‖ρ₂‖) ≤ Real.log ‖1 + u * ρ₂ * conj ρ₁‖ :=
-    Real.log_le_log h1w hnorm1w
+  -- `|log |1 + w|| ≤ -log (1 - |ρ₁| |ρ₂|)`
+  have hlog1w := abs_log_norm_one_add_le (w := u * ρ₂ * conj ρ₁) (by rwa [hw])
+  rw [hw, abs_le] at hlog1w
   -- the weighted arithmetic-geometric mean bound on the cross term
   have hamgm := Real.neg_log_one_sub_mul_le (x := ‖ρ₁‖) (y := ‖ρ₂‖)
     (by rwa [abs_norm]) (by rwa [abs_norm]) hε
@@ -235,8 +240,8 @@ private theorem ae_le_log_norm_diracScatteringABoundary {s ε : ℝ} (hs : 0 ≤
         (h1w.trans_le hnorm1w).ne',
       Real.log_mul (norm_ne_zero_iff.2 ha₂.1) (norm_ne_zero_iff.2 hA₀)]
   rw [hL₁] at hamgm
-  rw [hsplit]
-  nlinarith [mul_inv_cancel₀ hε.ne']
+  rw [hsplit, abs_le]
+  constructor <;> linarith [hlog1w.1, hlog1w.2]
 
 /-- **The non-linear Plancherel identity.** For a potential square-integrable on `[0, ∞)`,
 `∫_ℝ log |a(∞, x)| dx = (π/2) ∫₀^∞ |q|²`. -/
@@ -255,7 +260,9 @@ theorem integral_log_norm_diracScatteringABoundary :
       (hq.comp_add_left_restrict_Ici_of_nonneg hs)
     have hmono := integral_mono_ae ((hint₁.const_mul (1 - ε)).add (hint₂.const_mul (1 - ε⁻¹)))
       (integrable_log_norm_diracScatteringABoundary hq)
-      (ae_le_log_norm_diracScatteringABoundary hq hs hε)
+      ((ae_abs_log_norm_diracScatteringABoundary_sub_sub_le hq hs hε).mono fun x hx ↦ by
+        simp only [Pi.add_apply]
+        linarith [(abs_le.1 hx).1])
     rw [integral_add' (hint₁.const_mul _) (hint₂.const_mul _), integral_const_mul,
       integral_const_mul, integral_log_norm_diracScatteringA hqs hs] at hmono
     have hε' : 1 - ε⁻¹ ≤ 0 := sub_nonpos.2 (one_le_inv₀ hε |>.2 hε₁)

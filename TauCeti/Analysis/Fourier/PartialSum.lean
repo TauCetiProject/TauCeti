@@ -85,7 +85,7 @@ theorem coeFn_fourierSumCLM (s : Finset ℤ) (f : Lp E p (haarAddCircle (T := T)
     (fourierSumCLM p s f : AddCircle T → E) =ᵐ[haarAddCircle]
       fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • AddCircle.fourierCoeff f n := by
   rw [fourierSumCLM_apply]
-  exact coeFn_sum_fourierModeLp s _
+  exact coeFn_sum_fourierModeLp s (fun n ↦ n) _
 
 @[simp]
 theorem fourierSumCLM_empty :

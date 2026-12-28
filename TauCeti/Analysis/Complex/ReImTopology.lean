@@ -17,11 +17,12 @@ import TauCeti.Topology.Sets.Opens
 # Upper halves of open planar sets
 
 The open upper half `W ∩ {0 < im}` of an open set `W ⊆ ℂ` is packaged as an open set,
-`TopologicalSpace.Opens.upperHalf`. A closed half-plane `{a ≤ im}` is closed
-(`Complex.isClosed_setOfPred_le_im`), so its trace on an open set is locally closed
-(`IsOpen.isLocallyClosed_inter_setOfPred_le_im`), and it is a neighbourhood of each point of the
-open half-plane `{a < im}` (`TauCeti.setOfPred_le_im_mem_nhds`). A relatively open subset
-`Ω ∩ {0 ≤ im}` of the closed upper half-plane has interior `Ω ∩ {0 < im}`
+`TopologicalSpace.Opens.upperHalf`. A closed half-plane `{a ≤ im}` or `{im ≤ a}` is closed
+(`Complex.isClosed_setOfPred_le_im`, `Complex.isClosed_setOfPred_im_le`), and the two cover the
+plane (`Complex.setOfPred_le_im_union_setOfPred_im_le`). The trace of `{a ≤ im}` on an open set is
+locally closed (`IsOpen.isLocallyClosed_inter_setOfPred_le_im`), and `{a ≤ im}` is a neighbourhood
+of each point of the open half-plane `{a < im}` (`TauCeti.setOfPred_le_im_mem_nhds`). A relatively
+open subset `Ω ∩ {0 ≤ im}` of the closed upper half-plane has interior `Ω ∩ {0 < im}`
 (`TauCeti.interior_inter_setOf_im_nonneg`), which as an open set is the upper half of `Ω`
 (`TopologicalSpace.Opens.interior_inter_setOf_im_nonneg_eq_upperHalf`), and every point of
 `Ω ∩ {0 ≤ im}` is a limit of interior points
@@ -46,7 +47,10 @@ Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper
 neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos`,
 `Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
 half-plane neighbourhood filter at `z : ℂ` into the open lower half-plane neighbourhood filter at
-`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`).
+`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`). The points `i t` of the imaginary axis tend to
+`i∞`, the filter `comap im atTop`, as `t → ∞` (`TauCeti.tendsto_I_mul_comap_im_atTop`), and for
+real `a` and `c > 0` the points `a + i / (ct)` tend to `i∞` as `t → 0⁺`
+(`TauCeti.tendsto_add_I_div_nhdsGT_zero`).
 -/
 
 public noncomputable section
@@ -82,12 +86,43 @@ theorem TopologicalSpace.Opens.coe_upperHalf_subset (W : Opens ℂ) :
 theorem Complex.isClosed_setOfPred_le_im (a : ℝ) : IsClosed {z : ℂ | a ≤ z.im} :=
   isClosed_le continuous_const Complex.continuous_im
 
+/-- A closed half-plane `{im ≤ a}` is closed. -/
+theorem Complex.isClosed_setOfPred_im_le (a : ℝ) : IsClosed {z : ℂ | z.im ≤ a} :=
+  isClosed_le Complex.continuous_im continuous_const
+
+/-- The closed half-planes `{a ≤ im}` and `{im ≤ a}` cover the plane. -/
+@[simp]
+theorem Complex.setOfPred_le_im_union_setOfPred_im_le (a : ℝ) :
+    {z : ℂ | a ≤ z.im} ∪ {z : ℂ | z.im ≤ a} = Set.univ :=
+  Set.eq_univ_of_forall fun z ↦ le_total a z.im
+
 /-- The trace `Ω ∩ {a ≤ im}` of a closed half-plane on an open set is locally closed. -/
 theorem IsOpen.isLocallyClosed_inter_setOfPred_le_im {Ω : Set ℂ} (hΩ : IsOpen Ω) (a : ℝ) :
     IsLocallyClosed (Ω ∩ {z : ℂ | a ≤ z.im}) :=
   hΩ.isLocallyClosed.inter (Complex.isClosed_setOfPred_le_im a).isLocallyClosed
 
 namespace TauCeti
+
+open Complex Filter in
+/-- The imaginary part of `it` tends to infinity with `t`. -/
+theorem tendsto_I_mul_comap_im_atTop :
+    Tendsto (fun t : ℝ ↦ I * t) atTop (comap im atTop) :=
+  tendsto_comap_iff.2 <| by
+    simp only [Function.comp_def, mul_im, I_re, I_im, ofReal_re, ofReal_im, zero_mul, one_mul,
+      zero_add]
+    exact tendsto_id
+
+open Complex Filter in
+/-- For real `a` and `c > 0`, the points `a + i / (ct)` tend to `i∞`, the filter
+`comap im atTop`, as `t → 0⁺`: their imaginary part is `1 / (ct)`. -/
+theorem tendsto_add_I_div_nhdsGT_zero (a c : ℝ) (hc : 0 < c) :
+    Tendsto (fun t : ℝ ↦ a + I / (c * t)) (𝓝[>] 0) (comap im atTop) := by
+  refine tendsto_comap_iff.2 ?_
+  have : (fun t : ℝ ↦ ((a : ℂ) + I / (c * t)).im) = fun t ↦ c⁻¹ * t⁻¹ := by
+    ext t
+    rw [add_im, ofReal_im, zero_add, ← ofReal_mul, div_ofReal_im, I_im, one_div, mul_inv]
+  rw [Function.comp_def, this]
+  exact tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.2 hc)
 
 /-- A closed half-plane `{z : ℂ | a ≤ z.im}` is a neighbourhood of each point of the open
 half-plane `{z | a < z.im}`. -/

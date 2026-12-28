@@ -8,13 +8,12 @@ module
 public import TauCeti.Topology.Algebra.RestrictedProduct.CharacterFactorization
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
 import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
-import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 import TauCeti.Topology.Circle.Arc
 
 /-!
 # Duality of restricted products
 
-Let `G i` be topological groups with open subgroups `B i`, compact for all but finitely many `i`.
+Let `G i` be topological groups with subgroups `B i`, compact for all but finitely many `i`.
 Restriction of characters to the factors is a topological isomorphism
 `PontryaginDual.restrictedProductContinuousMulEquiv` from the Pontryagin dual of
 `Πʳ i, [G i, B i]` onto `Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]`, where the
@@ -26,8 +25,7 @@ underlying group isomorphism is `PontryaginDual.restrictedProductMulEquiv`.
 * `PontryaginDual.continuous_restrictedProductMulEquiv`: restriction to the factors is
   continuous when cofinitely many `B i` are compact; openness of the `B i` is not needed.
 * `PontryaginDual.continuous_restrictedProductMulEquiv_symm`: the inverse, assembling local
-  characters by a finite product, is continuous when every `B i` is open and cofinitely many are
-  compact.
+  characters by a finite product, is always continuous.
 * `PontryaginDual.restrictedProductContinuousMulEquiv`: the resulting isomorphism of topological
   groups.
 
@@ -38,9 +36,9 @@ continuity uses that, for a set `T` of indices on which `B i` is compact, the ch
 on `B i` for every `i ∈ T` are those mapping the compact box `∏_(i∈T) B i × ∏_(i∉T) {1}` into the
 half circle `Circle.centeredArc (π / 2)`, which contains no nontrivial subgroup. Convergence in
 the restricted product is then coordinatewise. For the inverse, a compact subset of the
-restricted product has all coordinates in `B i` outside a finite set `S`, so on it the
-assembled character is a product over `S`, and the compact-open neighbourhoods are controlled
-factor by factor.
+restricted product has all coordinates in every open superset of `B i` outside a finite
+set `S`. Thus characters trivial on `B i` also vanish on those coordinates, and the
+compact-open neighbourhoods are controlled factor by factor.
 
 ## References
 
@@ -130,16 +128,16 @@ theorem continuous_restrictedProductMulEquiv
 
 /-- Uniformly on a compact set `K`, the quotient of a local character `φ i` by `ψ i`, evaluated
 at the `i`-th coordinate, tends to `1` as `φ` tends to `ψ` in the restricted product. -/
-private theorem tendsto_restrictedProduct_div_apply_nhds_one
-    (ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) {K : Set (Πʳ i, [G i, B i])}
+private theorem tendsto_restrictedProduct_div_apply_nhds_one {𝓕 : Filter ι}
+    (ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]_[𝓕]) {K : Set (Πʳ i, [G i, B i])}
     (hK : IsCompact K) (i : ι) :
-    Tendsto (fun p : (Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) ×
+    Tendsto (fun p : (Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]_[𝓕]) ×
         (Πʳ i, [G i, B i]) ↦ (p.1 i / ψ i) (p.2 i)) (𝓝 ψ ×ˢ 𝓟 K) (𝓝 1) := by
   intro V hV
-  have hcont : Continuous fun φ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator] ↦
+  have hcont : Continuous fun φ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]_[𝓕] ↦
       φ i / ψ i :=
     (RestrictedProduct.continuous_eval i).div_const _
-  have hlim : Tendsto (fun φ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator] ↦
+  have hlim : Tendsto (fun φ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]_[𝓕] ↦
       φ i / ψ i) (𝓝 ψ) (𝓝 1) := by
     simpa using hcont.tendsto ψ
   have hev := hlim.eventually
@@ -147,64 +145,73 @@ private theorem tendsto_restrictedProduct_div_apply_nhds_one
   exact eventually_prod_principal_iff.mpr (hev.mono fun φ hφ x hx ↦ hφ (mem_image_of_mem _ hx))
 
 /-- Assembling local characters by a finite product is continuous from the restricted product of
-the duals to the Pontryagin dual of a restricted product, when every reference subgroup is open
-and cofinitely many are compact. -/
-theorem continuous_restrictedProductMulEquiv_symm
-    (hBo : ∀ i, IsOpen (B i : Set (G i))) (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i))) :
+the duals to the Pontryagin dual of a restricted product. -/
+theorem continuous_restrictedProductMulEquiv_symm :
     Continuous (restrictedProductMulEquiv B).symm := by
   classical
+  refine RestrictedProduct.continuous_dom.mpr fun T hT ↦ ?_
+  let inc := RestrictedProduct.inclusion (fun i ↦ PontryaginDual (G i))
+    (fun i ↦ (B i).pontryaginAnnihilator) hT
   refine continuous_iff_continuousAt.mpr fun ψ ↦ ?_
   refine (ContinuousMonoidHom.isInducing_toContinuousMap _ Circle).tendsto_nhds_iff.mpr
     (ContinuousMap.tendsto_nhds_compactOpen.mpr fun K hK U hU hKU ↦ ?_)
-  -- Outside a finite set `S`, every point of `K` is integral, `B i` is compact and `ψ i` is
-  -- trivial on `B i`.
-  have hgood := (TauCeti.eventually_forall_mem_of_isCompact hBo hK).and (hBc.and ψ.eventually)
+  -- Outside a finite set, coordinates of points of K belong to every open superset
+  -- of the reference subgroup, which makes all its annihilating characters trivial there.
+  have hgood := (RestrictedProduct.eventually_forall_mem_open_of_isCompact hK).and
+    (le_principal_iff.mp hT)
   set S := (mem_cofinite.mp hgood).toFinset
-  have hS (i : ι) (hi : i ∉ S) : (∀ x ∈ K, x i ∈ B i) ∧ IsCompact (B i : Set (G i)) ∧
-      ψ i ∈ (B i).pontryaginAnnihilator := by
+  have hS (i : ι) (hi : i ∉ S) :
+      (∀ x ∈ K, ∀ V : Set (G i), IsOpen V → (B i : Set (G i)) ⊆ V → x i ∈ V) ∧
+        i ∈ T := by
     simpa [S] using hi
-  -- Near `ψ`, every local character outside `S` is trivial on `B i`.
-  have hbox : ∀ᶠ φ in 𝓝 ψ, ∀ i ∉ S, φ i ∈ (B i).pontryaginAnnihilator :=
-    RestrictedProduct.eventually_forall_notMem_mem_of_isOpen
-      (fun i hi ↦ Subgroup.isOpen_pontryaginAnnihilator (hS i hi).2.1) fun i hi ↦ (hS i hi).2.2
   -- Separate the compact image of `K` from the complement of `U`.
   obtain ⟨V, hV, hVU⟩ := compact_open_separated_mul_right
-    (hK.image (map_continuous ((restrictedProductMulEquiv B).symm ψ))) hU hKU.image_subset
+    (hK.image (map_continuous ((restrictedProductMulEquiv B).symm (inc ψ)))) hU hKU.image_subset
   have hprod := tendsto_finsetProd S fun i _ ↦ tendsto_restrictedProduct_div_apply_nhds_one B ψ hK i
   rw [Finset.prod_const_one] at hprod
   have hsmall := eventually_prod_principal_iff.mp (hprod hV)
-  filter_upwards [hbox, hsmall] with φ hφ hφV x hx
-  have hxS (i : ι) (hi : i ∉ S) : x i ∈ B i := (hS i hi).1 x hx
-  have hψS (i : ι) (hi : i ∉ S) : ψ i ∈ (B i).pontryaginAnnihilator := (hS i hi).2.2
-  have heq : (restrictedProductMulEquiv B).symm φ x =
-      (restrictedProductMulEquiv B).symm ψ x * ∏ i ∈ S, (φ i / ψ i) (x i) := by
-    simp only [restrictedProductMulEquiv_symm_apply_eq_prod B hφ hxS,
-      restrictedProductMulEquiv_symm_apply_eq_prod B hψS hxS, div_eq_mul_inv, mul_apply,
+  filter_upwards [hsmall] with φ hφV x hx
+  have heval (θ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]_[𝓟 T]) :
+      (restrictedProductMulEquiv B).symm (inc θ) x = ∏ i ∈ S, θ i (x i) := by
+    simp only [restrictedProductMulEquiv_symm_apply_apply, inc, RestrictedProduct.inclusion_apply]
+    refine finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_
+    by_contra hn
+    have hne : θ i (x i) ≠ 1 := hi
+    let V : Set (G i) := θ i ⁻¹' {θ i (x i)}ᶜ
+    have hVo : IsOpen V := isClosed_singleton.isOpen_compl.preimage (map_continuous (θ i))
+    have hBV : (B i : Set (G i)) ⊆ V := fun y hy ↦ by
+      simpa [V, Subgroup.mem_pontryaginAnnihilator.mp
+        (eventually_principal.mp θ.eventually i (hS i hn).2) y hy] using hne.symm
+    have hxV := (hS i hn).1 x hx V hVo hBV
+    simp [V] at hxV
+  have heq : (restrictedProductMulEquiv B).symm (inc φ) x =
+      (restrictedProductMulEquiv B).symm (inc ψ) x * ∏ i ∈ S, (φ i / ψ i) (x i) := by
+    simp only [heval φ, heval ψ, div_eq_mul_inv, mul_apply,
       inv_apply, Finset.prod_mul_distrib, Finset.prod_inv_distrib, mul_inv_cancel_comm_assoc]
   -- `PontryaginDual _` is a non-reducible `def` for `_ →ₜ* Circle`, so rewriting through
   -- `ContinuousMonoidHom.toContinuousMap` produces an ill-typed motive; restate the
   -- compact-open goal as plain evaluation of the character instead.
-  change (restrictedProductMulEquiv B).symm φ x ∈ U
+  change (restrictedProductMulEquiv B).symm (inc φ) x ∈ U
   rw [heq]
   exact hVU (mul_mem_mul (mem_image_of_mem _ hx) (hφV x hx))
 
-/-- **Duality of restricted products.** For topological groups `G i` with open subgroups `B i`,
+/-- **Duality of restricted products.** For topological groups `G i` with subgroups `B i`,
 compact for all but finitely many `i`, restriction to the factors is an isomorphism of
 topological groups from the Pontryagin dual of `Πʳ i, [G i, B i]` onto the restricted product of
 the duals `PontryaginDual (G i)` with respect to the annihilators of the `B i`. -/
 noncomputable def restrictedProductContinuousMulEquiv
-    (hBo : ∀ i, IsOpen (B i : Set (G i))) (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i))) :
+    (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i))) :
     PontryaginDual (Πʳ i, [G i, B i]) ≃ₜ*
       (Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) where
   toMulEquiv := restrictedProductMulEquiv B
   continuous_toFun := continuous_restrictedProductMulEquiv B hBc
-  continuous_invFun := continuous_restrictedProductMulEquiv_symm B hBo hBc
+  continuous_invFun := continuous_restrictedProductMulEquiv_symm B
 
 /-- The underlying group isomorphism is `PontryaginDual.restrictedProductMulEquiv`. -/
 @[simp]
 theorem coe_restrictedProductContinuousMulEquiv
-    (hBo : ∀ i, IsOpen (B i : Set (G i))) (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i))) :
-    (restrictedProductContinuousMulEquiv B hBo hBc :
+    (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i))) :
+    (restrictedProductContinuousMulEquiv B hBc :
         PontryaginDual (Πʳ i, [G i, B i]) ≃*
           (Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator])) =
       restrictedProductMulEquiv B :=
@@ -213,18 +220,18 @@ theorem coe_restrictedProductContinuousMulEquiv
 /-- Each coordinate of the image of a character is its restriction to the corresponding factor. -/
 @[simp]
 theorem restrictedProductContinuousMulEquiv_apply
-    (hBo : ∀ i, IsOpen (B i : Set (G i))) (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i)))
+    (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i)))
     (χ : PontryaginDual (Πʳ i, [G i, B i])) (i : ι) :
-    restrictedProductContinuousMulEquiv B hBo hBc χ i = restrictMulSingle B i χ :=
+    restrictedProductContinuousMulEquiv B hBc χ i = restrictMulSingle B i χ :=
   restrictedProductMulEquiv_apply B χ i
 
 /-- The inverse isomorphism evaluates a family of local characters by the finite product of the
 local values. -/
 @[simp]
 theorem restrictedProductContinuousMulEquiv_symm_apply_apply
-    (hBo : ∀ i, IsOpen (B i : Set (G i))) (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i)))
+    (hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i)))
     (ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) (x : Πʳ i, [G i, B i]) :
-    (restrictedProductContinuousMulEquiv B hBo hBc).symm ψ x = ∏ᶠ i, ψ i (x i) :=
+    (restrictedProductContinuousMulEquiv B hBc).symm ψ x = ∏ᶠ i, ψ i (x i) :=
   restrictedProductMulEquiv_symm_apply_apply B ψ x
 
 end PontryaginDual

@@ -44,6 +44,8 @@ that `V_d` commutes with the identity.
   `diag(d, 1) · W_Q = d₁ · (W_{Q₁} · diag(e, 1))`.
 * `TauCeti.IsAtkinLehnerMatrix.smul_slash_scaleGL_slash_atkinLehnerGL`: its consequence for
   slashing a normalized level-raise of an arbitrary function by `W_Q`.
+* `TauCeti.IsAtkinLehnerMatrix.exists_mem_Gamma0_mapGL_mul_scaleGL_eq_atkinLehnerGL`: the
+  factorization `W_Q = γ · diag(Q, 1)` with `γ ∈ Γ₀(N / Q)` having the lower-right entry of `W_Q`.
 * `TauCeti.Nat.IsExactDivisor.atkinLehnerOperator_levelRaise`,
   `TauCeti.Nat.IsExactDivisor.atkinLehnerOperatorCusp_levelRaise`,
   `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_levelRaise`,
@@ -128,6 +130,28 @@ theorem IsAtkinLehnerMatrix.smul_slash_scaleGL_slash_atkinLehnerGL [NeZero d₁]
     ModularForm.smul_slash_of_det_pos k (val_det_atkinLehnerGL_pos _ _),
     ModularForm.smul_slash_of_det_pos k val_det_scaleGL_pos, smul_smul, smul_smul, Units.val_mk0,
     Complex.ofReal_natCast, hscalar]
+
+/-- **An Atkin–Lehner matrix for `Q` factors through `diag(Q, 1)`**: `W = γ diag(Q, 1)` with
+`γ ∈ Γ₀(N / Q)` having the same lower-right entry as `W`. -/
+theorem IsAtkinLehnerMatrix.exists_mem_Gamma0_mapGL_mul_scaleGL_eq_atkinLehnerGL (hQ : 0 < Q)
+    (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q W) :
+    haveI : NeZero Q := ⟨hQ.ne'⟩
+    ∃ γ ∈ Gamma0 (N / Q), γ 1 1 = W 1 1 ∧ mapGL ℝ γ * scaleGL Q = atkinLehnerGL hQ h := by
+  have : NeZero Q := ⟨hQ.ne'⟩
+  obtain ⟨m, hm⟩ := hQN
+  have hmQ : N / Q = m := by rw [hm, Nat.mul_div_cancel_left m hQ]
+  obtain ⟨a, b, c, d, rfl, hred⟩ := h.exists_entries hQ.ne' hm
+  let γ : SL(2, ℤ) := ⟨!![a, b; (m : ℤ) * c, (Q : ℤ) * d], by
+    rw [Matrix.det_fin_two_of]; linear_combination hred⟩
+  refine ⟨γ, ?_, by simp [γ], ?_⟩
+  · rw [hmQ, mem_Gamma0_iff_dvd]
+    exact ⟨c, by simp [γ]⟩
+  · refine Units.ext ?_
+    rw [Matrix.GeneralLinearGroup.coe_mul, mapGL_coe_matrix, coe_scaleGL, coe_atkinLehnerGL]
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [γ, Matrix.SpecialLinearGroup.map, Matrix.mul_apply, Fin.sum_univ_two, mul_comm,
+        mul_left_comm]
 
 /-! ### The Atkin–Lehner operator on a level-raise -/
 

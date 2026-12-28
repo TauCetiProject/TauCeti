@@ -72,6 +72,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_apply
     cohomologyMapBaseLinear R X f i x = (cohomologyFunctor X i).map f x :=
   by rfl
 
+/-- Multiplication by a base scalar induces the same scalar multiple of the identity
+on cohomology. -/
+@[simp↓]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base
+    (M : X.Modules) (i : ℕ) (r : R) :
+    cohomologyMapBaseLinear R X (M.globalSectionsSmul (baseRingToGlobalSections R X r)) i =
+      r • LinearMap.id := by
+  ext x
+  rw [cohomologyMapBaseLinear_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    base_smul_cohomology, cohomology_smul]
+
 @[simp]
 lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_id
     (M : X.Modules) (i : ℕ) :
@@ -209,6 +220,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyZeroBaseLinearEquiv_natu
   rw [cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroBaseLinearEquiv_apply,
     cohomologyMapBaseLinear_apply]
   exact cohomologyZeroEquiv_naturality f x
+
+/-- Positive rank of zeroth cohomology over the base gives a nonzero global section.
+No properness or coherence assumption is needed in this direction. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos
+    (R : Type u) [CommRing R] [Nontrivial R] {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    (M : Y.Modules)
+    (h : 0 < Module.finrank R (Cohomology M 0)) :
+    ∃ s : Γ(M, ⊤), s ≠ 0 := by
+  have := Module.nontrivial_of_finrank_pos h
+  obtain ⟨v, hv⟩ := exists_ne (0 : Cohomology M 0)
+  exact ⟨cohomologyZeroEquiv M v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
 
 end Scheme.Modules
 

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Cyclotomic polynomials are palindromic
@@ -26,8 +28,16 @@ and `b` for `n ≠ 1`.
 * `Polynomial.coeff_cyclotomic_totient_sub`: for `n ≠ 1` and `k ≤ φ(n)`, the coefficients of
   `cyclotomic n R` of index `φ(n) - k` and `k` agree.
 * `Polynomial.reverse_cyclotomic`: `(cyclotomic n R).reverse = cyclotomic n R` for `n ≠ 1`.
+* `Polynomial.reverse_cyclotomic_one` gives the opposite sign for the first cyclotomic polynomial.
 * `Polynomial.reverse_prod_cyclotomic`: a finite product of `cyclotomic (m i) R` with
   `m i ≠ 1` is reciprocal.
+* `Polynomial.associated_aeval_inv_cyclotomic`,
+  `TauCeti.associated_aeval_inv_of_mem_cycloIndex`,
+  `TauCeti.associated_aeval_zpow_of_mem_cycloIndex`: for a unit `u`, the values of `Φ_n`, or of a
+  product of cyclotomic polynomials, at `u⁻¹` and at `u` differ by a unit, and so do those at
+  `u ^ a` and at `u ^ |a|`.
+* `TauCeti.aeval_zpow_cyclotomic_div_gcd_eq_zero`: the integer power `ζ ^ a` of a root of `Φ_m` is a
+  root of `Φ_(m / gcd(m, a))`.
 -/
 
 public section
@@ -102,6 +112,12 @@ theorem reverse_cyclotomic {R : Type*} [Ring R] {n : ℕ} (hn : n ≠ 1) :
   rw [reverse, natDegree_cyclotomic, ← map_cyclotomic_int n R, reflect_map,
     reflect_cyclotomic hn]
 
+/-- The first cyclotomic polynomial is anti-reciprocal. -/
+@[simp↓]
+theorem reverse_cyclotomic_one {R : Type*} [Ring R] :
+    (cyclotomic 1 R).reverse = -cyclotomic 1 R := by
+  simpa [neg_sub] using reverse_X_pow_sub_C 1 (1 : R)
+
 /-- A finite product of cyclotomic polynomials of orders different from `1` is reciprocal. -/
 theorem reverse_prod_cyclotomic {R ι : Type*} [CommRing R] (s : Finset ι) (m : ι → ℕ)
     (hm : ∀ i ∈ s, m i ≠ 1) :
@@ -110,4 +126,54 @@ theorem reverse_prod_cyclotomic {R ι : Type*} [CommRing R] (s : Finset ι) (m :
   rw [reverse_multiset_prod_of_monic (by simp [cyclotomic.monic]), Multiset.map_map]
   exact congrArg Multiset.prod (Multiset.map_congr rfl fun i hi ↦ reverse_cyclotomic (hm i hi))
 
+/-- For a unit `u`, the values of `Φ_n` at `u⁻¹` and at `u` differ by a unit. -/
+theorem associated_aeval_inv_cyclotomic {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    (n : ℕ) (u : Aˣ) :
+    Associated (aeval (↑u⁻¹ : A) (cyclotomic n R)) (aeval (u : A) (cyclotomic n R)) := by
+  rcases eq_or_ne n 1 with rfl | hn
+  · let := Algebra.semiringToRing R (A := A)
+    exact ⟨-u, by simp [sub_mul]⟩
+  · let := u.invertible
+    have h := eval₂_reverse_mul_pow' (cyclotomic n R) (algebraMap R A) (u : A)
+    rw [reverse_cyclotomic hn, invOf_units] at h
+    exact ⟨u ^ (cyclotomic n R).natDegree, h⟩
+
 end Polynomial
+
+namespace TauCeti
+
+open LaurentPolynomial Polynomial
+
+/-- For a unit `u`, the values of a product `f` of cyclotomic polynomials at `u⁻¹` and at `u` differ
+by a unit. -/
+theorem associated_aeval_inv_of_mem_cycloIndex {R A : Type*} [CommRing R] [Semiring A]
+    [Algebra R A] {S : Set ℕ} {f : R[X]} (hf : f ∈ cycloIndex R S) (u : Aˣ) :
+    Associated (aeval (↑u⁻¹ : A) f) (aeval (u : A) f) := by
+  -- It suffices to treat the variable of the commutative ring of Laurent polynomials.
+  have h : Associated (aeval (↑(genericUnit R)⁻¹ : R[T;T⁻¹]) f)
+      (aeval (genericUnit R : R[T;T⁻¹]) f) := by
+    induction hf using cycloIndex_induction with
+    | one => simp
+    | gen n _ => exact associated_aeval_inv_cyclotomic n (genericUnit R)
+    | mul f g _ _ hf hg => simpa only [map_mul] using hf.mul_mul hg
+  simpa [← aeval_algHom_apply] using h.map (laurentEval (R := R) u)
+
+/-- For a unit `u` and an integer `a`, the values of a product `f` of cyclotomic polynomials at
+`u ^ a` and at `u ^ |a|` differ by a unit. -/
+theorem associated_aeval_zpow_of_mem_cycloIndex {R A : Type*} [CommRing R] [Semiring A]
+    [Algebra R A] {S : Set ℕ} {f : R[X]} (hf : f ∈ cycloIndex R S) (u : Aˣ) (a : ℤ) :
+    Associated (aeval (↑(u ^ a) : A) f) (aeval ((u : A) ^ a.natAbs) f) := by
+  rcases a.natAbs_eq with h | h
+  · conv_lhs => rw [h, zpow_natCast, Units.val_pow_eq_pow_val]
+  · conv_lhs => rw [h, zpow_neg, zpow_natCast]
+    simpa using associated_aeval_inv_of_mem_cycloIndex hf (u ^ a.natAbs)
+
+/-- In any algebra, the integer power `ζ ^ a` of a unit `ζ` that is a root of `Φ_m` is a
+root of `Φ_(m / gcd(m, a))`. -/
+theorem aeval_zpow_cyclotomic_div_gcd_eq_zero {R B : Type*} [CommRing R] [Semiring B] [Algebra R B]
+    {m : ℕ} {ζ : Bˣ} (hζ : aeval (ζ : B) (cyclotomic m R) = 0) (a : ℤ) :
+    aeval (↑(ζ ^ a) : B) (cyclotomic (m / m.gcd a.natAbs) R) = 0 :=
+  (associated_aeval_zpow_of_mem_cycloIndex (cyclotomic_mem_cycloIndex (Set.mem_univ _)) ζ
+    a).eq_zero_iff.mpr (aeval_pow_cyclotomic_div_gcd_eq_zero hζ _)
+
+end TauCeti

@@ -26,7 +26,9 @@ the polar terms by negative exponents prime to `p`. A constant of nonzero absolu
 the generator for the constant coordinate. The additive map `TauCeti.aswReduced` reassembles
 the class from these data. The inverse of `TauCeti.aswReducedEquiv` recovers the unique
 coefficients of each class (`TauCeti.aswReduced_exists_unique_length`).
-`TauCeti.aswQuotient.truncate_aswReduced` describes the transition maps. By
+The map `TauCeti.aswReducedTransition` reduces the constant and truncates each polar
+coefficient. Both reassembly (`TauCeti.aswQuotient.truncate_aswReduced`) and coefficient
+extraction (`TauCeti.aswReducedEquiv_symm_truncate`) commute with truncation. By
 `TauCeti.aswReduced_truncate`, any full Witt lifts of the coefficients give the same class via
 `TauCeti.aswLaurentSum`. This is the finite-length statement only.
 
@@ -128,14 +130,69 @@ theorem aswReduced_truncate (α : k) (n : ℕ)
   simp [toZModPow, aswLaurentSum_apply, map_finsuppSum, Finsupp.sum_mapRange_index,
     TruncatedWittVector.map_wittVector_truncate]
 
-/-- Truncating a reduced class reduces its constant modulo `p ^ m` and truncates every
-polar coefficient to length `m`. -/
+section Transition
+
+omit [Algebra (ZMod p) k]
+variable {m n : ℕ}
+
+/-- Restrict finite reduced coefficients from length `n` to length `m`. -/
+def aswReducedTransition (h : m ≤ n) :
+    ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k) →+
+      ZMod (p ^ m) × (aswExponents p →₀ Wₙ p m k) :=
+  (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))).toAddMonoidHom.prodMap
+    (Finsupp.mapRange.addMonoidHom (TruncatedWittVector.truncate h).toAddMonoidHom)
+
+/-- The transition reduces the constant modulo `p ^ m`. -/
+@[simp↓] -- Match before pow_zero changes the coefficient type at length zero.
+theorem aswReducedTransition_fst (h : m ≤ n)
+    (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    (aswReducedTransition h d).1 = ZMod.castHom (pow_dvd_pow p h) _ d.1 := by
+  simp [aswReducedTransition]
+
+/-- The transition truncates each polar coefficient to length `m`. -/
+@[simp↓]
+theorem aswReducedTransition_snd (h : m ≤ n)
+    (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    (aswReducedTransition h d).2 =
+      d.2.mapRange (TruncatedWittVector.truncate h) (map_zero _) := by
+  simp [aswReducedTransition]
+
+/-- The transition reduces the constant and truncates the finitely supported polar family. -/
+@[simp↓ low] -- Match before pow_zero, but give priority to the identity transition.
+theorem aswReducedTransition_mk (h : m ≤ n) (c : ZMod (p ^ n))
+    (f : aswExponents p →₀ Wₙ p n k) :
+    aswReducedTransition h (c, f) = (ZMod.castHom (pow_dvd_pow p h) _ c,
+      f.mapRange (TruncatedWittVector.truncate h) (map_zero _)) :=
+  Prod.ext (aswReducedTransition_fst h (c, f)) (aswReducedTransition_snd h (c, f))
+
+-- Match before pow_zero changes the coefficient type and after extraction exposes transitions.
+/-- The transition from length `n` to itself fixes every reduced coefficient. -/
+@[simp, simp↓]
+theorem aswReducedTransition_refl (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    aswReducedTransition (le_refl n) d = d := by
+  ext i : 2 <;> simp
+
+/-- Two successive transitions agree with the direct transition. -/
+@[simp, simp↓]
+theorem aswReducedTransition_aswReducedTransition {l : ℕ} (hlm : l ≤ m) (hmn : m ≤ n)
+    (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    aswReducedTransition hlm (aswReducedTransition hmn d) =
+      aswReducedTransition (hlm.trans hmn) d := by
+  ext i : 2
+  · simp only [aswReducedTransition_fst, ← RingHom.comp_apply, ZMod.castHom_comp]
+  · simp only [aswReducedTransition_snd, Finsupp.mapRange_apply,
+      TruncatedWittVector.truncate_truncate]
+
+end Transition
+
+/-- Reassembling the reduced coefficients at length `m` gives the projection of the
+length-`n` class. -/
 @[simp]
 theorem aswQuotient.truncate_aswReduced (α : k) {m n : ℕ} (h : m ≤ n)
-    (c : ZMod (p ^ n)) (f : aswExponents p →₀ Wₙ p n k) :
-    aswQuotient.truncate h (aswReduced p α n (c, f)) =
-      aswReduced p α m (ZMod.castHom (pow_dvd_pow p h) _ c,
-        f.mapRange (TruncatedWittVector.truncate h) (map_zero _)) := by
+    (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    aswQuotient.truncate h (aswReduced p α n d) =
+      aswReduced p α m (aswReducedTransition h d) := by
+  obtain ⟨c, f⟩ := d
   simp [aswReduced_apply, map_finsuppSum, Finsupp.sum_mapRange_index,
     ← TruncatedWittVector.map_truncate, TruncatedWittVector.commutes']
 
@@ -352,6 +409,15 @@ theorem aswReducedEquiv_symm_aswReduced (hα : Algebra.trace (ZMod p) k α ≠ 0
     (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
     (aswReducedEquiv hα n).symm (aswReduced p α n d) = d := by
   rw [← aswReducedEquiv_apply hα, AddEquiv.symm_apply_apply]
+
+/-- For `α` of nonzero absolute trace, extracting reduced coefficients commutes with truncation. -/
+@[simp↓] -- Match before pow_zero changes the codomain at length zero.
+theorem aswReducedEquiv_symm_truncate (hα : Algebra.trace (ZMod p) k α ≠ 0)
+    {m n : ℕ} (h : m ≤ n) (x : aswQuotient p k⸨X⸩ n) :
+    (aswReducedEquiv hα m).symm (aswQuotient.truncate h x) =
+      aswReducedTransition h ((aswReducedEquiv hα n).symm x) := by
+  rw [AddEquiv.symm_apply_eq, aswReducedEquiv_apply, ← aswQuotient.truncate_aswReduced,
+    aswReduced_aswReducedEquiv_symm]
 
 end Reduction
 

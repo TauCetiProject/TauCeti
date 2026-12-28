@@ -12,8 +12,13 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexCohomology
 # Cohomology of Hom complexes
 
 Mathlib's cohomology-class equivalence identifies exactness of a Hom complex with the
-subsingleton condition on its cohomology classes. No abelian hypothesis on the category is
-needed.
+subsingleton condition on its cohomology classes, so that exactness in degree `0` makes every
+morphism null-homotopic (`TauCeti.nonempty_homotopy_zero_of_exactAt_homComplex`). No abelian
+hypothesis on the category is needed.
+
+Mathlib's identification of the homology of the Hom complex with cohomology classes sends the class
+of a cycle to the class of the corresponding cocycle
+(`CochainComplex.HomComplex.homologyAddEquiv_homologyπ`).
 
 In an `R`-linear category, Mathlib's identification of cohomology classes of degree `n` with
 morphisms `K ⟶ L⟦n⟧` in the homotopy category is `R`-linear
@@ -39,7 +44,36 @@ theorem exactAt_homComplex_iff_subsingleton_cohomologyClass (n : ℤ) :
     AddCommGrpCat.isZero_iff_subsingleton,
     (homologyAddEquiv K L n).toEquiv.subsingleton_congr]
 
+/-- If the Hom complex from `K` to `L` is exact in degree `0`, then every morphism `K ⟶ L` is
+null-homotopic. -/
+theorem nonempty_homotopy_zero_of_exactAt_homComplex (h : (HomComplex K L).ExactAt 0)
+    (f : K ⟶ L) : Nonempty (Homotopy f 0) := by
+  have := (exactAt_homComplex_iff_subsingleton_cohomologyClass 0).1 h
+  have hz : CohomologyClass.mk (Cocycle.ofHom f) = 0 := Subsingleton.elim _ _
+  rw [CohomologyClass.mk_eq_zero_iff,
+    mem_coboundaries_iff (Cocycle.ofHom f) (-1) (by simp)] at hz
+  obtain ⟨α, hα⟩ := hz
+  exact ⟨(Cochain.equivHomotopy f 0).symm ⟨α, by simpa using hα.symm⟩⟩
+
 end TauCeti
+
+namespace CochainComplex.HomComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {K L : CochainComplex C ℤ} {n : ℤ}
+
+/-- Under Mathlib's identification `CochainComplex.HomComplex.homologyAddEquiv`, the homology class
+of a cycle of the Hom complex is the cohomology class of the corresponding cocycle. -/
+lemma homologyAddEquiv_homologyπ (z : (HomComplex K L).cycles n) (x : Cocycle K L n)
+    (hx : ((HomComplex K L).iCycles n).hom z = (x : Cochain K L n)) :
+    homologyAddEquiv K L n (((HomComplex K L).homologyπ n).hom z) = CohomologyClass.mk x := by
+  let h := leftHomologyData K L n
+  have hz : h.cyclesIso.hom.hom z = x :=
+    Cocycle.ext (congr(($(h.cyclesIso_hom_comp_i)).hom z).trans hx)
+  -- `homologyAddEquiv` is the isomorphism of the left homology data `h`, whose projection is
+  -- `CohomologyClass.mk`.
+  exact congr(($(h.homologyπ_comp_homologyIso_hom)).hom z).trans (congrArg _ hz)
+
+end CochainComplex.HomComplex
 
 namespace CochainComplex.HomComplex.CohomologyClass
 

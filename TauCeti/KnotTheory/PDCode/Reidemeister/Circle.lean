@@ -49,15 +49,7 @@ the new circle has acquired one crossing by a first Reidemeister move. -/
 def adjoinKink (D : PDCode n) (b : Bool) : PDCode (n + 1) where
   halfEdge := (halfEdgeSuccEquiv n).permCongr (Perm.sumCongr D.halfEdge 1)
   edgePair := PerfectMatching.congr (halfEdgeSuccEquiv n)
-    (PerfectMatching.mk (Perm.sumCongr D.edgePair.val (slotSmoothing true))
-      (by
-        rintro (x | s)
-        · simp
-        · simp only [Perm.sumCongr_apply, Sum.map_inr, slotSmoothing_apply_apply])
-      (by
-        rintro (x | s) h
-        · exact D.edgePair.apply_ne x (Sum.inl.inj h)
-        · exact slotSmoothing_ne true s (Sum.inr.inj h)))
+    (D.edgePair.sumCongr (.mk _ (slotSmoothing_apply_apply true) (slotSmoothing_ne true)))
   crossinglessComponentCount := D.crossinglessComponentCount
   overPair := Fin.snoc D.overPair b
 

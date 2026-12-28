@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
 import TauCeti.NumberTheory.LSeries.RiemannZeta.CutoffFourierModes
@@ -28,6 +29,9 @@ bound the remainder. The estimate includes a zero imaginary part and coincident 
 ## Main results
 
 * `TauCeti.dirichletCutoffCorrection`: the cosecant boundary correction at a single endpoint.
+* `TauCeti.dirichletCutoffCorrection_eq_neg_mul_cpow`, `TauCeti.norm_dirichletCutoffCorrection_le`,
+  `TauCeti.tendsto_dirichletCutoffCorrection_atTop`: its closed form, its bound
+  `|s.im| / 20 * x ^ (-s.re - 1)` for `|s.im| ≤ 2 * x`, and its decay as `x → ∞` for `-1 < s.re`.
 * `TauCeti.dirichletCutoffErrorConstant`: the constant in the finite cutoff remainder bound.
 * `TauCeti.hasSum_cutoffFourier_pair_with_error`: the paired Fourier series and its error bound.
 * `TauCeti.norm_dirichletSum_sub_cutoffIntegral_le`: the finite Dirichlet-sum estimate with
@@ -37,10 +41,13 @@ bound the remainder. The estimate includes a zero imaginary part and coincident 
 ## References
 
 * Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*,
-  [`lemma_abadsumas`][Axiom-cutoff]. The paired boundary summation and remainder
-  comparison are adapted to Tau Ceti's native Fourier and reciprocal-power results.
+  [`lemma_abadsumas`][Axiom-cutoff] and
+  [`proposition_dadaro_b_tendsto_zero_atTop`][Axiom-cutoff-decay]. The paired boundary summation,
+  remainder comparison, and endpoint decay bound are adapted to Tau Ceti's native Fourier,
+  reciprocal-power, and trigonometric results.
 
 [Axiom-cutoff]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L4674-L4965
+[Axiom-cutoff-decay]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L4987-L5128
 -/
 
 public section
@@ -80,6 +87,56 @@ theorem dirichletCutoffCorrection_def (s : ℂ) (x : ℝ) :
 @[simp] theorem dirichletCutoffCorrection_eq_zero_of_im_eq_zero {s : ℂ} (hs : s.im = 0) (x : ℝ) :
     dirichletCutoffCorrection s x = 0 := by
   simp [dirichletCutoffCorrection_def, hs]
+
+/-- Closed form of `dirichletCutoffCorrection s x` as `-c_ϑ * x ^ (-s)` in terms of `Real.sin`
+and the normalized frequency `ϑ = s.im / (2 * π * x)`. -/
+theorem dirichletCutoffCorrection_eq_neg_mul_cpow (s : ℂ) (x : ℝ) :
+    dirichletCutoffCorrection s x =
+      -(I / 2 * ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * x))) -
+        1 / (Real.pi * (s.im / (2 * Real.pi * x))) : ℝ) : ℂ)) * (x : ℂ) ^ (-s) := by
+  rw [dirichletCutoffCorrection_def]
+  dsimp only
+  rw [div_div]
+  push_cast
+  have hdiv : (x : ℂ) ^ (-s) / (2 * I) = -(I / 2) * (x : ℂ) ^ (-s) := by
+    rw [div_eq_iff (mul_ne_zero two_ne_zero I_ne_zero)]
+    linear_combination (x : ℂ) ^ (-s) * I_sq
+  rw [hdiv]
+  ring
+
+/-- For `|s.im| ≤ 2 * x`, the cosecant boundary correction decays as
+`‖dirichletCutoffCorrection s x‖ ≤ |s.im| / 20 * x ^ (-s.re - 1)`. -/
+theorem norm_dirichletCutoffCorrection_le {s : ℂ} {x : ℝ} (hix : |s.im| ≤ 2 * x) :
+    ‖dirichletCutoffCorrection s x‖ ≤ |s.im| / 20 * x ^ (-s.re - 1) := by
+  rcases eq_or_ne s.im 0 with him | him
+  · simp [him]
+  have hx : 0 < x := by linarith [abs_pos.mpr him]
+  have hu : |s.im / (2 * x)| ≤ 1 := by
+    rwa [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * x), div_le_one (by positivity)]
+  have hπu : Real.pi * (s.im / (2 * Real.pi * x)) = s.im / (2 * x) := by
+    field_simp [Real.pi_ne_zero, hx.ne']
+  rw [dirichletCutoffCorrection_eq_neg_mul_cpow, hπu]
+  simp only [norm_mul, norm_neg, norm_div, norm_I, norm_real, Real.norm_eq_abs,
+    norm_cpow_eq_rpow_re_of_pos hx, neg_re, Complex.norm_ofNat]
+  -- bound the cosecant difference by `|u| / 5`, then collect the powers of `x`
+  refine (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (abs_one_div_sin_sub_one_div_le hu) (by norm_num)) (by positivity)).trans_eq ?_
+  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * x), sub_eq_add_neg, Real.rpow_add hx,
+    Real.rpow_neg_one]
+  field_simp
+  ring
+
+/-- When `-1 < s.re`, the cosecant boundary correction vanishes as the cutoff tends to `+∞`. -/
+theorem tendsto_dirichletCutoffCorrection_atTop {s : ℂ} (hσ : -1 < s.re) :
+    Tendsto (dirichletCutoffCorrection s) atTop (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have hpow : Tendsto (fun x : ℝ ↦ |s.im| / 20 * x ^ (-s.re - 1)) atTop (𝓝 0) := by
+    have h := (tendsto_rpow_neg_atTop (by linarith : 0 < s.re + 1)).const_mul (|s.im| / 20)
+    rw [mul_zero] at h
+    exact h.congr fun x ↦ by congr 2; ring
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
+  filter_upwards [eventually_ge_atTop (|s.im| / 2)] with x hix
+  exact norm_dirichletCutoffCorrection_le (by linarith)
 
 /-- The constant in the remainder bound at real part `σ` and normalized frequency `t`. -/
 def dirichletCutoffErrorConstant (σ t : ℝ) : ℝ :=

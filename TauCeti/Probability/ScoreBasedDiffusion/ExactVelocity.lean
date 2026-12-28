@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
+public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic
 
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
@@ -82,6 +82,16 @@ theorem exactVelocity_def (μ₁ : Measure (EuclideanSpace ℝ ι)) (α β : ℝ
   (rfl)
 
 variable {μ₁ : Measure (EuclideanSpace ℝ ι)}
+
+/-- At nonzero signal and noise levels, the exact velocity of a Gaussian interpolant
+is the probability-flow field in score form. -/
+theorem exactVelocity_eq_smul_sub_smul_noisyScore [IsFiniteMeasure μ₁] [NeZero μ₁]
+    {α β : ℝ → ℝ} {t : ℝ} (hα : α t ≠ 0) (hβ : β t ≠ 0) (x : EuclideanSpace ℝ ι) :
+    exactVelocity μ₁ α β t x =
+      (deriv α t / α t) • x -
+        (β t * deriv β t - β t ^ 2 * deriv α t / α t) • noisyScore μ₁ (α t) (β t) x := by
+  rw [exactVelocity_def, noisyScore_eq_denoiser hβ]
+  match_scalars <;> field_simp <;> ring
 
 /-- For a point mass `δ_{x₀}` and `β t ≠ 0` the denoiser is `x₀`, and the exact velocity is the
 affine field `(β' / β) x + (α' - α β' / β) x₀`. -/

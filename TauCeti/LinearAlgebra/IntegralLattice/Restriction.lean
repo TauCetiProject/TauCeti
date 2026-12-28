@@ -6,9 +6,16 @@ Authors: The Tau Ceti contributors, Wentao Li
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import TauCeti.Algebra.Module.Submodule.Saturation
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
+public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
+public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -34,12 +41,17 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 
 ## Main declarations
 
+* `TauCeti.IntegralLattice.integralForm_restrict_injective` embeds a nondegenerate restriction
+  into its dual via the integral pairing.
 * `TauCeti.IntegralLattice.restrict`: restriction in the submodule's own rational ambient space.
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
+* `TauCeti.IntegralLattice.exists_ne_zero_smul_restrictMap_eq`: clearing denominators in the
+  restricted lattice realizes a nonzero multiple of a rational vector in the submodule.
 * `TauCeti.IntegralLattice.isEven_restrict_iff`: evenness characterized on the chosen submodule.
 * `TauCeti.IntegralLattice.restrictMap`: the rational extension of the inclusion, characterized by
-  `restrictMap_injective`, `range_restrictMap`, `form_restrictMap`, and
-  `map_restrictMap_restrict_carrier`.
+  `restrictMap_injective`, `range_restrictMap`,
+  `range_restrictMap_orthogonal_span_singleton_eq_ker`,
+  `form_restrictMap`, and `map_restrictMap_restrict_carrier`.
 * `TauCeti.IntegralLattice.restrictIsometry`: `restrictMap` as an isometric embedding of rational
   forms; `anisotropic_restrict` passes anisotropy of the rational norm form to restrictions.
 * `TauCeti.IntegralLattice.restrictFull`: restriction to a full ambient submodule contained in the
@@ -71,6 +83,11 @@ ambient space. Every such submodule is finite free over `ℤ`. -/
 noncomputable def restrict (L : IntegralLattice V) (S : Submodule ℤ L) :
     IntegralLattice (ℚ ⊗[ℤ] S) :=
   ofIntegralForm (L.integralForm.restrict S) (L.isSymm_integralForm.restrict S)
+
+/-- Restriction is the lattice constructed from the restricted integral form. -/
+theorem restrict_def (L : IntegralLattice V) (S : Submodule ℤ L) :
+    L.restrict S = ofIntegralForm (L.integralForm.restrict S) (L.isSymm_integralForm.restrict S) :=
+  (rfl)
 
 /-- The form of a restricted lattice is the rational extension of the restricted integral form. -/
 @[simp]
@@ -162,11 +179,51 @@ theorem restrictMap_injective (L : IntegralLattice V) (S : Submodule ℤ L) :
   (L.carrier.subtype.comp S.subtype).liftBaseChange_injective (K := ℚ) (nonZeroDivisors ℤ)
     (L.carrier.injective_subtype.comp S.injective_subtype)
 
+/-- Clearing denominators in a restricted lattice: every vector in `ℚ ⊗[ℤ] S` has a nonzero
+integer multiple whose image under `restrictMap` comes from `S`. -/
+theorem exists_ne_zero_smul_restrictMap_eq (L : IntegralLattice V) (S : Submodule ℤ L)
+    (a : ℚ ⊗[ℤ] S) :
+    ∃ k : ℤ, k ≠ 0 ∧ ∃ s : S, (k : ℚ) • L.restrictMap S a = ((s : L) : V) := by
+  obtain ⟨k, hk, hka⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ
+    (L.restrict S).carrier Submodule.IsFullLattice.span_eq_top a
+  obtain ⟨s, hs⟩ := (mem_restrict_carrier_iff L S _).mp hka
+  exact ⟨k, hk, s, by
+    rw [← LinearMap.map_smul, Int.cast_smul_eq_zsmul, ← hs, restrictMap_tmul, one_smul]⟩
+
 /-- The range of the rational inclusion is exactly the rational span of the embedded submodule. -/
 theorem range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
     LinearMap.range (L.restrictMap S) = Submodule.span ℚ (S.map L.carrier.subtype : Set V) := by
   rw [restrictMap, LinearMap.range_liftBaseChange, LinearMap.range_comp,
     Submodule.range_subtype]
+
+/-- The rational span of the orthogonal complement of a lattice vector `v` is the kernel of the
+rational pairing functional `L.form v`. -/
+theorem range_restrictMap_orthogonal_span_singleton_eq_ker (L : IntegralLattice V) (v : L) :
+    LinearMap.range (L.restrictMap (L.integralForm.orthogonal (ℤ ∙ v))) =
+      LinearMap.ker (L.form (v : V)) := by
+  ext u
+  rw [L.range_restrictMap, LinearMap.mem_ker]
+  constructor
+  · intro hu
+    refine Submodule.span_induction (p := fun y _ ↦ L.form (v : V) y = 0) ?_ (map_zero _)
+      (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
+      (fun q a _ ha ↦ by rw [map_smul, smul_eq_mul, ha, mul_zero]) hu
+    rintro _ ⟨y, hy, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.BilinForm.mem_orthogonal_span_singleton_iff] at hy
+    rw [Submodule.coe_subtype, ← L.integralForm_cast, hy, Int.cast_zero]
+  · intro hu
+    obtain ⟨s, hs, hsu⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
+      Submodule.IsFullLattice.span_eq_top u
+    have hmem : ⟨s • u, hsu⟩ ∈ L.integralForm.orthogonal (ℤ ∙ v) := by
+      rw [LinearMap.BilinForm.mem_orthogonal_span_singleton_iff]
+      apply Int.cast_injective (α := ℚ)
+      rw [L.integralForm_cast]
+      simp [← Int.cast_smul_eq_zsmul ℚ, hu]
+    have hu_smul : (s : ℚ)⁻¹ • (s • u : V) = u := by
+      rw [← Int.cast_smul_eq_zsmul ℚ, smul_smul, inv_mul_cancel₀ (Int.cast_ne_zero.mpr hs),
+        one_smul]
+    rw [← hu_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨s • u, hsu⟩, hmem, rfl⟩)
 
 /-- The rational inclusion preserves the forms, even if the restricted form is degenerate. -/
 @[simp]
@@ -175,6 +232,63 @@ theorem form_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) (x y : �
   rw [restrict_form]
   exact (L.integralForm.restrict S).liftBaseChange L.form
     (fun s t ↦ (L.integralForm_cast s t).symm) x y
+
+/-- The rational inclusion of two nested submodules agrees with their inclusions in the ambient
+lattice. -/
+@[simp]
+theorem restrictMap_baseChange_inclusion (L : IntegralLattice V) {S T : Submodule ℤ L}
+    (h : S ≤ T) (x : ℚ ⊗[ℤ] S) :
+    L.restrictMap T ((Submodule.inclusion h).baseChange ℚ x) = L.restrictMap S x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul q s => simp
+  | add a b ha hb => simp [ha, hb]
+
+/-- Nested submodules with the same saturation have isometric rational restricted forms.
+The isometry extends the inclusion of the smaller submodule. -/
+noncomputable def restrictIsometryEquivOfLeSaturation (L : IntegralLattice V)
+    {S T : Submodule ℤ L} (h : S ≤ T) (hT : T ≤ Submodule.saturation (nonZeroDivisors ℤ) S) :
+    (L.restrict S).form.IsometryEquiv (L.restrict T).form where
+  toLinearEquiv := LinearEquiv.ofBijective ((Submodule.inclusion h).baseChange ℚ) (by
+    refine ⟨?_, ?_⟩
+    · intro x y hxy
+      apply L.restrictMap_injective S
+      rw [← L.restrictMap_baseChange_inclusion h x, ← L.restrictMap_baseChange_inclusion h y, hxy]
+    · rw [LinearMap.baseChange_surjective_iff_isTorsion_coker, Submodule.range_inclusion]
+      apply (Submodule.isTorsion'_quotient_iff _ (nonZeroDivisors ℤ)).2
+      intro x
+      obtain ⟨k, hk, hx⟩ := Submodule.mem_saturation_iff.mp (hT x.property)
+      exact ⟨k, hk, hx⟩)
+  map_app' x y := by
+    -- Unwrap the inclusion from the linear equivalence used in the isometry.
+    change (L.restrict T).form ((Submodule.inclusion h).baseChange ℚ x)
+      ((Submodule.inclusion h).baseChange ℚ y) = (L.restrict S).form x y
+    rw [← L.form_restrictMap T, ← L.form_restrictMap S,
+      L.restrictMap_baseChange_inclusion h, L.restrictMap_baseChange_inclusion h]
+
+/-- On pure tensors the rational isometry of nested submodules is induced by their inclusion. -/
+@[simp]
+theorem restrictIsometryEquivOfLeSaturation_tmul (L : IntegralLattice V) {S T : Submodule ℤ L}
+    (h : S ≤ T) (hT : T ≤ Submodule.saturation (nonZeroDivisors ℤ) S) (q : ℚ) (x : S) :
+    L.restrictIsometryEquivOfLeSaturation h hT (q ⊗ₜ[ℤ] x) =
+      q ⊗ₜ[ℤ] Submodule.inclusion h x :=
+  LinearMap.baseChange_tmul _ _ _
+/-- The restriction of `L.form` to the rational image of `S` is nondegenerate exactly when
+`L.restrict S` is nondegenerate. -/
+theorem nondegenerate_form_restrict_range_restrictMap_iff (L : IntegralLattice V)
+    (S : Submodule ℤ L) :
+    (L.form.restrict (LinearMap.range (L.restrictMap S))).Nondegenerate ↔
+      (L.restrict S).IsNondegenerate := by
+  let e := LinearEquiv.ofInjective (L.restrictMap S) (L.restrictMap_injective S)
+  have he : LinearMap.BilinForm.congr e (L.restrict S).form =
+      L.form.restrict (LinearMap.range (L.restrictMap S)) := by
+    ext x y
+    obtain ⟨x, rfl⟩ := e.surjective x
+    obtain ⟨y, rfl⟩ := e.surjective y
+    simpa only [LinearMap.BilinForm.congr_apply, LinearEquiv.symm_apply_apply,
+      LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+      e, LinearEquiv.ofInjective_apply] using (L.form_restrictMap S x y).symm
+  rw [← he, LinearMap.BilinForm.nondegenerate_congr_iff]
+  exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.nondegenerate⟩
 
 /-- The rational extension of the inclusion, as an isometric embedding of rational forms. -/
 def restrictIsometry (L : IntegralLattice V) (S : Submodule ℤ L) :
@@ -212,6 +326,25 @@ theorem map_restrictMap_restrict_carrier (L : IntegralLattice V) (S : Submodule 
     _ = S.map L.carrier.subtype := by
       rw [LinearMap.range_comp, Submodule.range_subtype]
 
+/-- Restricting to a saturated submodule gives a primitive embedding of integral lattices. -/
+theorem isPrimitiveEmbedding_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L)
+    (hS : (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed S) :
+    IsPrimitiveEmbedding (L.restrict S) L (L.restrictMap S) where
+  injective := L.restrictMap_injective S
+  map_form := L.form_restrictMap S
+  map_carrier := by
+    rw [map_restrictMap_restrict_carrier]
+    rintro _ ⟨x, _, rfl⟩
+    exact x.property
+  saturated y hy k hk hky := by
+    rw [map_restrictMap_restrict_carrier] at hky ⊢
+    obtain ⟨x, hx, he⟩ := hky
+    refine ⟨⟨y, hy⟩, Submodule.isClosed_saturation_iff.mp hS k
+      (mem_nonZeroDivisors_iff_ne_zero.mpr hk) _ ?_, rfl⟩
+    -- Saturation uses equality in the lattice carrier, while he is an ambient equality.
+    have hcarrier : x = k • (⟨y, hy⟩ : L) := Subtype.ext he
+    rwa [← hcarrier]
+
 /-- Restriction to a full ambient submodule contained in the carrier, retaining the original
 rational ambient space. Fullness is supplied as an `IsFullLattice ℚ` instance. The constructor
 `restrict` needs no span condition because it builds its own rational ambient space. -/
@@ -230,6 +363,19 @@ theorem restrictFull_carrier (L : IntegralLattice V) (N : Submodule ℤ V) (hN :
 theorem restrictFull_form (L : IntegralLattice V) (N : Submodule ℤ V) (hN : N ≤ L.carrier)
     [N.IsFullLattice ℚ] : (L.restrictFull N hN).form = L.form :=
   ofSubmodule_form _ _ _ _
+
+/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
+theorem integralForm_restrict_injective
+    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
+  intro x y hxy
+  apply (E'.restrictCarrierEquiv S).injective
+  apply (E'.restrict S).integralForm_injective
+  ext z
+  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
+  rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
+  simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using
+    LinearMap.congr_fun hxy t
 
 /-- Full restriction of a nondegenerate lattice is nondegenerate, since the form is unchanged. -/
 instance instIsNondegenerateRestrictFull (L : IntegralLattice V) [L.IsNondegenerate]
@@ -315,6 +461,27 @@ theorem restrictFullIsometry_apply (L : IntegralLattice V) (S : Submodule ℤ L)
   -- Unfold only the comparison constructor to use its carrier-extension characterization.
   simp only [restrictFullIsometry, Isometry.ofCarrierEquiv_apply]
   exact (LinearEquiv.congr_fun he x).symm
+
+/-- The rationalized image of `S` has rational rank equal to the integral rank of `S`. -/
+theorem finrank_range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
+    Module.finrank ℚ (LinearMap.range (L.restrictMap S)) = Module.finrank ℤ S := by
+  rw [LinearMap.finrank_range_of_inj (L.restrictMap_injective S),
+    ← (L.restrict S).finrank_carrier, (L.restrictCarrierEquiv S).symm.finrank_eq]
+
+/-- Restricting an even lattice to any submodule preserves evenness. -/
+theorem IsEven.restrict {L : IntegralLattice V} (hL : L.IsEven) (S : Submodule ℤ L) :
+    (L.restrict S).IsEven :=
+  (L.isEven_restrict_iff S).mpr fun x ↦
+    (L.even_integralNorm_iff x.val).mpr (hL.exists_norm_eq_two_mul x.val)
+
+/-- Restricting a negative definite integral lattice to any submodule yields a negative definite
+lattice. -/
+theorem IsNegDef.restrict {L : IntegralLattice V} (hL : L.IsNegDef) (S : Submodule ℤ L) :
+    (L.restrict S).IsNegDef := by
+  rw [isNegDef_iff] at hL ⊢
+  intro x hx
+  rw [← L.form_restrictMap S]
+  exact hL (L.restrictMap S x) (fun h ↦ hx (L.restrictMap_injective S (by simpa using h)))
 
 end IntegralLattice
 end TauCeti

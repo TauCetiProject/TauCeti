@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Sard.Basic
 import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 import TauCeti.LinearAlgebra.Submodule.FiberProduct
 
 /-!
@@ -154,7 +155,7 @@ theorem isRegularPoint_snd_fst_transverseFiberProduct_iff (hn : 1 ≤ n)
     (d := (0 : TangentSpace IS s →ₗ[ℝ] TangentSpace IS s))
     (by rw [sup_comm]; exact htrans ((x, s), z) hp) (by rw [Submodule.range_snd, top_sup_eq])
   rw [LinearMap.range_zero, sup_bot_eq, Submodule.comap_bot, LinearMap.ker_snd,
-    ← LinearMap.range_comp, sup_comm] at key
+    ← LinearMap.range_inl, ← LinearMap.range_comp, sup_comm] at key
   dsimp only at hrange ⊢
   rw [isRegularPoint_iff, hd, hslice]
   refine Iff.trans ?_ key
@@ -405,11 +406,7 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt
   rintro s ⟨p, hp⟩
   refine ⟨p, hp, fun htop ↦ hdim.not_ge ?_⟩
   -- The two images span a space of dimension at most `dim M + dim Z`.
-  calc finrank ℝ EN = finrank ℝ (⊤ : Submodule ℝ (TangentSpace IN (F (p.1, s)))) :=
-        (finrank_top ℝ _).symm
-    _ ≤ _ := by rw [← htop]; exact Submodule.finrank_add_le_finrank_add_finrank _ _
-    _ ≤ finrank ℝ EM + finrank ℝ EZ :=
-        add_le_add (LinearMap.finrank_range_le _) (LinearMap.finrank_range_le _)
+  exact LinearMap.finrank_le_add_of_range_sup_range_eq_top (M₀ := EM) (M₁ := EZ) (N := EN) htop
 
 /-- **Generic incidence sets are manifolds of the expected dimension.** Let `F : M × S → N` be a
 `C^n` family of maps and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and

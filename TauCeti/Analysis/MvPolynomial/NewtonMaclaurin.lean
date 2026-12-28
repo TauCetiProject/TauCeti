@@ -110,11 +110,6 @@ private theorem normalizedEsymm_eq_esymm_div_choose (k : ℕ) (μ : ι → ℝ) 
   rw [normalizedEsymm, ← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Multiset.card_map,
     Finset.card_val, Finset.card_univ]
 
-private theorem forall_mem_map_univ_val {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) :
-    ∀ a ∈ univ.val.map μ, 0 ≤ a := fun a ha ↦ by
-  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp ha
-  exact hμ i
-
 /-- `S_k` is continuous. -/
 @[fun_prop]
 theorem continuous_normalizedEsymm (k : ℕ) : Continuous (normalizedEsymm (ι := ι) k) :=
@@ -124,7 +119,8 @@ theorem continuous_normalizedEsymm (k : ℕ) : Continuous (normalizedEsymm (ι :
 theorem normalizedEsymm_nonneg {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) (k : ℕ) :
     0 ≤ normalizedEsymm k μ := by
   rw [normalizedEsymm_eq_esymm_div_choose]
-  exact div_nonneg (Multiset.esymm_nonneg (forall_mem_map_univ_val hμ) k) (Nat.cast_nonneg _)
+  exact div_nonneg (Multiset.esymm_nonneg (Multiset.forall_mem_map_iff.2 fun i _ ↦ hμ i) k)
+    (Nat.cast_nonneg _)
 
 /-- **Newton's inequality** `S_k S_{k+2} ≤ S_{k+1}²`, for every `λ ∈ ℝⁿ` and every `k`. -/
 theorem normalizedEsymm_mul_normalizedEsymm_le_sq (μ : ι → ℝ) (k : ℕ) :
@@ -162,7 +158,8 @@ theorem normalizedEsymm_rpow_le_of_nonneg {k l : ℕ} {μ : ι → ℝ} (hμ : �
     (hk : 1 ≤ k) (hkl : k ≤ l) :
     normalizedEsymm l μ ^ (1 / (l : ℝ)) ≤ normalizedEsymm k μ ^ (1 / (k : ℝ)) := by
   simpa only [normalizedEsymm_eq_esymm_div_choose] using
-    Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg _ hk hkl (forall_mem_map_univ_val hμ)
+    Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg _ hk hkl
+      (Multiset.forall_mem_map_iff.2 fun i _ ↦ hμ i)
 
 /-- **Maclaurin's inequality between `σ_k` and `σ_n`**:
 `binom(n, k)^{1/k} (∏ᵢ λᵢ)^{1/n} ≤ σ_k(λ)^{1/k}` for `1 ≤ k ≤ n` and `λ` with nonnegative

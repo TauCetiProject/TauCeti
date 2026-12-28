@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
@@ -29,7 +29,7 @@ manifold `M`, for a fixed neck length `L > 4`, uniformly over a compact window `
 `τ`, with no condition on where the solutions take their values. It is an application of the
 compactness theorem over a compact parameter window in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in
-the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
+the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
 whose hypotheses are checked for the family as follows.
 
 * **The data in the charts of `M`.** For `L > 4` the family is smooth jointly in `τ`, the domain
@@ -55,7 +55,7 @@ punctures of the configuration at `τ` which, read in the charts of `M`, is `C²
 `(τ, z, y)` near the parameter and domain windows, such as the structures
 `TauCeti.SmoothTwoForm.Compatible.puncturedSphereAlmostComplex` of the associativity path
 (`TauCeti.SmoothTwoForm.Compatible.contMDiffAt_puncturedSphereAlmostComplex_associativity`). As in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
 closed manifold, with the structures uniformly tame with respect to `e` and the pushforwards
 through `e` of the Hamiltonian vector fields bounded.
@@ -65,6 +65,11 @@ along the ends and the necks, and the long-neck end `L → ∞` are not treated 
 
 ## Main results
 
+* `contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation` and
+  `contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength`, in the
+  namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: the Hamiltonian vector fields of the family,
+  read in the charts of `M`, are smooth jointly in the parameter `τ`, the domain point and the
+  target point, for a fixed neck length, respectively jointly also in the neck length `L > 4`.
 * `…_off_finset_associativityPerturbation`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`, the case of the associativity family of
   `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`: there is a
@@ -96,9 +101,57 @@ open Floer
 
 variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace E' M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For `C^(n+1)` Hamiltonians, each component `(τ, z) ↦ K_τ(z)(w)` of the associativity family is
+`C^(n+1)` jointly in the parameter, the point of the plane minus the input punctures at that
+parameter and the target point, so its Hamiltonian vector field is `C^n` in every chart, jointly in
+the parameter. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation
+    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
+    (hG : Periodic G 1) (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G'))
+    (hL : 4 < L) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun τ z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x w))
+      ({q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i} ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ hq x ↦
+    contMDiffAt_uncurry_associativityPerturbation_apply (n := n + 1) hH hHs hHout hHouts hG hGs hG'
+      hG's hL w hq x) α
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For `C^(n+1)` Hamiltonians, each component `((L, τ), z) ↦ K_{L,τ}(z)(w)` of the associativity
+family has, in every chart of `M`, a Hamiltonian vector field which is `C^n` jointly in the neck
+length `L > 4`, the parameter `τ`, the point `z` of the plane minus the input punctures and the
+target point. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength
+    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
+    (hG : Periodic G 1) (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G'))
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun (p : ℝ × ℝ) (z : ℝ × ℝ) x ↦
+        associativityPerturbation H Hout G G' p.1 p.2 (equivRealProdCLM.symm z) x w))
+      ({q : (ℝ × ℝ) × (ℝ × ℝ) | 4 < q.1.1 ∧ q.2 ∈
+        movingEndsDomain (associativityCenter (Real.exp (-(2 * π * q.1.1)) / 4) q.1.2)} ×ˢ
+          (extChartAt I α).target) := by
+  refine hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun q hq x ↦ ?_) α
+  -- The coordinates `(((L, τ), z), x) ↦ ((L, τ), (z, x))` of the family are smooth.
+  have hψ : ContMDiffAt (𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod I)) (n + 1)
+      (fun p : ((ℝ × ℝ) × (ℝ × ℝ)) × M ↦ (p.1.1, (equivRealProdCLM.symm p.1.2, p.2)))
+      (q, x) :=
+    (contDiff_fst.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
+      ((equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _
+        (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
+  exact ((contMDiffAt_associativityPerturbation (n := n + 1) hH hHs hHout hHouts hG hGs hG' hG's
+    hq.1 hq.2 x).comp (q, x) hψ).clm_apply contMDiffAt_const
 
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points, uniformly over a compact window of parameters.** Let `ω` be a nondegenerate
@@ -206,12 +259,12 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
         associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x Complex.I)
       he he_inj (hW.inter hSo) hC hD hCDS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
-          hGs hG' hG's hL 1 hq x) α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
-          hGs hG' hG's hL Complex.I hq x) α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation (n := 2) hH
+        hHs hHout hHouts hG hGs hG' hG's hL 1 α).mono
+          (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation (n := 2) hH
+        hHs hHout hHouts hG hGs hG' hG's hL Complex.I α).mono
+          (prod_mono inter_subset_right subset_rfl))
       (fun τ hτ z hz ↦ hJt τ hτ z (hDc τ hτ z hz)) hκ hJc hbs hbt
   refine ⟨δ, hδ, fun Ω τ u x xout A hΩ hΩD hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   -- The energy density of each solution is nonnegative, so it is integrable.

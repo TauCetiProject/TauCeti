@@ -17,10 +17,11 @@ automorphism `TauCeti.negTransposeLieEquiv` via `LieSubalgebra.restrictNegTransp
 involution `X ↦ -Xᵀ`.
 On symplectic Lie matrices it is conjugation by `J`, just as inverse transpose is
 conjugation by `J` on the symplectic group. The fixed and negated vectors are
-respectively the skew-symmetric and symmetric symplectic Lie matrices. Over `ℝ` it is the
-restriction `LieSubalgebra.restrictNegConjTranspose` of negative conjugate transpose
-(`LieAlgebra.Symplectic.restrictNegConjTranspose_sp`), so it is an instance of the matrix Cartan
-criterion of `TauCeti.Algebra.Lie.CartanInvolution.Matrix`.
+respectively the skew-symmetric and symmetric symplectic Lie matrices. Over any commutative star
+ring with trivial star (in particular `ℝ`) it is the restriction
+`LieSubalgebra.restrictNegConjTranspose` of negative conjugate transpose
+(`LieAlgebra.Symplectic.restrictNegConjTranspose_sp`), so over `ℝ` it is an instance of the matrix
+Cartan criterion of `TauCeti.Algebra.Lie.CartanInvolution.Matrix`.
 
 ## References
 
@@ -80,9 +81,10 @@ theorem cartanInvolution_eq_neg_iff (X : sp l R) :
     cartanInvolution l R X = -X ↔ (X : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ = X :=
   (sp l R).restrictNegTranspose_eq_neg_iff _ X
 
-/-- On the real symplectic Lie algebra, `X ↦ -Xᴴ` is `LieAlgebra.Symplectic.cartanInvolution`. -/
-theorem restrictNegConjTranspose_sp :
-    (sp l ℝ).restrictNegConjTranspose (fun _ ↦ conjTranspose_mem_sp) = cartanInvolution l ℝ :=
+/-- Over a commutative star ring with trivial star, `X ↦ -Xᴴ` on the symplectic Lie algebra is
+`LieAlgebra.Symplectic.cartanInvolution`. -/
+theorem restrictNegConjTranspose_sp [StarRing R] [TrivialStar R] :
+    (sp l R).restrictNegConjTranspose (fun _ ↦ conjTranspose_mem_sp) = cartanInvolution l R :=
   LieEquiv.ext fun X ↦ Subtype.ext <| by
     rw [LieSubalgebra.coe_restrictNegConjTranspose_apply, coe_cartanInvolution,
       conjTranspose_eq_transpose_of_trivial]
