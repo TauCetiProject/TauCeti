@@ -62,7 +62,7 @@ algebras.
   Hausdorff coefficient ring.
 * `TauCeti.completedGroupAlgebra.map_smul_of_forall_of_smul`: a continuous coefficient-linear
   map intertwining the group elements is semilinear for the induced homomorphism of completed
-  group algebras.
+  group algebras when that homomorphism is continuous (see `continuous_map`).
 
 ## References
 
@@ -342,8 +342,9 @@ variable {R Γ Δ M N : Type*} [CommRing R] [TopologicalSpace R]
   [IsScalarTower R (completedGroupAlgebra R Δ) N] [TopologicalSpace N] [T2Space N]
   [ContinuousSMul (completedGroupAlgebra R Δ) N]
 
-/-- A continuous coefficient-linear map intertwining the group elements is semilinear for
-the induced homomorphism of completed group algebras. -/
+/-- A continuous coefficient-linear map intertwining the group elements is semilinear
+for the induced homomorphism of completed group algebras, provided the latter is
+continuous. See `continuous_map` for sufficient conditions. -/
 theorem map_smul_of_forall_of_smul (φ : Γ →* Δ) (hφ : Continuous φ)
     (hmap : Continuous (map R φ hφ)) (f : M →L[R] N)
     (hf : ∀ γ m, f (of R Γ γ • m) = of R Δ (φ γ) • f m)

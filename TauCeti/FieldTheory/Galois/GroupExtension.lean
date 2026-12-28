@@ -71,8 +71,8 @@ theorem isQuotientMap_galoisGroupExtension_rightHom :
   simpa only [galoisGroupExtension_rightHom, AlgHom.restrictNormalHom_toAlgHom] using
     (IsScalarTower.toAlgHom K L E).isQuotientMap_restrictNormalHom
 
-/-- Conjugation on the relative group is independent of the lift of the automorphism of
-the intermediate field. -/
+/-- When `Gal(E/L)` is abelian, conjugation on the relative Galois group depends only
+on the restriction of the conjugating automorphism to `L`. -/
 theorem conjugation_lift_independent [IsMulCommutative Gal(E/L)] {σ τ : Gal(E/K)}
     (h : AlgEquiv.restrictNormalHom L σ = AlgEquiv.restrictNormalHom L τ) (x : Gal(E/L)) :
     σ * AlgEquiv.restrictScalarsHom K x * σ⁻¹ =
