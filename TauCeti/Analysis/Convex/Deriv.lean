@@ -66,6 +66,8 @@ positive derivative at the second.
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §24
   (one-sided derivatives of convex functions).
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.5 (the contact argument in `ConcaveOn.hasDerivAt_of_isLocalMin_sub`).
 -/
 
 public section
