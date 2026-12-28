@@ -466,6 +466,14 @@ theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ 
   hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
     (positiveEndChart_mem_thricePuncturedSphereReal hζ))
 
+/-- A map `Cⁿ` on `S`, read in the positive end chart `φ'_q` of an end `q`, is `Cⁿ` on the part
+`s > 0` of the end. -/
+theorem _root_.ContDiffOn.comp_positiveEndChart {n : WithTop ℕ∞} {u : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (q : Puncture) :
+    ContDiffOn ℝ n (u ∘ positiveEndChart q) (Ioi 0 ×ˢ univ) :=
+  hu.comp (contDiff_positiveEndChart q n).contDiffOn
+    fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1
+
 /-- **End data read off data regular on `S` are as regular.** If `J(z, y)` is `Cⁿ` jointly in
 `(z, y)` on `S × E`, and beyond the height `T₀` its readings in the positive end chart of the end
 `q` are the end data `J_e(t)`, `J(φ'_q(s, t)) = J_e(t)` for `s ≥ T₀`, then `J_e` is `Cⁿ` jointly in
