@@ -144,21 +144,15 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
 
 /-- **Compact sets lie in invariant compact sets.** If a compact space `G` with a group structure
 acts on `M` by diffeomorphisms `ρ g` and the inverse action `(g, x) ↦ (ρ g)⁻¹ x` is continuous,
-then every compact set `K` is contained in a compact set `K'` invariant under the action, namely
-the image of `G × K` under the inverse action. -/
+then every compact set `K` is contained in a compact set `K'` invariant under the action. This is
+`IsCompact.exists_isCompact_superset_forall_smul_mem_iff` for the action of `G` through `ρ`. -/
 theorem exists_isCompact_superset_forall_apply_mem_iff
     (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2) {K : Set M} (hK : IsCompact K) :
     ∃ K' : Set M, IsCompact K' ∧ K ⊆ K' ∧ ∀ g x, ρ g x ∈ K' ↔ x ∈ K' := by
-  have hsymm (g : G) (x : M) : (ρ g).symm x = ρ g⁻¹ x := by rw [map_inv, inv_apply]
-  have hmul (g h : G) (x : M) : ρ (g * h) x = ρ g (ρ h x) := by rw [map_mul, mul_apply]
-  have hmaps (g : G) (x : M) (hx : x ∈ (fun p : G × M ↦ (ρ p.1).symm p.2) '' (Set.univ ×ˢ K)) :
-      ρ g x ∈ (fun p : G × M ↦ (ρ p.1).symm p.2) '' (Set.univ ×ˢ K) := by
-    obtain ⟨⟨h, k⟩, hk, rfl⟩ := hx
-    exact ⟨(h * g⁻¹, k), ⟨Set.mem_univ _, hk.2⟩, by simp only [hsymm, mul_inv_rev, inv_inv, hmul]⟩
-  refine ⟨_, (isCompact_univ.prod hK).image hρ, fun x hx ↦ ⟨(1, x), ⟨Set.mem_univ _, hx⟩, ?_⟩,
-    fun g x ↦ ⟨fun hx ↦ ?_, hmaps g x⟩⟩
-  · exact (hsymm 1 x).trans (by rw [inv_one, map_one, one_apply])
-  · simpa only [← hsymm, (ρ g).symm_apply_apply] using hmaps g⁻¹ _ hx
+  let := MulAction.compHom M ρ
+  have hsmul (g : G) (x : M) : g • x = ρ g x := by rw [MulAction.compHom_smul_def, smul_def]
+  simpa only [hsmul] using hK.exists_isCompact_superset_forall_smul_mem_iff (G := G)
+    (by simpa only [hsmul, map_inv, inv_apply] using hρ)
 
 end CompactGroup
 

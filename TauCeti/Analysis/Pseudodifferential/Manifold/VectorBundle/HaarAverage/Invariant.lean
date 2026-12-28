@@ -25,26 +25,26 @@ change it:
 where `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` read the actions on `F` and
 on `E` as in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant`.
 
-This file shows that every invariant smooth positively homogeneous symbol of degree `m` is the
-principal symbol of a `G`-equivariant classical pseudodifferential operator of order `m`
-(`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`). More precisely, a classical
-operator `P` with invariant principal symbol differs only in order `m - 1` from an equivariant
-classical operator
+This file shows that, for `σ`-compact `M`, every invariant smooth positively homogeneous symbol of
+degree `m` is the principal symbol of a `G`-equivariant classical pseudodifferential operator of
+order `m` (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`). More precisely, on any
+`M`, a classical operator `P` with invariant principal symbol differs only in order `m - 1` from an
+equivariant classical operator
 (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_sub_mem_and_apply_eq`): its
 average over the normalized Haar measure of `G` is equivariant
 (`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq` in
 `TauCeti`), and averaging fixes an invariant principal symbol
 (`TauCeti.sub_smul_mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`).
-Applied to any quantization of `s` (`TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`),
-this gives the equivariant operator with principal symbol `s`. Ellipticity only depends on the
-principal symbol, so the operator is elliptic when `s` is, and the equivariant operator agreeing
-with `P` in principal order is elliptic exactly when `P` is
-(`TauCeti.isSectionClassicalElliptic_add_iff`).
+Applied to any quantization of `s`, which exists for `σ`-compact `M`
+(`TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`), this gives the equivariant
+operator with principal symbol `s`. Ellipticity only depends on the principal symbol, so the
+operator is elliptic when `s` is, and the equivariant operator agreeing with `P` in principal order
+is elliptic exactly when `P` is (`TauCeti.isSectionClassicalElliptic_add_iff`).
 
-This is how an invariant elliptic symbol is quantized to an equivariant elliptic operator, which
-has an equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex`). The product index uses
-it for the cut-off external product `A_χ` of two equivariant elliptic symbols, which is invariant
-for the product group
+This is how an invariant elliptic symbol is quantized to an equivariant elliptic operator, which,
+on a compact `M`, has an equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex`). The
+product index uses it for the cut-off external product `A_χ` of two equivariant elliptic symbols,
+which is invariant for the product group
 (`TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`,
 and `TauCeti.Analysis.Pseudodifferential.ExternalProduct.Equivariant` in Euclidean space). For
 finite groups the existence statement, together with its converse, is
@@ -56,8 +56,8 @@ finite sum.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_sub_mem_and_apply_eq`: a
   classical operator with invariant principal symbol is an equivariant classical operator up to an
   operator of order `m - 1`.
-* `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`: an invariant homogeneous
-  symbol is the principal symbol of an equivariant classical operator.
+* `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`: for `σ`-compact `M`, an
+  invariant homogeneous symbol is the principal symbol of an equivariant classical operator.
 
 ## References
 
