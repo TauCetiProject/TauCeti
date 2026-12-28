@@ -93,26 +93,40 @@ private def monoidalActionLeft (c : Discrete G) :
     (actionLeft (HopfModuleCat k H) c).Monoidal :=
   inferInstanceAs (restrictScalars (φ c.as⁻¹ : H →ₐ[k] H)).Monoidal
 
+/- The twist by `c` is restriction along `φ c.as⁻¹` by definition. The carrier cast in
+`restrictScalarsEquiv_apply` is the identity by definition, just like `twistElem`. -/
+private theorem restrictScalarsEquiv_twistElem (c : Discrete G) (M : HopfModuleCat k H) (m : M) :
+    restrictScalarsEquiv (φ c.as⁻¹ : H →ₐ[k] H) M (φ.bialgHomToRingAut.twistElem c m) = m :=
+  restrictScalarsEquiv_apply (φ c.as⁻¹ : H →ₐ[k] H) M (φ.bialgHomToRingAut.twistElem c m)
+
+private theorem restrictScalarsEquiv_symm_eq_twistElem (c : Discrete G) (M : HopfModuleCat k H)
+    (m : M) :
+    (restrictScalarsEquiv (φ c.as⁻¹ : H →ₐ[k] H) M).symm m = φ.bialgHomToRingAut.twistElem c m :=
+  (restrictScalarsEquiv (φ c.as⁻¹ : H →ₐ[k] H) M).symm_apply_eq.mpr
+    (φ.restrictScalarsEquiv_twistElem c M m).symm
+
+-- The action functor and its monoidal structure reduce to those of restriction of scalars.
 private theorem μ_twistElem_tmul (c : Discrete G) (M N : HopfModuleCat k H) (m : M) (n : N) :
     letI := φ.hopfModuleCatMonoidalLeftAction
     letI := φ.monoidalActionLeft c
     (Functor.LaxMonoidal.μ (actionLeft (HopfModuleCat k H) c) M N).hom
         (tmul k H (φ.bialgHomToRingAut.twistElem c m) (φ.bialgHomToRingAut.twistElem c n)) =
       φ.bialgHomToRingAut.twistElem c (tmul k H m n) := by
-  have h := restrictScalarsEquiv_μ_tmul (φ c.as⁻¹) M N m n
-  rw [restrictScalarsEquiv_apply] at h
-  exact h.trans (congrArg₂ (tmul k H)
-    (restrictScalarsEquiv_apply (φ c.as⁻¹ : H →ₐ[k] H) M m)
-    (restrictScalarsEquiv_apply (φ c.as⁻¹ : H →ₐ[k] H) N n))
+  apply (restrictScalarsEquiv (φ c.as⁻¹ : H →ₐ[k] H) (M ⊗ N)).injective
+  refine (restrictScalarsEquiv_μ_tmul (φ c.as⁻¹) M N
+    (φ.bialgHomToRingAut.twistElem c m) (φ.bialgHomToRingAut.twistElem c n)).trans ?_
+  exact (congrArg₂ (tmul k H) (φ.restrictScalarsEquiv_twistElem c M m)
+    (φ.restrictScalarsEquiv_twistElem c N n)).trans
+      (φ.restrictScalarsEquiv_twistElem c (M ⊗ N) (tmul k H m n)).symm
 
 private theorem ε_eq_twistElem (c : Discrete G) (y : (𝟙_ (HopfModuleCat k H) : HopfModuleCat k H)) :
     letI := φ.hopfModuleCatMonoidalLeftAction
     letI := φ.monoidalActionLeft c
     (Functor.LaxMonoidal.ε (actionLeft (HopfModuleCat k H) c)).hom y =
       φ.bialgHomToRingAut.twistElem c y := by
-  have h := (trivialEquiv k H).injective (trivialEquiv_restrictScalarsEquiv_ε (φ c.as⁻¹) y)
-  rw [restrictScalarsEquiv_apply] at h
-  exact h
+  apply (restrictScalarsEquiv (φ c.as⁻¹ : H →ₐ[k] H) (𝟙_ (HopfModuleCat k H))).injective
+  exact ((trivialEquiv k H).injective (trivialEquiv_restrictScalarsEquiv_ε (φ c.as⁻¹) y)).trans
+    (φ.restrictScalarsEquiv_twistElem c (𝟙_ (HopfModuleCat k H)) y).symm
 
 /- The associator is the identity on the common carriers. Twisting a morphism leaves its
 underlying map unchanged.
@@ -152,7 +166,9 @@ def hopfModuleCatTensorAction :
         actionLeftTensorIso_hom_app]
       exact (congrArg (αₗ c d (M ⊗ N)).hom.hom
         (φ.μ_twistElem_tmul (c ⊗ d) M N m n)).trans
-          (φ.map_μ_twistElem_tmul c d M N m n).symm
+          ((φ.bialgHomToRingAut.actionAssocIso_hom_twistElem c d
+            (X := (M ⊗ N : HopfModuleCat k H)) (tmul k H m n)).trans
+            (φ.map_μ_twistElem_tmul c d M N m n).symm)
 
 section Comparison
 
@@ -183,7 +199,7 @@ theorem actionTensorObjIso_hom_twistElem_tmul (m : M) (n : N) :
   let _ := φ.hopfModuleCatTensorAction
   rw [TensorAction.actionTensorObjIso_hom]
   have h := δ_restrictScalarsEquiv_symm_tmul (φ c.as⁻¹) M N m n
-  simp only [restrictScalarsEquiv_symm_apply] at h
+  simp only [φ.restrictScalarsEquiv_symm_eq_twistElem c] at h
   exact h
 
 /-- The inverse unit comparison views each element in the twist of the tensor unit. -/
@@ -208,9 +224,9 @@ theorem actionTensorUnitIso_hom_twistElem (y : (𝟙_ (HopfModuleCat k H) : Hopf
   let _ := φ.hopfModuleCatMonoidalLeftAction
   let _ := φ.hopfModuleCatTensorAction
   rw [TensorAction.actionTensorUnitIso_hom]
-  have h := (trivialEquiv k H).injective (trivialEquiv_restrictScalars_η (φ c.as⁻¹) y)
-  exact h.trans (restrictScalarsEquiv_apply (φ c.as⁻¹ : H →ₐ[k] H)
-    (𝟙_ (HopfModuleCat k H)) y)
+  have h := (trivialEquiv k H).injective
+    (trivialEquiv_restrictScalars_η (φ c.as⁻¹) (φ.bialgHomToRingAut.twistElem c y))
+  exact h.trans (φ.restrictScalarsEquiv_twistElem c (𝟙_ (HopfModuleCat k H)) y)
 
 end Comparison
 
