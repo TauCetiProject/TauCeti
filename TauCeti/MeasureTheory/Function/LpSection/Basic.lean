@@ -173,7 +173,7 @@ instance : Module 𝕜 (LpSection 𝕜 F E p μ) :=
   Submodule.Quotient.module _
 
 /-- Over a finite base, the `Lᵖ` sections of a bundle with finite-dimensional fibres form a
-finite-dimensional space: a quotient of a space of sections. -/
+finite-dimensional space. -/
 instance instFiniteDimensional [Finite B] [∀ x, FiniteDimensional 𝕜 (E x)] :
     FiniteDimensional 𝕜 (LpSection 𝕜 F E p μ) :=
   inferInstanceAs (FiniteDimensional 𝕜 (memLpSections 𝕜 F E p μ ⧸ aeZeroSections 𝕜 F E p μ))

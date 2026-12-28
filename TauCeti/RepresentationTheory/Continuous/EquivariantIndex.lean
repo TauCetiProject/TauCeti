@@ -282,14 +282,15 @@ variable {𝕜 G E F : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTo
 
 /-- **The equivariant index in finite dimensions.** Every intertwining map between continuous
 finite-dimensional representations `π` and `ρ` of a compact group has equivariant index
-`[π] - [ρ]`: at each group element, the trace on the range cancels in the character of
-`[ker T] - [coker T]`, and characters detect the representation ring of a compact group. -/
+`[π] - [ρ]`, so it does not depend on the map. -/
 theorem equivariantIndex_eq_sub_of_finiteDimensional (T : π →ⁱL ρ)
     (hT : T.toContinuousLinearMap.IsFredholm)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
     T.equivariantIndex hT hπ hρ =
       SplitK0.of (ContFDRep.ofContRepresentation π (continuous_clm_apply.2 hπ)) -
         SplitK0.of (ContFDRep.ofContRepresentation ρ (continuous_clm_apply.2 hρ)) := by
+  -- Characters detect the representation ring, and at each group element the trace on the range of
+  -- `T` cancels in the character of `[ker T] - [coker T]`.
   refine repRingCharacter_contRepRingToRepRing_injective (funext fun g ↦ ?_)
   let R := T.toContinuousLinearMap.range
   have hR : ∀ w ∈ R, ρ g w ∈ R := by

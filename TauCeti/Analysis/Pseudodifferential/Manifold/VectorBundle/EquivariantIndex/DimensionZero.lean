@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.ExternalProduct.ProductAction
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum.HermitianSum
-public import TauCeti.MeasureTheory.Function.LpSection.Action.ContMDiff
+import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # The equivariant index of elliptic operators in dimension `0`
@@ -15,8 +16,9 @@ public import TauCeti.MeasureTheory.Function.LpSection.Action.ContMDiff
 A compact manifold `M` of dimension `0` is a finite set of points, so the spaces `L²(E, μ)` and
 `L²(F, μ)` of sections of Hermitian bundles `E` and `F` over `M` are finite-dimensional. There are
 no nonzero covectors, so every operator `P : Γ(E) → Γ(F)` is an elliptic classical
-pseudodifferential operator of every order. When a compact group `G` acts on `M`, `E` and `F` and
-`P` is equivariant, its equivariant index is
+pseudodifferential operator of every order. When a compact group `G` acts on `M`, `E` and `F` with
+strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`, and `P` is equivariant, its
+equivariant index is
 
 `ind_G P = [L²(E, μ)] - [L²(F, μ)]`
 
@@ -26,9 +28,11 @@ cancels in `[ker P] - [coker P]`.
 
 The equivariant index is therefore multiplicative for external products over manifolds `M₁` and
 `M₂` of dimension `0`, with no condition on the operator over the product. Let `P : Γ(E₀) → Γ(E₁)`
-be a `G`-equivariant operator over `M₁` and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one over `M₂`.
-Every `G × H`-equivariant operator `R` from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over
-`M₁ × M₂` has `ind_{G × H} R = ind_G P ⊠ ind_H Q`. Indeed the even-to-odd block
+be a `G`-equivariant operator over `M₁` and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one over `M₂`,
+for compact groups `G` and `H` whose representations on the `L²` sections of all bundles involved
+are strongly continuous, as they are for smooth actions of Lie groups. Every `G × H`-equivariant
+operator `R` from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over `M₁ × M₂` has
+`ind_{G × H} R = ind_G P ⊠ ind_H Q`. Indeed the even-to-odd block
 `[[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]`, for the formal adjoints `P'` and `Q'`, acts between the
 same two representations as `R` and has equivariant index `ind_G P ⊠ ind_H Q`
 (`TauCeti.IsSectionClassicalElliptic.exists_formalAdjoint_hermitianSum_equivariantIndex_eq`).
@@ -58,14 +62,6 @@ open Bundle MeasureTheory
 open scoped ContDiff Manifold Distributions InnerProductSpace TensorProduct TauCeti.IndependentProd
 
 namespace TauCeti
-
-/-- A compact manifold of dimension `0` is finite: each chart is injective into a point, so the
-manifold is discrete. -/
-private theorem finite_of_dim_eq_zero {n : ℕ} (hn : n = 0) (M : Type*) [TopologicalSpace M]
-    [ChartedSpace (CoordinateSpace n) M] [CompactSpace M] : Finite M := by
-  subst hn
-  have : DiscreteTopology M := ChartedSpace.discreteTopology (CoordinateSpace 0) M
-  exact finite_of_compact_of_discrete
 
 section Index
 
@@ -142,7 +138,6 @@ as in `TauCeti.sectionChartSobolevEquivariantIndex_eq_sub_of_finiteDimensional` 
 manifold of dimension `0`. Any two equivariant operators `P, P' : Γ(E) → Γ(F)`, of any orders
 `m, m' ≥ 0`, have the same equivariant index. -/
 theorem sectionChartSobolevEquivariantIndex_eq_of_dim_eq_zero (hn : n = 0)
-    [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
     {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
     (hm' : 0 ≤ m') (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
@@ -160,7 +155,11 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_dim_eq_zero (hn : n = 0)
         hP' hP'e hΦ hP'G hcE hcF =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG
         hP hPe hΦ hPG hcE hcF := by
-  have := finite_of_dim_eq_zero hn M
+  have : Finite M := by
+    subst hn
+    exact ChartedSpace.finite_of_compactSpace (CoordinateSpace 0) M
+  have := fun x ↦ VectorBundle.finiteDimensional ℂ V E x
+  have := fun x ↦ VectorBundle.finiteDimensional ℂ W F x
   rw [sectionChartSobolevEquivariantIndex_eq_sub_of_finiteDimensional,
     sectionChartSobolevEquivariantIndex_eq_sub_of_finiteDimensional]
 
@@ -169,7 +168,6 @@ end Index
 section ExternalProduct
 
 attribute [local instance] prodEuclideanChartedSpace isManifold_prodEuclideanChartedSpace
-  contMDiffSMul_prodEuclideanChartedSpace
 
 variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
   [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [CompactSpace M₁]
@@ -284,14 +282,6 @@ private theorem of_sub_of_eq_contRepRingExternalTensor [Finite M₁] [Finite M�
     (hcE₁ : ∀ f, Continuous fun g ↦ Φ₁.lpSectionRepresentation hμG 2 g f)
     (hcF₀ : ∀ f, Continuous fun h ↦ Ψ₀.lpSectionRepresentation hνH 2 h f)
     (hcF₁ : ∀ f, Continuous fun h ↦ Ψ₁.lpSectionRepresentation hνH 2 h f)
-    (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
-    (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
-    (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
-    (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators 1) (hPe : IsSectionClassicalElliptic 1 P)
     (hΦ₀ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯),
       ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯, ∀ x, v x = Φ₀ g x (u (g⁻¹ • x)))
@@ -321,23 +311,26 @@ private theorem of_sub_of_eq_contRepRingExternalTensor [Finite M₁] [Finite M�
           ρ₁' hρ₁' b₁' hψ₁' hρψ₁' zero_le_one Ψ₀ Ψ₁ hνH hQ hQe hΨ₀ hQH hcF₀ hcF₁) := by
   borelize (G × H)
   have : Fintype κe := FiniteDimensional.fintypeBasisIndex be
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
+  let _ := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
+  let _ := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
   -- The even-to-odd block `T` of `D_P ⊗ 1 + Γ ⊗ D_Q` has equivariant index `ind P ⊠ ind Q`.
   refine (hPe.exists_formalAdjoint_hermitianSum_equivariantIndex_eq (hμ := hμ) (hν := hν)
     (hc₀ := hee) (T₀ := te) (hρ₀ := hρe) (b₀ := be) (he := he₀) (t := t₀) (hρ := hρ₀) (b := b₀)
     (hψ := hψ₀) (hρψ := hρψ₀) (he' := he₁) (t' := t₁) (hχ := hρ₁) (b' := b₁) (hφ := hψ₁)
     (hχφ := hρψ₁) (he₂ := he₀') (t₂ := t₀') (hρ₂ := hρ₀') (b₂ := b₀') (hψ₂ := hψ₀')
     (hρψ₂ := hρψ₀') (he₂' := he₁') (t₂' := t₁') (hχ₂ := hρ₁') (b₂' := b₁') (hφ₂ := hψ₁')
-    (hχφ₂ := hρψ₁') hψe hρψe hcE₀ hcE₁ hcF₀ hcF₁ hE₀ hE₁ hP hΦ₀ hPG hF₀ hF₁ hQ hQe hΨ₀
-    hQH).elim fun P' h ↦ h.elim fun Q' hA ↦ hA.2.2.elim fun T hT ↦
-      hT.2.2.elim fun hTf h ↦ h.elim fun hTF hTi ↦ ?_
-  -- It is densely defined, since its domain `H¹` contains the smooth sections.
+    (hχφ₂ := hρψ₁') hψe hρψe hcE₀ hcE₁ hcF₀ hcF₁ .of_discreteTopology .of_discreteTopology hP
+    hΦ₀ hPG .of_discreteTopology .of_discreteTopology hQ hQe hΨ₀ hQH).elim
+      fun P' h ↦ h.elim fun Q' hA ↦ hA.2.2.elim fun T hT ↦
+        hT.2.2.elim fun hTf h ↦ h.elim fun hTF hTi ↦ ?_
+  -- It is densely defined, since its domain is the image of `H¹` in `L²`.
   refine (LinearPMap.equivariantIndex_graphSndIntertwiningMap_eq_sub_of_finiteDimensional hTf
-    ((ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace (n₁ + n₂))) 2 (μ.prod ν)
-      ENNReal.ofNat_ne_top).mono ?_) hTF hc hc').symm.trans (hTi _ hc')
-  rintro _ ⟨u, rfl⟩
-  exact (LinearMap.mem_domain_domainOperator_iff _ _ _).2
-    ⟨_, sectionChartSobolevToLpSection_toSectionChartSobolevSpace hee ψe te ρe hρe be (hμ.prod hν)
-      hψe hρψe zero_le_one u⟩
+    ?_ hTF hc hc').symm.trans (hTi _ hc')
+  rw [LinearMap.domain_domainOperator, LinearMap.coe_range]
+  exact denseRange_sectionChartSobolevToLpSection hee ψe te ρe hρe be (hμ.prod hν) hψe hρψe
+    zero_le_one
 
 -- Chart and frame data of the odd bundle `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`.
 variable
@@ -360,23 +353,18 @@ variable
   {hψd : ∀ x, ∑ i, (ed i).cutoffPullback (hed i) (ψd i) 1 x = 1}
   {hρψd : ∀ i, ∀ z ∈ tsupport (ψd i), ρd i ((ed i).symm z) = 1}
 
--- `G` and `H` are compact Lie groups acting smoothly on `M₁` and `M₂`.
-variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [IsTopologicalGroup G] [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G]
-  [ContMDiffSMul IG 𝓘(ℝ, CoordinateSpace n₁) ∞ G M₁]
-  {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
-  {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
-  [IsTopologicalGroup H] [ChartedSpace HH H] [LieGroup IH ∞ H] [CompactSpace H]
-  [ContMDiffSMul IH 𝓘(ℝ, CoordinateSpace n₂) ∞ H M₂]
+variable [IsTopologicalGroup G] [CompactSpace G] [IsTopologicalGroup H] [CompactSpace H]
 
 namespace IsSectionClassicalElliptic
 
-/-- **The equivariant index is multiplicative in dimension `0`.** Let compact Lie groups `G` and `H`
-act on compact manifolds `M₁` and `M₂` of dimension `0`, preserving finite measures `μ` and `ν` with
-positive densities, and by fibrewise linear isometries on Hermitian bundles `E₀`, `E₁` over `M₁` and
-`F₀`, `F₁` over `M₂`. Let `P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant and `Q : Γ(F₀) → Γ(F₁)` an
-`H`-equivariant operator, of any orders `≥ 0`. Then every `G × H`-equivariant operator
+/-- **The equivariant index is multiplicative in dimension `0`.** Let compact topological groups `G`
+and `H` act on compact manifolds `M₁` and `M₂` of dimension `0`, preserving finite measures `μ` and
+`ν` with positive densities, and by fibrewise linear isometries on Hermitian bundles `E₀`, `E₁` over
+`M₁` and `F₀`, `F₁` over `M₂`. Assume that the representations of `G` on `L²(E₀, μ)` and
+`L²(E₁, μ)`, of `H` on `L²(F₀, ν)` and `L²(F₁, ν)`, and of `G × H` on the `L²` sections of
+`E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` and `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` are strongly continuous. Let `P : Γ(E₀) → Γ(E₁)` be a
+`G`-equivariant and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant operator, of any orders `≥ 0`. Then every
+`G × H`-equivariant operator
 
 `R : Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`
 
@@ -386,24 +374,26 @@ nonzero covectors at which their principal symbols could be compared, and the eq
 depends only on the bundles. -/
 theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_eq_zero
     (hn : n₁ + n₂ = 0) {m₁ m₂ m : ℝ} (hm₁ : 0 ≤ m₁) (hm₂ : 0 ≤ m₂) (hm : 0 ≤ m)
-    (hΦ₀ : Φ₀.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
-    (hΦ₁ : Φ₁.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
-    (hΨ₀ : Ψ₀.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
-    (hΨ₁ : Ψ₁.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
-    (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
-    (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
-    (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
-    (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁)
+    (hcE₀ : ∀ f, Continuous fun g ↦ Φ₀.lpSectionRepresentation hμG 2 g f)
+    (hcE₁ : ∀ f, Continuous fun g ↦ Φ₁.lpSectionRepresentation hμG 2 g f)
+    (hcF₀ : ∀ f, Continuous fun h ↦ Ψ₀.lpSectionRepresentation hνH 2 h f)
+    (hcF₁ : ∀ f, Continuous fun h ↦ Ψ₁.lpSectionRepresentation hνH 2 h f)
+    (hc : ∀ f, Continuous fun g ↦ ((Φ₀.externalTensor Ψ₀).hermitianSum
+      (Φ₁.externalTensor Ψ₁)).lpSectionRepresentation
+        (IndependentProd.measurePreserving_smul hμG hνH) 2 g f)
+    (hc' : ∀ f, Continuous fun g ↦ ((Φ₁.externalTensor Ψ₀).hermitianSum
+      (Φ₀.externalTensor Ψ₁)).lpSectionRepresentation
+        (IndependentProd.measurePreserving_smul hμG hνH) 2 g f)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m₁)
     (hPe : IsSectionClassicalElliptic m₁ P)
+    (hΦ₀ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯, ∀ x, v x = Φ₀ g x (u (g⁻¹ • x)))
     (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯),
       (∀ x, v x = Φ₀ g x (u (g⁻¹ • x))) → ∀ x, P v x = Φ₁ g x (P u (g⁻¹ • x)))
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m₂)
     (hQe : IsSectionClassicalElliptic m₂ Q)
+    (hΨ₀ : ∀ (h : H) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₀, F₀⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₀, F₀⟯, ∀ y, v y = Ψ₀ h y (u (h⁻¹ • y)))
     (hQH : ∀ (h : H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₀, F₀⟯),
       (∀ y, v y = Ψ₀ h y (u (h⁻¹ • y))) → ∀ y, Q v y = Ψ₁ h y (Q u (h⁻¹ • y)))
     {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
@@ -414,6 +404,13 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_
         HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
     (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
     (hRe : IsSectionClassicalElliptic m R)
+    (hΦΨ : ∀ (g : G × H) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯,
+      ∀ p, v p = (Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁) g p (u (g⁻¹ • p)))
     (hRG : ∀ (g : G × H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
@@ -422,26 +419,20 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_
     sectionChartSobolevEquivariantIndex (hμ.prod hν) hee ψe te ρe hρe be hψe hρψe hed ψd td ρd hρd
         bd hψd hρψd hm ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁))
         ((Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁))
-        (IndependentProd.measurePreserving_smul hμG hνH) hR hRe
-        (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁).exists_contMDiffSection_apply_eq hRG
-        ((hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁).continuous_lpSectionRepresentation_apply
-          (IndependentProd.measurePreserving_smul hμG hνH) ENNReal.ofNat_ne_top)
-        ((hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁).continuous_lpSectionRepresentation_apply
-          (IndependentProd.measurePreserving_smul hμG hνH) ENNReal.ofNat_ne_top) =
+        (IndependentProd.measurePreserving_smul hμG hνH) hR hRe hΦΨ hRG hc hc' =
       contRepRingExternalTensor ℂ G H
         (sectionChartSobolevEquivariantIndex hμ he₀ ψ₀ t₀ ρ₀ hρ₀ b₀ hψ₀ hρψ₀ he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ hψ₁
-          hρψ₁ hm₁ Φ₀ Φ₁ hμG hP hPe hΦ₀.exists_contMDiffSection_apply_eq hPG
-          (hΦ₀.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
-          (hΦ₁.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top))
+          hρψ₁ hm₁ Φ₀ Φ₁ hμG hP hPe hΦ₀ hPG hcE₀ hcE₁)
         (sectionChartSobolevEquivariantIndex hν he₀' ψ₀' t₀' ρ₀' hρ₀' b₀' hψ₀' hρψ₀' he₁' ψ₁' t₁'
-          ρ₁' hρ₁' b₁' hψ₁' hρψ₁' hm₂ Ψ₀ Ψ₁ hνH hQ hQe hΨ₀.exists_contMDiffSection_apply_eq
-          hQH
-          (hΨ₀.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)
-          (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
+          ρ₁' hρ₁' b₁' hψ₁' hρψ₁' hm₂ Ψ₀ Ψ₁ hνH hQ hQe hΨ₀ hQH hcF₀ hcF₁) := by
   have hn₁ : n₁ = 0 := by omega
   have hn₂ : n₂ = 0 := by omega
-  have := finite_of_dim_eq_zero hn₁ M₁
-  have := finite_of_dim_eq_zero hn₂ M₂
+  have : Finite M₁ := by
+    subst hn₁
+    exact ChartedSpace.finite_of_compactSpace (CoordinateSpace 0) M₁
+  have : Finite M₂ := by
+    subst hn₂
+    exact ChartedSpace.finite_of_compactSpace (CoordinateSpace 0) M₂
   -- `P` and `Q` are also elliptic of order `1`, with the same equivariant indices.
   have hP₁ := mem_sectionClassicalPseudodifferentialOperators_of_dim_eq_zero hn₁
     (.of_compactSpace P) 1
@@ -453,12 +444,8 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_
   have hQ₁e : IsSectionClassicalElliptic 1 Q := by
     subst hn₂
     exact isSectionClassicalElliptic_iff.2 isSectionClassicalEllipticAt_of_subsingleton
-  have hc := (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁).continuous_lpSectionRepresentation_apply
-    (IndependentProd.measurePreserving_smul hμG hνH) (ENNReal.ofNat_ne_top (n := 2))
-  have hc' := (hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁).continuous_lpSectionRepresentation_apply
-    (IndependentProd.measurePreserving_smul hμG hνH) (ENNReal.ofNat_ne_top (n := 2))
   exact (sectionChartSobolevEquivariantIndex_eq_sub_of_finiteDimensional ..).trans <|
-    (of_sub_of_eq_contRepRingExternalTensor _ _ _ _ hE₀ hE₁ hF₀ hF₁ hP₁ hP₁e _ hPG hQ₁ hQ₁e _ hQH
+    (of_sub_of_eq_contRepRingExternalTensor hcE₀ hcE₁ hcF₀ hcF₁ hP₁ hP₁e hΦ₀ hPG hQ₁ hQ₁e hΨ₀ hQH
       hψe hρψe hρe be hc hc').trans <| congrArg₂ (fun a b ↦ contRepRingExternalTensor ℂ G H a b)
         (sectionChartSobolevEquivariantIndex_eq_of_dim_eq_zero (hn := hn₁) ..)
         (sectionChartSobolevEquivariantIndex_eq_of_dim_eq_zero (hn := hn₂) ..)

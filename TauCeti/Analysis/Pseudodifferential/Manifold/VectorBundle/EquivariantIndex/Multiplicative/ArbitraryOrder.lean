@@ -498,7 +498,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
           (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
   rcases eq_or_ne (n₁ + n₂) 0 with hn | hn
   · exact hPe.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_eq_zero hn hm₁
-      hm₂ hm hΦ₀ hΦ₁ hΨ₀ hΨ₁ hE₀ hE₁ hF₀ hF₁ hP hPG hQ hQe hQH hR hRe hRG
+      hm₂ hm _ _ _ _ _ _ hP _ hPG hQ hQe _ hQH hR hRe _ hRG
   have : NeZero (n₁ + n₂) := ⟨hn⟩
   -- Bring `P` and `Q` to order `1`, multiplying their symbols by positive functions.
   obtain ⟨P₁, hP₁, hP₁e, hP₁G, ⟨w₁, hw₁, hσP₁⟩, hindP⟩ :=

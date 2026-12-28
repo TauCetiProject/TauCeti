@@ -309,8 +309,7 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevEquivariantIndex_eq_contRe
           (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
   rcases eq_or_ne (n₁ + n₂) 0 with hn | hn
   · exact hPe.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_eq_zero hn
-      zero_le_one zero_le_one zero_le_one hΦ₀ hΦ₁ hΨ₀ hΨ₁ hE₀ hE₁ hF₀ hF₁ hP hPG hQ hQe hQH hR hRe
-      hRG
+      zero_le_one zero_le_one zero_le_one _ _ _ _ _ _ hP _ hPG hQ hQe _ hQH hR hRe _ hRG
   have : NeZero (n₁ + n₂) := ⟨hn⟩
   borelize (G × H)
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n₁) ∞ G M₁ :=

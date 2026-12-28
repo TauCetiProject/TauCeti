@@ -210,8 +210,7 @@ theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ)
 
 /-- **The equivariant index of an operator in finite dimensions.** Every densely defined operator
 `f` commuting with continuous finite-dimensional representations `π` and `ρ` of a compact group has
-equivariant index `[π] - [ρ]` on its graph space: `f` is defined everywhere, so its graph space is
-equivalent to `π`. -/
+equivariant index `[π] - [ρ]` on its graph space. -/
 theorem equivariantIndex_graphSndIntertwiningMap_eq_sub_of_finiteDimensional {𝕜 G E F : Type*}
     [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [NormedAddCommGroup F]
@@ -223,6 +222,7 @@ theorem equivariantIndex_graphSndIntertwiningMap_eq_sub_of_finiteDimensional {�
         (continuous_graphSpaceRepresentation_apply hf hπ hρ) hρ =
       SplitK0.of (ContFDRep.ofContRepresentation π (continuous_clm_apply.2 hπ)) -
         SplitK0.of (ContFDRep.ofContRepresentation ρ (continuous_clm_apply.2 hρ)) := by
+  -- `f` is defined everywhere, so its graph space is equivalent to `π`.
   have hdom : f.domain = ⊤ := by
     rw [← f.domain.isClosed_of_finiteDimensional.submodule_topologicalClosure_eq]
     exact Submodule.dense_iff_topologicalClosure_eq_top.1 hd
