@@ -55,39 +55,45 @@ namespace IsGaloisGroup
 variable (G A : Type*) {B : Type*} [Group G] [CommRing A] [CommRing B] [IsDomain B] [Algebra A B]
   [Module.Free A B] [MulSemiringAction G B] [IsGaloisGroup G A B] [Fintype G]
 
-attribute [local instance] FractionRing.liftAlgebra in
+attribute [local instance] FractionRing.liftAlgebra
+
+/-- The passage to fraction fields in the next two theorems: `B` is finite over `A`, the extension
+of fraction fields is Galois, and `G` is its Galois group, compatibly with the action on `B`. -/
+private theorem fractionRing_aux [IsDomain A] :
+    Module.Finite A B ∧ IsGalois (FractionRing A) (FractionRing B) ∧
+      ∃ e : G ≃ Gal(FractionRing B/FractionRing A), ∀ (g : G) (x : B),
+        e g (algebraMap B (FractionRing B) x) = algebraMap B (FractionRing B) (g • x) :=
+  let := IsFractionRing.mulSemiringAction G B (FractionRing B)
+  ⟨finite_of_finrank_pos (card_eq_finrank' G A B ▸ Nat.card_pos),
+    isGalois G (FractionRing A) (FractionRing B),
+    (mulEquivAlgEquiv G (FractionRing A) (FractionRing B)).toEquiv,
+    fun g x ↦ by simp [algebraMap.coe_smul']⟩
+
 /-- For a finite Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum
 of the `g • x` over `g : G`. This is `trace_eq_sum_automorphisms` for an abstract Galois group, and
 for rings instead of fields. -/
 theorem algebraMap_trace_eq_sum (x : B) :
     algebraMap A B (Algebra.trace A B x) = ∑ g : G, g • x := by
   have := IsDomain.of_faithfulSMul A B
-  have : Module.Finite A B := finite_of_finrank_pos (card_eq_finrank' G A B ▸ Nat.card_pos)
-  let := IsFractionRing.mulSemiringAction G B (FractionRing B)
-  have := isGalois G (FractionRing A) (FractionRing B)
+  obtain ⟨_, _, e, he⟩ := fractionRing_aux G A (B := B)
   apply IsFractionRing.injective B (FractionRing B)
   rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A (FractionRing A),
     ← Algebra.trace_localization A (nonZeroDivisors A) (Sₘ := FractionRing B),
     trace_eq_sum_automorphisms, map_sum]
-  exact (Fintype.sum_equiv (mulEquivAlgEquiv G (FractionRing A) (FractionRing B)).toEquiv _ _
-    fun g ↦ by simp [algebraMap.coe_smul']).symm
+  exact (Fintype.sum_equiv e _ _ fun g ↦ (he g x).symm).symm
 
-attribute [local instance] FractionRing.liftAlgebra in
 /-- For a finite Galois group `G` of a free extension `B/A` of domains, the norm of `x` is the
 product of the `g • x` over `g : G`. This is `Algebra.norm_eq_prod_automorphisms` for an abstract
 Galois group, and for rings instead of fields. -/
 theorem algebraMap_norm_eq_prod (x : B) :
     algebraMap A B (Algebra.norm A x) = ∏ g : G, g • x := by
   have := IsDomain.of_faithfulSMul A B
-  have : Module.Finite A B := finite_of_finrank_pos (card_eq_finrank' G A B ▸ Nat.card_pos)
-  let := IsFractionRing.mulSemiringAction G B (FractionRing B)
-  have := isGalois G (FractionRing A) (FractionRing B)
+  obtain ⟨_, _, e, he⟩ := fractionRing_aux G A (B := B)
   apply IsFractionRing.injective B (FractionRing B)
   rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A (FractionRing A),
     ← Algebra.norm_localization A (nonZeroDivisors A) (Sₘ := FractionRing B),
     Algebra.norm_eq_prod_automorphisms, map_prod]
-  exact (Fintype.prod_equiv (mulEquivAlgEquiv G (FractionRing A) (FractionRing B)).toEquiv _ _
-    fun g ↦ by simp [algebraMap.coe_smul']).symm
+  exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
 end IsGaloisGroup
 

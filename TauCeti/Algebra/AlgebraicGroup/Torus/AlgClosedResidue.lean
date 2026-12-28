@@ -18,7 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 
 /-!
-# Tori over a complete field with algebraically closed residue field have no Galois cohomology
+# Vanishing of the first Galois cohomology of a torus over a complete field
 
 Let `K` be the fraction field of a complete discrete valuation ring with algebraically closed
 residue field, for instance the completion of the maximal unramified extension of a nonarchimedean
@@ -29,14 +29,14 @@ explicit statement about cocycles: for every finite Galois extension `L/K`, a ma
 Springer in general, which treats every connected reductive group.
 
 If `T` splits over `L` with character group `X`, then `T(L) = Hom(X, Lˣ)`, and the assertion is
-`TauCeti.exists_monoidHom_units_eq_inv_mul_smul`. In general, let `M` be a finite Galois extension
-of `K` that contains `L` and splits `T`. The inflation of a cocycle to `Gal(M/K)` is the coboundary
-of some `b ∈ T(M)`, and `b` lies in `T(L)`.
+`TauCeti.exists_monoidHom_units_eq_inv_mul_smul_of_isAlgClosed_residueField`. In general, let `M` be
+a finite Galois extension of `K` that contains `L` and splits `T`. The inflation of a cocycle to
+`Gal(M/K)` is the coboundary of some `b ∈ T(M)`, and `b` lies in `T(L)`.
 
 ## Main results
 
-* `TauCeti.MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver`: the theorem for a finite
-  Galois extension that splits the torus.
+* `TauCeti.MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField`:
+  the theorem for a finite Galois extension that splits the torus.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField`: **the
   theorem for every torus and every finite Galois extension**.
 
@@ -66,9 +66,9 @@ discrete valuation ring `R` with algebraically closed residue field, `L/K` a fin
 extension, and `Spec H` an affine group over `K` that splits over `L` and whose group of characters
 over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the
 `L`-points of `Spec H` is a coboundary. -/
-theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver {K : Type*} {L H : Type u}
-    [Field K] [Algebra R K] [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L]
-    [IsGalois K L] [CommRing H] [HopfAlgebra K H]
+theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField
+    {K : Type*} {L H : Type u} [Field K] [Algebra R K] [IsFractionRing R K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] [IsGalois K L] [CommRing H] [HopfAlgebra K H]
     (hsplit : SplitsOver K L H) [Group.FG (CharacterGroup K L H)]
     [IsMulTorsionFree (CharacterGroup K L H)] (c : Gal(L/K) → WithConv (H →ₐ[K] L))
     (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) :
@@ -79,8 +79,8 @@ theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver {K : Type*} 
       e (AlgHom.mapValue (γ : L →ₐ[K] L) b) χ = γ • e b (γ⁻¹ • χ) := by
     rw [splitPointsMulEquiv_mapValue_algEquiv, MonoidHom.conjComp_apply_apply,
       MulDistribMulAction.toMulEquiv_symm_apply, ← AlgEquiv.smul_units_def]
-  obtain ⟨b, hb⟩ := exists_monoidHom_units_eq_inv_mul_smul R (fun γ ↦ e (c γ))
-    fun γ δ χ ↦ by rw [hc, map_mul, mul_apply, he]
+  obtain ⟨b, hb⟩ := exists_monoidHom_units_eq_inv_mul_smul_of_isAlgClosed_residueField R
+    (fun γ ↦ e (c γ)) fun γ δ χ ↦ by rw [hc, map_mul, mul_apply, he]
   refine ⟨e.symm b, fun γ ↦ e.injective (MonoidHom.ext fun χ ↦ ?_)⟩
   rw [map_mul, map_inv, mul_apply, inv_apply, he, e.apply_symm_apply, hb]
 
@@ -125,7 +125,8 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_resid
     isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace M
       (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c hc
-    (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver R hsplit _ fun γ δ ↦ ?_)
+    (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField R
+      hsplit _ fun γ δ ↦ ?_)
   rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]
 
 end TauCeti

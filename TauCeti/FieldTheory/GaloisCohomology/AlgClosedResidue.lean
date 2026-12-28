@@ -23,7 +23,7 @@ Let `K` be the fraction field of a complete discrete valuation ring `R` with alg
 residue field. The completion of the maximal unramified extension of a nonarchimedean local field is
 an example.
 
-Every finite extension of `K` is again such a field, so every element of a finite separable
+Every finite extension of `K` is again such a field, so every element of a finite
 extension `F/K` is a norm from every finite separable extension of `F`
 (`TauCeti.norm_surjective_of_isAlgClosed_residueField_of_tower`). Let `L/K` be a finite Galois
 extension. For a subgroup `S` of `Gal(L/K)`, the elements of `Lˣ` that are fixed by `S` are
@@ -33,8 +33,8 @@ principal. By Tate's criterion `Lˣ` is cohomologically trivial, and so is `Hom(
 
 ## Main results
 
-* `TauCeti.exists_monoidHom_units_eq_inv_mul_smul`: every cocycle of `Gal(L/K)` in `Hom(X, Lˣ)` is a
-  coboundary.
+* `TauCeti.exists_monoidHom_units_eq_inv_mul_smul_of_isAlgClosed_residueField`: every cocycle of
+  `Gal(L/K)` in `Hom(X, Lˣ)` is a coboundary.
 
 ## References
 
@@ -61,8 +61,8 @@ complete discrete valuation ring `R` with algebraically closed residue field, `L
 extension, and `X` a finitely generated torsion-free abelian group on which `Gal(L/K)` acts. Then
 every `1`-cocycle `c` of `Gal(L/K)` in the homomorphisms `X → Lˣ`, on which the Galois group acts by
 conjugation, has the form `c γ = b⁻¹ * γ(b)`. -/
-theorem exists_monoidHom_units_eq_inv_mul_smul [CommGroup X] [Group.FG X] [IsMulTorsionFree X]
-    [MulDistribMulAction Gal(L/K) X] (c : Gal(L/K) → X →* Lˣ)
+theorem exists_monoidHom_units_eq_inv_mul_smul_of_isAlgClosed_residueField [CommGroup X]
+    [Group.FG X] [IsMulTorsionFree X] [MulDistribMulAction Gal(L/K) X] (c : Gal(L/K) → X →* Lˣ)
     (hc : ∀ γ δ x, c (γ * δ) x = c γ x * γ • c δ (γ⁻¹ • x)) :
     ∃ b : X →* Lˣ, ∀ γ x, c γ x = (b x)⁻¹ * γ • b (γ⁻¹ • x) := by
   refine exists_monoidHom_eq_inv_mul_smul_of_forall_isPGroup (fun p _ S _ _ x hx ↦ ?_)

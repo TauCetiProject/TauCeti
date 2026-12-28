@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.FiniteType
@@ -317,10 +318,8 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
     refine (AlgHom.mem_mrange_mapValue_iff hι).2 fun x ↦ ?_
     refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun γ ↦ ?_
     have h := hb (γ.restrictScalars K)
-    have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 := by
-      ext y
-      apply (algebraMap L M).injective
-      exact (AlgEquiv.restrictNormal_commutes _ L y).trans (γ.commutes y)
+    have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 :=
+      (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 γ.commutes
     rw [hγ, h₁, map_one, eq_comm, inv_mul_eq_one] at h
     simpa using (DFunLike.congr_fun (congrArg ofConv h) x).symm
   refine ⟨b, fun γ ↦ AlgHom.mapValue_injective hι ?_⟩
