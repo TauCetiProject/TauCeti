@@ -73,14 +73,29 @@ theorem crossingCoeff_def [DecidableEq X] (x : Fin 4 → X) :
     crossingCoeff x = if x 0 = x 2 ∧ x 1 = x 3 then 1 else 0 :=
   (rfl)
 
+/-- The coordinate of the crossing tensor is `1` exactly on the tuples with `x 0 = x 2` and
+`x 1 = x 3`. -/
 @[simp]
+theorem crossingCoeff_eq_one_iff [DecidableEq X] {x : Fin 4 → X} :
+    crossingCoeff x = 1 ↔ x 0 = x 2 ∧ x 1 = x 3 := by
+  rw [crossingCoeff_def]
+  split_ifs with h <;> simp [h]
+
+/-- The coordinate of the crossing tensor is `0` exactly off the tuples with `x 0 = x 2` and
+`x 1 = x 3`. -/
+@[simp]
+theorem crossingCoeff_eq_zero_iff [DecidableEq X] {x : Fin 4 → X} :
+    crossingCoeff x = 0 ↔ ¬(x 0 = x 2 ∧ x 1 = x 3) := by
+  rw [crossingCoeff_def]
+  split_ifs with h <;> simp [h]
+
 theorem crossingCoeff_eq_one [DecidableEq X] {x : Fin 4 → X} (h₀₂ : x 0 = x 2)
-    (h₁₃ : x 1 = x 3) : crossingCoeff x = 1 := by
-  simp [crossingCoeff_def, h₀₂, h₁₃]
+    (h₁₃ : x 1 = x 3) : crossingCoeff x = 1 :=
+  crossingCoeff_eq_one_iff.2 ⟨h₀₂, h₁₃⟩
 
 theorem crossingCoeff_eq_zero [DecidableEq X] {x : Fin 4 → X} (h : ¬(x 0 = x 2 ∧ x 1 = x 3)) :
-    crossingCoeff x = 0 := by
-  simp [crossingCoeff_def, h]
+    crossingCoeff x = 0 :=
+  crossingCoeff_eq_zero_iff.2 h
 
 /-! ### Square terms -/
 
@@ -159,8 +174,8 @@ section SMul
 
 variable [Mul R]
 
-/-- The coefficients act on square terms by scaling the table of the party `0`, which scales
-every coordinate (`TauCeti.SquareTerm.coeff_smul`). -/
+/-- The coefficients act on square terms by scaling the table of the party `0`, which, over a
+non-unital semiring, scales every coordinate (`TauCeti.SquareTerm.coeff_smul`). -/
 instance : SMul R (SquareTerm R X) :=
   ⟨fun c τ => ⟨τ.u, τ.v, Function.update τ.table 0 (c • τ.table 0)⟩⟩
 
@@ -183,12 +198,12 @@ theorem table_smul (c : R) (τ : SquareTerm R X) :
 
 /-- The table of the party `0` of `c • τ` is that of `τ` scaled by `c`. -/
 @[simp]
-theorem table_smul_zero (c : R) (τ : SquareTerm R X) : (c • τ).table 0 = c • τ.table 0 := by
+theorem table_smul_apply_zero (c : R) (τ : SquareTerm R X) : (c • τ).table 0 = c • τ.table 0 := by
   rw [table_smul, Function.update_self]
 
 /-- The tables of the parties other than `0` are the same in `c • τ` and in `τ`. -/
 @[simp]
-theorem table_smul_of_ne {k : Fin 4} (hk : k ≠ 0) (c : R) (τ : SquareTerm R X) :
+theorem table_smul_apply_of_ne {k : Fin 4} (hk : k ≠ 0) (c : R) (τ : SquareTerm R X) :
     (c • τ).table k = τ.table k := by
   rw [table_smul, Function.update_of_ne hk]
 
@@ -198,10 +213,11 @@ end SMul
 @[simp]
 theorem coeff_smul [NonUnitalSemiring R] (c : R) (τ : SquareTerm R X) (x : Fin 4 → X) :
     (c • τ).coeff x = c * τ.coeff x := by
-  simp only [coeff_def, table_smul_zero, table_smul_of_ne (show (1 : Fin 4) ≠ 0 by decide),
-    table_smul_of_ne (show (2 : Fin 4) ≠ 0 by decide),
-    table_smul_of_ne (show (3 : Fin 4) ≠ 0 by decide), Finset.mul_sum, Pi.smul_apply, smul_eq_mul,
-    mul_assoc]
+  simp only [coeff_def, table_smul_apply_zero,
+    table_smul_apply_of_ne (show (1 : Fin 4) ≠ 0 by decide),
+    table_smul_apply_of_ne (show (2 : Fin 4) ≠ 0 by decide),
+    table_smul_apply_of_ne (show (3 : Fin 4) ≠ 0 by decide), Finset.mul_sum, Pi.smul_apply,
+    smul_eq_mul, mul_assoc]
   -- The two sides differ only in the label types `Fin (c • τ).v` and `Fin τ.v`, equal by `v_smul`.
   rfl
 
@@ -231,9 +247,9 @@ theorem IsOfHeight.smul {τ : SquareTerm ℤ X} {h a : ℕ} (hτ : τ.IsOfHeight
   intro k y i b
   rw [pow_add]
   rcases eq_or_ne k 0 with rfl | hk
-  · rw [table_smul_zero, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, abs_mul]
+  · rw [table_smul_apply_zero, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, abs_mul]
     exact mul_le_mul hc (hτ 0 y i b) (abs_nonneg _) (by positivity)
-  · rw [table_smul_of_ne hk]
+  · rw [table_smul_apply_of_ne hk]
     exact (hτ k y i b).trans (le_mul_of_one_le_left (by positivity) (one_le_pow₀ one_le_two))
 
 end SquareTerm

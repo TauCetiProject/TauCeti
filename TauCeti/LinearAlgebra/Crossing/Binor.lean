@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.CoordTensor.Crossing.ExactResolution
+public import TauCeti.LinearAlgebra.Crossing.ExactResolution
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fin.VecNotation
 

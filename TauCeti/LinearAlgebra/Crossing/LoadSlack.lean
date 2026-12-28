@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.CoordTensor.Crossing.Basic
+public import TauCeti.LinearAlgebra.Crossing.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Fintype.BigOperators
