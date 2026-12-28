@@ -61,7 +61,7 @@ base field here need not be, so the pairing below takes its values in the top fi
 * `TauCeti.finrank_kummerField_le_relIndex_mul_finrank`: for a finite subextension `L` of `E`,
   `[K(Δ^{1/n}) : K] ≤ [Δ : Δ ∩ (Lˣ)ⁿ] · [L : K]`.
 * `TauCeti.kummerField_le_iff_le_comap`: when the elements of `Δ` have `n`-th roots in `E`,
-  `K(Δ^{1/n}) ≤ L` exactly when `Δ ≤ Δ ∩ (Lˣ)ⁿ`, that is, the elements of `Δ` are `n`-th powers
+  `K(Δ^{1/n}) ≤ L` exactly when `Δ ≤ (Lˣ)ⁿ ∩ Kˣ`, that is, the elements of `Δ` are `n`-th powers
   in `L`; `IntermediateField.mem_comap_range_powMonoidHom_iff` describes `(Lˣ)ⁿ ∩ Kˣ` by roots.
 * `TauCeti.exists_eq_algebraMap_mul_of_pow_eq`: over a domain containing the `n`-th roots of
   unity, two elements of a field extension with the same `n`-th power differ by a unit from the
@@ -207,11 +207,9 @@ theorem _root_.IntermediateField.mem_comap_range_powMonoidHom_iff {K M : Type*} 
   · simpa using congrArg (fun v : Lˣ ↦ ((v : L) : M)) hu
   · rcases eq_or_ne n 0 with rfl | hn
     · exact ⟨1, Units.ext (Subtype.ext (by simpa using hy))⟩
-    have hy0 : (⟨y, hyL⟩ : L) ≠ 0 := by
-      intro h0
-      have hy0 : y = 0 := congrArg Subtype.val h0
-      rw [hy0, zero_pow hn] at hy
-      exact (a.isUnit.map (algebraMap K M)).ne_zero hy.symm
+    have : NeZero n := ⟨hn⟩
+    have hy0 : (⟨y, hyL⟩ : L) ≠ 0 :=
+      fun h0 ↦ ne_zero_of_pow_eq_algebraMap hy (congrArg Subtype.val h0)
     exact ⟨Units.mk0 _ hy0, Units.ext (Subtype.ext (by simpa using hy))⟩
 
 /-- If the base field contains the `n`-th roots of unity and `a` has an `n`-th root in a
@@ -498,11 +496,8 @@ theorem finrank_kummerField_le_relIndex_mul_finrank
   have : P.IsFiniteRelIndex (D ⊓ Δ) :=
     ⟨left_ne_zero_of_mul (hidx.trans_ne Subgroup.IsFiniteRelIndex.relIndex_ne_zero)⟩
   -- The `n`-th roots of the elements of `Δ ∩ (Lˣ)ⁿ` lie in `L`.
-  have hle : kummerField E n (D ⊓ Δ) ≤ L := by
-    refine kummerField_le_iff.2 fun a ha x hx ↦ ?_
-    obtain ⟨b, hb⟩ := ha.1
-    refine (L.exists_mem_pow_eq_iff_of_pow_eq hx).1 ⟨((b : L) : E), (b : L).property, ?_⟩
-    simpa using congrArg (fun y : Lˣ ↦ ((y : L) : E)) hb
+  have hle : kummerField E n (D ⊓ Δ) ≤ L :=
+    (kummerField_le_iff_le_comap fun a ha ↦ hroots a (Subgroup.mem_inf.mp ha).2).2 inf_le_left
   calc finrank K (kummerField E n Δ) = P.relIndex (D ⊓ Δ) * D.relIndex Δ := by
         rw [finrank_kummerField hroots, hidx]
     _ = finrank K (kummerField E n (D ⊓ Δ)) * D.relIndex Δ := by
