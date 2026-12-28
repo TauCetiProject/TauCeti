@@ -113,7 +113,8 @@ def vectorFieldToL2 :
     map_smul' := fun c X ↦ by
       have h := LpSection.ofCompactlySupported_smul (𝕜 := ℝ) (I := I) (F := E)
         (E := fun x : M ↦ TangentSpace I x) (n := ∞) (p := 2) (μ := riemannianVolume I M)
-      exact h c X }
+      simpa only [RCLike.ofReal_real_eq_id, id_eq, RingHom.id_apply, ZeroHom.toFun_eq_coe,
+        AddMonoidHom.toZeroHom_coe] using h c X }
 
 /-- As a function, `vectorFieldToL2 I M` is `LpSection.ofCompactlySupported` for the Riemannian
 volume. -/
@@ -485,8 +486,12 @@ theorem const_mem_graph_weakGradient [I.Boundaryless] [IsFiniteMeasure (riemanni
     filter_upwards [LpSection.coeFn_zero (𝕜 := ℝ) (F := E) (E := fun x : M ↦ TangentSpace I x)
       (p := 2) (μ := riemannianVolume I M)] with x hx
     rw [hx, mgradient_const, Pi.zero_apply]
-  exact mem_graph_weakGradient_of_contMDiff (u := fun _ ↦ c) contMDiff_const
-    (Lp.coeFn_const 2 _ c) (h c.re) (h c.im)
+  refine mem_graph_weakGradient_of_contMDiff (u := fun _ ↦ c) contMDiff_const
+    (Lp.coeFn_const 2 _ c) ?_ ?_
+  · rw [ofLp_zero, Complexification.zero_re]
+    exact h c.re
+  · rw [ofLp_zero, Complexification.zero_im]
+    exact h c.im
 
 /-! ### Test functions -/
 

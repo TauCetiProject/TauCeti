@@ -75,15 +75,24 @@ def energyForm : SemiboundedForm ℂ (Lp ℂ 2 (riemannianVolume I M)) :=
 def energyFormZero : SemiboundedForm ℂ (Lp ℂ 2 (riemannianVolume I M)) :=
   SemiboundedForm.ofLinearPMap (minimalGradient I M) 0
 
+/-- The energy form on `H¹(M)` is the form of the weak gradient, with lower bound `0`. -/
+theorem energyForm_def : energyForm I M = SemiboundedForm.ofLinearPMap (weakGradient I M) 0 :=
+  (rfl)
+
+/-- The energy form on `H¹₀(M)` is the form of the minimal gradient, with lower bound `0`. -/
+theorem energyFormZero_def :
+    energyFormZero I M = SemiboundedForm.ofLinearPMap (minimalGradient I M) 0 :=
+  (rfl)
+
 /-- The domain of the energy form on `H¹(M)`. -/
 @[simp]
-theorem domain_energyForm : (energyForm I M).domain = (weakGradient I M).domain :=
-  SemiboundedForm.ofLinearPMap_domain _ _
+theorem domain_energyForm : (energyForm I M).domain = (weakGradient I M).domain := by
+  rw [energyForm_def, SemiboundedForm.ofLinearPMap_domain]
 
 /-- The domain of the energy form on `H¹₀(M)`. -/
 @[simp]
-theorem domain_energyFormZero : (energyFormZero I M).domain = (minimalGradient I M).domain :=
-  SemiboundedForm.ofLinearPMap_domain _ _
+theorem domain_energyFormZero : (energyFormZero I M).domain = (minimalGradient I M).domain := by
+  rw [energyFormZero_def, SemiboundedForm.ofLinearPMap_domain]
 
 variable {I M}
 
@@ -93,7 +102,7 @@ theorem energyForm_form_apply (u v : (energyForm I M).domain) :
     (energyForm I M).form u v =
       ⟪weakGradient I M ⟨u, (domain_energyForm I M).le u.property⟩,
         weakGradient I M ⟨v, (domain_energyForm I M).le v.property⟩⟫_ℂ := by
-  simpa using SemiboundedForm.form_eq_of_eq_ofLinearPMap (q := energyForm I M) rfl u v _ _
+  simpa using SemiboundedForm.form_eq_of_eq_ofLinearPMap (energyForm_def I M) u v _ _
 
 /-- The energy form on `H¹₀(M)` is `⟪∇u, ∇v⟫`. -/
 @[simp]
@@ -101,25 +110,29 @@ theorem energyFormZero_form_apply (u v : (energyFormZero I M).domain) :
     (energyFormZero I M).form u v =
       ⟪minimalGradient I M ⟨u, (domain_energyFormZero I M).le u.property⟩,
         minimalGradient I M ⟨v, (domain_energyFormZero I M).le v.property⟩⟫_ℂ := by
-  simpa using SemiboundedForm.form_eq_of_eq_ofLinearPMap (q := energyFormZero I M) rfl u v _ _
+  simpa using SemiboundedForm.form_eq_of_eq_ofLinearPMap (energyFormZero_def I M) u v _ _
 
 /-- The energy form on `H¹(M)` is nonnegative. -/
-theorem isLowerBound_energyForm : (energyForm I M).IsLowerBound 0 :=
-  SemiboundedForm.isLowerBound_ofLinearPMap _ _
+theorem isLowerBound_energyForm : (energyForm I M).IsLowerBound 0 := by
+  rw [energyForm_def]
+  exact SemiboundedForm.isLowerBound_ofLinearPMap _ _
 
 /-- The energy form on `H¹₀(M)` is nonnegative. -/
-theorem isLowerBound_energyFormZero : (energyFormZero I M).IsLowerBound 0 :=
-  SemiboundedForm.isLowerBound_ofLinearPMap _ _
+theorem isLowerBound_energyFormZero : (energyFormZero I M).IsLowerBound 0 := by
+  rw [energyFormZero_def]
+  exact SemiboundedForm.isLowerBound_ofLinearPMap _ _
 
 variable [T2Space M]
 
 /-- **The energy form on `H¹(M)` is closed.** -/
-theorem isClosed_energyForm : (energyForm I M).IsClosed :=
-  (SemiboundedForm.isClosed_ofLinearPMap_iff _ _).2 isClosed_weakGradient
+theorem isClosed_energyForm : (energyForm I M).IsClosed := by
+  rw [energyForm_def, SemiboundedForm.isClosed_ofLinearPMap_iff]
+  exact isClosed_weakGradient
 
 /-- **The energy form on `H¹₀(M)` is closed.** -/
-theorem isClosed_energyFormZero : (energyFormZero I M).IsClosed :=
-  (SemiboundedForm.isClosed_ofLinearPMap_iff _ _).2 isClosed_minimalGradient
+theorem isClosed_energyFormZero : (energyFormZero I M).IsClosed := by
+  rw [energyFormZero_def, SemiboundedForm.isClosed_ofLinearPMap_iff]
+  exact isClosed_minimalGradient
 
 variable [I.Boundaryless]
 
@@ -165,8 +178,9 @@ private theorem inner_initialNegLaplacian_eq_inner_minimalGradient
 functions is the energy form on `H¹₀(M)`. -/
 theorem friedrichsClosedForm_initialNegLaplacian_eq_energyFormZero :
     LinearPMap.friedrichsClosedForm isSymmetricBoundedBelow_initialNegLaplacian =
-      energyFormZero I M :=
-  LinearPMap.friedrichsClosedForm_eq_ofLinearPMap _ isClosed_minimalGradient
+      energyFormZero I M := by
+  rw [energyFormZero_def]
+  exact LinearPMap.friedrichsClosedForm_eq_ofLinearPMap _ isClosed_minimalGradient
     hasCore_minimalGradient inner_initialNegLaplacian_eq_inner_minimalGradient
 
 /-- **The Friedrichs Laplacian is the operator of the energy form on `H¹₀(M)`.** -/
