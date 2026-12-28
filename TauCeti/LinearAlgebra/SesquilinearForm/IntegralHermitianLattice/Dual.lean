@@ -116,6 +116,12 @@ theorem mem_dual_iff_right (L : IntegralHermitianLattice R H) {x : V} :
 theorem carrier_le_dual (L : IntegralHermitianLattice R H) : L.carrier ≤ L.dual :=
   fun x hx ↦ L.mem_dual_iff.2 (L.integral x hx)
 
+/-- The two cross-integrality tests agree by Hermitian symmetry. -/
+theorem carrier_le_dual_iff {L M : IntegralHermitianLattice R H} :
+    M.carrier ≤ L.dual ↔ L.carrier ≤ M.dual := by
+  simp only [IsMemLE.le_iff_mem_imp_mem, L.mem_dual_iff, M.mem_dual_iff_right]
+  exact ⟨fun h x hx y hy ↦ h hy x hx, fun h x hx y hy ↦ h hy x hx⟩
+
 /-- Taking duals reverses inclusions: if `L ⊆ L'` then `L'^∨ ⊆ L^∨`. -/
 theorem dual_le_dual {L L' : IntegralHermitianLattice R H} (h : L.carrier ≤ L'.carrier) :
     L'.dual ≤ L.dual := by

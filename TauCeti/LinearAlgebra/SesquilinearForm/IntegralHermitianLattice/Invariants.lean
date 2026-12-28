@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
+import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -135,6 +136,12 @@ theorem type_def (L : IntegralHermitianLattice R H) :
 theorem isVertex_iff (L : IntegralHermitianLattice R H) :
     L.IsVertex ↔ ∀ a ∈ L.fundamentalInvariants, a ≤ 1 :=
   Iff.rfl
+
+/-- On vertex lattices the type equals the valuation, since each positive invariant is one. -/
+theorem IsVertex.type_eq_valuation {L : IntegralHermitianLattice R H} (hL : L.IsVertex) :
+    L.type = L.valuation := by
+  rw [type_def, valuation_def, Multiset.sum_eq_sum_range_countP_lt (L.isVertex_iff.mp hL)]
+  simp
 
 /-- The valuation is the sum of the elementary divisors of `L^∨ / L`. -/
 theorem valuation_eq_sum_elementaryDivisors (L : IntegralHermitianLattice R H) :
