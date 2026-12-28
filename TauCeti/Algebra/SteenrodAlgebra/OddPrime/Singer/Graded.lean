@@ -112,9 +112,7 @@ theorem hom_gradedFunctor_map {M N : GradedModuleCat.{v} (OddPrimeSteenrodAlgebr
   rfl
 
 instance : (gradedFunctor.{v} p).Additive where
-  map_add {_ _ f g} :=
-    have h : map (f.hom + g.hom) = map f.hom + map g.hom := linearMap_ext fun r a ↦ by simp
-    GradedModuleCat.hom_ext h
+  map_add {_ _ f g} := GradedModuleCat.hom_ext (OddPrime.map_add f.hom g.hom)
 
 /-- **The Singer construction is exact** on graded modules over the mod `p` Steenrod algebra. -/
 theorem gradedFunctor_map_exact

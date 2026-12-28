@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.GradedModuleCat.ZMod
-public import TauCeti.Algebra.Module.GradedModule.Concentrated
+public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
@@ -32,8 +31,6 @@ As in `TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic`, nothing in this file nee
   graded algebra.
 * `TauCeti.OddPrimeSteenrodAlgebra.gradedModuleOfOperations`: the graded `A`-module given by a
   grading by subgroups for which `β` and the `P^i` raise degrees as they should.
-* `TauCeti.OddPrimeSteenrodAlgebra.trivialGradedModule`: a vector space over `𝔽_p`, as a graded
-  `A`-module concentrated in one degree on which `A` acts through its augmentation.
 
 ## Main results
 
@@ -126,14 +123,6 @@ theorem reducedPower_mem_grading (i : ℕ) : reducedPower i ∈ grading p (2 * (
 private noncomputable def gradedGenerator (s : Generator) : ⨁ d, grading p d :=
   DirectSum.of (fun d ↦ grading p d) (s.degree p) ⟨_, toSteenrodAlgebra_mem_grading p s⟩
 
-/-- The subtraction here is that of the ring `⨁ d, A_d`, for which `sub_mem` does not apply. -/
-private theorem sub_mem_summand {d : ℤ} {x y : ⨁ d, grading p d}
-    (hx : x ∈ DirectSum.summand (ZMod p) (fun d ↦ grading p d) d)
-    (hy : y ∈ DirectSum.summand (ZMod p) (fun d ↦ grading p d) d) :
-    x - y ∈ DirectSum.summand (ZMod p) (fun d ↦ grading p d) d := by
-  rw [sub_eq_add_neg, ← neg_one_smul (ZMod p) y]
-  exact add_mem hx (Submodule.smul_mem _ _ hy)
-
 private theorem gradedGenerator_mem_summand (s : Generator) :
     gradedGenerator p s ∈ DirectSum.summand (ZMod p) (fun d ↦ grading p d) (s.degree p) :=
   DirectSum.of_mem_summand _ _
@@ -189,7 +178,7 @@ private theorem isAdemFamily_gradedGenerator_mul_bockstein_mul_sub : IsAdemFamil
         gradedGenerator p (.reducedPower j) := by
   refine .of_mem_summand (ℳ := grading p) (deg := fun n ↦ 2 * ((p - 1) * (n + 1)) + 1)
     (fun i j ↦ ?_) ?_
-  · refine sub_mem_summand p (gradedGenerator_mul_mul_mem_summand p ?_)
+  · refine DirectSum.Decomposition.sub_mem (gradedGenerator_mul_mul_mem_summand p ?_)
       (gradedGenerator_mul_mul_mem_summand p ?_)
     all_goals
       simp only [Generator.degree_reducedPower, Generator.degree_bockstein]
@@ -341,37 +330,5 @@ theorem mem_gradedModuleOfOperations_piece_iff {d : ℤ} {x : M} :
   Iff.rfl
 
 end GradedModuleOfOperations
-
-section TrivialGradedModule
-
-variable [Fact p.Prime] (V : Type v) [AddCommGroup V] [Module (ZMod p) V] (d : ℤ)
-
-/-- The vector space `V` over `𝔽_p`, as a graded module over the mod `p` Steenrod algebra which is
-concentrated in degree `d` and on which the algebra acts through its augmentation. For `V = 𝔽_p`
-this is the suspension `Σ^d 𝔽_p`. Its underlying module is `V` by definition. -/
-@[expose]
-noncomputable def trivialGradedModule : GradedModuleCat.{v} (grading p) :=
-  .restrictScalarsObj counit (fun _ _ ↦ counit_mem_trivialGrading)
-    (.ofInternalGrading (.concentrated (ZMod p) V d))
-
-/-- The Steenrod algebra acts on `trivialGradedModule V d` through its augmentation. -/
-@[simp]
-theorem trivialGradedModule_smul_def (a : OddPrimeSteenrodAlgebra p)
-    (x : trivialGradedModule (p := p) V d) : a • x = (counit a • (x : V) : V) :=
-  rfl
-
-/-- The elements of degree `e` of `trivialGradedModule V d` are all elements if `e = d`, and only
-zero otherwise. -/
-@[simp]
-theorem mem_trivialGradedModule_piece_iff {e : ℤ} {x : V} :
-    x ∈ (trivialGradedModule (p := p) V d).grading.piece e ↔ e = d ∨ x = 0 :=
-  InternalGrading.mem_concentrated_piece (ZMod p) V
-
-/-- The graded module `trivialGradedModule V d` is concentrated in degree `d`. -/
-theorem trivialGradedModule_piece_eq_bot {e : ℤ} (he : e ≠ d) :
-    (trivialGradedModule (p := p) V d).grading.piece e = ⊥ :=
-  InternalGrading.concentrated_piece_of_ne (ZMod p) V he
-
-end TrivialGradedModule
 
 end TauCeti.OddPrimeSteenrodAlgebra
