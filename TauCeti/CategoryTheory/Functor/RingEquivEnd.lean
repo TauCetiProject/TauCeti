@@ -10,7 +10,11 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
-# Endomorphism rings under fully faithful additive functors
+# Endomorphism rings under additive functors
+
+An additive functor acts on endomorphism rings by a ring homomorphism
+(`CategoryTheory.Functor.mapEndRingHom`). In particular, a ring action on an object
+induces an action on its image without requiring linearity of the entire category.
 
 A fully faithful functor `F` gives Mathlib's monoid isomorphism
 `CategoryTheory.Functor.FullyFaithful.mulEquivEnd : End X ≃* End (F.obj X)`. When `F` is additive
@@ -21,6 +25,19 @@ along an equivalence.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+variable {C : Type*} {D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  (F : C ⥤ D) [F.Additive]
+
+/-- The action of an additive functor on endomorphisms preserves the ring structure. -/
+@[expose] def mapEndRingHom (X : C) : End X →+* End (F.obj X) :=
+  { F.mapEnd (X := X) with
+    map_zero' := End.ext (F.map_zero X X)
+    map_add' := fun _ _ ↦ End.ext F.map_add }
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Functor.FullyFaithful
 
