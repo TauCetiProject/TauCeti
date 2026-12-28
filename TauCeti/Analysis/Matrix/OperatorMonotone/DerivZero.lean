@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
-import Mathlib.Analysis.Calculus.Monotone
+import TauCeti.Analysis.Calculus.Monotone.Basic
 import TauCeti.Analysis.Matrix.OperatorMonotone.Continuity
 import TauCeti.Analysis.Matrix.OperatorMonotone.LoewnerCriterion
 
@@ -24,8 +24,10 @@ strictly monotone there.
 * `TauCeti.IsMatrixMonotoneOn.eqOn_const_of_hasDerivAt_zero`: if `f` is matrix monotone of order
   `n ≥ 2` on `I` and has derivative `0` at a point `x₀` of the interior of `I`, then `f` equals
   `f x₀` on the whole interior of `I`. The interior need not be connected.
-* `TauCeti.IsMatrixMonotoneOn.pos_of_hasDerivAt`: if moreover `f` takes two different values on
-  the interior of `I`, then every derivative of `f` at a point of the interior of `I` is positive.
+* `TauCeti.IsMatrixMonotoneOn.pos_of_hasDerivAt`: if `n ≥ 2` and `f` is nonconstant on the
+  interior of `I`, every derivative there is positive.
+* `TauCeti.IsMatrixMonotoneOn.lt_of_nonempty_Ioo_inter_interior`: under the same conditions,
+  `f a < f b` for `a, b ∈ I` with an interior point strictly between them.
 * `TauCeti.IsMatrixMonotoneOn.strictMonoOn_interior`: under the same condition `f` is strictly
   monotone on the interior of `I`.
 
@@ -57,10 +59,9 @@ namespace TauCeti
 
 variable {n : ℕ} {f : ℝ → ℝ} {I : Set ℝ}
 
-/-- **A matrix monotone function with a vanishing derivative is constant.** If `f` is matrix
-monotone of order `n ≥ 2` on `I` and has derivative `0` at a point `x₀` of the interior of `I`,
-then `f` takes the value `f x₀` at every point of the interior of `I`, even when the interior is
-not connected. -/
+/-- If `f` is matrix monotone of order `n ≥ 2` on `I` and has derivative `0` at a point `x₀` of
+the interior of `I`, then `f` takes the value `f x₀` at every point of the interior of `I`, even
+when the interior is not connected. -/
 theorem IsMatrixMonotoneOn.eqOn_const_of_hasDerivAt_zero (hf : IsMatrixMonotoneOn n f I)
     (hn : 2 ≤ n) {x₀ : ℝ} (hx₀ : x₀ ∈ interior I) (h0 : HasDerivAt f 0 x₀) :
     EqOn f (fun _ ↦ f x₀) (interior I) := by
@@ -68,48 +69,49 @@ theorem IsMatrixMonotoneOn.eqOn_const_of_hasDerivAt_zero (hf : IsMatrixMonotoneO
   refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ isOpen_interior
     (hfi.continuousOn hn isOpen_interior) continuousOn_const
   rw [EventuallyEq, ae_restrict_iff' isOpen_interior.measurableSet]
-  filter_upwards [(hfi.monotoneOn (by lia)).ae_differentiableWithinAt_of_mem] with y hy hyI
+  filter_upwards [(hf.monotoneOn (by lia)).ae_differentiableAt_of_mem_interior] with y hy hyI
   -- At a point `y` of differentiability, the Loewner inequality forces `dslope f x₀ y = 0`.
-  have hle := hf.dslope_sq_le_deriv_mul_deriv hn hx₀ hyI h0.differentiableAt
-    ((hy hyI).differentiableAt (isOpen_interior.mem_nhds hyI))
+  have hle := hf.dslope_sq_le_deriv_mul_deriv hn hx₀ hyI h0.differentiableAt (hy hyI)
   rw [h0.deriv, zero_mul] at hle
-  rcases eq_or_ne y x₀ with rfl | hne
-  · rfl
-  rw [dslope_of_ne f hne] at hle
-  exact (slope_eq_zero_iff.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (hle.antisymm (sq_nonneg _)))).symm
+  exact sub_eq_zero.mp (by
+    simpa only [(sq_nonpos_iff _).mp hle, smul_zero] using (sub_smul_dslope f x₀ y).symm)
 
-/-- **The derivative of a nonconstant matrix monotone function is positive.** If `f` is matrix
-monotone of order `n ≥ 2` on `I` and takes two different values on the interior of `I`, then any
-derivative `f'` of `f` at a point of the interior of `I` is positive. -/
+/-- If `f` is matrix monotone of order `n ≥ 2` on `I` and takes two different values on the
+interior of `I`, then any derivative `f'` of `f` at a point of the interior of `I` is positive. -/
 theorem IsMatrixMonotoneOn.pos_of_hasDerivAt (hf : IsMatrixMonotoneOn n f I) (hn : 2 ≤ n)
     {x y f' : ℝ} (hx : x ∈ interior I) (hy : y ∈ interior I) (hxy : f y ≠ f x)
     (hf' : HasDerivAt f f' x) : 0 < f' := by
   refine (hf'.hasDerivWithinAt.nonneg_of_monotoneOn ?_
     ((hf.mono interior_subset).monotoneOn (by lia))).lt_of_ne' fun h ↦ ?_
-  · simpa using (PerfectSpace.univ_preperfect x (mem_univ x)).nhds_inter
-      (isOpen_interior.mem_nhds hx)
+  · exact isOpen_interior.preperfect x hx
   · exact hxy (hf.eqOn_const_of_hasDerivAt_zero hn hx (h ▸ hf') hy)
 
-/-- **A nonconstant matrix monotone function is strictly monotone.** If `f` is matrix monotone of
-order `n ≥ 2` on `I` and takes two different values on the interior of `I`, then `f` is strictly
-monotone on the interior of `I`. -/
+/-- If `f` is matrix monotone of order `n ≥ 2` on `I` and nonconstant on its interior, then
+`f a < f b` for any two points of `I` with an interior point strictly between them. -/
+theorem IsMatrixMonotoneOn.lt_of_nonempty_Ioo_inter_interior (hf : IsMatrixMonotoneOn n f I)
+    (hn : 2 ≤ n) {x y : ℝ} (hx : x ∈ interior I) (hy : y ∈ interior I) (hxy : f y ≠ f x)
+    {a b : ℝ} (ha : a ∈ I) (hb : b ∈ I) (hab : (Ioo a b ∩ interior I).Nonempty) :
+    f a < f b := by
+  obtain ⟨m, hm, hmI⟩ := hab
+  have hmono := hf.monotoneOn (by lia)
+  refine (hmono ha hb (hm.1.trans hm.2).le).lt_of_ne fun hfab ↦ hxy ?_
+  have hconst : EqOn f (fun _ ↦ f a) (Ioo a b ∩ interior I) := fun z hz ↦
+    le_antisymm ((hmono (interior_subset hz.2) hb hz.1.2.le).trans_eq hfab.symm)
+      (hmono ha (interior_subset hz.2) hz.1.1.le)
+  have h0 : HasDerivAt f 0 m := (hasDerivAt_const _ (f a)).congr_of_eventuallyEq
+    (hconst.eventuallyEq_of_mem ((isOpen_Ioo.inter isOpen_interior).mem_nhds ⟨hm, hmI⟩))
+  have hc := hf.eqOn_const_of_hasDerivAt_zero hn hmI h0
+  rw [hc hy, hc hx]
+
+/-- If `f` is matrix monotone of order `n ≥ 2` on `I` and takes two different values on the
+interior of `I`, then `f` is strictly monotone on the interior of `I`. -/
 theorem IsMatrixMonotoneOn.strictMonoOn_interior (hf : IsMatrixMonotoneOn n f I) (hn : 2 ≤ n)
     {x y : ℝ} (hx : x ∈ interior I) (hy : y ∈ interior I) (hxy : f y ≠ f x) :
     StrictMonoOn f (interior I) := by
-  have hmono := (hf.mono interior_subset).monotoneOn (by lia)
   intro a ha b hb hab
-  refine (hmono ha hb hab.le).lt_of_ne fun hfab ↦ hxy ?_
-  -- `f` is squeezed between `f a` and `f b = f a` on `(a, c)`, a right neighbourhood of `a` in
-  -- the interior of `I`, so it has derivative `0` at the midpoint of `(a, c)`.
+  apply hf.lt_of_nonempty_Ioo_inter_interior hn hx hy hxy (interior_subset ha) (interior_subset hb)
   obtain ⟨c, hac, hcI⟩ := exists_Ico_subset_of_mem_nhds' (isOpen_interior.mem_nhds ha) hab
-  have hconst : EqOn f (fun _ ↦ f a) (Ioo a c) := fun z hz ↦
-    le_antisymm (hfab ▸ hmono (hcI (Ioo_subset_Ico_self hz)) hb (hz.2.le.trans hac.2))
-      (hmono ha (hcI (Ioo_subset_Ico_self hz)) hz.1.le)
-  have hm : (a + c) / 2 ∈ Ioo a c := ⟨by linarith [hac.1], by linarith [hac.1]⟩
-  have h0 : HasDerivAt f 0 ((a + c) / 2) := (hasDerivAt_const _ (f a)).congr_of_eventuallyEq
-    (eventually_of_mem (isOpen_Ioo.mem_nhds hm) hconst)
-  have hc := hf.eqOn_const_of_hasDerivAt_zero hn (hcI (Ioo_subset_Ico_self hm)) h0
-  rw [hc hy, hc hx]
+  obtain ⟨m, ham, hmc⟩ := exists_between hac.1
+  exact ⟨m, ⟨ham, hmc.trans_le hac.2⟩, hcI ⟨ham.le, hmc⟩⟩
 
 end TauCeti
