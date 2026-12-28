@@ -118,8 +118,7 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebr
     let u : GL (Fin 2) K := GeneralLinearGroup.mkOfDetNeZero !![1, 1; 0, 1] (by simp)
     have hu : blockScalarPoints R m K u ∈ (multiplierPoints R m K).ker := by
       rw [MonoidHom.mem_ker, multiplierPoints_apply, coe_blockScalarPoints]
-      exact Units.ext (by
-        simp [u, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.mkOfDetNeZero])
+      exact Units.ext (by simp [u, GeneralLinearGroup.val_det_apply])
     have hmem : E ⟨_, hu⟩ ∈ N.comap ι := Subgroup.mem_comap.2 ((hι ⟨_, hu⟩).symm ▸ hN u)
     obtain ⟨c, hc, -⟩ := (GLSymplecticFin.mem_center_iff _).1
       (GLSymplecticFin.le_center_of_normal_of_ne_top hperfect _ hne hmem)
@@ -129,7 +128,7 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebr
       Matrix.scalar_apply,
       Matrix.diagonal_apply_ne _ (finSumFinEquiv.injective.ne Sum.inl_ne_inr), submatrix_apply,
       Equiv.symm_apply_apply, Equiv.symm_apply_apply] at hij
-    simp [u, GeneralLinearGroup.mkOfDetNeZero] at hij
+    simp [u] at hij
   refine eq_top_iff.2 fun p _ ↦ ?_
   -- Divide `p` by the image of `diag(1, c)`, where `c` is the multiplier of `p`.
   have hσ := multiplierPoints_siegelCocharacterPoints (R := R) (m := m) (multiplierPoints R m K p)

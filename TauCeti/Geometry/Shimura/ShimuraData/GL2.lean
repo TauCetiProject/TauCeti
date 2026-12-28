@@ -160,10 +160,10 @@ private def diagonalizer : GL (Fin 2) ℂ :=
   Matrix.GeneralLinearGroup.mkOfDetNeZero !![Complex.I, 1; -Complex.I, 1]
     (by simp [Matrix.det_fin_two, ← two_mul])
 
-/-- `mkOfDetNeZero` has the given matrix as its value by definition. -/
+/-- The matrix of `diagonalizer`. -/
 private theorem coe_diagonalizer :
     (diagonalizer : Matrix (Fin 2) (Fin 2) ℂ) = !![Complex.I, 1; -Complex.I, 1] :=
-  rfl
+  Matrix.GeneralLinearGroup.val_mkOfDetNeZero _ _
 
 /-- Conjugation by `diagonalizer` carries `h(s)` to the diagonal matrix of the coordinates of
 `s`. -/
