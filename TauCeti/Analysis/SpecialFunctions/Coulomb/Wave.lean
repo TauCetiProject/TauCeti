@@ -417,6 +417,13 @@ theorem coulombG_def (ℓ : ℕ) (η ρ : ℝ) :
 theorem coulombG_zero (ℓ : ℕ) (η : ℝ) : coulombG ℓ η 0 = 0 := by
   simp [coulombG_def]
 
+/-- Negating both the charge parameter and the radius multiplies the irregular wave by `(-1)^ℓ`. -/
+@[simp]
+theorem coulombG_neg_neg (ℓ : ℕ) (η ρ : ℝ) :
+    coulombG ℓ (-η) (-ρ) = (-1) ^ ℓ * coulombG ℓ η ρ := by
+  rw [coulombG_def, coulombG_def, coulombHPlus_neg_neg, coulombHMinus_neg_neg]
+  ring
+
 /-- The irregular wave is the real part of the outgoing wave. -/
 theorem coulombG_eq_re_coulombHPlus (ℓ : ℕ) (η ρ : ℝ) :
     coulombG ℓ η ρ = (coulombHPlus ℓ η ρ).re := by
