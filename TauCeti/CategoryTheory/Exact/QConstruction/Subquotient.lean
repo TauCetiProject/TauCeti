@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.QConstruction
+import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
 
 /-!
 # Subquotients and the Q-construction of an abelian category
@@ -176,12 +177,10 @@ theorem ofSubquotientPresentation_subquotientPresentationEquiv_symm
 theorem existsUnique_comp_ofSubquotientPresentation_eq (S : SubquotientPresentation M N)
     (S' : SubquotientPresentation M N') (hB : S'.B ≤ S.B) (hZ : S.Z ≤ S'.Z) :
     ∃! h, h ≫ ofSubquotientPresentation S' = ofSubquotientPresentation S := by
-  obtain ⟨Q, hQ, huniq⟩ := S'.existsUnique_trans_eq S hB hZ
-  refine ⟨ofSubquotientPresentation Q, by simp [← ofSubquotientPresentation_trans, hQ],
-    fun h hh ↦ ?_⟩
-  obtain ⟨Q', rfl⟩ := ofSubquotientPresentation_bijective.2 h
-  rw [huniq Q' (ofSubquotientPresentation_bijective.1
-    ((ofSubquotientPresentation_trans S' Q').trans hh))]
+  obtain ⟨Q, rfl⟩ := (S'.existsUnique_trans_eq S hB hZ).exists
+  -- The factorization is unique because Q-morphisms are monomorphisms.
+  exact ⟨ofSubquotientPresentation Q, (ofSubquotientPresentation_trans S' Q).symm,
+    fun h hh ↦ (cancel_mono _).1 (hh.trans (ofSubquotientPresentation_trans S' Q))⟩
 
 /-- The Q-morphism `N ⟶ M` of `S` factors through the Q-morphism `N' ⟶ M` of `S'` exactly when the
 subobjects of `M` presenting `N` lie between those presenting `N'`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.Subobject.Layer
 public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
 public import TauCeti.CategoryTheory.Exact.QConstruction.Subquotient
+import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
 
 /-!
 # Layers and the Q-construction of an abelian category
@@ -105,28 +106,21 @@ theorem costructuredArrowMapToLayer_obj_snd {M : A}
       (costructuredArrowMapPresentation hF Y).Z :=
   (rfl)
 
-/-- If the layer of `F Y ⟶ M` lies below that of `F Y' ⟶ M`, then the first Q-morphism factors
-uniquely through the second. -/
-private theorem existsUnique_comp_hom_eq {M : A}
-    {Y Y' : CostructuredArrow (map hF) (mk (abelian A) M)}
-    (l : (costructuredArrowMapToLayer hF M).obj Y ⟶ (costructuredArrowMapToLayer hF M).obj Y') :
-    ∃! h : (map hF).obj Y.left ⟶ (map hF).obj Y'.left, h ≫ Y'.hom = Y.hom := by
-  have h := existsUnique_comp_ofSubquotientPresentation_eq _ _
-    (Layer.le_iff.1 (leOfHom l)).1 (Layer.le_iff.1 (leOfHom l)).2
-  rwa [ofSubquotientPresentation_costructuredArrowMapPresentation,
-    ofSubquotientPresentation_costructuredArrowMapPresentation] at h
-
 /-- If `F` is fully faithful with essential image closed under subobjects, then the category of
 Q-morphisms `F Y ⟶ M` is equivalent to the partially ordered set of layers of `M` whose quotient
 lies in the essential image of `F`. -/
 instance [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] (M : A) :
     (costructuredArrowMapToLayer hF M).IsEquivalence where
-  faithful := ⟨fun {_ _} g g' _ ↦ CostructuredArrow.hom_ext _ _
-    ((map hF).map_injective
-      ((existsUnique_comp_hom_eq hF ((costructuredArrowMapToLayer hF M).map g)).unique
-        (CostructuredArrow.w g) (CostructuredArrow.w g')))⟩
-  full := ⟨fun {_ _} l ↦ by
-    obtain ⟨h, hh, -⟩ := existsUnique_comp_hom_eq hF l
+  -- Q-morphisms are monomorphisms, so there is at most one morphism over `M`.
+  faithful := ⟨fun {_ _} g g' _ ↦ CostructuredArrow.hom_ext _ _ ((map hF).map_injective
+    ((cancel_mono _).1 ((CostructuredArrow.w g).trans (CostructuredArrow.w g').symm)))⟩
+  full := ⟨fun {Y Y'} l ↦ by
+    have hl := Layer.le_iff.1 (leOfHom l)
+    simp only [costructuredArrowMapToLayer_obj_fst, costructuredArrowMapToLayer_obj_snd] at hl
+    obtain ⟨(h : (map hF).obj Y.left ⟶ (map hF).obj Y'.left), hh⟩ :=
+      exists_comp_ofSubquotientPresentation_eq_iff.2 hl
+    rw [ofSubquotientPresentation_costructuredArrowMapPresentation,
+      ofSubquotientPresentation_costructuredArrowMapPresentation] at hh
     exact ⟨CostructuredArrow.homMk ((map hF).preimage h) (by rwa [Functor.map_preimage]),
       Subsingleton.elim _ _⟩⟩
   essSurj := ⟨fun I ↦ by
