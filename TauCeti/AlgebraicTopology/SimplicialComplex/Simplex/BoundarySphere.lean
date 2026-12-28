@@ -31,8 +31,9 @@ interior. A point of the realization of `∂Δⁿ⁺¹` has barycentric coordina
 origin meets this frontier exactly once, so projecting it onto the unit sphere is a continuous
 bijection from a compact space, hence a homeomorphism `|∂Δⁿ⁺¹| ≃ₜ Sⁿ`
 (`AffineBasis.realizationBoundaryHomeomorphSphere`). Applied to an affine basis of
-`EuclideanSpace ℝ (Fin (n + 1))` translated by its centroid, it gives the homeomorphism onto the
-standard unit sphere.
+`EuclideanSpace ℝ (Fin (n + 1))` whose simplex has the origin in its interior, which exists by
+`AffineBasis.exists_mem_interior_convexHull`, it gives the homeomorphism onto the standard unit
+sphere.
 
 The simplex-boundary model follows Rourke--Sanderson, *Introduction to Piecewise-Linear
 Topology*, Chapter 2.

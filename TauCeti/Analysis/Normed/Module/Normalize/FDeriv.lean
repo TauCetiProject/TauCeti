@@ -82,8 +82,7 @@ theorem ker_fderiv_normalize {x : E} (hd : DifferentiableAt ℝ (‖·‖) x) :
     simp only [add_apply, smul_apply, hh0, smul_zero,
       ContinuousLinearMap.smulRight_apply, zero_add, ContinuousLinearMap.id_apply] at h1
     refine Submodule.mem_span_singleton.mpr ⟨fderiv ℝ (fun v : E ↦ ‖v‖) x h * ‖x‖⁻¹, ?_⟩
-    rw [mul_smul]
-    exact h1
+    rwa [mul_smul, ← NormedSpace.normalize]
   · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
     exact fderiv_normalize_apply_self x
 

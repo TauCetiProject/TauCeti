@@ -37,7 +37,8 @@ simplex.
 For `n = 1` this is the triangulation of the circle by `∂Δ²`, sending each edge radially onto an
 arc, and for `n = 2` the triangulation of `S²` by the radially projected boundary of a
 tetrahedron. Every unit sphere has such a triangulation
-(`TauCeti.exists_isSmoothTriangulation_sphere`): translate any affine basis by its centroid.
+(`TauCeti.exists_isSmoothTriangulation_sphere`): radially project the boundary of any simplex with
+the origin in its interior, which exists by `AffineBasis.exists_mem_interior_convexHull`.
 
 ## Main results
 
