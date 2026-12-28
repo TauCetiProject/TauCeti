@@ -55,6 +55,8 @@ those of `TauCeti.gradedStringGram m N`.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
 * `Matrix.Grading.trace_gradedShift_mul_submatrix`: the trace of the shift times a matrix, computed
   in the coordinates of the grading.
+* `Matrix.Grading.formAdjoint_stringMap`: the form adjoint of the string map is that of
+  `TauCeti.stringMap X X' m N c`, read along the identifications.
 * `Matrix.Grading.formAdjoint_stringMap_mul_stringMap`,
   `Matrix.Grading.stringMap_mul_formAdjoint_stringMap`: `T†T` and `TT†`, for the string map `T`, are
   the shifts of its source and of its target.
@@ -343,7 +345,7 @@ variable [CommRing R] [StarRing R] [Fintype ι] [DecidableEq ι] [Fintype ι']
 
 /-- The form adjoint of the string map is that of `TauCeti.stringMap X X' m N c`, read along the
 identifications. -/
-private theorem formAdjoint_stringMap [Fintype X] [Fintype X'] : formAdjoint J J' (Y.stringMap Y') =
+theorem formAdjoint_stringMap [Fintype X] [Fintype X'] : formAdjoint J J' (Y.stringMap Y') =
     (formAdjoint (gradedGram X (m + 1) N) (gradedGram X' m N)
       (TauCeti.stringMap X X' m N c)).submatrix Y.indexEquiv Y'.indexEquiv := by
   rw [← formAdjoint_submatrix_equiv, ← Y.gram_eq, ← Y'.gram_eq, stringMap_def]
