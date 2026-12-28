@@ -518,6 +518,8 @@ theorem singularHomologyFunctor_obj_hom_ext_of_iSup_eq_top (hs : Pairwise (Disjo
     ext; rfl
   have h' := h i
   rw [← hleg, Functor.map_comp, Category.assoc, Category.assoc] at h'
+  -- The leg of the cofan is `SSet.homologyMap (toSSet.map _) R k`, which is `F.map _` only after
+  -- unfolding `Cofan.mk` and `singularHomologyFunctor`, so `h'` is supplied as a term.
   exact h'
 
 /-- **A map vanishes on homology when it vanishes on every piece.** Let `M` be the union of
