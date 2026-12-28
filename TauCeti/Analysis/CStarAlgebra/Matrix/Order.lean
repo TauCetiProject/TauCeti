@@ -52,7 +52,7 @@ A complex C⋆-matrix has finite real spectrum (`CStarMatrix.finite_real_spectru
 * `CStarMatrix.sum_star_mul_mul_eq_dotProduct_mulVec`: rewriting a quadratic form as a
   dot product with `mulVec`.
 * `CStarMatrix.sum_star_mul_diagonal_mul` and `CStarMatrix.sum_star_mul_mul_single_sub_single`:
-  the quadratic form of a diagonal matrix, and the quadratic form at `xₖ eₖ - xₗ eₗ`.
+  the quadratic form of a diagonal matrix, and the quadratic form at `u eₖ - v eₗ`.
 * `CStarMatrix.isSelfAdjoint_of_forall_isSelfAdjoint_sum`: a matrix all of whose quadratic forms
   are self-adjoint is self-adjoint. This is purely algebraic, and holds over any complex
   star-algebra whose star is proper.
@@ -110,13 +110,12 @@ theorem sum_star_mul_diagonal_mul {n A : Type*} [Fintype n] [DecidableEq n]
   refine Finset.sum_congr rfl fun i _ => ?_
   simp [ofMatrix_apply, diagonal_apply, mul_ite, ite_mul]
 
-/-- The quadratic form of `M` at `xₖ eₖ - xₗ eₗ`. -/
+/-- The quadratic form of `M` at `u eₖ - v eₗ`. -/
 theorem sum_star_mul_mul_single_sub_single {n A : Type*} [Fintype n] [DecidableEq n]
-    [NonUnitalNonAssocRing A] [StarAddMonoid A] (M : CStarMatrix n n A) (x : n → A) (k l : n) :
-    ∑ i, ∑ j, star ((Pi.single k (x k) - Pi.single l (x l) : n → A) i) * M i j *
-        (Pi.single k (x k) - Pi.single l (x l) : n → A) j =
-      star (x k) * M k k * x k - star (x k) * M k l * x l - star (x l) * M l k * x k +
-        star (x l) * M l l * x l := by
+    [NonUnitalNonAssocRing A] [StarAddMonoid A] (M : CStarMatrix n n A) (k l : n) (u v : A) :
+    ∑ i, ∑ j, star ((Pi.single k u - Pi.single l v : n → A) i) * M i j *
+        (Pi.single k u - Pi.single l v : n → A) j =
+      star u * M k k * u - star u * M k l * v - star v * M l k * u + star v * M l l * v := by
   simp only [Pi.sub_apply, star_sub, sub_mul, mul_sub, Finset.sum_sub_distrib, Pi.single_apply,
     star_ite, star_zero, ite_mul, mul_ite, zero_mul, mul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
