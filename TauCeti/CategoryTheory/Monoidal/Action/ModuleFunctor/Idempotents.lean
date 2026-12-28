@@ -6,356 +6,472 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Retract.Image
 public import Mathlib.CategoryTheory.Idempotents.Basic
-public import Mathlib.CategoryTheory.Retract
+import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Equivariant idempotent splittings of module functors
 
-A pointwise retract of a module functor inherits its scalar-linear functor and
-invertible module lineators. No preservation of general limits by the action is needed.
+Let `e : F ⟶ F` be a natural endomorphism of a functor `F : M ⥤ N`. Chosen splittings of its
+components `e.app x` on `F.obj x` (`CategoryTheory.NatTrans.PointwiseSplitting`) assemble into a
+functor `f ↦ i ≫ F.map f ≫ r` with natural inclusion and projection, that is, a retract of `F` in
+the functor category whose idempotent is `e`. Additivity passes to it along the pointwise
+monomorphic inclusion (`CategoryTheory.Functor.additive_of_mono`), and so does linearity.
+
+A retract `G` of a lax left-linear functor `F` whose idempotent `r ≫ i` is equivariant inherits
+the lax lineators `c ⊴ₗ i ≫ μₗ F ≫ r` (`CategoryTheory.Retract.laxLeftLinear`), for which the
+inclusion and projection are equivariant. If the lineators of `F` are invertible, so are those of
+`G`, because each lineator of `G` is a retract of the corresponding lineator of `F` in the arrow
+category.
+
+Consequently, chosen pointwise splittings of an *equivariant* idempotent of a scalar-linear module
+functor lift to a module functor (`CategoryTheory.NatTrans.PointwiseSplitting.moduleFunctor`) with
+an equivariant splitting of the idempotent. Its inverse lineators come from
+`CategoryTheory.Functor.LeftLinear.ofLaxLeftLinear`, which supplies inverse-lineator naturality and
+coherence. Two choices of splittings are compared by the canonical isomorphism of retracts
+splitting the same idempotent (`CategoryTheory.Retract.isoOfIdempotent`). When the target `N` is
+idempotent complete, every equivariant idempotent has pointwise splittings, so the category of
+scalar-linear module functors is idempotent complete
+(`TauCeti.ModuleFunctor.isIdempotentComplete`). No preservation of limits by the action is needed.
 
 ## References
 
-* Emily Riehl, *Category Theory in Context*, Example 3.2.14 and Exercise 3.4.vi.
-* Etingof, Gelaki, Nikshych and Ostrik, *Tensor Categories*, Definition 7.2.2.
+* Emily Riehl, *Category Theory in Context*, Dover, 2016, p. 97 (retracts and split
+  idempotents, following Example 3.2.14) and Exercise 3.4.vi.
+* Etingof, Gelaki, Nikshych and Ostrik, *Tensor Categories*, AMS, 2015, Definition 7.2.2
+  (module functors and their lineators).
+* `CategoryTheory.Functor.LeftLinear.ofLaxLeftLinear` in `Action/LinearFunctor.lean` turns the
+  invertible transported lax lineators into a left-linear functor.
 
-Author: jcguu95@gmail.com; aided by Muse Spark and Codex.
+Author: jcguu95@gmail.com; aided by Muse Spark and Codex. Claude also assisted.
 -/
 
-@[expose] public section
+public section
 noncomputable section
-
-namespace TauCeti.ModuleFunctor
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction
 open Functor.LaxLeftLinear Functor.OplaxLeftLinear
 
-variable {R C M N : Type*} [Semiring R] [Category* C] [MonoidalCategory C]
-  [Category* M] [Preadditive M] [Linear R M] [MonoidalLeftAction C M]
-  [Category* N] [Preadditive N] [Linear R N] [MonoidalLeftAction C N]
-  {F : ModuleFunctor R C M N}
+namespace CategoryTheory.NatTrans
 
-/-- Chosen retracts of the components of an equivariant endomorphism. -/
+variable {M N : Type*} [Category* M] [Category* N] {F : M ⥤ N}
+
+/-- Chosen splittings of the components `e.app x` of a natural endomorphism `e` of `F`: for each
+`x`, a retract of `F.obj x` whose projection followed by inclusion is `e.app x`. -/
 structure PointwiseSplitting (e : F ⟶ F) where
-  /-- The retract objects. -/
+  /-- The splitting objects. -/
   obj : M → N
-  /-- The inclusions. -/
-  ι : ∀ x, obj x ⟶ F.toFunctor.obj x
-  /-- The projections. -/
-  π : ∀ x, F.toFunctor.obj x ⟶ obj x
-  /-- The retract identity. -/
-  ι_π : ∀ x, ι x ≫ π x = 𝟙 _
-  /-- The endomorphism is the projection followed by inclusion. -/
-  π_ι : ∀ x, π x ≫ ι x = e.val.app x
+  /-- The splitting of the component at `x`. -/
+  retract (x : M) : Retract (obj x) (F.obj x)
+  /-- The projection followed by the inclusion is the component of `e`. -/
+  r_comp_i (x : M) : (retract x).r ≫ (retract x).i = e.app x
 
 namespace PointwiseSplitting
 
+attribute [reassoc (attr := simp)] r_comp_i
+
 variable {e : F ⟶ F} (s : PointwiseSplitting e)
 
-/-- The inclusion is fixed by the equivariant idempotent. -/
+/-- The inclusion is fixed by the idempotent. -/
 @[reassoc (attr := simp)]
-lemma inclusion_idempotent (x : M) : s.ι x ≫ e.val.app x = s.ι x := by
-  rw [← s.π_ι, ← Category.assoc, s.ι_π, Category.id_comp]
+lemma i_comp_app (x : M) : (s.retract x).i ≫ e.app x = (s.retract x).i := by
+  rw [← s.r_comp_i, Retract.retract_assoc]
 
-/-- The projection is fixed by the equivariant idempotent. -/
+/-- The projection is fixed by the idempotent. -/
 @[reassoc (attr := simp)]
-lemma idempotent_projection (x : M) : e.val.app x ≫ s.π x = s.π x := by
-  rw [← s.π_ι, Category.assoc, s.ι_π, Category.comp_id]
+lemma app_comp_r (x : M) : e.app x ≫ (s.retract x).r = (s.retract x).r := by
+  rw [← s.r_comp_i, Category.assoc, Retract.retract, Category.comp_id]
 
-/-- The ordinary functor defined by the pointwise retract. -/
-@[implicit_reducible]
+/-- The functor through the chosen splittings, `f ↦ i ≫ F.map f ≫ r`. Its body is exposed so that
+its objects are the chosen splitting objects in the types of the inclusion and projection. -/
+@[expose, implicit_reducible]
 def functor : M ⥤ N where
   obj := s.obj
-  map {x y} f := s.ι x ≫ F.toFunctor.map f ≫ s.π y
-  map_id x := by rw [F.toFunctor.map_id x, Category.id_comp, s.ι_π]
+  map {x y} f := (s.retract x).i ≫ F.map f ≫ (s.retract y).r
+  map_id x := by simp
   map_comp {x y z} f g := by
-    simp only [Functor.map_comp, Category.assoc]
-    rw [← Category.assoc (s.π y), s.π_ι, ← e.val.naturality_assoc g]
-    simp only [s.idempotent_projection]
+    simp only [Functor.map_comp, Category.assoc, r_comp_i_assoc]
+    rw [← e.naturality_assoc, app_comp_r]
 
-instance : s.functor.Additive where
-  map_add := by
-    intro x y f g
-    change s.ι x ≫ F.toFunctor.map (f + g) ≫ s.π y =
-      (s.ι x ≫ F.toFunctor.map f ≫ s.π y) + (s.ι x ≫ F.toFunctor.map g ≫ s.π y)
-    rw [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add]
+/-- The objects of the splitting functor are the chosen splitting objects. -/
+@[simp]
+lemma functor_obj (x : M) : s.functor.obj x = s.obj x :=
+  (rfl)
 
-instance : s.functor.Linear R where
-  map_smul := by
-    intro x y f r
-    change s.ι x ≫ F.toFunctor.map (r • f) ≫ s.π y =
-      r • (s.ι x ≫ F.toFunctor.map f ≫ s.π y)
-    rw [Functor.map_smul, Linear.smul_comp, Linear.comp_smul]
+/-- The splitting functor maps `f` to `i ≫ F.map f ≫ r`. -/
+@[simp]
+lemma functor_map {x y : M} (f : x ⟶ y) :
+    s.functor.map f = (s.retract x).i ≫ F.map f ≫ (s.retract y).r :=
+  (rfl)
 
-/-- The natural inclusion into the original functor. -/
-def inclusion : s.functor ⟶ F.toFunctor where
-  app := s.ι
+/-- The natural inclusion of the splitting functor into `F`. -/
+def inclusion : s.functor ⟶ F where
+  app x := (s.retract x).i
   naturality {x y} f := by
-    change (s.ι x ≫ F.toFunctor.map f ≫ s.π y) ≫ s.ι y = _
-    rw [Category.assoc, Category.assoc, s.π_ι, e.val.naturality,
-      ← Category.assoc, s.inclusion_idempotent]
+    rw [functor_map, Category.assoc, Category.assoc, r_comp_i, e.naturality, i_comp_app_assoc]
 
-/-- The natural projection from the original functor. -/
-def projection : F.toFunctor ⟶ s.functor where
-  app := s.π
+/-- The natural projection of `F` onto the splitting functor. -/
+def projection : F ⟶ s.functor where
+  app x := (s.retract x).r
   naturality {x y} f := by
-    change _ = s.π x ≫ s.ι x ≫ F.toFunctor.map f ≫ s.π y
-    rw [← Category.assoc (s.π x), s.π_ι, ← e.val.naturality_assoc f,
-      s.idempotent_projection]
+    rw [functor_map, r_comp_i_assoc, ← e.naturality_assoc, app_comp_r]
 
-/-- Naturality of the pointwise inclusion in component form. -/
-@[reassoc]
-lemma map_inclusion {x y : M} (f : x ⟶ y) :
-    s.functor.map f ≫ s.ι y = s.ι x ≫ F.toFunctor.map f :=
-  s.inclusion.naturality f
+/-- The components of the inclusion are the chosen inclusions. -/
+@[simp]
+lemma inclusion_app (x : M) : s.inclusion.app x = (s.retract x).i :=
+  (rfl)
 
-instance inclusion_mono (x : M) : Mono (s.ι x) := by
-  let r : Retract (s.obj x) (F.toFunctor.obj x) := ⟨s.ι x, s.π x, s.ι_π x⟩
-  have : IsSplitMono (s.ι x) := ⟨⟨r.splitMono⟩⟩
-  infer_instance
+/-- The components of the projection are the chosen projections. -/
+@[simp]
+lemma projection_app (x : M) : s.projection.app x = (s.retract x).r :=
+  (rfl)
 
-/-- The forward lineator transported through the retract. -/
-def lineator (c : C) (x : M) : c ⊙ₗ s.obj x ⟶ s.obj (c ⊙ₗ x) :=
-  (c ⊴ₗ s.ι x) ≫ μₗ F.toFunctor c x ≫ s.π (c ⊙ₗ x)
+/-- The splitting functor is a retract of `F` in the functor category. -/
+def functorRetract : Retract s.functor F where
+  i := s.inclusion
+  r := s.projection
+  retract := by ext x; simp
 
-/-- The inverse lineator transported through the retract. -/
-def lineatorInv (c : C) (x : M) : s.obj (c ⊙ₗ x) ⟶ c ⊙ₗ s.obj x :=
-  s.ι (c ⊙ₗ x) ≫ δₗ F.toFunctor c x ≫ (c ⊴ₗ s.π x)
+/-- The inclusion of the functor retract is the natural inclusion. -/
+@[simp]
+lemma functorRetract_i : s.functorRetract.i = s.inclusion :=
+  (rfl)
 
-/-- The inclusion commutes with the transported lineator. -/
+/-- The projection of the functor retract is the natural projection. -/
+@[simp]
+lemma functorRetract_r : s.functorRetract.r = s.projection :=
+  (rfl)
+
+/-- The functor retract splits `e`. -/
 @[reassoc (attr := simp)]
-lemma lineator_inclusion (c : C) (x : M) :
-    s.lineator c x ≫ s.ι (c ⊙ₗ x) = (c ⊴ₗ s.ι x) ≫ μₗ F.toFunctor c x := by
-  simp only [lineator, Category.assoc]
-  rw [s.π_ι, NatTrans.IsLeftLinear.μₗ_comp_app e.val c x,
-    ← Category.assoc, ← actionHomRight_comp, s.inclusion_idempotent]
+lemma projection_comp_inclusion : s.projection ≫ s.inclusion = e := by
+  ext x
+  simp
 
-/-- The projection commutes with the transported lineator. -/
-@[reassoc]
-lemma projection_lineator (c : C) (x : M) :
-    μₗ F.toFunctor c x ≫ s.π (c ⊙ₗ x) = (c ⊴ₗ s.π x) ≫ s.lineator c x := by
-  simp only [lineator, ← Category.assoc]
-  rw [← actionHomRight_comp, s.π_ι, Category.assoc,
-    ← NatTrans.IsLeftLinear.μₗ_comp_app_assoc e.val c x, s.idempotent_projection]
+instance isSplitMono_inclusion_app (x : M) : IsSplitMono (s.inclusion.app x) :=
+  IsSplitMono.mk' (s.retract x).splitMono
 
-/-- The two transported lineators are inverse in the forward order. -/
-@[simp]
-lemma lineator_lineatorInv (c : C) (x : M) :
-    s.lineator c x ≫ s.lineatorInv c x = 𝟙 _ := by
-  change s.lineator c x ≫ (s.ι (c ⊙ₗ x) ≫ δₗ F.toFunctor c x ≫ c ⊴ₗ s.π x) = 𝟙 _
-  rw [← Category.assoc, s.lineator_inclusion, Category.assoc,
-    Functor.LeftLinear.μₗ_comp_δₗ_assoc, ← actionHomRight_comp, s.ι_π, actionHomRight_id]
+instance isSplitEpi_projection_app (x : M) : IsSplitEpi (s.projection.app x) :=
+  IsSplitEpi.mk' (s.retract x).splitEpi
 
-/-- The two transported lineators are inverse in the reverse order. -/
-@[simp]
-lemma lineatorInv_lineator (c : C) (x : M) :
-    s.lineatorInv c x ≫ s.lineator c x = 𝟙 _ := by
-  simp only [lineator, lineatorInv, Category.assoc]
-  rw [← Category.assoc (c ⊴ₗ s.π x), ← actionHomRight_comp, s.π_ι,
-    ← NatTrans.IsLeftLinear.app_comp_δₗ_assoc e.val c x]
-  simp only [Functor.LeftLinear.δₗ_comp_μₗ_assoc, s.idempotent_projection, s.ι_π]
+/-- The splitting functor of an additive functor is additive. -/
+instance [Preadditive M] [Preadditive N] [F.Additive] : s.functor.Additive :=
+  Functor.additive_of_mono s.inclusion
 
-/-- The pointwise retract inherits coherent lax lineators. -/
-instance laxLeftLinear : s.functor.LaxLeftLinear C where
-  μₗ := s.lineator
-  μₗ_naturality_left {c c'} f x := by
-    apply (cancel_mono (s.ι (c' ⊙ₗ x))).mp
-    change (f ⊵ₗ s.obj x ≫ s.lineator c' x) ≫ s.ι _ =
-      (s.lineator c x ≫ s.functor.map (f ⊵ₗ x)) ≫ s.ι _
-    simp only [Category.assoc, s.lineator_inclusion]
-    rw [s.map_inclusion, s.lineator_inclusion_assoc, ← μₗ_naturality_left, ← action_exchange_assoc]
-  μₗ_naturality_right c {x y} f := by
-    apply (cancel_mono (s.ι (c ⊙ₗ y))).mp
-    change (c ⊴ₗ s.functor.map f ≫ s.lineator c y) ≫ s.ι _ =
-      (s.lineator c x ≫ s.functor.map (c ⊴ₗ f)) ≫ s.ι _
-    simp only [Category.assoc, s.lineator_inclusion]
-    rw [s.map_inclusion, s.lineator_inclusion_assoc, ← μₗ_naturality_right, ← Category.assoc,
-      ← actionHomRight_comp, s.map_inclusion, actionHomRight_comp, Category.assoc]
-  μₗ_associativity c d x := by
-    apply (cancel_mono (s.ι (c ⊙ₗ (d ⊙ₗ x)))).mp
-    change (s.lineator (c ⊗ d) x ≫ s.functor.map (αₗ c d x).hom) ≫ s.ι _ =
-      ((αₗ c d (s.obj x)).hom ≫ c ⊴ₗ s.lineator d x ≫
-        s.lineator c (d ⊙ₗ x)) ≫ s.ι _
-    simp only [Category.assoc, s.lineator_inclusion]
-    rw [s.map_inclusion, ← Category.assoc, s.lineator_inclusion,
-      Category.assoc, μₗ_associativity, ← Category.assoc (c ⊴ₗ s.lineator d x),
-      ← actionHomRight_comp, s.lineator_inclusion, actionHomRight_comp]
-    simp
-  μₗ_unitality x := by
-    apply (cancel_mono (s.ι x)).mp
-    change (λₗ (s.obj x)).hom ≫ s.ι x =
-      (s.lineator (𝟙_ C) x ≫ s.functor.map (λₗ x).hom) ≫ s.ι x
-    rw [Category.assoc, s.map_inclusion, ← Category.assoc,
-      s.lineator_inclusion, Category.assoc, ← μₗ_unitality]
-    exact actionUnitIso_hom_naturality (s.ι x)
+/-- The splitting functor of a linear functor is linear. -/
+instance {R : Type*} [Semiring R] [Preadditive M] [Preadditive N] [Linear R M] [Linear R N]
+    [F.Linear R] : s.functor.Linear R where
+  map_smul f r := by simp [Functor.map_smul]
 
-instance lineator_isIso (c : C) (x : M) : IsIso (s.lineator c x) :=
-  ⟨⟨s.lineatorInv c x, s.lineator_lineatorInv c x, s.lineatorInv_lineator c x⟩⟩
+end PointwiseSplitting
 
-instance functor_lineator_isIso (c : C) (x : M) : IsIso (μₗ s.functor c x) := by
-  change IsIso (s.lineator c x)
+/-- In an idempotent-complete target, every idempotent natural endomorphism has chosen splittings
+of its components. -/
+theorem nonempty_pointwiseSplitting [IsIdempotentComplete N] (e : F ⟶ F) (he : e ≫ e = e) :
+    Nonempty (PointwiseSplitting e) := by
+  have h (x : M) : ∃ (K : N) (i : K ⟶ F.obj x) (p : F.obj x ⟶ K),
+      i ≫ p = 𝟙 K ∧ p ≫ i = e.app x :=
+    IsIdempotentComplete.idempotents_split _ _ (by rw [← NatTrans.comp_app, he])
+  choose K i p hi hp using h
+  exact ⟨⟨K, fun x ↦ ⟨i x, p x, hi x⟩, hp⟩⟩
+
+end CategoryTheory.NatTrans
+
+namespace CategoryTheory.Retract
+
+variable {C M N : Type*} [Category* C] [MonoidalCategory C] [Category* M] [Category* N]
+  [MonoidalLeftAction C M] [MonoidalLeftAction C N] {F G : M ⥤ N} (r : Retract G F)
+
+instance (x : M) : Mono (r.i.app x) := by
+  rw [← Retract.app_i]
   infer_instance
 
-/-- The retract is a scalar-linear module functor. -/
-@[implicit_reducible]
+section Lax
+
+variable [F.LaxLeftLinear C]
+
+/-- The lineator of `F` transported to a retract `G`: `c ⊴ₗ i ≫ μₗ F ≫ r`. -/
+def transportedLineator (c : C) (x : M) : c ⊙ₗ G.obj x ⟶ G.obj (c ⊙ₗ x) :=
+  (c ⊴ₗ r.i.app x) ≫ μₗ F c x ≫ r.r.app (c ⊙ₗ x)
+
+section Equivariant
+
+variable [NatTrans.IsLeftLinear (r.r ≫ r.i) C]
+
+/-- The inclusion intertwines the transported lineator with the lineator of `F`. -/
+@[reassoc (attr := simp)]
+lemma transportedLineator_comp_i (c : C) (x : M) :
+    r.transportedLineator c x ≫ r.i.app (c ⊙ₗ x) = (c ⊴ₗ r.i.app x) ≫ μₗ F c x := by
+  have h := NatTrans.IsLeftLinear.μₗ_comp_app (r.r ≫ r.i) c x
+  simp only [NatTrans.comp_app] at h
+  rw [transportedLineator, Category.assoc, Category.assoc, h, ← actionHomRight_comp_assoc,
+    Retract.retract_app_assoc]
+
+/-- The projection intertwines the lineator of `F` with the transported lineator. -/
+@[reassoc]
+lemma μₗ_comp_r_app (c : C) (x : M) :
+    μₗ F c x ≫ r.r.app (c ⊙ₗ x) = (c ⊴ₗ r.r.app x) ≫ r.transportedLineator c x := by
+  have h := NatTrans.IsLeftLinear.μₗ_comp_app (r.r ≫ r.i) c x
+  simp only [NatTrans.comp_app] at h
+  rw [transportedLineator, ← actionHomRight_comp_assoc, ← reassoc_of% h, Retract.retract_app,
+    Category.comp_id]
+
+variable (C) in
+/-- A retract of a lax left-linear functor whose idempotent is equivariant is lax left-linear,
+with the transported lineators. -/
+@[instance_reducible]
+def laxLeftLinear : G.LaxLeftLinear C where
+  μₗ := r.transportedLineator
+  μₗ_naturality_left f x := by
+    rw [← cancel_mono (r.i.app _)]
+    simp only [Category.assoc, transportedLineator_comp_i, NatTrans.naturality,
+      transportedLineator_comp_i_assoc, ← μₗ_naturality_left, action_exchange_assoc]
+  μₗ_naturality_right c x y f := by
+    rw [← cancel_mono (r.i.app _)]
+    simp only [Category.assoc, transportedLineator_comp_i, NatTrans.naturality,
+      transportedLineator_comp_i_assoc, ← μₗ_naturality_right, ← actionHomRight_comp_assoc]
+  μₗ_associativity c d x := by
+    rw [← cancel_mono (r.i.app _)]
+    simp only [Category.assoc, transportedLineator_comp_i, NatTrans.naturality,
+      transportedLineator_comp_i_assoc, μₗ_associativity]
+    have hα : (c ⊗ d) ⊴ₗ r.i.app x ≫ (αₗ c d (F.obj x)).hom =
+        (αₗ c d (G.obj x)).hom ≫ c ⊴ₗ d ⊴ₗ r.i.app x := by
+      simp
+    rw [reassoc_of% hα, ← actionHomRight_comp_assoc, ← actionHomRight_comp_assoc,
+      transportedLineator_comp_i]
+  μₗ_unitality x := by
+    rw [← cancel_mono (r.i.app _)]
+    simp only [Category.assoc, NatTrans.naturality, transportedLineator_comp_i_assoc,
+      ← μₗ_unitality, actionUnitIso_hom_naturality]
+
+/-- The lax lineators of `r.laxLeftLinear C` are the transported lineators. -/
+lemma laxLeftLinear_μₗ (c : C) (x : M) :
+    letI := r.laxLeftLinear C
+    μₗ G c x = (c ⊴ₗ r.i.app x) ≫ μₗ F c x ≫ r.r.app (c ⊙ₗ x) := by
+  rfl
+
+/-- For the transported lineators, the inclusion is equivariant. -/
+lemma isLeftLinear_i :
+    letI := r.laxLeftLinear C
+    NatTrans.IsLeftLinear r.i C :=
+  letI := r.laxLeftLinear C
+  ⟨r.transportedLineator_comp_i⟩
+
+/-- For the transported lineators, the projection is equivariant. -/
+lemma isLeftLinear_r :
+    letI := r.laxLeftLinear C
+    NatTrans.IsLeftLinear r.r C :=
+  letI := r.laxLeftLinear C
+  ⟨r.μₗ_comp_r_app⟩
+
+/-- Each transported lineator is a retract of the corresponding lineator of `F` in the arrow
+category. -/
+def transportedLineatorRetractArrow (c : C) (x : M) :
+    RetractArrow (r.transportedLineator c x) (μₗ F c x) where
+  i := Arrow.homMk' (c ⊴ₗ r.i.app x) (r.i.app (c ⊙ₗ x)) (r.transportedLineator_comp_i c x).symm
+  r := Arrow.homMk' (c ⊴ₗ r.r.app x) (r.r.app (c ⊙ₗ x)) (r.μₗ_comp_r_app c x).symm
+  retract := by
+    ext <;> simp [← actionHomRight_comp, ← NatTrans.comp_app]
+
+end Equivariant
+
+end Lax
+
+section Strong
+
+variable [F.LeftLinear C] [NatTrans.IsLeftLinear (r.r ≫ r.i) C]
+
+/-- The transported lineators of a retract of a left-linear functor are invertible. -/
+instance isIso_transportedLineator (c : C) (x : M) :
+    IsIso (r.transportedLineator c x) :=
+  (MorphismProperty.isomorphisms.iff _).mp <|
+    (MorphismProperty.isomorphisms N).of_retract (r.transportedLineatorRetractArrow c x)
+      ((MorphismProperty.isomorphisms.iff _).mpr inferInstance)
+
+/-- The lax lineators of `r.laxLeftLinear C` are invertible. -/
+instance isIso_laxLeftLinear_μₗ (c : C) (x : M) :
+    letI := r.laxLeftLinear C
+    IsIso (μₗ G c x) :=
+  r.isIso_transportedLineator c x
+
+/-- The inverse of a transported lineator is `i ≫ δₗ F ≫ c ⊴ₗ r`. -/
+lemma inv_transportedLineator (c : C) (x : M) :
+    CategoryTheory.inv (r.transportedLineator c x) =
+      r.i.app (c ⊙ₗ x) ≫ δₗ F c x ≫ (c ⊴ₗ r.r.app x) := by
+  refine IsIso.inv_eq_of_hom_inv_id ?_
+  rw [transportedLineator_comp_i_assoc, Functor.LeftLinear.μₗ_comp_δₗ_assoc,
+    ← actionHomRight_comp, Retract.retract_app, actionHomRight_id]
+
+end Strong
+
+end CategoryTheory.Retract
+
+namespace CategoryTheory.NatTrans.PointwiseSplitting
+
+open TauCeti
+
+variable {R C M N : Type*} [Semiring R] [Category* C] [MonoidalCategory C]
+  [Category* M] [Preadditive M] [Linear R M] [MonoidalLeftAction C M]
+  [Category* N] [Preadditive N] [Linear R N] [MonoidalLeftAction C N]
+  {F : ModuleFunctor R C M N} {e : F ⟶ F} (s : PointwiseSplitting e.val)
+
+instance : NatTrans.IsLeftLinear (s.functorRetract.r ≫ s.functorRetract.i) C := by
+  rw [functorRetract_r, functorRetract_i, projection_comp_inclusion]
+  infer_instance
+
+/-- Chosen pointwise splittings of an equivariant idempotent form a scalar-linear module
+functor, with the transported lineators. Its body is exposed so that its underlying functor is
+the splitting functor in the types of the equivariant inclusion and projection. -/
+@[expose, implicit_reducible]
 def moduleFunctor : ModuleFunctor R C M N where
   toFunctor := s.functor
   isAdditive := inferInstance
   isLinear := inferInstance
-  leftLinear := Functor.LeftLinear.ofLaxLeftLinear s.functor
+  leftLinear :=
+    letI := s.functorRetract.laxLeftLinear C
+    have := s.functorRetract.isIso_laxLeftLinear_μₗ (C := C)
+    Functor.LeftLinear.ofLaxLeftLinear s.functor
 
-/-- The objects of the lifted module functor are the chosen retract objects. -/
+/-- The underlying functor of the lifted module functor is the splitting functor. -/
 @[simp]
-lemma moduleFunctor_obj (x : M) : s.moduleFunctor.toFunctor.obj x = s.obj x := rfl
-
-/-- The underlying arrow map of the lifted module functor. -/
-@[simp]
-lemma moduleFunctor_map {x y : M} (f : x ⟶ y) :
-    s.moduleFunctor.toFunctor.map f = s.ι x ≫ F.toFunctor.map f ≫ s.π y := rfl
+lemma moduleFunctor_toFunctor : s.moduleFunctor.toFunctor = s.functor :=
+  (rfl)
 
 /-- The forward module lineator is the transported lineator. -/
 @[simp]
 lemma moduleFunctor_μₗ (c : C) (x : M) :
     μₗ s.moduleFunctor.toFunctor c x =
-      (c ⊴ₗ s.ι x) ≫ μₗ F.toFunctor c x ≫ s.π (c ⊙ₗ x) :=
+      (c ⊴ₗ (s.retract x).i) ≫ μₗ F.toFunctor c x ≫ (s.retract (c ⊙ₗ x)).r :=
+  letI := s.functorRetract.laxLeftLinear C
   Functor.LeftLinear.ofLaxLeftLinear_μₗ s.functor c x
 
-/-- The inverse module lineator is the transported inverse. -/
+/-- The inverse module lineator is the transported inverse lineator. -/
 @[simp]
 lemma moduleFunctor_δₗ (c : C) (x : M) :
     δₗ s.moduleFunctor.toFunctor c x =
-      s.ι (c ⊙ₗ x) ≫ δₗ F.toFunctor c x ≫ (c ⊴ₗ s.π x) := by
+      (s.retract (c ⊙ₗ x)).i ≫ δₗ F.toFunctor c x ≫ (c ⊴ₗ (s.retract x).r) := by
+  let := s.functorRetract.laxLeftLinear C
+  have := s.functorRetract.isIso_laxLeftLinear_μₗ (C := C)
   dsimp only [moduleFunctor]
-  rw [Functor.LeftLinear.ofLaxLeftLinear_δₗ s.functor c x]
-  change CategoryTheory.inv (s.lineator c x) = s.lineatorInv c x
-  exact IsIso.inv_eq_of_hom_inv_id (s.lineator_lineatorInv c x)
+  rw [Functor.LeftLinear.ofLaxLeftLinear_δₗ]
+  exact s.functorRetract.inv_transportedLineator c x
 
 /-- The equivariant inclusion of the lifted module functor. -/
 def inclusionHom : s.moduleFunctor ⟶ F :=
-  ⟨s.inclusion, ⟨by
-    intro c x
-    change μₗ s.moduleFunctor.toFunctor c x ≫ s.ι _ = (c ⊴ₗ s.ι x) ≫ _
-    rw [s.moduleFunctor_μₗ]
-    exact s.lineator_inclusion c x⟩⟩
+  ⟨s.inclusion, ⟨fun c x ↦ by
+    rw [moduleFunctor_μₗ]
+    exact s.functorRetract.transportedLineator_comp_i c x⟩⟩
 
 /-- The equivariant projection onto the lifted module functor. -/
 def projectionHom : F ⟶ s.moduleFunctor :=
-  ⟨s.projection, ⟨by
-    intro c x
-    change μₗ F.toFunctor c x ≫ s.π _ = (c ⊴ₗ s.π x) ≫ μₗ s.moduleFunctor.toFunctor c x
-    rw [s.moduleFunctor_μₗ]
-    exact s.projection_lineator c x⟩⟩
+  ⟨s.projection, ⟨fun c x ↦ by
+    rw [moduleFunctor_μₗ]
+    exact s.functorRetract.μₗ_comp_r_app c x⟩⟩
 
-/-- The inclusion is the chosen pointwise inclusion. -/
-@[simp] lemma inclusionHom_app (x : M) : s.inclusionHom.val.app x = s.ι x := rfl
+/-- The underlying transformation of the equivariant inclusion is the natural inclusion. -/
+@[simp]
+lemma inclusionHom_val : s.inclusionHom.val = s.inclusion :=
+  (rfl)
 
-/-- The projection is the chosen pointwise projection. -/
-@[simp] lemma projectionHom_app (x : M) : s.projectionHom.val.app x = s.π x := rfl
+/-- The underlying transformation of the equivariant projection is the natural projection. -/
+@[simp]
+lemma projectionHom_val : s.projectionHom.val = s.projection :=
+  (rfl)
 
-/-- The lifted inclusion followed by projection is the identity. -/
-@[simp] lemma inclusionHom_projectionHom :
-    s.inclusionHom ≫ s.projectionHom = 𝟙 s.moduleFunctor := by
-  apply hom_ext
+/-- The lifted inclusion followed by the lifted projection is the identity. -/
+@[reassoc (attr := simp)]
+lemma inclusionHom_comp_projectionHom : s.inclusionHom ≫ s.projectionHom = 𝟙 _ := by
   ext x
-  exact s.ι_π x
+  simp
 
-/-- The lifted projection followed by inclusion is the original endomorphism. -/
-@[simp] lemma projectionHom_inclusionHom : s.projectionHom ≫ s.inclusionHom = e := by
-  apply hom_ext
+/-- The lifted projection followed by the lifted inclusion is the idempotent. -/
+@[reassoc (attr := simp)]
+lemma projectionHom_comp_inclusionHom : s.projectionHom ≫ s.inclusionHom = e := by
   ext x
-  exact s.π_ι x
+  simp
 
-variable (t : PointwiseSplitting e)
+/-- The lifted module functor is a retract of `F` splitting `e`. -/
+def moduleFunctorRetract : Retract s.moduleFunctor F where
+  i := s.inclusionHom
+  r := s.projectionHom
 
-/-- The canonical equivariant comparison between two pointwise splittings. -/
-def comparison : s.moduleFunctor ≅ t.moduleFunctor where
-  hom := s.inclusionHom ≫ t.projectionHom
-  inv := t.inclusionHom ≫ s.projectionHom
-  hom_inv_id := by
-    apply hom_ext
-    ext x
-    change (s.ι x ≫ t.π x) ≫ (t.ι x ≫ s.π x) = 𝟙 _
-    rw [Category.assoc, ← Category.assoc (t.π x), t.π_ι,
-      s.idempotent_projection, s.ι_π]
-  inv_hom_id := by
-    apply hom_ext
-    ext x
-    change (t.ι x ≫ s.π x) ≫ (s.ι x ≫ t.π x) = 𝟙 _
-    rw [Category.assoc, ← Category.assoc (s.π x), s.π_ι,
-      t.idempotent_projection, t.ι_π]
+instance : IsSplitMono s.inclusionHom :=
+  inferInstanceAs (IsSplitMono s.moduleFunctorRetract.i)
+
+instance : IsSplitEpi s.projectionHom :=
+  inferInstanceAs (IsSplitEpi s.moduleFunctorRetract.r)
+
+variable (t : PointwiseSplitting e.val)
+
+/-- The canonical equivariant comparison between two choices of pointwise splittings. -/
+def comparison : s.moduleFunctor ≅ t.moduleFunctor :=
+  s.moduleFunctorRetract.isoOfIdempotent t.moduleFunctorRetract
+    s.projectionHom_comp_inclusionHom t.projectionHom_comp_inclusionHom
+
+/-- The comparison is the first inclusion followed by the second projection. -/
+lemma comparison_hom : (s.comparison t).hom = s.inclusionHom ≫ t.projectionHom :=
+  Retract.isoOfIdempotent_hom s.moduleFunctorRetract t.moduleFunctorRetract _ _
+
+/-- The inverse comparison is the comparison with the two choices exchanged. -/
+lemma comparison_inv : (s.comparison t).inv = (t.comparison s).hom :=
+  Retract.isoOfIdempotent_inv s.moduleFunctorRetract t.moduleFunctorRetract _ _
+
+/-- The components of the comparison. -/
+@[simp]
+lemma comparison_hom_val_app (x : M) :
+    (s.comparison t).hom.val.app x = (s.retract x).i ≫ (t.retract x).r := by
+  simp [comparison_hom]
 
 /-- The comparison preserves the inclusions. -/
 @[reassoc (attr := simp)]
-lemma comparison_hom_inclusion :
-    (s.comparison t).hom ≫ t.inclusionHom = s.inclusionHom := by
-  apply hom_ext
-  ext x
-  change (s.ι x ≫ t.π x) ≫ t.ι x = s.ι x
-  rw [Category.assoc, t.π_ι, s.inclusion_idempotent]
-
-/-- The forward comparison is the inclusion followed by the other projection. -/
-@[simp]
-lemma comparison_hom_app (x : M) :
-    (s.comparison t).hom.val.app x = s.ι x ≫ t.π x := rfl
-
-/-- The inverse comparison reverses the two choices. -/
-@[simp]
-lemma comparison_inv_app (x : M) :
-    (s.comparison t).inv.val.app x = t.ι x ≫ s.π x := rfl
+lemma comparison_hom_comp_inclusionHom : (s.comparison t).hom ≫ t.inclusionHom = s.inclusionHom :=
+  Retract.isoOfIdempotent_hom_comp_i s.moduleFunctorRetract t.moduleFunctorRetract _ _
 
 /-- The comparison preserves the projections. -/
 @[reassoc (attr := simp)]
-lemma projection_comparison_hom :
-    s.projectionHom ≫ (s.comparison t).hom = t.projectionHom := by
-  apply hom_ext
-  ext x
-  change s.π x ≫ s.ι x ≫ t.π x = t.π x
-  rw [← Category.assoc, s.π_ι, t.idempotent_projection]
+lemma projectionHom_comp_comparison_hom :
+    s.projectionHom ≫ (s.comparison t).hom = t.projectionHom :=
+  Retract.r_comp_isoOfIdempotent_hom s.moduleFunctorRetract t.moduleFunctorRetract _ _
 
 /-- The inverse comparison preserves the inclusions. -/
 @[reassoc (attr := simp)]
-lemma comparison_inv_inclusion :
-    (s.comparison t).inv ≫ s.inclusionHom = t.inclusionHom :=
-  t.comparison_hom_inclusion s
+lemma comparison_inv_comp_inclusionHom : (s.comparison t).inv ≫ s.inclusionHom = t.inclusionHom :=
+  Retract.isoOfIdempotent_inv_comp_i s.moduleFunctorRetract t.moduleFunctorRetract _ _
 
 /-- The inverse comparison preserves the projections. -/
 @[reassoc (attr := simp)]
-lemma projection_comparison_inv :
+lemma projectionHom_comp_comparison_inv :
     t.projectionHom ≫ (s.comparison t).inv = s.projectionHom :=
-  t.projection_comparison_hom s
+  Retract.r_comp_isoOfIdempotent_inv s.moduleFunctorRetract t.moduleFunctorRetract _ _
 
-/-- A map preserving the inclusion is the canonical comparison. -/
-lemma comparison_hom_unique (f : s.moduleFunctor ⟶ t.moduleFunctor)
-    (h : f ≫ t.inclusionHom = s.inclusionHom) : f = (s.comparison t).hom := by
-  calc
-    f = f ≫ (t.inclusionHom ≫ t.projectionHom) := by simp
-    _ = (f ≫ t.inclusionHom) ≫ t.projectionHom := (Category.assoc _ _ _).symm
-    _ = (s.comparison t).hom := by rw [h]; rfl
+/-- A morphism preserving the inclusions is the comparison. -/
+lemma eq_comparison_hom {f : s.moduleFunctor ⟶ t.moduleFunctor}
+    (h : f ≫ t.inclusionHom = s.inclusionHom) : f = (s.comparison t).hom :=
+  Retract.eq_isoOfIdempotent_hom s.moduleFunctorRetract t.moduleFunctorRetract _ _ h
 
-/-- The equivariant isomorphism preserving inclusions is unique. -/
-lemma comparison_unique (f : s.moduleFunctor ≅ t.moduleFunctor)
+/-- An isomorphism preserving the inclusions is the comparison. -/
+lemma eq_comparison {f : s.moduleFunctor ≅ t.moduleFunctor}
     (h : f.hom ≫ t.inclusionHom = s.inclusionHom) : f = s.comparison t :=
-  Iso.ext (s.comparison_hom_unique t f.hom h)
+  Retract.eq_isoOfIdempotent s.moduleFunctorRetract t.moduleFunctorRetract _ _ h
 
-end PointwiseSplitting
+end CategoryTheory.NatTrans.PointwiseSplitting
 
-/-- An idempotent-complete target supplies pointwise retracts of every equivariant idempotent. -/
-theorem nonempty_pointwiseSplitting [IsIdempotentComplete N] (e : F ⟶ F)
-    (he : e ≫ e = e) : Nonempty (PointwiseSplitting e) := by
-  have h : ∀ x : M, ∃ (K : N) (i : K ⟶ F.toFunctor.obj x)
-      (p : F.toFunctor.obj x ⟶ K), i ≫ p = 𝟙 K ∧ p ≫ i = e.val.app x := by
-    intro x
-    exact IsIdempotentComplete.idempotents_split _ _ (congr_app (congrArg Subtype.val he) x)
-  choose K i p hi hp using h
-  exact ⟨⟨K, i, p, hi, hp⟩⟩
+namespace TauCeti.ModuleFunctor
+
+open CategoryTheory.NatTrans
+
+variable {R C M N : Type*} [Semiring R] [Category* C] [MonoidalCategory C]
+  [Category* M] [Preadditive M] [Linear R M] [MonoidalLeftAction C M]
+  [Category* N] [Preadditive N] [Linear R N] [MonoidalLeftAction C N]
 
 /-- The category of scalar-linear module functors is idempotent complete when its target is. -/
 instance isIdempotentComplete [IsIdempotentComplete N] :
     IsIdempotentComplete (ModuleFunctor R C M N) where
   idempotents_split F e he := by
-    obtain ⟨s⟩ := nonempty_pointwiseSplitting e he
+    obtain ⟨s⟩ := nonempty_pointwiseSplitting e.val (congrArg Subtype.val he)
     exact ⟨s.moduleFunctor, s.inclusionHom, s.projectionHom,
-      s.inclusionHom_projectionHom, s.projectionHom_inclusionHom⟩
+      s.inclusionHom_comp_projectionHom, s.projectionHom_comp_inclusionHom⟩
 
 end TauCeti.ModuleFunctor
