@@ -21,9 +21,9 @@ A ^ N → H¹(N, P),      a ↦ res y ⌣ a.
 ```
 
 If this map is bijective and `H²(N, P) = 0`, the Hochschild–Serre edge map becomes a homomorphism
-`∂_y : H²(G, P) → H¹(G ⧸ N, A ^ N)`, the *residue along `y`*. It is characterized by
-`∂_y (y ⌣ inf x) = x` on products with `y`, and it vanishes exactly on the classes inflated from
-`G ⧸ N`. In particular it depends on `y` only through its restriction to `N`.
+`∂_y : H²(G, P) → H¹(G ⧸ N, A ^ N)`, the *residue along `y`*. It satisfies
+`∂_y (y ⌣ inf x) = x` on products with `y`, it vanishes on the classes inflated from `G ⧸ N`, and,
+for profinite `G`, only on those. It depends on `y` only through its restriction to `N`.
 
 For the decomposition group `G` of a place over a discrete valuation, its inertia group `N`, and
 the Kummer class `y` of a uniformizer, this is the residue map of Galois cohomology.
@@ -40,7 +40,8 @@ the Kummer class `y` of a uniformizer, this is the residue map of Galois cohomol
 * `TauCeti.ContCohomology.edgeResidue_explicitCup11_explicitInfl1`: `∂_y (y ⌣ inf x) = x`.
 * `TauCeti.ContCohomology.edgeResidue_explicitCup11_explicitInfl1_left`:
   `∂_y (inf x ⌣ y) = -x`, for the opposite pairing.
-* `TauCeti.ContCohomology.edgeResidue_eq_zero_iff`: the kernel of `∂_y` is the image of inflation.
+* `TauCeti.ContCohomology.edgeResidue_eq_zero_iff`: for profinite `G`, the kernel of `∂_y` is the
+  image of inflation.
 * `TauCeti.ContCohomology.edgeResidue_congr`: `∂_y` depends only on the restriction of `y` to `N`.
 
 ## References

@@ -9,12 +9,13 @@ public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Residue.Coefficients
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HochschildSerreEdge.Residue
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
+public import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.FieldTheory.GaloisCohomology.Inertia
 import TauCeti.FieldTheory.GaloisCohomology.Residue.Tame
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Inflation
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 
 /-!
 # The residue map in degree two and the tame symbol
@@ -43,7 +44,9 @@ No henselian or completeness hypothesis is made on `O`, and `k` need not be perf
 
 ## Main definitions
 
-* `ValuationSubring.SepPlace.residueHom`: the residue map `∂`.
+* `ValuationSubring.SepPlace.kummerH1ResidueEquiv`: the isomorphism of `H¹(D ⧸ I, μₙ)` with
+  `H¹(k, μₙ)`, computed on cocycles by `kummerH1ResidueEquiv_mk` and `kummerH1ResidueEquiv_symm_mk`.
+* `ValuationSubring.SepPlace.residueH2`: the residue map `∂`.
 
 ## Main results
 
@@ -51,12 +54,16 @@ No henselian or completeness hypothesis is made on `O`, and `k` need not be perf
   is a bijection from `μₙ` onto `H¹(I, μₙ ⊗ μₙ)`.
 * `ValuationSubring.SepPlace.explicitRes1_kummerMap_unitGroup`: the Kummer class of a unit is
   inflated from the residue field.
-* `ValuationSubring.SepPlace.residueHom_kummerMap_cup_kummerMap_unitGroup`,
-  `ValuationSubring.SepPlace.residueHom_kummerMap_unitGroup_cup_kummerMap` and
-  `ValuationSubring.SepPlace.residueHom_kummerMap_unitGroup_cup_kummerMap_unitGroup`: the residue of
+* `ValuationSubring.SepPlace.residueH2_eq_edgeResidue`: `∂` can be computed with any uniformizer.
+* `ValuationSubring.SepPlace.residueH2_eq_zero_iff`: the kernel of `∂` consists of the classes whose
+  restriction to `D` is inflated from `D ⧸ I`.
+* `ValuationSubring.SepPlace.residueH2_surjective`: `∂` is surjective.
+* `ValuationSubring.SepPlace.residueH2_explicitCup11_kummerMap_unitGroup`,
+  `ValuationSubring.SepPlace.residueH2_explicitCup11_unitGroup_kummerMap` and
+  `ValuationSubring.SepPlace.residueH2_explicitCup11_unitGroup_unitGroup`: the residue of
   the cup product of two Kummer classes, for a uniformizer and a unit, in both orders, and for two
   units.
-* `ValuationSubring.SepPlace.residueHom_galoisSymbol`: `∂` of the Galois symbol of `x ∈ K₂(K)` is
+* `ValuationSubring.SepPlace.residueH2_galoisSymbol`: `∂` of the Galois symbol of `x ∈ K₂(K)` is
   minus the Kummer class of the tame symbol of `x`.
 
 ## References
@@ -106,6 +113,16 @@ theorem kummerCoeffInvariantsEquiv_apply
     w.kummerCoeffInvariantsEquiv hn ζ = w.kummerCoeffResidueEquiv hn ζ :=
   (rfl)
 
+/-- The reduction of the inertia invariants is equivariant along the isomorphism
+`galoisResidueEquiv` of groups. -/
+theorem kummerCoeffInvariantsEquiv_galoisResidueEquiv_symm_smul (g : AbsoluteGaloisGroup (ResidueField O))
+    (ζ : FixedPoints.addSubgroup (w.place.inertiaSubgroup K) (KummerCoeff K n)) :
+    w.kummerCoeffInvariantsEquiv hn (w.galoisResidueEquiv.symm g • ζ) =
+      g • w.kummerCoeffInvariantsEquiv hn ζ := by
+  obtain ⟨d, rfl⟩ := w.galoisResidueHom_surjective g
+  rw [← galoisResidueEquiv_mk, ContinuousMulEquiv.symm_apply_apply, galoisResidueEquiv_mk]
+  exact w.kummerCoeffResidueEquiv_smul hn d ζ
+
 /-- **Kummer cohomology of the residue field as cohomology of the decomposition group modulo
 inertia**: the isomorphism `H¹(D ⧸ I, μₙ(Kˢ) ^ I) ≃ H¹(G_k, μₙ(kˢ))` given by the isomorphism
 `galoisResidueEquiv` of groups and the reduction `kummerCoeffInvariantsEquiv` of coefficients. -/
@@ -114,10 +131,35 @@ noncomputable def kummerH1ResidueEquiv :
       (FixedPoints.addSubgroup (w.place.inertiaSubgroup K) (KummerCoeff K n)) ≃+
     H1 (AbsoluteGaloisGroup (ResidueField O)) (KummerCoeff (ResidueField O) n) :=
   explicitMap1Equiv _ _ _ _ w.galoisResidueEquiv.symm (w.kummerCoeffInvariantsEquiv hn)
-    continuous_of_discreteTopology continuous_of_discreteTopology fun g ζ ↦ by
-      obtain ⟨d, rfl⟩ := w.galoisResidueHom_surjective g
-      rw [← galoisResidueEquiv_mk, ContinuousMulEquiv.symm_apply_apply, galoisResidueEquiv_mk]
-      exact w.kummerCoeffResidueEquiv_smul hn d ζ
+    continuous_of_discreteTopology continuous_of_discreteTopology
+      (w.kummerCoeffInvariantsEquiv_galoisResidueEquiv_symm_smul hn)
+
+/-- `kummerH1ResidueEquiv` on the class of a cocycle: reduce its values, and read it along
+`galoisResidueEquiv`. -/
+@[simp]
+theorem kummerH1ResidueEquiv_mk
+    (c : Z1 (w.place.decompositionSubgroup K ⧸ w.place.inertiaSubgroup K)
+      (FixedPoints.addSubgroup (w.place.inertiaSubgroup K) (KummerCoeff K n))) :
+    w.kummerH1ResidueEquiv hn (c : H1 _ _) =
+      (cocyclesMap1 _ _ _ _ w.galoisResidueEquiv.symm.toContinuousMonoidHom
+        (w.kummerCoeffInvariantsEquiv hn).toAddMonoidHom continuous_of_discreteTopology
+          (w.kummerCoeffInvariantsEquiv_galoisResidueEquiv_symm_smul hn) c : H1 _ _) := by
+  rw [kummerH1ResidueEquiv, explicitMap1Equiv_apply]
+  exact explicitMap1_mk ..
+
+/-- The inverse of `kummerH1ResidueEquiv` on the class of a cocycle: lift its values to inertia
+invariant roots of unity, and read it along `galoisResidueEquiv`. -/
+@[simp]
+theorem kummerH1ResidueEquiv_symm_mk
+    (c : Z1 (AbsoluteGaloisGroup (ResidueField O)) (KummerCoeff (ResidueField O) n)) :
+    (w.kummerH1ResidueEquiv hn).symm (c : H1 _ _) =
+      (cocyclesMap1 _ _ _ _ w.galoisResidueEquiv.toContinuousMonoidHom
+        (w.kummerCoeffInvariantsEquiv hn).symm.toAddMonoidHom continuous_of_discreteTopology
+          (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse _ w.galoisResidueEquiv.symm
+            w.galoisResidueEquiv w.galoisResidueEquiv.symm_apply_apply
+              (w.kummerCoeffInvariantsEquiv_galoisResidueEquiv_symm_smul hn)) c : H1 _ _) := by
+  rw [kummerH1ResidueEquiv, explicitMap1Equiv_symm_apply]
+  exact explicitMap1_mk ..
 
 /-- **The Kummer class of a unit is unramified**: its restriction to the decomposition group is
 inflated from the Kummer class of its residue. -/
@@ -131,18 +173,18 @@ theorem explicitRes1_kummerMap_unitGroup (u : O.unitGroup) :
     (O.unitGroupToResidueFieldUnits u)
   obtain ⟨β, hβ, h⟩ := w.exists_kummerCoeffResidueEquiv_kummerCocycle hn u hα
   rw [kummerMap_eq_kummerCocycleClass _ hα, kummerMap_eq_kummerCocycleClass _ hβ,
-    kummerCocycleClass_def, kummerCocycleClass_def, kummerH1ResidueEquiv,
-    explicitMap1Equiv_symm_apply]
-  refine (explicitRes1_mk ..).trans (Eq.trans ?_ (congrArg (explicitInfl1
-    (w.place.decompositionSubgroup K) (KummerCoeff K n) (w.place.inertiaSubgroup K))
-      (explicitMap1_mk ..)).symm)
-  refine Eq.trans ?_ (explicitInfl1_mk ..).symm
+    kummerCocycleClass_def, kummerCocycleClass_def,
+    QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply, kummerH1ResidueEquiv_symm_mk, explicitInfl1_mk, explicitRes1_mk]
+  -- both cocycles take the value `d β / β` at `d`, which reduces to `δ α / α`
   refine congrArg _ (Subtype.ext (funext fun d ↦ (w.kummerCoeffResidueEquiv hn).injective ?_))
   rw [cocyclesMap1_apply, cocyclesMap1_apply]
-  refine (h d).trans (Eq.trans ?_ (w.kummerCoeffInvariantsEquiv_apply hn _))
-  refine Eq.trans ?_ (congrArg _ (cocyclesMap1_apply ..)).symm
-  refine (congrArg (kummerCocycle hα) (w.galoisResidueEquiv_mk d).symm).trans
-    ((w.kummerCoeffInvariantsEquiv hn).apply_symm_apply _).symm
+  refine (h d).trans ?_
+  rw [← galoisResidueEquiv_mk]
+  refine Eq.trans ?_ (w.kummerCoeffInvariantsEquiv_apply hn _)
+  -- the lifted cocycle at the class of `d` is the preimage of `δ α / α`; `rw` cannot use
+  -- `cocyclesMap1_apply` here, as the equivariance is stated for the equivalences themselves
+  exact ((congrArg (w.kummerCoeffInvariantsEquiv hn) (cocyclesMap1_apply ..)).trans
+    ((w.kummerCoeffInvariantsEquiv hn).apply_symm_apply _)).symm
 
 private theorem explicitRes1_inertia_kummerMap_unitGroup (u : O.unitGroup) :
     explicitRes1 (w.place.decompositionSubgroup K) (KummerCoeff K n) (w.place.inertiaSubgroup K)
@@ -163,15 +205,11 @@ private theorem smul_tensor_eq_self_of_mem_inertiaSubgroup (σ : w.place.inertia
     AddMonoidHom.ext fun ζ ↦ w.smul_eq_self_of_mem_inertiaSubgroup hn σ ζ
   rw [h, DiagonalTensorPower.map_id, AddMonoidHom.id_apply]
 
-private theorem compactSpace_inertiaSubgroup : CompactSpace (w.place.inertiaSubgroup K) :=
-  have : CompactSpace (w.place.inertiaGroup (AbsoluteGaloisGroup K)) :=
-    isCompact_iff_compactSpace.1 w.place.isClosed_inertiaGroup_algEquiv.isCompact
-  (w.place.inertiaSubgroupEquiv K).symm.toHomeomorph.compactSpace
-
 variable [IsDiscreteValuationRing O]
 
 include hn in
-private theorem subsingleton_H2_inertiaSubgroup :
+/-- The second cohomology of inertia with coefficients in `μₙ ⊗ μₙ` vanishes. -/
+theorem subsingleton_H2_inertiaSubgroup :
     Subsingleton (H2 (w.place.inertiaSubgroup K)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)) := by
   have : IsDiscreteValuationRing (w.place.comap (algebraMap K (SeparableClosure K))) := by
@@ -213,6 +251,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
       (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) (w.place.decompositionSubgroup K)
         (kummerMap K n (isUnit_natCast hn) a).toAdd)) := by
   obtain ⟨β, hβ⟩ := exists_pow_eq_units_map (isUnit_natCast hn) a
+  -- the restriction to inertia of the Kummer class is the class of the restricted Kummer cocycle
   have hc := congrArg (explicitRes1 _ (KummerCoeff K n) (w.place.inertiaSubgroup K))
     ((congrArg (explicitRes1 _ (KummerCoeff K n) (w.place.decompositionSubgroup K))
       ((kummerMap_eq_kummerCocycleClass (isUnit_natCast hn) hβ).trans
@@ -220,7 +259,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
   refine (resCupInvariants_bijective_iff _ _ _ _
     (w.smul_tensor_eq_self_of_mem_inertiaSubgroup hn) (hc.trans (explicitRes1_mk ..)).symm).2
       fun φ ↦ ?_
-  simp only [cocyclesMap1_apply]
+  simp only [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.subgroupSubtype_apply]
   -- `m` generates the roots of unity, and `x ↦ m ⊗ x` identifies them with their tensor square
   have : IsAddCyclic (KummerCoeff K n) := isAddCyclic_of_injective
     (kummerCoeffAddEquivZMod (isUnit_natCast hn)).toAddMonoidHom (AddEquiv.injective _)
@@ -235,9 +274,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
     obtain ⟨j, hj⟩ := AddSubgroup.mem_zmultiples_iff.1
       (hm (kummerCocycle hβ (σ : w.place.decompositionSubgroup K)))
     refine (e.apply_symm_apply _).symm.trans ((congrArg e (hk σ)).trans ?_)
-    -- `e` is by definition `x ↦ m ⊗ x`
-    change tmulPairing (AbsoluteGaloisGroup K) _ m _ = _
-    rw [← hj]
+    rw [AddEquiv.ofBijective_apply, ← hj]
     simp only [map_zsmul, AddMonoidHom.smul_apply]
   refine ⟨⟨k • m, fun σ ↦ w.smul_eq_self_of_mem_inertiaSubgroup hn σ _⟩, fun σ ↦ (hφ σ).symm,
     fun b hb ↦ Subtype.ext (hbij.injective ?_)⟩
@@ -248,8 +285,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
   have hτm : kummerCocycle hβ (τ : w.place.decompositionSubgroup K) = m := by rw [hτ', hσm]
   have h := (hb τ).trans (hφ τ)
   rw [hτm] at h
-  refine Eq.trans ?_ h
-  exact congrArg (fun z ↦ tmulPairing (AbsoluteGaloisGroup K) _ z (b : KummerCoeff K n)) hτm.symm
+  exact h
 
 /-! ### The residue map -/
 
@@ -273,13 +309,12 @@ fraction field `K` and residue field `k`, for `n` invertible in `O`, read at a s
 place `w` over `O`. It is restriction to the decomposition group, followed by the residue
 `TauCeti.ContCohomology.edgeResidue` along the Kummer class of a uniformizer, on which it does not
 depend. It is normalized by `∂(κ(π) ⌣ κ(u)) = κ(ū)`
-(`residueHom_kummerMap_cup_kummerMap_unitGroup`). -/
-noncomputable def residueHom :
+(`residueH2_explicitCup11_kummerMap_unitGroup`). -/
+noncomputable def residueH2 :
     H2 (AbsoluteGaloisGroup K)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) →+
     H1 (AbsoluteGaloisGroup (ResidueField O)) (KummerCoeff (ResidueField O) n) :=
   haveI := w.subsingleton_H2_inertiaSubgroup hn
-  haveI := w.compactSpace_inertiaSubgroup
   let hϖ := (IsDiscreteValuationRing.exists_irreducible O).choose_spec
   ((w.kummerH1ResidueEquiv hn).toAddMonoidHom.comp
     (edgeResidue _ _ _ _ (w.resCupInvariants_kummerMap_bijective hn hϖ
@@ -287,60 +322,81 @@ noncomputable def residueHom :
     (explicitRes2 _ _ (w.place.decompositionSubgroup K))
 
 /-- **The residue does not depend on the uniformizer**: it can be computed with any of them. -/
-private theorem residueHom_apply {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ} (ha : (a : K) = ϖ)
-    [Subsingleton (H2 (w.place.inertiaSubgroup K)
-      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2))]
-    [CompactSpace (w.place.inertiaSubgroup K)]
+theorem residueH2_eq_edgeResidue {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ} (ha : (a : K) = ϖ)
     (x : H2 (AbsoluteGaloisGroup K)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)) :
-    w.residueHom hn x = w.kummerH1ResidueEquiv hn (edgeResidue _ _ _ _
+    haveI := w.subsingleton_H2_inertiaSubgroup hn
+    w.residueH2 hn x = w.kummerH1ResidueEquiv hn (edgeResidue _ _ _ _
       (w.resCupInvariants_kummerMap_bijective hn hϖ ha)
         (explicitRes2 _ _ (w.place.decompositionSubgroup K) x)) := by
-  refine congrArg _ (DFunLike.congr_fun (edgeResidue_congr _ _ _ _ _ _ ?_) _)
-  exact w.explicitRes1_inertia_kummerMap_congr hn
-    (IsDiscreteValuationRing.exists_irreducible O).choose_spec hϖ rfl ha
+  have := w.subsingleton_H2_inertiaSubgroup hn
+  have hϖ₀ := (IsDiscreteValuationRing.exists_irreducible O).choose_spec
+  rw [← edgeResidue_congr _ _ _ _ (w.resCupInvariants_kummerMap_bijective hn hϖ₀
+    (a := Units.mk0 _ (by simpa using hϖ₀.ne_zero)) rfl) _
+      (w.explicitRes1_inertia_kummerMap_congr hn hϖ₀ hϖ rfl ha)]
+  simp only [residueH2, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+
+/-- **The kernel of the residue**: the residue of `x` vanishes exactly when the restriction of `x`
+to the decomposition group is inflated from the quotient by the inertia group. -/
+theorem residueH2_eq_zero_iff {x : H2 (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)} :
+    w.residueH2 hn x = 0 ↔ explicitRes2 _ _ (w.place.decompositionSubgroup K) x ∈
+      (explicitInfl2 (w.place.decompositionSubgroup K)
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)
+          (w.place.inertiaSubgroup K)).range := by
+  have := w.subsingleton_H2_inertiaSubgroup hn
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  rw [w.residueH2_eq_edgeResidue hn hϖ (a := Units.mk0 _ (by simpa using hϖ.ne_zero)) rfl,
+    EmbeddingLike.map_eq_zero_iff, edgeResidue_eq_zero_iff]
 
 /-- **The residue of `κ(π) ⌣ κ(u)`** is the Kummer class of the residue of `u`, for a uniformizer
 `π` and a unit `u` of `O`. -/
-theorem residueHom_kummerMap_cup_kummerMap_unitGroup {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
+theorem residueH2_explicitCup11_kummerMap_unitGroup {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
     (ha : (a : K) = ϖ) (u : O.unitGroup) :
-    w.residueHom hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
+    w.residueH2 hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
       continuous_of_discreteTopology smul_tmulPairing
         (kummerMap K n (isUnit_natCast hn) a).toAdd
         (kummerMap K n (isUnit_natCast hn) (u : Kˣ)).toAdd) =
       (kummerMap (ResidueField O) n (isUnit_natCast_residueField hn)
         (O.unitGroupToResidueFieldUnits u)).toAdd := by
   have := w.subsingleton_H2_inertiaSubgroup hn
-  have := w.compactSpace_inertiaSubgroup
-  rw [w.residueHom_apply hn hϖ ha, explicitRes2_explicitCup11,
+  rw [w.residueH2_eq_edgeResidue hn hϖ ha, explicitRes2_explicitCup11,
     w.explicitRes1_kummerMap_unitGroup hn, edgeResidue_explicitCup11_explicitInfl1,
     AddEquiv.apply_symm_apply]
 
+/-- **The residue map is surjective.** -/
+theorem residueH2_surjective : Function.Surjective (w.residueH2 hn) := by
+  intro y
+  obtain ⟨b, hb⟩ := kummerMap_surjective (isUnit_natCast_residueField hn) (Multiplicative.ofAdd y)
+  obtain ⟨u, rfl⟩ := O.surjective_unitGroupToResidueFieldUnits b
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  exact ⟨_, (w.residueH2_explicitCup11_kummerMap_unitGroup hn hϖ
+    (a := Units.mk0 _ (by simpa using hϖ.ne_zero)) rfl u).trans (congrArg Multiplicative.toAdd hb)⟩
+
 /-- **The residue vanishes on products of two units.** -/
-theorem residueHom_kummerMap_unitGroup_cup_kummerMap_unitGroup (u v : O.unitGroup) :
-    w.residueHom hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
+theorem residueH2_explicitCup11_unitGroup_unitGroup (u v : O.unitGroup) :
+    w.residueH2 hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
       continuous_of_discreteTopology smul_tmulPairing
         (kummerMap K n (isUnit_natCast hn) (u : Kˣ)).toAdd
         (kummerMap K n (isUnit_natCast hn) (v : Kˣ)).toAdd) = 0 := by
   have := w.subsingleton_H2_inertiaSubgroup hn
-  have := w.compactSpace_inertiaSubgroup
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  rw [w.residueHom_apply hn hϖ (a := Units.mk0 _ (by simpa using hϖ.ne_zero)) rfl,
+  rw [w.residueH2_eq_edgeResidue hn hϖ (a := Units.mk0 _ (by simpa using hϖ.ne_zero)) rfl,
     explicitRes2_explicitCup11, w.explicitRes1_kummerMap_unitGroup hn,
     w.explicitRes1_kummerMap_unitGroup hn,
     ← explicitInfl2_explicitCup11, edgeResidue_explicitInfl2, map_zero]
 
 /-- **The residue of `κ(u) ⌣ κ(π)`** is minus the Kummer class of the residue of `u`, for a unit `u`
 and a uniformizer `π` of `O`. -/
-theorem residueHom_kummerMap_unitGroup_cup_kummerMap {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
+theorem residueH2_explicitCup11_unitGroup_kummerMap {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
     (ha : (a : K) = ϖ) (u : O.unitGroup) :
-    w.residueHom hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
+    w.residueH2 hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
       continuous_of_discreteTopology smul_tmulPairing
         (kummerMap K n (isUnit_natCast hn) (u : Kˣ)).toAdd
         (kummerMap K n (isUnit_natCast hn) a).toAdd) =
       -(kummerMap (ResidueField O) n (isUnit_natCast_residueField hn)
         (O.unitGroupToResidueFieldUnits u)).toAdd := by
-  rw [← w.residueHom_kummerMap_cup_kummerMap_unitGroup hn hϖ ha u, ← map_neg]
+  rw [← w.residueH2_explicitCup11_kummerMap_unitGroup hn hϖ ha u, ← map_neg]
   refine congrArg _ ((explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).injective ?_)
   rw [map_neg, ← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11,
@@ -352,10 +408,10 @@ theorem residueHom_kummerMap_unitGroup_cup_kummerMap {ϖ : O} (hϖ : Irreducible
 /-- **The Galois residue and the tame symbol.** For a surjective discrete valuation `v` of `K` and
 `n` invertible in the residue field, the residue of the Galois symbol of `x ∈ K₂(K)` is minus the
 Kummer class of the tame symbol of `x`. -/
-theorem residueHom_galoisSymbol {v : Valuation K (WithZero (Multiplicative ℤ))}
+theorem residueH2_galoisSymbol {v : Valuation K (WithZero (Multiplicative ℤ))}
     [IsDiscreteValuationRing v.valuationSubring] (hv : Function.Surjective v)
     (w : SepPlace v.valuationSubring) (hn : IsUnit (n : v.valuationSubring)) (x : SymbolGroup K) :
-    w.residueHom hn ((explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+    w.residueH2 hn ((explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).symm
         (galoisSymbol (isUnit_natCast hn) 2 ((MilnorK.degreeTwoEquiv K).symm x))) =
       -(kummerMap (ResidueField v.valuationSubring) n (isUnit_natCast_residueField hn)
@@ -365,25 +421,31 @@ theorem residueHom_galoisSymbol {v : Valuation K (WithZero (Multiplicative ℤ))
     v.mem_valuationSubring_iff_ord_nonneg.2 (ht.ge.trans' zero_le_one)
   have hϖ : Irreducible (⟨t, htO⟩ : v.valuationSubring) :=
     (v.irreducible_iff_ord_eq_one hv _).2 ht
-  let φ : SymbolGroup K →+ _ := ((w.residueHom hn).comp
+  let φ : SymbolGroup K →+ _ := ((w.residueH2 hn).comp
     (explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).symm.toAddMonoidHom).comp
-    ((galoisSymbol (isUnit_natCast hn) 2).comp (MilnorK.degreeTwoEquiv K).symm.toAddMonoidHom)
+    ((galoisSymbol (isUnit_natCast hn) 2).comp
+      (MilnorK.degreeTwoEquiv K).symm.toLinearMap.toAddMonoidHom)
   let ψ : SymbolGroup K →+ _ := -((kummerMap (ResidueField v.valuationSubring) n
     (isUnit_natCast_residueField hn)).toAdditiveLeft.comp v.tameSymbolHom)
-  have hφ (a b : Kˣ) : φ (SymbolGroup.symbol a b) = w.residueHom hn (explicitCup11 _ _ _ _
-      (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)) continuous_of_discreteTopology
-        smul_tmulPairing (kummerMap K n (isUnit_natCast hn) a).toAdd
-          (kummerMap K n (isUnit_natCast hn) b).toAdd) :=
-    congrArg (w.residueHom hn) ((AddEquiv.symm_apply_eq _).2
-      (galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11 _ a b))
+  have hφ (y : SymbolGroup K) : φ y = w.residueH2 hn
+      ((explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).symm
+          (galoisSymbol (isUnit_natCast hn) 2 ((MilnorK.degreeTwoEquiv K).symm y))) := by
+    simp only [φ, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
   have hψ (y : SymbolGroup K) : ψ y = -(kummerMap (ResidueField v.valuationSubring) n
-      (isUnit_natCast_residueField hn) (v.tameSymbolHom y).toMul).toAdd := rfl
+      (isUnit_natCast_residueField hn) (v.tameSymbolHom y).toMul).toAdd := by
+    simp only [ψ, neg_apply, AddMonoidHom.comp_apply,
+      MonoidHom.toAdditiveLeft_apply_apply]
+  rw [← hφ, ← hψ]
   refine DFunLike.congr_fun (v.symbolGroup_hom_ext (φ := φ) (ψ := ψ) ht (fun u u' ↦ ?_)
     fun u ↦ ?_) x
-  · rw [hφ, hψ, w.residueHom_kummerMap_unitGroup_cup_kummerMap_unitGroup hn,
+  · rw [hφ, hψ, galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11,
+      AddEquiv.symm_apply_apply, w.residueH2_explicitCup11_unitGroup_unitGroup hn,
       v.tameSymbolHom_symbol_coe_coe, toMul_zero, map_one, toAdd_one, neg_zero]
-  · rw [hφ, hψ, w.residueHom_kummerMap_unitGroup_cup_kummerMap hn hϖ rfl,
+  · rw [hφ, hψ, galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11,
+      AddEquiv.symm_apply_apply, w.residueH2_explicitCup11_unitGroup_kummerMap hn hϖ rfl,
       v.tameSymbolHom_symbol_coe_of_ord_eq_one u ht, toMul_ofMul]
 
 end ValuationSubring.SepPlace

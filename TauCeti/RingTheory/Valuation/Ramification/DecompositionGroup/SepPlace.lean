@@ -91,7 +91,7 @@ instance nonempty (O : ValuationSubring K) : Nonempty (SepPlace O) := by
   exact ⟨B, rfl, ι, fun a ↦ (ι.commutes _).trans (B.residueFieldMapComap_residue _ a)⟩
 
 /-- The residue field of the place as an algebra over the residue field of `O`. -/
-noncomputable abbrev algebraResidueField : Algebra (ResidueField O) (ResidueField w.place) :=
+private noncomputable abbrev algebraResidueField : Algebra (ResidueField O) (ResidueField w.place) :=
   (w.residueEmbedding.comp (algebraMap (ResidueField O) _)).toAlgebra
 
 /-- The residue embedding as a map of algebras over the residue field of `O`. -/
@@ -186,8 +186,6 @@ private theorem smul_eq_self_of_forall_smul_residueEmbedding {d : w.place.decomp
     (ResidueField w.place) := .of_algebraMap_eq fun _ ↦ rfl
   have : Algebra.IsAlgebraic (SeparableClosure (ResidueField O)) (ResidueField w.place) :=
     Algebra.IsAlgebraic.tower_top (K := ResidueField O) _
-  have : IsPurelyInseparable (SeparableClosure (ResidueField O)) (ResidueField w.place) :=
-    separableClosure.eq_bot_iff.1 (IntermediateField.eq_bot_of_isSepClosed_of_isSeparable _)
   let f : ResidueField w.place →ₐ[SeparableClosure (ResidueField O)] ResidueField w.place :=
     { MulSemiringAction.toRingHom _ _ d with commutes' := hd }
   exact DFunLike.congr_fun (Subsingleton.elim f (AlgHom.id _ _)) x
@@ -203,10 +201,6 @@ theorem galoisResidueHom_eq_one_iff {d : w.place.decompositionSubgroup K} :
   · refine fun h ↦ AlgEquiv.ext fun x ↦ w.residueEmbedding.injective ?_
     rw [residueEmbedding_galoisResidueHom]
     exact DFunLike.congr_fun h _
-
-/-- The decomposition group of the place is compact. -/
-instance : CompactSpace (w.place.decompositionSubgroup K) :=
-  isCompact_iff_compactSpace.1 w.place.isClosed_decompositionSubgroup.isCompact
 
 /-- **The absolute Galois group of the residue field** is the quotient of the decomposition group of
 the place by its inertia group. -/

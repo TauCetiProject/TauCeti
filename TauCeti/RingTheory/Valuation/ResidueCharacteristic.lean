@@ -44,6 +44,8 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   exactly when the residue characteristic does not divide it.
 * `ValuationSubring.valuation_natCast_lt_one`: the residue characteristic has valuation less
   than `1`.
+* `ValuationSubring.isUnit_natCast`, `ValuationSubring.isUnit_natCast_residueField`: a natural
+  number invertible in `O` is invertible in `K` and in the residue field.
 * `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
   integer has valuation less than `1`.
 * `ValuationSubring.ringChar_residueField_eq_iff_valuation_lt_one`: a prime is the residue
@@ -130,6 +132,17 @@ theorem exists_valuation_sub_intCast_lt_one_of_pow_eq_self {q : ℕ} (hq : q.Pri
   obtain ⟨n, hn⟩ := (mem_bot_iff_intCast q _).1 ((Subfield.mem_bot_iff_pow_eq_self _ q).2 ha)
   refine ⟨n, (O.valuation_lt_one_iff (⟨x, hx⟩ - (n : O))).1 ?_⟩
   rw [← residue_eq_zero_iff, map_sub, map_intCast, hn, sub_self]
+
+variable {O} in
+/-- A natural number invertible in a valuation subring of `K` is invertible in `K`. -/
+theorem isUnit_natCast {n : ℕ} (hn : IsUnit (n : O)) : IsUnit (n : K) := by
+  simpa using hn.map O.subtype
+
+variable {O} in
+/-- A natural number invertible in a valuation subring is invertible in the residue field. -/
+theorem isUnit_natCast_residueField {n : ℕ} (hn : IsUnit (n : O)) :
+    IsUnit (n : ResidueField O) := by
+  simpa using hn.map (residue O)
 
 /-- The residue field of a valuation subring `O` of `K` has the characteristic of `K` exactly
 when `O` contains the prime subfield of `K`. -/

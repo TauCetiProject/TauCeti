@@ -21,6 +21,7 @@ import TauCeti.RingTheory.Invariant.Profinite.Inertia
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 import TauCeti.RingTheory.Unramified.LocalRing
 import TauCeti.RingTheory.Valuation.Integral.Prufer
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -48,9 +49,11 @@ below `Q`. A uniformizer of `O` is then a uniformizer there.
 
 ## Main results
 
+* `ValuationSubring.IsCenteredAt.exists_valuation_algebraMap_eq_pow`: at a centre unramified over a
+  principal prime `(t)`, the values are the powers of the value of `t`.
 * `ValuationSubring.map_inertiaGroup_restrictNormalHom`: restriction maps inertia onto inertia.
 * `ValuationSubring.exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup`: **the inertia field
-  is unramified**, every element fixed by inertia has the value of an element of `K`;
+  has ramification index one**, every element fixed by inertia has the value of an element of `K`;
   `ValuationSubring.exists_valuation_eq_zpow_of_forall_mem_inertiaGroup`: this value is a power of
   the value of a uniformizer.
 * `ValuationSubring.normal_residueField`: the residue extension is normal.
@@ -67,14 +70,21 @@ public section
 
 open IsLocalRing IntermediateField
 
-/-- Let `S` be a Noetherian domain, essentially of finite type over `R`, and let `q` be a prime of
-`S` that lies over the principal ideal `(t)` and is unramified over `R`. Then every nonzero `s ∈ S`
-is a power of `t` up to elements outside `q`. -/
-theorem Algebra.IsUnramifiedAt.exists_mul_eq_pow_mul {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [IsDomain S] [IsNoetherianRing S] [Algebra.EssFiniteType R S] (t : R)
-    (q : Ideal S) [q.IsPrime] [q.LiesOver (Ideal.span {t})] [Algebra.IsUnramifiedAt R q]
+namespace ValuationSubring
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+  {B : ValuationSubring L} {O : ValuationSubring K}
+
+/-- **Values at an unramified centre.** Let `S` be a Noetherian domain, essentially of finite type
+over `R`, and let `B` be centred at a prime `q` of `S` that lies over the principal ideal `(t)` and is
+unramified over `R`. Then the value at `B` of a nonzero element of `S` is a power of the value of
+`t`. -/
+theorem IsCenteredAt.exists_valuation_algebraMap_eq_pow {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S L] [Algebra R L] [IsScalarTower R S L] [IsDomain S]
+    [IsNoetherianRing S] [Algebra.EssFiniteType R S] {q : Ideal S} [q.IsPrime]
+    (hq : B.IsCenteredAt q) (t : R) [q.LiesOver (Ideal.span {t})] [Algebra.IsUnramifiedAt R q]
     {s : S} (hs : s ≠ 0) :
-    ∃ (k : ℕ) (a b : S), a ∉ q ∧ b ∉ q ∧ b * s = algebraMap R S t ^ k * a := by
+    ∃ k : ℕ, B.valuation (algebraMap S L s) = B.valuation (algebraMap R L t) ^ k := by
   let Sq := Localization.AtPrime q
   have hle : q.primeCompl ≤ nonZeroDivisors S := q.primeCompl_le_nonZeroDivisors
   have hinj : Function.Injective (algebraMap S Sq) := IsLocalization.injective Sq hle
@@ -83,22 +93,24 @@ theorem Algebra.IsUnramifiedAt.exists_mul_eq_pow_mul {R S : Type*} [CommRing R] 
   have hmax : maximalIdeal Sq = Ideal.span {algebraMap R Sq t} :=
     Algebra.IsUnramifiedAt.maximalIdeal_eq_span_singleton t q
   have hnu : ¬ IsUnit (algebraMap R Sq t) := by
-    rw [← mem_nonunits_iff, ← mem_maximalIdeal, hmax]
+    rw [← _root_.mem_nonunits_iff, ← mem_maximalIdeal, hmax]
     exact Ideal.mem_span_singleton_self _
+  -- in the local ring at `q`, `s` is a power of `t` times a unit `a / b`
   obtain ⟨u, hsu, hu⟩ := (FiniteMultiplicity.of_not_isUnit hnu
     ((map_ne_zero_iff _ hinj).2 hs)).exists_eq_pow_mul_and_not_dvd
-  have hu : u ∉ maximalIdeal Sq := by rwa [hmax, Ideal.mem_span_singleton]
+  rw [← Ideal.mem_span_singleton, ← hmax] at hu
   obtain ⟨a, b, rfl⟩ := IsLocalization.exists_mk'_eq q.primeCompl u
   have ha : a ∉ q := fun h ↦ hu <| (IsLocalization.AtPrime.mk'_mem_maximal_iff Sq q a b).2 h
-  refine ⟨multiplicity (algebraMap R Sq t) (algebraMap S Sq s), a, b, ha, b.property, hinj ?_⟩
-  rw [map_mul, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, mul_comm]
-  nth_rw 1 [hsu]
-  rw [mul_assoc, IsLocalization.mk'_spec]
-
-namespace ValuationSubring
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-  {B : ValuationSubring L} {O : ValuationSubring K}
+  refine ⟨multiplicity (algebraMap R Sq t) (algebraMap S Sq s), ?_⟩
+  have h : (b : S) * s = algebraMap R S t ^ multiplicity (algebraMap R Sq t) (algebraMap S Sq s) *
+      a := hinj <| by
+    rw [map_mul, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, mul_comm]
+    nth_rw 1 [hsu]
+    rw [mul_assoc, IsLocalization.mk'_spec]
+  have h := congrArg (fun x ↦ B.valuation (algebraMap S L x)) h
+  simpa only [map_mul, map_pow, ← IsScalarTower.algebraMap_apply, one_mul, mul_one,
+    (hq.valuation_algebraMap_eq_one_iff _).2 ha,
+    (hq.valuation_algebraMap_eq_one_iff _).2 b.property] using h
 
 /-- **The inertia group of a place is the inertia group of its centre** on the integral closure of
 `O`. -/
@@ -106,34 +118,41 @@ theorem IsCenteredAt.inertia_eq_inertiaGroup [Algebra.IsAlgebraic K L]
     {Q : Ideal (integralClosure O L)} (hQ : B.IsCenteredAt Q) :
     Q.inertia Gal(L/K) = B.inertiaGroup Gal(L/K) := by
   have := hQ.isPrime
-  ext σ
-  rw [hQ.mem_inertia_iff, mem_inertiaGroup_iff, isFrob_iff]
-  simp only [pow_one, iff_and_self]
-  intro h
-  rw [mem_decompositionGroup_iff]
-  exact hQ.mem_stabilizer_of_forall_smul_sub_pow_mem_nonunits (q := 1) (by simpa using h)
+  exact hQ.map_inertiaSubgroup_eq.symm.trans B.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.symm
 
 variable [IsGalois K L]
 
+/-! The profinite group `Gal(L/K)` acts continuously on the integral closure of `O`, with the
+discrete topology, and its invariants are `O`. -/
+
+private local instance : TopologicalSpace (integralClosure O L) := ⊥
+
+private local instance : DiscreteTopology (integralClosure O L) := ⟨rfl⟩
+
+private local instance : ContinuousSMul Gal(L/K) (integralClosure O L) :=
+  TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
+
+private local instance : Algebra.IsInvariant O (integralClosure O L) Gal(L/K) :=
+  have := (isIntegrallyClosed_iff_isIntegrallyClosedIn K).1 (inferInstance : IsIntegrallyClosed O)
+  TauCeti.Algebra.isInvariant_integralClosure O K L Gal(L/K)
+
+variable (B) in
 /-- **Restriction maps inertia onto inertia.** For a normal subextension `M` of `L / K`, the image
 in `Gal(M/K)` of the inertia group of `B` is the inertia group of `B ∩ M`. -/
-theorem map_inertiaGroup_restrictNormalHom (hB : B.comap (algebraMap K L) = O)
-    (M : IntermediateField K L) [Normal K M] :
+theorem map_inertiaGroup_restrictNormalHom (M : IntermediateField K L) [Normal K M] :
     (B.inertiaGroup Gal(L/K)).map (AlgEquiv.restrictNormalHom M) =
       (B.comap (algebraMap M L)).inertiaGroup Gal(M/K) := by
+  let O := B.comap (algebraMap K L)
   let C := integralClosure O M
   let D := integralClosure O L
   let _ : Algebra C D := (M.val.restrictScalars O).mapIntegralClosure.toAlgebra
   -- by definition, `C → D` is the inclusion
   have : IsScalarTower C D L := .of_algebraMap_eq fun _ ↦ rfl
   obtain ⟨Q, hQ⟩ : ∃ Q : Ideal (integralClosure O L), B.IsCenteredAt Q :=
-    ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, hB⟩⟩
+    ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, rfl⟩⟩
   have := hQ.isPrime
   have : IsGalois K M := {}
   have hQC : (B.comap (algebraMap M L)).IsCenteredAt (Q.under C) := hQ.under.comap
-  let _ : TopologicalSpace D := ⊥
-  have : DiscreteTopology D := ⟨rfl⟩
-  have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
   have : CompactSpace M.fixingSubgroup :=
     isCompact_iff_compactSpace.1 (InfiniteGalois.fixingSubgroup_isClosed M).isCompact
   have : Algebra.IsInvariant C D M.fixingSubgroup := ⟨fun x hx ↦ by
@@ -171,12 +190,10 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
   let H := MulAction.stabilizer Gal(M/K) c
   let S := FixedPoints.subalgebra O C H
   have hQH : Q.inertia Gal(M/K) ≤ H := by
-    rw [hQM.inertia_eq_inertiaGroup, ← map_inertiaGroup_restrictNormalHom hB,
+    rw [hQM.inertia_eq_inertiaGroup, ← map_inertiaGroup_restrictNormalHom,
       Subgroup.map_le_iff_le_comap]
     refine fun σ hσ ↦ MulAction.mem_stabilizer_iff.2 (Subtype.ext (Subtype.ext ?_))
     exact (AlgEquiv.restrictNormalHom_apply M.toIntermediateField σ c).trans (hx σ hσ)
-  have : Algebra.IsInvariant O C Gal(M/K) :=
-    TauCeti.Algebra.isInvariant_integralClosure O K M Gal(M/K)
   have : IsNoetherian O C := IsIntegralClosure.isNoetherian O K M C
   have hS : IsNoetherian O S := isNoetherian_of_injective S.val.toLinearMap Subtype.val_injective
   have : IsNoetherianRing S := isNoetherian_of_tower O hS
@@ -192,20 +209,14 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
   obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible O
   have : (Q.under S).LiesOver (Ideal.span {t}) :=
     ⟨by rw [← ht.maximalIdeal_eq, (hQ.liesOver_maximalIdeal hB).over, Ideal.under_under]⟩
-  have hval (s : S) (hs : s ∉ Q.under S) : B.valuation (algebraMap C L s) = 1 :=
-    (hQ.valuation_algebraMap_eq_one_iff _).2 hs
   let s : S := ⟨c, fun h ↦ h.property⟩
-  have hs : s ≠ 0 := fun h ↦ hx0 congr(algebraMap C L ($h : S))
-  obtain ⟨k, a, b, ha, hb, hab⟩ :=
-    Algebra.IsUnramifiedAt.exists_mul_eq_pow_mul (S := S) t (Q.under S) hs
-  refine ⟨t ^ k, ?_⟩
-  have h : algebraMap C L b * x = algebraMap K L t ^ k * algebraMap C L a :=
-    congr(algebraMap C L ($hab : S))
-  have := congr(B.valuation $h)
-  rwa [map_mul, map_mul, hval b hb, hval a ha, one_mul, mul_one, ← map_pow, eq_comm] at this
+  have hs : s ≠ 0 := fun h ↦ hx0 <|
+    congrArg (algebraMap M L) (congrArg Subtype.val (congrArg Subtype.val h))
+  obtain ⟨k, hk⟩ := (hQ.under (B := S)).exists_valuation_algebraMap_eq_pow t hs
+  exact ⟨t ^ k, by rw [map_pow, map_pow]; exact hk.symm⟩
 
-/-- **The inertia field is unramified over `K`.** Every element of `L` fixed by the inertia group
-of `B` has the same value as an element of `K`. -/
+/-- **The inertia field has ramification index one over `K`**: every element of `L` fixed by the
+inertia group of `B` has the same value as an element of `K`. -/
 theorem exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup [IsDiscreteValuationRing O]
     (hB : B.comap (algebraMap K L) = O) {x : L} (hx : ∀ σ ∈ B.inertiaGroup Gal(L/K), σ x = x) :
     ∃ y : K, B.valuation (algebraMap K L y) = B.valuation x := by
@@ -222,13 +233,6 @@ theorem exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup [IsDiscreteVal
   refine ⟨y / o, ?_⟩
   rw [map_div₀, map_div₀, hy, map_mul]
   exact mul_div_cancel_left₀ _ ((map_ne_zero _).2 ho')
-
-omit [IsGalois K L] in
-/-- An element of `O` that is not a unit has value less than one at a valuation subring over `O`. -/
-theorem valuation_algebraMap_lt_one_of_not_isUnit (hB : B.comap (algebraMap K L) = O) {a : O}
-    (ha : ¬ IsUnit a) : B.valuation (algebraMap K L a) < 1 := by
-  subst hB
-  exact (B.mem_nonunits_iff).1 (mem_nonunits_comap.1 (coe_mem_nonunits_iff.2 ha))
 
 /-- **The inertia field has the same uniformizers as `K`**: the value of a nonzero element of `L`
 fixed by the inertia group of `B` is a power of the value of a uniformizer of `O`. -/
@@ -255,20 +259,27 @@ variable [Algebra (ResidueField O) (ResidueField B)]
     residue B ⟨algebraMap K L a, mem_comap.1 (hB.ge a.property)⟩)
 
 include hk in
-/-- The residue field of `B` is the residue ring of its centre on the integral closure of `O`. -/
-private theorem IsCenteredAt.exists_quotientEquivResidueField {Q : Ideal (integralClosure O L)}
-    [Q.LiesOver (maximalIdeal O)] [Q.IsMaximal] (hQ : B.IsCenteredAt Q) :
-    ∃ e : (integralClosure O L ⧸ Q) ≃+* ResidueField B,
+/-- The place `B` has a centre `Q` on the integral closure of `O`, which is a maximal ideal over that
+of `O`, and the residue field of `B` is the residue ring of `Q`. -/
+private theorem exists_quotientEquivResidueField :
+    ∃ (Q : Ideal (integralClosure O L)) (hQ : B.IsCenteredAt Q)
+      (_ : Q.LiesOver (maximalIdeal O)) (_ : Q.IsMaximal)
+      (e : (integralClosure O L ⧸ Q) ≃+* ResidueField B),
       (∀ d, e (Ideal.Quotient.mk Q d) = residue B ⟨algebraMap _ L d, hQ.algebraMap_mem d⟩) ∧
       ∀ x, e (algebraMap (O ⧸ maximalIdeal O) _ x) =
         algebraMap (ResidueField O) (ResidueField B) x := by
+  obtain ⟨Q, hQ⟩ : ∃ Q : Ideal (integralClosure O L), B.IsCenteredAt Q :=
+    ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, hB⟩⟩
+  have := hQ.isPrime
+  have := hQ.liesOver_maximalIdeal hB
+  have : Q.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal Q (maximalIdeal O)
   let e := (RingEquiv.ofBijective _ Q.bijective_algebraMap_quotient_residueField).trans
     hQ.residueFieldEquiv
   have he (d) : e (Ideal.Quotient.mk Q d) = residue B ⟨algebraMap _ L d, hQ.algebraMap_mem d⟩ := by
     rw [RingEquiv.trans_apply, RingEquiv.ofBijective_apply,
       Ideal.algebraMap_quotient_residueField_mk, hQ.residueFieldEquiv_apply,
       hQ.residueFieldMap_algebraMap]
-  refine ⟨e, he, fun x ↦ ?_⟩
+  refine ⟨Q, hQ, ‹_›, ‹_›, e, he, fun x ↦ ?_⟩
   obtain ⟨o, rfl⟩ := Ideal.Quotient.mk_surjective (I := maximalIdeal O) x
   rw [Ideal.Quotient.algebraMap_mk_of_liesOver, he]
   exact (hk o).symm
@@ -276,17 +287,7 @@ private theorem IsCenteredAt.exists_quotientEquivResidueField {Q : Ideal (integr
 include hk in
 /-- **The residue extension of a place of a Galois extension is normal.** -/
 theorem normal_residueField : Normal (ResidueField O) (ResidueField B) := by
-  obtain ⟨Q, hQ⟩ : ∃ Q : Ideal (integralClosure O L), B.IsCenteredAt Q :=
-    ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, hB⟩⟩
-  have := hQ.isPrime
-  have := hQ.liesOver_maximalIdeal hB
-  have : Q.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal Q (maximalIdeal O)
-  obtain ⟨e, -, he⟩ := hQ.exists_quotientEquivResidueField hB hk
-  let _ : TopologicalSpace (integralClosure O L) := ⊥
-  have : DiscreteTopology (integralClosure O L) := ⟨rfl⟩
-  have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
-  have := (isIntegrallyClosed_iff_isIntegrallyClosedIn K).1 (inferInstance : IsIntegrallyClosed O)
-  have := TauCeti.Algebra.isInvariant_integralClosure O K L Gal(L/K)
+  obtain ⟨Q, hQ, _, _, e, -, he⟩ := exists_quotientEquivResidueField hB hk
   let _ : Field (O ⧸ maximalIdeal O) := Ideal.Quotient.field _
   let _ : Field (integralClosure O L ⧸ Q) := Ideal.Quotient.field _
   have := Ideal.Quotient.normal_of_profinite Gal(L/K) (maximalIdeal O) Q
@@ -301,17 +302,7 @@ decomposition group. -/
 theorem exists_decompositionSubgroup_smul_eq
     (τ : Gal(ResidueField B/ResidueField O)) :
     ∃ σ : B.decompositionSubgroup K, ∀ x : ResidueField B, σ • x = τ x := by
-  obtain ⟨Q, hQ⟩ : ∃ Q : Ideal (integralClosure O L), B.IsCenteredAt Q :=
-    ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, hB⟩⟩
-  have := hQ.isPrime
-  have := hQ.liesOver_maximalIdeal hB
-  have : Q.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal Q (maximalIdeal O)
-  obtain ⟨e, he, he'⟩ := hQ.exists_quotientEquivResidueField hB hk
-  let _ : TopologicalSpace (integralClosure O L) := ⊥
-  have : DiscreteTopology (integralClosure O L) := ⟨rfl⟩
-  have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
-  have := (isIntegrallyClosed_iff_isIntegrallyClosedIn K).1 (inferInstance : IsIntegrallyClosed O)
-  have := TauCeti.Algebra.isInvariant_integralClosure O K L Gal(L/K)
+  obtain ⟨Q, hQ, _, _, e, he, he'⟩ := exists_quotientEquivResidueField hB hk
   -- transport `τ` to the residue ring of the centre
   obtain ⟨g, hg⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := Gal(L/K))
     (maximalIdeal O) Q (.ofCommutes ((e.trans τ.toRingEquiv).trans e.symm) fun x ↦ by

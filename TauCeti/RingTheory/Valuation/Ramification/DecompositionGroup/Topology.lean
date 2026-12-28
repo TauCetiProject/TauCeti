@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
+import Mathlib.FieldTheory.Galois.Profinite
 
 /-!
 # Closedness of decomposition and inertia groups at a place of a fixed closure
@@ -35,6 +37,9 @@ what makes the corresponding quotients of `Γ` Hausdorff.
   `Gal(L/K)` for the Krull topology, for an algebraic extension `L / K`.
 * `ValuationSubring.isClosed_inertiaGroup_algEquiv`: the inertia group is closed in `Gal(L/K)` for
   the Krull topology, for an algebraic extension `L / K`.
+* `ValuationSubring.compactSpace_decompositionSubgroup`,
+  `ValuationSubring.compactSpace_inertiaSubgroup`: Mathlib's two subgroups are compact, for a Galois
+  extension `L / K`.
 
 ## Provenance
 
@@ -129,5 +134,24 @@ theorem coe_inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Al
     (B : ValuationSubring L) (σ : B.inertiaSubgroup K) :
     (B.inertiaSubgroupEquiv K σ : L ≃ₐ[K] L) = (σ : B.decompositionSubgroup K) :=
   (rfl)
+
+/-- The inverse of `inertiaSubgroupEquiv` does not change the underlying automorphism. -/
+@[simp]
+theorem coe_inertiaSubgroupEquiv_symm (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
+    (B : ValuationSubring L) (σ : B.inertiaGroup (L ≃ₐ[K] L)) :
+    (((B.inertiaSubgroupEquiv K).symm σ : B.decompositionSubgroup K) : L ≃ₐ[K] L) = σ :=
+  (rfl)
+
+/-- The decomposition subgroup of a valuation subring of a Galois extension is compact. -/
+instance compactSpace_decompositionSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsGalois K L] (B : ValuationSubring L) : CompactSpace (B.decompositionSubgroup K) :=
+  isCompact_iff_compactSpace.1 B.isClosed_decompositionSubgroup.isCompact
+
+/-- The inertia subgroup of a valuation subring of a Galois extension is compact. -/
+instance compactSpace_inertiaSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsGalois K L] (B : ValuationSubring L) : CompactSpace (B.inertiaSubgroup K) :=
+  have : CompactSpace (B.inertiaGroup (L ≃ₐ[K] L)) :=
+    isCompact_iff_compactSpace.1 B.isClosed_inertiaGroup_algEquiv.isCompact
+  (B.inertiaSubgroupEquiv K).symm.toHomeomorph.compactSpace
 
 end ValuationSubring

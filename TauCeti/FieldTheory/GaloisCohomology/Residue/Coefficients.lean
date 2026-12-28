@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
-public import TauCeti.FieldTheory.GaloisCohomology.Residue.Place
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.SepPlace
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Henselian
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Ramification.Group
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Reduction of roots of unity and of Kummer cocycles along a place
@@ -31,7 +33,8 @@ the residue class of `u`, for suitable choices of `n`-th roots.
 ## Main results
 
 * `ValuationSubring.SepPlace.residueEmbedding_kummerCoeffResidueEquiv`: the characterization of the
-  reduction isomorphism by residue classes.
+  reduction isomorphism by residue classes, and
+  `ValuationSubring.SepPlace.residue_kummerCoeffResidueEquiv_symm`, the same for its inverse.
 * `ValuationSubring.SepPlace.kummerCoeffResidueEquiv_smul`: reduction is equivariant.
 * `ValuationSubring.SepPlace.exists_kummerCoeffResidueEquiv_kummerCocycle`: the Kummer cocycle of a
   unit reduces to the Kummer cocycle of its residue class.
@@ -48,14 +51,6 @@ open IsLocalRing TauCeti TauCeti.ContCohomology
 namespace ValuationSubring
 
 variable {K : Type*} [Field K] {O : ValuationSubring K} {n : ℕ}
-
-/-- A natural number invertible in a valuation subring of `K` is invertible in `K`. -/
-theorem isUnit_natCast (hn : IsUnit (n : O)) : IsUnit (n : K) := by
-  simpa using hn.map O.subtype
-
-/-- A natural number invertible in a valuation subring is invertible in the residue field. -/
-theorem isUnit_natCast_residueField (hn : IsUnit (n : O)) : IsUnit (n : ResidueField O) := by
-  simpa using hn.map (residue O)
 
 namespace SepPlace
 
@@ -112,6 +107,14 @@ theorem residueEmbedding_kummerCoeffResidueEquiv (ζ : KummerCoeff K n)
   refine (coe_rootsOfUnityEquivResidueField _ _).trans (congrArg _ (Subtype.ext ?_))
   exact algebraMap_rootsOfUnityMulEquiv_symm_apply w.place (SeparableClosure K) n ζ.toMul
 
+/-- The residue class of the root of unity of `Kˢ` with reduction `ζ` is the image of `ζ` under the
+residue embedding. -/
+theorem residue_kummerCoeffResidueEquiv_symm (ζ : KummerCoeff (ResidueField O) n)
+    (hζ : ((((w.kummerCoeffResidueEquiv hn).symm ζ).toMul : (SeparableClosure K)ˣ) :
+      SeparableClosure K) ∈ w.place) :
+    residue w.place ⟨_, hζ⟩ = w.residueEmbedding (ζ.toMul : (SeparableClosure (ResidueField O))ˣ) := by
+  rw [← residueEmbedding_kummerCoeffResidueEquiv w hn _ hζ, AddEquiv.apply_symm_apply]
+
 /-- **Reduction of roots of unity is equivariant** along the residue map of Galois groups. -/
 @[simp]
 theorem kummerCoeffResidueEquiv_smul (d : w.place.decompositionSubgroup K) (ζ : KummerCoeff K n) :
@@ -125,15 +128,6 @@ theorem kummerCoeffResidueEquiv_smul (d : w.place.decompositionSubgroup K) (ζ :
     ← ResidueField.residue_smul]
   -- both sides are the residue class of the root of unity `d • ζ`
   rfl
-
-/-- The defining property of the Kummer cocycle, in the field `Kˢ`. -/
-private theorem coe_toMul_kummerCocycle_mul {F : Type*} [Field F] {a : Fˣ}
-    {β : (SeparableClosure F)ˣ}
-    (hβ : β ^ n = Units.map (algebraMap F (SeparableClosure F)).toMonoidHom a)
-    (g : AbsoluteGaloisGroup F) :
-    (((kummerCocycle hβ g).toMul : (SeparableClosure F)ˣ) : SeparableClosure F) * β = g β := by
-  rw [toMul_kummerCocycle, ← Units.val_mul, inv_mul_cancel_right, AlgEquiv.smul_units_def,
-    Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The Kummer cocycle of a unit reduces to the Kummer cocycle of its residue.** For a unit `u` of
 `O` and an `n`-th root `α` of its residue class in the separable closure of the residue field, there
@@ -176,9 +170,8 @@ theorem exists_kummerCoeffResidueEquiv_kummerCocycle (u : O.unitGroup)
     residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.coe_kummerCoeff_mem _), ← hxα, ← map_mul,
     ← ResidueField.residue_smul]
   refine congrArg _ (Subtype.ext ?_)
-  have h := coe_toMul_kummerCocycle_mul hβ d
-  rw [hβx] at h
-  exact h
+  rw [MulMemClass.coe_mul, coe_decompositionSubgroup_smul, ← hβx]
+  exact coe_toMul_kummerCocycle_mul hβ d
 
 end SepPlace
 
