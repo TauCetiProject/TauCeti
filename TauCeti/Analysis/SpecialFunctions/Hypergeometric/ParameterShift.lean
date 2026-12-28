@@ -21,15 +21,20 @@ This file compares `₂F₁(a, b; c; z)` with `₂F₁(a, b + 1; c + 1; z)`. Gau
 
 is the step from which the continued fractions for ratios of contiguous hypergeometric functions
 are built: its right side is again of the same kind, with the roles of `a` and `b` exchanged. For
-positive real parameters and argument in `[0, 1)` the series have positive terms, and comparing
-them term by term bounds the growth of `₂F₁` under this shift.
+nonnegative real parameters and argument in `[0, 1)` the series have nonnegative terms, and
+comparing them term by term bounds the growth of `₂F₁` under this shift.
 
 ## Main results
 
 * `TauCeti.ordinaryHypergeometric_add_one_add_one_sub`: Gauss's relation above.
-* `TauCeti.one_le_ordinaryHypergeometric`: `1 ≤ ₂F₁(a, b; c; x)` for `a, b, c ≥ 0`, `0 ≤ x < 1`.
+* `TauCeti.ordinaryHypergeometricCoefficient_add_one_add_one_sub`,
+  `TauCeti.mul_ordinaryHypergeometricCoefficient_add_one_add_one`: the difference and the ratio of
+  the coefficients of `₂F₁(a, b + 1; c + 1; ·)` and `₂F₁(a, b; c; ·)`.
 * `TauCeti.mul_ordinaryHypergeometric_add_one_add_one_le`:
   `b ₂F₁(a, b + 1; c + 1; x) ≤ c ₂F₁(a, b; c; x)` for `a ≥ 0`, `0 ≤ b ≤ c`, `0 ≤ x < 1`.
+* `TauCeti.mul_ordinaryHypergeometric_add_one_add_one_add_two_le`:
+  `a b ₂F₁(a + 1, b + 1; c + 2; x) ≤ c (c + 1) ₂F₁(a, b; c; x)` for `0 ≤ a ≤ c + 1`, `0 ≤ b ≤ c`,
+  `0 ≤ x < 1`.
 
 ## References
 
@@ -46,8 +51,11 @@ section Coefficient
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- The coefficient form of `TauCeti.ordinaryHypergeometric_add_one_add_one_sub`. -/
-private theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) {c : K}
+/-- The coefficient form of Gauss's relation `TauCeti.ordinaryHypergeometric_add_one_add_one_sub`:
+if `c` is not a nonpositive integer, the coefficients of index `n + 1` of `₂F₁(a, b + 1; c + 1; ·)`
+and `₂F₁(a, b; c; ·)` differ by `a (c - b) / (c (c + 1))` times the coefficient of index `n` of
+`₂F₁(a + 1, b + 1; c + 2; ·)`. -/
+theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) {c : K}
     (hc : ∀ k : ℕ, c ≠ -k) (n : ℕ) :
     ordinaryHypergeometricCoefficient a (b + 1) (c + 1) (n + 1) -
         ordinaryHypergeometricCoefficient a b c (n + 1) =
@@ -73,9 +81,9 @@ private theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) 
   field_simp
   ring
 
-/-- The coefficients of `₂F₁(a, b + 1; c + 1; ·)` and `₂F₁(a, b; c; ·)` are in the ratio
-`c (b + n) : b (c + n)`. -/
-private theorem mul_ordinaryHypergeometricCoefficient_add_one_add_one (a b : K) {c : K}
+/-- If `c` is not a nonpositive integer, the coefficients `cₙ'` of `₂F₁(a, b + 1; c + 1; ·)` and
+`cₙ` of `₂F₁(a, b; c; ·)` satisfy `b (c + n) cₙ' = c (b + n) cₙ`. -/
+theorem mul_ordinaryHypergeometricCoefficient_add_one_add_one (a b : K) {c : K}
     (hc : ∀ k : ℕ, c ≠ -k) (n : ℕ) :
     b * (c + n) * ordinaryHypergeometricCoefficient a (b + 1) (c + 1) n =
       c * (b + n) * ordinaryHypergeometricCoefficient a b c n := by
@@ -115,24 +123,6 @@ section Real
 
 variable {a b c x : ℝ}
 
-/-- For nonnegative parameters, the hypergeometric coefficients are nonnegative. -/
-theorem ordinaryHypergeometricCoefficient_nonneg (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (n : ℕ) :
-    0 ≤ ordinaryHypergeometricCoefficient a b c n := by
-  have h {t : ℝ} (ht : 0 ≤ t) : 0 ≤ (ascPochhammer ℝ n).eval t := by
-    rw [ascPochhammer_eval_eq_prod_range]
-    exact Finset.prod_nonneg fun k _ => by positivity
-  rw [ordinaryHypergeometricCoefficient_eq_div]
-  exact div_nonneg (mul_nonneg (h ha) (h hb)) (mul_nonneg (h hc) (Nat.cast_nonneg _))
-
-/-- For nonnegative parameters and `0 ≤ x < 1`, `₂F₁(a, b; c; x)` is at least its constant
-term `1`. -/
-theorem one_le_ordinaryHypergeometric (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hx0 : 0 ≤ x)
-    (hx1 : x < 1) : 1 ≤ ₂F₁ a b c x := by
-  have h := le_hasSum (hasSum_ordinaryHypergeometric a b c
-    (by rwa [Real.norm_of_nonneg hx0] : ‖x‖ < 1)) 0 fun n _ =>
-      smul_nonneg (ordinaryHypergeometricCoefficient_nonneg ha hb hc n) (pow_nonneg hx0 n)
-  simpa [ordinaryHypergeometricCoefficient_eq_div] using h
-
 /-- For `a ≥ 0`, `0 ≤ b ≤ c` and `0 ≤ x < 1`,
 `b ₂F₁(a, b + 1; c + 1; x) ≤ c ₂F₁(a, b; c; x)`. The inequality holds coefficient by coefficient,
 because `(b + n)/(c + n) ≤ 1`. -/
@@ -153,6 +143,20 @@ theorem mul_ordinaryHypergeometric_add_one_add_one_le (ha : 0 ≤ a) (hb : 0 ≤
     (Real.ne_neg_natCast_of_pos hc') n
   have h0 := mul_nonneg hc (ordinaryHypergeometricCoefficient_nonneg ha hb hc n)
   linarith [mul_le_mul_of_nonneg_right (add_le_add_left hbc (n : ℝ)) h0]
+
+/-- For `0 ≤ a ≤ c + 1`, `0 ≤ b ≤ c` and `0 ≤ x < 1`,
+`a b ₂F₁(a + 1, b + 1; c + 2; x) ≤ c (c + 1) ₂F₁(a, b; c; x)`: raise `b` and `c`, then `a` and
+`c + 1`, by `TauCeti.mul_ordinaryHypergeometric_add_one_add_one_le`. -/
+theorem mul_ordinaryHypergeometric_add_one_add_one_add_two_le (ha : 0 ≤ a) (hac : a ≤ c + 1)
+    (hb : 0 ≤ b) (hbc : b ≤ c) (hx0 : 0 ≤ x) (hx1 : x < 1) :
+    a * b * ₂F₁ (a + 1) (b + 1) (c + 2) x ≤ c * (c + 1) * ₂F₁ a b c x := by
+  have h₁ := mul_ordinaryHypergeometric_add_one_add_one_le ha hb hbc hx0 hx1
+  have h₂ := mul_ordinaryHypergeometric_add_one_add_one_le (add_nonneg hb zero_le_one) ha hac
+    hx0 hx1
+  rw [ordinaryHypergeometric_symm, ordinaryHypergeometric_symm (b + 1) a,
+    show c + 1 + 1 = c + 2 by ring] at h₂
+  linarith [mul_le_mul_of_nonneg_left h₂ hb,
+    mul_le_mul_of_nonneg_left h₁ (by linarith : 0 ≤ c + 1)]
 
 end Real
 
