@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Generators
 public import TauCeti.CategoryTheory.NatTrans.IsoLocus
+import TauCeti.CategoryTheory.Triangulated.MapTriangle
 
 /-!
 # The isomorphism locus of a transformation of triangulated functors
@@ -51,10 +52,7 @@ instance isTriangulated_isoLocus : (isoLocus τ).IsTriangulated where
   exists_zero := ⟨0, isZero_zero C, (isoLocus_iff τ _).2 <|
     (F.map_isZero (isZero_zero C)).isIso (G.map_isZero (isZero_zero C)) _⟩
   toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ (isoLocus_iff τ _).2 <|
-    isIso₂_of_isIso₁₃
-      (Triangle.homMk (F.mapTriangle.obj T) (G.mapTriangle.obj T)
-        (τ.app _) (τ.app _) (τ.app _) (by simp) (by simp)
-        (by simp [NatTrans.shift_app_comm τ 1 T.obj₁]))
+    isIso₂_of_isIso₁₃ ((mapTriangle τ).app T)
       (F.map_distinguished T hT) (G.map_distinguished T hT)
       ((isoLocus_iff τ _).1 h₁) ((isoLocus_iff τ _).1 h₃)
 

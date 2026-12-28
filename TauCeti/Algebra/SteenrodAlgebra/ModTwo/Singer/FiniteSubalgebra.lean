@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.FiniteSubalgebra
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.Data.Set.Finite.List
-import Mathlib.RingTheory.Finiteness.Basic
-import TauCeti.Data.Nat.Bit.Reverse
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+import TauCeti.Algebra.SteenrodAlgebra.Singer.Nilpotent
+import TauCeti.RingTheory.Adjoin.Nilpotent
 import TauCeti.RingTheory.Binomial.Periodic
 
 /-!
@@ -22,14 +22,13 @@ depend on `r` modulo `2^n`. So multiplication by `x^t` on the Singer constructio
 over `A'` if `t` is divisible by `2^n`.
 
 The action of `A` on `R₊(A)` also shows that `A'` is finite, without use of a basis of `A`. More
-precisely, there is a `K` such that every product of at least `K` squares `Sq^i` with
-`0 < i < 2^n` vanishes.
+precisely, there is a `K` such that every product of `K` squares `Sq^i` with `0 < i < 2^n` vanishes.
 
 ## Main results
 
 * `TauCeti.SingerModule.ModTwo.shift_smul`: multiplication by `x^t` commutes with the elements of
   `A'` if `2^n ∣ t`.
-* `TauCeti.ModTwoSteenrodAlgebra.exists_forall_prod_map_steenrodSq_eq_zero`: long products of the
+* `TauCeti.ModTwoSteenrodAlgebra.exists_image_steenrodSq_pow_subset_zero`: long products of the
   squares `Sq^i` with `0 < i < 2^n` vanish.
 * `TauCeti.ModTwoSteenrodAlgebra.finite_finiteSubalgebra`: the algebra `A'` is finite over `𝔽₂`.
 
@@ -60,6 +59,7 @@ noncomputable section
 namespace TauCeti
 
 open Finset ModTwoSteenrodAlgebra
+open scoped Pointwise
 
 namespace SingerModule.ModTwo
 
@@ -89,105 +89,58 @@ theorem shift_smul {n : ℕ} {t : ℤ} (ht : 2 ^ n ∣ t) {a : ModTwoSteenrodAlg
 
 /-! ### Long products of squares -/
 
-/-- Suppose that `f` is bounded by `B` and drops from `r` to `r + s` whenever `0 < s < 2^(n + 1)`
-and `binom(r, s)` is odd. If products of at least `e` squares `Sq^i` with `0 < i < 2^n` annihilate
-`a`, then products of at least `e * (B + 1) + f r` squares `Sq^i` with `0 < i < 2^(n + 1)`
-annihilate `x^r ⊗ a`. -/
-private theorem prod_map_steenrodSq_smul_single_eq_zero {n : ℕ} {f : ℤ → ℕ} {B : ℕ}
-    (hB : ∀ r, f r ≤ B)
-    (hf : ∀ (r : ℤ) (s : ℕ), s < 2 ^ (n + 1) → s ≠ 0 → Odd (Ring.choose r s) → f (r + s) < f r)
-    (l : List ℕ) (hl : ∀ i ∈ l, i < 2 ^ (n + 1) ∧ i ≠ 0) (e : ℕ) (r : ℤ) (a : M)
-    (ha : ∀ l' : List ℕ, (∀ i ∈ l', i < 2 ^ n ∧ i ≠ 0) → e ≤ l'.length →
-      (l'.map steenrodSq).prod • a = 0) (hlen : e * (B + 1) + f r ≤ l.length) :
-    (l.map steenrodSq).prod • single r a = 0 := by
-  induction l using List.reverseRecOn generalizing e r a with
-  | nil =>
-    obtain rfl : e = 0 := by simpa using (Nat.le_of_add_right_le hlen : e * (B + 1) ≤ 0)
-    simpa using congrArg (single r) (ha [] (by simp) le_rfl)
-  | append_singleton l s ih =>
-    obtain - | e := e
-    · simpa using congrArg (fun a ↦ ((l ++ [s]).map steenrodSq).prod • single r a)
-        (ha [] (by simp) le_rfl)
-    obtain ⟨hl', hs⟩ := List.forall_mem_append.1 hl
-    rw [List.forall_mem_singleton] at hs
-    rw [List.length_append, List.length_singleton] at hlen
-    rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, mul_smul,
-      steenrodSq_smul_single, smul_sum]
-    refine sum_eq_zero fun j hj ↦ ?_
-    rw [mem_range] at hj
-    rw [smul_comm]
-    obtain rfl | hj₀ := eq_or_ne j 0
-    · obtain h | h := Int.even_or_odd (Ring.choose (r - (0 : ℕ)) (s - 2 * 0))
-      · rw [ModTwoSteenrodAlgebra.zsmul_eq_zsmul_of_modEq h.two_dvd.modEq_zero_int, zero_smul]
-      · simp only [Nat.cast_zero, sub_zero, mul_zero, Nat.sub_zero, steenrodSq_zero,
-          one_smul] at h ⊢
-        rw [ih hl' _ _ a ha (by have := hf r s hs.1 hs.2 h; lia), smul_zero]
-    · have h₁ (l' : List ℕ) (hl'' : ∀ i ∈ l', i < 2 ^ n ∧ i ≠ 0) (hlen' : e ≤ l'.length) :
-          (l'.map steenrodSq).prod • steenrodSq j • a = 0 := by
-        have := ha (l' ++ [j])
-          (List.forall_mem_append.2 ⟨hl'', List.forall_mem_singleton.2 ⟨by lia, hj₀⟩⟩) (by simpa)
-        simpa [mul_smul] using this
-      have h₂ : e * (B + 1) + f (r + s - j) ≤ l.length := by
-        have := hB (r + s - j)
-        have : (e + 1) * (B + 1) = e * (B + 1) + (B + 1) := by ring
-        lia
-      rw [ih hl' e _ _ h₁ h₂, smul_zero]
+/-- Suppose that `f (r + s) < f r` whenever `0 < s < 2^(n + 1)` and `binom(r, s)` is odd. Then the
+squares `Sq^s` with `0 < s < 2^(n + 1)` send `x^r ⊗ a` to a sum of terms `± x^r' ⊗ a` with
+`f r' < f r` and of terms `± x^r' ⊗ Sq^j a` with `0 < j < 2^n`. -/
+private theorem smul_single_mem_closure {n : ℕ} {f : ℤ → ℕ}
+    (hf : ∀ (r : ℤ) (s : ℕ), s < 2 ^ (n + 1) → s ≠ 0 → ¬ 2 ∣ Ring.choose r s → f (r + s) < f r) :
+    ∀ x ∈ steenrodSq '' {i | i ≠ 0 ∧ i < 2 ^ (n + 1)}, ∀ (r : ℤ) (a : M),
+      x • single r a ∈ AddSubgroup.closure ({v | ∃ r', f r' < f r ∧ single r' a = v} ∪
+        {v | ∃ r', ∃ k ≠ 0, ∃ t ∈ (steenrodSq '' {i | i ≠ 0 ∧ i < 2 ^ n}) ^ k,
+          single r' (t • a) = v}) := by
+  rintro _ ⟨s, ⟨hs₀, hs⟩, rfl⟩ r a
+  rw [steenrodSq_smul_single]
+  refine sum_mem fun j hj ↦ ?_
+  rw [mem_range] at hj
+  obtain rfl | hj₀ := eq_or_ne j 0
+  · rw [Nat.cast_zero, sub_zero, sub_zero, mul_zero, Nat.sub_zero, steenrodSq_zero, one_smul]
+    by_cases h : 2 ∣ Ring.choose r s
+    · rw [ModTwoSteenrodAlgebra.zsmul_eq_zsmul_of_modEq h.modEq_zero_int, zero_smul]
+      exact zero_mem _
+    · exact zsmul_mem (AddSubgroup.subset_closure (Or.inl ⟨_, hf r s hs hs₀ h, rfl⟩)) _
+  · refine zsmul_mem (AddSubgroup.subset_closure (Or.inr
+      ⟨_, 1, one_ne_zero, steenrodSq j, ?_, rfl⟩)) _
+    rw [pow_one]
+    exact ⟨j, ⟨hj₀, by lia⟩, rfl⟩
 
 end SingerModule.ModTwo
 
 namespace ModTwoSteenrodAlgebra
 
-/-- There is a bound on the lengths of the nonzero products of squares `Sq^i` with `0 < i < 2^n`. -/
-theorem exists_forall_prod_map_steenrodSq_eq_zero (n : ℕ) : ∃ K, ∀ l : List ℕ,
-    (∀ i ∈ l, i < 2 ^ n ∧ i ≠ 0) → K ≤ l.length → (l.map steenrodSq).prod = 0 := by
+/-- For every `n` there is a `K` such that every product of `K` squares `Sq^i` with `0 < i < 2^n`
+vanishes. -/
+theorem exists_image_steenrodSq_pow_subset_zero (n : ℕ) :
+    ∃ K, (steenrodSq '' {i | i ≠ 0 ∧ i < 2 ^ n}) ^ K ⊆ {0} := by
   induction n with
-  | zero =>
-    refine ⟨1, fun l hl hlen ↦ ?_⟩
-    obtain ⟨i, hi⟩ := List.exists_mem_of_length_pos (Nat.lt_of_succ_le hlen)
-    have := hl i hi
-    lia
+  | zero => exact ⟨1, by simp +contextual⟩
   | succ n ih =>
     obtain ⟨K, hK⟩ := ih
-    let f (r : ℤ) : ℕ := Nat.bitReverse (n + 1) (r % 2 ^ (n + 1)).toNat
-    have hB (r : ℤ) : f r ≤ 2 ^ (n + 1) := (Nat.bitReverse_lt _ _).le
-    have hf (r : ℤ) (s : ℕ) (hs : s < 2 ^ (n + 1)) (hs₀ : s ≠ 0) (h : Odd (Ring.choose r s)) :
-        f (r + s) < f r := TauCeti.Ring.bitReverse_add_lt_of_odd_choose hs hs₀ h
-    refine ⟨K * (2 ^ (n + 1) + 1) + f (-1), fun l hl hlen ↦ ?_⟩
-    have h := SingerModule.ModTwo.prod_map_steenrodSq_smul_single_eq_zero hB hf l hl K (-1)
-      (1 : ModTwoSteenrodAlgebra) (fun l' hl' hlen' ↦ by rw [hK l' hl' hlen', zero_smul]) hlen
+    obtain ⟨f, hf, hf'⟩ := TauCeti.Ring.exists_forall_add_mul_lt_of_not_dvd_choose 2 (n + 1)
+    refine ⟨K * (2 ^ (n + 1) + 1) + f (-1), fun x hx ↦ ?_⟩
+    have h := SingerModule.smul_single_eq_zero_of_mem_pow (fun r ↦ (hf r).le)
+      (SingerModule.ModTwo.smul_single_mem_closure (n := n) fun r s hs hs₀ h ↦ by
+        simpa using hf' r s hs hs₀ h)
+      (a := (1 : ModTwoSteenrodAlgebra))
+      (fun y hy ↦ by rw [Set.mem_singleton_iff.1 (hK hy), zero_smul]) le_rfl hx
     simpa using congrArg SingerModule.ModTwo.augmentation h
 
 /-- The subalgebra of the mod 2 Steenrod algebra generated by the squares `Sq^i` with `i < 2^n` is
 finite over `𝔽₂`. -/
 instance finite_finiteSubalgebra (n : ℕ) : Module.Finite (ZMod 2) (finiteSubalgebra n) := by
-  classical
-  obtain ⟨K, hK⟩ := exists_forall_prod_map_steenrodSq_eq_zero n
-  -- The products of fewer than `K` squares form a finite spanning set.
-  let T : Set ModTwoSteenrodAlgebra :=
-    (fun l : List (Fin (2 ^ n)) ↦ (l.map fun i : Fin (2 ^ n) ↦ steenrodSq i).prod) ''
-      {l | l.length < K}
-  have hT : (finiteSubalgebra n).toSubmodule = Submodule.span (ZMod 2) T := by
-    rw [toSubmodule_finiteSubalgebra]
-    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_mono ?_)
-    · rintro _ ⟨l, hl, rfl⟩
-      -- The factors `Sq^0 = 1` can be omitted.
-      obtain ⟨l', hl', h⟩ : ∃ l' : List ℕ, (∀ i ∈ l', i < 2 ^ n ∧ i ≠ 0) ∧
-          (l'.map steenrodSq).prod = (l.map steenrodSq).prod := by
-        refine ⟨l.filter (steenrodSq · != 1), fun i hi ↦ ?_, ?_⟩
-        · rw [List.mem_filter, bne_iff_ne] at hi
-          exact ⟨hl i hi.1, by rintro rfl; exact hi.2 steenrodSq_zero⟩
-        · rw [← List.prod_filter_bne_one (l.map steenrodSq), List.filter_map, Function.comp_def]
-      rw [SetLike.mem_coe, ← h]
-      obtain hlen | hlen := lt_or_ge l'.length K
-      · exact Submodule.subset_span ⟨l'.pmap Fin.mk fun i hi ↦ (hl' i hi).1,
-          by simpa using hlen, by simp only [List.map_pmap, List.pmap_eq_map]⟩
-      · rw [hK _ hl' hlen]
-        exact zero_mem _
-    · rintro _ ⟨l, -, rfl⟩
-      exact ⟨l.map Fin.val, by simp, by simp [Function.comp_def]⟩
-  have := Module.Finite.span_of_finite (ZMod 2) ((List.finite_length_lt (Fin (2 ^ n)) K).image
-    fun l ↦ (l.map fun i : Fin (2 ^ n) ↦ steenrodSq i).prod)
-  exact Module.Finite.equiv (LinearEquiv.ofEq _ _ hT.symm)
+  obtain ⟨K, hK⟩ := exists_image_steenrodSq_pow_subset_zero n
+  rw [← adjoin_image_steenrodSq]
+  exact Algebra.finite_adjoin_of_pow_subset_zero
+    (((Set.finite_lt_nat (2 ^ n)).subset fun _ ↦ And.right).image _) hK
 
 end ModTwoSteenrodAlgebra
 

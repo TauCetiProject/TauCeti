@@ -78,6 +78,10 @@ complex. In particular `ℚ` has no CM type.
   as a finite product of CM fields, has it.
 * `TauCeti.CMType.instStarCompCommuteProd`: a binary product of rings with `StarCompCommute` has
   it, by `RingHom.exists_eq_comp_fst_or_snd`.
+* `TauCeti.CMType.StarCompCommute.of_surjective`: a quotient of a ring with `StarCompCommute`
+  has it.
+* `TauCeti.CMType.StarCompCommute.of_coe_eq_singleton`: a ring with a one-element CM type has
+  `TauCeti.CMType.StarCompCommute`.
 * `TauCeti.CMType.coe_smul`: `σΦ` is the image of `Φ` under `φ ↦ σ ∘ φ`, so an automorphism
   fixing every embedding acts trivially (`TauCeti.CMType.smul_eq_self_of_forall_comp_eq`), and
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
@@ -441,12 +445,37 @@ class StarCompCommute (E : Type*) [CommRing E] : Prop where
   /-- Complex conjugation commutes with `σ` on embeddings. -/
   star_comp (σ : ℂ →+* ℂ) (φ : E →+* ℂ) : star (σ.comp φ) = σ.comp (star φ)
 
+/-- The commutation of complex conjugation with endomorphisms on embeddings passes to quotients of
+the ring, since an embedding of a quotient is determined by its composite with the quotient map. -/
+theorem StarCompCommute.of_surjective [StarCompCommute E₀] (f : E₀ →+* E)
+    (hf : Function.Surjective f) : StarCompCommute E where
+  star_comp σ φ := (RingHom.cancel_right hf).mp <| by
+    simpa only [RingHom.comp_assoc, ← RingHom.star_comp_right] using
+      StarCompCommute.star_comp σ (φ.comp f)
+
 /-- The commutation of complex conjugation with endomorphisms on embeddings is preserved
 by a ring equivalence. -/
-theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : StarCompCommute E₀ where
-  star_comp σ φ := (RingHom.cancel_right (f := e.toRingHom) e.surjective).mp <| by
-    simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
-    exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
+theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : StarCompCommute E₀ :=
+  .of_surjective e.toRingHom e.surjective
+
+/-- **A one-element CM type forces `StarCompCommute`.** If `Φ = {φ}`, then `φ` and its conjugate are
+the only embeddings, so composition with an endomorphism of `ℂ` fixes both or exchanges them. -/
+theorem StarCompCommute.of_coe_eq_singleton {F : Type*} [CommRing F] {Φ : CMType F} {φ : F →+* ℂ}
+    (hΦ : (Φ : Set (F →+* ℂ)) = {φ}) : StarCompCommute F where
+  star_comp σ ψ := by
+    have hmem (χ : F →+* ℂ) : χ ∈ Φ ↔ χ = φ := by rw [← SetLike.mem_coe, hΦ, Set.mem_singleton_iff]
+    have hne : σ.comp (star ψ) ≠ σ.comp ψ := fun h ↦ Φ.ringHom_star_ne_self ψ <|
+      RingHom.ext fun x ↦ σ.injective (RingHom.congr_fun h x)
+    have heq {χ χ' : F →+* ℂ} (h : χ ∈ Φ ↔ χ' ∈ Φ) : χ = χ' := by
+      by_cases hχ : χ ∈ Φ
+      · rw [(hmem χ).mp hχ, (hmem χ').mp (h.mp hχ)]
+      · have h₁ := (hmem _).mp ((Φ.star_mem_iff χ).mpr hχ)
+        have h₂ := (hmem _).mp ((Φ.star_mem_iff χ').mpr (mt h.mpr hχ))
+        exact star_injective (h₁.trans h₂.symm)
+    refine heq ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · by_contra h'
+      exact hne (heq (iff_of_false h' ((Φ.star_mem_iff _).mp h)))
+    · exact (Φ.star_mem_iff _).mpr fun h' ↦ hne (heq (iff_of_true h h'))
 
 /-- Postcomposing with an endomorphism of `ℂ` keeps an embedding non-real. -/
 theorem StarCompCommute.star_comp_ne [StarCompCommute E] (σ : ℂ →+* ℂ) {φ : E →+* ℂ}

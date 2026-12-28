@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 
 /-!
 # The difference quotient of a complex exponential at `0`
@@ -17,6 +19,9 @@ For `c : ℂ`, the function `t ↦ exp (c t)` of a real variable has derivative 
 records that derivative in the difference-quotient form
 
 `t⁻¹ • (exp (c t) - 1) → c` as `t → 0`, `t ≠ 0`.
+
+In particular the difference quotient is integrable on every bounded interval, including across
+`0`; this is Dini's condition at `0` for `t ↦ exp (c t)`.
 
 Restricting to `t → 0⁺` (via `nhdsGT_le_nhdsNE`) gives the shape a generator difference quotient
 takes: the semigroup parameter of a C₀-semigroup runs over the nonnegative reals, so its
@@ -31,6 +36,8 @@ statement, for instance for the generator of a unitary group `exp (i t A)`.
 
 * `TauCeti.tendsto_inv_smul_exp_mul_ofReal_sub_one`: the difference quotient of
   `t ↦ exp (c t)` at `0` tends to `c`.
+* `TauCeti.intervalIntegrable_inv_smul_exp_mul_ofReal_sub_one`: the difference quotient of
+  `t ↦ exp (c t)` at `0` is integrable on every bounded interval.
 * `TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le`: the difference quotients of
   `t ↦ exp (i a t)` at `0` are bounded by `|a|`.
 * `TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le`: they differ
@@ -39,7 +46,7 @@ statement, for instance for the generator of a unitary group `exp (i t A)`.
 
 public section
 
-open Filter
+open Filter MeasureTheory
 open scoped Topology
 
 namespace TauCeti
@@ -49,6 +56,14 @@ tends to `c`: the derivative of a complex exponential at the origin. -/
 theorem tendsto_inv_smul_exp_mul_ofReal_sub_one (c : ℂ) :
     Tendsto (fun t : ℝ => t⁻¹ • (Complex.exp (c * t) - 1)) (𝓝[≠] (0 : ℝ)) (𝓝 c) := by
   simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.const_mul c).cexp.tendsto_slope_zero
+
+/-- **Dini's condition for a complex exponential**: the difference quotient of `t ↦ exp (c t)` at
+`0` is integrable on every bounded interval, including across `0`. -/
+theorem intervalIntegrable_inv_smul_exp_mul_ofReal_sub_one (c : ℂ) (a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ => t⁻¹ • (Complex.exp (c * t) - 1)) volume a b := by
+  have hcont : Continuous fun t : ℝ => Complex.exp (c * t) := by fun_prop
+  simpa using hcont.locallyIntegrable.intervalIntegrable_inv_smul_sub
+    ((hasDerivAt_id (0 : ℝ)).ofReal_comp.const_mul c).cexp.differentiableAt a b
 
 /-- For real `a`, the difference quotients `t⁻¹ (exp (i a t) - 1)` of `t ↦ exp (i a t)` at `0`
 are bounded by `|a|`, uniformly in `t`. -/

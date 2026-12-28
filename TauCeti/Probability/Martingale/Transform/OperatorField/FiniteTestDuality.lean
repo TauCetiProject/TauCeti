@@ -40,6 +40,10 @@ for the other:
   for every martingale `f` that is almost everywhere constant up to time `a ≤ b`, with
   `f b ∈ Lᵖ`. No measurability of the adjoint coefficients is needed.
 
+Together they show that a constant bounds `T` on all finite tests in `Lᵖ`, on every window, if and
+only if it bounds `T*` on all finite tests in `L^q`
+(`TauCeti.forall_finiteTest_eLpNorm_martingaleTransform_adjoint_le_iff`).
+
 The duality theorems `TauCeti.eLpNorm_martingaleTransform_adjoint_le_of_bound` and
 `TauCeti.eLpNorm_martingaleTransform_le_of_adjoint_bound` assume the bound for every martingale on
 the window, which a bound on finite tests does not supply when the levels before the window are
@@ -315,5 +319,37 @@ theorem eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_bound (hq : 1 < q) 
     (fun j hj ↦ hvC j (mem_Ioc.1 hj).2) hf hfb
     fun _ hg hgq ↦
       enorm_integral_apply_martingaleTransform_le hq hq_top hz hzC hv hvC hK hf hab hfa hfb hg hgq
+
+/-- **The transform and its adjoint have the same bounds on finite tests.** Let `1 < p, q < ∞` be
+conjugate exponents. Let the orbits of `z` be strongly measurable for the tail σ-algebra and those
+of each `v j` at time `j - 1`, with essential bounds `‖z ω x‖ ≤ C ‖x‖` and `‖v j ω x‖ ≤ C_j ‖x‖`,
+and let the orbits `ω ↦ ℓ ∘ z ω` and `ω ↦ ℓ ∘ v j ω` of the adjoint coefficients be strongly
+measurable for the tail σ-algebra and at time `j`. Then `‖T* g‖_q ≤ K ‖g b‖_q` for all finite tests
+`g` with values in the dual of `Y` if and only if `‖T f‖_p ≤ K ‖f b‖_p` for all finite tests `f`
+with values in `E`. -/
+theorem forall_finiteTest_eLpNorm_martingaleTransform_adjoint_le_iff (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+    (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
+    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    (hvC : ∀ j, ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖)
+    (hz' : ∀ l : StrongDual ℝ Y, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ l.comp (z ω))
+    (hv' : ∀ j (l : StrongDual ℝ Y), StronglyMeasurable[ℱ j] fun ω ↦ l.comp (v j ω)) {K : ℝ≥0} :
+    (∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → StrongDual ℝ Y⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
+      eLpNorm (martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
+        (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a g b) q μ ≤ K * eLpNorm (g b) q μ) ↔
+    ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
+      (∀ j ≤ a, f j = f a) → (∀ j, b ≤ j → f j = f b) → MemLp (f b) p μ →
+      eLpNorm (martingaleTransform z v a f b) p μ ≤ K * eLpNorm (f b) p μ := by
+  have hq : 1 < q := (ENNReal.HolderConjugate.one_le q p).lt_of_ne'
+    ((ENNReal.HolderConjugate.ne_top_iff_ne_one p q).1 hp_top)
+  have hq_top : q ≠ ∞ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
+  refine ⟨fun hK a b hab f hf hfa _ hfb ↦ ?_, fun hK a b hab g hg hga _ hgb ↦ ?_⟩
+  · exact eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_bound hq hq_top hz hzC
+      (fun j _ ↦ hv j) (fun j _ ↦ hvC j) (fun _ ha' ↦ hK (ha'.trans hab)) hf hab
+      (fun j hj ↦ .of_eq (hfa j hj)) hfb
+  · exact eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_bound hp hp_top hz hzC
+      (fun j _ ↦ hv j) (fun j _ ↦ hvC j) (fun l ↦ (hz' l).mono (iInf_le _ a)) (fun j _ ↦ hv' j)
+      (fun _ ha' ↦ hK (ha'.trans hab)) hg hab (fun j hj ↦ .of_eq (hga j hj)) hgb
 
 end TauCeti

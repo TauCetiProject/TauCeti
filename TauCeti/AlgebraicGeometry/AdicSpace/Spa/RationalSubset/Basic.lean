@@ -340,6 +340,13 @@ theorem mem_spaBasicOpen {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa
     v ∈ spaBasicOpen Aplus T s ↔ (v : Spv A) ∈ rationalSubset Aplus T s :=
   Iff.rfl
 
+/-- **Membership in `spaBasicOpen` by inequalities**: `v ∈ R(T/s)` exactly when `v(t) ≤ v(s)` for
+every `t ∈ T` and `v(s) ≠ 0`. -/
+theorem mem_spaBasicOpen_iff_vle {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa Aplus)} :
+    v ∈ spaBasicOpen Aplus T s ↔
+      (∀ t ∈ T, (v : Spv A).toValuativeRel.vle t s) ∧ ¬ (v : Spv A).toValuativeRel.vle s 0 := by
+  simp only [mem_spaBasicOpen, mem_rationalSubset_iff, v.property, true_and]
+
 /-- The basic open `R({1}/1)` is the whole adic spectrum `⊤`. -/
 @[simp]
 theorem spaBasicOpen_singleton_one (Aplus : Subring A) :
@@ -506,10 +513,8 @@ theorem exists_rationalSubset_eq_insert_pseudoUniformizer_pow (Aplus : Subring A
       (∀ f ∈ insert (ϖ ^ N) T, f ∈ Aplus) ∧ s ∈ Aplus ∧
       rationalSubset Aplus T₀ s₀ = rationalSubset Aplus (insert (ϖ ^ N) T) s := by
   have hnil := hϖ.isTopologicallyNilpotent
-  obtain ⟨n, hn⟩ :=
-    hnil.exists_pow_mem_of_mem_nhds (hT₀.mem_nhds (Ideal.span (T₀ : Set A)).zero_mem)
   have htop : Ideal.span (T₀ : Set A) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ hn (hϖ.isUnit.pow n)
+    hϖ.eq_top_of_mem_nhds_zero (hT₀.mem_nhds (Ideal.span (T₀ : Set A)).zero_mem)
   have h1 : (1 : A) ∈ Ideal.span (T₀ : Set A) := htop ▸ Submodule.mem_top
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp h1
   have hM₀ : ∃ M₀ : ℕ, ϖ ^ M₀ ∈ Aplus ∧ ∀ t ∈ T₀, c t * ϖ ^ M₀ ∈ Aplus :=

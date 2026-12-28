@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
-import TauCeti.Topology.Sober
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Generic smoothness over a field of characteristic zero
@@ -65,19 +65,16 @@ theorem exists_dense_smooth_restrict_of_smooth_comp {k : Type u} [Field k] [Char
     intro x hx
     have := isRegularLocalRing_stalk_of_smooth (f ≫ q) x
     exact f.mem_smoothLocus_of_map_eq_genericPoint q x hx
-  let Z : Set X := (f.smoothLocus : Set X)ᶜ
-  have hη : genericPoint Y ∉ closure (f '' Z) :=
-    f.continuous.notMem_closure_image_of_notMem_image_genericPoint
-      f.smoothLocus.isOpen.isClosed_compl genericPoint_specializes
-      (by rintro ⟨x, hx, hfx⟩; exact hx (hgen x hfx))
-  let U₀ : Y.Opens := ⟨(closure (f '' Z))ᶜ, isClosed_closure.isOpen_compl⟩
-  refine ⟨U₀ ⊓ q.smoothLocus, ?_, inf_le_right, ?_⟩
-  · exact (U₀ ⊓ q.smoothLocus).isOpen.dense
-      ⟨genericPoint Y, hη, q.genericPoint_mem_smoothLocus_of_perfectField⟩
-  · apply (f.smooth_restrict_iff_preimage_le_smoothLocus _).mpr
-    intro x hx
-    by_contra hn
-    exact hx.1 (subset_closure ⟨x, hn, rfl⟩)
+  have : QuasiCompact f := ⟨fun _ _ _ ↦ NoetherianSpace.isCompact _⟩
+  obtain ⟨U₀, hU₀, hle⟩ := f.exists_dense_preimage_le_of_preimage_genericPoint_subset
+    (W := f.smoothLocus) fun x hx ↦ hgen x hx
+  refine ⟨U₀ ⊓ q.smoothLocus,
+    hU₀.inter_of_isOpen_right
+      (q.smoothLocus.isOpen.dense ⟨_, q.genericPoint_mem_smoothLocus_of_perfectField⟩)
+      q.smoothLocus.isOpen,
+    inf_le_right,
+    (f.smooth_restrict_iff_preimage_le_smoothLocus _).mpr
+      ((Scheme.Hom.preimage_mono f inf_le_left).trans hle)⟩
 
 /-- **Generic smoothness with expected-dimensional fibres.** A dominant map over a field of
 characteristic zero from an irreducible smooth Noetherian scheme to an integral scheme locally

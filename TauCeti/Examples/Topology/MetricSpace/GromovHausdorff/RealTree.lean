@@ -38,15 +38,11 @@ namespace TauCeti.Examples.GromovHausdorffRealTree
 /-- The grid `{0, 1/n, …, 1}` in `[0, 1]` for `n ≥ 1`; for `n = 0` it is `{0}`. -/
 abbrev Grid (n : ℕ) : Type := range (unitInterval.closedGridPoint n)
 
-/-- For `n ≥ 1` the grid is not a real tree: it is finite with at least two points, hence not
-connected. -/
+/-- For `n ≥ 1` the grid is not a real tree: it is finite with at least two points. -/
 theorem not_isRealTree_grid {n : ℕ} (hn : n ≠ 0) : ¬ IsRealTree (Grid n) := fun h ↦ by
-  have := h.pathConnectedSpace
-  have : Subsingleton (Grid n) := subsingleton_of_preconnected_totallyDisconnected
   have : NeZero n := ⟨hn⟩
-  have h01 := (unitInterval.closedGridPoint_injective n).eq_iff.1 (congrArg Subtype.val
-    (Subsingleton.elim (⟨_, mem_range_self 0⟩ : Grid n) ⟨_, mem_range_self (Fin.last n)⟩))
-  exact hn (Fin.last_eq_zero_iff.1 h01.symm)
+  have := (Equiv.ofInjective _ (unitInterval.closedGridPoint_injective n)).symm.nontrivial
+  exact h.infinite.not_finite inferInstance
 
 /-- The grid is at Gromov–Hausdorff distance at most `1 / (n + 1)` from `[0, 1]`. -/
 theorem ghDist_grid_le (n : ℕ) : ghDist (Grid n) I ≤ 1 / ((n : ℝ) + 1) := by
