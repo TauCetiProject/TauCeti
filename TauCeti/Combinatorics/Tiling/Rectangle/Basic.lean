@@ -19,9 +19,10 @@ two sides into the same segment. The segments `TauCeti.RectTiling.SmithVertex` a
 classes of sides linked by chains of such meetings.
 
 By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides that agrees
-on meeting sides descends uniquely to segments. Meeting sides have equal heights, so
-each segment has a well-defined level. A tile's top and bottom segments are distinct
-because their levels differ by the tile's positive height.
+on meeting sides descends uniquely to segments. For a tiling given by explicit coordinates,
+`TauCeti.RectTiling.smithVertexEquiv` numbers the segments in this way. Meeting sides have
+equal heights, so each segment has a well-defined level. A tile's top and bottom segments are
+distinct because their levels differ by the tile's positive height.
 
 Every tile lies inside the rectangle (`TauCeti.RectTiling.tile_subset`), so every level lies
 in `[0, H]`. Every point of the rectangle lies in exactly one tile
@@ -139,6 +140,44 @@ def bottomOf (i : ι) : D.SmithVertex := D.segment (false, i)
 
 /-- The lower side represents the bottom segment. -/
 @[simp] theorem segment_false (i : ι) : D.segment (false, i) = D.bottomOf i := (rfl)
+
+/-- The segments numbered by `κ`: the number `f σ` of a side `σ` agrees on sides that meet, and
+every number `k` has a side `g k` that lies on the same segment as all sides with number `k`. For a
+tiling given by explicit coordinates, this identifies the segments by checks on finitely many
+sides. -/
+def smithVertexEquiv {κ : Type*} (f : Bool × ι → κ) (g : κ → Bool × ι)
+    (hf : ∀ σ τ, D.SidesMeet σ τ → f σ = f τ) (hg : ∀ σ, D.segment (g (f σ)) = D.segment σ)
+    (hfg : Function.LeftInverse f g) : D.SmithVertex ≃ κ where
+  toFun := Quot.lift f hf
+  invFun k := D.segment (g k)
+  left_inv p := by
+    obtain ⟨σ, rfl⟩ := D.segment_surjective p
+    exact hg σ
+  right_inv := hfg
+
+section SmithVertexEquiv
+
+variable {κ : Type*} {f : Bool × ι → κ} {g : κ → Bool × ι}
+  (hf : ∀ σ τ, D.SidesMeet σ τ → f σ = f τ) (hg : ∀ σ, D.segment (g (f σ)) = D.segment σ)
+  (hfg : Function.LeftInverse f g)
+
+/-- A segment has the number of any side representing it. -/
+@[simp] theorem smithVertexEquiv_segment (σ : Bool × ι) :
+    D.smithVertexEquiv f g hf hg hfg (D.segment σ) = f σ := (rfl)
+
+/-- The number of the segment above a tile. -/
+@[simp] theorem smithVertexEquiv_topOf (i : ι) :
+    D.smithVertexEquiv f g hf hg hfg (D.topOf i) = f (true, i) := (rfl)
+
+/-- The number of the segment below a tile. -/
+@[simp] theorem smithVertexEquiv_bottomOf (i : ι) :
+    D.smithVertexEquiv f g hf hg hfg (D.bottomOf i) = f (false, i) := (rfl)
+
+/-- The segment with number `k` carries the side `g k`. -/
+@[simp] theorem smithVertexEquiv_symm_apply (k : κ) :
+    (D.smithVertexEquiv f g hf hg hfg).symm k = D.segment (g k) := (rfl)
+
+end SmithVertexEquiv
 
 /-- The common height of the sides in a segment. -/
 def level : D.SmithVertex → ℝ := Quot.lift D.sideHeight fun _ _ h => h.1
