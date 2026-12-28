@@ -25,7 +25,8 @@ translates statements about two-forms on the surface with boundary `A` into calc
 
 * the density is smooth on `S`, up to its boundary (`TauCeti.contDiffOn_stripDensity`), and
   `1`-periodic in `x` (`TauCeti.stripDensity_add_one`);
-* it determines `σ` (`TauCeti.eqOn_stripDensity_iff`);
+* it is linear in `σ` (`TauCeti.stripDensity_add`, `TauCeti.stripDensity_smul`) and determines `σ`
+  (`TauCeti.eqOn_stripDensity_iff`);
 * it vanishes nowhere on `S` exactly when `σ` is nondegenerate, that is, an area form
   (`TauCeti.SmoothTwoForm.isNondegenerate_iff_forall_stripDensity_ne_zero`), and then it has
   constant sign (`TauCeti.SmoothTwoForm.IsNondegenerate.stripDensity_pos_or_neg`);
@@ -84,6 +85,24 @@ theorem stripDensity_def (σ : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulu
       mpullbackWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1) σ.val p
         ![(1, 0), (0, 1)] :=
   (rfl)
+
+/-- The density of the zero form is zero. -/
+@[simp]
+theorem stripDensity_zero (p : ℝ × ℝ) :
+    stripDensity (0 : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus) p = 0 := by
+  rw [stripDensity_def, Submodule.coe_zero, map_zero, Pi.zero_apply, zero_apply]
+
+/-- The density of `σ + τ` is the sum of the densities of `σ` and `τ`. -/
+@[simp]
+theorem stripDensity_add (σ τ : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus) (p : ℝ × ℝ) :
+    stripDensity (σ + τ) p = stripDensity σ p + stripDensity τ p := by
+  simp only [stripDensity_def, Submodule.coe_add, map_add, Pi.add_apply, add_apply]
+
+/-- The density of `c • σ` is `c` times the density of `σ`. -/
+@[simp]
+theorem stripDensity_smul (c : ℝ) (σ : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus) (p : ℝ × ℝ) :
+    stripDensity (c • σ) p = c * stripDensity σ p := by
+  simp only [stripDensity_def, Submodule.coe_smul, map_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
 
 /-- The density of `-σ` is the negative of the density of `σ`. -/
 @[simp]

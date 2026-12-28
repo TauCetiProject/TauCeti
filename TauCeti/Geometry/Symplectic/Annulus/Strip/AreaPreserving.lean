@@ -36,7 +36,8 @@ conjugating with the density normalization `TauCeti.stripDensityNormalization ρ
 ## Main results
 
 * `TauCeti.isStripDiffeomorph_stripDensityNormalization`: the density normalization restricts to
-  such a lift.
+  a lift of a diffeomorphism of the closed annulus preserving each boundary circle
+  (`TauCeti.IsStripDiffeomorph`).
 * `TauCeti.exists_isotopy_strip_det_fderiv_eq_one`: the correction of an isotopy of the strip, from
   the identity to a map preserving `dx ∧ dy`, to one through maps preserving `dx ∧ dy`.
 * `TauCeti.exists_isotopy_strip_mul_det_fderiv_eq`: a lift preserving `ρ dx ∧ dy` is isotopic to

@@ -123,15 +123,11 @@ theorem IsStripDiffeomorph.symm {e : ℝ × ℝ ≃ₜ ℝ × ℝ} (he : IsStrip
   have hmaps : MapsTo e.symm (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by
     obtain ⟨q, hq, rfl⟩ := he.surjOn hp
     simpa using hq
-  -- By the deck translation, `e` maps each boundary line onto itself.
-  have hline {y : ℝ} (hy : ∀ x, (e (x, y)).2 = y) (x : ℝ) : (e.symm (x, y)).2 = y := by
-    obtain ⟨q, hq, hqx⟩ := (image_setOf_snd_eq_of_apply_add (F := e) one_ne_zero
-      (fun ⟨a, b⟩ ↦ by simpa [Prod.ext_iff] using he.add_int (a, b) 1) (by fun_prop) hy).ge
-      (show ((x, y) : ℝ × ℝ) ∈ {p : ℝ × ℝ | p.2 = y} from rfl)
-    rw [← hqx, e.symm_apply_apply]
-    exact hq
+  have hdeck : ∀ p : ℝ × ℝ, e (p.1 + 1, p.2) = ((e p).1 + 1, (e p).2) := fun ⟨a, b⟩ ↦ by
+    simpa [Prod.ext_iff] using he.add_int (a, b) 1
   refine ⟨⟨fun p k ↦ ?_, hmaps, e.symm.injective.injOn, fun p hp ↦ ?_⟩, fun p hp ↦ ?_,
-    hline he.snd_mk_zero, hline he.snd_mk_one⟩
+    snd_symm_apply_of_mapsTo_line one_ne_zero hdeck he.snd_mk_zero,
+    snd_symm_apply_of_mapsTo_line one_ne_zero hdeck he.snd_mk_one⟩
   · rw [e.symm_apply_eq, he.add_int, e.apply_symm_apply]
   · -- The inverse function theorem, with the inverse `e.symm` already given.
     obtain ⟨L, hL⟩ := he.isInvertible _ (hmaps hp)
