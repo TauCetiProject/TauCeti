@@ -104,6 +104,15 @@ theorem coeFn_toL2Predictable (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemL
     hV.toL2Predictable hV_mem =ᵐ[ν.trim 𝓕.predictable_le_prod] uncurry V :=
   MemLp.coeFn_toLp _
 
+/-- In the integral of the squared norm over a set, the class of a square-integrable predictable
+process can be replaced by the process. The set need not be measurable. -/
+theorem setLIntegral_eNorm_toL2Predictable_sq (hV : IsStronglyPredictable 𝓕 V)
+    (hV_mem : MemLp (uncurry V) 2 ν) (S : Set (ι × Ω)) :
+    ∫⁻ p in S, ‖hV.toL2Predictable hV_mem p‖ₑ ^ 2 ∂ν = ∫⁻ p in S, ‖V p.1 p.2‖ₑ ^ 2 ∂ν :=
+  lintegral_congr_ae <| ae_restrict_of_ae <|
+    (ae_eq_of_ae_eq_trim (hV.coeFn_toL2Predictable hV_mem)).mono fun p hp ↦ by
+      simp only [hp, uncurry]
+
 /-- Two square-integrable predictable processes have the same class exactly when they are equal
 `ν`-almost everywhere. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Order.Interval.Finite
 
 /-!
@@ -547,17 +548,13 @@ theorem exists_coe_eq_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F
     exact Finsupp.sum_mapRange_index (hf := hcomp)
       (h := fun (p : ι × ι) (h : Ω → F) ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ h ω) t)
       fun _ ↦ by simp
-  rw [hW, apply_of_ne_bot _ ht]
-  -- `t` lies in at most one interval of the normal form
-  by_cases h : ∃ p ∈ N.value.support, t ∈ Set.Ioc p.1 p.2
-  · obtain ⟨p, hp, htp⟩ := h
-    have hq (q : ι × ι) (hq : q ∈ N.value.support) (hqp : q ≠ p) : t ∉ Set.Ioc q.1 q.2 :=
-      fun htq ↦ Set.disjoint_left.1 (V.pairwiseDisjoint_normalForm hq hp hqp) htq htp
-    rw [Finset.sum_eq_single_of_mem p hp fun q h h' ↦ Set.indicator_of_notMem (hq q h h') _,
-      Finset.sum_eq_single_of_mem p hp fun q h h' ↦ Set.indicator_of_notMem (hq q h h') _,
-      Set.indicator_of_mem htp, Set.indicator_of_mem htp]
-  · push Not at h
-    rw [Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _,
-      Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _, hg0]
+  -- the intervals of the normal form are pairwise disjoint
+  have hd : Pairwise (Function.onFun Disjoint
+      fun p : N.value.support ↦ Set.Ioc (p : ι × ι).1 (p : ι × ι).2) :=
+    (Finset.pairwise_subtype_iff_pairwise_finset' Disjoint fun p : ι × ι ↦ Set.Ioc p.1 p.2).2
+      V.pairwiseDisjoint_normalForm
+  rw [hW, apply_of_ne_bot _ ht, ← Finset.sum_coe_sort N.value.support,
+    ← Finset.sum_coe_sort N.value.support]
+  exact (Finset.comp_sum_indicator hd (fun p ↦ N.value p ω) hg0 t).symm
 
 end TauCeti.SimpleProcess
