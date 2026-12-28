@@ -84,8 +84,10 @@ def evalProdChains (p q : ℕ) :
   SSet.chainComplexDesc (A := A ⊗ B)
     (fun _ x ↦ A.map (stdSimplex.objEquiv x.1).op ⊗ₘ B.map (stdSimplex.objEquiv x.2).op)
     fun m m' f x ↦ by
-      have h₁ : ((Δ[p] ⊗ Δ[q] : SSet.{0}).map f x).1 = (Δ[p] : SSet.{0}).map f x.1 := rfl
-      have h₂ : ((Δ[p] ⊗ Δ[q] : SSet.{0}).map f x).2 = (Δ[q] : SSet.{0}).map f x.2 := rfl
+      have h₁ : ((Δ[p] ⊗ Δ[q] : SSet.{0}).map f x).1 = (Δ[p] : SSet.{0}).map f x.1 :=
+        prod_map_fst _ _ f x
+      have h₂ : ((Δ[p] ⊗ Δ[q] : SSet.{0}).map f x).2 = (Δ[q] : SSet.{0}).map f x.2 :=
+        prod_map_snd _ _ f x
       rw [h₁, h₂, stdSimplex.map_apply, stdSimplex.map_apply, Equiv.apply_symm_apply,
         Equiv.apply_symm_apply, op_comp, op_comp, Quiver.Hom.op_unop, Functor.map_comp,
         Functor.map_comp, Monoidal.tensorObj_map, tensorHom_comp_tensorHom]
@@ -155,8 +157,7 @@ lemma ιTensorObj_evalChains_tensorHom_evalChains_f (p q n : ℕ) (h : p + q = n
   rw [ι_tensorHom_f, tensorHom_comp_tensorHom_assoc, ιChainComplex_evalChains_f,
     ιChainComplex_evalChains_f, stdSimplex.objEquiv_yonedaEquiv_id,
     stdSimplex.objEquiv_yonedaEquiv_id, op_id, op_id, CategoryTheory.Functor.map_id,
-    CategoryTheory.Functor.map_id, id_tensorHom_id]
-  exact Category.id_comp _
+    CategoryTheory.Functor.map_id, id_tensorHom_id, Category.id_comp]
 
 variable {A B} in
 /-- The chains of the standard simplices cover the tensor product of the alternating face map
@@ -267,12 +268,19 @@ lemma ιTensorObj_shuffle_f_one_one :
     ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
         1 1 2 rfl ≫ (shuffle A B).f 2 =
       ((A.σ 1 ⊗ₘ B.σ 0) - (A.σ 0 ⊗ₘ B.σ 1) : A _⦋1⦌ ⊗ B _⦋1⦌ ⟶ A _⦋2⦌ ⊗ B _⦋2⦌) := by
-  rw [← ιTensorObj_evalChains_tensorHom_evalChains_f, Category.assoc, Category.assoc,
-    ← HomologicalComplex.comp_f, evalChains_tensorHom_evalChains_shuffle,
-    HomologicalComplex.comp_f, ← Category.assoc, ← Category.assoc, Category.assoc (_ ⊗ₘ _),
-    ιChainComplex_tensorHom_ιChainComplex_shuffle_f_one_one, Preadditive.sub_comp,
-    ιChainComplex_evalProdChains_f, ιChainComplex_evalProdChains_f]
   -- a degeneracy of the top simplex of `Δ[1]` is the corresponding morphism `⦋2⦌ ⟶ ⦋1⦌`
-  rfl
+  have hσ (i : Fin 2) : stdSimplex.objEquiv
+      ((Δ[1] : SSet.{0}).σ i (SSet.yonedaEquiv (𝟙 _))) = SimplexCategory.σ i := by
+    rw [← stdSimplex.objEquiv.symm_apply_apply (SSet.yonedaEquiv (𝟙 Δ[1])),
+      stdSimplex.objEquiv_yonedaEquiv_id, stdSimplex.σ_objEquiv_symm_apply,
+      Equiv.apply_symm_apply, Category.comp_id]
+  have h := ιChainComplex_tensorHom_ιChainComplex_shuffle_f_one_one Δ[1] Δ[1] (A _⦋1⦌) (B _⦋1⦌)
+    (SSet.yonedaEquiv (𝟙 _)) (SSet.yonedaEquiv (𝟙 _))
+  rw [← ιTensorObj_evalChains_tensorHom_evalChains_f]
+  simp only [Category.assoc, ← HomologicalComplex.comp_f, evalChains_tensorHom_evalChains_shuffle]
+  simp only [HomologicalComplex.comp_f, reassoc_of% h, Preadditive.sub_comp,
+    ιChainComplex_evalProdChains_f]
+  rw [hσ, hσ]
+  simp only [SimplicialObject.σ]
 
 end CategoryTheory.SimplicialObject

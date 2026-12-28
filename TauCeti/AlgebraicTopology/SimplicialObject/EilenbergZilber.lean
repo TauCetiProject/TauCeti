@@ -33,9 +33,11 @@ since they are natural in the simplicial sets and in the coefficients.
 * `CategoryTheory.SimplicialObject.evalProdChains_alexanderWhitney`: the Alexander–Whitney maps of
   `A` and `B` and of the standard simplices are compatible.
 * `CategoryTheory.SimplicialObject.alexanderWhitneyShuffleHomotopy`: the Alexander–Whitney map
-  followed by the shuffle map is chain homotopic to the identity.
+  followed by the shuffle map is chain homotopic to the identity. Its components are determined by
+  `CategoryTheory.SimplicialObject.evalProdChains_f_alexanderWhitneyShuffleHomotopy_hom`.
 * `CategoryTheory.SimplicialObject.shuffleAlexanderWhitneyHomotopy`: the shuffle map followed by the
-  Alexander–Whitney map is chain homotopic to the identity.
+  Alexander–Whitney map is chain homotopic to the identity. Its components are determined by
+  `SimplicialObject.evalChains_tensorHom_evalChains_f_shuffleAlexanderWhitneyHomotopy_hom`.
 * `CategoryTheory.SimplicialObject.eilenbergZilberHomotopyEquiv`: the Eilenberg–Zilber theorem.
 * `CategoryTheory.SimplicialObject.quasiIso_shuffle`: the shuffle map is a quasi-isomorphism.
 
@@ -138,6 +140,16 @@ def alexanderWhitneyShuffleHomotopy :
       Category.assoc])
     (fun s ↦ by rw [Category.comp_id, Category.id_comp])
 
+/-- The homotopy `CategoryTheory.SimplicialObject.alexanderWhitneyShuffleHomotopy` restricts along
+`CategoryTheory.SimplicialObject.evalProdChains` to the homotopy
+`SSet.alexanderWhitneyShuffleHomotopy` of the simplicial sets `Δ[p]` and `Δ[q]`. -/
+@[reassoc]
+lemma evalProdChains_f_alexanderWhitneyShuffleHomotopy_hom (p q i j : ℕ) :
+    (evalProdChains A B p q).f i ≫ (alexanderWhitneyShuffleHomotopy A B).hom i j =
+      (SSet.alexanderWhitneyShuffleHomotopy Δ[p] Δ[q] (A _⦋p⦌) (B _⦋q⦌)).hom i j ≫
+        (evalProdChains A B p q).f j := by
+  rw [alexanderWhitneyShuffleHomotopy, Homotopy.ofJointlyEpi_hom, evalProdChains_f_prodHom]
+
 /-- The homotopy `AW ∘ shuffle ≃ id` in degree `i`: on `A _⦋p⦌ ⊗ B _⦋q⦌` it is the value of the
 homotopy for `Δ[p]` and `Δ[q]` on the pair of top simplices. -/
 private def tensorProdHom (i j : ℕ) :
@@ -224,6 +236,18 @@ def shuffleAlexanderWhitneyHomotopy :
     (fun s ↦ by rw [evalChains_tensorHom_evalChains_shuffle_assoc, evalProdChains_alexanderWhitney,
       Category.assoc])
     (fun s ↦ by rw [Category.comp_id, Category.id_comp])
+
+/-- The homotopy `CategoryTheory.SimplicialObject.shuffleAlexanderWhitneyHomotopy` restricts along
+`CategoryTheory.SimplicialObject.evalChains` to the homotopy `SSet.shuffleAlexanderWhitneyHomotopy`
+of the simplicial sets `Δ[p]` and `Δ[q]`. -/
+@[reassoc]
+lemma evalChains_tensorHom_evalChains_f_shuffleAlexanderWhitneyHomotopy_hom (p q i j : ℕ) :
+    (evalChains.{0} A p ⊗ₘ evalChains.{0} B q).f i ≫
+        (shuffleAlexanderWhitneyHomotopy A B).hom i j =
+      (SSet.shuffleAlexanderWhitneyHomotopy Δ[p] Δ[q] (A _⦋p⦌) (B _⦋q⦌)).hom i j ≫
+        (evalChains A p ⊗ₘ evalChains B q).f j := by
+  rw [shuffleAlexanderWhitneyHomotopy, Homotopy.ofJointlyEpi_hom,
+    evalChains_tensorHom_evalChains_f_tensorProdHom]
 
 /-- **The Eilenberg–Zilber theorem for simplicial objects**: the Alexander–Whitney map from the
 alternating face map complex of `A ⊗ B` to the tensor product of the alternating face map complexes
