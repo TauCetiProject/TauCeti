@@ -116,8 +116,9 @@ theorem flat_of_maximalIdeal_eq {R A : Type*} (G : Type*) [CommRing R] [CommRing
     refine .of_comp (g := algebraMap R R') ?_
     rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
     exact AdicCompletion.algebraMap_residueField_surjective_of_isMaximal 𝔪 h𝔪 hres
-  obtain ⟨z, hz⟩ := AdicCompletion.exists_maximalIdeal_eq_map_sup_span_of_isMaximal 𝔪 h𝔪 S hy
-  rw [IsScalarTower.algebraMap_eq R R' A', ← map_map] at hz
+  obtain ⟨z, hz⟩ := AdicCompletion.exists_maximalIdeal_eq_map_sup_span_of_isMaximal 𝔪 h𝔪 S
+    (y := fun _ : Unit ↦ y) (by rwa [Set.range_const])
+  rw [Set.range_unique, IsScalarTower.algebraMap_eq R R' A', ← map_map] at hz
   have : Module.Finite R' (ResidueField A') := .of_surjective (Algebra.linearMap _ _) hres'
   have : Module.Finite R' A' := moduleFinite_of_moduleFinite_residueField R' A' D
   have : IsRegularLocalRing R' := isRegularLocalRing_of_maximalIdeal_eq (G := D) hz hres'
@@ -170,6 +171,7 @@ private theorem flat_of_isPushout [Module.Finite C B] [Algebra.FiniteType R C]
     refine ⟨algebraMap K C₁ (δ z), Ideal.Quotient.eq.2 ?_⟩
     simp [𝔮, ← IsScalarTower.algebraMap_apply]
   let E := Localization.AtPrime 𝔮
+  have : (maximalIdeal K).LiesOver q := IsLocalization.AtPrime.liesOver_maximalIdeal K q _
   obtain ⟨t, ht⟩ := KaehlerDifferential.exists_maximalIdeal_eq_sup_span q h δ hδ E
   rw [Set.range_unique, IsScalarTower.algebraMap_eq K C₁ E, ← map_map] at ht
   have : Module.Flat C₁ E := flat_of_maximalIdeal_eq G 𝔮 E ht hres

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.RingTheory.Pure.Basic
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
 # Pure ring homomorphisms
@@ -320,11 +321,8 @@ theorem of_isLocalization_atPrime_of_flat [IsLocalRing T] [Flat R T] [Flat S T] 
   have : IsScalarTower S K T := .of_algebraMap_eq' (IsLocalization.lift_comp hu).symm
   have : IsScalarTower R K T := .to₁₃₄ R S K T
   have : Flat K T := (Module.flat_iff_of_isLocalization K q.primeCompl T).2 ‹_›
-  have : IsLocalHom (algebraMap K T) := by
-    refine ((IsLocalRing.local_hom_tfae _).out 1 3).2 ?_
-    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal q K, Ideal.map_map,
-      ← IsScalarTower.algebraMap_eq, Ideal.map_le_iff_le_comap]
-    exact (Ideal.over_def (IsLocalRing.maximalIdeal T) q).le
+  have : IsLocalHom (algebraMap K T) :=
+    IsLocalization.AtPrime.isLocalHom_lift q hu (Ideal.over_def (IsLocalRing.maximalIdeal T) q).le
   have : Module.FaithfullyFlat K T := .of_flat_of_isLocalHom
   exact of_isPure_algebraMap_of_flat R K T (RingHom.faithfullyFlat_algebraMap_iff.2 ‹_›).isPure
 

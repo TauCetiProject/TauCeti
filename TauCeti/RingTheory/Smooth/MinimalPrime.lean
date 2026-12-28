@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Kaehler.Separable
 
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Kaehler.BaseChange
-import TauCeti.RingTheory.Smooth.CotangentRank
+import TauCeti.RingTheory.RingHom.Locally
 import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!

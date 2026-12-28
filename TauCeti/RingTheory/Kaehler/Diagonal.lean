@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
-import TauCeti.RingTheory.Spectrum.Prime.Rank.Surjective
+import TauCeti.RingTheory.Flat.Generators
 
 /-!
 # Generators of the ideal of the diagonal
@@ -28,15 +28,17 @@ The kernel of the multiplication map `S ⊗[R] Sᵐᵒᵖ → S` of the envelopi
 (`Algebra.TensorProduct.lmulOp`) has the corresponding generators
 (`Algebra.TensorProduct.ker_lmulOp_eq_span_of_adjoin_eq_top`).
 
-Near a point of the diagonal, generators of the differentials suffice: if `f : S ⊗[R] S → E` is a
+Suppose that `S` is essentially of finite type over `R`, so that the diagonal ideal is finitely
+generated. Near a point of the diagonal, generators of the differentials then suffice: if `f : S ⊗[R] S → E` is a
 homomorphism to a local ring whose closed point lies on the diagonal, over the prime `q` of `S`,
 then elements of the diagonal ideal whose classes generate `Ω[S⁄R]` at `q` generate its extension
 to `E` (`KaehlerDifferential.map_ideal_eq_span_range`). This is Nakayama's lemma, as `Ω[S⁄R]` is the
 diagonal ideal modulo its square.
 
-For a point of `S` with local ring `K`, this gives generators of the maximal ideal of the local ring
-`E` of `K ⊗[R] S` at the corresponding `K`-point: the maximal ideal of `K`, and as many further
-elements as the rank of `Ω[S⁄R]` at the point
+If moreover `Ω[S⁄R]` is flat over `S`, let `K` be a local `S`-algebra whose closed point lies over
+the prime `q` of `S`, for instance the local ring or the residue field at `q`. This gives generators
+of the maximal ideal of the local ring `E` of `K ⊗[R] S` at the corresponding `K`-point: the maximal
+ideal of `K`, and as many further elements as the rank of `Ω[S⁄R]` at `q`
 (`KaehlerDifferential.exists_maximalIdeal_eq_sup_span`).
 
 ## Main results
@@ -46,7 +48,7 @@ elements as the rank of `Ω[S⁄R]` at the point
 * `KaehlerDifferential.map_ideal_eq_span_range`: generators of the extension of that kernel to a
   local ring, from generators of the differentials.
 * `KaehlerDifferential.exists_maximalIdeal_eq_sup_span`: generators of the maximal ideal of the
-  local ring of `K ⊗[R] S` at the tautological `K`-point, for a local ring `K` of `S`.
+  local ring of `K ⊗[R] S` at the tautological `K`-point, for a local `S`-algebra `K`.
 * `Algebra.TensorProduct.ker_lmulOp_eq_span_of_adjoin_eq_top`: generators of the kernel of
   `S ⊗[R] Sᵐᵒᵖ → S`.
 -/
@@ -74,7 +76,8 @@ theorem KaehlerDifferential.ideal_eq_span_of_adjoin_eq_top {R S : Type*} [CommRi
   exact (Submodule.span_neg _).trans h
 
 open IsLocalRing Ideal KaehlerDifferential in
-/-- **Generators of the diagonal near a point.** Let `f : S ⊗[R] S → E` be a homomorphism to a
+/-- **Generators of the diagonal near a point.** Let `S` be essentially of finite type over `R`, so
+that the ideal of the diagonal is finitely generated. Let `f : S ⊗[R] S → E` be a homomorphism to a
 local ring that maps the ideal of the diagonal into the maximal ideal, and `q` an ideal of `S`
 such that `f (s ⊗ₜ 1)` is a unit for `s ∉ q`. If the classes of `t i` generate `Ω[S⁄R]` up to
 multiples by elements outside `q`, then the `f (t i)` generate the extension to `E` of the ideal of
@@ -82,23 +85,22 @@ the diagonal. -/
 theorem KaehlerDifferential.map_ideal_eq_span_range {R S : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [Algebra.EssFiniteType R S] {E : Type*} [CommRing E] [IsLocalRing E]
     (f : S ⊗[R] S →+* E) (hf : (ideal R S).map f ≤ maximalIdeal E) (q : Ideal S)
-    (hq : ∀ s ∉ q, IsUnit (f (s ⊗ₜ 1))) {ι : Type*} [Finite ι] (t : ι → ideal R S)
+    (hq : ∀ s ∉ q, IsUnit (f (s ⊗ₜ 1))) {ι : Type*} (t : ι → ideal R S)
     (ht : ∀ x : Ω[S⁄R], ∃ s ∉ q, s • x ∈ Submodule.span S (Set.range (fromIdeal R S ∘ t))) :
     (ideal R S).map f = span (Set.range fun i ↦ f (t i)) := by
   refine le_antisymm ?_ (span_le.2 (Set.range_subset_iff.2 fun i ↦ mem_map_of_mem f (t i).property))
   refine Submodule.le_of_le_smul_of_le_jacobson (I := maximalIdeal E) ((ideal_fg R S).map f)
     (ringJacobson_eq_maximalIdeal E).ge (map_le_iff_le_comap.2 fun x hx ↦ ?_)
-  have := Fintype.ofFinite ι
   obtain ⟨s, hs, hsx⟩ := ht (fromIdeal R S ⟨x, hx⟩)
-  obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun S).1 hsx
+  obtain ⟨b, hb⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hsx
   have hsmul (c : S) (z : ideal R S) :
       fromIdeal R S ((c ⊗ₜ[R] (1 : S)) • z) = c • fromIdeal R S z := by
     rw [map_smul]
     exact algebraMap_smul (S ⊗[R] S) c _
-  have h : (s ⊗ₜ[R] (1 : S)) * x - ∑ i, (b i ⊗ₜ[R] (1 : S)) * t i ∈ ideal R S ^ 2 := by
+  have h : (s ⊗ₜ[R] (1 : S)) * x - ∑ i ∈ b.support, (b i ⊗ₜ[R] (1 : S)) * t i ∈ ideal R S ^ 2 := by
     have hcot : fromIdeal R S ((s ⊗ₜ[R] (1 : S)) • ⟨x, hx⟩) =
-        fromIdeal R S (∑ i, (b i ⊗ₜ[R] (1 : S)) • t i) := by
-      simp only [map_sum, hsmul, ← hb, Function.comp_apply]
+        fromIdeal R S (∑ i ∈ b.support, (b i ⊗ₜ[R] (1 : S)) • t i) := by
+      simp only [map_sum, hsmul, ← hb, Finsupp.sum, Function.comp_apply]
     -- `fromIdeal` is by definition the projection of the ideal to its cotangent space.
     have h := (Ideal.toCotangent_eq (ideal R S)).1 hcot
     simpa only [Submodule.coe_smul, Submodule.coe_sum, smul_eq_mul] using h
@@ -110,15 +112,16 @@ theorem KaehlerDifferential.map_ideal_eq_span_range {R S : Type*} [CommRing R] [
   exact sum_mem fun i _ ↦ by rw [map_mul]; exact mul_mem_left _ _ (subset_span ⟨i, rfl⟩)
 
 open IsLocalRing Ideal KaehlerDifferential in
-/-- **The local ring at the graph of a point.** Let `K` be the local ring of an `R`-algebra `S` at a
-prime `q`, let `P = K ⊗[R] S`, and let `δ : P → K` be the `K`-point of `P` given by `S → K`. If
-`Ω[S⁄R]` is flat of rank at most `n` at `q`, then the maximal ideal of the local ring `E` of `P` at
-the closed point of `δ` is generated by the maximal ideal of `K` and `n` further elements. -/
+/-- **The local ring at the graph of a point.** Let `S` be essentially of finite type over `R`, with
+`Ω[S⁄R]` flat over `S`. Let `K` be a local `S`-algebra whose maximal ideal lies over the prime `q`
+of `S`, let `P = K ⊗[R] S`, and let `δ : P → K` be the `K`-point of `P` given by `S → K`. If
+`Ω[S⁄R]` has rank at most `n` at `q`, then the maximal ideal of the local ring `E` of `P` at the
+closed point of `δ` is generated by the maximal ideal of `K` and `n` further elements. -/
 theorem KaehlerDifferential.exists_maximalIdeal_eq_sup_span {R S : Type*} [CommRing R]
     [CommRing S] [Algebra R S] [Algebra.EssFiniteType R S] [Module.Flat S Ω[S⁄R]] (q : Ideal S)
     [q.IsPrime] {n : ℕ} (h : Module.rankAtStalk (R := S) Ω[S⁄R] ⟨q, ‹_›⟩ ≤ n)
     {K P : Type*} [CommRing K] [IsLocalRing K] [Algebra R K] [Algebra S K] [IsScalarTower R S K]
-    [IsLocalization.AtPrime K q] [CommRing P] [Algebra K P] [Algebra S P] [Algebra R P]
+    [(maximalIdeal K).LiesOver q] [CommRing P] [Algebra K P] [Algebra S P] [Algebra R P]
     [IsScalarTower R K P] [IsScalarTower R S P] [Algebra.IsPushout R K S P] (δ : P →ₐ[K] K)
     (hδ : ∀ b : S, δ (algebraMap S P b) = algebraMap S K b)
     (E : Type*) [CommRing E] [IsLocalRing E] [Algebra P E] [Algebra K E] [IsScalarTower K P E]
@@ -155,14 +158,15 @@ theorem KaehlerDifferential.exists_maximalIdeal_eq_sup_span {R S : Type*} [CommR
       rw [RingHom.coe_coe, hf, ← hδ] at this
       exact Ideal.Quotient.eq.2 this
     exact Ideal.Quotient.eq.1 congr($this x)
-  obtain ⟨m, hm⟩ := Module.exists_smul_mem_span_range_of_rankAtStalk_le h
+  obtain ⟨m, s, hs, hm⟩ := Module.exists_smul_mem_span_range_of_rankAtStalk_le h
   choose t ht using fun i ↦ fromIdeal_surjective R S (m i)
   obtain rfl : fromIdeal R S ∘ t = m := funext ht
   refine ⟨fun i ↦ f (t i), ?_⟩
   have hu (s : S) (hs : s ∉ q) : IsUnit (f (s ⊗ₜ 1)) := by
-    simpa [f, f₁, f₂] using
-      (IsLocalization.map_units K (⟨s, hs⟩ : q.primeCompl)).map (algebraMap K E)
-  refine .trans ?_ (congrArg _ (map_ideal_eq_span_range (f : S ⊗[R] S →+* E) hJE q hu t hm))
+    have : IsUnit (algebraMap S K s) :=
+      notMem_maximalIdeal.1 fun h ↦ hs ((mem_of_liesOver (maximalIdeal K) q s).2 h)
+    simpa [f, f₁, f₂] using this.map (algebraMap K E)
+  refine .trans ?_ (congrArg _ (map_ideal_eq_span_range (f : S ⊗[R] S →+* E) hJE q hu t fun x ↦ ⟨s, hs, hm x⟩))
   refine le_antisymm ?_ (sup_le (map_le_iff_le_comap.2 fun x hx ↦ ?_) hJE)
   · rw [← IsLocalization.AtPrime.map_eq_maximalIdeal ((maximalIdeal K).comap (δ : P →+* K)) E,
       map_le_iff_le_comap]

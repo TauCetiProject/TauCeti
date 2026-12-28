@@ -74,6 +74,17 @@ lemma coe_appLEFixedPoints (f : X ⟶ S) (hf : ∀ g : G, (σ g).asIso.hom ≫ f
     (appLEFixedPoints f hf hU e a : Γ(X, U)) = f.appLE V U e a :=
   (rfl)
 
+/-- `appLEFixedPoints` followed by the inclusion of the invariant sections is the pullback of
+functions. -/
+@[reassoc]
+lemma ofHom_appLEFixedPoints_comp_algebraMap (f : X ⟶ S) (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f)
+    {U : X.Opens} (hU : U.IsInvariant σ) {V : S.Opens} (e : U ≤ f ⁻¹ᵁ V) :
+    letI := Scheme.sectionsMulSemiringAction σ hU
+    CommRingCat.ofHom (appLEFixedPoints f hf hU e) ≫
+      CommRingCat.ofHom (algebraMap (FixedPoints.subring Γ(X, U) G) Γ(X, U)) = f.appLE V U e := by
+  ext a
+  exact coe_appLEFixedPoints f hf hU e a
+
 variable [Finite G]
 
 /-- The charts of the invariant affine opens lying over affine opens of `S` cover the glued
@@ -103,6 +114,7 @@ lemma exists_mem_opensRange_chartι_le_preimage (f : X ⟶ S)
 
 /-- On the chart of an invariant affine open `U` lying over an affine open `V` of `S`, the morphism
 `X/G ⟶ S` is the spectrum of the pullback of functions `Γ(S, V) → Γ(X, U)ᴳ`. -/
+@[reassoc]
 lemma chartι_desc_of_le (f : X ⟶ S) (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f)
     (U : InvariantAffineOpens σ) {V : S.Opens} (hV : IsAffineOpen V) (e : U.val ≤ f ⁻¹ᵁ V) :
     chartι σ U ≫ desc σ f hf =
@@ -111,9 +123,8 @@ lemma chartι_desc_of_le (f : X ⟶ S) (hf : ∀ g : G, (σ g).asIso.hom ≫ f =
   rw [chartι_desc]
   apply AffineInvariantQuotient.hom_ext_of_finite (A := Γ(X, U.val)) (G := G)
   rw [AffineInvariantQuotient.projection_descOfFinite, AffineInvariantQuotient.projection_def,
-    ← Spec.map_comp_assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec f hV U.property.1 e]
-  -- The inclusion of the invariants after `appLEFixedPoints` is by definition `f.appLE V U e`.
-  rfl
+    ← Spec.map_comp_assoc, ofHom_appLEFixedPoints_comp_algebraMap,
+    IsAffineOpen.SpecMap_appLE_fromSpec f hV U.property.1 e]
 
 section Noetherian
 

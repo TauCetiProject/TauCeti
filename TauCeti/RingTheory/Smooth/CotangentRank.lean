@@ -18,6 +18,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Extension.Presentation.Basic
+import TauCeti.RingTheory.RingHom.Locally
 
 /-!
 # Smoothness from the rank of the differentials
@@ -31,7 +32,7 @@ using the first Fitting ideal of their differentials.
 In the other direction, the differentials of an algebra that is locally standard smooth of relative
 dimension `n`, such as the ring of an affine open in a scheme smooth of relative dimension `n`, have
 rank `n` at every prime
-(`Algebra.rankAtStalk_kaehlerDifferential_of_locally_isStandardSmoothOfRelativeDimension`).
+(`RingHom.Locally.rankAtStalk_kaehlerDifferential_of_isStandardSmoothOfRelativeDimension`).
 This reduces to a standard smooth algebra, since such an algebra is standard smooth on a basic open
 around every prime (`RingHom.Locally.exists_isStandardSmoothOfRelativeDimension_away`).
 
@@ -151,31 +152,9 @@ section Rank
 
 universe u
 
-/-- A ring homomorphism that is locally standard smooth of relative dimension `n` is smooth. -/
-theorem RingHom.Locally.smooth_of_isStandardSmoothOfRelativeDimension {R S : Type u} [CommRing R]
-    [CommRing S] {f : R →+* S} {n : ℕ} (h : f.Locally (IsStandardSmoothOfRelativeDimension n)) :
-    f.Smooth :=
-  smooth_iff_locally_isStandardSmooth.2 (locally_of_locally (fun h ↦ h.isStandardSmooth) h)
-
-/-- If `S` is locally standard smooth of relative dimension `n` over `R`, then around every prime
-`p` of `S` there is a basic open `D(t)` on which it is standard smooth of relative dimension
-`n`. -/
-theorem RingHom.Locally.exists_isStandardSmoothOfRelativeDimension_away {R S : Type u} [CommRing R]
-    [CommRing S] [Algebra R S] {n : ℕ}
-    (h : RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n) (algebraMap R S))
-    (p : Ideal S) [p.IsPrime] :
-    ∃ t ∉ p, Algebra.IsStandardSmoothOfRelativeDimension n R (Localization.Away t) := by
-  obtain ⟨s, hs, H⟩ := h
-  obtain ⟨t, ht, htp⟩ := Set.not_subset.1 fun h : s ⊆ p ↦
-    Ideal.IsPrime.ne_top ‹_› (top_unique (hs ▸ Ideal.span_le.2 h))
-  refine ⟨t, htp, ?_⟩
-  rw [← RingHom.isStandardSmoothOfRelativeDimension_algebraMap,
-    IsScalarTower.algebraMap_eq R S (Localization.Away t)]
-  exact H t ht
-
 /-- If `S` is locally standard smooth of relative dimension `n` over `R`, then `Ω[S⁄R]` has rank
 `n` at every prime. -/
-theorem Algebra.rankAtStalk_kaehlerDifferential_of_locally_isStandardSmoothOfRelativeDimension
+theorem RingHom.Locally.rankAtStalk_kaehlerDifferential_of_isStandardSmoothOfRelativeDimension
     {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ}
     (h : RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n) (algebraMap R S))
     (p : PrimeSpectrum S) : Module.rankAtStalk (R := S) Ω[S⁄R] p = n := by
@@ -191,7 +170,7 @@ theorem Algebra.rankAtStalk_kaehlerDifferential_of_locally_isStandardSmoothOfRel
   have : Nontrivial Sₜ := PrimeSpectrum.nontrivial q
   rw [← Module.rankAtStalk_isBaseChange (IsLocalizedModule.isBaseChange (.powers t) Sₜ
       (KaehlerDifferential.map R R S Sₜ)) q, Module.rankAtStalk_eq_finrank_of_free]
-  simp [Module.finrank,
-    Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential (R := R) (S := Sₜ) n]
+  exact Module.finrank_eq_of_rank_eq
+    (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential (R := R) (S := Sₜ) n)
 
 end Rank
