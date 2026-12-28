@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Convex.PartitionOfUnity
+import TauCeti.Topology.PartitionOfUnity.Approximation
 
 /-!
 # Density of vector-valued trigonometric polynomials

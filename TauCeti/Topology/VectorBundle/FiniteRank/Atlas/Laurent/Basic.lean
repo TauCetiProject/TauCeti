@@ -116,7 +116,7 @@ theorem fiberMap_laurentHom_eq_sum {a : ℤ →₀ (A ⟶ D)} {s : Finset ℤ} (
       smul_zero ((z : ℂ) ^ k)
 
 /-- Composing a Laurent polynomial with a bundle map from `X` composes its coefficients. -/
-theorem laurentHom_comp_pullbackMap (a : ℤ →₀ (A ⟶ D)) (g : D ⟶ C) :
+@[simp] theorem laurentHom_comp_pullbackMap (a : ℤ →₀ (A ⟶ D)) (g : D ⟶ C) :
     laurentHom a ≫ pullbackMap .fst g =
       laurentHom (a.mapRange (· ≫ g) Limits.zero_comp) := by
   induction a using Finsupp.induction_linear with
@@ -127,7 +127,7 @@ theorem laurentHom_comp_pullbackMap (a : ℤ →₀ (A ⟶ D)) (g : D ⟶ C) :
   | single k f => simp
 
 /-- Precomposing a Laurent polynomial with a bundle map from `X` precomposes its coefficients. -/
-theorem pullbackMap_comp_laurentHom (g : C ⟶ A) (a : ℤ →₀ (A ⟶ D)) :
+@[simp] theorem pullbackMap_comp_laurentHom (g : C ⟶ A) (a : ℤ →₀ (A ⟶ D)) :
     pullbackMap .fst g ≫ laurentHom a =
       laurentHom (a.mapRange (g ≫ ·) Limits.comp_zero) := by
   induction a using Finsupp.induction_linear with
@@ -158,7 +158,7 @@ theorem circlePow_smul_laurentHom (n : ℤ) (a : ℤ →₀ (A ⟶ D)) :
   | single k f => simp [circlePow_add, mul_smul]
 
 /-- Pulling a Laurent polynomial back along a map `h : X' → X` pulls back its coefficients. -/
-theorem pullbackMap_laurentHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
+@[simp] theorem pullbackMap_laurentHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
     (a : ℤ →₀ (A ⟶ D)) :
     pullbackMap (h.prodMap (.id Circle)) (laurentHom a) =
       laurentHom (a.mapRange (pullbackMap h) (pullbackMap_zero h)) := by

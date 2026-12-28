@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Topology.MetricSpace.PartitionOfUnity
+import TauCeti.Topology.PartitionOfUnity.Approximation
 
 /-!
 # Uniform approximation by finite partitions of unity
@@ -28,25 +28,12 @@ partition functions, and `PartitionOfUnity.norm_sum_smul_le_one` bounds the unif
 combinations with coefficients of norm at most one.
 
 On a compact metrizable space, `ContinuousMap.exists_tendsto_sum_smul_eval` gives one sequence of
-finite partitions along which every continuous map is the uniform limit of these combinations. On a
-compact pseudometric space, `PartitionOfUnity.exists_forall_dist_lt` gives finite partitions with
-arbitrarily small supports.
+finite partitions along which every continuous map is the uniform limit of these combinations.
 -/
 
 public section
 
 open Set Metric Filter Topology
-
-/-- For every `δ > 0`, a compact pseudometric space has a partition of unity indexed by a finite set
-of points, such that the function of the index `i` vanishes at distance at least `δ` from `i`. -/
-theorem PartitionOfUnity.exists_forall_dist_lt {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ (s : Finset X) (ρ : PartitionOfUnity s X), ∀ i x, ρ i x ≠ 0 → dist (i : X) x < δ := by
-  obtain ⟨s, -, hs⟩ := (isCompact_univ (X := X)).elim_nhds_subcover (ball · δ)
-    fun x _ ↦ ball_mem_nhds x hδ
-  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
-    (fun i : s ↦ ball (i : X) δ) (fun _ ↦ isOpen_ball) (by simpa only [iUnion_subtype] using hs)
-  exact ⟨s, ρ, fun i x hx ↦ (dist_comm _ _).trans_lt (hρ i (subset_closure hx))⟩
 
 namespace ContinuousMap
 
