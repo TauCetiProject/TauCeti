@@ -146,7 +146,6 @@ theorem span_range_col_approximationMatrix :
 /-- **Membership in the approximation lattice.** When the weights are nonzero, `v` lies in the
 lattice exactly when `Wᵢ` divides `vᵢ` for every `i < n` and `φₙ` divides
 `vₙ - ∑ i < n, (vᵢ / Wᵢ) φᵢ`. -/
-@[simp]
 theorem mem_approximationLattice_iff_dvd (hW : ∀ i, W i ≠ 0) {v : Fin (n + 1) → ℤ} :
     v ∈ approximationLattice W φ ↔ (∀ i : Fin n, W i ∣ v i.castSucc) ∧
       φ (Fin.last n) ∣ v (Fin.last n) - ∑ i : Fin n, v i.castSucc / W i * φ i.castSucc := by

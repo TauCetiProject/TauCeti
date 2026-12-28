@@ -46,10 +46,10 @@ example : (approximationMatrix (fun _ : Fin 1 ↦ 1) ![3, 7]).det = 7 := by
   simp
 
 example : ![1, 3] ∈ approximationLattice (fun _ : Fin 1 ↦ 1) ![3, 7] := by
-  simp
+  simp [mem_approximationLattice_iff_dvd]
 
 example : ![0, 1] ∉ approximationLattice (fun _ : Fin 1 ↦ 1) ![3, 7] := by
-  simp
+  simp [mem_approximationLattice_iff_dvd]
 
 /-- If the last coefficient vanishes, the matrix of the lattice is singular. -/
 example (W : Fin 1 → ℤ) (a : ℤ) : (approximationMatrix W ![a, 0]).det = 0 := by
@@ -116,7 +116,7 @@ theorem scaledRound_logThreeEnclosure : logThreeEnclosure.scaledRound (10 ^ 8) =
 /-- The vector `(-1054, 4513)` lies in the approximation lattice of `(log 2, log 3)` for the scale
 `10 ^ 8`. -/
 example : ![-1054, 4513] ∈ approximationLattice (fun _ : Fin 1 ↦ 1) ![69314718, 109861229] := by
-  simp
+  simp [mem_approximationLattice_iff_dvd]
 
 /-- Every nonzero vector of the approximation lattice of `(log 2, log 3)` for the scale `10 ^ 8` has
 squared length at least `21478085`, the squared length of `(-1054, 4513)`. -/
