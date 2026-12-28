@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Irreducible.Ljunggren.Basic
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.Polynomial.Primitive
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -101,6 +102,19 @@ theorem IsLjunggrenExceptional.pow_eq_and_pow_eq (hm : 0 < m)
     rcases Int.units_eq_one_or ε with rfl | rfl <;> rcases Int.units_eq_one_or ε' with rfl | rfl <;>
     simp_all
 
+private theorem IsLjunggrenExceptional.reduced_signs (R : Type*) [Ring R] (hm : 0 < m)
+    (h : IsLjunggrenExceptional n m ε ε') :
+    let c : ℤˣ := ε ^ (m / n.gcd m) * ε' ^ (n / n.gcd m)
+    ¬ 3 ∣ n / n.gcd m ∧
+      ((c : ℤ) : R) ^ (n / n.gcd m) = (ε' : ℤ) ∧
+      ((c : ℤ) : R) ^ (m / n.gcd m) = ((ε : ℤ) : R) * (ε' : ℤ) := by
+  obtain ⟨hcn, hcm⟩ := h.pow_eq_and_pow_eq hm
+  refine ⟨fun h3 ↦ ?_, ?_, ?_⟩
+  · exact Nat.not_coprime_of_dvd_of_dvd (by decide : 1 < 3) h3
+      ((Nat.dvd_add_right h3).1 (isLjunggrenExceptional_iff.1 h).1)
+      (Nat.coprime_div_gcd_div_gcd (Nat.gcd_pos_of_pos_right n hm))
+  · rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, hcn]
+  · rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, hcm, Units.val_mul, Int.cast_mul]
 /-- In any ring, a root `z` of `X^(2d) + c X^d + 1`, `c = ε^(m₁) ε'^(n₁)`, is a root of the
 exceptional trinomial `Xⁿ + ε Xᵐ + ε'` for `0 < m`. -/
 theorem IsLjunggrenExceptional.aeval_eq_zero {R : Type*} [Ring R] (hm : 0 < m)
@@ -116,41 +130,31 @@ theorem IsLjunggrenExceptional.aeval_eq_zero {R : Type*} [Ring R] (hm : 0 < m)
   replace hz : (x ^ n.gcd m) ^ 2 + (((ε ^ (m / n.gcd m) * ε' ^ (n / n.gcd m) : ℤˣ) : ℤ) : S) *
       x ^ n.gcd m + 1 = 0 := Subtype.ext (by simpa [x] using hz)
   open scoped IsMulCommutative in
-  obtain ⟨hcn, hcm⟩ := h.pow_eq_and_pow_eq hm
-  have hd := Nat.gcd_pos_of_pos_right n hm
-  have hc := Nat.coprime_div_gcd_div_gcd hd
-  have h3 := ((isLjunggrenExceptional_iff_three_dvd_and_pow_eq hd).1 h).1
+  obtain ⟨ha, hcn, hcm⟩ := h.reduced_signs S hm
+  have h3 := (isLjunggrenExceptional_iff.1 h).1
   simp only [map_add, map_mul, map_pow, aeval_X, eq_intCast, map_intCast]
   have hna := (Nat.mul_div_cancel' (Nat.gcd_dvd_left n m)).symm
   have hmb := (Nat.mul_div_cancel' (Nat.gcd_dvd_right n m)).symm
-  generalize n.gcd m = d at hna hmb hz hcn hcm hc h3
+  generalize n.gcd m = d at hna hmb hz hcn hcm ha h3
   rw [hna, hmb, pow_mul, pow_mul]
   generalize x ^ d = ρ at hz ⊢
-  generalize n / d = a, m / d = b at hcn hcm h3 hc hz ⊢
+  generalize n / d = a, m / d = b at hcn hcm h3 ha hz ⊢
   generalize ε ^ b * ε' ^ a = c at hcn hcm hz
   obtain ⟨t, ht⟩ := h3
   have hc2 := Int.cast_units_sq (R := S) c
   have he := Int.cast_units_sq (R := S) ε
   have he' := Int.cast_units_sq (R := S) ε'
-  have hcn' : ((ε' : ℤ) : S) = ((c : ℤ) : S) ^ a := by
-    rw [← hcn, Units.val_pow_eq_pow_val, Int.cast_pow]
-  have hcm' : ((ε : ℤ) : S) * ((ε' : ℤ) : S) = ((c : ℤ) : S) ^ b := by
-    rw [← Int.cast_mul, ← Units.val_mul, ← hcm, Units.val_pow_eq_pow_val, Int.cast_pow]
   have hρ3 := pow_three_eq_of_sq_add_mul_add_one_eq_zero hz hc2
   -- `ρ^a ρ^b = c^t = c^(3t) = c^(a+b) = ε`
   have hAB : ρ ^ a * ρ ^ b = (ε : ℤ) := by
     have h3t : ((c : ℤ) : S) ^ t = ((c : ℤ) : S) ^ (a + b) := by
       have hsq : (((c : ℤ) : S) ^ t) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hc2, one_pow]
       rw [ht, pow_mul', pow_succ, hsq, one_mul]
-    rw [← pow_add, ht, pow_mul, hρ3, h3t, pow_add, ← hcn', ← hcm']
+    rw [← pow_add, ht, pow_mul, hρ3, h3t, pow_add, hcn, hcm]
     linear_combination ((ε : ℤ) : S) * he'
   -- `A = ρ^a` is a root of `T² + ε' T + 1`
   have hA : (ρ ^ a) ^ 2 + ((ε' : ℤ) : S) * ρ ^ a + 1 = 0 := by
-    rw [hcn', pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hρ3 hc2 (a := a) ?_]
-    · exact hz
-    intro h3a
-    exact Nat.not_coprime_of_dvd_of_dvd (by decide : 1 < 3) h3a
-      ((Nat.dvd_add_right h3a).1 ⟨t, ht⟩) hc
+    rwa [← hcn, pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hρ3 hc2 ha]
   -- `A (A + ε ρ^b + ε') = A² + ε' A + 1 = 0`, and `A⁶ = 1`
   have hA6 : (ρ ^ a) ^ 6 = 1 := by
     rw [← pow_mul, show a * 6 = 3 * (2 * a) by ring, pow_mul, hρ3, pow_mul, hc2, one_pow]
@@ -185,14 +189,10 @@ theorem sq_add_mul_add_one_eq_zero_of_aeval_eq_zero_of_aeval_mirror_eq_zero
     (z ^ n.gcd m) ^ 2 + (((ε ^ (m / n.gcd m) * ε' ^ (n / n.gcd m) : ℤˣ) : ℤ) : R) *
       z ^ n.gcd m + 1 = 0 := by
   have hm := h.pos hmn
-  obtain ⟨hcn, hcm⟩ := h.pow_eq_and_pow_eq hm
+  obtain ⟨ha, hcn, hcm⟩ := h.reduced_signs R hm
   obtain ⟨-, hquad⟩ := mul_eq_and_quadratic_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
   obtain ⟨hn3, hm3⟩ := cube_eq_and_cube_eq_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
   have hc := Nat.coprime_div_gcd_div_gcd (Nat.gcd_pos_of_pos_right n hm)
-  have ha : ¬ 3 ∣ n / n.gcd m := by
-    intro h3
-    exact Nat.not_coprime_of_dvd_of_dvd (by decide : 1 < 3) h3
-      ((Nat.dvd_add_right h3).1 (isLjunggrenExceptional_iff.1 h).1) hc
   have hna := (Nat.mul_div_cancel' (Nat.gcd_dvd_left n m)).symm
   have hmb := (Nat.mul_div_cancel' (Nat.gcd_dvd_right n m)).symm
   generalize n.gcd m = d at ha hna hmb hcn hcm hc ⊢
@@ -204,24 +204,17 @@ theorem sq_add_mul_add_one_eq_zero_of_aeval_eq_zero_of_aeval_mirror_eq_zero
   have hc2 := Int.cast_units_sq (R := R) c
   have he := Int.cast_units_sq (R := R) ε
   have he' := Int.cast_units_sq (R := R) ε'
-  have hcast (u : ℤˣ) (k : ℕ) : (((u ^ k : ℤˣ) : ℤ) : R) = ((u : ℤ) : R) ^ k := by
-    simp only [Units.val_pow_eq_pow_val, Int.cast_pow]
-  have hcn' := hcast c a
-  have hcm' := hcast c b
-  rw [hcn] at hcn'
-  rw [hcm] at hcm'
-  rw [Units.val_mul, Int.cast_mul] at hm3 hcm'
-  symm at hcn' hcm'
+  rw [Units.val_mul, Int.cast_mul] at hm3
   -- `y = w³ c` satisfies `y^a = y^b = 1`, so `y = 1` and `w³ = c`
   have hya : (w ^ 3 * (c : ℤ)) ^ a = 1 := by
-    rw [mul_pow, ← pow_mul, mul_comm 3, pow_mul, hn3, hcn', ← sq, he']
+    rw [mul_pow, ← pow_mul, mul_comm 3, pow_mul, hn3, hcn, ← sq, he']
   have hyb : (w ^ 3 * (c : ℤ)) ^ b = 1 := by
-    rw [mul_pow, ← pow_mul, mul_comm 3, pow_mul, hm3, hcm']
+    rw [mul_pow, ← pow_mul, mul_comm 3, pow_mul, hm3, hcm]
     linear_combination ((ε' : ℤ) : R) ^ 2 * he + he'
   have hy := pow_gcd_eq_one.2 ⟨hya, hyb⟩
   rw [Nat.Coprime.gcd_eq_one hc, pow_one] at hy
   have hw3 : w ^ 3 = (c : ℤ) := by linear_combination ((c : ℤ) : R) * hy - w ^ 3 * hc2
-  rwa [← hcn', pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hw3 hc2 ha] at hquad
+  rwa [← hcn, pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hw3 hc2 ha] at hquad
 
 /-- For `0 < m < n`, a common root of `Xⁿ + ε Xᵐ + ε'` and its mirror in a characteristic-zero
 commutative ring is a simple root of the trinomial. -/
@@ -233,9 +226,7 @@ theorem not_sq_dvd_of_aeval_eq_zero_of_aeval_mirror_eq_zero [CharZero R]
   intro hdvd
   obtain ⟨hprod, -⟩ := mul_eq_and_quadratic_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
   obtain ⟨-, hm3⟩ := cube_eq_and_cube_eq_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
-  have hmon : (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).Monic := by
-    rw [X_pow_add_C_mul_X_pow_add_C_eq_trinomial]
-    exact trinomial_monic hm hmn
+  have hmon := monic_X_pow_add_C_mul_X_pow_add_C hmn (ε : ℤ) (ε' : ℤ)
   have hf0 := (hmon.map (algebraMap ℤ R)).ne_zero
   -- the derivative vanishes at `z`: `n z^(n-1) + ε m z^(m-1) = 0`
   obtain ⟨-, hder⟩ := (one_lt_rootMultiplicity_iff_isRoot hf0).1
@@ -274,10 +265,9 @@ theorem IsLjunggrenExceptional.isRelPrime_mirror (hmn : m < n)
   have hd := Nat.gcd_pos_of_pos_right n hm
   have hgmon : g.Monic := by
     refine Monic.of_mul_monic_left (p := q) ?_ (hfg ▸ ?_)
-    · rw [hq, ← C_1, X_pow_add_C_mul_X_pow_add_C_eq_trinomial]
-      exact trinomial_monic hd (by omega)
-    · rw [hf, X_pow_add_C_mul_X_pow_add_C_eq_trinomial]
-      exact trinomial_monic hm hmn
+    · rw [hq, ← C_1]
+      exact monic_X_pow_add_C_mul_X_pow_add_C (by omega) _ _
+    · exact monic_X_pow_add_C_mul_X_pow_add_C hmn _ _
   refine hgmon.isPrimitive.isRelPrime_of_isCoprime_map (algebraMap ℤ ℂ)
     (by simp [hgmon.leadingCoeff])
     ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun z ↦ ?_)
@@ -309,24 +299,21 @@ theorem IsLjunggrenExceptional.exists_eq_mul (hmn : m < n) (hn : n ≠ 2 * m)
   obtain ⟨g, hfg⟩ := h.dvd hm
   refine ⟨g, ?_, hfg⟩
   have hd := Nat.gcd_pos_of_pos_right n hm
-  set f : ℤ[X] := X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) with hf
+  set f : ℤ[X] := X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ)
   set q : ℤ[X] := X ^ (2 * n.gcd m) + C (((ε ^ (m / n.gcd m) * ε' ^ (n / n.gcd m) : ℤˣ) : ℤ)) *
     X ^ n.gcd m + 1 with hq
   have hft : f.IsUnitTrinomial := ⟨0, m, n, hm, hmn, ε', ε, 1,
     X_pow_add_C_mul_X_pow_add_C_eq_trinomial n m (ε : ℤ) (ε' : ℤ)⟩
-  have hfmon : f.Monic := by
-    rw [hf, X_pow_add_C_mul_X_pow_add_C_eq_trinomial]
-    exact trinomial_monic hm hmn
-  have hq' : q = trinomial 0 (n.gcd m) (2 * n.gcd m) 1
-      (((ε ^ (m / n.gcd m) * ε' ^ (n / n.gcd m) : ℤˣ) : ℤ)) 1 := by
-    rw [hq, ← C_1, X_pow_add_C_mul_X_pow_add_C_eq_trinomial]
-  have hqmon : q.Monic := hq' ▸ trinomial_monic hd (by omega)
+  have hfmon : f.Monic := monic_X_pow_add_C_mul_X_pow_add_C hmn _ _
+  have hqmon : q.Monic := by
+    rw [hq, ← C_1]
+    exact monic_X_pow_add_C_mul_X_pow_add_C (by omega) _ _
   have hqmir : q.mirror = q := mirror_X_pow_two_mul_add_C_mul_X_pow_add_one _ _
   have hgmon : g.Monic := hqmon.of_mul_monic_left (hfg ▸ hfmon)
   -- `deg g = n - 2d > 0`, since `d ≤ m`, `d ≤ n - m` and `n ≠ 2m`
-  have hdeg : f.natDegree = n := by
-    rw [hf, X_pow_add_C_mul_X_pow_add_C_eq_trinomial, trinomial_natDegree hm hmn one_ne_zero]
-  rw [hfg, hqmon.natDegree_mul hgmon, hq', trinomial_natDegree hd (by omega) one_ne_zero] at hdeg
+  have hdeg : f.natDegree = n := natDegree_X_pow_add_C_mul_X_pow_add_C hmn _ _
+  rw [hfg, hqmon.natDegree_mul hgmon, hq, ← C_1,
+    natDegree_X_pow_add_C_mul_X_pow_add_C (by omega)] at hdeg
   have hdm : n.gcd m ≤ m := Nat.le_of_dvd hm (Nat.gcd_dvd_right n m)
   have hdnm : n.gcd m ≤ n - m := Nat.le_of_dvd (by omega)
     (Nat.dvd_sub (Nat.gcd_dvd_left n m) (Nat.gcd_dvd_right n m))
@@ -347,8 +334,7 @@ theorem irreducible_X_pow_add_C_mul_X_pow_add_C_iff (hm : 0 < m) (hmn : m < n)
   have hu := (hirr.isUnit_or_isUnit hfg).resolve_right hg.not_isUnit
   have hd := Nat.gcd_pos_of_pos_right n hm
   have hdeg := natDegree_eq_zero_of_isUnit hu
-  rw [← C_1, X_pow_add_C_mul_X_pow_add_C_eq_trinomial,
-    trinomial_natDegree hd (by omega) one_ne_zero] at hdeg
+  rw [← C_1, natDegree_X_pow_add_C_mul_X_pow_add_C (by omega)] at hdeg
   omega
 
 /-- `Xⁿ + X + 1` is irreducible in `ℤ[X]` exactly when `n = 2` or `n ≢ 2 (mod 3)`. For

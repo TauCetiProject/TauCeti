@@ -202,12 +202,15 @@ theorem pow_three_eq_one_of_sq_add_add_one_eq_zero {R : Type*} [Semiring R] {x :
 /-- A root of `T² + c T + 1` with `c² = 1` has cube `c`. -/
 theorem pow_three_eq_of_sq_add_mul_add_one_eq_zero {R : Type*} [Semiring R] {ρ c : R}
     (hz : ρ ^ 2 + c * ρ + 1 = 0) (hc2 : c ^ 2 = 1) : ρ ^ 3 = c := by
+  have hl : c * ρ ^ 2 + ρ + c = 0 := by
+    simpa only [mul_add, ← mul_assoc c c, ← sq c, hc2, one_mul, mul_one, mul_zero] using
+      congrArg (c * ·) hz
+  have hr : ρ ^ 3 + (c * ρ ^ 2 + ρ) = 0 := by
+    simpa only [add_mul, mul_assoc c ρ, ← sq ρ, pow_succ ρ 2, one_mul, zero_mul, add_assoc]
+      using congrArg (· * ρ) hz
   calc
-    ρ ^ 3 = ρ ^ 3 + c * (ρ ^ 2 + c * ρ + 1) := by rw [hz, mul_zero, add_zero]
-    _ = (ρ ^ 2 + c * ρ + 1) * ρ + c := by
-      rw [mul_add, mul_add, ← mul_assoc c c, ← sq c, hc2, add_mul, add_mul,
-        mul_assoc c ρ, ← sq ρ, pow_succ ρ 2, one_mul, mul_one, ← add_assoc, ← add_assoc]
-    _ = c := by rw [hz, zero_mul, zero_add]
+    ρ ^ 3 = ρ ^ 3 + (c * ρ ^ 2 + ρ + c) := by rw [hl, add_zero]
+    _ = c := by rw [← add_assoc, hr, zero_add]
 
 /-- If `ρ³ = c` and `c² = 1`, raising both `ρ` and `c` to a power prime to three
 preserves `ρ² + cρ`. -/
@@ -219,7 +222,7 @@ theorem pow_sq_add_pow_mul_pow_eq_of_pow_three_eq {R : Type*} [Semiring R] {ρ c
     pow_eq_pow_mod (a * 2) h6, pow_eq_pow_mod (3 * a + a) h6,
     Nat.mul_mod, Nat.add_mod, Nat.mul_mod 3 a]
   rcases (by omega : a % 6 = 1 ∨ a % 6 = 2 ∨ a % 6 = 4 ∨ a % 6 = 5) with h | h | h | h <;>
-    rw [h] <;> exact add_comm (ρ ^ 4) (ρ ^ 2)
+    norm_num [h, add_comm]
 
 /-- In a semiring with right cancellation away from zero, a cube root of unity `x ≠ 1` is a root
 of `T² + T + 1`. -/
