@@ -214,10 +214,8 @@ theorem smithNetwork_cond_segmentEquiv (k l : Fin 6) :
 private def wireIso : wireGraph ≃g tiling.smithNetwork.graph where
   toEquiv := segmentEquiv
   map_rel_iff' {k l} := by
-    rw [graph_adj, smithNetwork_cond, smithCond_segmentEquiv, segmentEquiv.injective.ne_iff]
-    split_ifs with h
-    · simp [h, h.ne]
-    · simp [h]
+    rw [graph_adj, smithNetwork_cond, smithCond_segmentEquiv, segmentEquiv.injective.ne_iff,
+      ← wireGraph.unitNetwork_cond, ← graph_adj, graph_unitNetwork]
 
 /-- The top edge of the rectangle carries the tile of side `10`. -/
 private theorem segmentEquiv_five : segmentEquiv 5 = tiling.topOf 6 := (topOf_eq 6).symm
@@ -314,19 +312,10 @@ upward one `-1`. The total is twice the side of the square. -/
 theorem sum_pathCrossing_smithNetwork (i : Fin 9) :
     ((∑ T ∈ tiling.smithNetwork.graph.spanningTrees, pathCrossing T (segmentEquiv 5)
       (segmentEquiv 0) (tiling.topOf i) (tiling.bottomOf i) : ℤ) : ℝ) = 2 * tiling.a i := by
-  have h := tiling.smithNetwork.sum_prod_edgeCond_mul_pathCrossing (segmentEquiv 5)
-    (segmentEquiv 0) (tiling.topOf i) (tiling.bottomOf i)
-  have hone {F : Finset (Sym2 tiling.SmithVertex)}
-      (hF : F ∈ tiling.smithNetwork.graph.rootedForests {segmentEquiv 5, segmentEquiv 0}) :=
-    prod_edgeCond_eq_one (mem_rootedForests.1 hF).1
-  have hcond : tiling.smithNetwork.cond (tiling.topOf i) (tiling.bottomOf i) = 1 := by
-    rw [← edgeCond_mk, ← prod_singleton tiling.smithNetwork.edgeCond, prod_edgeCond_eq_one]
-    simp
-  rw [sum_congr rfl fun T hT => by rw [prod_edgeCond_eq_one (mem_spanningTrees.1 hT).1, one_mul],
-    sum_congr rfl fun F hF => hone (mem_filter.1 hF).1,
-    sum_congr rfl fun F hF => hone (mem_filter.1 hF).1, sum_const, sum_const, nsmul_one, nsmul_one,
-    card_filter_rootedForests_smithNetwork, card_filter_rootedForests_smithNetwork, hcond,
-    level_topOf, level_bottomOf, tiling_b] at h
+  have h := sum_prod_mul_pathCrossing (fun _ => (1 : ℝ))
+    (tiling.smithNetwork_adj_topOf_bottomOf i) (segmentEquiv 5) (segmentEquiv 0)
+  simp only [prod_const_one, one_mul, sum_const, nsmul_one,
+    card_filter_rootedForests_smithNetwork, level_topOf, level_bottomOf, tiling_b] at h
   push_cast
   rw [h]
   ring
