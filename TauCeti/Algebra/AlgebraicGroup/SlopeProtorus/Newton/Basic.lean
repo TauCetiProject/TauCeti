@@ -266,10 +266,8 @@ theorem mul_mapValue_newtonHom_apply {B : Type*} [CommSemiring B] [Algebra L B]
       x = γ.ofConv x * u (MonoidAlgebra.single (ofAdd q) 1) := by
   have hw := DiagonalizableGroup.mem_weightSpace.1
     (slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hx)
-  have hν : (newtonHom hπ hσπ h).toCoalgHom.toLinearMap =
-      (newtonHom hπ hσπ h : L ⊗[E] H →ₐ[L] CoordinateRing L).toLinearMap :=
-    LinearMap.ext (BialgHom.toCoalgHom_apply _)
-  rw [Comodule.baseChange_self, Comodule.instSelf_coact, hν, ← LinearMap.lTensor_def] at hw
+  rw [Comodule.baseChange_self, Comodule.instSelf_coact,
+    BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, ← LinearMap.lTensor_def] at hw
   rw [AlgHom.mapValue_apply, ofConv_toConv, ← toConv_ofConv γ, AlgHom.convMul_toConv_comp_apply, hw,
     Algebra.TensorProduct.lift_tmul, ofConv_toConv]
 

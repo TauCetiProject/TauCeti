@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The semilinear action of a point on functions
@@ -46,19 +47,6 @@ theorem semilinearEndOfPoint_regular_apply (σ : A →ₐ[R] A) (b : WithConv (H
       (AlgHom.baseChangePointsMulEquiv (K := A) b) (σ.toLinearMap.rTensor H x) := by
   rw [semilinearEndOfPoint_apply, HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv]
 
-/-- `BialgHom.baseChange_semilinearEndOfPoint_regular` with the scalar extension of the morphism as
-a homomorphism of algebras. -/
-private theorem map_semilinearEndOfPoint_regular {R H K A : Type*} [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [Semiring K] [Bialgebra R K] [CommSemiring A] [Algebra R A] (f : H →ₐc[R] K)
-    (σ : A →ₐ[R] A) (b : WithConv (K →ₐ[R] A)) (x : A ⊗[R] H) :
-    _root_.Algebra.TensorProduct.map (AlgHom.id A A) f.toAlgHom
-        (semilinearEndOfPoint H σ (BialgHom.mapDomain f b) x) =
-      semilinearEndOfPoint K σ b
-        (_root_.Algebra.TensorProduct.map (AlgHom.id A A) f.toAlgHom x) := by
-  have h : f.toLinearMap = f.toAlgHom.toLinearMap := LinearMap.ext (BialgHom.toCoalgHom_apply f)
-  simpa only [h, AlgHom.coe_tensorProduct_map_id] using
-    f.baseChange_semilinearEndOfPoint_regular σ b x
-
 /-- **The semilinear action on functions on a product.** Let `p` be a point of `G × G'`. The
 multiplication `f ⊗ f' ↦ ((x, y) ↦ f(x) f'(y))` intertwines the tensor product of the semilinear
 actions of the two components of `p` with the action of `p`. -/
@@ -77,7 +65,9 @@ theorem baseChangeTensorAlgEquiv_symm_map_semilinearEndOfPoint {R H H' A : Type*
     simp only [TensorProduct.map_tmul,
       Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul,
       ← Bialgebra.TensorProduct.includeLeft_toAlgHom,
-      ← Bialgebra.TensorProduct.includeRight_toAlgHom, map_semilinearEndOfPoint_regular,
+      ← Bialgebra.TensorProduct.includeRight_toAlgHom, AlgHom.coe_tensorProduct_map_id,
+      ← BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+      BialgHom.baseChange_semilinearEndOfPoint_regular,
       isRightComoduleAlgebra_regular.semilinearEndOfPoint_mul]
 
 end TauCeti.Comodule

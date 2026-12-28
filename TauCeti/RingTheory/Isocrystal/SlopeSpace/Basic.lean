@@ -239,22 +239,19 @@ theorem slopeSpace_tensorProductMap (hσπ : σ π = π) (hπ : π ≠ 0)
   · -- Expand `z` in a basis `e` of `W` with `Ψ ^ (r i) (e i) = π ^ (c i) • e i`.
     let := Module.addCommMonoidToAddCommGroup L (M := W)
     rw [iSup_slopeSpace] at hΨ
-    obtain ⟨t, hts, hspan, hli⟩ :=
-      exists_linearIndependent L {y | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Ψ^[r] y = π ^ c • y}
-    let e : Basis t L W := .mk hli (by rw [Subtype.range_coe, hspan, hΨ])
-    choose r c hr hrc using fun i : t ↦ hts i.property
+    obtain ⟨e, he⟩ := (Module.Free.chooseBasis L W).exists_forall_mem_of_span_eq_top hΨ
+    choose r c hr hrc using he
     obtain ⟨s, rfl⟩ := (TensorProduct.equivFinsuppOfBasisRight (M := V) e).symm.surjective z
     rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hz ⊢
     -- `N = n * m` is a common period of `z` and of the `e i` that occur in it.
     let m := ∏ i ∈ s.support, r i
     have hN : 0 < n * m := Nat.mul_pos hn (Finset.prod_pos fun i _ ↦ hr i)
-    have he (i : t) (hi : i ∈ s.support) : ∃ b : ℤ, Ψ^[n * m] (e i) = π ^ b • e i := by
+    have he (i) (hi : i ∈ s.support) : ∃ b : ℤ, Ψ^[n * m] (e i) = π ^ b • e i := by
       obtain ⟨l, hl⟩ := (Finset.dvd_prod_of_mem r hi).mul_left n
-      exact ⟨c i * l, hl ▸ iterate_mul_apply_eq_zpow_smul hσπ
-        (by simpa only [e, Basis.mk_apply] using hrc i) l⟩
+      exact ⟨c i * l, hl ▸ iterate_mul_apply_eq_zpow_smul hσπ (hrc i) l⟩
     choose! b he using he
     -- Comparing coefficients, each coefficient of `z` has a slope.
-    have hs (i : t) : Φ^[n * m] (s i) = π ^ (a * m - b i) • s i := by
+    have hs (i) : Φ^[n * m] (s i) = π ^ (a * m - b i) • s i := by
       rw [zpow_sub₀ hπ, div_eq_inv_mul, mul_smul,
         ← TensorProduct.smul_iterate_apply_of_iterate_map_sum he
           (iterate_mul_apply_eq_zpow_smul hσπ hz m) i, inv_smul_smul₀ (zpow_ne_zero _ hπ)]

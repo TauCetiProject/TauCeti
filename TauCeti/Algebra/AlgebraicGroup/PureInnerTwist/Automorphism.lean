@@ -87,11 +87,8 @@ action `σ ⋆ g = z(σ) σ(g) z(σ)⁻¹` on `G(L)`. -/
 -- Leave this expansion out of simp, since it introduces two extra cocycle factors.
 theorem mapOver_iso_inv_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k P.form L) :
     mapOver P.iso.inv (σ • x) =
-      P.cocycle σ * σ • mapOver P.iso.inv x * (P.cocycle σ)⁻¹ := by
-  have h : P.pointsEquiv.symm (σ • x) = σ • P.pointsEquiv.symm x := by
-    rw [MulEquiv.symm_apply_eq, pointsEquiv_smul, MulEquiv.apply_symm_apply]
-  simpa only [NonabelianH1.Twist.toOriginal_smul, toOriginal_pointsEquiv_symm] using
-    congrArg NonabelianH1.Twist.toOriginal h
+      P.cocycle σ * σ • mapOver P.iso.inv x * (P.cocycle σ)⁻¹ :=
+  mapOver_inv_smul (P.scalarConj_iso σ) x
 
 /-- The points `g` of the automorphisms `(f, g)` of `(G', ψ, z)` are those fixed by the twisted
 Galois action, that is, those for which `ψ(g)` is fixed by the Galois group. -/

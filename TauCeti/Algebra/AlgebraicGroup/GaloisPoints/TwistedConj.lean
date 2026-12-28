@@ -112,10 +112,6 @@ theorem innerTwistEquiv_symm_mk (d : WithConv (H →ₐ[k] L)) :
   rw [innerTwistEquiv, Equiv.symm_trans_apply, MonoidHom.TwistedConjClasses.mulRightEquiv_symm_mk,
     MonoidHom.TwistedConjClasses.congr_symm_mk, pointsEquiv_symm_apply]
 
-/-- The bijection sends the class of `1` to the class of `b`. -/
-theorem innerTwistEquiv_mk_one : innerTwistEquiv e b h (.mk _ 1) = .mk _ b := by
-  simp only [innerTwistEquiv_mk, map_one, one_mul]
-
 /-- **Independence of the representative.** Replacing `ψ` by `ψ ∘ Ad(g)` replaces `b` by
 `g⁻¹ b σ(g)` (`TauCeti.GaloisPoints.scalarConj_trans_conjIso`) and does not change the bijection. -/
 theorem innerTwistEquiv_trans_conjIso (g : WithConv (H →ₐ[k] L)) :
