@@ -76,6 +76,8 @@ theorem yonedaMonObj_map_hom_apply (M : C) [MonObj M] {X Y : Cᵒᵖ} (φ : X �
   rfl
 
 /-- The unit-valued point from a monoid object to a monoid object is a monoid homomorphism. -/
+@[to_additive /-- The zero-valued point from an additive monoid object to an additive monoid object is
+an additive monoid homomorphism. -/]
 instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y) := by
   rw [Hom.one_def]
   infer_instance
@@ -97,19 +99,26 @@ theorem isMonHom_iff_forall_one_comp_mul_comp {M N : C} [MonObj M] [MonObj N] (f
       (h (M ⊗ M)).2 (fst M M) (snd M M)
 
 /-- The product of two homomorphisms into a commutative monoid object is a homomorphism. -/
+@[to_additive /-- The sum of two homomorphisms into a commutative additive monoid object is a
+homomorphism. -/]
 instance isMonHom_mul [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCommMonObj N]
-    (f g : M ⟶ N) [IsMonHom f] [IsMonHom g] : IsMonHom (f * g) :=
-  (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [MonObj.comp_mul], fun x y ↦ by
-    simp only [MonObj.comp_mul, MonObj.mul_comp, _root_.mul_mul_mul_comm]⟩
+    (f g : M ⟶ N) [IsMonHom f] [IsMonHom g] : IsMonHom (f * g) := by
+  rw [Hom.mul_def]
+  infer_instance
 
 /-- A power of a homomorphism into a commutative monoid object is a homomorphism. -/
+@[to_additive /-- A natural multiple of a homomorphism into a commutative additive monoid object is
+a homomorphism. -/]
 instance isMonHom_pow [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCommMonObj N]
-    (f : M ⟶ N) [IsMonHom f] (n : ℕ) : IsMonHom (f ^ n) :=
-  (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [MonObj.comp_pow], fun x y ↦ by
-    simp only [MonObj.comp_pow, MonObj.mul_comp, mul_pow]⟩
+    (f : M ⟶ N) [IsMonHom f] (n : ℕ) : IsMonHom (f ^ n) := by
+  induction n with
+  | zero => rw [pow_zero]; infer_instance
+  | succ n ih => rw [pow_succ]; infer_instance
 
 /-- A morphism whose composite with a monomorphic homomorphism is a homomorphism is itself a
 homomorphism. -/
+@[to_additive /-- A morphism whose composite with a monomorphic homomorphism of additive monoid
+objects is a homomorphism is itself a homomorphism. -/]
 theorem isMonHom_of_comp_mono {M N P : C} [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P)
     [IsMonHom g] [Mono g] [IsMonHom (f ≫ g)] : IsMonHom f :=
   (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [← cancel_mono g], fun x y ↦ by

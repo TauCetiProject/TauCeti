@@ -714,12 +714,6 @@ instance : Module.Flat K (EllipticRingOver K) :=
     IsLocalization.flat _ (.powers (curveOver K).Δ)
   .trans K (MvPolynomial Coeff K) _
 
-/-- The `K`-algebra `K[A₁,⋯,A₆][Δ⁻¹]` is of finite type. -/
-instance : Algebra.FiniteType K (EllipticRingOver K) :=
-  have : Algebra.FiniteType (MvPolynomial Coeff K) (EllipticRingOver K) :=
-    IsLocalization.finiteType_of_monoid_fg (.powers (curveOver K).Δ) _
-  .trans (S := MvPolynomial Coeff K) inferInstance ‹_›
-
 /-- The universal elliptic Weierstrass curve over `K`-algebras, defined over `K[A₁,⋯,A₆][Δ⁻¹]`.
 Every elliptic Weierstrass curve over a `K`-algebra is its base change along exactly one
 homomorphism of `K`-algebras (`map_specializeEllipticOver`,

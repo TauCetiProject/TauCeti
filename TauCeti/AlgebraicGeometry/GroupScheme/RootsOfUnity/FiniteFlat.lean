@@ -70,8 +70,7 @@ theorem isPullback_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
 instance mono_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
     Mono (muInclusion S h).hom.hom :=
   -- it is the base change of the unit section of `μ_N` along the `d`-th power map
-  have : Mono η[(mu S N).X] := ⟨fun _ _ _ ↦ toUnit_unique _ _⟩
-  MorphismProperty.of_isPullback (P := .monomorphisms _) (isPullback_muInclusion S h).flip this
+  (isPullback_muInclusion S h).mono_fst_of_mono
 
 variable {S} in
 /-- A point of `μ_N` with values in `T` lies in `μ_d` exactly when it is killed by `d`. -/

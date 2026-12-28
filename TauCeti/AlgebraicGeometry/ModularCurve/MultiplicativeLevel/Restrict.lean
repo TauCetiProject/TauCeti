@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Coprime
 import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.FiniteFlat
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Restriction of multiplicative markings to a divisor of the level
@@ -62,14 +62,6 @@ namespace AlgebraicGeometry.EllipticCurveGeom
 
 variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {d N : ℕ} [NeZero d] [NeZero N]
 
-/-- A homomorphism `μ_N ⟶ E[N]` is a closed immersion as soon as it is a monomorphism of schemes
-over `S`, since `μ_N` is finite over `S`. -/
-theorem isClosedImmersion_left_of_mono (α : (mu S N).X ⟶ (E.torsion N).X) [Mono α] :
-    IsClosedImmersion α.left := by
-  have : IsProper (α.left ≫ (E.torsion N).X.hom) := by rw [Over.w]; infer_instance
-  exact (IsClosedImmersion.iff_isProper_and_mono _).mpr
-    ⟨.of_comp α.left (E.torsion N).X.hom, inferInstance⟩
-
 section Restrict
 
 variable (h : d ∣ N) (α : (mu S N).X ⟶ (E.torsion N).X) [IsMonHom α]
@@ -110,7 +102,7 @@ instance isClosedImmersion_muHomRestrict_left [IsClosedImmersion α.left] :
     rw [muHomRestrict_torsionι]
     infer_instance
   have := mono_of_mono (muHomRestrict h α) (E.torsionι d)
-  exact isClosedImmersion_left_of_mono _
+  exact (muHomRestrict h α).isClosedImmersion_left
 
 /-- Restriction to `μ_N` does not change `α`. -/
 @[simp]
@@ -252,7 +244,7 @@ theorem eq_of_restrict_eq (h : N.Coprime M) {X Y : MuMarkedWeierstrassCurve A (N
     (hM : X.restrict (dvd_mul_left M N) = Y.restrict (dvd_mul_left M N)) : X = Y := by
   obtain ⟨W, α⟩ := X
   obtain ⟨W', β⟩ := Y
-  obtain rfl : W = W' := congrArg curve hN
+  obtain rfl : W = W' := by simpa only [restrict_curve] using congrArg curve hN
   simp only [restrict, mk_inj] at hN hM ⊢
   rw [← cancel_mono (W.toEllipticCurveGeom.torsionι _)]
   refine mu_hom_ext_of_coprime h ?_ ?_
@@ -288,8 +280,8 @@ theorem exists_restrict_eq (h : N.Coprime M) (X : MuMarkedWeierstrassCurve A N)
     rw [hM]; infer_instance
   have : Mono (δ ≫ E.torsionι (N * M : ℕ)) := hβ ▸ mono_of_mono_muInclusion_comp k
   have : Mono δ := mono_of_mono δ (E.torsionι (N * M : ℕ))
-  have : IsClosedImmersion δ.left := isClosedImmersion_left_of_mono δ
-  exact ⟨⟨W, δ⟩, mk_inj.mpr hN', mk_inj.mpr hM'⟩
+  have : IsClosedImmersion δ.left := δ.isClosedImmersion_left
+  exact ⟨⟨W, δ⟩, by simp only [restrict, hN'], by simp only [restrict, hM']⟩
 
 end MuMarkedWeierstrassCurve
 

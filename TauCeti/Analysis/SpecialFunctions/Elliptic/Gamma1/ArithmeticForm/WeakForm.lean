@@ -38,13 +38,13 @@ functions `t` on `Y₁(N)_ℂ` (`TauCeti.IsWeakArithmeticForm.existsUnique_regul
 (`TauCeti.IsWeakForm.exists_eq_tateNormalFormScale_zpow_mul_sectionValue`), which is where the
 algebraicity of the compact Riemann surface `X₁(N)` enters.
 
-*All levels.* For `N ≤ 3` marked curves have automorphisms and there is no universal one. Instead,
-for every `N`, choose `M` prime to `N` with `N M ≥ 4`; here `M = 4 N + 1`. A weak form `F` on
-`Γ₁(N)` is one on `Γ₁(N M)`, so it is the avatar of a form `g` of level `N M`. As `F` is invariant
-under `Γ₁(N)`, the value of `g` at a marked curve over `ℂ` depends only on the restriction of the
-marking to `μ_N`. By `TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq` the same holds over
-every `ℂ`-algebra, and `g` descends to a form of level `N`
-(`TauCeti.IsWeakArithmeticForm.exists_apply_restrict_eq`).
+*All levels.* For `N ≤ 3` marked curves can have automorphisms, so `Y₁(N)` is not a fine moduli
+space, and forms are not given by regular functions as above. Instead, for every `N`, choose `M`
+prime to `N` with `N M ≥ 4`; here `M = 4 N + 1`. A weak form `F` on `Γ₁(N)` is one on `Γ₁(N M)`, so
+it is the avatar of a form `g` of level `N M`. As `F` is invariant under `Γ₁(N)`, the value of `g`
+at a marked curve over `ℂ` depends only on the restriction of the marking to `μ_N`. By
+`TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq` the same holds over every `ℂ`-algebra,
+and `g` descends to a form of level `N` (`TauCeti.IsWeakArithmeticForm.exists_apply_restrict_eq`).
 
 ## References
 

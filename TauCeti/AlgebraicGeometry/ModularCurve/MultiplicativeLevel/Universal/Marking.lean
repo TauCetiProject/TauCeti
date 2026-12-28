@@ -74,7 +74,7 @@ private theorem map_mk_eq_mk_iff (χ : B →ₐ[A] D) {V : WeierstrassCurve B} [
     exact pullback_congr _ _ _ _ _ hV.symm (by simp)
   rw [h, levelStructure, levelStructure, Equiv.eq_symm_apply, Subtype.ext_iff,
     multiplicativeLevelEquiv_map, Equiv.apply_symm_apply]
-  exact mk_inj
+  simp only [pullback, mk_inj]
 
 end LevelStructure
 

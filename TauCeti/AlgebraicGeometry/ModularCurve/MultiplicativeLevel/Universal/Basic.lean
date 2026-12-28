@@ -296,12 +296,13 @@ private theorem exists_isUniversal_flat (hN : IsUnit (N : K)) :
     fun f hf ↦ AlgHom.toRingHom_injective (huniq f ⟨?_, hf⟩)⟩
   -- `f ∘ φ` is a homomorphism of `K`-algebras which carries the universal curve to `X.curve`
   let φ' : E →ₐ[K] R := { φ with commutes' := fun _ ↦ rfl }
+  have hφ' : (φ' : E →+* R) = φ := AlgHom.toRingHom_mk _ _
   have hg : (Universal.ellipticCurveOver K).map (f.comp φ' : E →+* A) = X.curve := by
-    rw [AlgHom.comp_toRingHom, AlgHom.toRingHom_mk, ← WeierstrassCurve.map_map]
+    rw [AlgHom.comp_toRingHom, hφ', ← WeierstrassCurve.map_map]
     exact hU ▸ (U.map_curve _).symm.trans (congrArg curve hf)
   have h := specializeEllipticOver_map_ellipticCurveOver (f.comp φ')
   simp only [hg] at h
-  exact congrArg AlgHom.toRingHom h.symm
+  rw [h, AlgHom.comp_toRingHom, hφ']
 
 variable (K N) in
 /-- **The universal marked curve.** Let `N` be invertible in `K`. There is a universal `μ_N`-marked

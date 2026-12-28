@@ -19,8 +19,8 @@ gives a form of level `N * M`, whose value at a curve marked by `μ_{NM}` is the
 restriction of the marking to `μ_N`. This file proves that for `M` prime to `N` and invertible in
 `K` this identifies the forms of level `N` with the forms `g` of level `N * M` which satisfy a
 descent condition: `g(E, β) = g(E, β')` whenever `β` and `β'` have the same restriction to `μ_N`.
-At small levels, where `μ_N`-marked curves have automorphisms and there is no universal one, this
-reduces the study of modular forms to a rigid auxiliary level.
+At small levels, where `μ_N`-marked curves can have automorphisms and `Y₁(N)` is not a fine moduli
+space, this reduces the study of modular forms to a rigid auxiliary level.
 
 ## The proof
 
@@ -89,10 +89,19 @@ noncomputable def weakArithmeticFormsRestrict (h : d ∣ N) (k : ℤ) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The rule underlying the restriction of a form `f` sends a marked curve to the value of `f` at
+its restriction. -/
 @[simp]
-theorem weakArithmeticFormsRestrict_apply (h : d ∣ N) (f : weakArithmeticForms K d k)
-    (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
-    (weakArithmeticFormsRestrict K h k f).val A X = f.val A (X.restrict h) := (rfl)
+theorem coe_weakArithmeticFormsRestrict (h : d ∣ N) (f : weakArithmeticForms K d k) :
+    (weakArithmeticFormsRestrict K h k f).val = fun A X ↦ f.val A (X.restrict h) := (rfl)
+
+/-- The value of the restriction of a form `f` at `X` is the value of `f` at the restriction of
+`X`. -/
+@[simp]
+theorem MuMarkedWeierstrassCurve.eval_weakArithmeticFormsRestrict {A : Type u} [CommRing A]
+    [Algebra K A] (X : MuMarkedWeierstrassCurve A N) (h : d ∣ N) (f : weakArithmeticForms K d k) :
+    X.eval K k (weakArithmeticFormsRestrict K h k f) = (X.restrict h).eval K k f := by
+  rw [eval_apply, eval_apply, coe_weakArithmeticFormsRestrict]
 
 /-- Restriction to the same level is the identity. -/
 @[simp]
@@ -148,8 +157,9 @@ private theorem tmul_one_eq_one_tmul (hg : IsWeakArithmeticForm k g)
   have h := hinv (.of K (B ⊗[A] B')) (Y.map i) (Y'.map i') (by
     rw [restrict_map, restrict_map, hY, hY', MuMarkedWeierstrassCurve.map_map,
       MuMarkedWeierstrassCurve.map_map, hii'])
-  exact (hg.apply_map (B := .of K (B ⊗[A] B')) i Y).symm.trans
-    (h.trans (hg.apply_map (B := .of K (B ⊗[A] B')) i' Y'))
+  rw [hg.apply_map (B := .of K (B ⊗[A] B')) i, hg.apply_map (B := .of K (B ⊗[A] B')) i'] at h
+  simpa only [i, i', Algebra.TensorProduct.includeLeft_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply] using h
 
 -- For a form `g` of level `N * M` which depends only on restrictions, and a marked curve `X` of
 -- level `N`, the value which `g` takes at the lifts of `X` to level `N * M` over `A`-algebras
@@ -229,7 +239,7 @@ theorem mem_range_weakArithmeticFormsRestrict_iff (h : N.Coprime M) (hM : IsUnit
           g.val A Y = g.val A Y' := by
   constructor
   · rintro ⟨f, rfl⟩ A Y Y' hY
-    simp only [weakArithmeticFormsRestrict_apply, hY]
+    simp only [coe_weakArithmeticFormsRestrict, hY]
   · intro hinv
     obtain ⟨f, hf, hfg⟩ :=
       (mem_weakArithmeticForms.mp g.property).exists_apply_restrict_eq h hM hinv

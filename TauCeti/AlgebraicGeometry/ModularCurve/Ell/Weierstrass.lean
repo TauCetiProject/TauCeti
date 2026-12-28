@@ -202,16 +202,8 @@ of the equation `W` to `B`. -/
 noncomputable def toEllObjOverBaseChangeIso (e : Spec (.of B) ≅ T.left)
     (he : e.hom ≫ T.hom = Spec.map (CommRingCat.ofHom (algebraMap A B))) :
     (W.map (algebraMap A B)).toEllObjOver K ≅ (W.toEllObjOver K).baseChangeFunctor.obj T :=
-  have h : e.hom ≫ ((W.toEllObjOver K).baseChangeFunctorHom T).base =
-      (W.toEllObjOverBaseChange K B).base := by
-    rw [EllObj.baseChangeFunctorHom_base]
-    exact he.trans (by simp)
-  let f := EllObj.Hom.lift _ (W.toEllObjOverBaseChange K B) e.hom h
-  have : IsIso f := (EllObj.isIso_iff_isIso_base _ f).mpr <| by
-    -- the base of `(W.toEllObjOver K).baseChangeFunctor.obj T` is `T.left` by definition
-    rw [show f.base = e.hom from EllObj.Hom.lift_base _ _ _ _]
-    exact e.isIso_hom
-  asIso f
+  EllObj.isoBaseChange (W.toEllObjOverBaseChange K B) ≪≫
+    (W.toEllObjOver K).baseChangeFunctor.mapIso (Over.isoMk e (by simpa using he))
 
 variable (e : Spec (.of B) ≅ T.left)
   (he : e.hom ≫ T.hom = Spec.map (CommRingCat.ofHom (algebraMap A B)))
@@ -219,15 +211,18 @@ variable (e : Spec (.of B) ≅ T.left)
 /-- The isomorphism `toEllObjOverBaseChangeIso` lies over the given isomorphism of bases. -/
 @[simp]
 theorem toEllObjOverBaseChangeIso_hom_base :
-    (W.toEllObjOverBaseChangeIso K e he).hom.base = e.hom :=
-  EllObj.Hom.lift_base _ _ _ _
+    (W.toEllObjOverBaseChangeIso K e he).hom.base = e.hom := by
+  rw [toEllObjOverBaseChangeIso, Iso.trans_hom, EllObj.comp_base, EllObj.isoBaseChange_hom_base,
+    Functor.mapIso_hom, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact (Category.id_comp _).trans (Over.isoMk_hom_left _ _)
 
 /-- The isomorphism `toEllObjOverBaseChangeIso` is compatible with the arrows to `W`. -/
 @[reassoc (attr := simp)]
 theorem toEllObjOverBaseChangeIso_hom_comp :
     (W.toEllObjOverBaseChangeIso K e he).hom ≫ (W.toEllObjOver K).baseChangeFunctorHom T =
-      W.toEllObjOverBaseChange K B :=
-  EllObj.Hom.lift_comp _ _ _ _
+      W.toEllObjOverBaseChange K B := by
+  simp [toEllObjOverBaseChangeIso]
 
 /-- The inverse of `toEllObjOverBaseChangeIso` lies over the inverse isomorphism of bases. -/
 @[simp]
