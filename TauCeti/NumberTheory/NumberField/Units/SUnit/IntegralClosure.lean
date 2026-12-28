@@ -71,16 +71,18 @@ theorem isMulFG_units_integralClosure (s : R) [IsLocalization.Away s A] :
       convert hint r using 1
       rw [← hr, map_mul, map_pow, htK, mul_comm]
     let φ : A →+* S.integer K := (algebraMap A K).codRestrict _ hAS
+    have hφ : (algebraMap (S.integer K) K).comp φ = (RingHom.id K).comp (algebraMap A K) :=
+      RingHom.ext fun a ↦ RingHom.codRestrict_apply _ _ hAS a
     have hS (c : integralClosure A K) : (c : K) ∈ S.integer K := by
       obtain ⟨y, hy : (y : K) = c⟩ := IsIntegrallyClosed.isIntegral_iff.1
-        (IsIntegral.map_of_comp_eq (T := S.integer K) φ (RingHom.id K) rfl c.property)
+        (IsIntegral.map_of_comp_eq (T := S.integer K) φ (RingHom.id K) hφ c.property)
       exact hy ▸ y.property
     have : IsMulFG (S.integer K)ˣ :=
       .of_surjective (S.unitEquivUnitsInteger K) (MulEquiv.surjective _)
     let j : integralClosure A K →+* S.integer K :=
       (algebraMap (integralClosure A K) K).codRestrict _ hS
-    have hj : Function.Injective j := fun x y h ↦
-      Subtype.ext (congrArg (algebraMap (S.integer K) K) h)
+    have hj : Function.Injective j :=
+      RingHom.injective_codRestrict.2 (FaithfulSMul.algebraMap_injective _ K)
     exact .of_injective (Units.map (j : integralClosure A K →* S.integer K))
       (Units.map_injective hj)
   · have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero K p).resolve_right hp0⟩

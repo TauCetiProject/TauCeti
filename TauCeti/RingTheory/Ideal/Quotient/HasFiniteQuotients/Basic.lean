@@ -37,7 +37,7 @@ ideal `J` of `R`, and the localization map `R ⧸ J → S ⧸ I` is surjective s
 * `Ring.HasFiniteQuotients.of_isLocalization`: finite quotients pass to localizations.
 * `Ring.HasFiniteQuotients.of_isLocalization_of_isAddFG`: a domain that is a localization of a ring
   finitely generated as an additive group has finite quotients.
-* `Ring.HasFiniteQuotients.exists_pow_sub_one_dvd`: in a ring with finite quotients, an element
+* `Ring.HasFiniteQuotients.exists_dvd_pow_sub_one`: in a ring with finite quotients, an element
   coprime to `x ≠ 0` has a positive power congruent to `1` modulo `x`.
 -/
 
@@ -122,7 +122,7 @@ theorem of_isLocalization_of_isAddFG {R : Type*} (S : Type*) [CommRing R] [CommR
 
 /-- In a ring with finite quotients, an element `y` coprime to `x ≠ 0` has a power, with positive
 exponent, congruent to `1` modulo `x`. -/
-theorem exists_pow_sub_one_dvd {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R] {x y : R}
+theorem exists_dvd_pow_sub_one {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R] {x y : R}
     (hx : x ≠ 0) (h : IsCoprime y x) : ∃ m : ℕ, 0 < m ∧ x ∣ y ^ m - 1 := by
   have : Finite (R ⧸ Ideal.span {x}) := finiteQuotient (by simpa using hx)
   simpa only [Ideal.mem_span_singleton] using

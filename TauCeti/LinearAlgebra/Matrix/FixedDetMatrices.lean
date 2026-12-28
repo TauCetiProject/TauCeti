@@ -157,12 +157,11 @@ theorem finite_orbitRel_quotient {ι R : Type*} [Fintype ι] [DecidableEq ι] [C
     Finite (MulAction.orbitRel.Quotient (SpecialLinearGroup ι R) (FixedDetMatrix ι R m)) := by
   let f (A : FixedDetMatrix ι R m) : Matrix ι ι (R ⧸ Ideal.span {m}) :=
     A.val.map (Ideal.Quotient.mk (Ideal.span {m}))
-  have : Finite (Matrix ι ι (R ⧸ Ideal.span {m})) := inferInstanceAs (Finite (ι → ι → _))
   have : Finite (Quotient (Setoid.ker f)) := .of_equiv _ (Setoid.quotientKerEquivRange f).symm
   have hle : Setoid.ker f ≤ MulAction.orbitRel (SpecialLinearGroup ι R) (FixedDetMatrix ι R m) :=
     fun _ _ h ↦ MulAction.orbitRel_apply.2 <|
       exists_smul_eq_of_map_mk_eq hm (Setoid.ker_def.1 h).symm
-  exact .of_surjective (Quotient.map' id hle) (Quotient.ind fun A ↦ ⟨Quotient.mk _ A, rfl⟩)
+  exact .of_surjective (Quotient.map id hle) (Quotient.map_surjective hle Function.surjective_id)
 
 /-- The entries of `g • A` for `g ∈ SL(2, R)` and a `2 × 2` matrix `A` of fixed determinant. -/
 theorem smul_coe_apply {R : Type*} [CommRing R] {m : R} (g : SpecialLinearGroup (Fin 2) R)

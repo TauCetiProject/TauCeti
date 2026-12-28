@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Stabilizer
@@ -129,13 +130,6 @@ section Torus
 
 variable {A : Type*} [CommRing A]
 
-/-- Conjugation by a lower triangular matrix with diagonal `(c, c⁻¹)` multiplies the upper right
-entry by `c ^ 2`. -/
-private theorem conj_apply_zero_one {h : SL(2, A)} (hh : h 0 1 = 0) (g : SL(2, A)) :
-    (h * g * h⁻¹) 0 1 = h 0 0 ^ 2 * g 0 1 := by
-  simp only [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, inv_apply_zero_one, inv_apply_one_one, hh]
-  ring
-
 /-- If a unit `c` is congruent to `1` modulo `x`, then `(x, y)` is an eigenvector, with eigenvalue
 `c`, of a lower triangular matrix of determinant one. -/
 private theorem exists_smul_eq_units_smul {v : Fin 2 → A} {c : Aˣ} (hc : v 0 ∣ (c : A) - 1) :
@@ -161,8 +155,11 @@ private theorem mem_fixedEntryAddSubgroup_of_sq_mul_mem [NoZeroDivisors A] {v : 
   obtain ⟨g, hgH, hg, hga⟩ := ha
   refine ⟨h⁻¹ * g * h, mul_mem (mul_mem (inv_mem hH) hgH) hH, ?_, (c ^ 2).isUnit.mul_left_cancel ?_⟩
   · rw [mul_smul, mul_smul, hhv, smul_comm g, hg, ← hhv, inv_smul_smul]
-  · rw [Units.val_pow_eq_pow_val, ← hga, ← h₀₀, ← conj_apply_zero_one h₀₁]
-    group
+  · have hdet := fin_two_mul_sub_mul_eq_one h
+    rw [h₀₁, zero_mul, sub_zero] at hdet
+    simp only [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, inv_apply_zero_zero,
+      inv_apply_zero_one, h₀₁, Units.val_pow_eq_pow_val, ← h₀₀] at hga ⊢
+    linear_combination (h 0 0 * h 1 1 + 1) * g 0 1 * hdet + hga
 
 end Torus
 
@@ -214,7 +211,7 @@ private theorem exists_isMulFG_subgroup [IsAddFG R] (hv : v 0 ≠ 0) :
       ∀ g : SL(2, A), g • v = v → g ∈ H := by
   have : Ring.HasFiniteQuotients A := .of_isLocalization_of_isAddFG A (Submonoid.powers s)
   have hs := IsLocalization.Away.algebraMap_isUnit (S := A) s
-  obtain ⟨m, hm, hdvd⟩ := Ring.HasFiniteQuotients.exists_pow_sub_one_dvd hv
+  obtain ⟨m, hm, hdvd⟩ := Ring.HasFiniteQuotients.exists_dvd_pow_sub_one hv
     (isCoprime_one_left.of_isCoprime_of_dvd_left hs.dvd)
   obtain ⟨h, hhv, hh₀₁, hh₀₀⟩ := exists_smul_eq_units_smul (c := (hs.pow m).unit) hdvd
   obtain ⟨T, hT⟩ := (fixedEntryIdeal hv).fg_of_isNoetherianRing
@@ -261,6 +258,14 @@ section Line
 
 variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
 
+omit [IsFractionRing A K] in
+/-- Eigenvalues over `K` of matrices of `SL(2, A)` with a common eigenvector multiply. -/
+private theorem comp_mul_smul {v : Fin 2 → A} {g k : SL(2, A)} {c d : K}
+    (hg : algebraMap A K ∘ (g • v) = c • (algebraMap A K ∘ v))
+    (hk : algebraMap A K ∘ (k • v) = d • (algebraMap A K ∘ v)) :
+    algebraMap A K ∘ ((g * k) • v) = (c * d) • (algebraMap A K ∘ v) := by
+  rw [mul_smul, ← map_smul_comp, hk, smul_comm, map_smul_comp, hg, smul_smul, mul_comm]
+
 /-- A matrix of `SL(2, A)` preserves the line through a nonzero vector `v` of `A²` exactly when `v`
 is an eigenvector over the fraction field `K`, whose eigenvalue is then a unit of the integral
 closure of `A` in `K`. -/
@@ -287,11 +292,7 @@ private theorem mem_comap_stabilizer_iff {v : Fin 2 → A} (hv : algebraMap A K 
         ((map_smul_comp (algebraMap A K) g v).trans hc.symm), hv⟩)⟩, hc.symm⟩
   obtain ⟨⟨c, hc⟩, d, hd⟩ := aux hg, aux (inv_mem hg)
   refine ⟨.mkOfMulEqOne c d (Subtype.ext (smul_left_injective K hv ?_)), hc⟩
-  calc (c.val * d.val) • (algebraMap A K ∘ v)
-      = SpecialLinearGroup.map (algebraMap A K) g⁻¹ • c.val • (algebraMap A K ∘ v) := by
-        rw [smul_comm, map_smul_comp, hd, mul_smul]
-    _ = (1 : K) • (algebraMap A K ∘ v) := by
-        rw [← hc, map_smul_comp, inv_smul_smul, one_smul]
+  simpa using (comp_mul_smul hc hd).symm
 
 variable {R : Type*} [CommRing R] [IsAddFG R] [Algebra R A] (s : R) [IsLocalization.Away s A]
 
@@ -310,17 +311,13 @@ private theorem isMulFG_comap_stabilizer_mk {v : Fin 2 → A} (h0 : v 0 ≠ 0)
   have hHP : H ≤ P := fun g hg ↦ by
     obtain ⟨c, hc⟩ := hHv g hg
     refine (mem_comap_stabilizer_iff hv).2 ⟨Units.map (algebraMap A (integralClosure A K)) c, ?_⟩
-    rw [hc]
-    exact funext fun i ↦ map_mul (algebraMap A K) (c : A) (v i)
+    ext i
+    simp [hc, Units.smul_def]
   -- the eigenvalue of `v`, as a character of the stabilizer of its line
   choose χ hχ using fun g : P ↦ (mem_comap_stabilizer_iff hv).1 g.property
   let χ' : P →* (integralClosure A K)ˣ := .mk' χ fun g k ↦
-    Units.ext <| Subtype.ext <| smul_left_injective K hv <| by
-      calc (χ (g * k)).val.val • (algebraMap A K ∘ v)
-          = SpecialLinearGroup.map (algebraMap A K) g • (χ k).val.val • (algebraMap A K ∘ v) := by
-            rw [← hχ, ← hχ, map_smul_comp, Subgroup.coe_mul, mul_smul]
-        _ = ((χ g).val.val * (χ k).val.val) • (algebraMap A K ∘ v) := by
-            rw [smul_comm, map_smul_comp, hχ, smul_smul, mul_comm]
+    Units.ext <| Subtype.ext <| smul_left_injective K hv <|
+      (hχ (g * k)).symm.trans (comp_mul_smul (hχ g) (hχ k))
   have : IsMulFG (H.subgroupOf P) :=
     .of_surjective (Subgroup.subgroupOfEquivOfLe hHP).symm (MulEquiv.surjective _)
   refine IsMulFG.of_ker_le (H := H.subgroupOf P) χ' fun g hg ↦ hvH _ ?_
@@ -341,10 +338,11 @@ theorem isMulFG_comap_stabilizer (x : ℙ K (Fin 2 → K)) :
   · -- `SL(2, A)` acts on `ℙ(K²)`, and a transvection moves `(0, y)` to `(y, y)`
     let _ : MulAction SL(2, A) (ℙ K (Fin 2 → K)) :=
       .compHom _ (SpecialLinearGroup.map (algebraMap A K))
-    have hstab (x : ℙ K (Fin 2 → K)) : stabilizer SL(2, A) x =
-        (stabilizer SL(2, K) x).comap (SpecialLinearGroup.map (algebraMap A K)) := by
-      ext
-      rw [Subgroup.mem_comap, mem_stabilizer_iff, mem_stabilizer_iff, compHom_smul_def]
+    have hstab (x : ℙ K (Fin 2 → K)) :
+        (stabilizer SL(2, K) x).comap (SpecialLinearGroup.map (algebraMap A K)) =
+          stabilizer SL(2, A) x :=
+      TauCeti.MulAction.comap_stabilizer_eq_of_injOn (Set.injOn_id .univ) (fun _ ↦ Set.mem_univ _)
+        fun _ ↦ compHom_smul_def _ _ _
     let γ : SL(2, A) := transvection zero_ne_one 1
     have hγv : (γ • v) 0 = v 1 := by
       simp [γ, SpecialLinearGroup.smul_def, transvection_coe, add_mulVec, single_mulVec_eq, h0]
@@ -354,7 +352,7 @@ theorem isMulFG_comap_stabilizer (x : ℙ K (Fin 2 → K)) :
     have hx : Projectivization.mk K _ hw = γ • Projectivization.mk K _ hv := by
       simp only [compHom_smul_def, Projectivization.smul_mk, map_smul_comp]
     have := isMulFG_comap_stabilizer_mk s (by rwa [hγv]) hw
-    rw [← hstab] at this ⊢
+    rw [hstab] at this ⊢
     exact .of_surjective (stabilizerEquivStabilizer hx).symm (MulEquiv.surjective _)
   · exact isMulFG_comap_stabilizer_mk s h0 hv
 

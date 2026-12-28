@@ -110,12 +110,12 @@ theorem IsFractionRing.finiteDimensional_of_isLocalization_of_isAddFG {R : Type*
   -- `L` is a fraction field of the image of `R`, which is finite over `ℤ`
   let ρ : R →+* L := (algebraMap A L).comp (algebraMap R A)
   have : IsAddFG ρ.range := .of_surjective ρ.rangeRestrict ρ.rangeRestrict_surjective
+  have hrange : Set.range (algebraMap ρ.range L) = Set.range ρ := by
+    rw [Algebra.algebraMap_ofSubring, Subring.coe_subtype, Subtype.range_coe, RingHom.coe_range]
   have : IsFractionRing ρ.range L := by
-    refine (iff_injective_and_closure_range ρ.range L).2 ⟨Subtype.val_injective, ?_⟩
-    rw [← IsFractionRing.closure_range_algebraMap A L,
-      ← IsLocalization.subfieldClosure_range_comp M (algebraMap A L)]
-    congr 1
-    exact Subtype.range_coe
+    refine (iff_injective_and_closure_range ρ.range L).2 ⟨FaithfulSMul.algebraMap_injective _ _, ?_⟩
+    rw [hrange, IsLocalization.subfieldClosure_range_comp M (algebraMap A L),
+      IsFractionRing.closure_range_algebraMap A L]
   exact finiteDimensional_of_finite ℤ ρ.range K L
 
 end TauCeti

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 import Mathlib.GroupTheory.Schreier
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.GroupTheory.GroupAction.FinitelyGenerated
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.LineStabilizer
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
@@ -107,13 +108,6 @@ private theorem cuspAction_smul_def (g : SL(2, A)) (x : ℙ K (Fin 2 → K)) :
     g • x = SpecialLinearGroup.map (algebraMap A K) g • x :=
   compHom_smul_def _ _ _
 
-omit [Algebra (𝓞 K) A] [IsScalarTower (𝓞 K) A K] in
-private theorem stabilizer_cuspAction (x : ℙ K (Fin 2 → K)) :
-    stabilizer SL(2, A) x =
-      (stabilizer SL(2, K) x).comap (SpecialLinearGroup.map (algebraMap A K)) := by
-  ext g
-  rw [Subgroup.mem_comap, mem_stabilizer_iff, mem_stabilizer_iff, cuspAction_smul_def]
-
 /-- The action of `SL(2, 𝓞 K)` on cusps in terms of vectors. -/
 private theorem map_smul_cusp (g : SL(2, 𝓞 K)) {v : Fin 2 → 𝓞 K} (hv : v ≠ 0) :
     SpecialLinearGroup.map (algebraMap (𝓞 K) A) g • cusp v = cusp (g • v) := by
@@ -121,7 +115,7 @@ private theorem map_smul_cusp (g : SL(2, 𝓞 K)) {v : Fin 2 → 𝓞 K} (hv : v
         (SpecialLinearGroup.map (algebraMap (𝓞 K) A) g) =
       SpecialLinearGroup.map (algebraMap (𝓞 K) K) g := by
     ext i j
-    exact (IsScalarTower.algebraMap_apply (𝓞 K) A K _).symm
+    simp only [SpecialLinearGroup.map_apply_coe, Matrix.map_apply, ← IsScalarTower.algebraMap_apply]
   rw [cusp_of_ne_zero hv, cusp_of_ne_zero ((smul_ne_zero_iff_ne g).2 hv), cuspAction_smul_def, hg,
     Projectivization.smul_mk]
   simp only [SpecialLinearGroup.map_smul_comp]
@@ -162,7 +156,7 @@ private theorem exists_finite_forall_exists_smul_mem (C : ℕ) :
     have hw' : (fun i ↦ M.val i 1) ≠ 0 := fun h ↦ hw (funext fun i ↦ by
       have := congrFun h i
       fin_cases i <;> simpa [M] using this)
-    have hv' : (fun i ↦ M.val i 0) = v := by ext i; fin_cases i <;> rfl
+    have hv' : (fun i ↦ M.val i 0) = v := by ext i; fin_cases i <;> simp [M]
     have hwM : cusp w = cusp fun i ↦ M.val i 1 := cusp_eq_cusp hw hw' (by simp [M]; ring)
     refine ⟨SpecialLinearGroup.map (algebraMap (𝓞 K) A) g, Set.mem_biUnion hm ⟨(q, 0), ?_⟩,
       Set.mem_biUnion hm ⟨(q, 1), ?_⟩⟩
@@ -216,7 +210,8 @@ private theorem isMulFG_specialLinearGroup_of_away [IsFractionRing A K] (s : �
   obtain ⟨V, hV, hVC⟩ := exists_finite_forall_exists_smul_mem K A C
   refine isMulFG_of_eqvGen (hV.insert (cuspInfty K)) (Set.mem_insert _ _) (fun x _ ↦ ?_)
     fun g ↦ hC _ (fun v w h0 hle ↦ ?_) _
-  · rw [stabilizer_cuspAction]
+  · rw [← TauCeti.MulAction.comap_stabilizer_eq_of_injOn (Set.injOn_id .univ)
+      (fun _ ↦ Set.mem_univ _) fun g ↦ cuspAction_smul_def g x, id_eq]
     exact SpecialLinearGroup.isMulFG_comap_stabilizer s x
   · obtain ⟨k, hv, hw⟩ := hVC v w h0 hle
     exact ⟨k, Set.mem_insert_of_mem _ hv, Set.mem_insert_of_mem _ hw⟩
