@@ -135,8 +135,7 @@ theorem DescentsVanish.comp_mul_right [OpensMeasurableSpace (adelicUnitaryGroup 
     simp only [Θ, FramedHermitianSpace.ThetaKernel.swap_omega_apply, pairThetaKernel_omega]
     rw [← W.pairWeilRep_projOn a b h₄ h₇ (by simp [one_mem]) (by simpa using inv_mem hh₀), hf]
   have hω : Θ.ω (h₀, 1) (Θ.ω (h₀⁻¹, 1) f) = f := by
-    rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_inv_cancel, mul_one,
-      ← Prod.one_eq_mk, map_one, one_apply_eq_self]
+    simpa using Θ.ω.toRepresentation.self_inv_apply (h₀, 1) f
   have h_lift := Θ.lift_omega_comp_mul_right hYm hY_inv (Θ.ω (h₀⁻¹, 1) f) h₀ 1 g (μ := μ)
   rw [hω, mul_one] at h_lift
   rw [h_lift, hY _ hf', Pi.zero_apply]
