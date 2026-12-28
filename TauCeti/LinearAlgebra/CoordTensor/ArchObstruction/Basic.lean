@@ -61,6 +61,7 @@ for every algebraic extension `K` of `ℚ`.
 
 * `TauCeti.CoordTensor.archNorm_coeff_mul`, `TauCeti.CoordTensor.archNorm_coeff_npowRec`: the
   Euclidean norm at an infinite place is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.arch_coeff_npowRec`: the archimedean size of a Kronecker power.
 * `TauCeti.CoordTensor.archNorm_submatrix_flattening_le`: a submatrix of a flattening, selected
   by injective row and column maps, has at most the Euclidean norm of the tensor.
 * `TauCeti.hasArchObstruction_iff`: the obstruction holds exactly when some power has no
@@ -115,6 +116,13 @@ theorem CoordTensor.archNorm_coeff_npowRec (w : InfinitePlace K) (t : CoordTenso
     sqrt_eq_iff_eq_sq (pow_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) _)
       (pow_nonneg (sqrt_nonneg _) _),
     pow_right_comm, sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+
+/-- The archimedean size of the coordinates of the Kronecker power `npowRec k t` is `k` times that
+of `t`. -/
+theorem CoordTensor.arch_coeff_npowRec [NumberField K] (t : CoordTensor K ι) (k : ℕ) :
+    arch (npowRec k t).coeff = k * arch t.coeff := by
+  simp_rw [arch_def, archNorm_coeff_npowRec, logb_pow, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun w _ => by ring
 
 /-- The Euclidean norm at an infinite place `w` of the entries of a submatrix of a flattening of a
 tensor `U`, selected by injective maps of rows and columns, is at most that of the coordinates of

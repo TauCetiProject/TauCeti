@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CoordTensor.LocalPrice
 public import TauCeti.LinearAlgebra.CoordTensor.OfMatrix
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
+public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.DivisorPrice
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Rank
@@ -32,7 +33,9 @@ matrices at two sites.
   each other, through `U`, `V` and their inverses, so every flexible price takes the same value on
   them (`TauCeti.IsFlexiblePrice.apply_ofMatrix_mul_mul`), and `D` is a diagonal tensor in the
   format of `M`. Such a factorization exists for every matrix, with the `d_i` the elementary
-  divisors of `M` over `O_v` (`Matrix.exists_isRectDiag_eq_mul_mul_of_isNonarchimedean`).
+  divisors of `M` over `O_v` (`Matrix.exists_isRectDiag_eq_mul_mul_of_isNonarchimedean`). So the
+  value is the divisor price `Matrix.divisorPrice v g M`
+  (`TauCeti.IsLocalPrice.apply_ofMatrix_eq_divisorPrice`).
 * *The trivial absolute value.* Every `log₂ v(d_i)` is then `0`, so a nonzero matrix `M` has the
   value `g · log₂ rank M` (`TauCeti.IsLocalPrice.apply_ofMatrix_of_trivial`), and a nonzero
   diagonal tensor the value `W S · log₂` of the number of its nonzero diagonal entries
@@ -46,6 +49,8 @@ matrices at two sites.
   `U * M * V` as on `M`, for `U` and `V` invertible over the valuation ring.
 * `TauCeti.IsLocalPrice.apply_ofMatrix_of_isRectDiag`: the value of a rectangular diagonal matrix.
 * `TauCeti.IsLocalPrice.apply_ofMatrix`: the value of a matrix through its elementary divisors.
+* `TauCeti.IsLocalPrice.apply_ofMatrix_eq_divisorPrice`: the value of a matrix is its divisor price
+  `Matrix.divisorPrice v (W {a, b}) M`.
 * `TauCeti.IsLocalPrice.apply_ofMatrix_of_trivial`: for the trivial absolute value, a nonzero
   matrix has the value `W {a, b} · log₂ rank M`.
 
@@ -154,6 +159,20 @@ theorem apply_ofMatrix (hF : IsLocalPrice v W F) {a b : X} (hab : a ≠ b) {m n 
     F {a, b} (ofMatrix hab M) = softMax (W {a, b})
       fun i : {i // D.rectDiag i ≠ 0} => ((Real.logb 2 (v (D.rectDiag i)) : ℝ) : WithBot ℝ) := by
   rw [h, hF.toIsFlexiblePrice.apply_ofMatrix_mul_mul, hF.apply_ofMatrix_of_isRectDiag hab hD]
+
+omit [DecidableEq K] in
+/-- **Forced values on matrices, as divisor prices.** A local price gives a matrix `M`, as a tensor
+at two sites `a ≠ b`, the value `Matrix.divisorPrice v g M` with `g = W {a, b}`: the soft maximum
+of `log₂ v(d_i)` over the elementary divisors `d_i` of `M` over `O_v`. -/
+theorem apply_ofMatrix_eq_divisorPrice (hF : IsLocalPrice v W F) {a b : X} (hab : a ≠ b)
+    {m n : ℕ} (M : Matrix (Fin m) (Fin n) K) :
+    F {a, b} (ofMatrix hab M) = M.divisorPrice v (W {a, b}) := by
+  classical
+  obtain ⟨U, D, V, hD, -, h⟩ := exists_isRectDiag_eq_mul_mul_of_isNonarchimedean hF.nonarchimedean M
+  rw [hF.apply_ofMatrix hab hD h, divisorPrice_eq_softMax_rectDiag hF.nonarchimedean hD h,
+    ← softMax_subtype (fun i => D.rectDiag i ≠ 0)
+      fun i hi => AbsoluteValue.logTwo_eq_bot_iff.2 (not_not.1 hi)]
+  exact congrArg _ (funext fun i => (AbsoluteValue.logTwo_of_ne_zero i.property).symm)
 
 /-- **Forced values on matrices, for the trivial absolute value.** A local price for the trivial
 absolute value gives a nonzero matrix `M`, as a tensor at two sites `a ≠ b`, the value
