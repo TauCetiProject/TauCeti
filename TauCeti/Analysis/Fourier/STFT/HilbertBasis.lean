@@ -72,8 +72,9 @@ private theorem removePhase_ambiguityL2 (f g : H) :
   unfold removePhase
   refine (coeFn_freeEvolution _ _ _).trans ?_
   filter_upwards [coeFn_ambiguityL2 f g, coeFn_analysis g f] with z hz ha
-  rw [neg_one_mul, smul_eq_mul, hz, ha, ambiguity_eq_stft, ← mul_assoc, ← Circle.coe_mul,
-    ← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
+  simp only [neg_one_mul, smul_eq_mul, hz, ha, ambiguity_eq_stft, AddChar.map_neg_eq_inv,
+    Circle.coe_inv]
+  exact inv_mul_cancel_left₀ (Circle.coe_ne_zero _) _
 
 /-- For Hilbert bases `b` and `c` of `L²(E)`, the Hilbert basis of `L²(E × E)` whose vector at
 `(i, j)` is the short-time Fourier transform of `c j` with window `b i`. -/
@@ -89,12 +90,12 @@ def stft (b : HilbertBasis ι ℂ H) (c : HilbertBasis κ ℂ H) :
 theorem stft_apply (b : HilbertBasis ι ℂ H) (c : HilbertBasis κ ℂ H)
     (i : ι × κ) :
     stft b c i = analysis (b i.1) (c i.2) := by
-  rw [stft, HilbertBasis.reindex_apply, mapₗᵢ_apply, prod_apply, star_apply, mapₗᵢ_apply,
-    LinearIsometryEquiv.trans_apply, ← weylKernel_wignerL2, wignerL2,
-    LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.symm_trans,
-    LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply,
-    LinearIsometryEquiv.symm_apply_apply]
-  exact removePhase_ambiguityL2 _ _
+  simp only [stft, HilbertBasis.reindex_apply, mapₗᵢ_apply, prod_apply, star_apply,
+    LinearIsometryEquiv.trans_apply]
+  rw [← weylKernel_wignerL2, wignerL2]
+  simp only [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.symm_trans,
+    LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, removePhase_ambiguityL2]
+  rfl
 
 /-- The vector of `stft b c` at `(i, j)` is represented by the continuous function
 `TimeFrequencyAnalysis.stft (b i) (c j)`. -/

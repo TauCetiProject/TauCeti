@@ -97,8 +97,7 @@ private theorem measurePreserving_planeEquiv :
   rw [abs_inv, abs_neg, abs_of_pos Real.two_pi_pos] at h
   rw [coe_planeEquiv, Measure.volume_eq_prod, ← Measure.map_prod_map _ _ measurable_neg
     (measurable_const_mul _), h, Measure.map_neg_eq_self, Measure.prod_smul_right]
-  -- `ENNReal.ofReal r` is by definition the coercion of `Real.toNNReal r`
-  rfl
+  rw [planeScale, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
 
 /-- **Completeness of the Hermite matrix elements**: the Hilbert basis of `L²(ℝ²)` whose vector at
 `(m, n)` is `(x, y) ↦ (2π)^{-1/2} E_{mn}(x, y, 0)`. It is the Hilbert basis of short-time Fourier
@@ -133,9 +132,11 @@ theorem coeFn_hermiteMatrixElementHilbertBasis (i : ℕ × ℕ) :
       Real.inv_rpow Real.two_pi_pos.le, ← Real.rpow_neg Real.two_pi_pos.le]
     norm_num
   obtain ⟨q, rfl⟩ := planeEquiv.surjective p
-  rw [hermiteMatrixElementHilbertBasis, HilbertBasis.mapₗᵢ_apply, HilbertBasis.reindex_apply,
-    Equiv.prodComm_symm, Equiv.prodComm_apply, LinearIsometryEquiv.trans_apply, h₁, h₂, h₃,
-    Function.comp_apply, Prod.fst_swap, Prod.snd_swap, coe_hermiteHilbertBasis,
+  simp only [hermiteMatrixElementHilbertBasis, HilbertBasis.mapₗᵢ_apply,
+    HilbertBasis.reindex_apply, Equiv.prodComm_symm, Equiv.prodComm_apply,
+    LinearIsometryEquiv.trans_apply]
+  rw [h₁, h₂, h₃]
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, coe_hermiteHilbertBasis,
     planeEquiv.symm_apply_apply, stft_hermiteFunctionLp, hscale, Complex.real_smul]
   simp only [planeEquiv_apply]
 
