@@ -11,7 +11,6 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.HeavyWindow
 import TauCeti.MeasureTheory.Measure.Strip
 import TauCeti.Order.Filter.AtTopBot.Cluster
-import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
 # The heights of the levels of breaking Floer cylinders in a closed manifold
@@ -32,7 +31,7 @@ the total energy of a neck is needed. The results are in the namespace
 * **Orbits are apart.** Distinct orbits start at distinct points of `M`, by isolation, and there
   are finitely many, since `M` is compact
   (`finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq`), so their starting points
-  are uniformly apart (`Set.Finite.exists_pos_forall_eq_of_dist_lt`).
+  are uniformly apart (`exists_pos_forall_eq_of_dist_lt_of_injective`).
 * **A neck without concentrated energy stays near one orbit.** For every `ε > 0` there are
   `δ > 0` and a length `ℓ > 0` such that every Floer solution `u` on a window `(a, b) × ℝ`, of
   period one in `t`, whose energy over `(s, s + ℓ) × [0, 1]` is less than `δ` for every
@@ -115,19 +114,6 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] in
-/-- Two orbits whose starting points are within `a` and `b` of a common point `p`, measured
-through `e`, agree if orbits closer than `ρ ≥ a + b` at `t = 0` agree. -/
-theorem eq_of_dist_lt_of_dist_lt {ρ a b : ℝ}
-    (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        dist (e (x 0)) (e (x' 0)) < ρ → x = x')
-    {x y : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
-    (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) {p : F}
-    (hxp : dist (e (x 0)) p < a) (hpy : dist p (e (y 0)) < b) (hab : a + b ≤ ρ) : x = y :=
-  hsep x hx y hy (((dist_triangle _ p _).trans_lt (add_lt_add hxp hpy)).trans_le hab)
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] in
 /-- Two orbits whose starting points are linked, measured through `e`, by a chain
 `e (x 0), q, p, e (y 0)` of steps shorter than `a`, `b` and `c` agree if orbits closer than
 `ρ ≥ a + b + c` at `t = 0` agree. -/
@@ -141,21 +127,6 @@ private theorem eq_of_dist_lt_of_dist_lt_of_dist_lt {ρ a b c : ℝ}
     (habc : a + b + c ≤ ρ) : x = y :=
   hsep x hx y hy (((dist_triangle4 _ q p _).trans_lt
     (add_lt_add (add_lt_add hxq hqp) hpy)).trans_le habc)
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] in
-/-- Finitely many orbits, each isolated at `t = 0`, start at points that are uniformly apart,
-measured through an injective `e`: orbits closer than some `ρ > 0` at `t = 0` agree. -/
-theorem exists_pos_forall_eq_of_dist_lt_of_injective (he_inj : Injective e)
-    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
-    ∃ ρ > 0, ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        dist (e (x 0)) (e (x' 0)) < ρ → x = x' :=
-  hfin.exists_pos_forall_eq_of_dist_lt (f := fun x ↦ e (x 0))
-    fun x hx x' hx' h ↦ (hiso x' hx').self_of_nhds x hx (he_inj h)
 
 /-! ### A neck without concentrated energy -/
 
