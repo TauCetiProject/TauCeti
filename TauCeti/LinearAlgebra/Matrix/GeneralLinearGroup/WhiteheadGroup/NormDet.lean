@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.WhiteheadGroup.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.Circle
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -115,8 +116,7 @@ end WhiteheadGroup
 generator `t`. Its inverse is `t² + t³ - 1`. -/
 def zmodFiveUnit : (MonoidAlgebra ℤ (Multiplicative (ZMod 5)))ˣ :=
   let t := MonoidAlgebra.of ℤ (Multiplicative (ZMod 5)) (.ofAdd 1)
-  have ht : t ^ 5 = 1 := by
-    rw [← map_pow, ← ofAdd_nsmul, show 5 • (1 : ZMod 5) = 0 by decide, ofAdd_zero, map_one]
+  have ht : t ^ 5 = 1 := by rw [← map_pow, Multiplicative.ofAdd_one_pow, map_one]
   Units.mkOfMulEqOne (t + t ^ 4 - 1) (t ^ 2 + t ^ 3 - 1) (by linear_combination (t + t ^ 2) * ht)
 
 /-- `zmodFiveUnit` is `t + t⁴ - 1`. -/

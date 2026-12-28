@@ -125,9 +125,8 @@ a trivial unit `±g`. -/
 theorem mk_eq_mk_iff {x y : AlgebraicK1 (MonoidAlgebra ℤ G)} :
     mk G x = mk G y ↔ ∃ (s : ℤˣ) (g : G),
       x * AlgebraicK1.ofUnits (MonoidAlgebra ℤ G) (MonoidAlgebra.unitsSingle (s, toUnits g)) =
-        y := by
-  rw [← inv_mul_eq_one, ← map_inv, ← map_mul, mk_eq_one_iff]
-  simp only [eq_inv_mul_iff_mul_eq]
+        y :=
+  (QuotientGroup.mk'_eq_mk' _).trans (by simp [mem_trivialUnitsSubgroup_iff])
 
 /-- Homomorphisms out of the Whitehead group agree when they agree on `K₁(ℤ[G])`. -/
 @[ext high]
@@ -157,11 +156,8 @@ theorem lift_mk {A : Type*} [Monoid A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) �
 ring homomorphism `ℤ[G] →+* ℤ[H]`, which sends `±g` to `±φ(g)`. -/
 def map (φ : G →* H) : WhiteheadGroup G →* WhiteheadGroup H :=
   lift ((mk H).comp (AlgebraicK1.map (MonoidAlgebra.mapDomainRingHom ℤ φ))) fun p ↦ by
-    have hp : Units.map (MonoidAlgebra.mapDomainRingHom ℤ φ : MonoidAlgebra ℤ G →* _)
-        (MonoidAlgebra.unitsSingle p) = MonoidAlgebra.unitsSingle (p.1, Units.map φ p.2) := by
-      ext : 1
-      simp
-    rw [MonoidHom.comp_apply, AlgebraicK1.map_ofUnits, hp, mk_ofUnits_unitsSingle]
+    rw [MonoidHom.comp_apply, AlgebraicK1.map_ofUnits,
+      MonoidAlgebra.units_map_mapDomainRingHom_unitsSingle, mk_ofUnits_unitsSingle]
 
 /-- The induced homomorphism of Whitehead groups is induced by that of algebraic `K₁`. -/
 @[simp]
@@ -204,6 +200,20 @@ theorem mapEquiv_apply (e : G ≃* H) (x : WhiteheadGroup G) :
 @[simp]
 theorem mapEquiv_symm (e : G ≃* H) : (mapEquiv e).symm = mapEquiv e.symm :=
   (rfl)
+
+variable (G) in
+/-- The identity isomorphism induces the identity of the Whitehead group. -/
+@[simp]
+theorem mapEquiv_refl : mapEquiv (MulEquiv.refl G) = MulEquiv.refl (WhiteheadGroup G) := by
+  ext x
+  simp
+
+/-- The isomorphism of Whitehead groups induced by a composite is the composite of the induced
+isomorphisms. -/
+theorem mapEquiv_trans (e : G ≃* H) (f : H ≃* K) :
+    mapEquiv (e.trans f) = (mapEquiv e).trans (mapEquiv f) := by
+  ext x
+  simp
 
 /-! ### Conjugation -/
 
