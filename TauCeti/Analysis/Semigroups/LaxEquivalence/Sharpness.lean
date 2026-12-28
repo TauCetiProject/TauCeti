@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Semigroups.BoundedGenerator.ExplicitEuler
 import TauCeti.Analysis.Semigroups.SchemeBounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The hypotheses of the Lax–Richtmyer theorems are needed
@@ -103,19 +104,6 @@ theorem not_isConvergentScheme_expShift_id_one {lambda : ℝ} (hlambda : lambda 
     exact (mul_ne_zero hlambda (NNReal.coe_ne_zero.mpr hT.ne')) h1
   · exact hx h1
 
-/-- The lower bound `|y| e^(-|y|) ≤ |1 - e^(-y)|`, from `1 + z ≤ e^z` at `z = ±y`. -/
-private theorem abs_mul_exp_neg_abs_le_abs_one_sub_exp_neg (y : ℝ) :
-    |y| * Real.exp (-|y|) ≤ |1 - Real.exp (-y)| := by
-  have hinv : Real.exp y * Real.exp (-y) = 1 := by
-    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  rcases le_total 0 y with hy | hy
-  · have h1 : Real.exp (-y) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    rw [abs_of_nonneg hy, abs_of_nonneg (sub_nonneg.mpr h1)]
-    nlinarith [Real.add_one_le_exp y, Real.exp_pos (-y)]
-  · have h1 : 1 ≤ Real.exp (-y) := Real.one_le_exp (by linarith)
-    rw [abs_of_nonpos hy, neg_neg, abs_of_nonpos (sub_nonpos.mpr h1)]
-    nlinarith [Real.add_one_le_exp (-y), Real.exp_le_one_iff.mpr hy]
-
 /-- **Consistency is needed in the Lax equivalence theorem.** On a nonzero space, the stable
 constant scheme `C τ = 1` is not consistent with the scalar semigroup `S t = e^(-λ t)` for
 `λ ≠ 0`, at any horizon: at every `x ≠ 0` its one-step error `|1 - e^(-λ τ)| ‖x‖` is of exact
@@ -149,7 +137,11 @@ theorem not_isConsistentScheme_expShift_id_one {lambda : ℝ} (hlambda : lambda 
     calc c * τ = |lambda * τ| * Real.exp (-|lambda|) * ‖x‖ := by
           rw [hc_def, abs_mul, abs_of_pos hτ']; ring
       _ ≤ |lambda * τ| * Real.exp (-|lambda * τ|) * ‖x‖ := by gcongr
-      _ ≤ _ := by gcongr; exact abs_mul_exp_neg_abs_le_abs_one_sub_exp_neg _
+      _ ≤ _ := by
+          gcongr
+          have h := exp_neg_mul_abs_sub_le_abs_exp_sub_exp (M := |lambda * τ|) (a := 0)
+            (b := -(lambda * τ)) (neg_nonpos.mpr (abs_nonneg _)) (neg_le_neg (le_abs_self _))
+          rwa [zero_sub, neg_neg, Real.exp_zero, mul_comm] at h
   nlinarith
 
 end Consistency
