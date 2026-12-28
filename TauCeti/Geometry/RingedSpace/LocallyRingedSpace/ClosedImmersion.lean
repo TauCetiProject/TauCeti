@@ -9,15 +9,13 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedSubspace
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Ker
 
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
-
 /-!
 # Closed immersions of locally ringed spaces
 
 A morphism `f : X ⟶ Y` of locally ringed spaces is a closed immersion
 (`AlgebraicGeometry.LocallyRingedSpace.IsClosedImmersion`) if it is a closed embedding on points and
 its maps of local rings are surjective. For morphisms of schemes this is Mathlib's
-`AlgebraicGeometry.IsClosedImmersion` (`isClosedImmersion_toLRSHom_iff`).
+`AlgebraicGeometry.IsClosedImmersion` (`Scheme.Hom.isClosedImmersion_toLRSHom_iff`).
 
 A closed immersion identifies `X` with the closed subspace of `Y` cut out by its kernel, an ideal
 sheaf of `O_Y` (`IsClosedImmersion.isoClosedSubspace`). Conversely the inclusion of the closed
@@ -128,18 +126,24 @@ end
 
 end IsClosedImmersion
 
+end AlgebraicGeometry.LocallyRingedSpace
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
 /-- A morphism of schemes is a closed immersion exactly when it is one as a morphism of locally
 ringed spaces. -/
-theorem isClosedImmersion_toLRSHom_iff {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    IsClosedImmersion f.toLRSHom ↔ AlgebraicGeometry.IsClosedImmersion f :=
+theorem isClosedImmersion_toLRSHom_iff :
+    LocallyRingedSpace.IsClosedImmersion f.toLRSHom ↔ IsClosedImmersion f :=
   -- The maps on points and on stalks of `f` are those of `f.toLRSHom` by definition.
   ⟨fun h ↦ { stalkMap_surjective := h.stalkMap_surjective
              isClosedEmbedding := h.isClosedEmbedding },
     fun h ↦ ⟨h.isClosedEmbedding, h.stalkMap_surjective⟩⟩
 
 /-- A closed immersion of schemes is a closed immersion of locally ringed spaces. -/
-instance isClosedImmersion_toLRSHom {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [h : AlgebraicGeometry.IsClosedImmersion f] : IsClosedImmersion f.toLRSHom :=
-  (isClosedImmersion_toLRSHom_iff f).mpr h
+instance isClosedImmersion_toLRSHom [h : IsClosedImmersion f] :
+    LocallyRingedSpace.IsClosedImmersion f.toLRSHom :=
+  f.isClosedImmersion_toLRSHom_iff.mpr h
 
-end AlgebraicGeometry.LocallyRingedSpace
+end AlgebraicGeometry.Scheme.Hom

@@ -149,8 +149,9 @@ theorem isProperMap_map_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of 
     (isClosedEmbedding_of_isClosedImmersion j hj').isProperMap
 
 /-- **The `K`-points of a projective `K`-scheme are compact.** When the `K`-points of every `ℙⁿ_K`
-are compact, the `K`-points of a projective `K`-scheme are compact. This applies to `K = ℂ` and to
-every nonarchimedean local field `K : Type`. -/
+are compact, the `K`-points of a projective `K`-scheme are compact. This applies to every normed
+field with compact closed balls, such as `ℂ` or `ULift ℂ`, and to every nonarchimedean local
+field. -/
 instance compactSpace_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of K))]
     [X.IsProjectiveOver K] : CompactSpace (Points (R := K) (X ↘ Spec (.of K))) := by
   have hid : Spec.algebraMap K K = 𝟙 _ := by simp

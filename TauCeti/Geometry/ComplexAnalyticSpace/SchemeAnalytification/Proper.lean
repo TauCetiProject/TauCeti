@@ -11,9 +11,11 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.Proper
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.FiberProduct
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Normed.Field.ULift
 import TauCeti.FieldTheory.IsAlgClosed.ULift
 import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.ClosedImmersion
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Proper
+import TauCeti.Topology.MetricSpace.ProperSpace.ULift
 
 /-!
 # The analytification of separated, proper and finite morphisms

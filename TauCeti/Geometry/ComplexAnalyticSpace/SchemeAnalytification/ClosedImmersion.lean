@@ -448,7 +448,7 @@ private theorem stalkIdeal_ker_map_le (x : (complexSchemeAnalytification.obj X).
     hkj' hr'' (I.toSpecQuotient.left.base v)
   rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left
     (specQuotientInclusion h)] at h₃
-  have h₄ := LocallyRingedSpace.map_stalkMap_eq_of_comp_eq
+  have h₄ := LocallyRingedSpace.map_stalkIdeal_eq_of_comp_eq
     (forgetToLocallyRingedSpace.map i).left.ker
     (p := a.hom.left) (f := (comparison Y).left) (f' := I.toSpecQuotient.left)
     (q := (forgetToLocallyRingedSpace.map j).left) ha v
@@ -487,7 +487,7 @@ theorem exists_comp_map_eq_iff {A : ComplexAnalyticSpace.{u}}
   have : LocallyRingedSpace.IsClosedImmersion (forgetToLocallyRingedSpace.map i).left := by
     rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left]
     -- `(forgetToLocallyRingedSpace.obj X).left` is `X.obj.left.toLocallyRingedSpace` by definition.
-    exact LocallyRingedSpace.isClosedImmersion_toLRSHom i.hom.left
+    exact i.hom.left.isClosedImmersion_toLRSHom
   rw [← LocallyRingedSpace.IsClosedImmersion.exists_comp_eq_iff]
   constructor
   · rintro ⟨m, rfl⟩

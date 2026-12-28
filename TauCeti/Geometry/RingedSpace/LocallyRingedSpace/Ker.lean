@@ -9,6 +9,8 @@ public import Mathlib.Geometry.RingedSpace.OpenImmersion
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Quotient
+
 /-!
 # The kernel of a morphism of locally ringed spaces
 
@@ -100,20 +102,9 @@ theorem stalkIdeal_ker {f : X ⟶ Y} (hf : Topology.IsInducing f.base) (x : X) :
   refine le_antisymm (f.stalkIdeal_ker_le x) fun a ha ↦ ?_
   obtain ⟨U, hxU, s, rfl⟩ := Y.presheaf.exists_germ_eq a
   have hgerm := (stalkMap_germ_apply f U x hxU s).symm.trans ha
-  -- the image of `s` vanishes on a neighbourhood of `x`, which contains the preimage of some `V`
-  obtain ⟨W, hxW, i, j, h⟩ := TopCat.Presheaf.germ_eq X.presheaf
-    (U := (Opens.map f.base).obj U) (V := (Opens.map f.base).obj U) x hxU hxU _ 0
-    (hgerm.trans (map_zero _).symm)
-  obtain ⟨V, hV, hVW⟩ := hf.isOpen_iff.mp W.isOpen
-  let V' : Opens Y := U ⊓ ⟨V, hV⟩
-  have hxV : f.base x ∈ V' := ⟨hxU, hVW.symm.subset hxW⟩
-  have hV'W : (Opens.map f.base).obj V' ≤ W := fun y hy ↦ hVW.subset hy.2
-  have hs : Y.presheaf.map (homOfLE (inf_le_left : V' ≤ U)).op s ∈ f.ker.sections (op V') := by
-    rw [Hom.mem_ker_sections_iff, f.c.naturality_apply]
-    have := congrArg (X.presheaf.map (homOfLE hV'W).op) h
-    rw [map_zero, map_zero, ← CommRingCat.comp_apply, ← Functor.map_comp] at this
-    exact this
-  rw [← TopCat.Presheaf.germ_res_apply Y.presheaf (homOfLE (inf_le_left : V' ≤ U)) _ hxV]
+  obtain ⟨V, hVU, hxV, hs⟩ := exists_map_mem_sections_of_germ_eq_zero (𝒥 := f.ker) f
+    (fun _ _ ↦ f.mem_ker_sections_iff.mpr) hf hxU hgerm
+  rw [← TopCat.Presheaf.germ_res_apply Y.presheaf (homOfLE hVU) _ hxV]
   exact germ_mem_stalkIdeal (R := Y.sheaf) hs hxV
 
 /-- The kernel of `f : X ⟶ Y` is the unit ideal at the points outside the closure of the image
@@ -135,7 +126,7 @@ theorem Hom.stalkIdeal_ker_eq_top (f : X ⟶ Y) {y : Y} (hy : y ∉ closure (Set
 
 /-- The extension of the stalks of an ideal sheaf along a composite is the composite of the
 extensions. -/
-theorem map_stalkMap_comp (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).Submodule)
+theorem map_stalkIdeal_comp (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).Submodule)
     (p : X' ⟶ X) (f : X ⟶ Y) (x : X') :
     (𝒥.stalkIdeal (R := Y.sheaf) ((p ≫ f).base x)).map ((p ≫ f).stalkMap x).hom =
       ((𝒥.stalkIdeal (R := Y.sheaf) (f.base (p.base x))).map (f.stalkMap (p.base x)).hom).map
@@ -149,13 +140,13 @@ variable {p : X' ⟶ X} {f : X ⟶ Y} {f' : X' ⟶ Y'} {q : Y' ⟶ Y}
 
 /-- In a commutative square, the extension of the stalks of an ideal sheaf does not depend on the
 way around the square. -/
-theorem map_stalkMap_eq_of_comp_eq (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).Submodule)
+theorem map_stalkIdeal_eq_of_comp_eq (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).Submodule)
     (h : p ≫ f = f' ≫ q) (x : X') :
     ((𝒥.stalkIdeal (R := Y.sheaf) (f.base (p.base x))).map (f.stalkMap (p.base x)).hom).map
         (p.stalkMap x).hom =
       ((𝒥.stalkIdeal (R := Y.sheaf) (q.base (f'.base x))).map (q.stalkMap (f'.base x)).hom).map
         (f'.stalkMap x).hom := by
-  rw [← map_stalkMap_comp, ← map_stalkMap_comp, h]
+  rw [← map_stalkIdeal_comp, ← map_stalkIdeal_comp, h]
 
 /-- In a commutative square, the kernel of the base change `f'` contains the pullback of the kernel
 of `f`, on stalks. -/
@@ -164,9 +155,8 @@ theorem map_stalkIdeal_ker_le (h : p ≫ f = f' ≫ q) (y : Y') :
       f'.ker.stalkIdeal (R := Y'.sheaf) y := by
   refine Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_
   obtain ⟨U, hyU, s, hs, rfl⟩ := mem_stalkIdeal_iff.mp ha
-  have hs' : (p ≫ f).c.app (op U) s = 0 := by
-    rw [comp_c_app]
-    exact (congrArg (p.c.app _) (f.mem_ker_sections_iff.mp hs)).trans (map_zero _)
+  have hs' : (p ≫ f).c.app (op U) s = 0 := (p ≫ f).mem_ker_sections_iff.mp <|
+    (le_iff_sections (R := Y.sheaf) (N₁ := f.ker)).mp (p.le_ker_comp f) _ hs
   have hq : q.c.app (op U) s ∈ f'.ker.sections (op ((Opens.map q.base).obj U)) := by
     refine f'.mem_ker_sections_iff.mpr ?_
     rw [h, comp_c_app] at hs'

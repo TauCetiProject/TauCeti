@@ -8,9 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
-public import TauCeti.Analysis.Normed.Field.ULift
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
-public import TauCeti.Topology.MetricSpace.ProperSpace.ULift
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.RingTheory.Ideal.Span.Basic

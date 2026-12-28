@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Pullbacks
 
 import Mathlib.AlgebraicGeometry.Limits
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GlueMorphisms
 
 /-!
