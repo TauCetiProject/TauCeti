@@ -18,10 +18,11 @@ studies the `ν` that take values in `½ℤ` on the roots and satisfy
 * `0 ≤ ν(αᵢ) ≤ 1` for every simple root `αᵢ`, and
 * `ν(α) ≠ 1` for every positive root `α`.
 
-Such points occur as the real parts of the Satake parameters of generic unitary unramified
-representations of a split `p`-adic group, `P` being the root system of the dual group. There the
-second condition is genericity, the bound on the simple roots is a consequence of unitarity, and
-`ν = 0` says that the representation is tempered.
+Such points occur as the dominant real parts of the Satake parameters of generic unitary unramified
+representations of a split adjoint `p`-adic group, `P` being the root system of the dual group, when
+the compact part of the parameter is central. There the second condition is genericity, the bound on
+the simple roots is a consequence of unitarity, and `ν = 0` says that the representation is
+tempered. For a noncentral compact part genericity does not imply the second condition.
 
 These conditions already force every positive root to take one of the values `0` and `1/2`
 (`RootPairing.Base.map_root_eq_zero_or_eq_half_of_isPos`): adding a simple root to a positive root

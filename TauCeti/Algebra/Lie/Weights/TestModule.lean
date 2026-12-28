@@ -23,9 +23,11 @@ some element of the Weyl group carries it to `-ν`. If `ν` is half-integral on 
 test module, then it vanishes on the integral weights.
 
 When `L` is the Lie algebra of the dual group of a split adjoint `p`-adic group, `ν` stands for the
-real part of an unramified Satake parameter, and the three conditions are combinatorial consequences
-of the representation being generic and unitary. The statement here assumes the conditions and does
-not derive them from a representation.
+dominant real part of the Satake parameter of an unramified representation. If the compact part of
+the parameter is central, the three conditions are consequences of the representation being generic
+and unitary. For a noncentral compact part they can fail: genericity then no longer excludes the
+value `1` on a positive root. The statement here assumes the conditions and does not derive them
+from a representation.
 
 `TauCeti.DynkinType.eq_zero_of_forall_weight_fundamentalModule_halfIntegral`, in
 `TauCeti/LinearAlgebra/RootSystem/SimplyConnectedRootDatum/LieAlgebra/Fundamental/TestModule.lean`,
