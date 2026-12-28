@@ -10,7 +10,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.Approximation.Muntz.FullL2
-import TauCeti.Analysis.SpecialFunctions.Integrals.RpowSum
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Sum
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
@@ -82,7 +82,7 @@ private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
     (by linarith) (fun k ↦ by linarith [hlam k])
     (fun a b h ↦ hinj (by simpa using h))).2 <|
       Or.inr fun h ↦ hshift ((summable_div_sq_add_one_iff
-        (a := fun k ↦ 2 * (lam k - 1) + 1) (fun k ↦ by linarith [hlam k])).mp h)
+        (a := fun k ↦ 2 * (lam k - 1) + 1) zero_lt_one (fun k ↦ by linarith [hlam k])).mp h)
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   obtain ⟨s, c, hsc⟩ := hL2 (ε / q) (by positivity)
   set h : ℝ → ℝ := fun t ↦ t ^ (q - 1) - ∑ k ∈ s, c k * t ^ (lam k - 1)
@@ -101,7 +101,7 @@ private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
       exact eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)
     simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
       smul_apply, hf, hg, smul_eq_mul]
-    rw [← mul_integral_rpow_sub_sum (by linarith) (fun k ↦ by linarith [hlam k]), norm_mul,
+    rw [← mul_integral_rpow_sub_sum (by linarith) s (fun k _ ↦ by linarith [hlam k]), norm_mul,
       Real.norm_of_nonneg (by linarith)]
     exact mul_le_mul_of_nonneg_left hre (by linarith)
   refine ⟨∑ k ∈ s, (q * c k / lam k) • f k,

@@ -458,18 +458,21 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
 
-/-- For `a i ≥ 1`, the terms `a i / (a i ^ 2 + 1)` lie between half the reciprocal
-of `a i` and the reciprocal itself, so the two families are summable together. -/
-theorem summable_div_sq_add_one_iff {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 1 ≤ a i) :
+/-- If the terms `a i` have a uniform positive lower bound, then `a i / (a i ^ 2 + 1)`
+and `1 / a i` are summable together. -/
+theorem summable_div_sq_add_one_iff {ι : Type*} {a : ι → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (ha : ∀ i, δ ≤ a i) :
     Summable (fun i ↦ a i / (a i ^ 2 + 1)) ↔ Summable fun i ↦ 1 / a i := by
+  have hpos (i : ι) := hδ.trans_le (ha i)
   constructor
   · intro h
-    refine (h.mul_left 2).of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_ <;> have := ha i
-    · positivity
-    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
+    refine (h.mul_left (1 + (δ ^ 2)⁻¹)).of_nonneg_of_le
+      (fun i ↦ one_div_nonneg.mpr (hpos i).le) fun i ↦ ?_
+    have := hpos i
+    field_simp
+    nlinarith [ha i]
   · intro h
-    refine h.of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_ <;> have := ha i
+    refine h.of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_ <;> have := hpos i
     · positivity
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith
