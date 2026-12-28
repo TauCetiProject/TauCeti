@@ -291,8 +291,8 @@ theorem ker_extendedAffineWeylGroupToQuotient :
     Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
   exact (and_iff_right (P.mem_extendedAffineWeylGroup_iff.1 f.property).1).symm
 
+-- Not a `simp` lemma: `extendedAffineWeylGroupToQuotient_apply` already rewrites the left side.
 /-- The affine Weyl group has trivial class in `P∨ / Q∨`, for a crystallographic pairing. -/
-@[simp]
 theorem extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup [P.IsCrystallographic]
     (w : P.affineWeylGroup) :
     P.extendedAffineWeylGroupToQuotient
