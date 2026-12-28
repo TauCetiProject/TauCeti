@@ -142,31 +142,25 @@ theorem exists_uniformlyEllipticOn_const_and_forall_setAverage_indicator_le
     simp [average_congr (indicator_meas_zero h0), average_eq]
   have haν : AEStronglyMeasurable a (ν.restrict s) :=
     ha.mono_measure (Measure.restrict_mono_measure Measure.restrict_le_self s)
-  have hint (c : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n) :
-      IntegrableOn (fun x => toEuclideanCLM (𝕜 := ℝ) (a x) - c) s ν :=
-    ((hell.memLp_top_toEuclideanCLM hs haν).integrable le_top).sub (integrable_const c)
+  have hint : IntegrableOn (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) s ν :=
+    (hell.memLp_top_toEuclideanCLM hs haν).integrable le_top
   obtain ⟨A, hA, hle⟩ := hell.exists_uniformlyEllipticOn_const_and_setAverage_le hs haν h0
     (measure_ne_top ν s) (average_nonneg fun _ => norm_nonneg _)
-    (setLAverage_enorm_eq_ofReal_setAverage_norm (hint _)).le
+    (setLAverage_enorm_eq_ofReal_setAverage_norm
+      (hint.sub (integrableOn_const (measure_ne_top ν s)))).le
   obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero h0
   refine ⟨A, hA.const_of_mem hx univ, fun A₀ => ?_⟩
-  -- On `s ∩ t` the deviation from the average is at most twice that from `A₀`.
-  have hosc := (setLAverage_enorm_sub_setAverage_le_two_mul_iInf
-    (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.2 haν)).trans
-      (mul_le_mul_right (iInf_le _ (toEuclideanCLM (𝕜 := ℝ) A₀)) 2)
-  rw [setLAverage_enorm_eq_ofReal_setAverage_norm (hint _),
-    setLAverage_enorm_eq_ofReal_setAverage_norm (hint _), two_mul, ← ENNReal.ofReal_add
-      (average_nonneg fun _ => norm_nonneg _) (average_nonneg fun _ => norm_nonneg _), ← two_mul,
-    ENNReal.ofReal_le_ofReal_iff
-      (mul_nonneg zero_le_two (average_nonneg fun _ => norm_nonneg _))] at hosc
-  have key := hle.trans hosc
-  simp only [← norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, setAverage_eq,
-    smul_eq_mul] at key
-  have hs0 : 0 < ν.real s := ENNReal.toReal_pos h0 (measure_ne_top ν s)
-  rw [mul_left_comm, mul_le_mul_iff_right₀ (inv_pos.2 hs0)] at key
-  simp only [average_eq, integral_indicator hs, smul_eq_mul]
-  rw [mul_left_comm]
-  exact mul_le_mul_of_nonneg_left key (inv_nonneg.2 measureReal_nonneg)
+  -- On `s`, the deviation from `A` is at most that from the average, hence twice that from `A₀`.
+  have key : ∫ x in s, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ∂ν ≤
+      2 * ∫ x in s, ‖matrixBilinearForm (a x) - matrixBilinearForm A₀‖ ∂ν := by
+    have hs0 : 0 < (ν.real s)⁻¹ := inv_pos.2 (ENNReal.toReal_pos h0 (measure_ne_top ν s))
+    rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, mul_le_mul_iff_right₀ hs0] at hle
+    simpa only [norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, Pi.sub_apply] using
+      hle.trans (setIntegral_norm_sub_setAverage_le_two_mul (measure_ne_top ν s) hint
+        (toEuclideanCLM (𝕜 := ℝ) A₀))
+  rw [average_eq, average_eq, integral_indicator hs, integral_indicator hs, smul_eq_mul,
+    smul_eq_mul]
+  linarith [mul_le_mul_of_nonneg_left key (inv_nonneg.2 (measureReal_nonneg (μ := ν) (s := univ)))]
 
 /-- **Uniform ellipticity passes to a continuous representative.** Let `a` be uniformly elliptic
 with constants `λ, Λ` on an open set `s`, and let `a'` be continuous on `s` and equal to `a`

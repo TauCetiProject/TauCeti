@@ -53,7 +53,8 @@ In the last two items `a` satisfies no ellipticity condition, and need not be bo
 
 An inverse-coercive field with constants `(λ, Λ)` on `Ω` agrees almost everywhere on `ℝ^{n+1}` with
 a field satisfying the pointwise operator-bound predicate `TauCeti.PDE.UniformlyEllipticOn` on `Ω`,
-with the same constants (`TauCeti.PDE.IsUniformlyEllipticAE.exists_ae_eq_and_uniformlyEllipticOn`).
+with the same constants
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn`).
 The two fields have the same weak solutions and the same mean oscillation, so the statements are
 their operator-bound counterparts in the namespace `TauCeti.PDE`, applied to the representative.
 Those ask for elliptic matrices `A_B`; replacing `A_B` by the average of `a` over `B ∩ Ω`, which is
@@ -162,8 +163,7 @@ theorem exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_isReifenbergFlat {p r : ℝ
     PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_isReifenbergFlat (n := n) hp hr hr_top K
   refine ⟨C, δ / 2, half_pos hδ,
     fun {Ω a F u R₀ lam Lam} hΩ ha hK ham hR₀ hflat hosc hF hu => ?_⟩
-  obtain ⟨b, hab, hb⟩ :=
-    ha.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet.nullMeasurableSet
+  obtain ⟨b, hab, -, hb⟩ := ha.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   have hbm := ham.congr (ae_restrict_of_ae hab)
   exact h hΩ hb hK hbm hR₀ (hflat.mono (half_le_self hδ.le) le_rfl)
     (forall_exists_uniformlyEllipticOn_and_setAverage_le Ω.isOpen.measurableSet hab hb hbm hosc) hF
@@ -203,8 +203,7 @@ theorem existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat {
     PDE.existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat (n := n) hp hp_top K
   refine ⟨C, δ / 2, half_pos hδ,
     fun {Ω a F R₀ lam Lam} hΩ ha hK ham hR₀ hflat hosc hF => ?_⟩
-  obtain ⟨b, hab, hb⟩ :=
-    ha.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet.nullMeasurableSet
+  obtain ⟨b, hab, -, hb⟩ := ha.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   have hbm := ham.congr (ae_restrict_of_ae hab)
   simp only [forall_testFunction_eq_congr hab]
   exact h hΩ hb hK hbm hR₀ (hflat.mono (half_le_self hδ.le) le_rfl)
@@ -251,8 +250,7 @@ theorem exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_g
   refine ⟨C, δ, hδ, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, h⟩ := h hΩ hbdry
   refine ⟨R, hR, fun {a r₀ lam Lam} hr₀ ham ha hK hη u F hF hu => ?_⟩
-  obtain ⟨b, hab, hb⟩ :=
-    ha.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet.nullMeasurableSet
+  obtain ⟨b, hab, -, hb⟩ := ha.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   exact h hr₀ (ham.congr (ae_restrict_of_ae hab)) hb hK
     ((vmoModulus_congr_ae (hab.fun_comp _) r₀).symm.trans_le hη) u F hF
     ((forall_testFunction_eq_congr hab _ F).1 hu)
@@ -293,8 +291,7 @@ theorem existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_vmoModulus_le_of_c
   refine ⟨C, δ, hδ, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, h⟩ := h hΩ hbdry
   refine ⟨R, hR, fun {a F r₀ lam Lam} hr₀ ham ha hK hη hF => ?_⟩
-  obtain ⟨b, hab, hb⟩ :=
-    ha.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet.nullMeasurableSet
+  obtain ⟨b, hab, -, hb⟩ := ha.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   simp only [forall_testFunction_eq_congr hab]
   exact h hr₀ (ham.congr (ae_restrict_of_ae hab)) hb hK
     ((vmoModulus_congr_ae (hab.fun_comp _) r₀).symm.trans_le hη) hF
@@ -323,8 +320,7 @@ theorem exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph {p
             W1p.gradient (u : W1p volume Ω p) ∧
           eLpNorm (W1p.gradient (u : W1p volume Ω p)) r (volume.restrict Ω) ≤
             C * eLpNorm F r (volume.restrict Ω) := by
-  obtain ⟨b, hab, hb⟩ :=
-    ha.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet.nullMeasurableSet
+  obtain ⟨b, hab, -, hb⟩ := ha.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   simp only [forall_testFunction_eq_congr hab]
   exact PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph hp hr hr_top hΩ
     hbdry (hvmo.congr_ae (hab.fun_comp _)) hb
@@ -347,8 +343,7 @@ theorem existsUnique_forall_testFunction_eq_divergence_of_memVMO_of_contDiff_gra
     ∃! u : W1p0 volume Ω p, ∀ φ : 𝓓(Ω, ℝ),
       ∫ x in Ω, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
         (W1p.gradient (u : W1p volume Ω p) x) = -∫ x in Ω, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ := by
-  obtain ⟨b, hab, hb⟩ :=
-    ha.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet.nullMeasurableSet
+  obtain ⟨b, hab, -, hb⟩ := ha.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   simp only [forall_testFunction_eq_congr hab]
   exact PDE.existsUnique_forall_testFunction_eq_divergence_of_memVMO_of_contDiff_graph hp hp_top hΩ
     hbdry (hvmo.congr_ae (hab.fun_comp _)) hb hF

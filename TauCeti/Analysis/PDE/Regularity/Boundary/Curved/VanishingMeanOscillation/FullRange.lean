@@ -107,8 +107,8 @@ theorem exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_g
     exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_isReifenbergFlat (n := n) hp hr hr_top ratio
   -- The oscillation relative to `Ω` is at most twice the VMO modulus.
   refine ⟨C, δ / 2, half_pos hδ, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hRΩ⟩ := hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
-    Ω.isOpen.measurableSet hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a r₀ lam Lam} hr₀ ham hell hratio hη u F hF hu => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hell.pos (half_pos hδ)).le hη
   rw [show 2 * (lam * (δ / 2)) = δ * lam by ring] at hosc
@@ -149,8 +149,8 @@ theorem existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_vmoModulus_le_of_c
     existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat (n := n) hp hp_top ratio
   -- The oscillation relative to `Ω` is at most twice the VMO modulus.
   refine ⟨C, δ / 2, half_pos hδ, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hRΩ⟩ := hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
-    Ω.isOpen.measurableSet hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a F r₀ lam Lam} hr₀ ham hell hratio hη hF => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hell.pos (half_pos hδ)).le hη
   rw [show 2 * (lam * (δ / 2)) = δ * lam by ring] at hosc

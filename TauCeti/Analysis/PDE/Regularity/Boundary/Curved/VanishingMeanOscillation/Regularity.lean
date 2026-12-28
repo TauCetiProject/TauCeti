@@ -116,8 +116,8 @@ hypotheses of the theorems of Byun and Wang, such as
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. The radius `R` depends
 only on `Ω` and `δ`. -/
 theorem _root_.Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
-    {Ω : Set E} (hΩ : MeasurableSet Ω) (hbdry : Ω.HasC1GraphBoundary)
-    (hK : IsCompact (frontier Ω)) {δ : ℝ} (hδ : 0 < δ) :
+    {Ω : Set E} (hbdry : Ω.HasC1GraphBoundary) (hK : IsCompact (frontier Ω)) {δ : ℝ}
+    (hδ : 0 < δ) :
     ∃ R : ℝ, 0 < R ∧ ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ η : ℝ},
       AEStronglyMeasurable a (volume.restrict Ω) → UniformlyEllipticOn Ω a lam Lam → 0 ≤ η →
       vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal η →
@@ -128,8 +128,9 @@ theorem _root_.Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_
               (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ 2 * η := by
   obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hK hδ
   exact ⟨R, hR, fun ham hell hη0 hη => ⟨hflat.mono le_rfl (min_le_right _ _),
-    fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le hΩ ham
-      hell hη0 hη z ρ hρ (hρR.trans (min_le_left _ _))⟩⟩
+    fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le
+      hbdry.hasLipschitzGraphBoundary.isOpen.measurableSet ham hell hη0 hη z ρ hρ
+      (hρR.trans (min_le_left _ _))⟩⟩
 
 /-- **Global `W^{1,p}` regularity on a bounded `C¹` domain, uniformly in the VMO modulus of the
 coefficients.** Let `2 < p < ∞`. There are constants `C` and `δ > 0`, depending only on `n`, `p`,
@@ -169,8 +170,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph 
       hlam
   -- The oscillation relative to `Ω` is at most twice the VMO modulus.
   refine ⟨C, δ * lam / 2, by positivity, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hRΩ⟩ := hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
-    Ω.isOpen.measurableSet hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u G hu0 hu hGp => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (by positivity) hη
   rw [mul_div_cancel₀ (δ * lam) two_ne_zero] at hosc
