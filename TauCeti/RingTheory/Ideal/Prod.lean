@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Prod
 # Ideals in a product of two rings
 
 A proper ideal of `A × B` generates a proper ideal in one of the two factors
-(`Ideal.map_fst_ne_top_or_map_snd_ne_top`). Sums of ideals `I × J`, and the ideals that they generate
+(`Ideal.map_fst_ne_top_or_map_snd_ne_top`). Sums of ideals `I × J`, and the ideals they generate
 along a product of two ring homomorphisms, are computed in each factor (`Ideal.prod_sup_prod`,
 `Ideal.map_prodMap_prod`).
 -/
