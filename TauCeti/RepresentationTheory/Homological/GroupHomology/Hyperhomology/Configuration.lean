@@ -45,9 +45,12 @@ The hyperhomology of `C_*(X)` is the abutment of a spectral sequence with first 
 `E¹_(p,q) = H_q(G, C_p(X))`. If `G` acts transitively on the injective words of length `p + 1`, then
 `E¹_(p,q)` is the homology `H_q(Stab x, k)` of the stabilizer of any such word `x`
 (`TauCeti.configurationComplex.spectralSequenceFirstPageXIso`). For words `x` and `y` of lengths
-`p + 2` and `p + 1`, write the `i`-th face of `x` as `gᵢ • y`. Then the first differential is
-`(-1)^q ∑ᵢ (-1)ⁱ (φᵢ)_*`, where `φᵢ : Stab x → Stab y` is `s ↦ gᵢ⁻¹ s gᵢ`
-(`TauCeti.configurationComplex.spectralSequence_page_two_d`).
+`p + 2` and `p + 1`, the first differential is `(-1)^q` times the map
+`H_q(G, C_(p+1)(X)) ⟶ H_q(G, C_p(X))` induced by the differential of `C_*(X)`
+(`TauCeti.configurationComplex.homologyDifferential`,
+`TauCeti.configurationComplex.spectralSequence_page_two_d`). Write the `i`-th face of `x` as
+`gᵢ • y`. Then that map is `∑ᵢ (-1)ⁱ (φᵢ)_*`, where `φᵢ : Stab x → Stab y` is `s ↦ gᵢ⁻¹ s gᵢ`
+(`ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom`, in the same namespace).
 
 ## Main definitions
 

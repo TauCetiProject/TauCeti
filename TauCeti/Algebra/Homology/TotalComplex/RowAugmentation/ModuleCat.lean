@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
-import Mathlib.Algebra.Category.ModuleCat.Limits
+public import TauCeti.Algebra.Homology.TotalComplex.ModuleCat
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Homology.TotalComplex.ModuleCat
-import TauCeti.Algebra.Homology.TotalComplex.Product
 
 /-!
 # The image of a row augmentation on homology, through zigzags
@@ -26,6 +24,9 @@ a family of elements `c_(p,q)` of bidegrees `(p, q)` with `p + q = n` such that
 The equations carry no signs. The family `c` is a cycle of the total complex, whose vertical
 differential is `(-1)ᵖ d_v` in the column `p`, only after a change of the signs of its components,
 which is part of the proof.
+
+The proof uses that the augmentation reads off the component of bidegree `(n, 0)` of an element of
+the total complex (`HomologicalComplex₂.totalRowAugmentation_f_apply`).
 
 ## References
 
@@ -43,58 +44,6 @@ namespace HomologicalComplex₂
 
 variable {R : Type u} [Ring R] (K : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ))
 
-/-- An element of the total complex of a first-quadrant bicomplex is the sum of its components. -/
-private theorem sum_ιTotal_πTotalProductOrZero_apply (n : ℕ) (x : (K.total (down ℕ)).X n) :
-    ∑ i : Finset.antidiagonal n,
-      (K.ιTotal (down ℕ) i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
-        ((K.πTotalProductOrZero (down ℕ) i.val.1 i.val.2 n).hom
-          ((K.totalToTotalProduct.f n).hom x)) = x := by
-  induction x using K.total_induction with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, Finset.sum_add_distrib, hx, hy]
-  | ι s t h x =>
-    rw [Finset.sum_eq_single ⟨(s, t), Finset.mem_antidiagonal.2 h⟩]
-    · rw [πTotalProductOrZero_eq _ _ _ _ _ h, ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply]
-    · rintro ⟨⟨s', t'⟩, h'⟩ - hne
-      rw [πTotalProductOrZero_eq _ _ _ _ _ (Finset.mem_antidiagonal.1 h'),
-        K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
-        fun he ↦ hne (Subtype.ext he.symm)]
-      simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
-    · simp
-
-/-- The components of a sum of elements of the summands. -/
-private theorem πTotalProductOrZero_sum_ιTotal_apply (n : ℕ) (t : ∀ p q, (K.X p).X q) (p q : ℕ)
-    (h : p + q = n) :
-    (K.πTotalProductOrZero (down ℕ) p q n).hom ((K.totalToTotalProduct.f n).hom
-      (∑ i : Finset.antidiagonal n, (K.ιTotal (down ℕ) i.val.1 i.val.2 n
-        (Finset.mem_antidiagonal.1 i.property)).hom (t i.val.1 i.val.2))) = t p q := by
-  rw [πTotalProductOrZero_eq _ _ _ _ _ h, map_sum, map_sum,
-    Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
-  · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
-  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
-    rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _
-      (Finset.mem_antidiagonal.1 h') _ fun he ↦ hne (Subtype.ext he)]
-    rfl
-  · simp
-
-/-- The components of the differential of an element of the total complex of a first-quadrant
-bicomplex. -/
-private theorem πTotalProductOrZero_total_d_apply (n p q : ℕ) (h : p + q = n)
-    (x : (K.total (down ℕ)).X (n + 1)) :
-    (K.πTotalProductOrZero (down ℕ) p q n).hom ((K.totalToTotalProduct.f n).hom
-        (((K.total (down ℕ)).d (n + 1) n).hom x)) =
-      ((K.d (p + 1) p).f q).hom ((K.πTotalProductOrZero (down ℕ) (p + 1) q (n + 1)).hom
-          ((K.totalToTotalProduct.f (n + 1)).hom x)) +
-        (-1 : ℤ) ^ p • ((K.X p).d (q + 1) q).hom
-          ((K.πTotalProductOrZero (down ℕ) p (q + 1) (n + 1)).hom
-            ((K.totalToTotalProduct.f (n + 1)).hom x)) := by
-  have h₀ := K.totalProduct_d_πTotalProduct (down ℕ) (n + 1) n p q h
-  rw [← πTotalProductOrZero_eq, (down ℕ).prev_eq' (show (down ℕ).Rel (p + 1) p from rfl),
-    (down ℕ).prev_eq' (show (down ℕ).Rel (q + 1) q from rfl)] at h₀
-  have h₁ := congrArg (fun f ↦ (K.totalToTotalProduct.f (n + 1) ≫ f).hom x) h₀
-  rw [K.totalToTotalProduct.comm_assoc] at h₁
-  simpa [Units.smul_def] using h₁
-
 /-- There are signs `s p` with `s n = 1` which rescale the components of bidegree `(p, q)` so that
 the signed cycle condition of the total complex becomes an unsigned equation. -/
 private lemma exists_sign (n : ℕ) :
@@ -110,12 +59,12 @@ private lemma exists_sign (n : ℕ) :
 
 variable {E : ChainComplex (ModuleCat.{v} R) ℕ} (ε : K.flip.X 0 ⟶ E) (hε : K.flip.d 1 0 ≫ ε = 0)
 
-/-- The augmentation along the row `0` depends only on the component in that row. -/
-private lemma totalRowAugmentation_f_apply (n : ℕ) (x : (K.total (down ℕ)).X n) :
+/-- The augmentation along the row `0`, on an element of the total complex, is `ε` of its component
+in that row. -/
+theorem totalRowAugmentation_f_apply (n : ℕ) (x : (K.total (down ℕ)).X n) :
     ((K.totalRowAugmentation ε hε).f n).hom x =
-      (ε.f n).hom ((K.πTotalProductOrZero (down ℕ) n 0 n).hom
+      (ε.f n).hom ((K.πTotalProduct (down ℕ) n 0 n (add_zero n)).hom
         ((K.totalToTotalProduct.f n).hom x)) := by
-  rw [πTotalProductOrZero_eq _ _ _ _ _ (add_zero n)]
   induction x using K.total_induction with
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -150,24 +99,28 @@ theorem mem_range_homologyMap_totalRowAugmentation_iff (n : ℕ) (x : E.homology
     refine ⟨fun p q ↦ s p • (K.πTotalProductOrZero (down ℕ) p q (n + 1)).hom
       ((K.totalToTotalProduct.f (n + 1)).hom y), _, fun p q h ↦ ?_, ?_,
       (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).symm⟩
-    · have h₁ := K.πTotalProductOrZero_total_d_apply n p q h y
-      rw [LinearMap.mem_ker.1 hy, map_zero, map_zero] at h₁
+    · have h₁ := K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h y
+      rw [LinearMap.mem_ker.1 hy, map_zero, map_zero, ← πTotalProductOrZero_eq,
+        ← πTotalProductOrZero_eq] at h₁
       rw [map_zsmul, map_zsmul, hs' p, mul_comm, mul_smul, pow_succ, mul_neg_one, neg_smul,
         smul_neg, ← smul_neg, eq_neg_of_add_eq_zero_left h₁.symm]
     · simp only [hs, one_smul]
-      exact (K.totalRowAugmentation_f_apply ε hε (n + 1) y).symm
+      refine Eq.trans ?_ (K.totalRowAugmentation_f_apply ε hε (n + 1) y).symm
+      rw [πTotalProductOrZero_eq]
   · rintro ⟨c, z, hc, hz, rfl⟩
     have hy : (∑ i : Finset.antidiagonal (n + 1), (K.ιTotal (down ℕ) i.val.1 i.val.2 (n + 1)
         (Finset.mem_antidiagonal.1 i.property)).hom (s i.val.1 • c i.val.1 i.val.2)) ∈
         LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom := by
-      rw [LinearMap.mem_ker, ← K.sum_ιTotal_πTotalProductOrZero_apply n
+      rw [LinearMap.mem_ker, ← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n
         (((K.total (down ℕ)).d (n + 1) n).hom _)]
       refine Finset.sum_eq_zero fun ⟨⟨p, q⟩, h⟩ _ ↦ ?_
       have h : p + q = n := Finset.mem_antidiagonal.1 h
       refine (congrArg _ ?_).trans (map_zero _)
-      rw [K.πTotalProductOrZero_total_d_apply n p q h,
-        K.πTotalProductOrZero_sum_ιTotal_apply _ (fun p q ↦ s p • c p q) _ _ (by omega),
-        K.πTotalProductOrZero_sum_ιTotal_apply _ (fun p q ↦ s p • c p q) _ _ (by omega),
+      rw [K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h,
+        K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
+          (by omega),
+        K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
+          (by omega),
         map_zsmul, map_zsmul, hc p q h, hs' p, ← mul_smul, ← add_smul]
       convert zero_smul ℤ _ using 2
       rw [← mul_assoc, pow_succ, ← mul_assoc, ← mul_pow]
@@ -177,7 +130,7 @@ theorem mem_range_homologyMap_totalRowAugmentation_iff (n : ℕ) (x : E.homology
     congr 1
     refine Subtype.ext ?_
     refine (K.totalRowAugmentation_f_apply ε hε (n + 1) _).trans ?_
-    rw [K.πTotalProductOrZero_sum_ιTotal_apply _ (fun p q ↦ s p • c p q) _ _ (by omega), hs,
-      one_smul, hz]
+    rw [K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
+      (by omega), hs, one_smul, hz]
 
 end HomologicalComplex₂

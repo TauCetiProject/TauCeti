@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Configuration
 import TauCeti.RepresentationTheory.Homological.GroupHomology.InhomogeneousChains
+import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
 /-!
 # The obstruction to lifting classes of configurations to group hyperhomology
@@ -29,7 +30,8 @@ here.
 If `H₁(G, C_2(X)) ⟶ H₁(G, C_1(X))` is injective, the class of `∂ c₂` is determined by the class of
 `z` up to the image of `H₂(G, C_1(X))`, and the class of `z` lifts to `H₃(G; C_*(X))` if and only if
 the class of `∂ c₂` lies in that image
-(`TauCeti.configurationComplex.mem_range_iff_of_mem_transgression`).
+(`mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`, in the namespace
+`TauCeti.configurationComplex`).
 
 ## Main definitions
 
@@ -43,7 +45,8 @@ the class of `∂ c₂` lies in that image
   `H_(n+1)(G; C_*(X))` in `H_(n+1)(C_*(X)_G)` consists of the classes which start a full zigzag.
 * `TauCeti.configurationComplex.mk_zero_mem_transgression_iff`: a class lifts to `H₃(G; C_*(X))` if
   and only if it is related to `0`.
-* `TauCeti.configurationComplex.mem_range_iff_of_mem_transgression`: the criterion above.
+* `mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`, in the namespace
+  `TauCeti.configurationComplex`: the criterion above.
 
 ## References
 
@@ -87,12 +90,11 @@ lemma zeroChainsToCoinvariants_homogeneousChain {n : ℕ} (g : Fin 1 → G) (w :
     (zeroChainsToCoinvariants k G X n).hom
       (TauCeti.groupHomology.homogeneousChain (Rep.ofMulAction k G _) g
         (MonoidAlgebra.single w 1)) = coinvariantsWord k G w := by
-  rw [← coinvariantsWord_smul k (g 0) w, coinvariantsWord_def, zeroChainsToCoinvariants,
-    TauCeti.groupHomology.homogeneousChain_apply, Representation.ofMulAction_single]
+  rw [← coinvariantsWord_smul k (g 0) w, coinvariantsWord_def, zeroChainsToCoinvariants]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   congr 2
-  rw [Subsingleton.elim (fun i : Fin 0 ↦ g i.castSucc * (g i.succ)⁻¹) default]
-  exact Finsupp.single_eq_same
+  exact (TauCeti.groupHomology.chainsIso₀_hom_homogeneousChain g _).trans
+    (Representation.ofMulAction_single _ _ _)
 
 /-- The map from `0`-chains to coinvariants commutes with the differentials of the complex of
 ordered configurations. -/
@@ -116,27 +118,20 @@ lemma exact_d_zeroChainsToCoinvariants (n : ℕ) :
     Function.Exact
       ((inhomogeneousChains (Rep.ofMulAction k G (Fin (n + 1) ↪ X))).d 1 0).hom
       (zeroChainsToCoinvariants k G X n).hom := by
-  intro y
   have hinj : Function.Injective
       ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm)).hom :=
     (ModuleCat.mono_iff_injective _).1 inferInstance
-  have he := (LinearMap.exact_iff.2 (shortComplexH0_exact
-    (Rep.ofMulAction k G (Fin (n + 1) ↪ X))).moduleCat_range_eq_ker.symm) ((chainsIso₀ _).hom.hom y)
-  rw [zeroChainsToCoinvariants, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, map_eq_zero_iff _ hinj]
-  refine he.trans ⟨?_, ?_⟩
-  · rintro ⟨t, ht⟩
-    refine ⟨(chainsIso₁ _).inv.hom t, (ConcreteCategory.congr_hom (eq_d₁₀_comp_inv _) t).trans ?_⟩
-    exact (congrArg (chainsIso₀ _).inv.hom ht).trans
-      (ConcreteCategory.congr_hom (chainsIso₀ _).hom_inv_id y)
-  · rintro ⟨t, rfl⟩
-    exact ⟨(chainsIso₁ _).hom.hom t, ConcreteCategory.congr_hom (comp_d₁₀_eq _) t⟩
+  intro y
+  rw [zeroChainsToCoinvariants, ← Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply,
+    map_eq_zero_iff _ hinj]
+  exact TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk _ y
 
 /-- Every element of the coinvariants comes from a `0`-chain. -/
 lemma zeroChainsToCoinvariants_surjective (n : ℕ) :
     Function.Surjective (zeroChainsToCoinvariants k G X n).hom := by
-  rw [← ModuleCat.epi_iff_surjective, zeroChainsToCoinvariants]
-  infer_instance
+  rw [zeroChainsToCoinvariants, ← Category.assoc, ModuleCat.hom_comp, LinearMap.coe_comp]
+  exact ((ModuleCat.epi_iff_surjective _).1 inferInstance).comp
+    (TauCeti.groupHomology.chainsIso₀_hom_comp_coinvariantsMk_surjective _)
 
 /-- **The image of `H_(n+1)(G; C_*(X))` in `H_(n+1)(C_*(X)_G)`, through zigzags.** A class comes
 from group hyperhomology if and only if it is the class of `c (n + 1) 0` for a family of chains
@@ -305,7 +300,8 @@ theorem mem_range_homologyDifferential_of_zero_mk_mem_transgression
 /-- **The obstruction to lifting to hyperhomology.** Suppose that `H₁(G, C_2(X)) ⟶ H₁(G, C_1(X))` is
 injective, and let a zigzag join a class `x` of `H₃(C_*(X)_G)` to a class `θ` of `H₂(G, C_0(X))`.
 Then `x` comes from `H₃(G; C_*(X))` if and only if `θ` comes from `H₂(G, C_1(X))`. -/
-theorem mem_range_iff_of_mem_transgression [Mono (homologyDifferential k G X 2 1)]
+theorem mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
+    [Mono (homologyDifferential k G X 2 1)]
     {θ : groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2} (h : (x, θ) ∈ transgression k G X) :
     x ∈ LinearMap.range
         ((configurationComplex k G X).groupHyperhomologyToCoinvariants 3).hom ↔
