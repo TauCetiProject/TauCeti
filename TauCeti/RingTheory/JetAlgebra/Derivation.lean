@@ -32,6 +32,8 @@ every `f` as soon as it is killed by all the modes `D[uⁿ]`.
 
 ## Main definitions
 
+* `TauCeti.ArcAlgebra.mkDerivation`: the derivation of the arc algebra with prescribed values on the
+  jet coordinates.
 * `TauCeti.ArcAlgebra.derivation`: the derivation `D[f]` of the arc algebra.
 * `TauCeti.ArcAlgebra.currentAction`: the action of the currents `R⟦X⟧ ⊗[R] L` on the arc algebra of
   `A` induced by an action `ρ : L →ₗ⁅R⁆ Derivation R A A`.
@@ -42,7 +44,11 @@ every `f` as soon as it is killed by all the modes `D[uⁿ]`.
 * `TauCeti.ArcAlgebra.lie_derivation`: the bracket `⁅D[f], E[g]⁆ = ⁅D, E⁆[f g]`.
 * `TauCeti.ArcAlgebra.mem_currentInvariants_iff_forall_X_pow`: invariance is tested on the modes
   `uⁿ ⊗ x`.
+* `TauCeti.ArcAlgebra.currentInvariants_comp_of_surjective`: the invariants depend only on the image
+  of the acting Lie algebra.
 * `TauCeti.ArcAlgebra.map_mem_currentInvariants`: an equivariant algebra map sends invariants to
+  invariants.
+* `TauCeti.ArcAlgebra.map_mapEquiv_currentInvariants`: an equivariant isomorphism identifies the
   invariants.
 * `TauCeti.ArcAlgebra.jetCoord_mem_currentInvariants`: the jet coordinates of an invariant are
   invariant.
@@ -66,6 +72,54 @@ namespace TauCeti.ArcAlgebra
 open HasseSchmidtAlgebra
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-! ### Derivations of the arc algebra from their values on the jet coordinates -/
+
+section OfCoord
+
+variable (δ : ℕ → A →ₗ[R] ArcAlgebra R A)
+  (hδ : ∀ k a b, δ k (a * b) =
+    ∑ q ∈ antidiagonal k, (jetCoord R ⊤ a q.1 * δ q.2 b + δ q.1 a * jetCoord R ⊤ b q.2))
+
+/-- The point `a ↦ a⁽ᵏ⁾ + ε δₖ a` of the arc space over the dual numbers. -/
+private def dualNumberDerivation :
+    HasseSchmidtDerivation R A (TrivSqZeroExt (ArcAlgebra R A) (ArcAlgebra R A)) ⊤ where
+  toFun k := (TrivSqZeroExt.inlAlgHom R _ _).toLinearMap ∘ₗ universalDerivation R A ⊤ k +
+    (TrivSqZeroExt.inrHom _ _).restrictScalars R ∘ₗ δ k
+  zeroth_map_one' := by
+    have h : δ 0 1 = 0 := by simpa using hδ 0 1 1
+    simp [h]
+  leibniz' k _ a b := by
+    ext
+    · simp [jetCoord_mul (n := ⊤) le_top, TrivSqZeroExt.fst_sum]
+    · simp [hδ, TrivSqZeroExt.snd_sum, mul_comm]
+  eq_zero_of_lt' k hk := absurd hk (by simp)
+
+private theorem fst_dualNumberDerivation (G : ArcAlgebra R A) :
+    ((HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation δ hδ) G).fst = G := by
+  have h : (TrivSqZeroExt.fstHom R (ArcAlgebra R A) (ArcAlgebra R A)).comp
+      ((HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation δ hδ)) =
+        AlgHom.id R _ := by
+    ext a k
+    simp [dualNumberDerivation]
+  exact DFunLike.congr_fun h G
+
+/-- **The derivation of the arc algebra with prescribed values on the jet coordinates**: the linear
+maps `δₖ` satisfying the Leibniz rule for the products `(a b)⁽ᵏ⁾ = ∑_{i + j = k} a⁽ⁱ⁾ b⁽ʲ⁾` define
+a derivation which sends `a⁽ᵏ⁾` to `δₖ a`. It is unique by
+`TauCeti.HasseSchmidtAlgebra.derivation_ext`. -/
+def mkDerivation : Derivation R (ArcAlgebra R A) (ArcAlgebra R A) :=
+  (derivationToTrivSqZeroExtEquivLift R (ArcAlgebra R A) (ArcAlgebra R A)).symm
+    ⟨(HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation δ hδ),
+      AlgHom.ext fun G ↦ fst_dualNumberDerivation δ hδ G⟩
+
+@[simp]
+theorem mkDerivation_jetCoord (a : A) (k : ℕ) :
+    mkDerivation δ hδ (jetCoord R ⊤ a k) = δ k a := by
+  simp only [mkDerivation, derivationToTrivSqZeroExtEquivLift_symm_apply, dualNumberDerivation]
+  simp
+
+end OfCoord
 
 /-! ### The derivation attached to a derivation and a power series -/
 
@@ -102,41 +156,16 @@ private theorem derivationCoord_mul (k : ℕ) (a b : A) :
   congr 1
   ring
 
-/-- The point `a ↦ a⁽ᵏ⁾ + ε D[f] (a⁽ᵏ⁾)` of the arc space over the dual numbers. -/
-private def dualNumberDerivation :
-    HasseSchmidtDerivation R A (TrivSqZeroExt (ArcAlgebra R A) (ArcAlgebra R A)) ⊤ where
-  toFun k := (TrivSqZeroExt.inlAlgHom R _ _).toLinearMap ∘ₗ universalDerivation R A ⊤ k +
-    (TrivSqZeroExt.inrHom _ _).restrictScalars R ∘ₗ derivationCoord f D k
-  zeroth_map_one' := by simp [derivationCoord_apply]
-  leibniz' k _ a b := by
-    ext
-    · simp [jetCoord_mul (n := ⊤) le_top, TrivSqZeroExt.fst_sum]
-    · simp [derivationCoord_mul, TrivSqZeroExt.snd_sum, mul_comm]
-  eq_zero_of_lt' k hk := absurd hk (by simp)
-
-private theorem fst_dualNumberDerivation (G : ArcAlgebra R A) :
-    ((HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation f D) G).fst = G := by
-  have h : (TrivSqZeroExt.fstHom R (ArcAlgebra R A) (ArcAlgebra R A)).comp
-      ((HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation f D)) =
-        AlgHom.id R _ := by
-    ext a k
-    simp [dualNumberDerivation]
-  exact DFunLike.congr_fun h G
-
 end Construction
 
 /-- The derivation `D[f]` of the arc algebra, before recording that it is bilinear. -/
 private def derivationAux (f : R⟦X⟧) (D : Derivation R A A) :
     Derivation R (ArcAlgebra R A) (ArcAlgebra R A) :=
-  (derivationToTrivSqZeroExtEquivLift R (ArcAlgebra R A) (ArcAlgebra R A)).symm
-    ⟨(HasseSchmidtAlgebra.homEquiv R A ⊤ _).symm (dualNumberDerivation f D),
-      AlgHom.ext fun G ↦ fst_dualNumberDerivation f D G⟩
+  mkDerivation (derivationCoord f D) (derivationCoord_mul f D)
 
 private theorem derivationAux_jetCoord (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : ℕ) :
-    derivationAux f D (jetCoord R ⊤ a k) = derivationCoord f D k a := by
-  simp only [derivationAux, derivationToTrivSqZeroExtEquivLift_symm_apply,
-    dualNumberDerivation]
-  simp
+    derivationAux f D (jetCoord R ⊤ a k) = derivationCoord f D k a :=
+  mkDerivation_jetCoord _ _ a k
 
 /-- The **derivation `D[f]` of the arc algebra** attached to a power series `f` and a derivation `D`
 of `A`, as a bilinear map in `f` and `D`: the vector field on the arc space of `Spec A` moving an
@@ -163,6 +192,13 @@ theorem derivation_jetCoord (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : �
       ∑ q ∈ antidiagonal k, coeff q.1 f • jetCoord R ⊤ (D a) q.2 := by
   rw [derivation, LinearMap.mk₂_apply, derivationAux_jetCoord, derivationCoord_apply]
 
+/-- The value of `D[f]` at a jet coordinate as a coefficient of the product of `f` with the
+universal arc at `D a`. -/
+theorem derivation_jetCoord_eq_coeff (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : ℕ) :
+    derivation f D (jetCoord R ⊤ a k) = coeff k (f.map (algebraMap R (ArcAlgebra R A)) *
+      homEquiv R A (ArcAlgebra R A) (AlgHom.id R _) (D a)) := by
+  rw [derivation_jetCoord, coeff_map_mul_homEquiv_id]
+
 /-- The mode `D[uⁿ]` lowers the order of a jet coordinate by `n`. -/
 @[simp]
 theorem derivation_X_pow_jetCoord (n : ℕ) (D : Derivation R A A) (a : A) (k : ℕ) :
@@ -184,8 +220,8 @@ theorem lie_derivation (f g : R⟦X⟧) (D E : Derivation R A A) :
   -- `F f` is the power series `f` over the arc algebra.
   let F := PowerSeries.map (algebraMap R (ArcAlgebra R A))
   have h (f : R⟦X⟧) (D : Derivation R A A) (a : A) (k : ℕ) :
-      derivation f D (jetCoord R ⊤ a k) = coeff k (F f * γ (D a)) := by
-    rw [derivation_jetCoord, coeff_map_mul_homEquiv_id]
+      derivation f D (jetCoord R ⊤ a k) = coeff k (F f * γ (D a)) :=
+    derivation_jetCoord_eq_coeff f D a k
   -- Both composites are computed by the generating series `f g γ(D (E a))`.
   have key (f g : R⟦X⟧) (D E : Derivation R A A) (a : A) (k : ℕ) :
       derivation f D (derivation g E (jetCoord R ⊤ a k)) = coeff k (F (g * f) * γ (D (E a))) := by
@@ -309,6 +345,14 @@ theorem jetCoord_mem_currentInvariants {a : A} (ha : ∀ x, ρ x a = 0) (k : ℕ
     jetCoord R ⊤ a k ∈ currentInvariants ρ :=
   mem_currentInvariants_iff_forall_derivation.2 fun f x ↦ by simp [derivation_jetCoord, ha]
 
+/-- Letting a Lie algebra act through a surjective homomorphism does not change the invariants of
+the formal currents. -/
+theorem currentInvariants_comp_of_surjective {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (ρ : L →ₗ⁅R⁆ Derivation R A A) {f : L' →ₗ⁅R⁆ L} (hf : Function.Surjective f) :
+    currentInvariants (ρ.comp f) = currentInvariants ρ := by
+  ext G
+  simp only [mem_currentInvariants_iff_forall_derivation, LieHom.comp_apply, hf.forall]
+
 variable {A' : Type*} [CommRing A'] [Algebra R A'] {ρ' : L →ₗ⁅R⁆ Derivation R A' A'}
 
 /-- An `L`-equivariant algebra map `A → A'` induces a map of arc algebras that is equivariant for
@@ -325,6 +369,19 @@ theorem map_mem_currentInvariants {φ : A →ₐ[R] A'} (h : ∀ x a, φ (ρ x a
     {G : ArcAlgebra R A} (hG : G ∈ currentInvariants ρ) : map φ G ∈ currentInvariants ρ' :=
   mem_currentInvariants.2 fun u ↦ by
     rw [← map_currentAction h, mem_currentInvariants.1 hG u, map_zero]
+
+/-- **An equivariant isomorphism identifies the invariants**: an `L`-equivariant isomorphism
+`A ≃ A'` induces an isomorphism of arc algebras which carries the invariants of the formal currents
+onto the invariants. -/
+theorem map_mapEquiv_currentInvariants (e : A ≃ₐ[R] A') (h : ∀ x a, e (ρ x a) = ρ' x (e a)) :
+    (currentInvariants ρ).map (mapEquiv ⊤ e : ArcAlgebra R A →ₐ[R] ArcAlgebra R A') =
+      currentInvariants ρ' := by
+  refine le_antisymm (Subalgebra.map_le.2 fun G hG ↦ ?_) fun G hG ↦ ?_
+  · simpa using map_mem_currentInvariants (φ := (e : A →ₐ[R] A')) h hG
+  · have h' (x a) : e.symm (ρ' x a) = ρ x (e.symm a) := e.injective <| by simp [h]
+    exact ⟨mapEquiv ⊤ e.symm G, by
+      simpa using map_mem_currentInvariants (φ := (e.symm : A' →ₐ[R] A)) h' hG, by
+      simp [← mapEquiv_symm]⟩
 
 end Currents
 

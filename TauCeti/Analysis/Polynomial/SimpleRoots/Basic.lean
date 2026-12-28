@@ -55,6 +55,8 @@ ordered lift of the (unordered) inverse chart, not analyticity of a preferred ro
   coefficients and its argument jointly.
 * `TauCeti.Polynomial.exists_analyticAt_isRoot_monicOfCoeff`: **a simple root moves analytically**
   with the coefficients.
+* `TauCeti.Polynomial.exists_continuousAt_isRoot_monicOfCoeff`: a simple root moves continuously
+  with the coefficients, over every complete normed field.
 * `TauCeti.Polynomial.exists_analyticAt_monicOfCoeff_eq_prod_X_sub_C`: a monic polynomial with `n`
   distinct roots has an analytic ordered parametrization of its roots on a neighbourhood of its
   coefficient tuple.
@@ -84,8 +86,9 @@ over `ℂ` by `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt` in
 `TauCeti/Analysis/Polynomial/RootSum.lean`.
 
 Everything is stated over a complete nontrivially normed field, so it covers the real as well as
-the complex case, except for the elementary polynomial calculus, which needs no completeness; only
-the statements that mention the chart itself need the field algebraically closed.
+the complex case, except for the elementary polynomial calculus, which needs no completeness, and
+the continuity of simple roots, where the norm may be trivial; only the statements that mention the
+chart itself need the field algebraically closed.
 -/
 
 public section
@@ -172,6 +175,31 @@ theorem exists_analyticAt_monicOfCoeff_eq_prod_X_sub_C {c₀ z : Fin n → 𝕜}
     hcinj hcr).symm.trans (Sym.toMonic_ofFn _), hcinj⟩
 
 end SimpleRoot
+
+/-! ### A simple root moves continuously over every complete normed field -/
+
+section ContinuousRoot
+
+variable {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜] {n : ℕ}
+
+/-- **A simple root moves continuously**, over every complete normed field. If `z₀` is a root of the
+monic polynomial with lower coefficients `c₀` at which the derivative does not vanish, then there is
+a function `ψ` of the coefficients, continuous at `c₀`, with `ψ c₀ = z₀`, whose value at every
+nearby coefficient tuple is a root of the corresponding monic polynomial. Over a nontrivially normed
+field `ψ` can be chosen analytic at `c₀`, by `exists_analyticAt_isRoot_monicOfCoeff`; the remaining
+case is that of a discrete field. -/
+theorem exists_continuousAt_isRoot_monicOfCoeff {c₀ : Fin n → 𝕜} {z₀ : 𝕜}
+    (hroot : (monicOfCoeff c₀).IsRoot z₀)
+    (hsimple : (derivative (monicOfCoeff c₀)).eval z₀ ≠ 0) :
+    ∃ ψ : (Fin n → 𝕜) → 𝕜, ψ c₀ = z₀ ∧ ContinuousAt ψ c₀ ∧
+      ∀ᶠ c in 𝓝 c₀, (monicOfCoeff c).IsRoot (ψ c) := by
+  rcases NormedField.discreteTopology_or_nontriviallyNormedField 𝕜 with _ | ⟨⟨_, rfl⟩⟩
+  · -- For the discrete topology nearby coefficient tuples are equal to `c₀`.
+    exact ⟨fun _ ↦ z₀, rfl, continuousAt_const, by simpa [nhds_discrete] using hroot⟩
+  · obtain ⟨ψ, hψ₀, hψa, hψ⟩ := exists_analyticAt_isRoot_monicOfCoeff hroot hsimple
+    exact ⟨ψ, hψ₀, hψa.continuousAt, hψ⟩
+
+end ContinuousRoot
 
 end Polynomial
 
