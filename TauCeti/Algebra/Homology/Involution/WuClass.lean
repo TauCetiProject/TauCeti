@@ -33,7 +33,7 @@ an `n`-dimensional symmetric structure on `C`. The structure is *even* when it v
 
 In dimension `0` the Wu class of a symmetric form `b` is its diagonal `x ↦ [b(x, x)]`, so it
 vanishes exactly when every `b(x, x)` is a norm. In positive dimension it depends on the higher
-coherence `φ_n`: it vanishes on every structure given by a strictly symmetric pairing.
+coherence `φ_n`: it vanishes on every class given by a strictly symmetric pairing.
 
 For forms with values in a commutative ring, the diagonal modulo `2` and its relation to even forms
 are studied in `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
@@ -341,7 +341,7 @@ theorem wuClass_homologyMap_symmetricPairingComplexMap_eq_zero_iff (f : K' ⟶ K
 
 end WuClass
 
-/-! ### Strictly symmetric structures -/
+/-! ### Strictly symmetric classes -/
 
 section Strict
 
@@ -420,7 +420,7 @@ theorem wuClass_zero_strictSymmetricClass_homologyπ (hm : ((0 : ℕ) : ℤ) = m
     ChainComplex.homotopyFixedPointsι_coeff_zero, pairingComplex_XIsoOfEq_hom_apply]
 
 /-- In positive dimension the Wu class of a closed symmetric pairing vanishes: the Wu class
-only sees the higher coherences of a symmetric structure. -/
+only sees the higher coherences of a symmetric class. -/
 theorem wuClass_succ_strictSymmetricClass_eq_zero (n : ℕ) (hm : ((n + 1 : ℕ) : ℤ) = m) :
     J.wuClass K (n + 1) hm hp (strictSymmetricClass b hb hd) = 0 :=
   moduleCat_linearMap_ext_homologyπ fun y ↦ by
@@ -441,7 +441,7 @@ variable (b : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb : J.formTranspose b = b)
   (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0)
 
 /-- The class in `H_0(Hom_R(K, DK)^{hC₂})` of a symmetric form `b` on `K_0` which vanishes on
-boundaries. For a module `P` placed in degree `0`, this is the zero-dimensional symmetric structure
+boundaries. For a module `P` placed in degree `0`, this is the zero-dimensional symmetric class
 given by a symmetric `M`-valued form on `P`. -/
 def symmetricFormClass : (J.symmetricPairingComplex K).homology 0 :=
   strictSymmetricClass (J.formPairing K K b) (by rw [pairingTranspose_formPairing, hb])
@@ -516,7 +516,7 @@ theorem symmetricFormClass_inj (hK : ∀ i < 0, IsZero (K.X i))
   have h₀ := congr($hy 0 0 ⟨by simp⟩ x y)
   rwa [formPairing_apply, formPairing_apply] at h₀
 
-/-- **Zero-dimensional symmetric structures are symmetric forms.** On a complex `K` which vanishes
+/-- **Zero-dimensional symmetric classes are symmetric forms.** On a complex `K` which vanishes
 in negative degrees, every symmetric class of degree `0` is the class of a symmetric form on `K_0`
 which vanishes on boundaries. The form is unique by `symmetricFormClass_inj`. -/
 theorem exists_symmetricFormClass_eq (hK : ∀ i < 0, IsZero (K.X i))
@@ -601,7 +601,7 @@ section Single
 
 variable {P : ModuleCat.{v} R} (b : P →ₗ[R] J.FormDual P) (hb : J.formTranspose b = b)
 
-/-- The zero-dimensional symmetric structure given by a symmetric `M`-valued form `b` on a module
+/-- The zero-dimensional symmetric class given by a symmetric `M`-valued form `b` on a module
 `P`: a class in `H_0(Hom_R(K, DK)^{hC₂})` for the complex `K` with `P` in degree `0`. -/
 def singleFormClass :
     (J.symmetricPairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)).homology 0 :=
@@ -661,7 +661,7 @@ theorem singleFormClass_inj {b' : P →ₗ[R] J.FormDual P} {hb' : J.formTranspo
     ((singleObjXSelf (down ℤ) 0 P).inv.hom y))
 
 variable (J P) in
-/-- **Zero-dimensional symmetric structures on a module** `P` are the symmetric `M`-valued forms on
+/-- **Zero-dimensional symmetric classes on a module** `P` are the symmetric `M`-valued forms on
 `P`: sending a form to its class is an isomorphism from the group of symmetric forms onto
 `H_0(Hom_R(K, DK)^{hC₂})`, for the complex `K` with `P` in degree `0`. -/
 def singleFormClassEquiv : J.symmetricPairings P ≃+

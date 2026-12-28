@@ -18,7 +18,10 @@ import TauCeti.Algebra.Homology.Single.Basic
 Let `J` be a module with involution on `M` over a ring `R`, and write `D P = Hom_R(P, M)` for the
 coefficient dual of a left module. A zero-dimensional symmetric Poincaré complex consists of a
 finitely generated projective module in degree `0` and a Poincaré symmetric structure on it. This
-file identifies these with nonsingular symmetric `M`-valued forms `b : P ≃ DP`.
+file constructs such a complex from each nonsingular symmetric `M`-valued form `b : P ≃ DP` on a
+finitely generated projective module `P`, and shows that a zero-dimensional symmetric Poincaré
+complex `X` arises in this way, up to isomorphism, exactly when evaluation `X_0 → DD(X_0)` is
+bijective.
 
 **The Poincaré condition.** The class of a symmetric form on a module in degree `0` is Poincaré
 exactly when the form is nonsingular
@@ -34,9 +37,10 @@ Isometries of forms correspond to isomorphisms of complexes preserving the symme
 orthogonal sums and negatives of forms to those of Poincaré complexes.
 
 **Classification.** A Poincaré complex `X` of dimension zero is isomorphic to the complex of a form
-on `X_0` if and only if evaluation `X_0 → DD(X_0)` is bijective. This holds for every `X` when the
-second action of `J` identifies `R` with `End_R(M)`, in particular for an invertible coefficient. It
-is necessary because a nonsingular symmetric form makes its module reflexive.
+on `X_0` if and only if evaluation `X_0 → DD(X_0)` is bijective. Bijectivity of evaluation is
+necessary because a nonsingular symmetric form makes its module reflexive. Evaluation is bijective
+for every `X` when the second action of `J` identifies `R` with `End_R(M)`, in particular for an
+invertible coefficient.
 
 ## Main definitions
 
@@ -115,7 +119,7 @@ theorem isPoincare_singleFormClass_iff {P : ModuleCat.{v} R} (b : P →ₗ[R] J.
 
 /-- **Rank one forms.** For the identity involution of a commutative ring `S` and `u : S`, the class
 of the form `⟨u⟩`, `(x, y) ↦ u x y`, on the module `S` is Poincaré exactly when `u` is a unit. For
-instance `⟨2⟩` gives a zero-dimensional symmetric structure on `ℤ` which is not Poincaré. -/
+instance `⟨2⟩` gives a zero-dimensional symmetric class on `ℤ` which is not Poincaré. -/
 theorem isPoincare_singleFormClass_smul_mul_iff {S : Type u} [CommRing S] (u : S) :
     IsPoincare (singleFormClass (J := trivial S S) (P := .of S S)
       ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ (u • LinearMap.mul S S))
@@ -312,7 +316,7 @@ theorem wuClass_ofForm_form_eq_zero_iff :
 
 end OfForm
 
-/-! ### Every zero-dimensional Poincaré complex comes from a form -/
+/-! ### The zero-dimensional Poincaré complexes which come from forms -/
 
 /-- **Classification in dimension zero.** A zero-dimensional symmetric Poincaré complex `X` is
 isomorphic, with its symmetric structure, to the complex of a nonsingular symmetric form on `X_0` if
