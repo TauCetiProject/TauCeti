@@ -78,24 +78,6 @@ theorem isLocallyRepresentedAt_def :
           localHomologyRestriction N (singleton_subset_iff.2 hy) k β = α y :=
   Iff.rfl
 
-/-- **Two classes which agree at a point agree near it.** In a Hausdorff space, classes of
-`Hₖ(M, M ∖ U)` and `Hₖ(M, M ∖ V)`, for neighbourhoods `U` and `V` of `x`, with the same restriction
-to `x` have the same restriction to some neighbourhood of `x`. -/
-theorem exists_mem_nhds_localHomologyRestriction_eq_localHomologyRestriction [T2Space M] {x : M}
-    {U V : Set M} (hU : U ∈ 𝓝 x) (hV : V ∈ 𝓝 x) (β : (localHomology N U k : ModuleCat.{w} Λ))
-    (γ : (localHomology N V k : ModuleCat.{w} Λ))
-    (h : localHomologyRestriction N (singleton_subset_iff.2 (mem_of_mem_nhds hU)) k β =
-      localHomologyRestriction N (singleton_subset_iff.2 (mem_of_mem_nhds hV)) k γ) :
-    ∃ W ∈ 𝓝 x, ∃ (hWU : W ⊆ U) (hWV : W ⊆ V),
-      localHomologyRestriction N hWU k β = localHomologyRestriction N hWV k γ := by
-  obtain ⟨W, hW, hWUV, h0⟩ := exists_mem_nhdsSet_localHomologyRestriction_eq_zero N k (A := {x})
-    (by rw [nhdsSet_singleton]; exact inter_mem hU hV)
-    (localHomologyRestriction N inter_subset_left k β -
-      localHomologyRestriction N inter_subset_right k γ) (by simpa [sub_eq_zero] using h)
-  rw [nhdsSet_singleton] at hW
-  exact ⟨W, hW, hWUV.trans inter_subset_left,
-    hWUV.trans inter_subset_right, by simpa [sub_eq_zero] using h0⟩
-
 namespace IsLocallyRepresentedAt
 
 /-- A family that agrees near `y₀` with a locally represented one is locally represented. -/
@@ -239,10 +221,10 @@ private theorem localHomologyIso_hom_localHomologyRestriction {M' : Type w} [Top
     (fun w ↦ w.property) (fun w ↦ (Φ.sourceRestrict_apply w).symm)]
 
 /-- **Open partial homeomorphisms preserve locally represented families.** Let `Φ : M ⇀ M'` be an
-open partial homeomorphism of Hausdorff spaces defined at `p y₀`, and let `α` be a family along `p`
-which is locally represented at `y₀`. Then so is every family `α'` along `p'` which for `y` near
-`y₀` is the image of `α` under the isomorphisms of local homology of `Φ`. -/
-theorem localHomologyIso {M' : Type w} [TopologicalSpace M'] [T2Space M] [T2Space M']
+open partial homeomorphism from a Hausdorff space to a T1 space, defined at `p y₀`, and let `α` be
+a family along `p` which is locally represented at `y₀`. Then so is every family `α'` along `p'`
+which for `y` near `y₀` is the image of `α` under the isomorphisms of local homology of `Φ`. -/
+theorem localHomologyIso {M' : Type w} [TopologicalSpace M'] [T2Space M] [T1Space M']
     (h : IsLocallyRepresentedAt N p k α y₀) (hp : ContinuousAt p y₀)
     (Φ : OpenPartialHomeomorph M M') {p' : Y → M'}
     {α' : ∀ y, (localHomology N {p' y} k : ModuleCat.{w} Λ)}
