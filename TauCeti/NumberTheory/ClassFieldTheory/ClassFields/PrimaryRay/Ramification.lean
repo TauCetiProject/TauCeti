@@ -40,10 +40,10 @@ The `K(𝔪)`-algebra structure on `K(𝔫)` is any one compatible with `K`, as 
 All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `isUnramifiedAt_primaryRayClassField_one`: `K(1)/K` is unramified.
+* `isUnramifiedAt_primaryRayClassField_tower_top_of_notMem_support`: `K(𝔫)` is unramified over
+  every intermediate field, such as `K(𝔪)`, away from the support of `𝔫`.
 * `inertia_primaryRayClassField_le_range_restrictScalarsHom`: the inertia groups of `K(𝔫)/K` at
   primes not above the support of `𝔪` lie in `Gal(K(𝔫)/K(𝔪))`.
-* `isUnramifiedAt_primaryRayClassField_primaryRayClassField_of_notMem_support`: `K(𝔫)/K(𝔪)` is
-  unramified away from the support of `𝔫`.
 * `inertia_primaryRayClassField_eq_range_restrictScalarsHom`: if `𝔫 ∣ v ^ n * 𝔪` with `v` outside
   the support of `𝔪`, the inertia group of a prime above `v` is `Gal(K(𝔫)/K(𝔪))`.
 * `ramificationIdx_primaryRayClassField_eq_finrank`,
@@ -89,6 +89,17 @@ private theorem isUnramifiedIn_fixedField_inertia {v : HeightOneSpectrum (𝓞 K
   rw [← Ideal.ramificationIdx_eq_one_iff, Ideal.over_def Q P,
     Ideal.ramificationIdx_under_fixedField_eq_one_iff,
     Ideal.inertia_eq_of_liesOver v.asIdeal w Q Gal(primaryRayClassField 𝔫 p/K)]
+
+/-- **`K(𝔫)/M` is unramified outside the support of `𝔫`.** Let `M` be a field between `K` and the
+primary ray class field `K(𝔫)`, for instance `K(𝔪)`. A prime of `K(𝔫)` that does not lie above a
+prime of the support of `𝔫` is unramified over `M`. -/
+theorem isUnramifiedAt_primaryRayClassField_tower_top_of_notMem_support {M : Type*} [Field M]
+    [Algebra K M] [Algebra M (primaryRayClassField 𝔫 p)]
+    [IsScalarTower K M (primaryRayClassField 𝔫 p)]
+    (w : HeightOneSpectrum (𝓞 (primaryRayClassField 𝔫 p))) (hw : w.under (𝓞 K) ∉ 𝔫.support) :
+    Algebra.IsUnramifiedAt (𝓞 M) w.asIdeal :=
+  have := (isAdmissibleModulus_primaryRayClassField 𝔫 p).isUnramifiedAt_of_notMem_support hw w
+  Algebra.IsUnramifiedAt.of_restrictScalars (𝓞 K) w.asIdeal
 
 variable [Algebra (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p)]
   [IsScalarTower K (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p)]
@@ -224,13 +235,5 @@ theorem ramificationIdx_primaryRayClassField_primaryRayClassField_eq_finrank
   rw [← ramificationIdx_primaryRayClassField_eq_finrank hinf hfin hv w,
     Ideal.ramificationIdx_tower (R := 𝓞 K) (w.under (𝓞 (primaryRayClassField 𝔪 p))) w,
     Ideal.ramificationIdx_eq_one_iff.2 this, one_mul]
-
-/-- **`K(𝔫)/K(𝔪)` is unramified outside the support of `𝔫`.** A prime of the primary ray class
-field `K(𝔫)` that does not lie above a prime of the support of `𝔫` is unramified over `K(𝔪)`. -/
-theorem isUnramifiedAt_primaryRayClassField_primaryRayClassField_of_notMem_support
-    (w : HeightOneSpectrum (𝓞 (primaryRayClassField 𝔫 p))) (hw : w.under (𝓞 K) ∉ 𝔫.support) :
-    Algebra.IsUnramifiedAt (𝓞 (primaryRayClassField 𝔪 p)) w.asIdeal :=
-  have := (isAdmissibleModulus_primaryRayClassField 𝔫 p).isUnramifiedAt_of_notMem_support hw w
-  Algebra.IsUnramifiedAt.of_restrictScalars (𝓞 K) w.asIdeal
 
 end TauCeti.ClassFieldTheory
