@@ -65,17 +65,11 @@ theorem torsionBy_prime_pow_le_iff (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Alg
       ((Module.finrank F E * ℓ ^ (ν - a) : ℕ) : ℤ) ∣ i := by
   have hp : ℓ.Prime := Fact.out
   have : IsCyclotomicExtension {ℓ ^ 1} F E := by rwa [pow_one]
-  have : NeZero ((ℓ ^ ν : ℕ) : F) := by
-    have := IsCyclotomicExtension.neZero' ℓ F E
-    rw [Nat.cast_pow]
-    infer_instance
-  have : IsCyclotomicExtension {ℓ ^ ν} F (CyclotomicField (ℓ ^ ν) F) :=
-    CyclotomicField.isCyclotomicExtension _ _
   have : IsCyclic (ZMod (ℓ ^ ν))ˣ := ZMod.isCyclic_units_of_prime_pow ℓ hp hℓ ν
-  have := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F (CyclotomicField (ℓ ^ ν) F)
-  rw [torsionBy_le_iff_finrank_dvd (CyclotomicField (ℓ ^ ν) F),
-    IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := ν) hp one_ne_zero
-      (absurd · hℓ) (Nat.one_le_iff_ne_zero.2 hν) hζ hmax]
+  have : NeZero (ℓ ^ ν) := ⟨pow_ne_zero ν hp.ne_zero⟩
+  exact torsionBy_prime_pow_le_iff_of_isCyclic hp one_ne_zero (absurd · hℓ)
+    (Nat.one_le_iff_ne_zero.2 hν) E hζ hmax
+    fun L _ _ _ ↦ IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F L
 
 /-- **The odd primary parts of `W_i(F)`.** Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic
 extension of `F` with a primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For

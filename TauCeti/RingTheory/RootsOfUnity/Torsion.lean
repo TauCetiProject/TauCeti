@@ -27,9 +27,6 @@ every `n ∣ w` the class of `ζ` modulo `n`-th powers has order `n`: if `ζ ^ k
 Nonarchimedean local fields have finitely many roots of unity, and for them `w` is the degree of
 the full norm-residue symbol, which these facts make surjective.
 
-A commutative monoid that has all roots of unity, stated as enough `n`-th roots of unity for every
-`n : ℕ+`, has enough `m`-th roots of unity for every natural number `m ≠ 0`.
-
 In a domain with enough `n`-th roots of unity, the subgroup of `μ(R)` killed by `n` has order `n`,
 and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order of the subgroup.
 
@@ -41,8 +38,6 @@ and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order 
   `n ≠ 0`, then `n ∣ #μ(M)`.
 * `TauCeti.hasEnoughRootsOfUnity_natCard_torsion_units`: a domain with finitely many roots of
   unity has enough `#μ(R)`-th roots of unity.
-* `HasEnoughRootsOfUnity.of_forall_pnat`: enough `n`-th roots of unity for every `n : ℕ+` give
-  enough `m`-th roots of unity for every `m ≠ 0`.
 * `IsPrimitiveRoot.natCast_dvd_of_pow_eq_zpow`: if `ζ` generates the finite torsion subgroup of a
   commutative group, of order `w`, `n ∣ w` and `y ^ n = ζ ^ k`, then `n ∣ k`.
 * `TauCeti.torsionBy_addOrderOf_eq_span`: in a domain, the roots of unity killed by the order of `x`
@@ -59,12 +54,6 @@ and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order 
 -/
 
 public section
-
-/-- If a commutative monoid has enough `n`-th roots of unity for every `n : ℕ+`, then it has enough
-`m`-th roots of unity for every natural number `m ≠ 0`. -/
-theorem HasEnoughRootsOfUnity.of_forall_pnat (M : Type*) [CommMonoid M]
-    [h : ∀ n : ℕ+, HasEnoughRootsOfUnity M n] {m : ℕ} (hm : m ≠ 0) : HasEnoughRootsOfUnity M m := by
-  simpa using h ⟨m, Nat.pos_of_ne_zero hm⟩
 
 namespace IsPrimitiveRoot
 

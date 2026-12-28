@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
-import TauCeti.RingTheory.RootsOfUnity.Torsion
+import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
 # The numbers `w_i(ℚ)`
@@ -34,6 +34,7 @@ The group `W_i(ℚ)` is the target of the `e`-invariant on the torsion of `K_{2i
 
 * `TauCeti.wInvariant_rat_of_odd`: `w_i(ℚ) = 2` for odd `i`.
 * `TauCeti.wInvariant_rat_of_even`: the product formula for `w_i(ℚ)` for even `i ≠ 0`.
+* `TauCeti.wInvariant_rat_two`: `w_2(ℚ) = 24`.
 
 ## References
 
@@ -55,7 +56,8 @@ private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h : ¬ ((ℓ - 
   have h2 : ℓ ≠ 2 := by rintro rfl; simp at h
   have hi : i ≠ 0 := by rintro rfl; simp at h
   have : Fact ℓ.Prime := ⟨hp⟩
-  have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := .of_forall_pnat K (pow_ne_zero n hp.ne_zero)
+  have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) :=
+    ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨ℓ ^ n, pow_pos hp.pos n⟩
   have hcard := WInvariant.natCard_primary_rat K h2 hi
   rw [ite_eq_right h] at hcard
   exact Submodule.subsingleton_iff_eq_bot.1 (Nat.card_eq_one_iff_unique.1 hcard).1
@@ -64,7 +66,8 @@ private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h : ¬ ((ℓ - 
 theorem wInvariant_rat_of_odd (hi : Odd i) : wInvariant ℚ K i = 2 := by
   have hi0 : i ≠ 0 := by rintro rfl; simp at hi
   have := WInvariant.finite_of_numberField ℚ K hi0
-  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := .of_forall_pnat K (pow_ne_zero n two_ne_zero)
+  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) :=
+    ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨2 ^ n, Nat.two_pow_pos n⟩
   rw [wInvariant_eq_prod_primary_of_forall_notMem (S := {2}) (by simp [Nat.prime_two]),
     Finset.prod_singleton, WInvariant.natCard_primary_two_rat K hi0, ite_eq_left hi]
   intro ℓ hp h2
@@ -80,7 +83,8 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
       ∏ ℓ ∈ Finset.range (i.natAbs + 2) with ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i,
         ℓ ^ (1 + padicValInt ℓ i) := by
   have := WInvariant.finite_of_numberField ℚ K hi
-  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := .of_forall_pnat K (pow_ne_zero n two_ne_zero)
+  have (ℓ : ℕ) [NeZero ℓ] (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) :=
+    ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨ℓ ^ n, NeZero.pos _⟩
   rw [wInvariant_eq_prod_primary_of_forall_notMem (S := insert 2 (Finset.filter
     (fun ℓ : ℕ ↦ ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i) (Finset.range (i.natAbs + 2)))),
     Finset.prod_insert (by simp), WInvariant.natCard_primary_two_rat K hi,
@@ -89,7 +93,6 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
     refine Finset.prod_congr rfl fun ℓ hℓ ↦ ?_
     obtain ⟨-, hp, hℓ2, hdvd⟩ := Finset.mem_filter.1 hℓ
     have : Fact ℓ.Prime := ⟨hp⟩
-    have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := .of_forall_pnat K (pow_ne_zero n hp.ne_zero)
     rw [WInvariant.natCard_primary_rat K hℓ2 hi, ite_eq_left hdvd]
   · intro ℓ hℓ
     rcases Finset.mem_insert.1 hℓ with rfl | hℓ
@@ -99,5 +102,13 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
     refine primary_rat_eq_bot K hp fun hdvd ↦ hℓ.2 ?_ hp hℓ.1 hdvd
     have := Nat.le_of_dvd (Int.natAbs_pos.2 hi) (Int.natCast_dvd.1 hdvd)
     omega
+
+/-- **`w_2(ℚ) = 24 = 2 ^ 3 * 3`.** -/
+theorem wInvariant_rat_two : wInvariant ℚ K 2 = 24 := by
+  rw [wInvariant_rat_of_even K two_ne_zero even_two, show Finset.filter _ _ = {3} by decide,
+    Finset.prod_singleton,
+    padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 1) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num)]
+  norm_num
 
 end TauCeti

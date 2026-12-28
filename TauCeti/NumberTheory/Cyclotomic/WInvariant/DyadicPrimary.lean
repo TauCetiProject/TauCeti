@@ -98,17 +98,8 @@ theorem torsionBy_two_pow_le_iff_of_not_isExceptional (hF : ¬ IsExceptional F)
     Submodule.torsionBy ℤ _ ((2 ^ ν : ℕ) : ℤ) ≤ WInvariant F K i ↔
       ((Module.finrank F E * 2 ^ (ν - a) : ℕ) : ℤ) ∣ i := by
   have : IsCyclotomicExtension {2 ^ 2} F E := by rwa [show 2 ^ 2 = 4 by norm_num]
-  have : NeZero ((2 ^ ν : ℕ) : F) := by
-    obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (2 ^ ν)
-    have := hξ.neZero'
-    exact NeZero.nat_of_neZero (algebraMap F K)
-  have : IsCyclotomicExtension {2 ^ ν} F (CyclotomicField (2 ^ ν) F) :=
-    CyclotomicField.isCyclotomicExtension _ _
-  have : IsCyclic Gal(CyclotomicField (2 ^ ν) F/F) :=
-    not_imp_comm.1 (IsExceptional.of_not_isCyclic ν _) hF
-  rw [torsionBy_le_iff_finrank_dvd (CyclotomicField (2 ^ ν) F),
-    IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := ν) Nat.prime_two
-      two_ne_zero (by norm_num) hν hζ hmax]
+  exact torsionBy_prime_pow_le_iff_of_isCyclic Nat.prime_two two_ne_zero (by norm_num) hν E hζ hmax
+    fun L _ _ _ ↦ not_imp_comm.1 (IsExceptional.of_not_isCyclic ν L) hF
 
 /-- Let `F` be an exceptional field and `E` a fourth cyclotomic extension of `F` with a primitive
 `2 ^ a`-th but no primitive `2 ^ (a + 1)`-th root of unity. For `ν > a`, the `2 ^ ν`-th roots of

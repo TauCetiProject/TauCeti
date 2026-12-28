@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
@@ -37,6 +38,8 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
 * `TauCeti.WInvariant.torsionBy_le_iff_exponent_dvd`: the exponent criterion.
 * `TauCeti.WInvariant.torsionBy_le_iff_forall_cyclotomicCharacterModPow`: its form for the
   cyclotomic character.
+* `TauCeti.WInvariant.torsionBy_prime_pow_le_iff_of_isCyclic`: the criterion for `ℓ ^ ν`-th roots
+  of unity in terms of `[F(μ_{ℓ ^ k}) : F]`, when `Gal(F(μ_{ℓ ^ ν}) / F)` is cyclic.
 * `TauCeti.WInvariant.dvd_wInvariant_iff`, `TauCeti.WInvariant.pow_dvd_natCard_primary_iff`: the
   divisors of `w_i(F)`, and of the order of the `ℓ`-primary part.
 * `TauCeti.WInvariant.natCard_primary_eq_pow`: the order of the `ℓ`-primary part is the largest
@@ -57,6 +60,8 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
 public section
 
 namespace TauCeti.WInvariant
+
+universe u
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] {i : ℤ}
 
@@ -122,6 +127,30 @@ theorem torsionBy_le_iff_finrank_dvd [Normal F K] {n : ℕ} [NeZero n] [HasEnoug
   have : IsGalois F L := IsCyclotomicExtension.isGalois {n} F L
   have : FiniteDimensional F L := IsCyclotomicExtension.finiteDimensional {n} F L
   rw [torsionBy_le_iff_exponent_dvd L, IsCyclic.exponent_eq_card, IsGalois.card_aut_eq_finrank]
+
+/-- **The criterion for prime-power roots of unity, for cyclic Galois groups.** Let `ℓ` be a prime,
+`k ≥ 1`, and `k ≥ 2` if `ℓ = 2`, and let `E` be an `ℓ ^ k`-th cyclotomic extension of `F` with a
+primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. Let `ν ≥ k` be such that the
+Galois group of `F(μ_{ℓ ^ ν}) / F` is cyclic. Then the `ℓ ^ ν`-th roots of unity all lie in `W_i(F)`
+exactly when `[E : F] * ℓ ^ (ν - a)` divides `i`, where `ν - a` is read as `0` for `ν ≤ a`. -/
+theorem torsionBy_prime_pow_le_iff_of_isCyclic {F : Type u} [Field F] [Algebra F K] [Normal F K]
+    {ℓ k a ν : ℕ} (hℓ : ℓ.Prime) (hk : k ≠ 0) (hk2 : ℓ = 2 → k ≠ 1) (hkν : k ≤ ν) (E : Type*)
+    [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ ^ k} F E] {ζ : E}
+    (hζ : IsPrimitiveRoot ζ (ℓ ^ a)) (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (ℓ ^ (a + 1)))
+    (hcyc : ∀ (L : Type u) [Field L] [Algebra F L] [IsCyclotomicExtension {ℓ ^ ν} F L],
+      IsCyclic Gal(L/F)) [HasEnoughRootsOfUnity K (ℓ ^ ν)] :
+    Submodule.torsionBy ℤ _ ((ℓ ^ ν : ℕ) : ℤ) ≤ WInvariant F K i ↔
+      ((Module.finrank F E * ℓ ^ (ν - a) : ℕ) : ℤ) ∣ i := by
+  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  have : NeZero ((ℓ ^ ν : ℕ) : F) := by
+    obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (ℓ ^ ν)
+    have := hξ.neZero'
+    exact NeZero.nat_of_neZero (algebraMap F K)
+  have : IsCyclotomicExtension {ℓ ^ ν} F (CyclotomicField (ℓ ^ ν) F) :=
+    CyclotomicField.isCyclotomicExtension _ _
+  have := hcyc (CyclotomicField (ℓ ^ ν) F)
+  rw [torsionBy_le_iff_finrank_dvd (CyclotomicField (ℓ ^ ν) F),
+    IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := ν) hℓ hk hk2 hkν hζ hmax]
 
 /-- **The divisors of `w_i(F)`.** Let `W_i(F)` be finite and let `L` be an `n`-th cyclotomic
 extension of `F`. Then `n` divides `w_i(F)` exactly when the exponent of `Gal(L / F)` divides

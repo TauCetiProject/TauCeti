@@ -15,9 +15,8 @@ import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
+import TauCeti.NumberTheory.Cyclotomic.WInvariant.Gaussian
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Rat
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Int
 import TauCeti.RingTheory.RootsOfUnity.Eighth
 
@@ -86,17 +85,9 @@ section Rat
 theorem wInvariant_rat_one : wInvariant ℚ (AlgebraicClosure ℚ) 1 = 2 :=
   wInvariant_rat_of_odd _ odd_one
 
-/-- `w_2(ℚ) = 24 = 2 ^ 3 * 3`. -/
-theorem wInvariant_rat_two : wInvariant ℚ (AlgebraicClosure ℚ) 2 = 24 := by
-  rw [wInvariant_rat_of_even _ (by norm_num) (by decide), show Finset.filter _ _ = {3} by decide,
-    Finset.prod_singleton,
-    padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 1) (by norm_num) (by norm_num),
-    padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num)]
-  norm_num
-
-/-- `w_{-2}(ℚ) = 24`: negative weights are allowed. -/
+/-- `w_{-2}(ℚ) = w_2(ℚ) = 24`: negative weights are allowed. -/
 theorem wInvariant_rat_neg_two : wInvariant ℚ (AlgebraicClosure ℚ) (-2) = 24 := by
-  rw [wInvariant_neg, wInvariant_rat_two]
+  rw [wInvariant_neg, TauCeti.wInvariant_rat_two]
 
 /-- `w_4(ℚ) = 240 = 2 ^ 4 * 3 * 5`. -/
 theorem wInvariant_rat_four : wInvariant ℚ (AlgebraicClosure ℚ) 4 = 240 := by
@@ -133,77 +124,22 @@ section Gaussian
 /-- The field `ℚ(i)`. -/
 local notation "ℚi" => GaussianField
 
-/-- For `i ≠ 0`, the `2`-primary part of `W_i(ℚ(i))` has order `2 ^ (2 + v₂(i))`. -/
-theorem natCard_primary_two_gaussian {i : ℤ} (hi : i ≠ 0) :
-    Nat.card (primary ℚi (AlgebraicClosure ℚi) i 2) = 2 ^ (2 + padicValInt 2 i) := by
-  let E := CyclotomicField 4 ℚi
-  have : IsCyclotomicExtension {4} ℚi E := CyclotomicField.isCyclotomicExtension 4 ℚi
-  have hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta 4 ℚi E) (2 ^ 2) :=
-    IsCyclotomicExtension.zeta_spec 4 ℚi E
-  have hsq : IsSquare (-1 : ℚi) := IsCyclotomicExtension.isSquare_neg_one ℚ ℚi
-  refine natCard_primary_two_of_isSquare_neg_one E hsq hζ (fun ξ hξ ↦ ?_) hi
-  -- `E = ℚ(i)` has degree `2 < φ(8)`.
-  have h := hξ.lcm_totient_le_finrank_rat hξ
-  rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_eq_two_of_isCyclotomicExtension_four,
-    (IsCyclotomicExtension.finrank_four_eq_one_iff ℚi E).2 hsq] at h
-  exact absurd h (by decide)
-
 /-- The `2`-primary part of `W_1(ℚ(i))` has order `4`. -/
 theorem natCard_primary_gaussian_one_two :
     Nat.card (primary ℚi (AlgebraicClosure ℚi) 1 2) = 4 := by
-  rw [natCard_primary_two_gaussian one_ne_zero, padicValInt.one]
+  rw [natCard_primary_two_of_isCyclotomicExtension_four _ _ one_ne_zero, padicValInt.one]
   norm_num
 
 /-- The `2`-primary part of `W_2(ℚ(i))` has order `8`. -/
 theorem natCard_primary_gaussian_two_two :
     Nat.card (primary ℚi (AlgebraicClosure ℚi) 2 2) = 8 := by
-  rw [natCard_primary_two_gaussian two_ne_zero,
+  rw [natCard_primary_two_of_isCyclotomicExtension_four _ _ two_ne_zero,
     padicValInt_eq_of_dvd_of_not_dvd (v := 1) (by norm_num) (by norm_num)]
   norm_num
 
-/-- Only `2` ramifies in `ℚ(i)`: an odd prime does not divide its discriminant. -/
-private theorem coprime_discr_gaussian {ℓ : ℕ} (hℓ : ℓ.Prime) (h2 : ℓ ≠ 2) :
-    (NumberField.discr ℚi).natAbs.Coprime ℓ := by
-  refine ((hℓ.coprime_iff_not_dvd).2 fun h ↦ h2 ?_).symm
-  have h4 : ℓ ∣ 2 ^ 2 := IsCyclotomicExtension.Rat.prime_dvd_of_dvd_natAbs_discr ℚi 4 hℓ h
-  exact (Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).1 (hℓ.dvd_of_dvd_pow h4)
-
-/-- The `3`-primary part of `W_2(ℚ(i))` has order `3`. -/
-theorem natCard_primary_gaussian_two_three :
-    Nat.card (primary ℚi (AlgebraicClosure ℚi) 2 3) = 3 := by
-  let E := CyclotomicField 3 ℚi
-  have : IsCyclotomicExtension {3} ℚi E := CyclotomicField.isCyclotomicExtension 3 ℚi
-  have hE : Module.finrank ℚi E = 2 := by
-    rw [IsCyclotomicExtension.finrank_eq_totient ℚi E 3
-      (coprime_discr_gaussian Nat.prime_three (by norm_num)), Nat.totient_prime Nat.prime_three]
-  have hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta 3 ℚi E) (3 ^ 1) :=
-    IsCyclotomicExtension.zeta_spec 3 ℚi E
-  -- `E` has degree `4 < φ(9)`.
-  have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (3 ^ (1 + 1)) := fun hξ ↦ by
-    have h := hξ.lcm_totient_le_finrank_rat hξ
-    rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_eq_two_of_isCyclotomicExtension_four, hE] at h
-    exact absurd h (by decide)
-  rw [natCard_primary_of_odd (by norm_num) E hζ hmax two_ne_zero, hE, ite_eq_left (by norm_num),
-    padicValInt_eq_of_dvd_of_not_dvd (v := 0) (by norm_num) (by norm_num)]
-  norm_num
-
-/-- **`w_2(ℚ(i)) = 24`.** -/
-theorem wInvariant_gaussian_two : wInvariant ℚi (AlgebraicClosure ℚi) 2 = 24 := by
-  have := finite_of_numberField ℚi (AlgebraicClosure ℚi) two_ne_zero
-  rw [wInvariant_eq_prod_primary_of_forall_notMem (S := {2, 3})
-    (by simp [Nat.prime_two, Nat.prime_three]), Finset.prod_pair (by norm_num),
-    natCard_primary_gaussian_two_two, natCard_primary_gaussian_two_three]
-  · norm_num
-  -- For a prime `ℓ ≥ 5` the degree `ℓ - 1` of `ℚ(i, μ_ℓ) / ℚ(i)` does not divide `2`.
-  intro ℓ hℓ hmem
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hmem
-  have : Fact ℓ.Prime := ⟨hℓ⟩
-  have : IsCyclotomicExtension {ℓ} ℚi (CyclotomicField ℓ ℚi) :=
-    CyclotomicField.isCyclotomicExtension ℓ ℚi
-  rw [primary_eq_bot_iff (CyclotomicField ℓ ℚi), IsCyclotomicExtension.finrank_eq_totient ℚi _ ℓ
-    (coprime_discr_gaussian hℓ hmem.1), Nat.totient_prime hℓ]
-  have h2 := hℓ.two_le
-  exact fun h ↦ by have := Nat.le_of_dvd two_pos (Int.natCast_dvd_natCast.1 h); omega
+/-- `w_2(ℚ(i)) = 24`. -/
+theorem wInvariant_gaussian_two : wInvariant ℚi (AlgebraicClosure ℚi) 2 = 24 :=
+  wInvariant_two_of_isCyclotomicExtension_four _ _
 
 end Gaussian
 
