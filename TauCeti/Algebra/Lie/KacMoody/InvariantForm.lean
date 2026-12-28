@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.InvariantForm.Basic
 import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Algebra.Lie.KacMoody.CartanInjective
+import TauCeti.Algebra.Lie.KacMoody.HighestWeight
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
@@ -65,7 +66,8 @@ agree unless the weights are proportional.
   arbitrary invariant forms by their restriction to `H`.
 * `LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_kacMoodyCartanSubalgebra`,
   `LinearMap.BilinForm.lieInvariant.nondegenerate_iff_kacMoody`,
-  `TauCeti.KacMoody.disjoint_ker_invariantForm_cartanSubalgebra`: the radical.
+  `LinearMap.BilinForm.lieInvariant.mem_ker_of_mem_kacMoodyRootSpace`,
+  `TauCeti.KacMoody.ker_invariantForm_eq_iSup`: the radical.
 
 ## References
 
@@ -622,6 +624,19 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_kacMoodyRoo
     (Module.End.mem_genEigenspace_one.2 (lie_cartanElement_of_mem_rootSpace R hx k))
     (Module.End.mem_genEigenspace_one.2 (lie_cartanElement_of_mem_rootSpace R hy k))
 
+/-- A root vector orthogonal to the opposite root space lies in the left kernel of an
+invariant form. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.mem_ker_of_mem_kacMoodyRootSpace
+    (hΦ : Φ.lieInvariant (PresentedLieAlgebra R)) {α : Dual K H}
+    {x : PresentedLieAlgebra R} (hx : x ∈ rootSpace R α)
+    (h : ∀ y ∈ rootSpace R (-α), Φ x y = 0) : x ∈ LinearMap.ker Φ := by
+  refine LinearMap.mem_ker.2 (LinearMap.ext fun y => ?_)
+  refine induction_rootSpace R (C := fun y => Φ x y = 0) (map_zero _)
+    (fun _ _ h h' => by rw [map_add, h, h', add_zero]) (fun β _ y hy => ?_) y
+  by_cases hβ : α + β = 0
+  · exact h y (eq_neg_of_add_eq_zero_right hβ ▸ hy)
+  · exact hΦ.apply_eq_zero_of_mem_kacMoodyRootSpace hβ hx hy
+
 /-- An invariant form on a Kac–Moody algebra is determined by its restriction to `H`. -/
 theorem _root_.LinearMap.BilinForm.lieInvariant.ext_kacMoody [CharZero K]
     (hΦ : Φ.lieInvariant (PresentedLieAlgebra R)) (hΨ : Ψ.lieInvariant (PresentedLieAlgebra R))
@@ -663,20 +678,16 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_kacMoodyCarta
   simp_rw [← rootSpace_def] at hgr
   rw [iSup_rootSpace_eq_top, inf_top_eq] at hgr
   rw [hgr]
-  refine iSup_le fun α x ⟨hxJ, hx⟩ => LinearMap.mem_ker.2 (LinearMap.ext fun y => ?_)
+  refine iSup_le fun α x ⟨hxJ, hx⟩ => hΦ.mem_ker_of_mem_kacMoodyRootSpace hx fun y hy => ?_
   rw [← rootSpace_zero_eq] at hJ
-  refine induction_rootSpace R (C := fun y => Φ x y = 0) (by simp)
-    (fun _ _ h h' => by simp [h, h']) (fun β _ y hy => ?_) y
-  by_cases h0 : α + β = 0
-  · by_cases hα : α = 0
-    · rw [Submodule.disjoint_def.1 hJ x hxJ (hα ▸ hx), map_zero, LinearMap.zero_apply]
-    · obtain ⟨l, hl⟩ := DFunLike.ne_iff.1 hα
-      have hxy : ⁅x, y⁆ = 0 := Submodule.disjoint_def.1 hJ _ (lie_mem_left K _ J x y hxJ)
-        (h0 ▸ lie_mem_rootSpace R hx hy)
-      have := hΦ.apply_kacMoodyCartanElement_lie hx l y
-      rw [hxy, map_zero, eq_comm] at this
-      exact (mul_eq_zero.1 this).resolve_left hl
-  · exact hΦ.apply_eq_zero_of_mem_kacMoodyRootSpace h0 hx hy
+  by_cases hα : α = 0
+  · rw [Submodule.disjoint_def.1 hJ x hxJ (hα ▸ hx), map_zero, LinearMap.zero_apply]
+  · obtain ⟨l, hl⟩ := DFunLike.ne_iff.1 hα
+    have hxy : ⁅x, y⁆ = 0 := Submodule.disjoint_def.1 hJ _ (lie_mem_left K _ J x y hxJ)
+      (add_neg_cancel α ▸ lie_mem_rootSpace R hx hy)
+    have := hΦ.apply_kacMoodyCartanElement_lie hx l y
+    rw [hxy, map_zero, eq_comm] at this
+    exact (mul_eq_zero.1 this).resolve_left hl
 
 /-- A reflexive invariant form whose radical meets the Cartan subalgebra trivially is nondegenerate
 exactly when every ideal meeting the Cartan subalgebra trivially is zero. -/
@@ -862,20 +873,40 @@ theorem invariantForm_negativeGenerator_negativeGenerator (i j : I) :
     (invariantForm_chevalleyInvolution B (positiveGenerator R i) (positiveGenerator R j)).trans
       (invariantForm_positiveGenerator_positiveGenerator B i j)
 
+/-- The invariant form pairs `n⁺` trivially with the root spaces of nonnegative weight. -/
+theorem invariantForm_eq_zero_of_mem_positiveSubalgebra {x y : PresentedLieAlgebra R}
+    (hx : x ∈ positiveSubalgebra R) {β : Dual K H} (hβ : β ∈ R.posRootCone)
+    (hy : y ∈ rootSpace R β) : invariantForm B x y = 0 := by
+  have hx' : x ∈ (positiveSubalgebra R).toSubmodule := hx
+  rw [positiveSubalgebra_toSubmodule_eq_biSup_rootSpace] at hx'
+  have hle : (⨆ α ∈ {α : Dual K H | α ∈ R.posRootCone ∧ α ≠ 0}, rootSpace R α) ≤
+      LinearMap.ker ((invariantForm B).flip y) := by
+    refine iSup₂_le fun α hα z hz => ?_
+    refine (lieInvariant_invariantForm B).apply_eq_zero_of_mem_kacMoodyRootSpace (fun h => ?_) hz hy
+    exact hα.2 (R.isPointed_posRootCone _ hα.1 (eq_neg_of_add_eq_zero_right h ▸ hβ))
+  exact hle hx'
+
 /-! ### The radical -/
 
-/-- If the form on `H` is nondegenerate, the radical of the standard invariant form meets `H`
-trivially. -/
-theorem disjoint_ker_invariantForm_cartanSubalgebra (hB : B.form.Nondegenerate) :
-    Disjoint (LinearMap.ker (invariantForm B)) (cartanSubalgebra R).toSubmodule := by
-  rw [Submodule.disjoint_def]
-  intro x hx hxH
-  obtain ⟨h, rfl⟩ := (mem_cartanSubalgebra_iff R).1 hxH
-  have hh : h ∈ LinearMap.ker B.form := LinearMap.mem_ker.2 <| LinearMap.ext fun k => by
-    rw [← invariantForm_cartanElement_cartanElement, LinearMap.mem_ker.1 hx]
-    simp only [LinearMap.zero_apply]
-  rw [B.nondegenerate_form_iff_ker_eq_bot.1 hB, Submodule.mem_bot] at hh
-  rw [hh, map_zero]
+/-- The invariant form viewed as an equivariant map to the dual of the adjoint module. -/
+noncomputable def invariantFormHom :
+    PresentedLieAlgebra R →ₗ⁅K, PresentedLieAlgebra R⁆ Dual K (PresentedLieAlgebra R) :=
+  LieModule.maxTrivLinearMapEquivLieModuleHom
+    ⟨invariantForm B, ((invariantForm B).lieInvariant_iff (L := PresentedLieAlgebra R)).1
+      (lieInvariant_invariantForm B)⟩
+
+/-- The underlying linear map of the invariant-form morphism is the invariant form. -/
+@[simp]
+theorem toLinearMap_invariantFormHom : (invariantFormHom B).toLinearMap = invariantForm B := by
+  rw [invariantFormHom, LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom]
+
+/-- The radical of the invariant form is the sum of its intersections with the root spaces. -/
+theorem ker_invariantForm_eq_iSup :
+    LinearMap.ker (invariantForm B) =
+      ⨆ α, LinearMap.ker (invariantForm B) ⊓ rootSpace R α := by
+  have h := (invariantFormHom B).ker.inf_iSup_kacMoodyWeightSpace
+  simpa only [weightSpace_eq_rootSpace, iSup_rootSpace_eq_top, inf_top_eq,
+    LieModuleHom.ker_toSubmodule, toLinearMap_invariantFormHom] using h
 
 end InvariantForm
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.Algebra.Lie.Weights.Linear
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
 # Weight spaces of a tensor product of Lie modules
@@ -115,12 +116,10 @@ theorem exists_pow_toEnd_tensorProduct_eq_zero {x : L}
     (hM : ∀ m : M, ∃ k : ℕ, (toEnd R L M x ^ k) m = 0)
     (hN : ∀ n : N, ∃ k : ℕ, (toEnd R L N x ^ k) n = 0) (t : M ⊗[R] N) :
     ∃ k : ℕ, (toEnd R L (M ⊗[R] N) x ^ k) t = 0 := by
-  suffices t ∈ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 by simpa using this
-  induction t using TensorProduct.inductionOn with
-  | tmul m n =>
-    simpa only [add_zero] using tmul_mem_maxGenEigenspace_add (φ := (0 : R)) (ψ := 0)
-      (by simpa using hM m) (by simpa using hN n)
-  | add s t hs ht => exact add_mem hs ht
+  refine Module.End.exists_pow_apply_eq_zero_of_tmul (fun m n => ?_) t
+  suffices m ⊗ₜ[R] n ∈ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 by simpa using this
+  simpa only [add_zero] using tmul_mem_maxGenEigenspace_add (φ := (0 : R)) (ψ := 0)
+    (by simpa using hM m) (by simpa using hN n)
 
 /-- **Eigenvalues add on tensor products.** If `m` is an eigenvector of `x` at `μ` and `n` one
 at `ν`, then `m ⊗ₜ n` is an eigenvector of `x` at `μ + ν` on `M ⊗[R] N`. -/

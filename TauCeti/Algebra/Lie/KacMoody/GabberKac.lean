@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.InvariantForm
 import TauCeti.Algebra.Lie.KacMoody.Cobracket
 import TauCeti.Algebra.Lie.KacMoody.Integrable
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.InvariantForm.Dual
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
@@ -72,19 +71,6 @@ variable {I K H : Type*} [Field K] [CharZero K] [AddCommGroup H] [Module K H]
 section Orthogonality
 
 variable (B : R.InvariantForm A)
-
-/-- The invariant form pairs `n⁺` trivially with the root spaces of nonnegative weight. -/
-private theorem invariantForm_eq_zero_of_mem_positiveSubalgebra {x y : PresentedLieAlgebra R}
-    (hx : x ∈ positiveSubalgebra R) {β : Dual K H} (hβ : β ∈ R.posRootCone)
-    (hy : y ∈ rootSpace R β) : invariantForm B x y = 0 := by
-  have hx' : x ∈ (positiveSubalgebra R).toSubmodule := hx
-  rw [positiveSubalgebra_toSubmodule_eq_biSup_rootSpace] at hx'
-  have hle : (⨆ α ∈ {α : Dual K H | α ∈ R.posRootCone ∧ α ≠ 0}, rootSpace R α) ≤
-      LinearMap.ker ((invariantForm B).flip y) := by
-    refine iSup₂_le fun α hα z hz => ?_
-    refine (lieInvariant_invariantForm B).apply_eq_zero_of_mem_kacMoodyRootSpace (fun h => ?_) hz hy
-    exact hα.2 (R.isPointed_posRootCone _ hα.1 (eq_neg_of_add_eq_zero_right h ▸ hβ))
-  exact hle hx'
 
 /-- A subspace of `n⁺` stable under every `ad fᵢ` lies in the radical of the invariant form. -/
 private theorem le_ker_invariantForm {N : Submodule K (PresentedLieAlgebra R)}
@@ -267,22 +253,6 @@ section Radical
 
 variable (B : R.InvariantForm A)
 
-/-- The invariant form viewed as an equivariant map to the dual of the adjoint module. -/
-private noncomputable def invariantFormHom :
-    PresentedLieAlgebra R →ₗ⁅K, PresentedLieAlgebra R⁆ Dual K (PresentedLieAlgebra R) :=
-  LieModule.maxTrivLinearMapEquivLieModuleHom
-    ⟨invariantForm B, ((invariantForm B).lieInvariant_iff (L := PresentedLieAlgebra R)).1
-      (lieInvariant_invariantForm B)⟩
-
-/-- The radical of the invariant form is the sum of its intersections with the root spaces. -/
-private theorem ker_invariantForm_eq_iSup :
-    LinearMap.ker (invariantForm B) =
-      ⨆ α, LinearMap.ker (invariantForm B) ⊓ rootSpace R α := by
-  have h := (invariantFormHom B).ker.inf_iSup_kacMoodyWeightSpace
-  simpa only [weightSpace_eq_rootSpace, iSup_rootSpace_eq_top, inf_top_eq,
-    LieModuleHom.ker_toSubmodule, invariantFormHom,
-    LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom] using h
-
 omit [CharZero K] in
 /-- The contractions of a tensor in `n⁺ ⊗ n⁺` of weight `α` have weights strictly between `0` and
 `α`. -/
@@ -352,6 +322,62 @@ private theorem ker_inf_rootSpace_root (i : I) :
     LinearMap.zero_apply, smul_eq_zero] at this
   rw [this.resolve_right (inv_ne_zero (A.symmetrizer_cast_ne_zero i)), zero_smul]
 
+omit [CharZero K] in
+/-- On the positive root cone, the symmetrizer-weighted map to the coroot span satisfies
+`αᵢ(t α) = dᵢ α(hᵢ)`. -/
+private theorem root_apply_eq_symmetrizer_mul_apply_coroot {t : Dual K H →ₗ[K] H}
+    (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i) {α : Dual K H}
+    (hα : α ∈ R.posRootCone) (i : I) :
+    R.root i (t α) = A.symmetrizer i * α (R.coroot i) := by
+  rw [R.posRootCone_def] at hα
+  induction hα using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨j, rfl⟩ := hx
+    rw [ht, map_smul, smul_eq_mul, R.root_coroot, R.root_coroot, Matrix.map_apply, Matrix.map_apply]
+    exact_mod_cast congrArg (Int.cast : ℤ → K) (A.symmetrizes j i)
+  | zero => simp
+  | add _ _ _ _ hx hy => simp [hx, hy, mul_add]
+  | smul c _ _ hx => rw [map_nsmul, map_nsmul, hx, LinearMap.smul_apply, mul_smul_comm]
+
+/-- Let `t αᵢ = dᵢ hᵢ` and `c αᵢ = 4 dᵢ`. A weight `α ∈ Q₊` taking nonpositive integral
+values on the simple coroots is zero if `c α = 2 * α (t α)`. Here `α (t α)` and `c α` play
+the roles of `(α, α)` and `4 (ρ, α)` in the cobracket argument. -/
+private theorem eq_zero_of_mem_posRootCone_of_apply_coroot_nonpos_of_apply_eq_two_mul
+    {t : Dual K H →ₗ[K] H} {c : Dual K H →ₗ[K] K}
+    (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i)
+    (hc : ∀ i, c (R.root i) = 4 * A.symmetrizer i) {α : Dual K H} (hα : α ∈ R.posRootCone)
+    (hneg : ∀ i, ∃ n : ℕ, α (R.coroot i) = -(n : K)) (h : c α = 2 * α (t α)) : α = 0 := by
+  have key : ∃ a b : ℕ, c α = a ∧ α (t α) = -(b : K) ∧ (a = 0 → α = 0) := by
+    clear h
+    suffices ∀ β ∈ R.posRootCone, ∃ a b : ℕ, c β = a ∧ α (t β) = -(b : K) ∧ (a = 0 → β = 0) from
+      this α hα
+    intro β hβ
+    rw [R.posRootCone_def] at hβ
+    induction hβ using Submodule.span_induction with
+    | mem _ hx =>
+      obtain ⟨i, rfl⟩ := hx
+      obtain ⟨n, hn⟩ := hneg i
+      exact ⟨4 * A.symmetrizer i, A.symmetrizer i * n, by simp [hc], by simp [ht, hn],
+        fun h => absurd h (by simp)⟩
+    | zero => exact ⟨0, 0, by simp⟩
+    | add x y _ _ hx hy =>
+      obtain ⟨a, b, h1, h2, h3⟩ := hx
+      obtain ⟨a', b', h1', h2', h3'⟩ := hy
+      refine ⟨a + a', b + b', by simp [h1, h1'], by simp [h2, h2', add_comm], fun h => ?_⟩
+      rw [h3 (by omega), h3' (by omega), add_zero]
+    | smul k x _ hx =>
+      obtain ⟨a, b, h1, h2, h3⟩ := hx
+      refine ⟨k * a, k * b, by simp [map_nsmul, h1], by simp [map_nsmul, h2], fun h => ?_⟩
+      rcases Nat.mul_eq_zero.1 h with rfl | h
+      · simp
+      · rw [h3 h, smul_zero]
+  obtain ⟨a, b, h1, h2, h3⟩ := key
+  refine h3 ?_
+  rw [h1, h2] at h
+  have : ((a + 2 * b : ℕ) : K) = 0 := by push_cast; linear_combination h
+  have := Nat.cast_eq_zero.1 this
+  omega
+
 /-- The inductive step: a root vector in the radical whose weight `α ∈ Q₊` is minimal is zero. -/
 private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) (hα0 : α ≠ 0)
     (hmin : ∀ β, β ∈ R.posRootCone → β ≠ 0 → α - β ∈ R.posRootCone → α - β ≠ 0 →
@@ -374,13 +400,14 @@ private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) 
     simp only [hδf, lie_smul, lie_wedge, h5, ← lie_skew x (negativeGenerator R i),
       hf, neg_zero, map_zero, add_zero] at h4
     simp only [lie_sub, h4, lie_wedge, lie_negativeGenerator_cartanElement, hf, map_zero,
-      add_zero, CartanRealization.InvariantForm.root_apply_eq_apply_coroot ht hα,
+      add_zero, root_apply_eq_symmetrizer_mul_apply_coroot ht hα,
       map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, wedge_swap K x]
     module
   rw [sub_eq_zero] at h3
   by_contra hx0
   refine hα0
-    (CartanRealization.InvariantForm.eq_zero_of_apply_coroot_nonpos ht hc hα (fun i => ?_) ?_)
+    (eq_zero_of_mem_posRootCone_of_apply_coroot_nonpos_of_apply_eq_two_mul ht hc hα
+      (fun i => ?_) ?_)
   · obtain ⟨k, hk⟩ := locallyNilpotent_positiveGenerator R i x
     exact exists_nat_of_pow_positiveGenerator_eq_zero (M := PresentedLieAlgebra R)
       (A.isGeneralizedCartan.diag i) hx0
@@ -411,18 +438,15 @@ private theorem ker_inf_rootSpace_of_mem_posRootCone {α : Dual K H} (hα : α �
   by_cases hpos : α - R.root i ∈ R.posRootCone
   · have h := IH _ (hlt hpos (R.root_mem_posRootCone i) (R.root_linearIndependent.ne_zero i)
       (by abel)) hpos (sub_ne_zero.2 fun h => hi ⟨i, h⟩) rfl
-    exact (Submodule.eq_bot_iff _).1 h _ ⟨(invariantFormHom B).ker.lie_mem hxk, hfx⟩
+    refine (Submodule.eq_bot_iff _).1 h _ ⟨?_, hfx⟩
+    rw [← toLinearMap_invariantFormHom, ← LieModuleHom.ker_toSubmodule] at hxk ⊢
+    exact (invariantFormHom B).ker.lie_mem hxk
   by_cases hneg : -(α - R.root i) ∈ R.posRootCone
   · exfalso
-    have h1 : (⟨R.root i, R.root_mem_posRootCone i⟩ : R.posRootCone) =
-        ⟨_, hneg⟩ + ⟨α, hα⟩ := Subtype.ext (by simp)
-    have h2 := congrArg R.height h1
-    rw [map_add, R.height_root] at h2
-    have h3 : R.height ⟨α, hα⟩ ≠ 0 := by
-      rw [Ne, R.height_eq_zero_iff]
-      exact fun h => hα0 (congrArg Subtype.val h)
-    have h4 := (R.height_eq_zero_iff ⟨_, hneg⟩).1 (by omega)
-    exact hi ⟨i, sub_eq_zero.1 (neg_eq_zero.1 (congrArg Subtype.val h4))⟩
+    rcases R.eq_zero_or_eq_zero_of_add_eq_root hneg hα (by simp : -(α - R.root i) + α = R.root i)
+      with h | h
+    · exact hi ⟨i, sub_eq_zero.1 (neg_eq_zero.1 h)⟩
+    · exact hα0 h
   · rw [rootSpace_eq_bot_of_notMem_posRootCone_of_neg_notMem R hpos hneg, Submodule.mem_bot] at hfx
     exact hfx
 
@@ -443,18 +467,6 @@ private theorem ker_inf_rootSpace_of_ne_zero {α : Dual K H} (hα : α ≠ 0) :
     · rw [← map_chevalleyInvolution_rootSpace]
       exact Submodule.mem_map_of_mem hx'
   · rw [rootSpace_eq_bot_of_notMem_posRootCone_of_neg_notMem R hpos hneg, inf_bot_eq]
-
-/-- A root vector orthogonal to the opposite root space lies in the radical. -/
-private theorem mem_ker_invariantForm_of_mem_rootSpace {α : Dual K H} {x : PresentedLieAlgebra R}
-    (hx : x ∈ rootSpace R α)
-    (h : ∀ y ∈ rootSpace R (-α), invariantForm B x y = 0) :
-    x ∈ LinearMap.ker (invariantForm B) := by
-  refine LinearMap.mem_ker.2 (LinearMap.ext fun y => ?_)
-  refine induction_rootSpace R (C := fun y => invariantForm B x y = 0) (map_zero _)
-    (fun _ _ h h' => by rw [map_add, h, h', add_zero]) (fun β _ y hy => ?_) y
-  by_cases hβ : α + β = 0
-  · exact h y (eq_neg_of_add_eq_zero_right hβ ▸ hy)
-  · exact (lieInvariant_invariantForm B).apply_eq_zero_of_mem_kacMoodyRootSpace hβ hx hy
 
 end Radical
 
@@ -482,8 +494,8 @@ theorem ker_invariantForm :
     · rw [ker_inf_rootSpace_of_ne_zero B hα]
       exact bot_le
   · rintro _ ⟨h, hh, rfl⟩
-    refine mem_ker_invariantForm_of_mem_rootSpace B (cartanElement_mem_rootSpace_zero R h)
-      (fun y hy => ?_)
+    refine (lieInvariant_invariantForm B).mem_ker_of_mem_kacMoodyRootSpace
+      (cartanElement_mem_rootSpace_zero R h) (fun y hy => ?_)
     rw [neg_zero] at hy
     obtain ⟨k, rfl⟩ := (mem_rootSpace_zero_iff R).1 hy
     rw [invariantForm_cartanElement_cartanElement, LinearMap.mem_ker.1 hh, LinearMap.zero_apply]
@@ -508,7 +520,7 @@ theorem nondegenerate_invariantForm_rootSpace {α : Dual K H} (hα : α ≠ 0) :
   have key {α : Dual K H} (hα : α ≠ 0) {x : PresentedLieAlgebra R} (hx : x ∈ rootSpace R α)
       (h : ∀ y ∈ rootSpace R (-α), invariantForm B x y = 0) : x = 0 := by
     refine (Submodule.eq_bot_iff _).1 (ker_inf_rootSpace_of_ne_zero B hα) x
-      ⟨mem_ker_invariantForm_of_mem_rootSpace B hx h, hx⟩
+      ⟨(lieInvariant_invariantForm B).mem_ker_of_mem_kacMoodyRootSpace hx h, hx⟩
   refine ⟨fun x h => Subtype.ext (key hα x.property fun y hy => h ⟨y, hy⟩),
     fun y h => Subtype.ext (key (neg_ne_zero.2 hα) y.property fun x hx => ?_)⟩
   rw [neg_neg] at hx

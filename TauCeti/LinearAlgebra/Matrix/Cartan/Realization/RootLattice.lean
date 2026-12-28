@@ -295,6 +295,17 @@ theorem height_root (i : I) : R.height ⟨R.root i, R.root_mem_posRootCone i⟩ 
 theorem height_eq_zero_iff (x : R.posRootCone) : R.height x = 0 ↔ x = 0 :=
   R.linearIndependent_nat_root.natSpanHeight_eq_zero_iff x
 
+/-- A simple root cannot be the sum of two nonzero weights in the positive root cone. -/
+theorem eq_zero_or_eq_zero_of_add_eq_root {β γ : Dual K H} (hβ : β ∈ R.posRootCone)
+    (hγ : γ ∈ R.posRootCone) {i : I} (h : β + γ = R.root i) : β = 0 ∨ γ = 0 := by
+  have heq : (⟨β, hβ⟩ : R.posRootCone) + ⟨γ, hγ⟩ = ⟨R.root i, R.root_mem_posRootCone i⟩ :=
+    Subtype.ext h
+  have hsum := congrArg R.height heq
+  rw [map_add, R.height_root] at hsum
+  have hzero : R.height ⟨β, hβ⟩ = 0 ∨ R.height ⟨γ, hγ⟩ = 0 := by omega
+  exact hzero.imp (fun h => congrArg Subtype.val ((R.height_eq_zero_iff _).1 h))
+    (fun h => congrArg Subtype.val ((R.height_eq_zero_iff _).1 h))
+
 end CharZero
 
 /-! ### The order on weights -/

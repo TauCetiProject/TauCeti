@@ -88,12 +88,14 @@ theorem _root_.LinearMap.tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M
   | add s t hs ht => simp only [lie_add, map_add, hs, ht]; abel
 
 /-- The diagonal Lie action on the wedge of two module elements. -/
+@[simp]
 theorem lie_wedge (z : L) (x y : M) :
     ⁅z, wedge R x y⁆ = wedge R ⁅z, x⁆ y + wedge R x ⁅z, y⁆ := by
   simp only [wedge_apply, lie_sub, lie_tmul_right]
   abel
 
 /-- Bracketing the factors of an antisymmetrized tensor gives twice their bracket. -/
+@[simp]
 theorem toModuleHom_wedge (x y : L) :
     _root_.LieModule.toModuleHom R L L (wedge R x y) = (2 : R) • ⁅x, y⁆ := by
   rw [wedge_apply, map_sub, _root_.LieModule.toModuleHom_apply,
