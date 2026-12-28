@@ -152,7 +152,8 @@ theorem memLp (hW : MeasurableSet W) :
     MemLp (fun z ↦ K z.1 z.2) 2 ((μ.restrict W).prod (μ.restrict W)) :=
   (Lp.memLp _).ae_eq (F.tsum_kernelTerm_ae_eq hW)
 
-variable [SFinite μ] {T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W)}
+variable [SFinite (μ.restrict W)]
+  {T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W)}
 
 include F in
 /-- A kernel with a spectral form on a measurable window admits an integral operator. -/
@@ -294,7 +295,8 @@ section Complex
 open scoped ComplexOrder
 
 variable {S : Type*} [MeasurableSpace S] {K : S → S → ℂ} {μ : Measure S} {W : Set S}
-  (F : SpectralForm K μ W) [SFinite μ] {T : Lp ℂ 2 (μ.restrict W) →L[ℂ] Lp ℂ 2 (μ.restrict W)}
+  (F : SpectralForm K μ W) [SFinite (μ.restrict W)]
+  {T : Lp ℂ 2 (μ.restrict W) →L[ℂ] Lp ℂ 2 (μ.restrict W)}
 
 /-- **The complex spectrum of the integral operator** of a spectral form lies in `[0, 1]`
 exactly when every eigenvalue is at most `1`. -/
