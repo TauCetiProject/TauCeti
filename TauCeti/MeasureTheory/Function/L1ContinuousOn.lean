@@ -55,6 +55,20 @@ theorem IsL1ContinuousOn.mono (h : IsL1ContinuousOn u s μ) (hs : s' ⊆ s) :
     IsL1ContinuousOn u s' μ :=
   fun t₀ ht₀ => (h t₀ (hs ht₀)).mono_left (nhdsWithin_mono t₀ hs)
 
+/-- Replacing each time slice in `s` by an a.e. equal function preserves L¹ continuity. -/
+theorem IsL1ContinuousOn.congr_ae {v : ℝ → α → E} (h : IsL1ContinuousOn u s μ)
+    (huv : ∀ t ∈ s, u t =ᵐ[μ] v t) : IsL1ContinuousOn v s μ := by
+  intro t₀ ht₀
+  refine (h t₀ ht₀).congr' (eventually_mem_nhdsWithin.mono fun t ht => lintegral_congr_ae ?_)
+  filter_upwards [huv t ht, huv t₀ ht₀] with x hx hx₀
+  rw [hx, hx₀]
+
+/-- L¹ continuity passes to any smaller measure, in particular to a restriction of `μ`. -/
+theorem IsL1ContinuousOn.mono_measure {ν : Measure α} (h : IsL1ContinuousOn u s μ)
+    (hν : ν ≤ μ) : IsL1ContinuousOn u s ν :=
+  fun t₀ ht₀ => tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h t₀ ht₀)
+    (fun _ => zero_le) (fun _ => lintegral_mono' hν le_rfl)
+
 /-- A modulus bounding the lower integrals of time differences gives `IsL1ContinuousOn`
 when `ω 0 = 0` and `ω h → 0` as `h → 0⁺`. -/
 theorem isL1ContinuousOn_of_lintegral_enorm_sub_le {ω : ℝ → ℝ≥0∞}
