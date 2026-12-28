@@ -50,6 +50,8 @@ These Moore paths concatenate along the composition maps of the continuation spa
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `morseContinuationPath_eq_map_of_apply_eq`: when `φ` sends the end of the first half-trajectory to
+  the critical point of the target, the Moore path is the image of that half-trajectory.
 * `morseContinuationPath_morseContinuationSpaceSourceComp` and
   `morseContinuationPath_morseContinuationSpaceTargetComp`: the Moore paths concatenate along the
   composition maps.
@@ -146,6 +148,29 @@ theorem target_morseContinuationPath (p : criticalPoints 𝓘(ℝ, E) f₀)
     (hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r u).target = r := by
   rw [morseContinuationPath_apply, MoorePath.target_trans, MoorePath.target_symm,
     source_morseLatourPath]
+
+/-- **The Moore path of a configuration which reaches the target immediately.** If `φ` sends the end
+of the half-trajectory of `X₀` of a continuation configuration to the critical point `r` itself, the
+half-trajectory of `X₁` is constant, and the Moore path of the configuration is the image under `φ`
+of the Moore path of the first half-trajectory. This is the case of every configuration into a
+critical point `r` of top index, whose stable manifold is `{r}`. -/
+theorem morseContinuationPath_eq_map_of_apply_eq (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (r : criticalPoints 𝓘(ℝ, E') f₁) (u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r)
+    (hu : φ u.val.1.val.1 = r) :
+    hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r u =
+      (hX₀.morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) u.val.1).map φ := by
+  have hend : (u.val.2 : M' × ((-c₁) ⁻¹' Iio ((-f₁) r) → M')).1 = r :=
+    (mem_morseContinuationSpace.1 u.property).symm.trans hu
+  have hlen : ((hX₁.neg hf₁).morseLatourPath (h₁.neg hf₁) hf₁.neg
+      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+      (Ioo_neg_apply_subset_closure_range_neg hdense₁ r) u.val.2).symm.length = 0 := by
+    rw [MoorePath.length_symm, length_morseLatourPath, hend, sub_self, Real.toNNReal_zero]
+  -- A path of length zero is constant, and the constant path is a unit for concatenation.
+  have htrans {γ δ : MoorePath M'} (hγδ : γ.target = δ.source) (hδ : δ.length = 0) :
+      γ.trans δ hγδ = γ := by
+    obtain ⟨x, rfl⟩ : ∃ x, δ = MoorePath.refl x := ⟨_, MoorePath.eq_refl_of_length_eq_zero hδ⟩
+    exact MoorePath.trans_refl _ _
+  exact (morseContinuationPath_apply ..).trans (htrans _ hlen)
 
 /-- **The Moore paths of continuation configurations concatenate when breaking at the source**: the
 Moore path of a broken trajectory of `X₀` from `x` to `y` followed by a configuration from `y` to
