@@ -243,18 +243,22 @@ private theorem lintegral_stepKernel_le {q θ κ : ℝ} (hκ : 0 < κ) {h : E �
   have hker (s : ℝ) : stepKernel q θ κ h W V (y, s) =
       (Icc 0 (2 * κ * h y ^ θ)).indicator (fun _ ↦ stepWeight q θ κ (h y) (W y) (V y)) s := by
     simp [stepKernel, indicator, h0.ne']
-  simp_rw [hker]
-  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, sub_zero, stepWeight, add_mul,
-    mul_right_comm, mul_right_comm _ (V y), ← mul_assoc (ENNReal.ofReal (2 ^ (q + 1) * κ)),
-    ← mul_assoc (ENNReal.ofReal (2 ^ (q + 6) * κ⁻¹))]
-  repeat rw [← ENNReal.ofReal_mul (by positivity)]
-  refine le_of_eq ?_
-  congr 3
-  · rw [Real.rpow_add h0, Real.rpow_add two_pos, Real.rpow_one]
+  -- The coefficients of `W y` and `V y`, multiplied by the length of the segment.
+  have e₁ : 2 ^ q * h y ^ (q - 1) * (2 * κ * h y ^ θ) = 2 ^ (q + 1) * κ * h y ^ (q - 1 + θ) := by
+    rw [Real.rpow_add h0, Real.rpow_add two_pos, Real.rpow_one]
     ring
-  · rw [show q - 1 - θ = q - 1 - 2 * θ + θ by ring, Real.rpow_add h0,
+  have e₂ : 2 ^ (q + 5) * (κ ^ 2)⁻¹ * h y ^ (q - 1 - 2 * θ) * (2 * κ * h y ^ θ) =
+      2 ^ (q + 6) * κ⁻¹ * h y ^ (q - 1 - θ) := by
+    rw [show q - 1 - θ = q - 1 - 2 * θ + θ by ring, Real.rpow_add h0,
       show q + 6 = q + 5 + 1 by ring, Real.rpow_add two_pos (q + 5), Real.rpow_one]
     field_simp
+  simp_rw [hker]
+  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, sub_zero, stepWeight, add_mul]
+  refine le_of_eq (congr_arg₂ (· + ·) ?_ ?_)
+  · rw [mul_right_comm _ (W y), ← ENNReal.ofReal_mul (by positivity), e₁, ← mul_assoc,
+      ← ENNReal.ofReal_mul (by positivity)]
+  · rw [mul_right_comm _ (V y), ← ENNReal.ofReal_mul (by positivity), e₂, ← mul_assoc,
+      ← ENNReal.ofReal_mul (by positivity)]
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E] in
@@ -379,6 +383,24 @@ private theorem lintegral_rpow_norm_fderiv_apply_le {U : E → F} (hU : ContDiff
   rw [lintegral_add_left (by fun_prop), lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
 
+/-- **Optimizing a scale in `ℝ≥0∞`.** If `Y ≤ ε A + ε⁻¹ B` for every `ε > 0`, with `A` and `B`
+finite, then `Y ^ 2 ≤ 4 A B`. This is `Real.sq_le_four_mul_mul_of_forall_le` read in `ℝ≥0∞`. -/
+private theorem ennreal_sq_le_four_mul_mul_of_forall_le {Y A B : ℝ≥0∞} (hA : A ≠ ∞) (hB : B ≠ ∞)
+    (h : ∀ ε : ℝ, 0 < ε → Y ≤ ENNReal.ofReal ε * A + ENNReal.ofReal ε⁻¹ * B) :
+    Y ^ 2 ≤ 4 * A * B := by
+  have hY : Y ≠ ∞ := ne_top_of_le_ne_top (by finiteness) (h 1 one_pos)
+  lift Y to ℝ≥0 using hY
+  lift A to ℝ≥0 using hA
+  lift B to ℝ≥0 using hB
+  have hreal : (Y : ℝ) ^ 2 ≤ 4 * A * B := by
+    refine (Real.sq_le_four_mul_mul_of_forall_le (a := B) (b := A) Y.coe_nonneg
+      fun ε hε ↦ ?_).trans_eq (by ring)
+    have h' := ENNReal.toReal_mono (by finiteness) (h ε hε)
+    simp (disch := finiteness) only [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.coe_toReal,
+      ENNReal.toReal_ofReal hε.le, ENNReal.toReal_ofReal (inv_nonneg.2 hε.le)] at h'
+    exact h'.trans_eq (by ring)
+  exact_mod_cast hreal
+
 /-- Optimizing the integrated step over the scale `κ`. -/
 private theorem sq_le_of_forall_rpow_le {q s t : ℝ} {Y A B : ℝ≥0∞} (hY : Y ≠ ∞) (hA : A ≠ ∞)
     (hB : B ≠ ∞) (hst : s + t = 2)
@@ -387,40 +409,31 @@ private theorem sq_le_of_forall_rpow_le {q s t : ℝ} {Y A B : ℝ≥0∞} (hY :
     Y ^ 2 ≤ ENNReal.ofReal (2 ^ (2 * q + 9)) * A * B := by
   rcases eq_or_ne Y 0 with rfl | hY0
   · simp
-  lift Y to ℝ≥0 using hY
-  lift A to ℝ≥0 using hA
-  lift B to ℝ≥0 using hB
-  have hy : 0 < (Y : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 (by simpa using hY0))
-  have h' (κ : ℝ) (hκ : 0 < κ) : (Y : ℝ) ^ q ≤ 2 ^ (q + 6) * (Y ^ (q - s) * A) / κ +
-      κ * (2 ^ (q + 1) * (Y ^ (q - t) * B)) := by
-    have := ENNReal.toReal_mono (by finiteness [hY0]) (h κ hκ)
-    rw [ENNReal.toReal_add (by finiteness [hY0]) (by finiteness [hY0])] at this
-    simp only [ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (show 0 ≤ (2 : ℝ) ^ (q + 1) * κ by positivity),
-      ENNReal.toReal_ofReal (show 0 ≤ (2 : ℝ) ^ (q + 6) * κ⁻¹ by positivity),
-      ← ENNReal.toReal_rpow, ENNReal.coe_toReal] at this
-    refine this.trans (le_of_eq ?_)
-    field_simp
+  -- Optimize over `κ`, with the powers of two absorbed into the two coefficients.
+  have hsq : (Y ^ q) ^ 2 ≤ 4 * (ENNReal.ofReal (2 ^ (q + 1)) * (Y ^ (q - t) * B)) *
+      (ENNReal.ofReal (2 ^ (q + 6)) * (Y ^ (q - s) * A)) := by
+    refine ennreal_sq_le_four_mul_mul_of_forall_le (by finiteness [hY0])
+      (by finiteness [hY0]) fun ε hε ↦ ?_
+    refine (h ε hε).trans_eq ?_
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
     ring
-  have hsq := Real.sq_le_four_mul_mul_of_forall_le (by positivity) h'
-  have e₁ : ((Y : ℝ) ^ q) ^ 2 = Y ^ (q - s) * Y ^ (q - t) * Y ^ 2 := by
-    rw [← Real.rpow_natCast (Y : ℝ) 2, ← Real.rpow_natCast ((Y : ℝ) ^ q) 2, ← Real.rpow_mul hy.le,
-      ← Real.rpow_add hy, ← Real.rpow_add hy]
+  have e₁ : (Y ^ q) ^ 2 = Y ^ (q - s) * Y ^ (q - t) * Y ^ 2 := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast Y, ← ENNReal.rpow_mul,
+      ← ENNReal.rpow_add _ _ hY0 hY, ← ENNReal.rpow_add _ _ hY0 hY]
     congr 1
     push_cast
     linarith
-  have e₂ : (2 : ℝ) ^ (2 * q + 9) = 4 * 2 ^ (q + 6) * 2 ^ (q + 1) := by
-    rw [show 2 * q + 9 = (2 : ℕ) + (q + 6) + (q + 1) by push_cast; ring, Real.rpow_add two_pos,
+  have e₂ : ENNReal.ofReal (2 ^ (2 * q + 9)) =
+      4 * ENNReal.ofReal (2 ^ (q + 1)) * ENNReal.ofReal (2 ^ (q + 6)) := by
+    rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num),
+      ← ENNReal.ofReal_mul (by positivity),
+      show 2 * q + 9 = (2 : ℕ) + (q + 1) + (q + 6) by push_cast; ring, Real.rpow_add two_pos,
       Real.rpow_add two_pos, Real.rpow_natCast]
     norm_num
-  have hreal : (Y : ℝ) ^ 2 ≤ 2 ^ (2 * q + 9) * A * B := by
-    refine le_of_mul_le_mul_left ?_ (show 0 < (Y : ℝ) ^ (q - s) * Y ^ (q - t) by positivity)
-    rw [← e₁, e₂]
-    exact hsq.trans (le_of_eq (by ring))
-  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_pow hy.le, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal hreal
+  refine (ENNReal.mul_le_mul_iff_right (a := Y ^ (q - s) * Y ^ (q - t))
+    (by simp [ENNReal.rpow_eq_zero_iff, hY0, hY]) (by finiteness [hY0])).1 ?_
+  rw [← e₁, e₂]
+  exact hsq.trans_eq (by ring)
 
 /-- The integrated step with Hölder's inequality applied to both integrals, for the exponents
 `1 / a + 1 / b = 2 / q` and every scale `κ > 0`. -/
@@ -507,30 +520,14 @@ theorem _root_.ContDiff.eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContD
     eLpNorm_congr_norm_ae (hU'.continuous_fderiv one_ne_zero).aestronglyMeasurable
       (hU.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
       (.of_forall fun x ↦ norm_fderiv_fderiv U x)
-  have hYt : eLpNorm (fun x ↦ fderiv ℝ U x v) ∞ μ ≠ ∞ :=
-    ((hU.fderiv_apply_const one_add_one_eq_two.le v).continuous.memLp_of_hasCompactSupport
-      (hc.fderiv_apply (𝕜 := ℝ) v)).eLpNorm_ne_top
   have hAt : eLpNorm U ∞ μ ≠ ∞ := (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
   have hBt : eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ ≠ ∞ :=
     ((hU.continuous_iteratedFDeriv le_rfl).memLp_of_hasCompactSupport
       (hc.iteratedFDeriv 2)).eLpNorm_ne_top
-  have h (ε : ℝ) (hε : 0 < ε) := hU.eLpNorm_fderiv_apply_le (mu := μ) (p := ∞) le_top v hε
-  rw [hD] at h
-  generalize eLpNorm (fun x ↦ fderiv ℝ U x v) ∞ μ = Y at hYt h ⊢
-  generalize eLpNorm U ∞ μ = A at hAt h ⊢
-  generalize eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ = B at hBt h ⊢
-  lift Y to ℝ≥0 using hYt
-  lift A to ℝ≥0 using hAt
-  lift B to ℝ≥0 using hBt
-  have hreal : (Y : ℝ) ^ 2 ≤ 4 * A * (‖v‖ ^ 2 * B) := by
-    refine Real.sq_le_four_mul_mul_of_forall_le Y.coe_nonneg fun ε hε ↦ ?_
-    have h' := ENNReal.toReal_mono (by finiteness) (h ε hε)
-    simp (disch := finiteness) only [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.toReal_pow,
-      toReal_eNorm, ENNReal.coe_toReal, ENNReal.toReal_ofReal hε.le,
-      ENNReal.toReal_ofReal (inv_nonneg.2 hε.le)] at h'
-    exact h'.trans_eq (by ring)
-  rw [eNorm_eq_nnNorm]
-  exact_mod_cast hreal
+  refine (ennreal_sq_le_four_mul_mul_of_forall_le
+    (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) (by finiteness) hAt
+    fun ε hε ↦ ?_).trans_eq (by ring)
+  simpa only [hD, mul_assoc] using hU.eLpNorm_fderiv_apply_le (mu := μ) (p := ∞) le_top v hε
 
 /-- The one-step inequality along a direction, for all exponents `1 ≤ a, b ≤ ∞`, with a constant
 that depends only on the exponent `s`. -/
@@ -607,6 +604,6 @@ theorem exists_eLpNorm_fderiv_sq_le (μ : Measure E) [μ.IsAddHaarMeasure] {a b 
           eLpNorm (iteratedFDeriv ℝ 2 U) b μ := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
           mul_pow, ← ENNReal.rpow_natCast (Z ^ (2⁻¹ : ℝ)) 2, ← ENNReal.rpow_mul]
-        simp [hZ, ENNReal.ofReal, mul_assoc]
+        simp [hZ, ← ENNReal.ofNNReal_toNNReal, mul_assoc]
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # The `Lᵖ` seminorm of pointwise norms
@@ -19,9 +18,7 @@ sum of almost everywhere nonnegative real functions is that of the sum of their 
 versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
 `MeasureTheory.eLpNorm_ofReal`. Multiplying the summands by vectors of extended norm one
 almost everywhere does not change the `Lᵖ` seminorm of the sum of pointwise extended norms
-(`MeasureTheory.eLpNorm_sum_eNorm_smul_of_eNorm_eq_one`). The `L^(q / t)` seminorm of `‖f‖ ^ t` is
-at most the `t`-th power of the `L^q` seminorm of `f`, including for `t = 0`
-(`MeasureTheory.eLpNorm_norm_rpow_le`).
+(`MeasureTheory.eLpNorm_sum_eNorm_smul_of_eNorm_eq_one`).
 
 For a nonzero measure, a function whose values almost everywhere have norm `c` has the `Lᵖ`
 seminorm of the constant function `c` for every `p ≠ 0`
@@ -50,26 +47,6 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
-
-/-- For `0 ≤ t` and `0 < q`, the `L^(q / t)` seminorm of `‖f‖ ^ t` is at most the `t`-th power of
-the `L^q` seminorm of `f`. For `0 < t` and almost everywhere strongly measurable `f` this is an
-equality, a case of Mathlib's `MeasureTheory.eLpNorm_norm_rpow`; for `t = 0` the left side is the
-`L^∞` seminorm of the constant `1`, which vanishes if `μ = 0`. -/
-theorem eLpNorm_norm_rpow_le (f : α → E) {q t : ℝ} (hq : 0 < q) (ht : 0 ≤ t) :
-    eLpNorm (fun x ↦ ‖f x‖ ^ t) (ENNReal.ofReal (t / q))⁻¹ μ ≤
-      eLpNorm f (ENNReal.ofReal q) μ ^ t := by
-  by_cases hf : AEStronglyMeasurable f μ
-  · have hf' := continuous_norm.comp_aestronglyMeasurable hf
-    rw [← eLpNorm_norm_of_seminormedAddGroup f hf]
-    refine TauCeti.eLpNorm_le_eLpNorm_rpow ht (hf'.aemeasurable.pow_const t).aestronglyMeasurable
-      (by rw [inv_inv, ENNReal.ofReal_div_of_pos hq, div_eq_mul_inv]) (.of_forall fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (norm_nonneg _)]
-  rcases ht.eq_or_lt with rfl | ht
-  · simp only [Real.rpow_zero, ENNReal.rpow_zero]
-    exact (eLpNorm_le_of_ae_bound (C := 1) aestronglyMeasurable_const
-      (.of_forall fun _ ↦ by simp)).trans (by simp)
-  · rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_rpow_of_pos ht]
-    exact le_top
 
 /-- For a nonzero measure, a function whose values almost everywhere have norm `c` has the
 same `Lᵖ` seminorm as the constant function `c`, for every `p ≠ 0`. This is the almost everywhere

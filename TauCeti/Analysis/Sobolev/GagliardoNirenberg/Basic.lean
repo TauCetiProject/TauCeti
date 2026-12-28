@@ -30,7 +30,7 @@ import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Dilation
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.OneStep
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # The Gagliardo–Nirenberg interpolation inequality and the Moser product estimate
@@ -271,7 +271,9 @@ private theorem ofReal_integral_norm_mul_rpow_mul_norm_le {U w w' : E → F} (hU
     _ ≤ eLpNorm U a μ * eLpNorm w' b μ * eLpNorm w (ENNReal.ofReal q) μ ^ (q - 2) := by
         gcongr
         · exact eLpNorm_norm_mul_norm_le hU.aestronglyMeasurable hw'.aestronglyMeasurable
-        · exact eLpNorm_norm_rpow_le w hq0 (by linarith)
+        · exact TauCeti.eLpNorm_le_eLpNorm_rpow (by linarith) hwr.aestronglyMeasurable
+            (by rw [inv_inv, ENNReal.ofReal_div_of_pos hq0, div_eq_mul_inv])
+            (.of_forall fun x ↦ (Real.norm_of_nonneg (by positivity)).le)
 
 /-- **The one-step interpolation inequality.** For a `C²` function `U` with compact support, a
 direction `v` and `2 ≤ q < ∞`, the derivative `∂ᵥU` in `L^q` is controlled by `U` in `L^a` and

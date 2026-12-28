@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Hölder estimates for pointwise pairings
@@ -490,9 +490,9 @@ theorem eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le {α ε ε' ε'' : Type
 
 end MeasureTheory.AEStronglyMeasurable
 
-namespace TauCeti
-
 open MeasureTheory
+
+namespace TauCeti
 
 /-- **Hölder's inequality** for the Bochner integral of a pointwise scalar multiple:
 `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for Hölder conjugate exponents `p` and `q`. The scalars only need to
@@ -617,10 +617,14 @@ theorem lintegral_ofReal_rpow_norm_mul_enorm_le {α E F : Type*} [MeasurableSpac
     (ht : 0 ≤ t) {b : ℝ≥0∞} [ENNReal.HolderTriple (ENNReal.ofReal (t / q))⁻¹ b 1] :
     ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ t) * ‖g x‖ₑ ∂μ ≤
       eLpNorm f (ENNReal.ofReal q) μ ^ t * eLpNorm g b μ := by
-  have h := lintegral_enorm_mul_enorm_le (p := (ENNReal.ofReal (t / q))⁻¹) (q := b)
-    (hf.norm.aemeasurable.pow_const t).aestronglyMeasurable hg
+  have hft := (hf.norm.aemeasurable.pow_const t).aestronglyMeasurable
+  have h := lintegral_enorm_mul_enorm_le (p := (ENNReal.ofReal (t / q))⁻¹) (q := b) hft hg
   simp only [Real.eNorm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) t)] at h
-  exact h.trans (by gcongr; exact eLpNorm_norm_rpow_le f hq ht)
+  exact h.trans (by
+    gcongr
+    exact TauCeti.eLpNorm_le_eLpNorm_rpow ht hft
+      (by rw [inv_inv, ENNReal.ofReal_div_of_pos hq, div_eq_mul_inv])
+      (.of_forall fun x ↦ (Real.norm_of_nonneg (by positivity)).le))
 
 /-- **Hölder's inequality in three factors**: `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for
 `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, by Hölder's inequality applied twice. -/
