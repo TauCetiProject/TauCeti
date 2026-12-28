@@ -326,6 +326,21 @@ theorem fracPowGE_inter_fracPowGE_subset (f f' g : A) (q q' : ℚ≥0) :
     ← valuation_le_iff, mul_pow, pow_add, map_mul, map_mul]
   exact mul_le_mul' hv hv'
 
+/-- Where `v(g) ≤ 1`, a `q` that does not satisfy the bound `|f(v)| ≤ |g(v)| ^ q` lies above every
+`q'` that does. -/
+theorem mem_upperBounds_of_notMem_fracPowLE {v : Spv A} (hg : v.toValuativeRel.vle g 1)
+    (h : v ∉ fracPowLE f g q) : q ∈ upperBounds {q | v ∈ fracPowLE f g q} :=
+  fun _ hq' ↦ le_of_not_gt fun hlt ↦ h (mem_fracPowLE_of_le hg hlt.le hq')
+
+/-- The `q` with `|f(v)| ≤ |g(v)| ^ q` are bounded above, provided that `v(g) ≤ 1` and some power of
+`g` is strictly below `f` at `v`. -/
+theorem bddAbove_setOf_mem_fracPowLE {v : Spv A} (hg : v.toValuativeRel.vle g 1)
+    (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) : BddAbove {q | v ∈ fracPowLE f g q} := by
+  obtain ⟨b, hb⟩ := hgf
+  refine ⟨b, mem_upperBounds_of_notMem_fracPowLE hg ?_⟩
+  rw [fracPowLE_natCast, Set.mem_ofPred_eq, ← valuation_le_iff]
+  exact ((valuation_lt_iff v _ _).mpr hb).not_ge
+
 end TauCeti.ValuationSpectrum
 
 end
