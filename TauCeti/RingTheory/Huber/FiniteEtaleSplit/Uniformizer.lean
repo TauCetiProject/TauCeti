@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.FiniteEtaleSplit.Root
 public import TauCeti.RingTheory.Huber.Basic
+import TauCeti.RingTheory.Huber.UnitGroup
 import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
@@ -33,7 +34,8 @@ namespace TauCeti.Huber
 variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
   [CompleteSpace R] [T2Space R]
 
-/-- For `n ≥ 1`, `w ∣ p^n` in `R°` and `p * n < p^n`, every solution of
+/-- Let `w` be a pseudouniformizer of a complete Hausdorff Huber ring `R`, with `w ∈ R°`.
+If `n ≥ 1`, `w ∣ p^n` in `R°` and `p * n < p^n`, then every solution `x ∈ R°` of
 `x^(p^n) = w * (1 + x)` is a pseudouniformizer. The factor `1 + x` is a unit
 of the power-bounded subring and the quotient of `p` by `x^p` is topologically nilpotent. -/
 theorem isPseudoUniformizer_of_pow_eq_mul_one_add [IsTopologicalRing R] [IsHuberRing R]
