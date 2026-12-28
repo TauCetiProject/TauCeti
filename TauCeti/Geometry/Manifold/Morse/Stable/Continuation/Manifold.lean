@@ -517,6 +517,21 @@ theorem hasTransverseEdges_of_isMorseSmaleMap {hX₀ : IsAdaptedPseudoGradient f
   exact ⟨(0, v), Submodule.mem_prod.2 ⟨Submodule.zero_mem _, hv⟩,
     (hΨ (l, y) hl).mfderiv_uncurry_apply_zero_mk v⟩
 
+/-- **A homotopy through Morse–Smale maps is Morse–Smale.** If `Ψ λ` is a Morse–Smale map and
+`(λ, y) ↦ Ψ λ y` is differentiable for `0 < λ < 1`, then `Ψ` is a Morse–Smale homotopy. In
+particular the constant homotopy at a differentiable Morse–Smale map is Morse–Smale. -/
+theorem isParametrizedMorseSmaleMap_of_isMorseSmaleMap {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : ∀ l ∈ Ioo (0 : ℝ) 1, IsMorseSmaleMap hX₀ hX₁ (Ψ l))
+    (hΨ : ∀ z : ℝ × M, z.1 ∈ Ioo (0 : ℝ) 1 →
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z) :
+    IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ := by
+  rintro a b ⟨l, y⟩ ⟨⟨hl, hya⟩, hyb⟩
+  -- On the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of `Ψ l`.
+  refine eq_top_iff.2 ((h l hl ⟨hya, hyb⟩).symm.le.trans (sup_le_sup_right ?_ _))
+  rintro _ ⟨v, hv, rfl⟩
+  exact ⟨(0, v), Submodule.mem_prod.2 ⟨Submodule.zero_mem _, hv⟩,
+    (hΨ (l, y) hl).mfderiv_uncurry_apply_zero_mk v⟩
+
 namespace IsParametrizedMorseSmaleMap
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}

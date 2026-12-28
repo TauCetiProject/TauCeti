@@ -182,11 +182,12 @@ theorem exists_contMDiff_homotopy (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V) (
     ∃ K : N × ℝ → M, ContMDiff (I.prod 𝓘(ℝ, ℝ)) J n K ∧ (∀ x, K (x, 0) = f₀ x) ∧
       ∀ x, K (x, 1) = f₁ x := by
   obtain ⟨H⟩ := h
-  obtain ⟨H', -, U, hU, hH'U, hH'⟩ := H.exists_timeCollar n hf₀ hf₁
+  obtain ⟨c, hc₀, hc₁, U, hU, hH'U⟩ := H.exists_timeCollar n hf₀ hf₁
+  let H' : C(N × ℝ, M) := ⟨fun p ↦ H (c p.2, p.1), by fun_prop⟩
   obtain ⟨K, hK, hK'⟩ := e.exists_contMDiff_homotopicRel n H'
     (isClosed_univ.prod (Finite.isClosed (by simp))) hU hH'U
-  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).1,
-    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).2⟩
+  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₀]),
+    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₁])⟩
 
 end Approximation
 
@@ -316,12 +317,14 @@ theorem Homotopy.exists_contMDiff_homotopy_of_isCompact_closure_range {f₀ f₁
     (hf₀ : ContMDiff I J n f₀) (hf₁ : ContMDiff I J n f₁) :
     ∃ K : N × ℝ → M, ContMDiff (I.prod 𝓘(ℝ, ℝ)) J n K ∧ (∀ x, K (x, 0) = f₀ x) ∧
       ∀ x, K (x, 1) = f₁ x := by
-  obtain ⟨H', hH'H, U, hU, hH'U, hH'⟩ := H.exists_timeCollar n hf₀ hf₁
+  obtain ⟨c, hc₀, hc₁, U, hU, hH'U⟩ := H.exists_timeCollar n hf₀ hf₁
+  let H' : C(N × ℝ, M) := ⟨fun p ↦ H (c p.2, p.1), by fun_prop⟩
   obtain ⟨K, hK, hK'⟩ := H'.exists_contMDiff_homotopicRel_of_isCompact_closure_range n
-    (hH.of_isClosed_subset isClosed_closure (closure_mono hH'H))
+    (hH.of_isClosed_subset isClosed_closure (closure_mono (range_subset_iff.2 fun _ ↦
+      mem_range_self _)))
     (isClosed_univ.prod (Finite.isClosed (by simp))) hU hH'U
-  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).1,
-    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).2⟩
+  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₀]),
+    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₁])⟩
 
 /-- **Homotopic `C^n` maps into a compact manifold are `C^n` homotopic.** Two homotopic `C^n` maps
 from a σ-compact Hausdorff manifold, possibly with corners, into a compact Hausdorff manifold

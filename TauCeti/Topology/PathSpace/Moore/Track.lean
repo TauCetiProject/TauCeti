@@ -39,6 +39,13 @@ These are the multiplicativity laws that make the paths of trajectories with a m
 mapped by `θ₀` before the mark and by `θ₁` after it, compatible with breaking, as in the
 continuation cocycles comparing the twisting cocycles built from homotopic collapse maps.
 
+Two maps `θ₀ : B → X` and `θ : B' → X` on different spaces are compared along a map `φ : B → B'`,
+by a homotopy `H` from `θ₀` to `θ ∘ φ`. A Moore path `γ` in `B` and a Moore path `δ` in `B'`
+starting at `φ γ.target` give the Moore path `(θ₀ ∘ γ) · (track of H at γ.target) · (θ ∘ δ)`
+(`TauCeti.MoorePath.mapTrack`). It is multiplicative in `γ` on the left and in `δ` on the right
+(`TauCeti.MoorePath.mapTrack_trans_left`, `TauCeti.MoorePath.mapTrack_trans_right`), and depends
+continuously on the paths and on `φ` and `H` (`Continuous.moorePath_mapTrack`).
+
 Tracks and splitting are natural in the target: if the homotopy `H'` is `H` followed by a map `g`,
 the track of `H'` is the track of `H` mapped by `g`
 (`ContinuousMap.Homotopy.map_mooreTrack`), and so is the splitting along `H'`
@@ -52,6 +59,8 @@ the track of `H'` is the track of `H` mapped by `g`
 * `ContinuousMap.Homotopy.mooreTrackPath`: the track at a point which the two maps send to `x₀`
   and to `x₁`, as a Moore path from `x₀` to `x₁`.
 * `TauCeti.MoorePath.mapSplit`: a Moore path mapped by `θ₀` before a time and by `θ₁` after it.
+* `TauCeti.MoorePath.mapTrack`: a Moore path mapped by `θ₀` and a Moore path mapped by `θ`, joined
+  by the track of a homotopy from `θ₀` to `θ ∘ φ`.
 
 ## References
 
@@ -229,6 +238,81 @@ theorem _root_.Continuous.moorePath_mapSplit {Y : Type*} [TopologicalSpace Y]
   refine ((continuous_map θ₀).comp (hf.moorePath_truncate hg)).moorePath_trans
     ((H.mooreTrack.continuous.comp (hf.moorePath_eval hg)).moorePath_trans
       ((continuous_map θ₁).comp (hf.moorePath_drop hg)) _) _
+
+/-! ### Joining two Moore paths by a track -/
+
+section MapTrack
+
+variable {B' : Type*} [TopologicalSpace B'] {φ : C(B, B')} {θ : C(B', X)}
+
+/-- **Two Moore paths joined by the track of a homotopy.** Let `φ : B → B'`, and let `H` be a
+homotopy from `θ₀ : B → X` to `θ ∘ φ`, for `θ : B' → X`. A Moore path `γ` in `B` and a Moore path
+`δ` in `B'` starting at the image under `φ` of the end of `γ` give the Moore path
+`θ₀ ∘ γ`, then `t ↦ H (t, γ.target)`, then `θ ∘ δ` in `X`. -/
+def mapTrack (H : θ₀.Homotopy (θ.comp φ)) (γ : MoorePath B) (δ : MoorePath B')
+    (h : φ γ.target = δ.source) : MoorePath X :=
+  ((γ.map θ₀).trans (H.mooreTrack γ.target) (by simp)).trans (δ.map θ) (by simp [h])
+
+variable (H : θ₀.Homotopy (θ.comp φ))
+
+theorem mapTrack_def (γ : MoorePath B) (δ : MoorePath B') (h : φ γ.target = δ.source) :
+    γ.mapTrack H δ h =
+      ((γ.map θ₀).trans (H.mooreTrack γ.target) (by simp)).trans (δ.map θ) (by simp [h]) :=
+  (rfl)
+
+@[simp]
+theorem source_mapTrack (γ : MoorePath B) (δ : MoorePath B') (h : φ γ.target = δ.source) :
+    (γ.mapTrack H δ h).source = θ₀ γ.source := by
+  simp [mapTrack]
+
+@[simp]
+theorem target_mapTrack (γ : MoorePath B) (δ : MoorePath B') (h : φ γ.target = δ.source) :
+    (γ.mapTrack H δ h).target = θ δ.target := by
+  simp [mapTrack]
+
+/-- Joining two Moore paths by a track adds the length one of the track to their lengths. -/
+@[simp]
+theorem length_mapTrack (γ : MoorePath B) (δ : MoorePath B') (h : φ γ.target = δ.source) :
+    (γ.mapTrack H δ h).length = γ.length + 1 + δ.length := by
+  simp [mapTrack]
+
+/-- A piece put in front of the first path is mapped by `θ₀`. -/
+theorem mapTrack_trans_left (α γ : MoorePath B) (hα : α.target = γ.source) (δ : MoorePath B')
+    (h : φ (α.trans γ hα).target = δ.source) :
+    (α.trans γ hα).mapTrack H δ h =
+      (α.map θ₀).trans (γ.mapTrack H δ (by simpa using h)) (by simp [hα]) := by
+  simp only [mapTrack, map_trans, target_trans]
+  refine Eq.trans ?_ (trans_assoc _ _ _ (by simp [hα]) _)
+  congr 1
+  exact trans_assoc _ _ _ _ _
+
+/-- A piece put behind the second path is mapped by `θ`. -/
+theorem mapTrack_trans_right (γ : MoorePath B) (δ ε : MoorePath B') (hδ : δ.target = ε.source)
+    (h : φ γ.target = (δ.trans ε hδ).source) :
+    γ.mapTrack H (δ.trans ε hδ) h =
+      (γ.mapTrack H δ (by simpa using h)).trans (ε.map θ) (by simp [hδ]) := by
+  simp only [mapTrack, map_trans]
+  exact (trans_assoc _ _ _ _ (by simp [hδ])).symm
+
+/-- **Joining by a track is continuous**, in the two paths and in a parameter on which the map `φ`
+and the homotopy depend continuously. -/
+theorem _root_.Continuous.moorePath_mapTrack {Y Λ : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Λ] {φ : Λ → C(B, B')} {H : ∀ l, θ₀.Homotopy (θ.comp (φ l))}
+    (hH : Continuous fun p : Λ × (unitInterval × B) ↦ H p.1 p.2) {l : Y → Λ}
+    {f : Y → MoorePath B} {g : Y → MoorePath B'} (hl : Continuous l) (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ y, φ (l y) (f y).target = (g y).source) :
+    Continuous fun y ↦ (f y).mapTrack (H (l y)) (g y) (h y) := by
+  have htrack : Continuous fun y ↦ (H (l y)).mooreTrack (f y).target := by
+    simp only [ContinuousMap.Homotopy.mooreTrack_eq_toMoorePath, Path.toMoorePath_eq_ofUnitPath]
+    refine continuous_ofUnitPath.comp (ContinuousMap.continuous_of_continuous_uncurry _ ?_)
+    simp only [Function.uncurry_def, Path.coe_toContinuousMap, ContinuousMap.Homotopy.evalAt_apply]
+    exact hH.comp ((hl.comp continuous_fst).prodMk
+      (continuous_snd.prodMk ((continuous_target.comp hf).comp continuous_fst)))
+  simp only [mapTrack]
+  exact (((continuous_map θ₀).comp hf).moorePath_trans htrack _).moorePath_trans
+    ((continuous_map θ).comp hg) _
+
+end MapTrack
 
 end MoorePath
 
