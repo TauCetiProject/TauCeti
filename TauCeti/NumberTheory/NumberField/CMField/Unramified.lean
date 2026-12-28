@@ -63,12 +63,9 @@ subfield at a prime `w` of `𝓞 K` exactly when complex conjugation moves some 
 `conj x - x ∉ w` for some `x ∈ 𝓞 K`. -/
 theorem isUnramifiedAt_iff_exists_sub_notMem (w : Ideal (𝓞 K)) [w.IsPrime] :
     Algebra.IsUnramifiedAt (𝓞 K⁺) w ↔ ∃ x, ringOfIntegersComplexConj K x - x ∉ w := by
-  -- conjugation acts on `𝓞 K` by `ringOfIntegersComplexConj`
-  have hconj (x : 𝓞 K) : complexConj K • x = ringOfIntegersComplexConj K x :=
-    RingOfIntegers.ext (by simp)
   have hmem : complexConj K ∈ w.inertia (K ≃ₐ[K⁺] K) ↔
       ∀ x, ringOfIntegersComplexConj K x - x ∈ w := by
-    simp only [Ideal.mem_inertia, hconj]
+    simp only [Ideal.mem_inertia, complexConj_smul_eq_ringOfIntegersComplexConj]
   rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := K⁺), Subgroup.eq_bot_iff_forall]
   refine ⟨fun h ↦ ?_, fun ⟨x, hx⟩ σ hσ ↦ ?_⟩
   · by_contra! hall
@@ -96,8 +93,6 @@ theorem isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot {n : ℕ} [NeZero n]
     [w.IsPrime] :
     Algebra.IsUnramifiedAt (𝓞 K⁺) w ↔
       ringOfIntegersComplexConj K hζ.toInteger - hζ.toInteger ∉ w := by
-  have hconj (x : 𝓞 K) : complexConj K • x = ringOfIntegersComplexConj K x :=
-    RingOfIntegers.ext (by simp)
   -- `Gal(K/K⁺)` acts on `𝓞 K` by ring automorphisms, which commute with integer multiples.
   have : SMulCommClass (K ≃ₐ[K⁺] K) ℤ (𝓞 K) :=
     ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom _ _ σ) n x⟩
@@ -105,7 +100,8 @@ theorem isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot {n : ℕ} [NeZero n]
   have hmem : complexConj K ∈ w.inertia (K ≃ₐ[K⁺] K) ↔
       ringOfIntegersComplexConj K hζ.toInteger - hζ.toInteger ∈ w := by
     rw [TauCeti.Ideal.mem_inertia_iff_of_adjoin_singleton_eq_top (R := ℤ)
-      (IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ), hconj]
+      (IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ),
+      complexConj_smul_eq_ringOfIntegersComplexConj]
   rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := K⁺), Subgroup.eq_bot_iff_forall, ← hmem]
   refine ⟨fun h hσ ↦ complexConj_ne_one K (h _ hσ), fun h σ hσ ↦ ?_⟩
   refine (eq_one_or_eq_complexConj σ).resolve_right ?_

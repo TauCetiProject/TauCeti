@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
 import Mathlib.RingTheory.Ideal.Nonunits
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
@@ -187,11 +188,9 @@ theorem hasPadding_of_fintype {ι : Type*} [Fintype ι] {r : ℕ} {c : 𝓞 E} (
 /-- Every padded norm satisfies `3 ≤ r`, since `r - 3` elements span `𝓞_E` over `ℤ`. -/
 theorem HasPadding.three_le {r : ℕ} {c : 𝓞 E} (h : HasPadding E r c) : 3 ≤ r := by
   obtain ⟨a, hspan, -⟩ := h
-  by_contra hr
-  have h1 : (1 : 𝓞 E) ∈ Submodule.span ℤ (Set.range a) := hspan ▸ Submodule.mem_top
-  have hrange : Set.range a = ∅ := Set.range_eq_empty_iff.mpr ⟨fun i ↦ absurd i.isLt (by omega)⟩
-  rw [hrange, Submodule.span_empty, Submodule.mem_bot] at h1
-  exact one_ne_zero h1
+  have hcard := Module.finrank_pos.trans_le (finrank_le_of_span_eq_top hspan)
+  rw [Fintype.card_fin] at hcard
+  omega
 
 variable (E) in
 /-- **Existence of paddings.** Every large enough natural number is a padded norm of `c ∈ 𝓞_E`. -/
@@ -405,19 +404,14 @@ theorem rTorsion_eq_ker_nsmulAddMonoidHom :
 
 /-- `r` divides `#T`, since `T[r] ⊆ T` has `r ^ ([E : ℚ] * #n)` elements and `n` is nonempty. -/
 theorem paddedNorm_dvd_natCard_dualTorsion : D.paddedNorm ∣ Nat.card D.dualTorsion := by
-  have hle : (Submodule.torsionBy ℤ (n → AdeleQuotient (𝓞 E) E)
-      (D.paddedNorm : ℤ)).toAddSubgroup ≤ D.dualTorsion := fun s hs ↦
-    D.lagrangian_le_dualTorsion <| D.mem_lagrangian_of_nsmul_eq_zero s <| by
-      simpa only [Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, natCast_zsmul] using hs
-  have hcard := AddSubgroup.card_dvd_of_le hle
-  have heq : Nat.card (Submodule.torsionBy ℤ (n → AdeleQuotient (𝓞 E) E)
-      (D.paddedNorm : ℤ)).toAddSubgroup =
-      D.paddedNorm ^ (Module.finrank ℚ E * Fintype.card n) :=
-    natCard_torsionBy_pi_adeleQuotient D.paddedNorm
+  have hcard := AddSubgroup.card_dvd_of_le
+    (D.rTorsion_le_lagrangian.trans D.lagrangian_le_dualTorsion)
+  rw [D.rTorsion_eq_ker_nsmulAddMonoidHom, natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy,
+    natCard_torsionBy_pi_adeleQuotient] at hcard
   have : Nonempty n := D.nonempty
   have hpos : Module.finrank ℚ E * Fintype.card n ≠ 0 :=
     mul_ne_zero Module.finrank_pos.ne' Fintype.card_ne_zero
-  exact (dvd_pow_self D.paddedNorm hpos).trans (heq ▸ hcard)
+  exact (dvd_pow_self D.paddedNorm hpos).trans hcard
 
 /-- The integer `β₁ = #T β - ⌊#T / 2⌋` of `E`. As `#T` is odd, `conj β₁ = 1 - β₁`
 (`TauCeti.PELData.conj_rescaledBeta`), like `β`. -/

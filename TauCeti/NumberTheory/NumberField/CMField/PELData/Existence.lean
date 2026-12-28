@@ -94,9 +94,9 @@ namespace TauCeti
 section GoodAtSafe
 
 variable {K₀ E : Type*} [Field K₀] [NumberField K₀] [IsCMField K₀]
-  [Field E] [NumberField E] [IsCMField E] [Algebra K₀ E]
+  [Field E] [NumberField E] [Algebra K₀ E]
 
-/-- At a safe place `w` for `𝔑` and `β₀`, `(𝔑)` is coprime to `w * (p, conj β - b)`. -/
+/-- At a safe place `w` for `𝔑` and `β₀`, `(𝔑)` is coprime to `w * (p, conj β₀ - b)`. -/
 private theorem span_level_sup_mul_eq_top (hK₀ : Module.finrank ℚ K₀ = 2) {β₀ : 𝓞 K₀}
     {𝔑 : 𝓞 E} {w : HeightOneSpectrum (𝓞 E)}
     (hw : IsSafePlace β₀ (Ideal.span {𝔑}) w) {p : ℕ} (hp : p.Prime)
@@ -105,7 +105,7 @@ private theorem span_level_sup_mul_eq_top (hK₀ : Module.finrank ℚ K₀ = 2) 
     (hcop : IsCoprime (β₀ - b) (ringOfIntegersComplexConj K₀ (β₀ - b))) :
     Ideal.span {𝔑} ⊔
       w.asIdeal * Ideal.span {(p : 𝓞 E),
-        ringOfIntegersComplexConj E (algebraMap (𝓞 K₀) (𝓞 E) β₀) - b} = ⊤ := by
+        algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ β₀) - b} = ⊤ := by
   by_contra hne_top
   obtain ⟨P, hP_max, hle⟩ := Ideal.exists_le_maximal _ hne_top
   have hP_prime : P.IsPrime := hP_max.isPrime
@@ -117,7 +117,7 @@ private theorem span_level_sup_mul_eq_top (hK₀ : Module.finrank ℚ K₀ = 2) 
       exact hw.not_le (hlevP.trans bot_le)
     let P' : HeightOneSpectrum (𝓞 E) := ⟨P, hP_prime, hP_ne_bot⟩
     have hpP : (p : 𝓞 E) ∈ P := hgenP (Ideal.subset_span (Set.mem_insert _ _))
-    have hconjP : ringOfIntegersComplexConj E (algebraMap (𝓞 K₀) (𝓞 E) β₀) - b ∈ P :=
+    have hconjP : algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ β₀) - b ∈ P :=
       hgenP (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
     have : P'.asIdeal.LiesOver ((w.under (𝓞 K₀)).asIdeal.under ℤ) := by
       have : Fact p.Prime := ⟨hp⟩
@@ -136,8 +136,8 @@ private theorem span_level_sup_mul_eq_top (hK₀ : Module.finrank ℚ K₀ = 2) 
 `E` safe for `D.level` and `β₀` (`TauCeti.IsSafePlace`). If `#D.dualTorsion` does not lie in `w`
 (which also forces `D.paddedNorm ∉ w`), and some second place `v ≠ w` of `E` lies over the same
 place of `K₀` as `w`, then `D` is good at `w`. -/
-theorem PELData.isGoodAt_of_isSafePlace {Φ : CMType E} {φ₀ : Φ} {n : Type*} [Fintype n]
-    (hK₀ : Module.finrank ℚ K₀ = 2) {β₀ : 𝓞 K₀} (D : PELData E Φ φ₀ n)
+theorem PELData.isGoodAt_of_isSafePlace [IsCMField E] {Φ : CMType E} {φ₀ : Φ} {n : Type*}
+    [Fintype n] (hK₀ : Module.finrank ℚ K₀ = 2) {β₀ : 𝓞 K₀} (D : PELData E Φ φ₀ n)
     (hβ : D.beta = algebraMap (𝓞 K₀) (𝓞 E) β₀) {w : HeightOneSpectrum (𝓞 E)}
     (hw : IsSafePlace β₀ (Ideal.span {D.level}) w)
     (hT : (Nat.card D.dualTorsion : 𝓞 E) ∉ w.asIdeal)
@@ -155,7 +155,8 @@ theorem PELData.isGoodAt_of_isSafePlace {Φ : CMType E} {φ₀ : Φ} {n : Type*}
     Ideal.dvd_span_singleton.mp u.asIdeal_dvd_span_singleton_rationalPrimeBelow
   have hconj_map : ringOfIntegersComplexConj E D.beta =
       algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ β₀) := by
-    rw [hβ, ringOfIntegersComplexConj_algebraMap]
+    simpa only [hβ, complexConj_smul_eq_ringOfIntegersComplexConj] using
+      complexConj_smul_algebraMap_ringOfIntegers E β₀
   have hcop_E : IsCoprime (D.beta - b) (ringOfIntegersComplexConj E D.beta - b) := by
     simpa only [map_sub, map_intCast, ← hβ, ← hconj_map] using hcop.map (algebraMap (𝓞 K₀) (𝓞 E))
   have hp_mem_v : (p : 𝓞 E) ∈ v.asIdeal := by
@@ -167,7 +168,7 @@ theorem PELData.isGoodAt_of_isSafePlace {Φ : CMType E} {φ₀ : Φ} {n : Type*}
   refine ⟨hr, hT, p, b, hp, by simpa using Ideal.mem_comap.mp hp_mem_u,
     by simpa [hβ] using Ideal.mem_comap.mp hb, hcop_E, ?_, v,
     fun h ↦ hvw (HeightOneSpectrum.ext h), hp_mem_v, hβ_mem_v⟩
-  rw [hβ]
+  rw [hconj_map]
   exact span_level_sup_mul_eq_top hK₀ hw hp hup hb hcop
 
 end GoodAtSafe
@@ -192,7 +193,8 @@ private theorem beta_pel_conditions {Φ : CMType E} {σ : E →+* ℂ} (hσ : σ
         (φ : E →+* ℂ) β = (σ : E →+* ℂ) (ringOfIntegersComplexConj E β) := by
   let β : 𝓞 E := algebraMap (𝓞 K₀) (𝓞 E) β₀
   have hβ_conj : ringOfIntegersComplexConj E β = 1 - β := by
-    rw [ringOfIntegersComplexConj_algebraMap, hβ₀, map_sub, map_one]
+    simpa only [complexConj_smul_eq_ringOfIntegersComplexConj, hβ₀, map_sub, map_one] using
+      complexConj_smul_algebraMap_ringOfIntegers E β₀
   refine ⟨hβ_conj, fun φ hφ ↦ ?_⟩
   have hcomp := RingHom.congr_fun (hΦ_restrict φ hφ) (β₀ : K₀)
   have h1 : ((φ : E →+* ℂ) (β : E)) = (φ : E →+* ℂ).comp (algebraMap K₀ E) (β₀ : K₀) := by
@@ -210,8 +212,8 @@ private theorem natCast_notMem_of_coprime_factorial {E : Type*} [Field E] [Numbe
     (hw : Ideal.absNorm w.asIdeal ≤ m) : (N : 𝓞 E) ∉ w.asIdeal := by
   have hpos : 0 < Ideal.absNorm w.asIdeal :=
     Nat.pos_of_ne_zero (by simp [Ideal.absNorm_eq_zero_iff, w.ne_bot])
-  exact w.isPrime.notMem_of_isCoprime_of_mem
-    (hN.of_dvd_left (Nat.dvd_factorial hpos hw)).cast w.asIdeal.absNorm_mem
+  exact natCast_notMem_of_coprime_absNorm w.isPrime.ne_top
+    (hN.of_dvd_left (Nat.dvd_factorial hpos hw)).symm
 
 /-- If neither `k` nor `r` lies in the finite place `w`, then no divisor of `(k (r²)^d)^e` lies
 in `w`. This is applied to `#T`, using the bound of
