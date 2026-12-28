@@ -205,7 +205,7 @@ private theorem coe_pointsMulEquiv_negJPoint :
       Matrix (Fin (m + m)) (Fin (m + m)) ℝ) = -JFin m ℝ := by
   rw [negJPoint, MulEquiv.apply_symm_apply]
   exact (GSp.coe_blockScalarFin_eq_blockScalarMatrixFin _).trans
-    (coe_standardMatrix_imaginaryUnitPoint ▸ GSp.blockScalarMatrixFin_eq_neg_JFin)
+    (coe_standardMatrix_imaginaryUnitPoint ▸ GSp.blockScalarMatrixFin_antidiagonal_eq_neg_JFin)
 
 /-- The image of `i` under the Siegel homomorphism in the adjoint group is the image of `-J`. -/
 private theorem mapDomain_centerQuotientι_comp_siegelHom :

@@ -152,7 +152,7 @@ theorem blockScalarMatrixFin_mul_JFin_mul_transpose (g : Matrix (Fin 2) (Fin 2) 
   exact congrFun (congrFun (submatrix_smul g.det (J (Fin m) R)) _) _
 
 /-- The block-scalar matrix of `[[0, 1], [-1, 0]]` is `-Jₘ`. -/
-theorem blockScalarMatrixFin_eq_neg_JFin :
+theorem blockScalarMatrixFin_antidiagonal_eq_neg_JFin :
     blockScalarMatrixFin m !![0, 1; -1, 0] = -JFin m R := by
   rw [blockScalarMatrixFin_apply, JFin_eq_submatrix, J]
   ext i j
