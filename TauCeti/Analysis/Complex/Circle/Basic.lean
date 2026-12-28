@@ -61,6 +61,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   `Re z ^ 2 + Im z ^ 2 = 1`, `z * conj z = 1` and `z + z⁻¹ = 2 Re z` on the circle,
   and `Complex.re_sq_add_im_sq_of_mem_sphere`, the first identity for a point of
   `sphere (0 : ℂ) 1`.
+* `Circle.coe_sub_ne_zero` and `Circle.one_sub_mul_inv_coe_ne_zero`: `z - w ≠ 0` and
+  `1 - w z⁻¹ ≠ 0` for `z` on the circle and `‖w‖ ≠ 1`.
 * `Complex.zpow_mul_conj_zpow_of_mem_sphere`: `z ^ k * conj (z ^ m) = z ^ (k - m)` for a point
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
@@ -195,6 +197,18 @@ theorem _root_.Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere {z : ℂ}
 /-- For a point of the circle, `z + z⁻¹ = 2 Re z`. -/
 theorem coe_add_inv_coe (z : Circle) : (z : ℂ) + (z : ℂ)⁻¹ = 2 * (z : ℂ).re := by
   rw [← coe_inv, coe_inv_eq_conj, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
+
+/-- A point `z` of the unit circle differs from every `w` off the circle: `z - w ≠ 0`. -/
+theorem coe_sub_ne_zero {w : ℂ} (hw : ‖w‖ ≠ 1) (z : Circle) : (z : ℂ) - w ≠ 0 := by
+  rw [sub_ne_zero]
+  rintro rfl
+  exact hw z.norm_coe
+
+/-- For `z` on the unit circle and `w` off it, `1 - w z⁻¹ ≠ 0`. -/
+theorem one_sub_mul_inv_coe_ne_zero {w : ℂ} (hw : ‖w‖ ≠ 1) (z : Circle) :
+    1 - w * (z : ℂ)⁻¹ ≠ 0 := by
+  rw [← div_eq_mul_inv, one_sub_div z.coe_ne_zero]
+  exact div_ne_zero (coe_sub_ne_zero hw z) z.coe_ne_zero
 
 /-- Rotating both factors of the Hermitian product `conj z * w` by a point `a` of the circle does
 not change it. In particular the cross product `Im (conj z * w)` is invariant under rotations. -/
