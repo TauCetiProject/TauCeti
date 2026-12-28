@@ -45,6 +45,8 @@ model existence.
   isomorphism-invariant property of `codeRel lt c` is isomorphism invariant.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_wellOrderClass`: the class is isomorphism
   invariant.
+* `TauCeti.RelationalConfiguration.isoSetoid_iff_eq_of_codeRel_eq`: among configurations assigning
+  the same well-order to the distinguished symbol, isomorphism is equality.
 * `TauCeti.RelationalConfiguration.type_eq_of_isoSetoid`: isomorphic coded well-orders have the
   same order type.
 * `TauCeti.RelationalConfiguration.not_countable_image_mk_of_forall_exists_type_eq`: a set of coded
@@ -163,6 +165,23 @@ theorem isomorphismInvariant_setOf_codeRel [L.IsRelational] (lt : L.Relations 2)
 theorem isomorphismInvariant_wellOrderClass [L.IsRelational] (lt : L.Relations 2) :
     IsomorphismInvariant (wellOrderClass (V := V) lt) :=
   isomorphismInvariant_setOf_codeRel lt fun e _ => e.symm.toRelEmbedding.isWellOrder
+
+/-- Expansions of the same strict well-order are isomorphic exactly when they agree on every
+atom. Equality of the underlying relations, as opposed to their order types, is essential. -/
+theorem isoSetoid_iff_eq_of_codeRel_eq [L.IsRelational] {lt : L.Relations 2}
+    {c d : RelationalConfiguration L V} (hc : c ∈ wellOrderClass lt)
+    (h : codeRel lt c = codeRel lt d) : isoSetoid L V c d ↔ c = d := by
+  refine ⟨fun hcd => ?_, fun hcd => hcd ▸ (isoSetoid L V).refl c⟩
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  have := mem_wellOrderClass.1 hc
+  let e : codeRel lt c ≃r codeRel lt c := ⟨σ, by
+    intro x y
+    conv => lhs; rw [h]
+    simp⟩
+  have hσ : σ = 1 := by
+    ext x
+    exact (InitialSeg.refl _).eq_relIso e x
+  rw [hσ, one_smul]
 
 /-- Isomorphic coded well-orders have the same order type. -/
 theorem type_eq_of_isoSetoid [L.IsRelational] {lt : L.Relations 2}
