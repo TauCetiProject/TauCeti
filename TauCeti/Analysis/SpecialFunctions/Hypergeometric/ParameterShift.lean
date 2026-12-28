@@ -48,13 +48,13 @@ namespace TauCeti
 
 section Coefficient
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
 
 /-- The coefficient form of Gauss's relation `TauCeti.ordinaryHypergeometric_add_one_add_one_sub`:
 if `c` is none of `0, -1, …, -(n + 1)`, the coefficients of index `n + 1` of
 `₂F₁(a, b + 1; c + 1; ·)` and `₂F₁(a, b; c; ·)` differ by `a (c - b) / (c (c + 1))` times the
 coefficient of index `n` of `₂F₁(a + 1, b + 1; c + 2; ·)`. -/
-theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) {c : K} {n : ℕ}
+theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub [CharZero K] (a b : K) {c : K} {n : ℕ}
     (hc : ∀ k ≤ n + 1, c ≠ -(k : K)) :
     ordinaryHypergeometricCoefficient a (b + 1) (c + 1) (n + 1) -
         ordinaryHypergeometricCoefficient a b c (n + 1) =
@@ -97,12 +97,14 @@ theorem mul_ordinaryHypergeometricCoefficient_add_one_add_one (a b : K) {c : K} 
   have hP := ascPochhammer_eval_ne_zero_of_le n.le_succ h
   have hP1 : (ascPochhammer K n).eval (c + 1) ≠ 0 := by
     exact_mod_cast ascPochhammer_eval_add_ne_zero_of_add_le (i := 1) (by omega) h
-  have hf : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-  rw [ordinaryHypergeometricCoefficient_eq_div, ordinaryHypergeometricCoefficient_eq_div]
-  field_simp
-  linear_combination (ascPochhammer K n).eval a * (ascPochhammer K n).eval c * (c + n) *
-    ascPochhammer_eval_succ n b - (ascPochhammer K n).eval a * (ascPochhammer K n).eval b *
-      (b + n) * ascPochhammer_eval_succ n c
+  have key : b * (c + n) * ((ascPochhammer K n).eval (b + 1) / (ascPochhammer K n).eval (c + 1)) =
+      c * (b + n) * ((ascPochhammer K n).eval b / (ascPochhammer K n).eval c) := by
+    field_simp
+    linear_combination (ascPochhammer K n).eval c * (c + n) * ascPochhammer_eval_succ n b -
+      (ascPochhammer K n).eval b * (b + n) * ascPochhammer_eval_succ n c
+  -- The factor `(a)ₙ / n!` is common to both sides, so `n!` need not be invertible.
+  simp only [ordinaryHypergeometricCoefficient]
+  linear_combination (n.factorial : K)⁻¹ * (ascPochhammer K n).eval a * key
 
 end Coefficient
 

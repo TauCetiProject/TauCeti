@@ -99,9 +99,10 @@ section Real
 
 variable {a b g : ℕ → ℝ} {ρ : ℝ}
 
-/-- For large `n`, multiplication by `-aₙ₊₂ g(n + 2)/g(n)`, which is one step of the homogeneous
-form of the invariant `TauCeti.contFrac_dens_mul_add_mul_eq`, preserves the sign and contracts by
-the factor `ρ`. -/
+/-- If eventually `g(n) > 0`, `aₙ ≤ 0` and `-aₙ₊₂ g(n + 2) ≤ ρ g(n)`, then for large `n` the
+multiplier `-aₙ₊₂ g(n + 2)/g(n)` of one step of the homogeneous form of the invariant
+`TauCeti.contFrac_dens_mul_add_mul_eq` lies in `[0, ρ]`. This is stated without division, for the
+products with `t g(n)`, `t ≥ 0`. -/
 private theorem eventually_backward_step (hpos : ∀ᶠ n in atTop, 0 < g n)
     (ha : ∀ᶠ n in atTop, a n ≤ 0)
     (hle : ∀ᶠ n in atTop, -a (n + 2) * g (n + 2) ≤ ρ * g n) :
@@ -112,9 +113,10 @@ private theorem eventually_backward_step (hpos : ∀ᶠ n in atTop, 0 < g n)
   exact ⟨h0, fun t ht => ⟨mul_nonneg (mul_nonneg (neg_nonneg.2 h1) ht) h2.le, by
     linarith [mul_le_mul_of_nonneg_left h ht]⟩⟩
 
-/-- If `Bₙ₊₁ g(n + 1) + aₙ₊₂ Bₙ g(n + 2) = c > 0`, then `Bₙ g(n)` is eventually at least `c/2`:
-its negative part tends to `0`, because each step adds `c` to a multiple of `Bₙ g(n)` by a factor
-in `[0, ρ]`. -/
+/-- Let `Bₙ₊₁ g(n + 1) + aₙ₊₂ Bₙ g(n + 2) = c > 0` for all `n`. If eventually `g(n) > 0`, `aₙ ≤ 0`
+and `-aₙ₊₂ g(n + 2) ≤ ρ g(n)` with a constant `ρ < 1`, then `Bₙ g(n)` is eventually at least `c/2`:
+its negative part tends to `0`, because for large `n` each step adds `c` to a multiple of `Bₙ g(n)`
+by a factor in `[0, ρ]`. -/
 private theorem eventually_half_le_mul {B : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
     (hB : ∀ n, B (n + 1) * g (n + 1) + a (n + 2) * B n * g (n + 2) = c)
     (hpos : ∀ᶠ n in atTop, 0 < g n) (ha : ∀ᶠ n in atTop, a n ≤ 0) (hρ : ρ < 1)
@@ -141,8 +143,8 @@ private theorem eventually_half_le_mul {B : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
   filter_upwards [hneg.and (hN.eventually_lt_const (half_pos hc))] with n hn
   linarith [hn.1.1, hn.2]
 
-/-- `tendsto_div_of_mul_add_mul_eq` for `c > 0`: the error `(d Bₙ - c Aₙ) g(n)` satisfies the
-homogeneous relation. -/
+/-- `tendsto_div_of_mul_add_mul_eq`, under the same eventual hypotheses, for `c > 0`: the error
+`(d Bₙ - c Aₙ) g(n)` satisfies the homogeneous relation. -/
 private theorem tendsto_div_of_mul_add_mul_eq_of_pos {A B : ℕ → ℝ} {c d : ℝ} (hc : 0 < c)
     (hA : ∀ n, A (n + 1) * g (n + 1) + a (n + 2) * A n * g (n + 2) = d)
     (hB : ∀ n, B (n + 1) * g (n + 1) + a (n + 2) * B n * g (n + 2) = c)
@@ -174,8 +176,10 @@ private theorem tendsto_div_of_mul_add_mul_eq_of_pos {A B : ℕ → ℝ} {c d : 
     abs_of_pos (inv_pos.2 (mul_pos hc ((half_pos hc).trans_le hn)))]
   exact mul_le_mul_of_nonneg_right (by gcongr) (abs_nonneg _)
 
-/-- If `Aₙ₊₁ g(n + 1) + aₙ₊₂ Aₙ g(n + 2) = d` and `Bₙ₊₁ g(n + 1) + aₙ₊₂ Bₙ g(n + 2) = c ≠ 0`, then
-`Aₙ/Bₙ → d/c`. For `c < 0`, replace `A`, `B`, `d`, `c` by their negatives. -/
+/-- Let `Aₙ₊₁ g(n + 1) + aₙ₊₂ Aₙ g(n + 2) = d` and `Bₙ₊₁ g(n + 1) + aₙ₊₂ Bₙ g(n + 2) = c ≠ 0` for
+all `n`. If eventually `g(n) > 0`, `aₙ ≤ 0` and `-aₙ₊₂ g(n + 2) ≤ ρ g(n)` with a constant `ρ < 1`,
+then `Bₙ` is eventually nonzero and `Aₙ/Bₙ → d/c`. For `c < 0`, replace `A`, `B`, `d`, `c` by their
+negatives. -/
 private theorem tendsto_div_of_mul_add_mul_eq {A B : ℕ → ℝ} {c d : ℝ} (hc : c ≠ 0)
     (hA : ∀ n, A (n + 1) * g (n + 1) + a (n + 2) * A n * g (n + 2) = d)
     (hB : ∀ n, B (n + 1) * g (n + 1) + a (n + 2) * B n * g (n + 2) = c)
