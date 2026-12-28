@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.Valuation.Abhyankar
 public import TauCeti.RingTheory.Valuation.Composite.Basic
-import Mathlib.RingTheory.KrullDimension.Field
-import TauCeti.RingTheory.Valuation.Height
 
 /-!
 # Length of chains of valuation refinements
@@ -17,14 +15,11 @@ For a valuation subring `A` of a field and a subfield of its residue field, the
 transcendence degree bounds the length of strict chains of refinements trivial on
 that subfield in the residue field.
 
-## Main results
+## Main result
 
-* `LTSeries.length_le_toENat_trdeg_of_comap_eq_top` bounds the length of a chain of valuation
-  subrings of a field extension when the least member is trivial on the base field.
-
-* `LTSeries.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` applies the bound to refinements
-  when the residue valuation of the smallest subring in the chain is trivial on
-  the base field.
+* `LTSeries.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` applies
+  `LTSeries.length_le_toENat_trdeg_of_comap_eq_top` to the residue field
+  using the order isomorphism for refinements of `A`.
 
 ## References
 
@@ -38,25 +33,9 @@ that subfield in the residue field.
 
 public section
 
-open IsLocalRing Order
-
-open ValuationSubring
+open IsLocalRing ValuationSubring
 
 namespace LTSeries
-
-/-- A strict chain of valuation subrings of `L` whose least member is trivial on
-`k` has length at most the transcendence degree of `L` over `k`. -/
-theorem length_le_toENat_trdeg_of_comap_eq_top
-    {k L : Type*} [Field k] [Field L] [Algebra k L] (p : LTSeries (ValuationSubring L))
-    (h : p.head.comap (algebraMap k L) = ⊤) :
-    (p.length : ℕ∞) ≤ (Algebra.trdeg k L).toENat := by
-  have hlen : (p.length : ℕ∞) ≤ coheight p.head := length_le_coheight_head
-  have hdim : (p.length : WithBot ℕ∞) ≤ (coheight p.head : WithBot ℕ∞) := by
-    exact_mod_cast hlen
-  rw [coheight_eq_krullDim_Ici, ← ringKrullDim_eq_krullDim_overring] at hdim
-  have hd := p.head.ringKrullDim_le_ringKrullDim_comap_add (K := k)
-  rw [h, ringKrullDim_eq_zero_of_field (⊤ : ValuationSubring k), zero_add] at hd
-  exact_mod_cast hdim.trans hd
 
 /-- Let `A` be a valuation subring of a field `K` and let `k` be a field mapping
 to its residue field. If the residue valuation of the smallest member of a strict
