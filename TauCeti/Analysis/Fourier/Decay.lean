@@ -610,10 +610,7 @@ theorem hasSum_integral_cexp_mul_mul_cexp_of_contDiff {φ : ℝ → ℂ} (hφ : 
     ring
   have hψc : ContDiff ℝ 2 ψ :=
     (((contDiff_const.mul ofRealCLM.contDiff).div_const _).neg).cexp.mul hφ
-  have hsum : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hT0 ψ n‖ := by
-    exact (summable_fourierCoeffOn_of_contDiff hT0 hψper hψc).norm
-  have hψper' : Function.Periodic ψ (T - 0) := by rwa [sub_zero]
-  have h := hψper'.hasSum_fourier_smul_fourierCoeffOn hT0 hψc.continuous.continuousOn hsum x
+  have h := hψper.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hT0 hψc x
   have hmode (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n =
       (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (-(2 * π * I * (ν + n) * t / T)) * φ t := by
     rw [fourierCoeffOn_eq_integral_exp, Complex.real_smul, sub_zero, ofReal_inv]
