@@ -82,7 +82,8 @@ def factorPermMap (f : M →ₗ[k] N) : factorPermRep k G ι M ⟶ factorPermRep
   Rep.ofHom <| (PiTensorProduct.map fun _ : ι ↦ f).intertwiningMap_of_isIntertwiningMap _ _
     fun g z ↦ by
       rw [MonoidHom.comp_apply, MonoidHom.comp_apply, PiTensorProduct.reindexRepresentation_apply,
-        PiTensorProduct.reindexRepresentation_apply]
+        PiTensorProduct.reindexRepresentation_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, toPermHom_apply]
       exact PiTensorProduct.map_reindex (f := fun _ : ι ↦ f) (toPerm g) z
 
 /-- The morphism `factorPermMap f` applies `f` in every factor. -/
@@ -95,15 +96,17 @@ theorem factorPermMap_hom_apply (f : M →ₗ[k] N) (z : ⨂[k] _ : ι, M) :
 @[simp]
 theorem factorPermMap_id : factorPermMap G ι (LinearMap.id : M →ₗ[k] M) = 𝟙 _ := by
   ext z
-  exact LinearMap.congr_fun PiTensorProduct.map_id (⨂ₜ[k] i, z i)
+  simp only [LinearMap.compMultilinearMap_apply, Representation.IntertwiningMap.coe_toLinearMap]
+  rw [factorPermMap_hom_apply, PiTensorProduct.map_id, LinearMap.id_apply, Rep.id_apply]
 
 /-- The map of tensor powers induced by a composite is the composite. -/
 @[reassoc]
 theorem factorPermMap_comp (g : N →ₗ[k] P) (f : M →ₗ[k] N) :
     factorPermMap G ι (g ∘ₗ f) = factorPermMap G ι f ≫ factorPermMap G ι g := by
   ext z
-  exact LinearMap.congr_fun (PiTensorProduct.map_comp (fun _ : ι ↦ g) fun _ : ι ↦ f)
-    (⨂ₜ[k] i, z i)
+  simp only [LinearMap.compMultilinearMap_apply, Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Rep.comp_apply, factorPermMap_hom_apply, factorPermMap_hom_apply, factorPermMap_hom_apply,
+    PiTensorProduct.map_comp, LinearMap.comp_apply]
 
 end Map
 
@@ -123,7 +126,7 @@ def factorPermDiagonal : Rep.trivial k G M ⟶ factorPermRep k G ι M :=
           b.constr k fun j ↦ ⨂ₜ[k] _ : ι, b j :=
         b.ext fun j ↦ by
           rw [LinearMap.comp_apply, Basis.constr_basis, factorPermRep_ρ_tprod]
-      exact (LinearMap.congr_fun h v).symm
+      rw [Representation.trivial_apply, ← LinearMap.comp_apply, h]
 
 /-- The diagonal sends the basis vector `b j` to the diagonal tensor `⨂ₜ i, b j`. -/
 @[simp]

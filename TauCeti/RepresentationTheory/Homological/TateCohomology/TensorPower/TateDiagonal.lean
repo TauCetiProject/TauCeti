@@ -80,7 +80,7 @@ theorem diagonalClass_def (m : M) :
 theorem map_factorPermMap_diagonalClass (f : M →ₗ[k] N) (m : M) :
     (tateCohomologyFunctor 0).map (factorPermMap G ι f) (diagonalClass G ι m) =
       diagonalClass G ι (f m) := by
-  refine (H0π_comp_tateCohomologyFunctor_map_apply (factorPermMap G ι f) _).trans ?_
+  rw [diagonalClass_def, diagonalClass_def, H0π_comp_tateCohomologyFunctor_map_apply]
   refine congrArg (H0π (factorPermRep k G ι N)) (Subtype.ext ?_)
   exact (factorPermMap_hom_apply G ι f _).trans (PiTensorProduct.map_tprod _ _)
 
@@ -104,7 +104,7 @@ theorem map_factorPermRetraction_diagonalClass [Fintype ι] {J : Type*} (b : Bas
     (tateCohomologyFunctor 0).map (factorPermRetraction G ι b) (diagonalClass G ι m) =
       H0π (Rep.trivial k G M) ⟨b.repr.symm ((b.repr m).mapRange (· ^ Fintype.card ι)
         (zero_pow Fintype.card_ne_zero)), fun _ ↦ rfl⟩ := by
-  refine (H0π_comp_tateCohomologyFunctor_map_apply (factorPermRetraction G ι b) _).trans ?_
+  rw [diagonalClass_def, H0π_comp_tateCohomologyFunctor_map_apply]
   refine congrArg (H0π (Rep.trivial k G M)) (Subtype.ext ?_)
   refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
   refine (repr_factorPermRetraction_hom G ι b _ j).trans ?_

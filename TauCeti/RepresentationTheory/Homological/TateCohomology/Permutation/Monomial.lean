@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Coinduced
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # Tate cohomology of monomial representations: free orbits do not contribute
@@ -90,7 +91,8 @@ private theorem retractionLinearMap_hom (v : A.V) :
     retractionLinearMap a b e (f.hom v) = v := by
   have h : retractionLinearMap a b e ∘ₗ f.hom.toLinearMap = LinearMap.id :=
     a.ext fun y ↦ by simp [hf, retractionLinearMap_of_mem a b he]
-  exact LinearMap.congr_fun h v
+  rw [← Representation.IntertwiningMap.coe_toLinearMap, ← LinearMap.comp_apply, h,
+    LinearMap.id_apply]
 
 variable [MulAction G X] (hb : ∀ g x, ∃ u : k, C.ρ g (b x) = u • b (g • x))
 
@@ -133,7 +135,7 @@ def monomialRetraction : C ⟶ A :=
           by_cases h : g • x ∈ Set.range e
           · rw [basis_smul_eq_zero f a b hf hb g hx h, map_zero, smul_zero]
           · rw [retractionLinearMap_of_notMem a b h, smul_zero]
-    exact LinearMap.congr_fun h v
+    rw [← LinearMap.comp_apply, h, LinearMap.comp_apply]
 
 private theorem monomialRetraction_hom_apply (v : C.V) :
     (monomialRetraction f a b he hf hb).hom v = retractionLinearMap a b e v :=
@@ -172,19 +174,13 @@ theorem map_eq_zero_of_isInternal [DecidableEq X] {D : Rep.{u} k G} (φ : C ⟶ 
     (tateCohomologyFunctor n).map φ = 0 := by
   classical
   -- `φ` is the norm of `φ ∘ π`, for the projection `π` onto the summands at the representatives.
-  let π : C.V →ₗ[k] C.V := DirectSum.toModule k X C.V
-    (fun x ↦ if (⟦x⟧ : orbitRel.Quotient G X).out = x then (ℳ x).subtype else 0) ∘ₗ
-      (LinearEquiv.ofBijective (DirectSum.coeLinearMap ℳ) hℳ).symm.toLinearMap
+  let π : C.V →ₗ[k] C.V :=
+    hℳ.diagonalAlgHom fun x ↦ if (⟦x⟧ : orbitRel.Quotient G X).out = x then 1 else 0
   have hπ {x : X} {v : C.V} (hv : v ∈ ℳ x) :
       π v = if (⟦x⟧ : orbitRel.Quotient G X).out = x then v else 0 := by
-    have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap ℳ) hℳ).symm v =
-        DirectSum.lof k X (fun x ↦ ℳ x) x ⟨v, hv⟩ :=
-      (LinearEquiv.symm_apply_eq _).2 (DirectSum.coeLinearMap_lof ℳ x ⟨v, hv⟩).symm
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm, DirectSum.toModule_lof]
-    split_ifs <;> simp
+    rw [hℳ.diagonalAlgHom_apply_of_mem _ hv, ite_smul, one_smul, zero_smul]
   refine map_eq_zero_of_hom_apply_eq_sum φ (φ.hom.toLinearMap ∘ₗ π) (fun v ↦ ?_) n
-  have hv : v ∈ ⨆ x, ℳ x := hℳ.submodule_iSup_eq_top ▸ Submodule.mem_top
-  induction hv using Submodule.iSup_induction' with
+  induction v using hℳ.induction with
   | mem x v hv =>
     have hterm (g : G) : D.ρ g ((φ.hom.toLinearMap ∘ₗ π) (C.ρ g⁻¹ v)) =
         if (⟦g⁻¹ • x⟧ : orbitRel.Quotient G X).out = g⁻¹ • x then φ.hom v else 0 := by
@@ -196,7 +192,7 @@ theorem map_eq_zero_of_isInternal [DecidableEq X] {D : Rep.{u} k G} (φ : C ⟶ 
     · exact (sum_ite_out_mk_inv_smul_eq hx _).symm
     · simp [hφ x hx v hv]
   | zero => simp
-  | add v w _ _ hv hw =>
+  | add v w hv hw =>
     simp only [map_add, Finset.sum_add_distrib]
     rw [← hv, ← hw]
 

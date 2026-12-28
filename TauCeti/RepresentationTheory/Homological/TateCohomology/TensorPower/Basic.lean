@@ -87,26 +87,39 @@ def factorPermRetraction : factorPermRep k G ι M ⟶ Rep.trivial k G M :=
 @[reassoc (attr := simp)]
 theorem factorPermDiagonal_comp_factorPermRetraction :
     factorPermDiagonal G ι b ≫ factorPermRetraction G ι b = 𝟙 _ := by
+  rw [factorPermRetraction, TateCohomology.comp_monomialRetraction]
+
+/-- The retraction sends the diagonal tensor `⨂ₜ i, b j` to `b j`. -/
+theorem factorPermRetraction_hom_tprod_basis (j : J) :
+    (factorPermRetraction G ι b).hom (⨂ₜ[k] _ : ι, b j) = b j := by
+  rw [← factorPermDiagonal_hom_basis G ι b j, ← Rep.comp_apply,
+    factorPermDiagonal_comp_factorPermRetraction, Rep.id_apply]
+
+/-- The retraction kills the tensors of the nonconstant words in `b`. -/
+theorem factorPermRetraction_hom_tprod_of_notMem {w : ι → J}
+    (hw : w ∉ Set.range (Function.const ι)) :
+    (factorPermRetraction G ι b).hom (⨂ₜ[k] i, b (w i)) = 0 := by
   let := arrowAction (G := G) (A := ι) (B := J)
-  exact TateCohomology.comp_monomialRetraction ..
+  rw [factorPermRetraction, ← Basis.piTensorProduct_apply (fun _ : ι ↦ b) w,
+    TateCohomology.monomialRetraction_hom_of_notMem (hx := hw)]
 
 /-- The coordinates of the retraction are the coordinates at the constant words. -/
 theorem repr_factorPermRetraction_hom (z : ⨂[k] _ : ι, M) (j : J) :
     b.repr ((factorPermRetraction G ι b).hom z) j =
       (Basis.piTensorProduct fun _ : ι ↦ b).repr z (Function.const ι j) := by
   classical
-  let := arrowAction (G := G) (A := ι) (B := J)
   have h : b.coord j ∘ₗ (factorPermRetraction G ι b).hom.toLinearMap =
       (Basis.piTensorProduct fun _ : ι ↦ b).coord (Function.const ι j) := by
     refine (Basis.piTensorProduct fun _ : ι ↦ b).ext fun w ↦ ?_
-    rw [Basis.coord_apply, Basis.repr_self, LinearMap.comp_apply, Basis.coord_apply]
+    rw [Basis.coord_apply, Basis.repr_self, LinearMap.comp_apply, Basis.coord_apply,
+      Representation.IntertwiningMap.coe_toLinearMap, Basis.piTensorProduct_apply]
     by_cases hw : w ∈ Set.range (Function.const ι)
     · obtain ⟨j', rfl⟩ := hw
-      refine (congrArg (b.repr · j) (TateCohomology.monomialRetraction_hom_of_mem ..)).trans ?_
+      simp only [Function.const_apply]
+      rw [factorPermRetraction_hom_tprod_basis]
       simp [Finsupp.single_apply, Function.const_inj]
-    · refine (congrArg (b.repr · j)
-        (TateCohomology.monomialRetraction_hom_of_notMem (hx := hw) ..)).trans ?_
-      rw [Finsupp.single_eq_of_ne fun h ↦ hw ⟨j, h⟩, map_zero, zero_apply]
+    · rw [factorPermRetraction_hom_tprod_of_notMem G ι b hw,
+        Finsupp.single_eq_of_ne fun h ↦ hw ⟨j, h⟩, map_zero, zero_apply]
   exact LinearMap.congr_fun h z
 
 namespace TateCohomology

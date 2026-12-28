@@ -80,11 +80,11 @@ cohomology. -/
 theorem isZero_koszulFactorPermRep (hG : (Nat.card G).Prime) {t : ℤ}
     (ht : ¬ (Fintype.card ι : ℤ) ∣ t) (n : ℤ) :
     IsZero (tateCohomology (koszulFactorPermRep G ι 𝒢 t) n) := by
-  let := multidegreeAction G ι t
+  let := fixedSumAction G ι t
   refine isZero_of_isInternal (multidegreePiece (fun _ : ι ↦ 𝒢.piece) t)
     (isInternal_multidegreePiece _ t)
     (fun g _ _ hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g hv) (fun p ↦ ?_) n
-  refine stabilizer_multidegree_eq_bot G ι t hG ?_
+  refine stabilizer_fixedSum_eq_bot_of_prime_card G ι t hG ?_
   rintro ⟨s, hs⟩
   exact ht ⟨s, by simpa [← hs] using p.property.symm⟩
 
@@ -99,7 +99,7 @@ induces an isomorphism on Tate cohomology in every degree. -/
 theorem isIso_map_koszulFactorPermOfPiece (hG : (Nat.card G).Prime)
     (hsign : ∀ g : G, (((Equiv.Perm.sign (toPerm g : Equiv.Perm ι) ^ s : ℤˣ) : ℤ) : k) = 1)
     (n : ℤ) : IsIso ((tateCohomologyFunctor n).map (koszulFactorPermOfPiece 𝒢 hsign)) := by
-  let := multidegreeAction G ι (Fintype.card ι * s)
+  let := fixedSumAction G ι (Fintype.card ι * s)
   refine isIso_map_of_isInternal _ (koszulFactorPermToPiece 𝒢 hsign)
     (koszulFactorPermOfPiece_comp_koszulFactorPermToPiece 𝒢 hsign)
     (multidegreePiece (fun _ : ι ↦ 𝒢.piece) _) (isInternal_multidegreePiece _ _)
@@ -107,7 +107,7 @@ theorem isIso_map_koszulFactorPermOfPiece (hG : (Nat.card G).Prime)
   refine koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom 𝒢 hsign (fun i ↦ ?_) hv
   have : Nonempty ι := ⟨i⟩
   -- A constant multidegree of total degree `card ι * s` is `(s, …, s)`.
-  obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_multidegree_eq_bot G ι _ hG) hp
+  obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_fixedSum_eq_bot_of_prime_card G ι _ hG) hp
   have h : (Fintype.card ι : ℤ) * r = Fintype.card ι * s := by
     rw [← p.property, ← hr]
     simp

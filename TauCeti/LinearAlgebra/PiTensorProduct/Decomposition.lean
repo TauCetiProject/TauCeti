@@ -8,11 +8,8 @@ module
 public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.DirectSum.Component
-public import TauCeti.GroupTheory.GroupAction.Orbit.PrimeOrder
 public import Mathlib.LinearAlgebra.PiTensorProduct.DirectSum
-import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.Algebra.DirectSum.Sigma
-import TauCeti.Algebra.Group.Action.End
 
 /-!
 # The total-degree decomposition of a finite tensor product
@@ -24,9 +21,6 @@ has a unique finite homogeneous expansion. The equivalence `totalDegreePieceEqui
 each degree into multidegrees, and `multidegreePiece` is the part of one multidegree. In particular
 the construction applies to tensor products of total resolutions, where a comparison map is
 assembled degree by degree.
-
-A group acting on the index type permutes the multidegrees of a given total degree
-(`multidegreeAction`), as it permutes the factors of a tensor power of a graded module.
 
 The construction distributes the tensor product over the direct sums using Mathlib's
 `PiTensorProduct.ofDirectSumEquiv`, then collects multidegrees with the same sum. It needs no
@@ -117,8 +111,8 @@ theorem coe_totalDegreePieceEquiv_symm_lof (n : A) (p : {p : ι → A // ∑ i, 
     (y : ⨂[R] i, ℳ i (p.val i)) :
     ((totalDegreePieceEquiv ℳ n).symm (lof R _ _ p y) : ⨂[R] i, M i) =
       _root_.PiTensorProduct.map (fun i ↦ (ℳ i (p.val i)).subtype) y := by
-  rw [coe_totalDegreePieceEquiv_symm]
-  exact LinearMap.congr_fun (totalDegreeEquiv_symm_lof_comp_lof ℳ n p) y
+  rw [coe_totalDegreePieceEquiv_symm, ← totalDegreeEquiv_symm_lof_comp_lof, LinearMap.comp_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Reassembling a pure tensor in one multidegree includes each factor in its ambient module. -/
 @[simp]
@@ -176,50 +170,5 @@ sum. -/
 theorem isInternal_multidegreePiece (n : A) : DirectSum.IsInternal (multidegreePiece ℳ n) := by
   rw [funext (multidegreePiece_def ℳ n)]
   exact isInternal_summand.map_linearEquiv (totalDegreePieceEquiv ℳ n).symm
-
-section MultidegreeAction
-
-open MulAction
-
-variable (G ι : Type*) {A : Type*} [Group G] [MulAction G ι] [Fintype ι] [AddCommMonoid A] (n : A)
-
--- The multidegrees of total degree `n`, as a stable subset of `ι → A` under `arrowAction`.
-private def multidegreeSubMulAction :
-    letI := arrowAction (G := G) (A := ι) (B := A)
-    SubMulAction G (ι → A) :=
-  letI := arrowAction (G := G) (A := ι) (B := A)
-  { carrier := {p | ∑ i, p i = n}
-    smul_mem' := fun g p hp ↦ (Equiv.sum_comp (toPerm g⁻¹) p).trans hp }
-
-/-- A group `G` acting on `ι` acts on the multidegrees `p : ι → A` of total degree `n` by
-`(g • p) i = p (g⁻¹ • i)`. This is not an instance, like `MulAction.arrowAction`, of which it is the
-restriction. -/
-@[instance_reducible]
-def multidegreeAction : MulAction G {p : ι → A // ∑ i, p i = n} :=
-  letI := arrowAction (G := G) (A := ι) (B := A)
-  -- The index type is the coercion of `multidegreeSubMulAction` to a type, written out.
-  inferInstanceAs (MulAction G (multidegreeSubMulAction G ι n))
-
-/-- A group element permutes the entries of a multidegree. -/
-theorem multidegreeAction_smul_apply (g : G) (p : {p : ι → A // ∑ i, p i = n}) (i : ι) :
-    letI := multidegreeAction G ι n
-    (g • p).val i = p.val (g⁻¹ • i) := by
-  let := arrowAction (G := G) (A := ι) (B := A)
-  exact (congrFun (SubMulAction.val_smul (p := multidegreeSubMulAction G ι n) g p) i).trans
-    (arrowAction_smul_apply g p.val i)
-
-/-- If `G` has prime order and acts transitively on `ι`, then the nonconstant multidegrees have
-trivial stabilizer. -/
-theorem stabilizer_multidegree_eq_bot [IsPretransitive G ι] (hG : (Nat.card G).Prime)
-    {p : {p : ι → A // ∑ i, p i = n}} (hp : p.val ∉ Set.range (Function.const ι)) :
-    letI := multidegreeAction G ι n
-    stabilizer G p = ⊥ := by
-  -- Without factors, the only multidegree is constant.
-  have : Nonempty ι := not_isEmpty_iff.1 fun _ ↦ hp ⟨0, Subsingleton.elim _ _⟩
-  let := arrowAction (G := G) (A := ι) (B := A)
-  exact (SubMulAction.stabilizer_of_subMul (p := multidegreeSubMulAction G ι n) p).trans
-    (stabilizer_arrowAction_eq_bot_of_prime_card hG hp)
-
-end MultidegreeAction
 
 end TauCeti.PiTensorProduct
