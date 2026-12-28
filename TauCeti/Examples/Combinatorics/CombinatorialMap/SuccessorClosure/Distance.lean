@@ -45,10 +45,12 @@ example (h : Bijective (singleEdge.closureRotation edgeLabel univ)) :
       edgeLabel d = edgeLabel d' := by
     simp only [vertexOf_eq_vertexOf_iff, edgeLabel_def]
     decide
+  have hφ : univ ⊆ periodicPts singleEdge.facePerm :=
+    fun d _ ↦ singleEdge.facePerm.injective.mem_periodicPts d
   constructor
-  · simpa [edgeLabel_def] using hT.natAbs_closureLabel_sub_le_rootDist_closureMap hℓ h
+  · simpa [edgeLabel_def] using hT.natAbs_closureLabel_sub_le_rootDist_closureMap hφ hℓ h
       (⟨0, mem_univ _⟩, true) (⟨0, mem_univ _⟩, false)
-  · simpa [edgeLabel_def] using hT.natAbs_closureLabel_sub_le_rootDist_closureMap hℓ h
+  · simpa [edgeLabel_def] using hT.natAbs_closureLabel_sub_le_rootDist_closureMap hφ hℓ h
       (⟨1, mem_univ _⟩, true) (⟨0, mem_univ _⟩, false)
 
 /-! ### A root with three leaves -/
@@ -117,6 +119,7 @@ example : threeLeaves.closureSucc threeLeavesLabel univ 1 = some 2 ∧
 example {D : Type*} [Finite D] {T : CombinatorialMap D} {c : D → Bool} {ℓ : D → ℤ} {r : D}
     (hT : T.IsMobileMap c ℓ r) (h : Bijective (T.closureRotation ℓ {d | c d = true})) :
     (T.closureMap ℓ {d | c d = true} h).IsBipartite :=
-  hT.isUnitDrop.isBipartite_closureMap (fun _ _ _ _ hv ↦ hT.apply_eq_of_vertexOf_eq hv) h
+  hT.isUnitDrop.isBipartite_closureMap (fun d _ ↦ T.facePerm.injective.mem_periodicPts d)
+    (fun _ _ _ _ hv ↦ hT.apply_eq_of_vertexOf_eq hv) h
 
 end TauCeti.Examples.SuccessorClosure
