@@ -19,9 +19,9 @@ If `u` is final and `u^*` is exact on abelian sheaves, for example if `u` define
 sites, there is a pullback `Hⁿ(F) → Hⁿ(u^* F)` on the cohomology of the underlying abelian sheaves,
 `CategoryTheory.Sheaf.H.pullbackModule`.
 
-Suppose moreover that `u^*` is exact on sheaves of `Λ`-modules. If the comparison `u^* Λ ⟶ Λ` is an
-isomorphism, then the pullback corresponds to the map which `u^*` induces on the groups
-`Extⁿ(Λ, F)`. If the comparisons `u^* (F ⊗ G) ⟶ u^* F ⊗ u^* G` are also isomorphisms, then the
+Suppose moreover that `u^*` is exact on sheaves of `Λ`-modules. The comparison `u^* Λ ⟶ Λ` is an
+isomorphism, since `u` is final, and the pullback corresponds to the map which `u^*` induces on the
+groups `Extⁿ(Λ, F)`. If the comparisons `u^* (F ⊗ G) ⟶ u^* F ⊗ u^* G` are isomorphisms, then the
 pullback is compatible with cup products. The proof compares the morphisms `ℤ ⟶ Λ` of abelian
 sheaves given by `1 ∈ Λ` (`CategoryTheory.Sheaf.intToForgetUnit`) on the two sites.
 
@@ -119,7 +119,6 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))] [EnoughInjectives (Sheaf K (ModuleCat.{w} Λ))]
   [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
   [PreservesFiniteLimits (u.sheafPullback (ModuleCat.{w} Λ) J K)]
-  [IsIso (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K))]
 
 /-- **The two pullbacks agree.** Under the isomorphisms `Extⁿ(Λ, F) ≃+ Hⁿ(F)`, the pullback on
 cohomology is the map induced by the exact functor `u^*` on sheaves of `Λ`-modules, precomposed with

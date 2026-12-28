@@ -16,10 +16,11 @@ Let `f : X ⟶ Y` be a morphism of schemes and `Λ` a commutative ring. The inve
 the left adjoint of the lax monoidal pushforward
 (`CategoryTheory.Functor.sheafPullbackOplaxMonoidal`), and it commutes with tensor products: its
 tensor comparison
-`OplaxMonoidal.δ f^* F G : f^* (F ⊗ G) ⟶ f^* F ⊗ f^* G` is an isomorphism, and so is its unit
-comparison `OplaxMonoidal.η f^* : f^* 𝟙_ ⟶ 𝟙_`. Both are checked on stalks at geometric points
-`s` of `X`: there the stalks of `f^* F` and `f^* G` are the stalks of `F` and `G` at `s ≫ f`, and
-the comparisons are isomorphisms on every such stalk.
+`OplaxMonoidal.δ f^* F G : f^* (F ⊗ G) ⟶ f^* F ⊗ f^* G` is an isomorphism. This is checked on
+stalks at geometric points `s` of `X`: there the stalks of `f^* F` and `f^* G` are the stalks of `F`
+and `G` at `s ≫ f`, and the comparison is an isomorphism on every such stalk. Its unit comparison
+`OplaxMonoidal.η f^* : f^* 𝟙_ ⟶ 𝟙_` is an isomorphism as for every final functor of sites
+(`CategoryTheory.Functor.isIso_sheafPullback_η_of_final`).
 
 Flatness of an étale sheaf of `Λ`-modules, in the sense that tensoring with it preserves finite
 limits, is likewise a condition on geometric stalks
@@ -30,8 +31,6 @@ limits, is likewise a condition on geometric stalks
 
 * `AlgebraicGeometry.Scheme.Hom.isIso_smallEtalePullback_δ`: the tensor comparison of `f^*` is
   an isomorphism.
-* `AlgebraicGeometry.Scheme.Hom.isIso_smallEtalePullback_η`: the unit comparison of `f^*` is an
-  isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMonoidal`: hence `f^*` is a monoidal functor.
 * `AlgebraicGeometry.Scheme.Hom.preservesFiniteLimits_tensorLeft_smallEtalePullback_obj`: the
   inverse image of a flat étale sheaf of `Λ`-modules is flat.
@@ -56,15 +55,10 @@ instance isIso_smallEtalePullback_δ (F G : Sheaf (smallEtaleTopology Y) (Module
     (pointSmallEtale s).isIso_sheafFiber_map_sheafPullback_δ f.smallEtaleBaseChange
       (f.pointSmallEtaleFiberCompIso s) _ F G
 
-/-- **Inverse image preserves the unit.** For a morphism of schemes `f : X ⟶ Y`, the unit
-comparison `f^* 𝟙_ ⟶ 𝟙_` of étale sheaves of `Λ`-modules is an isomorphism. -/
-instance isIso_smallEtalePullback_η : IsIso (η (f.smallEtalePullback (ModuleCat.{u} Λ))) :=
-  isIso_of_forall_isIso_etaleStalk _ fun _ _ _ s ↦
-    (pointSmallEtale s).isIso_sheafFiber_map_sheafPullback_η f.smallEtaleBaseChange
-      (f.pointSmallEtaleFiberCompIso s) _
-
 /-- The inverse image of étale sheaves of `Λ`-modules is a monoidal functor. Its inverse comparison
-maps are those of `CategoryTheory.Functor.sheafPullbackOplaxMonoidal`. -/
+maps are those of `CategoryTheory.Functor.sheafPullbackOplaxMonoidal`. The unit comparison is an
+isomorphism because the base change functor of étale schemes is final
+(`CategoryTheory.Functor.isIso_sheafPullback_η_of_final`). -/
 noncomputable instance smallEtalePullbackMonoidal :
     (f.smallEtalePullback (ModuleCat.{u} Λ)).Monoidal :=
   Functor.Monoidal.ofOplaxMonoidal _

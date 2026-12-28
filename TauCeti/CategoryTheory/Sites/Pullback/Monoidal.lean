@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Functor
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Monoidal
 
 /-!
@@ -37,6 +38,9 @@ When `u_*` has a left adjoint, the pullback `u^* = u.sheafPullback A J K`, Mathl
   `u^* ⊣ u_*` to the tensor product of the units.
 * `CategoryTheory.Functor.toTensorUnit_app_comp_unit_app_comp_sheafPullback_η_app`: the same
   sections formula for the unit comparison of `u^*`.
+* `CategoryTheory.Functor.sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom`: the unit
+  comparison of `u^*` is the comparison of constant sheaves.
+* `CategoryTheory.Functor.isIso_sheafPullback_η_of_final`: it is an isomorphism if `u` is final.
 -/
 
 public section
@@ -191,5 +195,41 @@ lemma toTensorUnit_app_comp_unit_app_comp_sheafPullback_η_app (X : C) :
     toTensorUnit_comp_sheafPushforwardContinuous_ε_hom] at h
   -- As for `δ`, `h` is the goal up to definitional unfolding of the sections of `u_*`.
   exact congr_app h (op X)
+
+/-- The unit comparison `u^* 𝟙_ ⟶ 𝟙_` is the comparison `u^* (𝟙_ A)_J ⟶ (𝟙_ A)_K` of constant
+sheaves (`sheafPullbackConstantSheafHom`), through the identification of the units with constant
+sheaves (`Sheaf.tensorUnitIsoConstantSheaf`). -/
+@[reassoc]
+lemma sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom :
+    η (u.sheafPullback A J K) ≫ (Sheaf.tensorUnitIsoConstantSheaf K A).hom =
+      (u.sheafPullback A J K).map (Sheaf.tensorUnitIsoConstantSheaf J A).hom ≫
+        u.sheafPullbackConstantSheafHom A J K (𝟙_ A) := by
+  let adj := u.sheafAdjunctionContinuous A J K
+  -- The transpose of the comparison of constant sheaves, read on the constant presheaf `𝟙_ A`.
+  have hc : toSheafify J ((const Cᵒᵖ).obj (𝟙_ A)) ≫
+      (adj.homEquiv _ _ (u.sheafPullbackConstantSheafHom A J K (𝟙_ A))).hom =
+      u.op.whiskerLeft (toSheafify K ((const Dᵒᵖ).obj (𝟙_ A))) := by
+    rw [← u.homEquiv_sheafPullbackConstantSheafHom A J K (𝟙_ A), Adjunction.comp_homEquiv,
+      Equiv.trans_apply, (sheafificationAdjunction J A).homEquiv_unit,
+      sheafificationAdjunction_unit_app,
+      ObjectProperty.ι_map]
+  refine (adj.homEquiv _ _).injective (Sheaf.tensorUnit_hom_ext ?_)
+  rw [adj.homEquiv_naturality_right, adj.homEquiv_naturality_left, adj.homEquiv_unit,
+    adj.unit_app_unit_comp_map_η, ObjectProperty.FullSubcategory.comp_hom,
+    ObjectProperty.FullSubcategory.comp_hom,
+    toTensorUnit_comp_sheafPushforwardContinuous_ε_hom_assoc,
+    Sheaf.toTensorUnit_comp_tensorUnitIsoConstantSheaf_hom_hom_assoc]
+  -- On underlying presheaves `u_*` is the restriction along `u`, by the definition of
+  -- `Functor.sheafPushforwardContinuous`, so both sides are the restriction of `toSheafify K _`.
+  exact ((whiskerLeft_comp u.op _ _).symm.trans (congrArg _
+    (Sheaf.toTensorUnit_comp_tensorUnitIsoConstantSheaf_hom_hom K A))).trans hc.symm
+
+/-- **Inverse image along a final functor preserves the unit.** If `u` is final, for instance if it
+defines a morphism of sites, the unit comparison `u^* 𝟙_ ⟶ 𝟙_` is an isomorphism. -/
+instance isIso_sheafPullback_η_of_final [u.Final] : IsIso (η (u.sheafPullback A J K)) := by
+  have h := u.sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom A J K
+  have : IsIso (η (u.sheafPullback A J K) ≫ (Sheaf.tensorUnitIsoConstantSheaf K A).hom) := by
+    rw [h]; infer_instance
+  exact IsIso.of_isIso_comp_right _ (Sheaf.tensorUnitIsoConstantSheaf K A).hom
 
 end CategoryTheory.Functor
