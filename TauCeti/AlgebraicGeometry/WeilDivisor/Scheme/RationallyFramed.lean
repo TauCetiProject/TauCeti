@@ -57,8 +57,9 @@ When `H¹(X, 𝒪_X)` is finite-dimensional, its Euler-characteristic degree is 
   (`RationallyFramedLineBundle.exists_nonempty_iso_ofIdele`); two ideles give isomorphic bundles
   exactly when their quotient is a unit idele
   (`RationallyFramedLineBundle.nonempty_iso_ofIdele_iff`).
-* `RationallyFramedLineBundle.divisor_ofIdele_mulSingle`: the idele equal to a local unit of
-  order `n` at the place of `x` and to `1` elsewhere gives `𝒪_X(-n · x)`.
+* `RationallyFramedLineBundle.divisor_ofIdele_mulSingle`: the idele equal to a nonzero element
+  of order `n` of the completed field at the place of `x` and to `1` elsewhere gives
+  `𝒪_X(-n · x)`.
 * `RationallyFramedLineBundle.divisor_ofIdele_unitEmbedding`,
   `RationallyFramedLineBundle.mk_toInvertibleSheaf_ofIdele_unitEmbedding` and
   `RationallyFramedLineBundle.nonempty_iso_ofIdele_unitEmbedding_iff`: the diagonal idele of `f`
@@ -292,7 +293,8 @@ theorem eulerDegree_toInvertibleSheaf_ofIdele
     map_neg]
 
 /-- **The framed bundle of an idele concentrated at one point.** Let `x` be a codimension-one
-point with place `P`, and `u` a local unit at `P` of order `n`. The idele equal to `u` at `P` and
+point with place `P`, and `u` a nonzero element of order `n` of the completed field at `P`. The
+idele equal to `u` at `P` and
 to `1` elsewhere has divisor `n · P`, so its rationally framed line bundle is `𝒪_X(-n · x)`, framed
 by its inclusion: a uniformizer at `P` gives `𝒪_X(-x)`, and its inverse gives `𝒪_X(x)`. -/
 theorem divisor_ofIdele_mulSingle [DecidableEq (Place k X.functionField)]
@@ -312,6 +314,7 @@ variable (hF : IsFunctionField k X.functionField)
 
 /-- **The framed bundle of a principal idele.** The diagonal idele of a nonzero rational function
 `f` gives the sheaf `𝒪_X(-div f)`, framed by its inclusion into `𝒦_X`. -/
+@[simp]
 theorem divisor_ofIdele_unitEmbedding (f : X.functionFieldˣ) :
     (ofIdele hX k (IdeleGroup.unitEmbedding hF f)).divisor hX =
       -(WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul f) := by
@@ -322,8 +325,9 @@ theorem divisor_ofIdele_unitEmbedding (f : X.functionFieldˣ) :
     map_neg, equivFunctionFieldDivisor_principal hex hX hF]
 
 /-- **The line bundle of a principal idele is trivial.** Forgetting the frame, the framed bundle
-`𝒪_X(-div f)` of the diagonal idele of `f` is isomorphic to `𝒪_X`, the isomorphism being
-multiplication by `f`. -/
+`𝒪_X(-div f)` of the diagonal idele of `f` has the class of `𝒪_X` in the group of line-bundle
+classes: multiplication by `f` maps `𝒪_X` isomorphically onto `𝒪_X(-div f)`, with inverse
+multiplication by `f⁻¹`. -/
 @[simp]
 theorem mk_toInvertibleSheaf_ofIdele_unitEmbedding (f : X.functionFieldˣ) :
     LineBundleClass.mk (ofIdele hX k (IdeleGroup.unitEmbedding hF f)).toInvertibleSheaf = 1 := by

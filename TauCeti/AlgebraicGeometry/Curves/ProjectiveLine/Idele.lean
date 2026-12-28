@@ -8,14 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Places
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RationallyFramed
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XSqAddOne
 
 /-!
 # Rationally framed line bundles of ideles on the projective line
 
-On a proper curve `X` over `k`, an idele `a` of `k(X)` gives the rationally framed line bundle
-`(𝒪_X(-E(a)), ι)`, where `E(a) = Σ_P ord_P(a_P) P` is the divisor of `a`
-(`TauCeti.AlgebraicGeometry.RationallyFramedLineBundle.ofIdele`), and its degree is `-deg E(a)`.
+On a regular proper curve `X` over `k`, an idele `a` of `k(X)` gives the rationally framed line
+bundle `(𝒪_X(-E(a)), ι)`, where `E(a) = Σ_P ord_P(a_P) P` is the divisor of `a`
+(`TauCeti.AlgebraicGeometry.RationallyFramedLineBundle.ofIdele`), and, when `H¹(X, 𝒪_X)` is
+finite-dimensional, its degree is `-deg E(a)`.
 This file computes these bundles on the projective line `ℙ¹_k` for the ideles concentrated at one
 closed point, which pins down the signs and the weighting by residue degrees.
 
