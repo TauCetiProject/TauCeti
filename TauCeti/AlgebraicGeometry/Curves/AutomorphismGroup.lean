@@ -115,9 +115,19 @@ private theorem bijective_isoMk_comp_functionFieldAut :
       (G := ((functionFieldFunctor k).obj X).unop) ∘ (functionFieldAut : Aut X → _)) := by
   have h : TauCeti.FunctionFieldCat.isoMk (F := ((functionFieldFunctor k).obj X).unop)
         (G := ((functionFieldFunctor k).obj X).unop) ∘ (functionFieldAut : Aut X → _) =
-      ((equivFunctionFieldCat k).fullyFaithfulFunctor.autMulEquivOfFullyFaithful X).toEquiv.trans
-        (Aut.isoEquiv.trans (isoOpEquiv _ _)) :=
-    funext fun _ ↦ Iso.ext (rfl)
+      ((Functor.FullyFaithful.ofFullyFaithful (functionFieldFunctor k)).autMulEquivOfFullyFaithful
+        X).toEquiv.trans (Aut.isoEquiv.trans (isoOpEquiv _ _)) := by
+    refine funext fun e ↦ Iso.ext <| TauCeti.FunctionFieldCat.hom_ext ?_
+    simp only [Functor.FullyFaithful.autMulEquivOfFullyFaithful, MulEquiv.toEquiv_eq_coe,
+      Equiv.trans_apply, EquivLike.coe_coe, MulEquiv.coe_mk, isoEquiv_apply,
+      Functor.FullyFaithful.isoEquiv_apply, Equiv.apply_symm_apply, isoOpEquiv_apply, Iso.unop_hom,
+      Functor.mapIso_hom, functionFieldFunctor_map_unop_hom]
+    -- The left side is stated over `((functionFieldFunctor k).obj X).unop`, whose carrier is
+    -- `k(X)` only after unfolding `functionFieldFunctor`, so `simp` cannot rewrite with
+    -- `isoMk_hom`; the projection lemmas are chained by hand instead.
+    exact
+      (congrArg TauCeti.FunctionFieldCat.Hom.hom (TauCeti.FunctionFieldCat.isoMk_hom _)).trans <|
+        (TauCeti.FunctionFieldCat.hom_ofHom _).trans (functionFieldAut_toAlgHom e)
   rw [h]
   exact Equiv.bijective _
 
