@@ -20,6 +20,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Span.Singleton
+import TauCeti.RingTheory.Regular.Category
 
 /-!
 # `Tor` against the quotient by a regular element
@@ -277,12 +278,6 @@ private theorem quotSMulTopIso_inv_mk (f s : R) :
   -- the quotient map, both by definition
   QuotSMulTop.equivQuotSpanSingleton_symm_mk f s
 
-/-- The first map of `smulShortComplex (of R R) f` is multiplication by `f`. -/
-private theorem smulShortComplex_self_f_apply (f s : R) :
-    (smulShortComplex (of R R) f).f s = f * s := by
-  rw [smulShortComplex_f_eq_smul_id, ← smul_eq_mul]
-  exact LinearMap.congr_fun ((hom_smul f (𝟙 (of R R))).trans (congrArg (f • ·) hom_id)) s
-
 private theorem quotSMulTopIso_hom_g_one (f : R) :
     (quotSMulTopIso f).hom ((smulShortComplex (of R R) f).g (1 : R)) =
       (1 : R ⧸ Ideal.span {f}) := by
@@ -328,9 +323,9 @@ theorem ι_torOneIsoKernel_hom_map_torOneQuotientSpanSingletonIso_inv (hf : IsSM
       τ₃ := (quotSMulTopIso f).hom ≫ g
       comm₁₂ := hom_ext <| LinearMap.ext_ring <| by
         refine .trans ?_ (congrArg (LinearMap.toSpanSingleton R S.X₂ x₂)
-          (smulShortComplex_self_f_apply f 1)).symm
+          (smulShortComplex_f_apply (of R R) f (1 : R))).symm
         simp only [hom_comp, LinearMap.comp_apply, hom_ofHom, LinearMap.toSpanSingleton_apply,
-          one_smul, mul_one, h₁]
+          one_smul, smul_eq_mul, mul_one, h₁]
       comm₂₃ := hom_ext <| LinearMap.ext_ring <| by
         refine .trans ?_ (congrArg g (quotSMulTopIso_hom_g_one f)).symm
         simp only [hom_comp, LinearMap.comp_apply, hom_ofHom, LinearMap.toSpanSingleton_apply,
@@ -447,7 +442,7 @@ theorem coe_torOneQuotientSpanSingletonIso_hom_torOneMk (hr : IsSMulRegular R r)
   have hg : S.g s = (TauCeti.torsionByMap r (quotSMulTopIso f).inv.hom n : S.X₃) := by
     rw [TauCeti.coe_torsionByMap_apply, hn]
     exact (quotSMulTopIso_inv_mk f s).symm
-  have h₁ : S.f t = r • s := by rw [smulShortComplex_self_f_apply, ← hst, smul_eq_mul]
+  have h₁ : S.f t = r • s := (smulShortComplex_f_apply (of R R) f t).trans hst.symm
   have hmt : (m : M) ⊗ₜ[R] t = (t • (m : M)) ⊗ₜ[R] (1 : R) := by
     rw [TensorProduct.smul_tmul, smul_eq_mul, mul_one]
   have h := ((ι_torOneIsoKernel_hom_torOneMk hr hS m _ hg h₁).trans hmt).trans

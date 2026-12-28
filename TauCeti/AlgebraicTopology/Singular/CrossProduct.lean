@@ -264,9 +264,11 @@ lemma singularHomologyCrossPairing_eq_homologyCross_comp_homologyMap :
         homologyMap (shuffle X Y R S ≫
           ((SSet.chainComplexFunctor C).map c).app (toSSet.obj (X ⊗ Y)) ≫
             SSet.chainComplexMap (toSSet.map m) T) n := by
-  rw [singularHomologyCrossPairing_def, singularHomologyCross_def, homologyMap_comp,
-    homologyMap_comp]
-  -- the maps of `singularHomologyFunctor` are by definition those of the homology of chains
+  rw [singularHomologyCrossPairing_def, singularHomologyCross_def,
+    TauCeti.singularHomologyFunctor_map_app, TauCeti.singularHomologyFunctor_obj_map_eq_homologyMap,
+    homologyMap_comp, homologyMap_comp]
+  -- the objects of `singularHomologyFunctor` agree with the homology of chains only after
+  -- unfolding, so `rw` cannot reassociate the composite
   exact Category.assoc _ _ _
 
 /-- A map out of the target of a pairing of spaces can be moved into the pairing. -/

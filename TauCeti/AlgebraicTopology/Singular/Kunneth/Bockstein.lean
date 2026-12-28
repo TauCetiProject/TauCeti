@@ -138,7 +138,9 @@ theorem singularHomologyToTor_singularHomologyBocksteinOfRegular (hr : IsSMulReg
     rw [singularHomologyCrossPairing_eq_homologyCross_comp_homologyMap,
       CategoryTheory.Functor.map_id, SSet.chainComplexMap_id, Category.comp_id]
     refine hz.symm.trans ?_
-    -- the maps of `singularHomologyFunctor` are by definition those of the homology of chains
+    rw [TauCeti.singularHomologyFunctor_map_app]
+    -- the objects of `singularHomologyFunctor` agree with the homology of chains only after
+    -- unfolding, so `rw` cannot split the composite
     exact ConcreteCategory.congr_hom (homologyMap_comp (shuffle X Y M N) _ (m + 1)) z
   have h₂ : homologyMap (alexanderWhitney X Y M N) (m + 1)
       (homologyMap (shuffle X Y M N) (m + 1) z) = z :=
@@ -197,9 +199,9 @@ theorem singularHomologyKunnethUnitShortComplex_g_singularHomologyBocksteinOfReg
         ModuleCat.ofHom (LinearMap.mul' k (QuotSMulTop r k)) =
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom ≫ ((𝟙_ (ModuleCat.{w} k)).smulShortComplex r).g := by
     refine ModuleCat.hom_ext <| TensorProduct.ext' fun (a : k) (b : k) ↦ ?_
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
-      ModuleCat.hom_ofHom, LinearMap.mul'_apply, smul_eq_mul]
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom]
+    rw [ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
+      LinearMap.mul'_apply, smul_eq_mul]
     -- the second map of `smulShortComplex r` on `k` is by definition the ring homomorphism
     -- `Ideal.Quotient.mk (r • ⊤)`
     exact (map_mul (Ideal.Quotient.mk (r • (⊤ : Ideal k))) a b).symm
