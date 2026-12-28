@@ -20,7 +20,7 @@ between the fibres of the pullbacks `f *ᵖ E₁` and `f *ᵖ E₂` are exactly 
 of the Hom bundle `fun b ↦ E₁ b →L[𝕜] E₂ b` (`Bundle.Pullback.homEquiv`). When `f` is `C^n`, this
 fibrewise identification is a `C^n` diffeomorphism of total spaces
 (`Bundle.Pullback.homDiffeomorph`): in the preferred trivializations both sides have the same
-coordinates, by `Bundle.Pullback.eventually_inCoordinates_pullback_eq`.
+coordinates, by `ContinuousLinearMap.inCoordinates_pullback`.
 
 A smooth covector field `ε` of a real vector bundle `V` of finite rank pulls back along a smooth
 map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`),
@@ -90,12 +90,10 @@ theorem contMDiff_homEquiv (f : K) (hf : ContMDiff IB' IB n f) :
   refine (contMDiff_iff f hf).2 ⟨contMDiff_proj _, ?_⟩
   refine Bundle.contMDiff_totalSpace_of_eventuallyEq (h := id)
     (hf.comp (contMDiff_proj _)) contMDiff_id fun p ↦ ?_
-  filter_upwards [(FiberBundle.continuous_proj (F₁ →L[𝕜] F₂)
-    (fun x ↦ ((f : B' → B) *ᵖ E₁) x →L[𝕜] ((f : B' → B) *ᵖ E₂) x)).continuousAt.eventually
-    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F := F₁) (G := F₂) (V := E₁) (W := E₂) f
-      p.proj)] with q hq
+  refine Filter.Eventually.of_forall fun q ↦ ?_
   simp only [hom_trivializationAt_apply, homEquiv_apply, id]
-  exact (hq q.snd).symm
+  exact (ContinuousLinearMap.inCoordinates_pullback (F := F₁) (G := F₂) f f p.proj q.proj p.proj
+    q.proj q.snd).symm
 
 /-- The inverse pullback Hom identification is `C^n` on total spaces when `f` is. -/
 theorem contMDiff_homEquiv_symm (f : K) (hf : ContMDiff IB' IB n f) :
@@ -106,12 +104,10 @@ theorem contMDiff_homEquiv_symm (f : K) (hf : ContMDiff IB' IB n f) :
           p.proj ((homEquiv f p.proj).symm p.snd)) := by
   refine Bundle.contMDiff_totalSpace_of_eventuallyEq (h := Pullback.lift f)
     (contMDiff_proj _) (contMDiff_lift f hf) fun p ↦ ?_
-  filter_upwards [(FiberBundle.continuous_proj (F₁ →L[𝕜] F₂)
-    ((f : B' → B) *ᵖ (fun b ↦ E₁ b →L[𝕜] E₂ b))).continuousAt.eventually
-    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F := F₁) (G := F₂) (V := E₁) (W := E₂) f
-      p.proj)] with q hq
+  refine Filter.Eventually.of_forall fun q ↦ ?_
   simp only [hom_trivializationAt_apply, Pullback.lift_proj, Pullback.lift_snd, homEquiv_symm_apply]
-  exact hq q.snd
+  exact ContinuousLinearMap.inCoordinates_pullback (F := F₁) (G := F₂) f f p.proj q.proj p.proj
+    q.proj q.snd
 
 /-- For `C^n` `f`, the Hom bundle of two pullbacks and the pullback of the Hom bundle have
 `C^n` diffeomorphic total spaces, by the identity on every fibre. -/

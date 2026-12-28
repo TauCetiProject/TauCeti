@@ -86,6 +86,8 @@ exhaustion conditions proved for that side.
 
 * `TauCeti.ContinuationSystem.Hom.homologyMap_comp_homologyFunctorMap`: the maps of cohomology
   functors of a morphism of continuation systems commute with morphisms of coefficients.
+* `TauCeti.ContinuationSystem.isIso_directLimitFunctor_map`: a quasi-isomorphism of coefficients
+  induces an isomorphism of direct limits.
 * `TauCeti.ContinuationSystem.exists_directLimitFunctor_map_eq`,
   `TauCeti.ContinuationSystem.exists_directLimitFunctor_map_eq_zero`: the direct limit along a
   continuation system over a filtered preorder of a directed union of coefficient modules is the
@@ -180,6 +182,17 @@ theorem coefficientHomologyFunctor_map (n : ℤ) {M N : DGRightModuleCat.{uR, uA
     (f : M ⟶ N) : (S.coefficientHomologyFunctor n).map f = S.homologyFunctorMap f n :=
   (rfl)
 
+/-- A quasi-isomorphism of coefficients induces an isomorphism of cohomology functors. -/
+theorem isIso_homologyFunctorMap {M N : DGRightModuleCat.{uR, uA, uM} h} {f : M ⟶ N}
+    (hf : DGRightModuleCat.IsQuasiIso f) (n : ℤ) : IsIso (S.homologyFunctorMap f n) := by
+  have (i : ι) : IsIso ((S.homologyFunctorMap f n).app i) := by
+    have : QuasiIso (((S.m i).twistedCochainComplexFunctor h).map f) := by
+      rw [TwistingCocycle.twistedCochainComplexFunctor_map]
+      exact (S.m i).quasiIso_twistedCochainComplexMap M.isDGRightModule N.isDGRightModule hf
+    rw [homologyFunctorMap_app]
+    exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 inferInstance
+  exact NatIso.isIso_of_isIso_app _
+
 variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
 
 /-- **The direct limit of a continuation system as a functor of the coefficients**:
@@ -199,6 +212,14 @@ theorem directLimitFunctor_obj (n : ℤ) (M : DGRightModuleCat.{uR, uA, uM} h) :
 theorem directLimitFunctor_map (n : ℤ) {M N : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ N) :
     (S.directLimitFunctor n).map f = colim.map (S.homologyFunctorMap f n) :=
   (rfl)
+
+/-- **Quasi-isomorphism invariance of the direct limit**: a quasi-isomorphism of coefficients
+induces an isomorphism of the direct limits. -/
+theorem isIso_directLimitFunctor_map {M N : DGRightModuleCat.{uR, uA, uM} h} {f : M ⟶ N}
+    (hf : DGRightModuleCat.IsQuasiIso f) (n : ℤ) : IsIso ((S.directLimitFunctor n).map f) := by
+  have := S.isIso_homologyFunctorMap hf n
+  rw [directLimitFunctor_map]
+  exact Functor.map_isIso _ _
 
 /-- The direct limit of a morphism of coefficients is induced by the maps of cohomology at each
 stage: Mathlib's `colimit.ι_map`, read through `directLimitFunctor`. The colimit instances are

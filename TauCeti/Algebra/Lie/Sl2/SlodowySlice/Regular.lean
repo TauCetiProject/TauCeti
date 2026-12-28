@@ -59,6 +59,8 @@ retraction `A → K` (`TauCeti.SymmetricAlgebra.exists_mem_lieInvariants_lift_ev
 
 * `IsSl2Triple.exists_mem_lieInvariants_restrictAffine_eq`: every polynomial function on the slice
   is the restriction of an invariant polynomial function.
+* `IsSl2Triple.bijective_restrictAffine_comp_val`: the restriction from the invariant polynomial
+  functions to the slice is bijective.
 * `IsSl2Triple.existsUnique_lift_eval_eq`: the slice meets the fibre of the adjoint quotient over
   each `K`-point in exactly one `K`-point.
 * `IsSl2Triple.exists_bijective_aeval_restrictAffine_eq_ι`: `S(L*)^L` is a polynomial algebra on
@@ -163,6 +165,19 @@ theorem exists_mem_lieInvariants_restrictAffine_eq (t : IsSl2Triple h e f)
     lift_eval_dualBaseChangeEquiv_tmul, one_mul] at h
   rw [lift_eval_restrictAffine, lift_eval_restrictAffine, hpP, h, hc]
 
+/-- Kostant's slice theorem, for the composite of the inclusion of the invariants and the
+restriction to the slice `e + ker (ad f)` of an `sl₂` triple `(h, e, f)` with `e` regular. -/
+theorem bijective_restrictAffine_comp_val (t : IsSl2Triple h e f)
+    (he : IsCentralizerRegular K e) :
+    Function.Bijective ((restrictAffine e (LinearMap.ker (ad K L f))).comp
+      (lieInvariants K L (Dual K L)).val) :=
+  ⟨fun p q hpq ↦
+      have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+      Subtype.ext (t.restrictAffine_injOn_lieInvariants p.property q.property hpq),
+    fun q ↦
+      let ⟨p, hp, hpq⟩ := t.exists_mem_lieInvariants_restrictAffine_eq he q
+      ⟨⟨p, hp⟩, hpq⟩⟩
+
 /-- **Kostant's slice theorem.** For an `sl₂` triple `(h, e, f)` with `e` regular, restriction to
 `e + ker (ad f)` is an isomorphism from the algebra of invariant polynomial functions on `L` to the
 algebra of polynomial functions on the slice. -/
@@ -170,14 +185,7 @@ noncomputable def lieInvariantsEquivSlodowySlice (t : IsSl2Triple h e f)
     (he : IsCentralizerRegular K e) :
     lieInvariants K L (Dual K L) ≃ₐ[K]
       _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) :=
-  AlgEquiv.ofBijective
-    ((restrictAffine e (LinearMap.ker (ad K L f))).comp (lieInvariants K L (Dual K L)).val)
-    ⟨fun p q hpq ↦
-        have : FiniteDimensional K L := TauCeti.finite_of_isKilling
-        Subtype.ext (t.restrictAffine_injOn_lieInvariants p.property q.property hpq),
-      fun q ↦
-        let ⟨p, hp, hpq⟩ := t.exists_mem_lieInvariants_restrictAffine_eq he q
-        ⟨⟨p, hp⟩, hpq⟩⟩
+  AlgEquiv.ofBijective _ (t.bijective_restrictAffine_comp_val he)
 
 /-- Kostant's isomorphism sends an invariant polynomial function to its restriction to the slice. -/
 @[simp]
@@ -186,6 +194,16 @@ theorem lieInvariantsEquivSlodowySlice_apply (t : IsSl2Triple h e f)
     t.lieInvariantsEquivSlodowySlice he p =
       restrictAffine e (LinearMap.ker (ad K L f)) (p : _root_.SymmetricAlgebra K (Dual K L)) :=
   (rfl)
+
+/-- As an algebra map, Kostant's isomorphism is the composite of the inclusion of the invariants and
+the restriction to the slice. -/
+@[simp]
+theorem lieInvariantsEquivSlodowySlice_toAlgHom (t : IsSl2Triple h e f)
+    (he : IsCentralizerRegular K e) :
+    (t.lieInvariantsEquivSlodowySlice he : _ →ₐ[K] _) =
+      (restrictAffine e (LinearMap.ker (ad K L f))).comp (lieInvariants K L (Dual K L)).val := by
+  ext p
+  simp
 
 /-- The inverse of Kostant's isomorphism extends a polynomial function on the slice to an invariant
 polynomial function on `L`. -/

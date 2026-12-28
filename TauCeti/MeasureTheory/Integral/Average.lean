@@ -129,6 +129,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `2 (1 + θ⁻¹)` times the mean of `‖f - c‖²` when `f` vanishes on a proportion `θ` of the set.
 * `TauCeti.exists_lt_of_measure_lt_of_le_setIntegral`: a set of measure below `δ / c` with
   integral at least `δ` contains a point where the function exceeds `c`.
+* `TauCeti.measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le`: a set that contains almost
+  every point of `s` where `f < c` contains half of `s`, if `f` has average at most `c / 2` on `s`.
 * `TauCeti.setAverage_mul_setAverage_le_of_setLIntegral_mul_le`: a bound `C μ(B)²` on the product of
   the integrals of two almost everywhere nonnegative functions over `B` is a bound `C` on the
   product of their averages.
@@ -190,6 +192,29 @@ theorem measure_mul_enorm_setAverage_le (μ : Measure α) (f : α → E) (s : Se
   · rw [← measure_mul_setLAverage _ hs]
     gcongr
     exact enorm_setAverage_le_setLAverage μ f s
+
+section
+open Set
+
+variable {ι : Type*} {u : Set ι} {s : ι → Set α} {μ : Measure α} {f g : α → E}
+
+/-- Replacing a function by its average on each of a countable disjoint family of measurable
+sets does not increase the integral of its extended norm. -/
+theorem lintegral_enorm_le_of_eq_setAverage (hu : u.Countable) (hm : ∀ i ∈ u, MeasurableSet (s i))
+    (hd : u.PairwiseDisjoint s) (hin : ∀ i ∈ u, ∀ x ∈ s i, g x = ⨍ y in s i, f y ∂μ)
+    (hout : ∀ x, (∀ i ∈ u, x ∉ s i) → g x = f x) :
+    ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  have hΩ : MeasurableSet (⋃ i ∈ u, s i) := .biUnion hu hm
+  rw [← lintegral_add_compl _ hΩ, ← lintegral_add_compl (fun x ↦ ‖f x‖ₑ) hΩ]
+  refine add_le_add ?_ (setLIntegral_congr_fun hΩ.compl fun x hx ↦ ?_).le
+  · rw [lintegral_biUnion hu hm hd, lintegral_biUnion hu hm hd]
+    refine tsum_le_tsum fun i ↦ ?_
+    rw [setLIntegral_congr_fun (hm i i.property) fun x hx ↦ by rw [hin i i.property x hx],
+      setLIntegral_const, mul_comm]
+    exact measure_mul_enorm_setAverage_le _ _ _
+  · rw [hout x fun i hi hxi ↦ hx (mem_biUnion hi hxi)]
+
+end
 
 omit [NormedSpace ℝ E] in
 /-- The mean of the extended norm of an integrable function over a set is the `ENNReal.ofReal` of
@@ -378,6 +403,16 @@ theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ
     (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
   ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
 
+/-- A lower bound on the lower average over each of a countable disjoint family of measurable
+sets gives the corresponding integral bound on their union. -/
+theorem mul_measure_biUnion_le_setLIntegral_of_le_setLAverage {ι : Type*} {u : Set ι}
+    {s : ι → Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞} (hu : u.Countable)
+    (hm : ∀ i ∈ u, MeasurableSet (s i)) (hd : u.PairwiseDisjoint s)
+    (h : ∀ i ∈ u, t ≤ ⨍⁻ x in s i, f x ∂μ) :
+    t * μ (⋃ i ∈ u, s i) ≤ ∫⁻ x in ⋃ i ∈ u, s i, f x ∂μ := by
+  rw [measure_biUnion hu hd hm, lintegral_biUnion hu hm hd, ← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun i ↦ mul_measure_le_setLIntegral_of_le_setLAverage (h i i.property)
+
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)
     (c : ℝ≥0∞) : ⨍⁻ x in s, (f x + c) ∂μ = ⨍⁻ x in s, f x ∂μ + c := by
@@ -393,6 +428,28 @@ theorem setLAverage_ne_zero_of_ae_pos {s : Set X} {f : X → ℝ≥0∞}
   refine ⟨?_, hs⟩
   have hlt := lintegral_strict_mono (Measure.restrict_eq_zero.not.mpr hs0) hf (by simp) hpos
   simpa using hlt.ne'
+
+/-- **Chebyshev's inequality on half of a set.** If the average of `f` over a set `s` of finite
+measure is at most `c / 2`, with `0 < c < ∞`, and almost every point of `s` with `f x < c` lies in
+`t`, then `t` contains at least half of `s`. Neither `s` nor `t` needs to be measurable. -/
+theorem measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le {s t : Set X} {f : X → ℝ≥0∞}
+    {c : ℝ≥0∞} (hs : μ s ≠ ∞) (hf : AEMeasurable f (μ.restrict s)) (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    (hint : 2 * ∫⁻ x in s, f x ∂μ ≤ c * μ s) (ht : ∀ᵐ x ∂μ, x ∈ s → f x < c → x ∈ t) :
+    μ s ≤ 2 * μ (s ∩ t) := by
+  have hbad : 2 * μ (s ∩ {x | c ≤ f x}) ≤ μ s := by
+    refine (ENNReal.mul_le_mul_iff_right hc0 hc).1 ?_
+    calc c * (2 * μ (s ∩ {x | c ≤ f x})) ≤ 2 * (c * μ.restrict s {x | c ≤ f x}) := by
+          rw [mul_left_comm, Set.inter_comm s]
+          exact mul_le_mul_right (mul_le_mul_right (Measure.le_restrict_apply _ _) c) 2
+      _ ≤ 2 * ∫⁻ x in s, f x ∂μ := by gcongr; exact mul_meas_ge_le_lintegral₀ hf c
+      _ ≤ c * μ s := hint
+  have hcov : μ s ≤ μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t) := by
+    refine (measure_mono_ae ?_).trans (measure_union_le _ _)
+    filter_upwards [ht] with x hx hxs
+    exact (le_or_gt c (f x)).imp (fun h ↦ ⟨hxs, h⟩) fun h ↦ ⟨hxs, hx hxs h⟩
+  refine (ENNReal.add_le_add_iff_left hs).1 ?_
+  calc μ s + μ s ≤ 2 * (μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t)) := by rw [← two_mul]; gcongr
+    _ ≤ μ s + 2 * μ (s ∩ t) := by rw [mul_add]; gcongr
 
 /-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
 be measurable. -/
