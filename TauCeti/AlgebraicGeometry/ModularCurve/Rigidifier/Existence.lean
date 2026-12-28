@@ -15,10 +15,10 @@ import TauCeti.CategoryTheory.Yoneda
 
 Over every scheme `B` there is a moduli problem over `Ell/B` which is representable, and étale,
 surjective and quasi-compact over `Ell/B`
-(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective`). The naive
-problem `[Γ(N)]` with `N ≥ 3` is such a problem if `N` is invertible on `B`. In general, the problem
-represented by the disjoint union of the moduli schemes of `[Γ(3)]` and `[Γ(4)]` is, since at every
-point of `B` one of `3` and `4` is invertible.
+(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective_quasiCompact`).
+The naive problem `[Γ(N)]` with `N ≥ 3` is such a problem if `N` is invertible on `B`. In general,
+the problem represented by the disjoint union of the moduli schemes of `[Γ(3)]` and `[Γ(4)]` is,
+since at every point of `B` one of `3` and `4` is invertible.
 
 Representable étale surjective problems are those over which Katz and Mazur test whether a moduli
 problem is the quotient of another by a finite group
@@ -43,7 +43,7 @@ variable (B : Scheme.{u})
 
 /-- **Rigidifiers exist over every base**: there is a moduli problem over `Ell/B` which is
 representable, and étale, surjective and quasi-compact over `Ell/B`. -/
-theorem exists_representableBy_etale_surjective :
+theorem exists_representableBy_etale_surjective_quasiCompact :
     ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
       D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧ D.HasProperty @QuasiCompact := by
   let N (i : ULift.{u} Bool) : ℕ := if i.down then 3 else 4

@@ -131,10 +131,11 @@ theorem eq_desc {Z : C} {f : X ⟶ Z} (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) {
   h.hom_ext (hf'.trans (h.comp_desc f hf).symm)
 
 /-- A categorical quotient followed by an isomorphism is a categorical quotient. -/
-theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q ≫ e) :=
-  of_existsUnique_comp_eq (fun g ↦ h.asIso_hom_comp_assoc g e) fun _ f hf ↦
-    ⟨inv e ≫ h.desc f hf, by simp, fun f' hf' ↦ by
-      rw [← h.eq_desc hf ((Category.assoc _ _ _).symm.trans hf'), IsIso.inv_hom_id_assoc]⟩
+theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q ≫ e) where
+  asIso_hom_comp g := h.asIso_hom_comp_assoc g e
+  nonempty_isColimit :=
+    let i : Y ≅ Z := asIso e
+    ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
 
 end
 
@@ -145,22 +146,21 @@ variable {Y' : C} {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q')
 /-- **Uniqueness of categorical quotients**: the targets of two categorical quotients of the same
 action are isomorphic, by the unique isomorphism compatible with the quotient morphisms
 (`comp_iso_hom`). -/
-noncomputable def iso : Y ≅ Y' where
-  hom := h.desc q' h'.asIso_hom_comp
-  inv := h'.desc q h.asIso_hom_comp
-  hom_inv_id := h.hom_ext (by simp)
-  inv_hom_id := h'.hom_ext (by simp)
+noncomputable def iso : Y ≅ Y' :=
+  h.nonempty_isColimit.some.coconePointUniqueUpToIso h'.nonempty_isColimit.some
 
 /-- The first quotient morphism followed by the comparison isomorphism is the second. -/
 @[reassoc (attr := simp)]
 theorem comp_iso_hom : q ≫ (h.iso h').hom = q' :=
-  h.comp_desc q' h'.asIso_hom_comp
+  h.nonempty_isColimit.some.comp_coconePointUniqueUpToIso_hom h'.nonempty_isColimit.some
+    (SingleObj.star G)
 
 /-- The second quotient morphism followed by the inverse of the comparison isomorphism is the
 first. -/
 @[reassoc (attr := simp)]
 theorem comp_iso_inv : q' ≫ (h.iso h').inv = q :=
-  h'.comp_desc q h.asIso_hom_comp
+  h.nonempty_isColimit.some.comp_coconePointUniqueUpToIso_inv h'.nonempty_isColimit.some
+    (SingleObj.star G)
 
 end Uniqueness
 

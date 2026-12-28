@@ -22,11 +22,17 @@ Let a finite group `H` act on a relatively representable moduli problem `𝒫`, 
 and let `q : 𝒫 ⟶ 𝒫/H` be a quotient in the sense of Katz and Mazur
 (`ModuliProblem.KatzMazurQuotientData`). By definition, the morphism `𝒫_U ⟶ (𝒫/H)_U` is the
 categorical quotient of the scheme `𝒫_U` by `H` when `U` represents a moduli problem which is étale
-and surjective over `Ell/B`. This file proves the properties of `q` over an arbitrary elliptic curve
-`E/S` stated in Katz–Mazur 7.1.3. They hold over `U`, as `𝒫_U` is affine over the base of `U` and
-its categorical quotient is the quotient constructed from the invariant affine opens. The properties
-descend from `U` to `E/S`, since the formation of `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` commutes with base change
-and `E/S` and `U` have a common base change which is an étale covering of `S`.
+and surjective over `Ell/B`. This file proves some of the properties stated in Katz–Mazur 7.1.3 over
+an arbitrary elliptic curve `E/S`: `(𝒫/H)_{E/S}` is affine over `S`, the morphism
+`𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is integral and surjective, and finite if `𝒫` is locally of finite type, its
+fibres over fields are the orbits of `H`, and it is an étale `H`-torsor if `H` acts freely. The
+existence of `𝒫/H` when `H` does not act freely, the case where the order of `H` is invertible, the
+finiteness of `𝒫/H` over a noetherian base and its normality are not treated here.
+
+The properties hold over `U`, as `𝒫_U` is affine over the base of `U` and its categorical quotient
+is the quotient constructed from the invariant affine opens. They descend from `U` to `E/S`, since
+the formation of `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` commutes with base change and `E/S` and `U` have a common
+base change which is an étale covering of `S`.
 
 For an arbitrary `E/S`, the morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` need not be the categorical quotient by
 `H`, because the formation of invariants does not commute with base change. It is if `H` acts
@@ -44,7 +50,7 @@ freely.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.q_app_eq_iff_exists_act_app_eq`:
   two `𝒫`-structures on an elliptic curve over a field have the same image in `𝒫/H` exactly when
   they are in the same orbit of `H`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.surjective_q_app_of_isAlgClosed`:
+* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.q_app_surjective_of_isAlgClosed`:
   over an algebraically closed field, every `𝒫/H`-structure comes from a `𝒫`-structure.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isoFreeQuotient`: if `H` acts
   freely, `𝒫/H` is the moduli problem `ModuliProblem.freeQuotient`. Consequently
@@ -80,7 +86,7 @@ private theorem exists_representableBy_surjective_inf_flat_inf_quasiCompact :
     ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
       D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧
         D.HasProperty (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
-  obtain ⟨Q, U, D, hR, he, hs, hq⟩ := exists_representableBy_etale_surjective B
+  obtain ⟨Q, U, D, hR, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
   exact ⟨Q, U, D, hR, he, hs, D.hasProperty_iff.mpr fun X ↦
     have := D.hasProperty_iff.mp he X
     ⟨⟨D.hasProperty_iff.mp hs X, inferInstance⟩, D.hasProperty_iff.mp hq X⟩⟩
@@ -153,7 +159,7 @@ variable {k : Type u} [Field k] {b : Spec (.of k) ⟶ B}
   {E : EllipticCurveGeom (Spec (.of k))}
 
 /-- Over an algebraically closed field, every `𝒫/H`-structure comes from a `𝒫`-structure. -/
-theorem surjective_q_app_of_isAlgClosed [IsAlgClosed k] :
+theorem q_app_surjective_of_isAlgClosed [IsAlgClosed k] :
     Function.Surjective (K.q.app (op (⟨_, b, E⟩ : EllObj B))) := by
   intro γ
   let X : EllObj B := ⟨_, b, E⟩
@@ -173,7 +179,7 @@ a fibre of a representing object of a moduli problem which is étale and surject
 private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
     {α β : P.obj (op (⟨_, b, E⟩ : EllObj B))} (hαβ : K.q.app _ α = K.q.app _ β) :
     ∃ h : H, (K.act h).asIso.hom.app _ α = β := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
   have hf : D.HasProperty @Flat := he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   have hl : D.HasProperty @LocallyOfFinitePresentation :=
     he.mono fun _ _ f (_ : Etale f) ↦ inferInstance

@@ -118,9 +118,9 @@ theorem hom_ext_universal {a b : Z ⟶ X.baseChangeFunctor.obj (D.rep X)}
 `k : T' ⟶ D.rep X` back to the structure classified by `t ≫ k`. -/
 theorem map_baseChangeFunctor_map_homEquiv {T T' : Over X.base} (t : T ⟶ T') (k : T' ⟶ D.rep X) :
     P.map (X.baseChangeFunctor.map t).op ((D.representableBy X).homEquiv k) =
-      (D.representableBy X).homEquiv (t ≫ k) := by
-  rw [← map_baseChangeFunctor_map_universal, ← map_baseChangeFunctor_map_universal,
-    ← Functor.map_comp_apply, ← op_comp, ← Functor.map_comp]
+      (D.representableBy X).homEquiv (t ≫ k) :=
+  -- `(P.fibre X).map t.op` is the left-hand map by definition of `fibre`
+  ((D.representableBy X).homEquiv_comp t k).symm
 
 include D in
 /-- If `t : T ⟶ T'` is an epimorphism of schemes over the base of `X = (E/S)`, a `𝒫`-structure on

@@ -24,12 +24,12 @@ about its action, or about `𝒫` being affine.
 
 Let `δ` be a moduli problem which is étale and surjective over `Ell/B` and represented by an object
 `U`; it exists over every base
-(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective`). By definition
-of `𝒫/H`, the morphism `𝒫_U ⟶ F_U` induced by `g` factors through a morphism `(𝒫/H)_U ⟶ F_U`, that
-is, through an `F`-structure `v` over `(𝒫/H)_U`. The problem `(δ, δ)` is again representable, étale
-and surjective, so for the object `W` representing it, `𝒫_W ⟶ (𝒫/H)_W` is also a categorical
-quotient, and in particular an epimorphism. Hence the two pull-backs of `v` to `(𝒫/H)_W` agree, and
-`v` descends to a morphism `𝒫/H ⟶ F`
+(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective_quasiCompact`).
+By definition of `𝒫/H`, the morphism `𝒫_U ⟶ F_U` induced by `g` factors through a morphism
+`(𝒫/H)_U ⟶ F_U`, that is, through an `F`-structure `v` over `(𝒫/H)_U`. The problem `(δ, δ)` is again
+representable, étale and surjective, so for the object `W` representing it, `𝒫_W ⟶ (𝒫/H)_W` is also
+a categorical quotient, and in particular an epimorphism. Hence the two pull-backs of `v` to
+`(𝒫/H)_W` agree, and `v` descends to a morphism `𝒫/H ⟶ F`
 (`TauCeti.AlgebraicGeometry.ModuliProblem.existsUnique_app_eq_of_isFppfLocallyPullback`). The
 morphism `𝒫_U ⟶ (𝒫/H)_U` need not be flat, so `𝒫/H`-structures need not come from `𝒫`-structures
 fppf-locally; the argument does not use this.
@@ -116,7 +116,7 @@ variable {H : Type w} [Monoid H] (K : KatzMazurQuotientData P P' H)
 uniquely through the quotient morphism `𝒫 ⟶ 𝒫'`. -/
 theorem existsUnique_desc (D'' : F.RelRepData) (g : P ⟶ F)
     (hg : ∀ h : H, (K.act h).asIso.hom ≫ g = g) : ∃! ψ : P' ⟶ F, K.q ≫ ψ = g := by
-  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective B
+  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
   have hf : DQ.HasProperty @Flat := he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   have hl : DQ.HasProperty @LocallyOfFinitePresentation :=
     he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
@@ -129,7 +129,8 @@ theorem existsUnique_desc (D'' : F.RelRepData) (g : P ⟶ F)
     (DQ.tensor DQ) (he.tensor he) (hs.tensor hs)
   have hepi {X : EllObj B} (h : CategoryTheory.IsCategoricalQuotient (K.relRep.schemeAction K.act X)
       (K.relRep.mapRep K.relRep' K.q X).left) : Epi (K.relRep.mapRep K.relRep' K.q X) :=
-    ⟨fun _ _ e ↦ Over.OverMorphism.ext (h.hom_ext congr(($e).left))⟩
+    have : Epi (K.relRep.mapRep K.relRep' K.q X).left := ⟨fun _ _ ↦ h.hom_ext⟩
+    Over.epi_of_epi_left _
   have := hepi hU
   have cover {P : ModuliProblem B} (D : P.RelRepData) (X : EllObj B) (a : P.obj (op X)) :
       IsFppfLocallyPullback (D.universal U) a := DQ.isFppfLocallyPullback_universal R hf hl hs D a
