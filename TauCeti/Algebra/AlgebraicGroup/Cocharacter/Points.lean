@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -21,6 +24,12 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
+If each weight space of `l` on a representation lies in the weight space of `l'` of the same weight,
+then the generic points of `l` and `l'` act in the same way on it
+(`BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le`). If this holds on every
+finite representation, and the coordinate ring is projective over the base, then `l = l'`
+(`BialgHom.eq_of_forall_cocharacterWeightSpace_le`).
+
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
 
@@ -42,7 +51,12 @@ vector of weight `n` by applying `l(T) g` after multiplication by `T⁻ⁿ`
 The coefficient formula then computes the action of conjugation on each weight component.
 The value `l(s)` at a unit `s` of an algebra acts on a vector of weight `m` by `s ^ m`
 (`BialgHom.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace`, and
-`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base).
+`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base). If `s`
+has infinite order in a domain, the weight space of weight `m` on a torsion-free representation is
+the whole eigenspace of `l(s)` for `s ^ m`
+(`BialgHom.cocharacterWeightSpace_eq_eigenspace_pointsHom`). So
+`g l(s)` acts on such a vector as `s ^ m` times `g`
+(`BialgHom.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace`).
 
 On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
 `l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
@@ -105,6 +119,37 @@ theorem endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
       (a * LaurentPolynomial.T n) ⊗ₜ[R] v := by
   rw [genericPoint_ofConv, l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv,
     LaurentPolynomial.mapAlgHom_T]
+
+/-- If every weight space of `l` on a representation lies in the weight space of `l'` of the same
+weight, then the generic points of `l` and `l'` act in the same way on this representation. -/
+theorem endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le
+    {l l' : H →ₐc[R] LaurentPolynomial R} (A : Type*) [CommSemiring A] [Algebra R A]
+    (h : ∀ n, l.cocharacterWeightSpace V n ≤ l'.cocharacterWeightSpace V n) :
+    Comodule.endOfPoint V (genericPoint A l).ofConv =
+      Comodule.endOfPoint V (genericPoint A l').ofConv := by
+  refine LinearMap.ext_one_tmul fun v ↦ ?_
+  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
+  induction hv using Submodule.iSup_induction' with
+  | zero => simp
+  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
+  | mem n v hv =>
+    rw [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
+      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n hv)]
+
+universe u v in
+/-- **A cocharacter is determined by its weight spaces in the finite representations.** Let `H` be
+projective over `R`, for example over a field. If on every finite representation each weight space
+of `l` lies in the weight space of `l'` of the same weight, then `l = l'`. No faithful
+representation is needed. -/
+theorem eq_of_forall_cocharacterWeightSpace_le {R : Type u} {H : Type v} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [Module.Projective R H] {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ (M : FGComoduleCat.{u, v, v} R H) (n : ℤ),
+      l.cocharacterWeightSpace M n ≤ l'.cocharacterWeightSpace M n) : l = l' := by
+  refine genericPoint_injective (WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_))
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) x
+  exact Comodule.eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _
+    (endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R (h M))
+    (Comodule.matrixCoefficient_mem_subalgebra φ m)
 
 /-- **The coefficients of the action of the generic point.** For a vector `v`, the coefficient of
 `Tʲ` in `l(T) · (a Tᵏ ⊗ v)` is `a ⊗ p(v)`, with `p` the projection onto the weight space of weight
@@ -214,6 +259,17 @@ theorem coeff_genericPoint_mul_oppositeCocharacter_matrixCoefficient_eq_zero
   simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     LaurentPolynomial.lcoeff_apply] using hc
 
+/-- If the weight filtration of `l` lies in that of `l'`, then `l'(T) l(T⁻¹)` takes polynomial
+values on the algebra generated by the matrix coefficients. -/
+theorem matrixCoefficientSubalgebra_le_polynomialSubalgebra_of_weightFiltration_le
+    (l : H →ₐc[R] LaurentPolynomial R) {l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ a, l.weightFiltration V a ≤ l'.weightFiltration V a) :
+    Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ≤
+      (genericPoint R l' * genericPoint R l.oppositeCocharacter).ofConv.polynomialSubalgebra := by
+  rw [Comodule.matrixCoefficientSubalgebra_le_iff]
+  exact fun φ v ↦ AlgHom.mem_polynomialSubalgebra.mpr fun _ hn ↦
+    l.coeff_genericPoint_mul_oppositeCocharacter_matrixCoefficient_eq_zero h φ v hn
+
 /-- If the ratio `l'(T) l(T⁻¹)` extends over the origin, then on every representation each step of
 the filtration of `l` lies in the corresponding step for `l'`. -/
 theorem weightFiltration_le_of_ofPolyPoint_eq
@@ -297,11 +353,14 @@ theorem basePointsRepresentation_evalZeroPoint_of_mem_cocharacterWeightSpace
 
 end Conjugate
 
+section BasePoints
+
+variable {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
 /-- A point `l(s)` of a cocharacter `l : H →ₐc[R] R[T;T⁻¹]` acts on the `m`-weight space of
 `l` by multiplication by `s ^ m`. -/
 theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
-    {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-    [AddCommMonoid V] [Module R V] [Comodule R H V]
     (l : H →ₐc[R] LaurentPolynomial R) (s : Rˣ) {m : ℤ} {v : V}
     (hv : v ∈ l.cocharacterWeightSpace V m) :
     Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s) v =
@@ -309,6 +368,35 @@ theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
   rw [Comodule.basePointsRepresentation_apply,
     l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace s 1 hv, one_mul,
     TensorProduct.lid_tmul]
+
+/-- Let `s` be a unit of infinite order in a domain `R`. On a torsion-free representation, the
+`m`-weight space of a cocharacter `l` is the eigenspace of the point `l(s)` for the eigenvalue
+`s ^ m`. -/
+theorem cocharacterWeightSpace_eq_eigenspace_pointsHom {R H : Type*} [CommRing R] [IsDomain R]
+    [Semiring H] [HopfAlgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (V : Type*) [AddCommGroup V]
+    [Module R V] [Module.IsTorsionFree R V] [Comodule R H V] {s : Rˣ} (hs : ¬IsOfFinOrder s)
+    (m : ℤ) : l.cocharacterWeightSpace V m =
+      (Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s)).eigenspace
+        ((s ^ m : Rˣ) : R) := by
+  set f := Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s)
+  have hle : l.cocharacterWeightSpace V ≤ fun n : ℤ ↦ f.eigenspace ((s ^ n : Rˣ) : R) :=
+    fun n v hv ↦ Module.End.mem_eigenspace_iff.mpr
+      (l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv)
+  have hind : iSupIndep fun n : ℤ ↦ f.eigenspace ((s ^ n : Rˣ) : R) :=
+    f.eigenspaces_iSupIndep.comp
+      (Units.val_injective.comp (injective_zpow_iff_not_isOfFinOrder.mpr hs))
+  exact congrFun ((hind.le_iff_eq_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top V)).mp hle) m
+
+/-- On a vector of weight `m` for `l`, the product `g l(s)` acts as `s ^ m` times `g`. -/
+theorem basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) (s : Rˣ) {m : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V m) :
+    Comodule.basePointsRepresentation V (g * Cocharacter.pointsHom R l s) v =
+      ((s ^ m : Rˣ) : R) • Comodule.basePointsRepresentation V g v := by
+  rw [map_mul, mul_apply_eq_comp,
+    l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv, _root_.map_smul]
+
+end BasePoints
 
 section CoeffConjugate
 

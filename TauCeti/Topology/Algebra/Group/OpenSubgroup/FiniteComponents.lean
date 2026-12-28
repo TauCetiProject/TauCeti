@@ -23,6 +23,7 @@ finitely many components itself.
 * `OpenSubgroup.connectedComponentOfOne`: the identity component as an open subgroup.
 * `OpenSubgroup.connectedComponentOfOne_le`: it is contained in every open subgroup.
 * `OpenSubgroup.finiteIndex_of_finite_connectedComponents`: open subgroups have finite index.
+* `Subgroup.finiteIndex_connectedComponentOfOne`: the identity component has finite index.
 * `OpenSubgroup.instFiniteConnectedComponents`: open subgroups have finitely many components.
 
 Each has an additive version for `OpenAddSubgroup`, such as
@@ -79,6 +80,14 @@ instance finiteIndex_of_finite_connectedComponents (U : OpenSubgroup G) :
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     exact ⟨g, hc.connectedComponentsLift_apply_coe g⟩
   exact Subgroup.finiteIndex_of_finite_quotient
+
+/-- The identity component of a topological group with finitely many connected components has
+finite index. -/
+@[to_additive /-- The identity component of an additive topological group with finitely many
+connected components has finite index. -/]
+instance _root_.Subgroup.finiteIndex_connectedComponentOfOne :
+    (Subgroup.connectedComponentOfOne G).FiniteIndex :=
+  finiteIndex_of_finite_connectedComponents (connectedComponentOfOne G)
 
 /-- An open subgroup of a topological group with finitely many connected components has finitely
 many connected components. -/

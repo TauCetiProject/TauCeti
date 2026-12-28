@@ -70,8 +70,10 @@ variable {g : ℝ → ℝ} {a : ℝ}
 theorem opial_half (hg : AbsolutelyContinuousOnInterval g 0 a) (hg0 : g 0 = 0) :
     ∫⁻ x in Ioc 0 a, ‖g x * deriv g x‖ₑ ≤
       ENNReal.ofReal (a / 2) * ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 := by
-  rw [ENNReal.ofReal_div_of_pos (by norm_num)]
-  simpa [Real.volume_Ioc, div_eq_mul_inv, mul_right_comm] using
+  rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat,
+    ← ENNReal.mul_div_right_comm]
+  simpa only [inv_one, ENNReal.ofReal_one, one_mul, setLIntegral_const, Real.volume_Ioc,
+    sub_zero, mul_one] using
     hg.opial_beesack hg0 (p := fun _ ↦ 1) (by simp) aemeasurable_const
 
 /-- **The equality case of Opial's inequality with one endpoint.** If `g` is absolutely
@@ -81,8 +83,10 @@ theorem opial_half_eq_iff (hg : AbsolutelyContinuousOnInterval g 0 a) (hg0 : g 0
     ∫⁻ x in Ioc 0 a, ‖g x * deriv g x‖ₑ =
       ENNReal.ofReal (a / 2) * ∫⁻ x in Ioc 0 a, ‖deriv g x‖ₑ ^ 2 ↔
       ∃ c : ℝ, ∀ x ∈ Icc 0 a, g x = c * x := by
-  rw [ENNReal.ofReal_div_of_pos (by norm_num)]
-  simpa [Real.volume_Ioc, div_eq_mul_inv, mul_right_comm] using
+  rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat,
+    ← ENNReal.mul_div_right_comm]
+  simpa only [inv_one, ENNReal.ofReal_one, one_mul, setLIntegral_const, Real.volume_Ioc,
+    sub_zero, mul_one, intervalIntegral.integral_const, smul_eq_mul] using
     hg.opial_beesack_eq_iff hg0 (p := fun _ ↦ 1) (by simp) (by simp)
 
 variable {f : ℝ → ℝ} {h : ℝ}

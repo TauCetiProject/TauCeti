@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.Pi.Sum
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Data.Fin.Sum
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 public import TauCeti.Topology.Algebra.Projectivization
 import TauCeti.Analysis.Normed.Lp.PiLp.Topology
@@ -45,9 +46,20 @@ that the projective ball inherits from `B` is that of an open subset of projecti
 * `TauCeti.ballHomeomorphProjectiveBall` and
   `TauCeti.closedBallHomeomorphProjectiveClosedBall`: its restrictions to the open and closed unit
   balls.
+* `TauCeti.ballOfPositive`: the point `z' / z₀` of the ball given by a positive vector
+  `z = (z₀, z')`.
 
 ## Main results
 
+* `TauCeti.smul_sumElim_one_ballOfPositive`: a positive vector is a multiple of the lift `(1, w)` of
+  a point `w` of the ball.
+* `TauCeti.ballHomeomorphProjectiveBall_ballOfPositive` and `TauCeti.ballOfPositive_eq_iff`: the
+  point of the ball given by `z` corresponds to the line `[z]`, and it is the only point `w` such
+  that `z` is a nonzero multiple of `(1, w)`.
+* `TauCeti.ballOfPositive_mulVec`: the point of the ball given by `g z` is the image under the class
+  of `g` in `PU(1, q)` of the point given by `z`.
+* `TauCeti.re_indefiniteForm_self_neg_of_apply_eq_zero`: a nonzero vector orthogonal to a positive
+  vector is negative.
 * `TauCeti.isOpenEmbedding_euclideanToProjective`: `w ↦ [1 : w]` is an open embedding.
 * `TauCeti.euclideanToProjective_image_ball`, `TauCeti.euclideanToProjective_image_closedBall` and
   `TauCeti.euclideanToProjective_image_sphere`: the images of the balls and of the sphere.
@@ -278,6 +290,14 @@ theorem isOpenEmbedding_euclideanToProjective :
     Topology.IsOpenEmbedding (euclideanToProjective 𝕜 q) :=
   (euclideanToProjective 𝕜 q).isOpenEmbedding euclideanToProjective_source
 
+/-- Points `w` and `w'` are equal when a nonzero multiple of the lift `(1, w)` is a multiple of
+`(1, w')`: the lines `[1 : w]` and `[1 : w']` are then equal. -/
+theorem eq_of_smul_sumElim_one_eq {w w' : EuclideanSpace 𝕜 q} {a b : 𝕜} (ha : a ≠ 0)
+    (h : a • Sum.elim (1 : Fin 1 → 𝕜) w.ofLp = b • Sum.elim (1 : Fin 1 → 𝕜) w'.ofLp) : w = w' := by
+  refine isOpenEmbedding_euclideanToProjective.injective ?_
+  rw [euclideanToProjective_apply, euclideanToProjective_apply, mk_eq_mk_iff']
+  exact ⟨a⁻¹ * b, by rw [mul_smul, ← h, inv_smul_smul₀ ha]⟩
+
 section Ball
 
 variable [Fintype q] [DecidableEq q]
@@ -470,6 +490,155 @@ theorem toLin_smul_closedBallHomeomorphProjectiveClosedBall
     (mem_closedBall_zero_iff.1 w.property))
 
 end Ball
+
+/-! ### Positive vectors -/
+
+section PositiveVectors
+
+open TauCeti.Matrix
+
+variable [Fintype q] [DecidableEq q]
+
+/-- The coordinate `z₀` of a positive vector `z` does not vanish. -/
+theorem apply_inl_ne_zero_of_re_indefiniteForm_self_pos {z : Fin 1 ⊕ q → 𝕜}
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) : z (Sum.inl 0) ≠ 0 := by
+  have h : z ≠ 0 := by
+    rintro rfl
+    simp at hz
+  rw [indefiniteForm_apply, ← mk_mem_projectiveBall_iff h] at hz
+  exact (mk_mem_affineOpen_iff _ _ h).1
+    (projectiveClosedBall_subset_affineOpen (projectiveBall_subset_projectiveClosedBall hz))
+
+/-- **The point of the ball given by a positive vector** `z = (z₀, z')`: the point `z' / z₀`, which
+corresponds to the positive line `[z]` under `TauCeti.ballHomeomorphProjectiveBall`. -/
+noncomputable def ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) : ball (0 : EuclideanSpace 𝕜 q) 1 :=
+  (ballHomeomorphProjectiveBall 𝕜 q).symm
+    ⟨mk 𝕜 z fun h ↦ apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz (congrFun h _),
+      (mk_mem_projectiveBall_iff _).2 (by rwa [← indefiniteForm_apply])⟩
+
+/-- The point of the ball given by a positive vector `z` corresponds to the line `[z]`. -/
+@[simp]
+theorem ballHomeomorphProjectiveBall_ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    ballHomeomorphProjectiveBall 𝕜 q (ballOfPositive z hz) =
+      ⟨mk 𝕜 z fun h ↦ apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz (congrFun h _),
+        (mk_mem_projectiveBall_iff _).2 (by rwa [← indefiniteForm_apply])⟩ := by
+  rw [ballOfPositive, Homeomorph.apply_symm_apply]
+
+/-- The coordinates of the point of the ball given by `z` are the ratios `zᵢ / z₀`. -/
+@[simp]
+theorem coe_ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    (ballOfPositive z hz : EuclideanSpace 𝕜 q) =
+      WithLp.toLp 2 fun i ↦ z (Sum.inr i) / z (Sum.inl 0) := by
+  rw [ballOfPositive, coe_ballHomeomorphProjectiveBall_symm_apply, euclideanToProjective_symm_mk]
+
+/-- A positive vector `z` is the multiple `z₀ • (1, w)` of the lift of the point `w` of the ball
+that it gives. -/
+theorem smul_sumElim_one_ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    z (Sum.inl 0) • Sum.elim (1 : Fin 1 → 𝕜) (ballOfPositive z hz : EuclideanSpace 𝕜 q).ofLp =
+      z := by
+  have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz
+  rw [coe_ballOfPositive, EuclideanSpace.sumElim_one_toLp_div h0, smul_inv_smul₀ h0]
+
+/-- **The characterization of `ballOfPositive`**: the point of the ball given by a positive vector
+`z` is `w` exactly when `z` is a nonzero multiple of the lift `(1, w)`. -/
+theorem ballOfPositive_eq_iff {z : Fin 1 ⊕ q → 𝕜}
+    {hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)} {w : ball (0 : EuclideanSpace 𝕜 q) 1} :
+    ballOfPositive z hz = w ↔
+      ∃ c : 𝕜, c ≠ 0 ∧ z = c • Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp := by
+  have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz
+  have h := smul_sumElim_one_ballOfPositive z hz
+  constructor
+  · rintro rfl
+    exact ⟨_, h0, h.symm⟩
+  · rintro ⟨c, -, hc⟩
+    exact Subtype.ext (eq_of_smul_sumElim_one_eq h0 (h.trans hc))
+
+/-- The point of the ball given by the lift `(1, w)` of `w` is `w`. -/
+@[simp]
+theorem ballOfPositive_sumElim_one (w : ball (0 : EuclideanSpace 𝕜 q) 1)
+    (hw : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp))) :
+    ballOfPositive _ hw = w :=
+  ballOfPositive_eq_iff.2 ⟨1, one_ne_zero, (one_smul _ _).symm⟩
+
+/-- Proportional positive vectors give the same point of the ball. The scalar `c` is nonzero because
+`c • z` is positive. -/
+theorem ballOfPositive_smul {c : 𝕜} {z : Fin 1 ⊕ q → 𝕜}
+    (hcz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 (c • z) (c • z)))
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    ballOfPositive (c • z) hcz = ballOfPositive z hz := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    simp at hcz
+  obtain ⟨a, ha, h⟩ := ballOfPositive_eq_iff.1 (rfl : ballOfPositive z hz = _)
+  exact ballOfPositive_eq_iff.2 ⟨c * a, mul_ne_zero hc ha, by rw [mul_smul, ← h]⟩
+
+/-- **Equivariance of `ballOfPositive`**: for `g ∈ U(1, q)`, the point of the ball given by `g z` is
+the image under the class of `g` in `PU(1, q)` of the point given by `z`. -/
+theorem ballOfPositive_mulVec (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) {z : Fin 1 ⊕ q → 𝕜}
+    (hgz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 ((g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ z)
+      ((g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ z)))
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    ballOfPositive ((g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ z) hgz =
+      (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • ballOfPositive z hz := by
+  obtain ⟨c, hc, h⟩ := ballOfPositive_eq_iff.1 (rfl : ballOfPositive z hz = _)
+  have hd := GeneralLinearGroup.ballMapDenom_ne_zero g.property
+    (mem_ball_zero_iff.1 (ballOfPositive z hz).property).le
+  refine ballOfPositive_eq_iff.2 ⟨_, mul_ne_zero hc hd, ?_⟩
+  rw [ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, GeneralLinearGroup.sumElim_one_ballMap hd,
+    mul_smul, smul_inv_smul₀ hd, ← mulVec_smul, ← h]
+
+/-- The point of the ball given by a positive vector depends continuously on the vector. -/
+theorem continuous_ballOfPositive :
+    Continuous fun z : {z : Fin 1 ⊕ q → 𝕜 // 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)} ↦
+      ballOfPositive z.val z.property :=
+  (ballHomeomorphProjectiveBall 𝕜 q).symm.continuous.comp
+    ((continuous_mk continuous_subtypeVal _).subtype_mk _)
+
+/-- The lift `(1, w)` of a point of the ball is positive. -/
+theorem re_indefiniteForm_sumElim_one_self_pos (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)) := by
+  rw [re_indefiniteForm_self]
+  simpa [← EuclideanSpace.norm_sq_eq, sq_lt_one_iff₀] using mem_ball_zero_iff.1 w.property
+
+/-- **A nonzero vector orthogonal to a positive vector is negative**, for the form of signature
+`(1, q)`. -/
+theorem re_indefiniteForm_self_neg_of_apply_eq_zero {p z : Fin 1 ⊕ q → 𝕜}
+    (hp : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 p p)) (h : indefiniteForm (Fin 1) q 𝕜 p z = 0)
+    (hz : z ≠ 0) : RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z) < 0 := by
+  have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos hp
+  have hw := smul_sumElim_one_ballOfPositive p hp
+  set w := ballOfPositive p hp
+  let z' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ z (Sum.inr i)
+  -- Up to scaling `p = (1, w)`, so that `z₀ = ⟪w, z'⟫` with `‖w‖ < 1`.
+  have hz0 : z (Sum.inl 0) = inner 𝕜 (w : EuclideanSpace 𝕜 q) z' := by
+    rw [← hw, LinearMap.map_smulₛₗ₂, smul_eq_mul, mul_eq_zero, map_eq_zero, or_iff_right h0,
+      indefiniteForm_apply_eq_sum, sub_eq_zero] at h
+    simpa [z', PiLp.inner_apply, mul_comm] using h
+  have hz' : 0 < ‖z'‖ := by
+    refine norm_pos_iff.2 fun h' ↦ hz (funext fun i ↦ ?_)
+    rcases i with i | i
+    · rw [Fin.fin_one_eq_zero i, hz0, h', inner_zero_right, Pi.zero_apply]
+    · exact congrArg (fun x : EuclideanSpace 𝕜 q ↦ x i) h'
+  have hlt : ‖z (Sum.inl 0)‖ < ‖z'‖ := by
+    rw [hz0]
+    calc _ ≤ ‖(w : EuclideanSpace 𝕜 q)‖ * ‖z'‖ := norm_inner_le_norm _ _
+      _ < 1 * ‖z'‖ := by
+        gcongr
+        exact mem_ball_zero_iff.1 w.property
+      _ = ‖z'‖ := one_mul _
+  rw [re_indefiniteForm_self, Fin.sum_univ_one, sub_neg]
+  calc ‖z (Sum.inl 0)‖ ^ 2 < ‖z'‖ ^ 2 := by gcongr
+    _ = _ := EuclideanSpace.norm_sq_eq z'
+
+end PositiveVectors
 
 /-! ### Comparison with the standard affine chart -/
 

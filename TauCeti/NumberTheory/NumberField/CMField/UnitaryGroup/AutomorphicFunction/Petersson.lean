@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
 # The Petersson product on adelic unitary groups
@@ -39,12 +39,16 @@ measure on `G(s)`).
 * `TauCeti.FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff` and
   `TauCeti.FramedHermitianSpace.re_peterssonForm_cutoffMeasure_self_pos`: definiteness and
   positivity over `Γ_V \ G(s)`.
+* `TauCeti.FramedHermitianSpace.isPosDef_domRestrict_peterssonForm`: the Petersson form over
+  `Γ_V \ G(s)` is positive definite on every space of bounded automorphic functions.
 * `TauCeti.FramedHermitianSpace.exists_basis_peterssonForm_orthonormal`: a finite-dimensional space
   of bounded automorphic functions has a basis that is orthonormal for the Petersson product.
 * `TauCeti.FramedHermitianSpace.peterssonForm_boundedAutomorphicRepresentation`: right
   translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`, for the cutoff measure
   `Γ_V.cutoffMeasure μ` of a right invariant, left `Γ_V`-invariant `μ` with an orbit cutoff, when
   the cutoff measure is finite.
+* `TauCeti.FramedHermitianSpace.peterssonForm_boundedAutomorphicRepresentation_right_of_mem`: right
+  translation of `F'` by an element of `K` does not change `⟨F, F'⟩` if `F` has level `K`.
 * `TauCeti.FramedHermitianSpace.peterssonForm_smoothAverage_of_mem`: averaging `F'` over a compact
   subgroup `K` of `G_f` does not change `⟨F, F'⟩` if `F` has level `K`.
 * `TauCeti.FramedHermitianSpace.petersson_comp_mul_right`: for measurable `F`, `F'` invariant under
@@ -253,6 +257,24 @@ theorem re_peterssonForm_cutoffMeasure_self_pos [MeasurableMul₂ (adelicUnitary
   exact (peterssonForm_cutoffMeasure_self_eq_zero_iff (μ := μ) F).1
     (by rw [peterssonForm_apply, adelicUnitaryGroup.petersson_self, h, Complex.ofReal_zero])
 
+variable (V) in
+/-- **The Petersson product on a space of automorphic functions is positive definite.** Let `μ` be a
+measure on `G(s)` that is invariant under `Γ_V` and positive on nonempty open sets and such that
+`Γ_V.cutoffMeasure μ` is finite. The Petersson product over `Γ_V \ G(s)` is positive definite on
+every space `W` of bounded automorphic functions, so that it makes `W` an inner product space
+`LinearMap.PairingSpace`. The norm of `W` itself is the supremum norm. -/
+theorem isPosDef_domRestrict_peterssonForm [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] (μ : Measure (adelicUnitaryGroup E s)) [SFinite μ]
+    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (W : Submodule ℂ V.BoundedAutomorphicFunction) :
+    ((V.peterssonForm (V.rationalPoints.cutoffMeasure μ)).domRestrict₁₂ W W).IsPosDef where
+  isSymm := (V.isSymm_peterssonForm _).domRestrict W
+  re_apply_self_pos v hv := by
+    simpa only [LinearMap.domRestrict₁₂_apply, RCLike.re_eq_complex_re] using
+      re_peterssonForm_cutoffMeasure_self_pos (μ := μ) (Subtype.coe_ne_coe.2 hv)
+
 /-- **Orthonormal bases of automorphic functions.** Let `μ` be a measure on `G(s)` that is invariant
 under `Γ_V` and positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite. A
 finite-dimensional space `W` of bounded automorphic functions has a basis that is orthonormal for
@@ -269,9 +291,8 @@ theorem exists_basis_peterssonForm_orthonormal [MeasurableMul₂ (adelicUnitaryG
   simpa only [LinearMap.domRestrict₁₂_apply] using
     LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ) (E := W)
       (h := (V.peterssonForm (V.rationalPoints.cutoffMeasure μ)).domRestrict₁₂ W W)
-      ((V.isSymm_peterssonForm _).domRestrict W) fun v hv ↦ by
-        simpa only [LinearMap.domRestrict₁₂_apply, RCLike.re_eq_complex_re] using
-          re_peterssonForm_cutoffMeasure_self_pos (μ := μ) (Subtype.coe_ne_coe.2 hv)
+      (V.isPosDef_domRestrict_peterssonForm μ W).isSymm
+      (V.isPosDef_domRestrict_peterssonForm μ W).re_apply_self_pos
 
 /-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
 taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals
@@ -294,6 +315,27 @@ theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul₂ (adelic
   simp only [Subgroup.smul_def, smul_eq_mul, F.rationalPoint_mul γ.property,
     F'.rationalPoint_mul γ.property]
 
+/-- Let `F` be a bounded automorphic function of level `K` and `k ∈ K`. Right translation of the
+second argument by `k` does not change the Petersson product with `F` over `Γ_V \ G(s)`, taken
+against `Γ_V.cutoffMeasure μ` for a right invariant `μ` on `G(s)` that is left invariant under
+`Γ_V`, if this measure is finite. -/
+theorem peterssonForm_boundedAutomorphicRepresentation_right_of_mem
+    [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
+    [μ.IsMulRightInvariant] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {F : V.BoundedAutomorphicFunction}
+    (hF : F ∈ V.boundedAutomorphicFunctionsOfLevel K) {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ K) (F' : V.BoundedAutomorphicFunction) :
+    V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F (V.boundedAutomorphicRepresentation k F') =
+      V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F' := by
+  -- `k` fixes `F` and preserves the Petersson product
+  have hkF : V.boundedAutomorphicRepresentation k F = F := by
+    ext g
+    simpa using (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).1 hF k hk g
+  simpa only [hkF] using peterssonForm_boundedAutomorphicRepresentation (μ := μ) k F F'
+
 /-- **Averages over a level and the Petersson product.** Let `K` be a compact subgroup of `G_f` and
 let `F` be a bounded automorphic function of level `K`. The Petersson product over `Γ_V \ G(s)` of
 `F` with the average over `K` of the right translates of a bounded automorphic function `F'` is its
@@ -312,13 +354,8 @@ theorem peterssonForm_smoothAverage_of_mem [MeasurableMul₂ (adelicUnitaryGroup
           (hasUnitProOrder_of_algebra ℚ) F') =
       V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F' := by
   refine Representation.map_smoothAverage_of_forall_apply_eq _ _ (V.peterssonForm _ F) fun k ↦ ?_
-  -- `k` fixes `F` and preserves the Petersson product
-  have hk : V.boundedAutomorphicRepresentation k.val F = F := by
-    ext g
-    simpa using (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).1 hF k k.property g
-  have h := peterssonForm_boundedAutomorphicRepresentation (μ := μ) k.val F F'
-  rw [hk] at h
-  simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype] using h
+  simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype] using
+    peterssonForm_boundedAutomorphicRepresentation_right_of_mem (μ := μ) hF k.property F'
 
 /-- Right translation by `x` is adjoint to right translation by `x⁻¹` for the Petersson product
 over `Γ_V \ G(s)`: `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for measurable `F`, `F'` invariant under left

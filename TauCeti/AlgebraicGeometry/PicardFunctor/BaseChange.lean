@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 public import Mathlib.CategoryTheory.Sites.CoverLifting
 public import Mathlib.CategoryTheory.Sites.Over
@@ -339,9 +339,8 @@ def rigidifiedPicardFunctorBaseChangeRepresentableBy {P : Over S}
     (rigidifiedPicardFunctor (pullback.fst g f) (baseChangeSection f x₀ hx₀ (Over.mk g))
         (baseChangeSection_fst f x₀ hx₀ (Over.mk g)) ⋙ forget CommGrpCat).RepresentableBy
       ((Over.pullback g).obj P) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (rigidifiedPicardFunctorBaseChangeIso f g x₀ hx₀).symm _)
+  (Over.mapPullbackAdj g).representableByCompOfIso
+    (rigidifiedPicardFunctorBaseChangeIso f g x₀ hx₀) e
 
 /-- If the rigidified Picard functor of `(X, x₀)` is representable, so is that of its base change
 along any `g : S' ⟶ S`. -/

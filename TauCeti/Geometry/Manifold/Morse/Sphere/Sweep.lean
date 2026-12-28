@@ -29,7 +29,7 @@ sending `(t, w)` to the point of the trajectory `w` of height `1 - 2t`, the poin
 to the north pole and `t = 1` to the south pole. It is meant to be compared with the sweep of the
 paths of the entry of the Barraud–Cornea cocycle of the height function from the north to the south
 pole: the coefficient of that entry on the attaching cycle of the top cell of the sphere is the
-coordinate of minus its sweep on the characteristic cube in the relative homology `Hₙ(Sⁿ, {b})`
+coordinate of its sweep on the characteristic cube in the relative homology `Hₙ(Sⁿ, {b})`
 relative to the base point `b`
 (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). That
 comparison is made in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.AttachingCoefficient`, from the
@@ -314,7 +314,7 @@ theorem mapsTo_sphereHeightCubeSweep_prodSubspace
       {hX.sphereHeightCubeSweep hdense
         (cubeOneInteriorEmbedding unitIntervalInteriorHalf, w)}ᶜ := by
   rintro ⟨y, w'⟩ hq heq
-  simp only [prodSubspace, range_ofSubset_map] at hq
+  rw [prodSubspace_ofSubset] at hq
   rcases hq with hq | hq
   · -- The first coordinate is an end of the interval, sent to a pole, while the point at half
     -- the duration of a trajectory is not a pole.
@@ -393,7 +393,7 @@ theorem mapsTo_sphereHeightCubeSweep_prodSubspace_poles :
           hX.morseBrokenTrajectorySpace c v (-v)))ᶜ))
       ({v, -v} : Set (TopCat.of (sphere (0 : E) 1))) := by
   rintro ⟨y, w'⟩ hq
-  simp only [prodSubspace, range_ofSubset_map] at hq
+  rw [prodSubspace_ofSubset] at hq
   rcases hq with hq | hq
   · -- The first coordinate is an end of the interval, which the sweep sends to a pole.
     obtain ⟨i, hi⟩ := (mem_compl_range_cubeOneInteriorEmbedding_iff y).1 hq

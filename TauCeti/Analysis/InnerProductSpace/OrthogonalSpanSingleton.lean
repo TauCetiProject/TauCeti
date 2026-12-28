@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
 
 /-!
@@ -62,6 +63,9 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   projections onto a line, multiplied by the squared norm of its spanning vector, equals the
   product of the two pairings with that vector.
 * `TauCeti.starProjection_singleton_self`: the projection onto the line `𝕜 ∙ x` fixes `x`.
+* `TauCeti.norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add`: Pythagoras for
+  the projections onto the hyperplane `(𝕜 ∙ w)ᗮ` and onto the line `𝕜 ∙ w`,
+  `‖v‖² = ‖P v‖² + ‖⟪w, v⟫‖² / ‖w‖²`.
 * `TauCeti.inner_starProjection_orthogonal_singleton_eq_zero`,
   `TauCeti.inner_starProjection_orthogonal_singleton_smul_eq_zero`: the projection onto
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
@@ -253,6 +257,17 @@ multiple `r • x`. -/
 @[simp]
 theorem starProjection_singleton_self (x : E) : (𝕜 ∙ x).starProjection x = x :=
   Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
+
+/-- **Pythagoras along a line.** The squared norm of `v` is the squared norm of its projection
+onto the hyperplane `(𝕜 ∙ w)ᗮ` plus `‖⟪w, v⟫‖² / ‖w‖²`, the squared norm of its projection onto
+the line `𝕜 ∙ w`. For `w = 0` both sides are `‖v‖²`. -/
+theorem norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add (w v : E) :
+    ‖v‖ ^ 2 = ‖(𝕜 ∙ w)ᗮ.orthogonalProjectionOnto v‖ ^ 2 + ‖⟪w, v⟫_𝕜‖ ^ 2 / ‖w‖ ^ 2 := by
+  have hline : ‖(𝕜 ∙ w).orthogonalProjectionOnto v‖ = ‖⟪w, v⟫_𝕜‖ / ‖w‖ := by
+    simpa only [Submodule.starProjection_apply, Submodule.norm_coe] using
+      Submodule.norm_starProjection_singleton (𝕜 := 𝕜) w v
+  rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), hline, div_pow]
+  exact add_comm _ _
 
 variable (𝕜)
 

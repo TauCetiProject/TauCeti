@@ -52,8 +52,12 @@ and the resulting homeomorphism, are proved in
 
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_vertex`: a vertex `u` of the
   subdivision is sent to `edgewisePoint u`.
+* `AbstractSimplicialComplex.val_edgewiseSubdivisionRealizationMap_eq_linearExtension`: the
+  realization map is linear in barycentric coordinates on every closed simplex.
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_comp_faceInclusion`: on a simplex
   of the subdivision, the realization map is the face map followed by a face inclusion.
+* `AbstractSimplicialComplex.support_edgewiseSubdivisionRealizationMap_vertex_subset`: the
+  vertices of the carrier of a point are sent into the closed carrier simplex of its image.
 * `AbstractSimplicialComplex.continuous_edgewiseSubdivisionRealizationMap`: the realization map
   is continuous.
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_injective`: the realization map is
@@ -201,6 +205,15 @@ theorem edgewiseSubdivisionRealizationMap_vertex (u : K.EdgewiseVertex k) :
     (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ) = edgewisePoint u.val := by
   simp
 
+/-- In barycentric coordinates, the edgewise realization map is the linear extension of its
+values at the vertices of the subdivision. -/
+theorem val_edgewiseSubdivisionRealizationMap_eq_linearExtension
+    (x : Realization (K.edgewiseSubdivision k)) :
+    (edgewiseSubdivisionRealizationMap K k x : ι →₀ ℝ) = (K.edgewiseSubdivision k).linearExtension
+      (fun u => (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ)) x := by
+  rw [linearExtension_apply, edgewiseSubdivisionRealizationMap_val]
+  simp only [edgewiseSubdivisionRealizationMap_vertex]
+
 /-- On a simplex `ρ` of the edgewise subdivision whose vertices have their entries in a face `σ`
 of `K`, the edgewise realization map is the edgewise face map followed by the face inclusion
 of `σ`. -/
@@ -212,6 +225,18 @@ theorem edgewiseSubdivisionRealizationMap_comp_faceInclusion (ρ : Face (K.edgew
   apply Subtype.ext
   simp only [Function.comp_apply, edgewiseSubdivisionRealizationMap_val, faceInclusion_val,
     edgewiseSubdivisionFaceMap_val]
+
+/-- The realization map sends every vertex of the carrier of a point `y` of the subdivision into
+the closed carrier simplex of the image of `y`: the barycentric support of the image of such a
+vertex lies in the support of the image of `y`. -/
+theorem support_edgewiseSubdivisionRealizationMap_vertex_subset
+    {y : Realization (K.edgewiseSubdivision k)} {u : K.EdgewiseVertex k}
+    (hu : u ∈ y.val.support) :
+    (edgewiseSubdivisionRealizationMap K k (vertex _ u)).val.support ⊆
+      (edgewiseSubdivisionRealizationMap K k y).val.support := by
+  have h := support_subset_support_linearExtension
+    (fun u => edgewiseSubdivisionRealizationMap K k (vertex _ u)) hu
+  rwa [← val_edgewiseSubdivisionRealizationMap_eq_linearExtension] at h
 
 open Set in
 /-- In the original coordinates, the image of a closed subdivided simplex is the convex hull

@@ -260,8 +260,11 @@ private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hp : ∀ᵐ x ∂volume.re
     refine lintegral_congr_ae ?_
     filter_upwards [hd, hp, ae_restrict_mem measurableSet_Ioc] with x hx hpx hxI
     have := integral_inv_nonneg hPm x (Ioc_subset_Icc_self hxI)
-    rw [hfc x (Ioc_subset_Icc_self hxI), hx, Real.eNorm_eq_ofReal_abs,
-      mul_mul_mul_comm, ← sq, abs_of_nonneg (by positivity), ENNReal.ofReal_mul (sq_nonneg _)]
+    have hprod : f x * deriv f x = c ^ 2 * ((∫ t in a..x, (p t)⁻¹) * (p x)⁻¹) := by
+      rw [hfc x (Ioc_subset_Icc_self hxI), hx]
+      ring
+    rw [hprod, Real.eNorm_eq_ofReal_abs, abs_of_nonneg (by positivity)]
+    exact ENNReal.ofReal_mul (sq_nonneg _)
   have hright : ∫⁻ x in Ioc a b, ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2 =
       ENNReal.ofReal (c ^ 2) * ∫⁻ x in Ioc a b, ENNReal.ofReal (p x)⁻¹ := by
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

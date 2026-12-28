@@ -7,22 +7,43 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
+import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Algebra.Ring.Defs
 
 /-!
 # Products of lists in monoids with zero
 
-The product of a weakly increasing list in a monoid with zero vanishes when an entry whose square
-is zero occurs at least twice (`List.Pairwise.prod_map_eq_zero_of_two_le_count`).
+In a monoid with zero, a nonzero product of a list has no two neighbouring factors with product
+zero (`List.isChain_mul_ne_zero_of_prod_ne_zero`). The product of a weakly increasing list
+vanishes when an entry whose square is zero occurs at least twice
+(`List.Pairwise.prod_map_eq_zero_of_two_le_count`).
 
 Give each pair `(a, b)` of consecutive entries of a list the value `1` if `r a b`, for a relation
 `r`, and `0` otherwise. The product of these values is `1` if the list is a chain for `r`, and `0`
 otherwise (`List.prod_zipWith_boole_tail`).
+
+If each mapped factor fixes a right factor `z` when its entry satisfies a predicate and kills
+it otherwise, the ordered product fixes `z` when all entries satisfy the predicate and kills
+it otherwise (`List.prod_map_mul_eq_ite`).
 -/
 
 public section
 
 namespace List
+
+/-- If the product of a list in a monoid with zero is nonzero, then so is the product of any two
+neighbouring factors. -/
+theorem isChain_mul_ne_zero_of_prod_ne_zero {M : Type*} [MonoidWithZero M] {l : List M}
+    (h : l.prod ≠ 0) : l.IsChain fun a b => a * b ≠ 0 := by
+  induction l with
+  | nil => exact .nil
+  | cons a l ih =>
+    cases l with
+    | nil => exact .singleton a
+    | cons b l =>
+      rw [prod_cons] at h
+      refine isChain_cons_cons.2 ⟨fun hab => h ?_, ih (right_ne_zero_of_mul h)⟩
+      rw [prod_cons, ← mul_assoc, hab, zero_mul]
 
 variable {β : Type*} [PartialOrder β] [DecidableEq β]
 
@@ -69,5 +90,18 @@ theorem prod_zipWith_boole_tail {α R : Type*} [MulZeroOneClass R] (r : α → �
       rw [List.tail_cons] at ih ⊢
       rw [List.zipWith_cons_cons, List.prod_cons, ih, ite_zero_mul_ite_zero, one_mul]
       exact if_congr List.isChain_cons_cons.symm rfl rfl
+
+/-- If each mapped factor either fixes or kills a right factor according to a predicate,
+the ordered product acts as the identity when every list entry satisfies the predicate
+and as zero otherwise. -/
+theorem prod_map_mul_eq_ite {ι M : Type*} [MonoidWithZero M] (rs : List ι)
+    (f : ι → M) (z : M) (P : ι → Prop) [DecidablePred P]
+    (hf : ∀ r ∈ rs, f r * z = if P r then z else 0) :
+    (rs.map f).prod * z = if ∀ r ∈ rs, P r then z else 0 := by
+  induction rs with
+  | nil => simp
+  | cons r rs ih =>
+    rw [map_cons, prod_cons, mul_assoc, ih fun s hs ↦ hf s (mem_cons_of_mem _ hs)]
+    by_cases h : ∀ s ∈ rs, P s <;> by_cases hr : P r <;> simp [h, hr, hf r mem_cons_self]
 
 end List

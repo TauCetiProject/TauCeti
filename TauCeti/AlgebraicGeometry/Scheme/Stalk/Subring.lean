@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 
 /-!
@@ -84,6 +85,16 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) [IsDomain (X.presheaf.stalk x)
       (a : X.functionField) := by
   rw [← coe_stalkSubringEquiv_apply x, RingEquiv.apply_symm_apply]
 
+/-- The embedding of the stalk at the generic point into the function field is the identity. -/
+@[simp↓] theorem coe_stalkSubringEquiv_genericPoint
+    [IsDomain (X.presheaf.stalk (genericPoint X))] (a : X.functionField) :
+    ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) = a := by
+  rw [coe_stalkSubringEquiv_apply, RingHom.algebraMap_toAlgebra,
+    TopCat.Presheaf.stalkSpecializes_refl]
+  -- Under the identification of the generic stalk with X.functionField, the identity
+  -- in CommRingCat acts by the identity ring homomorphism.
+  rfl
+
 end
 
 /-- Every regular function on a nonempty open `U` lies in `X.stalkSubring x` for each `x ∈ U`. -/
@@ -156,6 +167,14 @@ theorem span_stalkSubring_eq_top_of_coheight_eq_zero (X : Scheme.{u})
   have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
     fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
   rw [← Submodule.restrictScalars_span _ _ hsur, hs, Submodule.restrictScalars_top]
+
+/-- At a point of coheight zero, every full lattice is the entire ambient module. -/
+theorem fullLattice_eq_top_of_coheight_eq_zero (X : Scheme.{u}) [IrreducibleSpace X]
+    {V : Type*} [AddCommGroup V] [Module X.functionField V] {x : X} (hx : Order.coheight x = 0)
+    (M : Submodule (X.stalkSubring x) V) [M.IsFullLattice X.functionField] : M = ⊤ := by
+  rw [← Submodule.span_eq M]
+  exact X.span_stalkSubring_eq_top_of_coheight_eq_zero hx
+    (Submodule.IsFullLattice.span_eq_top (A := X.functionField) (M := M))
 
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 

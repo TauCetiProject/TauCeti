@@ -22,9 +22,10 @@ The result is also stated directly for smooth proper connected curves of relativ
 dimension one. It requires neither a rational point nor a perfect base field. The cover is the
 geometric input for computing quasi-coherent cohomology by the two-open Mayer–Vietoris sequence;
 the intersection is affine because a proper curve is separated.
-For an affine base change `C ×ₖ Spec R`, the projection to the curve is affine, so its
-inverse images of the two opens give an affine cover of the family
-(`CategoryTheory.IsPullback.exists_two_affine_opens_of_curve_baseChange`).
+For a base change `C ×ₖ T` with `T` affine, the projection to the curve is affine, so its inverse
+images of the two opens give an affine cover of the family, and their intersection is affine because
+the family is separated
+(`CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveOver`).
 
 The construction uses `Scheme.isoTwoChartModel` and the two affine charts of `twoChartModel`.
 
@@ -73,16 +74,20 @@ theorem exists_two_affine_opens_of_smooth (X : Scheme.{u}) [X.Over (Spec (.of k)
   have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   exact X.exists_two_affine_opens (k := k)
 
-/-- An affine base change of a smooth proper connected curve is covered by two affine opens. -/
-theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_of_curve_baseChange
-    {R : Type u} [CommRing R] [Algebra k R] {C X : Scheme.{u}}
-    [C.Over (Spec (.of k))] [X.Over (Spec (.of R))]
-    [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
-    [ConnectedSpace C] {g : X ⟶ C}
-    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R)) :
-    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
-  have : IsAffineHom g := MorphismProperty.of_isPullback hX.flip
-    (isAffineHom_of_isAffine (Spec.algebraMap k R))
-  exact g.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens_of_smooth (k := k))
+/-- Let `C` be a proper integral curve over `k` whose codimension-one local rings are discrete
+valuation rings, and let `X = C ×ₖ T` with `T` affine. Then `X` is covered by two affine opens with
+affine intersection. -/
+theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveOver
+    {C X T : Scheme.{u}} [C.Over (Spec (.of k))] [C.IsCurveOver k]
+    [∀ y : CodimensionOnePoint C, IsDiscreteValuationRing (C.presheaf.stalk (y : C))]
+    [IsAffine T] {p : X ⟶ C} {q : X ⟶ T} {g : T ⟶ Spec (.of k)}
+    (hX : IsPullback p q (C ↘ Spec (.of k)) g) :
+    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ IsAffineOpen (U ⊓ V) ∧ U ⊔ V = ⊤ := by
+  have : IsAffineHom p := MorphismProperty.of_isPullback hX.flip (isAffineHom_of_isAffine g)
+  have : IsSeparated q := MorphismProperty.of_isPullback hX inferInstance
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated q
+  obtain ⟨U, V, hU, hV, hUV⟩ :=
+    p.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens (k := k))
+  exact ⟨U, V, hU, hV, hU.inf hV, hUV⟩
 
 end AlgebraicGeometry.Scheme

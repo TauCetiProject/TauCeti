@@ -10,7 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Time orientations of a Lorentzian metric
@@ -69,10 +69,18 @@ smooth representative, whatever the regularity of the metric.
   and a future timelike vector pair negatively, and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal.add`: the sum of two future
   causal vectors is future causal.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelike.isFutureCausal_iff` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_iff_forall`: the future causal
+  vectors are the causal vectors pairing negatively with one, or with every, future timelike vector.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
+  future-directed timelike vectors form an open subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_contMDiff_mk_eq`: on a Hausdorff
   σ-compact manifold, every timelike vector field is equivalent to a `C^∞` one, so every time
   orientation has a `C^∞` representative.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.existsUnique_isFutureTimelike_iff_mem`: on a
+  paracompact Hausdorff manifold, a choice of a time cone at every point that locally contains the
+  values of continuous vector fields comes from exactly one time orientation.
 
 ## References
 
@@ -443,6 +451,27 @@ theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureTimelike v
   isFutureTimelike_iff.mpr ⟨(LinearMap.BilinForm.isTimelike_smul_iff hc.ne').mpr hv.isTimelike,
     hv.isFutureCausal.smul hc⟩
 
+/-- **The future-directed timelike vectors form an open subset of the tangent bundle**, for a
+metric of any class `C^k`, continuous metrics included. -/
+theorem isOpen_setOf_isFutureTimelike (τ : g.TimeOrientation) :
+    IsOpen {p : TangentBundle I M | τ.IsFutureTimelike p.snd} := by
+  induction τ using TimeOrientation.ind with | h T => ?_
+  -- Pairing the fibre component of a point of `TM` with a continuous field along the projection.
+  have hcont {Z : (p : TangentBundle I M) → TangentSpace I p.proj}
+      (hZ : Continuous fun p ↦ TotalSpace.mk' E (E := TangentSpace I) p.proj (Z p)) :
+      Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (Z p) := by
+    refine continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_
+    simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
+      continuous_id.continuousWithinAt hZ.continuousWithinAt
+  have hset : {p : TangentBundle I M | (mk T).IsFutureTimelike p.snd} =
+      {p | g p.proj p.snd p.snd < 0} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
+    ext p
+    simp [LinearMap.BilinForm.isTimelike_iff]
+  rw [hset]
+  exact (isOpen_lt (hcont continuous_id) continuous_const).inter
+    (isOpen_lt (hcont (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))))
+      continuous_const)
+
 end TimeOrientation
 
 /-! ### Smooth representatives -/
@@ -496,5 +525,103 @@ theorem TimeOrientation.exists_contMDiff_mk_eq (τ : g.TimeOrientation) :
   exact ⟨T', hT', mk_eq_mk_iff.mpr (TimelikeVectorField.equiv_iff.mp hT'T)⟩
 
 end Smooth
+
+/-! ### Time orientations as continuous choices of time cones -/
+
+/-- The set of points of an open set where a vector field continuous on this set is timelike is
+open. -/
+theorem isOpen_inter_setOf_isTimelike {U : Set M} (hU : IsOpen U) {S : (x : M) → TangentSpace I x}
+    (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U) :
+    IsOpen (U ∩ {x | (g x).toBilinForm.IsTimelike (S x)}) := by
+  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
+  refine ContinuousOn.isOpen_inter_preimage (f := fun x ↦ g x (S x) (S x)) (t := Iio 0)
+    (fun x hx ↦ ?_) hU isOpen_Iio
+  have hSx := hS.continuousAt (hU.mem_nhds hx)
+  simpa only [val_apply] using (g.val.continuousAt_apply hSx hSx).continuousWithinAt
+
+namespace TimeOrientation
+
+variable {g}
+
+/-- At every point some tangent vector is future-directed timelike. -/
+theorem exists_isFutureTimelike (τ : g.TimeOrientation) (x : M) :
+    ∃ v : TangentSpace I x, τ.IsFutureTimelike v := by
+  induction τ using TimeOrientation.ind with | h T => ?_
+  exact ⟨T x, isFutureTimelike_mk_apply T x⟩
+
+/-- A vector is future-directed causal exactly when it is causal and pairs negatively with a given
+future-directed timelike vector. -/
+theorem IsFutureTimelike.isFutureCausal_iff {τ : g.TimeOrientation} {x : M}
+    {v w : TangentSpace I x} (hw : τ.IsFutureTimelike w) :
+    τ.IsFutureCausal v ↔ (g x).toBilinForm.IsCausal v ∧ g x v w < 0 := by
+  refine ⟨fun hv ↦ ⟨hv.isCausal, hv.apply_neg hw⟩, fun ⟨hv, hvw⟩ ↦ ?_⟩
+  induction τ using TimeOrientation.ind with | h T => ?_
+  rw [isFutureTimelike_mk_iff] at hw
+  exact isFutureCausal_mk_iff.mpr
+    ⟨hv, (g.isLorentzian x).neg_of_neg_of_neg hv hw.1 (T.isTimelike x) hvw hw.2⟩
+
+/-- A vector is future-directed causal exactly when it is causal and pairs negatively with every
+future-directed timelike vector. -/
+theorem isFutureCausal_iff_forall {τ : g.TimeOrientation} {x : M} {v : TangentSpace I x} :
+    τ.IsFutureCausal v ↔
+      (g x).toBilinForm.IsCausal v ∧
+        ∀ w : TangentSpace I x, τ.IsFutureTimelike w → g x v w < 0 := by
+  obtain ⟨w, hw⟩ := τ.exists_isFutureTimelike x
+  exact ⟨fun hv ↦ ⟨hv.isCausal, fun _ hu ↦ hv.apply_neg hu⟩,
+    fun ⟨hv, h⟩ ↦ hw.isFutureCausal_iff.mpr ⟨hv, h w hw⟩⟩
+
+/-- The future-directed timelike vectors at a point form the time cone of any one of them. -/
+theorem setOf_isFutureTimelike_eq_timeCone {τ : g.TimeOrientation} {x : M} {v : TangentSpace I x}
+    (hv : τ.IsFutureTimelike v) :
+    {w : TangentSpace I x | τ.IsFutureTimelike w} = (g x).toBilinForm.timeCone v := by
+  induction τ using TimeOrientation.ind with | h T => ?_
+  rw [isFutureTimelike_mk_iff_mem_timeCone] at hv
+  rw [(g.isLorentzian x).timeCone_eq_timeCone_of_mem
+    (LinearMap.BilinForm.isTimelike_iff.mp (T.isTimelike x)).le hv]
+  exact Set.ext fun w ↦ isFutureTimelike_mk_iff_mem_timeCone
+
+/-- Two time orientations are equal if every future-directed timelike vector of the first is
+future-directed timelike for the second. -/
+theorem eq_of_forall_isFutureTimelike {τ τ' : g.TimeOrientation}
+    (h : ∀ (x : M) (v : TangentSpace I x), τ.IsFutureTimelike v → τ'.IsFutureTimelike v) :
+    τ = τ' := by
+  induction τ using TimeOrientation.ind with | h T => ?_
+  induction τ' using TimeOrientation.ind with | h T' => ?_
+  exact mk_eq_mk_iff.mpr fun x ↦
+    (isFutureTimelike_mk_iff.mp (h x (T x) (isFutureTimelike_mk_apply T x))).2
+
+/-- **A continuous choice of time cones is a time orientation.** Let `C x` be a time cone of `g` at
+every point `x` of a paracompact Hausdorff manifold, such that near every point there is a
+continuous vector field with values in the cones `C`. Then there is exactly one time orientation
+whose future-directed timelike vectors at `x` are the vectors of `C x`. The local fields are glued
+by a partition of unity, the time cones being convex. -/
+theorem existsUnique_isFutureTimelike_iff_mem [T2Space M] [ParacompactSpace M]
+    (C : (x : M) → Set (TangentSpace I x))
+    (hC : ∀ x, ∃ v, (g x).toBilinForm.IsTimelike v ∧ C x = (g x).toBilinForm.timeCone v)
+    (hloc : ∀ x₀ : M, ∃ U ∈ 𝓝 x₀, ∃ S : (x : M) → TangentSpace I x,
+      ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U ∧
+        ∀ y ∈ U, S y ∈ C y) :
+    ∃! τ : g.TimeOrientation, ∀ (x : M) (v : TangentSpace I x),
+      τ.IsFutureTimelike v ↔ v ∈ C x := by
+  have hconv (x : M) : Convex ℝ (C x) := by
+    obtain ⟨v, hv, hCv⟩ := hC x
+    rw [hCv]
+    exact (g.isLorentzian x).convex_timeCone hv.isCausal
+  obtain ⟨T, hT, hTC⟩ := exists_continuous_section_forall_mem_convex_of_local (F := E) C hconv hloc
+  have key (x : M) : (g x).toBilinForm.IsTimelike (T x) ∧
+      C x = (g x).toBilinForm.timeCone (T x) := by
+    obtain ⟨v, hv, hCv⟩ := hC x
+    have hTx : T x ∈ (g x).toBilinForm.timeCone v := hCv ▸ hTC x
+    exact ⟨(LinearMap.BilinForm.mem_timeCone.mp hTx).1, hCv.trans
+      ((g.isLorentzian x).timeCone_eq_timeCone_of_mem
+        (LinearMap.BilinForm.isTimelike_iff.mp hv).le hTx).symm⟩
+  refine ⟨mk ⟨T, hT, fun x ↦ (key x).1⟩, fun x v ↦ ?_, fun τ hτ ↦ ?_⟩
+  · rw [(key x).2]
+    exact isFutureTimelike_mk_iff_mem_timeCone
+  · refine eq_of_forall_isFutureTimelike fun x v hv ↦ ?_
+    rw [isFutureTimelike_mk_iff_mem_timeCone]
+    exact (key x).2 ▸ (hτ x v).mp hv
+
+end TimeOrientation
 
 end TauCeti.Manifold.LorentzianMetric

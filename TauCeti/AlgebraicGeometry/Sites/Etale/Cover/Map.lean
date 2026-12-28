@@ -27,7 +27,10 @@ sheaves identified through `smallEtalePullbackConstantSheafIso`. No fibre produc
 
 The map is natural in `F` (`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_naturality`) and
 commutes with the connecting homomorphisms of short exact sequences of sheaves on `X`
-(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_δ`). The identity square acts by the
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_δ`). Equal top morphisms give the same map
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_congr`), and equal bottom morphisms the same map
+up to the identification of their inverse images on coefficients
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_congr_base`). The identity square acts by the
 identification `(𝟙 X)⁻¹ F ≅ F` on coefficients
 (`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_id`), so `id^♯ = id` once `(𝟙 X)⁻¹` is
 identified with the identity functor. More generally, over the identity of `X` the map of an
@@ -127,6 +130,28 @@ theorem smallEtaleCoverMap_naturality {F₁ F₂ : Sheaf (smallEtaleTopology X) 
           ((g.smallEtalePullback AddCommGrpCat.{u}).map f)) n
         (smallEtaleCoverMap p p' g h w F₁ n x) :=
   Sheaf.H.coverMap_naturality _ _ _ _ _ _ _ _ f x
+
+/-- Equal top morphisms `h₁ = h₂` of two squares with the same other sides have the same map of
+covers. -/
+theorem smallEtaleCoverMap_congr {g : X' ⟶ X} {h₁ h₂ : Y' ⟶ Y} (hh : h₁ = h₂)
+    (w₁ : h₁ ≫ p = p' ≫ g) (w₂ : h₂ ≫ p = p' ≫ g)
+    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) (n : ℕ) :
+    smallEtaleCoverMap p p' g h₁ w₁ F n = smallEtaleCoverMap p p' g h₂ w₂ F n := by
+  subst hh
+  rfl
+
+/-- Replacing the bottom morphism `g₁` of a square by an equal morphism `g₂` changes the map of
+covers by the identification `g₁⁻¹ F ≅ g₂⁻¹ F` on coefficients. -/
+theorem smallEtaleCoverMap_congr_base {g₁ g₂ : X' ⟶ X} (h : Y' ⟶ Y) (hg : g₁ = g₂)
+    (w₁ : h ≫ p = p' ≫ g₁) (w₂ : h ≫ p = p' ≫ g₂)
+    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) {n : ℕ}
+    (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleCoverMap p p' g₂ h w₂ F n x =
+      Sheaf.H.map ((p'.smallEtalePullback AddCommGrpCat.{u}).map
+        ((smallEtalePullbackCongr hg AddCommGrpCat.{u}).hom.app F)) n
+        (smallEtaleCoverMap p p' g₁ h w₁ F n x) := by
+  subst hg
+  simp
 
 /-- `h^♯` commutes with the connecting homomorphisms of a short exact sequence of abelian sheaves
 on `X`, pulled back to `Y` and to `Y'`. -/

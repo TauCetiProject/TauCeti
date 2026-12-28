@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
+-- Proof-only: a nonempty fibre of a homomorphism is counted by the kernel.
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The class number of a function field with a finite constant field
@@ -29,6 +31,8 @@ This is Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Lemma 5.1.1
 Proposition 5.1.3, the zeta-free half of his Section V.1: no zeta function, no functional
 equation, and no exactness hypothesis on the constant field.
 
+The divisor classes of a given degree are either none or as many as the class number.
+
 ⚠ `TauCeti.Divisor.classNumber` is **not** Mathlib's `FunctionField.classNumber`
 (`Mathlib/NumberTheory/ClassNumber/FunctionField.lean`), which is
 `#ClassGroup (FunctionField.ringOfIntegers Fq F)`: the class number of the *finite chart* of one
@@ -49,12 +53,18 @@ proved here to the ideal class group of an arbitrary affine model.
 
 * `TauCeti.Divisor.finite_setOf_nonneg_degree_le`: over a finite constant field there are
   finitely many effective divisors of bounded degree (Lemma 5.1.1).
+* `TauCeti.Divisor.finite_completeLinearSystem` and
+  `TauCeti.Divisor.ncard_completeLinearSystem_le`: over a finite constant field with `q` elements
+  the complete linear system `|D|` is finite, with at most `q ^ ℓ(D)` elements.
 * `TauCeti.Divisor.exists_nonneg_linearlyEquivalent_add_nsmul`: the effective representative
   of fixed degree in a degree-zero class, from Riemann's theorem.
 * `TauCeti.Divisor.finite_ker_degreeClass`: **`Cl⁰(F)` is finite** (Proposition 5.1.3), with
   `TauCeti.Divisor.classNumber_pos` recording that the class number is then positive.
 * `TauCeti.Divisor.finite_preimage_degreeClass`: whenever `Cl⁰(F)` is finite, only finitely many
   divisor classes have degree in a given finite set of integers.
+* `TauCeti.Divisor.natCard_preimage_degreeClass_singleton`: if some divisor has degree `n`, there
+  are exactly `h_F` divisor classes of degree `n`;
+  `TauCeti.Divisor.preimage_degreeClass_singleton_eq_empty` covers the other case.
 
 ## References
 
@@ -103,6 +113,32 @@ theorem finite_setOf_nonneg_degree_le (hF : IsFunctionField k F) [Finite k] (n :
     · exact congrArg Subtype.val (congrFun h ⟨P, hP⟩)
     · rw [hzero _ D₁.property P hP, hzero _ D₂.property P hP]
   exact Set.toFinite E
+
+/-- Over a finite constant field the complete linear system `|D|` is finite. -/
+theorem finite_completeLinearSystem (hF : IsFunctionField k F) [Finite k] (D : Divisor k F) :
+    ((Place.orderSystem hF).completeLinearSystem D).Finite :=
+  (finite_setOf_nonneg_degree_le hF (degree D).toNat).subset fun _ hE ↦ by
+    obtain ⟨hE0, hlin⟩ := (Place.orderSystem hF).mem_completeLinearSystem.mp hE
+    exact ⟨hE0, (degree_eq_of_linearlyEquivalent hF hlin).symm.trans_le (Int.self_le_toNat _)⟩
+
+/-- Over a finite constant field with `q` elements the complete linear system `|D|` has at most
+`q ^ ℓ(D)` elements, since it consists of divisors `div z + D` with `z ∈ L(D)` nonzero. -/
+theorem ncard_completeLinearSystem_le (hF : IsFunctionField k F) [Finite k] (D : Divisor k F) :
+    ((Place.orderSystem hF).completeLinearSystem D).ncard ≤ Nat.card k ^ dim D := by
+  classical
+  have := finiteDimensional_riemannRochSpace hF D
+  have := Module.finite_of_finite k (M := riemannRochSpace D)
+  let g (z : riemannRochSpace D) : Divisor k F :=
+    if h : (z : F) = 0 then D else principal hF (Units.mk0 z h) + D
+  have hsub : (Place.orderSystem hF).completeLinearSystem D ⊆ Set.range g := fun E hE ↦ by
+    obtain ⟨hE0, y, hy⟩ :=
+      (Place.orderSystem hF).mem_completeLinearSystem_iff_exists_principalDivisor.mp hE
+    have hE' : principal hF y.toMul + D = E := by rw [hy, principalDivisor_eq, add_comm]
+    exact ⟨⟨y.toMul, (mem_riemannRochSpace_units_iff hF).mpr (hE' ▸ hE0)⟩, by simp [g, hE']⟩
+  rw [dim_def, ← Module.natCard_eq_pow_finrank]
+  refine (Set.ncard_le_ncard hsub (Set.finite_range g)).trans ?_
+  rw [← Nat.card_coe_set_eq]
+  exact Finite.card_range_le g
 
 /-! ### The effective representative of a degree-zero class -/
 
@@ -212,6 +248,21 @@ theorem classNumber_def (hF : IsFunctionField k F) :
 theorem classNumber_pos (hF : IsFunctionField k F) [Finite k] : 0 < classNumber hF :=
   have := finite_ker_degreeClass hF
   Nat.card_pos
+
+/-- **There are `h_F` divisor classes of each attained degree**: the divisor classes of degree
+`deg D` form a coset of `Cl⁰(F)`. -/
+theorem natCard_preimage_degreeClass_singleton (hF : IsFunctionField k F) {D : Divisor k F}
+    {n : ℤ} (hD : degree D = n) : Nat.card (⇑(degreeClass hF) ⁻¹' {n}) = classNumber hF := by
+  rw [classNumber_def]
+  -- The preimage of `{n}` is by definition the subtype of the classes with `degreeClass hF c = n`.
+  exact (degreeClass hF).card_fiber_eq_card_ker ((degreeClass_divisorClass hF D).trans hD)
+
+/-- There is no divisor class of a degree that no divisor has. -/
+theorem preimage_degreeClass_singleton_eq_empty (hF : IsFunctionField k F) {n : ℤ}
+    (h : ∀ D : Divisor k F, degree D ≠ n) : ⇑(degreeClass hF) ⁻¹' {n} = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun c hc ↦ ?_
+  obtain ⟨D, rfl⟩ := (Place.orderSystem hF).divisorClass_surjective c
+  exact h D (by simpa using hc)
 
 end Divisor
 

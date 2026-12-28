@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Differential operators on the Sobolev spaces of distributional sections
@@ -33,6 +35,11 @@ it is compatible with composition. The target order `t` is a separate parameter,
 `t + m ≤ s`, rather than `s - m`, so that composites need no casts between Sobolev spaces of
 propositionally equal orders.
 
+If `t + m < s`, the operator `D : H^s(V) → H^t(W)` factors through the inclusion
+`H^s(V) ⊆ H^(t + m)(V)`, so it is compact by Rellich's theorem. Hence two operators which differ by
+an operator of order at most `k` with `t + k < s` agree up to a compact operator as maps
+`H^s(V) → H^t(W)`.
+
 ## Main definitions
 
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM`: the bounded operator
@@ -46,6 +53,10 @@ propositionally equal orders.
   `t + m ≤ s`.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_comp`: the operator of a composite is
   the composite of the operators.
+* `TauCeti.SquareChartPartition.isCompactOperator_sobolevDifferentialOperatorCLM`: the operator is
+  compact if `t + m < s`.
+* `TauCeti.SquareChartPartition.isCompactOperator_sobolevDifferentialOperatorCLM_sub`: operators
+  which differ by an operator of lower order differ by a compact operator.
 
 ## References
 
@@ -196,6 +207,47 @@ theorem sobolevDifferentialOperatorCLM_comp
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
     ext1 u
     simp
+
+/-! ### Compactness -/
+
+/-- **Operators of lower order are compact.** A differential operator of order at most `m` is a
+compact operator `H^s(V) → H^t(W)` if `t + m < s`: it factors through the inclusion
+`H^s(V) ⊆ H^(t + m)(V)`, which is compact by Rellich's theorem. -/
+theorem isCompactOperator_sobolevDifferentialOperatorCLM
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m < s) :
+    IsCompactOperator (A.sobolevDifferentialOperatorCLM B hD h.le) := by
+  have hfac : A.sobolevDifferentialOperatorCLM B hD h.le =
+      A.sobolevDifferentialOperatorCLM B hD le_rfl ∘L A.inclusion h.le :=
+    ContinuousLinearMap.ext fun u ↦
+      (A.sobolevDifferentialOperatorCLM_inclusion B hD le_rfl h.le u).symm
+  rw [hfac]
+  exact (A.isCompactOperator_inclusion h).clm_comp (A.sobolevDifferentialOperatorCLM B hD le_rfl)
+
+/-- **Lower-order perturbations are compact.** If the differential operators `D` and `D'` differ by
+an operator of order at most `k` and `t + k < s`, then their actions `H^s(V) → H^t(W)` differ by a
+compact operator. The orders `m` and `n` of `D` and `D'` only enter through the existence of these
+actions. -/
+theorem isCompactOperator_sobolevDifferentialOperatorCLM_sub
+    {D' : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {n : ℕ}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ n)
+    (hsub : D' - D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ k)
+    (hm : t + m ≤ s) (hn : t + n ≤ s) (hk : t + k < s) :
+    IsCompactOperator
+      (A.sobolevDifferentialOperatorCLM B hD' hn - A.sobolevDifferentialOperatorCLM B hD hm) := by
+  -- Both sides agree on the dense subspace of smooth sections.
+  have h : A.sobolevDifferentialOperatorCLM B hD' hn - A.sobolevDifferentialOperatorCLM B hD hm =
+      A.sobolevDifferentialOperatorCLM B hsub hk.le :=
+    DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+      (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <| by
+      ext1 u
+      simp
+  rw [h]
+  exact A.isCompactOperator_sobolevDifferentialOperatorCLM B hsub hk
 
 end SquareChartPartition
 

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Eigenvalues of the semisimple part of a point
@@ -20,12 +22,17 @@ eigenspaces for the scalars in `k`, hence the same eigenvalues in `k`: the unipo
 with the semisimple part and acts locally unipotently. In particular the two points have the same
 eigenvalue group `TauCeti.HopfAlgebra.eigenvalueSubgroup`.
 
+On a finite-dimensional representation the two also have the same characteristic polynomial. So a
+point with values in an extension field `K` of characteristic zero is mixed exactly when its
+semisimple part is.
+
 ## Main results
 
 * `TauCeti.HopfAlgebra.maxGenEigenspace_basePointsRepresentation_semisimplePart`: the maximal
   generalized eigenspaces.
 * `TauCeti.HopfAlgebra.hasEigenvalue_basePointsRepresentation_semisimplePart_iff`: the eigenvalues.
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup_semisimplePart`: the eigenvalue group.
+* `TauCeti.HopfAlgebra.isMixedPoint_semisimplePart_iff`: mixedness.
 
 ## References
 
@@ -52,8 +59,8 @@ theorem maxGenEigenspace_basePointsRepresentation_semisimplePart :
     (Comodule.basePointsRepresentation (R := k) (H := H) M
       (Point.semisimplePart k H k g)).maxGenEigenspace μ =
       (Comodule.basePointsRepresentation (R := k) (H := H) M g).maxGenEigenspace μ := by
-  have hu : IsUnipotentPoint (Point.unipotentPart k H k g) := by
-    simpa using (Point.jordanDecomposition_spec k H k g).2.1
+  have hu : IsUnipotentPoint (Point.unipotentPart k H k g) :=
+    Point.isUnipotentPoint_unipotentPart k H k g
   have h := ((Point.commute_semisimplePart_unipotentPart k H k g).map
     (Comodule.basePointsRepresentation (R := k) (H := H) M)).maxGenEigenspace_mul
       (hu.maxGenEigenspace_basePointsRepresentation_one_eq_top M) μ
@@ -84,6 +91,22 @@ theorem eigenvalueSubgroup_semisimplePart :
     exact mem_eigenvalueSubgroup_of_hasEigenvalue ((h M z).mp hM)
   · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
     exact mem_eigenvalueSubgroup_of_hasEigenvalue ((h M z).mpr hM)
+
+/-- A point is mixed exactly when its semisimple part is: on every representation, the two have the
+same characteristic polynomial. -/
+@[simp]
+theorem isMixedPoint_semisimplePart_iff {k H K : Type u} [Field k] [CommRing H]
+    [_root_.HopfAlgebra k H] [Field K] [PerfectField K] [Algebra k K] [Algebra ℚ K] {q : ℝ}
+    {g : WithConv (H →ₐ[k] K)} :
+    IsMixedPoint q (Point.semisimplePart k H K g) ↔ IsMixedPoint q g := by
+  have h (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M] :
+      IsMixed q (Comodule.endOfPoint M (Point.semisimplePart k H K g).ofConv) ↔
+        IsMixed q (Comodule.endOfPoint M g.ofConv) := by
+    refine isMixed_iff_of_charpoly_eq ?_
+    rw [Point.endOfPoint_semisimplePart k H K g (FGComoduleCat.of (R := k) (C := H) M),
+      LinearMap.GeneralLinearGroup.charpoly_semisimplePart,
+      LinearMap.GeneralLinearGroup.val_ofLinearEquiv, Comodule.pointsAction_toLinearMap]
+  simp only [isMixedPoint_def, h]
 
 end HopfAlgebra
 

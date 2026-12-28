@@ -210,11 +210,6 @@ section ComplexMethod
 
 variable {θ : ℝ}
 
-private theorem inv_two_eq (hθ : θ ∈ Icc 0 1) :
-    (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
-  rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ.2]) hθ.1, sub_add_cancel,
-    ENNReal.ofReal_one, one_mul]
-
 variable (R : ∀ s : ℝ, (PiLp 2 fun _ : J ↦ H^{s}(E, H)) →L[ℂ] (L s).rangeClosure)
   (hR : ∀ {r s : ℝ} (h : r ≤ s) (w : PiLp 2 fun _ : J ↦ H^{s}(E, H)),
     (L s).rangeClosureMap (L r) (PiLp.piMap 2 fun _ ↦ BesselPotentialSpace.inclusion h) (hL h)
@@ -228,7 +223,8 @@ private def toRangeClosureComplexMethod (hθ : θ ∈ Icc 0 1) :
     (L ((1 - θ) * s₀ + θ * s₁)).rangeClosure →L[ℂ]
       (besselPotentialRangeClosure L hL s₀ s₁).ComplexMethodSpace θ :=
   ComplexMethodSpace.map θ (R s₀) (R s₁) (fstToSum_retraction_eq L hL R hR) ∘L
-    ComplexMethodSpace.ofPiLp (ι := J) hθ (inv_two_eq hθ) (fun h ↦ absurd h (by simp)) ∘L
+    ComplexMethodSpace.ofPiLp (ι := J) hθ (ofReal_one_sub_mul_add_ofReal_mul hθ _).symm
+      (fun h ↦ absurd h (by simp)) ∘L
       PiLp.piMap 2 (fun _ ↦ ((besselPotentialSpaceComplexMethodEquiv E H s₀ s₁
         hθ).symm.toContinuousLinearEquiv : H^{(1 - θ) * s₀ + θ * s₁}(E, H) →L[ℂ] _)) ∘L
         (L ((1 - θ) * s₀ + θ * s₁)).rangeClosure.subtypeL

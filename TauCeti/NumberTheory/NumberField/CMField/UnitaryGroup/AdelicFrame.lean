@@ -67,6 +67,7 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace E s`: the hermitian spaces with an adelic frame of signs `s`.
+* `TauCeti.FramedHermitianSpace.castSigns`: the same space read with signs `s'`, given `s = s'`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding`, `rationalPoints`, `finiteRationalPoints`:
   the embedding `γ ↦ x⁻¹ γ x` and the groups `Γ_V` and `Γ_{V,f}`, and
   `TauCeti.FramedHermitianSpace.infiniteRationalEmbedding`, `finiteRationalEmbedding`: the
@@ -132,6 +133,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
+* `TauCeti.FramedHermitianSpace.coe_finiteRationalEmbedding_standard`,
+  `TauCeti.FramedHermitianSpace.coe_infiniteRationalEmbedding_standard`: the rational embeddings of
+  `I_n` map the matrix entries.
 * `TauCeti.FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul`: if the finite frame is
   `B k` with `k ∈ GL_n(Ô)`, the lattice is the set of vectors with integral coordinates in `B`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
@@ -212,6 +216,26 @@ its image over the infinite adeles back to the invertible `diag(s)`. -/
 theorem isUnit_gram : IsUnit V.gram :=
   isUnit_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E)) s
     V.star_mul_gram_mul_fst
+
+/-- The space `V` with its signs rewritten along an equality `s = s'`: the same Gram matrix and
+frame. -/
+def castSigns {s' : ι → ℤˣ} (h : s = s') : FramedHermitianSpace E s' where
+  gram := V.gram
+  frame := V.frame
+  star_mul_gram_mul_fst := h ▸ V.star_mul_gram_mul_fst
+  star_mul_gram_mul_snd := V.star_mul_gram_mul_snd
+
+/-- Rewriting the signs keeps the Gram matrix. -/
+@[simp]
+theorem gram_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).gram = V.gram := (rfl)
+
+/-- Rewriting the signs keeps the frame. -/
+@[simp]
+theorem frame_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).frame = V.frame := (rfl)
+
+/-- Rewriting the signs along `rfl` gives back the space. -/
+@[simp]
+theorem castSigns_rfl : V.castSigns rfl = V := (rfl)
 
 /-- The matrix `J x_∞` is invertible. -/
 theorem isUnit_gram_map_mul_frame_fst :
@@ -904,6 +928,11 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
 theorem gram_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gram = V.gram :=
   (rfl)
 
+/-- Moving a space does not change its Gram pairing. -/
+@[simp]
+theorem gramForm_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gramForm = V.gramForm :=
+  LinearMap.ext₂ fun v w ↦ by rw [gramForm_apply, gramForm_apply, gram_smul]
+
 /-- The frame of the moved space `V · g` is `x g`. -/
 @[simp]
 theorem frame_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
@@ -1106,6 +1135,20 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- The finite rational embedding of the standard space maps the matrix entries into `𝔸_f`: its
+frame is `1`. -/
+theorem coe_finiteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).finiteRationalEmbedding γ : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ := by
+  rw [coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+
+/-- The archimedean rational embedding of the standard space maps the matrix entries into `E_∞`:
+its frame is `1`. -/
+theorem coe_infiniteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).infiniteRationalEmbedding γ : GL ι (InfiniteAdeleRing E)) =
+      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) γ := by
+  rw [coe_infiniteRationalEmbedding, frame_standard, Prod.fst_one, inv_one, one_mul, mul_one]
 
 /-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
 `E`. -/

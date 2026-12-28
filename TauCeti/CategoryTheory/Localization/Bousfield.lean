@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.Monad.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
+public import Mathlib.CategoryTheory.Shift.CommShift
 
 import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
@@ -25,7 +27,8 @@ They are also the reflections onto full subcategories, seen as endofunctors. The
 says that every morphism from `X` to an object in the essential image of `L` factors uniquely
 through `X ⟶ L X`, that is, `X ⟶ L X` is local for the essential image in the sense of Mathlib's
 `CategoryTheory.ObjectProperty.isLocal`. So the essential image is a reflective subcategory, and it
-determines `L` with `η` up to unique isomorphism.
+determines `L` with `η` up to unique isomorphism. If both natural transformations commute with
+shifts, so does this isomorphism (`commShift_hom_of_comp_eq`).
 
 If `C` has zero morphisms, the kernel of `L` is the left orthogonal of its essential image.
 
@@ -54,10 +57,17 @@ they are local for.
   localization functor is determined up to isomorphism by its essential image.
 * `CategoryTheory.Functor.IsBousfieldLocalization.leftOrthogonal_essImage`: the kernel is the left
   orthogonal of the essential image.
-* `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
+* `CategoryTheory.Adjunction.isLocalization_isLocal_of_ι`,
+  `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal` and
+  `CategoryTheory.ObjectProperty.isLocalization_reflector_isLocal`: the reflector is a
   localization.
-* `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
+* `CategoryTheory.ObjectProperty.isLocal_iff_isIso_leftAdjoint_map` and
+  `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
   reflection are the local ones.
+* `CategoryTheory.ObjectProperty.isoOfIsLocal`: two local morphisms with the same source, to objects
+  satisfying the property, have isomorphic targets.
+* `CategoryTheory.ObjectProperty.isLocal_biproduct_π`: the projection of a biproduct to one summand
+  is local if the other summands are left orthogonal.
 * `CategoryTheory.Adjunction.isLocal_map`: left adjoints preserve local morphisms.
 
 ## References
@@ -87,22 +97,38 @@ variable {C : Type*} [Category* C]
 namespace ObjectProperty
 
 /-- For a left adjoint `L` of the inclusion of `P`, a map induces bijections into the objects
+satisfying `P` exactly when `L` sends it to an isomorphism. -/
+theorem isLocal_iff_isIso_leftAdjoint_map {P : ObjectProperty C}
+    {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) {X Y : C} (f : X ⟶ Y) :
+    P.isLocal f ↔ IsIso (L.map f) := by
+  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using isLocal_iff_isIso_map adj f
+
+/-- For a left adjoint `L` of the inclusion of `P`, a map induces bijections into the objects
 satisfying `P` exactly when the reflection `L ⋙ P.ι` sends it to an isomorphism. -/
 theorem isLocal_iff_isIso_comp_ι_map {P : ObjectProperty C}
     {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) {X Y : C} (f : X ⟶ Y) :
-    P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) := by
+    P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) :=
+  (isLocal_iff_isIso_leftAdjoint_map adj f).trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
+
+/-- A left adjoint of the inclusion of `P` is a localization at the maps inducing bijections into
+the objects satisfying `P`. -/
+theorem _root_.CategoryTheory.Adjunction.isLocalization_isLocal_of_ι {P : ObjectProperty C}
+    {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) : L.IsLocalization P.isLocal := by
   have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
-  have h := isLocal_iff_isIso_map adj f
-  simp only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] at h
-  exact h.trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using isLocalization_isLocal adj
 
 /-- The reflector to `P.FullSubcategory` is a localization at the maps inducing bijections into
 the objects satisfying `P`. -/
 instance isLocalization_leftAdjoint_isLocal (P : ObjectProperty C) [P.ι.IsRightAdjoint] :
-    P.ι.leftAdjoint.IsLocalization P.isLocal := by
-  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
-  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using
-    isLocalization_isLocal (Adjunction.ofIsRightAdjoint P.ι)
+    P.ι.leftAdjoint.IsLocalization P.isLocal :=
+  (Adjunction.ofIsRightAdjoint P.ι).isLocalization_isLocal_of_ι
+
+/-- The chosen reflector to a reflective full subcategory `P.FullSubcategory` is a localization at
+the maps inducing bijections into the objects satisfying `P`. -/
+instance isLocalization_reflector_isLocal (P : ObjectProperty C) [Reflective P.ι] :
+    (reflector P.ι).IsLocalization P.isLocal :=
+  (reflectorAdjunction P.ι).isLocalization_isLocal_of_ι
 
 section NatTrans
 
@@ -124,6 +150,22 @@ theorem existsUnique_natTrans_of_isLocal (α : F ⟶ G) : ∃! φ : L ⟶ G, η 
   · ext X
     exact (hη X _ (hG X)).1 ((congr_app hψ X).trans (hφ X).symm)
 
+/-- Let `η : F ⟶ L` be a natural transformation whose components are `P`-local, and `φ : L ⟶ G` a
+natural transformation to a functor with values in `P`. If `η` and `η ≫ φ` commute with shifts, then
+so does `φ`. -/
+theorem commShift_of_isLocal {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
+    [F.CommShift A] [L.CommShift A] [G.CommShift A] [NatTrans.CommShift η A] (φ : L ⟶ G)
+    [NatTrans.CommShift (η ≫ φ) A] : NatTrans.CommShift φ A := by
+  refine ⟨fun a ↦ ?_⟩
+  ext X
+  -- The common target `(G X)⟦a⟧` is isomorphic to `G (X⟦a⟧)`, so `η` is local for it.
+  have hX : P.isoClosure ((G.obj X)⟦a⟧) := ⟨_, hG (X⟦a⟧), ⟨((G.commShiftIso a).app X).symm⟩⟩
+  refine ((P.isoClosure_isLocal.symm ▸ hη (X⟦a⟧) : P.isoClosure.isLocal _) _ hX).1 ?_
+  have h := NatTrans.shift_app_comm (η ≫ φ) a X
+  simp only [NatTrans.comp_app, Functor.map_comp, Category.assoc] at h
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app]
+  rw [← h, NatTrans.shift_app_comm_assoc]
+
 /-- Two natural transformations `η : F ⟶ L` and `η' : F ⟶ G` whose components are `P`-local, to
 functors with values in `P`, are isomorphic by a unique isomorphism `L ≅ G` under `F`. -/
 theorem existsUnique_natIso_of_isLocal (hL : ∀ X, P (L.obj X)) {η' : F ⟶ G}
@@ -137,6 +179,87 @@ theorem existsUnique_natIso_of_isLocal (hL : ∀ X, P (L.obj X)) {η' : F ⟶ G}
       (by rw [reassoc_of% hψ, hφ]) (Category.comp_id η')
 
 end NatTrans
+
+section Iso
+
+variable {P : ObjectProperty C} {X Y Y' : C} {f : X ⟶ Y} {f' : X ⟶ Y'} (hf : P.isLocal f)
+  (hf' : P.isLocal f') (hY : P Y) (hY' : P Y')
+
+/-- Composing a `P`-local morphism `f` with the factorization of `g` through `f` gives `g`. -/
+@[reassoc (attr := simp)]
+theorem isLocal.comp_homEquiv_symm_apply (g : X ⟶ Y') : f ≫ (hf.homEquiv Y' hY').symm g = g :=
+  (hf.homEquiv Y' hY').apply_symm_apply g
+
+/-- **Uniqueness of the target of a local morphism.** Two `P`-local morphisms `f : X ⟶ Y` and
+`f' : X ⟶ Y'` to objects satisfying `P` have isomorphic targets. The isomorphism is compatible with
+`f` and `f'` (`CategoryTheory.ObjectProperty.comp_isoOfIsLocal_hom`), and it is the only one, since
+`f` is `P`-local. -/
+noncomputable def isoOfIsLocal : Y ≅ Y' where
+  hom := (hf.homEquiv Y' hY').symm f'
+  inv := (hf'.homEquiv Y hY).symm f
+  hom_inv_id := (hf.homEquiv Y hY).injective (by simp)
+  inv_hom_id := (hf'.homEquiv Y' hY').injective (by simp)
+
+/-- The isomorphism between the targets of two local morphisms sends the first to the second. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_hom : f ≫ (isoOfIsLocal hf hf' hY hY').hom = f' := by
+  simp [isoOfIsLocal]
+
+/-- The inverse of the isomorphism between the targets of two local morphisms sends the second to
+the first. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_inv : f' ≫ (isoOfIsLocal hf hf' hY hY').inv = f := by
+  simp [isoOfIsLocal]
+
+/-- The isomorphism from the target of a local morphism to itself is the identity. -/
+@[simp]
+theorem isoOfIsLocal_self : isoOfIsLocal hf hf hY hY = Iso.refl Y :=
+  Iso.ext ((hf Y hY).1 (by simp))
+
+/-- The inverse of the isomorphism between the targets of two local morphisms is the isomorphism for
+the two morphisms in the other order. -/
+@[simp]
+theorem isoOfIsLocal_symm : (isoOfIsLocal hf hf' hY hY').symm = isoOfIsLocal hf' hf hY' hY :=
+  Iso.ext ((hf' Y hY).1 (by simp))
+
+/-- The isomorphisms between the targets of three local morphisms compose. -/
+@[reassoc (attr := simp)]
+theorem isoOfIsLocal_hom_comp_hom {Y'' : C} {f'' : X ⟶ Y''} (hf'' : P.isLocal f'') (hY'' : P Y'') :
+    (isoOfIsLocal hf hf' hY hY').hom ≫ (isoOfIsLocal hf' hf'' hY' hY'').hom =
+      (isoOfIsLocal hf hf'' hY hY'').hom :=
+  (hf Y'' hY'').1 (by simp)
+
+/-- The isomorphisms between the targets of three local morphisms compose. -/
+@[simp]
+theorem isoOfIsLocal_trans {Y'' : C} {f'' : X ⟶ Y''} (hf'' : P.isLocal f'') (hY'' : P Y'') :
+    isoOfIsLocal hf hf' hY hY' ≪≫ isoOfIsLocal hf' hf'' hY' hY'' =
+      isoOfIsLocal hf hf'' hY hY'' :=
+  Iso.ext (by simp)
+
+/-- The isomorphism between the targets of two local morphisms is natural: morphisms `v : Y ⟶ Z` and
+`v' : Y' ⟶ Z'` over the same morphism `u` of the sources commute with the isomorphisms. -/
+@[reassoc]
+theorem isoOfIsLocal_hom_naturality {W Z Z' : C} {g : W ⟶ Z} {g' : W ⟶ Z'} (hg : P.isLocal g)
+    (hg' : P.isLocal g') (hZ : P Z) (hZ' : P Z') {u : X ⟶ W} {v : Y ⟶ Z} {v' : Y' ⟶ Z'}
+    (h : f ≫ v = u ≫ g) (h' : f' ≫ v' = u ≫ g') :
+    v ≫ (isoOfIsLocal hg hg' hZ hZ').hom = (isoOfIsLocal hf hf' hY hY').hom ≫ v' :=
+  (hf Z' hZ').1 (by simp [reassoc_of% h, h'])
+
+end Iso
+
+/-- The projection of a biproduct to the summand `X j` is `P`-local if the other summands have no
+nonzero morphisms to objects satisfying `P`. -/
+theorem isLocal_biproduct_π [HasZeroMorphisms C] {P : ObjectProperty C} {ι : Type*} {X : ι → C}
+    [HasBiproduct X] {j : ι} (hX : ∀ i ≠ j, P.leftOrthogonal (X i)) :
+    P.isLocal (biproduct.π X j) := by
+  classical
+  refine fun N hN ↦ ⟨fun f g hfg ↦ (cancel_epi (biproduct.π X j)).1 hfg, fun f ↦
+    ⟨biproduct.ι X j ≫ f, biproduct.hom_ext' _ _ fun i ↦ ?_⟩⟩
+  by_cases hij : i = j
+  · subst hij
+    simp
+  · dsimp only
+    rw [biproduct.ι_π_ne_assoc _ hij, zero_comp, hX i hij (biproduct.ι X i ≫ f) hN]
 
 end ObjectProperty
 
@@ -220,6 +343,15 @@ theorem existsUnique_iso_of_essImage_eq {L' : C ⥤ C} {η' : 𝟭 C ⟶ L'}
     ∃! e : L ≅ L', η ≫ e.hom = η' :=
   ObjectProperty.existsUnique_natIso_of_isLocal h.isLocal_app
     (fun X ↦ hL ▸ L'.obj_mem_essImage X) L.obj_mem_essImage (fun X ↦ hL ▸ h'.isLocal_app X)
+
+/-- Let `L` with unit `η` be a Bousfield localization functor and `L'` an endofunctor with a
+natural transformation `η' : 𝟭 C ⟶ L'`. If both transformations commute with shifts, then so
+does the forward map of any isomorphism `e : L ≅ L'` satisfying `η ≫ e.hom = η'`. -/
+theorem commShift_hom_of_comp_eq {A : Type*} [AddMonoid A] [HasShift C A] [L.CommShift A]
+    {L' : C ⥤ C} [L'.CommShift A] {η' : 𝟭 C ⟶ L'} [NatTrans.CommShift η A]
+    [NatTrans.CommShift η' A] (e : L ≅ L') (he : η ≫ e.hom = η') : NatTrans.CommShift e.hom A := by
+  subst he
+  exact ObjectProperty.commShift_of_isLocal h.isLocal_app (fun X ↦ ⟨X, ⟨e.app X⟩⟩) e.hom
 
 section Zero
 
