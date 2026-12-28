@@ -47,14 +47,14 @@ In the namespace `TauCeti.PreLambdaStructure`, for a special λ-ring:
 * `IsSpecial.isLambdaIdeal_gammaFiltration`: `Fⁿ` is a λ-ideal.
 * `IsSpecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration`:
   `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
-* `IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration`:
+* `IsSpecial.gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_mul_mem_gammaFiltration`:
   `γᵏ x ≡ (-1)ᵏ⁺¹ (k - 1)! S(n, k) x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
-* `IsSpecial.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration`:
+* `IsSpecial.gamma_lambda_self_sub_neg_one_pow_mul_factorial_mul_mem_gammaFiltration`:
   `γⁿ x ≡ (-1)ⁿ⁺¹ (n - 1)! x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
 
 For the kernel of an augmentation, the last congruences for `λᵏ` and `γⁿ` are
 `TauCeti.PreLambdaHom.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration` and
-`TauCeti.PreLambdaHom.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration`.
+`TauCeti.PreLambdaHom.gamma_lambda_self_sub_neg_one_pow_mul_factorial_mul_mem_gammaFiltration`.
 
 ## References
 
@@ -217,7 +217,9 @@ theorem IsSpecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration (hΛ : 
 `I` an ideal such that `ψʲ r ≡ r` modulo `F¹` for every `r` and `j ≥ 1`, for instance the kernel of
 an augmentation onto a binomial λ-ring. Then `γᵏ x ≡ (-1)ᵏ⁺¹ (k - 1)! S(n, k) x` modulo `Fⁿ⁺¹` for
 `x ∈ Fⁿ` and `k, n ≥ 1`, where `S(n, k)` is the Stirling number of the second kind. -/
-theorem IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
+theorem
+    IsSpecial.gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_mul_mem_gammaFiltration
+    (hΛ : Λ.IsSpecial)
     (hI : ∀ j ≠ 0, ∀ r, Λ.adams j r - r ∈ Λ.gammaFiltration I 1) (hk : k ≠ 0) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration I n) :
     Λ.gamma.lambda k x - (-1) ^ (k + 1) * ((k - 1).factorial * n.stirlingSecond k) * x ∈
@@ -239,14 +241,16 @@ theorem IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration (hΛ :
   ring
 
 /-- **The operation `γⁿ` on the `n`th γ-graded quotient**, under the hypotheses of
-`TauCeti.PreLambdaStructure.IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration`:
+`IsSpecial.gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_mul_mem_gammaFiltration`:
 `γⁿ x ≡ (-1)ⁿ⁺¹ (n - 1)! x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ` and `n ≥ 1`. -/
-theorem IsSpecial.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
+theorem IsSpecial.gamma_lambda_self_sub_neg_one_pow_mul_factorial_mul_mem_gammaFiltration
+    (hΛ : Λ.IsSpecial)
     (hI : ∀ j ≠ 0, ∀ r, Λ.adams j r - r ∈ Λ.gammaFiltration I 1) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration I n) :
     Λ.gamma.lambda n x - (-1) ^ (n + 1) * (n - 1).factorial * x ∈ Λ.gammaFiltration I (n + 1) := by
   simpa [Nat.stirlingSecond_self] using
-    hΛ.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration hI hn hn hx
+    hΛ.gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_mul_mem_gammaFiltration
+      hI hn hn hx
 
 end PreLambdaStructure
 
@@ -271,12 +275,12 @@ theorem lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration (ε : PreLambdaHo
 morphism from a special λ-ring, and suppose that `ψʲ` is the identity of `H` for `j ≥ 1`, as it is
 for the binomial structure. Then `γⁿ` acts on the `n`th graded quotient of the γ-filtration of
 `ker ε`, for `n ≥ 1`, as multiplication by `(-1)ⁿ⁺¹ (n - 1)!`. -/
-theorem gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration (ε : PreLambdaHom Λ Λ')
-    (hΛ : Λ.IsSpecial) (hψ : ∀ j ≠ 0, ∀ h, Λ'.adams j h = h) (hn : n ≠ 0)
+theorem gamma_lambda_self_sub_neg_one_pow_mul_factorial_mul_mem_gammaFiltration
+    (ε : PreLambdaHom Λ Λ') (hΛ : Λ.IsSpecial) (hψ : ∀ j ≠ 0, ∀ h, Λ'.adams j h = h) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) n) :
     Λ.gamma.lambda n x - (-1) ^ (n + 1) * (n - 1).factorial * x ∈
       Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) (n + 1) :=
-  hΛ.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration
+  hΛ.gamma_lambda_self_sub_neg_one_pow_mul_factorial_mul_mem_gammaFiltration
     (fun j hj => ε.adams_sub_mem_gammaFiltration_one (hψ j hj)) hn hx
 
 end PreLambdaHom
