@@ -54,6 +54,8 @@ each dart, which is acyclic by the height criterion for simple graphs.
 * `SimpleGraph.toSerreGraphAut`: graph automorphisms of `G` as automorphisms of its Serre graph.
 * `TauCeti.SerreGraph.isAcyclic_of_forall_src_eq_le_eq`: the height criterion for acyclicity of a
   Serre graph.
+* `TauCeti.SerreGraph.isTree_iff_isTree_fromEdgeSet`: a Serre graph is a tree exactly when it has no
+  loop and no parallel darts and the simple graph on its pairs of ends is a tree.
 
 ## References
 
@@ -351,5 +353,37 @@ theorem isAcyclic_of_forall_src_eq_le_eq (Γ : SerreGraph) {α : Type*} [LinearO
   · obtain ⟨e, rfl, rfl⟩ := hadj.mp hab
     obtain ⟨e', he', rfl⟩ := hadj.mp hac
     exact congrArg Γ.tgt (h e e' he'.symm hb (by rwa [he']))
+
+/-- **Trees among Serre graphs and among simple graphs.** A Serre graph is a tree exactly when it
+has no loop, a dart is determined by its two ends, and the simple graph on the pairs of ends of its
+darts is a tree. -/
+theorem isTree_iff_isTree_fromEdgeSet (Γ : SerreGraph) :
+    Γ.IsTree ↔ (∀ e, Γ.src e ≠ Γ.tgt e) ∧
+      (∀ e f, Γ.src e = Γ.src f → Γ.tgt e = Γ.tgt f → e = f) ∧
+      (SimpleGraph.fromEdgeSet (Set.range fun e => s(Γ.src e, Γ.tgt e))).IsTree := by
+  -- Without loops and parallel darts, the graph is the Serre graph of that simple graph.
+  have key (h₁ : ∀ e, Γ.src e ≠ Γ.tgt e)
+      (h₂ : ∀ e f, Γ.src e = Γ.src f → Γ.tgt e = Γ.tgt f → e = f) :
+      Γ.IsTree ↔ (SimpleGraph.fromEdgeSet (Set.range fun e => s(Γ.src e, Γ.tgt e))).IsTree := by
+    let G := SimpleGraph.fromEdgeSet (Set.range fun e => s(Γ.src e, Γ.tgt e))
+    let f (e : Γ.E) : G.Dart :=
+      ⟨(Γ.src e, Γ.tgt e), (SimpleGraph.fromEdgeSet_adj _).2 ⟨⟨e, rfl⟩, h₁ e⟩⟩
+    have hf : Function.Bijective f := by
+      refine ⟨fun e e' h => h₂ e e' (congrArg (·.fst) h) (congrArg (·.snd) h), fun d => ?_⟩
+      obtain ⟨e, he⟩ := ((SimpleGraph.fromEdgeSet_adj _).1 d.adj).1
+      rcases Sym2.eq_iff.1 he with ⟨h, h'⟩ | ⟨h, h'⟩
+      · exact ⟨e, SimpleGraph.Dart.ext _ _ (Prod.ext h h')⟩
+      · exact ⟨Γ.rev e, SimpleGraph.Dart.ext _ _
+          (Prod.ext (by simpa [f] using h') (by simpa [f] using h))⟩
+    let φ : Γ.Iso G.toSerreGraph :=
+      { equivV := Equiv.refl _
+        equivE := Equiv.ofBijective f hf
+        map_src := fun _ => rfl
+        map_rev := fun e => SimpleGraph.Dart.ext _ _ (Prod.ext (by simp [f]) (by simp [f])) }
+    exact φ.isTree_iff.trans G.isTree_toSerreGraph_iff
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂, h⟩ => (key h₁ h₂).2 h⟩
+  have h₁ := h.isAcyclic.src_ne_tgt
+  have h₂ := fun e f => h.isAcyclic.eq_of_src_eq_of_tgt_eq (e := e) (f := f)
+  exact ⟨h₁, h₂, (key h₁ h₂).1 h⟩
 
 end TauCeti.SerreGraph
