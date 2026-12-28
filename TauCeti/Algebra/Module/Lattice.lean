@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
@@ -121,6 +122,8 @@ of `L`.
   extension and the base change of such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
+* `Submodule.IsFullLattice.exists_common_free_lattice`: a free full lattice and a spanning
+  submodule contain a common free full lattice.
 * `Submodule.exists_pow_smul_mem_of_span_eq_top`: if every scalar is moved into the coefficient
   ring by a power of `u`, then every vector is moved into a given spanning submodule by a power of
   `u`.
@@ -1215,6 +1218,34 @@ theorem exists_ne_zero_forall_smul_mem (S : Submodule R V')
   obtain ⟨r, hr, h⟩ := hM.exists_smul_mem_of_le_span (F := K) (nonZeroDivisors R) (M := S)
     (by rw [hS]; exact fun _ _ ↦ Submodule.mem_top)
   exact ⟨r, nonZeroDivisors.ne_zero hr, h⟩
+
+variable (K) in
+omit [IsDomain R] in
+/-- A free full lattice and a spanning submodule contain a common free full lattice.
+If the original lattice is already contained in the submodule, we can keep it unchanged. -/
+theorem _root_.Submodule.IsFullLattice.exists_common_free_lattice (M N : Submodule R V')
+    [M.IsFullLattice K] [Module.Free R M] (hN : Submodule.span K (N : Set V') = ⊤) :
+    ∃ L : Submodule R V', Module.Free R L ∧ L.IsFullLattice K ∧ L ≤ M ∧ L ≤ N ∧
+      (M ≤ N → L = M) := by
+  by_cases h : M ≤ N
+  · exact ⟨M, inferInstance, inferInstance, le_rfl, h, fun _ ↦ rfl⟩
+  obtain ⟨r, hr, hrN⟩ := exists_ne_zero_forall_smul_mem K N hN (IsLattice.fg K M)
+  let a := Units.mk0 (algebraMap R K r) ((map_ne_zero_iff _
+    (IsFractionRing.injective R K)).mpr hr)
+  let e := LinearEquiv.smulOfUnit (M := V') a
+  have hle {P : Submodule R V'} (hP : ∀ w ∈ M, r • w ∈ P) :
+      M.map (e.restrictScalars R).toLinearMap ≤ P := by
+    rw [Submodule.map_le_iff_le_comap]
+    intro w hw
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+    unfold e
+    rw [LinearEquiv.smulOfUnit_apply, Units.val_mk0, IsScalarTower.algebraMap_smul]
+    exact hP w hw
+  refine ⟨M.map (e.restrictScalars R).toLinearMap, ?_, ?_,
+    hle (fun _ hw ↦ M.smul_mem r hw), hle hrN, fun h' ↦ (h h').elim⟩
+  · exact Module.Free.of_equiv (M.equivMapOfInjective _ (e.restrictScalars R).injective)
+  · rw [LinearEquiv.restrictScalars_toLinearMap]
+    exact IsFullLattice.map M e
 
 variable (K) in
 /-- **Commensurability over a discrete valuation ring.** A power of the maximal ideal multiplies a
