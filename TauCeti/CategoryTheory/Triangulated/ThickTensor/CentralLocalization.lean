@@ -179,7 +179,7 @@ theorem morphisms_closure_le_trW_iff (hS : ∀ x ∈ S, SetLike.IsHomogeneousEle
       obtain ⟨n, hn⟩ := hS x hx
       obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hn
       exact ⟨n, g, morphisms_le_iff.1 h n g hx, rfl⟩
-    | one => exact ⟨0, φ.discreteε, J.trW_of_isIso _, rfl⟩
+    | one => exact ⟨0, φ.discreteε, J.trW_of_isIso _, (one_def φ).symm⟩
     | mul x y _ _ hx hy =>
       obtain ⟨n, g, hg, rfl⟩ := hx
       obtain ⟨k, g', hg', rfl⟩ := hy

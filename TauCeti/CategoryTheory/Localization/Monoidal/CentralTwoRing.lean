@@ -55,9 +55,9 @@ theorem of_isMonoidal [R.IsMonoidal] (W : MorphismProperty C) [W.IsMonoidal] [W.
   prop_target _ h := h.2.1
   of_isIso f _ hX hY := ⟨hX, hY, W.of_isIso f⟩
   comp_mem f g hf hg := ⟨hf.1, hg.2.1, W.comp_mem f g hf.2.2 hg.2.2⟩
-  whiskerLeft f hX hf :=
+  whiskerLeft_mem f hX hf :=
     ⟨R.prop_tensor hX hf.1, R.prop_tensor hX hf.2.1, W.whiskerLeft_mem _ f hf.2.2⟩
-  whiskerRight f hf hZ :=
+  whiskerRight_mem f hf hZ :=
     ⟨R.prop_tensor hf.1 hZ, R.prop_tensor hf.2.1 hZ, W.whiskerRight_mem f hf.2.2 _⟩
 
 variable [R.IsCentralTwoRing]
@@ -72,7 +72,7 @@ theorem isTwistMultiplicative (hS : S.IsHomogeneousMultiplicativeSystem R) :
     refine ⟨_, Iso.refl _, hS.comp_mem _ _ (hS.of_isIso _ R.prop_unit
       (R.prop_tensor R.prop_unit R.prop_unit)) ?_⟩
     rw [Iso.refl_hom, Category.comp_id, tensorHom_def]
-    exact hS.comp_mem _ _ (hS.whiskerRight s hs R.prop_unit) (hS.whiskerLeft t hU ht)
+    exact hS.comp_mem _ _ (hS.whiskerRight_mem s hs R.prop_unit) (hS.whiskerLeft_mem t hU ht)
   le_twists X Y s hs := by
     have hX := hS.prop_source s hs
     have := ObjectProperty.IsCentralTwoRing.isInvertible hX
@@ -85,7 +85,7 @@ theorem isTwistMultiplicative (hS : S.IsHomogeneousMultiplicativeSystem R) :
     refine MorphismProperty.twists_iff.2 ⟨X' ⊗ Y, i.hom ≫ X' ◁ s,
       (α_ X X' Y).symm ≪≫ whiskerRightIso e Y ≪≫ λ_ Y,
       hS.comp_mem _ _ (hS.of_isIso _ R.prop_unit (R.prop_tensor hX' hX))
-        (hS.whiskerLeft s hX' hs), ?_⟩
+        (hS.whiskerLeft_mem s hX' hs), ?_⟩
     have h₁ : X ◁ X' ◁ s ≫ (α_ X X' Y).inv = (α_ X X' X).inv ≫ (X ⊗ X') ◁ s := by simp
     simp only [Iso.trans_hom, Iso.symm_hom, whiskerRightIso_hom, whiskerLeft_comp, hi,
       Category.assoc, Iso.inv_hom_id_assoc]
@@ -101,21 +101,22 @@ theorem twists_iff_of_prop (hS : S.IsHomogeneousMultiplicativeSystem R) {X Y : C
   rintro ⟨U, s, e, hs, rfl⟩
   have hXU : R (X ⊗ U) := R.prop_tensor hX (hS.prop_target s hs)
   exact hS.comp_mem _ _ (hS.of_isIso _ hX (R.prop_tensor hX R.prop_unit))
-    (hS.comp_mem _ _ (hS.whiskerLeft s hX hs) (hS.of_isIso _ hXU hY))
+    (hS.comp_mem _ _ (hS.whiskerLeft_mem s hX hs) (hS.of_isIso _ hXU hY))
 
 /-- The twists of `S` restrict to `S` on the full subcategory `R`. -/
 theorem inverseImage_ι_twists (hS : S.IsHomogeneousMultiplicativeSystem R) :
     S.twists.inverseImage R.ι = S.inverseImage R.ι := by
   ext X Y f
-  exact hS.twists_iff_of_prop X.property Y.property f.hom
+  simpa only [inverseImage_iff, ObjectProperty.ι_map] using
+    hS.twists_iff_of_prop X.property Y.property f.hom
 
 /-- The localization of `R` at `S` is a full subcategory of the localization of `C` at the twists of
 `S`. -/
 theorem isLocalizedFullyFaithful [BraidedCategory C]
     (hS : S.IsHomogeneousMultiplicativeSystem R) :
-    (LocalizerMorphism.ofObjectProperty S.twists R).IsLocalizedFullyFaithful := by
+    (R.localizerMorphism S.twists).IsLocalizedFullyFaithful := by
   have := hS.isTwistMultiplicative
-  refine LocalizerMorphism.isLocalizedFullyFaithful_ofObjectProperty fun X Y f hf hX ↦ ?_
+  refine ObjectProperty.isLocalizedFullyFaithful_localizerMorphism fun X Y f hf hX ↦ ?_
   obtain ⟨U, s, e, hs, -⟩ := MorphismProperty.twists_iff.1 hf
   exact ⟨X ⊗ U, e.inv, R.prop_tensor hX (hS.prop_target s hs),
     (S.twists.cancel_right_of_respectsIso f e.inv).2 hf⟩
@@ -131,7 +132,7 @@ theorem isLocalization_of_fullyFaithful [BraidedCategory C]
     F.IsLocalization (S.inverseImage R.ι) := by
   have := hS.isLocalizedFullyFaithful
   rw [← hS.inverseImage_ι_twists]
-  exact (LocalizerMorphism.ofObjectProperty S.twists R).isLocalization_of_isLocalizedFullyFaithful e
+  exact (R.localizerMorphism S.twists).isLocalization_of_isLocalizedFullyFaithful e
 
 end MorphismProperty.IsHomogeneousMultiplicativeSystem
 

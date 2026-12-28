@@ -72,7 +72,8 @@ instance (S : Submonoid (GradedCentralRing φ)) :
   isInvertible s hs := by
     obtain ⟨m, rfl, -⟩ := exists_of_morphisms hs
     infer_instance
-  exists_iso := ⟨_, asIso φ.discreteε, morphisms_of_mem (one_def φ ▸ S.one_mem)⟩
+  exists_iso := ⟨_, asIso φ.discreteε, by
+    simpa using morphisms_of_mem (one_def φ ▸ S.one_mem)⟩
   exists_tensorHom s t hs ht := by
     obtain ⟨m, rfl, f, hf, rfl⟩ := exists_of_morphisms hs
     obtain ⟨n, rfl, g, hg, rfl⟩ := exists_of_morphisms ht

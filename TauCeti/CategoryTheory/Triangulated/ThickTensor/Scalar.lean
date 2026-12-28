@@ -276,7 +276,7 @@ theorem centralLocalizationIdeal_closure :
       (centralLocalizationIdeal_le_iff _).1 le_rfl r (Submonoid.subset_closure hr))
   induction hr using Submonoid.closure_induction with
   | mem r hr => exact (centralLocalizationIdeal_le_iff _).1 le_rfl r hr
-  | one => exact S.centralLocalizationIdeal.trW.id_mem _
+  | one => simpa only [End.one_asHom] using S.centralLocalizationIdeal.trW.id_mem _
   | mul r t _ _ hr ht => exact TauCeti.trW_mul_iff.2 ⟨hr, ht⟩
 
 end Set

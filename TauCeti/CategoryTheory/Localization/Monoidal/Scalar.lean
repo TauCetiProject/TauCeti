@@ -53,6 +53,12 @@ lemma scalarMorphisms_of_mem {S : Set (End (𝟙_ C))} {r : End (𝟙_ C)} (hr :
     scalarMorphisms S r.asHom :=
   .mk (f := fun r : S ↦ r.val.asHom) ⟨r, hr⟩
 
+/-- A class of morphisms contains `Set.scalarMorphisms S` exactly when it contains the scalars in
+`S`. -/
+lemma scalarMorphisms_le_iff {S : Set (End (𝟙_ C))} {W : MorphismProperty C} :
+    scalarMorphisms S ≤ W ↔ ∀ r ∈ S, W r.asHom := by
+  rw [scalarMorphisms_def, MorphismProperty.ofHoms_le_iff, Subtype.forall]
+
 /-- A morphism from the unit in `Set.scalarMorphisms S` is a scalar in `S`. -/
 lemma exists_of_scalarMorphisms {S : Set (End (𝟙_ C))} {U : C} {s : 𝟙_ C ⟶ U}
     (hs : scalarMorphisms S s) : ∃ (e : 𝟙_ C = U), ∃ r ∈ S, r.asHom ≫ eqToHom e = s := by
@@ -60,20 +66,29 @@ lemma exists_of_scalarMorphisms {S : Set (End (𝟙_ C))} {U : C} {s : 𝟙_ C �
   obtain rfl : U = 𝟙_ C := congr($(h).right)
   exact ⟨rfl, r, hr, by simpa using ((Arrow.mk_inj _ _).1 h).symm⟩
 
+/-- A scalar lies in `Set.scalarMorphisms S` exactly when it lies in `S`. -/
+@[simp]
+lemma scalarMorphisms_asHom_iff {S : Set (End (𝟙_ C))} {r : End (𝟙_ C)} :
+    scalarMorphisms S r.asHom ↔ r ∈ S := by
+  refine ⟨fun h ↦ ?_, scalarMorphisms_of_mem⟩
+  obtain ⟨_, t, ht, h⟩ := exists_of_scalarMorphisms h
+  obtain rfl : t = r := End.ext (by simpa using h)
+  exact ht
+
 instance (S : Submonoid (End (𝟙_ C))) :
     (scalarMorphisms (S : Set (End (𝟙_ C)))).IsTwistMultiplicative where
   isInvertible s hs := by
     obtain ⟨rfl, -⟩ := exists_of_scalarMorphisms hs
     infer_instance
-  exists_iso := ⟨_, Iso.refl _, scalarMorphisms_of_mem S.one_mem⟩
+  exists_iso := ⟨_, Iso.refl _, by simpa using scalarMorphisms_of_mem S.one_mem⟩
   exists_tensorHom s t hs ht := by
     obtain ⟨rfl, r, hr, rfl⟩ := exists_of_scalarMorphisms hs
     obtain ⟨rfl, r', hr', rfl⟩ := exists_of_scalarMorphisms ht
     refine ⟨𝟙_ C, λ_ _, ?_⟩
     simpa [tensorHom_def, unitors_equal, unitors_inv_equal] using
       scalarMorphisms_of_mem (S.mul_mem hr' hr)
-  le_twists := (MorphismProperty.ofHoms_le_iff _ _).2 fun r ↦
-    MorphismProperty.twists_of_unit (scalarMorphisms_of_mem r.property)
+  le_twists := scalarMorphisms_le_iff.2 fun _ hr ↦
+    MorphismProperty.twists_of_unit (scalarMorphisms_of_mem hr)
 
 end Set
 

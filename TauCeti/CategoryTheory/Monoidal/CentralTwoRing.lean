@@ -79,9 +79,9 @@ structure IsHomogeneousMultiplicativeSystem (S : MorphismProperty C) (R : Object
   /-- The class is closed under composition. -/
   comp_mem {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) : S f → S g → S (f ≫ g)
   /-- The class is closed under tensoring with objects of `R` on the left. -/
-  whiskerLeft {X Y Z : C} (f : Y ⟶ Z) : R X → S f → S (X ◁ f)
+  whiskerLeft_mem {X Y Z : C} (f : Y ⟶ Z) : R X → S f → S (X ◁ f)
   /-- The class is closed under tensoring with objects of `R` on the right. -/
-  whiskerRight {X Y Z : C} (f : X ⟶ Y) : S f → R Z → S (f ▷ Z)
+  whiskerRight_mem {X Y Z : C} (f : X ⟶ Y) : S f → R Z → S (f ▷ Z)
 
 end MorphismProperty
 
