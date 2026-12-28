@@ -42,6 +42,11 @@ enters `s` after time `m` exactly when it does so after time `m + 1`
   ∫ ℙ_y(τ_A < τ_B) dκ x` for `x ∉ A`; for `B = {x}` this is the escape probability from `x`.
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem` and
   `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem`: the boundary values.
+* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem`: first-step
+  analysis of the joint law of the time and the place of entrance,
+  `ℙ_x(τ_A = m + 1, X_(m+1) ∈ B) = ∫ ℙ_y(τ_A = m, X_m ∈ B) dκ x` for `x ∉ A`, with the values at
+  time zero (`TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_zero_and_mem`) and for
+  `x ∈ A` (`TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_mem`).
 
 ## References
 
@@ -115,6 +120,29 @@ theorem markovChainLaw_dirac_hittingAfter_lt_of_notMem (hA : MeasurableSet A)
   rw [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → α) ↦ ω n) (s := B)
     ((not_congr hω).2 hxB)]
 
+/-- **First-step analysis of the time and place of entrance.** For a state `x` outside `A`, the
+probability that the chain started at `x` enters `A` at time `m + 1` and at a point of `B` is the
+probability of entering `A` at time `m` and at a point of `B`, averaged over the first step. -/
+theorem markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hxA : x ∉ A) (m : ℕ) :
+    markovChainLaw (Measure.dirac x) κ
+        {ω | Function.hittingAfter ω A 0 = (m + 1 : ℕ) ∧ ω (m + 1) ∈ B} =
+      ∫⁻ y, markovChainLaw (Measure.dirac y) κ
+        {ω | Function.hittingAfter ω A 0 = m ∧ ω m ∈ B} ∂κ x := by
+  have hmeas : MeasurableSet {ω : ℕ → α | Function.hittingAfter ω A 0 = m ∧ ω m ∈ B} :=
+    (measurable_hittingAfter_coord hA 0 (measurableSet_singleton (m : WithTop ℕ))).inter
+      (measurable_pi_apply m hB)
+  have h := markovChainLaw_dirac_preimage_shift_iterate κ 1 hmeas x
+  rw [Function.iterate_one, pow_one] at h
+  rw [← h]
+  refine measure_congr (Filter.Eventually.set_eq ?_)
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
+  have hstep := hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → α) ↦ ω n) (s := A) (m := 0)
+    ((not_congr hω).2 hxA)
+  rw [hittingAfter_coord_succ] at hstep
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, shift_apply, ← hstep, Nat.cast_succ,
+    WithTop.add_right_inj WithTop.one_ne_top]
+
 variable [MeasurableSingletonClass α]
 
 /-- Started in `A` outside `B`, the chain enters `A` strictly before `B` with probability one: it
@@ -141,5 +169,34 @@ theorem markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem (hxB : x ∈ B) :
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
   rw [not_lt]
   exact (Function.hittingAfter_le_of_mem le_rfl (by rwa [hω])).trans zero_le
+
+/-- The chain started at `x` enters `A` at time zero and at a point of `B` with probability one if
+`x ∈ A ∩ B`, and with probability zero otherwise. -/
+theorem markovChainLaw_dirac_hittingAfter_eq_zero_and_mem (x : α) (A B : Set α) :
+    markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 = 0 ∧ ω 0 ∈ B} =
+      (A ∩ B).indicator 1 x := by
+  classical
+  have h : {ω : ℕ → α | Function.hittingAfter ω A 0 = 0 ∧ ω 0 ∈ B} =ᵐ[
+      markovChainLaw (Measure.dirac x) κ] if x ∈ A ∩ B then Set.univ else ∅ := by
+    refine Filter.Eventually.set_eq ?_
+    filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
+    have h0 : Function.hittingAfter ω A 0 = 0 ↔ ω 0 ∈ A := by
+      simpa using Function.hittingAfter_eq_natCast_iff (f := ω) (A := A) (m := 0) (n := 0)
+    rw [Set.mem_ofPred_eq, h0, hω]
+    split_ifs with hx
+    · exact iff_of_true hx (Set.mem_univ ω)
+    · exact iff_of_false hx (Set.notMem_empty ω)
+  rw [measure_congr h, Set.indicator_apply]
+  split_ifs <;> simp
+
+/-- Started in `A`, the chain does not enter `A` at a positive time, since it enters `A` at time
+zero. -/
+theorem markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_mem (hxA : x ∈ A) (B : Set α)
+    (m : ℕ) :
+    markovChainLaw (Measure.dirac x) κ
+        {ω | Function.hittingAfter ω A 0 = (m + 1 : ℕ) ∧ ω (m + 1) ∈ B} = 0 := by
+  rw [measure_eq_zero_iff_ae_notMem]
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω h
+  exact (Function.hittingAfter_eq_natCast_iff.1 h.1).2.2 0 (by simp) (by rwa [hω])
 
 end TauCeti.Probability
