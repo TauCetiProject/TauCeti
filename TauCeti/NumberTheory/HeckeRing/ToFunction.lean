@@ -20,8 +20,8 @@ function through which the Hecke ring acts by Hecke operators
 proves that this map is injective, sends `a [D]` to the indicator of `D` scaled by `a`, and gives
 functions invariant under `H₁` on the left and `H₂` on the right
 (`HeckeCosetModule.toFunction_mul_mul`), so constant on the cosets of `H₂`
-(`HeckeCosetModule.toFunction_eq_of_mk_eq`), which for a Hecke triple vanish outside `Δ`
-(`HeckeCosetModule.mem_of_toFunction_ne_zero`). Its values are the lemmas
+(`HeckeCosetModule.toFunction_eq_of_mk_eq`), which vanish outside `Δ` when `H₁` and `H₂` lie in
+`Δ` (`HeckeCosetModule.mem_of_toFunction_ne_zero`). Its values are the lemmas
 `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem` and
 `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem` about the sum `∑_D f(D) 1_D`, after
 `HeckeCosetModule.toFunction_apply`.
@@ -35,8 +35,8 @@ functions invariant under `H₁` on the left and `H₂` on the right
 * `HeckeCosetModule.toFunction_single`, `HeckeCosetModule.toFunction_injective`: the function of a
   basis element, and injectivity.
 * `HeckeCosetModule.exists_mem_toSet_of_toFunction_ne_zero`: where it is not zero.
-* `HeckeCosetModule.mem_of_toFunction_ne_zero`: for a Hecke triple the function vanishes outside
-  `Δ`.
+* `HeckeCosetModule.mem_of_toFunction_ne_zero`: the function vanishes outside `Δ` when `H₁` and
+  `H₂` lie in `Δ`.
 * `HeckeCosetModule.toFunction_mul_mul`, `HeckeCosetModule.toFunction_mul_right`: invariance
   under `H₁` on the left and `H₂` on the right; `HeckeCosetModule.toFunction_eq_of_mk_eq`: the
   value at `g` depends only on the coset `g H₂`.
@@ -103,12 +103,12 @@ theorem exists_mem_toSet_of_toFunction_ne_zero {f : HeckeCosetModule Δ H₁ H�
   rw [HeckeCoset.toSet_eq_doubleCoset_rep]
   exact Set.mem_of_indicator_ne_zero (right_ne_zero_of_mul hD)
 
-/-- For a Hecke triple, `toFunction f` vanishes outside `Δ`. -/
-theorem mem_of_toFunction_ne_zero [IsHeckeTriple Δ H₁ H₂] {f : HeckeCosetModule Δ H₁ H₂ R} {g : G}
-    (hg : toFunction f g ≠ 0) : g ∈ Δ := by
+/-- If `H₁` and `H₂` lie in `Δ`, then `toFunction f` vanishes outside `Δ`. -/
+theorem mem_of_toFunction_ne_zero (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ)
+    {f : HeckeCosetModule Δ H₁ H₂ R} {g : G} (hg : toFunction f g ≠ 0) : g ∈ Δ := by
   obtain ⟨D, -, hD⟩ := exists_mem_toSet_of_toFunction_ne_zero hg
   rw [HeckeCoset.toSet_eq_doubleCoset_rep] at hD
-  exact IsHeckeTriple.mem_of_mem_doubleCoset D.rep.property hD
+  exact Submonoid.mem_of_mem_doubleCoset h₁ h₂ D.rep.property hD
 
 /-- `toFunction f` is left invariant under `H₁` and right invariant under `H₂`. -/
 theorem toFunction_mul_mul (f : HeckeCosetModule Δ H₁ H₂ R) {l r : G} (hl : l ∈ H₁) (hr : r ∈ H₂)

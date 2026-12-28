@@ -289,7 +289,7 @@ theorem IsLevelIso.symm (hK : K ≤ (integralGL E n).range) {z : GL n E} (h : Is
       rw [map_sub, Matrix.coe_units_inv, CMType.matrixAction_inv_matrixAction, neg_sub]
     rw [e]
     exact neg_mem (CMType.matrixAction_mem_map_frameLattice
-      (inv_mul_map_mul_apply_mem_integralAdeles (hK hk)) (h.sub_mem i))
+      (mem_range_integralGL_iff.1 (hK hk)).1 (h.sub_mem i))
 
 /-- At a level `K ⊆ GL_n(Ô)`, isomorphisms `a ≅_K b` and `b ≅_K c` compose to an isomorphism
 `a ≅_K c`. -/
@@ -305,7 +305,7 @@ theorem IsLevelIso.trans (hK : K ≤ (integralGL E n).range) {z z' : GL n E}
       rw [Units.val_mul, CMType.matrixAction_mul_apply, map_sub, sub_add_sub_cancel]
     rw [e]
     exact add_mem (CMType.matrixAction_mem_map_frameLattice
-      (inv_mul_map_mul_apply_mem_integralAdeles (hK h'.mem_level)) (h.sub_mem i)) (h'.sub_mem i)
+      (mem_range_integralGL_iff.1 (hK h'.mem_level)).1 (h.sub_mem i)) (h'.sub_mem i)
 
 /-- **Isomorphism at a level is an equivalence relation** on moduli points, for a level
 `K ⊆ GL_n(Ô)`. -/

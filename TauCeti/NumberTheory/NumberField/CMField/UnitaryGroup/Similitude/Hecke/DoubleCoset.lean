@@ -214,7 +214,7 @@ theorem coe_mapDomain_coeff_tauHecke (S : Type*) [Semiring S] (h𝔑 : ¬ 𝔑 �
 
 section HeckeRing
 
-variable [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀] (S : Type*) [CommSemiring S]
+variable [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀] (S : Type*) [Semiring S]
 
 variable (K₀ 𝔑) in
 /-- The element **`τ_{w,j}` of the Hecke ring** of the pair `(K(𝔑), GU⁺)` at a split place `w`,
@@ -278,7 +278,8 @@ theorem tauHeckeRing_eq_single {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlac
   obtain ⟨ϖ', hϖ', π', hπ', e⟩ := exists_tauHeckeRing_eq K₀ 𝔑 S n hw j
   obtain ⟨u, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible _ hϖ' hϖ
   obtain rfl : π = π' * Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u :=
-    Units.ext (by rw [← hπ, map_mul, hπ']; rfl)
+    Units.ext (by rw [← hπ, map_mul, hπ', Units.val_mul, Units.coe_map,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass])
   rw [e, ite_eq_left hj]
   congr 1
   exact (HeckeCoset.eq_iff.2 (doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨1, one_mem _, _,

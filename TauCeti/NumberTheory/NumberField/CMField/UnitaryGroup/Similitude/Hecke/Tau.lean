@@ -262,7 +262,8 @@ theorem heckeElement_minusculeDiag_mem_similitudePrincipalLevel [IsCMField K₀]
   have hu (u : (w.adicCompletionIntegers E)ˣ) :
       (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u : w.adicCompletion E) ∈
         w.adicCompletionIntegers E := by
-    rw [Units.coe_map]
+    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ValuationSubring.algebraMap_apply]
     exact (u : w.adicCompletionIntegers E).property
   rw [heckeElement_def, HeckeRing.GLn.transposeMulEquiv_minusculeDiag]
   refine mul_mem (inv_mem (pow_mem (centralScalar_mem_similitudePrincipalLevel h𝔑' (hu u)

@@ -176,9 +176,8 @@ end Definition
 /-- The multipliers `2α` in `E`. -/
 private theorem coe_two_mul_apply {E ι : Type*} [Field E] (α : ι → 𝓞 E) (j : ι) :
     (((2 * α) j : 𝓞 E) : E) = 2 * (α j : E) := by
-  rw [Pi.mul_apply, Pi.ofNat_apply]
-  push_cast
-  rfl
+  rw [Pi.mul_apply, Pi.ofNat_apply, RingOfIntegers.coe_eq_algebraMap, map_mul, map_ofNat,
+    ← RingOfIntegers.coe_eq_algebraMap]
 
 /-! ### Fixed pairs -/
 
@@ -188,6 +187,12 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {n : Type*} [Fintype n] [DecidableEq n] {ι : Type*} {𝔑 : Ideal (𝓞 E)}
   {b : 𝕋 (unitarySimilitudesPlus E n) (similitudePrincipalLevel E n 𝔑) ℂ}
 
+/-- `b` is supported on `GU⁺`, as `K(𝔑) ⊆ GU⁺`. -/
+private theorem mem_unitarySimilitudesPlus_of_toFunction_ne_zero {g : GL n 𝔸ᶠ[E]}
+    (h : toFunction b g ≠ 0) : g ∈ unitarySimilitudesPlus E n :=
+  HeckeCosetModule.mem_of_toFunction_ne_zero (similitudePrincipalLevel_le_unitarySimilitudesPlus 𝔑)
+    (similitudePrincipalLevel_le_unitarySimilitudesPlus 𝔑) h
+
 /-- If `b` does not vanish at `x⁻¹ z⁻¹ x`, then `x⁻¹ z x` is integral, as `b` is supported on
 `GU⁺`. -/
 private theorem integral_of_toFunction_ne_zero {x : GL n 𝔸ᶠ[E]} {z : GL n E}
@@ -195,7 +200,8 @@ private theorem integral_of_toFunction_ne_zero {x : GL n 𝔸ᶠ[E]} {z : GL n E
     (i j : n) :
     ((↑x⁻¹ : Matrix n n 𝔸ᶠ[E]) * (z : Matrix n n E).map (algebraMap E 𝔸ᶠ[E]) *
       (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  have := (mem_unitarySimilitudesPlus_iff.1 (HeckeCosetModule.mem_of_toFunction_ne_zero h)).2 i j
+  have := (mem_unitarySimilitudesPlus_iff.1
+    (mem_unitarySimilitudesPlus_of_toFunction_ne_zero h)).2 i j
   simpa [mul_assoc] using this
 
 /-- If `x'⁻¹ w x ∈ K(𝔑)`, then `x'⁻¹ w x` is integral. -/
@@ -203,10 +209,8 @@ private theorem integral_of_mem_level {x x' : GL n 𝔸ᶠ[E]} {w : GL n E}
     (h : x'⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) w * x ∈
       similitudePrincipalLevel E n 𝔑) (i j : n) :
     ((↑x'⁻¹ : Matrix n n 𝔸ᶠ[E]) * (w : Matrix n n E).map (algebraMap E 𝔸ᶠ[E]) *
-      (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  obtain ⟨-, hg, hg', -⟩ := mem_similitudePrincipalLevel_iff_forall.1 h
-  exact FiniteAdeleRing.inv_mul_map_mul_apply_mem_integralAdeles
-    (FiniteAdeleRing.mem_range_integralGL_iff.2 ⟨hg, hg'⟩) i j
+      (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  (mem_similitudePrincipalLevel_iff_forall.1 h).2.1 i j
 
 /-- If `b` is regular and does not vanish at `x⁻¹ z⁻¹ x`, then `z` has separable characteristic
 polynomial. -/
@@ -450,7 +454,7 @@ private theorem app_leg_eq_iff_exists_isFixedPair (hb : IsRegularHecke b)
 private theorem exists_eq_mk_of_toFunction_ne_zero
     {q : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑} (hq : toFunction b q.out ≠ 0) :
     ∃ g : unitarySimilitudesPlus E n, toFunction b g ≠ 0 ∧ ((g : GL n 𝔸ᶠ[E]) : _ ⧸ _) = q :=
-  ⟨⟨q.out, HeckeCosetModule.mem_of_toFunction_ne_zero hq⟩, hq, QuotientGroup.out_eq' q⟩
+  ⟨⟨q.out, mem_unitarySimilitudesPlus_of_toFunction_ne_zero hq⟩, hq, QuotientGroup.out_eq' q⟩
 
 /-- **Coincidences are fixed pairs**: on a level `i` containing the cosets where `b` does not
 vanish, with lifts `[a_y]_i = y` of the complex points, `(q, y)` is a coincidence exactly when
@@ -559,12 +563,12 @@ private theorem mem_range_of_mk_eq (hzμ : T.IsPairChoice b i α lift zf μf) {t
   obtain ⟨w, hw, hwz, hwμ⟩ := mk_eq_mk_iff.1 hψ.symm
   -- `w` carries `a_{s.2}` to `a_{t.2}` with the vectors `w P_j`, which are solutions for `z_t`
   set a'' : ModuliPoint Φ φ₀ n ι :=
-    {lift t.2 with markedPoint := fun j ↦ Φ.matrixAction w ((lift s.2).markedPoint j)}
+    {lift t.2 with markedPoint := fun j ↦ Φ.matrixAction w ((lift s.2).markedPoint j)} with ha''
   have hiso : ModuliPoint.IsLevelIso (similitudePrincipalLevel E n 𝔑) w (lift s.2) a'' := by
     refine ⟨hw, ?_, fun j ↦ ?_⟩
     · rw [hfs.reflection_eq, ← GeneralLinearGroup.markedReflection_conj, hwz, hwμ]
       exact hft.reflection_eq.symm
-    · rw [show a''.markedPoint j = Φ.matrixAction w ((lift s.2).markedPoint j) from rfl, sub_self]
+    · simp only [ha'', sub_self]
       exact zero_mem _
   have hP (j : ι) : a''.markedPoint j ∈
       Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j) := by
@@ -761,7 +765,7 @@ private theorem exists_level {P : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus 
       HeckeCosetModule.finite_support_sum_mul_indicator_doubleCoset_on_quotient b
         fun _ _ ↦ inferInstance
   obtain ⟨i, hi, hleg⟩ := (hP.and ((Filter.eventually_all_finite hfin).2 fun q hq ↦
-    (T.eventually_translate (HeckeCosetModule.mem_of_toFunction_ne_zero hq) ∅).mono
+    (T.eventually_translate (mem_unitarySimilitudesPlus_of_toFunction_ne_zero hq) ∅).mono
       fun _ h ↦ h.1)).exists
   exact ⟨i, hi, fun q hq ↦ by simpa using hleg q hq⟩
 
