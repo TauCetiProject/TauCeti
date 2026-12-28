@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.RingTheory.CompositionSeries.Basic
+import TauCeti.LinearAlgebra.Pi.Range
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Jordan-Hölder multiplicities of a simple module
@@ -64,6 +66,8 @@ definitional identity.
 * `TauCeti.jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv` and
   `TauCeti.jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule`: a simple
   module contains itself once and nothing else, the anti-vacuity check on the count.
+* `LinearMap.jordanHolderMultiplicity_range_comp_single`: a simple factor of a product occurs once
+  in its image under an injective linear map.
 * `TauCeti.jordanHolderMultiplicity_congr`: the multiplicity depends on `S` only through its
   isomorphism class.
 * `TauCeti.prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv`: the
@@ -416,6 +420,16 @@ theorem jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModul
     jordanHolderMultiplicity R M S = 0 :=
   have h := (exists_compositionSeries_of_isNoetherian_isArtinian R M).choose_spec
   compositionMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule h.1 h.2 S he
+
+/-- A simple factor of a product occurs exactly once in its image under an injective linear map out
+of the product. -/
+theorem _root_.LinearMap.jordanHolderMultiplicity_range_comp_single {ι : Type*} [DecidableEq ι]
+    {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module R (T i)] (e : (∀ i, T i) →ₗ[R] M)
+    (he : Function.Injective e) (i : ι) [IsSimpleModule R (T i)] :
+    jordanHolderMultiplicity R (LinearMap.range (e ∘ₗ LinearMap.single R T i)) (T i) = 1 := by
+  have := e.isSimpleModule_range_comp_single he i
+  exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _
+    (e.equivRangeCompSingle he i).symm
 
 universe uI uβ
 

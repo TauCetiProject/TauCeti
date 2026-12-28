@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Ring.Center
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RingTheory.Artinian.FiniteLength
-public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity.Basic
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 public import TauCeti.RingTheory.SimpleModule.CentralAction
 

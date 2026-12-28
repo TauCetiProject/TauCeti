@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
-public import TauCeti.RingTheory.CompositionSeries.MultiplicityPreserving
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity.Preserving
+import TauCeti.LinearAlgebra.Pi.Range
+import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Essential
 
 /-!
@@ -14,11 +16,12 @@ import TauCeti.RingTheory.SimpleModule.Essential
 
 Let `T i` be a finite family of pairwise nonisomorphic simple modules over a ring `R`, and let
 `e : (∀ i, T i) →ₗ[R] E` be an injective envelope of their direct sum, of finite length.  The
-**Diamond module** of the family is the largest submodule `TauCeti.diamondSubmodule e` of `E` which
-contains the image of `e` and in which each `T i` occurs with multiplicity one.  Its socle is
+**Diamond module** of the family is the largest submodule `LinearMap.diamondSubmodule e` of `E`
+which contains the image of `e` and in which each `T i` occurs with multiplicity one.  Its socle is
 `⨁ i, T i`, no `T i` occurs in it again above the socle, and every module of finite length with
 these two properties embeds into it.  It is the direct sum of the submodules
-`TauCeti.diamondComponent e i`, whose socles are the individual `T i`.
+`LinearMap.diamondComponent e i`, whose socles are the individual `T i`.  The socles and this
+decomposition do not need the `T i` to be pairwise nonisomorphic.
 
 For `R = k[GL₂(𝔽_q)]`, with `k` a finite field of characteristic `p` and `q` a power of `p`, this is
 the module `D₀` which Breuil and Paškūnas attach to a finite set of weights.  Over a
@@ -35,8 +38,8 @@ modules once, but their sum contains `T j` twice.  This is
 
 ## Main definitions
 
-* `TauCeti.diamondSubmodule`: the Diamond module, as a submodule of the envelope.
-* `TauCeti.diamondComponent`: its summand with socle `T i`.
+* `LinearMap.diamondSubmodule`: the Diamond module, as a submodule of the envelope.
+* `LinearMap.diamondComponent`: its summand with socle `T i`.
 
 ## Main results
 
@@ -70,71 +73,71 @@ variable {R : Type*} [Ring R] {ι : Type*} {T : ι → Type*} [∀ i, AddCommGro
 direct sum into its injective envelope `E`: the largest submodule of `E` containing the image of `e`
 in which every `T i` occurs as often as in that image, that is, exactly once if the `T i` are
 pairwise nonisomorphic (`TauCeti.jordanHolderMultiplicity_diamondSubmodule`). -/
-noncomputable abbrev diamondSubmodule (e : (∀ i, T i) →ₗ[R] E) : Submodule R E :=
+noncomputable def _root_.LinearMap.diamondSubmodule (e : (∀ i, T i) →ₗ[R] E) : Submodule R E :=
   multiplicityPreservingExtension T (LinearMap.range e)
 
 /-- The summand of the Diamond module with socle `T i`: the largest submodule of `E` containing the
 image of `T i` in which every `T j` occurs as often as in that image, that is, once for `j = i` and
 not at all for `j ≠ i` if the `T j` are pairwise nonisomorphic
 (`TauCeti.jordanHolderMultiplicity_diamondComponent`). -/
-noncomputable abbrev diamondComponent [DecidableEq ι] (e : (∀ i, T i) →ₗ[R] E) (i : ι) :
-    Submodule R E :=
+noncomputable def _root_.LinearMap.diamondComponent [DecidableEq ι] (e : (∀ i, T i) →ₗ[R] E)
+    (i : ι) : Submodule R E :=
   multiplicityPreservingExtension T (LinearMap.range (e ∘ₗ LinearMap.single R T i))
 
 variable {e : (∀ i, T i) →ₗ[R] E}
 
-section Range
+/-- The Diamond module is the multiplicity-preserving extension of the image of `e`. -/
+theorem _root_.LinearMap.diamondSubmodule_def (e : (∀ i, T i) →ₗ[R] E) :
+    e.diamondSubmodule = multiplicityPreservingExtension T (LinearMap.range e) :=
+  (rfl)
+
+/-- The Diamond module contains the image of the direct sum of the family. -/
+theorem _root_.LinearMap.range_le_diamondSubmodule (e : (∀ i, T i) →ₗ[R] E) :
+    LinearMap.range e ≤ e.diamondSubmodule :=
+  e.diamondSubmodule_def ▸ le_multiplicityPreservingExtension
+
+/-- An element `x` lies in the Diamond module exactly when adjoining it to the image of `e` does not
+change the multiplicity of any `T i`. -/
+theorem _root_.LinearMap.mem_diamondSubmodule_iff (e : (∀ i, T i) →ₗ[R] E) {x : E} :
+    x ∈ e.diamondSubmodule ↔
+      ∀ i, jordanHolderMultiplicity R (LinearMap.range e ⊔ R ∙ x : Submodule R E) (T i) =
+        jordanHolderMultiplicity R (LinearMap.range e) (T i) := by
+  rw [e.diamondSubmodule_def, mem_multiplicityPreservingExtension_iff]
+
+section Component
 
 variable [DecidableEq ι]
 
-omit [IsNoetherian R E] [IsArtinian R E] in
-/-- The images of the individual modules under an embedding of their direct sum are independent. -/
-private theorem iSupIndep_range_comp_single (he : Function.Injective e) :
-    iSupIndep fun i ↦ LinearMap.range (e ∘ₗ LinearMap.single R T i) := by
-  refine iSupIndep_def.2 fun i ↦ ?_
-  have h := LinearMap.disjoint_single_single R T {i} {i}ᶜ disjoint_compl_right
-  simpa [Submodule.map_iSup, LinearMap.range_comp] using Submodule.disjoint_map he h
+/-- The summand of the Diamond module belonging to `T i` is the multiplicity-preserving extension of
+the image of `T i`. -/
+theorem _root_.LinearMap.diamondComponent_def (e : (∀ i, T i) →ₗ[R] E) (i : ι) :
+    e.diamondComponent i =
+      multiplicityPreservingExtension T (LinearMap.range (e ∘ₗ LinearMap.single R T i)) :=
+  (rfl)
 
-omit [IsNoetherian R E] [IsArtinian R E] in
-/-- The images of the individual modules span the image of their direct sum. -/
-private theorem iSup_range_comp_single [Finite ι] :
-    ⨆ i, LinearMap.range (e ∘ₗ LinearMap.single R T i) = LinearMap.range e := by
-  simp_rw [LinearMap.range_comp, ← Submodule.map_iSup, LinearMap.iSup_range_single,
-    Submodule.map_top]
+/-- The summand of the Diamond module belonging to `T i` contains the image of `T i`. -/
+theorem _root_.LinearMap.range_le_diamondComponent (e : (∀ i, T i) →ₗ[R] E) (i : ι) :
+    LinearMap.range (e ∘ₗ LinearMap.single R T i) ≤ e.diamondComponent i :=
+  e.diamondComponent_def i ▸ le_multiplicityPreservingExtension
 
-omit [IsNoetherian R E] [IsArtinian R E] in
-/-- An embedding of the direct sum identifies each summand with its image. -/
-private noncomputable def equivRangeCompSingle (he : Function.Injective e) (i : ι) :
-    T i ≃ₗ[R] LinearMap.range (e ∘ₗ LinearMap.single R T i) :=
-  LinearEquiv.ofInjective _ (he.comp (Pi.single_injective i))
+/-- An element `x` lies in the summand belonging to `T i` exactly when adjoining it to the image of
+`T i` does not change the multiplicity of any `T j`. -/
+theorem _root_.LinearMap.mem_diamondComponent_iff (e : (∀ i, T i) →ₗ[R] E) {i : ι} {x : E} :
+    x ∈ e.diamondComponent i ↔
+      ∀ j, jordanHolderMultiplicity R
+          (LinearMap.range (e ∘ₗ LinearMap.single R T i) ⊔ R ∙ x : Submodule R E) (T j) =
+        jordanHolderMultiplicity R (LinearMap.range (e ∘ₗ LinearMap.single R T i)) (T j) := by
+  rw [e.diamondComponent_def, mem_multiplicityPreservingExtension_iff]
 
-omit [IsNoetherian R E] [IsArtinian R E] in
-/-- The image of a simple module of the family is simple. -/
-private theorem isSimpleModule_range_comp_single [∀ i, IsSimpleModule R (T i)]
-    (he : Function.Injective e) (i : ι) :
-    IsSimpleModule R (LinearMap.range (e ∘ₗ LinearMap.single R T i)) :=
-  .congr (equivRangeCompSingle he i).symm
-
-omit [IsNoetherian R E] [IsArtinian R E] in
-/-- A simple module of the family occurs once in its image. -/
-private theorem jordanHolderMultiplicity_range_comp_single [∀ i, IsSimpleModule R (T i)]
-    (he : Function.Injective e) (i : ι)
-    [IsNoetherian R (LinearMap.range (e ∘ₗ LinearMap.single R T i))]
-    [IsArtinian R (LinearMap.range (e ∘ₗ LinearMap.single R T i))] :
-    jordanHolderMultiplicity R (LinearMap.range (e ∘ₗ LinearMap.single R T i)) (T i) = 1 := by
-  have := isSimpleModule_range_comp_single he i
-  exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _
-    (equivRangeCompSingle he i).symm
-
-end Range
+end Component
 
 /-- Each simple module of the family occurs exactly once in the Diamond module. -/
 theorem jordanHolderMultiplicity_diamondSubmodule [Finite ι] [∀ i, IsSimpleModule R (T i)]
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (he : Function.Injective e) (i : ι) :
-    jordanHolderMultiplicity R (diamondSubmodule e) (T i) = 1 := by
+    jordanHolderMultiplicity R e.diamondSubmodule (T i) = 1 := by
   classical
   have := Fintype.ofFinite ι
-  rw [jordanHolderMultiplicity_multiplicityPreservingExtension,
+  rw [e.diamondSubmodule_def, jordanHolderMultiplicity_multiplicityPreservingExtension,
     ← jordanHolderMultiplicity_eq_of_linearEquiv (LinearEquiv.ofInjective e he) (T i),
     jordanHolderMultiplicity_pi, Finset.sum_eq_single i _ (by simp)]
   · exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl R _)
@@ -144,8 +147,9 @@ theorem jordanHolderMultiplicity_diamondSubmodule [Finite ι] [∀ i, IsSimpleMo
 /-- The socle of the Diamond module is the image of the direct sum of the family. -/
 theorem socle_diamondSubmodule [Finite ι] [∀ i, IsSimpleModule R (T i)]
     (he : IsEssential (LinearMap.range e)) :
-    socle R (diamondSubmodule e) = (LinearMap.range e).submoduleOf (diamondSubmodule e) := by
+    socle R e.diamondSubmodule = (LinearMap.range e).submoduleOf e.diamondSubmodule := by
   have := IsSemisimpleModule.range e
+  rw [e.diamondSubmodule_def]
   exact socle_multiplicityPreservingExtension T he
 
 /-- **The universal property of the Diamond module.** Let `M` be a module of finite length
@@ -158,16 +162,17 @@ theorem exists_injective_range_le_diamondSubmodule [∀ i, IsSimpleModule R (T i
     {j : (∀ i, T i) →ₗ[R] M} (hj : Function.Injective j) (hess : IsEssential (LinearMap.range j))
     (hM : ∀ i, jordanHolderMultiplicity R M (T i) ≤ 1) :
     ∃ h : M →ₗ[R] E, h ∘ₗ j = e ∧ Function.Injective h ∧
-      LinearMap.range h ≤ diamondSubmodule e := by
+      LinearMap.range h ≤ e.diamondSubmodule := by
   classical
   obtain ⟨h, hcomp, hinj⟩ := hess.exists_injective hj he
+  rw [e.diamondSubmodule_def]
   refine ⟨h, hcomp, hinj, (le_multiplicityPreservingExtension_iff_of_le ?_).2 fun i ↦
     le_antisymm ?_ (jordanHolderMultiplicity_mono ?_)⟩
   rotate_right
   iterate 2 exact hcomp ▸ LinearMap.range_comp_le_range j h
   have hle := jordanHolderMultiplicity_mono (S := T i)
     (LinearMap.range_comp_le_range (LinearMap.single R T i) e)
-  rw [jordanHolderMultiplicity_range_comp_single he i] at hle
+  rw [e.jordanHolderMultiplicity_range_comp_single he i] at hle
   rw [← jordanHolderMultiplicity_eq_of_linearEquiv (LinearEquiv.ofInjective h hinj) (T i)]
   exact (hM i).trans hle
 
@@ -179,14 +184,15 @@ theorem IsInjectiveEnvelope.exists_linearEquiv_map_diamondSubmodule [Small.{v} R
     [Small.{w} R] {e' : (∀ i, T i) →ₗ[R] E'}
     (he : IsInjectiveEnvelope e) (he' : IsInjectiveEnvelope e') :
     ∃ a : E ≃ₗ[R] E', a.toLinearMap ∘ₗ e = e' ∧
-      (diamondSubmodule e).map a.toLinearMap = diamondSubmodule e' := by
+      e.diamondSubmodule.map a.toLinearMap = e'.diamondSubmodule := by
   obtain ⟨a, ha⟩ := he.exists_linearEquiv he'
   refine ⟨a, ha, ?_⟩
-  rw [map_multiplicityPreservingExtension_equiv, ← LinearMap.range_comp, ha]
+  rw [e.diamondSubmodule_def, e'.diamondSubmodule_def,
+    map_multiplicityPreservingExtension_equiv, ← LinearMap.range_comp, ha]
 
 /-- The Diamond module of the empty family is zero. -/
 theorem diamondSubmodule_eq_bot [IsEmpty ι] (he : IsEssential (LinearMap.range e)) :
-    diamondSubmodule e = ⊥ := by
+    e.diamondSubmodule = ⊥ := by
   have h : LinearMap.range e = ⊥ := LinearMap.range_eq_bot.2 (Subsingleton.elim _ _)
   rw [h, isEssential_bot_iff] at he
   exact Subsingleton.elim _ _
@@ -196,8 +202,8 @@ image of the direct sum of the family. -/
 theorem diamondSubmodule_eq_range
     (h : ∀ L : Submodule R (E ⧸ LinearMap.range e), IsSimpleModule R L →
       ∃ i, Nonempty (L ≃ₗ[R] T i)) :
-    diamondSubmodule e = LinearMap.range e :=
-  multiplicityPreservingExtension_eq_self h
+    e.diamondSubmodule = LinearMap.range e :=
+  e.diamondSubmodule_def.trans (multiplicityPreservingExtension_eq_self h)
 
 section Component
 
@@ -207,9 +213,9 @@ variable [DecidableEq ι]
 other modules of the family do not occur. -/
 theorem jordanHolderMultiplicity_diamondComponent [∀ i, IsSimpleModule R (T i)]
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (he : Function.Injective e) (i j : ι) :
-    jordanHolderMultiplicity R (diamondComponent e i) (T j) = if i = j then 1 else 0 := by
-  rw [jordanHolderMultiplicity_multiplicityPreservingExtension,
-    ← jordanHolderMultiplicity_eq_of_linearEquiv (equivRangeCompSingle he i) (T j)]
+    jordanHolderMultiplicity R (e.diamondComponent i) (T j) = if i = j then 1 else 0 := by
+  rw [e.diamondComponent_def, jordanHolderMultiplicity_multiplicityPreservingExtension,
+    ← jordanHolderMultiplicity_eq_of_linearEquiv (e.equivRangeCompSingle he i) (T j)]
   split_ifs with h
   · subst h
     exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (.refl R _)
@@ -217,27 +223,28 @@ theorem jordanHolderMultiplicity_diamondComponent [∀ i, IsSimpleModule R (T i)
 
 /-- Each summand is contained in the Diamond module. -/
 theorem diamondComponent_le_diamondSubmodule (i : ι) :
-    diamondComponent e i ≤ diamondSubmodule e :=
-  multiplicityPreservingExtension_mono T (LinearMap.range_comp_le_range _ _)
+    e.diamondComponent i ≤ e.diamondSubmodule := by
+  rw [e.diamondComponent_def, e.diamondSubmodule_def]
+  exact multiplicityPreservingExtension_mono T (LinearMap.range_comp_le_range _ _)
 
 /-- **The Diamond module is the sum of its summands.** -/
 theorem iSup_diamondComponent [Finite ι] (he : IsInjectiveEnvelope e) :
-    ⨆ i, diamondComponent e i = diamondSubmodule e := by
+    ⨆ i, e.diamondComponent i = e.diamondSubmodule := by
   cases isEmpty_or_nonempty ι
   · rw [iSup_of_empty, diamondSubmodule_eq_bot he.isEssential_range]
   · have := he.moduleInjective
-    rw [← multiplicityPreservingExtension_iSup T (iSupIndep_range_comp_single he.injective),
-      iSup_range_comp_single]
+    simp_rw [e.diamondComponent_def, e.diamondSubmodule_def]
+    rw [← multiplicityPreservingExtension_iSup T (e.iSupIndep_range_comp_single he.injective),
+      e.iSup_range_comp_single]
 
 variable [∀ i, IsSimpleModule R (T i)]
 
 /-- The image of `T i` is the only simple submodule of the summand belonging to `T i`. -/
-private theorem eq_range_of_isSimpleModule_of_le_diamondComponent
-    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (he : Function.Injective e)
+private theorem eq_range_of_isSimpleModule_of_le_diamondComponent (he : Function.Injective e)
     (hess : IsEssential (LinearMap.range e)) {i : ι} {m : Submodule R E} (hm : IsSimpleModule R m)
-    (hle : m ≤ diamondComponent e i) :
+    (hle : m ≤ e.diamondComponent i) :
     m = LinearMap.range (e ∘ₗ LinearMap.single R T i) := by
-  have hs := isSimpleModule_range_comp_single he i
+  have hs := e.isSimpleModule_range_comp_single he i
   -- The simple module `m` lies in the image of `e`, so it is isomorphic to some `T j`.
   obtain ⟨g, hg⟩ := hess.exists_comp_eq_of_isSemisimpleModule he m.subtype
   have hg0 : g ≠ 0 := by
@@ -248,48 +255,32 @@ private theorem eq_range_of_isSimpleModule_of_le_diamondComponent
     by_contra! h
     exact hg0 (LinearMap.ext fun x ↦ funext fun j ↦ LinearMap.congr_fun (h j) x)
   let a := LinearEquiv.ofBijective _ (LinearMap.bijective_of_ne_zero hj)
-  -- Only `T i` occurs in the summand, so `j = i`.
-  have hcomp := jordanHolderMultiplicity_diamondComponent hT he i
   have hm₁ := jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (T j) a
-  obtain rfl : i = j := by
-    by_contra hij
-    have := jordanHolderMultiplicity_mono (S := T j) hle
-    simp only [hcomp, hij, ite_false] at this
-    lia
-  -- If `m` were not the image of `T i`, then `T i` would occur twice.
-  by_contra hne
-  have hsum := jordanHolderMultiplicity_sup_of_disjoint (S := T i)
-    (hm.isAtom.disjoint_of_ne hs.isAtom hne)
-  have hs₁ := jordanHolderMultiplicity_range_comp_single he i
-  have hsup := jordanHolderMultiplicity_mono (S := T i)
-    (sup_le hle le_multiplicityPreservingExtension)
-  simp only [hcomp, ite_true] at hsup
-  lia
+  -- Hence `m` is contained in the image of `T i`, which is simple too.
+  rw [e.diamondComponent_def] at hle
+  exact (hs.isAtom.le_iff_eq hm.isAtom.ne_bot).1
+    (le_of_isAtom_of_le_multiplicityPreservingExtension hm.isAtom hle (hm₁ ▸ one_ne_zero))
 
 /-- The image of `T i` lies in every nonzero submodule of the summand belonging to `T i`. -/
-theorem range_le_of_le_diamondComponent
-    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (he : Function.Injective e)
+theorem range_le_of_le_diamondComponent (he : Function.Injective e)
     (hess : IsEssential (LinearMap.range e)) {i : ι} {p : Submodule R E} (hp : p ≠ ⊥)
-    (hle : p ≤ diamondComponent e i) :
+    (hle : p ≤ e.diamondComponent i) :
     LinearMap.range (e ∘ₗ LinearMap.single R T i) ≤ p := by
   obtain ⟨m, hm, hmp⟩ := (eq_bot_or_exists_atom_le p).resolve_left hp
-  exact eq_range_of_isSimpleModule_of_le_diamondComponent hT he hess
+  exact eq_range_of_isSimpleModule_of_le_diamondComponent he hess
     (isSimpleModule_iff_isAtom.2 hm) (hmp.trans hle) ▸ hmp
 
 /-- The socle of the summand belonging to `T i` is the image of `T i`. -/
-theorem socle_diamondComponent
-    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (he : Function.Injective e)
+theorem socle_diamondComponent (he : Function.Injective e)
     (hess : IsEssential (LinearMap.range e)) (i : ι) :
-    socle R (diamondComponent e i) =
-      (LinearMap.range (e ∘ₗ LinearMap.single R T i)).submoduleOf (diamondComponent e i) := by
-  have hs := isSimpleModule_range_comp_single he i
-  have hs' := IsSimpleModule.congr (Submodule.submoduleOfEquivOfLe
-    (le_multiplicityPreservingExtension (T := T)
-      (p := LinearMap.range (e ∘ₗ LinearMap.single R T i))))
+    socle R (e.diamondComponent i) =
+      (LinearMap.range (e ∘ₗ LinearMap.single R T i)).submoduleOf (e.diamondComponent i) := by
+  have hs := e.isSimpleModule_range_comp_single he i
+  have hs' := IsSimpleModule.congr (Submodule.submoduleOfEquivOfLe (e.range_le_diamondComponent i))
   refine (IsEssential.eq_socle_of_isSemisimpleModule (isEssential_iff.2 fun p hp ↦ ?_)
     inferInstance).symm
   by_contra hne
-  have hle := range_le_of_le_diamondComponent hT he hess (i := i)
+  have hle := range_le_of_le_diamondComponent he hess (i := i)
     (fun h ↦ hne (Submodule.map_injective_of_injective (Submodule.injective_subtype _)
       (h.trans (Submodule.map_bot _).symm)))
     (Submodule.map_subtype_le _ p)
@@ -298,24 +289,24 @@ theorem socle_diamondComponent
   exact hs'.isAtom.ne_bot hp
 
 /-- **The summands of the Diamond module are independent.** Together with
-`TauCeti.iSup_diamondComponent`, this decomposes the Diamond module as their direct sum. -/
-theorem iSupIndep_diamondComponent
-    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j)) (he : Function.Injective e)
+`TauCeti.iSup_diamondComponent`, this decomposes the Diamond module as their direct sum.  The `T i`
+may be isomorphic to each other. -/
+theorem iSupIndep_diamondComponent (he : Function.Injective e)
     (hess : IsEssential (LinearMap.range e)) :
-    iSupIndep fun i ↦ diamondComponent e i := by
+    iSupIndep fun i ↦ e.diamondComponent i := by
   refine iSupIndep_def.2 fun i ↦ ?_
-  have hle : ⨆ (j) (_ : j ≠ i), diamondComponent e j ≤ multiplicityPreservingExtension T
+  have hle : ⨆ (j) (_ : j ≠ i), e.diamondComponent j ≤ multiplicityPreservingExtension T
       (⨆ (j) (_ : j ≠ i), LinearMap.range (e ∘ₗ LinearMap.single R T j)) :=
-    iSup₂_le fun j hj ↦ multiplicityPreservingExtension_mono T (le_iSup₂_of_le j hj le_rfl)
+    iSup₂_le fun j hj ↦ e.diamondComponent_def j ▸
+      multiplicityPreservingExtension_mono T (le_iSup₂_of_le j hj le_rfl)
   refine Disjoint.mono_right hle (disjoint_iff.2 (by_contra fun hne ↦ ?_))
   -- Otherwise the image of `T i` lies in the extension of the sum of the images of the other `T j`,
-  -- although it is disjoint from that sum.
-  have hi := (range_le_of_le_diamondComponent hT he hess hne inf_le_left).trans inf_le_right
-  have hmul := le_multiplicityPreservingExtension_iff.1 hi i
-  rw [(iSupIndep_def.1 (iSupIndep_range_comp_single he) i).eq_bot,
-    jordanHolderMultiplicity_range_comp_single he i,
-    jordanHolderMultiplicity_eq_zero_of_subsingleton] at hmul
-  exact one_ne_zero hmul
+  -- hence in that sum, although it is disjoint from it.
+  have hi := (range_le_of_le_diamondComponent he hess hne inf_le_left).trans inf_le_right
+  have hs := (e.isSimpleModule_range_comp_single he i).isAtom
+  have h₁ := e.jordanHolderMultiplicity_range_comp_single he i
+  exact hs.not_le_iff_disjoint.2 (iSupIndep_def.1 (e.iSupIndep_range_comp_single he) i)
+    (le_of_isAtom_of_le_multiplicityPreservingExtension hs hi (h₁ ▸ one_ne_zero))
 
 end Component
 
@@ -332,18 +323,16 @@ theorem not_isGreatest_jordanHolderMultiplicity_eq_one [Finite ι] [∀ i, IsSim
   -- Some `T i` has image outside `p`, hence disjoint from `p`.
   obtain ⟨i, hi⟩ : ∃ i, ¬ LinearMap.range (e ∘ₗ LinearMap.single R T i) ≤ p := by
     by_contra! h
-    exact hle (iSup_range_comp_single (e := e) ▸ iSup_le h)
-  have hs := isSimpleModule_range_comp_single he i
-  -- The largest submodule would contain both `p` and the image of `T i`, hence `T i` twice.
-  have hrange : LinearMap.range e ≤ q := hq.2 fun j ↦ by
-    simpa using jordanHolderMultiplicity_diamondSubmodule hT he j
-  have hsum := jordanHolderMultiplicity_sup_of_disjoint (S := T i)
-    (hs.isAtom.not_le_iff_disjoint.1 hi)
-  have hs₁ := jordanHolderMultiplicity_range_comp_single he i
-  have hsup := jordanHolderMultiplicity_mono (S := T i)
-    (sup_le ((LinearMap.range_comp_le_range (LinearMap.single R T i) e).trans hrange) (hq.2 hp))
-  have := hp i
-  have := hq.1 i
-  lia
+    exact hle (e.iSup_range_comp_single ▸ iSup_le h)
+  have h₁ := e.jordanHolderMultiplicity_range_comp_single he i
+  -- The largest submodule `q` would contain both `p` and the image of `T i`, and it would lie in
+  -- the extension of `p`.
+  have hrange : LinearMap.range e ≤ q := e.range_le_diamondSubmodule.trans <|
+    hq.2 (jordanHolderMultiplicity_diamondSubmodule hT he)
+  have hqp : q ≤ multiplicityPreservingExtension T p :=
+    (le_multiplicityPreservingExtension_iff_of_le (hq.2 hp)).2 fun j ↦ (hq.1 j).trans (hp j).symm
+  exact hi <| le_of_isAtom_of_le_multiplicityPreservingExtension
+    (e.isSimpleModule_range_comp_single he i).isAtom
+    (((LinearMap.range_comp_le_range _ e).trans hrange).trans hqp) (h₁ ▸ one_ne_zero)
 
 end TauCeti

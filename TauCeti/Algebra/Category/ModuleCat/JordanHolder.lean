@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Artinian
 public import TauCeti.Algebra.Category.ModuleCat.Noetherian
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
-public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity.Basic
 import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Category.ModuleCat.Subobject
 

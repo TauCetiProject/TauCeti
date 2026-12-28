@@ -31,8 +31,10 @@ in which the simple modules `T i` do not occur again above the socle.  Over the 
 see `TauCeti/Algebra/Module/Injective/Envelope/Diamond.lean`.
 
 The construction is functorial: a linear map carrying `p` into `q` carries the extension of `p` into
-that of `q`.  In an injective module it follows that it commutes with sums of independent
-submodules, which decomposes the extension of a direct sum.
+that of `q`.  In an injective module it follows that the extension of the sum of a nonempty finite
+family of independent submodules is the sum of their extensions.  The extensions themselves need not
+be independent: for the empty family `T`, each of them is all of `M`.  For the same reason the empty
+sum is excluded, since the extension of `⊥` need not be `⊥`.
 
 ## Main definitions
 
@@ -43,13 +45,16 @@ submodules, which decomposes the extension of a direct sum.
 
 * `TauCeti.le_multiplicityPreservingExtension_iff_of_le`: the universal property for submodules
   containing `p`, and `TauCeti.le_multiplicityPreservingExtension_iff` for arbitrary submodules.
+* `TauCeti.mem_multiplicityPreservingExtension_iff`: membership of an element.
+* `TauCeti.le_of_isAtom_of_le_multiplicityPreservingExtension`: a simple submodule of the extension
+  in which some `T i` occurs is already contained in `p`.
 * `TauCeti.map_multiplicityPreservingExtension_le`: functoriality.
 * `TauCeti.multiplicityPreservingExtension_eq_self`: nothing is added when every simple submodule of
   `M ⧸ p` is one of the `T i`.
 * `TauCeti.socle_multiplicityPreservingExtension`: if `p` is semisimple and essential in `M`,
   then it is the socle of its extension.
-* `TauCeti.multiplicityPreservingExtension_iSup`: in an injective module the extension of a finite
-  direct sum is the sum of the extensions of the summands.
+* `TauCeti.multiplicityPreservingExtension_iSup`: in an injective module the extension of the
+  sum of a nonempty finite family of independent submodules is the sum of their extensions.
 
 ## References
 
@@ -77,6 +82,13 @@ noncomputable def multiplicityPreservingExtension (p : Submodule R M) : Submodul
   sSup {q | p ≤ q ∧
     ∀ i, jordanHolderMultiplicity R q (T i) = jordanHolderMultiplicity R p (T i)}
 
+/-- The extension is the supremum of the submodules containing `p` in which every `T i` has the same
+multiplicity as in `p`. -/
+theorem multiplicityPreservingExtension_def (p : Submodule R M) :
+    multiplicityPreservingExtension T p = sSup {q | p ≤ q ∧
+      ∀ i, jordanHolderMultiplicity R q (T i) = jordanHolderMultiplicity R p (T i)} :=
+  (rfl)
+
 /-- **The defining property.** The extension `multiplicityPreservingExtension T p` is the greatest
 submodule containing `p` in which every `T i` has the same multiplicity as in `p`. -/
 theorem isGreatest_multiplicityPreservingExtension (p : Submodule R M) :
@@ -86,7 +98,7 @@ theorem isGreatest_multiplicityPreservingExtension (p : Submodule R M) :
   refine ⟨isSupClosedCompact_iff_wellFoundedGT.2 inferInstance _
     ⟨p, le_rfl, fun _ ↦ rfl⟩ fun q₁ h₁ q₂ h₂ ↦ ⟨h₁.1.trans le_sup_left, fun i ↦ ?_⟩,
     fun q hq ↦ le_sSup hq⟩
-  have h := jordanHolderMultiplicity_sup_add_inf (S := T i) q₁ q₂
+  have h := q₁.jordanHolderMultiplicity_sup_add_inf (S := T i) q₂
   have hinf := jordanHolderMultiplicity_mono (S := T i) (le_inf h₁.1 h₂.1)
   have hsup := jordanHolderMultiplicity_mono (S := T i) (h₁.1.trans (le_sup_left (b := q₂)))
   have := h₁.2 i
@@ -124,8 +136,25 @@ theorem le_multiplicityPreservingExtension_iff :
   rw [← sup_le_iff.trans (and_iff_left le_multiplicityPreservingExtension),
     le_multiplicityPreservingExtension_iff_of_le le_sup_right]
   refine forall_congr' fun i ↦ ?_
-  have := jordanHolderMultiplicity_sup_add_inf (S := T i) q p
+  have := q.jordanHolderMultiplicity_sup_add_inf (S := T i) p
   lia
+
+/-- An element `x` lies in the extension of `p` exactly when adjoining it to `p` does not change the
+multiplicity of any `T i`. -/
+theorem mem_multiplicityPreservingExtension_iff {x : M} :
+    x ∈ multiplicityPreservingExtension T p ↔
+      ∀ i, jordanHolderMultiplicity R (p ⊔ R ∙ x : Submodule R M) (T i) =
+        jordanHolderMultiplicity R p (T i) := by
+  rw [← le_multiplicityPreservingExtension_iff_of_le le_sup_left, sup_le_iff,
+    and_iff_right le_multiplicityPreservingExtension, Submodule.span_singleton_le_iff_mem]
+
+/-- A simple submodule of the extension of `p` in which some `T i` occurs is contained in `p`. -/
+theorem le_of_isAtom_of_le_multiplicityPreservingExtension {i : ι} (hq : IsAtom q)
+    (hle : q ≤ multiplicityPreservingExtension T p)
+    (hi : jordanHolderMultiplicity R q (T i) ≠ 0) : q ≤ p := by
+  by_contra h
+  rw [le_multiplicityPreservingExtension_iff.1 hle i, (hq.not_le_iff_disjoint.1 h).eq_bot] at hi
+  exact hi (jordanHolderMultiplicity_eq_zero_of_subsingleton _)
 
 /-- The extension depends only on the isomorphism classes of the modules `T i`. -/
 theorem multiplicityPreservingExtension_congr {κ : Type*} {T' : κ → Type*}
@@ -157,9 +186,9 @@ theorem map_multiplicityPreservingExtension_le {N : Type*} [AddCommGroup N] [Mod
     (multiplicityPreservingExtension T p).map f ≤ multiplicityPreservingExtension T q := by
   refine le_multiplicityPreservingExtension_iff.2 fun i ↦
     le_antisymm ?_ (jordanHolderMultiplicity_mono inf_le_left)
-  have hD := jordanHolderMultiplicity_map_add_inf_ker (S := T i) f
+  have hD := f.jordanHolderMultiplicity_map_add_inf_ker (S := T i)
     (multiplicityPreservingExtension T p)
-  have hp := jordanHolderMultiplicity_map_add_inf_ker (S := T i) f p
+  have hp := f.jordanHolderMultiplicity_map_add_inf_ker (S := T i) p
   have hker := jordanHolderMultiplicity_mono (S := T i) (inf_le_inf_right (LinearMap.ker f)
     (le_multiplicityPreservingExtension (T := T) (p := p)))
   have hle := jordanHolderMultiplicity_mono (S := T i)
@@ -201,10 +230,11 @@ theorem multiplicityPreservingExtension_eq_self
   obtain ⟨i, ⟨e⟩⟩ := h L hL
   have hone := jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (T i) e
   have hmono := jordanHolderMultiplicity_mono (S := T i) hle
-  have hD := jordanHolderMultiplicity_map_add_inf_ker (S := T i) p.mkQ
+  have hD := p.mkQ.jordanHolderMultiplicity_map_add_inf_ker (S := T i)
     (multiplicityPreservingExtension T p)
-  rw [Submodule.ker_mkQ, inf_of_le_right le_multiplicityPreservingExtension,
-    jordanHolderMultiplicity_multiplicityPreservingExtension] at hD
+  have hker := jordanHolderMultiplicity_mono (S := T i)
+    (le_inf (le_multiplicityPreservingExtension (T := T)) p.ker_mkQ.ge)
+  rw [jordanHolderMultiplicity_multiplicityPreservingExtension] at hD
   lia
 
 variable (T) in
@@ -253,8 +283,8 @@ theorem multiplicityPreservingExtension_sup {p q : Submodule R M} (h : Disjoint 
     (h₂ (Submodule.mem_map_of_mem hx))
   simpa using hx'
 
-/-- In an injective module the extension of a nonempty finite direct sum of submodules is the sum
-of their extensions. -/
+/-- In an injective module the extension of the sum of a nonempty finite family of independent
+submodules is the sum of their extensions. -/
 theorem multiplicityPreservingExtension_iSup {κ : Type*} [Finite κ] [Nonempty κ]
     {p : κ → Submodule R M} (h : iSupIndep p) :
     multiplicityPreservingExtension T (⨆ j, p j) =
