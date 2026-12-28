@@ -1,0 +1,185 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Action.Limits
+public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
+public import TauCeti.CategoryTheory.Action.TrivialOn.Basic
+public import TauCeti.CategoryTheory.Preadditive.Telescope
+public import TauCeti.CategoryTheory.Triangulated.Compact.Basic
+public import TauCeti.RepresentationTheory.Smooth.UnitProOrder
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.CategoryTheory.Triangulated.Compact.Telescope
+
+/-!
+# Trivial actions, extensions and homotopy colimits
+
+Let `M' ⟶ M ⟶ M''` be equivariant morphisms between objects of a preadditive category with an
+action of `G`, exact in the middle. If `g` acts trivially on `M'` and on `M''`, then `g` acts on `M`
+by a unipotent endomorphism: the square of `M.ρ g - 1` is zero. In general `M.ρ g` is not the
+identity. It is the identity if a power `M.ρ g ^ n` is, for an integer `n` which is invertible in
+the endomorphisms of `M`: if `x ^ 2 = 0`, then `(1 + x) ^ n = 1 + n x`.
+
+This applies to a group `P` which acts continuously through a homomorphism `P →* G`, if the
+pro-order of `P` is invertible in the coefficient ring. So for these groups the objects with trivial
+action of `P` are closed under extensions, and under the homotopy colimits which are compact and
+whose stages are successive extensions. For example `P` can be a pro-`p` group and the coefficients
+a finite algebra over `ℤ_ℓ`, with `ℓ ≠ p`.
+
+The hypothesis on the pro-order cannot be omitted. The cyclic group of order `ℓ` acts on `𝔽_ℓ²` by
+unipotent matrices, and the action is trivial on an invariant line and on the quotient by it.
+
+## Main results
+
+* `Action.ρ_sub_one_sq_eq_zero`: an element which acts trivially on both ends of an extension acts
+  unipotently on the middle.
+* `Action.isTrivialOn_of_exact` and `Action.isTrivialOn_of_distTriang`: triviality on the middle of
+  an extension, for elements which have a finite order invertible in the coefficients.
+* `Action.isTrivialOn_range_of_distTriang`: the same for the image of a group of invertible
+  pro-order which acts continuously.
+* `Action.isTrivialOn_of_telescope`: a compact homotopy colimit of objects with trivial action has
+  trivial action.
+* `Action.isTrivialOn_range_of_filtration`: the same if the first stage and the successive cones
+  have trivial action, for a group of invertible pro-order which acts continuously on the stages.
+
+## References
+
+* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Section IX.5](https://arxiv.org/abs/2102.13459)
+-/
+
+public section
+
+open CategoryTheory Limits Pretriangulated TauCeti
+
+namespace Action
+
+variable {C : Type*} [Category* C] {G : Type*} [Monoid G] {S : Set G}
+
+/-! ### Extensions -/
+
+section Preadditive
+
+variable [Preadditive C] {M' M M'' : Action C G}
+
+/-- **An extension of trivial actions is unipotent.** Let `f : M' ⟶ M` and `q : M ⟶ M''` be
+equivariant and exact in the middle, in the sense that each endomorphism of `M` which `q` kills
+factors through `f`. If `g` acts trivially on `M'` and `M''`, then the square of `M.ρ g - 1` is
+zero. -/
+theorem ρ_sub_one_sq_eq_zero (f : M' ⟶ M) (q : M ⟶ M'')
+    (hex : ∀ h : M.V ⟶ M.V, h ≫ q.hom = 0 → ∃ a, h = a ≫ f.hom) {g : G}
+    (h' : M'.ρ g = 1) (h'' : M''.ρ g = 1) : (M.ρ g - 1) ^ 2 = 0 := by
+  have hf : f.hom ≫ (M.ρ g - 1).asHom = 0 := by
+    simp [Preadditive.comp_sub, ← f.comm, h']
+  have hq : (M.ρ g - 1).asHom ≫ q.hom = 0 := by
+    simp [Preadditive.sub_comp, q.comm, h'']
+  obtain ⟨a, ha⟩ := hex _ hq
+  ext
+  rw [sq, End.mul_asHom]
+  nth_rw 1 [ha]
+  rw [Category.assoc, hf, comp_zero, End.zero_asHom]
+
+/-- If `S` acts trivially on the two ends of an extension, and each element of `S` acts on the
+middle with a finite order dividing an integer which is invertible in the endomorphisms, then `S`
+acts trivially on the middle. -/
+theorem isTrivialOn_of_exact (f : M' ⟶ M) (q : M ⟶ M'')
+    (hex : ∀ h : M.V ⟶ M.V, h ≫ q.hom = 0 → ∃ a, h = a ≫ f.hom)
+    (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ g ^ n = 1)
+    (h' : isTrivialOn C S M') (h'' : isTrivialOn C S M'') : isTrivialOn C S M :=
+  isTrivialOn_iff.mpr fun g hg ↦ by
+    obtain ⟨n, hn, hpow⟩ := hfin g hg
+    exact sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero
+      (ρ_sub_one_sq_eq_zero f q hex (isTrivialOn_iff.mp h' g hg) (isTrivialOn_iff.mp h'' g hg)) hn
+      (by rwa [add_sub_cancel])
+
+end Preadditive
+
+section Pretriangulated
+
+variable [Preadditive C] [HasZeroObject C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
+  [Pretriangulated C] {M' M M'' : Action C G}
+
+/-- **Triviality on the middle of a distinguished triangle.** The first two morphisms of the
+triangle are equivariant. The third one is arbitrary. -/
+theorem isTrivialOn_of_distTriang (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V ⟶ M'.V⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk f.hom q.hom δ ∈ distTriang C)
+    (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ g ^ n = 1)
+    (h' : isTrivialOn C S M') (h'' : isTrivialOn C S M'') : isTrivialOn C S M :=
+  isTrivialOn_of_exact f q (Triangle.coyoneda_exact₂ _ hT) hfin h' h''
+
+/-- **A compact homotopy colimit of trivial actions is trivial.** Let `M` be a homotopy colimit of
+the underlying objects of a sequential diagram `D` of objects with an action, such that the
+morphisms `D.obj n ⟶ M` are equivariant. If `M` is compact and `S` acts trivially on each stage,
+then `S` acts trivially on `M`. -/
+theorem isTrivialOn_of_telescope {D : ℕ ⥤ Action C G} [HasCoproduct (D ⋙ forget C G).obj]
+    (c : ∀ n, D.obj n ⟶ M) {δ : M.V ⟶ (∐ (D ⋙ forget C G).obj)⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk (D ⋙ forget C G).telescopeMap (Sigma.desc fun n ↦ (c n).hom) δ ∈ distTriang C)
+    (hM : IsCompactForCoproducts M.V) (hD : ∀ n, isTrivialOn C S (D.obj n)) :
+    isTrivialOn C S M := by
+  obtain ⟨n, h, hn⟩ := hM.exists_eq_comp_telescope hT (𝟙 M.V)
+  rw [Sigma.ι_comp_desc] at hn
+  have : IsSplitEpi (c n).hom := ⟨⟨⟨h, hn.symm⟩⟩⟩
+  exact isTrivialOn_of_epi (c n) (hD n)
+
+/-! ### Continuous actions of groups of invertible pro-order -/
+
+section Continuous
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsNoetherianRing R] [Linear R C]
+  {I : Ideal R} {P : Type*} [Group P] [TopologicalSpace P] {φ : P →* G}
+
+/-- Let `P` be a group whose pro-order is invertible in the coefficient ring. If `P` acts trivially
+on the two ends of an extension and continuously on the middle, then it acts trivially on the
+middle. -/
+theorem isTrivialOn_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+    (hP : HasUnitProOrder R P) (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V ⟶ M'.V⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk f.hom q.hom δ ∈ distTriang C)
+    (hφ : FGContinuous R fun x ↦ M.ρ (φ x))
+    (h' : isTrivialOn C (Set.range φ) M') (h'' : isTrivialOn C (Set.range φ) M'') :
+    isTrivialOn C (Set.range φ) M := by
+  refine isTrivialOn_of_distTriang f q hT ?_ h' h''
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨n, hn, hpow⟩ :=
+    (M.ρ.comp φ).exists_isUnit_pow_eq_one_of_fgContinuous hI hIj hP hφ x
+  exact ⟨n, hn.natCast_of_algebra, hpow⟩
+
+/-- Let `P` be a group whose pro-order is invertible in the coefficient ring, and let `D` be a
+sequential diagram of objects on which `P` acts continuously. If `P` acts trivially on the first
+stage and on the cone `Q n` of each transition morphism, then it acts trivially on each stage. -/
+theorem isTrivialOn_range_obj_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+    (hP : HasUnitProOrder R P) {D : ℕ ⥤ Action C G} {Q : ℕ → Action C G}
+    (q : ∀ n, D.obj (n + 1) ⟶ Q n) {δ : ∀ n, (Q n).V ⟶ (D.obj n).V⟦(1 : ℤ)⟧}
+    (hT : ∀ n, Triangle.mk (D.map (homOfLE n.le_succ)).hom (q n).hom (δ n) ∈ distTriang C)
+    (hφ : ∀ n, FGContinuous R fun x ↦ (D.obj n).ρ (φ x))
+    (h₀ : isTrivialOn C (Set.range φ) (D.obj 0)) (hQ : ∀ n, isTrivialOn C (Set.range φ) (Q n))
+    (n : ℕ) : isTrivialOn C (Set.range φ) (D.obj n) := by
+  induction n with
+  | zero => exact h₀
+  | succ n ih => exact isTrivialOn_range_of_distTriang hI hIj hP _ (q n) (hT n) (hφ _) ih (hQ n)
+
+/-- **Compact resolutions.** Let `P` be a group whose pro-order is invertible in the coefficient
+ring. Let `M` be compact and a homotopy colimit of a sequential diagram `D` of objects on which `P`
+acts continuously, with equivariant morphisms `D.obj n ⟶ M`. If `P` acts trivially on the first
+stage and on the cone `Q n` of each transition morphism, then it acts trivially on `M`. -/
+theorem isTrivialOn_range_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+    (hP : HasUnitProOrder R P) {D : ℕ ⥤ Action C G} [HasCoproduct (D ⋙ forget C G).obj]
+    {Q : ℕ → Action C G} (q : ∀ n, D.obj (n + 1) ⟶ Q n)
+    {δ : ∀ n, (Q n).V ⟶ (D.obj n).V⟦(1 : ℤ)⟧}
+    (hT : ∀ n, Triangle.mk (D.map (homOfLE n.le_succ)).hom (q n).hom (δ n) ∈ distTriang C)
+    (hφ : ∀ n, FGContinuous R fun x ↦ (D.obj n).ρ (φ x))
+    (h₀ : isTrivialOn C (Set.range φ) (D.obj 0)) (hQ : ∀ n, isTrivialOn C (Set.range φ) (Q n))
+    (c : ∀ n, D.obj n ⟶ M) {ε : M.V ⟶ (∐ (D ⋙ forget C G).obj)⟦(1 : ℤ)⟧}
+    (hM : Triangle.mk (D ⋙ forget C G).telescopeMap (Sigma.desc fun n ↦ (c n).hom) ε ∈
+      distTriang C) (hMc : IsCompactForCoproducts M.V) : isTrivialOn C (Set.range φ) M :=
+  isTrivialOn_of_telescope c hM hMc
+    (isTrivialOn_range_obj_of_filtration hI hIj hP q hT hφ h₀ hQ)
+
+end Continuous
+
+end Pretriangulated
+
+end Action
