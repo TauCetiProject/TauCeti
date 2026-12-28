@@ -347,6 +347,16 @@ theorem liftAddHom_tmul (D : S →+ P →+ G) (hD : ∀ s r p, D (s * f r) p = D
   rw [liftAddHom, tmul_def, BalancedTensorProduct.liftAddHom_tmul]
   exact congrArg (D · p) ((Scalars.of f).symm_apply_apply s)
 
+/-- Additive maps out of `S ⊗_R P` agree if they agree on pure tensors. This is the uniqueness half
+of the universal property `liftAddHom`. -/
+@[ext high]
+theorem addHom_ext {φ ψ : BalancedExtension f P →+ G}
+    (h : ∀ (s : S) (p : P), φ (tmul f s p) = ψ (tmul f s p)) : φ = ψ :=
+  AddMonoidHom.ext fun x ↦ by
+    induction x using induction_on with
+    | tmul s p => exact h s p
+    | add x y hx hy => rw [_root_.map_add, _root_.map_add, hx, hy]
+
 end Additive
 
 section SemilinearEquiv

@@ -19,7 +19,7 @@ it can be checked along two homomorphisms whose images generate `R`
 
 * `TauCeti.BalancedTensorProduct.curryAddHom`: an additive map out of `N ⊗_A M`, as a balanced
   biadditive map on `N × M`. It is inverse to `TauCeti.BalancedTensorProduct.liftAddHom`.
-* `AddMonoidHom.piPairing`: the biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced
+* `AddMonoidHom.piCompPairing`: the biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced
   by a biadditive map `t : N × M → T` and an additive map `χ` out of `T^I`.
 -/
 
@@ -34,15 +34,24 @@ variable {A R N M P : Type*} [Semiring A] [Semiring R] [AddCommMonoid N] [Module
 
 /-- A biadditive map `φ` on `N × M`, for a right `R`-module `N` and a left `R`-module `M`, is
 balanced along a ring homomorphism `i : A →+* R` if `φ (n · i a) m = φ n (i a • m)`. -/
-@[expose]
 def IsBalancedAlong (φ : N →+ M →+ P) (i : A →+* R) : Prop :=
   ∀ (a : A) (n : N) (m : M), φ (MulOpposite.op (i a) • n) m = φ n (i a • m)
+
+theorem isBalancedAlong_iff {φ : N →+ M →+ P} {i : A →+* R} :
+    φ.IsBalancedAlong i ↔
+      ∀ (a : A) (n : N) (m : M), φ (MulOpposite.op (i a) • n) m = φ n (i a • m) :=
+  .rfl
+
+/-- A biadditive map balanced along `i` moves the scalar `i a` from one argument to the other. -/
+theorem IsBalancedAlong.map_op_smul {φ : N →+ M →+ P} {i : A →+* R} (hφ : φ.IsBalancedAlong i)
+    (a : A) (n : N) (m : M) : φ (MulOpposite.op (i a) • n) m = φ n (i a • m) :=
+  hφ a n m
 
 variable {T I : Type*} [AddCommMonoid T]
 
 /-- The biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced by an additive map `χ` out
 of `T^I` and a biadditive map `t : N × M → T`. -/
-def piPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M →+ P :=
+def piCompPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M →+ P :=
   AddMonoidHom.flip
     { toFun := fun m ↦ χ.comp ((t.flip m).compLeft I)
       map_zero' := AddMonoidHom.ext fun n ↦ (congrArg χ (funext fun k ↦ (t (n k)).map_zero)).trans
@@ -51,13 +60,13 @@ def piPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M �
         (congrArg χ (funext fun k ↦ (t (n k)).map_add m m')).trans (χ.map_add _ _) }
 
 @[simp]
-theorem piPairing_apply (χ : (I → T) →+ P) (t : N →+ M →+ T) (n : I → N) (m : M) :
-    χ.piPairing t n m = χ fun k ↦ t (n k) m := (rfl)
+theorem piCompPairing_apply (χ : (I → T) →+ P) (t : N →+ M →+ T) (n : I → N) (m : M) :
+    χ.piCompPairing t n m = χ fun k ↦ t (n k) m := (rfl)
 
-/-- `χ.piPairing t` is balanced along `i` if `t` is. -/
-theorem IsBalancedAlong.piPairing {i : A →+* R} {t : N →+ M →+ T} (ht : t.IsBalancedAlong i)
-    (χ : (I → T) →+ P) : (χ.piPairing t).IsBalancedAlong i := fun a n m ↦ by
-  simp only [piPairing_apply, Pi.smul_apply, ht a]
+/-- `χ.piCompPairing t` is balanced along `i` if `t` is. -/
+theorem IsBalancedAlong.piCompPairing {i : A →+* R} {t : N →+ M →+ T} (ht : t.IsBalancedAlong i)
+    (χ : (I → T) →+ P) : (χ.piCompPairing t).IsBalancedAlong i := fun a n m ↦ by
+  simp only [piCompPairing_apply, Pi.smul_apply, ht a]
 
 end IsBalancedAlong
 

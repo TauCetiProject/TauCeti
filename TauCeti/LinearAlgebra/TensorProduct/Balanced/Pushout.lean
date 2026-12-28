@@ -88,8 +88,12 @@ private theorem exists_ringHom_of_isPushout
   have w : RingCat.ofHom f ≫ RingCat.ofHom (ρ'.comp i) =
       RingCat.ofHom g ≫ RingCat.ofHom (ρ.comp j) := RingCat.hom_ext (RingHom.ext hc)
   let Φ := sq.desc _ _ w
-  have hA (a : A) : Φ (i a) = ρ' (i a) := congrArg (fun φ ↦ φ.hom a) (sq.inl_desc _ _ w)
-  have hB (b : B) : Φ (j b) = ρ (j b) := congrArg (fun φ ↦ φ.hom b) (sq.inr_desc _ _ w)
+  have hA (a : A) : Φ (i a) = ρ' (i a) := by
+    simpa only [RingCat.hom_comp, RingCat.hom_ofHom, RingHom.comp_apply] using
+      congr(($(sq.inl_desc _ _ w)).hom a)
+  have hB (b : B) : Φ (j b) = ρ (j b) := by
+    simpa only [RingCat.hom_comp, RingCat.hom_ofHom, RingHom.comp_apply] using
+      congr(($(sq.inr_desc _ _ w)).hom b)
   exact ⟨Φ.hom, fun a m t ↦ (LinearMap.congr_fun (hA a) (m, t)).trans (hρ' _ m t),
     fun b m t ↦ (LinearMap.congr_fun (hB b) (m, t)).trans (hρ _ m t)⟩
 
@@ -143,15 +147,11 @@ theorem _root_.CategoryTheory.IsPushout.injective_mapOfComp_prod [Module A M] [M
   let sA : BalancedExtension i M →+ BalancedExtension h M :=
     liftAddHom (D - tmulHom h M) fun r a m ↦ by rw [hDA, hA]
   -- `x` is recovered from its images as `sB x - sA x`.
-  have hinv (x : BalancedExtension h M) :
-      sB (mapOfComp hg hCB x) - sA (mapOfComp hf hCA x) = x := by
-    induction x using induction_on with
-    | tmul r m =>
-      rw [mapOfComp_tmul, mapOfComp_tmul, liftAddHom_tmul, liftAddHom_tmul, sub_apply, sub_apply,
-        tmulHom_apply, sub_sub_cancel]
-    | add x y hx hy => simp only [_root_.map_add, add_sub_add_comm, hx, hy]
+  have hinv : sB.comp (mapOfComp hg hCB).toAddMonoidHom -
+      sA.comp (mapOfComp hf hCA).toAddMonoidHom = .id _ :=
+    addHom_ext fun r m ↦ by simp [sA, sB]
   refine Function.LeftInverse.injective (g := fun y ↦ sB y.2 - sA y.1) fun x ↦ ?_
   rw [LinearMap.prod_apply]
-  exact hinv x
+  exact DFunLike.congr_fun hinv x
 
 end TauCeti.BalancedExtension

@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 Let `A` be a ring, not necessarily commutative, `N` a right `A`-module and `M` a left `A`-module.
 Every element of `N ⊗_A M` is a finite sum `∑ j, x j ⊗ m j`
-(`TauCeti.BalancedTensorProduct.exists_eq_sum_tmul`). If the `m j` generate `M`, such a sum vanishes
+(`TauCeti.BalancedTensorProduct.exists_sum_tmul_eq`). If the `m j` generate `M`, such a sum vanishes
 exactly when it vanishes for a trivial reason: `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
 relations `∑ j, b i j • m j = 0` between the `m j`
 (`TauCeti.BalancedTensorProduct.sum_tmul_eq_zero_iff`). For a commutative ring this is Mathlib's

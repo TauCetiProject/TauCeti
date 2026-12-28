@@ -200,7 +200,7 @@ theorem induction_on {P : BalancedTensorProduct k A M N → Prop}
 variable {k A}
 
 /-- Every element of a balanced tensor product is a finite sum of pure tensors. -/
-theorem exists_eq_sum_tmul (z : BalancedTensorProduct k A M N) :
+theorem exists_sum_tmul_eq (z : BalancedTensorProduct k A M N) :
     ∃ (n : ℕ) (x : Fin n → M) (y : Fin n → N), z = ∑ j, tmul k A (x j) (y j) := by
   obtain ⟨z, rfl⟩ := mkQ_surjective k A z
   obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq z

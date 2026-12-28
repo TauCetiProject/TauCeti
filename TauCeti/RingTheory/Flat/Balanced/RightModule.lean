@@ -48,19 +48,21 @@ public section
 
 open MulOpposite
 
-universe u v
+universe u v w₁ w₂
 
 namespace TauCeti
 
 open BalancedTensorProduct
 
-variable {A : Type u} [Ring A] {N : Type u} [AddCommGroup N] [Module Aᵐᵒᵖ N]
+variable {A : Type u} [Ring A] {N : Type v} [AddCommGroup N] [Module Aᵐᵒᵖ N]
 
 namespace Module
 
-/-- Tensoring with a flat right module preserves injections of left modules. -/
-theorem BalancedFlat.injective_lTensor [BalancedFlat Aᵐᵒᵖ N] {P Q : Type u} [AddCommGroup P]
-    [Module A P] [AddCommGroup Q] [Module A Q] {g : P →ₗ[A] Q} (hg : Function.Injective g) :
+/-- Tensoring with a flat right module preserves injections of left modules. The modules may lie in
+any universes. -/
+theorem BalancedFlat.injective_lTensor [BalancedFlat Aᵐᵒᵖ N] {P : Type w₁} {Q : Type w₂}
+    [AddCommGroup P] [Module A P] [AddCommGroup Q] [Module A Q] {g : P →ₗ[A] Q}
+    (hg : Function.Injective g) :
     Function.Injective (lTensor ℤ N g) := by
   -- Exchange the factors, regarding `P` and `Q` as right modules over `Aᵐᵒᵖ`.
   let _ : Module Aᵐᵒᵖᵐᵒᵖ P := opOpModule A P
@@ -76,8 +78,8 @@ theorem BalancedFlat.injective_lTensor [BalancedFlat Aᵐᵒᵖ N] {P Q : Type u
 
 /-- A right module `N` is flat if `N ⊗_A I → N ⊗_A A` is injective for every finitely generated
 left ideal `I`. -/
-theorem balancedFlat_mulOpposite_of_injective_lTensor {N : Type v} [AddCommGroup N]
-    [Module Aᵐᵒᵖ N] (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
+theorem balancedFlat_mulOpposite_of_injective_lTensor
+    (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
     BalancedFlat Aᵐᵒᵖ N := by
   refine (balancedFlat_iff_equational_criterion Aᵐᵒᵖ N).mpr fun {n a x} hx ↦ ?_
   have hsum : ∑ j, tmul ℤ A (x j) (unop (a j)) = 0 := by
@@ -93,7 +95,7 @@ theorem balancedFlat_mulOpposite_of_injective_lTensor {N : Type v} [AddCommGroup
 /-- **Vanishing criterion for tensors with a flat right module.** If `N` is flat, then
 `∑ j, x j ⊗ m j = 0` in `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
 coefficients with `∑ j, b i j • m j = 0`. The `m j` need not generate `M`. -/
-theorem BalancedFlat.sum_tmul_eq_zero_iff [BalancedFlat Aᵐᵒᵖ N] {M : Type u} [AddCommGroup M]
+theorem BalancedFlat.sum_tmul_eq_zero_iff [BalancedFlat Aᵐᵒᵖ N] {M : Type*} [AddCommGroup M]
     [Module A M] {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N} :
     ∑ j, tmul ℤ A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
       (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 :=
@@ -105,7 +107,7 @@ let `P` be a divisible group. Then biadditive maps to `P` balanced along `i` ext
 `N × M`, for every submodule `L` of a left `R`-module `M`. -/
 theorem BalancedFlat.exists_isBalancedAlong_extension [BalancedFlat Aᵐᵒᵖ N] {R : Type*} [Ring R]
     [Module Rᵐᵒᵖ N] {i : A →+* R} (hN : ∀ (a : A) (n : N), op a • n = op (i a) • n)
-    {P : Type*} [AddCommGroup P] [IsDivisibleBy P ℕ] {M : Type u} [AddCommGroup M] [Module R M]
+    {P : Type*} [AddCommGroup P] [IsDivisibleBy P ℕ] {M : Type*} [AddCommGroup M] [Module R M]
     (L : Submodule R M) {φ : N →+ L →+ P} (hφ : φ.IsBalancedAlong i) :
     ∃ ψ : N →+ M →+ P, ψ.IsBalancedAlong i ∧ ∀ n (l : L), ψ n l = φ n l := by
   let _ : Module A M := Module.compHom M i
@@ -113,7 +115,7 @@ theorem BalancedFlat.exists_isBalancedAlong_extension [BalancedFlat Aᵐᵒᵖ N
   let ι : L →ₗ[A] M := { L.subtype with map_smul' := fun _ _ ↦ rfl }
   obtain ⟨χ, hχ⟩ := (Module.Baer.of_isDivisibleBy P).extension_property_addMonoidHom
     (lTensor ℤ N ι).toAddMonoidHom (BalancedFlat.injective_lTensor L.injective_subtype)
-    (liftAddHom φ fun a n l ↦ by rw [hN]; exact hφ a n l)
+    (liftAddHom φ fun a n l ↦ by rw [hN]; exact hφ.map_op_smul a n l)
   refine ⟨curryAddHom χ, isBalancedAlong_curryAddHom hN (fun _ _ ↦ rfl) χ, fun n l ↦ ?_⟩
   have := DFunLike.congr_fun hχ (tmul ℤ A n l)
   rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, lTensor_tmul, liftAddHom_tmul] at this
@@ -121,7 +123,7 @@ theorem BalancedFlat.exists_isBalancedAlong_extension [BalancedFlat Aᵐᵒᵖ N
 
 /-- A right `A`-module `N` is flat if balanced biadditive maps `N × L → ℚ ⧸ ℤ` extend to `N × A` for
 every finitely generated left ideal `L` of `A`. -/
-theorem balancedFlat_mulOpposite_of_exists_extension {N : Type v} [AddCommGroup N] [Module Aᵐᵒᵖ N]
+theorem balancedFlat_mulOpposite_of_exists_extension
     (H : ∀ L : Ideal A, L.FG → ∀ φ : N →+ L →+ AddCircle (1 : ℚ),
       φ.IsBalancedAlong (RingHom.id A) →
         ∃ ψ : N →+ A →+ AddCircle (1 : ℚ), ψ.IsBalancedAlong (RingHom.id A) ∧
@@ -133,7 +135,7 @@ theorem balancedFlat_mulOpposite_of_exists_extension {N : Type v} [AddCommGroup 
   obtain ⟨ψ, hψ, hψχ⟩ := H L hL (curryAddHom χ)
     (isBalancedAlong_curryAddHom (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) χ)
   let ψ' : BalancedTensorProduct ℤ A N A →+ AddCircle (1 : ℚ) :=
-    liftAddHom ψ fun a n l ↦ hψ a n l
+    liftAddHom ψ fun a n l ↦ hψ.map_op_smul a n l
   have hψ' (n : N) (l : L) : ψ' (lTensor ℤ N L.subtype (tmul ℤ A n l)) = χ (tmul ℤ A n l) := by
     rw [lTensor_tmul, liftAddHom_tmul]
     exact (hψχ n l).trans (curryAddHom_apply χ n l)
@@ -145,11 +147,11 @@ end Module
 `M`, the map `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective: an element all of whose components
 vanish is zero. -/
 theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero [IsNoetherianRing A]
-    {ι : Type*} {N : ι → Type u} [∀ i, AddCommGroup (N i)] [∀ i, Module Aᵐᵒᵖ (N i)]
-    [∀ i, Module.BalancedFlat Aᵐᵒᵖ (N i)] {M : Type u} [AddCommGroup M] [Module A M]
+    {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)] [∀ i, Module Aᵐᵒᵖ (N i)]
+    [∀ i, Module.BalancedFlat Aᵐᵒᵖ (N i)] {M : Type*} [AddCommGroup M] [Module A M]
     {z : BalancedTensorProduct ℤ A (∀ i, N i) M}
     (h : ∀ i, rTensor ℤ M (LinearMap.proj (R := Aᵐᵒᵖ) (φ := N) i) z = 0) : z = 0 := by
-  obtain ⟨n, x, m, rfl⟩ := exists_eq_sum_tmul z
+  obtain ⟨n, x, m, rfl⟩ := exists_sum_tmul_eq z
   -- Trivialize each component over common generators `k` of the relations between the `m j`.
   obtain ⟨r, k, hk⟩ := Submodule.fg_iff_exists_fin_generating_family.mp
     (IsNoetherian.noetherian (LinearMap.ker (Fintype.linearCombination A m)))

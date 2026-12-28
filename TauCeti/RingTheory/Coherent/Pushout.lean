@@ -24,8 +24,10 @@ presented left `R`-modules are finitely presented. The ring `R` itself is rarely
 free product of two rings over a field usually is not.
 
 This is a form of Åberg's theorem on the coherence of amalgamations. It applies to the group algebra
-of a group which is an amalgam of two subgroups over their intersection, where `R` is free over the
-algebras of the three subgroups on coset representatives. The intended application is to the
+of an amalgam of two subgroups over their intersection if the group algebras of the two subgroups
+are left coherent and that of the intersection is left noetherian. There `R` is free over the
+algebras of the three subgroups on coset representatives. The identification of the group algebra
+with the pushout is not carried out here. The intended application is to the
 augmented Iwasawa algebra of an amalgam of compact open subgroups of a locally profinite group,
 where `A`, `B` and `C` are the completed group algebras of the three subgroups.
 
@@ -76,9 +78,11 @@ private theorem exists_extension_of_glue
     (hhi : ∀ c, ∃ a, h c = i a) (hhj : ∀ c, ∃ b, h c = j b)
     {φ : N →+ L →+ ℚ⧸ℤ} (hφ : φ.IsBalancedAlong (RingHom.id R)) :
     ∃ ψ : N →+ M →+ ℚ⧸ℤ, ψ.IsBalancedAlong (RingHom.id R) ∧ ∀ n (l : L), ψ n l = φ n l := by
-  obtain ⟨ψA, hψA, hAφ⟩ := hA φ fun a ↦ hφ (i a)
-  obtain ⟨ψB, hψB, hBφ⟩ := hB φ fun b ↦ hφ (j b)
-  -- The difference of the two extensions descends to `N × M ⧸ L`.
+  obtain ⟨ψA, hψA, hAφ⟩ := hA φ <| AddMonoidHom.isBalancedAlong_iff.mpr fun a ↦ hφ.map_op_smul (i a)
+  obtain ⟨ψB, hψB, hBφ⟩ := hB φ <| AddMonoidHom.isBalancedAlong_iff.mpr fun b ↦ hφ.map_op_smul (j b)
+  -- The difference of the two extensions descends to `N × M ⧸ L`. It is only additive in `M`, so it
+  -- is lifted along `M → M ⧸ L` as a map of additive groups. By definition `M ⧸ L` is the quotient
+  -- by the additive subgroup of `L`, so `map_add'` and `hδ` hold by the values of the lift.
   let δ : N →+ (M ⧸ L) →+ ℚ⧸ℤ := AddMonoidHom.mk'
     (fun n ↦ QuotientAddGroup.lift L.toAddSubgroup ((ψA - ψB) n) fun l hl ↦ by
       have h₁ : ψA n l = φ n ⟨l, hl⟩ := hAφ n ⟨l, hl⟩
@@ -88,11 +92,11 @@ private theorem exists_extension_of_glue
       obtain ⟨m, rfl⟩ := L.mkQ_surjective y
       exact DFunLike.congr_fun (map_add (ψA - ψB) n n') m
   have hδ (n : N) (m : M) : δ n (L.mkQ m) = ψA n m - ψB n m := rfl
-  obtain ⟨α, β, hα, hβ, hαβ⟩ := hC δ fun c n m ↦ by
+  obtain ⟨α, β, hα, hβ, hαβ⟩ := hC δ <| AddMonoidHom.isBalancedAlong_iff.mpr fun c n m ↦ by
     obtain ⟨m, rfl⟩ := L.mkQ_surjective m
     obtain ⟨a, ha⟩ := hhi c
     obtain ⟨b, hb⟩ := hhj c
-    rw [← map_smul, hδ, hδ, ha, hψA, ← ha, hb, hψB]
+    rw [← map_smul, hδ, hδ, ha, hψA.map_op_smul, ← ha, hb, hψB.map_op_smul]
   let π (γ : N →+ (M ⧸ L) →+ ℚ⧸ℤ) : N →+ M →+ ℚ⧸ℤ := γ.compl₂ L.mkQ.toAddMonoidHom
   have hπ (γ) (n : N) (m : M) : π γ n m = γ n (L.mkQ m) := rfl
   have hψ (n : N) (m : M) : (ψA - π α) n m = (ψB + π β) n m := by
@@ -102,11 +106,12 @@ private theorem exists_extension_of_glue
     rw [eq_sub_iff_add_eq] at this
     rw [← this]
     abel
-  refine ⟨ψA - π α, AddMonoidHom.IsBalancedAlong.id_of_closure hij (fun a n m ↦ ?_)
-    (fun b n m ↦ ?_), ?_⟩
-  · simp only [sub_apply, hπ, hψA a n m, map_smul, hα a n]
+  refine ⟨ψA - π α, AddMonoidHom.IsBalancedAlong.id_of_closure hij
+    (AddMonoidHom.isBalancedAlong_iff.mpr fun a n m ↦ ?_)
+    (AddMonoidHom.isBalancedAlong_iff.mpr fun b n m ↦ ?_), ?_⟩
+  · simp only [sub_apply, hπ, hψA.map_op_smul, map_smul, hα.map_op_smul]
   · rw [hψ, hψ]
-    simp only [add_apply, hπ, hψB b n m, map_smul, hβ b n]
+    simp only [add_apply, hπ, hψB.map_op_smul, map_smul, hβ.map_op_smul]
   · intro n l
     have : L.mkQ (l : M) = 0 := by simp
     rw [sub_apply, sub_apply, hπ, this, map_zero, sub_zero, hAφ]
@@ -145,8 +150,7 @@ private theorem exists_injective_of_isPushout [IsNoetherianRing C]
     BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero fun k ↦ hκ ?_, fun n m ↦
       funext fun k ↦ ?_⟩
   · rw [← hJ, hz, Pi.zero_apply, _root_.map_zero]
-  · rw [hJ, BalancedTensorProduct.rTensor_tmul, LinearMap.proj_apply, ← tmul_def,
-      LinearMap.prod_apply, Function.prod_apply, mapOfComp_tmul, mapOfComp_tmul]
+  · simp [hJ, κ, ← tmul_def]
 
 /-- Let `R` be the pushout of `A` and `B` over a left noetherian ring `C`, flat as a right
 `C`-module. Then every character of `R^I × M` balanced over `C` is a sum of one balanced over `A`
@@ -174,24 +178,23 @@ private theorem exists_eq_add_of_isPushout [IsNoetherianRing C]
       have : op c • (fun k ↦ Scalars.of h (n k)) = fun k ↦ Scalars.of h ((op (h c) • n) k) :=
         funext fun k ↦ Scalars.op_smul_of h c (n k)
       rw [this, hφ', hφ']
-      exact hφ c n m)
+      exact hφ.map_op_smul c n m)
   let tA : R →+ M →+ BalancedExtension i M × BalancedExtension j M :=
     (tmulHom i M).compr₂ (AddMonoidHom.inl _ _)
   let tB : R →+ M →+ BalancedExtension i M × BalancedExtension j M :=
     (tmulHom j M).compr₂ (AddMonoidHom.inr _ _)
-  have htA : tA.IsBalancedAlong i := fun a r m ↦ by
+  have htA : tA.IsBalancedAlong i := AddMonoidHom.isBalancedAlong_iff.mpr fun a r m ↦ by
     simp only [tA, AddMonoidHom.compr₂_apply, tmulHom_apply, op_smul_eq_mul]
     exact congrArg _ (tmul_smul r a m).symm
-  have htB : tB.IsBalancedAlong j := fun b r m ↦ by
+  have htB : tB.IsBalancedAlong j := AddMonoidHom.isBalancedAlong_iff.mpr fun b r m ↦ by
     simp only [tB, AddMonoidHom.compr₂_apply, tmulHom_apply, op_smul_eq_mul]
     exact congrArg _ (tmul_smul r b m).symm
-  refine ⟨χ.piPairing tA, χ.piPairing tB, htA.piPairing χ, htB.piPairing χ,
+  refine ⟨χ.piCompPairing tA, χ.piCompPairing tB, htA.piCompPairing χ, htB.piCompPairing χ,
     AddMonoidHom.ext fun n ↦ AddMonoidHom.ext fun m ↦ ?_⟩
   have h₁ := DFunLike.congr_fun hχ
     (BalancedTensorProduct.tmul ℤ C (fun k ↦ Scalars.of h (n k)) m)
   rw [AddMonoidHom.comp_apply, BalancedTensorProduct.liftAddHom_tmul, hφ', hJ_tmul] at h₁
-  rw [← h₁, add_apply, add_apply, AddMonoidHom.piPairing_apply,
-    AddMonoidHom.piPairing_apply, ← _root_.map_add]
+  simp only [← h₁, add_apply, AddMonoidHom.piCompPairing_apply, ← _root_.map_add]
   exact congrArg χ (funext fun k ↦ by simp [tA, tB])
 
 /-- Over a left coherent ring `A`, if `R` is flat as a right `A`-module through `i : A →+* R`, then

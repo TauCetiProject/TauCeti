@@ -37,16 +37,16 @@ theorem closure_range_union_range_eq_top {C A B R : RingCat.{u}} {f : C ⟶ A}
     ofHom (j.hom.codRestrict S fun b ↦ Subring.subset_closure (.inr ⟨b, rfl⟩))
   have w : f ≫ i' = g ≫ j' := by
     refine RingCat.hom_ext (RingHom.ext fun c ↦ Subtype.ext ?_)
-    exact congrArg (fun φ : C ⟶ R ↦ φ c) h.w
+    simpa [i', j'] using congr(($h.w).hom c)
   -- The map `R ⟶ S` induced by the universal property is a section of the inclusion of `S`.
   have hs : h.desc i' j' w ≫ ofHom S.subtype = 𝟙 R := by
     refine h.hom_ext ?_ ?_
     · rw [h.inl_desc_assoc, Category.comp_id]
-      rfl
+      exact RingCat.hom_ext (RingHom.ext fun a ↦ by simp [i'])
     · rw [h.inr_desc_assoc, Category.comp_id]
-      rfl
+      exact RingCat.hom_ext (RingHom.ext fun b ↦ by simp [j'])
   refine eq_top_iff.mpr fun r _ ↦ ?_
-  have hr : ((h.desc i' j' w r : S) : R) = r := congrArg (fun φ : R ⟶ R ↦ φ r) hs
+  have hr : ((h.desc i' j' w r : S) : R) = r := by simpa using congr(($hs).hom r)
   exact hr ▸ (h.desc i' j' w r).property
 
 end CategoryTheory.IsPushout
