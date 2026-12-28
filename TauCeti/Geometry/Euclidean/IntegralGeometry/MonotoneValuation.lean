@@ -32,8 +32,9 @@ of one starting at `0`.
 
 **Increasing valuations are continuous.** In a finite-dimensional real normed space, `φ` is
 continuous for the Hausdorff metric. Finitely many centred segments `[-w i, w i]` have a Minkowski
-sum `Q` containing the closed unit ball. For `0 ≤ t ≤ 1`, add `t • [-w i, w i]` one at a time to a
-nonempty convex body `L` inside `closedBall 0 R`. Each step raises `φ` by `t` times a
+sum `Q` containing the closed unit ball. Let `K` and `L` be nonempty convex bodies contained in
+`closedBall 0 R`. For `0 ≤ t ≤ 1`, add the segments `t • [-w i, w i]` to `L` one at a time.
+Each step raises `φ` by `t` times a
 quantity bounded, through monotonicity and translation invariance, by
 `φ (closedBall 0 R + Q) - φ {0}`. If the Hausdorff distance from `K` to `L` is at most
 `t ≤ 1`, then `K ⊆ L + t • Q`, so `φ K ≤ φ L + n t (φ (closedBall 0 R + Q) - φ {0})`, with `n` the
