@@ -139,7 +139,7 @@ theorem IsTransport.trans {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
   have hg := (g.memWkpLoc_gauge p.2).mono (inf_le_right : f.cover p.1 ⊓ g.cover p.2 ≤ _)
   have hQ := (Q.memWkpLoc_transition (g.left p.2) (f.right p.1)).mono hle
   exact (((h' p.2).mono inf_le_right).mul_of_finrank ((D'.isGaugeTransformOn _ _).mono hle) hg hQ
-    hd).mul_of_finrank ((h p.1).mono inf_le_left) (hg.mul_of_finrank hQ hd)
+    hd).mul_of_finrank ((h p.1).mono inf_le_left) (.mul_of_critical one_le_two hd hg hQ)
       ((f.memWkpLoc_gauge p.1).mono inf_le_left) hd
 
 /-- In dimension `d ≥ 3`, transport along `f` is the same as transport along the intertwining maps
@@ -160,7 +160,8 @@ theorem isTransport_iff_isTransport_toIsomorphism {f : RoughBundle.Isomorphism.{
     have hQO := (Q.memWkpLoc_transition a (f.right k)).mono hQ
     have hfO := (f.memWkpLoc_gauge k).mono (inf_le_right : P.cover i ⊓ Q.cover a ⊓ _ ≤ _)
     refine ((((D'.isGaugeTransformOn _ _).mono hQ).mul_of_finrank ((h k).mono inf_le_right) hQO hfO
-      hd).mul_of_finrank ((D.isGaugeTransformOn _ _).mono hP) (hQO.mul_of_finrank hfO hd)
+      hd).mul_of_finrank ((D.isGaugeTransformOn _ _).mono hP)
+      (.mul_of_critical one_le_two hd hQO hfO)
       ((P.memWkpLoc_transition _ _).mono hP) hd).congr_ae ?_ .rfl .rfl
     refine (ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_
     exact (hfT i a k).mono fun x hx h => (hx h.1.1 h.1.2 h.2).symm
@@ -180,7 +181,8 @@ private theorem exists_isTransport_toIsomorphism (D : S.ConnectionOn P)
     ∃ D' : S.ConnectionOn Q, D.IsTransport hT.toIsomorphism D' := by
   -- On `U i ∩ V a` the transported potential is `B i a = T i a · A i`.
   choose B hB using fun i a =>
-    exists_isGaugeTransformOn (hT.memWkpLoc i a).memWkpLoc_one_finrank le_rfl (D.potential i)
+    exists_isGaugeTransformOn (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two
+      (by omega) (hT.memWkpLoc i a)) le_rfl (D.potential i)
   -- For fixed `a` it does not depend on `i`, as `A i = O i j · A j` and `T i a * O i j = T j a`.
   have hBB (a : Q.ι) (i j : P.ι) : ∀ᵐ x ∂μ, x ∈ P.cover i ⊓ Q.cover a → x ∈ P.cover j ⊓ Q.cover a →
       B i a x = B j a x := by

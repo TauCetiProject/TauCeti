@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import TauCeti.Probability.Process.PathLaw.ProcessShift
 public import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.MeasureTheory.Function.ConditionalExpectation

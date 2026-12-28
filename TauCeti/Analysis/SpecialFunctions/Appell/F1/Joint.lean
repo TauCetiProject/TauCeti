@@ -12,8 +12,9 @@ public import TauCeti.Analysis.SpecialFunctions.Appell.F1.Contiguous
 
 `Complex.differentiableOn_regularizedAppellF1` gives holomorphy in all four parameters
 and both variables on `ℂ⁴ × appellDomain1`, including at the poles of `Γ(c)`. The pointwise
-form is `Complex.analyticAt_regularizedAppellF1`. For fixed `(x, y) ∈ appellDomain1`,
-one can therefore apply the identity theorem in the parameters.
+form is `Complex.analyticAt_regularizedAppellF1`, and `AnalyticAt.regularizedAppellF1` composes
+it with analytic maps. For fixed `(x, y) ∈ appellDomain1`, one can therefore apply the identity
+theorem in the parameters.
 
 The shifts `Complex.regularizedAppellF1_shift_a` and
 `Complex.regularizedAppellF1_shift_c_sub_a` from `Appell.F1.Contiguous` reduce joint
@@ -78,5 +79,17 @@ theorem differentiableOn_regularizedAppellF1 :
         regularizedAppellF1 (p.1 0) (p.1 1) (p.1 2) (p.1 3) p.2.1 p.2.2)
       (univ ×ˢ appellDomain1) :=
   fun _ hp => (analyticAt_regularizedAppellF1 hp.2).differentiableWithinAt
+
+/-- `𝐅₁` composed with six analytic maps is analytic wherever the two variable maps take a value
+in `appellDomain1`. -/
+theorem _root_.AnalyticAt.regularizedAppellF1 {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {a b b' c x y : E → ℂ} {p : E} (ha : AnalyticAt ℂ a p)
+    (hb : AnalyticAt ℂ b p) (hb' : AnalyticAt ℂ b' p) (hc : AnalyticAt ℂ c p)
+    (hx : AnalyticAt ℂ x p) (hy : AnalyticAt ℂ y p) (hp : (x p, y p) ∈ appellDomain1) :
+    AnalyticAt ℂ (fun q => regularizedAppellF1 (a q) (b q) (b' q) (c q) (x q) (y q)) p := by
+  have hg : AnalyticAt ℂ (fun q => ((![a q, b q, b' q, c q] : Fin 4 → ℂ), (x q, y q))) p := by
+    refine AnalyticAt.prod (analyticAt_pi_iff.2 fun i => ?_) (hx.prod hy)
+    fin_cases i <;> simp [ha, hb, hb', hc]
+  simpa [Function.comp_def] using (analyticAt_regularizedAppellF1 hp).comp hg
 
 end Complex

@@ -130,6 +130,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `IsBaseChange.liftₛₗ`, `IsBaseChange.liftₛₗ_apply`, `IsBaseChange.eq_liftₛₗ_iff`: extending a
   `γ`-semilinear map along a base change `IsBaseChange R' h` to a `γ'`-semilinear map characterized
   by its values on the image of `h`.
+* `IsBaseChange.bijective_of_bijective`: a semilinear map between base changes that extends a
+  bijective semilinear map is bijective, if the scalars change along a bijection upstairs and a
+  surjection downstairs.
 * `IsBaseChange.finitePow_equiv_one_tmul_smul`: the identification `S ⊗[R] Aᶥ ≃ Bᶥ` is compatible
   with `φ : A → B`.
 * `IsBaseChange.exists_restrictScalars_eq_baseChange`: a map `Aᵏ → M` has a `B`-linear base
@@ -724,6 +727,45 @@ theorem eq_liftₛₗ_iff (f : M →ₛₗ[γ] N) (g : M' →ₛₗ[γ'] N) :
     g = hbc.liftₛₗ γ' f ↔ ∀ x : M, g (h x) = f x :=
   ⟨fun hg x ↦ by simp [hg], fun hg ↦
     LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦ by simp [hg]⟩
+
+/-- Let `W` and `W'` be the base changes of `M` and `M'` along `R → F` and `R' → F'`, and let
+`Θ : W → W'` extend a bijective map `θ : M → M'`. If `θ` is semilinear along a surjective ring
+homomorphism `ρ` and `Θ` is semilinear along a compatible bijective ring homomorphism `τ`, then `Θ`
+is bijective. -/
+theorem bijective_of_bijective {R R' F F' M M' W W' : Type*} [CommSemiring R] [CommSemiring R']
+    [CommSemiring F] [CommSemiring F'] [Algebra R F] [Algebra R' F']
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R' M']
+    [AddCommMonoid W] [Module R W] [Module F W] [IsScalarTower R F W]
+    [AddCommMonoid W'] [Module R' W'] [Module F' W'] [IsScalarTower R' F' W']
+    {f : M →ₗ[R] W} (hf : IsBaseChange F f) {f' : M' →ₗ[R'] W'} (hf' : IsBaseChange F' f')
+    {ρ : R →+* R'} (hρ : Function.Surjective ρ) {τ : F →+* F'} (hτb : Function.Bijective τ)
+    (hτ : ∀ r, τ (algebraMap R F r) = algebraMap R' F' (ρ r))
+    {θ : M →ₛₗ[ρ] M'} (hθ : Function.Bijective θ) {Θ : W →ₛₗ[τ] W'}
+    (hΘ : ∀ x, Θ (f x) = f' (θ x)) : Function.Bijective Θ := by
+  obtain ⟨τ, rfl⟩ : ∃ e : F ≃+* F', (e : F →+* F') = τ :=
+    ⟨.ofBijective τ hτb, RingHom.ext (RingEquiv.ofBijective_apply τ hτb)⟩
+  simp only [RingHom.coe_coe] at hτ
+  let := RingHomInvPair.of_ringEquiv τ
+  let := RingHomInvPair.of_ringEquiv_symm τ
+  let e : M ≃+ M' := .ofBijective θ hθ
+  have he (x : M) : e x = θ x := AddEquiv.ofBijective_apply ..
+  -- The inverse of `Θ` extends the inverse of `θ`.
+  let γ : R' →+* F := (τ.symm : F' →+* F).comp (algebraMap R' F')
+  have : RingHomCompTriple (algebraMap R' F') (τ.symm : F' →+* F) γ := ⟨rfl⟩
+  let G : M' →ₛₗ[γ] W :=
+    { toFun x := f (e.symm x)
+      map_add' x y := by rw [map_add, map_add]
+      map_smul' r x := by
+        obtain ⟨r, rfl⟩ := hρ r
+        have hγ : γ (ρ r) = algebraMap R F r := by simp [γ, RingEquiv.symm_apply_eq, hτ]
+        have hr : e.symm (ρ r • x) = r • e.symm x := e.symm_apply_eq.2 <| by
+          rw [he, map_smulₛₗ, ← he, e.apply_symm_apply]
+        rw [hγ, algebraMap_smul, hr, map_smul] }
+  let Ξ := hf'.liftₛₗ (τ.symm : F' →+* F) G
+  have hΞ (x : M') : Ξ (f' x) = f (e.symm x) := hf'.liftₛₗ_apply (τ.symm : F' →+* F) G x
+  have hl : Ξ ∘ₛₗ Θ = LinearMap.id := hf.algHom_ext _ _ fun x ↦ by simp [hΘ, hΞ, ← he]
+  have hr : Θ ∘ₛₗ Ξ = LinearMap.id := hf'.algHom_ext _ _ fun x ↦ by simp [hΘ, hΞ, ← he]
+  exact Function.bijective_iff_has_inverse.2 ⟨Ξ, LinearMap.congr_fun hl, LinearMap.congr_fun hr⟩
 
 end LiftSemilinear
 

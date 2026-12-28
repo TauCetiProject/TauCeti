@@ -50,6 +50,8 @@ by its kernel map, which must be the map `H₁(G, H; M) → ker E` classifying t
 
 * `TauCeti.SectionedExtension.universalIsInitial`: the universal extension is initial in
   `C_k(G, H; M)`.
+* `TauCeti.SectionedExtension.nonempty_isInitial_iff`: an extension is initial in `C_k(G, H; M)` if
+  and only if its classifying map is bijective.
 * `TauCeti.SectionedExtension.underEquivalence`:
   `C_k(G, H; M) ≌ (H₁(G, H; M) ↓ Mod_k)`.
 
@@ -96,6 +98,18 @@ lemma cocycleLift_mk (E : SectionedExtension k H M) (g : G) (m : M.V) :
 lemma kerMap_comp_cocycleLift {E E' : SectionedExtension k H M} (f : E ⟶ E') :
     kerMap f.toHom ∘ₗ E.cocycleLift = E'.cocycleLift :=
   RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp
+
+/-- An extension whose classifying map `H₁(G, H; M) → ker E` is bijective is initial in
+`C_k(G, H; M)`. See `nonempty_isInitial_iff` for the converse. -/
+def isInitialOfBijective {E : SectionedExtension k H M} (h : Function.Bijective E.cocycleLift) :
+    IsInitial E :=
+  .ofUniqueHom (fun E' ↦ homOfKerMap
+      (E'.cocycleLift ∘ₗ (LinearEquiv.ofBijective _ h).symm.toLinearMap) fun g m ↦ by
+        rw [← cocycleLift_mk, ← cocycleLift_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.ofBijective_symm_apply_apply])
+    fun E' f ↦ hom_ext_kerMap <| by
+      rw [kerMap_homOfKerMap, ← kerMap_comp_cocycleLift f, LinearEquiv.eq_comp_toLinearMap_symm]
+      exact congrArg _ (LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x)
 
 end SectionedExtension
 
@@ -167,12 +181,20 @@ variable (H M)
 /-- **The universal extension is initial** in `C_k(G, H; M)`: the unique morphism to `E` is the
 identity on `M` and the classifying map `H₁(G, H; M) → ker E` on kernels. -/
 def universalIsInitial : IsInitial (universal H M) :=
-  .ofUniqueHom (fun E ↦ (homEquiv _ E).symm
-      ⟨E.cocycleLift ∘ₗ (universalKerEquiv H M).toLinearMap, fun g m ↦ by simp⟩)
-    fun E f ↦ hom_ext_kerMap <| by
-      simp only [homEquiv_symm_apply, kerMap_homOfKerMap]
-      rw [← kerMap_comp_universalKerEquiv_symm f, LinearMap.comp_assoc, LinearEquiv.symm_comp,
-        LinearMap.comp_id]
+  isInitialOfBijective <| by
+    rw [← kerMap_comp_universalKerEquiv_symm (𝟙 _), id_toHom, kerMap_id, LinearMap.id_comp]
+    exact (universalKerEquiv H M).symm.bijective
+
+variable {H M} in
+/-- **Universal extensions**: an extension is initial in `C_k(G, H; M)` if and only if its
+classifying map `H₁(G, H; M) → ker E` is bijective. -/
+theorem nonempty_isInitial_iff {E : SectionedExtension k H M} :
+    Nonempty (IsInitial E) ↔ Function.Bijective E.cocycleLift := by
+  refine ⟨fun ⟨hE⟩ ↦ ?_, fun h ↦ ⟨isInitialOfBijective h⟩⟩
+  let e := (universalIsInitial H M).uniqueUpToIso hE
+  have := (forget H M).map_isIso e.hom
+  rw [← kerMap_comp_universalKerEquiv_symm e.hom]
+  exact (kerMap_bijective ((forget H M).map e.hom)).comp (universalKerEquiv H M).symm.bijective
 
 /-- The functor `C_k(G, H; M) ⥤ (H₁(G, H; M) ↓ Mod_k)` sending an extension `E` to its kernel,
 under `H₁(G, H; M)` through the classifying map `cocycleLift E`, and a morphism to its kernel
