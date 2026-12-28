@@ -142,7 +142,7 @@ theorem MulAction.orbitRelQuotientSubgroupOfEquiv_smul (hHK : H ≤ K) [(H.subgr
 
 /-- The fibres of the orbit projection for a normal subgroup are the orbits of the quotient
 group acting on the space of subgroup orbits. -/
-theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit_normal (N : Subgroup G) [N.Normal]
+theorem _root_.Subgroup.map_of_le_eq_map_of_le_iff_mem_orbit (N : Subgroup G) [N.Normal]
     {p q : MulAction.orbitRel.Quotient N X} :
     Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
         Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) q ↔
@@ -166,7 +166,7 @@ theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgr
   let e := MulAction.orbitRelQuotientSubgroupOfEquiv (X := X) hHK
   rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
     Function.comp_apply, Function.comp_apply,
-    MulAction.map_of_le_eq_map_of_le_iff_mem_orbit_normal]
+    Subgroup.map_of_le_eq_map_of_le_iff_mem_orbit]
   let f : MulAction.orbitRel.Quotient (H.subgroupOf K) X →[K ⧸ H.subgroupOf K]
       MulAction.orbitRel.Quotient H X :=
     ⟨e, fun γ q ↦ MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ q⟩
