@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!

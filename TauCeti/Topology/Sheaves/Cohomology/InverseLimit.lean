@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.Topology.Category.TopCat.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 import TauCeti.CategoryTheory.Sites.TopologicalBasis
 import TauCeti.Topology.Sheaves.LocalVanishing
 import TauCeti.CategoryTheory.CofilteredSystem
@@ -97,6 +99,8 @@ theorem surjective_sectionOfCone_functorH {B : Set (Opens X)} (hB : Opens.IsBasi
     Function.Surjective (Types.sectionOfCone
       ((CategoryTheory.Sheaf.functorH (Opens.grothendieckTopology X) n ⋙
         CategoryTheory.forget AddCommGrpCat.{v}).mapCone c)) := by
+  have : EnoughInjectives (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{v}) :=
+    IsGrothendieckAbelian.enoughInjectives.{v}
   let e := evaluationTopForgetIso (X := X) n
   refine (Types.surjective_sectionOfCone_mapCone_iff (D := F) e c).1 ?_
   refine hc.surjective_sectionOfCone_cohomologyPresheaf (P := fun V ↦ V ∈ B)
@@ -123,6 +127,8 @@ theorem bijective_sectionOfCone_functorH {B : Set (Opens X)} (hB : Opens.IsBasis
       ((CategoryTheory.Sheaf.functorH (Opens.grothendieckTopology X) n ⋙
         CategoryTheory.forget AddCommGrpCat.{v}).mapCone c)) := by
   refine ⟨?_, surjective_sectionOfCone_functorH hB hML hzero hc n⟩
+  have : EnoughInjectives (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{v}) :=
+    IsGrothendieckAbelian.enoughInjectives.{v}
   let e := evaluationTopForgetIso (X := X) n
   refine (Types.injective_sectionOfCone_mapCone_iff (D := F) e c).1 ?_
   refine hc.injective_sectionOfCone_cohomologyPresheaf (P := fun V ↦ V ∈ B)

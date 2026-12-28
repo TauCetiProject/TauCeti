@@ -179,6 +179,6 @@ theorem IsBasis.generate_mem {B : Set (Opens X)} (hB : Opens.IsBasis B)
     Sieve.generate (fun V (_ : V ⟶ U) ↦ V ∈ B) ∈ Opens.grothendieckTopology X U := by
   intro x hx
   obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.1 hB hx
-  exact ⟨V, homOfLE hVU, ⟨V, 𝟙 V, homOfLE hVU, hV, Category.id_comp _⟩, hxV⟩
+  exact ⟨V, homOfLE hVU, Sieve.le_generate _ V (homOfLE hVU) hV, hxV⟩
 
 end TopologicalSpace.Opens
