@@ -22,7 +22,14 @@ The comparison uses all commutative value algebras, including nonreduced ones, a
 neither an injective cocharacter nor smoothness or finite type. Centralizer calculations can
 therefore be used for the represented dynamic Levi without comparing their defining equations
 again. For points with values in a domain it is enough to commute with the values of the cocharacter
-at infinitely many units (`BialgHom.mem_levi_of_infinite_commute_pointsHom`).
+at infinitely many units (`BialgHom.mem_levi_of_infinite_commute_pointsHom`). In particular the
+Levi consists of the points that commute with one value `l(c)`, if `c` has infinite order, and
+multiplying `l(c)` by a central point does not change this
+(`BialgHom.commute_iff_mem_levi_of_isCentralPoint`).
+
+In particular the cocharacter takes its values in its own dynamic Levi
+(`BialgHom.leviCocharacter`), and they are central there
+(`BialgHom.isCentralPoint_pointsHom_leviCocharacter`).
 
 The Laurent and group-algebra presentations of the multiplicative group are identified by
 Mathlib's `AddMonoidAlgebra.toMultiplicativeBialgEquiv`. The two central inputs are the
@@ -100,6 +107,24 @@ theorem mem_levi_of_infinite_commute_pointsHom [IsDomain A]
   rw [laurentEval_eq_eval₂] at ha
   simpa [constPoint_apply] using ha
 
+/-- **The centralizer of a value of a cocharacter, up to a central point.** Let the point `s` agree
+with `l(c)` up to a central point, where `c` has infinite order. Then a point with values in the
+same domain commutes with `s` exactly when it lies in the dynamic Levi of `l`. -/
+theorem commute_iff_mem_levi_of_isCentralPoint [IsDomain A] (l : H →ₐc[R] LaurentPolynomial R)
+    {s g : WithConv (H →ₐ[R] A)} {c : Aˣ} (hc : ¬IsOfFinOrder c)
+    (hs : HopfAlgebra.IsCentralPoint (s * (pointsHom A l c)⁻¹)) :
+    Commute g s ↔ g ∈ levi A l := by
+  have key : Commute g s ↔ Commute g (pointsHom A l c) := by
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · simpa using ((hs.commute g).symm.inv_right).mul_right h
+    · simpa using (hs.commute g).symm.mul_right h
+  rw [key]
+  refine ⟨fun h ↦ ?_, fun h ↦ l.commute_pointsHom_of_mem_levi h c⟩
+  refine l.mem_levi_of_infinite_commute_pointsHom (Set.infinite_range_of_injective
+    (injective_zpow_iff_not_isOfFinOrder.mpr hc) |>.mono ?_)
+  rintro _ ⟨n, rfl⟩
+  simpa using h.zpow_right n
+
 /-- **Dynamic Levi subgroups are scheme-theoretic centralizers.** The intersection of the
 opposite dynamic parabolics is cut out by the centralizer ideal of the cocharacter.
 No injectivity, finite-type or smoothness hypothesis on the cocharacter or group is needed. -/
@@ -116,5 +141,46 @@ theorem leviDefiningHopfIdeal_eq_centralizerHopfIdeal
   rw [← centralizerHopfIdeal_toMultiplicative_comp_le_ker_iff]
   exact ⟨fun h x hx ↦ h (HopfIdeal.mem_toIdeal.mp hx),
     fun h x hx ↦ h x (HopfIdeal.mem_toIdeal.mpr hx)⟩
+
+/-- The cocharacter `l` as a cocharacter of its dynamic Levi `Z(l)`. -/
+noncomputable def leviCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    H ⧸ (leviDefiningHopfIdeal l).toIdeal →ₐc[R] LaurentPolynomial R :=
+  Bialgebra.Quotient.liftBialgHom (leviDefiningHopfIdeal l).toIdeal l l.leviDefiningHopfIdeal_le_ker
+
+/-- Composing `l.leviCocharacter` with the inclusion `Z(l) → G` gives back `l`. -/
+@[simp]
+theorem leviCocharacter_comp_mkBialgHom (l : H →ₐc[R] LaurentPolynomial R) :
+    l.leviCocharacter.comp (Bialgebra.Quotient.mkBialgHom (leviDefiningHopfIdeal l).toIdeal) = l :=
+  Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ l l.leviDefiningHopfIdeal_le_ker
+
+/-- On the class of `h`, the cocharacter `l.leviCocharacter` takes the value `l h`. -/
+@[simp]
+theorem leviCocharacter_mk (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
+    l.leviCocharacter (Ideal.Quotient.mk (leviDefiningHopfIdeal l).toIdeal h) = l h :=
+  Bialgebra.Quotient.liftBialgHom_mk _ l l.leviDefiningHopfIdeal_le_ker h
+
+-- This is not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
+/-- The points of `Z(l)` given by `l.leviCocharacter` are the values of `l`. -/
+theorem mapDomain_mkBialgHom_pointsHom_leviCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    (t : Aˣ) : mapDomain (Bialgebra.Quotient.mkBialgHom (leviDefiningHopfIdeal l).toIdeal)
+      (pointsHom A l.leviCocharacter t) = pointsHom A l t := by
+  rw [pointsHom_apply, pointsHom_apply, ← MonoidHom.comp_apply, ← mapDomain_comp,
+    leviCocharacter_comp_mkBialgHom]
+
+/-- **A cocharacter is central in its dynamic Levi**: its values over every algebra are central
+points of `Z(l)`. -/
+theorem isCentralPoint_pointsHom_leviCocharacter (l : H →ₐc[R] LaurentPolynomial R) (t : Aˣ) :
+    HopfAlgebra.IsCentralPoint (pointsHom A l.leviCocharacter t) := by
+  refine (HopfAlgebra.isCentralPoint_def _).mpr fun B _ _ φ h ↦ ?_
+  let π := Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal
+  -- The inclusion of `Z(l)(B)` in `G(B)` is injective, and its values are points of the Levi.
+  refine (commute_map_iff (mapDomain_injective_of_surjective (A := B) π
+    Ideal.Quotient.mk_surjective)).mp ?_
+  have hmem : mapDomain π h ∈ levi B l := by
+    rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R B),
+      CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+    exact (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mp ⟨h, rfl⟩
+  rw [mapValue_pointsHom, l.mapDomain_mkBialgHom_pointsHom_leviCocharacter]
+  exact (l.commute_pointsHom_of_mem_levi hmem _).symm
 
 end BialgHom
