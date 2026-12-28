@@ -36,7 +36,9 @@ open scoped Matrix
 
 /-- An ordered system of three homogeneous quadratic equations in six variables. -/
 structure QuadricSystem where
+  /-- The three defining polynomials, indexed in the order that fixes the sign convention. -/
   equation : Fin 3 → MvPolynomial (Fin 6) ℂ
+  /-- Each defining polynomial is homogeneous of degree two. -/
   homogeneous : ∀ j, (equation j).IsHomogeneous 2
 
 namespace QuadricSystem
@@ -107,7 +109,8 @@ theorem derivative_equiv (Q Q' : QuadricSystem)
   rw [show Q'.eval ∘ A' = C' ∘ Q.eval from funext h] at hl
   exact hl.unique hr
 
-private theorem derivative_smul_of_ne_zero (Q : QuadricSystem) (c : ℂ) (hc : c ≠ 0) (v : Fin 6 → ℂ) :
+private theorem derivative_smul_of_ne_zero (Q : QuadricSystem) (c : ℂ) (hc : c ≠ 0)
+    (v : Fin 6 → ℂ) :
     Q.derivative (c • v) = c • Q.derivative v := by
   let A := LinearEquiv.smulOfNeZero ℂ (Fin 6 → ℂ) c hc
   let C := LinearEquiv.smulOfNeZero ℂ (Fin 3 → ℂ) (c ^ 2) (pow_ne_zero _ hc)
@@ -139,9 +142,13 @@ end QuadricSystem
 
 /-- A nonzero affine representative of a regular projective common zero. -/
 structure RegularPoint (Q : QuadricSystem) where
+  /-- The chosen affine representative in `ℂ⁶` of the projective point. -/
   vector : Fin 6 → ℂ
+  /-- The representative is nonzero, so it does define a projective point. -/
   ne_zero : vector ≠ 0
+  /-- The representative is a common zero of the three equations. -/
   zero : Q.eval vector = 0
+  /-- The simultaneous derivative is surjective there, which is the regularity condition. -/
   surjective : Function.Surjective (Q.derivative vector)
 
 namespace RegularPoint
@@ -189,7 +196,9 @@ noncomputable def normalBasis : Basis (Fin 3) ℂ (Fin 3 → ℂ) :=
 
 /-- An ordered lift of the standard basis under the actual derivative. -/
 structure NormalFrame where
+  /-- The three ordered ambient vectors lifting the standard basis of the equation space. -/
   vector : Fin 3 → Fin 6 → ℂ
+  /-- Each ordered vector is sent to the matching standard normal by the actual derivative. -/
   derivative_vector : ∀ j, Q.derivative p.vector (vector j) = normalBasis j
 
 theorem exists_normalFrame : Nonempty p.NormalFrame := by
@@ -228,8 +237,9 @@ theorem coordinateMatrix_left (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → �
 @[simp]
 theorem coordinateMatrix_right (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → ℂ)
     (i : Fin 6) (j : Fin 3) :
-    coordinateMatrix v x y n i (Fin.natAdd 3 j) = n j i :=
-  congrFun (Fin.append_right _ _ _) i
+    coordinateMatrix v x y n i (j.addNat 3) = n j i := by
+  rw [← Fin.natAdd_eq_addNat]
+  exact congrFun (Fin.append_right _ _ _) i
 
 private theorem coordinateMatrix_update_normal (v x y : Fin 6 → ℂ)
     (n : Fin 3 → Fin 6 → ℂ) (j : Fin 3) (z : Fin 6 → ℂ) :
@@ -245,9 +255,13 @@ private theorem coordinateMatrix_update_normal (v x y : Fin 6 → ℂ)
     simp only [Matrix.updateCol_ne hne, coordinateMatrix_left]
   · by_cases hl : l = j
     · subst l
-      simp only [Matrix.updateCol_self, coordinateMatrix_right, Function.update_self]
-    · have hne : Fin.natAdd 3 l ≠ Fin.natAdd 3 j := fun he ↦ hl (Fin.natAdd_injective 3 3 he)
-      simp only [Matrix.updateCol_ne hne, coordinateMatrix_right, Function.update_of_ne hl]
+      simp only [Fin.natAdd_eq_addNat, Matrix.updateCol_self, coordinateMatrix_right,
+        Function.update_self]
+    · have hne : l.addNat 3 ≠ j.addNat 3 := by
+        simp only [← Fin.natAdd_eq_addNat]
+        exact fun he ↦ hl (Fin.natAdd_injective 3 3 he)
+      simp only [Fin.natAdd_eq_addNat, Matrix.updateCol_ne hne, coordinateMatrix_right,
+        Function.update_of_ne hl]
 
 theorem det_independent_of_normalFrame (x y : p.kernel) (n m : p.NormalFrame) :
     (coordinateMatrix p.vector x y n.vector).det =
@@ -283,7 +297,8 @@ theorem det_independent_of_normalFrame (x y : p.kernel) (n m : p.NormalFrame) :
           · exact x.property
           · exact y.property
         · rw [hupdate]
-          simpa only [coordinateMatrix_right, Function.update_self] using hdiff
+          simpa only [Fin.natAdd_eq_addNat, coordinateMatrix_right, Function.update_self]
+            using hdiff
       have hm : m.vector j = n.vector j + (m.vector j - n.vector j) := by abel
       calc
         (M (insert j s)).det = ((M s).updateCol k (m.vector j)).det := by
@@ -305,12 +320,13 @@ private theorem tangentMatrix_update [DecidableEq (Fin 2)] (v : Fin 6 → ℂ) (
   ext a b
   refine Fin.addCases (m := 3) (n := 3) (fun j ↦ ?_) (fun j ↦ ?_) b
   · fin_cases i <;> fin_cases j <;> simp [tangentMatrix] <;> rfl
-  · have h : Fin.natAdd 3 j ≠ Fin.castAdd 3 i.succ := by
+  · have h : j.addNat 3 ≠ Fin.castAdd 3 i.succ := by
       intro h
       have := congrArg Fin.val h
-      simp only [Fin.val_natAdd, Fin.val_castAdd, Fin.val_succ] at this
+      simp only [Fin.val_addNat, Fin.val_castAdd, Fin.val_succ] at this
       omega
-    simp only [tangentMatrix, Matrix.updateCol_ne h, coordinateMatrix_right]
+    simp only [Fin.natAdd_eq_addNat, tangentMatrix, Matrix.updateCol_ne h,
+      coordinateMatrix_right]
 
 private theorem exists_linearTangentLift :
     ∃ s : p.Tangent →ₗ[ℂ] p.kernel, ∀ t, p.radialLine.mkQ (s t) = t p.radialVector := by
@@ -329,7 +345,8 @@ private theorem mkQ_tangentLift (t : p.Tangent) :
 private noncomputable def chosenNormalFrame : p.NormalFrame :=
   Classical.choice p.exists_normalFrame
 
-private theorem tangentLift_update [DecidableEq (Fin 2)] (t : Fin 2 → p.Tangent) (i : Fin 2) (z : p.Tangent) :
+private theorem tangentLift_update [DecidableEq (Fin 2)] (t : Fin 2 → p.Tangent) (i : Fin 2)
+    (z : p.Tangent) :
     (fun j ↦ (↑(p.tangentLift (Function.update t i z j)) : Fin 6 → ℂ)) =
       Function.update (fun j ↦ (↑(p.tangentLift (t j)) : Fin 6 → ℂ)) i (p.tangentLift z) := by
   funext j
@@ -337,7 +354,8 @@ private theorem tangentLift_update [DecidableEq (Fin 2)] (t : Fin 2 → p.Tangen
 
 /-- The alternating projective residue in the ambient coordinate and equation orders. -/
 noncomputable def residue : p.Tangent [⋀^Fin 2]→ₗ[ℂ] ℂ where
-  toFun t := (tangentMatrix p.vector (fun i ↦ ↑(p.tangentLift (t i))) p.chosenNormalFrame.vector).det
+  toFun t :=
+    (tangentMatrix p.vector (fun i ↦ ↑(p.tangentLift (t i))) p.chosenNormalFrame.vector).det
   map_update_add' {_} t i x y := by
     simp only [p.tangentLift_update, map_add, Submodule.coe_add, tangentMatrix_update]
     exact Matrix.det_updateCol_add _ _ _ _
@@ -435,37 +453,41 @@ def pivotInclusion (rows : Equiv.Perm (Fin 6)) : (Fin 3 → ℂ) →ₗ[ℂ] (Fi
 @[simp]
 theorem pivotInclusion_left (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) (j : Fin 3) :
     pivotInclusion rows z (rows (Fin.castAdd 3 j)) = 0 := by
-  simp only [pivotInclusion, LinearMap.coe_mk, AddHom.coe_mk, Equiv.symm_apply_apply, Fin.addCases_left]
+  simp only [pivotInclusion, LinearMap.coe_mk, AddHom.coe_mk, Equiv.symm_apply_apply,
+    Fin.addCases_left]
 
 @[simp]
 theorem pivotInclusion_right (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) (j : Fin 3) :
-    pivotInclusion rows z (rows (Fin.natAdd 3 j)) = z j := by
-  simp only [pivotInclusion, LinearMap.coe_mk, AddHom.coe_mk, Equiv.symm_apply_apply, Fin.addCases_right]
+    pivotInclusion rows z (rows (j.addNat 3)) = z j := by
+  rw [← Fin.natAdd_eq_addNat]
+  simp only [pivotInclusion, LinearMap.coe_mk, AddHom.coe_mk, Equiv.symm_apply_apply,
+    Fin.addCases_right]
 
 /-- The actual derivative's ordered three-column pivot minor. -/
 noncomputable def pivotMatrix (rows : Equiv.Perm (Fin 6)) : Matrix (Fin 3) (Fin 3) ℂ :=
   ((Q.derivative p.vector).toLinearMap.comp (pivotInclusion rows)).toMatrix'
 
 theorem pivotMatrix_apply (rows : Equiv.Perm (Fin 6)) (i j : Fin 3) :
-    p.pivotMatrix rows i j = Q.derivative p.vector (Pi.single (rows (Fin.natAdd 3 j)) 1) i := by
+    p.pivotMatrix rows i j = Q.derivative p.vector (Pi.single (rows (j.addNat 3)) 1) i := by
   rw [pivotMatrix, LinearMap.toMatrix'_apply]
   change Q.derivative p.vector (pivotInclusion rows (Pi.single j 1)) i = _
   apply congrArg (fun v ↦ Q.derivative p.vector v i)
   funext k
   obtain ⟨k, rfl⟩ := rows.surjective k
   refine Fin.addCases (m := 3) (n := 3) (fun a ↦ ?_) (fun a ↦ ?_) k
-  · have hne : Fin.castAdd 3 a ≠ Fin.natAdd 3 j := by
+  · have hne : Fin.castAdd 3 a ≠ j.addNat 3 := by
       intro he
       have hval := congrArg Fin.val he
-      simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
+      simp only [Fin.val_castAdd, Fin.val_addNat] at hval
       omega
     rw [pivotInclusion_left, Pi.single_eq_of_ne (fun he ↦ hne (rows.injective he))]
-  · rw [pivotInclusion_right]
+  · rw [Fin.natAdd_eq_addNat, pivotInclusion_right]
     by_cases he : a = j
     · subst a
       simp only [Pi.single_eq_same]
-    · have hne : rows (Fin.natAdd 3 a) ≠ rows (Fin.natAdd 3 j) :=
-        fun h ↦ he (Fin.natAdd_injective 3 3 (rows.injective h))
+    · have hne : rows (a.addNat 3) ≠ rows (j.addNat 3) := by
+        simp only [← Fin.natAdd_eq_addNat]
+        exact fun h ↦ he (Fin.natAdd_injective 3 3 (rows.injective h))
       rw [Pi.single_eq_of_ne he, Pi.single_eq_of_ne hne]
 
 private noncomputable def pivotNormalFrame (rows : Equiv.Perm (Fin 6))
@@ -519,15 +541,16 @@ theorem residue_eq_signed_pivot_minor
       exact coordinateMatrix_left _ _ _ _ _ _
     · change M (rows (Fin.castAdd 3 i)) (Fin.natAdd 3 j) = 0
       dsimp only [M]
-      rw [coordinateMatrix_right]
+      rw [Fin.natAdd_eq_addNat, coordinateMatrix_right]
       exact pivotInclusion_left _ _ _
     · change M (rows (Fin.natAdd 3 i)) (Fin.castAdd 3 j) = L i j
       exact coordinateMatrix_left _ _ _ _ _ _
     · change M (rows (Fin.natAdd 3 i)) (Fin.natAdd 3 j) = (p.pivotMatrix rows)⁻¹ i j
       dsimp only [M]
-      rw [coordinateMatrix_right]
+      rw [Fin.natAdd_eq_addNat (i := j), coordinateMatrix_right]
       change pivotInclusion rows ((p.pivotMatrix rows)⁻¹ *ᵥ normalBasis j)
         (rows (Fin.natAdd 3 i)) = _
+      rw [Fin.natAdd_eq_addNat]
       simp only [pivotInclusion_right, normalBasis, Pi.basisFun_apply, Matrix.mulVec_single_one,
         Matrix.col_apply]
   have hB :
@@ -666,8 +689,9 @@ private theorem coordinateMatrix_map (F : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 →
   rw [h]
   refine Fin.addCases (m := 3) (n := 3) (fun k ↦ ?_) (fun k ↦ ?_) j
   · fin_cases k <;> rfl
-  · have hn : (coordinateMatrix v x y n).col (Fin.natAdd 3 k) = n k :=
-      funext fun l ↦ coordinateMatrix_right _ _ _ _ l k
+  · rw [Fin.natAdd_eq_addNat]
+    have hn : (coordinateMatrix v x y n).col (k.addNat 3) = n k :=
+      funext fun l ↦ coordinateMatrix_right v x y n l k
     rw [coordinateMatrix_right, hn]
 
 private theorem det_coordinateMatrix_change_normals (v x y : Fin 6 → ℂ)
@@ -687,13 +711,15 @@ private theorem det_coordinateMatrix_change_normals (v x y : Fin 6 → ℂ)
       rw [hleft]
       simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
     · change M' (e i) (Fin.natAdd 3 j) = _
-      have hl (k : Fin 3) : M (e i) (e (Sum.inr k)) = N (normalBasis k) (e i) :=
-        coordinateMatrix_right _ _ _ _ _ _
+      have hl (k : Fin 3) : M (e i) (e (Sum.inr k)) = N (normalBasis k) (e i) := by
+        have hk : (e (Sum.inr k) : Fin 6) = k.addNat 3 := Fin.natAdd_eq_addNat 3 k
+        rw [hk]
+        exact coordinateMatrix_right _ _ _ _ _ _
       simp only [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.submatrix_apply,
         Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂, Matrix.zero_apply, mul_zero,
         Finset.sum_const_zero, zero_add, hl]
       dsimp only [M']
-      rw [coordinateMatrix_right]
+      rw [Fin.natAdd_eq_addNat, coordinateMatrix_right]
       rw [← normalBasis.sum_repr (B (normalBasis j)), map_sum]
       simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul]
       apply Finset.sum_congr rfl
@@ -881,8 +907,11 @@ end Rescale
 
 /-- A normalized projective chart with two ordered free coordinates and a nonsingular pivot. -/
 structure ResidueChart where
+  /-- The ambient row order: the radial coordinate, the two free coordinates, then the pivot. -/
   rows : Equiv.Perm (Fin 6)
+  /-- The representative is normalized to `1` in its radial coordinate. -/
   normalized : p.vector (rows 0) = 1
+  /-- The ordered three-column pivot minor of the derivative is nonsingular. -/
   pivot_ne_zero : (p.pivotMatrix rows).det ≠ 0
 
 variable {p}
