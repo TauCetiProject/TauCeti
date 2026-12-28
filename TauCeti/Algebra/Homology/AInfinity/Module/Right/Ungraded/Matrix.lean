@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.LinearAlgebra.TensorAlgebra.Basic
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.StrictMono
@@ -14,6 +15,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Pi.Prod
+import TauCeti.LinearAlgebra.TensorAlgebra.MatrixPower
 
 /-!
 # The matrix module of an ungraded `A∞` right module
@@ -83,6 +85,9 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   height.
 * `TauCeti.ungradedMatrixAct_eq_zero_of_window`: path sums that vanish along a window of the
   matrices vanish.
+* `TauCeti.ungradedMatrixAct_prod_apply`: path sums over a product are iterated path sums.
+* `TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero`: if the path sums along `n` copies of a
+  matrix vanish, so does its `n`-th power over the tensor algebra.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective_of_forall_notMem_range`: the
   matrix operations restrict along an embedding whose range no path enters, respectively leaves.
@@ -353,6 +358,45 @@ theorem ungradedMatrixAct_eq_zero_of_window {n s m : ℕ} (h : s + m ≤ n)
       congr 1
       funext l
       exact congrArg F (Fin.ext (by simp; omega))
+
+variable {X} in
+/-- **Path sums over a product.** Path sums over `Y × X` are the path sums over `X` of the path sums
+over `Y`: a path in `Y × X` is a path in `X` together with a path in `Y`. Matrices on `Y × X` are
+read as matrices on `X` with entries matrices on `Y`. -/
+theorem ungradedMatrixAct_prod_apply {Y : Type*} [Fintype Y] [DecidableEq Y] {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (F : Fin n → Matrix (Y × X) (Y × X) A) (φ : Y × X → M) (y : Y) (z : X) :
+    ungradedMatrixAct (Y × X) n f F φ (y, z) =
+      ungradedMatrixAct X n (ungradedMatrixAct Y n f)
+        (fun l => Matrix.of fun x x' => (F l).submatrix (·, x) (·, x'))
+        (fun x y => φ (y, x)) z y := by
+  rw [ungradedMatrixAct_apply X, ungradedMatrixAct_apply (Y × X), Finset.sum_apply,
+    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => X)).symm.sum_comp,
+    Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  split_ifs with hv
+  · rw [ungradedMatrixAct_apply]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+  · refine Finset.sum_eq_zero fun u _ => ?_
+    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+
+variable {X} in
+/-- **Path sums detect nilpotence over the tensor algebra.** If the path sums along `n` copies of
+`Γ` of every multilinear map from `R` to the tensor algebra of `A` vanish, so does the `n`-th power
+of `Γ` with its entries read in the tensor algebra. It is enough to test the product of `n` vectors
+in the tensor algebra. -/
+theorem map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero {Γ : Matrix X X A} {n : ℕ}
+    (h : ∀ f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (R →ₗ[R] TensorAlgebra R A),
+      (ungradedMatrixAct X n f fun _ => Γ) = 0) : Γ.map (TensorAlgebra.ι R) ^ n = 0 := by
+  ext x z
+  have h' := congrFun (LinearMap.congr_fun (h
+    ((LinearMap.ringLmapEquivSelf R R _).symm.toLinearMap.compMultilinearMap
+      (TensorAlgebra.tprod R A n))) (Pi.single x 1)) z
+  rw [LinearMap.zero_apply, Pi.zero_apply, ungradedMatrixAct_apply] at h'
+  rw [Matrix.map_ι_pow_apply, Finset.sum_filter, Matrix.zero_apply]
+  refine (Finset.sum_congr rfl fun r _ => ?_).trans h'
+  by_cases h₀ : r 0 = x <;> simp [h₀]
 
 end MatrixPath
 
@@ -799,16 +843,8 @@ theorem matrixAct_prod_apply {n : ℕ} (F : Fin n → Matrix (Y × X) (Y × X) A
     Mm.matrixAct (Y × X) n F φ (y, z) =
       (Mm.matrix Y).matrixAct X n (fun l => Matrix.of fun x x' => (F l).submatrix (·, x) (·, x'))
         (fun x y => φ (y, x)) z y := by
-  rw [(Mm.matrix Y).matrixAct_apply, Mm.matrixAct_apply (Y × X), Finset.sum_apply,
-    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => X)).symm.sum_comp,
-    Fintype.sum_prod_type, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  split_ifs with hv
-  · rw [matrix_act, matrixAct_apply]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
-  · refine Finset.sum_eq_zero fun u _ => ?_
-    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+  rw [matrixAct_def, matrixAct_def, matrix_act, matrixAct_def]
+  exact ungradedMatrixAct_prod_apply (Mm.act n) F φ y z
 
 /-- **Twisted differentials of the matrix module of a product.** The differential of the matrix
 module of `Y × X` twisted by a matrix `Γ` on `Y × X` is the differential of the matrix module over

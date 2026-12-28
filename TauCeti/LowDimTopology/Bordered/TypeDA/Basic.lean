@@ -96,7 +96,7 @@ over the idempotents, which `P ⊠_I N` discards. The type `A` module `M ⊠ P` 
 differential module `M`; for a general `A∞` module `M`, when `P` is left bounded or the operations
 of `M` vanish from some arity on, it is `TauCeti.TypeDAStructure.typeABoxModule`, in
 `TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`, and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`
-for a module whose operations vanish from some arity on is
+for such a module, bounded or not, is
 `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule`, in
 `TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
 

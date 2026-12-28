@@ -37,6 +37,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
+* `TauCeti.TypeDAStructure.IsLeftBounded.restrict`: restrictions to generators closed under the
+  operations are left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
 * `TauCeti.TypeDAHom.isLeftBounded_cone_iff`: the mapping cone of a homomorphism is left bounded
   exactly when its source and target are.
@@ -95,6 +97,21 @@ left bounded. -/
 theorem isLeftBounded_of_lt (g : Y → ℕ) (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') :
     P.IsLeftBounded :=
   P.toTypeD.isBounded_of_lt g fun y y' => hg _ y y'
+
+variable {P} in
+/-- The restriction of a left bounded type `DA` bimodule to generators closed under its operations
+is left bounded. -/
+theorem IsLeftBounded.restrict (hP : P.IsLeftBounded) {p : Y → Prop} [DecidablePred p]
+    (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) : (P.restrict p hp).IsLeftBounded := by
+  have hp₀ (y y' : Y) (hy : p y) (hy' : ¬p y') : P.toTypeD.coeff y y' = 0 := by
+    rw [toTypeD_coeff]
+    exact hp 0 _ y y' hy hy'
+  have h : (P.restrict p hp).toTypeD = P.toTypeD.restrict p hp₀ := by
+    refine TypeDStructure.ext (funext fun y => ?_) (Matrix.ext fun y y' => ?_)
+    · rw [toTypeD_idem, restrict_idem, TypeDStructure.restrict_idem, toTypeD_idem]
+    · rw [toTypeD_coeff, restrict_coeff, TypeDStructure.restrict_coeff, toTypeD_coeff]
+  rw [isLeftBounded_iff, h]
+  exact TypeDStructure.IsBounded.restrict hP _
 
 /-- A type `DA` bimodule with `δ¹₁ = 0` is left bounded. -/
 theorem isLeftBounded_of_coeff_zero_eq_zero (h : P.coeff 0 = 0) : P.IsLeftBounded :=

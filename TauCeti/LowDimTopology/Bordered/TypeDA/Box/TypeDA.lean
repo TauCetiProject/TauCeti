@@ -706,9 +706,9 @@ theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlg
     (y', z')
   have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
     (Q.boxTypeD N hdA hQN) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
+  have hPM := P.exists_forall_ge_boxModule_act_eq_zero hB hP
   rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hP,
-    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA
-      (P.exists_forall_ge_boxModule_act_eq_zero hB hP) hQN]
+    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA (Or.inr hPM) (Or.inr hPM) hQN]
   -- The two unit rows agree once the generators are regrouped.
   have he : (fun (q : Z × X) (u : Y) =>
       Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =

@@ -8,8 +8,10 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.LinearAlgebra.TensorAlgebra.MatrixPower
 
 /-!
 # Associativity of the box tensor product with a type `DA` bimodule
@@ -19,11 +21,18 @@ invariants reflect this as the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`
 for a type `A` module `M` over `B`, a type `DA` bimodule `P = ^B P_A` and a type `D` structure `N`
 over `A`. For a differential module `M` this is
 `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`. This file proves it for an `A∞` module
-`M` whose operations vanish from some arity on, so that `M ⊠ P` is the type `A` module
-`TauCeti.TypeDAStructure.typeABoxModule`, with higher operations, over a ring of characteristic two.
-As for differential modules, one of `N` and `P` is bounded, which makes `P ⊠ N`
-(`TauCeti.TypeDAStructure.boxTypeD`) and the box tensor differential of `M ⊠ P` with `N` finite
-sums.
+`M`, so that `M ⊠ P` is the type `A` module `TauCeti.TypeDAStructure.typeABoxModule`, with higher
+operations, over a ring of characteristic two. The hypotheses are that the three box tensor products
+of two of the factors are finite sums:
+
+* for `M ⊠ P`, that `P` is left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`) or the operations
+  of `M` vanish from some arity on;
+* for `M ⊠ N`, that `N` is bounded or the operations of `M` vanish from some arity on;
+* for `P ⊠ N` (`TauCeti.TypeDAStructure.boxTypeD`), that `N` is bounded or the operations of `P`
+  vanish from some arity on.
+
+So associativity holds for every `M` when `P` is left bounded and `N` is bounded, and when `M` is
+bounded as soon as `N` or `P` is.
 
 Both sides are sums over the paths `x₀ → x₁ → ⋯ → xₙ` of generators of `N`. On the left the
 operation `m_{n+1}` of `M ⊠ P` cuts the coefficients `δ x₀ x₁, …, δ xₙ₋₁ xₙ` of `N` along such a
@@ -44,14 +53,20 @@ Two reindexings identify them.
   lengths with total `n`; a cut with a decreasing step meets an entry of the block matrix below the
   diagonal and contributes nothing.
 
-Under either boundedness hypothesis the iterates contribute only for block lengths below some `J`,
-so only paths of length less than `K * J` contribute, where `M` has no operations of arity `K` or
-more.
+The sums over the numbers `k` of blocks and over the tuples of block lengths are finite, in two
+ways. Block lengths only contribute below some `J`. If `M` has no operations of arity `K` or more,
+only tuples of fewer than `K` lengths, with total less than `K * J`, contribute. If instead `N` is
+bounded, say `δ^L` of `N` vanishes, only tuples with total less than `L` contribute; such a tuple of
+`k ≥ L * K` lengths has `K` consecutive ones equal to zero, where `P` acts by the iterate of length
+`K` of `δ¹₁`, which vanishes for some `K` if `P` is left bounded. The same count shows that `P ⊠ N`
+is bounded (`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_sum_pathCoeff`).
 
 Nothing in this argument uses the structure equation of `N`: it is an identity of twisted
 differentials of matrix modules, valid for any matrix `Γ` over `A` in place of the coefficient
-matrix of `N` once the evaluations `TauCeti.TypeDAStructure.pathCoeff` of the operations of `P`
-along the paths of `Γ` vanish from some length on
+matrix of `N`, with boundedness of `N` replaced by nilpotence of `Γ` over the tensor algebra of `A`
+(`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`), once the evaluations
+`TauCeti.TypeDAStructure.pathCoeff` of the operations of `P` along the paths of `Γ` vanish from some
+length on
 (`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`). The block matrix of a
 type `DA` bimodule, which fails the structure equation, is such a matrix; this is how the
 associativity of box tensor products of type `DA` bimodules reduces to this file.
@@ -65,6 +80,8 @@ associativity of box tensor products of type `DA` bimodules reduces to this file
 
 * `TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`: the coefficient matrix of `P ⊠ N` as a sum
   of these evaluations.
+* `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_sum_pathCoeff`: for a left bounded `P` and a
+  matrix nilpotent over the tensor algebra, the sum of these evaluations is nilpotent too.
 * `TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`: associativity for the
   matrix module of `M ⊠ P` twisted by any matrix over `A`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule_apply`: associativity on row
@@ -153,6 +170,15 @@ operation `δ¹_{len+1}` of `P` does. -/
 theorem pathCoeff_eq_zero {len : ℕ} (h : P.coeff len = 0) : P.pathCoeff Γ len = 0 := by
   ext x x' : 2
   simp [pathCoeff_apply, h]
+
+/-- Summing the matrices `pathCoeff Γ len` entrywise into a matrix on `Y × X` and reading that as a
+matrix on `X` with entries matrices on `Y` gives back their sum. -/
+private theorem submatrix_sum_pathCoeff (J : ℕ) :
+    (Matrix.of fun x x' => (Matrix.of fun (p q : Y × X) =>
+      ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) =
+      ∑ len ∈ range J, P.pathCoeff Γ len := by
+  ext x x' y y'
+  simp [Matrix.sum_apply]
 
 /-- The coefficient matrix of `P ⊠ N` is the sum over `len < J` of the evaluations of the operations
 of `P` along the paths of length `len` of the coefficient matrix of `N`, when these vanish from
@@ -284,6 +310,124 @@ private theorem sum_pathBlock {W : Type*} [AddCommGroup W] [Module R W] (k : ℕ
     rw [sum_pathCoeff_snoc P Γ j f a z,
       Finset.sum_congr rfl fun m _ => (ih (Fin.init j) _ m _ rfl).symm, sum_pathCoeff_last]
 
+/-- A cut point sequence from partial sums. -/
+private def cutOfPartialSum {k n : ℕ} (j : Fin k → ℕ) (hn : Fin.partialSum j (Fin.last k) = n)
+    (t : Fin (k + 1)) : Fin (n + 1) :=
+  ⟨Fin.partialSum j t,
+    Nat.lt_succ_of_le (hn ▸ Fin.monotone_partialSum (fun _ => Nat.zero_le _) (Fin.le_last t))⟩
+
+/-- **Long paths of a nilpotent matrix contribute nothing.** If the power of `Γ` of exponent
+`j₀ + ⋯ + j_{k-1}` over the tensor algebra vanishes, so do the evaluations of a multilinear map on
+the matrices `pathCoeff Γ (j t)`, summed over the paths between two points: together with the
+operations of `P` it is a multilinear map of the entries of `Γ`. -/
+private theorem sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero {W : Type*} [AddCommGroup W] [Module R W]
+    {k : ℕ} (j : Fin k → ℕ)
+    (hj : Γ.map (TensorAlgebra.ι R) ^ Fin.partialSum j (Fin.last k) = 0)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) (a z : X) :
+    ∑ w : Fin (k + 1) → X, (if w 0 = a ∧ w (Fin.last k) = z then
+      f (fun t => P.pathCoeff Γ (j t) (w t.castSucc) (w t.succ)) else 0) = 0 := by
+  rw [← P.sum_pathBlock Γ k j f a z _ rfl]
+  -- The entries of all the blocks, in order, are the entries along the path.
+  let e : (Σ t, Fin (j t)) ≃ Fin (Fin.partialSum j (Fin.last k)) :=
+    finSigmaFinEquiv.trans (finCongr (Fin.partialSum_last j).symm)
+  have he (s : Σ t, Fin (j t)) : Fin.partialSum j s.1.castSucc + s.2 = (e s : ℕ) := by
+    simp only [e, Equiv.trans_apply, finCongr_apply, Fin.val_cast, finSigmaFinEquiv_apply]
+    exact congrArg (· + (s.2 : ℕ)) (Fin.partialSum_eq_sum_castLE j s.1.castSucc)
+  rw [← Finset.sum_filter, ← Matrix.sum_apply_eq_zero_of_map_ι_pow_eq_zero hj
+    ((f.compMultilinearMap fun t => P.coeff (j t)).domDomCongr e) a z]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compMultilinearMap_apply]
+  refine congrArg f (funext fun t => congrArg _ (funext fun l => ?_))
+  exact congrArg₂ Γ (congrArg x (Fin.ext (he ⟨t, l⟩)))
+    (congrArg x (Fin.ext (congrArg (· + 1) (he ⟨t, l⟩))))
+
+/-- **Many blocks of a short path contain a run of empty ones.** If the iterate `δ^K` of the type
+`D` structure underlying `P` vanishes, then so do the evaluations of the path sums over `Y` of a
+multilinear map in `k ≥ (j₀ + ⋯ + j_{k-1} + 1) * K` variables on the matrices `pathCoeff Γ (j t)`:
+some `K` consecutive `jₜ` are zero, and there `P` acts by `δ¹₁`. -/
+private theorem sum_pathCoeff_eq_zero_of_mul_le [DecidableEq Y] {M M' : Type*} [AddCommGroup M]
+    [Module R M] [AddCommGroup M'] [Module R M'] {K k : ℕ}
+    (hK : ∀ y y', P.toTypeD.iteratedCoeff K y y' = 0) (j : Fin k → ℕ)
+    (hk : (Fin.partialSum j (Fin.last k) + 1) * K ≤ k)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M')) (a z : X) :
+    ∑ w : Fin (k + 1) → X, (if w 0 = a ∧ w (Fin.last k) = z then
+      ungradedMatrixAct Y k f (fun t => P.pathCoeff Γ (j t) (w t.castSucc) (w t.succ)) else 0) =
+      0 := by
+  rw [← P.sum_pathBlock Γ k j (ungradedMatrixAct Y k f) a z _ rfl]
+  refine Finset.sum_eq_zero fun x _ => ite_eq_right_iff.mpr fun _ => ?_
+  have hmono : Monotone (cutOfPartialSum j rfl) :=
+    fun _ _ h => Fin.monotone_partialSum (fun _ => Nat.zero_le _) h
+  obtain ⟨s, hs, hconst⟩ := hmono.exists_forall_apply_add_eq (by rwa [Fintype.card_fin])
+  refine ungradedMatrixAct_eq_zero_of_window hs (fun g => ?_) f
+  refine P.toTypeD.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero g hK fun l => Or.inl ?_
+  have hj : j ⟨s + l, by omega⟩ = 0 := by
+    have h₀ := congrArg Fin.val (hconst l l.isLt.le)
+    have h₁ := congrArg Fin.val (hconst (l + 1) l.isLt)
+    have h₂ := Fin.partialSum_succ j ⟨s + l, by omega⟩
+    simp only [cutOfPartialSum] at h₀ h₁
+    have h₃ : Fin.partialSum j (Fin.succ ⟨s + l, by omega⟩) =
+      Fin.partialSum j (Fin.castSucc ⟨s + l, by omega⟩) := h₁.trans h₀.symm
+    omega
+  rw [toTypeD_coeff]
+  exact P.coeff_congr hj fun i => absurd i.isLt (by omega)
+
+/-- A path sum evaluated on a row vector, sorted by the starting points of the paths. -/
+private theorem ungradedMatrixAct_apply_eq_sum_apply {C M M' : Type*} [Ring C] [Algebra R C]
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => C) (M →ₗ[R] M'))
+    (F : Fin k → Matrix X X C) (φ : X → M) (z : X) :
+    ungradedMatrixAct X k f F φ z = ∑ a, (∑ w : Fin (k + 1) → X,
+      if w 0 = a ∧ w (Fin.last k) = z then f (fun t => F t (w t.castSucc) (w t.succ)) else 0)
+        (φ a) := by
+  rw [ungradedMatrixAct_apply]
+  simp only [LinearMap.sum_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  rw [Fintype.sum_eq_single (w 0) fun a ha => by
+    rw [ite_eq_right fun h => ha h.1.symm, LinearMap.zero_apply]]
+  simp only [true_and]
+  split_ifs <;> rfl
+
+/-- **A left bounded bimodule along a nilpotent matrix.** If `P` is left bounded and `Γ` is
+nilpotent over the tensor algebra, the path sums, over `X` and over the generators of `P`, of a
+multilinear map in `k` variables on the matrices `pathCoeff Γ (j t)` vanish for all large `k`,
+whatever the lengths `j` are. If the total length is large, the paths of `Γ` contribute nothing.
+Otherwise most of the `jₜ` are zero, and a long run of them gives a long iterate of `δ¹₁` of `P`. -/
+private theorem IsLeftBounded.exists_ungradedMatrixAct_pathCoeff_eq_zero [DecidableEq Y]
+    {P : TypeDAStructure dA dB ιB Y} (hP : P.IsLeftBounded)
+    (hΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R))) :
+    ∃ K, ∀ {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+      (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M')), K ≤ k →
+      ∀ j : Fin k → ℕ, (ungradedMatrixAct X k (ungradedMatrixAct Y k f) fun t =>
+        P.pathCoeff Γ (j t)) = 0 := by
+  obtain ⟨L, hL⟩ := hΓ
+  obtain ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
+  refine ⟨L * K, fun f hk j => LinearMap.ext fun φ => funext fun z => ?_⟩
+  rw [ungradedMatrixAct_apply_eq_sum_apply]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  rcases le_or_gt L (Fin.partialSum j (Fin.last _)) with hj | hj
+  · rw [P.sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j (pow_eq_zero_of_le hj hL),
+      LinearMap.zero_apply]
+  · rw [P.sum_pathCoeff_eq_zero_of_mul_le Γ (hK K le_rfl) j
+      ((Nat.mul_le_mul_right K hj).trans hk), LinearMap.zero_apply]
+
+/-- **`P ⊠ Γ` is nilpotent over the tensor algebra** when `P` is left bounded and `Γ` is nilpotent
+over the tensor algebra. Here `P ⊠ Γ` is the matrix over `B` on `Y × X` whose entry from `(y, x)` to `(y', x')` is the sum over
+`len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. For the coefficient matrix of a
+type `D` structure `N` it is that of `P ⊠ N`
+(`TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`), and nilpotence is boundedness
+(`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`). -/
+theorem IsLeftBounded.isNilpotent_sum_pathCoeff [DecidableEq Y] {P : TypeDAStructure dA dB ιB Y}
+    (hP : P.IsLeftBounded) (hΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R))) (J : ℕ) :
+    IsNilpotent ((Matrix.of fun (p q : Y × X) =>
+      ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1).map (TensorAlgebra.ι R)) := by
+  obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_pathCoeff_eq_zero Γ hΓ
+  refine ⟨K, map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero fun f =>
+    LinearMap.ext fun φ => funext fun ⟨y, z⟩ => ?_⟩
+  rw [ungradedMatrixAct_prod_apply, P.submatrix_sum_pathCoeff, MultilinearMap.map_sum_finset,
+    Finset.sum_eq_zero fun j _ => hK f le_rfl j]
+  rfl
+
 /-- Under either boundedness hypothesis the evaluations of the operations of `P` along the paths
 of the coefficient matrix of a type `D` structure `N` vanish from some length on. -/
 private theorem exists_pathCoeff_coeff_eq_zero (N : TypeDStructure dA ιA X)
@@ -312,12 +456,6 @@ section Assoc
 
 variable [DecidableEq Y] {M : Type*} [AddCommGroup M] [Module R M]
   (Mm : UngradedAInfinityRightModule dB M)
-
-/-- A cut point sequence from partial sums. -/
-private def cutOfPartialSum {k n : ℕ} (j : Fin k → ℕ) (hn : Fin.partialSum j (Fin.last k) = n)
-    (t : Fin (k + 1)) : Fin (n + 1) :=
-  ⟨Fin.partialSum j t,
-    Nat.lt_succ_of_le (hn ▸ Fin.monotone_partialSum (fun _ => Nat.zero_le _) (Fin.le_last t))⟩
 
 /-- The summand `T` of the operations of `M ⊠ P` along the entries of `Γ` on paths, at a cut. -/
 private noncomputable def cutTerm {k n : ℕ} (φ : X → Y → M) (z : X) (y' : Y)
@@ -405,89 +543,137 @@ private theorem sum_cutTerm (k n J : ℕ) (hJ : ∀ len, J ≤ len → P.pathCoe
     exact hH (by rw [((Mm.matrix Y).matrixAct X k).map_coord_zero t (hJ _ (not_lt.mp hJt)),
       LinearMap.zero_apply, Pi.zero_apply, Pi.zero_apply])
 
+/-- **Finiteness of the evaluations along paths.** Let `pathCoeff Γ` vanish from length `J` on, let
+`P` be left bounded or the operations of `M` vanish from some arity on, and let the latter hold or
+`Γ` be nilpotent over the tensor algebra. Then the operations of the matrix module of the matrix
+module of `M` along the matrices `pathCoeff Γ (j t)` vanish as soon as there are at least `K` of
+them, or their total length is at least `L`. -/
+private theorem exists_matrixAct_pathCoeff_eq_zero
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R)) ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    {J : ℕ} (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) :
+    ∃ K L, ∀ k (j : Fin k → ℕ), K ≤ k ∨ L ≤ Fin.partialSum j (Fin.last k) →
+      ((Mm.matrix Y).matrixAct X k fun t => P.pathCoeff Γ (j t)) = 0 := by
+  -- If the operations of `M` vanish from arity `K` on, so do those of its matrix modules.
+  have hact {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (k : ℕ) (hk : K ≤ k)
+      (F : Fin k → Matrix X X (Matrix Y Y B)) : (Mm.matrix Y).matrixAct X k F = 0 := by
+    rw [(Mm.matrix Y).matrixAct_eq_zero_of_act_eq_zero X (by
+      rw [UngradedAInfinityRightModule.matrix_act,
+        Mm.matrixAct_eq_zero_of_act_eq_zero Y (hK k hk)]), _root_.zero_apply]
+  rcases hMΓ with hΓ | ⟨K, hK⟩
+  · obtain ⟨L, hL⟩ := id hΓ
+    have hlong (k : ℕ) (j : Fin k → ℕ) (hj : L ≤ Fin.partialSum j (Fin.last k)) :
+        ((Mm.matrix Y).matrixAct X k fun t => P.pathCoeff Γ (j t)) = 0 := by
+      refine LinearMap.ext fun φ => funext fun z => ?_
+      rw [UngradedAInfinityRightModule.matrixAct_def, ungradedMatrixAct_apply_eq_sum_apply]
+      refine Finset.sum_eq_zero fun a _ => ?_
+      rw [P.sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j (pow_eq_zero_of_le hj hL),
+        LinearMap.zero_apply]
+    rcases hMP with hP | ⟨K, hK⟩
+    · obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_pathCoeff_eq_zero Γ hΓ
+      refine ⟨K, L, fun k j h => h.elim (fun hk => ?_) (hlong k j)⟩
+      rw [UngradedAInfinityRightModule.matrixAct_def, UngradedAInfinityRightModule.matrix_act,
+        UngradedAInfinityRightModule.matrixAct_def]
+      exact hK _ hk j
+    · exact ⟨K, L, fun k j h => h.elim (fun hk => hact hK k hk _) (hlong k j)⟩
+  · -- Fewer than `K` blocks of lengths less than `J + 1` have total length less than `K * (J + 1)`.
+    refine ⟨K, K * (J + 1), fun k j h => ?_⟩
+    rcases le_or_gt K k with hk | hk
+    · exact hact hK k hk _
+    · by_contra hne
+      refine absurd (partialSum_last_lt_mul hk (Nat.le_add_left 1 J) (Fintype.mem_piFinset.mpr
+        fun t => Finset.mem_range.mpr ?_)) (not_lt.mpr (h.resolve_left (not_le.mpr hk)))
+      by_contra ht
+      exact hne (((Mm.matrix Y).matrixAct X k).map_coord_zero t (hJ _ (by omega)))
+
 variable [CharP R 2]
 
 /-- The operations of `M ⊠ P` along the entries of `Γ`, on paths of length `n`, sum the
 operations of the matrix module of the matrix module of `M` along the matrices `pathCoeff Γ`, over
-the tuples of block lengths with total `n`. -/
-private theorem typeABoxModule_matrixAct_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) {K J : ℕ}
-    (hK : ∀ k, K ≤ k → Mm.act k = 0) (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) (n : ℕ)
-    (φ : X → Y → M) (z : X) (y' : Y) :
-    (P.typeABoxModule Mm (Or.inr hM)).matrixAct X n (fun _ => Γ) φ z y' =
+the tuples of block lengths with total `n`, when these vanish for at least `K` blocks. -/
+private theorem typeABoxModule_matrixAct_apply
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) {K J : ℕ}
+    (hK : ∀ k (j : Fin k → ℕ), K ≤ k →
+      ((Mm.matrix Y).matrixAct X k fun t => P.pathCoeff Γ (j t)) = 0)
+    (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) (n : ℕ) (φ : X → Y → M) (z : X) (y' : Y) :
+    (P.typeABoxModule Mm hMP).matrixAct X n (fun _ => Γ) φ z y' =
       ∑ k ∈ range K, ∑ j ∈ Fintype.piFinset (fun _ : Fin k => range J)
         with Fin.partialSum j (Fin.last k) = n,
         (Mm.matrix Y).matrixAct X k (fun t => P.pathCoeff Γ (j t)) φ z y' := by
+  obtain ⟨K₀, hK₀⟩ := P.exists_forall_ge_typeABoxAct_apply Mm hMP n
+  -- The cuts into at least `K` blocks may be added, as they contribute nothing.
+  rw [Finset.sum_subset (Finset.range_mono (le_max_left K K₀)) fun k _ hk => Finset.sum_eq_zero
+    fun j _ => by rw [hK k j (not_lt.mp (Finset.mem_range.not.mp hk))]; rfl]
   simp_rw [← P.sum_cutTerm Γ Mm _ n J hJ φ z y', cutTerm]
   rw [UngradedAInfinityRightModule.matrixAct_apply, Finset.sum_apply]
-  simp only [typeABoxModule_act, P.typeABoxAct_apply Mm hK, apply_ite (fun m : Y → M => m y'),
+  simp only [typeABoxModule_act, hK₀ _ (le_max_right K K₀), apply_ite (fun m : Y → M => m y'),
     Finset.sum_apply, Pi.zero_apply]
   simp only [← Finset.sum_filter]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ => ?_
   exact Finset.sum_comm
 
-/-- **Associativity of the box tensor product, for any twisting matrix.** For an `A∞` right module
-`M` over `B` whose operations vanish from some arity on, a type `DA` bimodule `P = ^B P_A` and a
-matrix `Γ` over `A` along whose paths the operations of `P` vanish from length `J` on, the
-differential of the matrix module of `M ⊠ P` twisted by `Γ` is the differential of the matrix module
-of `M` over `Y × X` twisted by the matrix whose entry from `(y, x)` to `(y', x')` is the sum over
-`len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. No structure equation is
-asked of `Γ`. -/
-theorem twistedDifferential_matrix_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+/-- **Associativity of the box tensor product, for any twisting matrix.** Let `M` be an `A∞` right
+module over `B`, `P = ^B P_A` a type `DA` bimodule and `Γ` a matrix over `A` along whose paths the
+operations of `P` vanish from length `J` on. Suppose that `P` is left bounded or the operations of
+`M` vanish from some arity on, and that the latter holds or `Γ` is nilpotent over the tensor algebra
+of `A`. Then the differential of the matrix module of `M ⊠ P` twisted by `Γ` is the differential of
+the matrix module of `M` over `Y × X` twisted by the matrix whose entry from `(y, x)` to `(y', x')`
+is the sum over `len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. No structure
+equation is asked of `Γ`. -/
+theorem twistedDifferential_matrix_typeABoxModule_apply
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R)) ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     {J : ℕ} (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) (φ : X → Y → M) (z : X) (y' : Y) :
-    ((P.typeABoxModule Mm (Or.inr hM)).matrix X).twistedDifferential Γ φ z y' =
+    ((P.typeABoxModule Mm hMP).matrix X).twistedDifferential Γ φ z y' =
       (Mm.matrix (Y × X)).twistedDifferential
         (Matrix.of fun p q => ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1)
         (fun p => φ p.2 p.1) (y', z) := by
-  obtain ⟨K, hK⟩ := hM
-  -- Bounding the block lengths by `J + 1 ≥ 1` changes nothing, as `pathCoeff Γ J` vanishes.
-  have hJ1 : ∀ len, J + 1 ≤ len → P.pathCoeff Γ len = 0 := fun len hlen => hJ len (by omega)
-  have hsum : (Matrix.of fun (p q : Y × X) => ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1) =
-      Matrix.of fun (p q : Y × X) => ∑ len ∈ range (J + 1), P.pathCoeff Γ len p.2 q.2 p.1 q.1 := by
-    ext p q
-    simp [Finset.sum_range_succ, hJ J le_rfl]
-  rw [hsum]
-  -- Paths of `Γ` cut into fewer than `K` blocks of lengths at most `J` have length less than
-  -- `K * (J + 1)`, so the operations of `M ⊠ P` along `Γ` vanish from there on.
-  have hvanish (n : ℕ) (hn : K * (J + 1) ≤ n) :
-      (P.typeABoxModule Mm (Or.inr ⟨K, hK⟩)).matrixAct X n (fun _ => Γ) = 0 := by
+  obtain ⟨K, L, hKL⟩ := P.exists_matrixAct_pathCoeff_eq_zero Γ Mm hMP hMΓ hJ
+  have hK (k : ℕ) (j : Fin k → ℕ) (hk : K ≤ k) := hKL k j (Or.inl hk)
+  -- The operations of `M ⊠ P` along the paths of `Γ` of length at least `L` vanish.
+  have hvanish (n : ℕ) (hn : L ≤ n) :
+      (P.typeABoxModule Mm hMP).matrixAct X n (fun _ => Γ) = 0 := by
     refine LinearMap.ext fun φ => funext fun z => funext fun y' => ?_
-    rw [P.typeABoxModule_matrixAct_apply Γ Mm ⟨K, hK⟩ hK hJ1]
-    refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun j hj => ?_
-    obtain ⟨hjJ, hjn⟩ := Finset.mem_filter.mp hj
-    exact absurd (hjn ▸ partialSum_last_lt_mul (Finset.mem_range.mp hk) (by omega) hjJ)
-      (not_lt.mpr hn)
-  have hKY (k : ℕ) (hk : K ≤ k) (Δ : Matrix (Y × X) (Y × X) B) :
-      ((Mm.matrix (Y × X)).act k fun _ => Δ) = 0 := by
-    rw [UngradedAInfinityRightModule.matrix_act,
-      Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK k hk)]
+    rw [P.typeABoxModule_matrixAct_apply Γ Mm hMP hK hJ]
+    refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun j hj => ?_
+    rw [hKL k j (Or.inr (hn.trans_eq (Finset.mem_filter.mp hj).2.symm))]
     rfl
-  rw [UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (K := K * (J + 1)) fun n hn => by
+  -- So do those of `M` along at least `K` entries of the matrix on `Y × X`.
+  have hKY (k : ℕ) (hk : K ≤ k) : ((Mm.matrix (Y × X)).act k fun _ =>
+      Matrix.of fun p q => ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1) = 0 := by
+    refine LinearMap.ext fun φ => funext fun ⟨y, z⟩ => ?_
+    rw [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_prod_apply,
+      P.submatrix_sum_pathCoeff, MultilinearMap.map_sum_finset,
+      Finset.sum_eq_zero fun j _ => hK k j hk]
+    rfl
+  rw [UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (K := L) fun n hn => by
       rw [UngradedAInfinityRightModule.matrix_act, hvanish n hn],
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ fun k hk => hKY k hk _]
-  have hC : (Matrix.of fun x x' => (Matrix.of fun (p q : Y × X) =>
-      ∑ len ∈ range (J + 1), P.pathCoeff Γ len p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) =
-      ∑ len ∈ range (J + 1), P.pathCoeff Γ len := by
-    ext x x' y y'
-    simp [Matrix.sum_apply]
+    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ hKY]
   simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
-    P.typeABoxModule_matrixAct_apply Γ Mm ⟨K, hK⟩ hK hJ1,
+    P.typeABoxModule_matrixAct_apply Γ Mm hMP hK hJ,
     UngradedAInfinityRightModule.matrixAct_prod_apply,
-    hC, MultilinearMap.map_sum_finset]
+    P.submatrix_sum_pathCoeff, MultilinearMap.map_sum_finset]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  exact Finset.sum_fiberwise_of_maps_to (fun j hj => Finset.mem_range.mpr
-    (partialSum_last_lt_mul (Finset.mem_range.mp hk) (by omega) hj)) _
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Finset.sum_fiberwise_eq_sum_filter]
+  refine Finset.sum_filter_of_ne fun j _ hne => Finset.mem_range.mpr ?_
+  by_contra hj
+  exact hne (by rw [hKL k j (Or.inr (not_lt.mp hj))]; rfl)
 
-/-- **Associativity of the box tensor product, on row vectors.** For an `A∞` right module `M`
-over `B` whose operations vanish from some arity on, a type `DA` bimodule `P = ^B P_A` and a type
-`D` structure `N` over `A`, one of `N` and `P` bounded, the box tensor differential of the type `A`
-module `M ⊠ P` with `N` is the differential of the matrix module of `M` over the generators
+/-- **Associativity of the box tensor product, on row vectors.** Let `M` be an `A∞` right module
+over `B`, `P = ^B P_A` a type `DA` bimodule and `N` a type `D` structure over `A`. Suppose that each
+of the three products of two of them is finite: `P` is left bounded or the operations of `M` vanish
+from some arity on; `N` is bounded or the operations of `M` vanish from some arity on; and `N` is
+bounded or the operations of `P` vanish from some arity on. Then the box tensor differential of the
+type `A` module `M ⊠ P` with `N` is the differential of the matrix module of `M` over the generators
 `y ⊗ x` twisted by the coefficient matrix of `P ⊠ N`: on a row vector `φ`, standing for
 `∑ m ⊗ y ⊗ x` with coefficients `φ x y`, both sides agree at every generator `y' ⊗ z`. -/
-theorem typeABoxDifferential_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+theorem typeABoxDifferential_typeABoxModule_apply
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (φ : X → Y → M) (z : X) (y' : Y) :
-    N.typeABoxDifferential (P.typeABoxModule Mm (Or.inr hM)) φ z y' =
+    N.typeABoxDifferential (P.typeABoxModule Mm hMP) φ z y' =
       (Mm.matrix (Y × X)).twistedDifferential (P.boxCoeff N) (fun p => φ p.2 p.1) (y', z) := by
   obtain ⟨J, hJ⟩ := P.exists_pathCoeff_coeff_eq_zero N h
   have hC : (Matrix.of fun (p q : Y × X) =>
@@ -495,18 +681,24 @@ theorem typeABoxDifferential_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k �
     ext p q
     rw [Matrix.of_apply, P.boxCoeff_eq_sum_pathCoeff N hJ]
   rw [TypeDStructure.typeABoxDifferential_def,
-    P.twistedDifferential_matrix_typeABoxModule_apply N.coeff Mm hM hJ, hC]
+    P.twistedDifferential_matrix_typeABoxModule_apply N.coeff Mm hMP
+      (hMN.imp_left N.isBounded_iff_isNilpotent.mp) hJ, hC]
 
-/-- **Associativity of the box tensor product**, `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, for an `A∞` module
-`M` whose operations vanish from some arity on: the box tensor differential of the type `A` module
-`M ⊠ P` with `N` is the box tensor differential of `M` with the type `D` structure `P ⊠ N`, under
-the identification of the row vectors `X → Y → M` with the row vectors `Y × X → M`. -/
+/-- **Associativity of the box tensor product**, `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`: the box tensor
+differential of the type `A` module `M ⊠ P` with `N` is the box tensor differential of `M` with the
+type `D` structure `P ⊠ N`, under the identification of the row vectors `X → Y → M` with the row
+vectors `Y × X → M`. It holds as soon as each of the three products of two factors is finite. So it
+holds for every `A∞` module `M` when `P` is left bounded and `N` is bounded, and, when the
+operations of `M` vanish from some arity on, as soon as `N` is bounded or the operations of `P`
+vanish from some arity on. -/
 theorem typeABoxDifferential_typeABoxModule (hdB : IsUngradedDGAlgebra dB)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (φ : X → Y → M) (z : X) (y' : Y) :
-    N.typeABoxDifferential (P.typeABoxModule Mm (Or.inr hM)) φ z y' =
+    N.typeABoxDifferential (P.typeABoxModule Mm hMP) φ z y' =
       (P.boxTypeD N hdB h).typeABoxDifferential Mm (fun p => φ p.2 p.1) (y', z) := by
-  rw [P.typeABoxDifferential_typeABoxModule_apply N Mm hM h,
+  rw [P.typeABoxDifferential_typeABoxModule_apply N Mm hMP hMN h,
     TypeDStructure.typeABoxDifferential_def, boxTypeD_coeff]
 
 end Assoc
