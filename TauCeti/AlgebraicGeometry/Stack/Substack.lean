@@ -51,6 +51,7 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
   have the same range exactly when they are equivalent over `X`.
 * `TauCeti.AlgebraicGeometry.Substack.comap`: the inverse image of a substack, which is open, closed
   or locally closed when the substack is.
+* `TauCeti.AlgebraicGeometry.Substack.kernMap` is right adjoint to inverse image.
 
 ## References
 
@@ -556,6 +557,50 @@ lemma comap_id : Z.comap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z
 lemma comap_comp (g : Y'.Hom Y) :
     Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
   Substack.ext fun _ _ ↦ Iff.rfl
+
+/-- The largest substack of `X` whose inverse image lies in `W`. An object belongs if every
+lift to `Y` after any change of base belongs to `W`. -/
+def kernMap (W : Substack Y) : Substack X where
+  prop S x := ∀ ⦃T⦄ (a : S ⟶ T) (y : Y.toSchPseudofunctor.obj T),
+    ((f.app T).toFunctor.obj y ≅ (X.toSchPseudofunctor.map a).toFunctor.obj x) → W.prop T y
+  isClosedUnderMapObj := ⟨fun {_ _ x} hx a _ b y e ↦
+    hx (a ≫ b) y (e ≪≫ ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp a b)).app x).symm)⟩
+  isClosedUnderIsomorphisms := ⟨fun _ ↦ ⟨fun e hx _ a y i ↦
+    hx a y (i ≪≫ (X.toSchPseudofunctor.map a).toFunctor.mapIso e.symm)⟩⟩
+  isLocal := by
+    constructor
+    intro S x R hR h T a y e
+    refine W.isLocal.prop_of_covering (Scheme.fppfTopology.pullback_stable a.as.unop hR)
+      fun V b hb ↦ ?_
+    -- Restrict the lift along the pulled-back sieve and use the composite arrow in R.
+    exact h (b ≫ a.as.unop) hb (𝟙 _) _
+      (f.naturalityObjIso b.op.toLoc y ≪≫
+        (X.toSchPseudofunctor.map b.op.toLoc).toFunctor.mapIso e ≪≫
+        ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp a b.op.toLoc)).app x).symm ≪≫
+        ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm)
+
+/-- Membership in `kernMap` tests lifts after arbitrary restriction. -/
+@[simp]
+theorem kernMap_prop_iff (W : Substack Y) {S : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (x : X.toSchPseudofunctor.obj S) :
+    (W.kernMap f).prop S x ↔ ∀ ⦃T⦄ (a : S ⟶ T) (y : Y.toSchPseudofunctor.obj T),
+      ((f.app T).toFunctor.obj y ≅ (X.toSchPseudofunctor.map a).toFunctor.obj x) → W.prop T y :=
+  Iff.rfl
+
+/-- Inverse image is left adjoint to universal quantification over lifts. -/
+theorem gc_comap_kernMap : GaloisConnection (comap f) (kernMap f) := by
+  intro Z W
+  rw [le_iff, le_iff]
+  constructor
+  · intro h T x hx
+    rw [kernMap_prop_iff]
+    intro S a y e
+    exact h (T := S.as.unop) y ((comap_prop_iff f Z y).2
+      ((Z.prop _).prop_of_iso e.symm (Z.map_obj hx a)))
+  · intro h T y hy
+    rw [comap_prop_iff] at hy
+    exact (kernMap_prop_iff f W _).1 (h _ hy) (𝟙 _) y
+      ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm
 
 /-- The inverse image of `Z` under `f` is the range of the projection `Y ×_X Z ⟶ Y`. -/
 theorem range_twoFiberProduct_fst :

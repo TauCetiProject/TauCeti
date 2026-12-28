@@ -19,11 +19,15 @@ objects all of whose local lifts belong to the given substack. This works whenev
 * `Substack.descentOrderIso` identifies substacks with invariant substacks of the presentation.
 * `Substack.isOpen_comap_iff`, `Substack.isClosed_comap_iff` and
   `Substack.isLocallyClosed_comap_iff` restrict this correspondence to each kind of immersion.
-* `Substack.exists_comp_ι_iso_iff_of_baseChange` tests factorization on the presentation.
+* `Substack.exists_comp_ι_iso_iff_exists_comp_comap_ι_iso`
+  tests factorization on the presentation.
 
 ## References
 
-* Stacks Project, Properties of Algebraic Stacks, Lemmas 100.9.7, 100.9.8 and 100.9.11.
+These are stack-level analogues of Stacks Project, Properties of Algebraic Stacks,
+Lemmas 100.9.7, 100.9.8 and 100.9.11 for any fppf-locally essentially surjective morphism.
+The comparison with invariant algebraic subspaces of an atlas and the identification of
+the inverse with the quotient `[Z/R_Z]` are outside the scope of this file.
 -/
 
 public section
@@ -39,49 +43,6 @@ open StackInGroupoids
 universe u
 
 variable {X U Y : StackInGroupoids.{u}} (p : U.Hom X)
-
-/-- The largest substack of `X` whose inverse image lies in `W`. An object belongs if every
-lift to `U` after any change of base belongs to `W`. -/
-def pushforward (W : Substack U) : Substack X where
-  prop S x := ∀ ⦃T⦄ (a : S ⟶ T) (y : U.toSchPseudofunctor.obj T),
-    ((p.app T).toFunctor.obj y ≅ (X.toSchPseudofunctor.map a).toFunctor.obj x) → W.prop T y
-  isClosedUnderMapObj := ⟨fun {_ _ x} hx a _ b y e ↦
-    hx (a ≫ b) y (e ≪≫ ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp a b)).app x).symm)⟩
-  isClosedUnderIsomorphisms := ⟨fun _ ↦ ⟨fun e hx _ a y i ↦
-    hx a y (i ≪≫ (X.toSchPseudofunctor.map a).toFunctor.mapIso e.symm)⟩⟩
-  isLocal := by
-    constructor
-    intro S x R hR h T a y e
-    refine W.isLocal.prop_of_covering (Scheme.fppfTopology.pullback_stable a.as.unop hR)
-      fun V b hb ↦ ?_
-    -- Restrict the lift along the pulled-back sieve and use the composite arrow in R.
-    exact h (b ≫ a.as.unop) hb (𝟙 _) _
-      (p.naturalityObjIso b.op.toLoc y ≪≫
-        (X.toSchPseudofunctor.map b.op.toLoc).toFunctor.mapIso e ≪≫
-        ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp a b.op.toLoc)).app x).symm ≪≫
-        ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm)
-
-/-- Membership in the pushforward tests lifts after arbitrary restriction. -/
-theorem pushforward_prop_iff (W : Substack U) {S : LocallyDiscrete Scheme.{u}ᵒᵖ}
-    (x : X.toSchPseudofunctor.obj S) :
-    (W.pushforward p).prop S x ↔ ∀ ⦃T⦄ (a : S ⟶ T) (y : U.toSchPseudofunctor.obj T),
-      ((p.app T).toFunctor.obj y ≅ (X.toSchPseudofunctor.map a).toFunctor.obj x) → W.prop T y :=
-  Iff.rfl
-
-/-- Inverse image is left adjoint to universal quantification over lifts. -/
-theorem gc_comap_pushforward : GaloisConnection (comap p) (pushforward p) := by
-  intro Z W
-  rw [le_iff, le_iff]
-  constructor
-  · intro h T x hx
-    rw [pushforward_prop_iff]
-    intro S a y e
-    exact h (T := S.as.unop) y ((comap_prop_iff p Z y).2
-      ((Z.prop _).prop_of_iso e.symm (Z.map_obj hx a)))
-  · intro h T y hy
-    rw [comap_prop_iff] at hy
-    exact (pushforward_prop_iff p W _).1 (h _ hy) (𝟙 _) y
-      ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm
 
 /-- Invariance under the relation of a presentation means equality of the inverse images
 along its two projections. -/
@@ -118,15 +79,16 @@ theorem isInvariant_iff (W : Substack U) :
 theorem isInvariant_comap (Z : Substack X) : (Z.comap p).IsInvariant p :=
   (isInvariant_iff p _).2 fun _ _ _ e ↦ by
     rw [comap_prop_iff, comap_prop_iff]
-    exact ⟨(Z.prop _).prop_of_iso e, (Z.prop _).prop_of_iso e.symm⟩
+    exact (Z.prop _).prop_iff_of_iso e
 
-/-- The inverse image of the pushforward recovers exactly the invariant substacks. -/
-theorem comap_pushforward_eq_iff (W : Substack U) :
-    (W.pushforward p).comap p = W ↔ W.IsInvariant p := by
+/-- The inverse image of `kernMap` recovers exactly the invariant substacks. -/
+@[simp]
+theorem comap_kernMap_eq_iff (W : Substack U) :
+    (W.kernMap p).comap p = W ↔ W.IsInvariant p := by
   refine ⟨fun h ↦ h ▸ isInvariant_comap p _, fun h ↦
-    le_antisymm ((gc_comap_pushforward p).l_u_le W) (le_iff.2 ?_)⟩
+    le_antisymm ((gc_comap_kernMap p).l_u_le W) (le_iff.2 ?_)⟩
   intro T y hy
-  rw [comap_prop_iff, pushforward_prop_iff]
+  rw [comap_prop_iff, kernMap_prop_iff]
   intro S a z e
   exact ((isInvariant_iff p W).1 h (T := S.as.unop) _ z
     (p.naturalityObjIso a y ≪≫ e.symm)).1 (W.map_obj hy a)
@@ -135,10 +97,10 @@ variable [p.IsLocallyEssSurj Scheme.fppfTopology]
 
 /-- A substack is recovered by testing its inverse image on all lifts. -/
 @[simp]
-theorem pushforward_comap (Z : Substack X) : (Z.comap p).pushforward p = Z := by
-  refine le_antisymm (le_iff.2 ?_) ((gc_comap_pushforward p).le_u_l Z)
+theorem kernMap_comap (Z : Substack X) : (Z.comap p).kernMap p = Z := by
+  refine le_antisymm (le_iff.2 ?_) ((gc_comap_kernMap p).le_u_l Z)
   intro T x hx
-  rw [pushforward_prop_iff] at hx
+  rw [kernMap_prop_iff] at hx
   refine Z.isLocal.prop_of_covering (p.localImageSieve_mem Scheme.fppfTopology x)
     fun V a ha ↦ ?_
   obtain ⟨y, ⟨e⟩⟩ := (p.mem_localImageSieve_iff x a).1 ha
@@ -147,14 +109,23 @@ theorem pushforward_comap (Z : Substack X) : (Z.comap p).pushforward p = Z := by
 /-- Inclusion of substacks can be tested on a presentation. -/
 @[simp]
 theorem comap_le_comap_iff {Z Z' : Substack X} : Z.comap p ≤ Z'.comap p ↔ Z ≤ Z' :=
-  ((gc_comap_pushforward p) Z (Z'.comap p)).trans (by rw [pushforward_comap])
+  ((gc_comap_kernMap p) Z (Z'.comap p)).trans (by rw [kernMap_comap])
+
+/-- Pullback along a presentation is injective on substacks. -/
+theorem comap_injective : Function.Injective (comap p) :=
+  Function.LeftInverse.injective (g := kernMap p) (kernMap_comap p)
+
+/-- Equality of substacks can be tested on a presentation. -/
+@[simp]
+theorem comap_inj {Z Z' : Substack X} : Z.comap p = Z'.comap p ↔ Z = Z' :=
+  (comap_injective p).eq_iff
 
 /-- Substacks of a stack correspond, in order, to invariant substacks of any presentation. -/
 def descentOrderIso : Substack X ≃o {W : Substack U // W.IsInvariant p} where
   toFun Z := ⟨Z.comap p, isInvariant_comap p Z⟩
-  invFun W := W.val.pushforward p
-  left_inv := pushforward_comap p
-  right_inv W := Subtype.ext ((comap_pushforward_eq_iff p W.val).2 W.property)
+  invFun W := W.val.kernMap p
+  left_inv := kernMap_comap p
+  right_inv W := Subtype.ext ((comap_kernMap_eq_iff p W.val).2 W.property)
   map_rel_iff' := comap_le_comap_iff p
 
 @[simp]
@@ -163,7 +134,7 @@ theorem coe_descentOrderIso_apply (Z : Substack X) :
 
 @[simp]
 theorem descentOrderIso_symm_apply (W : {W : Substack U // W.IsInvariant p}) :
-    (descentOrderIso p).symm W = W.val.pushforward p := (rfl)
+    (descentOrderIso p).symm W = W.val.kernMap p := (rfl)
 
 /-- Openness of a substack can be checked on a presentation. -/
 @[simp]
@@ -189,7 +160,7 @@ theorem isLocallyClosed_comap_iff (Z : Substack X) :
 
 /-- A morphism factors through a substack exactly when the base changed morphism factors
 through the inverse image substack on a presentation. Both triangles commute up to isomorphism. -/
-theorem exists_comp_ι_iso_iff_of_baseChange (Z : Substack X) (f : Y.Hom X) :
+theorem exists_comp_ι_iso_iff_exists_comp_comap_ι_iso (Z : Substack X) (f : Y.Hom X) :
     (∃ g : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor,
       Nonempty (g ≫ Z.ι ≅ (f : Y.toSchPseudofunctor ⟶ X.toSchPseudofunctor))) ↔
       ∃ g : (twoFiberProduct p f).toSchPseudofunctor ⟶ (Z.comap p).toStack.toSchPseudofunctor,
@@ -202,7 +173,7 @@ theorem exists_comp_ι_iso_iff_of_baseChange (Z : Substack X) (f : Y.Hom X) :
     rw [comap_prop_iff]
     exact (Z.prop _).prop_of_iso w.iso.symm (h w.snd)
   · intro h T y
-    rw [← pushforward_comap p Z, pushforward_prop_iff]
+    rw [← kernMap_comap p Z, kernMap_prop_iff]
     intro S a z e
     -- The first projection of this pullback object is the chosen lift z.
     exact h (T := S.as.unop)
