@@ -34,7 +34,7 @@ analytic avatar carries it to the classical Hecke operator `T_p` on modular form
 (`TauCeti.IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff`). This includes the primes dividing
 `N`, where `T_p` is the operator usually written `U_p`.
 
-For `N ≥ 4` it follows that there is exactly one arithmetic modular form with these values
+It follows that there is exactly one arithmetic modular form with these values
 (`TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`), which is a cusp form when `f` is
 (`TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`). So the sums over quotients of complex
 curves extend to families over all `ℂ`-algebras, and are regular at the cusps.
@@ -47,7 +47,7 @@ curves extend to families over all `ℂ`-algebras, and are regular at the cusps.
   arithmetic forms with avatar `T_p F` by their values.
 * `TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`,
   `TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`:
-  existence and uniqueness of `T_p f` for `N ≥ 4`.
+  existence and uniqueness of `T_p f`.
 
 ## References
 
@@ -139,9 +139,9 @@ theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hp : p.Prime)
   · rw [← hf.heckeSum_ofPoint_eq_heckeTNat hp hF, analyticAvatar_apply,
       muMarkedWeierstrassCurve_def, h hζ₀]
 
-/-- **The Hecke operator `T_p` on arithmetic modular forms over `ℂ`**: for `N ≥ 4` and a prime `p`,
+/-- **The Hecke operator `T_p` on arithmetic modular forms over `ℂ`**: for a prime `p`,
 there is exactly one arithmetic modular form with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
-theorem IsArithmeticForm.existsUnique_eq_heckeSum (hN : 4 ≤ N) (hp : p.Prime)
+theorem IsArithmeticForm.existsUnique_eq_heckeSum (hp : p.Prime)
     (hf : IsArithmeticForm k f) :
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
@@ -150,22 +150,22 @@ theorem IsArithmeticForm.existsUnique_eq_heckeSum (hN : 4 ≤ N) (hp : p.Prime)
   have hf' := hf.toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.isArithmeticForm_iff_exists_modularForm.mp hf
   obtain ⟨g, ⟨hg, hgF⟩, -⟩ :=
-    ModularFormClass.existsUnique_isWeakArithmeticForm hN (heckeTNat k p F)
+    ModularFormClass.existsUnique_isWeakArithmeticForm (heckeTNat k p F)
   refine ⟨g, ⟨hg.isArithmeticForm_iff_exists_modularForm.mpr ⟨_, hgF.symm⟩,
     (hf'.analyticAvatar_eq_heckeTNat_iff hp hg hF.symm).mp hgF⟩, fun g' ⟨hg', h⟩ ↦ ?_⟩
-  exact hg'.toIsWeakArithmeticForm.eq_of_analyticAvatar_eq hN hg
+  exact hg'.toIsWeakArithmeticForm.eq_of_analyticAvatar_eq hg
     (((hf'.analyticAvatar_eq_heckeTNat_iff hp hg'.toIsWeakArithmeticForm hF.symm).mpr h).trans
       hgF.symm)
 
-/-- **The Hecke operator `T_p` on arithmetic cusp forms over `ℂ`**: for `N ≥ 4` and a prime `p`,
+/-- **The Hecke operator `T_p` on arithmetic cusp forms over `ℂ`**: for a prime `p`,
 there is exactly one arithmetic cusp form with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
-theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum (hN : 4 ≤ N) (hp : p.Prime)
+theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum (hp : p.Prime)
     (hf : IsArithmeticCuspForm k f) :
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticCuspForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
           heckeSum p (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_eq_heckeSum hN hp
+  obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_eq_heckeSum hp
   have hf' := hf.toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.isArithmeticCuspForm_iff_exists_cuspForm.mp hf
   have hF' : analyticAvatar k f = (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := hF.symm
