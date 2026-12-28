@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.Algebra.BigOperators.Module
+import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.Split
@@ -76,11 +79,14 @@ Noetherian torsion-free module over a domain of characteristic zero.
   whose weights are natural numbers.
 * `IsSl2Triple.count_highestWeights` and `IsSl2Triple.count_highestWeights_add_finrank_eigenspace`:
   the multiplicity of a highest weight.
+* `IsSl2Triple.sum_map_add_one_highestWeights`: `dim M = ∑ (n + 1)` over the highest weights `n`.
 * `IsSl2Triple.map_univ_eq_highestWeights`: the weights of every such basis are
   `t.highestWeights K M`.
 * `IsSl2Triple.mem_highestWeights_iff`: `n` is a highest weight exactly when there is a primitive
   vector of weight `n`.
 * `IsSl2Triple.card_highestWeights`: there are `dim ker e` highest weights.
+* `IsSl2Triple.exists_basis_ker_ad_f`: the kernel of `ad f` has a basis of eigenvectors of `ad h`
+  with eigenvalues `-nᵢ`, `nᵢ : ℕ`, and `∑ᵢ (nᵢ + 1) = dim 𝔤`.
 * `IsSl2Triple.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one`:
   `dim [𝔤, e] + dim 𝔤(0) + dim 𝔤(1) = dim 𝔤`.
 
@@ -371,9 +377,75 @@ theorem card_highestWeights (t : IsSl2Triple h e f) :
   rw [← t.map_univ_eq_highestWeights p hp, Multiset.card_map, Finset.card_val, Finset.card_univ,
     Fintype.card_fin]
 
+/-- **The dimension of `M` from its highest weights**: `dim M = ∑ (n + 1)` over the highest weights
+`n` of `M`, a highest weight `n` accounting for the weights `n, n - 2, …, -n`. -/
+theorem sum_map_add_one_highestWeights (t : IsSl2Triple h e f) :
+    ((t.highestWeights K M).map (· + 1)).sum = finrank K M := by
+  classical
+  let d (j : ℤ) : ℤ := finrank K ((toEnd K L M h).eigenspace (j : K))
+  let c (n : ℕ) : ℤ := (t.highestWeights K M).count n
+  have hc (n : ℕ) : c n = d n - d (n + 2) := by
+    have := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := M) n
+    rw [Nat.cast_add, Nat.cast_ofNat] at this
+    simp only [c, d, eq_sub_iff_add_eq]
+    rw [Int.cast_add, Int.cast_natCast, Int.cast_ofNat]
+    exact_mod_cast this
+  have hint := TauCeti.isInternal_eigenspace_toEnd_intCast (K := K) (M := M) t
+  have hfin := Submodule.finite_ne_bot_of_iSupIndep hint.submodule_iSupIndep
+  -- All weights lie in a bounded interval `[-N, N]`.
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ j : ℤ, N < j.natAbs → d j = 0 := by
+    obtain ⟨N, hN⟩ := (hfin.image Int.natAbs).bddAbove
+    refine ⟨N, fun j hj ↦ by_contra fun hne ↦ hj.not_ge (hN ⟨j, fun h0 ↦ hne ?_, rfl⟩)⟩
+    simp only [d]
+    rw [h0, finrank_bot, Nat.cast_zero]
+  have hdim : (finrank K M : ℤ) = ∑ j ∈ Finset.Icc (-(N : ℤ)) N, d j := by
+    rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal hint,
+      finsum_eq_sum_of_support_subset (s := Finset.Icc (-(N : ℤ)) N), Nat.cast_sum]
+    refine fun j hj ↦ by_contra fun hjN ↦ hj (Nat.cast_injective (R := ℤ) (hN j ?_))
+    rw [Finset.coe_Icc, Set.mem_Icc] at hjN
+    omega
+  have heven : d.Even := fun j ↦ by
+    simp only [d]
+    rw [Int.cast_neg, ← TauCeti.finrank_eigenspace_toEnd_neg t]
+  have hsum : ((((t.highestWeights K M).map (· + 1)).sum : ℕ) : ℤ) =
+      ∑ n ∈ Finset.range (N + 1), c n * (n + 1) := by
+    rw [Finset.sum_multiset_map_count, Finset.sum_subset (s₂ := Finset.range (N + 1))]
+    · simp [c]
+    · intro n hn
+      by_contra hnN
+      rw [Finset.mem_range] at hnN
+      have := hc n
+      rw [hN _ (by omega), hN _ (by omega), sub_zero, Nat.cast_eq_zero] at this
+      exact Multiset.count_ne_zero.2 (Multiset.mem_toFinset.1 hn) this
+    · intro n _ hn
+      rw [Multiset.count_eq_zero.2 (by simpa using hn), zero_smul]
+  have hparts := Finset.sum_range_add_one_nsmul_sub_add_two (fun n : ℕ ↦ d n) (N + 1)
+  rw [hN (N + 1 : ℕ) (by omega), hN (N + 1 + 1 : ℕ) (by omega), add_zero, add_zero, smul_zero,
+    sub_zero, Nat.cast_zero] at hparts
+  rw [← Nat.cast_inj (R := ℤ), hsum, hdim, Finset.sum_Icc_of_even_eq_range heven, ← hparts]
+  exact Finset.sum_congr rfl fun n _ ↦ by simp [hc, mul_comm]
+
 /-! ### The adjoint action -/
 
 variable [FiniteDimensional K L]
+
+variable (K) in
+/-- **Homogeneous basis of the kernel of `ad f`.** The kernel of `ad f` has a basis of
+eigenvectors of `ad h` with eigenvalues `-nᵢ` for natural numbers `nᵢ`, and
+`∑ᵢ (nᵢ + 1) = dim L`. -/
+theorem exists_basis_ker_ad_f (t : IsSl2Triple h e f) :
+    ∃ (b : Basis (Fin (finrank K (LinearMap.ker (ad K L f)))) K (LinearMap.ker (ad K L f)))
+      (n : Fin (finrank K (LinearMap.ker (ad K L f))) → ℕ),
+      (∀ i, ⁅h, (b i : L)⁆ = -(n i : K) • (b i : L)) ∧ ∑ i, (n i + 1) = finrank K L := by
+  have hbasis := t.symm.exists_basis_ker_toEnd_e K L
+  have hw := t.symm.map_univ_eq_highestWeights (K := K) (M := L)
+    (ι := Fin (finrank K (LinearMap.ker (LieModule.toEnd K L L f))))
+  rw [← ad_eq_toEnd] at hbasis hw
+  obtain ⟨b, n, hb⟩ := hbasis
+  refine ⟨b, n, fun i ↦ ?_, ?_⟩
+  · rw [neg_smul, ← hb i, neg_lie, neg_neg]
+  · have h := t.symm.sum_map_add_one_highestWeights (K := K) (M := L)
+    rwa [← hw b hb, Multiset.map_map, Finset.sum_map_val] at h
 
 /-- **The rank of `ad e`.** For an `sl₂` triple `(h, e, f)` in a finite-dimensional Lie algebra
 `𝔤` over a field of characteristic zero, the range `[𝔤, e]` of `ad e` has dimension

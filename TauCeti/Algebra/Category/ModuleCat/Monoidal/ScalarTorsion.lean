@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
+public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.CategoryTheory.Monoidal.Linear

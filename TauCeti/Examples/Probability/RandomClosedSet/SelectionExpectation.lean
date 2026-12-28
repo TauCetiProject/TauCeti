@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomClosedSet.SelectionExpectation
+public import TauCeti.Probability.RandomClosedSet.Selection.Expectation
 
 /-!
 # Worked examples: integrable selections and the selection expectation

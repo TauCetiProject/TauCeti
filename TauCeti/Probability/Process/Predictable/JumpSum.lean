@@ -104,7 +104,12 @@ private theorem outerLIntegral_tsum_indicator_Ioc_prod_le {u v : ι} (huv : u �
       · simp [hs, -mem_Ioc, indicator_apply]
     · simp [hω]
   rw [heq, outerLIntegral_indicator hAm]
-  refine (isLeast_Icc huv).outerLIntegral_tsum_edist_rpow_le (J := Icc u v) (S := Ioc u v)
+  suffices h : ∃ g : Ω → ℝ≥0∞, AEMeasurable g (P.restrict A) ∧
+      (∀ᵐ ω ∂P.restrict A, ∑' s : Ioc u v, edist (X' s ω) (X s ω) ^ p ≤ g ω) ∧
+      ∫⁻ ω in A, g ω ∂P ≤ ν (Ioc u v ×ˢ A) by
+    obtain ⟨g, hg, hle, hgν⟩ := h
+    exact (outerLIntegral_le_lintegral_of_ae hg hle).trans hgν
+  refine (isLeast_Icc huv).exists_aemeasurable_tsum_edist_rpow_le (J := Icc u v) (S := Ioc u v)
     (fun s hs ↦ ⟨Ioc_subset_Icc_self hs, hs.1⟩) (fun t _ ↦ (hX t).restrict)
     (ae_restrict_of_ae <| hX_rc.mono fun ω h s hs ↦ ?_)
     (ae_restrict_of_ae <| hX'.mono fun ω h s hs ↦ h s (bot_le.trans_lt hs.1)) fun N x hx hxJ _ ↦ ?_

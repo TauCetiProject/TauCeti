@@ -96,15 +96,8 @@ on the line is the classical derivative measure of its image in the line. -/
 theorem derivativeMeasure_apply (hf : BoundedVariationOn f univ) (Ω : Opens ℝ) (s : Set Ω) :
     derivativeMeasure volume Ω f s = hf.vectorMeasure (Subtype.val '' s) := by
   have hΩ : MeasurableSet (Ω : Set ℝ) := Ω.isOpen.measurableSet
-  have hemb : MeasurableEmbedding ((↑) : Ω → ℝ) := MeasurableEmbedding.subtypeVal hΩ
-  by_cases hs : MeasurableSet s
-  · have hs' : MeasurableSet (Subtype.val '' s) := hemb.measurableSet_image.2 hs
-    have h := congr($(hf.map_derivativeMeasure Ω) (Subtype.val '' s))
-    rwa [VectorMeasure.map_apply _ hemb.measurable hs',
-      preimage_image_eq s Subtype.val_injective, VectorMeasure.restrict_apply _ hΩ hs',
-      inter_eq_left.2 (image_subset_iff.2 fun x _ => x.property)] at h
-  · rw [VectorMeasure.not_measurable _ hs,
-      VectorMeasure.not_measurable _ (mt hemb.measurableSet_image.1 hs)]
+  exact VectorMeasure.apply_eq_apply_image_of_map_eq_restrict (MeasurableEmbedding.subtypeVal hΩ) hΩ
+    Subtype.range_coe.subset (hf.map_derivativeMeasure Ω) s
 
 /-- The atom of the derivative measure at a point is the jump of the function there: changing
 only the value at the point does not change it. -/

@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
-import TauCeti.LinearAlgebra.SesquilinearForm.IsotropicKernel
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Kernel
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
@@ -33,7 +33,7 @@ over an algebraically closed field, `X²` divides `χ` exactly when the kernel o
 nonzero isotropic vector
 (`Matrix.X_sq_dvd_charpoly_iff_exists_mulVec_eq_zero_and_dotProduct_self_eq_zero`). This is the
 dot-product case of the criterion for skew-adjoint endomorphisms of a bilinear form in
-`TauCeti.LinearAlgebra.SesquilinearForm.IsotropicKernel`.
+`TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Kernel`.
 
 ## Main results
 

@@ -40,10 +40,12 @@ global section. Over any extension `K` of `k`, the class of a line bundle of deg
 lies on `W_d` exactly when the line bundle has a nonzero global section.
 
 If `X` has genus `g`, then `W_d` has dimension at most `d`, while `Picᵈ_{X/k}` has
-dimension `g`, so `W_d` is all of `Picᵈ_{X/k}` exactly when `g ≤ d`.
+dimension `g`, so `W_d` is all of `Picᵈ_{X/k}` exactly when `g ≤ d`. The dimension of `W_d` is
+computed in `TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimension`.
 
-For `g > 0`, the closed subscheme `W_{g-1}` is the one underlying the theta divisor. That it is an
-effective Cartier divisor is not proved here.
+For `g > 0`, the closed subscheme `W_{g-1}` is the one underlying the theta divisor. It is an
+effective Cartier divisor by `isEffectiveCartier_ker_effectivePicardLocusι`, in
+`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor`.
 
 The results which use that `Picᵈ_{X/k}` is proper also assume that `Pic⁰_{X/k}` is representable.
 
