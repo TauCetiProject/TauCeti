@@ -37,9 +37,8 @@ cubical class is the cubical cross product of the cubical classes of the circuit
 (`TauCeti.homologyMap_cubicalCrossProduct_homologyCross_homologyπ`). The comparison carries the
 cubical cross product to the singular one
 (`TauCeti.singularCubicalHomologyIso_inv_homologyMap_cubicalCrossProduct_homologyCross`) and the
-cubical class of the circuit to minus the circuit class `AddCircle.fundamentalClass 1`
-(`GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`,
-`GenLoop.hurewicz_hom_one_eq_neg_loopClass`). The two signs cancel.
+cubical class of the circuit to the circuit class `AddCircle.fundamentalClass 1`
+(`AddCircle.singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop`).
 
 ## Main definitions
 
@@ -98,8 +97,7 @@ private theorem universalFreeLoop_apply (s : UnitAddCircle) (w : Circle) :
 
 /-- **The torus class of the universal loop of free loops is the class of the parameter torus.**
 The torus swept out by the universal loop is the cubical cross product of the circuit `1`-cube with
-itself, and the comparison carries the class of the circuit `1`-cube to minus the circuit class:
-the two signs cancel. -/
+itself, and the comparison carries the class of the circuit `1`-cube to the circuit class. -/
 private theorem freeLoopTorusClassHom_universalFreeLoop :
     freeLoopTorusClassHom (UnitAddCircle × UnitAddCircle)
         (universalFreeLoop ((0 : ℝ) : UnitAddCircle))
@@ -134,12 +132,11 @@ private theorem freeLoopTorusClassHom_universalFreeLoop :
     (TopCat.of UnitAddCircle) (TopCat.of UnitAddCircle) _ _ _ _ _ _).trans ?_
   have hc : (singularCubicalHomologyIso ℤ (TopCat.of UnitAddCircle) 1).inv
       (((normalizedCubicalChainComplex ℤ).obj (TopCat.of UnitAddCircle)).homologyπ 1
-        (GenLoop.cubicalCycle ℤ c)) = -AddCircle.fundamentalClass 1 := by
+        (GenLoop.cubicalCycle ℤ c)) = AddCircle.fundamentalClass 1 := by
     rw [GenLoop.homologyπ_eq_cubicalHurewicz ℤ c (GenLoop.iCycles_cubicalCycle ℤ c),
       AddCircle.singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop]
   -- The degree `0 + 1` of the cubical cycle of a generalized loop is the degree `1` of `hc`.
   erw [hc]
-  simp only [map_neg, LinearMap.neg_apply, neg_neg]
   exact (addCircleProdFundamentalClass_def 1 1).symm
 
 /-- **The torus class of a loop of free loops is the push-forward of the parameter torus.** Let `p`

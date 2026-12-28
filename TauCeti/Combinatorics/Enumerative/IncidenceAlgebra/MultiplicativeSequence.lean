@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Order.Partition.Coarsen
 public import TauCeti.Order.Partition.Refinement
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.Tactic.LinearCombination
@@ -61,6 +62,8 @@ lattices form a multiplicative sequence.
   is a unit exactly when `f(1)` is a unit.
 * `TauCeti.PartitionIncidence.IsMultiplicative.of_mul_eq_one`: a right inverse of a multiplicative
   sequence is multiplicative.
+* `TauCeti.PartitionIncidence.isUnit_coe_multiplicativeSubmonoid_iff`: a multiplicative sequence is
+  a unit exactly when it is a unit of the submonoid of multiplicative sequences.
 * `TauCeti.PartitionIncidence.isMultiplicative_mu`: the Möbius functions of the partition lattices
   form a multiplicative sequence.
 
@@ -143,6 +146,13 @@ theorem apply_top (hF : F.IsMultiplicativeWith f) (hn : n ≠ 0)
   rw [hF.apply_of_le le_top, Finpartition.parts_top univ_nonempty.ne_empty, prod_singleton,
     filter_true_of_mem fun C _ ↦ C.subset_univ]
 
+/-- On an upper interval, a multiplicative sequence is a product over the sizes of the parts of the
+partition of the set of parts of `τ` that defines the coarser partition. -/
+theorem apply_coarsen (hF : F.IsMultiplicativeWith f) (τ : Finpartition (univ : Finset (Fin n)))
+    (ρ : Finpartition τ.parts) : F n τ (τ.coarsen ρ) = ∏ u ∈ ρ.parts, f #u := by
+  rw [hF.apply_of_le (τ.le_coarsen ρ), τ.prod_parts_coarsen]
+  exact prod_congr rfl fun u hu ↦ by rw [τ.filter_le_sup_id_eq (ρ.le hu)]
+
 /-- Away from `0`, the function of a multiplicative sequence is given by the values at
 `(⊥, ⊤)`. -/
 theorem apply_bot_top (hF : F.IsMultiplicativeWith f) (hn : n ≠ 0) : F n ⊥ ⊤ = f n := by
@@ -220,22 +230,6 @@ section CommSemiring
 
 variable [CommSemiring R] {F G : PartitionIncidence R} {f g : ℕ → R}
 
-/-- The summand `g(#t) ∏_{u ∈ t} f(#u)` is a function of the multiset of sizes of the members of
-`t`. -/
-private theorem mul_prod_card_eq {γ : Type*} (f g : ℕ → R) (t : Finset (Finset γ)) :
-    g #t * ∏ u ∈ t, f #u = g (Multiset.card (t.val.map card)) * ((t.val.map card).map f).prod := by
-  rw [Multiset.card_map, Multiset.map_map, prod_eq_multiset_prod, card_val, Function.comp_def]
-
-/-- A sum over the partitions `ρ` of a finset `s` of `g(#ρ) ∏_{u ∈ ρ} f(#u)` is the same sum over
-the partitions of `Fin #s`. -/
-private theorem sum_finpartition_eq_sum_fin {β : Type*} [DecidableEq β] (f g : ℕ → R)
-    (s : Finset β) :
-    ∑ ρ : Finpartition s, g #ρ.parts * ∏ u ∈ ρ.parts, f #u =
-      ∑ π : Finpartition (univ : Finset (Fin #s)), g #π.parts * ∏ B ∈ π.parts, f #B := by
-  simp only [mul_prod_card_eq]
-  exact sum_finpartition_eq_of_card_eq (card_fin _).symm
-    fun m ↦ g (Multiset.card m) * (m.map f).prod
-
 /-- **The composition law** (Stanley, EC2, Lemma 5.1.10). If `F` is multiplicative with `f` and
 `G` with `g`, then the convolution `F * G` is multiplicative with
 `h(n) = ∑_{π ∈ Π_n} g(#π) ∏_{B ∈ π} f(#B)`. -/
@@ -264,7 +258,17 @@ theorem IsMultiplicativeWith.mul (hF : F.IsMultiplicativeWith f) (hG : G.IsMulti
     refine (Fintype.prod_sum fun (b : π.parts) (ρ : Finpartition {c ∈ σ.parts | c ≤ b.val}) ↦
       g #ρ.parts * ∏ u ∈ ρ.parts, f #u).symm.trans ?_
     rw [← prod_coe_sort π.parts]
-    exact prod_congr rfl fun b _ ↦ sum_finpartition_eq_sum_fin f g _
+    exact prod_congr rfl fun b _ ↦ sum_finpartition_mul_prod_eq_sum_fin _ g f
+
+/-- If `F` is multiplicative with `f` and `G` with `g`, then `F * G = 1` exactly when
+`∑_π g(#π) ∏_{B ∈ π} f(#B)`, over the set partitions `π` of `Fin n`, is `1` for `n = 1` and `0` for
+`n ≥ 2`. -/
+theorem IsMultiplicativeWith.mul_eq_one_iff (hF : F.IsMultiplicativeWith f)
+    (hG : G.IsMultiplicativeWith g) :
+    F * G = 1 ↔ ∀ n ≠ 0, ∑ π : Finpartition (univ : Finset (Fin n)),
+      g #π.parts * ∏ B ∈ π.parts, f #B = if n = 1 then 1 else 0 := by
+  rw [← (hF.mul hG).isMultiplicativeWith_iff]
+  exact ⟨fun h ↦ h ▸ isMultiplicativeWith_one, fun h ↦ h.unique isMultiplicativeWith_one⟩
 
 /-- The convolution of two multiplicative sequences is multiplicative. -/
 theorem IsMultiplicative.mul (hF : F.IsMultiplicative) (hG : G.IsMultiplicative) :
@@ -344,8 +348,7 @@ theorem IsMultiplicative.of_mul_eq_one (hF : F.IsMultiplicative) (h : F * G = 1)
     have := (IncidenceAlgebra.mul_eq_one_iff.1 (congrFun h 1)).1 ⊥
     rwa [hf.apply_self, Finpartition.card_bot, card_fin, pow_one] at this
   obtain ⟨G', hG'⟩ := (existsUnique_isMultiplicativeWith (invFun f (G 1 ⊥ ⊥))).exists
-  have hFG' : F * G' = 1 := ((hf.mul hG').isMultiplicativeWith_iff.2 fun n _ ↦
-    sum_invFun hdiag n).unique isMultiplicativeWith_one
+  have hFG' : F * G' = 1 := (hf.mul_eq_one_iff hG').2 fun n _ ↦ sum_invFun hdiag n
   have hu : IsUnit F := hf.isUnit_iff.2 (IsUnit.of_mul_eq_one _ hdiag)
   exact hu.mul_left_cancel (h.trans hFG'.symm) ▸ hG'.isMultiplicative
 
@@ -354,6 +357,17 @@ theorem isMultiplicative_mu :
     IsMultiplicative (fun _ ↦ IncidenceAlgebra.mu R : PartitionIncidence R) :=
   isMultiplicativeWith_zeta.isMultiplicative.of_mul_eq_one <|
     funext fun _ ↦ IncidenceAlgebra.zeta_mul_mu
+
+/-- A multiplicative sequence is a unit among all sequences of incidence functions exactly when it
+is a unit in the submonoid of multiplicative sequences. -/
+@[simp]
+theorem isUnit_coe_multiplicativeSubmonoid_iff {F : multiplicativeSubmonoid R} :
+    IsUnit (F : PartitionIncidence R) ↔ IsUnit F := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map (multiplicativeSubmonoid R).subtype⟩
+  obtain ⟨G, hFG, hGF⟩ := isUnit_iff_exists.1 h
+  have hG : G.IsMultiplicative := (mem_multiplicativeSubmonoid.1 F.property).of_mul_eq_one hFG
+  exact isUnit_iff_exists.2 ⟨⟨G, mem_multiplicativeSubmonoid.2 hG⟩, Subtype.ext hFG,
+    Subtype.ext hGF⟩
 
 end CommRing
 

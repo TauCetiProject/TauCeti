@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.StoppedValue
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.Probability.Process.Stopping
@@ -31,6 +32,9 @@ times. For one horizon `T` it suffices that the value at `T` is in `Lᵖ`. A var
 countable-range stopping time is orthogonal to the increment of the martingale from this time to a
 later bounded one
 (`MeasureTheory.Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range`).
+If `σ ≤ τ` are two such times, `τ` is bounded and `X_τ ∈ L²`, then
+`E (‖X_τ‖ - ‖X_σ‖)² ≤ E[‖X_τ‖² - ‖X_σ‖²]`, for values in a Banach space and a finite measure
+(`MeasureTheory.Martingale.integral_sq_norm_sub_norm_stoppedValue_le_of_countable_range`).
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
 paths stopped at the bottom time contribute zero, rather than their possibly nonzero initial value.
@@ -123,6 +127,43 @@ theorem Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_counta
   filter_upwards [hX.stoppedValue_ae_eq_condExp_of_le_of_countable_range hτ hσ hστ hb hcτ hcσ]
     with ω hω
   rw [hω, ContinuousLinearMap.lsmul_apply]
+
+/-- For a martingale `X` with values in a Banach space and countable-range stopping times `σ ≤ τ`
+with `τ` bounded, if `X_τ` is square integrable, then
+`E (‖X_τ‖ - ‖X_σ‖)² ≤ E[‖X_τ‖² - ‖X_σ‖²]`. No path regularity is needed. -/
+theorem Martingale.integral_sq_norm_sub_norm_stoppedValue_le_of_countable_range
+    [FirstCountableTopology ι] (hX : Martingale X ℱ μ) (hσ : IsStoppingTime ℱ σ)
+    (hτ : IsStoppingTime ℱ τ) (hστ : σ ≤ τ) (hcσ : (range σ).Countable)
+    (hcτ : (range τ).Countable) {T : ι} (hb : ∀ ω, τ ω ≤ T) (hτ2 : MemLp (stoppedValue X τ) 2 μ) :
+    ∫ ω, (‖stoppedValue X τ ω‖ - ‖stoppedValue X σ ω‖) ^ 2 ∂μ ≤
+      ∫ ω, (‖stoppedValue X τ ω‖ ^ 2 - ‖stoppedValue X σ ω‖ ^ 2) ∂μ := by
+  have heq := hX.stoppedValue_ae_eq_condExp_of_le_of_countable_range hτ hσ hστ hb hcτ hcσ
+  have hσ2 : MemLp (stoppedValue X σ) 2 μ :=
+    (hτ2.condExp (m := hσ.measurableSpace) one_le_two).ae_eq heq.symm
+  have hm := (hX.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hσ hcσ).norm
+  have hprod : Integrable (fun ω ↦ ‖stoppedValue X σ ω‖ * ‖stoppedValue X τ ω‖) μ :=
+    hσ2.norm.integrable_mul hτ2.norm
+  -- by optional sampling and conditional Jensen, `‖X_σ‖ ≤ E[‖X_τ‖ | ℱ_σ]`
+  have hle : (fun ω ↦ ‖stoppedValue X σ ω‖ ^ 2) ≤ᵐ[μ]
+      μ[fun ω ↦ ‖stoppedValue X σ ω‖ * ‖stoppedValue X τ ω‖ | hσ.measurableSpace] := by
+    filter_upwards [heq, norm_condExp_le (μ := μ) (m := hσ.measurableSpace) (stoppedValue X τ),
+      condExp_mul_of_stronglyMeasurable_left hm hprod (hτ2.integrable one_le_two).norm]
+      with ω h1 h2 h3
+    refine le_of_le_of_eq ?_ h3.symm
+    rw [Pi.mul_apply, sq]
+    exact mul_le_mul_of_nonneg_left (h1 ▸ h2) (norm_nonneg _)
+  have h0 := integral_mono_ae hσ2.norm.integrable_sq integrable_condExp hle
+  rw [integral_condExp hσ.measurableSpace_le] at h0
+  have hs := hσ2.norm.integrable_sq
+  have ht := hτ2.norm.integrable_sq
+  have hts : Integrable (fun ω ↦ ‖stoppedValue X τ ω‖ ^ 2 + ‖stoppedValue X σ ω‖ ^ 2) μ := ht.add hs
+  have e (ω : Ω) : (‖stoppedValue X τ ω‖ - ‖stoppedValue X σ ω‖) ^ 2 =
+      ‖stoppedValue X τ ω‖ ^ 2 + ‖stoppedValue X σ ω‖ ^ 2 -
+        2 * (‖stoppedValue X σ ω‖ * ‖stoppedValue X τ ω‖) := by ring
+  simp_rw [e]
+  rw [integral_sub hts (hprod.const_mul 2), integral_add ht hs, integral_const_mul,
+    integral_sub ht hs]
+  linarith
 
 variable [SecondCountableTopology ι]
 

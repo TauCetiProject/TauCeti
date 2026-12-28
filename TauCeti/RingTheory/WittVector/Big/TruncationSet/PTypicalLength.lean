@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.PadicValNat
 import Mathlib.Order.Interval.Set.Nat
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # The `p`-typical lengths of a truncation set
@@ -44,8 +45,16 @@ The length is a natural number. If `d * p ^ j` lies in `S` for every `j`, it tak
   `d * p ^ s ∈ S` and `d * p ^ (s + 1) ∉ S`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_Ioc`: for `S = {1, …, m}` and `1 ≤ d ≤ m`, the
   length is `⌊log_p (m / d)⌋ + 1`.
+* `TauCeti.BigWitt.TruncationSet.pTypicalLength_Ioc_of_mul_pow_eq` and
+  `pTypicalLength_Ioc_of_mul_pow_eq_add_one`: for `n = d * p ^ j`, the lengths of `{1, …, n}` and
+  `{1, …, n - 1}` at `d` are `j + 1` and `j`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_withoutMultiples_of_dvd` and
   `pTypicalLength_withoutMultiples_of_not_dvd`: the lengths after removing the multiples of `n`.
+* `TauCeti.BigWitt.TruncationSet.prod_toFinset_eq_prod_prod_range`: a product over a finite `S` is
+  the product over `d` prime to `p` of the products over the `d * p ^ j` with `j < s_S(d)`. The
+  additive form is `sum_toFinset_eq_sum_sum_range`.
+* `TauCeti.BigWitt.TruncationSet.prod_prod_divisors_eq`: the same for a product over the pairs
+  `s ∣ n` with `n ∈ S`. The additive form is `sum_sum_divisors_eq`.
 * `TauCeti.BigWitt.TruncationSet.finsum_pTypicalLength`: for finite `S`, the lengths `s_S(d)` over
   all `d` prime to `p` add up to the number of elements of `S`.
 
@@ -248,21 +257,42 @@ theorem pTypicalLength_Ioc_eq_add_one_iff (hp : p ≠ 0) :
   have h (j : ℕ) : 0 < d * p ^ j := Nat.mul_pos hd (Nat.pow_pos (Nat.pos_of_ne_zero hp))
   simp [pTypicalLength_eq_add_one_iff, h]
 
+/-- For `p ≠ 1`, the `p`-typical length of `{1, …, m}` at `d` is `0` exactly when `d` is not one of
+`1, …, m`. -/
+theorem pTypicalLength_Ioc_eq_zero_iff (hp : p ≠ 1) :
+    (Ioc m).pTypicalLength p d = 0 ↔ d = 0 ∨ m < d := by
+  have h := pTypicalLength_pos_iff (finite_setOf_mul_pow_mem (S := Ioc m) hp (by simp) d)
+  rw [mem_Ioc] at h
+  omega
+
+/-- For `p ≠ 1`, if `m = d * p ^ j` is positive, the `p`-typical length of `{1, …, m}` at `d` is
+`j + 1`. -/
+theorem pTypicalLength_Ioc_of_mul_pow_eq (hp : p ≠ 1) (hm : m ≠ 0) (h : d * p ^ j = m) :
+    (Ioc m).pTypicalLength p d = j + 1 := by
+  subst h
+  obtain rfl | hp : p = 0 ∨ 1 < p := by omega
+  · simp_all [pTypicalLength_eq_add_one_iff, Nat.pos_iff_ne_zero]
+  rw [pTypicalLength_Ioc_eq_add_one_iff (by omega)]
+  exact ⟨le_rfl, Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_succ hp)
+    (Nat.pos_of_ne_zero (left_ne_zero_of_mul hm))⟩
+
+/-- For `p ≠ 1`, if `m + 1 = d * p ^ j`, the `p`-typical length of `{1, …, m}` at `d` is `j`. -/
+theorem pTypicalLength_Ioc_of_mul_pow_eq_add_one (hp : p ≠ 1) (h : d * p ^ j = m + 1) :
+    (Ioc m).pTypicalLength p d = j := by
+  obtain rfl | hp : p = 0 ∨ 1 < p := by omega
+  · obtain rfl : j = 0 := by by_contra hj; simp [hj] at h
+    simp_all
+  have hd : 0 < d := Nat.pos_of_ne_zero (left_ne_zero_of_mul (h.trans_ne m.succ_ne_zero))
+  refine pTypicalLength_eq_of_forall fun i ↦ ?_
+  rw [mem_Ioc, and_iff_right (Nat.mul_pos hd (Nat.pow_pos (by omega))), ← Nat.lt_succ_iff,
+    Nat.succ_eq_add_one, ← h, Nat.mul_lt_mul_left hd, Nat.pow_lt_pow_iff_right hp]
+
 /-- For `p ≠ 1`, enlarging `{1, …, m}` by `m + 1` raises the `p`-typical length by one at a `d` for
 which `m + 1 = d * p ^ j` for some `j`. -/
 theorem pTypicalLength_Ioc_add_one_of_eq (hp : p ≠ 1) (h : d * p ^ j = m + 1) :
     (Ioc (m + 1)).pTypicalLength p d = (Ioc m).pTypicalLength p d + 1 := by
-  obtain rfl | hp : p = 0 ∨ 1 < p := by omega
-  · obtain rfl : j = 0 := by by_contra hj; simp [hj] at h
-    simp_all [pTypicalLength_eq_add_one_iff]
-  have hd : 0 < d := Nat.pos_of_ne_zero (left_ne_zero_of_mul (h.trans_ne m.succ_ne_zero))
-  have hiff : ∀ i, d * p ^ i ∈ Ioc m ↔ i < j := fun i ↦ by
-    rw [mem_Ioc, and_iff_right (Nat.mul_pos hd (Nat.pow_pos (by omega))), ← Nat.lt_succ_iff,
-      Nat.succ_eq_add_one, ← h, Nat.mul_lt_mul_left hd, Nat.pow_lt_pow_iff_right hp]
-  rw [pTypicalLength_eq_of_forall hiff, pTypicalLength_Ioc_eq_add_one_iff (by omega)]
-  refine ⟨h.le, ?_⟩
-  rw [← h, Nat.mul_lt_mul_left hd]
-  exact Nat.pow_lt_pow_succ hp
+  rw [pTypicalLength_Ioc_of_mul_pow_eq hp m.succ_ne_zero h,
+    pTypicalLength_Ioc_of_mul_pow_eq_add_one hp h]
 
 /-- Enlarging `{1, …, m}` by `m + 1` changes no `p`-typical length at a `d` for which `m + 1` is
 not of the form `d * p ^ j`. -/
@@ -283,17 +313,21 @@ theorem pTypicalLength_divisors (hp : p.Prime) (hm : m ≠ 0) (h : d ∣ m) :
   rw [mem_divisors, and_iff_left hm, Nat.mul_dvd_mul_iff_left hd, Nat.mul_div_cancel_left c hd,
     hp.pow_dvd_iff_le_factorization (right_ne_zero_of_mul hm), Nat.lt_succ_iff]
 
-/-! ### The sum of the lengths -/
+/-! ### Products and sums over a truncation set -/
 
-/-- For a finite truncation set `S` and `p ≠ 1`, the `p`-typical lengths at the elements of `S` not
-divisible by `p` add up to the number of elements of `S`. -/
-theorem sum_pTypicalLength (hp : p ≠ 1) (hS : (S : Set ℕ).Finite) :
-    ∑ d ∈ hS.toFinset with ¬ p ∣ d, S.pTypicalLength p d = (S : Set ℕ).ncard := by
+/-- For `p ≠ 1`, every element of a finite truncation set `S` is `d * p ^ j` for a unique `d ∈ S`
+not divisible by `p` and a unique `j` less than the `p`-typical length of `S` at `d`. So a product
+over `S` is a double product over these `d` and `j`. -/
+@[to_additive /-- For `p ≠ 1`, every element of a finite truncation set `S` is `d * p ^ j` for a
+unique `d ∈ S` not divisible by `p` and a unique `j` less than the `p`-typical length of `S` at `d`.
+So a sum over `S` is a double sum over these `d` and `j`. -/]
+theorem prod_toFinset_eq_prod_prod_range {M : Type*} [CommMonoid M] (hp : p ≠ 1)
+    (hS : (S : Set ℕ).Finite) (f : ℕ → M) :
+    ∏ n ∈ hS.toFinset, f n =
+      ∏ d ∈ hS.toFinset with ¬ p ∣ d, ∏ j ∈ Finset.range (S.pTypicalLength p d), f (d * p ^ j) := by
   have hmem {d j : ℕ} : d * p ^ j ∈ S ↔ j < S.pTypicalLength p d := mul_pow_mem_iff hp hS
-  rw [Set.ncard_eq_toFinset_card _ hS,
-    Finset.sum_congr rfl fun d _ ↦ (Finset.card_range (S.pTypicalLength p d)).symm,
-    ← Finset.card_sigma]
-  refine Finset.card_bij (fun x _ ↦ x.1 * p ^ x.2) ?_ ?_ ?_
+  rw [Finset.prod_sigma']
+  refine (Finset.prod_bij (fun x _ ↦ x.1 * p ^ x.2) ?_ ?_ ?_ fun _ _ ↦ rfl).symm
   · rintro ⟨d, j⟩ h
     simpa only [Set.Finite.mem_toFinset, SetLike.mem_coe, hmem, Finset.mem_range] using
       (Finset.mem_sigma.1 h).2
@@ -311,6 +345,32 @@ theorem sum_pTypicalLength (hp : p ≠ 1) (hS : (S : Set ℕ).Finite) :
     simp only [Finset.mem_sigma, Finset.mem_filter, Set.Finite.mem_toFinset, SetLike.mem_coe,
       Finset.mem_range]
     exact ⟨⟨S.mem_of_dvd hm (dvd_mul_right d _), hd⟩, hmem.1 hm⟩
+
+/-- For a prime `p`, a product over the pairs of `n` in a finite truncation set `S` and `s ∣ n` can
+be taken over `d ∈ S` not divisible by `p`, `t ∣ d`, and exponents `i ≤ j` less than the `p`-typical
+length of `S` at `d`: the pair is `(n, s) = (d * p ^ j, t * p ^ i)`. -/
+@[to_additive /-- For a prime `p`, a sum over the pairs of `n` in a finite truncation set `S` and
+`s ∣ n` can be taken over `d ∈ S` not divisible by `p`, `t ∣ d`, and exponents `i ≤ j` less than the
+`p`-typical length of `S` at `d`: the pair is `(n, s) = (d * p ^ j, t * p ^ i)`. -/]
+theorem prod_prod_divisors_eq {M : Type*} [CommMonoid M] (hp : p.Prime)
+    (hS : (S : Set ℕ).Finite) (f : ℕ → ℕ → M) :
+    ∏ n ∈ hS.toFinset, ∏ s ∈ n.divisors, f n s =
+      ∏ d ∈ hS.toFinset with ¬ p ∣ d, ∏ t ∈ d.divisors,
+        ∏ j ∈ Finset.range (S.pTypicalLength p d), ∏ i ∈ Finset.range (j + 1),
+          f (d * p ^ j) (t * p ^ i) := by
+  rw [prod_toFinset_eq_prod_prod_range hp.ne_one hS]
+  refine Finset.prod_congr rfl fun d hd ↦ ?_
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  simp only [mul_comm _ (p ^ _),
+    Nat.prod_divisors_prime_pow_mul hp (Finset.mem_filter.1 hd).2 j (f (p ^ j * d))]
+
+/-- For a finite truncation set `S` and `p ≠ 1`, the `p`-typical lengths at the elements of `S` not
+divisible by `p` add up to the number of elements of `S`. -/
+theorem sum_pTypicalLength (hp : p ≠ 1) (hS : (S : Set ℕ).Finite) :
+    ∑ d ∈ hS.toFinset with ¬ p ∣ d, S.pTypicalLength p d = (S : Set ℕ).ncard := by
+  rw [Set.ncard_eq_toFinset_card _ hS, Finset.card_eq_sum_ones, sum_toFinset_eq_sum_sum_range hp hS]
+  simp
 
 /-- For a finite truncation set `S` and `p ≠ 1`, the `p`-typical lengths at all `d` not divisible
 by `p` add up to the number of elements of `S`. -/

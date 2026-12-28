@@ -7,14 +7,16 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ComponentSize
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.RandomWalk.SubcriticalExploration
 
 /-!
 # The largest component of a subcritical binomial random graph
 
-Let `n = |V|` and `n p ≤ l ≤ 1`, and let `I_l = l - 1 - log l`, the Cramér rate of the Poisson law
-of mean `l` at `1`. The walk exploring the component of a vertex `v` of `G(V, p)` is dominated by
-the walk with independent `Bin(n, p)` steps, whose exponential tail gives
+Let `n = |V|` and `m p ≤ l ≤ 1` for some `m ≥ n - 1`, for instance `m = n`, and let
+`I_l = l - 1 - log l`, the Cramér rate of the Poisson law of mean `l` at `1`. The walk exploring the
+component of a vertex `v` of `G(V, p)` is dominated by the walk with independent `Bin(m, p)` steps,
+whose exponential tail gives
 
   `P(componentSize G v > t) ≤ e^(-t I_l)`
 
@@ -52,28 +54,26 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {p : I} {l : ℝ}
 
-/-- **Exponential tail of a subcritical component.** If `|V| p ≤ l ≤ 1`, then the component of a
-vertex of `G(V, p)` has more than `t` vertices with probability at most `e^(-t I_l)`, where
-`I_l = l - 1 - log l`. -/
-theorem binomialRandom_real_lt_componentSize_le_exp_neg (hl1 : l ≤ 1)
-    (hnp : Fintype.card V * (p : ℝ) ≤ l) (v : V) (t : ℕ) :
+/-- **Exponential tail of a subcritical component.** If `m ≥ |V| - 1` and `m p ≤ l ≤ 1`, then the
+component of a vertex of `G(V, p)` has more than `t` vertices with probability at most
+`e^(-t I_l)`, where `I_l = l - 1 - log l`. -/
+theorem binomialRandom_real_lt_componentSize_le_exp_neg {m : ℕ} (hm : Fintype.card V - 1 ≤ m)
+    (hl1 : l ≤ 1) (hmp : m * (p : ℝ) ≤ l) (v : V) (t : ℕ) :
     G(V, p).real {G | t < G.componentSize v} ≤ exp (-(t * (l - 1 - log l))) :=
   (ENNReal.toReal_mono (measure_ne_top _ _)
-    (binomialRandom_le_componentSize_le_infinitePi_binomial p v (Nat.sub_le _ 1) (t + 1))).trans
-    (infinitePi_binomial_real_forall_lt_one_add_sum_le_exp_neg hl1 hnp t)
+    (binomialRandom_le_componentSize_le_infinitePi_binomial p v hm (t + 1))).trans
+    (infinitePi_binomial_real_forall_lt_one_add_sum_le_exp_neg hl1 hmp t)
 
-/-- **Exponential tail of the largest subcritical component.** If `|V| p ≤ l ≤ 1`, then the largest
-component of `G(V, p)` has more than `t` vertices with probability at most `|V| e^(-t I_l)`, where
-`I_l = l - 1 - log l`. -/
-theorem binomialRandom_real_lt_maxComponentSize_le (hl1 : l ≤ 1)
-    (hnp : Fintype.card V * (p : ℝ) ≤ l) (t : ℕ) :
+/-- **Exponential tail of the largest subcritical component.** If `m ≥ |V| - 1` and `m p ≤ l ≤ 1`,
+then the largest component of `G(V, p)` has more than `t` vertices with probability at most
+`|V| e^(-t I_l)`, where `I_l = l - 1 - log l`. -/
+theorem binomialRandom_real_lt_maxComponentSize_le {m : ℕ} (hm : Fintype.card V - 1 ≤ m)
+    (hl1 : l ≤ 1) (hmp : m * (p : ℝ) ≤ l) (t : ℕ) :
     G(V, p).real {G | t < G.maxComponentSize} ≤
       Fintype.card V * exp (-(t * (l - 1 - log l))) := by
   simp_rw [lt_maxComponentSize_iff, Set.ofPred_exists]
-  calc _ ≤ ∑ v : V, G(V, p).real {G | t < G.componentSize v} := measureReal_iUnion_fintype_le _
-    _ ≤ ∑ _v : V, exp (-(t * (l - 1 - log l))) :=
-        sum_le_sum fun v _ ↦ binomialRandom_real_lt_componentSize_le_exp_neg hl1 hnp v t
-    _ = _ := by simp
+  exact G(V, p).measureReal_iUnion_fintype_le_card_mul fun v ↦
+    binomialRandom_real_lt_componentSize_le_exp_neg hm hl1 hmp v t
 
 /-- **The largest subcritical component is at most logarithmic.** Let `0 < c < 1` and let the edge
 probabilities `p n` satisfy `n * p n ≤ c` for large `n`. For every `a > 1 / I_c`, where
@@ -99,8 +99,8 @@ theorem tendsto_binomialRandom_real_lt_maxComponentSize_div_log {c a : ℝ} (hc0
         refine measureReal_mono fun G hG ↦ ?_
         exact (Nat.floor_lt (by positivity)).2 ((lt_div_iff₀ hlog).1 hG)
     _ ≤ n * exp (-(⌊a * log n⌋₊ * r)) := by
-        simpa using binomialRandom_real_lt_maxComponentSize_le (V := Fin n) hc1.le
-          (by simpa using hpn) ⌊a * log n⌋₊
+        simpa using binomialRandom_real_lt_maxComponentSize_le (V := Fin n) (m := n) (by simp)
+          hc1.le hpn ⌊a * log n⌋₊
     _ ≤ n * exp (-((a * log n - 1) * r)) := by
         gcongr
         exact (Nat.sub_one_lt_floor _).le

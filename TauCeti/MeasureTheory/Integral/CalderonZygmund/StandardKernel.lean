@@ -477,7 +477,7 @@ theorem integrable_smul_of_isOpen
   have hg : MemLp (fun y ↦ dist y x ^ (-n)) 2 (μ.restrict S) := by
     -- Translate the bound for `‖y‖ ^ (-n)` off `closedBall 0 (ε / 2)` by `x`.
     have h0 := (memLp_norm_rpow_compl_closedBall_iff (mu := μ) (s := -n)
-      (half_pos hε) two_ne_zero ENNReal.ofNat_ne_top).2 (by rw [ENNReal.toReal_ofNat]; linarith)
+      (half_pos hε) (p := 2) ENNReal.ofNat_ne_top).2 (by rw [ENNReal.toReal_ofNat]; linarith)
     have hS : (fun y ↦ y - x) ⁻¹' (closedBall (0 : V) (ε / 2))ᶜ = S := by
       ext y
       simp [S, dist_eq_norm]

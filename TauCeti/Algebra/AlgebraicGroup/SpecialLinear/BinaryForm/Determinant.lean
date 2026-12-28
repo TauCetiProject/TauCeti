@@ -63,15 +63,14 @@ theorem X_zero_tmul_X_one_sub_mem_fixedSubcomodule :
     (X 0 : MvPolynomial (Fin 2) R) ⊗ₜ[R] (X 1 : MvPolynomial (Fin 2) R) - X 1 ⊗ₜ[R] X 0 ∈
       Comodule.fixedSubcomodule R (coordinateHopfAlgebra R 2)
         (MvPolynomial (Fin 2) R ⊗[R] MvPolynomial (Fin 2) R) := by
-  have hdet := det_coefficientMatrix_basisFun R 2
-  rw [Matrix.det_fin_two] at hdet
   rw [Comodule.mem_fixedSubcomodule, map_sub, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
     Comodule.tensorCoact_tmul]
   simp only [Comodule.polynomial_coact_apply, Comodule.polynomialCoact_X, Fin.sum_univ_two,
     ← Comodule.coefficientMatrix_apply, TensorProduct.tmul_add, TensorProduct.add_tmul, map_add,
     Comodule.tensorCombine_tmul_tmul]
   rw [antipode_coefficientMatrix_zero_zero, antipode_coefficientMatrix_zero_one,
-    antipode_coefficientMatrix_one_zero, antipode_coefficientMatrix_one_one, ← hdet]
+    antipode_coefficientMatrix_one_zero, antipode_coefficientMatrix_one_one,
+    ← coefficientMatrix_mul_sub_mul_eq_one R]
   -- Name the four entries of the generic matrix; the claim is then an identity of tensors.
   generalize Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2)
     (Pi.basisFun R (Fin 2)) 0 0 = a
