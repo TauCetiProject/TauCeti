@@ -8,6 +8,8 @@ module
 public import TauCeti.Examples.RepresentationTheory.ProjectiveRepresentation.KleinFour.Lift
 public import TauCeti.RepresentationTheory.Langlands.LiftedComponentGroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
+import TauCeti.GroupTheory.SpecificGroups.KleinFour
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
 /-!
@@ -134,13 +136,9 @@ theorem quaternionLiftSL_mem_comap_center_iff {x : QuaternionGroup 2} :
   · intro hx
     have : Finite (cover W).ker := by
       rw [ker_cover]
-      have : NeZero (max (Fintype.card (Fin 2)) 1) := ⟨by simp⟩
-      exact .of_equiv _ (SpecialLinearGroup.center_equiv_rootsOfUnity (n := Fin 2)).symm.toEquiv
-    have hx' := (cover W).comap_center_le_center hx
-    refine Subgroup.mem_center_iff.mpr fun y ↦
-      quaternionLiftSL_injective Complex.I Complex.I_mul_I ?_
-    rw [map_mul, map_mul]
-    exact Subgroup.mem_center_iff.mp hx' _
+      infer_instance
+    exact Subgroup.comap_center_le_center (quaternionLiftSL_injective Complex.I Complex.I_mul_I)
+      ((cover W).comap_center_le_center hx)
   · intro hx
     have h1 : SpecialLinearGroup.toPGL (quaternionLiftSL Complex.I Complex.I_mul_I x) = 1 := by
       rw [← ker_quaternionProj, MonoidHom.mem_ker] at hx
@@ -199,10 +197,8 @@ def enhancementGroupEquiv (hψ : ((MonoidHom.fst _ W).comp ψ).range = (q (k := 
 /-- **Check: a parameter with Klein-four image in `PGL₂(ℂ)` has enhancement group `C₂ × C₂`.** -/
 theorem isKleinFour_enhancementGroup
     (hψ : ((MonoidHom.fst _ W).comp ψ).range = (q (k := ℂ)).range) :
-    IsKleinFour (ψ.EnhancementGroup (MonoidHom.snd _ W)) where
-  card_four := (Nat.card_congr (enhancementGroupEquiv hψ).toEquiv).trans IsKleinFour.card_four
-  exponent_two :=
-    (Monoid.exponent_eq_of_mulEquiv (enhancementGroupEquiv hψ)).trans IsKleinFour.exponent_two
+    IsKleinFour (ψ.EnhancementGroup (MonoidHom.snd _ W)) :=
+  (enhancementGroupEquiv hψ).isKleinFour_congr.mpr inferInstance
 
 end EnhancementGroup
 

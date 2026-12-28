@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.Group.Covering
+import Mathlib.Topology.LocalAtTarget
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Component groups of centralizers lifted to a covering group
@@ -24,7 +26,7 @@ of the centre of `L`. For the L-group of a reductive group `G` over a local fiel
 `W`, two cases occur in the classification of the representations of `G` and its inner forms.
 
 * If `p` is the inclusion of `G^∨`, then `S_ψ⁺` is the centralizer `S_ψ` of `ψ` in `G^∨` and `Z⁺`
-  is `Z(G^∨)^W`, by `MonoidHom.mem_comap_inl_center_iff`. The irreducible representations of
+  is `Z(G^∨)^W`, by `SemidirectProduct.inl_mem_center_iff`. The irreducible representations of
   `π₀(S_ψ)` are the enhancements of `ψ` for pure inner twists.
 * If `Z` is a finite central subgroup of `G` and `H` is the dual group of `G / Z`, then `S_ψ⁺` and
   `Z⁺` are the groups that Kaletha denotes in this way. The irreducible representations of
@@ -103,13 +105,6 @@ theorem liftedCentralizer_eq_comap_center
     ψ.liftedCentralizer p = (Subgroup.center L).comap p :=
   congrArg (Subgroup.comap p) hψ
 
-/-- The preimage of the centre of a semidirect product `N ⋊ W` in the normal factor consists of the
-central elements of `N` that are fixed by `W`. For the L-group this is `Z(G^∨)^W`. -/
-theorem mem_comap_inl_center_iff {N : Type*} [Group N] {φ : W →* MulAut N} {n : N} :
-    n ∈ (Subgroup.center (N ⋊[φ] W)).comap SemidirectProduct.inl ↔
-      n ∈ Subgroup.center N ∧ ∀ w, φ w n = n :=
-  Subgroup.mem_comap.trans SemidirectProduct.inl_mem_center_iff
-
 /-- The lifted centralizer is closed if `p` is continuous and `L` is Hausdorff. -/
 theorem isClosed_liftedCentralizer [TopologicalSpace H] [TopologicalSpace L] [ContinuousMul L]
     [T2Space L] (hp : Continuous p) : IsClosed (ψ.liftedCentralizer p : Set H) :=
@@ -142,13 +137,9 @@ theorem range_centralComponentHom :
     (ψ.centralComponentHom p).range =
       (((Subgroup.center L).comap p).subgroupOf (ψ.liftedCentralizer p)).map
         (QuotientGroup.mk' (Subgroup.connectedComponentOfOne (ψ.liftedCentralizer p))) := by
-  ext x
-  constructor
-  · rintro ⟨z, rfl⟩
-    induction z using QuotientGroup.induction_on with
-    | H z => exact ⟨Subgroup.inclusion (ψ.comap_center_le_liftedCentralizer p) z, z.property, rfl⟩
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨((⟨z, hz⟩ : (Subgroup.center L).comap p) : _ ⧸ _), rfl⟩
+  rw [← Subgroup.inclusion_range (ψ.comap_center_le_liftedCentralizer p), range_eq_map,
+    range_eq_map, ← QuotientGroup.range_mk' (Subgroup.connectedComponentOfOne _), range_eq_map]
+  exact Subgroup.map_quotientGroupMap_map_mk' ⊤ _ _
 
 instance normal_range_centralComponentHom : (ψ.centralComponentHom p).range.Normal := by
   rw [range_centralComponentHom]
@@ -176,10 +167,12 @@ section Covering
 
 variable (ψ : D →* L) (p : H →* L) (q : H' →* H)
 
-/-- The restriction of `q : H' →* H` to the lifted centralizers of `ψ` along `p ∘ q` and `p`. -/
+/-- The restriction of `q : H' →* H` to the lifted centralizers of `ψ` along `p ∘ q` and `p`. This
+is `MonoidHom.subgroupComap`, with its source written as a lifted centralizer: the two subgroups
+agree by `MonoidHom.liftedCentralizer_comp`, but only after unfolding
+`MonoidHom.liftedCentralizer`. -/
 def liftedCentralizerMap : ψ.liftedCentralizer (p.comp q) →* ψ.liftedCentralizer p :=
-  (q.comp (Subgroup.subtype _)).codRestrict _ fun h ↦
-    (ψ.liftedCentralizer_comp p q).le h.property
+  q.subgroupComap (ψ.liftedCentralizer p)
 
 @[simp]
 theorem coe_liftedCentralizerMap (h : ψ.liftedCentralizer (p.comp q)) :
@@ -189,15 +182,13 @@ theorem coe_liftedCentralizerMap (h : ψ.liftedCentralizer (p.comp q)) :
 variable {q}
 
 theorem liftedCentralizerMap_surjective (hq : Function.Surjective q) :
-    Function.Surjective (ψ.liftedCentralizerMap p q) := by
-  rintro ⟨h, hh⟩
-  obtain ⟨h, rfl⟩ := hq h
-  exact ⟨⟨h, (ψ.liftedCentralizer_comp p q).ge hh⟩, rfl⟩
+    Function.Surjective (ψ.liftedCentralizerMap p q) :=
+  q.subgroupComap_surjective (ψ.liftedCentralizer p) hq
 
 theorem continuous_liftedCentralizerMap [TopologicalSpace H] [TopologicalSpace H']
     (hq : Continuous q) :
     Continuous (ψ.liftedCentralizerMap p q) :=
-  (hq.comp continuous_subtypeVal).subtype_mk _
+  hq.restrictPreimage (s := (ψ.liftedCentralizer p : Set H))
 
 variable [TopologicalSpace H] [IsTopologicalGroup H] [TopologicalSpace H'] [IsTopologicalGroup H']
 
@@ -207,17 +198,9 @@ theorem map_liftedCentralizerMap_connectedComponentOfOne
     [LocallyConnectedSpace (ψ.liftedCentralizer (p.comp q))] (hq : Continuous q)
     (ho : IsOpenMap q) :
     (Subgroup.connectedComponentOfOne _).map (ψ.liftedCentralizerMap p q) =
-      Subgroup.connectedComponentOfOne (ψ.liftedCentralizer p) := by
-  refine Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap
-    (ψ.continuous_liftedCentralizerMap p hq) fun U hU ↦ ?_
-  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
-  refine isOpen_induced_iff.mpr ⟨q '' V, ho V hV, Set.ext fun h ↦ ⟨?_, ?_⟩⟩
-  · rintro ⟨v, hv, hvh⟩
-    have hv' : v ∈ ψ.liftedCentralizer (p.comp q) :=
-      (ψ.liftedCentralizer_comp p q).ge (Subgroup.mem_comap.mpr (hvh ▸ h.property))
-    exact ⟨⟨v, hv'⟩, hv, Subtype.ext hvh⟩
-  · rintro ⟨v, hv, rfl⟩
-    exact ⟨v, hv, rfl⟩
+      Subgroup.connectedComponentOfOne (ψ.liftedCentralizer p) :=
+  Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap (ψ.continuous_liftedCentralizerMap p hq)
+    (ho.restrictPreimage (ψ.liftedCentralizer p : Set H))
 
 /-- The homomorphism of lifted component groups induced by a continuous homomorphism
 `q : H' →* H`. If `H` is the dual group of `G / Z` and `H'` is that of `G / Z'` for finite central
@@ -234,12 +217,9 @@ theorem liftedComponentGroupMap_mk (hq : Continuous q) (h : ψ.liftedCentralizer
   (rfl)
 
 theorem liftedComponentGroupMap_surjective (hq : Continuous q) (hs : Function.Surjective q) :
-    Function.Surjective (ψ.liftedComponentGroupMap p hq) := by
-  intro x
-  induction x using QuotientGroup.induction_on with
-  | H x =>
-    obtain ⟨y, rfl⟩ := ψ.liftedCentralizerMap_surjective p hs x
-    exact ⟨y, rfl⟩
+    Function.Surjective (ψ.liftedComponentGroupMap p hq) :=
+  QuotientGroup.map_surjective_of_surjective _ _ _
+    (QuotientGroup.mk_surjective.comp (ψ.liftedCentralizerMap_surjective p hs)) _
 
 /-- The kernel of the map of component groups for `q : H' → H` is the image of the kernel of `q`,
 if `q` maps the identity component of the lifted centralizer onto the identity component, for
@@ -381,20 +361,12 @@ theorem continuous_liftedCentralizerToCentralizer [TopologicalSpace H] [Topologi
 theorem isOpenMap_liftedCentralizerToCentralizer [TopologicalSpace H] [TopologicalSpace L]
     (hp : p.range = π.ker) (ho : IsOpenMap p.rangeRestrict) :
     IsOpenMap (ψ.liftedCentralizerToCentralizer hp.le) := by
-  intro U hU
-  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
-  obtain ⟨V', hV', hVV'⟩ := isOpen_induced_iff.mp (ho V hV)
-  refine isOpen_induced_iff.mpr ⟨V', hV', Set.ext fun x ↦ ?_⟩
-  obtain ⟨h, rfl⟩ := ψ.liftedCentralizerToCentralizer_surjective hp x
-  have hh : p h ∈ V' ↔ p.rangeRestrict (h : H) ∈ p.rangeRestrict '' V := by
-    rw [← hVV']
-    rfl
-  refine hh.trans ⟨?_, ?_⟩
-  · rintro ⟨v, hv, hvh⟩
-    have hvh' : p v = p h := congrArg Subtype.val hvh
-    exact ⟨⟨v, Subgroup.mem_comap.mpr (hvh' ▸ h.property)⟩, hv, Subtype.ext hvh'⟩
-  · rintro ⟨v, hv, hvh⟩
-    exact ⟨v, hv, Subtype.ext (congrArg Subtype.val hvh :)⟩
+  have hle : Subgroup.centralizer (Set.range ψ) ⊓ π.ker ≤ p.range := inf_le_right.trans hp.ge
+  refine ho.of_comp_eq_comp (i := ((↑) : ψ.liftedCentralizer p → H)) (j := Subgroup.inclusion hle)
+    .subtypeVal (continuous_inclusion hle) (Subgroup.inclusion_injective hle) rfl ?_
+  rintro h ⟨x, hx⟩
+  have hx' : (x : L) = p h := congrArg Subtype.val hx
+  exact ⟨⟨h, Subgroup.mem_comap.mpr (hx' ▸ x.property.1)⟩, rfl⟩
 
 variable [TopologicalSpace H] [IsTopologicalGroup H] [TopologicalSpace L] [IsTopologicalGroup L]
 
@@ -453,12 +425,9 @@ theorem liftedComponentGroupToEnhancementGroup_conj {ψ' : D →* L} (hp : p.ran
 
 theorem liftedComponentGroupToEnhancementGroup_surjective (hp : p.range = π.ker)
     (hc : Continuous p) :
-    Function.Surjective (ψ.liftedComponentGroupToEnhancementGroup hp.le hc) := by
-  intro x
-  induction x using QuotientGroup.induction_on with
-  | H x =>
-    obtain ⟨y, rfl⟩ := ψ.liftedCentralizerToCentralizer_surjective hp x
-    exact ⟨y, rfl⟩
+    Function.Surjective (ψ.liftedComponentGroupToEnhancementGroup hp.le hc) :=
+  QuotientGroup.map_surjective_of_surjective _ _ _
+    (QuotientGroup.mk_surjective.comp (ψ.liftedCentralizerToCentralizer_surjective hp)) _
 
 /-- The kernel of `π₀(S_ψ⁺) → S_ψ / (S_ψ)° Z` is the image of `π₀(Z⁺)`, if `p` maps the identity
 component of the lifted centralizer onto that of the centralizer. -/
