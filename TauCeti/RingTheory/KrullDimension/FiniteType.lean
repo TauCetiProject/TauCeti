@@ -103,6 +103,8 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
   `A[1/f]` with `f ≠ 0`.
 * `MvPolynomial.height_eq_natCard_of_isMaximal`: every maximal ideal of `k[Xᵢ | i ∈ ι]`, for `ι`
   finite, has height the number of variables.
+* `MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot`: the quotient of `k[Xᵢ | i ∈ σ]`, for
+  `σ` finite, by a nonzero ideal has dimension less than the number of variables.
 * `Ideal.height_eq_height_under_of_isIntegral_of_finiteType`: an integral faithful extension of
   domains preserves ideal heights when the base is a finitely generated algebra over a field.
 * `TauCeti.topologicalKrullDim_inter_eq_of_finiteType`: in `Spec A`, a nonempty open part of an
@@ -417,6 +419,15 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P
     rw [← e.height_map M, Polynomial.height_eq_height_add_one (P.under (MvPolynomial α k)) P,
       IH, Finite.card_option, Nat.cast_add, Nat.cast_one]
+
+/-- In the polynomial ring `k[Xᵢ | i ∈ σ]` over a field `k` in finitely many variables, the quotient
+by a nonzero ideal has dimension less than the number of variables. -/
+theorem _root_.MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot {σ : Type*} [Finite σ]
+    {q : Ideal (MvPolynomial σ k)} (hq : q ≠ ⊥) :
+    ringKrullDim (MvPolynomial σ k ⧸ q) < Nat.card σ := by
+  have h := ringKrullDim_quotient_add_one_le_of_ne_bot hq
+  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add, ENat.WithBot.add_one_le_natCast_iff] at h
 
 variable (k) in
 /-- In the spectrum of a finitely generated algebra over a field, a nonempty open part `Z ∩ U` of

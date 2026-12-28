@@ -14,8 +14,9 @@ import TauCeti.RingTheory.KrullDimension.Quotient
 
 Let `P` be a property of prime ideals that passes to smaller primes, such as `f ∉ q` for a fixed
 element `f`, which singles out the components of `Spec R` meeting the open set `D(f)`. For an
-ideal `I`, the primes `q ⊇ I` with `P q` are the irreducible closed subsets of `V(I) ∩ D(f)`, and
-their largest `dim R ⧸ q` is the dimension of `V(I) ∩ D(f)`.
+ideal `I`, the primes `q ⊇ I` with `P q` are the irreducible closed subsets of `V(I) ∩ D(f)`; for
+a finitely generated algebra over a field, their largest `dim R ⧸ q` is the dimension of
+`V(I) ∩ D(f)`.
 
 This file proves the dimension count at the start of the proof of the zero estimate for
 commutative algebraic groups (Philippon, §5; W00, §8.4). Let `I₀, I₁, …, I_N` be ideals, in the
@@ -34,9 +35,10 @@ with `P q`, when this dimension is finite, is a minimal prime of `I`
 
 * `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime of largest finite
   dimension among the primes `q ⊇ I` with `P q` is a minimal prime of `I`.
-* `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`: along a sequence of ideals, some
-  `V(I_{r+1})` contains a component of `V(Iᵣ)` of largest dimension among the components
-  satisfying `P`.
+* `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`: along a sequence of ideals, some prime
+  `p ⊇ I_{r+1}` with `P p` has dimension at least that of every prime `q ⊇ Iᵣ` with `P q`. For an
+  increasing chain of finite dimension, `p` is then a minimal prime of `Iᵣ`, so that `V(I_{r+1})`
+  contains a component of `V(Iᵣ)` of largest dimension among the components satisfying `P`.
 
 ## References
 

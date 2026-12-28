@@ -93,6 +93,8 @@ many.
   dimensions of the quotients by the prime ideals bounds the Krull dimension of the ring.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_lt`: for a prime `p` strictly contained in an ideal
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
+* `TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot`: in a domain, quotienting by a nonzero
+  ideal lowers the dimension by at least one.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
   surjection preserves the height of one modulo the other.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
@@ -266,6 +268,13 @@ theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : 
     (mem_nonZeroDivisors_of_ne_zero ?_) ?_
   · rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   · rwa [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- In a domain, the quotient by a nonzero ideal has dimension at least one less than the ring:
+`ringKrullDim (R ⧸ I) + 1 ≤ ringKrullDim R`. -/
+theorem ringKrullDim_quotient_add_one_le_of_ne_bot [IsDomain R] {I : Ideal R} (hI : I ≠ ⊥) :
+    ringKrullDim (R ⧸ I) + 1 ≤ ringKrullDim R := by
+  have h := ringKrullDim_quotient_add_one_le_of_lt (bot_lt_iff_ne_bot.mpr hI)
+  rwa [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot R)] at h
 
 /-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
 closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one

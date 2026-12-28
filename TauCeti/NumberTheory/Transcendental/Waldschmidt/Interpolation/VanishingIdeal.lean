@@ -13,7 +13,7 @@ import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.Squarefree
-import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
 # The coset ideals are vanishing ideals
@@ -46,8 +46,9 @@ ideal is the preimage of the ideal `(Y^N - a^N)` of `K[x₁, …, xₑ, Y]` unde
   `K[x₁, …, xₑ]`, hence squarefree in the unique factorization domain `K[x₁, …, xₑ, Y]`.
 
 As the substitution is onto, the quotient by the coset ideal is `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`,
-of dimension at most `e + 1` for `N = 0` and at most `e` for `N ≥ 1`, when `Y^N - a^N` is nonzero
-(`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`): at most the dimension of `U × μ_N`.
+of dimension at most `e + 1` for `N = 0` and at most `e` for `N ≥ 1`, where `Y^N - a^N` is nonzero
+and lowers the dimension (`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`): at most the
+dimension of `U × μ_N`.
 
 Under either of these two hypotheses, over an algebraically closed field the Nullstellensatz
 identifies the coset ideal with the vanishing ideal of its zero locus
@@ -124,6 +125,11 @@ theorem isPrime_waldschmidtCosetIdeal (hN : N ≤ 1) : (U.waldschmidtCosetIdeal 
     ((MulEquiv.prime_iff (optionEquivLeft K (Fin (finrank K U)))).1 ?_)
   simpa [optionEquivLeft_X_none, optionEquivLeft_C] using Polynomial.prime_X_sub_C (C a)
 
+/-- In `K[x₁, …, xₑ, Y] ≃ K[x₁, …, xₑ][X]`, the polynomial `Y^N - c` is `X^N - c`. -/
+private theorem optionEquivLeft_X_none_pow_sub_C {e : ℕ} (c : K) :
+    optionEquivLeft K (Fin e) (X none ^ N - C c) = Polynomial.X ^ N - Polynomial.C (C c) := by
+  simp [optionEquivLeft_X_none, optionEquivLeft_C]
+
 /-- **The coset ideals are radical.** If `N ≤ 1`, or `N` is invertible in `K` and `a ≠ 0`, the
 coset ideal of `U × μ_N` at `(u, a)` is radical. -/
 theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠ 0) :
@@ -140,10 +146,8 @@ theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠
   have hN' : IsUnit (N : R) := by simpa using (isUnit_iff_ne_zero.2 hN).map (C : K →+* R)
   have hsep := Polynomial.separable_X_pow_sub_C_unit hc.unit hN'
   rw [IsUnit.unit_spec] at hsep
-  have he : optionEquivLeft K _ (X none ^ N - C (a ^ N)) =
-      Polynomial.X ^ N - Polynomial.C (C (a ^ N) : R) := by
-    simp [optionEquivLeft_X_none, optionEquivLeft_C]
-  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))), he]
+  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))),
+    optionEquivLeft_X_none_pow_sub_C]
   exact hsep.squarefree
 
 /-- **The dimension of a coset.** The quotient by the coset ideal of `U × μ_N` has dimension at
@@ -176,25 +180,12 @@ theorem ringKrullDim_quotient_waldschmidtCosetIdeal_le (U : Submodule K (Fin (n 
   · exact (ringKrullDim_quotient_le I).trans hS.le
   -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, so it lowers the dimension.
   have hne : (X none ^ N - C (a ^ N) : S) ≠ 0 := by
-    have he : optionEquivLeft K _ (X none ^ N - C (a ^ N) : S) =
-        Polynomial.X ^ N - Polynomial.C (C (a ^ N)) := by
-      simp [optionEquivLeft_X_none, optionEquivLeft_C]
-    rw [← (optionEquivLeft K _).injective.ne_iff, he, map_zero]
+    rw [← (optionEquivLeft K _).injective.ne_iff, optionEquivLeft_X_none_pow_sub_C, map_zero]
     exact Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hN) _
-  have hlt : (⊥ : Ideal S) < I := bot_lt_iff_ne_bot.mpr fun h ↦
-    hne (by simpa [I] using h)
-  have hle := TauCeti.ringKrullDim_quotient_add_one_le_of_lt hlt
-  rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot S), hS] at hle
-  rw [add_zero]
-  induction h : ringKrullDim (S ⧸ I) using WithBot.recBotCoe with
-  | bot => exact bot_le
-  | coe d =>
-    rw [h] at hle
-    induction d using ENat.recTopCoe with
-    | top => exact absurd hle (by norm_cast)
-    | coe d =>
-      norm_cast at hle
-      exact WithBot.coe_le_coe.mpr (by exact_mod_cast (show d ≤ Module.finrank K U by omega))
+  have hlt := MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot
+    (mt Ideal.span_singleton_eq_bot.mp hne : I ≠ ⊥)
+  rw [Finite.card_option, Nat.card_fin, Nat.cast_add_one, ENat.WithBot.lt_add_one_iff] at hlt
+  rwa [add_zero]
 
 variable [IsAlgClosed K]
 

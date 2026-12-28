@@ -9,12 +9,9 @@ public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Coset
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Stabilizer
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
-import Mathlib.RingTheory.KrullDimension.Field
-import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.VanishingIdeal
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.IdealChain
-import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
 # A component of largest dimension and the cosets of its stabilizer
@@ -24,7 +21,8 @@ The zero estimate in the rank argument of Waldschmidt's lower bound for linear f
 `K[z₀, …, zₙ, Y]` with torus coordinate `Y` (the variable `none`). A point `(u, a)` of `G` acts on
 polynomials by pullback along translation, `F(z, Y) ↦ F(z + u, a Y)`
 (`TauCeti.waldschmidtGroupTranslate`). This file carries out the first steps of Philippon's proof
-of the zero estimate (Philippon, §5, beginning and Lemma 5.1), for this group.
+of the zero estimate (Philippon, §5, beginning, and the dimension part of Lemma 5.1), for this
+group.
 
 **The component.** For an auxiliary polynomial `F ≠ 0`, the first differential-translation ideal
 `I₀ = (F)` of the chain `Iᵣ = I(r A, r S₀)` (`TauCeti.waldschmidtDifferentialTranslateIdeal`) is
@@ -58,8 +56,8 @@ points `g` form finitely many cosets `σ · G_V`
 `Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter`). As the quotient by a coset ideal
 has dimension at most `dim G_V` (`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`), every
 prime `q ⊇ J` with `Y ∉ q` has dimension at most `dim G_V`
-(`Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le`). This is the statement of
-Philippon's Lemma 5.1 that `J` defines `G_V` in `G`, up to finitely many translates. For the
+(`Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le`). This is the dimension part of
+Philippon's Lemma 5.1: in `G`, `J` defines finitely many translates of `G_V`. For the
 differential-translation ideals,
 `TauCeti.exists_finite_zeroLocus_waldschmidtTranslateSup_differentialTranslateIdeal_inter`
 records the component together with these properties of `J`.
@@ -75,6 +73,7 @@ The degree comparison for `J` (the inequality of Philippon's Lemma 5.1, through 
 
 ## Main results
 
+* `Ideal.waldschmidtTranslateSup_le_iff`: the universal property of `(τ_v I : v ∈ V)`.
 * `Ideal.waldschmidtTranslateSup_le_ker_eval_iff`: the zeros of `(τ_v I : v ∈ V)`.
 * `Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap`: for `V = Z(p) ∩ G`, a point `g` is a
   zero exactly when `I ≤ τ_g⁻¹ p`.
@@ -115,6 +114,27 @@ noncomputable def _root_.Ideal.waldschmidtTranslateSup (I : Ideal 𝔸)
     (V : Set (Option (Fin (n + 1)) → K)) : Ideal 𝔸 :=
   ⨆ v ∈ V, I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none))
 
+/-- **The universal property of the ideal of translates.** The ideal `(τ_v I : v ∈ V)` lies in `L`
+exactly when every translate `τ_v I`, `v ∈ V`, does. -/
+theorem _root_.Ideal.waldschmidtTranslateSup_le_iff {I L : Ideal 𝔸}
+    {V : Set (Option (Fin (n + 1)) → K)} :
+    I.waldschmidtTranslateSup V ≤ L ↔
+      ∀ v ∈ V, I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none)) ≤ L := by
+  simp only [Ideal.waldschmidtTranslateSup, iSup_le_iff]
+
+/-- Each translate `τ_v I`, `v ∈ V`, lies in the ideal of translates `(τ_v I : v ∈ V)`. -/
+theorem _root_.Ideal.map_waldschmidtGroupTranslate_le_waldschmidtTranslateSup (I : Ideal 𝔸)
+    {V : Set (Option (Fin (n + 1)) → K)} {v : Option (Fin (n + 1)) → K} (hv : v ∈ V) :
+    I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none)) ≤ I.waldschmidtTranslateSup V :=
+  Ideal.waldschmidtTranslateSup_le_iff.mp le_rfl v hv
+
+/-- The ideal of translates `(τ_v I : v ∈ V)` is monotone in the ideal `I` and in the set `V`. -/
+theorem _root_.Ideal.waldschmidtTranslateSup_mono {I I' : Ideal 𝔸} (hI : I ≤ I')
+    {V V' : Set (Option (Fin (n + 1)) → K)} (hV : V ⊆ V') :
+    I.waldschmidtTranslateSup V ≤ I'.waldschmidtTranslateSup V' :=
+  Ideal.waldschmidtTranslateSup_le_iff.mpr fun _ hv ↦
+    (Ideal.map_mono hI).trans (I'.map_waldschmidtGroupTranslate_le_waldschmidtTranslateSup (hV hv))
+
 /-- **The zeros of the ideal of translates.** A point `g` is a zero of `(τ_v I : v ∈ V)` exactly
 when the product `g · v = (g_z + v_z, v_Y g_Y)` is a zero of `I` for every `v ∈ V`. -/
 theorem _root_.Ideal.waldschmidtTranslateSup_le_ker_eval_iff (I : Ideal 𝔸)
@@ -122,7 +142,7 @@ theorem _root_.Ideal.waldschmidtTranslateSup_le_ker_eval_iff (I : Ideal 𝔸)
     I.waldschmidtTranslateSup V ≤ RingHom.ker (eval g) ↔
       ∀ v ∈ V, I ≤ RingHom.ker
         (eval fun i ↦ i.elim (v none * g none) fun j ↦ g (some j) + v (some j)) := by
-  simp only [Ideal.waldschmidtTranslateSup, iSup_le_iff, Ideal.map_le_iff_le_comap]
+  simp only [Ideal.waldschmidtTranslateSup_le_iff, Ideal.map_le_iff_le_comap]
   refine forall₂_congr fun v _ ↦ ?_
   simp only [le_iff_mem_imp_mem, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe,
     eval_waldschmidtGroupTranslate]
@@ -139,46 +159,12 @@ private theorem eval_waldschmidtGroupTranslate_comm (g v : Option (Fin (n + 1)) 
 
 section Cosets
 
-/-- Translation by `(u + v, a b)` is translation by `(v, b)` followed by translation by `(u, a)`,
-on the level of preimages of ideals. -/
-private theorem comap_waldschmidtGroupTranslate_add_mul (p : Ideal 𝔸) (u v : Fin (n + 1) → K)
-    (a b : K) :
-    p.comap (waldschmidtGroupTranslate (u + v) (a * b)) =
-      (p.comap (waldschmidtGroupTranslate u a)).comap
-        (waldschmidtGroupTranslate v b : 𝔸 →+* 𝔸) := by
-  ext F
-  simp only [Ideal.mem_comap, RingHom.coe_coe, waldschmidtGroupTranslate_waldschmidtGroupTranslate]
-
-/-- A translate of a prime by a point of the group has the same dimension. -/
-private theorem ringKrullDim_quotient_comap_waldschmidtGroupTranslate (p : Ideal 𝔸)
-    (u : Fin (n + 1) → K) (a : Kˣ) :
-    ringKrullDim (𝔸 ⧸ p.comap (waldschmidtGroupTranslate u (a : K) : 𝔸 →+* 𝔸)) =
-      ringKrullDim (𝔸 ⧸ p) := by
-  -- Translation by a point of the group is an automorphism of `K[z, Y]`.
-  let e : 𝔸 ≃+* 𝔸 := RingEquiv.ofBijective (waldschmidtGroupTranslate u (a : K) : 𝔸 →+* 𝔸)
-    ⟨waldschmidtGroupTranslate_injective u a, waldschmidtGroupTranslate_surjective u a⟩
-  exact ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv _ p e
-    (Ideal.map_comap_of_surjective _ e.surjective p).symm)
-
-/-- A translate of a prime by a point of the group contains `Y` only if the prime does. -/
-private theorem X_none_notMem_comap_waldschmidtGroupTranslate {p : Ideal 𝔸} [p.IsPrime]
-    (hY : X none ∉ p) (u : Fin (n + 1) → K) (a : Kˣ) :
-    X none ∉ p.comap (waldschmidtGroupTranslate u (a : K) : 𝔸 →+* 𝔸) := by
-  rw [Ideal.mem_comap, RingHom.coe_coe, waldschmidtGroupTranslate_X_none]
-  intro h
-  rcases Ideal.IsPrime.mem_or_mem inferInstance h with h | h
-  · exact Ideal.IsPrime.ne_top inferInstance
-      (Ideal.eq_top_of_isUnit_mem _ h (a.isUnit.map C))
-  · exact hY h
-
 /-- **The translates of a component of largest dimension form finitely many stabilizer cosets**
-(Philippon, Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). In characteristic zero, let `p` be a prime
-with `Y ∉ p` whose dimension is at least that of every prime `q ⊇ I` with `Y ∉ q`, and write its
-stabilizer as `U × μ_N`. Then there is a finite set `C` of points of the group such that a point
-`(u, a)` satisfies `I ≤ τ_(u,a)⁻¹ p` exactly when it lies in a coset `σ · (U × μ_N)`, `σ ∈ C`:
-when `u - σ_z ∈ U` and `a^N = σ_Y^N`. Geometrically, the translates `g · V` of `V = Z(p) ∩ G` lying
-in the zero locus of `I` are components of largest dimension, hence finitely many, and two points
-give the same translate exactly when they differ by the stabilizer. -/
+(a step towards Philippon, Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). In characteristic zero, let `p` be
+a prime with `Y ∉ p` whose dimension is at least that of every prime `q ⊇ I` with `Y ∉ q`, and
+write its stabilizer as `U × μ_N`. Then there is a finite set `C` of points of the group such that
+a point `(u, a)` satisfies `I ≤ τ_(u,a)⁻¹ p` exactly when it lies in a coset `σ · (U × μ_N)`,
+`σ ∈ C`: when `u - σ_z ∈ U` and `a^N = σ_Y^N`. -/
 theorem _root_.Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff [CharZero K]
     {I p : Ideal 𝔸} [p.IsPrime] (hY : X none ∉ p)
     (hmax : ∀ q : Ideal 𝔸, q.IsPrime → X none ∉ q → I ≤ q →
@@ -192,11 +178,14 @@ theorem _root_.Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff [CharZ
   set N := Nat.card p.waldschmidtTorusStabilizer
   let φ : (Fin (n + 1) → K) × Kˣ → Ideal 𝔸 := fun g ↦ p.comap (waldschmidtGroupTranslate g.1 g.2)
   let H := {g : (Fin (n + 1) → K) × Kˣ | I ≤ φ g}
+  -- Geometrically, the translates `g · V` of `V = Z(p) ∩ G` lying in the zero locus of `I` are
+  -- components of largest dimension, hence finitely many, and two points give the same translate
+  -- exactly when they differ by the stabilizer.
   -- The translates `φ g`, `g ∈ H`, are minimal primes of `I`, so there are finitely many.
   have hfin : (φ '' H).Finite := by
     refine I.finite_minimalPrimes_of_isNoetherianRing.subset ?_
     rintro _ ⟨g, hg, rfl⟩
-    have hdim := ringKrullDim_quotient_comap_waldschmidtGroupTranslate p g.1 g.2
+    have hdim := p.ringKrullDim_quotient_comap_waldschmidtGroupTranslate g.1 g.2
     refine Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le (P := fun q ↦ X none ∉ q)
       (fun q q' hqq' hq' hq ↦ hq' (hqq' hq)) hg
       (X_none_notMem_comap_waldschmidtGroupTranslate hY g.1 g.2) ?_
@@ -209,7 +198,7 @@ theorem _root_.Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff [CharZ
   have hsplit (u : Fin (n + 1) → K) (a : Kˣ) (σ : (Fin (n + 1) → K) × Kˣ) :
       φ (u, a) = (p.comap (waldschmidtGroupTranslate (u - σ.1) ↑(a * σ.2⁻¹))).comap
         (waldschmidtGroupTranslate σ.1 σ.2 : 𝔸 →+* 𝔸) := by
-    rw [← comap_waldschmidtGroupTranslate_add_mul]
+    rw [← Ideal.comap_waldschmidtGroupTranslate_add_mul]
     simp [φ]
   have hstab (u : Fin (n + 1) → K) (a : Kˣ) (σ : (Fin (n + 1) → K) × Kˣ) :
       p.comap (waldschmidtGroupTranslate (u - σ.1) ↑(a * σ.2⁻¹)) = p ↔
@@ -237,33 +226,12 @@ end Cosets
 
 section Chain
 
-/-- The quotient by an ideal containing a nonzero polynomial has dimension less than that of
-`K[z, Y]`, which is `n + 2`. -/
-private theorem ringKrullDim_quotient_lt_of_mem {q : Ideal 𝔸} {F : 𝔸} (hF : F ≠ 0)
-    (hFq : F ∈ q) : ringKrullDim (𝔸 ⧸ q) < (n + 2 : ℕ) := by
-  have hlt : (⊥ : Ideal 𝔸) < q := bot_lt_iff_ne_bot.mpr fun h ↦ hF (by simpa [h] using hFq)
-  have hle := TauCeti.ringKrullDim_quotient_add_one_le_of_lt hlt
-  rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot 𝔸),
-    MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-    zero_add, Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_fin] at hle
-  induction h : ringKrullDim (𝔸 ⧸ q) using WithBot.recBotCoe with
-  | bot => exact WithBot.bot_lt_coe _
-  | coe d =>
-    rw [h] at hle
-    induction d using ENat.recTopCoe with
-    | top => exact absurd hle (by norm_cast)
-    | coe d =>
-      norm_cast at hle
-      exact WithBot.coe_lt_coe.mpr (by exact_mod_cast (show d < n + 2 by omega))
-
 /-- **The choice of a component** (Philippon, §5, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Let
 `Iᵣ = I(r A, r S₀)` be the differential-translation ideals of `F`. If `I_{n+2}` has a zero in the
 group `G` (with nonzero torus coordinate), then there are `r < n + 2` and a prime `p ⊇ I_{r+1}` with
 `Y ∉ p` whose dimension is at least that of every prime `q ⊇ Iᵣ` with `Y ∉ q`. Geometrically,
 `Z(p) ∩ G` is an irreducible component of largest dimension of `Z(Iᵣ) ∩ G` that lies in
-`Z(I_{r+1})`, provided `I_{r+1}` contains `Iᵣ`, as it does for `0 ∈ A`. For `F = 0` every `Iᵣ`
-is zero and `p = 0` qualifies; otherwise the primes over `I₀ = (F)` have dimension at most `n + 1`,
-and this is the dimension count `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`. -/
+`Z(I_{r+1})`, provided `I_{r+1}` contains `Iᵣ`, as it does for `0 ∈ A`. -/
 theorem exists_isPrime_waldschmidtDifferentialTranslateIdeal_le (α : Fin (n + 1) → Kˣ)
     (b : Fin (n + 1) → K) (F : 𝔸) (A : Set (Fin (n + 1) → ℤ)) (S₀ : ℕ)
     {x : Option (Fin (n + 1)) → K}
@@ -275,6 +243,8 @@ theorem exists_isPrime_waldschmidtDifferentialTranslateIdeal_le (α : Fin (n + 1
       ∀ q : Ideal 𝔸, q.IsPrime → X none ∉ q →
         waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀) ≤ q →
         ringKrullDim (𝔸 ⧸ q) ≤ ringKrullDim (𝔸 ⧸ p) := by
+  -- For `F ≠ 0` the primes over `I₀ = (F)` have dimension at most `n + 1`, and this is the
+  -- dimension count `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`.
   by_cases hF : F = 0
   · -- All the ideals are zero, and the zero ideal has the largest dimension.
     subst hF
@@ -286,18 +256,36 @@ theorem exists_isPrime_waldschmidtDifferentialTranslateIdeal_le (α : Fin (n + 1
     ⟨RingHom.ker (eval x), RingHom.ker_isPrime _, by simpa using hx0, fun Q hQ ↦ ?_⟩
   · -- The first ideal is generated by `F`.
     intro q _ _ hIq
-    refine ringKrullDim_quotient_lt_of_mem hF (hIq ?_)
     have h0 : (0 : Fin (n + 1) → ℤ) ∈ (0 : ℕ) • A := by
       rw [zero_nsmul]
       exact Set.mem_zero.mpr rfl
-    simpa using waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F h0
-      (N := 0 * S₀) (k := 0) (Nat.zero_le _)
+    have hFq : F ∈ q := hIq (by
+      simpa using waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F h0
+        (N := 0 * S₀) (k := 0) (Nat.zero_le _))
+    have := MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot
+      ((Submodule.ne_bot_iff q).mpr ⟨F, hFq, hF⟩)
+    rwa [Finite.card_option, Nat.card_fin] at this
   · rw [RingHom.mem_ker, ← aeval_eq_eval]
     exact hx Q hQ
 
 end Chain
 
 variable [IsAlgClosed K]
+
+/-- Over an algebraically closed field, a polynomial vanishing at the points of `Z(q)` in the group
+lies in a prime `q` with `Y ∉ q`: its product with `Y` vanishes on `Z(q)`, so it lies in `q` by the
+Nullstellensatz. -/
+private theorem mem_of_forall_eval_eq_zero_of_X_none_notMem {q : Ideal 𝔸} [q.IsPrime]
+    (hY : X none ∉ q) {P : 𝔸} (h : ∀ x ∈ zeroLocus K q, x none ≠ 0 → eval x P = 0) : P ∈ q := by
+  have hmem : X none * P ∈ vanishingIdeal K (zeroLocus K q) := by
+    rw [mem_vanishingIdeal_iff]
+    intro x hx
+    rw [aeval_eq_eval, map_mul, eval_X]
+    by_cases hx0 : x none = 0
+    · rw [hx0, zero_mul]
+    · rw [h x hx hx0, mul_zero]
+  rw [vanishingIdeal_zeroLocus_eq_radical, Ideal.IsPrime.radical inferInstance] at hmem
+  exact (Ideal.IsPrime.mem_or_mem inferInstance hmem).resolve_left hY
 
 /-- **Zeros of the ideal of translates by a component.** Over an algebraically closed field, let
 `p` be a prime with `Y ∉ p`, and `V = Z(p) ∩ G` the points of its zero locus in the group. A point
@@ -312,29 +300,21 @@ theorem _root_.Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap {I p : Ide
   constructor
   · intro h F hF
     rw [Ideal.mem_comap, RingHom.coe_coe]
-    -- `Y` times the translate vanishes on `Z(p)`, so it lies in `p` by the Nullstellensatz.
-    have hmem : X none * waldschmidtGroupTranslate (fun j ↦ g (some j)) (g none) F ∈
-        vanishingIdeal K (zeroLocus K p) := by
-      rw [mem_vanishingIdeal_iff]
-      intro v hv
-      rw [aeval_eq_eval, map_mul, eval_X]
-      by_cases hv0 : v none = 0
-      · rw [hv0, zero_mul]
-      · rw [eval_waldschmidtGroupTranslate_comm, mul_eq_zero]
-        exact Or.inr (h v ⟨hv, hv0⟩ hF)
-    rw [vanishingIdeal_zeroLocus_eq_radical, Ideal.IsPrime.radical inferInstance] at hmem
-    exact (Ideal.IsPrime.mem_or_mem inferInstance hmem).resolve_left hY
+    refine mem_of_forall_eval_eq_zero_of_X_none_notMem hY fun v hv hv0 ↦ ?_
+    rw [eval_waldschmidtGroupTranslate_comm]
+    exact h v ⟨hv, hv0⟩ hF
   · intro h v hv F hF
     rw [RingHom.mem_ker, ← eval_waldschmidtGroupTranslate_comm]
     have := hv.1 _ (h hF)
     rwa [aeval_eq_eval] at this
 
-/-- **The zeros in the group of the ideal of translates by a component** (Philippon, Lemma 5.1, for
-`G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an algebraically closed field of characteristic zero, let `p` be a
-prime with `Y ∉ p` whose dimension is at least that of every prime `q ⊇ I` with `Y ∉ q`, let
-`V = Z(p) ∩ G`, and write the stabilizer of `p` as `U × μ_N`. Then the zeros in `G` of
-`(τ_v I : v ∈ V)` are the points of `G` in the zero loci of finitely many coset ideals of
-`U × μ_N`: the ideal `(τ_v I : v ∈ V)` defines finitely many cosets of the stabilizer, in `G`. -/
+/-- **The zeros in the group of the ideal of translates by a component** (a step towards
+Philippon, Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an algebraically closed field of
+characteristic zero, let `p` be a prime with `Y ∉ p` whose dimension is at least that of every prime
+`q ⊇ I` with `Y ∉ q`, let `V = Z(p) ∩ G`, and write the stabilizer of `p` as `U × μ_N`. Then the
+zeros in `G` of `(τ_v I : v ∈ V)` are the points of `G` in the zero loci of finitely many coset
+ideals of `U × μ_N`: the ideal `(τ_v I : v ∈ V)` defines finitely many cosets of the stabilizer,
+in `G`. -/
 theorem _root_.Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter [CharZero K]
     {I p : Ideal 𝔸} [p.IsPrime] (hY : X none ∉ p)
     (hmax : ∀ q : Ideal 𝔸, q.IsPrime → X none ∉ q → I ≤ q →
@@ -356,13 +336,13 @@ theorem _root_.Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter [Char
   rw [hzero, Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap hY]
   exact hiff _ (Units.mk0 _ hg)
 
-/-- **The ideal of translates defines the stabilizer in dimension** (Philippon, Lemma 5.1, for
-`G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an algebraically closed field of characteristic zero, let `p` be a
-prime with `Y ∉ p` whose dimension is at least that of every prime `q ⊇ I` with `Y ∉ q`, let
-`V = Z(p) ∩ G`, and write the stabilizer of `p` as `U × μ_N`. Then every prime `q` containing
-`(τ_v I : v ∈ V)` with `Y ∉ q` has dimension at most that of the stabilizer, `dim U + 1` if
-`N = 0` and `dim U` otherwise: the part in `G` of the zero locus of `(τ_v I : v ∈ V)` has the
-dimension of the stabilizer. -/
+/-- **The ideal of translates defines the stabilizer in dimension** (the dimension part of
+Philippon, Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an algebraically closed field of
+characteristic zero, let `p` be a prime with `Y ∉ p` whose dimension is at least that of every prime
+`q ⊇ I` with `Y ∉ q`, let `V = Z(p) ∩ G`, and write the stabilizer of `p` as `U × μ_N`. Then every
+prime `q` containing `(τ_v I : v ∈ V)` with `Y ∉ q` has dimension at most that of the stabilizer,
+`dim U + 1` if `N = 0` and `dim U` otherwise: the part in `G` of the zero locus of
+`(τ_v I : v ∈ V)` has dimension at most that of the stabilizer. -/
 theorem _root_.Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le [CharZero K]
     {I p : Ideal 𝔸} [p.IsPrime] (hY : X none ∉ p)
     (hmax : ∀ q : Ideal 𝔸, q.IsPrime → X none ∉ q → I ≤ q →
@@ -376,32 +356,23 @@ theorem _root_.Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le [Cha
     p.waldschmidtStabilizerDirections.waldschmidtCosetIdeal
       (Nat.card p.waldschmidtTorusStabilizer) σ.1 σ.2
   -- The intersection of the finitely many coset ideals lies in `q`: its members vanish on
-  -- `Z(q) ∩ G`, so their products with `Y` vanish on `Z(q)`.
-  have hinf : hC.toFinset.inf J ≤ q := by
-    intro P hP
-    have hmem : X none * P ∈ vanishingIdeal K (zeroLocus K q) := by
-      rw [mem_vanishingIdeal_iff]
-      intro x hx
-      rw [aeval_eq_eval, map_mul, eval_X]
-      by_cases hx0 : x none = 0
-      · rw [hx0, zero_mul]
+  -- `Z(q) ∩ G`.
+  have hinf : hC.toFinset.inf J ≤ q := fun P hP ↦
+    mem_of_forall_eval_eq_zero_of_X_none_notMem hYq fun x hx hx0 ↦ by
       have hxJ : x ∈ zeroLocus K (I.waldschmidtTranslateSup (zeroLocus K p ∩ {v | v none ≠ 0})) ∩
           {g | g none ≠ 0} := ⟨zeroLocus_anti_mono hq hx, hx0⟩
       rw [hZ] at hxJ
       obtain ⟨σ, hσ, hxσ⟩ := mem_iUnion₂.mp hxJ.1
       have := hxσ P (Finset.inf_le (f := J) (hC.mem_toFinset.mpr hσ) hP)
-      rw [aeval_eq_eval] at this
-      rw [this, mul_zero]
-    rw [vanishingIdeal_zeroLocus_eq_radical, Ideal.IsPrime.radical inferInstance] at hmem
-    exact (Ideal.IsPrime.mem_or_mem inferInstance hmem).resolve_left hYq
+      rwa [aeval_eq_eval] at this
   obtain ⟨σ, -, hσ⟩ := (Ideal.IsPrime.inf_le' inferInstance).mp hinf
   exact (ringKrullDim_le_of_surjective (Ideal.Quotient.factor hσ)
     (Ideal.Quotient.factor_surjective hσ)).trans
     (Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le _ _ _ _)
 
 /-- **A component and the cosets of its stabilizer, for the differential-translation ideals**
-(Philippon, §5 and Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an algebraically closed field of
-characteristic zero, let `0 ∈ A`, and let `Iᵣ = I(r A, r S₀)` be the
+(Philippon, §5 and the dimension part of Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an
+algebraically closed field of characteristic zero, let `0 ∈ A`, and let `Iᵣ = I(r A, r S₀)` be the
 differential-translation ideals of `F`. If `I_{n+2}` has a zero in the group `G`, there are
 `r < n + 2` and a prime `p ⊇ I_{r+1}` with `Y ∉ p` such that:
 
