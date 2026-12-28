@@ -175,14 +175,15 @@ theorem linearMap_eq_of_eqOn (h : IsCrystalBasis F E P L B) {N : Type*} [AddComm
     (hφ : ∀ b (hb : b ∈ B), φ ⟨b, h.subset hb⟩ = ψ ⟨b, h.subset hb⟩) : φ = ψ := by
   have hle : L ≤ (LinearMap.eqLocus φ ψ).map L.subtype :=
     h.le_span_sup.trans <| sup_le
-      (Submodule.span_le.mpr fun b hb => ⟨⟨b, h.subset hb⟩, hφ b hb, rfl⟩) <|
+      (Submodule.span_le.mpr fun b hb =>
+        ⟨⟨b, h.subset hb⟩, LinearMap.mem_eqLocus.mpr (hφ b hb), rfl⟩) <|
       Submodule.smul_le.mpr fun a ha x hx =>
         ⟨a • ⟨x, hx⟩, by rw [SetLike.mem_coe, LinearMap.mem_eqLocus, map_smul, map_smul, hN a ha,
           hN a ha], rfl⟩
   ext x
   obtain ⟨y, hy, hyx⟩ := hle x.property
   obtain rfl : y = x := Subtype.ext hyx
-  exact hy
+  exact LinearMap.mem_eqLocus.mp hy
 
 /-- A local ring over which there is a crystal basis is a domain, as it lies in its fraction
 field. -/

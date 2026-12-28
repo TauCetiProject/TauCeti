@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.RingTheory.Finiteness.Projective
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
@@ -97,10 +98,19 @@ theorem mem_isotypicHighest_iff {l : Λ} {b : ⨁ l, V l ⊗[K] H l} :
       ∀ k, isotypicMap H (fun l => E l k) b ∈ maximalIdeal O • L :=
   Iff.rfl
 
+/-- The members of `isotypicHighest` are members of `B`. -/
 theorem isotypicHighest_subset (l : Λ) : isotypicHighest E β wt u L B l ⊆ B :=
   fun _ hb => (mem_isotypicHighest_iff.mp hb).left
 
 variable [DecidableEq Λ]
+
+/-- Two elements of `T_λ` have the same class in `T_λ / 𝔪 T_λ` if and only if their difference lies
+in `𝔪 T_λ`. -/
+private theorem mk_eq_mk_iff {l : Λ} {x y : multiplicityLattice β u L l} :
+    (Submodule.Quotient.mk x : multiplicityLattice β u L l ⧸
+      (maximalIdeal O • ⊤ : Submodule O (multiplicityLattice β u L l))) =
+      Submodule.Quotient.mk y ↔ (x : H l) - y ∈ maximalIdeal O • multiplicityLattice β u L l := by
+  rw [Submodule.Quotient.eq, Submodule.mem_smul_top_iff, Submodule.coe_sub]
 
 variable (hβ : ∀ l, IsRaisingBasis O (F l) (E l) shift (β l) (wt l) (u l))
   (hwt : Function.Injective fun l => wt l (u l))
@@ -195,10 +205,12 @@ private theorem multiplicityLattice_le_span_sup (l : Λ) :
         maximalIdeal O • multiplicityLattice β u L l).comap
           ((isotypicCoord β l (u l)).restrictScalars O) := by
     refine h.le_span_sup.trans (sup_le (Submodule.span_le.mpr fun d hd => ?_) fun x hx => ?_)
-    · by_cases hdl : d ∈ isotypicHighest E β wt u L B l
+    · rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply]
+      by_cases hdl : d ∈ isotypicHighest E β wt u L B l
       · exact Submodule.mem_sup_left (Submodule.subset_span ⟨⟨d, hdl⟩, rfl⟩)
       · exact Submodule.mem_sup_right (isotypicCoord_mem_smul_of_notMem hβ hwt h hd hdl)
-    · exact Submodule.mem_sup_right ((mem_smul_iff_coord_mem hβ hwt h).mp hx l (u l))
+    · rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
+      exact Submodule.mem_sup_right ((mem_smul_iff_coord_mem hβ hwt h).mp hx l (u l))
   intro t ht
   simpa using hle (isotypicIncl_mem (hβ l).mem_span h.F_mem (u l) ht)
 
@@ -220,15 +232,15 @@ noncomputable def IsCrystalBasis.multiplicityResidueBasis (l : Λ) :
         (u l)).mpr
         (multiplicityLattice_le_span_sup hβ hwt h l))
 
-/-- The member of `multiplicityResidueBasis` at `b` is the class of the coefficient of `b` at
-`u_λ`. -/
+/-- Under the hypotheses of `TauCeti.IsCrystalBasis.multiplicityResidueBasis`, the member of this
+basis at `b` is the class of the coefficient of `b` at `u_λ`. -/
 @[simp]
 theorem IsCrystalBasis.multiplicityResidueBasis_apply (l : Λ)
     (b : isotypicHighest E β wt u L B l) :
     h.multiplicityResidueBasis hβ hwt l b = Submodule.Quotient.mk
       ⟨_, h.isotypicCoord_mem_multiplicityLattice hβ hwt (isotypicHighest_subset l b.property) l
-        (u l)⟩ :=
-  Basis.mk_apply _ _ b
+        (u l)⟩ := by
+  rw [IsCrystalBasis.multiplicityResidueBasis, Basis.mk_apply]
 
 /-- If `H_λ` is finite-dimensional, then `T_λ` is finitely generated. -/
 private theorem finite_multiplicityLattice (l : Λ) [FiniteDimensional K (H l)] :
@@ -259,14 +271,13 @@ private noncomputable def basisOfMultiplicityLattice {l : Λ} {α : Type*}
   have := h.isFractionRing
   have hspan :=
     span_multiplicityLattice_eq_top hβ hwt h.F_mem h.E_mem h.le_iSup h.span_eq_top l
-  e.ofFractionRingOfSpan (multiplicityLattice β u L l).subtype Subtype.val_injective
+  e.ofFractionRingOfSpan (multiplicityLattice β u L l).subtype (Submodule.subtype_injective _)
     (by rwa [← LinearMap.coe_range, Submodule.range_subtype])
 
 private theorem basisOfMultiplicityLattice_apply {l : Λ} {α : Type*}
     (e : Basis α O (multiplicityLattice β u L l)) (a : α) :
-    basisOfMultiplicityLattice hβ hwt h e a = e a :=
-  have := h.isFractionRing
-  e.ofFractionRingOfSpan_apply _ _ _ a
+    basisOfMultiplicityLattice hβ hwt h e a = e a := by
+  simp only [basisOfMultiplicityLattice, Basis.ofFractionRingOfSpan_apply, Submodule.subtype_apply]
 
 omit [DecidableEq Λ] in
 /-- **Multiplicities are numbers of highest members.** Let `(L, B)` be a crystal basis of
@@ -324,10 +335,8 @@ private theorem exists_basis_sub_mem {l : Λ}
   refine ⟨t, ?_, fun b => ?_⟩
   · rw [show ⇑t = fun b => (e b : H l) from funext ht]
     exact e.span_range_coe
-  · have h1 := (he b).trans (hb' b)
-    rw [Submodule.Quotient.eq, Submodule.mem_smul_top_iff] at h1
-    rw [ht]
-    exact h1
+  · rw [ht]
+    exact mk_eq_mk_iff.mp ((he b).trans (hb' b))
 
 /-- If `t` is congruent modulo `𝔪 T_λ` to the coefficient at `u_λ` of a highest member `b`, then
 `u_λ ⊗ t` is congruent to `b` modulo `𝔪 L`. -/
@@ -350,15 +359,26 @@ private noncomputable def residueCoord (l : Λ) (j : ι l) (b : isotypicHighest 
       ((isotypicCoord β l j).restrictScalars O).restrict
         fun _ hx => (mem_iff_coord_mem hβ hwt h).mp hx l j
 
+/-- `residueCoord` is a coordinate for `multiplicityResidueBasis` of the class of a coefficient. -/
+private theorem residueCoord_apply {l : Λ} (j : ι l) (b : isotypicHighest E β wt u L B l) (x : L) :
+    residueCoord hβ hwt h l j b x = (h.multiplicityResidueBasis hβ hwt l).repr
+      (Submodule.Quotient.mk ⟨isotypicCoord β l j x,
+        (mem_iff_coord_mem hβ hwt h).mp x.property l j⟩) b := by
+  rw [residueCoord, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    Submodule.mkQ_apply, Basis.coord_apply]
+  exact congrArg (fun z => (h.multiplicityResidueBasis hβ hwt l).repr (Submodule.Quotient.mk z) b)
+    (LinearMap.restrict_apply _ x)
+
 /-- `residueCoord` at `c ⊗ t_b` depends only on the coefficient at `c` modulo `𝔪 T_λ`. -/
 private theorem residueCoord_eq_of_sub_mem {l : Λ} {j j' : ι l}
     (b : isotypicHighest E β wt u L B l) {x y : L}
     (hxy : isotypicCoord β l j x - isotypicCoord β l j' y ∈
       maximalIdeal O • multiplicityLattice β u L l) :
-    residueCoord hβ hwt h l j b x = residueCoord hβ hwt h l j' b y :=
-  congrArg ((h.multiplicityResidueBasis hβ hwt l).coord b) <|
-    (Submodule.Quotient.eq _).mpr ((Submodule.mem_smul_top_iff _ _ _).mpr hxy)
+    residueCoord hβ hwt h l j b x = residueCoord hβ hwt h l j' b y := by
+  rw [residueCoord_apply, residueCoord_apply]
+  exact congrArg (fun z => (h.multiplicityResidueBasis hβ hwt l).repr z b) (mk_eq_mk_iff.mpr hxy)
 
+/-- `residueCoord` at `c ⊗ t_b` vanishes if the coefficient at `c` lies in `𝔪 T_λ`. -/
 private theorem residueCoord_eq_zero {l : Λ} {j : ι l} (b : isotypicHighest E β wt u L B l) {x : L}
     (hx : isotypicCoord β l j x ∈ maximalIdeal O • multiplicityLattice β u L l) :
     residueCoord hβ hwt h l j b x = 0 :=
@@ -370,9 +390,9 @@ private theorem residueCoord_eq_single {l : Λ} {j : ι l} (b b' : isotypicHighe
     {x : L} (hx : isotypicCoord β l j x - isotypicCoord β l (u l) (b' : ⨁ l, V l ⊗[K] H l) ∈
       maximalIdeal O • multiplicityLattice β u L l) :
     residueCoord hβ hwt h l j b x = Finsupp.single b' 1 b := by
-  rw [← (h.multiplicityResidueBasis hβ hwt l).repr_self b', h.multiplicityResidueBasis_apply]
-  exact congrArg ((h.multiplicityResidueBasis hβ hwt l).coord b) <|
-    (Submodule.Quotient.eq _).mpr ((Submodule.mem_smul_top_iff _ _ _).mpr hx)
+  rw [← (h.multiplicityResidueBasis hβ hwt l).repr_self b', h.multiplicityResidueBasis_apply,
+    residueCoord_apply]
+  exact congrArg (fun z => (h.multiplicityResidueBasis hβ hwt l).repr z b) (mk_eq_mk_iff.mpr hx)
 
 /-- Elements of `L` with the same coordinates are congruent modulo `𝔪 L`. -/
 private theorem sub_mem_smul_of_residueCoord_eq {x y : L}
@@ -380,12 +400,8 @@ private theorem sub_mem_smul_of_residueCoord_eq {x y : L}
     (x : ⨁ l, V l ⊗[K] H l) - y ∈ maximalIdeal O • L := by
   refine (mem_smul_iff_coord_mem hβ hwt h).mpr fun l j => ?_
   rw [map_sub]
-  have h0 : (Submodule.Quotient.mk ⟨_, (mem_iff_coord_mem hβ hwt h).mp x.property l j⟩ :
-      multiplicityLattice β u L l ⧸
-        (maximalIdeal O • ⊤ : Submodule O (multiplicityLattice β u L l))) =
-      Submodule.Quotient.mk ⟨_, (mem_iff_coord_mem hβ hwt h).mp y.property l j⟩ :=
-    (h.multiplicityResidueBasis hβ hwt l).ext_elem fun b => hxy l j b
-  exact (Submodule.mem_smul_top_iff _ _ _).mp ((Submodule.Quotient.eq _).mp h0)
+  exact mk_eq_mk_iff.mp <| (h.multiplicityResidueBasis hβ hwt l).ext_elem fun b => by
+    simpa only [residueCoord_apply] using hxy l j b
 
 /-- An element of `L` all of whose coordinates vanish lies in `𝔪 L`. -/
 private theorem mem_smul_of_residueCoord_eq_zero {x : L}
@@ -447,9 +463,8 @@ private theorem exists_residueCoord_eq_single_of_raising {l : Λ} {k : κ} {j j'
   obtain ⟨c, hc⟩ : ∃ c : B, residueCoord hβ hwt h l j b ⟨c, h.subset c.property⟩ ≠ 0 := by
     by_contra! hall
     have h0 : residueCoord hβ hwt h l j b = 0 :=
-      h.linearMap_eq_of_eqOn (fun a ha n => by
-        rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr ha,
-          zero_mul]) fun d hd => hall ⟨d, hd⟩
+      h.linearMap_eq_of_eqOn (fun _ ha => ResidueField.smul_eq_zero_of_mem_maximalIdeal ha)
+        fun d hd => (hall ⟨d, hd⟩).trans (LinearMap.zero_apply _).symm
     have h1 := residueCoord_eq_single hβ hwt h (j := j) b b (x := ⟨_, isotypicIncl_mem
       (hβ l).mem_span h.F_mem j (h.isotypicCoord_mem_multiplicityLattice hβ hwt
         (isotypicHighest_subset l b.property) l (u l))⟩) (by simp)
@@ -543,9 +558,8 @@ private theorem exists_isotypicIncl_sub_mem {t : ∀ l, isotypicHighest E β wt 
     by_cases hcc : c l j b = c l' j' b'
     · -- The two coordinates agree on `B`, so they are equal.
       have heq : residueCoord hβ hwt h l' j' b' = residueCoord hβ hwt h l j b :=
-        h.linearMap_eq_of_eqOn (fun a ha n => by
-          rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr ha,
-            zero_mul]) fun d hd => (hc l' j' b' ⟨d, hd⟩).trans (hcc ▸ (hc l j b ⟨d, hd⟩).symm)
+        h.linearMap_eq_of_eqOn (fun _ ha => ResidueField.smul_eq_zero_of_mem_maximalIdeal ha)
+          fun d hd => (hc l' j' b' ⟨d, hd⟩).trans (hcc ▸ (hc l j b ⟨d, hd⟩).symm)
       rw [heq, hself, hcc, Finsupp.single_eq_same, Finsupp.single_eq_same]
     · rw [Finsupp.single_eq_of_ne hcc]
       rcases eq_or_ne l l' with rfl | hl

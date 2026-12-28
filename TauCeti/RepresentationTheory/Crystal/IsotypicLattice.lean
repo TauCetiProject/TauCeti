@@ -369,9 +369,11 @@ theorem isotypicIncl_mem [DecidableEq Λ] {l : Λ}
   let φ : V l →ₗ[O] ⨁ l, V l ⊗[K] H l := ((lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ
     (TensorProduct.mk K (V l) (H l)).flip h)).restrictScalars O
   have hle : Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))) ≤
-      L.comap φ := Submodule.span_le.mpr (by rintro _ ⟨w, rfl⟩; exact hword w)
+      L.comap φ := Submodule.span_le.mpr (by
+        rintro _ ⟨w, rfl⟩
+        simpa [φ] using hword w)
   rw [isotypicIncl_apply]
-  exact hle (hβ j)
+  simpa [φ] using hle (hβ j)
 
 omit [IsLocalRing O] in
 /-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
@@ -503,8 +505,9 @@ section Raising
 variable (hβ : ∀ l, IsRaisingBasis O (F l) (E l) shift (β l) (wt l) (u l))
 include hβ
 
-/-- The coefficients of an element of `L` of weight `μ` that is killed by all words of length
-`n` in the raising operators lie in the `T_λ`. -/
+/-- Under the hypotheses of `TauCeti.mem_iff_forall_isotypicCoord_mem` on the `β_λ`, for `L` stable
+under the operators: the coefficients of an element of `L` of weight `μ` that is killed by all words
+of length `n` in the raising operators lie in the `T_λ`. -/
 private theorem isotypicCoord_mem_of_mem_wordKer [DecidableEq Λ]
     (hwt : Function.Injective fun l => wt l (u l))
     (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
@@ -542,10 +545,11 @@ private theorem isotypicCoord_mem_of_mem_wordKer [DecidableEq Λ]
     rw [mem_multiplicityLattice_iff, ← isotypicIncl_apply]
     simpa only [sub_sub_cancel] using sub_mem hxL hrest
 
-/-- **Stable lattices split into isotypic parts.** Let `L` be an `O`-submodule of `⨁ V_λ ⊗ H_λ` that
-is stable under the raising and lowering operators and is the sum of its weight parts. Suppose that
-the weights of the `u_λ` for different `λ` are different. Then an element lies in `L` if and only
-if its coefficients with respect to the bases of the `V_λ` lie in the submodules
+/-- **Stable lattices split into isotypic parts.** Suppose that every `V_λ` has a raising basis
+`β_λ` (`TauCeti.IsRaisingBasis`) with distinguished member `u_λ`, and that the weights of the `u_λ`
+for different `λ` are different. Let `L` be an `O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under
+the raising and lowering operators and is the sum of its weight parts. Then an element lies in `L`
+if and only if its coefficients with respect to the `β_λ` lie in the submodules
 `T_λ = {h | u_λ ⊗ h ∈ L}`. -/
 theorem mem_iff_forall_isotypicCoord_mem [DecidableEq Λ]
     (hwt : Function.Injective fun l => wt l (u l))
@@ -564,11 +568,11 @@ theorem mem_iff_forall_isotypicCoord_mem [DecidableEq Λ]
       exact isotypicCoord_mem_of_mem_wordKer hβ hwt hF hE n μ y hy.left hy.right hn l j
   exact hle (hL hx)
 
-/-- Let `L` be an `O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering
-operators and is the sum of its weight parts. Suppose that the weights of the `u_λ` for different
-`λ` are different. Then, for every ideal `I` of `O`, an element lies in `I L` if and only if its
-coefficients with respect to the bases of the `V_λ` lie in the `I T_λ`, where
-`T_λ = {h | u_λ ⊗ h ∈ L}`. -/
+/-- Suppose that every `V_λ` has a raising basis `β_λ` (`TauCeti.IsRaisingBasis`) with distinguished
+member `u_λ`, and that the weights of the `u_λ` for different `λ` are different. Let `L` be an
+`O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering operators and is the
+sum of its weight parts. Then, for every ideal `I` of `O`, an element lies in `I L` if and only if
+its coefficients with respect to the `β_λ` lie in the `I T_λ`, where `T_λ = {h | u_λ ⊗ h ∈ L}`. -/
 theorem mem_smul_iff_forall_isotypicCoord_mem [DecidableEq Λ]
     (hwt : Function.Injective fun l => wt l (u l))
     (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
@@ -582,10 +586,11 @@ theorem mem_smul_iff_forall_isotypicCoord_mem [DecidableEq Λ]
   rw [← isotypicIncl_apply]
   exact isotypicIncl_mem_smul (hβ l).mem_span hF j (hx l j)
 
-/-- Let `L` be an `O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering
-operators and is the sum of its weight parts. Suppose that the weights of the `u_λ` for different
-`λ` are different. If `L` is projective, then so is `T_λ = {h | u_λ ⊗ h ∈ L}`, which is a direct
-summand of `L`. -/
+/-- Suppose that every `V_λ` has a raising basis `β_λ` (`TauCeti.IsRaisingBasis`) with distinguished
+member `u_λ`, and that the weights of the `u_λ` for different `λ` are different. Let `L` be an
+`O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering operators and is the
+sum of its weight parts. If `L` is projective, then so is `T_λ = {h | u_λ ⊗ h ∈ L}`, which is a
+direct summand of `L`. -/
 theorem projective_multiplicityLattice [DecidableEq Λ] [Module.Projective O L]
     (hwt : Function.Injective fun l => wt l (u l))
     (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
@@ -601,10 +606,11 @@ theorem projective_multiplicityLattice [DecidableEq Λ] [Module.Projective O L]
   simp only [LinearMap.comp_apply, LinearMap.restrict_apply, LinearMap.restrictScalars_apply,
     LinearMap.id_apply, isotypicCoord_isotypicIncl_self]
 
-/-- Let `L` be an `O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering
-operators and is the sum of its weight parts. Suppose that the weights of the `u_λ` for different
-`λ` are different. If `L` spans `⨁ V_λ ⊗ H_λ` over `K`, then `T_λ = {h | u_λ ⊗ h ∈ L}` spans `H_λ`
-over `K`. -/
+/-- Suppose that every `V_λ` has a raising basis `β_λ` (`TauCeti.IsRaisingBasis`) with distinguished
+member `u_λ`, and that the weights of the `u_λ` for different `λ` are different. Let `L` be an
+`O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering operators and is the
+sum of its weight parts. If `L` spans `⨁ V_λ ⊗ H_λ` over `K`, then `T_λ = {h | u_λ ⊗ h ∈ L}` spans
+`H_λ` over `K`. -/
 theorem span_multiplicityLattice_eq_top [DecidableEq Λ]
     (hwt : Function.Injective fun l => wt l (u l))
     (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
@@ -617,7 +623,7 @@ theorem span_multiplicityLattice_eq_top [DecidableEq Λ]
   have hle : Submodule.span K (L : Set (⨁ l, V l ⊗[K] H l)) ≤
       (Submodule.span K (multiplicityLattice β u L l : Set (H l))).comap
         (isotypicCoord β l (u l)) :=
-    Submodule.span_le.mpr fun y hy => Submodule.subset_span
+    Submodule.span_le.mpr fun y hy => Submodule.mem_comap.mpr <| Submodule.subset_span
       ((mem_iff_forall_isotypicCoord_mem hβ hwt hF hE hL).mp hy l (u l))
   have hx := hle (x := isotypicIncl β l (u l) x) (hspan ▸ Submodule.mem_top)
   rwa [Submodule.mem_comap, isotypicCoord_isotypicIncl_self] at hx
@@ -632,8 +638,9 @@ variable {κ X K O V ι : Type*} [CommRing K] [NoZeroDivisors K] [CommRing O]
   [IsLocalRing O] [Algebra O K] [AddCommGroup V] [Module K V] [Module O V]
   {F E : κ → End K V} {shift : κ → X → X} {β : Basis ι K V} {wt : ι → X} {u : ι}
 
-/-- If some nonzero element of weight `μ` of `V ⊗ K` is killed by all words of length `n` in the
-raising operators, then so is `u ⊗ 1`. Here `V ⊗ K` is a direct sum with one summand. -/
+/-- Let `u` be the distinguished member of a raising basis of `V`, where `K` has no zero divisors.
+If some nonzero element of weight `μ` of `V ⊗ K` is killed by all words of length `n` in the raising
+operators, then so is `u ⊗ 1`. Here `V ⊗ K` is a direct sum with one summand. -/
 private theorem IsRaisingBasis.lof_tmul_one_mem_wordKer (hβ : IsRaisingBasis O F E shift β wt u)
     (n : ℕ) : ∀ μ, ∀ x ∈ isotypicWeightSpace (fun _ : Unit => K) (fun _ => β) (fun _ => wt) μ,
       x ≠ 0 → x ∈ End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n →
