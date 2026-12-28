@@ -26,6 +26,9 @@ Rational inclusion identifies the Prüfer group `ratCirclePrimaryComponent p` wi
 * `TauCeti.ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent`: the image of the
   canonical cyclic element.
 
+* `TauCeti.ratCirclePrimaryEquivPadicQuotient_apply_coe`: the forward equivalence agrees with
+  `ratCircleToPadicQuotient` on the `p`-primary component.
+
 * `TauCeti.ratCirclePrimaryEquivPadicQuotient_apply` and
   `TauCeti.ratCirclePrimaryEquivPadicQuotient_symm_mk`: forward and inverse equations on rational
   representatives whose classes in `ℚ/ℤ` belong to `ratCirclePrimaryComponent p`. For arbitrary
@@ -33,6 +36,7 @@ Rational inclusion identifies the Prüfer group `ratCirclePrimaryComponent p` wi
 
 * `TauCeti.padicQuotientLevelMap`: the cyclic parametrization of the subgroup killed by a power
   of p.
+
 * `TauCeti.padicQuotientLevelEquiv`: the corresponding additive equivalence.
 -/
 
@@ -93,18 +97,22 @@ noncomputable def ratCirclePrimaryEquivPadicQuotient :
         ratCircleToPadicQuotient_coe]
       exact heq
 
+/-- The forward direction of `ratCirclePrimaryEquivPadicQuotient` agrees with
+`ratCircleToPadicQuotient` on the `p`-primary component. -/
+theorem ratCirclePrimaryEquivPadicQuotient_apply_coe (x : ratCirclePrimaryComponent p) :
+    ratCirclePrimaryEquivPadicQuotient p x = ratCircleToPadicQuotient p x := by
+  calc
+    _ = ((ratCircleToPadicQuotient p).comp (ratCirclePrimaryComponent p).subtype) x :=
+      AddEquiv.ofBijective_apply _ _ _
+    _ = _ := by simp
+
 /-- On a rational representative whose class belongs to `ratCirclePrimaryComponent p`, the
 equivalence sends its class in the primary component of `ℚ/ℤ` to its class in `ℚ_p/ℤ_p`. -/
 theorem ratCirclePrimaryEquivPadicQuotient_apply (q : ℚ)
     (hq : (q : AddCircle (1 : ℚ)) ∈ ratCirclePrimaryComponent p) :
     ratCirclePrimaryEquivPadicQuotient p ⟨q, hq⟩ =
       Submodule.Quotient.mk (q : ℚ_[p]) := by
-  calc
-    _ = ((ratCircleToPadicQuotient p).comp (ratCirclePrimaryComponent p).subtype) ⟨q, hq⟩ :=
-      AddEquiv.ofBijective_apply _ _ _
-    _ = _ := by
-      rw [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply]
-      exact ratCircleToPadicQuotient_coe p q
+  simp [ratCirclePrimaryEquivPadicQuotient_apply_coe]
 
 /-- The comparison sends the canonical cyclic element to its order-`p` p-adic class. -/
 theorem ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent (a : ZMod p) :
@@ -142,16 +150,7 @@ noncomputable def padicQuotientLevelMap (n : ℕ) :
 theorem padicQuotientLevelMap_natCast (n k : ℕ) :
     padicQuotientLevelMap p n (k : ZMod (p ^ n)) =
       Submodule.Quotient.mk ((k : ℚ_[p]) / (p : ℚ_[p]) ^ n) := by
-  rw [padicQuotientLevelMap, AddMonoidHom.comp_apply, AddMonoidHom.codRestrict_apply]
-  -- The restricted rational-circle map retains the representative k / p^n.
-  have h : (((k : ℚ) / (p : ℚ) ^ n : ℚ) : AddCircle (1 : ℚ)) ∈
-      ratCirclePrimaryComponent p := by
-    rw [← Nat.cast_pow, ← ZMod.toRatAddCircle_natCast]
-    exact AddCommGroup.mem_primaryComponent.mpr ⟨n, by rw [← map_nsmul]; simp⟩
-  have he : (⟨ZMod.toRatAddCircle (p ^ n) (k : ZMod (p ^ n)), by simpa using h⟩ :
-      ratCirclePrimaryComponent p) = ⟨_, h⟩ := Subtype.ext (by simp)
-  rw [AddEquiv.coe_toAddMonoidHom, he, ratCirclePrimaryEquivPadicQuotient_apply]
-  simp
+  simp [padicQuotientLevelMap, ratCirclePrimaryEquivPadicQuotient_apply_coe]
 
 /-- The cyclic parametrization sends a residue to the class of its representative divided
 by the modulus. -/
