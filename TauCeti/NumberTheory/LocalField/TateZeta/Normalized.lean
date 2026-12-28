@@ -597,8 +597,8 @@ theorem normalizedZetaFunctional_eq_haarScalarFactor_smul (ν' : Measure Kˣ) [�
       ((c : ℝ) : ℂ) • regularizedZetaFunctional ν' ω s := by
     ext f
     rw [regularizedZetaFunctional_apply, LinearMap.smul_apply, regularizedZetaFunctional_apply,
-      hρ, localZetaIntegral_def, localZetaIntegral_def, integral_smul_nnreal_measure,
-      NNReal.smul_def, Complex.real_smul, smul_eq_mul]
+      hρ, ← Measure.coe_nnreal_smul, localZetaIntegral_smul_measure, ENNReal.coe_toReal,
+      Complex.real_smul, smul_eq_mul]
   unfold normalizedZetaFunctional
   split_ifs <;> simp only [hR, LinearMap.smul_comp]
 

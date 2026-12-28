@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.TateZeta.Uniqueness
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.Complex.HalfPlane.Identity
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -46,8 +45,9 @@ factor. This file defines `ε(s, ω, ψ)` and proves its basic laws:
   with the self-dual measure) is `γ(s, ω, ψ) = ε(s, ω, ψ) L(1 - s, ω⁻¹) / L(s, ω)` on the
   half-plane `re s + r < 1` where it is defined, `r` the exponent of `ω` (Kudla (3.26)). It is
   `ε(s, ω, ψ)` for ramified `ω`, and `ε(s, ω, ψ) (1 - ω(ϖ) q ^ (-s)) / (1 - ω(ϖ)⁻¹ q ^ (s - 1))`
-  for unramified `ω`. This follows from (3.23) on the strip `0 < re s + r < 1`, where the zeta
-  integrals converge, and from the identity theorem.
+  for unramified `ω`. This is (3.23) evaluated at Tate's test vector `f₀`: on that half-plane
+  `z(1 - s, ω⁻¹; 𝓕 f₀)` converges, and `z(s, ω; f₀)` does for every `s`, as `f₀` vanishes near
+  `0`.
 
 ## Main definitions
 
@@ -271,20 +271,16 @@ private theorem sqrt_mul_inv_mul_normalizedAbsCpowCharacter_apply_inv (ω : Kˣ 
         (((ω⁻¹ * normalizedAbsCpowCharacter K (1 - s) : Kˣ →ₜ* ℂˣ) : Kˣ →* ℂˣ) b⁻¹ : ℂ) =
       ω b * ((normalizedAbsoluteValue K (b : K) : ℝ) : ℂ) ^ (s - 1 / 2) := by
   set a : ℝ := ((normalizedAbsoluteValue K (b : K) : ℚ≥0) : ℝ)
-  have ha : 0 < a := by
-    simp only [a, NNRat.cast_pos, pos_iff_ne_zero, ne_eq, map_eq_zero, Units.ne_zero,
-      not_false_eq_true]
+  have ha : 0 < a := coe_normalizedAbsoluteValue_pos b
   have hsq : ((NNReal.sqrt (normalizedAbsoluteValue K (b : K)) : ℝ) : ℂ) = ((√a : ℝ) : ℂ) := by
     rw [Real.coe_sqrt]
     norm_cast
   rw [map_inv, Units.val_inv_eq_inv_val]
   simp only [MonoidHom.coe_ofClass, _root_.mul_apply, _root_.inv_apply, Units.val_mul,
     coe_normalizedAbsCpowCharacter_apply, Units.val_inv_eq_inv_val, mul_inv, inv_inv]
-  rw [hsq, ← Complex.cpow_neg, Real.sqrt_eq_rpow, Complex.ofReal_cpow ha.le, mul_left_comm,
+  rw [hsq, ← Complex.cpow_neg, Complex.ofReal_sqrt_eq_cpow ha.le, mul_left_comm,
     ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 ha.ne')]
-  congr 2
-  push_cast
-  ring
+  ring_nf
 
 /-- **Kudla's (3.29)**: for `β ∈ Kˣ` and `ψ_β(x) = ψ(β x)`,
 `ε(s, ω, ψ_β) = ω(β) |β| ^ (s - 1/2) ε(s, ω, ψ)`. -/
@@ -327,80 +323,32 @@ theorem epsilonFactor_mulShift (ω : Kˣ →ₜ* ℂˣ) (s : ℂ) (β : Kˣ) :
 
 /-! ### The gamma factor -/
 
-include hψ h1 in
-/-- For `f ∈ S(K)` on the strip `0 < re s + r < 1`, `r` the exponent of `ω`, the two sides of
-Tate's local functional equation are values of normalized zeta distributions, up to `L`-factors:
-if `a z(s, ω; f) = z₀(s, ω)(f)` and `b z(1 - s, ω⁻¹; 𝓕f) = z₀(1 - s, ω⁻¹)(𝓕f)`, then
-`b z(1 - s, ω⁻¹; 𝓕f) = ε(s, ω, ψ) a z(s, ω; f)`. -/
-private theorem mul_localZetaIntegral_fourierIntegral_eq {ω : Kˣ →ₜ* ℂˣ} {s a b : ℂ}
-    (hs₀ : 0 < s.re + characterExponent K ω) (hs₁ : s.re + characterExponent K ω < 1)
-    (ha : a • localZetaFunctional (unitsHaar K) ω hs₀ = normalizedZetaFunctional (unitsHaar K) ω s)
-    (hb : b • localZetaFunctional (unitsHaar K) ω⁻¹ (one_sub_re_add_characterExponent_inv_pos hs₁) =
-      normalizedZetaFunctional (unitsHaar K) ω⁻¹ (1 - s))
-    {f : K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
-    b * localZetaIntegral (unitsHaar K) (fun x ↦ (normalizedAbsoluteValue _ x : ℝ)) ω⁻¹
-        (Fourier.fourierIntegral ψ⁻¹ ψ.selfDualMeasure f) (1 - s) =
-      epsilonFactor ψ ω s * (a * localZetaIntegral (unitsHaar K)
-        (fun x ↦ (normalizedAbsoluteValue _ x : ℝ)) ω f s) := by
-  set F : compactlySupported ℂ K ℂ := ⟨⟨f, hf⟩, mem_compactlySupported.2 hfc⟩
+/-- Kudla's (3.23) at Tate's test vector `f₀ = 1_{U(K, c(ω))}`, on the half-plane `re s + r < 1`
+where the gamma factor is defined, `r` the exponent of `ω`: if
+`z₀(s, ω)(f₀) = a z(s, ω; f₀)` and `b z(1 - s, ω⁻¹) = z₀(1 - s, ω⁻¹)`, then
+`b γ(s, ω, ψ) = ε(s, ω, ψ) a`. For `ψ` trivial or discontinuous both sides are `0`. -/
+private theorem mul_gammaFactor_eq {ω : Kˣ →ₜ* ℂˣ} {s a b : ℂ}
+    (hs : s.re + characterExponent K ω < 1)
+    (ha : normalizedZetaFunctional (unitsHaar K) ω s (gammaTestVector ω) =
+      a * localZetaIntegral (unitsHaar K) (fun x ↦ (normalizedAbsoluteValue _ x : ℝ)) ω
+        (gammaTestFunction ω) s)
+    (hb : b • localZetaFunctional (unitsHaar K) ω⁻¹ (one_sub_re_add_characterExponent_inv_pos hs) =
+      normalizedZetaFunctional (unitsHaar K) ω⁻¹ (1 - s)) :
+    b * gammaFactor ω ψ.selfDualMeasure ψ s = epsilonFactor ψ ω s * a := by
+  by_cases h : Continuous ψ ∧ ψ ≠ 1
+  swap
+  · rw [gammaFactor_eq_zero_of_not_continuous_or_eq_one ω _ ψ (by tauto) hs,
+      epsilonFactor_eq_zero_of_not_continuous_or_eq_one (by tauto), mul_zero, zero_mul]
+  obtain ⟨hψ, h1⟩ := h
   have hε := LinearMap.congr_fun
     (dualMap_fourierCompactlySupported_normalizedZetaFunctional_eq_epsilonFactor_smul hψ h1
-      (unitsHaar K) ω s) F
-  rw [← ha, ← hb] at hε
-  simp only [F, LinearEquiv.dualMap_apply, LinearMap.smul_apply, smul_eq_mul,
-    localZetaFunctional_apply, coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
-    LocallyConstant.coe_mk] at hε
-  exact hε
-
-include hψ h1 in
-/-- Kudla's (3.26) for ramified `ω`, on the strip `0 < re s + r < 1`. -/
-private theorem gammaFactor_eq_epsilonFactor_of_ramified_of_pos {ω : Kˣ →ₜ* ℂˣ}
-    (hω : ¬ unitFiltration K 0 ≤ ω.ker) {s : ℂ} (hs₀ : 0 < s.re + characterExponent K ω)
-    (hs₁ : s.re + characterExponent K ω < 1) :
-    gammaFactor ω ψ.selfDualMeasure ψ s = epsilonFactor ψ ω s := by
-  have hω' : ¬ unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
-  refine (eq_gammaFactor_of_forall ω ψ.selfDualMeasure (unitsHaar K) fun f hf hfc ↦ ?_).symm
-  have h := mul_localZetaIntegral_fourierIntegral_eq hψ h1 (a := 1) (b := 1) hs₀ hs₁
-    (by rw [one_smul, localZetaFunctional_eq_normalizedZetaFunctional_of_ramified _ hω])
-    (by rw [one_smul, localZetaFunctional_eq_normalizedZetaFunctional_of_ramified _ hω']) hf hfc
-  rwa [one_mul, one_mul] at h
-
-include hψ h1 in
-/-- Kudla's (3.26) for unramified `ω`, on the strip `0 < re s + r < 1`. -/
-private theorem gammaFactor_eq_epsilonFactor_mul_of_unramified_of_pos {ω : Kˣ →ₜ* ℂˣ}
-    (hω : unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) {s : ℂ}
-    (hs₀ : 0 < s.re + characterExponent K ω) (hs₁ : s.re + characterExponent K ω < 1) :
-    gammaFactor ω ψ.selfDualMeasure ψ s = epsilonFactor ψ ω s *
-      ((1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) *
-        (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s)))⁻¹) := by
-  have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
-  have hs' := one_sub_re_add_characterExponent_inv_pos hs₁
-  have hb := one_sub_apply_mul_natCard_cpow_ne_zero hϖ hs'
-  rw [_root_.inv_apply, Units.val_inv_eq_inv_val] at hb
-  refine (eq_gammaFactor_of_forall ω ψ.selfDualMeasure (unitsHaar K) fun f hf hfc ↦ ?_).symm
-  have h := mul_localZetaIntegral_fourierIntegral_eq hψ h1 hs₀ hs₁
-    (smul_localZetaFunctional_eq_normalizedZetaFunctional_of_unramified _ hω hϖ hs₀)
-    (smul_localZetaFunctional_eq_normalizedZetaFunctional_of_unramified _ hω' hϖ hs') hf hfc
-  rw [_root_.inv_apply, Units.val_inv_eq_inv_val] at h
-  set B := 1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s))
-  calc _ = B⁻¹ * (B * _) := (inv_mul_cancel_left₀ hb _).symm
-    _ = _ := by rw [h]; ring
-
-omit [MeasurableSpace K] [BorelSpace K] in
-/-- The continuation step of Kudla's (3.26): functions holomorphic on the half-plane
-`re t + r < 1`, `r` the exponent of `ω`, that agree on the strip `0 < re t + r < 1` agree on the
-whole half-plane. -/
-private theorem eqOn_of_eqOn_strip {ω : Kˣ →ₜ* ℂˣ} {f g : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f {t | t.re + characterExponent K ω < 1})
-    (hg : DifferentiableOn ℂ g {t | t.re + characterExponent K ω < 1})
-    (hfg : ∀ t : ℂ, 0 < t.re + characterExponent K ω → t.re + characterExponent K ω < 1 →
-      f t = g t) {s : ℂ} (hs : s.re + characterExponent K ω < 1) : f s = g s := by
-  set r := characterExponent K ω
-  have hU : {t : ℂ | t.re + r < 1} = {t | t.re < 1 - r} :=
-    Set.ext fun _ ↦ (lt_sub_iff_add_lt (b := r)).symm
-  exact DifferentiableOn.eqOn_of_eqOn_re_lt (a := 1 - r) (b := -r) (by linarith) (hU ▸ hf)
-    (hU ▸ hg) (fun t ht ↦ hfg t (by linarith [ht.1]) (by linarith [ht.2]))
-    (show s.re < 1 - r by linarith)
+      (unitsHaar K) ω s) (gammaTestVector ω)
+  rw [← hb, LinearEquiv.dualMap_apply, LinearMap.smul_apply, LinearMap.smul_apply, ha,
+    localZetaIntegral_gammaTestFunction] at hε
+  simp only [smul_eq_mul, localZetaFunctional_apply, coe_fourierCompactlySupported_apply,
+    selfDualMeasure_inv, coe_gammaTestVector] at hε
+  rw [gammaFactor_eq ω _ ψ (unitsHaar K), mul_div_assoc', hε,
+    div_eq_iff (Complex.ofReal_ne_zero.2 (measureReal_unitFiltration_pos _ _).ne'), mul_assoc]
 
 /-- **Kudla's (3.26), ramified case.** For ramified `ω` (nontrivial on `𝒪[K]ˣ`), the gamma factor
 of Tate's local functional equation, for the self-dual measure of `ψ`, is the epsilon factor on
@@ -409,15 +357,13 @@ the half-plane `re s + r < 1`, `r` the exponent of `ω`, where the gamma factor 
 theorem gammaFactor_eq_epsilonFactor_of_ramified {ω : Kˣ →ₜ* ℂˣ}
     (hω : ¬ unitFiltration K 0 ≤ ω.ker) {s : ℂ} (hs : s.re + characterExponent K ω < 1) :
     gammaFactor ω ψ.selfDualMeasure ψ s = epsilonFactor ψ ω s := by
-  by_cases h : Continuous ψ ∧ ψ ≠ 1
-  swap
-  · rw [gammaFactor_eq_zero_of_not_continuous_or_eq_one ω _ ψ (by tauto) hs,
-      epsilonFactor_eq_zero_of_not_continuous_or_eq_one (by tauto)]
-  obtain ⟨hψ, h1⟩ := h
-  -- Both sides are holomorphic on the half-plane and agree on the strip `0 < re s + r < 1`.
-  exact eqOn_of_eqOn_strip (differentiableOn_gammaFactor ω _ ψ)
-    (differentiable_epsilonFactor ψ ω).differentiableOn
-    (fun _ ht₀ ht₁ ↦ gammaFactor_eq_epsilonFactor_of_ramified_of_pos hψ h1 hω ht₀ ht₁) hs
+  have hω' : ¬ unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
+  have h := mul_gammaFactor_eq (ψ := ψ) (a := 1) (b := 1) hs
+    (by rw [normalizedZetaFunctional_of_ramified _ _ hω,
+      regularizedZetaFunctional_apply_of_apply_zero _ _ _ (gammaTestVector_apply_zero ω),
+      coe_gammaTestVector, one_mul])
+    (by rw [one_smul, localZetaFunctional_eq_normalizedZetaFunctional_of_ramified _ hω'])
+  rwa [one_mul, mul_one] at h
 
 /-- **Kudla's (3.26), unramified case.** For unramified `ω` and a uniformizer `ϖ`, the gamma
 factor of Tate's local functional equation, for the self-dual measure of `ψ`, is
@@ -429,22 +375,23 @@ theorem gammaFactor_eq_epsilonFactor_mul_of_unramified {ω : Kˣ →ₜ* ℂˣ}
     gammaFactor ω ψ.selfDualMeasure ψ s = epsilonFactor ψ ω s *
       ((1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) *
         (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s)))⁻¹) := by
-  by_cases h : Continuous ψ ∧ ψ ≠ 1
-  swap
-  · rw [gammaFactor_eq_zero_of_not_continuous_or_eq_one ω _ ψ (by tauto) hs,
-      epsilonFactor_eq_zero_of_not_continuous_or_eq_one (by tauto), zero_mul]
-  obtain ⟨hψ, h1⟩ := h
-  -- Both sides are holomorphic on the half-plane and agree on the strip `0 < re s + r < 1`.
-  have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
-  set G : ℂ → ℂ := fun t ↦ epsilonFactor ψ ω t * ((1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-t)) *
-    (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - t)))⁻¹)
-  have hG : DifferentiableOn ℂ G {t | t.re + characterExponent K ω < 1} := by
-    refine (differentiable_epsilonFactor ψ ω).differentiableOn.mul
-      (.mul (by fun_prop (disch := exact Or.inl hq))
-        (.inv (by fun_prop (disch := exact Or.inl hq)) fun t ht ↦ ?_))
-    simpa using one_sub_apply_mul_natCard_cpow_ne_zero (ω := ω⁻¹) hϖ
-      (one_sub_re_add_characterExponent_inv_pos ht)
-  exact eqOn_of_eqOn_strip (g := G) (differentiableOn_gammaFactor ω _ ψ) hG
-    (fun _ ht₀ ht₁ ↦ gammaFactor_eq_epsilonFactor_mul_of_unramified_of_pos hψ h1 hω hϖ ht₀ ht₁) hs
+  have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
+  have hs' := one_sub_re_add_characterExponent_inv_pos hs
+  have hb := one_sub_apply_mul_natCard_cpow_ne_zero hϖ hs'
+  rw [_root_.inv_apply, Units.val_inv_eq_inv_val] at hb
+  have ha : normalizedZetaFunctional (unitsHaar K) ω s (gammaTestVector ω) =
+      (1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) * localZetaIntegral (unitsHaar K)
+        (fun x ↦ (normalizedAbsoluteValue _ x : ℝ)) ω (gammaTestFunction ω) s := by
+    rw [normalizedZetaFunctional_of_unramified _ _ hω hϖ, LinearMap.add_apply,
+      LinearMap.smul_apply, LinearMap.smul_apply, compactlySupported.evalₗ_apply,
+      gammaTestVector_apply_zero, smul_zero, add_zero, smul_eq_mul,
+      regularizedZetaFunctional_apply_of_apply_zero _ _ _ (gammaTestVector_apply_zero ω),
+      coe_gammaTestVector]
+  have h := mul_gammaFactor_eq (ψ := ψ) hs ha
+    (smul_localZetaFunctional_eq_normalizedZetaFunctional_of_unramified _ hω' hϖ hs')
+  rw [_root_.inv_apply, Units.val_inv_eq_inv_val] at h
+  set B := 1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s))
+  calc _ = B⁻¹ * (B * _) := (inv_mul_cancel_left₀ hb _).symm
+    _ = _ := by rw [h]; ring
 
 end TauCeti.TateZeta
