@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
+public import TauCeti.MeasureTheory.Function.Lp.LpValuedRepresentative
 import TauCeti.Analysis.PDE.Schrodinger.EnergyPair
 import TauCeti.Analysis.PDE.Schrodinger.Endpoint
 import TauCeti.Analysis.PDE.Schrodinger.WeakSolution
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
-import TauCeti.MeasureTheory.Function.Lp.LpValuedRepresentative
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
 
@@ -167,7 +167,7 @@ private theorem retardedBCF_smul [NullSingletonClass μ] (hH : Integrable H μ) 
 
 /-- On a measurable set of times `I`, the retarded integral against `volume` restricted to `I` is
 the retarded integral of the forcing cut off to `I`. -/
-private theorem setIntegral_Iio_restrict_eq_indicator {I : Set ℝ} (hI : MeasurableSet I)
+theorem setIntegral_Iio_restrict_eq_indicator {I : Set ℝ} (hI : MeasurableSet I)
     (F : ℝ → Lp ℂ 2 (volume : Measure E)) (t : ℝ) :
     ∫ s in Iio t, schrodingerPropagator ℂ (t - s) (F s) ∂volume.restrict I =
       ∫ s in Iio t, schrodingerPropagator ℂ (t - s) (I.indicator F s) := by
@@ -235,13 +235,6 @@ private theorem retardedOnLift_apply_of_ae_eq
     retardedBCF_congr (integrableOn_lift Φ) (Lp.ae_eq_of_ae_ae_eq (ae_eq_lift Φ) hΦF),
     retardedBCF_apply hF]
 
-/-! ### Density -/
-
-private theorem denseRange_subtype_liftSubmodule [Fact (1 ≤ p)] (hp : p ≠ ∞) (hr' : r' ≠ ∞) :
-    DenseRange (liftSubmodule E p r' I).subtype :=
-  (Lp.dense_integrableRepSubmodule (𝕜 := ℂ) (μ := (volume : Measure E)) (ρ := volume.restrict I)
-    (s := 2) hp hr').denseRange_subtypeVal
-
 /-! ### The retarded integral on the dual Strichartz space -/
 
 variable (p r' I) in
@@ -269,11 +262,12 @@ variable {p₁ q₁ r₁ r₁' : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ r�
 /-- For the Hölder conjugates `p₁` and `r₁'` of an admissible pair `(q₁, r₁)`, the forcings with an
 integrable `L²`-valued representative are dense in `L^{p₁}(I; L^{r₁'})`: both exponents are
 finite, since `2 ≤ q₁` and `2 ≤ r₁`. -/
-private theorem denseRange_subtype_liftSubmodule_of_admissible (hE : 0 < Module.finrank ℝ E)
+theorem dense_integrableRepSubmodule_of_admissible (hE : 0 < Module.finrank ℝ E)
     (hq₁ : 2 ≤ q₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + Module.finrank ℝ E * (r₁⁻¹).toReal = Module.finrank ℝ E / 2) :
-    DenseRange (liftSubmodule E p₁ r₁' I).subtype := by
-  refine denseRange_subtype_liftSubmodule ((ENNReal.HolderConjugate.ne_top_iff_ne_one p₁ q₁).2 ?_)
+    Dense (Lp.integrableRepSubmodule ℂ ℂ r₁' (volume : Measure E) p₁ (volume.restrict I) 2 :
+      Set (Lp (Lp ℂ r₁' (volume : Measure E)) p₁ (volume.restrict I))) := by
+  refine Lp.dense_integrableRepSubmodule ((ENNReal.HolderConjugate.ne_top_iff_ne_one p₁ q₁).2 ?_)
     (ne_top_of_admissible_of_finrank_pos hE hqr₁)
   rintro rfl
   norm_num at hq₁
@@ -326,7 +320,8 @@ theorem schrodingerRetardedL_apply_of_ae_eq (hE : 0 < Module.finrank ℝ E) (hq�
   obtain ⟨C, hC⟩ := exists_norm_retardedOnLift_le (p₁ := p₁) (r₁' := r₁') hE hq₁ hn₁ hqr₁
   have h := LinearMap.extendOfNorm_eq (f := retardedOnLift p₁ r₁' I)
     (e := (liftSubmodule E p₁ r₁' I).subtype)
-    (denseRange_subtype_liftSubmodule_of_admissible hE hq₁ hqr₁) ⟨C, hC hI⟩ ⟨Φ, hmem⟩
+    (dense_integrableRepSubmodule_of_admissible hE hq₁ hqr₁).denseRange_subtypeVal
+    ⟨C, hC hI⟩ ⟨Φ, hmem⟩
   -- `Φ` is the image of `⟨Φ, hmem⟩` under the inclusion of the submodule, by `Subtype.coe_mk`.
   rw [show Φ = (liftSubmodule E p₁ r₁' I).subtype ⟨Φ, hmem⟩ from rfl, schrodingerRetardedL, h,
     retardedOnLift_apply_of_ae_eq hF hΦF, setIntegral_Iio_restrict_eq_indicator hI]
@@ -349,7 +344,8 @@ theorem eq_schrodingerRetardedL (hE : 0 < Module.finrank ℝ E) (hq₁ : 2 ≤ q
   obtain ⟨C, hC⟩ := exists_norm_retardedOnLift_le (p₁ := p₁) (r₁' := r₁') hE hq₁ hn₁ hqr₁
   refine (LinearMap.extendOfNorm_unique (f := retardedOnLift p₁ r₁' I)
     (e := (liftSubmodule E p₁ r₁' I).subtype)
-    (denseRange_subtype_liftSubmodule_of_admissible hE hq₁ hqr₁) C (hC hI) V ?_).symm
+    (dense_integrableRepSubmodule_of_admissible hE hq₁ hqr₁).denseRange_subtypeVal
+    C (hC hI) V ?_).symm
   ext1 Φ
   obtain ⟨F, hF : IntegrableOn F I volume, hΦF⟩ :=
     Lp.mem_integrableRepSubmodule_iff.1 Φ.property
@@ -438,8 +434,8 @@ theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_le {q r : ℝ≥0∞}
     fun_prop
   -- The bound holds on the dense subspace of forcings with an `L²`-valued representative, and
   -- both sides are continuous in the forcing.
-  refine (denseRange_subtype_liftSubmodule_of_admissible (I := I) (p₁ := p₁) (r₁' := r₁') hE hq₁
-    hqr₁).induction_on
+  refine (dense_integrableRepSubmodule_of_admissible (I := I) (p₁ := p₁) (r₁' := r₁') hE hq₁
+    hqr₁).denseRange_subtypeVal.induction_on
     (p := fun Φ ↦ ‖∫ t, ⟪W Φ t, G t⟫_ℂ‖ₑ ≤ (C + 1) * ‖Φ‖ₑ * M) Φ
     (isClosed_le (hcont.congr fun Φ ↦ by
         rw [MemLp.innerLpCLM_apply, enorm_integral_inner_comm]
@@ -450,7 +446,6 @@ theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_le {q r : ℝ≥0∞}
         ((ENNReal.continuous_const_mul (by simp)).comp continuous_eNorm))) fun Ψ ↦ ?_
   refine (enorm_integral_inner_schrodingerRetardedL_le hE hq₁ hn₁ hqr₁ hI hC Ψ.property
     hGi).trans ?_
-  rw [Submodule.subtype_apply]
   gcongr
   exact le_self_add
 
@@ -472,7 +467,7 @@ theorem exists_norm_schrodingerRetardedL_le (hE : 0 < Module.finrank ℝ E) (hq�
   rw [schrodingerRetardedL]
   exact LinearMap.norm_extendOfNorm_apply_le (f := retardedOnLift p₁ r₁' I)
     (e := (liftSubmodule E p₁ r₁' I).subtype)
-    (denseRange_subtype_liftSubmodule_of_admissible hE hq₁ hqr₁) C (hC hI) Φ
+    (dense_integrableRepSubmodule_of_admissible hE hq₁ hqr₁).denseRange_subtypeVal C (hC hI) Φ
 
 /-- **Duhamel's formula through the retarded integral on the dual Strichartz space.** Under the
 hypotheses of `TauCeti.schrodingerRetardedL_apply_of_ae_eq`, let `I ⊆ [0, ∞)` be a measurable set
@@ -647,13 +642,12 @@ theorem inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL
   have : r₁.HolderConjugate r₁' := (inferInstance : r₁'.HolderConjugate r₁).symm
   -- Both sides are continuous in `Φ`, so it suffices to treat forcings with an integrable
   -- `L²`-valued representative, for which `u` is Duhamel's formula.
-  refine (denseRange_subtype_liftSubmodule_of_admissible hE hq₁ hqr₁).induction_on Φ
-    (isClosed_eq (by fun_prop) (continuous_const.add (continuous_const.mul
+  refine (dense_integrableRepSubmodule_of_admissible hE hq₁ hqr₁).denseRange_subtypeVal.induction_on
+    Φ (isClosed_eq (by fun_prop) (continuous_const.add (continuous_const.mul
       (((continuous_setIntegral_inner_sub_smul f _ t).comp
         (schrodingerRetardedL (E := E) p₁ r₁' I).continuous).sub
         (continuous_setIntegral_integral_inner (q₁ := q₁) (r := r₁) _ φ t)))))
     fun Ψ ↦ ?_
-  rw [Submodule.subtype_apply]
   obtain ⟨F, hF : IntegrableOn F I volume, hΨF⟩ :=
     Lp.mem_integrableRepSubmodule_iff.1 Ψ.property
   have hu (s : ℝ) (hs : 0 ≤ s) :=

@@ -62,14 +62,15 @@ variable {p r' : ℝ≥0∞} [Fact (1 ≤ r')]
 /-- In the weak equation one can pair the dual forcing with the test function using
 the pointwise power nonlinearity on every initial subinterval. -/
 private theorem setIntegral_integral_inner_eq_of_ae_eq_powerNonlinearity
-    {Φ : Lp (Lp ℂ r' (volume : Measure E)) p (volume.restrict (Ioc 0 S))}
+    {I : Set ℝ} (hSI : Ioc 0 S ⊆ I)
+    {Φ : Lp (Lp ℂ r' (volume : Measure E)) p (volume.restrict I)}
     (hΦ : ∀ᵐ s ∂volume.restrict (Ioc 0 S), ∀ᵐ x ∂volume,
       Φ s x = Semilinear.powerNonlinearity μ (α + 1) (u s x))
     (φ : 𝓢(E, ℂ)) {t : ℝ} (ht : t ≤ S) :
-    (∫ s in Ioc 0 t, (∫ x, ⟪φ x, Φ s x⟫_ℂ) ∂volume.restrict (Ioc 0 S)) =
+    (∫ s in Ioc 0 t, (∫ x, ⟪φ x, Φ s x⟫_ℂ) ∂volume.restrict I) =
       ∫ s in Ioc 0 t, ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1) (u s x)⟫_ℂ := by
   have hsub : Ioc 0 t ⊆ Ioc 0 S := Ioc_subset_Ioc_right ht
-  rw [Measure.restrict_restrict_of_subset hsub]
+  rw [Measure.restrict_restrict_of_subset (hsub.trans hSI)]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hΦ] with s hs
   exact integral_congr_ae (hs.mono fun x hx ↦ congrArg (inner ℂ (φ x)) hx)
@@ -78,21 +79,22 @@ variable {q r : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] [r'.HolderCon
 
 /-- **Duhamel's formula for a solution.** If `Φ` represents the nonlinearity in the
 dual of an admissible pair on `(0, S]`, the retarded integral computed from `Φ` gives
-the solution at every time in `[0, S]`. -/
+the solution at every time in `[0, S]`. The forcing may be defined on any measurable
+set `I` between `(0, S]` and `[0, ∞)`. -/
 theorem IsNLSSolution.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL
     (hu : IsNLSSolution μ α T u) (hE : 0 < finrank ℝ E) (hq : 2 ≤ q)
     (hn : q = 2 → 2 < finrank ℝ E)
     (hqr : 2 * (q⁻¹).toReal + finrank ℝ E * (r⁻¹).toReal = finrank ℝ E / 2)
-    (hS : S < T) {Φ : Lp (Lp ℂ r' (volume : Measure E)) p (volume.restrict (Ioc 0 S))}
+    (hS : S < T) {I : Set ℝ} (hI : MeasurableSet I) (hI₀ : I ⊆ Ici 0) (hSI : Ioc 0 S ⊆ I)
+    {Φ : Lp (Lp ℂ r' (volume : Measure E)) p (volume.restrict I)}
     (hΦ : ∀ᵐ s ∂volume.restrict (Ioc 0 S), ∀ᵐ x ∂volume,
       Φ s x = Semilinear.powerNonlinearity μ (α + 1) (u s x)) :
     EqOn u (fun t ↦ schrodingerPropagator ℂ t (u 0) -
-      Complex.I • schrodingerRetardedL p r' (Ioc 0 S) Φ t) (Icc 0 S) := by
+      Complex.I • schrodingerRetardedL p r' I Φ t) (Icc 0 S) := by
   have hsub : Icc 0 S ⊆ Ico 0 T := fun _ ht ↦ ⟨ht.1, ht.2.trans_lt hS⟩
   refine eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL_of_forall_inner_toLp_eq
-    hE hq hn hqr measurableSet_Ioc (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
-    (u 0) Φ (hu.continuousOn.mono hsub) fun φ t ht ↦ ?_
-  rw [setIntegral_integral_inner_eq_of_ae_eq_powerNonlinearity hΦ φ ht.2]
+    hE hq hn hqr hI hI₀ (u 0) Φ (hu.continuousOn.mono hsub) fun φ t ht ↦ ?_
+  rw [setIntegral_integral_inner_eq_of_ae_eq_powerNonlinearity hSI hΦ φ ht.2]
   exact hu.inner_toLp_eq φ t (hsub ht)
 
 /-- **From Duhamel to the weak formulation.** A curve of locally finite mixed norm is
@@ -123,7 +125,7 @@ theorem isNLSSolution_of_exists_duhamel (hE : 0 < finrank ℝ E) (hq : 2 ≤ q)
     have hlin := inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL
       hE hq hn hqr measurableSet_Ioc (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
       (u 0) Φ φ ht.1
-    rw [setIntegral_integral_inner_eq_of_ae_eq_powerNonlinearity hΦ φ le_rfl] at hlin
+    rw [setIntegral_integral_inner_eq_of_ae_eq_powerNonlinearity Subset.rfl hΦ φ le_rfl] at hlin
     rw [heq ⟨ht.1, le_rfl⟩, hlin]
     congr 3
     exact setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
@@ -144,7 +146,8 @@ theorem isNLSSolution_iff_duhamel (hE : 0 < finrank ℝ E) (hq : 2 ≤ q)
       EqOn u (fun t ↦ schrodingerPropagator ℂ t (u 0) -
         Complex.I • schrodingerRetardedL p r' (Ioc 0 S) (Φ S hS) t) (Icc 0 S) :=
   ⟨fun h S hS ↦ h.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL
-      hE hq hn hqr hS (hΦ S hS),
+      hE hq hn hqr hS measurableSet_Ioc (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
+      Subset.rfl (hΦ S hS),
     fun h ↦ isNLSSolution_of_exists_duhamel hE hq hn hqr hu fun S hS ↦
       ⟨Φ S hS, hΦ S hS, h S hS⟩⟩
 
@@ -217,7 +220,8 @@ theorem isNLSSolution_iff_exists_duhamel_of_mul_le_four
     obtain ⟨Φ, hΦ⟩ := exists_ae_eq_powerNonlinearity μ hα hE hd
       (fun _ ↦ measure_ne_top _ _) (hc.aestronglyMeasurable measurableSet_Ioc) hmix
     exact ⟨Φ, hΦ, hu.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL
-      hE hq.le hn hqr hS hΦ⟩
+      hE hq.le hn hqr hS measurableSet_Ioc (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
+      Subset.rfl hΦ⟩
   · intro h
     refine isNLSSolution_of_exists_duhamel hE hq.le hn hqr ?_ h
     intro S hS

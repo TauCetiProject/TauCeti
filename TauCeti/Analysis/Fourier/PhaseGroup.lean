@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -306,6 +307,43 @@ theorem norm_phasePropagator_apply (t : ℝ) (f : Lp F 2 (volume : Measure E)) :
 theorem enorm_phasePropagator_apply (t : ℝ) (f : Lp F 2 (volume : Measure E)) :
     ‖phasePropagator F ω t f‖ₑ = ‖f‖ₑ := by
   rw [← ofReal_norm, ← ofReal_norm, norm_phasePropagator_apply]
+
+/-- The distance to a free orbit is exactly the distance from the profile to the
+initial state of that orbit. -/
+theorem norm_phasePropagator_neg_sub (t : ℝ) (g f : Lp F 2 (volume : Measure E)) :
+    ‖phasePropagator F ω (-t) g - f‖ = ‖g - phasePropagator F ω t f‖ := by
+  rw [← norm_phasePropagator_apply ω t (phasePropagator F ω (-t) g - f),
+    map_sub, phasePropagator_apply_phasePropagator_neg_apply]
+
+/-- Scattering in `L²` to a state `f` is equivalent to approaching the free orbit of `f`.
+The filter can in particular be `atTop` or `atBot`. -/
+theorem tendsto_phasePropagator_neg_iff_tendsto_sub
+    {l : Filter ℝ} {u : ℝ → Lp F 2 (volume : Measure E)} {f : Lp F 2 (volume : Measure E)} :
+    Tendsto (fun t ↦ phasePropagator F ω (-t) (u t)) l (𝓝 f) ↔
+      Tendsto (fun t ↦ u t - phasePropagator F ω t f) l (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero, tendsto_iff_norm_sub_tendsto_zero]
+  simp_rw [norm_phasePropagator_neg_sub]
+
+/-- Fourier characterization of `L²` scattering. The phase multiplying `𝓕 (u t)` here
+is `exp(-itω(ξ))`, which for the Schrödinger group is `exp(4π²it‖ξ‖²)`. -/
+theorem tendsto_phasePropagator_neg_iff_tendsto_lintegral
+    {l : Filter ℝ} {u : ℝ → Lp F 2 (volume : Measure E)} {f : Lp F 2 (volume : Measure E)} :
+    Tendsto (fun t ↦ phasePropagator F ω (-t) (u t)) l (𝓝 f) ↔
+      Tendsto (fun t ↦ ∫⁻ ξ, ‖phaseSymbol ω (-t) ξ • 𝓕 (u t) ξ -
+        𝓕 f ξ‖ₑ ^ 2) l (𝓝 0) := by
+  have heq (t : ℝ) : (∫⁻ ξ, ‖phaseSymbol ω (-t) ξ • 𝓕 (u t) ξ -
+      𝓕 f ξ‖ₑ ^ 2) = ‖phasePropagator F ω (-t) (u t) - f‖ₑ ^ 2 := by
+    rw [← Lp.eLpNorm_fourier_eq, eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable _),
+      FourierTransform.fourier_sub]
+    refine lintegral_congr_ae ?_
+    filter_upwards [Lp.coeFn_sub (𝓕 (phasePropagator F ω (-t) (u t))) (𝓕 f),
+      coeFn_fourier_phasePropagator ω (-t) (u t)] with ξ hsub hphase
+    rw [hsub, Pi.sub_apply, hphase]
+  simp_rw [heq]
+  let e := (ENNReal.powOrderIso 2 two_ne_zero).toHomeomorph
+  have h0 : e 0 = 0 := zero_pow two_ne_zero
+  rw [tendsto_iff_eNorm_sub_tendsto_zero, e.isEmbedding.tendsto_nhds_iff, h0]
+  rfl
 
 /-- The adjoint of `exp(itω(D))` is `exp(i(-t)ω(D))`. -/
 theorem adjoint_phasePropagator (t : ℝ) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Scattering
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Solution
-import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Forcing
+import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Duhamel
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Order.Interval.Basic
@@ -43,7 +43,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set Module Filter NLS
-open scoped ENNReal Topology InnerProductSpace
+open scoped ENNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ α T : ℝ} {u : ℝ → Lp ℂ 2 (volume : Measure E)}
@@ -67,18 +67,8 @@ theorem IsNLSSolution.schrodingerPropagator_neg_eq (hu : IsNLSSolution μ α T u
     schrodingerPropagator ℂ (-t) (u t) = u 0 - Complex.I •
       schrodingerProfileIntegralL p r' hE hq hn hqr hI
         (Lp.indicatorMultiplication ℂ p (measurableSet_Iio (a := t)) Φ) := by
-  have hsub : Icc 0 t ⊆ Ico 0 T := fun _ hs ↦ ⟨hs.1, hs.2.trans_lt ht.2⟩
-  have heq : EqOn u (fun s ↦ schrodingerPropagator ℂ s (u 0) -
-      Complex.I • schrodingerRetardedL p r' I Φ s) (Icc 0 t) := by
-    refine eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL_of_forall_inner_toLp_eq
-      hE hq hn hqr hI hI₀ (u 0) Φ (hu.continuousOn.mono hsub) fun φ s hs ↦ ?_
-    have hsI := (Ioc_subset_Ioc_right hs.2).trans htI
-    rw [hu.inner_toLp_eq φ s (hsub hs), Measure.restrict_restrict_of_subset hsI]
-    congr 3
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hs.2) hΦ]
-      with a ha
-    exact integral_congr_ae (ha.mono fun x hx ↦ congrArg (inner ℂ (φ x)) hx.symm)
+  have heq := hu.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL
+    hE hq hn hqr ht.2 hI hI₀ htI hΦ
   rw [heq ⟨ht.1, le_rfl⟩, map_sub, map_smul,
     schrodingerPropagator_neg_schrodingerRetardedL hE hq hn hqr hI]
   simp only [schrodingerPropagator_def, phasePropagator_neg_apply_phasePropagator_apply]
@@ -127,8 +117,8 @@ theorem IsNLSSolution.norm_sub_schrodingerPropagator_le (hu : IsNLSSolution μ �
     rw [Lp.norm_def, Lp.eLpNorm_indicatorMultiplication,
       Measure.restrict_restrict_of_subset (by rw [compl_Iio]; exact Ici_subset_Ici.mpr ht.1),
       compl_Iio]
-  rw [← norm_schrodingerPropagator_neg_sub, hu.schrodingerPropagator_neg_eq
-    hE hq hn hqr measurableSet_Ici Subset.rfl ht
+  rw [← norm_phasePropagator_neg_sub laplacianSymbol,
+    hu.schrodingerPropagator_neg_eq hE hq hn hqr measurableSet_Ici Subset.rfl ht
       (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) hrep]
   rw [sub_sub_sub_cancel_left, ← smul_sub, hsplit, norm_smul, Complex.norm_I, one_mul, ← hnorm]
   exact (norm_schrodingerProfileIntegralL_le hE hq hn hqr measurableSet_Ici tail).trans
