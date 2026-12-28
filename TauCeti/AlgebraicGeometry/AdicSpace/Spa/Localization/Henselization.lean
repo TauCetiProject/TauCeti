@@ -260,6 +260,7 @@ theorem rationalHenselizationRestrict_self
 
 /-- **Restriction is transitive**: for `R(T/s) ⊆ R(T'/s') ⊆ R(T''/s'')`, restricting from
 `G_A(R(T''/s''))` to `G_A(R(T'/s'))` and then to `G_A(R(T/s))` is restricting directly. -/
+@[simp]
 theorem rationalHenselizationRestrict_comp_rationalHenselizationRestrict
     (P'' : PairOfDefinition A) (T'' : Finset A) (s'' : A) (S'' : Type*) [CommRing S'']
     [Algebra A S''] [IsLocalization.Away s'' S''] (hden'' : HasDenominatorPower P'' T'' s'' S'')
@@ -279,7 +280,6 @@ theorem rationalHenselizationRestrict_comp_rationalHenselizationRestrict
 /-- **Two presentations of the same rational subset have mutually inverse restrictions**: if
 `R(T/s) = R(T'/s')`, then restricting from `G_A(R(T/s))` to `G_A(R(T'/s'))` and back is the
 identity. Exchanging the two presentations gives the other composite. -/
-@[simp]
 theorem rationalHenselizationRestrict_comp_rationalHenselizationRestrict_eq_id
     (hsub : rationalSubset U.plus T s ⊆ rationalSubset U.plus T' s')
     (hsub' : rationalSubset U.plus T' s' ⊆ rationalSubset U.plus T s) :
