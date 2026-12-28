@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.Tree.Plane.DegreeSeries
 import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Counting plane `S`-trees by their leaves
@@ -223,24 +222,6 @@ private def leafSTreesEquiv (S : Set ℕ) (m : ℕ) :
     · obtain rfl := (mem_leafSForests.1 hf).1
       rfl
 
-/-- The number of plane `S`-trees with `m` leaves is `1` for the leaf when `m = 1`, plus the numbers
-of forests of `j` trees with `m` leaves, `j` a nonzero element of `S`; only `j ≤ m` contribute. -/
-private theorem card_leafSTrees_eq (h1 : 1 ∉ S) (m : ℕ) :
-    Nat.card (leafSTrees S m) = (if m = 1 then 1 else 0) +
-      ∑ᶠ j ∈ (S \ {0}) ∩ Set.Iic m, Nat.card (leafSForests S j m) := by
-  have := (finite_leafSTrees h1 m).to_subtype
-  have := fun j ↦ (finite_leafSForests h1 j m).to_subtype
-  have e := leafSTreesEquiv S m
-  have : Finite (Σ j : ↥(S \ {0}), leafSForests S j m) :=
-    .of_injective _ (e.symm.injective.comp Sum.inr_injective)
-  rw [Nat.card_congr e, Nat.card_sum, Nat.card_sigma_eq_finsum,
-    finsum_set_coe_eq_finsum_mem (f := fun j ↦ Nat.card (leafSForests S j m))]
-  congr 1
-  · split_ifs with h <;> simp [h]
-  · refine finsum_mem_inter_support_eq' _ _ _ fun j hj ↦ (and_iff_left ?_).symm
-    refine Set.mem_Iic.2 <| le_of_not_gt fun hmj ↦ hj ?_
-    simp [leafSForests_eq_empty_of_lt S hmj]
-
 /-! ### The generating series -/
 
 section Series
@@ -295,14 +276,15 @@ theorem sTreeLeafSeries_eq (h1 : 1 ∉ S) :
     sTreeLeafSeries R S = X + (degreeSeries R (S \ {0})).subst (sTreeLeafSeries R S) := by
   have hv : HasSubst (sTreeLeafSeries R S) := .of_constantCoeff_zero' (by simp)
   ext m
-  rw [map_add, coeff_X, coeff_subst' hv, coeff_sTreeLeafSeries, card_leafSTrees_eq h1,
-    Nat.cast_add, Nat.cast_finsum_mem ((Set.finite_Iic m).inter_of_right _)]
+  -- a tree with `m` leaves is a single leaf, which needs `m = 1`, or a root with a forest above it
+  have e := leafSTreesEquiv S m
+  have := (finite_leafSTrees h1 m).to_subtype
+  have : Finite (Σ j : ↥(S \ {0}), leafSForests S j m) :=
+    .of_injective _ (e.symm.injective.comp Sum.inr_injective)
+  rw [map_add, coeff_X, coeff_sTreeLeafSeries, Nat.card_congr e, Nat.card_sum, Nat.cast_add,
+    coeff_subst_degreeSeries hv fun j ↦ coeff_pow_sTreeLeafSeries R h1 j m]
   congr 1
-  · split_ifs <;> simp
-  · refine finsum_congr fun j ↦ ?_
-    by_cases hj : j ∈ S \ {0} <;> by_cases hjm : j ≤ m <;>
-      simp [-Set.mem_sdiff, hj, hjm, coeff_pow_sTreeLeafSeries R h1, leafSForests_eq_empty_of_lt,
-        not_le.1]
+  split_ifs with h <;> simp [h]
 
 /-- If `1 ∈ S`, the equation `f = X + ∑_{k ∈ S, k ≥ 1} fᵏ` has a solution without constant term
 only over the zero ring: comparing the coefficients of `X` gives `1 = 0`. -/

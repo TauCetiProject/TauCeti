@@ -48,6 +48,8 @@ Trees are unlabelled, that is, labelled by `Unit`.
   `T = X φ(T)`, and it is the only series that does.
 * `TauCeti.coeff_pow_degreeTreeSeries`: the coefficient of `Xⁿ` in `Tᵏ` is the number of forests of
   `k` trees with `n` vertices.
+* `TauCeti.coeff_subst_degreeSeries`: if the coefficients of `Xⁿ` in the powers `fʲ` count types
+  `F j`, the coefficient of `Xⁿ` in `φ(f)` counts their disjoint union over `j ∈ D`.
 * `TauCeti.coeff_pow_degreeSeries`: the count of words by the coefficients of `φⁿ`.
 * `TauCeti.mul_card_degreeForests`, `TauCeti.mul_card_degreeTrees`: the counts of forests and trees
   by words.
@@ -272,6 +274,30 @@ section Equation
 
 variable (R : Type*) [CommRing R]
 
+variable {R} in
+/-- If the coefficient of `Xⁿ` in `fʲ` counts a type `F j` for each `j ∈ D`, and these types have
+finitely many elements altogether, then the coefficient of `Xⁿ` in `∑_{j ∈ D} fʲ` counts their
+disjoint union. -/
+theorem coeff_subst_degreeSeries {f : R⟦X⟧} (hf : HasSubst f) {F : D → Type*}
+    [Finite (Σ j, F j)] (hF : ∀ j : D, coeff n (f ^ (j : ℕ)) = Nat.card (F j)) :
+    coeff n ((degreeSeries R D).subst f) = Nat.card (Σ j, F j) := by
+  have hfib (j : D) : Finite (F j) := .of_injective (Sigma.mk j) sigma_mk_injective
+  have hsupp : (Function.support fun j ↦ Nat.card (F j)).Finite :=
+    (Set.finite_range (Sigma.fst : (Σ j, F j) → D)).subset fun j hj ↦
+      have ⟨x⟩ := (Nat.card_ne_zero.1 hj).1
+      ⟨⟨j, x⟩, rfl⟩
+  calc coeff n ((degreeSeries R D).subst f)
+      = ∑ᶠ j ∈ D, coeff n (f ^ j) := by
+        rw [coeff_subst' hf, finsum_mem_def]
+        refine finsum_congr fun j ↦ ?_
+        by_cases hj : j ∈ D <;> simp [hj]
+    _ = ∑ᶠ j : D, (Nat.card (F j) : R) := by
+        rw [← finsum_set_coe_eq_finsum_mem]
+        exact finsum_congr hF
+    _ = Nat.card (Σ j, F j) := by
+        rw [Nat.card_sigma_eq_finsum]
+        exact ((Nat.castAddMonoidHom R).map_finsum hsupp).symm
+
 /-- The generating function `T` of plane trees with all numbers of children in `D` satisfies
 `T = X ∑_{j ∈ D} Tʲ`. -/
 theorem degreeTreeSeries_eq (D : Set ℕ) :
@@ -281,19 +307,10 @@ theorem degreeTreeSeries_eq (D : Set ℕ) :
   cases n with
   | zero => simp
   | succ n =>
-    -- only the `j ≤ n` contribute, since a forest has at most as many trees as vertices
-    have hcard : Nat.card (degreeTrees D (n + 1)) =
-        ∑ᶠ j ∈ D ∩ Set.Iic n, Nat.card (degreeForests D j n) := by
-      rw [Nat.card_congr (degreeTreesSuccEquiv D n), Nat.card_sigma_eq_finsum,
-        finsum_set_coe_eq_finsum_mem (f := fun j ↦ Nat.card (degreeForests D j n))]
-      refine finsum_mem_inter_support_eq' _ _ _ fun j hj ↦ (and_iff_left ?_).symm
-      refine Set.mem_Iic.2 <| le_of_not_gt fun hnj ↦ hj ?_
-      simp [degreeForests_eq_empty_of_lt D hnj]
-    rw [coeff_succ_X_mul, coeff_subst' hT, coeff_degreeTreeSeries, hcard,
-      Nat.cast_finsum_mem ((Set.finite_Iic n).inter_of_right D)]
-    refine finsum_congr fun j ↦ ?_
-    by_cases hj : j ∈ D <;> by_cases hjn : j ≤ n <;>
-      simp [hj, hjn, coeff_pow_degreeTreeSeries, degreeForests_eq_empty_of_lt D, not_le.1]
+    have e := degreeTreesSuccEquiv D n
+    have := Finite.of_equiv _ e
+    rw [coeff_succ_X_mul, coeff_degreeTreeSeries, Nat.card_congr e,
+      coeff_subst_degreeSeries hT fun j ↦ coeff_pow_degreeTreeSeries R D j n]
 
 /-- The generating function of plane trees with all numbers of children in `D` is the solution of
 `f = X φ(f)` for `φ = ∑_{j ∈ D} Xʲ`. -/
