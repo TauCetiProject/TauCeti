@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+public import TauCeti.RepresentationTheory.Iwahori.Parahoric.Eigenspace
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
@@ -27,8 +28,6 @@ acts through the `(⊥, ⊥)`-entry.
 
 ## Main results
 
-* `Representation.parahoricEigenspace` and `Representation.mem_parahoricEigenspace_iff`:
-  the parahoric eigenspace submodule and its membership characterization.
 * `Representation.apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`: `U_t`-invariance
   of `I₁`-fixed line-stabilizer parahoric eigenspaces for
   `t = GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)`.
@@ -40,15 +39,13 @@ acts through the `(⊥, ⊥)`-entry.
 
 ## References
 
-* Adapted from `New.Patching.parahoricEigenspace` and
-  `New.Patching.parahoricEigenspace_mem_invtSubmodule` in
+* Adapted from `New.Patching.parahoricEigenspace_mem_invtSubmodule` in
   `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of
   [grh-lean](https://github.com/lsernau/grh-lean) (commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   generalized from `GL_N` over a local field with `ℂ`-coefficients and uniformizer `v ϖ = exp (-1)`
   to an arbitrary valued field `K`, coefficient ring `A`, finite linearly ordered index type `m`
-  (with bottom element `⊥` for the line-stabilizer operator invariance), and `ϖ : Kˣ` with
-  `Valued.v (ϖ : K) ≤ 1`.
+  with bottom element `⊥`, and `ϖ : Kˣ` with `Valued.v (ϖ : K) ≤ 1`.
 -/
 
 public section
@@ -56,41 +53,6 @@ public section
 open Matrix
 
 namespace Representation
-
-section ParahoricEigenspace
-
-variable {A K Γ₀ V m α : Type*} [CommRing A] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
-  [Valued K Γ₀] [AddCommGroup V] [Module A V] [Fintype m] [LinearOrder m] [LinearOrder α]
-
-/-- The **parahoric eigenspace** of a representation `ρ` of `GL_m(K)` for block labelling `τ` and
-scalar function `c`: the submodule of pro-`p` Iwahori invariants on which every element `k` of
-the parahoric subgroup `parahoricSubgroup τ 𝔪` acts by `c k`. -/
-noncomputable def parahoricEigenspace (ρ : Representation A (GL m K) V)
-    (τ : m → α) (c : GL m K → A) :
-    Submodule A V :=
-  invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K))).subtype) ⊓
-    ⨅ k ∈ (TauCeti.parahoricSubgroup τ
-        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-        (GeneralLinearGroup.map (algebraMap _ K)),
-      Module.End.eigenspace (ρ k) (c k)
-
-/-- Membership in `Representation.parahoricEigenspace`. -/
-@[simp, grind =]
-theorem mem_parahoricEigenspace_iff {ρ : Representation A (GL m K) V} {τ : m → α}
-    {c : GL m K → A} {z : V} :
-    z ∈ ρ.parahoricEigenspace τ c ↔
-      z ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K))).subtype) ∧
-      ∀ k ∈ (TauCeti.parahoricSubgroup τ
-        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-        (GeneralLinearGroup.map (algebraMap _ K)), ρ k z = c k • z := by
-  simp only [parahoricEigenspace, Submodule.mem_inf, Submodule.mem_iInf,
-    Module.End.mem_eigenspace_iff]
-
-end ParahoricEigenspace
-
-section LineStabilizer
 
 variable {A K Γ₀ V m : Type*} [CommRing A] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [Valued K Γ₀] [AddCommGroup V] [Module A V] [Fintype m] [LinearOrder m] [OrderBot m]
@@ -241,7 +203,5 @@ theorem doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace
     ρ.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup hP hϖ χ hy.1 hy.2 hk⟩
   rw [← weightSpace_one] at hy ⊢
   exact ρ.doubleCosetOperator_apply_mem_weightSpace _ hy.1
-
-end LineStabilizer
 
 end Representation
