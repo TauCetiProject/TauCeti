@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Euclidean.SpherePoint
+public import TauCeti.Geometry.Euclidean.Sphere.Point
 public import TauCeti.RepresentationTheory.SU2.SO3
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
@@ -100,21 +100,6 @@ theorem sphericalHarmonic_eq_zero_of_two_mul_lt {l i : ℕ} (h : 2 * l < i)
   rw [sphericalHarmonic_of_le (by omega),
     iterate_derivative_eq_zero ((natDegree_jacobi_le _ _ _).trans_lt (by omega)), eval_zero,
     ofReal_zero, mul_zero]
-
-/-- On the unit sphere, `x₁ + i x₂ = sin θ e^{iϕ}` at polar angle `θ` and azimuth `ϕ`. -/
-private theorem spherePoint_zero_add_I_mul_one (θ ϕ : ℝ) :
-    (spherePoint θ ϕ 0 : ℂ) + I * spherePoint θ ϕ 1 = Real.sin θ * exp (I * ϕ) := by
-  rw [mul_comm I (ϕ : ℂ), exp_mul_I, ← ofReal_cos, ← ofReal_sin]
-  simp only [spherePoint_apply_zero, spherePoint_apply_one, ofReal_mul]
-  ring
-
-/-- On the unit sphere, `x₁ - i x₂ = sin θ e^{-iϕ}` at polar angle `θ` and azimuth `ϕ`. -/
-private theorem spherePoint_zero_sub_I_mul_one (θ ϕ : ℝ) :
-    (spherePoint θ ϕ 0 : ℂ) - I * spherePoint θ ϕ 1 = Real.sin θ * exp (-(I * ϕ)) := by
-  rw [← mul_neg, ← ofReal_neg, mul_comm I ((-ϕ : ℝ) : ℂ), exp_mul_I, ← ofReal_cos, ← ofReal_sin,
-    Real.cos_neg, Real.sin_neg]
-  simp only [spherePoint_apply_zero, spherePoint_apply_one, ofReal_mul, ofReal_neg]
-  ring
 
 /-- **Spherical harmonics in polar coordinates**: at the point of polar angle `θ` and azimuth `ϕ`,
 `Y_l^m = (-1)^m √((2l+1)/(4π)) e^{imϕ} d^l_{m0}(θ)` with `m = i - l`, for all real `θ`, `ϕ`

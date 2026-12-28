@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Data.Set.Card
 public import Mathlib.Geometry.Euclidean.Sphere.Basic
 public import TauCeti.Algebra.MvPolynomial.SignSets
-public import TauCeti.Geometry.Euclidean.SpherePolynomial
+public import TauCeti.Geometry.Euclidean.Sphere.Polynomial
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Normed.Module.Sphere

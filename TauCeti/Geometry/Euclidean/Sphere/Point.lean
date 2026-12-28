@@ -22,6 +22,8 @@ for all real `θ` and `ϕ`.
 ## Main results
 
 * `TauCeti.norm_spherePoint`: `spherePoint θ ϕ` has norm `1`.
+* `TauCeti.spherePoint_zero_add_I_mul_one`, `TauCeti.spherePoint_zero_sub_I_mul_one`: at
+  `spherePoint θ ϕ`, `x₁ ± i x₂ = sin θ e^{±iϕ}`.
 -/
 
 public section
@@ -52,5 +54,22 @@ theorem norm_spherePoint (θ ϕ : ℝ) : ‖spherePoint θ ϕ‖ = 1 := by
   simp only [spherePoint_apply_zero, spherePoint_apply_one, spherePoint_apply_two,
     Real.norm_eq_abs, sq_abs]
   linear_combination Real.sin θ ^ 2 * Real.sin_sq_add_cos_sq ϕ + Real.sin_sq_add_cos_sq θ
+
+open Complex
+
+/-- On the unit sphere, `x₁ + i x₂ = sin θ e^{iϕ}` at polar angle `θ` and azimuth `ϕ`. -/
+theorem spherePoint_zero_add_I_mul_one (θ ϕ : ℝ) :
+    (spherePoint θ ϕ 0 : ℂ) + I * spherePoint θ ϕ 1 = Real.sin θ * exp (I * ϕ) := by
+  rw [mul_comm I (ϕ : ℂ), exp_mul_I, ← ofReal_cos, ← ofReal_sin]
+  simp only [spherePoint_apply_zero, spherePoint_apply_one, ofReal_mul]
+  ring
+
+/-- On the unit sphere, `x₁ - i x₂ = sin θ e^{-iϕ}` at polar angle `θ` and azimuth `ϕ`. -/
+theorem spherePoint_zero_sub_I_mul_one (θ ϕ : ℝ) :
+    (spherePoint θ ϕ 0 : ℂ) - I * spherePoint θ ϕ 1 = Real.sin θ * exp (-(I * ϕ)) := by
+  rw [← mul_neg, ← ofReal_neg, mul_comm I ((-ϕ : ℝ) : ℂ), exp_mul_I, ← ofReal_cos, ← ofReal_sin,
+    Real.cos_neg, Real.sin_neg]
+  simp only [spherePoint_apply_zero, spherePoint_apply_one, ofReal_mul, ofReal_neg]
+  ring
 
 end TauCeti
