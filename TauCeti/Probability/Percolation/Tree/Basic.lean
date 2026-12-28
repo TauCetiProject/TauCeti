@@ -131,7 +131,7 @@ theorem mem_rootCluster_of_prefix (hyx : y <+: x) (hx : x ∈ T.rootCluster ω) 
 
 /-- A child belongs to the open cluster exactly when its parent does and the edge between them is
 an open edge of the tree. -/
-theorem append_singleton_mem_rootCluster_iff {j : ℕ} :
+@[simp high] theorem append_singleton_mem_rootCluster_iff {j : ℕ} :
     x ++ [j] ∈ T.rootCluster ω ↔
       x ∈ T.rootCluster ω ∧ T.IsVertex (x ++ [j]) ∧ x ++ [j] ∈ ω := by
   refine ⟨fun h ↦ ⟨mem_rootCluster_of_prefix (List.prefix_append x [j]) h, h.1,
@@ -155,7 +155,7 @@ theorem append_mem_rootCluster_iff {u v : List ℕ} :
 
 /-- The part of the open cluster below the child `[j]` of the root is the open cluster of the
 subtree at `[j]`, for the configuration read below `[j]`, when the edge to `[j]` is open. -/
-theorem cons_mem_rootCluster_iff {j : ℕ} :
+@[simp high] theorem cons_mem_rootCluster_iff {j : ℕ} :
     j :: x ∈ T.rootCluster ω ↔
       T.IsVertex [j] ∧ [j] ∈ ω ∧ x ∈ (T.child j).rootCluster {y | j :: y ∈ ω} := by
   have hj : [j] ∈ T.rootCluster ω ↔ T.IsVertex [j] ∧ [j] ∈ ω :=
