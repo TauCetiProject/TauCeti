@@ -36,9 +36,9 @@ flat connections on `P` through their holonomy.
   to `SU(2)`, and in `TauCeti.relationSetSO3 (-1) g` if it does not
   (`TauCeti.GaugeModuli.holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff`).
 * **Stabilizers.** The gauge stabilizer of a flat connection is the stabilizer of its holonomy tuple
-  under conjugation (`TauCeti.GaugeModuli.gaugeStabilizerEquivStabilizerHolonomyTuple`). So on `P`
-  every gauge stabilizer is finite and all its elements square to `1`. It need not be trivial: in
-  every genus `g + 1` there is a flat bundle with `w₂ ≠ 0` carrying a flat connection whose
+  under conjugation (`TauCeti.PrincipalBundle.gaugeStabilizerEquivStabilizerHolonomyTuple`). So on
+  `P` every gauge stabilizer is finite and all its elements square to `1`. It need not be trivial:
+  in every genus `g + 1` there is a flat bundle with `w₂ ≠ 0` carrying a flat connection whose
   stabilizer is a Klein four-group
   (`TauCeti.GaugeModuli.exists_not_liftsAlong_and_nonempty_gaugeStabilizer_mulEquiv`).
 * **Dimension.** Since the stabilizer of `A` is finite, `H⁰_A(ad P) = 0`: every flat connection on
@@ -61,8 +61,6 @@ isomorphic to `P`; that there are no such bundles is not proved here.
 
 ## Main definitions
 
-* `TauCeti.GaugeModuli.gaugeStabilizerEquivStabilizerHolonomyTuple`: the gauge stabilizer of a flat
-  `SO(3)`-connection as the stabilizer of its holonomy tuple.
 * `TauCeti.GaugeModuli.flatModuliToRelationModuliSO3`: the map from the moduli space of flat
   connections on `P` to the holonomy model of class `w₂ ≠ 0`.
 
@@ -141,28 +139,6 @@ theorem holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff :
   rw [← holonomyTuple_flatHolonomy_mem_relationSetSO3_one_iff e hy₀ A,
     holonomyTuple_mem_relationSetSO3_neg_one_iff, holonomyTuple_mem_relationSetSO3_one_iff]
 
-/-- The gauge stabilizer of a flat `SO(3)`-connection is the stabilizer of its holonomy tuple under
-simultaneous conjugation, by evaluation at `y₀`. -/
-def gaugeStabilizerEquivStabilizerHolonomyTuple :
-    gaugeStabilizer A.val ≃*
-      MulAction.stabilizer (ConjAct SO3) (holonomyTuple e (flatHolonomy hβ₃ y₀ hy₀ A)) :=
-  have hA := (mem_flatConnectionForms_iff hβ₃).1 A.property
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
-  (hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy hp hy₀).trans <|
-    (MulEquiv.subgroupCongr (by rw [flatHolonomy_eq_holonomy hβ₃ hy₀ A hp])).trans
-      (centralizerEquivStabilizerHolonomyTuple e (flatHolonomy hβ₃ y₀ hy₀ A))
-
-omit [T2Space B] [SigmaCompactSpace B] in
-/-- The holonomy stabilizer element attached to a gauge transformation `u` fixing `A` is `u(y₀)`. -/
-@[simp]
-theorem coe_gaugeStabilizerEquivStabilizerHolonomyTuple_apply (u : gaugeStabilizer A.val) :
-    (gaugeStabilizerEquivStabilizerHolonomyTuple e hy₀ A u : ConjAct SO3) =
-      ConjAct.toConjAct (((u : gaugeGroup SO3 P IB I₃) : ManifoldTotalSpace SO3 P → SO3) y₀) := by
-  have hA := (mem_flatConnectionForms_iff hβ₃).1 A.property
-  exact (coe_centralizerEquivStabilizerHolonomyTuple_apply e _ _).trans <|
-    congrArg ConjAct.toConjAct <| hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy_apply
-      (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2) hy₀ u
-
 variable (hP : ¬LiftsAlong IB I₂ I₃ P SU2.toSO3)
 include hP
 
@@ -175,7 +151,7 @@ theorem finite_gaugeStabilizer_of_not_liftsAlong :
     (holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff e hy₀ A).2 hP
   have := finite_stabilizer_toSO3Tuple hx
   rw [hxy] at this
-  exact .of_equiv _ (gaugeStabilizerEquivStabilizerHolonomyTuple e hy₀ A).symm.toEquiv
+  exact .of_equiv _ (gaugeStabilizerEquivStabilizerHolonomyTuple hβ₃ e hy₀ A).symm.toEquiv
 
 include e in
 /-- Every gauge transformation fixing a flat connection on a bundle with `w₂ ≠ 0` squares to `1`;
@@ -188,7 +164,7 @@ theorem sq_eq_one_of_mem_gaugeStabilizer_of_not_liftsAlong
     (holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff e hy₀ A).2 hP
   have := sq_eq_one_of_mem_stabilizer_toSO3Tuple hx
   rw [hxy] at this
-  exact (gaugeStabilizerEquivStabilizerHolonomyTuple e hy₀ A).injective
+  exact (gaugeStabilizerEquivStabilizerHolonomyTuple hβ₃ e hy₀ A).injective
     (by rw [map_pow, this, map_one])
 
 include e in
@@ -310,7 +286,7 @@ theorem exists_not_liftsAlong_and_nonempty_gaugeStabilizer_mulEquiv [SigmaCompac
       (fun _ ↦ rfl) hy₀ rfl⟩
   have hAy : holonomyTuple e (flatHolonomy hβ₃ y₀ hy₀ A) = y := by rw [hA, hρ]
   exact ⟨ρ, (holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff e hy₀ A).1 (hAy ▸ hy), A,
-    ⟨(gaugeStabilizerEquivStabilizerHolonomyTuple e hy₀ A).trans
+    ⟨(gaugeStabilizerEquivStabilizerHolonomyTuple hβ₃ e hy₀ A).trans
       ((MulEquiv.subgroupCongr (by rw [hAy])).trans f)⟩⟩
 
 section Compact

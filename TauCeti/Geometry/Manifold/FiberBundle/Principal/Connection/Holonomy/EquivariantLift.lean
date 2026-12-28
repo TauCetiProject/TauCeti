@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
-import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
@@ -29,8 +27,6 @@ the flat connection on the flat bundle of `ρ`, along the bundle map determined 
 
 * `TauCeti.PrincipalBundle.exists_flatHolonomy_eq`: a flat connection with prescribed horizontal
   lift and holonomy.
-* `MonoidHom.contMDiff_flatBundleLift`: the canonical lift of the universal cover to a flat bundle
-  is smooth.
 
 ## References
 
@@ -67,30 +63,6 @@ variable [T2Space B] [SigmaCompactSpace B] [FiniteDimensional ℝ EB] [FiniteDim
   [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
 open WithHorizontalLeafTopology in
-/-- The lift `e ↦ [e, 1]` of the universal cover to the flat bundle of `ρ` is the horizontal lift
-for the flat connection. -/
-private theorem flatBundleLift_eq_universalCoverLift
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) [ContinuousMul G]
-    (ρ : FundamentalGroup B b₀ →* G) :
-    ρ.flatBundleLift UniversalCover.isQuotientCoveringMap =
-      universalCoverLift (ρ.isQuotientCoveringMap_flatConnection
-        UniversalCover.isQuotientCoveringMap (IB := IB) (IG := IG) hβ) _
-        ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift b₀)) :=
-  eq_universalCoverLift _ _ _ (ρ.continuous_flatBundleLift _ IB IG) (ρ.proj_flatBundleLift _) rfl
-
-variable (IB IG) in
-/-- **The canonical lift to a flat bundle is smooth**: the map `e ↦ [e, 1]` from the universal cover
-of `B` to the total space of the flat bundle of a homomorphism `ρ : π₁(B, b₀) →* G` is smooth. -/
-theorem _root_.MonoidHom.contMDiff_flatBundleLift [ContinuousMul G]
-    (ρ : FundamentalGroup B b₀ →* G) :
-    ContMDiff IB (IB.prod IG) ∞ (ρ.flatBundleLift UniversalCover.isQuotientCoveringMap) := by
-  have : LieGroup IG (minSmoothness ℝ 3) G := .of_le (n := ∞) (by simp)
-  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
-  rw [flatBundleLift_eq_universalCoverLift (IB := IB) (IG := IG) hβ]
-  exact WithHorizontalLeafTopology.contMDiff_universalCoverLift
-    (ρ.isConnectionForm_flatConnection _) (ρ.gaugeCurvature_flatConnection _ hβ) _ _ _
-
-open WithHorizontalLeafTopology in
 /-- **Equivariant lifts of the universal cover are horizontal for flat connections.** Let `s` be a
 smooth lift of the covering projection of the universal cover to the total space of `P` with
 `s (γ • e) = s e · ρ(γ)⁻¹`, for a homomorphism `ρ : π₁(B, b₀) →* G`, and let `y₀` be its value at
@@ -112,7 +84,7 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
   have hA' : IsConnectionForm A' := ρ.isConnectionForm_flatConnection hcov
   have hF' : gaugeCurvature β A' = 0 := ρ.gaugeCurvature_flatConnection hcov hβ
   have hq := ρ.isQuotientCoveringMap_flatConnection hcov (IB := IB) (IG := IG) hβ
-  have hlift := flatBundleLift_eq_universalCoverLift (IB := IB) (IG := IG) hβ ρ
+  have hlift := ρ.flatBundleLift_eq_universalCoverLift hq
   have hth (e v) : mfderiv IB (IB.prod IG) (ρ.flatBundleLift hcov) e v ∈
       horizontalDistribution A' (ρ.flatBundleLift hcov e) := by
     rw [hlift]

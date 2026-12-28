@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Lift
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Tangent.Bracket
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
@@ -126,23 +125,15 @@ theorem exists_flatHolonomy_eq_comp (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
       refine mapCoeff_gaugeCurvature (𝔨 := EG) (𝔩 := EH) β β' D (fun a b ↦ ?_) A'
       exact (congrArg _ (hβ a b)).trans ((ContMDiffMonoidMorphism.groupLieAlgebraMap_lie
         (⟨φ, hφ⟩ : ContMDiffMonoidMorphism IG IH ∞ G H) a b).trans (hβ' _ _).symm)
-    refine SmoothBundleForm.ext fun x v ↦ hφ'.1 ?_
-    have hx := congrArg (fun α ↦ α.val x v) h
-    simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply] at hx
-    rw [SmoothBundleForm.val_zero_apply] at hx ⊢
-    exact hx.trans (map_zero D).symm
+    exact SmoothForm.mapCoeff_injective (L := D) hφ'.1 (h.trans (map_zero _).symm)
   refine ⟨⟨A', (mem_flatConnectionForms_iff hβ).2 ⟨hconn, hflat⟩⟩, hAA', fun {b} y hy ↦ ?_⟩
   refine MonoidHom.ext fun γ ↦ ?_
   obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
   rw [MonoidHom.comp_apply, flatHolonomy_ofCurve hβ' _ A (hc.mdifferentiable two_ne_zero),
     flatHolonomy_ofCurve hβ hy _ (hc.mdifferentiable two_ne_zero)]
   refine hconn.holonomy_apply_of_mfderiv_mem (h := id) hA (hF.mdifferentiable (by simp))
-    (fun g ↦ hFφ g y) hFp (fun x v hv ↦ ?_) hc (hy.trans h₀.symm) (h₁.trans h₀.symm)
-  rw [mem_horizontalDistribution] at hv ⊢
-  refine (SmoothForm.mpullback_apply_one F hF A.val x v).symm.trans ?_
-  rw [hAA', SmoothForm.coe_mapCoeff]
-  exact (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).trans
-    ((congrArg D hv).trans (map_zero D))
+    (fun g ↦ hFφ g y) hFp (hF.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff hAA') hc
+    (hy.trans h₀.symm) (h₁.trans h₀.symm)
 
 end Lift
 

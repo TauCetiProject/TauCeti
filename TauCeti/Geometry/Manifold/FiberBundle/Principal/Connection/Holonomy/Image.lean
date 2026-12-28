@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
+public import TauCeti.GroupTheory.SurfaceGroup.HolonomyTuple
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Classification
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 
@@ -49,7 +50,10 @@ for the weak Whitney topology on connection forms
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomyHomeomorph`,
 `TauCeti.PrincipalBundle.flatModuliHolonomyHomeomorph`). The stabilizers on the two sides are
 compared by
-`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`.
+`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`. When `X` is
+a closed orientable surface, presented through an isomorphism `e : S⁺(g, 0) ≃* π₁(X, x₀)`, the
+stabilizer of a flat connection is the stabilizer of its holonomy tuple under simultaneous
+conjugation (`TauCeti.PrincipalBundle.gaugeStabilizerEquivStabilizerHolonomyTuple`).
 
 ## Main definitions
 
@@ -60,6 +64,8 @@ compared by
 * `TauCeti.PrincipalBundle.framedFlatModuliHolonomyEquiv`,
   `TauCeti.PrincipalBundle.flatModuliHolonomyEquiv`: the holonomy maps as bijections of the
   moduli spaces of flat connections onto these loci.
+* `TauCeti.PrincipalBundle.gaugeStabilizerEquivStabilizerHolonomyTuple`: over a closed orientable
+  surface, the gauge stabilizer of a flat connection as the stabilizer of its holonomy tuple.
 
 ## Main results
 
@@ -291,6 +297,43 @@ theorem coe_flatModuliHolonomyEquiv_framedFlatModuliQuotientEquiv
         (framedFlatModuliHolonomyEquiv IB IG hβ y₀ hy₀ c : FundamentalGroup X x₀ →* G) := by
   rw [coe_flatModuliHolonomyEquiv_apply, coe_framedFlatModuliHolonomyEquiv_apply,
     flatModuliHolonomy_framedFlatModuliQuotientEquiv]
+
+/-! ### Stabilizers over a closed orientable surface -/
+
+section SurfaceGroup
+
+open SurfaceGroup
+
+variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X} {g : ℕ}
+  (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup X x₀) {y₀ : ManifoldTotalSpace G P}
+  (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) (A : flatConnectionForms G P IB IG hβ)
+
+/-- **The stabilizer of a flat connection over a surface is the stabilizer of its holonomy tuple.**
+For a presentation `e : S⁺(g, 0) ≃* π₁(X, x₀)` of the fundamental group by the closed orientable
+surface group, the gauge stabilizer of a flat connection is the stabilizer of its holonomy tuple
+under simultaneous conjugation, by evaluation at `y₀`. -/
+def gaugeStabilizerEquivStabilizerHolonomyTuple :
+    gaugeStabilizer A.val ≃*
+      MulAction.stabilizer (ConjAct G) (holonomyTuple e (flatHolonomy hβ y₀ hy₀ A)) :=
+  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
+  (hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy hp hy₀).trans <|
+    (MulEquiv.subgroupCongr (by rw [flatHolonomy_eq_holonomy hβ hy₀ A hp])).trans
+      (centralizerEquivStabilizerHolonomyTuple e (flatHolonomy hβ y₀ hy₀ A))
+
+omit [ContinuousMul G] [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X]
+  [T2Space X] [SigmaCompactSpace X] in
+/-- The holonomy stabilizer element attached to a gauge transformation `u` fixing `A` is `u(y₀)`. -/
+@[simp]
+theorem coe_gaugeStabilizerEquivStabilizerHolonomyTuple_apply (u : gaugeStabilizer A.val) :
+    (gaugeStabilizerEquivStabilizerHolonomyTuple hβ e hy₀ A u : ConjAct G) =
+      ConjAct.toConjAct (((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y₀) := by
+  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
+  exact (coe_centralizerEquivStabilizerHolonomyTuple_apply e _ _).trans <|
+    congrArg ConjAct.toConjAct <| hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy_apply
+      (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2) hy₀ u
+
+end SurfaceGroup
 
 end TauCeti.PrincipalBundle
 
