@@ -79,16 +79,13 @@ theorem toBialgebra_injective :
   cases s₁ with | @mk b₁ S₁ =>
   cases s₂ with | @mk b₂ S₂ =>
   obtain rfl : b₁ = b₂ := hb
-  -- `S₁` is a left and `S₂` a right convolution inverse of the identity.
+  -- `S₁` is a left convolution inverse of the identity, hence the antipode `S₂`.
   have h₁ : toConv S₁ * toConv LinearMap.id = (1 : WithConv (A →ₗ[R] A)) := by
     rw [LinearMap.convMul_def, LinearMap.convOne_def, ofConv_toConv, ofConv_toConv,
       ← LinearMap.rTensor_def]
     exact congrArg toConv p₁
-  have h₂ : toConv LinearMap.id * toConv S₂ = (1 : WithConv (A →ₗ[R] A)) := by
-    rw [LinearMap.convMul_def, LinearMap.convOne_def, ofConv_toConv, ofConv_toConv,
-      ← LinearMap.lTensor_def]
-    exact congrArg toConv q₂
-  obtain rfl : S₁ = S₂ := toConv_injective (left_inv_eq_right_inv h₁ h₂)
+  obtain rfl : S₁ = S₂ := @eq_antipode_of_convMul_id_eq_one R A _ _
+    (@HopfAlgebra.mk R A _ _ (@HopfAlgebraStruct.mk R A _ _ b₁ S₂) p₂ q₂) S₁ h₁
   rfl
 
 end HopfAlgebra

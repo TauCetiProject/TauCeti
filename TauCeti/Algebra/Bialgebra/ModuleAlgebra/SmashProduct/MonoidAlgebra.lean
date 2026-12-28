@@ -341,33 +341,26 @@ theorem eq_instBialgebra (b : Bialgebra R (SmashProduct (ofBialgMonoidHom φ)))
   obtain rfl : alg = instAlgebra _ := Algebra.algebra_ext _ _ fun r => by
     rw [← fA.toAlgHom.commutes r, BialgHom.coe_toAlgHom, hfA]
     exact @AlgHom.commutes _ _ _ _ _ _ _ (instAlgebra _) includeA r
-  have hA : (fA : H →ₗ[R] SmashProduct (ofBialgMonoidHom φ)) = includeA.toLinearMap :=
-    LinearMap.ext fun a => congrFun hfA a
-  have hH : (fH : R[M] →ₗ[R] SmashProduct (ofBialgMonoidHom φ)) = includeH.toLinearMap :=
-    LinearMap.ext fun x => congrFun hfH x
-  -- Both maps are multiplicative and agree on `h # 1` and `1 # m`, hence on `h # m`.
-  have hcomul : coalg.comul = (comulAlgHom φ).toLinearMap := lhom_ext_single fun a g => by
-    have hmul := congr($mul_compr₂_comul (includeA a) (includeH (single g 1)))
-    simp only [LinearMap.compr₂_apply, LinearMap.mul_apply', LinearMap.compl₁₂_apply] at hmul
-    have hcA : comul (R := R) (includeA (μ := ofBialgMonoidHom φ) a) =
-        Algebra.TensorProduct.map includeA includeA (comul a) := by
-      rw [Algebra.TensorProduct.map_apply_eq_map, ← hA, CoalgHomClass.map_comp_comul_apply, hfA]
-    have hcH : comul (R := R) (includeH (μ := ofBialgMonoidHom φ) (single g 1)) =
-        Algebra.TensorProduct.map includeH includeH (comul (single g (1 : R))) := by
-      rw [Algebra.TensorProduct.map_apply_eq_map, ← hH, CoalgHomClass.map_comp_comul_apply, hfH]
-    rw [← includeA_mul_includeH, hmul, hcA, hcH, AlgHom.toLinearMap_apply, map_mul,
-      comulAlgHom_includeA, comulAlgHom_includeH]
-  have hcounit : coalg.counit = (counitAlgHom φ).toLinearMap := lhom_ext_single fun a g => by
-    have hmul := congr($mul_compr₂_counit (includeA a) (includeH (single g 1)))
-    simp only [LinearMap.compr₂_apply, LinearMap.mul_apply', LinearMap.compl₁₂_apply] at hmul
-    have hεA : counit (R := R) (includeA (μ := ofBialgMonoidHom φ) a) = counit a := by
-      rw [← hfA, CoalgHomClass.counit_comp_apply]
-    have hεH : counit (R := R) (includeH (μ := ofBialgMonoidHom φ) (single g 1)) =
-        counit (single g (1 : R)) := by
-      rw [← hfH, CoalgHomClass.counit_comp_apply]
-    rw [← includeA_mul_includeH, hmul, hεA, hεH, AlgHom.toLinearMap_apply, map_mul,
-      counitAlgHom_includeA, counitAlgHom_includeH]
-  obtain rfl : coalg = (instBialgebra φ).toCoalgebra := Coalgebra.ext hcomul hcounit
+  -- `b` again, now with the algebra structure `instAlgebra _`, as the local bialgebra instance.
+  let b : Bialgebra R (SmashProduct (ofBialgMonoidHom φ)) :=
+    ⟨counit_one, mul_compr₂_counit, comul_one, mul_compr₂_comul⟩
+  have hA : AlgHom.ofClass fA = includeA := AlgHom.ext (congrFun hfA)
+  have hH : AlgHom.ofClass fH = includeH := AlgHom.ext (congrFun hfH)
+  -- The comultiplications and the counits are algebra maps that agree on both inclusions.
+  have hcomul : Bialgebra.comulAlgHom R (SmashProduct (ofBialgMonoidHom φ)) = comulAlgHom φ :=
+    algHom_ext (by
+      rw [← hA, ← BialgHomClass.map_comp_comulAlgHom, hA]
+      exact AlgHom.ext fun a => (comulAlgHom_includeA φ a).symm) (by
+      rw [← hH, ← BialgHomClass.map_comp_comulAlgHom, hH]
+      exact AlgHom.ext fun x => (comulAlgHom_includeH φ x).symm)
+  have hcounit : Bialgebra.counitAlgHom R (SmashProduct (ofBialgMonoidHom φ)) = counitAlgHom φ :=
+    algHom_ext (by
+      rw [← hA, BialgHomClass.counitAlgHom_comp, hA]
+      exact AlgHom.ext fun a => (counitAlgHom_includeA φ a).symm) (by
+      rw [← hH, BialgHomClass.counitAlgHom_comp, hH]
+      exact AlgHom.ext fun x => (counitAlgHom_includeH φ x).symm)
+  obtain rfl : coalg = (instBialgebra φ).toCoalgebra :=
+    Coalgebra.ext congr(($hcomul).toLinearMap) congr(($hcounit).toLinearMap)
   rfl
 
 end SmashProduct
