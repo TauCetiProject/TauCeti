@@ -18,16 +18,18 @@ import TauCeti.Probability.StochasticIntegral.Extension.BoundedInProbability
 # A path in `ℓ²` with a control process for the real integrands but not for the dual ones
 
 Let `x = TauCeti.harmonicPath` be the path `x t = ∑_{n : 1 / (n + 1) ≤ t} (n + 1)⁻¹ e_n` in `ℓ²`,
-seen as a deterministic process. This file shows that `x` has a control process for the real
-integrands and none for the integrands with values in the dual of `ℓ²`, and that for the latter the
-elementary integral has no extension.
+seen as a deterministic process on a space with a measure `P`. This file shows that `x` has a
+control process for the real integrands, that it has none for the integrands with values in the dual
+of `ℓ²` if `P` is finite and nonzero, and that for the latter integrands the elementary integral has
+no extension if `P` is nonzero.
 
 * For the real integrands, `x` has a control process, because its increments over disjoint intervals
   are orthogonal and `∑ n, (n + 1)⁻²` converges.
 * For the integrands with values in the dual of `ℓ²`, paired with `x` by evaluation, the elementary
-  integrals of the simple processes bounded by `1` are not bounded in probability, because
-  `∑ n, (n + 1)⁻¹` diverges. So `x` has no control process, and its elementary integral has no
-  extension which satisfies the dominated convergence theorem.
+  integrals of the simple processes bounded by `1` are not bounded in probability if `P` is finite
+  and nonzero, because `∑ n, (n + 1)⁻¹` diverges. So `x` has no control process for such a `P`. For
+  the same reason its elementary integral has no extension which satisfies the dominated convergence
+  theorem; this only needs `P` to be nonzero.
 
 Hence, for a process with values in an infinite-dimensional Hilbert space, a control process for the
 real integrands does not provide one for the dual integrands.
@@ -36,11 +38,12 @@ real integrands does not provide one for the dual integrands.
 
 * `MeasureTheory.Filtration.isControlProcess_lsmul_harmonicPath`: a control process for the real
   integrands.
-* `TauCeti.not_isBoundedInProbabilityAlong_integralEval_harmonicPath`: for the dual integrands, the
-  path is not a good integrator.
-* `TauCeti.not_isControlProcess_id_harmonicPath`: it has no control process.
-* `TauCeti.not_isElementaryIntegralExtension_id_harmonicPath`: its elementary integral has no
-  extension.
+* `TauCeti.not_isBoundedInProbabilityAlong_integralEval_harmonicPath`: for the dual integrands
+  and a finite nonzero measure, the path is not a good integrator.
+* `TauCeti.not_isControlProcess_id_harmonicPath`: for the dual integrands and a finite nonzero
+  measure, the path has no control process.
+* `TauCeti.not_isElementaryIntegralExtension_id_harmonicPath`: for the dual integrands and a nonzero
+  measure, the elementary integral against the path has no extension.
 
 ## References
 
@@ -76,9 +79,9 @@ theorem _root_.MeasureTheory.Filtration.isControlProcess_lsmul_harmonicPath
     (fun _ t ↦ tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩)
     fun _ _ _ ↦ norm_harmonicPath_sub_sq
 
-/-- **The path is not a good integrator for the dual integrands**: the elementary integrals at time
-`1` of the simple processes with values in the dual of `ℓ²`, bounded by `1` and paired by
-evaluation, are not bounded in probability. -/
+/-- **The path is not a good integrator for the dual integrands**: for a finite nonzero measure `P`,
+the elementary integrals at time `1` of the simple processes with values in the dual of `ℓ²`,
+bounded by `1` and paired by evaluation, are not bounded in probability. -/
 theorem not_isBoundedInProbabilityAlong_integralEval_harmonicPath [IsFiniteMeasure P] [NeZero P] :
     ¬ IsBoundedInProbabilityAlong
       (fun _ : {V : SimpleProcess (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] ℝ) 𝓕 // ∀ s ω, ‖V s ω‖ ≤ 1} ↦ P)
@@ -94,16 +97,18 @@ theorem not_isBoundedInProbabilityAlong_integralEval_harmonicPath [IsFiniteMeasu
   rw [h_univ] at this
   exact (half_lt_self measureReal_univ_pos).not_ge this
 
-/-- **The path has no control process for the dual integrands**, paired by evaluation, although it
-has one for the real integrands. -/
+/-- **The path has no control process for the dual integrands**: for a finite nonzero measure `P`,
+the path has no control process for the integrands with values in the dual of `ℓ²`, paired by
+evaluation, although it has one for the real integrands. -/
 theorem not_isControlProcess_id_harmonicPath [IsFiniteMeasure P] [NeZero P] (A : ℝ≥0 → Ω → ℝ) :
     ¬ (ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] ℝ)).IsControlProcess
       (fun t _ ↦ harmonicPath t) A 𝓕 P := fun hA ↦
   not_isBoundedInProbabilityAlong_integralEval_harmonicPath
     (hA.isBoundedInProbabilityAlong_integral (fun _ ↦ aestronglyMeasurable_const) 1 1)
 
-/-- **The elementary integral of the dual integrands against the path has no extension** which
-satisfies the dominated convergence theorem, on any domain. -/
+/-- **The elementary integral of the dual integrands against the path has no extension**: for a
+nonzero measure `P`, which need not be finite, no extension on any domain satisfies the dominated
+convergence theorem. -/
 theorem not_isElementaryIntegralExtension_id_harmonicPath [NeZero P]
     (I : (ℝ≥0 → Ω → (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] ℝ)) → ℝ≥0 → Ω → ℝ)
     (S : Set (ℝ≥0 → Ω → (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] ℝ))) :

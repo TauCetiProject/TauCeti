@@ -83,11 +83,9 @@ theorem measure_cumulativeStieltjes : (μ.cumulativeStieltjes hμ).measure = μ 
   refine (μ.cumulativeStieltjes hμ).measure.ext_of_Ioc' μ
     (fun _ _ _ ↦ by simp) ?_
   intro a b hab
-  have hdiff : μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
-    rw [← Iic_sdiff_Iic,
-      measureReal_sdiff (Iic_subset_Iic.mpr hab.le) measurableSet_Iic (hμ b)]
   rw [StieltjesFunction.measure_Ioc, cumulativeStieltjes_apply, cumulativeStieltjes_apply,
-    ← hdiff, ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
+    ← measureReal_Ioc_eq_sub hab.le (hμ b),
+    ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
 
 end MeasureTheory.Measure
 

@@ -134,8 +134,7 @@ of the measure. -/
 theorem norm_harmonicPath_sub_sq {a b : ℝ≥0} (hab : a ≤ b) :
     ‖harmonicPath b - harmonicPath a‖ ^ 2 =
       harmonicPathMeasure.real (Iic b) - harmonicPathMeasure.real (Iic a) := by
-  rw [norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq hab, ← Iic_union_Ioc_eq_Iic hab,
-    measureReal_union (Iic_disjoint_Ioc le_rfl) measurableSet_Ioc, add_sub_cancel_left]
+  rw [norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq hab, measureReal_Ioc_eq_sub hab]
 
 /-- The path is càdlàg. -/
 theorem isCadlag_harmonicPath : IsCadlag harmonicPath :=
