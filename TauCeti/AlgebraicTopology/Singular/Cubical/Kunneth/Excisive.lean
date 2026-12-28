@@ -50,7 +50,7 @@ Composing the cubical Künneth map of a product of pairs with the comparison iso
 
 which is natural in both pairs. For an excisive couple it is an isomorphism over a commutative
 semisimple ring such as a field, and over any commutative ring when the relative homology of
-`(X, A)` is projective. For instance, for points `x` and `y` of T₁ spaces `X` and `Y`, the subsets
+`(X, A)` is flat. For instance, for points `x` and `y` of T₁ spaces `X` and `Y`, the subsets
 `X ∖ {x}` and `Y ∖ {y}` are open and `(X ∖ {x}) × Y ∪ X × (Y ∖ {y})` is the complement of
 `(x, y)`, so the local homology of `X × Y` at `(x, y)` is computed from the local homology of the
 factors.
