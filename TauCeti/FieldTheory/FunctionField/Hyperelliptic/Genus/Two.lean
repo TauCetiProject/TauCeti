@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Different
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.WeierstrassGaps
+import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.XPowSubOne
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 -- Proof-only: the count and the total weight of the Weierstrass points.
 import TauCeti.FieldTheory.FunctionField.Differential.Weierstrass.Count
@@ -146,10 +147,9 @@ theorem isFunctionField : IsFunctionField k (FunctionField k) :=
 
 /-- **The genus of `y² = x⁵ - 1` is two** in characteristic other than two and five. -/
 theorem genus_eq_two (h2 : (2 : k) ≠ 0) (h5 : (5 : k) ≠ 0) :
-    genus k (FunctionField k) = 2 := by
-  have h := genus_eq_of_sq_eq h2 (squarefree k h5)
-    (odd_natDegree k).pos (adjoin_genY_eq_top k) (genY_sq k)
-  simpa only [natDegree_X_pow_sub_C, Nat.reduceSub, Nat.reduceDiv] using h
+    genus k (FunctionField k) = 2 :=
+  genus_eq_of_sq_eq_X_pow_sub_one (m := 5) h2 (by exact_mod_cast h5) (adjoin_genY_eq_top k)
+    (by rw [← C_1]; exact genY_sq k)
 
 /-- The `y`-coordinate is nonzero. -/
 @[simp]

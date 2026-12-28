@@ -55,6 +55,8 @@ constant term one and so is nonzero over a nontrivial ring
 multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
 degree, zero included, with the strict bound stated on `degree`.
+`Polynomial.natDegree_X_pow_sub_one` records that `X ^ n - 1` has degree `n`, in the form `simp`
+sees after rewriting `C 1` to `1`.
 `Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
 the same degree `n` has degree `n` when the leading coefficients do not cancel.
 -/
@@ -224,6 +226,13 @@ private theorem degree_C_mul_X_pow_add_C_lt {n k : ℕ} (hkn : k < n) (a b : R) 
     (degree_add_le_of_degree_le (degree_C_mul_X_pow_le k a)
       (degree_C_le.trans (by exact_mod_cast Nat.zero_le k)))
     (by exact_mod_cast hkn)
+
+/-- `X ^ n - 1` has degree `n` over a nontrivial ring. Mathlib's `Polynomial.natDegree_X_pow_sub_C`
+is stated for `X ^ n - C a`, which `simp` no longer sees once it has rewritten `C 1` to `1`. -/
+@[simp]
+theorem _root_.Polynomial.natDegree_X_pow_sub_one {S : Type*} [Ring S] [Nontrivial S] (n : ℕ) :
+    (X ^ n - 1 : S[X]).natDegree = n := by
+  rw [← C_1, natDegree_X_pow_sub_C]
 
 /-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` over a nontrivial semiring has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_pow_add_C [Nontrivial R] {n k : ℕ}

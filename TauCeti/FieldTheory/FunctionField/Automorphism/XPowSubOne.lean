@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Algebra.Dihedral
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.XPowSubOne
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.FieldTheory.RatFunc.Mobius
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
@@ -21,7 +22,8 @@ the reflections `x ↦ ζ / x` lift exactly when `-1` has a square root in `k`: 
 root of unity `ζ ∈ k`,
 
 * `x ↦ ζ x`, `y ↦ ε y` is a `k`-automorphism of `F` whenever `ε² = 1`
-  (`TauCeti.rotationAlgEquivOfSqEqXPowSubOne`), and
+  (`TauCeti.rotationAlgEquivOfSqEqXPowSubOne`; this holds more generally for `y² = xᵐ - 1` and
+  any `m`-th root of unity `ζ` when `m ≠ 0` in `k`), and
 * `x ↦ ζ / x`, `y ↦ η y / xⁿ` is a `k`-automorphism of `F` whenever `η² = -1`
   (`TauCeti.reflectionAlgEquivOfSqEqXPowSubOne`).
 
@@ -49,7 +51,8 @@ below the Hurwitz bound `84 (g - 1) = 84`.
 ## Main definitions
 
 * `TauCeti.rotationAlgEquivOfSqEqXPowSubOne` and `TauCeti.reflectionAlgEquivOfSqEqXPowSubOne`:
-  the automorphisms of `y² = x²ⁿ - 1` listed above.
+  the automorphisms listed above, the rotations of `y² = xᵐ - 1` for any `m` and the reflections
+  of `y² = x²ⁿ - 1`.
 
 ## Main results
 
@@ -82,95 +85,87 @@ namespace TauCeti
 /-! ### The field `y² = x²ⁿ - 1` -/
 
 variable {k F : Type*} [Field k] [Field F] [Algebra (RatFunc k) F] [Algebra k F]
-  [IsScalarTower k (RatFunc k) F] {n : ℕ} {y : F}
+  [IsScalarTower k (RatFunc k) F] {m n : ℕ} {y : F}
 
 section Model
 
-variable (hn : (2 * n : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
-  (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1)))
+variable (hm : (m : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
+  (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ m - 1)))
 
-include hn in
-/-- `x²ⁿ - 1` is squarefree when `2n ≠ 0` in `k`. -/
-private theorem squarefree_X_pow_sub_one : Squarefree (X ^ (2 * n) - 1 : k[X]) :=
-  (X_pow_sub_one_separable_iff.mpr (by exact_mod_cast hn)).squarefree
-
-private theorem natDegree_X_pow_sub_one : (X ^ (2 * n) - 1 : k[X]).natDegree = 2 * n := by
-  rw [← C_1, natDegree_X_pow_sub_C]
-
-include hn in
-private theorem natDegree_X_pow_sub_one_pos : 0 < (X ^ (2 * n) - 1 : k[X]).natDegree := by
-  rw [natDegree_X_pow_sub_one]
-  have : n ≠ 0 := by rintro rfl; simp at hn
-  omega
+include hm in
+private theorem natDegree_X_pow_sub_one_pos : 0 < (X ^ m - 1 : k[X]).natDegree := by
+  rw [natDegree_X_pow_sub_one, Nat.pos_iff_ne_zero]
+  rintro rfl
+  simp at hm
 
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
-include hn hgen hy in
+include hm hgen hy in
 private theorem finrank_eq_two : Module.finrank (RatFunc k) F = 2 :=
-  finrank_ratFunc_eq_two_of_sq_eq (squarefree_X_pow_sub_one hn) (natDegree_X_pow_sub_one_pos hn)
-    hgen hy
+  finrank_ratFunc_eq_two_of_sq_eq (X_pow_sub_one_separable_iff.mpr hm).squarefree
+    (natDegree_X_pow_sub_one_pos hm) hgen hy
 
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 include hy in
 /-- The defining equation in the coordinates `x` and `y`. -/
 private theorem sq_eq_X_pow_sub_one :
-    y ^ 2 = algebraMap (RatFunc k) F RatFunc.X ^ (2 * n) - 1 := by
+    y ^ 2 = algebraMap (RatFunc k) F RatFunc.X ^ m - 1 := by
   simp [hy, RatFunc.algebraMap_X]
 
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
-include hn hy in
+include hm hy in
 private theorem gen_ne_zero : y ≠ 0 := by
   apply ne_zero_pow two_ne_zero
   rw [hy]
   exact (_root_.map_ne_zero _).mpr
-    (RatFunc.algebraMap_ne_zero (squarefree_X_pow_sub_one hn).ne_zero)
+    (RatFunc.algebraMap_ne_zero (X_pow_sub_one_separable_iff.mpr hm).squarefree.ne_zero)
 
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 private theorem X_ne_zero : algebraMap (RatFunc k) F RatFunc.X ≠ 0 :=
   (_root_.map_ne_zero _).mpr RatFunc.X_ne_zero
 
-/-- The rotation `x ↦ ζ x` of `k(x)` fixes `x²ⁿ - 1`. -/
-private theorem rescale_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) :
-    RatFunc.rescale (ζ : kˣ) (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1)) =
-      algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1) := by
+/-- The rotation `x ↦ ζ x` of `k(x)` fixes `xᵐ - 1`. -/
+private theorem rescale_X_pow_sub_one (ζ : rootsOfUnity m k) :
+    RatFunc.rescale (ζ : kˣ) (algebraMap k[X] (RatFunc k) (X ^ m - 1)) =
+      algebraMap k[X] (RatFunc k) (X ^ m - 1) := by
   simp [RatFunc.algebraMap_X, mul_pow, ← RatFunc.algebraMap_eq_C,
     ← map_pow (algebraMap k (RatFunc k)), (mem_rootsOfUnity' _ _).mp ζ.property]
 
-/-- The inversion `x ↦ ζ / x` of `k(x)` sends `x²ⁿ - 1` to `x⁻²ⁿ - 1`. -/
-private theorem ratFuncInversionAut_X_pow_sub_one (ζ : rootsOfUnity (2 * n) k) :
-    (ζ : kˣ).ratFuncInversionAut (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1)) =
-      (RatFunc.X ^ (2 * n))⁻¹ - 1 := by
+/-- The inversion `x ↦ ζ / x` of `k(x)` sends `xᵐ - 1` to `x⁻ᵐ - 1`. -/
+private theorem ratFuncInversionAut_X_pow_sub_one (ζ : rootsOfUnity m k) :
+    (ζ : kˣ).ratFuncInversionAut (algebraMap k[X] (RatFunc k) (X ^ m - 1)) =
+      (RatFunc.X ^ m)⁻¹ - 1 := by
   simp [RatFunc.algebraMap_X, div_pow, ← RatFunc.algebraMap_eq_C,
     ← map_pow (algebraMap k (RatFunc k)), (mem_rootsOfUnity' _ _).mp ζ.property]
 
-/-- **The rotations of `y² = x²ⁿ - 1`.** For a `2n`-th root of unity `ζ` and `ε` with `ε² = 1`,
+/-- **The rotations of `y² = xᵐ - 1`.** For an `m`-th root of unity `ζ` and `ε` with `ε² = 1`,
 the `k`-automorphism of `F` with `x ↦ ζ x` and `y ↦ ε y`. -/
-noncomputable def rotationAlgEquivOfSqEqXPowSubOne (ζ : rootsOfUnity (2 * n) k) {ε : k}
+noncomputable def rotationAlgEquivOfSqEqXPowSubOne (ζ : rootsOfUnity m k) {ε : k}
     (hε : ε ^ 2 = 1) : F ≃ₐ[k] F :=
-  kummerExtend hy hgen (finrank_eq_two hn hgen hy) (RatFunc.rescale (ζ : kˣ))
+  kummerExtend hy hgen (finrank_eq_two hm hgen hy) (RatFunc.rescale (ζ : kˣ))
     (algebraMap k F ε * y) (by
       simp only [rescale_X_pow_sub_one, mul_pow, ← map_pow (algebraMap k F), hε, map_one,
         one_mul, hy])
 
 /-- The rotation multiplies `x` by `ζ`. -/
 @[simp]
-theorem rotationAlgEquivOfSqEqXPowSubOne_apply_X (ζ : rootsOfUnity (2 * n) k) {ε : k}
+theorem rotationAlgEquivOfSqEqXPowSubOne_apply_X (ζ : rootsOfUnity m k) {ε : k}
     (hε : ε ^ 2 = 1) :
-    rotationAlgEquivOfSqEqXPowSubOne hn hgen hy ζ hε (algebraMap (RatFunc k) F RatFunc.X) =
+    rotationAlgEquivOfSqEqXPowSubOne hm hgen hy ζ hε (algebraMap (RatFunc k) F RatFunc.X) =
       algebraMap k F (ζ : kˣ) * algebraMap (RatFunc k) F RatFunc.X := by
   simp [rotationAlgEquivOfSqEqXPowSubOne, IsScalarTower.algebraMap_apply k (RatFunc k) F]
 
 /-- The rotation multiplies `y` by `ε`. -/
 @[simp]
-theorem rotationAlgEquivOfSqEqXPowSubOne_apply_gen (ζ : rootsOfUnity (2 * n) k) {ε : k}
+theorem rotationAlgEquivOfSqEqXPowSubOne_apply_gen (ζ : rootsOfUnity m k) {ε : k}
     (hε : ε ^ 2 = 1) :
-    rotationAlgEquivOfSqEqXPowSubOne hn hgen hy ζ hε y = algebraMap k F ε * y := by
+    rotationAlgEquivOfSqEqXPowSubOne hm hgen hy ζ hε y = algebraMap k F ε * y := by
   simp [rotationAlgEquivOfSqEqXPowSubOne]
 
 /-- A `k`-automorphism of `F` is the rotation by `ζ` and `ε` exactly when it sends `x` to `ζ x` and
 `y` to `ε y`. -/
-theorem eq_rotationAlgEquivOfSqEqXPowSubOne_iff (σ : F ≃ₐ[k] F) (ζ : rootsOfUnity (2 * n) k)
+theorem eq_rotationAlgEquivOfSqEqXPowSubOne_iff (σ : F ≃ₐ[k] F) (ζ : rootsOfUnity m k)
     {ε : k} (hε : ε ^ 2 = 1) :
-    σ = rotationAlgEquivOfSqEqXPowSubOne hn hgen hy ζ hε ↔
+    σ = rotationAlgEquivOfSqEqXPowSubOne hm hgen hy ζ hε ↔
       σ (algebraMap (RatFunc k) F RatFunc.X) =
           algebraMap k F (ζ : kˣ) * algebraMap (RatFunc k) F RatFunc.X ∧
         σ y = algebraMap k F ε * y := by
@@ -179,6 +174,21 @@ theorem eq_rotationAlgEquivOfSqEqXPowSubOne_iff (σ : F ≃ₐ[k] F) (ζ : roots
     simp
   · rw [hx, rotationAlgEquivOfSqEqXPowSubOne_apply_X]
   · rw [Set.mem_singleton_iff.mp hz, hgy, rotationAlgEquivOfSqEqXPowSubOne_apply_gen]
+
+/-- The rotations act on `x` by `x ↦ ζ x`, so they lie in `TauCeti.algEquivSubgroupDihedralOn`. -/
+theorem rotationAlgEquivOfSqEqXPowSubOne_mem_algEquivSubgroupDihedralOn
+    (ζ : rootsOfUnity m k) {ε : k} (hε : ε ^ 2 = 1) :
+    rotationAlgEquivOfSqEqXPowSubOne hm hgen hy ζ hε ∈
+      algEquivSubgroupDihedralOn k (algebraMap (RatFunc k) F RatFunc.X) m :=
+  mem_algEquivSubgroupDihedralOn_iff.mpr
+    ⟨ζ, ζ.property, Or.inl (rotationAlgEquivOfSqEqXPowSubOne_apply_X hm hgen hy ζ hε)⟩
+
+end Model
+
+section Reflection
+
+variable (hn : ((2 * n : ℕ) : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
+  (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1)))
 
 omit [IsScalarTower k (RatFunc k) F] in
 include hy in
@@ -231,14 +241,6 @@ theorem eq_reflectionAlgEquivOfSqEqXPowSubOne_iff (σ : F ≃ₐ[k] F) (ζ : roo
     simp
   · rw [hx, reflectionAlgEquivOfSqEqXPowSubOne_apply_X]
   · rw [Set.mem_singleton_iff.mp hz, hgy, reflectionAlgEquivOfSqEqXPowSubOne_apply_gen]
-
-/-- The rotations act on `x` by `x ↦ ζ x`, so they lie in `TauCeti.algEquivSubgroupDihedralOn`. -/
-theorem rotationAlgEquivOfSqEqXPowSubOne_mem_algEquivSubgroupDihedralOn
-    (ζ : rootsOfUnity (2 * n) k) {ε : k} (hε : ε ^ 2 = 1) :
-    rotationAlgEquivOfSqEqXPowSubOne hn hgen hy ζ hε ∈
-      algEquivSubgroupDihedralOn k (algebraMap (RatFunc k) F RatFunc.X) (2 * n) :=
-  mem_algEquivSubgroupDihedralOn_iff.mpr
-    ⟨ζ, ζ.property, Or.inl (rotationAlgEquivOfSqEqXPowSubOne_apply_X hn hgen hy ζ hε)⟩
 
 /-- The reflections act on `x` by `x ↦ ζ / x`, so they lie in
 `TauCeti.algEquivSubgroupDihedralOn`. -/
@@ -331,8 +333,8 @@ private theorem exists_param_eq_of_apply_X_mul_eq (σ : F ≃ₐ[k] F) {ζ : kˣ
   have hX : x ≠ 0 := X_ne_zero
   have hy0 := gen_ne_zero hn hy
   have hy' : y ^ 2 = x ^ (2 * n) - 1 := sq_eq_X_pow_sub_one hy
-  have h2 : (2 : k) ≠ 0 := left_ne_zero_of_mul hn
-  have hex := isIntegrallyClosedIn_of_sq_eq h2 (squarefree_X_pow_sub_one hn)
+  have h2 : (2 : k) ≠ 0 := left_ne_zero_of_mul (b := (n : k)) (by exact_mod_cast hn)
+  have hex := isIntegrallyClosedIn_of_sq_eq h2 (X_pow_sub_one_separable_iff.mpr hn).squarefree
     (natDegree_X_pow_sub_one_pos hn) hgen hy
   have hζ' : ((ζ : kˣ) : k) ^ (2 * n) = 1 := (mem_rootsOfUnity' _ _).mp hζ
   have hσx' : σ x = algebraMap k F ((ζ : kˣ) : k) / x := eq_div_of_mul_eq hX hσx
@@ -403,7 +405,7 @@ theorem natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one :
   · obtain ⟨p, hp⟩ := exists_param_eq_of_mem_algEquivSubgroupDihedralOn hn hgen hy σ σ.property
     exact ⟨p, Subtype.ext hp⟩
 
-end Model
+end Reflection
 
 end TauCeti
 
@@ -424,7 +426,7 @@ theorem natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one [NeZero n]
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1))) :
     Nat.card (algEquivSubgroupDihedralOn k (algebraMap (RatFunc k) F RatFunc.X) (2 * n)) =
       8 * n := by
-  have hn : (2 * n : k) ≠ 0 := by exact_mod_cast hζ.neZero'.out
+  have hn : ((2 * n : ℕ) : k) ≠ 0 := hζ.neZero'.out
   rw [TauCeti.natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one hn hgen hy,
     hζ.card_rootsOfUnity, hi.card_rootsOfUnity]
   ring
