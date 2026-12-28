@@ -90,6 +90,10 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   between functions of one variable passes to the right derivatives at `0`.
 * `TauCeti.le_fderiv_of_le_sub`: a lower bound `g t ≤ f x - f (x - t • e)` for small `t > 0`
   bounds the directional derivative `fderiv ℝ f x e` below by the right derivative of `g` at `0`.
+* `TauCeti.fderiv_pos_of_exists_pos_mul_le_sub`: linear decrease along the inward ray implies
+  positivity of the outward derivative at a differentiable endpoint.
+* `TauCeti.pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub`: the same decrease forces a positive
+  limit if the outward derivatives along the ray converge.
 
 ## References
 
@@ -515,18 +519,18 @@ theorem _root_.IsLocalExtr.fderiv_fderiv_apply_self_eq_zero_iff (hextr : IsLocal
 
 /-- **Difference quotients bound a one-sided derivative.** Let `φ` have right derivative `-d` at
 `0`, and let `g` vanish at `0` and have right derivative `κ` there. If `g t ≤ φ 0 - φ t` for
-`0 < t ≤ δ`, then `κ ≤ d`. -/
-theorem le_of_hasDerivWithinAt_of_le_sub {φ g : ℝ → ℝ} {κ d δ : ℝ} (hδ : 0 < δ)
+all sufficiently small `t > 0`, then `κ ≤ d`. -/
+theorem le_of_hasDerivWithinAt_of_le_sub {φ g : ℝ → ℝ} {κ d : ℝ}
     (hφ : HasDerivWithinAt φ (-d) (Set.Ici 0) 0) (hg : HasDerivWithinAt g κ (Set.Ici 0) 0)
-    (hg0 : g 0 = 0) (hle : ∀ t ∈ Set.Ioc 0 δ, g t ≤ φ 0 - φ t) :
+    (hg0 : g 0 = 0) (hle : ∀ᶠ t in 𝓝[>] (0 : ℝ), g t ≤ φ 0 - φ t) :
     κ ≤ d := by
   -- The difference `φ 0 - φ t - g t` has a minimum from the right at `t = 0`.
   have hmin : IsLocalMinOn (fun t ↦ φ 0 - φ t - g t) (Set.Ici 0) 0 := by
-    filter_upwards [Icc_mem_nhdsGE hδ] with t ht
-    rcases ht.1.eq_or_lt with rfl | ht0
+    rw [IsLocalMinOn, IsMinFilter, eventually_nhdsWithin_iff]
+    filter_upwards [eventually_nhdsWithin_iff.mp hle] with t ht ht0
+    rcases (Set.mem_Ici.mp ht0).eq_or_lt with rfl | hpos
     · exact le_rfl
-    · simp only [sub_self, hg0]
-      linarith [hle t ⟨ht0, ht.2⟩]
+    · simpa [hg0] using sub_nonneg.mpr (ht hpos)
   have h := hmin.hasDerivWithinAt_Ici_nonneg ((hφ.const_sub (φ 0)).sub hg)
   linarith
 
@@ -542,7 +546,8 @@ theorem le_fderiv_of_le_sub {g : ℝ → ℝ} {e : E} {κ δ : ℝ} (hδ : 0 < �
   have hray : HasDerivAt (fun t : ℝ ↦ f (x - t • e)) (-fderiv ℝ f x e) 0 := by
     have h := hf.hasFDerivAt.comp_hasDerivAt_of_eq (x := 0) hline (by simp)
     rwa [map_neg] at h
-  exact le_of_hasDerivWithinAt_of_le_sub hδ hray.hasDerivWithinAt hg hg0 (by simpa using hle)
+  exact le_of_hasDerivWithinAt_of_le_sub hray.hasDerivWithinAt hg hg0 (by
+    filter_upwards [Ioc_mem_nhdsGT hδ] with t ht using by simpa using hle t ht)
 
 open Filter Metric Set
 
@@ -573,8 +578,8 @@ theorem pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub {u : E → ℝ} {x₀ e :
   have hf0 := hasDerivWithinAt_sub_smul_of_tendsto_fderiv hs hcont hu hd
   have hg : HasDerivWithinAt (fun t : ℝ ↦ κ * t) κ (Ici 0) 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).const_mul κ).hasDerivWithinAt
-  exact hκ.trans_le (le_of_hasDerivWithinAt_of_le_sub (half_pos hδ) hf0 hg (mul_zero κ)
-    fun t ht ↦ by simpa using hray t ⟨ht.1, ht.2.trans_lt (half_lt_self hδ)⟩)
+  exact hκ.trans_le (le_of_hasDerivWithinAt_of_le_sub hf0 hg (mul_zero κ) (by
+    filter_upwards [Ioo_mem_nhdsGT hδ] with t ht using by simpa using hray t ht))
 
 end NormedSpace
 

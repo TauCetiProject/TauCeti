@@ -20,6 +20,10 @@ here that differentiability comes for free, since `deriv γ t = 0` wherever `γ`
 differentiable and the non-zero limit makes `deriv γ` eventually non-zero. This is the form in
 which the one-sided tangents of a piecewise-`C¹` immersion arrive.
 
+For the normal derivative in Hopf's lemma, we also consider a function differentiable
+along an inward ray away from its endpoint. The limit of its outward directional
+derivatives may be zero.
+
 ## Main results
 
 * `TauCeti.hasDerivWithinAt_Ioi_of_tendsto_deriv_of_ne_zero` — the right-sided derivative from
@@ -30,7 +34,8 @@ which the one-sided tangents of a piecewise-`C¹` immersion arrive.
 
 ## Provenance
 
-Adapted from `hasDerivWithinAt_Ioi_of_tendsto` and `hasDerivWithinAt_Iio_of_tendsto` of
+The two `_of_ne_zero` lemmas are adapted from `hasDerivWithinAt_Ioi_of_tendsto` and
+`hasDerivWithinAt_Iio_of_tendsto` of
 `FlatnessConditions.lean` in the AINTLIB `LeanModularForms` development. The crossing analysis
 of contour integrals (for instance `TauCeti.Analysis.Contour.Crossing.Monotonicity`) uses these
 lemmas to recover the one-sided tangents of a piecewise-`C¹` curve from derivative limits.
@@ -74,7 +79,8 @@ theorem hasDerivWithinAt_Iio_of_tendsto_deriv_of_ne_zero {γ : ℝ → E} {t₀ 
 /-- If the outward derivatives along an inward ray converge to `d`, the restriction
 to the ray has right derivative `-d` at its endpoint. Continuity and differentiability
 are needed only along the ray for small positive parameters. -/
-theorem hasDerivWithinAt_sub_smul_of_tendsto_fderiv {u : E → ℝ} {x₀ e : E} {d : ℝ}
+theorem hasDerivWithinAt_sub_smul_of_tendsto_fderiv
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {x₀ e : E} {d : F}
     {s : Set ℝ} (hs : s ∈ 𝓝[>] (0 : ℝ))
     (hcont : ContinuousWithinAt (fun t : ℝ ↦ u (x₀ - t • e)) s 0)
     (hu : ∀ t ∈ s, DifferentiableAt ℝ u (x₀ - t • e))
