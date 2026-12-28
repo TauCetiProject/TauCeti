@@ -149,7 +149,8 @@ theorem load_zero : (0 : SquareTerm R X).load = 0 := by
 end Zero
 
 @[simp]
-theorem coeff_zero [NonUnitalNonAssocSemiring R] (x : Fin 4 → X) : (0 : SquareTerm R X).coeff x = 0 := by
+theorem coeff_zero [NonUnitalNonAssocSemiring R] (x : Fin 4 → X) :
+    (0 : SquareTerm R X).coeff x = 0 := by
   simp [coeff_def]
 
 /-! #### Scaling a square term -/

@@ -17,9 +17,9 @@ import Mathlib.Data.Fin.VecNotation
 A square term of load `w + s` is a sum of `4 ^ s` square terms of load `w` and of the same height
 (`TauCeti.SquareTerm.exists_sum_coeff_eq_load_le_sub`). The proof fixes bits of the labels:
 lowering the width `u` by one fixes the first bit of each of the labels `i` and `j`, which gives
-`4` sub-terms, and lowering `v` by one does the same with `a` and `b`. The heights and the exponents do not
-change, so a resolution of the crossing tensor by square terms of load at most `L + s` gives one by
-`4 ^ s` times as many square terms of load at most `L`
+`4` sub-terms, and lowering `v` by one does the same with `a` and `b`. The heights and the
+exponents do not change, so a resolution of the crossing tensor by square terms of load at most
+`L + s` gives one by `4 ^ s` times as many square terms of load at most `L`
 (`TauCeti.HasCloseCrossingResolution.of_load_le_add`).
 
 Hence the two-error crossing rule does not depend on the exact load bound `w`: a slack of `δ w`
