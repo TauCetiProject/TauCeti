@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Topology.Connected.TotallyDisconnected
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.SmallPerturbation
+import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 
@@ -25,6 +26,9 @@ Elliptic estimates typically produce exactly this property: Peetre's argument tu
 This file proves that the property is stable under small perturbations, and that along a
 connected family of such operators Fredholmness and the index propagate from a single member.
 
+* **A priori estimates.** If `T` has closed range and finite-dimensional kernel, and a bounded
+  operator `S` is injective on the kernel, then `‖x‖ ≤ C (‖T x‖ + ‖S x‖)`
+  (`ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_of_disjoint_ker`).
 * **Openness.** If `T` has closed range and finite-dimensional kernel, so has every `S` near `T`,
   and `dim ker S ≤ dim ker T`
   (`ContinuousLinearMap.eventually_nhds_finiteDimensional_ker_and_finrank_ker_le`,
@@ -84,6 +88,34 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 section Banach
 
 variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **A priori estimate from injectivity on the kernel.** Let `T` have closed range and
+finite-dimensional kernel, and let `S` be a bounded operator that is injective on the kernel of `T`.
+Then `‖x‖ ≤ C (‖T x‖ + ‖S x‖)` for a constant `C`. -/
+theorem exists_norm_le_mul_norm_add_norm_of_disjoint_ker {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {T : E →L[𝕜] F} [FiniteDimensional 𝕜 T.ker]
+    (hrange : IsClosed (T.range : Set F)) (S : E →L[𝕜] G) (h : Disjoint T.ker S.ker) :
+    ∃ C > 0, ∀ x, ‖x‖ ≤ C * (‖T x‖ + ‖S x‖) := by
+  obtain ⟨P, C, hC, hPi, hPrange, hest⟩ :=
+    T.exists_projection_norm_le hrange (Submodule.ClosedComplemented.of_finiteDimensional _)
+  obtain ⟨C', hC'⟩ := LinearMap.exists_norm_le_mul_norm_of_inf_ker_le (LinearMap.id : E →ₗ[𝕜] E)
+    (D := (S : E →ₗ[𝕜] G)) (S := T.ker) (by rw [h.eq_bot]; exact bot_le)
+  have hP (x : E) : P x ∈ T.ker := hPrange ▸ LinearMap.mem_range_self (P : E →ₗ[𝕜] E) x
+  refine ⟨C + |C'| * (1 + ‖S‖ * C), by positivity, fun x ↦ ?_⟩
+  -- `x - P x` is controlled by `T x`, since `P` kills it and `T` kills `P x`
+  have h₁ : ‖x - P x‖ ≤ C * ‖T x‖ := by
+    have hT : T (P x) = 0 := hP x
+    have hPP : P (P x) = P x := congr($hPi x)
+    simpa [hT, hPP] using hest (x - P x)
+  have h₂ : ‖P x‖ ≤ |C'| * (‖S x‖ + ‖S‖ * (C * ‖T x‖)) := by
+    refine (hC' (P x) (hP x)).trans (mul_le_mul (le_abs_self _) ?_ (norm_nonneg _) (abs_nonneg _))
+    calc ‖S (P x)‖ = ‖S x - S (x - P x)‖ := by simp
+      _ ≤ ‖S x‖ + ‖S‖ * ‖x - P x‖ := (norm_sub_le _ _).trans (by gcongr; exact S.le_opNorm _)
+      _ ≤ _ := by gcongr
+  have h₃ : 0 ≤ C * ‖S x‖ + |C'| * ‖T x‖ + |C'| * (‖S‖ * (C * ‖S x‖)) := by positivity
+  calc ‖x‖ ≤ C * ‖T x‖ + ‖P x‖ := hest x
+    _ ≤ C * ‖T x‖ + |C'| * (‖S x‖ + ‖S‖ * (C * ‖T x‖)) := by gcongr
+    _ ≤ _ := by linear_combination h₃
 
 /-- The a priori estimate of an operator with closed range and finite-dimensional kernel, with a
 projection `P` into its kernel, persists for every operator `S` near `T`, namely with

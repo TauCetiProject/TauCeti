@@ -1,0 +1,428 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Conformal.WeakJet
+import TauCeti.Analysis.Sobolev.Conformal.Averaging
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.SchurTest
+
+/-!
+# Height functions on a planar domain with a conformal metric
+
+On a surface with cylindrical ends the coordinate along the ends extends to a smooth function with
+bounded gradient, whose sublevel sets are compact and whose bands of fixed width have bounded area.
+A **height function** (`TauCeti.ConformalSobolev.IsHeight`) for a conformal metric
+`ρ (ds² + dt²)` on an open set `U` of the plane is a function `τ` with these properties. This file
+derives what they give for Sobolev spaces on `U`.
+
+* **Exhaustion.** Composing `τ` with cutoffs on the line exhausts `U` by compactly supported cutoffs
+  with uniformly bounded gradients (`TauCeti.ConformalSobolev.IsHeight.exists_cutoff`), so every
+  weak jet in `Lᵖ` lies in `W^{1,p}_0(U)` (`TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p`).
+* **Exponential weights.** For a rate `δ` and a centre `x` let
+  `w_{δ,x}(z) = exp (-δ √(1 + (τ(z) - x)²))` (`TauCeti.ConformalSobolev.heightWeight`). Its gradient
+  is at most `δ` times that of `τ` times `w_{δ,x}`, so multiplication by `w_{δ,x}` nearly commutes
+  with first-order operators for small `δ`. For `δ > 0` its integral is bounded independently of
+  `x`. It follows that multiplication by `w_{δ,x}` carries `Lᵖ` to `L²` for `p ≥ 2`, and, by Schur's
+  test, that the function `z ↦ ‖w_{δ,τ(z)} f‖₂` has `Lᵖ` norm at most a constant times `‖f‖_p`.
+
+These weights turn an `L²` estimate on `U` into an `Lᵖ` estimate, for `2 ≤ p < ∞`.
+
+## Main definitions
+
+* `TauCeti.ConformalSobolev.IsHeight`: height functions.
+* `TauCeti.ConformalSobolev.heightWeight`: the exponential weight centred at a height.
+
+## Main results
+
+* `TauCeti.ConformalSobolev.IsHeight.exists_cutoff`: the exhaustion by cutoffs.
+* `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p`: weak jets in `Lᵖ` lie in `W^{1,p}_0`.
+* `TauCeti.ConformalSobolev.IsHeight.norm_fderiv_heightWeight_le`: the gradient of the weights.
+* `TauCeti.ConformalSobolev.IsHeight.exists_lintegral_heightWeight_le`: the integral of the weights
+  is bounded independently of the centre.
+* `TauCeti.ConformalSobolev.IsHeight.memLp_two_heightWeight_smul`: the weights carry `Lᵖ` to `L²`.
+* `TauCeti.ConformalSobolev.IsHeight.exists_lintegral_eLpNorm_heightWeight_smul_le`: Schur's test.
+* `TauCeti.ConformalSobolev.IsHeight.exists_le_heightWeight`: on the balls of radius `c / √(ρ z)`
+  the weight centred at the height of `z` is bounded below.
+
+## References
+
+* R. Lockhart and R. McOwen, *Elliptic differential operators on noncompact manifolds*, Ann. Scuola
+  Norm. Sup. Pisa Cl. Sci. (4) 12 (1985), 409-447, on exponential weights along cylindrical ends.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Metric Set Filter Topology
+open scoped ENNReal NNReal
+
+namespace TauCeti.ConformalSobolev
+
+variable {U : Set (ℝ × ℝ)} {ρ τ : ℝ × ℝ → ℝ}
+
+/-- A **height function** for the metric `ρ (ds² + dt²)` on an open set `U` of the plane is a
+function `τ`, smooth on `U` with bounded gradient in the metric, whose sublevel sets
+`{|τ| ≤ r}` are compact subsets of `U` and whose bands `{|τ - x| ≤ 1}` have uniformly bounded area.
+On a surface with cylindrical ends it is, up to a bounded function, the coordinate along the
+ends. -/
+structure IsHeight (U : Set (ℝ × ℝ)) (ρ τ : ℝ × ℝ → ℝ) : Prop where
+  /-- A height function is smooth. -/
+  contDiffOn : ContDiffOn ℝ (⊤ : ℕ∞) τ U
+  /-- The gradient of a height function in the metric is bounded. -/
+  exists_norm_fderiv_le : ∃ B : ℝ, ∀ z ∈ U, ‖fderiv ℝ τ z‖ ≤ B * √(ρ z)
+  /-- The sublevel sets of the absolute value of a height function are compact. -/
+  isCompact_abs_le : ∀ r : ℝ, IsCompact {z ∈ U | |τ z| ≤ r}
+  /-- The bands of a height function of unit half-width have uniformly bounded area. -/
+  exists_areaMeasure_le : ∃ A : ℝ≥0∞, A ≠ ∞ ∧ ∀ x, areaMeasure U ρ {z ∈ U | |τ z - x| ≤ 1} ≤ A
+
+/-! ### Exhaustion -/
+
+/-- A smooth function of the height has gradient bounded by the bound of its derivative times the
+gradient of the height. -/
+private theorem IsHeight.hasFDerivAt_comp (hU : IsOpen U) (hτ : IsHeight U ρ τ) {z : ℝ × ℝ}
+    (hz : z ∈ U) {φ : ℝ → ℝ} {φ' : ℝ} (hφ : HasDerivAt φ φ' (τ z)) :
+    HasFDerivAt (fun y ↦ φ (τ y)) (φ' • fderiv ℝ τ z) z :=
+  hφ.comp_hasFDerivAt z ((hτ.contDiffOn.contDiffAt (hU.mem_nhds hz)).differentiableAt
+    (by simp)).hasFDerivAt
+
+/-- The profile `t ↦ ψ(c - √(1 + t²))` of the cutoffs, for the smooth transition function `ψ`, has
+derivative bounded by the bound of the derivative of `ψ`. -/
+private theorem norm_deriv_smoothTransition_sub_sqrt_le {L : ℝ}
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (c t : ℝ) :
+    ‖deriv (fun t : ℝ ↦ Real.smoothTransition (c - √(1 + t ^ 2))) t‖ ≤ L := by
+  have h₁ : HasDerivAt (fun t : ℝ ↦ c - √(1 + t ^ 2)) (-(t / √(1 + t ^ 2))) t :=
+    (Real.hasDerivAt_sqrt_one_add_sq t).const_sub _
+  have h₂ := (Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
+    (c - √(1 + t ^ 2))
+  have h₃ := h₂.hasDerivAt.comp t h₁
+  change HasDerivAt (fun t : ℝ ↦ Real.smoothTransition (c - √(1 + t ^ 2))) _ t at h₃
+  rw [h₃.deriv, norm_mul, norm_neg]
+  refine (mul_le_mul (hL _) ?_ (norm_nonneg _) ((norm_nonneg _).trans (hL 0))).trans_eq (mul_one L)
+  rw [Real.norm_eq_abs, add_comm]
+  exact Real.abs_div_sqrt_sq_add_le_one zero_le_one t
+
+/-- **Cutoffs from a height function.** On the domain of a height function there are smooth cutoffs
+`χ n` with values in `[0, 1]`, compactly supported in `U`, equal to `1` near every point of `U` for
+large `n`, with gradients in the metric bounded uniformly in `n`. -/
+theorem IsHeight.exists_cutoff (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
+    ∃ (χ : ℕ → ℝ × ℝ → ℝ) (B : ℝ), (∀ n, ContDiff ℝ (⊤ : ℕ∞) (χ n)) ∧
+      (∀ n, HasCompactSupport (χ n)) ∧ (∀ n, tsupport (χ n) ⊆ U) ∧
+      (∀ n z, χ n z ∈ Icc (0 : ℝ) 1) ∧ (∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
+      ∀ n, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B * √(ρ z) := by
+  classical
+  obtain ⟨B, hB⟩ := hτ.exists_norm_fderiv_le
+  obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
+  have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
+  let s : ℕ → ℝ → ℝ := fun n t ↦ Real.smoothTransition (n + 1 - √(1 + t ^ 2))
+  let χ : ℕ → ℝ × ℝ → ℝ := fun n ↦ U.indicator fun z ↦ s n (τ z)
+  have hs (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (s n) :=
+    Real.smoothTransition.contDiff.comp (contDiff_const.sub
+      ((contDiff_const.add (contDiff_id.pow 2)).sqrt fun t ↦ by positivity))
+  have hsd (n : ℕ) (t : ℝ) : ‖deriv (s n) t‖ ≤ L :=
+    norm_deriv_smoothTransition_sub_sqrt_le hL (n + 1) t
+  have hχs (n : ℕ) : Function.support (χ n) ⊆ {z ∈ U | |τ z| ≤ n + 1} := fun z hz ↦ by
+    have hzU : z ∈ U := by
+      by_contra h
+      exact hz (indicator_of_notMem h _)
+    refine ⟨hzU, ?_⟩
+    have h : s n (τ z) ≠ 0 := by simpa [χ, hzU] using hz
+    by_contra! hlt
+    refine h (Real.smoothTransition.zero_of_nonpos ?_)
+    have : |τ z| ≤ √(1 + τ z ^ 2) := Real.abs_le_sqrt (by linarith)
+    linarith
+  have hK (n : ℕ) : tsupport (χ n) ⊆ {z ∈ U | |τ z| ≤ n + 1} :=
+    closure_minimal (hχs n) (hτ.isCompact_abs_le _).isClosed
+  have heq (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ U) : χ n =ᶠ[𝓝 z] fun y ↦ s n (τ y) :=
+    (hU.eventually_mem hz).mono fun y hy ↦ indicator_of_mem hy _
+  refine ⟨χ, L * B, fun n ↦ ?_, fun n ↦ (hτ.isCompact_abs_le _).of_isClosed_subset
+    (isClosed_tsupport _) (hK n), fun n ↦ (hK n).trans (sep_subset _ _), fun n z ↦ ?_,
+    fun z hz ↦ ?_, fun n z hz ↦ ?_⟩
+  · refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
+    by_cases hz : z ∈ U
+    · have h := (hs n).contDiffAt.comp z (hτ.contDiffOn.contDiffAt (hU.mem_nhds hz))
+      exact h.congr_of_eventuallyEq (heq n hz)
+    · have hz' : z ∉ tsupport (χ n) := fun h ↦ hz (hK n h).1
+      exact contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hz')
+  · by_cases hz : z ∈ U
+    · simp only [χ, indicator_of_mem hz]
+      exact ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+    · simp [χ, hz]
+  · obtain ⟨N, hN⟩ := exists_nat_gt √(1 + τ z ^ 2)
+    filter_upwards [eventually_ge_atTop N] with n hn
+    have hc : ContinuousAt (fun y ↦ √(1 + τ y ^ 2)) z :=
+      ((continuousAt_const.add ((hτ.contDiffOn.continuousOn.continuousAt
+        (hU.mem_nhds hz)).pow 2))).sqrt
+    filter_upwards [heq n hz, hc.eventually_lt_const hN] with y hy hy'
+    have : (N : ℝ) ≤ n := by exact_mod_cast hn
+    rw [hy]
+    exact Real.smoothTransition.one_of_one_le (by linarith)
+  · rw [(heq n hz).fderiv_eq, (hτ.hasFDerivAt_comp hU hz
+      ((hs n).differentiable (by simp) (τ z)).hasDerivAt).fderiv, norm_smul, mul_assoc]
+    exact mul_le_mul (hsd n _) (hB z hz) (norm_nonneg _) hL0
+
+/-- **Weak jets in `Lᵖ` lie in `W^{1,p}_0`** on a domain with a height function. -/
+theorem IsWeakJet.toLp_mem_W1p {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℝ × ℝ → V × V × V}
+    (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ)
+    (hf : IsWeakJet hρ.isOpen ρ f) (hpt : p ≠ ∞) (hfp : MemLp f p (areaMeasure U ρ)) :
+    hfp.toLp f ∈ W1p V U ρ p := by
+  obtain ⟨χ, B, h₁, h₂, h₃, h₄, h₅, h₆⟩ := hτ.exists_cutoff hρ.isOpen
+  exact hf.toLp_mem_W1p_of_exhaustion hρ hpt hfp h₁ h₂ h₃ h₄ h₅ h₆
+
+/-! ### Exponential weights -/
+
+/-- The weight `exp (-δ √(1 + (τ - x)²))`, which decays exponentially in the distance of the height
+`τ` from `x`. -/
+def heightWeight (τ : ℝ × ℝ → ℝ) (δ x : ℝ) (z : ℝ × ℝ) : ℝ :=
+  Real.exp (-(δ * √(1 + (τ z - x) ^ 2)))
+
+/-- An exponential weight is positive. -/
+theorem heightWeight_pos (τ : ℝ × ℝ → ℝ) (δ x : ℝ) (z : ℝ × ℝ) : 0 < heightWeight τ δ x z :=
+  Real.exp_pos _
+
+/-- An exponential weight of nonnegative rate is at most `1`. -/
+theorem heightWeight_le_one {δ : ℝ} (hδ : 0 ≤ δ) (x : ℝ) (z : ℝ × ℝ) :
+    heightWeight τ δ x z ≤ 1 :=
+  Real.exp_le_one_iff.2 (by simpa using mul_nonneg hδ (Real.sqrt_nonneg _))
+
+/-- The square of an exponential weight is the exponential weight of twice the rate. -/
+theorem heightWeight_sq (τ : ℝ × ℝ → ℝ) (δ x : ℝ) (z : ℝ × ℝ) :
+    heightWeight τ δ x z ^ 2 = heightWeight τ (2 * δ) x z := by
+  rw [heightWeight, heightWeight, ← Real.exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- The exponential weights converge to `1` as the rate tends to `0`. -/
+theorem tendsto_heightWeight {ι : Type*} {l : Filter ι} {δ : ι → ℝ} (hδ : Tendsto δ l (𝓝 0))
+    (τ : ℝ × ℝ → ℝ) (x : ℝ) (z : ℝ × ℝ) :
+    Tendsto (fun i ↦ heightWeight τ (δ i) x z) l (𝓝 1) := by
+  simpa [heightWeight] using ((hδ.mul_const √(1 + (τ z - x) ^ 2)).neg).rexp
+
+/-- An exponential weight is smooth. -/
+theorem IsHeight.contDiffOn_heightWeight (hτ : IsHeight U ρ τ) (δ x : ℝ) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (heightWeight τ δ x) U := by
+  have h : ContDiff ℝ (⊤ : ℕ∞) fun t : ℝ ↦ Real.exp (-(δ * √(1 + (t - x) ^ 2))) :=
+    Real.contDiff_exp.comp (contDiff_const.mul ((contDiff_const.add
+      ((contDiff_id.sub contDiff_const).pow 2)).sqrt fun t ↦ by positivity)).neg
+  exact h.comp_contDiffOn hτ.contDiffOn
+
+/-- The gradient of an exponential weight is at most the rate, times the gradient of the height,
+times the weight. -/
+theorem IsHeight.norm_fderiv_heightWeight_le (hU : IsOpen U) (hτ : IsHeight U ρ τ) {δ : ℝ}
+    (hδ : 0 ≤ δ) (x : ℝ) {z : ℝ × ℝ} (hz : z ∈ U) :
+    ‖fderiv ℝ (heightWeight τ δ x) z‖ ≤ δ * ‖fderiv ℝ τ z‖ * heightWeight τ δ x z := by
+  set t := τ z - x
+  have h₁ : HasDerivAt (fun s : ℝ ↦ √(1 + (s - x) ^ 2)) (t / √(1 + t ^ 2)) (τ z) := by
+    have h := (Real.hasDerivAt_sqrt_one_add_sq t).comp (τ z) ((hasDerivAt_id (τ z)).sub_const x)
+    rwa [mul_one] at h
+  have h₂ : HasFDerivAt (heightWeight τ δ x) ((Real.exp (-(δ * √(1 + (τ z - x) ^ 2))) *
+      -(δ * (t / √(1 + t ^ 2)))) • fderiv ℝ τ z) z :=
+    hτ.hasFDerivAt_comp hU hz ((h₁.const_mul δ).neg.exp)
+  have h₃ : |t / √(1 + t ^ 2)| ≤ 1 := by
+    simpa [add_comm] using Real.abs_div_sqrt_sq_add_le_one zero_le_one t
+  rw [h₂.fderiv, norm_smul, norm_mul, norm_neg, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Real.norm_of_nonneg hδ, Real.norm_eq_abs]
+  calc Real.exp (-(δ * √(1 + (τ z - x) ^ 2))) * (δ * |t / √(1 + t ^ 2)|) * ‖fderiv ℝ τ z‖
+      ≤ Real.exp (-(δ * √(1 + (τ z - x) ^ 2))) * (δ * 1) * ‖fderiv ℝ τ z‖ := by gcongr
+    _ = _ := by rw [heightWeight]; ring
+
+/-- The integrals of the exponential weights of a positive rate over the domain of a height function
+are bounded uniformly in the centre. -/
+theorem IsHeight.exists_lintegral_heightWeight_le (hU : IsOpen U) (hτ : IsHeight U ρ τ) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∃ A : ℝ≥0∞, A ≠ ∞ ∧ ∀ x, ∫⁻ z, ENNReal.ofReal (heightWeight τ δ x z) ∂areaMeasure U ρ ≤ A := by
+  obtain ⟨A, hA, hAb⟩ := hτ.exists_areaMeasure_le
+  set q : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-δ)) with hq
+  have hq1 : q < 1 := ENNReal.ofReal_lt_one.2 (Real.exp_lt_one_iff.2 (by linarith))
+  refine ⟨(1 - q)⁻¹ * (2 * A), ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (tsub_pos_of_lt hq1).ne')
+    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hA), fun x ↦ ?_⟩
+  let S : ℕ → Set (ℝ × ℝ) := fun n ↦ {z ∈ U | n ≤ |τ z - x| ∧ |τ z - x| ≤ n + 1}
+  have hcov : U ⊆ ⋃ n, S n := fun z hz ↦ mem_iUnion.2 ⟨⌊|τ z - x|⌋₊, hz,
+    Nat.floor_le (abs_nonneg _), (Nat.lt_floor_add_one _).le⟩
+  have hcont : ContinuousOn (fun z ↦ |τ z - x|) U :=
+    (hτ.contDiffOn.continuousOn.sub continuousOn_const).abs
+  have hSmeas (n : ℕ) : MeasurableSet (S n) := by
+    have h : S n = (U \ (U ∩ (fun z ↦ |τ z - x|) ⁻¹' Iio n)) \
+        (U ∩ (fun z ↦ |τ z - x|) ⁻¹' Ioi (n + 1)) := by
+      ext z
+      simp only [S, mem_ofPred_eq, Set.mem_sdiff, mem_inter_iff, mem_preimage, mem_Iio, mem_Ioi]
+      grind
+    rw [h]
+    exact (hU.measurableSet.diff (hcont.isOpen_inter_preimage hU isOpen_Iio).measurableSet).diff
+      (hcont.isOpen_inter_preimage hU isOpen_Ioi).measurableSet
+  -- each shell lies in two bands, and the weight is at most `exp (-δ n)` on the `n`th one
+  have hSA (n : ℕ) : areaMeasure U ρ (S n) ≤ 2 * A := by
+    have hsub : S n ⊆ {z ∈ U | |τ z - (x + n)| ≤ 1} ∪ {z ∈ U | |τ z - (x - n)| ≤ 1} :=
+      fun z ⟨hzU, h₁, h₂⟩ ↦ by
+        rcases abs_cases (τ z - x) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] at h₁ h₂
+        · exact .inl ⟨hzU, abs_le.2 ⟨by linarith, by linarith⟩⟩
+        · exact .inr ⟨hzU, abs_le.2 ⟨by linarith, by linarith⟩⟩
+    calc _ ≤ _ := (measure_mono hsub).trans (measure_union_le _ _)
+      _ ≤ A + A := add_le_add (hAb _) (hAb _)
+      _ = 2 * A := (two_mul A).symm
+  have hSq (n : ℕ) : ∀ z ∈ S n, ENNReal.ofReal (heightWeight τ δ x z) ≤ q ^ n := fun z hz ↦ by
+    rw [hq, ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+    refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
+    have h₁ : |τ z - x| ≤ √(1 + (τ z - x) ^ 2) := Real.abs_le_sqrt (by linarith)
+    nlinarith [hz.2.1]
+  calc ∫⁻ z, ENNReal.ofReal (heightWeight τ δ x z) ∂areaMeasure U ρ
+      = ∫⁻ z in U, ENNReal.ofReal (heightWeight τ δ x z) ∂areaMeasure U ρ := by
+        rw [Measure.restrict_eq_self_of_ae_mem (ae_areaMeasure_mem hU.measurableSet)]
+    _ ≤ ∑' n, ∫⁻ z in S n, ENNReal.ofReal (heightWeight τ δ x z) ∂areaMeasure U ρ :=
+        (lintegral_mono_set hcov).trans (lintegral_iUnion_le _ _)
+    _ ≤ ∑' n, q ^ n * (2 * A) := tsum_le_tsum fun n ↦
+        (setLIntegral_mono' (hSmeas n) (hSq n)).trans (by
+          rw [setLIntegral_const]
+          gcongr
+          exact hSA n)
+    _ = _ := by rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
+
+/-- A height function is almost everywhere measurable for the area measure. -/
+private theorem IsHeight.aemeasurable (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
+    AEMeasurable τ (areaMeasure U ρ) :=
+  (hτ.contDiffOn.continuousOn.aemeasurable hU.measurableSet).mono_ac
+    areaMeasure_absolutelyContinuous
+
+/-- An exponential weight is almost everywhere strongly measurable for the area measure. -/
+theorem IsHeight.aestronglyMeasurable_heightWeight (hU : IsOpen U) (hτ : IsHeight U ρ τ)
+    (δ x : ℝ) : AEStronglyMeasurable (heightWeight τ δ x) (areaMeasure U ρ) :=
+  ((hτ.contDiffOn_heightWeight δ x).continuousOn.aestronglyMeasurable
+    hU.measurableSet).mono_ac areaMeasure_absolutelyContinuous
+
+/-- For `2 ≤ p`, the product of an exponential weight of positive rate with a function in `Lᵖ` lies
+in `L²`. -/
+theorem IsHeight.memLp_two_heightWeight_smul (hU : IsOpen U) (hτ : IsHeight U ρ τ) {δ : ℝ}
+    (hδ : 0 < δ) (x : ℝ) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞}
+    (hp : 2 ≤ p) {f : ℝ × ℝ → E} (hf : MemLp f p (areaMeasure U ρ)) :
+    MemLp (heightWeight τ δ x • f) 2 (areaMeasure U ρ) := by
+  obtain ⟨A, hA, hAb⟩ := hτ.exists_lintegral_heightWeight_le hU hδ
+  have hm := hτ.aestronglyMeasurable_heightWeight hU δ x
+  have h₁ : MemLp (heightWeight τ δ x) 1 (areaMeasure U ρ) := by
+    refine memLp_one_iff_integrable.2 ⟨hm, (lintegral_congr fun z ↦ ?_).trans_lt
+      ((hAb x).trans_lt hA.lt_top)⟩
+    exact Real.eNorm_of_nonneg (heightWeight_pos τ δ x z).le
+  have h₂ : MemLp (heightWeight τ δ x) ∞ (areaMeasure U ρ) :=
+    memLp_top_of_bound hm 1 (.of_forall fun z ↦ by
+      rw [Real.norm_of_nonneg (heightWeight_pos τ δ x z).le]
+      exact heightWeight_le_one hδ.le x z)
+  have hinv : p⁻¹ ≤ 2⁻¹ := ENNReal.inv_le_inv.2 hp
+  have : ENNReal.HolderTriple (2⁻¹ - p⁻¹)⁻¹ p 2 := ⟨by rw [inv_inv, tsub_add_cancel_of_le hinv]⟩
+  have h : 1 ≤ (2⁻¹ - p⁻¹)⁻¹ := ENNReal.one_le_inv.2
+    (tsub_le_self.trans (ENNReal.inv_le_one.2 one_le_two))
+  exact (h₁.of_le_of_le h₂ one_ne_zero h le_top).smul hf
+
+/-- The square of the weighted `L²` norm of `f` is the integral of `‖f‖²` against the exponential
+weight of twice the rate. -/
+private theorem IsHeight.eLpNorm_heightWeight_smul_rpow_two (hU : IsOpen U) (hτ : IsHeight U ρ τ)
+    (δ x : ℝ) {ν : Measure (ℝ × ℝ)} (hν : ν ≤ areaMeasure U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ × ℝ → E} (hf : AEStronglyMeasurable f ν) :
+    eLpNorm (heightWeight τ δ x • f) 2 ν ^ (2 : ℝ) =
+      ∫⁻ y, ENNReal.ofReal (heightWeight τ (2 * δ) x y) * ‖f y‖ₑ ^ (2 : ℝ) ∂ν := by
+  have hw : AEStronglyMeasurable (heightWeight τ δ x • f) ν :=
+    ((hτ.aestronglyMeasurable_heightWeight hU δ x).mono_measure hν).smul hf
+  have h₂ := lintegral_rpow_enorm_eq_eLpNorm_rpow two_ne_zero ENNReal.ofNat_ne_top hw
+  rw [ENNReal.toReal_ofNat] at h₂
+  rw [← h₂]
+  refine lintegral_congr fun y ↦ ?_
+  rw [Pi.smul_apply', eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ two_pos.le,
+    Real.eNorm_of_nonneg (heightWeight_pos τ δ x y).le,
+    ENNReal.ofReal_rpow_of_nonneg (heightWeight_pos τ δ x y).le two_pos.le, Real.rpow_two,
+    heightWeight_sq]
+
+/-- The exponential weights centred at the heights of the points form a measurable kernel. -/
+private theorem IsHeight.aemeasurable_uncurry_heightWeight (hU : IsOpen U) (hτ : IsHeight U ρ τ)
+    (δ : ℝ) {ν : Measure (ℝ × ℝ)} (hν : ν ≤ areaMeasure U ρ) :
+    AEMeasurable (Function.uncurry fun z y ↦ ENNReal.ofReal (heightWeight τ δ (τ z) y))
+      ((areaMeasure U ρ).prod ν) := by
+  have h₁ : AEMeasurable (fun q : (ℝ × ℝ) × (ℝ × ℝ) ↦ τ q.1) ((areaMeasure U ρ).prod ν) :=
+    (hτ.aemeasurable hU).comp_fst
+  have h₂ : AEMeasurable (fun q : (ℝ × ℝ) × (ℝ × ℝ) ↦ τ q.2) ((areaMeasure U ρ).prod ν) :=
+    ((hτ.aemeasurable hU).mono_measure hν).comp_snd
+  have hφ : Measurable fun t : ℝ ↦ ENNReal.ofReal (Real.exp (-(δ * √(1 + t ^ 2)))) := by
+    fun_prop
+  exact hφ.comp_aemeasurable (h₂.sub h₁)
+
+/-- The weighted `L²` norm of a function depends measurably on the point at whose height the
+exponential weight is centred. -/
+theorem IsHeight.aemeasurable_eLpNorm_heightWeight_smul (hU : IsOpen U) (hτ : IsHeight U ρ τ)
+    (δ : ℝ) {ν : Measure (ℝ × ℝ)} (hν : ν ≤ areaMeasure U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ × ℝ → E} (hf : AEStronglyMeasurable f ν) :
+    AEMeasurable (fun z ↦ eLpNorm (heightWeight τ δ (τ z) • f) 2 ν) (areaMeasure U ρ) := by
+  have : SFinite ν := sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_of_le hν)
+  have h := (((hτ.aemeasurable_uncurry_heightWeight hU (2 * δ) hν).mul
+    (hf.eNorm.pow_const (2 : ℝ)).comp_snd).lintegral_prod_right').pow_const (2⁻¹ : ℝ)
+  refine h.congr (.of_forall fun z ↦ ?_)
+  change (∫⁻ y, ENNReal.ofReal (heightWeight τ (2 * δ) (τ z) y) * ‖f y‖ₑ ^ (2 : ℝ) ∂ν) ^
+    (2⁻¹ : ℝ) = _
+  rw [← hτ.eLpNorm_heightWeight_smul_rpow_two hU δ (τ z) hν hf, ← ENNReal.rpow_mul,
+    mul_inv_cancel₀ two_ne_zero, ENNReal.rpow_one]
+
+/-- **Schur's test for the exponential weights.** For `2 ≤ p < ∞` and a positive rate, the integral
+over `z` of the `p`th powers of the weighted `L²` norms of `f` centred at the height of `z` is at
+most a constant times the `p`th power of the `Lᵖ` norm of `f`, for every measure below the area
+measure. -/
+theorem IsHeight.exists_lintegral_eLpNorm_heightWeight_smul_le (hU : IsOpen U)
+    (hτ : IsHeight U ρ τ) {δ : ℝ} (hδ : 0 < δ) {p : ℝ≥0∞} (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    ∃ A : ℝ≥0∞, A ≠ ∞ ∧ ∀ (ν : Measure (ℝ × ℝ)), ν ≤ areaMeasure U ρ → ∀ {E : Type*}
+      [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ × ℝ → E), AEStronglyMeasurable f ν →
+        ∫⁻ z, eLpNorm (heightWeight τ δ (τ z) • f) 2 ν ^ p.toReal ∂areaMeasure U ρ ≤
+          A * eLpNorm f p ν ^ p.toReal := by
+  obtain ⟨A, hA, hAb⟩ := hτ.exists_lintegral_heightWeight_le hU (mul_pos two_pos hδ)
+  have hp0 : p ≠ 0 := (two_pos.trans_le hp).ne'
+  have hP : 2 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpt hp
+  refine ⟨A ^ (p.toReal / 2 - 1) * A, ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
+    (by linarith) hA) hA, fun ν hν E _ _ f hf ↦ ?_⟩
+  have : SFinite ν := sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_of_le hν)
+  have hsymm (z x : ℝ × ℝ) : heightWeight τ (2 * δ) (τ z) x = heightWeight τ (2 * δ) (τ x) z := by
+    simp only [heightWeight]
+    congr 4
+    ring
+  have h := lintegral_rpow_lintegral_mul_le (p := p.toReal / 2)
+    (hτ.aemeasurable_uncurry_heightWeight hU (2 * δ) hν)
+    (hf.eNorm.pow_const (2 : ℝ)) (by linarith) (A := A) (B := A)
+    (.of_forall fun z ↦ (lintegral_mono' hν le_rfl).trans (hAb (τ z)))
+    (.of_forall fun x ↦ by simpa only [hsymm _ x] using hAb (τ x))
+  have h2 : 2 * (p.toReal / 2) = p.toReal := mul_div_cancel₀ _ two_ne_zero
+  simp_rw [← ENNReal.rpow_mul, h2, lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hpt hf,
+    ← hτ.eLpNorm_heightWeight_smul_rpow_two hU δ _ hν hf, ← ENNReal.rpow_mul, h2] at h
+  exact h
+
+/-- On the ball of radius `c / √(ρ z)` about `z`, the exponential weight centred at the height of
+`z` is bounded below, uniformly in `z`. -/
+theorem IsHeight.exists_le_heightWeight (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ) {c C : ℝ}
+    (hc : 0 < c)
+    (hC : ∀ z ∈ U, ∀ y ∈ ball z (c / √(ρ z)), y ∈ U ∧ ρ y ≤ C * ρ z ∧ ρ z ≤ C * ρ y)
+    {δ : ℝ} (hδ : 0 ≤ δ) :
+    ∃ κ > 0, ∀ z ∈ U, ∀ y ∈ ball z (c / √(ρ z)), κ ≤ heightWeight τ δ (τ z) y := by
+  obtain ⟨B, hB⟩ := hτ.exists_norm_fderiv_le
+  refine ⟨Real.exp (-(δ * √(1 + (|B| * (c * √C)) ^ 2))), Real.exp_pos _, fun z hz y hy ↦ ?_⟩
+  have hs := Real.sqrt_pos.2 (hρ.pos z hz)
+  have hr : 0 < c / √(ρ z) := div_pos hc hs
+  have hC0 : 0 < C := one_pos.trans_le (hρ.one_le_of_ball hc hC hz)
+  have hbound : ∀ x ∈ ball z (c / √(ρ z)), ‖fderiv ℝ τ x‖ ≤ |B| * (√C * √(ρ z)) := fun x hx ↦ by
+    obtain ⟨hxU, h₁, -⟩ := hC z hz x hx
+    rw [← Real.sqrt_mul hC0.le]
+    exact (hB x hxU).trans (mul_le_mul (le_abs_self B) (Real.sqrt_le_sqrt h₁)
+      (Real.sqrt_nonneg _) (abs_nonneg B))
+  have h := (convex_ball z (c / √(ρ z))).norm_image_sub_le_of_norm_fderiv_le (fun x hx ↦
+    (hτ.contDiffOn.contDiffAt (hρ.isOpen.mem_nhds (hC z hz x hx).1)).differentiableAt (by simp))
+      hbound (mem_ball_self hr) hy
+  have h₂ : |τ y - τ z| ≤ |B| * (c * √C) := by
+    refine h.trans ((mul_le_mul_of_nonneg_left (mem_ball_iff_norm.1 hy).le (by positivity)).trans_eq
+      ?_)
+    field_simp
+  refine Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) hδ))
+  gcongr 1 + ?_
+  exact sq_le_sq.2 (h₂.trans (le_abs_self _))
+
+end TauCeti.ConformalSobolev

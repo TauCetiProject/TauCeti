@@ -33,7 +33,9 @@ regularity. This is the conformal counterpart of
   (`TauCeti.ConformalSobolev.integral_smul_add_integral_smul_eq_zero_of_mem_W1p`). Hence `ξ` lies
   in the first-order local Sobolev class `W^{1,p}_loc` of `U`, with its weak derivative locally in
   `Lᵖ` (`TauCeti.ConformalSobolev.memW1pLoc_of_mem_W1p`,
-  `TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p`).
+  `TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p`). The local
+  integrability holds for every field in `Lᵖ(U, ρ ds dt; V × V × V)`
+  (`TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight`).
 * **The continuous representative.** For `2 < p < ∞` and a weight of bounded geometry the value
   has the continuous representative `TauCeti.ConformalSobolev.continuousValue p hρ x`, with the
   same weak derivative on `U`
@@ -225,6 +227,25 @@ theorem hasWeakFDerivOn_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
   · simpa using hs
   · simpa using ht
 
+omit [Fact (1 ≤ p)] [CompleteSpace V] in
+/-- For a field `f = (ξ, ξ_s, ξ_t)` in `Lᵖ(U, ρ ds dt)`, the one-form
+`z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` is locally `Lᵖ` on `U` for Lebesgue measure. -/
+theorem memLpLoc_fst_smulRight_add_snd_smulRight (hρ : IsWeight U ρ) {f : ℝ × ℝ → V × V × V}
+    (hf : MemLp f p (areaMeasure U ρ)) :
+    MemLpLoc p U (fun z ↦
+      (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.1) +
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.2)) := by
+  have hs := (memLpLoc_of_memLp_areaMeasure hρ
+    (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp'
+      hf)).continuousOn_smul hρ.continuousOn.sqrt
+  have ht := (memLpLoc_of_memLp_areaMeasure hρ
+    (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp'
+      hf)).continuousOn_smul hρ.continuousOn.sqrt
+  refine ((hs.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V
+    (ContinuousLinearMap.fst ℝ ℝ ℝ))).add (ht.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ
+      (ℝ × ℝ) V (ContinuousLinearMap.snd ℝ ℝ ℝ)))).congr fun z _ ↦ ?_
+  ext <;> simp
+
 omit [CompleteSpace V] in
 /-- The weak derivative `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` of an element of `W^{1,p}` of
 a conformal metric is locally `Lᵖ` on `U` for Lebesgue measure. -/
@@ -234,18 +255,8 @@ theorem memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p (hρ : IsWeight U ρ
       (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
           (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1) +
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)) := by
-  have hx := Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ))
-  have hs := (memLpLoc_of_memLp_areaMeasure hρ
-    (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp'
-      hx)).continuousOn_smul hρ.continuousOn.sqrt
-  have ht := (memLpLoc_of_memLp_areaMeasure hρ
-    (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp'
-      hx)).continuousOn_smul hρ.continuousOn.sqrt
-  refine ((hs.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V
-    (ContinuousLinearMap.fst ℝ ℝ ℝ))).add (ht.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ
-      (ℝ × ℝ) V (ContinuousLinearMap.snd ℝ ℝ ℝ)))).congr fun z _ ↦ ?_
-  ext <;> simp
+          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)) :=
+  memLpLoc_fst_smulRight_add_snd_smulRight hρ (Lp.memLp _)
 
 /-- **`W^{1,p}` of a conformal metric lies in `W^{1,p}_loc` of `U`.** For `1 ≤ p`, the value `ξ`
 of an element `x = (ξ, ξ_s, ξ_t)` of `W^{1,p}_0(U, V)` belongs to the first-order local Sobolev
