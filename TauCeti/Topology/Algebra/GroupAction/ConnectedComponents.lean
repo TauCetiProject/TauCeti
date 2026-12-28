@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.Order.Zorn
-import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Transitive
@@ -79,8 +78,9 @@ the components of `X` are the orbits of the identity component of `G`.
   `ConnectedComponents.range_orbitRelQuotientMap_toSubMulAction`: if the components of `X` are open,
   `c / G_c → X / G` is an open embedding onto a component of `X / G`.
 * `ConnectedComponents.connectedComponentOfOne_le_stabilizer`: the identity component of a
-  topological group stabilizes every component. If it is open, so are the stabilizers
-  (`ConnectedComponents.isOpen_stabilizer`).
+  topological group stabilizes every component.
+* `ConnectedComponents.isOpen_stabilizer`: if the components of the group are open, so are the
+  stabilizers of the components of the space.
 * `IsOpenQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are the
   orbits of the identity component, if that is open.
 
@@ -661,24 +661,29 @@ end Slice
 
 section ContinuousSMul
 
-variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X]
-  [MulAction G X] [ContinuousSMul G X]
+variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
+  [ContinuousSMul G X]
 
 /-- For a continuous action of a topological group, the identity component of the group stabilizes
 every connected component of the space. -/
-theorem connectedComponentOfOne_le_stabilizer (c : ConnectedComponents X) :
+theorem connectedComponentOfOne_le_stabilizer [IsTopologicalGroup G] (c : ConnectedComponents X) :
     Subgroup.connectedComponentOfOne G ≤ stabilizer G c := fun g hg ↦ by
   obtain ⟨x, rfl⟩ := surjective_coe c
   rw [mem_stabilizer_iff, smul_mk, coe_eq_coe']
   simpa using (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • x)
     |>.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
 
-/-- For a continuous action of a topological group whose identity component is open, the stabilizer
-of a connected component of the space is open. -/
+/-- For a continuous action of a group whose connected components are open, the stabilizer of a
+connected component of the space is open. -/
 theorem isOpen_stabilizer [DiscreteTopology (ConnectedComponents G)] (c : ConnectedComponents X) :
-    IsOpen (stabilizer G c : Set G) :=
-  Subgroup.isOpen_mono (connectedComponentOfOne_le_stabilizer c)
-    (discreteTopology_iff.1 inferInstance 1)
+    IsOpen (stabilizer G c : Set G) := by
+  obtain ⟨x, rfl⟩ := surjective_coe c
+  have hx : Continuous fun g : G ↦ g • x := continuous_id.smul continuous_const
+  -- Whether `g` stabilizes the component of `x` depends only on the component of `g`.
+  convert (isOpen_discrete (hx.connectedComponentsMap ⁻¹' {mk x})).preimage continuous_coe using 1
+  ext g
+  rw [SetLike.mem_coe, mem_stabilizer_iff, smul_mk, mem_preimage, mem_preimage,
+    Continuous.connectedComponentsMap_mk, mem_singleton_iff]
 
 end ContinuousSMul
 

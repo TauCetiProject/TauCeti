@@ -189,8 +189,8 @@ variable {ι : Type*}
 
 /-- **The decomposition of a balanced product into connected components.** Suppose that the
 connected components of `E` are open and the labels are discrete, and let `(c i, a i)` represent the
-classes in `π₀(E) ×_G A`. The maps `[e] ↦ [e, a i]` form a homeomorphism from the disjoint union of the
-quotients `Γ_i\(c i)`, where `Γ_i` is the stabilizer of `c i` in the stabilizer of `a i`, onto
+classes in `π₀(E) ×_G A`. The maps `[e] ↦ [e, a i]` form a homeomorphism from the disjoint union of
+the quotients `Γ_i\(c i)`, where `Γ_i` is the stabilizer of `c i` in the stabilizer of `a i`, onto
 `E ×_G A`. -/
 def sigmaComponentHomeomorph (c : ι → ConnectedComponents E) (a : ι → A)
     (h : Function.Bijective fun i ↦ mk G (c i) (a i)) :

@@ -402,14 +402,6 @@ theorem orbitProj_surjective [Nonempty E] :
   induction x using Quotient.inductionOn with
   | h a => exact ⟨mk G (Classical.arbitrary E) a, rfl⟩
 
-/-- If `E` is finite and `A` has finitely many orbits, the balanced product is finite. -/
-instance instFinite [Finite E] [Finite (MulAction.orbitRel.Quotient G A)] :
-    Finite (BalancedProduct G E A) :=
-  .of_surjective (fun p : E × MulAction.orbitRel.Quotient G A ↦ mk G p.1 p.2.out) fun z ↦ by
-    induction z using ind with | h e a
-    obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.mk_out (s := MulAction.orbitRel G A) a)
-    exact ⟨(g • e, Quotient.mk _ a), mk_eq_mk_iff.2 ⟨g, rfl, hg⟩⟩
-
 /-- When `E` has at most one point, a class `⟦e, a⟧` is determined by the orbit of its label. -/
 theorem orbitProj_injective [Subsingleton E] :
     Function.Injective (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) := by
