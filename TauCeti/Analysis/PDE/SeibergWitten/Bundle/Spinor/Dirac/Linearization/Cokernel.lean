@@ -253,7 +253,7 @@ a point `x` where `|ψ|² ≥ m > 0` and `‖∇_(A, v) ψ‖ ≤ κ ‖v‖` fo
 pairing of `(f, β, χ)` with the gauge-fixed linearization on `(θ, φ)` is at least
 
 `(1 / 2 - 3 κ / m) (4 f² + ‖β‖² / 2 + ‖χ‖²) + Re⟪D_A⁺ φ, χ⟫ - Re⟪φ, D_A⁻ χ⟫`. -/
-private theorem pointwise_pairing_estimate (hA' : IsConnectionForm A')
+private theorem pointwise_pairing_estimate
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
     (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) {m κ : ℝ} (hm₀ : 0 < m)
@@ -268,7 +268,7 @@ private theorem pointwise_pairing_estimate (hA' : IsConnectionForm A')
           (⟪χ x, (s.gaugeFixedLinearization hs A' ψ (θ, testSpinor s ψ f β) x).2.2⟫_ℂ).re := by
   have hψ₀ : ψ x ≠ 0 := fun h ↦ (hm₀.trans_le hm).ne' (by simp [h])
   have hκ₀ := s.nonneg_of_forall_norm_covariantDerivative_le hs hκ
-  have hE := s.abs_re_inner_halfSpinorDiracOperator_cliffordMul_I_smul_sub_le hs hA' θ hψ hκ
+  have hE := s.abs_re_inner_halfSpinorDiracOperator_cliffordMul_I_smul_sub_le hs θ hψ hκ
     (testSpinor s ψ f β x)
   simp only [funext hθ, re_inner_I_smul_testSpinor s f β hψ₀] at hE
   -- The zeroth-order term of the Dirac row is `χ / 2`.
@@ -388,7 +388,7 @@ theorem exists_mul_integral_norm_sq_le_integral_inner_gaugeFixedLinearization
     (μ := riemannianVolume IB B)
   have h := integral_mono ((hN.const_mul (1 / 2 - 3 * κ / m)).add hT)
     (integrable_inner_gaugeFixedLinearization s hs hA' hψ hψ₀ hf hβ hχ θ) fun x ↦
-      pointwise_pairing_estimate s hs hA' ((hψ x).mdifferentiableAt (by simp)) hm₀ (hm x) (hκ x) f
+      pointwise_pairing_estimate s hs ((hψ x).mdifferentiableAt (by simp)) hm₀ (hm x) (hκ x) f
         (hβ x) hθ
   rwa [integral_add' (hN.const_mul _) hT, integral_sub hD hD',
     s.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace hs A' rfl hA' hφ hχ,

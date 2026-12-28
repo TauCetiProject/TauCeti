@@ -40,7 +40,9 @@ The multi-indices of order `|α| = Σᵢ αᵢ ≤ r` form the finite set `TauCe
 (`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`). For
 `ι = Fin n`, a sum over it splits by order into sums over `Finset.Nat.antidiagonalTuple n m`
 (`TauCeti.sum_multiIndicesLE_eq_sum_antidiagonalTuple`). Every nonzero multi-index is obtained
-by raising one entry of a multi-index of smaller order (`TauCeti.exists_eq_add_single`).
+by raising one entry of a multi-index of smaller order (`TauCeti.exists_eq_add_single`), so a sum
+over the multi-indices of order `m + 1` is at most the sum over all ways to raise one entry of a
+multi-index of order `m` (`TauCeti.sum_antidiagonalTuple_succ_le`).
 -/
 
 public section
@@ -214,5 +216,22 @@ theorem exists_eq_add_single {α : ι → ℕ} (hα : α ≠ 0) :
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hα
   obtain ⟨β, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero hi)
   exact ⟨β, i, rfl, by simp [sum_add_distrib]⟩
+
+/-- The multi-indices of order `m + 1` arise from those of order `m` by raising one entry, in
+general in several ways, so a sum over them is at most the sum over all these ways. -/
+theorem sum_antidiagonalTuple_succ_le {M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] [CanonicallyOrderedAdd M] (n m : ℕ) (f : (Fin n → ℕ) → M) :
+    ∑ α ∈ Nat.antidiagonalTuple n (m + 1), f α ≤
+      ∑ i, ∑ β ∈ Nat.antidiagonalTuple n m, f (β + Pi.single i 1) := by
+  classical
+  rw [← sum_product']
+  have hsub : Nat.antidiagonalTuple n (m + 1) ⊆
+      (univ ×ˢ Nat.antidiagonalTuple n m).image fun p ↦ p.2 + Pi.single p.1 1 := fun α hα ↦ by
+    rw [Nat.mem_antidiagonalTuple] at hα
+    have h0 : α ≠ 0 := by rintro rfl; simp at hα
+    obtain ⟨β, i, rfl, hβ⟩ := exists_eq_add_single h0
+    have hβ' : β ∈ Nat.antidiagonalTuple n m := Nat.mem_antidiagonalTuple.2 (by omega)
+    exact mem_image.2 ⟨(i, β), mem_product.2 ⟨mem_univ i, hβ'⟩, rfl⟩
+  exact (sum_le_sum_of_subset hsub).trans (sum_image_le_of_nonneg fun _ _ ↦ zero_le)
 
 end TauCeti
