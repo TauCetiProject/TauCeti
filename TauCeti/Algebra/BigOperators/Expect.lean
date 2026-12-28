@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Algebra.Module.Rat
 
 /-!
@@ -24,6 +25,8 @@ the real numbers, or completeness:
 * `TauCeti.expect_prod_type`: the expectation over `α × β` is the iterated expectation.
 * `TauCeti.expect_eq_expect_expect_funSplitAt`: the expectation over functions `α → β` is the
   iterated expectation over the restrictions to `{j // j ≠ i}` and the values at `i`.
+* `TauCeti.expect_mul_left_eq_self`: the expectation over a finite group is invariant under left
+  translation.
 * `TauCeti.expect_apply`: pointwise evaluation commutes with `Finset.expect` for arbitrary
   `ℚ≥0`-module-valued functions (generalizing Mathlib's `Finset.expect_apply`, which requires a
   `CommSemiring`).
@@ -69,6 +72,13 @@ theorem expect_eq_expect_expect_funSplitAt {α β N : Type*} [Fintype α] [Decid
   rw [Fintype.expect_equiv (Equiv.funSplitAt i β) F (fun z ↦ F ((Equiv.funSplitAt i β).symm z))
     (fun x ↦ congrArg F ((Equiv.funSplitAt i β).symm_apply_apply x).symm), expect_prod_type,
     Finset.expect_comm]
+
+/-- The expectation over a finite group is invariant under left translation. -/
+@[to_additive /-- The expectation over a finite additive group is invariant under left
+translation. -/]
+theorem expect_mul_left_eq_self {G N : Type*} [Group G] [Fintype G] [AddCommMonoid N]
+    [Module ℚ≥0 N] (g : G) (f : G → N) : 𝔼 x, f (g * x) = 𝔼 x, f x :=
+  Fintype.expect_equiv (Equiv.mulLeft g) _ _ fun _ ↦ rfl
 
 /-- Pointwise evaluation commutes with `Finset.expect` for any family of functions valued in
 `ℚ≥0`-modules. This generalizes Mathlib's `Finset.expect_apply`, which requires a `CommSemiring`

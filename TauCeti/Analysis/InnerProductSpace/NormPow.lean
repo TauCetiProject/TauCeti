@@ -74,8 +74,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
   `contDiff_norm_rpow_smul_self`: for `r ≥ 0` the radial field has derivative bounded by
   `(1 + r) ‖x‖ ^ r`, a difference bound using the maximum of the two norms, and global `C¹`
   regularity.
-* `abs_rpow_mul_sub_mul_sub_le`: a weighted difference estimate for the real function
-  `t ↦ |t| ^ (p - 2) * t` when `2 ≤ p`.
+* `real_inner_norm_rpow_smul_self_sub_le`: for `r ≥ 0` an upper bound on the pairing of the
+  increment of the radial field between two points with their difference.
 * `hasFDerivAt_norm_of_ne`: the derivative of the norm itself away from zero.
 * `hasFDerivAt_norm_rpow_smul_self_of_ne`, `fderiv_norm_rpow_smul_self_of_ne`,
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
@@ -564,21 +564,18 @@ theorem norm_norm_rpow_smul_self_sub_le {r : ℝ} (hr : 0 ≤ r) (a b : E) :
     (fun x _ ↦ (hasFDerivAt_norm_rpow_smul_self hr x).differentiableAt)
     hbound (by simp) (by simp)
 
-/-- A weighted upper bound on `(h(s) - h(t)) (s - t)` for `h(t) = |t| ^ (p - 2) t`. -/
-theorem abs_rpow_mul_sub_mul_sub_le {p : ℝ} (hp : 2 ≤ p) (s t : ℝ) :
-    (|s| ^ (p - 2) * s - |t| ^ (p - 2) * t) * (s - t) ≤
-      (p - 1) * ((s - t) ^ 2 * (|s| ^ (p - 2) + |t| ^ (p - 2))) := by
-  have h := norm_norm_rpow_smul_self_sub_le (r := p - 2) (by linarith) s t
-  simp only [Real.norm_eq_abs, smul_eq_mul] at h
-  have hmax : max |s| |t| ^ (p - 2) ≤ |s| ^ (p - 2) + |t| ^ (p - 2) := by
-    rcases max_choice |s| |t| with h | h <;> simp [h, Real.rpow_nonneg]
-  have hp1 : 0 ≤ p - 1 := by linarith
-  calc _ ≤ |(|s| ^ (p - 2) * s - |t| ^ (p - 2) * t)| * |s - t| :=
-        (le_abs_self _).trans_eq (abs_mul _ _)
-    _ ≤ (1 + (p - 2)) * max |s| |t| ^ (p - 2) * |s - t| * |s - t| := by gcongr
-    _ = (p - 1) * ((s - t) ^ 2 * max |s| |t| ^ (p - 2)) := by
-      rw [mul_assoc _ |s - t|, abs_mul_abs_self]
-      ring
+/-- For `r ≥ 0` the pairing of the increment of the radial field `x ↦ ‖x‖ ^ r • x` between two
+points with their difference is at most `(1 + r) ‖a - b‖ ^ 2 (‖a‖ ^ r + ‖b‖ ^ r)`. -/
+theorem real_inner_norm_rpow_smul_self_sub_le {r : ℝ} (hr : 0 ≤ r) (a b : E) :
+    ⟪‖a‖ ^ r • a - ‖b‖ ^ r • b, a - b⟫_ℝ ≤
+      (1 + r) * (‖a - b‖ ^ 2 * (‖a‖ ^ r + ‖b‖ ^ r)) := by
+  have hmax : max ‖a‖ ‖b‖ ^ r ≤ ‖a‖ ^ r + ‖b‖ ^ r := by
+    rcases max_choice ‖a‖ ‖b‖ with h | h <;> simp [h, Real.rpow_nonneg]
+  calc _ ≤ ‖‖a‖ ^ r • a - ‖b‖ ^ r • b‖ * ‖a - b‖ := real_inner_le_norm _ _
+    _ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r * ‖a - b‖ * ‖a - b‖ := by
+      gcongr
+      exact norm_norm_rpow_smul_self_sub_le hr a b
+    _ = (1 + r) * (‖a - b‖ ^ 2 * max ‖a‖ ‖b‖ ^ r) := by ring
     _ ≤ _ := by gcongr
 
 /-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` is continuously differentiable everywhere,

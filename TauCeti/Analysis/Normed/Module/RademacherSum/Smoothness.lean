@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
+import TauCeti.Algebra.BigOperators.Expect
 
 /-!
 # Rademacher sums in smooth spaces
@@ -68,7 +69,7 @@ theorem rademacherMoment_rpow_le_mul_sum_of_forall_two_point {p : ℝ} (hp : 0 <
       congr 1
       exact sum_congr rfl fun i hi ↦ by
         rw [Pi.mul_apply, Pi.mulSingle_eq_of_ne (ne_of_mem_of_not_mem hi hk), one_mul]
-    have h₁ := expect_signCube_mul_left (Pi.mulSingle k (-1)) fun ε ↦
+    have h₁ := expect_mul_left_eq_self (Pi.mulSingle k (-1)) fun ε : ι → ℤˣ ↦
       ‖∑ i ∈ insert k s, ε i • y i‖ ^ p
     simp only [hflip] at h₁
     have h₂ : 𝔼 ε : ι → ℤˣ, (‖∑ i ∈ insert k s, ε i • y i‖ ^ p +
@@ -111,10 +112,10 @@ theorem sq_rademacherMoment_le_of_directional_estimate {q K : ℝ} (hq : 2 ≤ q
       Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul, sub_neg_eq_add]
   -- The contribution of the `k`-th term.
   have hterm (k : ι) : 𝔼 ε : ι → ℤˣ, Λ (S ε) (ε k • y k) ≤ 2 * K * ‖y k‖ ^ 2 * m := by
-    have hneg := expect_signCube_mul_left (Pi.mulSingle k (-1)) fun ε ↦ Λ (S ε) (ε k • y k)
+    have hneg := expect_mul_left_eq_self (Pi.mulSingle k (-1)) fun ε : ι → ℤˣ ↦ Λ (S ε) (ε k • y k)
     simp only [Pi.mul_apply, Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul, map_neg,
       expect_neg_distrib] at hneg
-    have hnorm := expect_signCube_mul_left (Pi.mulSingle k (-1)) fun ε ↦ ‖S ε‖ ^ (q - 2)
+    have hnorm := expect_mul_left_eq_self (Pi.mulSingle k (-1)) fun ε : ι → ℤˣ ↦ ‖S ε‖ ^ (q - 2)
     have hle : 𝔼 ε : ι → ℤˣ, (2 * Λ (S ε) (ε k • y k) -
         2 * Λ (S (Pi.mulSingle k (-1) * ε)) (ε k • y k)) ≤
         𝔼 ε : ι → ℤˣ, 4 * K * ‖y k‖ ^ 2 *

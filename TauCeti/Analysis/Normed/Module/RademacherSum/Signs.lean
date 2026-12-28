@@ -73,17 +73,11 @@ public section
 noncomputable section
 
 open Finset
-open scoped BigOperators NNRat
+open scoped BigOperators
 
 namespace TauCeti
 
 section ExpectSignCube
-
-/-- Flipping any fixed set of signs preserves the average of a function on the sign cube. -/
-theorem expect_signCube_mul_left {ι M : Type*} [Fintype ι] [DecidableEq ι]
-    [AddCommMonoid M] [Module ℚ≥0 M] (δ : ι → ℤˣ) (f : (ι → ℤˣ) → M) :
-    𝔼 ε, f (δ * ε) = 𝔼 ε, f ε :=
-  Fintype.expect_equiv (Equiv.mulLeft δ) _ _ fun _ ↦ rfl
 
 /-- Reindexing a family along an equivalence preserves sign-cube averages of functions of its
 signed sums. -/

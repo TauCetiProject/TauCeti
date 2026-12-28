@@ -128,6 +128,12 @@ private theorem dualityMap_sub_dualityMap_le (hT : T.IsSymmetric) (hS : S.IsSymm
   set b := hS.eigenvalues hn
   have hsymm (i j : Fin n) : v.schurWeight w i j = w.schurWeight v j i := by
     rw [← w.transpose_schurWeight v, Matrix.transpose_apply]
+  -- The one-dimensional case of the estimate for the radial field `x ↦ ‖x‖ ^ (p - 2) • x`.
+  have hscalar (s t : ℝ) : (|s| ^ (p - 2) * s - |t| ^ (p - 2) * t) * (s - t) ≤
+      (p - 1) * ((s - t) ^ 2 * (|s| ^ (p - 2) + |t| ^ (p - 2))) := by
+    have h := TauCeti.real_inner_norm_rpow_smul_self_sub_le (sub_nonneg.2 hp) s t
+    simp only [Real.norm_eq_abs, smul_eq_mul, sq_abs, Real.inner_apply] at h
+    linarith
   -- Write the left side as one double sum with nonnegative weights.
   have hS' : dualityMap hS hn p (T - S) = ∑ i, ∑ j, w.schurWeight v j i *
       (|b j| ^ (p - 2) * b j * (a i - b j)) := by
@@ -149,8 +155,7 @@ private theorem dualityMap_sub_dualityMap_le (hT : T.IsSymmetric) (hS : S.IsSymm
     _ ≤ ∑ i, ∑ j, w.schurWeight v j i *
         ((p - 1) * ((a i - b j) ^ 2 * (|a i| ^ (p - 2) + |b j| ^ (p - 2)))) :=
         Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦
-          mul_le_mul_of_nonneg_left (TauCeti.abs_rpow_mul_sub_mul_sub_le hp _ _)
-            (w.schurWeight_nonneg v j i)
+          mul_le_mul_of_nonneg_left (hscalar _ _) (w.schurWeight_nonneg v j i)
     _ = (p - 1) * (∑ i, |a i| ^ (p - 2) * ∑ j, w.schurWeight v j i * (a i - b j) ^ 2 +
         ∑ j, |b j| ^ (p - 2) * ∑ i, w.schurWeight v j i * (a i - b j) ^ 2) := by
         simp only [Finset.mul_sum]
