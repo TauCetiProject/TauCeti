@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Basic
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.NearbyNorm
@@ -90,17 +91,17 @@ private theorem deriv_deriv_one_sub_div_sq_cpow_mul {p γ ζ : ℂ} {f f' : ℂ 
   have hh : ∀ s ∈ Metric.ball ζ (‖ζ‖ / 2), HasDerivAt (fun s ↦ (1 - γ ^ 2 / s ^ 2) ^ p)
       (p * (1 - γ ^ 2 / s ^ 2) ^ (p - 1) * (2 * γ ^ 2 / s ^ 3)) s := fun s hs =>
     ((hasDerivAt_one_sub_div_sq γ (hreg s hs).1).cpow_const (hreg s hs).2).congr_deriv (by ring)
-  have hv : deriv (fun s ↦ (1 - γ ^ 2 / s ^ 2) ^ p * f s) =ᶠ[𝓝 ζ] fun s ↦
-      p * (1 - γ ^ 2 / s ^ 2) ^ (p - 1) * (2 * γ ^ 2 / s ^ 3) * f s +
-        (1 - γ ^ 2 / s ^ 2) ^ p * f' s := by
+  have hv : ∀ᶠ s in 𝓝 ζ, HasDerivAt (fun s ↦ (1 - γ ^ 2 / s ^ 2) ^ p * f s)
+      (p * (1 - γ ^ 2 / s ^ 2) ^ (p - 1) * (2 * γ ^ 2 / s ^ 3) * f s +
+        (1 - γ ^ 2 / s ^ 2) ^ p * f' s) s := by
     filter_upwards [Metric.ball_mem_nhds ζ hr, hf] with s hs hfs
-    exact ((hh s hs).mul hfs).deriv
-  refine ⟨hv.self_of_nhds, ?_⟩
+    exact (hh s hs).mul hfs
+  refine ⟨hv.self_of_nhds.deriv, ?_⟩
   have hζ := hreg ζ (Metric.mem_ball_self hr)
-  rw [hv.deriv_eq]
-  refine (((((hasDerivAt_one_sub_div_sq γ hζ.1).cpow_const hζ.2).const_mul p).fun_mul
-    (hasDerivAt_two_mul_div_cube γ hζ.1)).fun_mul hf.self_of_nhds |>.fun_add
-      ((hh ζ (Metric.mem_ball_self hr)).fun_mul hf')).deriv.trans ?_
+  refine (deriv_deriv_eq_of_hasDerivAt hv
+    (((((hasDerivAt_one_sub_div_sq γ hζ.1).cpow_const hζ.2).const_mul p).fun_mul
+      (hasDerivAt_two_mul_div_cube γ hζ.1)).fun_mul hf.self_of_nhds |>.fun_add
+        ((hh ζ (Metric.mem_ball_self hr)).fun_mul hf'))).trans ?_
   ring
 
 /-- **The spherical Bessel limit** of the spheroidal equation (DLMF §30.2(iii)): for `ζ ≠ 0` and
