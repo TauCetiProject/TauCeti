@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.ConsecutiveStrings
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.GradeZeroPart
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Kronecker.Target
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
-import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Hom
 
 /-!
 # Pairs of consecutive edges and their grade-zero splittings
@@ -21,8 +20,8 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Hom
 Three graded hermitian spaces `V`, `V′`, `V′′` with adelic frames over a CM field `E`, presenting
 their Gram matrices as definite parts `X`, `X′`, `X₀` plus strings of lengths `s` (odd),
 `s′ = s − 1` and `s′′ = max(s − 2, 0)` with the same constant `N`, and with `Y` and `Y′` sharing
-the same generic constant `c`, form a **pair of consecutive edges** `Y → Y′ → Y′′`
-(`TauCeti.FramedHermitianSpace.DoubleLiftData`) when accompanied by:
+the same generic constant `c`, and with `dim V + dim V′′` even, form a **pair of consecutive edges**
+`Y → Y′ → Y′′` (`TauCeti.FramedHermitianSpace.DoubleLiftData`) when accompanied by:
 
 * a grade-zero part (`TauCeti.GradeZeroPart`) identifying the grade-zero subspace of `V⁻ ⊕ V′′`
   with the orthogonal sum of `|q|` hyperbolic planes and `I_X⁻ ⊕ I_{X′′}`,
@@ -35,16 +34,12 @@ the same generic constant `c`, form a **pair of consecutive edges** `Y → Y′ 
 Composing the grade-zero splitting on `Hom(V′, V⁻ ⊕ V′′)` with the splitting that removes the `|q|`
 hyperbolic planes yields the isotropic splitting `DoubleLiftData.splitting` down to
 `Hom(I_{X′}, I_X⁻ ⊕ I_{X′′})`. The two instances used along the theta lift chain are the **middle
-pair** (`s ≠ 1`, `X′′ = X₀`, one hyperbolic plane spanned by `(z − z′)/(2N)` and `z + z′`,
-`middleDoubleLift`) and the **last pair** (`s = 1`, `N = p * star p`, no plane, `X′′ = X₀ ⊕ Unit`
-with last vector `z/p`, `lastDoubleLift`).
+pair** (`s ≠ 1`, `star c = c`, `X′′ = X₀`, one hyperbolic plane spanned by `(z − z′)/(2N)` and
+`z + z′`, `middleDoubleLift`) and the **last pair** (`s = 1`, `N = p * star p`, no plane,
+`X′′ = X₀ ⊕ Unit` with last vector `z/p`, `lastDoubleLift`).
 
 ## Main definitions
 
-* `TauCeti.HasConsecutiveStrings`: the length conditions `Odd s`, `s′ = s − 1`, `s′′ = s′ − 1` on
-  three gradings `Y`, `Y′`, `Y′′`.
-* `TauCeti.HasConsecutiveStrings.stackedStringMap`: the stacked string map `(sh*, sh′)` from `V′`
-  to `V⁻ ⊕ V′′`.
 * `TauCeti.FramedHermitianSpace.DoubleLiftData`: data of a pair of consecutive edges `Y → Y′ → Y′′`.
 * `TauCeti.FramedHermitianSpace.DoubleLiftData.homZeroPart`,
   `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting`: the grade-zero part and isotropic
@@ -52,10 +47,19 @@ with last vector `z/p`, `lastDoubleLift`).
 * `TauCeti.FramedHermitianSpace.middleDoubleLift`,
   `TauCeti.FramedHermitianSpace.lastDoubleLift`: the middle (`s ≠ 1`) and last (`s = 1`) pairs.
 
+## Main results
+
+* `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting_k`,
+  `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting_l`,
+  `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting_ι`: the frames and the core of the
+  splitting, in terms of the columns of the inclusion of the grade-zero part.
+* `TauCeti.FramedHermitianSpace.middleDoubleLift_zeroPart_ι_inl_inl` and the lemmas after it, and
+  `TauCeti.FramedHermitianSpace.lastDoubleLift_zeroPart_ι_inr_inl` and the lemmas after it: the
+  bases, embeddings and grade-one vector of the middle and last pairs.
+
 ## Attribution
 
-Adapted from `New.Seesaw.HasConsecutiveStrings`, `New.Seesaw.stackedStringMap`,
-`New.Seesaw.DoubleLiftData`, `New.Seesaw.DoubleLiftData.homZeroPart`,
+Adapted from `New.Seesaw.DoubleLiftData`, `New.Seesaw.DoubleLiftData.homZeroPart`,
 `New.Seesaw.DoubleLiftData.splitting`, `New.Seesaw.middleDoubleLift` and
 `New.Seesaw.lastDoubleLift` in `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -72,106 +76,13 @@ open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
 
-/-! ### Consecutive string gradings and the stacked string map -/
-
-section ConsecutiveStrings
-
-variable {R ι ι' ι'' X X' X₀ : Type*} [Zero R] [One R] [Neg R]
-  [DecidableEq X] [DecidableEq X'] [DecidableEq X₀]
-  {J : Matrix ι ι R} {J' : Matrix ι' ι' R} {J'' : Matrix ι'' ι'' R}
-  {s s' s'' : ℕ} {N c c'' : R}
-
-/-- Three gradings `Y`, `Y′`, `Y′′` have **consecutive strings** when `Y` has odd string length
-`s`, `Y′` has string length `s′ = s − 1`, and `Y′′` has string length `s′′ = s′ − 1` (truncated
-subtraction). The first two gradings share the same generic constant `c`. -/
-structure HasConsecutiveStrings (Y : J.Grading X s N c) (Y' : J'.Grading X' s' N c)
-    (Y'' : J''.Grading X₀ s'' N c'') : Prop where
-  /-- The string of `Y` has odd length. -/
-  odd_length : Odd s
-  /-- The string of `Y′` is one shorter than that of `Y`. -/
-  length_middle : s' = s - 1
-  /-- The string of `Y′′` is one shorter than that of `Y′`, or both are empty. -/
-  length_last : s'' = s' - 1
-
-namespace HasConsecutiveStrings
-
-variable {Y : J.Grading X s N c} {Y' : J'.Grading X' s' N c} {Y'' : J''.Grading X₀ s'' N c''}
-
-/-- The string of `Y` has length `s′ + 1`. -/
-theorem length_eq_succ (h : HasConsecutiveStrings Y Y' Y'') : s = s' + 1 := by
-  obtain ⟨k, hk⟩ := h.odd_length
-  have := h.length_middle
-  omega
-
-/-- The middle string has even length. -/
-theorem even_length_middle (h : HasConsecutiveStrings Y Y' Y'') : Even s' := by
-  obtain ⟨k, hk⟩ := h.odd_length
-  exact ⟨k, by have := h.length_middle; omega⟩
-
-/-- Every basis index of `V⁻ ⊕ V′′` has even grade. -/
-theorem even_grade (h : HasConsecutiveStrings Y Y' Y'') (i : ι ⊕ ι'') :
-    Even (Sum.elim Y.grade Y''.grade i) := by
-  obtain ⟨k, hk⟩ := h.odd_length
-  have hm := h.length_middle
-  have hl := h.length_last
-  rcases i with i | i
-  · rw [Sum.elim_inl, Matrix.Grading.grade_def, Function.comp_apply]
-    exact even_gradedGrade ⟨k, hk⟩ (Y.indexEquiv i)
-  · rcases k with _ | k
-    · rcases hi : Y''.indexEquiv i with x | a
-      · simp [Matrix.Grading.grade_def, hi]
-      · exact (Nat.not_lt_zero _ (show (a : ℕ) < 0 by omega)).elim
-    · rw [Sum.elim_inr, Matrix.Grading.grade_def, Function.comp_apply]
-      exact even_gradedGrade ⟨k, by omega⟩ (Y''.indexEquiv i)
-
-end HasConsecutiveStrings
-
-/-- The **stacked string map** `(sh*, sh′) : V′ → V⁻ ⊕ V′′` of three consecutive gradings, where
-`sh*` is the form adjoint of `Y.stringMap Y′` and `sh′` is `Y′.stringMap Y′′` when `s′ = s′′ + 1`
-(and `0` when `s′ = s′′ = 0`). -/
-def HasConsecutiveStrings.stackedStringMap {R : Type*} [CommRing R] [StarRing R]
-    [Fintype ι] [DecidableEq ι] [Fintype ι']
-    {J : Matrix ι ι R} {J' : Matrix ι' ι' R} {J'' : Matrix ι'' ι'' R}
-    {N c c'' : R} {Y : J.Grading X s N c} {Y' : J'.Grading X' s' N c}
-    {Y'' : J''.Grading X₀ s'' N c''} (h : HasConsecutiveStrings Y Y' Y'') :
-    Matrix (ι ⊕ ι'') ι' R :=
-  fromRows
-    (formAdjoint J J' ((h.length_eq_succ ▸ Y).stringMap Y'))
-    (if hs' : s' = s'' + 1 then
-      (hs' ▸ Y').stringMap ⟨Y''.indexEquiv, Y''.gram_eq⟩
-    else 0)
-
-@[simp]
-theorem HasConsecutiveStrings.stackedStringMap_inl {R : Type*} [CommRing R] [StarRing R]
-    [Fintype ι] [DecidableEq ι] [Fintype ι']
-    {J : Matrix ι ι R} {J' : Matrix ι' ι' R} {J'' : Matrix ι'' ι'' R}
-    {N c c'' : R} {Y : J.Grading X s N c} {Y' : J'.Grading X' s' N c}
-    {Y'' : J''.Grading X₀ s'' N c''} (h : HasConsecutiveStrings Y Y' Y'') (i : ι) (l : ι') :
-    h.stackedStringMap (.inl i) l =
-      formAdjoint J J' ((h.length_eq_succ ▸ Y).stringMap Y') i l :=
-  (rfl)
-
-@[simp]
-theorem HasConsecutiveStrings.stackedStringMap_inr {R : Type*} [CommRing R] [StarRing R]
-    [Fintype ι] [DecidableEq ι] [Fintype ι']
-    {J : Matrix ι ι R} {J' : Matrix ι' ι' R} {J'' : Matrix ι'' ι'' R}
-    {N c c'' : R} {Y : J.Grading X s N c} {Y' : J'.Grading X' s' N c}
-    {Y'' : J''.Grading X₀ s'' N c''} (h : HasConsecutiveStrings Y Y' Y'') (i : ι'') (l : ι') :
-    h.stackedStringMap (.inr i) l =
-      (if hs' : s' = s'' + 1 then
-        (hs' ▸ Y').stringMap ⟨Y''.indexEquiv, Y''.gram_eq⟩
-      else 0) i l :=
-  (rfl)
-
-end ConsecutiveStrings
-
 /-! ### Pairs of consecutive edges on framed hermitian spaces -/
 
 namespace FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι ι' ι'' X X' X₀ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
-  [Fintype ι''] [DecidableEq ι''] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X']
+  [Fintype ι''] [DecidableEq ι''] [Fintype X] [DecidableEq X] [DecidableEq X']
   [Fintype X₀] [DecidableEq X₀]
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ}
   {V : FramedHermitianSpace E ε} {V' : FramedHermitianSpace E ε'}
@@ -267,7 +178,6 @@ def homZeroPart (D : DoubleLiftData X'' q Y Y' Y'') :
     · rw [Y'.grade_symm_inr] at h
       omega
 
-omit [Fintype X'] in
 /-- The grade-zero part of `Hom(V′, V⁻ ⊕ V′′)` is included by the Kronecker product of the
 inclusions of the grade-zero parts. -/
 @[simp]
@@ -275,6 +185,8 @@ theorem homZeroPart_ι (D : DoubleLiftData X'' q Y Y' Y'') :
     D.homZeroPart.ι =
       D.zeroPart.ι ⊗ₖ (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl) := by
   rw [homZeroPart, GradeZeroPart.kronecker_ι, Matrix.Grading.invTransposeGradeZeroPart_ι]
+
+variable [Fintype X']
 
 /-- The isotropic splitting of `Hom(V′, V⁻ ⊕ V′′)` down to `Hom(I_{X′}, I_X⁻ ⊕ I_{X′′})`, obtained
 by first removing the nonzero-degree maps and then removing the maps into the `q` hyperbolic
@@ -292,12 +204,59 @@ def splitting (D : DoubleLiftData X'' q Y Y' Y'') :
   have hu : IsUnit (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E)) :=
     isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_one.neg, isUnit_one⟩
   (D.homZeroPart.splitting
-    (by rw [IsHermitian, conjTranspose_kronecker, hA.eq, V'.isHermitian_gram.inv.transpose.eq])
+    (hA.kronecker V'.isHermitian_gram.inv.transpose)
     (Matrix.IsUnit.kronecker huA ((isUnit_transpose _).2 (isUnit_nonsing_inv_iff.2 V'.isUnit_gram)))
     (Matrix.IsUnit.kronecker (isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_JD, hu⟩) isUnit_one)).comp
     (((IsotropicSplitting.removePlanes q hH hu).kroneckerTarget
       (isHermitian_one (n := X') (α := E)) isUnit_one).copy
       (by simp only [inv_one, transpose_one]) (by simp only [inv_one, transpose_one]))
+
+/-- The isotropic frame of `splitting`: the basis vectors of positive degree, followed by the second
+basis vectors of the planes. -/
+@[simp]
+theorem splitting_k (D : DoubleLiftData X'' q Y Y' Y'') :
+    D.splitting.k =
+      fromCols
+        ((1 : Matrix ((ι ⊕ ι'') × ι') ((ι ⊕ ι'') × ι') E).submatrix id Subtype.val)
+        (D.zeroPart.ι.submatrix id (Sum.inl ∘ Sum.inr) ⊗ₖ
+          (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl)) := by
+  rw [splitting, IsotropicSplitting.comp_k, GradeZeroPart.splitting_k, GradeZeroPart.splitting_ι,
+    IsotropicSplitting.copy_k, IsotropicSplitting.kroneckerTarget_k,
+    IsotropicSplitting.removePlanes_k, homZeroPart_ι, transpose_one, ← mul_kronecker_mul,
+    Matrix.mul_one]
+  congr 2
+  ext a k
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The dual frame of `splitting`: the dual basis of the vectors of positive degree, followed by the
+first basis vectors of the planes. -/
+@[simp]
+theorem splitting_l (D : DoubleLiftData X'' q Y Y' Y'') :
+    D.splitting.l =
+      fromCols
+        (((fromBlocks (-V.gram) 0 0 V''.gram) ⊗ₖ V'.gram⁻¹ᵀ)⁻¹ *
+          (1 : Matrix ((ι ⊕ ι'') × ι') ((ι ⊕ ι'') × ι') E).submatrix id Subtype.val)
+        (D.zeroPart.ι.submatrix id (Sum.inl ∘ Sum.inl) ⊗ₖ
+          (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl)) := by
+  rw [splitting, IsotropicSplitting.comp_l, GradeZeroPart.splitting_l, GradeZeroPart.splitting_ι,
+    IsotropicSplitting.copy_l, IsotropicSplitting.kroneckerTarget_l,
+    IsotropicSplitting.removePlanes_l, homZeroPart_ι, ← mul_kronecker_mul, Matrix.mul_one]
+  congr 2
+  ext a k
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The core of `splitting` is included by the columns of the grade-zero part at `X` and `X′′`. -/
+@[simp]
+theorem splitting_ι (D : DoubleLiftData X'' q Y Y' Y'') :
+    D.splitting.ι =
+      D.zeroPart.ι.submatrix id Sum.inr ⊗ₖ
+        (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl) := by
+  rw [splitting, IsotropicSplitting.comp_ι, GradeZeroPart.splitting_ι,
+    IsotropicSplitting.copy_ι, IsotropicSplitting.kroneckerTarget_ι,
+    IsotropicSplitting.removePlanes_ι, homZeroPart_ι, ← mul_kronecker_mul, Matrix.mul_one]
+  congr 1
+  ext a k
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 end DoubleLiftData
 
@@ -311,10 +270,8 @@ private theorem n_ne_zero_and_star_eq_of_odd {Y : V.gram.Grading X s N c} (hs : 
   have hdiag : V.gram (Y.indexEquiv.symm (.inr a)) (Y.indexEquiv.symm (.inr a)) = -N := by
     simp [Y.gram_apply, ha]
   have hstar : star N = N := by
-    have h := congrFun (congrFun V.isHermitian_gram.eq (Y.indexEquiv.symm (.inr a)))
-      (Y.indexEquiv.symm (.inr a))
-    rw [conjTranspose_apply, hdiag, star_neg, neg_inj] at h
-    exact h
+    have h := V.isHermitian_gram.apply (Y.indexEquiv.symm (.inr a)) (Y.indexEquiv.symm (.inr a))
+    rwa [hdiag, star_neg, neg_inj] at h
   exact ⟨((Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_left (Nat.not_even_iff_odd.2 hs)).ne_zero,
     hstar⟩
 
@@ -328,89 +285,6 @@ private theorem pairsOppositeWeights_fromBlocks_neg (Y : V.gram.Grading X s N c)
   · simp
   · simp
   · simpa using Y''.gram_apply_eq_zero_of_grade_add_ne_zero h
-
-private theorem besselLeviSection_ratCoord_eq_fst (Y : V.gram.Grading X s N c)
-    (g : adelicUnitaryGroup E (1 : X → ℤˣ)) :
-    ((V.frame.1 * (V.besselLeviSection Y g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
-      V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)) =
-      (fromBlocks
-        ((g : GL X (InfiniteAdeleRing E) × GL X 𝔸ᶠ[E]).1 : Matrix X X (InfiniteAdeleRing E))
-        0 0 (1 : Matrix (Fin s) (Fin s) (InfiniteAdeleRing E))).submatrix
-        Y.indexEquiv Y.indexEquiv := by
-  refine Matrix.ext fun i j ↦ ?_
-  have h := congrFun (congrFun (V.coe_infiniteGradedCoords Y (V.besselLeviSection Y g))
-    (Y.indexEquiv i)) (Y.indexEquiv j)
-  simp only [submatrix_apply, Equiv.symm_apply_apply, infiniteGradedCoords_besselLeviSection,
-    coe_gradedInclusion, coe_unitaryEquivOfEq, adelicUnitaryGroup.coe_infinitePart] at h
-  exact h.symm
-
-private theorem besselLeviSection_ratCoord_eq_snd (Y : V.gram.Grading X s N c)
-    (g : adelicUnitaryGroup E (1 : X → ℤˣ)) :
-    ((V.frame.2 * (V.besselLeviSection Y g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 *
-      V.frame.2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
-      (fromBlocks
-        ((g : GL X (InfiniteAdeleRing E) × GL X 𝔸ᶠ[E]).2 : Matrix X X 𝔸ᶠ[E])
-        0 0 (1 : Matrix (Fin s) (Fin s) 𝔸ᶠ[E])).submatrix
-        Y.indexEquiv Y.indexEquiv := by
-  refine Matrix.ext fun i j ↦ ?_
-  have h := congrFun (congrFun (V.coe_finiteGradedCoords Y (V.besselLeviSection Y g))
-    (Y.indexEquiv i)) (Y.indexEquiv j)
-  simp only [submatrix_apply, Equiv.symm_apply_apply, finiteGradedCoords_besselLeviSection,
-    coe_gradedInclusion, coe_unitaryEquivOfEq, adelicUnitaryGroup.coe_finitePart] at h
-  exact h.symm
-
-omit [Fintype X] [Fintype X'] in
-private theorem formAdjoint_stringMap_apply_mid {Y : V.gram.Grading X (s' + 1) N c}
-    {Y' : V'.gram.Grading X' s' N c} (hc : star c = c) (hs' : Even s') (hs'0 : 0 < s')
-    (i : ι) (l : ι')
-    (hi : Y.indexEquiv i = .inr ⟨s' / 2, by omega⟩) :
-    formAdjoint V.gram V'.gram (Y.stringMap Y') i l =
-      if Y'.indexEquiv l = .inr ⟨(s' - 1) / 2, by omega⟩ then c else 0 := by
-  have ⟨hN, hNstar⟩ := n_ne_zero_and_star_eq_of_odd (Y := Y) hs'.add_one
-  -- `X` and `X'` are finite, as they embed in `ι` and `ι'`
-  let : Fintype X := @Fintype.sumLeft X (Fin (s' + 1)) (Fintype.ofEquiv ι Y.indexEquiv)
-  let : Fintype X' := @Fintype.sumLeft X' (Fin s') (Fintype.ofEquiv ι' Y'.indexEquiv)
-  rw [Matrix.Grading.formAdjoint_stringMap, submatrix_apply, hi, formAdjoint_def,
-    inv_gradedGram (mul_inv_cancel₀ hN), Matrix.mul_assoc, gradedGram_mul_apply_inr]
-  set mid : Fin (s' + 1) := ⟨s' / 2, by omega⟩
-  have hmid : mid.rev = mid := by
-    ext; simp only [Fin.val_rev, mid]; obtain ⟨k, rfl⟩ := hs'; omega
-  rw [hmid, gradedGram_inr_inr, ite_eq_left hmid, ite_eq_left rfl]
-  rcases hl : Y'.indexEquiv l with x | b
-  · simp [Matrix.mul_apply]
-  · rw [Matrix.mul_apply, Fintype.sum_eq_single (Sum.inr b.rev)]
-    · have hbreq : b.rev ≠ b := (Fin.ne_rev_of_even b hs').symm
-      rw [gradedGram_inr_inr, Fin.rev_rev, ite_eq_left rfl, ite_eq_right hbreq, mul_one,
-        conjTranspose_apply, stringMap_inr_inr]
-      by_cases hb : b = ⟨(s' - 1) / 2, by omega⟩
-      · have hcast : mid = b.rev.castSucc := by
-          ext; simp only [Fin.val_castSucc, Fin.val_rev, hb, mid]; obtain ⟨k, rfl⟩ := hs'; omega
-        have hcoeff : stringMapCoeff s' N c (s' / 2) = -N * c := by
-          obtain ⟨k, rfl⟩ := hs'
-          simp [stringMapCoeff_def, ite_eq_right (by omega : ¬ 2 * ((k + k) / 2) < k + k),
-            ite_eq_left (by omega : 2 * ((k + k) / 2) = k + k)]
-        rw [ite_eq_left hcast, ite_eq_left (congrArg Sum.inr hb),
-          show (mid : ℕ) = s' / 2 from rfl, hcoeff, star_mul, star_neg, hNstar, hc]
-        field_simp [hN]
-      · have hcast : mid ≠ b.rev.castSucc := by
-          intro h; apply hb; ext; dsimp only
-          have hv : s' / 2 = (b.rev : ℕ) := congrArg Fin.val h
-          rw [Fin.val_rev] at hv; obtain ⟨k, rfl⟩ := hs'; have := b.isLt; omega
-        rw [ite_eq_right hcast, ite_eq_right (fun h ↦ hb (Sum.inr.inj h)), star_zero, mul_zero]
-    · intro z hz; rcases z with y | d
-      · simp
-      · rw [gradedGram_inr_inr,
-          ite_eq_right (fun hd ↦ hz (congrArg Sum.inr (by rw [← hd, Fin.rev_rev]))), mul_zero]
-
-omit [Fintype X] [Fintype X'] in
-private theorem formAdjoint_stringMap_apply_inl {Y : V.gram.Grading X (s' + 1) N c}
-    {Y' : V'.gram.Grading X' s' N c} (i : ι) (l : ι') (x : X) (hi : Y.indexEquiv i = .inl x) :
-    formAdjoint V.gram V'.gram (Y.stringMap Y') i l = 0 := by
-  obtain rfl := Y.indexEquiv.symm_apply_eq.2 hi.symm
-  rw [← Y.gram_mul_apply_symm_inl (formAdjoint _ _ _), formAdjoint_def, Matrix.mul_assoc,
-    mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).1 V.isUnit_gram)]
-  refine Finset.sum_eq_zero fun j _ ↦ ?_
-  rcases hj : Y'.indexEquiv j with y | b <;> simp [Matrix.Grading.stringMap_def, hj]
 
 /-! ### The middle pair (`s ≠ 1`) -/
 
@@ -470,7 +344,7 @@ private theorem middleIdx_injective (Y : V.gram.Grading X s N c)
 
 omit [Fintype X] [Fintype X₀] in
 private theorem middleIdx_mem_range_iff (Y : V.gram.Grading X s N c)
-    (Y'' : V''.gram.Grading X₀ s'' N c'') (hodd : Odd s) (hs'' : s'' = s - 2) (hs : s ≠ 1)
+    (Y'' : V''.gram.Grading X₀ s'' N c'') (hodd : Odd s) (hs'' : s'' = s - 2)
     (hz : s / 2 < s) (hz' : s'' / 2 < s'') (a : ι ⊕ ι'') :
     a ∈ Set.range (middleIdx Y Y'' hz hz') ↔ Sum.elim Y.grade Y''.grade a = 0 := by
   rcases a with i | i
@@ -511,30 +385,23 @@ private def middleZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading 
   have hNboth := n_ne_zero_and_star_eq_of_odd (V := V) (Y := Y) hodd
   { ι := middleInclMat Y Y'' hz hz'
     nonempty_equiv := ⟨(Equiv.ofInjective _ (middleIdx_injective Y Y'' hz hz')).trans
-      (Equiv.subtypeEquivRight (middleIdx_mem_range_iff Y Y'' hodd hs'' hs hz hz'))⟩
+      (Equiv.subtypeEquivRight (middleIdx_mem_range_iff Y Y'' hodd hs'' hz hz'))⟩
     ι_apply_eq_zero := fun a b ha ↦ by
-      rcases b with ((⟨⟩ | ⟨⟩) | x | x) <;> simp only [middleInclMat, of_apply]
-      · split_ifs with h1 h2
-        · subst h1; simp at ha; obtain ⟨k, rfl⟩ := hodd; omega
-        · subst h2; simp at ha; obtain ⟨k, rfl⟩ := hodd; omega
-        · rfl
-      · split_ifs with h1 h2
-        · subst h1; simp at ha; obtain ⟨k, rfl⟩ := hodd; omega
-        · subst h2; simp at ha; obtain ⟨k, rfl⟩ := hodd; omega
-        · rfl
-      · split_ifs with h1
-        · subst h1; simp at ha
-        · rfl
-      · split_ifs with h1
-        · subst h1; simp at ha
-        · rfl
+      have hb (b) : a ≠ middleIdx Y Y'' hz hz' b := fun h ↦
+        ha ((middleIdx_mem_range_iff Y Y'' hodd hs'' hz hz' a).1 ⟨b, h.symm⟩)
+      have h₁ := hb (.inl (.inl ()))
+      have h₂ := hb (.inl (.inr ()))
+      have h₃ := fun x ↦ hb (.inr x)
+      simp only [middleIdx, Sum.elim_inl, Sum.elim_inr] at h₁ h₂ h₃
+      rcases b with ((⟨⟩ | ⟨⟩) | x) <;> simp [middleInclMat, h₁, h₂, h₃]
     gram_ιι := by
       have hmidV : (⟨s / 2, hz⟩ : Fin s).rev = ⟨s / 2, hz⟩ := by
         ext; simp only [Fin.val_rev]; obtain ⟨k, rfl⟩ := hodd; omega
       have hmidV'' : (⟨s'' / 2, hz'⟩ : Fin s'').rev = ⟨s'' / 2, hz'⟩ := by
         ext; simp only [Fin.val_rev]; obtain ⟨k, rfl⟩ := hodd; omega
       have hN : N ≠ 0 := hNboth.1
-      have hNstar' : IsCMField.complexConj E N = N := hNboth.2
+      have hNstar' : IsCMField.complexConj E N = N :=
+        (IsCMField.star_eq_complexConj N).symm.trans hNboth.2
       have h2star : IsCMField.complexConj E 2 = 2 := map_ofNat _ 2
       have htwo : (2 : E) ≠ 0 := two_ne_zero
       ext a b
@@ -559,74 +426,56 @@ private def middleGradeOne (Y' : V'.gram.Grading X' s' N c) (hs' : s' / 2 - 1 < 
     Unit ↪ {l : ι' // Y'.grade l = 1} :=
   ⟨fun _ ↦ ⟨Y'.indexEquiv.symm (.inr ⟨s' / 2 - 1, hs'⟩), by simp [hgrade]⟩, fun ⟨⟩ ⟨⟩ _ ↦ rfl⟩
 
-omit [Fintype X'] in
 private theorem middleGradeOne_apply (Y' : V'.gram.Grading X' s' N c) (hs' : s' / 2 - 1 < s')
     (hgrade : (s' : ℤ) - 1 - 2 * ((s' / 2 - 1 : ℕ) : ℤ) = 1) (u : Unit) :
     (middleGradeOne Y' hs' hgrade u).val = Y'.indexEquiv.symm (.inr ⟨s' / 2 - 1, hs'⟩) :=
   rfl
 
-omit [Fintype X] [Fintype X'] [Fintype X₀] in
+omit [Fintype X] [Fintype X₀] in
 private theorem middle_stackedStringMap_apply {Y : V.gram.Grading X s N c}
     {Y' : V'.gram.Grading X' s' N c} {Y'' : V''.gram.Grading X₀ s'' N c''}
-    (hstring : HasConsecutiveStrings Y Y' Y'') (hs : s ≠ 1) (hc : star c = c)
+    (hstring : HasConsecutiveStrings Y Y' Y'') (hc : star c = c)
     (hz : s / 2 < s) (hz' : s'' / 2 < s'') (hs' : s' / 2 - 1 < s')
     (hgrade : (s' : ℤ) - 1 - 2 * ((s' / 2 - 1 : ℕ) : ℤ) = 1)
     (a : (Unit ⊕ Unit) ⊕ X ⊕ X₀) (l : ι') :
     hstring.stackedStringMap (middleIdx Y Y'' hz hz' a) l =
       ∑ k : Unit, if l = (middleGradeOne Y' hs' hgrade k).val then
         middleInclMat Y Y'' hz hz' (middleIdx Y Y'' hz hz' a) (Sum.inl (Sum.inr k)) * c else 0 := by
-  have ⟨hodd, hm, hl⟩ := hstring
-  have hs'pos : 0 < s' := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hs'succ : s' = s'' + 1 := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hmid_eq : (s' - 1) / 2 = s' / 2 - 1 := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hmid_eq' : s'' / 2 = s' / 2 - 1 := by obtain ⟨k, rfl⟩ := hodd; omega
+  obtain rfl : s' = s'' + 1 := by have := hstring.length_last; omega
+  obtain rfl := hstring.length_eq_succ
+  obtain ⟨k, hk⟩ := hstring.even_length_middle
+  have ⟨hN, hNstar⟩ := n_ne_zero_and_star_eq_of_odd (Y := Y) hstring.odd_length
+  rw [Finset.univ_unique, Finset.sum_singleton, middleGradeOne_apply]
+  simp only [Equiv.eq_symm_apply]
   rcases a with ((⟨⟩ | ⟨⟩) | x | x)
-  · dsimp only [middleIdx, middleInclMat, Sum.elim_inl, of_apply]
-    rw [HasConsecutiveStrings.stackedStringMap_inl, Finset.univ_unique,
-      Finset.sum_singleton, middleGradeOne_apply, ite_eq_left rfl, one_mul]
-    have hcast : (hstring.length_eq_succ ▸ Y).indexEquiv
-        (Y.indexEquiv.symm (.inr ⟨s / 2, hz⟩)) = .inr ⟨s' / 2, by omega⟩ := by
-      have heq := hstring.length_eq_succ
-      subst heq; simp only [Equiv.apply_symm_apply, Sum.inr.injEq, Fin.ext_iff]
-      obtain ⟨k, hk⟩ := hodd; omega
-    rw [formAdjoint_stringMap_apply_mid hc hstring.even_length_middle
-      hs'pos _ _ hcast]
-    simp only [hmid_eq, Equiv.eq_symm_apply]
-  · dsimp only [middleIdx, middleInclMat, Sum.elim_inl, Sum.elim_inr, of_apply]
-    rw [HasConsecutiveStrings.stackedStringMap_inr, dite_eq_left hs'succ, Finset.univ_unique,
-      Finset.sum_singleton, middleGradeOne_apply, ite_eq_right Sum.inr_ne_inl,
-      ite_eq_left rfl, one_mul, Matrix.Grading.stringMap_def, submatrix_apply,
-      Equiv.apply_symm_apply]
-    have hcast' : ∀ w, (hs'succ ▸ Y').indexEquiv w =
-        Sum.map id (Fin.cast hs'succ) (Y'.indexEquiv w) := fun w ↦ by cases hs'succ; simp
-    rw [hcast']
-    rcases hl' : Y'.indexEquiv l with y | b
-    · simp [Equiv.eq_symm_apply, hl']
-    · simp only [Sum.map_inr, stringMap_inr_inr, Equiv.eq_symm_apply, hl', Sum.inr.injEq,
-        Fin.ext_iff, Fin.val_cast, Fin.val_castSucc, hmid_eq']
-      split_ifs with h1
-      · have hnot : ¬ Even s'' := by
-          obtain ⟨k, rfl⟩ := hodd
-          exact Nat.not_even_iff_odd.mpr ⟨k - 1, by omega⟩
-        rw [h1, stringMapCoeff_def, ite_eq_right hnot,
-          ite_eq_left (by obtain ⟨k, rfl⟩ := hodd; omega)]
+  · have hmid : (⟨(s'' + 1 + 1) / 2, hz⟩ : Fin (s'' + 1 + 1)) =
+        Fin.succ ⟨(s'' + 1) / 2 - 1, hs'⟩ := Fin.ext (by simp only [Fin.succ_mk]; omega)
+    simp only [middleIdx, middleInclMat, Sum.elim_inl, of_apply, ite_true, one_mul,
+      HasConsecutiveStrings.stackedStringMap_inl]
+    rw [hmid]
+    refine (Y.formAdjoint_stringMap_apply_symm_inr_succ_of_even Y' hN.isUnit hNstar
+      hstring.even_length_middle (by dsimp only; omega) l).trans ?_
+    rw [hc]
+  · have hodd : ¬ Even s'' := fun ⟨j, hj⟩ ↦ by omega
+    have hmid : s'' / 2 = (s'' + 1) / 2 - 1 := by omega
+    simp only [middleIdx, middleInclMat, Sum.elim_inl, Sum.elim_inr, of_apply, reduceCtorEq,
+      ite_true, ite_false, one_mul, HasConsecutiveStrings.stackedStringMap_inr, dite_true,
+      Matrix.Grading.stringMap_def, submatrix_apply, Equiv.apply_symm_apply]
+    rcases Y'.indexEquiv l with y | b
+    · simp
+    · simp only [stringMap_inr_inr, Sum.inr.injEq, Fin.ext_iff, Fin.val_castSucc, hmid]
+      split_ifs with h
+      · rw [h, stringMapCoeff_def, ite_eq_right hodd, ite_eq_left (by omega)]
       · rfl
-  · dsimp only [middleIdx, middleInclMat, Sum.elim_inr, Sum.map_inl, of_apply]
-    rw [HasConsecutiveStrings.stackedStringMap_inl, Finset.univ_unique, Finset.sum_singleton]
-    simp only [Sum.inl.injEq, Equiv.apply_eq_iff_eq, reduceCtorEq, ↓reduceIte, zero_mul, ite_self]
-    have hcast : (hstring.length_eq_succ ▸ Y).indexEquiv (Y.indexEquiv.symm (.inl x)) = .inl x := by
-      cases hstring.length_eq_succ; simp
-    exact formAdjoint_stringMap_apply_inl _ _ x hcast
-  · dsimp only [middleIdx, middleInclMat, Sum.elim_inr, Sum.map_inr, of_apply]
-    rw [HasConsecutiveStrings.stackedStringMap_inr, dite_eq_left hs'succ, Finset.univ_unique,
-      Finset.sum_singleton]
-    simp only [Sum.inr.injEq, Equiv.apply_eq_iff_eq, reduceCtorEq, ↓reduceIte, zero_mul,
-      ite_self, Matrix.Grading.stringMap_def, submatrix_apply, Equiv.apply_symm_apply]
-    cases hs'succ; simp
+  · simp only [middleIdx, middleInclMat, Sum.elim_inr, Sum.map_inl, of_apply, Sum.inl.injEq,
+      Equiv.apply_eq_iff_eq, reduceCtorEq, ite_false, zero_mul, ite_self,
+      HasConsecutiveStrings.stackedStringMap_inl]
+    exact Y.formAdjoint_stringMap_apply_symm_inl Y' x l
+  · simp [middleIdx, middleInclMat, Matrix.Grading.stringMap_def]
 
-/-- The **middle pair** (`s ≠ 1`) of consecutive edges `Y → Y′ → Y′′`: `X′′ = X₀`, `embX = id`, and
-one hyperbolic plane spanned by `(z − z′)/(2N)` and `z + z′`, where `z` and `z′` are the middle
-string vectors of `V` and `V′′`. -/
+/-- The **middle pair** (`s ≠ 1`, `star c = c`) of consecutive edges `Y → Y′ → Y′′`: `X′′ = X₀`,
+`embX = id`, and one hyperbolic plane spanned by `(z − z′)/(2N)` and `z + z′`, where `z` and `z′`
+are the middle string vectors of `V` and `V′′`. -/
 def middleDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N c)
     (Y'' : V''.gram.Grading X₀ s'' N c'') (hstring : HasConsecutiveStrings Y Y' Y'')
     (hcard : Even (Fintype.card ι + Fintype.card ι'')) (hs : s ≠ 1) (hc : star c = c) :
@@ -651,9 +500,64 @@ def middleDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N 
     stackedStringMap_apply := fun i l hi ↦ by
       have hz : s / 2 < s := by obtain ⟨k, rfl⟩ := hodd; omega
       have hz' : s'' / 2 < s'' := by obtain ⟨k, rfl⟩ := hodd; omega
-      obtain ⟨a, rfl⟩ := (middleIdx_mem_range_iff Y Y'' hodd hs'' hs hz hz' i).2 hi
+      obtain ⟨a, rfl⟩ := (middleIdx_mem_range_iff Y Y'' hodd hs'' hz hz' i).2 hi
       rw [middleZeroPart_ι]
-      exact middle_stackedStringMap_apply hstring hs hc _ _ _ _ a l }
+      exact middle_stackedStringMap_apply hstring hc _ _ _ _ a l }
+
+section MiddleDoubleLift
+
+variable (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N c)
+  (Y'' : V''.gram.Grading X₀ s'' N c'') (hstring : HasConsecutiveStrings Y Y' Y'')
+  (hcard : Even (Fintype.card ι + Fintype.card ι'')) (hs : s ≠ 1) (hc : star c = c)
+
+/-- The first basis vector of the plane of the middle pair is `(z - z′) / (2N)`, for the middle
+string vectors `z` of `V` and `z′` of `V′′`. -/
+@[simp]
+theorem middleDoubleLift_zeroPart_ι_inl_inl (a : ι ⊕ ι'') (u : Unit) :
+    (middleDoubleLift Y Y' Y'' hstring hcard hs hc).zeroPart.ι a (.inl (.inl u)) =
+      if a = .inl (Y.indexEquiv.symm (.inr ⟨s / 2, hstring.div_two_lt_length⟩)) then (2 * N)⁻¹
+      else if a = .inr (Y''.indexEquiv.symm (.inr ⟨s'' / 2, hstring.div_two_lt_length_last hs⟩))
+        then -(2 * N)⁻¹ else 0 :=
+  (rfl)
+
+/-- The second basis vector of the plane of the middle pair is `z + z′`, for the middle string
+vectors `z` of `V` and `z′` of `V′′`. -/
+@[simp]
+theorem middleDoubleLift_zeroPart_ι_inl_inr (a : ι ⊕ ι'') (u : Unit) :
+    (middleDoubleLift Y Y' Y'' hstring hcard hs hc).zeroPart.ι a (.inl (.inr u)) =
+      if a = .inl (Y.indexEquiv.symm (.inr ⟨s / 2, hstring.div_two_lt_length⟩)) then 1
+      else if a = .inr (Y''.indexEquiv.symm (.inr ⟨s'' / 2, hstring.div_two_lt_length_last hs⟩))
+        then 1 else 0 :=
+  (rfl)
+
+/-- The middle pair includes `X` as the definite part of `V`. -/
+@[simp]
+theorem middleDoubleLift_zeroPart_ι_inr_inl (a : ι ⊕ ι'') (x : X) :
+    (middleDoubleLift Y Y' Y'' hstring hcard hs hc).zeroPart.ι a (.inr (.inl x)) =
+      if a = .inl (Y.indexEquiv.symm (.inl x)) then 1 else 0 :=
+  (rfl)
+
+/-- The middle pair includes `X′′ = X₀` as the definite part of `V′′`. -/
+@[simp]
+theorem middleDoubleLift_zeroPart_ι_inr_inr (a : ι ⊕ ι'') (x : X₀) :
+    (middleDoubleLift Y Y' Y'' hstring hcard hs hc).zeroPart.ι a (.inr (.inr x)) =
+      if a = .inr (Y''.indexEquiv.symm (.inl x)) then 1 else 0 :=
+  (rfl)
+
+/-- The homomorphism `embX` of the middle pair is the identity. -/
+@[simp]
+theorem middleDoubleLift_embX :
+    (middleDoubleLift Y Y' Y'' hstring hcard hs hc).embX = MonoidHom.id _ :=
+  (rfl)
+
+/-- The grade-one vector of `V′` attached to the plane of the middle pair is `e′_{s′/2 - 1}`. -/
+@[simp]
+theorem coe_middleDoubleLift_gradeOne (u : Unit) :
+    ((middleDoubleLift Y Y' Y'' hstring hcard hs hc).gradeOne u : ι') =
+      Y'.indexEquiv.symm (.inr ⟨s' / 2 - 1, hstring.div_two_sub_one_lt_length_middle hs⟩) :=
+  (rfl)
+
+end MiddleDoubleLift
 
 /-! ### The last pair (`s = 1`) -/
 
@@ -740,27 +644,14 @@ private def lastZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X�
   { ι := lastInclMat Y Y'' hz p
     nonempty_equiv := ⟨(Equiv.ofInjective _ (lastIdx_injective Y Y'' hz)).trans
       (Equiv.subtypeEquivRight (lastIdx_mem_range_iff Y Y'' hz hs hs''))⟩
-    ι_apply_eq_zero := fun a _ ha ↦ by
-      exfalso
-      rcases a with i | i
-      · rcases hi : Y.indexEquiv i with x | b
-        · have hi' : i = Y.indexEquiv.symm (.inl x) :=
-            (Y.indexEquiv.symm_apply_eq.mpr hi.symm).symm
-          simp [hi'] at ha
-        · have hb : (b : ℕ) = 0 := by omega
-          have hi' : i = Y.indexEquiv.symm (.inr b) :=
-            (Y.indexEquiv.symm_apply_eq.mpr hi.symm).symm
-          simp [hi', hs, hb] at ha
-      · rcases hi : Y''.indexEquiv i with x | b
-        · have hi' : i = Y''.indexEquiv.symm (.inl x) :=
-            (Y''.indexEquiv.symm_apply_eq.mpr hi.symm).symm
-          simp [hi'] at ha
-        · exact Nat.not_lt_zero _ (show (b : ℕ) < 0 by omega)
+    ι_apply_eq_zero := fun a b ha ↦ by
+      rw [lastInclMat, of_apply, ite_eq_right fun h ↦
+        ha ((lastIdx_mem_range_iff Y Y'' hz hs hs'' a).1 ⟨b, h.symm⟩)]
     gram_ιι := by
       have h0rev : (⟨0, hz⟩ : Fin s).rev = ⟨0, hz⟩ := by ext; simp [Fin.val_rev, hs]
       have hstar_ne : star p ≠ 0 := by simpa using hp_ne
       have hunit : (IsCMField.complexConj E p)⁻¹ * N * p⁻¹ = 1 := by
-        rw [show IsCMField.complexConj E p = star p from rfl, ← hp]
+        rw [← IsCMField.star_eq_complexConj, ← hp]
         field_simp [hp_ne, hstar_ne]
       ext a b
       rcases a with ((e | e) | x | x | ⟨⟩) <;> rcases b with ((e' | e') | y | y | ⟨⟩)
@@ -781,23 +672,11 @@ private def lastEmbX (E X₀ : Type*) [Field E] [NumberField E] [IsCMField E]
       (MonoidHom.inl (adelicUnitaryGroup E (1 : X₀ → ℤˣ))
         (adelicUnitaryGroup E (1 : Unit → ℤˣ))))
 
-private theorem lastEmbX_fst (k : adelicUnitaryGroup E (1 : X₀ → ℤˣ)) :
-    ((lastEmbX E X₀ k : GL (X₀ ⊕ Unit) (InfiniteAdeleRing E) × GL (X₀ ⊕ Unit) 𝔸ᶠ[E]).1 :
-      Matrix (X₀ ⊕ Unit) (X₀ ⊕ Unit) (InfiniteAdeleRing E)) =
-      fromBlocks ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).1 :
-        Matrix X₀ X₀ (InfiniteAdeleRing E)) 0 0 1 := by
-  rw [lastEmbX, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MonoidHom.inl_apply, adelicUnitaryGroup.coe_reindexEquivOfEq, adelicUnitaryGroup.coe_sumHom]
-  simp
-
-private theorem lastEmbX_snd (k : adelicUnitaryGroup E (1 : X₀ → ℤˣ)) :
-    ((lastEmbX E X₀ k : GL (X₀ ⊕ Unit) (InfiniteAdeleRing E) × GL (X₀ ⊕ Unit) 𝔸ᶠ[E]).2 :
-      Matrix (X₀ ⊕ Unit) (X₀ ⊕ Unit) 𝔸ᶠ[E]) =
-      fromBlocks ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).2 :
-        Matrix X₀ X₀ 𝔸ᶠ[E]) 0 0 1 := by
-  rw [lastEmbX, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MonoidHom.inl_apply, adelicUnitaryGroup.coe_reindexEquivOfEq, adelicUnitaryGroup.coe_sumHom]
-  simp
+private theorem coe_lastEmbX (k : adelicUnitaryGroup E (1 : X₀ → ℤˣ)) :
+    (lastEmbX E X₀ k : GL (X₀ ⊕ Unit) (InfiniteAdeleRing E) × GL (X₀ ⊕ Unit) 𝔸ᶠ[E]) =
+      (fromBlocksGL ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).1, 1),
+        fromBlocksGL ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).2, 1)) := by
+  simp [lastEmbX]
 
 /-- The **last pair** (`s = 1`, `N = p * star p`) of consecutive edges `Y → Y′ → Y′′`: no
 hyperbolic plane (`q = Empty`), `X′′ = X₀ ⊕ Unit` with last basis vector `z / p` (`z` the unique
@@ -813,48 +692,58 @@ def lastDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N c)
     even_card_add := hcard
     embX := lastEmbX E X₀
     det_embX := fun k ↦ by
-      have hdet1 : GeneralLinearGroup.det
-          ((lastEmbX E X₀ k : GL (X₀ ⊕ Unit) (InfiniteAdeleRing E) × GL (X₀ ⊕ Unit) 𝔸ᶠ[E]).1) =
-          GeneralLinearGroup.det ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).1) := by
-        ext; simp [lastEmbX_fst]
-      have hdet2 : GeneralLinearGroup.det
-          ((lastEmbX E X₀ k : GL (X₀ ⊕ Unit) (InfiniteAdeleRing E) × GL (X₀ ⊕ Unit) 𝔸ᶠ[E]).2) =
-          GeneralLinearGroup.det ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).2) := by
-        ext; simp [lastEmbX_snd]
-      ext : 2 <;> simp [adelicUnitaryGroup.coe_det, hdet1, hdet2]
+      refine Subtype.ext ?_
+      simp only [adelicUnitaryGroup.coe_det, coe_lastEmbX, GeneralLinearGroup.det_fromBlocksGL,
+        map_one, mul_one]
     intertwines_fst := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst, lastEmbX_fst]
+      rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst, coe_lastEmbX,
+        coe_fromBlocksGL]
       exact lastInclMat_intertwines (algebraMap E (InfiniteAdeleRing E)) Y Y'' _ p _ _
     intertwines_snd := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd, lastEmbX_snd]
+      rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd, coe_lastEmbX,
+        coe_fromBlocksGL]
       exact lastInclMat_intertwines (algebraMap E 𝔸ᶠ[E]) Y Y'' _ p _ _
     gradeOne := Function.Embedding.ofIsEmpty
-    stackedStringMap_apply := fun i l hi ↦ by
-      have hz : 0 < s := by omega
-      obtain ⟨a, rfl⟩ := (lastIdx_mem_range_iff Y Y'' hz hs hl i).2 hi
-      simp only [Finset.univ_eq_empty, Finset.sum_empty]
-      rcases a with ((e | e) | x | x | ⟨⟩)
-      · exact Empty.elim e
-      · exact Empty.elim e
-      · dsimp only [lastIdx, Sum.elim_inr, Sum.elim_inl]
-        rw [HasConsecutiveStrings.stackedStringMap_inl]
-        have hcast : (hstring.length_eq_succ ▸ Y).indexEquiv (Y.indexEquiv.symm (.inl x)) =
-            .inl x := by
-          cases hstring.length_eq_succ; simp
-        exact formAdjoint_stringMap_apply_inl _ _ x hcast
-      · dsimp only [lastIdx, Sum.elim_inr, Sum.elim_inl]
-        rw [HasConsecutiveStrings.stackedStringMap_inr, dite_eq_right (by omega : ¬ s' = s'' + 1),
-          Matrix.zero_apply]
-      · dsimp only [lastIdx, Sum.elim_inr]
-        rw [HasConsecutiveStrings.stackedStringMap_inl]
-        have hlen := hstring.length_eq_succ
-        cases hlen
-        rw [Matrix.Grading.formAdjoint_stringMap, submatrix_apply, formAdjoint_def]
-        have hzero : TauCeti.stringMap X X' s' N c = 0 := by
-          ext (y | b) _
-          · simp
-          · exact (Nat.not_lt_zero _ (show (b : ℕ) < 0 by omega)).elim
-        simp [hzero] }
+    stackedStringMap_apply := fun i l _ ↦ by simp [hstring.stackedStringMap_eq_zero hs] }
+
+section LastDoubleLift
+
+variable (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N c)
+  (Y'' : V''.gram.Grading X₀ s'' N c'') (hstring : HasConsecutiveStrings Y Y' Y'')
+  (hcard : Even (Fintype.card ι + Fintype.card ι'')) {p : E} (hp : p * star p = N) (hs : s = 1)
+
+/-- The last pair includes `X` as the definite part of `V`. -/
+@[simp]
+theorem lastDoubleLift_zeroPart_ι_inr_inl (a : ι ⊕ ι'') (x : X) :
+    (lastDoubleLift Y Y' Y'' hstring hcard hp hs).zeroPart.ι a (.inr (.inl x)) =
+      if a = .inl (Y.indexEquiv.symm (.inl x)) then 1 else 0 :=
+  (rfl)
+
+/-- The last pair includes the summand `X₀` of `X′′ = X₀ ⊕ Unit` as the definite part of `V′′`. -/
+@[simp]
+theorem lastDoubleLift_zeroPart_ι_inr_inr_inl (a : ι ⊕ ι'') (x : X₀) :
+    (lastDoubleLift Y Y' Y'' hstring hcard hp hs).zeroPart.ι a (.inr (.inr (.inl x))) =
+      if a = .inr (Y''.indexEquiv.symm (.inl x)) then 1 else 0 :=
+  (rfl)
+
+/-- The last basis vector of `X′′ = X₀ ⊕ Unit` in the last pair is `z / p`, for the string vector
+`z` of `V`. -/
+@[simp]
+theorem lastDoubleLift_zeroPart_ι_inr_inr_inr (a : ι ⊕ ι'') (u : Unit) :
+    (lastDoubleLift Y Y' Y'' hstring hcard hp hs).zeroPart.ι a (.inr (.inr (.inr u))) =
+      if a = .inl (Y.indexEquiv.symm (.inr ⟨0, hstring.odd_length.pos⟩)) then p⁻¹ else 0 :=
+  (rfl)
+
+/-- The homomorphism `embX` of the last pair is `k ↦ diag(k, 1)`. -/
+@[simp]
+theorem coe_lastDoubleLift_embX (k : adelicUnitaryGroup E (1 : X₀ → ℤˣ)) :
+    ((lastDoubleLift Y Y' Y'' hstring hcard hp hs).embX k :
+        GL (X₀ ⊕ Unit) (InfiniteAdeleRing E) × GL (X₀ ⊕ Unit) 𝔸ᶠ[E]) =
+      (fromBlocksGL ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).1, 1),
+        fromBlocksGL ((k : GL X₀ (InfiniteAdeleRing E) × GL X₀ 𝔸ᶠ[E]).2, 1)) :=
+  coe_lastEmbX k
+
+end LastDoubleLift
 
 end FramedHermitianSpace
 

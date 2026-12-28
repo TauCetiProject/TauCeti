@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -57,6 +58,12 @@ those of `TauCeti.gradedStringGram m N`.
   in the coordinates of the grading.
 * `Matrix.Grading.formAdjoint_stringMap`: the form adjoint of the string map is that of
   `TauCeti.stringMap X X' m N c`, read along the identifications.
+* `Matrix.Grading.formAdjoint_stringMap_apply_symm_inl`,
+  `Matrix.Grading.formAdjoint_stringMap_apply_symm_inl_right`,
+  `Matrix.Grading.formAdjoint_stringMap_apply_symm_inr`: the entries of that form adjoint, which
+  vanishes on `X'`, has zero coordinates on `X` and maps `e'_b` to a multiple of `e_{b+1}`.
+* `Matrix.Grading.formAdjoint_stringMap_apply_symm_inr_succ_of_even`: for even `m` that multiple is
+  `star c` when the grade of `e_{b+1}` is nonnegative.
 * `Matrix.Grading.formAdjoint_stringMap_mul_stringMap`,
   `Matrix.Grading.stringMap_mul_formAdjoint_stringMap`: `T†T` and `TT†`, for the string map `T`, are
   the shifts of its source and of its target.
@@ -142,6 +149,15 @@ theorem grade_def : Y.grade = gradedGrade X m ∘ Y.indexEquiv := (rfl)
 @[simp] theorem grade_symm_inr (a : Fin m) :
     Y.grade (Y.indexEquiv.symm (.inr a)) = m - 1 - 2 * a := by
   simp [grade_def]
+
+/-- For a string of even length, the indices of grade zero are those of `X`. -/
+theorem grade_eq_zero_iff_of_even (hm : Even m) {i : ι} :
+    Y.grade i = 0 ↔ ∃ x, Y.indexEquiv.symm (.inl x) = i := by
+  refine ⟨fun hi ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ Y.grade_symm_inl x⟩
+  obtain ⟨x | a, rfl⟩ := Y.indexEquiv.symm.surjective i
+  · exact ⟨x, rfl⟩
+  · rw [grade_def, Function.comp_apply, Equiv.apply_symm_apply, gradedGrade_inr_eq_zero_iff] at hi
+    exact (a.ne_rev_of_even hm hi).elim
 
 /-- **`J` pairs only opposite grades.** -/
 theorem gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι} (h : Y.grade i + Y.grade j ≠ 0) :
@@ -349,6 +365,71 @@ theorem formAdjoint_stringMap [Fintype X] [Fintype X'] : formAdjoint J J' (Y.str
     (formAdjoint (gradedGram X (m + 1) N) (gradedGram X' m N)
       (TauCeti.stringMap X X' m N c)).submatrix Y.indexEquiv Y'.indexEquiv := by
   rw [← formAdjoint_submatrix_equiv, ← Y.gram_eq, ← Y'.gram_eq, stringMap_def]
+
+/-- The rows at `X` of the form adjoint of the string map vanish. -/
+@[simp] theorem formAdjoint_stringMap_apply_symm_inl (x : X) (l : ι') :
+    formAdjoint J J' (Y.stringMap Y') (Y.indexEquiv.symm (.inl x)) l = 0 := by
+  by_cases hJ : IsUnit J.det
+  · rw [← Y.gram_mul_apply_symm_inl (formAdjoint _ _ _), mul_formAdjoint hJ, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    rcases hj : Y'.indexEquiv j with y | b <;> simp [stringMap_def, hj]
+  · rw [formAdjoint_def, nonsing_inv_apply_not_isUnit _ hJ]
+    simp
+
+/-- The columns at `X'` of the form adjoint of the string map vanish. -/
+@[simp] theorem formAdjoint_stringMap_apply_symm_inl_right (i : ι) (y : X') :
+    formAdjoint J J' (Y.stringMap Y') i (Y'.indexEquiv.symm (.inl y)) = 0 := by
+  rw [formAdjoint_def, Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun j _ ↦ ?_
+  rcases hj : Y'.indexEquiv j with z | b <;>
+    simp [Matrix.mul_apply, stringMap_def, Y'.gram_apply, hj]
+
+/-- **The form adjoint of the string map on the strings**: it maps `e'_b` to a multiple of
+`e_{b+1}`, where `N'` is the inverse of `N`. -/
+theorem formAdjoint_stringMap_apply_symm_inr {N' : R} (h : N * N' = 1) (a : Fin (m + 1))
+    (b : Fin m) :
+    formAdjoint J J' (Y.stringMap Y') (Y.indexEquiv.symm (.inr a)) (Y'.indexEquiv.symm (.inr b)) =
+      if a = b.succ then (if a = a.rev then -N' else 1) *
+        (star (stringMapCoeff m N c a.rev) * if b = b.rev then -N else 1) else 0 := by
+  let : Fintype X := @Fintype.sumLeft X (Fin (m + 1)) (Fintype.ofEquiv ι Y.indexEquiv)
+  let : Fintype X' := @Fintype.sumLeft X' (Fin m) (Fintype.ofEquiv ι' Y'.indexEquiv)
+  have hab : a.rev = b.rev.castSucc ↔ a = b.succ := by
+    rw [← Fin.rev_succ, Fin.rev_inj]
+  rw [formAdjoint_stringMap, submatrix_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    formAdjoint_def, inv_gradedGram h, Matrix.mul_assoc, gradedGram_mul_apply_inr,
+    gradedGram_inr_inr_rev, Matrix.mul_apply, Fintype.sum_eq_single (Sum.inr b.rev)]
+  · rw [conjTranspose_apply, stringMap_inr_inr]
+    simp only [hab]
+    by_cases ha : a = b.succ <;> simp [ha, eq_comm]
+  · rintro (y | d) hd
+    · simp
+    · have : d.rev ≠ b := fun h ↦ hd (by rw [← h, Fin.rev_rev])
+      simp [this]
+
+/-- **The rows of nonnegative grade of the form adjoint of the string map**: for a string of `Y'` of
+even length `m`, the only nonzero entry in the row of `e_{b+1}`, for `2 (b + 1) ≤ m`, is `star c`,
+at `e'_b`. For `2 (b + 1) = m` this is the row of the middle vector of `Y`. -/
+theorem formAdjoint_stringMap_apply_symm_inr_succ_of_even (hN : IsUnit N) (hN' : star N = N)
+    (hm : Even m) {b : Fin m} (hb : 2 * ((b : ℕ) + 1) ≤ m) (l : ι') :
+    formAdjoint J J' (Y.stringMap Y') (Y.indexEquiv.symm (.inr b.succ)) l =
+      if Y'.indexEquiv l = .inr b then star c else 0 := by
+  obtain ⟨u, rfl⟩ := hN
+  obtain ⟨y | d, rfl⟩ := Y'.indexEquiv.symm.surjective l
+  · simp
+  · have hrev : (b.succ.rev : ℕ) = m - (b + 1) := by simp only [Fin.val_succ, Fin.val_rev]; omega
+    have hmid : b.succ = b.succ.rev ↔ 2 * ((b : ℕ) + 1) = m := by
+      rw [Fin.ext_iff, hrev, Fin.val_succ]
+      omega
+    rw [Y.formAdjoint_stringMap_apply_symm_inr Y' u.mul_inv]
+    simp only [Fin.succ_inj, Equiv.apply_symm_apply, Sum.inr.injEq, eq_comm (a := b)]
+    refine if_congr Iff.rfl ?_ rfl
+    rw [ite_eq_right (d.ne_rev_of_even hm), stringMapCoeff_def, ite_eq_left hm, hrev,
+      ite_eq_right (show ¬2 * (m - ((b : ℕ) + 1)) < m by omega)]
+    simp only [hmid]
+    rcases hb.eq_or_lt with h | h
+    · rw [ite_eq_left h, ite_eq_left (by omega), star_mul, star_neg, hN']
+      linear_combination (star c) * u.inv_mul
+    · rw [ite_eq_right h.ne, ite_eq_right (by omega), one_mul, mul_one]
 
 /-- **`T†T = 𝔢`**: the form adjoint of the string map composed with the string map is the shift of
 the source. -/

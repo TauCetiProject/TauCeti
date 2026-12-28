@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.GradeZero
-import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 
@@ -21,7 +20,10 @@ has grade zero, so the basis vectors in `X` form the part of grade zero
 
 The matrix `J⁻¹ᵀ` is the second factor of the Gram matrix `A ⊗ₖ J⁻¹ᵀ` on the matrices from the
 space of `J` to that of `A`, where a map from grade `b` to grade `a` has degree `a - b`. Together
-with `TauCeti.GradeZeroPart.kronecker` this gives the part of degree zero of such a space of maps.
+with `TauCeti.GradeZeroPart.kronecker` this gives the part of degree zero of such a space of maps
+when the gradings of the two spaces share no nonzero grade, so that a map of degree zero is one
+between the parts of grade zero. This holds, for instance, when all grades of `A` are even: a string
+of even length has odd grades.
 
 ## Attribution
 
@@ -41,16 +43,6 @@ open TauCeti
 namespace Matrix.Grading
 
 variable {R ι X : Type*} [DecidableEq X] {m : ℕ}
-
-/-- For a string of even length, the indices of grade zero are those of `X`. -/
-theorem grade_eq_zero_iff_of_even [Zero R] [One R] [Neg R] {J : Matrix ι ι R} {N c : R}
-    (Y : J.Grading X m N c) (hm : Even m) {i : ι} :
-    Y.grade i = 0 ↔ ∃ x, Y.indexEquiv.symm (.inl x) = i := by
-  refine ⟨fun hi ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ Y.grade_symm_inl x⟩
-  obtain ⟨x | a, rfl⟩ := Y.indexEquiv.symm.surjective i
-  · exact ⟨x, rfl⟩
-  · rw [grade_def, Function.comp_apply, Equiv.apply_symm_apply, gradedGrade_inr_eq_zero_iff] at hi
-    exact (a.ne_rev_of_even hm hi).elim
 
 variable [CommRing R] [StarRing R] [Fintype ι] [DecidableEq ι] {J : Matrix ι ι R} {N c : R}
 
