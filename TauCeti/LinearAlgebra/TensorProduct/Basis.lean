@@ -168,8 +168,10 @@ namespace Module.Basis
 
 /-- Let `F : N → W` be an `A`-linear map whose `L`-linear extension `L ⊗[K] N → W` is bijective.
 A basis `b` of `L/K` gives an `A`-linear equivalence `(ι → N) ≃ W`. -/
-theorem exists_linearEquiv_sum_smul {K L A N W ι : Type*} [Field K] [Field L] [Algebra K L]
-    [Ring A] [AddCommGroup N] [Module K N] [Module A N] [AddCommGroup W] [Module K W] [Module L W]
+theorem exists_linearEquiv_sum_smul {K L A N W ι : Type*}
+    [CommSemiring K] [CommSemiring L] [Algebra K L]
+    [Semiring A] [AddCommMonoid N] [Module K N] [Module A N]
+    [AddCommMonoid W] [Module K W] [Module L W]
     [IsScalarTower K L W] [Module A W] [SMulCommClass A L W] [Fintype ι]
     (b : Module.Basis ι K L) (F : N →ₗ[A] W) (f : N →ₗ[K] W) (hf : ∀ n, f n = F n)
     (hbij : Function.Bijective (f.liftBaseChange L)) :

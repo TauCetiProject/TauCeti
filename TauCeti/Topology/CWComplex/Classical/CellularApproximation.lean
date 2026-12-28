@@ -10,6 +10,7 @@ public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Homotopy
 import TauCeti.Topology.CWComplex.Classical.Cylinder
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # The cellular approximation theorem

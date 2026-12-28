@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Pseudodifferential.Microlocality
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Distribution
 public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
+import TauCeti.Algebra.Module.Conic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Closure
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
@@ -908,7 +909,7 @@ theorem waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub
       (hK.isOpen_compl.mem_nhds hx) isOpen_univ (mem_univ ξ) (fun _ _ _ _ ↦ mem_univ _) (R' := 0)
       (fun _ hy _ _ _ ↦ hb _ fun hq ↦ hy hq.1) hp
   · exact notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub ha hab T Filter.univ_mem
-      hF.isOpen_compl hξ (forall_smul_mem_compl hFcone) (R' := 0)
+      hF.isOpen_compl hξ (isConic_iff.1 (isConic_iff.2 hFcone).compl) (R' := 0)
       (fun _ _ _ hη _ ↦ hb _ fun hq ↦ hη hq.2) hp
 
 /-- **The transpose of a smoothing operator is smooth.** Let `a` be a smoothing symbol whose

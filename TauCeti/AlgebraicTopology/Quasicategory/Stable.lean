@@ -796,7 +796,12 @@ end square
 variable (X) in
 /-- A quasicategory `X` is *stable* if it is pointed (has a zero vertex), every diagram in `X`
 indexed by a finite simplicial set has a limit and a colimit, and a square in `X` is a pullback
-square exactly when it is a pushout square (Lurie, *Higher Algebra*, Proposition 1.1.3.4). -/
+square exactly when it is a pushout square.
+
+This is the characterization of Lurie, *Higher Algebra*, Proposition 1.1.3.4, used as the
+definition. His Definition 1.1.1.9 asks for a zero object, for a fibre and a cofibre of every
+morphism, and that the fibre sequences are the cofibre sequences; that this implies the present
+conditions is not proved here. -/
 class IsStable [X.Quasicategory] : Prop where
   /-- A stable quasicategory has a zero object. -/
   hasZeroVertex : X.HasZeroVertex
