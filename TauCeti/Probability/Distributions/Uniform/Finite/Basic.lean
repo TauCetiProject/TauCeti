@@ -72,6 +72,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   `TauCeti.Probability.isAddRightInvariant_uniformOfFinset_univ`).
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
+* `TauCeti.Probability.uniformOn_univ_pi_real_constOn` gives the probability that a uniform
+  random function is constant on a nonempty finite set of coordinates.
 * `TauCeti.Probability.uniformOn_univ_prod`: the uniform law on a product `α × β` is the
   product of the uniform laws on `α` and on `β`.
 * `Set.uniformOn_prod`: the uniform law on a rectangle `s ×ˢ t` is the product of the uniform laws
@@ -378,6 +380,32 @@ theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
   simp only [Measure.pi_singleton, uniformOn_univ, Measure.count_singleton, Fintype.card_pi,
     Nat.cast_prod, one_div]
   exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
+
+open scoped Finset in
+/-- A uniform random function into a type of cardinality `d` is constant on a nonempty
+set of coordinates `s` with probability `d * (d⁻¹) ^ #s`. -/
+theorem uniformOn_univ_pi_real_constOn {α : Type*} [Finite α] [Fintype β]
+    [MeasurableSpace β] [MeasurableSingletonClass β] {s : Finset α} (hs : s.Nonempty) :
+    (uniformOn (Set.univ : Set (α → β))).real {b | ∃ c, ∀ i ∈ s, b i = c} =
+      Fintype.card β * ((Fintype.card β : ℝ)⁻¹) ^ #s := by
+  let := Fintype.ofFinite α
+  -- Sum over the mutually exclusive choices of the common value.
+  let A (c : β) := (s : Set α).pi fun _ ↦ ({c} : Set β)
+  have hd : Pairwise fun c d ↦ Disjoint (A c) (A d) := by
+    obtain ⟨i, hi⟩ := hs
+    intro c d hcd
+    exact Set.disjoint_left.mpr fun b hb hb' ↦ hcd
+      ((Set.mem_singleton_iff.mp (hb i hi)).symm.trans (hb' i hi))
+  have he : {b : α → β | ∃ c, ∀ i ∈ s, b i = c} = ⋃ c, A c := by
+    ext b
+    simp [A, Set.mem_pi]
+  rw [he, measureReal_iUnion_fintype hd (fun _ ↦ .of_discrete)]
+  rcases isEmpty_or_nonempty β with h | h
+  · simp
+  rw [uniformOn_univ_pi]
+  simp only [A, measureReal_def, Measure.pi_pi_finset, ENNReal.toReal_prod]
+  simp only [← measureReal_def, uniformOn_univ_real_singleton, Finset.prod_const,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 /-- The uniform law on a product of two types is the product of the uniform laws on the
 factors, for any measurable structures on the factors. If a factor is infinite, both sides are
