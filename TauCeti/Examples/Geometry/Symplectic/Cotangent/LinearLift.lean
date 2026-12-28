@@ -32,8 +32,8 @@ the global coordinates of the cotangent bundle of a normed space
   angle `θ` is then the rotation by `θ` of both the position and the momentum
   (`cotangentInnerEquiv_symm_modelSpaceDiffeomorph_cotangent_rotation`).
 * **Rotations of space.** The group `SO(3)` is not commutative. For a rotation-invariant Hamiltonian
-  `H` on `T*ℝ³` and the momentum map `μ` of the lifted rotations, every component `c H + μ_ξ` of the
-  energy–momentum map `(H, μ)` (`TauCeti.energyMomentumMap`) is a first integral of `H`.
+  `H` on `T*ℝ³` and the momentum map `J` of the lifted rotations, every component `c H + J_ξ` of the
+  energy–momentum map `(H, J)` (`TauCeti.energyMomentumMap`) is a first integral of `H`.
 
 ## References
 

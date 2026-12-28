@@ -289,22 +289,23 @@ private theorem eq_zero_of_smul_add_smul_eq_zero {m U' : ℝ} (hm : m ≠ 0) {q 
         linear_combination m * r ^ 2 * s * hA - s * L * hB
       exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (pow_ne_zero 2 hs))
 
-/-- For a single momentum `J` on a normed space, the relation `s dH + dμ_t = 0` between the
-differentials of the components of the energy–momentum map is `s dH + t dJ = 0`. -/
+/-- For a single momentum `j` on a normed space, read as `J(y) = (t ↦ t j(y))`, the
+relation `s dH + dJ_t = 0` between the differentials of the components of the energy–momentum map
+is `s dH + t dj = 0`. -/
 private theorem smul_mvfderiv_add_mvfderiv_eq_zero_iff {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {H J : E → ℝ} {H' J' : E →L[ℝ] ℝ} {x : E} (hH : HasFDerivAt H H' x)
-    (hJ : HasFDerivAt J J' x) (s t : ℝ) :
+    [NormedSpace ℝ E] {H j : E → ℝ} {H' j' : E →L[ℝ] ℝ} {x : E} (hH : HasFDerivAt H H' x)
+    (hj : HasFDerivAt j j' x) (s t : ℝ) :
     s • mvfderiv 𝓘(ℝ, E) H x +
-      mvfderiv 𝓘(ℝ, E) (fun y ↦ LinearMap.toSpanSingleton ℝ ℝ (J y) t) x = 0 ↔
-        s • H' + t • J' = 0 := by
+      mvfderiv 𝓘(ℝ, E) (fun y ↦ LinearMap.toSpanSingleton ℝ ℝ (j y) t) x = 0 ↔
+        s • H' + t • j' = 0 := by
   have hH' : mvfderiv 𝓘(ℝ, E) H x = H' := by
     rw [mvfderiv_eq_fderiv]
     exact hH.fderiv
-  have hJ' : mvfderiv 𝓘(ℝ, E) (fun y ↦ LinearMap.toSpanSingleton ℝ ℝ (J y) t) x = t • J' := by
+  have hj' : mvfderiv 𝓘(ℝ, E) (fun y ↦ LinearMap.toSpanSingleton ℝ ℝ (j y) t) x = t • j' := by
     simp only [LinearMap.toSpanSingleton_apply]
     rw [mvfderiv_eq_fderiv]
-    exact (hJ.const_smul t).fderiv
-  rw [hH', hJ']
+    exact (hj.const_smul t).fderiv
+  rw [hH', hj']
   -- The tangent space of `E` at `x` is `E`.
   exact Iff.rfl
 
