@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.ContDiff.SmoothClamp
+import TauCeti.Analysis.Matrix.DeterminantBound
 
 /-!
 # Holomorphic frames with corner asymptotics
@@ -86,17 +87,6 @@ structure IsHolomorphicCornerFrame (a : ι → ℂ → E) (α β : ι → ℝ) (
 
 /-! ### A determinant criterion -/
 
-/-- A determinant of size `n` is at most `n!` times the product of the sup norms of its rows. -/
-private theorem norm_det_le [DecidableEq ι] (A : Matrix ι ι ℂ) :
-    ‖A.det‖ ≤ (Fintype.card ι).factorial * ∏ i, ‖A i‖ := by
-  rw [Matrix.det_apply']
-  refine (norm_sum_le_of_le _ (n := fun _ ↦ ∏ i, ‖A i‖) fun σ _ ↦ ?_).trans_eq ?_
-  · rw [norm_mul, norm_prod, ← Equiv.prod_comp σ fun i ↦ ‖A i‖, Complex.norm_intCast,
-      ← Int.cast_abs, Int.isUnit_iff_abs_eq.1 (Equiv.Perm.sign σ).isUnit, Int.cast_one, one_mul]
-    gcongr with i
-    exact norm_le_pi_norm (A (σ i)) i
-  · rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul]
-
 /-- **A determinant criterion.** Holomorphic functions `a j` on the strip `-ε < Im z < 1 + ε` with
 values in `ι → ℂ`, one for each `j : ι`, form a holomorphic corner frame with rates `α` and `β` when
 each `a j` is at most a multiple of its weight `exp (cornerExponent (α j) (β j) (Re z))`, and the
@@ -120,7 +110,8 @@ theorem isHolomorphicCornerFrame_of_det [DecidableEq ι] {a : ι → ℂ → ι 
   have hcramer : ‖x i‖ * ‖A.det‖ ≤ (Fintype.card ι).factorial *
       (‖∑ j, x j • a j z‖ * (C ^ (Fintype.card ι - 1) * P)) := by
     rw [← norm_mul, ← smul_eq_mul, ← Matrix.det_updateRow_sum]
-    refine (norm_det_le _).trans ?_
+    refine (Matrix.norm_det_le_factorial_prod _ (b := fun k ↦ ‖A.updateRow i (∑ j, x j • A j) k‖)
+      fun k j ↦ norm_le_pi_norm (A.updateRow i (∑ j, x j • A j) k) j).trans ?_
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), Matrix.updateRow_self]
     refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
       (Nat.cast_nonneg _)
