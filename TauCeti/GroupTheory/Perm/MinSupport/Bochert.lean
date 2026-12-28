@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.GroupTheory.Perm.MinSupport.Basic
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.GroupAction.MultipleTransitivity
@@ -53,8 +52,8 @@ a three-cycle.
 
 * A. Bochert, *Ueber die Classe der transitiven Substitutionengruppen*, Math. Ann. 40 (1892),
   176–193.
-* C. Schomburg, *Bochert's results on the minimal degree of multiply transitive permutation
-  groups*, arXiv:2209.12049, Theorem 3.1.
+* B. Schomburg, *Bochert's results on the minimal degree of multiply transitive permutation
+  groups*, arXiv:2209.12049v1 (2022), Theorem 3.1.
 -/
 
 public section
@@ -69,20 +68,14 @@ variable {α : Type*} [Fintype α] [DecidableEq α] {G : Subgroup (Perm α)} {m 
 omit [Fintype α] [DecidableEq α] in
 /-- If `u` moves `a`, and `g` fixes `a` but carries `u a` to a point fixed by `u`, then `u` and its
 conjugate `g⁻¹ * u * g` do not commute: the conjugate fixes `u a`, but moves `a`. -/
-private theorem commutator_conj_ne_one {u g : Perm α} {a : α} (ha : u a ≠ a) (hga : g a = a)
+private theorem commutatorElement_conj_ne_one {u g : Perm α} {a : α} (ha : u a ≠ a) (hga : g a = a)
     (hgb : u (g (u a)) = g (u a)) : ⁅u, g⁻¹ * u * g⁆ ≠ 1 := by
   intro h
   have h1 := DFunLike.congr_fun (commutatorElement_eq_one_iff_mul_comm.mp h) a
-  rw [Perm.mul_apply, Perm.mul_apply, Perm.mul_apply, Perm.mul_apply, Perm.mul_apply,
-    Perm.mul_apply, hgb, hga, Perm.inv_eq_iff_eq.mpr rfl, u.injective.eq_iff, Perm.inv_eq_iff_eq,
-    hga] at h1
+  -- The equation at `a` reads `u (g⁻¹ (u a)) = u a`, so `g⁻¹ (u a) = a`, that is, `u a = g a`.
+  simp only [Perm.mul_apply, Perm.coe_inv, symm_apply_apply, hga, hgb, u.apply_eq_iff_eq,
+    symm_apply_eq] at h1
   exact ha h1
-
-/-- The conjugate `g⁻¹ * u * g` moves `x` exactly when `u` moves `g x`. -/
-private theorem mem_supportFinset_conj_iff {u g : Perm α} {x : α} :
-    x ∈ (g⁻¹ * u * g).supportFinset ↔ g x ∈ u.supportFinset := by
-  rw [mem_supportFinset_iff, mem_supportFinset_iff, Perm.mul_apply, Perm.mul_apply, ne_eq,
-    Perm.inv_eq_iff_eq]
 
 /-- Let `u ∈ G` move `a`, and let `g ∈ G` fix `a` and carry `u a` to a point fixed by `u`. Then
 the minimum support of `G` is at most three times the number of points moved by `u` and by
@@ -94,14 +87,16 @@ private theorem le_three_mul_card_filter_add_one (hm : G.minSupport = some m) {u
   have hv : g⁻¹ * u * g ∈ G := G.mul_mem (G.mul_mem (G.inv_mem hg) hu) hg
   refine (le_card_supportFinset_of_minSupport_eq_some hm
     (G.mul_mem (G.mul_mem (G.mul_mem hu hv) (G.inv_mem hu)) (G.inv_mem hv))
-    (commutator_conj_ne_one ha hga hgb)).trans ((card_supportFinset_commutator_le _ _).trans ?_)
+    (commutatorElement_conj_ne_one ha hga hgb)).trans
+    ((card_supportFinset_commutatorElement_le _ _).trans ?_)
   gcongr
   refine (card_le_card fun x hx => ?_).trans (card_insert_le a _)
-  rw [mem_inter, mem_supportFinset_conj_iff] at hx
+  obtain ⟨hxu, hxv⟩ := mem_inter.mp hx
+  have hgx : g x ∈ u.supportFinset := by simpa [symm_apply_eq] using hxv
   simp only [mem_insert, mem_filter, mem_erase]
-  refine or_iff_not_imp_left.mpr fun hxa => ⟨⟨?_, hxa, hx.1⟩, hx.2⟩
+  refine or_iff_not_imp_left.mpr fun hxa => ⟨⟨?_, hxa, hxu⟩, hgx⟩
   rintro rfl
-  exact mem_supportFinset_iff.mp hx.2 hgb
+  exact mem_supportFinset_iff.mp hgx hgb
 
 /-- **Bochert's inequality.** If a doubly transitive permutation group of degree `n` has minimum
 support `m`, then `(n - m) * (m - 3) ≤ 3 * ((m - 1) * (m - 2))`. The subtractions are truncated, and
@@ -151,6 +146,20 @@ theorem card_sub_mul_sub_le_of_minSupport_eq_some (h2 : IsMultiplyPretransitive 
   rw [Nat.mul_sub]
   lia
 
+/-- Bochert's inequality `(n - m) * (m - 3) ≤ 3 * ((m - 1) * (m - 2))` bounds `n` for `m ≥ 4`. After
+cancelling `m - 3` it reads `n ≤ 4 * m + 6 / (m - 3)`, which is stated here without division. -/
+private theorem sub_mul_sub_le_six {n m : ℕ} (hm : 4 ≤ m)
+    (h : (n - m) * (m - 3) ≤ 3 * ((m - 1) * (m - 2))) : (n - 4 * m) * (m - 3) ≤ 6 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  simp only [show k + 4 - 3 = k + 1 by lia, show k + 4 - 1 = k + 3 by lia,
+    show k + 4 - 2 = k + 2 by lia] at h ⊢
+  obtain hn | hn := le_total n (4 * (k + 4))
+  · simp [Nat.sub_eq_zero_of_le hn]
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
+    rw [show 4 * (k + 4) + d - (k + 4) = 3 * k + 12 + d by lia] at h
+    rw [Nat.add_sub_cancel_left]
+    nlinarith
+
 /-- A doubly transitive permutation group of degree `n` that does not contain the alternating group
 has minimum support `m` with `n ≤ 4 * m + 6`. -/
 theorem card_le_four_mul_add_six_of_minSupport_eq_some (h2 : IsMultiplyPretransitive G α 2)
@@ -158,12 +167,9 @@ theorem card_le_four_mul_add_six_of_minSupport_eq_some (h2 : IsMultiplyPretransi
     Fintype.card α ≤ 4 * m + 6 := by
   have h4 := four_le_of_isPreprimitive_of_minSupport_eq_some
     (isPreprimitive_of_is_two_pretransitive h2) hA hm
-  have h := card_sub_mul_sub_le_of_minSupport_eq_some h2 hm
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' h4
-  simp only [show k + 4 - 3 = k + 1 by lia, show k + 4 - 1 = k + 3 by lia,
-    show k + 4 - 2 = k + 2 by lia] at h
-  by_contra! hn
-  nlinarith [show 3 * k + 19 ≤ Fintype.card α - (k + 4) by lia]
+  have h := sub_mul_sub_le_six h4 (card_sub_mul_sub_le_of_minSupport_eq_some h2 hm)
+  have := (Nat.le_mul_of_pos_right _ (by lia : 0 < m - 3)).trans h
+  lia
 
 /-- **Bochert's theorem.** A doubly transitive permutation group of degree `n ≥ 38` that does not
 contain the alternating group has minimum support at least `n / 4`. -/
@@ -172,14 +178,12 @@ theorem card_le_four_mul_of_minSupport_eq_some (h2 : IsMultiplyPretransitive G �
     Fintype.card α ≤ 4 * m := by
   -- The weaker bound already gives `8 ≤ m`.
   have h8 := card_le_four_mul_add_six_of_minSupport_eq_some h2 hA hm
-  have h := card_sub_mul_sub_le_of_minSupport_eq_some h2 hm
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 8 := Nat.exists_eq_add_of_le' (by lia)
-  simp only [show k + 8 - 3 = k + 5 by lia, show k + 8 - 1 = k + 7 by lia,
-    show k + 8 - 2 = k + 6 by lia] at h
+  have h := sub_mul_sub_le_six (by lia) (card_sub_mul_sub_le_of_minSupport_eq_some h2 hm)
+  -- For `m ≥ 10` the product is at least `7` unless `n ≤ 4 * m`; `m = 8` and `m = 9` are checked.
   by_contra! hc
-  have h1 : 3 * k + 25 ≤ Fintype.card α - (k + 8) := by lia
-  have hk : k ≤ 1 := by nlinarith
-  interval_cases k <;> lia
+  have hm9 : m - 3 ≤ 6 := (Nat.le_mul_of_pos_left _ (by lia)).trans h
+  obtain rfl | rfl : m = 8 ∨ m = 9 := by lia
+  all_goals lia
 
 /-- A doubly transitive permutation group of degree `n ≥ 38` that contains a nonidentity element
 moving fewer than `n / 4` points contains the alternating group. -/

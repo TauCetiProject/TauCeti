@@ -19,17 +19,17 @@ bounds for the minimal degree of a permutation group.
 
 ## Main results
 
-* `Equiv.Perm.supportFinset_commutator_subset`: the support of `⁅σ, τ⁆` is contained in
+* `Equiv.Perm.supportFinset_commutatorElement_subset`: the support of `⁅σ, τ⁆` is contained in
   `Δ ∪ σ Δ ∪ τ Δ`, where `Δ` is the intersection of the supports of `σ` and `τ`.
-* `Equiv.Perm.card_supportFinset_commutator_le`: the commutator `⁅σ, τ⁆` moves at most three times
-  as many points as `σ` and `τ` both move.
+* `Equiv.Perm.card_supportFinset_commutatorElement_le`: the commutator `⁅σ, τ⁆` moves at most
+  three times as many points as `σ` and `τ` both move.
 
 ## References
 
 * J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
   1996, §3.3.
-* C. Schomburg, *Bochert's results on the minimal degree of multiply transitive permutation
-  groups*, arXiv:2209.12049, (2.1).
+* B. Schomburg, *Bochert's results on the minimal degree of multiply transitive permutation
+  groups*, arXiv:2209.12049v1 (2022), (2.1).
 -/
 
 public section
@@ -43,7 +43,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- A point moved by the commutator of `σ` and `τ` lies in the intersection `Δ` of their supports,
 in `σ Δ`, or in `τ Δ`. -/
-theorem supportFinset_commutator_subset (σ τ : Perm α) :
+theorem supportFinset_commutatorElement_subset (σ τ : Perm α) :
     ⁅σ, τ⁆.supportFinset ⊆ (σ.supportFinset ∩ τ.supportFinset) ∪
       ((σ.supportFinset ∩ τ.supportFinset).map σ.toEmbedding ∪
         (σ.supportFinset ∩ τ.supportFinset).map τ.toEmbedding) := by
@@ -64,9 +64,9 @@ theorem supportFinset_commutator_subset (σ τ : Perm α) :
 
 /-- The commutator of `σ` and `τ` moves at most three times as many points as `σ` and `τ` have in
 common in their supports. -/
-theorem card_supportFinset_commutator_le (σ τ : Perm α) :
+theorem card_supportFinset_commutatorElement_le (σ τ : Perm α) :
     #⁅σ, τ⁆.supportFinset ≤ 3 * #(σ.supportFinset ∩ τ.supportFinset) := by
-  refine (card_le_card (supportFinset_commutator_subset σ τ)).trans ?_
+  refine (card_le_card (supportFinset_commutatorElement_subset σ τ)).trans ?_
   refine (card_union_le _ _).trans ?_
   have := card_union_le ((σ.supportFinset ∩ τ.supportFinset).map σ.toEmbedding)
     ((σ.supportFinset ∩ τ.supportFinset).map τ.toEmbedding)
