@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
+import TauCeti.Order.Filter.AtTopBot.Cluster
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -29,7 +30,8 @@ together with their bubbles, and concludes that bubbles can only appear at the c
 amount of energy.
 
 * **The total energy**
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.eventually_lt_setIntegral_floerEnergyDensity_of_drift`).
+  (`eventually_lt_setIntegral_floerEnergyDensity_of_tendsto_sub_atTop` in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`).
   The levels are seen in windows of the cylinder around the heights. As the heights drift apart
   these windows become disjoint, so the energies of `u_k` over them add up to at most the energy of
   `u_k`. By lower semicontinuity, a large window eventually carries almost all of the energy of its
@@ -81,20 +83,13 @@ theorem sum_setIntegral_floerEnergyDensity_comp_add_le (ω : SmoothTwoForm I M) 
     ∑ i, ∫ z in Ioo (-R) R ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
         (fun w ↦ u (w + (σ i, 0))) z ≤
       ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z := by
-  have hpre (i : ι) : Ioo (-R) R ×ˢ Ico (0 : ℝ) 1 =
-      (· + ((σ i, 0) : ℝ × ℝ)) ⁻¹' (Ioo (σ i - R) (σ i + R) ×ˢ Ico 0 1) := by
-    ext z
-    simp only [mem_preimage, mem_prod, Prod.fst_add, Prod.snd_add, add_zero, mem_Ioo]
-    exact and_congr_left' ⟨fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩,
-      fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩⟩
   have hdisj : Pairwise (Disjoint on fun i ↦ Ioo (σ i - R) (σ i + R) ×ˢ Ico (0 : ℝ) 1) :=
     fun i j hij ↦ Set.disjoint_left.2 fun z hi hj ↦ (hσ i j hij).not_gt <|
       abs_sub_lt_iff.2 ⟨by linarith [hi.1.1, hj.1.2], by linarith [hi.1.2, hj.1.1]⟩
   have hwin (i : ι) : Ioo (σ i - R) (σ i + R) ×ˢ Ico (0 : ℝ) 1 ⊆ univ ×ˢ Ico 0 1 :=
     prod_mono_left (subset_univ _)
-  simp only [fun i ↦ (congrArg (fun S ↦ ∫ z in S, ω.floerEnergyDensity (fun _ _ ↦ 0)
-    (fun w ↦ H w.2) (fun w ↦ u (w + (σ i, 0))) z) (hpre i)).trans
-      (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H u (σ i) _)]
+  simp only [fun i ↦
+    ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right_Ioo H u (σ i) R (Ico 0 1)]
   rw [← integral_iUnion_fintype (fun i ↦ measurableSet_Ioo.prod measurableSet_Ico) hdisj
     fun i ↦ hint.mono_set (hwin i)]
   exact setIntegral_mono_set hint (.of_forall hnn) (iUnion_subset hwin).eventuallySubset
@@ -114,7 +109,7 @@ which drift apart. Suppose that the translates of `u_n` by `σ i n` converge poi
 translates lost there. Then the energy of `u_n` over `ℝ × [0, 1)` eventually exceeds every number
 less than the sum of the energies of all the levels and of all the masses. The maps are compared
 through an injective `C¹` map `e` into a normed space. -/
-theorem IsNondegenerate.eventually_lt_setIntegral_floerEnergyDensity_of_drift
+theorem IsNondegenerate.eventually_lt_setIntegral_floerEnergyDensity_of_tendsto_sub_atTop
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
     (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
@@ -159,11 +154,8 @@ theorem IsNondegenerate.eventually_lt_setIntegral_floerEnergyDensity_of_drift
     (hZ i) (hvper i) (hlim i) (hintv i) (hμ i) (sub_lt_self (T i) hη)
   obtain ⟨R, hR⟩ := (eventually_all.2 hlevel).exists
   -- Eventually the windows are disjoint.
-  have hsep (i j : Fin m) (hij : i ≠ j) : ∀ᶠ n in atTop, 2 * R ≤ |σ i n - σ j n| := by
-    rcases lt_or_gt_of_ne hij with h | h
-    · simp only [abs_sub_comm (σ i _)]
-      exact (tendsto_abs_atTop_atTop.comp (hσ i j h)).eventually_ge_atTop _
-    · exact (tendsto_abs_atTop_atTop.comp (hσ j i h)).eventually_ge_atTop _
+  have hsep (i j : Fin m) (hij : i ≠ j) : ∀ᶠ n in atTop, 2 * R ≤ |σ i n - σ j n| :=
+    (tendsto_abs_sub_atTop_of_ne hσ hij).eventually_ge_atTop _
   filter_upwards [eventually_all.2 hR, eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
     eventually_imp_distrib_left.2 (hsep i j)] with n hl hd
   exact haη.trans_le <| (Finset.sum_le_sum fun i _ ↦ (hl i).le).trans <|
@@ -214,23 +206,6 @@ private theorem sum_masses_nonneg_and_eq_empty {ε : ℝ} (hε : 0 < ε) {α : T
   linarith [hμ i z hz, Finset.single_le_sum (fun z hz ↦ hε.le.trans (hμ i z hz)) hz,
     Finset.single_le_sum (fun i _ ↦ h i) (Finset.mem_univ i)]
 
-/-- **Heights in a full cylinder can be moved to the positive end.** For finitely many heights
-`σ i n` there are shifts `c n` with `σ i n - c n → ∞` for all `i`. -/
-private theorem exists_forall_tendsto_sub_atTop {m : ℕ} (σ : Fin m → ℕ → ℝ) :
-    ∃ c : ℕ → ℝ, ∀ i, Tendsto (fun n ↦ σ i n - c n) atTop atTop :=
-  ⟨fun n ↦ -(∑ i, |σ i n|) - n, fun i ↦ tendsto_atTop_mono (fun n ↦ by
-    linarith [neg_abs_le (σ i n), Finset.single_le_sum (f := fun i ↦ |σ i n|)
-      (fun i _ ↦ abs_nonneg _) (Finset.mem_univ i)]) tendsto_natCast_atTop_atTop⟩
-
-/-- Uniform convergence of the loops of a map to a continuous loop, tested in an embedding `e`,
-gives convergence jointly in the height and the angle. -/
-private theorem tendsto_prod_of_tendstoUniformly_comp {X F : Type*} [TopologicalSpace X]
-    [NormedAddCommGroup F] {e : X → F} (he : IsInducing e) {l : Filter ℝ} {f : ℝ × ℝ → X}
-    {c : ℝ → X} (hc : Continuous c)
-    (h : TendstoUniformly (fun s t ↦ e (f (s, t))) (e ∘ c) l) (t : ℝ) :
-    Tendsto f (l ×ˢ 𝓝 t) (𝓝 (c t)) :=
-  he.tendsto_prod_nhds_of_tendstoLocallyUniformly h.tendstoLocallyUniformly hc.continuousAt
-
 omit [T2Space M] in
 /-- **Levels at heights of full cylinders, with the masses of their bubbles.** This is
 `IsNondegenerate.exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical` for
@@ -279,7 +254,7 @@ private theorem exists_pos_forall_exists_strictMono_forall_masses (hω : ω.IsNo
     hω.exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical hH hHper hJ
       hJper hJt hJ₀ he he_inj
   refine ⟨ε, hε, fun u A hu hper hfl hint hE m σ γ Z v hconv hends ↦ ?_⟩
-  obtain ⟨c, hc⟩ := exists_forall_tendsto_sub_atTop σ
+  obtain ⟨c, hc⟩ := exists_forall_tendsto_sub_atTop tendsto_natCast_atTop_atTop σ
   -- The translates by `c n`, read at the heights `σ i n - c n`, are those of `u n` by `σ i n`.
   have htr (k : ℕ) := ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right
     (U := univ) (c := c k) (fun z _ ↦ hfl k z) (hint k) (hE k)
@@ -301,7 +276,7 @@ private theorem exists_pos_forall_exists_strictMono_forall_masses (hω : ω.IsNo
   obtain ⟨Z', w, μ, h₁, -, h₂, h₃, h₄, h₅, h₆, h₇, h₈, -, -, h₉, -, h₁₀, -⟩ := h i
   exact ⟨Z', w, μ, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀⟩
 
-/-- **Floer trajectories converge to a broken trajectory, without bubbles if no energy is lost.**
+/-- **Floer trajectories converge to a broken trajectory if less than `ε` of the energy is lost.**
 Let `ω` be a nondegenerate two-form on a closed manifold `M`, let all one-periodic orbits of `H` be
 nondegenerate, and let each `J_t` be a smooth almost complex structure tamed by `ω`. There is
 `ε > 0`, depending only on these data, with the following property. Let `u_k` be Floer trajectories
@@ -311,8 +286,8 @@ between two contractible orbits `x₀` and `x₁`, of energy at most `A`. Then t
 more than `A - ε`, then the translates of `u_(φ n)` by `σ i n` converge to `w i` locally uniformly
 on the whole plane, for every `i`.
 
-If the energies add up to at most `A - ε`, the convergence only holds off the points at which
-spheres bubble off; see
+If the energies add up to at most `A - ε`, nothing is asserted here about convergence, and spheres
+may bubble off; for convergence off finitely many points see
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer`. -/
 theorem exists_pos_forall_exists_brokenLimit_isFloerTrajectory (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
@@ -363,17 +338,17 @@ theorem exists_pos_forall_exists_brokenLimit_isFloerTrajectory (hω : ω.IsNonde
     (fun n ↦ (hu (φ n)).isComplexLinearMap) (fun n ↦ (hu (φ n)).integrableOn) (fun n ↦ hA (φ n))
     (fun i ↦ (hv i).2.2.2.2.1) fun i ↦ (hv i).2.2.2.2.2.2.2.2
   choose Z' w μ hZ' hw₃ hwper hconv hwfl hwint hμ hmass hbot htop using hw
-  have hend {l i} (j) := tendsto_prod_of_tendstoUniformly_comp hemb.isInducing (l := l) (f := w i)
-    (continuous_of_mem_periodicSolutions (hγ j))
+  have hend {l i} (j) (h : TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ j) l) (t : ℝ) :=
+    hemb.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly h.tendstoLocallyUniformly
+      (continuous_of_mem_periodicSolutions (hγ j)).continuousAt (x := t)
   obtain ⟨hγc, hwF⟩ := forall_isFloerTrajectory_of_chain hω hH hHper hJ hJper hJt
     (fun i ↦ (hw₃ i).of_le (by norm_num)) hwper hwfl hwint (fun i ↦ hend _ (hbot i))
     (fun i ↦ hend _ (htop i)) (hγ₁ ▸ x₁.property)
   obtain ⟨hnn, hempty⟩ := sum_masses_nonneg_and_eq_empty hε hμ
   -- The levels and their bubbles together carry at most the energy `A`.
   have htot : ∑ i, ((∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-      (fun w ↦ H w.2) (w i) z) + ∑ z ∈ Z' i, μ i z) ≤ A := by
-    refine le_of_forall_lt fun a ha ↦ ?_
-    obtain ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_drift
+      (fun w ↦ H w.2) (w i) z) + ∑ z ∈ Z' i, μ i z) ≤ A := le_of_forall_lt fun a ha ↦ by
+    obtain ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_tendsto_sub_atTop
       (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJt he₁ hemb.injective
       (fun n ↦ hsm (φ (ψ n))) (fun n ↦ (hu _).apply_add_one) (fun n ↦ (hu _).isComplexLinearMap)
       (fun n ↦ (hu _).integrableOn) (fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop) hZ' hwper

@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 public import TauCeti.Topology.Homotopy.CylinderLoops
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 
 /-!
@@ -37,6 +39,9 @@ where `Â_H` is the augmented action (`TauCeti.Floer.augmentedAction`), which ne
 the energy identity at cap classes, in which monotonicity turns the area of the class `A` into its
 first Chern number.
 
+The index depends neither on the cap classes nor on the parametrization of `u` by `s`, so it is a
+function on the moduli space of trajectories, whether or not `M` is monotone.
+
 ## Main definitions
 
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index`: the index of a Floer trajectory.
@@ -46,13 +51,18 @@ first Chern number.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.hasLoopLimit_atTop`,
   `TauCeti.SmoothTwoForm.IsFloerTrajectory.hasLoopLimit_atBot`: the loops of a Floer trajectory
   converge to its ends in `C¹`.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.setIntegral_floerEnergyDensity_eq_index`: the energy of
-  a Floer trajectory in a spherically monotone manifold.
+* `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_eq_index`: the index does not depend on the cap
+  classes.
+* `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_add`,
+  `TauCeti.SmoothTwoForm.FloerModuliSpace.mk_mem_setOf_index_eq_iff`: translations preserve the
+  index, so the trajectories in a class of the moduli space have the same index.
+* `setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub` in the
+  namespace `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory in a
+  spherically monotone manifold.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.even_index_sub`: the parity of the index is that of the
   difference of the gradings.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.sum_setIntegral_floerEnergyDensity_eq_index`,
-  `TauCeti.SmoothTwoForm.IsFloerTrajectory.even_sum_index_sub`: the same for chains of
-  trajectories.
+* `sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub` and
+  `even_sum_index_sub` in the same namespace: the same for chains of trajectories.
 
 ## References
 
@@ -131,7 +141,7 @@ theorem tendsto_cylinderLoops_atTop (hu : IsFloerTrajectory σ H J x₀.val x₁
     Tendsto (cylinderLoops u hu.contMDiff_one.continuous) atTop
       (𝓝 (orbitLoop x₁).toContinuousMap) :=
   tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦ by
-    rw [show (orbitLoop x₁).toContinuousMap t = x₁.val t from orbitLoop_apply x₁ t]
+    rw [Path.coe_toContinuousMap, orbitLoop_apply]
     exact (hu.tendsto_atTop t).comp (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
@@ -141,7 +151,7 @@ theorem tendsto_cylinderLoops_atBot (hu : IsFloerTrajectory σ H J x₀.val x₁
     Tendsto (cylinderLoops u hu.contMDiff_one.continuous) atBot
       (𝓝 (orbitLoop x₀).toContinuousMap) :=
   tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦ by
-    rw [show (orbitLoop x₀).toContinuousMap t = x₀.val t from orbitLoop_apply x₀ t]
+    rw [Path.coe_toContinuousMap, orbitLoop_apply]
     exact (hu.tendsto_atBot t).comp (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
 
 /-- The free homotopy of loops from `x₁` to `x₀` swept out by a Floer trajectory
@@ -177,6 +187,55 @@ theorem index_def (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : O
       2 * PeriodGroup.chern _ _ (κ₀ -ᵥ OrbitCapClass.transportAlong hu.loopHomotopy κ₁) :=
   (rfl)
 
+/-- **The index does not depend on the cap classes.** Recapping an end changes its grading by twice
+the first Chern number of the sphere glued in, and the class `A` accordingly. -/
+theorem index_eq_index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
+    (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁) :
+    hu.index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀' κ₁' := by
+  have h {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
+      (κ κ' : OrbitCapClass a c x) : CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ⟩ -
+        CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ'⟩ = 2 * PeriodGroup.chern _ _ (κ -ᵥ κ') :=
+    (CappedOrbit.grading_sub_grading _ _ _ _ _ _ _ _).trans (PeriodGroup.degree_apply _ _ _)
+  -- The two classes differ by those of the changes of caps.
+  have hA := congrArg (PeriodGroup.chern _ _) <| (congrArg (· + _)
+    (OrbitCapClass.vsub_add_vsub_cancel κ₀ κ₀' (.transportAlong hu.loopHomotopy κ₁'))).trans
+      (OrbitCapClass.vsub_add_vsub_cancel κ₀ (.transportAlong hu.loopHomotopy κ₁')
+        (.transportAlong hu.loopHomotopy κ₁))
+  rw [map_add, map_add, OrbitCapClass.transportAlong_vsub_transportAlong] at hA
+  rw [index_def, index_def]
+  linear_combination -h κ₀ κ₀' - h κ₁' κ₁ - 2 * hA
+
+/-- **Translations along `s` preserve the index** of a Floer trajectory. -/
+@[simp]
+theorem index_comp_add (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (s : ℝ)
+    (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
+    (hu.comp_add s).index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀ κ₁ := by
+  have h {v : ℝ × ℝ → M} (hv : IsFloerTrajectory σ H J x₀.val x₁.val v)
+      (hvu : v = fun z ↦ u (z.1 + s, z.2)) :
+      OrbitCapClass.transportAlong hv.loopHomotopy κ₁ =
+        OrbitCapClass.transportAlong hu.loopHomotopy κ₁ := by
+    subst hvu
+    exact OrbitCapClass.transportAlong_cylinderLoopHomotopy_comp_add _ _ _ _ s κ₁
+  rw [index_def, index_def, h (hu.comp_add s) (funext fun z ↦ congrArg u (Prod.ext rfl (by simp)))]
+
+/-- **The trajectories in a class of the moduli space have the same index**: the class of a Floer
+trajectory `f` contains one of index `d` exactly when `f` has index `d`. -/
+theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.mk_mem_setOf_index_eq_iff
+    (f : floerTrajectorySpace σ H J x₀.val x₁.val) (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) {d : ℤ} :
+    Quotient.mk _ f ∈ {q : FloerModuliSpace σ H J x₀.val x₁.val |
+      ∃ g : floerTrajectorySpace σ H J x₀.val x₁.val, Quotient.mk _ g = q ∧
+        index hσ hc hH (mem_floerTrajectorySpace.1 g.property) κ₀ κ₁ = d} ↔
+      index hσ hc hH (mem_floerTrajectorySpace.1 f.property) κ₀ κ₁ = d := by
+  refine ⟨fun ⟨g, hgf, hg⟩ ↦ ?_, fun hf ↦ ⟨f, rfl, hf⟩⟩
+  obtain ⟨s, hs⟩ := FloerModuliSpace.mk_eq_mk_iff.1 hgf
+  have h {v : ℝ × ℝ → M} (hv : IsFloerTrajectory σ H J x₀.val x₁.val v)
+      (hvf : v = fun z ↦ f.val (z + (s, 0))) : hv.index hσ hc hH κ₀ κ₁ =
+        index hσ hc hH (mem_floerTrajectorySpace.1 f.property) κ₀ κ₁ := by
+    subst hvf
+    exact index_comp_add hσ hc hH (mem_floerTrajectorySpace.1 f.property) s κ₀ κ₁
+  rw [← hg, h (mem_floerTrajectorySpace.1 g.property) (by rw [← hs]; ext z; simp)]
+
 /-- The index of a Floer trajectory has the parity of the difference of the gradings of its ends. -/
 theorem even_index_sub (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
     (κ₁ : OrbitCapClass a c x₁) :
@@ -188,7 +247,7 @@ theorem even_index_sub (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ�
 /-- **The energy of a Floer trajectory in a spherically monotone manifold** is
 `(τ / 2) ind(u) + Â_H(x₁) - Â_H(x₀)`, if the area of every spherical class is `τ` times its first
 Chern number. In particular the right-hand side does not depend on the cap classes. -/
-theorem setIntegral_floerEnergyDensity_eq_index (hHper : Periodic H 1)
+theorem setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target))
     (hJper : Periodic J 1) (hJt : ∀ t x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J t x))
@@ -233,7 +292,8 @@ theorem setIntegral_floerEnergyDensity_eq_index (hHper : Periodic H 1)
 /-- **The energy of a chain of Floer trajectories in a spherically monotone manifold** from `γ 0` to
 `γ m` is `(τ / 2) ∑ ind + Â_H(γ m) - Â_H(γ 0)`: the augmented actions of the intermediate orbits
 cancel. -/
-theorem sum_setIntegral_floerEnergyDensity_eq_index (hHper : Periodic H 1)
+theorem sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub
+    (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target))
     (hJper : Periodic J 1) (hJt : ∀ t x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J t x))
@@ -245,13 +305,10 @@ theorem sum_setIntegral_floerEnergyDensity_eq_index (hHper : Periodic H 1)
     ∑ i, ∫ z in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i) z =
       τ / 2 * ∑ i : Fin m, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) +
         augmentedAction τ hσ ha hc hH (γ (Fin.last m)) - augmentedAction τ hσ ha hc hH (γ 0) := by
-  have htel := (Fin.sum_univ_succ fun j ↦ augmentedAction τ hσ ha hc hH (γ j)).symm.trans
-    (Fin.sum_univ_castSucc _)
-  rw [Finset.sum_congr rfl fun i _ ↦ (hw i).setIntegral_floerEnergyDensity_eq_index hσ ha hc hH
-    hHper hJ hJper hJt hmon (κ i.castSucc) (κ i.succ), Finset.sum_sub_distrib,
-    Finset.sum_add_distrib, ← Finset.mul_sum]
-  push_cast
-  linarith
+  simp only [fun i ↦ (hw i).setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub hσ
+    ha hc hH hHper hJ hJper hJt hmon (κ i.castSucc) (κ i.succ), add_sub_assoc]
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Int.cast_sum,
+    Fin.sum_univ_succ_sub_castSucc fun j ↦ augmentedAction τ hσ ha hc hH (γ j)]
 
 /-- The sum of the indices along a chain of Floer trajectories has the parity of the difference of
 the gradings of its ends. -/
@@ -263,13 +320,9 @@ theorem even_sum_index_sub {m : ℕ}
     Even (∑ i : Fin m, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) -
       (CappedOrbit.hamiltonianGrading hσ hc hH ⟨γ (Fin.last m), κ (Fin.last m)⟩ -
         CappedOrbit.hamiltonianGrading hσ hc hH ⟨γ 0, κ 0⟩)) := by
-  have htel := (Fin.sum_univ_succ fun j ↦ CappedOrbit.hamiltonianGrading hσ hc hH
-    ⟨γ j, κ j⟩).symm.trans (Fin.sum_univ_castSucc _)
-  have h := Finset.even_sum (s := Finset.univ) _ fun i _ ↦
-    (hw i).even_index_sub hσ hc hH (κ i.castSucc) (κ i.succ)
-  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib] at h
-  convert h using 2
-  linarith
+  rw [← Fin.sum_univ_succ_sub_castSucc fun j ↦ CappedOrbit.hamiltonianGrading hσ hc hH ⟨γ j, κ j⟩,
+    ← Finset.sum_sub_distrib]
+  exact Finset.even_sum _ fun i _ ↦ (hw i).even_index_sub hσ hc hH (κ i.castSucc) (κ i.succ)
 
 end Index
 

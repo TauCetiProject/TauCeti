@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Basic
+import Mathlib.Order.Fin.Basic
 
 /-!
 # Chains from segments joined at their ends
@@ -19,6 +20,8 @@ from its levels.
 
 * `Fin.exists_chain_of_endpoints`: segments joined at their ends, the first starting at `x₀` and
   the last ending at `x₁`, form a chain `x₀ = γ 0, …, γ m = x₁`.
+* `Fin.apply_castSucc_eq_zero_and_apply_succ_eq_last`: if all steps of a chain but one are constant,
+  this step goes from the first point to the last.
 -/
 
 public section
@@ -45,5 +48,26 @@ theorem exists_chain_of_endpoints {α : Type*} {m : ℕ} {x₀ x₁ : α} {γs �
     · rw [show i.succ = (⟨i + 1, h⟩ : Fin m).castSucc from Fin.ext (by simp),
         Fin.lastCases_castSucc, hjoin i h]
     · rw [show i.succ = Fin.last m from Fin.ext h, Fin.lastCases_last, hlast i h]
+
+/-- If consecutive points of a chain are equal except at the `i`-th step, then this step goes from
+the first point to the last. -/
+theorem apply_castSucc_eq_zero_and_apply_succ_eq_last {α : Type*} {m : ℕ} {γ : Fin (m + 1) → α}
+    {i : Fin m} (h : ∀ j ≠ i, γ j.castSucc = γ j.succ) :
+    γ i.castSucc = γ 0 ∧ γ i.succ = γ (Fin.last m) := by
+  have h₀ (j : Fin (m + 1)) : j ≤ i.castSucc → γ j = γ 0 := by
+    induction j using Fin.induction with
+    | zero => exact fun _ ↦ rfl
+    | succ j hj =>
+      intro hji
+      have hlt : j < i := Fin.castSucc_lt_castSucc_iff.1 (Fin.castSucc_lt_succ.trans_le hji)
+      exact (h j hlt.ne).symm.trans (hj (Fin.castSucc_le_castSucc_iff.2 hlt.le))
+  have h₁ (j : Fin (m + 1)) : i.succ ≤ j → γ j = γ (Fin.last m) := by
+    induction j using Fin.reverseInduction with
+    | last => exact fun _ ↦ rfl
+    | cast j hj =>
+      intro hij
+      have hlt : i < j := Fin.castSucc_lt_castSucc_iff.1 (Fin.castSucc_lt_succ.trans_le hij)
+      exact (h j hlt.ne').trans (hj (Fin.succ_le_succ_iff.2 hlt.le))
+  exact ⟨h₀ _ le_rfl, h₁ _ le_rfl⟩
 
 end Fin

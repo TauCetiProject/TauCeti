@@ -25,15 +25,12 @@ quantities which depend only on the asymptotic orbits.
 
 ## Main definitions
 
-* `TauCeti.Floer.CappedOrbit.hamiltonianAction`, `TauCeti.Floer.CappedOrbit.hamiltonianGrading`: the
-  action and the grading of the capped orbits of a smooth Hamiltonian.
 * `TauCeti.Floer.augmentedAction`: the augmented action of an orbit.
 
 ## Main results
 
 * `TauCeti.Floer.augmentedAction_eq`: in a spherically monotone manifold the augmented action is
   `A_H(x, κ) - (τ / 2) μ(x, κ)` for every cap class `κ`.
-* `TauCeti.Floer.even_hamiltonianGrading_sub`: the parity of the grading does not depend on the cap.
 
 ## References
 
@@ -69,38 +66,6 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
   (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H))
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-include hH in
-/-- A smooth time-dependent Hamiltonian is `C²` at every time. -/
-theorem contMDiff_two_apply_of_uncurry (t : ℝ) : ContMDiff I 𝓘(ℝ) 2 (H t) :=
-  (hH.comp (contMDiff_const.prodMk contMDiff_id)).of_le (by simp)
-
-/-- Every contractible orbit has a cap class, since its loop is null-homotopic. -/
-instance {X : ℝ → (x : M) → TangentSpace I x} (x : contractiblePeriodicSolutions X 1) :
-    Nonempty (OrbitCapClass a c x) :=
-  ⟨OrbitCapClass.toSphericalCapClass.symm
-    (SphericalCapClass.mk a c (Classical.arbitrary (RawCap (orbitLoop x))))⟩
-
-/-- The capped action (`TauCeti.Floer.CappedOrbit.action`) of the capped contractible one-periodic
-orbits of a smooth Hamiltonian `H`, for the symplectic form `σ` and a homomorphism `a` on
-`H₂(M; ℤ)` which is the integral of `σ` on spherical classes. -/
-abbrev CappedOrbit.hamiltonianAction
-    (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) : ℝ :=
-  action (X := fun t ↦ σ.hamiltonianVectorField (H t))
-    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hH) hσ₁ hdσ ha H
-    p
-
-/-- The grading (`TauCeti.Floer.CappedOrbit.grading`) of the capped contractible one-periodic orbits
-of a smooth Hamiltonian `H`, for the symplectic form `σ` and a homomorphism `c` on `H₂(M; ℤ)` which
-is the first Chern number of `σ` on spherical classes. -/
-abbrev CappedOrbit.hamiltonianGrading
-    (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) : ℤ :=
-  grading (X := fun t ↦ σ.hamiltonianVectorField (H t))
-    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hH) hσ
-    (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
-    (contMDiff_two_apply_of_uncurry hH) hc p
-
 variable (τ) in
 /-- The **augmented action** `A_H(x, κ) - (τ / 2) μ(x, κ)` of a contractible one-periodic orbit `x`
 of a smooth Hamiltonian `H`, read at some cap class `κ`. In a spherically monotone manifold with
@@ -125,23 +90,12 @@ theorem augmentedAction_eq (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c 
   have hμ := congrArg (Int.cast (R := ℝ)) (CappedOrbit.grading_sub_grading
     (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hH) hσ
     (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
-    (contMDiff_two_apply_of_uncurry hH) hc x κ κ')
+    (fun _ ↦ hH.along_snd.of_le (by simp)) hc x κ κ')
   rw [PeriodGroup.area_eq_mul_chern (ω := a.comp (sphericalClasses M 1).subtype)
     (c := c.comp (sphericalClasses M 1).subtype) fun s ↦ hmon _ s.property] at hA
   rw [PeriodGroup.degree_apply] at hμ
   push_cast at hμ
   rw [augmentedAction, ← hκ']
   linear_combination τ / 2 * hμ - hA
-
-/-- **The parity of the grading does not depend on the cap**: two cap classes of an orbit differ by
-a spherical class, whose degree is twice its first Chern number. -/
-theorem even_hamiltonianGrading_sub
-    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-    (κ κ' : OrbitCapClass a c x) :
-    Even (CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ⟩ -
-      CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ'⟩) := by
-  rw [CappedOrbit.hamiltonianGrading, CappedOrbit.hamiltonianGrading,
-    CappedOrbit.grading_sub_grading]
-  exact PeriodGroup.even_degree _ _ _
 
 end TauCeti.Floer
