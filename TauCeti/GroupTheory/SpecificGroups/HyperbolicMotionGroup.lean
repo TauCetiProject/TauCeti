@@ -236,6 +236,10 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → ISO11} :
   rw [← coordsHomeomorph.comp_continuous_iff]
   exact continuous_prodMk
 
+instance : T2Space ISO11 := coordsHomeomorph.symm.t2Space
+
+instance : LocallyCompactSpace ISO11 := coordsHomeomorph.isOpenEmbedding.locallyCompactSpace
+
 instance : SecondCountableTopology ISO11 := coordsHomeomorph.secondCountableTopology
 
 instance : IsTopologicalGroup ISO11 where
