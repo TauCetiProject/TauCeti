@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -119,5 +120,22 @@ theorem sphereForm_harmonicRep [DecidableEq ι] (g : Matrix.orthogonalGroup ι �
   -- the rotation `e` preserves the uniform law on the sphere
   exact e.integral_comp_uniformSphereMeasure fun y ↦
     eval (fun i ↦ y i) (p : MvPolynomial ι ℝ) * eval (fun i ↦ y i) (q : MvPolynomial ι ℝ)
+
+/-- For nonempty `ι`, the degree-`d` harmonic polynomials admit a family of size
+`dim H_d` orthonormal for the uniform probability measure on the sphere. -/
+theorem exists_orthonormal_sphereEval (ι : Type*) [Fintype ι] [Nonempty ι] (d : ℕ) :
+    ∃ Y : Fin (Module.finrank ℝ (harmonicSubmodule ι ℝ d)) → harmonicSubmodule ι ℝ d,
+      ∀ i j, ∫ x, sphereEval (Y i : MvPolynomial ι ℝ) x * sphereEval (Y j : MvPolynomial ι ℝ) x
+        ∂uniformSphereMeasure (EuclideanSpace ℝ ι) = if i = j then 1 else 0 := by
+  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_orthogonal_basis
+    (LinearMap.BilinForm.isSymm_iff.mp (sphereForm_isSymm (ι := ι) (d := d)))
+  have hpos (i) : 0 < sphereForm ι d (v i) (v i) := sphereForm_self_pos_iff.mpr (v.ne_zero i)
+  refine ⟨fun i ↦ (√(sphereForm ι d (v i) (v i)))⁻¹ • v i, fun i j ↦ ?_⟩
+  rw [← sphereForm_apply]
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  split_ifs with h
+  · subst h
+    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hpos i).le, inv_mul_cancel₀ (hpos i).ne']
+  · rw [hv h, mul_zero, mul_zero]
 
 end TauCeti
