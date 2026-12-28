@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Tree.Basic
 public import Mathlib.Algebra.Ring.Parity
+import TauCeti.Data.List.AppendCons
 
 /-!
 # The vertices of a binary tree as subtrees, and complete binary trees
@@ -30,6 +31,8 @@ tree has an odd number of vertices.
 
 * `BinaryTree.getElem_inorderSubtrees`: the root of the `i`-th subtree is the `i`-th label in
   symmetric order.
+* `BinaryTree.exists_inorder_eq_append_inorder_getElem_inorderSubtrees`: the labels of the `i`-th
+  subtree are consecutive in symmetric order.
 * `BinaryTree.isComplete_node`: the recursive description of complete trees.
 * `BinaryTree.IsComplete.odd_numNodes`: a nonempty complete tree has an odd number of vertices.
 
@@ -39,7 +42,9 @@ tree has an odd number of vertices.
 * `BinaryTree.IsComplete` is `IsComplete` in `EnumerativeCombinatorics/Definitions.lean` of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, which defines it by recursion as in
-  `BinaryTree.isComplete_node`.
+  `BinaryTree.isComplete_node`. The consecutive labels of a subtree follow `exists_subtreeAt_eq` in
+  `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean` there, which finds a subtree by its
+  label.
 -/
 
 public section
@@ -83,6 +88,31 @@ theorem getElem_inorderSubtrees (t : BinaryTree α) {i : ℕ} (hi : i < t.inorde
     simp only [inorderSubtrees_node, inorder_node, List.getElem_append, length_inorderSubtrees,
       length_inorder]
     grind [left, right, length_inorderSubtrees]
+
+/-- The labels of the subtree rooted at the vertex at position `i` are consecutive in the symmetric
+order of the tree, and those of its left subtree come immediately before the position `i`. -/
+theorem exists_inorder_eq_append_inorder_getElem_inorderSubtrees (t : BinaryTree α) {i : ℕ}
+    (hi : i < t.inorderSubtrees.length) :
+    ∃ p q, t.inorder = p ++ t.inorderSubtrees[i].inorder ++ q ∧
+      p.length + t.inorderSubtrees[i].left.numNodes = i := by
+  induction t generalizing i with
+  | nil => simp at hi
+  | node a l r hl hr =>
+    simp only [inorderSubtrees_node, inorder_node]
+    rcases lt_trichotomy i l.inorderSubtrees.length with h | rfl | h
+    · obtain ⟨p, q, h₁, h₂⟩ := hl h
+      rw [List.getElem_append_left h]
+      exact ⟨p, q ++ a :: r.inorder, by rw [h₁]; simp, h₂⟩
+    · exact ⟨[], [], by simp⟩
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt h
+      have hk : k < r.inorderSubtrees.length := by
+        simp only [List.length_append, List.length_cons, inorderSubtrees_node] at hi
+        omega
+      obtain ⟨p, q, h₁, h₂⟩ := hr hk
+      rw [List.getElem_append_cons_add_succ _ _ _ rfl hk]
+      refine ⟨l.inorder ++ a :: p, q, by rw [h₁]; simp, ?_⟩
+      simp only [List.length_append, List.length_cons, length_inorder, length_inorderSubtrees]
+      omega
 
 /-- The subtrees rooted at the vertices are not empty. -/
 @[simp]

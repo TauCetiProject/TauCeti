@@ -58,8 +58,8 @@ stable under changing it on a null set, so it does not descend to `Lp` at all.  
   everywhere.
 * `TauCeti.isClosed_classFunctionLp`: the class functions are a closed subspace, hence
   (`TauCeti.instCompleteSpaceClassFunctionLp`) complete.
-* `TauCeti.mem_classFunctionLp_of_ae_eq_of_conj_invariant`: a pointwise invariant representative
-  makes a class function.
+* `TauCeti.mem_classFunctionLp_of_ae_eq_of_conj_invariant`: a representative invariant under each
+  conjugation almost everywhere makes a class function.
 * `TauCeti.conjLpₗᵢ_apply_of_mem_classFunctionLp`: a class function is fixed by every conjugation
   isometry.
 
@@ -186,13 +186,13 @@ instance instCompleteSpaceClassFunctionLp [CompleteSpace E] :
 
 end Topology
 
-/-- **A genuinely invariant representative makes a class function.**  If some representative `F` of
-`f` is constant on conjugacy classes on the nose, then `f` is a class function. -/
+/-- **An invariant representative makes a class function.**  If some representative `F` of `f` is
+invariant under each conjugation almost everywhere, then `f` is a class function. -/
 theorem mem_classFunctionLp_of_ae_eq_of_conj_invariant {f : Lp E p μ} {F : G → E} (hF : ⇑f =ᵐ[μ] F)
-    (hFconj : ∀ g h : G, F (h * g * h⁻¹) = F g) : f ∈ classFunctionLp 𝕜 E p μ := by
-  refine mem_classFunctionLp_iff_ae.2 fun h ↦ ?_
-  refine ((measurePreserving_conj μ h).quasiMeasurePreserving.ae_eq_comp hF).trans ?_
-  exact Filter.EventuallyEq.trans (.of_eq (funext fun g ↦ hFconj g h)) hF.symm
+    (hFconj : ∀ h : G, (fun g ↦ F (h * g * h⁻¹)) =ᵐ[μ] F) : f ∈ classFunctionLp 𝕜 E p μ :=
+  mem_classFunctionLp_iff_ae.2 fun h ↦
+    ((measurePreserving_conj μ h).quasiMeasurePreserving.ae_eq_comp hF).trans
+      ((hFconj h).trans hF.symm)
 
 /-- A constant is a class function. -/
 theorem const_mem_classFunctionLp [IsFiniteMeasure μ] (a : E) :
@@ -251,7 +251,7 @@ end Group
 /-- On a commutative group every element of `Lp` is a class function: conjugation is trivial. -/
 theorem classFunctionLp_eq_top_of_commGroup [CommGroup G] [MeasurableMul G]
     [SMulInvariantMeasure (ConjAct G) G μ] : classFunctionLp 𝕜 E p μ = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ mem_classFunctionLp_of_ae_eq_of_conj_invariant 𝕜 .rfl fun g h ↦ by
-    rw [mul_comm h, mul_inv_cancel_right]
+  eq_top_iff.2 fun _ _ ↦ mem_classFunctionLp_of_ae_eq_of_conj_invariant 𝕜 .rfl fun h ↦
+    .of_forall fun g ↦ by simp only [mul_comm h, mul_inv_cancel_right]
 
 end TauCeti

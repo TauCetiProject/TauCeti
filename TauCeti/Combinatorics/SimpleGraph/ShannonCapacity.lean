@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.SimpleGraph.StrongProduct
 
 import TauCeti.Analysis.Subadditive
@@ -14,160 +14,188 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 /-!
 # The Shannon capacity of a graph
 
-If the vertices of a finite simple graph `G` are the letters of a channel and adjacency means that
-two letters can be confused, then the independent sets of the strong power `G^⊠k` are the codes of
-length `k` that can be decoded without error, and `α(G^⊠k)` is the size of the largest one. The
-Shannon capacity `Θ(G)` measures the best rate of such codes: it is the supremum of
-`α(G^⊠k)^(1/k)` over the lengths `k ≥ 1`.
+The *Shannon capacity* `Θ(G)` of a simple graph `G` is the supremum over `k ≥ 1` of
+`α(G^⊠k)^(1/k)`, where `G^⊠k = SimpleGraph.strongPow G k` is the `k`-th strong power and `α` is
+the independence number. On a finite vertex type, an independent set of `G^⊠k` is a code of
+length `k` that can be decoded without error over a channel whose confusable letters are the edges
+of `G`. For a memoryless channel with a finite nonempty input alphabet, the zero-error capacity in
+bits per use is `log₂ Θ(G)` (Shannon). On a finite vertex type the supremum is finite, since
+`α(G^⊠k) ≤ nᵏ` for `n` vertices.
 
-Concatenation of codes makes `k ↦ α(G^⊠k)` supermultiplicative
-(`SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`), and `α(G^⊠k) ≤ nᵏ` on `n` vertices, so by
-Fekete's lemma the roots `α(G^⊠k)^(1/k)` converge, and their limit is `Θ(G)`. The supremum is
-taken over `k ≥ 1` only: the strong power `G^⊠0` has one vertex, and the term `1 ^ (1/0) = 1` it
-would contribute exceeds the capacity `0` of the graph on the empty vertex type.
+On an infinite vertex type the value does not have this meaning. There `α(G^⊠k)` is `0` when the
+independent sets of `G^⊠k` have no bound in size, by the convention of `SimpleGraph.indepNum`,
+and the supremum in `ℝ` is `0` when the terms have no upper bound.
+
+The index `k = 0` is excluded from the supremum: `G^⊠0` has one vertex, and the term
+`α(G^⊠0)^(1/0)` is `1` in Lean, which would give `Θ = 1` on the empty vertex type.
 
 ## Main definitions
 
-* `SimpleGraph.shannonCapacity G`: the Shannon capacity `Θ(G)`, the supremum over `k ≥ 1` of
-  `α(G^⊠k)^(1/k)`.
+* `SimpleGraph.shannonCapacity G`: the Shannon capacity
+  `⨆ k : ℕ, α(G^⊠(k + 1))^(1/(k + 1))`.
 
-## Main results
+## Main statements
 
-* `SimpleGraph.tendsto_shannonCapacity`: `α(G^⊠k)^(1/k) → Θ(G)` as `k → ∞`.
-* `SimpleGraph.indepNum_strongPow_rpow_inv_le_shannonCapacity`,
-  `SimpleGraph.shannonCapacity_le`: `Θ(G)` is the least upper bound of the terms
-  `α(G^⊠k)^(1/k)` with `k ≥ 1`.
-* `SimpleGraph.indepNum_strongPow_le_shannonCapacity_pow`: `α(G^⊠k) ≤ Θ(G)^k` for every `k`.
-* `SimpleGraph.indepNum_le_shannonCapacity`: `α(G) ≤ Θ(G)`.
-* `SimpleGraph.shannonCapacity_le_natCard`: `Θ(G) ≤ n` on `n` vertices.
+* `SimpleGraph.shannonCapacity_le`: a common upper bound of the terms `α(G^⊠k)^(1/k)` with
+  `k ≥ 1` bounds `Θ(G)`.
+* `SimpleGraph.tendsto_shannonCapacity`: on a finite vertex type, `α(G^⊠k)^(1/k)` tends to
+  `Θ(G)` as `k → ∞`.
+* `SimpleGraph.indepNum_le_shannonCapacity`: `α(G) ≤ Θ(G)` on a finite vertex type.
+* `SimpleGraph.indepNum_strongPow_le_shannonCapacity_pow`: `α(G^⊠k) ≤ Θ(G)^k` for every `k` on a
+  finite vertex type.
+* `SimpleGraph.shannonCapacity_nonneg`, `SimpleGraph.one_le_shannonCapacity`,
+  `SimpleGraph.shannonCapacity_le_natCard`: `0 ≤ Θ(G)`, and `1 ≤ Θ(G) ≤ n` on a nonempty finite
+  vertex type with `n` vertices.
 * `SimpleGraph.Iso.shannonCapacity_eq`: isomorphic graphs have the same Shannon capacity.
-* `SimpleGraph.shannonCapacity_bot`, `SimpleGraph.shannonCapacity_top`: the edgeless graph on `n`
-  vertices has capacity `n`, and a nonempty complete graph has capacity `1`.
+* `SimpleGraph.shannonCapacity_of_isEmpty`, `SimpleGraph.shannonCapacity_bot`,
+  `SimpleGraph.shannonCapacity_top`: `Θ = 0` on the empty vertex type, `Θ = n` for the edgeless
+  graph on `n` vertices and `Θ = 1` for a complete graph on a nonempty vertex type.
 
 ## References
 
 * C. E. Shannon, *The zero error capacity of a noisy channel*, IRE Trans. Inform. Theory 2
-  (1956), 8–19.
-* L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979), 1–7.
+  (1956).
+* L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979).
 -/
 
 public section
 
-open Filter
-open scoped Topology
+open Filter Topology
 
 namespace SimpleGraph
 
-variable {V : Type*}
+variable {V : Type*} (G : SimpleGraph V)
 
-/-- The **Shannon capacity** `Θ(G)` of a graph: the supremum over the lengths `k ≥ 1` of
-`α(G^⊠k)^(1/k)`, where `α(G^⊠k)` is the independence number of the strong power
-`SimpleGraph.strongPow G k`. It is meaningful for a finite vertex type, where the supremum is
-bounded and is also the limit of `α(G^⊠k)^(1/k)` (`SimpleGraph.tendsto_shannonCapacity`). -/
-noncomputable def shannonCapacity (G : SimpleGraph V) : ℝ :=
-  ⨆ k : ℕ, ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((k + 1 : ℕ) : ℝ)⁻¹
+/-- The **Shannon capacity** `Θ(G)` of a simple graph: the supremum over `k ≥ 1` of
+`α(G^⊠k)^(1/k)`, written as `⨆ k : ℕ, α(G^⊠(k + 1))^(1/(k + 1))`.
 
-variable {G : SimpleGraph V}
+This is the usual Shannon capacity on a finite vertex type. On an infinite vertex type a term is
+`0` when the independent sets of `G^⊠k` have no bound in size, and the supremum is `0` when the
+terms have no upper bound. -/
+noncomputable def shannonCapacity : ℝ :=
+  ⨆ k : ℕ, ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((1 : ℝ) / (k + 1))
 
+/-- The unfolding lemma of `SimpleGraph.shannonCapacity`. -/
+theorem shannonCapacity_def : G.shannonCapacity =
+    ⨆ k : ℕ, ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((1 : ℝ) / (k + 1)) := by
+  rw [shannonCapacity]
+
+/-- For `k ≥ 1`, the term `α(G^⊠k)^(1/k)` is at most the number of vertices. -/
+theorem indepNum_strongPow_rpow_le_natCard [Finite V] {k : ℕ} (hk : k ≠ 0) :
+    ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) ≤ Nat.card V := by
+  rw [one_div, Real.rpow_inv_le_iff_of_pos (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+    (by positivity), Real.rpow_natCast]
+  exact_mod_cast G.indepNum_strongPow_le_natCard_pow k
+
+/-- For `k ≥ 1`, the term `α(G^⊠k)^(1/k)` is at most the Shannon capacity. -/
+theorem indepNum_strongPow_rpow_le_shannonCapacity [Finite V] {k : ℕ} (hk : k ≠ 0) :
+    ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) ≤ G.shannonCapacity := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
+  rw [Nat.cast_add_one, shannonCapacity_def]
+  refine le_ciSup (f := fun k : ℕ => ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((1 : ℝ) / (k + 1)))
+    ⟨Nat.card V, ?_⟩ k
+  rintro - ⟨j, rfl⟩
+  simpa only [Nat.cast_add_one] using G.indepNum_strongPow_rpow_le_natCard j.succ_ne_zero
+
+/-- If `b` bounds each term `α(G^⊠k)^(1/k)` with `k ≥ 1`, then `b` bounds the Shannon
+capacity. -/
+theorem shannonCapacity_le {b : ℝ}
+    (h : ∀ k : ℕ, k ≠ 0 → ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) ≤ b) :
+    G.shannonCapacity ≤ b := by
+  rw [shannonCapacity_def]
+  exact ciSup_le fun k => by simpa only [Nat.cast_add_one] using h (k + 1) k.succ_ne_zero
+
+/-- The Shannon capacity is nonnegative. -/
+theorem shannonCapacity_nonneg : 0 ≤ G.shannonCapacity := by
+  rw [shannonCapacity_def]
+  exact Real.iSup_nonneg fun _ => by positivity
+
+/-- The Shannon capacity of a graph on `n` vertices is at most `n`. -/
+theorem shannonCapacity_le_natCard [Finite V] : G.shannonCapacity ≤ Nat.card V :=
+  G.shannonCapacity_le fun _ hk => G.indepNum_strongPow_rpow_le_natCard hk
+
+variable {G} in
 /-- The Shannon capacity is invariant under graph isomorphism. -/
 theorem Iso.shannonCapacity_eq {W : Type*} {G' : SimpleGraph W} (e : G ≃g G') :
     G.shannonCapacity = G'.shannonCapacity := by
-  simp only [shannonCapacity, indepNum_congr (e.strongPowCongr _)]
+  simp only [shannonCapacity_def, indepNum_congr (e.strongPowCongr _)]
 
-/-- The Shannon capacity is nonnegative. -/
-theorem shannonCapacity_nonneg : 0 ≤ G.shannonCapacity :=
-  Real.iSup_nonneg fun _ => by positivity
+/-- On the empty vertex type every term `α(G^⊠k)^(1/k)` with `k ≥ 1` is `0`. -/
+private theorem indepNum_strongPow_rpow_of_isEmpty [IsEmpty V] {k : ℕ} (hk : k ≠ 0) :
+    ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k) = 0 := by
+  have hα : (G.strongPow k).indepNum = 0 := by
+    simpa [hk] using G.indepNum_strongPow_le_natCard_pow k
+  rw [hα, Nat.cast_zero, Real.zero_rpow (by positivity)]
 
-/-- The Shannon capacity is at most any common upper bound of the terms `α(G^⊠k)^(1/k)` with
-`k ≥ 1`. -/
-theorem shannonCapacity_le {c : ℝ}
-    (h : ∀ k ≠ 0, ((G.strongPow k).indepNum : ℝ) ^ (k : ℝ)⁻¹ ≤ c) : G.shannonCapacity ≤ c :=
-  ciSup_le fun k => h (k + 1) k.succ_ne_zero
+/-- The Shannon capacity of a graph on the empty vertex type is `0`. -/
+@[simp]
+theorem shannonCapacity_of_isEmpty [IsEmpty V] : G.shannonCapacity = 0 := by
+  rw [shannonCapacity_def]
+  refine (iSup_congr fun k => ?_).trans ciSup_const
+  simpa only [Nat.cast_add_one] using G.indepNum_strongPow_rpow_of_isEmpty k.succ_ne_zero
 
-/-- On a finite vertex type, every term `α(G^⊠k)^(1/k)` with `k ≥ 1` is at most the number of
-vertices. -/
-private theorem indepNum_strongPow_rpow_inv_le_natCard [Finite V] {k : ℕ} (hk : k ≠ 0) :
-    ((G.strongPow k).indepNum : ℝ) ^ (k : ℝ)⁻¹ ≤ Nat.card V := by
-  have h : ((G.strongPow k).indepNum : ℝ) ≤ (Nat.card V : ℝ) ^ k := by
-    exact_mod_cast G.indepNum_strongPow_le_natCard_pow k
-  exact (Real.rpow_le_rpow (by positivity) h (by positivity)).trans_eq
-    (Real.pow_rpow_inv_natCast (by positivity) hk)
+private theorem tendsto_shannonCapacity_of_isEmpty [IsEmpty V] :
+    Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k)) atTop
+      (𝓝 G.shannonCapacity) := by
+  rw [shannonCapacity_of_isEmpty]
+  exact tendsto_const_nhds.congr' (eventually_atTop.2
+    ⟨1, fun k hk => (G.indepNum_strongPow_rpow_of_isEmpty (by omega)).symm⟩)
 
-/-- On a finite vertex type, `Θ(G)` is at least every term `α(G^⊠k)^(1/k)` with `k ≥ 1`. -/
-theorem indepNum_strongPow_rpow_inv_le_shannonCapacity [Finite V] {k : ℕ} (hk : k ≠ 0) :
-    ((G.strongPow k).indepNum : ℝ) ^ (k : ℝ)⁻¹ ≤ G.shannonCapacity := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  refine le_ciSup (f := fun k : ℕ => ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((k + 1 : ℕ) : ℝ)⁻¹)
-    ⟨Nat.card V, ?_⟩ k
-  rintro _ ⟨m, rfl⟩
-  exact indepNum_strongPow_rpow_inv_le_natCard m.succ_ne_zero
+/-- On a finite nonempty vertex type, `α(G^⊠k)^(1/k)` tends to `Θ(G)` as `k → ∞`. -/
+private theorem tendsto_shannonCapacity_of_nonempty [Finite V] [Nonempty V] :
+    Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k)) atTop
+      (𝓝 G.shannonCapacity) := by
+  -- Fekete's lemma for the supermultiplicative sequence `α(G^⊠k)`, bounded by `nᵏ`.
+  have hlim := (TauCeti.iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative
+    (q := fun k : ℕ => ((G.strongPow k).indepNum : ℝ))
+    (fun k => by exact_mod_cast (G.strongPow k).indepNum_pos)
+    (fun m n => by exact_mod_cast G.indepNum_mul_le_indepNum_strongPow_add m n)
+    (C := Nat.card V) fun k => by exact_mod_cast G.indepNum_strongPow_le_natCard_pow k).2
+  rw [shannonCapacity_def]
+  simpa only [Nat.cast_add_one, one_div] using hlim
+
+/-- **The Shannon capacity is a limit.** On a finite vertex type, `α(G^⊠k)^(1/k)` tends to the
+Shannon capacity `Θ(G)` as `k → ∞`. -/
+theorem tendsto_shannonCapacity [Finite V] :
+    Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k)) atTop
+      (𝓝 G.shannonCapacity) := by
+  cases isEmpty_or_nonempty V
+  · exact G.tendsto_shannonCapacity_of_isEmpty
+  · exact G.tendsto_shannonCapacity_of_nonempty
+
+/-- On a finite vertex type, the independence number is at most the Shannon capacity:
+`α(G) ≤ Θ(G)`. -/
+theorem indepNum_le_shannonCapacity [Finite V] : (G.indepNum : ℝ) ≤ G.shannonCapacity := by
+  have h := G.indepNum_strongPow_rpow_le_shannonCapacity one_ne_zero
+  rwa [indepNum_congr G.strongPowOneIso, Nat.cast_one, div_one, Real.rpow_one] at h
 
 /-- On a finite vertex type, `α(G^⊠k) ≤ Θ(G)^k` for every `k`, including `k = 0`. -/
 theorem indepNum_strongPow_le_shannonCapacity_pow [Finite V] (k : ℕ) :
     ((G.strongPow k).indepNum : ℝ) ≤ G.shannonCapacity ^ k := by
   rcases eq_or_ne k 0 with rfl | hk
-  · rw [pow_zero, strongPow_zero, ← cliqueNum_compl, compl_bot, cliqueNum_top]
-    simp
-  have h := pow_le_pow_left₀ (by positivity)
-    (indepNum_strongPow_rpow_inv_le_shannonCapacity (G := G) hk) k
-  rwa [Real.rpow_inv_natCast_pow (by positivity) hk] at h
+  · rw [pow_zero]
+    exact_mod_cast (G.indepNum_strongPow_le_natCard_pow 0).trans_eq (pow_zero _)
+  have h := pow_le_pow_left₀ (by positivity) (G.indepNum_strongPow_rpow_le_shannonCapacity hk) k
+  rwa [one_div, Real.rpow_inv_natCast_pow (by positivity) hk] at h
 
-/-- On a finite vertex type, the independence number is at most the Shannon capacity:
-`α(G) ≤ Θ(G)`. -/
-theorem indepNum_le_shannonCapacity [Finite V] : (G.indepNum : ℝ) ≤ G.shannonCapacity := by
-  have h := indepNum_strongPow_le_shannonCapacity_pow (G := G) 1
-  rwa [indepNum_congr G.strongPowOneIso, pow_one] at h
-
-/-- A nonempty finite graph has Shannon capacity at least `1`. -/
+/-- A graph on a nonempty finite vertex type has Shannon capacity at least `1`. -/
 theorem one_le_shannonCapacity [Finite V] [Nonempty V] : 1 ≤ G.shannonCapacity :=
-  le_trans (by exact_mod_cast G.indepNum_pos) (indepNum_le_shannonCapacity (G := G))
+  le_trans (by exact_mod_cast G.indepNum_pos) G.indepNum_le_shannonCapacity
 
-/-- The Shannon capacity of a graph on `n` vertices is at most `n`. -/
-theorem shannonCapacity_le_natCard [Finite V] : G.shannonCapacity ≤ Nat.card V :=
-  shannonCapacity_le fun _ hk => indepNum_strongPow_rpow_inv_le_natCard hk
-
-/-- The graph on the empty vertex type has Shannon capacity `0`. -/
-@[simp]
-theorem shannonCapacity_of_isEmpty [IsEmpty V] : G.shannonCapacity = 0 :=
-  shannonCapacity_nonneg.antisymm' ((shannonCapacity_le_natCard (G := G)).trans_eq (by simp))
-
-/-- **The Shannon capacity is a limit.** On a finite vertex type, `α(G^⊠k)^(1/k) → Θ(G)` as
-`k → ∞`. -/
-theorem tendsto_shannonCapacity [Finite V] :
-    Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ (k : ℝ)⁻¹) atTop
-      (𝓝 G.shannonCapacity) := by
-  rcases isEmpty_or_nonempty V with hV | hV
-  · -- Every term with `k ≥ 1` is `0`, as is the capacity.
-    rw [shannonCapacity_of_isEmpty]
-    refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun k hk => ?_)
-    have : IsEmpty (Fin k → V) := by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-      infer_instance
-    dsimp only
-    rw [indepNum_of_isEmpty, Nat.cast_zero, Real.zero_rpow (by simpa using hk)]
-  -- Fekete's lemma for the positive supermultiplicative sequence `α(G^⊠k) ≤ nᵏ`.
-  refine (TauCeti.iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative
-    (q := fun k => ((G.strongPow k).indepNum : ℝ)) (C := Nat.card V)
-    (fun k => by exact_mod_cast (G.strongPow k).indepNum_pos)
-    (fun a b => by exact_mod_cast G.indepNum_mul_le_indepNum_strongPow_add a b)
-    fun k => by exact_mod_cast G.indepNum_strongPow_le_natCard_pow k).2
-
-/-- The edgeless graph on `n` vertices has Shannon capacity `n`: every word of every length is a
-code word. On an infinite vertex type both sides are `0`. -/
+/-- The Shannon capacity of the edgeless graph on `n` vertices is `n`. -/
 @[simp]
 theorem shannonCapacity_bot : (⊥ : SimpleGraph V).shannonCapacity = Nat.card V := by
-  have h (k : ℕ) (hk : k ≠ 0) :
-      (((⊥ : SimpleGraph V).strongPow k).indepNum : ℝ) ^ (k : ℝ)⁻¹ = Nat.card V := by
-    rw [strongPow_bot, ← cliqueNum_compl, compl_bot, cliqueNum_top, Nat.card_fun, Nat.card_fin,
-      Nat.cast_pow]
-    exact Real.pow_rpow_inv_natCast (by positivity) hk
-  rw [shannonCapacity, iSup_congr fun k => h (k + 1) k.succ_ne_zero, ciSup_const]
+  rw [shannonCapacity_def]
+  refine (iSup_congr fun k => ?_).trans ciSup_const
+  rw [strongPow_bot, ← cliqueNum_compl]
+  simpa [Nat.card_fun, one_div] using
+    Real.pow_rpow_inv_natCast (Nat.cast_nonneg (Nat.card V)) k.succ_ne_zero
 
-/-- A nonempty complete graph has Shannon capacity `1`: any two distinct words can be confused. -/
+/-- The Shannon capacity of the complete graph on a nonempty vertex type is `1`. -/
 @[simp]
-theorem shannonCapacity_top [Finite V] [Nonempty V] : (⊤ : SimpleGraph V).shannonCapacity = 1 := by
-  refine (shannonCapacity_le fun k _ => ?_).antisymm one_le_shannonCapacity
-  rw [strongPow_top, ← cliqueNum_compl, compl_top, cliqueNum_bot]
-  simp
+theorem shannonCapacity_top [Nonempty V] : (⊤ : SimpleGraph V).shannonCapacity = 1 := by
+  rw [shannonCapacity_def]
+  refine (iSup_congr fun k => ?_).trans ciSup_const
+  rw [strongPow_top, indepNum_top, Nat.cast_one, Real.one_rpow]
 
 end SimpleGraph

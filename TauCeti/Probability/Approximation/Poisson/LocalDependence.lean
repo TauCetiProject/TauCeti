@@ -11,6 +11,7 @@ public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Integral.Bool
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
@@ -136,13 +137,14 @@ private theorem abs_integral_stein_summand_le [DecidableEq ι] {ξ : Measure (ι
   rw [integral_congr_ae (.of_forall hG), integral_add .of_finite .of_finite]
   refine (abs_add_le _ _).trans (add_le_add_left ?_ _)
   refine abs_integral_le_integral_abs.trans ((integral_mono .of_finite .of_finite hGb).trans_eq ?_)
+  have hm (j : ι) : AEMeasurable (fun x : ι → Bool ↦ x j) ξ := (measurable_pi_apply j).aemeasurable
   have hsum : ∀ j, ∫ x, (ξ.real {x | x i = true} * ((x j).toNat : ℝ) +
       (x i).toNat * (x j).toNat) ∂ξ = ξ.real {x | x i = true} * ξ.real {x | x j = true} +
         ξ.real {x | x i = true ∧ x j = true} := fun j ↦ by
-    rw [integral_add .of_finite .of_finite, integral_const_mul, integral_toNat_apply,
-      integral_toNat_mul_toNat_apply]
+    rw [integral_add .of_finite .of_finite, integral_const_mul, (hm j).integral_toNat,
+      (hm i).integral_toNat_mul_toNat (hm j)]
   rw [integral_const_mul, integral_add .of_finite .of_finite, integral_const_mul,
-    integral_toNat_apply, integral_finsetSum _ fun _ _ ↦ .of_finite]
+    (hm i).integral_toNat, integral_finsetSum _ fun _ _ ↦ .of_finite]
   simp only [hsum, sq]
 
 /-- The Chen-Stein bound for neighbourhoods, for a function `f` with Lipschitz constant `D`, up to
@@ -266,7 +268,8 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
       ((IndepFun_iff_Indep _ _ _).1 (hind i))
     refine integral_eq_zero_of_ae ?_
     filter_upwards [hcond] with x hx
-    simp only [Function.comp_def, integral_toNat_apply] at hx
+    have hi : AEMeasurable (fun x : ι → Bool ↦ x i) ξ := (measurable_pi_apply i).aemeasurable
+    simp only [Function.comp_def, hi.integral_toNat] at hx
     simp [hx]
   simpa only [hb₃, Finset.sum_const_zero, mul_zero, add_zero, mul_assoc] using
     tvDist_le_of_neighbourhoods ξ N hN
