@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeRegularity
 

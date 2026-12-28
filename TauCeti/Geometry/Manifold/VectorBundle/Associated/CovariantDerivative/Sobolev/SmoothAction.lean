@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.OneForm
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.GaugeTransform
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Transform
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
 import TauCeti.Topology.DenseRange
 
