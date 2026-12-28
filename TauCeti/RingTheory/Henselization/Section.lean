@@ -320,7 +320,7 @@ theorem IsNeighbourhood.nonempty_algHom {B : CommAlgCat.{w} R} (hB : IsNeighbour
   -- finite type that sections over `(S, J)` need.
   have : Algebra.Etale S (S ⊗[R] B) := inferInstance
   obtain ⟨σ⟩ := nonempty_algHom_of_bijective_reducedMap J (C := S ⊗[R] B)
-    (reducedMap_bijective_of_le _ hIJ _ (reducedMap_bijective_baseChange I S B hBij))
+    (reducedMap_bijective_baseChange_of_le I B hBij hIJ)
   exact ⟨(σ.restrictScalars R).comp Algebra.TensorProduct.includeRight⟩
 
 end TauCeti.Henselization

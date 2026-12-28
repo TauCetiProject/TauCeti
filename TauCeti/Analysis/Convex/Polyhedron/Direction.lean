@@ -89,11 +89,8 @@ theorem direction_affineSpan_setOf_forall_le (g : ι → (V →ᵃ[ℝ] ℝ))
     (affineSpan ℝ {x | ∀ j, g j x ≤ 0}).direction =
       ⨅ (j) (_ : ∀ x, (∀ k, g k x ≤ 0) → g j x = 0), (g j).linear.ker := by
   let P : Set V := {x | ∀ j, g j x ≤ 0}
-  have hconv : Convex ℝ P := by
-    simpa only [P, Set.ofPred_forall, Set.preimage, Set.mem_Iic] using
-      convex_iInter (fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
+  have hconv : Convex ℝ P := convex_setOf_forall_le g
   obtain ⟨p, hp, hactive⟩ := hconv.exists_mem_zero_iff_forall hne g
-    (fun j x hx => hx j)
   let I : Set ι := {j | ∀ x, (∀ k, g k x ≤ 0) → g j x = 0}
   have hface : {x | x ∈ (⊤ : AffineSubspace ℝ V) ∧
       (∀ l, g l x ≤ 0) ∧ ∀ l ∈ I, g l x = 0} = P := by

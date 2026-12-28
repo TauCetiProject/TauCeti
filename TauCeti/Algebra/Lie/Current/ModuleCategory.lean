@@ -68,11 +68,8 @@ local notation "For" => ObjectProperty.FullSubcategory
 restriction of scalars along `loopEnvelopingHom`. -/
 @[expose]
 def polynomialRestriction : For ⥤ Pol :=
-  (smoothModules (loopOrderLeftIdeal Φ hΦ hΦs a)).lift
-    ((smoothModules (orderLeftIdeal Φ hΦ hΦs a)).ι ⋙
-      ModuleCat.restrictScalars (loopEnvelopingHom Φ hΦ hΦs a).toRingHom)
-    (fun M ↦ smoothModules_restrictScalars _
-      (fun N ↦ ⟨N, loopOrderLeftIdeal_le_comap N⟩) M.property)
+  smoothModulesRestrictScalars (loopEnvelopingHom Φ hΦ hΦs a).toRingHom
+    fun N ↦ ⟨N, loopOrderLeftIdeal_le_comap N⟩
 
 -- These carrier annotations select the target module action, since restriction preserves
 -- the underlying type and the source action is also available on its vectors.

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Order.Fin.Basic
+public import Mathlib.Order.Setoid.Partition
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.LocallyClosed
 public import TauCeti.Topology.Connected.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Algebra.Order.Interval.Set.Monoid
@@ -63,6 +65,10 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
+* `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
+  a partition of `α ^ n` partition `α ^ (n + 1)`.
+* `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
+  continuous stack are locally closed.
 * `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
   the base over a stack cell gives a preconnected set.
 * `TauCeti.ordConnected_setOf_cons_mem_of_mem_stackCells`: every ambient cell meets each line
@@ -735,6 +741,23 @@ theorem pairwiseDisjoint_biUnion_stackCells {𝒟 : Set (Set (Fin n → α))}
   · exact disjoint_left.mpr fun v hv₁ hv₂ ↦ disjoint_left.mp (hdisj hC₁ hC₂ hCC)
       (tail_mem_of_mem_stackCells hE₁C hv₁) (tail_mem_of_mem_stackCells hE₂C hv₂)
 
+/-- If over each member of a partition of `α ^ n` a pointwise strictly ordered stack is chosen, with
+values in a densely ordered type without endpoints, then the cells of all these stacks partition
+`α ^ (n + 1)`. -/
+theorem isPartition_biUnion_stackCells [Nonempty α] [DenselyOrdered α] [NoMinOrder α]
+    [NoMaxOrder α] {𝒟 : Set (Set (Fin n → α))} {k : Set (Fin n → α) → ℕ}
+    {θ : ∀ C : Set (Fin n → α), Fin (k C) → C → α} (h𝒟 : Setoid.IsPartition 𝒟)
+    (hθ : ∀ C ∈ 𝒟, ∀ x, StrictMono fun i ↦ θ C i x) :
+    Setoid.IsPartition (⋃ C ∈ 𝒟, stackCells C (θ C)) := by
+  refine PairwiseDisjoint.isPartition_of_exists_of_ne_empty
+    (pairwiseDisjoint_biUnion_stackCells h𝒟.pairwiseDisjoint fun C hC x ↦ (hθ C hC x).injective)
+    (fun y ↦ mem_sUnion.1 ?_) fun h₀ ↦ ?_
+  · rw [sUnion_biUnion_stackCells fun C hC x ↦ (hθ C hC x).monotone, h𝒟.sUnion_eq_univ]
+    exact mem_univ _
+  · -- An empty cell would project onto an empty member of `𝒟`.
+    obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 h₀
+    exact h𝒟.1 (by rwa [← image_tail_of_mem_stackCells (hθ C hC) hE, image_empty] at hC)
+
 /-- Every cell of a stack meets each line parallel to the distinguished axis in an
 order-connected set: a point or nothing for a section, an open interval for a sector. -/
 theorem ordConnected_setOf_cons_mem_of_mem_stackCells {E : Set (Fin (n + 1) → α)}
@@ -791,6 +814,20 @@ theorem eq_stackCells_of_image_cylinder_preimage {𝒞 : Set (Set (Fin (n + 1) �
     rwa [image_cylinder_preimage_eq hE'.2.subset]
 
 end Order
+
+/-- For continuous `θ` over a locally closed base, every cell of the stack is locally closed. -/
+theorem _root_.IsLocallyClosed.of_mem_stackCells [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] {C : Set (Fin n → α)} {θ : Fin k → C → α} (hC : IsLocallyClosed C)
+    (hc : ∀ i, Continuous (θ i)) {E : Set (Fin (n + 1) → α)} (hE : E ∈ stackCells C θ) :
+    IsLocallyClosed E := by
+  -- The cylinder over the locally closed set `C` is an embedding with locally closed range.
+  have hrange : IsLocallyClosed (range (cylinder C)) := by
+    rw [range_cylinder]
+    exact hC.preimage (f := fun x : Fin (n + 1) → α ↦ Fin.tail x) (by fun_prop)
+  have hcyl := isEmbedding_cylinder (S := C) |>.isInducing
+  rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
+  · exact (isClosed_sectionSet (hc i)).isLocallyClosed.image hcyl hrange
+  · exact (isOpen_sectorSet hc j).isLocallyClosed.image hcyl hrange
 
 /-- For continuous, pointwise strictly monotone real `θ` over a connected base, every cell of the
 stack is connected. -/

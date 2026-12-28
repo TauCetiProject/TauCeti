@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CohenMacaulay.RegularSequence
-public import TauCeti.RingTheory.LocalRing.SystemOfParameters
+public import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
@@ -54,6 +55,11 @@ system of parameters, for a balanced one) satisfies the monomial property of reg
   `Module.isBalancedBigCohenMacaulay_iff_forall_isRegular` is the converse.
 * `Module.IsBalancedBigCohenMacaulay.isBigCohenMacaulay`: balanced big Cohen–Macaulay modules are
   big Cohen–Macaulay.
+* `Module.IsBalancedBigCohenMacaulay.restrictScalars`: along a homomorphism of local rings of the
+  same dimension under which the maximal ideal of the source generates a primary ideal for the
+  maximal ideal of the target, balanced big Cohen–Macaulay modules over the target are balanced big
+  Cohen–Macaulay over the source. `Module.IsBalancedBigCohenMacaulay.restrictScalars_of_isIntegral`
+  specializes this to integral extensions, such as finite extensions and quotients.
 * `Module.isBalancedBigCohenMacaulay_iff_of_ringKrullDim_eq_zero`: over a local ring of dimension
   zero, such as a field, the balanced notion means `M ≠ 𝔪 M`, and
   `Module.isBigCohenMacaulay_iff_of_ringKrullDim_eq_zero` says the same for the big notion over a
@@ -186,6 +192,35 @@ theorem _root_.LinearEquiv.isBalancedBigCohenMacaulay_iff (e : M ≃ₗ[R] N) :
   rw [Module.isBalancedBigCohenMacaulay_iff, Module.isBalancedBigCohenMacaulay_iff, htop]
   exact and_congr_right' (forall_congr' fun xs ↦ imp_congr_right fun _ ↦
     e.isWeaklyRegular_congr xs)
+
+/-- **Restriction of scalars of balanced big Cohen–Macaulay modules.** Let `R → S` be a
+homomorphism of local rings of the same Krull dimension under which the maximal ideal of `R`
+generates an `𝔪_S`-primary ideal. Then a balanced big Cohen–Macaulay `S`-module is a balanced big
+Cohen–Macaulay `R`-module: every system of parameters of `R` maps to one of `S`. Neither ring needs
+to be Noetherian. -/
+theorem IsBalancedBigCohenMacaulay.restrictScalars {S : Type*} [CommRing S] [IsLocalRing S]
+    [Algebra R S] [Module S M] [IsScalarTower R S M] (h : IsBalancedBigCohenMacaulay S M)
+    (hrad : ((maximalIdeal R).map (algebraMap R S)).radical = maximalIdeal S)
+    (hdim : ringKrullDim S = ringKrullDim R) : IsBalancedBigCohenMacaulay R M where
+  top_ne_smul htop := h.top_ne_smul <| by
+    -- `𝔪_R M = M` forces `𝔪_S M ⊇ (𝔪_R S) M = M`.
+    have hmap : (maximalIdeal R).map (algebraMap R S) • (⊤ : Submodule S M) = ⊤ := by
+      rw [← Submodule.restrictScalars_eq_top_iff R, Submodule.restrictScalars_map_smul_eq,
+        Submodule.restrictScalars_top, ← htop]
+    exact (top_le_iff.mp (hmap.ge.trans (Submodule.smul_mono_left (hrad ▸ le_radical)))).symm
+  isWeaklyRegular xs hxs :=
+    (isWeaklyRegular_map_algebraMap_iff S M xs).mp (h.isWeaklyRegular _ (hxs.map hrad hdim))
+
+/-- A balanced big Cohen–Macaulay module over an integral extension `S` of a local ring `R`, for
+instance a finite one, is balanced big Cohen–Macaulay over `R` when `S` is local of the same Krull
+dimension. The dimensions agree when `R → S` is injective
+(`TauCeti.ringKrullDim_eq_of_isIntegral_of_faithfulSMul`). Quotients are integral, so this applies
+to `S = R ⧸ P` for a prime `P` with `dim R ⧸ P = dim R`, and to `S = R ⧸ nilradical R`. -/
+theorem IsBalancedBigCohenMacaulay.restrictScalars_of_isIntegral {S : Type*} [CommRing S]
+    [IsLocalRing S] [Algebra R S] [Algebra.IsIntegral R S] [Module S M] [IsScalarTower R S M]
+    (h : IsBalancedBigCohenMacaulay S M) (hdim : ringKrullDim S = ringKrullDim R) :
+    IsBalancedBigCohenMacaulay R M :=
+  h.restrictScalars radical_map_maximalIdeal_of_isIntegral hdim
 
 /-- Over a local ring of dimension zero, a module is balanced big Cohen–Macaulay if
 and only if `M ≠ 𝔪 M`: the only system of parameters is the empty list. -/

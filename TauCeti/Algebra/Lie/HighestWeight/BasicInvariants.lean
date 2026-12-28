@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Lie.Rank
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
+public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.Coroot
 import TauCeti.Algebra.Lie.CartanExists
+import TauCeti.Algebra.Lie.Weights.Dimension
 import TauCeti.Algebra.Lie.Weights.Rank
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
@@ -16,8 +18,8 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 /-!
 # Basic invariants of a Lie algebra with nondegenerate Killing form
 
-Let `L` be a finite-dimensional Lie algebra over an algebraically closed field `K` of
-characteristic zero whose Killing form is nondegenerate, and `H` a Cartan subalgebra, with root
+Let `L` be a Lie algebra over an algebraically closed field `K` of characteristic zero whose Killing
+form is nondegenerate, so that `L` is finite-dimensional, and `H` a Cartan subalgebra, with root
 system `R = LieAlgebra.IsKilling.rootSystem H` and Weyl group `W`. **Chevalley's theorem** says that
 the invariant polynomials form a polynomial algebra: there are homogeneous invariants
 `f₁, …, f_r` of positive degree, `r = rank L`, such that `K[X₁, …, X_r] → S(L)^L`, `Xᵢ ↦ fᵢ`, is an
@@ -57,6 +59,8 @@ from it.
   algebra on `rank L` homogeneous invariants of positive degree.
 * `TauCeti.exists_bijective_aeval_lieInvariants_dual`: the same for the invariant polynomial
   functions `S(L*)^L`.
+* `TauCeti.exists_bijective_aeval_lieInvariants_dual_two_mul_sum_eq`: the degrees `d i` of such
+  generators of `S(L*)^L` can be taken with `2 * ∑ i, d i = dim L + rank L`.
 
 ## References
 
@@ -70,8 +74,12 @@ public section
 
 open LieAlgebra LieAlgebra.IsKilling Module TauCeti TauCeti.SymmetricAlgebra
 
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the finiteness
+-- instance that Mathlib's rank, Cartan-subalgebra and root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]
-  [FiniteDimensional K L] [IsKilling K L]
+  [IsKilling K L]
 
 namespace LieSubalgebra
 
@@ -134,7 +142,7 @@ namespace TauCeti
 variable (K L)
 
 /-- **Chevalley's theorem: the invariants of `L` form a polynomial algebra.** For a
-finite-dimensional Lie algebra `L` with nondegenerate Killing form over an algebraically closed
+Lie algebra `L` with nondegenerate Killing form over an algebraically closed
 field of characteristic zero, there are `rank L` homogeneous invariants of positive degree in
 `S(L)^L` that are polynomial generators of `S(L)^L`. -/
 theorem exists_bijective_aeval_lieInvariants :
@@ -148,8 +156,50 @@ theorem exists_bijective_aeval_lieInvariants :
   obtain ⟨g, hg, hgbij⟩ := H.exists_bijective_aeval_lieInvariants_of_weylGroupCorootRep hfd hbij
   exact ⟨g, fun i ↦ ⟨d i, hd i, hg i⟩, hgbij⟩
 
+variable {K L} in
+omit [CharZero K] [IsAlgClosed K] in
+/-- **A system of basic invariants of `S(L)^L` gives one of `S(L*)^L` with the same degrees**,
+through the identification of `L` with its dual by the Killing form. -/
+theorem exists_bijective_aeval_lieInvariants_dual_of_lieInvariants {κ : Type*}
+    {f : κ → lieInvariants K L L} {d : κ → ℕ}
+    (hf : ∀ k, (f k : _root_.SymmetricAlgebra K L) ∈ homogeneousSubmodule K L (d k))
+    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
+    ∃ g : κ → lieInvariants K L (Dual K L),
+      (∀ k, (g k : _root_.SymmetricAlgebra K (Dual K L)) ∈
+        homogeneousSubmodule K (Dual K L) (d k)) ∧
+        Function.Bijective (MvPolynomial.aeval (R := K) g) := by
+  -- The Killing identification `S(L) ≃ S(L*)` carries `S(L)^L` onto `S(L*)^L`, preserving degrees.
+  refine ⟨killingLieInvariantsEquiv K L ∘ f, fun k ↦ ?_,
+    (MvPolynomial.bijective_aeval_algEquiv_comp_iff _).mpr hbij⟩
+  rw [Function.comp_apply, coe_killingLieInvariantsEquiv_apply, killingSymmetricEquiv_apply]
+  exact map_mem_homogeneousSubmodule _ (hf k)
+
+/-- **Chevalley's theorem for the invariant polynomial functions on `L`, with the sum of the
+degrees.** For a Lie algebra `L` with nondegenerate Killing form over an
+algebraically closed field of characteristic zero, there are `r = rank L` homogeneous invariant
+polynomial functions, of positive degrees `d i` with `2 * ∑ i, d i = dim L + r`, that are polynomial
+generators of `S(L*)^L`. -/
+theorem exists_bijective_aeval_lieInvariants_dual_two_mul_sum_eq :
+    ∃ (f : Fin (LieAlgebra.rank K L) → lieInvariants K L (Dual K L))
+      (d : Fin (LieAlgebra.rank K L) → ℕ),
+      (∀ i, 0 < d i ∧
+        (f i : _root_.SymmetricAlgebra K (Dual K L)) ∈ homogeneousSubmodule K (Dual K L) (d i)) ∧
+        Function.Bijective (MvPolynomial.aeval (R := K) f) ∧
+        2 * ∑ i, d i = finrank K L + LieAlgebra.rank K L := by
+  obtain ⟨H, _, ⟨b⟩⟩ := exists_isCartanSubalgebra_base K L
+  rw [H.rank_eq_finrank_cartan, ← Subspace.dual_finrank_eq (K := K) (V := H)]
+  obtain ⟨f, hf, hbij⟩ := (rootSystem H).exists_bijective_aeval_weylGroupRootRep_dual_of_base b
+  choose d hd hfd using hf
+  obtain ⟨g, hg, hgbij⟩ :=
+    H.exists_bijective_aeval_lieInvariants_of_weylGroupRootRep_dual hfd hbij
+  obtain ⟨g', hg', hgbij'⟩ := exists_bijective_aeval_lieInvariants_dual_of_lieInvariants hg hgbij
+  refine ⟨g', d, fun i ↦ ⟨hd i, hg' i⟩, hgbij', ?_⟩
+  rw [(rootSystem H).sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual b
+    hfd hbij, finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b, Subspace.dual_finrank_eq]
+  ring
+
 /-- **Chevalley's theorem for the invariant polynomial functions on `L`.** For a
-finite-dimensional Lie algebra `L` with nondegenerate Killing form over an algebraically closed
+Lie algebra `L` with nondegenerate Killing form over an algebraically closed
 field of characteristic zero, there are `rank L` homogeneous invariant polynomial functions of
 positive degree in `S(L*)^L` that are polynomial generators of `S(L*)^L`. -/
 theorem exists_bijective_aeval_lieInvariants_dual :
@@ -157,15 +207,7 @@ theorem exists_bijective_aeval_lieInvariants_dual :
       (∀ i, ∃ d, 0 < d ∧
         (f i : _root_.SymmetricAlgebra K (Dual K L)) ∈ homogeneousSubmodule K (Dual K L) d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by
-  obtain ⟨f, hf, hbij⟩ := exists_bijective_aeval_lieInvariants K L
-  -- The Killing identification `S(L) ≃ S(L*)` carries `S(L)^L` onto `S(L*)^L`, preserving degrees.
-  let e := ((killingSymmetricEquiv K L).subalgebraMap (lieInvariants K L L)).trans
-    (Subalgebra.equivOfEq _ _ (map_killingSymmetricEquiv_lieInvariants K L))
-  refine ⟨e ∘ f, fun i ↦ ?_, (MvPolynomial.bijective_aeval_algEquiv_comp_iff e).mpr hbij⟩
-  obtain ⟨d, hd, hfd⟩ := hf i
-  refine ⟨d, hd, ?_⟩
-  simp only [e, Function.comp_apply, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.subalgebraMap_apply_coe, killingSymmetricEquiv_apply]
-  exact map_mem_homogeneousSubmodule _ hfd
+  obtain ⟨f, d, hf, hbij, -⟩ := exists_bijective_aeval_lieInvariants_dual_two_mul_sum_eq K L
+  exact ⟨f, fun i ↦ ⟨d i, hf i⟩, hbij⟩
 
 end TauCeti

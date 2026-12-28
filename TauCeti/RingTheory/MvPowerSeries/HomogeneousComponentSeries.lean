@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The series of homogeneous components of a multivariate power series
@@ -28,8 +30,11 @@ degree, having infinitely many nonzero components in general.
 
 * `MvPowerSeries.homogeneousComponentSeries_of_isHomogeneous`: it sends a homogeneous power series
   `f` of degree `n` to `f tⁿ`.
-* `MvPowerSeries.homogeneousComponentSeries_X`: it sends `xᵢ` to `xᵢ t`.
+* `MvPowerSeries.homogeneousComponentSeries_X`, `MvPowerSeries.homogeneousComponentSeries_X_mul_X`:
+  it sends `xᵢ` to `xᵢ t` and `xᵢ xⱼ` to `xᵢ xⱼ t²`.
 * `MvPowerSeries.homogeneousComponentSeries_injective`: it is injective.
+* `MvPowerSeries.homogeneousComponentSeries_subst`: it commutes with the substitution of `f` into a
+  power series in one variable.
 -/
 
 public section
@@ -93,11 +98,42 @@ theorem homogeneousComponentSeries_X (i : σ) :
     isHomogeneous_iff_eq_homogeneousComponent.mpr (homogeneousComponent_one_X i).symm
   rw [homogeneousComponentSeries_of_isHomogeneous hX, PowerSeries.monomial_eq_C_mul_X_pow, pow_one]
 
+/-- The series of homogeneous components of the product `xᵢ xⱼ` is `xᵢ xⱼ t²`. -/
+theorem homogeneousComponentSeries_X_mul_X (i j : σ) :
+    homogeneousComponentSeries σ R (X i * X j) =
+      PowerSeries.C (X i * X j) * PowerSeries.X ^ 2 := by
+  simp only [map_mul, homogeneousComponentSeries_X]
+  ring
+
 /-- **A power series is determined by its series of homogeneous components.** -/
 theorem homogeneousComponentSeries_injective :
     Function.Injective (homogeneousComponentSeries σ R) := fun f g h => by
   ext d
   have := congrArg (fun F => coeff d (PowerSeries.coeff d.degree F)) h
   simpa [coeff_homogeneousComponent] using this
+
+section Subst
+
+variable {σ R : Type*} [CommRing R] {a : MvPowerSeries σ R}
+
+/-- If `a` can be substituted into power series in one variable, then so can its series of
+homogeneous components, whose constant coefficient is that of `a`. -/
+theorem _root_.PowerSeries.HasSubst.homogeneousComponentSeries (ha : PowerSeries.HasSubst a) :
+    PowerSeries.HasSubst (MvPowerSeries.homogeneousComponentSeries σ R a) := by
+  rw [PowerSeries.HasSubst, ← PowerSeries.constantCoeff_eq,
+    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_homogeneousComponentSeries,
+    homogeneousComponent_zero]
+  exact ha.map C
+
+/-- **The series of homogeneous components commutes with substitution**: replacing each variable
+`xᵢ` by `xᵢ t` in `g(a)` gives `g(Σₙ aₙ tⁿ)`, for `g` a power series in one variable with
+coefficients in a ring over which `R` is an algebra. -/
+theorem homogeneousComponentSeries_subst {A : Type*} [CommRing A] [Algebra A R]
+    (ha : PowerSeries.HasSubst a) (g : PowerSeries A) :
+    homogeneousComponentSeries σ R (g.subst a) = g.subst (homogeneousComponentSeries σ R a) :=
+  PowerSeries.algHom_subst ((homogeneousComponentSeries σ R).restrictScalars A) ha
+    ha.homogeneousComponentSeries g
+
+end Subst
 
 end MvPowerSeries

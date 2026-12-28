@@ -261,7 +261,9 @@ theorem simplyLacedForm_apply_orbitSum_of_mem_fixedSubmodule
     rw [b.simplyLacedForm_apply_root hsl, coroot'_eq_of_mem_orbitIndices hj hx],
     Finset.sum_const, nsmul_eq_mul]
 
-private theorem simplyLacedForm_apply_orbitSum_self_of_pairwise (hsl : b.cartanMatrix.IsSimplyLaced)
+/-- If the orbit of `r` is pairwise orthogonal, then `P.orbitSum σ r` has squared length
+`2 * #(P.orbitIndices σ r)` under `b.simplyLacedForm`. -/
+theorem simplyLacedForm_apply_orbitSum_self_of_pairwise (hsl : b.cartanMatrix.IsSimplyLaced)
     {r : ι} (hpair : (P.orbitIndices σ r : Set ι).Pairwise P.IsOrthogonal) :
     (b.simplyLacedForm hsl).form (P.orbitSum σ r) (P.orbitSum σ r) =
       2 * (#(P.orbitIndices σ r) : R) := by

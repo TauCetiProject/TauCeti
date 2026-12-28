@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.NumberTheory.LSeries.HurwitzZeta.Basic
 import TauCeti.NumberTheory.LSeries.HurwitzZeta.OneHalf

@@ -481,7 +481,7 @@ theorem disjoint_connectedComponentIn_annihilatorLift_innerProductContactForm_of
     Disjoint (connectedComponentIn (hξ.annihilatorPunctured : Set _) z)
       (connectedComponentIn (hξ.annihilatorPunctured : Set _)
         (e.annihilatorLift (fun x v ↦ (Diffeomorph.isContactomorphism_iff.1
-            (isContactomorphism_innerProductContactForm_of_coe_eq hc.ne he) x v).symm)
+            (isContactomorphism_innerProductContactForm_of_coe_eq he) x v).symm)
           hξ.isContMDiffDistribution hξ.isContMDiffDistribution
           hξ.finrank_sub_one_add_one hξ.finrank_sub_one_add_one z)) :=
   Diffeomorph.disjoint_connectedComponentIn_annihilatorLift _ _ rfl

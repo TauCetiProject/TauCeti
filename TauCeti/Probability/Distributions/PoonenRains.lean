@@ -32,11 +32,14 @@ one half, and at `z = p^m` that the `m`-th cardinality moment is `∏_{i=1}^{m} 
 * `TauCeti.Probability.poonenRainsConstant p`: the normalizing constant
   `c_p = ∏_{i ≥ 0} (1 + p^{-i})⁻¹`.
 * `TauCeti.Probability.poonenRainsWeight p d`: the weight `a_d = c_p ∏_{j=1}^{d} p / (p^j - 1)`.
+* `TauCeti.Probability.poonenRainsFactor p z i`: the normalized linear factor
+  `(1 + z p^{-i}) / (1 + p^{-i})`.
 * `TauCeti.Probability.poonenRainsPMF p hp`: the weights packaged as a probability mass function
   on `ℕ`.
 
 ## Main results
 
+* `TauCeti.Probability.hasProd_poonenRainsConstant`: convergence of the normalizing product.
 * `TauCeti.Probability.poonenRainsConstant_eq_half_mul_tprod`: the alternate product
   `c_p = (1/2) ∏_{i ≥ 0} (1 - p^{-(2i+1)})`.
 * `TauCeti.Probability.poonenRainsWeight_succ`, `TauCeti.Probability.poonenRainsWeight_pos`: the
@@ -45,6 +48,9 @@ one half, and at `z = p^m` that the `m`-th cardinality moment is `∏_{i=1}^{m} 
   (`TauCeti.Probability.support_poonenRainsPMF`).
 * `TauCeti.Probability.hasSum_poonenRainsWeight_mul_pow`: the generating function
   `∑_d a_d z^d = c_p ∏_{i ≥ 0} (1 + z p^{-i})`, over `ℝ` and `ℂ`.
+* `TauCeti.Probability.hasProd_poonenRainsFactor` and
+  `TauCeti.Probability.summable_norm_poonenRainsFactor_sub_one`: for `p > 1` the normalized factors
+  have product `∑_d a_d z^d` and summable distances from one, even at a zero of the product.
 * `TauCeti.Probability.hasSum_poonenRainsWeight`: the weights sum to one.
 * `TauCeti.Probability.hasSum_poonenRainsWeight_two_mul`,
   `TauCeti.Probability.hasSum_poonenRainsWeight_two_mul_add_one`: the even and the odd dimensions
@@ -55,7 +61,7 @@ one half, and at `z = p^m` that the `m`-th cardinality moment is `∏_{i=1}^{m} 
 ## References
 
 * B. Poonen and E. Rains, *Random maximal isotropic subspaces and Selmer groups*,
-  J. Amer. Math. Soc. 25 (2012), 245–269: Proposition 2.6(f), Definition 2.9 and
+  J. Amer. Math. Soc. 25 (2012), 245–269: Proposition 2.6(d),(f), Definition 2.9 and
   Proposition 2.22.
 -/
 
@@ -102,6 +108,21 @@ section Constant
 
 variable {p : ℕ}
 
+/-- The finite normalizing products converge to the Poonen–Rains constant. -/
+theorem hasProd_poonenRainsConstant (q : ℕ) :
+    HasProd (fun i : ℕ ↦ (1 + (q : ℝ)⁻¹ ^ i)⁻¹) (poonenRainsConstant q) := by
+  rw [poonenRainsConstant_def]
+  apply Multipliable.hasProd
+  -- The partial products decrease and are bounded below by zero, even for q = 1.
+  refine ⟨_, tendsto_atTop_ciInf (prod_anti_set_of_le_one₀
+    (fun _ ↦ by positivity) (fun _ ↦ inv_le_one_of_one_le₀
+      (le_add_of_nonneg_right (by positivity)))) ?_⟩
+  exact ⟨0, Set.forall_mem_range.mpr fun _ ↦ by positivity⟩
+
+/-- The Poonen–Rains constant is nonnegative for every parameter, including `0` and `1`. -/
+theorem poonenRainsConstant_nonneg (q : ℕ) : 0 ≤ poonenRainsConstant q :=
+  (hasProd_poonenRainsConstant q).nonneg fun _ ↦ by positivity
+
 /-- For `p > 1`, `c_p` is the inverse of the convergent product `∏_{i ≥ 0} (1 + p^{-i})`. -/
 theorem poonenRainsConstant_eq_inv_tprod (hp : 1 < p) :
     poonenRainsConstant p = (∏' i : ℕ, (1 + (p : ℝ)⁻¹ ^ i))⁻¹ :=
@@ -137,8 +158,13 @@ theorem poonenRainsWeight_pos (hp : 1 < p) (d : ℕ) : 0 < poonenRainsWeight p d
   refine mul_pos (poonenRainsConstant_pos hp) (prod_pos fun j _ ↦ div_pos (by positivity) ?_)
   exact sub_pos.mpr (one_lt_pow₀ hp' j.succ_ne_zero)
 
-theorem poonenRainsWeight_nonneg (hp : 1 < p) (d : ℕ) : 0 ≤ poonenRainsWeight p d :=
-  (poonenRainsWeight_pos hp d).le
+/-- Every Poonen–Rains weight is nonnegative, also for the parameters `0` and `1`. -/
+theorem poonenRainsWeight_nonneg (q d : ℕ) : 0 ≤ poonenRainsWeight q d := by
+  rw [poonenRainsWeight_def]
+  refine mul_nonneg (poonenRainsConstant_nonneg q) (prod_nonneg fun j _ ↦ ?_)
+  rcases q.eq_zero_or_pos with rfl | hq
+  · simp
+  · exact div_nonneg q.cast_nonneg (sub_nonneg.mpr (one_le_pow₀ (Nat.one_le_cast.mpr hq)))
 
 /-- The **generating function** of the Poonen–Rains distribution: for `p > 1` and every `z` in `ℝ`
 or `ℂ`, `∑_d a_d z^d = c_p ∏_{i ≥ 0} (1 + z p^{-i})`, which is
@@ -237,13 +263,111 @@ theorem hasSum_poonenRainsWeight_mul_pow_mul (hp : 1 < p) (m : ℕ) :
 
 end GeneratingFunction
 
+/-! ### The normalized generating product -/
+
+section NormalizedProduct
+
+section Factor
+
+variable {𝕜 : Type*} [DivisionSemiring 𝕜]
+
+/-- The normalized linear factors of the Poonen–Rains generating function, starting
+with `(1 + z) / 2`. -/
+def poonenRainsFactor (q : ℕ) (z : 𝕜) : ℕ → 𝕜 :=
+  fun i ↦ (1 + z * (q : 𝕜)⁻¹ ^ i) / (1 + (q : 𝕜)⁻¹ ^ i)
+
+theorem poonenRainsFactor_apply (q : ℕ) (z : 𝕜) (i : ℕ) :
+    poonenRainsFactor q z i = (1 + z * (q : 𝕜)⁻¹ ^ i) / (1 + (q : 𝕜)⁻¹ ^ i) := (rfl)
+
+/-- The initial factor is independent of the field size. -/
+@[simp] theorem poonenRainsFactor_apply_zero (q : ℕ) (z : 𝕜) :
+    poonenRainsFactor q z 0 = (1 + z) / 2 := by
+  simp [poonenRainsFactor_apply, one_add_one_eq_two]
+
+/-- At zero the factors give the product defining the normalizing constant. -/
+@[simp] theorem poonenRainsFactor_zero (q i : ℕ) :
+    poonenRainsFactor q (0 : 𝕜) i = (1 + (q : 𝕜)⁻¹ ^ i)⁻¹ := by
+  simp [poonenRainsFactor_apply]
+
+/-- Each normalized factor has value one at `z = 1` in characteristic zero. -/
+@[simp] theorem poonenRainsFactor_one [CharZero 𝕜] (q i : ℕ) :
+    poonenRainsFactor q (1 : 𝕜) i = 1 := by
+  rw [poonenRainsFactor_apply, one_mul, inv_pow, ← Nat.cast_pow]
+  apply div_self
+  by_cases h : (↑(q ^ i) : 𝕜) = 0
+  · simp [h]
+  intro he
+  have he' := congrArg (· * (↑(q ^ i) : 𝕜)) he
+  rw [add_mul, one_mul, inv_mul_cancel₀ h, zero_mul] at he'
+  exact Nat.cast_add_one_ne_zero _ he'
+
+end Factor
+
+/-- Subtracting the value at one isolates the linear dependence on `z - 1`. -/
+theorem poonenRainsFactor_sub_one {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜]
+    (q : ℕ) (z : 𝕜) (i : ℕ) :
+    poonenRainsFactor q z i - 1 = (z - 1) * (q : 𝕜)⁻¹ ^ i / (1 + (q : 𝕜)⁻¹ ^ i) := by
+  conv_lhs => rw [← poonenRainsFactor_one q i]
+  rw [poonenRainsFactor_apply, poonenRainsFactor_apply, ← sub_div, add_sub_add_left_eq_sub,
+    sub_mul]
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The Poonen–Rains series is summable for every real or complex argument. For the
+degenerate parameters `q = 0, 1`, all coefficients of positive degree vanish. -/
+theorem summable_poonenRainsWeight_mul_pow (q : ℕ) (z : 𝕜) :
+    Summable fun d ↦ (poonenRainsWeight q d : 𝕜) * z ^ d := by
+  by_cases hq : 1 < q
+  · exact (hasSum_poonenRainsWeight_mul_pow hq z).summable
+  rw [← summable_nat_add_iff 1]
+  rcases (by omega : q = 0 ∨ q = 1) with rfl | rfl <;> simp [poonenRainsWeight_succ]
+
+/-- The normalized product converges to the generating series for every real or complex
+argument. In particular, a vanishing numerator is allowed. -/
+theorem hasProd_poonenRainsFactor {q : ℕ} (hq : 1 < q) (z : 𝕜) :
+    HasProd (poonenRainsFactor q z) (∑' d, (poonenRainsWeight q d : 𝕜) * z ^ d) := by
+  rw [(hasSum_poonenRainsWeight_mul_pow hq z).tsum_eq]
+  have hc := (hasProd_poonenRainsConstant q).map (algebraMap ℝ 𝕜)
+    (continuous_algebraMap ℝ 𝕜)
+  rw [RCLike.algebraMap_eq_ofReal] at hc
+  have hz := multipliable_one_add_mul_pow (RCLike.norm_natCast_inv_lt_one hq) z
+  refine (hc.mul hz.hasProd).congr_fun fun i ↦ ?_
+  simp [poonenRainsFactor_apply, div_eq_mul_inv, mul_comm]
+
+/-- The distance of a factor from one is `‖z - 1‖ q⁻ⁱ / (1 + q⁻ⁱ)`. -/
+theorem norm_poonenRainsFactor_sub_one (q : ℕ) (z : 𝕜) (i : ℕ) :
+    ‖poonenRainsFactor q z i - 1‖ = ‖z - 1‖ * ‖(q : 𝕜)⁻¹ ^ i‖ / (1 + (q : ℝ)⁻¹ ^ i) := by
+  rw [poonenRainsFactor_sub_one, norm_div, norm_mul]
+  apply congrArg (‖z - 1‖ * ‖(q : 𝕜)⁻¹ ^ i‖ / ·)
+  simpa using RCLike.norm_of_nonneg (K := 𝕜) (r := 1 + (q : ℝ)⁻¹ ^ i) (by positivity)
+
+/-- At index `i` the deviation of the generating factor from one is at most
+`‖z - 1‖ q⁻ⁱ`. -/
+theorem norm_poonenRainsFactor_sub_one_le (q : ℕ) (z : 𝕜) (i : ℕ) :
+    ‖poonenRainsFactor q z i - 1‖ ≤ ‖z - 1‖ * ‖(q : 𝕜)⁻¹ ^ i‖ := by
+  rw [norm_poonenRainsFactor_sub_one]
+  exact div_le_self (by positivity) (le_add_of_nonneg_right (by positivity))
+
+/-- Absolute convergence of the normalized product, measured by the sum of the distances
+of the factors from one. At `q = 0` only the initial factor can differ from one. -/
+theorem summable_norm_poonenRainsFactor_sub_one {q : ℕ} (hq : q ≠ 1) (z : 𝕜) :
+    Summable fun i ↦ ‖poonenRainsFactor q z i - 1‖ := by
+  have ht : ‖(q : 𝕜)⁻¹‖ < 1 := by
+    by_cases h : q = 0
+    · simp [h]
+    exact RCLike.norm_natCast_inv_lt_one (by omega)
+  exact ((summable_norm_geometric_of_norm_lt_one ht).mul_left ‖z - 1‖).of_nonneg_of_le
+    (fun _ ↦ norm_nonneg _) (norm_poonenRainsFactor_sub_one_le q z)
+
+end NormalizedProduct
+
 /-! ### The probability mass function -/
 
 /-- The Poonen–Rains distribution on `ℕ`, as a probability mass function, for `p > 1`. -/
 def poonenRainsPMF (p : ℕ) (hp : 1 < p) : PMF ℕ :=
   ⟨fun d ↦ ENNReal.ofReal (poonenRainsWeight p d), by
     rw [← ENNReal.ofReal_one, ← tsum_poonenRainsWeight hp,
-      ENNReal.ofReal_tsum_of_nonneg (poonenRainsWeight_nonneg hp) (summable_poonenRainsWeight hp)]
+      ENNReal.ofReal_tsum_of_nonneg (poonenRainsWeight_nonneg p) (summable_poonenRainsWeight hp)]
     exact CompleteLattice.summable.hasSum⟩
 
 @[simp]
@@ -259,6 +383,6 @@ theorem support_poonenRainsPMF {p : ℕ} (hp : 1 < p) : (poonenRainsPMF p hp).su
 
 theorem toReal_poonenRainsPMF_apply {p : ℕ} (hp : 1 < p) (d : ℕ) :
     (poonenRainsPMF p hp d).toReal = poonenRainsWeight p d := by
-  rw [poonenRainsPMF_apply, ENNReal.toReal_ofReal (poonenRainsWeight_nonneg hp d)]
+  rw [poonenRainsPMF_apply, ENNReal.toReal_ofReal (poonenRainsWeight_nonneg p d)]
 
 end TauCeti.Probability

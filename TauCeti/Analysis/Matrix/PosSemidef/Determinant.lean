@@ -68,7 +68,9 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
 (`LinearMap.IsPositive.sum_mul_apply_nonneg`).
 
 In particular, a positive-semidefinite `n × n` matrix with `Re det A = 1` and `Re tr A ≤ n` is the
-identity (`Matrix.PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card`).
+identity (`Matrix.PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card`). It follows that a
+positive-definite `B` has the largest determinant, strictly, among the positive-semidefinite `A`
+with `Re tr (A * B⁻¹) ≤ n` (`Matrix.PosSemidef.re_det_lt_of_re_trace_mul_inv_le_card`).
 
 ## References
 
@@ -530,6 +532,29 @@ theorem PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card {N : Matrix n n �
   have hc₁ : c = 1 :=
     mul_right_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (by rw [← heq, one_mul])
   rw [hc, hc₁, one_smul]
+
+/-- **A trace bound forces a determinant bound.** If `B` is positive definite of size `n` and
+`A ≠ B` is positive semidefinite with `Re tr (A * B⁻¹) ≤ n`, then `Re det A < Re det B`. -/
+theorem PosSemidef.re_det_lt_of_re_trace_mul_inv_le_card {A B : Matrix n n 𝕜}
+    (hA : A.PosSemidef) (hB : B.PosDef)
+    (htr : RCLike.re (A * B⁻¹).trace ≤ Fintype.card n) (hne : A ≠ B) :
+    RCLike.re A.det < RCLike.re B.det := by
+  have hBdet := (RCLike.pos_iff.1 hB.det_pos).1
+  -- the congruence `N` of `A` by `B^(-1/2)` has trace at most `n` and determinant `det A / det B`
+  set N := (CFC.sqrt B)⁻¹ * A * (CFC.sqrt B)⁻¹
+  have hN : N.PosSemidef := by
+    simpa only [(isHermitian_inv_sqrt B).eq] using hA.conjTranspose_mul_mul_same (CFC.sqrt B)⁻¹
+  have hNtr : RCLike.re N.trace ≤ Fintype.card n := by
+    rwa [hB.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt]
+  have hNdet : RCLike.re N.det = RCLike.re A.det / RCLike.re B.det := by
+    rw [hB.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, ← hB.isHermitian.ofReal_re_det,
+      RCLike.div_re_ofReal, RCLike.ofReal_re]
+  have hle : RCLike.re N.det ≤ 1 := hN.re_det_le_exp_re_trace_sub_card.trans <| by
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.2 (sub_nonpos.2 hNtr)
+  rw [← div_lt_one hBdet, ← hNdet]
+  exact hle.lt_of_ne fun h ↦ hne ((hB.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff A).1
+    (hN.eq_one_of_re_det_eq_one_of_re_trace_le_card h hNtr)).symm
 
 /-- **The trace–determinant inequality.** For positive-semidefinite `n × n` matrices `A` and `B`,
 `n * (Re (det A * det B)) ^ (1 / n) ≤ Re tr (A * B)`. -/

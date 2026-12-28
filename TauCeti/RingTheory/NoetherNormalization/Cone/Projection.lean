@@ -18,6 +18,9 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 Let `Λ : Fin (n + 1) → ι → k` be linear forms with `∑ i, Λ 0 i • w i = 1`, so that `w` lies in
 the affine chart `Λ 0 = 1`. We establish:
 
+* `TauCeti.evalTail Λ w`: the map `k[X_1, …, X_n] → A` sending `X l` to the value
+  `∑ i, Λ l.succ i • w i` of the form `Λ l.succ` at `w` (`algebraMap_evalTail_X`).
+
 * `TauCeti.IsNoetherNormalization.algebraicIndependent_succ`: if `Λ` is a Noether normalization
   (`TauCeti.IsNoetherNormalization`) of `κ ∘ w`, the affine projection coordinates
   `∑ i, Λ j.succ i • w i` are algebraically independent.
@@ -42,6 +45,26 @@ the affine chart `Λ 0 = 1`. We establish:
 public section
 open MvPolynomial
 namespace TauCeti
+
+section EvalTail
+
+variable {k ι A : Type*} {n : ℕ} [CommRing k] [Fintype ι] [CommRing A] [Algebra k A]
+
+/-- The map from the polynomial ring in `n` variables sending `X l` to `∑ j, Λ l.succ j • w j`, the
+values of the forms `Λ 1, …, Λ n` at `w`. -/
+noncomputable abbrev evalTail (Λ : Fin (n + 1) → ι → k) (w : ι → A) :
+    MvPolynomial (Fin n) k →ₐ[k] A :=
+  aeval fun l ↦ ∑ j, Λ l.succ j • w j
+
+/-- With the algebra structure given by `evalTail Λ w`, the variable `X l` maps to the value
+`∑ j, Λ l.succ j • w j` of `Λ l.succ` at `w`. -/
+theorem algebraMap_evalTail_X (Λ : Fin (n + 1) → ι → k) (w : ι → A) (l : Fin n) :
+    letI := (evalTail Λ w).toRingHom.toAlgebra
+    algebraMap (MvPolynomial (Fin n) k) A (X l) = ∑ j, Λ l.succ j • w j := by
+  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  exact aeval_X _ l
+
+end EvalTail
 
 section AlgebraicIndependence
 

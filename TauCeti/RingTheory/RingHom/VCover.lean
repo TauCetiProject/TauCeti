@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Ideal.GoingDown
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.Valuation.Extension
@@ -55,6 +56,10 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
   isomorphisms and are stable under base change.
 * `RingHom.IsVCover.comap_surjective`: a v-cover is surjective on prime spectra.
 * `RingHom.IsVCover.pi_of_span_eq_top`: a covering by basic opens is a v-cover.
+* `RingHom.isVCover_pi_iff`: a finite family of homomorphisms out of `A` gives a v-cover to the
+  product if and only if every test map lifts along one of its members.
+* `RingHom.IsVCover.pi_sigma`, `RingHom.IsVCover.pi_comp_of_surjective`: refinement and reindexing
+  of families of this kind.
 * `TauCeti.exists_lift_iff_exists_isPrime_le`: a single test map `A →+* V` lifts if and only if
   the prime spectrum of `V ⊗[A] B` contains such a pair.
 * `RingHom.isVCover_iff_exists_isPrime_le`: `f` is a v-cover if and only if, for every test map
@@ -81,7 +86,7 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
 
 public section
 
-universe u
+universe u w w'
 
 open IsLocalRing TensorProduct
 
@@ -234,6 +239,63 @@ theorem pi_of_span_eq_top {ι : Type u} (S : ι → Type u) [∀ i, CommRing (S 
   refine ⟨(IsLocalization.Away.lift (s i) hi).comp (Pi.evalRingHom S i), ?_⟩
   ext a
   simp
+
+end IsVCover
+
+/-- **v-covering families.** A finite family `f i : A →+* B i` gives a v-cover `A →+* ∏ i, B i` if
+and only if every test map `A →+* V` lifts along some member `f i`, after an injective local
+homomorphism to another valuation domain. -/
+theorem isVCover_pi_iff {A : Type max u w} [CommRing A] {ι : Type w} [_root_.Finite ι]
+    {B : ι → Type max u w} [∀ i, CommRing (B i)] {f : ∀ i, A →+* B i} :
+    (RingHom.pi f).IsVCover ↔
+      ∀ (V : Type max u w) [CommRing V] [IsDomain V] [ValuationRing V] (φ : A →+* V),
+        ∃ (i : ι) (W : Type max u w) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
+          (e : V →+* W) (ψ : B i →+* W),
+          Function.Injective e ∧ IsLocalHom e ∧ ψ.comp (f i) = e.comp φ := by
+  rw [isVCover_iff]
+  refine forall_congr' fun V ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
+    forall_congr' fun φ ↦ ⟨?_, ?_⟩
+  · rintro ⟨W, _, _, _, e, ψ, he, he', h⟩
+    obtain ⟨i, ψ, rfl⟩ := ψ.exists_comp_evalRingHom_eq
+    exact ⟨i, W, ‹_›, ‹_›, ‹_›, e, ψ, he, he', h⟩
+  · rintro ⟨i, W, _, _, _, e, ψ, he, he', h⟩
+    exact ⟨W, ‹_›, ‹_›, ‹_›, e, ψ.comp (Pi.evalRingHom B i), he, he', h⟩
+
+namespace IsVCover
+
+/-- **Refinement of v-covering families.** If `f i : A →+* B i` is a finite family giving a v-cover
+`A →+* ∏ i, B i`, and `g i j : B i →+* C i j` are families giving v-covers `B i →+* ∏ j, C i j`,
+then the family of all composites `A →+* C i j` gives a v-cover. -/
+theorem pi_sigma {A : Type max u w w'} [CommRing A] {ι : Type w} [_root_.Finite ι]
+    {κ : ι → Type w'} {B : ι → Type max u w w'} [∀ i, CommRing (B i)]
+    {C : ∀ i, κ i → Type max u w w'} [∀ i j, CommRing (C i j)]
+    {f : ∀ i, A →+* B i} (hf : (RingHom.pi f).IsVCover) {g : ∀ i j, B i →+* C i j}
+    (hg : ∀ i, (RingHom.pi (g i)).IsVCover) :
+    (RingHom.pi fun p : Σ i, κ i ↦ (g p.1 p.2).comp (f p.1)).IsVCover := by
+  refine (isVCover_iff _).2 fun V _ _ _ φ ↦ ?_
+  obtain ⟨i, W, _, _, _, e, ψ, he, _, hψ⟩ := isVCover_pi_iff.{max u w'}.1 hf V φ
+  obtain ⟨W', _, _, _, e', ψ', he', _, hψ'⟩ := (isVCover_iff _).1 (hg i) W ψ
+  refine ⟨W', ‹_›, ‹_›, ‹_›, e'.comp e,
+    ψ'.comp (RingHom.pi fun j ↦ Pi.evalRingHom (fun p : Σ i, κ i ↦ C p.1 p.2) ⟨i, j⟩),
+    he'.comp he, inferInstance, ?_⟩
+  calc
+    -- Both sides send `a` to `ψ' fun j ↦ g i j (f i a)`, by the definition of `RingHom.pi`.
+    _ = (ψ'.comp (RingHom.pi (g i))).comp (f i) := rfl
+    _ = _ := by rw [hψ', RingHom.comp_assoc, hψ, RingHom.comp_assoc]
+
+/-- Reindexing a v-covering family along a surjection gives a v-covering family. -/
+theorem pi_comp_of_surjective {A : Type max u w w'} [CommRing A] {ι : Type w}
+    {κ : Type w'} {B : ι → Type max u w w'} [∀ i, CommRing (B i)]
+    {f : ∀ i, A →+* B i} (hf : (RingHom.pi f).IsVCover) {e : κ → ι} (he : e.Surjective) :
+    (RingHom.pi fun k ↦ f (e k)).IsVCover := by
+  -- `A → ∏ B i` factors through `A → ∏ B (e k)`.
+  have (i : ι) : ∃ h : (Π k, B (e k)) →+* B i, h.comp (RingHom.pi fun k ↦ f (e k)) = f i := by
+    obtain ⟨k, rfl⟩ := he i
+    exact ⟨Pi.evalRingHom _ k, rfl⟩
+  choose h hh using this
+  refine of_comp (g := RingHom.pi h) ?_
+  convert hf
+  exact RingHom.ext fun a ↦ funext fun i ↦ RingHom.congr_fun (hh i) a
 
 end IsVCover
 

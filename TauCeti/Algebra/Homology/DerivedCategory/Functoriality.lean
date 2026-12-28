@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
 /-!
 # Functoriality of derived functors of exact functors
@@ -30,7 +31,9 @@ These comparisons satisfy the associativity and unit laws of a pseudofunctor
 the abelian level, so do the induced comparisons on derived categories, where an identification
 of an exact functor with the identity induces one of its derived functor with the identity
 by `CategoryTheory.NatIso.mapDerivedCategoryToId`. On objects placed in a single degree, the
-comparison is induced by the original identification in that degree.
+comparison is induced by the original identification in that degree. Mathlib's identification of
+the derived functor of `F` on such objects with `F` itself is described through complexes by
+`CategoryTheory.Functor.mapDerivedCategory_map_comp_mapDerivedCategorySingleFunctor_hom_app`.
 This is the coherence used for derived restriction of module sheaves to nested open subschemes.
 
 A morphism of complexes `f : K ⟶ F(K')` induces a morphism `Q(K) ⟶ F'(Q(K'))` in the derived
@@ -38,6 +41,11 @@ category. An identity law `f ≫ τ = 𝟙` for `τ : F ⟶ 𝟭`, or a composit
 `H ≅ F ⋙ G`, between such morphisms of complexes passes to the induced morphisms
 (`CategoryTheory.Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app`,
 `CategoryTheory.Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq`).
+
+A natural transformation `τ : 𝟭 ⟶ F` from the identity to an exact endofunctor induces
+`𝟭 ⟶ F'` on the derived category, through `mapDerivedCategoryIdIso`. On the class of a complex
+`K`, this is the class of the termwise map `K ⟶ F(K)`
+(`CategoryTheory.NatTrans.mapDerivedCategoryIdIso_inv_comp_mapDerivedCategory_app_Qh_obj_fac`).
 -/
 
 public section
@@ -135,6 +143,50 @@ end CategoryTheory.NatIso
 
 namespace CategoryTheory.Functor
 
+/-- On a complex `K`, the inverse of Mathlib's identification `mapDerivedCategoryIdIso`, followed
+by the identification of the derived identity functor on complexes, is the image in the derived
+category of the termwise identification of `K` with its image under `𝟭`. -/
+@[reassoc]
+lemma mapDerivedCategoryIdIso_inv_app_Q_obj_fac (K : CochainComplex C₁ ℤ) :
+    (mapDerivedCategoryIdIso C₁).inv.app (Q.obj K) ≫
+        (𝟭 C₁).mapDerivedCategoryFactors.hom.app K =
+      Q.map ((mapHomologicalComplexIdIso C₁ _).inv.app K) := by
+  rw [← Iso.app_inv, Iso.inv_comp_eq, Iso.app_hom, mapDerivedCategoryIdIso_hom_app,
+    Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
+  exact (Category.comp_id _).symm.trans (congrArg _ (Q.map_id _).symm)
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+/-- Let `τ : 𝟭 C₁ ⟶ F` be a natural transformation from the identity to an exact endofunctor. On
+the class of a complex `K` in the derived category, the induced transformation
+`𝟭 ⟶ F.mapDerivedCategory`, followed by the identification of `F.mapDerivedCategory` on `K` with
+the class of `F(K)`, is the image of the termwise map `K ⟶ F(K)` given by `τ`. -/
+@[reassoc]
+lemma mapDerivedCategoryIdIso_inv_comp_mapDerivedCategory_app_Qh_obj_fac {F : C₁ ⥤ C₁}
+    [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F] (τ : 𝟭 C₁ ⟶ F)
+    (K : CochainComplex C₁ ℤ) :
+    ((Functor.mapDerivedCategoryIdIso C₁).inv ≫ NatTrans.mapDerivedCategory τ).app
+        (Qh.obj ((HomotopyCategory.quotient _ _).obj K)) ≫
+      F.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.quotient _ _).obj K) =
+    Qh.map ((HomotopyCategory.quotient _ _).map
+      ((Functor.mapHomologicalComplexIdIso _ _).inv.app K ≫
+        (NatTrans.mapHomologicalComplex τ _).app K)) := by
+  have h := ((Functor.mapDerivedCategoryIdIso C₁).inv ≫ NatTrans.mapDerivedCategory τ).naturality
+    ((quotientCompQhIso C₁).hom.app K)
+  dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h
+  rw [Functor.mapDerivedCategoryFactorsh_hom_app, ← reassoc_of% h, comp_app,
+    mapDerivedCategory_app_Q_obj]
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc,
+    Functor.mapDerivedCategoryIdIso_inv_app_Q_obj_fac_assoc]
+  rw [← Functor.map_comp_assoc]
+  simp [Functor.mapHomotopyCategoryFactors_inv_app]
+
+end CategoryTheory.NatTrans
+
+namespace CategoryTheory.Functor
+
 /-- On an object `X` placed in degree `n`, Mathlib's identification
 `mapDerivedCategoryIdIso` of the derived functor of the identity with the identity is the
 identification `mapDerivedCategorySingleFunctor n` of that derived functor on objects in degree
@@ -146,6 +198,34 @@ lemma mapDerivedCategoryIdIso_hom_app_singleFunctor_obj' (X : C₁) (n : ℤ) :
     mapDerivedCategorySingleFunctor_hom_app,
     HomologicalComplex.singleMapHomologicalComplex_id_hom_app, singleFunctorIsoCompQ_hom_app,
     singleFunctorIsoCompQ_inv_app]
+
+variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- Mathlib's identification `mapDerivedCategorySingleFunctor n` of the derived functor of `F` on
+objects in degree `n` is the image in the derived category of the identification
+`mapCochainComplexSingleFunctor n` for complexes. For the inverse, see
+`CategoryTheory.Functor.Q_map_comp_mapDerivedCategorySingleFunctor_inv_app`. -/
+@[reassoc]
+lemma mapDerivedCategory_map_comp_mapDerivedCategorySingleFunctor_hom_app (X : C₁) (n : ℤ) :
+    F.mapDerivedCategory.map ((singleFunctorIsoCompQ C₁ n).inv.app X) ≫
+        (F.mapDerivedCategorySingleFunctor n).hom.app X =
+      F.mapDerivedCategoryFactors.hom.app ((CochainComplex.singleFunctor C₁ n).obj X) ≫
+        Q.map ((F.mapCochainComplexSingleFunctor n).hom.app X) ≫
+          (singleFunctorIsoCompQ C₂ n).inv.app (F.obj X) := by
+  simp [mapDerivedCategorySingleFunctor_hom_app, mapCochainComplexSingleFunctor,
+    ← Functor.map_comp_assoc]
+
+/-- The inverse of Mathlib's identification `mapDerivedCategorySingleFunctor n`, in terms of the
+identification `mapCochainComplexSingleFunctor n` for complexes. -/
+@[reassoc]
+lemma Q_map_comp_mapDerivedCategorySingleFunctor_inv_app (X : C₁) (n : ℤ) :
+    Q.map ((F.mapCochainComplexSingleFunctor n).hom.app X) ≫
+        (singleFunctorIsoCompQ C₂ n).inv.app (F.obj X) ≫
+          (F.mapDerivedCategorySingleFunctor n).inv.app X =
+      F.mapDerivedCategoryFactors.inv.app ((CochainComplex.singleFunctor C₁ n).obj X) ≫
+        F.mapDerivedCategory.map ((singleFunctorIsoCompQ C₁ n).inv.app X) := by
+  simp [mapDerivedCategorySingleFunctor_inv_app, mapCochainComplexSingleFunctor,
+    ← Functor.map_comp_assoc]
 
 end CategoryTheory.Functor
 

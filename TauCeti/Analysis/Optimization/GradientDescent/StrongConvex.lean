@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Topology.MetricSpace.Contracting
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
@@ -24,6 +25,12 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 `StrongConvexOn.norm_gradientDescent_sub_le` bounds the distance to any stationary point after
 `k` steps by `(max (1 - η * μ) 0) ^ k` times the initial distance. For `0 < μ ≤ K` and
 `η = 2 / (μ + K)`, the factor per step is `(K - μ) / (K + μ)`.
+
+For a `μ`-strongly convex, `K`-smooth `f` and every real step size `η`, the gradient step is
+`max |1 - η * μ| |1 - η * K|`-Lipschitz (`StrongConvexOn.lipschitzWith_gradientStep_max`). For
+`0 < μ ≤ K`, `0 < η` and `η * K < 2` this constant is below `1`, so the gradient step is a
+contraction on the whole range of step sizes below `2 / K`
+(`StrongConvexOn.contractingWith_gradientStep`); its fixed point is the minimizer.
 
 For a `μ`-strongly convex, `K`-smooth `f` with `0 ≤ η` and `η * K ≤ 1`, a gradient step from `x`
 to `y` satisfies the descent inequality
@@ -62,6 +69,9 @@ satisfies `η * μ ≤ 1`.
 * H. Karimi, J. Nutini and M. Schmidt, *Linear convergence of gradient and
   proximal-gradient methods under the Polyak–Łojasiewicz condition*, ECML PKDD 2016,
   Theorem 1 (the objective rate at the step `1 / K`).
+* R. Grazzi, L. Franceschi, M. Pontil, S. Salzo, *On the iteration complexity of hypergradient
+  computation*, ICML 2020, Appendix B (the contraction constant `max |1 - η * μ| |1 - η * K|`,
+  stated for twice differentiable functions on `ℝᵈ`).
 * A. S. Dalalyan, *Further and stronger analogy between sampling and optimization: Langevin Monte
   Carlo and gradient descent*, COLT 2017, Lemma 1 (the one-step bound
   `StrongConvexOn.lipschitzWith_sub_smul`).
@@ -88,6 +98,33 @@ theorem _root_.StrongConvexOn.lipschitzWith_gradientStep
   refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
   rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
   exact (hf x).hasGradientAt
+
+/-- **The gradient step is Lipschitz, every step size.** For a `μ`-strongly convex, `K`-smooth
+function and every real `η`, the gradient step with step size `η` is
+`max |1 - η * μ| |1 - η * K|`-Lipschitz. The modulus `μ` may be any real number. -/
+theorem _root_.StrongConvexOn.lipschitzWith_gradientStep_max (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (η : ℝ) :
+    LipschitzWith (max |1 - η * μ| |1 - η * K|).toNNReal (gradientStep f η) :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (le_max_of_le_left (abs_nonneg _)),
+      gradientStep_def, gradientStep_def]
+    refine hs.norm_sub_smul_sub_le_max (fun x ↦ ?_) hf.lipschitzWith_gradient η x y
+    rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+    exact (hf.differentiable x).hasGradientAt
+
+/-- **The gradient step is a contraction.** For a `μ`-strongly convex, `K`-smooth function with
+`0 < μ ≤ K`, and `0 < η` with `η * K < 2`, the gradient step with step size `η` is a contraction
+with constant `max |1 - η * μ| |1 - η * K|`. The constant cannot be improved: for
+`x ↦ (μ * x₁ ^ 2 + K * x₂ ^ 2) / 2` on `ℝ²` the gradient step is linear with eigenvalues
+`1 - η * μ` and `1 - η * K`. -/
+theorem _root_.StrongConvexOn.contractingWith_gradientStep (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hμ : 0 < μ) (hμK : μ ≤ K) (hη : 0 < η) (hηK : η * K < 2) :
+    ContractingWith (max |1 - η * μ| |1 - η * K|).toNNReal (gradientStep f η) := by
+  have hημ : 0 < η * μ := mul_pos hη hμ
+  have hημK : η * μ ≤ η * K := mul_le_mul_of_nonneg_left hμK hη.le
+  refine ⟨?_, hs.lipschitzWith_gradientStep_max hf η⟩
+  rw [Real.toNNReal_lt_one]
+  exact max_lt (abs_lt.2 ⟨by linarith, by linarith⟩) (abs_lt.2 ⟨by linarith, by linarith⟩)
 
 /-- **The descent inequality for a strongly convex function.** Let `f` be globally `K`-smooth and
 `μ`-strongly convex on a set `s` containing `x` and `u`. For `0 ≤ η` with `η * K ≤ 1`, a gradient

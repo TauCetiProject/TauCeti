@@ -442,14 +442,6 @@ private theorem coe_stableSymmetricProj_sum_stableSchur {n : ℕ} (d : ℕ) (s :
     Algebra.algebraMap_self, MvPowerSeries.map_id, RingHom.id_apply]
   simp only [coe_stableSymmetricProj_stableSchur]
 
-/-- Recording the degree by `t`, the polynomial `1 - xᵢ xⱼ` becomes `1 - xᵢ xⱼ t²`. -/
-private theorem homogeneousComponentSeries_one_sub_X_mul_X {d : ℕ} (i j : Fin d) :
-    MvPowerSeries.homogeneousComponentSeries (Fin d) R
-        (1 - MvPowerSeries.X i * MvPowerSeries.X j) =
-      1 - PowerSeries.C (MvPowerSeries.X i * MvPowerSeries.X j) * PowerSeries.X ^ 2 := by
-  simp only [map_sub, map_one, map_mul, MvPowerSeries.homogeneousComponentSeries_X]
-  ring
-
 /-- **Littlewood's identity for the sum of all Schur functions**: in `d` variables, `Σ_λ s_λ` is the
 inverse of `∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)`. -/
 theorem specialization_mk_sum_stableSchur_mul_prod_one_sub (d : ℕ) :
@@ -457,13 +449,10 @@ theorem specialization_mk_sum_stableSchur_mul_prod_one_sub (d : ℕ) :
       ((∏ i : Fin d, (1 - MvPowerSeries.X i)) *
         ∏ p : Fin d × Fin d with p.1 < p.2, (1 - MvPowerSeries.X p.1 * MvPowerSeries.X p.2)) =
       1 := by
-  have hX (i : Fin d) : MvPowerSeries.homogeneousComponentSeries (Fin d) R (1 - MvPowerSeries.X i) =
-      1 - PowerSeries.C (MvPowerSeries.X i) * PowerSeries.X := by
-    rw [map_sub, map_one, MvPowerSeries.homogeneousComponentSeries_X]
   refine specialization_mk_mul_eq_iff.mpr ?_
   rw [map_one, map_mul, map_prod, map_prod]
-  simp only [coe_stableSymmetricProj_sum_stableSchur, hX,
-    homogeneousComponentSeries_one_sub_X_mul_X]
+  simp only [coe_stableSymmetricProj_sum_stableSchur, map_sub, map_one,
+    MvPowerSeries.homogeneousComponentSeries_X, MvPowerSeries.homogeneousComponentSeries_X_mul_X]
   exact mk_sum_aeval_schurPoly_mul_prod_one_sub (R := R)
     (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
 
@@ -478,7 +467,7 @@ theorem specialization_mk_sum_forall_even_colLen_mul_prod_one_sub (d : ℕ) :
   refine specialization_mk_mul_eq_iff.mpr ?_
   rw [map_one, map_prod]
   simp only [coe_stableSymmetricProj_sum_stableSchur,
-    homogeneousComponentSeries_one_sub_X_mul_X]
+    map_sub, map_one, MvPowerSeries.homogeneousComponentSeries_X_mul_X]
   exact mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (R := R)
     (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
 
@@ -493,7 +482,7 @@ theorem specialization_mk_sum_forall_even_rowLen_mul_prod_one_sub (d : ℕ) :
   refine specialization_mk_mul_eq_iff.mpr ?_
   rw [map_one, map_prod]
   simp only [coe_stableSymmetricProj_sum_stableSchur,
-    homogeneousComponentSeries_one_sub_X_mul_X]
+    map_sub, map_one, MvPowerSeries.homogeneousComponentSeries_X_mul_X]
   exact mk_sum_aeval_schurPoly_forall_even_rowLen_mul_prod_one_sub (R := R)
     (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
 

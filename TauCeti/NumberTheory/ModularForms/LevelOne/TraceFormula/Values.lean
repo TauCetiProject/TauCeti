@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
-public import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
+public import TauCeti.NumberTheory.ModularForms.LevelOne.Discriminant.Eigenform
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.EichlerSelberg
 import TauCeti.NumberTheory.ModularForms.LevelOne.SingleCoset
 import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.Scalar

@@ -64,9 +64,7 @@ private def circleHalfEdges (n : ℕ) : Fin (4 * n) ⊕ Slots ≃ Fin (4 * (n + 
 private def circleMatching (D : PDCode n) (p : Fin (4 * n)) :
     PerfectMatching (Fin (4 * n) ⊕ Slots) :=
   PerfectMatching.congr (swap (.inl (D.edgePair.val p)) (.inr (.inl 0)))
-    (PerfectMatching.mk (Perm.sumCongr D.edgePair.val circleArcs.val)
-      (by rintro (x | x) <;> simp [D.edgePair.apply_apply, circleArcs.apply_apply])
-      (by rintro (x | x) <;> simp [D.edgePair.apply_ne, circleArcs.apply_ne]))
+    (D.edgePair.sumCongr circleArcs)
 
 /-- Push a new circle across an existing arc, creating a two-crossing Reidemeister clasp.
 The circle is additional to the components of `D`; the result is compared to `D.adjoinCircle`.

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.OneStep.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.ANStability
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
@@ -56,7 +57,13 @@ at the constant vector `(z, …, z)`, that is, for an autonomous test equation.
   `TauCeti.ButcherTableau.add_smul_increment_eq_stabilityFunction_smul`: one step of the method on
   the test equation multiplies by `R (h λ)`;
   `TauCeti.ButcherTableau.add_smul_sum_eq_stabilityFunction_mul` is the form on `ℂ`.
+* `TauCeti.ButcherTableau.oneStepSeq_increment_smul_eq_prod_smul`,
+  `TauCeti.ButcherTableau.oneStepSeq_increment_smul_const_eq_pow_smul`: on the test equation, if
+  `det (1 - h m λ A) ≠ 0` for every `m < n`, the numerical solution on a mesh with steps `h m` is
+  `Y n = (∏ m < n, R (h m λ)) • Y 0`, and `Y n = R (h λ) ^ n • Y 0` for a constant step `h`.
 * `TauCeti.ButcherTableau.stabilityFunction_eq_det_div`: the determinant quotient.
+* `TauCeti.ButcherTableau.stabilityFunction_of_stages_one`: a one-stage tableau `A = (a)`,
+  `b = (β)` has `R z = 1 + z β / (1 - z a)`.
 * `TauCeti.ButcherTableau.det_one_sub_smul_eq_one_of_isExplicit`,
   `TauCeti.ButcherTableau.stabilityFunction_eq_of_isExplicit`: for an explicit tableau,
   `det (1 - z A) = 1` and `R` is the polynomial above.
@@ -240,6 +247,35 @@ theorem add_smul_sum_eq_stabilityFunction_mul {lam y : ℂ} {k : Fin s → ℂ}
 
 end TestEquation
 
+/-! ### Numerical solutions of the test equation -/
+
+section NumericalSolution
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {lam : ℂ} {t₀ : ℝ} {y₀ : E}
+
+/-- **The numerical solution of the test equation.** On `y' = λ y`, as long as the stage
+equations are nonsingular, the numerical solution of a Runge–Kutta method on a mesh with steps
+`h m` is `Y n = (∏ m < n, R (h m λ)) • Y 0`. -/
+theorem oneStepSeq_increment_smul_eq_prod_smul {h : ℕ → ℝ} {n : ℕ}
+    (hdet : ∀ m < n, (1 - ((h m : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) :
+    oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ h y₀ n =
+      (∏ m ∈ range n, T.stabilityFunction (h m * lam)) • y₀ := by
+  induction n with
+  | zero => simp [oneStepSeq_zero]
+  | succ n ih =>
+    rw [oneStepSeq_succ, add_smul_increment_eq_stabilityFunction_smul (hdet n n.lt_succ_self),
+      ih fun m hm ↦ hdet m (hm.trans n.lt_succ_self), prod_range_succ, smul_smul, mul_comm]
+
+/-- With a constant step `h` and `det (1 - h λ A) ≠ 0`, the numerical solution of `y' = λ y` is
+`Y n = R (h λ) ^ n • Y 0`. -/
+theorem oneStepSeq_increment_smul_const_eq_pow_smul {h : ℝ}
+    (hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) (n : ℕ) :
+    oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ (fun _ ↦ h) y₀ n =
+      T.stabilityFunction (h * lam) ^ n • y₀ := by
+  rw [oneStepSeq_increment_smul_eq_prod_smul fun _ _ ↦ hdet, prod_const, card_range]
+
+end NumericalSolution
+
 /-! ### The determinant quotient -/
 
 /-- **The stability function as a quotient of determinants.** Where `det (1 - z A) ≠ 0`,
@@ -257,6 +293,15 @@ theorem stabilityFunction_eq_det_div {z : ℂ} (hz : (1 - z • T.A.map ((↑) :
     mul_one, mul_sum, sum_mul]
   rw [sum_comm]
   exact congrArg _ (sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring)
+
+/-! ### One-stage tableaux -/
+
+/-- **The stability function of a one-stage tableau** `A = (a)`, `b = (β)`:
+`R z = 1 + z β / (1 - z a)`. Where `1 - z a = 0` both sides are the junk value `1`. -/
+theorem stabilityFunction_of_stages_one (T : ButcherTableau 1) (z : ℂ) :
+    T.stabilityFunction z = 1 + z * T.b 0 / (1 - z * T.A 0 0) := by
+  simp [stabilityFunction_def, Matrix.inv_subsingleton, Matrix.mulVec_diagonal, Ring.inverse_eq_inv,
+    div_eq_mul_inv, mul_assoc]
 
 /-! ### Explicit tableaux -/
 

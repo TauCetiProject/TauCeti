@@ -6,38 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
-import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.Semilinear
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
 
 /-!
 # Semilinear elliptic regularity on the Sobolev space `H¹(M)`
 
-Let `M` be a closed smooth Riemannian manifold of dimension at most three, with Riemannian volume
-`dV` and Sobolev space `H¹(M)` (`TauCeti.Manifold.SobolevH1`). Using the local coordinate
-divergence-form representation of `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart`
-and De Giorgi continuity from `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic`, this
-file proves the semilinear `C^∞` bootstrap:
+Let `M` be a closed smooth Riemannian manifold, with Riemannian volume `dV` and Sobolev space
+`H¹(M)` (`TauCeti.Manifold.SobolevH1`). A weak solution of `Δ⁺w = f` gains one classical derivative
+over `f` in every dimension (`TauCeti.Manifold.SobolevH1.contMDiff_succ_of_dirichletForm_eq`). When
+`f` is a smooth expression in `w` and the point, this bootstraps: a continuous weak solution is
+smooth.
 
-* **Semilinear `C^∞` bootstrap**
-  (`TauCeti.Manifold.SobolevH1.contMDiff_of_dirichletForm_eq_semilinear`): in dimension at most
-  three, if the metric, `A`, `C` on `M`, and `Φ : ℝ → ℝ` are smooth, then any continuous function
-  `u` representing a weak solution `w ∈ H¹(M)` of `Δ⁺w = A Φ(u) + C` is smooth on `M` and solves
-  `Δ⁺u = A Φ(u) + C` classically everywhere.
-* **Weak semilinear solutions are smooth**
-  (`SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear`):
-  combining De Giorgi continuity with the bootstrap, a weak solution `w ∈ H¹(M)` of
-  `Δ⁺w = A Φ(w) + C` with `A Φ(w) + C ∈ L²(M)` in dimension at most three is a smooth classical
-  solution.
+Continuity is needed to start. It is not automatic, since for `w ∈ H¹(M)` the nonlinearity need not
+even be integrable. If the nonlinearity lies in `Lʳ(M)` for some `r ≥ 2` with `r > dim M / 2`,
+continuity follows by De Giorgi's theorem. In dimension at most three, `r = 2` is enough.
 
 ## Main results
 
-* `TauCeti.Manifold.SobolevH1.contMDiff_of_dirichletForm_eq_semilinear`: smoothness and classical
-  equation `Δ⁺u = A Φ(u) + C` for continuous weak solutions in dimension at most three.
+* `SobolevH1.contMDiff_and_neg_laplaceBeltrami_eq_of_forall_contMDiff_imp`: a continuous weak
+  solution of `Δ⁺u = f` is smooth, and a classical solution, if `f` is `Cᵏ` whenever `u` is.
+* `TauCeti.Manifold.SobolevH1.contMDiff_of_dirichletForm_eq_semilinear`: the case
+  `Δ⁺u = A Φ(u) + C` with `A`, `C` and `Φ` smooth, in every dimension.
 * `SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear`:
-  a semilinear weak solution in dimension at most three with `L²` forcing is a smooth classical
-  solution.
+  a weak solution of `Δ⁺w = A Φ(w) + C` with right-hand side in `Lʳ(M)`, where `r ≥ 2` and
+  `r > dim M / 2`, is a smooth classical solution.
 
 ## References
 
@@ -55,9 +47,8 @@ Adapted from the semilinear bootstrap of
 
 public section
 
-open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TopologicalSpace
-open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
-  Topology
+open Bundle MeasureTheory Module
+open scoped ContDiff ENNReal Manifold NNReal
 
 noncomputable section
 
@@ -76,120 +67,63 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-omit [I.Boundaryless] [T2Space M] in
-/-- **Semilinear smooth bootstrap in a chart.** In dimension at most three, a continuous
-representative `u` of a weak solution `w ∈ H¹(M)` of `Δ⁺w = A Φ(u) + C`, read in the coordinates of
-the chart data `d`, is smooth on the coordinate domain. -/
-private theorem IsChartPDEData.contDiffOn_comp_chartInvMap_of_dirichletForm_eq {p : M}
-    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
-    (hE : finrank ℝ E < 4)
-    {A C : M → ℝ} (hA : ContMDiff I 𝓘(ℝ) ∞ A) (hC : ContMDiff I 𝓘(ℝ) ∞ C)
-    {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {w : SobolevH1 I M} {u : M → ℝ}
-    (hu_cont : Continuous u) (hwu : toLp w =ᵐ[riemannianVolume I M] u)
-    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) =
-      ∫ x, (A x * Φ (u x) + C x) * φ x ∂riemannianVolume I M) :
-    ContDiffOn ℝ ∞ (fun y ↦ u (chartInvMap (I := I) p y)) Ω := by
-  -- In coordinates the equation reads `-div(a ∇(u ∘ ψ)) = A₀ Φ(u ∘ ψ) + C₀` with `A₀ = ρ (A ∘ ψ)`
-  -- and `C₀ = ρ (C ∘ ψ)`, where `ψ` is the inverse chart and `ρ` the chart volume density.
-  obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
-  have hψ := contMDiffOn_chartInvMap p d.mapsTo_target
-  have hA₀ : ContDiffOn ℝ ∞ (chartWeighted (I := I) p A) Ω :=
-    contDiffOn_chartWeighted p d.mapsTo_target hA.contMDiffOn
-  have hC₀ : ContDiffOn ℝ ∞ (chartWeighted (I := I) p C) Ω :=
-    contDiffOn_chartWeighted p d.mapsTo_target hC.contMDiffOn
-  let F : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ :=
-    fun y ↦ chartWeighted (I := I) p A y * Φ (u (chartInvMap (I := I) p y)) +
-      chartWeighted (I := I) p C y
-  have hF_eq (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) :
-      chartWeighted (I := I) p (fun x ↦ A x * Φ (u x) + C x) y = F y := by
-    have h := congrFun (chartWeighted_add (I := I) p (A * (Φ ∘ u)) C) y
-    rw [chartWeighted_mul] at h
-    simpa only [Pi.add_def, Pi.mul_def, Function.comp_def, F] using h
-  have hRHS_cont : Continuous fun x ↦ A x * Φ (u x) + C x :=
-    (hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous
-  have hF_L2 : MemLp F 2 (volume.restrict (Ω : Set _)) :=
-    (d.memLp_chartWeighted (hRHS_cont.memLp_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _))).ae_eq (Filter.Eventually.of_forall hF_eq)
-  have hu_test : ∀ φ : 𝓓(Ω, ℝ),
-      PDE.energyFormH1 (chartMatrix (I := I) p) 0 0 (T w)
-          (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-        ∫ y in (Ω : Set _), F y * φ y := fun φ ↦ by
-    obtain ⟨Φt, hD, hI⟩ := d.exists_contMDiff_testFunction φ
-    refine (hD w).symm.trans ((hw Φt).trans ((hI fun x ↦ A x * Φ (u x) + C x).trans ?_))
-    simp_rw [hF_eq]
-  -- The equation extends from test functions to `H¹₀(Ω)`, as the Euclidean bootstrap requires.
-  have hu_H10 := PDE.forall_energyFormH1_restrictL_eq_setIntegral
-    (le_rfl : Ω ≤ Ω) d.memLp_energyIntegrand hu_test hF_L2
-  have h_id : W1p.restrictL (le_rfl : Ω ≤ Ω) (T w) = T w :=
-    W1p.ext_value (Lp.ext (W1p.value_restrictL_ae le_rfl (T w)))
-  rw [h_id] at hu_H10
-  have hTv_u : W1p.value (T w) =ᵐ[volume.restrict (Ω : Set _)]
-      fun y ↦ u (chartInvMap (I := I) p y) :=
-    (d.value_ae_eq w).trans ((ae_eq_restrict_chartSet_iff p d.mapsTo_target).1
-      (ae_restrict_of_ae hwu))
-  exact hell.contDiffOn_of_energyFormH1_eq (by simpa using hE)
-    (contDiffOn_chartMatrix p d.mapsTo_target) hA₀ hC₀ hΦ
-    (hu_cont.continuousOn.comp hψ.continuousOn (mapsTo_univ _ _)) hTv_u hu_H10
-
-/-- Shared semilinear smooth bootstrap returning the `ContMDiff` proof together with
-`w = ofSmooth ⟨u, hu⟩` and the pointwise equation. -/
-private theorem contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear (hE : finrank ℝ E < 4)
-    {A C : M → ℝ} (hA : ContMDiff I 𝓘(ℝ) ∞ A) (hC : ContMDiff I 𝓘(ℝ) ∞ C)
-    {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {w : SobolevH1 I M} {u : M → ℝ}
-    (hu_cont : Continuous u) (hwu : toLp w =ᵐ[riemannianVolume I M] u)
-    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) =
-      ∫ x, (A x * Φ (u x) + C x) * φ x ∂riemannianVolume I M) :
-    ∃ hu : ContMDiff I 𝓘(ℝ) ∞ u,
-      w = ofSmooth ⟨u, hu⟩ ∧ ∀ x, -laplaceBeltrami I u x = A x * Φ (u x) + C x := by
+/-- **The smooth bootstrap for nonlinear equations.** Let `M` be a closed smooth Riemannian
+manifold, of any dimension, and let `w ∈ H¹(M)` agree almost everywhere with a continuous function
+`u` and solve `D(w, φ) = ∫ f φ dV` against every smooth function `φ`. If the datum `f` is as regular
+as `u`, in the sense that `f` is `Cᵏ` whenever `u` is, then `u` is smooth on `M` and solves
+`-laplaceBeltrami I u x = f x` everywhere. The datum may depend on `u`, as in
+`f(x) = F(x, u(x))` for a function `F` smooth near the graph of `u`. -/
+theorem contMDiff_and_neg_laplaceBeltrami_eq_of_forall_contMDiff_imp
+    {w : SobolevH1 I M} {u f : M → ℝ} (hu : Continuous u)
+    (hwu : toLp w =ᵐ[riemannianVolume I M] u)
+    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
+      dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M)
+    (hf : ∀ k : ℕ, ContMDiff I 𝓘(ℝ) k u → ContMDiff I 𝓘(ℝ) k f) :
+    ContMDiff I 𝓘(ℝ) ∞ u ∧ ∀ x, -laplaceBeltrami I u x = f x := by
   have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  -- Near `p`, `u` agrees with its smooth reading in the coordinates of a chart at `p`.
-  have hu_smooth : ContMDiff I 𝓘(ℝ) ∞ u := fun p ↦ by
-    obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
-    have hcoord := d.contDiffOn_comp_chartInvMap_of_dirichletForm_eq hE hA hC hΦ hu_cont hwu hw
-    refine ((contMDiffOn_comp_euclideanEquivL_extChartAt p hcoord).congr fun x hx ↦ ?_).contMDiffAt
-      ((isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain))
-    rw [chartInvMap_euclideanEquivL_extChartAt (chartSet_subset_source p Ω hx)]
-  have hcl := eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq (u := ⟨u, hu_smooth⟩)
-    ((hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous) hwu hw
-  exact ⟨hu_smooth, hcl.1, hcl.2⟩
+  have (k : ℕ) : IsContMDiffRiemannianBundle I (k + 1) E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+  have hk (k : ℕ) : ContMDiff I 𝓘(ℝ) k u := by
+    induction k with
+    | zero => exact contMDiff_zero_iff.2 hu
+    | succ k ih => exact_mod_cast contMDiff_succ_of_dirichletForm_eq (hf k ih) hu hwu hw
+  exact ⟨contMDiff_infty.2 hk, neg_laplaceBeltrami_eq_of_dirichletForm_eq (hk 2)
+    (hf 0 (hk 0)).continuous hwu hw⟩
 
-/-- **Semilinear smooth bootstrap on `H¹(M)`.** Let `M` be a closed smooth Riemannian manifold of
-dimension at most three, let `A` and `C` be smooth on `M`, and let `Φ : ℝ → ℝ` be smooth. If
-`w ∈ H¹(M)` agrees almost everywhere with a continuous function `u : M → ℝ` and solves
+/-- **Semilinear smooth bootstrap on `H¹(M)`.** Let `M` be a closed smooth Riemannian manifold, of
+any dimension, let `A` and `C` be smooth on `M`, and let `Φ : ℝ → ℝ` be smooth. If `w ∈ H¹(M)`
+agrees almost everywhere with a continuous function `u : M → ℝ` and solves
 `D(w, φ) = ∫ (A Φ(u) + C) φ dV` against every smooth function `φ`, then `u` is smooth on `M`
 and `-laplaceBeltrami I u x = A x * Φ (u x) + C x` holds everywhere on `M`. -/
-theorem contMDiff_of_dirichletForm_eq_semilinear (hE : finrank ℝ E < 4)
+theorem contMDiff_of_dirichletForm_eq_semilinear
     {A C : M → ℝ} (hA : ContMDiff I 𝓘(ℝ) ∞ A) (hC : ContMDiff I 𝓘(ℝ) ∞ C)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {w : SobolevH1 I M} {u : M → ℝ}
     (hu_cont : Continuous u) (hwu : toLp w =ᵐ[riemannianVolume I M] u)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) =
       ∫ x, (A x * Φ (u x) + C x) * φ x ∂riemannianVolume I M) :
     ContMDiff I 𝓘(ℝ) ∞ u ∧ ∀ x, -laplaceBeltrami I u x = A x * Φ (u x) + C x :=
-  let ⟨hu, _, hΔ⟩ :=
-    contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear hE hA hC hΦ hu_cont hwu hw
-  ⟨hu, hΔ⟩
+  contMDiff_and_neg_laplaceBeltrami_eq_of_forall_contMDiff_imp hu_cont hwu hw fun k hk ↦
+    have hk' : (k : ℕ∞ω) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
+    ((hA.of_le hk').mul ((hΦ.of_le hk').contMDiff.comp hk)).add (hC.of_le hk')
 
-/-- **Semilinear weak solutions in dimension `< 4` are smooth.** Let `M` be a closed smooth
-Riemannian manifold of dimension `< 4`, let `A, C : M → ℝ` and `Φ : ℝ → ℝ` be smooth, and let
-`w ∈ H¹(M)` satisfy `D(w, ψ) = ∫ (A Φ(w) + C) ψ dV` for every smooth function `ψ`, with
-`A Φ(w) + C ∈ L²(M)`. Then `w` is a smooth function `u` solving `-laplaceBeltrami I u x =
-A x * Φ (u x) + C x` everywhere on `M`. -/
+/-- **Semilinear weak solutions with `Lʳ` right-hand side are smooth.** Let `M` be a closed smooth
+Riemannian manifold and let `r ≥ 2` with `r > dim M / 2`. Let `A, C : M → ℝ` and `Φ : ℝ → ℝ` be
+smooth, and let `w ∈ H¹(M)` satisfy `D(w, ψ) = ∫ (A Φ(w) + C) ψ dV` for every smooth function `ψ`,
+with `A Φ(w) + C ∈ Lʳ(M)`. Then `w` is a smooth function `u` solving `-laplaceBeltrami I u x =
+A x * Φ (u x) + C x` everywhere on `M`. In dimension at most three the exponent `r = 2` is
+allowed. -/
 theorem exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear
-    (hE : finrank ℝ E < 4)
+    {r : ℝ≥0} (hr : 2 ≤ r) (hrn : (finrank ℝ E : ℝ) < 2 * r)
     {A C : M → ℝ} (hA : ContMDiff I 𝓘(ℝ) ∞ A) (hC : ContMDiff I 𝓘(ℝ) ∞ C)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {w : SobolevH1 I M}
-    (hf : MemLp (fun x ↦ A x * Φ (toLp w x) + C x) 2 (riemannianVolume I M))
+    (hf : MemLp (fun x ↦ A x * Φ (toLp w x) + C x) r (riemannianVolume I M))
     (hw : ∀ ψ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth ψ) =
         ∫ x, (A x * Φ (toLp w x) + C x) * ψ x ∂riemannianVolume I M) :
     ∃ u : C^∞⟮I, M; ℝ⟯,
       w = ofSmooth u ∧ ∀ x, -laplaceBeltrami I u x = A x * Φ (u x) + C x := by
-  have hE2 : (finrank ℝ E : ℝ) < 2 * ((2 : ℝ≥0) : ℝ) := by
-    exact_mod_cast (by omega : finrank ℝ E < 2 * 2)
-  obtain ⟨u, hu_cont, hwu⟩ :=
-    exists_continuous_ae_eq_of_dirichletForm_eq (r := 2) le_rfl hE2 hf hw
+  obtain ⟨u, hu_cont, hwu⟩ := exists_continuous_ae_eq_of_dirichletForm_eq hr hrn hf hw
   have hw' : ∀ ψ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth ψ) =
         ∫ x, (A x * Φ (u x) + C x) * ψ x ∂riemannianVolume I M := fun ψ ↦ by
@@ -197,9 +131,8 @@ theorem exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semili
     refine integral_congr_ae ?_
     filter_upwards [hwu] with x hx
     rw [hx]
-  obtain ⟨hu_sm, hwu', hΔ⟩ :=
-    contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear hE hA hC hΦ hu_cont hwu hw'
-  exact ⟨⟨u, hu_sm⟩, hwu', hΔ⟩
+  obtain ⟨hu_sm, hΔ⟩ := contMDiff_of_dirichletForm_eq_semilinear hA hC hΦ hu_cont hwu hw'
+  exact ⟨⟨u, hu_sm⟩, toLp_ae_eq_iff_eq_ofSmooth.1 hwu, hΔ⟩
 
 end Semilinear
 

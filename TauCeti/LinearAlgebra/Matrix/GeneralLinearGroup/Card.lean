@@ -18,6 +18,8 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 -- Non-public: `LinearEquiv.ofFinrankEq` identifies an `n`-dimensional space with `Fⁿ`.
 import Mathlib.LinearAlgebra.Dimension.Free
+-- Non-public: `geom_sum_mul_of_one_le` rewrites `q ^ (i + 1) - 1` as a geometric sum.
+import Mathlib.Algebra.Ring.GeomSum
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
@@ -79,6 +81,9 @@ unit, together with an arbitrary lower block, so such matrices number
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCard_GL_eq_mul_qFactorial`:
+  `|GL n 𝔽_q| = q ^ (|n|.choose 2) · (q - 1) ^ |n| · [|n|]_q!`, the number of bases adapted to one
+  complete flag times the number of complete flags.
 * `TauCeti.natCard_pow_sub_one_dvd_natCard_GL`: `q ^ d - 1` divides `|GL n 𝔽_q|` for
   `1 ≤ d ≤ |n|`.
 * `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
@@ -138,6 +143,21 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- **The order of the general linear group and complete flags.** For a finite index type `n` and a
+field with `q` elements, `|GL n F| = q ^ (|n|.choose 2) * (q - 1) ^ |n| * [|n|]_q!`: the number of
+bases adapted to one complete flag times the number of complete flags. For an infinite field both
+sides are `1` when `n` is empty and `0` otherwise. -/
+theorem natCard_GL_eq_mul_qFactorial {n : Type*} [Fintype n] [DecidableEq n] :
+    Nat.card (GL n F) = Nat.card F ^ (Fintype.card n).choose 2 *
+      (Nat.card F - 1) ^ Fintype.card n * qFactorial (Nat.card F) (Fintype.card n) := by
+  have hgeom (i : ℕ) : Nat.card F ^ (i + 1) - 1 =
+      (Nat.card F - 1) * ∑ j ∈ Finset.range (i + 1), Nat.card F ^ j := by
+    rcases Nat.eq_zero_or_pos (Nat.card F) with h | h
+    · simp [h]
+    · rw [mul_comm, geom_sum_mul_of_one_le h]
+  rw [natCard_GL, qFactorial_def, Finset.prod_congr rfl fun i _ ↦ hgeom i, Finset.prod_mul_distrib,
+    Finset.prod_const, Finset.card_range, mul_assoc]
 
 /-- For a field `F` with `q` elements and `1 ≤ d ≤ |n|`, `q ^ d - 1` divides `|GL n F|`: it is
 one of the factors of `natCard_GL`. For an infinite field both sides are `0`. -/

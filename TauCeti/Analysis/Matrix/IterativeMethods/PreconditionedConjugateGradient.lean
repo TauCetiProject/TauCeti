@@ -110,15 +110,8 @@ private theorem map_conjTranspose_krylov (A C : Matrix ι ι 𝕜) (b x₀ : ι 
     (krylov ((C * Cᴴ)⁻¹ * A) ((C * Cᴴ)⁻¹ *ᵥ (b - A *ᵥ x₀)) k).map Cᴴ.mulVecLin =
       krylov (C⁻¹ * A * (C⁻¹)ᴴ)
         (C⁻¹ *ᵥ b - (C⁻¹ * A * (C⁻¹)ᴴ) *ᵥ (Cᴴ *ᵥ x₀)) k := by
-  by_cases hC : IsUnit C
-  swap
-  · have h : C⁻¹ = 0 := nonsing_inv_eq_ringInverse (A := C) ▸ Ring.inverse_non_unit C hC
-    simp [mul_inv_rev, h]
-  have hdet : IsUnit (Cᴴ).det := (isUnit_iff_isUnit_det _).1 hC.star
-  have hinv : Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹ := by
-    rw [mul_inv_rev, mul_nonsing_inv_cancel_left _ _ hdet]
-  have hmul : C⁻¹ * A * (C⁻¹)ᴴ * Cᴴ = C⁻¹ * A := by
-    rw [conjTranspose_nonsing_inv, nonsing_inv_mul_cancel_right _ _ hdet]
+  have hinv := conjTranspose_mul_nonsing_inv_mul_conjTranspose C
+  have hmul := nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose C A
   rw [map_mulVecLin_krylov (by rw [← Matrix.mul_assoc, hinv, hmul]), mulVec_mulVec, hinv,
     mulVec_mulVec, hmul, mulVec_sub, mulVec_mulVec]
 

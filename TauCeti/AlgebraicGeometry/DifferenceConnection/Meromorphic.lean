@@ -140,7 +140,7 @@ lemma comap_mapSnd_mem_relativeOnPullback {B S S' X : Scheme.{u}}
     I.comap (Limits.pullback.mapSnd f s s' g hs) ∈ relativeOnPullback f s' σ hσ := by
   subst s'
   rw [mem_relativeOnPullback_iff] at hI ⊢
-  exact hI.comap_of_isPullback (isPullback_mapSnd_snd g s f)
+  exact hI.comap_of_isPullback (isPullback_mapSnd_snd g s rfl f)
 
 /-- Pullback by the identity preserves the pole class. -/
 lemma comap_id_mem (𝒟 : PoleClass σ) {I : X.IdealSheafData} (hI : I ∈ 𝒟) : I.comap (𝟙 X) ∈ 𝒟 := by
@@ -440,11 +440,8 @@ instance toMeromorphic_faithful (I : X.IdealSheafData) (hI : I ∈ 𝒟) :
     have hrel := (mkHom_eq_iff (HomRep.ofRegular hI f) (HomRep.ofRegular hI g)).mp hfg
     dsimp only [HomRep.Rel, HomRep.ofRegular] at hrel
     simp only [restrictOpenHom_map] at hrel
-    have hK := 𝒟.isEffectiveCartier (mul_mem hI hI)
-    have : IsSchemeTheoreticallyDominant (ι (I * I).support.compl) :=
-      hK.isSchemeTheoreticallyDominant_support_compl_ι
-    have : IsAffineHom (ι (I * I).support.compl) :=
-      (I * I).isAffineHom_support_compl_ι_of_locallyPrincipal hK.locallyPrincipal
+    have := FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier
+      (𝒟.isEffectiveCartier (mul_mem hI hI))
     exact hom_ext <| (FiniteLocallyFreeSheaf.pullback (ι (I * I).support.compl)).map_injective hrel
 
 /-! ### Meromorphic isomorphisms -/

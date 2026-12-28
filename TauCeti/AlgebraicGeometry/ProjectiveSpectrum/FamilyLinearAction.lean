@@ -15,7 +15,8 @@ public import Mathlib.CategoryTheory.Conj
 A linear automorphism of `S ⊗[R] M` induces an automorphism of
 `Proj(Sym_R M) ×_{Spec R} Spec S` fixing the second projection. Thus a matrix with
 coefficients in `S` defines a scheme-theoretic family of projective transformations,
-including over nonreduced parameter rings. No flatness assumption on `S`, or finiteness
+including over nonreduced parameter rings. Unit scalars give the identity family
+(`Proj.symmetricAlgebraFamilyAut_smulOfUnit`). No flatness assumption on `S`, or finiteness
 or projectivity assumption on `M`, is needed.
 
 We use the convention that `M` is the module of homogeneous linear coordinates.
@@ -77,5 +78,14 @@ theorem symmetricAlgebraFamilyAut_inv_snd (e : (S ⊗[R] M) ≃ₗ[S] (S ⊗[R] 
     (symmetricAlgebraFamilyAut R S M e).asIso.inv ≫ pullback.snd _ _ = pullback.snd _ _ := by
   exact (Iso.inv_comp_eq (symmetricAlgebraFamilyAut R S M e).asIso).mpr
     (symmetricAlgebraFamilyAut_hom_snd R S M e).symm
+
+/-- Scalar matrices in a family act trivially on the entire base-changed projective
+scheme, for arbitrary coefficient algebras. -/
+@[simp]
+theorem symmetricAlgebraFamilyAut_smulOfUnit (c : Sˣ) :
+    symmetricAlgebraFamilyAut R S M
+      (LinearEquiv.smulOfUnit (M := S ⊗[R] M) c) = 1 := by
+  simp only [symmetricAlgebraFamilyAut, MonoidHom.comp_apply, symmetricAlgebraAut_smulOfUnit,
+    map_one]
 
 end AlgebraicGeometry.Proj

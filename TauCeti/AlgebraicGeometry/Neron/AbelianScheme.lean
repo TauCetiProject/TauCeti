@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.MulBy
 public import TauCeti.AlgebraicGeometry.Neron.Model
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.GroupScheme.WeilExtension.Dedekind
+import TauCeti.AlgebraicGeometry.Neron.BaseChange
 
 /-!
 # Abelian schemes are Néron models
@@ -19,12 +20,20 @@ scheme of dimension at most one, and let `j : Spec K(S) ⟶ S` be the inclusion 
 A proper group scheme over `S` has the Néron mapping property relative to `j`. An abelian scheme
 is moreover smooth, so it is the Néron model of its generic fibre.
 
+The same holds over a nonempty open `U` of `S`, with the generic point of `S` regarded as a point of
+`U`.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Neron.NeronMappingProperty.of_isProper_of_grpObj`: proper group schemes
   have the Néron mapping property.
+* `TauCeti.AlgebraicGeometry.Neron.NeronMappingProperty.fromSpecStalkOfMem_of_isProper_of_grpObj`:
+  proper group schemes over a nonempty open `U` of `S` have the Néron mapping property relative to
+  the generic point of `S`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.neronModel`: an abelian scheme as the marked Néron model
   of its generic fibre.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.neronModelOpens`: an abelian scheme over `U` as a Néron
+  model over `U` of its fibre over the generic point of `S`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.neronModel_extend_mulBy`: multiplication by `n` on
   the generic fibre extends to multiplication by `n`.
 
@@ -47,17 +56,23 @@ variable {S : Scheme.{u}} [IsIntegral S] [IsLocallyNoetherian S] [IsNormalScheme
 /-- **Proper group schemes over a Dedekind base have the Néron mapping property.** -/
 theorem Neron.NeronMappingProperty.of_isProper_of_grpObj (hdim : topologicalKrullDim S ≤ 1)
     (G : Over S) [GrpObj G] [IsProper G.hom] :
-    Neron.NeronMappingProperty (S.fromSpecStalk (genericPoint S)) G := by
-  refine Neron.mappingProperty_iff_bijective_counit_comp.mpr fun Y hY ↦
-    (Function.bijective_iff_existsUnique _).mpr fun v ↦ ?_
-  have : Smooth Y.hom := hY
-  obtain ⟨g, ⟨hg, hgv⟩, huniq⟩ := existsUnique_hom_of_isProper_of_grpObj hdim Y.hom v.left
-    ((Over.w v).trans pullback.condition.symm)
-  refine ⟨Over.homMk g hg, ?_, fun g' hg' ↦ ?_⟩
-  · ext : 1
-    simpa using hgv
-  · ext : 1
-    exact huniq g'.left ⟨Over.w g', by simpa using congr($(hg').left)⟩
+    Neron.NeronMappingProperty (S.fromSpecStalk (genericPoint S)) G :=
+  Neron.mappingProperty_iff_existsUnique_hom.2 fun _ f (_ : Smooth f) v hv ↦
+    existsUnique_hom_of_isProper_of_grpObj hdim f v hv
+
+/-- A proper group scheme over a nonempty open `U` of a connected Dedekind scheme `S` has the Néron
+mapping property relative to the generic point of `S`, regarded as a point of `U`. -/
+theorem Neron.NeronMappingProperty.fromSpecStalkOfMem_of_isProper_of_grpObj
+    (hdim : topologicalKrullDim S ≤ 1) {U : S.Opens} (hU : genericPoint S ∈ U)
+    (G : Over U.toScheme) [GrpObj G] [IsProper G.hom] :
+    Neron.NeronMappingProperty (U.fromSpecStalkOfMem (genericPoint S) hU) G := by
+  have : Nonempty U := ⟨⟨_, hU⟩⟩
+  have hgen : genericPoint U = ⟨genericPoint S, hU⟩ :=
+    Subtype.ext (genericPoint_eq_of_isOpenImmersion U.ι)
+  have H := Neron.NeronMappingProperty.of_isProper_of_grpObj
+    (U.ι.isEmbedding.isInducing.topologicalKrullDim_le.trans hdim) G
+  rw [hgen] at H
+  exact H.fromSpecStalkOfMem hU
 
 namespace AbelianScheme
 
@@ -74,6 +89,32 @@ noncomputable def neronModel (hdim : topologicalKrullDim S ≤ 1) (A : AbelianSc
   isSeparated := inferInstance
   quasiCompact := inferInstance
   mappingProperty := Neron.NeronMappingProperty.of_isProper_of_grpObj hdim A.toOver
+
+/-- An abelian scheme over a nonempty open `U` of a connected Dedekind scheme `S`, whose fibre over
+the generic point of `S` is identified with `A`, as a Néron model of `A` over `U`. The body is
+exposed so that `(B.neronModelOpens hS e).model` is definitionally `B.toOver`. -/
+@[expose, simps]
+noncomputable def neronModelOpens (hS : topologicalKrullDim S ≤ 1)
+    {A : Over (Spec S.functionField)} {U : S.Opens} {hU : genericPoint S ∈ U} (B : AbelianScheme U)
+    (e : (B.baseChange (U.fromSpecStalkOfMem (genericPoint S) hU)).toOver ≅ A) :
+    Neron.NeronModel (U.fromSpecStalkOfMem (genericPoint S) hU) A where
+  model := B.toOver
+  genericIso := e
+  smooth := inferInstance
+  isSeparated := inferInstance
+  quasiCompact := inferInstance
+  mappingProperty :=
+    Neron.NeronMappingProperty.fromSpecStalkOfMem_of_isProper_of_grpObj hS hU B.toOver
+
+/-- The marked fibre map of an abelian scheme over `U`, as a Néron model over `U`, is the inverse of
+the given identification followed by the projection of the base change. -/
+@[simp]
+theorem neronModelOpens_genericι (hS : topologicalKrullDim S ≤ 1)
+    {A : Over (Spec S.functionField)} {U : S.Opens} {hU : genericPoint S ∈ U} (B : AbelianScheme U)
+    (e : (B.baseChange (U.fromSpecStalkOfMem (genericPoint S) hU)).toOver ≅ A) :
+    (B.neronModelOpens hS e).genericι =
+      e.inv.left ≫ pullback.fst B.toOver.hom (U.fromSpecStalkOfMem (genericPoint S) hU) :=
+  (B.neronModelOpens hS e).genericIso_inv_left_fst.symm
 
 /-- The map from the generic fibre of an abelian scheme to its Néron model is the projection of the
 base change. -/

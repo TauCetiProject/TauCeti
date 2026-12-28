@@ -19,7 +19,10 @@ import TauCeti.RingTheory.Binomial
 
 The normalized central binomial coefficient has square at most `1 / (n + 1)`;
 in particular it tends to zero. This estimate gives vanishing individual return
-probabilities even when the return series diverges. For fixed `k`, the binomial coefficient
+probabilities even when the return series diverges. In the other direction its square is at least
+`1 / (4 n)` for `n ≠ 0`, so the series of squares diverges, in `ℝ` and in `ℝ≥0∞`
+(`TauCeti.tsum_centralBinom_div_four_pow_sq_eq_top`); these squares are the return probabilities
+of the simple random walk on the plane `ℤ²`. For fixed `k`, the binomial coefficient
 `C(2m - k - 1, m - k)` is asymptotic to `(1 / 2) ^ (k + 1)` times `C(2m, m)`
 (`TauCeti.tendsto_choose_div_centralBinom`).
 
@@ -141,6 +144,28 @@ theorem not_summable_centralBinom_div_four_pow :
   rw [← mul_div_assoc, le_div_iff₀ (by positivity : (0 : ℝ) < 4 ^ n),
     inv_mul_le_iff₀ hn']
   nlinarith
+
+/-- The series of squared central-binomial probabilities diverges: for `n ≠ 0`,
+`(C(2n, n) / 4 ^ n) ^ 2 ≥ 1 / (4 n)`. -/
+theorem not_summable_centralBinom_div_four_pow_sq :
+    ¬ Summable (fun n : ℕ => ((n.centralBinom : ℝ) / 4 ^ n) ^ 2) := by
+  intro h
+  apply Real.not_summable_natCast_inv
+  refine (h.mul_left 4).of_nonneg_of_le (fun n => by positivity) fun n => ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · norm_num
+  have hbound : ((4 : ℝ) ^ n) ^ 2 ≤ 4 * n * (n.centralBinom : ℝ) ^ 2 := by
+    exact_mod_cast Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq hn.ne'
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  rw [div_pow, ← mul_div_assoc, le_div_iff₀ (by positivity), inv_mul_le_iff₀ hn']
+  nlinarith
+
+/-- The extended series of squared central-binomial probabilities is infinite. -/
+theorem tsum_centralBinom_div_four_pow_sq_eq_top :
+    ∑' n : ℕ, ((n.centralBinom : ℝ≥0∞) / 4 ^ n) ^ 2 = ∞ := by
+  by_contra h
+  refine not_summable_centralBinom_div_four_pow_sq ((ENNReal.summable_toReal h).congr fun n => ?_)
+  simp [ENNReal.toReal_div]
 
 /-- A real central-binomial power series is summable exactly inside its
 radius of convergence; both boundary points are excluded. -/

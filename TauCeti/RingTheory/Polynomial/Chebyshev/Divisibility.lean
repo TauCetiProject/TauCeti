@@ -16,7 +16,8 @@ polynomial in `u + u⁻¹`. This file proves, over an arbitrary commutative ring
 indices, the polynomial identities behind the arithmetic of quantum integers:
 
 * the addition formula `S_{m+n} = Sₘ Sₙ - S_{m-1} S_{n-1}`, which is
-  `[m + n + 1] = [m + 1] [n + 1] - [m] [n]`;
+  `[m + n + 1] = [m + 1] [n + 1] - [m] [n]`, and its consequence
+  `Sₘ Sₙ₊₁ - Sₘ₊₁ Sₙ = S_{m-n-1}`;
 * the product with the rescaled Chebyshev polynomial of the first kind,
   `Cₘ Sₙ = S_{n+m} + S_{n-m}`, the analogue of Mathlib's `Polynomial.Chebyshev.C_mul_C`, which for
   `n = 0` writes `Cₘ = Sₘ - S_{m-2}` in terms of the second kind;
@@ -30,6 +31,7 @@ integers at an arbitrary loop parameter `δ = u + u⁻¹`.
 ## Main results
 
 * `Polynomial.Chebyshev.S_add`: `S_{m+n} = Sₘ Sₙ - S_{m-1} S_{n-1}`.
+* `Polynomial.Chebyshev.S_mul_S_add_one_sub_S_add_one_mul_S`: `Sₘ Sₙ₊₁ - Sₘ₊₁ Sₙ = S_{m-n-1}`.
 * `Polynomial.Chebyshev.C_mul_S`: `Cₘ Sₙ = S_{n+m} + S_{n-m}`.
 * `Polynomial.Chebyshev.C_eq_S_sub_S`: `Cₙ = Sₙ - S_{n-2}`.
 * `Polynomial.Chebyshev.S_mul_sub_one`: `S_{mn-1} = S_{m-1} · (S_{n-1} ∘ Cₘ)`.
@@ -66,6 +68,18 @@ theorem S_add (m n : ℤ) : S R (m + n) = S R m * S R n - S R (m - 1) * S R (n -
     have h₃ := S_add_two R (-n - 2)
     linear_combination (norm := ring_nf)
       h₁ - S R m * h₂ + S R (m - 1) * h₃ + (X : R[X]) * ih1 - ih2
+
+/-- A product identity for the rescaled Chebyshev polynomials of the second kind:
+`Sₘ Sₙ₊₁ - Sₘ₊₁ Sₙ = S_{m-n-1}`. In quantum-integer form this is
+`[m + 1] [n + 2] - [m + 2] [n + 1] = [m - n]`. -/
+theorem S_mul_S_add_one_sub_S_add_one_mul_S (m n : ℤ) :
+    S R m * S R (n + 1) - S R (m + 1) * S R n = S R (m - n - 1) := by
+  have h₁ := S_add R (m - n - 1) (n + 1)
+  have h₂ := S_add R (m - n - 1) (n + 2)
+  rw [show m - n - 1 + (n + 1) = m by ring, add_sub_cancel_right] at h₁
+  rw [show m - n - 1 + (n + 2) = m + 1 by ring, show n + 2 - 1 = n + 1 by ring] at h₂
+  linear_combination S R (n + 1) * h₁ - S R n * h₂ - S R (m - n - 1) * S R n * S_add_two R n +
+    S R (m - n - 1) * S_sq_add_S_sq R n
 
 /-- The product of a rescaled Chebyshev polynomial of the first kind with one of the second kind:
 `Cₘ Sₙ = S_{n+m} + S_{n-m}`. -/

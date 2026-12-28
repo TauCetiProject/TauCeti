@@ -71,6 +71,11 @@ what makes the corrected element a unit. Both branches are packaged in `μX`, an
 * `WeierstrassCurve.Affine.norm_mk_derivative_f`: the norm of `f'(T)` is `-disc f`.
 * `WeierstrassCurve.Affine.discr_f_eq_mul_sq_of_eval_eq_zero`: at a root `x` of `f`, `disc f` is the
   discriminant of the cofactor `f / (X - x)` times `(f' x)²`.
+* `WeierstrassCurve.Affine.aeval_fCofactor_eq_zero_of_ne`: at a root `x` of `f`, the cofactor
+  `f / (X - x)` vanishes at every other root of `f` in an `R`-algebra without zero divisors.
+* `WeierstrassCurve.Affine.mk_fCofactor_of_ne`: at a root `x` of `f`, the cofactor `f / (X - x)`
+  vanishes in the quotient `R[X] ⧸ (p)` by a factor `p` of `f`, when that quotient has no zero
+  divisors and its root is not `x`.
 * `WeierstrassCurve.Affine.norm_mk_C_sub_X_add_fCofactor`: at a root of `f`, the corrected
   representative `x - T + fCofactor x` has norm `(f' x) ^ 2`. This is the value the norm condition
   on the image of the descent map is read off from at the `2`-torsion.
@@ -278,12 +283,31 @@ lemma fCofactor_eq_of_f_eq_mul {x : R} {q : R[X]} (hf : W.f = q * (X - C x)) :
   have hx : W.f.eval x = 0 := by rw [hf]; simp
   exact (monic_X_sub_C x).isRegular.right <| (W.f_eq_mul_of_eval_eq_zero hx).symm.trans hf
 
-/-- A root `t ≠ e` of `f` is a root of the cofactor `fCofactor e`, since
-`f = fCofactor e · (X - e)`. -/
-lemma isRoot_fCofactor_of_ne [IsDomain R] {e t : R} (he : W.f.eval e = 0)
+/-- Let `x` be a root of `f`. A root `t` of `f` in an `R`-algebra without zero divisors, with `t`
+not the image of `x`, is a root of the cofactor `fCofactor x`, since
+`f = fCofactor x · (X - x)`. -/
+lemma aeval_fCofactor_eq_zero_of_ne {S : Type*} [CommRing S] [NoZeroDivisors S] [Algebra R S]
+    {x : R} {t : S} (hx : W.f.eval x = 0) (ht : aeval t W.f = 0) (htx : t ≠ algebraMap R S x) :
+    aeval t (W.fCofactor x) = 0 := by
+  rw [W.f_eq_mul_of_eval_eq_zero hx, map_mul, map_sub, aeval_X, aeval_C] at ht
+  exact (mul_eq_zero.mp ht).resolve_right (sub_ne_zero.mpr htx)
+
+/-- A root `t ≠ e` of `f` is a root of the cofactor `fCofactor e`, over a ring without zero
+divisors. -/
+lemma isRoot_fCofactor_of_ne [NoZeroDivisors R] {e t : R} (he : W.f.eval e = 0)
     (ht : W.f.eval t = 0) (hte : t ≠ e) : (W.fCofactor e).IsRoot t := by
-  rw [W.f_eq_mul_of_eval_eq_zero he, eval_mul, eval_sub, eval_X, eval_C] at ht
-  exact (mul_eq_zero.mp ht).resolve_right (sub_ne_zero.mpr hte)
+  simpa using W.aeval_fCofactor_eq_zero_of_ne (S := R) he (by simpa using ht) hte
+
+/-- Let `p` be a factor of `f` such that `R[X] ⧸ (p)` has no zero divisors. At a root `x` of `f`
+whose image in `R[X] ⧸ (p)` is not the root of `p`, the cofactor `f / (X - x)` vanishes in
+`R[X] ⧸ (p)`. -/
+lemma mk_fCofactor_of_ne {p : R[X]} [NoZeroDivisors (AdjoinRoot p)] (hp : p ∣ W.f) {x : R}
+    (hx : W.f.eval x = 0) (hxp : algebraMap R (AdjoinRoot p) x ≠ AdjoinRoot.root p) :
+    AdjoinRoot.mk p (W.fCofactor x) = 0 := by
+  rw [← AdjoinRoot.aeval_eq]
+  refine W.aeval_fCofactor_eq_zero_of_ne hx ?_ hxp.symm
+  rw [AdjoinRoot.aeval_eq]
+  exact AdjoinRoot.mk_eq_zero.mpr hp
 
 /-- A root `r` of the cofactor `fCofactor e` splits it as `(X - r) (X - r')`, where
 `r' = -(e + a₂) - r` is the other root. -/

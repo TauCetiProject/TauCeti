@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import Mathlib.GroupTheory.Solvable
 
@@ -13,7 +14,8 @@ public import Mathlib.GroupTheory.Solvable
 
 A splitting field `L` of `f` over `K` is generated over `K` by the roots of `f`
 (Mathlib's `Polynomial.IsSplittingField.adjoin_rootSet`), so a subfield of `L` that contains the
-image of `K` and all roots of `f` is all of `L`.
+image of `K` and all roots of `f` is all of `L`. Conversely, if `f` splits in `L` and some set of
+roots of `f` generates `L` over `K`, then `L` is a splitting field of `f`.
 
 Mathlib states solvability of Galois groups for the chosen splitting field, through `p.Gal`. Any
 other splitting field `L` of `p` is isomorphic to it over `K`, so `L ≃ₐ[K] L` is solvable as
@@ -21,12 +23,16 @@ soon as `p.Gal` is.
 
 ## Main results
 
+* `Polynomial.IsSplittingField.of_adjoin_eq_top`: a field generated over `K` by some of the roots of
+  a polynomial that splits in it is a splitting field of that polynomial.
 * `Polynomial.IsSplittingField.subfield_eq_top`: a subfield of a splitting field containing the
   base field and the roots is everything.
 * `Polynomial.IsSplittingField.ringHom_ext`: ring homomorphisms out of a splitting field are
   determined by their values on the base field and on the roots.
 * `Polynomial.isSolvable_of_isSplittingField`: the automorphism group of a splitting field of `p` is
   solvable when `p.Gal` is.
+* `Polynomial.exists_isSolvable_rootSet_subset`: if a separable polynomial with solvable `p.Gal`
+  splits in `E`, then its roots lie in a finite solvable Galois subextension of `E`.
 -/
 
 public section
@@ -34,6 +40,14 @@ public section
 open Polynomial
 
 namespace Polynomial.IsSplittingField
+
+/-- A field generated over `K` by a set of roots of a polynomial that splits in it is a splitting
+field of that polynomial. The set need not contain all the roots. -/
+theorem of_adjoin_eq_top {K L : Type*} [Field K] [Field L] [Algebra K L] {p : K[X]} {S : Set L}
+    (hp : (p.map (algebraMap K L)).Splits) (hS : S ⊆ p.rootSet L)
+    (htop : IntermediateField.adjoin K S = ⊤) : IsSplittingField K L p :=
+  isSplittingField_iff_intermediateField.mpr
+    ⟨hp, top_unique (htop.ge.trans (IntermediateField.adjoin.mono K _ _ hS))⟩
 
 /-- A subfield of a splitting field containing the base field and the roots is everything. -/
 theorem subfield_eq_top {K L : Type*} [Field K] [Field L] [Algebra K L] (f : K[X])
@@ -73,5 +87,18 @@ theorem isSolvable_of_isSplittingField {F L : Type*} [Field F] [Field L] [Algebr
   Group.isSolvable_of_surjective
     (f := (AlgEquiv.autCongr (IsSplittingField.algEquiv L p)).symm.toMonoidHom)
     (MulEquiv.surjective _)
+
+/-- The roots of a separable polynomial that splits in `E` and has solvable Galois group lie in a
+finite Galois subextension of `E` with solvable Galois group. -/
+theorem exists_isSolvable_rootSet_subset {F E : Type*} [Field F] [Field E] [Algebra F E]
+    {p : F[X]} (hp : p.Separable) (hsol : Group.IsSolvable p.Gal)
+    (hsplits : (p.map (algebraMap F E)).Splits) :
+    ∃ L : FiniteGaloisIntermediateField F E, Group.IsSolvable Gal(L/F) ∧
+      p.rootSet E ⊆ L.toIntermediateField := by
+  let L := IntermediateField.adjoin F (p.rootSet E)
+  have := IntermediateField.adjoin_rootSet_isSplittingField hsplits
+  have : IsGalois F L := .of_separable_splitting_field hp
+  have := IsSplittingField.finiteDimensional L p
+  exact ⟨.mk L, p.isSolvable_of_isSplittingField hsol, IntermediateField.subset_adjoin F _⟩
 
 end Polynomial

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
+import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
@@ -18,8 +19,12 @@ The three Siegel functions of level two, `g₀ = g_{(0, 1/2)}`, `g₁ = g_{(1/2,
 `η = ModularForm.eta`, with exact constants:
 `g₀(τ) = 2 i (η(2τ) / η(τ))²`, `g₁(τ) = -(η(τ/2) / η(τ))²` and
 `g₂(τ) = -e^{-π i / 3} (η((τ + 1)/2) / η(τ))²`.
-These follow from the product expansions of `g₀, g₁, g₂` and the product identities for `η` at
-`2τ`, `τ/2` and `(τ + 1)/2`.
+The first is the case `n = 2` of a level-`n` identity, valid for every `n ≥ 1`: the product of
+the Siegel functions `g_{(0, k/n)}` over `0 < k < n` is `iⁿ⁻¹ n (η(n τ) / η(τ))²`
+(`prod_siegelFunction_zero_div_eq_eta`). Its twelfth power is `n¹² Δ(n τ) / Δ(τ)`, the ratio of
+the discriminant of the superlattice `ℤ τ + ℤ / n` to that of `ℤ τ + ℤ`. The other two follow
+from the product expansions of `g₁, g₂` and the product identities for `η` at `τ/2` and
+`(τ + 1)/2`.
 
 The transformation of `η` under `S : τ ↦ -1/τ` then gives the transformation of the level-two
 Siegel functions under `S`, with exact roots of unity:
@@ -37,6 +42,8 @@ the cube root `γ₂` of `j` through the level-two Siegel functions.
 * `TauCeti.ModularForm.siegelFunction_zero_half_eq_eta`,
   `TauCeti.ModularForm.siegelFunction_half_zero_eq_eta`,
   `TauCeti.ModularForm.siegelFunction_half_half_eq_eta`: `g₀, g₁, g₂` as eta quotients.
+* `TauCeti.ModularForm.prod_siegelFunction_zero_div_eq_eta`:
+  `∏_{0 < k < n} g_{(0, k/n)}(τ) = iⁿ⁻¹ n (η(n τ) / η(τ))²`.
 * `TauCeti.ModularForm.siegelFunction_zero_half_apply_neg_one_div`,
   `TauCeti.ModularForm.siegelFunction_half_zero_apply_neg_one_div`,
   `TauCeti.ModularForm.siegelFunction_half_half_apply_neg_one_div`: the transformation of
@@ -59,19 +66,109 @@ open scoped Real ModularForm MatrixGroups
 
 namespace TauCeti.ModularForm
 
-/-! ### Eta quotients -/
+/-! ### The product of the Siegel functions `g_{(0, k/n)}` -/
 
-/-- `g_{(0, 1/2)}(τ) = 2 i (η(2τ) / η(τ))²` on the upper half-plane. -/
-theorem siegelFunction_zero_half_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
-    siegelFunction ![0, 1 / 2] τ = 2 * I * (η (2 * τ) / η τ) ^ 2 := by
-  have hη : η τ ≠ 0 := _root_.ModularForm.eta_ne_zero hτ
-  have he : cexp (π * I * τ / 6) = cexp (π * I * τ / 12) ^ 2 := by
+/-- `g_{(0, k / n)}(τ) = -e^{π i τ / 6} e^{-π i k / n} θ_q(ζₙᵏ)` with `q = e^{2π i τ}` and
+`ζₙ = e^{2π i / n}`. -/
+private theorem siegelFunction_zero_div (k n : ℕ) (τ : ℂ) :
+    siegelFunction ![0, (k : ℝ) / n] τ =
+      -cexp (π * I * τ / 6) * cexp (-(π * I * k / n)) *
+        qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I / n) ^ k) := by
+  have hw : cexp (2 * π * I * (((0 : ℝ) : ℂ) * τ + (((k : ℝ) / n : ℝ) : ℂ))) =
+      cexp (2 * π * I / n) ^ k := by
     rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
-  rw [siegelFunction_zero_half hτ, eta_two_mul hτ, he]
+  have hB : cexp (π * I * bernoulliFun 2 0 * τ) = cexp (π * I * τ / 6) := by
+    rw [bernoulliFun_two]
+    congr 1
+    push_cast
+    ring
+  have hph : cexp (π * I * (((k : ℝ) / n : ℝ) : ℂ) * (((0 : ℝ) : ℂ) - 1)) =
+      cexp (-(π * I * k / n)) := by
+    congr 1
+    push_cast
+    ring
+  rw [siegelFunction_eq_qTheta]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  rw [hw, hB, hph]
+
+/-- The phases of the product: `(-1)ᵐ ∏_{k < m} e^{-π i (k + 1) / (m + 1)} = iᵐ`. -/
+private theorem neg_one_pow_mul_prod_exp_eq_I_pow (m : ℕ) :
+    (-1 : ℂ) ^ m * ∏ k ∈ Finset.range m, cexp (-(π * I * (1 + k : ℕ) / (m + 1 : ℕ))) = I ^ m := by
+  have hsum : ∀ m : ℕ, ∑ k ∈ Finset.range m, ((1 + k : ℕ) : ℂ) = m * (m + 1) / 2 := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+  have e₁ : (-1 : ℂ) ^ m = cexp (m * (π * I)) := by rw [Complex.exp_natCast_mul, exp_pi_mul_I]
+  have e₂ : I ^ m = cexp (m * (π / 2 * I)) := by
+    rw [Complex.exp_natCast_mul, exp_pi_div_two_mul_I]
+  have e₃ : ∑ k ∈ Finset.range m, -(π * I * (1 + k : ℕ) / (m + 1 : ℕ)) =
+      -(π * I / (m + 1 : ℕ)) * ∑ k ∈ Finset.range m, ((1 + k : ℕ) : ℂ) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ ↦ by ring
+  rw [e₁, e₂, ← Complex.exp_sum, ← Complex.exp_add, e₃, hsum]
+  congr 1
+  push_cast
   field_simp
+  ring
+
+/-- **The product of the Siegel functions `g_{(0, k/n)}`, `0 < k < n`, as an eta quotient**:
+`∏_{0 < k < n} g_{(0, k/n)}(τ) = iⁿ⁻¹ n (η(n τ) / η(τ))²` on the upper half-plane. -/
+theorem prod_siegelFunction_zero_div_eq_eta {n : ℕ} (hn : 0 < n) {τ : ℂ} (hτ : 0 < τ.im) :
+    ∏ k ∈ Finset.Ico 1 n, siegelFunction ![0, (k : ℝ) / n] τ =
+      I ^ (n - 1) * n * (η (n * τ) / η τ) ^ 2 := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  set q := cexp (2 * π * I * τ) with hq_def
+  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩
+  have hζ : IsPrimitiveRoot (cexp (2 * π * I / (m + 1 : ℕ))) (m + 1) :=
+    Complex.isPrimitiveRoot_exp (m + 1) m.succ_ne_zero
+  have hP : ∏' j : ℕ, (1 - q ^ (j + 1)) ≠ 0 := tprod_one_sub_pow_ne_zero hq
+  have hθ := prod_qTheta_pow_succ_mul_tprod_sq hq hζ
+  have hE : (cexp (2 * π * I * ((m + 1 : ℕ) * τ) / 24) / cexp (2 * π * I * τ / 24)) ^ 2 =
+      cexp (π * I * τ / 6) ^ m := by
+    rw [← Complex.exp_sub, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  have hqn : cexp (2 * π * I * ((m + 1 : ℕ) * τ)) = q ^ (m + 1) := by
+    rw [hq_def, ← Complex.exp_natCast_mul]
+    congr 1
+    ring
+  have hΘ : ∏ k ∈ Finset.range m, qTheta q (cexp (2 * π * I / (m + 1 : ℕ)) ^ (1 + k)) =
+      (m + 1) * (∏' j : ℕ, (1 - (q ^ (m + 1)) ^ (j + 1))) ^ 2 /
+        (∏' j : ℕ, (1 - q ^ (j + 1))) ^ 2 := by
+    rw [eq_div_iff (pow_ne_zero 2 hP), ← hθ]
+    simp only [add_comm 1]
+  -- the product of the Siegel functions splits into an exponential factor, a phase and `hΘ`
+  have hg : ∏ k ∈ Finset.Ico 1 (m + 1), siegelFunction ![0, (k : ℝ) / (m + 1 : ℕ)] τ =
+      (-cexp (π * I * τ / 6)) ^ m *
+        (∏ k ∈ Finset.range m, cexp (-(π * I * (1 + k : ℕ) / (m + 1 : ℕ)))) *
+        ∏ k ∈ Finset.range m, qTheta q (cexp (2 * π * I / (m + 1 : ℕ)) ^ (1 + k)) := by
+    rw [Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel,
+      Finset.prod_congr rfl fun k _ ↦ siegelFunction_zero_div (1 + k) (m + 1) τ,
+      Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+  -- the eta quotient in the same terms
+  have hη : (η ((m + 1 : ℕ) * τ) / η τ) ^ 2 = cexp (π * I * τ / 6) ^ m *
+      ((∏' j : ℕ, (1 - (q ^ (m + 1)) ^ (j + 1))) ^ 2 / (∏' j : ℕ, (1 - q ^ (j + 1))) ^ 2) := by
+    rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hqn, ← hq_def, mul_div_mul_comm, mul_pow,
+      hE, div_pow]
+  rw [Nat.add_sub_cancel, hg, hΘ, hη, ← neg_one_pow_mul_prod_exp_eq_I_pow m, neg_pow]
+  push_cast
+  field_simp
+
+/-! ### Eta quotients -/
+
+/-- `g_{(0, 1/2)}(τ) = 2 i (η(2τ) / η(τ))²` on the upper half-plane: the case `n = 2` of
+`TauCeti.ModularForm.prod_siegelFunction_zero_div_eq_eta`. -/
+theorem siegelFunction_zero_half_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
+    siegelFunction ![0, 1 / 2] τ = 2 * I * (η (2 * τ) / η τ) ^ 2 := by
+  convert prod_siegelFunction_zero_div_eq_eta (n := 2) two_pos hτ using 1
+  · norm_num
+  · push_cast
+    ring
 
 /-- `g_{(1/2, 0)}(τ) = -(η(τ/2) / η(τ))²` on the upper half-plane. -/
 theorem siegelFunction_half_zero_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
@@ -143,10 +240,9 @@ theorem siegelFunction_half_half_apply_neg_one_div {τ : ℂ} (hτ : 0 < τ.im) 
   rw [siegelFunction_zero_half_apply_neg_one_div hτ,
     siegelFunction_half_zero_apply_neg_one_div hτ] at h₁
   have h₂ := siegelFunction_zero_half_mul_half_zero_mul_half_half hτ
-  have h₀ : siegelFunction ![0, 1 / 2] τ * siegelFunction ![1 / 2, 0] τ ≠ 0 := by
-    intro h
-    rw [h, zero_mul] at h₂
-    exact mul_ne_zero two_ne_zero (exp_ne_zero _) h₂.symm
+  have h₀ : siegelFunction ![0, 1 / 2] τ * siegelFunction ![1 / 2, 0] τ ≠ 0 :=
+    mul_ne_zero (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) hτ)
+      (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) hτ)
   refine mul_left_cancel₀ h₀ ?_
   linear_combination h₁ - h₂ + siegelFunction ![0, 1 / 2] τ * siegelFunction ![1 / 2, 0] τ *
     siegelFunction ![1 / 2, 1 / 2] (-1 / τ) * I_sq

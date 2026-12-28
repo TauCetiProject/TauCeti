@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.PrimitiveElement
+import TauCeti.Algebra.Algebra.Hom.RingHom
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.GroupWithZero.Basic
 
@@ -54,12 +55,9 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
   rw [h, ← finprod_eq_prod_of_fintype, ← finprod_subtype_eq_finprod_cond]
   -- The `K`-algebra maps `L →ₐ[K] E` are the ring embeddings restricting to `σ`.
   let e : (L →ₐ[K] E) ≃ {τ : L →+* E // τ.comp (algebraMap K L) = σ} :=
-    { toFun φ := ⟨(φ : L →+* E), RingHom.ext fun k ↦ by simp [RingHom.algebraMap_toAlgebra]⟩
-      invFun τ := { τ.val with
-        commutes' k := by simpa [RingHom.algebraMap_toAlgebra] using congr($(τ.property) k) }
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  exact finprod_comp_equiv e (f := fun τ ↦ τ.val x)
+    AlgHom.equivRingHomSubtype K L E
+  simpa only [e, AlgHom.coe_equivRingHomSubtype_apply, RingHom.coe_coe] using
+    finprod_comp_equiv e (f := fun τ ↦ τ.val x)
 
 end RingHom
 

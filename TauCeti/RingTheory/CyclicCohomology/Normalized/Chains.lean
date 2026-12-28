@@ -449,6 +449,13 @@ def chainComplexXIso (n : ℕ) :
     (chainComplex R A).X n ≅ ModuleCat.of R (normalizedHochschildChains R A n) := Iso.refl _
 
 open CategoryTheory in
+/-- The normalized Hochschild complex of `R` over itself vanishes in positive degrees. -/
+theorem isZero_chainComplex_self_X_succ (R : Type*) [CommRing R] (n : ℕ) :
+    Limits.IsZero ((chainComplex R R).X (n + 1)) :=
+  (ModuleCat.isZero_of_subsingleton (.of R (normalizedHochschildChains R R (n + 1)))).of_iso
+    (chainComplexXIso R R (n + 1))
+
+open CategoryTheory in
 /-- Under the term identifications, the differential of the native complex is `b`. -/
 @[reassoc, elementwise]
 theorem chainComplex_d (n : ℕ) :

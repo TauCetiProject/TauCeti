@@ -25,8 +25,9 @@ continuous (`TauCeti.LpSection.continuous_compBundleMapₗᵢ_apply`).
 The base `M` is a finite-dimensional manifold and `E` a smooth bundle, so that compactly supported
 smooth sections are dense in `Lᵖ(E, μ)` (`TauCeti.LpSection.denseRange_ofCompactlySupported`). The
 base `N` is compact and `ν` finite. The continuity of the family is asked in the form in which it is
-used and in which a continuous group action supplies it: transporting a continuous section `s` of
-`E` gives a continuous family of vectors `(g, y) ↦ A g y (s (ψ g y)) ∈ E' y`.
+used and in which a continuous group action supplies it: transporting a smooth section `u` of `E`
+gives a continuous family of vectors `(g, y) ↦ A g y (u (ψ g y)) ∈ E' y`. Nothing is asked about
+sections that are only continuous.
 
 For a topological group `G` acting continuously on a smooth bundle over a compact manifold,
 preserving a finite measure and a continuous Hermitian metric, the operators `U g` are the
@@ -123,16 +124,16 @@ variable {𝕜 M N F F' EM HM : Type*} [RCLike 𝕜]
   (hA : ∀ g, IsContinuousBundleMap 𝕜 F F' (ψ g) fun y ↦ (A g y).toContinuousLinearMap)
 
 variable (I) in
-include I hψ in
+include hψ in
 /-- **Joint continuity of transport along a continuous family of bundle maps.** Let
 `A g y : E (ψ g y) →ₗᵢ[𝕜] E' y` be isometric bundle maps continuous in charts, covering
 measure-preserving maps `ψ g` from `(N, ν)` to `(M, μ)`, for `g` in a topological space `G`, with
-`N` compact and `ν` finite. If transporting any continuous section `s` of `E` gives a continuous
-family of vectors `(g, y) ↦ A g y (s (ψ g y))`, then for `p < ∞` the transport
+`N` compact and `ν` finite. If transporting any smooth section `u` of `E` gives a continuous
+family of vectors `(g, y) ↦ A g y (u (ψ g y))`, then for `p < ∞` the transport
 `(f, g) ↦ (y ↦ A g y (f (ψ g y)))` is jointly continuous from `Lᵖ(E, μ) × G` to `Lᵖ(E', ν)`. -/
 theorem continuous_compBundleMapₗᵢ (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A q.1 q.2 (s (ψ q.1 q.2)))) :
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A q.1 q.2 (u (ψ q.1 q.2)))) :
     Continuous fun q : LpSection 𝕜 F E p μ × G ↦
       compBundleMapₗᵢ p (hψ q.2) (A q.2) (hA q.2) q.1 := by
   refine continuous_iff_continuousAt.2 fun q ↦ ?_
@@ -145,21 +146,21 @@ theorem continuous_compBundleMapₗᵢ (hp : p ≠ ⊤)
   rintro _ ⟨s, rfl⟩
   have hfs : ∀ᵐ x ∂μ, ofCompactlySupported 𝕜 I p μ s x = s.val x := coeFn_ofCompactlySupported s
   refine continuous_of_ae_eq (f := fun g y ↦ A g y (s.val (ψ g y)))
-    (hcont s.val s.val.contMDiff.continuous) fun g ↦ ?_
+    (hcont s.val) fun g ↦ ?_
   filter_upwards [coeFn_compBundleMapₗᵢ (p := p) (hψ g) (hA g) (ofCompactlySupported 𝕜 I p μ s),
     (hψ g).quasiMeasurePreserving.ae hfs] with y h₁ h₂
   rw [h₁, h₂]
 
 variable (I) in
-include I hψ in
+include hψ in
 /-- **Strong continuity of transport along a continuous family of bundle maps.** Under the
 hypotheses of `TauCeti.LpSection.continuous_compBundleMapₗᵢ`, for `p < ∞` the transport of every
 `f ∈ Lᵖ(E, μ)` along `A g` depends continuously on `g`. For a topological group acting
 continuously on a smooth bundle over a compact manifold, preserving a finite measure and a
 Hermitian metric, this is the strong continuity of the induced unitary action on `L²` sections. -/
 theorem continuous_compBundleMapₗᵢ_apply (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A q.1 q.2 (s (ψ q.1 q.2))))
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A q.1 q.2 (u (ψ q.1 q.2))))
     (f : LpSection 𝕜 F E p μ) :
     Continuous fun g ↦ compBundleMapₗᵢ p (hψ g) (A g) (hA g) f :=
   (continuous_compBundleMapₗᵢ I hψ hA hp hcont).comp (continuous_const.prodMk continuous_id)

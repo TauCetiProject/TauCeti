@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.Algebra.Module.Submodule.Pointwise
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import Mathlib.Algebra.Pointwise.Stabilizer
 
 /-!
 # Submodules invariant under a monoid action
@@ -43,6 +46,8 @@ form a basis of neighbourhoods of zero; that is where the invariant core is used
 
 ## Main results
 
+* `Submodule.mem_stabilizer_invariantCore` shows that an element that normalizes the
+  acting subgroup and stabilizes a submodule also stabilizes its invariant core.
 * `Submodule.mem_invariantCore`, `Submodule.le_invariantCore_iff`, `Submodule.invariantCore_mono`,
   `Submodule.invariantCore_le`, `Submodule.smul_mem_invariantCore`,
   `Submodule.invariantCore_eq_self_iff`: the characteristic properties of the invariant core.
@@ -191,5 +196,33 @@ theorem coe_restrictLinearEquivHom_symm_apply (P : Submodule S V) (ρ : G →* (
     ((P.restrictLinearEquivHom ρ hP g).symm x : V) = ρ g⁻¹ x := (rfl)
 
 end RestrictLinearEquiv
+
+end Submodule
+
+namespace Submodule
+
+open scoped Pointwise
+
+variable {R V G : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+  [Group G] [DistribMulAction G V] [SMulCommClass G R V]
+  {P : Subgroup G} {g : G} {M : Submodule R V}
+
+/-- If an element normalizes the acting subgroup and stabilizes a submodule,
+it stabilizes the invariant core of that submodule. -/
+theorem mem_stabilizer_invariantCore (hn : g ∈ Subgroup.normalizer (P : Set G))
+    (hg : g ∈ MulAction.stabilizer G M) :
+    g ∈ MulAction.stabilizer G (M.invariantCore P) := by
+  have hcore (x : V) : x ∈ M.invariantCore P ↔ MulAction.orbit P x ⊆ (M : Set V) := by
+    simp only [mem_invariantCore, MulAction.orbit, Set.range_subset_iff, Subtype.forall,
+      Subgroup.smul_def, SetLike.mem_coe]
+  rw [Submodule.stabilizer_coe, MulAction.mem_stabilizer_set]
+  intro x
+  rw [SetLike.mem_coe, SetLike.mem_coe, hcore, hcore,
+    TauCeti.MulAction.orbit_smul_of_conjAct_smul_eq
+      (Subgroup.conjAct_pointwise_smul_eq_self hn)]
+  have he := MulAction.mem_stabilizer_iff.mp
+    (show g ∈ MulAction.stabilizer G (M : Set V) by rwa [← Submodule.stabilizer_coe])
+  simpa only [he] using (Set.smul_set_subset_smul_set_iff (a := g)
+    (s := MulAction.orbit P x) (t := (M : Set V)))
 
 end Submodule

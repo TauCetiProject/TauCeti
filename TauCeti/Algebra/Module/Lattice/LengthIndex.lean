@@ -9,11 +9,15 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Commensurable
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.RingTheory.Length.Free
+import TauCeti.RingTheory.Length.Finiteness
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Localization.Finiteness
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.RingTheory.LocalRing.CovBy
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # The length index of two lattices
@@ -42,25 +46,38 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_eq_sub`: the index may be computed with any full lattice `D ≤ A ⊓ B`.
 * `Submodule.lengthIndex_of_le`, `Submodule.neg_lengthIndex`: `idx(A, B) = length (A / B)` for
   `B ≤ A`, and `idx(B, A) = -idx(A, B)`.
+* `Submodule.covBy_iff_le_and_lengthIndex_eq_one`: `B ⋖ A` means `B ≤ A` and `idx(A, B) = 1`.
+* `Submodule.exists_covBy_covBy_iff`: there is an `N` with `B ⋖ N ⋖ A` exactly when `B ≤ A` and
+  `idx(A, B) = 2`.
+* `Submodule.existsUnique_covBy_covBy`: over a local ring with maximal ideal `𝔪`, this `N` is unique
+  if `B` does not contain `𝔪 A`.
 * `Submodule.lengthIndex_add_lengthIndex`: `idx(A, B) + idx(B, C) = idx(A, C)`.
 * `Submodule.Commensurable.lengthIndex_eq_sub`,
   `Submodule.Commensurable.lengthIndex_add_lengthIndex`: the same two statements for commensurable
   submodules over any ring. Two full lattices are commensurable
   (`Submodule.IsFullLattice.commensurable`).
+* `Submodule.Commensurable.lengthIndex_prod`: indices add under products of commensurable pairs.
 * `Submodule.lengthIndex_eq_finrank_sub`: over a division ring the index is the relative dimension.
 * `Submodule.lengthIndex_restrictScalars`: restricting scalars along a local homomorphism
   multiplies the index by the residue degree.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
-* `Submodule.lengthIndex_map`: an injective linear map preserves the index.
+* `Submodule.lengthIndex_map`: semilinear injections over ring surjections preserve the index.
 * `Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det`: `idx(A, gA) = v(det g)`.
+* `Submodule.lengthIndex_map_right_eq_log_ordFrac_det_toMatrix`: for an isomorphism `e : V ≃ W`,
+  the index `idx(M, eL)` is the order of the determinant in bases of the full lattices `L` and `M`.
 * `Submodule.lengthIndex_smul_right_self`: `idx(A, aA) = v(a) · dim V` for `a ∈ Kˣ`.
 * `Submodule.length_quotient_le_of_smul_mem`: for full lattices `X ≤ A`, a submodule `Y` and a
   nonzero `a ∈ O` with `a X ⊆ Y`, `length (A / (A ⊓ Y)) ≤ length (A / X) + v(a) · dim V`.
 * `Submodule.lengthIndex_inv_smul_inf`: `idx(t⁻¹B ⊓ W, B ⊓ W) = v(t) · dim W` for a subspace `W`.
 * `Submodule.lengthIndex_inf_mono`, `Submodule.lengthIndex_inf_le`: for `B ≤ A`, the index of
   `B ⊓ P` in `A ⊓ P` increases with the submodule `P` and is at most `idx(A, B)`.
+* `Submodule.Commensurable.lengthIndex_inf_add_lengthIndex_inf`,
+  `Submodule.lengthIndex_inf_add_lengthIndex_inf`: the index is additive on the intersections of
+  three commensurable submodules, for instance three full lattices, with a submodule.
+* `Submodule.lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul`: if `tA ≤ B`, then
+  `idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P) ≤ v(t) · (dim Q - dim P)` for subspaces `P ≤ Q`.
 * `Submodule.lengthIndex_inf_le_log_ordFrac_mul_finrank_add`: for every subspace `W` and `t ∈ Kˣ`,
   `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) / B)`; with `t = ϖ ^ d` this is
   `Submodule.lengthIndex_inf_le_mul_finrank_add`, the bound of the index on subspaces.
@@ -82,7 +99,7 @@ namespace Submodule
 
 section Ring
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
 
 /-- The **index** `idx(A, B)` of two submodules: the length of `A ⧸ (A ⊓ B)` minus the length of
 `B ⧸ (A ⊓ B)`, each length read in `ℕ` through `ENat.toNat` (so an infinite length counts as
@@ -117,17 +134,80 @@ theorem lengthIndex_nonneg {A B : Submodule R M} (h : B ≤ A) : 0 ≤ lengthInd
   rw [lengthIndex_of_le h]
   exact Nat.cast_nonneg _
 
+/-- A submodule `B` is covered by `A` exactly when it is a submodule of `A` of index `1`. -/
+theorem covBy_iff_le_and_lengthIndex_eq_one {A B : Submodule R M} :
+    B ⋖ A ↔ B ≤ A ∧ lengthIndex A B = 1 := by
+  refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨h, h₁⟩ ↦ ?_⟩
+  · have := (covBy_iff_quot_is_simple h.le).1 h
+    simp [lengthIndex_of_le h.le, length_eq_one]
+  · rw [lengthIndex_of_le h, Nat.cast_eq_one, ENat.toNat_eq_iff one_ne_zero, Nat.cast_one] at h₁
+    exact (covBy_iff_quot_is_simple h).2 (length_eq_one_iff.1 h₁)
+
+/-- There is a submodule `N` with `B ⋖ N ⋖ A` exactly when `B` is a submodule of `A` of
+index `2`. -/
+theorem exists_covBy_covBy_iff {A B : Submodule R M} :
+    (∃ N, B ⋖ N ∧ N ⋖ A) ↔ B ≤ A ∧ lengthIndex A B = 2 := by
+  have key {N : Submodule R M} (hBN : B ⋖ N) (hNA : N ≤ A) :
+      length R (A ⧸ B.comap A.subtype) = 1 + length R (A ⧸ N.comap A.subtype) := by
+    rw [length_quotient_comap_subtype_eq_add hBN.le hNA,
+      length_eq_one_iff.2 ((covBy_iff_quot_is_simple hBN.le).1 hBN)]
+  refine ⟨fun ⟨N, hBN, hNA⟩ ↦ ⟨hBN.le.trans hNA.le, ?_⟩, fun ⟨hBA, h⟩ ↦ ?_⟩
+  · rw [lengthIndex_of_le (hBN.le.trans hNA.le), key hBN hNA.le,
+      length_eq_one_iff.2 ((covBy_iff_quot_is_simple hNA.le).1 hNA), one_add_one_eq_two]
+    simp
+  · rw [lengthIndex_of_le hBA] at h
+    replace h := (ENat.toNat_eq_iff two_ne_zero).1 (by exact_mod_cast h)
+    -- The interval from `B` to `A` satisfies the descending chain condition and is not a point.
+    have hfin : IsFiniteLength R (A ⧸ B.comap A.subtype) := length_ne_top_iff.1 (by simp [h])
+    have := (isFiniteLength_iff_isNoetherian_isArtinian.1 hfin).2
+    let e := iccOrderIsoQuotientOfMapEq (B.comap A.subtype)
+      (by rw [map_comap_subtype, inf_eq_right.2 hBA])
+    have : WellFoundedLT (Set.Icc B A) := e.toOrderEmbedding.wellFoundedLT
+    obtain ⟨⟨N, hBN, hNA⟩, hN⟩ := exists_covBy_of_wellFoundedLT
+      (a := (⟨B, le_rfl, hBA⟩ : Set.Icc B A)) fun hmax ↦ by
+        have : A = B := le_antisymm (hmax (b := ⟨A, hBA, le_rfl⟩) hBA) hBA
+        subst this
+        simp [comap_subtype_self] at h
+    have hBN' : B ⋖ N := Set.OrdConnected.coe_covBy_coe.2 hN
+    rw [key hBN' hNA] at h
+    refine ⟨N, hBN', (covBy_iff_quot_is_simple hNA).2 (length_eq_one_iff.1 ?_)⟩
+    exact ENat.add_right_injective_of_ne_top ENat.one_ne_top (h.trans one_add_one_eq_two.symm)
+
+/-- **The cyclic fibre.** Over a local ring with maximal ideal `𝔪`, let `B` be a submodule of `A` of
+index `2` that does not contain `𝔪 A`, so that `A / B` is cyclic. Then there is exactly one
+submodule `N` with `B ⋖ N ⋖ A`. It is `B + 𝔪 A`, by
+`Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`. -/
+theorem existsUnique_covBy_covBy {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M]
+    [Module R M] {A B : Submodule R M} (hBA : B ≤ A) (h : lengthIndex A B = 2)
+    (h𝔪 : ¬ IsLocalRing.maximalIdeal R • A ≤ B) : ∃! N : Submodule R M, B ⋖ N ∧ N ⋖ A := by
+  refine existsUnique_of_exists_of_unique (exists_covBy_covBy_iff.2 ⟨hBA, h⟩) fun N₁ N₂ h₁ h₂ ↦ ?_
+  rw [eq_sup_maximalIdeal_smul_of_covBy_of_covBy h₁.1 h₁.2 h𝔪,
+    eq_sup_maximalIdeal_smul_of_covBy_of_covBy h₂.1 h₂.2 h𝔪]
+
 /-- The index of `B` in `A` is at most the length of `A ⧸ (A ⊓ B)`. -/
 theorem lengthIndex_le (A B : Submodule R M) :
     lengthIndex A B ≤ (length R (A ⧸ B.comap A.subtype)).toNat := by
   rw [lengthIndex_def]
   exact sub_le_self _ (Nat.cast_nonneg _)
 
-/-- An injective linear map preserves the index: `idx(f(A), f(B)) = idx(A, B)`. -/
-theorem lengthIndex_map {f : M →ₗ[R] N} (hf : Function.Injective f) (A B : Submodule R M) :
+/-- An injective semilinear map over a surjective ring homomorphism preserves the index. -/
+theorem lengthIndex_map {S : Type*} [Ring S] [Module S N] {σ : R →+* S}
+    [RingHomSurjective σ] {f : M →ₛₗ[σ] N}
+    (hf : Function.Injective f) (A B : Submodule R M) :
     lengthIndex (A.map f) (B.map f) = lengthIndex A B := by
   rw [lengthIndex_def, lengthIndex_def, length_quotient_comap_subtype_map hf,
     length_quotient_comap_subtype_map hf]
+
+/-- The length index of a product of commensurable pairs is the sum of the two indices. -/
+theorem Commensurable.lengthIndex_prod {P : Type*} [AddCommGroup P] [Module R P]
+    {A B : Submodule R M} {C D : Submodule R P}
+    (h : A.Commensurable B) (k : C.Commensurable D) :
+    (A.prod C).lengthIndex (B.prod D) = A.lengthIndex B + C.lengthIndex D := by
+  obtain ⟨h₁, h₂⟩ := commensurable_iff_length_ne_top.mp h
+  obtain ⟨k₁, k₂⟩ := commensurable_iff_length_ne_top.mp k
+  simp only [lengthIndex_def, length_quotient_comap_subtype_prod, ENat.toNat_add h₁ k₁,
+    ENat.toNat_add h₂ k₂, Nat.cast_add]
+  exact (sub_add_sub_comm ..).symm
 
 /-- Over a division ring the index is the relative dimension
 `dim (A ⧸ (A ⊓ B)) - dim (B ⧸ (A ⊓ B))`. -/
@@ -167,6 +247,13 @@ theorem Commensurable.lengthIndex_add_lengthIndex {A B C : Submodule R M}
   rw [hA.lengthIndex_eq_sub hB hDA hDB, hB.lengthIndex_eq_sub hC hDB inf_le_right,
     hA.lengthIndex_eq_sub hC hDA inf_le_right]
   ring
+
+/-- The index is additive on the intersections of three commensurable submodules with a submodule
+`P`: `idx(A ⊓ P, B ⊓ P) + idx(B ⊓ P, C ⊓ P) = idx(A ⊓ P, C ⊓ P)`. -/
+theorem Commensurable.lengthIndex_inf_add_lengthIndex_inf {A B C : Submodule R M}
+    (hAB : A.Commensurable B) (hBC : B.Commensurable C) (P : Submodule R M) :
+    lengthIndex (A ⊓ P) (B ⊓ P) + lengthIndex (B ⊓ P) (C ⊓ P) = lengthIndex (A ⊓ P) (C ⊓ P) :=
+  (hAB.inf (.refl P)).lengthIndex_add_lengthIndex (hBC.inf (.refl P))
 
 end Ring
 
@@ -356,6 +443,33 @@ theorem lengthIndex_map_right_self_eq_log_ordFrac_det [Nontrivial O] (L : Submod
     LinearMap.det_comp, map_mul, WithZero.log_mul (by simpa using hψ) (by simpa using hg)] at h₁
   linarith
 
+/-- For an isomorphism between two spaces with full lattices, the index of the image
+in the target is the order of the determinant in any pair of lattice bases. -/
+theorem lengthIndex_map_right_eq_log_ordFrac_det_toMatrix [Nontrivial O] {W : Type*}
+    [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+    {L : Submodule O V} {M : Submodule O W} [L.IsFullLattice K] [M.IsFullLattice K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι O L) (c : Basis ι O M)
+    (e : V ≃ₗ[K] W) :
+    M.lengthIndex (L.map (e.toLinearMap.restrictScalars O)) =
+      WithZero.log (Ring.ordFrac O (LinearMap.toMatrix
+        (b.extendOfIsFullLattice K) (c.extendOfIsFullLattice K) e.toLinearMap).det) := by
+  let B := b.extendOfIsFullLattice K
+  let C := c.extendOfIsFullLattice K
+  -- Identify the target frame with the source frame so the composite acts on one lattice.
+  have := Module.Free.of_basis c
+  let f := (c.equiv b (Equiv.refl ι)).extendOfIsFullLattice (K := K)
+  have hf : M.map (f.toLinearMap.restrictScalars O) = L :=
+    LinearEquiv.extendOfIsFullLattice_map _
+  have h := lengthIndex_map_right_self_eq_log_ordFrac_det K M
+    (f.trans e).isUnit_det'.ne_zero
+  have he : LinearMap.toMatrix C C (f.trans e).toLinearMap =
+      LinearMap.toMatrix B C e.toLinearMap := by
+    ext i j
+    simp [LinearMap.toMatrix_apply, f, B, C]
+  rw [← LinearMap.det_toMatrix C, he, LinearEquiv.coe_trans, LinearMap.restrictScalars_comp,
+    map_comp, hf] at h
+  exact h
+
 /-- **The index of a homothety.** For a full lattice `L` and `a ∈ Kˣ`,
 `idx(L, aL) = v(a) · dim V`, with `v = log ∘ Ring.ordFrac O`. -/
 theorem lengthIndex_smul_right_self [Nontrivial O] (L : Submodule O V) [L.IsFullLattice K]
@@ -436,6 +550,33 @@ theorem lengthIndex_inv_smul_inf [Nontrivial O] (B : Submodule O V) [B.IsFullLat
     lengthIndex_map (f := W.subtype.restrictScalars O) W.injective_subtype,
     lengthIndex_comap_inv_smul K B W t]
 
+/-- The index is additive on the intersections of three full lattices with a submodule `P` (for
+instance a subspace of `V`, as an `O`-submodule):
+`idx(A ⊓ P, B ⊓ P) + idx(B ⊓ P, C ⊓ P) = idx(A ⊓ P, C ⊓ P)`. -/
+theorem lengthIndex_inf_add_lengthIndex_inf (A B C : Submodule O V) [A.IsFullLattice K]
+    [B.IsFullLattice K] [C.IsFullLattice K] (P : Submodule O V) :
+    lengthIndex (A ⊓ P) (B ⊓ P) + lengthIndex (B ⊓ P) (C ⊓ P) = lengthIndex (A ⊓ P) (C ⊓ P) :=
+  (IsFullLattice.commensurable K A B).lengthIndex_inf_add_lengthIndex_inf
+    (IsFullLattice.commensurable K B C) P
+
+/-- **Growth of the index along subspaces.** For full lattices `A`, `B` and `t ∈ Kˣ` with
+`t A ≤ B`, and for subspaces `P ≤ Q` of `V`, the difference
+`idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P)` is at most `v(t) · (dim Q - dim P)`, with
+`v = log ∘ Ring.ordFrac O`. -/
+theorem lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul [Nontrivial O] {A B : Submodule O V}
+    [A.IsFullLattice K] [B.IsFullLattice K] {t : Kˣ} (h : t • A ≤ B) {P Q : Submodule K V}
+    (hPQ : P ≤ Q) :
+    lengthIndex (A ⊓ Q.restrictScalars O) (B ⊓ Q.restrictScalars O) -
+        lengthIndex (A ⊓ P.restrictScalars O) (B ⊓ P.restrictScalars O) ≤
+      WithZero.log (Ring.ordFrac O (t : K)) * (finrank K Q - finrank K P) := by
+  -- Both sides are compared with the index of `A` in `t⁻¹B`, which increases with the subspace.
+  have hmono := lengthIndex_inf_mono K (A := t⁻¹ • B) (B := A)
+    (pointwise_smul_le_iff.1 h) (restrictScalars_mono O hPQ)
+  have hadd (W : Submodule K V) := lengthIndex_inf_add_lengthIndex_inf K (t⁻¹ • B) A B
+    (W.restrictScalars O)
+  simp only [lengthIndex_inv_smul_inf] at hadd
+  linarith [hadd P, hadd Q]
+
 /-- **The index on subspaces.** For full lattices `A`, `B`, a subspace `W` of `V` and `t ∈ Kˣ`,
 `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) ⧸ B)`, with `v = log ∘ Ring.ordFrac O`. -/
 theorem lengthIndex_inf_le_log_ordFrac_mul_finrank_add [Nontrivial O] {A B : Submodule O V}
@@ -496,8 +637,8 @@ theorem lengthIndex_inf_le_mul_finrank_add {A B : Submodule O V} [A.IsFullLattic
     lengthIndex (A ⊓ W.restrictScalars O) (B ⊓ W.restrictScalars O) ≤
       d * finrank K W + (length O (↥(t • A ⊔ B) ⧸ B.comap (t • A ⊔ B).subtype)).toNat := by
   have h := lengthIndex_inf_le_log_ordFrac_mul_finrank_add K (A := A) (B := B) W t
-  rwa [ht, map_zpow₀, Ring.ordFrac_irreducible hϖ, WithZero.log_zpow, WithZero.log_exp,
-    smul_eq_mul, mul_one] at h
+  rwa [ht, Ring.log_ordFrac_zpow_of_prime hϖ.prime] at h
+
 end DiscreteValuationRing
 
 end Submodule

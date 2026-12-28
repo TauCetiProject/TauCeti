@@ -84,6 +84,9 @@ Theorem 4.1, and is not formalized here.
 
 * `TauCeti.HeegaardTripleRegionSystem.alphaBetaIntersection_apply_alpha` and its two
   counterparts: each intersection number read along its other curve.
+* `TauCeti.HeegaardTripleRegionSystem.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero` and
+  its five counterparts: each intersection number vanishes when either of the two boundaries it
+  pairs is zero.
 * `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.alphaGammaGeneratorPointMeasure_sub` and
   its two counterparts: Sarkar's point measure identity along the three edges of a triangle
   domain.
@@ -97,10 +100,10 @@ Theorem 4.1, and is not formalized here.
   `TauCeti.HeegaardTripleRegionSystem.IsBetaGammaDomainBetween.maslovIndex_add` and
   `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.maslovIndex_add`: additivity under
   juxtaposition with a disk domain at the corners `x`, `y` and `w`.
-* `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.maslovIndex_zsmul_one_add` and
-  `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.maslovIndex_one_add`: adding `k` copies of
-  the whole surface adds `2 k` to the Maslov index of a triangle domain on a closed surface of
-  genus `n`.
+* `TauCeti.HeegaardTripleRegionSystem.maslovIndex_zsmul_one_add_eq_add_mul`: adding `k` copies of
+  the whole surface `Σ` to a domain adds `k (e(Σ) + 2 n)` to its Maslov index. This is `2 k` on a
+  closed surface of genus `n`, by `TauCeti.HeegaardTripleRegionSystem.maslovIndex_zsmul_one_add`
+  and `TauCeti.HeegaardTripleRegionSystem.maslovIndex_one_add`.
 
 ## References
 
@@ -348,6 +351,32 @@ theorem betaGammaIntersection_apply_beta [Fintype PointBC] (D E : Region → ℤ
     HeegaardRegionSystem.crossingPairing_apply]
   simp only [betaBoundary_apply, neg_div]
 
+/-- The intersection number `∂_α D · ∂_β E` vanishes when `D` has no `α`-boundary. -/
+theorem alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAB] {D : Region → ℤ}
+    (h : T.alphaBoundary D = 0) (E : Region → ℤ) : T.alphaBetaIntersection D E = 0 := by
+  rw [alphaBetaIntersection_apply_alpha, h]
+  simp
+
+/-- The intersection number `∂_α D · ∂_β E` vanishes when `E` has no `β`-boundary. -/
+theorem alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointAB] {E : Region → ℤ}
+    (h : T.betaBoundary E = 0) (D : Region → ℤ) : T.alphaBetaIntersection D E = 0 := by
+  rw [alphaBetaIntersection_apply, h]
+  simp
+
+/-- The intersection number `∂_β D · ∂_γ E` vanishes when `D` has no `β`-boundary. -/
+theorem betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero [Fintype PointBC] {D : Region → ℤ}
+    (h : T.betaBoundary D = 0) (E : Region → ℤ) : T.betaGammaIntersection D E = 0 := by
+  rw [betaGammaIntersection]
+  exact HeegaardRegionSystem.crossingPairing_eq_zero_of_left T.crossing_betaGamma
+    (fun c => by rw [← sub_eq_zero, ← betaBoundary_apply, h, Pi.zero_apply]) E
+
+/-- The intersection number `∂_β D · ∂_γ E` vanishes when `E` has no `γ`-boundary. -/
+theorem betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero [Fintype PointBC] {E : Region → ℤ}
+    (h : T.gammaBoundary E = 0) (D : Region → ℤ) : T.betaGammaIntersection D E = 0 := by
+  rw [betaGammaIntersection]
+  exact HeegaardRegionSystem.crossingPairing_eq_zero_of_right _
+    (fun c => by rw [← sub_eq_zero, ← gammaBoundary_apply, h, Pi.zero_apply]) D
+
 /-- The intersection number `∂_γ D · ∂_α E` computed along the `γ`-arcs: it is minus the sum, over
 the points of `α ∩ γ`, of the coefficients of `∂_γ D` on the two `γ`-arcs there times the change
 across `α` of the sum of the multiplicities of `E` on the two sides of `γ`, divided by four. -/
@@ -363,6 +392,18 @@ theorem gammaAlphaIntersection_apply_gamma [Fintype PointAC] (D E : Region → �
       (HeegaardRegionSystem.crossingPairing_eq_neg T.crossing_alphaGamma E D).symm,
     HeegaardRegionSystem.crossingPairing_apply]
   simp only [gammaBoundary_apply, neg_div]
+
+/-- The intersection number `∂_γ D · ∂_α E` vanishes when `D` has no `γ`-boundary. -/
+theorem gammaAlphaIntersection_eq_zero_of_gammaBoundary_eq_zero [Fintype PointAC] {D : Region → ℤ}
+    (h : T.gammaBoundary D = 0) (E : Region → ℤ) : T.gammaAlphaIntersection D E = 0 := by
+  rw [gammaAlphaIntersection_apply_gamma, h]
+  simp
+
+/-- The intersection number `∂_γ D · ∂_α E` vanishes when `E` has no `α`-boundary. -/
+theorem gammaAlphaIntersection_eq_zero_of_alphaBoundary_eq_zero [Fintype PointAC] {E : Region → ℤ}
+    (h : T.alphaBoundary E = 0) (D : Region → ℤ) : T.gammaAlphaIntersection D E = 0 := by
+  rw [gammaAlphaIntersection_apply, h]
+  simp
 
 /-- Sarkar's point measure identity along `α`: pairing the boundary of `∂_α X` with the point
 measures of `Y` gives `∂Y · ∂_α X = -∂_α X · ∂_β Y + ∂_γ Y · ∂_α X`. -/
@@ -601,10 +642,10 @@ theorem IsAlphaBetaDomainBetween.maslovIndex_add (χ : Region → ℤ)
   have hβ := hD.alphaBetaGeneratorPointMeasure_sub E
   have hα := hE.alphaGammaGeneratorPointMeasure_sub D
   -- `D` has no `γ`-boundary, so its intersection numbers with `γ`-parts vanish.
-  have h₁ : T.gammaAlphaIntersection D E = 0 := by
-    rw [gammaAlphaIntersection_apply_gamma, hDγ]; simp
-  have h₂ : ∀ X, T.betaGammaIntersection X D = 0 := fun X => by
-    rw [betaGammaIntersection_apply, hDγ]; simp
+  have h₁ : T.gammaAlphaIntersection D E = 0 :=
+    T.gammaAlphaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ E
+  have h₂ : ∀ X, T.betaGammaIntersection X D = 0 :=
+    T.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ
   simp only [maslovIndex_apply, map_add, add_apply, h₂]
   linarith
 
@@ -621,9 +662,10 @@ theorem IsBetaGammaDomainBetween.maslovIndex_add (χ : Region → ℤ)
   have hEβ := hE.alphaBetaGeneratorPointMeasure_sub D
   have hEγ := hE.betaGammaGeneratorPointMeasure_sub D
   -- `D` has no `α`-boundary, so its intersection numbers with `α`-parts vanish.
-  have h₁ : ∀ X, T.alphaBetaIntersection D X = 0 := fun X => by
-    rw [alphaBetaIntersection_apply_alpha, hDα]; simp
-  have h₂ : T.gammaAlphaIntersection E D = 0 := by rw [gammaAlphaIntersection_apply, hDα]; simp
+  have h₁ : ∀ X, T.alphaBetaIntersection D X = 0 :=
+    T.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα
+  have h₂ : T.gammaAlphaIntersection E D = 0 :=
+    T.gammaAlphaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα E
   simp only [maslovIndex_apply, map_add, add_apply]
   rw [h₁] at hβ hEβ
   linarith
@@ -640,37 +682,53 @@ theorem IsTriangleDomain.maslovIndex_add (χ : Region → ℤ) (hE : T.IsTriangl
   have hγ := hD.alphaGammaGeneratorPointMeasure_sub E
   have hEα := hE.alphaGammaGeneratorPointMeasure_sub D
   -- `D` has no `β`-boundary, so its intersection numbers with `β`-parts vanish.
-  have h₁ : T.alphaBetaIntersection E D = 0 := by rw [alphaBetaIntersection_apply, hDβ]; simp
-  have h₂ : ∀ X, T.betaGammaIntersection D X = 0 := fun X => by
-    rw [betaGammaIntersection_apply_beta, hDβ]; simp
+  have h₁ : T.alphaBetaIntersection E D = 0 :=
+    T.alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ E
+  have h₂ : ∀ X, T.betaGammaIntersection D X = 0 :=
+    T.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ
   simp only [maslovIndex_apply, map_add, add_apply, h₂]
   linarith
 
-/-- Adding `k` copies of the whole surface to a triangle domain adds `2 k` to its Maslov index,
-when the region Euler characteristics are those of a closed surface of genus `n`. -/
-theorem IsTriangleDomain.maslovIndex_zsmul_one_add {χ : Region → ℤ}
+/-- Adding `k` copies of the whole surface `Σ` to a domain adds `k (e(Σ) + 2 n)` to its Maslov
+index, for any region Euler characteristics `χ`. The domain need not be a triangle domain. -/
+theorem maslovIndex_zsmul_one_add_eq_add_mul (χ : Region → ℤ) (x : T.alphaBeta.Generator)
+    (w : T.alphaGamma.Generator) (E : Region → ℤ) (k : ℤ) :
+    T.maslovIndex χ x w (k • 1 + E) =
+      T.maslovIndex χ x w E + k * (T.eulerMeasure χ 1 + 2 * n) := by
+  -- The whole surface has no boundary, so its intersection numbers vanish.
+  have h₁ (X : Region → ℤ) : T.betaGammaIntersection (k • 1) X = 0 :=
+    T.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero
+      (by rw [map_zsmul, betaBoundary_one, smul_zero]) X
+  have h₂ (X : Region → ℤ) : T.betaGammaIntersection X (k • 1) = 0 :=
+    T.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero
+      (by rw [map_zsmul, gammaBoundary_one, smul_zero]) X
+  simp only [maslovIndex_apply, map_add, add_apply, h₁, h₂]
+  simp only [map_zsmul, alphaBetaGeneratorPointMeasure_one, alphaGammaGeneratorPointMeasure_one]
+  simp only [zsmul_eq_mul]
+  ring
+
+/-- Adding `k` copies of the whole surface to a domain adds `2 k` to its Maslov index, when the
+region Euler characteristics are those of a closed surface of genus `n`. The domain need not be a
+triangle domain. -/
+theorem maslovIndex_zsmul_one_add {χ : Region → ℤ}
     (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointAC =
       2 - 2 * (n : ℤ))
-    (hE : T.IsTriangleDomain x y w E) (k : ℤ) :
+    (x : T.alphaBeta.Generator) (w : T.alphaGamma.Generator) (E : Region → ℤ) (k : ℤ) :
     T.maslovIndex χ x w (k • 1 + E) = T.maslovIndex χ x w E + 2 * k := by
-  have hD : T.IsAlphaBetaDomainBetween x x (k • 1) := by
-    simp only [isAlphaBetaDomainBetween_iff, map_zsmul, alphaBoundary_one, betaBoundary_one,
-      gammaBoundary_one, smul_zero, map_zero, sub_self, Sum.elim_zero_zero, and_self]
   have hχ' : ∑ r, (χ r : ℚ) - Fintype.card PointAB - Fintype.card PointBC -
       Fintype.card PointAC = 2 - 2 * n := by exact_mod_cast hχ
-  rw [hD.maslovIndex_add χ hE, map_zsmul, map_zsmul, eulerMeasure_one,
-    alphaBetaGeneratorPointMeasure_one, zsmul_eq_mul, zsmul_eq_mul]
+  rw [maslovIndex_zsmul_one_add_eq_add_mul, eulerMeasure_one]
   linear_combination (k : ℚ) * hχ'
 
-/-- Adding the whole surface to a triangle domain adds two to its Maslov index, when the region
+/-- Adding the whole surface to a domain adds two to its Maslov index, when the region
 Euler characteristics are those of a closed surface of genus `n`, that is
 `∑ χ(R) - #(α ∩ β) - #(β ∩ γ) - #(α ∩ γ) = 2 - 2n`. -/
-theorem IsTriangleDomain.maslovIndex_one_add {χ : Region → ℤ}
+theorem maslovIndex_one_add {χ : Region → ℤ}
     (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointAC =
       2 - 2 * (n : ℤ))
-    (hE : T.IsTriangleDomain x y w E) :
+    (x : T.alphaBeta.Generator) (w : T.alphaGamma.Generator) (E : Region → ℤ) :
     T.maslovIndex χ x w (1 + E) = T.maslovIndex χ x w E + 2 := by
-  simpa using hE.maslovIndex_zsmul_one_add hχ 1
+  simpa using maslovIndex_zsmul_one_add hχ x w E 1
 
 end MaslovIndex
 

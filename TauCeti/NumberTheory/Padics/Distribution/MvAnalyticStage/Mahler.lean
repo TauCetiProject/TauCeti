@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Amice
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.LocallyAnalytic
+public import TauCeti.NumberTheory.Padics.MahlerBasis.BinomialAnalytic
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 
 /-!
@@ -33,6 +34,11 @@ increase to `1`, gives **Lazard's criterion** for `ℤ_pᶥ`:
 `f` is locally analytic exactly when its Mahler coefficients decay exponentially in `|α|`, that is,
 when `‖a_α‖ r ^ |α| → 0` for some `r > 1`
 (`TauCeti.MvLocallyAnalytic.mem_range_eval_iff_exists_tendsto`).
+For functions with values in a complete ultrametric normed ring `Λ`, this says that `f` is
+locally analytic exactly when it lies in the algebra `TauCeti.PadicInt.binomialAnalyticSubalgebra`
+of some constant radius `r > 1`. These algebras
+decrease as `r` grows, so their union is closed under products: a product of locally analytic
+functions is locally analytic.
 
 ## Main results
 
@@ -51,6 +57,11 @@ when `‖a_α‖ r ^ |α| → 0` for some `r > 1`
 * `TauCeti.MvLocallyAnalytic.mem_range_eval_iff_exists_tendsto`: **Lazard's criterion**, a
   continuous function on `ℤ_pᶥ` is locally analytic exactly when `‖a_α‖ r ^ |α| → 0` for some
   `r > 1`.
+* `TauCeti.MvLocallyAnalytic.mem_range_eval_iff_exists_mem_binomialAnalyticSubalgebra`: for
+  ring-valued functions, the same criterion says that the locally analytic functions are the union
+  of the algebras `TauCeti.PadicInt.binomialAnalyticSubalgebra` of constant radius `r > 1`.
+* `TauCeti.MvLocallyAnalytic.mul_mem_range_eval`: hence a product of locally analytic functions
+  is locally analytic.
 
 ## Implementation notes
 
@@ -235,6 +246,42 @@ theorem mem_range_eval_iff_exists_tendsto {f : C(ι → ℤ_[p], E)} :
     refine ⟨C, r⁻¹, inv_nonneg.2 hr₀.le, inv_lt_one_of_one_lt₀ hr, fun α ↦ ?_⟩
     rw [inv_pow, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hr₀ _)]
     exact hC ⟨α, rfl⟩
+
+section Ring
+
+variable (T : Type*) [Semiring T]
+
+/-- **Lazard's criterion** in terms of binomial-analytic functions: a continuous function on
+`ℤ_pᶥ` with values in a complete ultrametric normed ring with bounded `ℚ_p`-action is locally
+analytic exactly when it is binomial-analytic of some constant radius `r > 1`. The membership
+does not depend on the ring of scalars `𝕜` of the algebra of binomial-analytic functions. -/
+theorem mem_range_eval_iff_exists_mem_binomialAnalyticSubalgebra (𝕜 : Type*) {Λ : Type*}
+    [CommSemiring 𝕜] [NormedRing Λ] [Algebra 𝕜 Λ] [Module ℤ_[p] Λ] [IsBoundedSMul ℤ_[p] Λ]
+    [IsUltrametricDist Λ] [CompleteSpace Λ] [Module ℚ_[p] Λ] [IsBoundedSMul ℚ_[p] Λ] [Module T Λ]
+    [ContinuousConstSMul T Λ] [SMulCommClass ℤ_[p] T Λ] {f : C(ι → ℤ_[p], Λ)} :
+    f ∈ Set.range (eval (p := p) (ι := ι) (E := Λ) T) ↔
+      ∃ (r : ℝ) (hr : 1 < r), f ∈ binomialAnalyticSubalgebra p 𝕜 Λ (fun _ ↦ r) fun _ ↦ hr.le := by
+  simp only [mem_range_eval_iff_exists_tendsto, mem_binomialAnalyticSubalgebra,
+    Finset.prod_pow_eq_pow_sum, exists_prop]
+
+omit [DecidableEq ι] in
+/-- A product of locally analytic functions on `ℤ_pᶥ` with values in a complete ultrametric normed
+ring with bounded `ℚ_p`-action is locally analytic. -/
+theorem mul_mem_range_eval {Λ : Type*} [NormedRing Λ] [Module ℤ_[p] Λ] [IsBoundedSMul ℤ_[p] Λ]
+    [IsUltrametricDist Λ] [CompleteSpace Λ] [Module ℚ_[p] Λ] [IsBoundedSMul ℚ_[p] Λ]
+    [Module T Λ] [ContinuousConstSMul T Λ] [SMulCommClass ℤ_[p] T Λ] {f g : C(ι → ℤ_[p], Λ)}
+    (hf : f ∈ Set.range (eval (p := p) (ι := ι) (E := Λ) T))
+    (hg : g ∈ Set.range (eval (p := p) (ι := ι) (E := Λ) T)) :
+    f * g ∈ Set.range (eval (p := p) (ι := ι) (E := Λ) T) := by
+  classical
+  obtain ⟨r, hr, hf⟩ := (mem_range_eval_iff_exists_mem_binomialAnalyticSubalgebra T ℤ).1 hf
+  obtain ⟨s, hs, hg⟩ := (mem_range_eval_iff_exists_mem_binomialAnalyticSubalgebra T ℤ).1 hg
+  -- Both functions are binomial-analytic of the smaller radius `min r s`, an algebra.
+  exact (mem_range_eval_iff_exists_mem_binomialAnalyticSubalgebra T ℤ).2
+    ⟨min r s, lt_min hr hs, mul_mem (binomialAnalyticSubalgebra_anti (fun _ ↦ min_le_left r s) hf)
+      (binomialAnalyticSubalgebra_anti (fun _ ↦ min_le_right r s) hg)⟩
+
+end Ring
 
 end MvLocallyAnalytic
 

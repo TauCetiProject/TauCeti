@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
+import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Norm.Filtration
 import TauCeti.RingTheory.Norm.Quotient
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -19,10 +21,13 @@ import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 Let `S` be a discrete valuation ring which is a finite free algebra over a discrete valuation ring
 `R`, with ramification index `e` and residue degree `f` (Mathlib's `Ideal.ramificationIdx` and
 `Ideal.inertiaDeg` of the maximal ideal of `S`). This file computes the valuation and the residue of
-the determinant norm `N = Algebra.norm R : S → R`:
+the determinant norm `N = Algebra.norm R : S → R`, and the leading coefficient of the norm of a
+uniformizer:
 
 * `v_R(N x) = f · v_S(x)` for every `x ∈ S`;
-* `res_R(N x) = N_{l/k}(res_S x) ^ e` for every `x ∈ S`, where `k` and `l` are the residue fields.
+* `res_R(N x) = N_{l/k}(res_S x) ^ e` for every `x ∈ S`, where `k` and `l` are the residue fields;
+* if `ϖ` is a uniformizer of `S` and `ϖ ^ e = π u` with `π ∈ R` and `u ∈ S`, then `N ϖ = π ^ f c`
+  with `res_R c = (-1) ^ ((e - 1) f) N_{l/k}(res_S u)`.
 
 No separability of the fraction field extension or of the residue field extension is assumed, so
 these apply to complete discrete valuation rings with imperfect residue fields. They are the
@@ -35,12 +40,18 @@ The residue formula is proved in `S ⧸ 𝔪_R S = S ⧸ ϖᵉ S` (the identity 
 residue field `l` (`TauCeti.Algebra.norm_eq_norm_mk_span_singleton_pow`). The valuation formula
 follows from the fundamental identity `e f = [S : R]`
 (`TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_eq_finrank_of_isLocalRing`) applied to
-the norm of a uniformizer of `R`.
+the norm of a uniformizer of `R`. For the leading coefficient, multiplication by `ϖ` is written in
+the basis `ϖ ^ i * y j` of `TauCeti.IsDiscreteValuationRing.exists_basis_pow_mul`, where it is a
+cyclic shift of `e` blocks of size `f` followed by a matrix `π A` on one block
+(`Algebra.norm_eq_neg_one_pow_mul_det_of_basis_prod`); the shift contributes the sign, and `A`
+reduces to the matrix of multiplication by `res_S u` on `l`.
 
 ## Main results
 
 * `TauCeti.IsDiscreteValuationRing.addVal_norm`: `v_R(N x) = f · v_S(x)`.
 * `TauCeti.IsDiscreteValuationRing.residue_norm`: `res_R(N x) = N_{l/k}(res_S x) ^ e`.
+* `TauCeti.IsDiscreteValuationRing.exists_norm_eq_pow_mul_of_irreducible`: the leading coefficient
+  of the norm of a uniformizer.
 
 ## References
 
@@ -160,5 +171,40 @@ theorem residue_norm (x : S) :
   -- and the algebra `ResidueField R → ResidueField S` is `Ideal.Quotient.algebraOfLiesOver`, the
   -- one acting on `S ⧸ maximalIdeal S` here.
   rfl
+
+/-- **The leading coefficient of the norm of a uniformizer.** Let `ϖ` be a uniformizer of `S`, let
+`e` and `f` be the ramification index and the residue degree, and write `ϖ ^ e = π u` with `π ∈ R`
+and `u ∈ S`. Then `N_{S/R}(ϖ) = π ^ f c`, where the residue class of `c ∈ R` is
+`(-1) ^ ((e - 1) f) N_{l/k}(res_S u)`. The residue field extension `l / k` need not be separable. -/
+theorem exists_norm_eq_pow_mul_of_irreducible {ϖ : S} (hϖ : Irreducible ϖ) {π : R} {u : S}
+    (hu : ϖ ^ (maximalIdeal S).ramificationIdx R = algebraMap R S π * u) :
+    ∃ c : R, Algebra.norm R ϖ = π ^ (maximalIdeal S).inertiaDeg R * c ∧
+      residue R c = (-1) ^ (((maximalIdeal S).ramificationIdx R - 1) *
+        (maximalIdeal S).inertiaDeg R) * Algebra.norm (ResidueField R) (residue S u) := by
+  classical
+  have : Module.Finite (ResidueField R) (ResidueField S) := inferInstance
+  let b := Module.finBasis (ResidueField R) (ResidueField S)
+  choose y hy using fun j ↦ residue_surjective (b j)
+  obtain ⟨B, hB⟩ := exists_basis_pow_mul (R := R) hϖ b hy
+  have he := Ideal.ramificationIdx_pos R (maximalIdeal S)
+  generalize (maximalIdeal S).ramificationIdx R = e at hu B hB he ⊢
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero he.ne'
+  refine ⟨(-1) ^ (m * Module.finrank (ResidueField R) (ResidueField S)) *
+    (Matrix.of fun i j ↦ B.repr (u * y j) (0, i)).det, ?_, ?_⟩
+  · have hlast (j) : ϖ * B (Fin.last m, j) = π • (u * y j) := by
+      rw [hB, Algebra.smul_def, ← mul_assoc, ← mul_assoc, ← hu, Fin.val_last, pow_succ']
+    rw [Algebra.norm_eq_neg_one_pow_mul_det_of_basis_prod B (fun i j ↦ by
+      simp [hB, pow_succ', mul_assoc]), IsLocalRing.inertiaDeg_maximalIdeal]
+    have : (Matrix.of fun i j ↦ B.repr (ϖ * B (Fin.last m, j)) (0, i)) =
+        π • Matrix.of fun i j ↦ B.repr (u * y j) (0, i) := by
+      ext i j
+      simp [hlast]
+    rw [this, Matrix.det_smul, Fintype.card_fin]
+    ring
+  · rw [map_mul, map_pow, map_neg, map_one, RingHom.map_det, Algebra.norm_eq_matrix_det b,
+      IsLocalRing.inertiaDeg_maximalIdeal, Nat.add_sub_cancel]
+    congr 2
+    ext i j
+    simp [residue_basis_pow_mul_repr hϖ b hy B hB, Algebra.leftMulMatrix_eq_repr_mul, hy]
 
 end TauCeti.IsDiscreteValuationRing

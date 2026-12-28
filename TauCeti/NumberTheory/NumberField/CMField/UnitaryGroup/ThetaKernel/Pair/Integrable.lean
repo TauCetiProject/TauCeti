@@ -125,12 +125,8 @@ private theorem exists_isShortPair_sum_smul_homSlice
   · -- The translation is by the rational map `z (m (k | ι))ᴴ J`, which kills `k`.
     have h_vec : ∑ j, V.rankOneMap (z j) (m • (D.k.fromCols D.ι).col j) =
         vec ((of fun i j ↦ z j i) * ((m : E) • D.k.fromCols D.ι)ᴴ * V.gram)ᵀ := by
-      ext q
-      simp only [Finset.sum_apply, FramedHermitianSpace.rankOneMap_apply, vec, transpose_apply,
-        Matrix.mul_assoc, Matrix.mul_apply (M := of _), of_apply]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      congr 1
-      simp [vecMul, dotProduct, Matrix.mul_apply, nsmul_eq_mul]
+      rw [Matrix.mul_assoc, ← V.sum_rankOneMap_col]
+      simp only [← Nat.cast_smul_eq_nsmul E m, col_smul, Pi.smul_apply]
     simp only [_root_.sum_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h_vec,
       D.apply_homSlice_dataHeisenbergRep_rationalVectors_frame T W μ θ₀ hθ]
   · -- The pairing of `d` with the unscaled columns is nonzero, and `m` is invertible.

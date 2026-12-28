@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarAlgHom
 public import TauCeti.MeasureTheory.Group.Convolution.Pointwise
 public import TauCeti.MeasureTheory.Group.Convolution.Star
 
@@ -57,6 +56,9 @@ of the group algebra in a one-field wrapper `TauCeti.L1GroupAlgebra 𝕜 μ` wit
 public section
 
 noncomputable section
+
+attribute [local instance] ContinuousConstSMul.smulCommClass_real
+attribute [local instance 100] SMulCommClass.symm
 
 open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
@@ -301,7 +303,7 @@ variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 section NontriviallyNormedField
 
-variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 instance : Mul (L1GroupAlgebra 𝕜 μ) where
   mul f g := toConv (Lp.convolutionL μ 1 ENNReal.one_ne_top f.ofConv g.ofConv)
@@ -382,7 +384,7 @@ section PointwiseConvolution
 variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
-  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 /-- **Left-hand pointwise convolution formula.** On a locally compact Hausdorff group `G` with a
 regular left Haar measure `μ` (without σ-compactness or second countability), `(f * g).ofConv`
@@ -449,7 +451,7 @@ end LeftTranslation
 section LeftTranslationMul
 
 variable [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
-  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 /-- Left translation acts on the left factor of a convolution product:
 `L_g (f * h) = L_g f * h`. -/
@@ -463,7 +465,7 @@ end LeftTranslationMul
 section RightTranslation
 
 variable [LocallyCompactSpace G] [μ.IsHaarMeasure] [μ.Regular]
-  [NormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 variable (𝕜 μ) in
 /-- Weighted right translation `g ↦ R_g` on `L1GroupAlgebra 𝕜 μ`, where
@@ -510,7 +512,7 @@ end RightTranslation
 section RightTranslationMul
 
 variable [LocallyCompactSpace G] [μ.IsHaarMeasure] [μ.Regular]
-  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 /-- Weighted right translation acts on the right factor of a convolution product:
 `R_g (f * h) = f * R_g h`. -/
@@ -533,7 +535,7 @@ variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 section StarModule
 
-variable [NormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+variable [NormedField 𝕜] [NormedSpace ℝ 𝕜]
   [StarRing 𝕜] [NormedStarGroup 𝕜]
 
 /-- The **modular involution** on `L1GroupAlgebra 𝕜 μ`: `star f` corresponds to
@@ -639,7 +641,7 @@ variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 section LinearIsometry
 
-variable [NormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+variable [NormedField 𝕜] [NormedSpace ℝ 𝕜]
 
 variable (𝕜 μ ν) in
 /-- Canonical linear isometry equivalence `L1GroupAlgebra 𝕜 μ ≃ₗᵢ[𝕜] L1GroupAlgebra 𝕜 ν` relating

@@ -70,8 +70,8 @@ private lemma compatible_idealSheaves {T : Over S} {ι : Type*} {Z : ι → Over
   simp only [hilbertFunctor_map_val] at key
   let point : V ⟶ Over.mk f := Over.homMk (a ≫ pullback.snd (Z i).hom f)
     (by simp [V, Category.assoc, pullback.condition])
-  have hs₁ := graphSection_comp_pullback_map_eq_of_fst_snd point a' a rfl rfl
-  have hs₂ := graphSection_comp_pullback_map_eq_of_fst_snd point b' b rfl hab₂.symm
+  have hs₁ := graphSection_comp_baseChangeMap_eq_of_fst_snd point a' a rfl rfl
+  have hs₂ := graphSection_comp_baseChangeMap_eq_of_fst_snd point b' b rfl hab₂.symm
   rw [← hs₁, ← hs₂, Scheme.IdealSheafData.comap_comp, Scheme.IdealSheafData.comap_comp]
   exact congrArg (Scheme.IdealSheafData.comap · (graphSection point)) key
 

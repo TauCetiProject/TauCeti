@@ -126,7 +126,8 @@ theorem regularizedReducedEnergy_add_one_le_mul_exp_of_regularizedReducedEulerCo
     regularizedReducedEnergy g T γ s + 1 ≤
       (regularizedReducedEnergy g T γ 0 + 1) * Real.exp ((2 * L ^ 2 * C + 4 * L * K) * s) := by
   let A := 2 * L ^ 2 * C + 4 * L * K
-  have hc := (continuousOn_regularizedReducedEnergy hflow.isSmoothMetricFamilyOn
+  have hc := (continuousOn_regularizedReducedEnergy
+    hflow.isSmoothMetricFamilyOn.isContinuousMetricFamilyOn
     (Real.mapsTo_sub_sq_Icc (hs.1.trans hs.2)) hγ).add_const 1
   have h := TauCeti.le_mul_exp_integral_of_deriv_le_mul (q := fun _ ↦ A) hs.1
     (hc.mono (Icc_subset_Icc_right hs.2)) continuousOn_const intervalIntegrable_const

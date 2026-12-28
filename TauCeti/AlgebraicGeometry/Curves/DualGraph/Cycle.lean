@@ -55,6 +55,10 @@ abbrev cycle : DualGraph.{0, 0} Empty where
 
 variable {r}
 
+theorem endpoint_cycle_zero (e : ZMod r) : (cycle r).endpoint e 0 = e := (rfl)
+
+theorem endpoint_cycle_one (e : ZMod r) : (cycle r).endpoint e 1 = e + 1 := (rfl)
+
 /-- Every vertex of a cycle has valence two: it carries one branch of the edge before it and one
 of the edge after it, or both branches of the loop when `r = 1`. -/
 @[simp]

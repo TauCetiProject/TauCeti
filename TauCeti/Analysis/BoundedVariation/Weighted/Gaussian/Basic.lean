@@ -20,7 +20,8 @@ Gaussian measure `ProbabilityTheory.stdGaussian E`
 `TauCeti.gaussianPerimeter` is the weighted perimeter of this measure. The density comes from
 `TauCeti.Probability.stdGaussian_eq_withDensity_norm`.
 
-Consequences: the Gaussian density `e^{−W}` is Lebesgue integrable
+Consequences: a set integral against `stdGaussian E` is one against `e^{−W} · volume`
+(`TauCeti.setIntegral_stdGaussian_eq`); the Gaussian density `e^{−W}` is Lebesgue integrable
 (`TauCeti.integrable_exp_neg_gaussianWeight`), and so is `⟪x, w⟫ e^{−W(x)}`
 (`TauCeti.integrable_inner_mul_exp_neg_gaussianWeight`); the Gaussian measure of a translate `v + A`
 is `∫_A e^{−⟨y, v⟩ − ‖v‖² / 2} e^{−W(y)} dy` (`TauCeti.measureReal_stdGaussian_vadd`).
@@ -55,6 +56,16 @@ theorem withDensity_exp_neg_gaussianWeight :
   rw [Real.rpow_def_of_pos (by positivity), ← Real.exp_add, gaussianWeight_def]
   congr 2
   ring
+
+/-- A set integral against the standard Gaussian measure, as an integral against the density
+`e^{−W}` and Lebesgue measure. The set need not be measurable. -/
+theorem setIntegral_stdGaussian_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (s : Set E) (f : E → F) :
+    ∫ x in s, f x ∂ProbabilityTheory.stdGaussian E =
+      ∫ x in s, Real.exp (-gaussianWeight E x) • f x := by
+  rw [← withDensity_exp_neg_gaussianWeight, restrict_withDensity' s,
+    MeasureTheory.integral_withDensity_ofReal
+      continuous_exp_neg_gaussianWeight.aemeasurable (ae_of_all _ fun _ => (Real.exp_pos _).le)]
 
 /-- On the line, the Gaussian density `e^{−W}` is the standard normal density `φ`. -/
 theorem Real.exp_neg_gaussianWeight (x : ℝ) :
@@ -144,9 +155,7 @@ theorem integral_gaussianDivergence_mul_eq (X : E → E) (u : E → ℝ) :
     ∫ x, gaussianDivergence X x * u x ∂ProbabilityTheory.stdGaussian E =
       ∫ x, (LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) -
         fderiv ℝ (gaussianWeight E) x (X x)) * Real.exp (-gaussianWeight E x) * u x := by
-  rw [← withDensity_exp_neg_gaussianWeight,
-    MeasureTheory.integral_withDensity_ofReal continuous_exp_neg_gaussianWeight.aemeasurable
-      (ae_of_all _ fun _ => (Real.exp_pos _).le)]
+  rw [← setIntegral_univ, setIntegral_stdGaussian_eq, setIntegral_univ]
   simp only [gaussianDivergence, fderiv_gaussianWeight, innerSL_apply_apply, smul_eq_mul]
   exact integral_congr_ae (ae_of_all _ fun _ => by ring)
 

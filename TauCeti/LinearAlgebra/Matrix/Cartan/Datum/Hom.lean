@@ -43,6 +43,8 @@ coweights.
 * `TauCeti.CartanDatum.Hom.weightMap_reflection`: `f^*` intertwines the reflections of weights.
 * `TauCeti.CartanDatum.Hom.weightMap_comp`: `(g ∘ f)^* = f^* ∘ g^*`.
 * `TauCeti.CartanDatum.Hom.weightMap_bijective`: `f^*` is bijective when `f` is.
+* `TauCeti.CartanDatum.Hom.weightMap_injective_of_smul_mem_range`: `f^*` is injective when a nonzero
+  integer kills the cokernel of `f`.
 
 ## References
 
@@ -185,6 +187,17 @@ lemma weightMap_bijective (hf : Function.Bijective f.toLinearMap) :
     Function.Bijective f.weightMap :=
   (D'.pairing.toPerfPair.trans
     ((LinearEquiv.ofBijective f.toLinearMap hf).dualMap.trans D.pairing.toPerfPair.symm)).bijective
+
+/-- The transpose of a morphism is injective if a nonzero integer kills the cokernel of the map of
+coweights. -/
+lemma weightMap_injective_of_smul_mem_range {m : ℤ} (hm : m ≠ 0)
+    (h : ∀ y, m • y ∈ LinearMap.range f.toLinearMap) : Function.Injective f.weightMap := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  refine (LinearMap.IsPerfPair.bijective_left D'.pairing).injective (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨w, hw⟩ := h y
+  have h0 := f.pairing_weightMap x w
+  rw [hx, hw] at h0
+  simpa [hm] using h0
 
 /-- The **inverse of a morphism of Cartan data** whose map of coweight lattices is bijective. -/
 noncomputable def inverse (hf : Function.Bijective f.toLinearMap) : Hom D' D where

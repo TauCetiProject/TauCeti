@@ -10,9 +10,11 @@ public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Geodesic.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.GeneralizedGeodesic.Stability
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Convex.Continuous
+import TauCeti.Analysis.Convex.Function.LowerBound
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 
@@ -84,6 +86,8 @@ Jordan–Kinderlehrer–Otto step is unique.
   potential bounded below is narrowly lower semicontinuous on probability measures.
 * `StrongConvexOn.potentialEnergy_map_le`: the convexity inequality of the potential energy of an
   `m`-strongly convex potential along the interpolation of a plan.
+* `StrongConvexOn.integrable_and_integral_map_smul_add_smul_le`: integrability
+  and the real integral bound along any coupling of finite measures with finite second moments.
 * `StrongConvexOn.geodesicallyConvex_potentialEnergy`: the potential energy of an `m`-strongly
   convex potential with at most quadratic negative part is `m`-geodesically convex on the
   `2`-Wasserstein space of a separable Banach space.
@@ -344,26 +348,15 @@ theorem integrable_comp_of_norm_gradient_le {α : Type*} [MeasurableSpace α] {�
     [IsFiniteMeasure ρ] {T : α → E} (hV : Differentiable ℝ V)
     (hV' : ∀ x, ‖gradient V x‖ ≤ C * (1 + ‖x‖)) (hT : MemLp T 2 ρ) :
     Integrable (fun a ↦ V (T a)) ρ := by
-  -- By the mean value inequality, `V` grows at most quadratically.
-  have hgrowth (x : E) : |V x - V 0| ≤ C * (1 + ‖x‖) * ‖x‖ := by
-    have hb : ∀ y ∈ Metric.closedBall (0 : E) ‖x‖, ‖fderiv ℝ V y‖ ≤ C * (1 + ‖x‖) := by
-      intro y hy
-      rw [← norm_gradient_eq_norm_fderiv]
-      exact (hV' y).trans (mul_le_mul_of_nonneg_left (by simpa using hy)
-        (by simpa using (norm_nonneg _).trans (hV' 0)))
-    have := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-      (fun y _ ↦ hV y) hb (Metric.mem_closedBall_self (norm_nonneg x) : (0 : E) ∈ _)
-      (by simp : x ∈ Metric.closedBall (0 : E) ‖x‖)
-    simpa [← Real.norm_eq_abs] using this
   have hT₂ : Integrable (fun a ↦ ‖T a‖ ^ 2) ρ :=
     (memLp_two_iff_integrable_sq_norm hT.aestronglyMeasurable).1 hT
   have hT₁ : Integrable (fun a ↦ ‖T a‖) ρ := (hT.integrable one_le_two).norm
-  refine ((integrable_const |V 0|).add ((hT₁.add hT₂).const_mul C)).mono'
+  refine ((((integrable_const 1).add (hT₁.const_mul 2)).add hT₂).const_mul (‖V 0‖ + C)).mono'
     (hV.continuous.comp_aestronglyMeasurable hT.aestronglyMeasurable) (.of_forall fun a ↦ ?_)
-  have := hgrowth (T a)
-  simp only [Real.norm_eq_abs, Pi.add_apply]
-  rw [abs_le] at this ⊢
-  constructor <;> nlinarith [neg_abs_le (V 0), le_abs_self (V 0)]
+  refine (hV.norm_le_mul_one_add_norm_pow_succ (C := C) (m := 1) (fun x ↦ ?_) (T a)).trans_eq ?_
+  · simpa [← norm_gradient_eq_norm_fderiv] using hV' x
+  · simp only [Pi.add_apply]
+    ring
 
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The potential energy of a differentiable potential whose gradient grows at most linearly,
@@ -596,5 +589,44 @@ theorem _root_.StrongConvexOn.convexAlongGeneralizedGeodesics_potentialEnergy
     (integrable_norm_sub_sq_of_hasFiniteMoment h₀ h₁) ht
 
 end Convexity
+
+/-- Along any coupling of finite measures with finite second moments, a strongly convex potential
+integrable at both endpoints stays integrable and satisfies the displacement bound for its
+integral. The modulus may have either sign. -/
+theorem _root_.StrongConvexOn.integrable_and_integral_map_smul_add_smul_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {V : E → ℝ} {κ : ℝ} {μ ν : Measure E}
+    [IsFiniteMeasure μ]
+    (hV : StrongConvexOn univ κ V) (hμ : HasFiniteMoment 2 μ) (hν : HasFiniteMoment 2 ν)
+    (hi : Integrable V μ) (hj : Integrable V ν) {π : Measure (E × E)} (hπ : IsCoupling π μ ν)
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    let ρ := π.map fun z ↦ (1 - t) • z.1 + t • z.2
+    Integrable V ρ ∧ (∫ x, V x ∂ρ) ≤
+      (1 - t) * (∫ x, V x ∂μ) + t * (∫ x, V x ∂ν) -
+        κ / 2 * t * (1 - t) * ∫ z, ‖z.1 - z.2‖ ^ 2 ∂π := by
+  intro ρ
+  have hm := (continuousOn_univ.1 (hV.continuousOn isOpen_univ)).measurable
+  have := hπ.isFiniteMeasure
+  have h₀ : HasFiniteMoment 2 π.fst := hπ.fst_eq ▸ hμ
+  have h₁ : HasFiniteMoment 2 π.snd := hπ.snd_eq ▸ hν
+  have hd := integrable_norm_sub_sq_of_hasFiniteMoment h₀ h₁
+  have hu := hV.potentialEnergy_map_le hm
+    (by rw [hπ.fst_eq, potentialEnergy_of_integrable hi]; simp)
+    (by rw [hπ.snd_eq, potentialEnergy_of_integrable hj]; simp) hd ht
+  rw [hπ.fst_eq, hπ.snd_eq, potentialEnergy_of_integrable hi,
+    potentialEnergy_of_integrable hj] at hu
+  simp only [← EReal.coe_mul, ← EReal.coe_add, ← EReal.coe_sub] at hu
+  have hmap : AEMeasurable (fun z ↦ (1 - t) • z.1 + t • z.2) π := by fun_prop
+  have hρ : HasFiniteMoment 2 ρ := by
+    refine hasFiniteMoment_iff_memLp_id.2 ((memLp_map_measure_iff
+      aestronglyMeasurable_id hmap).2 ?_)
+    exact ((memLp_of_hasFiniteMoment_map measurable_fst.aemeasurable h₀).const_smul (1 - t)).add
+      ((memLp_of_hasFiniteMoment_map measurable_snd.aemeasurable h₁).const_smul t)
+  obtain ⟨a, ha⟩ := hV.exists_add_mul_sq_norm_le (c := κ / 2 - 1) (by linarith)
+  have hl := potentialEnergy_ne_bot_of_hasFiniteMoment hρ (V := V) (A := -a)
+    (B := -(κ / 2 - 1)) (fun x ↦ by linarith [ha x])
+  have hiρ := (integrable_iff_potentialEnergy_ne_top_and_ne_bot
+    (μ := ρ) hm.aestronglyMeasurable).2 ⟨(hu.trans_lt (EReal.coe_lt_top _)).ne, hl⟩
+  exact ⟨hiρ, EReal.coe_le_coe_iff.mp ((potentialEnergy_of_integrable hiρ).symm.le.trans hu)⟩
 
 end TauCeti

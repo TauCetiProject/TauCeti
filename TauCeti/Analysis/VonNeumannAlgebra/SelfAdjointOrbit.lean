@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Closed self-adjoint orbits
@@ -14,6 +15,10 @@ On a real or complex Hilbert space, evaluating the self-adjoint elements of a st
 subalgebra at a vector gives a real subspace. Its closure can be tested against closed
 real subspaces and real orthogonal complements without assuming cyclicity or any
 closure condition on the algebra.
+
+On a complex Hilbert space, `StarMemClass.apply_eq_apply_star_of_eq_on_selfAdjoint_orbit`
+extends agreement of a conjugate-linear and a linear map on the self-adjoint orbit
+to the full orbit, with an adjoint on the linear side.
 -/
 
 namespace StarSubalgebra
@@ -89,3 +94,24 @@ public theorem mem_orthogonal_selfAdjointOrbitClosure_iff {x : H} :
   exact ⟨fun h a ha sa => h _ a ha sa rfl, fun h _ a ha sa he => he ▸ h a ha sa⟩
 
 end StarSubalgebra
+
+namespace StarMemClass
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {S : Type*} [SetLike S (H →L[ℂ] H)] [AddMemClass S (H →L[ℂ] H)]
+  [StarMemClass S (H →L[ℂ] H)] [SMulMemClass S ℂ (H →L[ℂ] H)] {M : S}
+
+/-- If a conjugate-linear map `D` and a linear map `A` agree on the self-adjoint orbit
+of `Ω` under `M`, then `D (a Ω) = A (a* Ω)` on the full orbit. -/
+public theorem apply_eq_apply_star_of_eq_on_selfAdjoint_orbit
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {Ω : H} {D : H →L⋆[ℂ] E} {A : H →L[ℂ] E}
+    (h : ∀ b ∈ M, IsSelfAdjoint b → D (b Ω) = A (b Ω))
+    {a : H →L[ℂ] H} (ha : a ∈ M) : D (a Ω) = A (star a Ω) := by
+  rw [← realPart_add_I_smul_imaginaryPart a]
+  simp only [star_add, star_smul, (realPart a).property.star_eq,
+    (imaginaryPart a).property.star_eq, add_apply, smul_apply, map_add, map_smulₛₗ,
+    starRingEnd_apply, RingHom.id_apply, h _ (realPart_mem ha) (realPart a).property,
+    h _ (imaginaryPart_mem ha) (imaginaryPart a).property]
+
+end StarMemClass

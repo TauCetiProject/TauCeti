@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -87,7 +88,8 @@ through `Subrepresentation.ofSubmodule'`, so that its `A[G]`-submodule is that s
 containing `v` (`Representation.cyclicSubrepresentation_le_iff`), and its vectors are the
 `A`-linear combinations of the translates `ρ g v`
 (`Representation.toSubmodule_cyclicSubrepresentation`), whose span is invariant under `ρ`
-(`Representation.apply_mem_span_range_apply`).
+(`Representation.apply_mem_span_range_apply`). Equivalently, they are the images of `v` under
+the monoid algebra (`Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`).
 
 Restriction along any monoid homomorphism keeps the underlying submodule of a subrepresentation
 (`Subrepresentation.res`), and the restricted subrepresentation carries the restricted
@@ -98,10 +100,14 @@ isomorphism. Restriction of an algebra action along a monoid homomorphism whose 
 algebra keeps the invariant submodules too
 (`AlgHom.mem_invtSubmodule_toMonoidHom_comp_iff_of_span_eq_top`).
 
+For a subgroup `H` of `G`, the translate `ρ g W` of an `H`-stable submodule `W` depends only on the
+coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
+
 ## Main results
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
 * `MulEquiv.isIrreducible_comp_equiv_iff`
@@ -115,6 +121,7 @@ algebra keeps the invariant submodules too
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`
 * `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
@@ -676,6 +683,22 @@ theorem toRepresentation_res (f : H →* K) (σ : Subrepresentation ρ) :
 
 end Res
 
+section Translate
+
+variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V} {H : Subgroup G}
+
+/-- The translate `ρ g W` of an `H`-stable submodule `W` depends only on the coset `g H`. -/
+theorem map_eq_map_of_mk_eq (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
+    (h : (g : G ⧸ H) = g') : W.toSubmodule.map (ρ g) = W.toSubmodule.map (ρ g') := by
+  suffices key : ∀ {a b : G}, (a : G ⧸ H) = b →
+      W.toSubmodule.map (ρ a) ≤ W.toSubmodule.map (ρ b) from le_antisymm (key h) (key h.symm)
+  rintro a b hab _ ⟨w, hw, rfl⟩
+  refine ⟨ρ (b⁻¹ * a) w, W.apply_mem_toSubmodule ⟨b⁻¹ * a, QuotientGroup.eq.mp hab.symm⟩ hw, ?_⟩
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end Translate
+
 end Subrepresentation
 
 namespace Representation
@@ -822,6 +845,13 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
 theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
+
+/-- A vector lies in `A[G] · v` exactly when it is the image of `v` under the action of an element
+of the monoid algebra. -/
+theorem mem_cyclicSubrepresentation_iff_exists_asAlgebraHom {v w : W} :
+    w ∈ cyclicSubrepresentation ρ v ↔ ∃ a : A[G], ρ.asAlgebraHom a v = w := by
+  rw [← Subrepresentation.mem_asSubmodule_iff, asSubmodule_cyclicSubrepresentation]
+  exact Submodule.mem_span_singleton (M := ρ.asModule)
 
 /-- Any submodule containing every translate `ρ g v` contains every vector of
 `cyclicSubrepresentation ρ v`. -/

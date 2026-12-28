@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -58,6 +59,9 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
   versions `TauCeti.neg_add_mem_of_mem_vadd_set` and `TauCeti.sub_mem_of_mem_vadd_set`): two
   elements in the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`, and `x / y ∈ H` in a
   commutative group.
+* `Subgroup.Normal.pow_subset_pow_smul_of_subset_smul` (with additive version
+  `AddSubgroup.Normal.nsmul_subset_nsmul_vadd_of_subset_vadd`): if `S` lies in the coset `g • N` of
+  a normal subgroup `N`, then `S ^ t` lies in the coset `g ^ t • N`.
 -/
 
 public section
@@ -186,6 +190,21 @@ theorem mem_smul_set_iff_exists_smul_mem {α : Type*} [MulAction G α] {t : Set 
     exact ⟨g⁻¹, H.inv_mem hg, by rwa [inv_smul_smul]⟩
   · rintro ⟨g, hg, hx⟩
     exact ⟨g⁻¹, H.inv_mem hg, g • x, hx, inv_smul_smul g x⟩
+
+/-- If a set `S` lies in the left coset `g • N` of a normal subgroup `N`, then every product of `t`
+elements of `S` lies in the coset `g ^ t • N`. -/
+@[to_additive /-- If a set `S` lies in the left coset `g +ᵥ N` of a normal additive subgroup `N`,
+then every sum of `t` elements of `S` lies in the coset `t • g +ᵥ N`. -/]
+theorem Normal.pow_subset_pow_smul_of_subset_smul {N : Subgroup G} (hN : N.Normal) {S : Set G}
+    {g : G} (h : S ⊆ g • (N : Set G)) (t : ℕ) : S ^ t ⊆ g ^ t • (N : Set G) := by
+  -- The coset `a • N` is the fibre over `a` of the quotient map `G → G ⧸ N`, a homomorphism.
+  have hfib (a : G) : a • (N : Set G) = QuotientGroup.mk' N ⁻¹' {(a : G ⧸ N)} := by
+    ext x
+    rw [← QuotientGroup.eq_class_eq_leftCoset, Set.mem_ofPred_eq, Set.mem_preimage,
+      Set.mem_singleton_iff, QuotientGroup.mk'_apply]
+  rw [hfib] at h
+  rw [hfib, QuotientGroup.mk_pow, ← Set.singleton_pow]
+  exact (Set.pow_subset_pow_left h).trans (Set.preimage_pow_subset _ _ t)
 
 /-- Subgroups `X, Y ≤ L` whose versions in `L` are conjugate by `y ∈ L` are conjugate by `y` in
 `G`. -/

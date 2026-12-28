@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv

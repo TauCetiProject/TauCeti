@@ -15,6 +15,21 @@ For a natural-valued function `ρ`, multiplication of the entry at `(a,b)` by
 `(-1)^(ρ a + ρ b)` defines an involutive ring automorphism. When `ρ` is monotone,
 this sign is `(-1)^(ρ b - ρ a)` on comparable pairs. This automorphism transports
 both convolution inverse identities, for example in signed incidence inversion.
+
+A graded poset is *Eulerian* when `μ(s, t) = (-1)^(ρ t - ρ s)` for all `s ≤ t`, where `ρ` is its
+grade, that is, when the Möbius function is the sign twist of the zeta function. Since the Möbius
+function is the inverse of the zeta function, this says that `∑_{u ∈ [s, t]} (-1)^(ρ u) = 0` for
+all `s < t` (`TauCeti.forall_mu_eq_neg_one_pow_iff`, for any monotone `ρ`). Over `ℤ` this means
+that every interval with more than one element has as many elements of even grade as of odd grade.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.16, for Eulerian
+  posets.
+* `TauCeti.forall_mu_eq_neg_one_pow_iff` is ported from the formalization
+  `AxiomMath/EnumerativeCombinatorics` (Apache-2.0, author Colin Defant), file
+  `EnumerativeCombinatorics/Poset/Eulerian/PolygonFaces.lean`, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -81,5 +96,40 @@ theorem incidenceSignTwist_apply_of_le (ρ : α → ℕ) (f : IncidenceAlgebra R
     {a b : α} (hab : ρ a ≤ ρ b) :
     incidenceSignTwist ρ f a b = (-1) ^ (ρ b - ρ a) * f a b := by
   rw [incidenceSignTwist_apply, TauCeti.neg_one_pow_add_eq_sub hab]
+
+/-- **Eulerian posets by alternating sums.** Let `ρ` be a monotone natural-valued function on a
+locally finite poset, for example the grade of a graded poset. The Möbius function is
+`μ(s, t) = (-1)^(ρ t - ρ s)` for all `s ≤ t` if and only if `∑_{u ∈ [s, t]} (-1)^(ρ u) = 0` for all
+`s < t`. -/
+theorem forall_mu_eq_neg_one_pow_iff {α : Type*} [PartialOrder α] [LocallyFiniteOrder α]
+    [DecidableEq α] {ρ : α → ℕ} (hρ : Monotone ρ) :
+    (∀ s t : α, s ≤ t → mu R s t = (-1) ^ (ρ t - ρ s)) ↔
+      ∀ s t : α, s < t → ∑ u ∈ Finset.Icc s t, (-1 : R) ^ ρ u = 0 := by
+  classical
+  have hmul (s t : α) :
+      (incidenceSignTwist ρ (zeta R) * zeta R : IncidenceAlgebra R α) s t =
+        (-1) ^ ρ s * ∑ u ∈ Finset.Icc s t, (-1 : R) ^ ρ u := by
+    rw [IncidenceAlgebra.mul_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun u hu => ?_
+    rw [incidenceSignTwist_apply, zeta_of_le (Finset.mem_Icc.1 hu).1,
+      zeta_of_le (Finset.mem_Icc.1 hu).2, mul_one, mul_one, pow_add]
+  constructor
+  · intro h s t hst
+    have hmu : incidenceSignTwist ρ (zeta R) = (mu R : IncidenceAlgebra R α) := by
+      ext a b hab
+      rw [incidenceSignTwist_apply_of_le _ _ (hρ hab), zeta_of_le hab, mul_one, h a b hab]
+    have h0 := hmul s t
+    rw [hmu, mu_mul_zeta, IncidenceAlgebra.one_apply, ite_eq_right hst.ne] at h0
+    simpa using (congrArg ((-1 : R) ^ ρ s * ·) h0).symm
+  · intro h s t hst
+    have hmu : incidenceSignTwist ρ (zeta R) = (mu R : IncidenceAlgebra R α) := by
+      refine left_inv_eq_right_inv ?_ zeta_mul_mu
+      ext a b hab
+      rw [hmul, IncidenceAlgebra.one_apply]
+      split_ifs with heq
+      · subst heq
+        rw [Finset.Icc_self, Finset.sum_singleton, neg_one_pow_mul_neg_one_pow]
+      · rw [h a b (lt_of_le_of_ne hab heq), mul_zero]
+    rw [← hmu, incidenceSignTwist_apply_of_le _ _ (hρ hst), zeta_of_le hst, mul_one]
 
 end TauCeti

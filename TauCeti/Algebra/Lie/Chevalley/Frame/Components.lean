@@ -9,7 +9,13 @@ public import TauCeti.Algebra.Lie.Chevalley.Frame.Basic
 public import TauCeti.Algebra.Lie.Chevalley.Existence
 public import TauCeti.Algebra.Lie.Pi.Basic
 
+import Mathlib.Algebra.Lie.CartanCriterion
+import TauCeti.Algebra.Lie.BaseChange.Cancel
+import TauCeti.Algebra.Lie.BaseChange.Ideal
+import TauCeti.Algebra.Lie.Pi.Radical
+import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Killing
 
 /-!
 # The normalized rational components of a full Chevalley frame
@@ -23,6 +29,13 @@ The component tables are those of `RootPairing.Base.chevalleyConstants`, and the
 rational comparisons use `IsChevalleySystem.fullFrameEquiv`. The numbered root vectors are the
 family `TauCeti.DynkinType.chevalleySystem`, which is built from Geck's generators by Tau Ceti's
 choice of signs at the nonsimple roots.
+
+It follows that the derived ideal of the Chevalley Lie algebra of a finite root datum with finitely
+generated cocharacter lattice is Killing over every integral domain that contains `ℚ`, for example
+over every field of characteristic zero, and for every table of Chevalley constants
+(`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries_one`). Over `ℚ` this holds since the Lie
+algebras of two tables are isomorphic (`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`), and it
+passes to `A` by extension of scalars.
 
 ## References
 
@@ -386,3 +399,40 @@ theorem geckFrameEquiv_symm_apply [Fintype P.Component] (z : center ℚ A₀)
 end
 
 end RootPairing.Base
+
+/-! ### The derived ideal is Killing -/
+
+namespace RootPairing.ChevalleyLieAlgebra
+
+variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+  (c : P.ChevalleyConstants)
+
+/-- The case of the rational numbers of `isKilling_derivedSeries_one`. -/
+private theorem isKilling_derivedSeries_one_rat [Module.Finite ℤ Y] :
+    IsKilling ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
+  have := c.isReduced
+  obtain ⟨b⟩ := P.nonempty_base_int
+  -- Instance search finds each hypothesis of this instance, but not the instance itself.
+  have : IsKilling ℚ (∀ C : P.Component,
+      (b.componentDynkinType C).lieAlgebra (b.valid_componentDynkinType C)) :=
+    HasTrivialRadical.instIsKilling ℚ _
+  have := b.geckDerivedEquiv.isKilling
+  -- The Lie algebras of two tables of constants are isomorphic.
+  obtain ⟨-, e, -⟩ := exists_lieEquiv b.chevalleyConstants c
+  exact ((e.baseChange ℚ).derivedSeriesCongr 1).isKilling
+
+/-- **The derived ideal of the Chevalley Lie algebra has nondegenerate Killing form** over every
+integral domain `A` that is a `ℚ`-algebra, for example over every field of characteristic zero, for
+every table of Chevalley constants of a finite root datum with finitely generated cocharacter
+lattice `Y`. -/
+instance isKilling_derivedSeries_one (A : Type*) [CommRing A] [IsDomain A] [Algebra ℚ A]
+    [Module.Finite ℤ Y] :
+    IsKilling A (derivedSeries A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
+  have : IsKilling A (derivedSeries A
+      (A ⊗[ℚ] (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c)) 1) := by
+    rw [derivedSeries_baseChange, LieIdeal.isKilling_baseChange_iff]
+    exact isKilling_derivedSeries_one_rat c
+  exact ((TauCeti.LieAlgebra.ExtendScalars.cancelBaseChange ℤ ℚ A
+    (RootPairing.ChevalleyLieAlgebra c)).derivedSeriesCongr 1).isKilling
+
+end RootPairing.ChevalleyLieAlgebra

@@ -116,7 +116,7 @@ theorem eulerDegree_mul_of_smooth (k : Type u) [Field k] {X : Scheme.{u}}
   exact eulerDegree_mul k (fun x ↦ by
     exact_mod_cast (coheight_le_topologicalKrullDim x).trans hdim.le) a b
 
-open scoped FieldValuedPullback in
+open scoped PullbackFirstProjection FieldValuedPullback in
 /-- On every field-valued fibre of a smooth proper geometrically connected family of curves,
 the Euler-characteristic degree is additive. The point may have values in an arbitrary field,
 including an imperfect field. -/

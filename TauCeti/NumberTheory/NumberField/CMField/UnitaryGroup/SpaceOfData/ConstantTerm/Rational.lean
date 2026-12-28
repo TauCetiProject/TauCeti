@@ -175,21 +175,17 @@ theorem constantTerm_pairWeilRep_rationalEmbedding_mul {γ : unitaryGroupOf S.gr
         (fun r ↦ (δ⁻¹.val.val.map (algebraMap E 𝔸[E]) * w *
           γ.val.val.map (algebraMap E 𝔸[E])) r.1 r.2)
         (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
-  have hS := S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)
   -- `k = δ ⊗ (γ⁻¹)ᵀ` is the rational isometry `x ↦ δ x γ⁻¹` of `Hom(S, T)`.
-  let k : unitaryGroupOf (S.hom T).gram :=
-    ⟨GeneralLinearGroup.kroneckerHom (δ.val, GeneralLinearGroup.inverseTranspose γ.val), by
-      have h := (unitaryGroupOf.dualPairHom hS (γ, δ)).property
-      rwa [unitaryGroupOf.coe_dualPairHom, ← gram_hom] at h⟩
+  set k := S.homIsometry T (γ, δ)
   have hk : k.val.val = δ.val.val ⊗ₖ (γ⁻¹.val.val)ᵀ := by
-    simp only [k, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose,
-      InvMemClass.coe_inv]
+    simp only [k, coe_homIsometry, GeneralLinearGroup.coe_kroneckerHom,
+      GeneralLinearGroup.coe_inverseTranspose, InvMemClass.coe_inv]
   have hk' : k⁻¹.val.val = δ⁻¹.val.val ⊗ₖ (γ.val.val)ᵀ := by
-    simp only [k, InvMemClass.coe_inv, ← map_inv, Prod.inv_mk, GeneralLinearGroup.coe_kroneckerHom,
-      GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+    simp only [k, InvMemClass.coe_inv, coe_homIsometry, ← map_inv, Prod.inv_mk,
+      GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv]
   have hγ' : RaisesDegree e 0 γ⁻¹.val.val := by simpa using hγ.inv
   rw [pairWeilRep_mul_of_mem_rationalPoints W a b h₄ h₇ (S.rationalEmbedding_mem_rationalPoints γ)
-      (T.rationalEmbedding_mem_rationalPoints δ), ← rationalEmbedding_hom S T (k := k) rfl,
+      (T.rationalEmbedding_mem_rationalPoints δ), ← S.rationalEmbedding_homIsometry T (γ, δ),
     (S.hom T).constantTerm_dataWeilRep_rationalEmbedding W h₄ h₇ hdeg hθ ν (γ := k)]
   · have hw : k⁻¹.val.val.map (algebraMap E 𝔸[E]) *ᵥ (fun r : n' × n ↦ w r.1 r.2) = fun r ↦
         (δ⁻¹.val.val.map (algebraMap E 𝔸[E]) * w * γ.val.val.map (algebraMap E 𝔸[E])) r.1 r.2 := by

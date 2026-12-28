@@ -24,10 +24,10 @@ The element `uxu⋆` of `B` is `Unitization.conjStar u x`, from
 `TauCeti.Algebra.Algebra.Unitization`.
 
 Adjoint invariance: `τ(f(x⋆x)) = τ(f(xx⋆))` for every `x ∈ B` and every real function `f`
-nonnegative on the quasispectrum of `x⋆x` (Dixmier 1963, Lemme 3, p. 226). For continuous `f`
-with `f(0) = 0`, write `f = h²` with `h = √f`; then `f(x⋆x) = y⋆y` and `f(xx⋆) = yy⋆` for some
-`y ∈ B` (`TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`), and the trace identity applies.
-Otherwise both sides are the trace of `0`. Taking `f(t) = t^{p/2}` in
+nonnegative on the quasispectrum of `x⋆x` (Dixmier 1963, Lemme 3, p. 226). Write `f = h²` with
+`h = √f`; then `f(x⋆x) = y⋆y` and `f(xx⋆) = yy⋆` for some `y ∈ B`
+(`TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`), and the trace identity applies. Taking
+`f(t) = t^{p/2}` in
 `TauCeti.map_cfcₙ_star_mul_self_of_map_star_mul_self` gives adjoint invariance of
 absolute moments
 (`TauCeti.map_abs_star_nnrpow_of_map_star_mul_self`), hence of the trace gauge
@@ -100,15 +100,7 @@ theorem map_cfcₙ_star_mul_self_of_map_star_mul_self (hτ : ∀ x : B, τ (star
     τ (cfcₙ f (star x * x)) = τ (cfcₙ f (x * star x)) := by
   have hσ : quasispectrum ℝ (star x * x) = quasispectrum ℝ (x * star x) :=
     quasispectrum.mul_comm _ _
-  by_cases hc : ContinuousOn f (quasispectrum ℝ (star x * x))
-  swap
-  · rw [cfcₙ_apply_of_not_continuousOn _ hc,
-      cfcₙ_apply_of_not_continuousOn _ (hσ ▸ hc : ¬ ContinuousOn f _)]
-  by_cases hf0 : f 0 = 0
-  swap
-  · rw [cfcₙ_apply_of_not_map_zero _ hf0, cfcₙ_apply_of_not_map_zero _ hf0]
   obtain ⟨y, hy₁, hy₂⟩ := exists_star_mul_self_eq_and_mul_star_self_eq x (fun t ↦ √(f t))
-    (Real.continuous_sqrt.comp_continuousOn hc) (by simp [hf0])
   have h₁ : cfcₙ (fun t ↦ √(f t) * √(f t)) (star x * x) = cfcₙ f (star x * x) :=
     cfcₙ_congr fun t ht ↦ Real.mul_self_sqrt (hf t ht)
   have h₂ : cfcₙ (fun t ↦ √(f t) * √(f t)) (x * star x) = cfcₙ f (x * star x) :=

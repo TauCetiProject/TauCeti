@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -25,8 +26,15 @@ derivative is constant.
 
 ## Main results
 
+* `Diffeomorph.addRightProd` translates the first factor of a product of a normed space and
+  a manifold. Its derivative is the identity (`Diffeomorph.mfderiv_addRightProd`).
+
 * `TauCeti.mfderiv_comp_add_right`, `HasMFDerivAt.comp_add_right`: the derivative of a translate
   of `u` is the translate of the derivative of `u`.
+* `HasMFDerivWithinAt.comp_const_add_subtypeL`: the derivative of `v ↦ u (c + v)`, for `v` in a
+  subspace, is the restriction to the subspace of the derivative of `u`.
+* `MDifferentiableOn.comp_add_right`: a translate of a map differentiable on a set is
+  differentiable on the translated set.
 * `HasMFDerivAt.comp_const_sub`: the derivative of the reflection `w ↦ u (c - w)` at `z` is minus
   the derivative of `u` at `c - z`.
 * `ContinuousLinearEquiv.comp_right_mfderiv`: the derivative of `u ∘ L` for a continuous linear
@@ -55,6 +63,41 @@ public section
 
 open Filter Function Topology
 open scoped Manifold
+
+namespace Diffeomorph
+
+open scoped ContDiff
+
+variable {𝕜 E F H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H]
+  (I : ModelWithCorners 𝕜 F H) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
+  (n : ℕ∞ω)
+
+/-- Translation by `c` on the normed space factor of `E × M`. -/
+noncomputable def addRightProd (c : E) : (E × M) ≃ₘ^n⟮𝓘(𝕜, E).prod I, 𝓘(𝕜, E).prod I⟯ (E × M) :=
+  (Diffeomorph.constVAdd 𝓘(𝕜, E) n (AddOpposite.op c)).prodCongr (Diffeomorph.refl I M n)
+
+variable (c : E)
+
+@[simp] theorem addRightProd_apply (p : E × M) :
+    addRightProd I M n c p = (p.1 + c, p.2) := by
+  simp [Prod.map_def, addRightProd]
+
+@[simp] theorem addRightProd_symm_apply (p : E × M) :
+    (addRightProd I M n c).symm p = (p.1 - c, p.2) := by
+  simp [Prod.map_def, addRightProd, sub_eq_add_neg]
+
+/-- Translating the first factor does not change tangent vectors. -/
+@[simp] theorem mfderiv_addRightProd (p : E × M) :
+    mfderiv (𝓘(𝕜, E).prod I) (𝓘(𝕜, E).prod I) (addRightProd I M n c) p =
+      ContinuousLinearMap.id 𝕜 (E × F) := by
+  have he : ⇑(addRightProd I M n c) = Prod.map (fun u : E ↦ u + c) (id : M → M) :=
+    funext (addRightProd_apply I M n c)
+  rw [he, mfderiv_prodMap mdifferentiableAt_add_right mdifferentiableAt_id, mfderiv_id,
+    mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
+  rfl
+
+end Diffeomorph
 
 namespace ContinuousLinearEquiv
 
@@ -174,6 +217,34 @@ theorem comp_const_sub {u : E → M} {z c : E} {f' : E →L[ℝ] F}
     (f'.comp_neg _)
 
 end HasMFDerivAt
+
+/-- If `u` has the derivative `f'` within `s` at `c + v`, where `v` lies in a subspace `V`, then
+`u` read on the affine subspace through `c` with direction `V`, `v ↦ u (c + v)`, has at `v` the
+restriction of `f'` to `V` as derivative within every set mapped into `s`. -/
+theorem HasMFDerivWithinAt.comp_const_add_subtypeL {𝕜 E F H M : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H} [TopologicalSpace M]
+    [ChartedSpace H M] {V : Submodule 𝕜 E} {u : E → M} {s : Set E} {t : Set V} {c : E} {v : V}
+    {f' : E →L[𝕜] TangentSpace I (u (c + v))}
+    (h : HasMFDerivWithinAt 𝓘(𝕜, E) I u s (c + v) f')
+    (ht : Set.MapsTo (fun v : V ↦ c + (v : E)) t s) :
+    HasMFDerivWithinAt 𝓘(𝕜, V) I (fun v : V ↦ u (c + (v : E))) t v (f'.comp V.subtypeL) :=
+  HasMFDerivWithinAt.comp (f := fun v : V ↦ c + (v : E)) v h
+    (V.subtypeL.hasFDerivAt.const_add c).hasMFDerivAt.hasMFDerivWithinAt ht.subset_preimage
+
+namespace MDifferentiableOn
+
+variable {𝕜 E F H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-- A translate `w ↦ u (w + c)` of a map differentiable on `U` is differentiable on the translate
+`(· + c) ⁻¹' U` of `U`. -/
+theorem comp_add_right {u : E → M} {U : Set E} (hu : MDifferentiableOn 𝓘(𝕜, E) I u U) (c : E) :
+    MDifferentiableOn 𝓘(𝕜, E) I (fun w ↦ u (w + c)) ((· + c) ⁻¹' U) :=
+  hu.comp (differentiable_id.add_const c).mdifferentiable.mdifferentiableOn fun _ hz ↦ hz
+
+end MDifferentiableOn
 
 namespace MDifferentiableAt
 

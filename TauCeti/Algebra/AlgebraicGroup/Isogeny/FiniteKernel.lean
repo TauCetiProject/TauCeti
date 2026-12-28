@@ -22,8 +22,9 @@ of `f`. The finite-image constancy theorem `AlgHom.eq_algebraMap_comp_of_moduleF
 this map constant; its value at the identity is one. Thus uniqueness of lifts through central
 isogenies also holds when differentials cannot detect the isogeny.
 
-The kernel map uses `TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff` and the
-quotient-point lift. No geometric reducedness or geometric connectedness assumption is needed.
+The kernel map uses the quotient-point lift and
+`TauCeti.CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff`.
+No geometric reducedness or geometric connectedness assumption is needed.
 
 ## References
 
@@ -52,25 +53,14 @@ theorem eq_of_comp_eq_of_finite_kernel
     (f : H ⟶ K) [Module.Finite k (K ⧸ (kernelHopfIdeal f).toIdeal)]
     (g₁ g₂ : K ⟶ G) (h : f ≫ g₁ = f ≫ g₂) : g₁ = g₂ := by
   let p : WithConv (K →ₐ[k] G) := toConv g₁.hom.toAlgHom * (toConv g₂.hom.toAlgHom)⁻¹
-  have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) (CommAlgCat.of k G) := by
-    apply (mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of k G) p).mp
-    rw [← BialgHom.mapDomain_apply]
-    have heq : BialgHom.mapDomain (A := G) f.hom (toConv g₁.hom.toAlgHom) =
-        BialgHom.mapDomain (A := G) f.hom (toConv g₂.hom.toAlgHom) := by
-      apply WithConv.ofConv_injective
-      simpa only [BialgHom.mapDomain_apply, ofConv_toConv, CommHopfAlgCat.hom_comp,
-        BialgHom.comp_toAlgHom] using congrArg (fun a : H ⟶ G ↦ a.hom.toAlgHom) h
-    simp only [p, map_mul, map_inv, heq, mul_inv_cancel]
+  have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) (CommAlgCat.of k G) :=
+    (mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff f).mpr (mapDomain_eq_of_comp_eq f h)
   let q := (liftQuotientPoint K (kernelHopfIdeal f) (CommAlgCat.of k G) p
     ((mem_quotientPointsSubgroup_iff _ _ _ _).mp hp)).ofConv
   have hq (x : K) : q (Ideal.Quotient.mkₐ k (kernelHopfIdeal f).toIdeal x) = p.ofConv x :=
     liftQuotientPoint_mk K (kernelHopfIdeal f) (CommAlgCat.of k G) p _ x
-  have hone : AlgHom.mapValue (Bialgebra.counitAlgHom k G) p = 1 := by
-    simp only [p, map_mul, map_inv, AlgHom.mapValue_apply]
-    have hc (g : K ⟶ G) :
-        (Bialgebra.counitAlgHom k G).comp g.hom.toAlgHom = Bialgebra.counitAlgHom k K :=
-      g.hom.counitAlgHom_comp
-    simp only [hc, mul_inv_cancel]
+  have hone : AlgHom.mapValue (Bialgebra.counitAlgHom k G) p = 1 :=
+    BialgHom.mapValue_counitAlgHom_mul_inv g₁.hom g₂.hom
   have hpone : p = 1 := by
     apply WithConv.ofConv_injective
     ext x

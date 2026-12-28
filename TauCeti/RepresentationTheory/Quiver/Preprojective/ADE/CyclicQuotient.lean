@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.GraphGrading
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Ideal.Span
 import TauCeti.RepresentationTheory.Quiver.Preprojective.Cycle
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Positive-degree cyclic quotients of preprojective algebras
@@ -408,9 +409,7 @@ theorem exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_isBadPrime_o
   let I : Ideal k := Ideal.span {(p : k)}
   have hI : I ≠ ⊤ := mt Ideal.span_singleton_eq_top.mp hpu
   have : Nontrivial (k ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
-  have hp0 : (p : k ⧸ I) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span rfl
+  have hp0 : (p : k ⧸ I) = 0 := Ideal.Quotient.natCast_singleton_self p
   obtain ⟨d, hd, z, hz, hz0⟩ :=
     exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_isBadPrime (k ⧸ I) ht e o hp hp0
   refine ⟨d, hd, not_le_iff_exists_mem_notMem.mp fun hk => hz0 ?_⟩

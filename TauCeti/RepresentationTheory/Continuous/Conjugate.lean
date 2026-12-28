@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Conjugation
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
+public import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
 # The conjugate of a continuous representation
 
-Complex conjugation of the matrix entries of a representation gives another representation, the
-**conjugate** (equivalently, for a unitary representation, the contragredient). It is what the span
+Coordinate conjugation of the matrix entries over an `RCLike` field gives another representation,
+the **conjugate**. For a unitary group representation with a finite orthonormal basis, the
+conjugate is equivariantly equivalent to the continuous dual by `IsUnitary.conjugateEquivDual`.
+It is what the span
 of the matrix coefficients needs in order to be closed under the involution of `C(G, 𝕜)`:
 conjugating a matrix coefficient of `π` produces a matrix coefficient of the conjugate of `π`, not
 of `π` itself.
@@ -26,6 +29,9 @@ downstream, which only need one conjugate to exist.
 ## Main definitions
 
 * `OrthonormalBasis.conjugate`: the conjugate representation.
+* `ContRepresentation.IsUnitary.conjugateEquivDual`: for a unitary group representation and a
+  finite orthonormal basis, a basis-dependent linear equivariant equivalence from the conjugate
+  representation to the continuous dual. It does not identify the original action with its dual.
 
 ## Main statements
 
@@ -34,6 +40,10 @@ downstream, which only need one conjugate to exist.
   continuous, and of a unitary one is unitary.
 * `OrthonormalBasis.conjugate_conjugate`: conjugating twice returns the original
   representation.
+* `ContRepresentation.IsUnitary.conjugateEquivDual_apply_apply`: evaluation at `v` and `w` is
+  `⟪e.conjugation v, w⟫_𝕜`, with the test vector `w` in the linear second argument.
+* `ContRepresentation.IsUnitary.inner_conjugation_conjugateEquivDual_symm_apply`: the inverse
+  evaluated by the same pairing recovers the original functional.
 * `OrthonormalBasis.star_matrixCoeff_eq_matrixCoeff_conjugate`: the conjugate of a matrix
   coefficient of `π` is a matrix coefficient of the conjugate of `π`.
 
@@ -95,3 +105,60 @@ theorem star_matrixCoeff_eq_matrixCoeff_conjugate (hπ : Continuous π) (v w : V
   simp [inner_conjugation_conjugation, RCLike.star_def]
 
 end OrthonormalBasis
+
+namespace ContRepresentation
+
+section ConjugateDual
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V]
+  [InnerProductSpace 𝕜 V]
+
+namespace IsUnitary
+
+variable {π : ContRepresentation 𝕜 G V} (hπ : π.IsUnitary)
+  {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι 𝕜 V)
+
+/-- For a unitary group representation and a finite orthonormal basis `e`, coordinate conjugation
+followed by Riesz gives an equivariant equivalence from `e.conjugate π` to `π.dual`.
+Both factors are star-semilinear, so their composite is linear on the underlying space `V`.
+Unitarity supplies equivariance for the conjugate action, rather than the original action.
+Finite-dimensionality and completeness are derived from `e`. -/
+noncomputable def conjugateEquivDual :
+    (e.conjugate π).Equiv π.dual := by
+  letI : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
+  letI : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  exact .mk
+    (e.conjugation.toLinearEquiv.trans
+      (InnerProductSpace.toDual 𝕜 V).toLinearEquiv).toContinuousLinearEquiv fun g => by
+    ext v w
+    simp only [ContinuousLinearMap.comp_apply]
+    -- Evaluate the composed coordinate conjugation and Riesz map at the test vector.
+    -- This exposes the two star-semilinear factors before using the public action formulas.
+    change ⟪e.conjugation ((e.conjugate π) g v), w⟫_𝕜 =
+      π.dual g ((InnerProductSpace.toDual 𝕜 V) (e.conjugation v)) w
+    rw [OrthonormalBasis.conjugate_apply, OrthonormalBasis.conjCLM_apply,
+      e.conjugation_conjugation, dual_apply_apply]
+    exact hπ.inner_map_left g (e.conjugation v) w
+
+/-- The conjugate-to-dual equivalence evaluates to `⟪e.conjugation v, w⟫_𝕜`.
+The test vector `w` is in Mathlib's linear second argument. -/
+@[simp]
+theorem conjugateEquivDual_apply_apply (v w : V) :
+    conjugateEquivDual (π := π) hπ e v w = ⟪e.conjugation v, w⟫_𝕜 := by
+  let _ : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
+  let _ : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  simp [conjugateEquivDual]
+
+/-- The vector obtained by the inverse conjugate-to-dual equivalence represents `ℓ` under
+the pairing `⟪e.conjugation ·, w⟫_𝕜`. -/
+@[simp]
+theorem inner_conjugation_conjugateEquivDual_symm_apply (ℓ : StrongDual 𝕜 V) (w : V) :
+    ⟪e.conjugation ((hπ.conjugateEquivDual e).symm ℓ), w⟫_𝕜 = ℓ w := by
+  rw [← hπ.conjugateEquivDual_apply_apply e ((hπ.conjugateEquivDual e).symm ℓ) w,
+    ContRepresentation.Equiv.apply_symm_apply]
+
+end IsUnitary
+
+end ConjugateDual
+
+end ContRepresentation

@@ -86,6 +86,22 @@ theorem repr_frobenius (x : M.carrier) :
   rw [coe_systemMatrix_inv, ← hc, frobenius_apply]
   exact (LinearMap.toMatrix_mulVec_repr bσ b M.linearization.hom.hom t).symm
 
+/-- A family is fixed by Frobenius exactly when its coordinate matrix `X` satisfies
+`A⁻¹ * σ(X) = X`, where `A` is the system matrix in the chosen basis. -/
+theorem forall_frobenius_eq_self_iff {J : Type*} (v : J → M.carrier) :
+    (∀ j, M.frobenius (v j) = v j) ↔
+      ((M.systemMatrix b)⁻¹).val * (b.toMatrix v).map σ = b.toMatrix v := by
+  have hcol (j : J) : (b.toMatrix v).col j = (b.repr (v j) : ι → R) :=
+    funext fun i ↦ b.toMatrix_apply v i j
+  have hmul (j : J) : (((M.systemMatrix b)⁻¹).val * (b.toMatrix v).map σ).col j =
+      (b.repr (M.frobenius (v j)) : ι → R) := by
+    rw [col_mul_eq_mulVec_col, col_map, hcol, repr_frobenius]
+  constructor
+  · exact fun h ↦ Matrix.ext_col fun j ↦ by rw [hmul, h, hcol]
+  · intro h j
+    apply b.repr.injective
+    exact Finsupp.ext fun i ↦ congrFun (by rw [← hmul, h, hcol]) i
+
 /-- The inverse system matrix is the matrix of the images of the basis under Frobenius. -/
 theorem coe_systemMatrix_inv_eq_toMatrix :
     ((M.systemMatrix b)⁻¹).val = b.toMatrix (M.frobenius ∘ b) := by

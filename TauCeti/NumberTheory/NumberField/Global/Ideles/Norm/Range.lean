@@ -24,8 +24,8 @@ of the Hasse norm principle for field elements.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.mem_range_ideleNormMap_iff`: the purely placewise norm criterion.
-* `TauCeti.GlobalNumberFields.mem_range_normUnits_ideleFiniteCoord_ideleNormMap` and
-  `TauCeti.GlobalNumberFields.mem_range_normUnits_ideleInfiniteCoord_ideleNormMap`:
+* `TauCeti.GlobalNumberFields.ideleFiniteCoord_ideleNormMap_mem_normGroup` and
+  `TauCeti.GlobalNumberFields.ideleInfiniteCoord_ideleNormMap_mem_normGroup`:
   every coordinate of a relative idele norm is a norm from the local étale algebra.
 
 ## References
@@ -52,7 +52,7 @@ variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 private theorem exists_restricted_finite_preimages (x : IdeleGroup (𝓞 K) K)
     (hfin : ∀ v : HeightOneSpectrum (𝓞 K),
       v.ideleFiniteCoord x ∈
-        (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range) :
+        normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L)) :
     ∃ u : (v : HeightOneSpectrum (𝓞 K)) →
         (w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal}) →
           (w.val.adicCompletion L)ˣ,
@@ -85,7 +85,7 @@ private theorem exists_restricted_finite_preimages (x : IdeleGroup (𝓞 K) K)
         have hP0 := Ideal.ne_bot_of_mem_primesOver v.ne_bot ⟨hP.isPrime, hPv⟩
         exact ⟨⟨⟨P, hP.isPrime, hP0⟩, hPv⟩, h.1 _⟩)
       exact ⟨u, hu, fun _ ↦ hv⟩
-    · obtain ⟨u, hu⟩ := (mem_range_normUnits_adicCompletion_iff K L v _).mp (hfin v)
+    · obtain ⟨u, hu⟩ := (mem_normGroup_adicCompletion_iff K L v _).mp (hfin v)
       exact ⟨u, hu, fun hv ↦ (h hv).elim⟩
   choose u hu huunit using hchoose
   refine ⟨u, hu, ?_⟩
@@ -94,20 +94,20 @@ private theorem exists_restricted_finite_preimages (x : IdeleGroup (𝓞 K) K)
   exact huunit _ hw ⟨w, inferInstance⟩
 
 /-- Every finite coordinate of an idele norm is a norm from the local étale algebra. -/
-theorem mem_range_normUnits_ideleFiniteCoord_ideleNormMap (x : IdeleGroup (𝓞 L) L)
+theorem ideleFiniteCoord_ideleNormMap_mem_normGroup (x : IdeleGroup (𝓞 L) L)
     (v : HeightOneSpectrum (𝓞 K)) :
     v.ideleFiniteCoord (GlobalNumberFields.ideleNormMap K L x) ∈
-      (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range := by
-  rw [mem_range_normUnits_adicCompletion_iff]
+      normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L) := by
+  rw [mem_normGroup_adicCompletion_iff]
   exact ⟨fun w ↦ w.val.ideleFiniteCoord x,
     (GlobalNumberFields.ideleFiniteCoord_ideleNormMap v x).symm⟩
 
 /-- Every infinite coordinate of an idele norm is a norm from the local étale algebra. -/
-theorem mem_range_normUnits_ideleInfiniteCoord_ideleNormMap (x : IdeleGroup (𝓞 L) L)
+theorem ideleInfiniteCoord_ideleNormMap_mem_normGroup (x : IdeleGroup (𝓞 L) L)
     (v : InfinitePlace K) :
     v.ideleInfiniteCoord (GlobalNumberFields.ideleNormMap K L x) ∈
-      (Algebra.normUnits v.Completion (S := v.Completion ⊗[K] L)).range := by
-  rw [mem_range_normUnits_completion_iff]
+      normGroup v.Completion (v.Completion ⊗[K] L) := by
+  rw [mem_normGroup_completion_iff]
   exact ⟨fun w ↦ w.val.ideleInfiniteCoord x,
     (GlobalNumberFields.ideleInfiniteCoord_ideleNormMap v x).symm⟩
 
@@ -117,20 +117,20 @@ theorem mem_range_ideleNormMap_iff (x : IdeleGroup (𝓞 K) K) :
     x ∈ (GlobalNumberFields.ideleNormMap K L).toMonoidHom.range ↔
       (∀ v : HeightOneSpectrum (𝓞 K),
         v.ideleFiniteCoord x ∈
-          (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range) ∧
+          normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L)) ∧
       ∀ v : InfinitePlace K,
         v.ideleInfiniteCoord x ∈
-          (Algebra.normUnits v.Completion (S := v.Completion ⊗[K] L)).range := by
+          normGroup v.Completion (v.Completion ⊗[K] L) := by
   classical
   constructor
   · rintro ⟨y, rfl⟩
-    exact ⟨mem_range_normUnits_ideleFiniteCoord_ideleNormMap K L y,
-      mem_range_normUnits_ideleInfiniteCoord_ideleNormMap K L y⟩
+    exact ⟨ideleFiniteCoord_ideleNormMap_mem_normGroup K L y,
+      ideleInfiniteCoord_ideleNormMap_mem_normGroup K L y⟩
   rintro ⟨hfin, hinf⟩
   obtain ⟨u, hu, hz⟩ := exists_restricted_finite_preimages K L x hfin
   let z (w : HeightOneSpectrum (𝓞 L)) : (w.adicCompletion L)ˣ :=
     u (w.under (𝓞 K)) ⟨w, inferInstance⟩
-  choose t ht using fun v ↦ (mem_range_normUnits_completion_iff K L v _).mp (hinf v)
+  choose t ht using fun v ↦ (mem_normGroup_completion_iff K L v _).mp (hinf v)
   let zi (w : InfinitePlace L) : w.Completionˣ :=
     t (w.comap (algebraMap K L)) ⟨w, inferInstance⟩
   let y : IdeleGroup (𝓞 L) L :=

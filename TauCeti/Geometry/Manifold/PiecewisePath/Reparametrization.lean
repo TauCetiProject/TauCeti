@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Order.Monotone.Union
-import TauCeti.Geometry.Manifold.LipschitzCurve
+import TauCeti.Geometry.Manifold.Lipschitz.Curve
 import TauCeti.Order.Interval.Set.Image
 
 /-!

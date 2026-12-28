@@ -197,17 +197,9 @@ theorem _root_.WithConv.logPoint_pointsBaseChange :
       (Derivation.mapValue (Algebra.ofId R S) (logPoint g hg))))^[n] z = 0 := by
     rw [leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue]
     exact Derivation.exists_iterate_baseChange_eq_zero hd
-  -- Both tangent vectors exponentiate to the base change of `exp (log g) = g`, and the
-  -- exponential is injective.
-  have h : expPointEquiv ⟨logPoint (AlgHom.pointsBaseChange S g) hgS,
-        exists_iterate_leftInvariantDerivation_logPoint_eq_zero _ hgS⟩ =
-      expPointEquiv ⟨tangentBaseChangeLieEquiv
-        (Derivation.mapValue (Algebra.ofId R S) (logPoint g hg)), hdS⟩ :=
-    Subtype.ext <| by
-      rw [coe_expPointEquiv_apply, coe_expPointEquiv_apply, expPoint_logPoint, toConv_ofConv,
-        toConv_expPoint_tangentBaseChangeLieEquiv_mapValue _ hd hdS, expPoint_logPoint g hg hd,
-        toConv_ofConv]
-  exact congrArg Subtype.val (expPointEquiv.injective h)
+  refine logPoint_eq_of_toConv_expPoint_eq _ hdS hgS ?_
+  rw [toConv_expPoint_tangentBaseChangeLieEquiv_mapValue _ hd hdS, expPoint_logPoint g hg hd,
+    toConv_ofConv]
 
 /-- The logarithm of the base change of a locally unipotent point `g` sends `s ⊗ h` to
 `s * log g (h)`. -/

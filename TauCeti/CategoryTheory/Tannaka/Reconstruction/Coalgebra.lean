@@ -62,6 +62,8 @@ every morphism `g`. No tensor structure on `C` is used.
 * `CategoryTheory.Functor.exists_le_map_comp_reconstructionStageComodule_coact_eq`: morphisms
   between fibre comodules descend to a common later stage.
 * `CategoryTheory.Functor.toReconstructionComodule`: the lift of `ω` to finite `B`-comodules.
+* `CategoryTheory.Functor.reconstructionCoalgebra_linearMap_ext`: linear maps out of `B` are
+  determined by their values on the matrix coefficients of these comodules.
 * `CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`: its underlying vector spaces
   are the values of `ω`.
 * `CategoryTheory.Functor.reconstructionFiberIso`: the same comparison, with values in
@@ -558,6 +560,24 @@ theorem coact_toReconstructionComodule_obj (Y : C) :
     Comodule.coact (R := K) (C := ω.ReconstructionCoalgebra)
         (M := ω.toReconstructionComodule.obj Y) = (ω.reconstructionComodule Y).coact :=
   (rfl)
+
+variable {ω} in
+/-- Linear maps out of the coalgebra of `ω` are equal if they agree on the matrix coefficients of
+the comodules attached to the objects of `C`. -/
+theorem reconstructionCoalgebra_linearMap_ext {P : Type*} [AddCommMonoid P] [Module K P]
+    {f g : ω.ReconstructionCoalgebra →ₗ[K] P}
+    (h : ∀ (X : C) (φ : Module.Dual K (ω.toReconstructionComodule.obj X))
+      (x : ω.toReconstructionComodule.obj X),
+      f (Comodule.matrixCoefficient (C := ω.ReconstructionCoalgebra) φ x) =
+        g (Comodule.matrixCoefficient (C := ω.ReconstructionCoalgebra) φ x)) : f = g := by
+  refine LinearMap.eqLocus_eq_top.1 (top_le_iff.1 ?_)
+  rw [← ω.iSup_matrixCoefficientSubmodule_reconstructionComodule_eq_top]
+  -- `ω.toReconstructionComodule.obj X` is `FGComoduleCat.of (ω.obj X)` with the coaction
+  -- `ω.reconstructionComodule X` (`coact_toReconstructionComodule_obj`), so the matrix coefficients
+  -- of `h X` are by definition those of `ω.obj X` with this comodule structure.
+  exact iSup_le fun X ↦
+    letI := ω.reconstructionComodule X
+    Comodule.matrixCoefficientSubmodule_le (h X)
 
 /-- The comodule morphism attached to `g` acts as `ω g`. -/
 @[simp]

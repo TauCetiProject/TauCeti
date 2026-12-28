@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Energy
 import TauCeti.Analysis.Calculus.TangentCone.Basic
-import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.LHopital
@@ -23,12 +21,10 @@ parameter: on a preconnected parameter set, two Jacobi fields with the same init
 parameter agree everywhere. In particular, two Jacobi fields defined on overlapping parameter sets
 agree on the overlap as soon as their initial data agree at one point of a preconnected overlap.
 
-The proof is an energy estimate and needs neither parallel transport nor a chart. For a Jacobi
-field `J`, the energy `f = ‖J‖² + ‖DJ‖²` has derivative `2⟨DJ, J⟩ - 2⟨R(J, γ')γ', DJ⟩`. Between
-two parameters the geodesic stays in a compact set, on which the curvature tensor is bounded
-(`CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`), and its speed is constant.
-This gives `|f'| ≤ K f` on the parameter interval, so `f` vanishes identically once it vanishes at
-one point (`TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc`).
+Between two parameters the geodesic has constant speed and its image is compact, so the
+Riemann curvature norm is bounded there. The estimate in
+`IsJacobiFieldOn.norm_sq_add_norm_sq_le_of_riemannCurvatureNorm_le` then propagates zero
+energy `‖J‖² + ‖DJ‖²` in either time direction.
 
 ## Main results
 
@@ -37,8 +33,6 @@ one point (`TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc`).
 * `TauCeti.Manifold.IsJacobiFieldOn.tendsto_norm_div_sub_nhdsGT`: a Jacobi field vanishing at `a`
   satisfies `|J(t)| / (t - a) → |D_t J(a)|` as `t` decreases to `a`, by l'Hôpital's rule applied
   to `|J|² / (t - a)²`.
-* `TauCeti.Manifold.IsJacobiFieldOn.hasDerivWithinAt_norm_sq_add_norm_sq`: the energy identity
-  `(‖J‖² + ‖DJ‖²)' = 2⟨DJ, J⟩ - 2⟨R(J, γ')γ', DJ⟩`.
 * `TauCeti.Manifold.IsJacobiFieldOn.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero`: a Jacobi
   field with vanishing initial data vanishes on a preconnected parameter set.
 * `TauCeti.Manifold.IsJacobiFieldOn.eq_zero_of_forall_mem_Icc_eq_zero`: a Jacobi field vanishing on
@@ -72,17 +66,6 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M} {V W : ∀ t, TangentSpace I (γ t)} {s u : Set ℝ} {t₀ t : ℝ}
-
-/-- The derivative of the squared norm of a Jacobi field is twice its metric pairing with
-its covariant derivative. -/
-theorem IsJacobiFieldOn.hasDerivWithinAt_norm_sq (h : IsJacobiFieldOn I γ V s)
-    (ht : t ∈ s) :
-    HasDerivWithinAt (fun r ↦ ‖V r‖ ^ 2)
-      (2 * inner ℝ (alongCurveWithin (leviCivitaConnection I M) γ V s t) (V t)) s t := by
-  have hm := isMetricCompatible_leviCivitaConnection (I := I) (M := M)
-  have hd := hm.hasDerivWithinAt_inner_alongCurveWithin (h.isGeodesicCurveOn.mdifferentiableOn t ht)
-    (h.differentiableWithinAt_sectionCoord ht) (h.differentiableWithinAt_sectionCoord ht)
-  simpa only [real_inner_self_eq_norm_sq, real_inner_comm (V t), two_mul] using hd
 
 /-- Away from its zeros, the norm of a Jacobi field has derivative `⟨DJ, J⟩ / ‖J‖`. -/
 theorem IsJacobiFieldOn.hasDerivWithinAt_norm (h : IsJacobiFieldOn I γ V s)
@@ -146,38 +129,12 @@ theorem IsJacobiFieldOn.tendsto_norm_div_sub_nhdsGT {a : ℝ} (h : IsJacobiField
   filter_upwards [self_mem_nhdsWithin] with t ht
   rw [← div_pow, Real.sqrt_sq (div_nonneg (norm_nonneg _) (sub_pos.2 ht).le)]
 
-/-- **The energy identity for Jacobi fields.** The energy `‖J‖² + ‖DJ‖²` of a Jacobi field has
-derivative `2⟨DJ, J⟩ - 2⟨R(J, γ')γ', DJ⟩`. -/
-theorem IsJacobiFieldOn.hasDerivWithinAt_norm_sq_add_norm_sq (h : IsJacobiFieldOn I γ V s)
-    (ht : t ∈ s) :
-    HasDerivWithinAt (fun r ↦ ‖V r‖ ^ 2 +
-        ‖alongCurveWithin (leviCivitaConnection I M) γ V s r‖ ^ 2)
-      (2 * inner ℝ (alongCurveWithin (leviCivitaConnection I M) γ V s t) (V t) -
-        2 * inner ℝ ((leviCivitaConnection I M).curvatureTensor (γ t) (V t)
-          (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t))
-          (alongCurveWithin (leviCivitaConnection I M) γ V s t)) s t := by
-  set D := alongCurveWithin (leviCivitaConnection I M) γ V s
-  have hm := isMetricCompatible_leviCivitaConnection (I := I) (M := M)
-  have hγ := h.isGeodesicCurveOn.mdifferentiableOn t ht
-  have hV := h.hasDerivWithinAt_norm_sq ht
-  have hD := hm.hasDerivWithinAt_inner_alongCurveWithin hγ
-    (h.differentiableWithinAt_sectionCoord_alongCurveWithin ht)
-    (h.differentiableWithinAt_sectionCoord_alongCurveWithin ht)
-  simp only [real_inner_self_eq_norm_sq] at hD
-  refine (hV.add hD).congr_deriv ?_
-  rw [h.alongCurveWithin_alongCurveWithin_eq ht, inner_neg_left, inner_neg_right,
-    real_inner_comm (D t)]
-  ring
-
 /-- A Jacobi field whose value and covariant derivative vanish at one parameter of a preconnected
 parameter set vanishes on that set. -/
 theorem IsJacobiFieldOn.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero
     (h : IsJacobiFieldOn I γ V s) (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (hV : V t₀ = 0)
     (hDV : alongCurveWithin (leviCivitaConnection I M) γ V s t₀ = 0) (ht : t ∈ s) :
     V t = 0 := by
-  set D := alongCurveWithin (leviCivitaConnection I M) γ V s
-  set R := fun r ↦ (leviCivitaConnection I M).curvatureTensor (γ r) (V r)
-    (curveVelocityWithin I γ s r) (curveVelocityWithin I γ s r)
   -- The geodesic between `t₀` and `t` stays in a compact set, where the curvature is bounded,
   -- and it has constant speed `c`.
   have hab : Icc (min t₀ t) (max t₀ t) ⊆ s := hs.Icc_subset
@@ -185,47 +142,17 @@ theorem IsJacobiFieldOn.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero
     (by rcases max_choice t₀ t with h | h <;> rw [h] <;> assumption)
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
-  obtain ⟨C, hC⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
-    (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M)
+  obtain ⟨C, _, hC⟩ := (leviCivitaConnection I M).exists_riemannCurvatureNorm_le_of_isCompact
     (isCompact_Icc.image_of_continuousOn
       (h.isGeodesicCurveOn.contMDiffOn.continuousOn.mono hab))
-  set c := ‖curveVelocityWithin I γ s t₀‖
-  have hR (r : ℝ) (hr : r ∈ Icc (min t₀ t) (max t₀ t)) : ‖R r‖ ≤ max C 0 * c ^ 2 * ‖V r‖ := by
-    have hspeed : ‖curveVelocityWithin I γ s r‖ = c :=
-      h.isGeodesicCurveOn.norm_curveVelocityWithin_eq hs (hab hr) ht₀
-    calc ‖R r‖ ≤ C * ‖V r‖ * c * c := by
-          simpa only [hspeed] using hC (γ r) (mem_image_of_mem γ hr) (V r)
-            (curveVelocityWithin I γ s r) (curveVelocityWithin I γ s r)
-      _ ≤ max C 0 * ‖V r‖ * c * c := by gcongr; exact le_max_left C 0
-      _ = max C 0 * c ^ 2 * ‖V r‖ := by ring
-  -- Hence the derivative of the energy `‖V‖² + ‖DV‖²` is bounded by a multiple of the energy.
-  have hbound (r : ℝ) (hr : r ∈ Icc (min t₀ t) (max t₀ t)) :
-      ‖2 * inner ℝ (D r) (V r) - 2 * inner ℝ (R r) (D r)‖ ≤
-        (1 + max C 0 * c ^ 2) * ‖‖V r‖ ^ 2 + ‖D r‖ ^ 2‖ := by
-    rw [Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_nonneg (a := ‖V r‖ ^ 2 + ‖D r‖ ^ 2) (by positivity)]
-    calc |2 * inner ℝ (D r) (V r) - 2 * inner ℝ (R r) (D r)|
-        ≤ 2 * (‖D r‖ * ‖V r‖) + 2 * (‖R r‖ * ‖D r‖) := by
-          refine (abs_sub _ _).trans ?_
-          rw [abs_mul, abs_mul, abs_two]
-          gcongr
-          · exact abs_real_inner_le_norm _ _
-          · exact abs_real_inner_le_norm _ _
-      _ ≤ 2 * (‖D r‖ * ‖V r‖) + 2 * (max C 0 * c ^ 2 * ‖V r‖ * ‖D r‖) := by
-          gcongr
-          exact hR r hr
-      _ = (1 + max C 0 * c ^ 2) * (2 * ‖V r‖ * ‖D r‖) := by ring
-      _ ≤ (1 + max C 0 * c ^ 2) * (‖V r‖ ^ 2 + ‖D r‖ ^ 2) := by
-          gcongr
-          exact two_mul_le_add_sq _ _
-  -- Grönwall: the energy vanishes at `t₀`, hence on the whole interval.
-  have hft : ‖V t‖ ^ 2 + ‖D t‖ ^ 2 = 0 :=
-    TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc
-      (fun r hr ↦ (h.hasDerivWithinAt_norm_sq_add_norm_sq (hab hr)).mono hab) hbound
-      ⟨min_le_left t₀ t, le_max_left t₀ t⟩ (by simpa [hV] using hDV) t
-      ⟨min_le_right t₀ t, le_max_right t₀ t⟩
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm
-    (by linarith [sq_nonneg ‖D t‖]) (sq_nonneg _)))
+  have henergy := h.norm_sq_add_norm_sq_le_of_riemannCurvatureNorm_le hab
+    ⟨min_le_left t₀ t, le_max_left t₀ t⟩ ⟨min_le_right t₀ t, le_max_right t₀ t⟩
+    (fun r hr ↦ (h.isGeodesicCurveOn.norm_curveVelocityWithin_eq hs (hab hr) ht₀).le)
+    (fun r hr ↦ hC (γ r) (mem_image_of_mem γ hr))
+  simp only [hV, hDV, norm_zero, zero_pow two_ne_zero, add_zero, zero_mul] at henergy
+  have hsq : ‖V t‖ ^ 2 = 0 := le_antisymm
+    ((le_add_of_nonneg_right (sq_nonneg _)).trans henergy) (sq_nonneg _)
+  exact norm_eq_zero.mp ((pow_eq_zero_iff two_ne_zero).mp hsq)
 
 /-- A Jacobi field vanishing on a nondegenerate closed interval of a preconnected parameter set
 vanishes on that set. -/

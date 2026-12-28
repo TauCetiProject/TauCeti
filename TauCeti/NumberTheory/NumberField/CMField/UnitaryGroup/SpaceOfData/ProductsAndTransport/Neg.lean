@@ -41,6 +41,7 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 
 * `TauCeti.WeilData.negSource_realEquiv_apply`, `TauCeti.WeilData.negSource_finEquiv_apply`,
   `TauCeti.WeilData.negSource_equiv_apply`: `φ(x) = (x_∞, u⁻¹ x_f)`.
+* `TauCeti.WeilData.negSource_equiv_symm_apply`: `φ⁻¹(y) = (y_∞, u y_f)`.
 * `TauCeti.WeilData.negSource_realMap_polyVector`: `D_∞ v_P = v_{conj P}`, where `D_∞` is the
   transport of Fock vectors and `conj P` has the conjugate coefficients.
 * `TauCeti.WeilData.pairWeilRep_negSource`:
@@ -135,6 +136,12 @@ theorem negSource_equiv_apply (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸�
   rw [CoordChange.equiv_coordEquiv]
   simp only [negSource_realEquiv_apply, negSource_finEquiv_apply, coordEquiv_apply, finCoord_apply,
     smul_comm u⁻¹ W.α]
+
+/-- The inverse of the isomorphism of the negation of the source is `φ⁻¹(y) = (y_∞, u y_f)`. -/
+@[simp]
+theorem negSource_equiv_symm_apply (y : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    (W.negSource hu ht).equiv.symm y = (y.1, u • y.2) := by
+  rw [ContinuousAddEquiv.symm_apply_eq, negSource_equiv_apply, inv_smul_smul]
 
 /-- The real part of the negation of the source carries the polynomial vector `v_P` of the signs
 `s` to the polynomial vector `v_{conj P}` of the signs `t = -s`, where `conj P` has the conjugate

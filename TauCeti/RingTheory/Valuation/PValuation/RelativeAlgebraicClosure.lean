@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Valuation.PValuation.Invariants
 import TauCeti.RingTheory.Valuation.PValuation.SameRank
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring.Presburger
 import TauCeti.RingTheory.Valuation.ValuesBelowOne
 
 /-!
@@ -56,17 +57,11 @@ private theorem exists_valuation_algebraMap_maximal [HenselianLocalRing W]
     (hW : IsPValuation p d W) (halg : algebraicClosure K L = ⊥) :
     ∃ a : K, a ≠ 0 ∧ W.valuation (algebraMap K L a) < 1 ∧
       ∀ y : L, W.valuation y < 1 → W.valuation y ≤ W.valuation (algebraMap K L a) := by
-  have hW' : IsPValuation p d W.valuation.valuationSubring := by
-    rwa [valuationSubring_valuation]
-  have : HenselianLocalRing W.valuation.valuationSubring := by
-    rw [valuationSubring_valuation]
-    infer_instance
-  obtain ⟨π, hπ, a, ha⟩ := hW'.exists_span_eq_maximalIdeal_mem_range_algebraMap halg
+  obtain ⟨π, hπ, a, ha⟩ := hW.exists_span_eq_maximalIdeal_mem_range_algebraMap halg
   have hgap (y : L) (hy : W.valuation y < 1) :
-      W.valuation y ≤ W.valuation (algebraMap K L a) := by
-    rw [ha]
-    exact W.valuation.map_le_of_maximalIdeal_eq_span hπ.symm hy
-  refine ⟨a, ?_, by rw [ha]; exact W.valuation.map_lt_one_of_maximalIdeal_eq_span hπ.symm, hgap⟩
+      W.valuation y ≤ W.valuation (algebraMap K L a) :=
+    ha ▸ W.valuation_le_of_span_eq_maximalIdeal hπ hy
+  refine ⟨a, ?_, ha ▸ W.valuation_lt_one_of_span_eq_maximalIdeal hπ, hgap⟩
   have := hW.charZero
   have hp := hgap p hW.valuation_natCast_lt_one
   rintro rfl
@@ -119,56 +114,28 @@ theorem exists_valuation_eq_algebraMap_of_pow [HenselianLocalRing W]
   obtain ⟨x, rfl⟩ := htK
   exact ⟨x, ht.symm⟩
 
-/-- The value group of a relatively algebraically closed subfield of a henselian p-valued
-field with a `ℤ`-group as value group is itself a `ℤ`-group. -/
-private theorem isPresburgerGroup_of_algebraicClosure_eq_bot [HenselianLocalRing W]
+/-- **The `ℤ`-group condition descends to relatively algebraically closed subfields.** The value
+group of a relatively algebraically closed subfield of a henselian p-valued field with a `ℤ`-group
+as value group is itself a `ℤ`-group. -/
+theorem isPresburgerGroup_of_algebraicClosure_eq_bot [HenselianLocalRing W]
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V)
     (halg : algebraicClosure K L = ⊥) (hΓ : IsPresburgerGroup W.ValueGroupˣ) :
     IsPresburgerGroup V.ValueGroupˣ := by
   have he : (W.valuation.comap (algebraMap K L)).IsEquiv V.valuation :=
     valuation_algebraMap_le_iff hVW
+  -- `K` contains a prime element `a` of `W`; it has the largest value below `1` in `W` and `V`.
   obtain ⟨a, ha, ha1, hgap⟩ := hW.exists_valuation_algebraMap_maximal halg
-  -- The inverse of the common prime element gives the least value above one in both groups.
-  let s := a⁻¹
-  have hs : 1 < W.valuation (algebraMap K L s) := by
-    rw [map_inv₀]
-    exact (W.valuation.val_lt_one_iff (by simpa using ha)).mp ha1
-  have hsV : 1 < V.valuation s := he.one_lt_iff_one_lt.mp hs
-  have hmin (y : L) (hy : 1 < W.valuation y) :
-      W.valuation (algebraMap K L s) ≤ W.valuation y := by
-    have hy0 := zero_lt_one.trans hy
-    have h := hgap y⁻¹ (by rw [map_inv₀, inv_lt_one₀ hy0]; exact hy)
-    apply (inv_le_inv₀ hy0 (zero_lt_one.trans hs)).mp
-    simpa [s] using h
-  have hleast : IsLeast {γ : W.ValueGroupˣ | 1 < γ}
-      (Units.mk0 (W.valuation (algebraMap K L s)) (zero_lt_one.trans hs).ne') := by
-    refine ⟨by simpa [← Units.val_lt_val] using hs, fun γ hγ ↦ ?_⟩
-    obtain ⟨y, hy, rfl⟩ := exists_mk0_valuation_eq γ
-    rw [← Units.val_le_val]
-    exact hmin y (by simpa [← Units.val_lt_val] using hγ)
-  have hleastV : IsLeast {γ : V.ValueGroupˣ | 1 < γ}
-      (Units.mk0 (V.valuation s) (zero_lt_one.trans hsV).ne') := by
-    refine ⟨by simpa [← Units.val_lt_val] using hsV, fun γ hγ ↦ ?_⟩
-    obtain ⟨y, hy, rfl⟩ := exists_mk0_valuation_eq γ
-    rw [← Units.val_le_val]
-    have hy1 : 1 < V.valuation y := by simpa [← Units.val_lt_val] using hγ
-    exact (he s y).mp (hmin _ (he.one_lt_iff_one_lt.mpr hy1))
-  refine (isPresburgerGroup_iff_of_isLeast hleastV).mpr fun n hn γ ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := exists_mk0_valuation_eq γ
-  obtain ⟨k, hk, δ, hδ⟩ := (isPresburgerGroup_iff_of_isLeast hleast).mp hΓ n hn
-    (Units.mk0 (W.valuation (algebraMap K L r)) (by simpa using hr))
-  obtain ⟨y, hy, rfl⟩ := exists_mk0_valuation_eq δ
-  -- The nth power of the quotient term is the value of r / s^k, hence descends.
-  have hpow : W.valuation (y ^ n) = W.valuation (algebraMap K L (r / s ^ k)) := by
-    simp only [map_div₀, map_pow]
-    rw [eq_div_iff (pow_ne_zero k (zero_lt_one.trans hs).ne'), mul_comm]
-    simpa using (congrArg Units.val hδ).symm
-  obtain ⟨x, hx⟩ := hW.exists_valuation_eq_algebraMap_of_pow halg hn.ne' hpow
-  have hx0 : x ≠ 0 := by rintro rfl; simp [hy] at hx
-  refine ⟨k, hk, Units.mk0 (V.valuation x) (by simpa using hx0), Units.ext ?_⟩
-  simp only [Units.val_mk0, Units.val_mul, Units.val_pow_eq_pow_val, ← map_pow, ← map_mul]
-  apply he.eq_iff.mp
-  simpa [map_mul, map_pow, hx] using congrArg Units.val hδ
+  rw [isPresburgerGroup_valueGroup_units_iff ((_root_.map_ne_zero _).mpr ha) ha1 hgap] at hΓ
+  rw [isPresburgerGroup_valueGroup_units_iff ha (he.lt_one_iff_lt_one.mp ha1)
+    fun b hb ↦ he.le_iff_le.mp (hgap _ (he.lt_one_iff_lt_one.mpr hb))]
+  intro n hn r hr
+  -- `|r a ^ k| = |t ^ n|` in `L`, and the value of `t` descends to `K`.
+  obtain ⟨k, hk, t, ht⟩ := hΓ n hn (algebraMap K L r) ((_root_.map_ne_zero _).mpr hr)
+  obtain ⟨x, hx⟩ := hW.exists_valuation_eq_algebraMap_of_pow halg hn.ne' (s := t)
+    (c := r * a ^ k) (by rw [← ht]; simp)
+  refine ⟨k, hk, x, he.eq_iff.mp ?_⟩
+  simp only [Valuation.comap_apply, map_mul, map_pow] at ht ⊢
+  rw [ht, hx]
 
 end IsPValuation
 
@@ -205,6 +172,13 @@ theorem isPadicallyClosed_iff_algebraicClosure_eq_bot (hW : IsPadicallyClosed p 
     ⟨hVW ▸ h.comap_of_algebraicClosure_eq_bot halg,
       henselianLocalRing_of_algebraicClosure_eq_bot hVW halg,
       h.isPresburgerGroup_of_algebraicClosure_eq_bot hVW halg hΓ⟩
+
+/-- **Relatively algebraically closed subfields of p-adically closed fields are p-adically
+closed** (Prestel–Roquette, Theorem 3.4). The induced valuation on a relatively algebraically
+closed subfield of a p-adically closed field of p-rank `d` is p-adically closed of p-rank `d`. -/
+theorem comap_of_algebraicClosure_eq_bot (hW : IsPadicallyClosed p d W)
+    (halg : algebraicClosure K L = ⊥) : IsPadicallyClosed p d (W.comap (algebraMap K L)) :=
+  (hW.isPadicallyClosed_iff_algebraicClosure_eq_bot rfl).mpr halg
 
 end IsPadicallyClosed
 

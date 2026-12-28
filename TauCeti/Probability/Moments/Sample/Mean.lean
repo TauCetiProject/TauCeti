@@ -54,6 +54,8 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 * `MeasureTheory.MemLp.finiteMean_pi`, `TauCeti.integral_finiteMean_pi` and
   `TauCeti.variance_finiteMean_pi`: integrability, mean and variance of the sample mean of an
   independent sample from one law.
+* `TauCeti.lintegral_sum_comp_eval_div_card`: the lower-integral form of the unbiasedness of the
+  sample mean, for almost everywhere measurable functions valued in `ℝ≥0∞`.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
   nonempty sample, `(r - 1) Var_ν(f)`; for `r ≥ 2` the sample variance is unbiased.
 * `TauCeti.integral_inv_mul_sum_comp` and `TauCeti.integral_inv_mul_sum_comp_le`: the average
@@ -238,6 +240,22 @@ theorem integral_finiteMean_pi [NormedSpace ℝ E] {f : M → E} (hf : Integrabl
   rw [integral_smul, integral_finsetSum _ fun i _ ↦ integrable_comp_eval hf]
   simp only [heval, sum_const, card_univ, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_mul_cancel₀ hr, one_smul]
+
+/-- **The sample mean of a nonnegative function is unbiased.** For `g : M → ℝ≥0∞` that is
+almost everywhere measurable for `ν`, the average `(∑ i, g (z i)) / r` over a nonempty sample of
+size `r` drawn independently from `ν` has lower integral `∫⁻ g ∂ν`. No integrability is needed. -/
+theorem lintegral_sum_comp_eval_div_card {g : M → ℝ≥0∞} (hg : AEMeasurable g ν) :
+    ∫⁻ z : ι → M, (∑ i, g (z i)) / Fintype.card ι ∂(Measure.pi fun _ : ι ↦ ν) =
+      ∫⁻ x, g x ∂ν := by
+  have hn : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
+  have heval (i : ι) := measurePreserving_eval (fun _ : ι ↦ ν) i
+  simp_rw [ENNReal.div_eq_inv_mul]
+  rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hn),
+    lintegral_finsetSum' (f := fun i (z : ι → M) ↦ g (z i)) _ fun i _ ↦
+      hg.comp_quasiMeasurePreserving (heval i).quasiMeasurePreserving]
+  simp_rw [fun i ↦ (heval i).lintegral_comp' hg]
+  rw [sum_const, card_univ, nsmul_eq_mul, ← mul_assoc,
+    ENNReal.inv_mul_cancel hn (ENNReal.natCast_ne_top _), one_mul]
 
 omit [Nonempty ι] in
 /-- The sample mean of a square-integrable real `f` over a sample of size `r` drawn independently

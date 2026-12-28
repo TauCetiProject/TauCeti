@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.CuspTruncationSet
+public import TauCeti.NumberTheory.CuspTruncationSet.Basic
 public import TauCeti.RingTheory.WittVector.Big.RestrictionKernel
 
 /-!

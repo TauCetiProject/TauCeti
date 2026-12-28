@@ -31,6 +31,8 @@ This file provides:
 * `WeakDual.isCompact_polar_of_mem_nhds`: the **Banach–Alaoglu theorem** for topological vector
   spaces over proper nontrivially normed fields: `WeakDual.polar 𝕜 s` is weak-star compact for
   every neighbourhood `s` of `0`.
+* `LinearMap.isCompact_polar_of_mem_nhds`: the same for a compatible dual system
+  `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜`: the polar in `F` of a neighbourhood of `0` is `σ(F, E)`-compact.
 * `WeakDual.equicontinuous_iff_exists_range_subset_polar`: the weak-star form of
   `StrongDual.equicontinuous_iff_exists_range_subset_polar` (in
   `TauCeti.Analysis.LocallyConvex.Polar.Basic`), a family in `WeakDual 𝕜 E` is equicontinuous if
@@ -110,6 +112,36 @@ theorem isCompact_polar_of_mem_nhds [ProperSpace 𝕜] {s : Set E} (hs : s ∈ �
   simpa only [Metric.mem_closedBall, dist_zero_right] using hr x φ hφ
 
 end BanachAlaoglu
+
+end WeakDual
+
+namespace LinearMap
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+
+/-- **The Banach–Alaoglu theorem** for a compatible dual system: if the continuous linear
+functionals on `E` are exactly the `x ↦ B x y` and `F` carries the weak topology `σ(F, E)`, then the
+polar `B.polar s ⊆ F` of a neighbourhood `s` of `0` in `E` is compact. -/
+theorem isCompact_polar_of_mem_nhds (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsCompatibleDual] [B.flip.IsWeak]
+    {s : Set E} (hs : s ∈ 𝓝 (0 : E)) : IsCompact (B.polar s) := by
+  -- The polar is the preimage of the weak-star polar under the surjection `F → WeakDual 𝕜 E`.
+  let e : F → WeakDual 𝕜 E := fun y ↦ StrongDual.toWeakDual (IsCompatibleDual.toStrongDual B y)
+  have he : IsInducing e :=
+    (IsWeak.isInducing (WeakDual.pairing 𝕜 E)).of_comp_iff.1 (IsWeak.isInducing B.flip)
+  have hsurj : Function.Surjective e :=
+    StrongDual.toWeakDual.surjective.comp (IsCompatibleDual.toStrongDual_surjective B)
+  have hpre : B.polar s = e ⁻¹' WeakDual.polar 𝕜 s := by
+    ext y
+    simp [e, LinearMap.polar_mem_iff, WeakDual.polar_def]
+  rw [hpre]
+  exact he.isCompact_preimage' (WeakDual.isCompact_polar_of_mem_nhds hs)
+    fun f _ ↦ hsurj f
+
+end LinearMap
+
+namespace WeakDual
 
 section Equicontinuous
 
