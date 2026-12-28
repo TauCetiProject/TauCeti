@@ -108,6 +108,8 @@ of `T`.
 * `TauCeti.Lie.forall_adjointContinuousLinearMap_mem_range_ad`,
   `TauCeti.Lie.finrank_add_finrank_range_ad`: for an invariant form `B` with trivial left radical,
   `G_(B p)` preserves the image `⁅p, 𝔤⁆` of `ad p`, and `dim G_(B p) + dim ⁅p, 𝔤⁆ = dim G`.
+  `TauCeti.Lie.rangeAdSubrepresentation` records `⁅p, 𝔤⁆` as a subrepresentation of the adjoint
+  representation of any subgroup of `G_(B p)`.
 
 ## References
 
@@ -397,6 +399,39 @@ theorem forall_adjointContinuousLinearMap_mem_range_ad
           LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
   rw [stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
   exact fun _ hg _ hZ ↦ adjointContinuousLinearMap_mem_range_ad hg hZ
+
+/-- For an `Ad`-invariant form `B` with trivial left radical, the image `⁅p, 𝔤⁆` of `ad p` as a
+subrepresentation of the adjoint representation of a subgroup `K` of `G_(B p)`. -/
+def rangeAdSubrepresentation (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) {K : Subgroup G}
+    (hK : K ≤ (coadjointRepresentation ℝ I G).stabilizer (B p)) :
+    Subrepresentation ((adjointRepresentation ℝ I G).comp K.subtype) where
+  toSubmodule := LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)
+  apply_mem_toSubmodule g _ hv := by
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, adjointRepresentation_apply]
+    exact forall_adjointContinuousLinearMap_mem_range_ad hB hsep p g (hK g.property) _ hv
+
+omit [T2Space G] in
+/-- The underlying submodule of `TauCeti.Lie.rangeAdSubrepresentation` is `⁅p, 𝔤⁆`. -/
+@[simp]
+theorem toSubmodule_rangeAdSubrepresentation
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) {K : Subgroup G}
+    (hK : K ≤ (coadjointRepresentation ℝ I G).stabilizer (B p)) :
+    (rangeAdSubrepresentation hB hsep p hK).toSubmodule =
+      LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) :=
+  (rfl)
+
+omit [T2Space G] in
+/-- Membership in `TauCeti.Lie.rangeAdSubrepresentation` is membership in `⁅p, 𝔤⁆`. -/
+@[simp]
+theorem mem_rangeAdSubrepresentation_iff
+    {hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B}
+    {hsep : B.SeparatingLeft} {p : GroupLieAlgebra I G} {K : Subgroup G}
+    {hK : K ≤ (coadjointRepresentation ℝ I G).stabilizer (B p)} {ξ : GroupLieAlgebra I G} :
+    ξ ∈ rangeAdSubrepresentation hB hsep p hK ↔
+      ξ ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
+  rw [← Subrepresentation.mem_toSubmodule, toSubmodule_rangeAdSubrepresentation]
 
 omit [T2Space G] in
 /-- **The dimension of the stabilizer of `B p`.** For an `Ad`-invariant form `B` with trivial left
