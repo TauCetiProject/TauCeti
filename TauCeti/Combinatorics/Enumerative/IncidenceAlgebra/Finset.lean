@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Data.Finset.Interval
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
-import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Order.Hom.Set
 
@@ -77,19 +75,6 @@ public section
 
 open Finset IncidenceAlgebra Polynomial TauCeti
 
-namespace TauCeti
-
-/-- If the zeta polynomial of the pair `a, b` is `X ^ n`, then the number of chains of length `k`
-from `a` to `b` is `k! S(n, k)`. -/
-private theorem numChains_eq_of_zetaPoly_eq_X_pow {P : Type*} [PartialOrder P]
-    [LocallyFiniteOrder P] [DecidableEq P] {a b : P} {n : ℕ} (h : zetaPoly a b = X ^ n) (k : ℕ) :
-    numChains k a b = k.factorial * Nat.stirlingSecond n k := by
-  have hk := fwdDiff_iter_eval_zetaPoly k a b
-  simp_rw [h, eval_pow, eval_X, fwdDiff_iter_pow_apply_zero] at hk
-  exact_mod_cast hk.symm
-
-end TauCeti
-
 namespace Finset
 
 variable {α : Type*} [DecidableEq α] {s t : Finset α}
@@ -147,7 +132,7 @@ finite subsets of `α` is `k! S(n, k)` for `s ⊆ t` with `n = #(t \ s)`, where 
 Stirling number of the second kind. -/
 theorem numChains_eq_factorial_mul_stirlingSecond_card_sdiff (h : s ⊆ t) (k : ℕ) :
     numChains k s t = k.factorial * Nat.stirlingSecond #(t \ s) k :=
-  numChains_eq_of_zetaPoly_eq_X_pow (zetaPoly_eq_X_pow_card_sdiff h) k
+  numChains_eq_factorial_mul_stirlingSecond_of_zetaPoly_eq_X_pow (zetaPoly_eq_X_pow_card_sdiff h) k
 
 end Finset
 
@@ -190,4 +175,4 @@ theorem OrderIso.numChains_eq_factorial_mul_stirlingSecond_card {α P : Type*} [
     [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] {a b : P}
     (e : Set.Icc a b ≃o Finset α) (k : ℕ) :
     numChains k a b = k.factorial * Nat.stirlingSecond (Fintype.card α) k :=
-  numChains_eq_of_zetaPoly_eq_X_pow e.zetaPoly_eq_X_pow_card k
+  numChains_eq_factorial_mul_stirlingSecond_of_zetaPoly_eq_X_pow e.zetaPoly_eq_X_pow_card k

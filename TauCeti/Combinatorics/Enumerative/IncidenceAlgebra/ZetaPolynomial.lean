@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Order.KrullDimension
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
@@ -16,6 +17,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
 import Mathlib.Order.Fin.Tuple
@@ -79,6 +81,8 @@ The coefficients `(-m choose k)` are those of the binomial series
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
 * `TauCeti.fwdDiff_iter_eval_zetaPoly`: the `k`-th forward difference of `Z(a, b; x)` at `x = 0` is
   `c_k(a, b)`.
+* `TauCeti.numChains_eq_factorial_mul_stirlingSecond_of_zetaPoly_eq_X_pow`: if `Z(a, b; x) = x ^ n`,
+  then `c_k(a, b) = k! S(n, k)`.
 * `TauCeti.eval_neg_natCast_zetaPoly`: `Z(a, b; -m) = μ^m(a, b)`.
 * `TauCeti.zetaPoly_comp_X_add_one`: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`.
 * `TauCeti.eval_intCast_zetaPoly`: `Z(a, b; n) = ζ^n(a, b)` for every integer `n`.
@@ -542,6 +546,16 @@ theorem fwdDiff_iter_eval_zetaPoly (k : ℕ) (a b : P) :
     (powersHom _ (zeta ℚ : IncidenceAlgebra ℚ P))) 0 1 k) a b)
   simpa [-zsmul_eq_mul, fwdDiff_iter_eq_sum_shift, _root_.sum_apply, eval_natCast_zetaPoly,
     zeta_sub_one_pow_apply] using h
+
+omit [DecidableLE P] in
+/-- If the zeta polynomial of the pair `a, b` is `X ^ n`, then the number of chains of length `k`
+from `a` to `b` is `k! S(n, k)`, where `S(n, k)` is the Stirling number of the second kind. -/
+theorem numChains_eq_factorial_mul_stirlingSecond_of_zetaPoly_eq_X_pow {a b : P} {n : ℕ}
+    (h : zetaPoly a b = X ^ n) (k : ℕ) :
+    numChains k a b = k.factorial * Nat.stirlingSecond n k := by
+  have hk := fwdDiff_iter_eval_zetaPoly k a b
+  simp_rw [h, eval_pow, eval_X, fwdDiff_iter_pow_apply_zero] at hk
+  exact_mod_cast hk.symm
 
 omit [DecidableLE P] in
 /-- *The zeta polynomial at `x + 1`*: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`. At a natural

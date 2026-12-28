@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Indicator
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
 public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Chain enumeration in binomial posets
@@ -71,11 +70,6 @@ namespace TauCeti.IsBinomialPoset
 variable {P : Type*} [PartialOrder P] [OrderBot P] [LocallyFiniteOrder P] [GradeMinOrder ℕ P]
   {B : ℕ → ℕ} {s t : P}
 
-/-- The series `∑ i, X ^ i / B i` has constant coefficient `1`, so it is a unit. -/
-theorem constantCoeff_mk_inv_factorial (h : IsBinomialPoset P B) :
-    constantCoeff (.mk fun n ↦ (B n : ℚ)⁻¹ : ℚ⟦X⟧) = 1 := by
-  rw [constantCoeff_mk, h.factorial_zero, Nat.cast_one, inv_one]
-
 /-- If a reduced function has the value `a` on an interval of length `n` and the power series `G`,
 then `a / B n` is the coefficient of `X ^ n` in `G`. -/
 private theorem div_eq_coeff [DecidableEq P] (h : IsBinomialPoset P B)
@@ -88,7 +82,7 @@ private theorem div_eq_coeff [DecidableEq P] (h : IsBinomialPoset P B)
 private theorem exists_coe_eq_zeta [DecidableEq P] [DecidableLE P] (h : IsBinomialPoset P B) :
     ∃ Z : h.reducedIncidenceAlgebra ℚ, (Z : IncidenceAlgebra ℚ P) = zeta ℚ ∧
       h.reducedEquivPowerSeries ℚ Z = .mk fun n ↦ (B n : ℚ)⁻¹ :=
-  ⟨_, rfl, h.reducedEquivPowerSeries_zeta⟩
+  ⟨_, rfl, by simpa using h.reducedEquivPowerSeries_zeta (K := ℚ)⟩
 
 /-- **The number of multichains with `m` steps** in a binomial poset: if `[s, t]` has length `n`,
 then the number of multichains `s = t₀ ≤ t₁ ≤ ⋯ ≤ tₘ = t`, divided by `B n`, is the coefficient of
@@ -194,7 +188,8 @@ theorem eval_zetaPoly_div_eq_coeff [DecidableEq P] (h : IsBinomialPoset P B) (r 
   -- Both sides are sums over `k`, of which only the terms with `k < #[s, t]` or `k ≤ n` matter.
   set N := #(Icc s t) + (grade ℕ t - grade ℕ s) + 1
   rw [eval_zetaPoly_eq_sum_range r (N := N) (by lia), sum_div, binomialPow_def,
-    coeff_subst_eq_sum_range_of_lt _ (by simp [h.constantCoeff_mk_inv_factorial])
+    coeff_subst_eq_sum_range_of_lt _
+      (by simpa [sub_eq_zero] using h.constantCoeff_mk_inv_factorial (K := ℚ))
       (show grade ℕ t - grade ℕ s < N by lia)]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [mul_div_assoc, h.numChains_div_eq_coeff k hst, binomialSeries_coeff, smul_eq_mul, smul_eq_mul,
@@ -207,7 +202,8 @@ theorem eval_intCast_zetaPoly_div_eq_coeff [DecidableEq P] (h : IsBinomialPoset 
     (hu : (u : ℚ⟦X⟧) = .mk fun n ↦ (B n : ℚ)⁻¹) (z : ℤ) (hst : s ≤ t) :
     (zetaPoly s t).eval (z : ℚ) / B (grade ℕ t - grade ℕ s) =
       coeff (grade ℕ t - grade ℕ s) (u ^ z : ℚ⟦X⟧ˣ).val := by
-  have hu1 : constantCoeff (u : ℚ⟦X⟧) = 1 := hu ▸ h.constantCoeff_mk_inv_factorial
+  have hu1 : constantCoeff (u : ℚ⟦X⟧) = 1 := by
+    simpa [hu] using h.constantCoeff_mk_inv_factorial (K := ℚ)
   rw [h.eval_zetaPoly_div_eq_coeff z hst, ← hu, binomialPow_intCast hu1]
 
 end TauCeti.IsBinomialPoset
