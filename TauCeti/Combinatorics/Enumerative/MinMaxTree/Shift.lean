@@ -36,10 +36,10 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   positions, starting with the position `i`.
 * `Equiv.Perm.disjoint_or_minMaxBlock_subset`: two such blocks are disjoint or nested.
 * `Equiv.Perm.isLeast_or_isGreatest_minMaxBlock`: the letter `σ i` is an extreme one of its block.
-* `Equiv.Perm.isGreatest_minMaxShift_apply_self`, `Equiv.Perm.isLeast_minMaxShift_apply_self`,
-  `Equiv.Perm.minMaxShift_apply_lt_minMaxShift_apply_iff`: the operator `ψ_i` replaces the
-  extreme letter at the position `i` by the other extreme letter of the block and keeps the order of
-  the remaining letters of the block.
+* `Equiv.Perm.minMaxShift_apply_lt_minMaxShift_apply_iff`: the operator `ψ_i` keeps the order of the
+  letters of the block other than `σ i`. By `Equiv.Perm.minMaxShift_apply`,
+  `Finset.isGreatest_extremeShift_apply_self` and `Finset.isLeast_extremeShift_apply_self`, it
+  replaces the extreme letter `σ i` by the other extreme letter of the block.
 * `Equiv.Perm.minMaxTree_ofFn_minMaxShift`, `Equiv.Perm.map_const_minMaxTree_ofFn_minMaxShift`: the
   tree of `ψ_i σ` is a relabeling of the tree of `σ`, so both have the same shape.
 * `Equiv.Perm.minMaxShift_minMaxShift`: the operator `ψ_i` is an involution.
@@ -77,6 +77,11 @@ variable {n : ℕ} (σ : Perm (Fin n)) (i j : Fin n)
 `σ 0, …, σ (n - 1)`. -/
 def minMaxBlock : Finset (Fin n) :=
   insert (σ i) ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right.inorder.toFinset
+
+/-- The block of `σ i` is `σ i` inserted into the set of the labels of its right subtree. -/
+theorem minMaxBlock_def :
+    σ.minMaxBlock i = insert (σ i)
+      ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right.inorder.toFinset := (rfl)
 
 /-- The letters in the block of `σ i` are `σ i` and the labels of the right subtree. -/
 theorem mem_minMaxBlock_iff {v : Fin n} :
@@ -164,22 +169,6 @@ theorem minMaxShift_apply_of_notMem {σ : Perm (Fin n)} {i j : Fin n} (h : σ j 
 theorem minMaxShift_apply_mem_minMaxBlock_iff :
     σ.minMaxShift i j ∈ σ.minMaxBlock i ↔ σ j ∈ σ.minMaxBlock i := by
   rw [minMaxShift_apply, extremeShift_apply_mem_iff]
-
-/-- If `σ i` is the least letter of its block, then `ψ_i σ` has the greatest one at the position
-`i`. -/
-theorem isGreatest_minMaxShift_apply_self {σ : Perm (Fin n)} {i : Fin n}
-    (h : IsLeast (σ.minMaxBlock i : Set (Fin n)) (σ i)) :
-    IsGreatest (σ.minMaxBlock i : Set (Fin n)) (σ.minMaxShift i i) := by
-  rw [minMaxShift_apply]
-  exact isGreatest_extremeShift_apply_self h
-
-/-- If `σ i` is the greatest letter of its block, then `ψ_i σ` has the least one at the position
-`i`. -/
-theorem isLeast_minMaxShift_apply_self {σ : Perm (Fin n)} {i : Fin n}
-    (h : IsGreatest (σ.minMaxBlock i : Set (Fin n)) (σ i)) :
-    IsLeast (σ.minMaxBlock i : Set (Fin n)) (σ.minMaxShift i i) := by
-  rw [minMaxShift_apply]
-  exact isLeast_extremeShift_apply_self h
 
 /-- The operator `ψ_i` keeps the relative order of the letters in the block of `σ i` other than
 `σ i`. -/

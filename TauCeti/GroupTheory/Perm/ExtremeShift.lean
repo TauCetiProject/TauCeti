@@ -11,7 +11,7 @@ public import Mathlib.Order.Bounds.Defs
 import Mathlib.Data.Set.Monotone
 import TauCeti.Data.List.Rotate
 import TauCeti.Data.Set.Function
-import TauCeti.Order.Partition.FormPerm
+import TauCeti.GroupTheory.Perm.Cycle.Sorted
 
 /-!
 # Shifting an extreme element of a finite set to the other end
@@ -66,6 +66,11 @@ to `vₖ₋₁` for `k ≥ 2`. Otherwise it moves `vₘ` to `v₁` and `vₖ` to
 outside `V` are fixed. -/
 def extremeShift (V : Finset α) (a : α) : Perm α :=
   if ∀ v ∈ V, a ≤ v then V.sort.formPerm⁻¹ else V.sort.formPerm
+
+/-- The shift is the inverse of the increasing cycle through `V` if `a` is at most every element of
+`V`, and the increasing cycle through `V` otherwise. -/
+theorem extremeShift_def (V : Finset α) (a : α) :
+    V.extremeShift a = if ∀ v ∈ V, a ≤ v then V.sort.formPerm⁻¹ else V.sort.formPerm := (rfl)
 
 /-- For the least element `a` of `V`, the shift is the inverse of the increasing cycle. -/
 theorem extremeShift_of_isLeast (h : IsLeast (V : Set α) a) :

@@ -10,7 +10,7 @@ public import Mathlib.Order.Partition.Finpartition
 public import TauCeti.GroupTheory.Perm.Fin
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 public import TauCeti.GroupTheory.Perm.Partition
-import Mathlib.Data.Finset.Sort
+import TauCeti.GroupTheory.Perm.Cycle.Sorted
 import TauCeti.GroupTheory.Perm.SwapFactors
 import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.SameCycle
@@ -59,10 +59,6 @@ The cycle of each part is Mathlib's `List.formPerm` of the increasing enumeratio
 * `Finpartition.formPerm_injective`: the partition is determined by its permutation.
 * `Finpartition.ofSetoid_sameCycle_formPerm`: the partition of a finite type into the cycles of
   `P.formPerm` is `P`.
-* `Finset.formPerm_sort_apply_eq_iff`, `Finset.isLeast_formPerm_sort_apply`,
-  `Finset.strictMonoOn_formPerm_sort`: the increasing cycle through a finite set sends each point to
-  the next one, the greatest point to the least one, and is increasing on the points other than the
-  greatest one.
 * `Finpartition.fullCycleType_formPerm`, `Finpartition.cycleType_formPerm`,
   `Finpartition.orbitCount_formPerm`: the cycle lengths of `P.formPerm` are the part sizes of
   `P`, and its number of cycles, fixed points included, is the number of parts.
@@ -86,9 +82,8 @@ it fixes `x` when `x ∉ s`, the part being empty. -/
 private theorem part_sort_formPerm_apply (x : α) :
     P.part ((P.part x).sort.formPerm x) = P.part x := by
   by_cases hx : x ∈ s
-  · have hmem : (P.part x).sort.formPerm x ∈ P.part x := by
-      rw [← mem_sort (· ≤ ·), List.formPerm_mem_iff_mem, mem_sort, mem_part_self]
-      exact hx
+  · have hmem : (P.part x).sort.formPerm x ∈ P.part x :=
+      formPerm_sort_apply_mem_iff.2 (P.mem_part hx)
     exact P.part_eq_of_mem (P.part_mem.2 hx) hmem
   · simp [P.part_eq_empty.2 hx]
 
@@ -97,7 +92,7 @@ private theorem part_sort_formPerm_inv_apply (x : α) :
     P.part ((P.part x).sort.formPerm⁻¹ x) = P.part x := by
   by_cases hx : x ∈ s
   · have hmem : (P.part x).sort.formPerm⁻¹ x ∈ P.part x := by
-      rw [← mem_sort (· ≤ ·), ← List.formPerm_mem_iff_mem]
+      rw [← formPerm_sort_apply_mem_iff]
       simpa using hx
     exact P.part_eq_of_mem (P.part_mem.2 hx) hmem
   · simp [P.part_eq_empty.2 hx]
@@ -219,31 +214,6 @@ theorem sameCycle_formPerm_iff {x y : α} (hx : x ∈ s) :
       rw [show i + (j + (L - i)) = j + L by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hjL]
     simp only [key _ hi hj]
 
-/-- The permutation of `P` moves a point `x` of `s` to the next point of its part, or, when `x` is
-the last point of its part, to the first point of its part. -/
-private theorem formPerm_apply_spec {x : α} (hx : x ∈ s) :
-    (x < P.formPerm x → ∀ w ∈ P.part x, x < w → P.formPerm x ≤ w) ∧
-      (P.formPerm x ≤ x → ∀ w ∈ P.part x, P.formPerm x ≤ w ∧ w ≤ x) := by
-  have hl := sortedLT_sort (P.part x)
-  have hxl : x ∈ (P.part x).sort := (mem_sort _).2 (P.mem_part hx)
-  simp only [formPerm_apply, ← mem_sort (· ≤ ·) (s := P.part x)]
-  generalize (P.part x).sort = l at hl hxl ⊢
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hxl
-  rw [List.formPerm_apply_getElem _ hl.nodup]
-  rcases (Nat.succ_le_of_lt hi).lt_or_eq with hi' | hi'
-  · simp only [Nat.mod_eq_of_lt hi', hl.getElem_lt_getElem_iff, hl.getElem_le_getElem_iff]
-    refine ⟨fun _ w hw hlt => ?_, fun h => absurd h (by omega)⟩
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hw
-    rw [hl.getElem_lt_getElem_iff] at hlt
-    rw [hl.getElem_le_getElem_iff]
-    omega
-  · have h0 : (i + 1) % l.length = 0 := by rw [show i + 1 = l.length from hi', Nat.mod_self]
-    simp only [h0, hl.getElem_lt_getElem_iff, hl.getElem_le_getElem_iff]
-    refine ⟨fun h => absurd h (by omega), fun _ w hw => ?_⟩
-    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hw
-    rw [hl.getElem_le_getElem_iff, hl.getElem_le_getElem_iff]
-    omega
-
 /-- The value of the permutation of `P` at a point `x` of `s` is characterized as the point `z`
 of the part of `x` that follows `x` in increasing cyclic order: either `x < z` and no point of the
 part lies strictly between them, or `z ≤ x` and the part lies between `z` and `x`, so that `x`
@@ -251,15 +221,7 @@ is the last and `z` the first point of the part. -/
 theorem formPerm_apply_eq_iff {x z : α} (hx : x ∈ s) :
     P.formPerm x = z ↔ z ∈ P.part x ∧ (x < z → ∀ w ∈ P.part x, x < w → z ≤ w) ∧
       (z ≤ x → ∀ w ∈ P.part x, z ≤ w ∧ w ≤ x) := by
-  refine ⟨fun h => h ▸ ⟨P.formPerm_apply_mem_part hx, P.formPerm_apply_spec hx⟩,
-    fun ⟨hz, hlt, hle⟩ => ?_⟩
-  obtain ⟨hylt, hyle⟩ := P.formPerm_apply_spec hx
-  have hy := P.formPerm_apply_mem_part hx
-  rcases lt_or_ge x z with hxz | hzx <;> rcases lt_or_ge x (P.formPerm x) with hxy | hyx
-  · exact le_antisymm (hylt hxy z hz hxz) (hlt hxz _ hy hxy)
-  · exact absurd (hyle hyx z hz).2 (not_le.2 hxz)
-  · exact absurd (hle hzx _ hy).2 (not_le.2 hxy)
-  · exact le_antisymm (hyle hyx z hz).1 (hle hzx _ hy).1
+  rw [formPerm_apply, formPerm_sort_apply_eq_iff (P.mem_part hx)]
 
 /-- The value of the inverse permutation of `P` at a point `x` of `s` is characterized as the
 point `z` of the part of `x` that precedes `x` in increasing cyclic order: either `z < x` and no
@@ -402,37 +364,3 @@ theorem orbitCount_formPerm : TauCeti.orbitCount P.formPerm = #P.parts := by
 end Fintype
 
 end Finpartition
-
-/-! ### The increasing cycle through a finite set -/
-
-namespace Finset
-
-variable {α : Type*} [LinearOrder α] {s : Finset α} {a x z : α}
-
-/-- The increasing cycle through `s` sends a point `x` of `s` to the point `z` of `s` that follows
-`x` in increasing cyclic order: either `x < z` and no point of `s` lies strictly between them, or
-`x` is the last and `z` the first point of `s`. -/
-theorem formPerm_sort_apply_eq_iff (hx : x ∈ s) :
-    s.sort.formPerm x = z ↔ z ∈ s ∧ (x < z → ∀ w ∈ s, x < w → z ≤ w) ∧
-      (z ≤ x → ∀ w ∈ s, z ≤ w ∧ w ≤ x) := by
-  rw [← Finpartition.formPerm_top, Finpartition.formPerm_apply_eq_iff _ hx,
-    Finpartition.part_top hx]
-
-/-- The increasing cycle through `s` sends the greatest element of `s` to the least one. -/
-theorem isLeast_formPerm_sort_apply (h : IsGreatest (s : Set α) a) :
-    IsLeast (s : Set α) (s.sort.formPerm a) := by
-  obtain ⟨hmem, -, hle⟩ := (formPerm_sort_apply_eq_iff (mem_coe.1 h.1)).1 rfl
-  exact ⟨hmem, fun w hw => (hle (h.2 hmem) w hw).1⟩
-
-/-- The increasing cycle through `s` is strictly increasing on `s` without its greatest element. -/
-theorem strictMonoOn_formPerm_sort (h : IsGreatest (s : Set α) a) :
-    StrictMonoOn s.sort.formPerm (s \ {a}) := by
-  have key : ∀ x ∈ (s \ {a} : Set α), x < s.sort.formPerm x := fun x hx => by
-    by_contra! hle
-    have hmax := ((formPerm_sort_apply_eq_iff (mem_coe.1 hx.1)).1 rfl).2.2 hle
-    exact hx.2 (h.unique ⟨hx.1, fun w hw => (hmax w hw).2⟩).symm
-  intro x hx y hy hxy
-  exact (((formPerm_sort_apply_eq_iff (mem_coe.1 hx.1)).1 rfl).2.1 (key x hx) y hy.1 hxy).trans_lt
-    (key y hy)
-
-end Finset
