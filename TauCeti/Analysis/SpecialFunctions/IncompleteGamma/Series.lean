@@ -10,11 +10,13 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.SpecialValues
 import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Series expansions of the complex incomplete Gamma functions
 
-Series expansions of the incomplete Gamma functions from DLMF §8.7(i).
+Series expansions of the incomplete Gamma functions from DLMF §8.7(i), and the series DLMF 8.11.4
+in reciprocal Pochhammer symbols.
 
 ## Main results
 
@@ -22,6 +24,8 @@ Series expansions of the incomplete Gamma functions from DLMF §8.7(i).
   and `z`; away from the poles `a ∈ −ℕ` it is the second form of DLMF 8.7.3 divided by `Γ(a)`;
 * `Complex.hasSum_lowerIncompleteGamma`: `γ(a, z) = ∑ (−1)ᵏ z^{a+k} / (k! (a + k))` for
   `a ∉ −ℕ` and every `z`;
+* `Complex.hasSum_lowerIncompleteGamma_ascPochhammer`: `γ(a, z) = z^a e^{−z} ∑ zᵏ / (a)ₖ₊₁` for
+  `a ∉ −ℕ` and every `z` (DLMF 8.11.4);
 * `Complex.hasSum_Gamma_sub_upperIncompleteGamma`,
   `Complex.hasSum_Gamma_sub_upperIncompleteGamma_cexp`: the two series of DLMF 8.7.3 for
   `Γ(a) − Γ(a, z)`, for `a ∉ −ℕ` and `z` in the slit plane;
@@ -53,7 +57,8 @@ excludes `a ∈ −ℕ` because `γ(a, ·)` is identically zero at those poles (
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §8.7, <https://dlmf.nist.gov/8.7>.
+* NIST Digital Library of Mathematical Functions, §8.7, <https://dlmf.nist.gov/8.7>, and §8.11(ii),
+  <https://dlmf.nist.gov/8.11.ii>.
 
 Adapted from `incompleteGamma_increment_series`, `upperIncompleteGamma_hasSum_alternating` and
 `upperIncompleteGamma_hasSum_exponential` of the lean-DLMF project
@@ -97,6 +102,20 @@ theorem hasSum_lowerIncompleteGamma {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) (z : 
     simp [zero_cpow hak, zero_cpow ha0]
   · rw [cpow_add _ _ hz, cpow_natCast, neg_pow z]
     field_simp
+
+/-- **DLMF 8.11.4**: `γ(a, z) = z^a e^{−z} ∑ zᵏ / (a)ₖ₊₁` for `a ∉ −ℕ` and every `z`, where
+`(a)ₖ₊₁ = a (a + 1) ⋯ (a + k)` is Pochhammer's symbol. -/
+theorem hasSum_lowerIncompleteGamma_ascPochhammer {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) (z : ℂ) :
+    HasSum (fun k : ℕ => z ^ a * cexp (-z) * (z ^ k / (ascPochhammer ℂ (k + 1)).eval a))
+      (lowerIncompleteGamma a z) := by
+  rw [lowerIncompleteGamma_def]
+  refine ((hasSum_regularizedGamma a z).mul_left (Gamma a)).congr_fun fun k => ?_
+  have hΓ : Gamma a ≠ 0 := Gamma_ne_zero ha
+  have hp := TauCeti.ascPochhammer_eval_ne_zero ha (k + 1)
+  have h := Gamma_add_natCast_eq_ascPochhammer_eval_mul ha (k + 1)
+  rw [Nat.cast_succ, ← add_assoc] at h
+  rw [h]
+  field_simp
 
 /-- **DLMF 8.7.3**: `Γ(a, z) = Γ(a) − ∑ (−1)ᵏ z^{a+k} / (k! (a + k))` for `a ∉ −ℕ` and `z` in the
 slit plane. -/
