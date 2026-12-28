@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.RingTheory.Coherent.Bezout
-import TauCeti.RingTheory.Localization.Away.Isogeny
+import TauCeti.RingTheory.Localization.Tower
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Truncated.Coherent
 import TauCeti.RingTheory.WittVector.Truncated.Ghost
@@ -42,7 +42,7 @@ The proof is Bhatt–Morrow–Scholze's, by the criterion `TauCeti.IsCoherentRin
   nonzerodivisor of `R`, and its cokernel is killed by `p ^ (r - 1)`
   (`TruncatedWittVector.exists_ghostMap_eq_pow_smul`). So inverting `p` identifies `W_r(R)[1/p]`
   with a localization of the coherent ring `R ^ r`
-  (`IsLocalization.Away.of_pow_smul_mem_range`).
+  (`IsLocalization.iff_of_isLocalization_algebraMapSubmonoid`).
 * *The Artin–Rees property of `(p)`.* Bounded power torsion of `p` passes from `R` to `R ^ r` and
   then, along the ghost map, to `W_r(R)` (`TauCeti.hasBoundedPowTorsion_algebraMap_iff`, the form
   of their Lemma 3.28 used here), and it implies the Artin–Rees property.
@@ -84,19 +84,14 @@ theorem isCoherentRing_truncatedWittVector_quotient_span_natCast [IsCoherentRing
     IsCoherentRing (TruncatedWittVector p r R ⧸ span {(p : TruncatedWittVector p r R)}) := by
   obtain ⟨ξ, hker⟩ := (isPrincipal_ker_fontaineTheta (p := p) (A := R)).principal
   set a := ∏ j ∈ Finset.range r, (φ).symm^[j] ξ
-  -- `A_inf(R) ⧸ (p) ≃ R♭` is coherent, hence so is its quotient by the image of `ξ_r`.
-  have h₁ : IsCoherentRing (𝕎 R♭ ⧸ span {(p : 𝕎 R♭)}) :=
-    (RingEquiv.isCoherentRing_iff WittVector.quotientPEquiv).mpr ‹_›
-  have h₂ : IsCoherentRing ((𝕎 R♭ ⧸ span {(p : 𝕎 R♭)}) ⧸
-      (span {a}).map (Ideal.Quotient.mk (span {(p : 𝕎 R♭)}))) :=
+  -- `(A_inf(R) ⧸ (ξ_r)) ⧸ (p) ≃ R♭ ⧸ (ξ_r mod p)` is coherent as a quotient of `R♭` by a
+  -- principal ideal; transport it along `θ_r : A_inf(R) ⧸ (ξ_r) ≃ W_r(R)`.
+  have h : IsCoherentRing (R♭ ⧸ (span {a}).map (WittVector.constantCoeff (p := p))) :=
     IsCoherentRing.quotient (Ideal.FG.map (Submodule.fg_span_singleton a) _)
-  -- Exchange the two quotients, then transport along `θ_r : A_inf(R) ⧸ (ξ_r) ≃ W_r(R)`.
-  have h₃ := (RingEquiv.isCoherentRing_iff
-    (DoubleQuot.quotQuotEquivComm (span {(p : 𝕎 R♭)}) (span {a}))).mp h₂
+  have h' := (RingEquiv.isCoherentRing_iff (wittVectorQuotientPEquiv (span {a}))).mpr h
   refine (RingEquiv.isCoherentRing_iff (Ideal.quotientEquiv _ _
-    (quotientSpanProdFrobeniusSymmEquiv hker r) ?_)).mp h₃
-  rw [Ideal.map_map, Ideal.map_span, Set.image_singleton, RingHom.comp_apply, RingHom.coe_coe,
-    map_natCast, map_natCast]
+    (quotientSpanProdFrobeniusSymmEquiv hker r) ?_)).mp h'
+  rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_natCast]
 
 /-- **Coherence of truncated Witt vectors of a perfectoid ring**
 (Bhatt–Morrow–Scholze, Proposition 3.24). Let `R` be an integral perfectoid ring in which `p` is a
@@ -127,9 +122,16 @@ theorem isCoherentRing_truncatedWittVector (hp : (p : R) ∈ R⁰) (hb : HasBoun
   have hbW : HasBoundedPowTorsion (p : TruncatedWittVector p r R) :=
     (hasBoundedPowTorsion_algebraMap_iff hinj hc).mp (hpS ▸ hb.algebraMap_of_finite)
   have : IsCoherentRing (Fin r → R) := .of_finitePresentation R (Fin r → R)
+  have : IsLocalization (Algebra.algebraMapSubmonoid (Fin r → R)
+      (.powers (p : TruncatedWittVector p r R)))
+      (Localization.Away (algebraMap (TruncatedWittVector p r R) (Fin r → R) p)) := by
+    rw [Algebra.algebraMapSubmonoid_powers]
+    infer_instance
   have : IsLocalization.Away (p : TruncatedWittVector p r R)
       (Localization.Away (algebraMap (TruncatedWittVector p r R) (Fin r → R) p)) :=
-    .of_pow_smul_mem_range hinj hc
+    (IsLocalization.iff_of_isLocalization_algebraMapSubmonoid (B := Fin r → R) _).mpr
+      ⟨fun s ↦ have ⟨x, hx⟩ := hc s; ⟨_, ⟨r - 1, rfl⟩, x, by rw [← Algebra.smul_def, hx]⟩,
+        fun _ _ h ↦ ⟨1, one_mem _, by rw [hinj h]⟩⟩
   have := isCoherentRing_truncatedWittVector_quotient_span_natCast (R := R) (p := p) r
   exact IsCoherentRing.of_isArtinRees
     (Localization.Away (algebraMap (TruncatedWittVector p r R) (Fin r → R) p)) hpW hbW.isArtinRees

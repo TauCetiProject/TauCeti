@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.WittVector.Truncated
-public import Mathlib.RingTheory.WittVector.Verschiebung
 public import Mathlib.Algebra.Ring.Pi
 
 import Mathlib.RingTheory.WittVector.Teichmuller
@@ -39,31 +38,6 @@ coherent.
 -/
 
 public section
-
-namespace WittVector
-
-variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-
-/-- The ghost components of an iterated Verschiebung: `V^j x` has ghost component `p ^ j` times the
-`(m - j)`th ghost component of `x` in positions `m ≥ j`, and `0` below. -/
-theorem ghostComponent_iterate_verschiebung (x : WittVector p R) (j m : ℕ) :
-    ghostComponent m (verschiebung^[j] x) =
-      if j ≤ m then (p : R) ^ j * ghostComponent (m - j) x else 0 := by
-  induction j generalizing m with
-  | zero => simp
-  | succ j ih =>
-    rw [Function.iterate_succ_apply']
-    cases m with
-    | zero => simp [ghostComponent_zero_verschiebung]
-    | succ m =>
-      rw [ghostComponent_verschiebung, ih]
-      split_ifs with hjm hjm' hjm'
-      · rw [pow_succ', mul_assoc, Nat.add_sub_add_right]
-      · omega
-      · omega
-      · rw [mul_zero]
-
-end WittVector
 
 namespace TruncatedWittVector
 
