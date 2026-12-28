@@ -21,6 +21,11 @@ and a dual base `Δ(μ)` with `Δ(Δ(μ)) = μ`. A constant base occupies a sing
 letter of `A^{±1}`. A boundary connection `(p, μ, q)` relates a boundary `p` strictly inside `μ`
 to a boundary `q` strictly inside `Δ(μ)`; with it, `(q, Δ(μ), p)` is also a boundary connection.
 
+In the source `Δ` has no fixed point, so that there are `2N` variable bases. `TauCeti.GenEq` only
+asks for an involution and allows a base with `Δ(μ) = μ`. Where a base and its dual have to be
+distinct, this is a hypothesis: `TauCeti.GenEq.cutBase` takes a proof of `μ ≠ Δ(μ)`, and
+`TauCeti.GenEq.IsEliminable` contains this condition.
+
 Writing `h[i, j] = hᵢ ⋯ h_{j-1}`, the data define three kinds of equations in the items:
 
 * basic equations `h[α(μ), β(μ)] ^ ε(μ) = h[α(Δμ), β(Δμ)] ^ ε(Δμ)`;
@@ -84,7 +89,10 @@ open FreeGroup (substituteVars substituteVars_append substituteVars_invRev mk_su
 Definition 8): `numItems` items between the boundaries `0, …, numItems`, `numBases` variable bases
 with end-points, signs and duals, a finite set of constant bases (an item together with a letter
 of `A^{±1}`), and a finite set of boundary connections `(p, μ, q)`, closed under passing to the
-dual connection `(q, Δμ, p)` as in the source. -/
+dual connection `(q, Δμ, p)` as in the source.
+
+This is wider than the cited definition: there the involution `Δ` has no fixed point, and here a
+self-dual base `Δ(μ) = μ` is allowed. Results that need `μ ≠ Δ(μ)` assume it. -/
 structure GenEq (A : Type*) where
   /-- The number `ρ` of items. Item `k` lies between the boundaries `k` and `k + 1`. -/
   numItems : ℕ
@@ -100,7 +108,7 @@ structure GenEq (A : Type*) where
   sign : Fin numBases → Bool
   /-- The dual `Δ(μ)` of a variable base. -/
   dual : Fin numBases → Fin numBases
-  /-- Duality of bases is an involution. -/
+  /-- Duality of bases is an involution. Fixed points are not excluded, unlike in the source. -/
   dual_involutive : Function.Involutive dual
   /-- The constant bases: a constant base occupies one item and is labelled by a letter of
   `A^{±1}`. -/

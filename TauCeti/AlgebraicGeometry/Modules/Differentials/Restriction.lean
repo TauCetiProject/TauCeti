@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Basic
-import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -17,6 +16,9 @@ an affine base. The canonical isomorphism sends the differential of a local func
 differential of its restriction. This permits affine computations of differentials to be used
 on arbitrary schemes. The isomorphism is `relativeDifferentialsRestrictIso`, characterized by
 `relativeDifferentialsRestrictIso_hom_app_d` and `relativeDifferentialsRestrictIso_inv_app_d`.
+
+The definition `restrictDerivation` restricts an `R`-derivation of the structure sheaf along an open
+immersion.
 
 ## References
 
@@ -39,6 +41,32 @@ variable (R : Type u) [CommRing R] {X Y : Scheme.{u}}
 
 variable [IsOpenImmersion f]
 
+/-- On an open immersion over `Spec R`, an `R`-derivation restricts by identifying the functions
+on each open with the functions on its image. This is `Scheme.Hom.relativeRestrictDerivation` for
+the structure morphism of `Y`. -/
+def restrictDerivation {M : Y.Modules} (d : M.Derivation R) : (M.restrict f).Derivation R :=
+  let E := (Y ↘ Spec (.of R)).relativeRestrictDerivation f
+    ((Y.derivationOverSpecEquiv R M).symm d)
+  { d := E.d
+    d_mul := E.d_mul
+    d_map := E.d_map
+    d_app := fun {U} r ↦ by
+      -- The scalar map of the algebra structure on sections is `baseRingToStructurePresheaf`.
+      let := X.algebraOfOver (k := R)
+      let := Y.algebraOfOver (k := R)
+      refine ((Y ↘ Spec (.of R)).relativeRestrictDerivation_d f _ U.unop _).trans ?_
+      refine (Y.derivationOverSpecEquiv_symm_apply_d R d _).trans ?_
+      exact (congrArg d.d (Scheme.Hom.appIso_inv_algebraMap (k := R) f U.unop r)).trans
+        (d.d_app r) }
+
+/-- The restricted derivation differentiates the corresponding function on the image open. -/
+@[simp]
+lemma restrictDerivation_d {M : Y.Modules} (d : M.Derivation R) (U : X.Opens) (a : Γ(X, U)) :
+    (restrictDerivation R f d).d a = d.d ((f.appIso U).inv a) := by
+  unfold restrictDerivation
+  exact ((Y ↘ Spec (.of R)).relativeRestrictDerivation_d f _ U a).trans
+    (Y.derivationOverSpecEquiv_symm_apply_d R d _)
+
 /-- Relative differentials commute with restriction along an open immersion over `Spec R`.
 The inverse sends `d a` on `X` to the differential of the corresponding function on `Y`.
 -/
@@ -48,6 +76,16 @@ def relativeDifferentialsRestrictIso : (Y.relativeDifferentials R).restrict f �
     (Y ↘ Spec (.of R)).relativeDifferentialsRestrictIso f ≪≫
     eqToIso (congrArg Scheme.Hom.relativeDifferentials hf.comp_over) ≪≫
     X.relativeDifferentialsOverSpecIso R
+
+/-- The restriction comparison over `Spec R` is the one for the structure morphism of `Y`, carried
+over to the differentials over `R`. -/
+lemma relativeDifferentialsRestrictIso_hom :
+    (relativeDifferentialsRestrictIso R f).hom =
+      (Scheme.Modules.restrictFunctor f).map (Y.relativeDifferentialsOverSpecIso R).inv ≫
+        ((Y ↘ Spec (.of R)).relativeDifferentialsRestrictIso f).hom ≫
+          (eqToIso (congrArg Scheme.Hom.relativeDifferentials hf.comp_over)).hom ≫
+            (X.relativeDifferentialsOverSpecIso R).hom := by
+  simp only [relativeDifferentialsRestrictIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
 
 /-- The restriction comparison carries the differential of a function on `Y` to the
 differential of that function on `X`. -/
