@@ -38,6 +38,8 @@ they generate `E_Φ` up to saturation.
 
 ## Main statements
 
+* `TauCeti.isCompletelyFundamental_multiples_iff`: `v ≠ 0` is the only completely fundamental
+  element of the submonoid of its multiples.
 * `TauCeti.isCompletelyFundamental_image_iff`: injective additive homomorphisms preserve and
   reflect completely fundamental elements.
 * `TauCeti.isCompletelyFundamental_addEquiv_apply_iff`: so do additive equivalences between
@@ -91,6 +93,23 @@ theorem IsCompletelyFundamental.eq_one_of_eq_nsmul {M : Type*} [AddMonoid M]
   · rw [one_nsmul] at hi
     rw [hi, Nat.sub_self, zero_nsmul, nsmul_eq_zero_iff_left hβ.ne_zero] at hi'
     omega
+
+/-- In a torsion-free cancellative additive monoid, the only completely fundamental element of the
+submonoid of the multiples of `v ≠ 0` is `v`. -/
+@[simp]
+theorem isCompletelyFundamental_multiples_iff {M : Type*} [AddCancelMonoid M]
+    [IsAddTorsionFree M] {v β : M} (hv : v ≠ 0) :
+    IsCompletelyFundamental (AddSubmonoid.multiples v : Set M) β ↔ β = v := by
+  refine ⟨fun h => ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 h.mem
+    rw [h.eq_one_of_eq_nsmul (AddSubmonoid.mem_multiples v) rfl, one_nsmul]
+  · rintro rfl
+    refine ⟨AddSubmonoid.mem_multiples β, hv, fun n _ a a' ha ha' h => ?_⟩
+    obtain ⟨i, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 ha
+    obtain ⟨j, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 ha'
+    obtain rfl : n = i + j :=
+      IsAddTorsionFree.nsmul_left_injective hv (h.trans (add_nsmul β i j).symm)
+    exact ⟨i, Nat.le_add_right i j, rfl, by rw [Nat.add_sub_cancel_left]⟩
 
 section Map
 
