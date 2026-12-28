@@ -461,8 +461,7 @@ private theorem contDiffAt_compLeft_fieldOfParts (c₀ : Fin m → ℂ) :
     ContDiffAt ℝ ∞ (compLeft (α := ℂ) fieldOfParts) (vortexParts c₀ c₀) := by
   have hopen : IsOpen {x : Fin 6 → ℂ | 0 < partsNormSq x} :=
     isOpen_lt continuous_const contDiff_partsNormSq.continuous
-  exact contDiffAt_infty.2 fun n ↦ contDiffAt_compLeft
-    (fun x hx ↦ (contDiffAt_infty.1 (contDiffAt_fieldOfParts hx) n).contDiffWithinAt)
+  exact contDiffAt_compLeft (n := ⊤) (fun x hx ↦ (contDiffAt_fieldOfParts hx).contDiffWithinAt)
     (hopen.mem_nhdsSet.2 (partsWindow_subset _)) (isCompact_partsWindow _) (by norm_num)
     (ball_vortexParts_subset_partsWindow c₀)
 

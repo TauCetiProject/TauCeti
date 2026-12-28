@@ -159,9 +159,9 @@ theorem contMDiff_eval (s : ℝ) :
   -- In the chart of a tube `Θ`, the evaluation is `ξ ↦ (Θ (s, ξ s)).2`.
   have hev : ContMDiff 𝓘(ℝ, SobolevPath p E) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) ∞
       fun ξ : SobolevPath p E ↦ (s, toZeroAtInfty hp ξ s) :=
-    contMDiff_const.prodMk (((BoundedContinuousFunction.evalCLM ℝ s).comp
-      ((ZeroAtInftyContinuousMap.toBCFₗᵢ ℝ).toContinuousLinearMap.comp
-        (toZeroAtInfty (F := E) (p := p) hp))).contMDiff.congr fun ξ ↦ by simp)
+    contMDiff_const.prodMk (((ZeroAtInftyContinuousMap.evalCLM ℝ s).comp
+      (toZeroAtInfty (F := E) (p := p) hp)).contMDiff.congr fun ξ ↦
+        (ZeroAtInftyContinuousMap.evalCLM_apply ℝ s (toZeroAtInfty hp ξ)).symm)
   have hg : ContMDiffOn 𝓘(ℝ, SobolevPath p E) J ∞
       (fun ξ : SobolevPath p E ↦ (Θ (s, toZeroAtInfty hp ξ s)).2) e.target :=
     contMDiff_snd.comp_contMDiffOn (h.contMDiffOn.comp hev.contMDiffOn fun ξ hξ ↦ by

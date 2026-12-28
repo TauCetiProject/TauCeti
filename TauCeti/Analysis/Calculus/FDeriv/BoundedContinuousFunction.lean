@@ -348,14 +348,16 @@ variable {α 𝕜 : Type*} [TopologicalSpace α] [NontriviallyNormedField 𝕜] 
 /-- **Superposition by a map `C^n` near a compact set.** If `G` is `C^n` on a neighbourhood `U` of
 a compact set `K`, and the values of `f₀` stay a distance `δ > 0` inside `K`, then the
 superposition operator `f ↦ G ∘ f`, that is `BoundedContinuousFunction.compLeft G`, is `C^n` at
-`f₀`. Nothing is assumed about `G` off `U`. -/
+`f₀`, for `n` finite or `∞`. Nothing is assumed about `G` off `U`. -/
 theorem contDiffAt_compLeft {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : X → Y} {n : ℕ} {U K : Set X}
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : X → Y} {n : ℕ∞} {U K : Set X}
     (hG : ContDiffOn 𝕜 n G U) (hU : U ∈ 𝓝ˢ K) (hK : IsCompact K) {f₀ : α →ᵇ X} {δ : ℝ}
     (hδ : 0 < δ) (hf₀ : ∀ t, ball (f₀ t) δ ⊆ K) : ContDiffAt 𝕜 n (compLeft G) f₀ :=
-  contDiffAt_of_forall_apply_eq (hG.uniformContDiffOn hU hK) hδ hf₀ fun _ hf t ↦
-    compLeft_apply_of_isCompact hK (hG.continuousOn.mono (subset_of_mem_nhdsSet hU))
-      (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hf))) t
+  contDiffWithinAt_univ.1 <| contDiffWithinAt_iff_forall_nat_le.2 fun _ hm ↦
+    (contDiffAt_of_forall_apply_eq
+      ((hG.of_le (by exact_mod_cast hm)).uniformContDiffOn hU hK) hδ hf₀ fun _ hf t ↦
+        compLeft_apply_of_isCompact hK (hG.continuousOn.mono (subset_of_mem_nhdsSet hU))
+          (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hf))) t).contDiffWithinAt
 
 variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [ProperSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [ProperSpace Y] [NormedAddCommGroup Z]
@@ -377,7 +379,7 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     (hC c), ?_, fun _ _ ↦ rfl⟩
   -- Near each `c₀` the family is a superposition operator applied to the affine family
   -- `c ↦ (t ↦ (c, ρ t))`.
-  refine contDiff_infty.2 fun n ↦ contDiff_iff_contDiffAt.2 fun c₀ ↦ ?_
+  refine contDiff_iff_contDiffAt.2 fun c₀ ↦ ?_
   -- The superposition by `G` near `t ↦ (c₀, ρ t)`, whose values stay inside a compact set.
   set f₀ : α →ᵇ X × Y := .ofNormedAddCommGroup (fun t ↦ (c₀, ρ t))
     (continuous_const.prodMk hρ) (max ‖c₀‖ R) fun t ↦ by
@@ -391,15 +393,13 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     simp only [f₀, BoundedContinuousFunction.coe_ofNormedAddCommGroup] at hp
     linarith [hp.2, hρR t]
   have hK := (isCompact_closedBall c₀ 1).prod (isCompact_closedBall (0 : Y) (R + 1))
-  have hΘc := contDiffAt_compLeft (n := n) (hG.of_le (by exact_mod_cast le_top)).contDiffOn
-    univ_mem hK (by norm_num) hf₀
+  have hΘc := contDiffAt_compLeft (n := ⊤) hG.contDiffOn univ_mem hK (by norm_num) hf₀
   -- The affine family `c ↦ (t ↦ (c, ρ t))`.
   set L : X →L[𝕜] α →ᵇ X × Y := constCLM α 𝕜 ∘L .inl 𝕜 X Y
   set ι : X → α →ᵇ X × Y := fun c ↦ f₀ + L (c - c₀)
   have hι : ContDiff 𝕜 ∞ ι := contDiff_const.add (L.contDiff.comp (contDiff_id.sub contDiff_const))
   have hι₀ : ι c₀ = f₀ := by simp [ι]
-  refine ((hι₀ ▸ hΘc).comp c₀
-    (hι.contDiffAt.of_le (by exact_mod_cast le_top))).congr_of_eventuallyEq ?_
+  refine ((hι₀ ▸ hΘc).comp c₀ hι.contDiffAt).congr_of_eventuallyEq ?_
   filter_upwards [ball_mem_nhds c₀ (by norm_num : (0 : ℝ) < 1 / 2)] with c hc
   have hιc : ι c ∈ ball f₀ (1 / 2) := by
     rw [mem_ball, dist_eq_norm]

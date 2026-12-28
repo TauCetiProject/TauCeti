@@ -25,7 +25,7 @@ space, every smooth path which is constant near `-∞` and near `+∞` is the co
 (`TauCeti.exists_isPathTube`). The classical construction trivializes the pullback of the tangent
 bundle and applies the exponential map of a metric. Here a chart at the starting point is
 transported along the path by the flow of a compactly supported time-dependent vector field having
-the path as an integral curve (`TauCeti.exists_homeomorph_apply_mk_eq`), so no metric is needed.
+the path as an integral curve (`TauCeti.exists_diffeomorph_apply_mk_eq`), so no metric is needed.
 
 The change of coordinates between two tubes with the same ends is smooth, stationary near `±∞`, and
 fixes the origin there (`TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`): these
@@ -210,8 +210,8 @@ theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞
       ∀ s, Θ (s, 0) = (s, γ s) := by
   have hb' : ∀ s, max a b ≤ s → γ s = γ (max a b) := fun s hs ↦ by
     rw [hb s ((le_max_right a b).trans hs), hb _ (le_max_right a b)]
-  obtain ⟨Φ, hfst, hΦ, hΦ', hstat, hcore⟩ :=
-    exists_homeomorph_apply_mk_eq hγ (le_max_left a b) ha hb'
+  obtain ⟨Φ, hfst, hstat, hcore⟩ :=
+    exists_diffeomorph_apply_mk_eq hγ (le_max_left a b) ha hb'
   -- A chart at the starting point, centred there.
   set φ := (chartAt H (γ a)).extendTrans J (Homeomorph.addRight (-extChartAt J (γ a) (γ a)))
   have hγφ : γ a ∈ φ.source := by simp [φ]
@@ -226,7 +226,8 @@ theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞
   have hφ₀ : (0 : E) ∈ φ.target := hφ ▸ φ.map_source hγφ
   have hφ' : φ.symm 0 = γ a := by rw [← hφ, φ.left_inv hγφ]
   -- The tube is this chart, moved along the path.
-  set Θ := ((OpenPartialHomeomorph.refl ℝ).prod φ.symm).trans Φ.toOpenPartialHomeomorph with hΘ
+  set Θ := ((OpenPartialHomeomorph.refl ℝ).prod φ.symm).trans Φ.toHomeomorph.toOpenPartialHomeomorph
+    with hΘ
   have hmem (z : ℝ × E) : z ∈ Θ.source ↔ z.2 ∈ φ.target := by simp [hΘ]
   have hmem' (z : ℝ × N) : z ∈ Θ.target ↔ (Φ.symm z).2 ∈ φ.source := by simp [hΘ]
   have happly (z : ℝ × E) : Θ z = Φ (z.1, φ.symm z.2) := by simp [hΘ]
@@ -236,10 +237,10 @@ theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞
     max a b + 1, ⟨by linarith [le_max_left a b], fun s v ↦ by simp only [hmem],
       fun {s v} _ ↦ by simp only [happly]; exact hstat s _, (hmem _).2 hφ₀, (hmem _).2 hφ₀⟩, ?_,
     ?_⟩, hzero⟩
-  · exact (hΦ.comp_contMDiffOn (contMDiffOn_fst.prodMk
+  · exact (Φ.contMDiff.comp_contMDiffOn (contMDiffOn_fst.prodMk
       (hφs'.comp contMDiffOn_snd fun z hz ↦ (hmem z).1 hz))).congr fun z _ ↦ happly z
-  · exact ((contMDiff_fst.comp hΦ').contMDiffOn.prodMk
-      (hφs.comp (contMDiff_snd.comp hΦ').contMDiffOn fun z hz ↦ (hmem' z).1 hz)).congr
+  · exact ((contMDiff_fst.comp Φ.symm.contMDiff).contMDiffOn.prodMk
+      (hφs.comp (contMDiff_snd.comp Φ.symm.contMDiff).contMDiffOn fun z hz ↦ (hmem' z).1 hz)).congr
       fun z _ ↦ happly' z
   · rw [hzero, ha _ (by linarith)]
   · rw [hzero, hb _ (by linarith [le_max_right a b])]
