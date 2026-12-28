@@ -14,6 +14,7 @@ import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Vector.HausdorffDimension
 import TauCeti.Probability.Distributions.Gaussian.Cauchy
 import TauCeti.Topology.Order.IntermediateValue
+import TauCeti.Topology.Order.Record
 
 /-!
 # Record times of Brownian motion
@@ -36,7 +37,8 @@ Hausdorff dimension of every set of times
 
 *Windows.* The window `[0, T]` cannot be replaced by a window `[a, a + ε]` with `a > 0`, which
 contains no record time with positive probability. There is a record time in `[a, a + ε]` exactly
-when the drawdown `sup_{[0,a]} B - B a` is at most the maximal increase of the path over the window.
+when the drawdown `sup_{[0,a]} B - B a` is at most the maximal increase of the path over the window
+(`UpperSemicontinuousOn.exists_mem_Icc_add_forall_le_iff`).
 These two variables are independent, with the laws of `|B a|`
 (`ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_sub_eval_map_abs`) and `|B ε|`, so the
 probability is `(2 / π) arctan √(ε / a)`.
@@ -117,37 +119,6 @@ private theorem indepFun_iSup_Iic_sub_eval (hB : IsBrownianReal B P) (a ε : ℝ
   · filter_upwards [hB.cont] with ω hc
     exact hSd'.ciSup' (f := fun u : Iic ε ↦ B (a + u) ω - B a ω) (by fun_prop)
 
-/-- A continuous path has a record time in `[a, a + ε]` if and only if its drawdown at time `a` is
-at most its maximal increase over that window. -/
-private theorem exists_mem_Icc_recordTime_iff {f : ℝ≥0 → ℝ} (hf : Continuous f) (a ε : ℝ≥0) :
-    (∃ t ∈ Icc a (a + ε), ∀ s ≤ t, f s ≤ f t) ↔
-      (⨆ s : Iic a, f s) - f a ≤ ⨆ u : Iic ε, (f (a + u) - f a) := by
-  have : Nonempty (Iic a) := ⟨⟨a, le_rfl⟩⟩
-  have (b : ℝ≥0) : CompactSpace (Iic b) :=
-    isCompact_iff_compactSpace.mp (Icc_bot (a := b) ▸ isCompact_Icc)
-  have hbdd : BddAbove (range fun u : Iic ε ↦ f (a + u) - f a) :=
-    (isCompact_range (by fun_prop)).bddAbove
-  constructor
-  · rintro ⟨t, ht, hrec⟩
-    have hle : ⨆ s : Iic a, f s ≤ f t :=
-      ciSup_le fun s ↦ hrec s ((mem_Iic.1 s.property).trans ht.1)
-    refine (sub_le_sub_right hle _).trans ?_
-    simpa [add_tsub_cancel_of_le ht.1] using
-      le_ciSup hbdd ⟨t - a, tsub_le_iff_left.2 ht.2⟩
-  · intro h
-    -- A time at which the path is maximal over the window is a record time.
-    obtain ⟨t, ht, hmax⟩ := isCompact_Icc.exists_isMaxOn
-      (nonempty_Icc.2 (le_self_add : a ≤ a + ε)) hf.continuousOn
-    have hle : ⨆ u : Iic ε, (f (a + u) - f a) ≤ f t - f a :=
-      have : Nonempty (Iic ε) := ⟨⟨ε, le_rfl⟩⟩
-      ciSup_le fun u ↦ sub_le_sub_right
-        (hmax ⟨le_self_add, by gcongr; exact u.property⟩) _
-    refine ⟨t, ht, fun s hs ↦ ?_⟩
-    rcases le_total s a with hsa | has
-    · have := le_ciSup (isCompact_range (hf.comp continuous_subtypeVal)).bddAbove (⟨s, hsa⟩ : Iic a)
-      exact this.trans (sub_le_sub_iff_right _ |>.1 (h.trans hle))
-    · exact hmax ⟨has, hs.trans ht.2⟩
-
 /-- **Record times of Brownian motion in a window.** For `a ≠ 0`, a real Brownian motion has a
 record time in `[a, a + ε]`, that is, a time `t` with `B s ω ≤ B t ω` for every `s ≤ t`, with
 probability `(2 / π) arctan √(ε / a)`. This is also the probability of a zero in the same window
@@ -163,7 +134,8 @@ theorem measure_exists_mem_Icc_recordTime_eq (hB : IsBrownianReal B P) {a : ℝ�
   calc P {ω | ∃ t ∈ Icc a (a + ε), ∀ s ≤ t, B s ω ≤ B t ω}
       = P ((fun ω ↦ ((⨆ s : Iic a, B s ω) - B a ω, ⨆ u : Iic ε, (B (a + u) ω - B a ω))) ⁻¹'
           {p | p.1 ≤ p.2}) :=
-        measure_congr (hB.cont.mono fun ω hc ↦ exists_mem_Icc_recordTime_iff hc a ε)
+        measure_congr (hB.cont.mono fun ω hc ↦
+          (hc.upperSemicontinuous.upperSemicontinuousOn _).exists_mem_Icc_add_forall_le_iff)
     _ = ((gaussianReal 0 a).prod (gaussianReal 0 ε)) {p | |p.1| ≤ |p.2|} := by
         rw [← Measure.map_apply_of_aemeasurable (hD.aemeasurable.prodMk hN.aemeasurable) hT,
           (hB.indepFun_iSup_Iic_sub_eval a ε).map_prod_eq_prod_map_map hD.aemeasurable

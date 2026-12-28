@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 
-import TauCeti.Data.Real.Supremum
-import TauCeti.Probability.BrownianMotion.Reflection
+import TauCeti.Probability.BrownianMotion.FirstPassage
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.LevyProcesses.Reversal
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
+import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 
 /-!
 # The drawdown of Brownian motion at a fixed time
@@ -62,11 +62,8 @@ theorem hasLaw_iSup_Iic_sub_eval_map_abs (hB : IsBrownianReal B P) (t : ℝ≥0)
       IsLevyProcessInLaw.of_isPreBrownianReal hW.toIsPreBrownianReal fun t ↦ (hWm t).measurable
   -- The running minimum of `W` is that of the Brownian motion `-W`, up to sign.
   have hinf : HasLaw (fun ω ↦ -(X ω).pathInf 0 t) ((gaussianReal 0 t).map (|·|)) P := by
-    refine (hW.neg.hasLaw_iSup_Iic_map_abs t).congr (.of_forall fun ω ↦ ?_)
-    beta_reduce
-    rw [Cadlag.pathInf_def, hXW, ← bot_eq_zero, Icc_bot, sInf_image', neg_eq_iff_eq_neg,
-      ← Real.iInf_neg]
-    simp
+    simpa [Cadlag.runningInf_eq_pathInf] using hW.hasLaw_runningSup_apply (σ := -1)
+      (Z := fun ω ↦ Cadlag.negPath (X ω)) (.of_forall fun ω t ↦ by simp [hXW]) t
   refine ((hX.identDistrib_runningSup_sub_eval t).symm.hasLaw hinf).congr (hWB.mono fun ω hω ↦ ?_)
   simp [Cadlag.runningSup_apply, sSup_image', hXW, hω]
 
