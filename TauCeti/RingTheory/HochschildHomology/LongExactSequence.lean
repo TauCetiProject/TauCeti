@@ -28,7 +28,8 @@ exact sequence of complexes gives the long exact sequence
 
 `⋯ → HHₙ₊₁(A, M₃) → HHₙ(A, M₁) → HHₙ(A, M₂) → HHₙ(A, M₃) → HHₙ₋₁(A, M₁) → ⋯`,
 
-whose connecting maps are natural in morphisms of short exact sequences of bimodules.
+whose connecting maps are natural in morphisms of short exact sequences of bimodules, over a
+homomorphism of algebras.
 
 Without either hypothesis the conclusion fails: over `k = ℤ`, for the non-flat algebra
 `A = ℤ[ε]/(ε², 2ε)` and the sequence `0 → ℤ → ℤ → ℤ/2 → 0` (multiplication by `2`, with `ε` acting
@@ -49,7 +50,8 @@ by zero), the map `C₁(A, ℤ) → C₁(A, ℤ)` sends `1 ⊗ ε ≠ 0` to `1 �
   `TauCeti.exact_hochschildHomologyMap_hochschildHomologyδ`,
   `TauCeti.exact_hochschildHomologyδ_hochschildHomologyMap`: exactness of the long exact sequence
   at its three kinds of terms.
-* `TauCeti.hochschildHomologyδ_naturality`: naturality of the connecting maps.
+* `TauCeti.hochschildHomologyδ_naturality`: naturality of the connecting maps, in the algebra and
+  the coefficients.
 * `TauCeti.hochschildHomologyδ_def`: the connecting map is that of the homology sequence of the
   short exact sequence of chain complexes, so Mathlib's description of it applies.
 
@@ -192,46 +194,47 @@ theorem exact_hochschildHomologyδ_hochschildHomologyMap (n : ℕ) :
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
     (hS.homology_exact₁ (n + 1) n rfl)
 
-variable {N₁ N₂ N₃ : Type u}
-  [AddCommGroup N₁] [Module k N₁] [Module A N₁] [Module Aᵐᵒᵖ N₁] [IsScalarTower k A N₁]
-  [IsScalarTower k Aᵐᵒᵖ N₁] [SMulCommClass A Aᵐᵒᵖ N₁]
-  [AddCommGroup N₂] [Module k N₂] [Module A N₂] [Module Aᵐᵒᵖ N₂] [IsScalarTower k A N₂]
-  [IsScalarTower k Aᵐᵒᵖ N₂] [SMulCommClass A Aᵐᵒᵖ N₂]
-  [AddCommGroup N₃] [Module k N₃] [Module A N₃] [Module Aᵐᵒᵖ N₃] [IsScalarTower k A N₃]
-  [IsScalarTower k Aᵐᵒᵖ N₃] [SMulCommClass A Aᵐᵒᵖ N₃]
+variable {B N₁ N₂ N₃ : Type u} [Ring B] [Algebra k B]
+  [AddCommGroup N₁] [Module k N₁] [Module B N₁] [Module Bᵐᵒᵖ N₁] [IsScalarTower k B N₁]
+  [IsScalarTower k Bᵐᵒᵖ N₁] [SMulCommClass B Bᵐᵒᵖ N₁]
+  [AddCommGroup N₂] [Module k N₂] [Module B N₂] [Module Bᵐᵒᵖ N₂] [IsScalarTower k B N₂]
+  [IsScalarTower k Bᵐᵒᵖ N₂] [SMulCommClass B Bᵐᵒᵖ N₂]
+  [AddCommGroup N₃] [Module k N₃] [Module B N₃] [Module Bᵐᵒᵖ N₃] [IsScalarTower k B N₃]
+  [IsScalarTower k Bᵐᵒᵖ N₃] [SMulCommClass B Bᵐᵒᵖ N₃]
   {f' : N₁ →ₗ[k] N₂} {g' : N₂ →ₗ[k] N₃}
-  {hlf' : ∀ (a : A) (m : N₁), f' (a • m) = a • f' m}
-  {hrf' : ∀ (a : A) (m : N₁), f' (op a • m) = op a • f' m}
-  {hlg' : ∀ (a : A) (m : N₂), g' (a • m) = a • g' m}
-  {hrg' : ∀ (a : A) (m : N₂), g' (op a • m) = op a • g' m} {hfg' : g' ∘ₗ f' = 0}
+  {hlf' : ∀ (b : B) (m : N₁), f' (b • m) = b • f' m}
+  {hrf' : ∀ (b : B) (m : N₁), f' (op b • m) = op b • f' m}
+  {hlg' : ∀ (b : B) (m : N₂), g' (b • m) = b • g' m}
+  {hrg' : ∀ (b : B) (m : N₂), g' (op b • m) = op b • g' m} {hfg' : g' ∘ₗ f' = 0}
   (hS' : (hochschildChainComplexShortComplex f' g' hlf' hrf' hlg' hrg' hfg').ShortExact)
 
-/-- The connecting maps are natural: a morphism `(α₁, α₂, α₃)` from the short exact sequence
-`0 → M₁ → M₂ → M₃ → 0` to `0 → N₁ → N₂ → N₃ → 0` of bimodules gives
-`HH(α₁) ∘ δ = δ' ∘ HH(α₃)`. -/
-theorem hochschildHomologyδ_naturality (α₁ : M₁ →ₗ[k] N₁) (α₂ : M₂ →ₗ[k] N₂)
-    (α₃ : M₃ →ₗ[k] N₃) (hl₁ : ∀ (a : A) (m : M₁), α₁ (a • m) = a • α₁ m)
-    (hr₁ : ∀ (a : A) (m : M₁), α₁ (op a • m) = op a • α₁ m)
-    (hl₂ : ∀ (a : A) (m : M₂), α₂ (a • m) = a • α₂ m)
-    (hr₂ : ∀ (a : A) (m : M₂), α₂ (op a • m) = op a • α₂ m)
-    (hl₃ : ∀ (a : A) (m : M₃), α₃ (a • m) = a • α₃ m)
-    (hr₃ : ∀ (a : A) (m : M₃), α₃ (op a • m) = op a • α₃ m)
+/-- The connecting maps are natural in the algebra and the coefficients: for an algebra homomorphism
+`φ : A → B`, a morphism `(α₁, α₂, α₃)`, intertwining the actions through `φ`, from a short exact
+sequence `0 → M₁ → M₂ → M₃ → 0` of `A`-bimodules to a short exact sequence
+`0 → N₁ → N₂ → N₃ → 0` of `B`-bimodules gives `HH(φ, α₁) ∘ δ = δ' ∘ HH(φ, α₃)`. -/
+theorem hochschildHomologyδ_naturality (φ : A →ₐ[k] B) (α₁ : M₁ →ₗ[k] N₁) (α₂ : M₂ →ₗ[k] N₂)
+    (α₃ : M₃ →ₗ[k] N₃) (hl₁ : ∀ (a : A) (m : M₁), α₁ (a • m) = φ a • α₁ m)
+    (hr₁ : ∀ (a : A) (m : M₁), α₁ (op a • m) = op (φ a) • α₁ m)
+    (hl₂ : ∀ (a : A) (m : M₂), α₂ (a • m) = φ a • α₂ m)
+    (hr₂ : ∀ (a : A) (m : M₂), α₂ (op a • m) = op (φ a) • α₂ m)
+    (hl₃ : ∀ (a : A) (m : M₃), α₃ (a • m) = φ a • α₃ m)
+    (hr₃ : ∀ (a : A) (m : M₃), α₃ (op a • m) = op (φ a) • α₃ m)
     (h₁₂ : α₂ ∘ₗ f = f' ∘ₗ α₁) (h₂₃ : α₃ ∘ₗ g = g' ∘ₗ α₂) (n : ℕ) :
-    hochschildHomologyMap (AlgHom.id k A) α₁ hl₁ hr₁ n ∘ₗ hochschildHomologyδ hS n =
-      hochschildHomologyδ hS' n ∘ₗ hochschildHomologyMap (AlgHom.id k A) α₃ hl₃ hr₃ (n + 1) := by
+    hochschildHomologyMap φ α₁ hl₁ hr₁ n ∘ₗ hochschildHomologyδ hS n =
+      hochschildHomologyδ hS' n ∘ₗ hochschildHomologyMap φ α₃ hl₃ hr₃ (n + 1) := by
   -- The three chain maps form a morphism of short complexes of chain complexes, whose
   -- connecting maps are natural.
-  let φ : hochschildChainComplexShortComplex f g hlf hrf hlg hrg hfg ⟶
+  let Φ : hochschildChainComplexShortComplex f g hlf hrf hlg hrg hfg ⟶
       hochschildChainComplexShortComplex f' g' hlf' hrf' hlg' hrg' hfg' :=
-    { τ₁ := hochschildChainComplexMap (AlgHom.id k A) α₁ hl₁ hr₁
-      τ₂ := hochschildChainComplexMap (AlgHom.id k A) α₂ hl₂ hr₂
-      τ₃ := hochschildChainComplexMap (AlgHom.id k A) α₃ hl₃ hr₃
-      comm₁₂ := hochschildChainComplexMap_comm _ _ hlf' hrf' hl₁ hr₁ hl₂ hr₂ hlf hrf h₁₂.symm
-      comm₂₃ := hochschildChainComplexMap_comm _ _ hlg' hrg' hl₂ hr₂ hl₃ hr₃ hlg hrg h₂₃.symm }
-  rw [hochschildHomologyMap_def (AlgHom.id k A) α₁ hl₁ hr₁ n,
-    hochschildHomologyMap_def (AlgHom.id k A) α₃ hl₃ hr₃ (n + 1)]
+    { τ₁ := hochschildChainComplexMap φ α₁ hl₁ hr₁
+      τ₂ := hochschildChainComplexMap φ α₂ hl₂ hr₂
+      τ₃ := hochschildChainComplexMap φ α₃ hl₃ hr₃
+      comm₁₂ := hochschildChainComplexMap_comm hlf' hrf' hl₁ hr₁ hl₂ hr₂ hlf hrf rfl h₁₂.symm
+      comm₂₃ := hochschildChainComplexMap_comm hlg' hrg' hl₂ hr₂ hl₃ hr₃ hlg hrg rfl h₂₃.symm }
+  rw [hochschildHomologyMap_def φ α₁ hl₁ hr₁ n,
+    hochschildHomologyMap_def φ α₃ hl₃ hr₃ (n + 1)]
   exact congrArg ModuleCat.Hom.hom
-    (HomologicalComplex.HomologySequence.δ_naturality φ hS hS' (n + 1) n rfl)
+    (HomologicalComplex.HomologySequence.δ_naturality Φ hS hS' (n + 1) n rfl)
 
 end LongExactSequence
 
