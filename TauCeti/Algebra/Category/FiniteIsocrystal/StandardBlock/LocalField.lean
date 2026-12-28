@@ -88,7 +88,7 @@ def crossedProductEquivEndStandardBlock (s : ℤ) :
     CrossedProduct (TwoCocycle.cyclic
       (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r) (π ^ (-s))) ≃ₐ[E]
         End_D(s, r) :=
-  standardBlockCrossedProductEquivOfAlgEquiv
+  standardBlockCrossedProductEquiv
     (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r)
     (orderOf_unramifiedExtensionFrobenius E (AlgebraicClosure E) (NeZero.ne r))
     (fixedFieldFrobeniusPowEquiv E (NeZero.ne r))
@@ -101,7 +101,7 @@ theorem crossedProductEquivEndStandardBlock_inc (s : ℤ)
     (x : unramifiedExtension E (AlgebraicClosure E) r) :
     crossedProductEquivEndStandardBlock π r s (CrossedProduct.inc _ x) =
       standardBlockDiagonal _ s r ((fixedFieldFrobeniusPowEquiv E (NeZero.ne r)).symm x) :=
-  standardBlockCrossedProductEquivOfAlgEquiv_inc ..
+  standardBlockCrossedProductEquiv_inc ..
 
 /-- The presentation sends the generator `Π` of the cyclic algebra to the inverse shift, for every
 rank `r > 0`. -/
@@ -109,7 +109,7 @@ rank `r > 0`. -/
 theorem crossedProductEquivEndStandardBlock_cyclicGenerator (s : ℤ) :
     crossedProductEquivEndStandardBlock π r s (CrossedProduct.cyclicGenerator _ _) =
       standardBlockShift ((frobenius E).commutes _) :=
-  standardBlockCrossedProductEquivOfAlgEquiv_cyclicGenerator ..
+  standardBlockCrossedProductEquiv_cyclicGenerator ..
 
 /-- The presentation sends the basis element of the `i`-th power of the arithmetic Frobenius of
 `E_r / E` to `Π ^ i`, where `Π` is the inverse shift, for `i < r`. -/
@@ -118,7 +118,7 @@ theorem crossedProductEquivEndStandardBlock_basis_pow (s : ℤ) {i : ℕ} (hi : 
     crossedProductEquivEndStandardBlock π r s (CrossedProduct.basis _
       (unramifiedExtensionFrobenius E (AlgebraicClosure E) r ^ i)) =
         standardBlockShift ((frobenius E).commutes _) ^ i :=
-  standardBlockCrossedProductEquivOfAlgEquiv_basis_pow (hi := hi) ..
+  standardBlockCrossedProductEquiv_basis_pow (hi := hi) ..
 
 /-- The presentation sends the basis element of the arithmetic Frobenius of `E_r / E` to the inverse
 shift `Π`, when `1 < r`. -/
@@ -127,7 +127,7 @@ theorem crossedProductEquivEndStandardBlock_basis_generator (s : ℤ) (h1 : 1 < 
     crossedProductEquivEndStandardBlock π r s (CrossedProduct.basis _
       (unramifiedExtensionFrobenius E (AlgebraicClosure E) r)) =
         standardBlockShift ((frobenius E).commutes _) :=
-  standardBlockCrossedProductEquivOfAlgEquiv_basis_generator (h1 := h1) ..
+  standardBlockCrossedProductEquiv_basis_generator (h1 := h1) ..
 
 /-- The presentation sends the multiple `x • a` by `x ∈ E_r` to the product, in this order, of the
 diagonal endomorphism of the image of `x` in `Breve E` and the image of `a`. -/
@@ -139,7 +139,7 @@ theorem crossedProductEquivEndStandardBlock_smul (s : ℤ)
     crossedProductEquivEndStandardBlock π r s (x • a) =
       standardBlockDiagonal _ s r ((fixedFieldFrobeniusPowEquiv E (NeZero.ne r)).symm x) *
         crossedProductEquivEndStandardBlock π r s a :=
-  standardBlockCrossedProductEquivOfAlgEquiv_smul ..
+  standardBlockCrossedProductEquiv_smul ..
 
 end Presentation
 

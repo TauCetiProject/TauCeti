@@ -92,7 +92,7 @@ theorem isSimpleRing_isCentral_finiteDimensional_end_standardBlock {F : Type*} [
   obtain ⟨b, hb⟩ := σ.mem_range_algebraMap_of_fixedField_pow r ((Subgroup.eq_top_iff' _).2 hφ) e hσ
     (x := π ^ (-s)) (by rw [map_zpow₀, hσπ])
   have hb0 : b ≠ 0 := (map_ne_zero (algebraMap E L)).1 (hb ▸ zpow_ne_zero _ hπ)
-  let ψ := standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ
+  let ψ := standardBlockCrossedProductEquiv (hπ := hπ) hφ
     ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr) e hσ (.mk0 b hb0) hb hσπ
   exact ⟨.of_ringEquiv ψ.toRingEquiv inferInstance, .of_algEquiv' E ψ,
     ψ.toLinearEquiv.finiteDimensional⟩
@@ -120,7 +120,7 @@ theorem mk_end_standardBlock_eq_crossedProductClass {F : Type u} [Field F] [Alge
       BrauerGroup.crossedProductClass (TwoCocycle.cyclic hφ b) := by
   have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
   rw [BrauerGroup.crossedProductClass_def]
-  exact BrauerGroup.mk_eq_mk_of_algEquiv (standardBlockCrossedProductEquivOfAlgEquiv hφ
+  exact BrauerGroup.mk_eq_mk_of_algEquiv (standardBlockCrossedProductEquiv hφ
     ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr) e hσ b hb hσπ).symm
 
 /-! ### Fixed field of `σ` equal to the base field -/

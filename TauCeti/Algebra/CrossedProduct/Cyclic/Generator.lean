@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Congr
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.Group.Semiconj
 
@@ -33,8 +32,6 @@ in every degree, without a separate case for `L = K`.
 
 * `TauCeti.CrossedProduct.cyclicGenerator_mul_inc`: `Π x = g(x) Π`.
 * `TauCeti.CrossedProduct.cyclicGenerator_pow_orderOf`: `Π ^ d = b`.
-* `TauCeti.CrossedProduct.congr_cyclicGenerator`: an isomorphism of the coefficient algebras carries
-  `Π` to `Π`.
 * `TauCeti.CrossedProduct.cyclicPowBasis_apply_eq_cyclicGenerator_pow`: the powers `Π ^ i` with
   `0 ≤ i < d` are the `L`-basis `TauCeti.CrossedProduct.cyclicPowBasis` of the cyclic algebra.
 * `TauCeti.CrossedProduct.cyclic_algHom_ext`: a homomorphism out of the cyclic algebra is
@@ -113,20 +110,6 @@ theorem cyclicGenerator_pow_orderOf (h : IsOfFinOrder g) :
     rw [cyclicGenerator_of_ne_one hg b h1]
     exact basis_pow_eq_algebraMap (fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b) (by omega)
       (pow_orderOf_eq_one g)
-
-/-- **Transport of `Π`**: the isomorphism of cyclic algebras induced by an isomorphism `e` of the
-coefficient algebras sends the generator at `g` to the generator at the conjugate of `g` by `e`. -/
-@[simp]
-theorem congr_cyclicGenerator {M : Type*} [CommRing M] [Algebra K M] (e : L ≃ₐ[K] M)
-    (hg' : ∀ σ, σ ∈ Subgroup.zpowers (e.autCongr g))
-    (hc : ∀ σ τ, Units.map e.toMonoidHom ((TwoCocycle.cyclic hg b).toFun σ τ) =
-      (TwoCocycle.cyclic hg' b).toFun (e.autCongr σ) (e.autCongr τ)) :
-    congr _ _ e hc (cyclicGenerator hg b) = cyclicGenerator hg' b := by
-  by_cases h : g = 1
-  · rw [cyclicGenerator_of_eq_one hg b h, AlgEquiv.commutes,
-      cyclicGenerator_of_eq_one hg' b (by rw [h, map_one])]
-  · rw [cyclicGenerator_of_ne_one hg b h, congr_basis,
-      cyclicGenerator_of_ne_one hg' b ((map_ne_one_iff _ e.autCongr.injective).2 h)]
 
 /-! ### The basis of powers -/
 
