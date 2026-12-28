@@ -65,9 +65,10 @@ theorem mem_specialOrthogonal {g : (V →L[ℝ] V)ˣ} :
     mem_unitary_units_iff]
   constructor
   · rintro ⟨u, hu, rfl⟩
+    rw [Unitary.val_toUnits_apply]
     exact ⟨u.property, mem_specialOrthogonalGroup_iff.1 hu⟩
   · rintro ⟨hg, hd⟩
-    exact ⟨⟨g, hg⟩, mem_specialOrthogonalGroup_iff.2 hd, Units.ext rfl⟩
+    exact ⟨⟨g, hg⟩, mem_specialOrthogonalGroup_iff.2 hd, Units.ext (Unitary.val_toUnits_apply _)⟩
 
 omit [FiniteDimensional ℝ V] in
 /-- The special orthogonal group is a real reductive linear group. -/

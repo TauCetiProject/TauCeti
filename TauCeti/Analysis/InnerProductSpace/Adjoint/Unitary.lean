@@ -15,6 +15,8 @@ import TauCeti.Topology.Algebra.Star.Unitary
 
 * `ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq`: an invertible operator is
   unitary exactly when it preserves the norm.
+* `Subgroup.isCompact_inf_unitarySubgroup`: the unitary elements of a closed group of invertible
+  operators on a finite-dimensional space form a compact group.
 -/
 
 public section
@@ -33,3 +35,13 @@ theorem mem_unitarySubgroup_iff_forall_norm_apply_eq [CompleteSpace E] {u : (E �
   exact Unitary.mem_iff.2 ⟨h1, by rw [h2, Units.mul_inv]⟩
 
 end ContinuousLinearMap
+
+/-- The unitary elements of a closed group of invertible operators on a finite-dimensional space
+form a compact group. -/
+theorem Subgroup.isCompact_inf_unitarySubgroup {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] [FiniteDimensional 𝕜 E] {G : Subgroup (E →L[𝕜] E)ˣ}
+    (hG : IsClosed (G : Set (E →L[𝕜] E)ˣ)) :
+    IsCompact ((G ⊓ unitarySubgroup (E →L[𝕜] E)ˣ : Subgroup (E →L[𝕜] E)ˣ) :
+      Set (E →L[𝕜] E)ˣ) := by
+  have : ProperSpace (E →L[𝕜] E) := FiniteDimensional.proper_rclike 𝕜 _
+  exact (TauCeti.isCompact_unitarySubgroup_units_iff.2 isCompact_unitary).inter_left hG

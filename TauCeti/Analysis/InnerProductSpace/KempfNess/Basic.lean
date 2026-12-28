@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
@@ -56,6 +57,10 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
 * `Subgroup.isClosed_minimalVectors`, `Subgroup.smul_mem_minimalVectors`: the minimal vectors form
   a closed cone; `Subgroup.apply_mem_minimalVectors`: the isometries in `G` preserve it.
 * `Subgroup.minimalVectors_eq_univ_iff`: every vector is minimal exactly when `𝔭 = 0`.
+* `Subgroup.hasPolarDecomposition_iff_exists_mul_expUnit_eq`: the polar decomposition as an equation
+  `k * exp A = g` in `GL(V)`, with `k` in the group of unitary elements of `G`;
+  `Subgroup.HasPolarDecomposition.star_mem`: a group with a polar decomposition is stable under
+  adjoints.
 * `Subgroup.mem_minimalVectors_of_forall_norm_le`: a vector of least norm in its orbit is minimal.
 * `Subgroup.norm_le_norm_apply_of_mem_minimalVectors`: for a group with a polar decomposition on a
   finite-dimensional space, a minimal vector has least norm in its orbit.
@@ -247,6 +252,26 @@ theorem hasPolarDecomposition_iff :
       ∀ g ∈ G, ∃ k ∈ G, (∀ v : V, ‖(k : V →L[ℝ] V) v‖ = ‖v‖) ∧
         ∃ A ∈ G.symmetricPart, (g : V →L[ℝ] V) = k * exp A :=
   Iff.rfl
+
+/-- The polar decomposition `G = K exp 𝔭`, with `K` written as the group of unitary elements of
+`G`. -/
+theorem hasPolarDecomposition_iff_exists_mul_expUnit_eq : G.HasPolarDecomposition ↔
+    ∀ g ∈ G, ∃ k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ, ∃ A ∈ G.symmetricPart,
+      k * TauCeti.expUnit A = g := by
+  simp only [hasPolarDecomposition_iff, mem_inf, and_assoc,
+    ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq, Units.ext_iff, Units.val_mul,
+    TauCeti.expUnit_coe, eq_comm]
+
+/-- A subgroup of `GL(V)` with a polar decomposition is stable under adjoints. -/
+theorem HasPolarDecomposition.star_mem (hG : G.HasPolarDecomposition) {g : (V →L[ℝ] V)ˣ}
+    (hg : g ∈ G) : star g ∈ G := by
+  -- `(k * exp A)† = exp A * k⁻¹`
+  obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
+  obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
+  have hk' : star k = k⁻¹ := Units.ext <| Units.mem_unitary_iff_star_eq_inv.1
+    (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hkU))
+  rw [star_mul, hk', ← TauCeti.expUnit_star, (mem_symmetricPart.1 hA).1.star_eq]
+  exact mul_mem (expUnit_mem_of_mem_symmetricPart hA) (inv_mem hkG)
 
 /-- A group of isometries has the polar decomposition with trivial symmetric factor. -/
 theorem hasPolarDecomposition_of_forall_norm_apply_eq

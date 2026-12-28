@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
-import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Real reductive linear groups
@@ -43,8 +42,6 @@ isometries in `G` and `𝔱` is a maximal abelian subspace of `𝔭`. The group 
 
 * `Subgroup.isRealReductiveLinearGroup_iff_isSelfAdjointLinearGroup`: comparison with self-adjoint
   linear groups.
-* `Subgroup.HasPolarDecomposition.star_mem`: a group with a polar decomposition is stable under
-  adjoints.
 * `Subgroup.IsRealReductiveLinearGroup.finite_connectedComponents`: a real reductive linear group
   has finitely many connected components.
 * `Subgroup.isMaximalAbelianSymmetric_map_toMatrixOrthonormal_iff`: comparison of maximal abelian
@@ -89,35 +86,6 @@ structure IsRealReductiveLinearGroup (G : Subgroup (V →L[ℝ] V)ˣ) : Prop whe
   isClosed : IsClosed (G : Set (V →L[ℝ] V)ˣ)
   /-- `G = K exp 𝔭`. -/
   hasPolarDecomposition : G.HasPolarDecomposition
-
-/-- The polar decomposition `G = K exp 𝔭`, with `K` written as the group of unitary elements of
-`G`. -/
-theorem hasPolarDecomposition_iff_exists_mul_expUnit_eq : G.HasPolarDecomposition ↔
-    ∀ g ∈ G, ∃ k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ, ∃ A ∈ G.symmetricPart,
-      k * TauCeti.expUnit A = g := by
-  simp only [hasPolarDecomposition_iff, mem_inf, and_assoc,
-    ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq, Units.ext_iff, Units.val_mul,
-    TauCeti.expUnit_coe, eq_comm]
-
-/-- A subgroup of `GL(V)` with a polar decomposition is stable under adjoints. -/
-theorem HasPolarDecomposition.star_mem (hG : G.HasPolarDecomposition) {g : (V →L[ℝ] V)ˣ}
-    (hg : g ∈ G) : star g ∈ G := by
-  -- `(k * exp A)† = exp A * k⁻¹`
-  obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
-  obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
-  have hk' : star k = k⁻¹ := Units.ext <| Units.mem_unitary_iff_star_eq_inv.1
-    (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hkU))
-  rw [star_mul, hk', ← TauCeti.expUnit_star, (mem_symmetricPart.1 hA).1.star_eq]
-  exact mul_mem (expUnit_mem_of_mem_symmetricPart hA) (inv_mem hkG)
-
-/-- The isometries in a closed subgroup of `GL(V)` form a compact group, for `V`
-finite-dimensional. -/
-theorem isCompact_inf_unitarySubgroup [FiniteDimensional ℝ V]
-    (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) :
-    IsCompact ((G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ : Subgroup (V →L[ℝ] V)ˣ) :
-      Set (V →L[ℝ] V)ˣ) := by
-  have : ProperSpace (V →L[ℝ] V) := FiniteDimensional.proper_real _
-  exact (TauCeti.isCompact_unitarySubgroup_units_iff.2 isCompact_unitary).inter_left hG
 
 /-- A closed group of isometries is a real reductive linear group. -/
 theorem isRealReductiveLinearGroup_of_forall_norm_apply_eq
@@ -380,10 +348,8 @@ theorem IsMaximalAbelianInSymmetricPart.exists_conj_mem (h𝔱 : G.IsMaximalAbel
   obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hc)
   refine ⟨k, mem_inf.2 ⟨(unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b).1 hkG,
     (ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff b).1 hkU⟩, ?_⟩
-  rwa [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv,
-    ContinuousLinearMap.val_unitsToMatrixOrthonormal_apply,
-    ContinuousLinearMap.val_unitsToMatrixOrthonormal_apply, ← map_mul, ← map_mul,
-    toMatrixOrthonormal_mem_map_iff] at h
+  simpa only [e, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, ← map_mul,
+    ContinuousLinearMap.val_unitsToMatrixOrthonormal_apply, toMatrixOrthonormal_mem_map_iff] using h
 
 /-- **The decomposition `G = K exp(𝔱) K` of a real reductive linear group** on a finite-dimensional
 real inner product space, where `K` is the group of isometries in `G` and `𝔱` is a maximal abelian

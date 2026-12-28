@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.ClosedOrbit
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.KempfNess.Torus
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.UnitsAction
 
 /-!
 # The Kempf–Ness theorem for real reductive linear groups: orbit closures
@@ -79,7 +81,7 @@ omit [FiniteDimensional ℝ V] [CompleteSpace V] in
 /-- The elements of `G`, as operators, map a `G`-invariant set into itself. -/
 private theorem apply_mem_of_mapsTo (hYG : ∀ g : G, MapsTo (g • ·) Y Y) {g : (V →L[ℝ] V)ˣ}
     (hg : g ∈ G) (hv : v ∈ Y) : (g : V →L[ℝ] V) v ∈ Y := by
-  simpa only [Subgroup.mk_smul, Units.smul_def, ContinuousLinearMap.smul_def] using hYG ⟨g, hg⟩ hv
+  simpa only [smul_eq_apply] using hYG ⟨g, hg⟩ hv
 
 /-- The retraction onto the minimal vectors of `exp 𝔱` preserves closed `G`-invariant sets. -/
 private theorem toMinimalVector_mem (h𝔱 : G.IsMaximalAbelianInSymmetricPart 𝔱) (hY : IsClosed Y)
@@ -115,11 +117,8 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
       (𝓝 (((k₀⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) y)) := by
     have h (n : ℕ) : (((k n)⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) (u n) =
         exp (A n) ((c n : V →L[ℝ] V) v) := by
-      rw [← hgu]
-      beta_reduce
-      rw [Subgroup.smul_def, ← hkc, Units.smul_def, ContinuousLinearMap.smul_def,
-        ← mul_apply_eq_comp, ← Units.val_mul, mul_assoc, inv_mul_cancel_left, Units.val_mul,
-        mul_apply_eq_comp, TauCeti.expUnit_coe]
+      simp only [← hgu, smul_eq_apply, ← hkc, ← mul_apply_eq_comp, ← TauCeti.expUnit_coe,
+        ← Units.val_mul, mul_assoc, inv_mul_cancel_left]
     simpa only [Units.smul_def, ContinuousLinearMap.smul_def, Function.comp_apply, h] using
       hlimk.inv.smul (huy.comp hφ.tendsto_atTop)
   have h2 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) v)) atTop
@@ -165,8 +164,8 @@ theorem exists_tendsto_mem_of_closure_orbit_inter_nonempty (hG : G.IsRealReducti
   · have h : t • (((c⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) * A * c) =
         ((c⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) * (t • A) * c := by
       rw [mul_smul_comm, smul_mul_assoc]
-    rw [h, ← TauCeti.expUnit_coe, TauCeti.expUnit_units_conj', Units.val_mul, Units.val_mul,
-      TauCeti.expUnit_coe, mul_apply_eq_comp, mul_apply_eq_comp, Function.comp_apply]
+    simp only [h, ← TauCeti.expUnit_coe, TauCeti.expUnit_units_conj', Units.val_mul,
+      mul_apply_eq_comp, Function.comp_apply]
 
 /-- If the closed orbit of `w` lies in the closure of the orbit of `v`, it contains every minimal
 vector of this closure. -/

@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.UnitsAction
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -91,6 +92,12 @@ private theorem continuous_size : Continuous (size : (V →L[ℝ] V)ˣ → ℝ) 
   simp only [funext (size_eq (stdOrthonormalBasis ℝ V))]
   fun_prop
 
+omit [FiniteDimensional ℝ V] in
+/-- The adjoint of the inverse of `exp A` is `exp (-A)`, for `A` self-adjoint. -/
+private theorem star_val_inv_expUnit (hA : IsSelfAdjoint A) :
+    star (((TauCeti.expUnit A)⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) = exp (-A) := by
+  rw [← TauCeti.expUnit_neg, TauCeti.expUnit_coe, hA.neg.exp.star_eq]
+
 /-- The size of `k * exp A * exp (t B)`, for `k` unitary and `A`, `B` self-adjoint. -/
 private theorem size_mul_expUnit_mul_expUnit {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V)
     {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup (V →L[ℝ] V)ˣ) (hA : IsSelfAdjoint A)
@@ -101,16 +108,9 @@ private theorem size_mul_expUnit_mul_expUnit {ι : Type*} [Fintype ι] (e : Orth
   have hk' : star ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) = k :=
     Units.star_inv_eq_of_mem_unitary
       (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hk))
-  have hinv : star (((k * TauCeti.expUnit A * TauCeti.expUnit (t • B))⁻¹ : (V →L[ℝ] V)ˣ) :
-      V →L[ℝ] V) = k * exp (-A) * exp ((-t) • B) := by
-    have hsA : star (exp (-A)) = exp (-A) := hA.neg.exp.star_eq
-    have hsB : star (exp ((-t) • B)) = exp ((-t) • B) :=
-      ((IsSelfAdjoint.all (-t)).smul hB).exp.star_eq
-    rw [mul_inv_rev, mul_inv_rev, ← TauCeti.expUnit_neg, ← TauCeti.expUnit_neg, ← neg_smul,
-      Units.val_mul, Units.val_mul, TauCeti.expUnit_coe, TauCeti.expUnit_coe, star_mul, star_mul,
-      hk', hsA, hsB]
-  rw [size_eq e, hinv]
-  simp only [Units.val_mul, TauCeti.expUnit_coe, mul_apply_eq_comp, hkn]
+  have hB' := (IsSelfAdjoint.all t).smul hB
+  simp only [size_eq e, mul_inv_rev, Units.val_mul, star_mul, hk', star_val_inv_expUnit hA,
+    star_val_inv_expUnit hB', TauCeti.expUnit_coe, mul_apply_eq_comp, hkn, neg_smul]
 
 /-! ### The first order condition -/
 
@@ -142,11 +142,12 @@ private theorem sum_mul_inner_eq_zero {ι : Type*} [Fintype ι] {e : Orthonormal
       (B.hasDerivAt_exp_smul_apply 0 (e i))).norm_sq
     have hin : ⟪exp C (e i), exp C (B (e i))⟫_ℝ = Real.exp (2 * c) * ⟪e i, B (e i)⟫_ℝ := by
       have h2 : exp C (exp C (e i)) = Real.exp (2 * c) • e i := by
-        rw [C.exp_apply_of_apply_eq_smul hc, map_smul, C.exp_apply_of_apply_eq_smul hc, smul_smul,
-          ← Real.exp_eq_exp_ℝ, ← Real.exp_add, two_mul]
+        simp only [C.exp_apply_of_apply_eq_smul hc, map_smul, smul_smul, ← Real.exp_eq_exp_ℝ,
+          ← Real.exp_add, two_mul]
       rw [← real_inner_smul_left, ← h2]
       exact (hC.exp.isSymmetric _ _).symm
-    simpa [hin, Function.comp_def] using h
+    simp only [Function.comp_def, zero_smul, exp_zero, one_apply_eq_self] at h
+    rwa [hin] at h
   have hderiv := HasDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ (hd A hA i (he i)).add
     ((hd (-A) hA.neg i (c := -μ i) (by simp [he])).comp_of_eq (0 : ℝ) (hasDerivAt_neg (0 : ℝ))
       neg_zero.symm)
@@ -245,9 +246,11 @@ private theorem norm_le_size {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup
   obtain ⟨j, hj, -⟩ := exists_norm_le_abs he
   have hexp (C : V →L[ℝ] V) {c : ℝ} (hc : C (e j) = c • e j) :
       1 + 2 * c ≤ ‖exp C (e j)‖ ^ 2 := by
-    rw [C.exp_apply_of_apply_eq_smul hc, norm_smul, e.norm_eq_one, mul_one, ← Real.exp_eq_exp_ℝ,
-      Real.norm_eq_abs, Real.abs_exp, ← Real.exp_natCast_mul]
-    simpa [add_comm] using Real.add_one_le_exp (2 * c)
+    have h : ‖exp C (e j)‖ = Real.exp c := by
+      simp only [C.exp_apply_of_apply_eq_smul hc, norm_smul, e.norm_eq_one, mul_one,
+        ← Real.exp_eq_exp_ℝ, Real.norm_eq_abs, Real.abs_exp]
+    rw [h, ← Real.exp_natCast_mul, add_comm]
+    exact Real.add_one_le_exp _
   have h1 := hexp A (he j)
   have h2 := hexp (-A) (c := -μ j) (by simp [he])
   have h3 : ‖A‖ ≤ ‖exp A (e j)‖ ^ 2 + ‖exp (-A) (e j)‖ ^ 2 := by
@@ -376,7 +379,7 @@ theorem isClosed_orbit_of_mem_minimalVectors (hG : G.IsRealReductiveLinearGroup)
     exact ⟨w, hwU, (k, A), ⟨hk, hA, mem_closedBall_zero_iff.2 hAC⟩, h⟩
   obtain ⟨⟨k, A⟩, ⟨hk, hA, -⟩, rfl⟩ := hzT
   exact ⟨⟨k * TauCeti.expUnit A, mul_mem (mem_inf.1 hk).1 (expUnit_mem_of_mem_symmetricPart hA)⟩,
-    by simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def, mul_expUnit_apply]⟩
+    by simp only [smul_eq_apply, mul_expUnit_apply]⟩
 
 /-- **The real Kempf–Ness theorem.** For a real reductive linear group on a finite-dimensional real
 inner product space, an orbit is closed exactly when it contains a minimal vector. -/
@@ -416,7 +419,7 @@ theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecompo
   refine Subset.antisymm ?_ ?_
   · rintro _ ⟨⟨⟨g, hg⟩, rfl⟩, hu⟩
     obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
-    simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def, mul_expUnit_apply] at hu ⊢
+    simp only [smul_eq_apply, mul_expUnit_apply] at hu ⊢
     -- Both vectors have least norm in the orbit, so `exp A` preserves the norm of `w`.
     have h := norm_le_norm_apply_of_mem_minimalVectors hG hu (inv_mem hg)
     rw [← mul_expUnit_apply, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self,
@@ -425,11 +428,10 @@ theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecompo
     have hA0 := (mem_symmetricPart.1 hA).1.isSymmetric.apply_eq_zero_of_norm_exp_apply_le
       (mem_minimalVectors.1 hwmin A hA) h
     rw [ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
-    exact ⟨⟨k, hk⟩, by simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]⟩
+    exact ⟨⟨k, hk⟩, by simp only [smul_eq_apply]⟩
   · rintro _ ⟨⟨k, hk⟩, rfl⟩
-    simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]
-    exact ⟨⟨⟨k, (mem_inf.1 hk).1⟩, by
-      simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]⟩,
+    simp only [smul_eq_apply]
+    exact ⟨⟨⟨k, (mem_inf.1 hk).1⟩, by simp only [smul_eq_apply]⟩,
       apply_mem_minimalVectors hwmin hk⟩
 
 end Subgroup
