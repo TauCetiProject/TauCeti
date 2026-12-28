@@ -180,7 +180,10 @@ noncomputable instance instBialgebra : Bialgebra K (SweedlerH4 K) := by
   have hεG : ε G = 1 := by simp only [ε, lift_G]
   have hεX : ε X = 0 := by simp only [ε, lift_X]
   exact Bialgebra.ofAlgHom Δ ε
-    (by apply algHom_ext <;> simp [hΔG, hΔX, tmul_add, add_tmul, Function.comp_apply, Algebra.TensorProduct.one_def]; abel)
+    (by
+      apply algHom_ext <;> simp [hΔG, hΔX, tmul_add, add_tmul, Function.comp_apply,
+        Algebra.TensorProduct.one_def]
+      abel)
     (by apply algHom_ext <;> simp [hΔG, hΔX, hεG, hεX, Function.comp_apply])
     (by apply algHom_ext <;> simp [hΔG, hΔX, hεG, hεX, Function.comp_apply])
 
