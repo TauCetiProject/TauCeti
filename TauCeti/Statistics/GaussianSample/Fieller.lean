@@ -12,6 +12,7 @@ import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
+import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
 /-!
 # The shape of Fieller's confidence set for a ratio
@@ -25,8 +26,9 @@ critical value `|q|` does not reject.
 
 Membership is the quadratic inequality `a r² - 2 b r + e ≤ 0` with `a = y₁² - c V₁₁`,
 `b = y₀ y₁ - c V₀₁` and `e = y₀² - c V₀₀`. For `V` positive definite and
-`Q = ⟪y, V⁻¹ y⟫`, the reduced discriminant `b² - a e` is `c det V (Q - c)`, and the
-Cauchy-Schwarz inequality `Matrix.PosDef.dotProduct_sq_le_mul_inv` gives `y₁² ≤ V₁₁ Q` and
+`Q = ⟪y, V⁻¹ y⟫`, the reduced discriminant `b² - a e` is `c det V (Q - c)`, the coordinate bound
+`Matrix.PosDef.sq_le_dotProduct_mulVec_mul_inv_apply` for `V⁻¹` gives `y₁² ≤ V₁₁ Q`, and the
+Cauchy-Schwarz inequality `Matrix.PosDef.dotProduct_sq_le_mul_inv` gives
 `(y₀ - r y₁)² ≤ (V₀₀ - 2 r V₀₁ + r² V₁₁) Q`.
 
 ## Main definitions
@@ -130,16 +132,12 @@ theorem _root_.Matrix.PosDef.exists_lt_and_fiellerSet_eq_Icc {V : Matrix (Fin 2)
     (hV : V.PosDef) (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (hc : 0 < c)
     (ha : 0 < y 1 ^ 2 - c * V 1 1) :
     ∃ l₁ l₂, l₁ < l₂ ∧ y.fiellerSet V c = Set.Icc l₁ l₂ := by
-  -- Cauchy-Schwarz with `x = (0, 1)`: `y₁² ≤ V₁₁ Q`, so `c V₁₁ < V₁₁ Q`.
+  -- The coordinate bound for `V⁻¹`: `y₁² ≤ Q V₁₁`, so `c V₁₁ < Q V₁₁`.
   have hQ : c < ⟪y, (V⁻¹).toEuclideanLin y⟫ := by
-    have h := hV.dotProduct_sq_le_mul_inv ![0, 1] y.ofLp
-    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, zero_mul, one_mul, mul_zero, mul_one,
-      zero_add] at h
-    simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, star_trivial,
-      dotProduct, Matrix.mulVec, Fin.sum_univ_two]
-    refine lt_of_mul_lt_mul_left ?_ (hV.diag_pos (i := 1)).le
-    linarith
+    have h := hV.inv.sq_le_dotProduct_mulVec_mul_inv_apply y.ofLp 1
+    rw [Matrix.nonsing_inv_nonsing_inv V hV.det_pos.ne'.isUnit,
+      ← Matrix.inner_toEuclideanCLM V⁻¹ y y] at h
+    exact lt_of_mul_lt_mul_right ((sub_pos.1 ha).trans_le h) (hV.diag_pos (i := 1)).le
   have hD : 0 < discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
       (y 0 ^ 2 - c * V 0 0) := by
     rw [hV.isHermitian.discrim_fiellerSet_quadratic hV.det_pos.ne']
