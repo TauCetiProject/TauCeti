@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
+import TauCeti.Dynamics.PeriodicPts.FinRotate
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -156,6 +157,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   of the images of the nodes.
 * `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
   determinant, over any lattice-ordered commutative ring.
+* `TauCeti.abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ`: the absolute determinants of all
+  the nodes and of the nodes other than the first multiply to the product of the absolute gaps from
+  each node other than the first to all the others.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
@@ -204,6 +208,10 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
+* `Matrix.isUnit_vandermonde_iterate`: over a field, the Vandermonde matrix of the nodes
+  `x, f x, …, f^[n - 1] x` is invertible when `n` is at most the minimal period of `x`.
+* `Matrix.vandermonde_iterate_finRotate`: if `f` preserves multiplication and `1`, and
+  `f^[n] x = x`, then `f` maps each row of that matrix to the next one, cyclically.
 * `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
   ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
   is `det (vandermonde v) * ∏ i, (p i).coeff i`.
@@ -275,6 +283,29 @@ theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : 
     |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
   rw [det_vandermonde_comp_perm]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+
+/-- The absolute Vandermonde determinants of `n + 1` nodes and of the nodes other than the first
+multiply to the product of the absolute gaps from each node other than the first to all the others:
+a gap between two such nodes occurs twice, and a gap to the first node once. -/
+theorem abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {n : ℕ} (v : Fin (n + 1) → R) :
+    |(vandermonde v).det| * |(vandermonde (v ∘ Fin.succ)).det| =
+      ∏ i : Fin n, ∏ j, |v i.succ - v (i.succ.succAbove j)| := by
+  -- Split off the gaps to the first node, on both sides.
+  have hrow (i : Fin n) : ∏ j, |v i.succ - v (i.succ.succAbove j)| =
+      |v i.succ - v 0| * ∏ j ∈ {i}ᶜ, |v i.succ - v j.succ| := by
+    rw [Fin.prod_univ_succAbove_eq_erase fun j ↦ |v i.succ - v j|, ← filter_ne', prod_filter,
+      Fin.prod_univ_succ, ite_eq_left (Fin.succ_ne_zero i).symm, compl_singleton, ← filter_ne',
+      prod_filter]
+    simp only [ne_eq, Fin.succ_inj]
+  have hdet : |(vandermonde v).det| =
+      (∏ i : Fin n, |v i.succ - v 0|) * |(vandermonde (v ∘ Fin.succ)).det| := by
+    simp only [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, abs_mul,
+      abs_prod, Function.comp_apply]
+  rw [prod_congr rfl fun i _ ↦ hrow i, prod_mul_distrib, hdet, mul_assoc,
+    ← prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i : Fin n ↦ |v i.succ - v j.succ|]
+  simp only [det_vandermonde, abs_prod, Function.comp_apply, prod_mul_distrib,
+    abs_sub_comm (v (Fin.succ _)) (v (Fin.succ _))]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
 superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these
@@ -974,6 +1005,23 @@ theorem rank_rectVandermonde_one_of_card_le [Fintype α] {v : α → K}
     (rectVandermonde v 1 n).rank = Fintype.card α := by
   have h := rank_rectVandermonde_one hv n
   rwa [ENat.card_eq_coe_fintype_card, min_eq_right (Nat.cast_le.mpr hn), Nat.cast_inj] at h
+
+/-- Over a field, the Vandermonde matrix of the first `n` iterates `x, f x, …, f^[n - 1] x` is
+invertible when `n` is at most the minimal period of `x` under `f`: these iterates are distinct. -/
+theorem isUnit_vandermonde_iterate {f : K → K} {x : K} (hn : n ≤ Function.minimalPeriod f x) :
+    IsUnit (vandermonde fun i : Fin n => f^[i] x) := by
+  rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, det_vandermonde_ne_zero_iff]
+  exact fun i j hij => Fin.ext <| Function.iterate_injOn_Iio_minimalPeriod
+    (Set.mem_Iio.2 (i.isLt.trans_le hn)) (Set.mem_Iio.2 (j.isLt.trans_le hn)) hij
+
+/-- If `f` is a monoid homomorphism, that is, it preserves multiplication and `1`, and
+`f^[n] x = x`, then `f` maps row `m` of the Vandermonde matrix of `x, f x, …, f^[n - 1] x` to row
+`m + 1`, where `m` is taken modulo `n`. -/
+theorem vandermonde_iterate_finRotate {F : Type*} [FunLike F R R] [MonoidHomClass F R R] (f : F)
+    {x : R} (hx : Function.IsPeriodicPt f n x) (m j : Fin n) :
+    vandermonde (fun i : Fin n => f^[i] x) (finRotate n m) j =
+      f (vandermonde (fun i : Fin n => f^[i] x) m j) := by
+  rw [vandermonde_apply, vandermonde_apply, map_pow, hx.iterate_finRotate]
 
 end Matrix
 

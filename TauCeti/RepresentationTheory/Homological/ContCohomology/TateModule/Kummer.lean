@@ -34,6 +34,8 @@ map `Kˣ → H¹(K, ℤ_ℓ(1))`.
 ## Main results
 
 * `TauCeti.ContCohomology.tateKummerMap_eq_mk`: every system of divisions computes the Kummer map.
+* `TauCeti.ContCohomology.exists_mk_eq_tateKummerMap`: on the `pʳ`-torsion the Kummer map is the
+  connecting map of the reduction `T_p A → A[pʳ]`.
 * `TauCeti.ContCohomology.explicitMap1_tateKummerMap`: naturality in the group and the module, with
   naturality in the group alone, `TauCeti.ContCohomology.explicitMap1_id_tateKummerMap`, and
   restriction to a subgroup, `TauCeti.ContCohomology.explicitRes1_tateKummerMap`, as special cases.
@@ -142,6 +144,23 @@ theorem tateKummerMap_eq_mk {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α
     tateKummerMap G hp a = (tateKummerCocycle hα (h0 ▸ a.property) : H1 G (TateModule p A)) :=
   -- by definition the underlying function of `tateKummerMap` is `tateKummerClass`
   tateKummerClass_eq_mk hp hα a h0
+
+/-- **The Kummer map on the `pʳ`-torsion is the connecting map of `T_p A` modulo `pʳ`**: if the
+component `xᵣ` of a point `x` of the Tate module is `G`-invariant, then `κ(xᵣ)` is represented by
+the cocycle `c` with `pʳ c(g) = g x - x`. -/
+theorem exists_mk_eq_tateKummerMap (x : TateModule p A) (r : ℕ)
+    (hx : (TateModule.proj r x : A) ∈ H0 G A) :
+    ∃ c : Z1 G (TateModule p A), (c : H1 G (TateModule p A)) = tateKummerMap G hp ⟨_, hx⟩ ∧
+      ∀ g, p ^ r • (c : G → TateModule p A) g = g • x - x := by
+  -- the components `xᵣ, xᵣ₊₁, …` are a system of `p`-power divisions of `xᵣ`
+  have hα (n : ℕ) : p • (TateModule.proj (r + (n + 1)) x : A) = TateModule.proj (r + n) x := by
+    rw [← add_assoc, TateModule.coe_proj_eq_pow_nsmul x (r + n) 1, pow_one]
+  refine ⟨_, (tateKummerMap_eq_mk hp (α := fun n ↦ TateModule.proj (r + n) x) hα ⟨_, hx⟩ rfl).symm,
+    fun g ↦ TateModule.ext fun n ↦ Subtype.ext ?_⟩
+  have hx' : p ^ r • (TateModule.proj (r + n) x : A) = TateModule.proj n x := by
+    rw [add_comm, ← TateModule.coe_proj_eq_pow_nsmul]
+  simp only [map_nsmul, map_sub, AddSubgroup.coe_nsmul, AddSubgroup.coe_sub,
+    coe_proj_tateKummerCocycle, TateModule.coe_proj_smul, smul_sub, smul_comm (p ^ r) g, hx']
 
 /-- **Naturality of the Kummer map** along a compatible pair: a continuous homomorphism
 `φ : H → G` and an additive map `f : A → B` with `f (φ h • a) = h • f a`. -/

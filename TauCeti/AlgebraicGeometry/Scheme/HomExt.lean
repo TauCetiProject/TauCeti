@@ -68,6 +68,15 @@ theorem appLE_appLE_of_comp_eq {T : Scheme.{u}} {a : T ⟶ Y} {b : Y ⟶ Z} {c :
   subst h
   rw [← CommRingCat.comp_apply, appLE_comp_appLE]
 
+/-- Pulling a function back along `b` to all of `Y` and then along `a` is pulling it back along any
+`c` equal to `a ≫ b`. -/
+theorem appTop_appLE_of_comp_eq {T : Scheme.{u}} {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} (e₁ : ⊤ ≤ b ⁻¹ᵁ U) (e₂ : ⊤ ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appTop (b.appLE U ⊤ e₁ r) = c.appLE U ⊤ e₂ r :=
+  -- `appTop` is `app ⊤`, and the preimage of `⊤` is `⊤` by definition
+  (ConcreteCategory.congr_hom (appLE_eq_app a (U := ⊤)).symm _).trans
+    (appLE_appLE_of_comp_eq h _ _ _ r)
+
 /-- Applying `g.appLE U V` and then `f.appLE V ((f ≫ g) ⁻¹ᵁ U)` to a section is applying
 `(f ≫ g).app U`. -/
 theorem appLE_appLE_eq_app {X : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens}

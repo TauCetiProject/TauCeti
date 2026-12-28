@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
-public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.CyclicAction
+public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Cyclic.Action
 
 /-!
 # Forgetting the generator on the marked level-three family

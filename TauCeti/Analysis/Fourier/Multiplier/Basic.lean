@@ -106,6 +106,12 @@ theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace
   exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
     ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
 
+/-- A Fourier symbol that is Bochner measurable in operator norm belongs to `L∞`. -/
+theorem IsFourierSymbol.memLp_top (h : IsFourierSymbol μ m) (hm : AEStronglyMeasurable m μ) :
+    MemLp m ∞ μ := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h).1
+  exact memLp_top_of_bound hm B hB
+
 /-- Every fixed-vector orbit of a Fourier symbol is essentially bounded. -/
 theorem IsFourierSymbol.memLp_top_apply (hm : IsFourierSymbol μ m) (x : X) :
     MemLp (fun ξ ↦ m ξ x) ∞ μ := by
