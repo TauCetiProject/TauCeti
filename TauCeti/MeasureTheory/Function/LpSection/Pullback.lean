@@ -79,7 +79,6 @@ variable {𝕜 M N F : Type*} [RCLike 𝕜] [TopologicalSpace M] [TopologicalSpa
 section Measurable
 
 variable [MeasurableSpace M] [MeasurableSpace N] [OpensMeasurableSpace M]
-  [SecondCountableTopology M] [OpensMeasurableSpace N] [SecondCountableTopology N]
   {μ : Measure M} {ν : Measure N}
 
 /-- The pullback `y ↦ s (f y)` of a section `s` along a continuous measure-preserving measurable
@@ -88,16 +87,23 @@ theorem aestronglyMeasurableSection_pullback_iff (f : C(N, M)) (hf : MeasurableE
     (hψ : MeasurePreserving f ν μ) {s : ∀ x, E x} :
     AEStronglyMeasurableSection 𝕜 F (E := (f : N → M) *ᵖ E) ν (fun y ↦ s (f y)) ↔
       AEStronglyMeasurableSection 𝕜 F μ s := by
-  refine ⟨fun h ↦ .mk fun e _ ↦ ?_,
-    fun h ↦ h.comp_bundleMap (isContinuousBundleMap_pullback 𝕜 F E f)
-      hψ.quasiMeasurePreserving⟩
-  -- The coordinates of the pulled-back section in the pullback of a chart `e` are the coordinates
-  -- of `s` in `e`, composed with `f`.
-  rw [← (hψ.restrict_preimage e.open_baseSet.measurableSet).aestronglyMeasurable_comp_iff hf]
-  have h' := h.aestronglyMeasurable_continuousLinearMapAt (e.pullback f)
-  rw [Trivialization.pullback_baseSet] at h'
-  refine h'.congr (.of_forall fun y ↦ ?_)
-  exact DFunLike.congr_fun (e.continuousLinearMapAt_pullback (𝕜 := 𝕜) f y) (s (f y))
+  -- The atlas charts of the pullback bundle are the pullbacks of the atlas charts `e` of `E`, and
+  -- the coordinates of the pulled-back section in the pullback of `e` are the coordinates of `s`
+  -- in `e`, composed with `f`.
+  have key (e : Trivialization F (π F E)) [MemTrivializationAtlas e] :
+      AEStronglyMeasurable (fun y ↦ (e.pullback f).continuousLinearMapAt 𝕜 y (s (f y)))
+          (ν.restrict (e.pullback f).baseSet) ↔
+        AEStronglyMeasurable (fun x ↦ e.continuousLinearMapAt 𝕜 x (s x))
+          (μ.restrict e.baseSet) := by
+    rw [Trivialization.pullback_baseSet,
+      ← (hψ.restrict_preimage e.open_baseSet.measurableSet).aestronglyMeasurable_comp_iff hf]
+    exact aestronglyMeasurable_congr (.of_forall fun y ↦
+      DFunLike.congr_fun (e.continuousLinearMapAt_pullback (𝕜 := 𝕜) f y) (s (f y)))
+  refine ⟨fun h ↦ .mk fun e _ ↦
+    (key e).1 (h.aestronglyMeasurable_continuousLinearMapAt (e.pullback f)), fun h ↦ .mk ?_⟩
+  intro e' he'
+  obtain ⟨e, he, rfl⟩ := he'.out
+  exact (key e).2 (h.aestronglyMeasurable_continuousLinearMapAt e)
 
 end Measurable
 
@@ -121,7 +127,8 @@ def pullbackₗᵢ (f : C(N, M)) (hψ : MeasurePreserving f ν μ) :
 /-- The pullback of `g` along `f` agrees almost everywhere with `y ↦ g (f y)`. -/
 theorem coeFn_pullbackₗᵢ (f : C(N, M)) (hψ : MeasurePreserving f ν μ)
     (g : LpSection 𝕜 F E p μ) : ∀ᵐ y ∂ν, pullbackₗᵢ 𝕜 F E p f hψ g y = g (f y) :=
-  coeFn_compBundleMapₗᵢ hψ (isContinuousBundleMap_pullback 𝕜 F E f) g
+  (coeFn_compBundleMapₗᵢ hψ (isContinuousBundleMap_pullback 𝕜 F E f) g).mono fun y hy ↦
+    hy.trans (Pullback.fiberₗᵢ_apply 𝕜 f y _)
 
 /-- Pullback along a continuous measure-preserving measurable embedding is surjective on `Lᵖ`
 sections. -/
@@ -134,8 +141,7 @@ theorem pullbackₗᵢ_surjective (f : C(N, M)) (hf : MeasurableEmbedding f)
       (t.aestronglyMeasurableSection.congr (.of_forall fun y ↦ (hs y).symm))
   have hsp : MemLp (fun x ↦ ‖s x‖) p μ := by
     rw [← hψ.map_eq, hf.memLp_map_measure_iff]
-    -- CHECK: `‖t y‖` in the fibre of the pullback bundle and `‖s (f y)‖` in `E (f y)` agree by
-    -- `hs y`, since the norm of the pullback fibre is that of `E (f y)`.
+    -- The norm of the fibre of the pullback bundle at `y` is that of `E (f y)`.
     exact t.memLp_norm.ae_eq (.of_forall fun y ↦ (congrArg norm (hs y)).symm)
   refine ⟨mk s hsm hsp, ext _ _ ?_⟩
   filter_upwards [coeFn_pullbackₗᵢ f hψ (mk s hsm hsp),

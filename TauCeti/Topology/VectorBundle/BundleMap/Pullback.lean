@@ -63,10 +63,9 @@ theorem isContinuousBundleMap_pullback (f : C(N, M)) :
   -- `e` and `e₁`, composed with `f`.
   have h := ((isContinuousBundleMap_iff.1 (isContinuousBundleMap_id 𝕜 F E) e e₁ v).comp
     f.continuous.continuousOn (mapsTo_preimage f _))
-  -- CHECK: the domain of `h` is `f ⁻¹' (id ⁻¹' e.baseSet ∩ e₁.baseSet)`, which unfolds to the
-  -- domain in the goal, since `(e₁.pullback f).baseSet` is `f ⁻¹' e₁.baseSet` by definition.
-  refine (h.mono fun y hy ↦ ⟨hy.1, ?_⟩).congr fun y _ ↦ ?_
-  · simpa only [Trivialization.pullback_baseSet, mem_preimage] using hy.2
+  rw [preimage_id, preimage_inter] at h
+  rw [Trivialization.pullback_baseSet]
+  refine h.congr fun y _ ↦ ?_
   exact DFunLike.congr_fun (e₁.continuousLinearMapAt_pullback (𝕜 := 𝕜) f y) (e.symmL 𝕜 (f y) v)
 
 end TauCeti

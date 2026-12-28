@@ -107,15 +107,17 @@ theorem aestronglyMeasurableBundleMap_iff :
           (μ.restrict (e.baseSet ∩ e'.baseSet)) :=
   Iff.rfl
 
-variable [OpensMeasurableSpace B] [SecondCountableTopology B]
+variable [OpensMeasurableSpace B]
 
 /-- A bundle map continuous in charts is a.e.-strongly measurable for every measure. -/
-theorem IsContinuousBundleMap.aestronglyMeasurableBundleMap
+theorem IsContinuousBundleMap.aestronglyMeasurableBundleMap [SecondCountableTopologyEither B F']
     (hA : IsContinuousBundleMap 𝕜 F F' id A) : AEStronglyMeasurableBundleMap 𝕜 F F' μ A := by
   intro e _ e' _ v
   have h := isContinuousBundleMap_iff.1 hA e e' v
   rw [preimage_id] at h
   exact h.aestronglyMeasurable (e.open_baseSet.inter e'.open_baseSet).measurableSet
+
+variable [SecondCountableTopology B]
 
 /-- An a.e.-strongly measurable bundle map sends a.e.-strongly measurable sections to a.e.-strongly
 measurable sections. -/
@@ -325,8 +327,7 @@ theorem bundleMapL_comp {A₂ : ∀ x, E' x →L[𝕜] E'' x}
     bundleMapL p A₂ hA₂ hA₂C ∘L bundleMapL p A hA hAC =
       bundleMapL p (fun x ↦ A₂ x ∘L A x) (hA₂.comp hA)
         (exists_ae_norm_comp_le (ψ := id) (ψ₂ := id) (.id μ) hAC hA₂C) := by
-  -- CHECK: `exists_ae_norm_comp_le` is stated for bundle maps covering `ψ` and `ψ₂`; at `id` its
-  -- types agree with those here after unfolding `id`.
+  -- `exists_ae_norm_comp_le` is stated for bundle maps covering maps of bases, here `id`.
   have hAA₂ : ∃ C, ∀ᵐ x ∂μ, ‖A₂ x ∘L A x‖ ≤ C :=
     exists_ae_norm_comp_le (ψ := id) (ψ₂ := id) (.id μ) hAC hA₂C
   refine ContinuousLinearMap.ext fun f ↦ ext _ _ ?_

@@ -240,6 +240,7 @@ def extendByZeroₗᵢ (hU : NullMeasurableSet U μ) :
     LpSection 𝕜 F E p (μ.restrict U) →ₗᵢ[𝕜] LpSection 𝕜 F E p μ where
   toLinearMap := extendByZeroₗ hU
   norm_map' g := by
+    classical
     rw [extendByZeroₗ_apply, norm_mk, norm_piecewise_zero,
       eLpNorm_indicator_eq_eLpNorm_restrict hU, norm_def]
 
@@ -260,7 +261,6 @@ theorem ae_extendByZeroₗᵢ_eq_of_mem (hU : NullMeasurableSet U μ)
   filter_upwards [coeFn_mk
     ((aestronglyMeasurableSection_piecewise_zero_iff hU).2 g.aestronglyMeasurableSection)
     ((memLp_norm_piecewise_zero_iff hU).2 g.memLp_norm)] with x hx h
-  -- CHECK: the decidability instances in `hx` and in the goal are both `Classical.propDecidable`.
   rw [hx, piecewise_eq_of_mem _ _ _ h]
 
 /-- The extension by zero of `g` vanishes almost everywhere off `U`. -/
@@ -546,9 +546,9 @@ def restrictSplitEquiv (hU : NullMeasurableSet U μ) :
     simpa only [WithLp.toLp_fst, WithLp.toLp_snd] using extendByZeroₗᵢ_restrictL_add_compl hU f
   right_inv g := by
     refine WithLp.ofLp_injective p (Prod.ext ?_ ?_)
-    · simp only [WithLp.ofLp_fst, WithLp.toLp_fst, map_add, restrictL_extendByZeroₗᵢ,
+    · simp only [WithLp.ofLp_fst, map_add, restrictL_extendByZeroₗᵢ,
         restrictL_extendByZeroₗᵢ_of_disjoint hU.compl disjoint_compl_right, add_zero]
-    · simp only [WithLp.ofLp_snd, WithLp.toLp_snd, map_add, restrictL_extendByZeroₗᵢ,
+    · simp only [WithLp.ofLp_snd, map_add, restrictL_extendByZeroₗᵢ,
         restrictL_extendByZeroₗᵢ_of_disjoint hU disjoint_compl_left, zero_add]
   norm_map' := norm_toLp_restrictL hU
 

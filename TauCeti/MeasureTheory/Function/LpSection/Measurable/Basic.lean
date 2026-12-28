@@ -385,7 +385,6 @@ theorem aestronglyMeasurableSection_piecewise_iff {A : Set B} [DecidablePred (·
   have h : AEStronglyMeasurableSection 𝕜 F μ (A.piecewise s t) ↔
       ∀ b : Bool, AEStronglyMeasurableSection 𝕜 F (μ.restrict (cond b A Aᶜ))
         (A.piecewise s t) := by
-    -- CHECK: the rewrite of the `Bool`-indexed family unifies with `fun b ↦ cond b A Aᶜ`.
     rw [← aestronglyMeasurableSection_iUnion_iff, ← union_eq_iUnion, union_compl_self,
       Measure.restrict_univ]
   have hs : ∀ᵐ x ∂μ.restrict A, A.piecewise s t x = s x :=
