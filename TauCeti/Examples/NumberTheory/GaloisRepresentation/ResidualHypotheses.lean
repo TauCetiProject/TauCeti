@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.RepresentationTheory.BrauerNesbitt
 public import TauCeti.NumberTheory.GaloisRepresentation.ResidualHypotheses
+public import TauCeti.RepresentationTheory.Character.Twist
 import Mathlib.Algebra.CharP.Two
 
 /-!
@@ -50,23 +51,15 @@ def sign : Multiplicative k × ℤˣ →* kˣ :=
 theorem coe_sign_apply (g : Multiplicative k × ℤˣ) : (sign k g : k) = ((g.2 : ℤ) : k) :=
   (rfl)
 
-/-- The representation of `Multiplicative k × ℤˣ` on `k²` in which `(t, ε)` acts through `ε` times
-the unipotent matrix `(1 t; 0 1)`. -/
-def signUnipotent : Representation k (Multiplicative k × ℤˣ) (Fin 2 → k) where
-  toFun g := (sign k g : k) • unipotent k g.1
-  map_one' := by rw [Prod.fst_one, map_one, map_one, Units.val_one, one_smul]
-  map_mul' g h := by
-    rw [Prod.fst_mul, map_mul, map_mul, Units.val_mul, smul_mul_smul_comm]
-
-/-- The element `(t, ε)` acts through `ε` times the unipotent matrix `(1 t; 0 1)`. -/
-theorem signUnipotent_apply (g : Multiplicative k × ℤˣ) :
-    signUnipotent k g = (sign k g : k) • unipotent k g.1 :=
-  (rfl)
-
 /-- The unipotent representation of `Multiplicative k × ℤˣ` on `k²` in which `(t, ε)` acts
 through `(1 t; 0 1)`, ignoring `ε`. -/
 abbrev trivialUnipotent : Representation k (Multiplicative k × ℤˣ) (Fin 2 → k) :=
   (unipotent k).comp (MonoidHom.fst _ _)
+
+/-- The representation of `Multiplicative k × ℤˣ` on `k²` in which `(t, ε)` acts through `ε` times
+the unipotent matrix `(1 t; 0 1)`: the twist of `trivialUnipotent` by the sign character. -/
+abbrev signUnipotent : Representation k (Multiplicative k × ℤˣ) (Fin 2 → k) :=
+  charTwist (sign k) (trivialUnipotent k)
 
 /-- The inertia subgroup of the model: the elements `(t, 1)`. -/
 abbrev inertia : Subgroup (Multiplicative k × ℤˣ) :=
@@ -99,13 +92,14 @@ theorem fwExplicitCondition_signUnipotent (m : ℤ) :
     ⟨Pi.single 0 1, by simp, ?_, fun g x ↦ ?_⟩, fun h ↦ ?_⟩
   · rw [mem_weightSpace]
     intro g
-    rw [signUnipotent_apply, LinearMap.smul_apply, unipotent_apply_single_zero]
+    rw [charTwist_apply_apply, MonoidHom.comp_apply, MonoidHom.coe_fst,
+      unipotent_apply_single_zero]
     simp
   · have hg : ((sign k * 1 ^ (-m)) g : k) = sign k g := by simp
-    rw [hg, signUnipotent_apply, LinearMap.smul_apply, ← smul_sub]
+    rw [hg, charTwist_apply_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, ← smul_sub]
     exact Submodule.smul_mem _ _ (unipotent_apply_sub_mem k g.1 x)
   · have h1 := MonoidHom.mem_ker.mp (h (ofAdd_one_one_mem_inertia k))
-    rw [signUnipotent_apply] at h1
+    rw [charTwist_apply, MonoidHom.comp_apply, MonoidHom.coe_fst] at h1
     simp only [coe_sign_apply, Units.val_one, Int.cast_one, one_smul] at h1
     exact unipotent_ofAdd_one_ne_one k h1
 
