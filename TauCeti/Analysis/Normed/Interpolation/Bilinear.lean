@@ -428,8 +428,7 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
       _ ≤ ∫⁻ s, ∫⁻ r, Cst * (f s * (κ s r * g r)) ∂multHaar ∂multHaar := by
           -- the dyadic squares `[2 ^ j, 2 ^ (j + 1)) × [2 ^ k, 2 ^ (k + 1))` tile `(0, ∞)²`
           have hI (j : ℤ) : Ico (1 * (2 : ℝ) ^ ((1 : ℝ) * j)) (1 * 2 ^ ((1 : ℝ) * j + |1|)) =
-              Ico (2 ^ j) (2 ^ (j + 1)) := by
-            simp only [abs_one, one_mul]; norm_cast
+              Ico (2 ^ j) (2 ^ (j + 1)) := by simp only [abs_one, one_mul]; norm_cast
           rw [show L = ENNReal.ofReal (|1| * Real.log 2) by rw [abs_one, one_mul],
             ← ENNReal.tsum_mul_left]
           exact ofReal_mul_tsum_int_le_lintegral_multHaar one_le_two one_pos fun j s hs =>
@@ -440,7 +439,7 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
       _ ≤ _ := by
           simp only [← mul_assoc Cst]
           refine (lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le
-            (f := fun s => Cst * f s) hθ₀ hθ₁).trans_eq ?_
+            (p := p) (p' := p') (f := fun s => Cst * f s) hθ₀ hθ₁).trans_eq ?_
           rw [eLpNorm_const_mul_ennreal hf.aestronglyMeasurable]; ring
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
