@@ -55,46 +55,15 @@ theorem condExp_stoppedValue_add (h : IsMarkovChain ℱ X κ μ) (hτ : IsStoppi
       {ω | τ ω ≠ ⊤}.indicator
         (fun ω => ∫ y, f y ∂(κ ^ k) (stoppedValue X τ ω)) := by
   have := h.isFiniteMeasure
-  obtain ⟨C, hC⟩ := hb
-  let A := {ω | τ ω ≠ ⊤}
-  let Z := fun ω => f (stoppedValue (fun n => X (n + k)) τ ω)
-  have hAτ : MeasurableSet[hτ.measurableSpace] A :=
-    ((measurableSet_singleton ⊤).preimage hτ.measurable).compl
-  have hA : MeasurableSet A := hτ.measurableSpace_le _ hAτ
-  have hi : Integrable Z μ := h.integrable_comp_stoppedValue_add hτ k hf ⟨C, hC⟩
-  have hiA := hi.indicator hA
-  -- Localize the stopped conditional expectation on each finite stopping-time slice.
-  have hslice (n : ℕ) :
-      μ[A.indicator Z | hτ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω = n}]
-        A.indicator (fun ω => ∫ y, f y ∂(κ ^ k) (stoppedValue X τ ω)) := by
-    have hs := hτ.measurableSet_eq n
-    have hsΩ := ℱ.le n _ hs
-    have hin : Integrable (fun ω => f (X (n + k) ω)) μ := by
-      simpa only [stoppedValue_const] using
-        h.integrable_comp_stoppedValue_add (isStoppingTime_const ℱ n) k hf ⟨C, hC⟩
-    have heq : A.indicator Z =ᵐ[μ.restrict {ω | τ ω = n}]
-        fun ω => f (X (n + k) ω) := by
-      filter_upwards [ae_restrict_mem hsΩ] with ω hω
-      simp [A, Z, stoppedValue_of_eq hω, hω]
-    have hc := (condExp_restrict_ae_eq_restrict (ℱ.le n) hs hiA).symm.trans
-      ((condExp_congr_ae heq).trans
-        (condExp_restrict_ae_eq_restrict (ℱ.le n) hs hin))
-    filter_upwards [condExp_stopping_time_ae_eq_restrict_eq (f := A.indicator Z) hτ n, hc,
-      (h.condExp_add n k hf ⟨C, hC⟩).filter_mono (ae_mono Measure.restrict_le_self),
-      ae_restrict_mem hsΩ] with ω hstop hcong hstep hω
-    simpa [A, stoppedValue_of_eq hω, hω] using
-      hstop.trans (hcong.trans hstep)
-  -- On the infinite slice the tested random variable vanishes, so does its conditional mean.
-  have htop : μ[A.indicator Z | hτ.measurableSpace] =ᵐ[μ.restrict Aᶜ] 0 :=
-    condExp_ae_eq_restrict_zero hAτ.compl
-      (indicator_ae_eq_restrict_compl hA.nullMeasurableSet)
-  have hslices (n : ℕ) := (ae_restrict_iff' (ℱ.le n _ (hτ.measurableSet_eq n))).1
-    (hslice n)
-  filter_upwards [ae_all_iff.2 hslices, (ae_restrict_iff' hA.compl).1 htop] with ω hω htopω
-  by_cases hfin : τ ω = ⊤
-  · simpa [A, hfin] using htopω (by simpa [A] using hfin)
-  · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hfin
-    exact hω n hn.symm
+  have hint := h.integrable_comp_stoppedValue_add hτ k hf hb
+  -- write both sides as values at `τ` of processes
+  rw [← stoppedValue_comp f] at hint ⊢
+  rw [← stoppedValue_comp fun x ↦ ∫ y, f y ∂(κ ^ k) x]
+  exact (hτ.indicator_stoppedValue_ae_eq_condExp_of_countable_range (Set.to_countable _)
+    (hint.indicator hτ.measurableSet_eq_top.compl)
+    (fun n _ ↦ by simpa only [stoppedValue_const] using
+      h.integrable_comp_stoppedValue_add (isStoppingTime_const ℱ n) k hf hb)
+    fun n _ ↦ (h.condExp_add n k hf hb).symm).symm
 
 /-- At an almost-surely finite stopping time the conditional transition law needs no
 indicator. No bound on the stopping time or its expectation is required. -/

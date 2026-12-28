@@ -19,6 +19,8 @@ Together with the stored circle count, the halves determine the entire diagram.
 `TauCeti.TLDiagram.throughOrderIso` records the correspondence of defects.
 `TauCeti.TLDiagram.ext_halves` is the uniqueness statement needed to reconstruct diagrams from their
 halves; it does not assert existence of a gluing operation.
+`TauCeti.TLDiagram.matching_eq_nested_iff_through_eq` characterizes the identity matching: it is the
+one whose strands all go through.
 
 ## References
 
@@ -209,6 +211,13 @@ theorem matching_eq_nested_of_through_eq {D : TLDiagram n n} (h : D.through = n)
   (matching_eq_of_halves (D := D) (E := id n)
     ((HalfDiagram.val_eq_one_iff.mpr h).trans (bottomHalf_id_val n).symm)
     ((HalfDiagram.val_eq_one_iff.mpr h).trans (topHalf_id_val n).symm)).trans (matching_id n)
+
+/-- An endomorphism diagram `n → n` has the fully nested identity matching exactly when all its
+strands go through. -/
+theorem matching_eq_nested_iff_through_eq {D : TLDiagram n n} :
+    D.matching = PlanarMatching.nested n ↔ D.through = n :=
+  ⟨fun h ↦ (through_eq_of_matching_eq (h.trans (matching_id n).symm)).trans (through_id n),
+    matching_eq_nested_of_through_eq⟩
 
 /-- An endomorphism diagram `n → n` whose strands all go through is the identity matching together
 with its closed circles. -/

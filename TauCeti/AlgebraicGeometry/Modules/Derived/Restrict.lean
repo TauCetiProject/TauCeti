@@ -9,6 +9,10 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Coherence
 
+-- `derivedRestrictEquivalence_counitIso` unfolds `restrictEquivalence`, and its counit
+-- `restrictFunctorInvCompHomIso` into the comparisons that define `derivedRestrictComp`.
+import all TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+
 /-!
 # Derived restriction to open subschemes
 
@@ -37,9 +41,13 @@ derived categories; the following comparisons identify iterated restrictions wit
   nested opens `W ≤ V ≤ U` of a scheme, `((K|_U)|_V)|_W ≅ K|_W`.
 * `Scheme.Hom.derivedRestrictComp_id_comp`, `Scheme.Hom.derivedRestrictComp_comp_id`: for a
   composite with an identity, the comparison is induced by `Scheme.derivedRestrictId`.
-* Derived restriction along an isomorphism of schemes is an equivalence, obtained from the
-  equivalence `Scheme.Modules.restrictEquivalence` of categories of module sheaves; for instance
-  restriction to the open `⊤` is.
+* `Scheme.Modules.derivedRestrictEquivalence`: derived restriction along an isomorphism of schemes
+  is a triangulated equivalence, with inverse the derived restriction along the inverse; for
+  instance restriction to the open `⊤` is. Its unit and counit are the comparisons of the iterated
+  restrictions with the identity (`Scheme.Modules.derivedRestrictEquivalence_unitIso`,
+  `Scheme.Modules.derivedRestrictEquivalence_counitIso`).
+* `Scheme.Opens.isZero_derivedRestrict_derivedRestrict_of_isZero`: if `K` vanishes on an open `V`,
+  then `K|_U` vanishes on `U ⊓ V`.
 
 These comparisons are used to formulate the gluing of morphisms and objects of derived
 categories of module sheaves along open covers.
@@ -296,17 +304,104 @@ lemma derivedRestrictComp_comp_id (f : X ⟶ Y) [IsOpenImmersion f] :
   rw [derivedRestrictComp_hom, derivedRestrictId, NatIso.mapDerivedCategoryToId_hom]
   exact Functor.mapDerivedCategoryCompIso_left_unitality _ _ (restrictFunctorComp_comp_id f)
 
-/-- Derived restriction along an isomorphism of schemes is an equivalence: it is the functor of
-the derived equivalence induced by `Scheme.Modules.restrictEquivalence`. -/
-instance (f : X ⟶ Y) [IsIso f] : f.derivedRestrict.IsEquivalence := by
-  have : (restrictEquivalence (asIso f)).functor.Additive := by
-    rw [restrictEquivalence_functor]
-    exact restrictFunctorAdditive f
-  have := ((restrictEquivalence (asIso f)).mapDerivedCategory).isEquivalence_functor
-  simpa only [Equivalence.mapDerivedCategory_functor, restrictEquivalence_functor, asIso_hom]
-    using this
-
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] [HasDerivedCategory.{w₂} Y.Modules]
+
+/-- Derived restriction along an isomorphism of schemes `e : X ≅ Y` is an equivalence
+`D(𝒪_Y) ≌ D(𝒪_X)`, with inverse the derived restriction along `e.inv`: the derived equivalence
+`CategoryTheory.Equivalence.mapDerivedCategory` of `Scheme.Modules.restrictEquivalence`. The
+functor and inverse of the latter are replaced by the restriction functors they are equal to, so
+that those of `derivedRestrictEquivalence e` are the derived restrictions by definition. It is an
+abbreviation, so that the shift and triangulated structures of
+`CategoryTheory.Equivalence.mapDerivedCategory` apply to it. -/
+noncomputable abbrev derivedRestrictEquivalence (e : X ≅ Y) :
+    DerivedCategory Y.Modules ≌ DerivedCategory X.Modules :=
+  have : (((restrictEquivalence e).changeFunctor
+      (eqToIso (restrictEquivalence_functor e))).changeInverse
+      (eqToIso (restrictEquivalence_inverse e))).functor.Additive :=
+    inferInstanceAs (restrictFunctor e.hom).Additive
+  (((restrictEquivalence e).changeFunctor
+    (eqToIso (restrictEquivalence_functor e))).changeInverse
+    (eqToIso (restrictEquivalence_inverse e))).mapDerivedCategory
+
+/-- The functor of `derivedRestrictEquivalence e` is derived restriction along `e.hom`. -/
+lemma derivedRestrictEquivalence_functor (e : X ≅ Y) :
+    (derivedRestrictEquivalence e).functor = e.hom.derivedRestrict :=
+  (rfl)
+
+/-- The inverse of `derivedRestrictEquivalence e` is derived restriction along `e.inv`. -/
+lemma derivedRestrictEquivalence_inverse (e : X ≅ Y) :
+    (derivedRestrictEquivalence e).inverse = e.inv.derivedRestrict :=
+  (rfl)
+
+/-- Derived restriction along an isomorphism of schemes is an equivalence, the functor of
+`Scheme.Modules.derivedRestrictEquivalence`. -/
+instance (f : X ⟶ Y) [IsIso f] : f.derivedRestrict.IsEquivalence :=
+  (derivedRestrictEquivalence (asIso f)).isEquivalence_functor
+
+/-- The counit of `derivedRestrictEquivalence e` is the comparison of the restriction along `e.inv`
+and then `e.hom` with the restriction along the identity. -/
+lemma derivedRestrictEquivalence_counitIso (e : X ≅ Y) :
+    (derivedRestrictEquivalence e).counitIso =
+      e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id ≪≫ derivedRestrictId X := by
+  -- This module sees the body of `restrictEquivalence e`: its functor and inverse are the
+  -- restrictions by definition, so replacing them composes its counit with identities.
+  have h : (((restrictEquivalence e).changeFunctor
+      (eqToIso (restrictEquivalence_functor e))).changeInverse
+      (eqToIso (restrictEquivalence_inverse e))).counitIso = restrictFunctorInvCompHomIso e := by
+    ext M : 3
+    exact (Category.id_comp _).trans (Category.id_comp _)
+  rw [Equivalence.mapDerivedCategory_counitIso, h]
+  -- `restrictFunctorInvCompHomIso` is the composite of the three comparisons below.
+  change Functor.mapDerivedCategoryCompIso (restrictFunctor e.inv) (restrictFunctor e.hom) ≪≫
+    NatIso.mapDerivedCategory ((restrictFunctorComp e.hom e.inv).symm ≪≫
+      restrictFunctorCongr e.hom_inv_id ≪≫ restrictFunctorId) ≪≫
+    Functor.mapDerivedCategoryIdIso X.Modules = _
+  ext K
+  simp [Hom.derivedRestrictComp, derivedRestrictId]
+
+/-- The unit of `derivedRestrictEquivalence e` is the inverse of the comparison of the restriction
+along `e.hom` and then `e.inv` with the restriction along the identity. -/
+lemma derivedRestrictEquivalence_unitIso (e : X ≅ Y) :
+    (derivedRestrictEquivalence e).unitIso =
+      (e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫ derivedRestrictId Y).symm := by
+  ext K
+  -- The two comparisons of the threefold restriction along `e.hom`, `e.inv`, `e.hom` agree, so
+  -- the triangle identity for the counit determines the unit.
+  have h : e.hom.derivedRestrict.map
+      ((e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫ derivedRestrictId Y).hom.app K) =
+      (derivedRestrictEquivalence e).counitIso.hom.app (e.hom.derivedRestrict.obj K) := by
+    rw [derivedRestrictEquivalence_counitIso]
+    simpa using congr_app (Hom.derivedRestrictComp_associativity e.hom e.inv e.hom (𝟙 X) (𝟙 Y)
+      e.hom e.hom_inv_id e.inv_hom_id (Category.id_comp _)) K
+  refine (Iso.comp_hom_eq_id ((e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫
+    derivedRestrictId Y).app K)).1 (e.hom.derivedRestrict.map_injective ?_)
+  exact (Functor.map_comp _ _ _).trans ((congrArg (_ ≫ ·) h).trans
+    (((derivedRestrictEquivalence e).functor_unitIso_comp K).trans
+      (CategoryTheory.Functor.map_id _ _).symm))
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Opens
+
+variable {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] (U : X.Opens) {V : X.Opens}
+  [HasDerivedCategory.{w₂} U.toScheme.Modules] [HasDerivedCategory.{w₃} V.toScheme.Modules]
+  [HasDerivedCategory.{w₄} (U ⊓ V).toScheme.Modules]
+
+/-- If an object of `D(𝒪_X)` vanishes on `V`, its restriction to `U` vanishes on `U ⊓ V`. -/
+theorem isZero_derivedRestrict_derivedRestrict_of_isZero {K : DerivedCategory X.Modules}
+    (hK : IsZero (V.ι.derivedRestrict.obj K)) :
+    IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj
+      (U.ι.derivedRestrict.obj K)) :=
+  ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).derivedRestrict.map_isZero hK).of_iso
+    (((X.homOfLE inf_le_left).derivedRestrictComp U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
+      (((X.homOfLE inf_le_right).derivedRestrictComp V.ι (U ⊓ V).ι
+        (X.homOfLE_ι inf_le_right)).app K).symm)
+
+end AlgebraicGeometry.Scheme.Opens
 
 namespace TauCeti.AlgebraicGeometry.Coherent
 

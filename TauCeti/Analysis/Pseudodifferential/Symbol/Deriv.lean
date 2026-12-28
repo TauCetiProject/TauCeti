@@ -345,6 +345,22 @@ theorem coefficient_frequencyLaplacianPow_succ' (N : ℕ) (a : Symbol n V W m) :
     rw [coefficient_frequencyLaplacianPow_succ, ih, coefficient_frequencyLaplacian,
       coefficient_frequencyLaplacian, coefficient_frequencyLaplacianPow_succ]
 
+/-- The iterated frequency Laplacian commutes with frequency derivatives. The two symbols have
+orders `(m - 1) - 2N` and `(m - 2N) - 1`, so the statement compares their coefficients. -/
+theorem coefficient_frequencyLaplacianPow_frequencyDeriv (N : ℕ) (j : Fin n) (a : Symbol n V W m) :
+    (frequencyLaplacianPow N (frequencyDeriv j a)).coefficient =
+      (frequencyDeriv j (frequencyLaplacianPow N a)).coefficient := by
+  induction N with
+  | zero => exact funext fun ⟨x, ξ⟩ => by simp
+  | succ N ih =>
+    funext ⟨x, ξ⟩
+    have hcomm : (frequencyLaplacian (frequencyDeriv j (frequencyLaplacianPow N a))).coefficient =
+        (frequencyDeriv j (frequencyLaplacian (frequencyLaplacianPow N a))).coefficient := by
+      simp [frequencyLaplacian_eq_sum, frequencyDeriv_comm j, coefficient_sum]
+    rw [coefficient_frequencyLaplacianPow_succ', coefficient_frequencyLaplacian, ih,
+      ← coefficient_frequencyLaplacian, hcomm, coefficient_frequencyDeriv,
+      coefficient_frequencyDeriv, coefficient_frequencyLaplacianPow_succ']
+
 /-- **Locality of the frequency Laplacian.** If at a position `x` the coefficients of `a` and `b`
 agree for frequencies near `ξ`, then so do the coefficients of `Δ_ξ^N a` and `Δ_ξ^N b`. -/
 theorem _root_.Filter.EventuallyEq.coefficient_frequencyLaplacianPow {m' : ℝ} {a : Symbol n V W m}

@@ -24,6 +24,11 @@ cutoff at least `n` does not affect walks of length `n` starting at zero.
 The proof uses the adjacency-matrix walk-counting theorem and the existing ballot
 recurrence, including the vanishing of the upper boundary term.
 
+On the five-vertex path `A_5 = pathGraph 5`, walks with more than four steps feel the upper end,
+and the walk counts from `0` instead grow like powers of `3`: after two steps the multiplicity
+vector `(x, y, z)` on the even vertices `0, 2, 4` becomes `(x + y, x + 2y + z, y + z)`, and
+similarly on the odd vertices.
+
 ## Main results
 
 * `TauCeti.card_walk_length_pathGraph`: the `n`-step walks from `0` to `v` are counted by a ballot
@@ -31,6 +36,14 @@ recurrence, including the vanishing of the upper boundary term.
 * `TauCeti.sum_sq_card_walk_length_pathGraph`: the squared endpoint multiplicities of `n`-step
   walks from `0` sum to `catalan n`.
 * `SimpleGraph.card_endpointWalk_pathGraph_two`: enumeration of `n`-step walks on `pathGraph 2`.
+* `SimpleGraph.card_endpointWalk_pathGraph_five_odd`,
+  `SimpleGraph.card_endpointWalk_pathGraph_five_even` and
+  `SimpleGraph.sum_sq_card_endpointWalk_pathGraph_five`: on `A_5 = pathGraph 5` the walks from `0`
+  of length `2k + 1` end at `1` and `3` with multiplicities `(3 ^ k ± 1) / 2`, those of length
+  `2k + 2` end at `0`, `2` and `4` with multiplicities `(3 ^ k + 1) / 2`, `3 ^ k` and
+  `(3 ^ k - 1) / 2`, and the squared multiplicities of the `n`-step walks sum to
+  `(3 ^ (n - 1) + 1) / 2`. These are the block sizes and the dimension of the Jones quotient of
+  the Temperley–Lieb algebra at loop value `√3 = 2 cos (π / 6)`.
 * `SimpleGraph.IsWalkFrom.exists_isWalkFrom_pathGraph_of_val_eq_add_one`: if a walk from `0`
   recorded by its vertex sequence, with `m + 1` steps, ends at `v + 1`, then some walk from `0`
   with `m` steps ends at `v`.
@@ -164,5 +177,88 @@ theorem card_endpointWalk_pathGraph_two (n : ℕ) (v : Fin 2) :
   | succ n ih =>
     rw [card_endpointWalk_succ]; simp_rw [ih]; rw [sum_neighborFinset_pathGraph]
     fin_cases v <;> simp <;> split_ifs <;> omega
+
+/-- On `A_5 = pathGraph 5`, the walks from the end vertex `0` in a parametrised closed form:
+writing `3 ^ k = 2 * b + 1`, the `(2 * k + 1)`-step walks end at `1` and `3` with multiplicities
+`b + 1` and `b`, and the `(2 * k + 2)`-step walks end at `0`, `2` and `4` with multiplicities
+`b + 1`, `2 * b + 1` and `b`. -/
+private theorem exists_card_endpointWalk_pathGraph_five (k : ℕ) :
+    ∃ b : ℕ, 3 ^ k = 2 * b + 1 ∧
+      (∀ v : Fin 5, Fintype.card ((pathGraph 5).EndpointWalk 0 (2 * k + 1) v) =
+        if v = 1 then b + 1 else if v = 3 then b else 0) ∧
+      ∀ v : Fin 5, Fintype.card ((pathGraph 5).EndpointWalk 0 (2 * k + 2) v) =
+        if v = 0 then b + 1 else if v = 2 then 2 * b + 1 else if v = 4 then b else 0 := by
+  have hstep (n : ℕ) (v : Fin 5) : Fintype.card ((pathGraph 5).EndpointWalk 0 (n + 1) v) =
+      (if h : 0 < (v : ℕ) then Fintype.card ((pathGraph 5).EndpointWalk 0 n ⟨v - 1, by omega⟩)
+        else 0) +
+      (if h : (v : ℕ) + 1 < 5 then Fintype.card ((pathGraph 5).EndpointWalk 0 n ⟨v + 1, h⟩)
+        else 0) := by
+    rw [card_endpointWalk_succ, sum_neighborFinset_pathGraph]
+  -- From odd length to the next even length.
+  have hodd {n b : ℕ} (h : ∀ v : Fin 5, Fintype.card ((pathGraph 5).EndpointWalk 0 n v) =
+      if v = 1 then b + 1 else if v = 3 then b else 0) (v : Fin 5) :
+      Fintype.card ((pathGraph 5).EndpointWalk 0 (n + 1) v) =
+        if v = 0 then b + 1 else if v = 2 then 2 * b + 1 else if v = 4 then b else 0 := by
+    rw [hstep]
+    fin_cases v <;> simp [h, two_mul, add_right_comm]
+  induction k with
+  | zero =>
+    have h1 (v : Fin 5) : Fintype.card ((pathGraph 5).EndpointWalk 0 1 v) =
+        if v = 1 then 0 + 1 else if v = 3 then 0 else 0 := by
+      rw [hstep]
+      fin_cases v <;> simp
+    exact ⟨0, rfl, h1, hodd h1⟩
+  | succ k ih =>
+    obtain ⟨b, hb, -, heven⟩ := ih
+    have h (v : Fin 5) : Fintype.card ((pathGraph 5).EndpointWalk 0 (2 * (k + 1) + 1) v) =
+        if v = 1 then 3 * b + 1 + 1 else if v = 3 then 3 * b + 1 else 0 := by
+      rw [show 2 * (k + 1) + 1 = 2 * k + 2 + 1 by ring, hstep]
+      fin_cases v <;> simp [heven] <;> omega
+    exact ⟨3 * b + 1, by rw [pow_succ, hb]; ring, h, hodd h⟩
+
+/-- **Walks of odd length on `A_5`**: the `(2 * k + 1)`-step walks from the end vertex `0` of
+`pathGraph 5` end at `1` with multiplicity `(3 ^ k + 1) / 2` and at `3` with multiplicity
+`(3 ^ k - 1) / 2`. -/
+theorem card_endpointWalk_pathGraph_five_odd (k : ℕ) (v : Fin 5) :
+    Fintype.card ((pathGraph 5).EndpointWalk 0 (2 * k + 1) v) =
+      if v = 1 then (3 ^ k + 1) / 2 else if v = 3 then (3 ^ k - 1) / 2 else 0 := by
+  obtain ⟨b, hb, h, -⟩ := exists_card_endpointWalk_pathGraph_five k
+  rw [h, hb]
+  split_ifs <;> omega
+
+/-- **Walks of even positive length on `A_5`**: the `(2 * k + 2)`-step walks from the end vertex
+`0` of `pathGraph 5` end at `0` with multiplicity `(3 ^ k + 1) / 2`, at `2` with multiplicity
+`3 ^ k` and at `4` with multiplicity `(3 ^ k - 1) / 2`. -/
+theorem card_endpointWalk_pathGraph_five_even (k : ℕ) (v : Fin 5) :
+    Fintype.card ((pathGraph 5).EndpointWalk 0 (2 * k + 2) v) =
+      if v = 0 then (3 ^ k + 1) / 2 else if v = 2 then 3 ^ k
+        else if v = 4 then (3 ^ k - 1) / 2 else 0 := by
+  obtain ⟨b, hb, -, h⟩ := exists_card_endpointWalk_pathGraph_five k
+  rw [h, hb]
+  split_ifs <;> omega
+
+/-- On `A_5 = pathGraph 5`, twice the sum of the squared endpoint multiplicities of the `n`-step
+walks from the end vertex `0` is `3 ^ (n - 1) + 1`. -/
+theorem two_mul_sum_sq_card_endpointWalk_pathGraph_five (n : ℕ) :
+    2 * ∑ v : Fin 5, Fintype.card ((pathGraph 5).EndpointWalk 0 n v) ^ 2 = 3 ^ (n - 1) + 1 := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+    · obtain ⟨b, hb, h, -⟩ := exists_card_endpointWalk_pathGraph_five k
+      rw [Nat.add_sub_cancel, pow_mul', hb]
+      simp [Fin.sum_univ_five, h]
+      ring
+    · obtain ⟨b, hb, -, h⟩ := exists_card_endpointWalk_pathGraph_five k
+      rw [Nat.add_sub_cancel, pow_succ, pow_mul', hb, show 2 * k + 1 + 1 = 2 * k + 2 by ring]
+      simp [Fin.sum_univ_five, h]
+      ring
+
+/-- **The squared walk counts on `A_5`**: the squared endpoint multiplicities of the `n`-step
+walks from the end vertex `0` of `pathGraph 5` sum to `(3 ^ (n - 1) + 1) / 2`, that is
+`1, 1, 2, 5, 14, 41, …`. -/
+theorem sum_sq_card_endpointWalk_pathGraph_five (n : ℕ) :
+    ∑ v : Fin 5, Fintype.card ((pathGraph 5).EndpointWalk 0 n v) ^ 2 = (3 ^ (n - 1) + 1) / 2 := by
+  rw [← two_mul_sum_sq_card_endpointWalk_pathGraph_five, Nat.mul_div_cancel_left _ two_pos]
 
 end SimpleGraph

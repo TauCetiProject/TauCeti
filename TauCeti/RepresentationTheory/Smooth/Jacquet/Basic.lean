@@ -86,6 +86,14 @@ theorem jacquetFunctor_obj_obj_ρ_apply_mk (V : SmoothRep.{w} A P) (m : M) (v : 
       Coinvariants.mk (V.obj.ρ.comp N.subtype) (V.obj.ρ (φ m) v) :=
   (rfl)
 
+/-- The action of `M` on the Jacquet module is that of `P` on the coinvariants, through `φ`. This is
+not a `simp` lemma, because it would rewrite the left side of the `simp` lemma
+`TauCeti.SmoothRep.jacquetFunctor_obj_obj_ρ_apply_mk`. -/
+theorem jacquetFunctor_obj_obj_ρ (V : SmoothRep.{w} A P) :
+    ((jacquetFunctor A N φ).obj V).obj.ρ = (V.obj.ρ.toCoinvariants N).comp (φ : M →* P) :=
+  MonoidHom.ext fun m ↦ Coinvariants.hom_ext <| LinearMap.ext fun v ↦
+    jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v
+
 /-- The Jacquet functor applies a morphism to representatives. -/
 @[simp]
 theorem jacquetFunctor_map_hom_hom_apply_mk {V W : SmoothRep.{w} A P} (f : V ⟶ W) (v : V.obj) :

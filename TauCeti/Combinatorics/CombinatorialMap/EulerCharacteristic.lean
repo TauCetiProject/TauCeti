@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -58,6 +60,8 @@ a ribbon graph to the cartographic group of a map.
   formula**, `V − E + F = 2 − 2 g` for a connected map, together with
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
+* `TauCeti.CombinatorialMap.isConnected_iff_forall_invariant`: connectedness in terms of the
+  properties of the darts that are invariant under the rotation and the edge involution.
 * `TauCeti.CombinatorialMap.isConnected_of_faceCount_eq_one`: a map with one face is connected.
 * `TauCeti.CombinatorialMap.IsConnected.vertexCount_le_edgeCount_add_one`: a connected map on
   finitely many darts has `V ≤ E + 1`.
@@ -115,6 +119,18 @@ theorem facePerm_mem_cartographicGroup : M.facePerm ∈ M.cartographicGroup := b
   rw [facePerm_def]
   exact mul_mem M.σ_mem_cartographicGroup M.α_mem_cartographicGroup
 
+/-- Two darts at the same vertex lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.σ_mem_cartographicGroup) d
+    (M.σ.sameCycle_iff_mem_orbit_zpowers.1 (M.vertexOf_eq_vertexOf_iff.1 h))
+
+/-- Two darts in the same face lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup) d
+    (M.facePerm.sameCycle_iff_mem_orbit_zpowers.1 (M.faceOf_eq_faceOf_iff.1 h))
+
 /-- A connected component of a map: an orbit of its cartographic group on the darts. -/
 abbrev ConnectedComponent : Type _ :=
   MulAction.orbitRel.Quotient M.cartographicGroup D
@@ -144,6 +160,15 @@ theorem isConnected_of_faceCount_eq_one (h : M.faceCount = 1) : M.IsConnected :=
     MulAction.card_orbitRelQuotient_eq_one_iff] at h
   have := h.2
   exact ⟨h.1, .of_le (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup)⟩
+
+/-- A map is connected iff it has a dart and every property of the darts that is invariant under the
+rotation and the edge involution holds for all darts as soon as it holds for one. -/
+theorem isConnected_iff_forall_invariant :
+    M.IsConnected ↔ Nonempty D ∧ ∀ p : D → Prop, (∀ d, p (M.σ d) ↔ p d) →
+      (∀ d, p (M.α d) ↔ p d) → ∀ d d', p d → p d' := by
+  rw [isConnected_iff, ← closure_pair_eq_cartographicGroup,
+    MulAction.isPretransitive_closure_iff_forall_invariant]
+  simp
 
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :

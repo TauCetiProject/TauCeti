@@ -8,10 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
-import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
-import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Permutations
 
 /-!
 # The exponential formula for sums over partitions
@@ -26,8 +23,10 @@ of a permutation, over all permutations of `n` letters. This turns identities be
 series that are products of exponentials into identities between sums over partitions, such as the
 Cauchy kernels of the scalar products on symmetric functions that are diagonal in the power sums.
 
-It is the formula `∑ₙ hₙ Xⁿ = exp (∑ pₙ Xⁿ / n)` with `hₙ = ∑_{μ ⊢ n} z_μ⁻¹ p_μ`, read through the
-algebra map that sends the power sums, which are algebraically independent, to the elements `aₙ`.
+It is the exponential formula for permutations, `TauCeti.egf_sum_prod_cycleWeight`, with the
+permutations grouped by cycle type: `n! / z_μ` of the permutations of `n` letters have the parts of
+`μ` as their cycle lengths. For the power sums `aₙ = pₙ` it is the formula
+`∑ₙ hₙ Xⁿ = exp (∑ pₙ Xⁿ / n)` with `hₙ = ∑_{μ ⊢ n} z_μ⁻¹ p_μ`.
 
 ## Main results
 
@@ -43,40 +42,39 @@ public section
 
 namespace TauCeti
 
-open PowerSeries SymmetricFunction
+open Equiv Finset PowerSeries
+
+open scoped _root_.Nat
 
 /-- **The exponential formula for sums over partitions**: for a sequence `a` in a commutative
 `ℚ`-algebra, `exp (∑ₙ aₙ Xⁿ / n) = ∑ₙ (∑_{μ ⊢ n} z_μ⁻¹ ∏ᵢ a_{μᵢ}) Xⁿ`. The value `a 0` is not used,
-since `(0 : ℚ)⁻¹ = 0`. -/
+since `(0 : ℚ)⁻¹ = 0`. This is `TauCeti.egf_sum_prod_cycleWeight`, a sum over permutations, with
+the permutations grouped by cycle type. -/
 theorem subst_exp_mk_inv_smul_eq_mk_sum_partition {A : Type*} [CommRing A] [Algebra ℚ A]
     (a : ℕ → A) :
     (exp A).subst (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • a n) =
       PowerSeries.mk fun n ↦ ∑ μ : n.Partition, (zPart μ : ℚ)⁻¹ • (μ.parts.map a).prod := by
-  -- the algebra map sending the power sum `pₙ` to `aₙ` for `n ≥ 1`
-  let φ : SymmetricFunction ℚ →ₐ[ℚ] A := liftPsum ℚ fun r ↦ a (r + 1)
-  have hφ {n : ℕ} (hn : n ≠ 0) : φ (DirectSum.of _ n (stablePsum ℚ hn)) = a n := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    exact liftPsum_apply_of_stablePsum _ k
-  have hφ' {n : ℕ} (μ : n.Partition) :
-      φ (DirectSum.of _ n (stablePsumPart ℚ μ)) = (μ.parts.map a).prod := by
-    rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
-    simp only [hφ, Multiset.pmap_eq_map]
-  have hL : HasSubst (PowerSeries.mk fun n ↦
-      algebraMap ℚ ℚ (n : ℚ)⁻¹ • psumOrZero ℚ n : (SymmetricFunction ℚ)⟦X⟧) :=
-    .of_constantCoeff_zero' (by simp [← coeff_zero_eq_constantCoeff_apply])
-  have h := congrArg (PowerSeries.map (φ : SymmetricFunction ℚ →+* A))
-    (hsymmSeries_eq_subst_exp (R := ℚ))
-  rw [subst_exp_algebraMap hL, map_subst_exp _ hL] at h
-  convert h.symm using 1
-  · congr 1
-    ext n
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · simp [hφ hn, hn]
-  · ext n
-    simp only [coeff_mk, coeff_map, coeff_hsymmSeries, stableHsymm_eq_sum_smul_stablePsumPart,
-      RingHom.coe_coe, ← DirectSum.lof_eq_of ℚ, map_sum, map_smul, Algebra.algebraMap_self,
-      RingHom.id_apply]
-    simp only [DirectSum.lof_eq_of, hφ']
+  classical
+  rw [← cycleSeries_def, ← egf_sum_prod_cycleWeight]
+  ext n
+  -- the partition of `n` into the cycle lengths of a permutation of `Fin n`
+  let c (σ : Perm (Fin n)) : n.Partition :=
+    ⟨σ.partition.parts, σ.partition.parts_pos, by simpa using σ.partition.parts_sum⟩
+  rw [coeff_egf, coeff_mk, ← sum_fiberwise univ c, mul_sum]
+  refine sum_congr rfl fun μ _ => ?_
+  have hterm (σ : Perm (Fin n)) (hσ : σ ∈ ({σ | c σ = μ} : Finset (Perm (Fin n)))) :
+      (σ.partition.parts.map a).prod = (μ.parts.map a).prod := by
+    rw [← (mem_filter.1 hσ).2]
+  have hcard : #{σ | c σ = μ} * zPart μ = n ! := by
+    rw [← card_partition_parts_mul_zPart_fin n μ, ← Fintype.card_subtype,
+      ← Nat.card_eq_fintype_card]
+    simp only [c, Nat.Partition.ext_iff]
+  have hz : (zPart μ : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (zPart_pos μ).ne'
+  have hq : (1 / n ! : ℚ) * #{σ | c σ = μ} = (zPart μ : ℚ)⁻¹ := by
+    rw [← hcard, Nat.cast_mul]
+    have : (#{σ | c σ = μ} : ℚ) ≠ 0 := fun h => n.factorial_ne_zero <| by
+      rw [← hcard, Nat.cast_eq_zero.1 h, zero_mul]
+    field_simp
+  rw [sum_congr rfl hterm, sum_const, ← Nat.cast_smul_eq_nsmul ℚ, ← Algebra.smul_def, smul_smul, hq]
 
 end TauCeti

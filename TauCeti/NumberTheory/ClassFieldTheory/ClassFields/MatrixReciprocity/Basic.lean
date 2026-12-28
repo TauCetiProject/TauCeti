@@ -31,7 +31,9 @@ terms of multiplication matrices:
 
 For the level-`2` and unipotent level-`3` specializations when `discr a b < -4`, see
 `TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.LevelTwo` and
-`TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.LevelThree`.
+`TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.LevelThree`; for the
+comparison between levels `N ∣ N'`, see
+`TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Tower`.
 
 ## References
 

@@ -45,6 +45,8 @@ the product formula for the local Artin symbols on cyclotomic extensions
 
 * `TauCeti.ClassFieldTheory.brLocalization_injective`: the Hasse principle: a Brauer class of `K`
   with trivial localizations at all places is zero.
+* `TauCeti.ClassFieldTheory.br_ext_of_finiteInvAt_of_infiniteInvAt`: two classes with
+  the same invariants at the finite and the real places are equal.
 * `TauCeti.ClassFieldTheory.sumLocalInv_brLocalization_eq_zero`: the local invariants of every
   Brauer class of `K` sum to zero.
 * `TauCeti.ClassFieldTheory.finsum_finiteInvAt_add_sum_infiniteInvAt_eq_zero`: the same, written
@@ -62,7 +64,7 @@ noncomputable section
 
 namespace TauCeti.ClassFieldTheory
 
-open _root_.IntermediateField
+open _root_.IntermediateField IsDedekindDomain _root_.NumberField
 
 variable (K : Type) [Field K] [NumberField K]
 
@@ -72,6 +74,23 @@ injective. -/
 theorem brLocalization_injective : Function.Injective (brLocalization K) :=
   brLocalization_injective_of_subsingleton_h1_globalFormation K fun _ ↦
     subsingleton_h1_globalFormation _
+
+variable {K} in
+/-- **A global Brauer class is determined by its invariants at the finite and the real places.** -/
+theorem br_ext_of_finiteInvAt_of_infiniteInvAt {x y : Br K}
+    (hfin : ∀ v : HeightOneSpectrum (𝓞 K), finiteInvAt K v x = finiteInvAt K v y)
+    (hreal : ∀ w : InfinitePlace K, w.IsReal → infiniteInvAt K w x = infiniteInvAt K w y) :
+    x = y := by
+  have hv (v : HeightOneSpectrum (𝓞 K)) : finiteInvAt K v (x - y) = 0 := by
+    rw [map_sub, hfin, sub_self]
+  have hw (w : InfinitePlace K) : infiniteInvAt K w (x - y) = 0 := by
+    rcases w.isReal_or_isComplex with h | h
+    · rw [map_sub, hreal w h, sub_self]
+    · exact infiniteInvAt_eq_zero_of_isComplex K w h _
+  simp only [finiteInvAt_eq_zero_iff, infiniteInvAt_eq_zero_iff] at hv hw
+  refine sub_eq_zero.1 ((map_eq_zero_iff _ (brLocalization_injective K)).1 ?_)
+  rw [Prod.ext_iff, DFinsupp.ext_iff, funext_iff]
+  exact ⟨fun v ↦ by simpa using hv v, fun w ↦ by simpa using hw w⟩
 
 /-- The sum formula for a class killed by a power of a prime, from the Hasse principle over the
 finite extensions of `K`. -/

@@ -7,15 +7,22 @@ module
 
 public import Mathlib.Basic.ENNReal.Basic
 public import Mathlib.Topology.MetricSpace.Isometry
+public import Mathlib.Topology.Order.LeftRightLim
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # The unit interval inside the nonnegative reals
 
 Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
-nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
-reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
-reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the closed
+interval `[a, b]` onto the closed interval with the same end points, it sends the reversal `σ s` to
+`1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in
+`ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+For `T : ℝ≥0`, the map `s ↦ T * toNNReal s` has range `[0, T]` (`unitInterval.range_mul_toNNReal`).
+It sends the left neighbourhoods of a point to those of its image
+(`unitInterval.map_toNNReal_nhdsLT`), so left limits commute with precomposition by it
+(`unitInterval.leftLim_comp_toNNReal`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
@@ -30,8 +37,8 @@ by a nonnegative time, as in
 
 public section
 
-open scoped NNReal ENNReal
-open Set
+open scoped NNReal ENNReal Topology
+open Filter Set
 
 namespace unitInterval
 
@@ -79,6 +86,30 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
   ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
 
+/-- The multiples `T * s` of the points `s` of the unit interval are exactly the times of the
+half-line up to `T`. -/
+theorem range_mul_toNNReal (T : ℝ≥0) : range (fun s ↦ T * toNNReal s) = Iic T := by
+  have h : range toNNReal = Icc 0 1 := by
+    ext t
+    rw [mem_range_toNNReal, mem_Icc, and_iff_right zero_le]
+  rw [range_comp' (T * ·) toNNReal, h, image_mul_left_Icc zero_le zero_le_one, mul_zero, mul_one,
+    ← bot_eq_zero, Icc_bot]
+
+/-- The inclusion of the unit interval into the half-line sends the left neighbourhoods of `t` to
+the left neighbourhoods of its image. -/
+@[simp]
+theorem map_toNNReal_nhdsLT (t : I) : map toNNReal (𝓝[<] t) = 𝓝[<] (toNNReal t) := by
+  have h0 : toNNReal ⊥ = ⊥ := toNNReal_zero
+  rw [isometry_toNNReal.isUniformInducing.isInducing.map_nhdsWithin_eq, ← Ico_bot,
+    toNNReal_continuous.image_Ico_of_strictMono strictMono_toNNReal, h0, Ico_bot]
+
+/-- **The left limit commutes with precomposition by the inclusion of the unit interval into the
+half-line**: `leftLim (x ∘ toNNReal) t = leftLim x (toNNReal t)`, including when the left limit does
+not exist and both sides take the fallback value. -/
+theorem leftLim_comp_toNNReal {E : Type*} [TopologicalSpace E] (x : ℝ≥0 → E) (t : I) :
+    Function.leftLim (x ∘ toNNReal) t = Function.leftLim x (toNNReal t) :=
+  TauCeti.leftLim_eq_of_map_eq (by rw [← map_toNNReal_nhdsLT, map_map]) rfl
+
 /-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
 noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=
   (orderIsoOfEq _ _ (by rw [NNReal.coe_one])).trans (NNReal.orderIsoIccZeroCoe 1)
@@ -96,6 +127,12 @@ in `ℝ≥0`. -/
 theorem toNNReal_orderIsoIic_symm_apply (t : Iic (1 : ℝ≥0)) :
     toNNReal (orderIsoIic.symm t) = t := by
   rw [← coe_orderIsoIic_apply, OrderIso.apply_symm_apply]
+
+/-- The inclusion of the unit interval into `ℝ≥0` sends the closed interval `[a, b]` onto the closed
+interval with the same end points. -/
+@[simp]
+theorem image_toNNReal_Icc (a b : I) : toNNReal '' Icc a b = Icc (toNNReal a) (toNNReal b) :=
+  toNNReal_continuous.image_Icc_of_strictMono strictMono_toNNReal
 
 /-- The inclusion of the unit interval into `ℝ≥0` sends the reversal `σ s` to `1 - s`. -/
 theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=

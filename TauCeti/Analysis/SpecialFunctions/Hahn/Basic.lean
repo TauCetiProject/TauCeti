@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
+import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Hahn polynomials
@@ -38,6 +42,9 @@ which keep every denominator nonzero.
 * `TauCeti.hahn_degree_zero`, `TauCeti.hahn_degree_one`: `Q₀ = 1` and
   `Q₁(x) = 1 - (α + β + 2) x / ((α + 1) N)`.
 * `TauCeti.hahn_zero_right`: `Q_n(0; α, β, N) = 1`.
+* `TauCeti.choose_mul_choose_mul_hahn`: at natural parameters `α = a`, `β = b` and a natural
+  point `x ≤ N`, `C(N, x) C(n + a + b, a) Q_n(x; a, b, N)
+    = Σ_k (-1)^k C(n, k) C(N - k, x - k) C(n + a + b + k, a + k)`.
 
 ## References
 
@@ -99,5 +106,57 @@ theorem hahn_degree_one (N : ℕ) (α β x : ℝ) :
 theorem hahn_zero_right (N n : ℕ) (α β : ℝ) : hahn N n α β 0 = 1 := by
   rw [hahn_eq_sum, sum_range_succ', sum_eq_zero fun k _ ↦ by simp]
   simp
+
+/-- A term of the Hahn polynomial at natural parameters and a natural point `x ≤ N`, times
+`C(N, x) C(n + a + b, a)`, written with binomial coefficients. -/
+private theorem choose_mul_choose_mul_hahn_term {N n a b x k : ℕ} (hx : x ≤ N) (hkx : k ≤ x) :
+    (N.choose x * (n + a + b).choose a : ℝ) *
+      ((ascPochhammer ℝ k).eval (-(n : ℝ)) * (ascPochhammer ℝ k).eval (n + (a : ℝ) + b + 1) *
+          (ascPochhammer ℝ k).eval (-(x : ℝ)) /
+        ((ascPochhammer ℝ k).eval ((a : ℝ) + 1) * (ascPochhammer ℝ k).eval (-(N : ℝ)) *
+          k.factorial)) =
+      (-1) ^ k * n.choose k * (N - k).choose (x - k) * (n + a + b + k).choose (a + k) := by
+  -- the rising factorial `(m + 1)ₖ` is `(m + k)! / m!`
+  have hasc (m : ℕ) :
+      (ascPochhammer ℝ k).eval ((m : ℝ) + 1) = ((m + k).factorial : ℝ) / m.factorial :=
+    eq_div_of_mul_eq (by positivity) ((mul_comm _ _).trans (factorial_mul_ascPochhammer ℝ m k))
+  rcases lt_or_ge n k with hnk | hkn
+  · rw [ascPochhammer_eval_neg_natCast_of_lt hnk, Nat.choose_eq_zero_of_lt hnk]
+    simp
+  rw [show (n : ℝ) + a + b + 1 = ((n + a + b : ℕ) : ℝ) + 1 by norm_cast, hasc, hasc,
+    ascPochhammer_eval_neg_natCast, ascPochhammer_eval_neg_natCast,
+    ascPochhammer_eval_neg_natCast, Nat.cast_choose ℝ hx,
+    Nat.cast_choose ℝ (show a ≤ n + a + b by omega),
+    Nat.cast_choose ℝ hkn, Nat.cast_choose ℝ hkx, Nat.cast_choose ℝ (hkx.trans hx),
+    Nat.cast_choose ℝ (show x - k ≤ N - k by omega),
+    Nat.cast_choose ℝ (show a + k ≤ n + a + b + k by omega),
+    show N - k - (x - k) = N - x by omega, show n + a + b + k - (a + k) = n + b by omega,
+    show n + a + b - a = n + b by omega]
+  field_simp
+
+/-- **The Hahn polynomial at natural parameters, with binomial coefficients.** For natural
+numbers `a`, `b` and a natural point `x ≤ N`,
+`C(N, x) C(n + a + b, a) Q_n(x; a, b, N)
+  = Σ_{k ≤ x} (-1)^k C(n, k) C(N - k, x - k) C(n + a + b + k, a + k)`.
+The terms with `k > x` vanish on the left, where `(-x)ₖ = 0`, and those with `k > n` on the
+right. -/
+theorem choose_mul_choose_mul_hahn {N x : ℕ} (n a b : ℕ) (hx : x ≤ N) :
+    (N.choose x * (n + a + b).choose a : ℝ) * hahn N n a b x =
+      ∑ k ∈ range (x + 1),
+        ((-1) ^ k * n.choose k * (N - k).choose (x - k) * (n + a + b + k).choose (a + k) : ℝ) := by
+  rw [hahn_eq_sum, mul_sum,
+    ← sum_subset (range_subset_range.2 (Nat.succ_le_succ (min_le_left n x))),
+    ← sum_subset (range_subset_range.2 (Nat.succ_le_succ (min_le_right n x)))]
+  · refine sum_congr rfl fun k hk ↦ ?_
+    have hk : k ≤ min n x := Nat.lt_succ_iff.1 (mem_range.1 hk)
+    exact choose_mul_choose_mul_hahn_term hx (hk.trans (min_le_right _ _))
+  · intro k hk hk'
+    simp only [mem_range, not_lt] at hk hk'
+    rw [Nat.choose_eq_zero_of_lt (show n < k by omega)]
+    simp
+  · intro k hk hk'
+    simp only [mem_range, not_lt] at hk hk'
+    rw [ascPochhammer_eval_neg_natCast_of_lt (show x < k by omega)]
+    simp
 
 end TauCeti

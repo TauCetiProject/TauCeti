@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -51,6 +52,8 @@ vanishing off `S`. Plancherel's inequality is the case of the identity matrix an
 
 ## Main results
 
+* `TauCeti.HermitianPlace.FourierSqNormLe.map`: a bound in coordinates gives one for the image
+  measures.
 * `TauCeti.HermitianPlace.continuous_integral_ψ_mul`: the transform of a function is continuous.
 * `TauCeti.HermitianPlace.lintegral_ofReal_mul_enorm_integral_sq_le`: the damped inequality.
 * `TauCeti.HermitianPlace.lintegral_enorm_integral_sq_le`: Plancherel's inequality.
@@ -75,7 +78,8 @@ vanishing off `S`. Plancherel's inequality is the case of the identity matrix an
 The damping argument is that of the Lean project grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), declaration `New.Floors.Place.plancherel_inequality`
 in `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`; the kernel bounds follow
-`New.Floors.Place.FourierSqNormLe` in `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean`.
+`New.Floors.Place.FourierSqNormLe` and `New.Floors.Place.FourierSqNormLe.map`
+in `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean`.
 The partial transforms are adapted from grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, folder `grh`, file
 `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean`:
@@ -149,6 +153,37 @@ private theorem continuous_integral_mul_ψ (η : A) (W : (ι → A) → ℝ) :
     Continuous fun z : ι → A ↦ ∫ v, (W v : ℂ) * P.ψ (η * (star v ⬝ᵥ z)) :=
   continuous_integral_mul_circle (k := fun z v ↦ P.ψ (η * (star v ⬝ᵥ z)))
     ((P.continuous_ψ_mul_dotProduct η).comp continuous_swap) _
+
+omit [ContinuousStar A] in
+/-- A kernel bound in coordinates gives one for the image measures. -/
+theorem FourierSqNormLe.map {ι' : Type*} [Fintype ι'] {J : Matrix ι ι A}
+    {B : Matrix ι ι' A} {ξ : A} {ρ ρ' : Measure (ι' → A)} {S S' : Set (ι → A)} {C : ℝ≥0∞}
+    (hS' : MeasurableSet S')
+    (h : P.FourierSqNormLe (Bᴴ * J * B) ξ ρ ρ' ((B *ᵥ ·) ⁻¹' S) ((B *ᵥ ·) ⁻¹' S') C) :
+    P.FourierSqNormLe J ξ (ρ.map (B *ᵥ ·)) (ρ'.map (B *ᵥ ·)) S S' C := by
+  have hB : Measurable (B *ᵥ · : (ι' → A) → ι → A) :=
+    (continuous_const.matrix_mulVec continuous_id).measurable
+  rw [fourierSqNormLe_iff] at h ⊢
+  intro φ hφ hφ_int hφS
+  have h_int (v : ι' → A) :
+      ∫ y, (P.ψ (ξ * (star (B *ᵥ v) ⬝ᵥ J *ᵥ y)) : ℂ) * φ y ∂ρ.map (B *ᵥ ·) =
+        ∫ y, (P.ψ (ξ * (star v ⬝ᵥ (Bᴴ * J * B) *ᵥ y)) : ℂ) * φ (B *ᵥ y) ∂ρ := by
+    rw [integral_map hB.aemeasurable]
+    · simp only [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec]
+    · have h_cont : Continuous fun y : ι → A ↦
+          (P.ψ (ξ * (star (B *ᵥ v) ⬝ᵥ J *ᵥ y)) : ℂ) :=
+        continuous_subtypeVal.comp <| P.continuous_ψ.comp <| continuous_const.mul <|
+          continuous_const.dotProduct (continuous_const.matrix_mulVec continuous_id)
+      exact (h_cont.measurable.mul hφ).aestronglyMeasurable
+  calc _ ≤ ∫⁻ v in (B *ᵥ ·) ⁻¹' S',
+        ‖∫ y, (P.ψ (ξ * (star (B *ᵥ v) ⬝ᵥ J *ᵥ y)) : ℂ) * φ y ∂ρ.map (B *ᵥ ·)‖ₑ ^ 2 ∂ρ' := by
+        rw [Measure.restrict_map hB hS']
+        exact lintegral_map_le _ hB.aemeasurable
+    _ ≤ C * ∫⁻ y, ‖φ (B *ᵥ y)‖ₑ ^ 2 ∂ρ := by
+        simp only [h_int]
+        exact h (fun y ↦ φ (B *ᵥ y)) (hφ.comp hB) (hφ_int.comp_measurable hB)
+          fun y hy ↦ hφS _ hy
+    _ = _ := by rw [lintegral_map (by fun_prop) hB]
 
 variable [(volume : Measure A).IsAddHaarMeasure]
 

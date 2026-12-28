@@ -11,6 +11,8 @@ public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Left-endpoint approximation in expected square energy
@@ -26,10 +28,13 @@ surely, simultaneously at positive times on the horizon; fixed-time modification
 suffice. The origin, at which a simple holding vanishes, has zero time mass. Zero horizons and
 empty grids are allowed. All energies use the native finite-horizon time-product measure.
 
-Pathwise, on a single sample path that is measurable, bounded on the horizon and left-continuous at
-its positive times, the left-sampled holdings converge to the path in square energy on the horizon
+Pathwise, on a single sample path that is bounded on the horizon and left-continuous at its
+positive times, the left-sampled holdings converge to the path in square energy on the horizon
 (`TauCeti.Finance.tendsto_lintegral_enorm_simpleHolding_sub_sq`). This needs no integrability in
-the sample, and yields convergence of the square energies in probability.
+the sample. The errors may also be multiplied by a square integrable function of time
+(`TauCeti.Finance.tendsto_lintegral_enorm_simpleHolding_sub_mul_sq`). If almost every path is of
+this kind, the square energies converge to zero in probability
+(`TauCeti.Finance.tendsto_measure_le_lintegral_enorm_simpleHolding_sub_mul_sq`).
 
 ## References
 
@@ -42,7 +47,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter
-open scoped Topology NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Finance
 
@@ -102,39 +107,113 @@ theorem tendsto_simpleHolding_of_continuousWithinAt
     ⟨hsample, .of_forall fun k ↦ (htj k).1.le⟩)
   exact hlim.congr fun k ↦ (simpleHolding_of_mem_Ioc (hgrid k) (hj k) (htj k) ω).symm
 
-/-- **Pathwise left-endpoint approximation.** On a single sample path that is measurable in time,
-bounded on the horizon and left-continuous at its positive times, left-sampled holdings converge
-to the path in square energy on `(0, T]` along every vanishing-mesh family of grids. No other
-sample point and no integrability in the sample is involved. -/
-theorem tendsto_lintegral_enorm_simpleHolding_sub_sq
-    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
+/-- **Pathwise left-endpoint approximation, with a square integrable factor.** On a single sample
+path that is bounded on the horizon and left-continuous at its positive times, the errors of the
+left-sampled holdings, multiplied by a function `g` that is square integrable on the horizon,
+converge to zero in square energy on `(0, T]` along every vanishing-mesh family of grids. -/
+theorem tendsto_lintegral_enorm_simpleHolding_sub_mul_sq
+    {ι : Type*} {l : Filter ι} {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
     (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
     (hzero : ∀ k, grid k 0 = 0) (hlast : ∀ k, grid k (N k) = T)
     {δ : ι → ℝ} (hmesh : ∀ k j, j < N k →
       (grid k (j + 1) : ℝ) - grid k j ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) (ω : Ω)
-    (hm : Measurable (H · ω)) (hcont : ∀ t ∈ Ioc 0 T, ContinuousWithinAt (H · ω) (Iic t) t)
-    {C : ℝ} (hbound : ∀ s ∈ Icc 0 T, ‖H s ω‖ ≤ C) :
-    Tendsto (fun k ↦ ∫⁻ s, ‖simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω‖ₑ ^ 2
-      ∂TauCeti.Probability.timeMeasure T) l (𝓝 0) := by
+    (hcont : ∀ t ∈ Ioc 0 T, ContinuousWithinAt (H · ω) (Iic t) t)
+    {C : ℝ} (hbound : ∀ s ∈ Icc 0 T, ‖H s ω‖ ≤ C) {g : ℝ≥0 → ℝ}
+    (hg : MemLp g 2 (TauCeti.Probability.timeMeasure T)) :
+    Tendsto (fun k ↦ ∫⁻ s, ‖(simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω) *
+      g s‖ₑ ^ 2 ∂TauCeti.Probability.timeMeasure T) l (𝓝 0) := by
+  -- Only the mesh matters, so the index filter may be taken to be countably generated.
+  wlog hl : l.IsCountablyGenerated generalizing l
+  · exact (this tendsto_comap inferInstance).mono_left hδ.le_comap
   have htime := TauCeti.Probability.ae_mem_Ioc_timeMeasure T
-  have hlim := tendsto_lintegral_filter_of_dominated_convergence (l := l)
+  have hfin : ∫⁻ s, ‖g s‖ₑ ^ 2 ∂TauCeti.Probability.timeMeasure T ≠ ⊤ :=
+    (hg.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hg).ne
+  have hconv : ∀ᵐ s ∂TauCeti.Probability.timeMeasure T, Tendsto (fun k ↦
+      simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω) l (𝓝 (H s ω)) := by
+    filter_upwards [htime] with s hs
+    exact tendsto_simpleHolding_of_continuousWithinAt hgrid hzero hlast hmesh hδ hs ω (hcont s hs)
+  have hV (k : ι) :
+      Measurable fun s ↦ simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω :=
+    measurable_simpleHolding (fun _ _ ↦ measurableSet_Ioc) ω
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  -- On `(0, T]` the path is a limit of step functions, hence measurable.
+  have hm : AEMeasurable (H · ω) (TauCeti.Probability.timeMeasure T) :=
+    aemeasurable_of_tendsto_metrizable_ae l (fun k ↦ (hV k).aemeasurable) hconv
+  have hlim := tendsto_lintegral_filter_of_dominated_convergence' (l := l)
     (μ := TauCeti.Probability.timeMeasure T) (f := fun _ ↦ 0)
-    (F := fun k s ↦ ‖simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω‖ₑ ^ 2)
-    (fun _ ↦ ENNReal.ofReal (2 * C) ^ 2) (.of_forall fun k ↦ ?_) (.of_forall fun k ↦ ?_) ?_ ?_
+    (F := fun k s ↦ ‖(simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω) *
+      g s‖ₑ ^ 2)
+    (fun s ↦ ENNReal.ofReal (2 * C) ^ 2 * ‖g s‖ₑ ^ 2) (.of_forall fun k ↦ ?_)
+    (.of_forall fun k ↦ ?_) ?_ ?_
   · simpa using hlim
-  · simp only [simpleHolding_def]
-    exact ((Finset.measurable_fun_sum _ fun j _ ↦
-      measurable_const.indicator measurableSet_Ioc).sub hm).eNorm.pow_const 2
+  · exact (((hV k).aemeasurable.sub hm).mul
+      hg.aestronglyMeasurable.aemeasurable).eNorm.pow_const 2
   · filter_upwards [htime] with s hs
+    rw [eNorm_mul, mul_pow]
     gcongr
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal
       (norm_simpleHolding_sub_le_of_bound (hgrid k) (hzero k) (hlast k) hs ω hbound)
-  · simp [ENNReal.mul_eq_top]
-  · filter_upwards [htime] with s hs
-    have h := tendsto_simpleHolding_of_continuousWithinAt hgrid hzero hlast hmesh hδ hs ω
-      (hcont s hs)
-    simpa using ENNReal.Tendsto.pow (n := 2) (h.sub_const (H s ω)).eNorm
+  · rw [lintegral_const_mul' _ _ (by finiteness)]
+    exact ENNReal.mul_ne_top (by finiteness) hfin
+  · filter_upwards [hconv] with s h
+    simpa using ENNReal.Tendsto.pow (n := 2) ((h.sub_const (H s ω)).mul_const (g s)).eNorm
+
+/-- **Pathwise left-endpoint approximation.** On a single sample path that is bounded on
+the horizon and left-continuous at its positive times, left-sampled holdings converge to the path
+in square energy on `(0, T]` along every vanishing-mesh family of grids. No other sample point and
+no integrability in the sample is involved. -/
+theorem tendsto_lintegral_enorm_simpleHolding_sub_sq
+    {ι : Type*} {l : Filter ι} {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
+    (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
+    (hzero : ∀ k, grid k 0 = 0) (hlast : ∀ k, grid k (N k) = T)
+    {δ : ι → ℝ} (hmesh : ∀ k j, j < N k →
+      (grid k (j + 1) : ℝ) - grid k j ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) (ω : Ω)
+    (hcont : ∀ t ∈ Ioc 0 T, ContinuousWithinAt (H · ω) (Iic t) t)
+    {C : ℝ} (hbound : ∀ s ∈ Icc 0 T, ‖H s ω‖ ≤ C) :
+    Tendsto (fun k ↦ ∫⁻ s, ‖simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω‖ₑ ^ 2
+      ∂TauCeti.Probability.timeMeasure T) l (𝓝 0) := by
+  simpa only [mul_one] using tendsto_lintegral_enorm_simpleHolding_sub_mul_sq hgrid hzero hlast
+    hmesh hδ ω hcont hbound (memLp_const (1 : ℝ))
+
+/-- **Left-endpoint approximation in probability.** Let almost every path of a jointly measurable
+process `H` be bounded on the horizon and left-continuous at its positive times, and let almost
+every path of `g` be square integrable on the horizon. The square energies on `(0, T]` of the errors
+of the left-sampled holdings, multiplied by `g`, converge to zero in probability along every
+vanishing-mesh family of grids. -/
+theorem tendsto_measure_le_lintegral_enorm_simpleHolding_sub_mul_sq
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {g : ℝ≥0 → Ω → ℝ}
+    {ι : Type*} {l : Filter ι} {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
+    (hH : Measurable (Function.uncurry H)) (hgm : Measurable (Function.uncurry g))
+    (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
+    (hzero : ∀ k, grid k 0 = 0) (hlast : ∀ k, grid k (N k) = T)
+    {δ : ι → ℝ} (hmesh : ∀ k j, j < N k →
+      (grid k (j + 1) : ℝ) - grid k j ≤ δ k) (hδ : Tendsto δ l (𝓝 0))
+    (hcont : ∀ᵐ ω ∂P, ∀ t ∈ Ioc 0 T, ContinuousWithinAt (H · ω) (Iic t) t)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove ((fun s ↦ ‖H s ω‖) '' Icc 0 T))
+    (hg : ∀ᵐ ω ∂P, MemLp (g · ω) 2 (TauCeti.Probability.timeMeasure T))
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun k ↦ P {ω | ε ≤ ∫⁻ s, ‖(simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω -
+      H s ω) * g s ω‖ₑ ^ 2 ∂TauCeti.Probability.timeMeasure T}) l (𝓝 0) := by
+  -- Only the mesh matters, so the index filter may be taken to be countably generated.
+  wlog hl : l.IsCountablyGenerated generalizing l
+  · exact (this tendsto_comap inferInstance).mono_left hδ.le_comap
+  let E (k : ι) (ω : Ω) : ℝ≥0∞ := ∫⁻ s, ‖(simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω -
+    H s ω) * g s ω‖ₑ ^ 2 ∂TauCeti.Probability.timeMeasure T
+  have hV (k : ι) : Measurable (Function.uncurry
+      (simpleHolding (grid k) (N k) fun j ↦ H (grid k j))) := by
+    simp only [Function.uncurry_def, simpleHolding_def]
+    exact Finset.measurable_fun_sum _ fun j _ ↦
+      ((hH.comp measurable_prodMk_left).comp measurable_snd).indicator
+        (measurableSet_Ioc.preimage measurable_fst)
+  have hEm (k : ι) : Measurable (E k) :=
+    ((((hV k).sub hH).mul hgm).eNorm.pow_const 2).lintegral_prod_left'
+  have hE : ∀ᵐ ω ∂P, Tendsto (fun k ↦ E k ω) l (𝓝 0) := by
+    filter_upwards [hcont, hbdd, hg] with ω hc ⟨C, hC⟩ hgω
+    exact tendsto_lintegral_enorm_simpleHolding_sub_mul_sq hgrid hzero hlast hmesh hδ ω hc
+      (fun s hs ↦ hC ⟨s, hs, rfl⟩) hgω
+  exact tendsto_measure_ge_of_ae_tendsto_zero (.of_forall fun k ↦ (hEm k).aemeasurable) hE hε.ne'
 
 end TauCeti.Finance
 

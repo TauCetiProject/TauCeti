@@ -77,10 +77,6 @@ variable (h : HermitianMetric K E)
 
 section Gram
 
-/-- The complex fibre of `E` at `σ` as a normed group, with the norm of `h_σ`. -/
-private abbrev fiberNormedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
-  (h.toCore σ).toNormedAddCommGroup
-
 /-- The complex fibre of `E` at `σ` as an inner product space, with the inner product `h_σ`. -/
 private abbrev fiberInnerProductSpace (σ : K →+* ℂ) :
     letI := h.fiberNormedAddCommGroup σ
@@ -254,14 +250,14 @@ theorem exteriorPower_rescale (c : ℝ) (n : ℕ) :
 
 /-- The zeroth exterior power of any hermitian metric is the trivial line: `⋀⁰ E ≅ Ō_K` through
 `exteriorPower.zeroEquiv`. -/
-def isometryEquivExteriorPowerZero [NumberField K] :
+def isometryEquivExteriorPowerZero :
     IsometryEquiv (h.exteriorPower 0) (trivial K) where
   toLinearEquiv := exteriorPower.zeroEquiv (𝓞 K) E
   form_tmul σ := form_tmul_map_eq_of_ιMulti _ σ fun a b ↦ by
     simp [Matrix.det_fin_zero]
 
 @[simp]
-theorem isometryEquivExteriorPowerZero_apply [NumberField K] (x : ⋀[𝓞 K]^0 E) :
+theorem isometryEquivExteriorPowerZero_apply (x : ⋀[𝓞 K]^0 E) :
     h.isometryEquivExteriorPowerZero x = exteriorPower.zeroEquiv (𝓞 K) E x :=
   (rfl)
 

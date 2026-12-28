@@ -77,11 +77,8 @@ theorem posterior_binomial_betaMeasure {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n 
   have hak : 0 < a + k := by positivity
   have hbk : 0 < b + (n - k : ℕ) := by positivity
   have := isProbabilityMeasureBeta hak hbk
-  have hc : ENNReal.ofReal (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) ≠ 0 := by
-    have := beta_pos ha hb
-    have := beta_pos hak hbk
-    have : (0 : ℝ) < n.choose k := by exact_mod_cast Nat.choose_pos hk
-    exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have hc : ENNReal.ofReal (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (choose_mul_beta_div_beta_pos ha hb hk)).ne'
   refine posterior_apply_eq_of_withDensity_eq_smul hc ?_
   simp only [hκ]
   exact withDensity_binomial_betaMeasure ha hb n k

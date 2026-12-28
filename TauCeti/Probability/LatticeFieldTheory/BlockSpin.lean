@@ -146,7 +146,7 @@ theorem gibbsMeasure_map_gibbsMeasure {ν : Measure ℝ} [SigmaFinite ν] (J : S
           ((fun τ : V → ι → ℝ ↦ ∑ x, -hamiltonian K (τ x)) +
             (fun φ ↦ -hamiltonian J φ) ∘ fun (τ : V → ι → ℝ) x ↦ ∑ n, q n * τ x n)).map
               (fun (τ : V → ι → ℝ) x ↦ ∑ n, q n * τ x n) := by
-      rw [gibbsMeasure_def K, Measure.pi_tilted _ fun _ ↦ by fun_prop, tilted_tilted hint]
+      rw [gibbsMeasure_def K, Measure.pi_tilted, tilted_tilted hint]
     -- The merged tilt is the block Gibbs measure on `V × ι`, read in curried form.
     _ = ((gibbsMeasure (blockCoupling J K q) ν).map (MeasurableEquiv.curry V ι ℝ)).map
           (fun (τ : V → ι → ℝ) x ↦ ∑ n, q n * τ x n) := by

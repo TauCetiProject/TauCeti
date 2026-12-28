@@ -22,6 +22,9 @@ holds exactly when `x = y`: the equation says `u • x = u • y`. Such equation
 relations whose two sides share a term, for example the relation of an under-strand at a crossing
 of a link diagram whose incoming arc is also its outgoing arc.
 
+If `c * a = 1`, then combining `a • x + (1 - a) • y` with `y` with weight `c` gives back `x`
+(`TauCeti.smul_add_one_sub_smul_cancel`).
+
 The braid relation `TauCeti.smul_add_one_sub_smul_braid_relation` compares two ways of crossing
 three values pairwise by affine combinations. It is the self-distributivity of the Alexander
 quandle, and gives the invariance of the Alexander module of a link diagram under the third
@@ -52,6 +55,14 @@ theorem _root_.IsSMulRegular.eq_smul_add_one_sub_smul_iff {R M : Type*} [Ring R]
     exact hu hux
   · rintro rfl
     rw [add_sub_cancel]
+
+/-- If `c * a = 1`, then the affine combination with weight `c` of `a • x + (1 - a) • y` and `y`
+is `x`. -/
+theorem smul_add_one_sub_smul_cancel {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {c a : R} (h : c * a = 1) (x y : M) :
+    c • (a • x + (1 - a) • y) + (1 - c) • y = x := by
+  simp only [smul_add, sub_smul, smul_sub, smul_smul, one_smul, h]
+  abel
 
 /-- **The braid relation for affine combinations.** Three strands enter a triangle with values
 `a`, `b`, `c` and cross pairwise; at a crossing of two strands with entering values `x` and `y`,

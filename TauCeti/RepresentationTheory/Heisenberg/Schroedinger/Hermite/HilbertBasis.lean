@@ -27,7 +27,7 @@ The matrix elements `E_{mn}(x, y, z) = ⟪ψₘ, U(x, y, z) ψₙ⟫` of the Sch
 Up to the substitution `(x, ω) ↦ (-x, -2πω)`, the function `E_{mn}(·, ·, 0)` is the short-time
 Fourier transform of `ψₘ` with window `ψₙ` (`TauCeti.stft_hermiteFunctionLp`), so completeness is
 that of the short-time Fourier transforms of a Hilbert basis of `L²(ℝ)`
-(`TauCeti.TimeFrequencyAnalysis.analysisHilbertBasis`).
+(`HilbertBasis.stft`).
 
 ## Main definitions
 
@@ -106,7 +106,7 @@ private theorem measurePreserving_planeEquiv :
 transforms of Hermite functions, transported by the substitution `planeEquiv` and rescaled. -/
 def hermiteMatrixElementHilbertBasis :
     HilbertBasis (ℕ × ℕ) ℂ (Lp ℂ 2 (volume : Measure (ℝ × ℝ))) :=
-  ((analysisHilbertBasis (hermiteHilbertBasis ℂ) (hermiteHilbertBasis ℂ)).reindex
+  ((HilbertBasis.stft (hermiteHilbertBasis ℂ) (hermiteHilbertBasis ℂ)).reindex
     (Equiv.prodComm ℕ ℕ)).mapₗᵢ
       ((Lp.compMeasurePreservingₗᵢEquiv ℂ measurePreserving_planeEquiv.symm
         measurePreserving_planeEquiv (.of_forall planeEquiv.symm_apply_apply)).trans
@@ -119,9 +119,9 @@ theorem coeFn_hermiteMatrixElementHilbertBasis (i : ℕ × ℕ) :
       ((2 * Real.pi) ^ (-(1 / 2 : ℝ)) : ℝ) * hermiteMatrixElement i.1 i.2 p.1 p.2 0 := by
   have hc := planeScale_ne_zero
   have hp := measurePreserving_planeEquiv.symm
-  set b := analysisHilbertBasis (hermiteHilbertBasis ℂ) (hermiteHilbertBasis ℂ)
+  set b := HilbertBasis.stft (hermiteHilbertBasis ℂ) (hermiteHilbertBasis ℂ)
   have hb := (Measure.ae_smul_measure_iff hc).1 <| hp.quasiMeasurePreserving.ae_eq_comp
-    (coeFn_analysisHilbertBasis (hermiteHilbertBasis ℂ) (hermiteHilbertBasis ℂ) i.swap)
+    (HilbertBasis.coeFn_stft (hermiteHilbertBasis ℂ) (hermiteHilbertBasis ℂ) i.swap)
   have hP := Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ hp measurePreserving_planeEquiv
     (.of_forall planeEquiv.symm_apply_apply) (b i.swap)
   filter_upwards [Lp.coeFn_smulMeasureₗᵢ (p := 2) (𝕜 := ℂ) hc

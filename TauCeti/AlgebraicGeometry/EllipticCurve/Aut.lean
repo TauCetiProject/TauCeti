@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
-import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 
 /-!
 # Automorphisms of an elliptic curve
@@ -21,13 +23,21 @@ and that in general the automorphism group is finite, over any integral domain.
 
 ## Main definitions and statements
 
+* `WeierstrassCurve.u_pow_six_eq_one_of_smul_eq`: an automorphism of a curve with `c₆ ≠ 0` over
+  a commutative ring without zero divisors has scaling `u` with `u⁶ = 1`, so that when `2 ≠ 0` no
+  ring endomorphism negates `u` (`WeierstrassCurve.map_u_ne_neg_u_of_smul_eq`).
 * `WeierstrassCurve.eq_one_or_eq_negVariableChange_of_smul_eq`: if `j(E) ∉ {0, 1728}` then any
   `C : VariableChange K` with `C • E = E` equals `1` or `negVariableChange E`.
 * `WeierstrassCurve.eq_one_or_eq_negVariableChange_map`: the same dichotomy for the image of `E`
   under any injective ring map, with the `j`-hypotheses still read on `E` itself.
+* `WeierstrassCurve.map_ne_negVariableChange_mul_of_smul_eq`: if `j(E) ≠ 1728` then no ring
+  endomorphism, applied to the coefficients of an automorphism `C` of `E`, turns `C` into `[-1] C`.
 * `WeierstrassCurve.autGroup E`: the automorphism group of `E`, as the stabiliser of `E` under
   the action of `VariableChange K`. It is an `abbrev`, so Mathlib's `MulAction.stabilizer` API
   applies to it unchanged.
+* `WeierstrassCurve.autGroupToPermRootSetΨ₃`: over an integral domain, the action
+  `x ↦ u⁻²(x - r)` of the automorphism group on the roots of the `3`-division polynomial `Ψ₃`,
+  the `x`-coordinates of the points of order three.
 * `WeierstrassCurve.autGroupMulEquiv`: for `j(E) ∉ {0, 1728}`, the isomorphism
   `autGroup E ≃* Multiplicative (ZMod 2)`, obtained from Mathlib's `zmodMulEquivOfGenerator`
   with `negVariableChange E` as the generator.
@@ -64,6 +74,34 @@ copyright header.
 public section
 
 namespace WeierstrassCurve
+
+section Scaling
+
+variable {A : Type*} [CommRing A] [NoZeroDivisors A] (E : WeierstrassCurve A)
+  {C : VariableChange A}
+
+/-- An automorphism `C` of a curve with `c₆ ≠ 0` has scaling `u` with `u⁶ = 1`. -/
+theorem u_pow_six_eq_one_of_smul_eq (hc6 : E.c₆ ≠ 0) (hC : C • E = E) : (C.u : A) ^ 6 = 1 := by
+  have h := congrArg c₆ hC
+  rw [variableChange_c₆, mul_eq_right₀ hc6] at h
+  calc (C.u : A) ^ 6 = (C.u : A) ^ 6 * ((C.u⁻¹ : Aˣ) : A) ^ 6 := by rw [h, mul_one]
+    _ = 1 := by rw [← mul_pow, Units.mul_inv, one_pow]
+
+/-- An automorphism `C` of a curve with `c₆ ≠ 0` has a scaling `u` which, in characteristic other
+than `2`, no ring endomorphism sends to `-u`. -/
+theorem map_u_ne_neg_u_of_smul_eq (h2 : (2 : A) ≠ 0) (hc6 : E.c₆ ≠ 0) (hC : C • E = E)
+    (σ : A →+* A) : σ C.u ≠ -C.u := by
+  intro hσ
+  -- `u³ = ±1` is fixed by `σ`, while `σ u = -u` would negate it
+  have h3 : σ ((C.u : A) ^ 3) = (C.u : A) ^ 3 := by
+    rcases mul_self_eq_one_iff.1 (show (C.u : A) ^ 3 * (C.u : A) ^ 3 = 1 by
+      linear_combination E.u_pow_six_eq_one_of_smul_eq hc6 hC) with h | h <;> simp [h]
+  rw [map_pow, hσ] at h3
+  have h0 : 2 * (C.u : A) ^ 3 = 0 := by linear_combination -h3
+  have : Nontrivial A := ⟨⟨2, 0, h2⟩⟩
+  exact pow_ne_zero 3 C.u.ne_zero ((mul_eq_zero.1 h0).resolve_left h2)
+
+end Scaling
 
 section Field
 
@@ -123,9 +161,7 @@ private lemma u_eq_one_or_eq_neg_one (hc4 : E.c₄ ≠ 0) (hc6 : E.c₆ ≠ 0) {
   have hu4 : (C.u : K) ^ 4 = 1 := by
     have h := congrArg c₄ hCE
     rwa [variableChange_c₄, Units.val_inv_eq_inv_val, mul_eq_right₀ hc4, inv_pow, inv_eq_one] at h
-  have hu6 : (C.u : K) ^ 6 = 1 := by
-    have h := congrArg c₆ hCE
-    rwa [variableChange_c₆, Units.val_inv_eq_inv_val, mul_eq_right₀ hc6, inv_pow, inv_eq_one] at h
+  have hu6 := E.u_pow_six_eq_one_of_smul_eq hc6 hCE
   have hu2 : (C.u : K) * (C.u : K) = 1 := by linear_combination hu6 - (C.u : K) ^ 2 * hu4
   exact (mul_self_eq_one_iff.mp hu2).imp Units.val_eq_one.mp Units.val_eq_neg_one.mp
 
@@ -188,6 +224,24 @@ theorem eq_one_or_eq_negVariableChange_of_smul_eq [E.IsElliptic] (hj₀ : E.j �
   E.eq_one_or_eq_negVariableChange_of_c₄_ne_zero_of_c₆_ne_zero_of_smul_eq
     (E.j_eq_zero_iff.not.mp hj₀) (E.j_eq_1728_iff.not.mp hj₁₇₂₈) hC
 
+/-- If `j(E) ≠ 1728`, no ring endomorphism `σ` sends an automorphism `C` of `E` to its product with
+`[-1]`. For `j(E) = 0` this holds although `E` can have automorphisms other than `±1`. -/
+theorem map_ne_negVariableChange_mul_of_smul_eq [E.IsElliptic] (hj₁₇₂₈ : E.j ≠ 1728)
+    {C : VariableChange A} (hC : C • E = E) (σ : A →+* A) :
+    C.map σ ≠ E.negVariableChange * C := by
+  intro hσ
+  by_cases h2 : (2 : A) = 0
+  · -- in characteristic `2` also `j(E) ≠ 0`, so `C` is `1` or `[-1]`
+    have hj₀ : E.j ≠ 0 := by rwa [show (1728 : A) = 2 * 864 by norm_num, h2, zero_mul] at hj₁₇₂₈
+    rcases E.eq_one_or_eq_negVariableChange_of_smul_eq hj₀ hj₁₇₂₈ hC with rfl | rfl
+    · rw [VariableChange.map_one, mul_one] at hσ
+      exact E.negVariableChange_ne_one hσ.symm
+    · rw [negVariableChange_mul_self, ← negVariableChange_map] at hσ
+      exact (E.map σ).negVariableChange_ne_one hσ
+  · -- otherwise `σ` would negate the scaling of `C`
+    exact E.map_u_ne_neg_u_of_smul_eq h2 (E.j_eq_1728_iff.not.mp hj₁₇₂₈) hC σ <| by
+      simpa [VariableChange.mul_def] using congrArg (fun C ↦ (VariableChange.u C : A)) hσ
+
 omit [IsDomain A] in
 variable {B : Type*} [CommRing B] [IsDomain B] in
 /-- **`Aut(E.map f) = {±1}` when `j(E) ∉ {0, 1728}`**: the dichotomy survives any injective change
@@ -219,6 +273,34 @@ membership normal form `C ∈ W.autGroup ↔ C • W = W`. -/
 abbrev autGroup : Subgroup (VariableChange R) := stabilizer (VariableChange R) W
 
 end AutGroup
+
+/-! ### The action on the roots of the `3`-division polynomial -/
+
+open MulAction in
+/-- **The action of the automorphisms on the `x`-coordinates of the points of order three.** Over
+an integral domain, an automorphism `C = (u, r, s, t)` of `E` permutes the roots of the
+`3`-division polynomial `Ψ₃` by `x ↦ u⁻²(x - r)` (`coe_autGroupToPermRootSetΨ₃_apply`); that this
+map preserves the roots is `mem_rootSet_Ψ₃_of_smul_eq`. -/
+def autGroupToPermRootSetΨ₃ : E.autGroup →* Equiv.Perm (E.Ψ₃.rootSet A) :=
+  MonoidHom.toHomPerm
+    { toFun C x := ⟨((C.val.u⁻¹ : Aˣ) : A) ^ 2 * (x - C.val.r),
+        E.mem_rootSet_Ψ₃_of_smul_eq (mem_stabilizer_iff.mp C.property) x.property⟩
+      map_one' := (funext fun x ↦ Subtype.ext <| by simp [VariableChange.one_def]).trans
+        Function.End.one_def.symm
+      map_mul' C D := Eq.trans (funext fun x ↦ Subtype.ext <| by
+        have h : ((D.val.u⁻¹ : Aˣ) : A) * D.val.u = 1 := Units.inv_mul _
+        simp only [Subgroup.coe_mul, VariableChange.mul_def, mul_inv_rev, Units.val_mul,
+          Function.comp_apply]
+        linear_combination
+          -((C.val.u⁻¹ : Aˣ) : A) ^ 2 * C.val.r * (((D.val.u⁻¹ : Aˣ) : A) * D.val.u + 1) * h)
+        (Function.End.mul_def _ _).symm }
+
+/-- An automorphism `C` acts on the roots of the `3`-division polynomial by `x ↦ u⁻²(x - r)`. -/
+@[simp]
+theorem coe_autGroupToPermRootSetΨ₃_apply (C : E.autGroup) (x : E.Ψ₃.rootSet A) :
+    (E.autGroupToPermRootSetΨ₃ C x : A) =
+      (((C : VariableChange A).u⁻¹ : Aˣ) : A) ^ 2 * (x - (C : VariableChange A).r) :=
+  (rfl)
 
 /-! ### Finiteness of the automorphism group -/
 

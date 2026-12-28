@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Uniform sampling with and without replacement
@@ -80,28 +81,6 @@ open scoped ENNReal
 namespace TauCeti
 
 namespace Probability
-
-/-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
-the cardinality of the sampling set. This also covers the zero measure when the sampling set is
-empty or infinite, where both sides vanish. -/
-theorem uniformOn_toReal {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
-    (S T : Set Ω) :
-    (uniformOn S T).toReal =
-      (Nat.card {x : Ω // x ∈ S ∩ T} : ℝ) /
-        (Nat.card {x : Ω // x ∈ S} : ℝ) := by
-  rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
-  rcases S.finite_or_infinite with hS | hS
-  · simp [uniformOn, cond_apply hS.measurableSet, Measure.count_apply_finite _ hS,
-      Measure.count_apply_finite _ (hS.inter_of_left T), ← Set.ncard_eq_toFinset_card,
-      div_eq_inv_mul]
-  · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
-
-/-- The uniform measure on a set gives its complement zero mass. -/
-@[simp]
-theorem uniformOn_compl_self {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
-    (S : Set Ω) : uniformOn S Sᶜ = 0 := by
-  rw [← measureReal_eq_zero_iff, measureReal_def, uniformOn_toReal]
-  simp
 
 open Classical in
 /-- **Double counting under a uniform law**: if every point of a finite nonempty set lies in

@@ -133,6 +133,27 @@ theorem baseChangePointToBase_one {T : Over S'} :
   simp only [baseChangePointToBase_left, Hom.one_def, Over.comp_left, Category.assoc,
     baseChangeMonObj_one_left_snd, Over.toUnit_left, Over.map_obj_hom]
 
+/-- Left-ordered base change preserves products of points of a monoid scheme. -/
+@[simp]
+theorem _root_.CategoryTheory.Over.pullbackLeftHom_mul {T : Over S} (x y : T ⟶ G) :
+    Over.pullbackLeftHom g (x * y) = Over.pullbackLeftHom g x * Over.pullbackLeftHom g y := by
+  have h (f : T ⟶ G) :
+      baseChangePointToBase G.hom g (Over.pullbackLeftHom g f) =
+        Over.homMk (pullback.snd g T.hom) pullback.condition.symm ≫ f := by
+    apply Over.OverMorphism.ext
+    simp
+  apply (baseChangePointEquiv G.hom g (Over.mk (pullback.fst g T.hom))).injective
+  simp only [baseChangePointEquiv_apply, baseChangePointToBase_mul, h, MonObj.comp_mul]
+
+/-- Left-ordered base change preserves the unit point of a monoid scheme. -/
+@[simp]
+theorem _root_.CategoryTheory.Over.pullbackLeftHom_one {T : Over S} :
+    Over.pullbackLeftHom g (1 : T ⟶ G) = 1 := by
+  apply (baseChangePointEquiv G.hom g (Over.mk (pullback.fst g T.hom))).injective
+  simp only [baseChangePointEquiv_apply, baseChangePointToBase_one]
+  apply Over.OverMorphism.ext
+  simp [Hom.one_def, pullback.condition_assoc]
+
 /-- The left-ordered base change of a monoid-scheme homomorphism preserves the monoid laws. -/
 instance _root_.AlgebraicGeometry.Scheme.Hom.isMonHom_pullbackLeftHom {H : Over S}
     [MonObj H] (f : G ⟶ H) [IsMonHom f] :

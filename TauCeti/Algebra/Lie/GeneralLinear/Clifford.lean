@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Quadratic.Lie.Representation
 import Mathlib.Algebra.Lie.Classical
 import TauCeti.Algebra.Lie.Matrix.Single
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 
 /-!
 # The quadratic Clifford lift of the general linear Lie algebra

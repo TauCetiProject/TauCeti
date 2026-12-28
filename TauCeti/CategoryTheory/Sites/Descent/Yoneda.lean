@@ -38,6 +38,8 @@ morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaini
 * `CategoryTheory.Pseudofunctor.yonedaEvaluation`: evaluation at the identity of `X`.
 * `CategoryTheory.Pseudofunctor.yonedaEquiv`: the 2-Yoneda equivalence
   `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`.
+* `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
+  up to isomorphism from a representable is detected on the fibre.
 
 ## References
 
@@ -404,5 +406,21 @@ lemma yonedaEquiv_inverse : (yonedaEquiv F X).inverse = yonedaPullback F X :=
 @[simp]
 lemma yonedaEquiv_counitIso : (yonedaEquiv F X).counitIso = yonedaCounitIso F X :=
   rfl
+
+/-- A strong transformation from a representable factors through `f` up to isomorphism
+exactly when its value at the identity lies in the essential image of the component of `f`. -/
+theorem StrongTrans.exists_comp_iso_iff_essImage
+    {F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v, max v w'}} (f : F ⟶ G)
+    {T : C} (p : ofPresheaf.{w'} (yoneda.obj T) ⟶ G) :
+    (∃ q : ofPresheaf.{w'} (yoneda.obj T) ⟶ F, Nonempty (q ≫ f ≅ p)) ↔
+      (f.app (.mk (op T))).toFunctor.essImage ((yonedaEquiv G T).functor.obj p) := by
+  -- Evaluation at the identity takes q ≫ f to the component of f applied to the
+  -- evaluation of q, since composition of strong transformations is componentwise.
+  constructor
+  · rintro ⟨q, ⟨e⟩⟩
+    exact ⟨(yonedaEquiv F T).functor.obj q, ⟨(yonedaEquiv G T).functor.mapIso e⟩⟩
+  · rintro ⟨x, ⟨e⟩⟩
+    exact ⟨(yonedaEquiv F T).inverse.obj x, ⟨(yonedaEquiv G T).functor.preimageIso
+      ((f.app (.mk (op T))).toFunctor.mapIso ((yonedaEquiv F T).counitIso.app x) ≪≫ e)⟩⟩
 
 end CategoryTheory.Pseudofunctor

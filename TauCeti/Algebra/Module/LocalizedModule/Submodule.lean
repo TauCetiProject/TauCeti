@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.Localization.Finiteness
 public import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.Algebra.Module.Submodule.Saturation
 
 /-!
 # Submodules over a localization
@@ -41,10 +42,18 @@ This file proves the following facts about submodules and localized modules:
   (`Submodule.FG.exists_smul_mem_span_range_basis`).
 * `Submodule.span_eq_top_iff_forall_exists_smul_mem`: over the localization of `R` at `S`, an
   `R`-submodule spans exactly when every vector has a multiple by an element of `S` in it.
+* `Submodule.span_comap_eq_top_of_isLocalization`: the preimage of a spanning submodule along a
+  linear map over the localization also spans.
 * `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
+* `Submodule.localized'_comap_of_commutes`: localization commutes with preimages in a
+  commuting square of linear maps. The case of a submodule inclusion is
+  `Submodule.localized'_comap_subtype`.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
+* `IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient`: a localization of `M` at `S` is
+  finite over the localized ring exactly when `M` has a finitely generated submodule whose
+  quotient is torsion for the denominators.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
   `S`, the inclusion of an `R`-submodule spanning an `F`-module is a localization at `S`.
 * `Submodule.isBaseChange_subtype_of_span_eq_top`: the same inclusion exhibits the ambient
@@ -113,22 +122,10 @@ generated `R`-submodule `N` contained in the `F`-span of an `R`-submodule `M` is
 multiplication by a single element of `S`. -/
 theorem FG.exists_smul_mem_of_le_span {N : Submodule R E} (hN : N.FG)
     (hle : (N : Set E) ⊆ span F (M : Set E)) : ∃ r ∈ S, ∀ v ∈ N, r • v ∈ M := by
-  induction N, hN using fg_induction with
-  | singleton x =>
-    obtain ⟨⟨r, hr⟩, hrx⟩ := multiple_mem_span_of_mem_localization_span S F (M : Set E) x
-      (hle (mem_span_singleton_self x))
-    rw [Submonoid.mk_smul, span_eq] at hrx
-    refine ⟨r, hr, fun v hv => ?_⟩
-    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hv
-    rw [smul_comm]
-    exact smul_mem _ c hrx
-  | sup N₁ N₂ _ _ h₁ h₂ =>
-    obtain ⟨r₁, hr₁, h₁⟩ := h₁ fun v hv => hle (mem_sup_left hv)
-    obtain ⟨r₂, hr₂, h₂⟩ := h₂ fun v hv => hle (mem_sup_right hv)
-    refine ⟨r₂ * r₁, mul_mem hr₂ hr₁, fun v hv => ?_⟩
-    obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := mem_sup.1 hv
-    rw [smul_add, mul_smul, mul_comm, mul_smul]
-    exact add_mem (smul_mem _ r₂ (h₁ v₁ hv₁)) (smul_mem _ r₁ (h₂ v₂ hv₂))
+  refine hN.exists_smul_mem_of_le_saturation fun x hx ↦ ?_
+  obtain ⟨⟨r, hr⟩, hrx⟩ := multiple_mem_span_of_mem_localization_span S F (M : Set E) x (hle hx)
+  rw [Submonoid.mk_smul, span_eq] at hrx
+  exact mem_saturation_iff.2 ⟨r, hr, hrx⟩
 
 /-- Over the localization `F` of `R` at `S`, an `R`-submodule `M` spans the ambient `F`-module
 exactly when every vector has a multiple by an element of `S` in `M`. -/
@@ -140,6 +137,17 @@ theorem span_eq_top_iff_forall_exists_smul_mem :
     exact ⟨r, hr, hx x (mem_span_singleton_self x)⟩
   · obtain ⟨r, hr, hx⟩ := h x
     exact (IsLocalization.smul_mem_iff (s := (⟨r, hr⟩ : S))).mp (subset_span hx)
+
+/-- Over a localization `F` of `R`, the preimage along an `F`-linear map of an `R`-submodule
+spanning its ambient `F`-module also spans. -/
+theorem span_comap_eq_top_of_isLocalization {D : Type*} [AddCommMonoid D]
+    [Module F D] [Module R D] [IsScalarTower R F D]
+    (S : Submonoid R) [IsLocalization S F] (f : D →ₗ[F] E) (hM : span F (M : Set E) = ⊤) :
+    span F (M.comap (f.restrictScalars R) : Set D) = ⊤ := by
+  refine (span_eq_top_iff_forall_exists_smul_mem S).mpr fun x ↦ ?_
+  obtain ⟨r, hr, hx⟩ := (span_eq_top_iff_forall_exists_smul_mem S).mp hM (f x)
+  exact ⟨r, hr, by simpa only [mem_comap, LinearMap.restrictScalars_apply,
+    LinearMap.map_smul_of_tower] using hx⟩
 
 /-- **Clearing denominators against a basis.** If `F` is the localization of `R` at `S` and `b` is
 an `F`-basis of `E`, a single element of `S` carries a finitely generated `R`-submodule `N` into the
@@ -292,6 +300,35 @@ theorem map_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
     f m ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N := by
   rw [← IsLocalizedModule.mk'_one p f m, mk'_mem_localized'_iff S]
 
+section Comap
+
+variable {R : Type*} (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+  {M M' N N' : Type*} [AddCommMonoid M] [AddCommMonoid M'] [AddCommMonoid N]
+  [AddCommMonoid N'] [Module R M] [Module R M'] [Module R N] [Module R N']
+  [Module A M'] [Module A N'] [IsScalarTower R A M'] [IsScalarTower R A N']
+  (S : Submonoid R) [IsLocalization S A]
+  (f : M →ₗ[R] M') [IsLocalizedModule S f] (g : N →ₗ[R] N') [IsLocalizedModule S g]
+
+/-- Pulling a submodule back along a linear map commutes with localization, for any
+commuting square whose vertical arrows are localization maps. -/
+theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
+    (h : ∀ x, v (f x) = g (u x)) (Q : Submodule R N) :
+    (Q.comap u).localized' A S f = (Q.localized' A S g).comap v := by
+  ext x
+  obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f x
+  rw [Function.uncurry_apply_pair, IsLocalizedModule.mk'_mem_iff,
+    IsLocalizedModule.mk'_mem_iff, mem_comap, h, map_mem_localized'_iff, map_mem_localized'_iff]
+  simp only [mem_comap, map_smul]
+
+/-- Localizing the intersection inside `P` gives the intersection of the localized
+submodules inside the localization of `P`. -/
+theorem localized'_comap_subtype (P Q : Submodule R M) :
+    (Q.comap P.subtype).localized' A S (P.toLocalized' A S f) =
+      (Q.localized' A S f).comap (P.localized' A S f).subtype :=
+  localized'_comap_of_commutes A S _ f _ _ (fun _ ↦ rfl) Q
+
+end Comap
+
 /-- Localization commutes with the colon ideal of a submodule by a single element. -/
 theorem map_colon_singleton_localized' (N : Submodule R M) (p : Submonoid R)
     [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] (m : M) :
@@ -354,3 +391,21 @@ theorem localized'_fg_iff (N : Submodule R M) (p : Submonoid R) [IsLocalization 
     exact hN₀eq ▸ localized'_fg S p f hN₀
 
 end Submodule
+
+section QuotientTorsionFinite
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
+  [IsScalarTower R A N]
+
+/-- Let `f : M → N` be a localization at `S`, with `A` the localization of `R` at `S`. Then `N`
+is finite over `A` exactly when `M` has a finitely generated submodule `P` such that the
+quotient `M ⧸ P` is `S`-torsion. -/
+theorem IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient (S : Submonoid R)
+    [IsLocalization S A] (f : M →ₗ[R] N) [IsLocalizedModule S f] :
+    Module.Finite A N ↔ ∃ P : Submodule R M, P.FG ∧ Module.IsTorsion' (M ⧸ P) S := by
+  rw [Module.finite_def, ← Submodule.localized'_top A S f, Submodule.localized'_fg_iff]
+  simp only [le_top, true_and, Submodule.localized'_top,
+    Submodule.isTorsion'_quotient_iff_localized'_eq_top (A := A) _ S f]
+
+end QuotientTorsionFinite

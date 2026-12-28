@@ -78,7 +78,7 @@ theorem abelMap_app_eq_mk_iff_exists_imageIdealSheaf_twistedToUnit_eq
     ∃ (N : InvertibleSheaf T.left)
       (ψ : ((InvertibleSheaf.pullback (pullback.fst T.hom f)).obj N).obj ⟶ L.obj),
       (InvertibleSheaf.twistedToUnit _ L ψ).imageIdealSheaf = D.val := by
-  rw [abelMap_app_apply, LineBundleClass.inv_mk]
+  rw [abelMap_app_apply, divisorBundleClass_def, LineBundleClass.inv_mk]
   exact eq_comm.trans (relativePicardPresheaf_mk_eq_mk_iff_exists_imageIdealSheaf_twistedToUnit_eq L
     ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property).isEffectiveCartier)
 

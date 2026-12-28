@@ -22,6 +22,8 @@ coefficients.
 
 * `TauCeti.CrossedCocycle.ofFreeGroup`: extends a family of generator values to a crossed cocycle.
 * `TauCeti.CrossedCocycle.ext_freeGroup`: generator values determine a free-group crossed cocycle.
+* `TauCeti.CrossedCocycle.apply_eq_apply_of_freeGroup`: the same for cocycles for two actions that
+  are equal but not syntactically equal.
 * `TauCeti.CrossedCocycle.toSemidirectHom_ofFreeGroup`: the lift of the extension to a semidirect
   product is the homomorphism with the given values on the generators.
 * `TauCeti.CrossedCocycle.freeGroupEquiv`: evaluation at the generators gives an equivalence.
@@ -77,6 +79,15 @@ theorem ext_freeGroup {c c' : CrossedCocycle α}
   refine ext_of_closure_eq_top (FreeGroup.closure_range_of I) ?_
   rintro _ ⟨i, rfl⟩
   exact h i
+
+/-- Two crossed cocycles of a free group for equal actions take the same values if they agree on the
+generators. The actions need not be syntactically equal, as for the actions of two free groups
+through their homomorphisms to a group related by a homomorphism of free groups. -/
+theorem apply_eq_apply_of_freeGroup {α' : FreeGroup I →* MulAut H} (h : α = α')
+    {c : CrossedCocycle α} {c' : CrossedCocycle α'}
+    (hc : ∀ i, c (FreeGroup.of i) = c' (FreeGroup.of i)) (w : FreeGroup I) : c w = c' w := by
+  subst h
+  rw [ext_freeGroup hc]
 
 /-- Evaluation at the generators identifies crossed cocycles for `α` with families `I → H`. -/
 def freeGroupEquiv : CrossedCocycle α ≃ (I → H) where

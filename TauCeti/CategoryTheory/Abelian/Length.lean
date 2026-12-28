@@ -11,6 +11,7 @@ public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 import TauCeti.Order.ModularLattice.Basic
 
 /-!
@@ -27,7 +28,8 @@ uses.
 ## Main results
 
 * `CategoryTheory.length_eq_add_of_shortExact`: **additivity of length** on short exact sequences.
-* `CategoryTheory.length_biprod`: length is additive on binary biproducts.
+* `CategoryTheory.length_biprod` and `CategoryTheory.length_biproduct`: length is additive on
+  binary and finite biproducts.
 * `CategoryTheory.length_eq_add_length_cokernel` and `CategoryTheory.length_eq_length_kernel_add`:
   the length of the target of a monomorphism (the source of an epimorphism) splits along its
   cokernel (kernel).
@@ -88,6 +90,19 @@ theorem length_eq_add_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) :
 @[simp]
 theorem length_biprod (X Y : C) : length (X ⊞ Y) = length X + length Y :=
   length_eq_add_of_shortExact (ShortComplex.Splitting.ofHasBinaryBiproduct X Y).shortExact
+
+section FiniteBiproducts
+
+attribute [local instance] Abelian.hasFiniteBiproducts
+
+/-- **Length is additive on finite biproducts.** -/
+@[simp]
+theorem length_biproduct {ι : Type*} [Fintype ι] (S : ι → C) :
+    length (⨁ S) = ∑ i, length (S i) :=
+  TauCeti.apply_biproduct_eq_sum length (fun _ _ e ↦ e.length_eq)
+    (fun _ ↦ length_eq_zero_iff.mpr) (fun X Y _ ↦ length_biprod X Y) S
+
+end FiniteBiproducts
 
 /-- The target of a monomorphism is as long as its source plus its cokernel. -/
 theorem length_eq_add_length_cokernel (f : X ⟶ Y) [Mono f] :

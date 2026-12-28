@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Determinant
-import Mathlib.RingTheory.MatrixPolynomialAlgebra
 import Mathlib.RingTheory.Polynomial.Ideal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.KernelDivisibility
 
 /-!
@@ -23,12 +21,15 @@ linear factor `(X - C a) ^ dim ker A(a)` divides `A.det`
 (`Matrix.X_sub_C_pow_finrank_ker_dvd_det`). In particular, at a simple root of `A.det`
 (`A.det.rootMultiplicity a = 1`), the evaluation matrix `A(a)` has a one-dimensional kernel
 (`Matrix.finrank_ker_eval_eq_one_of_rootMultiplicity_eq_one`).
+For the characteristic matrix of `A : Matrix n n K`, this gives the dimension of the eigenspace.
 
 ## Main results
 
 * `Matrix.X_sub_C_pow_finrank_ker_dvd_det`: `(X - C a) ^ dim ker A(a)` divides `A.det`.
 * `Matrix.finrank_ker_eval_eq_one_of_rootMultiplicity_eq_one`: if `A.det.rootMultiplicity a = 1`,
   then `dim ker A(a) = 1`.
+* `Matrix.finrank_ker_scalar_sub_eq_one_of_rootMultiplicity_eq_one` gives `dim ker (μ I - A) = 1`
+  for a simple root `μ` of the characteristic polynomial of `A`.
 -/
 
 public section
@@ -60,5 +61,13 @@ theorem finrank_ker_eval_eq_one_of_rootMultiplicity_eq_one {A : Matrix n n K[X]}
   have hpos : 0 < Module.finrank K (LinearMap.ker (A.map (eval a)).mulVecLin) :=
     Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr hne)
   omega
+
+/-- At a simple eigenvalue of `A`, the shifted matrix `μ I - A` has a one-dimensional kernel. -/
+theorem finrank_ker_scalar_sub_eq_one_of_rootMultiplicity_eq_one {A : Matrix n n K} {μ : K}
+    (hμ : A.charpoly.rootMultiplicity μ = 1) :
+    Module.finrank K (LinearMap.ker (scalar n μ - A).mulVecLin) = 1 := by
+  rw [charpoly] at hμ
+  rw [← map_eval_charmatrix]
+  exact finrank_ker_eval_eq_one_of_rootMultiplicity_eq_one hμ
 
 end Matrix

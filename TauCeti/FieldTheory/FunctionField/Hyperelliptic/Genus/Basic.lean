@@ -66,7 +66,9 @@ a totally ramified place acquires no new constants
   of `F / k(x)` and exactness of the constant field `k`.
 * `TauCeti.finiteDimensional_and_isSeparable_of_sq_eq`: squarefree nonconstant models are
   finite and separable away from characteristic two.
-* `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq`: the ramified places.
+* `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq`: the ramified places; for rational places,
+  `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one` locates them over infinity
+  or over the roots of `f` in `k`.
 * `TauCeti.degree_different_ratFunc_of_sq_eq`: `deg Diff(F / k(x)) = m + (m mod 2)`.
 * `TauCeti.genus_eq_of_sq_eq`: **the genus of `y ^ 2 = f(x)` is `⌊(m - 1) / 2⌋`**.
 * `TauCeti.isHyperellipticFunctionField_of_sq_eq`: for `m ≥ 5` the field is hyperelliptic.
@@ -220,6 +222,30 @@ theorem Place.one_lt_ramificationIdx_iff_of_sq_eq (h2 : (2 : k) ≠ 0) {f : k[X]
     · rintro ⟨r, hr, hrf, hqr⟩
       have hqf := ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hr).mp hqr).dvd.trans hrf
       simp [hqf]
+
+/-- **The ramified rational places of `y ^ 2 = f`**: a rational place of `F` is ramified over
+`k(x)` exactly when it lies over the place at infinity with `deg f` odd, or over `x = a` for a
+root `a ∈ k` of `f`. The place of `k(x)` below a rational place is itself rational. -/
+theorem Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one (h2 : (2 : k) ≠ 0)
+    {f : k[X]} (hf : Squarefree f) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
+    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) {P' : Place k F}
+    (hP' : P'.degree = 1) :
+    1 < Place.ramificationIdx (RatFunc k) P' ↔
+      P'.restrict k (RatFunc k) = Place.infty k ∧ Odd f.natDegree ∨
+        ∃ a : k, f.IsRoot a ∧
+          P'.restrict k (RatFunc k) = Place.adicOfIrreducible (irreducible_X_sub_C a) := by
+  rw [Place.one_lt_ramificationIdx_iff_of_sq_eq h2 hf hgen hy P']
+  refine or_congr_right ⟨?_, fun ⟨a, ha, hR⟩ ↦
+    ⟨X - C a, irreducible_X_sub_C a, dvd_iff_isRoot.mpr ha, hR⟩⟩
+  rintro ⟨q, hq, hqf, hR⟩
+  -- the place below `P'` is rational, so it is the place at infinity or a place `x = a`
+  have hR1 : (P'.restrict k (RatFunc k)).degree = 1 :=
+    le_antisymm (hP' ▸ Place.degree_restrict_le k (RatFunc k) P')
+      ((P'.restrict k (RatFunc k)).one_le_degree_of_isFunctionField (IsFunctionField.ratFunc k))
+  rcases Place.eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C hR1 with h | ⟨a, ha⟩
+  · exact absurd (hR.symm.trans h) (Place.adicOfIrreducible_ne_infty hq)
+  · have hassoc := (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ hq).mp (ha.symm.trans hR)
+    exact ⟨a, dvd_iff_isRoot.mp (hassoc.dvd.trans hqf), ha⟩
 
 /-- Away from the branch locus, a place over a finite place `q` of `k(x)` not dividing `f` is
 unramified over `k(x)`: it lies neither over infinity nor over a zero of `f`. -/

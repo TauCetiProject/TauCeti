@@ -38,6 +38,7 @@ character also sums to zero against any dilation or translation, since it is non
   `(1 + χ(a) - [a = 0]) / 2`.
 * `TauCeti.FiniteField.isSquare_neg_one_iff_natCard`: `-1` is a square in a finite field with `q`
   elements exactly when `q ≢ 3 (mod 4)`.
+* `TauCeti.quadraticChar_neg_one_eq_ite`: `χ(-1)` is `-1` when `q ≡ 3 (mod 4)` and `1` otherwise.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
 * `MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar`: the quadratic characters of a finite field
@@ -103,19 +104,9 @@ theorem sum_quadraticChar_mul_sub (hF : ringChar F ≠ 2) (c : F) :
 theorem sum_quadraticChar_add_mul_add (hF : ringChar F ≠ 2) (b c : F) :
     ∑ u : F, quadraticChar F (u + b) * quadraticChar F (u + c) =
       if b = c then (Fintype.card F : ℤ) - 1 else -1 := by
-  -- Shift `t = u + b`: then `(u + b) (u + c) = -(t ((b - c) - t))`.
-  have h := sum_quadraticChar_mul_sub hF (b - c)
-  have hη : quadraticChar F (-1) * quadraticChar F (-1) = 1 := by
-    rw [← sq, quadraticChar_sq_one (neg_ne_zero.mpr one_ne_zero)]
-  calc ∑ u : F, quadraticChar F (u + b) * quadraticChar F (u + c)
-      = ∑ t : F, quadraticChar F (-1) * quadraticChar F (t * (b - c - t)) := by
-        refine Fintype.sum_equiv (Equiv.addRight b) _ _ fun u ↦ ?_
-        simp only [Equiv.coe_addRight, ← map_mul]
-        congr 1
-        ring
-    _ = _ := by
-        rw [← mul_sum, h, ← mul_assoc, hη, one_mul]
-        simp only [sub_eq_zero]
+  -- The quadratic character is its own inverse.
+  have h := MulChar.sum_apply_add_mul_inv_apply_add (quadraticChar_ne_one hF) b c
+  rwa [(quadraticChar_isQuadratic F).inv] at h
 
 /-- **Counting the `s ∉ {0, -c}`**: `∑ₛ (χ(s) χ(s + c))² = q - 2` for `c ≠ 0`, in every
 characteristic, since `(χ(s) χ(s + c))²` is `0` at `s = 0` and `s = -c` and `1` elsewhere. -/
@@ -177,6 +168,17 @@ theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K
     IsSquare (-1 : K) ↔ Nat.card K % 4 ≠ 3 := by
   have := Fintype.ofFinite K
   rw [FiniteField.isSquare_neg_one_iff, Nat.card_eq_fintype_card]
+
+/-- The value `χ(-1)` of the quadratic character of a finite field with `q` elements, split by
+`q mod 4`. Unlike Mathlib's `quadraticChar_neg_one`, this needs no assumption on the
+characteristic. -/
+theorem quadraticChar_neg_one_eq_ite :
+    quadraticChar F (-1) = if Fintype.card F % 4 = 3 then -1 else 1 := by
+  split_ifs with h
+  · exact quadraticChar_neg_one_iff_not_isSquare.mpr
+      (FiniteField.isSquare_neg_one_iff.not.mpr (not_not.mpr h))
+  · exact (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr
+      (FiniteField.isSquare_neg_one_iff.mpr h)
 
 /-- **The quadratic characters of a finite field**: a multiplicative character of a finite field
 `F` with values in a commutative ring `R` takes values in `{0, 1, -1}` exactly when it is the

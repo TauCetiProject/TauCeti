@@ -42,6 +42,8 @@ coefficients of `C`.
 
 * `TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one`:
   `(∑ aⁿ Xⁿ) * (1 - a X) = 1`.
+* `PowerSeries.X_mul_derivative_one_sub_C_mul_X`: the logarithmic derivative of `1 - x X`,
+  `X (1 - x X)' = (1 - x X) ∑_{n ≥ 1} (-xⁿ) Xⁿ`.
 * `TauCeti.powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one`: over a commutative ring,
   `(∏ᵢ ∑ aᵢⁿ Xⁿ) * ∏ᵢ (1 - aᵢ X) = 1` for a finite family `a`.
 * `TauCeti.powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one`: an inverse of `(1 - a X) * (1 - b X)`
@@ -58,6 +60,8 @@ coefficients of `C`.
 * `PowerSeries.coeff_eq_add_sum_antidiagonal_of_mul_one_sub_eq`: the renewal recurrence: if
   `C * (1 - B) = A`, then `cₙ = aₙ + ∑_{i + j = n} cᵢ bⱼ`.
 * `PowerSeries.mk_one_sq`: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`.
+* `PowerSeries.mk_pow_pow_succ`: `(∑ cⁿ Xⁿ) ^ (m + 1) = ∑ (m + n).choose m cⁿ Xⁿ`, over a
+  commutative ring.
 * `Polynomial.coeff_coe_mul_mk_one_sq_eq_sum_range`: the `a`-th coefficient of `p / (1 - X) ^ 2`
   is `∑ pᵢ (a + 1 - i)₊`.
 * `Polynomial.coeff_coe_mul_mk_one_sq`: the `a`-th coefficient of `p / (1 - X) ^ 2` is
@@ -81,6 +85,20 @@ theorem powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one {R : Type*} [Ring R] (a : 
   cases n with
   | zero => simp
   | succ n => simp [pow_succ]
+
+open PowerSeries in
+/-- The logarithmic derivative of `1 - x X`: `X (1 - x X)' = (1 - x X) ∑_{n ≥ 1} (-xⁿ) Xⁿ`. -/
+theorem _root_.PowerSeries.X_mul_derivative_one_sub_C_mul_X {R : Type*} [CommRing R] (x : R) :
+    X * d⁄dX (1 - C x * X) = (1 - C x * X) * mk fun n ↦ if n = 0 then 0 else -x ^ n := by
+  have hinv : (1 - C x * X) * (mk fun n ↦ x ^ n) = 1 := by
+    rw [mul_comm]
+    exact powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one x
+  have hN : (mk fun n ↦ if n = 0 then 0 else -x ^ n) = 1 - mk fun n ↦ x ^ n := by
+    ext n
+    cases n <;> simp
+  rw [hN, mul_sub, mul_one, hinv]
+  rw [map_sub, Derivation.map_one_eq_zero, derivative_C_mul_X]
+  ring
 
 /-- **Inverting a finite product of linear factors.** Over a commutative ring, the product of the
 geometric series `∑ aᵢⁿ Xⁿ` over a finite set `s` is a multiplicative inverse of
@@ -176,6 +194,14 @@ theorem _root_.PowerSeries.mk_one_sq (R : Type*) [CommRing R] :
   rw [← one_add_one_eq_two, PowerSeries.mk_one_pow_eq_mk_choose_add]
   ext n
   simp [add_comm]
+
+/-- The powers of the geometric series in `c X`: `(∑ cⁿ Xⁿ) ^ (m + 1) = ∑ (m + n).choose m cⁿ Xⁿ`,
+the expansion of `(1 - c X)⁻⁽ᵐ⁺¹⁾`. -/
+theorem _root_.PowerSeries.mk_pow_pow_succ {R : Type*} [CommRing R] (c : R) (m : ℕ) :
+    PowerSeries.mk (c ^ ·) ^ (m + 1) =
+      PowerSeries.mk fun n ↦ ((m + n).choose m : R) * c ^ n := by
+  have h := congrArg (PowerSeries.rescale c) (PowerSeries.mk_one_pow_eq_mk_choose_add R m)
+  simpa [PowerSeries.rescale_mk, mul_comm] using h
 
 open Polynomial in
 /-- The `a`-th coefficient of `p / (1 - X) ^ 2 = p * (∑ Xⁿ) ^ 2` is `∑ pᵢ (a + 1 - i)₊`, the sum

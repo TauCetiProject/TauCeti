@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.RootsOfUnity.PowFiber
 public import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 public import TauCeti.Topology.Homeomorph.Quotient
 public import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The quotient of a disc by a finite rotation group
@@ -58,6 +59,11 @@ restricted power map with its image.
   `r ^ m`.
 * `TauCeti.rootsOfUnityBall.powMap`, `TauCeti.rootsOfUnityBall.rootMap`: the power map from the
   disc of radius `r` to the disc of radius `r ^ m`, and its principal-root section.
+* `TauCeti.rootsOfUnityBall.powMap_smul`,
+  `TauCeti.rootsOfUnityBall.powMap_eq_powMap_of_eq_exp_mul`: the power map is invariant under the
+  rotations, given as roots of unity or as `exp (2πik / m)`.
+* `TauCeti.rootsOfUnityBall.scale`: the radial contraction `z ↦ s z` of the disc, which commutes
+  with the rotations.
 * `TauCeti.exp_log_add_inv_mul_log_div_pow_mem_rootsOfUnityBall`: the branch
   `t ↦ exp (log z₀ + (1 / m) log (t / z₀ ^ m))` of the `m`-th root, for a nonzero `z₀` in the
   disc of radius `r`, maps the disc of radius `r ^ m` into the disc of radius `r`.
@@ -200,6 +206,10 @@ namespace rootsOfUnityBall
 
 variable {r : ℝ}
 
+/-- A disc with a point has positive radius. -/
+theorem radius_pos (u : rootsOfUnityBall m r) : 0 < r :=
+  (norm_nonneg _).trans_lt (mem_rootsOfUnityBall.1 u.property)
+
 variable (m r) in
 /-- The power map `u ↦ u ^ m` from the disc of radius `r` about `0` to the disc of radius
 `r ^ m`. It is invariant under the rotations (`TauCeti.rootsOfUnityBall.powMap_smul`) and, for
@@ -218,6 +228,14 @@ theorem coe_powMap (u : rootsOfUnityBall m r) : (powMap m r u : ℂ) = (u : ℂ)
 theorem powMap_smul (ζ : rootsOfUnity m ℂ) (u : rootsOfUnityBall m r) :
     powMap m r (ζ • u) = powMap m r u :=
   Subtype.ext (coe_smul_rootsOfUnityBall_pow ζ u)
+
+/-- Multiplying by `exp (2πik / m)`, for an integer `k`, does not change the image under the power
+map. -/
+theorem powMap_eq_powMap_of_eq_exp_mul {k : ℤ} {z z' : rootsOfUnityBall m r}
+    (h : (z' : ℂ) = Complex.exp (k * (2 * Real.pi * Complex.I / m)) * z) :
+    powMap m r z' = powMap m r z := by
+  rw [← coe_toRootsOfUnity_exp_zpow, ← rootsOfUnity.smul_eq_mul, ← SubMulAction.val_smul] at h
+  rw [Subtype.ext h, powMap_smul]
 
 /-- The power map is continuous. -/
 theorem continuous_powMap : Continuous (powMap m r) :=
@@ -245,6 +263,36 @@ theorem powMap_rootMap (hr : 0 ≤ r) (t : Metric.ball (0 : ℂ) (r ^ m)) :
     powMap m r (rootMap hr t) = t :=
   Subtype.ext (Complex.cpow_nat_inv_pow _ (NeZero.ne m))
 
+/-- The radial contraction `z ↦ s z` of the disc of radius `r` about `0`, for `s ∈ [0, 1]`. It
+commutes with the rotations (`TauCeti.rootsOfUnityBall.scale_smul`), so it is an equivariant
+contraction of the disc to its centre. -/
+def scale (s : unitInterval) (z : rootsOfUnityBall m r) : rootsOfUnityBall m r :=
+  ⟨((s : ℝ) : ℂ) * z, by
+    rw [mem_rootsOfUnityBall, norm_mul, Complex.norm_of_nonneg s.property.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) s.property.2).trans_lt
+      (mem_rootsOfUnityBall.1 z.property)⟩
+
+@[simp]
+theorem coe_scale (s : unitInterval) (z : rootsOfUnityBall m r) :
+    (scale s z : ℂ) = ((s : ℝ) : ℂ) * z :=
+  (rfl)
+
+@[simp]
+theorem scale_one (z : rootsOfUnityBall m r) : scale 1 z = z :=
+  Subtype.ext (by simp)
+
+/-- The radial contraction commutes with the rotations. -/
+@[simp]
+theorem scale_smul (s : unitInterval) (ζ : rootsOfUnity m ℂ) (z : rootsOfUnityBall m r) :
+    scale s (ζ • z) = ζ • scale s z :=
+  Subtype.ext (by simp [rootsOfUnity.smul_eq_mul, mul_left_comm])
+
+/-- The radial contraction is jointly continuous in the scaling factor and the point. -/
+theorem continuous_scale :
+    Continuous fun p : unitInterval × rootsOfUnityBall m r ↦ scale p.1 p.2 := by
+  refine Continuous.subtype_mk ?_ _
+  fun_prop
+
 end rootsOfUnityBall
 
 open Complex in
@@ -255,7 +303,7 @@ radius `r`; at `t = 0` it takes the value `z₀`. -/
 theorem exp_log_add_inv_mul_log_div_pow_mem_rootsOfUnityBall {r : ℝ} {z₀ : rootsOfUnityBall m r}
     (hz₀ : (z₀ : ℂ) ≠ 0) (t : Metric.ball (0 : ℂ) (r ^ m)) :
     exp (log z₀ + (m : ℂ)⁻¹ * log (t / (z₀ : ℂ) ^ m)) ∈ rootsOfUnityBall m r := by
-  have hr : 0 ≤ r := (norm_nonneg _).trans (mem_rootsOfUnityBall.1 z₀.property).le
+  have hr : 0 ≤ r := (rootsOfUnityBall.radius_pos z₀).le
   by_cases ht : (t : ℂ) = 0
   · simp only [ht, zero_div, log_zero, mul_zero, add_zero, exp_log hz₀]
     exact z₀.property

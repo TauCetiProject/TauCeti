@@ -31,7 +31,9 @@ formulas give, writing `U = dj dι u` for the inclusion `ι : ∂D → D`:
   `dj dι (S_q u) = P U / √c` (`TauCeti.mfderiv_boundaryWeingarten_starProjectionSublevel`); so `u`
   is an eigenvector with eigenvalue `1 / √c` when `U ∈ K`
   (`TauCeti.boundaryWeingarten_starProjectionSublevel_eq_smul_of_mem`) and with eigenvalue `0`
-  when `U ∈ Kᗮ` (`TauCeti.boundaryWeingarten_starProjectionSublevel_eq_zero_of_mem_orthogonal`).
+  when `U ∈ Kᗮ` (`TauCeti.boundaryWeingarten_starProjectionSublevel_eq_zero_of_mem_orthogonal`);
+* the principal curvatures are `1 / √c`, with multiplicity `dim K - 1`, and `0`, with multiplicity
+  `dim Kᗮ` (`TauCeti.boundaryPrincipalCurvatures_starProjectionSublevel`).
 
 For `K = E` this is the ball of radius `√c`. For the plane `K = e₂ᗮ` of `ℝ³` and `c = 1` it is the
 solid cylinder `{x₀² + x₁² ≤ 1}` (`TauCeti.mem_solidCylinder_iff`): at every boundary point the
@@ -243,6 +245,98 @@ theorem boundaryWeingarten_starProjectionSublevel_eq_zero_of_mem_orthogonal
   -- The zero of `E` is the zero of its tangent space `TangentSpace 𝓘(ℝ, E) q`.
   rfl
 
+/-- Linear algebra behind the principal directions of `{‖P x‖² ≤ c}`: for a nonzero `p ∈ K`, the
+hyperplane `(ℝ p)ᗮ` of the `(n + 1)`-dimensional space `E` has `n` linearly independent vectors,
+the first `dim K - 1` in `K` and the others in `Kᗮ`. -/
+private theorem exists_linearIndependent_mem_or_mem_orthogonal {n : ℕ} (hn : finrank ℝ E = n + 1)
+    {p : E} (hp : p ∈ K) (hp0 : p ≠ 0) :
+    ∃ v : Fin n → E, LinearIndependent ℝ v ∧ ∀ i, ⟪v i, p⟫ = 0 ∧
+      (if (i : ℕ) + 1 < finrank ℝ K then v i ∈ K else v i ∈ Kᗮ) := by
+  let K₁ : Submodule ℝ E := (ℝ ∙ p)ᗮ ⊓ K
+  have hK₁ : 1 + finrank ℝ K₁ = finrank ℝ K := by
+    rw [← finrank_span_singleton (K := ℝ) hp0]
+    exact Submodule.finrank_add_inf_finrank_orthogonal
+      ((Submodule.span_singleton_le_iff_mem p K).2 hp)
+  have hcard : n = finrank ℝ K₁ + finrank ℝ Kᗮ := by
+    have := K.finrank_add_finrank_orthogonal
+    omega
+  let b₁ := finBasis ℝ K₁
+  let b₂ := finBasis ℝ Kᗮ
+  let e : Fin n ≃ Fin (finrank ℝ K₁) ⊕ Fin (finrank ℝ Kᗮ) :=
+    (finCongr hcard).trans finSumFinEquiv.symm
+  let v : Fin (finrank ℝ K₁) ⊕ Fin (finrank ℝ Kᗮ) → E :=
+    Sum.elim (fun j ↦ (b₁ j : E)) fun j ↦ (b₂ j : E)
+  have hv : LinearIndependent ℝ v := by
+    refine LinearIndependent.sum_type (b₁.linearIndependent.map' K₁.subtype K₁.ker_subtype)
+      (b₂.linearIndependent.map' Kᗮ.subtype Kᗮ.ker_subtype)
+      (K.isOrtho_orthogonal_right.disjoint.mono ?_ ?_) <;>
+    · rw [Submodule.span_le]
+      rintro _ ⟨j, rfl⟩
+      simp [K₁, (b₁ _).property.2]
+  refine ⟨v ∘ e, hv.comp e e.injective, fun i ↦ ?_⟩
+  obtain ⟨s, rfl⟩ := e.symm.surjective i
+  rw [Function.comp_apply, e.apply_symm_apply]
+  rcases s with j | j
+  · have hj : ((e.symm (.inl j) : Fin n) : ℕ) + 1 < finrank ℝ K := by
+      have : ((e.symm (.inl j) : Fin n) : ℕ) = j := by simp [e]
+      omega
+    rw [ite_eq_left hj]
+    exact ⟨Submodule.mem_orthogonal_singleton_iff_inner_left.1 (b₁ j).property.1, (b₁ j).property.2⟩
+  · have hj : ¬ ((e.symm (.inr j) : Fin n) : ℕ) + 1 < finrank ℝ K := by
+      have : ((e.symm (.inr j) : Fin n) : ℕ) = finrank ℝ K₁ + j := by simp [e]
+      omega
+    rw [ite_eq_right hj]
+    exact ⟨K.inner_left_of_mem_orthogonal hp (b₂ j).property, (b₂ j).property⟩
+
+/-- **The principal curvatures of `{‖P x‖² ≤ c}`** at every boundary point are `1 / √c`, with
+multiplicity `dim K - 1`, and `0`, with multiplicity `dim Kᗮ`. For `K = ℝ^d ⊆ ℝ^d × ℝ^r` these are
+the principal curvatures of the solid round cylinder of radius `√c`. -/
+theorem boundaryPrincipalCurvatures_starProjectionSublevel
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c}) :
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
+    boundaryPrincipalCurvatures q =
+      fun i : Fin n ↦ if (i : ℕ) + 1 < finrank ℝ K then (√c)⁻¹ else 0 := by
+  let := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+  have := isManifold_quadricSublevel K.starProjection hc.ne' hn
+  let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+  have := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
+  have hp0 : K.starProjection ((q : {x : E | ⟪K.starProjection x, x⟫ ≤ c}) : E) ≠ 0 := by
+    rw [← norm_ne_zero_iff,
+      norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel K hc hn q]
+    exact (Real.sqrt_pos.2 hc).ne'
+  obtain ⟨v, hv, hvK⟩ := exists_linearIndependent_mem_or_mem_orthogonal K hn
+    (K.starProjection_apply_mem _) hp0
+  -- The vectors `v i` are orthogonal to `P q`, so they are the images of tangent vectors `u i`.
+  have hex := fun i ↦ (exists_mfderiv_boundary_quadricSublevel_eq_iff
+    K.starProjection_isSymmetric hc.ne' hn q (v i)).2 (hvK i).1
+  choose u hu using hex
+  have hli : LinearIndependent ℝ u := by
+    let L : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q →ₗ[ℝ] E :=
+      (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
+        (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q).toLinearMap ∘ₗ
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+        (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+          {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q).toLinearMap
+    have hcomp : L ∘ u = v := funext hu
+    exact LinearIndependent.of_comp L (hcomp ▸ hv)
+  let b := Basis.mk hli (hli.span_eq_top_of_card_eq_finrank' (by
+    rw [Fintype.card_fin]
+    exact (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n)).symm)).ge
+  refine boundaryPrincipalCurvatures_eq_of_eigenbasis q b (fun i j hij ↦ ?_) fun i ↦ ?_
+  · have hc' : 0 ≤ (√c)⁻¹ := inv_nonneg.2 (Real.sqrt_nonneg c)
+    grind
+  · rw [Basis.mk_apply]
+    have hi := (hvK i).2
+    split_ifs at hi ⊢ with h
+    · exact boundaryWeingarten_starProjectionSublevel_eq_smul_of_mem K hc hn q (u i) (hu i ▸ hi)
+    · rw [zero_smul]
+      exact boundaryWeingarten_starProjectionSublevel_eq_zero_of_mem_orthogonal K hc hn q (u i)
+        (hu i ▸ hi)
+
 end Sublevel
 
 /-! ### The solid cylinder -/
@@ -315,38 +409,10 @@ theorem sq_add_sq_of_mem_boundary_solidCylinder
   rw [Real.sqrt_one] at hc
   rw [← norm_cylinderPlane_starProjection_sq, hc, one_pow]
 
-/-- The circle direction `(-x₁, x₀, 0)` and the axis `e₂` are linearly independent at a point of
-the unit cylinder. -/
-private theorem linearIndependent_circle_axis (p : EuclideanSpace ℝ (Fin 3))
-    (hp : p 0 ^ 2 + p 1 ^ 2 = 1) :
-    LinearIndependent ℝ ![!₂[-p 1, p 0, 0], EuclideanSpace.single (2 : Fin 3) (1 : ℝ)] := by
-  rw [LinearIndependent.pair_iff]
-  intro s t hst
-  -- Read off the three coordinates of `s • (-p₁, p₀, 0) + t • e₂ = 0`.
-  have h0 : s = 0 ∨ p 1 = 0 := by
-    simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 0) hst
-  have h1 : s = 0 ∨ p 0 = 0 := by
-    simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 1) hst
-  have h2 : t = 0 := by
-    simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 2) hst
-  refine ⟨?_, h2⟩
-  rcases h0 with hs | h0
-  · exact hs
-  rcases h1 with hs | h1
-  · exact hs
-  simp [h0, h1] at hp
-
-/-- The circle direction `(-x₁, x₀, 0)` lies in the plane `e₂ᗮ`. -/
-private theorem circle_mem_cylinderPlane (p : EuclideanSpace ℝ (Fin 3)) :
-    !₂[-p 1, p 0, 0] ∈ cylinderPlane := by
-  rw [← Submodule.starProjection_eq_self_iff, cylinderPlane_starProjection_apply]
-  simp
-
-/-- The axis `e₂` is orthogonal to the plane `e₂ᗮ`. -/
-private theorem axis_mem_orthogonal_cylinderPlane :
-    EuclideanSpace.single (2 : Fin 3) (1 : ℝ) ∈ cylinderPlaneᗮ := by
-  rw [← Submodule.starProjection_apply_eq_zero_iff, cylinderPlane_starProjection_apply]
-  simp
+/-- The plane `e₂ᗮ` of `ℝ³` has dimension `2`. -/
+theorem finrank_cylinderPlane : finrank ℝ cylinderPlane = 2 := by
+  rw [cylinderPlane, Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one (by simp),
+    finrank_euclideanSpace_fin]
 
 /-- **The principal curvatures of the solid cylinder** `{x₀² + x₁² ≤ 1} ⊆ ℝ³` are `1` and `0` at
 every boundary point. -/
@@ -357,55 +423,11 @@ theorem boundaryPrincipalCurvatures_solidCylinder
     letI := solidCylinderRiemannianBundle
     haveI := isContMDiffRiemannianBundle_solidCylinder
     boundaryPrincipalCurvatures q = ![1, 0] := by
-  let := solidCylinderChartedSpace
-  have := isManifold_solidCylinder
-  let := solidCylinderRiemannianBundle
-  have := isContMDiffRiemannianBundle_solidCylinder
-  set p : EuclideanSpace ℝ (Fin 3) := q.val.val
-  -- The circle direction `(-x₁, x₀, 0)` and the axis `e₂`, read in `ℝ³`, lie in the tangent space
-  -- of the boundary.
-  have key := exists_mfderiv_boundary_quadricSublevel_eq_iff
-    cylinderPlane.starProjection_isSymmetric one_ne_zero finrank_euclideanSpace_fin q
-  obtain ⟨uθ, huθ⟩ := (key !₂[-p 1, p 0, 0]).2 (by
-      rw [cylinderPlane_starProjection_apply]
-      simp [Fin.sum_univ_three, EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
-      ring)
-  obtain ⟨uz, huz⟩ := (key (EuclideanSpace.single (2 : Fin 3) (1 : ℝ))).2 (by
-      rw [cylinderPlane_starProjection_apply]
-      simp)
-  have hSθ : boundaryWeingarten q uθ = (1 : ℝ) • uθ := by
-    have h := boundaryWeingarten_starProjectionSublevel_eq_smul_of_mem cylinderPlane one_pos
-      finrank_euclideanSpace_fin q uθ (huθ ▸ circle_mem_cylinderPlane p)
-    rwa [Real.sqrt_one, inv_one] at h
-  have hSz : boundaryWeingarten q uz = (0 : ℝ) • uz := by
-    rw [zero_smul]
-    exact boundaryWeingarten_starProjectionSublevel_eq_zero_of_mem_orthogonal cylinderPlane
-      one_pos finrank_euclideanSpace_fin q uz (huz ▸ axis_mem_orthogonal_cylinderPlane)
-  -- `uθ` and `uz` are independent, since their images under the injective `dj dι` are.
-  have hli : LinearIndependent ℝ ![uθ, uz] := by
-    let L : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) q →ₗ[ℝ] EuclideanSpace ℝ (Fin 3) :=
-      (mfderiv (𝓡∂ (2 + 1)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))
-        (Subtype.val : solidCylinder → EuclideanSpace ℝ (Fin 3)) q).toLinearMap ∘ₗ
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) (𝓡∂ (2 + 1))
-        (Subtype.val : (𝓡∂ (2 + 1)).boundary solidCylinder → solidCylinder) q).toLinearMap
-    refine LinearIndependent.of_comp L ?_
-    have hcomp : L ∘ ![uθ, uz] =
-        ![!₂[-p 1, p 0, 0], EuclideanSpace.single (2 : Fin 3) (1 : ℝ)] := by
-      ext1 i
-      fin_cases i
-      · exact huθ
-      · exact huz
-    rw [hcomp]
-    exact linearIndependent_circle_axis p (sq_add_sq_of_mem_boundary_solidCylinder q)
-  let b := basisOfLinearIndependentOfCardEqFinrank hli (by
-    rw [Fintype.card_fin]
-    exact (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)).symm)
-  refine boundaryPrincipalCurvatures_eq_of_eigenbasis q b ?_ fun i ↦ ?_
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
-  · fin_cases i
-    · simpa [b] using hSθ
-    · simpa [b] using hSz
+  refine (boundaryPrincipalCurvatures_starProjectionSublevel cylinderPlane one_pos
+    finrank_euclideanSpace_fin q).trans ?_
+  rw [finrank_cylinderPlane]
+  ext i
+  fin_cases i <;> norm_num
 
 /-- **The mean curvature of the solid cylinder** is `1/2` at every boundary point, the average of
 its principal curvatures `1` and `0`. -/

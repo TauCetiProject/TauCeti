@@ -246,9 +246,8 @@ private theorem memLp_and_ae_norm_floerConformalJetCoeff_preglueEnd_continuation
   -- The rotated field of the continuation cylinder is bounded by `(1 + B_v) B_v`.
   have hNB (ζ : ℝ × ℝ) : ‖(endRotation (Je ζ.2) ζ.2).comp
       (ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (continuationHomotopy G H) v ζ)‖ ≤ (1 + Bv) * Bv := by
-    simpa only [endRotation_def] using ω.norm_rotation_comp_floerJetCoeff_le
-      (Jq := fun t _ ↦ Je t) (Real.cos_sq_add_sin_sq _) (hvB ζ)
+        (continuationHomotopy G H) v ζ)‖ ≤ (1 + Bv) * Bv :=
+    norm_endRotation_comp_floerJetCoeff_le ω (Je := fun t _ ↦ Je t) (hvB ζ)
   have hK (w : ℂ) := contDiff_uncurry_continuationPerturbation (p := positive) hG hH hGs hHs
     (2 * R) w
   have hc := ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight

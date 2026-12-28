@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Besov spaces of distributions on bundle tests

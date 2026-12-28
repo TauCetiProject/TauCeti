@@ -36,6 +36,8 @@ with a classical group.
   (`TauCeti.Pinning.isSimpleRoot_comapOfIso_iff`).
 * `TauCeti.Pinning.comapOfIso_rootVector`: its root vectors are the images of the original root
   vectors under the differential of the isomorphism.
+* `TauCeti.Pinning.comapOfIso_refl` and `TauCeti.Pinning.comapOfIso_comapOfIso`: transport is
+  contravariantly functorial.
 
 ## References
 
@@ -157,6 +159,31 @@ theorem comapOfIso_rootVector (P : Pinning R L r) (e : H ≅ L)
       Derivation.dualCotangentMap e.hom.hom
         (P.rootVector ⟨α.val, (P.isSimpleRoot_comapOfIso_iff e _).mp α.property⟩) := by
   rw [rootVector_def, rootVector_def, coe_comapOfIso_rootSpaceEquiv_apply]
+
+/-- Transport along the identity does not change a pinning. -/
+@[simp]
+theorem comapOfIso_refl (P : Pinning R H r) : P.comapOfIso (Iso.refl H) = P :=
+  ext_rootVector
+    (by rw [comapOfIso_torus, SplitMaximalTorus.comapOfIso_refl])
+    (by simp only [comapOfIso_borel, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+      HopfIdeal.comapOfSurjective_id])
+    fun α _ _ ↦ by
+      rw [comapOfIso_rootVector, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+        Derivation.dualCotangentMap_id, LinearMap.id_apply]
+
+/-- **Transport of pinnings is contravariantly functorial**: transport along `e : H ≅ L` and then
+along `f : K ≅ H` is transport along the composite `K ≅ L`. -/
+@[simp]
+theorem comapOfIso_comapOfIso {K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    [Algebra.Smooth R K] (P : Pinning R L r) (e : H ≅ L) (f : K ≅ H) :
+    (P.comapOfIso e).comapOfIso f = P.comapOfIso (f ≪≫ e) :=
+  ext_rootVector
+    (by simp only [comapOfIso_torus, SplitMaximalTorus.comapOfIso_comapOfIso])
+    (by simp only [comapOfIso_borel, Iso.trans_hom, CommHopfAlgCat.hom_comp,
+      HopfIdeal.comapOfSurjective_comapOfSurjective])
+    fun α _ _ ↦ by
+      rw [comapOfIso_rootVector, comapOfIso_rootVector, comapOfIso_rootVector, Iso.trans_hom,
+        CommHopfAlgCat.hom_comp, Derivation.dualCotangentMap_comp, LinearMap.comp_apply]
 
 end Pinning
 

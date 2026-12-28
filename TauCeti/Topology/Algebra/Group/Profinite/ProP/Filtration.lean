@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.FixedPoints
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import TauCeti.GroupTheory.Index.PrimePart
+import TauCeti.GroupTheory.Index.Prime.Part
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
 

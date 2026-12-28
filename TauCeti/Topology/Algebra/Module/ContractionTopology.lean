@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Mathlib.Topology.Algebra.Group.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Topology.Algebra.Monoid
@@ -28,7 +29,10 @@ homeomorphism onto the product topology as soon as `M` has continuous addition a
 scalar multiplication by each element of `R`. So for a finite free coefficient module the
 contraction topology is the product topology in any basis, and it is compact or Hausdorff when
 `M` is. Linear maps `M → N` that are continuous stay continuous after tensoring with `O`, and
-multiplication by an element of a coefficient algebra `O` is continuous.
+multiplication by an element of a coefficient algebra `O` is continuous. When the coefficient
+algebra `O` is finite free and carries its `R`-module topology, the scalar action of `O` is even
+jointly continuous; for a compact, totally disconnected `M` with continuous `R`-action this makes
+`O ⊗[R] M` a compact module over `O`.
 
 This is the topology used to extend the coefficients of a compact module along a finite free
 ring extension, such as from `ℤ_[p]` to the integers of an unramified extension of `ℚ_[p]`. No
@@ -52,6 +56,10 @@ topologies; statements below install it as a local instance.
   gives a continuous map.
 * `TauCeti.compactSpace_contractionTopology` and `TauCeti.t2Space_contractionTopology`:
   compactness and separation pass from `M` to `O ⊗[R] M` for finite free, respectively free, `O`.
+* `TauCeti.totallyDisconnectedSpace_contractionTopology`: total disconnectedness passes from `M`
+  to `O ⊗[R] M` for finite free `O`.
+* `TauCeti.continuousSMul_left_contractionTopology`: the scalar action of a finite free
+  coefficient algebra with its module topology is jointly continuous.
 
 ## References
 
@@ -200,6 +208,15 @@ theorem compactSpace_contractionTopology [Module.Free R O] [Module.Finite R O] [
   classical
   exact (Module.Free.chooseBasis R O).contractionTopologyEquivPi.symm.toHomeomorph.compactSpace
 
+/-- For a finite free coefficient module, the contraction topology is totally disconnected when
+`M` is. -/
+theorem totallyDisconnectedSpace_contractionTopology [Module.Free R O] [Module.Finite R O]
+    [TotallyDisconnectedSpace M] [ContinuousAdd M] [ContinuousConstSMul R M] :
+    TotallyDisconnectedSpace (O ⊗[R] M) := by
+  classical
+  exact (Module.Free.chooseBasis R O).contractionTopologyEquivPi.symm.toHomeomorph
+    |>.totallyDisconnectedSpace
+
 /-- Over a ring, the contraction topology is a group topology when addition on `M` is continuous.
 Negation of `O ⊗[R] M` comes from `O`, so `M` itself need not be a group. -/
 theorem isTopologicalAddGroup_contractionTopology {R O : Type*} [CommRing R] [AddCommGroup O]
@@ -212,5 +229,34 @@ theorem isTopologicalAddGroup_contractionTopology {R O : Type*} [CommRing R] [Ad
       | tmul a m => simp [← TensorProduct.neg_tmul]
       | add x y hx hy => simp only [neg_add, map_add, hx, hy]
     simpa only [h] using continuous_contraction (M := M) (-φ)
+
+/-- **The scalar action of a coefficient algebra is jointly continuous.** If `O` is a finite free
+`R`-algebra carrying its `R`-module topology, and the scalar action of `R` on `M` is continuous,
+then the scalar action `O × (O ⊗[R] M) → O ⊗[R] M` is continuous for the contraction topology. -/
+theorem continuousSMul_left_contractionTopology {R O : Type*} [CommSemiring R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] [Semiring O] [Algebra R O] [TopologicalSpace O]
+    [IsModuleTopology R O] [Module.Free R O] [Module.Finite R O] [Module R M] [ContinuousAdd M]
+    [ContinuousSMul R M] : ContinuousSMul O (O ⊗[R] M) where
+  continuous_smul := continuous_contractionTopology_iff.mpr fun φ ↦ by
+    classical
+    let b := Module.Free.chooseBasis R O
+    -- In the basis `b`, the contraction of `a • x` against `φ` is `∑ i, φ (a * b i) • x i`, where
+    -- `x i` is the contraction of `x` against the `i`-th coordinate form.
+    have h (a : O) (x : O ⊗[R] M) :
+        TensorProduct.lid R M (φ.rTensor M (a • x)) =
+          ∑ i, φ (a * b i) • TensorProduct.lid R M ((b.coord i).rTensor M x) := by
+      induction x using TensorProduct.inductionOn with
+      | tmul c m =>
+        simp only [TensorProduct.smul_tmul', smul_eq_mul, LinearMap.rTensor_tmul,
+          TensorProduct.lid_tmul, Module.Basis.coord_apply, smul_smul, ← Finset.sum_smul]
+        congr 1
+        conv_lhs => rw [← b.sum_repr c, Finset.mul_sum, map_sum]
+        simp only [mul_smul_comm, map_smul, smul_eq_mul]
+        exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+      | add x y hx hy => simp only [smul_add, map_add, hx, hy, ← Finset.sum_add_distrib]
+    simp only [h]
+    refine continuous_finsetSum _ fun i _ ↦ ?_
+    exact ((IsModuleTopology.continuous_of_linearMap (φ ∘ₗ LinearMap.mulRight R (b i))).comp
+      continuous_fst).smul ((continuous_contraction (b.coord i)).comp continuous_snd)
 
 end TauCeti

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -38,6 +40,12 @@ rule assume vanishing boundary terms at `0⁺` and `∞`. The Bessel operator re
   `H_ν f'(k) = (k / (2ν)) ((ν − 1) H_{ν+1} f(k) − (ν + 1) H_{ν−1} f(k))`.
 * `TauCeti.hankelTransform_one_deriv`: the derivative rule of order one, `H_1 f'(k) = −k H_0 f(k)`.
 * `TauCeti.hankelTransform_besselOperator`: `H_ν (Δ_ν f)(k) = −k² H_ν f(k)`.
+* `Complex.integrableOn_hankelIntegrand_of_hasCompactSupport`: absolute convergence for data
+  continuous on their compact support inside the positive half-line.
+* `Complex.tsupport_besselOperator_subset` and `Complex.contDiffOn_besselOperator`: the operator
+  does not enlarge support and costs two derivatives away from zero.
+* `Complex.hankelTransform_besselOperator_of_hasCompactSupport`: the operator rule for compact
+  support inside the positive half-line, including integrability and both boundary conditions.
 
 ## References
 
@@ -221,3 +229,81 @@ theorem hankelTransform_besselOperator {ν : ℂ} {f f' f'' : ℝ → ℂ} {k : 
   linear_combination h
 
 end TauCeti
+
+open TauCeti
+
+namespace Complex
+
+variable {f : ℝ → ℂ}
+
+/-- If `f` is continuous on its compact support inside `(0, ∞)`, then
+`r ↦ f r * J_ν(k r) * r` is integrable on `(0, ∞)` for every complex order `ν` and real `k`. -/
+theorem integrableOn_hankelIntegrand_of_hasCompactSupport (ν : ℂ) (k : ℝ)
+    (hf : ContinuousOn f (tsupport f)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
+    IntegrableOn (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (Ioi 0) := by
+  have hK : ContinuousOn (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r)) (Ioi 0) :=
+    fun r hr ↦ (hasDerivAt_ofReal_mul_besselJ_mul ν k (ne_of_gt hr)).continuousAt.continuousWithinAt
+  have hi := hK.locallyIntegrableOn (μ := volume) measurableSet_Ioi
+  apply Integrable.integrableOn
+  simpa only [smul_eq_mul, mul_assoc, mul_comm (besselJ ν _)] using
+    hi.integrable_smul_left_of_hasCompactSupport hf hc hs
+
+/-- The Bessel operator does not enlarge the topological support. -/
+theorem tsupport_besselOperator_subset (ν : ℂ) (f : ℝ → ℂ) :
+    tsupport (fun r ↦
+      deriv (deriv f) r + deriv f r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) ⊆ tsupport f := by
+  apply closure_minimal _ (isClosed_tsupport f)
+  intro r hr
+  by_contra hn
+  have hn' : r ∉ tsupport (deriv f) := fun h ↦ hn (tsupport_deriv_subset h)
+  exact hr (by simp [image_eq_zero_of_notMem_tsupport hn,
+    deriv_of_notMem_tsupport hn, deriv_of_notMem_tsupport hn'])
+
+open scoped ContDiff
+
+/-- On an open set avoiding zero, the Bessel operator takes `C^(n+2)` data to `C^n` data. -/
+theorem contDiffOn_besselOperator (ν : ℂ) {n : ℕ∞ω} {s : Set ℝ}
+    (hs : IsOpen s) (h0 : 0 ∉ s) (hf : ContDiffOn ℝ (n + 2) f s) :
+    ContDiffOn ℝ n (fun r ↦
+      deriv (deriv f) r + deriv f r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) s := by
+  have hd : ContDiffOn ℝ (n + 1) (deriv f) s :=
+    hf.deriv_of_isOpen hs (by rw [add_assoc, one_add_one_eq_two])
+  have hdd := hd.deriv_of_isOpen (m := n) hs le_rfl
+  have hr : ∀ r ∈ s, (r : ℂ) ≠ 0 := fun _ h ↦ ofReal_ne_zero.mpr (fun e ↦ h0 (e ▸ h))
+  have hcoe : ContDiffOn ℝ n (fun r : ℝ ↦ (r : ℂ)) s := ofRealCLM.contDiff.contDiffOn
+  simp only [div_eq_mul_inv]
+  exact (hdd.add ((hd.of_le le_self_add).mul (hcoe.inv hr))).sub
+    ((contDiffOn_const.mul ((hcoe.pow 2).inv (fun r h ↦ pow_ne_zero _ (hr r h)))).mul
+      (hf.of_le le_self_add))
+
+/-- For `f` twice continuously differentiable on `(0, ∞)` with compact support there and `k ≥ 0`,
+the Hankel transform satisfies `H_ν(f'' + r⁻¹ f' − ν² r⁻² f)(k) = −k² H_ν f(k)`. -/
+theorem hankelTransform_besselOperator_of_hasCompactSupport (ν : ℂ) {k : ℝ} (hk : 0 ≤ k)
+    (hf : ContDiffOn ℝ 2 f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
+    hankelTransform ν (fun r ↦
+      deriv (deriv f) r + deriv f r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) k =
+      -(k : ℂ) ^ 2 * hankelTransform ν f k := by
+  have hd : ContDiffOn ℝ 1 (deriv f) (Ioi 0) := hf.deriv_of_isOpen isOpen_Ioi (by norm_num)
+  have hsub := tsupport_besselOperator_subset ν f
+  have hg := contDiffOn_besselOperator ν (n := 0) isOpen_Ioi (lt_irrefl 0)
+    (by simpa using hf : ContDiffOn ℝ (0 + 2) f (Ioi 0))
+  have hlim (l : Filter ℝ) (hl : ∀ᶠ r in l, r ∉ tsupport f) :
+      Tendsto (fun r : ℝ ↦ (r : ℂ) * (deriv f r * besselJ ν (k * r) -
+        k * f r * deriv (besselJ ν) (k * r))) l (𝓝 0) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hl] with r hr
+    simp [image_eq_zero_of_notMem_tsupport hr, deriv_of_notMem_tsupport hr]
+  obtain ⟨R, hR⟩ := hc.isCompact.bddAbove
+  exact hankelTransform_besselOperator hk
+    (fun r hr ↦ (hf.differentiableOn (by norm_num) r hr).differentiableAt
+      (isOpen_Ioi.mem_nhds hr) |>.hasDerivAt)
+    (fun r hr ↦ (hd.differentiableOn one_ne_zero r hr).differentiableAt
+      (isOpen_Ioi.mem_nhds hr) |>.hasDerivAt)
+    (integrableOn_hankelIntegrand_of_hasCompactSupport ν k (hf.continuousOn.mono hs) hc hs)
+    (integrableOn_hankelIntegrand_of_hasCompactSupport ν k (hg.continuousOn.mono (hsub.trans hs))
+      (hc.isCompact.of_isClosed_subset (isClosed_tsupport _) hsub) (hsub.trans hs))
+    (hlim _ (mem_nhdsWithin_of_mem_nhds ((isClosed_tsupport f).isOpen_compl.mem_nhds
+      (fun h ↦ lt_irrefl 0 (hs h)))))
+    (hlim _ ((eventually_gt_atTop R).mono fun _ hr h ↦ hr.not_ge (hR h)))
+
+end Complex

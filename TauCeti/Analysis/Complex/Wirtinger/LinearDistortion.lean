@@ -63,6 +63,8 @@ For any orientation `o` of `ℂ` used on both sides, these give the outer distor
   (`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det_iff`), and for any real-linear map `A` of the
   plane `|conjCoeff A| ≤ k |complexCoeff A|` is the same inequality
   (`ContinuousLinearMap.norm_sq_le_mul_det_iff_norm_conjCoeff_le`).
+* For a nonzero map, `q_I(A) = 1` exactly when its conjugate-linear coefficient vanishes
+  (`Orientation.innerDistortion_eq_one_iff_conjCoeff_eq_zero`).
 
 A real-linear map `L : ℂ →ₗ[ℝ] ℂ` is `L z = a z + b conj z`, with `a = LinearMap.complexCoeff L`
 and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
@@ -342,6 +344,21 @@ theorem outerDistortion_wirtingerPartsCLM_le_iff (o : Orientation ℝ ℂ (Fin 2
     · nlinarith [mul_nonneg hK₀ (mul_nonneg hb h0.le), mul_pos (sub_pos.mpr hK) (pow_pos h0 2)]
     · have : k * ‖a‖ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hk₀.le ha
       nlinarith [mul_neg_of_neg_of_pos hk₀ (show 0 < ‖a‖ by linarith)]
+
+/-- For a nonzero real-linear map of `ℂ`, the inner distortion with respect to the same
+orientation on source and target is `1` exactly when its conjugate-linear coefficient
+vanishes. -/
+theorem innerDistortion_eq_one_iff_conjCoeff_eq_zero (o : Orientation ℝ ℂ (Fin 2))
+    {A : ℂ →ₗ[ℝ] ℂ} (hA : A ≠ 0) : o.innerDistortion o A = 1 ↔ A.conjCoeff = 0 := by
+  calc
+    o.innerDistortion o A = 1 ↔ o.outerDistortion o A = 1 :=
+      o.innerDistortion_eq_one_iff_outerDistortion_eq_one o
+    _ ↔ o.outerDistortion o A ≤ 1 := by
+      rw [o.outerDistortion_eq_one_iff o, o.outerDistortion_le_one_iff o, or_iff_right hA]
+    _ ↔ A.conjCoeff = 0 := by
+      simpa only [← A.eq_wirtingerPartsCLM, add_zero, sub_zero, div_one, ENNReal.ofReal_one,
+        zero_mul, norm_le_zero_iff] using
+        o.outerDistortion_wirtingerPartsCLM_le_iff (k := 0) zero_lt_one A.complexCoeff A.conjCoeff
 
 end Orientation
 

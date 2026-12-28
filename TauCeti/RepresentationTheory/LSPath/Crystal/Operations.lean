@@ -63,7 +63,7 @@ public section
 
 namespace TauCeti.PLPath
 
-open Module Relation Set
+open _root_.Module Relation Set
 open scoped Pointwise
 
 section Realization

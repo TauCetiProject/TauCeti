@@ -27,7 +27,8 @@ different objects.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isIso_automorphismPresheafMap`: it is an isomorphism
   when the components of `η` are fully faithful.
 * `CategoryTheory.Pseudofunctor.automorphismPresheafIso e`: isomorphic objects have isomorphic
-  presheaves of automorphism groups, by conjugation, naturally in `F`
+  presheaves of automorphism groups, by conjugation, compatibly with identities, inverses and
+  composition, and naturally in `F`
   (`StrongTrans.automorphismPresheafIso_hom_naturality`).
 * `CategoryTheory.Pseudofunctor.overMapCompAutomorphismPresheafIso x q`: for `q : V ⟶ U`, the
   presheaf of automorphisms of `q^* x` is the restriction along `q` of that of `x`, as presheaves
@@ -186,6 +187,40 @@ theorem automorphismPresheafIso_inv_app_hom (e : x ≅ y) (T : (Over U)ᵒᵖ)
       (F.map T.unop.hom.op.toLoc).toFunctor.map e.hom ≫ a.asIso.hom ≫
         (F.map T.unop.hom.op.toLoc).toFunctor.map e.inv :=
   (rfl)
+
+/-- Conjugation by the identity is the identity. -/
+@[simp]
+theorem automorphismPresheafIso_refl (x : F.obj (.mk (op U))) :
+    F.automorphismPresheafIso (.refl x) = .refl _ := by
+  refine Iso.ext (automorphismPresheaf_hom_ext fun T a ↦ ?_)
+  -- `rw` cannot match `automorphismPresheafIso_hom_app_hom`: here `a` is a section of
+  -- `F.automorphismPresheaf x`, and it is an automorphism of the pullback of `x` only after
+  -- unfolding that presheaf.
+  refine (F.automorphismPresheafIso_hom_app_hom (.refl x) T a).trans ?_
+  simp
+
+/-- Conjugation by the inverse of `e` is the inverse of conjugation by `e`. -/
+@[simp]
+theorem automorphismPresheafIso_symm (e : x ≅ y) :
+    F.automorphismPresheafIso e.symm = (F.automorphismPresheafIso e).symm :=
+  -- Both morphisms are conjugation by the pullback of `e.inv`.
+  Iso.ext (automorphismPresheaf_hom_ext fun T a ↦
+    (F.automorphismPresheafIso_hom_app_hom e.symm T a).trans
+      (F.automorphismPresheafIso_inv_app_hom e T a).symm)
+
+/-- Conjugation by a composite is the composite of the conjugations. -/
+theorem automorphismPresheafIso_trans {z : F.obj (.mk (op U))} (e : x ≅ y) (e' : y ≅ z) :
+    F.automorphismPresheafIso (e ≪≫ e') =
+      F.automorphismPresheafIso e ≪≫ F.automorphismPresheafIso e' := by
+  refine Iso.ext (automorphismPresheaf_hom_ext fun T a ↦ ?_)
+  rw [Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- As in `automorphismPresheafIso_refl`, `rw` cannot match `automorphismPresheafIso_hom_app_hom`,
+  -- so it is applied as a term to each of the three conjugations.
+  refine (F.automorphismPresheafIso_hom_app_hom (e ≪≫ e') T a).trans
+    (.trans ?_ (F.automorphismPresheafIso_hom_app_hom e' T _).symm)
+  refine .trans ?_ (congrArg (fun b ↦ _ ≫ b ≫ _)
+    (F.automorphismPresheafIso_hom_app_hom e T a).symm)
+  simp
 
 variable {F} in
 /-- **The map of automorphism groups is natural in the object.** For `e : x ≅ y`, conjugation by

@@ -56,6 +56,8 @@ affine margin at least `1`.
   affine margin is the least of the values `y i * (⟪w, x i⟫ + b)`.
 * `TauCeti.affineMargin_zero_zero`, `TauCeti.affineMargin_smul_of_nonneg`: the pair `(0, 0)` has
   affine margin `0`, and the affine margin is positively homogeneous in the pair.
+* `TauCeti.sub_le_mul_inner_add_of_move`: moving a point `x` to `x'` lowers the value
+  `y * (⟪w, x⟫ + b)` by at most `|y| * ‖x' - x‖ * ‖w‖`.
 * `TauCeti.two_mul_affineMargin_le_inner_sub`: twice the affine margin of `(w, b)` is at most
   `⟪w, p - q⟫` for `p` in the hull of the points labelled `1` and `q` in the hull of those labelled
   `-1`.
@@ -144,6 +146,18 @@ theorem affineMargin_smul_of_nonneg (x : ι → E) (y : ι → ℝ) (w : E) (b :
   simp only [affineMargin_def, h]
   exact (apply_inf'_eq_inf'_comp univ_nonempty (fun t => c * t) fun _ _ =>
     (monotone_mul_left_of_nonneg hc).map_min).symm
+
+/-- **Moving a point.** Moving the point `x` to `x'` lowers the value `y * (⟪w, x⟫ + b)` of the
+pair `(w, b)` by at most `|y| * ‖x' - x‖ * ‖w‖`. -/
+theorem sub_le_mul_inner_add_of_move (w : E) (b y : ℝ) (x x' : E) :
+    y * (⟪w, x⟫ + b) - |y| * ‖x' - x‖ * ‖w‖ ≤ y * (⟪w, x'⟫ + b) := by
+  have h : y * (⟪w, x'⟫ + b) = y * (⟪w, x⟫ + b) + y * ⟪w, x' - x⟫ := by
+    rw [inner_sub_right]
+    ring
+  have h2 : |y * ⟪w, x' - x⟫| ≤ |y| * ‖x' - x‖ * ‖w‖ := by
+    rw [abs_mul, mul_assoc, mul_comm ‖x' - x‖]
+    exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (abs_nonneg _)
+  linarith [neg_abs_le (y * ⟪w, x' - x⟫)]
 
 omit [Fintype ι] [Nonempty ι] in
 /-- The convex hull of the differences `x i - x j`, `i` labelled `1` and `j` labelled `-1`, is the

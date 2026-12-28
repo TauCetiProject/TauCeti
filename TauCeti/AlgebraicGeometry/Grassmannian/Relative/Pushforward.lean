@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Quasicoherent
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
@@ -69,6 +70,8 @@ the gluing uses that `f` is affine.
 * `AlgebraicGeometry.Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal`: over an affine
   open `U` of `X`, the universal quotient closed subscheme is the one of the construction over the
   affine base `Spec Γ(X, U)`, through the chart map.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_schemeUniversalIdeal`: the identification
+  of `comap_pullbackFst_grassmannianUniversalIdeal`, as a cartesian square of closed subschemes.
 * `AlgebraicGeometry.Scheme.Hom.eq_grassmannianUniversalIdeal_iff`: an ideal sheaf is the
   universal quotient one exactly when, over every affine open `U` of `X`, it is the one of the
   construction over the affine base `Spec Γ(X, U)`.
@@ -336,6 +339,29 @@ theorem comap_pullbackFst_grassmannianUniversalIdeal (U : X.affineOpens) :
       (schemeUniversalIdeal Γ(X, U.val) Γ(pullback f U.property.fromSpec, ⊤) k).comap
         (grassmannianPullbackChartHom f k U))
     (fun h ↦ comap_pullbackMap_comap_grassmannianPullbackChartHom f k (leOfHom h)) U
+
+/-- Over an affine open `U` of `X`, the part of the universal quotient closed subscheme over `U`
+is the base change, along the isomorphism `G(k, Γ(f_* 𝒪_Y, U)) ≅ G(k, Γ(Y ×_X Spec Γ(X, U), ⊤))`
+induced by `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`, of the universal
+quotient closed subscheme of the construction over the affine base `Spec Γ(X, U)`. -/
+theorem isPullback_subschemeMap_schemeUniversalIdeal (U : X.affineOpens) :
+    IsPullback
+      (subschemeMap ((grassmannianUniversalIdeal f k).comap
+          (pullback.fst (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
+            (grassmannianι f.pushforwardStructureAlgebra.X k U)))
+        (schemeUniversalIdeal Γ(X, U.val) Γ(pullback f U.property.fromSpec, ⊤) k)
+        (grassmannianPullbackChartHom f k U)
+        (comap_pullbackFst_grassmannianUniversalIdeal f k U ▸ le_map_comap _ _))
+      (((grassmannianUniversalIdeal f k).comap
+          (pullback.fst (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
+            (grassmannianι f.pushforwardStructureAlgebra.X k U))).subschemeι ≫ pullback.snd _ _)
+      ((schemeUniversalIdeal Γ(X, U.val) Γ(pullback f U.property.fromSpec, ⊤) k).subschemeι ≫
+        pullback.fst _ _)
+      (schemeIsoOfLinearEquiv k (f.pushforwardSectionsLinearEquiv U.property)).hom :=
+  isPullback_subschemeMap_of_eq (comap_pullbackFst_grassmannianUniversalIdeal f k U)
+    (IsPullback.of_horiz_isIso
+      (g := (schemeIsoOfLinearEquiv k (f.pushforwardSectionsLinearEquiv U.property)).hom)
+      ⟨grassmannianPullbackChartHom_fst f k U⟩)
 
 /-- An ideal sheaf on `G(k, f_* 𝒪_Y) ×_X Y` is the universal quotient one exactly when, over each
 affine open `U` of `X`, it restricts to the universal quotient ideal sheaf of the construction

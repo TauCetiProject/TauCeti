@@ -25,6 +25,11 @@ Taking traces of `adj M * N` gives `tr (adj M * N) = tr M * tr N - tr (M * N)`, 
 `adj (adj A) = A` in size two, the adjugate of a nonzero matrix is nonzero
 (`Matrix.adjugate_ne_zero_of_fin_two`).
 
+Polarizing `adj M * M = det M • 1` gives `adj M * N + adj N * M = tr (adj M * N) • 1`
+(`Matrix.adjugate_mul_add_adjugate_mul_fin_two`). It is used to solve `N * Y = X`, `N * X = 0` for
+matrices `X`, `Y` with `det X = 0` and `tr (adj X * Y) = 0` whose columns together span the plane
+(`Matrix.exists_mul_eq_and_mul_eq_zero_of_mulVec_surjective`).
+
 For complex matrices, composing adjugation with conjugate transpose gives a real-algebra
 endomorphism. This packages the multiplicative map used by real low-rank matrix models.
 -/
@@ -64,6 +69,50 @@ noncomputable def adjugateFinTwoLinearMap :
 @[simp] theorem adjugateFinTwoLinearMap_apply (A : Matrix (Fin 2) (Fin 2) K) :
     adjugateFinTwoLinearMap A = adjugate A := by
   simp [adjugateFinTwoLinearMap, adjugate_fin_two_eq_trace_smul_one_sub]
+
+/-- The polarization of `adj M * M = det M • 1` for `2 × 2` matrices. -/
+theorem adjugate_mul_add_adjugate_mul_fin_two (M N : Matrix (Fin 2) (Fin 2) K) :
+    adjugate M * N + adjugate N * M = (adjugate M * N).trace • 1 := by
+  rw [adjugate_fin_two M, adjugate_fin_two N, M.eta_fin_two, N.eta_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [trace_fin_two] <;> ring
+
+/-- Let `X` and `Y` be `2 × 2` matrices whose columns together span `K ^ 2`, such that
+`det (X + t Y)` is divisible by `t ^ 2`, that is, `det X = 0` and `tr (adj X * Y) = 0`. Then there
+is a matrix `N` with `N * Y = X` and `N * X = 0`. Neither `X` nor `Y` need be invertible. -/
+theorem exists_mul_eq_and_mul_eq_zero_of_mulVec_surjective {X Y : Matrix (Fin 2) (Fin 2) K}
+    (hX : X.det = 0) (hXY : (adjugate X * Y).trace = 0)
+    (hs : Function.Surjective (fromCols X Y).mulVec) :
+    ∃ N : Matrix (Fin 2) (Fin 2) K, N * Y = X ∧ N * X = 0 := by
+  obtain ⟨S, hS⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
+  obtain ⟨U, V, rfl⟩ : ∃ U V, S = fromRows U V := ⟨_, _, (fromRows_toRows S).symm⟩
+  rw [fromCols_mul_fromRows] at hS
+  -- `1 = adj (X * U + Y * V) = adj U * adj X + adj V * adj Y`.
+  have hadj : adjugate U * adjugate X + adjugate V * adjugate Y = 1 := by
+    rw [← adjugate_mul_distrib, ← adjugate_mul_distrib, ← adjugateFinTwoLinearMap_apply,
+      ← adjugateFinTwoLinearMap_apply, ← map_add, hS, adjugateFinTwoLinearMap_apply, adjugate_one]
+  have hXX : adjugate X * X = 0 := by rw [adjugate_mul, hX, zero_smul]
+  have hYX : adjugate X * Y + adjugate Y * X = 0 := by
+    rw [adjugate_mul_add_adjugate_mul_fin_two, hXY, zero_smul]
+  -- A relation `X * A + Y * B = 0` forces `X * B = 0`, as `adj X` and `adj Y` both kill `X * B`.
+  have key {A B : Matrix (Fin 2) (Fin 2) K} (h : X * A + Y * B = 0) : X * B = 0 := by
+    have h₁ : adjugate X * Y * B = 0 := by
+      have := congrArg (adjugate X * ·) h
+      simpa only [mul_add, ← mul_assoc, hXX, zero_mul, zero_add, mul_zero] using this
+    have h₂ : adjugate Y * X * B = 0 := by
+      simpa only [add_mul, h₁, zero_add, zero_mul] using congrArg (· * B) hYX
+    calc X * B = (adjugate U * adjugate X + adjugate V * adjugate Y) * (X * B) := by
+          rw [hadj, one_mul]
+      _ = adjugate U * (adjugate X * X * B) + adjugate V * (adjugate Y * X * B) := by
+          simp only [add_mul, mul_assoc]
+      _ = 0 := by simp only [hXX, h₂, zero_mul, mul_zero, add_zero]
+  refine ⟨X * V, ?_, ?_⟩
+  · rw [← sub_eq_zero, mul_assoc, ← mul_sub_one]
+    refine key (A := U * Y) ?_
+    rw [mul_sub_one, add_sub, ← mul_assoc, ← mul_assoc, ← add_mul, hS, one_mul, sub_self]
+  · rw [mul_assoc]
+    refine key (A := U * X - 1) ?_
+    rw [mul_sub_one, sub_add_eq_add_sub, ← mul_assoc, ← mul_assoc, ← add_mul, hS, one_mul, sub_self]
 
 /-- Adjugation followed by conjugate transpose, as a real-algebra endomorphism of complex
 `2 × 2` matrices. -/

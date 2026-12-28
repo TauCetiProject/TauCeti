@@ -15,7 +15,10 @@ A point lies in a given sector of a delineation if and only if it avoids the roo
 member and has the prescribed number of distinct roots of each member below it. The counts
 recover comparisons with every section via `Finset.lt_card_filter_iff_apply_orderEmbOfFin_of_imp`,
 even when several members share a root. A nullified member contributes no roots, in accordance
-with `Polynomial.roots`.
+with `Polynomial.roots`. On a section, in the same way, the height is a root of a member exactly
+at its root positions, and the distinct roots below it are counted by the root positions below
+the section (`Delineation.mem_roots_toFinset_iff_of_mem_sectionSet`,
+`Delineation.card_filter_lt_of_mem_sectionSet`).
 
 Alternatively, only the adjacent sections are needed: `Delineation.sectorSet_eq_setOf_lt_lt`
 and its one-sided variants give the bounds by indexed roots of individual members. These are
@@ -66,6 +69,23 @@ theorem mem_sectorSet_iff {j : Fin (D.count + 1)} {z : X × ℝ} :
         fun _ _ hle hlt ↦ (Fin.castSucc_le_castSucc_iff.2 hle).trans_lt hlt
     refine mem_sectorSet.2 ⟨fun i hi ↦ (hcmp i).2.2 hi, fun i hi ↦ ?_⟩
     exact lt_of_le_of_ne (le_of_not_gt fun hlt ↦ hi.not_gt ((hcmp i).2.1 hlt)) (hcmp i).1.symm
+
+/-- On section `i` the height is a root of the `k`-th member exactly when `i` is one of its root
+positions. -/
+theorem mem_roots_toFinset_iff_of_mem_sectionSet {i : Fin D.count} {z : X × ℝ}
+    (hz : z ∈ sectionSet D.root i) (k : ι) :
+    z.2 ∈ (P k z.1).roots.toFinset ↔ i ∈ D.rootIndices k := by
+  rw [D.roots_toFinset_eq_image, ← mem_sectionSet.1 hz,
+    (D.strictMono_root z.1).injective.mem_finset_image]
+
+/-- On section `i` the number of distinct roots of the `k`-th member below the height is the
+number of its root positions below `i`. -/
+theorem card_filter_lt_of_mem_sectionSet {i : Fin D.count} {z : X × ℝ}
+    (hz : z ∈ sectionSet D.root i) (k : ι) :
+    #{r ∈ (P k z.1).roots.toFinset | r < z.2} = #{l ∈ D.rootIndices k | l < i} := by
+  rw [D.roots_toFinset_eq_image, filter_image,
+    card_image_of_injective _ (D.strictMono_root z.1).injective, ← mem_sectionSet.1 hz]
+  simp only [(D.strictMono_root z.1).lt_iff_lt]
 
 /-- A bounded sector lies strictly between the indexed roots labelling its two adjacent
 sections. The labels need not be roots of the same member. -/

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import TauCeti.Topology.PathComponent
 public import TauCeti.Topology.PathSpace.Moore.Comparison.FreeLoop
 public import TauCeti.Topology.PathSpace.Moore.Comparison.FundamentalGroup
@@ -66,12 +67,14 @@ The Moore free loop space `MooreFreeLoopSpace X` is homotopy equivalent to `C(S�
   characters invariant under change of base point is constant on the path components of the
   Moore free loop space.
 * `TauCeti.MooreFreeLoopSpace.signExponent`: for a family of characters with values in `ℤˣ`, the
-  exponent `0` or `-1` of a free Moore loop, constant on path components
-  (`TauCeti.MooreFreeLoopSpace.signExponent_eq_of_joined`).
+  exponent `0` or `-1` of a free Moore loop. It is constant on path components when the family is
+  invariant under change of base point (`TauCeti.MooreFreeLoopSpace.signExponent_eq_of_joined`).
 * `TauCeti.MooreFreeLoopSpace.apply_fundamentalGroupHom_toMooreLoop_map`,
   `TauCeti.MooreFreeLoopSpace.signExponent_map`: characters of free Moore loops and their sign
   exponents are natural under free loop maps, for the family of characters pulled back along the
   map.
+* `TauCeti.exists_noncontractible_loop_of_not_simplyConnectedSpace`: a path-connected space that
+  is not simply connected has a free loop not freely homotopic to a constant loop.
 
 ## References
 
@@ -430,5 +433,28 @@ theorem signExponent_map {Y : Type*} [TopologicalSpace Y] (χ : ∀ y : Y, Funda
   simp only [signExponent, apply_fundamentalGroupHom_toMooreLoop_map, MonoidHom.comp_apply]
 
 end MooreFreeLoopSpace
+
+/-- A non-simply-connected path-connected space has a loop which is not freely homotopic to a
+constant loop. -/
+theorem exists_noncontractible_loop_of_not_simplyConnectedSpace {X : Type*} [TopologicalSpace X]
+    [PathConnectedSpace X] (h : ¬ SimplyConnectedSpace X) :
+    ∃ γ : C(Circle, X), γ ∉ TauCeti.contractibleLoops X := by
+  obtain ⟨x⟩ := PathConnectedSpace.nonempty (X := X)
+  have := TauCeti.nontrivial_fundamentalGroup_of_not_simplyConnectedSpace h x
+  obtain ⟨g, hg⟩ := exists_ne (1 : FundamentalGroup X x)
+  let γ : Path x x := Quotient.out (FundamentalGroup.toPath g)
+  have hrepr : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
+    FundamentalGroup.fromPath_mk_out g
+  have hnot : γ.toCircle ∉ TauCeti.contractibleLoops X := by
+    intro hmem
+    have hjoin : Joined γ.toCircle (Path.refl x).toCircle := by
+      have hmem' := (TauCeti.mem_contractibleLoops_iff_joined_const).1 hmem
+      simpa [Path.toCircle_refl x, Path.toCircle_one γ] using hmem'
+    have hconj := (Path.joined_toCircle_iff_isConj (γ₀ := γ) (γ₁ := Path.refl x)).1 hjoin
+    have hconj' : IsConj g 1 := by
+      rw [hrepr] at hconj
+      simpa [FundamentalGroup.one_def] using hconj
+    exact hg (isConj_one_left.mp hconj')
+  exact ⟨γ.toCircle, hnot⟩
 
 end TauCeti

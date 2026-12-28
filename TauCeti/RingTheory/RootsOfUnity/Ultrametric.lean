@@ -9,9 +9,11 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 public import Mathlib.Data.Nat.Factorization.Defs
 public import TauCeti.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import TauCeti.Analysis.Normed.Group.Ultra
 
 /-!
-# Distance from `1` of primitive roots of unity in ultrametric fields
+# Distances between roots of unity in ultrametric fields
 
 Let `K` be a normed field with an ultrametric norm and `ζ ∈ K` a primitive `k`-th root of unity,
 `k ≠ 0`. Every power of `ζ` is at most as far from `1` as `ζ`, and each primitive `k`-th root of
@@ -24,6 +26,11 @@ gives `‖ζ - 1‖ ^ φ(k) = ‖Φ_k(1)‖`. For `k = p ^ (n + 1)` a prime powe
 Over a normed field over `ℚ_p`, where `‖p‖ = p⁻¹`, this is the value `1 / (pⁿ (p - 1))` of the
 normalised valuation of `ζ - 1`, which computes the coordinates of finite-order characters of
 `ℤ_pˣ` from their conductors.
+
+Two distinct `N`-th roots of unity `x ≠ y`, not necessarily primitive, are at distance at least
+`‖N‖`, since `x / y - 1` divides `N` in the closed unit ball; so they are at distance `1` when
+`‖N‖ = 1`. These bounds keep apart the eigenvalues of tame inertia elements in `ℓ`-adic
+representations.
 
 Following Mathlib's `IsPrimitiveRoot.norm'_eq_one`, the primed names distinguish the norm `‖·‖`
 from `Algebra.norm`, which the unprimed names `IsPrimitiveRoot.norm_sub_one_*` refer to.
@@ -38,6 +45,9 @@ from `Algebra.norm`, which the unprimed names `IsPrimitiveRoot.norm_sub_one_*` r
   for a primitive `p ^ (h + 1)`-th root `ζ` (`p` prime), `j ≠ 0`, and `j.factorization p ≤ h`.
 * `TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one`: `c ≤ ‖ζ ^ j - 1‖` whenever `p` is
   prime, `ζ ^ p ^ h = 1`, `1 ≤ j ≤ m`, and `‖(p : K)‖ < c ≤ ‖ζ - 1‖ ^ m`.
+* `TauCeti.norm_natCast_le_norm_sub_of_pow_eq_one`: two distinct `N`-th roots of unity are at
+  distance at least `‖N‖`.
+* `TauCeti.norm_sub_eq_one_of_pow_eq_one`: if moreover `‖N‖ = 1`, they are at distance `1`.
 
 ## Provenance
 
@@ -47,6 +57,11 @@ from `Algebra.norm`, which the unprimed names `IsPrimitiveRoot.norm_sub_one_*` r
 `grh/src/Lib/General/NumberTheory/GaussValuation.lean` of https://github.com/lsernau/grh-lean
 (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `intQpBar ℓ` to arbitrary ultrametric normed fields and stated with norms.
+`TauCeti.norm_natCast_le_norm_sub_of_pow_eq_one` is adapted from
+`New.Selmer.norm_natCast_le_norm_sub_of_pow_eq_one`
+(`src/New/Congruences/GaloisRepresentations/LocalData.lean`) of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from `PadicAlgCl ℓ` to ultrametric normed fields.
 
 ## References
 
@@ -156,3 +171,35 @@ theorem TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one {p h m j : ℕ} (hp 
       (hpow_le.trans_lt (hm_lt.trans_le (Nat.totient_le _))))
   rw [hord.norm'_pow_sub_one_eq_pow hp (by omega) hval_le]
   exact hζc.trans (pow_le_pow_of_le_one (norm_nonneg _) hle1 hpow_le)
+
+/-- In an ultrametric normed field, two distinct `N`-th roots of unity are at distance at least
+`‖N‖`. -/
+theorem TauCeti.norm_natCast_le_norm_sub_of_pow_eq_one {N : ℕ} {x y : K} (hx : x ^ N = 1)
+    (hy : y ^ N = 1) (hxy : x ≠ y) : ‖(N : K)‖ ≤ ‖x - y‖ := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have hy1 : ‖y‖ = 1 := (isOfFinOrder_iff_pow_eq_one.2 ⟨N, Nat.pos_of_ne_zero hN, hy⟩).norm_eq_one
+  have hy0 : y ≠ 0 := norm_ne_zero_iff.1 (by rw [hy1]; exact one_ne_zero)
+  have hz : (x / y) ^ N = 1 := by rw [div_pow, hx, hy, div_one]
+  have hz1 : ‖x / y‖ ≤ 1 :=
+    (isOfFinOrder_iff_pow_eq_one.2 ⟨N, Nat.pos_of_ne_zero hN, hz⟩).norm_eq_one.le
+  -- In the closed unit ball, `x / y - 1` divides `N`.
+  set z : Subring.unitClosedBall K := ⟨x / y, Subring.mem_unitClosedBall.2 hz1⟩
+  obtain ⟨w, hw⟩ := sub_one_dvd_natCast_of_pow_eq_one (ζ := z) (n := N)
+    (Subtype.ext (by simpa [z] using hz))
+    fun h ↦ hxy ((div_eq_one_iff_eq hy0).1 (congrArg Subtype.val h))
+  have hw' : (N : K) = (x / y - 1) * w := by simpa [z] using congrArg Subtype.val hw
+  calc ‖(N : K)‖ = ‖x / y - 1‖ * ‖(w : K)‖ := by rw [hw', norm_mul]
+    _ ≤ ‖x / y - 1‖ :=
+        mul_le_of_le_one_right (norm_nonneg _) (Subring.mem_unitClosedBall.1 w.property)
+    _ = ‖x - y‖ := by rw [div_sub_one hy0, norm_div, hy1, div_one]
+
+/-- In an ultrametric normed field, two distinct `N`-th roots of unity with `‖(N : K)‖ = 1` are at
+distance `1`. -/
+theorem TauCeti.norm_sub_eq_one_of_pow_eq_one {N : ℕ} {x y : K} (hN : ‖(N : K)‖ = 1)
+    (hx : x ^ N = 1) (hy : y ^ N = 1) (hxy : x ≠ y) : ‖x - y‖ = 1 := by
+  have hN0 : N ≠ 0 := by rintro rfl; simp at hN
+  refine le_antisymm ?_ (hN ▸ TauCeti.norm_natCast_le_norm_sub_of_pow_eq_one hx hy hxy)
+  have hx1 := (isOfFinOrder_iff_pow_eq_one.2 ⟨N, Nat.pos_of_ne_zero hN0, hx⟩).norm_eq_one
+  have hy1 := (isOfFinOrder_iff_pow_eq_one.2 ⟨N, Nat.pos_of_ne_zero hN0, hy⟩).norm_eq_one
+  exact (IsUltrametricDist.norm_sub_le_max x y).trans (max_le hx1.le hy1.le)

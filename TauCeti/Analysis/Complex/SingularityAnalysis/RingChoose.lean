@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Binomial
 
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Asymptotics.Sum.Telescoping
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -46,6 +47,8 @@ are `1 + O(n⁻²)`. Summing the increments, `vₙ - 1/Γ(α) = O(n⁻¹)`
 * `TauCeti.isBigO_ringChoose_add_sub_one_sub`:
   `Ring.choose (α + n - 1) n - n ^ (α - 1) / Γ(α) = O(n ^ (Re α - 2))`.
 * `TauCeti.isBigO_ringChoose_add_sub_one`: `Ring.choose (α + n - 1) n = O(n ^ (Re α - 1))`.
+* `TauCeti.hasSum_multichoose_neg_mul_pow_of_norm_le_one`: for `Re α > 0`, the Taylor series of
+  `(1 - z) ^ α` at `0` converges to it on the closed unit disc.
 
 ## References
 
@@ -171,5 +174,41 @@ theorem isBigO_ringChoose_add_sub_one (α : ℂ) :
   filter_upwards [eventually_gt_atTop 0] with n hn
   rw [norm_mul, norm_natCast_cpow_of_pos hn, Real.norm_of_nonneg (by positivity), sub_re, one_re,
     mul_comm]
+
+/-- For `Re α > 0` the coefficients of `(1 - z) ^ α` are absolutely summable. -/
+theorem summable_norm_multichoose_neg {α : ℂ} (hα : 0 < α.re) :
+    Summable fun n : ℕ ↦ ‖Ring.multichoose (-α) n‖ := by
+  have h : Summable fun n : ℕ ↦ (n : ℝ) ^ ((-α).re - 1) :=
+    Real.summable_nat_rpow.2 (by rw [neg_re]; linarith)
+  simpa only [Ring.multichoose_eq] using
+    (summable_of_isBigO_nat h (isBigO_ringChoose_add_sub_one (-α))).norm
+
+/-- **The binomial series on the closed disc.** For `Re α > 0`, the Taylor series of `(1 - z) ^ α`
+at `0` converges to it for every `z` with `‖z‖ ≤ 1`. The condition on `α` is there for the boundary:
+for `α = -1` the series at `z = 1` is `1 + 1 + ⋯`. -/
+theorem hasSum_multichoose_neg_mul_pow_of_norm_le_one {α z : ℂ} (hα : 0 < α.re) (hz : ‖z‖ ≤ 1) :
+    HasSum (fun n : ℕ ↦ Ring.multichoose (-α) n * z ^ n) ((1 - z) ^ α) := by
+  have hbound (n : ℕ) (w : ℂ) (hw : w ∈ Metric.closedBall (0 : ℂ) 1) :
+      ‖Ring.multichoose (-α) n * w ^ n‖ ≤ ‖Ring.multichoose (-α) n‖ := by
+    rw [norm_mul, norm_pow]
+    exact mul_le_of_le_one_right (norm_nonneg _)
+      (pow_le_one₀ (norm_nonneg w) (mem_closedBall_zero_iff.1 hw))
+  have hz' : z ∈ Metric.closedBall (0 : ℂ) 1 := mem_closedBall_zero_iff.2 hz
+  -- Both sides are continuous on the closed disc and agree on the open disc.
+  have heq : Set.EqOn (fun w ↦ ∑' n : ℕ, Ring.multichoose (-α) n * w ^ n) (fun w ↦ (1 - w) ^ α)
+      (Metric.closedBall 0 1) := by
+    refine Set.EqOn.of_subset_closure (s := Metric.ball 0 1) (fun w hw ↦ ?_)
+      (continuousOn_tsum (fun n ↦ by fun_prop) (summable_norm_multichoose_neg hα) hbound)
+      (fun w hw ↦ ?_) Metric.ball_subset_closedBall (closure_ball (0 : ℂ) one_ne_zero).ge
+    · simpa using (hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := -α)
+        (mem_ball_zero_iff.1 hw)).tsum_eq
+    · have hre : 0 ≤ (1 - w).re := by
+        rw [sub_re, one_re, sub_nonneg]
+        exact (re_le_norm w).trans (mem_closedBall_zero_iff.1 hw)
+      exact ((continuousAt_cpow_const_of_re_pos (.inl hre) hα).comp
+        (f := fun w : ℂ ↦ 1 - w) (by fun_prop)).continuousWithinAt
+  have hs : Summable fun n : ℕ ↦ Ring.multichoose (-α) n * z ^ n :=
+    .of_norm_bounded (summable_norm_multichoose_neg hα) fun n ↦ hbound n z hz'
+  simpa only [heq hz'] using hs.hasSum
 
 end TauCeti

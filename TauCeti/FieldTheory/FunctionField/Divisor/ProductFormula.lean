@@ -41,6 +41,8 @@ also cover algebraic functions, where the degree is `0` by convention.
   `TauCeti.Divisor.degree_zeros_eq_degree_poles` restates it as equality of the degrees of the
   zero and pole divisors. `TauCeti.Divisor.finsum_ord_mul_degree` states it as a sum over all
   places, `Σ_P ord_P(z) deg(P) = 0`.
+* `TauCeti.Divisor.finrank_adjoin_div_le_degree` bounds the degree of a quotient of two
+  elements of `L(D)` by `deg D` when the denominator is nonzero.
 * `TauCeti.Place.finrank_adjoin_eq_mul_degree_of_ord_eq_neg`: `[F : k(z)] = n * deg P` for a
   function `z` whose only pole is `P`, of order `n`.
 * `TauCeti.Place.ord_eq_zero_of_forall_ne_ord_eq_zero`: a function with neither zeros nor poles
@@ -256,6 +258,21 @@ theorem degree_principal (hF : IsFunctionField k F) (z : Fˣ) :
   · rw [principal_eq_zero_of_isAlgebraic hF hz, degree_zero]
   · rw [← zeros_sub_poles hF z, degree_sub, degree_zeros hF z hz, degree_poles hF z hz,
       sub_self]
+
+/-- The ratio of two elements of the same Riemann–Roch space has degree at most the degree of
+the divisor when the denominator is nonzero. -/
+theorem finrank_adjoin_div_le_degree
+    (hF : IsFunctionField k F) {D : Divisor k F} {a b : F} (ha : a ∈ riemannRochSpace D)
+    (hb : b ∈ riemannRochSpace D) (hb₀ : b ≠ 0) :
+    (Module.finrank k⟮a / b⟯ F : ℤ) ≤ D.degree := by
+  let v := Units.mk0 b hb₀
+  have he := (mem_riemannRochSpace_units_iff hF (z := v)).mp hb
+  have hm := mul_mem_riemannRochSpace_sub_principal hF v⁻¹ ha
+  have hmem : a / b ∈ riemannRochSpace (principal hF v + D) := by
+    simpa only [principal_inv, sub_neg_eq_add, add_comm D, Units.val_inv_eq_inv_val,
+      Units.val_mk0, div_eq_inv_mul, v] using hm
+  simpa only [degree_add, degree_principal, zero_add] using
+    finrank_adjoin_le_degree_of_mem_riemannRochSpace hF he hmem
 
 /-- **The product formula as a sum over places**: `Σ_P ord_P(z) deg(P) = 0` for a unit `z` of an
 algebraic function field, the sum over all places, of which only finitely many contribute. -/

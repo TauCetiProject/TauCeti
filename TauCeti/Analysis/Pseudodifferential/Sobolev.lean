@@ -123,7 +123,9 @@ families of operators.
   `TauCeti.Symbol.exists_norm_fourier_slice_le_sum_seminorm` and
   `TauCeti.Symbol.exists_norm_quantizeSobolev_le_sum_seminorm`: the decay of `â` and the operator
   norm of `Op(a)` are bounded by finitely many seminorms of the position derivatives of `a`,
-  uniformly over the symbols vanishing outside a fixed compact set.
+  uniformly over the symbols vanishing outside a fixed compact set. For the decay of `â` the
+  constant depends on the compact set only through the radius of a ball containing it
+  (`TauCeti.Symbol.exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm_of_subset_closedBall`).
   `TauCeti.Symbol.exists_forall_norm_quantizeSobolev_le` turns uniform seminorm bounds on a
   family of such symbols into a uniform operator-norm bound, and
   `TauCeti.Symbol.exists_norm_quantizeSobolev_ofSpatial_comp_le` does the same for a family of
@@ -236,17 +238,33 @@ theorem HasCompactSpatialSupport.fourierInv_fourier_slice [CompleteSpace W]
   rw [← ha.coe_sliceSchwartz, ← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
     fourierInv_fourier_eq]
 
-/-- The Schwartz seminorms of the position slices of a symbol vanishing outside a compact set `K`
-grow at most like `⟨ξ⟩ ^ m`, with a constant given by the seminorms `p_{K,α,[]}(a)` of its
-position derivatives. -/
+/-- Translating the position by `z` changes the Fourier transform of a position slice by a factor of
+modulus one. -/
+private theorem HasCompactSpatialSupport.norm_fourier_compSubConstCLM_sliceSchwartz
+    (ha : a.HasCompactSpatialSupport) (z ξ η : CoordinateSpace n) :
+    ‖𝓕 ((ha.sliceSchwartz ξ).compSubConstCLM ℂ (-z)) η‖ =
+      ‖𝓕 (fun y ↦ a.coefficient (y, ξ)) η‖ := by
+  rw [SchwartzMap.fourier_compSubConstCLM_apply, Circle.norm_smul, ha.fourier_sliceSchwartz]
+
+/-- The Schwartz seminorms of the position slices of a symbol vanishing outside a compact set `K`,
+translated so that a point `z` moves to the origin, grow at most like `⟨ξ⟩ ^ m`. The constant is
+given by the seminorms `p_{K,α,[]}(a)` of the position derivatives and by a bound `R` for the
+distances from `z` to the points of `K`. -/
 private theorem HasCompactSpatialSupport.seminorm_slice_le (ha : a.HasCompactSpatialSupport)
     {K : Compacts (CoordinateSpace n)} (haK : ∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) {R : ℝ}
-    (hR : 0 ≤ R) (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ) (ξ : CoordinateSpace n) :
-    SchwartzMap.seminorm ℂ k l (ha.sliceSchwartz ξ) ≤
+    (hR : 0 ≤ R) {z : CoordinateSpace n} (hKR : ∀ x ∈ K, ‖x - z‖ ≤ R) (k l : ℕ)
+    (ξ : CoordinateSpace n) :
+    SchwartzMap.seminorm ℂ k l ((ha.sliceSchwartz ξ).compSubConstCLM ℂ (-z)) ≤
         R ^ k * (∑ r : Fin l → Fin n, Symbol.seminorm K (List.ofFn r) [] a) *
           (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  refine SchwartzMap.seminorm_le_bound ℂ k l _ (by positivity) fun x ↦ ?_
-  rw [ha.coe_sliceSchwartz]
+  refine SchwartzMap.seminorm_le_bound ℂ k l _ (by positivity) fun y ↦ ?_
+  have hg : ⇑((ha.sliceSchwartz ξ).compSubConstCLM ℂ (-z)) =
+      fun y ↦ a.coefficient (y + z, ξ) := by
+    ext1 y
+    simp
+  rw [hg, iteratedFDeriv_comp_add_right (f := fun x ↦ a.coefficient (x, ξ))]
+  obtain ⟨x, rfl⟩ : ∃ x, y = x - z := ⟨y + z, by simp⟩
+  rw [sub_add_cancel]
   by_cases hx : x ∈ K
   · have hD : ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (y, ξ)) x‖ ≤
         ∑ r : Fin l → Fin n, Symbol.seminorm K (List.ofFn r) [] a * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
@@ -254,10 +272,10 @@ private theorem HasCompactSpatialSupport.seminorm_slice_le (ha : a.HasCompactSpa
         ((a.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)).contDiffAt).trans
           (Finset.sum_le_sum fun r _ ↦ ?_)
       simpa [mixedDeriv_def, coordinateDeriv_nil] using le_seminorm K (List.ofFn r) [] a hx ξ
-    calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (y, ξ)) x‖
+    calc ‖x - z‖ ^ k * ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (y, ξ)) x‖
         ≤ R ^ k * ∑ r : Fin l → Fin n, Symbol.seminorm K (List.ofFn r) [] a *
             (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
-          mul_le_mul (pow_le_pow_left₀ (norm_nonneg x) (hKR x hx) k) hD (norm_nonneg _)
+          mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (hKR x hx) k) hD (norm_nonneg _)
             (pow_nonneg hR k)
       _ = _ := by rw [← Finset.sum_mul, mul_assoc]
   · -- Outside `K` the slice vanishes near `x`, so all its derivatives vanish at `x`.
@@ -279,21 +297,21 @@ private theorem sum_seminorm_ofFn_le (K : Compacts (CoordinateSpace n)) (a : Sym
     (fun α hα ↦ by obtain ⟨r, -, rfl⟩ := Finset.mem_image.1 hα; exact ht r)
     (fun _ _ ↦ le_rfl) fun _ _ _ ↦ apply_nonneg _ _
 
-/-- **Rapid decay of the Fourier transform in the position, uniformly in the symbol.** For a
-compact set `K` and every `N` there are finitely many words `α` and a constant `C` such that every
+/-- **Rapid decay of the Fourier transform in the position, uniformly in the symbol and in the
+place of its support.** For a radius `R` and every `N` there are finitely many words `α` and a
+constant `C` such that, for every compact set `K` contained in some ball of radius `R`, every
 symbol `a` of order `m` vanishing at positions outside `K` satisfies
 `(1 + ‖η‖) ^ N ‖â(η, ξ)‖ ≤ C (∑_α p_{K,α,[]}(a)) ⟨ξ⟩ ^ m`, where `â(η, ξ)` is the Fourier
-transform of the position slice `x ↦ a(x, ξ)` at `η`. Only position derivatives of `a` enter the
-constant. -/
-theorem exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm
-    (K : Compacts (CoordinateSpace n)) (N : ℕ) :
-    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ a : Symbol n V W m,
-      (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) → ∀ η ξ : CoordinateSpace n,
-        (1 + ‖η‖) ^ N * ‖𝓕 (fun x ↦ a.coefficient (x, ξ)) η‖ ≤
-          C * (∑ α ∈ t, Symbol.seminorm K α [] a) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  obtain ⟨R, hR⟩ := K.isCompact.isBounded.subset_closedBall 0
-  have hKR : ∀ x ∈ K, ‖x‖ ≤ max R 0 := fun x hx ↦
-    (mem_closedBall_zero_iff.mp (hR hx)).trans (le_max_left _ _)
+transform of the position slice `x ↦ a(x, ξ)` at `η`. The constant does not depend on the centre of
+the ball, because a translation of the position only changes the phase of `â`. Only position
+derivatives of `a` enter. -/
+theorem exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm_of_subset_closedBall
+    (R : ℝ) (N : ℕ) :
+    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ (K : Compacts (CoordinateSpace n))
+      (z : CoordinateSpace n), (K : Set (CoordinateSpace n)) ⊆ Metric.closedBall z R →
+        ∀ a : Symbol n V W m, (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) →
+          ∀ η ξ : CoordinateSpace n, (1 + ‖η‖) ^ N * ‖𝓕 (fun x ↦ a.coefficient (x, ξ)) η‖ ≤
+            C * (∑ α ∈ t, Symbol.seminorm K α [] a) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨s₀, c₀, hc₀, h₀⟩ :=
     SchwartzMap.exists_seminorm_fourier_le_sum_seminorm (E := CoordinateSpace n)
       (F := V →L[ℂ] W) 0
@@ -302,9 +320,12 @@ theorem exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm
       (F := V →L[ℂ] W) N
   set t := (s₀ ∪ s₁).biUnion fun i ↦ Finset.univ.image fun r : Fin i.2 → Fin n ↦ List.ofFn r
   set D := c₀ * ∑ i ∈ s₀, max R 0 ^ i.1 + c₁ * ∑ i ∈ s₁, max R 0 ^ i.1
-  refine ⟨t, 2 ^ N * D, by positivity, fun a haK η ξ ↦ ?_⟩
+  refine ⟨t, 2 ^ N * D, by positivity, fun K z hR a haK η ξ ↦ ?_⟩
+  have hKR : ∀ x ∈ K, ‖x - z‖ ≤ max R 0 := fun x hx ↦
+    (mem_closedBall_iff_norm.mp (hR hx)).trans (le_max_left _ _)
   have ha : a.HasCompactSpatialSupport := hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK⟩
-  set g := ha.sliceSchwartz ξ
+  -- The slice, translated so that the centre `z` moves to the origin.
+  set g := (ha.sliceSchwartz ξ).compSubConstCLM ℂ (-z)
   set P := ∑ α ∈ t, Symbol.seminorm K α [] a
   set w := (1 + ‖ξ‖ ^ 2) ^ (m / 2)
   -- Each seminorm of `g` occurring in `key` is bounded by `max R 0 ^ k * P * w`.
@@ -323,8 +344,6 @@ theorem exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm
       _ = c * (∑ i ∈ s, max R 0 ^ i.1) * P * w := by
           rw [← Finset.sum_mul, ← Finset.sum_mul]
           ring
-  have hF : 𝓕 (fun x ↦ a.coefficient (x, ξ)) η = 𝓕 g η :=
-    (ha.fourier_sliceSchwartz ξ η).symm
   have e₀ : ‖𝓕 g η‖ ≤ c₀ * (∑ i ∈ s₀, max R 0 ^ i.1) * P * w :=
     (SchwartzMap.norm_le_seminorm ℂ _ η).trans (hs hc₀ Finset.subset_union_left h₀)
   have e₁ : ‖η‖ ^ N * ‖𝓕 g η‖ ≤ c₁ * (∑ i ∈ s₁, max R 0 ^ i.1) * P * w := by
@@ -334,14 +353,31 @@ theorem exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm
     refine (add_pow_le zero_le_one (norm_nonneg η) N).trans ?_
     rw [one_pow]
     gcongr
-    · norm_num
-    · exact Nat.sub_le N 1
-  rw [hF]
+    exacts [one_le_two, Nat.sub_le N 1]
+  rw [← ha.norm_fourier_compSubConstCLM_sliceSchwartz z ξ η]
   calc (1 + ‖η‖) ^ N * ‖𝓕 g η‖ ≤ 2 ^ N * (1 + ‖η‖ ^ N) * ‖𝓕 g η‖ := by gcongr
     _ = 2 ^ N * (‖𝓕 g η‖ + ‖η‖ ^ N * ‖𝓕 g η‖) := by ring
     _ ≤ 2 ^ N * (c₀ * (∑ i ∈ s₀, max R 0 ^ i.1) * P * w +
           c₁ * (∑ i ∈ s₁, max R 0 ^ i.1) * P * w) := by gcongr
     _ = 2 ^ N * D * P * w := by ring
+
+/-- **Rapid decay of the Fourier transform in the position, uniformly in the symbol.** For a
+compact set `K` and every `N` there are finitely many words `α` and a constant `C` such that every
+symbol `a` of order `m` vanishing at positions outside `K` satisfies
+`(1 + ‖η‖) ^ N ‖â(η, ξ)‖ ≤ C (∑_α p_{K,α,[]}(a)) ⟨ξ⟩ ^ m`, where `â(η, ξ)` is the Fourier
+transform of the position slice `x ↦ a(x, ξ)` at `η`. Only position derivatives of `a` enter the
+constant. -/
+theorem exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm
+    (K : Compacts (CoordinateSpace n)) (N : ℕ) :
+    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ a : Symbol n V W m,
+      (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) → ∀ η ξ : CoordinateSpace n,
+        (1 + ‖η‖) ^ N * ‖𝓕 (fun x ↦ a.coefficient (x, ξ)) η‖ ≤
+          C * (∑ α ∈ t, Symbol.seminorm K α [] a) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  obtain ⟨R, hR⟩ := K.isCompact.isBounded.subset_closedBall 0
+  obtain ⟨t, C, hC0, hC⟩ :=
+    exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm_of_subset_closedBall (V := V)
+      (W := W) (m := m) R N
+  exact ⟨t, C, hC0, hC K 0 hR⟩
 
 /-- **Rapid decay of the Fourier transform in the position.** For a symbol `a` of order `m` with
 compact spatial support and every `N`, the Fourier transform `â(η, ξ)` of the position slice

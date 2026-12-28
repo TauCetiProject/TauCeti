@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # Change of base for coCartesian transports
@@ -52,13 +53,12 @@ noncomputable def baseChange {s r : S' _⦋0⦌} {e : Edge s r}
   ι₀_homotopy := by
     apply sq.hom_ext
     · simp
-    · simp only [Category.assoc, sq.lift_snd, ι₀_snd_assoc, const_comp,
-        Edge.yonedaEquiv_symm_edge_app_zero, fiber.ι_comp]
+    · simp only [Category.assoc, sq.lift_snd, e.ι₀_snd_yonedaEquiv_symm_edge, fiber.ι_comp]
   ι₁_homotopy := by
     apply sq.hom_ext
     · simp
-    · simp only [Category.assoc, sq.lift_snd, ι₁_snd_assoc, const_comp,
-        Edge.yonedaEquiv_symm_edge_app_one, comp_const, fiber.ι_comp]
+    · simp only [Category.assoc, sq.lift_snd, e.ι₁_snd_yonedaEquiv_symm_edge,
+        comp_const, fiber.ι_comp]
   homotopy_comp := by simp
   isCoCartesian x := by
     apply Edge.IsCoCartesian.of_isPullback sq

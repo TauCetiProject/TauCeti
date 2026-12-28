@@ -522,3 +522,31 @@ theorem differentiableAt_sectionCoord_alongCurve_leviCivitaConnection
       uniqueDiffOn_univ hV.contMDiffWithinAt (mem_univ t)
 
 end TauCeti.Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+
+variable {n m k : ℕ∞ω} [IsManifold I 2 M] [IsManifold I m M]
+  (g : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _))
+  {u : Set M}
+
+/-- Applying the bundled connection to a `C^(n+1)` field along a `C^n` field produces a `C^n`
+field on the same open set. -/
+theorem contMDiffOn_leviCivitaConnection_apply
+    (hu : IsOpen u) (hm : n + 2 ≤ m) (hk : n + 1 ≤ k)
+    {X Y : Π x : M, TangentSpace I x}
+    (hX : ContMDiffOn I (I.prod 𝓘(ℝ, E)) n (fun x ↦ TotalSpace.mk' E x (X x)) u)
+    (hY : ContMDiffOn I (I.prod 𝓘(ℝ, E)) (n + 1) (fun x ↦ TotalSpace.mk' E x (Y x)) u) :
+    ContMDiffOn I (I.prod 𝓘(ℝ, E)) n
+      (fun x ↦ TotalSpace.mk' E x (g.leviCivitaConnection (le_add_self.trans hk) Y x (X x))) u := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le (le_add_self.trans hk)
+  rw [g.leviCivitaConnection_def (le_add_self.trans hk)]
+  exact CovariantDerivative.contMDiffOn_leviCivitaConnection_apply hu hm hk hX hY
+
+end Bundle.ContMDiffRiemannianMetric

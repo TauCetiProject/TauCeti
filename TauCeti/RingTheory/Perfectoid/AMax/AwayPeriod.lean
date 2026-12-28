@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.Invariants
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # The localization `B⁺_max[1/t]` and its Frobenius
@@ -41,6 +42,8 @@ nonzerodivisor of `B⁺_max`, so `B⁺_max → B⁺_max[1/t]` is injective.
 ## Main results
 
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_period`: `φ(t) = p t` in `B⁺_max[1/t]`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_algebraMap_wittVector`: `φ` restricts to the Witt
+  vector Frobenius on `W(S)`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.algebraMap_injective`: `B⁺_max → B⁺_max[1/t]` is injective
   over the tilt of a `p`-adically complete domain in which `p` is not a unit, when `ξ` generates
   the kernel of Fontaine's map and `ε ^ (1 / p)` does not untilt to `1`.
@@ -102,6 +105,48 @@ noncomputable def periodUnit (ε : S) : (BMaxAwayPeriod p ε)ˣ :=
 theorem coe_periodUnit (ε : S) : (periodUnit p ε : BMaxAwayPeriod p ε) =
     algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (toBMaxPlus p ε (bCrisPlusPeriod p ε)) :=
   IsUnit.unit_spec _
+
+/-- Frobenius on `B⁺_max[1/t]` restricts to the Witt vector Frobenius on `W(S)`. -/
+@[simp]
+theorem frobenius_algebraMap_wittVector (ε : S) (a : WittVector p S) :
+    frobenius p ε (algebraMap (WittVector p S) (BMaxAwayPeriod p ε) a) =
+      algebraMap (WittVector p S) (BMaxAwayPeriod p ε) (WittVector.frobenius a) := by
+  rw [IsScalarTower.algebraMap_apply (WittVector p S) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
+    frobenius, bMaxAwayFrobenius_algebraMap, BMaxPlus.frobenius_algebraMap_wittVector,
+    WittVector.frobeniusEquiv_apply, ← IsScalarTower.algebraMap_apply]
+
+/-- The iterates of Frobenius on `B⁺_max[1/t]` restrict to those of the Witt vector Frobenius on
+`W(S)`. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_wittVector (ε : S) (k : ℕ) (a : WittVector p S) :
+    (frobenius p ε)^[k] (algebraMap (WittVector p S) (BMaxAwayPeriod p ε) a) =
+      algebraMap (WittVector p S) (BMaxAwayPeriod p ε) (WittVector.frobenius^[k] a) :=
+  (Function.Semiconj.iterate_right (fun x ↦ (frobenius_algebraMap_wittVector p ε x).symm) k
+    a).symm
+
+/-- Frobenius on `B⁺_max[1/t]` fixes the images of the p-adic integers. -/
+@[simp]
+theorem frobenius_algebraMap_padicInt (ε : S) (c : ℤ_[p]) :
+    frobenius p ε (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
+      algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c := by
+  have h : (WittVector.frobenius (p := p) (R := S)).comp (algebraMap ℤ_[p] (WittVector p S)) =
+      algebraMap ℤ_[p] (WittVector p S) := PadicInt.ringHom_eq_of_isHausdorff _ _
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) (BMaxAwayPeriod p ε),
+    frobenius_algebraMap_wittVector]
+  have hc := RingHom.congr_fun h c
+  rw [RingHom.comp_apply] at hc
+  rw [hc]
+
+/-- Frobenius on `B⁺_max[1/t]` as an endomorphism over the p-adic integers. -/
+noncomputable def frobeniusAlgHom (ε : S) : BMaxAwayPeriod p ε →ₐ[ℤ_[p]] BMaxAwayPeriod p ε where
+  toRingHom := frobenius p ε
+  commutes' := frobenius_algebraMap_padicInt p ε
+
+/-- Evaluate the scalar-linear Frobenius by applying the underlying ring homomorphism. -/
+@[simp]
+theorem frobeniusAlgHom_apply (ε : S) (x : BMaxAwayPeriod p ε) :
+    frobeniusAlgHom p ε x = frobenius p ε x :=
+  (rfl)
 
 end BMaxAwayPeriod
 

@@ -26,6 +26,9 @@ The structural accessibility theorem for finite kernels and the finite-state hit
 theorem supply entrance. Reachability along almost every chain path then supplies
 permanence in the entered class; no stopping-time or conditional-law choice is needed.
 
+A chain that starts in a measurable closed set almost surely never enters a set disjoint from it
+(`Kernel.IsClosedSet.ae_hittingAfter_eq_top`).
+
 Restricting a Markov kernel to a measurable closed set preserves the entire trajectory law
 under the inclusion of paths, not just its finite-time transition probabilities. In particular,
 entrance and positive-return times have the same laws and the same extended nonnegative means
@@ -154,6 +157,19 @@ theorem ae_forall_mem_markovChainLaw_map_subtype (ν : Measure s) :
     (by simpa only [ofPred_forall, preimage] using
       MeasurableSet.iInter fun n : ℕ => hs.preimage (measurable_pi_apply n))).2
       (ae_of_all _ fun ω n => (ω n).property)
+
+omit hκs in
+variable {κ} in
+include hs in
+/-- A chain that starts in a closed set almost surely never enters a set disjoint from it. -/
+theorem IsClosedSet.ae_hittingAfter_eq_top (hκ : κ.IsClosedSet s)
+    {ν : Measure S} (hν : ∀ᵐ x ∂ν, x ∈ s) {t : Set S} (hst : Disjoint s t) (m : ℕ) :
+    ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω t m = ⊤ := by
+  have := (Kernel.isMarkovKernel_subtype_iff_isClosedSet hs).2 hκ
+  have h := ae_forall_mem_markovChainLaw_map_subtype κ hs (ν.comap Subtype.val)
+  rw [map_comap_subtypeVal hs, Measure.restrict_eq_self_of_ae_mem hν] at h
+  filter_upwards [h] with ω hω
+  exact Function.hittingAfter_eq_top_iff.2 fun n _ => disjoint_left.1 hst (hω n)
 
 /-- Entrance-time laws are preserved by restriction to a closed set. The target is pulled
 back along inclusion; the lower index `m` may be zero (entrance) or one (positive return).

@@ -84,15 +84,7 @@ private theorem appendPerm_natAdd (x : PlanarMatching k) (y : PlanarMatching l) 
 
 private theorem isPerfectMatching_appendPerm (x : PlanarMatching k) (y : PlanarMatching l) :
     IsPerfectMatching (appendPerm x y) := by
-  refine isPerfectMatching_iff.mpr ⟨fun i => ?_, fun i => ?_⟩
-  · refine Fin.addCases (fun i => ?_) (fun j => ?_) i
-    · rw [appendPerm_castAdd, appendPerm_castAdd, x.val.apply_apply]
-    · rw [appendPerm_natAdd, appendPerm_natAdd, y.val.apply_apply]
-  · refine Fin.addCases (fun i => ?_) (fun j => ?_) i
-    · rw [appendPerm_castAdd]
-      exact fun h => x.val.apply_ne i (Fin.castAdd_injective _ _ h)
-    · rw [appendPerm_natAdd]
-      exact fun h => y.val.apply_ne j (Fin.natAdd_injective _ _ h)
+  simpa [appendPerm] using (PerfectMatching.congr finSumFinEquiv (x.val.sumCongr y.val)).prop
 
 private theorem isNoncrossingMatching_appendPerm (x : PlanarMatching k) (y : PlanarMatching l) :
     (appendPerm x y).IsNoncrossingMatching := by

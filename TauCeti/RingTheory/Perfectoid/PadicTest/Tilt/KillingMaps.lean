@@ -17,6 +17,11 @@ ideal of its generic ring. The maps of tests `c ⟶ d` whose generic-fibre map k
 points in `d♭` of the perfect quotient `c♭ ⧸ c.tiltNearZeros I`, naturally in `d`. This is the
 natural form of `TauCeti.PadicTest.homTiltQuotientTiltNearZerosEquiv`.
 
+* `TauCeti.PadicTest.tiltQuotientMap`: the quotient map `c♭ → c♭ ⧸ c.tiltNearZeros I`.
+* `TauCeti.PadicTest.mem_killingMaps_genericRingFunctor_iff`,
+  `TauCeti.PadicTest.mem_killingMaps_of_tiltQuotientMap_comp_eq`,
+  `TauCeti.PadicTest.existsUnique_tiltQuotientMap_comp_eq`: a map of tests kills `I` exactly when
+  its tilt factors through the quotient map, and then it factors uniquely.
 * `TauCeti.PadicTest.killingMapsIsoTiltQuotient` is the natural isomorphism.
 * `TauCeti.PadicTest.killingMapsIsoTiltQuotient_hom_app_mk` and
   `TauCeti.PadicTest.tiltAlgHom_killingMapsIsoTiltQuotient_inv_app`: under it, a map `f`
@@ -43,7 +48,7 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
 /-- The quotient map `c.TiltRing → c.TiltRing ⧸ c.tiltNearZeros I`, as a map of algebras over the
 tilt of the base. -/
-private noncomputable abbrev tiltQuotientMap (I : Ideal c.GenericRing) :
+noncomputable abbrev tiltQuotientMap (I : Ideal c.GenericRing) :
     CommAlgCat.of (PreTilt R p) c.TiltRing ⟶
       CommAlgCat.of (PreTilt R p) (c.TiltRing ⧸ c.tiltNearZeros I) :=
   CommAlgCat.ofHom (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I))
@@ -61,14 +66,15 @@ private theorem tiltQuotientMap_comp_eq_iff (I : Ideal c.GenericRing) {d : Padic
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- A map of tests kills `I` on generic rings exactly when it lies in `killingMaps`. -/
-private theorem mem_killingMaps_genericRingFunctor_iff (I : Ideal c.GenericRing)
+theorem mem_killingMaps_genericRingFunctor_iff (I : Ideal c.GenericRing)
     {d : PadicTest p R} (f : c ⟶ d) :
     f ∈ (killingMaps (genericRingFunctor (p := p) (R := R)) (c := c) I).obj d ↔
       I ≤ RingHom.ker (c.genericRingMap f : c.GenericRing →+* d.GenericRing) :=
   (mem_killingMaps_iff (ι := genericRingFunctor (p := p) (R := R)) I f).trans
     (Ideal.map_eq_bot_iff_le_ker _)
 
-private theorem mem_killingMaps_of_tiltQuotientMap_comp_eq (I : Ideal c.GenericRing)
+/-- A map of tests whose tilt factors through the quotient map kills `I` on generic rings. -/
+theorem mem_killingMaps_of_tiltQuotientMap_comp_eq (I : Ideal c.GenericRing)
     {d : PadicTest p R} (f : c ⟶ d)
     (g : CommAlgCat.of (PreTilt R p) (c.TiltRing ⧸ c.tiltNearZeros I) ⟶
       CommAlgCat.of (PreTilt R p) d.TiltRing)
@@ -80,7 +86,9 @@ private theorem mem_killingMaps_of_tiltQuotientMap_comp_eq (I : Ideal c.GenericR
   rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.Quotient.eq_zero_iff_mem.2 hx, map_zero]
 
-private theorem existsUnique_tiltQuotientMap_comp_eq [Perfectoid.IsIntegralPerfectoid p R]
+/-- The tilt of a map of tests that kills `I` on generic rings factors uniquely through the
+quotient map. -/
+theorem existsUnique_tiltQuotientMap_comp_eq [Perfectoid.IsIntegralPerfectoid p R]
     (I : Ideal c.GenericRing) {d : PadicTest p R} (f : c ⟶ d)
     (hf : f ∈ (killingMaps (genericRingFunctor (p := p) (R := R)) (c := c) I).obj d) :
     ∃! g : CommAlgCat.of (PreTilt R p) (c.TiltRing ⧸ c.tiltNearZeros I) ⟶

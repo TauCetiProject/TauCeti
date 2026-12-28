@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Process.SimpleProcess.IndicatorGrid
 
 /-!
 # Elementary integrals of martingales and submartingales
@@ -24,16 +25,26 @@ exactly when `X` is a martingale. In terms of gambling, a game is fair exactly w
 predictable strategy trading at finitely many deterministic dates has a nonzero expected gain at a
 deterministic time.
 
+All the main statements assume that the measure `P` is σ-finite on each σ-algebra of the filtration
+(`SigmaFiniteFiltration P 𝓕`), for example that it is finite.
+
 ## Main statements
 
 * `TauCeti.SimpleProcess.martingale_integral`: the elementary integral of a simple process against
   a Banach-valued martingale, for any continuous bilinear pairing with values in a Banach space, is
   a martingale.
+* `TauCeti.SimpleProcess.isSquareIntegrable_integral`: the elementary integral of a simple process
+  against a square-integrable martingale is a square-integrable martingale.
 * `TauCeti.SimpleProcess.submartingale_integral`: the elementary integral of a real simple process
   with nonnegative heights against a real submartingale is a submartingale.
 * `TauCeti.SimpleProcess.integral_integral_eq_zero_of_martingale`: the elementary integral of a
   simple process against a Banach-valued martingale, for any continuous bilinear pairing, has
   expectation zero.
+* `MeasureTheory.Submartingale.integral_elementaryPredictableSet_indicator_le`,
+  `MeasureTheory.Supermartingale.integral_elementaryPredictableSet_indicator_nonpos`: the elementary
+  integral at time `t` of the indicator of an elementary predictable set has expectation at most
+  `E[X_t] - E[X_⊥]` against a real submartingale `X`, and at most zero against a real
+  supermartingale.
 * `MeasureTheory.StronglyAdapted.martingale_iff_integral_integral_indicator_IocProd_eq_zero`: an
   adapted integrable Banach-valued process is a martingale if and only if the elementary integrals
   of the indicators of the rectangles `(s, t] × A` have expectation zero at time `t`.
@@ -57,6 +68,11 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
 `BrownianMotion/StochasticIntegral/ElementaryIntegral.lean` and
 `BrownianMotion/StochasticIntegral/MartingaleTransform.lean`. The proofs here were written
 independently of those files, by comparing integrals over events known at the earlier time.
+
+`Submartingale.integral_elementaryPredictableSet_indicator_le` has a prior formalization by Rémy
+Degenne in the same repository, at the same commit, file
+`BrownianMotion/StochasticIntegral/Quasimartingale/Basic.lean`. The proof here is different: it goes
+through grids of times instead of an induction on the rectangles.
 -/
 
 public section
@@ -122,6 +138,24 @@ theorem martingale_integral [CompleteSpace G] {B : E →L[ℝ] F →L[ℝ] G} (V
       (V.stronglyMeasurable_indicator_value hA h).aestronglyMeasurable
   · simp [min_eq_right h, min_eq_right (h.trans hp12)]
 
+/-- **The elementary integral of a square-integrable martingale is square integrable**, for values
+in Banach spaces. -/
+theorem isSquareIntegrable_integral [CompleteSpace G] [TopologicalSpace ι] [OrderClosedTopology ι]
+    {B : E →L[ℝ] F →L[ℝ] G} {M : ι → Ω → F} (V : SimpleProcess E 𝓕)
+    (hM : IsSquareIntegrable M 𝓕 P) : IsSquareIntegrable (V ●[B] M) 𝓕 P := by
+  -- The elementary integral is constant after the last end point `T` of the intervals of `V`.
+  set T := V.value.support.sup Prod.snd
+  have hT : (V ●[B] M) = fun t ↦ (V ●[B] M) (min T t) := by
+    ext t ω
+    simp only [integral_apply]
+    refine Finset.sum_congr rfl fun p hp ↦ ?_
+    have hp₂ : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
+    rw [← min_assoc, ← min_assoc, min_eq_left hp₂,
+      min_eq_left ((V.le_of_mem_support_value p hp).trans hp₂)]
+  rw [hT]
+  exact (V.martingale_integral hM.martingale).isSquareIntegrable_const_min
+    (fun ω ↦ V.isCadlag_integral (hM.isCadlag ω)) (V.memLp_integral_apply fun u _ ↦ hM.memLp_two u)
+
 /-- **The elementary integral of a nonnegative simple process against a submartingale is a
 submartingale**: if the heights of the real simple process `V` are almost surely nonnegative and
 `Y` is a real submartingale, then `V ● Y` is a submartingale. -/
@@ -154,6 +188,32 @@ theorem integral_integral_eq_zero_of_martingale {B : E →L[ℝ] F →L[ℝ] G}
 
 end TauCeti.SimpleProcess
 
+namespace MeasureTheory
+
+variable {X : ι → Ω → ℝ}
+
+/-- The expected elementary integral at time `t` of the indicator of an elementary predictable set
+against a real submartingale `X` is at most `E[X_t] - E[X_⊥]`. -/
+theorem Submartingale.integral_elementaryPredictableSet_indicator_le (hX : Submartingale X 𝓕 P)
+    (S : ElementaryPredictableSet 𝓕) (t : ι) :
+    ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ ∫ ω, X t ω ∂P - ∫ ω, X ⊥ ω ∂P :=
+  ElementaryPredictableSet.forall_integral_integral_indicator_le_iff.2
+    (fun _ _ _ hs hst hA ↦ hX.integral_sum_indicator_sub_le hs bot_le hst hA) S
+
+/-- The expected elementary integral of the indicator of an elementary predictable set against a
+real supermartingale is nonpositive. -/
+theorem Supermartingale.integral_elementaryPredictableSet_indicator_nonpos
+    (hX : Supermartingale X 𝓕 P) (S : ElementaryPredictableSet 𝓕) (t : ι) :
+    ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ 0 := by
+  have h0 (p : ι × ι) : 0 ≤ᵐ[P] (S.indicator (1 : ℝ)).value p := ae_of_all _ fun ω ↦ by
+    rw [S.value_indicator]
+    exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω
+  have h := ((S.indicator (1 : ℝ)).submartingale_integral h0 hX.neg).setIntegral_le
+    (bot_le (a := t)) MeasurableSet.univ
+  simpa [integral_neg] using h
+
+end MeasureTheory
+
 namespace MeasureTheory.StronglyAdapted
 
 variable {X : ι → Ω → F}
@@ -168,10 +228,8 @@ theorem martingale_iff_integral_integral_indicator_IocProd_eq_zero (hX : Strongl
         ●[ContinuousLinearMap.lsmul ℝ ℝ] X) t ω ∂P = 0 := by
   rw [hX.martingale_iff_setIntegral_eq hint]
   refine forall₅_congr fun s t hst A hA ↦ ?_
-  rw [ElementaryPredictableSet.integral_integral_indicator _ _ fun u _ ↦ hint u,
-    ElementaryPredictableSet.I_IocProd, ite_eq_left hst, Finset.sum_singleton]
-  simp only [ElementaryPredictableSet.set_IocProd, hst, true_and, ite_true, min_self, min_eq_left,
-    ContinuousLinearMap.lsmul_apply, one_smul]
+  rw [ElementaryPredictableSet.integral_integral_indicator_IocProd hA hst]
+  simp only [ContinuousLinearMap.lsmul_apply, one_smul]
   rw [integral_sub (hint t).integrableOn (hint s).integrableOn, sub_eq_zero, eq_comm]
 
 /-- **Characterization of martingales by elementary integrals**: an adapted integrable process with

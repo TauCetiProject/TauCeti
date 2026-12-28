@@ -9,6 +9,7 @@ public import TauCeti.Probability.Moments.SubExponential
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 
 /-!
 # Sub-Gaussian and sub-exponential moment bounds
@@ -142,20 +143,7 @@ namespace TauCeti.Probability
 theorem hasSubexponentialMGF_fun_id_gaussianReal {m : ℝ} {v : ℝ≥0} {K : ℝ}
     (hK : 0 < K) (hv : (v : ℝ) / 2 ≤ K ^ 2) :
     HasSubexponentialMGF (fun x : ℝ ↦ x) K (gaussianReal m v) := by
-  have hX : HasSubgaussianMGF (fun x : ℝ ↦ x) v (gaussianReal 0 v) := by
-    refine ⟨integrable_exp_mul_gaussianReal, ?_⟩
-    intro t
-    simp [mgf_fun_id_gaussianReal]
-  have hcenter : HasSubgaussianMGF (fun x : ℝ ↦ x - m) v (gaussianReal m v) := by
-    have hmap : HasSubgaussianMGF (fun x : ℝ ↦ x) v
-        ((gaussianReal m v).map (fun x ↦ x - m)) := by
-      simpa [gaussianReal_map_sub_const] using hX
-    have h := HasSubgaussianMGF.of_map (μ := gaussianReal m v)
-      (Y := fun x : ℝ ↦ x - m) (by fun_prop) hmap
-    convert h using 1
-    funext x
-    rfl
   apply ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_of_centered _ hK hv
-  simpa [integral_id_gaussianReal] using hcenter
+  simpa [integral_id_gaussianReal] using hasSubgaussianMGF_sub_gaussianReal m v
 
 end TauCeti.Probability

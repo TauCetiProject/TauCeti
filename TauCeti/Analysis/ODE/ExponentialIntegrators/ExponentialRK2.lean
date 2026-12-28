@@ -37,6 +37,12 @@ increment function is `expRK2Increment U b F t u h = h⁻¹ • (expRK2Step U b 
   `x`, the error of one step from an arbitrary state `u` is the propagated initial error plus the
   variation-of-constants integral of the deviation of `F r (x r)` from the linear interpolant
   used by the method.
+* `TauCeti.ExponentialIntegrators.IsMildSolutionOn.norm_apply_sub_expRK2Step_sub_le`: under the
+  hypotheses of the next item and `‖F t (x t) - F t u‖ ≤ L ‖x t - u‖`, the error of a step of length
+  `h ≤ hmax` from `u`, minus `U (t + h) t (x t - u)` and propagated to a time `T ≥ t + h`, is at
+  most `e^(ω (T - t)) (C ‖x t - u‖ + D hmax²) h`, where
+  `C = B M L (1 + M e^(ω hmax) (1 + B hmax L)) / 2` and
+  `D = B M (M₃ / 12 + L B M M₂ e^(ω hmax) / 4)`.
 * `TauCeti.ExponentialIntegrators.IsMildSolutionOn.norm_oneStepDefect_expRK2Increment_le`:
   under a growth bound `(M, ω)` with `ω ≥ 0`, a weight bounded by `B`, a nonlinearity that is
   `L`-Lipschitz in the state at the end of the step, and `g r = F r (x r)` `M₂`-Lipschitz along
@@ -219,28 +225,73 @@ theorem oneStepDefect_expRK2Increment_eq_integral (hU : IsEvolutionFamily U)
   rw [hU.oneStepDefect_expRK2Increment, hx.sub_expRK2Step_eq hU hb hat hh hc, sub_self,
     map_zero, zero_add]
 
-/-- The integrand of the defect of the second-order exponential Runge–Kutta method, split into
-the linear interpolation error of `g r = F r (x r)` and the error of a predictor `v` of
-`x (t + h)`, propagated through the `L`-Lipschitz map `F (t + h)`. -/
-private theorem norm_sub_sub_div_smul_sub_le {L M₃ : ℝ≥0} {g' : ℝ → E}
-    (hF : LipschitzWith L (F (t + h)))
+/-- **One step from an arbitrary state.** Let `U` be an evolution family with growth bound
+`(M, ω)`, `ω ≥ 0`, let the weight `b` be integrable with `|b| ≤ B` on `[a, c]`, and let `x` be a
+mild solution on `[a, c]` along which `g r = F r (x r)` is `M₂`-Lipschitz and has a derivative
+`g' r` within `[a, c]` at every `r ∈ [a, c]`, with `g'` `M₃`-Lipschitz on `[a, c]`. Let
+`‖F t (x t) - F t u‖ ≤ L ‖x t - u‖` and let `F (t + h)` be `L`-Lipschitz. Then for a step
+`[t, t + h] ⊆ [a, c]` with `0 ≤ h ≤ hmax` and a time `T ≥ t + h`,
+`‖U T (t + h) (x (t + h) - expRK2Step U b F t u h - U (t + h) t (x t - u))‖ ≤
+e^(ω (T - t)) (C ‖x t - u‖ + D hmax²) h`, where
+`C = B M L (1 + M e^(ω hmax) (1 + B hmax L)) / 2` and
+`D = B M (M₃ / 12 + L B M M₂ e^(ω hmax) / 4)`. The propagation from `t + h` to `T` costs no second
+factor `M`. -/
+theorem norm_apply_sub_expRK2Step_sub_le {M ω B hmax : ℝ} {L M₂ M₃ : ℝ≥0} {g' : ℝ → E}
+    (hU : IsEvolutionFamily U) (hgb : HasGrowthBound U M ω) (hω : 0 ≤ ω)
+    (hx : IsMildSolutionOn U b F x a c) (hb : IntervalIntegrable b volume a c)
+    (hB : ∀ r ∈ Icc a c, |b r| ≤ B) (hg : LipschitzOnWith M₂ (fun r ↦ F r (x r)) (Icc a c))
     (hg' : ∀ r ∈ Icc a c, HasDerivWithinAt (fun r ↦ F r (x r)) (g' r) (Icc a c) r)
-    (hM₃ : LipschitzOnWith M₃ g' (Icc a c)) (hat : a ≤ t) (hh : 0 ≤ h) (hc : t + h ≤ c)
-    (v : E) {r : ℝ} (hr : r ∈ Icc t (t + h)) :
-    ‖F r (x r) - F t (x t) - ((r - t) / h) • (F (t + h) v - F t (x t))‖ ≤
-      M₃ * (r - t) * (t + h - r) / 2 + (r - t) / h * (L * ‖x (t + h) - v‖) := by
-  have hq : 0 ≤ (r - t) / h := div_nonneg (sub_nonneg.2 hr.1) hh
-  have hinterp := norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith hg' hM₃ hat
-    (sub_nonneg.2 hr.1) (by linarith [hr.2] : r - t ≤ h) hc
-  rw [add_sub_cancel] at hinterp
-  have heq : F r (x r) - F t (x t) - ((r - t) / h) • (F (t + h) v - F t (x t)) =
-      (F r (x r) - F t (x t) - ((r - t) / h) • (F (t + h) (x (t + h)) - F t (x t))) +
-        ((r - t) / h) • (F (t + h) (x (t + h)) - F (t + h) v) := by
-    module
-  rw [heq]
-  refine (norm_add_le _ _).trans (add_le_add (hinterp.trans_eq (by ring)) ?_)
-  rw [norm_smul, Real.norm_of_nonneg hq]
-  exact mul_le_mul_of_nonneg_left (hF.norm_sub_le _ _) hq
+    (hM₃ : LipschitzOnWith M₃ g' (Icc a c)) (hat : a ≤ t) (hh : 0 ≤ h) (hhmax : h ≤ hmax)
+    (hc : t + h ≤ c) {T : ℝ} (hT : t + h ≤ T) {u : E}
+    (hFt : ‖F t (x t) - F t u‖ ≤ L * ‖x t - u‖) (hFh : LipschitzWith L (F (t + h))) :
+    ‖U T (t + h) (x (t + h) - expRK2Step U b F t u h - U (t + h) t (x t - u))‖ ≤
+      Real.exp (ω * (T - t)) *
+        (B * M * L * (1 + M * Real.exp (ω * hmax) * (1 + B * hmax * L)) / 2 * ‖x t - u‖ +
+          B * M * (M₃ / 12 + L * B * M * M₂ * Real.exp (ω * hmax) / 4) * hmax ^ 2) * h := by
+  have := hx.completeSpace
+  have hth : t ≤ t + h := le_add_of_nonneg_right hh
+  have hIcc : Icc t (t + h) ⊆ Icc a c := Icc_subset_Icc hat hc
+  have hB' : ∀ r ∈ Icc t (t + h), |b r| ≤ B := fun r hr ↦ hB r (hIcc hr)
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB' t ⟨le_rfl, hth⟩)
+  have hM := hgb.nonneg
+  set v := expEulerStep U b F t u h
+  -- The error of the predictor: its defect, and the deviation of the state.
+  have hv : ‖x (t + h) - v‖ ≤ B * M * M₂ * Real.exp (ω * h) * h ^ 2 / 2 +
+      M * Real.exp (ω * h) * (1 + B * h * L) * ‖x t - u‖ := by
+    have hdefect := hx.norm_oneStepDefect_expEulerIncrement_le hU hgb hω hb hB hg hat hh hc
+    rw [hU.oneStepDefect_expEulerIncrement] at hdefect
+    have hbt : IntervalIntegrable b volume t (t + h) := hb.mono_set (by
+      rwa [uIcc_of_le hth, uIcc_of_le (hat.trans (hth.trans hc))])
+    exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add hdefect
+      (hU.norm_expEulerStep_sub_expEulerStep_le hgb hω hbt hB' hh hFt))
+  have hint : IntervalIntegrable (fun r ↦ b r • U (t + h) r
+      (F r (x r) - F t u - ((r - t) / h) • (F (t + h) v - F t u))) volume t (t + h) := by
+    simpa only [map_sub, smul_sub] using
+      (intervalIntegrable_smul_apply_sub hU hx hb hat hh hc u).sub
+        (intervalIntegrable_smul_apply_div_smul hU hb hat hh hc (F (t + h) v - F t u))
+  have hdev : ∀ r ∈ Icc t (t + h),
+      ‖F r (x r) - F t u - ((r - t) / h) • (F (t + h) v - F t u)‖ ≤
+        M₃ * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * (L * ‖x t - u‖) +
+          (r - t) / h * (L * ‖x (t + h) - v‖) := fun r hr ↦ by
+    have hrh : r - t ≤ h := by linarith [hr.2]
+    have hinterp := norm_sub_sub_div_smul_sub_le_add_of_lipschitzOnWith hg' hM₃ hat
+      (sub_nonneg.2 hr.1) hrh hc (F t u) (F (t + h) v)
+    rw [add_sub_cancel] at hinterp
+    exact hinterp.trans (add_le_add (add_le_add (le_of_eq (by ring))
+      (mul_le_mul_of_nonneg_left hFt (sub_nonneg.2 (div_le_one_of_le₀ hrh hh))))
+      (mul_le_mul_of_nonneg_left (hFh.norm_sub_le _ _) (div_nonneg (sub_nonneg.2 hr.1) hh)))
+  rw [hx.sub_expRK2Step_eq hU hb hat hh hc, add_sub_cancel_left,
+    hU.apply_integral_smul_apply hth hT hint]
+  refine (hgb.norm_integral_smul_apply_le hω hth hT hB' hdev
+    (Continuous.intervalIntegrable (by fun_prop) _ _)).trans ?_
+  rw [integral_mul_sub_mul_sub_add_interpolant]
+  calc _ ≤ B * M * Real.exp (ω * (T - t)) * (M₃ * h ^ 3 / 12 + (L * ‖x t - u‖ +
+          L * (B * M * M₂ * Real.exp (ω * h) * h ^ 2 / 2 +
+            M * Real.exp (ω * h) * (1 + B * h * L) * ‖x t - u‖)) * h / 2) := by gcongr
+    _ = Real.exp (ω * (T - t)) *
+        (B * M * L * (1 + M * Real.exp (ω * h) * (1 + B * h * L)) / 2 * ‖x t - u‖ +
+          B * M * (M₃ / 12 + L * B * M * M₂ * Real.exp (ω * h) / 4) * h ^ 2) * h := by ring
+    _ ≤ _ := by gcongr
 
 /-- **The defect bound of the second-order exponential Runge–Kutta method.** Let `U` be an
 evolution family with growth bound `(M, ω)`, `ω ≥ 0`, let the weight `b` be integrable with
@@ -257,43 +308,13 @@ theorem norm_oneStepDefect_expRK2Increment_le {M ω B : ℝ} {L M₂ M₃ : ℝ�
     (hM₃ : LipschitzOnWith M₃ g' (Icc a c)) (hat : a ≤ t) (hh : 0 ≤ h) (hc : t + h ≤ c) :
     ‖oneStepDefect (expRK2Increment U b F) x t h‖ ≤
       B * M * Real.exp (ω * h) * h ^ 3 * (M₃ / 12 + L * B * M * M₂ * Real.exp (ω * h) / 4) := by
-  rcases hh.eq_or_lt with rfl | hpos
-  · simp [oneStepDefect_zero_right]
-  have hth : t ≤ t + h := le_add_of_nonneg_right hh
-  have hIcc : Icc t (t + h) ⊆ Icc a c := Icc_subset_Icc hat hc
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB t (hIcc ⟨le_rfl, hth⟩))
-  have hM := hgb.nonneg
-  set v := expEulerStep U b F t (x t) h
-  -- The error of the exponential Euler predictor is its defect.
-  have hv : ‖x (t + h) - v‖ ≤ B * M * M₂ * Real.exp (ω * h) * h ^ 2 / 2 := by
-    rw [← hU.oneStepDefect_expEulerIncrement]
-    exact hx.norm_oneStepDefect_expEulerIncrement_le hU hgb hω hb hB hg hat hh hc
-  have hint : ∫ r in t..t + h, (M₃ * (r - t) * (t + h - r) / 2 +
-      (r - t) / h * (L * ‖x (t + h) - v‖)) =
-        M₃ * h ^ 3 / 12 + L * ‖x (t + h) - v‖ * h / 2 := by
-    have hpoly : ∀ r, M₃ * (r - t) * (t + h - r) / 2 + (r - t) / h * (L * ‖x (t + h) - v‖) =
-        M₃ / 2 * ((r - t) * (t + h - r)) + L * ‖x (t + h) - v‖ / h * (r - t) :=
-      fun r ↦ by ring
-    simp_rw [hpoly]
-    rw [integral_add ((by fun_prop : Continuous fun r : ℝ ↦
-        M₃ / 2 * ((r - t) * (t + h - r))).intervalIntegrable _ _)
-        ((by fun_prop : Continuous fun r : ℝ ↦
-          L * ‖x (t + h) - v‖ / h * (r - t)).intervalIntegrable _ _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      integral_sub_mul_sub, integral_sub_left_endpoint, add_sub_cancel_left]
-    field_simp
-    ring
-  rw [hx.oneStepDefect_expRK2Increment_eq_integral hU hb hat hh hc]
-  refine (hgb.norm_integral_smul_apply_le hω hth le_rfl (fun r hr ↦ hB r (hIcc hr))
-    (fun r hr ↦ norm_sub_sub_div_smul_sub_le hF hg' hM₃ hat hh hc v hr)
-    ((by fun_prop : Continuous fun r : ℝ ↦ M₃ * (r - t) * (t + h - r) / 2 +
-      (r - t) / h * (L * ‖x (t + h) - v‖)).intervalIntegrable _ _)).trans ?_
-  rw [hint, add_sub_cancel_left]
-  calc B * M * Real.exp (ω * h) * (M₃ * h ^ 3 / 12 + L * ‖x (t + h) - v‖ * h / 2)
-      ≤ B * M * Real.exp (ω * h) *
-          (M₃ * h ^ 3 / 12 + L * (B * M * M₂ * Real.exp (ω * h) * h ^ 2 / 2) * h / 2) := by
-        gcongr
-    _ = _ := by ring
+  -- The defect is the error of the step from the exact state `u = x t`, at `T = t + h`.
+  have hstep := hx.norm_apply_sub_expRK2Step_sub_le hU hgb hω hb hB hg hg' hM₃ hat hh le_rfl hc
+    le_rfl (u := x t) (by simp) hF
+  rw [sub_self, map_zero, sub_zero, hU.apply_self_apply, norm_zero, mul_zero, zero_add,
+    add_sub_cancel_left] at hstep
+  rw [hU.oneStepDefect_expRK2Increment]
+  exact hstep.trans_eq (by ring)
 
 end IsMildSolutionOn
 

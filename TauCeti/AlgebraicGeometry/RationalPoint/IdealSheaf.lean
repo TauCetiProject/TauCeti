@@ -144,6 +144,19 @@ lemma kerSheafIsoNegPoint_hom_ι :
   SchemeWeilDivisor.sheafLift_ι _ _ _
 
 include hx hX in
+omit [IsLocallyNoetherian X] in
+/-- The ideal line-bundle class of a closed field-valued point is the class of its negative
+point divisor. This identifies the ideal-sheaf and Weil-divisor presentations in the Picard
+group. -/
+theorem toLineBundleClass_neg_ofPoint_eq_mk [IsNoetherian X]
+    (hI : s.ker.IsEffectiveCartier) :
+    SchemeWeilDivisor.toLineBundleClass hX (-WeilDivisor.ofPoint x) =
+      LineBundleClass.mk hI.toInvertibleSheaf := by
+  apply (SchemeWeilDivisor.toLineBundleClass_eq_mk_iff hX).mpr
+  exact ⟨eqToIso (SchemeWeilDivisor.toInvertibleSheaf_obj hX _) ≪≫
+    (kerSheafIsoNegPoint s hx hX).symm ≪≫ eqToIso hI.toInvertibleSheaf_obj.symm⟩
+
+include hx hX in
 /-- The ideal line bundle of a rational point on a proper regular integral curve has
 Euler-characteristic degree `-1`. -/
 theorem eulerDegree_ker [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
@@ -177,10 +190,7 @@ theorem eulerDegree_ker_of_smooth :
   have := AlgebraicGeometry.Scheme.Hom.isClosedImmersion_of_comp_eq_id s hs
   have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
-  have hcodim : coheight (s (IsLocalRing.closedPoint k)) = 1 :=
-    coheight_eq_of_isClosed_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
-      (isClosed_singleton_of_section hs)
-  exact eulerDegree_ker s (x := ⟨_, hcodim⟩) rfl
+  exact eulerDegree_ker s (Scheme.IsCurveOver.coe_codimensionOnePointOfSection k hs)
     (fun y ↦ by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hdim.le)
     hs (isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs).isEffectiveCartier
 

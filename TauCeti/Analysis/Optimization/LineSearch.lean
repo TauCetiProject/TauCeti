@@ -12,10 +12,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Topology.Order.Compact
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Analysis.Real.Sqrt
 -- Private: the derivative of a function along a line is used only inside a proof.
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Wolfe conditions for line searches
@@ -32,6 +33,8 @@ from orthogonality to the gradient:
   search can always find one.
 * `TauCeti.IsWolfeStep.mul_neg_inner_le_inner_smul_sub`: a lower bound for the pairing of a Wolfe
   step with the change of the gradient along it.
+* `TauCeti.antitone_apply_of_isWolfeStep`: the values of `f` do not increase along a run of Wolfe
+  steps whose directions satisfy `⟪∇ f (x k), p k⟫ ≤ 0`.
 * `TauCeti.IsWolfeStep.mul_sq_inner_div_sq_norm_le`: the decrease achieved by a single Wolfe step
   when the gradient is Lipschitz.
 * `TauCeti.summable_zoutendijk`: Zoutendijk's theorem, the summability of
@@ -196,6 +199,19 @@ theorem IsWolfeStep.mul_neg_inner_le_inner_smul_sub {f : E → ℝ} {c₁ c₂ :
 
 /-! ### Zoutendijk's theorem -/
 
+/-- **Monotone decrease along a run of Wolfe steps.** If `x (k + 1) = x k + α k • p k` is a run of
+Wolfe steps with constant `0 ≤ c₁` along directions with `⟪∇ f (x k), p k⟫ ≤ 0`, then `f (x k)` is
+nonincreasing in `k`. In particular the run stays in the initial sublevel set
+`{y | f y ≤ f (x 0)}`. -/
+theorem antitone_apply_of_isWolfeStep {f : E → ℝ} {c₁ c₂ : ℝ} {x p : ℕ → E} {α : ℕ → ℝ}
+    (hc₁ : 0 ≤ c₁) (hp : ∀ k, ⟪∇ f (x k), p k⟫_ℝ ≤ 0)
+    (hα : ∀ k, IsWolfeStep f c₁ c₂ (x k) (p k) (α k)) (hx : ∀ k, x (k + 1) = x k + α k • p k) :
+    Antitone fun k ↦ f (x k) := antitone_nat_of_succ_le fun k ↦ by
+  obtain ⟨hαk, hdec, -⟩ := isWolfeStep_iff.mp (hα k)
+  have := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hc₁ hαk.le) (hp k)
+  rw [hx k]
+  linarith
+
 /-- **One-step decrease of a Wolfe step.** If `∇ f` is `L`-Lipschitz on a set containing `x`
 and `x + α • p`, then along a Wolfe step with `0 ≤ c₁` and `⟪∇ f x, p⟫ ≤ 0` the quantity
 `c₁ (1 - c₂) ⟪∇ f x, p⟫² / ‖p‖²` is at most `L` times the decrease `f x - f (x + α • p)`.
@@ -243,13 +259,8 @@ theorem summable_zoutendijk {f : E → ℝ} {c₁ c₂ : ℝ} {x p : ℕ → E} 
     (hx : ∀ k, x (k + 1) = x k + α k • p k) :
     Summable fun k ↦ ⟪∇ f (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2 := by
   -- Sufficient decrease makes `f ∘ x` antitone, so the iterates stay in the sublevel set.
-  have hanti : Antitone fun k ↦ f (x k) := antitone_nat_of_succ_le fun k ↦ by
-    have hdec := ((isWolfeStep_iff.mp (hα k)).2.1)
-    have : c₁ * α k * ⟪∇ f (x k), p k⟫_ℝ ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hc₁.le (hα k).1.le) (hp k)
-    rw [hx k]
-    linarith
-  have hmem : ∀ k, x k ∈ {y | f y ≤ f (x 0)} := fun k ↦ hanti (Nat.zero_le k)
+  have hmem : ∀ k, x k ∈ {y | f y ≤ f (x 0)} := fun k ↦
+    antitone_apply_of_isWolfeStep hc₁.le hp hα hx (Nat.zero_le k)
   obtain ⟨m, hm⟩ := hbdd
   have hcc : 0 < c₁ * (1 - c₂) := mul_pos hc₁ (sub_pos.mpr hc₂)
   -- Each term is bounded by a multiple of the decrease of `f` at that step.
@@ -260,15 +271,11 @@ theorem summable_zoutendijk {f : E → ℝ} {c₁ c₂ : ℝ} {x p : ℕ → E} 
     rw [← hx k] at this
     rw [div_mul_eq_mul_div, le_div_iff₀ hcc]
     linarith
-  refine summable_of_sum_range_le (c := L / (c₁ * (1 - c₂)) * (f (x 0) - m))
-    (fun k ↦ by positivity) fun n ↦ ?_
-  calc ∑ k ∈ Finset.range n, ⟪∇ f (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2
-      ≤ ∑ k ∈ Finset.range n, L / (c₁ * (1 - c₂)) * (f (x k) - f (x (k + 1))) :=
-        Finset.sum_le_sum fun k _ ↦ hstep k
-    _ = L / (c₁ * (1 - c₂)) * (f (x 0) - f (x n)) := by
-        rw [← Finset.mul_sum, Finset.sum_range_sub' (fun k ↦ f (x k))]
-    _ ≤ L / (c₁ * (1 - c₂)) * (f (x 0) - m) :=
-        mul_le_mul_of_nonneg_left (by linarith [hm ⟨x n, hmem n, rfl⟩]) (by positivity)
+  -- Telescoping the scaled decrease of `f` bounds the partial sums.
+  refine (summable_and_tsum_le_sub_of_add_le (e := fun k ↦ L / (c₁ * (1 - c₂)) * f (x k))
+    (fun k ↦ by positivity) (fun k ↦ ?_)
+    fun k ↦ mul_le_mul_of_nonneg_left (hm ⟨x k, hmem k, rfl⟩) (by positivity)).1
+  linarith [mul_sub (L / (c₁ * (1 - c₂)) : ℝ) (f (x k)) (f (x (k + 1))), hstep k]
 
 /-- **Directions bounded away from orthogonality.** Under the hypotheses of Zoutendijk's theorem
 `TauCeti.summable_zoutendijk`, if the nonzero directions satisfy the angle condition

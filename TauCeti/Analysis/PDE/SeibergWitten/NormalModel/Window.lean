@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.CompressedInverse
+public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.UniformInverse
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Smooth
 
 /-!
@@ -48,14 +48,24 @@ frequency
 polynomials with continuous coefficients, `Q` and `R` depend continuously on the parameter
 (`TauCeti.Vortex.continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp`,
 `TauCeti.Vortex.continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp`), so
-one constant serves every frequency and every parameter of a compact set: for `P = P_c`, every
-divisor of a compact window, collisions included
+one constant bounds both over a compact set of parameters
+(`exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact`,
+in `TauCeti.Vortex`) and serves every frequency and every parameter of that set: for `P = P_c`,
+every divisor of a compact window, collisions included
 (`exists_forall_norm_sub_orthogonalKerProjection_le_and_norm_le_of_isCompact`).
 So the fast part of the inverse of the model is bounded uniformly over the window and over all
 nonzero frequencies
 (`exists_forall_norm_inverse_sobolevFrequencyNormalModel_fst_sub_le_and_norm_snd_le_of_isCompact`),
 while its slow part is exactly `ξ⁻¹` on the slow block
 (`TauCeti.SeibergWitten.starProjection_fst_sobolevFrequencyNormalModelEquiv_symm`).
+
+**The compressed inverse over a window.** The compressed inverse `G_ξ` of the model
+(`TauCeti.SeibergWitten.sobolevNormalModelCompressedInverse`), its inverse between the complements
+of the slow block, is defined at every frequency. It is `C^n` jointly in the parameter and the
+frequency, through `ξ = 0`
+(`TauCeti.SeibergWitten.contDiff_sobolevNormalModelCompressedInverse_polynomialVortexLp`), and its
+symbol estimates in the frequency hold with one constant over a compact window
+(`exists_forall_norm_iteratedFDeriv_sobolevNormalModelCompressedInverse_le_and_le_of_isCompact`).
 
 ## Main results
 
@@ -68,6 +78,10 @@ while its slow part is exactly `ξ⁻¹` on the slow block
   `exists_forall_norm_inverse_sobolevFrequencyNormalModel_fst_sub_le_and_norm_snd_le_of_isCompact`:
   the fast estimates of the model and of its inverse, uniformly over a compact window of divisors
   and over all frequencies.
+* `TauCeti.SeibergWitten.contDiff_sobolevNormalModelCompressedInverse_polynomialVortexLp`,
+  `exists_forall_norm_iteratedFDeriv_sobolevNormalModelCompressedInverse_le_and_le_of_isCompact`:
+  the compressed inverse is smooth along the divisor and in the frequency, with symbol estimates
+  uniform over a compact window of divisors.
 
 ## References
 
@@ -80,7 +94,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter TopologicalSpace
-open scoped ENNReal Topology ContDiff
+open scoped ENNReal Topology ContDiff Nat
 
 namespace TauCeti.SeibergWitten
 
@@ -160,6 +174,21 @@ theorem contDiffOn_inverse_sobolevFrequencyNormalModel_polynomialVortexLp :
   exact h.comp p (contDiff_sobolevFrequencyNormalModel_polynomialVortexLp hmonic hdeg
     hcoeff).contDiffAt
 
+/-- **Smoothness of the compressed inverse along the vortex family.** For a family of monic
+polynomials of a fixed degree `m ≥ 1` whose coefficients are `C^n` functions of a parameter, the
+compressed inverse `G_ξ` of the frozen normal model at their vortices is a `C^n` function of the
+parameter and of the frequency, at every frequency, `ξ = 0` included, in operator norm. -/
+theorem contDiff_sobolevNormalModelCompressedInverse_polynomialVortexLp :
+    ContDiff ℝ n fun p : X × ℂ ↦
+      sobolevNormalModelCompressedInverse (Vortex.polynomialVortexLp (P p.1)) p.2 := by
+  refine contDiff_iff_contDiffAt.2 fun p ↦ ?_
+  obtain ⟨hx, hsol, hlim, hcov⟩ := Vortex.polynomialVortex_spec (hmonic p.1)
+    ((hdeg p.1).symm ▸ hm)
+  exact (contDiffAt_sobolevNormalModelCompressedInverse hx hsol hlim hcov
+    (Vortex.polynomialVortexLp_ae_eq _) p.2).comp p
+      (((Vortex.contDiff_polynomialVortexLp hmonic hdeg hcoeff).comp contDiff_fst).prodMk
+        contDiff_snd).contDiffAt
+
 end Polynomial
 
 /-! ### Uniform fast estimates over a compact window of divisors -/
@@ -184,20 +213,14 @@ theorem exists_forall_norm_sub_orthogonalKerProjection_le_and_norm_le_of_isCompa
           (Vortex.sobolevGaugeFixedOperator (Vortex.polynomialVortexLp (P y))) w.1‖ ≤
         C * ‖sobolevFrequencyNormalModel (Vortex.polynomialVortexLp (P y)) ξ w‖ ∧
       ‖w.2‖ ≤ C * ‖sobolevFrequencyNormalModel (Vortex.polynomialVortexLp (P y)) ξ w‖ := by
-  -- The right inverses of `L_{P y}` and the left inverses of `L_{P y}*` depend continuously on
-  -- `y`, so they are bounded on `K`.
-  obtain ⟨C₁, hC₁⟩ := hK.exists_bound_of_continuousOn (E := L² →L[ℝ] H¹)
-    (Vortex.continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp hm
-      hmonic hdeg hcoeff).continuousOn
-  obtain ⟨C₂, hC₂⟩ := hK.exists_bound_of_continuousOn (E := L² →L[ℝ] H¹)
-    (Vortex.continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp hm
-      hmonic hdeg hcoeff).continuousOn
-  refine ⟨max C₁ C₂, fun y hy ξ w ↦ ?_⟩
+  obtain ⟨M, hM⟩ :=
+    Vortex.exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact
+      hm hmonic hdeg hcoeff hK
+  refine ⟨M, fun y hy ξ w ↦ ?_⟩
   obtain ⟨hx, hsol, hlim, hcov⟩ := Vortex.polynomialVortex_spec (hmonic y) ((hdeg y).symm ▸ hm)
   obtain ⟨h₁, h₂⟩ := norm_sub_orthogonalKerProjection_le_and_norm_le hx hsol hlim hcov
     (Vortex.polynomialVortexLp_ae_eq _) ξ w
-  exact ⟨h₁.trans (by gcongr; exact (hC₁ y hy).trans (le_max_left _ _)),
-    h₂.trans (by gcongr; exact (hC₂ y hy).trans (le_max_right _ _))⟩
+  exact ⟨h₁.trans (by gcongr; exact (hM y hy).1), h₂.trans (by gcongr; exact (hM y hy).2)⟩
 
 /-- **The fast part of the inverse of the frozen normal model is bounded uniformly over a window
 of divisors and over all nonzero frequencies.** For a family of monic polynomials `P y` of a fixed
@@ -226,6 +249,37 @@ theorem
   rw [inverse_sobolevFrequencyNormalModel ξ hx hsol hlim hcov (Vortex.polynomialVortexLp_ae_eq _)
     hξ]
   exact h
+
+/-- **The symbol estimates of the compressed inverse, uniformly over a window of divisors.** For a
+family of monic polynomials `P y` of a fixed degree `m ≥ 1` whose coefficients depend continuously
+on `y`, and a compact set `K` of parameters, there is one constant `C` such that, at the vortex of
+`P y` for every `y ∈ K`, every order `k` and every frequency `ξ`, zero included,
+`‖D^k G(ξ)‖ ≤ k! C (C / (1 + |ξ|)) ^ k` and
+`‖D^k (ι G)(ξ)‖ ≤ k! (C / (1 + |ξ|)) ^ (k + 1)`. Here `G_ξ`, from `L² ⊕₂ L²` to `H¹ × H¹`, is the
+compressed inverse of the frozen normal model, the derivatives are in the frequency and
+`ι = sobolevPairValues` is the inclusion of `H¹ × H¹` into `L² ⊕₂ L²`.
+For `P = P_c` this is a compact window of divisors, collisions of zeros included. -/
+theorem
+    exists_forall_norm_iteratedFDeriv_sobolevNormalModelCompressedInverse_le_and_le_of_isCompact :
+    ∃ C, ∀ y ∈ K, ∀ (k : ℕ) (ξ : ℂ),
+      ‖iteratedFDeriv ℝ k
+          (sobolevNormalModelCompressedInverse (Vortex.polynomialVortexLp (P y))) ξ‖ ≤
+        k ! * C * (C / (1 + ‖ξ‖)) ^ k ∧
+      ‖iteratedFDeriv ℝ k (fun ζ ↦ sobolevPairValues ∘L
+          sobolevNormalModelCompressedInverse (Vortex.polynomialVortexLp (P y)) ζ) ξ‖ ≤
+        k ! * (C / (1 + ‖ξ‖)) ^ (k + 1) := by
+  obtain ⟨M, hM⟩ :=
+    Vortex.exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact
+      hm hmonic hdeg hcoeff hK
+  refine ⟨max M (1 + ‖sobolevPairValues‖ * M), fun y hy k ξ ↦ ?_⟩
+  obtain ⟨hx, hsol, hlim, hcov⟩ := Vortex.polynomialVortex_spec (hmonic y) ((hdeg y).symm ▸ hm)
+  have h₁ := norm_iteratedFDeriv_sobolevNormalModelCompressedInverse_le_div_pow hx hsol hlim hcov
+    (Vortex.polynomialVortexLp_ae_eq _) (hM y hy).1 (hM y hy).2 k ξ
+  have h₂ :=
+    norm_iteratedFDeriv_sobolevPairValues_comp_sobolevNormalModelCompressedInverse_le_div_pow hx
+      hsol hlim hcov (Vortex.polynomialVortexLp_ae_eq _) (hM y hy).1 (hM y hy).2 k ξ
+  have hM₀ : 0 ≤ M := (ContinuousLinearMap.opNorm_nonneg _).trans (hM y hy).1
+  exact ⟨h₁.trans (by gcongr <;> simp), h₂.trans (by gcongr; simp)⟩
 
 end Window
 

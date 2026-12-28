@@ -52,6 +52,8 @@ the coordinates `Φ → n → ℂ` given by `Φ`, where `Eⁿ` sits diagonally
   unitary similitudes on the right and, conjugating `J` by `φ₀(z)`, by `z ∈ GL_n(E)` on the left.
 * `TauCeti.isSignedFrame_mul_iff`: for `g ∈ GU` and `z ∈ GL_n(E)`, `(x g, J)` is a signed frame
   if and only if `(z x, φ₀(z) J φ₀(z)⁻¹)` is.
+* `TauCeti.isSignedFrame_one_map_mul_mul_iff`: definite frames, those `x` with `(x, 1)` a signed
+  frame, are stable under `GL_n(E)` on the left and `GU` on the right.
 * `TauCeti.ModuliPoint.exists_isPeriodMap`: the reflection of a moduli point has a period map.
 * `TauCeti.ModuliPoint.act_one`, `TauCeti.ModuliPoint.act_act`: the action is a right action.
 * `TauCeti.ModuliPoint.isLevelIso_equivalence`: for `K ⊆ GL_n(Ô)`, being isomorphic at level `K`
@@ -161,6 +163,17 @@ theorem isSignedFrame_mul_iff {x g : GL n 𝔸ᶠ[E]} {J : Matrix n n ℂ} (z : 
     simpa [mul_assoc] using (h.mul (inv_mem hg)).map_mul z
   · -- move back by `z⁻¹`, then apply `g`
     simpa [mul_assoc, map_inv, smul_smul] using (h.map_mul z⁻¹).mul hg
+
+/-- Being a definite frame is unchanged by `GL_n(E)` on the left and `GU` on the right. -/
+theorem isSignedFrame_one_map_mul_mul_iff (z : GL n E) {x g : GL n 𝔸ᶠ[E]}
+    (hg : g ∈ unitarySimilitudes E n) :
+    IsSignedFrame Φ φ₀ (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x * g) 1 ↔
+      IsSignedFrame Φ φ₀ x 1 := by
+  rw [mul_assoc]
+  have h₁ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x * g) (J := 1) z (one_mem _)
+  have h₂ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x) (J := 1) 1 hg
+  simp only [mul_one, map_one, one_mul, smul_one] at h₁ h₂
+  rw [← h₁, h₂]
 
 variable (Φ φ₀ n) in
 /-- A **moduli point** with marked vectors indexed by `ι`: a signed frame `(x, J)` whose matrix

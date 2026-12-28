@@ -12,6 +12,12 @@ import TauCeti.MeasureTheory.Group.Measure
 /-!
 # Translations in lower Lebesgue integrals over groups
 
+On an ordered commutative group with measurable translations, a right-invariant measure gives
+the substitution `u = x / d` on a closed interval (`TauCeti.setLIntegral_Icc_comp_div_right`,
+additive form `TauCeti.setLIntegral_Icc_comp_sub_right`). For a left-invariant measure also
+invariant under measurable inversion, `TauCeti.setLIntegral_Icc_comp_div_left` gives the
+reflection `u = d / x` (additive form `TauCeti.setLIntegral_Icc_comp_sub_left`).
+
 For a left and right invariant s-finite measure `μ` on a measurable group `G`, the change of
 variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translation parameters
 `(p, k) ∈ P × K` with `K` a subgroup, moves a weight `g` from the old variable `y` to the new
@@ -32,6 +38,11 @@ measurable.
 Conversely, if the left translates `y i * B` of a measurable set are disjoint and `f x` is at most
 `c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
 (`MeasureTheory.tsum_mul_measure_le_lintegral`).
+
+For a left-invariant measure, the measure of the part of `t` that right multiplication by `x`
+sends into `s`, integrated over `x`, is `μ s * μ t`
+(`MeasureTheory.lintegral_measure_preimage_mul_right_inter`, additive form
+`MeasureTheory.lintegral_measure_preimage_add_right_inter`).
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -164,4 +175,52 @@ theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpa
   rw [Measure.map_inv_eq_self μ] at h
   exact h.symm
 
+/-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the measure of the
+part of `t` that right multiplication by `x` sends into `s`, integrated over `x`, is `μ s * μ t`:
+Tonelli's theorem for the set of pairs `(x, y)` with `y * x ∈ s` and `y ∈ t`. -/
+@[to_additive /-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the
+measure of the part of `t` that translation by `x` sends into `s`, integrated over `x`, is
+`μ s * μ t`: Tonelli's theorem for the set of pairs `(x, y)` with `y + x ∈ s` and `y ∈ t`. -/]
+theorem lintegral_measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] {s t : Set G}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    ∫⁻ x, μ ((· * x) ⁻¹' s ∩ t) ∂μ = μ s * μ t := by
+  have hS : MeasurableSet {p : G × G | p.2 * p.1 ∈ s ∧ p.2 ∈ t} :=
+    ((measurable_snd.mul measurable_fst) hs).inter (measurable_snd ht)
+  -- Integrate the indicator of the set of pairs in either order.
+  refine (Measure.prod_apply hS).symm.trans ((Measure.prod_apply_symm hS).trans ?_)
+  rw [← lintegral_indicator_const ht]
+  refine lintegral_congr fun y ↦ ?_
+  by_cases hy : y ∈ t
+  · simp only [Set.indicator_of_mem hy, Set.preimage_ofPred_eq, hy, and_true]
+    exact measure_preimage_mul μ y s
+  · simp [hy]
+
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory Set
+
+variable {G : Type*} [CommGroup G] [PartialOrder G] [IsOrderedMonoid G]
+  [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
+
+/-- Divide a closed interval by `d` in a lower integral against a right-invariant measure. -/
+@[to_additive /-- Translate a closed interval by `-d` in a lower integral against a right-invariant
+measure. -/]
+theorem setLIntegral_Icc_comp_div_right [μ.IsMulRightInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (x / d) ∂μ = ∫⁻ u in Icc (a / d) (b / d), f u ∂μ := by
+  rw [(measurePreserving_div_right μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divRight d) f, image_div_const_Icc]
+
+/-- Reflect a closed interval by `x ↦ d / x` in a lower integral against a measure invariant
+under left translations and inversion. -/
+@[to_additive /-- Reflect a closed interval by `x ↦ d - x` in a lower integral against a measure
+invariant under left translations and negation. -/]
+theorem setLIntegral_Icc_comp_div_left [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (d / x) ∂μ = ∫⁻ u in Icc (d / b) (d / a), f u ∂μ := by
+  rw [(Measure.measurePreserving_div_left μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divLeft d) f, image_const_div_Icc]
+
+end TauCeti

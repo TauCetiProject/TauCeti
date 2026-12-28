@@ -64,7 +64,7 @@ theorem exists_graph {k : ℕ} (hk : 1 ≤ k) {w : (Fin (n + 1) → ℝ) → ℝ
   obtain ⟨Le, hLecoe⟩ := (fderiv ℝ w x₀).exists_pi_update_equiv i hi.isUnit
     (continuous_mul_const _)
   have hΦc : ContDiffAt ℝ k (fun x => Function.update x i (w x)) x₀ :=
-    (hw.update_self i).contDiffAt
+    (contDiff_id.update i hw).contDiffAt
   have hΦd : HasFDerivAt (fun x => Function.update x i (w x))
       (Le : (Fin (n + 1) → ℝ) →L[ℝ] (Fin (n + 1) → ℝ)) x₀ := by
     rw [hLecoe]

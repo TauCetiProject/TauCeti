@@ -43,6 +43,8 @@ counterclockwise continuation shifts are assigned to `periph0⁻¹` and `periph1
   `TauCeti.Polylog.polylogBranch_smul`: all-height continuation, universal-cover branch,
   uniqueness, tower ODEs, concatenation, principal-section agreement, principal-domain comparison,
   and polynomial `π₁`-equivariance of `polylogTower N`.
+* `TauCeti.Polylog.exp_polylogBranch_zero`, `TauCeti.Polylog.polylogBranch_zero_re`: on every
+  branch the continued logarithm satisfies `exp L = z` and `Re L = log |z|`.
 
 ## References
 
@@ -635,6 +637,13 @@ theorem eq_polylogBranch_of_isAnalyticContinuationAlong (N : ℕ)
         (mem_univ 1) hf (by simpa [γ.source, coe_basePt] using hf0)
         (by simpa [γ.source] using isPolylogTowerGerm_polylogTower_basePt N)
     rw [hval]; exact h1.exp_zero
+
+/-- On every branch of the polylogarithm tower, the real part of the continued logarithm is
+`log |z|`: the branches of `Log` differ only by multiples of `2πi`. -/
+@[simp]
+theorem polylogBranch_zero_re (N : ℕ) (p : UniversalCover basePt) :
+    (polylogBranch N p 0).re = Real.log ‖(p.proj : ℂ)‖ := by
+  rw [← exp_polylogBranch_zero N p, Complex.norm_exp, Real.log_exp]
 
 /-- **Local tower ODEs for `polylogBranch N`.** Every local continuous section of
 `polylogBranch N` satisfies `IsPolylogTowerGerm N`. -/

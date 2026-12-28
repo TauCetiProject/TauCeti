@@ -73,9 +73,16 @@ So Taubes's count in the class `PD_X(pr₂^* ψ)` of a pulled-back label is the 
 (`TauCeti.SmoothMappingTorus.`
 `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta`).
 
-These are the counts at a block almost complex structure, with the labels of the orbit tori
-prescribed by their return maps. The comparison of these labels with the determinant signs of the
-twisted normal operators of the orbit tori is not made here.
+These are the counts at a block almost complex structure, for any weights that take on the orbit
+tori the values prescribed by their return maps. When the vertical restriction of the structure
+does not depend on `s` along the orbit tori, the Euler-product and orbit-zeta counts are restated
+with the weights defined by the determinant signs of the twisted normal operators in
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.TorusWeight`
+(`TauCeti.SmoothMappingTorus.`
+`configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_eulerProduct`,
+`TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_orbitZeta`); the other
+counts of this file are not restated with these weights.
 
 ## Main results
 

@@ -185,18 +185,6 @@ theorem normalBundleHomeomorphOrthogonal_zeroSection
       zeroSection F (fun x => normalSubspace I f x) x := by
   simp only [zeroSection, normalBundleHomeomorphOrthogonal_apply, map_zero]
 
-/-- The quotient total topology restricts on each fibre to its intrinsic quotient topology. -/
-theorem isEmbedding_normalBundle_mk (f : SmoothEmbedding I 𝓘(ℝ, V) n M V)
-    (hn : n ≠ 0) (x : M) :
-    IsEmbedding (@TotalSpace.mk M F (fun x => f.isImmersion.NormalSpace x hn) x) := by
-  apply (f.normalBundleHomeomorphOrthogonal (F := F) hn).isEmbedding.of_comp_iff.mp
-  apply (isEmbedding_totalSpace_normalSubspace (F := F) f).of_comp_iff.mp
-  convert (isEmbedding_prodMkRight x).comp (Topology.IsEmbedding.subtypeVal.comp
-    (f.normalSpaceOrthogonalEquiv x hn).toHomeomorph.isEmbedding) using 1
-  funext v
-  simp only [Function.comp_apply, normalBundleHomeomorphOrthogonal_apply]
-  rfl
-
 omit [IsManifold I 1 M] in
 /-- For a smooth embedding `f : M → V` into a real Hilbert space, `manifoldSecondFundamentalForm`
 is the orthogonal representative (`TauCeti.SmoothEmbedding.normalSpaceOrthogonalEquiv`) of the

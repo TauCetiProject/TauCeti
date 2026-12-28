@@ -32,6 +32,17 @@ negative reflection unless `2 = 0`; the statement that needs `B (u, u) ≠ 0` sa
   negative reflection.
 * `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`: `H (-R)` is positive definite when
   `B (u, u) > 0` and `B (y, y) < 0` for every `y ≠ 0` with `B (u, y) = 0`.
+* `Matrix.IsNegReflection.exists_eq_neg_val_reflection`: a partial converse in characteristic
+  other than `2`. A negative reflection `J` with `H J` positive definite is `-R` for the
+  reflection `R` in a vector `u` with `B (u, u) > 0`; negativity of `B` on the orthogonal
+  complement of `u` is not part of the conclusion.
+
+## References
+
+* `Matrix.IsNegReflection.exists_eq_neg_val_reflection` is adapted from
+  `New.Variety.exists_eq_formReflection` in `src/Lib/Shimura/Uniformisation/BallModel.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0), stated there for
+  complex matrices.
 -/
 
 public section
@@ -89,3 +100,47 @@ theorem posDef_mul_neg_val_reflection [PartialOrder K] [StarOrderedRing K]
   · exact sub_pos.mpr ((hneg y hy0 huy).trans_le (star_left_conjugate_nonneg hu.le c))
 
 end Matrix.unitaryGroupOf
+
+namespace Matrix.IsNegReflection
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [StarRing K]
+
+/-- **Negative reflections with a positive form.** Let `H` be Hermitian and `J` a negative
+reflection with `H J` positive definite. Then `J = -R` for the reflection `R` in a vector `u` with
+`uᴴ H u > 0` (`Matrix.unitaryGroupOf.reflection`). The field must have characteristic other than
+`2`. This is a partial converse of `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`: it does
+not conclude that `B` is negative on the nonzero vectors orthogonal to `u`. -/
+theorem exists_eq_neg_val_reflection [PartialOrder K] [NeZero (2 : K)]
+    {H J : Matrix n n K} (hH : H.IsHermitian) (hJ : J.IsNegReflection)
+    (hHJ : (H * J).PosDef) :
+    ∃ u : n → K, 0 < star u ⬝ᵥ H *ᵥ u ∧
+      J = -((unitaryGroupOf.reflection hH u : GL n K) : Matrix n n K) := by
+  -- write `J = u wᵀ - 1` with `w ⬝ᵥ u = 2`, so that `J u = u`
+  obtain ⟨u, w, hwu, rfl⟩ := isNegReflection_iff.mp hJ
+  have hJ (x : n → K) : (vecMulVec u w - 1) *ᵥ x = (w ⬝ᵥ x) • u - x := by
+    simp [sub_mulVec, vecMulVec_mulVec]
+  have hfix : (vecMulVec u w - 1) *ᵥ u = u := by
+    rw [hJ, hwu, two_smul, add_sub_cancel_right]
+  have hu : u ≠ 0 := by
+    rintro rfl
+    exact two_ne_zero (hwu.symm.trans (dotProduct_zero w))
+  have hpos : 0 < star u ⬝ᵥ H *ᵥ u := by
+    simpa only [← mulVec_mulVec, hfix] using hHJ.dotProduct_mulVec_pos hu
+  -- `H J` and `H` are Hermitian and `J u = u`, so `H (u, J x) = H (u, x)`
+  have hsymm (x : n → K) : star u ⬝ᵥ H *ᵥ ((vecMulVec u w - 1) *ᵥ x) = star u ⬝ᵥ H *ᵥ x := by
+    have h := hHJ.isHermitian.star_dotProduct_mulVec_comm x u
+    simp only [← mulVec_mulVec, hfix] at h
+    rw [← h, hH.star_dotProduct_mulVec_comm]
+  -- expanding `J x`, this is `(w ⬝ᵥ x) H (u, u) = 2 H (u, x)`
+  have hexp (x : n → K) : w ⬝ᵥ x * star u ⬝ᵥ H *ᵥ u = 2 * star u ⬝ᵥ H *ᵥ x := by
+    have h := hsymm x
+    simp only [hJ, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, smul_eq_mul] at h
+    linear_combination h
+  have hw : w = (2 / (star u ⬝ᵥ H *ᵥ u)) • (star u ᵥ* H) := by
+    refine dotProduct_eq _ _ fun x ↦ ?_
+    rw [smul_dotProduct, ← dotProduct_mulVec, smul_eq_mul]
+    rw [div_mul_eq_mul_div, eq_div_iff hpos.ne', hexp]
+  refine ⟨u, hpos, ?_⟩
+  rw [unitaryGroupOf.val_reflection, neg_sub, ← vecMulVec_smul, hw]
+
+end Matrix.IsNegReflection

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.SpecificLimits.Normed
 public import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
 import TauCeti.Probability.Distributions.Gaussian.Support
@@ -251,14 +252,9 @@ theorem theta_meanSquare_stability (F : Filtration ℝ≥0 mΩ) (P : Measure Ω)
   have hden : 1 - θ * r * h ≠ 0 := fun hd ↦
     hx (theta_init_eq_zero_of_den_eq_zero hB hd hinit hstep)
   simp_rw [integral_sq_theta_eq F P B hB h r σ θ x U hinit hstep]
-  rw [← thetaAmplification_lt_one_iff (NNReal.coe_pos.mpr hh) hden]
-  have hR := thetaAmplification_nonneg r σ θ h.coe_nonneg
-  constructor
-  · intro H
-    have hlim := H.div_const (x ^ 2)
-    simp only [zero_div, mul_div_cancel_right₀ _ (pow_ne_zero 2 hx)] at hlim
-    simpa only [abs_of_nonneg hR] using tendsto_pow_atTop_nhds_zero_iff.mp hlim
-  · intro H
-    simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one hR H).mul_const (x ^ 2)
+  rw [tendsto_pow_mul_nhds_zero_iff]
+  simp only [pow_eq_zero_iff two_ne_zero, hx, imp_false, not_le, Real.norm_eq_abs,
+    abs_of_nonneg (thetaAmplification_nonneg r σ θ h.coe_nonneg),
+    thetaAmplification_lt_one_iff (NNReal.coe_pos.mpr hh) hden]
 
 end TauCeti

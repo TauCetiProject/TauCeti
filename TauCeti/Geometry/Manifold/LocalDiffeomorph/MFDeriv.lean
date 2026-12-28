@@ -44,6 +44,9 @@ at `f x`.
 
 * `IsLocalDiffeomorphAt.finrank_eq`: a local diffeomorphism of nonzero regularity has source
   and target model spaces of equal dimension.
+* `IsLocalDiffeomorphAt.finiteDimensional_iff`, `IsLocalDiffeomorphAt.completeSpace_iff`: the
+  source and target model spaces of a local diffeomorphism of nonzero regularity are
+  finite-dimensional at the same time, and complete at the same time.
 * `IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_symm_mfderiv_apply`,
   `IsLocalDiffeomorphAt.mfderiv_mfderivToContinuousLinearEquiv_symm_apply`: the inverse of the
   differential of a local diffeomorphism, `(df_x)⁻¹`, undoes `df_x` on either side.
@@ -136,6 +139,23 @@ theorem IsLocalDiffeomorphAt.finrank_eq {f : M → N} {x : M}
     Module.finrank 𝕜 E = Module.finrank 𝕜 F := by
   simpa only [TauCeti.finrank_tangentSpace] using
     (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
+
+/-- The model spaces of two manifolds related by a local diffeomorphism of nonzero regularity at a
+point are finite-dimensional at the same time. -/
+theorem IsLocalDiffeomorphAt.finiteDimensional_iff {f : M → N} {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) :
+    FiniteDimensional 𝕜 E ↔ FiniteDimensional 𝕜 F :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn
+  Module.Finite.equiv_iff A.toLinearEquiv
+
+/-- The model spaces of two manifolds related by a local diffeomorphism of nonzero regularity at a
+point are complete at the same time. -/
+theorem IsLocalDiffeomorphAt.completeSpace_iff {f : M → N} {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) : CompleteSpace E ↔ CompleteSpace F :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn
+  completeSpace_congr (e := A.toEquiv) A.isUniformEmbedding
 
 /-- A local diffeomorphism of nonzero regularity forces linear coordinates on the two
 model spaces to have the same number of components. -/

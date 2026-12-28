@@ -91,6 +91,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   cardinality `q`, the cast of `q - 1` is `-1`, a companion of Mathlib's `Nat.cast_card_eq_zero`.
 * `TauCeti.pow_pow_totient_eq_self`: `x ^ q ^ φ(n) = x` whenever `x ^ n = 1` and `q` is prime to
   `n`.
+* `TauCeti.exists_pow_pow_eq_of_coprime`, and its additive counterpart: an element `x` with
+  `x ^ k = 1` is an `r`-th power of a power of `x` when `r` is coprime to `k`.
 * `TauCeti.exists_le_forall_pow_prime_pow_eq_self_of_coprime`: in a finite group, some power
   `p ^ N`, with `N` as large as we like, fixes every element of order prime to `p`.
 * `TauCeti.pow_pow_div_gcd_eq_one`: `(x ^ d) ^ (n / gcd(n, d)) = 1` whenever `x ^ n = 1`, and its
@@ -111,6 +113,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
   `TauCeti.mem_normalizer_zpowers_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` with `t` of
   finite order, then `q` is prime to the order of `t` and `s` normalizes `⟨t⟩`.
+* `TauCeti.sq_conj_ne_inv`: if `s * t * s⁻¹ ∈ ⟨t⟩` and `4` divides the order of `t`, then
+  conjugation by `s ^ 2` does not invert `t`.
 * `TauCeti.lcm_erase_orderOf_eq_of_prod_eq_one`, `TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`:
   if a finite family in a commutative monoid has product `1`, then leaving out one member does
   not change the `lcm` of the orders.
@@ -366,6 +370,16 @@ theorem pow_pow_totient_eq_self {M : Type*} [Monoid M] {q n : ℕ} (hq : q.Copri
     (hx : x ^ n = 1) : x ^ q ^ n.totient = x := by
   rw [pow_eq_pow_mod _ hx, Nat.ModEq.pow_totient hq, ← pow_eq_pow_mod _ hx, pow_one]
 
+/-- An element `x` of a monoid with `x ^ k = 1` is an `r`-th power of a power of `x` when `r` is
+coprime to `k`. -/
+@[to_additive /-- An element `x` of an additive monoid with `k • x = 0` is `r` times a multiple of
+`x` when `r` is coprime to `k`. -/]
+theorem exists_pow_pow_eq_of_coprime {G : Type*} [Monoid G] {x : G} {k r : ℕ}
+    (hx : x ^ k = 1) (hrk : r.Coprime k) : ∃ m : ℕ, (x ^ m) ^ r = x := by
+  obtain ⟨m, hm⟩ :=
+    exists_pow_eq_self_of_coprime (hrk.coprime_dvd_right (orderOf_dvd_of_pow_eq_one hx))
+  exact ⟨m, (pow_right_comm x m r).trans hm⟩
+
 /-- In a finite group, for every `n` there is `N ≥ n` such that `g ^ (p ^ N) = g` for every
 `g` of order coprime to the prime `p`. -/
 theorem exists_le_forall_pow_prime_pow_eq_self_of_coprime {G : Type*} [Group G] [Finite G]
@@ -513,6 +527,20 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     refine Subgroup.mem_zpowers_iff.2 ⟨k * n, ?_⟩
     have hx' : x = s⁻¹ * t ^ n * s⁻¹⁻¹ := by rw [hn]; group
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
+
+/-- **The square of a normalizing element does not invert.** If `s * t * s⁻¹` lies in `⟨t⟩`, for
+example because `s` normalizes `⟨t⟩`, and the order of `t` is divisible by `4`, then conjugation by
+`s ^ 2` does not invert `t`. The order `0` of an element of infinite order is allowed. -/
+theorem sq_conj_ne_inv (ht : 4 ∣ orderOf t) (h : s * t * s⁻¹ ∈ Subgroup.zpowers t) :
+    s ^ 2 * t * (s ^ 2)⁻¹ ≠ t⁻¹ := fun hinv ↦ by
+  obtain ⟨e, he⟩ := Subgroup.mem_zpowers_iff.mp h
+  -- If `s * t * s⁻¹ = t ^ e` and `s ^ 2` inverts `t`, then `-1` is the square of `e` modulo `4`.
+  have h1 : t ^ (e * e) = t ^ (-1 : ℤ) := by
+    rw [zpow_mul, he, conj_zpow, he, zpow_neg_one, ← hinv]
+    simp only [sq, mul_inv_rev, mul_assoc]
+  have h2 := (zpow_eq_zpow_iff_modEq.mp h1).of_dvd (Int.natCast_dvd_natCast.mpr ht)
+  rw [Int.ModEq, ← sq, Nat.cast_ofNat, Int.sq_emod_four] at h2
+  omega
 
 end Conj
 

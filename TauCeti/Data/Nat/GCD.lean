@@ -18,9 +18,12 @@ For `q ≠ 0` and `N ≠ 0`, the natural numbers `q` and `q ^ N - 1` are coprime
 divisor of `q` and `q ^ N - 1` also divides `q ^ N - (q ^ N - 1) = 1`. This is the coprimality
 needed to view `q` as a unit of `ZMod (q ^ N - 1)`.
 
-The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance.
+The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance. So is the
+quotient `n / gcd (m, n)` for a nonzero `n`.
 
-For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
+For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m` and
+`gcd (n / m, n / d) = n / lcm (m, d)`. In particular the cofactors `n / m` and `n / d` are coprime
+when `lcm (m, d) = n ≠ 0`.
 
 The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)`; this is the
 denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
@@ -51,8 +54,14 @@ coprime only to `1`.
 * `Nat.coprime_add_self_add_right`: shifting an inner summand by `m` preserves coprimality with `m`.
 * `Nat.coprime_pow_sub_one`: `q` is coprime to `q ^ N - 1`.
 * `Nat.neZero_lcm`: `NeZero (lcm m n)` for nonzero `m` and `n`.
+* `Nat.neZero_div_gcd`: `NeZero (n / m.gcd n)` for nonzero `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
   `d` of `n`.
+* `Nat.gcd_div_gcd_mul_lcm_div_lcm`: `(gcd (d, k) / gcd (e, k)) * (lcm (d, k) / lcm (e, k)) = d / e`
+  for `e ∣ d` and `k ≠ 0`.
+* `Nat.gcd_div_div`: `gcd (n / m, n / d) = n / lcm (m, d)` for divisors `m` and `d` of `n`.
+* `Nat.coprime_div_div_of_lcm_eq`: the cofactors `n / m` and `n / d` are coprime when
+  `lcm (m, d) = n ≠ 0`.
 * `Nat.Coprime.pos_right_of_ne_one`: the second of two coprime naturals is positive if the first
   differs from one.
 * `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
@@ -93,6 +102,10 @@ theorem Coprime.pos_right_of_ne_one {m n : ℕ} (h : m.Coprime n) (hm : m ≠ 1)
 instance neZero_lcm (m n : ℕ) [NeZero m] [NeZero n] : NeZero (lcm m n) :=
   ⟨lcm_ne_zero (NeZero.ne m) (NeZero.ne n)⟩
 
+/-- The quotient of a nonzero natural number by its gcd with another one is nonzero. -/
+instance neZero_div_gcd (m n : ℕ) [NeZero n] : NeZero (n / m.gcd n) :=
+  ⟨(Nat.div_gcd_pos_of_pos_right m (Nat.pos_of_ne_zero (NeZero.ne n))).ne'⟩
+
 /-- For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`. For the
 cyclic group of order `n`, an orbit of size `n / m` splits into `n / lcm (m, d)` orbits of the
 subgroup of order `d`, each of size `d / gcd (m, d)`. -/
@@ -102,6 +115,28 @@ theorem div_gcd_mul_div_lcm {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
   · simp [Nat.eq_zero_of_zero_dvd hd]
   rw [Nat.div_mul_div_comm (Nat.gcd_dvd_right m d) (Nat.lcm_dvd hm hd), Nat.gcd_mul_lcm,
     mul_comm m d, Nat.mul_div_mul_left _ _ (Nat.pos_of_ne_zero hd0)]
+
+/-- For `e ∣ d` and `k ≠ 0`, `(gcd (d, k) / gcd (e, k)) * (lcm (d, k) / lcm (e, k)) = d / e`. -/
+theorem gcd_div_gcd_mul_lcm_div_lcm {d e k : ℕ} (he : e ∣ d) (hk : 0 < k) :
+    d.gcd k / e.gcd k * (d.lcm k / e.lcm k) = d / e := by
+  rw [Nat.div_mul_div_comm (Nat.gcd_dvd_gcd_of_dvd_left k he) (Nat.lcm_dvd_lcm_of_dvd_left k he),
+    Nat.gcd_mul_lcm, Nat.gcd_mul_lcm, Nat.mul_div_mul_right _ _ hk]
+
+/-- For divisors `m` and `d` of `n`, `gcd (n / m, n / d) = n / lcm (m, d)`. -/
+theorem gcd_div_div {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
+    (n / m).gcd (n / d) = n / m.lcm d := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm0
+  · simp_all
+  rw [← div_gcd_mul_div_lcm hm hd, ← div_gcd_mul_div_lcm hd hm, Nat.lcm_comm d m,
+    Nat.gcd_mul_right, Nat.gcd_comm d m, Nat.gcd_comm (d / _),
+    (coprime_div_gcd_div_gcd (Nat.gcd_pos_of_pos_left d hm0)).gcd_eq_one, one_mul]
+
+/-- If `lcm (m, d) = n ≠ 0`, the cofactors `n / m` and `n / d` are coprime. -/
+theorem coprime_div_div_of_lcm_eq {n m d : ℕ} (h : m.lcm d = n) (hn : n ≠ 0) :
+    (n / m).Coprime (n / d) := by
+  subst h
+  rw [Nat.Coprime, gcd_div_div (Nat.dvd_lcm_left m d) (Nat.dvd_lcm_right m d),
+    Nat.div_self (Nat.pos_of_ne_zero hn)]
 
 /-- Shifting an inner summand by `m` preserves coprimality with `m`. -/
 @[simp]

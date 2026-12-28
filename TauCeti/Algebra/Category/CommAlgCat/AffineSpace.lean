@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -26,6 +28,8 @@ provide the functorial building blocks for Grothendieck-symbol and point-class c
   consisting of tuples whose entries generate the unit ideal.
 * `TauCeti.CommAlgCat.affineSpaceSnoc`: the natural transformation `𝔸^d × 𝔸^1 ⟶ 𝔸^(d + 1)`
   appending a last coordinate.
+* `RingHom.affineSpaceRestrictScalarsIso`: for `f : E →+* k`, affine space over `E` restricted to
+  `k`-algebras is affine space over `k`.
 
 ## Main results
 
@@ -34,8 +38,12 @@ provide the functorial building blocks for Grothendieck-symbol and point-class c
   `TauCeti.CommAlgCat.affineSpaceSnoc_app_apply`:
   membership, open-subfunctor identification, and evaluation lemmas for `unimodular` and
   `affineSpaceSnoc`.
+* `TauCeti.CommAlgCat.isUnit_of_mem_unimodular_one`: the coordinate of a point of `𝔸¹ ∖ 0` is a
+  unit.
 * `TauCeti.CommAlgCat.unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc`:
   if either `v ∈ 𝔸^d` or `x ∈ 𝔸^1` is unimodular, then `(v, x) ∈ 𝔸^(d + 1)` is unimodular.
+* `RingHom.unimodular_whiskerLeft_restrictScalars`: the unimodular locus over `E`, restricted to
+  `k`-algebras, is the unimodular locus over `k`.
 
 ## References
 
@@ -52,7 +60,7 @@ public section
 open CategoryTheory CartesianMonoidalCategory TauCeti.FunctorOfPoints
 open scoped MonoidalCategory
 
-universe u v w
+universe u u' v w
 
 namespace TauCeti.CommAlgCat
 
@@ -83,6 +91,12 @@ def unimodular (ι : Type v) :
 lemma mem_unimodular_iff {ι : Type v} {A : CommAlgCat.{w} k} {v : ι → A} :
     v ∈ (unimodular.{u, v, w} k ι).obj A ↔ Ideal.span (Set.range v) = ⊤ := by
   rfl
+
+/-- The coordinate of a point of `𝔸¹ ∖ 0` is a unit. -/
+theorem isUnit_of_mem_unimodular_one {A : CommAlgCat.{w} k} {v : Fin 1 → A}
+    (hv : v ∈ (unimodular.{u, 0, w} k (Fin 1)).obj A) : IsUnit (v 0) := by
+  rw [mem_unimodular_iff] at hv
+  simpa [Set.range_unique, Ideal.span_singleton_eq_top] using hv
 
 /-- Functorial action of `unimodular.toFunctor` evaluates coordinatewise via `f.hom`. -/
 @[simp]
@@ -156,3 +170,45 @@ lemma unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc (d : 
     simpa only [Set.range_unique, Fin.default_eq_zero] using (mem_unimodular_iff k (v := x)).mp hx
 
 end TauCeti.CommAlgCat
+
+open TauCeti.CommAlgCat
+
+namespace RingHom
+
+variable {E : Type u} {k : Type u'} [CommRing E] [CommRing k] (f : E →+* k) (ι : Type v)
+
+/-- Affine space `𝔸^ι` over `E`, restricted to `k`-algebras along `f : E →+* k`, is affine space
+`𝔸^ι` over `k`: both send a `k`-algebra `A` to `ι → A`. -/
+noncomputable def affineSpaceRestrictScalarsIso :
+    CommAlgCat.restrictScalars f ⋙
+        (opOp (CommAlgCat.{w} E) ⋙ affineSpaceFunctor.{u, v, w} E ι) ≅
+      opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u', v, w} k ι :=
+  NatIso.ofComponents fun _ ↦ Iso.refl _
+
+/-- `f.affineSpaceRestrictScalarsIso ι` is the identity on points. Not `@[simp]`: `simp`
+normalizes the domain and codomain types first. -/
+lemma affineSpaceRestrictScalarsIso_hom_app_apply (A : CommAlgCat.{w} k)
+    (x : (CommAlgCat.restrictScalars f ⋙
+      (opOp (CommAlgCat.{w} E) ⋙ affineSpaceFunctor.{u, v, w} E ι)).obj A) :
+    (f.affineSpaceRestrictScalarsIso ι).hom.app A x = x :=
+  (rfl)
+
+/-- The inverse of `f.affineSpaceRestrictScalarsIso ι` is the identity on points. Not `@[simp]`,
+as for `affineSpaceRestrictScalarsIso_hom_app_apply`. -/
+lemma affineSpaceRestrictScalarsIso_inv_app_apply (A : CommAlgCat.{w} k)
+    (x : (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u', v, w} k ι).obj A) :
+    (f.affineSpaceRestrictScalarsIso ι).inv.app A x = x :=
+  (rfl)
+
+/-- A tuple is unimodular over `E` exactly when it is unimodular over `k`: the unimodular locus
+over `E`, restricted to `k`-algebras, is the unimodular locus over `k`. -/
+lemma unimodular_whiskerLeft_restrictScalars :
+    (unimodular.{u, v, w} E ι).whiskerLeft (CommAlgCat.restrictScalars f) =
+      (unimodular.{u', v, w} k ι).preimage (f.affineSpaceRestrictScalarsIso ι).hom := by
+  ext A x
+  rw [Subfunctor.mem_whiskerLeft_obj_iff, Subfunctor.preimage_obj, Set.mem_preimage,
+    affineSpaceRestrictScalarsIso_hom_app_apply]
+  -- Both sides say that the entries of `x : ι → A` generate the unit ideal of `A`.
+  exact (mem_unimodular_iff E).trans (mem_unimodular_iff k).symm
+
+end RingHom

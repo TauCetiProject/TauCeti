@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.GroupTheory.Perm.Sign
+import Mathlib.Algebra.BigOperators.Ring.List
 import Mathlib.Algebra.Module.Basic
 import Mathlib.GroupTheory.Perm.Fin
 
@@ -18,6 +20,12 @@ import Mathlib.GroupTheory.Perm.Fin
 In an `R`-algebra `A`, the product of a list is affine in each factor. In particular, shifting one
 factor `a` by the scalar `algebraMap R A c` changes the product by `c` times the product of the
 list with that factor deleted. This is the step that centres one letter of a word at a time.
+
+The products of a list `w = l₁ ⋯ lₖ` at two families `f` and `g` of elements of a ring differ by a
+sum that telescopes over the entries:
+
+$$g(l_1) \cdots g(l_k) - f(l_1) \cdots f(l_k) =
+  \sum_i f(l_1) \cdots f(l_{i-1}) \, (g(l_i) - f(l_i)) \, g(l_{i+1}) \cdots g(l_k).$$
 
 A map `δ` of a possibly noncommutative, nonassociative semiring with cancellative addition
 obeying the Leibniz rule `δ (a * b) = δ a * b + a * δ b` sends an ordered product
@@ -41,8 +49,11 @@ generator of an exterior algebra, kills every product in which it occurs twice.
 
 ## Main results
 
+* `List.sum_map_mul_mul`: `(L.map fun a ↦ u * a * v).sum = u * L.sum * v` in any
+  `NonUnitalNonAssocSemiring`.
 * `List.prod_append_sub_algebraMap_cons`:
   `(l₁ ++ (a - algebraMap R A c) :: l₂).prod = (l₁ ++ a :: l₂).prod - c • (l₁ ++ l₂).prod`.
+* `List.prod_map_sub_prod_map`: the telescoping formula for `(w.map g).prod - (w.map f).prod`.
 * `TauCeti.map_prod_ofFn_of_leibniz`: the Leibniz rule for an ordered product of `n` factors.
 * `TauCeti.map_list_prod_ofFn_sub_smul_one`: a ring homomorphism sending each `c i • 1` to
   `d i • 1` maps `∏ (M i - c i • 1)` to `∏ (φ (M i) - d i • 1)`, in order.
@@ -58,11 +69,26 @@ generator of an exterior algebra, kills every product in which it occurs twice.
   anticommuting with the others and occurring twice kills the product.
 * `TauCeti.sum_pow_eq_sum_prod_ofFn`: in a noncommutative semiring, `(∑ i, f i) ^ n` is the sum
   over all words `w : Fin n → ι` of the ordered products `f (w 0) * ⋯ * f (w (n - 1))`.
+* `List.prod_map_add_eq_sum_powerset`: an ordered product of sums `f i + g i` over a duplicate-free
+  list expands over the sets of positions where the summand `g i` is chosen.
+
+## References
+
+* `List.prod_map_add_eq_sum_powerset` is adapted from `list_prod_map_add_eq_sum_powerset` in
+  `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
 
 public section
 
 namespace List
+
+/-- Multiplying every entry of a list on the left by `u` and on the right by `v` commutes with
+summing: `(L.map fun a ↦ u * a * v).sum = u * L.sum * v`. -/
+theorem sum_map_mul_mul {R : Type*} [NonUnitalNonAssocSemiring R] (u v : R) (L : List R) :
+    (L.map fun a ↦ u * a * v).sum = u * L.sum * v := by
+  rw [List.sum_map_mul_right, List.sum_map_mul_left, List.map_id']
 
 section Algebra
 
@@ -75,6 +101,27 @@ theorem prod_append_sub_algebraMap_cons (l₁ l₂ : List A) (a : A) (c : R) :
   simp only [prod_append, prod_cons, sub_mul, mul_sub, Algebra.smul_def, Algebra.left_comm _ c]
 
 end Algebra
+
+section Telescope
+
+variable {ι R : Type*} [Ring R]
+
+/-- **Telescoping the difference of two list products.** The products over a list `w` of two
+families `f` and `g` of elements of a ring differ by the sum, over the entries of `w`, of the
+products with `f` before the entry, the difference `g - f` at the entry, and `g` after it. -/
+theorem prod_map_sub_prod_map (f g : ι → R) (w : List ι) :
+    (w.map g).prod - (w.map f).prod = ∑ i : Fin w.length,
+      ((w.take i).map f).prod * (g (w.get i) - f (w.get i)) * ((w.drop (i + 1)).map g).prod := by
+  induction w with
+  | nil => simp
+  | cons a w ih =>
+    have key : g a * (w.map g).prod - f a * (w.map f).prod =
+        (g a - f a) * (w.map g).prod + f a * ((w.map g).prod - (w.map f).prod) := by
+      rw [sub_mul, mul_sub, sub_add_sub_cancel]
+    rw [map_cons, map_cons, prod_cons, prod_cons, key, ih, Finset.mul_sum]
+    simp [Fin.sum_univ_succ, mul_assoc]
+
+end Telescope
 
 section Anticommute
 
@@ -175,6 +222,34 @@ theorem prod_mul_prod_eq_zero_of_mem {l₁ l₂ : List A} {y : A} (hy : y * y = 
   exacts [mem_append_left _ ha, mem_append_right _ (mem_append_left _ ha)]
 
 end Anticommute
+
+section Expand
+
+variable {ι R : Type*} [DecidableEq ι] [NonAssocSemiring R]
+
+/-- **Expanding an ordered product of sums.** For a duplicate-free list `l`, the ordered product of
+the sums `f i + g i` over `i ∈ l` is the sum, over the sets `T` of elements of `l`, of the ordered
+product with factor `g i` for `i ∈ T` and `f i` otherwise. This is the noncommutative form of
+`Finset.prod_add`; multiplication need not be associative, as the product of a list is bracketed to
+the right. -/
+theorem prod_map_add_eq_sum_powerset {l : List ι} (hl : l.Nodup) (f g : ι → R) :
+    (l.map fun i => f i + g i).prod =
+      ∑ T ∈ l.toFinset.powerset, (l.map fun i => if i ∈ T then g i else f i).prod := by
+  induction l with
+  | nil => simp
+  | cons i l ih =>
+    rw [nodup_cons] at hl
+    have hi : i ∉ l.toFinset := by simpa using hl.1
+    rw [map_cons, prod_cons, ih hl.2, toFinset_cons, Finset.sum_powerset_insert hi, add_mul,
+      Finset.mul_sum, Finset.mul_sum]
+    congr 1 <;> refine Finset.sum_congr rfl fun T hT => ?_
+    · have hiT : i ∉ T := fun h => hi (Finset.mem_powerset.1 hT h)
+      simp [hiT]
+    · rw [map_cons, prod_cons, ite_eq_left (Finset.mem_insert_self i T)]
+      congr 2
+      exact map_congr_left fun j hj => by simp [ne_of_mem_of_not_mem hj hl.1]
+
+end Expand
 
 end List
 
