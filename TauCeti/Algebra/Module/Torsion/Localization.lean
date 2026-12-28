@@ -316,7 +316,7 @@ end LinearMap
 
 /-- Base change to an algebra in which `f` is a unit kills the quotient by `(f)`. -/
 theorem IsLocalization.Away.subsingleton_tensorProduct_quotient_span_singleton
-    {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {f : R}
+    {R A : Type*} [CommRing R] [Semiring A] [Algebra R A] {f : R}
     (hu : IsUnit (algebraMap R A f)) : Subsingleton (A ⊗[R] (R ⧸ Ideal.span {f})) := by
   refine Module.IsTorsion'.subsingleton_tensorProduct (S := Submonoid.powers f) ?_ ?_
   · exact fun s hs ↦ hu.algebraMap_powers ⟨s, hs⟩
