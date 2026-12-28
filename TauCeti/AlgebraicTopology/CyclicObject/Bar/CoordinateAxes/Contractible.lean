@@ -86,9 +86,11 @@ abbrev Separated (u v : CoordinateAxesMonoid ι) : Prop := u = 1 ∨ u * v = 0
 /-- An entry is short if it is `1` or a coordinate. -/
 def IsShort (u : CoordinateAxesMonoid ι) : Prop := u = 1 ∨ ∃ i, u = X i
 
-/-- A nonzero product of two entries different from `1` is not short. -/
-lemma not_isShort_mul (hu : u ≠ 1) (hv : v ≠ 1) (huv : u * v ≠ 0) :
-    ¬ IsShort (u * v) := by
+/-- A product of two entries different from `1` is not short. -/
+lemma not_isShort_mul (hu : u ≠ 1) (hv : v ≠ 1) : ¬ IsShort (u * v) := by
+  by_cases huv : u * v = 0
+  · rw [huv]
+    exact not_or.2 ⟨zero_ne_one, fun ⟨i, h⟩ ↦ X_ne_zero i h.symm⟩
   obtain ⟨i, m, rfl⟩ := exists_eq_X_pow_succ (left_ne_zero_of_mul huv) hu
   obtain ⟨j, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul huv) hv
   rw [X_pow_succ_mul_X_pow_succ] at huv ⊢
@@ -239,10 +241,19 @@ def full : List (CoordinateAxesMonoid ι) := c.pre ++ c.fst :: c.snd :: c.post
 def merged : List (CoordinateAxesMonoid ι) := c.pre ++ (c.fst * c.snd) :: c.post
 
 /-- The entries of the larger list are nonzero. -/
-lemma full_ne_zero : ∀ u ∈ c.full, u ≠ 0 := c.ne_zero
+lemma full_ne_zero : ∀ u ∈ c.full, u ≠ 0 := by
+  rw [full]
+  exact c.ne_zero
 
 /-- The entries of the larger list after the first one are different from `1`. -/
-lemma full_tail_ne_one : ∀ u ∈ c.full.tail, u ≠ 1 := c.ne_one
+lemma full_tail_ne_one : ∀ u ∈ c.full.tail, u ≠ 1 := by
+  rw [full]
+  exact c.ne_one
+
+/-- The cyclic word of the larger list is `ω`. -/
+lemma entriesWord_full : (entriesWord c.full : Cycle ι) = ω := by
+  rw [full]
+  exact c.word_eq
 
 variable {c d}
 
@@ -259,7 +270,7 @@ lemma isFirstBad_full (hc : c.fst ≠ 1) : IsFirstBad c.pre c.fst (c.snd :: c.po
 /-- If `fst` is not `1`, then `fst * snd` is the first bad entry of the smaller list. -/
 lemma isFirstBad_merged (hc : c.fst ≠ 1) : IsFirstBad c.pre (c.fst * c.snd) c.post := by
   obtain ⟨-, h₁, h₂⟩ := c.shape.resolve_right fun h ↦ hc h.1
-  refine ⟨?_, h₂, .inl (not_isShort_mul hc snd_ne_one c.mul_ne_zero)⟩
+  refine ⟨?_, h₂, .inl (not_isShort_mul hc snd_ne_one)⟩
   rw [List.isChain_append_singleton_iff] at h₁ ⊢
   exact ⟨h₁.1, fun x hx ↦ (h₁.2 x hx).imp_right fun h ↦ by rw [← mul_assoc, h, zero_mul]⟩
 
@@ -287,6 +298,16 @@ lemma isClean_full (hc : c.fst = 1) : IsClean c.full :=
 lemma isClean_merged (hc : c.fst = 1) : IsClean c.merged :=
   merged_eq_of_fst_eq_one hc ▸ isClean_snd_cons hc
 
+/-- If `fst` is not `1`, then the larger list is not clean. -/
+lemma not_isClean_full (hc : c.fst ≠ 1) : ¬ IsClean c.full := by
+  rw [full]
+  exact (isFirstBad_full hc).not_isClean
+
+/-- If `fst` is not `1`, then the smaller list is not clean. -/
+lemma not_isClean_merged (hc : c.fst ≠ 1) : ¬ IsClean c.merged := by
+  rw [merged]
+  exact (isFirstBad_merged hc).not_isClean
+
 /-- No list is both the larger and the smaller list of a pair: the first bad entry of a larger list
 is short, that of a smaller list is not, and a clean larger list starts with `1`. -/
 lemma full_ne_merged : c.full ≠ d.merged := by
@@ -294,10 +315,11 @@ lemma full_ne_merged : c.full ≠ d.merged := by
   by_cases hc : c.fst = 1 <;> by_cases hd : d.fst = 1
   · rw [full_eq_of_fst_eq_one hc, merged_eq_of_fst_eq_one hd] at h
     exact snd_ne_one (List.cons.inj h).1.symm
-  · exact (isFirstBad_merged hd).not_isClean (h ▸ isClean_full hc : IsClean d.merged)
-  · exact (isFirstBad_full hc).not_isClean (h ▸ isClean_merged hd : IsClean c.full)
-  · have := (isFirstBad_full hc).eq (isFirstBad_merged hd) h
-    exact not_isShort_mul hd snd_ne_one d.mul_ne_zero (this.2.1 ▸ c.isShort_fst)
+  · exact not_isClean_merged hd (h ▸ isClean_full hc)
+  · exact not_isClean_full hc (h ▸ isClean_merged hd)
+  · rw [full, merged] at h
+    have := (isFirstBad_full hc).eq (isFirstBad_merged hd) h
+    exact not_isShort_mul hd snd_ne_one (this.2.1 ▸ c.isShort_fst)
 
 /-- The larger list determines the pair. -/
 lemma full_injective : Function.Injective (full : RepetitionCell ω → _) := by
@@ -308,25 +330,32 @@ lemma full_injective : Function.Injective (full : RepetitionCell ω → _) := by
     simp only [List.cons.injEq, true_and] at h'
     exact RepetitionCell.ext ((pre_eq_nil hc).trans (pre_eq_nil hd).symm) (hc.trans hd.symm)
       h'.1 h'.2
-  · exact absurd (h ▸ isClean_full hc : IsClean d.full) (isFirstBad_full hd).not_isClean
-  · exact absurd (h ▸ isClean_full hd : IsClean c.full) (isFirstBad_full hc).not_isClean
-  · obtain ⟨h₁, h₂, h₃⟩ := (isFirstBad_full hc).eq (isFirstBad_full hd) h
+  · exact absurd (h ▸ isClean_full hc) (not_isClean_full hd)
+  · exact absurd (h ▸ isClean_full hd) (not_isClean_full hc)
+  · rw [full, full] at h
+    obtain ⟨h₁, h₂, h₃⟩ := (isFirstBad_full hc).eq (isFirstBad_full hd) h
     exact RepetitionCell.ext h₁ h₂ (List.cons.inj h₃).1 (List.cons.inj h₃).2
 
-/-- A power `xᵢⁿ⁺²` is in a unique way the product of a coordinate and an element different from
-`1`. -/
+/-- An element whose product with the coordinate `xᵢ` is nonzero is a power of `xᵢ`. -/
+lemma exists_eq_X_pow_of_X_mul_ne_zero {i : ι} {y : CoordinateAxesMonoid ι} (h : X i * y ≠ 0) :
+    ∃ n, y = X i ^ n := by
+  by_cases hy : y = 1
+  · exact ⟨0, by rw [hy, pow_zero]⟩
+  obtain ⟨k, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul h) hy
+  obtain rfl : i = k := (mul_ne_zero_iff_forall_mem_word.1 h).2.2 i (by simp) k (by simp)
+  exact ⟨n + 1, rfl⟩
+
+/-- A nonzero element is in at most one way the product of a coordinate and another element. -/
 lemma eq_and_eq_of_mul_eq_mul {x y x' y' : CoordinateAxesMonoid ι} (hx : IsShort x)
-    (hx' : IsShort x') (hx₁ : x ≠ 1) (hx'₁ : x' ≠ 1) (hy : y ≠ 1) (hy' : y' ≠ 1) (h₀ : x * y ≠ 0)
-    (h : x * y = x' * y') : x = x' ∧ y = y' := by
+    (hx' : IsShort x') (hx₁ : x ≠ 1) (hx'₁ : x' ≠ 1) (h₀ : x * y ≠ 0) (h : x * y = x' * y') :
+    x = x' ∧ y = y' := by
   obtain ⟨i, rfl⟩ := hx.resolve_left hx₁
   obtain ⟨j, rfl⟩ := hx'.resolve_left hx'₁
-  obtain ⟨k, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul h₀) hy
-  obtain ⟨l, m, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul (h ▸ h₀)) hy'
-  have e (i k : ι) (n : ℕ) : X i * X k ^ (n + 1) = if i = k then X i ^ (n + 2) else 0 := by
-    simpa using X_pow_succ_mul_X_pow_succ i k 0 n
-  rw [e] at h h₀
-  rw [e] at h
-  grind [X_pow_succ_eq_X_pow_succ_iff]
+  obtain ⟨n, rfl⟩ := exists_eq_X_pow_of_X_mul_ne_zero h₀
+  obtain ⟨m, rfl⟩ := exists_eq_X_pow_of_X_mul_ne_zero (h ▸ h₀)
+  rw [← pow_succ', ← pow_succ', X_pow_succ_eq_X_pow_succ_iff] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨rfl, rfl⟩
 
 /-- The smaller list determines the pair. -/
 lemma merged_injective : Function.Injective (merged : RepetitionCell ω → _) := by
@@ -336,11 +365,12 @@ lemma merged_injective : Function.Injective (merged : RepetitionCell ω → _) :
     rw [merged_eq_of_fst_eq_one hc, merged_eq_of_fst_eq_one hd] at h'
     exact RepetitionCell.ext ((pre_eq_nil hc).trans (pre_eq_nil hd).symm) (hc.trans hd.symm)
       (List.cons.inj h').1 (List.cons.inj h').2
-  · exact absurd (h ▸ isClean_merged hc : IsClean d.merged) (isFirstBad_merged hd).not_isClean
-  · exact absurd (h ▸ isClean_merged hd : IsClean c.merged) (isFirstBad_merged hc).not_isClean
-  · obtain ⟨h₁, h₂, h₃⟩ := (isFirstBad_merged hc).eq (isFirstBad_merged hd) h
-    obtain ⟨h₄, h₅⟩ := eq_and_eq_of_mul_eq_mul c.isShort_fst d.isShort_fst hc hd snd_ne_one
-      snd_ne_one c.mul_ne_zero h₂
+  · exact absurd (h ▸ isClean_merged hc) (not_isClean_merged hd)
+  · exact absurd (h ▸ isClean_merged hd) (not_isClean_merged hc)
+  · rw [merged, merged] at h
+    obtain ⟨h₁, h₂, h₃⟩ := (isFirstBad_merged hc).eq (isFirstBad_merged hd) h
+    obtain ⟨h₄, h₅⟩ := eq_and_eq_of_mul_eq_mul c.isShort_fst d.isShort_fst hc hd
+      c.mul_ne_zero h₂
     exact RepetitionCell.ext h₁ h₄ h₅ h₃
 
 /-- The first bad entry of a smaller list is not short. -/
@@ -349,8 +379,8 @@ lemma not_isFirstBad_merged {P S : List (CoordinateAxesMonoid ι)} (h : c.merged
   intro hf
   by_cases hc : c.fst = 1
   · exact hf.not_isClean (h ▸ isClean_merged hc)
-  · exact not_isShort_mul hc snd_ne_one c.mul_ne_zero
-      (((isFirstBad_merged hc).eq hf h).2.1 ▸ hu)
+  · rw [merged] at h
+    exact not_isShort_mul hc snd_ne_one (((isFirstBad_merged hc).eq hf h).2.1 ▸ hu)
 
 /-- The entries of the smaller list are nonzero. -/
 lemma merged_ne_zero : ∀ u ∈ c.merged, u ≠ 0 := by
@@ -367,7 +397,7 @@ lemma merged_tail_ne_one : ∀ u ∈ c.merged.tail, u ≠ 1 := by
     rw [merged_eq_of_fst_eq_one hc]
     exact fun u hu ↦ h u (List.mem_cons_of_mem _ hu)
   · have hlong : c.fst * c.snd ≠ 1 := fun h ↦
-      not_isShort_mul hc snd_ne_one c.mul_ne_zero (.inl h)
+      not_isShort_mul hc snd_ne_one (.inl h)
     rw [full] at h
     rw [merged]
     rcases hp : c.pre with - | ⟨p, P⟩ <;> rw [hp] at h <;>
@@ -379,7 +409,7 @@ larger list. -/
 lemma exists_mem_full_X_mul_eq_zero (hω : ω.Nontrivial) (a : ι) : ∃ r ∈ c.full, X a * r = 0 := by
   by_contra! h
   have hmem (b : ι) (hb : b ∈ ω) : b = a := by
-    rw [← c.word_eq, Cycle.mem_coe_iff, entriesWord, List.mem_flatMap] at hb
+    rw [← c.entriesWord_full, Cycle.mem_coe_iff, entriesWord, List.mem_flatMap] at hb
     obtain ⟨u, hu, hb⟩ := hb
     exact ((mul_ne_zero_iff_forall_mem_word.1 (h u hu)).2.2 a (by simp) b hb).symm
   obtain ⟨x, y, hxy, hx, hy⟩ := hω
@@ -443,11 +473,13 @@ lemma not_inner_of_fst_eq_one (hc : c.fst = 1) {P Q : List (CoordinateAxesMonoid
   rw [full_eq_of_fst_eq_one hc, h]
   simp
 
-/-- If `fst` is not `1`, then no inner face of the larger list other than the smaller list is the
-smaller list of a pair: its first bad entry is `fst`, which is short. -/
-lemma not_inner_of_fst_ne_one (hc : c.fst ≠ 1) {P Q : List (CoordinateAxesMonoid ι)}
-    (htop : c.full = P ++ u :: v :: Q) (hbot : d.merged = P ++ (u * v) :: Q)
-    (hP : P.length ≠ c.pre.length) (huv : u * v ≠ 0) : False := by
+/-- No inner face of the larger list other than the smaller list is the smaller list of a pair. -/
+lemma not_inner {P Q : List (CoordinateAxesMonoid ι)} (htop : c.full = P ++ u :: v :: Q)
+    (hbot : d.merged = P ++ (u * v) :: Q) (hP : P.length ≠ c.pre.length) : False := by
+  have huv : u * v ≠ 0 := merged_ne_zero (c := d) _ (by simp [hbot])
+  by_cases hc : c.fst = 1
+  · exact not_inner_of_fst_eq_one hc htop hP huv
+  -- Otherwise the first bad entry of the face is `fst`, which is short.
   have hf := isFirstBad_full hc
   have hne := c.full_tail_ne_one
   have h := htop
@@ -483,36 +515,25 @@ lemma not_inner_of_fst_ne_one (hc : c.fst ≠ 1) {P Q : List (CoordinateAxesMono
         (S := c.snd :: c.post) (by simpa [hbot] using h') c.isShort_fst
         ⟨by simpa using hchain.tail, fun p hp ↦ hf.short p (by simp [h, hp]), hf.bad⟩
 
-/-- The case of `rank_lt` in which the last face of `c.full` is `d.merged` and the first entries of
-both are multiplied: the entry `v` at the end of `c.full` is lost, and some entry of `d.post` has
-product zero with `d.fst`. -/
-lemma rank_lt_of_last_of_pre_eq_nil (hω : ω.Nontrivial) (hc : c.fst ≠ 1) (hd : d.fst ≠ 1)
-    (hpre : d.pre = []) {R : List (CoordinateAxesMonoid ι)}
-    (htop : c.full = u :: (R ++ [v])) (hbot : d.merged = (v * u) :: R) : d.rank < c.rank := by
-  obtain ⟨a, ha⟩ := d.isShort_fst.resolve_left hd
-  rw [merged, hpre, List.nil_append, List.cons.injEq] at hbot
-  obtain ⟨hvu, rfl⟩ := hbot
-  have htop' : d.full = X a :: d.snd :: d.post := by rw [full, hpre, ha, List.nil_append]
-  have hvu₀ : v * u ≠ 0 := hvu ▸ d.mul_ne_zero
-  obtain ⟨r, hr, har⟩ := d.exists_mem_full_X_mul_eq_zero hω a
-  have hr : r ∈ d.post := by
-    have h₁ : X a * d.snd ≠ 0 := ha ▸ d.mul_ne_zero
-    have h₂ : X a * X a ≠ (0 : CoordinateAxesMonoid ι) := by
-      rw [← pow_two]; exact X_pow_ne_zero a 2
-    rw [htop'] at hr
-    grind
-  have himp (r) (h : X a * r ≠ 0) : u * r ≠ 0 := by
-    have h' := mul_mul_ne_zero (mul_comm (X a) d.snd ▸ ha ▸ d.mul_ne_zero) (X_ne_one a) h
-    rw [← mul_assoc, mul_comm d.snd, ← ha, hvu, mul_assoc] at h'
+/-- Let `y * s = v * u` be nonzero with `y ≠ 1`, and let `R` contain an entry which has product zero
+with `y`. Then the list `y, s, R` has smaller `tailRank` than the list `u, R, v`. -/
+lemma tailRank_cons_cons_lt {y s : CoordinateAxesMonoid ι} {R : List (CoordinateAxesMonoid ι)}
+    (hy : y ≠ 1) (hvu : v * u ≠ 0) (h : y * s = v * u) (hR : ∃ r ∈ R, y * r = 0) :
+    tailRank (y :: s :: R) < tailRank (u :: (R ++ [v])) := by
+  obtain ⟨r, hr, hyr⟩ := hR
+  -- An entry which has a nonzero product with `y` has a nonzero product with `u`.
+  have himp (r) (hr : y * r ≠ 0) : u * r ≠ 0 := by
+    have h' := mul_mul_ne_zero (mul_comm y s ▸ h ▸ hvu) hy hr
+    rw [← mul_assoc, mul_comm s, h, mul_assoc] at h'
     exact right_ne_zero_of_mul h'
-  rw [rank_of_fst_ne_one hc, rank_of_fst_ne_one hd, htop, htop', tailRank_cons_concat hvu₀,
-    tailRank, Nat.lt_succ_iff]
+  rw [tailRank_cons_concat hvu, tailRank, Nat.lt_succ_iff]
   refine (List.suffix_rtakeWhile_iff.2 ⟨?_, fun x hx ↦ ?_⟩).length_le
   · refine (List.suffix_cons_iff.1 (List.rtakeWhile_suffix _ _)).resolve_left fun h ↦ ?_
-    simpa [har] using List.rtakeWhile_eq_self_iff.1 h r (List.mem_cons_of_mem _ hr)
+    simpa [hyr] using List.rtakeWhile_eq_self_iff.1 h r (List.mem_cons_of_mem _ hr)
   · simpa using himp x (by simpa using List.mem_rtakeWhile_imp hx)
 
-/-- If `c.fst` is not `1` and the last face of `c.full` is `d.merged`, then the rank decreases. -/
+/-- If `ω` has two different letters, `c.fst` is not `1` and the last face of `c.full` is
+`d.merged`, then `d` has smaller rank than `c`. -/
 lemma rank_lt_of_last_of_fst_ne_one (hω : ω.Nontrivial) (hc : c.fst ≠ 1)
     {R : List (CoordinateAxesMonoid ι)} (htop : c.full = u :: (R ++ [v]))
     (hbot : d.merged = (v * u) :: R) : d.rank < c.rank := by
@@ -522,33 +543,47 @@ lemma rank_lt_of_last_of_fst_ne_one (hω : ω.Nontrivial) (hc : c.fst ≠ 1)
   · rw [rank_of_fst_eq_one hd, rank_of_fst_ne_one hc, htop, tailRank_cons_concat hvu]
     exact Nat.succ_pos _
   rcases hpre : d.pre with - | ⟨p, D⟩
-  · exact rank_lt_of_last_of_pre_eq_nil hω hc hd hpre htop hbot
+  · rw [merged, hpre, List.nil_append, List.cons.injEq] at hbot
+    obtain ⟨h, rfl⟩ := hbot
+    have hfull : d.full = d.fst :: d.snd :: d.post := by rw [full, hpre, List.nil_append]
+    rw [rank_of_fst_ne_one hc, rank_of_fst_ne_one hd, htop, hfull]
+    refine tailRank_cons_cons_lt hd hvu h ?_
+    obtain ⟨a, ha⟩ := d.isShort_fst.resolve_left hd
+    obtain ⟨r, hr, har⟩ := d.exists_mem_full_X_mul_eq_zero hω a
+    have h₁ := d.mul_ne_zero
+    have h₂ : X a * X a ≠ (0 : CoordinateAxesMonoid ι) := by
+      rw [← pow_two]; exact X_pow_ne_zero a 2
+    rw [hfull] at hr
+    exact ⟨r, by grind, ha ▸ har⟩
+  -- The first entry `v * u` of the last face is short, so `u = 1`. Hence `c.full` has the first bad
+  -- entry of `d.merged`, which is not short.
   have hf := isFirstBad_merged hd
   have h := hbot
   rw [merged, hpre, List.cons_append, List.cons.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   have hu : u = 1 := by
     by_contra hu
-    exact not_isShort_mul hv hu hvu (hf.short _ (by simp [hpre]))
+    exact not_isShort_mul hv hu (hf.short _ (by simp [hpre]))
   have hf' : IsFirstBad (1 :: D) (d.fst * d.snd) (d.post ++ [v]) := by
     have hchain := hf.chain
     rw [hpre] at hchain
     refine ⟨List.isChain_cons.2 ⟨fun _ _ ↦ .inl rfl, hchain.tail⟩, ?_,
-      .inl (not_isShort_mul hd snd_ne_one d.mul_ne_zero)⟩
+      .inl (not_isShort_mul hd snd_ne_one)⟩
     simpa using ⟨.inl rfl, fun p hp ↦ hf.short p (by simp [hpre, hp])⟩
   have h : c.pre ++ c.fst :: c.snd :: c.post = 1 :: D ++ (d.fst * d.snd) :: (d.post ++ [v]) := by
     simpa [full, hu] using htop
   exact absurd (((isFirstBad_full hc).eq hf' h).2.1 ▸ c.isShort_fst)
-    (not_isShort_mul hd snd_ne_one d.mul_ne_zero)
+    (not_isShort_mul hd snd_ne_one)
 
-/-- If `c.fst` is `1`, then the last face of `c.full` is not the smaller list of a pair. By the
-cyclic repetition, the last entry of `c.full` is equal to the second one. So the last face starts
-with this entry twice, and its first bad entry is short. -/
+/-- If `ω` has two different letters and a cyclic repetition and `c.fst` is `1`, then the last face
+of `c.full` is not the smaller list of a pair. -/
 lemma not_last_of_fst_eq_one (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) (hc : c.fst = 1)
     {R : List (CoordinateAxesMonoid ι)} (htop : c.full = u :: (R ++ [v]))
     (hbot : d.merged = (v * u) :: R) : False := by
+  -- By the cyclic repetition, the last entry of `c.full` is equal to the second one. So the last
+  -- face starts with this entry twice, and its first bad entry is short.
   have hne := c.full_tail_ne_one
-  have hword : (entriesWord c.full : Cycle ι) = ω := c.word_eq
+  have hword := c.entriesWord_full
   have hclean := isClean_snd_cons hc
   rw [htop] at hne hword
   rw [full_eq_of_fst_eq_one hc, List.cons.injEq] at htop
@@ -586,17 +621,14 @@ lemma not_last_of_fst_eq_one (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ �
     rw [← pow_two]
     exact X_pow_ne_zero b 2
 
-/-- If a face of `c.full` other than `c.merged` is the smaller list of a pair `d`, then `d` has
-smaller rank than `c`. -/
+/-- If `ω` has two different letters and a cyclic repetition, and a face of `c.full` other than
+`c.merged` is the smaller list of a pair `d`, then `d` has smaller rank than `c`. -/
 theorem rank_lt (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) {i : ℕ}
     (h : Face i c.full d.merged) (hi : i ≠ c.pre.length) : d.rank < c.rank := by
   generalize ht : c.full = L, hb : d.merged = L' at h
   cases h with
   | inner P u v Q =>
-    have huv : u * v ≠ 0 := merged_ne_zero (c := d) _ (by simp [hb])
-    by_cases hc : c.fst = 1
-    · exact (not_inner_of_fst_eq_one hc ht hi huv).elim
-    · exact (not_inner_of_fst_ne_one hc ht hb hi huv).elim
+    exact (not_inner ht hb hi).elim
   | last u R v =>
     by_cases hc : c.fst = 1
     · exact (not_last_of_fst_eq_one hω hrep hc ht hb).elim
@@ -636,16 +668,13 @@ lemma exists_eq_merged_of_not_isShort {ω : Cycle ι} {P S : List (CoordinateAxe
     refine mul_mul_ne_zero hne (X_ne_one i) hX₀ ?_
     rw [hX, h]
 
-/-- Every list of nonzero elements with cyclic word `ω` whose entries after the first one are
-different from `1` is in a pair. -/
-lemma exists_eq_full_or_eq_merged {ω : Cycle ι} (hω : ω.Nontrivial)
+/-- Every list of nonzero elements with nonempty cyclic word `ω` whose entries after the first one
+are different from `1` is in a pair. -/
+lemma exists_eq_full_or_eq_merged {ω : Cycle ι} (hω : ω ≠ Cycle.nil)
     {L : List (CoordinateAxesMonoid ι)} (h₀ : ∀ u ∈ L, u ≠ 0) (h₁ : ∀ u ∈ L.tail, u ≠ 1)
     (hL : (entriesWord L : Cycle ι) = ω) :
     ∃ c : RepetitionCell ω, L = c.full ∨ L = c.merged := by
-  have hnil : entriesWord L ≠ [] := by
-    intro h
-    obtain ⟨x, -, -, hx, -⟩ := hω
-    simp [← hL, h] at hx
+  have hnil : entriesWord L ≠ [] := fun h ↦ hω (by rw [← hL, h, Cycle.coe_nil])
   rcases isClean_or_exists_isFirstBad L with h | ⟨P, u, S, rfl, h⟩
   · rcases L with - | ⟨u, S⟩
     · exact absurd rfl hnil
@@ -704,14 +733,15 @@ lemma face_ofFn {n : ℕ} (x : Fin (n + 2) → CoordinateAxesMonoid ι) (i : Fin
 lemma RepetitionCell.eq_merged_of_face {ω : Cycle ι} {c : RepetitionCell ω}
     {L : List (CoordinateAxesMonoid ι)} (h : Face c.pre.length c.full L) : L = c.merged := by
   generalize ht : c.full = L', hi : c.pre.length = i at h
+  rw [full] at ht
   cases h with
   | inner P u v Q =>
-    obtain ⟨rfl, h⟩ := List.append_inj (show c.pre ++ _ = _ from ht) hi
+    obtain ⟨rfl, h⟩ := List.append_inj ht hi
     simp only [List.cons.injEq] at h
     rw [merged, h.1, h.2.1, h.2.2]
   | last u R v =>
     have := congrArg List.length ht
-    simp only [full, List.length_append, List.length_cons, List.length_nil] at this
+    simp only [List.length_append, List.length_cons, List.length_nil] at this
     omega
 
 /-! ### Simplices and lists -/
@@ -818,7 +848,7 @@ lemma exists_isEntries_full : ∃ z : (wordSSet ω) _⦋c.dim + 1⦌, IsEntries 
   obtain ⟨z, hz⟩ := exists_isTuple_of_coe_tupleWord_eq (ω := ω)
     (x := fun i : Fin (c.dim + 2) ↦ c.full.get (i.cast hl.symm)) (by
       rw [← entriesWord_ofFn, hx]
-      exact c.word_eq)
+      exact c.entriesWord_full)
   exact ⟨z, _, hz, hx⟩
 
 /-- The larger simplex of a pair. -/
@@ -852,20 +882,14 @@ noncomputable def pairingCore (hω : ω.Nontrivial) : (pointSubcomplex ω).Pairi
     full_ne_merged
   surjective' x := by
     obtain ⟨L, h₀, hL, hx⟩ := exists_isEntries_of_notMem x.notMem
-    obtain ⟨c, h⟩ := exists_eq_full_or_eq_merged hω h₀
+    have hnil : ω ≠ Cycle.nil := fun h ↦ by
+      obtain ⟨x, -, -, hx, -⟩ := hω
+      rw [h] at hx
+      exact Cycle.notMem_nil x hx
+    obtain ⟨c, h⟩ := exists_eq_full_or_eq_merged hnil h₀
       ((hx.mem_nonDegenerate_iff h₀).1 x.nonDegenerate) hL
     exact ⟨c, h.imp (hx.mk_eq_mk_iff c.isEntries_simplex h₀).2
       (hx.mk_eq_mk_iff c.isEntries_face h₀).2⟩
-
-/-- The smaller simplex of a pair is a face of the larger one for a single index. -/
-lemma isProper_pairingCore (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
-    (pairingCore hω).IsProper where
-  isUniquelyCodimOneFace c := by
-    refine (S.IsUniquelyCodimOneFace.iff _ _).2 ⟨c.index, rfl, fun i hi ↦ ?_⟩
-    obtain ⟨L, hface, hL⟩ := c.isEntries_simplex.exists_face i
-    obtain rfl := (c.isEntries_face.eq_iff hL c.merged_ne_zero).1 hi.symm
-    by_contra hne
-    exact (rank_lt hω hrep hface fun h ↦ hne (Fin.ext h)).false
 
 /-- The rank is a rank function for the pairing. -/
 noncomputable def weakRankFunction (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
@@ -896,7 +920,13 @@ into the underlying simplicial set of `B(ω)` is an anodyne extension. -/
 theorem anodyneExtensions_ofSimplex_point_ι (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
     anodyneExtensions (Subcomplex.ofSimplex (X := (wordPartCyclic ω).toSimplicial ⋙ forget Pointed)
       ((wordPartCyclic ω).toSimplicial _⦋0⦌).point).ι := by
-  have := RepetitionCell.isProper_pairingCore hω hrep
+  -- The smaller simplex of a pair is a face of the larger one for a single index.
+  have : (RepetitionCell.pairingCore hω).IsProper :=
+    ⟨fun c ↦ (S.IsUniquelyCodimOneFace.iff _ _).2 ⟨c.index, rfl, fun i hi ↦ by
+      obtain ⟨L, hface, hL⟩ := c.isEntries_simplex.exists_face i
+      obtain rfl := (c.isEntries_face.eq_iff hL c.merged_ne_zero).1 hi.symm
+      by_contra hne
+      exact (RepetitionCell.rank_lt hω hrep hface fun h ↦ hne (Fin.ext h)).false⟩⟩
   have := (RepetitionCell.weakRankFunction hω hrep).isRegular
   exact (RepetitionCell.pairingCore hω).pairing.anodyneExtensions
 

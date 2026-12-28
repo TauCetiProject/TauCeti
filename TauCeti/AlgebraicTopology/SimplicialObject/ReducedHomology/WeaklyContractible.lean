@@ -55,8 +55,8 @@ theorem isZero_reducedHomology_of_isWeaklyContractible (X : SimplicialObject Poi
         ((whiskering _ _).obj (free k)).map g ≫ Functor.whiskerLeft M (adj k).counit).app m).hom
           (reducedFreeMk x) = (g.app m x - g.app m (X.obj m).point : M.obj m) := by
     rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerLeft_app]
-    -- The components of `((whiskering _ _).obj (free k)).map g` are the maps `(free k).map (g.app m)`
-    -- by definition.
+    -- By definition, the components of `((whiskering _ _).obj (free k)).map g` are the maps
+    -- `(free k).map (g.app m)`.
     exact (congrArg (fun q ↦ ((reducedFreeToFree k).app (X.obj m) ≫ q).hom (reducedFreeMk x))
       (free_map_comp_adj_counit_app (g.app m))).trans
         (reducedFreeToFree_app_comp_freeDesc_mk (g.app m) x)
