@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Topology.Constructions.SumProd
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Data.Finset.Jumps
 
 /-!
 # Finite covers of a rectangle by half-open and by closed rectangles
@@ -27,26 +28,10 @@ but the half-open ones do not contain `0`.
 
 public section
 
-open Filter Topology
-
 namespace Set
 
 variable {ι α β : Type*} [Finite ι] [LinearOrder α] [DenselyOrdered α]
   [LinearOrder β] [DenselyOrdered β]
-
-/-- Slightly to the right of `u` there is a point that has passed none of the finitely many
-points `x i` to the right of `u`. -/
-private theorem exists_mem_Ioo_forall_lt {u a : α} (h : u < a) (x : ι → α) :
-    ∃ t ∈ Ioo u a, ∀ i, u < x i → t < x i := by
-  let := Preorder.topology α
-  have : OrderTopology α := ⟨rfl⟩
-  have := nhdsGT_neBot_of_exists_gt ⟨a, h⟩
-  have hx : ∀ᶠ t in 𝓝[>] u, ∀ i, u < x i → t < x i := eventually_all.2 fun i => by
-    by_cases hi : u < x i
-    · exact (eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds hi)).mono fun _ ht _ => ht
-    · exact Eventually.of_forall fun _ hi' => absurd hi' hi
-  have hu : ∀ᶠ t in 𝓝[>] u, t ∈ Ioo u a := Ioo_mem_nhdsGT h
-  exact (hu.and hx).exists
 
 /-- Finitely many half-open rectangles have the half-open rectangle `[a, a') × [b, b')` as their
 union if and only if the closed rectangles with the same sides have the closed rectangle
@@ -75,13 +60,14 @@ theorem iUnion_Ico_prod_Ico_eq_iff {x x' : ι → α} {y y' : ι → β} {a a' :
     · rintro ⟨u, v⟩ ⟨hu, hv⟩
       -- A closed rectangle containing a point slightly above and to the right of `(u, v)`
       -- contains `(u, v)`, and `(u, v)` is on neither its right side nor its top side.
-      obtain ⟨s, hs, hsx⟩ := exists_mem_Ioo_forall_lt hu.2 x
-      obtain ⟨t, ht, hty⟩ := exists_mem_Ioo_forall_lt hv.2 y
+      obtain ⟨s, hus, hsa, hsx⟩ := (finite_range x).toFinset.exists_right_gap hu.2
+      obtain ⟨t, hvt, htb, hty⟩ := (finite_range y).toFinset.exists_right_gap hv.2
+      simp only [Finite.mem_toFinset, forall_mem_range] at hsx hty
       have hst : (s, t) ∈ Icc a a' ×ˢ Icc b b' :=
-        ⟨⟨hu.1.trans hs.1.le, hs.2.le⟩, hv.1.trans ht.1.le, ht.2.le⟩
+        ⟨⟨hu.1.trans hus.le, hsa.le⟩, hv.1.trans hvt.le, htb.le⟩
       rw [← h, mem_iUnion] at hst
       obtain ⟨i, hi, hi'⟩ := hst
-      exact mem_iUnion.2 ⟨i, ⟨not_lt.1 fun hlt => (hsx i hlt).not_ge hi.1, hs.1.trans_le hi.2⟩,
-        not_lt.1 fun hlt => (hty i hlt).not_ge hi'.1, ht.1.trans_le hi'.2⟩
+      exact mem_iUnion.2 ⟨i, ⟨not_lt.1 fun hlt => (hsx i hlt).not_ge hi.1, hus.trans_le hi.2⟩,
+        not_lt.1 fun hlt => (hty i hlt).not_ge hi'.1, hvt.trans_le hi'.2⟩
 
 end Set
