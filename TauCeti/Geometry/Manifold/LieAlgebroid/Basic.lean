@@ -23,26 +23,31 @@ A Lie algebroid over a real manifold `M` is a smooth real vector bundle `V → M
 smooth fibrewise linear anchor `ρ : V → TM` and an `ℝ`-bilinear Lie bracket on the smooth sections
 of `V` satisfying the Leibniz rule `[a, f • b] = f • [a, b] + (ρ(a) f) • b`.
 
-`TauCeti.LieAlgebroid` bundles the anchor, the bracket and these laws. The anchor intertwines the
-bracket of sections with the Lie bracket of vector fields; this is not assumed but derived from
-the Jacobi identity and the Leibniz rule (`TauCeti.LieAlgebroid.anchor_bracket`), on a
-finite-dimensional Hausdorff base where smooth sections and smooth functions separate points.
+`TauCeti.LieAlgebroid` bundles the anchor, the bracket and these laws; the structure itself does
+not require the vector bundle to be smooth. The anchor intertwines the bracket of sections with the
+Lie bracket of vector fields. This is not assumed but derived from the Jacobi identity and the
+Leibniz rule (`TauCeti.LieAlgebroid.anchor_bracket`), for a smooth vector bundle on a
+finite-dimensional Hausdorff base, where smooth sections and smooth functions separate points.
 
 The smooth sections of a Lie algebroid `A` form the type synonym `TauCeti.LieAlgebroid.Sections A`.
 It carries the module structures over `ℝ` and over the smooth functions `C^∞⟮I, M; ℝ⟯` of the
-underlying sections, the Lie bracket of `A`, and the action of sections on functions by
-differentiation along the anchor. These make `(C^∞⟮I, M; ℝ⟯, Sections A)` a Lie–Rinehart algebra
-over `ℝ`. Since the synonym is indexed by `A`, two Lie algebroid structures on one bundle give
-different section types, and their brackets cannot form instance diamonds.
+underlying sections and the Lie bracket of `A`. For a smooth vector bundle on a finite-dimensional
+Hausdorff base, sections act on functions by differentiation along the anchor, and this makes
+`(C^∞⟮I, M; ℝ⟯, Sections A)` a Lie–Rinehart algebra over `ℝ`. Since the synonym is indexed by `A`,
+two Lie algebroid structures on one bundle give different section types, and their brackets cannot
+form instance diamonds.
 
 ## Main definitions
 
-* `TauCeti.LieAlgebroid`: a Lie algebroid structure on a smooth real vector bundle.
+* `TauCeti.LieAlgebroid`: a Lie algebroid structure on a real vector bundle.
 * `TauCeti.LieAlgebroid.anchorField`: the vector field `ρ(a)` of a smooth section `a`.
 * `TauCeti.LieAlgebroid.anchorDeriv`: the derivative `ρ(a) f` of a smooth function along `ρ(a)`.
 * `TauCeti.LieAlgebroid.Sections`: the smooth sections of a Lie algebroid, with its Lie bracket.
 
 ## Main results
+
+All results but the Leibniz rule are for a finite-dimensional Hausdorff base, and the last three
+also assume that the vector bundle is smooth (`ContMDiffVectorBundle ∞`).
 
 * `TauCeti.LieAlgebroid.bracket_smul_right`: the Leibniz rule for sections.
 * `TauCeti.LieAlgebroid.bracket_apply_eq_of_eventuallyEq`: the bracket is local, its value at a
@@ -78,10 +83,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
 
 variable (I F V) in
-/-- A Lie algebroid structure on a smooth real vector bundle `V → M`: a smooth fibrewise linear
-anchor `ρ : V → TM` and an `ℝ`-bilinear Lie bracket on the smooth sections of `V` satisfying the
-Leibniz rule `[a, f • b] = f • [a, b] + (ρ(a) f) • b`. That the anchor intertwines the brackets is
-a consequence, `TauCeti.LieAlgebroid.anchor_bracket`. -/
+/-- A Lie algebroid structure on a real vector bundle `V → M`: a smooth fibrewise linear anchor
+`ρ : V → TM` and an `ℝ`-bilinear Lie bracket on the smooth sections of `V` satisfying the Leibniz
+rule `[a, f • b] = f • [a, b] + (ρ(a) f) • b`. The structure itself does not require
+`ContMDiffVectorBundle ∞ F V I`. For a smooth vector bundle on a finite-dimensional Hausdorff base,
+it is a consequence that the anchor intertwines the brackets,
+`TauCeti.LieAlgebroid.anchor_bracket`. -/
 @[ext]
 structure LieAlgebroid where
   /-- The anchor, a smooth bundle map from `V` to the tangent bundle of `M`. -/
@@ -258,7 +265,7 @@ section Locality
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 
-/-- The bracket is local in its second argument. -/
+/-- On a finite-dimensional Hausdorff base, the bracket is local in its second argument. -/
 private theorem bracket_apply_eq_of_eventuallyEq_right (a : Cₛ^∞⟮I; F, V⟯)
     {b b' : Cₛ^∞⟮I; F, V⟯} {x : M} (h : ∀ᶠ y in 𝓝 x, b y = b' y) :
     A.bracket a b x = A.bracket a b' x := by
@@ -278,8 +285,8 @@ private theorem bracket_apply_eq_of_eventuallyEq_right (a : Cₛ^∞⟮I; F, V�
     ContMDiffSection.coe_sub, Pi.sub_apply, h.self_of_nhds, sub_self, smul_zero, add_zero] at hx
   simpa [f, sub_eq_zero] using hx.symm
 
-/-- **Locality of the bracket.** The value of `[a, b]` at `x` depends only on the germs of `a`
-and `b` at `x`. -/
+/-- **Locality of the bracket.** On a finite-dimensional Hausdorff base, the value of `[a, b]` at
+`x` depends only on the germs of `a` and `b` at `x`. -/
 theorem bracket_apply_eq_of_eventuallyEq {a a' b b' : Cₛ^∞⟮I; F, V⟯} {x : M}
     (ha : ∀ᶠ y in 𝓝 x, a y = a' y) (hb : ∀ᶠ y in 𝓝 x, b y = b' y) :
     A.bracket a b x = A.bracket a' b' x := by
@@ -293,7 +300,8 @@ section Separation
 
 variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
 
-/-- The anchor intertwines the bracket of sections with the commutator of derivations:
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, the anchor intertwines the
+bracket of sections with the commutator of derivations:
 `ρ([a, b]) f = ρ(a) (ρ(b) f) - ρ(b) (ρ(a) f)`. -/
 theorem anchorDeriv_bracket (a b : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) :
     A.anchorDeriv (A.bracket a b) f =
@@ -320,8 +328,8 @@ theorem anchorDeriv_bracket (a b : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ
     rw [ContMDiffSection.smul_apply] at h
     exact (smul_eq_zero.1 h).resolve_right (by simpa [hcx] using hv)
 
-/-- The anchor maps the bracket of two sections to the Lie bracket of their anchor vector fields:
-`ρ([a, b]) = [ρ(a), ρ(b)]`. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, the anchor maps the bracket
+of two sections to the Lie bracket of their anchor vector fields: `ρ([a, b]) = [ρ(a), ρ(b)]`. -/
 theorem anchor_bracket (a b : Cₛ^∞⟮I; F, V⟯) (x : M) :
     A.anchor x (A.bracket a b x) = mlieBracket I (A.anchorField a) (A.anchorField b) x := by
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
@@ -339,9 +347,10 @@ end Separation
 /-! ### The Lie algebra of sections -/
 
 /-- The smooth sections `Γ(A)` of a Lie algebroid `A`: a type synonym for the smooth sections of
-the underlying bundle, carrying the Lie bracket of `A` and the action of sections on smooth
-functions by differentiation along the anchor. It is indexed by `A`, so that different Lie
-algebroid structures on one bundle have different section types. -/
+the underlying bundle, carrying the Lie bracket of `A` and, for a smooth vector bundle on a
+finite-dimensional Hausdorff base, the action of sections on smooth functions by differentiation
+along the anchor. It is indexed by `A`, so that different Lie algebroid structures on one bundle
+have different section types. -/
 def Sections (_A : LieAlgebroid I F V) : Type _ := Cₛ^∞⟮I; F, V⟯
 
 namespace Sections
@@ -403,8 +412,8 @@ section Rinehart
 
 variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
 
-/-- Sections of a Lie algebroid act on smooth functions by differentiation along their anchor
-vector fields, `⁅s, f⁆ = ρ(s) f`. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, sections of a Lie algebroid
+act on smooth functions by differentiation along their anchor vector fields, `⁅s, f⁆ = ρ(s) f`. -/
 instance instLieRingModule : LieRingModule A.Sections C^∞⟮I, M; ℝ⟯ where
   bracket s f := A.anchorDeriv (A.sectionsEquiv s) f
   add_lie s t f := by rw [map_add, anchorDeriv_add_left]
@@ -415,7 +424,8 @@ instance instLieRingModule : LieRingModule A.Sections C^∞⟮I, M; ℝ⟯ where
     -- The goal is `h` rearranged, with each action of a section unfolded to `anchorDeriv`.
     exact sub_eq_iff_eq_add.1 h.symm
 
-/-- A section acts on a smooth function by the derivative along its anchor. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, a section acts on a smooth
+function by the derivative along its anchor. -/
 theorem lie_def (s : A.Sections) (f : C^∞⟮I, M; ℝ⟯) :
     ⁅s, f⁆ = A.anchorDeriv (A.sectionsEquiv s) f := (rfl)
 
@@ -437,7 +447,8 @@ instance instLieRinehartRing : LieRinehartRing C^∞⟮I, M; ℝ⟯ A.Sections w
     rw [sectionsEquiv_lie, map_smul, bracket_smul_right, map_add, map_smul, map_smul,
       sectionsEquiv_lie, lie_def]
 
-/-- The sections of a Lie algebroid form a Lie–Rinehart algebra over the smooth functions. -/
+/-- For a smooth vector bundle on a finite-dimensional Hausdorff base, the sections of a Lie
+algebroid form a Lie–Rinehart algebra over the smooth functions. -/
 instance instLieRinehartAlgebra : LieRinehartAlgebra ℝ C^∞⟮I, M; ℝ⟯ A.Sections where
 
 end Rinehart

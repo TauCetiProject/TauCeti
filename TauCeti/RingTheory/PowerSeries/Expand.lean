@@ -35,6 +35,7 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
   `X f(X ^ p)` is `X f ^ p` read in `X ^ p`, and the compatibility of these series for `p ∣ p q`.
 * `PowerSeries.X_notMem_range_map_comp_expand`: for `p ≠ 0, 1`, `X` is not of the form
   `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
+* `PowerSeries.hasSum_expand_iff`: the value of `f (X ^ p)` at `x` is that of `f` at `x ^ p`.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
 * `PowerSeries.subst_expand`: substituting into `f(X ^ p)` substitutes the `p`-th power.
 * `PowerSeries.subst_C_mul_X_pow`: substituting `a X ^ k` is expanding the series rescaled by `a`.
@@ -133,6 +134,18 @@ theorem expand_polynomial_smul {S : Type*} [CommRing S] [Algebra S R] (p : ℕ) 
     expand p hp (a • f) = Polynomial.expand S p a • expand p hp f := by
   rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_apply', algebraMap_apply',
     ← map_expand, expand_coe]
+
+/-- **The value of an expanded series.** For `φ : R → S`, the series `f (X ^ p)` sums to `a` at `x`
+exactly when `f` sums to `a` at `x ^ p`. -/
+theorem hasSum_expand_iff {S : Type*} [Semiring S] [TopologicalSpace S] (φ : R →+* S) (p : ℕ)
+    (hp : p ≠ 0) {f : R⟦X⟧} {x a : S} :
+    HasSum (fun n ↦ φ (coeff n (expand p hp f)) * x ^ n) a ↔
+      HasSum (fun n ↦ φ (coeff n f) * (x ^ p) ^ n) a := by
+  rw [← (mul_right_injective₀ hp).hasSum_iff fun n hn ↦ ?_]
+  · simp [Function.comp_def, pow_mul]
+  · rw [coeff_expand_of_not_dvd, map_zero, zero_mul]
+    rintro ⟨m, rfl⟩
+    exact hn ⟨m, rfl⟩
 
 /-- Rescaling an expanded series by `a` is expanding the series rescaled by `a ^ p`:
 `f ((a X) ^ p) = (f (a ^ p X)) (X ^ p)`. -/

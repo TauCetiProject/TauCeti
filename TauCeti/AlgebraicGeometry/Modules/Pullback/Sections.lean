@@ -14,7 +14,8 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 # Pullback of local sections
 
 The unit of pullback and pushforward gives a semilinear map on sections over every open.
-These maps commute with coefficient maps, restriction, the identity and composition of scheme
+These maps commute with coefficient maps (also through a commutative square of modules,
+`Scheme.Hom.app_comp_pullbackSections_comp`), restriction, the identity and composition of scheme
 morphisms, and they carry a relation `r • t = s|_V` to the same relation between pullbacks
 (`Scheme.Hom.pullbackSections_smul_eq_map`, `Scheme.Hom.pullbackSections_smul_map_eq_map`).
 `Scheme.Hom.pullbackSectionsLE` also restricts the pullback to any smaller open in the source.
@@ -101,6 +102,19 @@ lemma pullbackSections_naturality {N : X.Modules} (f : M ⟶ N) (s : Γ(M, U)) :
     ((pullback g).map f).app (g ⁻¹ᵁ U) (pullbackSections g M U s) =
       pullbackSections g N U (f.app U s) := by
   exact congr($((pullbackPushforwardAdjunction g).unit.naturality f).app U s).symm
+
+variable {M} {U} in
+/-- For a commutative square `α ≫ b = g^* a ≫ β`, applying `a` to sections before pulling them back
+and applying `β` is pulling them back and applying `α` and `b`. -/
+theorem app_comp_pullbackSections_comp {N : X.Modules} {M' N' : Y.Modules} {a : M ⟶ N}
+    {b : M' ⟶ N'} {α : (pullback g).obj M ⟶ M'} {β : (pullback g).obj N ⟶ N'}
+    (h : α ≫ b = (pullback g).map a ≫ β) {ι : Type*} (m : ι → Γ(M, U)) :
+    β.app (g ⁻¹ᵁ U) ∘ pullbackSections g N U ∘ a.app U ∘ m =
+      b.app (g ⁻¹ᵁ U) ∘ α.app (g ⁻¹ᵁ U) ∘ pullbackSections g M U ∘ m := funext fun k ↦ by
+  simp only [Function.comp_apply, ← ConcreteCategory.comp_apply (α.app (g ⁻¹ᵁ U)),
+    ← Scheme.Modules.Hom.comp_app, h]
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, pullbackSections_naturality]
+
 /-- Pullback of sections commutes with restriction to smaller opens. -/
 lemma pullbackSections_restrict {V : X.Opens} (i : V ⟶ U) (s : Γ(M, U)) :
     ((pullback g).obj M).presheaf.map ((TopologicalSpace.Opens.map g.base).map i).op

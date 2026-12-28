@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.TwoSidedBoson.Transition
 import Mathlib.RingTheory.Nakayama
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Ideal.Operations.LinearMap
 import TauCeti.RingTheory.Ideal.Operations.SMul
 
 /-!
