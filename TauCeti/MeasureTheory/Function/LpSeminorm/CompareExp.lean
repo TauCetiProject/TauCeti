@@ -27,11 +27,8 @@ bounds `‖u‖ ≤ ‖f‖ ^ r`, with its consequence that the extremal functio
 `MeasureTheory.MemLp.fun_prod` for a product of functions over a nonempty finset `s` with the
 common exponent `p * s.card`.
 
-On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
-also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
-This comparison is useful for embeddings of real interpolation spaces. With separate bounds, an
-almost everywhere strongly measurable function `f` with `‖f‖ ≤ C` almost everywhere satisfies
-`‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
+On an arbitrary measure space, an almost everywhere strongly measurable function `f` with `‖f‖ ≤ C`
+almost everywhere satisfies `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
 (`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`). A function bounded almost
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
@@ -281,26 +278,6 @@ theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {ε : Type*} [Topolog
   calc ‖f x‖ₑ ^ q.toReal = ‖f x‖ₑ ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by
         rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
     _ ≤ C ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by gcongr
-
-/-- For `0 < p ≤ q`, a common bound for the `Lᵖ` seminorm and the essential supremum bounds the
-`Lᵠ` seminorm. No finiteness assumption on the measure is needed. -/
-theorem eLpNorm_le_of_exponent_le {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
-    {f : α → ε} {M : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ M)
-    (hfM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) : eLpNorm f q μ ≤ M := by
-  rcases eq_or_ne M ∞ with rfl | hM
-  · exact le_top
-  have hf := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hM hfp)
-  rcases eq_or_ne q ∞ with rfl | hq
-  · rw [eLpNorm_exponent_top hf]
-    exact eLpNormEssSup_le_of_ae_eNorm_bound hfM
-  rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos (hp.trans_le hpq).ne' hq)]
-  calc eLpNorm f q μ ^ q.toReal
-      ≤ M ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal :=
-        eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf hp.ne' hpq hq hfM
-    _ ≤ M ^ (q.toReal - p.toReal) * M ^ p.toReal := by gcongr
-    _ = M ^ q.toReal := by
-        rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 (ENNReal.toReal_mono hq hpq))
-          ENNReal.toReal_nonneg, sub_add_cancel]
 
 /-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`, on
 any measure space, as long as `1_s f` is almost everywhere strongly measurable. The essential
