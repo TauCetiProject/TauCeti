@@ -67,6 +67,9 @@ fields on a product manifold.
   differential vanishing on the vectors tangent to that slice.
 * `HasDerivAt.mvfderiv_comp_fst_apply`: the derivative of a function of the scalar coordinate of
   `𝕜 × N`.
+* `TauCeti.mfderiv_fst_mfderiv_prodMkLeft`, `TauCeti.mfderiv_snd_mfderiv_prodMkLeft`,
+  `TauCeti.mfderiv_fst_mfderiv_prodMkRight` and `TauCeti.mfderiv_snd_mfderiv_prodMkRight`: the
+  derivatives of the projections on the vectors tangent to the slices `M × {y}` and `{x} × N`.
 * `TauCeti.mfderiv_prodMap_comp_prodMkLeft` and `TauCeti.mfderiv_prodMap_comp_prodMkRight`:
   composing the differential of `Prod.map f g` with a slice inclusion commutes with the
   differential on the varied factor.
@@ -208,6 +211,42 @@ theorem mfderiv_prod_left_apply (x : M) (y : N) (v : TangentSpace I x) :
   -- As in `TauCeti.mfderiv_fst_apply`, the tangent space of the product is the product of the
   -- tangent spaces by definition.
   exact ContinuousLinearMap.inl_apply v
+
+/-- The first projection is left inverse to the horizontal slice inclusion `x' ↦ (x', y)`, so its
+derivative undoes that of the inclusion. -/
+theorem mfderiv_fst_mfderiv_prodMkLeft (x : M) (y : N) (v : TangentSpace I x) :
+    mfderiv (I.prod J) I Prod.fst (x, y)
+      (mfderiv I (I.prod J) (fun x' : M ↦ (x', y)) x v) = v := by
+  rw [mfderiv_fst, mfderiv_prod_left]
+  -- The projection of `inl v` is `v` by definition, as in `TauCeti.mfderiv_fst_apply`.
+  rfl
+
+/-- The second projection is constant on the horizontal slice `M × {y}`, so its derivative vanishes
+on the vectors tangent to that slice. -/
+theorem mfderiv_snd_mfderiv_prodMkLeft (x : M) (y : N) (v : TangentSpace I x) :
+    mfderiv (I.prod J) J Prod.snd (x, y)
+      (mfderiv I (I.prod J) (fun x' : M ↦ (x', y)) x v) = 0 := by
+  rw [mfderiv_snd, mfderiv_prod_left]
+  -- The projection of `inl v` is `0` by definition, as in `TauCeti.mfderiv_snd_apply`.
+  rfl
+
+/-- The first projection is constant on the vertical slice `{x} × N`, so its derivative vanishes on
+the vectors tangent to that slice. -/
+theorem mfderiv_fst_mfderiv_prodMkRight (x : M) (y : N) (v : TangentSpace J y) :
+    mfderiv (I.prod J) I Prod.fst (x, y)
+      (mfderiv J (I.prod J) (fun y' : N ↦ (x, y')) y v) = 0 := by
+  rw [mfderiv_fst, mfderiv_prod_right]
+  -- The projection of `inr v` is `0` by definition, as in `TauCeti.mfderiv_fst_apply`.
+  rfl
+
+/-- The second projection is left inverse to the vertical slice inclusion `y' ↦ (x, y')`, so its
+derivative undoes that of the inclusion. -/
+theorem mfderiv_snd_mfderiv_prodMkRight (x : M) (y : N) (v : TangentSpace J y) :
+    mfderiv (I.prod J) J Prod.snd (x, y)
+      (mfderiv J (I.prod J) (fun y' : N ↦ (x, y')) y v) = v := by
+  rw [mfderiv_snd, mfderiv_prod_right]
+  -- The projection of `inr v` is `v` by definition, as in `TauCeti.mfderiv_snd_apply`.
+  rfl
 
 /-- The derivative of the exchange of factors `Prod.swap : M × N → N × M` exchanges the two
 components of a tangent vector. -/
