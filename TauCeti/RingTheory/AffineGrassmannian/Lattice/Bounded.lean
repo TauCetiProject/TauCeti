@@ -12,6 +12,9 @@ public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
 /-!
 # Lattices of bounded pole order
@@ -69,6 +72,9 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
   between `X ^ N R⟦X⟧^ι` and `X ^ (-N) R⟦X⟧^ι` is finite projective over `R⟦X⟧` exactly when its
   cokernel in `M_N` is projective over `R` (its finiteness is automatic).
 * `TauCeti.ProjectiveLattice.exists_isBounded`: every lattice is bounded by some `N`.
+* `TauCeti.ProjectiveLattice.finite_projective_relQuotient`: the quotient `Λ ⧸ Λ'` of two lattices
+  `Λ' ≤ Λ` is a finite projective `R`-module;
+  `TauCeti.ProjectiveLattice.rankAtStalk_relQuotient_eq_add` is the additivity of its rank.
 
 ## References
 
@@ -269,6 +275,21 @@ theorem X_pow_smul_mem_piLattice (a : ℤ) (m : ℕ) {v : ι → R⸨X⸩}
   rw [piLattice, pow_smul_mem_diagonalLattice_iff]
   simpa using hv
 
+/-- `X ^ m` maps `X ^ a R⟦X⟧^ι` into a submodule `Λ` exactly when `X ^ (a + m) R⟦X⟧^ι ⊆ Λ`. -/
+theorem forall_mem_piLattice_X_pow_smul_mem_iff (a : ℤ) (m : ℕ)
+    {Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)} :
+    (∀ v ∈ piLattice R ι a, (PowerSeries.X ^ m : R⟦X⟧) • v ∈ Λ) ↔ piLattice R ι (a + m) ≤ Λ := by
+  refine ⟨fun h w hw ↦ ?_, fun h v hv ↦ h (X_pow_smul_mem_piLattice a m hv)⟩
+  -- `w = X ^ m • w'` with `w' = X ^ (-m) • w` in `X ^ a R⟦X⟧^ι`.
+  have hX := IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)
+  have hw' : (PowerSeries.X ^ m : R⟦X⟧) • ((hX.unit ^ m)⁻¹ • w) = w := by
+    simpa only [Units.smul_def, Units.val_pow_eq_pow_val, hX.unit_spec,
+      ← map_pow, algebraMap_smul] using smul_inv_smul (hX.unit ^ m) w
+  rw [← hw'] at hw ⊢
+  refine h _ ?_
+  rw [piLattice, pow_smul_mem_diagonalLattice_iff] at hw
+  simpa using hw
+
 open scoped Matrix in
 /-- A matrix with entries in `X ^ a R⟦X⟧` sends `X ^ b R⟦X⟧^ι` into `X ^ (a + b) R⟦X⟧^κ`. -/
 theorem mulVec_mem_piLattice [Fintype ι] {κ : Type*} {a b : ℤ} {M : Matrix κ ι R⸨X⸩}
@@ -423,7 +444,7 @@ variable [Finite ι] {Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)}
 /-- For `X ^ N R⟦X⟧^ι ⊆ Λ`, the quotient of `M_N` by `jetSubmodule N Λ` is
 `X ^ (-N) R⟦X⟧^ι / (Λ ∩ X ^ (-N) R⟦X⟧^ι)`. If also `Λ ⊆ X ^ (-N) R⟦X⟧^ι`,
 this is the bounded-lattice quotient `X ^ (-N) R⟦X⟧^ι / Λ`. -/
-private noncomputable def quotientJetEquiv
+noncomputable def quotientJetEquiv
     (h₀ : piLattice R ι (N : ℤ) ≤ Λ) :
     (boundedLatticeQuotient R ι N ⧸ (jetSubmodule N Λ).restrictScalars R) ≃ₗ[R]
       piLattice R ι (-N : ℤ) ⧸
@@ -434,6 +455,14 @@ private noncomputable def quotientJetEquiv
         (piLattice R ι (-N : ℤ)).subtype)
       (Λ.comap (piLattice R ι (-N : ℤ)).subtype)
       fun _ hw ↦ h₀ hw).restrictScalars R)
+
+omit [Finite ι] in
+/-- The comparison sends the class of the jet of `v` to the class of `v`. -/
+@[simp]
+theorem quotientJetEquiv_mk_mk (h₀ : piLattice R ι (N : ℤ) ≤ Λ) (v : piLattice R ι (-N : ℤ)) :
+    quotientJetEquiv h₀ (Submodule.Quotient.mk (Submodule.Quotient.mk v)) =
+      Submodule.Quotient.mk v :=
+  (rfl)
 
 /-- **Finite projectivity of a bounded lattice.** Let `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`. Then
 `Λ` is finitely generated and projective over `R⟦X⟧` exactly when the quotient of `M_N` by the
@@ -635,32 +664,103 @@ theorem isBounded_zero_iff {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R�
 into the standard lattice. -/
 theorem isBounded_iff_isBoundedBy {N : ℕ} {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} :
     Λ.IsBounded N ↔ Λ.IsBoundedBy (PowerSeries.X ^ N : R⟦X⟧) := by
-  have hX := IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)
   have hstd := toSubmodule_standard_eq_piLattice_zero (R := R) (ι := ι)
-  -- `X ^ N • v ∈ X ^ a R⟦X⟧^ι` exactly when `v ∈ X ^ (a - N) R⟦X⟧^ι`.
-  have key (a : ℤ) (v : ι → R⸨X⸩) :
-      (PowerSeries.X ^ N : R⟦X⟧) • v ∈ piLattice R ι a ↔ v ∈ piLattice R ι (a - N) :=
-    pow_smul_mem_diagonalLattice_iff hX _ N
+  -- `X ^ N • v ∈ R⟦X⟧^ι` exactly when `v ∈ X ^ (-N) R⟦X⟧^ι`.
+  have key (v : ι → R⸨X⸩) :
+      (PowerSeries.X ^ N : R⟦X⟧) • v ∈ piLattice R ι 0 ↔ v ∈ piLattice R ι (-N : ℤ) := by
+    simpa using pow_smul_mem_diagonalLattice_iff
+      (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) (fun _ ↦ 0) N
   rw [isBounded_iff, isBoundedBy_iff]
-  refine and_congr ⟨fun h v hv ↦ ?_, fun h w hw ↦ ?_⟩ ⟨fun h v hv ↦ ?_, fun h v hv ↦ ?_⟩
-  · rw [← mem_toSubmodule, hstd] at hv
-    exact h ((key N v).mpr (by simpa using hv))
-  · -- `w = X ^ N • w'` with `w' = X ^ (-N) • w` in the standard lattice.
-    let u := hX.unit ^ N
-    have hw' : (PowerSeries.X ^ N : R⟦X⟧) • (u⁻¹ • w) = w := by
-      simpa only [u, Units.smul_def, Units.val_pow_eq_pow_val, hX.unit_spec,
-        ← map_pow, algebraMap_smul] using smul_inv_smul u w
-    rw [← hw', key] at hw
-    rw [← hw']
-    exact mem_toSubmodule.mpr (h _ (by rw [← mem_toSubmodule, hstd]; simpa using hw))
-  · rw [← mem_toSubmodule, hstd, key]
-    simpa using h (mem_toSubmodule.mpr hv)
-  · simpa using (key 0 v).mp (hstd ▸ mem_toSubmodule.mpr (h v hv))
+  simp only [← mem_toSubmodule, hstd]
+  refine and_congr ?_ (forall₂_congr fun v _ ↦ (key v).symm)
+  simpa using (forall_mem_piLattice_X_pow_smul_mem_iff 0 N (Λ := Λ.toSubmodule)).symm
 
 /-- **Every lattice has bounded pole order.** A finite projective lattice in `R⸨X⸩^ι` is bounded by
 some `N`: it is commensurable with the standard lattice. -/
 theorem exists_isBounded (Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)) : ∃ N, Λ.IsBounded N := by
   obtain ⟨_, ⟨N, rfl⟩, h⟩ := Λ.exists_isBoundedBy (Submonoid.powers PowerSeries.X)
   exact ⟨N, isBounded_iff_isBoundedBy.mpr h⟩
+
+section RelQuotient
+
+variable {Λ Λ' Λ'' : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
+
+/-- The quotient of `X ^ (-N) R⟦X⟧^ι` by a lattice bounded by `N` is a finite projective
+`R`-module. -/
+theorem IsBounded.finite_projective_quotient (hΛ : Λ.IsBounded N) :
+    Module.Finite R (piLattice R ι (-N : ℤ) ⧸
+        Λ.toSubmodule.comap (piLattice R ι (-N : ℤ)).subtype) ∧
+      Module.Projective R (piLattice R ι (-N : ℤ) ⧸
+        Λ.toSubmodule.comap (piLattice R ι (-N : ℤ)).subtype) := by
+  have := (fg_and_projective_iff_projective_quotient hΛ.1 hΛ.2).mp ⟨Λ.fg, Λ.projective⟩
+  exact ⟨.equiv (quotientJetEquiv hΛ.1), .of_equiv (quotientJetEquiv hΛ.1)⟩
+
+omit [Finite ι] in
+/-- For submodules `S ≤ Q ≤ P`, the exact sequence `0 → Q ⧸ S → P ⧸ S → P ⧸ Q → 0` over `R`. -/
+private theorem exists_exact_subquotient {P Q S : Submodule R⟦X⟧ (ι → R⸨X⸩)} (h : Q ≤ P)
+    (h' : S ≤ Q) :
+    ∃ (f : Q.Subquotient S →ₗ[R] P.Subquotient S) (g : P.Subquotient S →ₗ[R] P.Subquotient Q),
+      Function.Exact f g ∧ Function.Injective f ∧ Function.Surjective g :=
+  ⟨(Submodule.Subquotient.map .id h le_rfl).restrictScalars R,
+    (Submodule.Subquotient.map .id le_rfl h').restrictScalars R,
+    Submodule.Subquotient.exact_map_id_map_id h h',
+    (Submodule.Subquotient.map_injective_iff .id h le_rfl).2 (by simp),
+    (Submodule.Subquotient.map_surjective_iff .id le_rfl h').2 (by simp)⟩
+
+variable (R) in
+/-- **Quotients of lattices are finite projective over the coefficients.** For lattices `Λ' ≤ Λ` in
+`R⸨X⸩^ι`, the quotient `Λ ⧸ Λ'` is a finite projective `R`-module. -/
+theorem finite_projective_relQuotient (h : Λ' ≤ Λ) :
+    Module.Finite R (RelQuotient Λ Λ') ∧ Module.Projective R (RelQuotient Λ Λ') := by
+  obtain ⟨N, hN⟩ := Λ.exists_isBounded
+  obtain ⟨N', hN'⟩ := Λ'.exists_isBounded
+  obtain ⟨_, _⟩ := (hN.mono (le_max_left N N')).finite_projective_quotient
+  obtain ⟨_, _⟩ := (hN'.mono (le_max_right N N')).finite_projective_quotient
+  obtain ⟨f, g, hfg, hf, hg⟩ :=
+    exists_exact_subquotient (hN.mono (le_max_left N N')).2 (toSubmodule_le_toSubmodule.mpr h)
+  -- The sequence `0 → Λ ⧸ Λ' → X ^ (-M) R⟦X⟧^ι ⧸ Λ' → X ^ (-M) R⟦X⟧^ι ⧸ Λ → 0` splits.
+  obtain ⟨e, -, -⟩ := hfg.exists_linearEquiv_prod_of_projective hf hg
+  exact ⟨.of_surjective (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
+      (Prod.fst_surjective.comp e.surjective),
+    .of_split (e.symm.toLinearMap ∘ₗ LinearMap.inl R _ _) (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
+      (LinearMap.ext fun x ↦ by simp)⟩
+
+/-- For lattices `Λ'' ≤ Λ' ≤ Λ` in `R⸨X⸩^ι`, the rank of `Λ ⧸ Λ''` over `R` is the sum of those of
+`Λ' ⧸ Λ''` and `Λ ⧸ Λ'`. -/
+theorem rankAtStalk_relQuotient_eq_add (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ') :
+    Module.rankAtStalk (R := R) (RelQuotient Λ Λ'') =
+      Module.rankAtStalk (RelQuotient Λ' Λ'') + Module.rankAtStalk (RelQuotient Λ Λ') := by
+  obtain ⟨_, _⟩ := finite_projective_relQuotient R (h'.trans h)
+  obtain ⟨_, _⟩ := finite_projective_relQuotient R h
+  obtain ⟨f, g, hfg, hf, hg⟩ := exists_exact_subquotient (toSubmodule_le_toSubmodule.mpr h)
+    (toSubmodule_le_toSubmodule.mpr h')
+  exact hfg.rankAtStalk_eq_add hf hg
+
+/-- For lattices `Λ' ≤ Λ` in `R⸨X⸩^ι`, the quotient `Λ ⧸ Λ'` has rank zero over `R` exactly when
+the lattices are equal. -/
+theorem rankAtStalk_relQuotient_eq_zero_iff (h : Λ' ≤ Λ) :
+    Module.rankAtStalk (R := R) (RelQuotient Λ Λ') = 0 ↔ Λ = Λ' := by
+  obtain ⟨_, _⟩ := finite_projective_relQuotient R h
+  rw [Module.rankAtStalk_eq_zero_iff_subsingleton, subsingleton_relQuotient_iff]
+  exact ⟨fun h' ↦ le_antisymm h' h, fun h' ↦ h'.le⟩
+
+omit [Finite ι] in
+/-- The quotient of `X ^ a R⟦X⟧^ι` by `X ^ b R⟦X⟧^ι` has rank `(b - a) · #ι` over `R`, which is zero
+if `b ≤ a`. -/
+theorem rankAtStalk_relQuotient_diagonal_const [Fintype ι] [DecidableEq ι] (a b : ℤ)
+    (𝔭 : PrimeSpectrum R) :
+    Module.rankAtStalk (R := R) (RelQuotient
+      (diagonal (fun _ : ι ↦ a)
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)))
+      (diagonal (fun _ ↦ b) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X))) 𝔭 =
+        (b - a).toNat * Fintype.card ι := by
+  have : Nontrivial R := 𝔭.nontrivial
+  dsimp only [RelQuotient]
+  rw [toSubmodule_diagonal, toSubmodule_diagonal,
+    Module.rankAtStalk_eq_of_equiv (piLatticeQuotientEquiv R ι a b),
+    Module.rankAtStalk_eq_finrank_of_free]
+  simp [Module.finrank_pi_fintype, mul_comm]
+
+end RelQuotient
 
 end TauCeti.ProjectiveLattice

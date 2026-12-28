@@ -106,6 +106,10 @@ public section
 
 namespace PowerSeries
 
+/-- The variable is a nonzerodivisor of `R⟦X⟧`, for every semiring `R`. -/
+theorem X_mem_nonZeroDivisors (R : Type*) [Semiring R] : (X : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ :=
+  MvPowerSeries.X_mem_nonZeroDivisors
+
 section ConstantCoeff
 
 variable {R : Type*}

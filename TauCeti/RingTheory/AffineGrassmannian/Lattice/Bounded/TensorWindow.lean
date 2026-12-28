@@ -31,6 +31,11 @@ change of `A` (`TauCeti.ProjectiveLattice.boundedTensorEquiv_baseChange`). Raisi
 `N` to `N + 1` takes the inverse image under the upper projection followed by the image under
 the lower inclusion of windows (`TauCeti.ProjectiveLattice.boundedTensorEquiv_succ`).
 
+The quotient by the submodule of `Λ` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`
+(`TauCeti.ProjectiveLattice.quotientBoundedTensorEquiv`), and powers of the shift detect the
+inclusions `X ^ k Λ ⊆ Λ'` between bounded lattices
+(`TauCeti.ProjectiveLattice.map_shift_pow_boundedTensorEquiv_le_iff`).
+
 No flatness or reducedness is assumed; the test algebras may have nilpotents.
 
 ## References
@@ -288,6 +293,72 @@ theorem mem_boundedTensorEquiv_symm_apply_iff
   · rintro ⟨hv, h⟩
     exact (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ ⟨v, hv⟩).mp h
 
+variable (R) in
+/-- **The quotient by the kernel of a bounded lattice.** The quotient of the scalar-extended window
+by the kernel of a lattice `Λ` bounded by `N` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`. -/
+def quotientBoundedTensorEquiv
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸
+        (boundedTensorEquiv R A ι N Λ).val) ≃ₗ[A]
+      piLattice A ι (-(N : ℤ)) ⧸ Λ.val.toSubmodule.comap (piLattice A ι (-(N : ℤ))).subtype :=
+  (Submodule.Quotient.equiv _ _ (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N) <| by
+      rw [coe_boundedTensorEquiv_apply, coe_boundedEquiv_apply]
+      exact Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _) _).trans
+    (quotientJetEquiv (isBounded_iff.mp Λ.property).1)
+
+/-- The comparison sends the class of a tensor representing `v` to the class of `v`. -/
+@[simp]
+theorem quotientBoundedTensorEquiv_mk_symm_mk
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (v : piLattice A ι (-(N : ℤ))) :
+    quotientBoundedTensorEquiv R A Λ (Submodule.Quotient.mk
+        ((piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm (Submodule.Quotient.mk v))) =
+      Submodule.Quotient.mk v := by
+  simp [quotientBoundedTensorEquiv]
+
+/-- The quotient of the scalar-extended window by the kernel of `Λ` has the rank of
+`X ^ (-N) A⟦X⟧^ι ⧸ Λ` at every prime. -/
+theorem rankAtStalk_quotient_boundedTensorEquiv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    Module.rankAtStalk (R := A) ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸
+        (boundedTensorEquiv R A ι N Λ).val) =
+      Module.rankAtStalk (R := A) (RelQuotient (diagonal (fun _ ↦ -(N : ℤ))
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧) (S := A⸨X⸩))) Λ.val) := by
+  dsimp only [RelQuotient]
+  rw [Module.rankAtStalk_eq_of_equiv (quotientBoundedTensorEquiv R A Λ), toSubmodule_diagonal]
+
+/-- **Multiplication by `X ^ k` on kernels.** The scalar extension of the `k`-th power of the
+truncated shift carries the kernel of `Λ` into the kernel of `Λ'` exactly when `X ^ k Λ ⊆ Λ'`. For
+`k = 0` this says that the kernels are ordered as the lattices. -/
+theorem map_shift_pow_boundedTensorEquiv_le_iff (k : ℕ)
+    {Λ Λ' : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}} :
+    (boundedTensorEquiv R A ι N Λ).val.map
+        ((HahnModule.latticeQuotientShift R (ι → R) (-(N : ℤ)) N ^ k).baseChange A) ≤
+          (boundedTensorEquiv R A ι N Λ').val ↔
+      ∀ v ∈ Λ.val, (PowerSeries.X ^ k : A⟦X⟧) • v ∈ Λ'.val := by
+  set e := piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N
+  have hshift (v : piLattice A ι (-(N : ℤ))) :
+      (HahnModule.latticeQuotientShift R (ι → R) (-(N : ℤ)) N ^ k).baseChange A
+          (e.symm (Submodule.Quotient.mk v)) =
+        e.symm (Submodule.Quotient.mk ((PowerSeries.X ^ k : A⟦X⟧) • v)) := by
+    rw [LinearEquiv.eq_symm_apply, LinearMap.baseChange_pow]
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', mul_apply_eq_comp, piLatticeQuotientTensorEquiv_shift, ih, pow_succ',
+        mul_smul]
+      -- `X` acts on classes through representatives.
+      rfl
+  rw [Submodule.map_le_iff_le_comap]
+  refine ⟨fun h v hv ↦ ?_, fun h y hy ↦ ?_⟩
+  · have hv' := (isBounded_iff.mp Λ.property).2 hv
+    have := h ((symm_mk_mem_boundedTensorEquiv_apply_iff A Λ ⟨v, hv'⟩).mpr hv)
+    rw [Submodule.mem_comap, hshift, symm_mk_mem_boundedTensorEquiv_apply_iff] at this
+    exact this
+  · obtain ⟨y, rfl⟩ := e.symm.surjective y
+    obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    rw [Submodule.mem_comap, hshift, symm_mk_mem_boundedTensorEquiv_apply_iff]
+    exact h _ ((symm_mk_mem_boundedTensorEquiv_apply_iff A Λ v).mp hy)
 
 /-- **Raising the pole bound.** For a lattice bounded by `N`, its kernel at the bound `N + 1` is
 obtained from its kernel at `N` by taking the inverse image under the upper projection

@@ -42,6 +42,9 @@ for instance if `S` is faithfully flat over `R`, then `P` has constant rank `n` 
 * `TauCeti.Module.rankAtStalk_tensorProduct_eq_iff_of_comap_surjective`: if `Spec S → Spec R` is
   surjective, a finite flat `R`-module has constant rank `n` if and only if its base change to `S`
   does.
+* `TauCeti.Module.finite_projective_rankAtStalk_tensorProduct_quotient_iff`: for an `A`-algebra `B`
+  with `A → B ⧸ I` bijective, a `B`-module killed by `I` is finite projective of constant rank over
+  `B ⧸ I` if and only if it is so over `A`.
 -/
 
 public section
@@ -124,5 +127,54 @@ theorem rankAtStalk_tensorProduct_eq_iff_of_comap_surjective {R S M : Type*} [Co
     (hS : Function.Surjective (PrimeSpectrum.comap (algebraMap R S))) {n : ℕ} :
     rankAtStalk (R := S) (S ⊗[R] M) = n ↔ rankAtStalk (R := R) M = n := by
   simp only [funext_iff, hS.forall, rankAtStalk_baseChange, Pi.natCast_apply]
+
+open scoped TensorProduct in
+/-- **Finite projective modules over a quotient ring that lifts to a coefficient ring.** Let `B` be
+an `A`-algebra with an ideal `I` such that `A → B ⧸ I` is bijective, for instance `B = A⟦X⟧` and
+`I = (X)`. A `B`-module `Q` killed by `I` has a base change `(B ⧸ I) ⊗[B] Q` which is finite
+projective of constant rank `r` over `B ⧸ I` exactly when `Q` is so over `A`. -/
+theorem finite_projective_rankAtStalk_tensorProduct_quotient_iff {A B Q : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] [AddCommGroup Q] [Module A Q] [Module B Q] [IsScalarTower A B Q]
+    {I : Ideal B} (hI : Function.Bijective (algebraMap A (B ⧸ I)))
+    (hQ : I • (⊤ : Submodule B Q) = ⊥) {r : ℕ} :
+    (Module.Finite (B ⧸ I) ((B ⧸ I) ⊗[B] Q) ∧ Module.Projective (B ⧸ I) ((B ⧸ I) ⊗[B] Q) ∧
+        ∀ 𝔭, rankAtStalk (R := B ⧸ I) ((B ⧸ I) ⊗[B] Q) 𝔭 = r) ↔
+      Module.Finite A Q ∧ Module.Projective A Q ∧ ∀ 𝔭, rankAtStalk (R := A) Q 𝔭 = r := by
+  -- Every element of `B` is congruent modulo `I` to one of `A`, so tensoring over `B` with `B ⧸ I`
+  -- is tensoring over `A`.
+  have : TensorProduct.CompatibleSMul A B (B ⧸ I) Q := ⟨fun b x q ↦ by
+    obtain ⟨a, ha⟩ := hI.surjective (Ideal.Quotient.mk I b)
+    have hb : b - algebraMap A B a ∈ I := by
+      rw [← Ideal.Quotient.eq, ← ha, IsScalarTower.algebraMap_apply A B (B ⧸ I),
+        Ideal.Quotient.algebraMap_eq]
+    have hq : b • q = a • q := by
+      rw [← sub_eq_zero, ← algebraMap_smul B a q, ← sub_smul, ← Submodule.mem_bot B, ← hQ]
+      exact Submodule.smul_mem_smul hb trivial
+    rw [hq, ← TensorProduct.smul_tmul, Algebra.smul_def, Algebra.smul_def, ha,
+      Ideal.Quotient.algebraMap_eq]⟩
+  let e : (B ⧸ I) ⊗[B] Q ≃ₗ[B ⧸ I] (B ⧸ I) ⊗[A] Q :=
+    TensorProduct.equivOfCompatibleSMul A B (B ⧸ I) (B ⧸ I) Q
+  let e' : (B ⧸ I) ⊗[A] Q ≃ₗ[A] Q :=
+    (TensorProduct.congr (AlgEquiv.ofBijective (Algebra.ofId A (B ⧸ I)) hI).toLinearEquiv.symm
+      (.refl A Q)).trans (TensorProduct.lid A Q)
+  constructor
+  · rintro ⟨_, _, hrank⟩
+    have : Module.Finite A (B ⧸ I) := .of_surjective (Algebra.linearMap A (B ⧸ I)) hI.surjective
+    have : Module.Projective A (B ⧸ I) :=
+      .of_equiv (AlgEquiv.ofBijective (Algebra.ofId A (B ⧸ I)) hI).toLinearEquiv
+    have : Module.Finite (B ⧸ I) ((B ⧸ I) ⊗[A] Q) := .equiv e
+    have : Module.Projective (B ⧸ I) ((B ⧸ I) ⊗[A] Q) := .of_equiv e
+    have : Module.Finite A ((B ⧸ I) ⊗[A] Q) := .trans (B ⧸ I) _
+    have : Module.Projective A ((B ⧸ I) ⊗[A] Q) := .trans A (B ⧸ I) _
+    have : Module.Finite A Q := .equiv e'
+    have : Module.Projective A Q := .of_equiv e'
+    refine ⟨inferInstance, inferInstance, congrFun
+      ((rankAtStalk_tensorProduct_eq_iff_of_comap_surjective (S := B ⧸ I)
+        (PrimeSpectrum.comapEquiv (RingEquiv.ofBijective _ hI)).symm.surjective).mp ?_)⟩
+    rw [← rankAtStalk_eq_of_equiv e]
+    exact funext hrank
+  · rintro ⟨_, _, hrank⟩
+    exact ⟨.equiv e.symm, .of_equiv e.symm, fun 𝔭 ↦ by
+      rw [rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, hrank]⟩
 
 end TauCeti.Module
