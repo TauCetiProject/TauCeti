@@ -47,6 +47,8 @@ nor Kac's formula.
 * `TauCeti.ElectricalNetwork.toReal_meanHittingTime_add_toReal_meanHittingTime` and
   `TauCeti.ElectricalNetwork.meanHittingTime_add_meanHittingTime`: the commute time identity
   `E_a τ_b + E_b τ_a = c_G R(a ↔ b)`, in `ℝ` and in `ℝ≥0∞`.
+* `TauCeti.ElectricalNetwork.meanHittingTime_le_totalWeight_mul_effResistance`: hence
+  `E_a τ_b ≤ c_G R(a ↔ b)`.
 
 ## References
 
@@ -171,5 +173,12 @@ theorem meanHittingTime_add_meanHittingTime (hN : N.graph.Preconnected) (a b : V
     ENNReal.ofReal_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
     ENNReal.ofReal_toReal (N.meanHittingTime_walk_ne_top hN a b),
     ENNReal.ofReal_toReal (N.meanHittingTime_walk_ne_top hN b a)]
+
+/-- **A mean hitting time is at most a commute time.** On a connected network,
+`E_a τ_b ≤ c_G R(a ↔ b)` for all vertices `a` and `b`, where `c_G` is the total weight. -/
+theorem meanHittingTime_le_totalWeight_mul_effResistance (hN : N.graph.Preconnected) (a b : V) :
+    N.walk.meanHittingTime (Measure.dirac a) {b} ≤
+      ENNReal.ofReal (N.totalWeight * N.effResistance a b) :=
+  N.meanHittingTime_add_meanHittingTime hN a b ▸ le_self_add
 
 end TauCeti.ElectricalNetwork

@@ -48,6 +48,8 @@ statement keeps the guard `x ^ N ≠ 1`.
   `|T(r, f ^ N) - T(r, p_N ∘ f)| ≤ log 4`, and hence
   `MeromorphicOn.mul_discCharacteristic_sub_log_four_le_discCharacteristic_pivotMap`:
   `N T(r, f) - log 4 ≤ T(r, p_N ∘ f)`.
+* `MeromorphicOn.proximity_pivotMap_top_le`: if the zeros of `f'` on the circle of radius `r ≠ 0`
+  are isolated, then `m(r, p_N ∘ f) ≤ m(r, f / f') + m(r, (1 - f ^ N)' / (1 - f ^ N))`.
 
 ## References
 
@@ -284,5 +286,31 @@ theorem mul_discCharacteristic_sub_log_four_le_discCharacteristic_pivotMap
   rw [hf.discCharacteristic_fun_pow N] at h
   linarith [le_abs_self (N * discCharacteristic f r -
     discCharacteristic (fun z ↦ TauCeti.pivotMap N (f z)) r)]
+
+/-- **The pivot upper bound.** If `f` is meromorphic on the circle `‖z‖ = |r|`, where `f'` has only
+isolated zeros, then the chain identity `TauCeti.pivotMap_eq_div_mul_logDeriv` bounds
+`m(r, p_N ∘ f)` by `m(r, f / f')` plus the proximity function of the logarithmic derivative of
+`1 - f ^ N`. The factor `1 / N` of the identity has norm at most `1` and is discarded. -/
+theorem proximity_pivotMap_top_le (hf : MeromorphicOn f (sphere 0 |r|)) (hr : r ≠ 0)
+    (hf' : ∀ᶠ z in codiscreteWithin (sphere 0 |r|), deriv f z ≠ 0) (N : ℕ) :
+    ValueDistribution.proximity (fun z ↦ TauCeti.pivotMap N (f z)) ⊤ r ≤
+      ValueDistribution.proximity (f / deriv f) ⊤ r +
+        ValueDistribution.proximity (logDeriv fun z ↦ 1 - f z ^ N) ⊤ r := by
+  have hcongr : (fun z ↦ TauCeti.pivotMap N (f z)) =ᶠ[codiscreteWithin (sphere 0 |r|)]
+      ((fun _ ↦ (N : ℂ)⁻¹) * (f / deriv f)) * logDeriv fun z ↦ 1 - f z ^ N := by
+    filter_upwards [hf'] with z hz
+    rw [TauCeti.pivotMap_eq_div_mul_logDeriv hz]
+    simp only [Pi.mul_apply, Pi.div_apply]
+    rw [div_mul_eq_div_div_swap, div_eq_inv_mul _ (N : ℂ)]
+  have hN : Real.posLog ‖(N : ℂ)⁻¹‖ = 0 := by
+    rw [Real.posLog_eq_zero_iff, abs_norm, norm_inv, Complex.norm_natCast]
+    exact Nat.cast_inv_le_one N
+  have hq : MeromorphicOn (f / deriv f) (sphere 0 |r|) := hf.div hf.deriv
+  rw [ValueDistribution.proximity_congr_codiscreteWithin hcongr hr]
+  have h₁ := ((MeromorphicOn.const (N : ℂ)⁻¹).mul hq).proximity_mul_top_le
+    ((MeromorphicOn.const 1).fun_sub (hf.fun_pow N)).logDeriv
+  have h₂ := (MeromorphicOn.const (N : ℂ)⁻¹).proximity_mul_top_le hq
+  simp only [ValueDistribution.proximity_const, hN, zero_add] at h₂
+  linarith
 
 end MeromorphicOn

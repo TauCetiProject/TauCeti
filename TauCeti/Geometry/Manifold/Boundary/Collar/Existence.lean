@@ -105,8 +105,8 @@ theorem nonempty_smoothCollar : Nonempty (SmoothCollar n ∞ M) := by
       exact (mul_lt_of_lt_one_right (hδ p.1) (mem_normalIioOpens.1 p.2.property)).le)
   have hι : IsLocalDiffeomorph J J ∞ ι :=
     (Diffeomorph.refl (𝓡 n) B ∞).isLocalDiffeomorph.prodMap isLocalDiffeomorph_subtype_val
-  have hΦinj := injOn_flowOut_boundary (v := -V)
-    (fun x ↦ ((hV.contMDiff x).neg_section).of_le (by simp))
+  have hΦinj := injOn_flowOut_boundary (v := -V) (W := W) (Φ := Φ)
+    (fun _ _ _ _ _ ↦ ((hV.contMDiff _).neg_section).of_le (by simp))
     (fun x _ t hxt ht ↦ hΦ x t hxt ht)
   refine ⟨⟨F ∘ e ∘ ι, fun p ↦ ((hι p).comp _ _ (e.isLocalDiffeomorph _)).comp _ _ (hgood p).2,
     ?_, ?_⟩⟩

@@ -48,6 +48,8 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
 * `TauCeti.isCentral_iff_surjective_algebraMap` records that a commutative algebra is central
   exactly when its structure map is surjective, the precise sense in which centrality is a strong
   condition on a field extension.
+* `Algebra.IsCentral.of_surjective_algebraMap` descends centrality along a surjection of the base
+  rings.
 * `Subalgebra.centerAlgebra` gives the whole center its canonical scalar action by inclusion,
   and `Subalgebra.centerAlgebraIsCentral` records that the resulting algebra is central.
   `Subalgebra.finite_centerAlgebra_of_finite` transfers module finiteness from the original base
@@ -336,6 +338,17 @@ theorem _root_.Algebra.IsCentral.of_algEquiv' (K : Type*) {D D' : Type*} [CommSe
     have ⟨k, hk⟩ := Algebra.IsCentral.out (K := K)
       ((MulEquivClass.apply_mem_center_iff e.symm).mpr hx)
     ⟨k, by simpa [Algebra.ofId] using congr(e $hk)⟩
+
+/-- **Centrality descends along a surjection of the base rings.** If `R → S` is surjective, then an
+`S`-algebra that is central over `S` is central over `R`. -/
+theorem _root_.Algebra.IsCentral.of_surjective_algebraMap {R S A : Type*} [CommSemiring R]
+    [CommSemiring S] [Semiring A] [Algebra R S] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    [Algebra.IsCentral S A] (h : Function.Surjective (algebraMap R S)) : Algebra.IsCentral R A where
+  out x hx := by
+    obtain ⟨s, hs⟩ := (Algebra.IsCentral.mem_center_iff S).1
+      (Subalgebra.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hx))
+    obtain ⟨r, rfl⟩ := h s
+    exact Algebra.mem_bot.2 ⟨r, (IsScalarTower.algebraMap_apply R S A r).trans hs.symm⟩
 
 /-- A central algebra `B` over `Z` with faithful scalar action has centre `Z`: for any `k` below
 `Z`, the centre of `B` over `k` has the dimension of `Z` over `k`. -/

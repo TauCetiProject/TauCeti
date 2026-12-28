@@ -33,6 +33,8 @@ adjoint composite of every parameter is pure of weight `0`.
   `q ^ deg w`.
 * `TauCeti.GroupWeilDeligneParameter.isPure_adjointComp_conj_iff`: conjugation does not change the
   weights of the adjoint composite.
+* `TauCeti.GroupWeilDeligneParameter.adjointComp_centralTwist`: a central twist does not change the
+  adjoint composite.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.isPure_adjointComp`: the adjoint composite of a pure
   parameter is pure of weight `0`.
 
@@ -96,6 +98,17 @@ theorem adjointComp_r_apply_symm_N (w : W) :
 theorem adjointComp_r_congr {D D' : GroupWeilDeligneParameter E W H deg q} (hφ : D'.φ = D.φ) :
     D'.adjointComp.r = D.adjointComp.r := by
   rw [adjointComp_def, adjointComp_def, algebraicComp_r_congr _ hφ]
+
+/-- A central twist does not change the adjoint composite, since central points act trivially on
+the Lie algebra. -/
+@[simp]
+theorem adjointComp_centralTwist (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) : (D.centralTwist z hz).adjointComp = D.adjointComp :=
+  WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    rw [adjointComp_r_apply, adjointComp_r_apply, centralTwist_φ, map_mul,
+      Derivation.basePointsRepresentation_eq_one_of_isCentralPoint
+        (HopfAlgebra.mem_center.1 (z w).property), one_mul]) <|
+    LinearMap.ext fun x ↦ by rw [adjointComp_N_apply, adjointComp_N_apply, centralTwist_N]
 
 /-- The composites of a parameter and of its conjugate with the adjoint representation are pure of
 the same weights. -/

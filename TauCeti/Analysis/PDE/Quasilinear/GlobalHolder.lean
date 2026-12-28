@@ -471,8 +471,10 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_hold
   have hrn' : (Fintype.card (Fin (n + 1)) : ℝ) * (2 - r) < 2 * r :=
     mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) (by exact_mod_cast hr)
       (by rwa [hcard])
-  obtain ⟨ℓf, hℓf⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin hr
-    (by rwa [finrank_euclideanSpace]) hf
+  obtain ⟨ℓf, hℓf⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin (r := r)
+    (by exact_mod_cast hr) (by
+      rw [finrank_euclideanSpace]
+      exact two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul hrn') hf
   have hF2 : MemLp F 2 (volume.restrict Omega) := hF.mono_exponent (by exact_mod_cast hq.le)
   have hℓ : ∀ φ : W1p0 volume Omega 2, (ℓf + divergenceForcing (hF2.toLp F)) φ =
       ∫ x in Omega, f x * W1p.value (φ : W1p volume Omega 2) x ∂volume -

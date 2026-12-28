@@ -17,7 +17,11 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 Count all the lifts of each point in the orbit. Integration of these
 counts gives a measure on the acting group. It is invariant
 under right multiplication by the stabilizer. Left invariance passes in
-both directions through this construction.
+both directions through this construction. These results assume that the
+stabilizer is countable and that multiplication by a fixed element of the
+group is measurable. The results that use the transversal of chosen
+representatives also assume that the diagonal of the group is measurable
+and that the group acts by measurable maps with measurable orbit maps.
 
 ## References
 
@@ -173,7 +177,9 @@ theorem measure_eq_of_injOn {V : Set G} {W : Set X} (hV : MeasurableSet V)
   exact (he x hx).mpr ⟨_, h, by
     simp only [mul_smul, mem_stabilizer_iff.mp s.property, a.repr_smul x hx]⟩
 
-/-- The measurable set of the chosen representatives. -/
+/-- The set of the chosen representatives. It is measurable under the assumptions of
+`MulAction.OrbitLift.measurableSet_transversal`: the diagonal of `G` is measurable, and so are the
+maps `g ↦ g • x` and `x ↦ g • x`. -/
 def transversal : Set G := {g | a.repr (g • y) = g}
 
 omit [Countable (stabilizer G y)] [MeasurableMul G] in
@@ -186,7 +192,7 @@ omit [Countable (stabilizer G y)] [MeasurableMul G] in
 theorem measurableSet_transversal : MeasurableSet a.transversal :=
   measurableSet_eq_fun (a.measurable_repr.comp (measurable_smul_const y)) measurable_id
 
-/-- A translated transversal computes the measure of a translated set. -/
+/-- A translated transversal computes the measure of a translated measurable set. -/
 theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) :
     a.measure ((g * ·) ⁻¹' (a.transversal ∩ (fun k : G ↦ k • y) ⁻¹' W)) =
       μ ((g • ·) ⁻¹' W) := by
@@ -236,7 +242,7 @@ theorem map_smul_of_map_mul_left {g : G} {c : ℝ≥0∞}
   congr 1
   simpa using a.measure_preimage_transversal 1 hW
 
-/-- For a probability the scale factor must be one. -/
+/-- For a probability measure, a left translation scaling the lift preserves the measure. -/
 theorem measurePreserving_of_map_mul_left [IsProbabilityMeasure μ] {g : G} {c : ℝ≥0∞}
     (hg : a.measure.map (g * ·) = c • a.measure) :
     MeasurePreserving (g • ·) μ μ := by

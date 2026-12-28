@@ -212,9 +212,8 @@ variable [Field E] [Field L] [Algebra E L] [Semiring H] [Bialgebra E H] {σ : L 
 
 attribute [local instance] Comodule.baseChange
 
-/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`: if there is one which is
-not `0`, then `q r` is an integer. Here `l` is regarded as a homomorphism from the diagonalizable
-group with character group `ℤ`. -/
+/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`. Here `l` is regarded as a
+homomorphism from the diagonalizable group with character group `ℤ`. -/
 private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0) (hσπ : σ π = π)
     (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) {r : ℚ}
     {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
@@ -223,13 +222,8 @@ private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0)
       DiagonalizableGroup.weightSpace (L ⊗[E] H)
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l).toCoalgHom
           (ofAdd ⌊q * r⌋) := by
-  rw [← BialgHom.cocharacterWeightSpace_def,
-    cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
-  by_cases hq : (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊥
-  · exact hq ▸ bot_le
-  · rw [← weightSpace_newtonHom H hπ hσπ h] at hq
-    obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl hq
-    exact le_iSup₂_of_le q (by rw [← hm, Int.floor_intCast]) le_rfl
+  rw [← BialgHom.cocharacterWeightSpace_def]
+  exact slopeSpace_le_cocharacterWeightSpace_floor H hπ hσπ h hl q
 
 end Bialgebra
 
