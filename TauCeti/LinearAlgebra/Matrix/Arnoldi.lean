@@ -61,10 +61,6 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v ∈ K_m(A, b)`.
 * `Matrix.arnoldiBasis_mulVec_mem_krylov`: every linear combination of the basis columns
   belongs to the Krylov space.
-* `Matrix.star_dotProduct_mulVec_conjTranspose_arnoldiBasis`: the starting vector tests the
-  first diagonal entry in Arnoldi coordinates.
-* `Matrix.pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis`: the order-`k` compression
-  reproduces the coordinates of `A ^ m *ᵥ b` whenever `K_m(A, b) ≤ K_k(A, b)`.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
 * `Matrix.mul_arnoldiBasis`: the Arnoldi relation `A Q_m = Q_(m+1) H⁺_m`.
@@ -75,6 +71,10 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
   `dim K_m(A, b) = m`, so that `H_m` is then unreduced
   (`Matrix.lanczosMatrix_isUnreducedHessenberg`).
 * `Matrix.conjTranspose_arnoldiBasis_mulVec_self`: `Q_(m+1)ᴴ b = ‖b‖ e₀`.
+* `Matrix.star_dotProduct_mulVec_conjTranspose_arnoldiBasis`: the starting vector tests the
+  first diagonal entry in Arnoldi coordinates.
+* `Matrix.conjTranspose_arnoldiBasis_mulVec_pow_mulVec`: `Q_mᴴ A^j b = H_m^j Q_mᴴ b`
+  whenever `K_j(A, b) ≤ K_m(A, b)`.
 * `Matrix.conjTranspose_arnoldiBasis_mulVec_aeval_mulVec`: `Q_mᴴ p(A) b = p(H_m) Q_mᴴ b` for
   `deg p ≤ m`.
 * `Matrix.spectrum_lanczosMatrix_subset`: at an invariant Krylov space of dimension `m`, every
@@ -351,37 +351,6 @@ theorem arnoldiBasis_mulVec_mem_krylov {k : ℕ} (A : Matrix ι ι 𝕜) (b : ι
   rw [← span_lanczosVec, ← hc, ← range_mulVecLin]
   exact ⟨y, Matrix.mulVecLin_apply _ _⟩
 
-/-- On the starting vector only the first diagonal entry of a matrix acting in
-Arnoldi coordinates contributes to the quadratic form. -/
-theorem star_dotProduct_mulVec_conjTranspose_arnoldiBasis {k : ℕ}
-    (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
-    (hk : 0 < k) (M : Matrix (Fin k) (Fin k) 𝕜) :
-    let u := (arnoldiBasis A b k)ᴴ *ᵥ b
-    star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M ⟨0, hk⟩ ⟨0, hk⟩ := by
-  let u := (arnoldiBasis A b k)ᴴ *ᵥ b
-  let z : Fin k := ⟨0, hk⟩
-  have hu (i : Fin k) (hi : i ≠ z) : u i = 0 := by
-    have h : 0 < i.val := Nat.pos_of_ne_zero (Fin.val_injective.ne hi)
-    simpa only [u, mulVec, dotProduct, conjTranspose_apply, arnoldiBasis_apply, Pi.star_apply]
-      using star_lanczosVec_dotProduct_of_mem_krylov (self_mem_krylov (A := A) (r := b) h)
-  have hsingle : u = Pi.single z (u z) := by
-    funext i
-    by_cases hi : i = z
-    · simp [hi]
-    · rw [hu i hi, Pi.single_eq_of_ne hi]
-  have hd (y : Fin k → 𝕜) : star u ⬝ᵥ y = star (u z) * y z := by
-    conv_lhs => rw [hsingle, Pi.star_single, single_dotProduct]
-  have hb : star (u z) * u z = star b ⬝ᵥ b := by
-    rw [← hd u]
-    dsimp only [u]
-    rw [star_mulVec_dotProduct, conjTranspose_conjTranspose,
-      arnoldiBasis_mulVec_conjTranspose_mulVec (self_mem_krylov hk)]
-  have hm : (M *ᵥ u) z = M z z * u z := by
-    conv_lhs => rw [hsingle, mulVec, dotProduct_single]
-  have hform : star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M z z := by
-    rw [hd, hm, ← hb, mul_assoc, mul_comm (M z z)]
-  exact hform
-
 /-! ### The QR factorization of the Krylov matrix -/
 
 /-- The component `q_j* A^j b` of the `j`-th Krylov vector along the `j`-th Arnoldi vector is
@@ -485,21 +454,6 @@ theorem mul_arnoldiBasis_of_krylov_succ_eq {m : ℕ} (h : krylov A b (m + 1) = k
   exact mul_arnoldiBasis_eq_of_mem fun j ↦
     mulVec_mem_krylov_of_krylov_succ_eq h (lanczosVec_mem_krylov j.is_lt)
 
-/-- Arnoldi compression reproduces the coordinates of `A ^ m *ᵥ b` if all earlier
-powers applied to `b` belong to the trial space. This includes `m = k`. -/
-theorem pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis {k m : ℕ}
-    (h : krylov A b m ≤ krylov A b k) :
-    lanczosMatrix A b k ^ m *ᵥ ((arnoldiBasis A b k)ᴴ *ᵥ b) =
-      (arnoldiBasis A b k)ᴴ *ᵥ (A ^ m *ᵥ b) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hv : A ^ m *ᵥ b ∈ krylov A b k := h (pow_mulVec_mem_krylov (Nat.lt_succ_self _))
-    rw [pow_succ' (lanczosMatrix A b k), ← mulVec_mulVec]
-    rw [ih ((krylov_mono A b (Nat.le_succ m)).trans h)]
-    simp only [lanczosMatrix_eq, ← mulVec_mulVec,
-      arnoldiBasis_mulVec_conjTranspose_mulVec hv, pow_succ' A m]
-
 /-! ### The Hessenberg matrix -/
 
 /-- `H_m` is upper Hessenberg. -/
@@ -595,6 +549,32 @@ theorem conjTranspose_arnoldiBasis_mulVec_self (A : Matrix ι ι 𝕜) (b : ι �
       (self_mem_krylov one_pos)]
     simp
 
+/-- On the starting vector only the first diagonal entry of a matrix acting in
+Arnoldi coordinates contributes to the quadratic form. -/
+theorem star_dotProduct_mulVec_conjTranspose_arnoldiBasis {k : ℕ}
+    (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
+    (hk : 0 < k) (M : Matrix (Fin k) (Fin k) 𝕜) :
+    let u := (arnoldiBasis A b k)ᴴ *ᵥ b
+    star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M ⟨0, hk⟩ ⟨0, hk⟩ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  let u := (arnoldiBasis A b (m + 1))ᴴ *ᵥ b
+  let z : Fin (m + 1) := 0
+  have hsingle : u = Pi.single z (u z) := by
+    dsimp only [u, z]
+    rw [conjTranspose_arnoldiBasis_mulVec_self, ← Pi.single_smul', Pi.single_eq_same]
+  have hd (y : Fin (m + 1) → 𝕜) : star u ⬝ᵥ y = star (u z) * y z := by
+    conv_lhs => rw [hsingle, Pi.star_single, single_dotProduct]
+  have hb : star (u z) * u z = star b ⬝ᵥ b := by
+    rw [← hd u]
+    dsimp only [u]
+    rw [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+      arnoldiBasis_mulVec_conjTranspose_mulVec (self_mem_krylov hk)]
+  have hm : (M *ᵥ u) z = M z z * u z := by
+    conv_lhs => rw [hsingle, mulVec, dotProduct_single]
+  have hform : star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M z z := by
+    rw [hd, hm, ← hb, mul_assoc, mul_comm (M z z)]
+  exact hform
+
 /-- For `v ∈ K_m(A, b)`, the coordinates of `A v` along the first `m` Arnoldi vectors are those
 of `v` multiplied by `H_m`: `Q_mᴴ A v = H_m Q_mᴴ v`. -/
 theorem conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov {m : ℕ} {v : ι → 𝕜}
@@ -604,16 +584,18 @@ theorem conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov {m : ℕ} {v : ι
   conv_lhs => rw [← arnoldiBasis_mulVec_conjTranspose_mulVec hv]
   simp only [lanczosMatrix_eq, mulVec_mulVec, Matrix.mul_assoc]
 
-/-- For `j ≤ m`, `Q_mᴴ A^j b = H_m^j Q_mᴴ b`. -/
-theorem conjTranspose_arnoldiBasis_mulVec_pow_mulVec {m j : ℕ} (hj : j ≤ m) :
+/-- If `K_j(A, b) ≤ K_m(A, b)`, then `Q_mᴴ A^j b = H_m^j Q_mᴴ b`. This holds for
+`j ≤ m` and also for larger powers once the space has stabilized by step `m`. -/
+theorem conjTranspose_arnoldiBasis_mulVec_pow_mulVec {m j : ℕ}
+    (hj : krylov A b j ≤ krylov A b m) :
     (arnoldiBasis A b m)ᴴ *ᵥ ((A ^ j) *ᵥ b) =
       (lanczosMatrix A b m ^ j) *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ b) := by
   induction j with
   | zero => simp
   | succ j ih =>
-    rw [pow_succ', ← mulVec_mulVec,
-      conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov (pow_mulVec_mem_krylov hj),
-      ih (by omega), mulVec_mulVec, ← pow_succ']
+    have hv : (A ^ j) *ᵥ b ∈ krylov A b m := hj (pow_mulVec_mem_krylov (Nat.lt_succ_self j))
+    rw [pow_succ', ← mulVec_mulVec, conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov hv,
+      ih ((krylov_mono A b (Nat.le_succ j)).trans hj), mulVec_mulVec, ← pow_succ']
 
 /-- For a polynomial `p` of degree at most `m`, `Q_mᴴ p(A) b = p(H_m) Q_mᴴ b`. With
 `Matrix.conjTranspose_arnoldiBasis_mulVec_self` this is `Q_mᴴ p(A) b = ‖b‖ p(H_m) e₀`. -/
@@ -623,7 +605,8 @@ theorem conjTranspose_arnoldiBasis_mulVec_aeval_mulVec {m : ℕ} {p : Polynomial
       Polynomial.aeval (lanczosMatrix A b m) p *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ b) := by
   simp only [Polynomial.aeval_eq_sum_range, sum_mulVec, mulVec_sum, smul_mulVec, mulVec_smul]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [conjTranspose_arnoldiBasis_mulVec_pow_mulVec ((Finset.mem_range_succ_iff.1 hi).trans hp)]
+  have hj := (Finset.mem_range_succ_iff.1 hi).trans hp
+  rw [conjTranspose_arnoldiBasis_mulVec_pow_mulVec (krylov_mono A b hj)]
 
 /-! ### Ritz values at an invariant Krylov space -/
 

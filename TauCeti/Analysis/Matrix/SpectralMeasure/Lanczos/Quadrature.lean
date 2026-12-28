@@ -47,8 +47,8 @@ private theorem lanczosMatrix_pow_add_apply_zero (hA : A.IsHermitian) (hk : 0 < 
   have hT : (lanczosMatrix A b k).IsHermitian := by
     rw [lanczosMatrix_eq]
     exact isHermitian_conjTranspose_mul_mul _ hA
-  rw [← pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis hi,
-    ← pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis hj,
+  rw [conjTranspose_arnoldiBasis_mulVec_pow_mulVec hi,
+    conjTranspose_arnoldiBasis_mulVec_pow_mulVec hj,
     hT.star_pow_mulVec_dotProduct_pow_mulVec]
   exact (star_dotProduct_mulVec_conjTranspose_arnoldiBasis A b hk _).symm
 
@@ -96,7 +96,7 @@ theorem star_dotProduct_pow_two_mul_sub_lanczosMatrix_pow (hA : A.IsHermitian)
   have hww : star w ⬝ᵥ w = star w ⬝ᵥ v := by
     rw [hdot, ← star_mulVec_dotProduct, arnoldiBasis_mulVec_conjTranspose_mulVec hw]
   have hvv : star b ⬝ᵥ (A ^ (k + k) *ᵥ b) = star v ⬝ᵥ v :=
-    (hA.star_pow_mulVec_dotProduct_pow_mulVec b k k).symm
+    (hA.star_pow_mulVec_dotProduct_pow_mulVec b b k k).symm
   dsimp only
   rw [two_mul, hA.lanczosMatrix_pow_add_apply_zero hk (le_refl (krylov A b k)) le_rfl, hvv]
   -- Name the projection `w` so the two cross terms can be rewritten with `hww` and `hdot`.
