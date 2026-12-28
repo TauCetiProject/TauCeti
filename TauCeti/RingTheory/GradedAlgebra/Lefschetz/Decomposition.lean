@@ -43,6 +43,9 @@ algebras to truncated polynomial algebras in two variables, `TauCeti.TruncatedBi
   degrees is diagonal.
 * `TauCeti.Lefschetz.lefschetzBasis`: the basis of a piece built from bases of the primitive
   subspaces.
+* `TauCeti.Lefschetz.mem_span_pow_mul_basis`: when the pieces above the top degree vanish, every
+  homogeneous element is a combination of the vectors `ℓ ^ (i - p) * b p j` built from bases `b p`
+  of the primitive subspaces of degrees `p ≤ r / 2`.
 
 ## References
 
@@ -116,6 +119,28 @@ def lefschetzBasis (ht : primitive ℓ r 0 = ⊤) (hn : n ≤ r)
     lefschetzBasis ht hn hl b x =
       powMul ℓ x.1 n (by have := x.1.isLt; omega) (b x.1 x.2) := by
   simp [lefschetzBasis, Submodule.coe_equivMapOfInjective_apply]
+
+/-- If hard Lefschetz holds up to the middle degree and the pieces above the top degree vanish,
+every homogeneous element of degree `i` is a combination of the vectors `ℓ ^ (i - p) * b p j`, for
+bases `b p` of the primitive subspaces of degrees `p ≤ r / 2`. -/
+theorem mem_span_pow_mul_basis (hA : ∀ n, r < n → A n = ⊥)
+    (hl : ∀ p (hp : 2 * p ≤ r), Bijective (powMul ℓ p (r - p) (by omega)))
+    (b : ∀ i, Basis (ι i) K (primitive ℓ r i)) {i : ℕ} {u : R} (hu : u ∈ A i) :
+    u ∈ Submodule.span K {z | ∃ x : Σ p, ι p, 2 * x.1 ≤ r ∧ x.1 ≤ i ∧
+      z = (ℓ : R) ^ (i - x.1) * ((b x.1 x.2 : A x.1) : R)} := by
+  rcases lt_or_ge r i with hi | hi
+  · rw [hA i hi, Submodule.mem_bot] at hu
+    rw [hu]
+    exact zero_mem _
+  set B := lefschetzBasis
+    (primitive_zero ℓ (by rw [pow_succ]; exact pow_mul_eq_zero_of_eq_bot hA ℓ.property (by omega)))
+    hi (fun p _ _ ↦ hl p (by omega)) fun p ↦ b p
+  have h := Submodule.mem_map_of_mem (f := (A i).subtype) (B.mem_span ⟨u, hu⟩)
+  rw [Submodule.map_span] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+  have := x.1.isLt
+  exact ⟨⟨x.1, x.2⟩, by dsimp only; omega, by dsimp only; omega, by simp [B]⟩
 
 end Decomposition
 

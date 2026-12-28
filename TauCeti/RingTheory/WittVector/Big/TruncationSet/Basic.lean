@@ -198,6 +198,10 @@ theorem divisors_le_divisors_of_dvd (hm : m ≠ 0) (h : k ∣ m) : divisors k �
 theorem mem_divisors_trans (he : e ∈ divisors d) (hd : d ∈ divisors m) : e ∈ divisors m :=
   (divisors m).mem_of_dvd hd (mem_divisors.1 he).1
 
+theorem div_pos_of_mem_divisors (h : d ∈ divisors m) : 0 < m / d :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (mem_divisors.1 h).2) (mem_divisors.1 h).1)
+    (pos_of_mem h)
+
 /-- If `d` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(d)`. -/
 theorem gcd_mem_divisors_left (hd : d ∈ divisors m) (k : ℕ) : d.gcd k ∈ divisors d :=
   mem_divisors.2 ⟨Nat.gcd_dvd_left d k, ne_zero_of_mem hd⟩
@@ -205,6 +209,11 @@ theorem gcd_mem_divisors_left (hd : d ∈ divisors m) (k : ℕ) : d.gcd k ∈ di
 /-- If `k` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(k)`. -/
 theorem gcd_mem_divisors_right (d : ℕ) (hk : k ∈ divisors m) : d.gcd k ∈ divisors k :=
   mem_divisors.2 ⟨Nat.gcd_dvd_right d k, ne_zero_of_mem hk⟩
+
+/-- The codivisor of a divisor of `m ≠ 0` is a divisor of `m`. -/
+theorem div_mem_divisors (h : d ∈ divisors m) : m / d ∈ divisors m :=
+  (divisors m).mem_of_dvd (mem_divisors_self (mem_divisors.1 h).2)
+    (Nat.div_dvd_of_dvd (mem_divisors.1 h).1)
 
 /-! ### Powers of a prime -/
 

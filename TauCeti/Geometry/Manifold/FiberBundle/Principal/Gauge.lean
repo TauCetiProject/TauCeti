@@ -967,12 +967,15 @@ end Connection
 
 section Stabilizer
 
-variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG]
+variable [LieGroup IG ∞ G]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+section
+
+variable [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)]
+
 /-- **A locally constant gauge function with central values over a preconnected base is
-constant.** Central values make it constant along the fibres, `u(x · g) = g⁻¹ u(x) g = u(x)`
+constant.** Since the action is transitive on each fibre, central values give
+`u(x · g) = g⁻¹ u(x) g = u(x)`
 (`TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`). For a commutative group
 every gauge function has central values. -/
 theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpace B]
@@ -984,14 +987,13 @@ theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpac
     ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc ?_ x x₀⟩
   -- Two points of a fibre differ by the right action, which does not change `u`.
   intro x y hxy
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   rw [apply_op_smul_of_mem_gaugeGroup hu, mul_assoc, ← Subgroup.mem_center_iff.mp (hZ x),
     inv_mul_cancel_left]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **Locally constant gauge functions are determined by one value**, over a preconnected base.
-Two gauge functions agree at `x · g` exactly when they agree at `x`, since their values there are
-conjugate by `g` to their values at `x`
+Assume the action is transitive on each fibre. Two gauge functions agree at `x · g` exactly when
+they agree at `x`, since their values there are conjugate by `g` to their values at `x`
 (`TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`). -/
 theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGroup G P IB IG}
     (hu : IsLocallyConstant (u : ManifoldTotalSpace G P → G))
@@ -1000,11 +1002,14 @@ theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGr
   refine Subtype.ext <| funext fun x ↦
     (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq (hu.comp₂ hv (· = ·))
       (fun x y hxy ↦ ?_) x x₀).mpr h
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   simp only [apply_op_smul_of_mem_gaugeGroup u.property, apply_op_smul_of_mem_gaugeGroup v.property,
     mul_left_inj, mul_right_inj]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+end
+
+variable [PrincipalBundle G P]
+
 /-- **A locally constant gauge function takes values in the centralizer of the component
 stabilizer**: if `x · g` lies in the connected component of `x`, then
 `g⁻¹ u(x) g = u(x · g) = u(x)`. The component stabilizer is `TauCeti.componentStabilizer`, for the
@@ -1019,7 +1024,6 @@ theorem apply_mem_centralizer_componentStabilizer_of_isLocallyConstant [Continuo
   calc g * u x = g * (g⁻¹ * u x * g) := by rw [h]
     _ = u x * g := by group
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **A locally constant gauge function takes values in the centralizer of the identity
 component.** The component stabilizer of every point contains the identity component `G⁰`
 (`TauCeti.connectedComponent_one_subset_componentStabilizer`), so this follows from
@@ -1032,6 +1036,8 @@ theorem apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant
   have := continuousMul_of_contMDiffMul IG ∞ (G := G)
   Subgroup.centralizer_le (connectedComponent_one_subset_componentStabilizer x)
     (apply_mem_centralizer_componentStabilizer_of_isLocallyConstant hu hlc x)
+
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
 
 namespace IsConnectionForm
 

@@ -23,8 +23,8 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
 
 ## Main results
 
-* `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
-  commensurated by the whole group.
+* `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup is commensurated
+  by the whole group when multiplication is separately continuous.
 * `IsHeckeTriple.top_of_compactOpenSubgroups` allows two different compact open levels.
 * `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
@@ -40,16 +40,16 @@ open MulAction DoubleCoset
 /-- **A compact open subgroup and the whole group form a Hecke pair**: every element of the group
 commensurates a compact open subgroup. -/
 theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {U : Subgroup G} (hc : IsCompact (U : Set G))
+    [SeparatelyContinuousMul G] {U : Subgroup G} (hc : IsCompact (U : Set G))
     (ho : IsOpen (U : Set G)) : IsHeckeTriple (⊤ : Submonoid G) U U :=
   .of_diagonal le_top (by
     rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho,
       Subgroup.top_toSubmonoid])
 
-/-- Two compact open subgroups of a topological group form a Hecke triple with the whole
-group. This allows Hecke operators between different levels. -/
+/-- Two compact open subgroups form a Hecke triple with the whole group, allowing Hecke
+operators between different levels. Separate continuity of multiplication suffices. -/
 theorem IsHeckeTriple.top_of_compactOpenSubgroups {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
+    [SeparatelyContinuousMul G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
     (hUo : IsOpen (U : Set G)) (hVc : IsCompact (V : Set G)) (hVo : IsOpen (V : Set G)) :
     IsHeckeTriple (⊤ : Submonoid G) U V where
   left_le := le_top

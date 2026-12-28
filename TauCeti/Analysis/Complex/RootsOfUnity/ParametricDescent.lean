@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RootsOfUnity.Descent
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Complex.PowSubstitution
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -64,10 +65,10 @@ private theorem exists_descendPow_eventuallyEq {P E : Type*} [NormedAddCommGroup
     exists_analyticAt_pow_eq (NeZero.ne m) (pow_ne_zero m hz) (rfl : z ^ m = z ^ m)
   refine ⟨ρ, hρ, hρz, ?_, Eventually.of_forall fun p ↦ ?_⟩
   · have hd := hρ.differentiableAt.hasDerivAt
-    have hpow : HasDerivAt (fun x ↦ ρ x ^ m) (m * z ^ (m - 1) * deriv ρ (z ^ m)) (z ^ m) := by
-      simpa [hρz] using hd.fun_pow m
-    have h1 : (m * z ^ (m - 1)) * deriv ρ (z ^ m) = 1 :=
-      hpow.unique (by simpa only [hρpow] using hasDerivAt_id' (z ^ m))
+    have h1 : (m * z ^ (m - 1)) * deriv ρ (z ^ m) = 1 := by
+      simpa only [deriv_pow_field, hρz] using
+        deriv_mul_deriv_eq_one_of_eventually_leftInverse (g := (· ^ m)) (.of_forall hρpow)
+          (differentiableAt_pow m) hρ.differentiableAt
     rwa [← eq_inv_of_mul_eq_one_right h1]
   · have h := descendPow_pow (m := m) (f := fun u ↦ G (u, p.2)) (u := ρ p.1)
       fun ζ ↦ hG _ _ ζ
