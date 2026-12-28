@@ -15,6 +15,10 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
+import TauCeti.Geometry.Manifold.Projectivization.VectorField
+import TauCeti.Geometry.Manifold.VectorField.GlobalGeneration
 
 /-!
 # Holomorphic vector fields on the Riemann sphere
@@ -54,6 +58,8 @@ realization of `∂bar`, whose cokernel vanishes, so that its dimension is the i
   holomorphic vector fields and its isomorphism with `Polynomial.degreeLT ℂ 3`.
 * `OnePoint.finrank_holomorphicVectorFields` and `OnePoint.finrank_real_holomorphicVectorFields`:
   complex dimension `3` and real dimension `6`.
+* `OnePoint.evalLinearMap_tangentSpace_surjective`: the holomorphic vector fields take every value
+  at every point.
 
 ## References
 
@@ -67,7 +73,7 @@ public section
 
 open Bornology Bundle Filter Function Polynomial Set Topology
 
-open scoped Manifold
+open scoped ContDiff Manifold
 
 noncomputable section
 
@@ -277,5 +283,14 @@ theorem finrank_holomorphicVectorFields : Module.finrank ℂ holomorphicVectorFi
 the real dimension of `PSL₂(ℂ)`. -/
 theorem finrank_real_holomorphicVectorFields : Module.finrank ℝ holomorphicVectorFields = 6 := by
   rw [finrank_real_of_complex, finrank_holomorphicVectorFields]
+
+/-- **The holomorphic tangent bundle of the Riemann sphere is globally generated**: the holomorphic
+vector fields take every value at every point. This is transported from the projective line, where
+the fields are those of the action of `GL(2, ℂ)`. -/
+theorem evalLinearMap_tangentSpace_surjective (r : ℕ∞ω) (x : OnePoint ℂ) :
+    Surjective (ContMDiffSection.evalLinearMap 𝓘(ℂ) ℂ r
+      (TangentSpace 𝓘(ℂ) : OnePoint ℂ → Type _) x) :=
+  (diffeomorphProjectivization ℂ ω).evalLinearMap_tangentSpace_surjective le_top
+    (Projectivization.evalLinearMap_tangentSpace_surjective r _)
 
 end OnePoint

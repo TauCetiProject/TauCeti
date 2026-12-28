@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
+public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Quotient
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
@@ -28,13 +32,26 @@ this is `cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOpe
 whose second derivative term vanishes because `f` solves the equation at `x`. For a diffeomorphism
 `g` intertwining the almost complex structures this is the naturality of the linearized operator
 in the target.
+
+For a pseudoholomorphic map `g : (N, J) → (N', J')` and a pseudoholomorphic curve `f`, the
+differential of `g` along `f` is a smooth bundle map `f^*(TN, J) → (g ∘ f)^*(TN', J')`
+(`TauCeti.targetDifferentialSection`), complex linear on the fibres, and it intertwines the
+linearized Cauchy–Riemann operators
+(`TauCeti.linearizedCauchyRiemannOperator_targetDifferentialSection`). If it is onto on the fibres,
+for instance when `g` is a submersion, and `f` is regular, that is `D_f` is onto, then `g ∘ f` is
+regular (`TauCeti.linearizedCauchyRiemannSmoothL_comp_surjective`).
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  AMS Colloquium Publications 52 (2012), Section 3.1 (the linearized operator).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Filter Set ContinuousLinearMap
+open Bundle Filter Module Set ContinuousLinearMap
 open scoped Topology ContDiff Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
@@ -148,5 +165,123 @@ theorem _root_.Filter.Eventually.normalizedManifoldCauchyRiemannLinearization_co
     (normalizedCauchyRiemannLinearization_writtenInExtChartAt_comp hg hf hξ v).trans <|
     congrArg (mfderiv I I' g (f x))
       (normalizedManifoldCauchyRiemannLinearization_apply f J ξ x v).symm
+
+/-! ### The differential of a target map on the linearized operators -/
+
+section Operator
+
+variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+  {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
+  {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace N'] [ChartedSpace H' N'] [IsManifold I' ∞ N']
+  (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+  [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ E' = 2 * finrank ℂ G')]
+  (g : C^∞⟮I, N; I', N'⟯) (f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯)
+  (J : SmoothAlmostComplexStructure I N) (J' : SmoothAlmostComplexStructure I' N')
+
+/-- The complex structure `x ↦ J (f x)` on `f *ᵖ TN`. -/
+local notation "Jf" => (pullbackComplexStructure J f)
+
+/-- The complex structure `x ↦ J' (g (f x))` on `(g ∘ f) *ᵖ TN'`. -/
+local notation "Jgf" => (pullbackComplexStructure J' (ContMDiffMap.comp g f))
+
+local instance instVectorBundleRealPullbackNaturality : VectorBundle ℝ G (Jf).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G _
+
+local instance instVectorBundleRealPullbackNaturalityComp : VectorBundle ℝ G' (Jgf).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G' _
+
+/-- The **differential of a target map** `g : N → N'` along a curve `f : S → N`, as a smooth real
+linear bundle map from `f^*(TN, J)` to `(g ∘ f)^*(TN', J')`. It is complex linear where `g` is
+pseudoholomorphic (`TauCeti.targetDifferentialSection_I_smul`). -/
+def targetDifferentialSection :
+    Cₛ^∞⟮𝓘(ℝ, ℂ); G →L[ℝ] G', fun x : S ↦ (Jf).Fiber x →L[ℝ] (Jgf).Fiber x⟯ where
+  toFun x := (((Jgf).fiberEquiv x).symm :
+      ((g.comp f : S → N') *ᵖ (TangentSpace I')) x →L[ℝ] (Jgf).Fiber x).comp
+    ((mfderiv I I' g (f x) : TangentSpace I (f x) →L[ℝ] TangentSpace I' (g (f x))).comp
+      ((Jf).fiberEquiv x : (Jf).Fiber x →L[ℝ] ((f : S → N) *ᵖ (TangentSpace I)) x))
+  contMDiff_toFun := by
+    refine (contMDiff_hom_bundle_iff _).2 ?_
+    have h := ((g.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).comp
+      (Bundle.Pullback.contMDiff_lift (E := (TangentSpace I : N → Type _)) f f.contMDiff)).comp
+        ((Jf).contMDiff_totalSpace_fiberEquiv G
+          fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x))
+    exact ((Jgf).contMDiff_totalSpace_fiberEquiv_symm G'
+      fun x ↦ J'.contMDiffAt_pullbackComplexStructure ((g.comp f).contMDiff x)).comp
+        ((Bundle.Pullback.contMDiff_iff (E := (TangentSpace I' : N' → Type _)) (g.comp f)
+          (g.comp f).contMDiff (q := fun p : TotalSpace G (Jf).Fiber ↦ TotalSpace.mk' E'
+            (E := (g.comp f : S → N') *ᵖ (TangentSpace I')) p.proj
+              (mfderiv I I' g (f p.proj) ((Jf).fiberEquiv p.proj p.snd)))).2
+                ⟨contMDiff_proj _, h⟩)
+
+/-- Read in the real pullback bundles, `TauCeti.targetDifferentialSection` is the manifold
+derivative of `g`. -/
+@[simp]
+theorem fiberEquiv_targetDifferentialSection_apply (x : S) (v : (Jf).Fiber x) :
+    (Jgf).fiberEquiv x (targetDifferentialSection G G' g f J J' x v) =
+      mfderiv I I' g (f x) ((Jf).fiberEquiv x v) :=
+  ((Jgf).fiberEquiv x).apply_symm_apply _
+
+variable {g f J J'}
+
+/-- Where `g` is pseudoholomorphic, its differential `f^*(TN, J) → (g ∘ f)^*(TN', J')` is complex
+linear. -/
+theorem targetDifferentialSection_I_smul {x : S} (hg : IsPseudoholomorphicAt J J' g (f x))
+    (v : (Jf).Fiber x) :
+    targetDifferentialSection G G' g f J J' x (Complex.I • v) =
+      Complex.I • targetDifferentialSection G G' g f J J' x v := by
+  apply ((Jgf).fiberEquiv x).injective
+  rw [(Jgf).fiberEquiv_I_smul, fiberEquiv_targetDifferentialSection_apply,
+    fiberEquiv_targetDifferentialSection_apply, (Jf).fiberEquiv_I_smul,
+    pullbackComplexStructure_apply, pullbackComplexStructure_apply]
+  exact hg.mfderiv_apply_commute _
+
+variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless]
+
+/-- **The differential of a pseudoholomorphic target map intertwines the linearized operators.** For
+a pseudoholomorphic curve `f` and a pseudoholomorphic map `g : (N, J) → (N', J')`,
+`D_(g ∘ f) (dg ξ) = dg (D_f ξ)` at every point where the section `ξ` of `f^*(TN, J)` is
+differentiable. -/
+theorem linearizedCauchyRiemannOperator_targetDifferentialSection
+    (hg : IsPseudoholomorphic J J' g) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    {ξ : Π x : S, (Jf).Fiber x} {x : S}
+    (hξ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (ξ y)) x)
+    (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    linearizedCauchyRiemannOperator (g.comp f) J'
+        (fun y ↦ targetDifferentialSection G G' g f J J' y (ξ y)) x v =
+      targetDifferentialSection G G' g f J J' x (linearizedCauchyRiemannOperator f J ξ x v) := by
+  apply ((Jgf).fiberEquiv x).injective
+  rw [fiberEquiv_linearizedCauchyRiemannOperator_apply,
+    fiberEquiv_targetDifferentialSection_apply, fiberEquiv_linearizedCauchyRiemannOperator_apply]
+  simp only [fiberEquiv_targetDifferentialSection_apply]
+  exact (Eventually.of_forall hg.isPseudoholomorphicAt
+    ).normalizedManifoldCauchyRiemannLinearization_comp (hf.isPseudoholomorphicAt x)
+      (J.mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv G
+        ((f.contMDiff x).of_le (by simp)) hξ) v
+
+/-- **Regularity descends along pseudoholomorphic submersions.** Let `f` be a pseudoholomorphic
+curve in `(N, J)` and `g : (N, J) → (N', J')` a pseudoholomorphic map whose differential is onto at
+the points of the image of `f`. If the linearized operator `D_f` is onto on smooth sections, then so
+is `D_(g ∘ f)`. -/
+theorem linearizedCauchyRiemannSmoothL_comp_surjective [T2Space S] [SigmaCompactSpace S]
+    (hg : IsPseudoholomorphic J J' g) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hsub : ∀ x, Function.Surjective (mfderiv I I' g (f x)))
+    (h : Function.Surjective (linearizedCauchyRiemannSmoothL G hf)) :
+    Function.Surjective (linearizedCauchyRiemannSmoothL G' (hg.contMDiffMap_comp hf)) := by
+  rw [linearizedCauchyRiemannSmoothL_def] at h ⊢
+  exact IsRealCauchyRiemannOperator.smoothL_surjective_of_bundleMap
+    (targetDifferentialSection G G' g f J J')
+    (fun x ↦ targetDifferentialSection_I_smul G G' (hg.isPseudoholomorphicAt _)) _ _ _ _
+    (fun x ↦ ((Jgf).fiberEquiv x).symm.surjective.comp
+      ((hsub x).comp ((Jf).fiberEquiv x).surjective))
+    (fun σ x v ↦ linearizedCauchyRiemannOperator_targetDifferentialSection G G' hg hf
+      ((σ.contMDiff x).mdifferentiableAt (by simp)) v) h
+
+end Operator
 
 end TauCeti
