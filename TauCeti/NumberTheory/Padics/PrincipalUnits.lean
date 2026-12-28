@@ -421,10 +421,7 @@ theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 �
       refine dvd_trans ?_ (pow_dvd_pow _ h3)
       rw [pow_succ, pow_two, mul_right_comm]
       exact mul_dvd_mul_right (mul_dvd_mul hu hu) _
-  have hjac : (p : ℤ_[p]) ∈ Ring.jacobson ℤ_[p] := by
-    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
-    exact PadicInt.p_nonunit
-  have hassoc := associated_pow_sub_one (n := p ^ k) hp.out hjac hdvd
+  have hassoc := associated_pow_sub_one (n := p ^ k) hp.out PadicInt.p_mem_jacobson hdvd
     (by rw [Nat.divMaxPow_base_pow hp.out.ne_zero]; simp)
   rw [Nat.padicValNat_def, Nat.multiplicity_prime_pow, ← Units.val_pow_eq_pow_val] at hassoc
   rwa [hassoc.dvd_iff_dvd_right, show f + k + 1 = k + (f + 1) by omega, pow_add,
