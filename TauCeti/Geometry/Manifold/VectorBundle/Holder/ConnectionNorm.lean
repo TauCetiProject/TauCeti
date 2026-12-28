@@ -33,7 +33,7 @@ frames (`TauCeti.HolderSection`), by the metrics and the connections alone.
   parallel increments of `∇ᵏu` along curves of length at most a fixed small `δ`. The two
   inequalities are
   `TauCeti.HolderSection.exists_forall_norm_le_and_hasParallelIncrementLE_mul_norm` and
-  `TauCeti.HolderSection.exists_forall_norm_le_of_iteratedCovariantDerivative`.
+  `TauCeti.HolderSection.exists_forall_norm_le_of_hasParallelIncrementLE`.
 
 In particular neither the space nor the equivalence class of its norm depends on the metrics or the
 connections.
@@ -53,7 +53,7 @@ steps lead to `u` in `C^{k,α}`
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_exists_hasParallelIncrementLE`: the
   characterization of `C^{k,α}` sections.
 * `TauCeti.HolderSection.exists_forall_norm_le_and_hasParallelIncrementLE_mul_norm` and
-  `TauCeti.HolderSection.exists_forall_norm_le_of_iteratedCovariantDerivative`: the equivalence of
+  `TauCeti.HolderSection.exists_forall_norm_le_of_hasParallelIncrementLE`: the equivalence of
   the finite-chart norm and the connection norm.
 
 ## References
@@ -90,31 +90,6 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 namespace CovariantDerivative
 
 /-! ### Descending through covariant derivatives -/
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] [ContinuousFiberNorm F V] in
-/-- The covariant derivative of a tensor field has at most the norm of its total covariant
-derivative: in every chart they differ by a constant isometry. -/
-private theorem norm_le_norm_totalCovariantDerivativeHolderL (hα : α ≤ 1)
-    (w : HolderSection (A.tangentMultilinear j) (k + 1) α)
-    (v : HolderSection (A.tangentMultilinear j).tangentHom k α)
-    (hv : HolderSection.toSection v =
-      covT.continuousMultilinearMap (Fin j) cov (HolderSection.toSection w)) :
-    ‖v‖ ≤ ‖totalCovariantDerivativeHolderL covT cov hα w‖ := by
-  set e := continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F
-  -- The charts of both tensor atlases are those of `A`, so their index types are `Fin A.n`.
-  have himage (i : Fin A.n) : (A.tangentMultilinear j).tangentHom.image i = A.image i :=
-    ((A.tangentMultilinear j).image_tangentHom i).trans (A.image_tangentMultilinear j i)
-  have h := HolderSection.norm_le_of_coord_eq_clm_apply (v := v)
-    (w := totalCovariantDerivativeHolderL covT cov hα w) (fun i : Fin A.n ↦ i)
-    (fun i ↦ ((himage i).trans (A.image_tangentMultilinear (j + 1) i).symm).le)
-    (fun _ ↦ (e : ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ E) F →L[ℝ]
-      E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F)) zero_le_one
-    (fun _ B ↦ (e.norm_map B).le.trans_eq (one_mul _).symm) fun i y hy ↦ by
-      rw [hv, toSection_totalCovariantDerivativeHolderL,
-        coord_totalCovariantDerivative covT cov A _ i ((himage i).le hy)]
-      exact (e.apply_symm_apply _).symm
-  rwa [one_mul] at h
 
 /-- The case of an atlas with convex chart images of
 `CovariantDerivative.exists_norm_le_mul_add_norm_totalCovariantDerivativeHolderL`. -/
@@ -204,18 +179,7 @@ theorem exists_norm_le_mul_add_norm_iteratedCovariantDerivativeHolderL (hα : α
   | zero =>
     obtain rfl : m = k := hm
     refine ⟨1, fun w S _ ↦ ?_⟩
-    set e := continuousMultilinearCurryFin0 ℝ E F
-    have h := HolderSection.norm_le_of_coord_eq_clm_apply (A := A.tangentMultilinear 0) (B := A)
-      (w := iteratedCovariantDerivativeHolderL (j := 0) covT cov hα rfl w) (v := w)
-      (fun i : Fin A.n ↦ i) (fun i ↦ (A.image_tangentMultilinear 0 i).ge)
-      (fun _ ↦ (e : ContinuousMultilinearMap ℝ (fun _ : Fin 0 ↦ E) F →L[ℝ] F)) zero_le_one
-      (fun _ B ↦ (e.norm_map B).le.trans_eq (one_mul _).symm) fun i y hy ↦ by
-        rw [toSection_iteratedCovariantDerivativeHolderL,
-          coord_iteratedCovariantDerivative_zero covT cov A _ i hy]
-        exact (e.apply_symm_apply _).symm
-    refine h.trans ?_
-    push_cast
-    gcongr
+    rw [norm_iteratedCovariantDerivativeHolderL_zero, NNReal.coe_one, one_mul]
     exact le_add_of_nonneg_left S.coe_nonneg
   | succ j ih =>
     have hm' : m = k + 1 + j := by omega
@@ -223,13 +187,10 @@ theorem exists_norm_le_mul_add_norm_iteratedCovariantDerivativeHolderL (hα : α
     obtain ⟨D, hD⟩ := exists_norm_le_mul_add_norm_totalCovariantDerivativeHolderL (A := A)
       (j := j) (k := k) covT cov hα
     refine ⟨C * (1 + D), fun w S hS ↦ ?_⟩
-    have hw : totalCovariantDerivativeHolderL covT cov hα
-        (iteratedCovariantDerivativeHolderL covT cov hα hm' w) =
-          iteratedCovariantDerivativeHolderL covT cov hα hm w :=
-      HolderSection.ext (by simp [iteratedCovariantDerivative_succ])
     have h₁ := hD (iteratedCovariantDerivativeHolderL covT cov hα hm' w) S
       (by simpa using hS j j.lt_succ_self)
-    rw [hw] at h₁
+    rw [← ContinuousLinearMap.comp_apply,
+      ← iteratedCovariantDerivativeHolderL_succ covT cov hα hm] at h₁
     refine (hC w S fun i hi ↦ hS i (hi.trans j.lt_succ_self)).trans ?_
     push_cast
     rw [mul_assoc]
@@ -289,21 +250,6 @@ theorem FiniteBundleAtlas.memHolderSection_iff_exists_hasParallelIncrementLE (h�
 
 namespace HolderSection
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- The fibre norms of the values of an element of `C^{k,α}(V)` are bounded by a multiple of its
-norm. -/
-theorem exists_forall_norm_toSection_le :
-    ∃ C : ℝ≥0, ∀ (w : HolderSection A k α) (x : M), ‖toSection w x‖ ≤ C * ‖w‖ := by
-  obtain ⟨C, hC⟩ := A.exists_norm_coord_chart_le_and_norm_le
-  refine ⟨C, fun w x ↦ ?_⟩
-  obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  exact ((hC _ i x hi).2).trans (by
-    gcongr
-    exact norm_coord_toSection_le w i ⟨_, A.mem_image.2 ⟨x, hi, rfl⟩⟩)
-
 /-- **The connection norm is bounded by the finite-chart norm.** For smooth connections `covT` and
 `cov` on `TM` and `V`, a continuous connection `cov'` on `Mult^k(TM, V)` and `α ≤ 1`, there are `C`
 and a scale `δ > 0` such that for every `w ∈ C^{k,α}(V)` the covariant derivatives `∇ʲw` of orders
@@ -359,7 +305,7 @@ with constant `κ` at scale `δ`.
 Together with `TauCeti.HolderSection.exists_forall_norm_le_and_hasParallelIncrementLE_mul_norm`,
 the finite-chart norm of `C^{k,α}(V)` is equivalent to a norm defined by the metrics and the
 connections alone. -/
-theorem exists_forall_norm_le_of_iteratedCovariantDerivative (hα : α ≤ 1) {δ : ℝ} (hδ : 0 < δ) :
+theorem exists_forall_norm_le_of_hasParallelIncrementLE (hα : α ≤ 1) {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ≥0, ∀ (w : HolderSection A k α) (S κ : ℝ≥0),
       (∀ j ≤ k, ∀ x, ‖iteratedCovariantDerivative covT cov j (toSection w) x‖ ≤ S) →
       cov'.HasParallelIncrementLE α κ δ (iteratedCovariantDerivative covT cov k (toSection w)) →
@@ -367,7 +313,7 @@ theorem exists_forall_norm_le_of_iteratedCovariantDerivative (hα : α ≤ 1) {�
   have := A.t2Space
   obtain ⟨C, hC⟩ := exists_norm_le_mul_add_norm_iteratedCovariantDerivativeHolderL (A := A)
     (k := 0) (j := k) covT cov hα (zero_add k).symm
-  obtain ⟨D, hD⟩ := exists_forall_norm_le_of_hasParallelIncrementLE
+  obtain ⟨D, hD⟩ := FiniteBundleAtlas.exists_forall_norm_le_of_hasParallelIncrementLE
     (F := ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F)
     (V := fun x ↦ ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
     (A.tangentMultilinear k) cov' hα hδ
