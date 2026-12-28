@@ -68,7 +68,9 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
 * `TauCeti.BundleTest.precompCLM`: precomposition of dual-density tests with a smooth section of
   the hom bundle.
 * `TauCeti.BundleDistribution.mapCLM`: a smooth section of the hom bundle acting on distributional
-  sections, with `TauCeti.BundleDistribution.mapCLM_ofSection`.
+  sections, with `TauCeti.BundleDistribution.mapCLM_ofSection`, and
+  `TauCeti.BundleDistribution.mapCLM_ofSection_eq_ofSection_contractSection` for contractions of
+  smooth sections.
 * `TauCeti.toSpanSingletonSection`: the hom-bundle section `x ↦ (r ↦ r • s x)` of a section `s`.
 * `TauCeti.BundleTest.smulSectionCLM`, `TauCeti.BundleTest.smulSectionDualCLM`: the tests `φ s`
   for scalar tests `φ` and a smooth section `s`, and the transpose, the contraction of a functional
@@ -507,6 +509,18 @@ theorem mapCLM_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M
   congr 1
   ext x
   simp
+
+/-- The contraction of a smooth section `u` of `V`, viewed as a distributional section, with a
+smooth covector field `α` is the distribution of the smooth function `α (u)`
+(`TauCeti.contractSection`). -/
+theorem mapCLM_ofSection_eq_ofSection_contractSection [MeasurableSpace E] [BorelSpace E]
+    [SigmaCompactSpace M] {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
+    (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x)))
+    (u : Cₛ^∞⟮I; F, V⟯) :
+    mapCLM hα (ofSection I F u) = ofSection I ℝ (W := Trivial M ℝ) (contractSection hα u) :=
+  (mapCLM_ofSection hα (u.contMDiff.continuous.locallyIntegrableSection I)).trans
+    (congrArg _ (funext fun x ↦ (contractSection_apply hα u x).symm))
 
 end BundleDistribution
 

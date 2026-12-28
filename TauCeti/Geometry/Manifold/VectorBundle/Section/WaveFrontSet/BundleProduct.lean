@@ -726,17 +726,6 @@ private theorem bundleProduct_eq_mapCLM_of_product_mapCLM_eq (u : Cₛ^∞⟮I; 
 
 variable [SigmaCompactSpace M]
 
-omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
-/-- The contraction of a smooth section `u`, viewed as a distributional section, with a smooth
-covector field `α` is the smooth function `α (u)`. -/
-private theorem mapCLM_ofSection_eq_ofSection_contractSection (u : Cₛ^∞⟮I; F, V⟯)
-    {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
-    (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x))) :
-    mapCLM hα (ofSection I F u) = ofSection I ℝ (W := Trivial M ℝ) (contractSection hα u) :=
-  (mapCLM_ofSection hα (u.contMDiff.continuous.locallyIntegrableSection I)).trans
-    (congrArg _ (funext fun x ↦ (contractSection_apply hα u x).symm))
-
 /-- **The product with a smooth section.** The product of a smooth section `u` of `V`, viewed as a
 distributional section, with a real distributional section `T` of `W` is `u ⊗ T`, the image of `T`
 under the bundle map `w ↦ u x ⊗ w`. For values in a larger field, see
@@ -748,7 +737,7 @@ theorem ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯) (T : BundleDistribut
       mapCLM ((contMDiff_bundleTmul (IB := I) (n := ∞) (E₁ := V) (E₂ := W)).clm_bundle_apply
         u.contMDiff) T :=
   bundleProduct_eq_mapCLM_of_mapCLM_product_eq u (fun hα T' h' ↦ by
-    rw [product_congr (mapCLM_ofSection_eq_ofSection_contractSection u hα) rfl,
+    rw [product_congr (mapCLM_ofSection_eq_ofSection_contractSection hα u) rfl,
       ofSection_product]) h
 
 /-- **The product with a smooth section, on the right.** The product of a real distributional
@@ -761,7 +750,7 @@ theorem bundleProduct_ofSection (S : BundleDistribution I M F V) (u : Cₛ^∞�
     S.bundleProduct (ofSection I F' u) h =
       mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S :=
   bundleProduct_eq_mapCLM_of_product_mapCLM_eq u (fun hβ S' h' ↦ by
-    rw [product_congr rfl (mapCLM_ofSection_eq_ofSection_contractSection u hβ),
+    rw [product_congr rfl (mapCLM_ofSection_eq_ofSection_contractSection hβ u),
       product_ofSection]) h
 
 /-- **The product with a smooth section, for values in `𝕜`.** The product of a smooth section `u` of
@@ -776,7 +765,7 @@ theorem algebraMap_postcomp_ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯)
         u.contMDiff) T :=
   bundleProduct_eq_mapCLM_of_mapCLM_product_eq u (fun hα T' h' ↦ by
     rw [product_congr ((mapCLM_postcomp hα _ _).trans (congrArg _
-      (mapCLM_ofSection_eq_ofSection_contractSection u hα))) rfl,
+      (mapCLM_ofSection_eq_ofSection_contractSection hα u))) rfl,
       algebraMap_postcomp_ofSection_product]) h
 
 /-- **The product with a smooth section, on the right, for values in `𝕜`.** The product of a
@@ -791,7 +780,7 @@ theorem bundleProduct_algebraMap_postcomp_ofSection (u : Cₛ^∞⟮I; F', W⟯)
       mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S :=
   bundleProduct_eq_mapCLM_of_product_mapCLM_eq u (fun hβ S' h' ↦ by
     rw [product_congr rfl ((mapCLM_postcomp hβ _ _).trans (congrArg _
-      (mapCLM_ofSection_eq_ofSection_contractSection u hβ))),
+      (mapCLM_ofSection_eq_ofSection_contractSection hβ u))),
       product_algebraMap_postcomp_ofSection]) h
 
 end OfSection

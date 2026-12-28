@@ -56,7 +56,7 @@ theorem mem_range_algebraMap_iff_conj {𝕜 : Type*} [CommSemiring 𝕜] [Algebr
 is finite-dimensional over `ℝ`. This is not a global instance, since every search for a complete
 space would try it. Files on functionals with values in `𝕜` can make it a local instance. -/
 theorem completeSpace_of_isScalarTower (𝕜 : Type*) [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
-    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] : CompleteSpace 𝕜 :=
+    [Algebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] : CompleteSpace 𝕜 :=
   have : FiniteDimensional ℝ 𝕜 := .of_injective (IsScalarTower.toAlgHom ℝ 𝕜 ℂ).toLinearMap
     (algebraMap 𝕜 ℂ).injective
   FiniteDimensional.completeSpace ℝ 𝕜
