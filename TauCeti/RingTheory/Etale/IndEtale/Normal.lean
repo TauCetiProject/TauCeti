@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Etale.Normal
-import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -129,17 +129,8 @@ private theorem exists_etale_eval_scaleRoots_eq_zero [IndEtale R A] {p : A[X]} (
   let x : Fin n ⊕ Fin 2 → A := Sum.elim (fun i ↦ p.coeff i) ![a, b]
   have hx : MvPolynomial.aeval x P = 0 := by
     -- `Q` specializes to `p`, which is the universal property of the free monic polynomial.
-    have hpQ : Q.map (MvPolynomial.aeval x).toRingHom = p := by
-      rw [Polynomial.map_map, AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
-        ← AlgHom.comp_toRingHom, MvPolynomial.aeval_comp_rename]
-      -- Compare coefficients: below degree `n` they are the variables, sent to `p.coeff k`; at
-      -- `n` it is `1`, and above `n` it is `0`.
-      ext k
-      rw [coeff_map, coeff_freeMonic]
-      split_ifs with hk hk'
-      · simp [x]
-      · simp [hk', n, hp.coeff_natDegree]
-      · simp [coeff_eq_zero_of_natDegree_lt (lt_of_le_of_ne (not_lt.mp hk) (Ne.symm hk'))]
+    have hpQ : Q.map (MvPolynomial.aeval x).toRingHom = p :=
+      map_aeval_sumElim_map_rename_freeMonic hp rfl _
     have h := hP (MvPolynomial.aeval x).toRingHom
     rw [hpQ] at h
     simpa [x, hab] using h
@@ -187,19 +178,10 @@ which is ind-étale over `R`. If the localization of `R` at the prime under the 
 @[stacks 06DI "for local rings ind-étale over a normal ring"]
 theorem isIntegrallyClosed_of_isLocalRing : IsIntegrallyClosed A := by
   have := isDomain_of_isLocalRing R A
-  refine (isIntegrallyClosed_iff (FractionRing A)).mpr fun {x} ⟨p, hp, hpx⟩ ↦ ?_
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := A) x
-  -- Clearing denominators in `p (a / b) = 0` gives `(p.scaleRoots b)(a) = 0` in `A`.
-  have hab : (p.scaleRoots b).eval a = 0 := by
-    apply IsFractionRing.injective A (FractionRing A)
-    rw [← eval₂_hom, map_zero]
-    exact scaleRoots_eval₂_eq_zero_of_eval₂_div_eq_zero (IsFractionRing.injective A _) hpx hb
+  refine IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero fun {p} hp {a b} _ hab ↦ ?_
   -- The equation already holds at an étale stage `g : D → A`, where it is resolved.
   obtain ⟨D, _, _, _, g, q, u, v, hq, rfl, rfl, huv⟩ :=
     exists_etale_eval_scaleRoots_eq_zero (R := R) hp hab
-  obtain ⟨c, hc⟩ := map_dvd_map_of_eval_scaleRoots_eq_zero g hq huv
-  refine ⟨c, ?_⟩
-  rw [eq_div_iff (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb), ← map_mul, hc,
-    mul_comm]
+  exact map_dvd_map_of_eval_scaleRoots_eq_zero g hq huv
 
 end TauCeti.Algebra.IndEtale

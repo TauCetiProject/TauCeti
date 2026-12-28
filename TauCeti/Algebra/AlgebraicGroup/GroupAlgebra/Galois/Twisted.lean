@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Invariants
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
@@ -28,7 +29,7 @@ integral representation `rho` of `Γ = L ≃ₐ[k] L`. The group `Γ` acts on th
 ```
 
 On the points, this is the action `t ↦ c_σ σ(t)`: evaluation at `c σ * σ • t` takes `σ ⋆ f` to
-`σ` applied to the value of `f` at `t` (`lift_groupAlgebraTwistedAction`).
+`σ` applied to the value of `f` at `t` (`point_groupAlgebraTwistedAction`).
 
 For the unit cocycle this is `groupAlgebraAction rho`, and the fixed `k`-subalgebra is
 `groupAlgebraInvariants rho`. Over fields, the descent results of
@@ -48,7 +49,7 @@ is a torsor, nor that the class of `c` determines it.
 
 * `TauCeti.GaloisDescent.groupAlgebraTwistedAction`: the twisted action on `L[Multiplicative M]`,
   with `coeff_groupAlgebraTwistedAction` and `groupAlgebraTwistedAction_one`.
-* `TauCeti.GaloisDescent.lift_groupAlgebraTwistedAction`: the twisted action on points.
+* `TauCeti.GaloisDescent.point_groupAlgebraTwistedAction`: the twisted action on points.
 * `TauCeti.GaloisDescent.groupAlgebraTwistedInvariants`: its fixed `k`-subalgebra, with
   `groupAlgebraTwistedInvariants_eq_fixedPoints`, `mem_groupAlgebraTwistedInvariants_iff_coeff`
   and `groupAlgebraTwistedInvariants_one`.
@@ -94,7 +95,7 @@ private theorem coeff_groupAlgebraAction_trans_charTwist
 /-- The action of `L ≃ₐ[k] L` on `L[Multiplicative M]` twisted by the crossed cocycle `c`: at `σ`
 it is `groupAlgebraAction rho σ` followed by the character twist by `(c σ)⁻¹`, so
 `σ ⋆ (a X^m) = σ(a) c_σ(σ m)⁻¹ X^(σ m)` (`groupAlgebraTwistedAction_single`). On points it is
-`t ↦ c_σ σ(t)` (`lift_groupAlgebraTwistedAction`). -/
+`t ↦ c_σ σ(t)` (`point_groupAlgebraTwistedAction`). -/
 noncomputable def groupAlgebraTwistedAction
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
@@ -153,21 +154,20 @@ theorem groupAlgebraTwistedAction_smul
     map_smul]
 
 /-- On points, the twisted action is `t ↦ c_σ σ(t)`: evaluating `σ ⋆ f` at the point
-`c σ * σ • t` gives `σ` applied to the value of `f` at `t`. A point `t` is evaluated through
-`MonoidAlgebra.lift`. -/
-theorem lift_groupAlgebraTwistedAction
+`c σ * σ • t` gives `σ` applied to the value of `f` at `t`. The evaluation at `t` is
+`DiagonalizableGroup.point t`. -/
+theorem point_groupAlgebraTwistedAction
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
     (σ : L ≃ₐ[k] L) (t : Multiplicative M →* Lˣ) (x : MonoidAlgebra L (Multiplicative M)) :
-    MonoidAlgebra.lift L L (Multiplicative M)
-        ((Units.coeHom L).comp (c σ * rho.diagonalizablePointsAction σ t))
+    DiagonalizableGroup.point (R := L) (c σ * rho.diagonalizablePointsAction σ t)
         (groupAlgebraTwistedAction c σ x) =
-      σ (MonoidAlgebra.lift L L (Multiplicative M) ((Units.coeHom L).comp t) x) := by
+      σ (DiagonalizableGroup.point (R := L) t x) := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp only [map_zero]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
   | single m a =>
-      simp only [groupAlgebraTwistedAction_single, MonoidAlgebra.lift_single, smul_eq_mul,
-        MonoidHom.comp_apply, Units.coeHom_apply, mul_apply,
+      simp only [groupAlgebraTwistedAction_single, DiagonalizableGroup.point_single, smul_eq_mul,
+        mul_apply, Units.val_mul,
         Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
         Representation.inv_self_apply, ofAdd_toAdd, mul_assoc, Units.inv_mul_cancel_left,
         map_mul]

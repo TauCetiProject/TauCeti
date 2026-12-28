@@ -54,7 +54,7 @@ open scoped MatrixGroups UpperHalfPlane
 
 namespace TauCeti
 
-variable (N : ℕ) [NeZero N]
+variable (N : ℕ)
 
 /-- The first Tate normal form coefficient `a` of `(E_z, 1 / N)`, as a meromorphic function on the
 compactified modular curve `X₁(N)`. Its value at the orbit of `z` is `a(z)`

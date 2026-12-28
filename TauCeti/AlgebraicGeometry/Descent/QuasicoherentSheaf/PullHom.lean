@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
+public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Monoidal
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+public import TauCeti.CategoryTheory.Sites.Descent.Monoidal
+public import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
 
 /-!
 # Restricting morphisms of pullbacks of modules
@@ -24,6 +26,8 @@ of restrictions act on sections.
 
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul`: restricting multiplication by
   `r` along `g` gives multiplication by `g^♯ r`.
+* `AlgebraicGeometry.Scheme.Modules.pullHomMapObj_globalSectionsSmul`: the corresponding rule
+  when the restriction also changes the pulled-back module.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul_comp`: the same, composed with a
   morphism `φ`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
@@ -62,7 +66,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
+open Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
 
 /-- Multiplication by a global function commutes with the restriction maps `pullHom` of the
 presheaves of morphisms of the pullback pseudofunctor of modules: restricting multiplication by
@@ -78,6 +82,25 @@ lemma pullHom_globalSectionsSmul {X Y Y' : Scheme.{u}} {M : X.Modules} (f : Y �
     rw [globalSectionsSmul_naturality_assoc, globalSectionsSmul_naturality, Iso.inv_hom_id_assoc,
       Iso.inv_hom_id_assoc]
   exact key ((pullbackComp g f).app M) ((pullbackCongr hgf).app M) _
+
+/-- Restricting multiplication by `r` and changing the pulled-back module transports the
+scalar action to multiplication by the image of `r` under `s`. -/
+lemma pullHomMapObj_globalSectionsSmul {W X Y Z : Scheme.{u}} (i : X ⟶ Y)
+    {f : W ⟶ Y} (M : Y.Modules) (r : Γ(W, ⊤)) (s : Z ⟶ W) (a : Z ⟶ X)
+    (h : s ≫ f = a ≫ i) :
+    pullHomMapObj (F := modulesPseudofunctor) i (f₁ := f) (f₂ := f)
+        (globalSectionsSmul ((pullback f).obj M) r) s a a h h =
+      globalSectionsSmul ((pullback a).obj ((pullback i).obj M)) (s.appTop r) := by
+  -- `pullHomMapObj_def` writes the middle term via the descent pseudofunctor;
+  -- unfold its module-valued objects to match the scalar action on `(pullback f).obj M`.
+  erw [pullHomMapObj_def, pullHom_globalSectionsSmul]
+  rw [modulesPseudofunctor_mapComp'_inv_toNatTrans_app i a _ rfl M,
+    modulesPseudofunctor_mapComp'_hom_toNatTrans_app i a _ rfl M]
+  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.comp_id, Category.id_comp]
+  let e := (pullbackComp a i).app M
+  exact (globalSectionsSmul_naturality_assoc e.hom (s.appTop r) e.inv).symm.trans
+    (by simp only [e.hom_inv_id, Category.comp_id, Functor.comp_obj])
 
 /-- Restricting a morphism `φ` composed with multiplication by a global function `r` gives the
 restriction of `φ` composed with multiplication by the pullback of `r`. -/
@@ -160,14 +183,10 @@ lemma pullHom_pullbackObjUnitIso {X₁ X₂ Y Y' : Scheme.{u}} (f₁ : Y ⟶ X�
           (pullback f₁).obj (𝟙_ X₁.Modules) ⟶ (pullback f₂).obj (𝟙_ X₂.Modules)) g gf₁ gf₂
         hgf₁ hgf₂ =
       (pullbackObjUnitIso gf₁).hom ≫ (pullbackObjUnitIso gf₂).inv := by
-  subst hgf₁ hgf₂
-  refine (modulesPseudofunctor_pullHom _ _ _ _ rfl rfl).trans ?_
-  rw [← pullbackObjUnitIso_comp, ← pullbackObjUnitIso_inv_comp]
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id, Functor.map_comp, Category.assoc, Iso.hom_inv_id_assoc]
-  -- The sides differ only in the instance composing `g^* f₁^* 𝒪 ⟶ g^* f₂^* 𝒪`: that of the
-  -- categories of `modulesPseudofunctor`, which is by definition that of `Y'.Modules`.
-  rfl
+  rw [← pullback_ε, ← pullback_ε, ← pullback_η, ← pullback_η]
+  -- The fibres and functors of `modulesPseudofunctor` are the categories of modules and the
+  -- pullback functors, with their monoidal structures, by definition.
+  exact Pseudofunctor.pullHom_η_comp_ε (F := modulesPseudofunctor) g gf₁ gf₂ hgf₁ hgf₂
 
 /-- The identifications `r^* 𝒪 ≅ 𝒪 ≅ b^* 𝒪` of two pullbacks of the structure sheaf satisfy the
 cocycle condition: restricting along `d₁` and then along `d₂` composes to restricting along `d₀`,
@@ -181,9 +200,11 @@ lemma pullHom_pullbackObjUnitIso_comp_pullHom {Y Z T : Scheme.{u}} (r b : Y ⟶ 
         (pullbackObjUnitIso r ≪≫ (pullbackObjUnitIso b).symm).hom d₂ B C h₃ h₄ =
     pullHom (F := modulesPseudofunctor)
       (pullbackObjUnitIso r ≪≫ (pullbackObjUnitIso b).symm).hom d₀ A C h₅ h₆ := by
-  rw [Iso.trans_hom, Iso.symm_hom, pullHom_pullbackObjUnitIso, pullHom_pullbackObjUnitIso,
-    pullHom_pullbackObjUnitIso]
-  exact (Category.assoc _ _ _).trans (congrArg _ (Iso.inv_hom_id_assoc _ _))
+  rw [Iso.trans_hom, Iso.symm_hom, ← pullback_ε, ← pullback_η]
+  -- The fibres and functors of `modulesPseudofunctor` are the categories of modules and the
+  -- pullback functors, with their monoidal structures, by definition.
+  exact Pseudofunctor.pullHom_η_comp_ε_comp_pullHom (F := modulesPseudofunctor)
+    d₁ d₂ d₀ A B C h₁ h₂ h₃ h₄ h₅ h₆
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal MonoidalCategory in
 /-- Restriction commutes with tensor products: restricting `φ₁ ⊗ φ₂`, read through the tensor
@@ -203,28 +224,10 @@ lemma pullHom_δ_comp_tensorHom_comp_μ {X X' Y Y' : Scheme.{u}} {M₁ M₂ : X.
             hgf hgf' ⊗ₘ
           pullHom (F := modulesPseudofunctor) (M₁ := M₂) (M₂ := N₂) (f₁ := f) (f₂ := f') φ₂ g gf
             gf' hgf hgf') ≫
-        μ (pullback gf') N₁ N₂ := by
-  subst hgf hgf'
-  -- `rw` cannot rewrite the left side: its motive is not type-correct, because the tensor product
-  -- `M₁ ⊗ M₂` is formed in `X.Modules` rather than in the fibre of `modulesPseudofunctor`.
-  refine (modulesPseudofunctor_pullHom (M₁ := M₁ ⊗ M₂) (M₂ := N₁ ⊗ N₂) _ g _ _ rfl rfl).trans ?_
-  rw [modulesPseudofunctor_pullHom, modulesPseudofunctor_pullHom]
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id]
-  have key : (pullbackComp g f).inv.app (M₁ ⊗ M₂) ≫
-      (pullback g).map (δ (pullback f) M₁ M₂ ≫ (φ₁ ⊗ₘ φ₂) ≫ μ (pullback f') N₁ N₂) ≫
-        (pullbackComp g f').hom.app (N₁ ⊗ N₂) =
-      δ (pullback (g ≫ f)) M₁ M₂ ≫
-        ((pullbackComp g f).inv.app M₁ ≫ (pullback g).map φ₁ ≫ (pullbackComp g f').hom.app N₁ ⊗ₘ
-          (pullbackComp g f).inv.app M₂ ≫ (pullback g).map φ₂ ≫
-            (pullbackComp g f').hom.app N₂) ≫ μ (pullback (g ≫ f')) N₁ N₂ := by
-    have hμ := NatTrans.IsMonoidal.tensor (τ := (pullbackComp g f').hom) N₁ N₂
-    rw [Functor.LaxMonoidal.comp_μ, Category.assoc] at hμ
-    rw [pullback_comp_δ, Category.assoc, Category.assoc, Category.assoc,
-      tensorHom_comp_tensorHom_assoc]
-    simp only [Iso.hom_inv_id_app_assoc, ← tensorHom_comp_tensorHom_assoc, ← hμ]
-    simp
-  exact key
+        μ (pullback gf') N₁ N₂ :=
+  -- The fibres and functors of `modulesPseudofunctor` are the categories of modules and the
+  -- pullback functors, with their monoidal structures, by definition.
+  Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ (F := modulesPseudofunctor) φ₁ φ₂ g gf gf' hgf hgf'
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal MonoidalCategory in
 /-- Tensor products preserve a cocycle equation for restrictions of morphisms between
@@ -250,26 +253,11 @@ lemma pullHom_tensor_comp_pullHom_tensor {Y Z T : Scheme.{u}} {M N : Z.Modules}
           μ (pullback b) M N) d₂ B C h₃ h₄ =
       pullHom (F := modulesPseudofunctor)
         (δ (pullback r) M N ≫ (φ ⊗ₘ ψ : (_ : Y.Modules) ⊗ _ ⟶ _) ≫
-          μ (pullback b) M N) d₀ A C h₅ h₆ := by
-  have e₁ := pullHom_δ_comp_tensorHom_comp_μ φ ψ d₁ A B h₁ h₂
-  have e₂ := pullHom_δ_comp_tensorHom_comp_μ φ ψ d₂ B C h₃ h₄
-  have e₀ := pullHom_δ_comp_tensorHom_comp_μ φ ψ d₀ A C h₅ h₆
-  -- Fix composition in `T.Modules`, rather than its definitionally equal pseudofunctor
-  -- fibre, so that the monoidal coherence lemmas match without unfolding the pseudofunctor.
-  refine (congrArg₂ (fun (f : (pullback A).obj (M ⊗ N) ⟶ (pullback B).obj (M ⊗ N))
-    (g : (pullback B).obj (M ⊗ N) ⟶ (pullback C).obj (M ⊗ N)) ↦ f ≫ g) e₁ e₂).trans ?_
-  have key (a : (pullback A).obj M ⟶ (pullback B).obj M)
-      (b : (pullback A).obj N ⟶ (pullback B).obj N)
-      (c : (pullback B).obj M ⟶ (pullback C).obj M)
-      (d : (pullback B).obj N ⟶ (pullback C).obj N) :
-      (δ (pullback A) M N ≫ (a ⊗ₘ b) ≫ μ (pullback B) M N) ≫
-          (δ (pullback B) M N ≫ (c ⊗ₘ d) ≫ μ (pullback C) M N) =
-        δ (pullback A) M N ≫ ((a ≫ c) ⊗ₘ (b ≫ d)) ≫ μ (pullback C) M N := by
-    simp [Category.assoc]
-  refine (key _ _ _ _).trans (Eq.trans ?_ e₀.symm)
-  exact congrArg₂ (fun (a : (pullback A).obj M ⟶ (pullback C).obj M)
-    (b : (pullback A).obj N ⟶ (pullback C).obj N) ↦
-      δ (pullback A) M N ≫ (a ⊗ₘ b) ≫ μ (pullback C) M N) hφ hψ
+          μ (pullback b) M N) d₀ A C h₅ h₆ :=
+  -- The fibres and functors of `modulesPseudofunctor` are the categories of modules and the
+  -- pullback functors, with their monoidal structures, by definition.
+  Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ_comp_pullHom (F := modulesPseudofunctor)
+    d₁ d₂ d₀ A B C h₁ h₂ h₃ h₄ h₅ h₆ hφ hψ
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal MonoidalCategory in
 /-- Tensor products preserve a unit equation for restrictions of morphisms between
@@ -282,15 +270,11 @@ lemma pullHom_tensor_eq_id {Y Z T : Scheme.{u}} {M N : Z.Modules} {r b : Y ⟶ Z
     (hψ : pullHom (F := modulesPseudofunctor) ψ d A A hr hb = 𝟙 _) :
     pullHom (F := modulesPseudofunctor)
         (δ (pullback r) M N ≫ (φ ⊗ₘ ψ : (_ : Y.Modules) ⊗ _ ⟶ _) ≫
-          μ (pullback b) M N) d A A hr hb = 𝟙 _ := by
-  refine (pullHom_δ_comp_tensorHom_comp_μ φ ψ d A A hr hb).trans ?_
-  simp only [hφ, hψ]
-  -- The identity in the pseudofunctor fibre is that in `T.Modules`; use the latter
-  -- explicitly to apply monoidal coherence without unfolding the pullback functor.
-  change δ (pullback A) M N ≫
-    (𝟙 ((pullback A).obj M) ⊗ₘ 𝟙 ((pullback A).obj N)) ≫ μ (pullback A) M N =
-      𝟙 ((pullback A).obj (M ⊗ N))
-  simp
+          μ (pullback b) M N) d A A hr hb = 𝟙 _ :=
+  -- The fibres and functors of `modulesPseudofunctor` are the categories of modules and the
+  -- pullback functors, with their monoidal structures, by definition.
+  Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ_eq_id (F := modulesPseudofunctor)
+    d A hr hb hφ hψ
 
 end AlgebraicGeometry.Scheme.Modules
 

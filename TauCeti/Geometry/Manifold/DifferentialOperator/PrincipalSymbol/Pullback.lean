@@ -37,9 +37,9 @@ symbol of `P'` at `y` is determined:
 
 `σ(P')_y(ξ) = σ(P)_{g y}(ξ ∘ (dg_y)⁻¹)`
 
-(`TauCeti.sectionPrincipalSymbol_eq_comp_symm_of_intertwining`). In particular, provided `y` and
-`g y` are both interior or both boundary points, `P'` is elliptic at `y` exactly when `P` is
-elliptic at `g y` (`TauCeti.isSectionEllipticAt_iff_of_intertwining`).
+(`TauCeti.sectionPrincipalSymbol_eq_comp_symm_of_intertwining`). Here `g y` is an interior point
+because `y` is one. In particular, `P'` is elliptic at `y` exactly when `P` is elliptic at `g y`
+(`TauCeti.isSectionEllipticAt_iff_of_intertwining`).
 
 Typical instances of `P'` are the transport `s' ↦ (P (s' ∘ g⁻¹)) ∘ g` of `P` along a
 diffeomorphism `g`, the restriction of `P` to an open subset, and the lift of `P` along a smooth
@@ -146,50 +146,48 @@ theorem sectionPrincipalSymbol_comp_mfderiv_of_intertwining {y : N} (hy : J.IsIn
   -- The two sides agree up to the instances on the fibres of the pullback bundles.
   rfl
 
-/-- **The principal symbol of a pullback along a local diffeomorphism.** If `g` is a local
-diffeomorphism at `y` and `P' (s ∘ g) = (P s) ∘ g` for every smooth section `s`, then
-`σ(P')_y(ξ) = σ(P)_{g y}(ξ ∘ (dg_y)⁻¹)` for every covector `ξ` at `y`. -/
+/-- **The principal symbol of a pullback along a local diffeomorphism.** If `g` is a `C^n` local
+diffeomorphism, with `n ≠ 0`, at an interior point `y` and `P' (s ∘ g) = (P s) ∘ g` for every smooth
+section `s`, then `σ(P')_y(ξ) = σ(P)_{g y}(ξ ∘ (dg_y)⁻¹)` for every covector `ξ` at `y`; the point
+`g y` is interior as well. -/
 theorem sectionPrincipalSymbol_eq_comp_symm_of_intertwining {y : N}
-    (hg : IsLocalDiffeomorphAt J I ∞ g y) (hy : J.IsInteriorPoint y)
-    (hx : I.IsInteriorPoint (g y))
+    {n : ℕ∞ω} (hg : IsLocalDiffeomorphAt J I n g y) (hn : n ≠ 0) (hy : J.IsInteriorPoint y)
     (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
       ((P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s).pullback g)
     (ξ : TangentSpace J y →L[ℝ] ℝ) :
     sectionPrincipalSymbol J hy P' ξ =
-      sectionPrincipalSymbol I hx P
-        (ξ.comp (hg.mfderivToContinuousLinearEquiv (by simp)).symm.toContinuousLinearMap) := by
-  rw [← sectionPrincipalSymbol_comp_mfderiv_of_intertwining g hy hx h]
+      sectionPrincipalSymbol I ((hg.isInteriorPoint_iff hn).1 hy) P
+        (ξ.comp (hg.mfderivToContinuousLinearEquiv hn).symm.toContinuousLinearMap) := by
+  rw [← sectionPrincipalSymbol_comp_mfderiv_of_intertwining g hy _ h]
   congr 1
   ext v
-  simp [← hg.mfderivToContinuousLinearEquiv_coe (by simp),
+  simp [← hg.mfderivToContinuousLinearEquiv_coe hn,
     -IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_coe]
 
-/-- **Ellipticity under pullback along a local diffeomorphism.** If `g` is a local diffeomorphism
-at `y` and `P' (s ∘ g) = (P s) ∘ g` for every smooth section `s`, then `P'` is elliptic at `y`
-exactly when `P` is elliptic at `g y`, provided `y` and `g y` are both interior or both boundary
-points. -/
-theorem isSectionEllipticAt_iff_of_intertwining {y : N} (hg : IsLocalDiffeomorphAt J I ∞ g y)
-    (hint : J.IsInteriorPoint y ↔ I.IsInteriorPoint (g y))
+/-- **Ellipticity under pullback along a local diffeomorphism.** If `g` is a `C^n` local
+diffeomorphism at `y`, with `n ≠ 0`, and `P' (s ∘ g) = (P s) ∘ g` for every smooth section `s`, then
+`P'` is elliptic at `y` exactly when `P` is elliptic at `g y`. -/
+theorem isSectionEllipticAt_iff_of_intertwining {y : N} {n : ℕ∞ω}
+    (hg : IsLocalDiffeomorphAt J I n g y) (hn : n ≠ 0)
     (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
       ((P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s).pullback g) :
     IsSectionEllipticAt P' y ↔ IsSectionEllipticAt P (g y) := by
-  have he : (hg.mfderivToContinuousLinearEquiv (by simp) :
+  have he : (hg.mfderivToContinuousLinearEquiv hn :
       TangentSpace J y →L[ℝ] TangentSpace I (g y)) = mfderiv J I g y :=
-    hg.mfderivToContinuousLinearEquiv_coe (by simp)
+    hg.mfderivToContinuousLinearEquiv_coe hn
   rw [isSectionEllipticAt_iff, isSectionEllipticAt_iff]
   constructor
   · intro hP hx η hη
-    have hy := hint.2 hx
+    have hy := (hg.isInteriorPoint_iff hn).2 hx
     rw [← sectionPrincipalSymbol_comp_mfderiv_of_intertwining g hy hx h]
     refine hP hy _ fun h0 ↦ hη ?_
     ext v
     simpa [← he, -IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_coe] using
-      congr($h0 ((hg.mfderivToContinuousLinearEquiv (by simp)).symm v))
+      congr($h0 ((hg.mfderivToContinuousLinearEquiv hn).symm v))
   · intro hP hy ξ hξ
-    have hx := hint.1 hy
-    rw [sectionPrincipalSymbol_eq_comp_symm_of_intertwining g hg hy hx h]
-    refine hP hx _ fun h0 ↦ hξ ?_
+    rw [sectionPrincipalSymbol_eq_comp_symm_of_intertwining g hg hn hy h]
+    refine hP _ _ fun h0 ↦ hξ ?_
     ext v
-    simpa using congr($h0 (hg.mfderivToContinuousLinearEquiv (by simp) v))
+    simpa using congr($h0 (hg.mfderivToContinuousLinearEquiv hn v))
 
 end TauCeti

@@ -74,8 +74,11 @@ unit, which is absorbed into a coordinate (`TauCeti.NodeAlgebra.exists_equiv_zer
 
 ## References
 
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58): the
-  singular-locus criterion and the étale local structure of families of nodal curves.
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59): the
+  singular-locus criterion for families of nodal curves.
+* [Stacks Project, Lemma 53.20.11, Tag 0CBX](https://stacks.math.columbia.edu/tag/0CBX): the
+  analogous normal form `xy = h` for the completed local ring at a split node of a fibre, when the
+  local ring of the base is Noetherian.
 -/
 
 public section

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
 # Conjugation by an invertible matrix is an inner automorphism of `𝔤𝔩ₙ`
@@ -55,18 +56,13 @@ theorem SpecialLinearGroup.exists_mem_intLieAlgebra_smul_eq {K : Type*} [CommRin
   induction hg using Subgroup.closure_induction with
   | mem g h =>
     obtain ⟨t, rfl⟩ := h
-    have hsq : (single t.i t.j t.c : Matrix n n K) ^ 2 = 0 := by
-      rw [sq, single_mul_single_of_ne _ _ _ _ t.hij.symm]
-    have hsq' : (-single t.i t.j t.c : Matrix n n K) ^ 2 = 0 := by rw [neg_sq, hsq]
-    have hexp {N : Matrix n n K} (hN : N ^ 2 = 0) : IsNilpotent.exp N = 1 + N := by
-      rw [IsNilpotent.exp_eq_sum hN]
-      simp [Finset.sum_range_succ]
-    have hnil : IsNilpotent (single t.i t.j t.c : Matrix n n K) := ⟨2, hsq⟩
+    have hnil := isNilpotent_single_of_ne t.hij t.c
     refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra (single t.i t.j t.c)
       (LieAlgebra.ad_nilpotent_of_nilpotent (R := K) hnil), fun X ↦ ?_⟩
     rw [LinearMap.GeneralLinearGroup.ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv,
-      expAd_apply_eq_exp_mul_exp_neg hnil, hexp hsq, hexp hsq', t.toSpecialLinearGroup_def,
-      transvection_inv, transvection_coe, transvection_coe, single_neg]
+      expAd_apply_eq_exp_mul_exp_neg hnil, single_neg, nilpotentExp_single_of_ne t.hij,
+      nilpotentExp_single_of_ne t.hij, t.toSpecialLinearGroup_def, transvection_inv,
+      transvection_coe, transvection_coe]
   | one => exact ⟨1, one_mem _, fun X ↦ by simp⟩
   | mul g h _ _ ihg ihh =>
     obtain ⟨φ, hφ, hg⟩ := ihg

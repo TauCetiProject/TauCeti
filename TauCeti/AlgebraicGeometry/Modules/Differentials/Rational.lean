@@ -259,17 +259,12 @@ theorem mem_range_rationalDifferential_iff_codimensionOne (U : X.Opens) [Nonempt
       ∀ y : CodimensionOnePoint X, (y : X) ∈ U →
         η ∈ Set.range (rationalDifferentialStalk R (y : X)) := by
   rw [mem_range_rationalDifferential_iff]
-  constructor
-  · exact fun h y hy ↦ h y hy
-  · intro h y hy
-    rcases eq_or_lt_of_le (hU y hy) with hdim | hdim
-    · exact h ⟨y, hdim⟩ hy
-    · have hyη : y = genericPoint X :=
-        Scheme.eq_genericPoint_of_isMax (coheight_eq_zero.mp (Order.lt_one_iff.mp hdim))
-      subst y
-      refine ⟨(relativeDifferentialsGenericStalkEquiv R).symm η, ?_⟩
-      rw [rationalDifferentialStalk_apply, TopCat.Presheaf.stalkSpecializes_refl]
-      exact (relativeDifferentialsGenericStalkEquiv R).apply_symm_apply η
+  refine CodimensionOnePoint.forall_mem_iff_of_coheight_le_one hU _ fun y _ hy ↦ ?_
+  have hyη : y = genericPoint X := Scheme.eq_genericPoint_of_isMax (coheight_eq_zero.mp hy)
+  subst y
+  refine ⟨(relativeDifferentialsGenericStalkEquiv R).symm η, ?_⟩
+  rw [rationalDifferentialStalk_apply, TopCat.Presheaf.stalkSpecializes_refl]
+  exact (relativeDifferentialsGenericStalkEquiv R).apply_symm_apply η
 
 end Invertible
 

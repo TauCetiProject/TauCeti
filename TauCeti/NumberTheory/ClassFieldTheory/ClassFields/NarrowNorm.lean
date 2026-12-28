@@ -212,11 +212,8 @@ theorem range_narrowClassGroup_relNorm_eq_ker_rayClassArtinMap
   refine MonoidHom.ext fun c ↦ ?_
   obtain ⟨a, rfl⟩ := narrowEquivNarrowClassGroup.surjective c
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, rayClassArtinEquiv_apply,
-    MulEquiv.symm_apply_apply]
-  simpa only [classMap_refl, MonoidHom.id_apply] using
-    algHom_restrictNormalHom_rayClassArtinMap (Modulus.dvd_refl _) h
-      (isAdmissibleModulus_rayClassField _) j a
+    narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, MulEquiv.symm_apply_apply]
+  exact j.restrictNormalHom_rayClassArtinEquiv h a
 
 /-- For an abelian extension unramified at finite primes, the narrow class of a prime
 ideal is a norm precisely when the prime splits completely. -/
@@ -250,24 +247,5 @@ theorem _root_.AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter [IsTotally
       ((Algebra.IsQuadraticExtension.quadraticCharacter K L).comp
         (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom)).ker := by
   rw [ClassGroup.range_relNormToNarrow, j.range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter]
-
-open Algebra.IsQuadraticExtension in
-/-- The quadratic character of the restricted narrow Artin symbol takes value one at
-split primes and minus one at inert primes. -/
-theorem _root_.AlgHom.quadraticCharacter_restrictNormalHom_narrowHilbertClassArtinEquiv_idealClass
-    [Algebra.IsQuadraticExtension K L] (j : L →ₐ[K] narrowHilbertClassField K)
-    (I : integralIdealsPrimeTo (narrowModulus K)) [(I : Ideal (𝓞 K)).IsMaximal] :
-    quadraticCharacter K L (j.restrictNormalHom
-      (narrowHilbertClassArtinEquiv K (narrowEquivNarrowClassGroup (idealClass _ I)))) =
-      if ((I : Ideal (𝓞 K)).primesOver (𝓞 L)).ncard = 2 then 1 else -1 := by
-  have h : IsAdmissibleModulus K L (narrowModulus K) :=
-    (isAdmissibleModulus_iff_le_rayClassField _ ((narrowHilbertClassField K).val.comp j)).mpr
-      (fun _ ⟨x, hx⟩ ↦ hx ▸ (j x).property)
-  have he := narrowEquivNarrowClassGroup_idealClass_mem_range_relNorm_iff h I
-  rw [j.range_narrowClassGroup_relNorm_eq_ker, MonoidHom.mem_ker, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, finrank_eq_two K L] at he
-  split
-  · exact (quadraticCharacter_eq_one_iff K L).mpr (he.mpr ‹_›)
-  · exact (quadraticCharacter_eq_neg_one_iff K L).mpr (he.not.mpr ‹_›)
 
 end TauCeti.ClassFieldTheory

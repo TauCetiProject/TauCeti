@@ -75,6 +75,12 @@ theorem wordMap_corner_mem_vertices (w : List (Fin 3)) (i : Fin 3) :
     sierpinskiIFS.wordMap w (corner i) ∈ vertices w.length :=
   mem_vertices.2 ⟨w.get, i, by rw [List.ofFn_get]⟩
 
+/-- The map of the word `w` sends the vertices of level `m` to vertices of level `|w| + m`. -/
+theorem wordMap_mem_vertices_add (w : List (Fin 3)) {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    sierpinskiIFS.wordMap w x ∈ vertices (w.length + m) := by
+  obtain ⟨u, i, rfl⟩ := mem_vertices.1 hx
+  simpa [IFS.wordMap_append] using wordMap_corner_mem_vertices (w ++ List.ofFn u) i
+
 @[simp]
 theorem mem_vertices_zero {x : Plane} : x ∈ vertices 0 ↔ ∃ i, corner i = x := by
   simp [mem_vertices]
@@ -83,6 +89,22 @@ theorem mem_vertices_zero {x : Plane} : x ∈ vertices 0 ↔ ∃ i, corner i = x
 theorem coe_vertices_zero : (vertices 0 : Set Plane) = range corner := by
   ext x
   simp
+
+/-- There are exactly three vertices of level `0`. -/
+@[simp]
+theorem card_vertices_zero : (vertices 0).card = 3 := by
+  classical
+  have h : vertices 0 = Finset.univ.image corner := by
+    ext x
+    simp
+  rw [h, Finset.card_image_of_injective _ corner_injective, Finset.card_univ, Fintype.card_fin]
+
+/-- A sum over the level-`0` vertices is a sum over the three corners. -/
+theorem sum_vertices_zero {M : Type*} [AddCommMonoid M] (g : Plane → M) :
+    ∑ x ∈ vertices 0, g x = ∑ i, g (corner i) := by
+  classical
+  rw [← Finset.sum_image (f := g) corner_injective.injOn]
+  exact Finset.sum_congr (by ext; simp) fun _ _ ↦ rfl
 
 theorem mem_vertices_succ {m : ℕ} {x : Plane} :
     x ∈ vertices (m + 1) ↔ ∃ i, ∃ y ∈ vertices m, cellMap i y = x := by
@@ -238,9 +260,7 @@ theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) 
     obtain ⟨i, rfl⟩ := mem_edges_zero.mp he
     rw [Sym2.mk_isDiag_iff]
     intro h
-    have h₀ := congrArg (fun x : Plane ↦ x 0) h
-    simp only [corner_apply_zero] at h₀
-    fin_cases i <;> norm_num at h₀
+    fin_cases i <;> exact absurd (corner_injective h) (by decide)
   | succ m ih =>
     obtain ⟨i, e, he₀, rfl⟩ := mem_edges_succ.mp he
     exact fun h ↦ ih he₀ ((Sym2.isDiag_map (cellMap_injective i)).mp h)
@@ -345,8 +365,7 @@ theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m
   obtain ⟨w, j, rfl⟩ := mem_vertices.1 (monotone_vertices (Nat.le_add_left n m) hn)
   refine ⟨(List.ofFn w).take m, by simp, sierpinskiIFS.wordMap ((List.ofFn w).drop m) (corner j),
     wordMap_corner_mem_vertexSet _ j, ?_⟩
-  rw [← Function.comp_apply (f := sierpinskiIFS.wordMap _), ← IFS.wordMap_append,
-    List.take_append_drop]
+  exact sierpinskiIFS.wordMap_take_wordMap_drop m _ _
 
 /-- Every word map of the Sierpiński system maps `V_*` into itself. -/
 theorem mapsTo_wordMap_vertexSet (w : List (Fin 3)) :
@@ -355,6 +374,29 @@ theorem mapsTo_wordMap_vertexSet (w : List (Fin 3)) :
     obtain ⟨m, hm⟩ := mem_vertexSet.1 hx
     rw [sierpinskiIFS_apply]
     exact mem_vertexSet.2 ⟨m + 1, cellMap_mem_vertices_succ i hm⟩) w
+
+/-- All vertices lie in the closed triangle spanned by the boundary. -/
+theorem vertexSet_subset_convexHull : vertexSet ⊆ convexHull ℝ (range corner) := by
+  intro x hx
+  obtain ⟨n, hn⟩ := mem_vertexSet.mp hx
+  obtain ⟨w, j, rfl⟩ := mem_vertices.mp hn
+  exact mapsTo_wordMap_convexHull _ (subset_convexHull ℝ _ (mem_range_self j))
+
+/-- The vertices in a closed cell triangle are exactly the images of vertices under
+the corresponding word map, including at junctions with other cells. -/
+theorem wordMap_image_vertexSet_eq_inter (w : List (Fin 3)) :
+    sierpinskiIFS.wordMap w '' vertexSet =
+      vertexSet ∩ sierpinskiIFS.wordMap w '' convexHull ℝ (range corner) := by
+  refine Subset.antisymm (subset_inter (mapsTo_wordMap_vertexSet w).image_subset
+    (image_mono vertexSet_subset_convexHull)) ?_
+  rintro x ⟨hx, hw⟩
+  obtain ⟨v, hv, hxv⟩ := exists_mem_wordMap_image_vertexSet hx w.length
+  rcases eq_or_ne w v with rfl | hne
+  · exact hxv
+  -- If another cell supplied the vertex, the two cells meet at a corner.
+  obtain ⟨j, _, hj, _⟩ := exists_common_corner_of_mem_inter hv.symm hne
+    ⟨hw, image_mono vertexSet_subset_convexHull hxv⟩
+  exact ⟨corner j, vertices_subset_vertexSet 0 (corner_mem_vertices 0 j), hj.symm⟩
 
 /-- Every vertex lies in every attractor of the Sierpiński system. -/
 theorem vertexSet_subset_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :

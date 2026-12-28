@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Analysis.Calculus.ContDiff.Bilinear.Jet
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -119,6 +120,29 @@ theorem IsSmoothMetricFamilyOn.contDiffOn_chartMetric
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
       (J ×ˢ (extChartAt I x₀).target) :=
   contDiffOn_chartMetric_of_inCoordinates x₀ (hg.contMDiffOn_inCoordinates x₀)
+
+/-- For a smooth metric family, the matrix of the chart metric and its first two spatial
+derivatives in a fixed basis are continuous jointly in time and the chart point. -/
+theorem IsSmoothMetricFamilyOn.continuousAt_chartMetric_jets [I.Boundaryless]
+    (hg : IsSmoothMetricFamilyOn g univ) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℝ E) (a : M) {t : ℝ} {z : E}
+    (hz : z ∈ (extChartAt I a).target) :
+    let m (s : ℝ) := (g s).toNondegenerateMetric.chartMetric a
+    ContinuousAt (fun q : ℝ × E ↦ LinearMap.toMatrix₂ b b (m q.1 q.2).toBilinForm) (t, z) ∧
+    ContinuousAt (fun q : ℝ × E ↦ fun k i j ↦
+      fderiv ℝ (fun x ↦ m q.1 x (b i) (b j)) q.2 (b k)) (t, z) ∧
+    ContinuousAt (fun q : ℝ × E ↦ fun l k i j ↦ fderiv ℝ (fun x ↦ fderiv ℝ
+      (fun y ↦ m q.1 y (b i) (b j)) x (b k)) q.2 (b l)) (t, z) := by
+  let U : Set (ℝ × E) := univ ×ˢ (extChartAt I a).target
+  let F (i j : ι) : ℝ × E → ℝ :=
+    fun q ↦ (g q.1).toNondegenerateMetric.chartMetric a q.2 (b i) (b j)
+  have hF (i j : ι) : ContDiffOn ℝ 2 (F i j) U :=
+    (((hg.contDiffOn_chartMetric a).clm_apply contDiffOn_const).clm_apply
+      contDiffOn_const).of_le (by simp)
+  exact b.continuousAt_jets_of_eqOn_contDiffOn
+    (fun s x ↦ (g s).toNondegenerateMetric.chartMetric a x) F
+    (isOpen_univ.prod (isOpen_extChartAt_target a)) (⟨mem_univ _, hz⟩ : (t, z) ∈ U) hF
+    (fun _ _ _ _ ↦ rfl)
 
 /-- Jointly continuous coefficients give continuous chart metric coefficients on the
 time domain times the chart target. -/

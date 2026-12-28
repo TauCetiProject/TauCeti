@@ -56,6 +56,9 @@ infrastructure independent of the diamond operators.
 
 ## Main results
 
+* `CongruenceSubgroup.adjoinNegOne_Gamma1_eq_Gamma0`: adjoining `-I` to `Γ₁(N)` gives
+  `Γ₀(N)` when every unit of `ℤ/N` is `±1`; this includes `N = 0`.
+
 * `CongruenceSubgroup.Gamma1_le_Gamma1_of_dvd`, `CongruenceSubgroup.Gamma0_le_Gamma0_of_dvd`,
   `CongruenceSubgroup.Gamma_le_Gamma_of_dvd`: all three families are antitone in the level,
   `Γ(N) ≤ Γ(M)` whenever `M ∣ N`.
@@ -735,6 +738,21 @@ theorem Gamma0Map_toHomUnits_negOne :
     (Gamma0Map N).toHomUnits (Gamma0.negOne N) = -1 :=
   Units.ext (by simp)
 
+/-- **`±Γ₁(N) = Γ₀(N)` when every unit of `ℤ/N` is `±1`.** Then the lower-right entry of
+`γ ∈ Γ₀(N)` is `±1` modulo `N`, so `γ` or `-γ` lies in `Γ₁(N)`. This includes `N = 0` and
+positive levels with `N ∣ 4` or `N ∣ 6`. -/
+theorem adjoinNegOne_Gamma1_eq_Gamma0 {N : ℕ} (h : ∀ u : (ZMod N)ˣ, u = 1 ∨ u = -1) :
+    (Gamma1 N).adjoinNegOne = Gamma0 N := by
+  refine le_antisymm ?_ fun γ hγ ↦ ?_
+  · exact (Subgroup.adjoinNegOne_mono (Gamma1_le_Gamma0 N)).trans
+      (Subgroup.adjoinNegOne_eq_self_iff.mpr neg_one_mem_Gamma0).le
+  · rw [Subgroup.mem_adjoinNegOne_iff]
+    rcases h ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) with hu | hu
+    · exact Or.inl ((mem_Gamma1_iff_toHomUnits_eq_one ⟨γ, hγ⟩).mpr hu)
+    · have h1 := (mem_Gamma1_iff_toHomUnits_eq_one (Gamma0.negOne N * ⟨γ, hγ⟩)).mpr
+        (by rw [map_mul, Gamma0Map_toHomUnits_negOne, hu, neg_one_mul, neg_neg])
+      exact Or.inr (by simpa using h1)
+
 /-- `-I` lies in `Γ₁(N)` exactly when `N ∣ 2`, i.e. for `N ∈ {1, 2}`. This is the degenerate
 range in which `Γ₁(N)` contains `-I`, so that all odd-weight forms for it vanish. -/
 theorem neg_one_mem_Gamma1_iff : (-1 : SL(2, ℤ)) ∈ Gamma1 N ↔ N ∣ 2 := by
@@ -827,11 +845,16 @@ vanishes. -/
 theorem T_mem_Gamma0 (N : ℕ) : ModularGroup.T ∈ Gamma0 N := by
   simp [ModularGroup.coe_T]
 
+/-- `T ^ N` lies in `Γ(N)`: its upper-right entry is `N` and its other entries are those of the
+identity. -/
+theorem T_pow_mem_Gamma (N : ℕ) : ModularGroup.T ^ N ∈ Gamma N := by
+  simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl
+
 /-- The normal closure of `T ^ N` in `SL(2, ℤ)` is contained in `Γ(N)` for every `N : ℕ`. -/
 theorem normalClosure_T_pow_le_Gamma (N : ℕ) :
     Subgroup.normalClosure ({ModularGroup.T ^ N} : Set SL(2, ℤ)) ≤ Gamma N :=
   Subgroup.normalClosure_le_normal
-    (Set.singleton_subset_iff.mpr (by simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl))
+    (Set.singleton_subset_iff.mpr (T_pow_mem_Gamma N))
 
 /-! ### The Chinese-remainder decomposition `Γ(gcd a b) = Γ(a) ⊔ Γ(b)` -/
 

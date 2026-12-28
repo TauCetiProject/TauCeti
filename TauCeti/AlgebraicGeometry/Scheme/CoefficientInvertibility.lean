@@ -18,7 +18,9 @@ We give equivalent tests using global sections, affine opens, residue characteri
 and the existence of the structure morphism to `Spec ℤ[1/n]`. On a nonempty scheme
 over a field, invertibility is equivalent to the order being nonzero in that field.
 The local tests impose no Noetherian or quasi-compactness assumptions and apply also
-to the empty scheme.
+to the empty scheme. In general, `n` is invertible on the basic open set of the global
+function `n`, which consists of the points with `n` nonzero in the residue field, and it is
+invertible on `Spec R[1/n]` for every ring `R`.
 
 Invertibility pulls back along every scheme morphism, also for an integer
 (`AlgebraicGeometry.Scheme.Hom.isUnit_intCast`). It is detected by surjective
@@ -91,6 +93,34 @@ theorem isInvertibleOn_iff_forall_residueField_ne_zero :
   simp only [map_natCast]
   exact ⟨fun h x ↦ h ⟨x, trivial⟩, fun h x ↦ h x⟩
 
+variable {X} in
+/-- The open subscheme `X[1/m]` on which an integer `m` is invertible, the basic open set of the
+global function `m`, consists of the points in whose residue field `m` is nonzero. -/
+theorem mem_basicOpen_intCast_iff {m : ℤ} {x : X} :
+    x ∈ X.basicOpen (m : Γ(X, ⊤)) ↔ (m : X.residueField x) ≠ 0 := by
+  rw [← X.evaluation_ne_zero_iff_mem_basicOpen x trivial, map_intCast]
+
+variable {X} in
+/-- The integer `m` is nonzero in every residue field of the open subscheme `X[1/m]`. -/
+theorem intCast_residueField_basicOpen_intCast_ne_zero {m : ℤ} (x : X.basicOpen (m : Γ(X, ⊤))) :
+    (m : (X.basicOpen (m : Γ(X, ⊤))).toScheme.residueField x) ≠ 0 :=
+  (X.basicOpen (m : Γ(X, ⊤))).ι.intCast_residueField_ne_zero_iff.mpr
+    (mem_basicOpen_intCast_iff.mp x.property)
+
+variable {n X} in
+/-- The open subscheme `X[1/n]` on which `n` is invertible, the basic open set of the global
+function `n`, consists of the points in whose residue field `n` is nonzero. -/
+theorem mem_basicOpen_natCast_iff {x : X} :
+    x ∈ X.basicOpen (n : Γ(X, ⊤)) ↔ (n : X.residueField x) ≠ 0 := by
+  exact_mod_cast mem_basicOpen_intCast_iff (m := n) (x := x)
+
+variable {n X} in
+/-- The natural number `n` is nonzero in every residue field of the open subscheme `X[1/n]`. -/
+theorem natCast_residueField_basicOpen_natCast_ne_zero (x : X.basicOpen (n : Γ(X, ⊤))) :
+    (n : (X.basicOpen (n : Γ(X, ⊤))).toScheme.residueField x) ≠ 0 :=
+  (X.basicOpen (n : Γ(X, ⊤))).ι.natCast_residueField_ne_zero_iff.mpr
+    (mem_basicOpen_natCast_iff.mp x.property)
+
 /-- An integer is a unit in the global sections exactly when it is nonzero in every residue
 field. -/
 theorem isUnit_intCast_top_iff_forall_residueField_ne_zero (m : ℤ) :
@@ -110,6 +140,19 @@ theorem isInvertibleOn_iff_forall_ringChar_not_dvd :
 theorem isInvertibleOn_Spec_iff (R : CommRingCat.{u}) :
     IsInvertibleOn n (Spec R) ↔ IsUnit (n : R) := by
   exact (isInvertibleOn_iff_isUnit n (Spec R)).trans (CommRingCat.isUnit_natCast_ΓSpec_iff R n)
+
+/-- The order `n` is invertible on `Spec R[1/n]`, for every commutative ring `R`. -/
+instance isInvertibleOn_Spec_localizationAway {R : Type u} [CommRing R] :
+    IsInvertibleOn n (Spec (.of (Localization.Away (n : R)))) :=
+  (isInvertibleOn_Spec_iff _ _).mpr <| by
+    simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (n : R)) (n : R)
+
+variable {n} in
+/-- The natural number `n` is nonzero in every residue field of `Spec R[1/n]`. -/
+theorem natCast_residueField_Spec_localizationAway_ne_zero {R : Type u} [CommRing R]
+    (x : Spec (.of (Localization.Away (n : R)))) :
+    (n : (Spec (.of (Localization.Away (n : R)))).residueField x) ≠ 0 :=
+  (isInvertibleOn_iff_forall_residueField_ne_zero _ _).mp inferInstance x
 
 variable {n X}
 
@@ -241,10 +284,6 @@ theorem isInvertibleOn_iff_nonempty_hom_Spec_intLocalization :
   · intro h
     exact ⟨X.toSpecIntLocalization n⟩
   · rintro ⟨f⟩
-    have : IsInvertibleOn n (Spec (.of (Localization.Away (n : ULift.{u} ℤ)))) := by
-      rw [isInvertibleOn_Spec_iff]
-      simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away
-        (n : ULift.{u} ℤ)) (n : ULift.{u} ℤ)
     exact IsInvertibleOn.of_hom f
 
 end AlgebraicGeometry.Scheme

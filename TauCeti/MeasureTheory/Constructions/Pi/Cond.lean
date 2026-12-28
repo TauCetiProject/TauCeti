@@ -8,16 +8,19 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.Basic
 
 /-!
-# Conditioning a finite product measure on the coordinates that leave a set
+# Conditioning a finite product measure
 
 Let `μ` be a finite measure on `α` and `S` a measurable set with `μ S ≠ 0`. Under the product
 `Measure.pi fun _ : ι ↦ μ`, the set of coordinates lying outside `S` is random. Fixing it to be
-exactly `T`, the coordinates outside `T` become independent with the conditional law `μ[|S]`.
-This file records that factorization and the truncation bound it yields.
+exactly `T`, the coordinates outside `T` become independent with the conditional law `μ[|S]`. This
+file records that factorization and the truncation bound it yields. It also records two facts on a
+finite product conditioned on an event: its invariance under the permutations of the coordinates
+that preserve the event, and the masses of points.
 
 ## Main results
 
@@ -41,9 +44,14 @@ This file records that factorization and the truncation bound it yields.
 * `MeasureTheory.Measure.pi_le_pi_cond_add_card_mul`: the case `M = 0`, for arbitrary sets: an
   event has probability at most its probability under `Measure.pi fun _ ↦ μ[|S]` plus
   `card ι * μ Sᶜ`.
+* `MeasureTheory.Measure.measurePreserving_comp_perm_cond_pi`: conditioning a product of copies of
+  `μ` on a set of families that is invariant under a permutation of the coordinates gives a measure
+  invariant under this permutation.
 * `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
   measure conditioned on an event `s` is the product of the masses of the coordinates divided by
   the mass of `s` when the point is in `s`, and `0` otherwise.
+* `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
+  of the conditioned factors.
 
 ## Implementation notes
 
@@ -286,6 +294,24 @@ theorem pi_le_pi_cond_add_card_mul (μ : Measure α) [IsProbabilityMeasure μ] (
   · rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hT), Finset.coe_empty, compl_empty]
     exact dependsOn_univ _
 
+/-- **Exchangeability of conditioned independent coordinates.** Let `S` be a set of families
+`x : ι → α` that is invariant under the permutation `e` of the coordinates. Then this permutation
+preserves the product of copies of `μ` conditioned on `S`. The measure `μ` is arbitrary and `S` need
+not be measurable. -/
+theorem measurePreserving_comp_perm_cond_pi (μ : Measure α) (e : Equiv.Perm ι) {S : Set (ι → α)}
+    (hS : ∀ x, x ∘ e ∈ S ↔ x ∈ S) :
+    MeasurePreserving (fun x : ι → α ↦ x ∘ e)
+      (Measure.pi fun _ : ι ↦ μ)[|S] (Measure.pi fun _ : ι ↦ μ)[|S] := by
+  have hpi : (Measure.pi fun _ : ι ↦ μ).map (fun x : ι → α ↦ x ∘ e) = Measure.pi fun _ : ι ↦ μ :=
+    (TauCeti.measurePreserving_pi_comp_equiv (fun _ : ι ↦ μ) e).map_eq
+  have hemb : MeasurableEmbedding fun x : ι → α ↦ x ∘ e :=
+    MeasurableEquiv.coe_arrowCongr'_symm_refl (β := α) e ▸
+      (MeasurableEquiv.arrowCongr' e.symm (.refl α)).measurableEmbedding
+  have hpre : (fun x : ι → α ↦ x ∘ e) ⁻¹' S = S := Set.ext hS
+  refine ⟨hemb.measurable, ?_⟩
+  conv_lhs => rw [← hpre]
+  rw [hemb.map_cond_preimage, hpi]
+
 end MeasureTheory.Measure
 
 namespace ProbabilityTheory
@@ -301,5 +327,17 @@ theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
       if w ∈ s then (∏ i, (μ i).real {w i}) / (Measure.pi μ).real s else 0 := by
   rw [cond_real_singleton]
   simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+
+/-- Conditioning a finite product of finite measures on a measurable box `univ.pi s` conditions
+each factor on its side: the conditional law is the product of the laws `(μ i)[|s i]`. If some side
+is null, both measures are zero. -/
+theorem cond_pi_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (μ i)]
+    {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
+    (Measure.pi μ)[|univ.pi s] = Measure.pi fun i ↦ (μ i)[|s i] := by
+  refine (Measure.pi_eq fun t _ ↦ ?_).symm
+  rw [cond_apply (.univ_pi hs), ← pi_inter_distrib, Measure.pi_pi, Measure.pi_pi,
+    ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ .inr (measure_ne_top _ _), ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ ↦ (cond_apply (hs i) _ _).symm
 
 end ProbabilityTheory

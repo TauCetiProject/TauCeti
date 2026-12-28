@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 
 /-!
 # Real-valued Haar measures from Haar measures
@@ -52,10 +53,7 @@ volume `m(K) / m(U₀)`. -/
 theorem normalized_real_apply {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (h : HasUnitProOrder ℝ U₀) (m : Measure G) [m.IsHaarMeasure] (K : CompactOpens G) :
     normalized ℝ U₀ hU₀ h K = m.real K / m.real (U₀ : Set G) := by
-  have h0 : m.real (U₀ : Set G) ≠ 0 :=
-    (ENNReal.toReal_pos (U₀.isOpen.measure_ne_zero m ⟨1, U₀.one_mem⟩)
-      hU₀.measure_lt_top.ne).ne'
-  rw [eq_div_iff h0]
+  rw [eq_div_iff (U₀.measureReal_ne_zero hU₀ m)]
   simpa using ((ofMeasure m).apply_eq_normalized_mul hU₀ h K).symm
 
 end TauCeti.HaarMeasureWithValues

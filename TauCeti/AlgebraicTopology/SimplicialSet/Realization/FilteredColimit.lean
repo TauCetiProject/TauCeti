@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.Topology.Homotopy.CompactApproximation
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
@@ -15,6 +16,7 @@ import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
+import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 
 /-!
 # Geometric realization of filtered colimits of simplicial sets
@@ -54,6 +56,8 @@ exact, such as a category of modules
   realization of a filtered colimit come from the diagram, uniquely up to a later stage.
 * `SSet.isCoherentCompactApprox_toTop_mapCocone`: the realization of a filtered colimit is
   approximated coherently on compact sets by the realizations of the stages.
+* `SSet.modelCategoryQuillen.weakEquivalence_of_isColimit`: weak equivalences of simplicial sets are
+  stable under filtered colimits.
 * `SSet.preservesFilteredColimits_toTop_comp_toSSet`: `Sing |-|` preserves filtered colimits.
 * `SSet.preservesColimitsOfShape_toTop_comp_singularHomology`: singular homology of geometric
   realizations commutes with filtered colimits of simplicial sets.
@@ -163,6 +167,26 @@ theorem isCoherentCompactApprox_toTop_mapCocone [IsFilteredOrEmpty J] (hc : IsCo
   · rw [ContinuousMap.comp_assoc, ContinuousMap.comp_assoc]
     refine hm.trans ?_
     rw [Functor.comp_map, X.map_comp, toTop.map_comp, TopCat.hom_comp, ContinuousMap.comp_assoc]
+
+open HomotopicalAlgebra modelCategoryQuillen in
+/-- **Weak equivalences of simplicial sets are stable under filtered colimits.** Let `α : X ⟶ Y` be
+a natural transformation of filtered (or empty) diagrams of simplicial sets whose components are
+weak equivalences. Then the induced map `φ` of the colimits is a weak equivalence. -/
+theorem modelCategoryQuillen.weakEquivalence_of_isColimit [IsFilteredOrEmpty J] {Y : J ⥤ SSet.{u}}
+    {d : Cocone Y} (hc : IsColimit c) (hd : IsColimit d) (α : X ⟶ Y)
+    [hα : ∀ j, WeakEquivalence (α.app j)] {φ : c.pt ⟶ d.pt}
+    (w : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j) : WeakEquivalence φ := by
+  obtain _ | _ := isEmpty_or_nonempty J
+  · -- The colimits of the empty diagrams are initial.
+    have : IsIso φ := isIso_of_isInitial (isColimitEquivIsInitialOfIsEmpty _ c hc)
+      (isColimitEquivIsInitialOfIsEmpty _ d hd) φ
+    infer_instance
+  rw [weakEquivalence_iff]
+  refine (isCoherentCompactApprox_toTop_mapCocone hc).isWeakHomotopyEquivalence_of_natTrans
+    (isCoherentCompactApprox_toTop_mapCocone hd) (α := Functor.whiskerRight α toTop)
+    (φ := toTop.map φ) (fun j ↦ (weakEquivalence_iff _).1 (hα j)) fun j ↦ ?_
+  -- The legs of `toTop.mapCocone c` are the realizations of those of `c`.
+  exact (toTop.map_comp _ _).symm.trans ((congrArg toTop.map (w j)).trans (toTop.map_comp _ _))
 
 /-- **The singular simplicial set of the realization preserves filtered colimits.** The functor
 `X ↦ Sing |X|` from simplicial sets to simplicial sets preserves filtered colimits. -/

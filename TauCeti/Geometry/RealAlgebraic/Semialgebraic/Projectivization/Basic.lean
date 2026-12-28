@@ -450,16 +450,14 @@ private theorem image_piProjectorCoords_eq_inter_iUnion (S : Set ((i : ι) → �
       mem_iUnion.2 ⟨R, mem_iInter.2 fun i ↦ by simpa using hR i,
         mem_piConePreimage_iff.2 ⟨hv, ?_⟩⟩⟩
     convert hpS using 1
-    exact funext fun i ↦ mk_piProjectorCoords_row_eq p (hR i) (hv i)
+    exact funext fun i ↦ mk_piProjectorCoords_row_eq p (hv i)
   · rintro ⟨haL, haU⟩
     obtain ⟨p, rfl⟩ := (range_piProjectorCoords (κ := κ) (K := K)).symm ▸ haL
-    obtain ⟨R, hdiag, hpre⟩ := mem_iUnion.1 haU
+    obtain ⟨R, -, hpre⟩ := mem_iUnion.1 haU
     obtain ⟨hv, hpS⟩ := mem_piConePreimage_iff.1 hpre
-    have hR (i : ι) : projector (p i) (R i) (R i) ≠ 0 := by
-      simpa using mem_iInter.1 hdiag i
     refine ⟨p, ?_, rfl⟩
     convert hpS using 1
-    exact (funext fun i ↦ mk_piProjectorCoords_row_eq p (hR i) (hv i)).symm
+    exact (funext fun i ↦ mk_piProjectorCoords_row_eq p (hv i)).symm
 
 private theorem inter_preimage_rankOneProjector_piProjectorCoords
     (S : Set ((i : ι) → ℙ K (κ i → K))) :

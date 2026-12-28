@@ -20,14 +20,27 @@ holomorphic modular function of level `2`. This is what lets `λ` and the ration
 regular on the upper half-plane enter the spans of weak modular functions of Calegari, Dimitrov and
 Tang's proof of the unbounded denominators theorem.
 
+The function `h = λ (1 - λ) / 16` is invariant under a larger group. As a polynomial in `λ` it is a
+weak form on `Γ(2)`, and `τ ↦ -1 / τ` exchanges `λ` and `1 - λ`, so `h` is also invariant under
+`S`. Hence `h` is a weak modular function on the theta group `⟨Γ(2), S⟩`
+(`TauCeti.ModularForm.isWeakForm_modularLambda_mul_one_sub_div_sixteen`), the conjugate of
+`Γ₀(2)` containing `S`, and it vanishes nowhere on the upper half-plane. Calegari, Dimitrov and
+Tang describe `h` as a function of level `Γ₀(2)`; in the nome `q = exp (π i τ)` the translation
+`T ∈ Γ₀(2)` sends `q` to `-q`, so the leading term of `h = q + ⋯` becomes `-q` and `h` is not
+invariant under `T`. In this normalization the theta group takes the place of `Γ₀(2)`.
+
 ## Main results
 
 * `TauCeti.ModularForm.isWeakForm_modularLambda`: `λ` is a weak form of weight `0` on `Γ(2)`.
+* `TauCeti.ModularForm.isWeakForm_modularLambda_mul_one_sub_div_sixteen`: `λ (1 - λ) / 16` is a
+  weak form of weight `0` on the theta group `⟨Γ(2), S⟩`.
+* `TauCeti.ModularForm.modularLambda_mul_one_sub_div_sixteen_ne_zero`: `λ (1 - λ) / 16` vanishes
+  nowhere on the upper half-plane.
 
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
-  J. Amer. Math. Soc. 38 (2025), 627–702, (1.0.2), p. 628, and §4.2, p. 655.
+  J. Amer. Math. Soc. 38 (2025), 627–702, (1.0.2), p. 628, (1.0.4), p. 629, and §4.2, p. 655.
 -/
 
 public section
@@ -90,5 +103,36 @@ theorem isWeakForm_modularLambda :
     rcases Int.even_or_odd (g 0 0) with ha | ha
     · exact ⟨0, by simpa using (tendsto_modularLambda_smul_nhds_one ha).isBigO_one ℝ⟩
     exact ⟨π, isBigO_modularLambda_smul_of_odd ha hc⟩
+
+/-- `λ (1 - λ) / 16` vanishes nowhere on the upper half-plane, since `λ` omits `0` and `1`. -/
+theorem modularLambda_mul_one_sub_div_sixteen_ne_zero (τ : ℍ) :
+    modularLambda τ * (1 - modularLambda τ) / 16 ≠ 0 :=
+  div_ne_zero (mul_ne_zero (modularLambda_ne_zero τ.im_pos)
+    (sub_ne_zero.2 (modularLambda_ne_one τ.im_pos).symm)) (by norm_num)
+
+/-- **`λ (1 - λ) / 16` is a weak modular function on the theta group** `⟨Γ(2), S⟩`: it is a weak
+form of weight `0` on `Γ(2)`, as a polynomial in `λ`, and `τ ↦ -1 / τ` exchanges `λ` and
+`1 - λ`, so it is also invariant under `S`. -/
+theorem isWeakForm_modularLambda_mul_one_sub_div_sixteen :
+    IsWeakForm (CongruenceSubgroup.Gamma 2 ⊔ Subgroup.zpowers S) 0
+      fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16 := by
+  have hf := ((isWeakForm_modularLambda.mul ((isWeakForm_const 1).sub
+    isWeakForm_modularLambda)).smul (16⁻¹ : ℂ))
+  have hfun : (16⁻¹ : ℂ) • ((fun τ : ℍ ↦ modularLambda τ) *
+      ((fun _ : ℍ ↦ (1 : ℂ)) - fun τ : ℍ ↦ modularLambda τ)) =
+        fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16 := by
+    ext τ
+    simp only [Pi.smul_apply, Pi.mul_apply, Pi.sub_apply, smul_eq_mul]
+    ring
+  rw [zero_add, hfun] at hf
+  rw [← Subgroup.closure_eq (CongruenceSubgroup.Gamma 2), Subgroup.zpowers_eq_closure,
+    ← Subgroup.closure_union]
+  refine hf.closure fun γ hγ ↦ ?_
+  rcases hγ with hγ | rfl
+  · exact hf.slash_eq γ hγ
+  · rw [SL_slash_zero]
+    ext τ
+    rw [coe_S_smul, modularLambda_neg_one_div τ.im_pos]
+    ring
 
 end TauCeti.ModularForm

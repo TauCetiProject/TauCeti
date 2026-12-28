@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 public import TauCeti.Geometry.Manifold.MFDeriv.Norm
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv.Norm
+import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 
 /-!
 # The norm of the differential of a Sobolev map between manifolds
@@ -26,6 +27,10 @@ inner product, and `N` may be modelled on a Banach space.
 
 * `TauCeti.HasWeakMFDerivMap.mfderivNorm_ae_eq`: `‖Df‖` does not depend on the choice of the weak
   differential, almost everywhere.
+* `TauCeti.HasWeakMFDerivMap.mfderivNorm_ae_eq_of_comp`,
+  `TauCeti.HasWeakMFDerivFun.mfderivNorm_ae_eq_of_comp`: postcomposing a continuous map with a `C^n`
+  map (`1 ≤ n`) whose differential preserves the chosen tangent norms along the image leaves `‖Df‖`
+  unchanged, almost everywhere.
 * `TauCeti.isSobolevMap_iff_memLpLocM_mfderivNorm`: **the `Lᵖ` characterization.** A continuous map
   with a weak differential `Df` is in `W^{1,p}_loc(M, N)` exactly when `‖Df‖` is locally `Lᵖ`. In
   particular the condition on `‖Df‖` does not depend on the tangent norms.
@@ -51,7 +56,7 @@ comparable with the norm of the chart expression
 public section
 
 open Bundle Filter MeasureTheory Set TopologicalSpace
-open scoped ENNReal Manifold Topology
+open scoped ContDiff ENNReal Manifold Topology
 
 namespace TauCeti
 
@@ -149,6 +154,44 @@ theorem isSobolevMap_iff_exists_memLpLocM_mfderivNorm [SecondCountableTopology M
   · exact ⟨isEmptyElim, hasWeakMFDerivMap_iff.2 isEmptyElim, memLpLocM_iff.2 isEmptyElim⟩
   have := (hf.memW1pLoc a).completeSpace
   exact hf.exists_hasWeakMFDerivMap.imp fun _ h ↦ ⟨h, hf.memLpLocM_mfderivNorm h hν hν'⟩
+
+/-- If `g : N → P` is `C^n` (`1 ≤ n`) on an open set `t` containing the image of a continuous map
+`f : M → N` and `dg` preserves the chosen tangent norms along the image of `f`, then any weak
+differential of `g ∘ f` has the same norm as any weak differential of `f`, almost everywhere. -/
+theorem HasWeakMFDerivMap.mfderivNorm_ae_eq_of_comp
+    {E'' H'' P : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless]
+    [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K 1 P]
+    {ν'' : ∀ z : P, Seminorm ℝ (TangentSpace K z)} {n : ℕ∞ω} {g : N → P} {t : Set N}
+    {D : (x : M) → TangentSpace I x →L[ℝ] TangentSpace K (g (f x))}
+    (hDf : HasWeakMFDerivMap I J f Df) (hD : HasWeakMFDerivMap I K (g ∘ f) D)
+    (hf : Continuous f) (hg : ContMDiffOn J K n g t) (hn : 1 ≤ n) (ht : IsOpen t)
+    (hft : ∀ x, f x ∈ t)
+    (hnorm : ∀ x v, ν'' (g (f x)) (mfderiv J K g (f x) v) = ν' (f x) v) :
+    mfderivNorm ν ν'' (g ∘ f) D =ᶠ[Manifold.ae I M] mfderivNorm ν ν' f Df := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · exact .of_forall isEmptyElim
+  have : CompleteSpace E'' := (hasWeakMFDerivMap_iff.1 hD x₀).completeSpace
+  have hcomp := hDf.contMDiffOn_comp hf hg hn ht hft
+  filter_upwards [hD.mfderivNorm_ae_eq hcomp (hg.continuousOn.comp_continuous hf hft)] with x hx
+  exact hx.trans (mfderivNorm_comp_of_forall_eq (hnorm x))
+
+/-- If `g : N → F` is `C^n` (`1 ≤ n`) on an open set `t` containing the image of a continuous map
+`f : M → N` into a normed space and `dg` preserves the tangent norms along the image of `f`, then
+any weak differential of `g ∘ f` has the same norm as any weak differential of `f`, almost
+everywhere. -/
+theorem HasWeakMFDerivFun.mfderivNorm_ae_eq_of_comp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω} {g : N → F} {t : Set N}
+    {Du : (x : M) → TangentSpace I x →L[ℝ] F}
+    (hDf : HasWeakMFDerivMap I J f Df) (hDu : HasWeakMFDerivFun I (g ∘ f) Du)
+    (hf : Continuous f) (hg : ContMDiffOn J 𝓘(ℝ, F) n g t) (hn : 1 ≤ n) (ht : IsOpen t)
+    (hft : ∀ x, f x ∈ t)
+    (hnorm : ∀ x v, normSeminorm ℝ F (mfderiv J 𝓘(ℝ, F) g (f x) v) = ν' (f x) v) :
+    mfderivNorm (J := 𝓘(ℝ, F)) ν (fun _ ↦ normSeminorm ℝ F) (g ∘ f) Du =ᶠ[Manifold.ae I M]
+      mfderivNorm ν ν' f Df :=
+  hDf.mfderivNorm_ae_eq_of_comp (K := 𝓘(ℝ, F))
+    (ν'' := fun _ ↦ normSeminorm ℝ F) (hasWeakMFDerivMap_modelWithCornersSelf_iff.2 hDu)
+    hf hg hn ht hft hnorm
 
 end Haar
 

@@ -1,0 +1,191 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Complex.Isothermal
+public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
+public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
+import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
+import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
+import TauCeti.Geometry.Manifold.Sobolev.Map.Diffeomorph
+
+/-!
+# Sobolev maps from surfaces
+
+The library has two first-order Sobolev classes of maps from a surface `Σ` to a manifold `N`.
+
+* The class used for holomorphic curves: a continuous `u : Σ → N` is tested in the holomorphic
+  charts of a Riemann surface, or in the isothermal charts of a surface with an almost complex
+  structure `j`, against the planar class `TauCeti.MemWkpLoc p _ 1`. For a Riemann surface this is
+  `TauCeti.MemWkpLocMap J p 1 u`, with weak differentials `TauCeti.HasWeakMFDeriv J u du`.
+* The class `TauCeti.IsSobolevMap 𝓘(ℝ, ℂ) J p u` of maps between real manifolds, tested in the
+  charts of the underlying real surface, with weak differentials `TauCeti.HasWeakMFDerivMap`.
+
+This file proves that they agree, for a smooth boundaryless target `N`, which may be
+infinite-dimensional.
+
+* `TauCeti.memWkpLocMap_one_iff_isSobolevMap`: for a Riemann surface, `MemWkpLocMap J p 1` is
+  `IsSobolevMap 𝓘(ℝ, ℂ) J p`. The weak differentials are compared in
+  `TauCeti.hasWeakMFDeriv_iff_hasWeakMFDerivMap`.
+* `TauCeti.isSobolevMap_iff_forall_isIsothermalChart` and
+  `TauCeti.hasWeakMFDerivMap_iff_forall_isIsothermalChart`: for a smooth almost complex structure
+  `j` on a real surface, both the class and the weak differentials may be tested in the isothermal
+  charts of `j` and the smooth charts of `N`.
+* `TauCeti.IsothermalSurface.memWkpLocMap_one_comp_homeomorph_iff_isSobolevMap` and
+  `TauCeti.IsothermalSurface.hasWeakMFDeriv_comp_homeomorph_iff_hasWeakMFDerivMap`: the same
+  comparison through the Riemann surface `TauCeti.IsothermalSurface j`.
+
+In particular the class does not depend on `j`. Every exponent is allowed, because both classes ask
+for continuity. For `p > 2` continuity is automatic for maps that are Sobolev in charts (Morrey),
+and this is the range in which the class is used for holomorphic curves.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Appendix B.1.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped ContDiff ENNReal Manifold
+
+namespace TauCeti
+
+variable {X E' H' N : Type*} [TopologicalSpace X]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold J ∞ N] {u : X → N} {p : ℝ≥0∞}
+
+omit [J.Boundaryless] [ChartedSpace H' N] [IsManifold J ∞ N] in
+/-- The first-order planar class of the representative of a continuous map in charts `φ` and `ψ`,
+written on the target of `φ` and on the interior of the target of `φ.extend 𝓘(ℝ, ℂ)`. -/
+private theorem memWkpLoc_one_iff_memW1pLoc_extend (hu : Continuous u)
+    (φ : OpenPartialHomeomorph X ℂ) (ψ : OpenPartialHomeomorph N H') :
+    MemWkpLoc p (φ.target ∩ φ.symm ⁻¹' (u ⁻¹' ψ.source)) 1 (ψ.extend J ∘ u ∘ φ.symm) ↔
+      MemW1pLoc p ⟨interior ((φ.extend 𝓘(ℝ, ℂ)).target ∩
+          (φ.extend 𝓘(ℝ, ℂ)).symm ⁻¹' (u ⁻¹' ψ.source)), isOpen_interior⟩
+        (ψ.extend J ∘ u ∘ (φ.extend 𝓘(ℝ, ℂ)).symm) := by
+  have hO := φ.isOpen_inter_preimage_symm (ψ.open_source.preimage hu)
+  simp only [← memWkpLoc_one_iff_memW1pLoc, Opens.coe_mk,
+    OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv_symm, hO.interior_eq]
+
+/-! ### Riemann surfaces -/
+
+/-- **Maps from a Riemann surface.** For a Riemann surface `X` without boundary, the local Sobolev
+class `W^{1,p}_loc(X, N)` tested in holomorphic charts is the class of Sobolev maps between
+manifolds, for `X` seen as a real surface. -/
+theorem memWkpLocMap_one_iff_isSobolevMap [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] :
+    MemWkpLocMap J p 1 u ↔ IsSobolevMap 𝓘(ℝ, ℂ) J p u := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  rw [memWkpLocMap_iff, isSobolevMap_iff_of_iUnion_source_eq_univ
+    (e := fun φ : IsManifold.maximalAtlas 𝓘(ℂ) 1 X ↦ φ.val)
+    (fun φ ↦ IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero φ.property)
+    IsManifold.iUnion_source_maximalAtlas
+    (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
+    (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
+    IsManifold.iUnion_source_maximalAtlas]
+  simp only [Subtype.forall]
+  exact and_congr_right fun hu ↦ forall₂_congr fun φ _ ↦ forall₂_congr fun ψ _ ↦
+    memWkpLoc_one_iff_memW1pLoc_extend hu φ ψ
+
+/-! ### Surfaces with an almost complex structure -/
+
+section Isothermal
+
+variable [ChartedSpace ℂ X] [IsManifold 𝓘(ℝ, ℂ) ∞ X]
+  (j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) X)
+  {du : (x : X) → TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace J (u x)}
+
+/-- **Testing in isothermal charts.** Let `j` be a smooth almost complex structure on a real
+surface `X`. A map `u : X → N` is in `W^{1,p}_loc(X, N)` exactly when it is continuous and its
+representative in every isothermal chart `φ` of `j` and every smooth chart `ψ` of `N` is in the
+planar class `W^{1,p}_loc` on the part of the target of `φ` that `u` maps into the source
+of `ψ`. -/
+theorem isSobolevMap_iff_forall_isIsothermalChart :
+    IsSobolevMap 𝓘(ℝ, ℂ) J p u ↔ Continuous u ∧
+      ∀ φ, IsIsothermalChart j φ → ∀ ψ ∈ IsManifold.maximalAtlas J ∞ N,
+        MemWkpLoc p (φ.target ∩ φ.symm ⁻¹' (u ⁻¹' ψ.source)) 1 (ψ.extend J ∘ u ∘ φ.symm) := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  rw [isSobolevMap_iff_of_iUnion_source_eq_univ
+    (e := fun φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ} ↦ φ.val)
+    (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
+    (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
+    (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
+    IsManifold.iUnion_source_maximalAtlas]
+  simp only [Subtype.forall]
+  exact and_congr_right fun hu ↦ forall₂_congr fun φ _ ↦ forall₂_congr fun ψ _ ↦
+    (memWkpLoc_one_iff_memW1pLoc_extend hu φ ψ).symm
+
+/-- **Weak differentials in isothermal charts.** Let `j` be a smooth almost complex structure on a
+real surface `X`. For a continuous `u : X → N`, `du` is a weak differential of `u` exactly when its
+expression in every isothermal chart `φ` of `j` and every smooth chart `ψ` of `N` is a weak
+derivative of the representative of `u`. -/
+theorem hasWeakMFDerivMap_iff_forall_isIsothermalChart (hu : Continuous u) :
+    HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du ↔
+      ∀ φ, IsIsothermalChart j φ → ∀ ψ ∈ IsManifold.maximalAtlas J ∞ N,
+        HasWeakFDerivOn volume (Opens.interior (φ.target ∩ φ.symm ⁻¹' (u ⁻¹' ψ.source)))
+          (ψ.extend J ∘ u ∘ φ.symm) (chartTangentHom 𝓘(ℝ, ℂ) J φ ψ u du) := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hu
+    (e := fun φ : {φ : OpenPartialHomeomorph X ℂ // IsIsothermalChart j φ} ↦ φ.val)
+    (fun φ ↦ φ.property.mem_maximalAtlas) j.iUnion_source_isIsothermalChart
+    (e' := fun ψ : IsManifold.maximalAtlas J ∞ N ↦ ψ.val)
+    (fun ψ ↦ IsManifold.maximalAtlas_subset_of_le (by simp) ψ.property)
+    IsManifold.iUnion_source_maximalAtlas]
+  simp only [Subtype.forall, OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv_symm]
+  -- The two sides differ only in writing the open set as `Opens.interior s` or as
+  -- `⟨interior s, isOpen_interior⟩`, which agree by the definition of `Opens.interior`.
+  rfl
+
+namespace IsothermalSurface
+
+/-- **Maps from a surface with an almost complex structure.** Let `j` be a smooth almost complex
+structure on a real surface `X`. A map `u : X → N` is in `W^{1,p}_loc(X, N)` exactly when, on the
+Riemann surface `IsothermalSurface j` whose charts are the isothermal charts of `j`, it is in the
+local Sobolev class tested in holomorphic charts. In particular this class does not depend
+on `j`. -/
+theorem memWkpLocMap_one_comp_homeomorph_iff_isSobolevMap :
+    MemWkpLocMap J p 1 (u ∘ homeomorph j) ↔ IsSobolevMap 𝓘(ℝ, ℂ) J p u := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ) 1 (IsothermalSurface j) := IsManifold.of_le (n := ω) (by simp)
+  have : IsManifold 𝓘(ℝ, ℂ) 1 (IsothermalSurface j) :=
+    IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
+  rw [memWkpLocMap_one_iff_isSobolevMap, ← coe_diffeomorph,
+    (diffeomorph j).isSobolevMap_comp_diffeomorph_iff (by simp)]
+
+/-- **Weak differentials on a surface with an almost complex structure.** Let `j` be a smooth
+almost complex structure on a real surface `X`. The family `du` is a weak differential of the
+continuous map `u : X → N` exactly when, on the Riemann surface `IsothermalSurface j`, its
+composite with the differential of the identity map `IsothermalSurface j → X` is a weak
+differential tested in holomorphic charts. -/
+theorem hasWeakMFDeriv_comp_homeomorph_iff_hasWeakMFDerivMap :
+    HasWeakMFDeriv J (u ∘ homeomorph j) (fun x ↦ (du (homeomorph j x)).comp
+        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (homeomorph j) x)) ↔
+      Continuous u ∧ HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ) 1 (IsothermalSurface j) := IsManifold.of_le (n := ω) (by simp)
+  have : IsManifold 𝓘(ℝ, ℂ) 1 (IsothermalSurface j) :=
+    IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
+  rw [hasWeakMFDeriv_iff_hasWeakMFDerivMap, (homeomorph j).comp_continuous_iff']
+  refine and_congr_right fun hu ↦ ?_
+  rw [← coe_diffeomorph]
+  exact (diffeomorph j).hasWeakMFDerivMap_comp_diffeomorph_iff (by simp) hu
+
+end IsothermalSurface
+
+end Isothermal
+
+end TauCeti

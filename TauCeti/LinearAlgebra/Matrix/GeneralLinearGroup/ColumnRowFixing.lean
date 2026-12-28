@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Opposite
+public import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.Data.Matrix.Mul
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
@@ -53,6 +57,12 @@ the coordinates outside `T`. This file proves:
 * `TauCeti.columnRowFixingSubgroupSquareEquiv`: for `e : ι ≃ a ⊕ b`, the isomorphism of `GL a R`
   with the group fixing the rows and columns of `b`.
 * `TauCeti.columnRowFixingSubgroupEquiv`: the isomorphism `G^(T,T) ≃* GL Tᶜ R`.
+* `TauCeti.columnRowFixingBlock`: the block of the coordinates outside `P ∪ Q`, a homomorphism
+  `G^(P,Q) →* GL (P ∪ Q)ᶜ R` which is an isomorphism on `G^(P ∪ Q,P ∪ Q)`.
+* `Function.Embedding.extendGLEquivColumnRowFixingSubgroup`: extension by the identity along an
+  embedding with range `Tᶜ`, as an isomorphism with `G^(T,T)`.
+* `TauCeti.columnRowFixingSubgroupMulOppositeEquiv`: the inverse transpose, as an isomorphism
+  between `G^(P,Q)` over `R` and `G^(Q,P)` over `Rᵐᵒᵖ`.
 * `TauCeti.stabilizeVanDerKallen`: the upper inclusion `G_m^(P,Q) →* G_k^(P,Q)` along
   `TauCeti.stabilizeGL`, for `m ≤ k`, where the indices of `G_m` are those of `G_k` below `m`.
 * `TauCeti.columnRowFixingStabilization`: the upper inclusion `G_m^(P,Q) →* G_k^(P,Q)` for
@@ -60,6 +70,9 @@ the coordinates outside `T`. This file proves:
 
 ## Main results
 
+* `TauCeti.coe_mul_apply_of_mem_columnRowFixingSubgroup`,
+  `TauCeti.mul_coe_apply_of_mem_columnRowFixingSubgroup`: multiplication by an element of `G^(P,Q)`
+  on the left leaves the rows in `Q`, and on the right the columns in `P`, unchanged.
 * `TauCeti.mem_columnRowFixingSubgroup_iff`, `TauCeti.mem_columnRowFixingSubgroup_iff_mulVec`:
   membership in terms of the entries and of the standard basis vectors.
 * `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup`: conjugation by a matrix whose entries in the
@@ -79,11 +92,17 @@ the coordinates outside `T`. This file proves:
   `TauCeti.index_columnRowFixingSubgroup_empty_singleton`: over a division ring with `q` elements
   the group fixing one standard column, and over a field the group fixing one standard row, have
   index `q ^ n - 1`.
+* `TauCeti.oneSubVecMulVecGL_mem_columnRowFixingSubgroup`: the rank-one perturbations `1 - u v` of
+  the identity which lie in `G^(P,Q)`.
+* `TauCeti.abelianizationMap_columnRowFixingSubgroup_insert_surjective`: with two free coordinates,
+  `G^(P ∪ {a},Q) → G^(P,Q)` for `a ∈ Q` is onto on abelianizations.
 * `TauCeti.map_inverseTranspose_columnRowFixingSubgroup`: the inverse transpose maps `G^(P,Q)`
   onto `G^(Q,P)`.
 * `TauCeti.comap_stabilizeGL_columnRowFixingSubgroup`: the preimage of `G_k^(P,Q)` under the
   stabilization from `GL_m`.
-* `TauCeti.range_blockComplGL`: the block diagonal matrices `diag(1, g)` form `G^(T,T)`.
+* `TauCeti.range_blockComplGL`: the block diagonal matrices `diag(1, g)` form `G^(T,T)`, and
+  `Function.Embedding.range_extendGL`: so do the extensions by the identity along an embedding with
+  range `Tᶜ`.
 
 ## References
 
@@ -147,6 +166,18 @@ theorem mem_columnRowFixingSubgroup_iff : g ∈ columnRowFixingSubgroup R P Q �
   rw [forall_comm (α := ι) (β := P)]
   simp only [Subtype.forall]
   rfl
+
+/-- Left multiplication by an element of `G^(P,Q)` does not change the rows indexed by `Q`. -/
+theorem coe_mul_apply_of_mem_columnRowFixingSubgroup
+    (hg : g ∈ columnRowFixingSubgroup R P Q) {l : Type*} (A : Matrix ι l R) {i : ι} (hi : i ∈ Q)
+    (j : l) : ((g : Matrix ι ι R) * A) i j = A i j := by
+  simp [Matrix.mul_apply, (mem_columnRowFixingSubgroup_iff.1 hg).2 i hi, Matrix.one_apply]
+
+/-- Right multiplication by an element of `G^(P,Q)` does not change the columns indexed by `P`. -/
+theorem mul_coe_apply_of_mem_columnRowFixingSubgroup
+    (hg : g ∈ columnRowFixingSubgroup R P Q) {l : Type*} (B : Matrix l ι R) (i : l) {j : ι}
+    (hj : j ∈ P) : (B * (g : Matrix ι ι R)) i j = B i j := by
+  simp [Matrix.mul_apply, (mem_columnRowFixingSubgroup_iff.1 hg).1 j hj, Matrix.one_apply]
 
 /-- Membership in `G^(P,Q)` in terms of the standard basis vectors: `g e_j = e_j` for `j ∈ P`
 and `e_i* g = e_i*` for `i ∈ Q`. -/
@@ -409,6 +440,244 @@ theorem range_blockComplGL : (blockComplGL R T).range = columnRowFixingSubgroup 
   · rw [← GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm, MulEquiv.symm_apply_apply]
 
 end SquareCompl
+
+section Block
+
+variable {R : Type*}
+
+/-- **The block of the free coordinates** is multiplicative on `G^(P,Q)`: the homomorphism
+`G^(P,Q) →* GL (P ∪ Q)ᶜ R` sending `g` to its block with rows and columns outside `P ∪ Q`. It
+retracts `G^(P,Q)` onto the square group `G^(P ∪ Q,P ∪ Q)`
+(`TauCeti.columnRowFixingBlock_comp_inclusion`). -/
+def columnRowFixingBlock [Semiring R] (P Q : Set ι) [DecidablePred (· ∈ P ∪ Q)] :
+    columnRowFixingSubgroup R P Q →* GL ↥(P ∪ Q)ᶜ R :=
+  MonoidHom.toHomUnits
+    { toFun := fun g ↦ ((g : GL ι R) : Matrix ι ι R).submatrix Subtype.val Subtype.val
+      map_one' := by simp [submatrix_one _ Subtype.val_injective]
+      map_mul' := fun g h ↦ by
+        ext i j
+        have hg := mem_columnRowFixingSubgroup_iff.1 g.property
+        have hh := mem_columnRowFixingSubgroup_iff.1 h.property
+        have hP {l} (hl : l ∈ P) (i : ↥(P ∪ Q)ᶜ) : (i : ι) ≠ l := fun h ↦ i.property (.inl (h ▸ hl))
+        have hQ {l} (hl : l ∈ Q) (i : ↥(P ∪ Q)ᶜ) : l ≠ i := fun h ↦ i.property (.inr (h ▸ hl))
+        rw [submatrix_apply, Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply, Matrix.mul_apply,
+          ← Fintype.sum_subtype_add_sum_subtype (· ∈ (P ∪ Q)ᶜ)]
+        -- a coordinate `l ∈ P ∪ Q` contributes nothing, as `g i l = 0` or `h l j = 0`
+        refine (congrArg (_ + ·) (Finset.sum_eq_zero fun l _ ↦ ?_)).trans (add_zero _)
+        rcases not_not.1 l.property with hl | hl
+        · rw [hg.1 l hl, Matrix.one_apply_ne (hP hl i), zero_mul]
+        · rw [hh.2 l hl, Matrix.one_apply_ne (hQ hl j), mul_zero] }
+
+@[simp]
+theorem coe_columnRowFixingBlock [Semiring R] (P Q : Set ι) [DecidablePred (· ∈ P ∪ Q)]
+    (g : columnRowFixingSubgroup R P Q) :
+    (columnRowFixingBlock P Q g : Matrix ↥(P ∪ Q)ᶜ ↥(P ∪ Q)ᶜ R) =
+      ((g : GL ι R) : Matrix ι ι R).submatrix Subtype.val Subtype.val :=
+  (rfl)
+
+/-- On the square group `G^(P ∪ Q,P ∪ Q)` the block of the free coordinates is the isomorphism with
+`GL (P ∪ Q)ᶜ R`. -/
+theorem columnRowFixingBlock_comp_inclusion [Ring R] (P Q : Set ι) [DecidablePred (· ∈ P ∪ Q)] :
+    (columnRowFixingBlock P Q).comp (Subgroup.inclusion columnRowFixingSubgroup_square_le) =
+      (columnRowFixingSubgroupEquiv R (P ∪ Q)).toMonoidHom :=
+  MonoidHom.ext fun g ↦ Units.ext (by simp)
+
+variable {n : Type*} [Fintype n] [DecidableEq n] [Ring R]
+
+variable (R) in
+/-- Extension by the identity along `f : n ↪ ι` identifies `GL n R` with the group fixing the
+columns and rows outside the range of `f`. -/
+theorem _root_.Function.Embedding.range_extendGL (f : n ↪ ι) :
+    (f.extendGL R).range = columnRowFixingSubgroup R (Set.range f)ᶜ (Set.range f)ᶜ := by
+  classical
+  let e : n ≃ ↥(Set.range f)ᶜᶜ :=
+    (Equiv.ofInjective f f.injective).trans (Equiv.subtypeEquivRight fun x ↦ by simp)
+  have he : f = e.toEmbedding.trans (Function.Embedding.subtype (· ∈ (Set.range f)ᶜᶜ)) := by
+    ext x
+    simp [e]
+  have hr : (e.toEmbedding.extendGL R).range = ⊤ := by
+    rw [Function.Embedding.extendGL_toEmbedding]
+    exact MonoidHom.range_eq_top.2 (e.reindexGL R).surjective
+  conv_lhs => rw [he, Function.Embedding.extendGL_trans, MonoidHom.range_comp, hr,
+    ← MonoidHom.range_eq_map, ← blockComplGL_eq_extendGL, range_blockComplGL]
+
+/-- Extension by the identity along an embedding `f : n ↪ ι` whose range is the complement of `T`,
+as an isomorphism `GL n R ≃* G^(T,T)`. -/
+noncomputable def _root_.Function.Embedding.extendGLEquivColumnRowFixingSubgroup (f : n ↪ ι)
+    {T : Set ι} (hf : Set.range f = Tᶜ) : GL n R ≃* columnRowFixingSubgroup R T T :=
+  (MonoidHom.ofInjective (f.extendGL_injective R)).trans
+    (MulEquiv.subgroupCongr (by rw [f.range_extendGL R, hf, compl_compl]))
+
+@[simp]
+theorem _root_.Function.Embedding.coe_extendGLEquivColumnRowFixingSubgroup (f : n ↪ ι) {T : Set ι}
+    (hf : Set.range f = Tᶜ) (g : GL n R) :
+    (f.extendGLEquivColumnRowFixingSubgroup hf g : GL ι R) = f.extendGL R g :=
+  (rfl)
+
+/-- The inverse of `Function.Embedding.extendGLEquivColumnRowFixingSubgroup` takes the block on the
+range of `f`. -/
+@[simp]
+theorem _root_.Function.Embedding.coe_extendGLEquivColumnRowFixingSubgroup_symm (f : n ↪ ι)
+    {T : Set ι} (hf : Set.range f = Tᶜ) (g : columnRowFixingSubgroup R T T) :
+    ((f.extendGLEquivColumnRowFixingSubgroup hf).symm g : Matrix n n R) =
+      ((g : GL ι R) : Matrix ι ι R).submatrix f f := by
+  obtain ⟨u, rfl⟩ := (f.extendGLEquivColumnRowFixingSubgroup (R := R) hf).surjective g
+  ext i j
+  simp
+
+end Block
+
+section RankOne
+
+variable {R : Type*} [Ring R] {P Q : Set ι}
+
+/-- The rank-one perturbation `1 - u v` of the identity, for a column `u` and a row `v`, lies in
+`G^(P,Q)` when `u` vanishes on `Q` and `v` vanishes on `P`. -/
+theorem oneSubVecMulVecGL_mem_columnRowFixingSubgroup {t : Rˣ} {u v : ι → R}
+    (h : v ⬝ᵥ u = (t : R) + 1) (hu : ∀ i ∈ Q, u i = 0) (hv : ∀ j ∈ P, v j = 0) :
+    oneSubVecMulVecGL t u v h ∈ columnRowFixingSubgroup R P Q :=
+  mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦ by simp [vecMulVec_apply, hv j hj],
+    fun i hi j ↦ by simp [vecMulVec_apply, hu i hi]⟩
+
+/-- The matrix `1 + x e_j*`, for a column `x` vanishing on `Q` and `j ∉ P`, as an element of
+`G^(P,Q)`. -/
+private def addColumn {j : ι} (hj : j ∉ P) (x : ι → R) (hx : ∀ i ∈ Q, x i = 0) (hxj : x j = 0) :
+    columnRowFixingSubgroup R P Q :=
+  ⟨oneSubVecMulVecGL (-1) x (-Pi.single j 1) (by simp [hxj]),
+    oneSubVecMulVecGL_mem_columnRowFixingSubgroup _ hx fun l hl ↦ by
+      simp [ne_of_mem_of_not_mem hl hj]⟩
+
+/-- The matrix underlying `addColumn`. -/
+private theorem coe_addColumn {j : ι} (hj : j ∉ P) (x : ι → R) (hx : ∀ i ∈ Q, x i = 0)
+    (hxj : x j = 0) : ((addColumn hj x hx hxj : GL ι R) : Matrix ι ι R) =
+      1 + vecMulVec x (Pi.single j 1) := by
+  simp [addColumn, sub_eq_add_neg]
+
+/-- The matrices `1 + x e_j*` multiply by adding the columns `x`. -/
+private theorem addColumn_mul_addColumn {j : ι} (hj : j ∉ P) {x y z : ι → R}
+    (hx : ∀ i ∈ Q, x i = 0) (hy : ∀ i ∈ Q, y i = 0) (hz : ∀ i ∈ Q, z i = 0) (hxj : x j = 0)
+    (hyj : y j = 0) (hzj : z j = 0) (h : x + y = z) :
+    addColumn hj x hx hxj * addColumn hj y hy hyj = addColumn hj z hz hzj := by
+  refine Subtype.ext (Units.ext ?_)
+  simp only [Subgroup.coe_mul, Units.val_mul, coe_addColumn, ← h, add_vecMulVec]
+  simp [mul_add, add_mul, vecMulVec_mul_vecMulVec, hyj, add_assoc, add_comm]
+
+/-- If the column `x` also vanishes at a free coordinate `l`, then `1 + x e_a*` is the commutator of
+`1 + x e_l*` and `1 + e_l e_a*`. -/
+private theorem abelianization_of_addColumn_eq_one {a l : ι} (ha : a ∈ Q \ P)
+    (hl : l ∈ Pᶜ ∩ Qᶜ) (x : ι → R) (hx : ∀ i ∈ Q, x i = 0) (hxl : x l = 0) :
+    Group.Abelianization.of (addColumn ha.2 x hx (hx a ha.1)) = 1 := by
+  have hla : a ≠ l := ne_of_mem_of_not_mem ha.1 hl.2
+  have hlQ : ∀ i ∈ Q, (Pi.single l 1 : ι → R) i = 0 := fun i hi ↦
+    Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hl.2) _
+  have h : addColumn ha.2 x hx (hx a ha.1) *
+      (addColumn ha.2 _ hlQ (hlQ a ha.1) * addColumn hl.1 x hx hxl) =
+        addColumn hl.1 x hx hxl * addColumn ha.2 _ hlQ (hlQ a ha.1) := by
+    refine Subtype.ext (Units.ext ?_)
+    simp only [Subgroup.coe_mul, Units.val_mul, coe_addColumn]
+    simp [mul_add, add_mul, vecMulVec_mul_vecMulVec, hla, hx a ha.1]
+    abel
+  have := congrArg Group.Abelianization.of h
+  rwa [map_mul, map_mul, map_mul, mul_comm (Group.Abelianization.of (addColumn hl.1 x hx hxl)),
+    mul_eq_right] at this
+
+/-- With two free coordinates, fixing one more column `a ∈ Q` induces a surjection
+`G^(P ∪ {a},Q)ᵃᵇ → G^(P,Q)ᵃᵇ` on abelianizations, over any ring. -/
+theorem abelianizationMap_columnRowFixingSubgroup_insert_surjective {a : ι} (ha : a ∈ Q)
+    (h : 2 ≤ (P ∪ Q)ᶜ.ncard) :
+    Function.Surjective (Group.Abelianization.map (Subgroup.inclusion
+      (columnRowFixingSubgroup_le (R := R) (Set.subset_insert a P) (subset_rfl (a := Q))))) := by
+  by_cases haP : a ∈ P
+  · exact Group.Abelianization.map_surjective fun g ↦
+      ⟨⟨g, by rw [Set.insert_eq_of_mem haP]; exact g.property⟩,
+        Subtype.ext (Subgroup.coe_inclusion _ _)⟩
+  replace ha : a ∈ Q \ P := ⟨ha, haP⟩
+  -- For `g ∈ G^(P,Q)` and `x = e_a - g e_a`, the product `(1 + x e_a*) g` fixes `e_a`, and
+  -- `1 + x e_a*` is a product of two commutators, as `x` is the sum of two columns each vanishing
+  -- at a free coordinate.
+  intro y
+  obtain ⟨g, rfl⟩ := Group.Abelianization.surjective_of _ y
+  obtain ⟨f, hf, f', hf', hff'⟩ := Set.one_lt_ncard_iff_nontrivial.1 h
+  rw [Set.compl_union] at hf hf'
+  have hg := mem_columnRowFixingSubgroup_iff.1 g.property
+  let x : ι → R := fun i ↦ (1 : Matrix ι ι R) i a - ((g : GL ι R) : Matrix ι ι R) i a
+  have hx (i) (hi : i ∈ Q) : x i = 0 := by simp [x, hg.2 i hi]
+  have hfQ : ∀ i ∈ Q, (Pi.single f (x f) : ι → R) i = 0 := fun i hi ↦
+    Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hf.2) _
+  have hxQ : ∀ i ∈ Q, (x - Pi.single f (x f) : ι → R) i = 0 := fun i hi ↦ by
+    simp [hx i hi, hfQ i hi]
+  have ht : addColumn ha.2 _ hfQ (hfQ a ha.1) * addColumn ha.2 _ hxQ (hxQ a ha.1) =
+      addColumn ha.2 x hx (hx a ha.1) :=
+    addColumn_mul_addColumn _ _ _ _ _ _ _ (add_sub_cancel _ _)
+  have h1 : Group.Abelianization.of (addColumn ha.2 x hx (hx a ha.1)) = 1 := by
+    rw [← ht, map_mul, abelianization_of_addColumn_eq_one ha hf' _ hfQ
+      (Pi.single_eq_of_ne hff'.symm _), abelianization_of_addColumn_eq_one ha hf _ hxQ (by simp),
+      mul_one]
+  -- the product `(1 + x e_a*) g` fixes `e_a`
+  have hgt : ((addColumn ha.2 x hx (hx a ha.1) * g : columnRowFixingSubgroup R P Q) : GL ι R) ∈
+      columnRowFixingSubgroup R (insert a P) Q := by
+    have h2 := mem_columnRowFixingSubgroup_iff.1 (addColumn ha.2 x hx (hx a ha.1) * g).property
+    refine mem_columnRowFixingSubgroup_iff.2 ⟨?_, h2.2⟩
+    rintro l (rfl | hl) i
+    · have hga : ((g : GL ι R) : Matrix ι ι R) l l = 1 := by simp [hg.2 l ha.1 l]
+      rw [Subgroup.coe_mul, Units.val_mul, coe_addColumn]
+      simp [add_mul, vecMulVec_mul, vecMulVec_apply, hga, x]
+    · exact h2.1 l hl i
+  refine ⟨Group.Abelianization.of ⟨_, hgt⟩, ?_⟩
+  have hinc : Subgroup.inclusion (columnRowFixingSubgroup_le (R := R) (Set.subset_insert a P)
+      (subset_rfl (a := Q))) ⟨_, hgt⟩ = addColumn ha.2 x hx (hx a ha.1) * g :=
+    Subtype.ext (Subgroup.coe_inclusion _ _)
+  rw [Group.Abelianization.map_of, hinc, map_mul, h1, one_mul]
+
+end RankOne
+
+section MulOpposite
+
+variable {R : Type*} [Semiring R]
+
+/-- The inverse transpose `g ↦ (g⁻¹)ᵀ` into the opposite ring exchanges `G^(P,Q)` and `G^(Q,P)`. -/
+theorem unop_transposeOpEquiv_inv_mem_columnRowFixingSubgroup_iff {P Q : Set ι} {g : GL ι R} :
+    (GeneralLinearGroup.transposeOpEquiv g⁻¹).unop ∈ columnRowFixingSubgroup Rᵐᵒᵖ Q P ↔
+      g ∈ columnRowFixingSubgroup R P Q := by
+  have h (i j : ι) : (1 : Matrix ι ι Rᵐᵒᵖ) i j = MulOpposite.op ((1 : Matrix ι ι R) j i) := by
+    simp [Matrix.one_apply, eq_comm, apply_ite MulOpposite.op]
+  rw [← inv_mem_iff (x := g), mem_columnRowFixingSubgroup_iff, mem_columnRowFixingSubgroup_iff,
+    and_comm]
+  simp only [GeneralLinearGroup.coe_unop_transposeOpEquiv, h, map_apply, transpose_apply,
+    MulOpposite.op_inj]
+
+variable (R) in
+/-- **Duality.** The inverse transpose into the opposite ring, as an isomorphism between `G^(P,Q)`
+over `R` and `G^(Q,P)` over `Rᵐᵒᵖ`. It turns statements on columns into statements on rows. Over a
+commutative ring, `TauCeti.map_inverseTranspose_columnRowFixingSubgroup` is the corresponding
+statement for the inverse transpose within `GL ι R`. -/
+def columnRowFixingSubgroupMulOppositeEquiv (P Q : Set ι) :
+    columnRowFixingSubgroup R P Q ≃* columnRowFixingSubgroup Rᵐᵒᵖ Q P where
+  toFun g := ⟨(GeneralLinearGroup.transposeOpEquiv (g : GL ι R)⁻¹).unop,
+    unop_transposeOpEquiv_inv_mem_columnRowFixingSubgroup_iff.2 g.property⟩
+  invFun g := ⟨(GeneralLinearGroup.transposeOpEquiv.symm (.op (g : GL ι Rᵐᵒᵖ)))⁻¹,
+    unop_transposeOpEquiv_inv_mem_columnRowFixingSubgroup_iff.1 (by simp)⟩
+  left_inv g := by simp
+  right_inv g := by simp
+  map_mul' g h := by simp
+
+@[simp]
+theorem coe_columnRowFixingSubgroupMulOppositeEquiv {P Q : Set ι}
+    (g : columnRowFixingSubgroup R P Q) :
+    (columnRowFixingSubgroupMulOppositeEquiv R P Q g : GL ι Rᵐᵒᵖ) =
+      (GeneralLinearGroup.transposeOpEquiv (g : GL ι R)⁻¹).unop :=
+  (rfl)
+
+/-- The inverse of `TauCeti.columnRowFixingSubgroupMulOppositeEquiv` is the inverse transpose out of
+the opposite ring. -/
+@[simp]
+theorem coe_columnRowFixingSubgroupMulOppositeEquiv_symm {P Q : Set ι}
+    (g : columnRowFixingSubgroup Rᵐᵒᵖ Q P) :
+    ((columnRowFixingSubgroupMulOppositeEquiv R P Q).symm g : GL ι R) =
+      (GeneralLinearGroup.transposeOpEquiv.symm (.op (g : GL ι Rᵐᵒᵖ)))⁻¹ :=
+  (rfl)
+
+end MulOpposite
 
 section Stabilize
 

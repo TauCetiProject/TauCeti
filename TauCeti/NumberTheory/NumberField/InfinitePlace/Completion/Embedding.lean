@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
@@ -22,10 +23,16 @@ An algebraic representation of the archimedean group `∏_v SL₂(K_v)` lets the
 complex place act on `ℂ²` through both of its embeddings, one factor through each; the extension
 of `σ` is the map through which the factor indexed by `σ` sees `K_v`.
 
+The two embeddings at a complex place can carry different infinitesimal weights
+[Buzzard–Gee, arXiv:1009.0785, §3.2]. The type `v.EmbeddingAt` keeps both labels.
+Restriction identifies the continuous complex embeddings of the completion with this fibre.
+
 ## Main definitions
 
 * `NumberField.InfinitePlace.Completion.extensionEmbeddingOf v σ`: the extension of `σ` to the
   completion `K_v`, when `σ` induces `v`.
+* `NumberField.InfinitePlace.EmbeddingAt.completionEquiv` identifies the embeddings inducing
+  the place with the continuous embeddings of the completion.
 
 ## Main results
 
@@ -125,3 +132,79 @@ theorem extensionEmbeddingOf_conjugate {σ : K →+* ℂ} (h : mk σ = v) :
     fun x ↦ by simp [extensionEmbeddingOf_algebraMap h, conjugate_coe_eq]).symm
 
 end NumberField.InfinitePlace.Completion
+
+namespace NumberField.InfinitePlace
+
+open Completion
+
+variable {K : Type*} [Field K] (w : InfinitePlace K)
+
+/-- Every continuous complex embedding of an archimedean completion preserves the norm. -/
+theorem Completion.isometry_of_continuous {f : w.Completion →+* ℂ} (hf : Continuous f) :
+    Isometry f := by
+  rcases w.isReal_or_isComplex with hw | hw
+  · let e := ringEquivRealOfIsReal hw
+    have h : f.comp e.symm.toRingHom = Complex.ofRealHom :=
+      Complex.ringHom_eq_ofReal_of_continuous
+        (hf.comp (isometryEquivRealOfIsReal hw).symm.continuous)
+    have he : f = Complex.ofRealHom.comp e.toRingHom := by
+      ext x : 1
+      simpa [RingHom.comp_apply] using DFunLike.congr_fun h (e x)
+    rw [he]
+    exact Complex.isometry_ofReal.comp (isometry_extensionEmbeddingOfIsReal hw)
+  · let e := ringEquivComplexOfIsComplex hw
+    have h : Continuous (f.comp e.symm.toRingHom) :=
+      hf.comp (isometryEquivComplexOfIsComplex hw).symm.continuous
+    have he : Isometry (f.comp e.symm.toRingHom) := by
+      rcases Complex.ringHom_eq_id_or_conj_of_continuous h with he | he
+      · rw [he]
+        exact isometry_id
+      · rw [he]
+        exact Complex.isometry_conj
+    have hcomp : (f.comp e.symm.toRingHom).comp e.toRingHom = f := by
+      ext x : 1
+      simp
+    rw [← hcomp]
+    exact he.comp (isometry_extensionEmbedding w)
+
+/-- Restricting a continuous complex embedding to the ground field induces this place. -/
+theorem Completion.mk_comp_algebraMap {f : w.Completion →+* ℂ} (hf : Continuous f) :
+    mk (f.comp (algebraMap K w.Completion)) = w := by
+  apply InfinitePlace.ext
+  intro a
+  rw [InfinitePlace.apply, RingHom.comp_apply,
+    (isometry_of_continuous w hf).norm_map_of_map_zero (map_zero f), Completion.norm_algebraMap]
+
+namespace EmbeddingAt
+
+variable {w} (σ : w.EmbeddingAt)
+
+/-- Each extension is obtained by a continuous real algebra automorphism of the target. -/
+theorem extensionEmbeddingOf_apply (x : w.Completion) :
+    extensionEmbeddingOf w σ.val x = σ.continuousAlgEquiv (extensionEmbedding w x) := by
+  by_cases h : σ.val = w.embedding
+  · rw [σ.continuousAlgEquiv_of_eq h, ContinuousAlgEquiv.refl_apply, h,
+      extensionEmbeddingOf_embedding]
+  · rw [σ.continuousAlgEquiv_of_ne h, extensionEmbeddingOf_of_ne w h, RingHom.comp_apply,
+      Complex.conjCAE_apply]
+
+variable (w) in
+/-- Embeddings inducing a place correspond to continuous embeddings of its completion. -/
+def completionEquiv : w.EmbeddingAt ≃ {f : w.Completion →+* ℂ // Continuous f} where
+  toFun σ := ⟨extensionEmbeddingOf w σ.val, continuous_extensionEmbeddingOf w σ.val⟩
+  invFun f := ⟨f.val.comp (algebraMap K w.Completion),
+    mk_comp_algebraMap w f.property⟩
+  left_inv σ := Subtype.ext (RingHom.ext (extensionEmbeddingOf_algebraMap σ.property))
+  right_inv f :=
+    Subtype.ext (eq_extensionEmbeddingOf (mk_comp_algebraMap w f.property) f.property
+      fun x ↦ (RingHom.comp_apply _ _ x).symm).symm
+
+@[simp] theorem completionEquiv_apply (σ : w.EmbeddingAt) :
+    (completionEquiv w σ).val = extensionEmbeddingOf w σ.val := (rfl)
+
+@[simp] theorem completionEquiv_symm_apply (f : {f : w.Completion →+* ℂ // Continuous f}) :
+    ((completionEquiv w).symm f).val = f.val.comp (algebraMap K w.Completion) := (rfl)
+
+end EmbeddingAt
+
+end NumberField.InfinitePlace

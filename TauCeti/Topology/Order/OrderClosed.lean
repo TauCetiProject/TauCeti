@@ -75,6 +75,8 @@ The upper closure of a compact set is closed when the order relation is closed.
   closed, without continuity of translation.
 * `TauCeti.exists_countable_Ioi_eq_biUnion_Ici`: in a separable linear order with an order-closed
   topology, an open ray `(a, ∞)` is a countable union of closed rays `[b, ∞)`.
+* `TauCeti.continuousOn_of_forall_lt_eq`: a function continuous away from `a` is continuous on a
+  set with no points below some `ε > a` other than `a`.
 -/
 
 public section
@@ -342,6 +344,20 @@ theorem exists_countable_Ioi_eq_biUnion_Ici {α : Type*} [LinearOrder α] [Topol
   · obtain ⟨b, hbD, hab, hbc⟩ := hDd.exists_mem_open isOpen_Ioo
       ((not_covBy_iff_exists_mem_Ioo hac).1 hc)
     exact Set.mem_iUnion₂.2 ⟨b, ⟨.inl hbD, hab⟩, hbc.le⟩
+
+/-- A function continuous at every point of `U` other than `a` is continuous on `U` when `U` has no
+points below some `ε > a` other than `a` itself, so that `a`, if it lies in `U`, is isolated in
+`U`. -/
+theorem continuousOn_of_forall_lt_eq {α β : Type*} [TopologicalSpace α] [LinearOrder α]
+    [ClosedIciTopology α] [TopologicalSpace β] {U : Set α} {g : α → β} {a ε : α} (hε : a < ε)
+    (hU : ∀ x ∈ U, x < ε → x = a) (hg : ∀ x ∈ U, x ≠ a → ContinuousAt g x) :
+    ContinuousOn g U := by
+  intro x hx
+  rcases eq_or_ne x a with rfl | hxa
+  · refine (continuousWithinAt_const (b := g x)).congr_of_eventuallyEq ?_ rfl
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hε)] with y hy hyε
+    rw [hU y hy hyε]
+  · exact (hg x hx hxa).continuousWithinAt
 
 end TauCeti
 

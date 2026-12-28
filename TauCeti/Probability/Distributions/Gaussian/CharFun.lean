@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.ODE.ExpQuadratic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # The characteristic function of the real Gaussian law
@@ -45,6 +46,8 @@ equation.
 * `TauCeti.Probability.abs_charFunDensity_sub_gaussianPDFReal_le`: the distance between the
   inversion density of a measure and the normal density is at most `(2π)⁻¹` times the `L¹`
   distance between their characteristic functions.
+* `TauCeti.Probability.tendstoUniformly_gaussianPDFReal`: the Gaussian densities depend
+  continuously, uniformly on the line, on the mean and the nonzero variance.
 * `TauCeti.Probability.eq_gaussianReal_of_deriv_charFun`: a law on `ℝ` with a second moment whose
   characteristic function `φ` satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0` is the normal
   law with its own mean and variance. The proof solves the differential equation with
@@ -53,8 +56,8 @@ equation.
 
 public section
 
-open MeasureTheory ProbabilityTheory Complex
-open scoped ENNReal NNReal Real
+open MeasureTheory ProbabilityTheory Complex Filter
+open scoped ENNReal NNReal Real Topology
 
 namespace TauCeti.Probability
 
@@ -135,6 +138,46 @@ theorem abs_charFunDensity_sub_gaussianPDFReal_le {μ : Measure ℝ}
       (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun (gaussianReal m v) t‖ := by
   rw [← charFunDensity_gaussianReal]
   exact Measure.abs_charFunDensity_sub_le hμ (integrable_charFun_gaussianReal m hv) x
+
+/-- The Gaussian density of mean `m` and variance `v` tends to that of mean `m₀` and variance
+`v₀ ≠ 0`, uniformly on the line, as `(m, v)` tends to `(m₀, v₀)`. This fails at `v₀ = 0`, where the
+limit is the zero function while the maximum of the density tends to infinity as `v → 0` with
+`v ≠ 0`. -/
+theorem tendstoUniformly_gaussianPDFReal {m₀ : ℝ} {v₀ : ℝ≥0} (hv₀ : v₀ ≠ 0) :
+    TendstoUniformly (fun p : ℝ × ℝ≥0 ↦ gaussianPDFReal p.1 p.2) (gaussianPDFReal m₀ v₀)
+      (𝓝 (m₀, v₀)) := by
+  -- The distance is at most the `L¹` distance of the characteristic functions, which tends to `0`
+  -- by dominated convergence: near `v₀` they are dominated by that of `N(0, v₀ / 2)`.
+  have hhalf : v₀ / 2 < v₀ := NNReal.half_lt_self hv₀
+  have hev : ∀ᶠ p : ℝ × ℝ≥0 in 𝓝 (m₀, v₀), v₀ / 2 < p.2 :=
+    continuous_snd.continuousAt.eventually_const_lt hhalf
+  have hlim : Tendsto (fun p : ℝ × ℝ≥0 ↦ ∫ t, ‖charFun (gaussianReal p.1 p.2) t -
+      charFun (gaussianReal m₀ v₀) t‖) (𝓝 (m₀, v₀)) (𝓝 0) := by
+    rw [← integral_zero ℝ ℝ (μ := volume)]
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun t ↦ 2 * ‖charFun (gaussianReal 0 (v₀ / 2)) t‖) (.of_forall fun p ↦ ?_) ?_
+      ((integrable_charFun_gaussianReal 0 (by simpa using hv₀)).norm.const_mul 2)
+      (.of_forall fun t ↦ ?_)
+    · exact (stronglyMeasurable_charFun.sub stronglyMeasurable_charFun).norm.aestronglyMeasurable
+    · filter_upwards [hev] with p hp
+      refine .of_forall fun t ↦ ?_
+      have hle {w : ℝ≥0} (n : ℝ) (hw : v₀ / 2 ≤ w) :
+          ‖charFun (gaussianReal n w) t‖ ≤ ‖charFun (gaussianReal 0 (v₀ / 2)) t‖ := by
+        rw [norm_charFun_gaussianReal, norm_charFun_gaussianReal]
+        gcongr
+      rw [norm_norm, two_mul]
+      exact (norm_sub_le _ _).trans (add_le_add (hle _ hp.le) (hle _ hhalf.le))
+    · have h : Continuous fun p : ℝ × ℝ≥0 ↦ charFun (gaussianReal p.1 p.2) t := by
+        simp only [charFun_gaussianReal]
+        fun_prop
+      simpa using ((h.sub (continuous_const (y := charFun (gaussianReal m₀ v₀) t))).norm).tendsto
+        (m₀, v₀)
+  have hlim' := hlim.const_mul (2 * π)⁻¹
+  rw [mul_zero] at hlim'
+  refine tendstoUniformly_of_eventually_norm_sub_le hlim' (hev.mono fun p hp x ↦ ?_)
+  rw [Real.norm_eq_abs, ← charFunDensity_gaussianReal p.1]
+  exact abs_charFunDensity_sub_gaussianPDFReal_le (integrable_charFun_gaussianReal _ hp.ne_bot)
+    hv₀ x
 
 /-- If the characteristic function `φ` of a probability measure `μ` on `ℝ` with a second moment
 satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0`, then `μ` is the normal law with the mean

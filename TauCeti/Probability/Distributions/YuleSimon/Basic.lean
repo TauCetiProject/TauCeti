@@ -121,6 +121,23 @@ theorem yuleSimonWeightReal_add_one {k : ℕ} (hk : k ≠ 0) :
     beta_add_one_left hk'.ne' (by rwa [← add_assoc]), ← add_assoc]
   ring
 
+/-- The Yule–Simon masses of shape `2` are `4 / (k (k + 1) (k + 2))`. For `k = 0` both sides are
+`0`. -/
+theorem yuleSimonWeightReal_two_left (k : ℕ) :
+    yuleSimonWeightReal 2 k = 4 / (k * (k + 1) * (k + 2)) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  induction k, hk using Nat.le_induction with
+  | base =>
+    rw [yuleSimonWeightReal_one zero_lt_two]
+    norm_num
+  | succ k hk ih =>
+    rw [yuleSimonWeightReal_add_one (Nat.pos_iff_ne_zero.1 hk), ih]
+    have : (0 : ℝ) < k := Nat.cast_pos.2 hk
+    push_cast
+    field_simp
+    ring
+
 /-- For positive shape, the real mass is positive exactly at the positive integers. -/
 theorem yuleSimonWeightReal_pos_iff (hρ : 0 < ρ) (k : ℕ) :
     0 < yuleSimonWeightReal ρ k ↔ k ≠ 0 := by

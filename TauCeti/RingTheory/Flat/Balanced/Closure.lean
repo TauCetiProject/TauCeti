@@ -41,6 +41,8 @@ Modules in different universes are first lifted to a common one: flatness is inv
   last term.
 * `LinearMap.ker_inf_smul_top_eq_smul_of_balancedFlat`: `ker g ⊓ I • ⊤ = I • ker g` for a
   surjection `g` onto a flat module.
+* `LinearMap.smul_ker_eq_of_map_ker_eq`: if moreover `ker g ≤ I • ⊤`, then `I • ker f = ker f` for
+  every linear map `f` whose kernel is the image of `ker g` under a linear map.
 
 ## References
 
@@ -219,3 +221,15 @@ theorem LinearMap.ker_inf_smul_top_eq_smul_of_balancedFlat {A : Type u} [Ring A]
   -- Replace `N` by `M ⧸ ker g`, which lives in the universe of `M`.
   have := BalancedFlat.of_linearEquiv (g.quotKerEquivOfSurjective hg)
   exact Submodule.inf_smul_top_eq_smul_of_balancedFlat _ I
+
+/-- **Divisible kernels from a flat cover.** Let `g : M →ₗ[A] N` be surjective with `N` flat, and
+let `I` be a left ideal of `A` with `ker g ≤ I • M`. If `q` maps `ker g` onto the kernel of a linear
+map `f`, then `I • ker f = ker f`. The target of `f` need not be flat. -/
+theorem LinearMap.smul_ker_eq_of_map_ker_eq {A : Type*} [Ring A] {M N M' N' : Type*}
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] [AddCommGroup M'] [Module A M']
+    [AddCommGroup N'] [Module A N'] [BalancedFlat A N] {I : Ideal A} {g : M →ₗ[A] N}
+    (hg : Function.Surjective g) (hgI : LinearMap.ker g ≤ I • ⊤) {q : M →ₗ[A] M'}
+    {f : M' →ₗ[A] N'} (hq : (LinearMap.ker g).map q = LinearMap.ker f) :
+    I • LinearMap.ker f = LinearMap.ker f := by
+  rw [← hq, ← Submodule.map_smul'', ← ker_inf_smul_top_eq_smul_of_balancedFlat I g hg,
+    inf_eq_left.2 hgI]

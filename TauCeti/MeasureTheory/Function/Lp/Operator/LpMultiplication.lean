@@ -49,7 +49,8 @@ Multiplication by the indicator of a measurable set `s` is the operator
 by zero (`TauCeti.extendByZeroRestrict_LpToLpRestrictCLM`), is the identity for `univ`,
 zero for `∅` and composes by intersection (`indicatorMultiplication_comp_indicatorMultiplication`),
 cut-offs to a set and its complement add up to the identity (`indicatorMultiplication_add_compl`),
-so their norms bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
+as do those to the members of a finite partition (`sum_indicatorMultiplication_eq`),
+so the norms of the former bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
 it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
@@ -407,6 +408,21 @@ theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ)
     indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p hs.compl f = f := by
   simpa [Set.compl_eq_univ_sdiff] using
     indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs .univ f
+
+/-- The cut-offs of an `Lᵖ` class to finitely many measurable sets which partition almost all of the
+space add up to the class. -/
+theorem sum_indicatorMultiplication_eq {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hAm : ∀ i, MeasurableSet (A i)) (hA : ∀ᵐ x ∂μ, ∃! i, x ∈ A i) (f : Lp E p μ) :
+    ∑ i, indicatorMultiplication 𝕜 p (hAm i) f = f := by
+  refine Lp.ext ?_
+  filter_upwards [hA, Lp.coeFn_fun_finsetSum Finset.univ fun i ↦
+    indicatorMultiplication 𝕜 p (hAm i) f,
+    ae_all_iff.2 fun i ↦ indicatorMultiplication_ae (𝕜 := 𝕜) (hAm i) f] with x hx h₁ h₂
+  obtain ⟨i, hi, huniq⟩ := hx
+  rw [h₁, Finset.sum_eq_single i, h₂ i, Set.indicator_of_mem hi]
+  · intro j _ hj
+    rw [h₂ j, Set.indicator_of_notMem fun hxj ↦ hj (huniq j hxj)]
+  · simp
 
 /-- The `Lᵖ` norm of a class is at most the sum of the norms of its cut-offs to a measurable set
 and to its complement. -/

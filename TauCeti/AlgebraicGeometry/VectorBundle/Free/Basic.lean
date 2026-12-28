@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
@@ -31,6 +32,12 @@ composites (`FiniteLocallyFreeSheaf.freeMatrixHom_mul`), and its pullback along 
 schemes `f : Y ⟶ X` is, through the identification `f^* 𝒪_X^I ≅ 𝒪_Y^I`, the morphism of the
 matrix obtained by pulling back every entry of `A` along `f`
 (`FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom`).
+
+Every morphism `𝒪_X^I ⟶ 𝒪_X^J` has a matrix (`FiniteLocallyFreeSheaf.freeMatrixHomEquiv`), so the
+endomorphism ring of `𝒪_X^I` is the ring of matrices of global functions
+(`FiniteLocallyFreeSheaf.matrixRingEquivEndFree`) and the automorphism group of `𝒪_X^I` is the
+general linear group of the ring of global functions
+(`FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree`).
 
 These are the coordinate descriptions used for the geometric vector bundles of free sheaves,
 which are affine spaces.
@@ -225,6 +232,96 @@ lemma freeMatrixHom_mul {K : Type u} [Fintype K] (A : Matrix K J Γ(X, ⊤))
         ((unitHomFreeEquiv_comp_freeMatrixHom A _).trans
           (congrArg (A *ᵥ ·) ((unitHomFreeEquiv X J).apply_symm_apply _))).symm).trans
       (ιFree_freeMatrixHom_assoc B i (freeMatrixHom A).hom).symm
+
+/-- The morphism of free sheaves with matrix `A + B` is the sum of those with matrices `A` and
+`B`. -/
+lemma freeMatrixHom_add (A B : Matrix J I Γ(X, ⊤)) :
+    freeMatrixHom (A + B) = freeMatrixHom A + freeMatrixHom B :=
+  -- Composites with Mathlib's `ιFree` are not reducibly composites in `X.Modules`, so they are
+  -- rewritten by `Eq.trans` rather than `rw`.
+  free_hom_ext fun i ↦ (ιFree_freeMatrixHom (A + B) i).trans <|
+    (map_add (unitHomFreeEquiv X J).symm (fun j ↦ A j i) fun j ↦ B j i).trans <|
+      (congrArg₂ (fun a b : 𝟙_ X.Modules ⟶ (free X J).obj ↦ a + b)
+        (ιFree_freeMatrixHom A i) (ιFree_freeMatrixHom B i)).symm.trans
+          (Preadditive.comp_add _ _ _ _ _ _).symm
+
+/-- Morphisms of free sheaves `𝒪_X^I ⟶ 𝒪_X^J` correspond additively to matrices of global functions,
+by `freeMatrixHom`. -/
+def freeMatrixHomEquiv : Matrix J I Γ(X, ⊤) ≃+ (free X I ⟶ free X J) where
+  toFun := freeMatrixHom
+  invFun f := .of fun j i ↦ unitHomFreeEquiv X J (SheafOfModules.ιFree i ≫ f.hom) j
+  left_inv A := by
+    ext j i
+    exact congrFun ((unitHomFreeEquiv X J).symm_apply_eq.1 (ιFree_freeMatrixHom A i).symm).symm j
+  -- As in `freeMatrixHom_add`, `rw` does not rewrite the composites with `ιFree`.
+  right_inv f := free_hom_ext fun i ↦ (ιFree_freeMatrixHom _ i).trans
+    ((unitHomFreeEquiv X J).symm_apply_apply _)
+  map_add' := freeMatrixHom_add
+
+/-- The morphism with matrix `A` is `freeMatrixHom A`. -/
+@[simp]
+lemma freeMatrixHomEquiv_apply (A : Matrix J I Γ(X, ⊤)) :
+    freeMatrixHomEquiv A = freeMatrixHom A :=
+  (rfl)
+
+/-- The matrix of a morphism `f` of free sheaves has as its `i`-th column the coordinates of the
+image of the `i`-th basis vector. -/
+lemma freeMatrixHomEquiv_symm_apply (f : free X I ⟶ free X J) (j : J) (i : I) :
+    freeMatrixHomEquiv.symm f j i = unitHomFreeEquiv X J (SheafOfModules.ιFree i ≫ f.hom) j :=
+  (rfl)
+
+/-- The matrix of `freeMatrixHom A` is `A`. -/
+@[simp]
+lemma freeMatrixHomEquiv_symm_freeMatrixHom (A : Matrix J I Γ(X, ⊤)) :
+    freeMatrixHomEquiv.symm (freeMatrixHom A) = A :=
+  freeMatrixHomEquiv.symm_apply_apply A
+
+/-- A morphism of free sheaves is the one given by its matrix. -/
+@[simp]
+lemma freeMatrixHom_freeMatrixHomEquiv_symm (f : free X I ⟶ free X J) :
+    freeMatrixHom (freeMatrixHomEquiv.symm f) = f :=
+  freeMatrixHomEquiv.apply_symm_apply f
+
+/-- The endomorphism ring of `𝒪_X^I` is the ring of matrices of global functions. -/
+def matrixRingEquivEndFree : Matrix I I Γ(X, ⊤) ≃+* End (free X I) where
+  toEquiv := freeMatrixHomEquiv.toEquiv.trans End.homEquiv.symm
+  map_mul' A B := End.ext (freeMatrixHom_mul A B)
+  map_add' A B := End.ext (freeMatrixHom_add A B)
+
+/-- The endomorphism with matrix `A` is `freeMatrixHom A`. -/
+@[simp]
+lemma matrixRingEquivEndFree_apply_asHom (A : Matrix I I Γ(X, ⊤)) :
+    (matrixRingEquivEndFree A).asHom = freeMatrixHom A :=
+  (rfl)
+
+/-- The matrix of an endomorphism is its matrix as a morphism. This is not a `simp` lemma, because
+it would hide the inverse from `RingEquiv.apply_symm_apply`. -/
+lemma matrixRingEquivEndFree_symm_apply (f : End (free X I)) :
+    matrixRingEquivEndFree.symm f = freeMatrixHomEquiv.symm f.asHom :=
+  (rfl)
+
+/-- **Automorphisms of a free sheaf.** The automorphism group of `𝒪_X^I` is the general linear group
+of the ring of global functions, acting by `freeMatrixHom`. -/
+def generalLinearGroupMulEquivAutFree [DecidableEq I] : GL I Γ(X, ⊤) ≃* Aut (free X I) :=
+  (Units.mapEquiv matrixRingEquivEndFree.toMulEquiv).trans (Aut.unitsEndEquivAut _)
+
+/-- The automorphism given by an invertible matrix `A` is `freeMatrixHom A`. -/
+@[simp]
+lemma generalLinearGroupMulEquivAutFree_apply_asIso_hom [DecidableEq I] (A : GL I Γ(X, ⊤)) :
+    (generalLinearGroupMulEquivAutFree A).asIso.hom = freeMatrixHom A.val :=
+  (rfl)
+
+/-- The inverse of the automorphism given by an invertible matrix `A` is `freeMatrixHom A⁻¹`. -/
+@[simp]
+lemma generalLinearGroupMulEquivAutFree_apply_asIso_inv [DecidableEq I] (A : GL I Γ(X, ⊤)) :
+    (generalLinearGroupMulEquivAutFree A).asIso.inv = freeMatrixHom (A⁻¹).val :=
+  (rfl)
+
+/-- The invertible matrix of an automorphism is the matrix of the underlying morphism. -/
+@[simp]
+lemma generalLinearGroupMulEquivAutFree_symm_apply_val [DecidableEq I] (a : Aut (free X I)) :
+    (generalLinearGroupMulEquivAutFree.symm a).val = freeMatrixHomEquiv.symm a.asIso.hom :=
+  (rfl)
 
 /-- Evaluating a family `s` of global sections of `M` on the global section of `𝒪_X^I` with
 coordinates `v` gives the linear combination `∑ i, v i • s i`. -/

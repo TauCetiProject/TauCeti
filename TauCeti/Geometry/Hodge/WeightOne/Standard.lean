@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The standard principally polarized Hodge structure of weight one on `ℤ^{2g}`
@@ -208,11 +209,8 @@ theorem riemannForm_def : riemannForm l = toBilin' (J l ℤ) := (rfl)
 `Q(x, y) = ∑ᵢ (x_{inr i} y_{inl i} - x_{inl i} y_{inr i})`. -/
 @[simp]
 theorem riemannForm_apply (x y : Lattice l) :
-    riemannForm l x y = ∑ i, (x (.inr i) * y (.inl i) - x (.inl i) * y (.inr i)) := by
-  simp only [riemannForm, toBilin'_apply', J, fromBlocks_mulVec, zero_mulVec, neg_mulVec,
-    one_mulVec, zero_add, add_zero, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    Pi.neg_apply, Function.comp_apply, mul_neg, Finset.sum_neg_distrib, Finset.sum_sub_distrib]
-  ring
+    riemannForm l x y = ∑ i, (x (.inr i) * y (.inl i) - x (.inl i) * y (.inr i)) :=
+  toBilin'_J_apply x y
 
 /-- The real scalar extension of the standard symplectic form, in coordinates. -/
 theorem baseChange_riemannForm_apply (x y : Realification (Lattice l)) :

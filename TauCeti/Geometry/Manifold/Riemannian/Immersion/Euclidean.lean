@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
+public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
@@ -48,12 +50,18 @@ vector of two basic examples:
 * `TauCeti.immersionSecondFundamentalFormAt_eq_secondFundamentalForm`: on model spaces the
   connection-based second fundamental form agrees with the Fréchet second fundamental form.
 * `TauCeti.immersionSecondFundamentalForm_model_space`: `B(X, Y) = (D_X (df Y))^⊥`.
+* `TauCeti.immersionSecondFundamentalFormAt_model_space`: the same formula for the form at a point.
 * `TauCeti.immersionSecondFundamentalFormAt_model_space_eq_sub`: for an isometric immersion,
   `B(v, w) = D_v (df W) - df (∇_v W)`.
 * `TauCeti.immersionNormalConnection_model_space`: `∇^⊥_X ν = (D_X ν)^⊥`.
 * `TauCeti.immersionSecondFundamentalFormAt_affine`, `TauCeti.immersionShapeOperatorAt_affine`,
   `TauCeti.immersionPrincipalCurvatures_affine`, `TauCeti.immersionMeanCurvatureVector_affine`:
   affine maps have `B = 0`, `S_ν = 0`, principal curvatures `0` and `H = 0`.
+* `TauCeti.immersionSecondFundamentalFormAt_continuousLinearMap` and
+  `TauCeti.immersionSecondFundamentalFormAt_linearIsometry`: linear maps have `B = 0`, and so do
+  their restrictions to open sets
+  (`TauCeti.immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal`,
+  `TauCeti.immersionSecondFundamentalFormAt_linearIsometry_comp_subtypeVal`).
 * `TauCeti.orthogonalNormalSpace_subtypeVal_sphere`: the normal space of `Sⁿ` at `x` is `ℝ x`.
 * `TauCeti.immersionSecondFundamentalFormAt_subtypeVal_sphere`: `B_x(v, w) = -⟪v, w⟫ x`.
 * `TauCeti.immersionShapeOperatorAt_subtypeVal_sphere`: `S_ν = -⟪x, ν⟫ id`, and
@@ -117,7 +125,23 @@ theorem immersionNormalConnection_model_space {f : M → F}
   rw [immersionNormalConnection_def, alongMap_leviCivitaConnection_model_space hf hν]
 
 variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- **The second fundamental form of a map into a Euclidean space at a point**: for `f` of class
+`C²` at `x` and vector fields `V`, `W` differentiable at `x`, `B_x(V x, W x)` is the normal part of
+the derivative at `x`, in the direction `V x`, of the `F`-valued map `y ↦ df_y (W y)`. -/
+theorem immersionSecondFundamentalFormAt_model_space {f : M → F} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) {V W : Π y : M, TangentSpace I y}
+    (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) :
+    immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x (V x) (W x) =
+      (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection
+        (mfderiv I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x (V x)) := by
+  have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
+  rw [immersionSecondFundamentalFormAt_apply hf hV hW,
+    immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW]
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- **The second fundamental form of an isometric immersion into a Euclidean space** is the
@@ -132,10 +156,7 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x (V x) (W x) =
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) -
         mvfderiv I f x (leviCivitaConnection I M W x (V x)) := by
-  have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
-  -- `immersionSecondFundamentalForm_model_space` is stated with `mfderiv`; `hD` restates its
+  -- `immersionSecondFundamentalFormAt_model_space` is stated with `mfderiv`; `hD` restates its
   -- ambient derivative `D_v (df W)` with `mvfderiv`. After rewriting the outer `mvfderiv`, the
   -- two maps `y ↦ df_y (W y)` agree up to the identification of `TangentSpace 𝓘(ℝ, F) _` with
   -- `F`, which `congr` closes.
@@ -143,8 +164,7 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) := by
     rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     congr 2
-  rw [immersionSecondFundamentalFormAt_apply hf hV hW,
-    immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW, hD]
+  rw [immersionSecondFundamentalFormAt_model_space hf hV hW, hD]
   set D := mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x)
   set T := mvfderiv I f x (leviCivitaConnection I M W x (V x)) with hT
   -- `D` and `T` are `F`-valued, while the goals below use the inner product and subtraction of
@@ -191,22 +211,17 @@ theorem immersionSecondFundamentalFormAt_eq_secondFundamentalForm {f : E → F} 
     immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) f x v w =
       secondFundamentalForm ℝ f x v w := by
   have hw := hf.hasFDerivAt_fderiv_apply le_rfl w
-  have h := immersionSecondFundamentalFormAt_apply (cov := leviCivitaConnection 𝓘(ℝ, F) F)
-    (X := constVectorField v) (Y := constVectorField w) hf.contMDiffAt
+  have h := immersionSecondFundamentalFormAt_model_space
+    (V := constVectorField v) (W := constVectorField w) hf.contMDiffAt
     ((contMDiff_constVectorField (n := ∞) v).mdifferentiable (by simp) x)
     ((contMDiff_constVectorField (n := ∞) w).mdifferentiable (by simp) x)
-  simp only [constVectorField_eq] at h
+  simp only [constVectorField_eq, orthogonalNormalSpace_model_space] at h
   have hm (g : E → F) (z a : E) : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) g z a : F) = fderiv ℝ g z a :=
     ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply g z a).trans
       (NormedSpace.fromTangentSpace_apply _ _)).symm.trans (mvfderiv_eq_fderiv_apply g z a)
-  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) x := by
-    simpa only [hm] using hw.differentiableAt.mdifferentiableAt
-  have h' := immersionSecondFundamentalForm_model_space (X := fun _ ↦ v) (Y := fun _ ↦ w)
-    (hf.contMDiffAt.mdifferentiableAt (by simp)) hd
-  simp only [orthogonalNormalSpace_model_space] at h'
-  refine h.trans (h'.trans ?_)
-  have heq : (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) =
-      fun y ↦ fderiv ℝ f y w := funext (fun z ↦ hm f z w)
+  refine h.trans ?_
+  have heq : (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y (constVectorField w y) : F)) =
+      fun y ↦ fderiv ℝ f y w := funext fun z ↦ by rw [constVectorField_eq]; exact hm f z w
   rw [secondFundamentalForm_apply]
   refine congrArg (fderiv ℝ f x).rangeᗮ.starProjection ?_
   rw [heq]
@@ -236,15 +251,50 @@ theorem immersionSecondFundamentalFormAt_affine (p : F) (L : E →L[ℝ] F) (x :
       (fun z ↦ (⟨z, u⟩ : TangentBundle 𝓘(ℝ, E) E)) x :=
     ((contMDiff_tangentBundle_mk_const u (n := 1)).mdifferentiable one_ne_zero) x
   rw [zero_apply, zero_apply,
-    immersionSecondFundamentalFormAt_apply (X := fun _ ↦ v) (Y := fun _ ↦ w) hf (hc v) (hc w),
-    immersionSecondFundamentalForm_model_space (I := 𝓘(ℝ, E)) (X := fun _ ↦ v)
-      (Y := fun _ ↦ w) (hf.mdifferentiableAt (by norm_num))]
-  · have hY : (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ p + L y) y w : F)) = fun _ ↦ L w :=
-      funext fun y ↦ hd y w
-    rw [hY, mfderiv_const]
-    exact map_zero _
-  · exact (mdifferentiableAt_const (c := L w)).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun y ↦ hd y w)
+    immersionSecondFundamentalFormAt_model_space (V := fun _ ↦ v) (W := fun _ ↦ w) hf (hc v) (hc w)]
+  have hY : (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ p + L y) y w : F)) = fun _ ↦ L w :=
+    funext fun y ↦ hd y w
+  rw [hY, mfderiv_const]
+  exact map_zero _
+
+/-- A continuous linear map into a Euclidean space has vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_continuousLinearMap (L : E →L[ℝ] F) (x : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) L x = 0 := by
+  -- Write `L` as an affine map, for an arbitrary map in the place of `L`.
+  have key (f : E → F) (hf : f = fun y ↦ 0 + L y) :
+      immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0 := by
+    subst hf
+    exact immersionSecondFundamentalFormAt_affine 0 L x
+  exact key L (funext fun y ↦ (zero_add _).symm)
+
+/-- The restriction of a continuous linear map into a Euclidean space to an open set has vanishing
+second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal (L : E →L[ℝ] F)
+    (U : TopologicalSpace.Opens E) (x : U) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F)
+      (L ∘ (Subtype.val : U → E)) x = 0 := by
+  ext v w
+  rw [immersionSecondFundamentalFormAt_comp_subtypeVal U,
+    immersionSecondFundamentalFormAt_continuousLinearMap]
+  -- The tangent spaces of `U` and of `E` at `x` are both `E`, and both sides are the zero form.
+  rfl
+
+/-- A linear isometric embedding into a Euclidean space has vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_linearIsometry (L : E →ₗᵢ[ℝ] F) (x : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) L x = 0 :=
+  immersionSecondFundamentalFormAt_continuousLinearMap L.toContinuousLinearMap x
+
+/-- The restriction of a linear isometric embedding into a Euclidean space to an open set has
+vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_linearIsometry_comp_subtypeVal (L : E →ₗᵢ[ℝ] F)
+    (U : TopologicalSpace.Opens E) (x : U) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F)
+      (L ∘ (Subtype.val : U → E)) x = 0 :=
+  immersionSecondFundamentalFormAt_continuousLinearMap_comp_subtypeVal L.toContinuousLinearMap U x
 
 variable [RiemannianBundle (fun y : E ↦ TangentSpace 𝓘(ℝ, E) y)]
 

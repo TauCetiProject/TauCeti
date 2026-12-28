@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Normed.Affine.Simplex
 
 /-!
 # Factoring out a barycentric coordinate
@@ -37,8 +37,7 @@ theorem exists_eq_coord_mul_of_eqOn_faceOpposite (i : Fin (d + 1))
       ∀ x, f x = (K.affineBasis hK).coord i x * polynomialEvalₗ ι q x := by
   classical
   let b := K.affineBasis hK
-  have := b.finiteDimensional
-  have : Finite ι := (PiLp.linearIndependent_single_one (ι := ι) 2 ℝ).finite
+  have := K.finite_of_affineSpan_eq_top hK
   obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
   obtain ⟨r, _, hr⟩ := (mem_polynomialsDegLE_iff ι).1 (b.coord i).coe_mem_polynomialsDegLE
   obtain ⟨j, hj⟩ := exists_ne i

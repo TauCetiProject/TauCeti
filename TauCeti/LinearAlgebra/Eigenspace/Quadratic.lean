@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+-- Proof-only: kernels of coprime polynomials in an endomorphism.
+import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Endomorphisms annihilated by a split quadratic
@@ -19,7 +22,8 @@ An endomorphism `f` of an `R`-module with `(f - ρ₁ • 1) * (f - ρ₂ • 1)
 eigenvalue unless `f = ρ₂ • 1`: otherwise `f - ρ₁ • 1` would be injective and force
 `f - ρ₂ • 1 = 0`. Over a domain, acting on a torsion-free module, every eigenvalue of such an `f`
 is `ρ₁` or `ρ₂`. So when `f` is neither `ρ₁ • 1` nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁`
-and `ρ₂`.
+and `ρ₂`. Over any commutative ring, if `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
+`ρ₁`- and `ρ₂`-eigenspaces of `f`.
 
 ## Main results
 
@@ -34,6 +38,9 @@ and `ρ₂`.
   of such an `f` is `ρ₁` or `ρ₂`.
 * `Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero`: if moreover `f` is neither `ρ₁ • 1`
   nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁` and `ρ₂`.
+* `Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero`: over any commutative ring, if
+  `(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the `ρ₁`- and `ρ₂`-eigenspaces of `f`
+  are complementary.
 * `Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul`: if `f (f v) = c ^ 2 • v` for a
   nonzero `v`, then any submodule containing `v` and `f v` contains a nonzero eigenvector of `f`
   for `c` or `-c`.
@@ -115,5 +122,16 @@ theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule R M} {c : R}
       fun h0 ↦ h (eq_neg_of_add_eq_zero_left h0), .inl ?_⟩
     rw [map_add, hf, map_smul]
     module
+
+/-- **The two eigenspaces of a split quadratic are complementary**: if
+`(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
+`ρ₁`- and `ρ₂`-eigenspaces of `f`. -/
+theorem isCompl_eigenspace_of_sub_smul_one_mul_eq_zero (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0)
+    (hρ : IsUnit (ρ₁ - ρ₂)) : IsCompl (f.eigenspace ρ₁) (f.eigenspace ρ₂) := by
+  have hc := Polynomial.isCoprime_X_sub_C_of_isUnit_sub hρ
+  have haeval (ρ : R) : Polynomial.aeval f (Polynomial.X - Polynomial.C ρ) = f - ρ • 1 := by
+    simp [Algebra.algebraMap_eq_smul_one]
+  rw [eigenspace_def, eigenspace_def, ← haeval, ← haeval]
+  exact isCompl_ker_aeval_of_isCoprime hc (by rw [map_mul, haeval, haeval, h])
 
 end Module.End

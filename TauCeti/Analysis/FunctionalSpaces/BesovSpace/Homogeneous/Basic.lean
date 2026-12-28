@@ -83,6 +83,8 @@ low-frequency blocks sum in `L^∞`
   `\dot B^s_{p,q} ⊆ \dot B^{s - n (1/p - 1/r)}_{r,q}` for `p ≤ r`.
 * `TemperedDistribution.MemBesov.memHomogeneousBesov`: the inclusion
   `B^s_{p,q} ⊆ \dot B^s_{p,q}` for `s > 0` and `q ≠ 0`.
+* `TemperedDistribution.MemHomogeneousBesov.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq`:
+  the blocks are bounded functions, with norms `2^{j (n/p - s)}` times an `ℓ^q` sequence.
 * `TemperedDistribution.MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock`:
   the reconstruction modulo distributions with spectrum at the origin, for `s < n / p`, or
   `s = n / p` and `q ≤ 1`.
@@ -338,7 +340,7 @@ from `p` to `r` costs exactly `n (1/p - 1/r)` orders of smoothness, at every fre
 theorem MemHomogeneousBesov.mono_exponent {u : 𝓢'(E, F)} {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hu : u.MemHomogeneousBesov φ s p q) (hpr : p ≤ r) :
     u.MemHomogeneousBesov φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q := by
-  obtain ⟨C, _, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ hpr
+  obtain ⟨C, _, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
   set a : ℝ := Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)
   obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
   choose g hg hgf using fun j ↦ hB j u (f j) (hf j)
@@ -438,7 +440,7 @@ theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (φ : ContDiffBump (0 :
 /-- **The blocks of another bump function.** If the homogeneous blocks `Pₖ u` built from `φ` are
 `Lᵖ` functions `fₖ`, then the homogeneous blocks `P'ⱼ u` built from `φ'` are `Lᵖ` functions `f'ⱼ`,
 with `2^{js} ‖f'ⱼ‖_p ≤ K ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. The constants `K` and `L`
-depend only on `φ`, `φ'` and `s`. -/
+depend only on `F`, `φ`, `φ'` and `s`. -/
 private theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_le (φ φ' : ContDiffBump (0 : E))
     (s : ℝ) :
     ∃ K : ℝ, ∃ L : ℕ, 0 ≤ K ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
@@ -471,6 +473,20 @@ theorem MemHomogeneousBesov.of_bump {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBeso
   rw [Real.norm_of_nonneg (by positivity)]
   exact hle j
 
+/-- **The blocks of a homogeneous Besov distribution are bounded functions.** By the Bernstein
+embedding the homogeneous blocks `Pⱼ u` of `u ∈ \dot B^s_{p,q}` are bounded functions `g j` with
+`‖g j‖_∞ = 2^{j (n/p - s)} b j`, where `b ∈ ℓ^q(ℤ)` depends on `u`, `n` is the dimension of `E` and
+`1/∞ = 0`. -/
+theorem MemHomogeneousBesov.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq {u : 𝓢'(E, F)}
+    (hu : u.MemHomogeneousBesov φ s p q) :
+    ∃ b : ℤ → ℝ, Memℓp b q ∧ ∃ g : ℤ → Lp F ∞ (volume : Measure E),
+      (∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j) ∧
+        ∀ j : ℤ, ‖g j‖ = 2 ^ ((Module.finrank ℝ E * p.toReal⁻¹ - s) * j) * b j := by
+  obtain ⟨g, hg, hmem⟩ := memHomogeneousBesov_iff.1 (hu.mono_exponent (le_top : p ≤ ∞))
+  refine ⟨_, hmem, g, hg, fun j ↦ ?_⟩
+  rw [ENNReal.toReal_top, inv_zero, sub_zero, ← mul_assoc, ← Real.rpow_add two_pos,
+    ← add_mul, sub_add_sub_cancel, sub_self, zero_mul, Real.rpow_zero, one_mul]
+
 /-- **Reconstruction modulo spectrum at the origin, below the critical regularity.** Let
 `u ∈ \dot B^s_{p,q}` with `s < n / p`, or `s = n / p` and `q ≤ 1`, where `n` is the dimension of `E`
 and `1/∞ = 0`. Then the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u` of the homogeneous blocks
@@ -483,20 +499,10 @@ theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {
     ∃ v : 𝓢'(E, F), Tendsto (fun ab : ℤ × ℤ ↦
         ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
           (atBot ×ˢ atTop) (𝓝 v) ∧ IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ := by
-  set e : ℝ := Module.finrank ℝ E * p.toReal⁻¹
-  obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
-  -- Bernstein's inequality: the blocks are bounded functions `gⱼ`,
-  -- `‖gⱼ‖_∞ ≤ C 2^{je} ‖Pⱼ u‖_p = C 2^{j(e - s)} (2^{js} ‖Pⱼ u‖_p)`.
-  obtain ⟨C, -, hB⟩ :=
-    exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ (le_top : p ≤ ∞)
-  choose g hg hgf using fun j ↦ hB j u (f j) (hf j)
-  simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hgf
+  obtain ⟨b, hb, g, hg, hgb⟩ := hu.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq
   -- The bounded blocks of nonpositive index are summable in `L^∞`.
-  refine exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k)) ?_
-  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hgf _).trans_eq ?_)
-    ((hmem.summable_two_rpow_mul_neg hs).mul_left C)
-  rw [← Real.rpow_sub_mul_mul_rpow_mul two_pos e s ((-k : ℤ) : ℝ)]
-  ring
+  exact exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k))
+    ((hb.summable_two_rpow_mul_neg hs).congr fun k ↦ (hgb (-k)).symm)
 
 end MemHomogeneousBesov
 
@@ -970,7 +976,7 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {s : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpace F φ s p q}
       {v : HomogeneousBesovSpace F φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q},
       u.toDistr = v.toDistr → ‖v‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ hpr
+  obtain ⟨C, hC, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
   refine ⟨C, hC, fun {s q} _ {u v} h ↦ ?_⟩
   rw [← norm_weightedBlocks, ← norm_weightedBlocks]
   calc ‖v.weightedBlocks‖ ≤ ‖(C : ℂ) • u.weightedBlocks‖ :=
@@ -1026,7 +1032,7 @@ section ChangeOfBump
 variable [Fact (1 ≤ q)]
 
 /-- The homogeneous Besov seminorms built from two bump functions are comparable: there is `C`,
-depending only on `φ`, `φ'` and `s`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
+depending only on `F`, `φ`, `φ'`, `s`, `p` and `q`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
 private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E)) :
     ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
       ‖(u.memHomogeneousBesov_toDistr.of_bump φ').toHomogeneousBesovSpace‖ ≤ C * ‖u‖ := by
@@ -1085,8 +1091,8 @@ theorem block_eq_fourierMultiplierCLM {u : HomogeneousBesovSpace G φ s 2 q}
     rw [coe_block, hu, homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hm]
 
 variable (φ) in
-/-- **The blocks are reproduced by their neighbours.** There is `L`, depending only on `φ`, such
-that the block `Pⱼ u` of every `u ∈ \dot B^s_{2,q}` satisfies
+/-- **The blocks are reproduced by their neighbours.** There is `L`, depending only on `G`, `φ`, `s`
+and `q`, such that the block `Pⱼ u` of every `u ∈ \dot B^s_{2,q}` satisfies
 `∑_{-L ≤ d < L} P_{d + j} Pⱼ u = Pⱼ u`, where `Pₖ` acts on `L²` as the Fourier multiplier with any
 symbol almost everywhere equal to `ψₖ`. -/
 theorem exists_sum_fourierMultiplierCLM_block_eq :

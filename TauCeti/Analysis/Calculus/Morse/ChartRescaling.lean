@@ -140,7 +140,7 @@ zero, then the negative block `h P` is deformed to `h` through `h P^(1-t)`. Alon
 point over `u` has norm at most `‖C u‖` and satisfies `-‖u'‖² + ‖v'‖² ≤ -‖u‖²`. -/
 theorem _root_.ContinuousLinearMap.exists_homotopy_polarFactor_of_norm_sq_sub
     {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (C : E →L[ℝ] E × F)
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (C : E →L[ℝ] E × F)
     (hC : ∀ u, ‖(C u).1‖ ^ 2 - ‖(C u).2‖ ^ 2 = ‖u‖ ^ 2) :
     ∃ H : C(unitInterval × E, E × F),
       (∀ u, H (0, u) = C u) ∧

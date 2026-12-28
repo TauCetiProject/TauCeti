@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regula
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Irreducible
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Reduced
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.SpecialFiber.Regular
 
 /-!
 # The special fibre of the projective line over a local ring
@@ -165,7 +166,11 @@ theorem stalkOrder_vanishingIdeal_closure_eq_one (x : CodimensionOnePoint (proje
     rw [range_specialFiberι]
     exact hp
   exact (projectiveLine R ↘ Spec (.of R)).stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one
-    (base_genericPoint_ne_closedPoint R) x hx z
+    (base_genericPoint_ne_closedPoint R) hx (genericPoint_specializes _)
+    (specializes_iff_mem_closure.mpr <| by
+      rwa [(projectiveLine R ↘ Spec (.of R)).closure_eq_preimage_closedPoint_of_irreducibleSpace
+        (base_genericPoint_ne_closedPoint R) x hx])
+    (Ideal.fg_of_isNoetherianRing _)
 
 /-- **The generic point of the special fibre of `ℙ¹_R` is not closed.** Over a discrete valuation
 ring, a codimension-one point `x` of `ℙ¹_R` lying over the closed point is the generic point of the

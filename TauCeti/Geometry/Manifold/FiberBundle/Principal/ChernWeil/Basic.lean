@@ -193,14 +193,8 @@ theorem curvaturePairing_eq_chernWeilForm (hA : IsConnectionForm A) {L : EG →L
     (f : Lie.invariantPolynomials IG G W 1) (hf : ∀ v, f.val v = L (v 0)) :
     hA.curvaturePairing hβ hL = hA.chernWeilForm hβ f := by
   refine (hA.eq_curvaturePairing_iff.2 ((hA.mpullback_proj_chernWeilForm f).trans ?_)).symm
-  refine SmoothBundleForm.ext fun x v ↦ ?_
-  rw [SmoothForm.multilinearWedgePow_apply]
-  -- The tangent spaces of the total space are read in the model space `EB × EG`.
-  refine (ContinuousMultilinearMap.multilinearWedgePow_one_apply (E := EB × EG) f.val
-    ((gaugeCurvature β A).val x) v).trans ?_
-  -- The degree `2 * 1` reduces to `2`, so the reindexing `Fin.cast` is the identity.
-  rw [hf, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, Fin.cast_refl]
-  exact congrArg (fun w ↦ L ((gaugeCurvature β A).val x w)) (Function.comp_id v)
+  -- The degree `2 * 1` reduces to `2`, so the transport of the degree is the identity.
+  exact SmoothForm.multilinearWedgePow_one hf (gaugeCurvature β A)
 
 /-! ### Closedness -/
 

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Number
+public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.HighestRoot
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.C.Positive
@@ -50,6 +53,8 @@ Coxeter element and the quotient `|Φ| / r` are that number by
 
 * `TauCeti.HasCartanType.height_highestRoot_add_one`: for a base of valid Cartan type `t`,
   `ht(θ) + 1 = t.coxeterNumber`.
+* `TauCeti.HasCartanType.coroot'_highestShortRoot_weylVector`: `⟨ρ, θ_s^∨⟩ = h - 1` for the highest
+  short root `θ_s`.
 * `RootPairing.Base.height_highestRoot_add_one_eq_orderOf_wordProd`: **the highest root has height
   `h - 1`**, `h` the order of any Coxeter element.
 * `RootPairing.Base.height_highestRoot_add_one_eq_natCard_div_card_support`: the same with
@@ -126,6 +131,18 @@ theorem HasCartanType.height_highestRoot_add_one {b : P.Base} {t : DynkinType}
     rw [h.height_highestRoot_eq hasCartanType_g2SimplyConnectedRootDatum,
       height_highestRoot_g2SimplyConnectedBase, coxeterNumber_G2]
     norm_num
+
+/-- **The Weyl vector at the highest short coroot**: `⟨ρ, θ_s^∨⟩ = h - 1`, where `θ_s` is the
+highest short root and `h` the Coxeter number of the Cartan type `t` of the flipped pairing. Types
+`Bₙ` and `Cₙ`, which flipping exchanges, have the same Coxeter number. The type is given for
+the flipped pairing because the dual of the valid type `B₂` is not valid. -/
+theorem HasCartanType.coroot'_highestShortRoot_weylVector [Invertible (2 : R)] {b : P.Base}
+    {t : DynkinType} (h : HasCartanType P.flip b.flip t) (ht : t.Valid) :
+    P.coroot' b.highestShortRoot (weylVector P b) = (t.coxeterNumber : R) - 1 := by
+  have := P.flip_isReduced
+  rw [coroot'_weylVector_eq_height_flip, b.highestShortRoot_def,
+    eq_sub_of_add_eq (h.height_highestRoot_add_one ht), Int.cast_sub, Int.cast_natCast,
+    Int.cast_one]
 
 end HasCartanType
 

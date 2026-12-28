@@ -46,7 +46,10 @@ off.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_germ_comap_stalkSpecializes_maximalIdeal`: on an affine
   open containing `y`, that prime pulls back to the prime ideal of `x`.
 * `TauCeti.AlgebraicGeometry.Scheme.specializes_of_comap_stalkSpecializes_maximalIdeal_le`: the
-  primes of `𝒪_{X,y}` of two generizations of `y` are ordered as the generizations are.
+  primes of `𝒪_{X,y}` of two generizations of `y` are ordered as the generizations are, with
+  converse `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_le`.
+* `AlgebraicGeometry.Scheme.Hom.comap_stalkMap_comap_stalkSpecializes_maximalIdeal`: under the
+  stalk map of a morphism `f`, the prime of a generization `x` pulls back to that of `f x`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
   of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq`:
@@ -224,6 +227,15 @@ theorem specializes_of_comap_stalkSpecializes_maximalIdeal_le {x' : X} (h : x �
   have hsp := ((PrimeSpectrum.le_iff_specializes _ _).mp hle').map hU.fromSpec.continuous
   rwa [hU.fromSpec_primeIdealOf, hU.fromSpec_primeIdealOf] at hsp
 
+/-- If `x` specializes to `x'` and `x'` to `y`, then the prime of `𝒪_{X,y}` of `x` lies in that of
+`x'`. The converse is `specializes_of_comap_stalkSpecializes_maximalIdeal_le`. -/
+theorem comap_stalkSpecializes_maximalIdeal_le {x' : X} (h : x ⤳ x') (h' : x' ⤳ y) :
+    (maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes (h.trans h')).hom ≤
+      (maximalIdeal (X.presheaf.stalk x')).comap (X.presheaf.stalkSpecializes h').hom := by
+  rw [← TopCat.Presheaf.stalkSpecializes_comp X.presheaf h h', CommRingCat.hom_comp,
+    ← Ideal.comap_comap]
+  exact Ideal.comap_mono (le_maximalIdeal (Ideal.comap_ne_top _ (maximalIdeal.isMaximal _).ne_top))
+
 /-- For a point `q` of `Spec 𝒪_{X,x}`, whose image in `X` generizes `x`
 (`Scheme.range_fromSpecStalk`), the prime of `𝒪_{X,x}` lying under the maximal ideal of the local
 ring at that image is `q` itself. -/
@@ -373,5 +385,16 @@ theorem stalkSpecializes_residue_residueFieldCongr_residueFieldMap {X X' : Schem
       g.stalkMap ξ' ≫ X'.presheaf.stalkSpecializes h' ≫ X'.residue x' := by
   subst hx
   simp [Scheme.residue_residueFieldMap, ← Scheme.Hom.stalkSpecializes_stalkMap_assoc]
+
+/-- For a morphism `f : X ⟶ Y` and a specialization `x ⤳ x'`, the prime of `𝒪_{Y,f x'}` of `f x` is
+the preimage of the prime of `𝒪_{X,x'}` of `x`. -/
+theorem comap_stalkMap_comap_stalkSpecializes_maximalIdeal {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {x x' : X} (h : x ⤳ x') :
+    ((maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom).comap
+        (f.stalkMap x').hom =
+      (maximalIdeal (Y.presheaf.stalk (f x))).comap
+        (Y.presheaf.stalkSpecializes (h.map f.continuous)).hom := by
+  rw [Ideal.comap_comap, ← CommRingCat.hom_comp, ← f.stalkSpecializes_stalkMap x x' h,
+    CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
 
 end AlgebraicGeometry.Scheme.Hom

@@ -46,8 +46,11 @@ The three conditions of `Spaces.IsAlgebraicSpace` are checked separately.
   product of two étale atlases over the base is an étale atlas of the fibre product.
 * `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpace_pullback`: fibre products of algebraic spaces
   are algebraic spaces; the base only needs to be an fppf sheaf with representable diagonal.
+* `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpace_of_isPullback`: the same for any presheaf given
+  by a pullback square, with the same conditions on the base.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.prod`: binary products of algebraic spaces
-  are algebraic spaces.
+  are algebraic spaces, and `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.tensorObj`: the same
+  for the product `F ⊗ G` of the cartesian monoidal structure on presheaves.
 * The instance `ObjectProperty.IsClosedUnderFiniteLimits IsAlgebraicSpace`, which gives
   `Spaces.AlgSpace` finite limits preserved by `AlgSpace.toPresheaf`, and the instance
   `CreatesFiniteLimits AlgSpace.toPresheaf`.
@@ -145,6 +148,14 @@ theorem isAlgebraicSpace_pullback (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpa
     obtain ⟨W, q, p, h⟩ := hH'.relativelyRepresentable (a ≫ f) (b ≫ g)
     exact ⟨W, _, ha.pullback_lift hb h⟩
 
+/-- A presheaf on schemes which is a fibre product of algebraic spaces, given by a pullback square
+over an fppf sheaf `H` with representable diagonal, is an algebraic space. -/
+theorem isAlgebraicSpace_of_isPullback {P : SchemePresheaf.{u}} {p : P ⟶ F} {q : P ⟶ G}
+    {f : F ⟶ H} {g : G ⟶ H} (h : IsPullback p q f g) (hF : IsAlgebraicSpace F)
+    (hG : IsAlgebraicSpace G) (hH : Presheaf.IsSheaf Scheme.fppfTopology H)
+    (hH' : RepresentableDiagonal H) : IsAlgebraicSpace P :=
+  (isAlgebraicSpace_pullback hF hG hH hH' f g).of_iso h.isoPullback.symm
+
 /-- Algebraic spaces are closed under fibre products of presheaves on schemes. Through Mathlib's
 instances for full subcategories, `Spaces.AlgSpace` has pullbacks, created by the inclusion
 `Spaces.AlgSpace.toPresheaf`. -/
@@ -180,6 +191,14 @@ instance : ObjectProperty.IsClosedUnderFiniteLimits
 theorem IsAlgebraicSpace.prod (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G) :
     IsAlgebraicSpace (F ⨯ G) :=
   ObjectProperty.prop_prod (IsAlgebraicSpace : ObjectProperty SchemePresheaf.{u}) F G hF hG
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The product `F ⊗ G` of two algebraic spaces, for the cartesian monoidal structure on presheaves
+on schemes, is an algebraic space. -/
+theorem IsAlgebraicSpace.tensorObj (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G) :
+    IsAlgebraicSpace (F ⊗ G) :=
+  ObjectProperty.prop_of_isLimit_binaryFan (IsAlgebraicSpace : ObjectProperty SchemePresheaf.{u})
+    (tensorProductIsBinaryProduct F G) hF hG
 
 namespace AlgSpace
 
