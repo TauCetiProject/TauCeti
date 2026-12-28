@@ -178,7 +178,6 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
   have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
   -- The orbits in `K` are nondegenerate, so they have finitely many actions.
   have hfin := (ω.finite_periodicOrbitsIn hL' hK hnd).image (ω.hamiltonianAction H)
-  rw [periodicOrbitsIn_def] at hfin
   -- Normalize the trajectories at regular action values `b 0 < ⋯ < b m` separating the orbit
   -- actions between the common end actions `a₀ < a₁`.
   obtain ⟨c, hc, M, hcM⟩ :=
