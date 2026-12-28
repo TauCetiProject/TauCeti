@@ -125,7 +125,7 @@ theorem Continuous.mem_conjStabilizer_of_mem_determinantLimits (hρ : Continuous
 
 /-- Suppose `ρ` is continuous and `ρ s` preserves `D`. On the contraction group,
 all projected determinants converge exactly when the image preserves `D` by conjugation. -/
-theorem Continuous.contracting_inter_determinantLimits (hρ : Continuous ρ)
+theorem Continuous.contractingSubgroup_inter_determinantLimits (hρ : Continuous ρ)
     (hs : ρ s ∈ D.conjStabilizer) :
     (contractingSubgroup (conj s) : Set G) ∩ ρ.determinantLimits s D =
       (contractingSubgroup (conj s) : Set G) ∩ ρ ⁻¹' (D.conjStabilizer : Set _) := by
