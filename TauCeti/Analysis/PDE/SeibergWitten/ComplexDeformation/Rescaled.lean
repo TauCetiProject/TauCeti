@@ -181,6 +181,22 @@ theorem abelianDeformationHomotopy_zero :
   rw [abelianDeformationHomotopy, deformationHomotopy_zero,
     deformationTargetRescale_comp_asdDeformationOperator]
 
+/-- The homotopy ends at `S δ_ω`. -/
+@[simp]
+theorem abelianDeformationHomotopy_one :
+    abelianDeformationHomotopy o J hJo 1 =
+      (deformationTargetRescale o).toLinearMap ∘ₗ complexDeformationOperator o J hJo := by
+  rw [abelianDeformationHomotopy, deformationHomotopy_one]
+
+/-- `T_t = T + t S (δ_ω - δ₀)`: the homotopy perturbs `T` by `t` times the order-zero operator
+`S (δ_ω - δ₀)`. -/
+theorem abelianDeformationHomotopy_eq_add_smul_sub (t : ℝ) :
+    abelianDeformationHomotopy o J hJo t =
+      abelianDeformationOperator o + t • (deformationTargetRescale o).toLinearMap ∘ₗ
+        (complexDeformationOperator o J hJo - asdDeformationOperator o) := by
+  rw [abelianDeformationHomotopy, deformationHomotopy_eq_add_smul_sub, LinearMap.comp_add,
+    LinearMap.comp_smul, deformationTargetRescale_comp_asdDeformationOperator]
+
 /-- **The endpoint of the homotopy is complex linear**: `T₁ (J₁ a) = J_S (T₁ a)` at every point. -/
 theorem deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStructure
     (a : SmoothForm I M ℝ 1) (x : M) :
@@ -192,8 +208,8 @@ theorem deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStru
   let _ := o.fact_finrank_tangentSpace x
   have h := (isComplexLinearMap_iff_apply _ _ _).1
     (isComplexLinearMap_complexDeformationOperator o J hJo) a
-  rw [abelianDeformationHomotopy_apply, abelianDeformationHomotopy_apply, deformationHomotopy_one,
-    h, deformationTargetEval_deformationTargetRescale,
+  rw [abelianDeformationHomotopy_one, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, h, deformationTargetEval_deformationTargetRescale,
     deformationTargetEval_deformationTargetRescale,
     rescaledDeformationComplexStructure_deformationFiberRescale]
   refine congrArg _ ?_
@@ -242,10 +258,8 @@ theorem exists_forall_norm_abelianDeformationHomotopy_sub_le [T2Space M] [Compac
   refine ⟨C, fun t a x ↦ ?_⟩
   have ht : deformationTargetEval o x
       (abelianDeformationHomotopy o J hJo t a - abelianDeformationOperator o a) = t • L a x := by
-    rw [hL, ← deformationTargetRescale_comp_asdDeformationOperator, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, abelianDeformationHomotopy_apply, ← map_sub,
-      deformationHomotopy_eq_add_smul_sub, LinearMap.add_apply, add_sub_cancel_left,
-      LinearMap.smul_apply, map_smul, map_smul]
+    rw [hL, abelianDeformationHomotopy_eq_add_smul_sub, LinearMap.add_apply, add_sub_cancel_left,
+      LinearMap.smul_apply, map_smul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [ht, norm_smul, Real.norm_eq_abs, mul_comm C, mul_assoc]
   gcongr
   exact hC a x
