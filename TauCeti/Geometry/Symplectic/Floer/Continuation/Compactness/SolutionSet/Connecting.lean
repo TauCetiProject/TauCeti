@@ -106,21 +106,28 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V}
   {u₀ u : ℝ × ℝ → V}
 
-/-- The Floer equation `∂_s u + J (∂_t u - X_H(u)) = 0` of a cylinder for the datum `H dt`. -/
-private theorem floer_eq_zero_of_mem_floerCylinderSet {E : ℝ}
-    (hu : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E) (z : ℝ × ℝ) :
-    fderiv ℝ u z stdComplexLineReal +
-      J z (u z) (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (H z) (u z)) = 0 := by
-  simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1
-    (isComplexLinearMap_of_mem_floerCylinderSet hu z)
-
-omit [FiniteDimensional ℝ V] in
-/-- The derivative `∂_s H_z(x)` is continuous in `(z, x)`. -/
-private theorem continuous_fderiv_apply_stdComplexLineReal (hH : ContDiff ℝ 1 (uncurry H)) :
-    Continuous fun p : (ℝ × ℝ) × V ↦ fderiv ℝ (fun w ↦ H w p.2) p.1 stdComplexLineReal :=
-  ((ContDiff.fderiv (f := fun (p : (ℝ × ℝ) × V) (w : ℝ × ℝ) ↦ H w p.2) (m := 1) (n := 0)
-    (hH.comp (contDiff_snd.prodMk contDiff_fst.snd)) contDiff_fst (by simp)).clm_apply
-      contDiff_const).continuous
+/-- Along a continuation cylinder with values in `B`, the derivative `∂_s H` is integrable over
+`ℝ × [0, 1]`, and `-∫ ∂_s H(u) ≤ ∫ b` if `-∂_s H ≤ b` on `B`. -/
+private theorem integrableOn_fderiv_and_neg_integral_le_of_mem_floerCylinderSet
+    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) {b : ℝ × ℝ → ℝ}
+    (hb : IntegrableOn b ((univ : Set ℝ) ×ˢ Icc 0 1))
+    (hHb : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, ∀ x ∈ B,
+      -fderiv ℝ (fun w ↦ H w x) z stdComplexLineReal ≤ b z) {E : ℝ}
+    (hu : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E) :
+    IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal)
+        ((univ : Set ℝ) ×ˢ Icc 0 1) ∧
+      -∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal ≤
+        ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, b z := by
+  have hint := integrableOn_univ_prod_fderiv (a := -R) (b := R)
+    (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le (by simp)).contMDiff)
+    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contMDiff
+    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
+    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs)
+  refine ⟨hint, ?_⟩
+  rw [← integral_neg]
+  exact setIntegral_mono_on hint.neg hb (MeasurableSet.univ.prod measurableSet_Icc)
+    fun z hz ↦ hHb z hz _ (mem_of_mem_floerCylinderSet hu z)
 
 variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
   (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
@@ -168,16 +175,8 @@ theorem hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet {b : ℝ 
   obtain ⟨hAm, hAp⟩ := tendsto_hamiltonianAction_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
     hJt hxm hxp hu
   obtain ⟨⟨E, hu⟩, -, -⟩ := hu
-  have hint := integrableOn_univ_prod_fderiv (a := -R) (b := R)
-    (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le (by simp)).contMDiff)
-    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contMDiff
-    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
-    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs)
+  have hf := (integrableOn_fderiv_and_neg_integral_le_of_mem_floerCylinderSet hcyl hH hb hHb hu).2
   set f := fun z ↦ fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal
-  have hf : -∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, f z ≤ ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, b z := by
-    rw [← integral_neg]
-    exact setIntegral_mono_on hint.neg hb (MeasurableSet.univ.prod measurableSet_Icc)
-      fun z hz ↦ hHb z hz _ (mem_of_mem_floerCylinderSet hu z)
   -- On `[-s, s] × [0, 1]` with `s > R`, which carries the whole integral of `∂_s H`, this is the
   -- action estimate over a rectangle.
   refine (le_of_tendsto_of_tendsto (hAm.comp tendsto_neg_atTop_atBot)
@@ -192,7 +191,7 @@ theorem hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet {b : ℝ 
     (fun z _ ↦ hJt z _ (mem_of_mem_floerCylinderSet hu z)) (hH.of_le (by simp)) isOpen_univ
     (contDiff_of_mem_floerCylinderSet (n := 2) hu).contDiffOn (by linarith) (subset_univ _)
     (fun s _ ↦ by simpa using periodic_of_mem_floerCylinderSet hu s 0)
-    fun z _ ↦ floer_eq_zero_of_mem_floerCylinderSet hu z
+    fun z _ ↦ by simpa using floer_eq_zero_of_mem_floerCylinderSet hu z
 
 /-- **The energy bound of continuation cylinders.** Under the hypotheses of
 `TauCeti.SymplecticForm.hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet` on the
@@ -210,22 +209,16 @@ theorem connectingCylinderSet_subset_floerCylinderSet {b : ℝ × ℝ → ℝ}
   obtain ⟨hAm, hAp⟩ := tendsto_hamiltonianAction_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
     hJt hxm hxp hu
   obtain ⟨⟨E, hu⟩, -, -⟩ := hu
-  have hint := integrableOn_univ_prod_fderiv (a := -R) (b := R)
-    (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le (by simp)).contMDiff)
-    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contMDiff
-    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
-    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs)
+  obtain ⟨hint, hle⟩ :=
+    integrableOn_fderiv_and_neg_integral_le_of_mem_floerCylinderSet hcyl hH hb hHb hu
   obtain ⟨hs, hper, hBu, hF, -⟩ := mem_floerCylinderSet.1 hu
   refine mem_floerCylinderSet.2 ⟨hs, hper, hBu, hF, ?_⟩
   rw [ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral
     (J := fun z ↦ J z (u z)) (fun z _ ↦ hJt z _ (hBu z)) (hH.of_le (by simp)) isOpen_univ
     (contDiff_of_mem_floerCylinderSet (n := 2) hu).contDiffOn (subset_univ _)
     (fun s ↦ by simpa using hper s 0)
-    (fun z _ ↦ floer_eq_zero_of_mem_floerCylinderSet hu z) hint hAm hAp]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [sub_eq_add_neg _ (∫ _ in _, _), ← integral_neg]
-  exact add_le_add_right (setIntegral_mono_on hint.neg hb
-    (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ hHb z hz _ (hBu z)) _
+    (fun z _ ↦ by simpa using floer_eq_zero_of_mem_floerCylinderSet hu z) hint hAm hAp]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
 
 /-- **The continuation cylinders between two orbits have bounded energy.** Let `H_{(s, t)}` be a
 smooth homotopy of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, and let
@@ -236,9 +229,14 @@ theorem exists_connectingCylinderSet_subset_floerCylinderSet :
     ∃ E, ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp ⊆
       ω.floerCylinderSet J (fun _ _ ↦ 0) H B E := by
   -- `∂_s H` vanishes outside `[-R, R]` and is bounded on the compact set `[-R, R] × [0, 1] × B`.
+  have hcont : Continuous fun p : (ℝ × ℝ) × V ↦
+      fderiv ℝ (fun w ↦ H w p.2) p.1 stdComplexLineReal :=
+    (Continuous.fderiv_one (f := fun (p : (ℝ × ℝ) × V) (w : ℝ × ℝ) ↦ H w p.2)
+      ((hH.of_le (by simp)).comp (contDiff_snd.prodMk contDiff_fst.snd))
+      continuous_fst).clm_apply continuous_const
   obtain ⟨C, hC⟩ := (((isCompact_Icc (a := -R) (b := R)).prod
     (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod hB).exists_bound_of_continuousOn
-    (continuous_fderiv_apply_stdComplexLineReal (hH.of_le (by simp))).continuousOn
+    hcont.continuousOn
   refine ⟨_, connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hxm hxp
     (b := (Icc (-R) R ×ˢ Icc (0 : ℝ) 1).indicator fun _ ↦ C) ?_ fun z hz x hx ↦ ?_⟩
   · exact ((integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2

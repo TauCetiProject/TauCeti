@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Defs
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
@@ -39,7 +39,7 @@ row vector `f ᵥ* M`. This is the continuation map on the generators of the mod
   least `a - ∫ b`
   (`sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero`, in the namespace
   `TauCeti.SymplecticForm`). For the linear homotopy from `H₋` to `H₊` the shift is `∫₀¹ h` if
-  `H₋_t - H₊_t ≤ h(t)`
+  `H₋_t - H₊_t ≤ h(t)` on `B`
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
   namespace `TauCeti.SymplecticForm`).
 * **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s` and are regular, the
@@ -68,7 +68,7 @@ differentials, for which the bound is needed, is not proved here.
 
 public section
 
-open Filter Function MeasureTheory Set
+open Filter Function MeasureTheory Real Set
 open scoped Matrix NNReal Manifold
 
 namespace TauCeti.SymplecticForm
@@ -114,8 +114,18 @@ theorem continuationMatrix_apply_of_eq {x y}
       ω.orbitConleyZehnderIndex hHp
         (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt)) :
     ω.continuationMatrix J Ks Kt hHm hHp B x y =
-      Nat.card (ω.connectingCylinderSet J Ks Kt B x y) :=
-  ite_eq_left h
+      Nat.card (ω.connectingCylinderSet J Ks Kt B x y) := by
+  rw [continuationMatrix, Matrix.of_apply, ite_eq_left h]
+
+/-- Between orbits of different Conley–Zehnder indices, the entry of the continuation matrix is
+zero. -/
+theorem continuationMatrix_apply_of_ne {x y}
+    (h : ω.orbitConleyZehnderIndex hHm
+        (continuous_iff_continuousAt.2 fun t ↦ (x.property.2.1 t).continuousAt) ≠
+      ω.orbitConleyZehnderIndex hHp
+        (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt)) :
+    ω.continuationMatrix J Ks Kt hHm hHp B x y = 0 := by
+  rw [continuationMatrix, Matrix.of_apply, ite_eq_right h]
 
 /-- **The continuation map preserves the degree.** A nonzero entry of the continuation matrix joins
 orbits of the same Conley–Zehnder index. -/
@@ -126,7 +136,7 @@ theorem orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero {x y}
       ω.orbitConleyZehnderIndex hHp
         (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt) := by
   by_contra hne
-  exact h (ite_eq_right hne)
+  exact h (continuationMatrix_apply_of_ne hne)
 
 /-- If an entry of the continuation matrix is not zero, there is a Floer cylinder between the two
 orbits. -/
@@ -185,6 +195,7 @@ theorem sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero
     {a : ℝ} (hf : ∀ x, f x ≠ 0 → a ≤ ω.hamiltonianAction Hm x) {y}
     (hy : (f ᵥ* ω.continuationMatrix J (fun _ _ ↦ 0) H hHm hHp B) y ≠ 0) :
     a - ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, b z ≤ ω.hamiltonianAction Hp y := by
+  rw [Matrix.vecMul, dotProduct] at hy
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
   have hle := hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero hcyl hH hJ hHper hB
     hJt hb hHb (right_ne_zero_of_mul hx)
@@ -193,10 +204,10 @@ theorem sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero
 end Homotopy
 
 /-- **The action shift of the continuation map of the linear homotopy.** Let `H₋` and `H₊` be smooth
-Hamiltonians of period one in time with `H₋_t - H₊_t ≤ h(t)` for `t ∈ [0, 1]`, and let `J₋` and `J₊`
-be smooth families of almost complex structures tamed by `ω`. If the entry at `(x, y)` of the
-continuation matrix of the homotopies from `(J₋, H₋)` to `(J₊, H₊)` is not zero, for a compact set
-`B`, then `A(x) ≤ A(y) + ∫₀¹ h`. -/
+Hamiltonians of period one in time with `H₋_t - H₊_t ≤ h(t)` on the compact set `B` for
+`t ∈ [0, 1]`, and let `J₋` and `J₊` be smooth families of almost complex structures tamed by `ω`. If
+the entry at `(x, y)` of the continuation matrix of the homotopies from `(J₋, H₋)` to `(J₊, H₊)` is
+not zero, for solutions with values in `B`, then `A(x) ≤ A(y) + ∫₀¹ h`. -/
 theorem hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero
     {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
     {hJmt : ∀ t x, ω.Tames (Jm t x)} {hJpt : ∀ t x, ω.Tames (Jp t x)}
@@ -204,29 +215,31 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomo
     (hJp : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × V ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hHms : ContDiff ℝ (⊤ : ℕ∞) (uncurry Hm)) (hHps : ContDiff ℝ (⊤ : ℕ∞) (uncurry Hp))
     (hHmper : Periodic Hm 1) (hHpper : Periodic Hp 1) (hB : IsCompact B) {h : ℝ → ℝ}
-    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, Hm t x - Hp t x ≤ h t) (hhi : IntegrableOn h (Icc 0 1)) {x y}
+    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ B, Hm t x - Hp t x ≤ h t)
+    (hhi : IntegrableOn h (Icc 0 1)) {x y}
     (hne : ω.continuationMatrix (continuationAlmostComplex h₀ Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
       (continuationHomotopy Hm Hp) hHm hHp B x y ≠ 0) :
     ω.hamiltonianAction Hm x ≤ ω.hamiltonianAction Hp y + ∫ t in Icc 0 1, h t := by
-  obtain ⟨u, hu⟩ := nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero hne
-  obtain ⟨⟨E, hu⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
-  have hJt (z : ℝ × ℝ) (x : V) : ω.Tames (continuationAlmostComplex h₀ Jm Jp hJmt hJpt z x) :=
-    tames_continuationAlmostComplex h₀ z x
-  have hAct {H : ℝ → V → ℝ} (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) {l : Filter ℝ} [l.NeBot]
-      [l.IsCountablyGenerated] {x : ℝ → V} := tendsto_hamiltonianAction_of_mem_floerCylinderSet
-    (l := l) (x := x) (isCylindricalNearEnds_continuationHomotopy h₀ (hJm.of_le (by simp))
-      (hJp.of_le (by simp)) hHm hHp u) contDiff_const
-    (contDiff_uncurry_continuationHomotopy hHms hHps)
-    (contDiff_continuationAlmostComplex h₀ hJm hJp) (fun _ _ ↦ rfl)
-    (continuationHomotopy_add_one hHmper hHpper) hB (fun z x _ ↦ hJt z x) hH hu
-  refine ω.le_add_integral_of_tendsto_hamiltonianAction_continuationHomotopy
-    (J := fun z ↦ continuationAlmostComplex h₀ Jm Jp hJmt hJpt z (u z)) (fun z _ ↦ hJt z _)
-    (hHm.of_le one_le_two) (hHp.of_le one_le_two) isOpen_univ
-    (contDiff_of_mem_floerCylinderSet (n := 2) hu).contDiffOn (subset_univ _)
-    (fun s ↦ by simpa using periodic_of_mem_floerCylinderSet hu s 0) (fun z _ ↦ ?_) hh hhi
-    (hAct hHms x.property.2.1 hum) (hAct hHps y.property.2.1 hup)
-  simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1
-    (isComplexLinearMap_of_mem_floerCylinderSet hu z)
+  -- Bound `-∂_s H = β'(s) (H₋ - H₊)` by `b(s, t) = β'(s) h(t)`. As `∫ β' = 1`, its integral is
+  -- `∫₀¹ h`.
+  have hd {G : ℝ → V → ℝ} (hG : ContDiff ℝ 2 (uncurry G)) (t : ℝ) (x : V) :
+      DifferentiableAt ℝ (fun t ↦ G t x) t :=
+    (hG.comp (contDiff_id.prodMk contDiff_const)).differentiable two_ne_zero t
+  have hvol : (volume : Measure (ℝ × ℝ)) = volume.prod volume := Measure.volume_eq_prod ℝ ℝ
+  have hint : ∫ z in (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, deriv smoothTransition z.1 * h z.2 =
+      ∫ t in Icc 0 1, h t := by
+    rw [hvol, setIntegral_prod_mul, setIntegral_univ, smoothTransition.integral_deriv, one_mul]
+  rw [← hint]
+  refine hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero
+    (isCylindricalNearEnds_continuationHomotopy h₀ (hJm.of_le (by simp)) (hJp.of_le (by simp))
+      hHm hHp 0) (contDiff_uncurry_continuationHomotopy hHms hHps)
+    (contDiff_continuationAlmostComplex h₀ hJm hJp) (continuationHomotopy_add_one hHmper hHpper)
+    hB (fun z x _ ↦ tames_continuationAlmostComplex h₀ z x) ?_ (fun z hz x hx ↦ ?_) hne
+  · rw [IntegrableOn, hvol, ← Measure.prod_restrict]
+    exact smoothTransition.integrable_deriv.integrableOn.mul_prod hhi
+  · rw [fderiv_continuationHomotopy_stdComplexLineReal (hd hHm _ _) (hd hHp _ _), ← mul_neg,
+      neg_sub]
+    exact mul_le_mul_of_nonneg_left (hh z.2 hz.2 x hx) (smoothTransition.deriv_nonneg z.1)
 
 end Action
 
