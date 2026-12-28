@@ -21,8 +21,8 @@ under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities 
 the fallback cases match and no càdlàg hypothesis is required. Post-composition with a map that is
 only continuous at the one-sided limit is covered when that limit exists. Precomposition by an order
 isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
-The file also computes limits from the left of functions stopped at a constant and the left limit of
-a step function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g`
+The file also computes limits from the left of functions stopped at a constant and the left limits
+and jumps of a step function, at times which are not isolated on the left, and shows that `f ∘ g`
 has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left with `g s ≤ a` for
 `s < t`, and `f` has a left limit at `a`.
 
@@ -51,7 +51,9 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
   constant.
 * `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
   `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
-* `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
+* `TauCeti.leftLim_ite_le`: the left limits of a step function; at its jump, this is the value
+  before the step.
+* `TauCeti.ite_le_sub_leftLim`: the only jump of a step function is the one at its jump time.
 * `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
 * `TauCeti.leftLim_congr_of_lt`: when it is a limit, it reads the function on `(-∞, t)` only.
 * `CovBy.tendsto_coe_Iio_atTop`: if `t` covers `s`, every function tends to its value at `s` along
@@ -321,10 +323,29 @@ theorem Monotone.exists_tendsto_comp_nhdsLT {α β Y : Type*} [LinearOrder α] [
     exact ⟨l, hl.comp (tendsto_nhdsWithin_iff.2 ⟨hga, eventually_nhdsWithin_of_forall fun s hs ↦
       (hle s hs).lt_of_ne (h s hs)⟩)⟩
 
-/-- The left limit of a single step at its jump time is the value before the step. -/
-@[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a : ι) [(𝓝[<] a).NeBot] (x y : E) :
-    leftLim (fun t ↦ if a ≤ t then x else y) a = y := by
+namespace TauCeti
+
+/-- The left limit at `t` of a single step at time `a` is the value after the step if `a < t`, and
+the value before the step otherwise, in particular at the jump time `t = a`. -/
+@[simp] theorem leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a t : ι) [(𝓝[<] t).NeBot] (x y : E) :
+    leftLim (fun s ↦ if a ≤ s then x else y) t = if a < t then x else y := by
   refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  exact (ite_eq_right (not_le.2 hs)).symm
+  split_ifs with h
+  · filter_upwards [Ioo_mem_nhdsLT h] with s hs
+    exact (ite_eq_left hs.1.le).symm
+  · filter_upwards [self_mem_nhdsWithin] with s hs
+    exact (ite_eq_right (not_le.2 (lt_of_lt_of_le hs (not_lt.1 h)))).symm
+
+/-- The only jump of a single step from `y` to `x` at time `a` is that of size `x - y` at `a`. -/
+theorem ite_le_sub_leftLim {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [TopologicalSpace E] [T2Space E] [AddGroup E] (a t : ι) [(𝓝[<] t).NeBot] (x y : E) :
+    (if a ≤ t then x else y) - leftLim (fun s ↦ if a ≤ s then x else y) t =
+      if t = a then x - y else 0 := by
+  rw [leftLim_ite_le]
+  rcases lt_trichotomy t a with h | rfl | h
+  · simp [h.not_ge, h.not_gt, h.ne]
+  · simp
+  · simp [h, h.le, h.ne']
+
+end TauCeti

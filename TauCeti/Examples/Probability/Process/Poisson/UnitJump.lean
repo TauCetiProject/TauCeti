@@ -12,6 +12,7 @@ import TauCeti.Examples.Probability.Process.Poisson.Microscopic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.LevyProcesses.Poisson.Regularization
 import TauCeti.Probability.Process.Poisson.Existence
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Examples: counting processes with unit jumps
@@ -21,9 +22,9 @@ nondecreasing and right-continuous with jumps of size at most one, has Poisson i
 (`ProbabilityTheory.HasIndepIncrements.exists_hasLaw_sub_poissonMeasure_of_jump_le_one`).
 
 * The zero process satisfies the hypotheses, and its rate is `0`.
-* The bound on the jumps cannot be dropped. For a Poisson process `K` of rate `1`, the process `2 K`
-  satisfies all the other hypotheses. Its jumps have size `2`, and its increments are Poisson for no
-  rate.
+* The bound on the jumps cannot be dropped. For a Poisson process `K` of rate `1` with simple
+  counting paths, the process `2 K` satisfies all the other hypotheses. Its jumps have size `2`, and
+  its increments are Poisson for no rate.
 * Right-continuity cannot be dropped either. The left-continuous version `t ↦ 2 K(t-)` of the same
   process has no jumps from the left, so it satisfies all the other hypotheses, including the bound
   on the jumps. It agrees with `2 K` almost surely at each fixed time, so its increments have the
@@ -72,48 +73,49 @@ example [IsProbabilityMeasure P] (r : ℝ≥0) :
 
 section Doubled
 
-variable {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} {K Y : ℝ≥0 → Ω → ℕ}
+variable {r : ℝ≥0} {K Y : ℝ≥0 → Ω → ℕ}
 
-/-- If `Y` agrees with the doubled Poisson process `2 K` almost surely at each fixed time, then `Y`
-has stationary increments. -/
+/-- If `K` has stationary increments and `Y` agrees with the doubled process `2 K` almost surely at
+each fixed time, then `Y` has stationary increments. -/
 theorem identDistrib_add_sub_of_ae_eq_two_mul
-    (hK : IsFilteredPoissonProcess ℱ r (fun t ω ↦ (K t ω : ℝ)) P)
+    (hK : ∀ s t, IdentDistrib (fun ω ↦ K (s + t) ω - K s ω) (K t) P P)
     (hY : ∀ t, (fun ω ↦ 2 * K t ω) =ᵐ[P] Y t) (s t : ℝ≥0) :
     IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P := by
   have h : IdentDistrib (fun ω ↦ 2 * K (s + t) ω - 2 * K s ω) (fun ω ↦ 2 * K t ω) P P := by
     simpa only [comp_def, ← Nat.mul_sub] using
-      (identDistrib_sub_of_hasLaw_poissonMeasure (fun s t _ ↦ hK.hasLaw_sub_nat s t)
-        hK.hasLaw_eval_nat s t).comp (measurable_of_countable fun n : ℕ ↦ 2 * n)
+      (hK s t).comp (measurable_of_countable fun n : ℕ ↦ 2 * n)
   exact (IdentDistrib.of_ae_eq h.aemeasurable_fst ((hY (s + t)).sub (hY s))).symm.trans
     (h.trans (.of_ae_eq h.aemeasurable_snd (hY t)))
 
-/-- If `Y` agrees with the doubled Poisson process `2 K` of rate `r ≠ 0` almost surely at each fixed
-time, then the increments of `Y` are Poisson for no rate. -/
+/-- If `K` has Poisson marginals of rate `r ≠ 0` and `Y` agrees with the doubled process `2 K`
+almost surely at each fixed time, then the increments of `Y` are Poisson for no rate. -/
 theorem not_exists_hasLaw_sub_poissonMeasure_of_ae_eq_two_mul
-    (hK : IsFilteredPoissonProcess ℱ r (fun t ω ↦ (K t ω : ℝ)) P) (hr : r ≠ 0)
+    (hK : ∀ t, HasLaw (K t) (poissonMeasure (r * t)) P) (hr : r ≠ 0)
     (hY : ∀ t, (fun ω ↦ 2 * K t ω) =ᵐ[P] Y t) :
     ¬ ∃ r' : ℝ≥0, ∀ s t, s ≤ t →
       HasLaw (fun ω ↦ Y t ω - Y s ω) (poissonMeasure (r' * (t - s))) P := by
   rintro ⟨r', h⟩
-  refine PoissonMicroscopic.not_forall_hasLaw_two_mul_poissonMeasure hK.hasLaw_eval_nat hr r'
+  have hK0 : ∀ᵐ ω ∂P, K 0 ω = 0 := by
+    have h0 := hK 0
+    rw [mul_zero, poissonMeasure_zero] at h0
+    exact h0.ae_eq_of_dirac
+  refine PoissonMicroscopic.not_forall_hasLaw_two_mul_poissonMeasure hK hr r'
     fun t ↦ (tsub_zero t ▸ h 0 t zero_le).congr ?_
-  filter_upwards [hK.eval_zero_ae_eq_zero, hY 0, hY t] with ω h0 hY0 hYt
-  have h0' : K 0 ω = 0 := mod_cast h0
-  simp [← hY0, ← hYt, h0']
+  filter_upwards [hK0, hY 0, hY t] with ω h0 hY0 hYt
+  simp [← hY0, ← hYt, h0]
 
 /-- The jumps of twice a simple counting path have size `2`. -/
 example {f : ℝ≥0 → ℕ} (hf : IsSimpleCountingPath f) {t : ℝ≥0} (ht : ¬ ContinuousAt f t) :
     leftLim (fun s ↦ 2 * f s) t + 2 = 2 * f t := by
-  have ht0 : t ≠ 0 := fun h ↦ ht (h ▸ hf.continuousAt_zero)
-  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, pos_iff_ne_zero.2 ht0⟩
   have hlim : leftLim (fun s ↦ 2 * f s) t = 2 * leftLim f t :=
-    leftLim_eq_of_tendsto ((hf.monotone.tendsto_leftLim t).const_mul 2)
+    ContinuousAt.leftLim_comp (g := fun n : ℕ ↦ 2 * n) continuous_of_discreteTopology.continuousAt
+      (hf.isCadlag.tendsto_nhdsLT t)
   rw [hlim, ← hf.leftLim_add_one_eq_of_not_continuousAt ht]
   ring
 
-/-- **The bound on the jumps cannot be dropped.** The doubled Poisson process has independent and
-stationary increments, and all its paths are nondecreasing and right-continuous, with jumps of size
-at most `2`. But its increments are Poisson for no rate. -/
+/-- **The bound on the jumps cannot be dropped.** For a Poisson process with simple counting paths,
+the doubled process has independent and stationary increments, and all its paths are nondecreasing
+and right-continuous, with jumps of size at most `2`. But its increments are Poisson for no rate. -/
 example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0 → Ω → ℕ),
     HasIndepIncrements Y P ∧
       (∀ s t, IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P) ∧
@@ -123,18 +125,20 @@ example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0
         HasLaw (fun ω ↦ Y t ω - Y s ω) (poissonMeasure (r * (t - s))) P := by
   obtain ⟨Ω, _, P, K, _, hK, hpath⟩ := exists_isFilteredPoissonProcess 1
   refine ⟨Ω, _, P, fun t ω ↦ 2 * K t ω, hK.hasIndepIncrements.of_natCast.const_mul 2,
-    identDistrib_add_sub_of_ae_eq_two_mul hK fun _ ↦ .rfl,
+    identDistrib_add_sub_of_ae_eq_two_mul (identDistrib_sub_of_hasLaw_poissonMeasure
+      (fun s t _ ↦ hK.hasLaw_sub_nat s t) hK.hasLaw_eval_nat) fun _ ↦ .rfl,
     fun ω ↦ (hpath ω).monotone.const_mul' 2, fun ω ↦
       (hpath ω).isRightContinuous.continuous_comp (g := fun n ↦ 2 * n)
         continuous_of_discreteTopology,
-    fun ω t ht ↦ ?_, not_exists_hasLaw_sub_poissonMeasure_of_ae_eq_two_mul hK one_ne_zero
-      fun _ ↦ .rfl⟩
+    fun ω t ht ↦ ?_, not_exists_hasLaw_sub_poissonMeasure_of_ae_eq_two_mul hK.hasLaw_eval_nat
+      one_ne_zero fun _ ↦ .rfl⟩
   obtain ⟨s, hst, hs⟩ := (hpath ω).le_add_one ht
   exact ⟨s, hst, by lia⟩
 
-/-- **Right-continuity cannot be dropped.** The left-continuous version of the doubled Poisson
-process has independent and stationary increments, and all its paths are nondecreasing, without
-jumps from the left. But its increments are Poisson for no rate. -/
+/-- **Right-continuity cannot be dropped.** For a Poisson process with simple counting paths, the
+left-continuous version of the doubled process has independent and stationary increments, and all
+its paths are nondecreasing, without jumps from the left. But its increments are Poisson for no
+rate. -/
 example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0 → Ω → ℕ),
     HasIndepIncrements Y P ∧
       (∀ s t, IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P) ∧
@@ -151,15 +155,18 @@ example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0
       Nat.isClosedEmbedding_coe_real.isInducing.continuousAt_iff.2 hω
     rw [hc.continuousWithinAt.leftLim_eq]
   refine ⟨Ω, _, P, _, (hK.hasIndepIncrements.of_natCast.const_mul 2).congr hae,
-    identDistrib_add_sub_of_ae_eq_two_mul hK hae, fun ω ↦ (hpath ω).monotone.leftLim.const_mul' 2,
-    fun ω t ht ↦ ?_, not_exists_hasLaw_sub_poissonMeasure_of_ae_eq_two_mul hK one_ne_zero hae⟩
-  -- Before `t`, the path is constant on some interval `[u, t)`.
+    identDistrib_add_sub_of_ae_eq_two_mul (identDistrib_sub_of_hasLaw_poissonMeasure
+      (fun s t _ ↦ hK.hasLaw_sub_nat s t) hK.hasLaw_eval_nat) hae,
+    fun ω ↦ (hpath ω).monotone.leftLim.const_mul' 2, fun ω t ht ↦ ?_,
+    not_exists_hasLaw_sub_poissonMeasure_of_ae_eq_two_mul hK.hasLaw_eval_nat one_ne_zero hae⟩
+  -- The left-limit path is left-continuous with discrete values, so it is constant just before `t`.
   have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
-  have hev : ∀ᶠ u in 𝓝[<] t, K u ω = leftLim (K · ω) t := by
-    simpa [nhds_discrete, tendsto_pure] using (hpath ω).monotone.tendsto_leftLim t
-  obtain ⟨u, hu, hut⟩ := (hev.and self_mem_nhdsWithin).exists
-  obtain ⟨s, hus, hst⟩ := exists_between (α := ℝ≥0) hut
-  exact ⟨s, hst, Nat.mul_le_mul_left 2 (hu ▸ (hpath ω).monotone.le_leftLim hus)⟩
+  have hev : ∀ᶠ s in 𝓝[<] t, leftLim (K · ω) s = leftLim (K · ω) t := by
+    simpa [ContinuousWithinAt, nhds_discrete, tendsto_pure] using
+      (continuousWithinAt_leftLim_Iic ((hpath ω).monotone.tendsto_leftLim t)).mono
+        Iio_subset_Iic_self
+  obtain ⟨s, hs, hst⟩ := (hev.and self_mem_nhdsWithin).exists
+  exact ⟨s, hst, by rw [hs]⟩
 
 end Doubled
 
