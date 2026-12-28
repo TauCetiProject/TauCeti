@@ -28,7 +28,7 @@ than `m` (`TauCeti.WordSeries.coeff_abelianize_eq_zero_of_mem_filtration`), that
 of order at least `m` (`TauCeti.WordSeries.le_order_abelianize`).
 
 On noncommutative polynomials it is the homomorphism to commutative polynomials that sends each
-generator to the variable of the same name (`TauCeti.WordSeries.abelianize_ofFreeAlgebra`). Over a
+generator to the variable of the same name (`FreeAlgebra.abelianize_ofFreeAlgebra`). Over a
 commutative ring a word series is a unit exactly when its abelianization is
 (`TauCeti.WordSeries.isLocalHom_abelianize`), and the abelianization commutes with inverses
 (`TauCeti.WordSeries.abelianize_inverse`).
@@ -180,7 +180,7 @@ theorem le_order_abelianize {f : WordSeries ι R} {m : ℕ} (hf : f ∈ filtrati
 
 /-- The abelianization of a noncommutative polynomial is its image under the homomorphism to
 commutative polynomials that sends each generator to the variable of the same name. -/
-@[simp] theorem abelianize_ofFreeAlgebra (p : FreeAlgebra R ι) :
+@[simp] theorem _root_.FreeAlgebra.abelianize_ofFreeAlgebra (p : FreeAlgebra R ι) :
     abelianize (ofFreeAlgebra R ι p) =
       (FreeAlgebra.lift R (MvPolynomial.X : ι → MvPolynomial ι R) p : MvPowerSeries ι R) := by
   have h : abelianize.comp (ofFreeAlgebra R ι) =
