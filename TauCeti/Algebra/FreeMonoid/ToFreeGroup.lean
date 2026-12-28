@@ -17,7 +17,8 @@ homomorphism `FreeMonoid.toFreeGroup : FreeMonoid (A ⊕ A) →* FreeGroup A`. T
 the element `u` of the free group when `toFreeGroup w = u`. Every element is the value of some word
 (`FreeMonoid.toFreeGroup_surjective`).
 
-Mathlib's `FreeGroup.mk` reads lists over `A × Bool` in the same way. The alphabet `A ⊕ A` is the
+Mathlib's `FreeGroup.mk` reads lists over `A × Bool` in the same way
+(`FreeMonoid.toFreeGroup_eq_mk`). The letter inverse to `x` is `x.swap`. The alphabet `A ⊕ A` is the
 one for which series in noncommuting variables `x_a`, `y_a` are specialized at `y_a = x_a⁻¹`.
 
 ## References
@@ -28,7 +29,10 @@ one for which series in noncommuting variables `x_a`, `y_a` are specialized at `
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0). The homomorphism is adapted from
   `EnumerativeCombinatorics.wordToFreeGroup` in `EnumerativeCombinatorics/Definitions.lean`, and its
   surjectivity from `EnumerativeCombinatorics.wordToFreeGroup_surjective` in
-  `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`.
+  `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`. The values of inverse letters and
+  the comparison with signed words extend `EnumerativeCombinatorics.letterToFreeGroup_swap` and
+  `EnumerativeCombinatorics.letterToFreeGroup_eq_mk` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/FreeGroupIdentityLanguage.lean`.
 -/
 
 public section
@@ -48,10 +52,23 @@ def toFreeGroup : FreeMonoid (A ⊕ A) →* FreeGroup A :=
 @[simp] theorem toFreeGroup_of_inr (a : A) : toFreeGroup (of (.inr a)) = (FreeGroup.of a)⁻¹ := by
   simp [toFreeGroup]
 
+/-- The value of the inverse letter is the inverse of the value of the letter. -/
+@[simp] theorem toFreeGroup_of_swap (x : A ⊕ A) :
+    toFreeGroup (of x.swap) = (toFreeGroup (of x))⁻¹ := by
+  cases x <;> simp
+
 /-- The value of a word is the product of the values of its letters. -/
 theorem toFreeGroup_apply (w : FreeMonoid (A ⊕ A)) :
     toFreeGroup w = (w.toList.map (Sum.elim FreeGroup.of fun a => (FreeGroup.of a)⁻¹)).prod := by
   rw [toFreeGroup, lift_apply]
+
+/-- The value of a word is the element represented by the signed word in which `(a, true)` stands
+for `inl a` and `(a, false)` for `inr a`. -/
+theorem toFreeGroup_eq_mk (w : FreeMonoid (A ⊕ A)) :
+    toFreeGroup w = .mk (w.toList.map (Sum.elim (·, true) (·, false))) := by
+  rw [← FreeGroup.lift_of_apply (.mk _), FreeGroup.lift_mk, toFreeGroup_apply, List.map_map]
+  congr 2
+  ext (a | a) <;> simp
 
 /-- Renaming the letters of a word renames the generators in its value. -/
 @[simp] theorem toFreeGroup_map (f : A → B) (w : FreeMonoid (A ⊕ A)) :
