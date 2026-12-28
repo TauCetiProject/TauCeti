@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -19,8 +18,8 @@ import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 /-!
 # The complex curve `Y₁(N)_ℂ` and its points `u₁(z)`
 
-Let `Y₁(N)_ℂ` be the base change to `ℂ` of the scheme `Y₁(N)`. It is closed in
-`Spec ℂ × Spec ℤ[A, B][Δ⁻¹]`, so it is affine. For `N ≥ 4` the uniformisation
+Let `Y₁(N)_ℂ` be the base change to `ℂ` of the scheme `Y₁(N)`. It is affine, since `Y₁(N)` is, and
+it is closed in `Spec ℂ × Spec ℤ[A, B][Δ⁻¹]`. For `N ≥ 4` the uniformisation
 `TauCeti.gamma1QuotientEquivYOnePoints` gives for every `z ∈ ℍ` the complex point
 `u₁(z) = (E_z, 1 / N)` of `Y₁(N)_ℂ`, where `E_z = ℂ / (ℤ z + ℤ)`, and every point over `ℂ` is of
 this form. More generally a complex elliptic curve with a point of exact order `N` gives a point of
@@ -48,7 +47,8 @@ are dense, so a regular function is determined by its values at the points `u₁
   classes of complex elliptic curves with a point of exact order `N`.
 * `TauCeti.eq_of_sectionValue_complexYOnePoint_eq`: a regular function on an open subset of
   `Y₁(N)_ℂ` is determined by its values at the points `u₁(z)`.
-* `TauCeti.isAffine_complexYOne`: the scheme `Y₁(N)_ℂ` is affine.
+* `TauCeti.isClosedImmersion_prodMap_yOneι_complex`: the scheme `Y₁(N)_ℂ` is closed in
+  `Spec ℂ × Spec ℤ[A, B][Δ⁻¹]`.
 
 ## References
 
@@ -234,10 +234,5 @@ instance isClosedImmersion_prodMap_yOneι_complex (N : ℕ) :
     IsClosedImmersion (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N)) :=
   isClosedImmersion_prodMap_yOneι fun hN b ↦
     (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 (by omega))
-
-/-- The scheme `Y₁(N)_ℂ` is affine. -/
-instance isAffine_complexYOne (N : ℕ) : IsAffine (complexYOne N) :=
-  (IsClosedImmersion.isAffine_surjective_of_isAffine
-    (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N))).1
 
 end TauCeti

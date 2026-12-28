@@ -103,9 +103,6 @@ the hat differential joins them with coefficient one in that direction and zero 
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_one_zero`
   and their counterparts `…_zero_one`: the hat differential joins the two generators of a pair
   with coefficient one in one direction and zero in the other.
-* `TauCeti.HeegaardRegionSystem.hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range`:
-  when the finger leaves into a region containing a basepoint, no domain is counted from a generator
-  using the second new point to an old generator.
 * `TauCeti.HeegaardRegionSystem.exists_eq_leftFingerMoveGenerator_or_eq_leftFingerMoveTipGenerator`,
   `TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_single_inr_one`,
   `TauCeti.HeegaardRegionSystem.maslovIndex_leftFingerMove_single_inr_one`,
@@ -617,25 +614,6 @@ theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_zero_one
     (H.fingerMove hP).hatCoefficient χ' (H.fingerMoveTipGenerator hP y hy 0)
       (H.fingerMoveTipGenerator hP y hy 1) = 0 :=
   hatCoefficient_eq_zero_of_hatDomains_eq_empty (hW.hatDomains_fingerMoveTipGenerator_zero_one χ')
-
-/-- When the finger leaves into a region containing a basepoint, no domain is counted from a
-generator using the second new point to an old generator: such a domain covers the rest of the
-region of the finger, which contains the basepoint. -/
-theorem hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range
-    (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) (χ' : Region ⊕ Fin 2 → ℤ)
-    {g : (H.fingerMove hP).Generator} (hg : g ∈ H.fingerMoveTipGenerators hP 1)
-    (y : H.Generator) :
-    (H.fingerMove hP).hatDomains χ' g (H.fingerMoveGenerator hP y) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
-  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨z, hz'⟩ := hR
-  have hR0 : D (Sum.inl (H.alphaLeft P.alphaStart)) = 0 := by simpa [hz'] using hz z
-  obtain ⟨h0, h1⟩ := hD.fingerMove_corner_eq
-  have hcut := hD0 (Sum.inr 0)
-  simp only [generatorChain_fingerMoveGenerator, Sum.elim_inr, Pi.zero_apply,
-    generatorChain_inr_of_mem_fingerMoveTipGenerators hg] at h0 h1 hcut
-  simp at h0 h1
-  omega
 
 /-- **No domain is counted from a generator using the second new point to an old generator** when
 the finger leaves into a region containing a basepoint: by

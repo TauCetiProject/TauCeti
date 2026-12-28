@@ -44,6 +44,8 @@ ring in `Type u`.
 * `TauCeti.DiagonalizableGroup.isAffine_groupScheme`: `D(G)` is affine.
 * `TauCeti.DiagonalizableGroup.locallyOfFiniteType_groupScheme`: `D(G) ⟶ Spec R` is
   locally of finite type.
+* `TauCeti.DiagonalizableGroup.flat_groupScheme`: `D(G) ⟶ Spec R` is flat.
+* `TauCeti.DiagonalizableGroup.isFinite_groupScheme`: `D(G) ⟶ Spec R` is finite when `G` is.
 * `TauCeti.DiagonalizableGroup.isCommMonObj_groupScheme`: `D(G)` is a commutative group scheme, as
   are the objects of `schemeFunctor` and the finite-type bundle `finiteTypeGroupScheme`.
 * `TauCeti.DiagonalizableGroup.finiteTypeGroupScheme`: `D(G)` bundled as a finite-type affine
@@ -194,6 +196,18 @@ instance locallyOfFiniteType_groupScheme (G : FGCommGrpCat.{u}) :
     LocallyOfFiniteType (groupScheme R G).X.hom :=
   (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec R (coordinateRing R G).obj).mp
     (coordinateRing R G).property
+
+/-- The structural morphism `D(G) ⟶ Spec R` is flat, since `R[G]` is a free `R`-module. -/
+instance flat_groupScheme (G : FGCommGrpCat.{u}) : Flat (groupScheme R G).X.hom := by
+  rw [groupScheme_def, ← moduleFlat_iff_flat_hopfSpec]
+  infer_instance
+
+/-- The structural morphism `D(G) ⟶ Spec R` is finite when `G` is finite, since `R[G]` then has a
+finite basis over `R`. -/
+instance isFinite_groupScheme (G : FGCommGrpCat.{u}) [Finite G] :
+    IsFinite (groupScheme R G).X.hom := by
+  rw [groupScheme_def, ← moduleFinite_iff_isFinite_hopfSpec]
+  infer_instance
 
 /-- Every diagonalizable group scheme `D(G)` is commutative, since the group algebra `R[G]` of a
 commutative group is cocommutative. -/

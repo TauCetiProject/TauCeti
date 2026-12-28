@@ -81,6 +81,8 @@ universe u
 
 namespace TauCeti.Prismatic.FCrystal.OverPrism
 
+open BaseChangeIdentifiedFiniteProjectiveModules
+
 variable {A B : Type u} [CommRing A] [CommRing B] {φ : A →+* A} {ψ : B →+* B}
   {L L' : Type u} [CommRing L] [CommRing L'] [Algebra A L] [Algebra B L']
   (f : A →+* B) (g : L →+* L') (hf : f.comp φ = ψ.comp f)
@@ -127,7 +129,8 @@ theorem baseChangeLinearization_hom_naturality {M N : OverPrism φ L} (α : M �
   simp only [Functor.comp_map, Functor.comp_obj] at n₁ n₂
   simp only [baseChangeLinearization, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom,
     Iso.symm_hom, Iso.app_inv, Category.assoc]
-  rw [reassoc_of% n₁, ← Functor.map_comp_assoc, comm, Functor.map_comp_assoc, n₂]
+  rw [reassoc_of% n₁, ← Functor.map_comp_assoc,
+    BaseChangeIdentifiedFiniteProjectiveModules.comm α, Functor.map_comp_assoc, n₂]
 
 /-- The linearized Frobenius of a base change sends `1 ⊗ (1 ⊗ m)` to `g_*(F m)`. -/
 theorem baseChangeLinearization_hom_one_tmul (M : OverPrism φ L) (m : M.carrier) :
@@ -179,7 +182,7 @@ theorem baseChange_map_hom_hom {M N : OverPrism φ L} (α : M ⟶ N) :
 /-- The linearized Frobenius of the base change is
 `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization`. -/
 @[simp]
-theorem baseChange_obj_linearization (M : OverPrism φ L) :
+theorem baseChange_obj_identification (M : OverPrism φ L) :
     ((baseChange f g hf hg).obj M).identification = baseChangeLinearization f g hf hg M :=
   BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _
 
@@ -190,7 +193,7 @@ theorem baseChange_frobenius_one_tmul (M : OverPrism φ L) (m : M.carrier) :
         M.carrier ((1 : L') ⊗ₜ[L,g] M.frobenius m) := by
   refine (frobenius_apply ((baseChange f g hf hg).obj M) _).trans ?_
   refine (DFunLike.congr_fun (congrArg (fun e ↦ ConcreteCategory.hom e.hom)
-    (baseChange_obj_linearization f g hf hg M)) _).trans ?_
+    (baseChange_obj_identification f g hf hg M)) _).trans ?_
   exact baseChangeLinearization_hom_one_tmul f g hf hg M m
 
 /-- The Frobenius of the base change sends `b ⊗ m` to `ψ b • g_*(F m)`. -/
@@ -258,7 +261,8 @@ theorem IsEffective.baseChange {M : OverPrism φ L} (hM : M.IsEffective) :
 
 /-- Base change lifts extension of scalars along the forgetful functors. -/
 def baseChangeCompForgetIso :
-    baseChange f g hf hg ⋙ forget ψ L' ≅ forget φ L ⋙ ModuleCat.extendScalars f :=
+    baseChange f g hf hg ⋙ forget ((algebraMap B L').comp ψ) (algebraMap B L') ≅
+      forget ((algebraMap A L).comp φ) (algebraMap A L) ⋙ ModuleCat.extendScalars f :=
   NatIso.ofComponents (fun M ↦ Iso.refl ((ModuleCat.extendScalars f).obj M.carrier))
     fun _ ↦ (Category.comp_id _).trans ((homMk_hom_hom _ _).trans (Category.id_comp _).symm)
 

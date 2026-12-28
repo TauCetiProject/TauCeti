@@ -30,6 +30,12 @@ circle followed by the Frobenius.
 * `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.of`: the pair of a finite projective
   module and an isomorphism.
 
+* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.forget`: the braided monoidal functor to
+  the underlying modules.
+* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.homMk` and
+  `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.isoMk`: morphisms and isomorphisms from
+  compatible module maps.
+
 ## Main results
 
 * `TauCeti.isMonoidal_baseChangeIdentifiedFiniteProjectiveModules`: the pairs are closed under
@@ -147,6 +153,91 @@ comparison of scalar extension with tensor products. -/
       (Functor.Monoidal.εIso (ModuleCat.extendScalars a)).symm ≪≫
         Functor.Monoidal.εIso (ModuleCat.extendScalars b) :=
   Iso.ext Inserter.monoidalCategoryStruct_tensorUnit_hom
+
+noncomputable section
+
+variable {M N : BaseChangeIdentifiedFiniteProjectiveModules a b}
+
+/-- The underlying module map of a morphism of pairs intertwines the two base-change
+identifications. -/
+@[reassoc (attr := grind _=_)]
+theorem comm (f : M ⟶ N) :
+    (ModuleCat.extendScalars a).map f.hom.hom ≫ N.identification.hom =
+      M.identification.hom ≫ (ModuleCat.extendScalars b).map f.hom.hom := by
+  simpa only [identification_hom] using f.hom.comm
+
+/-- Two morphisms of pairs agree when their underlying module maps agree. -/
+@[ext]
+theorem hom_ext {f g : M ⟶ N} (h : f.hom.hom = g.hom.hom) : f = g :=
+  ObjectProperty.hom_ext _ (Inserter.hom_ext h)
+
+/-- A morphism of pairs from a module map intertwining the base-change identifications. -/
+def homMk (f : M.obj.obj ⟶ N.obj.obj)
+    (h : (ModuleCat.extendScalars a).map f ≫ N.identification.hom =
+      M.identification.hom ≫ (ModuleCat.extendScalars b).map f) : M ⟶ N :=
+  ObjectProperty.homMk ⟨f, by
+    simpa only [identification_hom] using h⟩
+
+@[simp] theorem homMk_hom_hom (f : M.obj.obj ⟶ N.obj.obj) (h) : (homMk f h).hom.hom = f :=
+  (rfl)
+
+/-- An isomorphism of pairs from a module isomorphism intertwining the base-change
+identifications. -/
+def isoMk (e : M.obj.obj ≅ N.obj.obj)
+    (h : (ModuleCat.extendScalars a).map e.hom ≫ N.identification.hom =
+      M.identification.hom ≫ (ModuleCat.extendScalars b).map e.hom) : M ≅ N :=
+  ObjectProperty.isoMk _ (Inserter.mkIso e (by
+    simpa only [identification_hom] using h))
+
+@[simp] theorem isoMk_hom_hom_hom (e : M.obj.obj ≅ N.obj.obj) (h) :
+    (isoMk e h).hom.hom.hom = e.hom :=
+  (rfl)
+
+@[simp] theorem isoMk_inv_hom_hom (e : M.obj.obj ≅ N.obj.obj) (h) :
+    (isoMk e h).inv.hom.hom = e.inv :=
+  (rfl)
+
+variable (a b) in
+/-- The forgetful functor from pairs to `A`-modules. -/
+-- Exposed so that `(forget a b).obj M` reduces to `M.obj.obj` in dependent morphism types.
+@[expose] def forget : BaseChangeIdentifiedFiniteProjectiveModules a b ⥤ ModuleCat.{u} A :=
+  ObjectProperty.ι _ ⋙ Inserter.proj _ _
+
+@[simp] theorem forget_obj (M : BaseChangeIdentifiedFiniteProjectiveModules a b) :
+    (forget a b).obj M = M.obj.obj := (rfl)
+
+@[simp] theorem forget_map (f : M ⟶ N) : (forget a b).map f = f.hom.hom := (rfl)
+
+/-- The forgetful functor preserves the tensor product and unit. -/
+instance : (forget a b).Monoidal :=
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Monoidal
+
+/-- The forgetful functor preserves the braiding. -/
+instance : (forget a b).Braided :=
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Braided
+
+/-- The unit map of the forgetful functor is the identity. -/
+@[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
+
+/-- The inverse unit map of the forgetful functor is the identity. -/
+@[simp] theorem forget_η : Functor.OplaxMonoidal.η (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
+
+/-- The tensor map of the forgetful functor is the identity. -/
+@[simp] theorem forget_μ (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
+    Functor.LaxMonoidal.μ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := (rfl)
+
+/-- The inverse tensor map of the forgetful functor is the identity. -/
+@[simp] theorem forget_δ (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
+    Functor.OplaxMonoidal.δ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := (rfl)
+
+instance : (forget a b).Faithful :=
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Faithful
+
+/-- A morphism of pairs is an isomorphism when its underlying module map is. -/
+instance : (forget a b).ReflectsIsomorphisms :=
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).ReflectsIsomorphisms
+
+end
 
 end BaseChangeIdentifiedFiniteProjectiveModules
 

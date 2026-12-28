@@ -170,9 +170,10 @@ theorem exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniform
   have hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun p : ℕ × ℝ ↦
       (⟨u p.1 (s, p.2), Manifold.curveVelocity I (fun τ ↦ u p.1 (s, τ)) p.2⟩ : TangentBundle I M))
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨g (s, t), Manifold.curveVelocity I (fun τ ↦ g (s, τ)) t⟩) :=
-    fun t _ ↦ (tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn he he_inj hU
-      (hu.mono fun k hk ↦ hk.mdifferentiableOn two_ne_zero) (hg.of_le one_le_two) hconv hd
-      (hsU t)).mono_left (prod_mono le_rfl nhdsWithin_le_nhds)
+    fun t _ ↦ (tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn
+      (he.isClosedEmbedding he_inj).isInducing hU
+      (hu.mono fun k hk ↦ hk.mdifferentiableOn two_ne_zero) (hg.of_le one_le_two) hconv
+      (hsU t) (hd _)).mono_left (prod_mono le_rfl nhdsWithin_le_nhds)
   obtain ⟨w, hw⟩ := exists_isCap_of_tendsto (hloop hg) (fun t ↦ hgper t) hγ hlim hcap
   exact ⟨⟨w, hw⟩, hωe.tendsto_contractibleLoopAction_of_isCap
     (ω.isSmoothForm.of_le (by simp)) hH hw hγ hlim⟩

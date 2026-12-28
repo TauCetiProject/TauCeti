@@ -61,9 +61,7 @@ def derivCLM (U : Opens ℂ) : holomorphicFunctions U →L[ℂ] holomorphicFunct
     simp [deriv_add hf hg]
   map_smul' c f := by
     ext z
-    have h : EqOn (extend (c • f)) (c • extend f) U := fun w hw => by
-      simp [extend_apply _ ⟨w, hw⟩]
-    simp [h.deriv U.isOpen z.property, deriv_const_smul_field]
+    simp [deriv_const_smul_field]
   cont := by
     refine continuous_iff_continuousAt.mpr fun f => tendsto_iff_tendstoLocallyUniformlyOn.mpr ?_
     have h := (tendsto_iff_tendstoLocallyUniformlyOn.mp (tendsto_id (x := 𝓝 f))).deriv

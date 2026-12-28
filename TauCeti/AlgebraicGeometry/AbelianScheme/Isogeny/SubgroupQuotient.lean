@@ -152,7 +152,7 @@ theorem exists_isIsogeny_isKernelPair_of_finrank (A : AbelianScheme S) [IsCommMo
     let : GrpObj (Over.mk A.toOver.hom) := A.grpObj
     have : IsCommMonObj (Over.mk A.toOver.hom) := ‹IsCommMonObj A.toOver›
     rw [comp_mulBy, zpow_natCast]
-    exact GroupScheme.pow_eq_one_of_finrank_of_mono i ‹_› ‹_› ‹_› hH
+    exact GroupScheme.pow_eq_one_of_finrank_of_mono i ‹_› ‹_› hH
   exact A.exists_isIsogeny_isKernelPair_of_comp_eq_one i (A.mulBy n) hi
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.DirichletProblem
+public import TauCeti.Combinatorics.ElectricalNetwork.Dirichlet.Problem
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
@@ -100,6 +100,9 @@ disconnected network, even between two vertices of one component.
   `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
   network every potential with Laplacian `δ_a - δ_z` has the voltage drops of the unit current from
   `a` to `z`, and drops by `R(a ↔ z)` from `a` to `z`.
+* `TauCeti.ElectricalNetwork.voltage_reweight_const` and
+  `TauCeti.ElectricalNetwork.effResistance_reweight_const`: multiplying all conductances by `c`
+  divides voltages and effective resistances by `c`.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub`: **voltage
   drops through any grounding**, `b_{xy}ᵀ (L_z)⁻¹ b_{ab} = v_{ab}(x) - v_{ab}(y)` for
   `b_{xy} = δ_x - δ_y` with the coordinate `z` deleted.
@@ -612,6 +615,57 @@ theorem sub_eq_effResistance_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) 
     W a - W z = N.effResistance a z := by
   rw [N.sub_eq_voltage_sub_of_laplacian_mulVec_eq hN hW, voltage_apply_right, sub_zero,
     effResistance_def]
+
+/-- Multiplying all conductances by `c` divides the voltage of a unit current by `c`. No
+connectivity is assumed, and for `c = 0` both sides are `0`. -/
+@[simp]
+theorem voltage_reweight_const (c : ℝ≥0) (a z : V) :
+    (N.reweight fun _ => c).voltage a z = (c : ℝ)⁻¹ • N.voltage a z := by
+  by_cases hN' : (N.reweight fun _ => c).graph.Connected
+  · have hN : N.graph.Connected := hN'.mono (N.graph_reweight_le _)
+    rcases eq_or_ne c 0 with rfl | hc
+    · -- A connected network without edges has one vertex.
+      have hL := (N.reweight fun _ => (0 : ℝ≥0)).laplacian_mulVec_voltage
+        hN'.preconnected (a := a) (z := z)
+      have ha : a = z := by
+        by_contra ha
+        simpa [ha] using congrFun hL a
+      simp [ha]
+    · have hc' : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
+      funext x
+      have h := (N.reweight fun _ => c).sub_eq_voltage_sub_of_laplacian_mulVec_eq
+        hN'.preconnected (W := (c : ℝ)⁻¹ • N.voltage a z) (a := a) (z := z)
+        (by rw [laplacian_reweight_const, smul_mulVec, mulVec_smul, smul_inv_smul₀ hc',
+          N.laplacian_mulVec_voltage hN.preconnected]) x z
+      simpa using h.symm
+  · rw [voltage_eq_zero_of_not_connected _ hN']
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    · rw [N.graph_reweight_of_pos _ fun _ _ => pos_iff_ne_zero.2 hc] at hN'
+      rw [N.voltage_eq_zero_of_not_connected hN', smul_zero]
+
+/-- Pulling a constant factor `c` out of a reweighting divides the voltage of a unit current by
+`c`. This is the form of `voltage_reweight_const` that applies to a network already reweighted. -/
+@[simp]
+theorem voltage_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) (a z : V) :
+    (N.reweight fun e => c * s e).voltage a z = (c : ℝ)⁻¹ • (N.reweight s).voltage a z := by
+  rw [← reweight_reweight, voltage_reweight_const]
+
+/-- Multiplying all conductances by `c` divides every effective resistance by `c`. No connectivity
+is assumed, and for `c = 0` both sides are `0`. -/
+@[simp]
+theorem effResistance_reweight_const (c : ℝ≥0) (a z : V) :
+    (N.reweight fun _ => c).effResistance a z = (c : ℝ)⁻¹ * N.effResistance a z := by
+  simp [effResistance_def]
+
+/-- Pulling a constant factor `c` out of a reweighting divides every effective resistance by `c`.
+This is the form of `effResistance_reweight_const` that applies to a network already
+reweighted. -/
+@[simp]
+theorem effResistance_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) (a z : V) :
+    (N.reweight fun e => c * s e).effResistance a z =
+      (c : ℝ)⁻¹ * (N.reweight s).effResistance a z := by
+  rw [← reweight_reweight, effResistance_reweight_const]
 
 /-- On a preconnected network, the inverse of the grounded Laplacian at `z` solves the Poisson
 equation `L W = f` for every `f` whose entries sum to `0`: extending `(L_z)⁻¹ f` by `0` at `z`

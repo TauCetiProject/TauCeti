@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
 import TauCeti.Data.ZMod.Pow
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity
@@ -58,6 +59,8 @@ their additive homomorphisms to `ZMod n`.
   cyclic.
 * `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
   `Additive (μ_k)`.
+* `IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`: if `μ_k` is cyclic and `ζ` is a primitive `k`-th
+  root of unity, then every element of `μ_k ⊗ N` is of the form `ζ ⊗ a`.
 * `IsPrimitiveRoot.mem_zpowers_rootsOfUnity`: the same generation statement for a primitive root
   that is given as an element of `μ_k`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
@@ -67,8 +70,10 @@ their additive homomorphisms to `ZMod n`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i`, for a cyclic `μ_k` (as over a domain), with
-  values in all of `Additive Mˣ`; it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
-  the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
+  values in all of `Additive Mˣ` (`IsPrimitiveRoot.coe_toMul_rootHom`: its value at `t` is
+  `ζ ^ t.val`); it is injective (`IsPrimitiveRoot.rootHom_injective`), also
+  after multiplying by a right-cancellable element (`IsPrimitiveRoot.injective_map_rootHom_mul`),
+  with image the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
 * `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
   `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
   `η = ζ ^ i`.
@@ -243,6 +248,19 @@ theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
       (coe_submonoidClass_iff.1 h) x.toMul)
   exact AddSubgroup.mem_zmultiples_iff.2 ⟨i, congrArg Additive.ofMul hi⟩
 
+open scoped TensorProduct in
+/-- If `ζ` is a primitive `k`-th root of unity and `μ_k` is cyclic (as it is over a domain), then
+every element of `μ_k ⊗ N` is of the form `ζ ⊗ a`. -/
+theorem exists_toRootsOfUnity_tmul_eq {ζ : M} (hζ : IsPrimitiveRoot ζ k) {N : Type*}
+    [AddCommGroup N] (t : Additive (rootsOfUnity k M) ⊗[ℤ] N) :
+    ∃ a : N, .ofMul hζ.toRootsOfUnity ⊗ₜ a = t := by
+  have h : IsPrimitiveRoot (hζ.toRootsOfUnity : Mˣ) k :=
+    coe_units_iff.1 (by rwa [val_toRootsOfUnity_coe])
+  have hgen : Submodule.span ℤ {Additive.ofMul hζ.toRootsOfUnity} = ⊤ :=
+    (Submodule.span_singleton_eq_top_iff _ _).2 fun ξ ↦
+      AddSubgroup.mem_zmultiples_iff.1 (h.mem_zmultiples_ofMul_of_isCyclic ξ)
+  exact (TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hgen t).imp fun _ ↦ .symm
+
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates
 `μ_k`, which therefore has `k` elements, so `zmodAddEquivOfGenerator` applies to it. -/
@@ -299,6 +317,12 @@ theorem rootHom_natCast (h : IsPrimitiveRoot ζ k) (i : ℕ) :
     h.rootHom (i : ZMod k) = i • Additive.ofMul ζ := by
   simpa using h.rootHom_intCast i
 
+/-- The element of `M` underlying the value of `rootHom` at `t` is `ζ ^ t.val`. -/
+theorem coe_toMul_rootHom (h : IsPrimitiveRoot ζ k) (t : ZMod k) :
+    ((h.rootHom t).toMul : M) = (ζ : M) ^ t.val := by
+  conv_lhs => rw [← ZMod.natCast_zmod_val t]
+  rw [h.rootHom_natCast, toMul_nsmul, toMul_ofMul, Units.val_pow_eq_pow_val]
+
 /-- `rootHom` sends the class of `1` to `ζ`. -/
 @[simp]
 theorem rootHom_one (h : IsPrimitiveRoot ζ k) : h.rootHom 1 = Additive.ofMul ζ := by
@@ -307,6 +331,14 @@ theorem rootHom_one (h : IsPrimitiveRoot ζ k) : h.rootHom 1 = Additive.ofMul ζ
 /-- Distinct residues give distinct powers of a primitive root of unity. -/
 theorem rootHom_injective (h : IsPrimitiveRoot ζ k) : Function.Injective h.rootHom :=
   Subtype.val_injective.comp h.zmodEquivRootsOfUnity.injective
+
+/-- For an injective map `f` from `M` and a right-cancellable `x`, the products `f (ζ ^ t) * x` are
+distinct for distinct residues `t`. -/
+theorem injective_map_rootHom_mul (h : IsPrimitiveRoot ζ k) {A : Type*} [Mul A] {f : M → A}
+    (hf : Function.Injective f) {x : A} (hx : IsRightRegular x) :
+    Function.Injective fun t ↦ f ((h.rootHom t).toMul : Mˣ) * x :=
+  hx.comp <| hf.comp <| Units.val_injective.comp <| Additive.toMul.injective.comp
+    h.rootHom_injective
 
 /-- When `μ_k` is cyclic (as over a domain), every unit killed by `k`, written additively, is a
 value of `rootHom`. -/
