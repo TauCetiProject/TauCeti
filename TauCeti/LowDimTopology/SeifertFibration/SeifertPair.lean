@@ -38,7 +38,9 @@ those of `V(p + k q, q)`, and the reflection `(z, w) ↦ (conj z, w)` carries th
 `V(-p, q)` (`TauCeti/LowDimTopology/SeifertFibration/ModelHomeomorph.lean`). On the boundary torus
 the twist acts on `H₁(∂V; ℤ)` by `(a, b) ↦ (a + k b, b)` in `(μ, λ)`-coordinates, preserving
 intersection numbers and Seifert pairs, while the reflection acts by `(a, b) ↦ (-a, b)`, negating
-intersection numbers and the second entry `β` of Seifert pairs.
+intersection numbers. So if `σ` is a section class of the fibre class of `V(p, q)`, it is the
+reflected class of `-σ` that is a section class of the fibre class of `V(-p, q)`, and relative to
+it the Seifert pair `(α, β)` of the meridian `μ` becomes `(α, -β)`.
 
 ## Main definitions
 
@@ -49,19 +51,21 @@ intersection numbers and the second entry `β` of Seifert pairs.
 * `Orientation.seifertPair_eq_iff`: for `s · h = 1`, the Seifert pair of `m` is `(α, β)` exactly
   when `m = α s + β h`.
 * `Orientation.seifertPair_add_smul`: the change of section class.
-* `Orientation.seifertPair_neg_orientation_neg_neg`: reversing the orientation turns the pair
-  `(α, β)` into `(α, -β)`.
+* `Orientation.seifertPair_neg_neg_neg`: reversing the fibre, and with it the signs of `m` and `s`,
+  does not change the pair.
+* `Orientation.seifertPair_neg_orientation_neg_neg`: reversing the orientation and simultaneously
+  replacing `m` and `s` by `-m` and `-s` turns the pair `(α, β)` into `(α, -β)`.
 * `TauCeti.SolidTorus.setOf_fiberSetoid_boundaryInclusion_one`: the fibre of `V(p, q)` through
   `(1, 1) ∈ ∂V` is the image of the `(p, q)` curve.
-* `TauCeti.SolidTorus.intersectionForm_basis_zero_torusCurveClass`: `μ · (p μ + q λ) = q`.
 * `TauCeti.SolidTorus.seifertPair_basis_zero_eq`: the Seifert pair of `μ` relative to a section
   class `σ` of `p μ + q λ` is `(q, -b)`, with `b` the `λ`-coordinate of `σ`.
 * `TauCeti.SolidTorus.exists_seifertPair_basis_zero_eq_iff`: these pairs are exactly the pairs
   `(q, β)` with `β p ≡ 1 (mod q)`; for `0 < q` and `p` coprime to `q` they are the Seifert pairs
   of the core of `V(p, q)`.
 * `TauCeti.SolidTorus.seifertPair_singularHomologyMap_twist`: the twist preserves Seifert pairs.
-* `TauCeti.SolidTorus.seifertPair_singularHomologyMap_conjDisc_neg`: the reflection negates the
-  second entry of Seifert pairs.
+* `TauCeti.SolidTorus.seifertPair_singularHomologyMap_conjDisc_neg`: if the Seifert pair of `μ`
+  relative to `σ` is `(α, β)`, its Seifert pair relative to the reflected class of `-σ` is
+  `(α, -β)`.
 
 ## References
 
@@ -92,6 +96,11 @@ fibred solid torus with fibre class `h` on its boundary torus and meridian `m`, 
 multiplicity of the core. -/
 def seifertPair (m s h : M) : ℤ × ℤ :=
   (o.intersectionForm m h, o.intersectionForm s m)
+
+/-- The Seifert pair of `m` relative to `s` is `(m · h, s · m)`. -/
+theorem seifertPair_def (m s h : M) :
+    o.seifertPair m s h = (o.intersectionForm m h, o.intersectionForm s m) :=
+  (rfl)
 
 /-- The first entry of the Seifert pair of `m` is `m · h`. -/
 @[simp]
@@ -133,6 +142,14 @@ for the transported orientation. -/
 @[simp]
 theorem seifertPair_map (f : M ≃ₗ[ℤ] N) (m s h : M) :
     (o.map (Fin 2) f).seifertPair (f m) (f s) (f h) = o.seifertPair m s h := by
+  simp [seifertPair]
+
+/-- **Reversing the fibre.** Replacing the fibre class `h` by `-h` replaces the section class `s` by
+`-s` and the meridian `m` by `-m`, since `s · h = 1` and `m · h > 0`. The Seifert pair does not
+change, so it does not depend on the choice of an orientation of the fibre. -/
+@[simp]
+theorem seifertPair_neg_neg_neg (m s h : M) :
+    o.seifertPair (-m) (-s) (-h) = o.seifertPair m s h := by
   simp [seifertPair]
 
 /-- **Reversing the orientation** negates both entries of the Seifert pair of `m` relative to `s`.
@@ -182,25 +199,6 @@ theorem setOf_fiberSetoid_boundaryInclusion_one (p q : ℤ) :
     exact ⟨unitToCircle s, by simp, by simp⟩
 
 /-! ### The Seifert pairs of the core -/
-
-/-- **The meridian meets the `(p, q)` curve `q` times.** On the boundary torus of the solid torus,
-oriented by its framing (`μ · λ = 1`), the meridian `μ` and the class `p μ + q λ` have
-intersection number `q`. For `0 < q` and `p` coprime to `q`, `p μ + q λ` is the fibre class `h` of
-`V(p, q)`, and this says that the multiplicity `μ · h` of the core is `q`. -/
-@[simp]
-theorem intersectionForm_basis_zero_torusCurveClass (p q : ℤ) :
-    framedBoundaryTorus.basis.orientation.intersectionForm (framedBoundaryTorus.basis 0)
-      (torusCurveClass boundaryHomeomorph p q) = q := by
-  simp [FramedBoundaryTorus.intersectionForm_eq_coord]
-
-/-- A class `σ = a μ + b λ` on the boundary torus is a section class of the class `h = p μ + q λ`
-(the fibre class of `V(p, q)` when `0 < q` and `p` is coprime to `q`), that is `σ · h = 1`, exactly
-when `a q - b p = 1`. -/
-theorem intersectionForm_torusCurveClass_eq_one_iff (p q : ℤ) (σ : framedBoundaryTorus.H) :
-    framedBoundaryTorus.basis.orientation.intersectionForm σ
-        (torusCurveClass boundaryHomeomorph p q) = 1 ↔
-      (framedBoundaryTorus.coord σ).1 * q - (framedBoundaryTorus.coord σ).2 * p = 1 := by
-  simp [FramedBoundaryTorus.intersectionForm_eq_coord]
 
 /-- **The Seifert pair of the core of `V(p, q)`.** For a section class `σ = a μ + b λ` of the class
 `h = p μ + q λ` (`a q - b p = 1`), the meridian is `μ = q σ - b h`: the Seifert pair of `μ`

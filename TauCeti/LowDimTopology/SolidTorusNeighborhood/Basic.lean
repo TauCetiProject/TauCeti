@@ -236,6 +236,7 @@ theorem SolidTorus.twist_boundaryInclusion (n : ℤ) (q : Circle × Circle) :
   exact Prod.ext (Subtype.ext (by simp [boundaryInclusion])) rfl
 
 /-- The twist `(w, z) ↦ (w zⁿ, z)` preserves the boundary torus. -/
+@[simp]
 theorem SolidTorus.preimage_twist_range_boundaryInclusion (n : ℤ) :
     twist n ⁻¹' range boundaryInclusion = range boundaryInclusion := by
   ext x
@@ -466,6 +467,7 @@ theorem conjDisc_zero (z : Circle) : conjDisc (0, z) = (0, z) :=
   Prod.ext (Subtype.ext (by simp)) (by simp)
 
 /-- The reflection `(u, w) ↦ (conj u, w)` preserves the boundary torus. -/
+@[simp]
 theorem preimage_conjDisc_range_boundaryInclusion :
     conjDisc ⁻¹' range boundaryInclusion = range boundaryInclusion := by
   ext x

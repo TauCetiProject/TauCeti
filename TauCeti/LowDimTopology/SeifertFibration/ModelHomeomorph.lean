@@ -52,6 +52,7 @@ theorem fiberSetoid_twist_iff (k p q : ℤ) {a b : SolidTorus} :
 
 /-- The twist `(z, w) ↦ (z wᵏ, w)` pulls the fibres of `V(p + k q, q)` back to those of
 `V(p, q)`. -/
+@[simp]
 theorem comap_twist_fiberSetoid (k p q : ℤ) :
     (fiberSetoid (p + k * q) q).comap (twist k) = fiberSetoid p q :=
   Setoid.ext fun _ _ ↦ fiberSetoid_twist_iff k p q
@@ -68,6 +69,7 @@ theorem fiberSetoid_conjDisc_iff (p q : ℤ) {a b : SolidTorus} :
 
 /-- The reflection `(z, w) ↦ (conj z, w)` pulls the fibres of `V(-p, q)` back to those of
 `V(p, q)`. -/
+@[simp]
 theorem comap_conjDisc_fiberSetoid (p q : ℤ) :
     (fiberSetoid (-p) q).comap conjDisc = fiberSetoid p q :=
   Setoid.ext fun _ _ ↦ fiberSetoid_conjDisc_iff p q
