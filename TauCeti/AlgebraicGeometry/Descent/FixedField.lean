@@ -189,11 +189,8 @@ of an open subset of `X`. -/
 theorem exists_preimage_eq_of_forall_preimage_le {V : P.Opens} (hV : ∀ g, σ g ⁻¹ᵁ V ≤ V) :
     ∃ U : X.Opens, π ⁻¹ᵁ U = V := by
   let I := IdealSheafData.vanishingIdeal V.compl
-  have hI (g : G) : I.comap (σ g) ≤ I := by
-    rw [← IdealSheafData.le_map_iff_comap_le, IdealSheafData.map_vanishingIdeal]
-    refine IdealSheafData.vanishingIdeal_antimono (Closeds.closure_le.mpr ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    exact fun h ↦ hx (hV g h)
+  have hI (g : G) : I.comap (σ g) ≤ I := IdealSheafData.le_map_iff_comap_le.mp <|
+    IdealSheafData.vanishingIdeal_le_map_vanishingIdeal (σ g) fun _ hx h ↦ hx (hV g h)
   refine ⟨(I.map π).support.compl, ?_⟩
   rw [← IdealSheafData.compl_support_comap,
     IdealSheafData.comap_map_eq_of_forall_comap_le hP hσπ hσs hI,
