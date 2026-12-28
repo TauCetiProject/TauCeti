@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Fiber
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare
 public import TauCeti.AlgebraicTopology.DGNerve.Zero
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # Special cases of mapping cones and cocones in the dg nerve
@@ -334,28 +335,18 @@ section
 
 variable [HasBinaryBiproducts C] {A B : CochainComplex C ℤ} (g : A ⟶ B)
 
-omit [Linear R C] in
-/-- A homotopy equivalence has contractible cone, by the distinguished cone triangle. -/
-lemma nonempty_homotopy_id_zero_mappingCone_of_isIso
-    [hg : IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map g)] :
-    Nonempty (Homotopy (𝟙 (mappingCone g)) 0) :=
-  -- The triangle in the quotient has first map the class of g and third object its cone.
-  (_root_.HomotopyCategory.isZero_quotient_obj_iff _).1
-    ((mappingCone.triangleh g).isZero₃_of_isIso₁
-      (_root_.HomotopyCategory.mappingCone_triangleh_distinguished g) hg)
-
 /-- The cone square of a homotopy equivalence is a cofibre square. -/
 theorem isCofiberSquare_mappingConeSquare_of_isIso
     [IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map g)] :
     IsCofiberSquare (square.edgeFst (mappingConeSquare R g) 0) (mappingConeSquare R g) := by
-  obtain ⟨h⟩ := nonempty_homotopy_id_zero_mappingCone_of_isIso g
+  obtain ⟨h⟩ := mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map g
   exact isCofiberSquare_mappingConeSquare_of_isIso_of_homotopy R g h
 
 /-- The cocone square of a homotopy equivalence is a fibre square. -/
 theorem isFiberSquare_mappingCoconeSquare_of_isIso
     [IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map g)] :
     IsFiberSquare (square.edgeSnd (mappingCoconeSquare R g) 1) (mappingCoconeSquare R g) := by
-  obtain ⟨h⟩ := nonempty_homotopy_id_zero_mappingCone_of_isIso g
+  obtain ⟨h⟩ := mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map g
   exact isFiberSquare_mappingCoconeSquare_of_isIso_of_homotopy R g h
 
 /-- The cone square of a map with contractible source is a cofibre square. -/
