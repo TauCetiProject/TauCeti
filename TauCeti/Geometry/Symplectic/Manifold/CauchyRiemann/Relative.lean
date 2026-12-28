@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Universal
-import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
-import TauCeti.Geometry.Symplectic.Manifold.Energy.Exact
+import TauCeti.Geometry.Symplectic.JHolomorphic.InjectivePointExhaustion
 
 /-!
 # Transversality with `J` prescribed on a closed part of a contractible region
@@ -31,8 +30,6 @@ Gromov's proof of the nonsqueezing theorem.
 
 ## Main results
 
-* `TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_notMem`: a somewhere injective closed
-  curve has an injective point mapped outside `K`.
 * `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_compl_eq_top` and
   `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_compl_eq_top`
   in the namespace `TauCeti`: the universal linearized operator is onto with variations of `J`
@@ -62,26 +59,6 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [ConnectedSpace S] [T2Space S]
   {σ : SmoothTwoForm I N} {J : SmoothAlmostComplexStructure I N} {K : Set N}
-
-/-- **A somewhere injective closed curve has injective points outside a contractible region.** Let
-`u` be a smooth somewhere injective pseudoholomorphic map from a closed connected Riemann surface
-into an almost complex manifold `(N, J)` tamed by a closed two-form, and let `K` be a closed subset
-of a contractible open subset `U` of `N`. Then `u` has an injective point `z` with `u z ∉ K`. -/
-theorem IsSomewhereInjective.exists_isInjectivePoint_apply_notMem [CompactSpace S] {u : S → N}
-    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) (hJ : σ.Tames J) (hσ : σ.IsClosed)
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) (hhol : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hK : IsClosed K) (U : Opens N) [ContractibleSpace U] (hKU : K ⊆ U) :
-    ∃ z, IsInjectivePoint 𝓘(ℝ, ℂ) I u z ∧ u z ∉ K := by
-  -- Some point is mapped outside `K`: a curve in the contractible region `U` would be constant.
-  obtain ⟨z₀, hz₀⟩ : ∃ z, u z ∉ K := by
-    by_contra! huK
-    obtain ⟨z, z', hz⟩ := h.exists_apply_ne
-    exact hz (apply_eq_of_isPseudoholomorphicAt_of_range_subset_of_contractibleSpace hσ
-      (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold
-        ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)) hu
-      hhol.isPseudoholomorphicAt (fun c ↦ SmoothTwoForm.tames_iff.1 hJ (u c)) U
-      (range_subset_iff.2 fun c ↦ hKU (huK c)) z z')
-  exact h.exists_isInjectivePoint_apply_mem (hu.of_le (by simp)) hhol hK.isOpen_compl hz₀
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)] {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}

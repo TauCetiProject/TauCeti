@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Relative
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.MinimalArea
 import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Sphere
+import TauCeti.Geometry.Symplectic.JHolomorphic.InjectivePointExhaustion
 import TauCeti.Geometry.Symplectic.Nonsqueezing.ProductCurve
 
 /-!
@@ -129,10 +130,10 @@ theorem isSomewhereInjective_of_degree_fst_eq_one
   (isSimpleSphere_iff_isSomewhereInjective (hu.of_le (by simp)) hhol).1
     (isSimpleSphere_of_degree_fst_eq_one hJ hu hhol hdeg)
 
-/-- **The class-`A` spheres of `S²(a) × T` have injective points outside a contractible region.**
-Let `J` be tamed by the product form `pr₁^*(a • ω_FS) + pr₂^*ω_T`, and let `K` be a closed subset
-of a contractible open subset `U` of `S²(a) × T`. A smooth `J`-holomorphic sphere whose sphere
-component has degree one has an injective point which it maps outside `K`. -/
+/-- **The class-`A` spheres of `S²(a) × T` have injective points outside a closed subset of a
+contractible region.** Let `J` be tamed by the product form `pr₁^*(a • ω_FS) + pr₂^*ω_T`, and let
+`K` be a closed subset of a contractible open subset `U` of `S²(a) × T`. A smooth `J`-holomorphic
+sphere whose sphere component has degree one has an injective point which it maps outside `K`. -/
 theorem exists_isInjectivePoint_apply_notMem_of_degree_fst_eq_one
     (hJ : ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).Tames J)
     {u : OnePoint ℂ → OnePoint ℂ × ∀ i, AddCircle (p i)}
