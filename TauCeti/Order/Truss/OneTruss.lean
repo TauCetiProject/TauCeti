@@ -94,7 +94,7 @@ private lemma dim_ne_of_covBy_or {L : LinearOrder T} {dim : T → Fin 2}
 
 /-- The **face order** determined by a linear frame order `L` and a dimension map that alternates
 along it: `a ≤ b` iff `a = b`, or `a` and `b` are adjacent in `L` and `a` has dimension `1`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def faceOrder (L : LinearOrder T) (dim : T → Fin 2)
     (h : ∀ a b, @CovBy T L.toLT a b → dim a ≠ dim b) : PartialOrder T where
   le a b := a = b ∨ ((@CovBy T L.toLT a b ∨ @CovBy T L.toLT b a) ∧ dim a = 1)
@@ -287,7 +287,7 @@ lemma le_toFrame_endMax (t : OneTruss T) (a : T) : t.toFrame a ≤ t.toFrame t.e
   exact Fin.mk_le_mk.2 (Nat.le_sub_one_of_lt (t.framePos (t.toFrame a)).isLt)
 
 /-- An element below every element in the frame order is the frame-minimum. -/
-lemma eq_endMin_of_forall_le (t : OneTruss T) {a : T}
+lemma eq_endMin_of_forall_ge (t : OneTruss T) {a : T}
     (h : ∀ b, t.toFrame a ≤ t.toFrame b) : a = t.endMin :=
   t.toFrame.injective ((h _).antisymm (t.toFrame_endMin_le a))
 
@@ -473,7 +473,7 @@ variable [Fintype T] [Fintype S] [Nonempty T] [Nonempty S]
 /-- An isomorphism of finite nonempty 1-trusses sends the frame-minimum to the frame-minimum. -/
 @[simp]
 lemma map_endMin (f : t.Iso s) : f t.endMin = s.endMin :=
-  s.eq_endMin_of_forall_le fun b => by
+  s.eq_endMin_of_forall_ge fun b => by
     rw [← f.apply_symm_apply b, toFrame_apply_le_toFrame_apply_iff]
     exact t.toFrame_endMin_le _
 
@@ -504,7 +504,7 @@ def toFin : Coord n d ≃ Fin n :=
 
 /-- The frame order of `𝕋(n, d)`: the order of `Fin n`. It is not an instance: the
 `PartialOrder` instance of `OneTruss.Coord n d` is the face order. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def frameOrder : LinearOrder (Coord n d) :=
   inferInstanceAs (LinearOrder (Fin n))
 
@@ -518,19 +518,19 @@ lemma val_dim (x : Coord n d) : (dim x : ℕ) = ((d : ℕ) + toFin x) % 2 :=
   (rfl)
 
 /-- Covering in the frame order of `𝕋(n, d)` is covering in `Fin n`. -/
-lemma frameOrder_covBy_iff {x y : Coord n d} :
+private lemma frameOrder_covBy_iff {x y : Coord n d} :
     @CovBy (Coord n d) frameOrder.toLT x y ↔ (toFin x : ℕ) + 1 = toFin y :=
   (Fin.covBy_iff (a := toFin x) (b := toFin y)).trans Nat.covBy_iff_add_one_eq
 
 /-- The dimension of `𝕋(n, d)` alternates along its frame order. -/
-lemma dim_ne_of_covBy (x y : Coord n d) (h : @CovBy (Coord n d) frameOrder.toLT x y) :
+private lemma dim_ne_of_covBy (x y : Coord n d) (h : @CovBy (Coord n d) frameOrder.toLT x y) :
     dim x ≠ dim y := by
   have := frameOrder_covBy_iff.1 h
   simp only [dim, ne_eq, Fin.mk.injEq]
   omega
 
 instance : PartialOrder (Coord n d) :=
-  faceOrder frameOrder dim dim_ne_of_covBy
+  faceOrder frameOrder dim (by exact dim_ne_of_covBy)
 
 instance : Fintype (Coord n d) :=
   inferInstanceAs (Fintype (Fin n))
@@ -565,14 +565,35 @@ lemma val_coord_dim (x : Coord n d) : ((coord n d).dim x : ℕ) = ((d : ℕ) + C
   rw [coord_dim, Coord.val_dim]
 
 /-- The frame order of `𝕋(n, d)` is the order of `Fin n`. -/
+@[simp]
 lemma coord_toFrame_le_iff {x y : Coord n d} :
     (coord n d).toFrame x ≤ (coord n d).toFrame y ↔ Coord.toFin x ≤ Coord.toFin y :=
   Iff.rfl
 
+/-- The strict frame order of `𝕋(n, d)` is the strict order of `Fin n`. -/
+@[simp]
+lemma coord_toFrame_lt_iff {x y : Coord n d} :
+    (coord n d).toFrame x < (coord n d).toFrame y ↔ Coord.toFin x < Coord.toFin y :=
+  Iff.rfl
+
 /-- Frame-adjacent elements of `𝕋(n, d)` are consecutive in `Fin n`. -/
+@[simp]
 lemma coord_toFrame_covBy_iff {x y : Coord n d} :
     (coord n d).toFrame x ⋖ (coord n d).toFrame y ↔ (Coord.toFin x : ℕ) + 1 = Coord.toFin y :=
   Coord.frameOrder_covBy_iff
+
+/-- The frame position of element `i` of `𝕋(n, d)` is `i`. -/
+@[simp]
+lemma coord_framePos (x : Coord n d) :
+    (coord n d).framePos ((coord n d).toFrame x) = Fin.cast Coord.card.symm (Coord.toFin x) := by
+  let F : (coord n d).Frame ≃o Fin (Fintype.card (Coord n d)) :=
+    { toEquiv := ((coord n d).toFrame.symm.trans Coord.toFin).trans (finCongr Coord.card.symm)
+      map_rel_iff' := fun {a b} => by
+        obtain ⟨a, rfl⟩ := (coord n d).toFrame.surjective a
+        obtain ⟨b, rfl⟩ := (coord n d).toFrame.surjective b
+        simp }
+  rw [Subsingleton.elim (coord n d).framePos F]
+  simp [F]
 
 /-- The face order of `𝕋(n, d)` in coordinates: `i ≤ j` iff `i = j`, or `i` is regular and
 `j = i ± 1`. -/
@@ -587,7 +608,7 @@ lemma coord_le_iff {x y : Coord n d} :
 @[simp]
 lemma coord_endMin [NeZero n] :
     (coord n d).endMin = Coord.toFin.symm ⟨0, Nat.pos_of_neZero n⟩ :=
-  ((coord n d).eq_endMin_of_forall_le fun b => by
+  ((coord n d).eq_endMin_of_forall_ge fun b => by
     rw [coord_toFrame_le_iff, Equiv.apply_symm_apply, Fin.le_def]
     exact Nat.zero_le _).symm
 
@@ -613,7 +634,7 @@ coordinate 1-truss `𝕋(#T, dim (end₋ T))` through its frame positions. The i
 noncomputable def isoCoord (t : OneTruss T) :
     t.Iso (coord (Fintype.card T) (t.dim t.endMin)) :=
   Iso.ofFrame ((t.toFrame.trans t.framePos.toEquiv).trans Coord.toFin.symm)
-    (fun _ _ => by simp [coord_toFrame_le_iff])
+    (fun _ _ => by simp)
     (fun a => Fin.ext (by simp [t.val_dim_eq_add_framePos_mod_two a]))
 
 @[simp]
