@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
-import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
 
 /-!
 # Krylov's whole-space `W^{1,p}` theorem under inverse-coercive ellipticity
