@@ -344,7 +344,7 @@ instance faithful_prodFunctor [Nonempty M] :
 
 /-- A smooth equivariant map of products is `(m, f) ↦ (m, g f)` for the smooth map `g` given by
 `prodFunctorFullyFaithful`. -/
-theorem prodFunctorFullyFaithful_preimage_apply_snd [Nonempty M]
+theorem apply_eq_prodFunctorFullyFaithful_preimage [Nonempty M]
     {F F' : ManifoldCat.{u', v', w'}}
     (φ : (prodFunctor I).obj F ⟶ (prodFunctor (M := M) I).obj F') (q : M × F) :
     φ q = (q.1, (prodFunctorFullyFaithful I).preimage φ q.2) :=
@@ -356,7 +356,7 @@ component of `φ` along any slice `{m} × F`. -/
 theorem prodFunctorFullyFaithful_preimage_apply [Nonempty M] {F F' : ManifoldCat.{u', v', w'}}
     (φ : (prodFunctor I).obj F ⟶ (prodFunctor (M := M) I).obj F') (m : M) (f : F) :
     (prodFunctorFullyFaithful I).preimage φ f = (φ (m, f)).2 :=
-  (congrArg Prod.snd (prodFunctorFullyFaithful_preimage_apply_snd I φ (m, f))).symm
+  (congrArg Prod.snd (apply_eq_prodFunctorFullyFaithful_preimage I φ (m, f))).symm
 
 end Equivalence
 
