@@ -45,6 +45,8 @@ coefficients `n`, in which the twists enter inversely compared with the categori
   conditions, `D² = ∑ i, d i ^ 2`, the square of the real dimensions.
 * `TauCeti.ModularData.NumericalInput.CoreConditions.chargeMatrix_eq`: the identity
   `S * S = D² • C` determines the charge conjugation matrix.
+* `TauCeti.ModularData.NumericalInput.CoreConditions.norm_twists`: for a positive exponent `N`,
+  every twist has absolute value one.
 * `TauCeti.ModularData.coreConditions_iff_eq_rankOneDatum`: in rank one the core conditions,
   for any exponent `N` (including `N = 0`), single out `rankOneDatum`.
 
@@ -94,6 +96,13 @@ theorem chargeMatrix_eq_one_iff : a.chargeMatrix = 1 ↔ a.dual = 1 := by
   have : a.chargeMatrix (a.dual j) j = (1 : Matrix (Fin r) (Fin r) ℂ) (a.dual j) j := by rw [h]
   rw [chargeMatrix_apply, Matrix.one_apply] at this
   simpa using this
+
+/-- For an involutive duality the charge conjugation matrix squares to the identity. -/
+theorem chargeMatrix_mul_self (h : Function.Involutive a.dual) :
+    a.chargeMatrix * a.chargeMatrix = 1 := by
+  have h1 : a.dual * a.dual = 1 := Equiv.ext h
+  rw [chargeMatrix, transpose_permMatrix, inv_eq_of_mul_eq_one_right h1, ← permMatrix_mul, h1,
+    permMatrix_one]
 
 variable [NeZero r]
 
@@ -187,6 +196,10 @@ theorem dimensionSquared_pos : 0 < a.dimensionSquared :=
 /-- The identity `S * S = D² • C` determines the charge conjugation matrix: `C = D²⁻¹ • S * S`. -/
 theorem chargeMatrix_eq : a.chargeMatrix = a.dimensionSquared⁻¹ • (a.S * a.S) := by
   rw [ha.mul_self, smul_smul, inv_mul_cancel₀ ha.dimensionSquared_pos.ne', one_smul]
+
+/-- Under the core conditions with a positive exponent `N`, every twist has absolute value one. -/
+theorem norm_twists (hN : N ≠ 0) (i : Fin r) : ‖a.twists i‖ = 1 :=
+  Complex.norm_eq_one_of_pow_eq_one (ha.twists_pow i) hN
 
 end CoreConditions
 

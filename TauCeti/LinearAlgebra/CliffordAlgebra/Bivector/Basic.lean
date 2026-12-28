@@ -302,43 +302,26 @@ theorem bivectorExterior_range_le_of_bivector_mem
   rw [bivectorExterior_apply_ιMulti]
   exact hP _ _
 
+omit [Invertible (2 : R)] in
+/-- **The commutator of a product of two generators with a third generator**:
+`⁅ι a * ι b, ι x⁆ = ι (polar b x • a - polar a x • b)`. The product differs from the bivector of
+`a` and `b` by a scalar, so this is the same infinitesimal rotation as in `bivector_lie_ι`, but it
+holds without inverting `2`. -/
+theorem ι_mul_ι_lie_ι (a b x : M) :
+    ⁅ι Q a * ι Q b, ι Q x⁆ =
+      ι Q (QuadraticMap.polar Q b x • a - QuadraticMap.polar Q a x • b) := by
+  rw [Ring.lie_def, mul_assoc, ι_mul_ι_comm (Q := Q) b x, ← mul_assoc, ι_mul_ι_comm (Q := Q) x a,
+    QuadraticMap.polar_comm Q x a, map_sub, map_smul, map_smul, Algebra.smul_def,
+    Algebra.smul_def, mul_sub, sub_mul, ← Algebra.commutes (QuadraticMap.polar Q b x) (ι Q a)]
+  noncomm_ring
+
 /-- The action-normalization identity for the half-normalized Clifford bivector. -/
 theorem bivector_lie_ι (a b x : M) :
     ⁅bivector Q a b, ι Q x⁆ =
       ι Q (QuadraticMap.polar Q b x • a - QuadraticMap.polar Q a x • b) := by
-  rw [bivector_def, Ring.lie_def]
-  rw [smul_mul_assoc, mul_smul_comm, ← smul_sub]
-  rw [map_sub, map_smul, map_smul]
-  have hbx := ι_mul_ι_add_swap (Q := Q) b x
-  have hax := ι_mul_ι_add_swap (Q := Q) a x
-  -- A generator commutes past a scalar, turning the product into a scalar action.
-  have hcomm (m : M) (r : R) : ι Q m * algebraMap R (CliffordAlgebra Q) r = r • ι Q m := by
-    rw [← Algebra.commutes r (ι Q m), Algebra.smul_def]
-  have h :
-      (ι Q a * ι Q b - ι Q b * ι Q a) * ι Q x -
-          ι Q x * (ι Q a * ι Q b - ι Q b * ι Q a) =
-        (2 : R) • (QuadraticMap.polar Q b x • ι Q a -
-          QuadraticMap.polar Q a x • ι Q b) := by
-    calc
-      (ι Q a * ι Q b - ι Q b * ι Q a) * ι Q x -
-          ι Q x * (ι Q a * ι Q b - ι Q b * ι Q a) =
-        ι Q a * (ι Q b * ι Q x + ι Q x * ι Q b) -
-          ι Q b * (ι Q a * ι Q x + ι Q x * ι Q a) -
-          (ι Q a * ι Q x + ι Q x * ι Q a) * ι Q b +
-          (ι Q b * ι Q x + ι Q x * ι Q b) * ι Q a := by
-            noncomm_ring
-      _ = ι Q a * algebraMap R (CliffordAlgebra Q) (QuadraticMap.polar Q b x) -
-          ι Q b * algebraMap R (CliffordAlgebra Q) (QuadraticMap.polar Q a x) -
-          algebraMap R (CliffordAlgebra Q) (QuadraticMap.polar Q a x) * ι Q b +
-          algebraMap R (CliffordAlgebra Q) (QuadraticMap.polar Q b x) * ι Q a := by
-            rw [hbx, hax]
-      _ = (2 : R) • (QuadraticMap.polar Q b x • ι Q a -
-          QuadraticMap.polar Q a x • ι Q b) := by
-            rw [hcomm a, hcomm b, ← Algebra.smul_def, ← Algebra.smul_def]
-            rw [two_smul R]
-            abel
-  rw [h]
-  exact invOf_smul_smul (2 : R) _
+  rw [bivector_def, smul_lie, sub_lie, ι_mul_ι_lie_ι, ι_mul_ι_lie_ι, ← map_sub,
+    ← neg_sub (QuadraticMap.polar Q b x • a), sub_neg_eq_add, ← two_smul R, map_smul,
+    invOf_smul_smul]
 
 /-- Any ring homomorphism `f` out of a Clifford algebra carries the normalized
 bivector commutator identity to the corresponding commutator in its target algebra:
@@ -352,19 +335,6 @@ theorem map_bivector_lie_ι {A : Type*} [Ring A] {F : Type*}
       f (ι Q (QuadraticMap.polar Q b x • a - QuadraticMap.polar Q a x • b)) := by
   rw [Ring.lie_def, ← map_mul, ← map_mul, ← map_sub]
   rw [← Ring.lie_def, bivector_lie_ι]
-
-omit [Invertible (2 : R)] in
-/-- **The commutator of a product of two generators with a third generator**:
-`⁅ι a * ι b, ι x⁆ = ι (polar b x • a - polar a x • b)`. The product differs from the bivector of
-`a` and `b` by a scalar, so this is the same infinitesimal rotation as in `bivector_lie_ι`, but it
-holds without inverting `2`. -/
-theorem ι_mul_ι_lie_ι (a b x : M) :
-    ⁅ι Q a * ι Q b, ι Q x⁆ =
-      ι Q (QuadraticMap.polar Q b x • a - QuadraticMap.polar Q a x • b) := by
-  rw [Ring.lie_def, mul_assoc, ι_mul_ι_comm (Q := Q) b x, ← mul_assoc, ι_mul_ι_comm (Q := Q) x a,
-    QuadraticMap.polar_comm Q x a, map_sub, map_smul, map_smul, Algebra.smul_def,
-    Algebra.smul_def, mul_sub, sub_mul, ← Algebra.commutes (QuadraticMap.polar Q b x) (ι Q a)]
-  noncomm_ring
 
 variable {Q} in
 omit [Invertible (2 : R)] in

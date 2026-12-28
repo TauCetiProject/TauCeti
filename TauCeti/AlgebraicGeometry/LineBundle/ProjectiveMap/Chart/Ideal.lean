@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.DenseFieldPoints
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
 
 /-!
 # The ideal of a chart of a reduced scheme with dense points
@@ -64,12 +65,7 @@ theorem sectionValue_sectionRatio {y : Spec (.of K) ⟶ Y} {v : J → K}
     exact Hom.sectionValue_of_preimage_ne_top _
       (fun h ↦ (hv.preimage_nonvanishingLocus_eq_top_iff i).1 h hvi) _
   have hpre := (hv.preimage_nonvanishingLocus_eq_top_iff i).2 hvi
-  have h := hv.apply_eq_appLE_mul hpre.ge (r := L.sectionRatio s i j) (i := i) (j := j) (by
-    -- `homOfLE le_top` and `leTop` are equal morphisms of a preorder
-    have := (L.sectionRatio_smul s i j).symm
-    rw [sectionOnNonvanishing_def, sectionOnNonvanishing_def] at this
-    exact this)
-  have h' := congrArg (ΓSpecIso (.of K)).hom h
+  have h' := congrArg (ΓSpecIso (.of K)).hom (hv.apply_eq_appLE_sectionRatio_mul hpre.ge j)
   rw [Iso.inv_hom_id_apply, map_mul, Iso.inv_hom_id_apply] at h'
   rw [Hom.sectionValue_of_preimage_eq_top y hpre, CommRingCat.comp_apply, eq_div_iff hvi, ← h']
 

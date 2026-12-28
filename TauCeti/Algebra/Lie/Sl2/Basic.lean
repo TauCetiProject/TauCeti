@@ -199,6 +199,12 @@ theorem singleSubSingle_ne_zero (hij : i ≠ j) {c : R} (hc : c ≠ 0) :
   have := congr_fun (congr_fun (congr_arg Subtype.val h) i) i
   simpa [Matrix.single_apply, hij, hij.symm] using this
 
+/-- The Lie algebra `sl n R` over a nontrivial ring is nontrivial when the index type has at least
+two elements. -/
+instance [Nontrivial n] [Nontrivial R] : Nontrivial (SpecialLinear.sl n R) :=
+  let ⟨_, _, hij⟩ := exists_pair_ne n
+  ⟨_, _, singleSubSingle_ne_zero hij one_ne_zero⟩
+
 /-- **The standard `sl₂` triple of `sl n R`.** For `i ≠ j` the matrix units `e = Eᵢⱼ`, `f = Eⱼᵢ`
 and `h = Eᵢᵢ - Eⱼⱼ` satisfy the `sl₂` relations. These are the concrete counterparts of the triples
 that `LieAlgebra.IsKilling.exists_isSl2Triple_of_weight_isNonZero` attaches to a root of a

@@ -43,25 +43,15 @@ theorem hasProd_rescale_pow_of_nonneg {K : Type*} [Field K] [LinearOrder K] [IsS
     (hr1 : r < 1) (hF : constantCoeff F = 1) (hZ0 : ∀ n, 0 ≤ coeff n Z)
     (h : F = rescale r Z * rescale r F) :
     HasProd (fun i : ℕ ↦ rescale (r ^ (i + 1)) Z) F := by
-  classical
   have hZ : constantCoeff Z = 1 := by simpa [hF] using (congrArg constantCoeff h).symm
   have hlim := (tendsto_iff_coeff_tendsto K _ _ _).mp <| tendsto_prod_range_rescale_pow
     (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1) hF h
-  -- The coefficients of the finite products are nonnegative and increase with the set of factors.
-  have hnonneg (s : Finset ℕ) (n : ℕ) : 0 ≤ coeff n (∏ i ∈ s, rescale (r ^ (i + 1)) Z) := by
-    induction s using Finset.induction_on generalizing n with
-    | empty => rw [prod_empty, coeff_one]; split_ifs <;> simp
-    | insert i s hi ih =>
-      rw [prod_insert hi, coeff_mul]
-      exact sum_nonneg fun p _ ↦ mul_nonneg
-        (by rw [coeff_rescale]; exact mul_nonneg (by positivity) (hZ0 _)) (ih _)
+  -- The coefficients of the finite products increase with the set of factors.
   have hmono (n : ℕ) : Monotone fun s : Finset ℕ ↦
-      coeff n (∏ i ∈ s, rescale (r ^ (i + 1)) Z) := fun s t hst ↦ by
-    dsimp only
-    rw [← prod_sdiff hst, coeff_mul]
-    refine le_trans (le_of_eq ?_) (single_le_sum (fun p _ ↦ mul_nonneg (hnonneg _ _)
-      (hnonneg _ _)) (mem_antidiagonal (a := ((0, n) : ℕ × ℕ)).mpr (zero_add n)))
-    simp [map_prod, hZ]
+      coeff n (∏ i ∈ s, rescale (r ^ (i + 1)) Z) := fun s t hst ↦
+    coeff_prod_le_coeff_prod_of_subset hst
+      (fun i _ m ↦ by rw [coeff_rescale]; exact mul_nonneg (by positivity) (hZ0 m))
+      (fun i _ _ ↦ by simp [hZ]) n
   rw [HasProd, tendsto_iff_coeff_tendsto]
   intro n
   have hrange : Monotone fun N ↦ coeff n (∏ i ∈ range N, rescale (r ^ (i + 1)) Z) :=

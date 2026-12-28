@@ -16,12 +16,14 @@ import TauCeti.Probability.Kernel.Disintegration.Map
 
 A statistic `T : X → S` is **boundedly complete** for a family of laws `P : Θ → Measure X` when
 every bounded measurable `g : S → ℝ` such that `g ∘ T` has mean `0` under every `P θ` vanishes
-`P θ`-almost everywhere on the values of `T`, for every `θ`. This is completeness restricted to
-bounded test functions. It is the hypothesis of Basu's theorem and of the Neyman structure of
-similar tests.
+`P θ`-almost everywhere on the values of `T`, for every `θ`. For finite laws and a measurable `T`
+this is completeness restricted to bounded test functions. It is the hypothesis of Basu's theorem
+and of the Neyman structure of similar tests.
 
-For a bounded `g` and a finite measure the integrability of `g ∘ T` is automatic, so, unlike
-`TauCeti.IsCompleteStatistic`, the definition carries no integrability condition.
+For a bounded measurable `g`, a finite measure and an almost everywhere measurable `T` the
+integrability of `g ∘ T` is automatic, so, unlike `TauCeti.IsCompleteStatistic`, the definition
+carries no integrability condition. The definition is meant for that case: a `g ∘ T` that is not
+integrable has integral `0` by convention.
 
 ## Main definitions
 
@@ -31,17 +33,17 @@ For a bounded `g` and a finite measure the integrability of `g ∘ T` is automat
 
 * `TauCeti.IsBoundedlyCompleteStatistic.ae_eq_zero`: the elimination rule.
 * `TauCeti.IsCompleteStatistic.isBoundedlyCompleteStatistic`: for a family of finite measures,
-  completeness implies bounded completeness.
+  a complete measurable statistic is boundedly complete.
 * `TauCeti.isBoundedlyCompleteStatistic_map_id_iff`: a measurable `T` is boundedly complete for
   `P` iff the identity is boundedly complete for the laws `(P θ).map T`.
 * `TauCeti.IsBoundedlyCompleteStatistic.comp`: a measurable function of a boundedly complete
   statistic is boundedly complete.
 * `TauCeti.isBoundedlyCompleteStatistic_dirac`: the identity is boundedly complete for the family
   of all Dirac laws.
-* `TauCeti.IsBoundedlyCompleteStatistic.ae_integral_kernel_eq`: if `T` is boundedly complete for
-  a family of probability measures and the finite kernel `K` disintegrates every joint law of
-  `(T, id)`, then a bounded measurable `φ` with mean `α` under every `P θ` has conditional mean
-  `∫ φ dK(T) = α` almost everywhere under every `P θ`.
+* `TauCeti.IsBoundedlyCompleteStatistic.ae_integral_kernel_eq`: if the measurable `T` is boundedly
+  complete for a family of probability measures and the finite kernel `K` disintegrates every joint
+  law of `(T, id)`, then a bounded measurable `φ` with mean `α` under every `P θ` has conditional
+  mean `∫ φ dK(T) = α` almost everywhere under every `P θ`.
 
 The last result is adapted from `ae_integral_kernel_eq_of_isBoundedlyCompleteStatistic` in
 `CKSD/Inference/Sufficiency.lean` of lean-CKSD, and the definition from
@@ -109,11 +111,11 @@ theorem isBoundedlyCompleteStatistic_dirac :
     IsBoundedlyCompleteStatistic (fun x : X ↦ Measure.dirac x) id :=
   isCompleteStatistic_dirac.isBoundedlyCompleteStatistic measurable_id
 
-/-- **Constant conditional means under bounded completeness.** Let `T` be boundedly complete for
-a family of probability measures `P`, and let the finite kernel `K` disintegrate every joint law
-of `(T, id)`, that is `(P θ).map (fun x ↦ (T x, x)) = (P θ).map T ⊗ₘ K` for every `θ`. If a
-bounded measurable `φ : X → ℝ` has mean `α` under every `P θ`, then its conditional mean
-`∫ y, φ y ∂K (T x)` equals `α` for `P θ`-almost every `x`, for every `θ`. -/
+/-- **Constant conditional means under bounded completeness.** Let the measurable statistic `T` be
+boundedly complete for a family of probability measures `P`, and let the finite kernel `K`
+disintegrate every joint law of `(T, id)`, that is `(P θ).map (fun x ↦ (T x, x)) = (P θ).map T ⊗ₘ K`
+for every `θ`. If a bounded measurable `φ : X → ℝ` has mean `α` under every `P θ`, then its
+conditional mean `∫ y, φ y ∂K (T x)` equals `α` for `P θ`-almost every `x`, for every `θ`. -/
 theorem IsBoundedlyCompleteStatistic.ae_integral_kernel_eq [∀ θ, IsProbabilityMeasure (P θ)]
     (h : IsBoundedlyCompleteStatistic P T) (hT : Measurable T) {K : Kernel S X}
     [IsFiniteKernel K] (hK : ∀ θ, (P θ).map (fun x ↦ (T x, x)) = (P θ).map T ⊗ₘ K)

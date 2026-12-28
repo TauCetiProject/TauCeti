@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 
 /-!
@@ -24,6 +25,8 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
 * `Matrix.single_mul_apply`, `Matrix.mul_single_apply`, `Matrix.single_mul_single_eq_ite`,
   `Matrix.mul_single_mul_apply`, and `Matrix.one_add_single_mul_one_add_single_of_ne`: entrywise
   and algebraic multiplication formulas for matrix units and elementary matrices `1 + c Eᵢⱼ`.
+* `Matrix.single_sq_eq_zero_of_ne` and `Matrix.isNilpotent_single_of_ne`: multiples of off-diagonal
+  matrix units have square zero, hence are nilpotent.
 * `Matrix.not_forall_transpose_mul`: two off-diagonal matrix units witness that transposition does
   not preserve all products of square matrices of size at least two.
 * `Matrix.eq_sum_sum_scalar_mul_single`, `Matrix.piMatrix_eq_sum_single`, and
@@ -107,6 +110,16 @@ theorem one_add_single_mul_one_add_single_of_ne {n R : Type*}
     (1 + single i j c) * (1 + single k l d) = 1 + single i j c + single k l d := by
   rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
     Matrix.one_mul, single_mul_single_of_ne (c := c) i j k h d, add_zero, add_right_comm]
+
+/-- A multiple of an off-diagonal matrix unit has square zero. -/
+theorem single_sq_eq_zero_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
+    (hij : i ≠ j) (c : A) : single i j c ^ 2 = 0 := by
+  rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm]
+
+/-- A multiple of an off-diagonal matrix unit is nilpotent. -/
+theorem isNilpotent_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
+    (hij : i ≠ j) (c : A) : IsNilpotent (single i j c) :=
+  ⟨2, single_sq_eq_zero_of_ne hij c⟩
 
 /-- Transposition does not preserve all products of square matrices over a nontrivial semiring
 when there are at least two indices. -/

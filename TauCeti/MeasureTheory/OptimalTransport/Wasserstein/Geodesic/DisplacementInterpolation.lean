@@ -64,10 +64,10 @@ end Distance
 
 section Polish
 
-variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X]
+variable {X : Type*} [MetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- Probability laws at finite Wasserstein distance on a Polish geodesic space admit a
+/-- Probability laws at finite Wasserstein distance on a geodesic space with a Polish topology
+admit a
 displacement interpolation. No moment hypothesis on either endpoint is required. -/
 theorem exists_isDisplacementInterpolation [IsGeodesicSpace X] (hp : 1 ≤ p)
     (μ₀ μ₁ : ProbabilityMeasure X)

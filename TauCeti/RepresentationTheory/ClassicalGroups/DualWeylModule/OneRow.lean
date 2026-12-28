@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 
 /-!
@@ -25,6 +26,12 @@ and symmetric powers over every commutative ring and for arbitrary rectangular m
   rectangular matrix `z : Matrix (Fin N') (Fin N) R`, and one-row tableaux `T, U` of shape `μ`,
   `schurMatrix μ z T U` is the coefficient of `U.weight` in
   `∏ s, (∑ t, C (z s t) * X t) ^ T.weight s`.
+* `TauCeti.DualWeylModule.schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one`: for a
+  square matrix `g`, `schurMatrix μ g T U` is the coefficient of `U.weight` in the image of the
+  monomial of exponent `T.weight` under `TauCeti.polynomialAction gᵀ`. The source monomial indexes
+  the row, so `schurMatrix μ g` is the transpose of the matrix of `polynomialAction gᵀ` on
+  monomials, whose columns are indexed by the source; it is not in general the matrix of
+  `polynomialAction g`.
 
 ## Provenance
 
@@ -34,6 +41,12 @@ Adapted and generalized from `New.exists_equiv_schur_one_row_eq_symPowMatrix` in
 statement was proved for square matrices over `ℂ` with `N > 1`; here it holds over any
 commutative ring `R`, for any rectangular matrix `z : Matrix (Fin N') (Fin N) R`, and for any
 Young diagram `μ` with `μ.colLen 0 ≤ 1`.
+
+The form in terms of the polynomial action follows `New.Columns.exists_schur_eq_symPowMatrix` in
+`grh/src/New/UpperBound/Divisibility/HeckeEdges.lean` of `grh-lean` (revision
+`72fead102f663d5c7a407964a13dc0cf9d977207`), where the symmetric power is a dedicated matrix
+`New.symPowMatrix`; here it is expressed through `TauCeti.polynomialAction` and deduced from
+`TauCeti.DualWeylModule.schurMatrix_of_colLen_le_one`.
 -/
 
 public section
@@ -113,6 +126,17 @@ theorem schurMatrix_of_colLen_le_one {N' N : ℕ} {μ : YoungDiagram} (hμ : μ.
         hVU (BoundedSSYT.weight_injective_of_colLen_le_one hμ hw.symm)), mul_zero]
   · intro hU
     exact absurd (Finset.mem_univ U) hU
+
+/-- **One-row Schur matrix through the polynomial action.** For a Young diagram `μ` with at most
+one row (`hμ : μ.colLen 0 ≤ 1`), a square matrix `g : Matrix (Fin k) (Fin k) R` and tableaux
+`T U : BoundedSSYT k μ`, the Schur matrix entry `schurMatrix μ g T U` is the coefficient of
+`X ^ U.weight` in the image `polynomialAction gᵀ (X ^ T.weight)` of the monomial `X ^ T.weight`
+under the substitution of standard vectors by the transpose of `g`. -/
+theorem schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one {k : ℕ} {μ : YoungDiagram}
+    (hμ : μ.colLen 0 ≤ 1) (g : Matrix (Fin k) (Fin k) R) (T U : BoundedSSYT k μ) :
+    schurMatrix μ g T U = (polynomialAction gᵀ (monomial T.weight 1)).coeff U.weight := by
+  rw [schurMatrix_of_colLen_le_one hμ g T U, polynomialAction_monomial, C_1, one_mul]
+  simp only [transpose_apply]
 
 end DualWeylModule
 

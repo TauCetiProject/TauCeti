@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Etale.Descent
 import Mathlib.RingTheory.Finiteness.Descent
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.RingTheory.Etale.PartialFrobenius.LocallyFinite
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 

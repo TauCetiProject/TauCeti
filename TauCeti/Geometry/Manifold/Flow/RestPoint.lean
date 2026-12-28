@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
-public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
+public import TauCeti.Geometry.Manifold.VectorField.Zero.Index
 import TauCeti.Analysis.Calculus.Deriv.FixedVector
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.Flow.Variational
@@ -58,6 +58,8 @@ nondegeneracy there.
 
 * `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow is defined
   at a rest point for all time and fixes it if the field is C¹ there.
+* `ContMDiffAt.eq_of_tendsto_flowOf_of_eq_zero`: the trajectory of a rest point, at which the field
+  is C¹, converges to no other point.
 * `ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`: the flow reaches a rest point, at which the field is
   C¹, only from the rest point itself.
 * `ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne`: a closed orbit of positive least period is not a
@@ -108,6 +110,14 @@ theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
     (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) (t : ℝ) :
     flowOf v t p = p := by
   rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
+
+/-- The trajectory of a rest point `p`, at which the vector field is C¹, converges to no point other
+than `p`, for instance as `t → ∞` or as `t → -∞`. -/
+theorem _root_.ContMDiffAt.eq_of_tendsto_flowOf_of_eq_zero [IsManifold I 1 M]
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) {l : Filter ℝ}
+    [l.NeBot] {q : M} (hq : Tendsto (fun t ↦ flowOf v t p) l (𝓝 q)) : p = q := by
+  have : T1Space M := I.t1Space M
+  simpa only [hv.flowOf_eq_self_of_eq_zero hp, tendsto_const_nhds_iff] using hq
 
 /-- **The flow reaches a rest point only from the rest point itself.** Let `v` be C¹ at a point
 `p` with `v p = 0`. If the flow carries `x` to `p`, then `x = p`. At a time of the flow domain, an
@@ -218,12 +228,9 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional [FiniteDimensi
   -- there, so the chart reading of `dφ_t(p)` is `dφ_t(p)` itself.
   have hread (t : ℝ) : (mfderiv I 𝓘(ℝ, E) (extChartAt I p ∘ flowOf v t) p : E →L[ℝ] E) =
       mfderiv I I (flowOf v t) p := by
-    have hchart : HasMFDerivAt I 𝓘(ℝ, E) (extChartAt I p) (flowOf v t p)
-        (ContinuousLinearMap.id ℝ E) := by
-      rw [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t]
-      exact hasMFDerivAt_extChartAt_self p
-    rw [(hchart.comp p (mdifferentiableAt_flowOf_of_eq_zero hv hp t).hasMFDerivAt).mfderiv]
-    exact ContinuousLinearMap.id_comp _
+    have h := mfderiv_extChartAt_comp_self (I := I) (I' := I)
+      (mdifferentiableAt_flowOf_of_eq_zero hv hp t).continuousAt
+    rwa [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t] at h
   have h := hasDerivAt_mfderiv_extChartAt_comp_flowOf hv (mem_flowDomain_of_eq_zero hp 0)
     (z := p) (by rw [flowOf_zero]; exact mem_extChartAt_source p)
   simp only [hread, flowOf_zero] at h

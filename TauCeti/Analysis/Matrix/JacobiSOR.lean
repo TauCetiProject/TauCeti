@@ -225,7 +225,8 @@ variable [LT ι] [DecidableLT ι] [DecidableEq ι]
 
 /-- The SOR iteration matrix `(D + ω • L)⁻¹ * ((1 - ω) • D - ω • U)` of a square matrix `A` with
 relaxation parameter `ω`, where `D`, `L` and `U` are the diagonal, the strictly lower and the
-strictly upper triangular parts of `A`. The value `ω = 1` gives the Gauss–Seidel matrix. -/
+strictly upper triangular parts of `A`. The value `ω = 1` gives the Gauss–Seidel matrix. The order
+on the indices is meant to be linear, so that `A = D + L + U`. -/
 noncomputable def sorMatrix (A : Matrix ι ι R) (ω : R) : Matrix ι ι R :=
   (diagonal A.diag + ω • strictLowerPart A)⁻¹ *
     ((1 - ω) • diagonal A.diag - ω • strictUpperPart A)

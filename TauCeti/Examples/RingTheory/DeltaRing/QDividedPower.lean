@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.DeltaRing.QDividedPower
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.DeltaRing.QDividedPower.Denominators
 
 /-!
 # Checks for the q-divided power operation
@@ -13,6 +14,10 @@ import TauCeti.RingTheory.DeltaRing.QDividedPower
 Over `ℤ` with its unique `δ`-structure and `q = 1`, so that `[p]_q = p`: the prime `p` lies in
 `N(ℤ) = φ⁻¹(p ℤ)` and `γ p = p ^ (p - 1)`, the value `p ^ p / p` of the divided power operation;
 at `p = 2` this is `γ 2 = 2`, and the congruence `δ [p]_q ≡ 1` reads `δ 2 = -1 ≡ 1` modulo `2`.
+
+The twofold iterate of `z ↦ z ^ p / p` is `z ^ 4 / 8` for `p = 2` and `z ^ 9 / 81` for `p = 3`,
+not the divided power `z ^ 4 / 24` or `z ^ 9 / 9!`. The first uniform denominators are
+`N_2 = 2 ^ 6` and `N_3 = 2 ^ 14 * 3 ^ 26`.
 -/
 
 namespace TauCeti.QDividedPowerChecks
@@ -49,5 +54,27 @@ example : gamma 2 (1 : ℤ) 2 = 2 := by
 example : delta 2 (qInteger (1 : ℤ) 2) - 1 ∈ Ideal.span {qInteger (1 : ℤ) 2} :=
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   delta_pAnalog_sub_one_mem (by simp)
+
+/-- The twofold iterate of `z ↦ z ^ 2 / 2` is `z ^ 4 / 8`. -/
+example (z : ℚ) : (fun z : ℚ ↦ (2 : ℚ)⁻¹ • z ^ 2)^[2] z = z ^ 4 / 8 := by
+  rw [iterate_smul_pow]
+  norm_num [Finset.sum_range_succ]
+  ring
+
+/-- The twofold iterate of `z ↦ z ^ 3 / 3` is `z ^ 9 / 81`. -/
+example (z : ℚ) : (fun z : ℚ ↦ (3 : ℚ)⁻¹ • z ^ 3)^[2] z = z ^ 9 / 81 := by
+  rw [iterate_smul_pow]
+  norm_num [Finset.sum_range_succ]
+  ring
+
+/-- `N_2 = 64`. -/
+example : uniformDenominator 2 = 64 := by
+  rw [uniformDenominator_def, show Nat.primesLE 2 = {2} by decide]
+  simp [denominatorExponent_succ]
+
+/-- `N_3 = 2 ^ 14 * 3 ^ 26`. -/
+example : uniformDenominator 3 = 2 ^ 14 * 3 ^ 26 := by
+  rw [uniformDenominator_def, show Nat.primesLE 3 = {2, 3} by decide]
+  simp [denominatorExponent_succ]
 
 end TauCeti.QDividedPowerChecks

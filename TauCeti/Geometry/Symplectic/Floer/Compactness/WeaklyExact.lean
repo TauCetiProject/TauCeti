@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity
 public import TauCeti.Geometry.Symplectic.Floer.ExactBubble
-import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Symplectic.Floer.Manifold.CauchyRiemann
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
@@ -91,18 +89,9 @@ private theorem IsNondegenerate.exists_contMDiff_update_comp_inv (hω : ω.IsNon
           J₀.almostComplexStructureAt (update (fun y ↦ u (realChart (·⁻¹) y)) 0 q y)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I (update (fun y ↦ u (realChart (·⁻¹) y)) 0 q) y
               stdComplexLineReal) := by
-  -- A Whitney embedding `e` of `M`, with respect to which `J₀` is uniformly tame.
-  obtain ⟨n, e, he, he_inj, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
-  have he1 : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 e := he.of_le (by simp)
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
-    (J := fun (_ : ℝ × ℝ) ↦ J₀.almostComplexStructureAt) (D := {0}) isCompact_singleton
-    isCompact_univ (fun α _ ↦
-      (Floer.contDiffOn_almostComplexInChartAt_const J₀ α (n := 0)).continuousOn.mono
-        (prod_mono (subset_univ _) subset_rfl)) (fun _ _ x _ ↦ hJ₀ x) he1
   -- The removal of the singularity at infinity, on the disc of radius `2⁻¹⁻¹ = 2`.
   obtain ⟨q, -, hcont, hhol₂⟩ := hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
-    J₀ hJ₀ (fun x ↦ (he1 x).mdifferentiableAt one_ne_zero) he_inj.injective hc
-    (fun x v ↦ hJc 0 rfl x (mem_univ x) v) (T := 2⁻¹) (hu.of_le (by simp)).contMDiffOn
+    J₀ hJ₀ (T := 2⁻¹) (hu.of_le (by simp)).contMDiffOn
     (fun z _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_iff u z _).2 (hhol z))
     hint.integrableOn
   rw [inv_inv] at hcont hhol₂

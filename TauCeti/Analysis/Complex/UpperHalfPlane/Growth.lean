@@ -8,8 +8,12 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
 # Growth bounds on the upper half-plane
@@ -90,6 +94,64 @@ theorem isBigO_coe_im_strip (a b : ℝ) :
     _ ≤ (max |a| |b| + 1) * z.im := by
       have hM : 0 ≤ max |a| |b| := le_max_of_le_left (abs_nonneg a)
       nlinarith [mul_le_mul_of_nonneg_left him hM]
+
+section ClosedStrip
+
+open Function ContinuousLinearMap
+open scoped Topology
+open TauCeti.Complex.HadamardThreeLines
+open _root_.Complex.HadamardThreeLines (verticalClosedStrip)
+
+/-- The upper-half-plane extension carries the closed strip filter to the corresponding strip. -/
+theorem tendsto_ofComplex_strip (a b : ℝ) :
+    Tendsto _root_.UpperHalfPlane.ofComplex (atImInftyInStrip a b)
+      (_root_.UpperHalfPlane.atImInfty ⊓
+        𝓟 {z : _root_.UpperHalfPlane | z.re ∈ Set.Icc a b}) := by
+  refine tendsto_inf.2 ⟨?_, ?_⟩
+  · exact _root_.UpperHalfPlane.tendsto_comap_im_ofComplex.mono_left
+      (atImInftyInStrip_le_comap_im a b)
+  · rw [tendsto_principal]
+    filter_upwards [eventually_le_im_atImInftyInStrip a b 1,
+      eventually_mem_verticalClosedStrip_atImInftyInStrip a b] with z hz hs
+    rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos (zero_lt_one.trans_le hz)]
+    rw [_root_.UpperHalfPlane.mk_re]
+    simpa only [verticalClosedStrip, Set.mem_preimage] using hs
+
+/-- On the closed strip filter the upper-half-plane extension eventually takes its given value. -/
+theorem eventuallyEq_coe_ofComplex_strip (a b : ℝ) :
+    (fun z : ℂ ↦ (_root_.UpperHalfPlane.ofComplex z : ℂ)) =ᶠ[atImInftyInStrip a b] id := by
+  filter_upwards [eventually_le_im_atImInftyInStrip a b 1] with z hz
+  rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos (zero_lt_one.trans_le hz)]
+  rw [_root_.UpperHalfPlane.coe_mk, id_eq]
+
+/-- The exponential of a scaled nilpotent element of a complex normed algebra has polynomial
+growth on a closed strip. -/
+theorem isBigO_exp_smul_im_pow_of_pow_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    {N : A} {k : ℕ} (hN : N ^ k = 0)
+    (c : ℂ) (a b : ℝ) :
+    (fun z : ℂ ↦ NormedSpace.exp ((c * z) • N)) =O[atImInftyInStrip a b]
+      fun z ↦ z.im ^ k := by
+  have ht := tendsto_ofComplex_strip a b
+  have heq := eventuallyEq_coe_ofComplex_strip a b
+  have hz : (fun z : ℂ ↦ z) =O[atImInftyInStrip a b] fun z ↦ z.im :=
+    ((isBigO_coe_im_strip a b).comp_tendsto ht).congr' heq (heq.fun_comp Complex.im)
+  have hs : (fun z : ℂ ↦ (c * z) • N) =O[atImInftyInStrip a b] fun z ↦ z.im :=
+    ((toSpanSingleton ℂ N).isBigOTVS_fun_comp.isBigO.trans
+      (hz.const_mul_left c)).congr_left (fun _ ↦ toSpanSingleton_apply _ _ _)
+  have hsum :
+      (∑ j ∈ Finset.range k, ((j.factorial : ℂ)⁻¹) •
+        (fun z : ℂ ↦ ((c * z) • N) ^ j)) =O[atImInftyInStrip a b] fun z ↦ z.im ^ k :=
+    IsBigO.sum fun j hj ↦
+      let hp := (isBigO_im_pow_of_le (Finset.mem_range.mp hj).le).comp_tendsto
+        (ht.mono_right inf_le_left)
+      ((hs.pow j).trans (hp.congr' (heq.fun_comp (fun z : ℂ ↦ z.im ^ j))
+        (heq.fun_comp (fun z : ℂ ↦ z.im ^ k)))).const_smul_left ((j.factorial : ℂ)⁻¹)
+  refine hsum.congr_left fun z ↦ ?_
+  simpa only [Finset.sum_apply, Pi.smul_apply] using
+    (NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ
+      (show ((c * z) • N) ^ k = 0 by simp [smul_pow, hN])).symm
+
+end ClosedStrip
 
 open Topology in
 /-- Exponential decay at `i∞` beats polynomial growth in the imaginary part: if `u = O(e^{-c Im z})`

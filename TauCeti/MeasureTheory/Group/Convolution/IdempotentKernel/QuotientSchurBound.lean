@@ -234,7 +234,7 @@ theorem lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right (hψ : IsIdemp
     hψ.memLp_two.norm.integrable_sq hψ.norm_apply_one_eq_integral_norm_sq.symm,
     Complex.norm_of_nonneg hq_nonneg, div_eq_inv_mul,
     ENNReal.ofReal_mul (inv_nonneg.2 (norm_nonneg _)), ENNReal.ofReal_pow hq_nonneg,
-    hF2.ofReal_integral_norm_sq_eq_lintegral_enorm]
+    (hF2.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral.symm]
 
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the
@@ -310,14 +310,15 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
   have h1 := hψ.norm_integral_smul_sq hx hxψ hw 1
   simp only [one_mul] at h1
   calc ∫⁻ y, ‖Φ y‖ₑ ^ 2 ∂ν = ENNReal.ofReal (‖hΦ2.toLp Φ‖ ^ 2) := by
-        rw [← hΦ2.ofReal_integral_norm_sq_eq_lintegral_enorm, hΦ2.norm_toLp_sq]
+        rw [(hΦ2.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
+          hΦ2.norm_toLp_sq]
     _ ≤ ‖V‖ₑ ^ 2 := by
       rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
       gcongr
     _ ≤ _ := hψ.eNorm_integral_smul_sq_le hx hxψ hw z
     _ = _ := by
-      rw [h1, ← (by simpa only [mul_one] using hw0 1 : MemLp F 2 ν
-          ).ofReal_integral_norm_sq_eq_lintegral_enorm,
+      rw [h1, ((by simpa only [mul_one] using hw0 1 : MemLp F 2 ν).integrable_norm_pow
+            two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
         ← ENNReal.ofReal_mul (by positivity),
         ← ENNReal.ofReal_mul (by positivity)]
       congr 2

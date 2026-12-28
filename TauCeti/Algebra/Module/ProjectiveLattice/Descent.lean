@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
-public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.Flat.SubmoduleDescent
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -35,6 +37,11 @@ This applies to the Witt vectors `A = W(R)`, `B = W(S)`, `C = W(S ⊗[R] S)` of 
 * `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff_mem`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_injective`: a lattice is recovered from its base
   change along `f : A →+* B` if `A ⧸ (n) → B ⧸ (n)` is injective.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_le_awayNatCastBaseChange_iff`,
+  `TauCeti.ProjectiveLattice.isBoundedBy_awayNatCastBaseChange_iff`: under the same hypothesis, base
+  change reflects inclusions, and also bounds if `n` is a nonzerodivisor on `A`.
+* `TauCeti.ProjectiveLattice.hasDeterminant_natCast_pow_awayNatCastBaseChange_iff`: if moreover `n`
+  is a nonzerodivisor on `A`, base change reflects the property to have determinant `n ^ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_awayNatCastBaseChange_eq`: effective descent.
 
 ## References
@@ -122,6 +129,76 @@ theorem awayNatCastBaseChange_injective (hf : ∀ a : A, (n : B) ∣ f a → (n 
     Function.Injective (awayNatCastBaseChange (n := n) (ι := ι) f) := fun Λ Λ' h ↦ ext fun v ↦ by
   rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf, h,
     compLeft_mem_awayNatCastBaseChange_iff_mem f hf]
+
+/-- If `n` is a nonzerodivisor on `B` and `A ⧸ (n) → B ⧸ (n)` is injective, base change to `B`
+reflects inclusions of lattices. -/
+theorem awayNatCastBaseChange_le_awayNatCastBaseChange_iff
+    (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a)
+    {Λ Λ' : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :
+    Λ.awayNatCastBaseChange f ≤ Λ'.awayNatCastBaseChange f ↔ Λ ≤ Λ' :=
+  ⟨fun h _ hv ↦ (compLeft_mem_awayNatCastBaseChange_iff_mem f hf).mp
+    (h (compLeft_mem_awayNatCastBaseChange f hv)), awayNatCastBaseChange_mono f⟩
+
+/-- If `n` is a nonzerodivisor on `A` and `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over
+`A` is bounded by `s` exactly when its base change to `B` is bounded by the image of `s`. -/
+theorem isBoundedBy_awayNatCastBaseChange_iff [FaithfulSMul A (Localization.Away (n : A))]
+    (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a) {s : A}
+    {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :
+    (Λ.awayNatCastBaseChange f).IsBoundedBy (f s) ↔ Λ.IsBoundedBy s := by
+  refine ⟨fun h ↦ ?_, .awayNatCastBaseChange f⟩
+  rw [isBoundedBy_iff] at h ⊢
+  refine ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩
+  · rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf,
+      Localization.compLeft_awayNatCastMap_smul]
+    refine h.1 _ ?_
+    rw [← awayNatCastBaseChange_standard f]
+    exact compLeft_mem_awayNatCastBaseChange f hv
+  · rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf,
+      Localization.compLeft_awayNatCastMap_smul, awayNatCastBaseChange_standard]
+    exact h.2 _ (compLeft_mem_awayNatCastBaseChange f hv)
+
+/-- If `n` is a nonzerodivisor on `A` and `B` and `A ⧸ (n) → B ⧸ (n)` is injective, a lattice over
+`A` has determinant `n ^ N` exactly when its base change to `B` does. -/
+theorem hasDeterminant_natCast_pow_awayNatCastBaseChange_iff {ι : Type*} [Fintype ι]
+    [FaithfulSMul A (Localization.Away (n : A))] (hf : ∀ a : A, (n : B) ∣ f a → (n : A) ∣ a) {N : ℕ}
+    {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :
+    (Λ.awayNatCastBaseChange f).HasDeterminant ((n : B) ^ N) ↔ Λ.HasDeterminant ((n : A) ^ N) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.awayNatCastBaseChange f⟩
+  have hle : Λ ≤ standard _ _ ι := by
+    rw [← awayNatCastBaseChange_le_awayNatCastBaseChange_iff f hf, awayNatCastBaseChange_standard]
+    exact h.le_standard
+  have hb : Λ.IsBoundedBy ((n : A) ^ N) := by
+    rw [← isBoundedBy_awayNatCastBaseChange_iff f hf, map_pow, map_natCast]
+    exact h.isBoundedBy
+  have hI := (minorsIdeal_integral_awayNatCastBaseChange f hle _).symm.trans
+    (hasDeterminant_iff.mp h).2
+  -- The ideal `I` of maximal minors of `Λ` divides some `(n ^ M)`, say `I * J = (n ^ M)`.
+  obtain ⟨J, k, hJ⟩ := hb.exists_minorsIdeal_integral_mul_eq_span_pow hle
+  set I := Λ.integral.minorsIdeal (Fintype.card ι)
+  rw [← pow_mul] at hJ
+  set M := N * k
+  have hreg : IsRegular (f n) := by
+    rw [map_natCast]
+    exact (IsLocalization.Away.faithfulSMul_iff_isRegular _ (Localization.Away (n : B))).mp
+      inferInstance
+  have hdvd (m : ℕ) {a : A} (ha : f a ∈ Ideal.span {(n : B) ^ m}) : (n : A) ^ m ∣ a :=
+    pow_dvd_of_map_pow_dvd f hreg (by simpa using hf) <| by
+      simpa using Ideal.mem_span_singleton.mp ha
+  refine hasDeterminant_iff.mpr ⟨hle, le_antisymm (fun x hx ↦ Ideal.mem_span_singleton.mpr <|
+    hdvd N (hI ▸ Ideal.mem_map_of_mem f hx)) ?_⟩
+  -- Over `B` the ideal `I` becomes `(n ^ N)`, so `(n ^ N) * J ⊆ (n ^ M)`.
+  have h₁ : Ideal.span {(n : A) ^ N} * J ≤ Ideal.span {(n : A) ^ M} := by
+    refine Ideal.span_singleton_mul_le_iff.mpr fun y hy ↦ Ideal.mem_span_singleton.mpr (hdvd M ?_)
+    have : (n : B) ^ N * f y ∈ I.map f * J.map f :=
+      Ideal.mul_mem_mul (hI ▸ Ideal.mem_span_singleton_self _) (Ideal.mem_map_of_mem f hy)
+    simpa [← Ideal.map_mul, hJ, Ideal.map_span] using this
+  -- Multiply by `I` and cancel `n ^ M`.
+  have hregA := (IsLocalization.Away.isSMulRegular_of_faithfulSMul (n : A)
+    (Localization.Away (n : A))).pow M
+  refine hregA.span_singleton_mul_right_mono.mp ?_
+  calc Ideal.span {(n : A) ^ M} * Ideal.span {(n : A) ^ N}
+      = Ideal.span {(n : A) ^ N} * J * I := by rw [← hJ]; ring
+    _ ≤ Ideal.span {(n : A) ^ M} * I := Ideal.mul_mono_left h₁
 
 end Separated
 

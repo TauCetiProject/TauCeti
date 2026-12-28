@@ -37,6 +37,10 @@ are preserved by the boundary, since `∂∂T = 0`.
 * `Distribution.IsLocallyIntegral.comp_extDerivCLM`,
   `Distribution.IsIntegralCurrent.comp_extDerivCLM`,
   `Distribution.IsCompactlySupportedIntegralCurrent.comp_extDerivCLM`: boundary preservation.
+* The decomposition lemma
+`Distribution.IsIntegralCurrent.isIntegralCurrent_and_isIntegralCurrent_of_eq_add_comp_extDerivCLM`
+  shows that the integer-rectifiable terms of finite mass in a decomposition `T = A + ∂B` of an
+  integral current are integral currents.
 
 ## References
 
@@ -384,6 +388,27 @@ theorem IsCompactlySupportedIntegralCurrent.comp_extDerivCLM
     exact dsupport_comp_extDerivCLM_subset T
   exact ⟨hT.isIntegralCurrent.comp_extDerivCLM,
     hT.isCompact_dsupport.of_isClosed_subset isClosed_dsupport hsub, hsub.trans hT.dsupport_subset⟩
+
+/-- In a decomposition `T = A + ∂B` of an integral current into integer-rectifiable currents of
+finite mass, `A` and `B` are integral currents: `∂A = ∂T` and `∂B = T - A`. -/
+theorem IsIntegralCurrent.isIntegralCurrent_and_isIntegralCurrent_of_eq_add_comp_extDerivCLM
+    {T A : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ} {B : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsIntegralCurrent T) (hA : IsIntegerRectifiable A) (hB : IsIntegerRectifiable B)
+    (hAm : mass A ≠ ⊤) (hBm : mass B ≠ ⊤) (h : T = A + B ∘L extDerivCLM) :
+    IsIntegralCurrent A ∧ IsIntegralCurrent B := by
+  obtain ⟨hAn, hBn⟩ := hT.isNormal.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM hAm hBm h
+  have hBd : B ∘L extDerivCLM = T - A := by rw [h]; abel
+  refine ⟨isIntegralCurrent_iff.2 ⟨?_, hAn⟩,
+    isIntegralCurrent_iff.2 ⟨isLocallyIntegral_succ_iff.2 ⟨hB, ?_⟩, hBn⟩⟩
+  · cases k with
+    | zero => exact isLocallyIntegral_finZero_iff.2 hA
+    | succ k =>
+      have hAd : A ∘L extDerivCLM = T ∘L extDerivCLM := by
+        rw [h, add_comp_extDerivCLM_comp_extDerivCLM]
+      exact isLocallyIntegral_succ_iff.2
+        ⟨hA, hAd ▸ (isLocallyIntegral_succ_iff.1 hT.isLocallyIntegral).2⟩
+  · rw [hBd, sub_eq_add_neg]
+    exact hT.isLocallyIntegral.isIntegerRectifiable.add hA.neg
 
 end Boundary
 

@@ -18,9 +18,9 @@ distinct indices `i ≠ j` the **Dennis–Stein word** is
 where `h_{ij}(u) = w_{ij}(u) w_{ij}(-1)` is the diagonal element of `TauCeti.IndexedSteinbergGroup`.
 In the `2 × 2` block at `(i, j)` the four elementary factors multiply to `diag(u, u⁻¹)`, which is
 the image of `h_{ij}(u)`, so the word lies in the kernel of the map to the general linear group.
-In the stable Steinberg group `St(R)` that kernel is `K₂(R)`, which is central; conjugating by
-Weyl elements then shows that the word does not depend on the indices. The resulting element of
-`K₂(R)` is the **Dennis–Stein symbol** `⟨r, s⟩` (`TauCeti.dennisSteinSymbol`).
+With at least three indices the word is central; conjugating by Weyl elements then shows that it
+does not depend on the indices. In the stable Steinberg group `St(R)` the kernel is `K₂(R)`, and the
+resulting element of `K₂(R)` is the **Dennis–Stein symbol** `⟨r, s⟩` (`TauCeti.dennisSteinSymbol`).
 
 The convention is the modern one, in which `⟨r, s⟩` is defined when `1 - r s` is a unit. The
 pre-1980 symbol, defined when `1 + r s` is a unit, is `⟨-r, s⟩` in this notation. The symbol is
@@ -42,10 +42,16 @@ relations D1–D3 that it needs are proved in
 * `TauCeti.IndexedSteinbergGroup.toGL_dennisStein_mul_h`: the four elementary factors of the word
   map to `diag(u, u⁻¹)` at `(i, j)`; `TauCeti.IndexedSteinbergGroup.toGL_dennisStein`: the word
   maps to `1`.
+* `TauCeti.IndexedSteinbergGroup.x_neg_mul_x_symm`: the word measures the failure of `x_{ij}(-r)`
+  and `x_{ji}(s)` to be interchanged up to a diagonal element.
+* `TauCeti.IndexedSteinbergGroup.dennisStein_mem_center`: for an index type with at least three
+  elements, the word is central in `St_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.dennisStein_eq_commutatorElement_h_h`: for a unit `r`, the word
   at `(i, j)` is the commutator `⁅h_{ik}(r), h_{ij}(1 - r s)⁆`.
-* `TauCeti.SteinbergGroup.dennisStein_eq_dennisStein`: in `St(R)` the word does not depend on the
-  indices.
+* `TauCeti.IndexedSteinbergGroup.dennisStein_eq_commutatorElement_of_mul_eq_zero`: for `r s = 0`
+  the word at `(i, j)` is the commutator `⁅x_{ji}(-s), x_{ij}(-r)⁆`.
+* `TauCeti.IndexedSteinbergGroup.dennisStein_eq_dennisStein`: for an index type with at least three
+  elements, the word does not depend on the indices.
 * `TauCeti.coe_dennisSteinSymbol`: `⟨r, s⟩` is the word at any pair of distinct indices.
 * `TauCeti.dennisSteinSymbol_zero_left`, `TauCeti.dennisSteinSymbol_zero_right`: `⟨0, s⟩ = 1` and
   `⟨r, 0⟩ = 1`.
@@ -91,6 +97,14 @@ theorem dennisStein_def {i j : ι} (hij : i ≠ j) (r s : R) (hu : IsUnit (1 - r
       x hij ((hu.unit⁻¹ : Rˣ) * r) * (h hij hu.unit)⁻¹ :=
   (rfl)
 
+/-- **Interchanging opposite roots**: for `u = 1 - r s` a unit,
+`x_{ij}(-r) x_{ji}(s) = x_{ji}(s u⁻¹) ⟨r, s⟩_{ij} h_{ij}(u) x_{ij}(-u⁻¹ r)`. -/
+theorem x_neg_mul_x_symm {i j : ι} (hij : i ≠ j) (r s : R) (hu : IsUnit (1 - r * s)) :
+    x hij (-r) * x hij.symm s = x hij.symm (s * (hu.unit⁻¹ : Rˣ)) * dennisStein hij r s hu *
+      h hij hu.unit * x hij (-((hu.unit⁻¹ : Rˣ) * r)) := by
+  simp only [dennisStein_def, ← x_inv]
+  group
+
 /-- The Dennis–Stein word `⟨0, s⟩_{ij}` is trivial. -/
 @[simp]
 theorem dennisStein_zero_left {i j : ι} (hij : i ≠ j) (s : R) (hu : IsUnit (1 - 0 * s)) :
@@ -102,6 +116,14 @@ theorem dennisStein_zero_left {i j : ι} (hij : i ≠ j) (s : R) (hu : IsUnit (1
 theorem dennisStein_zero_right {i j : ι} (hij : i ≠ j) (r : R) (hu : IsUnit (1 - r * 0)) :
     dennisStein hij r 0 hu = 1 := by
   simp [dennisStein_def, ← x_add]
+
+/-- **A Dennis–Stein word with `r s = 0` is a commutator**:
+`⟨r, s⟩_{ij} = ⁅x_{ji}(-s), x_{ij}(-r)⁆`, since then `1 - r s = 1` and `h_{ij}(1) = 1`. -/
+theorem dennisStein_eq_commutatorElement_of_mul_eq_zero {i j : ι} (hij : i ≠ j) {r s : R}
+    (h : r * s = 0) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu = ⁅x hij.symm (-s), x hij (-r)⁆ := by
+  have e : hu.unit = 1 := Units.ext (by simp [h])
+  simp [dennisStein_def, e, commutatorElement_def, x_inv]
 
 /-- **Naturality of the Dennis–Stein word**: a ring homomorphism `f` sends `⟨r, s⟩_{ij}` to
 `⟨f r, f s⟩_{ij}`. -/
@@ -230,6 +252,26 @@ theorem toGL_dennisStein {i j : ι} (hij : i ≠ j) {r s : R} (hrs : Commute r s
 
 end FiniteIndex
 
+/-- **Dennis–Stein words are central.** When `r` and `s` commute and `ι` has at least three
+elements, `⟨r, s⟩_{ij}` is central in `St_ι(R)`: it comes from the Steinberg group on the two
+indices `i, j`, where its matrix is trivial. -/
+theorem dennisStein_mem_center (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i ≠ j) {r s : R}
+    (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu ∈ Subgroup.center (IndexedSteinbergGroup ι R) := by
+  classical
+  obtain ⟨k, hki, hkj⟩ := ENat.exists_ne_ne_of_three_le hι i j
+  let e : ({i, j} : Finset ι) ↪ ι := Function.Embedding.subtype _
+  have hij' : (⟨i, by simp⟩ : ({i, j} : Finset ι)) ≠ ⟨j, by simp⟩ :=
+    fun h ↦ hij (Subtype.mk.inj h)
+  have he_apply (m) : e m = m := Function.Embedding.subtype_apply m
+  have he : ¬ Function.Surjective e := fun h ↦ by
+    obtain ⟨⟨m, hm⟩, rfl⟩ := h k
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rw [he_apply] at hki hkj
+    exact hm.elim hki hkj
+  have h := mapIndex_mem_center e he (toGL_dennisStein hij' hrs hu)
+  simpa only [mapIndex_dennisStein, he_apply] using h
+
 /-! ### The Dennis–Stein word of a unit -/
 
 /-- For a unit `r` and a unit `u = 1 - r s`, the four elementary factors of the Dennis–Stein word
@@ -289,6 +331,36 @@ theorem dennisStein_eq_commutatorElement_h_h {i j k : ι} (hij : i ≠ j) (hik :
     commutatorElement_h_h hij hik hjk, hru]
   group
 
+/-- Changing the second index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{ik}` for `j` and `k` distinct from `i`. -/
+private theorem dennisStein_eq_dennisStein_snd (hι : 3 ≤ ENat.card ι) {i j k : ι} (hij : i ≠ j)
+    (hik : i ≠ k) {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu = dennisStein hik r s hu := by
+  obtain rfl | hjk := eq_or_ne j k
+  · rfl
+  rw [← w_one_mul_dennisStein_mul_inv hij hik hjk,
+    Subgroup.mem_center_iff.mp (dennisStein_mem_center hι hij hrs hu), mul_inv_cancel_right]
+
+/-- Changing the first index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{kj}` for `i` and `k` distinct from `j`. -/
+private theorem dennisStein_eq_dennisStein_fst (hι : 3 ≤ ENat.card ι) {i j k : ι} (hij : i ≠ j)
+    (hkj : k ≠ j) {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu = dennisStein hkj r s hu := by
+  obtain rfl | hik := eq_or_ne i k
+  · rfl
+  rw [← w_neg_one_mul_dennisStein_mul_inv hij hik hkj.symm,
+    Subgroup.mem_center_iff.mp (dennisStein_mem_center hι hij hrs hu), mul_inv_cancel_right]
+
+/-- **Index independence of the Dennis–Stein word**: when `r` and `s` commute and there are at least
+three indices, the words `⟨r, s⟩_{ij}` and `⟨r, s⟩_{kl}` agree in `St_ι(R)` for any `i ≠ j` and
+`k ≠ l`. -/
+theorem dennisStein_eq_dennisStein (hι : 3 ≤ ENat.card ι) {i j k l : ι} (hij : i ≠ j)
+    (hkl : k ≠ l) {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu = dennisStein hkl r s hu := by
+  -- Route through the pairs `(i, m)` and `(k, m)` for an index `m` distinct from `i` and `k`.
+  obtain ⟨m, hmi, hmk⟩ := ENat.exists_ne_ne_of_three_le hι i k
+  rw [dennisStein_eq_dennisStein_snd hι hij hmi.symm hrs hu,
+    dennisStein_eq_dennisStein_fst hι hmi.symm hmk.symm hrs hu,
+    dennisStein_eq_dennisStein_snd hι hmk.symm hkl hrs hu]
+
 end IndexedSteinbergGroup
 
 /-! ### The Dennis–Stein word in the stable Steinberg group -/
@@ -316,45 +388,6 @@ theorem toStableGL_dennisStein {i j : ℕ} (hij : i ≠ j) {r s : R} (hrs : Comm
   have hij' : (⟨i, hi⟩ : Fin (max i j + 1)) ≠ ⟨j, hj⟩ := fun e ↦ hij (congrArg Fin.val e)
   rw [← ofFin_dennisStein hij', toStableGL_ofFin, toGL_dennisStein hij' hrs, map_one]
 
-/-- When `r` and `s` commute, the Dennis–Stein word `⟨r, s⟩_{ij}` is central in `St(R)`. -/
-theorem dennisStein_mem_center {i j : ℕ} (hij : i ≠ j) {r s : R} (hrs : Commute r s)
-    (hu : IsUnit (1 - r * s)) : dennisStein hij r s hu ∈ Subgroup.center (SteinbergGroup R) :=
-  ker_toStableGL_le_center (toStableGL_dennisStein hij hrs hu)
-
-/-- Changing the second index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{ik}` in `St(R)` for `j` and `k` distinct
-from `i`. -/
-private theorem dennisStein_eq_dennisStein_snd {i j k : ℕ} (hij : i ≠ j) (hik : i ≠ k)
-    {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
-    dennisStein hij r s hu = dennisStein hik r s hu := by
-  obtain rfl | hjk := eq_or_ne j k
-  · rfl
-  rw [← w_one_mul_dennisStein_mul_inv hij hik hjk,
-    Subgroup.mem_center_iff.mp (dennisStein_mem_center hij hrs hu), mul_inv_cancel_right]
-
-/-- Changing the first index: `⟨r, s⟩_{ij} = ⟨r, s⟩_{kj}` in `St(R)` for `i` and `k` distinct
-from `j`. -/
-private theorem dennisStein_eq_dennisStein_fst {i j k : ℕ} (hij : i ≠ j) (hkj : k ≠ j)
-    {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
-    dennisStein hij r s hu = dennisStein hkj r s hu := by
-  obtain rfl | hik := eq_or_ne i k
-  · rfl
-  rw [← w_neg_one_mul_dennisStein_mul_inv hij hik hkj.symm,
-    Subgroup.mem_center_iff.mp (dennisStein_mem_center hij hrs hu), mul_inv_cancel_right]
-
-/-- **Index independence of the Dennis–Stein word**: when `r` and `s` commute, the words
-`⟨r, s⟩_{ij}` and `⟨r, s⟩_{kl}` agree in `St(R)` for any `i ≠ j` and `k ≠ l`. -/
-theorem dennisStein_eq_dennisStein {i j k l : ℕ} (hij : i ≠ j) (hkl : k ≠ l) {r s : R}
-    (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
-    dennisStein hij r s hu = dennisStein hkl r s hu := by
-  -- route both words through the pair `(m + 1, m)` of fresh indices
-  obtain ⟨m, hm⟩ : ∃ m, m = i + j + k + l + 1 := ⟨_, rfl⟩
-  have hm' : m + 1 ≠ m := by omega
-  have route {p q : ℕ} (hpq : p ≠ q) (hp : p < m) :
-      dennisStein hpq r s hu = dennisStein hm' r s hu :=
-    (dennisStein_eq_dennisStein_snd hpq hp.ne hrs hu).trans
-      (dennisStein_eq_dennisStein_fst hp.ne hm' hrs hu)
-  exact (route hij (by omega)).trans (route hkl (by omega)).symm
-
 end SteinbergGroup
 
 /-! ### Dennis–Stein symbols in `K₂` -/
@@ -375,7 +408,7 @@ def dennisSteinSymbol (r s : R) (hrs : Commute r s) (hu : IsUnit (1 - r * s)) : 
 distinct indices `i, j`. -/
 theorem coe_dennisSteinSymbol {r s : R} (hrs : Commute r s) (hu : IsUnit (1 - r * s)) {i j : ℕ}
     (hij : i ≠ j) : (dennisSteinSymbol r s hrs hu : SteinbergGroup R) = dennisStein hij r s hu :=
-  dennisStein_eq_dennisStein zero_ne_one hij hrs hu
+  dennisStein_eq_dennisStein (by simp) zero_ne_one hij hrs hu
 
 /-- The Dennis–Stein symbol `⟨0, s⟩` is trivial. -/
 @[simp]

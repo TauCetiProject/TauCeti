@@ -340,18 +340,20 @@ theorem _root_.OrthonormalBasis.morseIndex_mul_norm_sq_add_re_sum_mul_inner_sq
     morseIndex (fun z ↦ a * ‖z‖ ^ 2 + (∑ j, c j * ⟪b j, z⟫_ℂ ^ 2).re) x =
       ∑ j, ((if a < ‖c j‖ then 1 else 0) + (if a < -‖c j‖ then 1 else 0)) := by
   classical
-  -- Rotating the coordinate `⟪b j, z⟫` by a unit `ω j` with `c j * ω j ^ 2 = -‖c j‖`, the real
+  -- Rotating the coordinate `⟪b j, z⟫` by a unit `ω j` with `c j * ω j ^ 2 = ‖c j‖`, the real
   -- and imaginary parts of the rotated coordinates diagonalize the Hessian.
-  choose ω hω hcω using fun j ↦ Complex.exists_norm_eq_one_mul_sq_eq_neg_norm (c j)
+  choose ω hω hcω using fun j ↦
+    Complex.exists_norm_eq_one_mul_pow_eq_norm (c j) two_ne_zero
   have hωω (j : ι) : ω j * conj (ω j) = 1 := by
     rw [mul_conj, normSq_eq_norm_sq, hω, one_pow, ofReal_one]
   rw [morseIndex_def, QuadraticForm.sigNeg_of_equiv_weightedSumSquares
-    (w := Sum.elim (fun j ↦ 2 * (a - ‖c j‖)) (fun j ↦ 2 * (a + ‖c j‖)))
+    (w := Sum.elim (fun j ↦ 2 * (a + ‖c j‖)) (fun j ↦ 2 * (a - ‖c j‖)))
     ⟨⟨b.rotatedRealCoords ω hωω, fun v ↦ ?_⟩⟩]
   · have hneg (j : ι) : 2 * (a - ‖c j‖) < 0 ↔ a < ‖c j‖ := by constructor <;> intro <;> linarith
     have hpos (j : ι) : 2 * (a + ‖c j‖) < 0 ↔ a < -‖c j‖ := by constructor <;> intro <;> linarith
     simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-      Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, ← Finset.sum_add_distrib, hneg, hpos]
+      Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib, hneg, hpos]
+    exact add_comm _ _
   · have hhess :=
       hessianQuadraticForm_mul_norm_sq_add_re_sum_mul_sq (fun j ↦ innerSL ℂ (b j)) a c x v
     simp only [innerSL_apply_apply] at hhess

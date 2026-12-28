@@ -220,4 +220,17 @@ theorem crossingPolynomialFamilyEquiv_apply
     crossingPolynomialFamilyEquiv P ω hω hprod f =
       ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) :=
   crossingPolynomialFamilyMap_apply P ω f
+
+/-- Right multiplication by a polynomial family multiplies each reduced-word coefficient by
+that family. -/
+@[simp]
+theorem crossingPolynomialFamilyEquiv_symm_mul_polynomialFamilyMap
+    (x : QuiverHeckeAlgebra P n) (f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    (crossingPolynomialFamilyEquiv P ω hω hprod).symm (x * polynomialFamilyMap P n f) =
+      fun w ↦ (crossingPolynomialFamilyEquiv P ω hω hprod).symm x w * f := by
+  rw [LinearEquiv.symm_apply_eq, crossingPolynomialFamilyEquiv_apply]
+  nth_rewrite 1 [← (crossingPolynomialFamilyEquiv P ω hω hprod).apply_symm_apply x]
+  rw [crossingPolynomialFamilyEquiv_apply]
+  simp only [Finset.sum_mul, map_mul, mul_assoc]
+
 end TauCeti.KLR.QuiverHeckeAlgebra

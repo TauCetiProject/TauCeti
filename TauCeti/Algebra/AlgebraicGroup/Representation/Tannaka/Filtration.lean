@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Stabilizer
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.SubgroupFunctor
 
 /-!
 # Filtered and graded tensor automorphisms of scalar extension
@@ -34,6 +35,12 @@ All three are instances of the groups attached to an arbitrary family of submodu
 Each condition is imposed on the components of an automorphism and of its inverse. All three
 subgroups are defined for a bialgebra over a commutative semiring `R`. The third needs subtraction
 in `A ⊗[R] M`, so there `A` is a commutative ring.
+
+All three are stable under change of `A`. If `R` is a commutative ring they form group functors on
+commutative `R`-algebras: `BialgHom.filteredTensorAutFunctor`, `BialgHom.gradedTensorAutFunctor` and
+`BialgHom.trivialOnGradedTensorAutFunctor`. These are reducible special cases of
+`TauCeti.Tannaka.tensorAutSubgroupFunctor`, so `TauCeti.Tannaka.tensorAutSubgroupFunctorIncl` gives
+their inclusions into the functor of all tensor automorphisms.
 
 ## References
 
@@ -147,5 +154,56 @@ instance normal_trivialOnGradedTensorAut_subgroupOf :
     mem_tensorAutStabilizer.mpr fun M a ↦ (mem_filteredTensorAut l).mp hη M (a + 1)
 
 end TrivialOnGraded
+
+section MapValue
+
+variable {A B : Type u}
+
+/-- Change of value algebra preserves filtered tensor automorphisms. -/
+theorem filteredTensorAut_le_comap [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
+    (f : A →ₐ[R] B) :
+    l.filteredTensorAut A ≤ (l.filteredTensorAut B).comap (tensorAutMapValueHom R H A B f) :=
+  tensorAutStabilizer_baseChange_le_comap _ f
+
+/-- Change of value algebra preserves graded tensor automorphisms. -/
+theorem gradedTensorAut_le_comap [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
+    (f : A →ₐ[R] B) :
+    l.gradedTensorAut A ≤ (l.gradedTensorAut B).comap (tensorAutMapValueHom R H A B f) :=
+  tensorAutStabilizer_baseChange_le_comap _ f
+
+/-- Change of value algebra preserves the tensor automorphisms that are trivial on graded
+pieces. -/
+theorem trivialOnGradedTensorAut_le_comap [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+    (f : A →ₐ[R] B) :
+    l.trivialOnGradedTensorAut A ≤
+      (l.trivialOnGradedTensorAut B).comap (tensorAutMapValueHom R H A B f) :=
+  tensorAutTrivialOnSubquotient_baseChange_le_comap
+    (fun M _ ↦ l.weightFiltration_antitone M (Int.le_add_one le_rfl)) f
+
+end MapValue
+
+section Functor
+
+variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H]
+  (l : H →ₐc[R] LaurentPolynomial R)
+
+/-- The filtered tensor automorphisms of scalar extension, as a functor of the value algebra. -/
+noncomputable abbrev filteredTensorAutFunctor : CommAlgCat.{u} R ⥤ GrpCat.{max (u + 1) v} :=
+  tensorAutSubgroupFunctor (fun A ↦ l.filteredTensorAut A)
+    fun φ ↦ l.filteredTensorAut_le_comap φ.hom
+
+/-- The graded tensor automorphisms of scalar extension, as a functor of the value algebra. -/
+noncomputable abbrev gradedTensorAutFunctor : CommAlgCat.{u} R ⥤ GrpCat.{max (u + 1) v} :=
+  tensorAutSubgroupFunctor (fun A ↦ l.gradedTensorAut A)
+    fun φ ↦ l.gradedTensorAut_le_comap φ.hom
+
+/-- The tensor automorphisms of scalar extension that are trivial on graded pieces, as a functor of
+the value algebra. -/
+noncomputable abbrev trivialOnGradedTensorAutFunctor :
+    CommAlgCat.{u} R ⥤ GrpCat.{max (u + 1) v} :=
+  tensorAutSubgroupFunctor (fun A ↦ l.trivialOnGradedTensorAut A)
+    fun φ ↦ l.trivialOnGradedTensorAut_le_comap φ.hom
+
+end Functor
 
 end BialgHom

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
+import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -46,6 +47,8 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
 * `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
+* `HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy`, in the namespace
+  `TauCeti.CompactMatrixStructureGroup`: `|F|` is in `L^{d/2}_loc` for a rough potential.
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
   transformations.
@@ -156,6 +159,14 @@ theorem HasCurvatureOn.energy_lt_top_iff
       rw [mul_assoc]
       gcongr
       exact (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm⟩
+
+/-- **The size `|F| = (½ ∑_{j,k} |F_{jk}|²)^{1/2}` of the curvature of a rough potential lies in
+`L^{d/2}_loc`**, in dimension `d`. -/
+theorem HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy [μ.IsAddHaarMeasure]
+    (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ) :
+    MemLpLoc (finrank ℝ E / 2) Ω (fun x => √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) μ :=
+  memLpLoc_iff.2 fun K hKΩ hK =>
+    (memLpLoc_iff.1 (h.memLpLoc hA) K hKΩ hK).sqrt_half_bilinearHilbertSchmidtEnergy
 
 private theorem energy_Ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlgebra) :
     S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ ≤

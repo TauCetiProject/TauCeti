@@ -87,10 +87,8 @@ theorem initialDiagram_def (T : SkewStandardYoungTableau inner outer) (k : ℕ) 
 @[simp]
 theorem coe_mem_initialDiagram {T : SkewStandardYoungTableau inner outer} {k : ℕ}
     (c : ↥(outer.cells \ inner.cells)) : (c : ℕ × ℕ) ∈ T.initialDiagram k ↔ (T c : ℕ) < k := by
-  have hc := Finset.mem_sdiff.mp c.property
-  simp only [YoungDiagram.mem_cells] at hc
-  rw [initialDiagram, SkewSemistandardYoungTableau.mem_splitShape, toSemistandard_apply]
-  simp [hc]
+  rw [initialDiagram, SkewSemistandardYoungTableau.mem_splitShape_of_mem_sdiff c.property,
+    toSemistandard_apply]
 
 /-- The inner diagram is contained in every initial diagram. -/
 theorem le_initialDiagram (T : SkewStandardYoungTableau inner outer) (k : ℕ) :
@@ -195,10 +193,8 @@ theorem initialDiagram_botEquiv_symm (T : StandardYoungTableau outer) (i : Fin o
 
 /-- A standard skew tableau is determined by its initial diagrams. -/
 theorem initialDiagram_injective :
-    Function.Injective (initialDiagram (inner := inner) (outer := outer)) := fun T U h ↦ by
-  ext c
-  refine eq_of_forall_gt_iff fun k ↦ ?_
-  rw [← coe_mem_initialDiagram, ← coe_mem_initialDiagram, h]
+    Function.Injective (initialDiagram (inner := inner) (outer := outer)) :=
+  SkewSemistandardYoungTableau.splitShape_injective.comp toSemistandard_injective
 
 /-- Every saturated chain from `inner` to `outer` consists of the initial diagrams of a standard
 skew tableau. -/

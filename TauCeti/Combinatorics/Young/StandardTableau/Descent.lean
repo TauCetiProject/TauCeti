@@ -29,6 +29,9 @@ single descent `0`, major index `1` and comajor index `2`.
 * `TauCeti.StandardYoungTableau.descents`: the set of descents of a standard Young tableau.
 * `TauCeti.StandardYoungTableau.majorIndex`: the major index of a standard Young tableau.
 * `TauCeti.StandardYoungTableau.comajorIndex`: the comajor index of a standard Young tableau.
+* `TauCeti.standardDescentCount`: the number of standard Young tableaux of a given shape with a
+  given descent set. Summed over the descent sets it is the number of all standard tableaux
+  (`TauCeti.sum_standardDescentCount`).
 
 ## References
 
@@ -36,6 +39,8 @@ single descent `0`, major index `1` and comajor index `2`.
 -/
 
 public section
+
+open Finset
 
 namespace TauCeti
 
@@ -84,6 +89,12 @@ theorem mem_descents_iff_exists_cells {T : StandardYoungTableau μ} {i : ℕ} :
   · rintro ⟨c, d, rfl, hd, hlt⟩
     rwa [mem_descents_iff_lt hd, hrow, hrow]
 
+/-- The descents of a standard Young tableau with `n` cells lie in `{0, …, n - 2}`. -/
+theorem descents_subset_range (T : StandardYoungTableau μ) :
+    T.descents ⊆ Finset.range (μ.card - 1) := by
+  rw [descents]
+  exact descentSet_subset_range _
+
 /-- The **major index** of a standard Young tableau `T`: the sum of `i + 1` over its descents `i`,
 counted from `0`. -/
 def majorIndex (T : StandardYoungTableau μ) : ℕ :=
@@ -122,5 +133,34 @@ theorem majorIndex_add_comajorIndex (T : StandardYoungTableau μ) :
     omega
 
 end StandardYoungTableau
+
+/-! ### Counting tableaux by their descent set -/
+
+/-- The number of standard Young tableaux of shape `μ` with descent set `S`, the descents being
+counted from `0`. -/
+noncomputable def standardDescentCount (μ : YoungDiagram) (S : Finset ℕ) : ℕ :=
+  #{T : StandardYoungTableau μ | T.descents = S}
+
+/-- The descent count is the number of standard Young tableaux with the given descent set. -/
+theorem standardDescentCount_def (μ : YoungDiagram) (S : Finset ℕ) :
+    standardDescentCount μ S = #{T : StandardYoungTableau μ | T.descents = S} := by
+  rw [standardDescentCount]
+
+/-- No standard Young tableau with `n` cells has a descent set that is not contained in
+`{0, …, n - 2}`. -/
+theorem standardDescentCount_eq_zero {μ : YoungDiagram} {S : Finset ℕ}
+    (hS : ¬S ⊆ range (μ.card - 1)) :
+    standardDescentCount μ S = 0 := by
+  rw [standardDescentCount, card_eq_zero, filter_eq_empty_iff]
+  rintro T - rfl
+  exact hS T.descents_subset_range
+
+/-- **The numbers of standard Young tableaux with given descent set** add up to the number of all
+standard Young tableaux of the shape. -/
+theorem sum_standardDescentCount (μ : YoungDiagram) :
+    ∑ S ∈ (range (μ.card - 1)).powerset, standardDescentCount μ S = standardCount μ := by
+  simp only [standardDescentCount]
+  rw [standardCount_def, ← card_univ]
+  exact (card_eq_sum_card_fiberwise fun T _ => mem_powerset.mpr T.descents_subset_range).symm
 
 end TauCeti

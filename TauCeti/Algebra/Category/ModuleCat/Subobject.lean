@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Images
 public import Mathlib.Algebra.Category.ModuleCat.Subobject
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import Mathlib.CategoryTheory.Category.GaloisConnection
+import TauCeti.CategoryTheory.Subobject.Pullback
 
 /-!
 # Submodules as categorical subobjects
@@ -16,8 +18,10 @@ The order isomorphism `ModuleCat.subobjectModule` sends a subobject to the range
 and its inverse represents a submodule by its subtype inclusion. We identify the underlying object
 with the submodule and characterize factorization through its arrow by pointwise membership.
 Under this correspondence, the subobject represented by a monomorphism and the image subobject of a
-linear map both correspond to the range of that map. Through any such identification of lattices,
-an object is nonzero exactly when the module is nontrivial (`OrderIso.nontrivial_iff_not_isZero`).
+linear map both correspond to the range of that map, and images, inverse images and kernels
+correspond to `Submodule.map`, `Submodule.comap` and `LinearMap.ker`. Through any such
+identification of lattices, an object is nonzero exactly when the module is nontrivial
+(`OrderIso.nontrivial_iff_not_isZero`).
 -/
 
 public section
@@ -57,6 +61,31 @@ theorem imageSubobject_eq_iff_range_eq {N N' : ModuleCat.{v} R} (f : N ⟶ M) (f
     imageSubobject f = imageSubobject f' ↔ LinearMap.range f.hom = LinearMap.range f'.hom := by
   rw [← subobjectModule_imageSubobject, ← subobjectModule_imageSubobject,
     (subobjectModule M).injective.eq_iff]
+
+variable {M} in
+/-- Images of subobjects along a linear map are images of submodules. -/
+@[simp]
+theorem subobjectModule_exists {N : ModuleCat.{v} R} (f : M ⟶ N) (S : Subobject M) :
+    N.subobjectModule ((Subobject.exists f).obj S) = (M.subobjectModule S).map f.hom := by
+  rw [Subobject.exists_eq_imageSubobject, subobjectModule_imageSubobject, hom_comp,
+    LinearMap.range_comp, subobjectModule_apply]
+
+variable {M} in
+/-- Inverse images of subobjects along a linear map are inverse images of submodules. -/
+@[simp]
+theorem subobjectModule_pullback {N : ModuleCat.{v} R} (f : M ⟶ N) (S : Subobject N) :
+    M.subobjectModule ((Subobject.pullback f).obj S) = (N.subobjectModule S).comap f.hom := by
+  refine eq_of_forall_le_iff fun T ↦ ?_
+  obtain ⟨T, rfl⟩ := M.subobjectModule.surjective T
+  rw [M.subobjectModule.le_iff_le, ← (Subobject.existsPullbackAdj f).gc T S,
+    ← N.subobjectModule.le_iff_le, subobjectModule_exists, Submodule.map_le_iff_le_comap]
+
+variable {M} in
+/-- The kernel subobject of a linear map is its kernel. -/
+@[simp]
+theorem subobjectModule_kernelSubobject {N : ModuleCat.{v} R} (f : M ⟶ N) :
+    M.subobjectModule (kernelSubobject f) = LinearMap.ker f.hom := by
+  rw [← Subobject.pullback_bot, subobjectModule_pullback, map_bot, Submodule.comap_bot]
 
 variable (S : Submodule R M)
 

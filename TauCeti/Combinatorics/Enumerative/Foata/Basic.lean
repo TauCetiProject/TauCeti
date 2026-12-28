@@ -18,7 +18,8 @@ index of the word becomes the number of inversions of its image: `inv(φ(w)) = m
 bijection, and restricts to a bijection of the finite set of rearrangements of a given word. This
 is the reason why the major index and the number of inversions are equidistributed there.
 
-Words are lists here. The word `φ(w)` is built by adding the letters of `w` from left to right. To
+Words are lists here, and at the end the map is carried over to words `w : Fin n → α` of fixed
+length (`Tuple.foata`). The word `φ(w)` is built by adding the letters of `w` from left to right. To
 add the letter `a` to the word `γ` obtained so far, cut `γ` after every letter greater than `a` if
 its last letter is greater than `a`, and after every letter at most `a` otherwise; then move the
 last letter of each block to the front of its block, and append `a`. Repeated letters are
@@ -28,6 +29,8 @@ allowed.
 
 * `List.foataStep γ a`: the word obtained from `γ` by adding the letter `a`.
 * `List.foata l`: the image of the word `l` under Foata's map.
+* `Tuple.foata w`: the image of the word `w : Fin n → α` under Foata's map, whose list of letters is
+  `List.foata (List.ofFn w)`.
 
 ## Main results
 
@@ -40,6 +43,7 @@ allowed.
 * `List.filter_foata`: on a word with distinct letters, the map keeps the order of any two letters
   with no letter of the word strictly between them.
 * `List.card_univ_inversions_get_foata`: `inv(φ(w)) = maj(w)`.
+* `Tuple.foata_bijective`, `Tuple.card_univ_inversions_foata`: the same for words of fixed length.
 
 ## References
 
@@ -213,6 +217,11 @@ theorem foata_perm (l : List α) : (foata l).Perm l := by
     rw [foata_append_singleton]
     exact (foataStep_perm _ a).trans (ih.append_right [a])
 
+/-- The Foata map does not change the multiset of letters of a word. -/
+@[simp]
+theorem coe_foata (l : List α) : (foata l : Multiset α) = l :=
+  Multiset.coe_eq_coe.2 (foata_perm l)
+
 @[simp]
 theorem length_foata (l : List α) : (foata l).length = l.length :=
   (foata_perm l).length_eq
@@ -288,3 +297,55 @@ theorem card_univ_inversions_get_foata (l : List α) :
     simp
 
 end List
+
+/-! ### Foata's map on words of fixed length -/
+
+namespace Tuple
+
+variable {α : Type*} [LinearOrder α] {n : ℕ}
+
+/-- The **Foata map** on words `w : Fin n → α`: the word whose list of letters is the image of the
+list of letters of `w` under `List.foata`. -/
+def foata (w : Fin n → α) : Fin n → α :=
+  fun i ↦ (List.ofFn w).foata[i]'(by simp)
+
+/-- The letters of `Tuple.foata w` are those of `List.foata (List.ofFn w)`. -/
+theorem foata_apply (w : Fin n → α) (i : Fin n) :
+    foata w i = (List.ofFn w).foata[i]'(by simp) :=
+  (rfl)
+
+/-- The list of letters of `Tuple.foata w` is the image of the list of letters of `w` under
+`List.foata`. -/
+@[simp]
+theorem ofFn_foata (w : Fin n → α) : List.ofFn (foata w) = (List.ofFn w).foata :=
+  List.ext_getElem (by simp) fun i _ _ ↦ by simp [foata_apply]
+
+/-- The Foata map on words of length `n` is injective. -/
+theorem foata_injective : Function.Injective (foata : (Fin n → α) → Fin n → α) := fun w w' h ↦
+  List.ofFn_injective <| List.foata_injective <| by rw [← ofFn_foata, h, ofFn_foata]
+
+/-- Two words of length `n` have the same image under the Foata map exactly when they are equal. -/
+@[simp]
+theorem foata_inj {w w' : Fin n → α} : foata w = foata w' ↔ w = w' :=
+  foata_injective.eq_iff
+
+/-- The Foata map is a bijection of the words of length `n`. -/
+theorem foata_bijective : Function.Bijective (foata : (Fin n → α) → Fin n → α) := by
+  refine ⟨foata_injective, fun w ↦ ?_⟩
+  obtain ⟨l, hl⟩ := List.foata_bijective.surjective (List.ofFn w)
+  obtain rfl : l.length = n := by simpa using congrArg List.length hl
+  exact ⟨l.get, List.ofFn_injective (by rw [ofFn_foata, List.ofFn_get, hl])⟩
+
+/-- **Foata's theorem** for words of length `n`: the number of inversions of the image of a word
+under the Foata map is the major index of the word. -/
+@[simp]
+theorem card_univ_inversions_foata (w : Fin n → α) :
+    #(univ.inversions (foata w)) = maj (descentSet w) := by
+  -- A word and the list of its letters have the same statistics.
+  have h (F : (Σ m, Fin m → α) → ℕ) (u : Fin n → α) :
+      F ⟨_, (List.ofFn u).get⟩ = F ⟨n, u⟩ :=
+    congrArg F (List.ofFn_inj'.1 (List.ofFn_get _))
+  rw [← h (fun u ↦ #(univ.inversions u.2)), ← h (fun u ↦ maj (descentSet u.2)), ofFn_foata,
+    List.card_univ_inversions_get_foata]
+
+end Tuple

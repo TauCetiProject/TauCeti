@@ -85,10 +85,7 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_isClosedImmersion_singularLocus_o
           q (σ w) = z := by
   have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R)) := hnodal.syntomic
   intro z
-  have hAffine : AffineAtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of R)) :=
-    (atWorstNodalOfRelativeDimensionOne_iff_of_iso_spec _ (Iso.refl _)).mp hnodal
-  have : Unramified ((X.singularLocus R).subschemeι ≫ (X ↘ Spec (.of R))) :=
-    hAffine.unramified_singularLocus
+  have := X.unramified_singularLocus_subschemeι_comp hnodal
   obtain ⟨E, _, _, _, hE⟩ := ((X.singularLocus R).subschemeι ≫
     (X ↘ Spec (.of R))).exists_isClosedImmersion_of_isPullback_etale z
   refine ⟨E, inferInstance, inferInstance, inferInstance, fun X' _ g H ↦ ?_⟩
@@ -132,10 +129,7 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_singularLocus_iso_Spec_quotient_o
           q (σ w) = z := by
   have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R)) := hnodal.syntomic
   intro z hz
-  have hAffine : AffineAtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of R)) :=
-    (atWorstNodalOfRelativeDimensionOne_iff_of_iso_spec _ (Iso.refl _)).mp hnodal
-  have : Unramified ((X.singularLocus R).subschemeι ≫ (X ↘ Spec (.of R))) :=
-    hAffine.unramified_singularLocus
+  have := X.unramified_singularLocus_subschemeι_comp hnodal
   obtain ⟨E, _, _, _, _, hE₀, hE⟩ := ((X.singularLocus R).subschemeι ≫
     (X ↘ Spec (.of R))).exists_isClosedImmersion_of_isPullback_isLocalRing_etale z
   -- The closed point of `Spec E` lies over the closed point of `Spec R`, so the local étale

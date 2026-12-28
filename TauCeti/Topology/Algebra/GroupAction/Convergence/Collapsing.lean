@@ -260,6 +260,16 @@ theorem isCollapsing_stabilizer_iff {p : Y} :
   simp only [isCollapsing_def, SMulMemClass.properlyDiscontinuousSMul_iff, hsub, himage,
     finite_image_iff Subtype.val_injective.injOn]
 
+/-- If the whole group is collapsing for `(p, p)`, only finitely many of its elements move a given
+point, possibly `p` itself, into a given compact set missing `p`. -/
+theorem IsCollapsing.finite_setOf_smul_mem {p : Y} (h : IsCollapsing (univ : Set G) p p)
+    {V : Set Y} (hV : IsCompact V) (hpV : p ∉ V) (y : Y) : {g : G | g • y ∈ V}.Finite := by
+  rcases eq_empty_or_nonempty {g : G | g • y ∈ V} with he | ⟨g₁, hg₁⟩
+  · exact he ▸ finite_empty
+  · refine ((isCollapsing_def.1 h V V hV hV hpV hpV).preimage
+      (mul_left_injective g₁⁻¹).injOn).subset fun g hg ↦ ?_
+    exact ⟨mem_univ _, g • y, ⟨g₁ • y, hg₁, by simp [mul_smul]⟩, hg⟩
+
 /-- If a set containing every element of the group is collapsing, the group has the convergence
 property. -/
 theorem IsCollapsing.hasConvergenceProperty (h : IsCollapsing (univ : Set G) a b) :

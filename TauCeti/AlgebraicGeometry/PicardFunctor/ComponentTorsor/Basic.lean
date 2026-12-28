@@ -325,6 +325,20 @@ theorem picardComponentZeroHomMulEquiv_toAdd {T : Over S} (φ : T ⟶ picardComp
     picardComponentZeroRepresentableBy_homEquiv]
   rfl
 
+/-- The product of two sections of `Pic⁰_{X/S}` represents, in the degree-zero Picard sheaf, the
+sum of the sections they represent: the group law of `Pic⁰_{X/S}` is tensor product of
+line-bundle classes. -/
+theorem picardComponentZeroRepresentableBy_homEquiv_mul {T : Over S}
+    (φ ψ : T ⟶ picardComponent f 0) :
+    (picardComponentZeroRepresentableBy f).homEquiv (φ * ψ) =
+      (picardComponentZeroRepresentableBy f).homEquiv φ +
+        (picardComponentZeroRepresentableBy f).homEquiv ψ := by
+  rw [← picardComponentZeroHomMulEquiv_toAdd, ← picardComponentZeroHomMulEquiv_toAdd,
+    ← picardComponentZeroHomMulEquiv_toAdd, map_mul]
+  -- `toAdd` of a product in the multiplicatively written sections is the sum, as `toAdd_mul`,
+  -- once the carrier `AddCommGrpCat.toCommGrp.obj _` is unfolded to `Multiplicative _`.
+  rfl
+
 -- The lemmas below about `(picardComponentRepresentableBy f d).homEquiv` are not `@[simp]`: `simp`
 -- rewrites the type of the sections of `Picᵈ_{X/S}` by `Subfunctor.toFunctor_obj` and
 -- `Functor.comp_obj`, after which their left-hand sides no longer match.
@@ -475,7 +489,8 @@ theorem isTorsor_picardComponent :
 
 /-- The structure morphism of `Picᵈ_{X/S}` is surjective, as for every torsor. -/
 instance : Surjective (picardComponent f d).hom :=
-  GroupScheme.surjective_of_isTorsor (isTorsor_picardComponent f d)
+  GroupScheme.surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_picardComponent f d)
 
 /-! ### Properties inherited from `Pic⁰` -/
 
@@ -483,20 +498,23 @@ instance : Surjective (picardComponent f d).hom :=
 is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
 theorem isProper_picardComponent [IsProper (picardComponent f 0).hom] :
     IsProper (picardComponent f d).hom :=
-  GroupScheme.isProper_of_isTorsor (isTorsor_picardComponent f d)
+  GroupScheme.isProper_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_picardComponent f d)
 
 /-- **`Picᵈ_{X/S}` is smooth when `Pic⁰_{X/S}` is**, as every torsor under a smooth group scheme
 is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
 theorem smooth_picardComponent [Smooth (picardComponent f 0).hom] :
     Smooth (picardComponent f d).hom :=
-  GroupScheme.smooth_of_isTorsor (isTorsor_picardComponent f d)
+  GroupScheme.smooth_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_picardComponent f d)
 
 /-- **`Picᵈ_{X/S}` is smooth of relative dimension `n` when `Pic⁰_{X/S}` is**, as every torsor
 under a group scheme smooth of relative dimension `n` is. -/
 theorem smoothOfRelativeDimension_picardComponent {n : ℕ}
     [SmoothOfRelativeDimension n (picardComponent f 0).hom] :
     SmoothOfRelativeDimension n (picardComponent f d).hom :=
-  GroupScheme.smoothOfRelativeDimension_of_isTorsor (isTorsor_picardComponent f d)
+  GroupScheme.smoothOfRelativeDimension_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_picardComponent f d)
 
 /-! ### The difference morphism -/
 

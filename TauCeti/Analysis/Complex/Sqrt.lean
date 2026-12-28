@@ -13,9 +13,12 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # The principal square root and the slit plane
 
 The principal square root has nonnegative real part, and its real part is strictly positive
-exactly on the slit plane. These facts control the branches in algebraic transformations
-involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
-`√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
+exactly on the slit plane. Hence `√(z²) = z` for `Re z > 0` (`Complex.sqrt_sq_of_re_pos`), and
+`‖√z - √w‖ Re √w ≤ ‖z - w‖` for all `z` and `w`
+(`Complex.norm_sqrt_sub_sqrt_mul_sqrt_re_le`), where `Re √w ≥ √(‖w‖ / 2)` if `Re w ≥ 0`
+(`Complex.sqrt_norm_div_two_le_sqrt_re`). These facts control the branches in algebraic
+transformations involving sums of principal roots. The file also records the values
+`√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
@@ -34,9 +37,10 @@ real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_t
 `Complex.mul_self_ofReal_sqrt_natCast`), so its inverse squares to `x⁻¹`
 (`Complex.inv_ofReal_sqrt_mul_self`). Together with `1 + i ≠ 0` (`Complex.one_add_I_ne_zero`),
 these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
-that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). On the real axis the principal
-square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for `x ≤ 0`
-(`Complex.sqrt_ofReal_of_nonpos`).
+that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). For every real `x`, the inverse of
+`√x`, cast to `ℂ`, has norm `(√x)⁻¹` (`Complex.norm_inv_ofReal_sqrt`). On the real axis the
+principal square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for
+`x ≤ 0` (`Complex.sqrt_ofReal_of_nonpos`).
 -/
 
 public section
@@ -155,6 +159,33 @@ theorem sqrt_im_pos {z : ℂ} (h : 0 < z.im) : 0 < (sqrt z).im := by
   rw [sqrt, cpow_inv_two_im_eq_sqrt h.le, Real.sqrt_pos]
   linarith [le_abs_self z.re, abs_re_lt_norm.2 h.ne']
 
+/-- The principal square root undoes squaring on the open right half-plane. -/
+theorem sqrt_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt (z ^ 2) = z :=
+  sq_cpow_two_inv hz
+
+/-- The modulus of the principal square root is the square root of the modulus. -/
+@[simp]
+theorem norm_sqrt (z : ℂ) : ‖sqrt z‖ = √‖z‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg (sqrt z)), ← norm_pow, sq_sqrt]
+
+/-- On the closed right half-plane the real part of the principal square root is at least
+`√(‖z‖ / 2)`: the argument of `√z` lies in `[-π / 4, π / 4]`. -/
+theorem sqrt_norm_div_two_le_sqrt_re {z : ℂ} (hz : 0 ≤ z.re) : √(‖z‖ / 2) ≤ (sqrt z).re := by
+  rw [sqrt, cpow_inv_two_re]
+  exact Real.sqrt_le_sqrt (by linarith)
+
+/-- The modulus of the difference of two principal square roots, times the real part of the second
+root, is at most the modulus of the difference of their squares. By symmetry the same holds with the
+real part of the first root. -/
+theorem norm_sqrt_sub_sqrt_mul_sqrt_re_le (z w : ℂ) :
+    ‖sqrt z - sqrt w‖ * (sqrt w).re ≤ ‖z - w‖ := by
+  have hre : (sqrt w).re ≤ ‖sqrt z + sqrt w‖ :=
+    (le_add_of_nonneg_left (sqrt_re_nonneg z)).trans
+      ((add_re _ _).symm.trans_le (re_le_norm _))
+  calc ‖sqrt z - sqrt w‖ * (sqrt w).re ≤ ‖sqrt z - sqrt w‖ * ‖sqrt z + sqrt w‖ := by gcongr
+    _ = ‖sqrt z ^ 2 - sqrt w ^ 2‖ := by rw [← norm_mul, sq_sub_sq, mul_comm]
+    _ = ‖z - w‖ := by rw [sq_sqrt, sq_sqrt]
+
 /-- The principal square root has positive real part exactly on the slit plane. -/
 @[simp]
 theorem sqrt_re_pos_iff (z : ℂ) : 0 < (sqrt z).re ↔ z ∈ slitPlane := by
@@ -260,6 +291,10 @@ theorem mul_self_ofReal_sqrt_natCast (n : ℕ) : (√(n : ℝ) : ℂ) * √(n : 
 `x⁻¹`. -/
 theorem inv_ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ)⁻¹ * (√x : ℂ)⁻¹ = (x : ℂ)⁻¹ := by
   rw [← mul_inv, mul_self_ofReal_sqrt hx]
+
+/-- The inverse of the real square root of a real `x`, cast to `ℂ`, has norm `(√x)⁻¹`. -/
+theorem norm_inv_ofReal_sqrt (x : ℝ) : ‖(√x : ℂ)⁻¹‖ = (√x)⁻¹ := by
+  rw [norm_inv, Complex.norm_of_nonneg x.sqrt_nonneg]
 
 /-- For a nonnegative real `x`, `i√x` is a square root of `-x`: `(i√x) ^ 2 = -x`. -/
 theorem I_mul_ofReal_sqrt_sq {x : ℝ} (hx : 0 ≤ x) : (I * √x) ^ 2 = -x := by

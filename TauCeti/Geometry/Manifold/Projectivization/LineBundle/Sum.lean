@@ -28,6 +28,12 @@ by `e` is an analytic map from `⨁ₗ 𝒪(k l)` to `⨁ₗ' 𝒪(k (e l'))`
 (`Projectivization.contMDiff_twistSumCore_comp`), and a split bundle with a single summand is that
 summand (`Projectivization.twistSumCoreUniqueDiffeomorph`).
 
+A family `p` of homogeneous polynomials of degrees `d : κ → ℕ` defines the section
+`Projectivization.homogeneousSumSection d p` of `⨁ₗ 𝒪(d l)`, whose component `l` is the section
+`Projectivization.homogeneousSection (d l) (p l)` of `𝒪(d l)`. In the frame of the chart `j` its
+coordinates are the chart equations of `p` in that chart, and it is analytic
+(`Projectivization.contMDiff_homogeneousSumSection`).
+
 Split bundles of this form are the normal forms of holomorphic bundles on the projective line, and
 the restriction of the tangent bundle of `ℙⁿ` to the coordinate line is `𝒪(2) ⊕ 𝒪(1)ⁿ⁻¹`
 (`Projectivization.coordLineTangentDiffeomorph`, in
@@ -40,6 +46,8 @@ the restriction of the tangent bundle of `ℙⁿ` to the coordinate line is `�
 * `Projectivization.contMDiff_twistSumCore_apply`: the projection onto a summand is analytic.
 * `Projectivization.contMDiff_twistSumCore_single`: the inclusion of a summand is analytic.
 * `Projectivization.contMDiff_twistSumCore_comp`: keeping a family of summands is analytic.
+* `Projectivization.homogeneousSumSection d p`: the section of `⨁ₗ 𝒪(d l)` defined by a
+  homogeneous family `p`, analytic by `Projectivization.contMDiff_homogeneousSumSection`.
 * `Projectivization.twistSumCoreUniqueDiffeomorph`: `⨁ₗ 𝒪(k)` over a one-element type is `𝒪(k)`.
 
 ## References
@@ -103,6 +111,12 @@ theorem mem_affineOpen_twistSumCore_indexAt (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)
   rw [← twistSumCore_baseSet k]
   exact (twistSumCore k).mem_baseSet_at x
 
+/-- The coordinate of the preferred chart at `[v]` does not vanish on `v`, as for each `𝒪(k')`
+(`Projectivization.apply_indexAt_twistCore_mk_ne_zero`). -/
+theorem apply_indexAt_twistSumCore_mk_ne_zero {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
+    v ((twistSumCore (𝕜 := 𝕜) k).indexAt (mk 𝕜 v hv)) ≠ 0 :=
+  (mk_mem_affineOpen_iff _ v hv).1 (mem_affineOpen_twistSumCore_indexAt k (mk 𝕜 v hv))
+
 /-- The preferred chart of `⨁ₗ 𝒪(k l)` at `x` is the affine open chosen by
 `exists_mem_affineOpen`, as for each `𝒪(k')` (`Projectivization.twistCore_indexAt`). -/
 theorem twistSumCore_indexAt (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
@@ -115,6 +129,15 @@ coordinate `l` by the transition of `𝒪(k l)`. -/
 theorem twistSumCore_coordChange_apply (i j : Fin (n + 1)) (x : ℙ 𝕜 (Fin (n + 1) → 𝕜))
     (v : κ → 𝕜) (l : κ) :
     (twistSumCore k).coordChange i j x v l = twistTransition (k l) i j x * v l :=
+  (rfl)
+
+/-- In the frame of the chart `j`, the coordinate `l` of a vector `v` of `⨁ₗ 𝒪(k l)` at `x` is
+its coordinate in the frame of the preferred chart at `x`, multiplied by the transition of
+`𝒪(k l)`. -/
+theorem twistSumCore_localTriv_apply_snd (j : Fin (n + 1)) (x : ℙ 𝕜 (Fin (n + 1) → 𝕜))
+    (v : (twistSumCore k).Fiber x) (l : κ) :
+    ((twistSumCore k).localTriv j ⟨x, v⟩).2 l =
+      twistTransition (k l) ((twistSumCore k).indexAt x) j x * v l :=
   (rfl)
 
 /-- The preferred chart for a split bundle is independent of the summand degrees. -/
@@ -234,6 +257,88 @@ theorem contMDiff_twistSumCore_comp {κ' : Type*} [Fintype κ'] (e : κ' → κ)
     (ContinuousLinearMap.pi fun l' ↦ ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : κ ↦ 𝕜) (e l'))
     fun a x _ v ↦ funext fun l' ↦ (twistSumCore_trivializationAt_apply_snd (k ∘ e) a x _ l').trans
       (twistSumCore_trivializationAt_apply_snd k a x v (e l')).symm
+
+section HomogeneousSumSection
+
+open MvPolynomial Filter
+open scoped Topology
+
+/-- The section of `⨁ₗ 𝒪(d l)` defined by a family of polynomials. -/
+def homogeneousSumSection (d : κ → ℕ) (p : κ → MvPolynomial (Fin (n + 1)) 𝕜)
+    (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) : (twistSumCore (𝕜 := 𝕜) fun l ↦ (d l : ℤ)).Fiber x :=
+  fun l ↦ homogeneousSection (d l) (p l) x
+
+variable {d : κ → ℕ} {p : κ → MvPolynomial (Fin (n + 1)) 𝕜}
+
+/-- The component `l` of `homogeneousSumSection d p` is the section of `𝒪(d l)` defined by
+`p l`. -/
+@[simp]
+theorem homogeneousSumSection_apply (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) (l : κ) :
+    homogeneousSumSection d p x l = homogeneousSection (d l) (p l) x :=
+  (rfl)
+
+/-- On the standard affine open `U_j`, the coordinates of `homogeneousSumSection d p` in the
+frame of the chart `j` are the chart equations of `p` in that chart. -/
+theorem twistSumCore_localTriv_homogeneousSumSection (hp : ∀ l, (p l).IsHomogeneous (d l))
+    {j : Fin (n + 1)} {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)} (hx : x ∈ affineOpen j) :
+    ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j ⟨x, homogeneousSumSection d p x⟩).2 =
+      fun l ↦ eval (affineChart j x) (TauCeti.dehomogenize j (p l)) := by
+  funext l
+  rw [twistSumCore_localTriv_apply_snd, homogeneousSumSection_apply, twistSumCore_indexAt,
+    ← twistCore_indexAt (d l : ℤ)]
+  exact homogeneousSection_coord (hp l) hx
+
+/-- In homogeneous coordinates, the coordinate `l` of `homogeneousSumSection d p` at `[v]` in the
+frame of the chart `j` is `p l (v) / v j ^ d l`. -/
+theorem twistSumCore_localTriv_homogeneousSumSection_mk (hp : ∀ l, (p l).IsHomogeneous (d l))
+    (j : Fin (n + 1)) {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
+    ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j
+        ⟨mk 𝕜 v hv, homogeneousSumSection d p (mk 𝕜 v hv)⟩).2 =
+      fun l ↦ eval v (p l) / v j ^ d l := by
+  funext l
+  rw [twistSumCore_localTriv_apply_snd, homogeneousSumSection_apply, twistSumCore_indexAt,
+    ← twistCore_indexAt (d l : ℤ)]
+  exact twistTransition_mul_homogeneousSection_mk (hp l) j hv
+
+/-- Near a point of the chart `j`, the coordinates of `homogeneousSumSection d p` in the frame of
+the chart `j` are the chart equations. -/
+theorem eventuallyEq_twistSumCore_localTriv_homogeneousSumSection
+    (hp : ∀ l, (p l).IsHomogeneous (d l)) {j : Fin (n + 1)} {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
+    (hx : x ∈ affineOpen j) :
+    (fun y ↦ ((twistSumCore fun l ↦ (d l : ℤ)).localTriv j
+        ⟨y, homogeneousSumSection d p y⟩).2) =ᶠ[𝓝 x]
+      fun y ↦ fun l ↦ eval (affineChart j y) (TauCeti.dehomogenize j (p l)) := by
+  filter_upwards [(isOpen_affineOpen j).mem_nhds hx] with y hy
+  exact twistSumCore_localTriv_homogeneousSumSection hp hy
+
+/-- **Homogeneous families are analytic sections of `⨁ₗ 𝒪(d l)`.** For a family `p` of
+homogeneous polynomials of degrees `d`, the section `homogeneousSumSection d p` is `C^r` for every
+`r`, including the analytic order `ω`. -/
+theorem contMDiff_homogeneousSumSection (hp : ∀ l, (p l).IsHomogeneous (d l)) (r : ℕ∞ω) :
+    ContMDiff 𝓘(𝕜, Fin n → 𝕜) (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, κ → 𝕜)) r
+      (fun x ↦ TotalSpace.mk' (κ → 𝕜) (E := (twistSumCore fun l ↦ (d l : ℤ)).Fiber) x
+        (homogeneousSumSection d p x)) := by
+  intro x
+  set j := (twistSumCore (𝕜 := 𝕜) (n := n) fun l ↦ (d l : ℤ)).indexAt x
+  have hx : x ∈ affineOpen j := mem_affineOpen_twistSumCore_indexAt _ x
+  have : MemTrivializationAtlas
+      ((twistSumCore (𝕜 := 𝕜) (n := n) fun l ↦ (d l : ℤ)).localTriv j) := ⟨⟨j, rfl⟩⟩
+  rw [((twistSumCore _).localTriv j).contMDiffAt_section_iff
+    (by rwa [twistSumCore_localTriv_baseSet])]
+  exact ((contMDiffOn_eval_dehomogenize_affineChart p j r).contMDiffAt
+    ((isOpen_affineOpen j).mem_nhds hx)).congr_of_eventuallyEq
+      (eventuallyEq_twistSumCore_localTriv_homogeneousSumSection hp hx)
+
+/-- The section `homogeneousSumSection d p` vanishes at `[v]` exactly when `v` is a common zero
+of the family `p`. -/
+@[simp]
+theorem homogeneousSumSection_mk_eq_zero_iff (hp : ∀ l, (p l).IsHomogeneous (d l))
+    {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) :
+    homogeneousSumSection d p (mk 𝕜 v hv) = 0 ↔ ∀ l, eval v (p l) = 0 := by
+  refine (funext_iff (f := (homogeneousSumSection d p (mk 𝕜 v hv) : κ → 𝕜)) (g := 0)).trans ?_
+  exact forall_congr' fun l ↦ homogeneousSection_mk_eq_zero_iff (hp l) v hv
+
+end HomogeneousSumSection
 
 section Unique
 

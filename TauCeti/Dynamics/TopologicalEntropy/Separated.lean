@@ -6,19 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Rel.Separated
-public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
+public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
+import Mathlib.Basic.Rel.Cover
+import TauCeti.Basic.Rel.Separated
 
 /-!
-# Dynamically separated sets of a compact space are finite
+# Dynamically separated sets
 
 Let `T` be a self-map of a uniform space, `F` a compact set with `T F ⊆ F` and `U` an entourage. A
 subset of `F` whose distinct points `x`, `y` satisfy `(T^[k] x, T^[k] y) ∉ U` for some `k < n` is
 finite (`Dynamics.finite_of_isSeparated_dynEntourage`). On a metric space, with
 `U = {p | dist p.1 p.2 ≤ δ}`, these are the `(n, δ)`-separated subsets of `F` in the sense of Bowen.
-The map `T` need not be continuous.
+The map `T` need not be continuous. A maximal one exists and spans `F`
+(`Dynamics.exists_isSeparated_isDynCoverOf`).
 
 Being separated for the dynamical entourage is weaker than being a dynamical net
-(`Dynamics.IsDynNetIn`), whose points have pairwise disjoint Bowen balls.
+(`Dynamics.IsDynNetIn`), whose points have pairwise disjoint Bowen balls
+(`Dynamics.IsDynNetIn.isSeparated`). Conversely, points separated for `U ○ U` form a net for `U`
+(`Dynamics.isDynNetIn_of_isSeparated`).
 -/
 
 public section
@@ -44,5 +49,36 @@ theorem finite_of_isSeparated_dynEntourage {X : Type*} [UniformSpace X] {T : X �
       SetRel.prodMk_mem_comp hx.2 (SetRel.symm _ hy.2)
   · obtain ⟨c, hc, hxc⟩ := ht (hsF hx)
     exact mem_iUnion₂.2 ⟨c, hc, hx, hxc⟩
+
+/-- The points of a dynamical net are separated for the dynamical entourage. -/
+theorem IsDynNetIn.isSeparated {X : Type*} {T : X → X} {F : Set X} {U : SetRel X X} [U.IsRefl]
+    {n : ℕ} {s : Set X} (h : IsDynNetIn T F U n s) :
+    SetRel.IsSeparated (dynEntourage T U n) s := fun _ hx _ hy hne hxy ↦
+  Set.disjoint_left.1 (h.2 hx hy hne) (SetRel.mem_ball.2 (SetRel.mem_inv.2 hxy))
+    (SetRel.mem_ball.2 (SetRel.mem_inv.2 (SetRel.rfl _)))
+
+/-- Points separated for the dynamical entourage of `U ○ U` have disjoint Bowen balls for `U`. -/
+theorem isDynNetIn_of_isSeparated {X : Type*} {T : X → X} {F : Set X} {U : SetRel X X} [U.IsSymm]
+    {n : ℕ} {s : Set X} (hsF : s ⊆ F) (h : SetRel.IsSeparated (dynEntourage T (U ○ U) n) s) :
+    IsDynNetIn T F U n s :=
+  ⟨hsF, fun x hx y hy hne ↦ by
+    by_contra hnd
+    exact h hx hy hne
+      (mem_ball_dynEntourage_comp T n x y (Set.not_disjoint_iff_nonempty_inter.1 hnd))⟩
+
+/-- **Maximal separated sets exist, are finite, and span.** Let `F` be a compact set with `T F ⊆ F`
+and `U` a symmetric entourage. Some finite subset of `F` is separated for the dynamical entourage of
+`U` at time `n` and is also a dynamical cover of `F`. -/
+theorem exists_isSeparated_isDynCoverOf {X : Type*} [UniformSpace X] {T : X → X} {F : Set X}
+    {U : SetRel X X} [U.IsSymm] (hF : IsCompact F) (hT : MapsTo T F F) (hU : U ∈ 𝓤 X) (n : ℕ) :
+    ∃ s : Finset X, (s : Set X) ⊆ F ∧ SetRel.IsSeparated (dynEntourage T U n) s ∧
+      IsDynCoverOf T F U n s := by
+  have : U.IsRefl := ⟨fun _ ↦ refl_mem_uniformity hU⟩
+  obtain ⟨s, -, hs⟩ :=
+    (SetRel.IsSeparated.empty (R := dynEntourage T U n)).exists_le_maximal (empty_subset F)
+  have hfin := finite_of_isSeparated_dynEntourage hF hT hU hs.prop.1 hs.prop.2
+  refine ⟨hfin.toFinset, ?_⟩
+  rw [hfin.coe_toFinset]
+  exact ⟨hs.prop.1, hs.prop.2, SetRel.IsCover.of_maximal_isSeparated hs⟩
 
 end Dynamics

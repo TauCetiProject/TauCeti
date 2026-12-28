@@ -62,6 +62,8 @@ continuous reference inner products on the fibres.
   square root of the diagonal inner product.
 * `Bundle.RiemannianMetric.isSymm_toBilinForm_inner`: the inner product of a Riemannian metric
   on a fiber is a symmetric bilinear form.
+* `Bundle.RiemannianMetric.posDef_toQuadraticMap_toBilinForm_inner`: the quadratic form of a
+  Riemannian metric on a fiber is positive definite.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
   nonnegative.
 * `Bundle.RiemannianMetric.seminorm`: the norms `v ↦ √(g v v)` of a Riemannian metric `g`, which is
@@ -293,6 +295,11 @@ theorem norm_eq_sqrt_inner
 theorem isSymm_toBilinForm_inner (g : RiemannianMetric E) (b : B) :
     (g.inner b).toBilinForm.IsSymm :=
   LinearMap.BilinForm.isSymm_def.mpr (g.symm b)
+
+/-- The quadratic form of a Riemannian metric on a fiber is positive definite. -/
+theorem posDef_toQuadraticMap_toBilinForm_inner (g : RiemannianMetric E) (b : B) :
+    (g.inner b).toBilinForm.toQuadraticMap.PosDef :=
+  fun v hv ↦ by simpa using g.pos b v hv
 
 /-- The diagonal values of a Riemannian metric are nonnegative. -/
 theorem inner_self_nonneg (g : RiemannianMetric E) (b : B) (v : E b) : 0 ≤ g.inner b v v := by

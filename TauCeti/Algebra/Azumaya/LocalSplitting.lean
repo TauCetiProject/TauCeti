@@ -12,11 +12,11 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.RingTheory.Smooth.Flat
-import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.Algebra.Azumaya.BaseChange
-import TauCeti.Algebra.Azumaya.EtaleSplitting
+import TauCeti.Algebra.Azumaya.Etale.Splitting
 import TauCeti.Algebra.Azumaya.Hom
 import TauCeti.Algebra.CentralSimple.Splitting
+import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
 import TauCeti.RingTheory.Idempotents.Lifting.Etale
 import TauCeti.RingTheory.Idempotents.Projective
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
@@ -43,6 +43,7 @@ splitting algebra.
   field-valued point of the base splits an Azumaya algebra near that point.
 * `IsAzumaya.exists_etale_algEquiv_matrix_of_algEquiv`: a splitting over a separable algebraic
   extension of a residue field spreads out to an étale algebra.
+* `IsAzumaya.isSquare_rankAtStalk`: the rank of an Azumaya algebra at a prime is a square.
 * `IsAzumaya.exists_etale_algEquiv_matrix_of_rankAtStalk_eq`: splitting over an étale neighbourhood
   of a prime, with no assumption on the rank at other primes.
 * `IsAzumaya.exists_etale_matrix_splitting`: splitting over a faithfully flat étale algebra.
@@ -176,6 +177,15 @@ theorem exists_etale_algEquiv_matrix_of_algEquiv {k K n : Type*} [Field k] [Fiel
     ⟨IsLocalization.Away.liftAlgHom (S := L) (f := φ) f hf.isUnit⟩,
     ⟨(TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B R L).symm.trans ψ⟩⟩
 
+variable (R) in
+/-- The rank of an Azumaya algebra at each prime of the base is a square. -/
+theorem isSquare_rankAtStalk (p : PrimeSpectrum A) : IsSquare (Module.rankAtStalk R p) := by
+  let k := p.asIdeal.ResidueField
+  have := isSimpleRing k (k ⊗[A] R)
+  have : Algebra.IsCentral k (k ⊗[A] R) := Algebra.IsCentral.instIsAzumaya
+  rw [Module.rankAtStalk_eq]
+  exact IsSimpleRing.isSquare_finrank k (k ⊗[A] R)
+
 /-- **Azumaya algebras split over étale neighbourhoods.** Let `R` be an Azumaya algebra over `A`
 and let `p` be a prime of `A` at which `R` has rank `d * d`. Then `p` lies in the image of `Spec B`
 for an étale `A`-algebra `B` over which `R` is the algebra of `d × d` matrices. -/
@@ -220,14 +230,11 @@ theorem exists_etale_matrix_splitting (d : ℕ)
         Nonempty (B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) := by
   choose B _ _ _ hB hsplit using fun p ↦
     exists_etale_algEquiv_matrix_of_rankAtStalk_eq (R := R) (congrFun hrank p)
-  -- The images of the charts are open, so finitely many of them cover `Spec A`.
-  have hopen (p) : IsOpen (Set.range (PrimeSpectrum.comap (algebraMap A (B p)))) :=
-    PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation.isOpen_range
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover _ hopen
-    fun p _ ↦ Set.mem_iUnion.mpr ⟨p, hB p⟩
-  refine ⟨∀ p : t, B p, inferInstance, inferInstance,
-    TauCeti.etale_matrix_splitting_of_finite_cover (fun p ↦ ?_) fun p ↦ hsplit p⟩
-  obtain ⟨q, hq, x, hx⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ p))
-  exact ⟨⟨q, hq⟩, x, congr(($hx).asIdeal)⟩
+  -- Finitely many of the charts cover `Spec A`.
+  obtain ⟨t, ht⟩ := PrimeSpectrum.exists_finset_forall_exists_mem_range_comap B
+    fun p ↦ ⟨p, hB p⟩
+  exact ⟨∀ p : t, B p, inferInstance, inferInstance,
+    TauCeti.etale_matrix_splitting_of_finite_cover
+      (fun p ↦ (ht p).imp fun _ ⟨x, hx⟩ ↦ ⟨x, congr(($hx).asIdeal)⟩) fun p ↦ hsplit p⟩
 
 end IsAzumaya

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
+import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Degree bounds and integrality for Hilbert polynomials
@@ -26,7 +28,9 @@ the rational Hilbert–Serre series of a `ℤ`-graded module into its eventual H
   `(e - 1)!` produces a polynomial with integer coefficients.
 
 It also records the degree and leading coefficient of `preHilbertPoly F d k` after rescaling the
-variable to `c X`, the binomial factor of multidegree Hilbert–Samuel polynomials along a ray.
+variable to `c X`, the binomial factor of multidegree Hilbert–Samuel polynomials along a ray, and
+the reflection `x ↦ -x` of `preHilbertPoly F d k`, the source of reciprocity theorems for counting
+polynomials.
 
 ## Main results
 
@@ -48,6 +52,10 @@ variable to `c X`, the binomial factor of multidegree Hilbert–Samuel polynomia
   `(preHilbertPoly F d k)(c X)` has leading coefficient `cᵈ / d!` for `c ≠ 0`.
 * `Polynomial.natDegree_preHilbertPoly_comp_C_mul_X`: in characteristic zero,
   `(preHilbertPoly F d k)(c X)` has degree `d` for `c ≠ 0`.
+* `Polynomial.preHilbertPoly_comp_neg_X`: over any field,
+  `(preHilbertPoly F d k)(-X) = (-1)ᵈ (preHilbertPoly F d l)(X)` for `k + l = d + 1`.
+* `Polynomial.ringChoose_X_eq_preHilbertPoly`: in characteristic zero, the binomial polynomial
+  `(X choose d)` is `preHilbertPoly F d d`.
 -/
 
 public section
@@ -103,6 +111,20 @@ theorem leadingCoeff_preHilbertPoly_comp_C_mul_X (d k : ℕ) {c : F} (hc : c ≠
     comp_assoc, h, leadingCoeff_comp (by rw [natDegree_linear hc]; exact one_ne_zero),
     (monic_ascPochhammer F d).leadingCoeff, one_mul, ascPochhammer_natDegree,
     leadingCoeff_linear hc]
+
+/-- **Reflection of the basic Hilbert polynomials**: over any field, `preHilbertPoly F d k` becomes
+`(-1)ᵈ preHilbertPoly F d l` under `X ↦ -X`, where `k + l = d + 1`. In characteristic zero, the
+value of `preHilbertPoly F d k` at large `n` is `C(n + d - k, d)`. -/
+theorem preHilbertPoly_comp_neg_X {d k l : ℕ} (h : k + l = d + 1) :
+    (preHilbertPoly F d k).comp (-X) = (-1) ^ d * preHilbertPoly F d l := by
+  have harg : (-X - C (k : F) + 1 : F[X]) = -(X - C (l : F) + 1) - (d : F[X]) + 1 := by
+    have h' : (C (k : F) + C (l : F) : F[X]) = d + 1 := by
+      simpa using congrArg (Nat.cast (R := F[X])) h
+    linear_combination -h'
+  rw [preHilbertPoly, preHilbertPoly, smul_comp, comp_assoc, mul_smul_comm]
+  simp only [add_comp, sub_comp, X_comp, C_comp, one_comp]
+  rw [harg, comp, comp, ← ascPochhammer_eval₂, ← ascPochhammer_eval₂,
+    TauCeti.ascPochhammer_eval_neg_sub_add_one]
 
 end Degree
 
@@ -215,5 +237,15 @@ theorem natDegree_preHilbertPoly_comp_C_mul_X (d k : ℕ) {c : F} (hc : c ≠ 0)
   rw [natDegree_comp, natDegree_preHilbertPoly, natDegree_C_mul_X _ hc, mul_one]
 
 end One
+
+/-- The binomial polynomial `(X choose d)` is the Hilbert polynomial `preHilbertPoly F d d`. The
+statement holds for any structure of a binomial ring on `F[X]`. -/
+theorem ringChoose_X_eq_preHilbertPoly (F : Type*) [Field F] [CharZero F] [BinomialRing F[X]]
+    (d : ℕ) : Ring.choose (X : F[X]) d = preHilbertPoly F d d := by
+  have hfac : (d.factorial : F) ≠ 0 := Nat.cast_ne_zero.mpr d.factorial_ne_zero
+  rw [← nsmul_right_inj d.factorial_ne_zero, Ring.choose,
+    Ring.factorial_nsmul_multichoose_eq_ascPochhammer, ascPochhammer_smeval_eq_eval,
+    preHilbertPoly, ← Nat.cast_smul_eq_nsmul F, smul_inv_smul₀ hfac, comp, ← ascPochhammer_eval₂,
+    C_eq_natCast]
 
 end Polynomial

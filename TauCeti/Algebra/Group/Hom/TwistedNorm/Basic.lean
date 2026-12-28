@@ -30,6 +30,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
 * `MonoidHom.twistedNorm_one`: every twisted norm of `1` is `1`.
+* `MonoidHom.twistedNorm_eq_pow_of_apply_eq_self`: `N_n(δ) = δ ^ n` when `τ` fixes `δ`.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
 * `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
   that is equivariant along `τ`.
@@ -39,6 +40,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow`: `(f x * d) ^ n = f (N_n(x)) * d ^ n` when
+  conjugation by `d` implements `τ` through `f`.
 * `MonoidHom.map_twistedNorm_eq_pow`: a multiplicative map `f` with `f ∘ τ = f` takes
   `twistedNorm τ r x` to `f x ^ r`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
@@ -50,6 +53,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `τ^m` fixes `N_m(δ)`, in particular (`MonoidHom.twistedNorm_mul_eq_pow`) when `τ^m` fixes `δ`.
 * `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
   `N_n δ`.
+* `MonoidHom.iterate_eq_of_twistedNorm_eq_one`: `τ^n` fixes the elements with `N_n(δ) = 1`.
 * `MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq`: if `δ' * τ y = y * δ`, then
   `N_n(δ') * τ^n y = y * N_n(δ)`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
@@ -64,6 +68,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   iterate when `τ^m` fixes `c` and `twistedNorm τ m c ^ r = 1`.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
+* `MonoidHom.exists_mul_pow_mul_inv_apply_eq_twistedNorm`: in a commutative group, `δ ^ n` and
+  `N_n(δ)` are `τ`-conjugate.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
   commutative semiring, `twistedNorm (σ : R →* R) p x` equals `∏ i ∈ Finset.range p, (σ ^ i) x`.
 * `MonoidHom.isCoprime_of_isCoprime_twistedNorm`: coprimality with a twisted norm of positive
@@ -152,14 +158,25 @@ theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
   | zero => simp
   | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
 
+/-- If `d` implements `τ`, that is `d * f x = f (τ x) * d` for a homomorphism `f`, then the powers
+of `f x * d` are given by the twisted norms: `(f x * d) ^ n = f (N_n(x)) * d ^ n`. -/
+theorem map_mul_pow_eq_map_twistedNorm_mul_pow {τ : M →* M} {f : M →* N} {d : N}
+    (hd : ∀ x, d * f x = f (τ x) * d) (x : M) (n : ℕ) :
+    (f x * d) ^ n = f (τ.twistedNorm n x) * d ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', ih, twistedNorm_succ, map_mul, pow_succ']
+    simp only [mul_assoc]
+    rw [← mul_assoc d, hd, mul_assoc]
+
 /-- A multiplicative map `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
 under `τ` to `f x ^ r`. -/
 theorem map_twistedNorm_eq_pow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
     {τ : M →* M} (h : ∀ x, f (τ x) = f x) (r : ℕ) (x : M) :
     f (twistedNorm τ r x) = f x ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih => rw [twistedNorm_succ, _root_.map_mul, h, ih, pow_succ']
+  simpa using (map_mul_pow_eq_map_twistedNorm_mul_pow (f := (f : M →* N)) (d := 1)
+    (fun y ↦ by simp [h]) x r).symm
 
 /-- The twisted norm is the ordered product of the first `n` iterates. -/
 theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
@@ -232,11 +249,24 @@ theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)
     τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r :=
   τ.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq (by rw [iterate_twistedNorm, hδ]) r
 
+/-- The twisted norm of an element fixed by the endomorphism is its ordinary power. -/
+theorem twistedNorm_eq_pow_of_apply_eq_self (τ : M →* M) {δ : M} (hδ : τ δ = δ) (n : ℕ) :
+    τ.twistedNorm n δ = δ ^ n := by
+  simpa only [one_mul, twistedNorm_succ, twistedNorm_zero, map_one, mul_one] using
+    τ.twistedNorm_mul_eq_pow (m := 1) (by rwa [Function.iterate_one]) n
+
 /-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
 length `n`. -/
 theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)^[n] δ = δ) :
     SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
+
+/-- An element of twisted norm `1` of length `n` is fixed by `τ^n`. -/
+theorem iterate_eq_of_twistedNorm_eq_one (τ : M →* M) {n : ℕ} {δ : M}
+    (hδ : τ.twistedNorm n δ = 1) : (⇑τ)^[n] δ = δ := by
+  have h := τ.twistedNorm_succ' n δ
+  rw [twistedNorm_succ, hδ, map_one, mul_one, one_mul] at h
+  exact h.symm
 
 /-- If `y` intertwines `δ` and `δ'` up to the twist by `τ`, that is `δ' * τ y = y * δ`, then `y`
 intertwines their twisted norms of length `n` up to the twist by `τ^n`. -/
@@ -301,6 +331,20 @@ theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (
   | succ p ih =>
     rw [twistedNorm_succ]
     simp [ih, map_prod, prod_range_succ', mul_comm, Function.iterate_succ_apply']
+
+/-- In a commutative group the power `δ ^ n` and the twisted norm `N_n(δ)` are `τ`-conjugate: they
+differ by an element of the form `y * (τ y)⁻¹`. -/
+theorem exists_mul_pow_mul_inv_apply_eq_twistedNorm {G : Type*} [CommGroup G] (τ : G →* G) (n : ℕ)
+    (δ : G) : ∃ y, y * δ ^ n * (τ y)⁻¹ = τ.twistedNorm n δ := by
+  induction n with
+  | zero => exact ⟨1, by simp⟩
+  | succ n ih =>
+    obtain ⟨y, hy⟩ := ih
+    refine ⟨y * (τ.twistedNorm n δ)⁻¹, ?_⟩
+    rw [twistedNorm_succ, pow_succ, map_mul, map_inv, mul_inv, inv_inv]
+    calc _ = y * δ ^ n * (τ y)⁻¹ * (τ.twistedNorm n δ)⁻¹ * (δ * τ (τ.twistedNorm n δ)) := by
+          simp only [mul_assoc, mul_comm, mul_left_comm]
+      _ = _ := by rw [hy, mul_inv_cancel, one_mul]
 
 /-- For a ring endomorphism `σ` of a commutative semiring, the twisted norm equals
 `∏ i ∈ range p, (σ ^ i) x`. -/

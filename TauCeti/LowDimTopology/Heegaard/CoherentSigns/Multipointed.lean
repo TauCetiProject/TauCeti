@@ -97,9 +97,8 @@ include hz
 /-- When distinct basepoints lie in distinct components of `Σ - α`, every coherent sign system on
 the domains avoiding the basepoints is the restriction of a coherent sign system through the
 basepoints: its extension along the domains of the components of the basepoints. -/
-theorem restrict_surjective [Finite Basepoint] : Function.Surjective (restrict (H := H)) := by
+theorem restrict_surjective : Function.Surjective (restrict (H := H)) := by
   classical
-  have := Fintype.ofFinite Basepoint
   exact fun s₀ => ⟨extendFamily (fun z => H.alphaComponentDomain_mem_periodicDomains_unpointed _)
     (H.alphaComponentDomain_basepoint_apply_basepoint hz) (s₀, 1), restrict_extendFamily _ _ _⟩
 

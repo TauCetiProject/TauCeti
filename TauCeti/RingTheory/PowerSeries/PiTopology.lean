@@ -46,6 +46,10 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
+* `PowerSeries.WithPiTopology.multipliable_one_add_of_tendsto_order_cofinite_nhds_top`: over a
+  commutative semiring, convergence of the product of the `1 + f i` when the orders of the `f i`
+  tend to infinity. `PowerSeries.WithPiTopology.multipliable_of_tendsto_order_sub_one` is the form
+  for factors `g i` with the orders of the `g i - 1` tending to infinity, over a commutative ring.
 * `PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`: a series `F` with constant
   coefficient one satisfying `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, is the
   limit of the partial products of `∏_{i ≥ 1} Z(rⁱ X)`.
@@ -202,6 +206,25 @@ theorem hasSum_of_hasSum_bot {R ι : Type*} [Semiring R] [TopologicalSpace R]
   rw [HasSum, tendsto_iff_coeff_tendsto]
   exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
 
+/-- A family of power series `1 + f i` is multipliable for the coefficientwise topology if the order
+of `f i` tends to infinity along the cofinite filter. This is
+`multipliable_one_add_of_tendsto_order_atTop_nhds_top` for an index type without an order. -/
+theorem multipliable_one_add_of_tendsto_order_cofinite_nhds_top {R ι : Type*} [CommSemiring R]
+    [TopologicalSpace R] {f : ι → R⟦X⟧}
+    (h : Filter.Tendsto (fun i ↦ (f i).order) Filter.cofinite (𝓝 ⊤)) :
+    Multipliable (1 + f ·) := by
+  refine multipliable_one_add_of_summable_prod <|
+    (summable_iff_summable_coeff _).mpr fun n ↦ summable_of_hasFiniteSupport ?_
+  have hfin : {i | ¬(n : ℕ∞) < (f i).order}.Finite :=
+    Filter.eventually_cofinite.mp (ENat.tendsto_nhds_top_iff_natCast_lt.mp h n)
+  -- Only products of factors of order at most `n` contribute to the `n`-th coefficient.
+  refine hfin.toFinset.powerset.finite_toSet.subset fun s hs ↦ ?_
+  rw [mem_coe, mem_powerset]
+  intro i hi
+  rw [Set.Finite.mem_toFinset]
+  exact fun hn ↦ hs <| coeff_of_lt_order _ <| hn.trans_le <|
+    (single_le_sum (by simp) hi).trans (le_order_prod _ _)
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -215,6 +238,13 @@ theorem hasProd_of_X_pow_dvd_sub_one {g : ι → R⟦X⟧} (F : ℕ → Finset �
   refine fun n ↦ tendsto_atTop_of_eventually_const (i₀ := F n) fun s hs ↦ ?_
   rw [coeff_mk]
   exact coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hs fun i hi ↦ hF n i (mem_sdiff.1 hi).2
+
+/-- A family of power series `g i` whose differences `g i - 1` have order tending to infinity along
+the cofinite filter is multipliable for the coefficientwise topology. Over a semiring, use
+`multipliable_one_add_of_tendsto_order_cofinite_nhds_top`. -/
+theorem multipliable_of_tendsto_order_sub_one {g : ι → R⟦X⟧}
+    (h : Filter.Tendsto (fun i ↦ (g i - 1).order) Filter.cofinite (𝓝 ⊤)) : Multipliable g := by
+  simpa using multipliable_one_add_of_tendsto_order_cofinite_nhds_top h
 
 /-- **Infinite products from a scaling equation.** If `F` has constant coefficient one and
 `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, then the partial products

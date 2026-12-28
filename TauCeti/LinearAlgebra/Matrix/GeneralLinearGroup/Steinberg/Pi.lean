@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Prod
 
+import Mathlib.Algebra.Ring.ULift
+import TauCeti.Algebra.Category.Ring.FiniteProducts
+
 /-!
 # `K₂` of a finite product of rings
 
@@ -17,7 +20,7 @@ groups,
 
 with components the maps induced by the evaluations `Π j, R j → R j`. This is the finite form of
 the product formula `TauCeti.AlgebraicK2.prodEquiv` for two rings, from which it follows by
-induction on the number of factors.
+`TauCeti.bijective_pi_map_evalRingHom`.
 
 ## Main definitions
 
@@ -45,55 +48,31 @@ universe u w
 
 /-- The maps induced by the evaluations identify `K₂` of a finite product with the product of the
 `K₂` groups. -/
-private theorem bijective_pi_map_evalRingHom (J : Type w) [Finite J] :
-    ∀ (R : J → Type u) [∀ j, Ring (R j)],
-      Function.Bijective (MonoidHom.pi fun j ↦ map (Pi.evalRingHom R j)) := by
-  induction J using Finite.induction_empty_option with
-  | h_empty =>
-    intro R _
-    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
-  | of_equiv e ih =>
-    intro R _
-    -- Reindex the product along `e`.
-    let r : (∀ j, R j) ≃+* ∀ i, R (e i) := RingEquiv.piCongrLeft' R e.symm
-    have hr (i) : (Pi.evalRingHom (fun i ↦ R (e i)) i).comp (r : (∀ j, R j) →+* ∀ i, R (e i)) =
-        Pi.evalRingHom R (e i) := RingHom.ext fun x ↦ by simp [r]
-    have key : Equiv.piCongrLeft' (fun j ↦ AlgebraicK2 (R j)) e.symm ∘
-          MonoidHom.pi (fun j ↦ map (Pi.evalRingHom R j)) =
-        MonoidHom.pi (fun i ↦ map (Pi.evalRingHom (fun i ↦ R (e i)) i)) ∘ mapEquiv r := by
-      funext x i
-      simp only [Function.comp_apply, MonoidHom.pi_apply, mapEquiv_apply, map_map, hr,
-        Equiv.piCongrLeft'_apply, Equiv.symm_symm]
-    exact ((Equiv.piCongrLeft' (fun j ↦ AlgebraicK2 (R j)) e.symm).comp_bijective _).1
-      (key ▸ (ih fun i ↦ R (e i)).comp (mapEquiv r).bijective)
-  | h_option ih =>
-    intro R _
-    -- Split off the factor `none`.
-    let r := RingEquiv.piOptionEquivProd (R := R)
-    have hnone : (RingHom.fst _ _).comp (r : (∀ j, R j) →+* R none × ∀ i, R (some i)) =
-        Pi.evalRingHom R none :=
-      RingHom.ext fun x ↦ by simp [r]
-    have hsome (i) : (Pi.evalRingHom (fun i ↦ R (some i)) i).comp ((RingHom.snd _ _).comp
-        (r : (∀ j, R j) →+* R none × ∀ i, R (some i))) = Pi.evalRingHom R (some i) :=
-      RingHom.ext fun x ↦ by simp [r]
-    have key : Equiv.piOptionEquivProd ∘ MonoidHom.pi (fun j ↦ map (Pi.evalRingHom R j)) =
-        Prod.map id (MonoidHom.pi fun i ↦ map (Pi.evalRingHom (fun i ↦ R (some i)) i)) ∘
-          prodEquiv _ _ ∘ mapEquiv r := by
-      funext x
-      refine Prod.ext ?_ (funext fun i ↦ ?_) <;>
-        simp only [Function.comp_apply, MonoidHom.pi_apply, mapEquiv_apply, map_map,
-          prodEquiv_apply, Prod.map_fst, Prod.map_snd, id_eq, hnone, hsome,
-          Equiv.piOptionEquivProd_apply]
-    exact (Equiv.piOptionEquivProd.comp_bijective _).1 <| key ▸
-      (Function.bijective_id.prodMap (ih fun i ↦ R (some i))).comp
-        ((prodEquiv _ _).bijective.comp (mapEquiv r).bijective)
+private theorem bijective_pi_map_evalRingHom {J : Type w} [Finite J] (R : J → Type u)
+    [∀ j, Ring (R j)] : Function.Bijective (MonoidHom.pi fun j ↦ map (Pi.evalRingHom R j)) := by
+  have : Unique (AlgebraicK2 PUnit.{max w u + 1}) := ⟨⟨1⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  -- Lift the factors to the universe of their product.
+  let e (j) : ULift.{w} (R j) ≃+* R j := ULift.ringEquiv
+  have hR (j) : (e j : ULift.{w} (R j) →+* R j).comp ((Pi.evalRingHom _ j).comp
+      ((RingEquiv.piCongrRight e).symm : (∀ j, R j) →+* ∀ j, ULift.{w} (R j))) =
+        Pi.evalRingHom R j :=
+    RingHom.ext fun x ↦ by simp [e]
+  convert (MulEquiv.piCongrRight fun j ↦ mapEquiv (e j)).bijective.comp
+    ((TauCeti.bijective_pi_map_evalRingHom.{w, u} (K := AlgebraicK2) (map ·)
+      (fun A _ x ↦ by rw [map_id, MonoidHom.id_apply]) (fun g f x ↦ (map_map f g x).symm)
+      (fun A B _ _ ↦ by simpa only [← prodEquiv_apply] using (prodEquiv A B).bijective)
+      fun j ↦ ULift.{w} (R j)).comp
+        (mapEquiv (RingEquiv.piCongrRight e).symm).bijective) using 1
+  funext x j
+  simp only [Function.comp_apply, MonoidHom.pi_apply, MulEquiv.piCongrRight_apply, mapEquiv_apply,
+    map_map, hR]
 
 variable {J : Type w} [Finite J] (R : J → Type u) [∀ j, Ring (R j)]
 
 /-- **`K₂` of a finite product of rings** is the product of the `K₂` groups:
 `K₂(Π j, R j) ≃* Π j, K₂(R j)`, with components the maps induced by the evaluations. -/
 def piEquiv : AlgebraicK2 (∀ j, R j) ≃* ∀ j, AlgebraicK2 (R j) :=
-  MulEquiv.ofBijective _ (bijective_pi_map_evalRingHom J R)
+  MulEquiv.ofBijective _ (bijective_pi_map_evalRingHom R)
 
 variable {R}
 

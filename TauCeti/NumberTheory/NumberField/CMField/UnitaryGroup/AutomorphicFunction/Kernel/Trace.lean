@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Kernel.Form
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.LevelOperator
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Level.Operator
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete

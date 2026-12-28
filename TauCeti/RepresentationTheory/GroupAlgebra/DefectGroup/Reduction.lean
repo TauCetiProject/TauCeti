@@ -49,6 +49,11 @@ defect group `D` (`TauCeti.blockReductionEquiv`).
   `b ∈ Tr_D^G(R[G]^D)`.
 * `TauCeti.bijOn_centerMapRingHom_isBlockIdempotent_isDefectGroup`: reduction is a bijection
   between the blocks with defect group `D`, for `R` Henselian along `ker π`.
+* `TauCeti.IsBlockIdempotent.isDefectGroup_centerMapRingHom_iff_minimal`: for `R` Henselian along
+  `ker π`, the defect groups of the reduction of a block `b` are the subgroups `D` minimal with
+  `b = Tr_D^G(a)` for some `a ∈ R[G]^D`.
+* `TauCeti.IsBlockIdempotent.exists_finrank_eq_index_mul_trace`: for such a defect group `D`, the
+  rank of a representation in the block is `|G : D|` times the trace of an element of `R[G]`.
 * `TauCeti.IsBlockIdempotent.isDefectGroup_centerMapRingHom_bot_iff`: for `R` Henselian along
   `ker π`, the reduction of a block `b` has defect group `1` exactly when `b = Tr_1^G(a)` for some
   `a ∈ R[G]`.
@@ -172,6 +177,50 @@ theorem centerMapRingHom_blockReductionEquiv_symm_apply (hπ : Function.Surjecti
     centerMapRingHom G π ((blockReductionEquiv I p D hπ hker).symm c).val = c := by
   rw [← coe_blockReductionEquiv_apply I p D hπ hker, Equiv.apply_symm_apply]
 
+variable {p D} in
+/-- **Defect groups of a block through its lift.** If `R` is Henselian along the kernel `I` of a
+surjection `π : R → S` onto an Artinian ring of characteristic `p`, the defect groups of the
+reduction of a block idempotent `b` of `R[G]` are exactly the subgroups `D` minimal with
+`b = Tr_D^G(a)` for some `a ∈ R[G]^D`. -/
+theorem IsBlockIdempotent.isDefectGroup_centerMapRingHom_iff_minimal [IsArtinianRing S]
+    [Fact p.Prime] [CharP S p] (hπ : Function.Surjective π) (hker : RingHom.ker π = I)
+    {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
+    IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) D ↔
+      Minimal (fun Q : Subgroup G ↦ ∃ a : conjInvariants R Q,
+        (relTrace R Q ⊤ a : MonoidAlgebra R G) = b) D := by
+  have hblock := (isBlockIdempotent_centerMapRingHom_iff I hπ hker hb.isIdempotentElem).2 hb
+  let z : conjInvariants R (⊤ : Subgroup G) := ⟨b, center_le_conjInvariants ⊤ b.property⟩
+  have hzb : conjInvariantsMap π ⊤ z =
+      ⟨centerMapRingHom G π b, center_le_conjInvariants ⊤ (Subtype.property _)⟩ :=
+    Subtype.ext (by rw [coe_conjInvariantsMap, coe_centerMapRingHom])
+  have h := isDefectGroup_conjInvariantsMap_iff_minimal hπ (hker.le.trans HenselianRing.jac)
+    hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem
+    (hzb ▸ hblock.isPrimitiveIdempotent_conjInvariants) (D := D)
+  simpa only [z, coe_conjInvariantsMap, coe_centerMapRingHom, mem_relTraceIdeal_iff,
+    Subtype.ext_iff] using h
+
+variable {p D} in
+/-- **The rank of a representation in a block** is the index of a defect group times a trace. Let
+`R` be Henselian along the kernel `I` of a surjection `π : R → S` onto an Artinian ring of
+characteristic `p`, and `D` a defect group of the reduction of a block idempotent `b` of `R[G]`. If
+`b` acts as the identity on a representation `ρ` of `G` over an `R`-algebra `A`, on a free module,
+then the rank of `ρ` is `|G : D|` times the trace on `ρ` of an element of `R[G]`. For a module of
+infinite rank both sides are `0`, by the conventions of `Module.finrank` and `LinearMap.trace`. -/
+theorem IsBlockIdempotent.exists_finrank_eq_index_mul_trace [IsArtinianRing S] [Fact p.Prime]
+    [CharP S p] (hπ : Function.Surjective π) (hker : RingHom.ker π = I)
+    {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b)
+    (hD : IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) D) {A V : Type*}
+    [CommRing A] [Algebra R A] [AddCommGroup V] [Module A V] [Module.Free A V]
+    {ρ : Representation A G V} (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R A) b) = 1) :
+    ∃ a : MonoidAlgebra R G, (Module.finrank A V : A) =
+      D.index * LinearMap.trace A V (ρ.asAlgebraHom (mapRingHom G (algebraMap R A) a)) := by
+  obtain ⟨a, ha⟩ := ((hb.isDefectGroup_centerMapRingHom_iff_minimal I hπ hker).1 hD).prop
+  refine ⟨a, ?_⟩
+  have h := ρ.trace_asAlgebraHom_relTrace (P := ⊤) (conjInvariantsMap (algebraMap R A) D a)
+  rwa [← conjInvariantsMap_relTrace, coe_conjInvariantsMap, coe_conjInvariantsMap, ha, hρ,
+    Module.End.one_eq_id, LinearMap.trace_id_eq_finrank, ← Subgroup.relIndex,
+    Subgroup.relIndex_top_right, nsmul_eq_mul] at h
+
 variable {p} in
 /-- **Blocks whose reduction has defect group `1`.** If `R` is Henselian along the kernel `I` of a
 surjection `π : R → S` onto an Artinian ring of characteristic `p`, the reduction of a block
@@ -182,17 +231,10 @@ theorem IsBlockIdempotent.isDefectGroup_centerMapRingHom_bot_iff [Fintype G] [Is
     {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
     IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) ⊥ ↔
       ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = b := by
-  have hblock := (isBlockIdempotent_centerMapRingHom_iff I hπ hker hb.isIdempotentElem).2 hb
-  let z : conjInvariants R (⊤ : Subgroup G) := ⟨b, center_le_conjInvariants ⊤ b.property⟩
-  have hzb : conjInvariantsMap π ⊤ z =
-      ⟨centerMapRingHom G π b, center_le_conjInvariants ⊤ (Subtype.property _)⟩ :=
-    Subtype.ext (by rw [coe_conjInvariantsMap, coe_centerMapRingHom])
-  have h := isDefectGroup_conjInvariantsMap_iff_minimal hπ (hker.le.trans HenselianRing.jac)
-    hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem
-    (hzb ▸ hblock.isPrimitiveIdempotent_conjInvariants) (D := ⊥)
-  rw [hzb] at h
-  exact h.trans <|
-    Iff.trans ⟨fun h => h.prop, fun h => ⟨h, fun _ _ _ => bot_le⟩⟩ mem_relTraceIdeal_bot_top_iff
+  rw [hb.isDefectGroup_centerMapRingHom_iff_minimal I hπ hker]
+  refine Iff.trans ⟨fun h ↦ h.prop, fun h ↦ ⟨h, fun _ _ _ ↦ bot_le⟩⟩ ?_
+  simp only [(conjInvariantsBotEquiv R).surjective.exists, coe_relTrace_bot_top,
+    coe_conjInvariantsBotEquiv]
 
 end BlockReduction
 

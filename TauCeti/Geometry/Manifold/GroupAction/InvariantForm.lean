@@ -409,14 +409,15 @@ private theorem contMDiff_two_fundamentalVectorField (ξ : GroupLieAlgebra I G) 
       (fun x ↦ (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) :=
   contMDiff_fundamentalVectorField (m := 2) (n := ∞) (by simp) ξ
 
-omit [FiniteDimensional ℝ E'] in
-/-- **Fundamental vector fields are complete**: the integral curve of `ξ_M` through `x` is
-`t ↦ exp(t ξ) • x`, defined for all times. -/
-theorem isCompleteVectorField_fundamentalVectorField (ξ : GroupLieAlgebra I G) :
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] [IsManifold I' ∞ M]
+  [ContMDiffSMul I I' ∞ G M] in
+/-- **Fundamental vector fields of a `C¹` action are complete**: the integral curve of `ξ_M` through
+`x` is `t ↦ exp(t ξ) • x`, defined for all times. -/
+theorem isCompleteVectorField_fundamentalVectorField [ContMDiffSMul I I' 1 G M]
+    (ξ : GroupLieAlgebra I G) :
     IsCompleteVectorField (fundamentalVectorField I' (M := M) ξ) :=
-  (isCompleteVectorField_iff_exists_isMIntegralCurve
-    ((contMDiff_two_fundamentalVectorField ξ).of_le one_le_two)).2 fun x ↦
-      ⟨_, by simp, isMIntegralCurve_mulInvariantExp_smul_smul ξ x⟩
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
+    ⟨_, by simp, isMIntegralCurve_mulInvariantExp_smul_smul ξ x⟩
 
 omit [FiniteDimensional ℝ E'] in
 /-- **The flow of a fundamental vector field** is the action of the one-parameter subgroup
@@ -440,6 +441,7 @@ theorem mlieDerivForm_fundamentalVectorField_eq_zero {F : Type*} [NormedAddCommG
     mlieDerivForm (fundamentalVectorField I' ξ) α.val = 0 := by
   funext x
   have hZ := contMDiff_two_fundamentalVectorField (I' := I') (M := M) ξ
+  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
   have hc := isCompleteVectorField_fundamentalVectorField (I' := I') (M := M) ξ
   -- Along the flow `ψ_t = exp(t ξ) • ·` the pulled-back form is constant, equal to `α`.
   have hconst : (fun s ↦ mpullback I' I' (globalFlow _ (hZ.of_le one_le_two) hc s) α.val x) =
