@@ -266,11 +266,12 @@ theorem measure_setOf_not_isMorseSmaleTriple_mpullback_inter_ball_eq_zero
     volume ({t | ¬ IsMorseSmaleTriple hX₀ hX₁
       (hX₂.mpullback (orderedFlowDiffeomorph le_top hV hc t))} ∩ ball 0 ε) = 0 := by
   simp only [h.isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph_iff hX₂ hf₀ hV hc]
-  exact ContMDiff.measure_setOf_not_inter_ball_eq_zero
+  exact ContMDiff.measure_setOf_not_inter_ball_eq_zero (U := univ)
     (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
     ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
-    hε fun _ hΨ ↦
+    (fun t ht x _ ↦ hε t ht x) fun _ hΨ hs ↦
       h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂ (n := ⊤) hΨ le_top
+        fun x ↦ hs x trivial
 
 /-- **Morse–Smale triples from ordered flows arbitrarily close to the identity.** Let `f₀`, `f₁` and
 `f₂` be Morse functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`,
@@ -289,11 +290,12 @@ theorem frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph
     ∃ᶠ t in 𝓝 0,
       IsMorseSmaleTriple hX₀ hX₁ (hX₂.mpullback (orderedFlowDiffeomorph le_top hV hc t)) := by
   simp only [h.isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph_iff hX₂ hf₀ hV hc]
-  exact ContMDiff.frequently_nhds_zero_of_forall_isNullSet
+  exact ContMDiff.frequently_nhds_zero_of_forall_isNullSet (U := univ)
     (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
     ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
-    hsurj fun _ hΨ ↦
+    (hsurj.mono fun _ ht x _ ↦ ht x) fun _ hΨ hs ↦
       h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂ (n := ⊤) hΨ le_top
+        fun x ↦ hs x trivial
 
 end IsMorseSmalePair
 

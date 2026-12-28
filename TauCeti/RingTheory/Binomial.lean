@@ -70,6 +70,8 @@ span. This gives independence of integral toral constructions from a choice of l
   element `ε` satisfy `(n + 1) • (ε choose (n + 1)) = (-1) ^ n * ε`.
 * `TauCeti.Ring.choose_succ_smul_of_sq_eq_zero`: over a rational module, `ε choose (j + 1)` acts
   as `ε • ((-1) ^ j / (j + 1))` for a square-zero element `ε`.
+* `TauCeti.Ring.finsum_choose_zero_smul`: a binomially weighted sum at zero is its zeroth term;
+  no additive scalar action is required.
 * `TauCeti.Ring.finsum_choose_zero_mul_smul`: a sum weighted by the coefficients `(0 choose i)`
   is its term at `i = 0`.
 * `TauCeti.Ring.natCast_dvd_choose_neg_natCast_sub_one`: `(-q i - 1 choose i)` is divisible by
@@ -712,6 +714,13 @@ theorem finsum_choose_zero_mul_smul {R X : Type*} [NonAssocRing R] [Pow R ℕ] [
   rw [finsum_eq_single _ 0 (fun i hi ↦ by
     simp [_root_.Ring.choose_zero_pos R (Nat.pos_of_ne_zero hi)])]
   simp
+
+/-- A sum weighted only by the binomial coefficients `(0 choose i)` is its term at `i = 0`. -/
+theorem finsum_choose_zero_smul {R X : Type*} [Ring R] [BinomialRing R]
+    [AddCommMonoid X] [MulActionWithZero R X] (f : ℕ → X) :
+    (∑ᶠ i : ℕ, _root_.Ring.choose (0 : R) i • f i) = f 0 := by
+  simpa only [one_mul, one_smul] using
+    finsum_choose_zero_mul_smul (fun _ ↦ (1 : R)) f
 
 /-! ## The coefficients of one -/
 

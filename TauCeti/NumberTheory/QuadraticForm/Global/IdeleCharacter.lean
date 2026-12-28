@@ -30,7 +30,9 @@ By the norm-equation definition of the symbol, `(x_v, b)_v = 1` says that `x_v` 
 number of places. This is the character used in the proof of Hilbert sign prescription
 (O'Meara 71:19a) to describe the subgroup `Kˣ · N_{K(√b)/K}(𝕀_{K(√b)})` of `𝕀_K` as the kernel of
 `φ_b`. That description also needs the product formula for the Hilbert symbol and the norm index
-theorem, neither of which is proved here.
+theorem, neither of which is proved here. For a nonsquare `b`, class field theory identifies `φ_b`
+with the product of the local norm characters of the quadratic extension `K(√b)/K`
+(`TauCeti.ClassFieldTheory.ideleHilbertCharacter_eq_quadraticIdeleCharacter`).
 
 This file constructs `φ_b`, computes it on the ideles concentrated at one place, and proves that it
 is onto `{±1}` exactly when `b` is a nonsquare at some finite or real place, in which case its

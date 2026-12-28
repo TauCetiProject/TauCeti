@@ -54,6 +54,8 @@ point `x` is an essential boundary point of `s`
 * `TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt`: a frontier point near which a
   set of locally finite perimeter is the region above a `C¹` graph is in the reduced boundary,
   with the classical outer normal.
+* `TauCeti.eventually_mem_reducedBoundary_and_outerNormal_eq`: the same for all frontier points of
+  a Lipschitz domain near a given point of a `C¹` boundary chart.
 * `TauCeti.reducedBoundary_eq_frontier_inter_of_contDiffAt`: the reduced boundary of a domain
   with `C¹` boundary is its frontier.
 * `TauCeti.continuousOn_outerNormal_of_contDiffAt`: the outer normal of a domain with `C¹`
@@ -132,25 +134,21 @@ section Domain
 
 variable {Ω : Set F}
 
-/-- Near the centre `x` of a `C¹` boundary chart of a Lipschitz domain `Ω`, every frontier point
-`y ∈ U` is in the reduced boundary of `Ω` in `U`, with the classical normal of the chart's graph
-over `(e y).snd` as outer normal. -/
-private theorem eventually_mem_reducedBoundary_and_outerNormal_eq (hn : 2 ≤ finrank ℝ F)
-    (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) {φ : E → ℝ} {a b : ℝ} (hex : e x = 0)
-    (ha : 0 < a) (hb : 0 < b) (hφ : ContDiffAt ℝ 1 φ 0)
+/-- **The outer normal in a `C¹` boundary chart.** Let `Ω` be a Lipschitz domain which, inside a
+cylinder `normalCylinder a b` in the rigid coordinates `e`, is the region above the graph of `φ`.
+Near a point `x` of the chart such that `φ` is `C¹` near `(e x).snd`, every frontier point `y ∈ U`
+is in the reduced boundary of `Ω` in `U`, with the classical normal of the graph over `(e y).snd`
+as outer normal. -/
+theorem eventually_mem_reducedBoundary_and_outerNormal_eq (hn : 2 ≤ finrank ℝ F)
+    (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) {φ : E → ℝ} {a b : ℝ}
+    (hxC : e x ∈ normalCylinder a b) (hφ : ContDiffAt ℝ 1 φ (e x).snd)
     (hgraph : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) :
     ∀ᶠ y in 𝓝 x, y ∈ frontier Ω → y ∈ U → y ∈ reducedBoundary μ U Ω ∧
       outerNormal μ U Ω y = e.linearIsometryEquiv.symm
         ((√(1 + ‖∇ φ (e y).snd‖ ^ 2))⁻¹ • WithLp.toLp 2 ((-1 : ℝ), ∇ φ (e y).snd)) := by
-  -- Near `x`, the point `e z` lies in the chart's cylinder, where `Ω` is the region above the
-  -- graph of `φ`.
-  have hC : ∀ᶠ z in 𝓝 x, e z ∈ normalCylinder a b :=
-    e.continuous.continuousAt.preimage_mem_nhds
-      ((isOpen_normalCylinder a b).mem_nhds (hex ▸ zero_mem_normalCylinder ha hb))
-  have hs : ∀ᶠ z in 𝓝 x, z ∈ Ω ↔ φ (e z).snd < (e z).fst :=
-    hC.mono fun z hz => by simpa using hgraph _ hz
+  have hs := eventually_mem_iff_lt_fst_of_symm_mem_iff hgraph hxC
   have hφ' : ∀ᶠ y in 𝓝 x, ContDiffAt ℝ 1 φ (e y).snd :=
-    (((WithLp.continuous_snd _ _ _).comp e.continuous).tendsto' x 0 (by simp [hex])).eventually
+    ((WithLp.continuous_snd _ _ _).comp e.continuous).continuousAt.tendsto.eventually
       (hφ.eventually (by simp))
   -- The perimeter lemmas for Lipschitz domains are stated for a finite-dimensional tangent space
   -- with its Borel structure; `E` embeds in `F`, and the perimeter does not depend on that choice.
@@ -182,7 +180,8 @@ theorem reducedBoundary_eq_frontier_inter_of_contDiffAt (hn : 2 ≤ finrank ℝ 
   -- The tangent space `E` embeds in `F`, so it is finite-dimensional, hence complete.
   have := e.linearIsometryEquiv.finiteDimensional_snd
   exact ((eventually_mem_reducedBoundary_and_outerNormal_eq (μ := μ) hn
-    (isLipschitzDomain_of_contDiffAt h) U hex ha hb hφ hgraph).self_of_nhds hxf hxU).1
+    (isLipschitzDomain_of_contDiffAt h) U (hex ▸ zero_mem_normalCylinder ha hb)
+    (by simpa [hex] using hφ) hgraph).self_of_nhds hxf hxU).1
 
 omit [CompleteSpace E] in
 /-- **The outer normal of a domain with `C¹` boundary is continuous.** Let `F` have dimension
@@ -201,11 +200,11 @@ theorem continuousOn_outerNormal_of_contDiffAt (hn : 2 ≤ finrank ℝ F)
   rintro x ⟨hxf, hxU⟩
   obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, hgraph⟩ := h x hxf
   have := e.linearIsometryEquiv.finiteDimensional_snd
+  have hφx : ContDiffAt ℝ 1 φ (e x).snd := by simpa [hex] using hφ
   have hev := eventually_mem_reducedBoundary_and_outerNormal_eq (μ := μ) hn
-    (isLipschitzDomain_of_contDiffAt h) U hex ha hb hφ hgraph
-  have hx0 : (e x).snd = 0 := by simp [hex]
+    (isLipschitzDomain_of_contDiffAt h) U (hex ▸ zero_mem_normalCylinder ha hb) hφx hgraph
   -- Near `x`, on the frontier, the outer normal is the classical normal, continuous at `x`.
-  refine ((continuousAt_graphNormal (hx0 ▸ hφ)).continuousWithinAt).congr_of_eventuallyEq ?_
+  refine ((continuousAt_graphNormal hφx).continuousWithinAt).congr_of_eventuallyEq ?_
     (hev.self_of_nhds hxf hxU).2
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hev] with y ⟨hyf, hyU⟩ hy
   exact (hy hyf hyU).2

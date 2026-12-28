@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Additivity.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Disk
 public import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
-public import TauCeti.AlgebraicTopology.Singular.Fibration.Cohomology
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.SkeletonPair
 
 /-!
 # The first page of the cohomological Serre spectral sequence
@@ -333,12 +333,8 @@ def serreCohomologySpectralSequenceFirstPageXIsoPi (n q : ℕ) (s t : ℤ) (hs :
       ∏ᶜ fun j : cell C n ↦
         (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomology (ModuleCat.of R R) k M
           q :=
-  filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-      (monotone_preimageSkeleton p) s t (s - 1) (s - 1 + 1) rfl (sub_add_cancel s 1) (q + n)
-          hst ≪≫
-    eqToIso (congrArg
-      (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M (q + n))
-      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n (s - 1) (by lia))) ≪≫
+  serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair
+    C R k M n (q + n) (s, t) hs hst ≪≫
     preimageSkeletonPairSingularCohomologyIsoPi C hp R k M n q
 
 /-- `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi` is the identification of the
@@ -347,12 +343,8 @@ first page of the spectral sequence of the filtration by the preimages of the sk
 lemma serreCohomologySpectralSequenceFirstPageXIsoPi_hom (n q : ℕ) (s t : ℤ) (hs : s = n)
     (hst : s + t = (q + n : ℕ)) :
     (serreCohomologySpectralSequenceFirstPageXIsoPi C hp R k M n q s t hs hst).hom =
-      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-          (monotone_preimageSkeleton p) s t (s - 1) (s - 1 + 1) rfl (sub_add_cancel s 1) (q + n)
-          hst).hom ≫
-        eqToHom (congrArg
-          (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M (q + n))
-          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n (s - 1) (by lia))) ≫
+      (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R k M n (q + n) (s, t) hs
+        hst).hom ≫
         (preimageSkeletonPairSingularCohomologyIsoPi C hp R k M n q).hom :=
   (rfl)
 
@@ -364,12 +356,8 @@ lemma serreCohomologySpectralSequenceFirstPageXIsoPi_hom_π (n q : ℕ) (s t : �
     (hst : s + t = (q + n : ℕ)) (j : cell C n) :
     (serreCohomologySpectralSequenceFirstPageXIsoPi C hp R k M n q s t hs hst).hom ≫
         Pi.π _ j =
-      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-          (monotone_preimageSkeleton p) s t (s - 1) (s - 1 + 1) rfl (sub_add_cancel s 1) (q + n)
-          hst).hom ≫
-        eqToHom (congrArg
-          (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M (q + n))
-          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n (s - 1) (by lia))) ≫
+      (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R k M n (q + n) (s, t) hs
+        hst).hom ≫
         TopPair.singularCohomologyMap (cellDiskPullbackPairMap p C n j) (q + n) ≫
         (cellDiskPullbackPairSingularCohomologyIso hp R k M n q j).inv := by
   simp [serreCohomologySpectralSequenceFirstPageXIsoPi]

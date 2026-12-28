@@ -19,9 +19,9 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
@@ -123,8 +123,9 @@ for a bounded `S`.
   and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
   `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`.
-* `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
-  and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
+* `LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply`: the polarized form of
+  `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`,
+  `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for `f` in the domain of `A^{1/2}` and `u` in that of `A`.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
 * `LinearPMap.neg_ofReal_mem_continuousResolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
@@ -264,20 +265,21 @@ theorem negPow_natCast (n : ℕ) : A.negPow hA h n = A.greenOperator hA h ^ n :=
   rw [negPow_def, NNReal.coe_natCast]
   exact CFC.rpow_natCast _ n (greenOperator_nonneg hA h hpos)
 
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the negative power `A^{-s}` acts as
+/-- On an eigenvector of `A` for the eigenvalue `λ`, the negative power `A^{-s}` acts as
 multiplication by `λ ^ (-s)`. -/
-theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (hlam : 0 < lam)
+theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) :
     A.negPow hA h s u = ((lam ^ (-(s : ℝ)) : ℝ) : ℂ) • (u : H) := by
+  obtain hu0 | hu0 := eq_or_ne (u : H) 0
+  · simp [hu0]
+  have hlam := nonneg_of_apply_eq_smul hpos hu0 hu
   have hG := greenOperator_nonneg hA h hpos
   have hGu : A.greenOperator hA h u = ((lam⁻¹ : ℝ) : ℂ) • (u : H) := by
-    rw [A.greenOperator_apply_of_apply_eq_smul hA h u (by exact_mod_cast hlam.ne') hu,
-      Complex.ofReal_inv]
-  rw [negPow_def, CFC.rpow_eq_cfc_real hG]
-  refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
-    (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
-    (Real.continuous_rpow_const s.val_nonneg).continuousOn hG.isSelfAdjoint).trans ?_
-  rw [Real.inv_rpow hlam.le, Real.rpow_neg hlam.le]
+    rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
+  have hcfc : cfc (fun x : ℝ ↦ x ^ (s : ℝ)) (A.greenOperator hA h) u =
+      (((lam⁻¹) ^ (s : ℝ) : ℝ) : ℂ) • (u : H) := by
+    exact hG.isSelfAdjoint.cfc_apply_of_apply_eq_smul _ hGu (by fun_prop)
+  rw [negPow_def, CFC.rpow_eq_cfc_real hG, hcfc, Real.inv_rpow hlam, Real.rpow_neg hlam]
 
 /-- The negative powers of a strictly positive operator are injective. -/
 theorem negPow_injective (hker : A.ker = ⊥) (s : ℝ≥0) : Function.Injective (A.negPow hA h s) := by
@@ -320,14 +322,12 @@ theorem isCompactOperator_negPow {s : ℝ≥0} (hs : 0 < s) :
 
 /-- **The eigen-expansion of the negative powers.** If `b` is a Hilbert basis of eigenvectors of
 `A`, with `A (b k) = λ k b k`, then `A^{-s} f = ∑ λ k ^ (-s) ⟪b k, f⟫ b k`. -/
-theorem hasSum_negPow_apply (hker : A.ker = ⊥) (s : ℝ≥0) {κ : Type*} (b : HilbertBasis κ ℂ H)
+theorem hasSum_negPow_apply (s : ℝ≥0) {κ : Type*} (b : HilbertBasis κ ℂ H)
     {lam : κ → ℝ} (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k) (f : H) :
     HasSum (fun k ↦ ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b.repr f k • b k) (A.negPow hA h s f) := by
   refine ContinuousLinearMap.hasSum_smul_repr_of_apply_eq_smul _ b _ (fun k ↦ ?_) f
   obtain ⟨hk, hAk⟩ := hb k
-  have hb0 : b k ≠ 0 := b.orthonormal.ne_zero k
-  exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩
-    (pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) hb0 hAk) hAk
+  exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ hAk
 
 /-- **The ranges of the real powers from those of order at most one.** Let `Y r`, `r ≥ 0`, be
 subspaces of `H`, such as Sobolev spaces, such that the range of `A^{-θ}` is `Y θ` for `θ ≤ 1`, and
@@ -554,18 +554,34 @@ theorem posPow_apply_eq_iff (s : ℝ≥0) (u : (A.posPow hA h s).domain) (f : H)
     A.posPow hA h s u = f ↔ (u : H) = A.negPow hA h s f :=
   ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff _ (negPow_injective hpos hker s) u f
 
-/-- **The quadratic form of `A` is the square norm of `A^{1/2}`.** Every `u` in the domain of `A`
+/-- **The form of `A` through `A^{1/2}`.** Every `u` in the domain of `A` lies in the domain of
+`A^{1/2}`, and `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for every `f` in the domain of `A^{1/2}`. -/
+theorem inner_posPow_half_posPow_half_eq_inner_apply (f : (A.posPow hA h (1 / 2)).domain)
+    (u : A.domain) :
+    ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
+      ⟪A.posPow hA h (1 / 2) f, A.posPow hA h (1 / 2) ⟨u, hu⟩⟫_ℂ = ⟪(f : H), A u⟫_ℂ := by
+  -- `u = A^{-1/2} (A^{-1/2} (A u))`, so `A^{1/2} u = A^{-1/2} (A u)`.
+  have hu : A.negPow hA h (1 / 2) (A.negPow hA h (1 / 2) (A u)) = u := by
+    rw [negPow_half_apply_negPow_half_apply hpos 1, negPow_one hpos,
+      A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+  obtain ⟨hu', hAu⟩ := posPow_apply_of_negPow_apply_eq hpos hker hu
+  refine ⟨hu', ?_⟩
+  -- Move the bounded self-adjoint `A^{-1/2}` across and cancel it against `A^{1/2}`.
+  rw [hAu]
+  exact ((isSelfAdjoint_negPow (hA := hA) (h := h) (1 / 2)).isSymmetric
+    (A.posPow hA h (1 / 2) f) (A u)).symm.trans
+      (congrArg (⟪·, A u⟫_ℂ) (negPow_posPow hpos hker (1 / 2) f))
+
+/-- **The quadratic form of `A` is the square norm of `A^{1/2}`**, the diagonal case of
+`LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply`. Every `u` in the domain of `A`
 lies in the domain of `A^{1/2}`, and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²`. -/
 theorem re_inner_apply_eq_norm_posPow_half_sq (u : A.domain) :
     ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
       RCLike.re ⟪A u, (u : H)⟫_ℂ = ‖A.posPow hA h (1 / 2) ⟨u, hu⟩‖ ^ 2 := by
-  -- `u = A^{-1} (A u) = A^{-1/2} (A^{-1/2} (A u))`.
-  have hu : A.negPow hA h 1 (A u) = u := by
-    rw [negPow_one hpos, A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
-  obtain ⟨hu', hA'⟩ := posPow_apply_of_negPow_apply_eq hpos hker
-    ((negPow_half_apply_negPow_half_apply hpos 1 (A u)).trans hu)
-  refine ⟨hu', ?_⟩
-  rw [hA', ← re_inner_negPow_apply_eq_norm_sq hpos, hu, ← inner_conj_symm, RCLike.conj_re]
+  obtain ⟨hu, _⟩ := inner_posPow_half_posPow_half_eq_inner_apply hpos hker 0 u
+  obtain ⟨_, hdiag⟩ := inner_posPow_half_posPow_half_eq_inner_apply hpos hker ⟨u, hu⟩ u
+  refine ⟨hu, ?_⟩
+  simpa only [inner_self_eq_norm_sq, inner_re_symm] using (congrArg RCLike.re hdiag).symm
 
 /-- **Norms equivalent to the graph norm of `A^s`.** If `A^{-s}`, read through a map `ι : X → H`,
 is an isomorphism `L` of `H` onto a normed space `X`, that is `ι (L f) = A^{-s} f`, then the norm
@@ -629,15 +645,18 @@ theorem posPow_add_one_apply_eq_apply_posPow (s : ℝ≥0) (u : (A.posPow hA h s
   obtain ⟨hu', hpow⟩ := posPow_add_apply_eq_posPow_apply_posPow hpos hker s 1 u (hA1.1 ▸ hu)
   exact ⟨hu', hpow.trans (hA1.2 (hg := hu))⟩
 
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the positive power `A^s` acts as
+/-- On an eigenvector of `A` for the eigenvalue `λ`, the positive power `A^s` acts as
 multiplication by `λ ^ s`. -/
-theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (hlam : 0 < lam)
+theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) :
     ∃ hu' : (u : H) ∈ (A.posPow hA h s).domain,
       A.posPow hA h s ⟨u, hu'⟩ = ((lam ^ (s : ℝ) : ℝ) : ℂ) • (u : H) := by
   -- `u = A^{-s} (λ^s u)`.
   have hneg : A.negPow hA h s (((lam ^ (s : ℝ) : ℝ) : ℂ) • (u : H)) = u := by
-    rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hlam hu]
+    obtain hu0 | hu0 := eq_or_ne (u : H) 0
+    · simp [hu0]
+    have hlam := pos_of_apply_eq_smul hpos hker hu0 hu
+    rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hu]
     simp [smul_smul, ← Real.rpow_add hlam]
   exact posPow_apply_of_negPow_apply_eq hpos hker hneg
 

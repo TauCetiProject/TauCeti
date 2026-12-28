@@ -52,12 +52,16 @@ such a relative separation there is no uniform improvement.
 * `Real.exists_rpow_le_of_le_add_of_le_two_sub_mul`: for `1 < q` and `0 < δ` there is `κ > 0`
   with `u ^ q ≤ (1 - κ) * 2 ^ (q - 1) * (s ^ q + t ^ q)` whenever `0 ≤ s`, `0 ≤ t`,
   `0 ≤ u ≤ s + t` and `u ≤ (2 - δ) * s`.
+* `Real.sum_rpow_sum_filter_le`: `∑ i, (∑ j ~ i, x j) ^ p ≤ M ^ (p - 1) * N * ∑ j, x j ^ p` for
+  `1 ≤ p` and `x ≥ 0`, for a relation `~` under which each `i` has at most `M` related `j` and
+  each `j` at most `N` related `i`.
 * `Real.le_mul_sum_rpow_rpow_of_le_sum_mul`: for Hölder conjugates `r` and `q`, the bounds
   `S ≤ ∑ a i b i` and `∑ b i ^ r ≤ c S ^ (r - 1)` give `S ≤ c (∑ a i ^ q) ^ (r - 1)`, by Hölder's
   inequality and absorbing the resulting power of `S`.
 * `ENNReal.le_two_rpow_mul_add_of_rpow_le`: for `0 < ρ ≤ 1`, the `ρ`-triangle inequality
   `c ^ ρ ≤ a ^ ρ + b ^ ρ` in `ℝ≥0∞` gives `c ≤ 2 ^ (ρ⁻¹ - 1) * (a + b)`, by the power mean
   inequality `ENNReal.rpow_add_le_mul_rpow_add_rpow` with the exponent `ρ⁻¹ ≥ 1`.
+* `ENNReal.add_sq_le`: the square of a sum in `ℝ≥0∞` is at most twice the sum of the squares.
 -/
 
 public section
@@ -191,6 +195,34 @@ theorem exists_rpow_le_of_le_add_of_le_two_sub_mul {q δ : ℝ} (hq : 1 < q) (h�
         rw [hr_def, div_rpow ht hs.le]
         field_simp
 
+/-- **Power sums with bounded overlap.** Let `r` relate the elements of `s` to those of `t` so that
+every `i ∈ s` is related to at most `M` elements of `t`, and every `j ∈ t` to at most `N` elements
+of `s`. For `1 ≤ p` and `x ≥ 0` on `t`, the `p`-th powers of the partial sums of `x` over the
+related elements satisfy `∑ i, (∑ j ~ i, x j) ^ p ≤ M ^ (p - 1) * N * ∑ j, x j ^ p`. -/
+theorem sum_rpow_sum_filter_le {ι κ : Type*} {s : Finset ι} {t : Finset κ} (r : ι → κ → Prop)
+    [DecidableRel r] {M N : ℕ}
+    (hM : ∀ i ∈ s, (t.filter (r i)).card ≤ M) (hN : ∀ j ∈ t, (s.filter (r · j)).card ≤ N)
+    {x : κ → ℝ} (hx : ∀ j ∈ t, 0 ≤ x j) {p : ℝ} (hp : 1 ≤ p) :
+    ∑ i ∈ s, (∑ j ∈ t with r i j, x j) ^ p ≤ (M : ℝ) ^ (p - 1) * N * ∑ j ∈ t, x j ^ p := by
+  have hxp (j : κ) (hj : j ∈ t) : 0 ≤ x j ^ p := rpow_nonneg (hx j hj) p
+  calc ∑ i ∈ s, (∑ j ∈ t with r i j, x j) ^ p
+      ≤ ∑ i ∈ s, (M : ℝ) ^ (p - 1) * ∑ j ∈ t with r i j, x j ^ p :=
+        Finset.sum_le_sum fun i hi ↦ by
+          refine (rpow_sum_le_const_mul_sum_rpow_of_nonneg _ hp
+            fun j hj ↦ hx j (Finset.mem_filter.1 hj).1).trans ?_
+          exact mul_le_mul_of_nonneg_right (rpow_le_rpow (Nat.cast_nonneg _)
+            (Nat.cast_le.2 (hM i hi)) (by linarith))
+            (Finset.sum_nonneg fun j hj ↦ hxp j (Finset.mem_filter.1 hj).1)
+    _ = (M : ℝ) ^ (p - 1) * ∑ j ∈ t, (s.filter (r · j)).card * x j ^ p := by
+        rw [← Finset.mul_sum, Finset.sum_comm' (t' := t) (s' := fun j ↦ s.filter (r · j))
+          (by simp only [Finset.mem_filter]; tauto)]
+        simp only [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (M : ℝ) ^ (p - 1) * ∑ j ∈ t, N * x j ^ p := by
+        gcongr with j hj
+        · exact hxp j hj
+        · exact hN j hj
+    _ = _ := by rw [← Finset.mul_sum, mul_assoc]
+
 /-- **Absorbing Hölder's inequality for finite sums.** Let `r` and `q` be Hölder conjugate, let
 `a` and `b` be nonnegative on `s` and let `0 ≤ c`. If `S ≤ ∑ i ∈ s, a i * b i` and
 `∑ i ∈ s, b i ^ r ≤ c * S ^ (r - 1)`, then `S ≤ c * (∑ i ∈ s, a i ^ q) ^ (r - 1)`. -/
@@ -222,6 +254,13 @@ theorem le_mul_sum_rpow_rpow_of_le_sum_mul {ι : Type*} {s : Finset ι} {a b : �
 end Real
 
 namespace ENNReal
+
+/-- The square of a sum in `ℝ≥0∞` is at most twice the sum of the squares. Mathlib's `add_sq_le` is
+the same inequality in an ordered ring, which `ℝ≥0∞` is not. -/
+theorem add_sq_le (a b : ℝ≥0∞) : (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := by
+  have h := rpow_add_le_mul_rpow_add_rpow a b one_le_two
+  norm_num [rpow_two] at h
+  exact h
 
 /-- For `0 < ρ ≤ 1`, the constant `2 ^ (ρ⁻¹ - 1)` of the power mean inequality with the exponent
 `ρ⁻¹` is at least `1`. -/

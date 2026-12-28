@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.RingTheory.Valuation.Extension
+import Mathlib.Algebra.CharP.Lemmas
 
 /-!
 # Unit groups of valuation subrings
@@ -22,6 +23,9 @@ valuation subring `A` is written with `Subgroup.ofUnits`: it means valuation `1`
 `ValuationSubring.mem_ofUnits_principalUnitGroup_iff`). A subgroup `S` of `Kˣ` that contains the
 principal units therefore contains `1 + z` and `1 - z` whenever `v z < 1`.
 
+If the residue field has exponential characteristic `p`, a `p`-th root of a principal unit is a
+principal unit (`ValuationSubring.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one`).
+
 The file also records that `-1` lies in the unit group of every valuation subring, with residue
 `-1` (`ValuationSubring.unitGroupToResidueFieldUnits_neg_one`); signs `(-1) ^ n` such as the one in
 the tame symbol `Valuation.tameSymbol` are reduced to the residue field this way.
@@ -31,6 +35,11 @@ Finally, for an extension `vL` of a valuation `vK` along a field extension `L / 
 exactly when its image lies in that of `vL`, and reduction to the residue fields commutes with the
 induced residue-field embedding (`Valuation.HasExtension.unitGroupToResidueFieldUnits_map`). This
 is how residues of units, such as tame symbols, are compared along a field extension.
+
+The principal units at `A`, Mathlib's `ValuationSubring.principalUnitGroup`, are also given as a
+subgroup of `Kˣ` written additively (`ValuationSubring.principalUnits`). A Galois group acts on
+`Additive Kˣ` by `Additive.distribMulAction`, and its element `δ` maps the principal units at `A`
+onto those at `δ • A`.
 -/
 
 public section
@@ -44,6 +53,25 @@ one of its nonzero powers does. -/
 theorem pow_mem_unitGroup_iff (A : ValuationSubring K) {n : ℕ} (hn : n ≠ 0) {x : Kˣ} :
     x ^ n ∈ A.unitGroup ↔ x ∈ A.unitGroup := by
   simp only [mem_unitGroup_iff, Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff_left hn]
+
+/-- If the residue field has exponential characteristic `p` and `y ^ p` is a principal unit, then
+so is `y`: its residue is a `p`-th root of `1`. -/
+theorem valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one (A : ValuationSubring K) {p : ℕ}
+    [ExpChar (IsLocalRing.ResidueField A) p] {y : K} (hy : A.valuation (y ^ p - 1) < 1) :
+    A.valuation (y - 1) < 1 := by
+  have hp := expChar_ne_zero (IsLocalRing.ResidueField A) p
+  have h1 : A.valuation y = 1 := by
+    have := A.valuation.map_eq_of_sub_lt (x := 1) (y := y ^ p) (by simpa using hy)
+    rwa [map_pow, map_one, pow_eq_one_iff_left hp] at this
+  set ya : A := ⟨y, (A.valuation_le_one_iff y).1 h1.le⟩
+  have hm : ya ^ p - 1 ∈ IsLocalRing.maximalIdeal A :=
+    (A.valuation_lt_one_iff _).2 (by simpa [ya] using hy)
+  have : ya - 1 ∈ IsLocalRing.maximalIdeal A := by
+    rw [← IsLocalRing.residue_eq_zero_iff] at hm ⊢
+    rw [map_sub, map_one] at hm ⊢
+    rw [← pow_eq_zero_iff hp, sub_pow_expChar, one_pow, ← map_pow]
+    exact hm
+  simpa [ya] using (A.valuation_lt_one_iff _).1 this
 
 /-- `-1` is a unit of every valuation subring. -/
 theorem neg_one_mem_unitGroup (A : ValuationSubring K) : (-1 : Kˣ) ∈ A.unitGroup := by
@@ -99,6 +127,17 @@ theorem unitGroupToResidueFieldUnits_neg_one (A : ValuationSubring K) :
   -- The two sides differ only in the `Neg` and `One` instances of `A ⧸ maximalIdeal A` and of
   -- `IsLocalRing.ResidueField A`, which is defined as that quotient.
   rfl
+
+/-- The principal units at a valuation subring `A` of `K`, inside the additive group of units: the
+additive form of Mathlib's `ValuationSubring.principalUnitGroup`. -/
+noncomputable def principalUnits (A : ValuationSubring K) : AddSubgroup (Additive Kˣ) :=
+  Subgroup.toAddSubgroup A.principalUnitGroup
+
+/-- `x` is a principal unit at `A` exactly when `x - 1` has valuation less than `1` at `A`. -/
+@[simp]
+theorem mem_principalUnits {A : ValuationSubring K} {x : Additive Kˣ} :
+    x ∈ A.principalUnits ↔ A.valuation ((x.toMul : K) - 1) < 1 :=
+  A.mem_principalUnitGroup_iff _
 
 end ValuationSubring
 

@@ -21,6 +21,9 @@ For a linear form `φ`, the vectors `φ y • x - φ x • y` lie in the kernel 
 (`LinearMap.apply_smul_sub_smul_eq_zero`). If `φ x` is a unit and the vectors `y i` span, then
 `x` together with the vectors `φ (y i) • x - φ x • y i` spans
 (`Submodule.span_range_cons_smul_sub_smul_eq_top`).
+
+Replacing one member of a family by `x` gives the span of the other members together with `x`
+(`Submodule.span_range_update`).
 -/
 
 public section
@@ -84,3 +87,56 @@ theorem Submodule.span_range_cons_smul_sub_smul_eq_top {R M : Type*} [CommRing R
   have h := S.sub_mem (S.smul_mem (φ (y i)) h0) hi
   rw [sub_sub_cancel] at h
   exact (S.smul_mem_iff_of_isUnit hx).1 h
+
+/-- Replacing the member `f j` of a family by `x` gives the span of the other members together
+with `x`. -/
+theorem Submodule.span_range_update {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [DecidableEq ι] (f : ι → M) (j : ι) (x : M) :
+    span R (Set.range (Function.update f j x)) =
+      span R (Set.range fun i : {i // i ≠ j} ↦ f i) ⊔ span R {x} := by
+  rw [← span_union]
+  congr 1
+  ext y
+  simp only [Set.mem_range, Set.mem_union, Set.mem_singleton_iff, Subtype.exists]
+  constructor
+  · rintro ⟨i, rfl⟩
+    by_cases hi : i = j
+    · subst hi
+      simp
+    · exact Or.inl ⟨i, hi, by simp [hi]⟩
+  · rintro (⟨i, hi, rfl⟩ | rfl)
+    · exact ⟨i, by simp [hi]⟩
+    · exact ⟨j, by simp⟩
+
+section
+
+open scoped Pointwise
+
+variable {ι R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  (s : Set ι) [DecidablePred (· ∈ s)] (z : R)
+
+/-- Keeping the vectors indexed by `s` and scaling the others by `z` generates the sum
+of the span of the retained vectors and `z` times the original span. -/
+theorem Set.span_range_ite_smul (v : ι → M) :
+    span R (Set.range fun i ↦ (if i ∈ s then 1 else z) • v i) =
+      span R (v '' s) ⊔ z • span R (Set.range v) := by
+  apply le_antisymm
+  · refine span_le.mpr ?_
+    rintro _ ⟨i, rfl⟩
+    dsimp only
+    by_cases hi : i ∈ s
+    · rw [ite_eq_left hi, one_smul]
+      exact mem_sup_left (subset_span (Set.mem_image_of_mem v hi))
+    · rw [ite_eq_right hi]
+      exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (subset_span (Set.mem_range_self i)))
+  · refine sup_le (span_le.mpr ?_) ?_
+    · rintro _ ⟨i, hi, rfl⟩
+      exact subset_span ⟨i, by simp [hi]⟩
+    rw [smul_span]
+    refine span_le.mpr ?_
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    by_cases hi : i ∈ s
+    · exact Submodule.smul_mem _ z (subset_span ⟨i, by simp [hi]⟩)
+    exact subset_span ⟨i, by simp [hi]⟩
+
+end

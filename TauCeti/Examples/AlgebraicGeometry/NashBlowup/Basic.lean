@@ -12,10 +12,12 @@ public import TauCeti.AlgebraicGeometry.NashBlowup.Basic
 
 * The projection of the Nash blowup is proper, for every scheme locally of finite type over a field
   and every `d`.
+* Over the smooth locus of dimension `d` the Nash blowup is the smooth locus itself.
 * The Nash blowup of `Spec k` in dimension `0` is `Spec k`.
 * The Nash blowup of `Spec k` in dimension `1` is empty, so its projection to `Spec k` is not a
-  modification, although the smooth locus of `Spec k` is dense: the hypothesis on the dimension in
-  `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom` cannot be dropped.
+  modification, although the smooth locus of `Spec k` is dense: in
+  `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom` it is the smooth locus of dimension `d`
+  that has to be dense.
 -/
 
 public section
@@ -31,6 +33,12 @@ variable (k : Type u) [Field k]
 -- **Check.** The projection of the Nash blowup is proper.
 example (X : Scheme.{u}) [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] (d : ℕ) :
     IsProper (nashBlowupHom k X d) :=
+  inferInstance
+
+-- **Check.** The Nash blowup of the smooth locus of dimension `d` is the smooth locus.
+example (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    [LocallyOfFinitePresentation (X ↘ Spec (.of R))] (d : ℕ) :
+    IsIso (nashBlowupHom R (smoothLocusOfDim R X d) d) :=
   inferInstance
 
 /-- `Spec k` as a scheme over itself. -/

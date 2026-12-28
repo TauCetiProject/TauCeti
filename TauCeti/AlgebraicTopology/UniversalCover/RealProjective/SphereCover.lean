@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Signs
 public import TauCeti.LinearAlgebra.Projectivization.Signs
+import TauCeti.LinearAlgebra.LinearEquiv.Range
 
 /-!
 # The double cover of the real projectivization by the sphere
@@ -30,6 +31,8 @@ vectors on the other coordinate lines and negates those on its own.
 
 * `TauCeti.RealProjectiveSpace.sphereProjectivizationCover`: the double cover `Sⁿ → ℙ(ℝⁿ⁺¹)`.
 * `TauCeti.RealProjectiveSpace.fiberNeg`: the antipode of its fibres.
+* `TauCeti.RealProjectiveSpace.permutationLocalSystemSubmoduleEquiv`: the chains on a fibre whose
+  coefficient at the antipode of `e` is `s` times the one at `e` are parametrised by the latter.
 * `TauCeti.RealProjectiveSpace.sphereReflection`: negating a coordinate of a unit vector.
 
 ## Main results
@@ -42,6 +45,10 @@ vectors on the other coordinate lines and negates those on its own.
   `TauCeti.RealProjectiveSpace.single_add_single_fiberNeg_eq_zero_iff`: a chain on that fibre is
   a combination of a unit vector and its antipode, with unique coefficients.
 * `TauCeti.RealProjectiveSpace.monodromy_fiberNeg`: its monodromy commutes with the antipode.
+* `TauCeti.RealProjectiveSpace.monodromyRepresentation_permutationLocalSystem_inv`: a loop acts on
+  the chains on a fibre as its inverse does.
+* `TauCeti.RealProjectiveSpace.permutationLocalSystemObjEquiv_transport_fiberNeg_monodromy`:
+  transport of chains on the fibres is compatible with the antipode.
 * `TauCeti.RealProjectiveSpace.sphereReflection_eq_self_of_ne`,
   `TauCeti.RealProjectiveSpace.sphereReflection_eq_neg`: the sphere reflection on the unit vectors
   spanning a coordinate line.
@@ -176,6 +183,95 @@ theorem monodromy_fiberNeg {x y : ℙ ℝ (Fin (n + 1) → ℝ)} (γ : Path.Homo
       fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy γ e) := by
   rw [fiberNeg_eq_neg_one_smul, fiberNeg_eq_neg_one_smul]
   exact (isQuotientCoveringMap_sphereProjectivizationCover n).monodromy_smul γ (-1) e
+
+/-- **Loops act on the fibres of the double cover by involutions.** In the permutation local system
+of `Sⁿ → ℙ(ℝⁿ⁺¹)`, a loop fixes or swaps the two unit vectors of a line, so it acts on their chains
+as its inverse does. -/
+theorem monodromyRepresentation_permutationLocalSystem_inv {R : Type*} [CommRing R]
+    (y₀ : TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+    (g : FundamentalGroup (TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) y₀) :
+    LocalCoefficientSystem.monodromyRepresentation
+        ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R) y₀ g⁻¹ =
+      LocalCoefficientSystem.monodromyRepresentation
+        ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R) y₀ g := by
+  have hinv (e : sphereProjectivizationCover n ⁻¹' {(y₀ : ℙ ℝ (Fin (n + 1) → ℝ))}) :
+      (isCoveringMap_sphereProjectivizationCover n).monodromy g⁻¹.asHom e =
+        (isCoveringMap_sphereProjectivizationCover n).monodromy g.asHom e := by
+    rw [← IsCoveringMap.coe_monodromyPerm, ← IsCoveringMap.coe_monodromyPerm, map_inv,
+      Equiv.Perm.inv_eq_iff_eq, IsCoveringMap.coe_monodromyPerm]
+    rcases eq_or_eq_fiberNeg e
+      ((isCoveringMap_sphereProjectivizationCover n).monodromy g.asHom e) with h | h
+    · rw [h, h]
+    · rw [h, monodromy_fiberNeg, h, fiberNeg_fiberNeg]
+  refine LinearMap.ext fun v ↦ ?_
+  rw [LocalCoefficientSystem.monodromyRepresentation_apply,
+    LocalCoefficientSystem.monodromyRepresentation_apply]
+  refine ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem_map_apply R _
+    v).trans (Eq.trans ?_
+      ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem_map_apply R _ v).symm)
+  rw [funext hinv]
+
+/-- Transport along a path class in the permutation local system of the double cover moves the
+coefficient of a chain at the antipode of `e` to the antipode of the end point of the lift from
+`e`. -/
+theorem permutationLocalSystemObjEquiv_transport_fiberNeg_monodromy {R : Type*} [Ring R]
+    {x y : TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))} (γ : Path.Homotopic.Quotient x y)
+    (e : sphereProjectivizationCover n ⁻¹' {(x : ℙ ℝ (Fin (n + 1) → ℝ))})
+    (v : ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R).obj
+      (FundamentalGroupoid.mk x)) :
+    (isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _
+        (((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R).transport γ v)
+        (fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy γ e)) =
+      (isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _ v
+        (fiberNeg e) := by
+  rw [← monodromy_fiberNeg, IsCoveringMap.permutationLocalSystemObjEquiv_transport_monodromy]
+
+/-- A submodule `P` of the fibre of the permutation local system of the double cover, made of the
+chains whose coefficients at a unit vector `e` and at its antipode are `r` and `s * r`, is
+parametrised by `r`. -/
+noncomputable def permutationLocalSystemSubmoduleEquiv {R : Type*} [CommRing R]
+    {x : TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))}
+    (e : sphereProjectivizationCover n ⁻¹' {(x : ℙ ℝ (Fin (n + 1) → ℝ))})
+    (P : Submodule R (((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R).obj
+      (FundamentalGroupoid.mk x))) (s : R)
+    (h : ∀ a, a ∈ P ↔
+      (isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _ a
+          (fiberNeg e) =
+        s * (isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _ a e) :
+    R ≃ₗ[R] P :=
+  (Finsupp.lsingle e + s • Finsupp.lsingle (fiberNeg e)).equivOfMemIffApplyMemRange
+    (fun r r' hr ↦ by simpa [fiberNeg_ne e] using DFunLike.congr_fun hr e)
+    ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _) P
+    fun a ↦ by
+      rw [h, LinearMap.mem_range]
+      refine ⟨fun ha ↦ ⟨(isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv
+        R _ a e, Eq.symm ((eq_single_add_single_fiberNeg e _).trans ?_)⟩, ?_⟩
+      · rw [ha]
+        simp
+      · rintro ⟨r, hr⟩
+        rw [← hr]
+        simp [fiberNeg_ne e, ne_fiberNeg e]
+
+/-- The element of `P` with parameter `r` is the chain `r [e] + (s * r) [t e]`, for `t` the
+antipode. -/
+theorem coe_permutationLocalSystemSubmoduleEquiv_apply {R : Type*} [CommRing R]
+    {x : TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))}
+    (e : sphereProjectivizationCover n ⁻¹' {(x : ℙ ℝ (Fin (n + 1) → ℝ))})
+    (P : Submodule R (((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R).obj
+      (FundamentalGroupoid.mk x))) (s : R)
+    (h : ∀ a, a ∈ P ↔
+      (isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _ a
+          (fiberNeg e) =
+        s * (isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _ a e)
+    (r : R) :
+    (permutationLocalSystemSubmoduleEquiv e P s h r :
+        ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R).obj
+          (FundamentalGroupoid.mk x)) =
+      ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystemObjEquiv R _).symm
+        (Finsupp.single e r + Finsupp.single (fiberNeg e) (s * r)) := by
+  rw [LinearEquiv.eq_symm_apply, permutationLocalSystemSubmoduleEquiv]
+  refine (LinearMap.apply_equivOfMemIffApplyMemRange _ _ _ _ _ r).trans ?_
+  simp
 
 /-- Negating the `b`-th coordinate of a unit vector, the lift to the sphere of the reflection
 `[v] ↦ σ_b [v]` of the projectivization. -/

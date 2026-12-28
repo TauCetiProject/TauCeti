@@ -82,6 +82,9 @@ valuation, and the extension `{∅}` satisfies neither.
   `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sUnionCode`: the code of Kunen's union name, an
   element of a transitive model of ZF containing the code it is built from, and its valuation.
 * `TauCeti.Forcing.CodedPreorder.mem_extension_of_mem`: the ground is contained in the extension.
+* `TauCeti.Forcing.CodedPreorder.exists_mem_extension_decode_eq_setOf_exists_pair_mem`: for `X` in
+  the ground, the conditions `q` of a second coded preorder with `⟨p, q⟩ ∈ X` for some `p ∈ G` form
+  a set in the extension.
 
 ## References
 
@@ -480,6 +483,20 @@ conditions, every element of `M` belongs to the extension by the ground names. -
 theorem mem_extension_of_mem (hG : G.Nonempty) {y : ZFSet.{u}} (hy : y ∈ M) :
     y ∈ PName.extension P.groundNames G :=
   PName.mem_extension_iff.2 (P.exists_mem_groundNames_mk_val_eq hM hG hy)
+
+/-- **Sections of ground relations lie in the extension.** Over a transitive model `M` of ZF, for an
+element `X` of `M` and a set `G` of conditions of `P`, the conditions `q` of a second preorder `Q`
+coded in `M` with `⟨p, q⟩ ∈ X` for some `p ∈ G` form a set in the extension `M[G]`. The elements of
+`X` that are not pairs of conditions are ignored. -/
+theorem exists_mem_extension_decode_eq_setOf_exists_pair_mem {Q : CodedPreorder M} {X : ZFSet.{u}}
+    (hX : X ∈ M) (G : Set P.Cond) : ∃ x ∈ PName.extension P.groundNames G, x ⊆ Q.carrier ∧
+      Q.decode x = {q | ∃ p ∈ G, pair p.val q.val ∈ X} := by
+  obtain ⟨τ, hτ, hτX⟩ := P.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM (G := G)
+    (hM.inter_mem hX (hM.prod_mem P.carrier.prop Q.carrier.prop))
+  refine ⟨_, PName.mem_extension_iff.2 ⟨τ, hτ, rfl⟩, fun z hz ↦ ?_, Set.ext fun q ↦ ?_⟩
+  · obtain ⟨p, -, hpz⟩ := (hτX z).1 hz
+    exact (pair_mem_prod.1 (mem_inter.1 hpz).2).2
+  · simp [hτX, Cond.mem_carrier]
 
 /-- **The union name.** Over a transitive model `M` of ZF, the union of the valuation of a ground
 name `τ` is the valuation of a single ground name at every upward closed, downward directed set of

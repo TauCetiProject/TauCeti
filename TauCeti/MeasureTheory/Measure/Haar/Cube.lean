@@ -44,7 +44,8 @@ whole space, of volume one, even for `r = 0`. The closed cube of half-side `r / 
 concentric closed ball of radius `r`, so that ball has volume at least `(2 r / √d) ^ d`. This
 elementary lower bound for the volume of a ball, with no Gamma function, is the one used in
 counting lattice points by volume (Couveignes, *Enumerating number fields*, Ann. of Math. 192
-(2020), §3).
+(2020), §3). In the other direction the closed ball of radius `r` lies in the concentric
+closed cube of half-side `r`, so its volume, and that of the open ball, is at most `(2 r) ^ d`.
 
 ## Main declarations
 
@@ -53,6 +54,9 @@ counting lattice points by volume (Couveignes, *Enumerating number fields*, Ann.
 * `OrthonormalBasis.volume_setOf_forall_abs_inner_sub_le`: the volume `(2 r) ^ d` of a closed cube.
 * `TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall`: the lower bound
   `(2 r / √d) ^ d ≤ vol (closedBall x r)`.
+* `TauCeti.volume_closedBall_le_ofReal_two_mul_pow`,
+  `TauCeti.volume_ball_le_ofReal_two_mul_pow`: the upper bounds `vol (closedBall x r) ≤ (2 r) ^ d`
+  and `vol (ball x r) ≤ (2 r) ^ d`.
 * `EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball`: its form for the real volume
   of an open ball in `ℝⁿ`, `n > 0`.
 * `TauCeti.setLAverage_cube_eq_setLAverage_ball_map`: in the coordinates of `b`, an average over
@@ -151,6 +155,30 @@ theorem ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall {E : Type*}
   rcases eq_or_ne (√(finrank ℝ E)) 0 with h | h
   · simp [h, hr]
   · rw [mul_div_cancel₀ _ h]
+
+/-- A closed ball of radius `r` in a real inner product space of dimension `d` has volume at most
+`(2 r) ^ d`: it lies in every closed cube of half-side `r` with the same centre. In dimension one
+and for `r ≥ 0` this is an equality. For `r < 0` the ball is empty. -/
+theorem volume_closedBall_le_ofReal_two_mul_pow {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (x : E)
+    (r : ℝ) :
+    volume (closedBall x r) ≤ ENNReal.ofReal (2 * r) ^ finrank ℝ E := by
+  rcases lt_or_ge r 0 with hr | hr
+  · rw [closedBall_eq_empty.2 hr, measure_empty]
+    exact zero_le
+  let b := stdOrthonormalBasis ℝ E
+  rw [← ENNReal.ofReal_pow (mul_nonneg zero_le_two hr),
+    ← b.volume_setOf_forall_abs_inner_sub_le x hr]
+  refine measure_mono fun z hz i ↦ (abs_real_inner_le_norm _ _).trans ?_
+  rwa [b.norm_eq_one, one_mul, ← dist_eq_norm]
+
+/-- An open ball of radius `r` in a real inner product space of dimension `d` has volume at most
+`(2 r) ^ d`, as the closed ball does. For `r ≤ 0` the ball is empty. -/
+theorem volume_ball_le_ofReal_two_mul_pow {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (x : E)
+    (r : ℝ) :
+    volume (ball x r) ≤ ENNReal.ofReal (2 * r) ^ finrank ℝ E :=
+  (measure_mono ball_subset_closedBall).trans (volume_closedBall_le_ofReal_two_mul_pow x r)
 
 end TauCeti
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
-public import TauCeti.RepresentationTheory.Rep.Trivial
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.LowDegree
 import TauCeti.RepresentationTheory.Invariants
 
@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Invariants
 For a natural number `n ≠ 0`, multiplication by `n` followed by reduction modulo `n` is the short
 exact sequence `0 → ℤ/n → ℤ/n² → ℤ/n → 0`. With the trivial action of a group `G` it is a short
 exact sequence of integral representations (`Rep.bocksteinShortComplex`, in
-`TauCeti/RepresentationTheory/Rep/Trivial.lean`). For a finite group `G`,
+`TauCeti/RepresentationTheory/Rep/Trivial/Basic.lean`). For a finite group `G`,
 its Tate connecting maps are the Bockstein operations `β : Ĥⁱ(G, ℤ/n) → Ĥⁱ⁺¹(G, ℤ/n)`
 (`TauCeti.TateCohomology.bockstein`), in every integer degree `i`.
 

@@ -68,6 +68,8 @@ surface glued from two pieces along a boundary curve.
   sums of finite types, and `TauCeti.SurfaceGroup.OrientableGenerator.piLinearEquiv`, a family of
   module elements indexed by the generators of `S⁺(g, m)` as its pairs of values at `aᵢ`, `bᵢ`
   and its values at the peripheral generators.
+* `TauCeti.SurfaceGroup.OrientableGenerator.castSucc`: the generators of `S⁺(g, m)` among those
+  of `S⁺(g + 1, m)`, missing the two generators of the last handle.
 
 ## Main results
 
@@ -77,6 +79,8 @@ surface glued from two pieces along a boundary curve.
   word of the inverses of a tuple of pairs is its ordered commutator product.
 * `TauCeti.SurfaceGroup.orientableRelator_mem_commutator`: the relator `[a₁, b₁] ⋯ [a_g, b_g]` of
   the closed orientable surface group `S⁺(g, 0)` lies in the commutator subgroup of the free group.
+* `TauCeti.SurfaceGroup.Orientable.prod_map_peripheral_eq_one`: under a homomorphism making each
+  `aᵢ` commute with `bᵢ`, the ordered product of the images of the peripheral elements is trivial.
 * `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators of
   `S⁺(g, m)` is equivariant for conjugation in the target.
 * `TauCeti.SurfaceGroup.Nonorientable.commute_c_iff`: two generators `cᵢ` and `cⱼ` of `S⁻(g, m)`
@@ -305,6 +309,23 @@ theorem equivSum_symm_inl_inr (i : Fin g) : (equivSum g m).symm (.inl (.inr i)) 
 @[simp]
 theorem equivSum_symm_inr (j : Fin m) : (equivSum g m).symm (.inr j) = .peripheral j := (rfl)
 
+/-- The generators of `S⁺(g, m)` among those of `S⁺(g + 1, m)`: `aᵢ ↦ aᵢ`, `bᵢ ↦ bᵢ` and
+`pⱼ ↦ pⱼ`, missing only the generators `a_(g+1)` and `b_(g+1)` of the last handle. -/
+def castSucc : OrientableGenerator g m → OrientableGenerator (g + 1) m
+  | .a i => .a i.castSucc
+  | .b i => .b i.castSucc
+  | .peripheral j => .peripheral j
+
+@[simp]
+theorem castSucc_a (i : Fin g) : castSucc (m := m) (.a i) = .a i.castSucc := (rfl)
+
+@[simp]
+theorem castSucc_b (i : Fin g) : castSucc (m := m) (.b i) = .b i.castSucc := (rfl)
+
+@[simp]
+theorem castSucc_peripheral (j : Fin m) : castSucc (g := g) (.peripheral j) = .peripheral j :=
+  (rfl)
+
 variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- A family of elements of a module indexed by the generators of `S⁺(g, m)` is the tuple of its
@@ -402,6 +423,14 @@ theorem lift_orientableHandle {g m : ℕ} (f : OrientableGenerator g m → G) (i
     FreeGroup.lift f (orientableHandle g m i) =
       (f (.a i))⁻¹ * (f (.b i))⁻¹ * f (.a i) * f (.b i) := by
   simp [map_orientableHandle]
+
+/-- The generator inclusion `OrientableGenerator.castSucc` sends the `i`-th handle commutator of
+`S⁺(g, m)` to the `i`-th handle commutator of `S⁺(g + 1, m)`. -/
+@[simp]
+theorem map_castSucc_orientableHandle {g m : ℕ} (i : Fin g) :
+    FreeGroup.map OrientableGenerator.castSucc (orientableHandle g m i) =
+      orientableHandle (g + 1) m i.castSucc := by
+  simp [orientableHandle_def]
 
 /-- The relator of `S⁺(g, m)` is the product of its handle commutators, followed by the
 peripheral generators. -/
@@ -527,6 +556,20 @@ theorem lift_b (α β : Fin g → G) (γ : Fin m → G) (h : orientableWord α �
 theorem lift_peripheral (α β : Fin g → G) (γ : Fin m → G) (h : orientableWord α β γ = 1)
     (j : Fin m) : lift α β γ h (peripheral g m j) = γ j :=
   PresentedGroup.toGroup.of _
+
+/-- If each image `φ aᵢ` commutes with `φ bᵢ`, for instance if `φ` kills the handle generators, the
+ordered product of the images of the peripheral elements of `S⁺(g, m)` is trivial. -/
+theorem prod_map_peripheral_eq_one {φ : Orientable g m →* G}
+    (h : ∀ i, Commute (φ (a g m i)) (φ (b g m i))) :
+    (List.ofFn fun j ↦ φ (peripheral g m j)).prod = 1 := by
+  rw [← orientableWord_of_commute h, ← map_orientableWord, orientableWord_a_b_peripheral, map_one]
+
+/-- If each image `φ aᵢ` commutes with `φ bᵢ`, for instance if `φ` kills the handle generators, the
+two peripheral elements of `S⁺(g, 2)` have inverse images: `φ p₂ = (φ p₁)⁻¹`. -/
+theorem map_peripheral_one_eq_inv {φ : Orientable g 2 →* G}
+    (h : ∀ i, Commute (φ (a g 2 i)) (φ (b g 2 i))) :
+    φ (peripheral g 2 1) = (φ (peripheral g 2 0))⁻¹ :=
+  eq_inv_of_mul_eq_one_right (by simpa [List.ofFn_succ] using prod_map_peripheral_eq_one h)
 
 /-- A homomorphism out of `S⁺(g, m)` is determined by its values on the generators. -/
 @[ext]

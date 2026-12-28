@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Res
+public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Morphisms between representations of multiplicative actions
@@ -22,7 +23,8 @@ and the identity of `M` is a morphism between them.
 
 The construction is also functorial in `M`: an equivariant homomorphism `f : M →*[G] N` is a
 morphism `Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N`, acting by `f` on the
-elements of `M` read additively.
+elements of `M` read additively. It is the intertwining map
+`MulDistribMulActionHom.toIntertwiningMap` as a morphism in the category of representations.
 
 ## Main definitions
 
@@ -36,6 +38,8 @@ elements of `M` read additively.
 
 * `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: the construction
   preserves identities and composition.
+* `MulDistribMulActionHom.toRepHom_hom`: the intertwining map underlying `toRepHom f` is
+  `toIntertwiningMap f`.
 -/
 
 public section
@@ -69,22 +73,29 @@ variable {G M N : Type} [Group G] [CommGroup M] [CommGroup N] [MulDistribMulActi
 /-- An equivariant homomorphism `M →*[G] N` of `G`-modules, as a morphism of the representations
 `Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N`. -/
 noncomputable def toRepHom : Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N :=
-  Rep.ofHom (σ := (Rep.ofMulDistribMulAction G N).ρ)
-    ⟨(f : M →* N).toAdditive.toIntLinearMap,
-      fun g ↦ LinearMap.ext fun x ↦ congrArg Additive.ofMul (map_smul f g x.toMul)⟩
+  Rep.ofHom (σ := (Rep.ofMulDistribMulAction G N).ρ) f.toIntertwiningMap
 
-@[simp]
-theorem toRepHom_hom_apply (x : Additive M) :
-    (toRepHom f).hom x = Additive.ofMul (f x.toMul) :=
+/-- The intertwining map underlying `f.toRepHom` is `f.toIntertwiningMap`. This is not a `simp`
+lemma: it would keep `simp` from evaluating `f.toRepHom.hom x` by
+`MulDistribMulActionHom.toRepHom_hom_apply`. -/
+theorem toRepHom_hom : f.toRepHom.hom = f.toIntertwiningMap :=
   (rfl)
 
 @[simp]
+theorem toRepHom_hom_apply (x : Additive M) :
+    (toRepHom f).hom x = Additive.ofMul (f x.toMul) := by
+  rw [toRepHom_hom]
+  exact f.toIntertwiningMap_apply x
+
+@[simp]
 theorem toRepHom_id : (MulDistribMulActionHom.id G : M →*[G] M).toRepHom = 𝟙 _ :=
-  Rep.hom_ext rfl
+  Rep.hom_ext <| (toRepHom_hom _).trans toIntertwiningMap_id
 
 @[simp]
 theorem toRepHom_comp {P : Type} [CommGroup P] [MulDistribMulAction G P] (g : N →*[G] P) :
     (g.comp f).toRepHom = f.toRepHom ≫ g.toRepHom :=
-  Rep.hom_ext rfl
+  Rep.hom_ext <| by
+    rw [toRepHom_hom, Rep.hom_comp, toRepHom_hom, toRepHom_hom]
+    exact f.toIntertwiningMap_comp g
 
 end MulDistribMulActionHom

@@ -26,7 +26,9 @@ value of the Hodge–Tate map on a class of degree `q` is the restriction of a c
 
 ## Main definitions
 
-* `TauCeti.PadicTest.HodgeTatePair.pairAlgToGeneric`: the natural projection `B_{S,M} → T`.
+* `TauCeti.PadicTest.HodgeTatePair.pairAlgToGeneric`: the natural projection `B_{S,M} → T`, onto
+  (`pairAlgToGeneric_app_surjective`) with nilpotent kernel
+  (`isNilpotent_ker_pairAlgToGeneric_app`).
 * `TauCeti.PadicTest.HodgeTatePair.restrictComparison`,
   `TauCeti.PadicTest.HodgeTatePair.restrictToPairs`: restriction to pairs, in one degree and into
   total cohomology.
@@ -98,6 +100,26 @@ theorem pairAlgToGeneric_app_apply (P : HodgeTatePair p R) (x : P.pairRing) :
         ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj ((forgetTest p R).obj P))
       ((pairAlgToGeneric hker hτ ρ).app P) x = P.pairRingToGeneric x :=
   (rfl)
+
+/-- The projection `B_{S,M} → T` is onto. -/
+theorem pairAlgToGeneric_app_surjective (P : HodgeTatePair p R) :
+    Function.Surjective ((pairAlgToGeneric hker hτ ρ).app P).hom := fun y ↦ by
+  obtain ⟨x, hx⟩ := P.pairRingToGeneric_surjective y
+  exact ⟨x, (pairAlgToGeneric_app_apply hker hτ ρ P x).trans hx⟩
+
+/-- The kernel of the projection `B_{S,M} → T` is a nilpotent ideal: its square is zero. -/
+theorem isNilpotent_ker_pairAlgToGeneric_app (P : HodgeTatePair p R) :
+    IsNilpotent (RingHom.ker ((pairAlgToGeneric hker hτ ρ).app P).hom.toRingHom) := by
+  refine ⟨2, ?_⟩
+  rw [pow_two, Ideal.zero_eq_bot, eq_bot_iff, Ideal.mul_le]
+  intro x hx y hy
+  have hx' : P.pairRingToGeneric x = 0 :=
+    (pairAlgToGeneric_app_apply hker hτ ρ P x).symm.trans hx
+  have hy' : P.pairRingToGeneric y = 0 :=
+    (pairAlgToGeneric_app_apply hker hτ ρ P y).symm.trans hy
+  have h := Ideal.mul_mem_mul (RingHom.mem_ker.2 hx') (RingHom.mem_ker.2 hy')
+  rw [← pow_two, P.ker_pairRingToGeneric_sq_eq_bot] at h
+  exact h
 
 variable [HasExt.{t} (PadicTest p R ⥤ AddCommGrpCat.{u})]
   [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]

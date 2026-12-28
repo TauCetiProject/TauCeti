@@ -38,9 +38,8 @@ Product formulas for factorials:
 * `Nat.prod_range_factorial_mul_prod_range_add_factorial`:
   `∏_{i < n} i! · ∏_{i < n} (i + n)! = ∏_{i < n} (2i)! (2i + 1)!`, both sides being
   `0! 1! ⋯ (2n - 1)!`.
-* `Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial`: in a field in which `2 ≠ 0`,
-  `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!`, since `4 ^ n (3/2) ⋯ (n + 1/2)` is the
-  product `2 ^ n · 3 · 5 ⋯ (2n + 1)` and `2 ^ n n!` is the product of the even numbers up to `2n`.
+* `Nat.cast_descFactorial_div_pow`: `q (q - 1) ⋯ (q - n + 1) / qⁿ = ∏_{i < n} (1 - i / q)` in a
+  field in which `q ≠ 0`.
 * `Nat.prod_Ico_natCast_sub`: `∏_{a < k ≤ n} (k - a) = (n - a)!` in a commutative ring.
 * `Nat.prod_erase_abs_natCast_sub`: `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n` in an
   ordered commutative ring.
@@ -50,6 +49,7 @@ Product formulas for factorials:
   spaced points, are at most `n!`.
 * `Nat.factorial_div_two_pow_le_factorial_div_two_pow`: `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an
   ordered field.
+* `Nat.pow_self_le_factorial_sq`: `n ^ n ≤ (n!) ^ 2`, by pairing the factors `i + 1` and `n - i`.
 * `Finset.factorial_card_le_prod_id`: a finite set of positive natural numbers has product at
   least the factorial of its cardinality, the product `1 · 2 ⋯ n` being the least.
 * `Finset.factorial_card_le_prod_natAbs_sub`: integers all on one side of `i` have product of
@@ -131,20 +131,12 @@ theorem prod_range_factorial_mul_prod_range_add_factorial (n : ℕ) :
     prod_congr rfl fun i _ => by rw [Nat.add_comm]
   rw [h, ← prod_range_add, ← two_mul, prod_range_two_mul, prod_mul_distrib]
 
-/-- `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!` in a field in which `2 ≠ 0`. -/
-theorem four_pow_mul_prod_range_add_three_halves_mul_factorial {K : Type*} [Field K]
-    [NeZero (2 : K)] (n : ℕ) :
-    (4 : K) ^ n * (∏ k ∈ range n, ((k : K) + 3 / 2)) * n.factorial = (2 * n + 1).factorial := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : (2 * (n + 1) + 1).factorial = (2 * n + 3) * ((2 * n + 2) * (2 * n + 1).factorial) := by
-      rw [Nat.mul_succ, Nat.factorial_succ, Nat.factorial_succ]
-    have h2 : (2 : K) * 2⁻¹ = 1 := mul_inv_cancel₀ two_ne_zero
-    rw [prod_range_succ, Nat.factorial_succ, h]
-    push_cast
-    linear_combination (4 * ((n : K) + 3 / 2) * (n + 1)) * ih +
-      6 * ((n : K) + 1) * ((2 * n + 1).factorial : K) * h2
+/-- The falling factorial `q (q - 1) ⋯ (q - n + 1)` divided by `qⁿ` is `∏_{i < n} (1 - i / q)`, in
+a field in which `q ≠ 0`. Both sides vanish when `q < n`. -/
+theorem cast_descFactorial_div_pow {K : Type*} [Field K] {q : ℕ} (hq : (q : K) ≠ 0) (n : ℕ) :
+    (q.descFactorial n : K) / (q : K) ^ n = ∏ i ∈ range n, (1 - (i : K) / q) := by
+  rw [descFactorial_eq_prod_range, ← Finset.prod_range_natCast_sub, eq_comm,
+    prod_congr rfl fun i _ ↦ one_sub_div hq, prod_div_distrib, prod_const, card_range]
 
 section IntegerNodes
 
@@ -277,6 +269,19 @@ theorem factorial_div_two_pow_le_factorial_div_two_pow {K : Type*} [Field K] [Li
   rw [div_le_div_iff₀ (by positivity) (by positivity), pow_add, ← mul_assoc, mul_right_comm]
   gcongr
   exact_mod_cast hfac
+
+/-- The square of `n!` is at least `n ^ n`: it is the product of the `n` numbers
+`(i + 1) (n - i)`, `i < n`, and each of them is at least `n`. -/
+theorem pow_self_le_factorial_sq (n : ℕ) : n ^ n ≤ n ! ^ 2 := by
+  calc n ^ n = ∏ _i ∈ range n, n := by simp
+    _ ≤ ∏ i ∈ range n, (i + 1) * (n - 1 - i + 1) := by
+        refine prod_le_prod fun i hi ↦ ?_
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hi)
+        rw [show i + k + 1 - 1 - i = k by lia, add_one_mul, mul_add_one]
+        lia
+    _ = n ! ^ 2 := by
+        rw [prod_mul_distrib, prod_range_reflect (fun i ↦ i + 1), prod_range_add_one_eq_factorial,
+          sq]
 
 end Nat
 

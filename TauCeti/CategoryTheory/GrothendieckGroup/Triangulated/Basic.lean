@@ -60,9 +60,14 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   distinguished triangle of the ambient category with vertices in the subcategory gives the
   defining relation.
 * `TauCeti.TriangulatedK0.of_shift_one` and `TauCeti.TriangulatedK0.of_shift`: the class of a
-  shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`; `AddMonoidHom.map_map_triangulatedK0_of_shift`:
+  shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`;
+  `TauCeti.TriangulatedK0.of_shift_eq_of_iff_even`: if `2 • [X] ≠ 0`, then `[X⟦n⟧] = [X]` exactly
+  when `n` is even; `AddMonoidHom.map_map_triangulatedK0_of_shift`:
   its image `Z(v[X⟦n⟧]) = (-1)ⁿ Z(v[X])` under additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, for
   any `Λ` with `[AddZero Λ]` and any `M` with `[SubtractionMonoid M]`.
+* `TauCeti.TriangulatedK0.apply_of_obj_of_comp_map_eq` and `TauCeti.TriangulatedK0.comp_map_comp`:
+  if `b ∘ K₀(F) = g ∘ a` for homomorphisms `a` out of `K₀(C)` and `b` out of `K₀(D)`, then
+  `b [F(X)] = g (a [X])`, and such squares compose.
 * `TauCeti.TriangulatedK0.of_surjective`: every element of triangulated `K₀` is the class of a
   single object, with `TauCeti.TriangulatedK0.mem_range_map_iff` and
   `TauCeti.TriangulatedK0.mem_range_map_ι_iff` characterizing the ranges of `map F` and `map P.ι`.
@@ -229,6 +234,16 @@ theorem of_shift (n : ℤ) (X : C) :
         Functor.comp_obj, of_shift_one]
     rw [hpred, Units.val_neg, neg_zsmul, ← ih, h, neg_neg]
 
+/-- **A shift preserves a class not killed by `2` exactly when it is even.** If `2 • [X] = 0` then
+every shift preserves `[X]`, since `[X⟦n⟧] = ±[X]`. -/
+theorem of_shift_eq_of_iff_even {n : ℤ} {X : C} (hX : 2 • (of X : TriangulatedK0 C) ≠ 0) :
+    (of (X⟦n⟧) : TriangulatedK0 C) = of X ↔ Even n := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [Int.negOnePow_even n h]⟩
+  by_contra hn
+  rw [of_shift, Int.negOnePow_odd n (Int.not_even_iff_odd.1 hn), Units.val_neg, Units.val_one,
+    neg_one_zsmul] at h
+  exact hX (isSelfNeg_iff_two_nsmul_eq_zero.1 (isSelfNeg_iff.2 h))
+
 /-- For additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, a shift by `n` multiplies `Z(v[X])` by the
 sign `Int.negOnePow n`. `Λ` needs only `[AddZero Λ]`, a zero and an addition with no laws, and `M`
 needs `[SubtractionMonoid M]`. -/
@@ -387,6 +402,25 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
 theorem map_congr {F' : C ⥤ D} [F'.CommShift ℤ] [F'.IsTriangulated]
     (h : ∀ X : C, Nonempty (F.obj X ≅ F'.obj X)) : map F = map F' :=
   PresentedK0.map_congr h _ _
+
+variable {F} in
+/-- If homomorphisms `a` and `b` out of the triangulated Grothendieck groups of `C` and `D` satisfy
+`b ∘ K₀(F) = g ∘ a`, then `b [F(X)] = g (a [X])` for every object `X` of `C`. -/
+theorem apply_of_obj_of_comp_map_eq {Λ Λ' : Type*} [AddZero Λ] [AddZero Λ']
+    {a : TriangulatedK0 C →+ Λ} {b : TriangulatedK0 D →+ Λ'} {g : Λ →+ Λ'}
+    (h : b.comp (map F) = g.comp a) (X : C) : b (of (F.obj X)) = g (a (of X)) := by
+  simpa using DFunLike.congr_fun h (of X)
+
+variable {F} in
+/-- If `b ∘ K₀(F) = g ∘ a` and `c ∘ K₀(H) = g' ∘ b`, then `c ∘ K₀(F ⋙ H) = (g' ∘ g) ∘ a`. -/
+theorem comp_map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K]
+    [HasShift K ℤ] [∀ n : ℤ, (shiftFunctor K n).Additive] [Pretriangulated K]
+    [EssentiallySmall.{w''} K] {H : D ⥤ K} [H.CommShift ℤ] [H.IsTriangulated] {Λ Λ' Λ'' : Type*}
+    [AddZero Λ] [AddZero Λ'] [AddZero Λ''] {a : TriangulatedK0 C →+ Λ} {b : TriangulatedK0 D →+ Λ'}
+    {c : TriangulatedK0 K →+ Λ''} {g : Λ →+ Λ'} {g' : Λ' →+ Λ''} (h : b.comp (map F) = g.comp a)
+    (h' : c.comp (map H) = g'.comp b) : c.comp (map (F ⋙ H)) = (g'.comp g).comp a := by
+  rw [map_comp, ← AddMonoidHom.comp_assoc, h', AddMonoidHom.comp_assoc, h,
+    AddMonoidHom.comp_assoc]
 
 /-- An element of `TriangulatedK0 D` lies in the range of `map F` if and only if it is the class
 of `F.obj X` for some object `X : C`. -/

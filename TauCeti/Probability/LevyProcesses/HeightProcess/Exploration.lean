@@ -107,6 +107,13 @@ theorem measure_Ioi_topHeight (hμ : μ (Ioi h₀) = 0) : μ (Ioi μ.topHeight) 
   obtain ⟨n, hn⟩ := (hu.eventually (gt_mem_nhds hr)).exists
   exact mem_iUnion.2 ⟨n, hn⟩
 
+/-- For a measure with no mass above some level, every half-line `(-∞, h]` with `h` at least the
+top carries the whole mass. -/
+theorem measure_Iic_eq_measure_univ_of_topHeight_le (hμ : μ (Ioi h₀) = 0) (hr : μ.topHeight ≤ h) :
+    μ (Iic h) = μ univ := by
+  rw [← measure_add_measure_compl measurableSet_Iic, compl_Iic,
+    measure_mono_null (Ioi_subset_Ioi hr) (measure_Ioi_topHeight hμ), add_zero]
+
 /-- For a measure with no mass above some level, the top is at most `h ≥ 0` exactly when the
 measure has no mass above `h`. -/
 theorem topHeight_le_iff (hμ : μ (Ioi h₀) = 0) (hh : 0 ≤ h) :

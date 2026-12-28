@@ -110,9 +110,24 @@ theorem IsBayesRule.isAdmissibleRisk_of_continuous [TopologicalSpace Θ]
   rw [integral_sub hδ.integrable hint] at hpos
   exact (not_lt_of_ge (hδ.integral_le δ' hint)) (sub_pos.mp hpos)
 
-/-- If a Bayes rule's average risk under a probability prior is an upper bound on all its risks,
-the rule is minimax. That average risk also bounds the Bayes risk under every probability prior
-for which the rule has integrable risk. -/
+/-- If a rule `δ'` has prior-integrable risk `R δ'` and `rem` is an almost everywhere nonnegative
+prior-integrable remainder such that `∫ θ, (R δ' θ + rem θ) ∂π ≤ ∫ θ, R δ θ ∂π` for a Bayes rule
+`δ`, then `δ'` is also a Bayes rule and `rem` has prior integral zero. -/
+theorem IsBayesRule.isBayesRule_and_integral_eq_zero (hδ : IsBayesRule R π δ)
+    {δ' : D} {rem : Θ → ℝ} (hδ' : Integrable (R δ') π) (hrem : Integrable rem π)
+    (hrem_nonneg : 0 ≤ᵐ[π] rem)
+    (hle : ∫ θ, (R δ' θ + rem θ) ∂π ≤ ∫ θ, R δ θ ∂π) :
+    IsBayesRule R π δ' ∧ ∫ θ, rem θ ∂π = 0 := by
+  rw [integral_add hδ' hrem] at hle
+  have hge := hδ.integral_le δ' hδ'
+  have hrem_int_nonneg : 0 ≤ ∫ θ, rem θ ∂π := integral_nonneg_of_ae hrem_nonneg
+  refine ⟨⟨hδ', fun η hη ↦ ?_⟩, le_antisymm (by linarith) hrem_int_nonneg⟩
+  exact (show ∫ θ, R δ' θ ∂π ≤ ∫ θ, R δ θ ∂π by linarith).trans (hδ.integral_le η hη)
+
+/-- If a Bayes rule's average risk under a probability prior `π` is an upper bound on all its
+risks, and every rule with bounded-above risk has `π`-integrable risk, then the rule is minimax.
+That average risk also bounds the Bayes risk under every probability prior for which the rule has
+integrable risk. -/
 theorem IsMinimaxRule.of_isBayesRule_of_risk_le [IsProbabilityMeasure π]
     (hδ : IsBayesRule R π δ)
     (hint : ∀ δ', BddAbove (range (R δ')) → Integrable (R δ') π)
@@ -130,6 +145,24 @@ theorem IsMinimaxRule.of_isBayesRule_of_risk_le [IsProbabilityMeasure π]
       havg (hint δ' hb) (le_ciSup hb)
   · intro π' _ hδ' δ' hBayes
     exact (hBayes.integral_le δ hδ').trans (havg hδ' hle)
+
+/-- If a Bayes rule for a probability prior `π` has constant risk `c`, and every rule with
+bounded-above risk has `π`-integrable risk, then it is minimax, and every Bayes rule for any
+probability prior has Bayes risk at most `c`. -/
+theorem IsMinimaxRule.of_isBayesRule_of_const [IsProbabilityMeasure π]
+    (hδ : IsBayesRule R π δ)
+    (hint : ∀ δ', BddAbove (range (R δ')) → Integrable (R δ') π)
+    {c : ℝ} (hconst : ∀ θ, R δ θ = c) :
+    IsMinimaxRule R δ ∧ ∀ (π' : Measure Θ) [IsProbabilityMeasure π'],
+      ∀ δ', IsBayesRule R π' δ' → ∫ θ, R δ' θ ∂π' ≤ c := by
+  have hint_eq : ∫ θ, R δ θ ∂π = c := by simp [hconst]
+  obtain ⟨hmin, hlf⟩ := IsMinimaxRule.of_isBayesRule_of_risk_le hδ hint
+    (fun θ ↦ by rw [hconst θ, hint_eq])
+  refine ⟨hmin, fun π' _ δ' hδ' ↦ ?_⟩
+  have hδ₀' : Integrable (R δ) π' := by
+    rw [show R δ = fun _ ↦ c from funext hconst]
+    exact integrable_const c
+  simpa only [hint_eq] using hlf π' hδ₀' δ' hδ'
 
 end Bayes
 

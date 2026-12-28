@@ -19,6 +19,8 @@ When `S` contains one, the Laurent map followed by the Taylor expansion at the r
 sends `q⁻¹` to `∑ (-1) ^ n X ^ n`, `q + q⁻¹` to a series beginning `2 + X ^ 2`, and `q⁻²` to a
 series beginning `1 - 2 X + 3 X ^ 2`.
 
+The digits of `F q⁻¹`, for Kontsevich's element `F = ∑ P_n`, begin `1`, `2 q`, `3 q ^ 2`.
+
 ## References
 
 * K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
@@ -76,5 +78,11 @@ example :
   have h : (T (-2) : ℤ[T;T⁻¹]) = T (-1) ^ 2 := by simp [T_pow]
   rw [h, map_pow, map_pow]
   simp [sq, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_succ]
+
+/-- The first three factorial digits of `F q⁻¹` are `1`, `2 q` and `3 q ^ 2`. -/
+example :
+    letI x := kontsevich ℤ * (↑(unitX ℤ {n | 0 < n})⁻¹ : CycloCompletion ℤ {n | 0 < n})
+    x.factorialDigit 0 = 1 ∧ x.factorialDigit 1 = 2 * X ∧ x.factorialDigit 2 = 3 * X ^ 2 := by
+  norm_num
 
 end TauCeti.Examples

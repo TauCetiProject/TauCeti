@@ -36,7 +36,8 @@ For `N ≥ 4` it follows that the multiplicative level problem over `B` is repre
 curve `Y₁(N)` over `B`, with a universal marking which carries `ζ` to the universal point `(0, 0)`
 of the Tate normal form (`ModuliProblem.multiplicativeLevelRepresentableBy`,
 `ModuliProblem.comp_multiplicativeLevelRepresentableBy_homEquiv`). So over `B` the curve `Y_μ(N)`
-exists and is isomorphic to `Y₁(N)`.
+is isomorphic to `Y₁(N)`. The file `TauCeti.AlgebraicGeometry.ModularCurve.YMu` constructs `Y_μ(N)`
+over every base on which `N` is invertible.
 
 ## Main definitions
 

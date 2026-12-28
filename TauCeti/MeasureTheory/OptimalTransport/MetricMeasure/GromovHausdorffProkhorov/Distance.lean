@@ -19,17 +19,19 @@ The **Gromov–Hausdorff–Prokhorov distance** between a measure `μ` on `X` an
 is the infimum, over the metric couplings `f` of `X` and `Y` (`TauCeti.IsMetricCoupling`), of the
 cost `TauCeti.ghpCost hf μ ν`: the Hausdorff edistance between the two whole carriers plus the
 Lévy–Prokhorov edistance between the two measures, in the disjoint union `X ⊕ Y` glued by `f`
-(Abraham–Delmas–Hoscheit, (6), p. 4). The infimum is taken in `[0, ∞]`; the real distance is its
+(Abraham–Delmas–Hoscheit, (6), p. 4, for rooted spaces, with an extra term for the distance of the
+roots that is dropped here). The infimum is taken in `[0, ∞]`; the real distance is its
 `toReal`. Points outside the supports of the measures count, through the Hausdorff term.
 
 * Common isometric embeddings bound the distance: embeddings into any common space whose open
   sets are measurable bound it (`TauCeti.ghpEDist_le_of_isometry`). For compact spaces whose open
   sets are measurable it is moreover approached by embeddings into compact Borel metric common
   spaces in the universe of the two carriers (`TauCeti.exists_isometry_of_ghpEDist_lt`), so it is
-  the infimum over such compact common spaces (Abraham–Delmas–Hoscheit, Lemma 4.1).
+  the infimum over such compact common spaces (the rooted form is Abraham–Delmas–Hoscheit, Lemma
+  4.1).
 * It is symmetric (`TauCeti.ghpEDist_comm`) and satisfies the triangle inequality when the open
   sets of the middle space are measurable (`TauCeti.ghpEDist_triangle`), by gluing two metric
-  couplings along the middle space (Abraham–Delmas–Hoscheit, Lemma 4.2).
+  couplings along the middle space (the rooted form is Abraham–Delmas–Hoscheit, Lemma 4.2).
 * On a single space it is at most the Lévy–Prokhorov edistance
   (`TauCeti.ghpEDist_le_levyProkhorovEDist`), so a self-map moving almost every point by at most
   `r` moves a measure by at most `r` (`MeasureTheory.Measure.ghpEDist_map_le_of_edist_le`).
@@ -226,7 +228,8 @@ theorem ghpEDist_eq_zero_of_subsingleton [Subsingleton X] [Nonempty X] [Subsingl
     (by simp [ediam_subsingleton subsingleton_univ])
 
 /-- **The triangle inequality.** It holds whenever the open sets of the middle space are
-measurable: two metric couplings glue along the middle space, and their costs add. -/
+measurable: two metric couplings glue along the middle space, and the glued coupling costs at most
+the sum of the two costs. -/
 theorem ghpEDist_triangle [OpensMeasurableSpace Y] (μ : Measure X) (ν : Measure Y)
     (ρ : Measure Z) : ghpEDist μ ρ ≤ ghpEDist μ ν + ghpEDist ν ρ :=
   ENNReal.le_iInf₂_add_iInf₂ fun _ hf _ hg ↦

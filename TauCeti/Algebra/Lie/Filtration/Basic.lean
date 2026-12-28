@@ -111,6 +111,14 @@ def layerLieIdeal {I : Type*} [Preorder I] [AddZeroClass I]
     x ∈ F.layerLieIdeal h0 i ↔ x ∈ F.layer i := by
   rw [← LieSubmodule.mem_toSubmodule, layerLieIdeal_toSubmodule]
 
+/-- Changing `a` by an element of layer `0` changes `⁅y, a⁆`, for `y` in layer `j`, by an element of
+layer `j`. So it does not affect whether `x + ⁅y, a⁆` lies in a layer `i ≤ j`. -/
+theorem add_lie_mem_layer_iff_of_sub_mem {I : Type*} [Preorder I] [AddZeroClass I]
+    (F : LieFiltration I R L) {i j : I} (hij : i ≤ j) {x y a a' : L} (hy : y ∈ F.layer j)
+    (ha : a' - a ∈ F.layer 0) : x + ⁅y, a'⁆ ∈ F.layer i ↔ x + ⁅y, a⁆ ∈ F.layer i := by
+  have h : ⁅y, a' - a⁆ ∈ F.layer i := F.antitone hij (add_zero j ▸ F.lie_mem hy ha)
+  rw [← add_sub_cancel a a', lie_add, ← add_assoc, Submodule.add_mem_iff_left _ h]
+
 /-- If `x` lies in layer `i` and `y` in layer `j`, then `(ad x) ^ n y` lies in layer
 `n • i + j`. -/
 theorem ad_pow_apply_mem_layer {I : Type*} [Preorder I] [AddMonoid I] (F : LieFiltration I R L)

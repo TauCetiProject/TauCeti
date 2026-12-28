@@ -98,15 +98,11 @@ theorem IsGevrey.mono (h : IsGevrey s a) (hst : s ≤ t) : IsGevrey t a := by
 theorem IsGevrey.succ (h : IsGevrey s a) : IsGevrey s (fun n ↦ a (n + 1)) := by
   obtain ⟨C, A, hC, hA, h⟩ := h.exists_nonneg_one_le
   refine ⟨C * A, A * 2 ^ |s|, fun n ↦ (h (n + 1)).trans ?_⟩
-  have hn : ((n + 1 : ℕ) : ℝ) ^ s ≤ ((2 : ℝ) ^ |s|) ^ n :=
-    Real.rpow_le_two_rpow_abs_pow (by exact_mod_cast Nat.succ_pos n)
-      (by exact_mod_cast n.lt_two_pow_self) s
-  rw [Nat.factorial_succ, Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity), pow_succ,
-    mul_pow]
-  calc C * (A ^ n * A) * (((n + 1 : ℕ) : ℝ) ^ s * (n ! : ℝ) ^ s)
-      = C * A * A ^ n * (n ! : ℝ) ^ s * ((n + 1 : ℕ) : ℝ) ^ s := by ring
-    _ ≤ C * A * A ^ n * (n ! : ℝ) ^ s * ((2 : ℝ) ^ |s|) ^ n := by gcongr
-    _ = C * A * (A ^ n * ((2 : ℝ) ^ |s|) ^ n) * (n ! : ℝ) ^ s := by ring
+  calc C * A ^ (n + 1) * ((n + 1)! : ℝ) ^ s
+      ≤ C * A ^ (n + 1) * (((2 : ℝ) ^ |s|) ^ n * (n ! : ℝ) ^ s) := by
+        gcongr
+        exact Real.factorial_succ_rpow_le n s
+    _ = C * A * (A * 2 ^ |s|) ^ n * (n ! : ℝ) ^ s := by rw [mul_pow, pow_succ]; ring
 
 end Norm
 

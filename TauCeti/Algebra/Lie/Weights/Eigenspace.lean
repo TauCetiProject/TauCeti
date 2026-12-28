@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Weights.Dimension
-public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Basic
+-- Proof-only: a Killing Lie algebra is finite over the base ring.
+import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Weights.Basic
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 
 /-!
 # Eigenspace dimensions from Cartan weights
 
 Let `L` have non-degenerate Killing form over a characteristic-zero field, with a splitting
 Cartan subalgebra `H`. Elements of `H` act semisimply on finite-dimensional `L`-modules, so
-generalized and honest eigenspaces coincide. The eigenspace at a scalar is therefore the direct
+generalized and honest eigenspaces coincide; for the adjoint module this is
+`TauCeti.genWeightSpaceOf_eq_eigenspace_ad`. The eigenspace at a scalar is therefore the direct
 sum of the weight spaces whose weights take that value, and its dimension is the sum of their
 multiplicities. On the adjoint module every nonzero root space is a line,
 whereas the zero root space is the Cartan subalgebra. Consequently the dimension of an adjoint
@@ -28,6 +32,9 @@ When the simple roots take integer labels at a Cartan element, the multiplicity 
 `m` counts the roots whose simple-root coefficient column has dot product `m` with the labels,
 with `dim H` added at `m = 0`. This is
 `RootPairing.Base.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_rootCoefficients`.
+When moreover the simple roots are numbered so that the Cartan matrix is the standard one of a
+Dynkin type, these multiplicities are the adjoint root profile of the labels, computed in the pinned
+root datum of that type (`RootPairing.Base.finrank_ad_eigenspace_eq_adjointRootProfile`).
 
 ## References
 
@@ -44,6 +51,15 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [IsKilling K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+
+/-- The generalized eigenspace of `ad h` at a scalar, for `h` in the Cartan subalgebra `H`, is an
+honest eigenspace. This is `TauCeti.genWeightSpaceOf_eq_eigenspace` on the adjoint module, with
+`ad h` in place of the action of `H` on `L`. It is not a `simp` lemma, because that lemma already
+rewrites the left-hand side. -/
+theorem genWeightSpaceOf_eq_eigenspace_ad (μ : K) (h : H) :
+    (genWeightSpaceOf L μ h).toSubmodule = (ad K L (h : L)).eigenspace μ := by
+  have := finite_of_isKilling (R := K) (L := L)
+  rw [genWeightSpaceOf_eq_eigenspace, H.toEnd_eq (M := L), ad_eq_toEnd]
 
 open scoped Classical in
 /-- The multiplicity of an eigenvalue of a Cartan element is the sum of the multiplicities of
@@ -133,5 +149,33 @@ theorem finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_rootCoefficients
   · intro α hα
     refine ⟨α.val, Finset.mem_filter.mpr ⟨α.property, ?_⟩, rfl⟩
     rw [heval α, (Finset.mem_filter.mp hα).2]
+
+/-- **The adjoint multiplicities of a Cartan element are a root profile.** Let `σ` number the simple
+roots of a base so that the Cartan matrix is the Bourbaki-numbered one of the Dynkin type `t`. If
+the simple root numbered `i` takes the integer value `a i` at `h`, then the dimension of the
+eigenspace of `ad h` at an integer `m` is the multiplicity of `m` in the adjoint root profile of
+the labels `a`. -/
+theorem finrank_ad_eigenspace_eq_adjointRootProfile (b : (IsKilling.rootSystem H).Base)
+    {t : TauCeti.DynkinType} (ht : t.Valid) (σ : b.support ≃ Fin t.rank)
+    (hσ : ∀ i j, b.cartanMatrix i j = t.cartanMatrix (σ i) (σ j)) (h : H) (a : Fin t.rank → ℤ)
+    (ha : ∀ i : b.support, (i : Weight K H L) h = (a (σ i) : K)) (m : ℤ) :
+    finrank K ((ad K L (h : L)).eigenspace (m : K)) = t.adjointRootProfile ht a m := by
+  classical
+  have hrank : finrank K H = t.rank := by
+    rw [← Subspace.dual_finrank_eq, finrank_eq_card_basis b.toWeightBasis, Fintype.card_congr σ,
+      Fintype.card_fin]
+  have := t.isReduced_simplyConnectedRootDatum ht
+  let τ := σ.trans (t.simpleSupportEquivSimplyConnectedBase ht)
+  have hτ (i j) : (t.simplyConnectedBase ht).cartanMatrix (τ i) (τ j) = b.cartanMatrix i j := by
+    rw [hσ]
+    exact t.cartanMatrix_simplyConnectedBase_apply ht (σ i) (σ j)
+  rw [b.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_rootCoefficients h (a ∘ σ) ha,
+    t.adjointRootProfile_apply, hrank]
+  congr 1
+  refine Finset.card_equiv (b.indexEquivOfCartanMatrixEq _ τ hτ) fun α ↦ ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+    TauCeti.DynkinType.simpleRootCoefficients_apply]
+  rw [b.rootCoefficients_indexEquivOfCartanMatrixEq, ← σ.sum_comp]
+  simp [τ]
 
 end RootPairing.Base

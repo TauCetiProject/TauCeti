@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.CharPowerSeries.Rearrangement
 public import TauCeti.NumberTheory.NewtonPolygon.GaussNorm
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Matrix.CharPowerSeries.Weight
+import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # Row Hodge lower polygons of principal-minor series
@@ -44,7 +45,7 @@ A uniform bound `‖A i j‖ ≤ C` gives the line of slope `-logb b C` through 
 Newton polygon (`Matrix.isSupportingLine_newtonPolygon_charPowerSeries`): every finite slope of
 the principal-minor series is at least `-logb b C`.
 
-On `J × ℕ` with `J` finite, block row decay `‖A (j, k) i‖ ≤ s ^ k` with `0 < s ≤ 1` gives the
+On `J × ℕ`, block row decay `‖A (j, k) i‖ ≤ s ^ k` with `s ≤ 1` gives the
 lower polygon `n ↦ -logb b s * ∑ i < n, ⌊i / #J⌋`, from the weighted coefficient estimate
 `Matrix.norm_charCoeff_le_pow_sum_range_div`; its slopes `-logb b s * ⌊n / #J⌋` are
 nondecreasing (`Matrix.mul_sum_range_div_le_newtonPolygon_charPowerSeries`).
@@ -186,7 +187,7 @@ namespace Matrix
 
 open TauCeti
 
-variable {ι K : Type*} [DecidableEq ι] [NormedField K] [IsUltrametricDist K]
+variable {ι K : Type*} [DecidableEq ι] [NormedField K]
   {v : AddValuation K (WithTop ℝ)} {b : ℝ} {A : Matrix ι ι K} {r : ι → ℝ}
 
 /-- **The row Hodge polygon lies below the principal-minor coefficients.** Let `v` be a real
@@ -199,6 +200,7 @@ theorem rowHodgePolygon_le_addValuation_charCoeff (hb : 1 < b)
     (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) (hr : BddAbove (Set.range r))
     (hA : ∀ i j, ‖A i j‖ ≤ r i) (n : ℕ) :
     rowHodgePolygon b r n ≤ v (A.charCoeff n) := by
+  have := v.isUltrametricDist hb.le hv
   have hcoeff := norm_charCoeff_le_prod_decreasingRearrangement hr hA n
   by_cases h : ∀ k < n, 0 < decreasingRearrangement r k
   · have key := (PowerSeries.norm_coeff_le_rpow_neg_iff A.charPowerSeries v hb hv n
@@ -245,17 +247,23 @@ theorem isSupportingLine_newtonPolygon_charPowerSeries (hb : 1 < b)
       ⟨C, by rintro _ ⟨i, rfl⟩; exact le_rfl⟩ hA n)
 
 /-- **Block row decay bounds the Newton polygon.** Let `v` be a real additive valuation with
-`‖x‖ = b ^ (-v x)` for `x ≠ 0`, where `b > 1`. If `0 < s ≤ 1` and every entry in a row indexed
+`‖x‖ = b ^ (-v x)` for `x ≠ 0`, where `b > 1`. If `s ≤ 1` and every entry in a row indexed
 by `(j, k)` of a matrix `A` on `J × ℕ` has norm at most `s ^ k`, then the heights
 `-logb b s * ∑ i < n, ⌊i / #J⌋` lie below the Newton polygon of the principal-minor series
 `A.charPowerSeries`, which is the Fredholm determinant `det (1 - T A)` when its principal-minor
-families are summable. -/
-theorem mul_sum_range_div_le_newtonPolygon_charPowerSeries {J : Type*} [Finite J] [DecidableEq J]
-    (hb : 1 < b) (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {s : ℝ} (hs₀ : 0 < s) (hs₁ : s ≤ 1)
+families are summable. For `s = 0`, and for empty or infinite `J`, the heights are `0` by
+convention. -/
+theorem mul_sum_range_div_le_newtonPolygon_charPowerSeries {J : Type*} [DecidableEq J]
+    (hb : 1 < b) (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {s : ℝ} (hs₁ : s ≤ 1)
     {A : Matrix (J × ℕ) (J × ℕ) K} (hA : ∀ i j, ‖A i j‖ ≤ s ^ i.2) :
     (fun n ↦ ((-Real.logb b s * (∑ i ∈ range n, i / Nat.card J : ℕ) : ℝ) : WithTop ℝ)) ≤
       A.charPowerSeries.newtonPolygon v := by
-  have hc : 0 ≤ -Real.logb b s := neg_nonneg.mpr (Real.logb_nonpos hb hs₀.le hs₁)
+  have := v.isUltrametricDist hb.le hv
+  -- The row bound gives `0 ≤ s` unless `J` is empty; then `s` does not matter.
+  wlog hs₀ : 0 ≤ s generalizing s with H
+  · have : IsEmpty J := ⟨fun j ↦ hs₀ (by simpa using (norm_nonneg _).trans (hA (j, 1) (j, 1)))⟩
+    simpa using H le_rfl (fun i ↦ isEmptyElim i) zero_le_one
+  have hc : 0 ≤ -Real.logb b s := neg_nonneg.mpr (Real.logb_nonpos hb hs₀ hs₁)
   refine PowerSeries.le_newtonPolygon ⟨⟨fun _ _ _ _ _ _ ↦ WithTop.coe_ne_top⟩,
     fun i _ j _ hij ↦ ?_⟩ fun n ↦ ?_
   · -- The unit slopes `c ⌊n / #J⌋` are nondecreasing.
@@ -265,7 +273,10 @@ theorem mul_sum_range_div_le_newtonPolygon_charPowerSeries {J : Type*} [Finite J
     nlinarith
   · refine (PowerSeries.norm_coeff_le_rpow_neg_iff A.charPowerSeries v hb hv n _).mp ?_
     rw [coeff_charPowerSeries, neg_mul, neg_neg, Real.rpow_mul (zero_lt_one.trans hb).le,
-      Real.rpow_logb (zero_lt_one.trans hb) hb.ne' hs₀, Real.rpow_natCast]
-    exact norm_charCoeff_le_pow_sum_range_div hs₀.le hs₁ hA n
+      Real.rpow_natCast]
+    refine (norm_charCoeff_le_pow_sum_range_div hs₁ hA n).trans (pow_le_pow_left₀ hs₀ ?_ _)
+    obtain rfl | hs := hs₀.eq_or_lt
+    · simp
+    · rw [Real.rpow_logb (zero_lt_one.trans hb) hb.ne' hs]
 
 end Matrix

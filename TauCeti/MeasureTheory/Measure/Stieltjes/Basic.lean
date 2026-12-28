@@ -36,6 +36,9 @@ interval only evaluations within that interval need be measurable; this is usefu
 Stieltjes measures adapted to a filtration. These are the densely ordered cases of
 `StieltjesFunction.measurable_toMeasure` and `StieltjesFunction.measurable_restrict_toMeasure_Ioc`,
 stated for Mathlib's `StieltjesFunction.measure`.
+
+A Stieltjes function is continuous exactly at the points its measure does not charge
+(`StieltjesFunction.continuousAt_iff_measure_singleton_eq_zero`).
 -/
 
 public section
@@ -126,14 +129,21 @@ variable {Ω R : Type*} {mΩ : MeasurableSpace Ω}
   [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [CompactIccSpace R]
   [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] [DenselyOrdered R]
 
+/-- A Stieltjes function is continuous at `x` if and only if its measure does not charge `x`. -/
+theorem continuousAt_iff_measure_singleton_eq_zero (f : StieltjesFunction R) (x : R) :
+    ContinuousAt f x ↔ f.measure {x} = 0 := by
+  rw [f.measure_singleton, ENNReal.ofReal_eq_zero, sub_nonpos,
+    f.mono.continuousAt_iff_leftLim_eq_rightLim, (f.right_continuous x).rightLim_eq]
+  exact ⟨fun h ↦ h.ge, (f.mono.leftLim_le le_rfl).antisymm⟩
+
 /-- A Stieltjes measure restricted to a set of continuity points vanishes on singletons. -/
 theorem nullSingletonClass_restrict_measure (f : StieltjesFunction R) {s : Set R}
     (hf : ∀ t ∈ s, ContinuousAt f t) : NullSingletonClass (f.measure.restrict s) :=
   ⟨fun t ↦ by
     rw [Measure.restrict_apply (measurableSet_singleton t)]
     by_cases ht : t ∈ s
-    · rw [singleton_inter_of_mem ht, f.measure_singleton,
-        (hf t ht).continuousWithinAt.leftLim_eq, sub_self, ENNReal.ofReal_zero]
+    · rw [singleton_inter_of_mem ht]
+      exact (f.continuousAt_iff_measure_singleton_eq_zero t).1 (hf t ht)
     · rw [singleton_inter_of_notMem ht, measure_empty]⟩
 
 /-- The Stieltjes measure of a continuous Stieltjes function vanishes on singletons. -/

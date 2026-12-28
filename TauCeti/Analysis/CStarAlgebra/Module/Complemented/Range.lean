@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Range
 public import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Basic
-import TauCeti.Analysis.CStarAlgebra.Module.Unitary
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 
 /-!
 # Ranges of adjointable isometries are orthogonally complemented
@@ -16,7 +16,10 @@ A closed submodule of a Hilbert C⋆-module need not be orthogonally complemente
 adjointable isometry `V` (`V* ∘ V = id`) is
 (`TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id`),
 with orthogonal projection `V ∘ V*`
-(`TauCeti.AdjointableMap.starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id`).
+(`TauCeti.AdjointableMap.starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id`). Accordingly
+`V` is a unitary onto its range (`TauCeti.AdjointableMap.rangeUnitary`), and its target is the
+direct sum of the orthogonal complement of its range and its source
+(`TauCeti.AdjointableMap.orthogonalRangeProdUnitary`).
 
 An adjointable map agreeing with an orthogonal projection is a star projection
 (`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.isStarProjection_of_forall_apply_eq`).
@@ -82,5 +85,81 @@ theorem starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id [StarOrderedRin
   obtain ⟨hadj, hidem, hrange⟩ := selfAdjoint_idempotent_self_comp_adjoint hV
   rw [← (isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id
     hV).eq_starProjection_of_isAdjointPair_idempotent hadj hidem hrange, comp_apply]
+
+open WithCStarModule
+open scoped WithCStarModule
+
+/-- An adjointable isometry `V` (`V* ∘ V = id`), as a module unitary onto its range. -/
+noncomputable def rangeUnitary (hV : V.adjoint.comp V = .id B E) :
+    CStarModuleUnitary B E V.rangeSubmodule :=
+  .ofSurjective V.rangeRestrict V.surjective_rangeRestrict fun x y ↦ by
+    rw [CStarSubmodule.inner_coe, coe_rangeRestrict_apply, coe_rangeRestrict_apply,
+      (adjoint_comp_self_eq_id_iff_inner_map_map V).mp hV]
+
+@[simp]
+theorem coe_rangeUnitary_apply (hV : V.adjoint.comp V = .id B E) (x : E) :
+    (rangeUnitary hV x : F) = V x :=
+  (congrArg Subtype.val (CStarModuleUnitary.ofSurjective_apply _ _ _ x)).trans
+    (V.coe_rangeRestrict_apply x)
+
+/-- The inverse of the unitary from `E` onto the range of `V` is the restriction of `V*`. -/
+@[simp]
+theorem rangeUnitary_symm_apply (hV : V.adjoint.comp V = .id B E) (y : V.rangeSubmodule) :
+    (rangeUnitary hV).symm y = V.adjoint (y : F) := by
+  rw [CStarModuleUnitary.symm_apply_eq, Subtype.ext_iff, coe_rangeUnitary_apply]
+  obtain ⟨x, hx⟩ := mem_rangeSubmodule.mp y.property
+  rw [← hx, ← comp_apply V.adjoint V, hV, id_apply]
+
+section OrthogonalRangeProd
+
+variable [StarOrderedRing B]
+
+/-- For an adjointable isometry `V : E → F`, the module unitary `(y, x) ↦ y + V x` from the direct
+sum of the orthogonal complement of the range of `V` and `E` onto `F`. -/
+noncomputable def orthogonalRangeProdUnitary (hV : V.adjoint.comp V = .id B E) :
+    CStarModuleUnitary B C⋆ᵐᵒᵈ(B, V.rangeSubmodule.orthogonal × E) F :=
+  .ofSurjective (fun z ↦ (z.1 : F) + V z.2)
+    (fun y ↦ by
+      have hy : y - V (V.adjoint y) ∈ V.rangeSubmodule.orthogonal := by
+        simpa only [starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id hV] using
+          (isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id
+            hV).sub_starProjection_mem_orthogonal y
+      exact ⟨(equiv B (V.rangeSubmodule.orthogonal × E)).symm (⟨_, hy⟩, V.adjoint y), by simp⟩)
+    fun z w ↦ by
+      have hz (u : V.rangeSubmodule.orthogonal) (x : E) : inner B (V x) (u : F) = 0 :=
+        CStarSubmodule.mem_orthogonal.mp u.property _ (mem_rangeSubmodule.mpr ⟨x, rfl⟩)
+      have hz' (u : V.rangeSubmodule.orthogonal) (x : E) : inner B (u : F) (V x) = 0 :=
+        CStarSubmodule.mem_orthogonal'.mp u.property _ (mem_rangeSubmodule.mpr ⟨x, rfl⟩)
+      rw [CStarModule.inner_add_left, CStarModule.inner_add_right, CStarModule.inner_add_right, hz,
+        hz', add_zero, zero_add, (adjoint_comp_self_eq_id_iff_inner_map_map V).mp hV, prod_inner,
+        CStarSubmodule.inner_coe]
+
+@[simp]
+theorem orthogonalRangeProdUnitary_apply (hV : V.adjoint.comp V = .id B E)
+    (z : C⋆ᵐᵒᵈ(B, V.rangeSubmodule.orthogonal × E)) :
+    orthogonalRangeProdUnitary hV z = (z.1 : F) + V z.2 :=
+  CStarModuleUnitary.ofSurjective_apply _ _ _ z
+
+/-- The second coordinate of the inverse of `(y, x) ↦ y + V x` is `V*`. -/
+@[simp]
+theorem orthogonalRangeProdUnitary_symm_apply_snd (hV : V.adjoint.comp V = .id B E) (y : F) :
+    ((orthogonalRangeProdUnitary hV).symm y).2 = V.adjoint y := by
+  obtain ⟨z, rfl⟩ : ∃ z, orthogonalRangeProdUnitary hV z = y :=
+    ⟨_, (orthogonalRangeProdUnitary hV).apply_symm_apply y⟩
+  have h : V.adjoint (z.1 : F) = 0 := by
+    rw [← mem_kerSubmodule, kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule]
+    exact z.1.property
+  have hV' : V.adjoint (V z.2) = z.2 := by simpa using DFunLike.congr_fun hV z.2
+  rw [CStarModuleUnitary.symm_apply_apply, orthogonalRangeProdUnitary_apply, map_add, h, hV',
+    zero_add]
+
+/-- The first coordinate of the inverse of `(y, x) ↦ y + V x` is `y - V (V* y)`. -/
+@[simp]
+theorem coe_orthogonalRangeProdUnitary_symm_apply_fst (hV : V.adjoint.comp V = .id B E) (y : F) :
+    (((orthogonalRangeProdUnitary hV).symm y).1 : F) = y - V (V.adjoint y) := by
+  rw [eq_sub_iff_add_eq, ← orthogonalRangeProdUnitary_symm_apply_snd hV y,
+    ← orthogonalRangeProdUnitary_apply hV, CStarModuleUnitary.apply_symm_apply]
+
+end OrthogonalRangeProd
 
 end TauCeti.AdjointableMap

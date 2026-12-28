@@ -184,8 +184,7 @@ theorem ae_antitoneOn_lyapunovExponent [IsFiniteMeasure μ] (hT : MeasurePreserv
   have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).1
   filter_upwards [ae_all_iff.2 h,
     ae_all_iff.2 (hT.quasiMeasurePreserving.ae_isUnit_cocycle hinv)] with x hx hunit
-  exact antitoneOn_of_add_one_le Set.ordConnected_Iio fun i _ _ hi ↦
-    lyapunovExponent_succ_le hunit hi (hx i) (hx (i + 1)) (hx (i + 2))
+  exact antitoneOn_lyapunovExponent_of_tendsto hunit fun k _ ↦ ⟨_, hx k⟩
 
 end MeasurePreserving
 

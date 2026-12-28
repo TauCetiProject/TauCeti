@@ -51,6 +51,8 @@ determinant lines.
 * `TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructurePullbackEquiv_toEquiv_mk`,
   `TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructurePullbackEquiv_toEquiv_inl`: the second
   sends `[p, h]` to `[p, h]`, and in particular `[p, 1]` to `[p, 1]`.
+* `TauCeti.OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_pullback_equiv`: the `Spinᶜ`
+  structure of a pulled-back nowhere vanishing section is the pullback of its `Spinᶜ` structure.
 
 ## References
 
@@ -156,6 +158,22 @@ theorem planeFieldSpinCStructurePullbackEquiv_toEquiv_inl {y : Y}
   OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _
     (OrthonormalFrameLift.Equiv.extend_toEquiv_inl _ _ _ _ _ _ y p)
     (OrthonormalFrameLift.extendPullbackEquiv_toEquiv_inl _ _ _ _ _ _ f y _)
+
+/-- **The `Spinᶜ` structure of a pulled-back vector field is the pullback of its `Spinᶜ`
+structure.** For a continuous map `f : Y → X`, a continuous nowhere vanishing section `V` of `E` and
+the pulled-back section `V'` of `f *ᵖ E`, `V' y = V (f y)`, the `Spinᶜ` structure of `V'`, for the
+pulled-back orientation, is equivalent to the pullback along `f` of the `Spinᶜ` structure of
+`V`. -/
+theorem nonempty_vectorFieldSpinCStructure_pullback_equiv {V : ∀ x, E x}
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+    {V' : ∀ y, ((f : Y → X) *ᵖ E) y}
+    (hV' : Continuous fun y ↦ (⟨y, V' y⟩ : TotalSpace F ((f : Y → X) *ᵖ E)))
+    (hV'₀ : ∀ y, V' y ≠ 0) (hVV' : ∀ y, V' y = V (f y)) :
+    Nonempty ((vectorFieldSpinCStructure (s.pullback f) o hV' hV'₀ hF).Equiv
+      ((vectorFieldSpinCStructure s o hV hV₀ hF).pullback f)) := by
+  rw [vectorFieldSpinCStructure_eq, vectorFieldSpinCStructure_eq]
+  exact ⟨planeFieldSpinCStructurePullbackEquiv s o _ _ hF f _ _ fun y ↦
+    congrArg NormedSpace.normalize (hVV' y)⟩
 
 end OrthonormalFrameBundle
 

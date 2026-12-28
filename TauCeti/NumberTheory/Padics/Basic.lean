@@ -43,8 +43,9 @@ by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
 when the structure map `ℚ_[p] → K` is; in a nontrivial `K` the prime `p` is nonzero
-(`TauCeti.natCast_p_ne_zero`). For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
-by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
+(`TauCeti.natCast_p_ne_zero`, and `TauCeti.neZero_natCast_p` as a `NeZero` fact). For a seminormed
+`ℚ_[p]`-algebra `K`, it scales norms by `‖(1 : K)‖`
+(`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
 (`TauCeti.exists_norm_padicIntAlgebraMap_le`), and when `‖1‖ ≤ 1`
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
@@ -244,6 +245,10 @@ theorem continuous_padicIntAlgebraMap [TopologicalSpace K] (h : Continuous (alge
 theorem natCast_p_ne_zero [Nontrivial K] : (p : K) ≠ 0 := by
   rw [← map_natCast (algebraMap ℚ_[p] K)]
   exact (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+
+/-- In a nontrivial `ℚ_p`-algebra, the prime `p` is nonzero, as a `NeZero` fact. It is not a global
+instance; files that need it enable it with `attribute [local instance]`. -/
+theorem neZero_natCast_p [Nontrivial K] : NeZero (p : K) := ⟨natCast_p_ne_zero⟩
 
 end Algebra
 

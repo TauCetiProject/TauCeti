@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Zonal
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.Matrix.SpecialOrthogonal
 import TauCeti.Analysis.MvPolynomial.Laplacian
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.RingTheory.Polynomial.CyclicInvariants.SemiInvariant
 
 /-!

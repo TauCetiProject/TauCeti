@@ -49,6 +49,8 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.neg_log_valuation_eq_one_iff`: order of vanishing `1` at `v`
   is the value `WithZero.exp (-1)`, which relates the multiplicative value group of the adic
   valuation to the additive order of vanishing used by the class-group interface.
+* `IsDedekindDomain.HeightOneSpectrum.ord_valuation_algebraMap_eq_multiplicity`: the order at `v`
+  of a nonzero element of `R` is the multiplicity of `v` in its principal ideal.
 * `IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff`: the localization of `R`
   at `v`, as a valuation subring of `K`, consists of the fractions `a / s` with `s ∉ v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_injective`: a place is determined
@@ -63,7 +65,9 @@ by the class-group interface and the multiplicative value can be read off from o
   ring (and any valuation subring equal to it) is a localization at the prime, exposing Mathlib's
   quotient-to-residue equivalence.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField_valuationSubring`: its residue field is
-  finite whenever the quotient of the original domain by the prime is finite.
+  finite whenever the quotient of the original domain by the prime is finite, and
+  `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_valuationSubring`: it has as many
+  elements as that quotient.
 * `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one` and
   `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one_of_eq`: the
   uniformisers of the valuation ring at `v` are the elements of valuation `exp (-1)`.
@@ -307,6 +311,13 @@ theorem isCenteredAt_valuationSubring (v : HeightOneSpectrum R) :
 
 variable (v : HeightOneSpectrum R)
 
+/-- The order at `v` of a nonzero element of `R` is the multiplicity of `v` in the principal ideal
+it generates. -/
+theorem ord_valuation_algebraMap_eq_multiplicity {r : R} (hr : r ≠ 0) :
+    (v.valuation K).ord (algebraMap R K r) = multiplicity v.asIdeal (Ideal.span {r}) := by
+  rw [Valuation.ord_def, v.valuation_of_algebraMap, v.intValuation_eq_exp_neg_multiplicity hr,
+    WithZero.log_exp, neg_neg]
+
 /-- The valuation ring at `v` is a localization at `v.asIdeal`, for any algebra structure
 compatible with its inclusion in the fraction field. This exposes Mathlib's localization API,
 including `IsLocalization.AtPrime.equivQuotMaximalIdeal`. -/
@@ -338,6 +349,14 @@ instance finite_residueField_valuationSubring
   Finite.of_equiv (R ⧸ v.asIdeal)
     (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
       (v.valuation K).valuationSubring).toEquiv
+
+/-- The valuation residue field at `v` has as many elements as the quotient by `v`. -/
+theorem natCard_residueField_valuationSubring :
+    Nat.card (IsLocalRing.ResidueField (v.valuation K).valuationSubring) =
+      Nat.card (R ⧸ v.asIdeal) := by
+  rw [← v.valuationSubringAtPrime_eq_valuationSubring (K := K)]
+  exact (Nat.card_congr (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
+    (valuationSubringAtPrime K v)).toEquiv).symm
 
 /-- **Uniformisers of the valuation ring at `v`.** An element of the valuation ring of `K` at
 `v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/

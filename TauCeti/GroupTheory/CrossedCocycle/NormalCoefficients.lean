@@ -65,10 +65,9 @@ def liftEquiv :
     CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) ≃
       {ψ : Γ →* E // (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ} where
   toFun c :=
-    ⟨MonoidHom.mk' (fun γ ↦ ((c γ : K) : E) * φ γ) fun γ δ ↦ by
-        simp only [c.apply_mul, Subgroup.coe_mul, map_mul, MonoidHom.comp_apply,
-          MulAut.conjNormal_apply]
-        group,
+    ⟨c.toMonoidHom K.subtype φ fun γ k ↦ by
+        rw [Subgroup.subtype_apply, Subgroup.subtype_apply, MonoidHom.comp_apply,
+          MulAut.conjNormal_apply, inv_mul_cancel_right],
       (mk'_comp_eq_mk'_comp_iff K).2 fun γ ↦ by simp⟩
   invFun s :=
     ⟨fun γ ↦ ⟨s.val γ * (φ γ)⁻¹,
@@ -77,15 +76,17 @@ def liftEquiv :
         simp only [Subgroup.coe_mul, map_mul, MonoidHom.comp_apply,
           MulAut.conjNormal_apply, mul_inv_rev]
         group⟩
-  left_inv c := CrossedCocycle.ext fun γ ↦ Subtype.ext (mul_inv_cancel_right _ _)
-  right_inv s := Subtype.ext (MonoidHom.ext fun γ ↦ inv_mul_cancel_right _ _)
+  left_inv c := CrossedCocycle.ext fun γ ↦ Subtype.ext <|
+    mul_inv_eq_of_eq_mul (c.toMonoidHom_apply _ _ _ γ)
+  right_inv s := Subtype.ext <| MonoidHom.ext fun γ ↦
+    (CrossedCocycle.toMonoidHom_apply _ _ _ _ γ).trans (inv_mul_cancel_right _ _)
 
 /-- The homomorphism attached to a crossed cocycle `c` is `γ ↦ c γ * φ γ`. -/
 @[simp]
 theorem coe_liftEquiv_apply
     (c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ)) (γ : Γ) :
     (liftEquiv K φ c).val γ = ((c γ : K) : E) * φ γ :=
-  (rfl)
+  c.toMonoidHom_apply K.subtype φ _ γ
 
 /-- The crossed cocycle attached to a homomorphism `ψ` that agrees with `φ` modulo `K` is
 `γ ↦ ψ γ * (φ γ)⁻¹`. -/

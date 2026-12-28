@@ -25,16 +25,17 @@ direction is Mathlib's `ProbabilityTheory.iIndepFun.hasGaussianLaw_add`; this fi
 forward one (H. Cramér, 1936). Theorems characterizing the normal law by independence properties,
 such as Pólya's theorem and the Darmois–Skitovich theorem, reduce to it.
 
-Two statements about a single real random variable `X` used along the way are of independent use,
-for instance in Marcinkiewicz's theorem on characteristic functions of the form `exp ∘ Q`:
+Two statements about a single real random variable `X` used along the way are of independent use;
+the second also identifies the law in Marcinkiewicz's theorem on characteristic functions of the
+form `exp ∘ Q` (`TauCeti.eq_gaussianReal_of_charFun_eventuallyEq_cexp_eval`):
 
 * `TauCeti.exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq` (in
   `TauCeti.Probability.Moments.ComplexMGF`): if `exp (a X²)` is integrable for some `a > 0` and
   the complex moment-generating function of `X` has no zeros, then it is `exp ∘ p` for a complex
   polynomial `p` of degree at most two.
-* `TauCeti.hasGaussianLaw_of_complexMGF_eq_cexp_eval`: under a probability measure `P`, if the
-  complex moment-generating function of `X` is `exp ∘ p` on `ℂ` with `p` of degree at most two,
-  then `X` is normal.
+* `TauCeti.hasLaw_gaussianReal_of_complexMGF_eq_cexp_eval`: under a probability measure `P`, if the
+  complex moment-generating function of `X` is `exp ∘ p` on `ℂ` for a complex polynomial `p`, then
+  `X` is normal, with mean and variance read off from the coefficients of `p`.
 
 ## Main results
 
@@ -74,12 +75,14 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → ℝ}
 
-/-- **A complex moment-generating function that is the exponential of a quadratic polynomial is
-Gaussian.** If `P` is a probability measure and `complexMGF X P = exp ∘ p` on all of `ℂ` for a
-polynomial `p` of degree at most two, then `X` has a Gaussian law. -/
-theorem hasGaussianLaw_of_complexMGF_eq_cexp_eval [IsProbabilityMeasure P] {p : Polynomial ℂ}
-    (hp : p.natDegree ≤ 2) (h : ∀ z, complexMGF X P z = cexp (p.eval z)) :
-    HasGaussianLaw X P := by
+/-- **A complex moment-generating function that is the exponential of a polynomial is Gaussian.**
+If `P` is a probability measure and `complexMGF X P = exp ∘ p` on all of `ℂ` for a complex
+polynomial `p`, then `X` is normal with mean `Re p₁` and variance `2 Re p₂`, where `pₖ` is the
+coefficient of `p` of degree `k`. -/
+theorem hasLaw_gaussianReal_of_complexMGF_eq_cexp_eval [IsProbabilityMeasure P]
+    {p : Polynomial ℂ} (h : ∀ z, complexMGF X P z = cexp (p.eval z)) :
+    HasLaw X (gaussianReal (p.coeff 1).re (2 * (p.coeff 2).re).toNNReal) P := by
+  have hp := natDegree_le_two_of_complexMGF_eq_cexp_eval h
   have hX : AEMeasurable X P :=
     aemeasurable_of_complexMGF_ne_zero (z := 1) one_ne_zero (h 1 ▸ exp_ne_zero _)
   set b := (p.coeff 1).re
@@ -110,7 +113,7 @@ theorem hasGaussianLaw_of_complexMGF_eq_cexp_eval [IsProbabilityMeasure P] {p : 
       (.of_forall fun x ↦ ?_)).symm
     rw [mgf_id_map hX, hmgf, h0, mgf_id_gaussianReal, Real.coe_toNNReal _ (by positivity)]
     ring_nf
-  exact (HasLaw.mk hX hlaw).hasGaussianLaw
+  exact ⟨hX, hlaw⟩
 
 end TauCeti
 
@@ -140,9 +143,9 @@ theorem hasGaussianLaw_left_of_hasGaussianLaw_add (hXY : X ⟂ᵢ[P] Y) (hX : AE
     have := hXY.complexMGF_add hX hY z
     rw [hz, zero_mul, complexMGF_gaussianReal ⟨h.aemeasurable, h.map_eq_gaussianReal⟩] at this
     exact exp_ne_zero _ this
-  obtain ⟨p, hp, hpX⟩ :=
+  obtain ⟨p, -, hpX⟩ :=
     exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq (half_pos hb) hXint hne
-  exact hasGaussianLaw_of_complexMGF_eq_cexp_eval hp hpX
+  exact (hasLaw_gaussianReal_of_complexMGF_eq_cexp_eval hpX).hasGaussianLaw
 
 /-- **An independent summand of a normal random variable is normal.** If `X` and `Y` are
 independent, `Y` is a.e.-measurable and `X + Y` has a Gaussian law, then `Y` has a Gaussian law.

@@ -25,6 +25,11 @@ that Borel measures at zero Lévy–Prokhorov edistance are equal when the first
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist`: on a separable
   pseudometric space, weak convergence of probability measures is convergence to `0` of the
   Lévy–Prokhorov edistances to the limit.
+* `Filter.Tendsto.of_tendsto_levyProkhorovEDist`: on any pseudometric space with measurable open
+  sets, convergence to `0` of the Lévy–Prokhorov edistances implies weak convergence.
+* `MeasureTheory.Measure.levyProkhorovEDist_le_of_forall_le_of_measure_univ_le`: when `ν` is finite
+  and its mass is at most that of `μ`, one of the two inequalities defining `d_LP (μ, ν) ≤ δ`
+  implies the other, whether or not open sets are measurable.
 * `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
   almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between the
   pushforwards of a measure along them is at most `δ`.
@@ -119,6 +124,16 @@ end TauCeti
 
 namespace MeasureTheory.ProbabilityMeasure
 
+/-- On a pseudometric space with measurable open sets, separable or not, probability measures `μ i`
+whose Lévy–Prokhorov edistances to `ν` tend to `0` converge weakly to `ν`. -/
+theorem _root_.Filter.Tendsto.of_tendsto_levyProkhorovEDist {Ω ι : Type*} [PseudoMetricSpace Ω]
+    [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {l : Filter ι} {μ : ι → ProbabilityMeasure Ω}
+    {ν : ProbabilityMeasure Ω}
+    (h : Tendsto (fun i ↦ levyProkhorovEDist (μ i : Measure Ω) ν) l (𝓝 0)) : Tendsto μ l (𝓝 ν) := by
+  have hLP : Tendsto (fun i ↦ LevyProkhorov.ofMeasure (μ i)) l (𝓝 (.ofMeasure ν)) := by
+    simpa only [tendsto_iff_edist_tendsto_0, LevyProkhorov.edist_probabilityMeasure_def] using h
+  exact (LevyProkhorov.continuous_toMeasure_probabilityMeasure.tendsto _).comp hLP
+
 /-- **The Lévy–Prokhorov edistance metrizes weak convergence.** On a separable pseudometric space
 with measurable open sets, probability measures `μ i` converge weakly to `ν` exactly when their
 Lévy–Prokhorov edistances to `ν` tend to `0`. -/
@@ -133,6 +148,34 @@ theorem tendsto_iff_tendsto_levyProkhorovEDist {Ω ι : Type*} [PseudoMetricSpac
 end MeasureTheory.ProbabilityMeasure
 
 namespace MeasureTheory.Measure
+
+/-- If `ν` is finite and its total mass is at most that of `μ`, then the inequalities
+`μ B ≤ ν (thickening ε B) + ε` for measurable `B` and `δ < ε < ∞` are enough to bound the
+Lévy–Prokhorov edistance of `μ` and `ν` by `δ`. Open sets need not be measurable.
+
+This extends Mathlib's `MeasureTheory.levyProkhorovEDist_le_of_forall_le`, for probability measures
+on a space with measurable open sets. The proof is the same, with a measurable hull in place of the
+thickening. -/
+theorem levyProkhorovEDist_le_of_forall_le_of_measure_univ_le
+    {Ω : Type*} [PseudoEMetricSpace Ω] [MeasurableSpace Ω] (μ ν : Measure Ω) [IsFiniteMeasure ν]
+    (huniv : ν univ ≤ μ univ) (δ : ℝ≥0∞)
+    (h : ∀ ε B, δ < ε → ε < ∞ → MeasurableSet B → μ B ≤ ν (thickening ε.toReal B) + ε) :
+    levyProkhorovEDist μ ν ≤ δ := by
+  refine levyProkhorovEDist_le_of_forall μ ν δ fun ε B hδε hε hB ↦ ⟨h ε B hδε hε hB, ?_⟩
+  -- Apply `h` to the complement of a measurable hull `C` of the thickening of `B`.
+  let C := toMeasurable μ (thickening ε.toReal B)
+  have hC : MeasurableSet C := measurableSet_toMeasurable _ _
+  have hCB : thickening ε.toReal Cᶜ ⊆ Bᶜ :=
+    (thickening_subset_of_subset _ (compl_subset_compl.2 (subset_toMeasurable _ _))).trans
+      (thickening_compl_thickening_self_subset_compl _ _)
+  refine (ENNReal.add_le_add_iff_right (measure_ne_top ν Bᶜ)).1 ?_
+  calc ν B + ν Bᶜ = ν univ := measure_add_measure_compl hB
+    _ ≤ μ C + μ Cᶜ := huniv.trans_eq (measure_add_measure_compl hC).symm
+    _ ≤ μ C + (ν Bᶜ + ε) := by
+        gcongr
+        exact (h ε Cᶜ hδε hε hC.compl).trans (by gcongr)
+    _ = μ (thickening ε.toReal B) + ε + ν Bᶜ := by
+        rw [measure_toMeasurable, add_comm (ν Bᶜ), add_assoc]
 
 /-- If two almost-everywhere measurable maps into a common extended pseudometric space are
 almost everywhere at distance at most `δ`, then their pushforwards are at most `δ` apart in the

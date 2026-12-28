@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Zygmund.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Interior
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Interior.Basic
 
 /-!
 # Schauder estimates between vector bundles

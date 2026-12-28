@@ -230,7 +230,7 @@ theorem ae_mem_affineRange_multivariateTMeasure (m : EuclideanSpace ℝ ι) (S :
     (AffineSubspace.isClosed_of_finiteDimensional _).measurableSet
   rw [multivariateTMeasure_of_posSemidef m h.1 h.2]
   refine (ae_map_iff (measurable_scaleMixture m ν).aemeasurable hA).mpr ?_
-  have hZ := ae_mem_affineRange_multivariateGaussian h.2 (0 : EuclideanSpace ℝ ι)
+  have hZ := ae_mem_affineRange_multivariateGaussian (0 : EuclideanSpace ℝ ι) S
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hZ] with z hz
   simp only [SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, sub_zero,
     add_sub_cancel_left] at hz ⊢

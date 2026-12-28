@@ -385,6 +385,12 @@ theorem mul_ofLoop_neg_one_mul (x y : DiagonalExtension θ) :
     x * (ofLoop (-1 : CodeLoop θ) * y) = ofLoop (-1 : CodeLoop θ) * (x * y) := by
   rw [← mul_assoc, Subgroup.mem_center_iff.mp ofLoop_neg_one_mem_center, mul_assoc]
 
+/-- The element `x_{-1} x` of the diagonal extension commutes with `x`: the element `x_{-1}` is
+central. -/
+theorem commute_ofLoop_neg_one_mul_self (x : DiagonalExtension θ) :
+    Commute (ofLoop (-1 : CodeLoop θ) * x) x :=
+  Commute.mul_left (Subgroup.mem_center_iff.mp ofLoop_neg_one_mem_center x).symm (Commute.refl x)
+
 /-- **The centre of the diagonal extension is `{1, x_{-1}}`.** -/
 theorem mem_center_iff_eq_one_or {x : DiagonalExtension θ} :
     x ∈ center (DiagonalExtension θ) ↔ x = 1 ∨ x = ofLoop (-1) := by

@@ -49,6 +49,8 @@ labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEq
 * `TauCeti.labelledTreeEquivSigma n`: a labelled tree as a tree together with a labelling.
 * `TauCeti.PlaneTree.contourLabel t ℓ`: the labels read along the depth-first walk around `t`.
 * `TauCeti.PlaneTree.sumIncrements t δ`: the label function whose increments are `δ`.
+* `TauCeti.PlaneTree.childOffsetsEquiv t`: functions vanishing at the root and off the vertices,
+  as families of offsets of the children of each vertex.
 * `TauCeti.PlaneTree.labellingEquivIncrements t`: labellings of `t` as increments in `{-1, 0, 1}`
   on its nonroot vertices.
 * `TauCeti.PlaneTree.wellLabellingEquivPosLabelling t`, `TauCeti.wellLabelledTreeEquiv n`:
@@ -266,6 +268,65 @@ theorem sumIncrements_sub_dropLast {ℓ : List ℕ → ℤ} (h0 : ℓ [] = 0)
         List.dropLast_concat]
       ring
   · rw [sumIncrements_of_notMem _ hu, hoff u hu]
+
+/-- The increment at the address `u` of a family `x` of tuples indexed by the vertices: at a child
+`v ++ [j + 1]` of a vertex `v` it is the entry `x v j`. The values at the other addresses, in
+particular at `[]`, are junk values. -/
+private def childOffsetsIncrement (x : ∀ u : TreeVertex t, Fin (t.degreeAt u) → ℤ)
+    (u : List ℕ) : ℤ :=
+  if h : u.dropLast ∈ t.vertices ∧ u.getLastD 0 - 1 < t.degreeAt u.dropLast then
+    x ⟨u.dropLast, h.1⟩ ⟨u.getLastD 0 - 1, h.2⟩ else 0
+
+private theorem childOffsetsIncrement_append_singleton
+    (x : ∀ u : TreeVertex t, Fin (t.degreeAt u) → ℤ) (u : TreeVertex t)
+    (j : Fin (t.degreeAt u)) : childOffsetsIncrement x (u.val ++ [j.val + 1]) = x u j := by
+  have key (v : List ℕ) (hv : v = u.val) (h : v ∈ t.vertices) (h' : j.val < t.degreeAt v) :
+      x ⟨v, h⟩ ⟨j, h'⟩ = x u j := by
+    subst hv
+    rfl
+  simpa [childOffsetsIncrement, u.property] using key _ List.dropLast_concat _ _
+
+variable (t) in
+/-- The functions on addresses with value `0` at the root and off the vertices correspond to the
+families of integer tuples indexed by the vertices, the tuple at a vertex `u` having one entry for
+each child of `u`: the difference of the values at the child and at `u`. -/
+noncomputable def childOffsetsEquiv :
+    {ℓ : List ℕ → ℤ // ℓ [] = 0 ∧ ∀ u ∉ t.vertices, ℓ u = 0} ≃
+      (∀ u : TreeVertex t, Fin (t.degreeAt u) → ℤ) where
+  toFun ℓ u j := ℓ.val (u.val ++ [j.val + 1]) - ℓ.val u.val
+  invFun x := ⟨t.sumIncrements (childOffsetsIncrement x), sumIncrements_nil _,
+    fun _ hu ↦ sumIncrements_of_notMem _ hu⟩
+  left_inv ℓ := by
+    refine Subtype.ext ((sumIncrements_congr fun v hv hne ↦ ?_).trans
+      (sumIncrements_sub_dropLast ℓ.property.1 ℓ.property.2))
+    obtain ⟨u, j, rfl⟩ : ∃ u j, v = u ++ [j] := ⟨_, _, (List.dropLast_append_getLast hne).symm⟩
+    obtain ⟨hj, hj'⟩ := append_singleton_mem_vertices_iff.1 hv
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hj
+    rw [List.dropLast_concat]
+    exact childOffsetsIncrement_append_singleton _ ⟨u, mem_vertices_of_append_mem hv⟩ ⟨j, hj'⟩
+  right_inv x := by
+    funext u j
+    dsimp only
+    rw [sumIncrements_append_singleton _ (append_singleton_mem_vertices_iff.2 ⟨by omega, j.isLt⟩),
+      add_sub_cancel_left, childOffsetsIncrement_append_singleton]
+
+/-- The entries of the tuple at `u` are the differences of the values at the children of `u` and
+at `u`. -/
+@[simp] theorem childOffsetsEquiv_apply
+    (ℓ : {ℓ : List ℕ → ℤ // ℓ [] = 0 ∧ ∀ u ∉ t.vertices, ℓ u = 0}) (u : TreeVertex t)
+    (j : Fin (t.degreeAt u)) :
+    t.childOffsetsEquiv ℓ u j = ℓ.val (u.val ++ [j.val + 1]) - ℓ.val u.val :=
+  (rfl)
+
+/-- The value at the child `u ++ [j + 1]` of the function with offsets `x` is its value at `u`
+plus the entry `x u j`. With the value `0` at the root, this computes the function at every
+vertex. -/
+theorem childOffsetsEquiv_symm_apply_append_singleton
+    (x : ∀ u : TreeVertex t, Fin (t.degreeAt u) → ℤ) (u : TreeVertex t)
+    (j : Fin (t.degreeAt u)) :
+    (t.childOffsetsEquiv.symm x).val (u.val ++ [j.val + 1]) =
+      (t.childOffsetsEquiv.symm x).val u.val + x u j := by
+  rw [← sub_eq_iff_eq_add', ← childOffsetsEquiv_apply, Equiv.apply_symm_apply]
 
 /-- Increments in `{-1, 0, 1}` at the nonroot vertices give a labelling. -/
 theorem isLabelling_sumIncrements {δ : List ℕ → ℤ}

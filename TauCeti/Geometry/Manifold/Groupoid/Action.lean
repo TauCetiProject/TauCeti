@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Groupoid.Action
+public import TauCeti.CategoryTheory.Groupoid.Action.Equivariant
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.Fibers
 import TauCeti.Geometry.Manifold.Immersion.Differential
@@ -88,6 +88,8 @@ groupoid reduction.
 * `TauCeti.IsLieGroupoidAction.mfderiv_infinitesimalAction`: `dp(a_X(x)) = dt(a)`.
 * `TauCeti.IsLieGroupoidAction.range_mfderiv_coe_fiber`: the tangent space of a regular fibre of
   the anchor is the kernel of its differential.
+* `TauCeti.GroupoidAction.IsEquivariant.contMDiff_fiberRestrict`: a smooth equivariant map
+  restricts to smooth maps between regular fibres.
 * `TauCeti.OneObjectGroupoid.isLieGroupoidAction_iff_contMDiffSMul`: smooth actions of `SingleObj G`
   are the smooth actions of the Lie group `G`.
 
@@ -510,6 +512,56 @@ theorem fiberDiffeomorph_symm_apply {m n : C} (f : m ⟶ n) (hm : IsRegularValue
   (rfl)
 
 end IsLieGroupoidAction
+
+/-! ### Equivariant maps between regular fibres -/
+
+namespace GroupoidAction.IsEquivariant
+
+variable {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [FiniteDimensional ℝ EY]
+  [TopologicalSpace HY] {L : ModelWithCorners ℝ EY HY} [L.Boundaryless] [TopologicalSpace Y]
+  [ChartedSpace HY Y] [IsManifold L ∞ Y] {p : X → C} {p' : Y → C} [GroupoidAction C p]
+  [GroupoidAction C p'] [IsLieGroupoidAction I J K p] [IsLieGroupoidAction I J L p'] {φ : X → Y}
+
+/-- An equivariant map `φ` for smooth actions of a Lie groupoid that is differentiable at a point
+`x` of the fibre over a common regular value `m` of the two anchors restricts to a map
+`p⁻¹(m) → p'⁻¹(m)` of the fibres that is differentiable at `x`. -/
+theorem mdifferentiableAt_fiberRestrict (hφ : IsEquivariant p p' φ) {m : C}
+    (hm : IsRegularValue K I p m) (hm' : IsRegularValue L I p' m) {x : {x : X // p x = m}}
+    (hφx : MDifferentiableAt K L φ x) :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hm
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hm'
+    MDifferentiableAt 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ EY - finrank ℝ E) → ℝ) (hφ.fiberRestrict m) x := by
+  let := IsLieGroupoidAction.fiberChartedSpace I J hm
+  let := IsLieGroupoidAction.fiberChartedSpace I J hm'
+  have := IsLieGroupoidAction.isManifold_fiber I J hm
+  have := IsLieGroupoidAction.isManifold_fiber I J hm'
+  refine ((IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hm').mdifferentiableAt_iff_comp
+    (by simp)).2 ?_
+  rw [hφ.coe_comp_fiberRestrict]
+  exact hφx.comp x
+    ((IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hm).contMDiff.mdifferentiable (by simp) x)
+
+/-- **Equivariant maps are smooth between regular fibres.** Let `φ : X → Y` be equivariant for
+smooth actions of a Lie groupoid on `p : X → C` and `p' : Y → C`, and let `m` be a regular value of
+both anchors. If `φ` is `C^n`, for `n ≤ ∞`, then so is its restriction `p⁻¹(m) → p'⁻¹(m)`. -/
+theorem contMDiff_fiberRestrict (hφ : IsEquivariant p p' φ) {n : ℕ∞ω} (hn : n ≤ ∞)
+    (hφn : ContMDiff K L n φ) {m : C} (hm : IsRegularValue K I p m)
+    (hm' : IsRegularValue L I p' m) :
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hm
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hm'
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ EY - finrank ℝ E) → ℝ) n (hφ.fiberRestrict m) := by
+  let := IsLieGroupoidAction.fiberChartedSpace I J hm
+  let := IsLieGroupoidAction.fiberChartedSpace I J hm'
+  have := IsLieGroupoidAction.isManifold_fiber I J hm
+  have := IsLieGroupoidAction.isManifold_fiber I J hm'
+  refine ((IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hm').of_le hn).contMDiff_iff_comp.2
+    ?_
+  rw [hφ.coe_comp_fiberRestrict]
+  exact hφn.comp ((IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hm).contMDiff.of_le hn)
+
+end GroupoidAction.IsEquivariant
 
 /-! ### Examples -/
 

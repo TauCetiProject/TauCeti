@@ -322,6 +322,26 @@ theorem mem_branchSystem_iff {x : V → ℤ} :
   G.mem_branchSystem_iff.mpr
     ⟨Pi.single_nonneg.mpr zero_le_one, [], Quiver.isSinkAdmissible_nil _, i, by simp⟩
 
+/-- On one vertex the only branch is the simple vector, even in the presence of a loop. -/
+theorem branchSystem_eq_singleton [Subsingleton V] (v : V) :
+    G.branchSystem = {Pi.single v 1} := by
+  have ha (l : List V) (x : V → ℤ) : |G.reflectionList l x v| = |x v| := by
+    induction l generalizing G x with
+    | nil => rfl
+    | cons i l ih =>
+      have he : Finset.univ.erase v = ∅ := by
+        ext j
+        simp [Subsingleton.elim j v]
+      rw [Subsingleton.elim i v, reflectionList_cons, LinearEquiv.trans_apply, ih,
+        reflection_apply_self, he, Finset.sum_empty, add_zero, abs_neg]
+  refine Set.eq_singleton_iff_unique_mem.mpr ⟨G.single_mem_branchSystem v, ?_⟩
+  intro x hx
+  obtain ⟨hn, l, _, i, hi⟩ := G.mem_branchSystem_iff.mp hx
+  funext j
+  have hv := ha l x
+  rw [hi, Subsingleton.elim i v, Pi.single_eq_same, abs_one, abs_of_nonneg (hn v)] at hv
+  rw [Subsingleton.elim j v, Pi.single_eq_same, hv]
+
 /-- A branch is nonzero, since all reflections are linear automorphisms. -/
 theorem ne_zero_of_mem_branchSystem {x : V → ℤ} (hx : x ∈ G.branchSystem) : x ≠ 0 := by
   obtain ⟨_, l, _, i, hi⟩ := G.mem_branchSystem_iff.mp hx

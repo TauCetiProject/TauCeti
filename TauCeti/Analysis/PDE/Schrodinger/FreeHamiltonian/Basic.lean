@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Fourier.PhaseGroup
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.Basic
 public import Mathlib.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
@@ -30,9 +32,9 @@ here as the conjugate of multiplication by `4π² ‖ξ‖² / (2m)`, on its max
 Fourier transform of `L²`. For `m ≠ 0` this file identifies the operator with `-1/(2m)` times the
 Laplacian in the sense of distributions, and its domain with the Sobolev space `H²(E; F)`. It
 proves that the operator is self-adjoint, that it is nonnegative for `m ≥ 0`, that test functions
-and Schwartz functions are cores, and that for `m > 0` its spectrum is `[0, ∞)`. It is also the
-Stone generator of the unitary group `exp(itH₀)`, whose reversal in time is the free Schrödinger
-evolution.
+and Schwartz functions are cores, and that for `m > 0` its spectrum and its essential spectrum
+are `[0, ∞)`. It is also the Stone generator of the unitary group `exp(itH₀)`, whose reversal in
+time is the free Schrödinger evolution.
 
 ## Main definitions
 
@@ -47,6 +49,10 @@ evolution.
 * `TauCeti.mem_graph_freeHamiltonian_iff_weakLaplacianLp`: the same against test functions, so that
   `-2m H₀` is the `L²` Laplacian `TauCeti.weakLaplacianLp`, the generator of the heat semigroup.
 * `TauCeti.mem_domain_freeHamiltonian_iff_memSobolev`: for `m ≠ 0`, the domain is `H²(E; F)`.
+* `TauCeti.freeHamiltonian_eq_smul`: for nonzero masses, the free Hamiltonian of mass `m'` is
+  `m / m'` times that of mass `m`.
+* `TauCeti.isRelativelyBounded_freeHamiltonian`: the free Hamiltonian of mass `m'` is bounded
+  relative to that of mass `m ≠ 0`, with constants `0` and `|m / m'|`.
 * `TauCeti.isSelfAdjoint_freeHamiltonian`: `H₀` is self-adjoint.
 * `TauCeti.freeHamiltonian_eq_stoneGenerator`: `H₀` is the Stone generator of the unitary group
   `TauCeti.phaseGroup` with phase `ξ ↦ 4π² ‖ξ‖² / (2m)`, that is, `-laplacianSymbol / (2m)`.
@@ -56,6 +62,9 @@ evolution.
 * `TauCeti.spectrum_freeHamiltonian`: for `m > 0`, `E ≠ 0` and `F ≠ 0`, the spectrum is `[0, ∞)`.
   For `E = 0` the operator is zero (`TauCeti.freeHamiltonian_of_subsingleton`), so the hypothesis
   on `E` cannot be dropped.
+* `TauCeti.essentialSpectrum_freeHamiltonian`: under the same hypotheses the essential spectrum is
+  also `[0, ∞)`, since that set has no isolated points; so the discrete spectrum is empty
+  (`TauCeti.discreteSpectrum_freeHamiltonian`).
 
 ## References
 
@@ -205,6 +214,42 @@ theorem domain_freeHamiltonian_eq (hm : m ≠ 0) {m' : ℝ} (hm' : m' ≠ 0) :
     (freeHamiltonian (E := E) F m).domain = (freeHamiltonian F m').domain :=
   SetLike.ext fun _ ↦ (mem_domain_freeHamiltonian_iff_memSobolev hm).trans
     (mem_domain_freeHamiltonian_iff_memSobolev hm').symm
+
+/-- **Changing the mass rescales the free Hamiltonian**: on the domain at mass `m ≠ 0`, the operator
+of mass `m'` is `m / m'` times that of mass `m`. For `m' = 0` both `m / m'` and the operator of mass
+`m'` are zero. -/
+theorem smul_freeHamiltonian_mem_graph_freeHamiltonian (hm : m ≠ 0) (m' : ℝ)
+    (u : (freeHamiltonian (E := E) F m).domain) :
+    ((u : Lp F 2 (volume : Measure E)), ((m / m' : ℝ) : ℂ) • freeHamiltonian F m u) ∈
+      (freeHamiltonian F m').graph := by
+  rw [mem_graph_freeHamiltonian_iff, FourierTransform.fourier_smul]
+  filter_upwards [Lp.coeFn_smul ((m / m' : ℝ) : ℂ)
+    (𝓕 (freeHamiltonian F m u) : Lp F 2 (volume : Measure E)),
+    coeFn_fourier_freeHamiltonian u] with ξ h₁ h₂
+  have hs : m / m' * (4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m)) =
+      4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m') := by
+    rcases eq_or_ne m' 0 with rfl | hm'
+    · simp
+    · field_simp
+  rw [h₁, Pi.smul_apply, h₂, smul_smul, ← Complex.ofReal_mul, hs]
+
+/-- **The free Hamiltonians of two nonzero masses are proportional**: `H₀` at mass `m'` is `m / m'`
+times `H₀` at mass `m`, with the same domain. -/
+theorem freeHamiltonian_eq_smul (hm : m ≠ 0) {m' : ℝ} (hm' : m' ≠ 0) :
+    freeHamiltonian (E := E) F m' = ((m / m' : ℝ) : ℂ) • freeHamiltonian F m :=
+  LinearPMap.ext (domain_freeHamiltonian_eq hm' hm) fun u hu hu' ↦
+    (freeHamiltonian F m').mem_graph_snd_inj ((freeHamiltonian F m').mem_graph ⟨u, hu⟩)
+      (smul_freeHamiltonian_mem_graph_freeHamiltonian hm m' ⟨u, hu'⟩) rfl
+
+/-- The free Hamiltonian of mass `m'` is bounded relative to that of mass `m ≠ 0`, with constants
+`0` and `|m / m'|`. -/
+theorem isRelativelyBounded_freeHamiltonian (hm : m ≠ 0) (m' : ℝ) :
+    (freeHamiltonian (E := E) F m').IsRelativelyBounded (freeHamiltonian F m) 0 |m / m'| := by
+  refine ⟨fun u hu ↦ LinearPMap.mem_domain_of_mem_graph
+    (smul_freeHamiltonian_mem_graph_freeHamiltonian hm m' ⟨u, hu⟩), fun u ↦ ?_⟩
+  rw [(freeHamiltonian F m').mem_graph_snd_inj ((freeHamiltonian F m').mem_graph _)
+    (smul_freeHamiltonian_mem_graph_freeHamiltonian hm m' u) rfl,
+    norm_smul, Complex.norm_real, Real.norm_eq_abs, zero_mul, zero_add]
 
 /-- A Schwartz function and its Laplacian, divided by `-2m`, form a pair on the graph. For `m = 0`
 both the operator and `(-2m)⁻¹` are zero. -/
@@ -413,6 +458,26 @@ theorem spectrum_freeHamiltonian (hm : 0 < m) :
   rw [freeHamiltonian_def, LinearPMap.spectrum_conj,
     Lp.spectrum_maximalMultiplication_of_continuous hc hc.aestronglyMeasurable, range_multiplier hm,
     hcl.closure_eq]
+
+/-- The spectrum `[0, ∞)` of the free Hamiltonian has no isolated points. -/
+private theorem preperfect_spectrum_freeHamiltonian (hm : 0 < m) :
+    Preperfect (freeHamiltonian (E := E) F m).spectrum := by
+  rw [spectrum_freeHamiltonian hm]
+  exact (isPreconnected_Ici.image _ Complex.continuous_ofReal.continuousOn).preperfect_of_nontrivial
+    (Complex.ofReal_injective.injOn.nontrivial_image_iff.2 ⟨0, self_mem_Ici, 1, zero_le_one,
+      zero_ne_one⟩)
+
+/-- **The essential spectrum of the free Hamiltonian is `[0, ∞)`**, since its spectrum `[0, ∞)` has
+no isolated points. -/
+theorem essentialSpectrum_freeHamiltonian (hm : 0 < m) :
+    (freeHamiltonian (E := E) F m).essentialSpectrum = Complex.ofReal '' Ici 0 := by
+  rw [LinearPMap.essentialSpectrum_eq_spectrum_of_preperfect
+    (preperfect_spectrum_freeHamiltonian hm), spectrum_freeHamiltonian hm]
+
+/-- The free Hamiltonian has no discrete spectrum: no point of its spectrum is isolated. -/
+theorem discreteSpectrum_freeHamiltonian (hm : 0 < m) :
+    (freeHamiltonian (E := E) F m).discreteSpectrum = ∅ :=
+  LinearPMap.discreteSpectrum_eq_empty_of_preperfect (preperfect_spectrum_freeHamiltonian hm)
 
 /-- The real spectrum of the free Hamiltonian is `[0, ∞)`. -/
 theorem realSpectrum_freeHamiltonian (hm : 0 < m) :

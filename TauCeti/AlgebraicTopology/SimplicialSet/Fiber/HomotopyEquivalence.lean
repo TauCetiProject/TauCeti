@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
-import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Pullback
 
 /-!
@@ -17,8 +16,8 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Pullback
 An `SSet.IsHomotopyEquivalenceOver` has an inverse over the same base with both
 inverse laws witnessed by homotopies constant over the base. It is stable under base change
 (`SSet.IsHomotopyEquivalenceOver.of_isPullback`), so it gives equivalences on fibres without
-fibrancy assumptions. A weak homotopy equivalence over the base between Kan complexes which are
-Kan fibrations over it is such an equivalence
+fibrancy assumptions. A weak homotopy equivalence over the base between Kan fibrations over it,
+with target a Kan complex, is such an equivalence
 (`SSet.isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence`), and therefore stays a weak
 homotopy equivalence after any base change.
 
@@ -115,19 +114,14 @@ theorem isHomotopyEquivalenceOver_of_section {T : SSet.{u}} (i : X ⟶ T) (a : T
     simp [reassoc_of% hia, ← Category.assoc, hg]
 
 open modelCategoryQuillen in
-/-- A weak homotopy equivalence over `S` between Kan complexes whose maps to `S` are Kan fibrations
-is a homotopy equivalence over `S`. -/
-theorem isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence [KanComplex X] [KanComplex Y]
+/-- A weak homotopy equivalence over `S` between Kan fibrations `p : X ⟶ S` and `q : Y ⟶ S`, with
+`Y` a Kan complex, is a homotopy equivalence over `S`. -/
+theorem isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence [KanComplex Y]
     [Fibration p] [Fibration q] [IsWeakHomotopyEquivalence f] (hf : f ≫ q = p) :
     IsHomotopyEquivalenceOver p q f := by
   -- Factor the graph of `f` as an anodyne extension followed by a Kan fibration, as in
   -- `RightFibration/Whitehead.lean`. Both projections are trivial fibrations.
-  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := hasGraphFactorization_iff.1
-    (hasGraphFactorization_of_hasFactorization anodyneExtensions (fibrations SSet.{u})
-      (mem_fibrations p) (mem_fibrations q) hf fun a ha i hi hia ↦ by
-        have : Fibration a := ⟨ha⟩
-        exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia)
-  have : Fibration b := ⟨hb⟩
+  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, _⟩ := exists_graph_factorization hf
   exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha
     (rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hib)
 

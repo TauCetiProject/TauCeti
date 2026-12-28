@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
-public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
-public import TauCeti.Analysis.SierpinskiGasket.Energy
+public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -45,10 +44,17 @@ So harmonicity at a vertex of `V_m` passes from level `m` to level `m + 1`
 (`harmonicAt_levelNetwork_succ_of_rule`), and the new vertices are harmonic
 (`harmonicAt_levelNetwork_succ_of_rule_of_notMem`). These are the two steps showing that a
 function following the rule at every level is harmonic at every level at the vertices outside `V_0`
-(Kigami, Lemma 4.5 and Corollary 6.14). For functions with a Laplacian, the limit of `E_m(u, v)` as
-`m → ∞` is the energy form `E(u, v)` that appears in the Gauss–Green formula, and
-`energyForm_succ_of_rule` is the consistency step of a level-by-level solution of Poisson's
-equation.
+(Kigami, Lemma 4.5 and Corollary 6.14).
+
+Extending `u` by the rule (`ruleExtension`) from level to level writes `E_m(u, v)` as a level form
+`E_n(h, v)` of any finer level `n`, where `h` agrees with `u` on `V_m` and has values between the
+least and the greatest value of `u` there (`exists_eqOn_mapsTo_energyForm_eq`). This expresses the
+Laplacian of level `m` at a vertex as a combination of the Laplacians of level `n` with weights in
+`[0, 1]`.
+
+For functions with a Laplacian, the limit of `E_m(u, v)` as `m → ∞` is the energy form `E(u, v)`
+that appears in the Gauss–Green formula, and `energyForm_succ_of_rule` is the consistency step of a
+level-by-level solution of Poisson's equation.
 
 ## Main definitions
 
@@ -60,9 +66,15 @@ equation.
 * `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
 * `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
   follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
+* `TauCeti.SierpinskiGasket.energy_succ_add_of_rule`: `E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)` for
+  such a `v` and every `g` vanishing on `V_m`.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
   `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
   of such a function at the old and at the new vertices.
+* `TauCeti.SierpinskiGasket.exists_eqOn_mapsTo_energyForm_eq`: a level form `E_m(u, ·)` is a level
+  form `E_n(h, ·)` at every level `n ≥ m`, with `h` an extension of `u` with no larger range.
+* `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_eq_add_sum`: the Laplacian of level `m`
+  of any function as a combination of its Laplacians of level `m + 1`.
 
 ## References
 
@@ -175,12 +187,27 @@ theorem energyForm_single_left_of_mem {m : ℕ} {x : Plane} (hx : x ∈ vertices
     Function.update_comp_eq_of_injective' (0 : Plane → ℝ) Subtype.val_injective ⟨x, hx⟩ 1
   rw [energyForm_apply, hs, single_dotProduct, one_mul]
 
+/-- The level form against the indicator of the corner `pᵢ` is the Laplacian of level `m` at
+`cornerVertex m i`. -/
+theorem energyForm_single_corner_left (m : ℕ) (i : Fin 3) (v : Plane → ℝ) :
+    energyForm m (Pi.single (corner i) 1) v =
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) (cornerVertex m i) := by
+  rw [← coe_cornerVertex m i]
+  exact energyForm_single_left_of_mem (cornerVertex m i).property v
+
 /-- The level form against the indicator of a point outside `V_m` vanishes. -/
 theorem energyForm_single_left_of_notMem {m : ℕ} {x : Plane} (hx : x ∉ vertices m)
     (v : Plane → ℝ) : energyForm m (Pi.single x 1) v = 0 := by
   have hs : (fun y : vertices m ↦ (Pi.single x 1 : Plane → ℝ) y) = 0 :=
     Function.update_comp_eq_of_forall_ne' (0 : Plane → ℝ) 1 fun y h ↦ hx (h ▸ y.property)
   rw [energyForm_apply, hs, zero_dotProduct]
+
+/-- The level form `E_m(u, v)` as a sum over the vertices of level `m` of the values of `u` times
+the level forms against the indicators of the vertices, the Laplacians of `v`. -/
+theorem energyForm_eq_sum_mul_single (m : ℕ) (u v : Plane → ℝ) :
+    energyForm m u v = ∑ x ∈ vertices m, u x * energyForm m (Pi.single x 1) v := by
+  rw [energyForm_apply, dotProduct, ← Finset.sum_coe_sort (vertices m)]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [energyForm_single_left_of_mem x.property]
 
 /-! ### The level forms and the `(2/5, 2/5, 1/5)` rule -/
 
@@ -244,6 +271,16 @@ theorem energyForm_succ_of_rule_left (u : Plane → ℝ) :
     energyForm (m + 1) v u = energyForm m v u := by
   rw [energyForm_comm, energyForm_succ_of_rule hv, energyForm_comm]
 
+/-- **The energy added by leaving the rule at the new vertices.** If `v` follows the
+`(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1` and `g` vanishes on `V_m`, then
+`E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)`: `v` and `g` are orthogonal for the level form of level
+`m + 1`. -/
+theorem energy_succ_add_of_rule {g : Plane → ℝ} (hg : Set.EqOn g 0 (vertices m)) :
+    energy (m + 1) (v + g) = energy m v + energy (m + 1) g := by
+  rw [energy_add, ← energyForm_eq_sum_edges, (energy_succ_eq_iff m v).2 hv,
+    energyForm_succ_of_rule_left hv, energyForm_congr (Set.eqOn_refl v _) hg, map_zero, mul_zero,
+    add_zero]
+
 /-- **The rule preserves the Laplacian at the old vertices.** If `v` follows the
 `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`, then at every vertex `x` of level `m` its
 Laplacians in the level networks of levels `m + 1` and `m` agree. In terms of the level sums, the
@@ -283,5 +320,75 @@ theorem harmonicAt_levelNetwork_succ_of_rule_of_notMem {x : Plane}
   exact levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem hv hx₁ hx
 
 end Rule
+
+/-- The level form of level `m + 1` against the rule extension of `u` from level `m` is the
+level-`m` form against `u`. -/
+theorem energyForm_succ_ruleExtension_left (m : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + 1) (ruleExtension m u) v = energyForm m u v := by
+  rw [energyForm_succ_of_rule_left (ruleExtension_wordMap_midpoint_eq_ruleExtension u)]
+  exact energyForm_congr (eqOn_ruleExtension m u) fun _ _ ↦ rfl
+
+/-- The level form of level `m + 1` of `u` against the rule extension of `v` from level `m` is the
+level-`m` form of `u` against `v`. -/
+theorem energyForm_succ_ruleExtension_right (m : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + 1) u (ruleExtension m v) = energyForm m u v := by
+  rw [energyForm_comm, energyForm_succ_ruleExtension_left, energyForm_comm]
+
+/-- **Level forms at a coarse level are level forms at every finer level.** For `m ≤ n`, the values
+of `u` on `V_m` extend to a function `h` with `E_n(h, v) = E_m(u, v)` for every `v`, whose values
+on `V_n` stay in any prescribed convex set containing the values of `u` on `V_m`. For the
+indicator of a vertex `x` of level `m` and the interval `[0, 1]`, `h` is on `V_n` the piecewise
+harmonic tent function at `x`. -/
+theorem exists_eqOn_mapsTo_energyForm_eq {m n : ℕ} (hmn : m ≤ n) {u : Plane → ℝ} {s : Set ℝ}
+    (hs : Convex ℝ s) (hu : Set.MapsTo u (vertices m) s) :
+    ∃ h : Plane → ℝ, Set.EqOn h u (vertices m) ∧ Set.MapsTo h (vertices n) s ∧
+      ∀ v, energyForm n h v = energyForm m u v := by
+  induction n, hmn using Nat.le_induction with
+  | base => exact ⟨u, Set.eqOn_refl u _, hu, fun _ ↦ rfl⟩
+  | succ n hmn ih =>
+    obtain ⟨h, hu, hs', hE⟩ := ih
+    exact ⟨ruleExtension n h,
+      ((eqOn_ruleExtension n h).mono (monotone_vertices hmn)).trans hu,
+      mapsTo_ruleExtension hs hs', fun v ↦ by rw [energyForm_succ_ruleExtension_left, hE]⟩
+
+/-- **The Laplacian of level `m` in terms of level `m + 1`.** At a vertex `x` of level `m`, the
+level-`m` Laplacian of any function `v` is its level-`(m + 1)` Laplacian at `x` plus a combination
+of its level-`(m + 1)` Laplacians at the new vertices `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))`. The weights are
+the values there of the rule extension of the indicator of `x`. -/
+theorem levelNetwork_laplacian_mulVec_eq_add_sum {m : ℕ} (v : Plane → ℝ) {x : Plane}
+    (hx : x ∈ vertices m) :
+    ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) ⟨x, hx⟩ =
+      ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y)
+          ⟨x, vertices_subset_vertices_succ m hx⟩ +
+        ∑ p : (Fin m → Fin 3) × Fin 3,
+          ruleExtension m (Pi.single x 1)
+              (sierpinskiIFS.wordMap (List.ofFn p.1)
+                (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2)))) *
+            ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y)
+              ⟨_, wordMap_midpoint_mem_vertices_succ p.1 p.2⟩ := by
+  set u : Plane → ℝ := Pi.single x 1
+  let q (p : (Fin m → Fin 3) × Fin 3) : Plane :=
+    sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2)))
+  have hq : Function.Injective q := wordMap_midpoint_injective m
+  have hqm (p) : q p ∉ vertices m := wordMap_midpoint_notMem_vertices p.1 p.2
+  -- On the vertices of level `m + 1` the rule extension is a combination of indicators.
+  have hsplit : Set.EqOn (ruleExtension m u)
+      (u + ∑ p, ruleExtension m u (q p) • Pi.single (q p) (1 : ℝ)) (vertices (m + 1)) := by
+    intro y hy
+    simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
+    obtain hy | ⟨w, i, hwi⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hy
+    · rw [eqOn_ruleExtension m u hy, sum_eq_zero, add_zero]
+      exact fun p _ ↦ by rw [ite_eq_right fun h : y = q p ↦ hqm p (h ▸ hy), mul_zero]
+    · obtain rfl : q (w, i) = y := hwi
+      have hu : u (q (w, i)) = 0 :=
+        Pi.single_eq_of_ne (fun h : q (w, i) = x ↦ hqm (w, i) (h ▸ hx)) _
+      simp [hu, hq.eq_iff]
+  rw [← energyForm_single_left_of_mem hx, ← energyForm_succ_ruleExtension_left,
+    energyForm_congr hsplit (Set.eqOn_refl v _), map_add, LinearMap.add_apply, map_sum,
+    LinearMap.sum_apply, energyForm_single_left_of_mem (vertices_subset_vertices_succ m hx)]
+  congr 1
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul,
+    energyForm_single_left_of_mem (wordMap_midpoint_mem_vertices_succ p.1 p.2)]
 
 end TauCeti.SierpinskiGasket

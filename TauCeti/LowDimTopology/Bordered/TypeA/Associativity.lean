@@ -413,7 +413,7 @@ the tuples of block lengths with total `n`. -/
 private theorem typeABoxModule_matrixAct_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) {K J : ℕ}
     (hK : ∀ k, K ≤ k → Mm.act k = 0) (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) (n : ℕ)
     (φ : X → Y → M) (z : X) (y' : Y) :
-    (P.typeABoxModule Mm hM).matrixAct X n (fun _ => Γ) φ z y' =
+    (P.typeABoxModule Mm (Or.inr hM)).matrixAct X n (fun _ => Γ) φ z y' =
       ∑ k ∈ range K, ∑ j ∈ Fintype.piFinset (fun _ : Fin k => range J)
         with Fin.partialSum j (Fin.last k) = n,
         (Mm.matrix Y).matrixAct X k (fun t => P.pathCoeff Γ (j t)) φ z y' := by
@@ -435,7 +435,7 @@ of `M` over `Y × X` twisted by the matrix whose entry from `(y, x)` to `(y', x'
 asked of `Γ`. -/
 theorem twistedDifferential_matrix_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     {J : ℕ} (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) (φ : X → Y → M) (z : X) (y' : Y) :
-    ((P.typeABoxModule Mm hM).matrix X).twistedDifferential Γ φ z y' =
+    ((P.typeABoxModule Mm (Or.inr hM)).matrix X).twistedDifferential Γ φ z y' =
       (Mm.matrix (Y × X)).twistedDifferential
         (Matrix.of fun p q => ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1)
         (fun p => φ p.2 p.1) (y', z) := by
@@ -450,9 +450,9 @@ theorem twistedDifferential_matrix_typeABoxModule_apply (hM : ∃ K, ∀ k, K �
   -- Paths of `Γ` cut into fewer than `K` blocks of lengths at most `J` have length less than
   -- `K * (J + 1)`, so the operations of `M ⊠ P` along `Γ` vanish from there on.
   have hvanish (n : ℕ) (hn : K * (J + 1) ≤ n) :
-      (P.typeABoxModule Mm ⟨K, hK⟩).matrixAct X n (fun _ => Γ) = 0 := by
+      (P.typeABoxModule Mm (Or.inr ⟨K, hK⟩)).matrixAct X n (fun _ => Γ) = 0 := by
     refine LinearMap.ext fun φ => funext fun z => funext fun y' => ?_
-    rw [P.typeABoxModule_matrixAct_apply Γ Mm _ hK hJ1]
+    rw [P.typeABoxModule_matrixAct_apply Γ Mm ⟨K, hK⟩ hK hJ1]
     refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun j hj => ?_
     obtain ⟨hjJ, hjn⟩ := Finset.mem_filter.mp hj
     exact absurd (hjn ▸ partialSum_last_lt_mul (Finset.mem_range.mp hk) (by omega) hjJ)
@@ -471,7 +471,7 @@ theorem twistedDifferential_matrix_typeABoxModule_apply (hM : ∃ K, ∀ k, K �
     ext x x' y y'
     simp [Matrix.sum_apply]
   simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
-    P.typeABoxModule_matrixAct_apply Γ Mm _ hK hJ1,
+    P.typeABoxModule_matrixAct_apply Γ Mm ⟨K, hK⟩ hK hJ1,
     UngradedAInfinityRightModule.matrixAct_prod_apply,
     hC, MultilinearMap.map_sum_finset]
   rw [Finset.sum_comm]
@@ -487,7 +487,7 @@ module `M ⊠ P` with `N` is the differential of the matrix module of `M` over t
 `∑ m ⊗ y ⊗ x` with coefficients `φ x y`, both sides agree at every generator `y' ⊗ z`. -/
 theorem typeABoxDifferential_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (φ : X → Y → M) (z : X) (y' : Y) :
-    N.typeABoxDifferential (P.typeABoxModule Mm hM) φ z y' =
+    N.typeABoxDifferential (P.typeABoxModule Mm (Or.inr hM)) φ z y' =
       (Mm.matrix (Y × X)).twistedDifferential (P.boxCoeff N) (fun p => φ p.2 p.1) (y', z) := by
   obtain ⟨J, hJ⟩ := P.exists_pathCoeff_coeff_eq_zero N h
   have hC : (Matrix.of fun (p q : Y × X) =>
@@ -504,7 +504,7 @@ the identification of the row vectors `X → Y → M` with the row vectors `Y ×
 theorem typeABoxDifferential_typeABoxModule (hdB : IsUngradedDGAlgebra dB)
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (φ : X → Y → M) (z : X) (y' : Y) :
-    N.typeABoxDifferential (P.typeABoxModule Mm hM) φ z y' =
+    N.typeABoxDifferential (P.typeABoxModule Mm (Or.inr hM)) φ z y' =
       (P.boxTypeD N hdB h).typeABoxDifferential Mm (fun p => φ p.2 p.1) (y', z) := by
   rw [P.typeABoxDifferential_typeABoxModule_apply N Mm hM h,
     TypeDStructure.typeABoxDifferential_def, boxTypeD_coeff]
