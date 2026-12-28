@@ -37,11 +37,10 @@ and `B` at `v` and with `dΦ (τ, w)` tangent to `C` and `C'` at `Φ x`. When th
 
 * `C` and `C'` are transverse at `Φ x`
   (`TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner`), as `A` and `B` are at `v` by
-  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root` of
-  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse`, and the derivative
-  of `Φ`
-  carries `ℝ × (T A ∩ T B)` onto a subspace transverse to `T C ∩ T C'`
-  (`TauCeti.IsTreeTransverseAt.map_sup_inf_eq_top`);
+  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`, and the derivative of `Φ`
+  carries `ℝ × (T A ∩ T B)` onto a subspace transverse to `T C ∩ T C'` by
+  `TauCeti.IsTreeTransverseAt.map_sup_inf_eq_top`, both of
+  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse`;
 * the tree tangent space has dimension `1 + n` minus the codimensions of the four tangent spaces
   (`TauCeti.IsTreeTransverseAt.finrank_treeTangent_add`), being the kernel of the derivative of the
   tree map followed by the quotient by the product of the tangent spaces, which is onto;
@@ -188,40 +187,6 @@ theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner
     congrArg (fun u ↦ u.2.2.2) hwz
   rw [← h₃, eq_neg_of_add_eq_zero_left h₄]
   exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.2.2)) (Submodule.mem_sup_left hz.2.2.1)
-
-/-- **A transverse tree map is transverse to the inner intersection.** If the tree map is
-transverse at `x = (t, v)` to `A × B × C × C'` with parameter directions `P`, then the derivative of
-`Φ` carries `P × (T_v A ∩ T_v B)` onto a subspace which, with `T_{Φ x} C ∩ T_{Φ x} C'`, spans `E`.
-This is the transversality of `Φ`, restricted to `ℝ × (A ∩ B)`, to `C ∩ C'`. -/
-theorem IsTreeTransverseAt.map_sup_inf_eq_top (h : IsTreeTransverseAt E Φ P A B C C' x) :
-    ((P.prod (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊓
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2))).map
-        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap : ℝ × E →ₗ[ℝ] E) :
-        Submodule ℝ E) ⊔
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x)) ⊓
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x)) : Submodule ℝ E) = ⊤ := by
-  refine eq_top_iff.2 fun e _ ↦ ?_
-  -- The derivative of `Φ`, read as a linear map of the model spaces.
-  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap
-  -- Write `(0, 0, e, e)` through the transversality, as the image of `w` plus a tangent vector
-  -- `z`: then `w.2` is tangent to `A` and to `B`, and the last two components of `z` agree.
-  have hmem : ((0, 0, e, e) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
-  rw [← isTreeTransverseAt_iff.1 h] at hmem
-  obtain ⟨_, ⟨w, hw, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
-  simp only [Submodule.mem_prod] at hz hw
-  have h₁ : w.2 + z.1 = 0 := congrArg Prod.fst hwz
-  have h₂ : w.2 + z.2.1 = 0 := congrArg (fun u ↦ u.2.1) hwz
-  have h₃ : d w + z.2.2.1 = e :=
-    congrArg (fun u ↦ u.2.2.1) hwz
-  have h₄ : d w + z.2.2.2 = e :=
-    congrArg (fun u ↦ u.2.2.2) hwz
-  have hzz : z.2.2.1 = z.2.2.2 := add_left_cancel (h₃.trans h₄.symm)
-  rw [← h₃]
-  refine Submodule.add_mem_sup (Submodule.mem_map_of_mem ⟨hw.1, ?_, ?_⟩) ⟨hz.2.2.1, hzz ▸ hz.2.2.2⟩
-  · rw [eq_neg_of_add_eq_zero_left h₁]
-    exact neg_mem hz.1
-  · rw [eq_neg_of_add_eq_zero_left h₂]
-    exact neg_mem hz.2.1
 
 variable [FiniteDimensional ℝ E]
 
