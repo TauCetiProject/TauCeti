@@ -20,7 +20,7 @@ For a family `p : X ⟶ B` and an affine group scheme `G` over `X`, we extend
 using `StackInGroupoids.sigmaOver`. A point over `A` consists of a map `a : A ⟶ B` and
 a torsor under the pullback of `G` to `A ×[B] X`.
 
-The inclusion of the fibre over `a` is fully faithful, so `bunG.autTrivialEquiv`
+The inclusion of the fibre over `a` is fully faithful, so `bunG.autTrivialMulEquiv`
 identifies automorphisms of the trivial bundle with sections of `G` over `A ×[B] X`.
 For a constant group on a smooth projective geometrically connected curve over a field
 `k`, this gives the group of `k`-points, finite when `k` is finite and the group has
@@ -101,16 +101,16 @@ lemma trivial_fiber :
 
 /-- Automorphisms in the bundle stack of the trivial bundle over `a` are sections of
 `G` over `A ×[B] X`. The inclusion of the fibre over `a` is fully faithful. -/
-noncomputable def autTrivialEquiv :
+noncomputable def autTrivialMulEquiv :
     Aut (trivial p G a) ≃* ((Over.pullback p).obj (Over.mk a) ⟶ G.X) :=
   ((fullyFaithfulι (principalBundleStack (Over.mk p) G) a).autMulEquivOfFullyFaithful
     (principalBundleStack.trivial (Over.mk p) G (Over.mk a))).symm.trans
     (principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a))
 
 /-- Including a torsor automorphism into the stack preserves its associated section. -/
-lemma autTrivialEquiv_mapAut
+lemma autTrivialMulEquiv_mapAut
     (σ : Aut (principalBundleStack.trivial (Over.mk p) G (Over.mk a))) :
-    autTrivialEquiv p G a
+    autTrivialMulEquiv p G a
         ((Pseudofunctor.sigmaOver.ι (principalBundleStack (Over.mk p) G) a).mapAut _ σ) =
       principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a) σ := by
   rw [← (fullyFaithfulι (principalBundleStack (Over.mk p) G) a).autMulEquivOfFullyFaithful_apply]
@@ -119,8 +119,8 @@ lemma autTrivialEquiv_mapAut
 
 /-- The automorphism of the stack point attached to a section is the image of its
 torsor automorphism under the inclusion of the fibre. -/
-lemma autTrivialEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj (Over.mk a) ⟶ G.X) :
-    ((autTrivialEquiv p G a).symm g).asIso.hom =
+lemma autTrivialMulEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj (Over.mk a) ⟶ G.X) :
+    ((autTrivialMulEquiv p G a).symm g).asIso.hom =
       (Pseudofunctor.sigmaOver.ι (principalBundleStack (Over.mk p) G) a).map
         ((principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a)).symm g).asIso.hom :=
   (rfl)
@@ -149,10 +149,10 @@ lemma mapTrivialIso_def :
 
 /-- Under the canonical identification of trivial bundles, pulling back an
 automorphism restricts its section along the induced map of base changes. -/
-theorem autTrivialEquiv_autMulEquivOfIso_mapAut (φ : Aut (trivial p G a)) :
-    autTrivialEquiv p G (g ≫ a)
+theorem autTrivialMulEquiv_autMulEquivOfIso_mapAut (φ : Aut (trivial p G a)) :
+    autTrivialMulEquiv p G (g ≫ a)
         (Aut.autMulEquivOfIso (mapTrivialIso p G a g) (Functor.mapAut _ _ φ)) =
-      (Over.pullback p).map (lift g a) ≫ autTrivialEquiv p G a φ := by
+      (Over.pullback p).map (lift g a) ≫ autTrivialMulEquiv p G a φ := by
   let F := principalBundleStack (Over.mk p) G
   let t := principalBundleStack.trivial (Over.mk p) G (Over.mk a)
   let e := principalBundleStack.mapTrivialIso (Over.mk p) G (lift g a)
@@ -164,7 +164,7 @@ theorem autTrivialEquiv_autMulEquivOfIso_mapAut (φ : Aut (trivial p G a)) :
   rw [h, ← MulEquiv.trans_apply, ← Aut.autMulEquivOfIso_trans] at h'
   rw [mapTrivialIso_def, Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply]
   -- Pullback in bunG is sigmaOver.map along the underlying arrow of lift g a.
-  erw [← h', autTrivialEquiv_mapAut, autTrivialEquiv_mapAut]
+  erw [← h', autTrivialMulEquiv_mapAut, autTrivialMulEquiv_mapAut]
   exact principalBundleStack.autTrivialMulEquiv_autMulEquivOfIso_mapAut
     (Over.mk p) G (lift g a) ψ
 
@@ -177,20 +177,21 @@ variable (S : Over B) (H : Grp (Over B)) [IsAffineHom H.X.hom]
 /-- Suppose `H` is affine over `B` and `S` is affine. If projection from `S ×[B] X` to
 `S` induces an isomorphism on global functions, automorphisms of the trivial bundle
 under the pullback of `H` are the `S`-points of `H`. -/
-noncomputable def autTrivialEquivOfIsIsoAppTop [IsAffine S.left]
+noncomputable def autTrivialMulEquivOfIsIsoAppTop [IsAffine S.left]
     (h : IsIso (Limits.pullback.fst S.hom p).appTop) :
     Aut (trivial p ((Over.pullback p).mapGrp.obj H) S.hom) ≃* (S ⟶ H.X) :=
-  (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S.hom).trans
+  (autTrivialMulEquiv p ((Over.pullback p).mapGrp.obj H) S.hom).trans
     (MulEquiv.ofBijective (Over.pullback p).homMonoidHom
       (TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isAffineHom_of_isIso_appTop p
         (Y := S) (Y' := H.X) h)).symm
 
 /-- An `S`-point acts through its pullback to `S ×[B] X`. -/
 @[simp]
-lemma autTrivialEquivOfIsIsoAppTop_symm_apply [IsAffine S.left]
+lemma autTrivialMulEquivOfIsIsoAppTop_symm_apply [IsAffine S.left]
     (h : IsIso (Limits.pullback.fst S.hom p).appTop) (g : S ⟶ H.X) :
-    (autTrivialEquivOfIsIsoAppTop p S H h).symm g =
-      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S.hom).symm ((Over.pullback p).map g) :=
+    (autTrivialMulEquivOfIsIsoAppTop p S H h).symm g =
+      (autTrivialMulEquiv p ((Over.pullback p).mapGrp.obj H) S.hom).symm
+        ((Over.pullback p).map g) :=
   (rfl)
 
 variable {k : Type u} [Field k]
@@ -201,18 +202,18 @@ variable {k : Type u} [Field k]
 and let `H` be affine over `B`. The fibre of `p` at `s` then has global functions `k`,
 so automorphisms of the trivial bundle under the pullback of `H` over `s` identify
 with points of `H` above `s`. -/
-noncomputable def autTrivialEquivOfBaseChange :
+noncomputable def autTrivialMulEquivOfBaseChange :
     Aut (trivial p ((Over.pullback p).mapGrp.obj H) s) ≃* (Over.mk s ⟶ H.X) := by
   have h := (Limits.pullback.fst s p).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   have : IsAffine (Over.mk s).left := inferInstanceAs (IsAffine (Spec (.of k)))
-  exact autTrivialEquivOfIsIsoAppTop p (Over.mk s) H h
+  exact autTrivialMulEquivOfIsIsoAppTop p (Over.mk s) H h
 
 /-- The section of the pulled back group giving a constant automorphism is the pullback
 of the point of the original group. -/
 @[simp]
-lemma autTrivialEquivOfBaseChange_symm_apply (g : Over.mk s ⟶ H.X) :
-    (autTrivialEquivOfBaseChange p H s).symm g =
-      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) s).symm
+lemma autTrivialMulEquivOfBaseChange_symm_apply (g : Over.mk s ⟶ H.X) :
+    (autTrivialMulEquivOfBaseChange p H s).symm g =
+      (autTrivialMulEquiv p ((Over.pullback p).mapGrp.obj H) s).symm
         ((Over.pullback p).map g) :=
   (rfl)
 
@@ -228,7 +229,7 @@ theorem finite_aut_trivial_of_baseChange {k : Type u} [Field k] [Finite k]
     (s : Spec (.of k) ⟶ B) :
     Finite (Aut (trivial p ((Over.pullback p).mapGrp.obj H) s)) := by
   have := Scheme.Hom.finite_over_hom s H.X
-  exact Finite.of_equiv _ (autTrivialEquivOfBaseChange p H s).symm.toEquiv
+  exact Finite.of_equiv _ (autTrivialMulEquivOfBaseChange p H s).symm.toEquiv
 
 end bunG
 
