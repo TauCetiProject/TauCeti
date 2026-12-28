@@ -54,11 +54,26 @@ theorem completeEdges_nil (X : Set V) : (nil : G.Walk u u).completeEdges X = ∅
   ext
   simp
 
-open Classical in
 @[simp]
-theorem completeEdges_empty (p : G.Walk u v) : p.completeEdges ∅ = p.edges.toFinset := by
+theorem completeEdges_empty [DecidableEq V] (p : G.Walk u v) :
+    p.completeEdges ∅ = p.edges.toFinset := by
   ext
   simp
+
+/-- Enlarging the set of required neighbours can only remove complete edges. -/
+theorem completeEdges_anti (p : G.Walk u v) (h : X ⊆ Y) :
+    p.completeEdges Y ⊆ p.completeEdges X := by
+  intro e he
+  obtain ⟨hem, hall⟩ := mem_completeEdges.mp he
+  exact mem_completeEdges.mpr ⟨hem, fun w hw x hx ↦ hall w hw x (h hx)⟩
+
+/-- The edges complete to a union are those complete to both sets. -/
+@[simp]
+theorem completeEdges_union [DecidableEq V] (p : G.Walk u v) (X Y : Set V) :
+    p.completeEdges (X ∪ Y) = p.completeEdges X ∩ p.completeEdges Y := by
+  ext e
+  simp only [mem_completeEdges, Finset.mem_inter, Set.forall_mem_union, forall_and]
+  tauto
 
 @[simp]
 theorem completeEdges_reverse (p : G.Walk u v) (X : Set V) :
@@ -66,11 +81,20 @@ theorem completeEdges_reverse (p : G.Walk u v) (X : Set V) :
   ext
   simp
 
-open Classical in
 @[simp]
-theorem completeEdges_append (p : G.Walk u s) (q : G.Walk s v) (X : Set V) :
+theorem completeEdges_append [DecidableEq V] (p : G.Walk u s) (q : G.Walk s v) (X : Set V) :
     (p.append q).completeEdges X = p.completeEdges X ∪ q.completeEdges X := by
-  simp only [completeEdges, edges_append, List.toFinset_append, Finset.filter_union]
+  ext
+  simp [or_and_right]
+
+/-- Splitting a trail counts each complete edge in exactly one of the two pieces. -/
+theorem card_completeEdges_append {p : G.Walk u s} {q : G.Walk s v}
+    (h : (p.append q).IsTrail) (X : Set V) :
+    ((p.append q).completeEdges X).card = (p.completeEdges X).card + (q.completeEdges X).card := by
+  classical
+  rw [completeEdges_append, Finset.card_union_of_disjoint]
+  exact Finset.disjoint_left.mpr fun _ hp hq ↦
+    ((isTrail_append p q).mp h).2.2 (mem_completeEdges.mp hp).1 (mem_completeEdges.mp hq).1
 
 /-- Completeness of the edges of a walk to an arbitrary set can be tested on a
 finite subset. This lets finite parity arguments apply to infinite sets. -/
@@ -86,18 +110,13 @@ theorem exists_finite_subset_completeEdges_eq (p : G.Walk u v) (X : Set V) :
   choose f hf hbad using hw
   have : Finite D := hd.to_subtype
   have hsub : Set.range f ⊆ X := Set.range_subset_iff.mpr hf
-  refine ⟨_, hsub, Set.finite_range f, ?_⟩
-  ext e
-  constructor
-  · intro he
-    by_contra hn
-    obtain ⟨hem, hall⟩ := mem_completeEdges.mp he
-    let d : D := ⟨e, mem_edgeSet.mpr hem, hn⟩
-    obtain ⟨w, hw, h⟩ := hbad d
-    exact h (hall w hw _ (Set.mem_range_self d))
-  · intro he
-    obtain ⟨hem, hall⟩ := mem_completeEdges.mp he
-    exact mem_completeEdges.mpr ⟨hem, fun w hw x hx ↦ hall w hw x (hsub hx)⟩
+  refine ⟨_, hsub, Set.finite_range f, Finset.Subset.antisymm ?_ (p.completeEdges_anti hsub)⟩
+  intro e he
+  by_contra hn
+  obtain ⟨hem, hall⟩ := mem_completeEdges.mp he
+  let d : D := ⟨e, mem_edgeSet.mpr hem, hn⟩
+  obtain ⟨w, hw, h⟩ := hbad d
+  exact h (hall w hw _ (Set.mem_range_self d))
 
 /-- A leap for a path of length at least two consists of two distinct nonadjacent
 outside vertices. Each sees both ends and just one more vertex, the second for the
@@ -142,8 +161,6 @@ theorem IsLeap.exists_isInducedPath_compl (h : p.IsLeap a b) (hp : p.IsPath)
     simpa only [snd, penultimate, hl] using p.adj_getVert_succ (i := 1) (by omega)
   have hs : p.snd ∈ p.support := p.getVert_mem_support _
   have ht : p.penultimate ∈ p.support := p.getVert_mem_support _
-  have outside {w x : V} (hw : w ∈ p.support) (hx : x ∉ p.support) : w ≠ x :=
-    fun he ↦ hx (he ▸ hw)
   have inner {i : ℕ} (hi : 0 < i) (hi' : i < p.length) :
       p.getVert i ≠ u ∧ p.getVert i ≠ v := by
     rw [Ne, Ne, hp.getVert_eq_start_iff hi'.le, hp.getVert_eq_end_iff hi'.le]
@@ -152,10 +169,10 @@ theorem IsLeap.exists_isInducedPath_compl (h : p.IsLeap a b) (hp : p.IsPath)
   have ht' : p.penultimate ≠ u ∧ p.penultimate ≠ v :=
     inner (i := p.length - 1) (by omega) (by omega)
   have hsb : Gᶜ.Adj p.snd b := by
-    refine ⟨outside hs h.right_notMem, ?_⟩
+    refine ⟨ne_of_mem_of_not_mem hs h.right_notMem, ?_⟩
     simp [h.adj_right _ hs, hs'.1, hs'.2, hm.ne]
   have hat : Gᶜ.Adj a p.penultimate := by
-    refine Adj.symm ⟨outside ht h.left_notMem, ?_⟩
+    refine Adj.symm ⟨ne_of_mem_of_not_mem ht h.left_notMem, ?_⟩
     simp [h.adj_left _ ht, ht'.1, ht'.2, hm.ne.symm]
   have hsa := (h.adj_left _ hs).mpr (Or.inr (Or.inl rfl))
   have htb := (h.adj_right _ ht).mpr (Or.inr (Or.inl rfl))
@@ -257,11 +274,9 @@ private theorem card_seenEdges_append {l : G.Walk u s} {r : G.Walk s v}
   classical
   have he : seenEdges (l.append r) X = seenEdges l X ∪ seenEdges r X := by
     simp only [seenEdges, edges_append, List.toFinset_append, Finset.filter_union]
-  have hd : l.edges.Disjoint r.edges :=
-    List.disjoint_of_nodup_append (by simpa only [edges_append] using h.edges_nodup)
   rw [he, Finset.card_union_of_disjoint]
   exact Finset.disjoint_left.mpr fun _ hl hr ↦
-    hd (mem_seenEdges.mp hl).1 (mem_seenEdges.mp hr).1
+    ((isTrail_append l r).mp h).2.2 (mem_seenEdges.mp hl).1 (mem_seenEdges.mp hr).1
 
 private theorem seenEdges_eq_empty_of_interval (hq : q.IsPath)
     (hi : ∀ w ∈ q.interior, ∀ x ∈ X, ¬G.Adj w x) (hl : q.length ≠ 1) :
@@ -365,9 +380,10 @@ private theorem even_card_inter_seenEdges
         Set.mem_singleton_iff, exists_eq_left]
       rw [← and_or_left, ← and_or_left, or_comm]
     have hint : F Y ∩ F {a} = p.completeEdges (insert a A) ∩ seenEdges p Y := by
+      rw [Set.insert_eq, completeEdges_union]
       ext e
-      simp only [F, Finset.mem_inter, mem_seenEdges, mem_completeEdges, Set.forall_mem_insert,
-        Set.mem_singleton_iff, exists_eq_left, forall_and]
+      simp only [F, Finset.mem_inter, mem_seenEdges, mem_completeEdges,
+        Set.mem_singleton_iff, exists_eq_left, forall_eq]
       tauto
     have he := Finset.card_union_add_card_inter (F Y) (F {a})
     rw [hun, hint] at he
@@ -379,9 +395,9 @@ private theorem even_card_inter_seenEdges
 end IsBerge
 
 /-- **Roussel–Rubio parity lemma for stable sets** (Trotignon, Lemma 7.1).
-The number of edges complete to a disjoint stable set has the parity of the path
-length if the ends are complete to the set, with the possible exception of an
-odd path of length at least three for which the set contains a leap. -/
+In a Berge graph, let an induced path have both ends complete to a disjoint stable set.
+The number of edges complete to the set has the parity of the path length unless
+the path is odd of length at least three and the set contains a leap. -/
 theorem IsBerge.rousselRubio_of_isIndepSet (hG : G.IsBerge) (hX : G.IsIndepSet X)
     {p : G.Walk u v} (hp : p.IsInducedPath) (hdis : ∀ w ∈ p.support, w ∉ X)
     (hu : ∀ x ∈ X, G.Adj u x) (hv : ∀ x ∈ X, G.Adj v x) :
