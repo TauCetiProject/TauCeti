@@ -14,7 +14,9 @@ import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.InformationTheory.KullbackLeibler.Pinsker
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.MeasurableHull
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
@@ -65,7 +67,8 @@ integrable.
 * `TauCeti.isLUB_mul_log_add_mul_log_sub_klBin`: on that domain, `klBin` is the supremum of its
   affine lower bounds `TauCeti.mul_log_add_mul_log_sub_le_klBin`.
 * `TauCeti.two_mul_sq_sub_le_klBin`: Pinsker's inequality `2 (a - b)² ≤ klBin a b` on that domain.
-* `TauCeti.integral_mem_klBin_domain`: means of functions with values in that domain lie in it.
+* `TauCeti.integral_mem_klBin_domain`: if `(f x, g x)` lies in that domain almost surely and `g` is
+  integrable, then the pair of the means of `f` and `g` lies in it.
 * `TauCeti.exists_integrable_le_klBin_of_lt_klBin_integral`: Jensen's inequality for `klBin`,
   through integrable lower bounds of `klBin (f x) (g x)`.
 * `TauCeti.neg_mul_log_sub_log_two_le_klBin`: `-a log b - log 2 ≤ klBin a b` for
@@ -424,17 +427,16 @@ theorem mul_log_add_mul_log_sub_le_klBin {a b u v : ℝ}
     (hab : (a, b) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ)))
     (hu : 0 < u) (hv : 0 < v) :
     a * log u + (1 - a) * log v - (b * u + (1 - b) * v - 1) ≤ klBin a b := by
-  -- each of the two terms of `klBin` satisfies the bound, by `log x ≤ x - 1`
+  -- each of the two terms of `klBin` satisfies the bound, by the Fenchel–Young inequality for
+  -- `klFun`
   have key {x y w : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : y = 0 → x = 0) (hw : 0 < w) :
       x * log w + x - y * w ≤ x * log (x / y) := by
-    rcases hx.eq_or_lt with rfl | hx
-    · simpa using mul_nonneg hy hw.le
-    have hy : 0 < y := hy.lt_of_ne' fun h ↦ hx.ne' (hxy h)
-    have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (x := y * w / x) (by positivity))
-      hx.le
-    rw [log_div (by positivity) hx.ne', log_mul hy.ne' hw.ne', mul_sub x (y * w / x),
-      mul_div_cancel₀ _ hx.ne'] at h
-    rw [log_div hx.ne' hy.ne']
+    rcases hy.eq_or_lt with rfl | hy
+    · simp [hxy rfl]
+    have h := mul_le_mul_of_nonneg_left
+      (mul_sub_exp_sub_one_le_klFun (div_nonneg hx hy.le) (log w)) hy.le
+    rw [exp_log hw, mul_klFun_div hy.ne', mul_sub, ← mul_assoc, mul_div_cancel₀ _ hy.ne'] at h
+    rw [mul_log_div _ hy.ne']
     linarith
   have h : 0 ≤ a ∧ 0 ≤ 1 - a ∧ 0 ≤ b ∧ 0 ≤ 1 - b ∧ (b = 0 → a = 0) ∧ (1 - b = 0 → 1 - a = 0) := by
     simp only [mem_union, mem_prod, mem_insert_iff, mem_singleton_iff, Prod.mk.injEq, mem_Icc,
@@ -501,8 +503,9 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsZeroOrProbabilit
   {f g : α → ℝ}
 
 /-- The domain `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}` of joint convexity of `klBin` is stable under
-averages, although it is not closed: if `(f x, g x)` lies in it almost surely, so does the pair of
-the means of `f` and `g`. For `μ = 0` the means are `(0, 0)`. -/
+averages, although it is not closed: if `g` is integrable and `(f x, g x)` lies in it almost surely
+under a probability measure, then the pair of the means of `f` and `g` lies in it. The function `f`
+need not be measurable. For the zero measure the means are `(0, 0)`. -/
 theorem integral_mem_klBin_domain (hg : Integrable g μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) :
     (∫ x, f x ∂μ, ∫ x, g x ∂μ) ∈
@@ -517,23 +520,21 @@ theorem integral_mem_klBin_domain (hg : Integrable g μ)
   have hgI := (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (h.mono fun _ hx ↦ hx.2.1) hg
   refine ⟨hfI, hgI, ?_⟩
   -- a mean at an endpoint of `[0, 1]` forces the variable to be almost surely constant
-  rcases hgI.1.eq_or_lt with h₀ | h₀
-  · have hg₀ := (integral_eq_zero_iff_of_nonneg_ae (h.mono fun _ hx ↦ hx.2.1.1) hg).1 h₀.symm
-    refine .inr (integral_congr_ae ?_)
-    filter_upwards [h, hg₀] with x hx hx₀
-    exact hx.2.2.resolve_left fun h' ↦ h'.1.ne' hx₀
-  rcases hgI.2.eq_or_lt with h₁ | h₁
-  · have hg₁ := (integral_eq_iff_of_ae_le hg (integrable_const 1)
-      (h.mono fun _ hx ↦ hx.2.1.2)).1 (by simpa using h₁)
-    refine .inr (integral_congr_ae ?_)
-    filter_upwards [h, hg₁] with x hx hx₁
-    exact hx.2.2.resolve_left fun h' ↦ h'.2.ne hx₁
-  exact .inl ⟨h₀, h₁⟩
+  by_cases h01 : ∫ x, g x ∂μ = 0 ∨ ∫ x, g x ∂μ = 1
+  · refine .inr (integral_congr_ae ?_)
+    filter_upwards [h, hg.ae_eq_integral_of_integral_eq_zero_or_one (h.mono fun _ hx ↦ hx.2.1) h01]
+      with x hx hgx
+    refine hx.2.2.resolve_left fun h' ↦ ?_
+    rw [hgx] at h'
+    exact h01.elim h'.1.ne' h'.2.ne
+  · rw [not_or] at h01
+    exact .inl ⟨hgI.1.lt_of_ne' h01.1, hgI.2.lt_of_ne h01.2⟩
 
 /-- **Jensen's inequality for the binary divergence**, through integrable lower bounds. If
-`(f x, g x)` almost surely lies in the domain of joint convexity of `klBin`, then every
-`c < klBin (∫ f) (∫ g)` is less than the integral of an integrable lower bound of
-`klBin (f x) (g x)`. The function `klBin (f x) (g x)` itself need not be integrable. -/
+`f` is integrable and `(f x, g x)` lies in the domain of joint convexity of `klBin` almost surely
+under a probability measure (or the zero measure), then every `c < klBin (∫ f) (∫ g)` is less than
+the integral of an integrable lower bound of `klBin (f x) (g x)`. Neither `g` nor
+`klBin (f x) (g x)` need be integrable. -/
 theorem exists_integrable_le_klBin_of_lt_klBin_integral (hf : Integrable f μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) {c : ℝ}
     (hc : c < klBin (∫ x, f x ∂μ) (∫ x, g x ∂μ)) :

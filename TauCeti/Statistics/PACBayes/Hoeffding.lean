@@ -16,8 +16,9 @@ deviation of the empirical risk from the risk has a sub-Gaussian moment generati
 parameter `1 / (4n)`, so for every real `β`
 `E exp (β (risk − empirical risk)) ≤ exp (β² / (8n))`, and likewise with the two risks exchanged.
 These are the exponential moment bounds for a single hypothesis that, combined with the
-PAC-Bayesian change of measure inequality `TauCeti.measure_exists_integral_gt_klDiv_add_log_le`,
-give Catoni's bound at a fixed inverse temperature.
+PAC-Bayesian change of measure inequality
+`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le`, give Catoni's bound at a fixed
+inverse temperature.
 By Fubini's theorem the first bound also holds for the average of the exponential moment over a
 probability measure on hypotheses fixed before the sample; this averaged bound feeds the oracle
 inequality in expectation for the Gibbs posterior,
