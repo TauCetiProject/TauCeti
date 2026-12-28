@@ -91,6 +91,11 @@ theorem levyIntegrand_def (t x : ℝ) :
     levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncate 1 x : ℂ) * I :=
   (rfl)
 
+/-- The truncation term does not affect the real part of the Lévy–Khintchine integrand. -/
+theorem re_levyIntegrand (t x : ℝ) :
+    (levyIntegrand t x).re = Real.cos (t * x) - 1 := by
+  simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
+
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
 @[simp]
 theorem levyIntegrand_zero_left (x : ℝ) : levyIntegrand 0 x = 0 := by
@@ -320,7 +325,7 @@ the Lévy–Khintchine integrand. -/
 theorem integrable_one_sub_cos_mul (T : LevyTriplet) (t : ℝ) :
     Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure := by
   refine (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ ?_)
-  simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
+  simp [re_levyIntegrand]
 
 /-- The real part of the exponent: `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν`. -/
 theorem re_exponent (T : LevyTriplet) (t : ℝ) :
@@ -331,7 +336,7 @@ theorem re_exponent (T : LevyTriplet) (t : ℝ) :
   have hre := integral_re (T.integrable_levyIntegrand t)
   simp only [RCLike.re_to_complex] at hre
   rw [exponent_def, add_re, ← hre, neg_add, ← integral_neg]
-  simp [levyIntegrand_def, ← ofReal_mul, ← ofReal_pow, exp_ofReal_mul_I_re]
+  simp [re_levyIntegrand, ← ofReal_mul, ← ofReal_pow]
 
 /-- The real part of the Lévy–Khintchine exponent is nonpositive. -/
 theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0 := by

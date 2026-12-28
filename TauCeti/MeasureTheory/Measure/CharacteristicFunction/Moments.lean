@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
@@ -357,21 +358,19 @@ theorem _root_.MeasureTheory.Integrable.tendsto_two_mul_integral_one_sub_cos_mul
     (hμ : Integrable (fun x ↦ x ^ 2) μ) :
     Tendsto (fun t ↦ 2 * (∫ x, (1 - Real.cos (t * x)) ∂μ) / t ^ 2) (𝓝[≠] 0)
       (𝓝 (∫ x, x ^ 2 ∂μ)) := by
-  -- Dominated convergence for `x² sinc (t x / 2)² ≤ x²`.
-  have hlim : Tendsto (fun t ↦ ∫ x, x ^ 2 * Real.sinc (t * x / 2) ^ 2 ∂μ) (𝓝[≠] 0)
+  have hlim : Tendsto (fun t ↦ ∫ x, Real.sinc (t * x / 2) ^ 2 * x ^ 2 ∂μ) (𝓝[≠] 0)
       (𝓝 (∫ x, x ^ 2 ∂μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence _ (Eventually.of_forall fun t ↦ ?_)
-      (Eventually.of_forall fun t ↦ ae_of_all _ fun x ↦ ?_) hμ (ae_of_all _ fun x ↦ ?_)
+    refine tendsto_integral_mul_of_bounded_cutoff
+      (χ := fun t x ↦ Real.sinc (t * x / 2) ^ 2) hμ (fun t ↦ ?_) (fun t x ↦ ?_) (fun x ↦ ?_)
     · exact (by fun_prop (disch := exact Real.continuous_sinc.measurable) :
-        Measurable fun x : ℝ ↦ x ^ 2 * Real.sinc (t * x / 2) ^ 2).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_pow, sq_abs]
-      exact mul_le_of_le_one_right (sq_nonneg x)
-        (pow_le_one₀ (abs_nonneg _) (Real.abs_sinc_le_one _))
-    · have hc : Continuous fun t : ℝ ↦ x ^ 2 * Real.sinc (t * x / 2) ^ 2 := by
+        Measurable fun x : ℝ ↦ Real.sinc (t * x / 2) ^ 2).aestronglyMeasurable
+    · rw [abs_pow]
+      exact pow_le_one₀ (abs_nonneg _) (Real.abs_sinc_le_one _)
+    · have hc : Continuous fun t : ℝ ↦ Real.sinc (t * x / 2) ^ 2 := by
         fun_prop (disch := exact Real.continuous_sinc)
       simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   refine hlim.congr' (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
-  simp_rw [Real.sq_mul_sinc_sq_eq ht, integral_const_mul]
+  simp_rw [mul_comm (Real.sinc _ ^ 2), Real.sq_mul_sinc_sq_eq ht, integral_const_mul]
   ring
 
 /-- A finite measure `μ` on `ℝ` has a second moment if and only if
