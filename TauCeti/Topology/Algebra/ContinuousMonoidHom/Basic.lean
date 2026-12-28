@@ -233,6 +233,14 @@ theorem _root_.ContinuousMulEquiv.coe_toMulEquiv {A B : Type*} [Mul A] [Topologi
     [TopologicalSpace B] (f : A ≃ₜ* B) : ⇑(f : A ≃* B) = f :=
   rfl
 
+/-- If a continuous multiplicative equivalence preserves the action on a type, then so does
+its inverse. -/
+theorem _root_.ContinuousMulEquiv.symm_apply_smul_eq {M N A : Type*} [Mul M] [Mul N]
+    [TopologicalSpace M] [TopologicalSpace N] [SMul M A] [SMul N A] (e : M ≃ₜ* N)
+    (he : ∀ (m : M) (a : A), e m • a = m • a) (n : N) (a : A) :
+    e.symm n • a = n • a := by
+  rw [← he, e.apply_symm_apply]
+
 /-- A topologically embedded continuous group homomorphism is continuously multiplicatively
 equivalent to its range. -/
 noncomputable def _root_.ContinuousMonoidHom.equivRangeOfIsEmbedding
