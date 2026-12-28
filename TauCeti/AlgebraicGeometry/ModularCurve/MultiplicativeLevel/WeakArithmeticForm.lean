@@ -73,6 +73,15 @@ namespace IsWeakArithmeticForm
 
 variable {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
 
+/-- The value of a weak arithmetic modular form commutes with every ring homomorphism which is
+compatible with the structure maps of the `K`-algebras. -/
+theorem apply_map_of_comp_algebraMap (hf : IsWeakArithmeticForm k f) {A B : Type u} [CommRing A]
+    [CommRing B] [Algebra K A] [Algebra K B] (φ : A →+* B)
+    (hφ : φ.comp (algebraMap K A) = algebraMap K B) (X : MuMarkedWeierstrassCurve A N) :
+    f (.of K B) (X.map φ) = φ (f (.of K A) X) :=
+  hf.apply_map (A := .of K A) (B := .of K B)
+    { toRingHom := φ, commutes' := fun a ↦ congr($hφ a) } X
+
 /-- The zero rule has every weight. -/
 theorem zero : IsWeakArithmeticForm (K := K) (N := N) k 0 where
   hasWeight _ := hasWeight_zero k
