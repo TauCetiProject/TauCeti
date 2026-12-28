@@ -206,6 +206,16 @@ theorem tensorCompactIndex_ofMul (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarP
       tensorCompactIndexEquiv A hH hp h1 (.ofMul (UnitizationKOne.ofUnits ℂ _ u)) :=
   (rfl)
 
+/-- The index `TauCeti.CoronaAlgebra.tensorCompactIndex` does not depend on the rank-one
+projection. -/
+theorem tensorCompactIndex_eq (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarProjection p)
+    (hq : IsStarProjection q) (hp1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
+    (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
+    tensorCompactIndex A hH hp hp1 = tensorCompactIndex A hH hq hq1 :=
+  AddMonoidHom.ext fun u ↦ by
+    rw [← ofMul_toMul u, tensorCompactIndex_ofMul, tensorCompactIndex_ofMul,
+      tensorCompactIndexEquiv_eq A hH hp hq hp1 hq1]
+
 /-- The class in the corona algebra of an invertible multiplier has index zero. -/
 theorem tensorCompactIndex_ofMul_map_mk_eq_zero (hH : ¬ FiniteDimensional ℂ H)
     (hp : IsStarProjection p) (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)

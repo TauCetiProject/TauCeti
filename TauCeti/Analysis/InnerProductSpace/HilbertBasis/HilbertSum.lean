@@ -57,10 +57,9 @@ theorem exists_orthogonal_isometries_hasSum {𝕜 H : Type*} [RCLike 𝕜] [Norm
     lp.singleContinuousLinearMap 𝕜 (fun _ : ℕ ↦ H) 2 n
   have hv (n : ℕ) (x : H) : v n x = e.symm (lp.single 2 n x) := by simp [v]
   have hv' (n : ℕ) (x : H) : star (v n) x = e x n := by
-    refine ext_inner_right 𝕜 fun y ↦ ?_
-    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left, hv,
-      ← e.inner_map_eq_flip]
-    exact lp.inner_single_right _ _ _
+    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_comp,
+      lp.adjoint_singleContinuousLinearMap (E := fun _ ↦ H), LinearIsometryEquiv.adjoint_eq_symm]
+    simp
   have h1 (n : ℕ) : star (v n) * v n = 1 := by ext x; simp [hv, hv']
   have h0 : Pairwise fun m n ↦ star (v m) * v n = 0 := fun m n hmn ↦ by
     ext x; simp [hv, hv', hmn]

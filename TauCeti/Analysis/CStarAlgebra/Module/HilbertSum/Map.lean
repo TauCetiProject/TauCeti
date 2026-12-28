@@ -331,6 +331,17 @@ theorem ampliationStarAlgHom_apply_apply (T : AdjointableMap A E E)
     ampliationStarAlgHom A ι E T x i = T (x i) := by
   simp [ampliationStarAlgHom]
 
+/-- The ampliation of `T` is the coordinatewise map of the constant family `T`. -/
+theorem ampliationStarAlgHom_apply (T : AdjointableMap A E E) :
+    ampliationStarAlgHom A ι E T = map (fun _ ↦ T) fun _ ↦ le_rfl :=
+  (rfl)
+
+/-- The ampliation of `T` restricts to `T` on every summand. -/
+@[simp]
+theorem ampliationStarAlgHom_single [DecidableEq ι] (T : AdjointableMap A E E) (i : ι) (x : E) :
+    ampliationStarAlgHom A ι E T (single A (fun _ ↦ E) i x) = single A (fun _ ↦ E) i (T x) := by
+  rw [ampliationStarAlgHom_apply, map_single]
+
 end Ampliation
 
 /-! ### The shift -/
@@ -392,6 +403,17 @@ theorem shift_apply_succ (x : hilbertSum A fun n ↦ E (n + 1)) (n : ℕ) :
     shift A E x (n + 1) = x n := by
   simp [shift_eq_cons, cons]
 
+/-- The shift maps the `n`-th summand to the summand with index `n + 1`. -/
+@[simp]
+theorem shift_single (n : ℕ) (x : E (n + 1)) :
+    shift A E (single A (fun n ↦ E (n + 1)) n x) = single A E (n + 1) x := by
+  ext m
+  rcases m with _ | m
+  · simp
+  · rcases eq_or_ne m n with rfl | hm
+    · simp
+    · simp [Pi.single_eq_of_ne hm, Pi.single_eq_of_ne (Nat.succ_ne_succ_iff.mpr hm)]
+
 /-- The adjoint of the shift deletes the first coordinate. -/
 @[simp]
 theorem adjoint_shift_apply (y : hilbertSum A E) (n : ℕ) :
@@ -399,6 +421,21 @@ theorem adjoint_shift_apply (y : hilbertSum A E) (n : ℕ) :
   have h : (shift A E).adjoint y = tail y := CStarModule.ext_inner_left (A := A) fun x ↦ by
     rw [AdjointableMap.adjoint_inner_right, shift_eq_cons, inner_cons]
   simp [h, tail]
+
+/-- The adjoint of the shift vanishes on the first summand. -/
+@[simp]
+theorem adjoint_shift_single_zero (x : E 0) : (shift A E).adjoint (single A E 0 x) = 0 := by
+  ext m
+  simp
+
+/-- The adjoint of the shift maps the summand with index `n + 1` to the `n`-th summand. -/
+@[simp]
+theorem adjoint_shift_single_succ (n : ℕ) (x : E (n + 1)) :
+    (shift A E).adjoint (single A E (n + 1) x) = single A (fun n ↦ E (n + 1)) n x := by
+  ext m
+  rcases eq_or_ne m n with rfl | hm
+  · simp
+  · simp [Pi.single_eq_of_ne hm, Pi.single_eq_of_ne (Nat.succ_ne_succ_iff.mpr hm)]
 
 /-- The shift is an isometry: its adjoint is a left inverse. -/
 @[simp]

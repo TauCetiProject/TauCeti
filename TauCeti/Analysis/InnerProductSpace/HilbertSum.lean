@@ -28,6 +28,8 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
 ## Main results
 
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
+* `lp.adjoint_singleContinuousLinearMap`: the adjoint of the inclusion of a summand is
+  the evaluation at its coordinate.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
 * `lp.inner_eq_sum_of_forall_notMem`: the inner product with a finitely supported element is a
@@ -62,6 +64,12 @@ theorem adjoint_mapCLM (T : ∀ i, E i →L[𝕜] F i) {K L : ℝ} (hK : 0 ≤ K
     (mapCLM 2 T hK hTK)† = mapCLM 2 (fun i ↦ (T i)†) hL hTL := by
   refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
   simp [lp.inner_eq_tsum, ContinuousLinearMap.adjoint_inner_left]
+
+/-- The adjoint of the inclusion of the `i`-th summand is the evaluation at the `i`-th
+coordinate. -/
+theorem adjoint_singleContinuousLinearMap [DecidableEq ι] (i : ι) :
+    (singleContinuousLinearMap 𝕜 E 2 i)† = evalCLM 𝕜 E 2 i :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y ↦ by simp [lp.inner_single_right]).symm
 
 /-- **Star of a direct sum.** For families of endomorphisms, `star (⊕ T i) = ⊕ star (T i)`. -/
 theorem star_mapCLM (T : ∀ i, E i →L[𝕜] E i) {K L : ℝ} (hK : 0 ≤ K)

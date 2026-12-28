@@ -22,6 +22,9 @@ the class of an invertible multiplier to zero.
 
 * `TauCeti.CoronaAlgebra.indexMap`: the index map of the corona extension.
 * `TauCeti.CoronaAlgebra.exponentialMap`: the exponential map of the corona extension.
+* `TauCeti.CoronaAlgebra.indexMap_comp_map_eq_zero`,
+  `TauCeti.CoronaAlgebra.exponentialMap_comp_map_eq_zero`: both vanish on the classes that come from
+  `𝓜(ℂ, B)`.
 * `TauCeti.CoronaAlgebra.indexMap_ofUnits_map_mk_eq_zero`: invertible multipliers have index zero.
 
 ## References
@@ -72,14 +75,26 @@ theorem exponentialMap_def :
       (exact_coeHom_mkStarAlgHom B) :=
   (rfl)
 
+/-- The index map of the corona extension vanishes on the classes that come from `𝓜(ℂ, B)`. -/
+theorem indexMap_comp_map_eq_zero :
+    (indexMap B).comp (MonoidHom.toAdditive
+      (UnitizationKOne.map (mkStarAlgHom (coeTwoSidedIdeal ℂ B)))) = 0 := by
+  rw [indexMap_def]
+  exact UnitizationKOne.indexMap_comp_map_eq_zero _ _ _
+
+/-- The exponential map of the corona extension vanishes on the classes that come from
+`𝓜(ℂ, B)`. -/
+theorem exponentialMap_comp_map_eq_zero :
+    (exponentialMap B).comp (UnitizationKZero.map (mkStarAlgHom (coeTwoSidedIdeal ℂ B))) = 0 := by
+  rw [exponentialMap_def]
+  exact UnitizationKZero.exponentialMap_comp_map_eq_zero _ _ _
+
 /-- The class in the corona algebra of an invertible multiplier has index zero. -/
 theorem indexMap_ofUnits_map_mk_eq_zero (u : 𝓜(ℂ, B)ˣ) :
     indexMap B (.ofMul (UnitizationKOne.ofUnits ℂ _
       (Units.map (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ B)) u))) = 0 := by
-  have h := DFunLike.congr_fun (UnitizationKOne.indexMap_comp_map_eq_zero coe_injective
-    (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B))
-    (.ofMul (UnitizationKOne.ofUnits ℂ _ u))
+  have h := DFunLike.congr_fun indexMap_comp_map_eq_zero (.ofMul (UnitizationKOne.ofUnits ℂ _ u))
   rw [AddMonoidHom.comp_apply, zero_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
-  rwa [← UnitizationKOne.map_ofUnits, toNonUnitalStarAlgHom_mkUnitalStarAlgHom, indexMap_def]
+  rwa [← UnitizationKOne.map_ofUnits, toNonUnitalStarAlgHom_mkUnitalStarAlgHom]
 
 end TauCeti.CoronaAlgebra
