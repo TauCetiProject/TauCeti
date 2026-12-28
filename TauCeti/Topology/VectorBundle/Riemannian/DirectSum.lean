@@ -43,6 +43,7 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 * `TauCeti.HermitianSum 𝕜 E₁ E₂`: the direct sum of two bundles with inner products over `𝕜` on
   their fibres, with the orthogonal sum of their metrics.
 * `TauCeti.HermitianSum.toProd`: the identity of a fibre, onto `E₁ x × E₂ x`.
+* `TauCeti.HermitianSum.toProdL`: the same, as a continuous linear equivalence.
 * `TauCeti.HermitianSum.inl`, `TauCeti.HermitianSum.inr`: the isometric inclusions `v ↦ (v, 0)`
   and `v ↦ (0, v)` of the fibres of the summands, continuous on total spaces
   (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
@@ -274,6 +275,22 @@ section Inclusion
 
 variable [RCLike 𝕜] [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace 𝕜 (E₁ x)]
   [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace 𝕜 (E₂ x)]
+
+/-- The identity of a fibre of `HermitianSum 𝕜 E₁ E₂`, as a continuous linear equivalence onto the
+product `E₁ x × E₂ x`: the topology of the norm of the fibre is the product topology. -/
+@[expose] def toProdL (x : B) : HermitianSum 𝕜 E₁ E₂ x ≃L[𝕜] E₁ x × E₂ x where
+  toLinearEquiv := toProd x
+  continuous_toFun := continuous_id
+  continuous_invFun := continuous_id
+
+@[simp]
+theorem toProdL_apply (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) : toProdL x v = toProd x v :=
+  (rfl)
+
+@[simp]
+theorem toProdL_symm_apply (x : B) (v : E₁ x × E₂ x) :
+    (toProdL (𝕜 := 𝕜) x).symm v = (toProd x).symm v :=
+  (rfl)
 
 variable (𝕜 E₂) in
 /-- The inclusion `v ↦ (v, 0)` of the fibre of `E₁` into the fibre of `HermitianSum 𝕜 E₁ E₂`, a

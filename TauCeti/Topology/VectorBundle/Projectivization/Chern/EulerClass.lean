@@ -105,32 +105,11 @@ private theorem chernClass_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
     chernClass F ((f : X → B) *ᵖ E) V (m + 1 + 1) =
       (TopCat.of X).uliftIntegralCohomologyEquiv (2 * (m + 1) + 2)
         (complexEulerClass F ((f : X → B) *ᵖ E) hn) := by
-  -- The line `L` and its orthogonal complement, of rank `m + 1`, as vector bundles.
-  let := subbundleTopology F (F' := Fin 1 → ℂ) L
-  let := hL.fiberBundle
-  have := hL.vectorBundle
-  have := continuousFiberNorm_subbundle F (Fin 1 → ℂ) L
-  have hLc : HasLocalSubbundleFrames F (Fin (m + 1)) fun x ↦ (L x)ᗮ := by
-    simpa [hn] using hL.orthogonal
-  let := subbundleTopology F (F' := Fin (m + 1) → ℂ) fun x ↦ (L x)ᗮ
-  let := hLc.fiberBundle
-  have := hLc.vectorBundle
-  have := continuousFiberNorm_subbundle F (Fin (m + 1) → ℂ) fun x ↦ (L x)ᗮ
-  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 1)) = finrank ℂ (Fin 1 → ℂ)) := ⟨by simp⟩
-  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin (m + 1))) = finrank ℂ (Fin (m + 1) → ℂ)) :=
-    ⟨by simp⟩
-  have : Fact (finrank ℂ V = finrank ℂ ((Fin 1 → ℂ) × (Fin (m + 1) → ℂ))) :=
-    ⟨by simp [(Fact.out : finrank ℂ V = finrank ℂ F), hn, add_comm]⟩
+  -- `f^* E` is isomorphic to `L ⊕ Lᗮ`, with `Lᗮ` of rank `m + 1`.
+  refine hL.hermitianSum_orthogonal_induction (m := m + 1) (by omega) V fun Φ hΦ ↦ ?_
   have h₁ : finrank ℂ (Fin 1 → ℂ) = 0 + 1 := by simp
   have h₂ : finrank ℂ (Fin (m + 1) → ℂ) = m + 1 := by simp
   have h : finrank ℂ ((Fin 1 → ℂ) × (Fin (m + 1) → ℂ)) = m + 1 + 1 := by simp [add_comm]
-  -- `f^* E` is isomorphic to `L ⊕ Lᗮ`.
-  have (x : X) : FiniteDimensional ℂ (((f : X → B) *ᵖ E) x) :=
-    VectorBundle.finiteDimensional ℂ F E (f x)
-  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl
-    (fun x ↦ (L x).isCompl_orthogonal)
-    (isEmbedding_totalSpace_subbundle F (Fin 1 → ℂ) L).continuous
-    (isEmbedding_totalSpace_subbundle F (Fin (m + 1) → ℂ) fun x ↦ (L x)ᗮ).continuous
   rw [← chernClass_eq_of_continuousLinearEquiv (V' := V) hΦ,
     ← complexEulerClass_eq_of_fiberwise hn h hΦ, complexEulerClass_hermitianSum h₁ h₂ h,
     TopCat.uliftIntegralCohomologyEquiv_singularCup]
