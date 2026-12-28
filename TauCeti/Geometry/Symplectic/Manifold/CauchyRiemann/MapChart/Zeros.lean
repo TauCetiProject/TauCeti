@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Fredho
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AlmostEverywhere
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
-import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Linearization
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!

@@ -268,18 +268,6 @@ variable {cov : CovariantDerivative I' E' (TangentSpace I' : M' → Type _)}
   {Φ : ℝ → M → M'} {t₀ : ℝ} {x : M}
 
 omit [FiniteDimensional ℝ E'] in
-/-- The section `t ↦ dΦ_t w` along `t ↦ Φ t x` is differentiable at `t₀`. -/
-private theorem mdifferentiableAt_mfderiv_family
-    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
-    (w : TangentSpace I x) :
-    MDifferentiableAt 𝓘(ℝ, ℝ) I'.tangent
-      (fun t ↦ TotalSpace.mk' E' (Φ t x) (mfderiv I I' (Φ t) x w)) t₀ :=
-  have hbase := FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') (Φ t₀ x)
-  (mdifferentiableAt_sectionCoord_iff (F := E') (fun t ↦ Φ t x) _
-    ((hΦ.comp t₀ (contMDiffAt_id.prodMk contMDiffAt_const)).mdifferentiableAt two_ne_zero) hbase).1
-      (differentiableAt_sectionCoord_mfderiv_family hΦ hx w _ hbase).mdifferentiableAt
-
-omit [FiniteDimensional ℝ E'] in
 /-- The coordinate reading of `t ↦ J (dΦ_t w)` along `t ↦ Φ t x` is differentiable at `t₀`. -/
 private theorem differentiableAt_sectionCoord_almostComplexStructure_mfderiv_family
     (hΦ : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
