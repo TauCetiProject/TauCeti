@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.SumCongr
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Integral.Pi
@@ -89,11 +90,8 @@ theorem finMarginal_mono {hs : s ≤ N} (h : W ≤ W') : finMarginal μ hs W ≤
 theorem finMarginal_const_mul (c : ℝ≥0∞) (hW : Measurable W) (hs : s ≤ N) (x : Fin s → α) :
     finMarginal μ hs (fun z ↦ c * W z) x = c * finMarginal μ hs W x :=
   lintegral_const_mul c (hW.comp (.of_eval fun i ↦ by
-    simp only [Function.comp_apply]
-    generalize Fin.cast (Nat.add_sub_of_le hs).symm i = k
-    refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) k
-    · simp
-    · simpa using measurable_pi_apply j))
+    simp only [Function.comp_apply, Fin.append_apply_cast]
+    split_ifs <;> fun_prop))
 
 /-- A finite constant factor of a density is a factor of its marginals. -/
 theorem finMarginal_const_mul' {c : ℝ≥0∞} (hc : c ≠ ∞) (hs : s ≤ N) (x : Fin s → α) :
@@ -124,9 +122,7 @@ theorem finMarginal_eq_zero {hs : s ≤ N} {x : Fin s → α}
   rw [finMarginal]
   refine (lintegral_congr fun y ↦ h _ ?_).trans lintegral_zero
   funext i
-  have hi : Fin.cast (Nat.add_sub_of_le hs).symm (Fin.castLE hs i) = Fin.castAdd (N - s) i :=
-    Fin.ext (by simp)
-  rw [Function.comp_apply, Function.comp_apply, hi, Fin.append_left]
+  simp
 
 section SigmaFinite
 
@@ -151,14 +147,12 @@ theorem finMarginal_eq_lintegral_finMarginal_succ (hW : Measurable W) (hs : s < 
   have hF : Measurable fun y : Fin (m + 1) → α ↦ W (Fin.append x y) :=
     (hW.comp (measurePreserving_finAppend fun _ : Fin (s + (m + 1)) ↦ μ).measurable).comp
       measurable_prodMk_left
-  have he := (measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) ↦ μ) 0).symm
+  have he := Measure.measurePreserving_finCons_succ fun _ : Fin (m + 1) ↦ μ
   rw [finMarginal_eq_lintegral_append μ hs.le W]
   simp only [finMarginal_eq_lintegral μ (Nat.succ_le_of_lt hs) W h]
   refine (he.lintegral_comp hF).symm.trans
     ((lintegral_prod _ (hF.comp he.measurable).aemeasurable).trans ?_)
   refine lintegral_congr fun y ↦ lintegral_congr fun z ↦ congrArg W ?_
-  simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv, Equiv.coe_fn_mk,
-    Fin.insertNth_zero']
   exact Fin.append_right_cons x y z
 
 /-- **Integrals against a marginal**: `∫ W^{(s)} h = ∫ W(x) h(x_1, …, x_s) dx`. -/

@@ -113,13 +113,9 @@ theorem isContactMatching_negVelocities [Neg V] {ε : ℝ} (Z : Fin N → X × V
 /-- Relabelling preserves contact matchings. -/
 theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
     (e : Equiv.Perm (Fin N)) : IsContactMatching ε (Z ∘ e) := by
-  rw [isContactMatching_iff, contactPairs_comp]
-  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩ hpq a ha haq
-  have hne : p ≠ q := fun h ↦ hpq (h ▸ rfl)
-  obtain ⟨b, hb, rfl⟩ := Sym2.mem_map.1 ha
-  obtain ⟨c, hc, hcb⟩ := Sym2.mem_map.1 haq
-  rw [e.symm.injective hcb] at hc
-  exact (isContactMatching_iff ε Z).1 hM hp hq hne b hb hc
+  rw [isContactMatching_iff, contactPairs_comp,
+    Sym2.pairwise_disjoint_entries_image_map_iff e.symm.injective]
+  exact (isContactMatching_iff ε Z).1 hM
 
 /-- Two given particles are at contact in a larger configuration exactly when they are at contact
 among the given ones. -/
@@ -155,14 +151,8 @@ those of the given particles do. -/
 theorem isContactMatching_append_iff {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : Fin m → X × V}
     (h : contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z) :
     IsContactMatching ε (Fin.append Z Z') ↔ IsContactMatching ε Z := by
-  have hinj := Fin.castAdd_injective s m
   rw [isContactMatching_iff, isContactMatching_iff, h,
-    (Sym2.map.injective hinj).injOn.pairwise_image]
-  refine ⟨fun H p hp q hq hpq i hi hi' ↦ ?_, fun H p hp q hq hpq a ha ha' ↦ ?_⟩
-  · exact H hp hq hpq _ (Sym2.mem_map.2 ⟨i, hi, rfl⟩) (Sym2.mem_map.2 ⟨i, hi', rfl⟩)
-  · obtain ⟨i, hi, rfl⟩ := Sym2.mem_map.1 ha
-    obtain ⟨j, hj, hij⟩ := Sym2.mem_map.1 ha'
-    exact H hp hq hpq i hi (hinj hij ▸ hj)
+    Sym2.pairwise_disjoint_entries_image_map_iff (Fin.castAdd_injective s m)]
 
 /-- A common translation of the positions keeps the contact pairs. -/
 @[simp]
