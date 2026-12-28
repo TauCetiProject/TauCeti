@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # A Cartan involution of `PGL₂`
@@ -62,15 +61,18 @@ private theorem mem_specialUnitaryGroup_of_comp_mem_twistedRealPoints
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply κ.hom,
       ← BialgHom.mapDomain_apply κ.hom]
+    -- The value of `HopfAlgebra.pointsFunctor` is the group of points only by definition, so the
+    -- equality of points is given with `exact`.
     exact mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints hcomm hq
   rw [SpecialLinear.mapPointsFunctor_conjugationMap_app_eq_iff,
     SpecialLinear.pointsMulEquiv_comp_inverseTransposeCoordinateIso, toConv_ofConv,
     SpecialLinear.pointsMulEquiv_mapValue, Matrix.SpecialLinearGroup.mem_center_iff] at hpt
   obtain ⟨c, -, hc⟩ := hpt
-  -- The matrix `s` of `q` satisfies `sᵀ (conj s) = c`, that is `sᴴ s = c`.
+  -- The matrix `s` of `q` satisfies `sᵀ (conj s) = c`, so `s` is unitary.
   generalize SpecialLinear.pointsMulEquiv (R := ℝ) (A := ℂ) 2 q = s at hc ⊢
-  refine Matrix.mem_specialUnitaryGroup_iff.2 ⟨Matrix.mem_unitaryGroup_of_star_mul_self_eq_scalar
-    (u := c) (by rw [s.det_coe, norm_one]) ?_, s.det_coe⟩
+  refine Matrix.mem_specialUnitaryGroup_iff.2 ⟨
+    Matrix.mem_unitaryGroup_of_transpose_mul_map_star_eq_scalar (u := c)
+      (by rw [s.det_coe, norm_one]) ?_, s.det_coe⟩
   have hinv : ((s⁻¹).transpose)⁻¹ = s.transpose :=
     inv_eq_of_mul_eq_one_left <| Subtype.ext <| by
       rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_transpose,
@@ -82,9 +84,7 @@ private theorem mem_specialUnitaryGroup_of_comp_mem_twistedRealPoints
       s.val.map star := by
     ext i j
     simp
-  have h := (Matrix.transpose_mul_mul_map_star_eq_iff s.val 1 (Matrix.scalar _ c)).1 (by
-    rw [Matrix.mul_one, ← hconj, hc])
-  simpa [Matrix.star_eq_conjTranspose] using h
+  rw [← hconj, hc]
 
 /-- **Conjugation by `J = (0, 1; -1, 0)` is a Cartan involution of `PGL₂` over `ℝ`**: its twisted
 real form is the image of `SU(2)`. The point `J` of `PGL₂` is the image of the real point `J` of

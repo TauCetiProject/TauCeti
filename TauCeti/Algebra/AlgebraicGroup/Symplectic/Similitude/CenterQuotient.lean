@@ -104,7 +104,7 @@ theorem mapDomain_symplecticCenterQuotientMap_eq_one_iff {A : Type*} [CommRing A
     refine ConstantFormSimilitude.isCentralPoint_of_pointsMulEquiv_fst_eq_scalar
       (c := Units.mkOfMulEqOne c c (by rw [← sq, hc2])) ?_
     rw [coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap]
-    exact Units.ext hc
+    exact Units.ext (by rw [hc, Matrix.GeneralLinearGroup.coe_scalar, Units.val_mkOfMulEqOne])
 
 /-- **`Sp₂ₘ → GSp₂ₘ / Z` is surjective on points over algebraically closed fields**: a similitude
 becomes symplectic after division by a square root of its multiplier. -/

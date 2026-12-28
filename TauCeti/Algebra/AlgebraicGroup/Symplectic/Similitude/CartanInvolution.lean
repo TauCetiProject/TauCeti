@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CenterQuotien
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.CartanInvolution
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Center
 
 /-!
@@ -69,21 +68,19 @@ private theorem mem_unitaryGroup_of_comp_mem_twistedRealPoints
     mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff k,
     GLSymplecticFin.mem_center_iff] at hpt
   obtain ⟨c, hc, -⟩ := hpt
-  -- The matrix `g` of `q` satisfies `gᵀ (conj g) = c`, that is `gᴴ g = c`.
+  -- The matrix `g` of `q` satisfies `gᵀ (conj g) = c`, so `g` is unitary.
   rw [map_mul, map_inv, Symplectic.pointsMulEquiv_mapValue, Subgroup.coe_mul, Subgroup.coe_inv,
     GLSymplecticFin.coe_map, Symplectic.coe_pointsMulEquiv_comp_inverseTransposeCoordinateIso,
     toConv_ofConv] at hc
   have hdet := GLSymplecticFin.det_eq_one (Symplectic.pointsMulEquiv ℝ m (A := ℂ) q)
   generalize (Symplectic.pointsMulEquiv ℝ m (A := ℂ) q : GL (Fin (m + m)) ℂ) = g at hc hdet ⊢
-  refine Matrix.mem_unitaryGroup_of_star_mul_self_eq_scalar (u := c) (by rw [hdet, norm_one]) ?_
+  refine Matrix.mem_unitaryGroup_of_transpose_mul_map_star_eq_scalar (u := c)
+    (by rw [hdet, norm_one]) ?_
   have hconj : (Matrix.GeneralLinearGroup.map ((Complex.conjAe : ℂ →ₐ[ℝ] ℂ) : ℂ →+* ℂ) g).val =
       g.val.map star := by
     ext i j
     simp
-  have h := (Matrix.transpose_mul_mul_map_star_eq_iff g.val 1 (Matrix.scalar _ c)).1 (by
-    rw [Matrix.mul_one, ← hc, ← hconj, Units.val_mul,
-      Matrix.GeneralLinearGroup.coe_inv_inverseTranspose])
-  simpa [Matrix.star_eq_conjTranspose] using h
+  rw [← hc, ← hconj, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose]
 
 variable (k) in
 /-- **Conjugation by a multiple of `J` is a Cartan involution of the adjoint group of `GSp₂ₘ`**: if

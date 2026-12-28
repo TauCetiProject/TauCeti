@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.BlockScalar
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive.Bundled
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CartanInvolution
 import TauCeti.Geometry.Shimura.ShimuraData.GeneralLinearHodge
@@ -240,6 +240,8 @@ theorem isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_siegelHom :
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       ← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply]
+    -- The value of `HopfAlgebra.pointsFunctor` is the group of points only by definition, so the
+    -- equality of points is given with `exact`.
     exact mapDomain_centerQuotientι_comp_siegelHom
   rw [IsCartanInvolutionAtI.iff_innerConjugationIso, hi]
   exact SymplecticSimilitude.isCartanInvolution_innerConjugationIso_centerQuotient_of_eq_smul
@@ -286,6 +288,8 @@ def ofGL2 : gl2 ⟶ siegel m where
   comap := SymplecticSimilitude.blockScalarMap ℚ m
   map_X := by
     rw [gl2_X, siegel_X, siegelHom_def, ← CommHopfAlgCat.baseChangeFunctor_map]
+    -- The groups of the two data are `GL₂` and `GSp₂ₘ` only by definition (`gl2_G` and `siegel_G`),
+    -- so the lemma is given with `exact` rather than by rewriting.
     exact ShimuraData.ConjugacyClass.map_ofHom _ _
 
 /-- The coordinate morphism of `ofGL2` is `blockScalarMap`. -/
@@ -298,7 +302,8 @@ theorem ofGL2_comap : (ofGL2 m).comap = SymplecticSimilitude.blockScalarMap ℚ 
 theorem ofGL2_mapPoint : (ofGL2 m).mapPoint gl2.point = point m := by
   refine Subtype.ext ?_
   rw [Hom.coe_mapPoint, ofGL2_comap, gl2.coe_point, coe_point, siegelHom_def]
-  -- The groups of the two data are `GL₂` and `GSp₂ₘ` by definition (`gl2_G` and `siegel_G`).
+  -- The groups of the two data are `GL₂` and `GSp₂ₘ` only by definition (`gl2_G` and `siegel_G`),
+  -- so the equality is given with `exact` rather than by rewriting.
   exact congrArg (· ≫ standardHomRat) (CommHopfAlgCat.baseChangeFunctor_map _)
 
 /-- **In genus one the Siegel datum is the datum of the modular curves**: the morphism `ofGL2` is an
@@ -307,6 +312,8 @@ instance isIso_ofGL2_one : IsIso (ofGL2 1) := by
   have h := (SymplecticSimilitude.coordinateIsoGLTwo ℚ).isIso_hom
   rw [← SymplecticSimilitude.blockScalarMap_one_eq_coordinateIsoGLTwo_hom] at h
   rw [isIso_iff_isIso_comap, ofGL2_comap]
+  -- The groups of the two data are `GL₂` and `GSp₂` only by definition (`gl2_G` and `siegel_G`),
+  -- so `h` is given with `exact` rather than by rewriting.
   exact h
 
 end siegel
