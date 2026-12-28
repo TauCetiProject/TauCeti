@@ -39,7 +39,7 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   containing `p`.
 * `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every ring,
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
-* `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every commutative ring,
+* `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
   `p = (q - 1) ^ (p - 1) a + [p]_q b` for some `a` and `b`.
 
 ## References
@@ -212,13 +212,16 @@ theorem exists_qInteger_eq_natCast_mul_add_sub_one_pow [Ring R] (q : R) :
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
     Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hw
 
-/-- For a prime `p` and an element `q` of a commutative ring, `p = (q - 1) ^ (p - 1) a + [p]_q b`
-for some `a` and `b`. This is the case `Φ_p(q) = [p]_q` of
+/-- For a prime `p` and an element `q` of a ring, `p = (q - 1) ^ (p - 1) a + [p]_q b` for some `a`
+and `b`. For commutative rings this is the case `Φ_p(q) = [p]_q` of
 `Polynomial.exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul`. -/
-theorem exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul [CommRing R] (q : R) :
+theorem exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul [Ring R] (q : R) :
     ∃ a b : R, (p : R) = (q - 1) ^ (p - 1) * a + QCrys.qInteger q p * b := by
+  -- As above, the identity holds in `ℤ[X]`, and evaluation at `q` needs no commutativity.
+  obtain ⟨a, b, hab⟩ :=
+    exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul p (X : ℤ[X]) 0
+  refine ⟨aeval q a, aeval q b, ?_⟩
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
-    Nat.totient_prime (Fact.out : p.Prime)] using
-    exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul p q 0
+    Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hab
 
 end TauCeti

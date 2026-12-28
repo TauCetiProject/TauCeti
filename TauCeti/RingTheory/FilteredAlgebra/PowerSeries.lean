@@ -28,8 +28,8 @@ by `I` and `X`: see `PowerSeries.mem_comap_constantCoeff_pow_iff` for the powers
 
 ## Main results
 
-* `TauCeti.AlgFiltration.mem_powerSeries_ideal_iff_of_lt`: membership only concerns the coefficients
-  of `X ^ k` for `k < n`.
+* `TauCeti.AlgFiltration.mem_powerSeries_ideal_iff_forall_lt`: membership only concerns the
+  coefficients of `X ^ k` for `k < n`.
 * `TauCeti.AlgFiltration.X_mul_mem_powerSeries_ideal_succ_iff`: `X f` lies in the term of order
   `n + 1` exactly when `f` lies in the one of order `n`.
 * `TauCeti.AlgFiltration.powerSeries_comap`: the construction commutes with preimages.
@@ -82,7 +82,7 @@ theorem mem_powerSeries_ideal {n : ℕ} {f : A⟦X⟧} :
 
 /-- Membership in the `n`-th term of the combined filtration only concerns the coefficients of
 `X ^ k` for `k < n`. -/
-theorem mem_powerSeries_ideal_iff_of_lt {n : ℕ} {f : A⟦X⟧} :
+theorem mem_powerSeries_ideal_iff_forall_lt {n : ℕ} {f : A⟦X⟧} :
     f ∈ F.powerSeries.ideal n ↔ ∀ k < n, coeff k f ∈ F.ideal (n - k) := by
   refine ⟨fun h k _ ↦ h k, fun h k ↦ ?_⟩
   obtain hk | hk := lt_or_ge k n
