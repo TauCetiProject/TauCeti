@@ -27,41 +27,6 @@ open scoped Manifold
 
 public noncomputable section
 
-/-- Undoing a phase with exponent less than one in a periodic holomorphic gauge that
-vanishes at the cusp still gives a function tending to zero. -/
-private theorem tendsto_zero_of_exponentGauge_isZeroAtImInfty
-    {h beta : ℝ} (hh : 0 < h) (hbeta : beta < 1) {f : UpperHalfPlane → ℂ}
-    (hgper : Function.Periodic (exponentGauge h (-(beta : ℂ)) f ∘ ofComplex) h)
-    (hghol : MDiff (exponentGauge h (-(beta : ℂ)) f))
-    (hgzero : IsZeroAtImInfty (exponentGauge h (-(beta : ℂ)) f)) :
-    Tendsto f atImInfty (nhds 0) := by
-  let a : UpperHalfPlane → ℂ := fun z =>
-    Complex.exp ((2 * Real.pi * beta / h : ℝ) * (-Complex.I * (z : ℂ)))
-  let ebeta : UpperHalfPlane → ℝ := fun z =>
-    Real.exp ((2 * Real.pi * beta / h) * z.im)
-  have hanorm (z : UpperHalfPlane) : ‖a z‖ = ebeta z := by
-    simp [a, ebeta, Complex.norm_exp, mul_re]
-  have ha : a =O[atImInfty] ebeta := by
-    apply Asymptotics.IsBigO.of_norm_le
-    intro z
-    rw [hanorm]
-  have hg := hgzero.exp_decay_atImInfty hh hgper hghol hgzero.isBoundedAtImInfty
-  have hfg := ha.mul hg
-  have hf : f =O[atImInfty] fun z =>
-      Real.exp (-(2 * Real.pi * (1 - beta) / h) * z.im) := by
-    refine (hfg.congr_left fun z => ?_).congr_right fun z => ?_
-    · dsimp only [a]
-      convert exp_mul_exponentGauge h (-(beta : ℂ)) f z using 1
-      congr 2
-      push_cast
-      ring
-    · simp only [ebeta, ← Real.exp_add]
-      congr 1
-      ring
-  have hc : 0 < 2 * Real.pi * (1 - beta) / h :=
-    div_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos) (sub_pos.mpr hbeta)) hh
-  exact UpperHalfPlane.IsZeroAtImInfty.of_exp_decay ⟨_, hc, hf⟩
-
 /-- A bounded holomorphic scalar with a nontrivial unit phase under a positive
 translation tends to zero at the cusp. -/
 private theorem tendsto_zero_of_quasiperiodic_phase
@@ -90,7 +55,26 @@ private theorem tendsto_zero_of_quasiperiodic_phase
   have hgzero : IsZeroAtImInfty g := by
     rw [IsZeroAtImInfty, ZeroAtFilter]
     exact (hdtendsto.zero_mul_isBoundedUnder_le hfbdd.isBoundedUnder_le).congr hdg
-  exact tendsto_zero_of_exponentGauge_isZeroAtImInfty hh hbeta1 hgper hghol hgzero
+  have han :=
+    UpperHalfPlane.analyticAt_cuspFunction_zero hh hgper hghol hgzero.isBoundedAtImInfty
+  refine tendsto_zero_of_laurentQExpansion_exponentGauge_coeff_eq_zero
+    (r := -beta) hh ?_ ?_ fun n hn => ?_
+  · simpa only [g, Complex.ofReal_neg] using hgper
+  · simpa only [g, Complex.ofReal_neg] using han.meromorphicAt
+  have hnle : n ≤ 0 := by
+    have hnlt_real : (n : ℝ) < 1 := by
+      linarith
+    have hnlt : n < 1 := by exact_mod_cast hnlt_real
+    omega
+  rcases hnle.lt_or_eq with hnneg | rfl
+  · have horder := han.meromorphicOrderAt_nonneg
+    rw [← WithTop.coe_zero] at horder
+    apply laurentQExpansion_coeff_eq_zero_of_lt_neg (k := 0)
+      (by simpa only [g, Complex.ofReal_neg, Nat.cast_zero, neg_zero] using horder)
+    simpa using hnneg
+  · rw [laurentQExpansion_coeff_zero_of_analyticAt
+      (by simpa only [g, Complex.ofReal_neg] using han)]
+    simpa only [g, Complex.ofReal_neg] using hgzero.cuspFunction_apply_zero hh
 
 /-- Bounded quasiperiodicity with an expanding multiplier forces zero near the cusp. -/
 private theorem eventually_zero_of_quasiperiodic_norm_gt_one {h : ℝ} {u : ℂ} (hu : 1 < ‖u‖)
