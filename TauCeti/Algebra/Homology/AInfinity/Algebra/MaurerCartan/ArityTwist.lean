@@ -264,7 +264,8 @@ theorem arityTwist_eq_arityTwist (hα : 𝒜.IsMaurerCartan α) {U : ℕ → ℕ
   refine ext_of_taylor (by simp) ?_
   rw [arityTwist_taylor, arityTwist_taylor, arityTwistTaylor_eq h g]
 
-/-- Constant cutoffs recover the uniform Maurer–Cartan twist. -/
+/-- Given a uniform insertion bound, including on the empty word, the corresponding
+constant family recovers the uniform Maurer–Cartan twist. -/
 theorem arityTwist_eq_twist (hα : 𝒜.IsMaurerCartan α) {K : ℕ}
     (h : 𝒜.IsInsertionBound α K) :
     𝒜.arityTwist α hα (fun _ ↦ K) h.isArityInsertionBound = 𝒜.twist α hα K h := by
