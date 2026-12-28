@@ -119,6 +119,11 @@ theorem toSchemeHom_pointSubgroupClosureIdentityComponentι :
   (congrArg Over.Hom.left (toOverHom_pointSubgroupClosureIdentityComponentι A H)).trans
     (by simp only [Over.comp_left])
 
+/-- The underlying morphism over `Spec K` of the comparison isomorphism is an isomorphism. -/
+private instance isIso_pointSubgroupClosureIdentityComponentIso_hom :
+    IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
+  inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
+
 /-- The underlying scheme morphism of the comparison isomorphism is an isomorphism. -/
 private instance isIso_pointSubgroupClosureIdentityComponentIso_hom_left :
     IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom.left :=
@@ -176,9 +181,6 @@ theorem exists_pos_forall_exists_comp_toOverHom_eq_pow :
     (G := Grp.mk A.toOver) H).2 (subset_closure ⟨x, hx, rfl⟩)
   obtain ⟨r, hr⟩ := (Grp.mem_identityComponentPoints_iff _).1
     (P.identityComponentPoints.pow_index_mem q)
-  -- The comparison isomorphism is an isomorphism in `Over (Spec K)`, through `Grp.forget`.
-  have : IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
-    inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
   refine ⟨r ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
   rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc,
     reassoc_of% hr]
@@ -210,9 +212,6 @@ theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
   obtain ⟨q, rfl⟩ :=
     ClosedSubgroupScheme.exists_comp_identityComponentι_ofPointSubgroup_of_isRootable
       (G := Grp.mk A.toOver) hH hx
-  -- The comparison isomorphism is an isomorphism in `Over (Spec K)`, through `Grp.forget`.
-  have : IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
-    inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
   refine ⟨q ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
   rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc]
 

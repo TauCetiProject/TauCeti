@@ -16,9 +16,9 @@ import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Opens
 import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Scheme.Induction
+import TauCeti.Topology.JacobsonSpace
 
 /-!
 # Families of coherent sheaves with acyclic fibres
@@ -148,13 +148,7 @@ theorem subsingleton_cohomologyOn_preimage_of_isAffineOpen {U : S.Opens} (hU : I
     (h : ∀ s ∈ U, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)) :
     Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U)) := by
   rw [subsingleton_cohomologyOn_preimage_iff]
-  let := f.preimageOverAffineOpen hU
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
-  exact subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber _ hN hfin fun I _ ↦
-    (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-      M hU n I).mp (h _ (hU.range_fromSpec.le ⟨_, rfl⟩))
+  exact f.subsingleton_cohomology_pullback_preimage_of_isAffineOpen M hU hM n h
 
 /-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
 open `U` of the base. If `H^*(f⁻¹ U, M) = 0`, then all the cohomology of `M` vanishes on the fibres
@@ -248,21 +242,8 @@ theorem isOpen_setOf_subsingleton_cohomology_fiber (n : ℕ) :
     IsOpen {s | Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)} := by
   convert (f.upperSemicontinuous_fiberCohomologyFinrank M hM n).isOpen_preimage 1 using 1
   ext s
-  let := f.fiberOverSpecResidueField s
-  have : IsProper (f.fiber s ↘ Spec (S.residueField s)) :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) ‹_›
-  have := finite_cohomology_of_isProper (S.residueField s)
-    ((Scheme.Modules.pullback (f.fiberι s)).obj M) n
-  rw [Set.mem_preimage, Set.mem_Iio, Nat.lt_one_iff, fiberCohomologyFinrank_def,
-    Module.finrank_zero_iff]
+  rw [Set.mem_preimage, Set.mem_Iio, Nat.lt_one_iff, f.fiberCohomologyFinrank_eq_zero_iff]
   rfl
-
-/-- A set of closed points contained in a finite set is closed. -/
-private lemma isClosed_of_subset_inter_closedPoints {Y : Type*} [TopologicalSpace Y] {F T : Set Y}
-    (hF : F.Finite) (hT : T ⊆ F ∩ closedPoints Y) : IsClosed T := by
-  rw [← Set.biUnion_of_singleton T]
-  exact (hF.subset (hT.trans Set.inter_subset_left)).isClosed_biUnion
-    fun s hs ↦ mem_closedPoints_iff.mp (hT hs).2
 
 include hM in
 /-- **Acyclicity is detected on closed fibres.** Let `f` be proper to a locally Noetherian Jacobson
@@ -281,7 +262,8 @@ theorem subsingleton_cohomology_fiber_of_notMem [JacobsonSpace S] {F : Set S} (h
       ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)}ᶜ ∩ closedPoints S ⊆
       F ∩ closedPoints S := fun t ht ↦
     ⟨by_contra fun htF ↦ ht.1 (h t ht.2 htF), ht.2⟩
-  exact hs (closure_minimal hle (isClosed_of_subset_inter_closedPoints hF subset_rfl)
+  exact hs (closure_minimal hle
+    ((hF.inter_of_left _).isClosed_of_subset_closedPoints Set.inter_subset_right)
     ((JacobsonSpace.closure_inter_closedPoints hcl).symm.le hsn)).1
 
 include hM in
@@ -300,7 +282,8 @@ theorem subsingleton_cohomology_fiber_of_finite [JacobsonSpace S]
   by_cases hs : s ∈ F ∩ closedPoints S
   · refine f.subsingleton_cohomology_fiber_of_isolated M hX (mem_closedPoints_iff.mp hs.2)
       (U := ⟨((F ∩ closedPoints S) \ {s})ᶜ,
-        (isClosed_of_subset_inter_closedPoints hF Set.sdiff_subset).isOpen_compl⟩)
+        (((hF.inter_of_left _).subset Set.sdiff_subset).isClosed_of_subset_closedPoints
+          (Set.sdiff_subset.trans Set.inter_subset_right)).isOpen_compl⟩)
       (fun h ↦ h.2 rfl) (fun x _ ↦ hM x) (fun t ht hts ↦ key t fun ht' ↦ ht ⟨ht', hts⟩) n
   · exact key s hs n
 
