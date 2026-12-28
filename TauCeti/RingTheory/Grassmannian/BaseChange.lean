@@ -26,7 +26,8 @@ kernels are transitive along towers of coefficient algebras.
 
 The extended kernel is spanned by the tensors `1 ⊗ x` (`toSubmodule_baseChange_eq_span`).
 Extension of scalars commutes with transport along a linear equivalence
-(`grassmannianCongr_baseChange`).
+(`grassmannianCongr_baseChange`). Base change along an isomorphism `A ≃ B` of coefficient algebras
+is a bijection on points (`mapEquiv`).
 
 Let `f : M → N` be linear over `R`, and let `V` be a point of `M` over `R` and `V'` a point of
 `N` over `A` of the same quotient rank. Suppose the kernel of `V'` contains `f(V)`. If the map
@@ -111,6 +112,31 @@ theorem grassmannianCongr_lid_baseChange (P : G(k, M; R)) :
     (TensorProduct.lid R M).grassmannianCongr (P.baseChange R) = P := by
   ext : 1
   simp [Submodule.baseChange_eq_span, ← TensorProduct.toLinearMap_symm_lid, ← Submodule.map_comp]
+
+/-- **Points along an isomorphism of coefficient algebras.** An isomorphism `f : A ≃ₐ[R] B`
+identifies the points of the Grassmannian of `M` over `A` with those over `B`, by base change along
+`f`. -/
+noncomputable def mapEquiv (f : A ≃ₐ[R] B) : G(k, A ⊗[R] M; A) ≃ G(k, B ⊗[R] M; B) where
+  toFun := map f.toAlgHom
+  invFun := map f.symm.toAlgHom
+  left_inv N := by
+    rw [← map_comp, show f.symm.toAlgHom.comp f.toAlgHom = .id R A from f.symm_comp]
+    exact map_id k (.of R A) N
+  right_inv N := by
+    rw [← map_comp, show f.toAlgHom.comp f.symm.toAlgHom = .id R B from f.comp_symm]
+    exact map_id k (.of R B) N
+
+/-- The identification of points along `f` is base change along `f`. -/
+@[simp]
+theorem mapEquiv_apply (f : A ≃ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
+    mapEquiv f N = map f.toAlgHom N :=
+  (rfl)
+
+/-- The inverse of `mapEquiv f` is base change along `f⁻¹`. -/
+@[simp]
+theorem mapEquiv_symm (f : A ≃ₐ[R] B) :
+    (mapEquiv f : G(k, A ⊗[R] M; A) ≃ G(k, B ⊗[R] M; B)).symm = mapEquiv f.symm :=
+  Equiv.ext fun _ ↦ (rfl)
 
 variable (A) in
 /-- Transport along a linear equivalence commutes with extension of scalars. -/
