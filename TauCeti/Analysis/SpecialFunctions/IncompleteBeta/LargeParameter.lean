@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Recurrences
 
 /-!
 # The regularized incomplete beta function for a large first parameter
@@ -28,7 +27,6 @@ is the value `(Real.Gamma s)⁻¹ = 0` at the poles of the Gamma function.
 
 ## Main results
 
-* `TauCeti.abs_incompleteBeta_le`: `|B_x(a, b)| ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a)`;
 * `TauCeti.inv_Gamma_mul_inv_Gamma_mul_incompleteBeta_eq_sum_add`: the iterated recurrence, for
   every real `b`;
 * `TauCeti.regularizedIncompleteBeta_eq_mul_sum_add`: the expansion of `I_x(a, b)` with its exact
@@ -58,29 +56,6 @@ open Asymptotics Filter Finset
 namespace TauCeti
 
 variable {a b x : ℝ}
-
-/-- An elementary bound for the incomplete beta function: on `[0, x]` the factor
-`(1 - t) ^ (b - 1)` is at most the larger of its two end values, and `∫ t in 0..x, t ^ (a - 1)` is
-`x ^ a / a`. The parameter `b` may be any real number. -/
-theorem abs_incompleteBeta_le (ha : 0 ≤ a) (b : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) :
-    |incompleteBeta a b x| ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · simp
-  rw [← incompleteBeta_one_right ha.le, incompleteBeta_def, incompleteBeta_def,
-    ← intervalIntegral.integral_const_mul, ← Real.norm_eq_abs]
-  refine intervalIntegral.norm_integral_le_of_norm_le hx0 (.of_forall fun t ht => ?_) ?_
-  · have ht1 : 0 < 1 - t := by linarith [ht.2]
-    have h1x : 0 < 1 - x := by linarith
-    rw [sub_self, Real.rpow_zero, mul_one, norm_mul,
-      Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _),
-      Real.norm_of_nonneg (Real.rpow_nonneg ht1.le _), mul_comm]
-    gcongr
-    · exact Real.rpow_nonneg ht.1.le _
-    rcases le_total 0 (b - 1) with hb | hb
-    · exact (Real.rpow_le_one ht1.le (by linarith [ht.1]) hb).trans (le_max_left _ _)
-    · exact (Real.rpow_le_rpow_of_nonpos h1x (by linarith [ht.2]) hb).trans (le_max_right _ _)
-  · simpa using (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < a - 1)).const_mul
-      (max 1 ((1 - x) ^ (b - 1)))
 
 /-- One step of `inv_Gamma_mul_inv_Gamma_mul_incompleteBeta_eq_sum_add`: the recurrence of the
 incomplete beta function divided by `Γ(a + 1) Γ(b)`. -/
