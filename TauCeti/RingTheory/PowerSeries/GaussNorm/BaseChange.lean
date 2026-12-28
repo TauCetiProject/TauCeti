@@ -25,12 +25,18 @@ namespace PowerSeries
 
 variable {F L : Type*} {r : ℝ}
 
+/-- A norm-preserving ring homomorphism preserves and reflects Gauss bounds. -/
+theorem hasGaussNorm_map_iff {R S : Type*} [SeminormedRing R] [SeminormedRing S]
+    (f : R⟦X⟧) (φ : R →+* S) (hφ : ∀ a, ‖φ a‖ = ‖a‖) :
+    (map φ f).HasGaussNorm norm r ↔ f.HasGaussNorm norm r := by
+  simp only [HasGaussNorm, coeff_map, hφ]
+
 /-- An isometric scalar map preserves and reflects Gauss bounds. -/
 @[simp]
 theorem hasGaussNorm_map_algebraMap_iff [NormedField F] [SeminormedRing L] [NormOneClass L]
     [NormedAlgebra F L] (f : F⟦X⟧) :
-    (map (algebraMap F L) f).HasGaussNorm norm r ↔ f.HasGaussNorm norm r := by
-  simp only [HasGaussNorm, coeff_map, norm_algebraMap, norm_one, mul_one]
+    (map (algebraMap F L) f).HasGaussNorm norm r ↔ f.HasGaussNorm norm r :=
+  f.hasGaussNorm_map_iff _ (norm_algebraMap' L)
 
 /-- For independent scalars over a complete field, a Gauss bound for the linear combination
 is equivalent to a Gauss bound for each original series at the same radius. -/

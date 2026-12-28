@@ -9,19 +9,21 @@ public import TauCeti.RingTheory.Derivation.GenericSolution.Bounded
 import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.PowerSeries.GaussNorm.BaseChange
 import TauCeti.RingTheory.PowerSeries.Independence
 
 /-!
 # Base change of generic solutions
 
-Let `L/F` be an extension of differential fields of characteristic zero. For a finite-dimensional
-differential module over `F`, scalar extension of its formal solutions is given on initial values
-by Mathlib's `IsBaseChange.toDualBaseChange`. On vectors `1 ⊗ v` it simply extends coefficients.
+Let `F` be a differential field of characteristic zero and `L` a commutative differential
+`F`-algebra. For a finite-dimensional differential module over `F`, scalar extension of
+its formal solutions is given on initial values by Mathlib's `IsBaseChange.toDualBaseChange`.
+On vectors `1 ⊗ v` it simply extends coefficients.
 On `a ⊗ v` there is an additional factor, the generic Taylor expansion of `a`.
 
-We compare the subspaces of bounded and open-disc solutions under isometric extension. For
-descent, write a formal solution as a finite sum with linearly independent scalars. Gauss
+We compare the subspaces of bounded and open-disc solutions under isometric field extension.
+For descent, write a formal solution as a finite sum with linearly independent scalars. Gauss
 bounds descend to each summand separately. For ascent the Taylor expansions of scalars must
 themselves belong to the respective series rings.
 
@@ -53,7 +55,8 @@ universe v
 section Algebraic
 
 variable {F : Type*} [Field F] [CharZero F] [Differential F]
-  {L : Type v} [Field L] [CharZero L] [Differential L] [Algebra F L] [DifferentialAlgebra F L]
+  {L : Type v} [CommRing L] [Algebra ℚ L] [Differential L] [Algebra F L]
+  [DifferentialAlgebra F L]
   {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
   {D : V →+ V} (hD : IsDifferentialModuleMap F D)
   {S : Submodule F F⟦X⟧} {T : Submodule L L⟦X⟧}
@@ -112,21 +115,11 @@ original formal solutions. -/
 theorem range_genericSolutionsBaseChange_top :
     LinearMap.range (hD.genericSolutionsBaseChange L ⊤) =
       genericSolutions ⊤ (hD.baseChangeMap L) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨x, rfl⟩
-    exact hD.genericSolutionsBaseChange_mem x
-  intro f hf
-  obtain ⟨x, hx⟩ := (TensorProduct.isBaseChange F V L).toDualBaseChange.surjective
-    ((hD.baseChange L).formalSolutionsEquivDual ⟨f, hf⟩)
-  have hs : Function.Surjective
-      (initialValue.domRestrict (genericSolutions (⊤ : Submodule F F⟦X⟧) D)) := by
-    simpa only [Function.Surjective, formalSolutionsEquivDual_apply, LinearMap.domRestrict_apply]
-      using hD.formalSolutionsEquivDual.surjective
-  obtain ⟨y, hy⟩ := LinearMap.baseChange_surjective L hs x
-  refine ⟨y, ?_⟩
-  simp only [genericSolutionsBaseChange, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Submodule.subtype_apply]
-  rw [hy, hx, LinearEquiv.symm_apply_apply]
+  have hinit : initialValue.domRestrict (genericSolutions (⊤ : Submodule F F⟦X⟧) D) =
+      hD.formalSolutionsEquivDual.toLinearMap :=
+    LinearMap.ext fun f ↦ (hD.formalSolutionsEquivDual_apply f).symm
+  simp only [genericSolutionsBaseChange, hinit, LinearMap.range_comp, LinearMap.range_baseChange,
+    Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range, Submodule.range_subtype]
 
 /-- A criterion for scalar extension to identify two spaces of generic solutions.
 It suffices that Taylor multiples of extended values belong to `T` and that membership in
@@ -166,10 +159,9 @@ theorem range_genericSolutionsBaseChange
   refine ⟨∑ i : g.support, b i ⊗ₜ[F] (⟨(g i).val, hg i⟩ : genericSolutions S D), ?_⟩
   simp only [map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  ext y
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul a w => simp only [genericSolutionsBaseChange_tmul_tmul]
+  apply LinearMap.ext_one_tmul
+  intro w
+  simp only [genericSolutionsBaseChange_tmul_one_tmul]
 
 end Algebraic
 
@@ -210,8 +202,8 @@ theorem boundedSolutionsBaseChangeEquiv_tmul_apply_tmul (c : L) (f : boundedSolu
 
 include hL in
 /-- **The kernel of bounded solutions commutes with scalar extension.** The equality holds
-inside the extended module. In particular it does not require a bounded operator norm for
-the derivation of either field. -/
+inside the extended module. The scalar Taylor bound `hL` suffices without a separate
+operator-norm hypothesis on either derivation. -/
 theorem boundedKernel_baseChange :
     boundedKernel L (hD.baseChangeMap L) = (boundedKernel F D).baseChange L := by
   let e := hD.boundedSolutionsBaseChangeEquiv hL
