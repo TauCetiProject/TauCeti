@@ -72,9 +72,7 @@ theorem polynomialEquivSymmetricAlgebra_coact :
       (Comodule.symmetricAlgebraCoact R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)).comp
         (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toAlgHom from
     LinearMap.ext fun p ↦ AlgHom.congr_fun h p
-  rw [← AlgHom.cancel_right (f := (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)).toAlgHom)
-    (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)).surjective]
-  refine MvPolynomial.algHom_ext fun ⟨i, j⟩ ↦ ?_
+  refine MatrixMonoid.coordinateBialgebra_algHom_ext R (Fin n) fun i j ↦ ?_
   have h : Comodule.coact (R := R) (C := coordinateHopfAlgebra R n)
       (Pi.single i (Pi.single j 1) : Fin n → Fin n → R) =
       ∑ k, Pi.single i (Pi.single k 1) ⊗ₜ[R]

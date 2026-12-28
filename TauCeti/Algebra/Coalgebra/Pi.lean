@@ -140,7 +140,7 @@ noncomputable def coalgHomDesc (f : ∀ i, A i →ₗc[R] D) : (Π i, A i) →�
     ext i x
     simp only [LinearMap.comp_apply, LinearMap.single_apply, Pi.counit_single]
     rw [LinearMap.lsum_piSingle]
-    exact LinearMap.congr_fun (f i).counit_comp x
+    exact CoalgHomClass.counit_comp_apply (f i) x
   map_comp_comul := by
     ext i x
     have h (j : n) : (LinearMap.lsum R A R fun i ↦ (f i).toLinearMap) ∘ₗ LinearMap.single R A j =
@@ -148,7 +148,7 @@ noncomputable def coalgHomDesc (f : ∀ i, A i →ₗc[R] D) : (Π i, A i) →�
     simp only [LinearMap.comp_apply, LinearMap.single_apply, Pi.comul_single,
       TensorProduct.map_map, h]
     rw [LinearMap.lsum_piSingle]
-    exact LinearMap.congr_fun (f i).map_comp_comul x
+    exact CoalgHomClass.map_comp_comul_apply (f i) x
 
 /-- The map `Pi.singleCoalgHom R A i` places an element in the `i`-th component. -/
 @[simp]

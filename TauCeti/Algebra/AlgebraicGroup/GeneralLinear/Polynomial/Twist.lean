@@ -94,9 +94,8 @@ theorem coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : ℤ) :
     Function.Injective
       (Pi.coalgHomDesc fun d : Fin (N + 1) ↦ twistedPolynomialCoalgHom R n d m) := by
   refine (injective_iff_map_eq_zero _).mpr fun p hp ↦ funext fun e ↦ Subtype.ext ?_
-  have hu : IsUnit ((determinantGroupLike R n ^ m : GroupLike R (coordinateHopfAlgebra R n)) :
-      coordinateHopfAlgebra R n) := (GroupLike.toUnits R (determinantGroupLike R n ^ m)).isUnit
-  rw [coalgHomDesc_twistedPolynomialCoalgHom_apply, hu.mul_left_eq_zero,
+  rw [coalgHomDesc_twistedPolynomialCoalgHom_apply,
+    (determinantGroupLike R n ^ m).isGroupLikeElem_val.isUnit.mul_left_eq_zero,
     map_eq_zero_iff _ (polynomialCoordinateBialgHom_injective R n)] at hp
   -- Compare the components of degree `e` in the polynomial ring.
   let φ := (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)).symm

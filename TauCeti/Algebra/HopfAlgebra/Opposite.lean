@@ -209,7 +209,7 @@ noncomputable def antipodeComp (i : E →ₗc[R] H) : Coop E →ₗc[R] H where
     ext x
     obtain ⟨e, rfl⟩ := Coop.mk_surjective x
     have h : Coalgebra.comul (i e) = TensorProduct.map i.toLinearMap i.toLinearMap
-        (Coalgebra.comul (R := R) e) := (LinearMap.congr_fun i.map_comp_comul e).symm
+        (Coalgebra.comul (R := R) e) := (CoalgHomClass.map_comp_comul_apply i e).symm
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply,
       Coop.comul_mk, TensorProduct.map_map, LinearMap.comp_assoc,
       LinearEquiv.comp_symm, LinearMap.comp_id, CoalgHom.coe_toLinearMap]
