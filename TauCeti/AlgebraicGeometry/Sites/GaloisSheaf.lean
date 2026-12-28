@@ -18,9 +18,9 @@ category with an underlying space functor satisfying the hypotheses of
 ## Main results
 
 * `CategoryTheory.Functor.galoisSheaf` is this sheaf, with sections described by
-  `galoisSheaf_obj` and restriction by `galoisSheaf_restriction`.
-* `galoisSheaf_empty` gives uniqueness on an empty test space.
-* `galoisSheaf_distinct_constants` distinguishes constants at a specified point.
+  `galoisSheaf_obj` and restriction by `galoisSheaf_obj_map_apply`.
+* `existsUnique_galoisSheaf_obj_of_isEmpty` gives uniqueness on an empty test space.
+* `galoisSheaf_const_ne_const` distinguishes constants at a specified point.
 
 ## References
 
@@ -67,30 +67,24 @@ theorem galoisSheaf_obj (X : D) :
 
 /-- Restriction is precomposition with the underlying continuous map. -/
 @[simp]
-theorem galoisSheaf_restriction {X Y : D} (f : X ⟶ Y)
+theorem galoisSheaf_obj_map_apply {X Y : D} (f : X ⟶ Y)
     (s : C(F.obj Y, Field.absoluteGaloisGroup K)) :
     (galoisSheaf F hF hmap hgen hlift K).obj.map f.op s = s.comp (F.map f).hom :=
   ContinuousMap.yonedaSheaf_obj_map_apply
     (ContinuousMap.isSheaf_vTopology_yonedaPresheaf hF hmap hgen hlift _) f.op s
 
 /-- An empty test space has exactly one section. -/
-theorem galoisSheaf_empty (X : D) [IsEmpty (F.obj X)] :
+theorem existsUnique_galoisSheaf_obj_of_isEmpty (X : D) [IsEmpty (F.obj X)] :
     ∃! _ : (galoisSheaf F hF hmap hgen hlift K).obj.obj (Opposite.op X), True := by
   rw [galoisSheaf_obj]
   exact existsUnique_iff_exists.mpr ⟨ContinuousMap.const _ 1, trivial⟩
 
 /-- At a specified point of a test space, distinct Galois elements give distinct
 constant sections. -/
-theorem galoisSheaf_distinct_constants {X : D} (x : F.obj X)
+theorem galoisSheaf_const_ne_const {X : D} (x : F.obj X)
     {g h : Field.absoluteGaloisGroup K} (hne : g ≠ h) :
     @Ne ((galoisSheaf F hF hmap hgen hlift K).obj.obj (Opposite.op X))
-      (ContinuousMap.const (F.obj X) g) (ContinuousMap.const (F.obj X) h) := by
-  intro heq
-  have hconst : (ContinuousMap.const (F.obj X) g : C(F.obj X, Field.absoluteGaloisGroup K)) =
-      ContinuousMap.const (F.obj X) h := heq
-  apply hne
-  simpa only [ContinuousMap.const_apply] using
-    congrArg (fun f : C(F.obj X, Field.absoluteGaloisGroup K) => f x) hconst
+      (ContinuousMap.const (F.obj X) g) (ContinuousMap.const (F.obj X) h) :=
+  (DFunLike.ne_iff (F := C(F.obj X, Field.absoluteGaloisGroup K))).mpr ⟨x, hne⟩
 
 end CategoryTheory.Functor
-
