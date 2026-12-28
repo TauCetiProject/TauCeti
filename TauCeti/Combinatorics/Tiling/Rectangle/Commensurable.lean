@@ -12,7 +12,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Field.Subfield
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Analysis.BoxIntegral.Partition.Additive
-import TauCeti.Order.Interval.Set.RealGrid
+import TauCeti.Combinatorics.Tiling.Rectangle.Grid.Basic
 
 /-!
 # Commensurable tiles and Dehn's theorem on squared rectangles
@@ -181,45 +181,13 @@ theorem exists_rat_of_forall_exists_rat (h : ∀ i, ∃ q : ℚ, D.a i / D.b i =
 
 end Subfield
 
-/-! ### Grids -/
-
-/-- For `k, m > 0` and `u, v > 0`, the rectangle `[0, k u) × [0, m v)` has a tiling by `k * m`
-rectangles of width `u` and height `v`. -/
-theorem exists_grid {k m : ℕ} (hk : 0 < k) (hm : 0 < m) {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
-    ∃ D : RectTiling (Fin (k * m)), D.W = k * u ∧ D.H = m * v ∧ ∀ i, D.a i = u ∧ D.b i = v := by
-  let e : Fin (k * m) ≃ Fin k × Fin m := finProdFinEquiv.symm
-  let tile (p : Fin k × Fin m) : Set (ℝ × ℝ) :=
-    Ico (p.1 * u) (p.1 * u + u) ×ˢ Ico (p.2 * v) (p.2 * v + v)
-  have hcells (w : ℝ) (n : ℕ) :
-      Pairwise (Disjoint on fun r : Fin n => Ico (r * w) (r * w + w)) := fun r s hrs => by
-    simpa [onFun, Real.gridCell_eq_Ico, add_one_mul] using
-      Real.pairwise_disjoint_gridCell w (Nat.cast_injective.ne (Fin.val_injective.ne hrs))
-  have hdisj : Pairwise (Disjoint on tile) := fun p q hpq => disjoint_prod.2 <|
-    (not_and_or.1 (Prod.ext_iff.not.1 hpq)).imp (fun h => hcells u k h) fun h => hcells v m h
-  have hunion : ⋃ i, tile (e i) = Ico 0 (k * u) ×ˢ Ico 0 (m * v) := by
-    rw [e.surjective.iUnion_comp tile, iUnion_prod (fun r : Fin k => Ico (r * u) (r * u + u))
-      fun s : Fin m => Ico (s * v) (s * v + v), Real.iUnion_Ico_natCast_mul,
-      Real.iUnion_Ico_natCast_mul]
-  exact ⟨{
-    W := k * u
-    H := m * v
-    x i := (e i).1 * u
-    y i := (e i).2 * v
-    a _ := u
-    b _ := v
-    W_pos := by positivity
-    H_pos := by positivity
-    a_pos _ := hu
-    b_pos _ := hv
-    pairwise_disjoint := hdisj.comp_of_injective e.injective
-    iUnion_eq := hunion }, rfl, rfl, fun _ => ⟨rfl, rfl⟩⟩
+/-! ### Examples -/
 
 /-- The hypothesis of `exists_rat_of_forall_exists_rat` is needed: a rectangle with sides `1` and
 `√2`, tiled by itself, has an irrational ratio of height to width. -/
-example : ∃ D : RectTiling (Fin 1), ¬ ∃ q : ℚ, D.H / D.W = q := by
-  obtain ⟨D, hW, hH, -⟩ := exists_grid one_pos one_pos one_pos (Real.sqrt_pos.2 two_pos)
-  refine ⟨D, fun ⟨q, hq⟩ => irrational_sqrt_two ⟨q, ?_⟩⟩
-  simpa [hW, hH] using hq.symm
+example : ∃ D : RectTiling (Fin 1 × Fin 1), ¬ ∃ q : ℚ, D.H / D.W = q :=
+  ⟨grid 1 1 one_pos (Real.sqrt_pos.2 two_pos), fun ⟨q, hq⟩ =>
+    irrational_sqrt_two ⟨q, by simpa using hq.symm⟩⟩
 
 /-- A tiling of the `2 × 2` square by four rectangles, not all squares, whose ratios of width to
 height are `3 / 2`, `1 / 4`, `1 / 2` and `1`. -/
@@ -265,10 +233,11 @@ theorem exists_squared_tiling_iff {W H : ℝ} (hW : 0 < W) (hH : 0 < H) :
     have hHW : H = q.num * (W / q.den) := by
       rw [← mul_comm_div, ← NNRat.cast_def, ← div_eq_iff hW.ne', hq]
       norm_cast
-    obtain ⟨D, hDW, hDH, hD⟩ := RectTiling.exists_grid q.den_pos (NNRat.num_pos.2 (mod_cast hq0))
-      (div_pos hW (Nat.cast_pos.2 q.den_pos)) (div_pos hW (Nat.cast_pos.2 q.den_pos))
-    exact ⟨_, D, hDW.trans (mul_div_cancel₀ _ hden), hDH.trans hHW.symm,
-      fun i => (hD i).1.trans (hD i).2.symm⟩
+    have : NeZero q.num := ⟨(NNRat.num_pos.2 (mod_cast hq0)).ne'⟩
+    have : NeZero q.den := ⟨q.den_ne_zero⟩
+    have hu : 0 < W / q.den := div_pos hW (Nat.cast_pos.2 q.den_pos)
+    exact ⟨_, (RectTiling.grid q.den q.num hu hu).reindex finProdFinEquiv.symm,
+      by simp [mul_div_cancel₀ _ hden], by simp [← hHW], fun _ => by simp⟩
 
 /-- The rectangle of width `33` and height `32` can be tiled by finitely many squares. -/
 example : ∃ (n : ℕ) (D : RectTiling (Fin n)), D.W = 33 ∧ D.H = 32 ∧ ∀ i, D.a i = D.b i :=
