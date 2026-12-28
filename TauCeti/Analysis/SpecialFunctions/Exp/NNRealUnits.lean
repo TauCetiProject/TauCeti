@@ -42,8 +42,13 @@ noncomputable def expUnits : Multiplicative ℝ ≃ₜ* ℝ≥0ˣ :=
 
 /-- The underlying real number of `expUnits r` is `exp r`. -/
 @[simp]
-theorem coe_expUnits (r : Multiplicative ℝ) : ((expUnits r : ℝ≥0) : ℝ) = Real.exp r.toAdd :=
-  (rfl)
+theorem coe_expUnits (r : Multiplicative ℝ) : ((expUnits r : ℝ≥0) : ℝ) = Real.exp r.toAdd := by
+  -- `expUnits` is `Real.expOrderIso` followed by `(Nonneg.unitsHomeomorphPos ℝ).symm`. The lemma on
+  -- the latter is stated for the units of `Nonneg ℝ`, which is `ℝ≥0` by definition, so it is given
+  -- as a term and not used to rewrite.
+  have h : ((expUnits r : ℝ≥0) : ℝ) = Real.expOrderIso r.toAdd :=
+    Nonneg.val_unitsHomeomorphPos_symm_apply_val ℝ (Real.expOrderIso r.toAdd)
+  rw [h, Real.coe_expOrderIso_apply]
 
 /-- The inverse of `expUnits` is the logarithm. -/
 @[simp]

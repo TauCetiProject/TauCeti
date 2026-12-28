@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Ker
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.NoncommCoprod
 
 /-!
@@ -33,7 +33,7 @@ def mulEquivKerProdOfRightInverse : G ≃* f.ker × H :=
     MonoidHom.noncommCoprod_apply _ _ _ x
   MulEquiv.symm
     { toFun := lift
-      invFun := fun g ↦ (⟨g * (s (f g))⁻¹, f.mem_ker.2 (by simp [hs (f g)])⟩, f g)
+      invFun := fun g ↦ (⟨g * (s (f g))⁻¹, f.mul_inv_section_mem_ker hs g⟩, f g)
       left_inv := by
         rintro ⟨x, y⟩
         apply Prod.ext (Subtype.ext ?_) <;>

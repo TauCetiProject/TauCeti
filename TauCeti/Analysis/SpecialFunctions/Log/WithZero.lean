@@ -38,8 +38,8 @@ noncomputable def expOrderMonoidIsoWithZero : WithZero (Multiplicative ℝ) ≃*
 lets callers compute with the isomorphism without unfolding its construction. -/
 @[simp]
 theorem expOrderMonoidIsoWithZero_apply_exp (x : ℝ) :
-    (expOrderMonoidIsoWithZero (WithZero.exp x) : ℝ) = exp x :=
-  NNReal.coe_expUnits (.ofAdd x)
+    (expOrderMonoidIsoWithZero (WithZero.exp x) : ℝ) = exp x := by
+  simp [expOrderMonoidIsoWithZero, WithZero.exp]
 
 /-- The inverse extended exponential is the real logarithm at positive arguments. -/
 theorem expOrderMonoidIsoWithZero_symm_apply_of_ne_zero {r : ℝ≥0} (hr : r ≠ 0) :
