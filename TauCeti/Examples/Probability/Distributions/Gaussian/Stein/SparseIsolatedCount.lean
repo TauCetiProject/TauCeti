@@ -48,15 +48,6 @@ private noncomputable def eFactor (n p p' a a' : ℝ) : ℝ :=
   3 * a * (1 - 1 / n) + n * p * (1 - 1 / n) * (1 - 2 / n) * a ^ 2 / (1 - p) +
     (1 - a') / (n * p') + a / n
 
-/-- `isolatedCountNormalBound_eq_div` in terms of `kFactor`, `vFactor` and `eFactor`. -/
-private theorem isolatedCountNormalBound_eq_factors {n : ℕ} {p a : ℝ} (hn : 2 ≤ n) (hp₀ : 0 < p)
-    (hp₁ : p < 1) (ha : (1 - p) ^ (n - 2) = a) :
-    isolatedCountNormalBound n p =
-      (√(2 / π) * √(2 * (vFactor n p p a a + (1 - p) * a * kFactor n p a a)) / kFactor n p a a +
-        eFactor n p p a a / (kFactor n p a a * √((1 - p) * a * kFactor n p a a))) / (n * √p) := by
-  subst ha
-  exact isolatedCountNormalBound_eq_div hn hp₀ hp₁
-
 end Factors
 
 section Enclosure
@@ -188,7 +179,7 @@ private theorem abs_isolatedCountNormalBound_sub_lt {n : ℕ}
   have hkm := k_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp ha ha₁
   have hvm := v_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp ha ha₀ ha₁ hd hd₀
   have hem := e_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp hp₁ ha ha₀ ha₁
-  rw [isolatedCountNormalBound_eq_factors hn hp_pos (hp.2.trans_lt hp₁) rfl]
+  rw [isolatedCountNormalBound_eq_div hn hp_pos (hp.2.trans_lt hp₁)]
   set a := (1 - p) ^ (n - 2)
   set k := kFactor n p a a
   set v := vFactor n p p a a
@@ -209,6 +200,7 @@ private theorem abs_isolatedCountNormalBound_sub_lt {n : ℕ}
     Real.sqrt_le_iff.2 ⟨hz₁, by linarith [hvm.2]⟩
   have hql : q₀ ≤ √((1 - p) * a * k) := Real.le_sqrt_of_sq_le (hq.trans hb₀)
   have hqu : √((1 - p) * a * k) ≤ q₁ := Real.sqrt_le_iff.2 ⟨hq₁, hb₁.trans hq'⟩
+  -- the factors in the goal are `k`, `v` and `eFactor n p p a a` by definition
   exact abs_factored_sub_lt hk₀ ⟨hk₀', hk₁'⟩ hz₀ ⟨hzl, hzu⟩ hq₀ ⟨hql, hqu⟩ he₀
     ⟨he.trans hem.1, hem.2.trans he'⟩ hw₀ hw hlow hup
 
