@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 import TauCeti.GroupTheory.GroupExtension.Splitting
 
@@ -29,22 +29,23 @@ theorem extension_not_nonempty_splitting : ¬ Nonempty extension.Splitting := by
     (s.toMonoidHom.comp quotientEquivGalois.toMulEquiv.toMonoidHom)
   intro x
   apply quotientEquivGalois.injective
-  -- Expose the coset representative in the composite before applying quotientEquivGalois_mk.
-  change quotientEquivGalois (↑(s (quotientEquivGalois x))) = _
-  rw [quotientEquivGalois_mk, ← extension_rightHom, s.rightHom_splitting]
+  simp only [QuotientGroup.mk'_apply, MonoidHom.comp_apply,
+    GroupExtension.Splitting.toMonoidHom_apply, quotientEquivGalois_mk]
+  rw [← extension_rightHom, s.rightHom_splitting]
+  simp
 
 /-- The extension realizes the natural Galois action on complex units. -/
-theorem extension_inducesAction : extension.InducesAction := by
+theorem inducesAction_extension : extension.InducesAction := by
   rw [GroupExtension.inducesAction_iff]
   intro w z
   apply extension.inl_injective
   rw [extension.inl_conjAct_comm, extension_mul_inl_mul_inv]
 
-/-- Every normalized section of the real Weil extension gives a nonzero class. -/
+/-- The factor set of any normalized section of `1 → ℂˣ → W_ℝ → Gal(ℂ/ℝ) → 1` has nonzero
+class in `H²(Gal(ℂ/ℝ), ℂˣ)` for the Galois action on complex units. -/
 theorem cohomologyClass_factorSet_ne_zero (σ : extension.Section) (hσ : σ 1 = 1) :
-    (factorSet σ hσ extension_inducesAction).cohomologyClass ≠ 0 := by
-  rw [Ne, ← TauCeti.FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero,
-    (factorSetToGroupExtensionEquiv σ hσ extension_inducesAction).nonempty_splitting_iff]
-  exact extension_not_nonempty_splitting
+    (factorSet σ hσ inducesAction_extension).cohomologyClass ≠ 0 := by
+  exact (nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero σ hσ
+    inducesAction_extension).not.mp extension_not_nonempty_splitting
 
 end TauCeti.ClassFieldTheory.WeilGroupReal
