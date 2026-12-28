@@ -36,6 +36,8 @@ below specialize the general ones of closures of forms of symmetric operators bo
 
 ## Main statements
 
+* `TauCeti.DiffusionTriple.inner_testGenerator_toL2`: pairing with the generator integrates
+  against `L f`.
 * `TauCeti.DiffusionTriple.isSymmetricBoundedBelow_neg_testGenerator`: `-L` is a nonnegative
   symmetric operator on the image of `A₀`.
 * `TauCeti.DiffusionTriple.closedDirichletForm_form_toL2`: the closed form extends `ℰ`.
@@ -150,6 +152,14 @@ theorem testGenerator_toL2 (f : T.A₀) :
   simp only [testGenerator, LinearPMap.mk_apply, LinearMap.coe_comp,
     LinearEquiv.coe_toLinearMap, Function.comp_apply]
   exact (congrArg _ h).trans (Submodule.liftQ_apply _ _ _)
+
+/-- Pairing with the test generator in L² is integration against the original function `L f`. -/
+theorem inner_testGenerator_toL2 (u : Lp ℝ 2 T.μ) (f : T.A₀) :
+    ⟪u, T.testGenerator ⟨T.toL2 f, toL2_mem_domain_testGenerator f⟩⟫_ℝ =
+      ∫ x, u x * T.L f x ∂T.μ := by
+  rw [testGenerator_toL2]
+  simpa only [toL2_apply] using
+    inner_toL2_right (T := T) u ⟨T.L f, T.L_mem f f.property⟩
 
 /-- The domain of the generator on test functions is dense in `L²(μ)`. -/
 theorem dense_domain_testGenerator : Dense (T.testGenerator.domain : Set (Lp ℝ 2 T.μ)) := by

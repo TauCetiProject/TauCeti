@@ -25,6 +25,8 @@ products of `t` of the `g i` kill the point.
   words of length `t` kill `g i • x`.
 * `TauCeti.list_prod_map_smul_eq_zero_of_pow_smul_eq_zero`: the words in a single letter `i` are
   the powers of `g i`.
+* `TauCeti.list_prod_map_smul_eq_zero_of_le_length`: if all words of length `l` kill `x`, then so do
+  all words of length at least `l`.
 * `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills `a • x` if
   its letters commute with `a` up to a scalar.
 * `TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero`: if all words of some length send
@@ -60,18 +62,15 @@ theorem prod_smul_mem_of_length_eq_count {M α : Type*} [Monoid M] [MulAction M 
     have : l = [] := by simpa using hlen
     simpa [this] using hx
   | succ n ih =>
-    rw [Nat.count_succ] at hlen
     have skip := fun i (hi : i < n) ↦ hskip i (Nat.lt_succ_of_lt hi)
     by_cases hn : P n
-    · rw [ite_eq_left hn] at hlen
-      cases l with
-      | nil => simp at hlen
-      | cons a l =>
-        rw [prod_cons, mul_smul]
-        refine hstep n n.lt_succ_self hn a (by simp) _ (ih l (by simpa using hlen) ?_ skip)
-        exact fun i hi h b hb ↦ hstep i (Nat.lt_succ_of_lt hi) h b (mem_cons_of_mem _ hb)
+    · obtain ⟨a, t, rfl, ht⟩ := List.length_eq_succ_iff.mp
+        (hlen.trans (Nat.count_succ_eq_succ_count hn))
+      rw [prod_cons, mul_smul]
+      refine hstep n n.lt_succ_self hn a (by simp) _ (ih t ht ?_ skip)
+      exact fun i hi h b hb ↦ hstep i (Nat.lt_succ_of_lt hi) h b (mem_cons_of_mem _ hb)
     · apply hskip n n.lt_succ_self hn
-      exact ih l (by simpa [hn] using hlen)
+      exact ih l (hlen.trans (Nat.count_succ_eq_count hn))
         (fun i hi ↦ hstep i (Nat.lt_succ_of_lt hi)) skip
 
 /-- Evaluating the inverse of a list product in a group action applies the inverse factors from
@@ -102,6 +101,14 @@ theorem list_prod_map_smul_eq_zero_of_pow_smul_eq_zero [SMul A P] {r : ℕ} (hx 
     (w.map g).prod • x = 0 := by
   rw [List.eq_replicate_iff.mpr ⟨hr, hw⟩]
   simpa using hx
+
+/-- If every word of length `l` in the `g i` kills `x`, then so does every word of length at
+least `l`. -/
+theorem list_prod_map_smul_eq_zero_of_le_length [SMulZeroClass A P] [IsScalarTower A A P] {l : ℕ}
+    (hx : ∀ w : List ι, w.length = l → (w.map g).prod • x = 0) {w : List ι} (hw : l ≤ w.length) :
+    (w.map g).prod • x = 0 := by
+  rw [← w.take_append_drop (w.length - l), List.map_append, List.prod_append, ← smul_eq_mul,
+    smul_assoc, hx _ (by rw [List.length_drop]; lia), smul_zero]
 
 /-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
 the word kills `a • x`. -/

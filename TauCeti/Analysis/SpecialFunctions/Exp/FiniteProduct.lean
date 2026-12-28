@@ -30,6 +30,8 @@ the relative entropy of the empirical law with respect to `m`.
   `D = ∑ a ∈ s, (c a / N) * log ((c a / N) / m a)`.
 * `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`: for real bases of either sign,
   `‖∏ xᵢ ^ nᵢ‖ ≤ (∏ nᵢ! e) exp (∑ xᵢ²)`.
+* `Finset.abs_mul_le_exp_sum_sq`: for two of the bases the constant is `1`,
+  `|xᵢ xⱼ| ≤ exp (∑ xₖ²)`.
 
 ## Provenance
 
@@ -147,5 +149,15 @@ theorem norm_prod_pow_le_prod_factorial_mul_exp_sum_sq {ι : Type*} (s : Finset 
   rw [mul_comm]
   gcongr
   nlinarith [sq_nonneg (|x i| - 1), sq_abs (x i)]
+
+/-- The product of two real numbers of a finite family, possibly the same one, is bounded by the
+exponential of the sum of the squares of the family: `|xᵢ xⱼ| ≤ exp (∑ xₖ²)`. -/
+theorem abs_mul_le_exp_sum_sq {ι : Type*} {s : Finset ι} (x : ι → ℝ) {i j : ι} (hi : i ∈ s)
+    (hj : j ∈ s) : |x i * x j| ≤ exp (∑ k ∈ s, x k ^ 2) := by
+  have h {k : ι} (hk : k ∈ s) : x k ^ 2 ≤ ∑ k ∈ s, x k ^ 2 :=
+    single_le_sum (f := fun k ↦ x k ^ 2) (fun _ _ ↦ sq_nonneg _) hk
+  refine le_trans ?_ ((le_add_of_nonneg_right zero_le_one).trans (add_one_le_exp _))
+  rw [abs_mul]
+  nlinarith [sq_nonneg (|x i| - |x j|), sq_abs (x i), sq_abs (x j), h hi, h hj]
 
 end Finset
