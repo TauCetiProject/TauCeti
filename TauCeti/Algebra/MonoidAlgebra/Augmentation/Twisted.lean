@@ -97,11 +97,6 @@ theorem twistedAugmentationIdeal_def :
 
 variable {S χ}
 
-/-- The action of `s ∈ S` on `k[G]`, as the linear map of left multiplication by `s`. -/
-private theorem ofMulAction_subgroup_eq_mulLeft (s : S) :
-    ofMulAction k S G s = LinearMap.mulLeft k (single (s : G) (1 : k)) :=
-  LinearMap.ext (ofMulAction_subgroup_apply_eq_single_mul S s)
-
 /-- The twisted action of `s ∈ S` on `y ∈ k[G]` is `χ(s)⁻¹ s y`. -/
 private theorem charTwist_inv_ofMulAction_apply (s : S) (y : MonoidAlgebra k G) :
     charTwist χ⁻¹ (ofMulAction k S G) s y = (↑(χ s)⁻¹ : k) • (single (s : G) 1 * y) := by
