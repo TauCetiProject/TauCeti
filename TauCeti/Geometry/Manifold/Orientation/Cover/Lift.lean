@@ -161,6 +161,11 @@ instance : Neg (OrientationTrueLift I J φ) where
 theorem neg_apply (p : OrientationCover I M) : (-Φ) p = deck (Φ p) :=
   (rfl)
 
+/-- Reversing an orientation-true lift twice gives back the lift, since the deck involution is an
+involution; Mathlib's `neg_neg` then simplifies double negations. -/
+instance : InvolutiveNeg (OrientationTrueLift I J φ) where
+  neg_neg Φ := ext fun p ↦ by simp [deck_deck]
+
 /-- The fibre of an orientation-true lift over a point `z` projects bijectively onto the fibre of
 `φ` over the base point of `z`. -/
 theorem bijOn_proj [FiniteDimensional ℝ E] (z : OrientationCover J N) :

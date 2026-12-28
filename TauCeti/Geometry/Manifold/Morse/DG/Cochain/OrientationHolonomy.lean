@@ -138,7 +138,7 @@ theorem twistedFundamentalSign_orientationAt
   rw [twistedFundamentalSign_def, ← Manifold.Orientation.toVectorBundleOrientation_apply oM' y₀,
     VectorBundleOrientation.traceSign_eq_ite, Manifold.Orientation.toVectorBundleOrientation_apply,
     fundamentalSign_of_morseIndex_eq hr]
-  split_ifs <;> rfl
+  split_ifs <;> simp
 
 end TwistedSign
 
@@ -283,7 +283,7 @@ theorem orientation_ρ_morseContinuationEvaluation {p : criticalPoints 𝓘(ℝ,
       p r u).toPath = (γ.map θ.continuous).cast (hθφ p).symm (hθ r).symm := by
     ext t
     rw [MooreLoopSpace.toPath_apply, toMoorePath_morseContinuationEvaluation,
-      morseContinuationPath_eq_map_of_apply_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ hu]
+      morseContinuationPath_eq_map_of_apply_eq (hu := hu)]
     simp [γ, δ]
   have hr' : (r : M') ∈ hX₁.flow.unstableSet r := hX₁.mem_unstableSet_self r.property
   have htransport : VectorBundleOrientationCover.transportSign
@@ -305,7 +305,8 @@ theorem orientation_ρ_morseContinuationEvaluation {p : criticalPoints 𝓘(ℝ,
     Manifold.OrientationCover.orientationCharacter_eq_orientationCharacter_tangentSpace
       (E := E') (M := M') hd y₀]
   exact congrArg _ ((VectorBundleOrientationCover.orientationCharacter_fromPath_map_eq_mul
-    (Fintype.card_fin _) K (hθφ p) (hθ r) γ _ _ o₁).trans (by rw [htransport]; rfl))
+    (Fintype.card_fin _) K (hθφ p) (hθ r) γ _ _ o₁).trans
+      (by rw [htransport, twistedFundamentalSign_def]))
 
 end Holonomy
 
