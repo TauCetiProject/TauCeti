@@ -21,7 +21,7 @@ count as normal.
 The sum and the difference are the linear forms in `X` and `Y` with coefficients `(1, 1)` and
 `(1, -1)`, so this is the two-variable case of the characterization of independent linear forms,
 `ProbabilityTheory.iIndepFun.indepFun_sum_mul_iff`, which contains the Darmois–Skitovich theorem.
-The covariance of `X + Y` and `X - Y` is `Var[X] - Var[Y]`.
+For square-integrable `X` and `Y` the covariance of `X + Y` and `X - Y` is `Var[X] - Var[Y]`.
 
 ## Main results
 

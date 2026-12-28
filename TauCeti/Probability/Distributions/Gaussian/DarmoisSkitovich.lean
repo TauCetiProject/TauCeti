@@ -12,7 +12,8 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import TauCeti.Probability.Distributions.Gaussian.Decomposition
 import TauCeti.Probability.Distributions.Gaussian.Marcinkiewicz
 import TauCeti.Probability.Independence.LinearForms
-import TauCeti.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Covariance.Sum
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # The Darmois–Skitovich theorem
@@ -105,9 +106,8 @@ theorem indepFun_sum_mul_iff (hX : iIndepFun X P) (hXm : ∀ i, AEMeasurable (X 
       exact memLp_finsetSum _ fun i _ ↦ (hG i).memLp_two.const_mul _
   · -- The pair of linear forms is a linear image of the Gaussian vector `(X i)`.
     have hpair := (hX.hasGaussianLaw hG).map_fun
-      ((∑ i, a i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).prod
-        (∑ i, b i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i))
-    exact HasGaussianLaw.indepFun_of_covariance_eq_zero (by simpa using hpair)
+      ((TauCeti.dotProductCLM a).prod (TauCeti.dotProductCLM b))
+    exact HasGaussianLaw.indepFun_of_covariance_eq_zero (by simpa [dotProduct] using hpair)
       ((hcov hG).trans h0)
 
 end ProbabilityTheory.iIndepFun

@@ -28,6 +28,7 @@ import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -129,7 +130,6 @@ deviation `√Var[X]`.
   almost everywhere strongly measurable on the product of an s-finite measure and a probability
   measure.
 * `TauCeti.Probability.variance_weighted_coordinate_sum`,
-  `TauCeti.Probability.covariance_weighted_coordinate_sum_of_covariance_eq_zero`,
   `TauCeti.Probability.variance_weighted_coordinate_sum_of_covariance_eq_zero` and
   `TauCeti.Probability.measure_weighted_coordinate_sum_sub_integral_ge`: variance and Chebyshev
   bounds for weighted sums of square-integrable variables that are pairwise independent or
@@ -664,23 +664,6 @@ theorem variance_weighted_coordinate_sum {Ω ι : Type*} [MeasurableSpace Ω] {P
     (fun i hi ↦ (hX i hi).const_mul (a i))
     fun i hi j hj hij ↦ (hindep hi hj hij).comp (by fun_prop) (by fun_prop)
   simpa only [Finset.sum_fn, variance_const_mul] using h
-
-/-- The covariance of two weighted sums of pairwise uncorrelated square-integrable variables on a
-finite measure space. -/
-theorem covariance_weighted_coordinate_sum_of_covariance_eq_zero {Ω ι : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsFiniteMeasure P] {X : ι → Ω → ℝ} {s : Finset ι} (a b : ι → ℝ)
-    (hX : ∀ i ∈ s, MemLp (X i) 2 P)
-    (hcov : (s : Set ι).Pairwise fun i j ↦ cov[X i, X j; P] = 0) :
-    cov[fun ω ↦ ∑ i ∈ s, a i * X i ω, fun ω ↦ ∑ i ∈ s, b i * X i ω; P] =
-      ∑ i ∈ s, a i * b i * Var[X i; P] := by
-  rw [covariance_fun_sum_fun_sum' (fun i hi ↦ (hX i hi).const_mul (a i))
-    fun i hi ↦ (hX i hi).const_mul (b i)]
-  simp only [covariance_const_mul_left, covariance_const_mul_right]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
-      rw [hcov hi hj hji.symm, mul_zero, mul_zero],
-    covariance_self (hX i hi).aemeasurable]
-  ring
 
 /-- The variance of a weighted sum of pairwise uncorrelated square-integrable variables on a
 finite measure space. -/
