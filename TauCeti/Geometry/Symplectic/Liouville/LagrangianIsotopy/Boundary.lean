@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact
 public import TauCeti.Geometry.Symplectic.Liouville.LagrangianIsotopy.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
-import TauCeti.Topology.Maps.Proper.LocallyCompact
+import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Lagrangian
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The boundary at infinity of an isotopy of cylindrical Lagrangians
@@ -16,8 +16,8 @@ import TauCeti.Topology.Maps.Proper.LocallyCompact
 Let `M` be a Liouville manifold with Liouville form `α`, and let `F` be an isotopy of cylindrical
 Lagrangians `L_t ⊆ M`. Suppose that the boundaries at infinity `∂∞L_t` are parametrized by a smooth
 isotopy `G` in the ideal contact boundary `∂∞M`. The source of `G` is then compact
-(`TauCeti.IsLiouvilleCompletion.compactSpace_of_range_eq_liouvilleBoundaryAtInfinity`). If it has
-half the dimension of a contact hyperplane of `∂∞M`, then
+(`TauCeti.IsLiouvilleCompletion.isCompact_liouvilleBoundaryAtInfinity`). If it has half the
+dimension of a contact hyperplane of `∂∞M`, then
 
 * `G` is an isotopy of Legendrian submanifolds
   (`TauCeti.IsLiouvilleSection.isLegendrian_of_range_eq_liouvilleBoundaryAtInfinity`), and
@@ -32,9 +32,8 @@ Legendrian isotopy `∂∞L_t`, as in the usual definition. The reason is that t
 crossing time `c` of the section which defines the contact form. This vector agrees with `∂ₜG` up to
 a vector tangent to `∂∞L_t`, on which the contact form vanishes.
 
-The Liouville form vanishes on `L_t` near infinity
-(`TauCeti.SmoothIsotopy.IsCylindricalLagrangian.apply_mfderiv_eq_zero`), because the Liouville field
-is tangent to `L_t` there.
+That `∂∞L_t` is Legendrian concerns each time separately, and is proved for a single cylindrical
+Lagrangian in `TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Lagrangian`.
 
 The smooth structure and the contact form of `∂∞M` are those of a section of the Liouville flow,
 such as the boundary of a Liouville domain with completion `M`. The cooriented contact structure
@@ -74,55 +73,7 @@ theorem eventually_nhds_flowOf_mem_iff (hF : F.IsCylindricalLagrangian hσ Z) :
   exact hasBasis_cocompact.eventually_iff.2 ⟨C, hC, fun x hx ↦
     (hC.isClosed.isOpen_compl.eventually_mem hx).mono fun _ hy ↦ h hy⟩
 
-/-- **The Liouville form vanishes on a cylindrical Lagrangian near infinity**: it vanishes on the
-tangent space of `L_t` at each point whose forward Liouville trajectory starts out in `L_t`. There
-the Liouville field `Z` is tangent to `L_t`, so `α(v) = σ(Z, v) = 0` for `v` tangent to `L_t`. -/
-theorem apply_mfderiv_eq_zero (hF : F.IsCylindricalLagrangian hσ Z)
-    (hZs : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
-    (hZ : RoughForm.interior Z σ.val = α.val) {t : unitInterval} {x : N}
-    (hx : ∀ᶠ s in 𝓝[≥] (0 : ℝ), flowOf Z s (F (t, x)) ∈ range fun z ↦ F (t, z))
-    (v : TangentSpace K x) :
-    α.val (F (t, x)) ![mfderiv K I (fun z ↦ F (t, z)) x v] = 0 := by
-  have : Nonempty N := ⟨x⟩
-  have hFt := F.isSmoothEmbedding t
-  -- The trajectory lifts to a curve `γ` in `N`, which has a one-sided derivative at `0`.
-  let γ : ℝ → N := Function.invFun (fun z ↦ F (t, z)) ∘ fun s ↦ flowOf Z s (F (t, x))
-  have hγ : (fun z ↦ F (t, z)) ∘ γ =ᶠ[𝓝[≥] 0] fun s ↦ flowOf Z s (F (t, x)) :=
-    hx.mono fun _ hs ↦ Function.invFun_eq hs
-  have hγ₀ := hγ.self_of_nhdsWithin self_mem_Ici
-  have hγx : γ 0 = x := hFt.isEmbedding.injective (hγ₀.trans (flowOf_zero Z _))
-  have hd := (hc.isMIntegralCurve_flowOf hZs (F (t, x)) 0).hasMFDerivWithinAt.congr_of_eventuallyEq
-    hγ hγ₀
-  obtain ⟨L, hL⟩ := isDiffImmersionAt_iff.1 (hFt.isImmersion.isDiffImmersionAt (by simp) (γ 0))
-  have hFd := (hFt.contMDiff.mdifferentiableAt (by simp) (x := γ 0)).hasMFDerivAt
-  have hγd := HasMFDerivWithinAt.of_comp_of_leftInverse hFd.hasMFDerivWithinAt
-    (hFt.isEmbedding.isInducing.continuousWithinAt_iff.2 hd.continuousWithinAt) hd hL
-  -- So `Z = dF_t(γ')` is tangent to `L_t`.
-  have hu := congrArg (fun A ↦ A 1) ((uniqueMDiffWithinAt_iff_uniqueDiffWithinAt.2
-    (uniqueDiffOn_Ici 0 0 self_mem_Ici)).eq (hFd.comp_hasMFDerivWithinAt 0 hγd) hd)
-  have hcast {p q : M} (h : p = q) : tangentSpaceCast I p q (Z p) = Z q := by subst h; simp
-  have hZt : ∃ w : TangentSpace K (γ 0),
-      mfderiv K I (fun z ↦ F (t, z)) (γ 0) w = Z (F (t, γ 0)) :=
-    ⟨_, hu.trans ((congrArg _ (one_smul ℝ _)).trans (hcast hγ₀.symm))⟩
-  rw [hγx] at hZt
-  obtain ⟨w, hw⟩ := hZt
-  rw [← hZ, RoughForm.interior_apply, ← hw]
-  simpa using SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff.1
-    (hF.isLagrangianMap t).isIsotropicMap x w v
-
 end SmoothIsotopy.IsCylindricalLagrangian
-
-/-- A space which embeds in the ideal contact boundary with image the boundary at infinity of a
-cylindrical Lagrangian is compact, since that boundary is closed in a compact space. -/
-theorem IsLiouvilleCompletion.compactSpace_of_range_eq_liouvilleBoundaryAtInfinity
-    [I.Boundaryless] (h : IsLiouvilleCompletion σ α W) (hZ : RoughForm.interior Z σ.val = α.val)
-    (hF : F.IsCylindricalLagrangian h.isNondegenerate Z) {Λ : Type*} [TopologicalSpace Λ]
-    {δ : Λ → IdealContactBoundary Z} (hδ : Topology.IsEmbedding δ) {t : unitInterval}
-    (hδF : range δ = liouvilleBoundaryAtInfinity Z (range fun x ↦ F (t, x))) : CompactSpace Λ := by
-  have := h.compactSpace_idealContactBoundary hZ
-  have hcl : IsClosed (range δ) := hδF ▸ h.isClosed_liouvilleBoundaryAtInfinity hZ
-    (hF.isCylindricalAtInfinity t) (hF.isClosedEmbedding t).isClosed_range
-  exact (Topology.IsClosedEmbedding.mk hδ hcl).compactSpace
 
 namespace IsLiouvilleSection
 
@@ -132,69 +83,6 @@ variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolog
   [I.Boundaryless] (h : IsLiouvilleCompletion σ α W) (hZ : RoughForm.interior Z σ.val = α.val)
   {E₂ H₂ Λ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
   {K' : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace Λ] [ChartedSpace H₂ Λ]
-
-/-- **The boundary at infinity of a cylindrical Lagrangian is isotropic**: a smooth isotopy `G`
-which parametrizes the boundaries at infinity of an isotopy of cylindrical Lagrangians is tangent to
-the contact structure at every time. -/
-theorem isHorizontalMap_of_range_eq_liouvilleBoundaryAtInfinity
-    (hF : F.IsCylindricalLagrangian h.isNondegenerate Z) :
-    letI := hι.chartedSpace (h.contMDiff_of_interior_eq hZ) (h.isCompleteVectorField hZ)
-    haveI := hι.isManifold_chartedSpace (h.contMDiff_of_interior_eq hZ) (h.isCompleteVectorField hZ)
-    ∀ {g₀ g₁ : C^∞⟮K', Λ; J, IdealContactBoundary Z⟯} (G : SmoothIsotopy g₀ g₁),
-      (∀ t : unitInterval, range (fun y ↦ G (t, y)) =
-        liouvilleBoundaryAtInfinity Z (range fun x ↦ F (t, x))) →
-      ∀ t : unitInterval, IsHorizontalMap K' (hι.idealContactForm (h.contMDiff_of_interior_eq hZ)
-        (h.isCompleteVectorField hZ) α).kerDistribution fun y ↦ G (t, y) := by
-  have hZs := h.contMDiff_of_interior_eq hZ
-  have hc := h.isCompleteVectorField hZ
-  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := hZs.of_le (by simp)
-  let := hι.chartedSpace hZs hc
-  have := hι.isManifold_chartedSpace hZs hc
-  have := hι.finiteDimensional
-  have := FiniteDimensional.completeSpace ℝ E
-  intro g₀ g₁ G hG t
-  refine isHorizontalMap_iff.2 fun y v ↦ SmoothForm.mem_kerDistribution.2 ?_
-  -- Lift `G_t` to the section, and flow it so far that `L_t` is cylindrical near its image.
-  let s : Λ → M := fun y ↦ ι ((hι.idealBoundaryDiffeomorph hZs hc).symm (G (t, y)))
-  have hs (y : Λ) : s y ∉ liouvilleSkeleton Z := hι.notMem_liouvilleSkeleton _
-  have hsG (y : Λ) : IdealContactBoundary.mk ⟨s y, hs y⟩ = G (t, y) := by
-    rw [← hι.idealBoundaryDiffeomorph_apply hZs hc]
-    exact (hι.idealBoundaryDiffeomorph hZs hc).apply_symm_apply _
-  have hsm : ContMDiff K' I ∞ s := hι.contMDiff.comp
-    ((hι.idealBoundaryDiffeomorph hZs hc).symm.contMDiff.comp (G.isSmoothEmbedding t).contMDiff)
-  obtain ⟨a, ha⟩ := (((h.notMem_liouvilleSkeleton_iff hZ).1 (hs y)).eventually
-    hF.eventually_nhds_flowOf_mem_iff).exists
-  let q : Λ → M := fun y ↦ flowOf Z a (s y)
-  have hqm : ContMDiff K' I ∞ q := fun y ↦
-    contMDiffAt_flowOf_comp le_top hZs contMDiffAt_const (hsm y) (hc.mem_flowDomain _ _)
-  have hqs (y : Λ) : q y ∉ liouvilleSkeleton Z :=
-    (flowOf_mem_liouvilleSkeleton_iff hZ1 a).not.2 (hs y)
-  have hqG (y : Λ) : G (t, y) = IdealContactBoundary.mk ⟨q y, hqs y⟩ :=
-    (hsG y).symm.trans (IdealContactBoundary.mk_eq_mk_of_flowOf_eq (t := a) rfl)
-  have hqL : ∀ᶠ y' in 𝓝 y, q y' ∈ range fun x ↦ F (t, x) := by
-    filter_upwards [hqm.continuous.continuousAt.eventually ha] with y' hy'
-    rw [← mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant hZ1 hc ⟨q y', hqs y'⟩ (hy' t), ← hqG,
-      ← hG]
-    exact mem_range_self y'
-  -- The flowed lift factors through `L_t`, on whose tangent space the Liouville form vanishes.
-  have : Nonempty N := ⟨hqL.self_of_nhds.choose⟩
-  let γ : Λ → N := Function.invFun (fun x ↦ F (t, x)) ∘ q
-  have hγm : ContMDiffAt K' K ∞ γ y :=
-    (F.isSmoothEmbedding t).contMDiffAt_invFun_comp hqm.contMDiffAt hqL
-  have hγ : (fun x ↦ F (t, x)) ∘ γ =ᶠ[𝓝 y] q := hqL.mono fun _ hs ↦ Function.invFun_eq hs
-  have hqγ : F (t, γ y) = q y := hγ.self_of_nhds
-  have hFd : MDifferentiableAt K I (fun x ↦ F (t, x)) (γ y) :=
-    (F.isSmoothEmbedding t).contMDiff.mdifferentiableAt (by simp)
-  have hγd := hγm.mdifferentiableAt (by simp)
-  have hv : α.val (F (t, γ y)) ![mfderiv K' I ((fun x ↦ F (t, x)) ∘ γ) y v] = 0 := by
-    rw [mfderiv_comp y hFd hγd]
-    exact hF.apply_mfderiv_eq_zero hZ1 hc hZ (eventually_mem_nhdsWithin.mono fun s hs ↦
-      hqγ ▸ (ha.self_of_nhds t s hs).2 hqL.self_of_nhds) _
-  refine (hι.idealContactForm_apply_mfderiv hZs hc h.mextDeriv_eq hZ (δ := fun y ↦ G (t, y))
-    (hFd.comp y hγd) (hγ.self_of_nhds ▸ hqs y)
-    (hγ.mono fun y' hy' hn ↦ ?_) v).trans (mul_eq_zero_of_right _ hv)
-  rw [hqG]
-  exact congrArg _ (Subtype.ext hy'.symm)
 
 /-- **The contact velocity of the boundary at infinity**: at a point `(t, x)` near which the
 Liouville flow preserves the slices of `F`, the contact velocity of `∂∞L_t` at the class of
@@ -222,8 +110,12 @@ theorem contactVelocity_eq_exp_mul
   have : IsManifold J 1 (IdealContactBoundary Z) := .of_le (n := ∞) (by simp)
   have := h.t2Space_idealContactBoundary hZ
   intro g₀ g₁ G hG y hy
-  have := h.compactSpace_of_range_eq_liouvilleBoundaryAtInfinity hZ hF
-    (G.isSmoothEmbedding t).isEmbedding (hG t)
+  have hGt : IsCompact (range fun y ↦ G (t, y)) := by
+    rw [hG]
+    exact h.isCompact_liouvilleBoundaryAtInfinity hZ (hF.isCylindricalAtInfinity t)
+      (hF.isClosedEmbedding t).isClosed_range
+  have : CompactSpace Λ := isCompact_univ_iff.1 <|
+    (G.isSmoothEmbedding t).isEmbedding.isCompact_iff.2 (by rwa [image_univ])
   -- The class of `F (s, x)` is a curve which follows `∂∞L_s` for `s` near `t`.
   let γ : unitInterval → IdealContactBoundary Z := fun s ↦
     if hs : F (s, x) ∉ liouvilleSkeleton Z then .mk ⟨F (s, x), hs⟩ else G (t, y)
@@ -238,7 +130,9 @@ theorem contactVelocity_eq_exp_mul
     rw [hG, hγ s hsZ, mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant (hZs.of_le (by simp)) hc
       ⟨F (s, x), hsZ⟩ (hs s)]
     exact mem_range_self x
-  have hhor := hι.isHorizontalMap_of_range_eq_liouvilleBoundaryAtInfinity h hZ hF G hG t
+  have hhor := hι.isHorizontalMap_of_range_eq_liouvilleBoundaryAtInfinity h hZ
+    (F.isSmoothEmbedding t) (hF.isLagrangianMap t).isIsotropicMap (hF.isCylindricalAtInfinity t)
+    ((G.isSmoothEmbedding t).contMDiff.of_le (by simp)) (hG t)
   rw [← G.apply_mfderiv_eq_contactVelocity _ (by simp) G.isClosedEmbedding_track.isEmbedding
     ((hι.contMDiffAt_of_eventually_eq_idealContactBoundaryMk hZs hc hFx.contMDiffAt hxZ
       (.of_forall hγ)).mdifferentiableAt (by simp)) (hy.trans (hγ t hxZ).symm) hγG
@@ -298,9 +192,9 @@ private theorem eventually_contactVelocity_iff
 
 variable [FiniteDimensional ℝ E']
 
-/-- **The boundary at infinity of a cylindrical Lagrangian is Legendrian**: a smooth isotopy `G`
-which parametrizes the boundaries at infinity of an isotopy of cylindrical Lagrangians is a
-Legendrian isotopy, when its source has the dimension `n - 1` of a Legendrian submanifold of
+/-- **The boundary at infinity of an isotopy of cylindrical Lagrangians is Legendrian**: a smooth
+isotopy `G` which parametrizes the boundaries at infinity of an isotopy of cylindrical Lagrangians
+is a Legendrian isotopy, when its source has the dimension `n - 1` of a Legendrian submanifold of
 `∂∞M`, for `dim M = 2 n`. The dimension has to be assumed because the source may be empty. -/
 theorem isLegendrian_of_range_eq_liouvilleBoundaryAtInfinity
     (hF : F.IsCylindricalLagrangian h.isNondegenerate Z)
@@ -319,12 +213,10 @@ theorem isLegendrian_of_range_eq_liouvilleBoundaryAtInfinity
   have := hι.isManifold_chartedSpace hZs hc
   have : IsManifold J 2 (IdealContactBoundary Z) := .of_le (n := ∞) (by simp)
   intro g₀ g₁ G hG
-  refine (G.isLegendrian_iff _).2 fun t ↦
-    (isLegendrianEmbedding_iff_of_isSmoothEmbedding (G.isSmoothEmbedding t)).2
-      ⟨?_, (G.isSmoothEmbedding t).isImmersion,
-        hι.isHorizontalMap_of_range_eq_liouvilleBoundaryAtInfinity h hZ hF G hG t, hdim⟩
-  exact SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.1
-    (hι.isContactForm_idealContactForm hZs hc h.isNondegenerate h.mextDeriv_eq hZ)
+  exact (G.isLegendrian_iff _).2 fun t ↦
+    hι.isLegendrianEmbedding_of_range_eq_liouvilleBoundaryAtInfinity h hZ (F.isSmoothEmbedding t)
+      (hF.isLagrangianMap t).isIsotropicMap (hF.isCylindricalAtInfinity t) hdim
+      (G.isSmoothEmbedding t) (hG t)
 
 /-- **Positivity at infinity is positivity of the boundary at infinity.** An isotopy of cylindrical
 Lagrangians is positive at infinity exactly when a smooth isotopy `G` which parametrizes its

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.Liouville.LagrangianIsotopy.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Geometry.Symplectic.Liouville.Radial.Rotation
-import TauCeti.Topology.Maps.Proper.LocallyCompact
+import TauCeti.Topology.Maps.Proper.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 

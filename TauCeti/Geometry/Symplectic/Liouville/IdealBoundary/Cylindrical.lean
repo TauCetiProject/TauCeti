@@ -18,7 +18,7 @@ values of `flowOf` outside the maximal flow domain.
 On a Liouville completion, this boundary determines a cylindrical set up to
 modification on a compact set. It is the quotient image of the cylindrical part outside
 any compact set witnessing cylindricality. The boundary of an open cylindrical set is open, and that
-of a closed cylindrical set is closed.
+of a closed cylindrical set is compact.
 
 ## References
 
@@ -305,6 +305,12 @@ theorem isClosed_liouvilleBoundaryAtInfinity (hs : IsCylindricalAtInfinity Z s)
   rw [← isOpen_compl_iff, ← liouvilleBoundaryAtInfinity_compl
     ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) (h.isCompleteVectorField hZ) hs]
   exact h.isOpen_liouvilleBoundaryAtInfinity hZ hs.compl hcl.isOpen_compl
+
+/-- On a Liouville completion, the boundary at infinity of a closed cylindrical set is compact. -/
+theorem isCompact_liouvilleBoundaryAtInfinity (hs : IsCylindricalAtInfinity Z s)
+    (hcl : IsClosed s) : IsCompact (liouvilleBoundaryAtInfinity Z s) :=
+  have := h.compactSpace_idealContactBoundary hZ
+  (h.isClosed_liouvilleBoundaryAtInfinity hZ hs hcl).isCompact
 
 end IsLiouvilleCompletion
 
