@@ -30,7 +30,13 @@ subset of its members, and that the range of every function from a member of `C`
 in a member of `C`.
 
 Transitivity is assumed only where it is needed. The Empty Set Axiom, Pairing and Replacement have
-the same criterion in every class, and the two sufficient conditions hold for every class.
+the same criterion in every class, and the two sufficient conditions imply Separation and
+Replacement in every class, transitive or not.
+
+A set and the class of its members satisfy the same sentences, so the criteria for Separation,
+Infinity and Choice also describe the transitive sets satisfying these axioms. The one for Infinity
+shows that Infinity is upward absolute: a substructure of the universe containing a transitive set
+that satisfies Infinity satisfies it too.
 
 ## Main declarations
 
@@ -48,6 +54,11 @@ the same criterion in every class, and the two sufficient conditions hold for ev
   `ZFClass.IsTransitive.sep_powerset_mem_of_powerSet`,
   `ZFClass.IsTransitive.omega_mem_of_infinity`: a transitive class satisfying Separation and one of
   Pairing, Union, Power Set and Infinity contains the set that the axiom describes.
+* `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
+  `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
+  consequences of the criteria for Separation, Infinity and Choice in a transitive set.
+* `ZFSet.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
+  containing a transitive set that satisfies Infinity satisfies Infinity.
 
 Extensionality and Foundation, which hold in every transitive class and in every class, are
 `ZFClass.IsTransitive.realize_extensionality` and `ZFClass.realize_foundation` respectively.
@@ -58,13 +69,6 @@ Extensionality and Foundation, which hold in every transitive class and in every
   of ZFC in transitive models).
 * Kenneth Kunen, *Set Theory*, Studies in Logic 34, College Publications (2011), Chapter II.2
   (relativization of the axioms to transitive classes).
-
-## Implementation notes
-
-The arguments for Separation, Infinity and Choice extend those for transitive sets in
-`TauCeti.ModelTheory.SetTheory.ZFSet` (`ZFSet.IsTransitive.sep_mem_of_realize_separation`,
-`ZFSet.IsTransitive.exists_mem_of_realize_infinity` and
-`ZFSet.IsTransitive.exists_selector_mem`), which give one direction of the criterion.
 -/
 
 public section
@@ -234,17 +238,6 @@ theorem realize_replacement_of_forall_exists_range_subset
 
 section Separation
 
-/-- The formula saying that the set `x` (variable `i`) is a subset of the set `y` (variable `j`):
-`∀ t ∈ x, t ∈ y`. -/
-private def subsetFormula (i j : α) : Language.set.Formula α :=
-  (mem.boundedFormula₂ &0 (var (.inl j))).allMem (var (.inl i))
-
-/-- In a transitive class, the formula `subsetFormula` holds exactly when `x ⊆ y`. -/
-private theorem IsTransitive.realize_subsetFormula (hC : C.IsTransitive) (v : α → C) (i j : α) :
-    (subsetFormula i j).Realize v ↔ (v i : ZFSet.{u}) ⊆ (v j : ZFSet.{u}) := by
-  simp only [subsetFormula, Formula.Realize, realize_allMem, realize_rel₂, relMap_mem]
-  exact ⟨fun h t ht ↦ h ⟨t, hC.mem_trans ht (v i).prop⟩ ht, fun h t ht ↦ h ht⟩
-
 variable (hC : C.IsTransitive)
   (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), C ⊨ set.separation φ)
 include hC hsep
@@ -320,7 +313,7 @@ theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈
   -- The ordinals that are both members and subsets of `z` form an ordinal, which includes `ω`.
   have ho : (z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z) ∈ C := by
     refine hC.sep_mem_of_realize_iff hsep
-      (φ := set.isOrdinalFormula.relabel Sum.inr ⊓ subsetFormula (.inr 0) (.inl ()))
+      (φ := set.isOrdinalFormula.relabel Sum.inr ⊓ set.subsetFormula (.inr 0) (.inl ()))
       (fun _ : Unit ↦ ⟨z, hz⟩) hz fun t _ ↦ ?_
     rw [Formula.realize_inf, hC.realize_subsetFormula, Formula.realize_relabel,
       ← hC.formula_realize_val_comp set.isDeltaZero_isOrdinalFormula,
@@ -343,3 +336,56 @@ theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈
 end Separation
 
 end ZFClass
+
+/-! ### Transitive sets -/
+
+namespace ZFSet
+
+variable {M : ZFSet.{u}}
+
+/-- A transitive set `M` satisfying the Separation instance for a formula `φ` is closed under
+separation by `φ`: for values `v` of the parameters in `M` and each element `z` of `M`, the
+elements of `z` satisfying `φ` in `M` form an element of `M`. -/
+theorem IsTransitive.sep_mem_of_realize_separation (hM : M.IsTransitive) {α : Type*} [Finite α]
+    {φ : Language.set.Formula (α ⊕ Fin 1)} (h : M ⊨ set.separation φ) (v : α → M) {z : ZFSet.{u}}
+    (hz : z ∈ M) : z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) ∈ M := by
+  -- The isomorphism with the class of the members of `M` preserves the truth of `φ`.
+  have hφ (x : ZFSet.{u}) (hx : x ∈ M) : φ.Realize (Sum.elim (M.coeClassEquiv ∘ v)
+      ![(⟨x, hx⟩ : (M : Set ZFSet.{u}))]) ↔ φ.Realize (Sum.elim v ![⟨x, hx⟩]) := by
+    rw [← StrongHomClass.realize_formula M.coeClassEquiv φ, Sum.comp_elim]
+    refine Iff.of_eq (congrArg (fun w ↦ φ.Realize (Sum.elim _ w)) (funext fun i ↦ ?_))
+    exact Subtype.ext (by simpa using (coe_coeClassEquiv_apply M ⟨x, hx⟩).symm)
+  simpa only [SetLike.mem_coe, hφ] using (ZFClass.isTransitive_coe.2 hM).realize_separation_iff.1
+    ((M.realize_sentence_coe_iff _).2 h) (M.coeClassEquiv ∘ v) z hz
+
+/-- A transitive set `M` satisfying Infinity has an element containing `∅` and closed under
+`y ↦ y ∪ {y}`. -/
+theorem IsTransitive.exists_mem_of_realize_infinity (hM : M.IsTransitive) (h : M ⊨ set.infinity) :
+    ∃ I ∈ M, ∅ ∈ I ∧ ∀ y ∈ I, insert y y ∈ I :=
+  (ZFClass.isTransitive_coe.2 hM).realize_infinity_iff.1 ((M.realize_sentence_coe_iff _).2 h)
+
+/-- **Infinity is upward absolute.** If a transitive set `M` satisfies Infinity, so does every
+substructure of the universe of sets containing all elements of `M`. -/
+theorem IsTransitive.realize_infinity_substructure {S : Language.set.Substructure ZFSet.{u}}
+    (hM : M.IsTransitive) (h : M ⊨ set.infinity) (hMS : ∀ x ∈ M, x ∈ S) : S ⊨ set.infinity := by
+  -- An element of `M` containing `∅` and closed under successors is a witness for `S`.
+  obtain ⟨I, hIM, h0, hs⟩ := hM.exists_mem_of_realize_infinity h
+  simp only [set.realize_infinity, relMap_mem_substructure, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  refine ⟨⟨I, hMS _ hIM⟩, ⟨⟨∅, hMS _ (hM.mem_trans h0 hIM)⟩, h0, fun z ↦ notMem_empty _⟩,
+    fun y hy ↦ ⟨⟨insert (y : ZFSet.{u}) y, hMS _ (hM.mem_trans (hs _ hy) hIM)⟩, hs _ hy,
+      fun z ↦ ?_⟩⟩
+  rw [mem_insert_iff, or_comm, Subtype.ext_iff]
+
+/-- **Choice in a transitive set.** A transitive set `M` satisfying the Axiom of Choice contains a
+selector for each of its elements `F` whose members are nonempty and pairwise disjoint: an element
+`S` of `M` meeting each member of `F` in exactly one element. This is `ZFSet.exists_selector`
+inside `M`. -/
+theorem IsTransitive.exists_selector_mem (hM : M.IsTransitive) (hC : M ⊨ set.choice)
+    {F : ZFSet.{u}} (hF : F ∈ M) (hne : ∀ x ∈ F, x.Nonempty)
+    (hdisj : ∀ x ∈ F, ∀ x' ∈ F, (∃ z, z ∈ x ∧ z ∈ x') → x = x') :
+    ∃ S ∈ M, ∀ x ∈ F, ∃! z, z ∈ S ∧ z ∈ x :=
+  (ZFClass.isTransitive_coe.2 hM).realize_choice_iff.1 ((M.realize_sentence_coe_iff _).2 hC) F hF
+    hne hdisj
+
+end ZFSet
