@@ -15,6 +15,8 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
+import Mathlib.Order.SuccPred.Int
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
 
@@ -418,9 +420,7 @@ theorem blockUnitriangular_iff_raisesDegree_sub_one [AddGroupWithOne A] [Decidab
     {μ : η → ℤ} {M : Matrix η η A} :
     M.BlockUnitriangular μ ↔ RaisesDegree (fun i ↦ -μ i) 1 (M - 1) := by
   have h : Set.Ici (1 : ℤ) = Set.Ioi 0 := by
-    ext
-    simp only [Set.mem_Ici, Set.mem_Ioi]
-    omega
+    simpa using Set.Ici_add_one_eq_Ioi (0 : ℤ)
   rw [raisesDegree_iff_hasWeightShift, h, hasWeightShift_Ioi_zero_iff_blockUnitriangular]
   simp only [blockUnitriangular_iff_forall_le, Function.comp_apply, OrderDual.toDual_le_toDual,
     neg_le_neg_iff]

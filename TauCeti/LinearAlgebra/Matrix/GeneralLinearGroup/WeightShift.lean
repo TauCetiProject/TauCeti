@@ -20,9 +20,9 @@ weight into `S`. If `M` is abelian, the commutator of the subgroups for `S` and 
 subgroup for `S + T`. If the elements of `S` are positive, the condition on `g⁻¹` is automatic.
 
 With `S = Set.Ici s` this is the filtration of a filtration-preserving matrix group by the amount
-by which `g - 1` raises the weight. The subgroup for `S = Set.Ici 0` is the parabolic subgroup of
-the filtration. For linearly ordered weights and commutative coefficients, the positive shifts
-give the block unitriangular subgroup.
+by which `g - 1` raises the weight. For linearly ordered weights with left and right invariant
+order and a commutative coefficient ring, the subgroup for `S = Set.Ici 0` is the parabolic
+subgroup of the filtration. The positive shifts then give the block unitriangular subgroup.
 
 ## Main definitions and results
 

@@ -90,10 +90,8 @@ theorem HasWeightShift.neg [NegZeroClass R] {X : Matrix n n R} (hX : HasWeightSh
 /-- Differences preserve the weight shift. -/
 theorem HasWeightShift.sub [SubNegZeroMonoid R] {X Y : Matrix n n R} (hX : HasWeightShift w S X)
     (hY : HasWeightShift w S Y) : HasWeightShift w S (X - Y) := by
-  intro i j h
-  by_cases hx : X i j = 0
-  · exact hY i j fun hy ↦ h (by rw [Matrix.sub_apply, hx, hy, sub_zero])
-  · exact hX i j hx
+  simpa only [hasWeightShift_iff, Matrix.sub_apply, Matrix.add_apply, Matrix.neg_apply,
+    sub_eq_add_neg] using hX.add hY.neg
 
 /-- Scalar multiples preserve the weight shift. -/
 theorem HasWeightShift.smul {A : Type*} [Zero R] [SMulZeroClass A R] {X : Matrix n n R}

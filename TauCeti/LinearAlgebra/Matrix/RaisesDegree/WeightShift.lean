@@ -25,8 +25,9 @@ moreover an upper set, `g⁻¹ - 1` shifts the weight into `S` whenever `g - 1` 
 
 ## Main results
 
-* Nonnegative shifts characterize block triangularity for the reversed weights. Positive shifts
-  of the difference from the identity characterize block unitriangularity.
+* For linearly ordered weights with right invariant order, nonnegative shifts characterize block
+  triangularity for the reversed weights. Positive shifts of the difference from the identity
+  characterize block unitriangularity.
 * `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftMono`:
   a matrix with positive shifts is nilpotent under right strict or left order invariance.
 * `Matrix.HasWeightShift.units_inv_sub_one`: passage to the inverse.
