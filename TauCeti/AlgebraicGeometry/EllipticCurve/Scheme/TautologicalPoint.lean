@@ -105,9 +105,9 @@ theorem tautologicalPoint_projModelOver : W.tautologicalPoint ≫ W.projModelOve
 coordinate ring to `P ∩ R`. -/
 theorem asIdeal_projModelOver_tautologicalPoint (P : Spec (.of W.toAffine.CoordinateRing)) :
     (W.projModelOver (W.tautologicalPoint P)).asIdeal = P.asIdeal.under R := by
-  rw [← Scheme.Hom.comp_apply, tautologicalPoint_projModelOver]
-  -- `Spec` of a ring homomorphism is the contraction of prime ideals, by definition
-  rfl
+  rw [← Scheme.Hom.comp_apply, tautologicalPoint_projModelOver, Spec.map_apply,
+    CommRingCat.hom_ofHom, Ideal.under_def]
+  exact PrimeSpectrum.comap_asIdeal _ _
 
 /-- The canonical inverse coordinate-ring comparison sends the tautological point to the
 universal point of the third projective chart. -/

@@ -585,11 +585,7 @@ theorem exists_isSingular_of_Δ_notMem_sq {p : Ideal R} [p.IsMaximal] (hΔ : W.�
       (Ideal.Quotient.mk p x) (Ideal.Quotient.mk p y) := by
   have hc₄ : W.c₄ ∉ p := fun hc₄ ↦ by
     obtain ⟨s, hs, hsΔ⟩ := W.exists_notMem_mul_Δ_mem_sq_of_c₄_mem hc₄ hΔ
-    -- `s` is invertible modulo `p ^ 2`
-    obtain ⟨t, i, hi, hti⟩ := Ideal.IsMaximal.exists_inv_pow p hs 2
-    refine hΔ2 ?_
-    rw [show W.Δ = t * (s * W.Δ) + W.Δ * i by linear_combination -W.Δ * hti]
-    exact add_mem (Ideal.mul_mem_left _ _ hsΔ) (Ideal.mul_mem_left _ _ hi)
+    exact hΔ2 ((Ideal.IsMaximal.mul_mem_pow p hsΔ).resolve_left hs)
   let := Ideal.Quotient.field p
   obtain ⟨x, y, h⟩ := exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero (W.map (Ideal.Quotient.mk p))
     (by rwa [map_Δ, Ideal.Quotient.eq_zero_iff_mem])
