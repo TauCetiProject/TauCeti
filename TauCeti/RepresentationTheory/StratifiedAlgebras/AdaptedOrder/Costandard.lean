@@ -40,26 +40,6 @@ variable {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
 variable [Preorder I]
 
 /-- For an adapted preorder, suppose no label in the projective support of `M` is strictly
-above `i`. A map from `M` to an essential extension of the simple at `i` then vanishes after
-composition with any map to an essential extension of the simple at `j` whenever `¬ j ≤ i`. -/
-theorem IsAdapted.comp_eq_zero_of_maximal (h : IsAdapted D)
-    {X Y : ModuleCat.{v} R} {u : D.L i ⟶ X} (hu : IsEssentialMono u)
-    (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k)
-    (g : M ⟶ X) (hj : ¬ j ≤ i) {t : D.L j ⟶ Y} (ht : IsEssentialMono t)
-    (f : X ⟶ Y) : g ≫ f = 0 := by
-  by_contra hf
-  have hn : g ≠ 0 := fun e ↦ hf (by rw [e, zero_comp])
-  obtain ⟨s, -, hs⟩ := hu.exists_comp_eq_of_mono _ (image_ne_zero_of_ne_zero hn)
-  have ne : image.ι g ≫ f ≠ 0 := fun e ↦ hf (by
-    rw [← image.fac g, Category.assoc, e, comp_zero])
-  obtain ⟨a, ha'⟩ := ht.exists_ne_zero_of_epi (D.projection j) ne
-  obtain ⟨l, hjl, hl, c, hc⟩ :=
-    D.exists_maximal_ne_zero_to_image (j := j) g ⟨a, ha'⟩
-  have hil := h.le_of_maximal s hs hl.prop fun _ ↦ hl.not_gt
-  exact hmax l ⟨c, fun e ↦ hc (by rw [e, zero_comp])⟩
-    (lt_of_le_not_ge hil fun hli ↦ hj (hjl.trans hli))
-
-/-- For an adapted preorder, suppose no label in the projective support of `M` is strictly
 above `i`. If the ambient modules at `i` and at every `j` with `¬ j ≤ i` are essential extensions
 of their labelled simples, every map from `M` into `E i` factors through the costandard. -/
 theorem IsAdapted.exists_comp_costandardι_eq_of_maximal (h : IsAdapted D)

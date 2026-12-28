@@ -46,6 +46,8 @@ instance : Mono (pseudocostandardι E i) := by
   let := LE.ofLT I
   exact inferInstanceAs (Mono (costandardι E i))
 
+-- The cotrace occurs in the domain of the inclusion, so we retain the definitional
+-- form `¬¬ i < j` of the index `¬ (LE.ofLT I).le j i`.
 /-- The underlying inclusion is the subtype map for the cotrace. -/
 @[simp↓]
 theorem pseudocostandardι_hom :
@@ -66,7 +68,8 @@ theorem range_pseudocostandardι :
 pseudocostandard at `i`. -/
 theorem pseudocostandardι_comp_eq_zero {j : I} (hij : i < j) (f : E i ⟶ E j) :
     pseudocostandardι E i ≫ f = 0 :=
-  @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i j (fun h ↦ h hij) f
+  @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i j
+    (by simpa only [LE.ofLT_le_iff, not_not] using hij) f
 
 /-- Maps into the ambient module land in the pseudocostandard precisely when their
 composites into all strictly higher ambient modules vanish. -/
@@ -85,7 +88,7 @@ theorem supportedOn_pseudocostandard
     (hE : ∀ j, i < j → Injective (E j)) :
     D.supportedOn {j | ¬ i < j} (pseudocostandard E i) := by
   let := LE.ofLT I
-  exact supportedOn_costandard_of_mono (D := D) (E := E) i
+  simpa only [LE.ofLT_le_iff] using supportedOn_costandard_of_mono (D := D) (E := E) i
     (fun j hj ↦ hu j (by simpa only [LE.ofLT_le_iff, not_not] using hj))
     (fun j hj ↦ hE j (by simpa only [LE.ofLT_le_iff, not_not] using hj))
 
@@ -102,6 +105,8 @@ theorem costandardCotrace_le_pseudocostandardCotrace :
   simp only [Module.mem_cotraceFamily_iff, Subtype.forall, not_not] at hx ⊢
   exact fun j hj ↦ hx j hj.not_ge
 
+-- The target submodule is part of the type of the inclusion and its underlying
+-- linear map. Unfolding `¬ (LE.ofLT I).le j i` gives the same index `¬¬ i < j` in both.
 /-- Every costandard lies in the corresponding pseudocostandard. -/
 def pseudocostandardComparison : costandard E i ⟶ pseudocostandard E i :=
   ModuleCat.ofHom (Submodule.inclusion (costandardCotrace_le_pseudocostandardCotrace E i))

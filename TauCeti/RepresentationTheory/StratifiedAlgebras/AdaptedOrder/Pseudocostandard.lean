@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Costandard
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.CommonFactor
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Pseudocostandard
 
 /-!
