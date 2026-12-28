@@ -45,10 +45,7 @@ theorem exists_mapRange_eq_sum_eq_iff [AddCommGroup A] [AddCommMonoid B]
     have hd : d ∈ f.ker := (f.sub_mem_ker_iff).mpr (ha.symm.trans (total x))
     refine ⟨x + single j d, fun i ↦ add_mem (hx i) ?_, ?_, ?_⟩
     · classical
-      let T : ι → AddSubmonoid A := fun k ↦
-        { carrier := S k
-          zero_mem' := zero_mem (S k)
-          add_mem' := add_mem }
+      let T : ι → AddSubmonoid A := fun k ↦ AddSubmonoid.ofClass (S k)
       rw [Finsupp.coe_single]
       exact (AddSubmonoid.single_mem_pi (I := Set.univ) (S := T) j d).mpr
         (fun _ ↦ hj hd) i trivial
