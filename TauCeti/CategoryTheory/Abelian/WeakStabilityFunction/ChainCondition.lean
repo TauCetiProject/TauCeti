@@ -61,7 +61,6 @@ theorem isNoetherianObject_of_discreteTopology (hW : W.HasHNProperty)
   let Y := cokernel (f k).arrow
   let R := (Complex.imAddGroupHom.comp W.centralCharge).ker.map
     (Complex.reAddGroupHom.comp W.centralCharge)
-  obtain ⟨F⟩ := hW.nonempty_hnFiltration Y
   have hb := WithTop.coe_untopD_le (W.muMinus Y) 0
   have hr := R.finite_preimage_coe_of_isCompact (isCompact_Icc
     (a := (W.centralCharge (AbelianK0.of Y)).re +
@@ -72,7 +71,7 @@ theorem isNoetherianObject_of_discreteTopology (hW : W.HasHNProperty)
     obtain ⟨G⟩ := hW.nonempty_hnFiltration (cokernel (g n).arrow)
     have hn : (W.centralCharge (AbelianK0.of (g n : C))).im = 0 := hg₀ n
     refine ⟨⟨_, AbelianK0.of (g n : C), hg₀ n, rfl⟩,
-      W.re_centralCharge_mem_Icc_of_im_eq_zero F (g n) G hb hn, ?_⟩
+      W.re_centralCharge_mem_Icc_of_im_eq_zero (g n) G hb hn, ?_⟩
     simpa [hn] using Complex.re_add_im (W.centralCharge (AbelianK0.of (g n : C))))
   exact hzero _ j (fun n ↦ W.zeroCharge_def.mpr (hj₀ n)) hj
 
