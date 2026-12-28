@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 import Mathlib.MeasureTheory.Group.Arithmetic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.Order.Directed
 
 /-!
 # Counting the children of the root whose subtree has a given property
@@ -26,6 +28,10 @@ law (`MeasureTheory.Measure.IsBGW.map_childCount`, in
 
 ## Main statements
 
+* `TauCeti.LocallyFiniteTree.childCount_eq_card_filter_fin`: when the root has `k` children, the
+  count in terms of the index type `Fin k`.
+* `TauCeti.LocallyFiniteTree.childCount_foldl_child`: the count for the subtree at an address `x`,
+  in terms of the addresses `x ++ [j]`.
 * `TauCeti.LocallyFiniteTree.le_childCount_iInter_iff`: for a decreasing sequence `A n`, at least
   `d` children have their subtree in every `A n` as soon as, for each `n`, at least `d` children
   have their subtree in `A n`. This is the compactness coming from local finiteness.
@@ -34,6 +40,8 @@ law (`MeasureTheory.Measure.IsBGW.map_childCount`, in
 -/
 
 public section
+
+open scoped Finset
 
 namespace TauCeti.LocallyFiniteTree
 
@@ -51,6 +59,23 @@ theorem childCount_def (A : Set LocallyFiniteTree) :
 theorem childCount_eq_card_filter (A : Set LocallyFiniteTree) [DecidablePred (T.child · ∈ A)] :
     T.childCount A = {j ∈ Finset.Icc 1 T.rootDegree | T.child j ∈ A}.card := by
   rw [childCount_def, ← Set.ncard_coe_finset, Finset.coe_filter]
+
+/-- When the root has `k` children, the count as the number of indices `i : Fin k` for which the
+subtree at the child `i + 1` lies in `A`. -/
+theorem childCount_eq_card_filter_fin {k : ℕ} (hT : T.rootDegree = k) (A : Set LocallyFiniteTree)
+    [DecidablePred (T.child · ∈ A)] :
+    T.childCount A = #{i : Fin k | T.child (i + 1) ∈ A} := by
+  subst hT
+  rw [childCount_eq_card_filter, Finset.card_filter, Finset.sum_Icc_one_eq_sum_range,
+    ← Fin.sum_univ_eq_sum_range (fun j ↦ if T.child (j + 1) ∈ A then 1 else 0),
+    ← Finset.card_filter]
+
+/-- The number of children of the root of the subtree of `T` at `x` whose subtree lies in `A`,
+written in terms of the addresses `x ++ [j]` in `T`. -/
+theorem childCount_foldl_child (x : List ℕ) (A : Set LocallyFiniteTree) :
+    (x.foldl child T).childCount A =
+      {j | j ∈ Finset.Icc 1 (T.val x) ∧ (x ++ [j]).foldl child T ∈ A}.ncard := by
+  simp [childCount_def, rootDegree_eq]
 
 /-- Every child of the root has its subtree in the set of all trees. -/
 @[simp] theorem childCount_univ : T.childCount Set.univ = T.rootDegree := by
@@ -81,17 +106,16 @@ are eventually constant. -/
 theorem le_childCount_iInter_iff {A : ℕ → Set LocallyFiniteTree} (hA : Antitone A) {d : ℕ} :
     d ≤ T.childCount (⋂ n, A n) ↔ ∀ n, d ≤ T.childCount (A n) := by
   refine ⟨fun h n ↦ h.trans (T.childCount_mono (Set.iInter_subset A n)), fun h ↦ ?_⟩
-  -- from some index `N` on, a subtree at a child of the root in `A N` lies in every `A m`
-  have hev (j : ℕ) : ∀ᶠ n in Filter.atTop, T.child j ∈ A n → T.child j ∈ ⋂ m, A m := by
-    by_cases hj : ∀ m, T.child j ∈ A m
-    · exact .of_forall fun _ _ ↦ Set.mem_iInter.2 hj
-    · obtain ⟨m, hm⟩ := not_forall.1 hj
-      filter_upwards [Filter.eventually_ge_atTop m] with n hn hjn
-      exact absurd (hA hn hjn) hm
-  obtain ⟨N, hN⟩ :=
-    ((Filter.eventually_all_finset (Finset.Icc 1 T.rootDegree)).2 fun j _ ↦ hev j).exists
-  exact (h N).trans (Set.ncard_le_ncard (fun j hj ↦ ⟨hj.1, hN j hj.1 hj.2⟩)
-    ((Finset.Icc 1 T.rootDegree).finite_toSet.subset fun _ hj ↦ hj.1))
+  -- the finite sets of children with a subtree in `A n` decrease, so one is their intersection
+  have hS : Antitone fun n ↦ {j | j ∈ Finset.Icc 1 T.rootDegree ∧ T.child j ∈ A n} :=
+    fun _ _ hmn _ hj ↦ ⟨hj.1, hA hmn hj.2⟩
+  obtain ⟨N, hN⟩ := hS.directed_ge.exists_eq_iInter_of_finite (i₀ := 0)
+    ((Finset.Icc 1 T.rootDegree).finite_toSet.subset fun _ hj ↦ hj.1)
+  refine (h N).trans_eq ?_
+  rw [childCount_def, childCount_def, hN]
+  congr 1
+  ext j
+  simp [forall_and]
 
 /-- For a measurable set `A` of trees, the number of children of the root whose subtree lies in `A`
 is a measurable function of the tree. -/

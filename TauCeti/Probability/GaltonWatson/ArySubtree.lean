@@ -46,7 +46,7 @@ below every fixed point of `g`, while `q n` increases to the probability in ques
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability TauCeti.LocallyFiniteTree
-open Filter unitInterval
+open unitInterval
 
 namespace MeasureTheory.Measure
 
@@ -89,16 +89,6 @@ theorem one_sub_bgwLaw_real_hasRootedArySubtree (d : ℕ) :
   conv_lhs => rw [hset]
   exact one_sub_bgwLaw_real_le_childCount ν (measurableSet_setOf_hasRootedArySubtree d) d
 
-/-- The probabilities of a `d`-ary subtree of height `n` at the root of the BGW tree converge to the
-probability of a `d`-ary subtree at the root. -/
-theorem tendsto_bgwLaw_real_hasRootedArySubtreeOfHeight (d : ℕ) :
-    Tendsto (fun n ↦ (bgwLaw ν).real {T | T.HasRootedArySubtreeOfHeight d n}) atTop
-      (nhds ((bgwLaw ν).real {T | T.HasRootedArySubtree d})) := by
-  rw [setOf_hasRootedArySubtree_eq_iInter]
-  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp (tendsto_measure_iInter_atTop
-    (fun n ↦ (measurableSet_setOf_hasRootedArySubtreeOfHeight d n).nullMeasurableSet)
-    (antitone_setOf_hasRootedArySubtreeOfHeight d) ⟨0, measure_ne_top _ _⟩)
-
 /-- **`d`-ary subtrees of the BGW tree** (Pakes–Dekking; Lyons–Peres, Theorem 5.29). The probability
 that the BGW tree with offspring law `ν` has no `d`-ary subtree at the root is the least
 `s ∈ [0, 1]` with `P(Bin(L, 1 - s) < d) = s`, where `L` has law `ν`. -/
@@ -109,8 +99,8 @@ theorem isLeast_bgwLaw_hasRootedArySubtree (d : ℕ) :
     measureReal_le_one⟩, ?_, by simp⟩, ?_⟩
   · simpa using (one_sub_bgwLaw_real_hasRootedArySubtree ν d).symm
   rintro _ ⟨s, hs, rfl⟩
-  refine le_of_tendsto' ((tendsto_bgwLaw_real_hasRootedArySubtreeOfHeight ν d).const_sub 1)
-    fun n ↦ ?_
+  refine le_of_tendsto'
+    ((tendsto_measureReal_hasRootedArySubtreeOfHeight (bgwLaw ν) d).const_sub 1) fun n ↦ ?_
   -- the approximations stay below the fixed point `s`, since `P(Bin(L, p) < d)` decreases with `p`
   induction n with
   | zero => simpa using s.property.1

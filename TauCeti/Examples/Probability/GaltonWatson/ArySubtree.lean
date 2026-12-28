@@ -13,8 +13,9 @@ import TauCeti.Probability.GaltonWatson.GenerationSize
 
 * For `d = 0` every tree has a `d`-ary subtree at the root, and for `d = 1` the probability of
   having none is the extinction probability.
-* `ν = δ_b`: the tree is the complete `b`-ary tree, which has a `d`-ary subtree at the root exactly
-  when `d ≤ b`.
+* `ν = δ_2`: the tree is the complete binary tree, which has a binary subtree at the root but no
+  ternary one. The criterion for the complete `b`-ary tree is
+  `TauCeti.LocallyFiniteTree.hasRootedArySubtree_prune_const`.
 * `ν = Bin(3, 9/10)`: the fixed points of `s ↦ P(Bin(L, 1 - s) < 2)` are `2/27`, `7/27` and `1`, and
   the tree has a binary subtree at the root with probability `25/27`.
 

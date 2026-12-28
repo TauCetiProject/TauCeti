@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Combinatorics.Tree.ChildCount
+import Mathlib.MeasureTheory.Measure.Continuity
 
 /-!
 # `d`-ary subtrees at the root of a locally finite plane tree
@@ -38,6 +40,9 @@ of the root.
   is infinite.
 * `TauCeti.LocallyFiniteTree.measurableSet_setOf_hasRootedArySubtree`: the set of trees with a
   `d`-ary subtree at the root is measurable.
+* `MeasureTheory.Measure.tendsto_measureReal_hasRootedArySubtreeOfHeight`: under a finite measure on
+  trees, the masses of the trees with a `d`-ary subtree of height `n` converge to that of the trees
+  with a `d`-ary subtree.
 
 ## References
 
@@ -92,13 +97,6 @@ theorem antitone_setOf_hasRootedArySubtreeOfHeight (d : ℕ) :
     intro T hT
     exact hasRootedArySubtreeOfHeight_succ.2
       ((hasRootedArySubtreeOfHeight_succ.1 hT).trans (T.childCount_mono ih))
-
-/-- The number of children of a vertex `x` that lie in a set `S` of words, read in the subtree
-at `x`. -/
-private theorem childCount_foldl_child (T : LocallyFiniteTree) (x : List ℕ)
-    (A : Set LocallyFiniteTree) : (x.foldl child T).childCount A =
-      {j | j ∈ Finset.Icc 1 (T.val x) ∧ (x ++ [j]).foldl child T ∈ A}.ncard := by
-  simp [childCount_def, rootDegree_eq]
 
 /-- **Compactness for `d`-ary subtrees.** A locally finite tree has a `d`-ary subtree at the root
 exactly when it has one of every finite height. -/
@@ -213,3 +211,21 @@ theorem measurableSet_setOf_hasRootedArySubtree (d : ℕ) :
   exact .iInter (measurableSet_setOf_hasRootedArySubtreeOfHeight d)
 
 end TauCeti.LocallyFiniteTree
+
+namespace MeasureTheory.Measure
+
+open Filter TauCeti TauCeti.LocallyFiniteTree
+
+/-- For a finite measure on locally finite plane trees, the masses of the trees with a `d`-ary
+subtree of height `n` at the root converge to the mass of the trees with a `d`-ary subtree at the
+root. -/
+theorem tendsto_measureReal_hasRootedArySubtreeOfHeight (μ : Measure LocallyFiniteTree)
+    [IsFiniteMeasure μ] (d : ℕ) :
+    Tendsto (fun n ↦ μ.real {T | T.HasRootedArySubtreeOfHeight d n}) atTop
+      (nhds (μ.real {T | T.HasRootedArySubtree d})) := by
+  rw [setOf_hasRootedArySubtree_eq_iInter]
+  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp (tendsto_measure_iInter_atTop
+    (fun n ↦ (measurableSet_setOf_hasRootedArySubtreeOfHeight d n).nullMeasurableSet)
+    (antitone_setOf_hasRootedArySubtreeOfHeight d) ⟨0, measure_ne_top _ _⟩)
+
+end MeasureTheory.Measure

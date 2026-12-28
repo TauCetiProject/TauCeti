@@ -45,23 +45,6 @@ namespace MeasureTheory.Measure
 
 variable {μ : Measure LocallyFiniteTree} {ν : Measure ℕ}
 
-/-- On the event that the root has `k` children, the number of these whose subtree lies in `A` is
-the number of coordinates in `A` of the family of the `k` subtrees. -/
-private theorem childCount_eq_card_filter_univ {T : LocallyFiniteTree} {k : ℕ}
-    (hT : T.rootDegree = k) (A : Set LocallyFiniteTree) [DecidablePred (· ∈ A)] :
-    T.childCount A = #{i : Fin k | T.child ((i : ℕ) + 1) ∈ A} := by
-  subst hT
-  rw [childCount_eq_card_filter]
-  symm
-  refine Finset.card_bij (fun i _ ↦ (i : ℕ) + 1) (fun i hi ↦ ?_) (fun i _ j _ h ↦ ?_)
-    fun j hj ↦ ?_
-  · have := i.isLt
-    simp_all
-  · exact Fin.ext (Nat.succ_injective h)
-  · obtain ⟨hj, hjA⟩ := Finset.mem_filter.1 hj
-    obtain ⟨h1, h2⟩ := Finset.mem_Icc.1 hj
-    exact ⟨⟨j - 1, by omega⟩, by simpa [Nat.sub_add_cancel h1] using hjA, Nat.sub_add_cancel h1⟩
-
 /-- **The number of children of the root whose subtree lies in `A`.** Under the branching property
 with offspring law `ν`, the number of children of the root whose subtree lies in the measurable
 set `A` has the law of `Bin(L, p)`, where `L` has law `ν` and `p` is the probability of `A`. -/
@@ -90,7 +73,7 @@ theorem IsBGW.map_childCount [IsProbabilityMeasure μ] (hμ : μ.IsBGW ν)
     ext T
     rw [Set.inter_comm]
     exact and_congr_right fun hT ↦ by
-      simp only [Set.mem_preimage, childCount_eq_card_filter_univ hT A]
+      simp only [Set.mem_preimage, T.childCount_eq_card_filter_fin hT A]
   have hcount : Measurable fun x : Fin k → LocallyFiniteTree ↦ #{i | x i ∈ A} := by
     simp only [Finset.card_filter]
     exact Finset.measurable_fun_sum _ fun i _ ↦
