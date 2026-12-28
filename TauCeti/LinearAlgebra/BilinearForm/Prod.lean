@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
-import TauCeti.LinearAlgebra.Dual.Pi
 
 /-!
 # Products of bilinear forms
@@ -326,13 +325,8 @@ theorem nondegenerate_pi_iff {B : ∀ i, LinearMap.BilinForm R (Mᵢ i)} :
 
 /-- A finite orthogonal sum of perfect pairings is a perfect pairing. -/
 instance instIsPerfPairPi (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) [∀ i, (B i).IsPerfPair] :
-    (pi B).IsPerfPair where
-  bijective_left :=
-    TauCeti.bijective_of_sum_component_dualPairings (.refl _) (.refl R _)
-      (fun i ↦ .ofBijective _ (IsPerfPair.bijective_left (B i))) _ fun x y ↦ by simp
-  bijective_right :=
-    TauCeti.bijective_of_sum_component_dualPairings (.refl _) (.refl R _)
-      (fun i ↦ .ofBijective _ (IsPerfPair.bijective_right (B i))) _ fun x y ↦ by simp
+    (pi B).IsPerfPair :=
+  inferInstanceAs (∑ i, (B i).compl₁₂ (LinearMap.proj i) (LinearMap.proj i)).IsPerfPair
 
 end Pi
 
