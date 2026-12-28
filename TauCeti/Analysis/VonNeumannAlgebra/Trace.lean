@@ -147,6 +147,8 @@ theorem hasSum_of_forall_hasSum_apply (τ : NormalTrace M) {ι : Type*} [Small.{
       map_add' := by intros; simp }
   have he : HasSum (fun i ↦ ev (x (e i))) (ev y) := e.hasSum_iff.mpr (h ξ)
   simp only [HasSum, ← map_sum] at he
+  have hev (a) : ev a = ((a : M.toStarSubalgebra) : H →L[ℂ] H) ξ := rfl
+  simp only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply, hev, s] at he ⊢
   exact he
 
 /-- A trace is faithful if a positive element of trace zero is zero. -/
