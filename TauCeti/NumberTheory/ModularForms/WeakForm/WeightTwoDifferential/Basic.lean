@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.WeightTwoDifferential
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne.WeightTwoDifferential
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # Actual level-one differentials from weak weight-two forms

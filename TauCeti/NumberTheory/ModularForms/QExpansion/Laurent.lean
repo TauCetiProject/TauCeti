@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
+public import TauCeti.RingTheory.LaurentSeries.Multiplication
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -859,6 +860,21 @@ theorem laurentQExpansion_dotProduct
       (Finset.sum_fn Finset.univ (fun i ↦ (fun z ↦ F z i) * (fun z ↦ G z i))).symm
   rw [hpair]
   exact UpperHalfPlane.laurentQExpansion_sum_mul (fun i _ ↦ hF i) (fun i _ ↦ hG i)
+
+/-- The paired cusp function has the finite coefficient pairing as its constant term. -/
+theorem laurentQExpansion_dotProduct_coeff_zero
+    {ι : Type*} [Fintype ι] (width : ℝ) (F G : ℍ → ι → ℂ) (p q : ℤ)
+    (a b : ℤ → ι → ℂ)
+    (hF : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ F z i)) 0)
+    (hG : ∀ i, MeromorphicAt (cuspFunction width (fun z ↦ G z i)) 0)
+    (ha : ∀ n < p, a n = 0) (hb : ∀ n < q, b n = 0)
+    (hcoeffF : ∀ i n, (laurentQExpansion width (fun z ↦ F z i)).coeff n = a n i)
+    (hcoeffG : ∀ i n, (laurentQExpansion width (fun z ↦ G z i)).coeff n = b n i) :
+    (laurentQExpansion width (fun y ↦ F y ⬝ᵥ G y)).coeff 0 =
+      VectorValuedModularForm.finiteCoefficientPairing p q a b := by
+  rw [laurentQExpansion_dotProduct width F G hF hG]
+  exact VectorValuedModularForm.laurentSeries_coeff_zero_sum_mul_eq_finiteCoefficientPairing
+    p q _ _ a b hcoeffF hcoeffG ha hb
 
 
 /-- The residue of `H(q) dq/q` is coeff₀ of `H`, including when `H` has a pole. -/

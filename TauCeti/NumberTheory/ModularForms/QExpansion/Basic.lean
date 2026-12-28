@@ -453,12 +453,9 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_sum {ι : Type*} {s : Finset �
     (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
     MeromorphicAt (cuspFunction h (∑ i ∈ s, F i)) 0 := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp [Pi.zero_def]
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact meromorphicAt_cuspFunction_add (hF i (Finset.mem_insert_self i s))
-      (ih fun k hk ↦ hF k (Finset.mem_insert_of_mem hk))
+  exact Finset.sum_induction _ (fun f ↦ MeromorphicAt (cuspFunction h f) 0)
+    (fun _ _ ↦ meromorphicAt_cuspFunction_add)
+    (meromorphicAt_cuspFunction_const 0) hF
 
 /-- A dot product of componentwise meromorphic cusp functions is meromorphic at the cusp. -/
 theorem UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct

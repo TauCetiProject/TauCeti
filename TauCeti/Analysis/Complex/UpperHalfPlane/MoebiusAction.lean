@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -111,14 +112,6 @@ form and only this form makes the lemma usable as a conditional `simp` rule. -/
 lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) : σ g = ContinuousAlgEquiv.refl ℝ ℂ :=
   ite_eq_left (by rwa [Matrix.GeneralLinearGroup.val_det_apply])
-
-/-- The native general-linear inclusion agrees with mapping a special-linear matrix over itself. -/
-theorem _root_.Matrix.SpecialLinearGroup.mapGL_eq_toGL {n R : Type*}
-    [Fintype n] [DecidableEq n] [CommRing R]
-    (g : Matrix.SpecialLinearGroup n R) :
-    Matrix.SpecialLinearGroup.mapGL R g = Matrix.SpecialLinearGroup.toGL g := by
-  ext i j
-  simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
 
 /-- The `SL(2, ℝ)`-action on `ℍ` is the `GL(2, ℝ)`-action of the underlying matrix. -/
 @[simp]

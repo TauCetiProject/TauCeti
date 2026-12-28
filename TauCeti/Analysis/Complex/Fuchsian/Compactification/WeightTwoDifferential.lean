@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Exi
 public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import all TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference.Basic
 import all TauCeti.Analysis.Complex.RiemannSurface.Differential.Basic
+import TauCeti.Data.Int.NegEDiv
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
@@ -20,10 +21,11 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 /-!
 # Descent of weight-two differentials to the compactified quotient
 
-A covariant holomorphic coefficient on the upper half-plane determines a meromorphic one-form
-on the compactification. Native differential-section normalization removes the arbitrary values
-of a reference-form quotient at its zeros. The interior coefficient identity includes ramified
-elliptic charts. Near each cusp puncture the chart coefficients agree with `weightTwoCuspCoeff`.
+A covariant holomorphic coefficient on the upper half-plane whose normalized coefficient is
+meromorphic at every cusp determines a meromorphic one-form on the compactification. Native
+differential-section normalization removes the arbitrary values of a reference-form quotient at
+its zeros. The interior coefficient identity includes ramified elliptic charts. Near each cusp
+puncture the chart coefficients agree with `weightTwoCuspCoeff`.
 
 The coordinate conventions follow Diamond and Shurman, *A First Course in Modular Forms*
 (Springer, 2005), Sections 2.2 and 2.4, pages 50–52 and 58–60. Compactness for general discrete
@@ -122,10 +124,14 @@ private theorem rawForm_cusp_eventuallyEq
   have hscale := smulDeriv_ne_zero D.scaling τ
   have hinv : smulDeriv D.scaling⁻¹ z = (smulDeriv D.scaling τ)⁻¹ := by
     simpa only [τ, smul_inv_smul] using smulDeriv_inv D.scaling τ
-  rw [rawForm, OneForm.coeff_smul, Pi.mul_apply, Function.comp_apply, heq,
-    descend_ofQuotient_mk (ratio_invariant ω hf), Pi.div_apply,
-    pullbackCoeff_eq_coeff_cuspChart_mul ω D le_rfl hτ,
-    TauCeti.Subgroup.CuspDatum.differentialFrame_def, pow_one, hframe, hcoord]
+  have hdesc : descend (Γ := Γ) (f / pullbackCoeff ω) (π₀ τ) =
+      f τ / pullbackCoeff ω τ := by
+    rw [descend_ofQuotient_mk (ratio_invariant ω hf), Pi.div_apply]
+  have hpull : pullbackCoeff ω τ = ω.coeff e q *
+      (q * (2 * (Real.pi : ℂ) * I / D.width) * smulDeriv D.scaling τ) := by
+    rw [pullbackCoeff_eq_coeff_cuspChart_mul ω D le_rfl hτ,
+      TauCeti.Subgroup.CuspDatum.differentialFrame_def, pow_one, hframe, hcoord]
+  rw [rawForm, OneForm.coeff_smul, Pi.mul_apply, Function.comp_apply, heq, hdesc, hpull]
   -- Expand the local chart abbreviations after the coordinate and frame identities.
   change f τ / (ω.coeff e q *
       (q * (2 * (Real.pi : ℂ) * I / D.width) * smulDeriv D.scaling τ)) * ω.coeff e q =
@@ -179,17 +185,12 @@ private theorem rawForm_order_nonneg {τ : ℍ}
       (((m : ℤ) - 1 : ℤ) : WithTop ℤ) := by
     rw [← ho]
     exact meromorphicOrderAt_nonneg_of_continuousAt (hhol τ).continuousAt
-  cases horder : (rawForm f ω).order (π₀ τ) with
-  | top => exact le_top
-  | coe a =>
-    simp only [horder] at h
-    have h' : 0 ≤ a * (m : ℤ) + ((m : ℤ) - 1) := by exact_mod_cast h
-    have hm' : 0 < (m : ℤ) := by exact_mod_cast hm
-    have ha : 0 ≤ a := by
-      by_contra! hneg
-      have hmul := mul_le_mul_of_nonneg_right (show a ≤ -1 by omega) hm'.le
-      omega
-    exact_mod_cast ha
+  have hm' : 0 < (m : ℤ) := by exact_mod_cast hm
+  change (((0 : ℤ) : WithTop ℤ) ≤ (rawForm f ω).order (π₀ τ))
+  rw [← neg_zero, ← Int.ediv_eq_zero_of_lt (by omega : 0 ≤ (m : ℤ) - 1)
+    (by omega : (m : ℤ) - 1 < m),
+    WithTop.coe_neg_ediv_le_iff_mul_add_nonneg hm']
+  simpa only [WithTop.coe_natCast, mul_comm] using h
 
 /-- A holomorphic weight-two coefficient with meromorphic normalized cusp expansions determines
 a meromorphic differential on the compactification. Its interior pullback recovers the original
@@ -210,13 +211,10 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
   have hθ : ∀ x, θ.MeromorphicAt x := rawForm_meromorphic ω hω hω₀ hf hhol D hcusp
   let B := -θ.divisor
   have hB (x : Γ.CompactifiedQuotient) : ((-B x : ℤ) : WithTop ℤ) ≤ θ.order x := by
-    by_cases hx : θ.order x = ⊤
-    · rw [hx]
-      exact le_top
-    · have hx' := (OneForm.coe_coeff_divisor hθ hx).le
-      -- Identify divisor evaluation with its integer coefficient before normalization.
-      change ((θ.divisor x : ℤ) : WithTop ℤ) ≤ θ.order x at hx'
-      simpa only [B, neg_apply, neg_neg] using hx'
+    simp only [B, neg_apply, neg_neg]
+    change ((θ.divisor.coeff x : ℤ) : WithTop ℤ) ≤ θ.order x
+    rw [OneForm.coeff_divisor hθ]
+    exact WithTop.coe_untopD_le (θ.order x) 0
   let s := differentialSections.normalize B θ hθ hB
   let η := differentialSections.toOneForm B s
   have hη (x : Γ.CompactifiedQuotient) :=
@@ -234,9 +232,7 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
       -- Divisor evaluation is its coefficient accessor, needed by coeff_divisor.
       change 0 ≤ θ.divisor.coeff (π₀ τ)
       rw [OneForm.coeff_divisor hθ]
-      by_cases ht : θ.order (π₀ τ) = ⊤
-      · simp [ht]
-      · exact WithTop.coe_nonneg.mp ((WithTop.coe_untop₀_of_ne_top ht).symm ▸ hx)
+      exact WithTop.untop₀_nonneg.mpr hx
   refine ⟨η, fun x ↦ (hη x).meromorphicAt, hηhol, ?_, ?_⟩
   · funext τ
     exact tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] τ)

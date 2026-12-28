@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.WeightTwoDifferential.Basic
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne.WeightTwoDifferential
-import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
+import TauCeti.NumberTheory.ModularForms.VectorValued.WeakFrame
 
 /-!
 # An ordinary level-one pair with nonzero descended differential
@@ -35,15 +34,18 @@ private theorem levelOnePair_data :
   let F : ℍ → ℂ := fun τ ↦ E₄ τ * E₆ τ / discriminant τ
   let G := E₄
   let p : ℍ → ℂ := F * ⇑G
-  have top_le : (⊤ : Subgroup SL(2, ℤ)).map (Matrix.SpecialLinearGroup.mapGL ℝ) ≤ 𝒮ℒ :=
-    Subgroup.map_le_range _ _
-  have hG : IsWeakForm ⊤ 4 (G : ℍ → ℂ) :=
-    ModularFormClass.isWeakForm (Γ := ⊤) (E₄.restrict top_le)
-  have hE₆ : IsWeakForm ⊤ 6 (E₆ : ℍ → ℂ) :=
-    ModularFormClass.isWeakForm (Γ := ⊤) (E₆.restrict top_le)
-  have hF : IsWeakForm ⊤ (-2) F :=
-    (hG.mul hE₆).div isWeakForm_discriminant discriminant_ne_zero
-  have hp : IsWeakForm ⊤ 2 p := hF.mul hG
+  have hF : IsWeakForm ⊤ (-2) F := by
+    convert TauCeti.isWeakForm_weakFrameScalar 1 1 1 using 1
+    · norm_num
+    · funext τ
+      simp only [F, TauCeti.weakFrameScalar_apply, pow_one, div_eq_mul_inv]
+  have hp : IsWeakForm ⊤ 2 p := by
+    convert TauCeti.isWeakForm_weakFrameScalar 2 1 1 using 1
+    · norm_num
+    · funext τ
+      simp only [p, F, G, Pi.mul_apply, TauCeti.weakFrameScalar_apply, pow_two, pow_one,
+        div_eq_mul_inv]
+      ring
   exact ⟨hF, hp⟩
 
 /-- A weak form of weight −2 and a modular form of weight 4 have a product that descends to a
@@ -62,12 +64,10 @@ theorem exists_weakFormPair_nonzeroDifferential :
   let G := E₄
   obtain ⟨hF, hp⟩ := levelOnePair_data
   obtain ⟨ω, hω, hhol, hpull, _⟩ := hp.exists_weightTwoDifferential
-  obtain ⟨τ, h₄, h₆⟩ := (((EisensteinSeries.tendsto_E_atImInfty (k := 4)).eventually_ne
-    one_ne_zero).and ((EisensteinSeries.tendsto_E_atImInfty (k := 6)).eventually_ne
-    one_ne_zero)).exists
-  refine ⟨F, G, ω, hF, hω, hhol, hpull, residue_infty_eq_zero ω hhol,
-    τ, ?_⟩
+  obtain ⟨τ, hτ⟩ := Function.ne_iff.mp (TauCeti.weakFrameScalar_ne_zero 2 1 1)
+  refine ⟨F, G, ω, hF, hω, hhol, hpull, residue_infty_eq_zero ω hhol, τ, ?_⟩
   rw [hpull]
-  exact mul_ne_zero (div_ne_zero (mul_ne_zero h₄ h₆) (discriminant_ne_zero τ)) h₄
+  simpa only [F, G, TauCeti.weakFrameScalar_apply, pow_two, pow_one, div_eq_mul_inv,
+    Pi.mul_apply, Pi.zero_apply, mul_assoc, mul_left_comm, mul_comm] using hτ
 
 end TauCeti.ModularGroup

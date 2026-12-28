@@ -57,7 +57,7 @@ theorem residue_infty_eq_zero
 
 /-- The residue of an actual differential with the native weight-two cusp coefficient is
 its scalar Laurent constant coefficient divided by 2πi. -/
-theorem residue_infty_eq_laurentQExpansion_coeff_zero
+theorem residue_infty_eq_two_pi_I_inv_mul_laurentQExpansion_coeff_zero
     (H : ℍ → ℂ) (ω : OneForm psl2zToPSL2R.range.CompactifiedQuotient)
     (hmero : _root_.MeromorphicAt (UpperHalfPlane.cuspFunction 1 H) 0)
     (hcoeff : ω.coeff (cuspChart cuspDatumInfty le_rfl) =ᶠ[𝓝[≠] 0]

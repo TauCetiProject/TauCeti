@@ -4,17 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Guujincheng
 -/
 module
-public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-public import TauCeti.Data.Matrix.DotProduct
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 /-!
-# Cusp gauge cancellation and the finite constant-term pairing
+# Cusp gauge cancellation for vector-valued functions
 
-Opposite matrix-exponential gauges cancel before taking the cusp expansion. The finite pairing
-uses the coefficient range p ≤ n ≤ -q and the inverse-transposed dual of weight two minus the
-original weight. No complex conjugation enters the bilinear pairing.
+Opposite matrix-exponential gauges cancel before taking the cusp expansion. No complex
+conjugation enters this bilinear pairing.
 
 ## References
 
@@ -48,43 +44,5 @@ theorem cuspFunction_dotProduct_eventuallyEq_of_exp_gauges (A : Matrix ι ι ℂ
   rw [dotProduct_exp_mulVec_exp_neg_transpose_mulVec,
     Function.Periodic.qParam_right_inv hwidth.ne' hq0]
 end Gauge
-section Coefficients
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-/-- The finite coefficient pairing selected by lower cutoffs `p` and `q`. -/
-public noncomputable abbrev finiteCoefficientPairing {R : Type*} [Semiring R] (p q : ℤ)
-    (a b : ℤ → ι → R) : R :=
-  ∑ n ∈ Finset.Icc p (-q), a n ⬝ᵥ b (-n)
-/-- Complementary vector transformation laws give a weight-two scalar slash invariant. -/
-theorem dotProduct_slash_eq (F G : ℍ → ι → ℂ) (ρ : SL(2, ℤ) → Matrix ι ι ℂ)
-    (k : ℤ)
-    (hF : ∀ (γ : SL(2, ℤ)) (τ : ℍ), F (γ • τ) =
-      (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k) • (ρ γ *ᵥ F τ))
-    (hG : ∀ (γ : SL(2, ℤ)) (τ : ℍ), G (γ • τ) =
-      (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ (2 - k)) • (((ρ γ)⁻¹)ᵀ *ᵥ G τ))
-    (γ : SL(2, ℤ)) :
-    (fun τ ↦ F τ ⬝ᵥ G τ) ∣[(2 : ℤ)] γ = fun τ ↦ F τ ⬝ᵥ G τ := by
-  by_cases hunit : IsUnit (ρ γ).det
-  · funext τ
-    rw [ModularForm.SL_slash_apply, hF γ τ, hG γ τ,
-      zpow_smul_mulVec_dotProduct_zpow_smul_invTranspose_mulVec (ρ γ) hunit
-        _ (denom_ne_zero _ τ) k (2 - k)]
-    rw [show k + (2 - k) = 2 by omega]
-    have hmap : Matrix.SpecialLinearGroup.mapGL ℝ γ =
-        Matrix.SpecialLinearGroup.toGL
-          ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)) γ) := by
-      rfl
-    rw [← hmap, _root_.zpow_neg, mul_right_comm,
-      mul_inv_cancel₀ (_root_.zpow_ne_zero (2 : ℤ)
-        (denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ)), one_mul]
-  · have hGzero (z : ℍ) : G z = 0 := by
-      have h := hG γ (γ⁻¹ • z)
-      rw [smul_inv_smul, Matrix.nonsing_inv_apply_not_isUnit _ hunit,
-        Matrix.transpose_zero, Matrix.zero_mulVec, smul_zero] at h
-      exact h
-    funext τ
-    rw [ModularForm.SL_slash_apply]
-    simp [hGzero]
-
-end Coefficients
 
 end TauCeti.VectorValuedModularForm
