@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Category.FGModuleCat.Basic
-import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Full subcategories of linearized Frobenius modules
@@ -282,13 +281,8 @@ theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
 /-- The right mate in the full subcategory forgets to the ambient Frobenius module mate. -/
 theorem frobeniusDual_rightAdjointMate_hom {M N : P.FullSubcategory} (f : M ⟶ N) :
     (fᘁ).hom = (f.hom)ᘁ := by
-  apply ExactPairing.rightHom_ext (X := M.obj) (Y := M.objᘁ)
-  rw [rightAdjointMate_comp_evaluation]
-  have h := congrArg (fun u ↦ u.hom) (rightAdjointMate_comp_evaluation f)
-  simp only [comp_hom, ObjectProperty.whiskerRight_def, ObjectProperty.whiskerLeft_def,
-    ObjectProperty.homMk_hom, frobeniusDual_evaluation_hom] at h
-  -- The underlying chosen dual of each object is its ambient Frobenius dual.
-  exact h
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate]
+  exact ObjectProperty.rightMate_hom (X' := M.frobeniusDual) (Y' := N.frobeniusDual) f
 
 /-- The categorical right mate acts on linear forms by precomposition. -/
 @[simp] theorem rightAdjointMate_hom_hom_f {M N : P.FullSubcategory} (f : M ⟶ N) :
