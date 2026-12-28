@@ -31,10 +31,10 @@ product. No Hausdorff or countability assumptions are needed.
 
 In particular a submersion `g : Y → N` has a pullback along every `C^n` map `f : X → N`, the
 manifold `X ×_N Y` of dimension `dim X + dim Y - dim N`
-(`Manifold.IsSubmersion.pullbackChartedSpace`), embedded in `X × Y`. Its projection to `X` is a submersion
-(`Manifold.IsSubmersion.isSubmersion_fst_pullback`), and for `m ≤ n` a map into it is `C^m` exactly
-when its two components are (`Manifold.IsSubmersion.contMDiff_pullback_iff`). As for the transverse
-atlas, `X`, `Y` and `N` are finite-dimensional real `C^n` manifolds without boundary.
+(`Manifold.IsSubmersion.pullbackChartedSpace`), embedded in `X × Y`. Its projection to `X` is a
+submersion (`Manifold.IsSubmersion.isSubmersion_fst_pullback`), and for `m ≤ n` a map into it is
+`C^m` exactly when its two components are (`Manifold.IsSubmersion.contMDiff_pullback_iff`). As for
+the transverse atlas, `X`, `Y` and `N` are finite-dimensional real `C^n` manifolds without boundary.
 
 A submersion `f : X → N` is also transverse to itself, so the pairs of points of `X` with
 the same image under `f` form a manifold `X ×_N X` of dimension `2 dim X - dim N`
