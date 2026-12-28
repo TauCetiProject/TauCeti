@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Compact.Character.Basis
 
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -78,12 +79,6 @@ theorem hasSum_integral_mul_conj_character_smul (h : IsIrrepSkeleton models)
   simpa only [map_smul, characterBasis_repr_apply, coe_characterBasis,
     Submodule.subtypeL_apply, coe_characterFamily] using hs
 
-omit [IsAlgClosed 𝕜] in
-/-- The integrals of `f φ` and of `[f] φ`, for the class `[f]` of `f` in `L²(G)`, agree. -/
-private theorem integral_toLp_mul {f : G → 𝕜} (hf : MemLp f 2 (haarProb G)) (φ : G → 𝕜) :
-    ∫ x, hf.toLp f x * φ x ∂haarProb G = ∫ x, f x * φ x ∂haarProb G :=
-  integral_congr_ae (hf.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
-
 /-- **The expansion of a class function in characters**, as convergence in the mean. If `f` is
 square-integrable on `G` and, for each `u`, `f(u g u⁻¹) = f(g)` for almost every `g`, then the
 finite sums of `Σ_i (∫ f conj χ_i) χ_i` converge to `f` in `L²`. -/
@@ -96,7 +91,7 @@ theorem tendsto_eLpNorm_sub_sum_character (h : IsIrrepSkeleton models) {f : G �
         2 (haarProb G)) atTop (𝓝 0) := by
   have hs := hasSum_integral_mul_conj_character_smul h
     (mem_classFunctionLp_of_ae_eq_of_conj_invariant 𝕜 hf.coeFn_toLp hconj)
-  simp only [integral_toLp_mul hf, ContRepresentation.characterLp_def, ← map_smul] at hs
+  simp only [hf.integral_toLp_mul, ContRepresentation.characterLp_def, ← map_smul] at hs
   refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm _ f hf).1 hs).congr fun s ↦ ?_
   rw [← map_sum, eLpNorm_sub_comm]
   refine eLpNorm_congr_ae ?_
@@ -117,7 +112,7 @@ theorem hasSum_norm_sq_integral_mul_conj_character (h : IsIrrepSkeleton models) 
         ∂haarProb G‖ ^ 2) (∫ g, ‖f g‖ ^ 2 ∂haarProb G) := by
   have hs := (characterBasis h).hasSum_norm_inner_sq
     ⟨_, mem_classFunctionLp_of_ae_eq_of_conj_invariant 𝕜 hf.coeFn_toLp hconj⟩
-  simpa only [← HilbertBasis.repr_apply_apply, characterBasis_repr_apply, integral_toLp_mul hf,
+  simpa only [← HilbertBasis.repr_apply_apply, characterBasis_repr_apply, hf.integral_toLp_mul,
     ← Submodule.norm_coe, hf.norm_toLp_sq] using hs
 
 end TauCeti

@@ -331,14 +331,6 @@ theorem irrepModel_dim : (irrepModel d).dim = d + 1 := (rfl)
 @[simp]
 theorem irrepModel_rep : (irrepModel d).rep = unitaryModel d := (rfl)
 
-/-- The character of `irrepModel d` is the character of `Symᵈ(ℂ²)`. This is
-`TauCeti.SU2.character_unitaryModel`, stated with the projections of `irrepModel d`, for rewriting
-before `irrepModel_rep` applies. -/
-theorem character_irrepModel :
-    ContRepresentation.character (irrepModel d).rep (irrepModel d).continuous_rep =
-      symPowerCharacter d :=
-  character_unitaryModel d
-
 /-- **The unitary dual of `SU(2)`.** The unitary models `irrepModel d`, `d : ℕ`, are pairwise
 inequivalent, and every continuous unitary irreducible representation of `SU(2)` on a standard
 model space is carried onto one of them by a linear isometry equivalence. -/
