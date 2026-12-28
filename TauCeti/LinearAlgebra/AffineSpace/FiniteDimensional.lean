@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 import TauCeti.LinearAlgebra.AffineSpace.Independent
-import TauCeti.LinearAlgebra.Dimension.SpanSingleton
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Finite-dimensional affine spans and bases
