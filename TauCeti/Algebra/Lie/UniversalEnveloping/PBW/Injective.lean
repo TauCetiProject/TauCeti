@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Homogeneous
-public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Evaluation
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.PBW
 import TauCeti.Algebra.LieRinehartAlgebra.Trivial
 
