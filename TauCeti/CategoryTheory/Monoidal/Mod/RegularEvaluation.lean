@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
+public import TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor.Basic
 -- `M ⊗_A V` and its quotient map are Mathlib's tensor product of bimodules and its coequalizer
 -- map, but `rightModTensorFunctor` and `tensorπ` are not exposed. Unfolding them identifies
 -- `A ⊗_A V` with `(regular A).tensorBimod V`, so that Mathlib's left unitor of bimodules
 -- `LeftUnitorBimod` gives the isomorphism `A ⊗_A V ≅ V`.
 import all TauCeti.CategoryTheory.Monoidal.Bimod
-import all TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
+import all TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor.Basic
 
 /-!
 # Module functors evaluated at the regular module
