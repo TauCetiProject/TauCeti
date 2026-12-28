@@ -12,10 +12,15 @@ public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.GroupTheory.Nilpotent
+import Mathlib.RingTheory.Localization.NormTrace
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.IntegralClosure
+import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 import TauCeti.RingTheory.DiscreteValuationRing.Norm
 import TauCeti.RingTheory.Invariant.Finite
@@ -59,12 +64,21 @@ Galois group follows by induction. In general, let `S` be a Sylow subgroup of `G
 is a norm from `B` to the ring `B ^ S` of invariants, so `a ^ [G : S]` is a norm from `B` to `A`.
 The indices of the Sylow subgroups have no common divisor.
 
+*Fields.* Let `K` be the fraction field of `A`. The integral closure of `A` in a finite extension of
+`K` is again a complete discrete valuation ring with algebraically closed residue field. So the norm
+of every finite separable extension `L/K` is surjective, and so is that of every finite separable
+extension of `L`.
+
 ## Main results
 
 * `TauCeti.IsDiscreteValuationRing.irreducible_norm_of_isAlgClosed_residueField`: the norm of a
   uniformizer is a uniformizer.
 * `TauCeti.IsDiscreteValuationRing.norm_surjective_of_isAlgClosed_residueField`: **the norm is
   surjective**.
+* `TauCeti.norm_surjective_of_isAlgClosed_residueField`: the norm of a finite separable extension of
+  the fraction field `K` is surjective.
+* `TauCeti.norm_surjective_of_isAlgClosed_residueField_of_tower`: the same over a finite separable
+  extension of `K`.
 
 ## References
 
@@ -306,3 +320,66 @@ theorem norm_surjective_of_isAlgClosed_residueField [Finite G] :
   exact ⟨hb'.unit, Units.ext hb⟩
 
 end TauCeti.IsDiscreteValuationRing
+
+/-! ### The norm on the fraction field -/
+
+namespace TauCeti
+
+variable (R K L : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L]
+
+include R in
+/-- The norm of a finite Galois extension is surjective. -/
+private theorem norm_surjective_of_isGalois [IsGalois K L] :
+    Function.Surjective (Algebra.norm K : L → K) := by
+  let : Algebra R L := .compHom L (algebraMap R K)
+  have : IsScalarTower R K L := .of_algebraMap_eq' rfl
+  have := integralClosure.isDiscreteValuationRing R K L
+  have := IsIntegralClosure.finite_of_isAdicComplete R K L (integralClosure R L)
+  have := IsIntegralClosure.free_of_isAdicComplete R K L (integralClosure R L)
+  have := integralClosure.isFractionRing_of_finite_extension K L (A := R)
+  have : IsGaloisGroup Gal(L/K) R (integralClosure R L) := .of_isFractionRing _ R _ K L
+  have hR := IsDiscreteValuationRing.norm_surjective_of_isAlgClosed_residueField
+    (A := R) (B := integralClosure R L) Gal(L/K)
+  intro x
+  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective R x
+  obtain ⟨a, rfl⟩ := hR a
+  obtain ⟨b, rfl⟩ := hR b
+  have hb₀ : algebraMap (integralClosure R L) L b ≠ 0 := by
+    rintro h
+    rw [(FaithfulSMul.algebraMap_injective _ L).eq_iff' (map_zero _)] at h
+    exact nonZeroDivisors.ne_zero hb (h ▸ Algebra.norm_zero)
+  refine ⟨algebraMap _ L a / algebraMap _ L b, ?_⟩
+  rw [eq_div_iff (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb),
+    ← Algebra.norm_localization R (nonZeroDivisors R) (Sₘ := L) b, ← map_mul,
+    div_mul_cancel₀ _ hb₀, Algebra.norm_localization R (nonZeroDivisors R)]
+
+include R in
+/-- **Every element is a norm from every finite separable extension**, for the fraction field `K` of
+a complete discrete valuation ring with algebraically closed residue field. -/
+theorem norm_surjective_of_isAlgClosed_residueField [Algebra.IsSeparable K L] :
+    Function.Surjective (Algebra.norm K : L → K) := by
+  -- It is enough to treat the normal closure of `L`.
+  let N := IntermediateField.normalClosure K L (AlgebraicClosure L)
+  intro x
+  obtain ⟨y, rfl⟩ := norm_surjective_of_isGalois R K N x
+  exact ⟨Algebra.norm L y, Algebra.norm_norm⟩
+
+include R in
+/-- **Every element of a finite separable extension `F/K` is a norm from every finite separable
+extension of `F`.** The field `F` is again the fraction field of a complete discrete valuation ring
+with algebraically closed residue field, the integral closure of `R`. -/
+theorem norm_surjective_of_isAlgClosed_residueField_of_tower [Algebra.IsSeparable K L] (M : Type*)
+    [Field M] [Algebra L M] [FiniteDimensional L M] [Algebra.IsSeparable L M] :
+    Function.Surjective (Algebra.norm L : M → L) := by
+  let : Algebra R L := .compHom L (algebraMap R K)
+  have : IsScalarTower R K L := .of_algebraMap_eq' rfl
+  have := integralClosure.isDiscreteValuationRing R K L
+  have := IsIntegralClosure.finite_of_isAdicComplete R K L (integralClosure R L)
+  have := integralClosure.isAdicComplete R K L
+  have := integralClosure.isFractionRing_of_finite_extension K L (A := R)
+  have := IsLocalRing.isAlgClosed_residueField_of_isIntegral R (integralClosure R L)
+  exact norm_surjective_of_isAlgClosed_residueField (integralClosure R L) L M
+
+end TauCeti

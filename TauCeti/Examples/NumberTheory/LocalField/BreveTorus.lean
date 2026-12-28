@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgClosedResidue
-import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
+import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
 # Norms and tori over the completed maximal unramified extension

@@ -77,9 +77,8 @@ theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver {K : Type*} 
   let e := splitPointsMulEquiv L hsplit
   have he (γ : Gal(L/K)) (b : WithConv (H →ₐ[K] L)) (χ : CharacterGroup K L H) :
       e (AlgHom.mapValue (γ : L →ₐ[K] L) b) χ = γ • e b (γ⁻¹ • χ) := by
-    have hu (u : Lˣ) : Units.map (γ : L →* L) u = γ • u := Units.ext (by simp)
     rw [splitPointsMulEquiv_mapValue_algEquiv, MonoidHom.conjComp_apply_apply,
-      MulDistribMulAction.toMulEquiv_symm_apply, hu]
+      MulDistribMulAction.toMulEquiv_symm_apply, ← AlgEquiv.smul_units_def]
   obtain ⟨b, hb⟩ := exists_monoidHom_units_eq_inv_mul_smul R (fun γ ↦ e (c γ))
     fun γ δ χ ↦ by rw [hc, map_mul, mul_apply, he]
   refine ⟨e.symm b, fun γ ↦ e.injective (MonoidHom.ext fun χ ↦ ?_)⟩

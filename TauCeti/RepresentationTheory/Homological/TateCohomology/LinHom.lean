@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.RepresentationTheory.Homological.TateCohomology.NakayamaRim
 import TauCeti.RepresentationTheory.Homological.TateCohomology.TrivialityCriterion
+import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
 /-!
 # Homomorphisms from a lattice into a cohomologically trivial module
@@ -140,7 +141,6 @@ theorem exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup {G X M : Type u} [Gro
   -- The cohomology of `G` is defined over a coefficient ring in the universe of `G`.
   let k := ULift.{u} ℤ
   let e : ℤ ≃+* k := ULift.ringEquiv.symm
-  have : IsPrincipalIdealRing k := .of_surjective e.toRingHom e.surjective
   have : CharZero k := ⟨fun m n h ↦ Nat.cast_injective (R := ℤ) (congrArg ULift.down h)⟩
   have hk (p : ℕ) (hp : p.Prime) : IsUnit (p : k) ∨ (Ideal.span {(p : k)}).IsMaximal := by
     have h := (MulEquiv.prime_iff e).2 (Nat.prime_iff_prime_int.1 hp)
