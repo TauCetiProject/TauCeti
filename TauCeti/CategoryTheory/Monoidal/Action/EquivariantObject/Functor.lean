@@ -9,25 +9,26 @@ public import TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Functor
 
 /-!
-# Tensor functors between categories of equivariant objects
+# Lax monoidal functors between categories of equivariant objects
 
-Let a monoid `H` act on monoidal categories `C` and `D` by monoidal functors, and let `F : C ⥤ D`
-be a monoidal functor that commutes with the actions as a monoidal functor. The functor
-`(X, u) ↦ (F X, F u)` on equivariant objects, `CategoryTheory.Functor.mapEquivariantObject`, is then
-monoidal for the tensor product `(X, u) ⊗ (Y, v)` of equivariant objects. Its comparisons are those
-of `F`. So each tensor functor or tensor equivalence that commutes with the actions gives one on the
-categories of equivariant objects.
+Let a monoid `H` act on monoidal categories `C` and `D` by monoidal functors. Suppose that
+`F : C ⥤ D` is lax monoidal and linear for these actions, and its lineators are monoidal
+transformations. Then `F.mapEquivariantObject H` is lax monoidal for the tensor product of
+equivariant objects. Its unit and tensor comparisons are those of `F`. If `F` is monoidal,
+the induced functor is also monoidal.
 
 ## Main definitions
 
-* `CategoryTheory.Functor.instLaxMonoidalMapEquivariantObject`: the induced lax structure.
-* `CategoryTheory.Functor.instMonoidalMapEquivariantObject`: the monoidal structure on
-  `F.mapEquivariantObject H`.
+* `CategoryTheory.Functor.instLaxMonoidalMapEquivariantObject` gives the lax monoidal structure
+  under `F.LaxMonoidal`.
+* `CategoryTheory.Functor.instMonoidalMapEquivariantObject` extends it under `F.Monoidal`.
 
 ## Main results
 
-* `CategoryTheory.Functor.mapEquivariantObject_ε_hom`, `mapEquivariantObject_η_hom`,
-  `mapEquivariantObject_μ_hom` and `mapEquivariantObject_δ_hom`: the comparisons are those of `F`.
+* Under `F.LaxMonoidal`, `CategoryTheory.Functor.mapEquivariantObject_ε_hom` and
+  `mapEquivariantObject_μ_hom` identify the underlying unit and tensor comparisons.
+* Under `F.Monoidal`, `CategoryTheory.Functor.mapEquivariantObject_η_hom` and
+  `mapEquivariantObject_δ_hom` identify the underlying inverse comparisons.
 
 ## References
 

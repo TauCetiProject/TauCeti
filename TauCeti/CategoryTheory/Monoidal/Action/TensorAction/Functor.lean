@@ -9,13 +9,14 @@ public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 
 /-!
-# Monoidal functors that commute with tensor actions
+# Lax monoidal functors that commute with tensor actions
 
-Let a monoidal category `S` act on monoidal categories `C` and `D` by monoidal functors, and let
-`F : C ⥤ D` be a monoidal functor with lineators `s ⊙ₗ F X ⟶ F (s ⊙ₗ X)`. The functor `F` commutes
-with the actions as a monoidal functor if the lineator of each `s : S` is a monoidal
-transformation. Then the lineators are compatible with the tensor comparisons
+Let a monoidal category `S` act on monoidal categories `C` and `D` by monoidal functors. Let
+`F : C ⥤ D` be lax monoidal and lax linear, with lineators `s ⊙ₗ F X ⟶ F (s ⊙ₗ X)`. We call `F`
+tensor linear if the lineator of each `s : S` is a monoidal transformation. This condition
+expresses compatibility with the tensor comparisons
 `s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y)` and the unit comparisons `s ⊙ₗ 𝟙_ ≅ 𝟙_` of the two actions.
+When `F` is monoidal, it commutes with the actions as a monoidal functor.
 
 ## Main definitions
 
@@ -44,8 +45,8 @@ variable {S C D : Type*} [Category* S] [MonoidalCategory S] [Category* C] [Monoi
 
 variable (S) in
 /-- A lax monoidal functor that is lax linear for actions of `S` by monoidal functors is *tensor
-linear* if its lineators are monoidal transformations. For `S = Discrete G` this is a monoidal
-functor that commutes with the actions of the group `G`. -/
+linear* if its lineators are monoidal transformations. If `F` is monoidal and `S = Discrete G` for a
+group `G`, this says that `F` commutes with the actions of `G` as a monoidal functor. -/
 class IsTensorLinear (F : C ⥤ D) [F.LaxMonoidal] [F.LaxLeftLinear S] : Prop where
   /-- The lineators at each `s : S` are a monoidal transformation. -/
   isMonoidal_lineator (F) (s : S) : NatTrans.IsMonoidal (LaxLeftLinear.lineator F s)
