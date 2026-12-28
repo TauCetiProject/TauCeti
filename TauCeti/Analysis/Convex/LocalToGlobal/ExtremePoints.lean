@@ -21,7 +21,8 @@ line through `0` (`TauCeti.eq_zero_of_mem_extremePoints_range_of_map_nhds_eq`). 
 image of a small neighbourhood of `x` contains no extreme point of the image other than possibly
 `f x`, since every other point of the cone is the midpoint of a segment of its ray. So if `X` is
 compact and `f` has conical germs at all points, then its image has only finitely many extreme
-points (`TauCeti.finite_extremePoints_range_of_map_nhds_eq`).
+points (`TauCeti.finite_extremePoints_range_of_map_nhds_eq`). A functional which is nonnegative on
+`C` has a local minimum along `f` at `x` (`TauCeti.isLocalMin_apply_of_map_nhds_eq`).
 
 ## Main results
 
@@ -29,6 +30,8 @@ points (`TauCeti.finite_extremePoints_range_of_map_nhds_eq`).
   contains no line.
 * `TauCeti.eventually_eq_of_mem_extremePoints_range_of_map_nhds_eq`: near `x`, the only possible
   extreme value is `f x`.
+* `TauCeti.isLocalMin_apply_of_map_nhds_eq`: a functional nonnegative on the local cone has a local
+  minimum along `f` at `x`.
 * `TauCeti.finite_extremePoints_range_of_map_nhds_eq`: on a compact space, there are finitely many
   extreme values.
 -/
@@ -92,6 +95,18 @@ theorem eventually_eq_of_mem_extremePoints_range_of_map_nhds_eq
     rw [add_smul, one_smul] at this
     simpa using this
   rw [← hcy, (smul_eq_zero.1 h0).resolve_left (by positivity), add_zero]
+
+omit [ContinuousAdd E] [ContinuousSMul ℝ E] in
+/-- **Minima at a conical germ.** If `f` maps the neighbourhood filter of `x` onto that of `f x`
+within `f x + C`, then the composite with `f` of a linear functional which is nonnegative on `C` has
+a local minimum at `x`. -/
+theorem isLocalMin_apply_of_map_nhds_eq (h : map f (𝓝 x) = 𝓝[f x +ᵥ C] (f x)) (ℓ : E →ₗ[ℝ] ℝ)
+    (hC : ∀ c ∈ C, 0 ≤ ℓ c) : IsLocalMin (fun y ↦ ℓ (f y)) x := by
+  have hnear : ∀ᶠ e in 𝓝[f x +ᵥ C] (f x), ℓ (f x) ≤ ℓ e := by
+    filter_upwards [self_mem_nhdsWithin]
+    rintro _ ⟨c, hc, rfl⟩
+    simpa only [vadd_eq_add, map_add, le_add_iff_nonneg_right] using hC c hc
+  rwa [← h, eventually_map] at hnear
 
 /-- **Maps with conical germs have finitely many extreme values.** Let `X` be compact and let `f`
 map the neighbourhood filter of every point `x` onto that of `f x` within `f x + C x`, for a set
