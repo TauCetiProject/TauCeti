@@ -30,7 +30,7 @@ zero divisors it is the only one with constant coefficient `1`
 Its derivative `S'` satisfies `S S' = 2` (`TauCeti.sqrtOneAddFour_mul_derivative`), and the
 coefficients of its powers are given in closed form by
 `TauCeti.factorial_mul_doubleFactorial_mul_coeff_sqrtOneAddFour_pow`:
-`p! (n - 2p)‼ [X^p] √(1 + 4X)ⁿ = 2^p n‼` for `2p ≤ n`.
+`p! (n - 2p)‼ [X^p] √(1 + 4X)ⁿ = 2^p n‼` for `2p ≤ n + 1`, with `(-1)‼ = 1` for `2p = n + 1`.
 
 The construction uses Mathlib's `PowerSeries.catalanSeries` and its quadratic identity.
 The integrality argument is that of V. Dimitrov, *A proof of the Schinzel–Zassenhaus
@@ -89,8 +89,9 @@ private theorem one_add_four_X_mul_derivative_sqrtOneAddFour_pow {n : ℕ} :
     linear_combination ((n : ℤ⟦X⟧) + 1) * sqrtOneAddFour ^ (n + 1) * sqrtOneAddFour_mul_derivative
 
 /-- The binomial expansion of the powers of `S = √(1 + 4X)` with cleared denominators: for
-`2p ≤ n`, `p! (n - 2p)‼ [X^p] Sⁿ = 2^p n‼`. -/
-theorem factorial_mul_doubleFactorial_mul_coeff_sqrtOneAddFour_pow {n p : ℕ} (h : 2 * p ≤ n) :
+`2p ≤ n + 1`, `p! (n - 2p)‼ [X^p] Sⁿ = 2^p n‼`. For `2p = n + 1`, the truncated double factorial
+`(n - 2p)‼ = 0‼ = 1` has the value of the usual convention `(-1)‼ = 1`. -/
+theorem factorial_mul_doubleFactorial_mul_coeff_sqrtOneAddFour_pow {n p : ℕ} (h : 2 * p ≤ n + 1) :
     (p ! * (n - 2 * p)‼ * coeff p (sqrtOneAddFour ^ n) : ℤ) = 2 ^ p * n‼ := by
   induction p with
   | zero => simp
@@ -98,15 +99,16 @@ theorem factorial_mul_doubleFactorial_mul_coeff_sqrtOneAddFour_pow {n p : ℕ} (
     have hrec : ((p : ℤ) + 1) * coeff (p + 1) (sqrtOneAddFour ^ n) =
         2 * (n - 2 * p) * coeff p (sqrtOneAddFour ^ n) := by
       have hd := congrArg (coeff p) (one_add_four_X_mul_derivative_sqrtOneAddFour_pow (n := n))
-      rw [add_mul, one_mul, mul_assoc, map_add, coeff_ofNat_mul, coeff_X_mul_derivative,
-        coeff_derivative, mul_assoc, coeff_ofNat_mul, coeff_natCast_mul] at hd
+      -- `simp only`: the default simp set would expand the derivative of the power.
+      simp only [add_mul, one_mul, mul_assoc, map_add, coeff_ofNat_mul, coeff_natCast_mul,
+        coeff_X_mul_derivative, coeff_derivative] at hd
       linear_combination hd
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' h
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 * p + 1 := ⟨n - (2 * p + 1), by omega⟩
     have ih := ih (by omega)
-    rw [show k + 2 * (p + 1) - 2 * p = k + 2 by omega, Nat.doubleFactorial_add_two] at ih
-    rw [Nat.add_sub_cancel, Nat.factorial_succ]
+    rw [show k + 2 * p + 1 - 2 * p = k + 1 by omega, Nat.doubleFactorial_add_one] at ih
+    rw [show k + 2 * p + 1 - 2 * (p + 1) = k - 1 by omega, Nat.factorial_succ]
     push_cast at ih hrec ⊢
-    linear_combination (p ! * k‼ : ℤ) * hrec + 2 * ih
+    linear_combination (p ! * (k - 1)‼ : ℤ) * hrec + 2 * ih
 
 section Map
 

@@ -229,7 +229,7 @@ private theorem constantCoeff_krikunRoot : constantCoeff krikunRoot = 1 := by
   rw [krikunRoot, constantCoeff_expand, constantCoeff_map, constantCoeff_rescale,
     TauCeti.constantCoeff_sqrtOneAddFour, map_one]
 
-private theorem coeff_krikunRoot_pow {n p : ℕ} (h : 2 * p ≤ n) :
+private theorem coeff_krikunRoot_pow {n p : ℕ} (h : 2 * p ≤ n + 1) :
     (p ! * (n - 2 * p)‼ * coeff (3 * p) (krikunRoot ^ n) : ℚ) = 4 ^ p * n‼ := by
   have hpow : krikunRoot ^ n = expand 3 three_ne_zero
       ((rescale 2 (TauCeti.sqrtOneAddFour ^ n)).map (Int.castRingHom ℚ)) := by
@@ -323,8 +323,8 @@ private theorem factorial_mul_doubleFactorial_mul_krikunCount_one (q : ℕ) :
   have h₂ := coeff_krikunW_pow one_ne_zero (q + 1)
   have hC : (krikunCount (3 * q + 2) 1 : ℚ) =
       3 * coeff (3 * q + 2) (krikunW ^ 2) - 1 / 2 * coeff (3 * q + 4) krikunW := by
-    rw [← coeff_krikunG, krikunG, map_sub, coeff_ofNat_mul, coeff_C_mul, coeff_mk, krikunW_eq,
-      coeff_succ_X_mul]
+    rw [← coeff_krikunG, krikunG]
+    simp [krikunW_eq]
   rw [show 2 + 3 * q = 3 * q + 2 by omega, Nat.add_sub_cancel, add_comm 2 q] at h₁
   rw [pow_one, show 1 + 3 * (q + 1) = 3 * q + 4 by omega,
     show 3 * q + 4 - 2 = 3 * q + 2 by omega, show 1 + (q + 1) = q + 2 by omega,
@@ -360,7 +360,8 @@ private theorem factorial_mul_doubleFactorial_mul_krikunCount_add_two (m p : ℕ
   have hC : (krikunCount (2 * m + 3 * p + 1) (m + 2) : ℚ) =
       catalan m * coeff (2 * m + 3 * p + 1) (krikunW ^ (2 * m + 1)) -
         catalan (m + 1) * coeff (2 * m + 3 * p + 1) (krikunW ^ (2 * m + 4)) := by
-    rw [← coeff_krikunG, krikunG, map_sub, coeff_natCast_mul, coeff_natCast_mul]
+    rw [← coeff_krikunG, krikunG]
+    simp
   apply cast_injective (R := ℚ)
   rw [show 2 * m + p + 3 = 2 * m + p + 1 + 2 by omega, doubleFactorial_add_two] at h₂ ⊢
   push_cast at h₁ h₂ h₃ ⊢
