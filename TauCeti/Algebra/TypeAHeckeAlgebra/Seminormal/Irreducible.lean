@@ -105,7 +105,6 @@ private theorem mem_seminormalMatrices {M : Matrix (StandardYoungTableau μ)
 Jucys–Murphy elements act diagonally, and their eigenvalues separate the tableaux. -/
 private theorem single_self_mem_seminormalMatrices (U : StandardYoungTableau μ) :
     single U U (1 : K) ∈ seminormalMatrices q μ hμ := by
-  have hQ : (q : K) ^ 2 ≠ 0 := pow_ne_zero 2 q.ne_zero
   -- the eigenvalues `U ↦ [content i]_Q` of the additive Jucys–Murphy elements
   set φ : Fin μ.card → StandardYoungTableau μ → K :=
     fun i U => additiveContent ((q : K) ^ 2) (labelContent U.toTableau i)
@@ -117,14 +116,12 @@ private theorem single_self_mem_seminormalMatrices (U : StandardYoungTableau μ)
       mulVec_diagonal]
   have hsep : (S : Set (StandardYoungTableau μ → K)).SeparatesPoints := by
     intro V W hVW
-    by_contra! h
-    refine hVW (StandardYoungTableau.labelContent_injective μ (funext fun i => ?_))
-    dsimp only
-    refine (additiveContent_inj hQ hμ ?_).mp (h (φ i) (hφ i))
-    rw [labelContent_def, labelContent_def]
-    exact YoungDiagram.abs_cellContent_sub_lt_card
-      ((YoungDiagram.mem_cells _).mp (V.toTableau.symm i).property)
-      ((YoungDiagram.mem_cells _).mp (W.toTableau.symm i).property)
+    obtain ⟨i, hi⟩ := exists_isUnit_sub_unitAdditiveContent_labelContent (q ^ 2)
+      (by simpa only [unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val,
+        isUnit_iff_ne_zero] using hμ) V W hVW
+    refine ⟨φ i, hφ i, ?_⟩
+    simpa only [φ, unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val,
+      isUnit_iff_ne_zero, ne_eq, sub_eq_zero] using hi
   have hmem := Subalgebra.single_one_mem_of_separatesPoints hsep U
   rw [hS, Subalgebra.mem_comap, diagonalAlgHom_apply, diagonal_single] at hmem
   exact hmem

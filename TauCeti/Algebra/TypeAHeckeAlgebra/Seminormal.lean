@@ -529,6 +529,35 @@ open Function.ExtendByZero
 
 variable {μ : YoungDiagram} {Q : K}
 
+/-- Distinct standard tableaux of one shape have additive contents differing by a unit at
+some label if the positive quantum integers strictly below the size of the shape are units. -/
+theorem exists_isUnit_sub_unitAdditiveContent_labelContent {R : Type*} [CommRing R] (Q : Rˣ)
+    (hμ : ∀ d : ℕ, 0 < d → d < μ.card → IsUnit (unitAdditiveContent Q d))
+    (s u : StandardYoungTableau μ) (hsu : s ≠ u) :
+    ∃ i, IsUnit (unitAdditiveContent Q (labelContent s.toTableau i) -
+      unitAdditiveContent Q (labelContent u.toTableau i)) := by
+  obtain ⟨i, hi⟩ : ∃ i, labelContent s.toTableau i ≠ labelContent u.toTableau i := by
+    by_contra! h
+    exact hsu (StandardYoungTableau.labelContent_injective μ (funext h))
+  refine ⟨i, ?_⟩
+  -- The same label separates the tableaux over every residue field.
+  by_contra h
+  obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits h
+  let _ := Ideal.Quotient.field m
+  let π := Ideal.Quotient.mk m
+  let q := Units.map (π : R →* R ⧸ m) Q
+  have hn (d : ℕ) (hd : 0 < d) (hdμ : d < μ.card) : additiveContent (q : R ⧸ m) d ≠ 0 := by
+    simpa only [map_unitAdditiveContent, unitAdditiveContent_eq_additiveContent] using
+      ((hμ d hd hdμ).map π).ne_zero
+  apply hi
+  refine (additiveContent_inj q.ne_zero hn ?_).mp ?_
+  · rw [labelContent_def, labelContent_def]
+    exact YoungDiagram.abs_cellContent_sub_lt_card
+      ((YoungDiagram.mem_cells _).mp (s.toTableau.symm i).property)
+      ((YoungDiagram.mem_cells _).mp (u.toTableau.symm i).property)
+  · simpa only [map_sub, map_unitAdditiveContent, unitAdditiveContent_eq_additiveContent,
+      sub_eq_zero] using Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+
 /-- Under the hypothesis of `TauCeti.TypeAHeckeAlgebra.seminormalRep` on `Q`, the additive
 content of the difference of the contents of two labels of a standard tableau that differ by at
 most two is nonzero. -/

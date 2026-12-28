@@ -81,7 +81,10 @@ private theorem intertwiner_rowSuperstandard (hp : IsUnit P)
   have hne : (c.gramMatrix p).row t ⬝ᵥ v ≠ 0 := by
     intro h0
     rw [h0, zero_smul] at h
-    exact smul_ne_zero (prod_qFactorial_parts_ne_zero hn (ofDual p))
+    have hfac : qFactorial ((q : K) ^ 2) n ≠ 0 := by
+      simpa only [qFactorial_eq_prod_Icc, Finset.prod_ne_zero_iff, Finset.mem_Icc, and_imp,
+        Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero, additiveContent_natCast] using hn
+    exact smul_ne_zero (prod_qFactorial_parts_ne_zero hfac (ofDual p))
       (Pi.single_ne_zero_iff.mpr one_ne_zero) h.symm
   have hut : u ≠ t := fun h ↦ hu h.ge
   have h' := congrFun h u
@@ -223,7 +226,8 @@ theorem col_cellRep_murphyCellularBasis_seminormalPathIdempotent
   · obtain ⟨j, hj⟩ := exists_isUnit_sub_unitAdditiveContent_labelContent (q ^ 2)
       (fun d hd h ↦ by
         rw [card_ofPartition] at h
-        simpa only [Units.val_pow_eq_pow_val] using hn d hd h.le) s u hsu.ne
+        simpa only [unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val,
+          isUnit_iff_ne_zero] using hn d hd h.le) s u hsu.ne
     exact ⟨Fin.cast (card_ofPartition (ofDual p)) j, by simpa using hj⟩
   · rw [Matrix.col_apply, ht (lt_irrefl s), diagonal_apply_eq, ite_eq_left rfl]
   · intro u hsu

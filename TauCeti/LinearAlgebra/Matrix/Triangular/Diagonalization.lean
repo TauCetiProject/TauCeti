@@ -31,7 +31,9 @@ theorem apply_eq_diagonal_of_mul_eq_diagonal_mul {ι R : Type*} [PartialOrder ι
   induction i using WellFoundedLT.induction with
   | _ i ih =>
     have h := congr_fun₂ ha i j
-    rw [Matrix.mul_apply, Finset.sum_eq_single i _ (by simp), diagonal_mul] at h
+    rw [← col_apply (P * A), col_mul_eq_mulVec_col, diagonal_mul] at h
+    rw [mulVec_apply_of_minimal ht (U := {k | ¬ k < i}) _ (fun _ hk hle ↦
+      eq_of_le_of_not_lt hle hk), col_apply] at h
     · apply (hdiag i).mul_right_inj.mp
       rw [h]
       by_cases hij : i = j
@@ -39,11 +41,9 @@ theorem apply_eq_diagonal_of_mul_eq_diagonal_mul {ι R : Type*} [PartialOrder ι
         rw [diagonal_apply_eq, mul_comm]
       · rw [ht i j (fun hle ↦ hji (lt_of_le_of_ne hle (Ne.symm hij))), diagonal_apply_ne _ hij,
           mul_zero, mul_zero]
-    · intro k _ hki
-      by_cases hle : k ≤ i
-      · have hlt := lt_of_le_of_ne hle hki
-        have hkj : k ≠ j := fun he ↦ hji (he ▸ hlt)
-        rw [ih k hlt (fun hjk ↦ hji (hjk.trans hlt)), diagonal_apply_ne _ hkj, mul_zero]
-      · rw [ht i k hle, zero_mul]
+    · intro k hk
+      have hlt : k < i := not_not.mp hk
+      have hkj : k ≠ j := fun he ↦ hji (he ▸ hlt)
+      rw [col_apply, ih k hlt (fun hjk ↦ hji (hjk.trans hlt)), diagonal_apply_ne _ hkj]
 
 end Matrix
