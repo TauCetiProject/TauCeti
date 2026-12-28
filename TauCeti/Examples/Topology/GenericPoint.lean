@@ -15,15 +15,13 @@ import Mathlib.Order.Filter.Cofinite
 Adjoin a generic point to the one-point compactification of the natural numbers.
 Every neighbourhood of infinity contains infinitely many finite indices. The map that
 collapses the original space to a single point therefore has a nonclosed relative diagonal
-on every such neighbourhood.
+on every such neighbourhood. This file formalizes only the topological part of the
+non-example to dropping separatedness: the space `{η̄} ∪ ℕ̄` with its generic point.
 
 ## References
 
 * Peter Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §11,
   Proposition 11.30, pp. 68–69, for the two-out-of-three property.
-* Tau Ceti roadmap, *Diamonds and v-stacks*, D5.6, `separatedness_needed`,
-  for the non-example. This file formalizes only the topological part, the space
-  `{η̄} ∪ ℕ̄` with its generic point.
 -/
 
 public section
@@ -48,7 +46,7 @@ theorem genericPointTopology.not_isClosed_pullbackDiagonal_of_mem_nhds_infty
     (U : Set (Option (OnePoint ℕ))) (hU : U ∈ 𝓝 (some ∞)) :
     ¬ IsClosed (Function.pullbackDiagonal (fun x : U => x.val.map (fun _ => ()))) := by
   have hη : U ∈ (pure none : Filter (Option (OnePoint ℕ))) :=
-    specializes_iff_pure.mp ((some ∞).none_specializes) hU
+    specializes_iff_pure.mp (genericPointTopology.none_specializes (some ∞)) hU
   refine genericPointTopology.not_isClosed_pullbackDiagonal_of_nontrivial U (mem_pure.mp hη) ?_
   exact Set.nontrivial_of_preimage (s := some ⁻¹' U) OnePoint.coe_injective
     (genericPointTopology.infinite_nat_mem_of_mem_nhds_infty U hU).nontrivial

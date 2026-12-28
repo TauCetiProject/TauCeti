@@ -49,17 +49,11 @@ theorem genericPointTopology.continuous_some : Continuous (some : X → Option X
 
 /-- The subspace topology on the original space is unchanged. -/
 theorem genericPointTopology.isEmbedding_some : IsEmbedding (some : X → Option X) := by
-  refine ⟨⟨TopologicalSpace.ext ?_⟩, fun _ _ h => Option.some.inj h⟩
-  funext V
-  apply propext
-  rw [isOpen_induced_iff]
-  constructor
-  · intro h
-    have hpre : some ⁻¹' insert none (some '' V) = V := by ext; simp
-    refine ⟨insert none (some '' V), ?_, hpre⟩
-    exact isOpen_genericPointTopology_iff.mpr ⟨hpre.symm ▸ h, fun _ => mem_insert _ _⟩
-  · rintro ⟨U, hU, rfl⟩
-    exact (isOpen_genericPointTopology_iff.mp hU).1
+  refine ⟨⟨le_antisymm continuous_some.le_induced ?_⟩, Option.some_injective X⟩
+  intro V h
+  have hpre : some ⁻¹' insert none (some '' V) = V := by ext; simp
+  refine isOpen_induced_iff.mpr ⟨insert none (some '' V), ?_, hpre⟩
+  exact isOpen_genericPointTopology_iff.mpr ⟨hpre.symm ▸ h, fun _ => mem_insert _ _⟩
 
 /-- The generic point is an open singleton. -/
 theorem genericPointTopology.isOpen_singleton_none : IsOpen ({none} : Set (Option X)) :=
@@ -70,7 +64,7 @@ theorem genericPointTopology.isOpen_singleton_none : IsOpen ({none} : Set (Optio
 
 /-- The adjoined point specializes to every point. -/
 @[simp]
-theorem _root_.Option.none_specializes (x : Option X) : none ⤳ x := by
+theorem genericPointTopology.none_specializes (x : Option X) : none ⤳ x := by
   rw [specializes_iff_forall_open]
   exact fun _ h hx => (isOpen_genericPointTopology_iff.mp h).2 ⟨x, hx⟩
 
@@ -80,7 +74,7 @@ theorem genericPointTopology.continuous_iff {Y : Type*} [TopologicalSpace Y]
     {f : Option X → Y} :
     Continuous f ↔ Continuous (f ∘ some) ∧ ∀ x, f none ⤳ f (some x) := by
   constructor
-  · exact fun hf => ⟨hf.comp continuous_some, fun x => (some x).none_specializes.map hf⟩
+  · exact fun hf => ⟨hf.comp continuous_some, fun x => (none_specializes (some x)).map hf⟩
   · rintro ⟨hf, hs⟩
     refine continuous_def.mpr fun U hU => isOpen_genericPointTopology_iff.mpr
       ⟨continuous_def.mp hf U hU, ?_⟩
@@ -100,7 +94,7 @@ theorem genericPointTopology.not_isClosed_pullbackDiagonal_of_nontrivial
   let x : U := ⟨some a, ha⟩
   let y : U := ⟨some b, hb⟩
   have hs (z : U) : η ⤳ z :=
-    (subtype_specializes_iff _ _).mpr (z.val.none_specializes)
+    (subtype_specializes_iff _ _).mpr (genericPointTopology.none_specializes z.val)
   let g : U → Option Unit := fun z => z.val.map (fun _ => ())
   have sep : IsSeparatedMap g := isSeparatedMap_iff_isClosed_diagonal.mpr hclosed
   have hxy : x = y := sep.eq_of_specializes (hs x) (hs y) rfl
