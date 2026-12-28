@@ -31,15 +31,10 @@ vectors of `E`.
 * `MeasureTheory.Measure.lawNorm_le_of_forall_norm_sum_apply_le_one`: for `1 ≤ q`, the ball of any
   radius for the random norm at moment `q` of the tuples in `E⋆` is its own bipolar with respect to
   the pairing `∑ i, fᵢ (xᵢ)` with the tuples in `E`.
-* `MeasureTheory.Measure.lawNorm_strongDual_le_mul`: let `1 ≤ q`, and suppose that the random norms
-  at moment `p` of all tuples `x` in `E` are at most `K` times the supremum of `‖∑ i, gᵢ (xᵢ)‖` over
-  the tuples `g` in `E⋆` of random norm at most one at moment `q`. Then a tuple `f` in `E⋆` with
-  `‖∑ i, fᵢ (xᵢ)‖ ≤ C ‖x‖` for all tuples `x`, in terms of the random norm at moment `p`, has random
-  norm at most `K C` at moment `q`.
 
-The last result exchanges the roles of `E` and `E⋆` without a loss in the constant and without
-reflexivity or completeness of `E`. It follows from the bipolar theorem, which applies since the
-random balls in `E⋆` are weak-star closed by the lower semicontinuity.
+The last result needs neither reflexivity nor completeness of `E`. It follows from the bipolar
+theorem, which applies since the random balls in `E⋆` are weak-star closed by the lower
+semicontinuity.
 
 ## References
 
@@ -153,39 +148,5 @@ theorem lawNorm_le_of_forall_norm_sum_apply_le_one {ν : Measure 𝕜} {q R : �
   rw [LinearMap.flip_polar_polar _ ⟨0, by simp [B]⟩] at hf
   simpa only [B, mem_preimage, mem_ofPred_eq, hLe] using
     closedAbsConvexHull_min Subset.rfl hBconv hBclosed hf
-
-/-- **Exchanging the roles of a space and its dual in norming random sums.** Let `1 ≤ q`, and let
-`K` bound the random norm at moment `p` of every tuple `x` in `E` by the supremum of
-`‖∑ i, gᵢ (xᵢ)‖` over the tuples `g` in `E⋆` of random norm at most one at moment `q`. If a tuple
-`f` in `E⋆` satisfies `‖∑ i, fᵢ (xᵢ)‖ ≤ C ‖x‖` for every tuple `x` in `E` with its random norm at
-moment `p`, then the random norm of `f` at moment `q` is at most `K C`. The coefficient law is
-arbitrary, and `E` need not be complete. -/
-theorem lawNorm_strongDual_le_mul {ν : Measure 𝕜} {p q K C : ℝ≥0∞} (hq : 1 ≤ q)
-    (hK : ∀ x : ι → E, lawNorm ν p x ≤
-      K * ⨆ (g : ι → StrongDual 𝕜 E) (_ : lawNorm ν q g ≤ 1), ‖∑ i, g i (x i)‖ₑ)
-    {f : ι → StrongDual 𝕜 E}
-    (hf : ∀ x : ι → E, ‖∑ i, f i (x i)‖ₑ ≤ C * lawNorm ν p x) :
-    lawNorm ν q f ≤ K * C := by
-  rcases eq_or_ne (K * C) ∞ with hKC | hKC
-  · exact hKC ▸ le_top
-  refine lawNorm_le_of_forall_norm_sum_apply_le_one hq fun x hx ↦ ?_
-  -- Scaling the tuples of random norm at most one by `c` tests `x` on the ball of radius `K * C`.
-  let c : 𝕜 := ((K * C).toReal : 𝕜)
-  have hc : ‖c‖ₑ = K * C := by
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal hKC]
-  have hle (g : ι → StrongDual 𝕜 E) (hg : lawNorm ν q g ≤ 1) :
-      K * C * ‖∑ i, g i (x i)‖ₑ ≤ 1 := by
-    have h := hx (c • g) (by rw [lawNorm_smul, hc]; exact mul_le_of_le_one_right' hg)
-    rw [← ENNReal.ofReal_le_one, ofReal_norm] at h
-    simpa [← Finset.mul_sum, eNorm_mul, hc] using h
-  rw [← ENNReal.ofReal_le_one, ofReal_norm]
-  calc ‖∑ i, f i (x i)‖ₑ ≤ C * lawNorm ν p x := hf x
-    _ ≤ C * (K * ⨆ (g : ι → StrongDual 𝕜 E) (_ : lawNorm ν q g ≤ 1), ‖∑ i, g i (x i)‖ₑ) := by
-        gcongr
-        exact hK x
-    _ = ⨆ (g : ι → StrongDual 𝕜 E) (_ : lawNorm ν q g ≤ 1), K * C * ‖∑ i, g i (x i)‖ₑ := by
-        simp only [← mul_assoc, mul_comm C K, ENNReal.mul_iSup]
-    _ ≤ 1 := iSup₂_le hle
 
 end MeasureTheory.Measure

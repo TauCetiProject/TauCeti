@@ -8,52 +8,35 @@ module
 public import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
-import TauCeti.Probability.RandomSums.Duality
 import TauCeti.Probability.RandomSums.Norm.Dual
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
-# Duality of family bounds
+# Family bounds of biadjoints
 
 For a family `S` of bounded operators `X → Y`, let `TauCeti.RBounded.adjoints S` be the family of
-the adjoints `Y⋆ → X⋆`, `y ↦ y ∘ T`, of the operators `T ∈ S`. This file compares the bounds
-`TauCeti.RBounded.familyBound ν p q` of the two families.
+the adjoints `Y⋆ → X⋆`, `y ↦ y ∘ T`, of the operators `T ∈ S`.
 
 * `TauCeti.RBounded.familyBound_adjoints_adjoints`: a family and its family of biadjoints have the
-  same bound, for every coefficient law `ν` and all moments `p` and `q`.
-* `TauCeti.RBounded.familyBound_adjoints_le_mul` and
-  `TauCeti.RBounded.familyBound_le_mul_adjoints`: let `p, p'` and `q, q'` be conjugate exponents.
-  Then the bound of `adjoints S` from moment `p'` to moment `q'` is at most `K` times the bound of
-  `S` from moment `q` to moment `p`, and conversely, for possibly different constants `K`. The law
-  `ν` is a centred conjugation invariant probability law with second absolute moment one and finite
-  moments of the conjugate orders involved.
-* `MeasureTheory.Measure.IsUnitLaw.familyBound_adjoints_le_mul` and
-  `MeasureTheory.Measure.IsUnitLaw.familyBound_le_mul_adjoints`: the same for unit probability
-  laws, such as real signs or uniform complex phases, where all moment assumptions hold.
+  same bound `TauCeti.RBounded.familyBound ν p q`, for every coefficient law `ν` and all moments
+  `p` and `q`.
 
-The constant `K` is a constant of the space alone. In the first estimate it bounds, uniformly over
-all finite tuples `x` in `X`, the random norm of `x` at moment `q` by the supremum of
-`‖∑ i, gᵢ (xᵢ)‖` over all tuples `g` in `X⋆` of random norm at most one at moment `q'`. In the
-second estimate `Y` and the moment `p` take the place of `X` and `q`. For unit laws and
-`1 < q < ∞`, the spaces admitting a finite `K` are the K-convex spaces. The factor cannot be
-dropped: the functionals in the unit ball of the dual of `ℓ¹` are an R-bounded family, since `ℓ¹`
-has cotype two, but their adjoints `𝕜 → ℓ∞` are not, since `ℓ∞` does not have type two. No
-completeness is assumed.
+No completeness is assumed. The family of adjoints itself behaves differently: the functionals in
+the unit ball of the dual of `ℓ¹` are an R-bounded family, since `ℓ¹` has cotype two, but their
+adjoints `𝕜 → ℓ∞` are not, since `ℓ∞` does not have type two.
 
 ## Implementation notes
 
-For the biadjoints, finitely many functionals on `Y` almost norm the outputs of a finite test
+Finitely many functionals on `Y` almost norm the outputs of a finite test of the biadjoints
 (`MeasureTheory.Measure.exists_finset_lawNorm_le_ofReal_mul`), and the principle of local
 reflexivity replaces the inputs in `X⋆⋆` by vectors of `X` with the same pairings and almost the
-same random norm. The first dual estimate needs a bound for the random norms of tuples in `X⋆` by
-testing against `X`, while `K` tests tuples in `X` against `X⋆`; the bipolar theorem passes from
-one to the other (`MeasureTheory.Measure.lawNorm_strongDual_le_mul`).
+same random norm.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, §7.4 and 8.4.1–8.4.3, pp. 211–213.
+  Springer, 2017, 8.4.1–8.4.3, pp. 211–213.
 -/
 
 public section
@@ -180,119 +163,5 @@ theorem familyBound_adjoints_adjoints (p q : ℝ≥0∞) (S : Set (X →L[𝕜] 
       (fun i ↦ mem_image_of_mem _ (mem_image_of_mem _ (hT i))) _
 
 end Biadjoint
-
-/-! ### Adjoints -/
-
-section Adjoint
-
-variable [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
-  {p p' q q' K : ℝ≥0∞} {S : Set (X →L[𝕜] Y)}
-
-/-- The Hölder pairing of finite random sums for a conjugation invariant law, with respect to any
-Borel σ-algebra on `𝕜`. -/
-private theorem enorm_sum_apply_le [q.HolderConjugate q'] (hstar : ν.map star = ν)
-    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hq : MemLp id q ν)
-    (hq' : MemLp id q' ν) {k : ℕ} (f : Fin k → StrongDual 𝕜 X) (x : Fin k → X) :
-    ‖∑ i, f i (x i)‖ₑ ≤ lawNorm ν q' f * lawNorm ν q x := by
-  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
-  simpa only [hstar] using hq.enorm_sum_apply_le_lawNorm_mul hq' hmean hsecond f x
-
-/-- **Dual estimate for the adjoints.** Let `p, p'` and `q, q'` be conjugate exponents, and let
-`K` bound the random norm at moment `q` of every finite tuple `x` in `X` by the supremum of
-`‖∑ i, gᵢ (xᵢ)‖` over the tuples `g` in `X⋆` of random norm at most one at moment `q'`. Then the
-bound of the adjoints of `S`, with output moment `q'` and input moment `p'`, is at most `K` times
-the bound of `S`, with output moment `p` and input moment `q`. The coefficient law is a centred
-conjugation invariant probability law with second absolute moment one and finite moments of the
-four orders. -/
-theorem familyBound_adjoints_le_mul [p.HolderConjugate p'] [q.HolderConjugate q']
-    (hstar : ν.map star = ν) (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hp : MemLp id p ν) (hp' : MemLp id p' ν) (hq : MemLp id q ν) (hq' : MemLp id q' ν)
-    (hK : ∀ (k : ℕ) (x : Fin k → X), lawNorm ν q x ≤
-      K * ⨆ (g : Fin k → StrongDual 𝕜 X) (_ : lawNorm ν q' g ≤ 1), ‖∑ i, g i (x i)‖ₑ) :
-    familyBound ν q' p' (adjoints S) ≤ K * familyBound ν p q S := by
-  rcases eq_or_ne (K * familyBound ν p q S) ∞ with hKS | hKS
-  · exact hKS ▸ le_top
-  have hq'1 : 1 ≤ q' := ENNReal.HolderConjugate.one_le q' q
-  refine familyBound_le_of_forall fun k U hU y ↦ ?_
-  choose T hT hTU using hU
-  obtain rfl := funext hTU
-  rcases eq_or_ne K 0 with rfl | hK0
-  · -- The norming constant vanishes only if all random norms do.
-    refine (lawNorm_strongDual_le_mul (C := 0) hq'1 (hK k) fun x ↦ ?_).trans (by simp)
-    have hx : lawNorm ν q x = 0 := by simpa using hK k x
-    simpa [hx] using enorm_sum_apply_le hstar hmean hsecond hq hq'
-      (fun i ↦ precompLinearIsometry (T i) (y i)) x
-  have hS : familyBound ν p q S ≠ ∞ := fun h ↦ hKS (by rw [h, ENNReal.mul_top hK0])
-  rw [mul_assoc]
-  refine lawNorm_strongDual_le_mul hq'1 (hK k) fun x ↦ ?_
-  calc ‖∑ i, precompLinearIsometry (T i) (y i) (x i)‖ₑ
-      ≤ lawNorm ν p' y * lawNorm ν p (fun i ↦ T i (x i)) := by
-        simpa using enorm_sum_apply_le hstar hmean hsecond hp hp' y fun i ↦ T i (x i)
-    _ ≤ lawNorm ν p' y * (familyBound ν p q S * lawNorm ν q x) := by
-        gcongr
-        exact lawNorm_le_familyBound_mul hS hT (hq.lawNorm_ne_top x)
-    _ = _ := by ring
-
-/-- **Dual estimate for the original family.** Let `q, q'` be conjugate exponents, and let `K`
-bound the random norm at moment `p` of every finite tuple `y` in `Y` by the supremum of
-`‖∑ i, gᵢ (yᵢ)‖` over the tuples `g` in `Y⋆` of random norm at most one at moment `p'`. Then the
-bound of `S`, with output moment `p` and input moment `q`, is at most `K` times the bound of the
-adjoints of `S`, with output moment `q'` and input moment `p'`. The coefficient law is a centred
-conjugation invariant probability law with second absolute moment one and finite moments of the
-orders `q` and `q'`. -/
-theorem familyBound_le_mul_adjoints [q.HolderConjugate q']
-    (hstar : ν.map star = ν) (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hq : MemLp id q ν) (hq' : MemLp id q' ν)
-    (hK : ∀ (k : ℕ) (y : Fin k → Y), lawNorm ν p y ≤
-      K * ⨆ (g : Fin k → StrongDual 𝕜 Y) (_ : lawNorm ν p' g ≤ 1), ‖∑ i, g i (y i)‖ₑ) :
-    familyBound ν p q S ≤ K * familyBound ν q' p' (adjoints S) := by
-  rcases eq_or_ne K 0 with rfl | hK0
-  · refine familyBound_le_of_forall fun k T _ x ↦ (hK k _).trans (by simp)
-  rcases eq_or_ne (familyBound ν q' p' (adjoints S)) ∞ with hS | hS
-  · rw [hS, ENNReal.mul_top hK0]
-    exact le_top
-  refine familyBound_le_of_forall fun k T hT x ↦ (hK k _).trans ?_
-  rw [mul_assoc]
-  gcongr
-  refine iSup₂_le fun g hg ↦ ?_
-  calc ‖∑ i, g i (T i (x i))‖ₑ
-      ≤ lawNorm ν q' (fun i ↦ precompLinearIsometry (T i) (g i)) * lawNorm ν q x := by
-        simpa using enorm_sum_apply_le hstar hmean hsecond hq hq'
-          (fun i ↦ precompLinearIsometry (T i) (g i)) x
-    _ ≤ familyBound ν q' p' (adjoints S) * lawNorm ν q x := by
-        gcongr
-        refine (lawNorm_le_familyBound_mul hS (fun i ↦ mem_image_of_mem _ (hT i))
-          (ne_top_of_le_ne_top ENNReal.one_ne_top hg)).trans ?_
-        exact mul_le_of_le_one_right' hg
-
-/-- **Dual estimate for the adjoints, for unit laws.** For independent real signs or uniform
-complex phases, conjugate exponents `p, p'` and `q, q'`, and a constant `K` bounding the random
-norm at moment `q` of every finite tuple `x` in `X` by the supremum of `‖∑ i, gᵢ (xᵢ)‖` over the
-tuples `g` in `X⋆` of random norm at most one at moment `q'`, the bound of the adjoints of `S`,
-with output moment `q'` and input moment `p'`, is at most `K` times the bound of `S`, with output
-moment `p` and input moment `q`. -/
-theorem _root_.MeasureTheory.Measure.IsUnitLaw.familyBound_adjoints_le_mul
-    [p.HolderConjugate p'] [q.HolderConjugate q'] (hν : IsUnitLaw ν)
-    (hK : ∀ (k : ℕ) (x : Fin k → X), lawNorm ν q x ≤
-      K * ⨆ (g : Fin k → StrongDual 𝕜 X) (_ : lawNorm ν q' g ≤ 1), ‖∑ i, g i (x i)‖ₑ) :
-    familyBound ν q' p' (adjoints S) ≤ K * familyBound ν p q S :=
-  RBounded.familyBound_adjoints_le_mul hν.map_star_eq hν.integral_id hν.integral_norm_sq
-    (hν.memLp_id p) (hν.memLp_id p') (hν.memLp_id q) (hν.memLp_id q') hK
-
-/-- **Dual estimate for the original family, for unit laws.** For independent real signs or
-uniform complex phases, conjugate exponents `q, q'`, and a constant `K` bounding the random norm at
-moment `p` of every finite tuple `y` in `Y` by the supremum of `‖∑ i, gᵢ (yᵢ)‖` over the tuples `g`
-in `Y⋆` of random norm at most one at moment `p'`, the bound of `S`, with output moment `p` and
-input moment `q`, is at most `K` times the bound of the adjoints of `S`, with output moment `q'`
-and input moment `p'`. -/
-theorem _root_.MeasureTheory.Measure.IsUnitLaw.familyBound_le_mul_adjoints
-    [q.HolderConjugate q'] (hν : IsUnitLaw ν)
-    (hK : ∀ (k : ℕ) (y : Fin k → Y), lawNorm ν p y ≤
-      K * ⨆ (g : Fin k → StrongDual 𝕜 Y) (_ : lawNorm ν p' g ≤ 1), ‖∑ i, g i (y i)‖ₑ) :
-    familyBound ν p q S ≤ K * familyBound ν q' p' (adjoints S) :=
-  RBounded.familyBound_le_mul_adjoints hν.map_star_eq hν.integral_id hν.integral_norm_sq
-    (hν.memLp_id q) (hν.memLp_id q') hK
-
-end Adjoint
 
 end TauCeti.RBounded
