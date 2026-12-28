@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+import TauCeti.GroupTheory.GroupExtension.Gauge
+import TauCeti.GroupTheory.GroupExtension.KernelMap
 import TauCeti.GroupTheory.GroupExtension.Lift
 import Mathlib.Tactic.Group
 
@@ -57,14 +59,13 @@ theorem InducesAction.exists_unique_cocycle_of_comp_inl_eq (hT : T.InducesAction
   let u := TauCeti.GroupExtension.sectionDiff (σ.monoidHomComp φ' hr') (σ.monoidHomComp φ hr)
   have he (e : E) : φ' e = T.inl (u (S.rightHom e)) * φ e := by
     obtain ⟨a, ha⟩ := σ.exists_eq_inl_mul_section e
-    have hk : φ (S.inl a) ∈ T.inl.range := by
-      rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-      exact (DFunLike.congr_fun hr (S.inl a)).trans (S.rightHom_inl a)
-    obtain ⟨b, hb⟩ := hk
+    let b := S.kernelMap T φ hr a
+    have hb : T.inl b = φ (S.inl a) := S.inl_kernelMap T φ hr a
     have h₂ : φ' (S.inl a) = T.inl b := (DFunLike.congr_fun hφ a).symm.trans hb.symm
     have hs' : T.inl (u (S.rightHom e)) * φ (σ (S.rightHom e)) = φ' (σ (S.rightHom e)) := by
-      simp only [u, TauCeti.GroupExtension.inl_sectionDiff, Section.monoidHomComp_apply,
-        inv_mul_cancel_right]
+      simpa only [u, Section.gauge_apply, Section.monoidHomComp_apply] using
+        DFunLike.congr_fun (Section.gauge_sectionDiff (σ.monoidHomComp φ hr)
+          (σ.monoidHomComp φ' hr')) (S.rightHom e)
     calc
       φ' e = T.inl b * φ' (σ (S.rightHom e)) := by
         rw [ha, map_mul φ', h₂]
