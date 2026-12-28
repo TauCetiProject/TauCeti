@@ -109,7 +109,7 @@ theorem HasExpMonodromy.fgContinuous_inertia [Module.Finite k (Bialgebra.Cotange
   refine fgContinuousOnCompacts_iff_fgContinuous.1
     (c'.fgContinuousOnCompacts_apply_of_openSubgroup U (fun h ↦ ?_) h)
   simp only [hU _ (Subtype.property _)]
-  exact ((fgContinuous_nilpotentConeExp_toAdd_smul_apply (inertiaTameCoordinate K hℓ T) hN h).comp
+  exact (((inertiaTameCoordinate K hℓ T).fgContinuous_nilpotentConeExp_toAdd_smul_apply hN h).comp
     continuous_subtypeVal).fgContinuousOnCompacts
 
 /-- **A crossed cocycle with exponential monodromy is continuous on inertia**, for an action of the
@@ -142,7 +142,7 @@ theorem HasExpMonodromy.fgContinuous_inertia_of_isOpen_ker
     simp only [ht]
   simp only [hσ]
   exact fgContinuousOnCompacts_mul_apply (fun h ↦
-    ((fgContinuous_nilpotentConeExp_toAdd_smul_apply (inertiaTameCoordinate K hℓ T) hN h).comp
+    (((inertiaTameCoordinate K hℓ T).fgContinuous_nilpotentConeExp_toAdd_smul_apply hN h).comp
       continuous_subtypeVal).fgContinuousOnCompacts) (fun _ ↦ .const _) h
 
 variable {Q : Type*} [Group Q] [Finite Q] {η : WeilGroup K →* Q} [Algebra.FiniteType k H]

@@ -35,8 +35,8 @@ subgroup of `J` that contains the kernel of `t` and a power of `g₀`. Such a su
 
 * `TauCeti.fgContinuous_nilpotentConeExp_smul_apply`: the coordinates of `exp (f s • N)` are
   FG-continuous if `f` is.
-* `TauCeti.fgContinuous_nilpotentConeExp_toAdd_smul_apply`: the coordinates of `exp (t g • N)` are
-  FG-continuous.
+* `ContinuousMonoidHom.fgContinuous_nilpotentConeExp_toAdd_smul_apply`: the coordinates of
+  `exp (t g • N)` are FG-continuous.
 * `TauCeti.exists_openSubgroup_forall_eq_nilpotentConeExp_smul`: if `f` and `g ↦ exp (t g • N)`
   agree at one element which is not in the kernel of `t`, then they agree on an open subgroup.
 * `TauCeti.exists_openSubgroup_forall_eq_nilpotentConeExp_smul_of_mul_eq_pow_mul`: **the monodromy
@@ -81,8 +81,8 @@ omit [CompactSpace J] in
 variable (t) in
 /-- The homomorphism `g ↦ exp (t g • N)` has FG-continuous coordinates, for a continuous
 homomorphism `t : J → ℤ_p` and a point `N` of the nilpotent cone. -/
-theorem fgContinuous_nilpotentConeExp_toAdd_smul_apply (hN : N ∈ nilpotentConePoints k H Λ)
-    (h : H) :
+theorem _root_.ContinuousMonoidHom.fgContinuous_nilpotentConeExp_toAdd_smul_apply
+    (hN : N ∈ nilpotentConePoints k H Λ) (h : H) :
     FGContinuous ℚ_[p] fun g ↦ (nilpotentConeExp (algebraMap ℚ_[p] Λ (t g).toAdd • N)
       (smul_mem_nilpotentConePoints _ hN)).ofConv h :=
   fgContinuous_nilpotentConeExp_smul_apply hN
@@ -115,7 +115,7 @@ theorem exists_openSubgroup_forall_eq_nilpotentConeExp_smul
     exact isClosed_setOf_eq_of_fgContinuousOnCompacts_apply (R := ℤ_[p])
       (fun h ↦ (fgContinuous_padicInt_iff_padic.2 (hf h)).fgContinuousOnCompacts)
       fun h ↦ (fgContinuous_padicInt_iff_padic.2
-        (fgContinuous_nilpotentConeExp_toAdd_smul_apply t hN h)).fgContinuousOnCompacts
+        (t.fgContinuous_nilpotentConeExp_toAdd_smul_apply hN h)).fgContinuousOnCompacts
   · have htg : t g = 1 := MonoidHom.mem_ker.1 hg
     exact (MonoidHom.mem_ker.1 (hker hg)).trans (by simp [e, htg])
 

@@ -205,8 +205,8 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
   have h' (t : X) : (x t * y t).ofConv h =
       ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp
+    simpa only [← AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_apply] using
+      (ℛ k h).convMul_apply (toConv (x t).ofConv.toLinearMap) (toConv (y t).ofConv.toLinearMap)
   simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
 
 namespace IsCondensedFamily
