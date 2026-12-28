@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
 public import TauCeti.Probability.OptimalStopping.Secretary.RelativeRanks
 import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 
@@ -169,10 +170,9 @@ theorem thresholdWinProb_add_one_eq_oneSuccessProb (n k : ℕ) :
     add_sub_cancel_right]
   have hp (j : ℕ) (hj : j ∈ Finset.Ico k n) : ((j : ℝ) + 1)⁻¹ ≠ 1 := by
     simpa using (hk.trans_le (Finset.mem_Ico.mp hj).1).ne'
-  rw [oneSuccessProb_eq_prod_mul_sum_div hp]
+  rw [oneSuccessProb_eq_prod_mul_sum_div hp, Finset.sum_congr rfl fun j _ ↦
+    inv_add_one_div_one_sub_inv_add_one (Nat.cast_add_one_ne_zero j)]
   simp only [hfail, Finset.prod_Ico_div_add_one hkn.le (hk.trans hkn).ne']
-  refine congrArg (_ * ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
-  rw [← one_div, ← one_div, div_div_div_cancel_right₀ (Nat.cast_add_one_ne_zero j)]
 
 /-- Waiting for the last candidate wins with probability `1 / n` for `n ≥ 1`.
 At `n = 0` both sides of the formula vanish. -/
