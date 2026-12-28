@@ -71,7 +71,8 @@ theorem coeff_divisorPullback (f : FiniteHolomorphicMap X Y) (D : WeilDivisor Y)
     WeilDivisor.coeff (divisorPullback f D) x =
       (localMultiplicity f x : ℤ) * WeilDivisor.coeff D (f x) := by
   have := finiteFibres_pullback f
-  exact Filter.TendstoCofinite.weightedPullback_apply ℤ (f : X → Y) (localMultiplicity f) D x
+  simpa only [WeilDivisor.coeff_eq_apply, divisorPullback, LinearMap.toAddMonoidHom_coe] using
+    Filter.TendstoCofinite.weightedPullback_apply ℤ (f : X → Y) (localMultiplicity f) D x
 
 /-- Pullback preserves effective divisors. -/
 theorem divisorPullback_nonneg {D : WeilDivisor Y} (hD : 0 ≤ D) (f : FiniteHolomorphicMap X Y) :

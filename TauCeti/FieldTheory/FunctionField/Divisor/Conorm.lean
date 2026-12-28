@@ -145,8 +145,9 @@ of `F' / k'` is `e(P' ∣ P)` times the coefficient of `D` at the place `P` belo
 theorem coeff_conorm (D : Divisor k F) (P' : Place k' F') :
     (conorm k' F' D).coeff P' = Place.ramificationIdx F P' * D.coeff (P'.restrict k F) := by
   have := finiteFibres_restrict (k := k) (F := F) k' F'
-  exact Filter.TendstoCofinite.weightedPullback_apply ℤ
-    (fun Q : Place k' F' ↦ Q.restrict k F) (Place.ramificationIdx F) D P'
+  simpa only [WeilDivisor.coeff_eq_apply, conorm, LinearMap.toAddMonoidHom_coe] using
+    Filter.TendstoCofinite.weightedPullback_apply ℤ
+      (fun Q : Place k' F' ↦ Q.restrict k F) (Place.ramificationIdx F) D P'
 
 /-- A place of `F' / k'` lies in the support of `Con D` exactly when the place below it lies in
 the support of `D`: the ramification indices are positive, so nothing cancels. -/
