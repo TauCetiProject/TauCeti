@@ -64,6 +64,10 @@ the spanning statement.
   `R[X] ⧸ (minpoly R π) ≃ A`.
 * `TauCeti.IsDiscreteValuationRing.exists_minpoly_eq_X_pow_add_C_mul`: the normal form
   `minpoly R π = X ^ e + ϖ θ` of the presentation.
+* `TauCeti.IsDiscreteValuationRing.algebraMap_dvd_mul_aeval_derivative_minpoly`,
+  `TauCeti.IsDiscreteValuationRing.associated_mul_aeval_derivative_minpoly_iff`: for
+  `φ = minpoly R π`, the uniformizer `ϖ` of `R` divides `π φ'(π)`, and they generate the same
+  ideal exactly when `e` is a unit in `A`.
 
 ## References
 
@@ -75,6 +79,19 @@ the spanning statement.
 public section
 
 open IsLocalRing Polynomial
+
+/-- If `x` is a root of `f = X ^ e + r θ`, then `x f'(x) = r (x θ'(x) - e θ(x))`. -/
+theorem Polynomial.mul_aeval_derivative_X_pow_add_C_mul {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {e : ℕ} {r : R} {θ : R[X]} {x : A} (hx : aeval x (X ^ e + C r * θ) = 0) :
+    x * aeval x (derivative (X ^ e + C r * θ)) =
+      algebraMap R A r * (x * aeval x (derivative θ) - e * aeval x θ) := by
+  have h : x ^ e = -(algebraMap R A r * aeval x θ) := by
+    simpa [eq_neg_iff_add_eq_zero] using hx
+  have h' : x * (e * x ^ (e - 1)) = e * x ^ e := by
+    cases e <;> simp [pow_succ]; ring
+  simp only [derivative_X_pow, derivative_C_mul, map_add, map_mul, map_natCast, aeval_X, aeval_C,
+    map_pow, mul_add, h', h]
+  ring
 
 namespace TauCeti.IsDiscreteValuationRing
 
@@ -332,6 +349,41 @@ theorem exists_minpoly_eq_X_pow_add_C_mul {π : A} (hπ : Irreducible π) {ϖ : 
   · -- Cancelling `π ^ e` in `π ^ e = -u π ^ e θ(π)` gives `u θ(π) = -1`.
     exact isUnit_of_mul_eq_neg_mul (pow_ne_zero _ hπ.ne_zero) u hu isUnit_one
       (by linear_combination hπe)
+
+/-- **The derivative of the Eisenstein polynomial.** If `R` is complete and `A` has the residue
+field of `R`, let `π` be a uniformizer of `A`, `ϖ` one of `R`, `φ` the minimal polynomial of `π`,
+and `e` the ramification index. Then `π φ'(π) = ϖ (π x - e u)` for some `x` and some unit `u`. -/
+private theorem exists_mul_aeval_derivative_minpoly_eq {π : A} (hπ : Irreducible π) {ϖ : R}
+    (hϖ : Irreducible ϖ) :
+    ∃ (x : A) (u : Aˣ), π * aeval π (derivative (minpoly R π)) =
+      algebraMap R A ϖ * (π * x - (maximalIdeal A).ramificationIdx R * u) := by
+  obtain ⟨θ, hθ, -, -, ⟨u, hu⟩, -⟩ := exists_minpoly_eq_X_pow_add_C_mul hres hπ hϖ
+  refine ⟨aeval π (derivative θ), u, ?_⟩
+  rw [hθ, mul_aeval_derivative_X_pow_add_C_mul (hθ ▸ minpoly.aeval R π), hu]
+
+/-- If `R` is complete and `A` has the residue field of `R`, let `π` be a uniformizer of `A`, `ϖ`
+one of `R`, and `φ` the minimal polynomial of `π`. Then `ϖ` divides `π φ'(π)`. -/
+theorem algebraMap_dvd_mul_aeval_derivative_minpoly {π : A} (hπ : Irreducible π) {ϖ : R}
+    (hϖ : Irreducible ϖ) :
+    algebraMap R A ϖ ∣ π * aeval π (derivative (minpoly R π)) := by
+  obtain ⟨x, u, h⟩ := exists_mul_aeval_derivative_minpoly_eq hres hπ hϖ
+  exact ⟨_, h⟩
+
+/-- **The tame case.** If `R` is complete and `A` has the residue field of `R`, let `π` be a
+uniformizer of `A`, `ϖ` one of `R`, `φ` the minimal polynomial of `π`, and `e` the ramification
+index. Then `π φ'(π)` and `ϖ` generate the same ideal of `A` exactly when `e` is a unit. -/
+theorem associated_mul_aeval_derivative_minpoly_iff {π : A} (hπ : Irreducible π) {ϖ : R}
+    (hϖ : Irreducible ϖ) :
+    Associated (π * aeval π (derivative (minpoly R π))) (algebraMap R A ϖ) ↔
+      IsUnit ((maximalIdeal A).ramificationIdx R : A) := by
+  obtain ⟨x, u, h⟩ := exists_mul_aeval_derivative_minpoly_eq hres hπ hϖ
+  have hϖA : algebraMap R A ϖ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R A).not.mpr hϖ.ne_zero
+  have hπ0 : residue A π = 0 := (residue_eq_zero_iff π).mpr ((mem_maximalIdeal π).mpr hπ.not_isUnit)
+  have hw (w : A) : Associated (algebraMap R A ϖ * w) (algebraMap R A ϖ) ↔ IsUnit w :=
+    ⟨fun hw ↦ associated_one_iff_isUnit.mp (.of_mul_left (by simpa using hw) (.refl _) hϖA),
+      fun hw ↦ (associated_mul_isUnit_left_iff hw).mpr (.refl _)⟩
+  rw [h, hw, ← residue_ne_zero_iff_isUnit, ← residue_ne_zero_iff_isUnit]
+  simp [hπ0]
 
 end Complete
 
