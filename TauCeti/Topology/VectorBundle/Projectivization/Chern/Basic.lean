@@ -32,7 +32,10 @@ vanishes, so the total class is `1` (`TauCeti.totalChernClass_eq_one_of_finrank_
 are those of the class of the tautological sub-line: for a line bundle the relation reads
 `a - π^* c₁(E) = 0`. In every rank `c₁(E)` is `TauCeti.firstChernClass F E`, the first Chern class
 of the determinant line (`TauCeti.chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass`,
-in `TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass`).
+in `TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass`), and in rank `r + 1` the
+top class `c_{r+1}(E)` is the Euler class of the underlying real bundle
+(`TauCeti.chernClass_eq_uliftIntegralCohomologyEquiv_complexEulerClass`, in
+`TauCeti.Topology.VectorBundle.Projectivization.Chern.EulerClass`).
 
 The classes are natural: a map `E' → E` over a continuous map `g : B' → B` of compact spaces that is
 an isomorphism on each fibre induces a map of projectivizations over `g` pulling the line class back
