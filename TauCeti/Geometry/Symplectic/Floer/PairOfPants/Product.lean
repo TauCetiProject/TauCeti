@@ -618,30 +618,19 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
   simp only [Nat.cast_add, Nat.cast_sum, Finset.sum_filter]
   refine congr_arg₂ _ (Finset.sum_congr rfl fun z' _ ↦ ?_) (congr_arg₂ _
     (Finset.sum_congr rfl fun x' _ ↦ ?_) (Finset.sum_congr rfl fun y' _ ↦ ?_))
-  · rcases eq_or_ne z z' with rfl | hz
-    · simp
-    rw [ite_eq_left hz, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ by
-      have := hM hz (hc (left_ne_zero_of_mul h₀))
-      have h₃ := hN (hc (right_ne_zero_of_mul h₀))
-      dsimp only at h₃ ⊢
+  all_goals
+    split_ifs with hne
+    · rw [Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
+      refine ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ ?_
+      have h₁ := left_ne_zero_of_mul h₀
+      have h₂ := right_ne_zero_of_mul h₀
+      -- The factor order differs between the ends; the types pick the right nonvanishing fact.
+      have h₃ := hM hne (hc ‹_›)
+      have h₄ := hN (hc ‹_›)
+      dsimp only at h₄ ⊢
       omega
-  · rcases eq_or_ne x' x with rfl | hx
-    · simp
-    rw [ite_eq_left hx, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ by
-      have := hM hx (hc (right_ne_zero_of_mul h₀))
-      have h₃ := hN (hc (left_ne_zero_of_mul h₀))
-      dsimp only at h₃ ⊢
-      omega
-  · rcases eq_or_ne y' y with rfl | hy
-    · simp
-    rw [ite_eq_left hy, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ by
-      have := hM hy (hc (right_ne_zero_of_mul h₀))
-      have h₃ := hN (hc (left_ne_zero_of_mul h₀))
-      dsimp only at h₃ ⊢
-      omega
+    · obtain rfl := not_not.1 hne
+      simp
 
 /-- **The Leibniz rule reduces to a parity of once-broken pairs of pants.** For regular data
 satisfying the assumptions of
