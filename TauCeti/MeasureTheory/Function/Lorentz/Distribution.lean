@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lorentz
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Distribution formula for the Lorentz gauge
@@ -22,10 +21,6 @@ By dominated convergence in the distribution formula, the parts of a function of
 above height `n` tend to zero in the Lorentz gauge as `n → ∞`, for positive finite `p` and `q`
 (`TauCeti.MemLorentz.tendsto_eLorentzNorm_indicator_lt`). Thus bounded functions are dense in
 `L^(p,q)`.
-
-For `0 < p < ∞` and `q ≠ 0` the superlevel sets of a function of `L^(p,q)` at positive heights have
-finite measure, so the function has σ-finite support: it is a.e. finitely strongly measurable
-(`TauCeti.MemLorentz.aefinStronglyMeasurable`), on an arbitrary measure space.
 
 ## References
 
@@ -89,35 +84,6 @@ theorem eLorentzNorm_one_eq_lintegral_distribution
       ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
         μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / p) := by
   simpa using eLorentzNorm_rpow_eq_lintegral_distribution hf hp zero_lt_one
-
-/-- For `0 < p < ∞` and `q ≠ 0`, a function in `L^(p,q)(μ)` is a.e. finitely strongly measurable:
-it is a.e. strongly measurable and lives, up to its values of norm zero, on a σ-finite set. No
-assumption on the measure is needed. The conclusion can fail at `p = 0` and at `q = 0`, where the
-gauge of every a.e. strongly measurable function is zero, and at `p = q = ∞`, where the constants
-have finite gauge. -/
-theorem MemLorentz.aefinStronglyMeasurable {F : Type*} [SeminormedAddCommGroup F] {g : α → F}
-    {p q : ℝ≥0∞} (hg : MemLorentz g p q μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) (hq : q ≠ 0) :
-    AEFinStronglyMeasurable g μ := by
-  obtain ⟨g', hg', hgg'⟩ := hg.aestronglyMeasurable
-  have hweak : MemLorentz g' p ∞ μ :=
-    (memLorentz_congr_ae hgg').1 (hg.mono_exponent hp0 hptop hq le_top)
-  have hs : MeasurableSet {x | 0 < ‖g' x‖ₑ} := measurableSet_lt measurable_const hg'.eNorm
-  have hσ : SigmaFinite (μ.restrict {x | 0 < ‖g' x‖ₑ}) :=
-    sigmaFinite_restrict_pos_of_measure_lt_ne_top fun n =>
-      ((measure_gt_le_eLorentzNorm_top_div_rpow hp0 hptop (by simp) (by simp)).trans_lt
-        (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-          (ENNReal.div_ne_top hweak.eLorentzNorm_ne_top (by simp)))).ne
-  have hfin := (hg'.indicator hs).finStronglyMeasurable_of_set_sigmaFinite hs
-    (fun x hx => indicator_of_notMem hx _) hσ
-  -- Off this set `g'` has norm zero, so limits do not distinguish it from its indicator function.
-  refine ⟨g', ⟨hfin.approx, hfin.fin_support_approx, fun x => ?_⟩, hgg'⟩
-  have hx : Inseparable ({x | 0 < ‖g' x‖ₑ}.indicator g' x) (g' x) := by
-    by_cases h : 0 < ‖g' x‖ₑ
-    · rw [indicator_of_mem h]
-    · have h0 : ‖g' x‖ₑ = 0 := nonpos_iff_eq_zero.1 (not_lt.1 h)
-      rw [indicator_of_notMem h]
-      exact (inseparable_zero_iff_norm.2 (by rw [← toReal_eNorm, h0, ENNReal.toReal_zero])).symm
-  exact hx.nhds_eq ▸ hfin.tendsto_approx x
 
 section Truncation
 

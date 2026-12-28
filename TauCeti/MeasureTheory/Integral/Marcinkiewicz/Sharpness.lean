@@ -24,8 +24,9 @@ constant `B` gives, for `1 < p < ∞` and `p' = p / (p - 1)`, the bounds
 (`TauCeti.eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp`,
 `TauCeti.eLorentzNorm_top_le_mul_of_le_eLpNormEssSup_of_memLorentz`). This file shows that neither
 constant can be lowered, for any `p`, `A` and `B`, already for operators acting on functions on the
-half-line `(0, ∞)` with Lebesgue measure. This measure is σ-finite, so the condition of σ-finite
-support in those theorems holds for every function in `L^∞` and does not appear here.
+half-line `(0, ∞)` with Lebesgue measure. This measure is σ-finite, so the condition in
+those theorems that the norm has σ-finite support holds for every function in `L^∞` and does not
+appear here.
 
 One operator is extremal for every `p` simultaneously, the rescaled Hardy average
 
