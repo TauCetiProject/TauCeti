@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.RingTheory.FilteredAlgebra.PowerSeries
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
-import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
 # The naive `q`-Hodge filtration
@@ -171,14 +169,6 @@ private theorem span_prod_le_map_span_mul_prod {ι : Type*} (h : Q) (π : Q →+
   exact Ideal.mem_map_of_mem π (Ideal.subset_span ⟨0, s, by simpa using hs, rfl⟩)
 
 namespace IsRationalComparison
-
-/-- If `n` is invertible in `K`, then for comparison data with `h = q - 1` the comparison map sends
-the `q`-integer `[n]_q` to a unit. -/
-theorem isUnit_apply_qInteger {q : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧}
-    (H : IsRationalComparison (q - 1) π c) {n : ℕ} (hn : IsUnit (n : K)) :
-    IsUnit (c (QCrys.qInteger q n)) := by
-  have hq : c q = 1 + X := by rw [← H.map_self, map_sub, map_one, add_sub_cancel]
-  rwa [QCrys.map_qInteger, hq, isUnit_qInteger_one_add_X_iff]
 
 variable {h : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} (H : IsRationalComparison h π c)
   {F : AlgFiltration D}

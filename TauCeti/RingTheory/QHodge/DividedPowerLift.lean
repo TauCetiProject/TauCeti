@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
 import TauCeti.RingTheory.Polynomial.QInteger
+import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
 # Lifting the divided power `(x ^ α) ^ p / p` to the naive `q`-Hodge filtration
@@ -60,6 +61,19 @@ namespace TauCeti.QHodge
 open DeltaRing QCrys
 
 namespace IsRationalComparison
+
+section Unit
+
+variable {Q D K : Type*} [CommRing Q] [CommRing D] [CommRing K] [Algebra D K] {q : Q} {π : Q →+* D}
+  {c : Q →+* K⟦X⟧}
+
+/-- If `n` is invertible in `K`, the comparison map sends the `q`-integer `[n]_q` to a unit. -/
+theorem isUnit_apply_qInteger (H : IsRationalComparison (q - 1) π c) {n : ℕ}
+    (hn : IsUnit (n : K)) : IsUnit (c (qInteger q n)) := by
+  have hq : c q = 1 + X := by rw [← H.map_self, map_sub, map_one, add_sub_cancel]
+  rwa [map_qInteger, hq, isUnit_qInteger_one_add_X_iff]
+
+end Unit
 
 variable {p : ℕ} [Fact p.Prime] {Q D K : Type*} [CommRing Q] [DeltaRing p Q] [CommRing D]
   [CommRing K] [Algebra D K] {q : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧}
