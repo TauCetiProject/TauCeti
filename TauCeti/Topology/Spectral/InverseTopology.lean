@@ -191,6 +191,21 @@ theorem _root_.IsSpectralMap.continuous_inverseTopology {f : X → Y} (hf : IsSp
   refine (continuous_generateFrom_iff (t := TauCeti.inverseTopology X)).2 fun _ hs ↦ ?_
   exact (preimage_inverseTopology_generator hf hs).elim isOpen_inverseTopology_of_isClosed
 
+/-- An open embedding sends proper inverse-closed sets to inverse-closed sets.
+Excluding the whole space ensures a compact open bound even for points outside the image. -/
+theorem _root_.Topology.IsOpenEmbedding.isClosed_inverseTopology_image_of_ne_univ {f : X → Y} (hf : IsOpenEmbedding f)
+    {s : Set X} (hs : IsClosed[inverseTopology X] s) (hne : s ≠ univ) :
+    IsClosed[inverseTopology Y] (f '' s) := by
+  obtain ⟨S, hS, he⟩ := isOpen_inverseTopology_iff_sUnion.mp hs.isOpen_compl
+  have h : S.Nonempty := .of_sUnion (he ▸ nonempty_compl.mpr hne)
+  have := h.to_subtype
+  have hs' : s = ⋂ t : S, (t : Set X)ᶜ := by
+    rw [← compl_iUnion, ← sUnion_eq_iUnion, ← he, compl_compl]
+  rw [hs', hf.injective.injOn.image_iInter_eq]
+  apply @isClosed_iInter Y _ (inverseTopology Y)
+  exact fun t ↦ isClosed_inverseTopology_of_isOpen
+    (hf.isOpenMap _ (hS t t.property).1.isOpen_compl) ((hS t t.property).2.image hf.continuous)
+
 section Spectral
 
 /-! ### Duality on spectral spaces

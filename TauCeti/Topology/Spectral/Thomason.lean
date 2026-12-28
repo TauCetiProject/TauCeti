@@ -84,4 +84,52 @@ theorem isLocallyClosed_singleton_inverseTopology_of_t1 [PrespectralSpace X] [T1
   exact @IsClosed.isLocallyClosed X {x} (inverseTopology X)
     (@isClosed_singleton X (inverseTopology X) (t1Space_inverseTopology (X := X)) x)
 
+variable {Y : Type*} [TopologicalSpace Y]
+
+/-- Open embeddings preserve weak visibility, even when they are not spectral. -/
+theorem _root_.Topology.IsOpenEmbedding.isLocallyClosed_singleton_inverseTopology_image
+    {f : X → Y} (hf : IsOpenEmbedding f) {x : X}
+    (hx : @IsLocallyClosed X (inverseTopology X) {x}) :
+    @IsLocallyClosed Y (inverseTopology Y) {f x} := by
+  obtain ⟨A, B, hA, hB, he⟩ := hx
+  have hx : x ∈ A ∩ B := he ▸ mem_singleton x
+  refine ⟨(f '' Aᶜ)ᶜ, f '' B, ?_, ?_, ?_⟩
+  · exact (hf.isClosed_inverseTopology_image_of_ne_univ
+      (@IsOpen.isClosed_compl X (inverseTopology X) A hA)
+      (compl_ne_univ.mpr ⟨x, hx.1⟩)).isOpen_compl
+  · by_cases h : B = univ
+    · subst B
+      obtain ⟨S, hS, hEq⟩ := isOpen_inverseTopology_iff_sUnion.mp hA
+      obtain ⟨t, ht, _⟩ := mem_sUnion.mp (hEq ▸ hx.1 : x ∈ ⋃₀ S)
+      have sub : t ⊆ A := hEq.symm ▸ subset_sUnion_of_mem ht
+      have hu : univ = tᶜ ∪ {x} := by
+        rw [he, inter_univ]
+        exact (eq_univ_of_forall fun z ↦ or_iff_not_imp_left.mpr fun hz ↦
+          sub (not_not.mp hz)).symm
+      apply isClosed_inverseTopology_of_isOpen (hf.isOpenMap _ isOpen_univ)
+      exact (hu.symm ▸ (hS t ht).2.union isCompact_singleton : IsCompact univ).image hf.continuous
+    exact hf.isClosed_inverseTopology_image_of_ne_univ hB h
+  · rw [← image_singleton, he, inter_comm A, ← Set.sdiff_compl, image_sdiff hf.injective,
+      Set.sdiff_eq, inter_comm]
+
+/-- A spectral open embedding preserves and reflects weak visibility. -/
+theorem _root_.Topology.IsOpenEmbedding.isLocallyClosed_singleton_inverseTopology_image_iff
+    {f : X → Y} (hf : IsOpenEmbedding f) (hs : IsSpectralMap f) (x : X) :
+    @IsLocallyClosed Y (inverseTopology Y) {f x} ↔
+      @IsLocallyClosed X (inverseTopology X) {x} := by
+  refine ⟨fun h ↦ ?_, hf.isLocallyClosed_singleton_inverseTopology_image⟩
+  rw [← preimage_image_eq {x} hf.injective, image_singleton]
+  exact @IsLocallyClosed.preimage X Y (inverseTopology X) (inverseTopology Y)
+    _ h f hs.continuous_inverseTopology
+
+/-- An indexed disjoint union is weakly noetherian exactly when each summand is. -/
+theorem forall_isLocallyClosed_singleton_inverseTopology_sigma_iff
+    {ι : Type*} (Z : ι → Type*) [∀ i, TopologicalSpace (Z i)] :
+    (∀ z : Σ i, Z i, @IsLocallyClosed _ (inverseTopology (Σ i, Z i)) {z}) ↔
+      ∀ i (x : Z i), @IsLocallyClosed _ (inverseTopology (Z i)) {x} := by
+  rw [Sigma.forall]
+  exact forall_congr' fun _ ↦ forall_congr' fun x ↦
+    IsOpenEmbedding.sigmaMk.isLocallyClosed_singleton_inverseTopology_image_iff
+      IsClosedEmbedding.sigmaMk.isProperMap.isSpectralMap x
+
 end TauCeti
