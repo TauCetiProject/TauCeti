@@ -34,7 +34,9 @@ for the other closure, and the pairing is standard.
 * `LinearMap.cup`: the cup of a conjugate-linear map, linear in the map by `LinearMap.cup_add` and
   `LinearMap.cup_smul`, with value the vector of the map at `1` by `LinearMap.cup_hom_apply_one`.
 * `LinearMap.whiskerLeft_cup_comp_dagger_cup`: the contraction of two cups.
-* `LinearMap.cup_comp_comp_dagger_cup`: the closure of a morphism with two cups.
+* `LinearMap.cup_comp_comp_dagger_cup`: the closure of a morphism with two cups, a scalar
+  endomorphism, with value at `1` given by
+  `LinearMap.cup_comp_comp_dagger_cup_hom_apply_one`.
 * `LinearMap.isSignedCup_cup_iff`: the zigzag sign of the cup of `J` is the sign of `J²`.
 * `LinearEquiv.exactPairingFDHilbertCat`: the pairing of an invertible conjugate-linear map, with
   `LinearEquiv.dagger_exactPairingFDHilbertCat`. Its values are given by
@@ -94,7 +96,7 @@ def cup (J : X →ₗ⋆[𝕜] Y) : 𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ X ⊗ Y
   exact ContinuousLinearMap.toSpanSingleton_apply_one 𝕜 _
 
 /-- The cup of `J` sends `1` to `∑ᵢ bᵢ ⊗ J bᵢ`, for any orthonormal basis `b`. -/
-theorem _root_.OrthonormalBasis.cup_hom_one_eq_sum {ι : Type*} [Fintype ι]
+theorem _root_.OrthonormalBasis.cup_hom_apply_one_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι 𝕜 X) (J : X →ₗ⋆[𝕜] Y) :
     (J.cup.hom : 𝕜 →L[𝕜] X ⊗[𝕜] Y) 1 = ∑ i, b i ⊗ₜ[𝕜] J (b i) := by
   rw [LinearMap.cup_hom_apply_one, J.cupVector_eq_sum b]
@@ -183,30 +185,42 @@ theorem whiskerLeft_cup_comp_dagger_cup_of_leftInverse {J : X →ₗ⋆[𝕜] Y}
   have hx (x : X) : ConcreteCategory.hom ((s : ℤ) • 𝟙 X : X ⟶ X).hom x = (s : ℤ) • x := by
     simp only [ObjectProperty.zsmul_hom, ObjectProperty.FullSubcategory.id_hom,
       HilbertCat.hom_zsmul, hom_id, smul_apply, id_eq]
+  have hJ (x : X) : ConcreteCategory.hom
+      (ObjectProperty.homMk (LinearMap.toContinuousLinearMap (J.comp J)) : X ⟶ X).hom x =
+        J (J x) := by
+    rw [ObjectProperty.homMk_hom, HilbertCat.hom_eq, LinearMap.coe_toContinuousLinearMap',
+      LinearMap.comp_apply]
   constructor
   · intro h x
-    rw [← hx, ← h, ObjectProperty.homMk_hom, HilbertCat.hom_eq,
-      LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply]
+    rw [← hx, ← h, hJ]
   · intro h
     ext1
     ext x
-    rw [hx, ← h, ObjectProperty.homMk_hom, HilbertCat.hom_eq,
-      LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply]
+    rw [hx, ← h, hJ]
 
 /-- Closing a morphism `g : X ⊗ Y ⟶ X' ⊗ Y'` with the cups of `J : X → Y` and `J' : X' → Y'` gives
-the matrix coefficient of `g` between their vectors. -/
+an endomorphism of `𝟙_` whose value at `1` is the matrix coefficient of `g` between the vectors of
+`J'` and `J`. -/
+theorem cup_comp_comp_dagger_cup_hom_apply_one {X' Y' : FDHilbertCat.{u, u} 𝕜} (J : X →ₗ⋆[𝕜] Y)
+    (J' : X' →ₗ⋆[𝕜] Y') (g : X ⊗ Y ⟶ X' ⊗ Y') :
+    ((J.cup ≫ g ≫ dagger J'.cup).hom : 𝕜 →L[𝕜] 𝕜) 1 =
+      ⟪J'.cupVector, (g.hom : X ⊗[𝕜] Y →L[𝕜] X' ⊗[𝕜] Y') J.cupVector⟫_𝕜 := by
+  rw [← J.cup_hom_apply_one]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, dagger_cup_hom]
+  -- The simp lemmas for evaluation do not apply, because the carrier of `𝟙_` has to be unfolded to
+  -- `𝕜`. After that, a composite is evaluated, and `innerSL` gives the inner product, by `rfl`.
+  exact rfl
+
+/-- Closing a morphism `g : X ⊗ Y ⟶ X' ⊗ Y'` with the cups of `J : X → Y` and `J' : X' → Y'` gives
+the identity of `𝟙_` times the matrix coefficient of `g` between the vectors of `J'` and `J`. -/
 theorem cup_comp_comp_dagger_cup {X' Y' : FDHilbertCat.{u, u} 𝕜} (J : X →ₗ⋆[𝕜] Y)
     (J' : X' →ₗ⋆[𝕜] Y') (g : X ⊗ Y ⟶ X' ⊗ Y') :
     J.cup ≫ g ≫ dagger J'.cup =
       ⟪J'.cupVector, (g.hom : X ⊗[𝕜] Y →L[𝕜] X' ⊗[𝕜] Y') J.cupVector⟫_𝕜 •
         𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
   ext1
-  refine ContinuousLinearMap.ext_ring ?_
-  rw [← J.cup_hom_apply_one]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, dagger_cup_hom,
-    ContinuousLinearMap.comp_apply, innerSL_apply_apply, ObjectProperty.smul_hom,
-    ObjectProperty.FullSubcategory.id_hom]
-  simp only [HilbertCat.hom_eq, HilbertCat.id_eq_id, smul_apply, smul_eq_mul]
+  refine ContinuousLinearMap.ext_ring ((cup_comp_comp_dagger_cup_hom_apply_one J J' g).trans ?_)
+  rw [ObjectProperty.smul_hom, ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id]
   -- The identity acts on the carrier of `𝟙_`, which has to be unfolded to `𝕜` to evaluate at `1`.
   exact (mul_one _).symm
 
@@ -263,8 +277,8 @@ end LinearEquiv
 
 namespace LinearIsometry
 
-/-- Closing an endomorphism with the cup of a conjugate-linear isometry and its dagger gives its
-linear trace. -/
+/-- Closing an endomorphism of `X` on the first factor with the cup of a conjugate-linear isometry
+`X → Y` and its dagger gives its linear trace. -/
 theorem cup_comp_whiskerRight_comp_dagger_cup (J : X →ₗᵢ⋆[𝕜] Y) (f : X ⟶ X) :
     J.toLinearMap.cup ≫ f ▷ Y ≫ dagger J.toLinearMap.cup =
       LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by

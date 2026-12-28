@@ -31,10 +31,10 @@ mates commutes with the dagger.
 * `TauCeti.FDHilbertCat.dual`: the dual Hilbert space as an object.
 * `TauCeti.FDHilbertCat.exactPairing`, `TauCeti.FDHilbertCat.rigidCategory`: the duality of `X`
   and `X*`, and the rigid structure.
-* `OrthonormalBasis.coevaluation_hom_one_eq_sum`, `StrongDual.evaluation_hom_tmul`:
+* `OrthonormalBasis.coevaluation_hom_apply_one_eq_sum`, `StrongDual.evaluation_hom_tmul`:
   the cup and the cap.
 * `TauCeti.FDHilbertCat.dagger_coevaluation_hom_tmul`,
-  `OrthonormalBasis.dagger_evaluation_hom_one_eq_sum`: their daggers.
+  `OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum`: their daggers.
 * `TauCeti.FDHilbertCat.coevaluation_comp_whiskerRight_comp_dagger_coevaluation`,
   `TauCeti.FDHilbertCat.dagger_evaluation_comp_whiskerLeft_comp_evaluation`: closing an endomorphism
   on either side gives its trace.
@@ -123,12 +123,12 @@ theorem evaluation_eq_dagger_cup :
 variable {X}
 
 /-- The coevaluation in any orthonormal basis: it sends `1` to `∑ᵢ bᵢ ⊗ ⟪bᵢ, ·⟫`. -/
-theorem _root_.OrthonormalBasis.coevaluation_hom_one_eq_sum {ι : Type*} [Fintype ι]
+theorem _root_.OrthonormalBasis.coevaluation_hom_apply_one_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι 𝕜 X) :
     ((η_ X (dual X)).hom : 𝕜 →L[𝕜] X ⊗[𝕜] StrongDual 𝕜 X) 1 =
       ∑ i, b i ⊗ₜ[𝕜] innerSL 𝕜 (b i) := by
   rw [coevaluation_eq_cup]
-  refine (b.cup_hom_one_eq_sum (Y := dual X) _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
+  refine (b.cup_hom_apply_one_eq_sum (Y := dual X) _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, toDual_eq_innerSL]
 
 /-- The evaluation sends `φ ⊗ x` to `φ x`. -/
@@ -136,9 +136,9 @@ theorem _root_.OrthonormalBasis.coevaluation_hom_one_eq_sum {ι : Type*} [Fintyp
 -- `LinearEquiv.exactPairingFDHilbertCat_evaluation_hom_tmul`.
 theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
     ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) = φ x := by
-  rw [evaluation_eq_dagger_cup]
-  refine (LinearMap.dagger_cup_hom_tmul (X := dual X) _ φ x).trans ?_
-  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, toDual_symm_apply]
+  refine (LinearEquiv.exactPairingFDHilbertCat_evaluation_hom_tmul (Y := dual X)
+    (toDual 𝕜 X).toLinearEquiv φ x).trans ?_
+  rw [LinearIsometryEquiv.coe_symm_toLinearEquiv, toDual_symm_apply]
 
 /-- The dagger of the coevaluation is the flipped evaluation: it sends `x ⊗ φ` to `φ x`. -/
 @[simp↓] theorem dagger_coevaluation_hom_tmul (x : X) (φ : StrongDual 𝕜 X) :
@@ -150,14 +150,14 @@ theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
 
 /-- The dagger of the evaluation is the flipped coevaluation: it sends `1` to
 `∑ᵢ ⟪bᵢ, ·⟫ ⊗ bᵢ`. -/
-theorem _root_.OrthonormalBasis.dagger_evaluation_hom_one_eq_sum {ι : Type*} [Fintype ι]
+theorem _root_.OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι 𝕜 X) :
     ((dagger (ε_ X (dual X))).hom : 𝕜 →L[𝕜] StrongDual 𝕜 X ⊗[𝕜] X) 1 =
       ∑ i, innerSL 𝕜 (b i) ⊗ₜ[𝕜] b i := by
   rw [evaluation_eq_dagger_cup, dagger_dagger]
-  refine (OrthonormalBasis.cup_hom_one_eq_sum (X := dual X) b.strongDual _).trans
+  refine (OrthonormalBasis.cup_hom_apply_one_eq_sum (X := dual X) b.strongDualBasis _).trans
     (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, b.strongDual_apply,
+  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, b.strongDualBasis_apply,
     toDual_symm_innerSL]
 
 /-! ### Closures, standardness and dimension -/
@@ -271,11 +271,11 @@ theorem leftAdjointMate_hom (f : X ⟶ Y) :
 theorem _root_.OrthonormalBasis.toMatrix_rightAdjointMate {ι κ : Type*} [Fintype ι]
     [Fintype κ] [DecidableEq ι] [DecidableEq κ] (b : OrthonormalBasis ι 𝕜 X)
     (c : OrthonormalBasis κ 𝕜 Y) (f : X ⟶ Y) :
-    LinearMap.toMatrix c.strongDual.toBasis b.strongDual.toBasis
+    LinearMap.toMatrix c.strongDualBasis.toBasis b.strongDualBasis.toBasis
         ((fᘁ).hom : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X).toLinearMap =
       (LinearMap.toMatrix b.toBasis c.toBasis (f.hom : X →L[𝕜] Y).toLinearMap).transpose := by
   have h (T : X →L[𝕜] Y) (i : ι) (j : κ) :
-      LinearMap.toMatrix c.strongDual.toBasis b.strongDual.toBasis
+      LinearMap.toMatrix c.strongDualBasis.toBasis b.strongDualBasis.toBasis
           (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X).toLinearMap i j =
         LinearMap.toMatrix b.toBasis c.toBasis T.toLinearMap j i := by
     simp [LinearMap.toMatrix_apply, OrthonormalBasis.repr_apply_apply]

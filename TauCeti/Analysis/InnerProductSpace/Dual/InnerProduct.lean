@@ -29,7 +29,7 @@ transpose of the adjoint of `T`.
 * `InnerProductSpace.instStrongDual`: the inner product on `StrongDual 𝕜 E`, for the operator norm,
   with `StrongDual.inner_def`, `InnerProductSpace.inner_innerSL_left` and, on a Hilbert space,
   `StrongDual.inner_eq_inner_toDual_symm`.
-* `OrthonormalBasis.strongDual`: the dual orthonormal basis, with the expansion
+* `OrthonormalBasis.strongDualBasis`: the dual orthonormal basis, with the expansion
   `OrthonormalBasis.sum_apply_smul_innerSL` of a functional.
 * `ContinuousLinearMap.adjoint_precomp`: for operators between Hilbert spaces, transposes
   commute with adjoints.
@@ -56,6 +56,7 @@ private theorem toDual_symm_fromCompletion_eq {φ : StrongDual 𝕜 E} {v : Comp
   rw [LinearIsometryEquiv.symm_apply_eq, toDual_eq_innerSL]
   exact φ.fromCompletion_unique _ fun x ↦ by rw [innerSL_apply_apply, h]
 
+/-- The vector of the completion of `E` that represents `φ` has inner product `φ x` with `x : E`. -/
 private theorem inner_toDual_symm_fromCompletion (φ : StrongDual 𝕜 E) (x : E) :
     ⟪(toDual 𝕜 (Completion E)).symm φ.fromCompletion, (x : Completion E)⟫_𝕜 = φ x := by
   rw [toDual_symm_apply, ContinuousLinearMap.fromCompletion_apply_coe]
@@ -117,8 +118,8 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 
 open InnerProductSpace
 
-/-- A functional is the combination of the functionals `⟪bᵢ, ·⟫` with its values on the basis as
-coefficients. -/
+/-- For a finite orthonormal basis `b`, a functional is the combination of the functionals `⟪bᵢ, ·⟫`
+with its values on the basis as coefficients. -/
 theorem sum_apply_smul_innerSL (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E) :
     ∑ i, φ (b i) • innerSL 𝕜 (b i) = φ := by
   ext x
@@ -127,23 +128,25 @@ theorem sum_apply_smul_innerSL (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual
 
 /-- The dual orthonormal basis of the strong dual, consisting of the functionals `⟪bᵢ, ·⟫`: the
 image of `b` under the Riesz isomorphism, made linear by the conjugation of `b`, which fixes `b`. -/
-protected def strongDual (b : OrthonormalBasis ι 𝕜 E) : OrthonormalBasis ι 𝕜 (StrongDual 𝕜 E) :=
+protected def strongDualBasis (b : OrthonormalBasis ι 𝕜 E) :
+    OrthonormalBasis ι 𝕜 (StrongDual 𝕜 E) :=
   haveI := b.toBasis.finiteDimensional_of_finite
   haveI := FiniteDimensional.completeSpace 𝕜 E
   b.map (b.conjugation.trans (toDual 𝕜 E))
 
 /-- The members of the dual orthonormal basis are the functionals `⟪bᵢ, ·⟫`. -/
-@[simp] theorem strongDual_apply (b : OrthonormalBasis ι 𝕜 E) (i : ι) :
-    b.strongDual i = innerSL 𝕜 (b i) := by
+@[simp] theorem strongDualBasis_apply (b : OrthonormalBasis ι 𝕜 E) (i : ι) :
+    b.strongDualBasis i = innerSL 𝕜 (b i) := by
   have := b.toBasis.finiteDimensional_of_finite
   have := FiniteDimensional.completeSpace 𝕜 E
-  rw [OrthonormalBasis.strongDual, OrthonormalBasis.map_apply, LinearIsometryEquiv.trans_apply,
-    conjugation_basis, toDual_eq_innerSL]
+  rw [OrthonormalBasis.strongDualBasis, OrthonormalBasis.map_apply,
+    LinearIsometryEquiv.trans_apply, conjugation_basis, toDual_eq_innerSL]
 
 /-- The coordinates of a functional in the dual orthonormal basis are its values on the basis. -/
-@[simp] theorem strongDual_repr_apply (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E) (i : ι) :
-    b.strongDual.repr φ i = φ (b i) := by
-  rw [OrthonormalBasis.repr_apply_apply, strongDual_apply, inner_innerSL_left]
+@[simp] theorem strongDualBasis_repr_apply (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E)
+    (i : ι) :
+    b.strongDualBasis.repr φ i = φ (b i) := by
+  rw [OrthonormalBasis.repr_apply_apply, strongDualBasis_apply, inner_innerSL_left]
 
 end OrthonormalBasis
 

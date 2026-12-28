@@ -198,8 +198,9 @@ theorem cup_eq_cup_toEuclideanConjLin (F : Matrix n n 𝕜) :
   rw [cup_eq_cup_toEuclideanConjLin, toEuclideanConjLin_zero]
   exact LinearMap.cup_zero
 
-/-- The left closure of a matrix cup is its inner product with the action on the
-first tensor factor. -/
+/-- Closing an operator `f` on the first tensor factor with the cup of `F` and its dagger gives an
+endomorphism of `𝟙_` whose value at `1` is the inner product of the cup vector of `F` with its image
+under `f ⊗ 1`. -/
 theorem cup_whiskerRight_dagger_cup_apply (F : Matrix n n 𝕜)
     (f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) :
     (InducedCategory.Hom.hom (F.cup ≫ ObjectProperty.homMk f ▷
@@ -208,15 +209,13 @@ theorem cup_whiskerRight_dagger_cup_apply (F : Matrix n n 𝕜)
   have h : f.rTensor (EuclideanSpace 𝕜 n) F.cupVector =
       TensorProduct.map f.toLinearMap LinearMap.id F.cupVector := by
     rw [ContinuousLinearMap.rTensor_apply, LinearMap.rTensor_def]
-  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_comp_comp_dagger_cup,
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_comp_comp_dagger_cup_hom_apply_one,
     ← cupVector_eq_cupVector_toEuclideanConjLin, FDHilbertCat.whiskerRight_hom, HilbertCat.hom_eq,
-    ObjectProperty.smul_hom, ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id,
     ObjectProperty.homMk_hom, ← h]
-  -- The scalar multiple `c • id` of the identity of `𝕜` sends `1` to `c * 1`.
-  exact mul_one _
 
-/-- The right closure of a matrix cup is its inner product with the action on the
-second tensor factor. -/
+/-- Closing an operator `f` on the second tensor factor with the cup of `F` and its dagger gives an
+endomorphism of `𝟙_` whose value at `1` is the inner product of the cup vector of `F` with its image
+under `1 ⊗ f`. -/
 theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
     (f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) :
     (InducedCategory.Hom.hom (F.cup ≫ FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ◁
@@ -225,12 +224,9 @@ theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
   have h : f.lTensor (EuclideanSpace 𝕜 n) F.cupVector =
       TensorProduct.map LinearMap.id f.toLinearMap F.cupVector := by
     rw [ContinuousLinearMap.lTensor_apply, LinearMap.lTensor_def]
-  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_comp_comp_dagger_cup,
+  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_comp_comp_dagger_cup_hom_apply_one,
     ← cupVector_eq_cupVector_toEuclideanConjLin, FDHilbertCat.whiskerLeft_hom, HilbertCat.hom_eq,
-    ObjectProperty.smul_hom, ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id,
     ObjectProperty.homMk_hom, ← h]
-  -- The scalar multiple `c • id` of the identity of `𝕜` sends `1` to `c * 1`.
-  exact mul_one _
 
 /-- The squared norm of the cup of `F` is the squared Hilbert–Schmidt norm of `F`. -/
 theorem norm_cup_sq (F : Matrix n n 𝕜) : ‖F.cup‖ ^ 2 = ∑ i, ∑ j, ‖F i j‖ ^ 2 := by
