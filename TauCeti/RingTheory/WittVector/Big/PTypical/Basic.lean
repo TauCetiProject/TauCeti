@@ -33,8 +33,9 @@ homomorphism `W_S(R) →+* W(R)`, and similarly for truncated Witt vectors.
 * `TauCeti.BigWittVector.toWittVector`: the ring homomorphism `W_S(R) →+* W(R)` remembering the
   coordinates at the powers of `p`.
 * `TauCeti.BigWittVector.wittVectorEquiv`: the ring isomorphism between the big Witt vectors
-  indexed by the powers of `p` and the `p`-typical Witt vectors, with a form
-  `TauCeti.BigWittVector.wittVectorEquivOfEq` for a truncation set equal to the powers of `p`.
+  indexed by the powers of `p` and the `p`-typical Witt vectors, a case of
+  `TauCeti.BigWittVector.wittVectorEquivOfEq`, which allows any truncation set equal to the powers
+  of `p`.
 * `TauCeti.BigWittVector.toTruncatedWittVector`: the ring homomorphism
   `W_S(R) →+* W_{a+1}(R)` remembering the coordinates at `1, p, …, p ^ a`.
 * `TauCeti.BigWittVector.truncatedWittVectorEquiv`: the ring isomorphism
@@ -201,48 +202,47 @@ theorem toWittVector_frobenius (h : powers p ≤ S) (x : BigWittVector S R) :
     (fun x ↦ by rw [frobenius_map, toWittVector_map]) (fun x ↦ by simp) (fun x n ↦ ?_) x
   simp [_root_.WittVector.ghostComponent_frobenius, pow_succ']
 
-variable (p R) in
-/-- The big Witt vectors indexed by the powers of a prime `p` are the `p`-typical Witt vectors:
-the ring isomorphism `W_{powers p}(R) ≃+* W(R)` sending the coordinate `x_{p ^ i}` to the
-`i`-th `p`-typical coordinate. -/
-def wittVectorEquiv : BigWittVector (powers p) R ≃+* _root_.WittVector p R where
-  __ := toWittVector le_rfl
+/-- For a truncation set `T` equal to the set of all powers of `p`, the `p`-typical coordinates as a
+ring isomorphism `W_T(R) ≃+* W(R)`. -/
+def wittVectorEquivOfEq (h : T = powers p) : BigWittVector T R ≃+* _root_.WittVector p R where
+  __ := toWittVector h.ge
   invFun x := mk' fun n ↦ x.coeff (Nat.log p n)
   left_inv x := by
     ext n
-    by_cases hn : n ∈ powers p
-    · obtain ⟨i, rfl⟩ := mem_powers.1 hn
-      simp [Nat.log_pow hp.out.one_lt]
+    by_cases hn : n ∈ T
+    · obtain ⟨i, rfl⟩ := mem_powers.1 (h.le hn)
+      simp [hn, Nat.log_pow hp.out.one_lt]
     · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
   right_inv x := by
     ext i
-    simp [Nat.log_pow hp.out.one_lt]
-
-@[simp]
-theorem wittVectorEquiv_apply (x : BigWittVector (powers p) R) :
-    wittVectorEquiv p R x = toWittVector le_rfl x :=
-  (rfl)
-
-@[simp]
-theorem coeff_wittVectorEquiv_symm_pow (x : _root_.WittVector p R) (i : ℕ) :
-    ((wittVectorEquiv p R).symm x).coeff (p ^ i) = x.coeff i := by
-  have hx := congrArg (_root_.WittVector.coeff · i) ((wittVectorEquiv p R).apply_symm_apply x)
-  rwa [wittVectorEquiv_apply, coeff_toWittVector] at hx
-
-/-- For a truncation set `T` equal to the set of all powers of `p`, the `p`-typical coordinates as a
-ring isomorphism `W_T(R) ≃+* W(R)`. -/
-def wittVectorEquivOfEq (h : T = powers p) : BigWittVector T R ≃+* _root_.WittVector p R :=
-  RingEquiv.ofBijective (toWittVector h.ge) (by subst h; exact (wittVectorEquiv p R).bijective)
+    simp [h, Nat.log_pow hp.out.one_lt]
 
 @[simp]
 theorem wittVectorEquivOfEq_apply (h : T = powers p) (x : BigWittVector T R) :
-    wittVectorEquivOfEq h x = toWittVector h.ge x := by
-  rw [wittVectorEquivOfEq, RingEquiv.ofBijective_apply]
+    wittVectorEquivOfEq h x = toWittVector h.ge x :=
+  (rfl)
 
 @[simp]
 theorem coeff_wittVectorEquivOfEq_symm_pow (h : T = powers p) (x : _root_.WittVector p R) (i : ℕ) :
     ((wittVectorEquivOfEq h).symm x).coeff (p ^ i) = x.coeff i := by
   rw [← coeff_toWittVector h.ge, ← wittVectorEquivOfEq_apply h, RingEquiv.apply_symm_apply]
+
+variable (p R) in
+/-- The big Witt vectors indexed by the powers of a prime `p` are the `p`-typical Witt vectors:
+the ring isomorphism `W_{powers p}(R) ≃+* W(R)` sending the coordinate `x_{p ^ i}` to the
+`i`-th `p`-typical coordinate. -/
+def wittVectorEquiv : BigWittVector (powers p) R ≃+* _root_.WittVector p R :=
+  wittVectorEquivOfEq rfl
+
+@[simp]
+theorem wittVectorEquiv_apply (x : BigWittVector (powers p) R) :
+    wittVectorEquiv p R x = toWittVector le_rfl x := by
+  rw [wittVectorEquiv, wittVectorEquivOfEq_apply]
+
+@[simp]
+theorem coeff_wittVectorEquiv_symm_pow (x : _root_.WittVector p R) (i : ℕ) :
+    ((wittVectorEquiv p R).symm x).coeff (p ^ i) = x.coeff i := by
+  rw [wittVectorEquiv, coeff_wittVectorEquivOfEq_symm_pow]
 
 end WittVector
 
