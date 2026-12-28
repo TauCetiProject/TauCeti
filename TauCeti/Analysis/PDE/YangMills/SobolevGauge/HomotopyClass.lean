@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Morrey.Sphere
@@ -57,7 +58,8 @@ converges uniformly on almost every sphere
 homotopic (`ClosedSubgroup.exists_pos_forall_homotopic_of_norm_sub_lt`).
 
 The classes `G^{1,p}_loc` for `p ≥ d` and `G^{2,d/2}_loc` are contained in `G^{1,d}_loc`
-(`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank` for the second), so the results apply to them.
+(`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank` for the second, if `d ≥ 2`), so the results apply
+to them.
 
 ## References
 
@@ -643,6 +645,19 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq
   h.exists_pos_forall_sphereClass_eq_of_lt_add_one
     (ENNReal.lt_add_right (ENNReal.natCast_ne_top _) one_ne_zero) ha haa' hab' hbb' hΩ D
 
+/-- The inclusion `G^{2,d/2}_loc ⊆ G^{1,d}_loc` in dimension `d = 1`, which
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank` does not cover: weak derivatives are locally
+integrable. -/
+private theorem MemWkpLoc.memWkpLoc_one_of_finrank_eq_one (hd : finrank ℝ E = 1)
+    (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ := by
+  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
+  have hD₁ : MemLpLoc (finrank ℝ E) Ω D μ := by
+    rw [hd, Nat.cast_one]
+    exact (memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2
+      hD.locallyIntegrableOn_deriv
+  exact memWkpLoc_one_iff.2 ⟨TauCeti.memW1pLoc_iff.2
+    ⟨h.memLp_top.memLpLoc.mono_exponent le_top, D, hD, hD₁⟩, h.ae_mem⟩
+
 /-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two` in dimension `d ≥ 2`. -/
 private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤ finrank ℝ E)
     (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (ha : 0 ≤ a) (haa' : a ≤ a') (hab' : a' < b')
@@ -658,7 +673,10 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤
   obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
   obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
   -- The `W^{2,d/2}` norm on `a' < ‖x‖ < b'` controls the `W^{1,d}` norm on `a'' < ‖x‖ < b''`.
-  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq ha
+  have hle {O : E → Matrix n n 𝕜} (hO : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) :
+      G.MemWkpLoc 1 (finrank ℝ E) Ω O μ :=
+    ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two hd hO
+  obtain ⟨ε, hε, hεO⟩ := (hle h).exists_pos_forall_sphereClass_eq ha
     (haa'.trans haa''.le) hab''' (hbb''.le.trans hbb') hΩ D
   have hsub : (shell E a' b' : Set E) ⊆ Ω :=
     (preimage_mono (Ioo_subset_Ioo haa' hbb')).trans hΩ
@@ -679,7 +697,7 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤
     calc (C : ℝ≥0∞) * (s + t) ≤ (C₀ + C₁ : ℝ≥0) * (δ + δ) := by gcongr
       _ = δ * ((C₀ + C₁) * 2 : ℝ≥0) := by push_cast; ring
   refine ⟨δ, by exact_mod_cast hδ, fun {O' D' D₂'} hO' hD' hD₂' h₀ h₁ h₂ ↦ ?_⟩
-  exact hεO hO'.memWkpLoc_one_finrank hD'
+  exact hεO (hle hO') hD'
     ((hC₀ ((hD'.sub hD).mono hsub)).trans_lt (hbound le_self_add h₀ h₁))
     ((hC₁ ((hD₂'.sub hD₂).mono hsub)).trans_lt (hbound le_add_self h₁ h₂))
 
@@ -710,9 +728,10 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two
   have hp : (finrank ℝ E : ℝ≥0∞) < finrank ℝ E / 2 + 1 := by
     rw [hd1, Nat.cast_one, add_comm]
     exact ENNReal.lt_add_right ENNReal.one_ne_top (by simp)
-  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq_of_lt_add_one
-    hp ha haa' hab' hbb' hΩ D
-  exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦ hεO hO'.memWkpLoc_one_finrank hD' h₀ h₁⟩
+  obtain ⟨ε, hε, hεO⟩ := (h.memWkpLoc_one_of_finrank_eq_one hd1)
+    |>.exists_pos_forall_sphereClass_eq_of_lt_add_one hp ha haa' hab' hbb' hΩ D
+  exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦
+    hεO (hO'.memWkpLoc_one_of_finrank_eq_one hd1) hD' h₀ h₁⟩
 
 /-- **A critical gauge transformation on the whole ball has the class of a constant map.** If
 `O ∈ G^{1,d}_loc(Ω)` and the open set `Ω` contains the ball `‖x‖ < b`, then the class of `O` on

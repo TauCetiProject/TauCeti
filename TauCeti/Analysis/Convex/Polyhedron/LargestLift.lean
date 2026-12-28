@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Cone.Caratheodory
 import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
-import TauCeti.Analysis.Convex.SubmoduleCover
+import TauCeti.Analysis.Convex.AffineSubspaceCover
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Topology.Algebra.Module.Baire

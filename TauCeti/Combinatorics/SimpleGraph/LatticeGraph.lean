@@ -46,6 +46,8 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 * `TauCeti.degree_eq_card_filter_of_le_latticeGraph` — in a subgraph `H` of `ℤ^d`, the degree of
   `x` counts the points `x ± eᵢ` adjacent to `x` in `H`;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
+* `SimpleGraph.Walk.latticeGraph_sum_abs_sub_le_length` — a walk is at least as long as the
+  `ℓ¹` distance between its endpoints;
 * `TauCeti.latticeGraph_zero` — `ℤ^0` is a single point and its lattice has no edge;
 * `TauCeti.latticeGraph_comap_extend` — extending by zero along an injection of coordinates embeds
   `ℤ^d` into `ℤ^{d'}` as an induced subgraph;
@@ -126,6 +128,26 @@ theorem latticeGraph_apply_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGra
   exact hji (h.latticeGraph_eq_of_ne_of_ne hj hi)
 
 end SimpleGraph.Adj
+
+namespace SimpleGraph.Walk
+
+open TauCeti
+
+variable {d : ℕ}
+
+/-- A walk in `ℤ^d` is at least as long as the `ℓ¹` distance between its endpoints. -/
+theorem latticeGraph_sum_abs_sub_le_length {x y : Fin d → ℤ}
+    (p : (latticeGraph d).Walk x y) : ∑ i, |y i - x i| ≤ p.length := by
+  induction p with
+  | nil => simp
+  | @cons x y z h p ih =>
+    calc ∑ i, |z i - x i| ≤ ∑ i, (|z i - y i| + |x i - y i|) :=
+          sum_le_sum fun i _ => (abs_sub_le _ _ _).trans_eq (by rw [abs_sub_comm (y i)])
+      _ ≤ _ := by
+          rw [sum_add_distrib, latticeGraph_adj.1 h, length_cons]
+          omega
+
+end SimpleGraph.Walk
 
 namespace TauCeti
 

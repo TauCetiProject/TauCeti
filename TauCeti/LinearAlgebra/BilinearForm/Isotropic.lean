@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 
 /-!
 # Isotropic subspaces of an alternating form and the transitivity of its isometries

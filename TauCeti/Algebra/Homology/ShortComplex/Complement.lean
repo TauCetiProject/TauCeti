@@ -6,7 +6,6 @@ Authors: Fei Ren
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
-import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Complements of the first term of a short exact sequence

@@ -87,9 +87,7 @@ theorem nonempty_unique_hom : Nonempty (Unique (A ⟶ B)) := ⟨{
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ ↦ arrow_unique hG
       (by rw [G.s_c, G.s_c, (hG _ _).choose_spec.1.1, s_transition])
       (by rw [G.t_c, G.t_c, (hG _ _).choose_spec.1.2, t_transition]))
-  uniq φ := hom_ext_arrow fun T i j a b h ↦ arrow_unique hG
-    ((s_arrow φ a b h).trans (s_arrow _ a b h).symm)
-    ((t_arrow φ a b h).trans (t_arrow _ a b h).symm) }⟩
+  uniq _ := ((isThin_obj_iff J G).2 (fun _ _ _ ↦ arrow_unique hG) U A B).elim _ _ }⟩
 
 end SimplyTransitive
 
