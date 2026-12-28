@@ -24,6 +24,8 @@ the disjoint union of the complements.
 * `SimpleGraph.join_adj_inl_inl`, `SimpleGraph.join_adj_inr_inr`, `SimpleGraph.join_adj_inl_inr`,
   `SimpleGraph.join_adj_inr_inl`: adjacency in the join.
 * `SimpleGraph.compl_join`: `(join G H)ᶜ = Gᶜ ⊕g Hᶜ`.
+* `SimpleGraph.compl_completeBipartiteGraph`: the complement of `completeBipartiteGraph V W` is
+  the disjoint union of the complete graphs on `V` and `W`.
 
 ## References
 
@@ -81,5 +83,12 @@ variable (G H)
 /-- The complement of the join is the disjoint union of the complements. -/
 theorem compl_join : (join G H)ᶜ = Gᶜ ⊕g Hᶜ := by
   ext (v | w) (v' | w') <;> simp [compl_adj]
+
+variable (V W) in
+/-- The complement of the complete bipartite graph is the disjoint union of the complete graphs
+on its two sides. -/
+theorem compl_completeBipartiteGraph :
+    (completeBipartiteGraph V W)ᶜ = (⊤ : SimpleGraph V) ⊕g (⊤ : SimpleGraph W) := by
+  simpa [join_def] using compl_join (⊥ : SimpleGraph V) (⊥ : SimpleGraph W)
 
 end SimpleGraph
