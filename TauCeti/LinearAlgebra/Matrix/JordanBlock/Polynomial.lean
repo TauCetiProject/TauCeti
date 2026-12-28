@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Algebra.Polynomial.HasseDeriv
+import TauCeti.LinearAlgebra.Matrix.Block.Polynomial
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -40,6 +42,10 @@ index of `μ`, its multiplicity as a root of the minimal polynomial, is `k`.
 * `TauCeti.aeval_eq_aeval_iff_eval_iterate_derivative_eq`: over an algebraically closed field of
   characteristic zero, `p(A) = q(A)` exactly when `p` and `q` have the same derivatives below the
   index at every eigenvalue of `A`.
+* `Matrix.jordanIndex_le_rootMultiplicity_charpoly`: over a field, the index is bounded by the
+  algebraic multiplicity.
+* `Matrix.jordanIndex_fromBlocks_zero₂₁_le_add`: over a field, the index of a block upper
+  triangular matrix is at most the sum of the indices of the diagonal blocks.
 * `TauCeti.jordanIndex_diagonal_le_one`: every index of a diagonal matrix over an integral domain
   is at most one.
 * `TauCeti.minpoly_jordanBlock`: the minimal polynomial of `J_k(μ)` is `(X - μ)ᵏ`.
@@ -163,6 +169,26 @@ theorem jordanIndex_le_of_minpoly_dvd [CommRing R] [Nontrivial R] {n m : Type*} 
     [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n R} {B : Matrix m m R}
     (h : minpoly R B ∣ minpoly R A) (μ : R) : jordanIndex B μ ≤ jordanIndex A μ :=
   rootMultiplicity_le_rootMultiplicity_of_dvd (minpoly.ne_zero (Matrix.isIntegral A)) h μ
+
+/-- The index of `μ` for a matrix over a field is at most its multiplicity as a root of the
+characteristic polynomial. -/
+theorem _root_.Matrix.jordanIndex_le_rootMultiplicity_charpoly [Field K] {n : Type*}
+    [Fintype n] [DecidableEq n] (A : Matrix n n K) (μ : K) :
+    jordanIndex A μ ≤ A.charpoly.rootMultiplicity μ :=
+  rootMultiplicity_le_rootMultiplicity_of_dvd A.charpoly_monic.ne_zero A.minpoly_dvd_charpoly μ
+
+/-- For a block upper triangular matrix over a field, the index of `μ` is at most the sum
+of its indices for the two diagonal blocks. -/
+theorem _root_.Matrix.jordanIndex_fromBlocks_zero₂₁_le_add [Field K] {m n : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (A : Matrix m m K) (B : Matrix m n K) (D : Matrix n n K) (μ : K) :
+    jordanIndex (fromBlocks A B 0 D) μ ≤ jordanIndex A μ + jordanIndex D μ := by
+  have hn := mul_ne_zero (minpoly.ne_zero (Matrix.isIntegral A))
+    (minpoly.ne_zero (Matrix.isIntegral D))
+  have h := rootMultiplicity_le_rootMultiplicity_of_dvd hn
+    (minpoly_fromBlocks_zero₂₁_dvd_mul A B D) μ
+  rw [rootMultiplicity_mul hn] at h
+  exact h
 
 /-- Every index of a diagonal matrix over an integral domain is at most one. -/
 theorem jordanIndex_diagonal_le_one [CommRing R] [IsDomain R] {n : Type*} [Fintype n]

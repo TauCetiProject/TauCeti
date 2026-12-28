@@ -25,17 +25,11 @@ namespace Sym
 @[fun_prop]
 theorem continuous_monotoneEquiv_symm (α : Type*) [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] (n : ℕ) : Continuous (monotoneEquiv α n).symm := by
-  have h (z : Fin n → α) :
-      ((monotoneEquiv α n).symm (ofFn z)).val = z ∘ Tuple.sort z := by
-    refine ofFn_injOn_monotone ((monotoneEquiv α n).symm (ofFn z)).property
-      (Tuple.monotone_sort z) ?_
-    rw [ofFn_comp_perm]
-    simpa only [monotoneEquiv_apply] using (monotoneEquiv α n).apply_symm_apply (ofFn z)
   rw [continuous_iff_comp_ofFn]
   have hc : Continuous (fun z : Fin n → α => ((monotoneEquiv α n).symm (ofFn z)).val) := by
     refine continuous_pi fun i => ?_
     refine (TauCeti.continuous_orderStatistic (α := α) i).congr fun z => ?_
-    simp only [h, Function.comp_apply, TauCeti.orderStatistic_def]
+    simp only [monotoneEquiv_symm_ofFn, Function.comp_apply, TauCeti.orderStatistic_def]
   exact hc.subtype_mk fun z => ((monotoneEquiv α n).symm (ofFn z)).property
 
 end Sym

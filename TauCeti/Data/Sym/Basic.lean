@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
@@ -51,6 +52,7 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   `∑ₜ single (f t) 1` exactly when they have the same underlying unordered tuple.
 * `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
   increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
+  `Sym.monotoneEquiv_symm_ofFn` computes the inverse on a tuple presented by `Sym.ofFn`.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
 * `Sym.exists_apply_notMem`: an unordered tuple misses some value of an injective map out of an
@@ -387,6 +389,15 @@ noncomputable def monotoneEquiv (α : Type*) [LinearOrder α] (n : ℕ) :
 theorem monotoneEquiv_apply (f : {f : Fin n → α // Monotone f}) :
     monotoneEquiv α n f = ofFn f.val :=
   (rfl)
+
+/-- The increasing enumeration of `ofFn z` is obtained by sorting the entries of `z`. -/
+@[simp]
+theorem monotoneEquiv_symm_ofFn (z : Fin n → α) :
+    ((monotoneEquiv α n).symm (ofFn z)).val = z ∘ Tuple.sort z := by
+  refine ofFn_injOn_monotone ((monotoneEquiv α n).symm (ofFn z)).property
+    (Tuple.monotone_sort z) ?_
+  rw [ofFn_comp_perm]
+  simpa only [monotoneEquiv_apply] using (monotoneEquiv α n).apply_symm_apply (ofFn z)
 
 end LinearOrder
 

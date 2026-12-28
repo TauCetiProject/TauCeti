@@ -40,6 +40,8 @@ multiplicities (`TauCeti.exists_iteratedDerivWithin_eq_zero`) to
 
 ## Main results
 
+* `TauCeti.exists_polynomial_degree_lt_eval_iterate_derivative_eq`: interpolate the iterated
+  derivatives of a scalar function on a nontrivially normed field of characteristic zero.
 * `TauCeti.exists_sub_eval_eq_hermite`: the error formula of Hermite interpolation.
 * `TauCeti.exists_hermite_interpolation_forall_exists_sub_eval_eq`: at possibly repeated nodes
   there is an interpolating polynomial of degree less than `N`, and it has this error.
@@ -57,34 +59,14 @@ open Finset Polynomial
 
 namespace TauCeti
 
-/-- Hermite interpolation with arbitrary jet data on a finite family of nodes. Equal nodes
-contribute the sum of their multiplicities: for instance, two copies of weight two at `y`
-prescribe the four derivatives of orders zero through three at `y`. -/
-theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
-    {K ι : Type*} [Field K] [CharZero K] [DecidableEq K] (s : Finset ι) (v : ι → K)
-    (m : ι → ℕ) (jet : ℕ → K → K) :
-    ∃ p : K[X], p.degree < ((∑ i ∈ s, m i : ℕ) : WithBot ℕ) ∧
-      ∀ y : K, ∀ k < ∑ i ∈ s with v i = y, m i, (derivative^[k] p).eval y = jet k y := by
-  classical
-  let M (y : K) := ∑ i ∈ s with v i = y, m i
-  have hv : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
-  have hsum : ∑ y : s.image v, M y = ∑ i ∈ s, m i := by
-    rw [sum_coe_sort (s.image v) M, sum_fiberwise_of_maps_to hv]
-  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : s.image v → K))
-    Subtype.val_injective (fun y ↦ M y) fun _ k _ ↦
-      (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit).surjective fun y k ↦ jet k y
-  refine ⟨p, (mem_degreeLT.mp p.property).trans_eq (by rw [hsum]), fun y k hk ↦ ?_⟩
-  have hy : y ∈ s.image v := by
-    rw [← Finset.fiber_nonempty_iff_mem_image]
-    exact Finset.nonempty_of_sum_ne_zero ((Nat.zero_le k).trans_lt hk).ne'
-  simpa only [ordinaryHermiteJet_apply] using congr_fun (congr_fun hp ⟨y, hy⟩) ⟨k, hk⟩
-
-/-- At any tuple of real nodes, repeated or unordered, a polynomial of degree less than
-the tuple length interpolates the jets prescribed by the node multiplicities. -/
-theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq {n : ℕ}
-    (f : ℝ → ℝ) (x : Fin n → ℝ) :
-    ∃ p : ℝ[X], p.degree < (n : WithBot ℕ) ∧
-      ∀ a : ℝ, ∀ k < #{i | x i = a}, (derivative^[k] p).eval a = iteratedDeriv k f a := by
+/-- For a tuple of nodes in a nontrivially normed field of characteristic zero, a
+polynomial of degree less than the tuple length matches the iterated derivatives of `f`
+at each node through order one less than its multiplicity. -/
+theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] [DecidableEq 𝕜] {n : ℕ}
+    (f : 𝕜 → 𝕜) (x : Fin n → 𝕜) :
+    ∃ p : 𝕜[X], p.degree < (n : WithBot ℕ) ∧
+      ∀ a : 𝕜, ∀ k < #{i | x i = a}, (derivative^[k] p).eval a = iteratedDeriv k f a := by
   obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
     univ x (fun _ ↦ 1) (fun k ↦ iteratedDeriv k f)
   exact ⟨p, by simpa using hp, by simpa using he⟩

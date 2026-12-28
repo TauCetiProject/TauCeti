@@ -22,6 +22,8 @@ exactly when both diagonal blocks are (`Matrix.isUnit_fromBlocks_zero₂₁`). A
 * `Matrix.spectrum_fromBlocks_zero₂₁`: the spectrum of `fromBlocks A B 0 D` is the union of the
   spectra of `A` and `D`. In particular the spectrum of a block diagonal matrix
   `fromBlocks A 0 0 D` is the union of the spectra of its blocks.
+* `Matrix.spectrum_fromBlocks_zero₂₁_subset`: a set containing the spectra of both diagonal
+  blocks also contains the spectrum of the block upper triangular matrix.
 * `Matrix.spectrum_blockDiagonal_subset`: the spectrum of a finite block diagonal matrix is
   contained in the union of the spectra of its blocks, also over a noncommutative ring.
 * `Matrix.spectrum_neg_fromBlocks_zero₁₁_zero₂₂`: a block matrix `fromBlocks 0 B C 0` with zero
@@ -45,6 +47,14 @@ theorem spectrum_fromBlocks_zero₂₁ (A : Matrix m m S) (B : Matrix m n S) (D 
     simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero,
       sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, zero_add, add_zero]
   simp only [spectrum.mem_iff, Set.mem_union, h, isUnit_fromBlocks_zero₂₁, not_and_or]
+
+/-- If the spectra of both diagonal blocks lie in `s`, so does the spectrum of the block
+upper triangular matrix, for any upper right block. -/
+theorem spectrum_fromBlocks_zero₂₁_subset {A : Matrix m m S} {D : Matrix n n S}
+    (B : Matrix m n S) {s : Set R} (hA : spectrum R A ⊆ s) (hD : spectrum R D ⊆ s) :
+    spectrum R (fromBlocks A B 0 D) ⊆ s := by
+  rw [spectrum_fromBlocks_zero₂₁]
+  exact Set.union_subset hA hD
 
 /-- The spectrum of a finite block diagonal matrix is contained in the union of the block
 spectra. -/

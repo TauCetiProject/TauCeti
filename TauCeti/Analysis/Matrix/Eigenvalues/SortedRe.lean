@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Topology.Instances.Matrix
@@ -27,7 +25,7 @@ This gives continuous coordinates even at collisions and for nonreal eigenvalues
 public section
 
 open Finset Polynomial
-open TauCeti (jordanIndex jordanIndex_def)
+open TauCeti (jordanIndex)
 open scoped Matrix.Norms.L2Operator
 
 namespace Matrix
@@ -96,9 +94,7 @@ theorem jordanIndex_le_card_sortedEigenvalueRe
     (A : Matrix n n ℂ) (z : ℂ) :
     jordanIndex A z ≤ #{i | sortedEigenvalueRe A i = z.re} := by
   classical
-  rw [jordanIndex_def]
-  refine (rootMultiplicity_le_rootMultiplicity_of_dvd A.charpoly_monic.ne_zero
-    A.minpoly_dvd_charpoly z).trans ?_
+  refine (A.jordanIndex_le_rootMultiplicity_charpoly z).trans ?_
   rw [← count_roots]
   calc
     _ ≤ (A.charpoly.roots.map Complex.re).count z.re := by
