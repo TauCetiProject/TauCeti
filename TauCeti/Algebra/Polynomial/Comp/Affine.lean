@@ -10,10 +10,10 @@ public import Mathlib.RingTheory.Polynomial.ScaleRoots
 /-!
 # Normalized affine substitution of polynomials
 
-Substituting `u X + b` for `X`, with `u` a unit, multiplies the leading coefficient
-of a degree-`d` polynomial by `u^d`. Divide by this factor to preserve the leading
-coefficient, in particular monicity. This makes affine substitution act on the monic
-equations defining polynomial quotient algebras. The construction uses Mathlib's
+Over a commutative semiring, substituting `u X + b` for `X`, with `u` a unit, multiplies
+the leading coefficient of a degree-`d` polynomial by `u^d`. Divide by this factor to
+preserve the leading coefficient, in particular monicity. This makes affine substitution act
+on the monic equations defining polynomial quotient algebras. The construction uses Mathlib's
 `Polynomial.taylor`, then `Polynomial.scaleRoots` with the inverse slope.
 -/
 
@@ -25,9 +25,12 @@ open scoped Polynomial
 
 namespace Polynomial
 
-variable {R : Type*} [CommSemiring R]
+section Semiring
 
-/-- Substitute `u X + b` and normalize by `u⁻ᵈ`, where `d` is the degree of `p`. -/
+variable {R : Type*} [Semiring R]
+
+/-- Taylor translate by `b` and scale the roots by the inverse of `u`. Over a commutative
+semiring this substitutes `u X + b` and normalizes by `u⁻ᵈ`, where `d` is the degree of `p`. -/
 def affineChange (p : R[X]) (u : Rˣ) (b : R) : R[X] :=
   (taylor b p).scaleRoots (↑u⁻¹ : R)
 
@@ -61,6 +64,10 @@ def affineChange (p : R[X]) (u : Rˣ) (b : R) : R[X] :=
     p.affineChange u 0 = p.scaleRoots (↑u⁻¹ : R) := by
   simp [affineChange]
 
+end Semiring
+
+variable {R : Type*} [CommSemiring R]
+
 /-- In terms of ordinary polynomial composition, the normalization is multiplication by
 the inverse slope to the degree of the polynomial. -/
 theorem affineChange_eq_C_mul_comp (p : R[X]) (u : Rˣ) (b : R) :
@@ -81,8 +88,8 @@ theorem affineChange_affineChange (p : R[X]) (u v : Rˣ) (b c : R) :
     (p.affineChange u b).affineChange v c = p.affineChange (u * v) ((u : R) * c + b) := by
   have hcomp : (C (u : R) * X + C b).comp (C (v : R) * X + C c) =
       C (↑(u * v) : R) * X + C ((u : R) * c + b) := by
-    rw [add_comp, mul_comp, X_comp, C_comp, C_comp, mul_add, ← mul_assoc,
-      ← C_mul, ← C_mul, add_assoc, ← C_add, Units.val_mul]
+    simp only [add_comp, mul_comp, X_comp, C_comp, Units.val_mul, C_mul, C_add,
+      mul_add, mul_assoc, add_assoc]
   rw [affineChange_eq_C_mul_comp (p.affineChange u b), natDegree_affineChange,
     affineChange_eq_C_mul_comp p u b, affineChange_eq_C_mul_comp p (u * v)]
   simp only [mul_comp, C_comp, comp_assoc, hcomp, mul_inv_rev, Units.val_mul, mul_pow, C_mul]
