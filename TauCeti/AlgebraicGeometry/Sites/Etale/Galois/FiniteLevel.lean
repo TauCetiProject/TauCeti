@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Functoriality
 public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
+public import TauCeti.FieldTheory.IntermediateField.Inclusion
 public import Mathlib.FieldTheory.KrullTopology
 
 /-!
@@ -91,8 +92,7 @@ def smallEtaleFiniteLevelDiagram (n : ℕ) : FiniteSubextension k Ω ⥤ AddComm
     have h : _root_.IntermediateField.inclusion (leOfHom (f ≫ g)) =
         (_root_.IntermediateField.inclusion (leOfHom g)).comp
           (_root_.IntermediateField.inclusion (leOfHom f)) :=
-      AlgHom.ext fun x ↦
-        (_root_.IntermediateField.inclusion_inclusion (leOfHom f) (leOfHom g) x).symm
+      (_root_.IntermediateField.inclusion_comp_inclusion (leOfHom f) (leOfHom g)).symm
     simp only [h, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.coe_comp,
       Function.comp_apply]
     exact smallEtaleCoverMapOver_genericFiberMap_comp k toBase _ _ F x
@@ -129,7 +129,7 @@ def smallEtaleFiniteLevelCocone (n : ℕ) : Cocone (smallEtaleFiniteLevelDiagram
       naturality {E E'} f := by
         ext x
         have h : E.val.val = E'.val.val.comp (_root_.IntermediateField.inclusion (leOfHom f)) :=
-          AlgHom.ext fun x ↦ (_root_.IntermediateField.coe_inclusion (leOfHom f) x).symm
+          (_root_.IntermediateField.val_comp_inclusion (leOfHom f)).symm
         conv_rhs => simp only [h]
         exact (smallEtaleCoverMapOver_genericFiberMap_comp k toBase _ _ F x).symm }
 
@@ -194,10 +194,8 @@ theorem mem_smallEtaleFiniteLevelSubgroup_iff {n : ℕ}
     refine ⟨(genericFiberι k E.val toBase).smallEtaleCoverMapOver (genericFiberι k E'.val toBase)
       (genericFiberMap k (_root_.IntermediateField.inclusion h) toBase)
       (genericFiberMap_genericFiberι k _ toBase) F n y, ?_⟩
-    have h' : E'.val.val.comp (_root_.IntermediateField.inclusion h) = E.val.val :=
-      AlgHom.ext fun x ↦ _root_.IntermediateField.coe_inclusion h x
     rw [← smallEtaleCoverMapOver_genericFiberMap_comp]
-    simp only [h']
+    simp only [_root_.IntermediateField.val_comp_inclusion h]
 
 /-- **The Galois action preserves the classes coming from a finite level**: for every
 `σ ∈ Gal(Ω/k)`, `ρ(σ)` maps `TauCeti.smallEtaleFiniteLevelSubgroup` into itself. -/
