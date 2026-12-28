@@ -188,7 +188,7 @@ theorem map_mem_zinkRing {R' k' : Type*} [CommRing R'] [CommRing k'] [CharP k' p
   rw [mem_zinkRing_iff, hmap, ← map_residueSection_of_comp_eq (hπ := hπ) hπ' hf, ← map_sub]
   refine map_mem_decayingIdeal f ?_ (mem_zinkRing_iff.1 hx)
   rw [comap_ker, hf, ← comap_ker]
-  exact Ideal.comap_mono bot_le
+  exact Ideal.ker_le_comap π
 
 variable (π hπ) in
 /-- For an injective `π`, that is for `R = k`, Zink's ring is all of `W(k)`. -/
@@ -205,11 +205,11 @@ variable (π hπ) in
 /-- The reduction `W^(R) →+* W(k)` of Zink's ring, the restriction of `W(π)`. It is surjective
 (`zinkRingReduction_surjective`) with kernel `W^(𝔞)` (`zinkRingReduction_eq_zero_iff`). -/
 def zinkRingReduction : zinkRing π hπ →+* 𝕎 k :=
-  (map π).comp (zinkRing π hπ).subtype
+  (map π).domRestrict (zinkRing π hπ)
 
 @[simp]
 theorem zinkRingReduction_apply (x : zinkRing π hπ) : zinkRingReduction π hπ x = map π x :=
-  (rfl)
+  domRestrict_apply _ _
 
 variable (π hπ) in
 /-- The reduction `W^(R) → W(k)` is surjective, split by the canonical section. -/
@@ -224,12 +224,12 @@ theorem zinkRingReduction_eq_zero_iff {x : zinkRing π hπ} :
 variable (π hπ) in
 /-- The Frobenius of Zink's ring, the restriction of the Witt vector Frobenius of `W(R)`. -/
 def zinkRingFrobenius : zinkRing π hπ →+* zinkRing π hπ :=
-  (frobenius.comp (zinkRing π hπ).subtype).codRestrict _ fun x ↦ frobenius_mem_zinkRing x.property
+  frobenius.restrict (zinkRing π hπ) (zinkRing π hπ) fun _ hx ↦ frobenius_mem_zinkRing hx
 
 @[simp]
 theorem coe_zinkRingFrobenius (x : zinkRing π hπ) :
     (zinkRingFrobenius π hπ x : 𝕎 R) = frobenius (x : 𝕎 R) :=
-  (rfl)
+  coe_restrict_apply _ _ _ _ _
 
 variable (π hπ) in
 /-- **The canonical additive splitting** `W^(R) ≃ W(k) × W^(𝔞)`, sending `x` to its reduction

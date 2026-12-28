@@ -15,7 +15,7 @@ Let `k` be a perfect field of characteristic `p`, and let `A` be a discrete valu
 `p ≠ 0`, with a local ring homomorphism `W(k) → A` such that `W(k)` maps onto the residue field of
 `A`.
 For example `A` can be any complete discrete valuation ring of mixed characteristic with residue
-field `k`, by `TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`. Let `π` be a uniformizer of
+field `k`, by `RingHom.residueLift`. Let `π` be a uniformizer of
 `A`, and let `e` be the absolute ramification index, so that `p` is a unit times `π ^ e`.
 
 This file gives a basis of `W_n(A) / p` over `k`, which acts through the residue coefficient map

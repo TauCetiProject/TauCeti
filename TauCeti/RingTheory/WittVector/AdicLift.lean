@@ -28,9 +28,10 @@ correspond to ring homomorphisms `k →+* A ⧸ I` (`TauCeti.WittVector.adicLift
 
 In particular, if `π : A →+* k` is surjective and `A` is complete for the ideal `ker π`, for
 instance a complete local ring with residue field `k`, then there is exactly one ring homomorphism
-`𝕎 k →+* A` over `k` (`TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`). This is the
-canonical `𝕎 k`-algebra structure on such a ring, used for instance to compare deformations over
-complete local rings with residue field `k` with maps out of power series rings over `𝕎 k`.
+`𝕎 k →+* A` over `k`, namely `RingHom.residueLift π hπ` (`RingHom.comp_residueLift`,
+`RingHom.eq_residueLift`). This is the canonical `𝕎 k`-algebra structure on such a ring, used for
+instance to compare deformations over complete local rings with residue field `k` with maps out of
+power series rings over `𝕎 k`.
 
 The construction follows that of Fontaine's map in `Mathlib.RingTheory.Perfectoid.FontaineTheta`,
 which is the case of the ideal `(p)`. If `p ∈ I` and the Witt coordinates of `x : 𝕎 A` lie in `I`,
@@ -80,10 +81,9 @@ homomorphisms `𝕎 k →+* A` which agree modulo `I` agree on `[x] = [x ^ (1 / 
   and in `k`.
 * `TauCeti.WittVector.existsUnique_mk_comp_eq_comp_constantCoeff`: existence and uniqueness of a
   lift `𝕎 k →+* A` of a ring homomorphism `k →+* A ⧸ J`, for `J ⊇ I` with `x ^ p ∈ I` for `x ∈ J`.
-* `TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`: existence and uniqueness of a ring
-  homomorphism `𝕎 k →+* A` over `k`, for `A` complete along the kernel of `π : A →+* k`; it is
-  `RingHom.residueLift π hπ` (`RingHom.comp_residueLift`, `RingHom.eq_residueLift`), and it is
-  natural in `A` and `k` (`RingHom.comp_residueLift_of_comp_eq`).
+* `RingHom.comp_residueLift`, `RingHom.eq_residueLift`: `RingHom.residueLift π hπ` is the unique
+  ring homomorphism `𝕎 k →+* A` over `k`, for `A` complete along the kernel of `π : A →+* k`.
+* `RingHom.comp_residueLift_of_comp_eq`: `RingHom.residueLift` is natural in `A` and `k`.
 
 ## References
 
@@ -461,19 +461,3 @@ theorem comp_residueLift_of_comp_eq {B k' : Type*} [CommRing B] [CommRing k'] [C
   simp [mem_ker, h, map_coeff]
 
 end RingHom
-
-namespace TauCeti.WittVector
-
-open _root_.WittVector
-
-/-- **The `𝕎 k`-algebra structure over `k`**: if `π : A →+* k` is surjective and `A` is complete
-for the ideal `ker π` (for instance, a complete local ring with residue field `k` and residue map
-`π`), there is exactly one ring homomorphism `𝕎 k →+* A` lifting the reduction `𝕎 k →+* k`
-through `π`. -/
-theorem existsUnique_comp_eq_constantCoeff {p : ℕ} [Fact p.Prime] {A k : Type*} [CommRing A]
-    [CommRing k] [CharP k p] [PerfectRing k p] {π : A →+* k} (hπ : Function.Surjective π)
-    [IsAdicComplete (RingHom.ker π) A] :
-    ∃! f : _root_.WittVector p k →+* A, π.comp f = constantCoeff :=
-  ⟨π.residueLift hπ, π.comp_residueLift hπ, fun _ hf ↦ RingHom.eq_residueLift hπ hf⟩
-
-end TauCeti.WittVector

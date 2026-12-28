@@ -42,6 +42,8 @@ the counit law `W(w₀) ∘ Δ = id` of the coefficient diagonal
 
 ## Main results
 
+* `RingHom.isDeltaMap_residueSection`, `RingHom.eq_residueSection`: `s` is the unique `δ`-map
+  `W(k) → W(R)` with zeroth coordinate `λ` (`RingHom.deltaLift_residueLift`).
 * `RingHom.map_residueSection`: `s` is a section of the reduction `W(R) → W(k)`.
 * `RingHom.map_residueSection_of_comp_eq`: `s` is natural in `R` and `k`.
 
@@ -76,6 +78,24 @@ the cofree `δ`-ring `W(R)`, that is, `W(λ) ∘ Δ` for the coefficient diagona
 def residueSection : 𝕎 k →+* 𝕎 R :=
   (deltaLift p (𝕎 k) R (residueLift π hπ)).val
 
+/-- `s` is a `δ`-map: it commutes with the `δ`-structures of `W(k)` and `W(R)`. -/
+theorem isDeltaMap_residueSection : DeltaRing.IsDeltaMap p (residueSection π hπ) :=
+  (deltaLift p (𝕎 k) R (residueLift π hπ)).property
+
+/-- `residueSection π hπ` is the `δ`-map attached to `residueLift π hπ` by the universal property
+`TauCeti.WittVector.deltaLift` of the cofree `δ`-ring `W(R)`. -/
+theorem deltaLift_residueLift :
+    deltaLift p (𝕎 k) R (residueLift π hπ) =
+      ⟨residueSection π hπ, isDeltaMap_residueSection π hπ⟩ :=
+  (rfl)
+
+/-- Conversely, `residueLift π hπ` is the zeroth coordinate of the `δ`-map `residueSection π hπ`
+under the universal property `TauCeti.WittVector.deltaLift`. -/
+theorem deltaLift_symm_residueSection :
+    (deltaLift p (𝕎 k) R).symm ⟨residueSection π hπ, isDeltaMap_residueSection π hπ⟩ =
+      residueLift π hπ := by
+  rw [← deltaLift_residueLift, Equiv.symm_apply_apply]
+
 /-- The defining formula of `residueSection π hπ`: `s x = W(λ) (Δ x)`. -/
 theorem residueSection_apply (x : 𝕎 k) :
     residueSection π hπ x = map (residueLift π hπ) (DeltaRing.toWittVector p (𝕎 k) x) :=
@@ -93,6 +113,13 @@ theorem ghostComponent_residueSection (n : ℕ) (x : 𝕎 k) :
 theorem coeff_zero_residueSection (x : 𝕎 k) :
     (residueSection π hπ x).coeff 0 = residueLift π hπ x := by
   rw [residueSection_apply, map_coeff, DeltaRing.coeff_zero_toWittVector]
+
+variable {π hπ} in
+/-- `s` is the only `δ`-map `W(k) → W(R)` whose zeroth coordinate is `λ = residueLift π hπ`. -/
+theorem eq_residueSection {g : 𝕎 k →+* 𝕎 R} (hg : DeltaRing.IsDeltaMap p g)
+    (h : ∀ x, (g x).coeff 0 = residueLift π hπ x) : g = residueSection π hπ :=
+  isDeltaMap_ext hg (isDeltaMap_residueSection π hπ) fun x ↦ by
+    rw [h, coeff_zero_residueSection]
 
 /-- `s` is a section of the reduction `W(π) : W(R) → W(k)`: by the counit law
 `W(w₀) ∘ Δ = id` of the coefficient diagonal. -/
@@ -114,7 +141,7 @@ theorem residueSection_injective : Function.Injective (residueSection π hπ) :=
 @[simp]
 theorem frobenius_residueSection (x : 𝕎 k) :
     frobenius (residueSection π hπ x) = residueSection π hπ (frobenius x) := by
-  have h := (deltaLift p (𝕎 k) R (residueLift π hπ)).property.map_frobenius x
+  have h := (isDeltaMap_residueSection π hπ).map_frobenius x
   rw [frobenius_wittVector, frobenius_wittVector] at h
   exact h.symm
 
