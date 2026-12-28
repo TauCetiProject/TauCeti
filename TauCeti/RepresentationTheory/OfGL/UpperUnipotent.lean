@@ -57,6 +57,35 @@ theorem adRepresentation_apply_of_upperRightHom {t : k} (hu : ρ g = upperRightH
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, vecMul, dotProduct, Fin.sum_univ_two] <;> ring
 
+/-- If `U` acts by the standard upper transvection and `U D = D U²`, then two is a unit
+and the adjoint action of `D` doubles the lower-left entry. -/
+theorem isUnit_two_and_adRepresentation_apply_of_sq {U D : G}
+    (hu : ρ U = upperRightHom 1) (he : U * D = D * (U * U)) :
+    IsUnit (2 : k) ∧ ∀ X : Matrix (Fin 2) (Fin 2) k, adRepresentation ρ D X 1 0 = 2 * X 1 0 := by
+  have h := congrArg ρ he
+  rw [map_mul, map_mul, map_mul, hu, ← AddChar.map_add_eq_mul, one_add_one_eq_two] at h
+  have h10 : ρ D 1 0 = 0 := by
+    simpa [Matrix.mul_apply, Fin.sum_univ_two] using
+      congrArg (fun g : GL (Fin 2) k ↦ g 0 0) h
+  have hd : ρ D 1 1 = 2 * ρ D 0 0 := by
+    apply add_left_cancel (a := ρ D 0 1)
+    rw [add_comm (ρ D 0 1) (2 * _)]
+    simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using
+      congrArg (fun g : GL (Fin 2) k ↦ g 0 1) h
+  have hdet := Matrix.isUnits_det_units (ρ D)
+  rw [det_fin_two, h10, mul_zero, sub_zero, hd, IsUnit.mul_iff, IsUnit.mul_iff] at hdet
+  refine ⟨hdet.2.1, ?_⟩
+  intro X
+  have hx : adRepresentation ρ D X * (ρ D : Matrix (Fin 2) (Fin 2) k) =
+      (ρ D : Matrix (Fin 2) (Fin 2) k) * X := by
+    rw [adRepresentation_apply, mul_assoc, Units.inv_mul, mul_one]
+  have heq := congrArg (fun Y : Matrix (Fin 2) (Fin 2) k ↦ Y 1 0) hx
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, h10, hd, mul_zero, zero_mul, add_zero,
+    zero_add] at heq
+  apply hdet.1.mul_left_inj.mp
+  rw [heq]
+  ring
+
 /-- For the standard upper transvection, the image of `Ad(U) - 1` on trace-zero matrices
 consists of the upper triangular ones when two is a unit. -/
 theorem mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom
