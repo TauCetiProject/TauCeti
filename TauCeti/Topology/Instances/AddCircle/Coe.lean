@@ -23,6 +23,9 @@ lift to `𝕜 × Y` is continuous, and a jointly continuous family on `𝕜 × Y
 first variable, descends to a continuous map on `AddCircle p × Y`, or, curried, to a continuous
 path of continuous maps on `AddCircle p`.
 
+When `𝕜` is an archimedean ordered group and `p > 0`, any point of `AddCircle p` is reached from
+every point, itself included, by adding an element of `(0, p]`.
+
 ## Main results
 
 * `TauCeti.AddCircle.periodic_comp_coe`: `t ↦ g t` is `p`-periodic.
@@ -41,6 +44,7 @@ path of continuous maps on `AddCircle p`.
   variable, as a continuous map on `AddCircle p × Y`.
 * `AddCircle.liftCurry`: a jointly continuous map on `Y × 𝕜`, `p`-periodic in the second
   variable, as a continuous path `Y → C(AddCircle p, Z)` of loops.
+* `AddCircle.exists_mem_Ioc_add_coe_eq`: every point is `x + t` for some `t ∈ (0, p]`.
 * `Function.Periodic.liftContinuousMap`: a continuous `p`-periodic function on `𝕜`, as a
   continuous map on `AddCircle p`.
 -/
@@ -184,6 +188,14 @@ theorem liftCurry_apply_coe [TopologicalSpace 𝕜] [SeparatelyContinuousAdd �
     (hper : ∀ y x, g (y, x + p) = g (y, x)) (y : Y) (x : 𝕜) :
     liftCurry g hg hper y (x : AddCircle p) = g (y, x) :=
   liftProd_coe (fun x y ↦ g (y, x)) (hg.comp continuous_swap) hper x y
+
+/-- Every point `y` of the circle is reached from `x` by adding some `t` in `(0, p]`, that is, by
+moving in the positive direction for at most one full turn. The case `x = 0` is
+`AddCircle.eq_coe_Ioc`. -/
+theorem exists_mem_Ioc_add_coe_eq [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [Archimedean 𝕜]
+    [Fact (0 < p)] (x y : AddCircle p) : ∃ t ∈ Set.Ioc 0 p, x + (t : AddCircle p) = y := by
+  obtain ⟨t, ht, hty⟩ := eq_coe_Ioc (y - x)
+  exact ⟨t, ht, by rw [hty, add_sub_cancel]⟩
 
 end AddCircle
 

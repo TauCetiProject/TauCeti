@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
