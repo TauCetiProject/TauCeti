@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Chains
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.Singular.SupportedChains
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 
 /-!
 # The degree of a singular chain at a point off its boundary
@@ -111,7 +112,7 @@ theorem toLocalChains_surjective (S : Set X) (n : ℕ) :
 `X ∖ S`. -/
 theorem toLocalChains_apply_eq_zero_iff (S : Set X) {n : ℕ}
     (c : ((singularChains ℤ).obj (TopCat.of X)).X n) :
-    (toLocalChains S).f n c = 0 ↔ c ∈ singularChainsIn Sᶜ n := by
+    (toLocalChains S).f n c = 0 ↔ c ∈ singularChainsIn ℤ Sᶜ n := by
   let P := TopPair.ofSubset (Sᶜ : Set (TopCat.of X))
   let ψ := (AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).map uliftIntIso.inv
   -- The coefficient change is natural in the space.
@@ -150,7 +151,7 @@ theorem map_comp_toLocalChains {S : Set X} {T : Set Y} (f : C(Y, X)) (h : f ⁻�
 
 /-- A chain with boundary supported in `X ∖ S` is a cycle in the relative chains of
 `(X, X ∖ S)`. -/
-theorem d_toLocalChains {S : Set X} {n : ℕ} (b : singularRelativeCycles Sᶜ (n + 1)) :
+theorem d_toLocalChains {S : Set X} {n : ℕ} (b : singularRelativeCycles ℤ Sᶜ (n + 1)) :
     (localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S).d (n + 1) n
       ((toLocalChains S).f (n + 1) b) = 0 := by
   rw [HomologicalComplex.Hom.comm_apply]
@@ -158,7 +159,7 @@ theorem d_toLocalChains {S : Set X} {n : ℕ} (b : singularRelativeCycles Sᶜ (
 
 /-- **The local homology class of a chain.** An integral singular `(n + 1)`-chain of `X` whose
 boundary misses `S` is a cycle relative to `X ∖ S`; this is its class in `Hₙ₊₁(X, X ∖ S; ℤ)`. -/
-def chainLocalClass (S : Set X) (n : ℕ) : singularRelativeCycles Sᶜ (n + 1) →+
+def chainLocalClass (S : Set X) (n : ℕ) : singularRelativeCycles ℤ Sᶜ (n + 1) →+
     localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) S (n + 1) where
   toFun b := (localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S).moduleCatKerHomologyClass
     (m := n) (by simp) ⟨(toLocalChains S).f (n + 1) b, d_toLocalChains b⟩
@@ -172,17 +173,17 @@ def chainLocalClass (S : Set X) (n : ℕ) : singularRelativeCycles Sᶜ (n + 1) 
 /-- The class of a chain is the homology class of its image in the relative chains
 `C(X, X ∖ S)`. -/
 theorem chainLocalClass_apply {S : Set X} {n : ℕ}
-    (b : singularRelativeCycles Sᶜ (n + 1)) :
+    (b : singularRelativeCycles ℤ Sᶜ (n + 1)) :
     chainLocalClass S n b =
       (localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S).moduleCatKerHomologyClass
         (m := n) (by simp) ⟨(toLocalChains S).f (n + 1) b, d_toLocalChains b⟩ :=
   (rfl)
 
 /-- The class of a chain vanishes exactly when the chain is a boundary up to a chain off `S`. -/
-theorem chainLocalClass_eq_zero_iff {S : Set X} {n : ℕ} (b : singularRelativeCycles Sᶜ (n + 1)) :
+theorem chainLocalClass_eq_zero_iff {S : Set X} {n : ℕ} (b : singularRelativeCycles ℤ Sᶜ (n + 1)) :
     chainLocalClass S n b = 0 ↔
       ∃ w, b.val - ((singularChains ℤ).obj (TopCat.of X)).d (n + 2) (n + 1) w ∈
-        singularChainsIn Sᶜ (n + 1) := by
+        singularChainsIn ℤ Sᶜ (n + 1) := by
   rw [chainLocalClass_apply, HomologicalComplex.moduleCatKerHomologyClass_apply,
     HomologicalComplex.moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ (m := n + 2) (by simp),
     HomologicalComplex.iCycles_moduleCatCyclesMk]
@@ -211,7 +212,7 @@ theorem chainLocalClass_surjective (S : Set X) (n : ℕ) :
 /-- **The class of a chain is natural.** If `f ⁻¹' S ⊆ T`, the map of local homology induced by `f`
 sends the class of a chain along `T` to the class of the pushed-forward chain along `S`. -/
 theorem localHomologyMap_chainLocalClass {S : Set X} {T : Set Y} (f : C(Y, X)) (h : f ⁻¹' S ⊆ T)
-    {n : ℕ} (b : singularRelativeCycles Tᶜ (n + 1)) :
+    {n : ℕ} (b : singularRelativeCycles ℤ Tᶜ (n + 1)) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f h (n + 1) (chainLocalClass T n b) =
       chainLocalClass S n ⟨((singularChains ℤ).map (TopCat.ofHom f)).f (n + 1) b,
         map_f_mem_singularRelativeCycles f
@@ -223,7 +224,7 @@ theorem localHomologyMap_chainLocalClass {S : Set X} {T : Set Y} (f : C(Y, X)) (
 
 /-- The class of a chain along `T` restricts to its class along every `S ⊆ T`. -/
 theorem localHomologyRestriction_chainLocalClass {S T : Set X} (h : S ⊆ T) {n : ℕ}
-    (b : singularRelativeCycles Tᶜ (n + 1)) :
+    (b : singularRelativeCycles ℤ Tᶜ (n + 1)) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) h (n + 1) (chainLocalClass T n b) =
       chainLocalClass S n
         ⟨b, singularRelativeCycles_mono (compl_subset_compl.2 h) (n + 1) b.property⟩ := by
@@ -245,43 +246,43 @@ variable [T2Space X] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fini
 integral singular `(n + 1)`-chain whose boundary misses `x` has a class in the local homology
 `Hₙ₊₁(X, X ∖ {x}; ℤ)`, and its degree at `x` is the integer `m` for which this class is
 `m • o x`: the number of times the chain covers `x`, counted with signs. -/
-def chainDegree (x : X) : singularRelativeCycles ({x}ᶜ : Set X) (n + 1) →+ ℤ :=
+def chainDegree (x : X) : singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1) →+ ℤ :=
   (o.localOrientationEquiv hd x).symm.toLinearMap.toAddMonoidHom.comp (chainLocalClass {x} n)
 
 /-- The degree of a chain at `x` is the multiple of the local orientation given by its class. -/
-theorem chainDegree_eq_iff {x : X} (b : singularRelativeCycles ({x}ᶜ : Set X) (n + 1)) (m : ℤ) :
+theorem chainDegree_eq_iff {x : X} (b : singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1)) (m : ℤ) :
     o.chainDegree hd x b = m ↔ chainLocalClass {x} n b = m • (o x).val := by
   rw [← localOrientationEquiv_apply o hd]
   exact LinearEquiv.symm_apply_eq _
 
 /-- The class of a chain at `x` is its degree times the local orientation. -/
 theorem chainDegree_smul_eq_chainLocalClass {x : X}
-    (b : singularRelativeCycles ({x}ᶜ : Set X) (n + 1)) :
+    (b : singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1)) :
     o.chainDegree hd x b • (o x).val = chainLocalClass {x} n b :=
   ((o.chainDegree_eq_iff hd b _).1 rfl).symm
 
 /-- A chain has degree zero at `x` exactly when it is a boundary up to a chain off `x`. -/
-theorem chainDegree_eq_zero_iff {x : X} (b : singularRelativeCycles ({x}ᶜ : Set X) (n + 1)) :
+theorem chainDegree_eq_zero_iff {x : X} (b : singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1)) :
     o.chainDegree hd x b = 0 ↔
       ∃ w, b.val - ((singularChains ℤ).obj (TopCat.of X)).d (n + 2) (n + 1) w ∈
-        singularChainsIn ({x}ᶜ : Set X) (n + 1) := by
+        singularChainsIn ℤ ({x}ᶜ : Set X) (n + 1) := by
   rw [chainDegree_eq_iff, zero_smul, chainLocalClass_eq_zero_iff]
 
 /-- A chain that misses `x` has degree zero at `x`. -/
 theorem chainDegree_eq_zero_of_mem_singularChainsIn {x : X}
-    (b : singularRelativeCycles ({x}ᶜ : Set X) (n + 1))
-    (hb : b.val ∈ singularChainsIn ({x}ᶜ : Set X) (n + 1)) : o.chainDegree hd x b = 0 :=
+    (b : singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1))
+    (hb : b.val ∈ singularChainsIn ℤ ({x}ᶜ : Set X) (n + 1)) : o.chainDegree hd x b = 0 :=
   (o.chainDegree_eq_zero_iff hd b).2 ⟨0, by simpa using hb⟩
 
 /-- **The degree is linear on underlying chains.** The degree of `b - c • b'` at `x` is the degree
 of `b` minus `c` times the degree of `b'`. -/
 theorem chainDegree_sub_zsmul {x : X} {b b' : ((singularChains ℤ).obj (TopCat.of X)).X (n + 1)}
-    {c : ℤ} (h : b ∈ singularRelativeCycles ({x}ᶜ : Set X) (n + 1))
-    (h' : b' ∈ singularRelativeCycles ({x}ᶜ : Set X) (n + 1)) :
+    {c : ℤ} (h : b ∈ singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1))
+    (h' : b' ∈ singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1)) :
     o.chainDegree hd x ⟨b - c • b', sub_mem h (zsmul_mem h' c)⟩ =
       o.chainDegree hd x ⟨b, h⟩ - c * o.chainDegree hd x ⟨b', h'⟩ := by
   have hsub : (⟨b - c • b', sub_mem h (zsmul_mem h' c)⟩ :
-      singularRelativeCycles ({x}ᶜ : Set X) (n + 1)) =
+      singularRelativeCycles ℤ ({x}ᶜ : Set X) (n + 1)) =
       ⟨b, h⟩ - c • ⟨b', h'⟩ :=
     Subtype.ext (by rw [Submodule.coe_sub, Submodule.coe_smul_of_tower])
   rw [hsub, map_sub, map_zsmul, smul_eq_mul]
@@ -290,50 +291,12 @@ theorem chainDegree_sub_zsmul {x : X} {b b' : ((singularChains ℤ).obj (TopCat.
 theorem chainDegree_surjective (x : X) : Function.Surjective (o.chainDegree hd x) :=
   (o.localOrientationEquiv hd x).symm.surjective.comp (chainLocalClass_surjective _ _)
 
-/-- **The degree is constant along a compact convex set of a chart.** If the boundary of a chain
-misses the image of a compact convex set `K` of a chart, then the chain has the same degree at all
-points of that image. -/
-private theorem chainDegree_eq_of_mem_symm_image (φ : OpenPartialHomeomorph X E) {K : Set E}
-    (hK : Convex ℝ K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target)
-    {b : ((singularChains ℤ).obj (TopCat.of X)).X (n + 1)}
-    (hb : b ∈ singularRelativeCycles (φ.symm '' K)ᶜ (n + 1)) {x y : X} (hx : x ∈ φ.symm '' K)
-    (hy : y ∈ φ.symm '' K) :
-    o.chainDegree hd x ⟨b, singularRelativeCycles_mono
-        (compl_subset_compl.2 (singleton_subset_iff.2 hx)) (n + 1) hb⟩ =
-      o.chainDegree hd y ⟨b, singularRelativeCycles_mono
-        (compl_subset_compl.2 (singleton_subset_iff.2 hy)) (n + 1) hb⟩ := by
-  have hclass {z : X} (hz : z ∈ φ.symm '' K) := localHomologyRestriction_chainLocalClass
-    (singleton_subset_iff.2 hz) ⟨b, hb⟩
-  -- The segment from `x` to `y` in the chart is a path inside the image of `K`.
-  obtain ⟨v, hv, rfl⟩ := hx
-  obtain ⟨w, hw, rfl⟩ := hy
-  let γ : Path (φ.symm v) (φ.symm w) := (Path.segment v w).map'
-    (φ.continuousOn_symm.mono (by
-      rw [Path.range_segment]
-      exact (hK.segment_subset hv hw).trans hKφ))
-  have hγ (t) : γ t ∈ φ.symm '' K :=
-    mem_image_of_mem _ (hK.segment_subset hv hw (Path.range_segment v w ▸ mem_range_self t))
-  have h := congr(($(localHomologyRestriction_comp_localHomologyTransport
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hK hKc hKφ γ hγ (n + 1))).hom (chainLocalClass _ n ⟨b, hb⟩))
-  have ho := congrArg Subtype.val (o.localOrientationTransport_apply
-    (Path.Homotopic.Quotient.mk γ :
-      FundamentalGroupoid.mk (φ.symm v) ⟶ FundamentalGroupoid.mk (φ.symm w)))
-  rw [coe_localOrientationTransport] at ho
-  -- Transport along `γ` carries the class at `φ.symm v` to the class at `φ.symm w`.
-  have h' := (congrArg (localHomologyTransport (ModuleCat.of ℤ (ULift.{0} ℤ)) X E (n + 1)
-    (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (φ.symm v) ⟶
-      FundamentalGroupoid.mk (φ.symm w))).hom (hclass (mem_image_of_mem _ hv))).symm.trans
-    (h.trans (hclass (mem_image_of_mem _ hw)))
-  rw [← o.chainDegree_smul_eq_chainLocalClass hd] at h'
-  refine ((o.chainDegree_eq_iff hd _ _).2 (h'.symm.trans ?_)).symm
-  exact (map_zsmul _ _ _).trans (congrArg _ ho)
-
 /-- **The degree of a chain is constant off its boundary.** If the boundary of a chain is supported
 in a closed set `A`, then the chain has the same degree at all points of a preconnected set
 disjoint from `A`. -/
 theorem chainDegree_eq_of_isPreconnected {A S : Set X} (hA : IsClosed A) (hS : IsPreconnected S)
     (hSA : Disjoint S A) {b : ((singularChains ℤ).obj (TopCat.of X)).X (n + 1)}
-    (hb : b ∈ singularRelativeCycles A (n + 1)) {x y : X} (hx : x ∈ S) (hy : y ∈ S) :
+    (hb : b ∈ singularRelativeCycles ℤ A (n + 1)) {x y : X} (hx : x ∈ S) (hy : y ∈ S) :
     o.chainDegree hd x ⟨b, singularRelativeCycles_mono
         (subset_compl_singleton_iff.2 (disjoint_left.1 hSA hx)) (n + 1) hb⟩ =
       o.chainDegree hd y ⟨b, singularRelativeCycles_mono
@@ -347,27 +310,26 @@ theorem chainDegree_eq_of_isPreconnected {A S : Set X} (hA : IsClosed A) (hS : I
   rw [← hf (disjoint_left.1 hSA hx), ← hf (disjoint_left.1 hSA hy)]
   refine hS.constant (fun z hz ↦ ContinuousAt.continuousWithinAt ?_) hx hy
   have hzA : z ∉ A := disjoint_left.1 hSA hz
-  let φ := chartAt E z
-  have hzφ : z ∈ φ.source := mem_chart_source E z
-  -- A closed ball around `φ z` in the chart whose image misses `A`.
-  have hnhds : φ.target ∩ φ.symm ⁻¹' Aᶜ ∈ 𝓝 (φ z) :=
-    Filter.inter_mem (φ.open_target.mem_nhds (φ.map_source hzφ))
-      ((φ.continuousAt_symm (φ.map_source hzφ)).preimage_mem_nhds
-        (hA.isOpen_compl.mem_nhds (by rwa [φ.left_inv hzφ])))
-  obtain ⟨r, hr, hrK⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hnhds
-  have hKA : A ⊆ (φ.symm '' Metric.closedBall (φ z) r)ᶜ := by
-    rintro a ha ⟨v, hv, rfl⟩
-    exact (hrK hv).2 ha
-  have hmem : φ.symm '' Metric.closedBall (φ z) r ∈ 𝓝 z := by
-    rw [φ.symm.image_eq_target_inter_inv_preimage (hrK.trans inter_subset_left)]
-    exact Filter.inter_mem (φ.open_source.mem_nhds hzφ)
-      ((φ.continuousAt hzφ).preimage_mem_nhds (Metric.closedBall_mem_nhds _ hr))
+  -- A compact neighbourhood `B` of `z` missing `A` along which local homology is constant.
+  obtain ⟨B, hBz, hBc, hBA, hiso⟩ :=
+    exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction (E := E)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (hA.isOpen_compl.mem_nhds hzA) (n + 1)
+  have hbB : b ∈ singularRelativeCycles ℤ Bᶜ (n + 1) :=
+    singularRelativeCycles_mono (subset_compl_comm.1 hBA) (n + 1) hb
+  -- The class of `b` along `B` is its degree at `z` times the fundamental class along `B`.
+  have hclass : chainLocalClass B n ⟨b, hbB⟩ = f z • o.fundamentalClassOn hd hBc := by
+    have hzB := mem_of_mem_nhds hBz
+    have := hiso z hzB
+    refine (ConcreteCategory.bijective_of_isIso (localHomologyRestriction
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (singleton_subset_iff.2 hzB) (n + 1))).injective ?_
+    rw [localHomologyRestriction_chainLocalClass, map_zsmul,
+      o.localHomologyRestriction_fundamentalClassOn hd hBc hzB, hf hzA,
+      chainDegree_smul_eq_chainLocalClass]
   refine continuousAt_const.congr (f := fun _ ↦ f z) ?_
-  filter_upwards [hmem] with w hw
-  rw [hf hzA, hf fun h ↦ hKA h hw]
-  exact o.chainDegree_eq_of_mem_symm_image hd φ (convex_closedBall _ _) (isCompact_closedBall _ _)
-    (hrK.trans inter_subset_left) (singularRelativeCycles_mono hKA (n + 1) hb)
-    (mem_of_mem_nhds hmem) hw
+  filter_upwards [hBz] with w hw
+  rw [hf fun h ↦ hBA hw h, eq_comm, chainDegree_eq_iff,
+    ← localHomologyRestriction_chainLocalClass (singleton_subset_iff.2 hw) ⟨b, hbB⟩, hclass,
+    map_zsmul, o.localHomologyRestriction_fundamentalClassOn hd hBc hw]
 
 /-- **The degree of a chain under an oriented open embedding.** If the open embedding `j` carries
 the local orientation of `o'` at `y` to the local orientation of `o` at `j y`, then the degree of
@@ -376,7 +338,7 @@ theorem chainDegree_map [T2Space Y] {E' : Type} [NormedAddCommGroup E'] [NormedS
     [FiniteDimensional ℝ E'] [ChartedSpace E' Y] (o' : HomologicalOrientation Y E' (n + 1))
     (hd' : finrank ℝ E' = n + 1) (j : C(Y, X)) (hj : IsOpenEmbedding j) {y : Y}
     (ho : hj.localOrientationEquiv y (n + 1) (o' y) = o (j y))
-    (b : singularRelativeCycles ({y}ᶜ : Set Y) (n + 1)) :
+    (b : singularRelativeCycles ℤ ({y}ᶜ : Set Y) (n + 1)) :
     o.chainDegree hd (j y) ⟨((singularChains ℤ).map (TopCat.ofHom j)).f (n + 1) b,
         map_f_mem_singularRelativeCycles j (V := {y}ᶜ) (U := {j y}ᶜ)
           (fun _ hz h ↦ hz (hj.injective h)) b.property⟩ =

@@ -153,19 +153,19 @@ private theorem planeArc_one_im (t : I) : (planeArc 1 t).im = -(planeArc 0 t).im
     mul_one, add_comm, Real.sin_add_pi]
 
 private theorem pathChain_planeArc_mem_sphere (a : ℝ) :
-    pathChain ℤ (X := TopCat.of ℂ) (planeArc a) ∈ singularChainsIn (Metric.sphere (0 : ℂ) 1) 1 :=
+    pathChain ℤ (X := TopCat.of ℂ) (planeArc a) ∈ singularChainsIn ℤ (Metric.sphere (0 : ℂ) 1) 1 :=
   pathChain_mem_singularChainsIn _ fun t ↦ by
     rw [mem_sphere_zero_iff_norm, planeArc_apply, norm_exp_ofReal_mul_I]
 
 /-- The upper half disc: a chain of the closed upper half plane bounded by the segment `[-1, 1]` and
 the upper half circle. -/
 private theorem exists_upperHalfDisc :
-    ∃ T ∈ singularChainsIn {z : ℂ | 0 ≤ z.im} 2,
+    ∃ T ∈ singularChainsIn ℤ {z : ℂ | 0 ≤ z.im} 2,
       ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T =
         pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap +
           pathChain ℤ (X := TopCat.of ℂ) (planeArc 0) := by
   have : ContractibleSpace {z : ℂ | 0 ≤ z.im} :=
-    (convex_halfSpace_ge Complex.imLm.isLinear 0).contractibleSpace ⟨0, by simp⟩
+    (convex_halfSpace_im_ge 0).contractibleSpace ⟨0, by simp⟩
   refine exists_mem_singularChainsIn_d_eq (add_mem
     (pathChain_mem_singularChainsIn _ fun t ↦ ?_)
     (pathChain_mem_singularChainsIn _ planeArc_zero_im_nonneg)) ?_
@@ -177,12 +177,12 @@ private theorem exists_upperHalfDisc :
 /-- The lower half disc: a chain of the closed lower half plane bounded by the lower half circle and
 the reversed segment `[-1, 1]`. -/
 private theorem exists_lowerHalfDisc :
-    ∃ T ∈ singularChainsIn {z : ℂ | z.im ≤ 0} 2,
+    ∃ T ∈ singularChainsIn ℤ {z : ℂ | z.im ≤ 0} 2,
       ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T =
         pathChain ℤ (X := TopCat.of ℂ) (planeArc 1) -
           pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap := by
   have : ContractibleSpace {z : ℂ | z.im ≤ 0} :=
-    (convex_halfSpace_le Complex.imLm.isLinear 0).contractibleSpace ⟨0, by simp⟩
+    (convex_halfSpace_im_le 0).contractibleSpace ⟨0, by simp⟩
   refine exists_mem_singularChainsIn_d_eq (sub_mem
     (pathChain_mem_singularChainsIn _ fun t ↦
       (planeArc_one_im t).trans_le (neg_nonpos.2 (planeArc_zero_im_nonneg t)))
@@ -200,7 +200,7 @@ private theorem isUnit_chainDegree_of_d_eq (o : HomologicalOrientation ℂ ℂ 2
     {D : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2}
     (hD : ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 D =
       pathChain ℤ (X := TopCat.of ℂ) (planeArc 0) + pathChain ℤ (X := TopCat.of ℂ) (planeArc 1))
-    (h : D ∈ singularRelativeCycles ({0}ᶜ : Set ℂ) 2) :
+    (h : D ∈ singularRelativeCycles ℤ ({0}ᶜ : Set ℂ) 2) :
     IsUnit (o.chainDegree (n := 1) finrank_real_complex 0 ⟨D, h⟩) := by
   let ι : C(({0}ᶜ : Set ℂ), ℂ) := ContinuousMap.subtypeVal _
   obtain ⟨⟨b, hb⟩, hb1⟩ := o.chainDegree_surjective (n := 1) finrank_real_complex 0 1
@@ -239,10 +239,10 @@ plane with boundary the segment `[-1, 1]` of the real axis followed by a chain o
 and its degree at `i / 2` is a unit. -/
 private theorem exists_halfDisc (o : HomologicalOrientation ℂ ℂ 2) :
     ∃ T : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2,
-      T ∈ singularChainsIn {z : ℂ | 0 ≤ z.im} 2 ∧
+      T ∈ singularChainsIn ℤ {z : ℂ | 0 ≤ z.im} 2 ∧
       ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
         pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap ∈
-          singularChainsIn (Metric.sphere 0 1) 1 ∧
+          singularChainsIn ℤ (Metric.sphere 0 1) 1 ∧
       ∀ h, IsUnit (o.chainDegree (n := 1) finrank_real_complex (Complex.I / 2) ⟨T, h⟩) := by
   -- The two half discs, with common edge the segment.
   obtain ⟨T, hT, hdT⟩ := exists_upperHalfDisc
@@ -255,21 +255,21 @@ private theorem exists_halfDisc (o : HomologicalOrientation ℂ ℂ 2) :
         pathChain ℤ (X := TopCat.of ℂ) (planeArc 1) := by
     rw [map_add, hdT, hdT']
     abel
-  have hD : T + T' ∈ singularRelativeCycles (Metric.sphere (0 : ℂ) 1) 2 :=
+  have hD : T + T' ∈ singularRelativeCycles ℤ (Metric.sphere (0 : ℂ) 1) 2 :=
     mem_singularRelativeCycles_iff.2 (hdD ▸
       add_mem (pathChain_planeArc_mem_sphere 0) (pathChain_planeArc_mem_sphere 1))
   have h0 : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := Metric.mem_ball_self one_pos
   have hI : Complex.I / 2 ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (by norm_num)
-  have hoff : T + T' ∈ singularRelativeCycles ({0}ᶜ : Set ℂ) 2 :=
+  have hoff : T + T' ∈ singularRelativeCycles ℤ ({0}ᶜ : Set ℂ) 2 :=
     singularRelativeCycles_mono (subset_compl_singleton_iff.2 (by simp)) 2 hD
   -- The lower half disc misses `i / 2`, so the disc and the upper half disc have the same degree.
-  have hT'' : T' ∈ singularChainsIn ({Complex.I / 2}ᶜ : Set ℂ) 2 :=
+  have hT'' : T' ∈ singularChainsIn ℤ ({Complex.I / 2}ᶜ : Set ℂ) 2 :=
     singularChainsIn_mono (subset_compl_singleton_iff.2 (by simp)) 2 hT'
   have hT''' := singularChainsIn_le_singularRelativeCycles _ 2 hT''
   have hsplit : (⟨T + T', singularRelativeCycles_mono (subset_compl_singleton_iff.2
       (Metric.sphere_disjoint_ball.symm.notMem_of_mem_left hI)) 2 hD⟩ :
-        singularRelativeCycles ({Complex.I / 2}ᶜ : Set ℂ) 2) = ⟨T, h⟩ + ⟨T', hT'''⟩ :=
-    Subtype.ext (Submodule.coe_add (⟨T, h⟩ : singularRelativeCycles _ 2) ⟨T', hT'''⟩).symm
+        singularRelativeCycles ℤ ({Complex.I / 2}ᶜ : Set ℂ) 2) = ⟨T, h⟩ + ⟨T', hT'''⟩ :=
+    Subtype.ext (Submodule.coe_add (⟨T, h⟩ : singularRelativeCycles ℤ _ 2) ⟨T', hT'''⟩).symm
   have h₁ : o.chainDegree (n := 1) finrank_real_complex (Complex.I / 2) ⟨T, h⟩ =
       o.chainDegree (n := 1) finrank_real_complex 0 ⟨T + T', hoff⟩ := by
     rw [← o.chainDegree_eq_of_isPreconnected (n := 1) finrank_real_complex Metric.isClosed_sphere
@@ -291,9 +291,9 @@ of the segment from `-i / 2` to `i / 2` off the real axis. -/
 private theorem halfDisc_mem_singularRelativeCycles {T : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2}
     (hT : ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
       pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap ∈
-          singularChainsIn (Metric.sphere 0 1) 1)
+          singularChainsIn ℤ (Metric.sphere 0 1) 1)
     {z : ℂ} (hz : z.im ≠ 0) (hz' : z ∈ segment ℝ (-(Complex.I / 2)) (Complex.I / 2)) :
-    T ∈ singularRelativeCycles ({z}ᶜ : Set ℂ) 2 := by
+    T ∈ singularRelativeCycles ℤ ({z}ᶜ : Set ℂ) 2 := by
   rw [mem_singularRelativeCycles_iff, ← sub_add_cancel (((singularChains ℤ).obj _).d 2 1 T)
     (pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap)]
   refine add_mem (singularChainsIn_mono (subset_compl_singleton_iff.2
@@ -308,13 +308,13 @@ private theorem sub_zsmul_map_mem_singularRelativeCycles (j : C(ℂ, X)) {A : Se
     {T : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2}
     (hT : ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
       pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap ∈
-          singularChainsIn (Metric.sphere 0 1) 1)
+          singularChainsIn ℤ (Metric.sphere 0 1) 1)
     {b : ((singularChains ℤ).obj (TopCat.of X)).X 2}
     (hb : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b -
       c • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
-          singularChainsIn A 1) :
+          singularChainsIn ℤ A 1) :
     b - c • ((singularChains ℤ).map (TopCat.ofHom j)).f 2 T ∈
-      singularRelativeCycles (A ∪ j '' Metric.sphere 0 1) 2 := by
+      singularRelativeCycles ℤ (A ∪ j '' Metric.sphere 0 1) 2 := by
   have hd : ((singularChains ℤ).obj (TopCat.of X)).d 2 1
         (b - c • ((singularChains ℤ).map (TopCat.ofHom j)).f 2 T) =
       (((singularChains ℤ).obj (TopCat.of X)).d 2 1 b -
@@ -346,9 +346,9 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq (oℂ : Homologic
       (_ : Disjoint (j '' segment ℝ (-(Complex.I / 2)) (Complex.I / 2)) A)
       (_ : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b -
         c • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
-          singularChainsIn A 1)
-      (h₁ : b ∈ singularRelativeCycles ({j (Complex.I / 2)}ᶜ : Set X) 2)
-      (h₂ : b ∈ singularRelativeCycles ({j (-(Complex.I / 2))}ᶜ : Set X) 2),
+          singularChainsIn ℤ A 1)
+      (h₁ : b ∈ singularRelativeCycles ℤ ({j (Complex.I / 2)}ᶜ : Set X) 2)
+      (h₂ : b ∈ singularRelativeCycles ℤ ({j (-(Complex.I / 2))}ᶜ : Set X) 2),
       o.chainDegree (n := 1) hE _ ⟨b, h₁⟩ - o.chainDegree (n := 1) hE _ ⟨b, h₂⟩ = κ * c := by
   obtain ⟨T, hT, hdT, hu⟩ := exists_halfDisc oℂ
   have hTp {z : ℂ} := halfDisc_mem_singularRelativeCycles hdT (z := z)
@@ -369,7 +369,7 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq (oℂ : Homologic
   -- The half disc has degree `κ` above the axis and `0` below it.
   have hjT {z : ℂ} (hz : z.im ≠ 0) (hz' : z ∈ segment ℝ (-(Complex.I / 2)) (Complex.I / 2)) :
       ((singularChains ℤ).map (TopCat.ofHom j)).f 2 T ∈
-        singularRelativeCycles ({j z}ᶜ : Set X) 2 :=
+        singularRelativeCycles ℤ ({j z}ᶜ : Set X) 2 :=
     map_f_mem_singularRelativeCycles (V := {z}ᶜ) (U := {j z}ᶜ) j
       (fun _ h h' ↦ h (hj.injective h')) (hTp hz hz')
   have hdeg {z : ℂ} (hz : z.im ≠ 0) (hz' : z ∈ segment ℝ (-(Complex.I / 2)) (Complex.I / 2)) :
@@ -435,10 +435,10 @@ up to the boundary of a chain on the arc. -/
 private theorem exists_pathChain_sub_mem_singularChainsIn {γ : C(I, X)} {j : C(ℂ, X)} {t₀ ε : ℝ}
     (hε : 0 < ε) (ht₀ : 0 ≤ t₀ - ε) (ht₁ : t₀ + ε ≤ 1)
     (hγ : ∀ (t : I) (s : ℝ), |s| ≤ 1 → (t : ℝ) = t₀ + ε * s → j s = γ t) :
-    ∃ w ∈ singularChainsIn (range γ) 2,
+    ∃ w ∈ singularChainsIn ℤ (range γ) 2,
       pathChain ℤ (X := TopCat.of X) γ - ((singularChains ℤ).obj (TopCat.of X)).d 2 1 w -
         pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
-          singularChainsIn (γ '' {t | ε ≤ |(t : ℝ) - t₀|}) 1 := by
+          singularChainsIn ℤ (γ '' {t | ε ≤ |(t : ℝ) - t₀|}) 1 := by
   let x : I := ⟨t₀ - ε, ht₀, by linarith⟩
   let y : I := ⟨t₀ + ε, by linarith, ht₁⟩
   obtain ⟨w, hw⟩ := exists_d_eq_pathChain_id_sub x y
@@ -522,8 +522,8 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq_of_isArcChart
       (a : ι) (U V : Set X) (j : C(ℂ, X)) (_ : IsArcChart o (γ a) U V j)
       (_ : ∀ a, Disjoint U (range (γ a))) (_ : ∀ a, Disjoint V (range (γ a)))
       (_ : ∀ a' t t', γ a t = j 0 → γ a' t' = j 0 → a' = a ∧ t' = t)
-      (h₁ : b ∈ singularRelativeCycles ({j (Complex.I / 2)}ᶜ : Set X) 2)
-      (h₂ : b ∈ singularRelativeCycles ({j (-(Complex.I / 2))}ᶜ : Set X) 2),
+      (h₁ : b ∈ singularRelativeCycles ℤ ({j (Complex.I / 2)}ᶜ : Set X) 2)
+      (h₂ : b ∈ singularRelativeCycles ℤ ({j (-(Complex.I / 2))}ᶜ : Set X) 2),
       o.chainDegree (n := 1) hE _ ⟨b, h₁⟩ - o.chainDegree (n := 1) hE _ ⟨b, h₂⟩ = κ * c a := by
   classical
   obtain ⟨κ, hκ⟩ := (complexHomologicalOrientation ℂ).exists_units_chainDegree_sub_eq o hE
@@ -531,12 +531,12 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq_of_isArcChart
   obtain ⟨t₀, ε, hε, ht₀, ht₁, hγ⟩ := hj.exists_path
   -- Replace the arc `γ a` by the segment `j [-1, 1]` and the rest of the arc.
   obtain ⟨w, hw, hwd⟩ := exists_pathChain_sub_mem_singularChainsIn hε ht₀ ht₁ hγ
-  have hwz {z : ℂ} (hz : j z ∉ range (γ a)) : w ∈ singularChainsIn ({j z}ᶜ : Set X) 2 :=
+  have hwz {z : ℂ} (hz : j z ∉ range (γ a)) : w ∈ singularChainsIn ℤ ({j z}ᶜ : Set X) 2 :=
     singularChainsIn_mono (subset_compl_singleton_iff.2 hz) 2 hw
   have hz₁ := hwz (disjoint_left.1 (hU a) (hj.apply_mem_left (z := Complex.I / 2) (by norm_num)))
   have hz₂ := hwz (disjoint_left.1 (hV a)
     (hj.apply_mem_right (z := -(Complex.I / 2)) (by norm_num)))
-  have hr {z : ℂ} (hz : w ∈ singularChainsIn ({j z}ᶜ : Set X) 2) :=
+  have hr {z : ℂ} (hz : w ∈ singularChainsIn ℤ ({j z}ᶜ : Set X) 2) :=
     singularChainsIn_le_singularRelativeCycles _ 2 hz
   let A := (⋃ a' : {a' // a' ≠ a}, range (γ a')) ∪ γ a '' {t | ε ≤ |(t : ℝ) - t₀|}
   have hA : IsClosed A := by
@@ -546,7 +546,7 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq_of_isArcChart
     exact hrest.union (hcl.isCompact.image (γ a).continuous).isClosed
   have hb' : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 (b - c a • w) -
       c a • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
-          singularChainsIn A 1 := by
+          singularChainsIn ℤ A 1 := by
     rw [map_sub, map_zsmul, hb, ← Finset.add_sum_erase _ _ (Finset.mem_univ a)]
     have := add_mem (zsmul_mem (singularChainsIn_mono (subset_union_right
       (s := ⋃ a' : {a' // a' ≠ a}, range (γ a'))) 1 hwd) (c a))

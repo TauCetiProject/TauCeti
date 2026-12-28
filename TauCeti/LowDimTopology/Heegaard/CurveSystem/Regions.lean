@@ -130,10 +130,10 @@ private theorem exists_domain (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E =
     isClosed_iUnion_of_finite fun a ↦ (isCompact_range (d.curveArc a).continuous).isClosed
   have hRA (r : Region) : Disjoint (R r) (⋃ a, range (d.curveArc a)) :=
     disjoint_iUnion_right.2 (hR.disjoint_range_curveArc r)
-  have hbA : b ∈ singularRelativeCycles (⋃ a, range (d.curveArc a)) 2 :=
+  have hbA : b ∈ singularRelativeCycles ℤ (⋃ a, range (d.curveArc a)) 2 :=
     mem_singularRelativeCycles_iff.2 (hb ▸ sum_mem fun a _ ↦ zsmul_mem
       (pathChain_mem_singularChainsIn _ fun t ↦ mem_iUnion.2 ⟨a, mem_range_self t⟩) _)
-  have hoff {r : Region} {x : X} (hx : x ∈ R r) : b ∈ singularRelativeCycles ({x}ᶜ : Set X) 2 :=
+  have hoff {r : Region} {x : X} (hx : x ∈ R r) : b ∈ singularRelativeCycles ℤ ({x}ᶜ : Set X) 2 :=
     singularRelativeCycles_mono (subset_compl_singleton_iff.2 (disjoint_left.1 (hRA r) hx)) 2 hbA
   let D (r : Region) : ℤ := if h : (R r).Nonempty then
     κ * o.chainDegree (n := 1) hE h.some ⟨b, hoff h.some_mem⟩ else 0
