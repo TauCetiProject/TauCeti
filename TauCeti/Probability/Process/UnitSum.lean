@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.CondExp
-import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.RandomSums.Realization
 
 /-!
@@ -32,7 +32,8 @@ The scalars after `k` keep their joint law on `A`. The scalar at time `k` is kno
 does not matter: it has modulus one, so it can be divided out of the norm of the block, and the
 joint law of the later scalars is invariant under multiplication by a common unit scalar.
 
-The scalars of `s` are mutually independent, by `TauCeti.iIndepFun_of_indep_iSup_comap`.
+The scalars of `s` are mutually independent, by
+`TauCeti.Probability.iIndepFun_of_indep_iSup_comap`.
 Conversely, the independence hypothesis holds for mutually independent scalars and the filtration
 they generate (`TauCeti.indep_iSup_comap_of_iIndepFun`).
 
@@ -60,7 +61,7 @@ variable {Ω ι 𝕜 E : Type*} [LinearOrder ι] {m : MeasurableSpace Ω} {μ : 
 private theorem iIndepFun_restrict [IsProbabilityMeasure μ] (hr : StronglyAdapted F r)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ) {T : Finset ι} (hTs : T ⊆ s) : iIndepFun (fun j : T ↦ r j) μ :=
-  (iIndepFun_of_indep_iSup_comap (s := (s : Set ι)) fun k _ ↦
+  (Probability.iIndepFun_of_indep_iSup_comap (s := (s : Set ι)) fun k _ ↦
     indep_of_indep_of_le_right (hfut k) (hr k).measurable.comap_le).precomp
       (Set.inclusion_injective hTs)
 
