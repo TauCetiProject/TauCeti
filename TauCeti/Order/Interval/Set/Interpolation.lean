@@ -9,7 +9,6 @@ public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Order.GroupWithZero.OrderIso
-import Mathlib.Data.Nat.Order.Lemmas
 import Mathlib.Order.Interval.Set.LinearOrder
 import Mathlib.Order.Interval.Set.OrderIso
 import TauCeti.Order.Hom.Basic
@@ -31,14 +30,6 @@ public section
 open Set
 
 variable {α : Type*} [LinearOrder α] {x y : ℕ → α} {a : α}
-
-/-- A point above the infimum and at most the initial value lies in a consecutive band. -/
-theorem IsGLB.exists_mem_Ioc_succ (hx : IsGLB (range x) a) {t : α}
-    (ht : t ∈ Ioc a (x 0)) : ∃ n, t ∈ Ioc (x (n + 1)) (x n) := by
-  obtain ⟨_, ⟨k, rfl⟩, _, hk⟩ := hx.exists_between ht.1
-  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
-    (p := fun n ↦ x n < t) ht.2.not_gt ⟨k, hk⟩
-  exact ⟨n, hn', not_lt.mp hn⟩
 
 namespace StrictAnti
 

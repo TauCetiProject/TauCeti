@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Order.Interval.Set.Interpolation
+import TauCeti.Order.Interval.Set.Subdivision
 import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Tactic.Linarith
 
@@ -67,8 +68,9 @@ private theorem tendsto_imageRadii (hd : LowerSemicontinuousOn d (Ioi 0))
   exact hn.not_ge (hstep' ▸ min_le_min (by linarith [hL n])
     (div_le_div_of_nonneg_right (hmin hu') (by norm_num)))
 
-/-- Subtract the smaller of a quarter of the radius and a sixteenth of the
-minimum control on its surrounding annulus. -/
+/-- There are strictly decreasing radii starting at `R` and tending to zero.
+Each decrement is at most `r n / 4` and at most `d t / 16` for every `t` in
+`[r n / 4, 2 * r n]`. -/
 private theorem exists_imageRadii (hd : LowerSemicontinuousOn d (Ioi 0))
     (hd₀ : ∀ t > 0, 0 < d t) (hR : 0 < R) :
     ∃ r : ℕ → ℝ, r 0 = R ∧ StrictAnti r ∧ Tendsto r atTop (𝓝 0) ∧
@@ -80,6 +82,7 @@ private theorem exists_imageRadii (hd : LowerSemicontinuousOn d (Ioi 0))
       (div_pos hx (by norm_num : (0 : ℝ) < 4)).trans_le ht.1
     exact (hd.mono hsub).exists_isMinOn (nonempty_Icc.mpr (by linarith)) isCompact_Icc
   choose! u hu hleast using hmin
+  -- At each step subtract the smaller of the two bounds, using the annular minimum.
   let step (x : ℝ) := min (x / 4) (d (u x) / 16)
   let r (n : ℕ) : ℝ := Nat.rec R (fun _ x ↦ x - step x) n
   have hrec (n : ℕ) : r (n + 1) = r n - step (r n) := by rfl
@@ -154,13 +157,10 @@ private theorem exists_domainRadii (hd : LowerSemicontinuousOn d (Ioi 0))
   have hγ : StrictAnti γ := strictAnti_nat_of_succ_lt fun n ↦
     (hhalf n _ (hp n)).trans (half_lt_self (hp n))
   refine ⟨γ, rfl, hγ, ?_, fun n ↦ ⟨hb n _ (hp n), hbounds n _ (hp n)⟩⟩
-  have hnonneg : 0 ≤ ⨅ n, γ n := le_ciInf fun n ↦ (hp n).le
-  have hbdd : BddBelow (range γ) := ⟨0, forall_mem_range.mpr fun n ↦ (hp n).le⟩
-  have lim := tendsto_atTop_ciInf hγ.antitone hbdd
-  have hlim := le_of_tendsto_of_tendsto' ((tendsto_add_atTop_iff_nat 1).mpr lim)
-    (lim.div_const 2) (fun n ↦ (hhalf n _ (hp n)).le)
-  have hzero : (⨅ n, γ n) = 0 := by linarith
-  rwa [hzero] at lim
+  exact (TauCeti.forall_lt_and_tendsto_zero_of_le_mul (u := γ) one_half_lt_one
+    (fun n ↦ (hp n).le) (lt_add_one (γ 0)) (fun n _ ↦ by
+      rw [one_div_mul_eq_div]
+      exact (hhalf n _ (hp n)).le)).2
 
 /-- **Radial control near zero.** For base displacement `a` and lower and upper radial
 bounds `b,c`, a change of scale fixing the complement of `(0,R)` makes both displacements
