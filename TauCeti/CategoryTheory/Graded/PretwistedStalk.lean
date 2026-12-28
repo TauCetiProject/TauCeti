@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement.Filtration
+public import TauCeti.CategoryTheory.Graded.MultiplicityFiltration
 import TauCeti.Algebra.DirectSum.Submodule
 
 /-!
