@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -33,17 +32,17 @@ can be reduced modulo a prime dividing `N`.
 
 ## Main statements
 
-* `TauCeti.coe_besselLatticeBasis`: its matrix as a block matrix. The change of basis mixes
-  `x_{k₀}` with `z` and fixes every other basis vector; it is a dilation at `x_{k₀}` composed with
-  a transvection into `z`.
+* `TauCeti.besselLatticeBasis_def`, `TauCeti.coe_besselLatticeBasis`: its factorization in `GL` and
+  its matrix as a block matrix. The change of basis mixes `x_{k₀}` with `z` and fixes every other
+  basis vector; it is a dilation at `x_{k₀}` composed with a transvection into `z`.
 * `TauCeti.conjTranspose_besselLatticeBasis_mul_splitGram_mul`: the change of basis carries the
   standard Gram matrix to `splitGram ϱ (latticeMiddleGram κ k₀ N)`.
 * `TauCeti.latticeMiddleGram_def` and the entry lemmas `TauCeti.latticeMiddleGram_inl_inl`, …:
   the Gram matrix in the lattice basis, entry by entry; `TauCeti.isUnit_latticeMiddleGram`: it is
   invertible.
 * `TauCeti.isHermitian_latticeMiddleGram`: the Gram matrix in the lattice basis is hermitian when
-  `star N = N`; `TauCeti.map_latticeMiddleGram`: a ring map `f` carries it to the Gram matrix for
-  `f N`.
+  `star N = N`; `TauCeti.map_latticeMiddleGram`: an additive map `f` preserving `1` carries it to
+  the Gram matrix for `f N`.
 * `TauCeti.besselLatticeBasis_mem_blockTriangularGroup`,
   `TauCeti.besselLatticeBasis_mem_columnRowFixingSubgroup`: the change of basis is block
   triangular for the levels and fixes the basis vectors outside `X₀`.
@@ -107,9 +106,11 @@ section LatticeGramRing
 
 variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*}
 
-/-- Mapping `latticeMiddleGram κ k₀ N` entrywise along a ring map replaces `N` by its image. -/
+/-- Mapping `latticeMiddleGram κ k₀ N` entrywise along an additive map preserving `1` replaces `N`
+by its image. -/
 @[simp]
-theorem map_latticeMiddleGram [NonAssocRing R] {S : Type*} [NonAssocRing S] (f : R →+* S) (N : R) :
+theorem map_latticeMiddleGram [AddGroup R] [One R] {S F : Type*} [AddGroup S] [One S]
+    [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) (N : R) :
     (latticeMiddleGram κ k₀ N).map f = latticeMiddleGram κ k₀ (f N) := by
   ext (i | u) (j | v) <;> simp [apply_ite f]
 
@@ -127,21 +128,18 @@ and it is `1` on the `x_i` with `i ≠ k₀`. -/
 theorem isUnit_latticeMiddleGram [Fintype κ] [Ring R] (N : R) :
     IsUnit (latticeMiddleGram κ k₀ N) := by
   let L' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
-    Matrix.fromBlocks (Matrix.diagonal (Function.update 1 k₀ N))
+    Matrix.fromBlocks (Matrix.diagonal (Pi.mulSingle k₀ N))
       (Matrix.single k₀ () (-1)) (Matrix.single () k₀ (-1)) 0
-  have hdiag : (fun i ↦ (Pi.mulSingle k₀ (0 : R) : κ → R) i * Function.update (1 : κ → R) k₀ N i) =
+  have hdiag : (fun i ↦ (Pi.mulSingle k₀ (0 : R) : κ → R) i * (Pi.mulSingle k₀ N : κ → R) i) =
       Pi.mulSingle k₀ 0 := by
-    funext i; by_cases hi : i = k₀ <;> simp [hi]
-  have hdiag' : (fun i ↦ Function.update (1 : κ → R) k₀ N i * (Pi.mulSingle k₀ (0 : R) : κ → R) i) =
+    simpa [Pi.mul_def] using (Pi.mulSingle_mul (f := fun _ : κ ↦ R) k₀ 0 N).symm
+  have hdiag' : (fun i ↦ (Pi.mulSingle k₀ N : κ → R) i * (Pi.mulSingle k₀ (0 : R) : κ → R) i) =
       Pi.mulSingle k₀ 0 := by
-    funext i; by_cases hi : i = k₀ <;> simp [hi]
+    simpa [Pi.mul_def] using (Pi.mulSingle_mul (f := fun _ : κ ↦ R) k₀ N 0).symm
   have h1 : Matrix.diagonal (Pi.mulSingle k₀ (0 : R)) + Matrix.single k₀ k₀ (1 : R) = 1 := by
-    ext i j
-    rcases eq_or_ne i k₀ with rfl | hi <;> rcases eq_or_ne i j with rfl | hij
-    · simp
-    · simp [hij]
-    · simp [hi, hi.symm]
-    · simp [hi.symm, hij]
+    rw [← Matrix.diagonal_single, Matrix.diagonal_add, Matrix.diagonal_eq_one]
+    simpa [Pi.mulSingle, Pi.single, Pi.add_def] using
+      (Function.update_add (1 : κ → R) 0 k₀ 0 1).symm
   have hN : (Matrix.of fun (_ _ : Unit) ↦ -N) = Matrix.diagonal (fun _ : Unit ↦ -N) := by
     ext ⟨⟩ ⟨⟩; simp
   have h2 : Matrix.single () () (1 : R) = (1 : Matrix Unit Unit R) := by
@@ -171,6 +169,16 @@ def besselLatticeBasis (ϱ : ℕ) (p : Rˣ) : GL (BesselIndex ϱ κ) R :=
         simp [BesselIndex.z])
       ((p⁻¹ : Rˣ) : R) *
     GeneralLinearGroup.diagonal (Pi.mulSingle (Sum.inr (Sum.inl (Sum.inl k₀))) (star p⁻¹))
+
+/-- `besselLatticeBasis` as a product of a transvection and a diagonal matrix in `GL`. -/
+theorem besselLatticeBasis_def (ϱ : ℕ) (p : Rˣ) :
+    besselLatticeBasis κ k₀ ϱ p =
+      transvectionUnit
+          (show BesselIndex.z ϱ κ ≠ (Sum.inr (Sum.inl (Sum.inl k₀)) : BesselIndex ϱ κ) by
+            simp [BesselIndex.z])
+          ((p⁻¹ : Rˣ) : R) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle (Sum.inr (Sum.inl (Sum.inl k₀))) (star p⁻¹)) :=
+  (rfl)
 
 /-- The matrix of `besselLatticeBasis`: the identity outside `X₀ ⊕ Ez`, and on `X₀ ⊕ Ez` the
 columns `x_i` for `i ≠ k₀`, the vector with `x_{k₀}` coordinate `star p⁻¹` and `z` coordinate
