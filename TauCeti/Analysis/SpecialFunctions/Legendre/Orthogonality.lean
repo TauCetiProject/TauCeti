@@ -78,14 +78,9 @@ orthogonal on `[0, 1]` to every real polynomial of degree `< n`. -/
 theorem integral_eval_mul_shiftedLegendre_eq_zero (q : ℝ[X]) {n : ℕ} (hq : q.degree < n) :
     ∫ x in (0 : ℝ)..1, q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = 0 := by
   -- Substitute `t = (1 - x) / 2` in the orthogonality of the Legendre polynomials on `[-1, 1]`.
+  have hL : (C (1 / 2 : ℝ) - C (1 / 2) * X).degree = 1 := by compute_degree!
   have hdeg : (q.comp (C (1 / 2 : ℝ) - C (1 / 2) * X)).degree < n := by
-    rcases eq_or_ne q 0 with rfl | h0
-    · simp
-    have hL : (C (1 / 2 : ℝ) - C (1 / 2) * X).natDegree ≤ 1 := by compute_degree
-    have h1 := natDegree_comp_le (p := q) (q := C (1 / 2 : ℝ) - C (1 / 2) * X)
-    have h2 := (natDegree_lt_iff_degree_lt h0).2 hq
-    refine degree_le_natDegree.trans_lt ?_
-    exact_mod_cast h1.trans_lt (by nlinarith)
+    rwa [degree_comp (by rw [hL]; exact zero_lt_one), hL, mul_one]
   set f : ℝ → ℝ := fun t ↦ q.eval t * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval t
   have h : ∫ x in (-1 : ℝ)..1, f (1 / 2 - 1 / 2 * x) = 0 := by
     rw [← integral_eval_mul_legP_eq_zero _ hdeg]
