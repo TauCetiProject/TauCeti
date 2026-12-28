@@ -271,10 +271,8 @@ private theorem disjoint_palettes (J : TwoJoin G X Y)
   by_contra hn
   obtain ⟨i, hi, hi'⟩ := Set.not_disjoint_iff.mp hn
   have hlt : (R ∪ S).ncard < (Set.univ : Set (Fin k)).ncard := by
-    have := Set.ncard_union_add_ncard_inter R S
-    have : 0 < (R ∩ S).ncard := (Set.ncard_pos (Set.toFinite _)).mpr ⟨i, hi, hi'⟩
     rw [Set.ncard_univ, Nat.card_fin]
-    omega
+    exact (Set.ncard_union_lt R.toFinite S.toFinite hn).trans_le hs
   obtain ⟨j, -, hj⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard hlt
   obtain ⟨hjR, hjS⟩ := not_or.mp hj
   obtain ⟨f, hf⟩ := hr
@@ -296,25 +294,6 @@ private theorem disjoint_palettes (J : TwoJoin G X Y)
   obtain ⟨_, _, _, hp, ep⟩ := hf.path_of_not_exchange hjR no_left
   obtain ⟨_, _, _, hq, eq⟩ := hg.path_of_not_exchange hjS no_right
   exact iff_not_self (ep.symm.trans ((parity hp hq).trans eq))
-
-/-- If both blocks are Berge, attachment paths on opposite sides have the same parity.
-Neither path needs to be the chosen marker of its side. -/
-public theorem even_length_iff_of_isBerge_blocks (J : TwoJoin G X Y)
-    (hS : J.IsBlock S) (hT : J.symm.IsBlock T)
-    (hs : (G.induce S).IsBerge) (ht : (G.induce T).IsBerge)
-    {p : G.Walk a b} {q : G.Walk c d}
-    (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q) :
-    Even p.length ↔ Even q.length := by
-  obtain ⟨_, _, r, hr, rfl⟩ := (isBlock_iff_of_hasWalk hq.hasWalk).mp hS
-  rw [isBlock_iff, symm_right, or_iff_left (fun h ↦ h.1 hp.hasWalk)] at hT
-  obtain ⟨_, _, s, hs', rfl⟩ := hT
-  have h₁ := J.even_length_iff_of_induce hp hr.toIsAttachmentPath hs
-    (fun _ hz ↦ .inl (hp.mem hz)) (fun _ hz ↦ .inr hz)
-  have h₂ := J.even_length_iff_of_induce hs'.toIsAttachmentPath hr.toIsAttachmentPath hs
-    (fun _ hz ↦ .inl (hs'.toIsAttachmentPath.mem hz)) (fun _ hz ↦ .inr hz)
-  have h₃ := J.even_length_iff_of_induce hs'.toIsAttachmentPath hq ht
-    (fun _ hz ↦ .inr hz) (fun _ hz ↦ .inl (hq.mem hz))
-  exact h₁.trans (h₂.symm.trans h₃)
 
 /-! ### Combining the colourings -/
 
@@ -436,10 +415,8 @@ private theorem isPerfect_induce_insert_insert_of_three_le (J : TwoJoin G X Y)
   apply hG.isPerfect_induce
   intro he
   have hsub : Y ⊆ {c, d} := by
-    intro z hz
-    have hm := Set.eq_univ_iff_forall.mp he z
-    have hn := Set.disjoint_right.mp J.isCompl.disjoint hz
-    simpa [hn] using hm
+    rw [← J.isCompl.compl_eq, Set.compl_subset_iff_union, Set.union_insert, Set.union_singleton]
+    exact he
   have hle := hY.trans ((Set.encard_mono hsub).trans (Set.encard_insert_le {d} c))
   rw [Set.encard_singleton] at hle
   exact (by decide : ¬(3 : ℕ∞) ≤ 1 + 1) hle
