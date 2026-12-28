@@ -30,16 +30,16 @@ Riemannian metrics reduce to conditions on positive definite symmetric forms, fi
 (`Bundle.RiemannianMetric.exists_forall_toBilinForm_inner_iff`) or at a single fibre
 (`Bundle.RiemannianMetric.exists_toBilinForm_inner_iff`).
 
-A finite-dimensional fibre, with the inner product of a Riemannian metric, is isometric to every
-inner product space of the same dimension, by a map which carries two given orthogonal complementary
-subspaces to a given subspace and its orthogonal complement
-(`Bundle.RiemannianMetric.exists_continuousLinearEquiv_mem_iff`).
-
 This applies for instance to fibres that carry a topology but no norm, such as the normal spaces
 of an embedding and their subspaces, where it gives fibre norms compatible with the existing
 topology. For submodule fibres, which already carry their own topology instance, these norms must
 be installed directly through `InnerProductSpace.Core.toNormedAddCommGroupOfTopology`;
 `Bundle.RiemannianBundle` serves only fibres where its scoped norm instance applies.
+
+A finite-dimensional fibre, with the inner product of a Riemannian metric, is isometric to every
+inner product space of the same dimension, by a map which carries two given orthogonal complementary
+subspaces to a given subspace and its orthogonal complement
+(`Bundle.RiemannianMetric.exists_continuousLinearEquiv_mem_iff`).
 -/
 
 public section

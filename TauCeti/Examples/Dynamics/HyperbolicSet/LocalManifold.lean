@@ -14,8 +14,9 @@ import Mathlib.Analysis.Real.Sqrt
 
 The fixed point `0` of a linear automorphism without complex eigenvalues of modulus one has families
 of local stable and local unstable manifolds, by the general theorem for hyperbolic sets
-`TauCeti.IsHyperbolicSet.exists_isLocalStableManifoldFamily`. Two maps of the Euclidean plane show
-what these are.
+`TauCeti.IsHyperbolicSet.exists_isLocalStableManifoldFamily`. The plaques of such a family are
+compared with the local stable sets `W_ε(0) = {y | |fⁿ y| ≤ ε for all n ≥ 0}` only up to a constant
+`K` in the radius. Two maps of the Euclidean plane illustrate this comparison.
 
 * For `diag(2, 1/2)` the local stable set of `0` of radius `ε` is the segment of length `2 ε` of the
   second axis (`TauCeti.Examples.localStableSet_diag_two_half`), and the plaques of every family of
@@ -26,6 +27,13 @@ what these are.
   `|B v| = |v|`. The local stable set of `0` of radius `ε |v|` contains `ε v` and lies in a wedge of
   angle less than `π` with vertex `ε v`, the intersection of two half-planes whose boundary lines
   are different and pass through `ε v` (`TauCeti.Examples.localStableSet_jordanHalf_corner`).
+
+  The point of this example is that a local stable set can have a corner, here at `ε v` for `ε > 0`,
+  whereas plaques are images of closed balls under `C¹` embeddings. This is why plaques are only
+  compared with local stable sets up to the constant `K`. Only the wedge is proved here. That it
+  gives a corner also uses that the local stable set is a neighbourhood of `0`, which is not proved
+  in this file, and neither is the fact that `{0}` is a hyperbolic set of `B` with stable subspace
+  the whole plane.
 -/
 
 public section

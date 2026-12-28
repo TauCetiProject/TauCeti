@@ -17,14 +17,14 @@ Two finite-dimensional inner product spaces over `𝕜` of the same dimension ar
 counterpart of Mathlib's `ContinuousLinearEquiv.ofFinrankEq`. For instance, an inner product space
 of dimension one over `ℝ` is linearly isometric to the line `ℝ`.
 
-The isometry can be chosen to carry a given subspace onto any given subspace of the same dimension,
-and hence its orthogonal complement onto the orthogonal complement
-(`Submodule.exists_linearIsometryEquiv_map_eq`).
-
 Consequently a finite-dimensional inner product space `E` embeds isometrically into every inner
 product space `F` with `dim E ≤ dim F`, complete or not
 (`TauCeti.nonempty_linearIsometry_of_finrank_le_rank`), and in particular into every
 infinite-dimensional one (`TauCeti.nonempty_linearIsometry_of_not_finiteDimensional`).
+
+An isometry between two spaces of the same dimension can be chosen to carry a given subspace onto
+any given subspace of the same dimension, and hence its orthogonal complement onto the orthogonal
+complement (`Submodule.exists_linearIsometryEquiv_map_eq`).
 -/
 
 public section
@@ -55,10 +55,9 @@ theorem Submodule.exists_linearIsometryEquiv_map_eq (P : Submodule 𝕜 E)
   -- extend the isometry `P ≃ Q ⊆ F ≃ E` to `E`
   let k : E →ₗᵢ[𝕜] E := (l.symm.toLinearIsometry.comp (Q.subtypeₗᵢ.comp m.toLinearIsometry)).extend
   have hk (p : P) : k p = l.symm (m p) := LinearIsometry.extend_apply _ p
-  let L : E ≃ₗᵢ[𝕜] F := (LinearIsometryEquiv.ofSurjective k
-    (LinearMap.surjective_of_injective (f := k.toLinearMap) k.injective)).trans l
+  let L : E ≃ₗᵢ[𝕜] F := (k.toLinearIsometryEquiv rfl).trans l
   have hL (p : P) : L p = m p := by
-    rw [LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.coe_ofSurjective, hk,
+    rw [LinearIsometryEquiv.trans_apply, LinearIsometry.toLinearIsometryEquiv_apply, hk,
       l.apply_symm_apply]
   have hmap : P.map (L.toLinearEquiv : E →ₗ[𝕜] F) = Q := by
     ext q

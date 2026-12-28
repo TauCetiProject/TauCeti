@@ -66,7 +66,8 @@ structure IsOrbitChart (f : M ≃ M) (e : Equiv.Perm ι) (pt : ι → M) (s : ι
   apply_eq_symm_apply : ∀ i, ∀ z ∈ ball (0 : V) (2 * r), s (e i) (F i z) = f.symm (s i z)
 
 /-- The plaque of radius `t`: the image under a parametrisation `s` of the points of the graph of
-`φ` whose component in `U` has norm at most `t`. -/
+`φ` over the open ball of radius `r` whose component in `U` has norm at most `t`. For `t ≥ r` this
+is the image of the whole graph over that ball. -/
 def plaque {U : Submodule ℝ V} [U.HasOrthogonalProjection] (r : ℝ) (s : V → M)
     (φ : U → Uᗮ) (t : ℝ) : Set M :=
   s '' {z ∈ hadamardPerronGraph r φ | ‖U.orthogonalProjectionOnto z‖ ≤ t}
