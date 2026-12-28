@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # The approximation lattice of a linear form
@@ -192,7 +193,7 @@ theorem abs_sum_mul_sub_mul_sum_mul_le (hφ : ∀ i, |(φ i : ℝ) - C * θ i| �
       ∑ i, (x i : ℝ) * (φ i - C * θ i) := by
     simp only [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, mul_left_comm C]
   rw [h]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  refine Finset.abs_sum_le_sum_of_abs_le fun i _ ↦ ?_
   rw [abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg _) (hφ i)
 
