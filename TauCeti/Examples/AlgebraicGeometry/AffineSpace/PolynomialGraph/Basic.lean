@@ -35,14 +35,15 @@ The base `3` exceeds every exponent of `h`, which is why the pullback is nonzero
 All names are in the namespace `TauCeti.AlgebraicGeometry.AvoidingGraphExample`.
 
 * `aeval_threeLines`: the restriction of `h` to the line `T ↦ (a T, b T)` is `a b (a - b) T³`.
-* `SpecMap_aeval_preimage_basicOpen_threeLines`: every `𝔽₂`-rational line through the origin
+* `SpecMap_aeval_preimage_basicOpen_threeLines_eq_bot`: every `𝔽₂`-rational line through the origin
   pulls `D(h)` back to the empty set.
 * `polynomialGraph_threeLines`: the graph `T ↦ (T, T³)` pulls `h` back to `T⁵ - T⁷`.
-* `SpecMap_polynomialGraph_preimage_basicOpen_threeLines`: in characteristic two the graph pulls
-  `D(h)` back to `D(T (T + 1))`, which is nonempty and dense
-  (`nonempty_SpecMap_polynomialGraph_preimage_basicOpen_threeLines`,
-  `dense_SpecMap_polynomialGraph_preimage_basicOpen_threeLines`).
-* `preimage_SpecMap_polynomialGraph_preimage_basicOpen_threeLines`: over `𝔽₂` that preimage
+* `dense_SpecMap_polynomialGraph_preimage_basicOpen_threeLines`: the graph pulls `D(h)` back to a
+  dense open set, which is nonempty when `R` is nontrivial
+  (`nonempty_SpecMap_polynomialGraph_preimage_basicOpen_threeLines`).
+* `SpecMap_polynomialGraph_preimage_basicOpen_threeLines`: in characteristic two that open set is
+  `D(T (T + 1))`.
+* `preimage_SpecMap_polynomialGraph_preimage_basicOpen_threeLines_eq_bot`: over `𝔽₂` that preimage
   contains no `𝔽₂`-point.
 * `eval_polynomialGraph_threeLines_ne_zero_iff`: in characteristic two, without zero divisors,
   the pullback is nonzero exactly away from `0` and `1`.
@@ -92,6 +93,24 @@ theorem polynomialGraph_threeLines :
     Fin.val_one, pow_zero, pow_one]
   ring
 
+/-- The preimage of `D(X₀² X₁ - X₀ X₁²)` under the graph `T ↦ (T, T³)` is dense in the affine line
+over every commutative ring, as `T⁵ - T⁷` has a coefficient `1`, hence is a nonzerodivisor. -/
+theorem dense_SpecMap_polynomialGraph_preimage_basicOpen_threeLines :
+    Dense (Spec.map (CommRingCat.ofHom (polynomialGraph R 2 3)) ⁻¹ᵁ
+      PrimeSpectrum.basicOpen (threeLines R) : Set (Spec (.of (Polynomial R)))) := by
+  have h : polynomialGraph R 2 3 (threeLines R) ∈ nonZeroDivisors (Polynomial R) := by
+    rw [polynomialGraph_threeLines]
+    exact Polynomial.mem_nonZeroDivisors_of_coeff_mem 5 (by simp [Polynomial.coeff_X_pow])
+  rw [SpecMap_preimage_basicOpen]
+  exact PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors h
+
+/-- The preimage of `D(X₀² X₁ - X₀ X₁²)` under the graph `T ↦ (T, T³)` is nonempty over every
+nontrivial commutative ring. -/
+theorem nonempty_SpecMap_polynomialGraph_preimage_basicOpen_threeLines [Nontrivial R] :
+    (Spec.map (CommRingCat.ofHom (polynomialGraph R 2 3)) ⁻¹ᵁ
+      PrimeSpectrum.basicOpen (threeLines R) : Set (Spec (.of (Polynomial R)))).Nonempty :=
+  dense_SpecMap_polynomialGraph_preimage_basicOpen_threeLines.nonempty
+
 end CommRing
 
 section CharTwo
@@ -120,25 +139,6 @@ theorem SpecMap_polynomialGraph_preimage_basicOpen_threeLines :
   exact (SpecMap_preimage_basicOpen _ _).trans
     ((congrArg PrimeSpectrum.basicOpen polynomialGraph_threeLines_of_charP_two).trans hb)
 
-/-- In characteristic two, the preimage of `D(X₀² X₁ - X₀ X₁²)` under the graph `T ↦ (T, T³)` is
-dense in the affine line, as `T (T + 1)` is monic, hence a nonzerodivisor. -/
-theorem dense_SpecMap_polynomialGraph_preimage_basicOpen_threeLines :
-    Dense (Spec.map (CommRingCat.ofHom (polynomialGraph R 2 3)) ⁻¹ᵁ
-      PrimeSpectrum.basicOpen (threeLines R) : Set (Spec (.of (Polynomial R)))) := by
-  rw [SpecMap_polynomialGraph_preimage_basicOpen_threeLines]
-  have hX1 : (Polynomial.X + 1 : Polynomial R).Monic := by
-    simpa using Polynomial.monic_X_add_C (1 : R)
-  exact PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors
-    (Polynomial.monic_X.mul hX1).mem_nonZeroDivisors
-
-/-- In characteristic two, the preimage of `D(X₀² X₁ - X₀ X₁²)` under the graph `T ↦ (T, T³)` is
-nonempty. -/
-theorem nonempty_SpecMap_polynomialGraph_preimage_basicOpen_threeLines :
-    (Spec.map (CommRingCat.ofHom (polynomialGraph R 2 3)) ⁻¹ᵁ
-      PrimeSpectrum.basicOpen (threeLines R) : Set (Spec (.of (Polynomial R)))).Nonempty :=
-  have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by norm_num)
-  dense_SpecMap_polynomialGraph_preimage_basicOpen_threeLines.nonempty
-
 end CharTwo
 
 /-- Over a ring of characteristic two without zero divisors, the pullback `T⁵ (T + 1)²` of the
@@ -147,10 +147,7 @@ these are the two elements of `𝔽₄ ∖ 𝔽₂`. -/
 theorem eval_polynomialGraph_threeLines_ne_zero_iff {K : Type*} [CommRing K] [NoZeroDivisors K]
     [CharP K 2] (a : K) :
     (polynomialGraph K 2 3 (threeLines K)).eval a ≠ 0 ↔ a ≠ 0 ∧ a ≠ 1 := by
-  have h1 : a + 1 = 0 ↔ a = 1 :=
-    ⟨fun h ↦ by linear_combination h - CharTwo.two_eq_zero (R := K),
-      fun h ↦ by linear_combination h + CharTwo.two_eq_zero (R := K)⟩
-  simp [polynomialGraph_threeLines_of_charP_two, h1]
+  simp [polynomialGraph_threeLines_of_charP_two, CharTwo.add_eq_zero]
 
 section ZModTwo
 
@@ -164,7 +161,7 @@ theorem aeval_threeLines_eq_zero (a b : ZMod 2) :
 
 /-- Every `𝔽₂`-rational line `T ↦ (a T, b T)` through the origin misses the principal open set
 `D(X₀² X₁ - X₀ X₁²)` of the plane: its preimage is empty. -/
-theorem SpecMap_aeval_preimage_basicOpen_threeLines (a b : ZMod 2) :
+theorem SpecMap_aeval_preimage_basicOpen_threeLines_eq_bot (a b : ZMod 2) :
     Spec.map (CommRingCat.ofHom (aeval ![Polynomial.C a * Polynomial.X,
         Polynomial.C b * Polynomial.X] : MvPolynomial (Fin 2) (ZMod 2) →ₐ[ZMod 2] _).toRingHom) ⁻¹ᵁ
       PrimeSpectrum.basicOpen (threeLines (ZMod 2)) = ⊥ :=
@@ -174,7 +171,7 @@ theorem SpecMap_aeval_preimage_basicOpen_threeLines (a b : ZMod 2) :
 
 /-- Over `𝔽₂`, the preimage of `D(X₀² X₁ - X₀ X₁²)` under the graph `T ↦ (T, T³)` contains no
 `𝔽₂`-point: every morphism `Spec 𝔽₂ ⟶ 𝔸¹_{𝔽₂}` pulls it back to the empty set. -/
-theorem preimage_SpecMap_polynomialGraph_preimage_basicOpen_threeLines
+theorem preimage_SpecMap_polynomialGraph_preimage_basicOpen_threeLines_eq_bot
     (t : Spec (.of (ZMod 2)) ⟶ Spec (.of (Polynomial (ZMod 2)))) :
     t ⁻¹ᵁ (Spec.map (CommRingCat.ofHom (polynomialGraph (ZMod 2) 2 3)) ⁻¹ᵁ
       PrimeSpectrum.basicOpen (threeLines (ZMod 2))) = ⊥ := by
