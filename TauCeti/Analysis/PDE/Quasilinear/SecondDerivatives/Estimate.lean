@@ -159,7 +159,7 @@ private theorem exists_holderOnWith_gradient_and_norm_le_of_sub_mem_w1p0Submodul
   set D₁ : ℝ≥0 := 2 * D + Cf * D
   obtain ⟨C₁, -, H₁⟩ :=
     exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule hα hα1
-      le_rfl le_top (by simpa using hα1.le) hb
+      le_rfl ENNReal.top_ne_zero (by simpa using hα1.le) hb
       (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) lam Lam
       hM Kx L D₁
   refine ⟨C₁.toNNReal, fun {u g A f d G φ} hA hAx hAs hfM hf hG hdM hd hφD hg hug hugD huM hu =>

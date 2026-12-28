@@ -15,7 +15,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Tensor
 Let `M` and `N` be manifolds without boundary modelled on finite-dimensional real inner product
 spaces `E` and `E'`, with `M × N` given the Euclidean product model `I.prodWithLp J`, and let `Γ₁`
 and `Γ₂` be cones of nonzero covectors of `M` and `N`, closed in the complements of the zero
-sections. For `u ∈ 𝓓'_{Γ₁}(M)` and `v ∈ 𝓓'_{Γ₂}(N)`, the wave front set of the tensor product
+sections. For real-valued `u ∈ 𝓓'_{Γ₁}(M)` and `v ∈ 𝓓'_{Γ₂}(N)`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace ℝ`), the wave front set of the tensor product
 `u ⊗ v` (`TauCeti.BundleDistribution.tensorProduct`) lies in the fixed cone `Γ₁ ⊠ Γ₂`
 (`TauCeti.BundleDistribution.tensorCone`,
 `TauCeti.BundleDistribution.waveFrontSet_tensorProduct_subset_tensorCone`), again closed in the
@@ -114,8 +115,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 /-- The tensor product `(u, v) ↦ u ⊗ v` from `𝓓'_{Γ₁}(M) × 𝓓'_{Γ₂}(N)` into
 `𝓓'_{Γ₁ ⊠ Γ₂}(M × N)`, as a bilinear map, before its separate continuity is proved. -/
 private def tensorProductₗ :
-    ScalarWaveFrontSpace Γ₁ →ₗ[ℝ] ScalarWaveFrontSpace Γ₂ →ₗ[ℝ]
-      ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
+    ScalarWaveFrontSpace ℝ Γ₁ →ₗ[ℝ] ScalarWaveFrontSpace ℝ Γ₂ →ₗ[ℝ]
+      ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂) :=
   LinearMap.mk₂ ℝ (fun u v ↦ BundleTest.ChartWaveFrontSpace.mk
       (tensorProduct u.toFunctional v.toFunctional)
       (waveFrontSet_tensorProduct_subset_tensorCone u.waveFrontSet_toFunctional_subset
@@ -125,16 +126,16 @@ private def tensorProductₗ :
     (fun _ _ _ ↦ BundleTest.ChartWaveFrontSpace.ext (by simp))
     fun _ _ _ ↦ BundleTest.ChartWaveFrontSpace.ext (by simp)
 
-private theorem toFunctional_tensorProductₗ (u : ScalarWaveFrontSpace Γ₁)
-    (v : ScalarWaveFrontSpace Γ₂) :
+private theorem toFunctional_tensorProductₗ (u : ScalarWaveFrontSpace ℝ Γ₁)
+    (v : ScalarWaveFrontSpace ℝ Γ₂) :
     (tensorProductₗ u v).toFunctional = tensorProduct u.toFunctional v.toFunctional :=
   (rfl)
 
 /-- The reading of `u ⊗ v` in the preferred chart at `α` is the Euclidean tensor product of the
 readings of `u` at `α.1` and of `v` at `α.2`, moved to the Euclidean product and scaled by the
 constant `TauCeti.BundleDistribution.tensorProductScale`. -/
-private theorem toDistribution_readingCLM_tensorProductₗ (u : ScalarWaveFrontSpace Γ₁)
-    (v : ScalarWaveFrontSpace Γ₂) (α : M × N) :
+private theorem toDistribution_readingCLM_tensorProductₗ (u : ScalarWaveFrontSpace ℝ Γ₁)
+    (v : ScalarWaveFrontSpace ℝ Γ₂) (α : M × N) :
     (readingCLM α (tensorProductₗ u v)).toDistribution =
       (tensorProductScale E E' : ℂ) •
         Distribution.transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
@@ -159,7 +160,7 @@ variable
 Euclidean map `· ⊗ c v_{α.2}`, for the constant `c` of
 `TauCeti.BundleDistribution.chartReading_tensorProduct`, followed by the restriction of the
 Euclidean tensor cone of the readings of `Γ₁` and `Γ₂` to the reading of `Γ₁ ⊠ Γ₂`. -/
-private def chartTensorProductRightCLM (α : M × N) (v : ScalarWaveFrontSpace Γ₂) :
+private def chartTensorProductRightCLM (α : M × N) (v : ScalarWaveFrontSpace ℝ Γ₂) :
     TauCeti.WaveFrontSpace ⟨(scalarDensityChart I α.1).target,
         (scalarDensityChart I α.1).open_target⟩ (chartCone I Γ₁ α.1) →L[ℂ]
       TauCeti.WaveFrontSpace ⟨(scalarDensityChart (I.prodWithLp J) α).target,
@@ -197,8 +198,8 @@ private theorem continuous_chartTensorProductRightCLM (α : M × N) :
 /-- The reading of `u ⊗ v` in the preferred chart at `α` is the tensor product of the reading of
 `u` at `α.1` with the reading of `v` at `α.2`
 (`TauCeti.BundleDistribution.chartReading_tensorProduct`). -/
-private theorem readingCLM_tensorProductₗ_eq_right (α : M × N) (u : ScalarWaveFrontSpace Γ₁)
-    (v : ScalarWaveFrontSpace Γ₂) :
+private theorem readingCLM_tensorProductₗ_eq_right (α : M × N) (u : ScalarWaveFrontSpace ℝ Γ₁)
+    (v : ScalarWaveFrontSpace ℝ Γ₂) :
     readingCLM α (tensorProductₗ u v) =
       chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α v (readingCLM α.1 u) :=
   TauCeti.WaveFrontSpace.ext (by
@@ -216,8 +217,8 @@ continuous linear map from `𝓓'_{Γ₁}(M)` to `𝓓'_{Γ₁ ⊠ Γ₂}(M × N
 (`TauCeti.BundleDistribution.tensorCone`) consists of the nonzero covectors `ζ` at points
 `(x, y)` with `ζ ∘ ι₁` either `0` or a covector of `Γ₁` at `x`, and `ζ ∘ ι₂` either `0` or a
 covector of `Γ₂` at `y` (Brouder, Dang and Hélein, Theorem 4.6, on manifolds). -/
-def tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂) :
-    ScalarWaveFrontSpace Γ₁ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
+def tensorProductRightCLM (v : ScalarWaveFrontSpace ℝ Γ₂) :
+    ScalarWaveFrontSpace ℝ Γ₁ →L[ℝ] ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂) :=
   ⟨(tensorProductₗ (Γ₁ := Γ₁) (Γ₂ := Γ₂)).flip v,
     BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     ((chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α v).restrictScalars ℝ ∘L
@@ -226,8 +227,8 @@ def tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂) :
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
-theorem toFunctional_tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂)
-    (u : ScalarWaveFrontSpace Γ₁) :
+theorem toFunctional_tensorProductRightCLM (v : ScalarWaveFrontSpace ℝ Γ₂)
+    (u : ScalarWaveFrontSpace ℝ Γ₁) :
     (tensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u).toFunctional =
       tensorProduct u.toFunctional v.toFunctional :=
   toFunctional_tensorProductₗ u v
@@ -236,7 +237,7 @@ theorem toFunctional_tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂)
 Euclidean map `c u_{α.1} ⊗ ·`, for the constant `c` of
 `TauCeti.BundleDistribution.chartReading_tensorProduct`, followed by the restriction of the
 Euclidean tensor cone of the readings of `Γ₁` and `Γ₂` to the reading of `Γ₁ ⊠ Γ₂`. -/
-private def chartTensorProductLeftCLM (α : M × N) (u : ScalarWaveFrontSpace Γ₁) :
+private def chartTensorProductLeftCLM (α : M × N) (u : ScalarWaveFrontSpace ℝ Γ₁) :
     TauCeti.WaveFrontSpace ⟨(scalarDensityChart J α.2).target,
         (scalarDensityChart J α.2).open_target⟩ (chartCone J Γ₂ α.2) →L[ℂ]
       TauCeti.WaveFrontSpace ⟨(scalarDensityChart (I.prodWithLp J) α).target,
@@ -273,8 +274,8 @@ private theorem continuous_chartTensorProductLeftCLM (α : M × N) :
 
 /-- The reading of `u ⊗ v` in the preferred chart at `α` is the tensor product of the reading of
 `u` at `α.1` with the reading of `v` at `α.2`, regarded as a function of the second factor. -/
-private theorem readingCLM_tensorProductₗ_eq_left (α : M × N) (u : ScalarWaveFrontSpace Γ₁)
-    (v : ScalarWaveFrontSpace Γ₂) :
+private theorem readingCLM_tensorProductₗ_eq_left (α : M × N) (u : ScalarWaveFrontSpace ℝ Γ₁)
+    (v : ScalarWaveFrontSpace ℝ Γ₂) :
     readingCLM α (tensorProductₗ u v) =
       chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u (readingCLM α.2 v) :=
   TauCeti.WaveFrontSpace.ext (by
@@ -291,8 +292,8 @@ include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 continuous linear map from `𝓓'_{Γ₂}(N)` to `𝓓'_{Γ₁ ⊠ Γ₂}(M × N)`. Together with
 `tensorProductRightCLM`, the tensor product is separately continuous
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.tensorProductLeftCLM_apply`). -/
-def tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁) :
-    ScalarWaveFrontSpace Γ₂ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
+def tensorProductLeftCLM (u : ScalarWaveFrontSpace ℝ Γ₁) :
+    ScalarWaveFrontSpace ℝ Γ₂ →L[ℝ] ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂) :=
   ⟨tensorProductₗ u, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     ((chartTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u).restrictScalars ℝ ∘L
       readingCLM α.2).continuous.congr
@@ -300,8 +301,8 @@ def tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁) :
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 @[simp]
-theorem toFunctional_tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁)
-    (v : ScalarWaveFrontSpace Γ₂) :
+theorem toFunctional_tensorProductLeftCLM (u : ScalarWaveFrontSpace ℝ Γ₁)
+    (v : ScalarWaveFrontSpace ℝ Γ₂) :
     (tensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v).toFunctional =
       tensorProduct u.toFunctional v.toFunctional :=
   toFunctional_tensorProductₗ u v
@@ -309,7 +310,7 @@ theorem toFunctional_tensorProductLeftCLM (u : ScalarWaveFrontSpace Γ₁)
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 /-- The two partial maps of the tensor product agree: `tensorProductLeftCLM u v` and
 `tensorProductRightCLM v u` are both `u ⊗ v`. -/
-theorem tensorProductLeftCLM_apply (u : ScalarWaveFrontSpace Γ₁) (v : ScalarWaveFrontSpace Γ₂) :
+theorem tensorProductLeftCLM_apply (u : ScalarWaveFrontSpace ℝ Γ₁) (v : ScalarWaveFrontSpace ℝ Γ₂) :
     tensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v =
       tensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u :=
   BundleTest.ChartWaveFrontSpace.ext (by simp)

@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 
 /-!
 # The span of the fixed vectors of a semilinear map

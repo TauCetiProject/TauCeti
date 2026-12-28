@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Clique numbers on sets of vertices
@@ -75,5 +76,21 @@ theorem IsClique.card_add_cliqueNum_induce_le [Finite V] (hK : G.IsClique K)
   have := G.symm
   rw [Finset.coe_union, isClique_iff, Set.pairwise_union_of_symm]
   exact ⟨hK, hL.isClique, fun _ hu _ hv _ ↦ h hu (L.map_subtype_subset hv)⟩
+
+/-- Maximum cliques in two sets complete to each other combine to give a clique in any
+finite induced subgraph containing both sets. -/
+theorem IsCompleteBetween.cliqueNum_induce_add_le {u : Set V} [Finite u]
+    (h : G.IsCompleteBetween s t) (hs : s ⊆ u) (ht : t ⊆ u) :
+    (G.induce s).cliqueNum + (G.induce t).cliqueNum ≤ (G.induce u).cliqueNum := by
+  rw [cliqueNum_congr (G.induceHomOfLE hs).isoInduceRange,
+    cliqueNum_congr (G.induceHomOfLE ht).isoInduceRange]
+  obtain ⟨K, hK⟩ :=
+    ((G.induce u).induce (Set.range (G.induceHomOfLE hs))).exists_isNClique_cliqueNum
+  rw [isNClique_induce_iff] at hK
+  rw [← hK.card_eq]
+  apply hK.isClique.card_add_cliqueNum_induce_le
+  rintro x hx _ ⟨y, rfl⟩
+  obtain ⟨z, rfl⟩ := K.map_subtype_subset hx
+  simpa only [induceHomOfLE_apply, induce_adj, Set.coe_inclusion] using h z.property y.property
 
 end SimpleGraph

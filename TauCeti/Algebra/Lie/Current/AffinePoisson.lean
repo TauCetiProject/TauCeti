@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.FirstOrder
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 public import TauCeti.RingTheory.Poisson.LiePoisson
+public import TauCeti.RingTheory.Poisson.Reduction
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Basis
@@ -64,6 +66,8 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.affinePoisson_coord_coord`: the brackets of the coordinates.
 * `TauCeti.CurrentAlgebra.affinePoisson_coord_coord_of_isLieAbelian`: for an abelian Lie algebra
   these are the constant Heisenberg brackets.
+* `TauCeti.CurrentAlgebra.isCoisotropic_regularIdeal_affinePoisson`: the ideal of regular coordinate
+  tuples is coisotropic. If `κ` identifies `L` with its dual, these are the connections on the disc.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`: `H_x(A) = Res κ(A, x) dt`.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
@@ -357,6 +361,27 @@ theorem eq_affinePoisson {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
     rw [← hamiltonian_single_tmul b, ← hamiltonian_single_tmul b, h,
       affinePoisson_hamiltonian_hamiltonian]
 
+/-- **The ideal of regular coordinate tuples is coisotropic**: the bracket of two functions which
+vanish on the tuples of power series vanishes on the tuples of power series. If `κ` identifies `L`
+with its dual, these tuples are the coordinates of the connections on the disc, so the regular
+connections are coisotropic. -/
+theorem isCoisotropic_regularIdeal_affinePoisson :
+    (affinePoisson b hκ hκs).IsCoisotropic (regularIdeal ι k) := by
+  rw [← closure_span_coord_eq_regularIdeal, PoissonBracket.isCoisotropic_closure_span_iff _
+    fun f ↦ (continuous_affinePoisson b hκ hκs).comp (.prodMk_right f),
+    closure_span_coord_eq_regularIdeal]
+  rintro _ ⟨⟨i, j⟩, hj, rfl⟩ _ ⟨⟨i', j'⟩, hj', rfl⟩
+  rw [Set.mem_ofPred_eq] at hj hj'
+  have hmem : (HahnSeries.single (-2 - j - j') 1 : k⸨X⸩) ⊗ₜ[k] ⁅b i, b i'⁆ ∈
+      orderSubmodule k L (0 : ℕ) := single_tmul_mem_orderSubmodule k L (by push_cast; omega) 1 _
+  rw [mem_regularIdeal_iff, affinePoisson_coord_coord, map_add, proj_hamiltonian_eq_zero b hmem,
+    zero_add]
+  -- The cocycle vanishes, since `j + j' = -2` only for `j = j' = -1`.
+  split_ifs with h
+  · obtain rfl : j' = -1 := by omega
+    simp
+  · simp
+
 end Bracket
 
 /-! ### Evaluation at connections -/
@@ -465,6 +490,16 @@ theorem evalConnection_eq_eval {A : S⸨X⸩ ⊗[k] L} {q : ι → S⸨X⸩}
 theorem evalConnection_coord (A : S⸨X⸩ ⊗[k] L) (i : ι) (j : ℤ) :
     evalConnection b κ A (coord i j) = (connectionCoordinates b κ A i).coeff j := by
   rw [evalConnection, eval_coord]
+
+variable {κ} in
+/-- Functions in the ideal of regular tuples vanish at the connections `d + A dt` on the disc, for
+which `A` has order at least `0`. -/
+theorem evalConnection_eq_zero_of_mem_regularIdeal {A : currentAlgebra k L}
+    (hA : A ∈ orderSubmodule k L 0) {g : LaurentCoordinateAlgebra ι k}
+    (hg : g ∈ regularIdeal ι k) : evalConnection b κ A g = 0 := by
+  have h := isPoleBound_connectionCoordinates b κ (N := 0) (by simpa using hA)
+  rw [evalConnection_eq_eval b κ rfl ⟨0, h⟩]
+  exact eval_eq_zero_of_proj_eq_zero _ h (mem_regularIdeal_iff.1 hg)
 
 /-- Evaluation at a connection is continuous, for any topology on the coefficients. -/
 theorem continuous_evalConnection [TopologicalSpace S] (A : S⸨X⸩ ⊗[k] L) :
