@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
@@ -16,9 +15,11 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 
 For fixed `p`, `E_p(z) ∼ (e^{−z}/z) ∑ (−1)^k (p)_k z^{−k}` as `z → ∞` in `|ph z| ≤ 3π/2 − δ`
 (DLMF 8.20.2). In the sectors `π/2 + δ ≤ ±ph z ≤ 7π/2 − δ` the same expansion holds after the term
-`±2πi e^{∓pπi} Γ(p)⁻¹ z^{p−1}` is subtracted (DLMF 8.20.3). That term is the monodromy of `E_p`: it
-is exponentially large against `e^{−z}/z` where `Re z > 0`, and exponentially small where
-`Re z < 0`, so the two expansions agree on the overlap of their sectors.
+`±2πi e^{∓pπi} Γ(p)⁻¹ z^{p−1}` is subtracted (DLMF 8.20.3). That term is the monodromy of `E_p`,
+and it is `0` for `p ∈ ℤ_{≤0}`. For every other `p`, as `z → ∞` in a closed subsector that avoids
+the imaginary axis, it is exponentially large against `e^{−z}/z` if `Re z > 0` there, and
+exponentially small if `Re z < 0`. The sectors of 8.20.2 and 8.20.3 overlap in
+`π/2 + δ ≤ ±ph z ≤ 3π/2 − δ`, where `Re z < 0`, so the two expansions are consistent.
 
 Both sectors are wider than the principal sheet, so the expansions are stated for the continuation
 `TauCeti.expIntegralELog` in the logarithmic coordinate `w` of `z = e^w`, as `Re w → ∞`. The

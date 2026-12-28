@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Exp.PartialSums.Coeff
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Series
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The generalized exponential integral of large order
@@ -24,14 +27,15 @@ extension, `1/(p − 1)`.
 Write `K(t) = e^{−λp(t−1)} t^{−p}`, so that `e^{λp} E_p(λp) = ∫₁^∞ K`, and
 `g_k(t) = A_k(λt)/(1 + λt)^{2k}`. Since `K′ = −p ((1 + λt)/t) K` and `g_{k+1} = (t g_k/(1 + λt))′`,
 an integration by parts gives `p ∫ g_k K = g_k(1)/(λ + 1) + ∫ g_{k+1} K`. After `n` steps the
-remainder is the integral of `g_n K`, and `|g_n| ≤ (2n − 1)‼` whatever `λ` and `t` are, which makes
-the expansion uniform. The argument needs only `Re p > 1`.
+remainder of the normalized function `e^{λp} (λ + 1) p E_p(λp)` is `(λ + 1) p^{1−n} ∫₁^∞ g_n K`.
+Here `|g_n| ≤ (2n − 1)‼` for all `λ ≥ 0` and `t ≥ 1`, and `∫₁^∞ |K| ≤ 1/((λ + 1)(Re p − 1))`, so
+the remainder is `O(p^{−n})` as `p → +∞`, uniformly in `λ`. The argument needs only `Re p > 1`.
 
 ## Main results
 
-* `TauCeti.exp_mul_update_expIntegralE_eq_sum_add`: the exact remainder after `n` terms, for
-  `Re p > 1` and `λ ≥ 0`;
-* `TauCeti.norm_exp_mul_update_expIntegralE_sub_sum_le`: the remainder after `n` terms is at most
+* `TauCeti.exp_mul_update_expIntegralE_eq_sum_add`: the exact remainder of
+  `e^{λp} (λ + 1) p E_p(λp)` after `n` terms, for `Re p > 1` and `λ ≥ 0`;
+* `TauCeti.norm_exp_mul_update_expIntegralE_sub_sum_le`: that remainder is at most
   `(2n − 1)‼ (|p|/(Re p − 1)) |p|^{−n}`;
 * `TauCeti.isBigO_exp_mul_update_expIntegralE_sub_sum`: DLMF 8.20.6 as `p → +∞` through real
   values, uniformly for `λ ≥ 0`.
@@ -67,10 +71,7 @@ private theorem kernel_def (l : ℝ) (p : ℂ) (t : ℝ) :
 
 private theorem ofReal_factor (l : ℝ) (k : ℕ) (t : ℝ) : (factor l k t : ℂ) =
     aeval (-(l * t) : ℂ) (expPartialSumPoly k) / (1 + l * t) ^ (2 * k) := by
-  have haeval (x : ℝ) : ((aeval x (expPartialSumPoly k) : ℝ) : ℂ) =
-      aeval (x : ℂ) (expPartialSumPoly k) :=
-    (aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) x (expPartialSumPoly k)).symm
-  rw [factor, ofReal_div, haeval]
+  rw [factor, ofReal_div, Polynomial.ofReal_aeval]
   push_cast
   rfl
 
@@ -97,16 +98,14 @@ private theorem integrableOn_kernel (hl : 0 ≤ l) (hp : 1 < p.re) :
 private theorem hasDerivAt_kernel (ht : 0 < t) :
     HasDerivAt (kernel l p) (-p * ((1 + l * t) / t) * kernel l p t) t := by
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-  have h₁ : HasDerivAt (fun s : ℝ => cexp (-(l * p * (s - 1))))
-      (cexp (-(l * p * (t - 1))) * -(l * p)) t := by
-    simpa using ((((hasDerivAt_id t).ofReal_comp.sub_const 1).const_mul (l * p)).neg).cexp
-  have h₂ : HasDerivAt (fun s : ℝ => (s : ℂ) ^ (-p)) (-p * (t : ℂ) ^ (-p - 1)) t := by
-    simpa using ((hasDerivAt_id (t : ℂ)).cpow_const (c := -p)
-      (ofReal_mem_slitPlane.2 ht)).comp_ofReal
-  refine (h₁.mul h₂).congr_deriv ?_
-  rw [kernel, cpow_sub _ _ ht0, cpow_one]
-  field_simp
-  ring
+  have h := Complex.hasDerivAt_add_cpow_mul_exp_mul (-p) 1 (-(l * p)) (z := (t : ℂ) - 1)
+    (by simpa only [sub_add_cancel] using ofReal_mem_slitPlane.2 ht)
+  refine ((h.comp_sub_const (t : ℂ) 1).comp_ofReal.congr_deriv ?_).congr_of_eventuallyEq
+    (.of_forall fun s => ?_)
+  · rw [sub_add_cancel, kernel, neg_mul (l * p : ℂ)]
+    field_simp
+    ring
+  · simp only [sub_add_cancel, kernel, neg_mul, mul_comm]
 
 private theorem norm_factor_le (hl : 0 ≤ l) (ht : 0 ≤ t) (k : ℕ) :
     ‖factor l k t‖ ≤ ((2 * k - 1)‼ : ℝ) := by
@@ -133,7 +132,7 @@ private theorem hasDerivAt_mul_factor_div (hl : 0 ≤ l) (ht : 0 < t) (k : ℕ) 
   · simpa [factor] using hasDerivAt_id' t
   -- for `λ > 0` this is the derivative of the coefficient `d_k` at `-λt`
   have hlt : 0 < l * t := mul_pos hl ht
-  have hsign : ((-1 : ℝ) ^ k) * (-1) ^ k = 1 := by rw [← mul_pow]; norm_num
+  have hsign := neg_one_pow_mul_neg_one_pow (α := ℝ) k
   have hd := (hasDerivAt_expPartialSumCoeff k (z := -(l * t)) (by linarith)).comp t
     (((hasDerivAt_id t).const_mul l).neg)
   refine ((hd.const_mul ((-1) ^ (k + 1) / l)).congr_deriv ?_).congr_of_eventuallyEq

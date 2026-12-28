@@ -11,7 +11,9 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -570,9 +572,8 @@ theorem update_expIntegralE_zero_eq_integral {p z : ℂ} (hp : 1 < p.re) (hz : 0
     have h : Continuous fun ε : ℝ => z + ε := by fun_prop
     simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
   have hmem : z ∈ insert 0 slitPlane := by
-    rw [mem_insert_iff, or_iff_not_imp_left, mem_slitPlane_iff_not_le_zero]
-    exact fun h0 hle => h0 (Complex.ext (le_antisymm (Complex.le_def.1 hle).1 hz)
-      (Complex.le_def.1 hle).2)
+    rw [mem_insert_iff, or_iff_not_imp_left]
+    exact mem_slitPlane_of_re_nonneg_of_ne_zero hz
   have hleft := (continuousOn_update_expIntegralE_zero hp z hmem).tendsto.comp
     (tendsto_nhdsWithin_iff.2 ⟨hshift, by
       filter_upwards [self_mem_nhdsWithin] with ε hε
@@ -584,10 +585,8 @@ theorem update_expIntegralE_zero_eq_integral {p z : ℂ} (hp : 1 < p.re) (hz : 0
       (integrableOn_Ioi_rpow_of_lt (by linarith) one_pos) (.of_forall fun t => ?_)
     · filter_upwards [self_mem_nhdsWithin] with ε hε
       filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioi] with t ht
-      have ht0 : 0 < t := one_pos.trans ht
-      rw [norm_mul, norm_exp, norm_cpow_eq_rpow_re_of_pos ht0, neg_re, neg_re, re_mul_ofReal]
-      exact mul_le_of_le_one_left (by positivity)
-        (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg (hre hε).le ht0.le)))
+      simpa only [mul_comm, neg_re] using
+        Complex.norm_cpow_mul_exp_neg_mul_le (-p) (hre hε).le (one_pos.trans ht)
     · exact ((hshift.mul_const (t : ℂ)).neg.cexp).mul_const _
   refine tendsto_nhds_unique (hleft.congr' ?_) hright
   filter_upwards [self_mem_nhdsWithin] with ε hε

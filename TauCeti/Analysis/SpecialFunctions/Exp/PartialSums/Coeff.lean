@@ -475,14 +475,16 @@ theorem neg_one_pow_mul_expPartialSumCoeff_mono {𝕜 : Type*} [Field 𝕜] [Lin
   exact div_le_div₀ (mul_nonneg hy0 (aeval_expPartialSumPoly_pos k hy0).le) hnum hden_pos hden_le
 
 /-- `‖p_k(w)‖ ≤ p_k(‖w‖)`, since the coefficients of `p_k` are nonnegative. -/
-theorem norm_aeval_expPartialSumPoly_le_aeval_norm {𝕜 : Type*} [RCLike 𝕜] (k : ℕ) (w : 𝕜) :
+theorem norm_aeval_expPartialSumPoly_le_aeval_norm {A : Type*} [SeminormedRing A]
+    [NormOneClass A] (k : ℕ) (w : A) :
     ‖aeval w (expPartialSumPoly k)‖ ≤ aeval ‖w‖ (expPartialSumPoly k) := by
   rw [aeval_eq_sum_range, aeval_eq_sum_range]
   refine norm_sum_le_of_le _ fun i _ => ?_
   have hc : (0 : ℝ) ≤ (expPartialSumPoly k).coeff i := by
     exact_mod_cast coeff_expPartialSumPoly_nonneg k i
-  rw [zsmul_eq_mul, zsmul_eq_mul, norm_mul, norm_pow, ← RCLike.ofReal_intCast,
-    RCLike.norm_ofReal, abs_of_nonneg hc]
+  refine (norm_zsmul_le _ _).trans ?_
+  rw [zsmul_eq_mul, Int.norm_eq_abs, abs_of_nonneg hc]
+  exact mul_le_mul_of_nonneg_left (norm_pow_le w i) hc
 
 private theorem norm_z_mul_aeval_expPartialSumPoly_le (k : ℕ) (w : ℂ) :
     ‖w * aeval w (expPartialSumPoly k)‖ ≤
@@ -505,7 +507,8 @@ private theorem sum_coeff_expPartialSumPoly_eq_doubleFactorial (k : ℕ) :
 
 /-- The bound `‖p_k(w)‖ ≤ (2k − 1)‼ (1 + ‖w‖)^{k−1}`, from the nonnegative coefficients of `p_k`,
 their sum `(2k − 1)‼` and the degree `k − 1`. -/
-theorem norm_aeval_expPartialSumPoly_le {𝕜 : Type*} [RCLike 𝕜] (k : ℕ) (w : 𝕜) :
+theorem norm_aeval_expPartialSumPoly_le {A : Type*} [SeminormedRing A] [NormOneClass A]
+    (k : ℕ) (w : A) :
     ‖aeval w (expPartialSumPoly k)‖ ≤ ((2 * k - 1)‼ : ℝ) * (1 + ‖w‖) ^ (k - 1) := by
   refine (norm_aeval_expPartialSumPoly_le_aeval_norm k w).trans ?_
   rw [aeval_eq_sum_range, ← sum_coeff_expPartialSumPoly_eq_doubleFactorial, Finset.sum_mul]
