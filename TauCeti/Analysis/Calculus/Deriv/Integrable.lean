@@ -21,7 +21,8 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 For a `K`-Lipschitz map `f : ℝ → F` vanishing on `[R, ∞)` with `0 ≤ R`, the weighted squared
 derivative `r ↦ r ^ k * ‖deriv f r‖ ^ 2` (and `r ↦ r ^ k * (deriv f r) ^ 2` when `F = ℝ`)
 is integrable on `(0, ∞)`. An a.e.-strongly measurable function differentiable at a point `x`
-satisfies Dini's condition there: its difference quotient at `x` is integrable near `x`.
+satisfies Dini's condition there: its difference quotient at `x` is integrable near `x`. If the
+function is locally integrable, the difference quotient is integrable on every bounded interval.
 
 ## Main results
 
@@ -30,6 +31,8 @@ satisfies Dini's condition there: its difference quotient at `x` is integrable n
 * `LipschitzWith.integrableOn_pow_mul_deriv_sq`: scalar version for `f : ℝ → ℝ`.
 * `DifferentiableAt.exists_intervalIntegrable_inv_smul_sub`: Dini's condition at a point of
   differentiability.
+* `MeasureTheory.LocallyIntegrable.intervalIntegrable_inv_smul_sub`: for a locally integrable
+  function, Dini's condition at a point of differentiability holds on every bounded interval.
 -/
 
 public section
@@ -93,5 +96,31 @@ theorem _root_.DifferentiableAt.exists_intervalIntegrable_inv_smul_sub {E : Type
     hmeas.stronglyMeasurableAtFilter (volume.finiteAt_nhds 0)
     (by simpa using hid.neg) hid).and self_mem_nhdsWithin).exists
   exact ⟨δ, hδ, hint⟩
+
+/-- **Dini's condition on bounded intervals.** If `f : ℝ → E` is locally integrable and
+differentiable at `x`, then the difference quotient `v ↦ v⁻¹ • (f (x + v) - f x)` is integrable on
+every bounded interval, including across `0`. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.intervalIntegrable_inv_smul_sub {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} (hf : LocallyIntegrable f volume)
+    (hd : DifferentiableAt ℝ f x) (a b : ℝ) :
+    IntervalIntegrable (fun v : ℝ ↦ v⁻¹ • (f (x + v) - f x)) volume a b := by
+  suffices h : LocallyIntegrable (fun v : ℝ ↦ v⁻¹ • (f (x + v) - f x)) volume from
+    (h.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+  intro v
+  rcases eq_or_ne v 0 with rfl | hv
+  · -- near `0` this is the local statement, reflected
+    obtain ⟨δ, hδ, h⟩ := hd.exists_intervalIntegrable_inv_smul_sub hf.aestronglyMeasurable
+    have h' : IntervalIntegrable (fun v : ℝ ↦ v⁻¹ • (f (x + v) - f x)) volume (-δ) δ := by
+      simpa [Pi.neg_def] using ((IntervalIntegrable.iff_comp_neg).1 h).symm.neg
+    exact ⟨Ioc (-δ) δ, Ioc_mem_nhds (neg_lt_zero.2 hδ) hδ,
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).1 h'⟩
+  · -- away from `0` the factor `v⁻¹` is continuous
+    obtain ⟨K, ⟨hK, hKc⟩, hK0⟩ := (compact_basis_nhds v).mem_iff.1 (isOpen_ne.mem_nhds hv)
+    have hfK : IntegrableOn (fun v ↦ f (x + v)) K volume :=
+      ((measurePreserving_add_left volume x).integrableOn_image
+        (measurableEmbedding_addLeft x)).1
+          (hf.integrableOn_isCompact (hKc.image (continuous_const_add x)))
+    exact ⟨K, hK, (hfK.sub (integrableOn_const hKc.measure_lt_top.ne)).continuousOn_smul
+      (continuousOn_inv₀.mono hK0) hKc⟩
 
 end TauCeti

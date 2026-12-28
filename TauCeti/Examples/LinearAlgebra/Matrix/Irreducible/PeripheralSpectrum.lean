@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.NumberTheory.Real.GoldenRatio
+public import TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.CyclicClasses
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.PeripheralSpectrum
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -102,23 +103,7 @@ theorem peripheral_weightedCycle :
 
 /-! ### The 4-cycle with a chord -/
 
-/-- The 4-cycle `0 → 1 → 2 → 3 → 0` with the extra arrow `0 → 3`. -/
-def chordedCycle : Matrix (Fin 4) (Fin 4) ℝ :=
-  !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0]
-
-/-- The 4-cycle with the arrow `0 → 3` is irreducible. -/
-theorem isIrreducible_chordedCycle : chordedCycle.IsIrreducible :=
-  isIrreducible_of_forall_pos_add_one
-    (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [chordedCycle])
-    fun i ↦ by fin_cases i <;> simp [chordedCycle]
-
-/-- The 4-cycle with the arrow `0 → 3` has period two. -/
-theorem period_chordedCycle : chordedCycle.period 0 = 2 := by
-  refine Nat.dvd_antisymm (period_dvd_of_pow_apply_pos (k := 2) ?_)
-    (dvd_period_of_forall_eq_add_one isIrreducible_chordedCycle.nonneg (c := ![0, 1, 0, 1])
-      (fun j k ↦ ?_) 0)
-  · simp [chordedCycle, sq, Matrix.mul_apply, Fin.sum_univ_four]
-  · fin_cases j <;> fin_cases k <;> first | exact fun _ ↦ by decide | simp [chordedCycle]
+open CyclicClassesExamples
 
 /-- The eigenvalues of maximal modulus of the 4-cycle with the arrow `0 → 3` are the two square
 roots of the golden ratio. -/
@@ -130,7 +115,7 @@ theorem peripheral_chordedCycle :
       (r := s) (fun j ↦ by fin_cases j <;> simp [hs])
       (by
         ext j
-        fin_cases j <;> simp [chordedCycle, mulVec, dotProduct, Fin.sum_univ_four]
+        fin_cases j <;> simp [chordedCycle_def, mulVec, dotProduct, Fin.sum_univ_four]
         · linear_combination -hs4
         all_goals ring)).1
   have hs : √Real.goldenRatio ^ 2 = Real.goldenRatio := Real.sq_sqrt Real.goldenRatio_pos.le
