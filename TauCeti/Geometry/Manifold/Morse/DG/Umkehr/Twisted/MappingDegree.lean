@@ -223,7 +223,7 @@ variable {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} 
     (hw : manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg w) = finrank ℝ E')
     (v : (hX₀.neg hf₀).morseContinuationSpace φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁) x w),
     NormalizedCubicalChain.zeroEquiv _ R (T'.chain x w 0) v =
-      hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hx *
+      ((hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ o₁ hx : ℤ) : R) *
         ((hX₁.twistedFundamentalSign 𝔬₁ K hθ o₁ hw : ℤ) : R))
   (hΓ : ∀ (w : criticalPoints 𝓘(ℝ, E') (-f₁))
     (hw : manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg w) = finrank ℝ E'),
@@ -240,7 +240,7 @@ private theorem sum_augment_chain_mul_augment_chain_eq_pullbackFundamentalSign
     (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) = finrank ℝ E) :
     ∑ w, NormalizedCubicalChain.augment _ R (T'.chain x w 0) *
         NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
-      hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hx := by
+      ((hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ o₁ hx : ℤ) : R) := by
   classical
   -- The minima of `-f₁` are the maxima of `f₁`; the signs at the other points play no role.
   have htop (w : criticalPoints 𝓘(ℝ, E') (-f₁)) (hw : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) w = 0) :

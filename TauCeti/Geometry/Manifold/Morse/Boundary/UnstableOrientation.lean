@@ -195,12 +195,11 @@ theorem unstableCellSign_eq_fundamentalSign_mul
     fundamentalSign_of_morseIndex_eq hr, ← unstableOrientationAt_eq_orientationAt_iff 𝔬 hf hp oM hx,
     ← unstableOrientationAt_eq_orientationAt_iff 𝔬' hf' hr oM' hφx]
   classical
-  refine (Orientation.linearMapSign_eq_ite_mul_ite_mul (V := E) (W := E') (Fintype.card_fin _)
-    ((Fintype.card_fin _).trans hdim.symm) _
-    ((oM.orientationAt x).reindex ℝ _ (finCongr hdim)) _ (oM'.orientationAt (φ x)) _).trans ?_
-  congr 2
-  exact if_congr (Orientation.reindex ℝ (TangentSpace 𝓘(ℝ, E) x) (finCongr hdim)).injective.eq_iff
-    rfl rfl
+  -- Compare the orientations at `x` after reindexing, as in the change of orientations formula.
+  rw [← (Orientation.reindex ℝ (TangentSpace 𝓘(ℝ, E) x) (finCongr hdim)).injective.eq_iff]
+  exact Orientation.linearMapSign_eq_ite_mul_ite_mul (V := TangentSpace 𝓘(ℝ, E) x)
+    (W := TangentSpace 𝓘(ℝ, E') (φ x)) (Fintype.card_fin _)
+    ((Fintype.card_fin _).trans hdim.symm) _ _ _ _ _
 
 end CellSign
 

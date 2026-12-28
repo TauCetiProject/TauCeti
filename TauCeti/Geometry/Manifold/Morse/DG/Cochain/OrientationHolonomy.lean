@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Degree.OrientationTrue
 public import TauCeti.Geometry.Manifold.Morse.Boundary.UnstableOrientation
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+public import TauCeti.Geometry.Manifold.Orientation.Cover.TangentCharacter
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.TransportSign
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Maxima
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
@@ -149,45 +150,37 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {φ : C(M, M')}
   (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ₀ x = x₀) {θ : C(M', M')} {y₀ : M'}
   (hθφ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ (φ x) = y₀)
   (g : C(Y₀, M')) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp φ))
-  {d : ℕ} (hd : finrank ℝ E' = d) (Φ : Manifold.OrientationTrueLift 𝓘(ℝ, E) 𝓘(ℝ, E') φ)
+  (Φ : Manifold.OrientationTrueLift 𝓘(ℝ, E) 𝓘(ℝ, E') φ)
   (K : (ContinuousMap.id M').Homotopy θ) (𝔬₀ : MorseOrientation f₀ X₀)
-  (o₁ : Orientation ℝ (TangentSpace 𝓘(ℝ, E') y₀) (Fin (finrank ℝ E'))) (R : Type) [CommRing R]
+  (o₁ : Orientation ℝ (TangentSpace 𝓘(ℝ, E') y₀) (Fin (finrank ℝ E')))
 
 /-- The **pulled back fundamental sign** of a critical point `p` of top index of `f₀`, for an
-orientation-true lift `Φ` of `φ : M → M'` and an orientation `o₁` of `T_{y₀} M'`, as a unit of `R`:
-the sign which compares with `o₁` the orientation of `T_{φ p} M'` that `Φ` assigns to the unstable
-orientation of `p`, transported along the trace of `φ p` under `K`, divided by the holonomy of the
-orientation local system of `M'` along the track of `p` under the homotopy `H` from `g ∘ θ₀` to
-`θ ∘ φ`. -/
+orientation-true lift `Φ` of `φ : M → M'` and an orientation `o₁` of `T_{y₀} M'`: the sign which
+compares with `o₁` the orientation of `T_{φ p} M'` that `Φ` assigns to the unstable orientation of
+`p`, transported along the trace of `φ p` under `K`, divided by the orientation character of `M'` on
+the track of `p` under the homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. -/
 def pullbackFundamentalSign {p : criticalPoints 𝓘(ℝ, E) f₀}
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E) : Rˣ :=
-  ((RankOneLocalSystem.orientation R hd y₀).ρ
-      (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg p) (hθφ p)))⁻¹ *
-    Units.map (Int.castRingHom R).toMonoidHom
-      (VectorBundleOrientationCover.traceSign (TangentSpace 𝓘(ℝ, E') : M' → Type _)
-        (Fintype.card_fin _) K (hθφ p) (Φ.mapOrientation p (hX₀.unstableOrientation 𝔬₀ hp)) o₁)
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E) : ℤˣ :=
+  (Manifold.OrientationCover.tangentOrientationCharacter 𝓘(ℝ, E') y₀
+      (MooreLoopSpace.fundamentalGroupHom y₀
+        (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg p) (hθφ p))))⁻¹ *
+    VectorBundleOrientationCover.traceSign (TangentSpace 𝓘(ℝ, E') : M' → Type _)
+      (Fintype.card_fin _) K (hθφ p) (Φ.mapOrientation p (hX₀.unstableOrientation 𝔬₀ hp)) o₁
 
+omit [T2Space M'] in
 /-- The defining formula of the pulled back fundamental sign. -/
 theorem pullbackFundamentalSign_def {p : criticalPoints 𝓘(ℝ, E) f₀}
     (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E) :
-    hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hp =
-      ((RankOneLocalSystem.orientation R hd y₀).ρ
-          (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg p) (hθφ p)))⁻¹ *
-        Units.map (Int.castRingHom R).toMonoidHom
-          (VectorBundleOrientationCover.traceSign (TangentSpace 𝓘(ℝ, E') : M' → Type _)
-            (Fintype.card_fin _) K (hθφ p)
-            (Φ.mapOrientation p (hX₀.unstableOrientation 𝔬₀ hp)) o₁) :=
+    hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ o₁ hp =
+      (Manifold.OrientationCover.tangentOrientationCharacter 𝓘(ℝ, E') y₀
+          (MooreLoopSpace.fundamentalGroupHom y₀
+            (H.mooreTrackLoop (comp_apply_criticalPoints_eq hθ₀ g hg p) (hθφ p))))⁻¹ *
+        VectorBundleOrientationCover.traceSign (TangentSpace 𝓘(ℝ, E') : M' → Type _)
+          (Fintype.card_fin _) K (hθφ p)
+          (Φ.mapOrientation p (hX₀.unstableOrientation 𝔬₀ hp)) o₁ :=
   (rfl)
 
-/-- The pulled back fundamental sign is a sign: its square is `1`. -/
-@[simp]
-theorem pullbackFundamentalSign_mul_self {p : criticalPoints 𝓘(ℝ, E) f₀}
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E) :
-    hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hp *
-      hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hp = 1 := by
-  rw [pullbackFundamentalSign_def, RankOneLocalSystem.orientation_ρ_apply, ← map_inv, ← map_mul,
-    ← map_mul, Int.units_mul_self, map_one]
-
+omit [T2Space M'] in
 /-- **Between oriented manifolds the pulled back fundamental sign is the fundamental sign**, when
 `Φ` carries the orientation of `M` at `p` to that of `M'` and the orientation at the base point is
 that of `M'`. -/
@@ -196,16 +189,12 @@ theorem pullbackFundamentalSign_orientationAt
     (oM' : Manifold.Orientation 𝓘(ℝ, E') M' (Fin (finrank ℝ E')))
     {p : criticalPoints 𝓘(ℝ, E) f₀} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E)
     (hΦ : Φ.mapOrientation p (oM.orientationAt p) = oM'.orientationAt (φ p)) :
-    (hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ (oM'.orientationAt y₀) R hp : R) =
-      (hX₀.fundamentalSign 𝔬₀ oM p : ℤ) := by
+    (hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ (oM'.orientationAt y₀) hp : ℤ) =
+      hX₀.fundamentalSign 𝔬₀ oM p := by
   classical
-  rw [pullbackFundamentalSign_def, RankOneLocalSystem.orientation_ρ_apply,
-    Manifold.OrientationCover.orientationCharacter_eq_orientationCharacter_tangentSpace
-      (E := E') (M := M') hd y₀,
-    oM'.toVectorBundleOrientation.orientationCharacter_eq_one (Fintype.card_fin _),
-    map_one, inv_one, one_mul]
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Int.coe_castRingHom]
-  rw [← Manifold.Orientation.toVectorBundleOrientation_apply oM' y₀,
+  rw [pullbackFundamentalSign_def,
+    oM'.toVectorBundleOrientation.orientationCharacter_eq_one (Fintype.card_fin _), inv_one,
+    one_mul, ← Manifold.Orientation.toVectorBundleOrientation_apply oM' y₀,
     VectorBundleOrientation.traceSign_eq_ite, Manifold.Orientation.toVectorBundleOrientation_apply,
     fundamentalSign_of_morseIndex_eq hp, ← hΦ]
   simp only [(Φ.mapOrientation_injective p).eq_iff]
@@ -362,7 +351,7 @@ theorem IsMorseSmaleMap.morseHolonomyCount_orientation_eq {p : criticalPoints �
         (unstableCellSign 𝔬₀ hf₀ hp 𝔬₁ hf₁ hr hdim φ hx hφx : R)) :
     hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T
         (RankOneLocalSystem.orientation R hd y₀) p r =
-      hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hp *
+      (hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ o₁ hp : ℤ) *
         (hX₁.twistedFundamentalSign 𝔬₁ K hθ o₁ hr : ℤ) *
         (∑ᶠ u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r,
           Φ.sign hdim u.val.1.val.1 : ℤ) := by
@@ -387,12 +376,14 @@ theorem IsMorseSmaleMap.morseHolonomyCount_orientation_eq {p : criticalPoints �
   classical
   rw [hT u hx hφx, orientation_ρ_morseContinuationEvaluation h₀ h₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ hd
     Φ K 𝔬₀ 𝔬₁ o₁ hp hr u hx hu hφx,
-    ← map_inv (Units.map (Int.castRingHom R).toMonoidHom), Int.units_inv_eq_self,
+    RankOneLocalSystem.orientation_ρ_apply,
+    Manifold.OrientationCover.orientationCharacter_eq_orientationCharacter_tangentSpace
+      (E := E') (M := M') hd y₀,
     VectorBundleOrientationCover.transportSign_refl, Φ.sign_eq_ite_mul_linearMapSign hdim
       (unstableOrientationAt 𝔬₀ hf₀ hp hx) (unstableOrientationAt 𝔬₁ hf₁ hr hφx),
     ← unstableCellSign_def]
-  simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-    Int.coe_castRingHom, Int.cast_mul]
+  simp only [← map_inv, Int.units_inv_eq_self, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
+    RingHom.toMonoidHom_eq_coe, Int.coe_castRingHom, Int.cast_mul]
   split_ifs <;> simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg] <;> ring
 
 /-- **The sum over a fibre, counted with holonomy, is the degree of the orientation-true lift.** Let
@@ -413,7 +404,7 @@ theorem IsMorseSmaleMap.sum_morseHolonomyCount_orientation_mul_eq_degree_mul [Co
         (unstableCellSign 𝔬₀ hf₀ hp 𝔬₁ hf₁ hr hdim φ hx hφx : R))
     {s : criticalPoints 𝓘(ℝ, E) f₀ → R}
     (hs : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E),
-      s p = hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hp) :
+      s p = (hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ o₁ hp : ℤ)) :
     ∑ p, hX₀.morseHolonomyCount φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T
         (RankOneLocalSystem.orientation R hd y₀) p r * s p =
       (Φ.degree hdim : R) * (hX₁.twistedFundamentalSign 𝔬₁ K hθ o₁ hr : ℤ) := by
@@ -423,9 +414,9 @@ theorem IsMorseSmaleMap.sum_morseHolonomyCount_orientation_mul_eq_degree_mul [Co
       (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁), Int.cast_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E
-  · have hsq := congrArg Units.val
-      (hX₀.pullbackFundamentalSign_mul_self hθ₀ hθφ g hg H hd Φ K 𝔬₀ o₁ R hp)
-    rw [Units.val_mul, Units.val_one] at hsq
+  · have hsq := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R))
+      (Int.units_mul_self (hX₀.pullbackFundamentalSign hθ₀ hθφ g hg H Φ K 𝔬₀ o₁ hp))
+    simp only [Units.val_mul, Units.val_one, Int.cast_mul, Int.cast_one] at hsq
     rw [h.morseHolonomyCount_orientation_eq h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H T hd
       Φ K 𝔬₀ 𝔬₁ o₁ hdim hp hr (hT p hp), hs p hp]
     linear_combination ((hX₁.twistedFundamentalSign 𝔬₁ K hθ o₁ hr : ℤ) : R) *

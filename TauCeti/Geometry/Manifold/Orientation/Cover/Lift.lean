@@ -456,14 +456,13 @@ theorem sign_eq_ite_mul_linearMapSign {x : M}
     Φ.sign hdim x = (if Φ.mapOrientation x o = o' then 1 else -1) *
       _root_.Orientation.linearMapSign (o.reindex ℝ _ (finCongr hdim)) o'
         (mfderiv I J φ x).toLinearMap := by
-  classical
+  have hcard : Fintype.card (Fin (finrank ℝ E')) = finrank ℝ (TangentSpace J (φ x)) :=
+    Fintype.card_fin _
   rw [Φ.sign_eq_linearMapSign hdim o]
-  -- The tangent spaces are read as the model spaces `E` and `E'`, so the result is used as a term.
-  refine (_root_.Orientation.linearMapSign_eq_ite_mul_ite_mul (V := E) (W := E')
-    (Fintype.card_fin _) ((Fintype.card_fin _).trans hdim.symm) _
-    (o.reindex ℝ (TangentSpace I x) (finCongr hdim)) _ o' _).trans ?_
-  congr 1
-  exact (congrArg (· * _) (ite_eq_left rfl)).trans ((one_mul _).trans (if_congr Iff.rfl rfl rfl))
+  split_ifs with h
+  · rw [h, one_mul]
+  · rw [(_root_.Orientation.eq_or_eq_neg_of_card_eq_finrank _ o' hcard).resolve_left h,
+      _root_.Orientation.linearMapSign_neg_right hcard, neg_one_mul]
 
 /-- Reversing an orientation-true lift negates its local signs. -/
 @[simp]
