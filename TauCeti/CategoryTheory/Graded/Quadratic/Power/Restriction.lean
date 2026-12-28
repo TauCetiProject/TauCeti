@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Composition
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Map
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Basic
 
@@ -132,6 +133,29 @@ theorem proj_prepend_of_notMem (n : ℕ) (i j : κ) {x : ι} (hx : x ∉ Set.ran
       · obtain ⟨z, rfl⟩ := hy
         rw [proj_step, ih, map_zero]
       rw [proj_step_of_notMem e V R _ _ _ hy]
+
+/-- Projection preserves composition when the joining vertex is retained. -/
+@[simp]
+theorem proj_comp {m n : ℕ} {i j k : κ} (u : Power R V m (e j) (e k))
+    (v : Power R V n (e i) (e j)) :
+    proj e V R (n + 1 + m) i k (comp u v) =
+      comp (proj e V R m j k u) (proj e V R n i j v) := by
+  induction m generalizing k with
+  | zero =>
+    obtain ⟨a, rfl⟩ := (arrow (V := V) (i := e j) (j := e k) R).surjective u
+    rw [arrow_comp, proj_step, proj_arrow, arrow_comp]
+  | succ m ih =>
+    induction u using step_induction_on with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+    | cons x a b =>
+      rw [step_comp]
+      by_cases hx : x ∈ Set.range e
+      · obtain ⟨y, rfl⟩ := hx
+        refine (proj_step e V R _ i k y a (comp b v)).trans ?_
+        rw [ih, proj_step, step_comp]
+      rw [proj_step_of_notMem e V R _ _ _ hx, map_zero, LinearMap.zero_apply]
+      exact proj_step_of_notMem e V R _ i k hx a (comp b v)
 
 /-- Projecting after inclusion preserves every tensor of the full subquiver. -/
 @[simp]
