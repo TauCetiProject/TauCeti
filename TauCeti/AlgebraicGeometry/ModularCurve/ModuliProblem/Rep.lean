@@ -410,6 +410,26 @@ theorem classifyingPoint_universal (X : EllObj B) :
   -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   exact EllObj.id_base _
 
+/-- The point of `𝒫_{E/S}` corresponding to a structure under `representableBy` is its classifying
+point. -/
+@[simp]
+theorem classifyingPoint_homEquiv {T : Over X.base} (t : T ⟶ D.rep X) :
+    D.classifyingPoint (X.baseChangeFunctorHom T) ((D.representableBy X).homEquiv t) = t.left := by
+  rw [← map_baseChangeFunctor_map_universal, ← EllObj.baseChangeFunctor_map_baseChangeFunctorHom t,
+    classifyingPoint_comp, classifyingPoint_universal, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact Category.comp_id _
+
+/-- A structure is determined by its classifying point along an arrow. -/
+@[simp]
+theorem classifyingPoint_inj (g : Z ⟶ X) {α β : P.obj (op Z)} :
+    D.classifyingPoint g α = D.classifyingPoint g β ↔ α = β := by
+  refine ⟨fun h ↦ ?_, congrArg _⟩
+  have : D.classify g α = D.classify g β :=
+    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom _) (by simp)
+      ((D.classify_base g α).trans (h.trans (D.classify_base g β).symm))
+  rw [← D.map_classify_universal g α, this, map_classify_universal]
+
 /-- The morphism of representing schemes induced by `φ` sends the classifying point of `α` to the
 classifying point of `φ α`. -/
 @[reassoc (attr := simp)]

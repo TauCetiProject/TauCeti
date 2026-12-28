@@ -21,9 +21,9 @@ of `H`.
 
 For `X = (E/S)`, the group `H` acts on the scheme `𝒫_{E/S}`, affine over `S`, with quotient
 `𝒫_{E/S}/H`. For an action which is not free, these quotients commute with flat base change
-(`RelRepData.isPullback_quotientFunctor_map_of_flat`) but not with arbitrary base change, so they do
-not represent a moduli problem as they do in the free case. They do so after restriction to the
-objects which are flat over `Ell/B`, among them those representing étale surjective moduli problems,
+(`RelRepData.isPullback_quotientFunctor_map_of_flat`) but in general not with arbitrary base change,
+so they need not represent a moduli problem as they do in the free case. They do so after
+restriction to the objects which are flat over `Ell/B`, among them those representing étale surjective moduli problems,
 and `𝒫/H` is the moduli problem which they determine by descent (`ModuliProblem.ofFamilyOverFlat`).
 Thus `(𝒫/H)_{E/S} = 𝒫_{E/S}/H` if `X` is flat over `Ell/B` (`affineQuotientRepIso`), while in
 general there is only a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}`.

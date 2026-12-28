@@ -21,7 +21,7 @@ The proof has two steps. First, a `G`-invariant affine morphism `p : X ⟶ Y` id
 `X/G` as soon as `Y` is covered by affine opens `W` for which `Γ(Y, W)` is the ring of invariants
 of `Γ(X, p⁻¹(W))` (`TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`). Second, on affine opens
 the morphism `X' ⟶ X/G ×_S S'` satisfies this criterion, since invariants commute with flat base
-change of rings (`Algebra.IsInvariant.of_isPushout`).
+change of rings (`TauCeti.Algebra.IsInvariant.of_isPushout`).
 
 For actions with trivial inertia groups the quotient commutes with every base change
 (`TauCeti.InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot`).

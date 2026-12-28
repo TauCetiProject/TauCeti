@@ -18,14 +18,14 @@ Let `F : Ell/B ⥤ Sch` be a functor with natural morphisms `π V : F V ⟶ M` f
 morphisms `π V` form a moduli problem which is represented over `V` by `F V`
 (`ModuliProblem.ofCartesianFamily`). This file treats families for which the squares are only known
 to be cartesian when `f.base` is flat, such as the quotients `𝒫_{E/M}/H` of the representing schemes
-of a moduli problem `𝒫` by a finite group `H`, whose formation commutes with flat base change but
-not with arbitrary base change.
+of a moduli problem `𝒫` by a finite group `H`, whose formation commutes with flat base change but in
+general not with arbitrary base change.
 
 Such a family determines a moduli problem `𝒬` (`ModuliProblem.ofFamilyOverFlat`) through its values
 on the objects `V` which are flat over `Ell/B` (`EllObj.IsFlat`). Its elements over `X` are the
-natural families of points `s(f, a) : Y ⟶ F V` indexed by the pairs of arrows `f : Y ⟶ X` and
-`a : Y ⟶ V` with `V` flat (`ModuliProblem.FamilyOverFlatSection`). They have the following
-properties.
+natural families of points `s(f, a)` of `F V` with values in the base of `Y`, indexed by the pairs of
+arrows `f : Y ⟶ X` and `a : Y ⟶ V` with `V` flat (`ModuliProblem.FamilyOverFlatSection`). They have
+the following properties.
 
 * If `X` has an arrow `a` to a flat object `V`, an element of `𝒬` over `X` is determined by its
   value at `a`, which can be any point of `F V` over `a` (`FamilyOverFlatSection.equivHom`). The
@@ -343,9 +343,10 @@ theorem comp_ofFamilyOverFlatRepIso_hom_left (D : (ofFamilyOverFlat F π).RelRep
         (𝟙 _) (V.baseChangeFunctorHom T) hV := by
   have h := ofFamilyOverFlatRepresentableBy_homEquiv hF hπ hV (isPullback_id_self V)
     (t ≫ (ofFamilyOverFlatRepIso hF hπ D hV).hom)
-  rw [Category.comp_id] at h
+  rw [Category.comp_id, Over.comp_left] at h
+  replace h := h.trans (Category.comp_id _)
   -- `ofFamilyOverFlatRepIso` is by definition the inverse of the comparison `uniqueUpToIso`
-  exact (Category.comp_id _).symm.trans <| h.symm.trans <|
+  exact h.symm.trans <|
     congrArg (fun s ↦ (ofFamilyOverFlatEquiv F π (V.baseChangeFunctor.obj T) s).app (𝟙 _)
       (V.baseChangeFunctorHom T) hV)
       (Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv _ (D.representableBy V) t)
@@ -362,7 +363,7 @@ theorem repBaseChange_comp_ofFamilyOverFlatRepIso_hom_left
       (ofFamilyOverFlatEquiv F π _ (D.universal W)).app (𝟙 _) (W.baseChangeFunctorHom (D.rep W))
         hW := by
     rw [← RelRepData.representableBy_homEquiv_id, ← comp_ofFamilyOverFlatRepIso_hom_left hF hπ]
-    exact (Category.id_comp _).symm
+    rw [Over.id_left, Category.id_comp]
   have h := FamilyOverFlatSection.pullback_app_id (D.universalMap v)
     (ofFamilyOverFlatEquiv F π _ (D.universal V')) (D.universalMap_comp_baseChangeFunctorHom v) hV'
   rw [← ofFamilyOverFlatEquiv_map, D.map_universalMap_universal,

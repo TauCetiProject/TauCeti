@@ -908,6 +908,17 @@ lemma desc_projection_comp (hσ : HasInvariantAffineCover σ) (h : quotient σ �
     desc σ (projection σ hσ ≫ h) (fun g ↦ by rw [asIso_hom_projection_assoc]) = h :=
   hom_ext hσ (projection_desc hσ _ _)
 
+/-- The preimage of `W` under the descent of an invariant morphism `p` is the chart of the preimage
+of `W` under `p`, if the latter is affine. -/
+private lemma desc_preimage_eq_opensRange_chartι (hσ : HasInvariantAffineCover σ) (p : X ⟶ Z)
+    (hp : ∀ g : G, (σ g).asIso.hom ≫ p = p) {W : Z.Opens} (U : InvariantAffineOpens σ)
+    (hU : U.val = p ⁻¹ᵁ W) : desc σ p hp ⁻¹ᵁ W = (chartι σ U).opensRange := by
+  ext z
+  obtain ⟨x, rfl⟩ := (projection σ hσ).surjective z
+  rw [SetLike.mem_coe, SetLike.mem_coe, ← Scheme.Hom.mem_preimage (projection σ hσ),
+    ← Scheme.Hom.mem_preimage (projection σ hσ), projection_preimage_opensRange_chartι,
+    ← Scheme.Hom.comp_preimage, projection_desc, hU]
+
 /-- **Quotients of schemes affine over a base are affine over the base.** If `G` acts by
 automorphisms over a base `S` along an affine morphism `π : X ⟶ S`, then the induced morphism
 `X/G ⟶ S` is affine: over an affine open `V` of `S` it is the chart of `π ⁻¹ᵁ V`. -/
@@ -917,16 +928,8 @@ theorem isAffineHom_desc {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     have hσ := hasInvariantAffineCover_of_isAffineHom π hπ
     let U : InvariantAffineOpens σ := ⟨π ⁻¹ᵁ V, hV.preimage π,
       .preimage_of_comp_eq hπ V⟩
-    -- Both `desc ⁻¹ᵁ V` and the chart of `U` pull back to `U` along the surjective projection.
-    suffices h : desc σ π hπ ⁻¹ᵁ V = (chartι σ U).opensRange from
-      h ▸ isAffineOpen_opensRange (chartι σ U)
-    apply SetLike.coe_injective
-    apply (projection σ hσ).surjective.preimage_injective
-    have h₁ : projection σ hσ ⁻¹' (desc σ π hπ ⁻¹ᵁ V : (quotient σ).Opens) = U.val := by
-      rw [← Scheme.Hom.coe_preimage, ← Scheme.Hom.comp_preimage, projection_desc]
-    have h₂ : projection σ hσ ⁻¹' ((chartι σ U).opensRange : Set (quotient σ)) = U.val := by
-      rw [← Scheme.Hom.coe_preimage, projection_preimage_opensRange_chartι]
-    exact h₁.trans h₂.symm
+    rw [desc_preimage_eq_opensRange_chartι hσ π hπ U rfl]
+    exact isAffineOpen_opensRange (chartι σ U)
 
 /-- **Recognition of the quotient by a finite group.** Let `p : X ⟶ Y` be an affine `G`-invariant
 morphism. If every point of `Y` has an affine open neighbourhood `W` such that pullback identifies
@@ -964,14 +967,11 @@ theorem isIso_desc_of_forall_exists {Y : Scheme.{u}} (p : X ⟶ Y) [IsAffineHom 
   have hsq : IsPullback (chartι σ U) (Spec.map (CommRingCat.ofHom φ)) (desc σ p hp)
       (hW y).fromSpec := by
     refine (IsOpenImmersion.isPullback _ _ _ _ hw ?_).flip
-    ext z
-    obtain ⟨x, rfl⟩ := (projection σ hσ).surjective z
-    rw [IsAffineOpen.opensRange_fromSpec, SetLike.mem_coe, SetLike.mem_coe,
-      ← Scheme.Hom.mem_preimage (projection σ hσ), ← Scheme.Hom.mem_preimage (projection σ hσ),
-      projection_preimage_opensRange_chartι, ← Scheme.Hom.comp_preimage, projection_desc]
+    rw [IsAffineOpen.opensRange_fromSpec, desc_preimage_eq_opensRange_chartι hσ p hp U rfl]
   have : IsIso (pullback.snd (desc σ p hp) (hW y).fromSpec) := by
     rw [← hsq.isoPullback_inv_snd]
     infer_instance
+  -- `𝒰.pullbackHom _ y` is by definition this projection
   exact (MorphismProperty.isomorphisms.iff _).mpr this
 
 end UniversalProperty
