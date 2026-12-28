@@ -10,18 +10,19 @@ public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import Mathlib.CategoryTheory.Category.Cat.Colimit
 public import Mathlib.CategoryTheory.Category.Cat.Limit
 public import Mathlib.CategoryTheory.Category.Cat.Terminal
-public import Mathlib.CategoryTheory.InducedCategory
-public import Mathlib.CategoryTheory.MorphismProperty.Concrete
-public import TauCeti.CategoryTheory.Functor.Retract
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
+public import TauCeti.CategoryTheory.MorphismProperty.Concrete
+import TauCeti.CategoryTheory.Category.Cat.Retract
+public import TauCeti.CategoryTheory.Functor.MappingCylinder
 
 /-!
 # The canonical model structure on categories
 
 This file constructs Rezk's canonical model structure on the category of small categories.
 Weak equivalences are equivalences of categories, cofibrations are functors injective on
-objects, and fibrations are isofibrations. The two factorizations are explicit induced-category
-versions of Rezk's cylinder and path constructions.
+objects, and fibrations are isofibrations. Every category is cofibrant and fibrant. The two
+factorizations go through the mapping cylinder and the mapping path category of a functor. The
+instances are scoped to the namespace `CategoryTheory.Cat.CanonicalModel`.
 
 ## References
 
@@ -30,7 +31,7 @@ versions of Rezk's cylinder and path constructions.
 
 public section
 
-universe v v₁ v₂ u₁ u₂
+universe v
 
 open CategoryTheory Limits MorphismProperty
 open HomotopicalAlgebra
@@ -82,275 +83,43 @@ instance : equivalences.{v}.HasTwoOutOfThreeProperty where
     let _ : (f.toFunctor ⋙ g.toFunctor).IsEquivalence := hfg
     exact Functor.isEquivalence_of_comp_left f.toFunctor g.toFunctor
 
-/-- The object type of Rezk's cylinder category. -/
-abbrev CylinderObjects {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (_F : C ⥤ D) := C ⊕ D
-
-/-- The object map from the cylinder to its target. -/
-def cylinderObjectMap {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) : CylinderObjects F → D
-  | .inl c => F.obj c
-  | .inr d => d
-
-@[simp] private theorem cylinderObjectMap_inl {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (c : C) :
-    cylinderObjectMap F (.inl c) = F.obj c := (rfl)
-
-@[simp] private theorem cylinderObjectMap_inr {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (d : D) :
-    cylinderObjectMap F (.inr d) = d := (rfl)
-
-/-- Rezk's cylinder category, with homs induced from the target category. -/
-abbrev Cylinder {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) :=
-  InducedCategory D (cylinderObjectMap F)
-
-/-- The fully faithful projection from the cylinder to the target. -/
-def cylinderProjection {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) : Cylinder F ⥤ D :=
-  inducedFunctor (cylinderObjectMap F)
-
-/-- The inclusion of the source into Rezk's cylinder. -/
-def cylinderInclusion {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) : C ⥤ Cylinder F where
-  obj c := .inl c
-  map f := InducedCategory.homMk (by simpa only [cylinderObjectMap] using F.map f)
-  map_id X := by
-    apply InducedCategory.hom_ext
-    -- Expose the underlying hom of the induced category.
-    change F.map (𝟙 X) = 𝟙 (F.obj X)
-    exact F.map_id X
-  map_comp f g := by
-    apply InducedCategory.hom_ext
-    -- Expose the underlying homs of the induced category.
-    change F.map (f ≫ g) = F.map f ≫ F.map g
-    exact F.map_comp f g
-
-@[simp] theorem cylinderInclusion_obj {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (c : C) :
-    (cylinderInclusion F).obj c = .inl c := (rfl)
-
-@[simp] private theorem cylinderInclusion_map {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
-    (cylinderInclusion F).map f = InducedCategory.homMk
-      (show cylinderObjectMap F (.inl X) ⟶ cylinderObjectMap F (.inl Y) from F.map f) := by
-  apply InducedCategory.hom_ext
-  rfl
-
-@[simp] theorem cylinderProjection_obj_inl {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (c : C) :
-    (cylinderProjection F).obj (.inl c) = F.obj c := (rfl)
-
-@[simp] theorem cylinderProjection_obj_inr {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (d : D) :
-    (cylinderProjection F).obj (.inr d) = d := (rfl)
-
-@[simp] private theorem cylinderProjection_map_hom {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) {X Y : Cylinder F} (f : X ⟶ Y) :
-    (cylinderProjection F).map f = f.hom := rfl
-
-/-- The cylinder inclusion followed by projection is the original functor. -/
-theorem cylinderInclusion_comp_projection {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    cylinderInclusion F ⋙ cylinderProjection F = F := by
-  unfold cylinderInclusion cylinderProjection inducedFunctor cylinderObjectMap
-  rfl
-
-/-- The cylinder inclusion is injective on objects. -/
-theorem cylinderInclusion_obj_injective {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    Function.Injective (cylinderInclusion F).obj :=
-  fun _ _ h ↦ Sum.inl.inj h
-
-/-- The cylinder projection is surjective on objects. -/
-theorem cylinderProjection_obj_surjective {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    Function.Surjective (cylinderProjection F).obj :=
-  fun d ↦ ⟨.inr d, cylinderProjection_obj_inr F d⟩
-
-/-- The cylinder projection is essentially surjective. -/
-instance cylinderProjection_essSurj {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (cylinderProjection F).EssSurj where
-  mem_essImage d := ⟨.inr d, ⟨by
-    simpa [cylinderProjection, cylinderObjectMap, inducedFunctor] using Iso.refl d⟩⟩
-
-/-- The cylinder projection is full. -/
-instance cylinderProjection_full {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (cylinderProjection F).Full := by
-  unfold cylinderProjection
-  infer_instance
-
-/-- The cylinder projection is faithful. -/
-instance cylinderProjection_faithful {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (cylinderProjection F).Faithful := by
-  unfold cylinderProjection
-  infer_instance
-
-/-- The cylinder projection is an equivalence of categories. -/
-instance cylinderProjection_isEquivalence {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (cylinderProjection F).IsEquivalence where
-
-/-- The cylinder projection is an isofibration. -/
-instance cylinderProjection_isIsofibration {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (cylinderProjection F).IsIsofibration :=
-  Functor.IsIsofibration.of_obj_surjective _ (cylinderProjection_obj_surjective F)
-
-/-- Rezk's factorization into an injective-on-objects functor and a surjective fully faithful
-functor. -/
+/-- The factorization of a functor through its mapping cylinder, as a functor injective on objects
+followed by an isofibration that is an equivalence. -/
 def cylinderFactorization {C D : Cat.{v, v}} (f : C ⟶ D) :
     MapFactorizationData injectiveOnObjects (isofibrations ⊓ equivalences) f where
-  Z := Cat.of (Cylinder f.toFunctor)
-  i := (cylinderInclusion f.toFunctor).toCatHom
-  p := (cylinderProjection f.toFunctor).toCatHom
-  fac := Cat.Hom.ext (by
-    simpa only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor] using
-      cylinderInclusion_comp_projection f.toFunctor)
-  hi := (mem_injectiveOnObjects_iff _).2 (cylinderInclusion_obj_injective f.toFunctor)
-  hp := ⟨(mem_isofibrations_iff _).2 (by
-      simpa only [Functor.toCatHom_toFunctor] using
-        (cylinderProjection_isIsofibration f.toFunctor)),
-    (mem_equivalences_iff _).2 (by
-      simpa only [Functor.toCatHom_toFunctor] using
-        (cylinderProjection_isEquivalence f.toFunctor))⟩
+  Z := Cat.of f.toFunctor.MappingCylinder
+  i := (Functor.MappingCylinder.inclusion f.toFunctor).toCatHom
+  p := (Functor.MappingCylinder.projection f.toFunctor).toCatHom
+  fac := Cat.Hom.ext (Functor.MappingCylinder.inclusion_comp_projection f.toFunctor)
+  hi := (mem_injectiveOnObjects_iff _).2
+    (Functor.MappingCylinder.inclusion_obj_injective f.toFunctor)
+  hp := ⟨(mem_isofibrations_iff _).2
+      (Functor.MappingCylinder.isIsofibration_projection f.toFunctor),
+    (mem_equivalences_iff _).2 (Functor.MappingCylinder.isEquivalence_projection f.toFunctor)⟩
 
-/-- An object of Rezk's path category: an object of the source, an object of the target,
-and an isomorphism between their images. -/
-structure PathObject {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) where
-  /-- The object of the source category. -/
-  source : C
-  /-- The object of the target category. -/
-  target : D
-  /-- The isomorphism from the image of `source` to `target`. -/
-  iso : F.obj source ≅ target
-
-/-- Rezk's path category, with homs induced from the source category. -/
-abbrev Path {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) :=
-  InducedCategory C (fun X : PathObject F ↦ X.source)
-
-/-- The projection from Rezk's path category to the target. -/
-def pathProjection {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) : Path F ⥤ D where
-  obj X := X.target
-  map {X Y} f := X.iso.inv ≫ F.map f.hom ≫ Y.iso.hom
-  map_id X := by
-    simp
-  map_comp {X Y Z} f g := by
-    simp [Category.assoc]
-
-@[simp] theorem pathProjection_obj {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (X : Path F) :
-    (pathProjection F).obj X = X.target := (rfl)
-
-@[simp] private theorem pathProjection_map {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) {X Y : Path F} (f : X ⟶ Y) :
-    (pathProjection F).map f = X.iso.inv ≫ F.map f.hom ≫ Y.iso.hom := rfl
-
-/-- The inclusion of the source into Rezk's path category. -/
-def pathInclusion {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-    (F : C ⥤ D) : C ⥤ Path F where
-  obj c := ⟨c, F.obj c, Iso.refl _⟩
-  map f := InducedCategory.homMk f
-  map_id _ := rfl
-  map_comp _ _ := rfl
-
-@[simp] theorem pathInclusion_obj {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) (c : C) :
-    (pathInclusion F).obj c = ⟨c, F.obj c, Iso.refl _⟩ := (rfl)
-
-@[simp] private theorem pathInclusion_map {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
-    (pathInclusion F).map f = InducedCategory.homMk f := rfl
-
-/-- The path inclusion followed by projection is the original functor. -/
-theorem pathInclusion_comp_projection {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    pathInclusion F ⋙ pathProjection F = F := by
-  refine Functor.hext (F := pathInclusion F ⋙ pathProjection F) (G := F)
-    (fun X ↦ rfl) ?_
-  intro X Y f
-  apply heq_of_eq
-  -- Expose the underlying hom mapped by the path inclusion.
-  change (Iso.refl (F.obj X)).inv ≫ F.map f ≫ (Iso.refl (F.obj Y)).hom = F.map f
-  simp
-
-/-- The path inclusion is injective on objects. -/
-theorem pathInclusion_obj_injective {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    Function.Injective (pathInclusion F).obj :=
-  fun _ _ h ↦ congrArg PathObject.source h
-
-/-- The path inclusion is full. -/
-instance pathInclusion_full {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (pathInclusion F).Full where
-  map_surjective f := ⟨f.hom, by apply InducedCategory.hom_ext; rfl⟩
-
-/-- The path inclusion is faithful. -/
-instance pathInclusion_faithful {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (pathInclusion F).Faithful where
-  map_injective h := congrArg InducedCategory.Hom.hom h
-
-/-- The path inclusion is essentially surjective. -/
-instance pathInclusion_essSurj {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (pathInclusion F).EssSurj where
-  mem_essImage X := ⟨X.source, ⟨InducedCategory.isoMk (Iso.refl X.source)⟩⟩
-
-/-- The path inclusion is an equivalence of categories. -/
-instance pathInclusion_isEquivalence {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (pathInclusion F).IsEquivalence where
-
-/-- The path projection is an isofibration. -/
-instance pathProjection_isIsofibration {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D) :
-    (pathProjection F).IsIsofibration := by
-  apply Functor.IsIsofibration.of_exists_iso_lift_dom
-  intro X S e
-  -- Expose the target object before composing the isomorphisms.
-  change X.target ≅ S at e
-  let Y : PathObject F := ⟨X.source, S, X.iso ≪≫ e⟩
-  let φ : X ≅ Y := InducedCategory.isoMk (Iso.refl X.source)
-  refine ⟨Y, φ, Functor.isHomLift_iff_map_eq.mpr ?_⟩
-  -- Expose the underlying identity hom in the induced category.
-  change X.iso.inv ≫ F.map (𝟙 X.source) ≫ (X.iso ≪≫ e).hom = e.hom
-  rw [F.map_id, Iso.trans_hom]
-  simp
-
-/-- Rezk's factorization into a trivial cofibration and an isofibration. -/
+/-- The factorization of a functor through its mapping path category, as an equivalence injective
+on objects followed by an isofibration. -/
 def pathFactorization {C D : Cat.{v, v}} (f : C ⟶ D) :
     MapFactorizationData (injectiveOnObjects ⊓ equivalences) isofibrations f where
-  Z := Cat.of (Path f.toFunctor)
-  i := (pathInclusion f.toFunctor).toCatHom
-  p := (pathProjection f.toFunctor).toCatHom
-  fac := Cat.Hom.ext (by
-    simpa only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor] using
-      pathInclusion_comp_projection f.toFunctor)
-  hi := ⟨(mem_injectiveOnObjects_iff _).2 (pathInclusion_obj_injective f.toFunctor),
-    (mem_equivalences_iff _).2 (by
-      simpa only [Functor.toCatHom_toFunctor] using
-        (pathInclusion_isEquivalence f.toFunctor))⟩
-  hp := (mem_isofibrations_iff _).2 (by
-    simpa only [Functor.toCatHom_toFunctor] using
-      (pathProjection_isIsofibration f.toFunctor))
+  Z := Cat.of f.toFunctor.MappingPath
+  i := (Functor.MappingPath.inclusion f.toFunctor).toCatHom
+  p := (Functor.MappingPath.projection f.toFunctor).toCatHom
+  fac := Cat.Hom.ext (Functor.MappingPath.inclusion_comp_projection f.toFunctor)
+  hi := ⟨(mem_injectiveOnObjects_iff _).2
+      (Functor.MappingPath.inclusion_obj_injective f.toFunctor),
+    (mem_equivalences_iff _).2 (Functor.MappingPath.isEquivalence_inclusion f.toFunctor)⟩
+  hp := (mem_isofibrations_iff _).2 (Functor.MappingPath.isIsofibration_projection f.toFunctor)
 
-/-- Rezk's cylinder factorization is functional as a factorization axiom witness. -/
+/-- Every functor factors as one injective on objects followed by an isofibration that is an
+equivalence. -/
 instance : HasFactorization (injectiveOnObjects.{v}) (isofibrations ⊓ equivalences) where
   nonempty_mapFactorizationData f := ⟨cylinderFactorization f⟩
 
-/-- Rezk's path factorization is functional as a factorization axiom witness. -/
+/-- Every functor factors as an equivalence injective on objects followed by an isofibration. -/
 instance : HasFactorization (injectiveOnObjects.{v} ⊓ equivalences) isofibrations where
   nonempty_mapFactorizationData f := ⟨pathFactorization f⟩
 
-/-- Injectivity on objects is stable under retracts, by pullback along `Cat.objects`. -/
+/-- Functors injective on objects are stable under retracts. -/
 instance : injectiveOnObjects.{v}.IsStableUnderRetracts := by
   unfold injectiveOnObjects
   infer_instance
@@ -467,18 +236,13 @@ theorem hasLiftingProperty_of_injectiveOnObjects_of_trivialFibration
 instance : equivalences.{v}.IsStableUnderRetracts where
   of_retract {A B X Y f g} h hg := by
     rw [mem_equivalences_iff] at hg ⊢
-    let _ : g.toFunctor.IsEquivalence := hg
-    exact
-      { faithful := Functor.faithful_of_retract h
-        full := Functor.full_of_retract h
-        essSurj := Functor.essSurj_of_retract h }
+    exact h.isEquivalence_toFunctor
 
 /-- Isofibrations are stable under retracts. -/
 instance : isofibrations.{v}.IsStableUnderRetracts where
   of_retract {A B X Y f g} h hg := by
     rw [mem_isofibrations_iff] at hg ⊢
-    let _ : g.toFunctor.IsIsofibration := hg
-    exact Functor.IsIsofibration.of_retract h
+    exact h.isIsofibration_toFunctor
 
 section TrivialCofibrationLifting
 
@@ -511,15 +275,18 @@ private theorem inverseObj_inclusion (hi : Function.Injective i.toFunctor.obj) (
   · exact hi h.choose_spec
   · exact (h ⟨a, rfl⟩).elim
 
-/-- The normalized counit is the identity on the image. -/
+/-- The normalized counit is an identity at the objects in the image of `i`. -/
+private theorem inverseObjIso_eq_eqToIso {b : B} (h : ∃ a, i.toFunctor.obj a = b) :
+    ∃ e, inverseObjIso i b = eqToIso e := by
+  unfold inverseObjIso
+  rw [dite_eq_left h]
+  exact ⟨_, rfl⟩
+
+/-- The normalized counit at the image of an object is the identity. -/
 private theorem inverseObjIso_inclusion (hi : Function.Injective i.toFunctor.obj) (a : A) :
     inverseObjIso i (i.toFunctor.obj a) =
-      eqToIso (congrArg i.toFunctor.obj (inverseObj_inclusion i hi a)) := by
-  unfold inverseObjIso
-  split_ifs with h
-  · apply Iso.ext
-    simp_all
-  · exact (h ⟨a, rfl⟩).elim
+      eqToIso (congrArg i.toFunctor.obj (inverseObj_inclusion i hi a)) :=
+  (inverseObjIso_eq_eqToIso i ⟨a, rfl⟩).choose_spec
 
 /-- The normalized quasi-inverse functor. -/
 @[implicit_reducible]
@@ -619,26 +386,23 @@ private theorem rezkObj_inclusion (sq : CommSq U i p V) [p.toFunctor.IsIsofibrat
   rw [dite_eq_left ⟨a, rfl⟩]
   exact congrArg U.toFunctor.obj (inverseObj_inclusion i hi a)
 
-
 /-- Rezk's lifted isomorphism lies over the base isomorphism. -/
-private theorem rezkIso_hom (sq : CommSq U i p V) [p.toFunctor.IsIsofibration]
-    (hi : Function.Injective i.toFunctor.obj) (b : B) :
+private theorem rezkIso_hom (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] (b : B) :
     p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b).hom (rezkIso i p U V sq b).hom := by
   classical
   unfold rezkObj rezkIso rezkLift
   by_cases h : ∃ a, i.toFunctor.obj a = b
-  · obtain ⟨a, rfl⟩ := h
-    rw [dite_eq_left ⟨a, rfl⟩]
-    let hb' : p.toFunctor.obj (U.toFunctor.obj (inverseObj i (i.toFunctor.obj a))) =
-        V.toFunctor.obj (i.toFunctor.obj a) :=
-      (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (inverseObj i (i.toFunctor.obj a))).trans
-        (congrArg V.toFunctor.obj (congrArg i.toFunctor.obj (inverseObj_inclusion i hi a)))
-    have he : (rezkBaseIso i p U V sq (i.toFunctor.obj a)).hom = eqToHom hb' := by
+  · rw [dite_eq_left h]
+    obtain ⟨e, he⟩ := inverseObjIso_eq_eqToIso i h
+    have hb : p.toFunctor.obj (U.toFunctor.obj (inverseObj i b)) = V.toFunctor.obj b :=
+      (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (inverseObj i b)).trans
+        (congrArg V.toFunctor.obj e)
+    have h' : (rezkBaseIso i p U V sq b).hom = eqToHom hb := by
       unfold rezkBaseIso
-      rw [inverseObjIso_inclusion i hi a]
+      rw [he]
       simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, eqToHom_map, eqToHom_trans]
-    rw [he]
-    exact IsHomLift.id_lift_eqToHom_codomain (p := p.toFunctor) hb' hb'
+    rw [h']
+    exact IsHomLift.id_lift_eqToHom_codomain (p := p.toFunctor) hb hb
   · rw [dite_eq_right h]
     exact chooseIsoLift_hom p (rezkBaseIso i p U V sq b)
 
@@ -664,27 +428,25 @@ private noncomputable def rezkLiftFunctor (sq : CommSq U i p V) [p.toFunctor.IsI
         (rezkIso i p U V sq b').hom) ≫
         ((rezkIso i p U V sq b').inv ≫ U.toFunctor.map ((inverse i).map g) ≫
           (rezkIso i p U V sq b'').hom)
-    with_unfolding_all simp [Category.assoc]
+    simp
 
 /-- Rezk's lifted object lies strictly over the bottom functor. -/
-private theorem rezkObj_over (sq : CommSq U i p V) [p.toFunctor.IsIsofibration]
-    (hi : Function.Injective i.toFunctor.obj) (b : B) :
+private theorem rezkObj_over (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] (b : B) :
     p.toFunctor.obj (rezkObj i p U V sq b) = V.toFunctor.obj b := by
   let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b).hom (rezkIso i p U V sq b).hom :=
-    rezkIso_hom i p U V sq hi b
+    rezkIso_hom i p U V sq b
   exact IsHomLift.codomain_eq p.toFunctor (rezkBaseIso i p U V sq b).hom
     (rezkIso i p U V sq b).hom
 
 /-- Rezk's lifted functor makes the lower triangle commute strictly. -/
-private theorem rezkLiftFunctor_comp (sq : CommSq U i p V) [p.toFunctor.IsIsofibration]
-    (hi : Function.Injective i.toFunctor.obj) :
+private theorem rezkLiftFunctor_comp (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] :
     rezkLiftFunctor i p U V sq ⋙ p.toFunctor = V.toFunctor := by
-  refine Functor.ext (fun b ↦ rezkObj_over i p U V sq hi b) ?_
+  refine Functor.ext (fun b ↦ rezkObj_over i p U V sq b) ?_
   intro b b' f
   let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b).hom (rezkIso i p U V sq b).hom :=
-    rezkIso_hom i p U V sq hi b
+    rezkIso_hom i p U V sq b
   let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b').hom (rezkIso i p U V sq b').hom :=
-    rezkIso_hom i p U V sq hi b'
+    rezkIso_hom i p U V sq b'
   let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b).symm.hom
       (rezkIso i p U V sq b).symm.hom :=
     IsHomLift.inv_lift_inv p.toFunctor (rezkBaseIso i p U V sq b) (rezkIso i p U V sq b)
@@ -750,7 +512,7 @@ theorem hasLiftingProperty_of_trivialCofibration
           rezkLiftFunctor_inclusion_comp i p U V sq hiInj)
       fac_right := Cat.Hom.ext (by
         simpa only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor] using
-          rezkLiftFunctor_comp i p U V sq hiInj) }
+          rezkLiftFunctor_comp i p U V sq) }
 
 end
 
@@ -768,9 +530,10 @@ scoped instance categoryWithCofibrationsCat : CategoryWithCofibrations Cat.{v, v
 scoped instance categoryWithFibrationsCat : CategoryWithFibrations Cat.{v, v} where
   fibrations := isofibrations
 
-/-- Rezk's canonical model structure on small categories. -/
-@[instance_reducible]
-noncomputable def modelCategory : ModelCategory Cat.{v, v} where
+/-- Rezk's canonical model structure on small categories: the weak equivalences are the equivalences
+of categories, the cofibrations are the functors injective on objects, and the fibrations are the
+isofibrations. -/
+noncomputable scoped instance modelCategory : ModelCategory Cat.{v, v} where
   categoryWithFibrations := categoryWithFibrationsCat
   categoryWithCofibrations := categoryWithCofibrationsCat
   categoryWithWeakEquivalences := categoryWithWeakEquivalencesCat
@@ -787,30 +550,14 @@ noncomputable def modelCategory : ModelCategory Cat.{v, v} where
   cm5a := (inferInstance : HasFactorization (injectiveOnObjects ⊓ equivalences) isofibrations)
   cm5b := (inferInstance : HasFactorization injectiveOnObjects (isofibrations ⊓ equivalences))
 
-/-- The canonical model structure is available when its namespace is opened. -/
-noncomputable scoped instance canonicalModelCategory : ModelCategory Cat.{v, v} := modelCategory
+/-- The weak equivalences of the canonical model structure are the equivalences of categories. -/
+theorem weakEquivalences_eq : weakEquivalences Cat.{v, v} = equivalences := (rfl)
 
-/-- The weak equivalences of `modelCategory` are the equivalences of categories. -/
-theorem weakEquivalences_modelCategory :
-    @weakEquivalences _ _ (modelCategory.{v}).categoryWithWeakEquivalences = equivalences := (rfl)
+/-- The cofibrations of the canonical model structure are the functors injective on objects. -/
+theorem cofibrations_eq : cofibrations Cat.{v, v} = injectiveOnObjects := (rfl)
 
-/-- The cofibrations of `modelCategory` are the injective-on-objects functors. -/
-theorem cofibrations_modelCategory :
-    @cofibrations _ _ (modelCategory.{v}).categoryWithCofibrations = injectiveOnObjects := (rfl)
-
-/-- The fibrations of `modelCategory` are the isofibrations. -/
-theorem fibrations_modelCategory :
-    @fibrations _ _ (modelCategory.{v}).categoryWithFibrations = isofibrations := (rfl)
-
-/-- The trivial cofibrations of `modelCategory` are injective-on-objects equivalences. -/
-theorem trivialCofibrations_modelCategory :
-    @trivialCofibrations _ _ (modelCategory.{v}).categoryWithCofibrations
-      (modelCategory.{v}).categoryWithWeakEquivalences = injectiveOnObjects ⊓ equivalences := (rfl)
-
-/-- The trivial fibrations of `modelCategory` are isofibrations that are equivalences. -/
-theorem trivialFibrations_modelCategory :
-    @trivialFibrations _ _ (modelCategory.{v}).categoryWithFibrations
-      (modelCategory.{v}).categoryWithWeakEquivalences = isofibrations ⊓ equivalences := (rfl)
+/-- The fibrations of the canonical model structure are the isofibrations. -/
+theorem fibrations_eq : fibrations Cat.{v, v} = isofibrations := (rfl)
 
 /-- The initial object of `Cat` has no objects. -/
 private theorem isEmpty_initial : IsEmpty (⊥_ Cat.{v, v}) := by

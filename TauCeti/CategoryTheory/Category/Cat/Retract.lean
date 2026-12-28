@@ -7,58 +7,27 @@ module
 
 public import Mathlib.CategoryTheory.Category.Cat
 public import Mathlib.CategoryTheory.Retract
-public import Mathlib.CategoryTheory.MorphismProperty.Retract
-public import Mathlib.CategoryTheory.MorphismProperty.Concrete
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 
 /-!
-# Properties of functors stable under retracts
+# Retracts of functors
 
-Fullness, faithfulness, essential surjectivity and isofibration pass from a functor to any
-retract of it. These general functor-level results are used by Rezk's canonical model structure
-on categories.
-
-## References
-
-* Charles Rezk, *A model category for categories*, Proposition 2.1.
+A functor `f` is a retract of a functor `g` if it is a retract of `g` in the arrow category of
+`Cat`; all squares commute strictly. If `g` is faithful, full, essentially surjective, an
+equivalence or an isofibration, then so is `f`.
 -/
 
 public section
 
-universe v
+universe v u
 
-open CategoryTheory Limits MorphismProperty
+namespace CategoryTheory.RetractArrow
 
+variable {A B X Y : Cat.{v, u}} {f : A ⟶ B} {g : X ⟶ Y}
 
-namespace CategoryTheory.MorphismProperty
-
-universe u
-
-variable (C : Type u) [Category.{v} C] {FC : C → C → Type*} {CC : C → Type*}
-variable [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
-
-/-- Injectivity in a concrete category is stable under retracts. -/
-instance injective_isStableUnderRetracts :
-    IsStableUnderRetracts (MorphismProperty.injective C) where
-  of_retract {A B X Y f g} h hg := by
-    have hcomm (a : CC A) : g (h.i.left a) = h.i.right (f a) := by
-      simpa only [hom_comp, Function.comp_apply] using congrArg (fun k : A ⟶ Y ↦ k a) h.i_w
-    have hretract (a : CC A) : h.r.left (h.i.left a) = a := by
-      simpa only [hom_comp, Function.comp_apply, id_apply, Arrow.mk_left] using
-        congrArg (fun k : A ⟶ A ↦ k a) h.retract_left
-    intro a b hab
-    have hi : h.i.left a = h.i.left b := hg (by
-      rw [hcomm a, hcomm b, hab])
-    have hr := congrArg h.r.left hi
-    rwa [hretract a, hretract b] at hr
-
-end CategoryTheory.MorphismProperty
-
-namespace CategoryTheory.Functor
-
-/-- Faithfulness passes to a retract of a functor between categories. -/
-theorem faithful_of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
-    (h : RetractArrow f g) [g.toFunctor.Faithful] : f.toFunctor.Faithful := by
+/-- A retract of a faithful functor is faithful. -/
+theorem faithful_toFunctor (h : RetractArrow f g) [g.toFunctor.Faithful] :
+    f.toFunctor.Faithful := by
   have hiw := congrArg Cat.Hom.toFunctor h.i_w
   let _ : (𝟙 A : A ⟶ A).toFunctor.Faithful := by
     rw [Cat.Hom.id_toFunctor]
@@ -75,10 +44,8 @@ theorem faithful_of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
           ((heq_of_eq (congrArg h.i.right.toFunctor.map huv)).trans
             (Functor.hcongr_hom hiw v).symm) }
 
-
-/-- Essential surjectivity passes to a retract of a functor between categories. -/
-theorem essSurj_of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
-    (h : RetractArrow f g) [g.toFunctor.EssSurj] : f.toFunctor.EssSurj := by
+/-- A retract of an essentially surjective functor is essentially surjective. -/
+theorem essSurj_toFunctor (h : RetractArrow f g) [g.toFunctor.EssSurj] : f.toFunctor.EssSurj := by
   have hrw := congrArg Cat.Hom.toFunctor h.r.w
   have hrr := congrArg Cat.Hom.toFunctor h.retract_right
   exact
@@ -88,10 +55,8 @@ theorem essSurj_of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
         exact eqToIso (Functor.congr_obj hrw x) ≪≫ h.r.right.toFunctor.mapIso e ≪≫
           eqToIso (Functor.congr_obj hrr b) }
 
-
-/-- Fullness passes to a retract of a functor between categories. -/
-theorem full_of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
-    (h : RetractArrow f g) [g.toFunctor.Full] : f.toFunctor.Full := by
+/-- A retract of a full functor is full. -/
+theorem full_toFunctor (h : RetractArrow f g) [g.toFunctor.Full] : f.toFunctor.Full := by
   have hiw := congrArg Cat.Hom.toFunctor h.i_w
   have hrw := congrArg Cat.Hom.toFunctor h.r.w
   have hrl := congrArg Cat.Hom.toFunctor h.retract_left
@@ -131,10 +96,9 @@ theorem full_of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
         rw [hk]
         simp [eqToHom_map] }
 
-
-/-- Isofibrations are stable under retracts of functors. -/
-theorem IsIsofibration.of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X ⟶ Y}
-    (h : RetractArrow f g) [g.toFunctor.IsIsofibration] : f.toFunctor.IsIsofibration := by
+/-- A retract of an isofibration is an isofibration. -/
+theorem isIsofibration_toFunctor (h : RetractArrow f g) [g.toFunctor.IsIsofibration] :
+    f.toFunctor.IsIsofibration := by
   have hiw := congrArg Cat.Hom.toFunctor h.i_w
   have hrw := congrArg Cat.Hom.toFunctor h.r.w
   have hrl := congrArg Cat.Hom.toFunctor h.retract_left
@@ -170,5 +134,11 @@ theorem IsIsofibration.of_retract {A B X Y : Cat.{v, v}} {f : A ⟶ B} {g : X �
   rw [he]
   simp [eqToHom_map]
 
+/-- A retract of an equivalence of categories is an equivalence of categories. -/
+theorem isEquivalence_toFunctor (h : RetractArrow f g) [g.toFunctor.IsEquivalence] :
+    f.toFunctor.IsEquivalence where
+  faithful := h.faithful_toFunctor
+  full := h.full_toFunctor
+  essSurj := h.essSurj_toFunctor
 
-end CategoryTheory.Functor
+end CategoryTheory.RetractArrow
