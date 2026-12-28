@@ -1,0 +1,177 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+public import TauCeti.Order.DifferentialPoset.RankLevel
+
+import TauCeti.Algebra.BigOperators.HermiteRecurrence
+import TauCeti.Data.Fin.Tuple.RelWalk
+
+/-!
+# Hasse walks in a differential poset
+
+A *Hasse walk* in a poset is a sequence of elements in which any two consecutive entries are
+related by a cover, in either direction. This file counts the Hasse walks which start at the least
+element `⊥` of an `r`-differential poset. If `t` has rank `n`, then the number of walks of length
+`n + 2 j` from `⊥` to `t` is `C(n + 2j, n) (2j - 1)‼ rʲ e(t)`, where `e(t)` is the number of
+saturated chains from `⊥` to `t`. In particular, there are `(2j - 1)‼ rʲ` closed walks of length
+`2 j` at `⊥`.
+
+One step of a walk is the sum `U + D` of the up and down operators, so the walks of length `ℓ` from
+`⊥` are counted by the function `w ℓ = (U + D)^ℓ δ_⊥`. The commutation relation `D U = U D + r`
+gives `D (w (ℓ + 1)) = r (ℓ + 1) w ℓ`, hence the recurrence `w (ℓ + 2) = U (w (ℓ + 1)) +
+r (ℓ + 1) w ℓ`, whose solution is that of the Hermite polynomials.
+
+## Main definitions
+
+* `TauCeti.IsHasseWalk w`: consecutive entries of `w` are related by a cover.
+* `TauCeti.hasseWalkCount ℓ s t`: the number of Hasse walks of length `ℓ` from `s` to `t`.
+
+## Main results
+
+* `TauCeti.hasseWalkCount_succ`: the walks of length `ℓ + 1` in terms of the operators `U` and `D`.
+* `TauCeti.IsDifferential.downOp_hasseWalkCount_bot_succ`: `D (w (ℓ + 1)) = r (ℓ + 1) w ℓ`.
+* `TauCeti.IsDifferential.hasseWalkCount_bot_eq_sum`: the number of Hasse walks of any length from
+  `⊥` to any element, in terms of the numbers of saturated chains.
+* `TauCeti.IsDifferential.hasseWalkCount_bot`: the number of Hasse walks of length `n + 2 j` from
+  `⊥` to an element of rank `n`.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Section 3.21, Theorem 3.21.7.
+* R. P. Stanley, *Algebraic Combinatorics*, 2nd ed., Springer, 2018, Lemma 8.6 and Theorem 8.7.
+-/
+
+public section
+
+open Finset
+open scoped Nat
+
+namespace TauCeti
+
+variable {P : Type*}
+
+section Preorder
+
+variable [Preorder P] {ℓ : ℕ} {s t : P}
+
+/-- A sequence `w 0, …, w ℓ` is a **Hasse walk** if any two consecutive entries are related by a
+cover, in either direction. -/
+def IsHasseWalk (w : Fin (ℓ + 1) → P) : Prop :=
+  ∀ i : Fin ℓ, w i.castSucc ⋖ w i.succ ∨ w i.succ ⋖ w i.castSucc
+
+/-- Consecutive entries of a Hasse walk are related by a cover, in either direction. -/
+theorem isHasseWalk_iff {w : Fin (ℓ + 1) → P} :
+    IsHasseWalk w ↔ ∀ i : Fin ℓ, w i.castSucc ⋖ w i.succ ∨ w i.succ ⋖ w i.castSucc := Iff.rfl
+
+variable (ℓ s t) in
+/-- The number of Hasse walks of length `ℓ` from `s` to `t`. -/
+noncomputable def hasseWalkCount : ℕ :=
+  {w : Fin (ℓ + 1) → P | w 0 = s ∧ w (Fin.last ℓ) = t ∧ IsHasseWalk w}.ncard
+
+variable (ℓ s t) in
+/-- `hasseWalkCount ℓ s t` is the cardinality of the set of Hasse walks of length `ℓ` from `s`
+to `t`. -/
+theorem hasseWalkCount_def : hasseWalkCount ℓ s t =
+    {w : Fin (ℓ + 1) → P | w 0 = s ∧ w (Fin.last ℓ) = t ∧ IsHasseWalk w}.ncard := (rfl)
+
+/-- The Hasse walks of length `0` from `s` are counted by the basis vector at `s`. -/
+theorem hasseWalkCount_zero [DecidableEq P] (s : P) :
+    hasseWalkCount 0 s = (Pi.single s 1 : P → ℕ) := by
+  funext t
+  obtain rfl | ht := eq_or_ne t s
+  · rw [hasseWalkCount_def, Pi.single_eq_same, Set.ncard_eq_one]
+    refine ⟨fun _ ↦ t, Set.eq_singleton_iff_unique_mem.2 ⟨⟨rfl, rfl, fun i ↦ i.elim0⟩,
+      fun w hw ↦ funext fun i ↦ ?_⟩⟩
+    rw [Subsingleton.elim (α := Fin 1) i 0, hw.1]
+  · rw [Pi.single_eq_of_ne ht]
+    refine (congrArg Set.ncard (Set.eq_empty_of_forall_notMem ?_)).trans (Set.ncard_empty _)
+    exact fun w ⟨hs, hw, _⟩ ↦ ht (hw.symm.trans hs)
+
+/-- The last step of a Hasse walk goes up or down: the Hasse walks of length `ℓ + 1` from `s` are
+obtained from those of length `ℓ` by the sum of the up operator and the down operator. -/
+theorem hasseWalkCount_succ (h₁ : ∀ t : P, {s | s ⋖ t}.Finite) (h₂ : ∀ t : P, {u | t ⋖ u}.Finite)
+    (ℓ : ℕ) (s : P) :
+    hasseWalkCount (ℓ + 1) s = upOp (hasseWalkCount ℓ s) + downOp (hasseWalkCount ℓ s) := by
+  funext t
+  have hdisj : Disjoint {s | s ⋖ t} {u | t ⋖ u} :=
+    Set.disjoint_left.2 fun _ hs hu ↦ hs.lt.not_gt hu.lt
+  rw [Pi.add_apply, upOp_apply, downOp_apply, ← finsum_mem_union hdisj (h₁ t) (h₂ t)]
+  exact ncard_setOf_forall_rel_succ (r := fun a b : P ↦ a ⋖ b ∨ b ⋖ a)
+    (fun b ↦ (h₁ b).union (h₂ b)) ℓ s t
+
+end Preorder
+
+namespace IsDifferential
+
+variable [PartialOrder P] [OrderBot P] {n r : ℕ} {t : P}
+
+/-- The down operator lowers the length of the Hasse walks from `⊥`: in an `r`-differential poset,
+the sum over the upper covers `u` of `t` of the numbers of Hasse walks of length `ℓ + 1` from `⊥`
+to `u` is `r (ℓ + 1)` times the number of Hasse walks of length `ℓ` from `⊥` to `t`. -/
+theorem downOp_hasseWalkCount_bot_succ (hP : IsDifferential P r) (ℓ : ℕ) :
+    downOp (hasseWalkCount (ℓ + 1) (⊥ : P)) = (r * (ℓ + 1)) • hasseWalkCount ℓ (⊥ : P) := by
+  classical
+  induction ℓ with
+  | zero =>
+    simp [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers, hasseWalkCount_zero,
+      hP.downOp_upOp]
+  | succ ℓ ih =>
+    rw [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers (ℓ + 1),
+      downOp_add hP.finite_upperCovers, hP.downOp_upOp, ih, upOp_smul hP.finite_lowerCovers,
+      downOp_smul hP.finite_upperCovers, add_right_comm, ← smul_add,
+      ← hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers, ← add_smul,
+      ← mul_add_one]
+
+/-- In an `r`-differential poset, the number of Hasse walks of length `ℓ` from `⊥` to `t` is
+`∑_{j ≤ ℓ / 2} C(ℓ, 2j) (2j - 1)‼ rʲ e`, where `e` is the number of saturated chains of length
+`ℓ - 2 j` from `⊥` to `t`. At most one summand is nonzero, that for which `ℓ - 2 j` is the rank
+of `t`. -/
+theorem hasseWalkCount_bot_eq_sum (hP : IsDifferential P r) (ℓ : ℕ) (t : P) :
+    hasseWalkCount ℓ ⊥ t = ∑ j ∈ range (ℓ / 2 + 1),
+      ℓ.choose (2 * j) * (2 * j - 1)‼ * r ^ j * chainCount (ℓ - 2 * j) t := by
+  classical
+  let φ : (P → ℕ) →+ (P → ℕ) := ⟨⟨upOp, upOp_zero⟩, upOp_add hP.finite_lowerCovers⟩
+  have hφ_apply (f : P → ℕ) : φ f = upOp f := rfl
+  have hφ (n : ℕ) : φ^[n] (hasseWalkCount 0 ⊥) = chainCount n := by
+    induction n with
+    | zero => rw [Function.iterate_zero_apply, hasseWalkCount_zero, chainCount_zero]
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', ih, hφ_apply,
+        chainCount_succ hP.finite_lowerCovers]
+  have h := eq_sum_choose_mul_doubleFactorial_smul_iterate φ r (hasseWalkCount · (⊥ : P))
+    (by
+      rw [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers, hasseWalkCount_zero,
+        downOp_single_bot, add_zero, hφ_apply])
+    (fun ℓ ↦ by
+      rw [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers (ℓ + 1),
+        hP.downOp_hasseWalkCount_bot_succ, hφ_apply]) ℓ
+  simpa [hφ] using congrFun h t
+
+/-- **Hasse walks from the bottom of a differential poset** (Stanley): in an `r`-differential
+poset, the number of Hasse walks of length `n + 2 j` from `⊥` to an element `t` of rank `n` is
+`C(n + 2j, n) (2j - 1)‼ rʲ` times the number of saturated chains from `⊥` to `t`. -/
+theorem hasseWalkCount_bot (hP : IsDifferential P r) (ht : t ∈ rankLevel P n) (j : ℕ) :
+    hasseWalkCount (n + 2 * j) ⊥ t =
+      (n + 2 * j).choose n * (2 * j - 1)‼ * r ^ j * chainCount n t := by
+  rw [hP.hasseWalkCount_bot_eq_sum, sum_eq_single_of_mem j (mem_range.2 (by omega)),
+    Nat.add_sub_cancel, Nat.choose_symm_add]
+  intro i hi hij
+  rw [mem_range] at hi
+  rw [chainCount_eq_zero fun h ↦ hij ?_, mul_zero]
+  have := (hP.existsUnique_mem_rankLevel t).unique h ht
+  omega
+
+/-- In an `r`-differential poset there are `(2j - 1)‼ rʲ` closed Hasse walks of length `2 j` at the
+least element. -/
+theorem hasseWalkCount_bot_bot (hP : IsDifferential P r) (j : ℕ) :
+    hasseWalkCount (2 * j) (⊥ : P) ⊥ = (2 * j - 1)‼ * r ^ j := by
+  simpa using hP.hasseWalkCount_bot (mem_rankLevel_zero.2 rfl) j
+
+end IsDifferential
+
+end TauCeti

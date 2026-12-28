@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.Module.Defs
 public import TauCeti.Order.DifferentialPoset.Basic
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
@@ -35,6 +36,7 @@ lower covers of `t` and `v`, so the commutation relation compares these numbers.
 
 * `TauCeti.downOp_upOp_apply`, `TauCeti.upOp_downOp_apply`: the two composites in terms of the
   numbers of common covers.
+* `TauCeti.finsum_upOp_smul`, `TauCeti.finsum_downOp_smul`: the up and down operators are adjoint.
 * `TauCeti.IsDifferential.downOp_upOp`: in an `r`-differential poset, `D (U f) = U (D f) + r • f`,
   for functions with values in any commutative additive monoid.
 * `TauCeti.isDifferential_iff_downOp_upOp_sub`: for `r > 0`, a graded poset with finite principal
@@ -184,6 +186,47 @@ theorem upOp_downOp_apply {t : P} (ht : {u | u ⋖ t}.Finite)
   refine finsum_congr fun v ↦ ?_
   rw [← ncard_preimage_of_injective_subset_range toDual.injective (by simp)]
   simp
+
+/-- The up operator is adjoint to the down operator: summing over the covers `s ⋖ t`, by `t` or by
+`s`, gives `∑ (U f) t • g t = ∑ f s • (D g) s` when `f` has finite support and the elements of its
+support have finitely many upper covers. -/
+theorem finsum_upOp_smul {R : Type*} [Semiring R] [Module R M] {f : P → R}
+    (hf : HasFiniteSupport f) (h : ∀ s ∈ support f, {u | s ⋖ u}.Finite) (g : P → M) :
+    ∑ᶠ t, upOp f t • g t = ∑ᶠ s, f s • downOp g s := by
+  classical
+  let F (s t : P) : M := if s ⋖ t then f s • g t else 0
+  have hF : HasFiniteSupport (uncurry F) := by
+    refine (hf.biUnion fun s hs ↦ (h s hs).image (Prod.mk s)).subset fun x hx ↦ ?_
+    have hx' : x.1 ⋖ x.2 := by
+      by_contra hc
+      exact hx (ite_eq_right hc)
+    have hfx : f x.1 ≠ 0 := fun h0 ↦ hx (by simp [F, uncurry, h0])
+    exact mem_biUnion hfx ⟨x.2, hx', rfl⟩
+  calc ∑ᶠ t, upOp f t • g t = ∑ᶠ t, ∑ᶠ s, F s t := by
+        refine finsum_congr fun t ↦ ?_
+        rw [upOp_apply, finsum_mem_def, finsum_smul' <| hf.subset <|
+          support_indicator.trans_subset inter_subset_right]
+        exact finsum_congr fun s ↦ by by_cases hs : s ⋖ t <;> simp [F, hs]
+    _ = ∑ᶠ s, ∑ᶠ t, F s t := (finsum_comm hF).symm
+    _ = ∑ᶠ s, f s • downOp g s := by
+        refine finsum_congr fun s ↦ ?_
+        by_cases hs : f s = 0
+        · simp [F, hs]
+        rw [downOp_apply, smul_finsum_mem (h s hs)]
+        exact finsum_congr fun t ↦ by by_cases ht : s ⋖ t <;> simp [F, ht]
+
+/-- The down operator is adjoint to the up operator: summing over the covers `s ⋖ t`, by `s` or by
+`t`, gives `∑ (D f) s • g s = ∑ f t • (U g) t` when `f` has finite support and the elements of its
+support have finitely many lower covers. -/
+theorem finsum_downOp_smul {R : Type*} [Semiring R] [Module R M] {f : P → R}
+    (hf : HasFiniteSupport f) (h : ∀ t ∈ support f, {s | s ⋖ t}.Finite) (g : P → M) :
+    ∑ᶠ s, downOp f s • g s = ∑ᶠ t, f t • upOp g t := by
+  have hdual := finsum_upOp_smul (f := f ∘ ofDual) (g := g ∘ ofDual)
+    ((hf.preimage ofDual.injective.injOn).subset fun _ ht ↦ ht) fun t ht ↦
+      ((h (ofDual t) ht).preimage ofDual.injective.injOn).subset fun _ hu ↦ hu.ofDual
+  rw [upOp_comp_ofDual, downOp_comp_ofDual] at hdual
+  rw [← finsum_comp_equiv ofDual, ← finsum_comp_equiv ofDual (f := fun t ↦ f t • upOp g t)]
+  exact hdual
 
 /-- The value of `D U` at the basis vector of `s`, read at `t`, counts the common upper covers of
 `s` and `t`. No finiteness is needed: both sides are `0` if there are infinitely many. -/
