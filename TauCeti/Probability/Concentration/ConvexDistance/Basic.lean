@@ -49,7 +49,7 @@ convex distance is `1 / √2` and the upper bound is `1`.
 * `TauCeti.convexDistance_anti`: the convex distance decreases when the set grows.
 * `TauCeti.convexDistance_eq_infDist_convexHull`: the convex distance as the Euclidean distance from
   the origin to the convex hull of the disagreement patterns.
-* `TauCeti.convexDistance_cons_sq_le`: the squared convex distance is bounded by a weighted
+* `TauCeti.convexDistance_finCons_sq_le`: the squared convex distance is bounded by a weighted
   combination of those to a section and to the projection of `A` along the first coordinate.
 * `TauCeti.convexDistance_preimage_piCongrLeft`: invariance under relabelling the coordinates.
 * `TauCeti.convexDistance_singleton`: the convex distance to a point is the square root of the
@@ -226,7 +226,7 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
     exact ENNReal.ofReal_le_ofReal
       (margin_le_inner (Subtype.val : S → EuclideanSpace ℝ ι) w ⟨_, mem_image_of_mem _ hy⟩)
 
-/-- The numerical step in `convexDistance_cons_sq_le`: Cauchy–Schwarz for `(a₀, s)` and `(η, D)`
+/-- The numerical step in `convexDistance_finCons_sq_le`: Cauchy–Schwarz for `(a₀, s)` and `(η, D)`
 with `D = θ * d₁ + η * d₂`, followed by convexity of the square. -/
 private theorem sq_add_mul_le {θ η : ℝ≥0} (h : θ + η = 1) (a₀ s d₁ d₂ : ℝ≥0) :
     (θ * (s * d₁) + η * (a₀ + s * d₂)) ^ 2 ≤
@@ -297,8 +297,8 @@ convex distance from `(w, x)` to `A` is at most the combination, with weights `�
 squared convex distances from `x` to the section of `A` at `w` and to the projection of `A`, plus
 the error `η ^ 2` for changing the first coordinate. This is the induction step for concentration
 inequalities on product spaces. -/
-theorem convexDistance_cons_sq_le {n : ℕ} {α : Fin (n + 1) → Type*} (A : Set (∀ i, α i)) (w : α 0)
-    (x : ∀ i : Fin n, α i.succ) {θ η : ℝ≥0} (h : θ + η = 1) :
+theorem convexDistance_finCons_sq_le {n : ℕ} {α : Fin (n + 1) → Type*} (A : Set (∀ i, α i))
+    (w : α 0) (x : ∀ i : Fin n, α i.succ) {θ η : ℝ≥0} (h : θ + η = 1) :
     convexDistance A (Fin.cons w x) ^ 2 ≤ η ^ 2 +
       θ * convexDistance {y : ∀ i : Fin n, α i.succ | Fin.cons w y ∈ A} x ^ 2 +
       η * convexDistance (Fin.tail '' A) x ^ 2 := by

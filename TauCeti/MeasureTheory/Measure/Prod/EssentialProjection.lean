@@ -22,8 +22,8 @@ section `{y | (x, y) ∈ s}`, and it is null exactly when `s` is.
   measurable.
 * `TauCeti.ae_ae_measure_prodMk_right_ne_zero`: for almost every `x`, almost every `y` with
   `(x, y) ∈ s` lies in the essential projection.
-* `TauCeti.ae_measure_prodMk_left_le_measure_setOf_ne_zero`: almost every section of `s` has at most
-  the measure of the essential projection.
+* `TauCeti.ae_measure_prodMk_left_le_measure_setOf_measure_prodMk_right_ne_zero`: almost every
+  section of `s` has at most the measure of the essential projection.
 * `TauCeti.measure_setOf_measure_prodMk_right_ne_zero_eq_zero_iff`: the essential projection is null
   if and only if `s` is.
 -/
@@ -58,7 +58,8 @@ theorem ae_ae_measure_prodMk_right_ne_zero (hs : MeasurableSet s) :
 
 /-- Almost every section of a measurable set `s` has at most the measure of the essential projection
 of `s`. -/
-theorem ae_measure_prodMk_left_le_measure_setOf_ne_zero (hs : MeasurableSet s) :
+theorem ae_measure_prodMk_left_le_measure_setOf_measure_prodMk_right_ne_zero
+    (hs : MeasurableSet s) :
     ∀ᵐ x ∂μ, ν {y | (x, y) ∈ s} ≤ ν {y | μ {x' | (x', y) ∈ s} ≠ 0} :=
   (ae_ae_measure_prodMk_right_ne_zero hs).mono fun _ hx ↦ measure_mono_ae hx
 

@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.TwoSub
 import TauCeti.MeasureTheory.Measure.Tail
@@ -297,7 +298,7 @@ private theorem integral_expSqInfDist_cons_le {n : ℕ} {μ : Fin n → Measure 
   obtain ⟨c, hc, hexp⟩ : ∃ c ∈ Icc (0 : ℝ) 1,
       Real.exp (c ^ 2 / 4 + (1 - c) * Real.log (q / p)⁻¹) ≤ 2 - q / p := by
     have hu : 0 < q / p := div_pos hqpos hp
-    obtain ⟨θ, hθ, h⟩ := Real.exists_exp_mul_rpow_le hu.le ((div_le_one hp).2 hqp)
+    obtain ⟨θ, hθ, h⟩ := Real.exists_exp_mul_rpow_le ((div_le_one hp).2 hqp)
     refine ⟨1 - θ, Icc.one_sub_mem hθ, le_trans (le_of_eq ?_) h⟩
     rw [Real.exp_add, Real.rpow_def_of_pos hu, Real.log_inv]
     ring_nf
@@ -426,7 +427,7 @@ private theorem measureReal_mul_integral_expSqInfDist_le_succ {n : ℕ}
   calc
     _ ≤ m * ((2 - m / p) / p) := mul_le_mul_of_nonneg_left hi hmpos.le
     _ = (m / p) * (2 - m / p) := by ring
-    _ ≤ 1 := Real.mul_two_sub_le_one _
+    _ ≤ 1 := mul_two_sub_le_one _
 
 private theorem measureReal_mul_integral_expSqInfDist_le_box (n : ℕ)
     (μ : Fin n → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]

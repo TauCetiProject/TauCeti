@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.TwoSub
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Prod.EssentialProjection
 
@@ -44,7 +45,7 @@ measure.
 * `TauCeti.measure_mul_lintegral_exp_convexDistance_sq_le`: the exponential form of Talagrand's
   inequality.
 * `TauCeti.measure_mul_measure_le_convexDistance_le`: the tail form.
-* `TauCeti.measure_le_mul_measure_add_le_le_of_forall_exists_weights`: the bound
+* `TauCeti.measure_le_mul_measure_ge_add_le_of_forall_exists_weights`: the bound
   `P(F ≤ m) * P(F ≥ m + r) ≤ exp (-r ^ 2 / 4)` for functions `F` with point-dependent weights.
 
 ## References
@@ -118,7 +119,7 @@ private theorem expSq_cons_le {n : ℕ} {α : Fin (n + 1) → Type*} {A : Set (�
     expSq A (Fin.cons w x) ≤
       interp θ (expSq {y : ∀ i : Fin n, α i.succ | Fin.cons w y ∈ A} x) (expSq B x) := by
   refine le_trans ?_ (interp_mono θ le_rfl (expSq_anti hB x))
-  have h := convexDistance_cons_sq_le A w x (add_tsub_cancel_of_le hθ)
+  have h := convexDistance_finCons_sq_le A w x (add_tsub_cancel_of_le hθ)
   unfold interp expSq
   rw [← exp_coe_mul_div, ← exp_coe_mul_div, ← EReal.exp_add, ← EReal.exp_coe, ← EReal.exp_add,
     EReal.exp_le_exp_iff]
@@ -158,7 +159,7 @@ private theorem interp_inv_le {q p : ℝ≥0∞} (hqp : q ≤ p) (hp : p ≠ 0) 
     rw [hu, ENNReal.inv_div (.inl hp') (.inl hp), div_eq_mul_inv, mul_right_comm,
       ENNReal.mul_inv_cancel hp hp', one_mul]
   have hone : ENNReal.ofReal (Real.exp ((1 - θ : ℝ≥0) ^ 2 / 4)) * u⁻¹ ^ (θ : ℝ) ≤ 2 - u := by
-    have h := Real.exp_mul_rpow_neg_max_le ENNReal.toReal_nonneg hur
+    have h := Real.exp_mul_rpow_neg_max_le hur
     rw [← hθr] at h
     have hpow : u⁻¹ ^ (θ : ℝ) = ENNReal.ofReal (u.toReal ^ (-(θ : ℝ))) := by
       obtain hu₀ | hu₀ := eq_or_ne u 0
@@ -226,7 +227,8 @@ private theorem measure_mul_lintegral_interp_le {A : Set (∀ i, α i)} (hA : Me
   have hpres := Measure.measurePreserving_finCons_succ P
   have hsec : ∀ᵐ w ∂P 0, Q {y | Fin.cons w y ∈ A} ≤ Q B := by
     simpa only [hB, mem_preimage] using
-      ae_measure_prodMk_left_le_measure_setOf_ne_zero (ν := Q) (hpres.measurable hA)
+      ae_measure_prodMk_left_le_measure_setOf_measure_prodMk_right_ne_zero (ν := Q)
+        (hpres.measurable hA)
   have hp : Q B ≠ 0 := by
     have h := measure_setOf_measure_prodMk_right_ne_zero_eq_zero_iff (μ := P 0) (ν := Q)
       (hpres.measurable hA)
@@ -430,7 +432,7 @@ theorem measure_mul_measure_le_convexDistance_le {A : Set (∀ i, α i)}
 most the weighted Hamming distance `∑ i, a i * 1{x i ≠ y i}`, for all `y`. Then
 `P(F ≤ m) * P(F ≥ m + r) ≤ exp (-r ^ 2 / 4)` for all `m` and `r ≥ 0`. For a median `m` of `F` this
 bounds the upper tail by `2 * exp (-r ^ 2 / 4)`. -/
-theorem measure_le_mul_measure_add_le_le_of_forall_exists_weights [∀ i, DecidableEq (α i)]
+theorem measure_le_mul_measure_ge_add_le_of_forall_exists_weights [∀ i, DecidableEq (α i)]
     {F : (∀ i, α i) → ℝ} {m r : ℝ} (hF : NullMeasurableSet {x | F x ≤ m} (Measure.pi P))
     (hr : 0 ≤ r) (h : ∀ x, ∃ a : ι → ℝ≥0, ∑ i, a i ^ 2 ≤ 1 ∧
       ∀ y, F x ≤ F y + ∑ i, if x i = y i then 0 else (a i : ℝ)) :
