@@ -37,6 +37,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 
 /-- The orbit of `f ∈ L²` under the unitary group `exp (itω(D))` with continuous real phase `ω` has
 as its spectral measure the image of the energy density `‖𝓕 f ξ‖² dξ` under `ξ ↦ ω ξ / (2π)`. -/
+@[simp]
 theorem _root_.ContinuousMap.spectralMeasure_phasePropagator {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (ω : C(E, ℝ)) (f : Lp F 2 (volume : Measure E)) :
@@ -63,6 +64,7 @@ theorem _root_.ContinuousMap.spectralMeasure_phasePropagator {E : Type*} [Normed
 
 /-- **The energy spectral density.** The spectral measure of the time shifts `t ↦ f (· + t)` of a
 finite-energy signal `f ∈ L²(ℝ)` has density `‖𝓕 f ξ‖²`. -/
+@[simp]
 theorem _root_.MeasureTheory.Lp.spectralMeasure_translateLp (f : Lp F 2 (volume : Measure ℝ)) :
     spectralMeasure (fun t ↦ volume.translateLp 2 t f) =
       volume.withDensity fun ξ ↦ ‖(𝓕 f : Lp F 2 (volume : Measure ℝ)) ξ‖ₑ ^ 2 := by
