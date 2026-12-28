@@ -27,15 +27,6 @@ open Limits Arrow
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
 
-/-- A cocone in `Arrow C` is a colimit cocone if its images under the domain and the codomain
-functor are. -/
-private noncomputable def Arrow.leftRightJointlyReflectColimit {J : Type*} [Category* J]
-    {F : J ⥤ Arrow C} {c : Cocone F} (hl : IsColimit (leftFunc.mapCocone c))
-    (hr : IsColimit (rightFunc.mapCocone c)) : IsColimit c :=
-  -- `Arrow C` is by definition `Comma (𝟭 C) (𝟭 C)`, and `leftFunc` and `rightFunc` are its two
-  -- projections.
-  Comma.fstSndJointlyReflectColimit hl hr
-
 namespace Functor
 
 /-- A functor to `Arrow C` is `κ`-accessible if its composites with the domain and the codomain
@@ -48,8 +39,9 @@ theorem isCardinalAccessible_of_comp_leftFunc_of_comp_rightFunc (F : D ⥤ Arrow
     have := (F ⋙ leftFunc).preservesColimitsOfShape_of_isCardinalAccessible κ J
     have := (F ⋙ rightFunc).preservesColimitsOfShape_of_isCardinalAccessible κ J
     -- The image of `F.mapCocone c` under `leftFunc` is `(F ⋙ leftFunc).mapCocone c` by definition,
-    -- and likewise for `rightFunc`.
-    exact ⟨⟨fun hc ↦ ⟨leftRightJointlyReflectColimit
+    -- and likewise for `rightFunc`. Also by definition, `Arrow C` is `Comma (𝟭 C) (𝟭 C)`, and
+    -- `leftFunc` and `rightFunc` are its two projections.
+    exact ⟨⟨fun hc ↦ ⟨Comma.fstSndJointlyReflectColimit (L := 𝟭 C) (R := 𝟭 C)
       (isColimitOfPreserves (F ⋙ leftFunc) hc) (isColimitOfPreserves (F ⋙ rightFunc) hc)⟩⟩⟩
 
 /-- A functor to `Arrow C` is accessible if its composites with the domain and the codomain functor
