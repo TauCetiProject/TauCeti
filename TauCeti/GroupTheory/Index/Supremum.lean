@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Finiteness
-public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.GroupTheory.FiniteAbelian.Basic
