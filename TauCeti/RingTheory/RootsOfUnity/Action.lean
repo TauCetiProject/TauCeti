@@ -26,8 +26,9 @@ nothing about fields, so it is proved for an arbitrary action by monoid endomorp
 * `TauCeti.rootsOfUnity.mulDistribMulAction`: the inherited action on `rootsOfUnity n M`.
 * `TauCeti.rootsOfUnity.map_smul_of_isCyclic`: every homomorphism from `rootsOfUnity n M` to
   `rootsOfUnity m M` is equivariant when `rootsOfUnity n M` is cyclic.
-* `TauCeti.smul_mul_inv_mem_rootsOfUnity`: for a field extension `L/K`, if a unit `α` of `L` has
-  `n`th power in `K`, then `g(α) / α` is an `n`th root of unity for every `K`-automorphism `g`.
+* `TauCeti.smul_mul_inv_mem_rootsOfUnity`: for a commutative semiring `K` and a commutative
+  `K`-algebra `L`, if the `n`th power of a unit `α` of `L` comes from a unit of `K`, then `g(α) / α`
+  is an `n`th root of unity for every `K`-algebra automorphism `g`.
 -/
 
 public section
@@ -70,10 +71,10 @@ theorem rootsOfUnity.map_smul_of_isCyclic {m : ℕ} [IsCyclic (rootsOfUnity n M)
   rw [hk, map_zpow, Subgroup.coe_zpow, rootsOfUnity.coe_smul]
   exact (congrArg Subtype.val (hk ⟨_, hx⟩)).symm
 
-/-- **The Kummer ratio is an `n`th root of unity**: if `αⁿ = a` with `a` in the base field, then
-`(g α / α)ⁿ = g a / a = 1`. -/
-theorem smul_mul_inv_mem_rootsOfUnity {K : Type*} [Field K] {n : ℕ} {a : Kˣ}
-    {L : Type*} [Field L] [Algebra K L] {α : Lˣ}
+/-- **The Kummer ratio is an `n`th root of unity**: if `αⁿ` is the image of a base unit,
+then every algebra automorphism `g` fixes `αⁿ`, so `(g α / α)ⁿ = 1`. -/
+theorem smul_mul_inv_mem_rootsOfUnity {K L : Type*} [CommSemiring K] [CommSemiring L]
+    [Algebra K L] {n : ℕ} {a : Kˣ} {α : Lˣ}
     (hα : α ^ n = Units.map (algebraMap K L).toMonoidHom a)
     (g : L ≃ₐ[K] L) : g • α * α⁻¹ ∈ rootsOfUnity n L := by
   rw [mem_rootsOfUnity, mul_pow, ← smul_pow', inv_pow, hα]
