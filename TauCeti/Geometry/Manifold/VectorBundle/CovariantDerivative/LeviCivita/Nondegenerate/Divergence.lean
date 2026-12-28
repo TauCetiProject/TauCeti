@@ -39,7 +39,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_add`,
   `divergenceBilinearTensor_sub`: compatibility with constant scaling, and with sums and differences
   of differentiable fields.
-* `divergenceBilinearTensor_eq_of_apply_eq_inner`: agreement with the Riemannian divergence.
+* `divergenceBilinearTensor_eq_of_apply_eq_inner`, `divergenceBilinearTensor_ofRiemannianBundle`:
+  agreement with the Riemannian divergence.
 * `IsMetricCompatible.mvfderiv_traceOf`: `d (tr_g b) = tr_g (∇b)`.
 * `IsMetricCompatible.divergenceBilinearTensor_smul_self`,
   `IsMetricCompatible.divergenceBilinearTensor_sub_smul`: `div (f g) = df` and
@@ -186,6 +187,16 @@ theorem divergenceBilinearTensor_eq_of_apply_eq_inner
       (LinearMap.isOrthoᵢ_def.2 fun i j hij ↦ ?_)]
   · simp [hg]
   · simpa [hg] using e.inner_eq_zero hij
+
+/-- The divergence with respect to the metric of a Riemannian bundle, regarded as a nondegenerate
+metric, is the Riemannian divergence `CovariantDerivative.divergenceBilinearTensor`. -/
+@[simp]
+theorem divergenceBilinearTensor_ofRiemannianBundle
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    (ofRiemannianBundle I M).divergenceBilinearTensor cov b = cov.divergenceBilinearTensor b :=
+  funext fun x ↦
+    divergenceBilinearTensor_eq_of_apply_eq_inner _ cov b (ofRiemannianBundle_apply I M x)
 
 /-! ### Traces of bilinear tensors -/
 

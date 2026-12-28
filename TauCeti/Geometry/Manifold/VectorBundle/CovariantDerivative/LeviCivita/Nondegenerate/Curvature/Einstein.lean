@@ -106,6 +106,7 @@ theorem scalarCurvature_eq_of_apply_eq_inner [RiemannianBundle (fun x : M ↦ Ta
 
 /-- The scalar curvature with respect to the metric of a Riemannian bundle, regarded as a
 nondegenerate metric, is the Riemannian scalar curvature `CovariantDerivative.scalarCurvature`. -/
+@[simp]
 theorem scalarCurvature_ofRiemannianBundle [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     (ofRiemannianBundle I M).scalarCurvature cov = cov.scalarCurvature :=

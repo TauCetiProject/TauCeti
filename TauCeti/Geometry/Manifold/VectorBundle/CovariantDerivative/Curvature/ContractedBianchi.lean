@@ -127,7 +127,7 @@ theorem IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfd
     (2 : ℝ) • cov.divergenceBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x =
       mvfderiv I cov.scalarCurvature x := by
   rw [← scalarCurvature_ofRiemannianBundle cov,
-    ← divergenceBilinearTensor_eq_of_apply_eq_inner _ cov _ (ofRiemannianBundle_apply I M x)]
+    ← divergenceBilinearTensor_ofRiemannianBundle cov]
   exact isMetricCompatible_ofRiemannianBundle_iff.2 hcov
     |>.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature (by simp) ht x
 

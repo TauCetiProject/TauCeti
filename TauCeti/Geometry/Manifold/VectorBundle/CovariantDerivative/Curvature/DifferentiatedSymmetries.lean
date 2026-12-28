@@ -21,9 +21,10 @@ connection. Thus, for each fixed direction `d`, the tensor `(∇_d R)(u, v)w` ha
 sum in `u, v, w`. This is distinct from the differential second Bianchi identity, whose cyclic
 sum includes the direction of differentiation.
 
-On a real vector bundle, `(∇_d R)(u, v)` is skew for every pairing which the bundle connection
-preserves (`CovariantDerivative.PreservesPairing.apply_derivCurvatureTensor_eq_neg`). In particular,
-on a metric bundle it is skew-adjoint whenever the connection is metric-compatible. The auxiliary
+On a real vector bundle with a smooth connection, `(∇_d R)(u, v)` is skew for every pairing `b`
+which the connection preserves and for which `b(σ, τ)` is `C²` for all smooth sections `σ` and `τ`
+(`CovariantDerivative.PreservesPairing.apply_derivCurvatureTensor_eq_neg`). In particular, on a
+smooth metric bundle it is skew-adjoint whenever the connection is metric-compatible. The auxiliary
 connection differentiating the two tangent slots need not be metric-compatible or torsion-free. On
 the tangent bundle these identities, together with antisymmetry in the two curvature slots, give the
 algebraic symmetries needed to manipulate the curvature derivative in normal-coordinate expansions.
