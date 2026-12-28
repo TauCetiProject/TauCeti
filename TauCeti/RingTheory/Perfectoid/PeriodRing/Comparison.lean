@@ -296,23 +296,19 @@ section Action
 variable {p} {G : Type*} [Monoid G] [MulSemiringAction G R] (g : G)
 
 /-- The comparison map `A_cris → A_max` is equivariant. -/
-@[simp]
 theorem toAMax_smul (x : ACris p R) : toAMax p R (g • x) = g • toAMax p R x :=
   toAMax_map p _ x
 
 /-- The comparison map `B⁺_cris → B⁺_max` is equivariant. -/
-@[simp]
 theorem toBMaxPlus_smul (x : BCrisPlus p R) : toBMaxPlus p R (g • x) = g • toBMaxPlus p R x :=
   toBMaxPlus_map p _ x
 
 /-- The Frobenius factorization `A_max → A_cris` is equivariant. -/
-@[simp]
 theorem frobeniusToACris_smul (y : AMax p R) :
     frobeniusToACris p R (g • y) = g • frobeniusToACris p R y :=
   frobeniusToACris_map p _ y
 
 /-- The Frobenius factorization `B⁺_max → B⁺_cris` is equivariant. -/
-@[simp]
 theorem frobeniusToBCrisPlus_smul (y : BMaxPlus p R) :
     frobeniusToBCrisPlus p R (g • y) = g • frobeniusToBCrisPlus p R y :=
   frobeniusToBCrisPlus_map p _ y
