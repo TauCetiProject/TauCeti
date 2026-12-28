@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.GroupTheory.Torsion
 public import TauCeti.Algebra.Group.Conj.OuterExponent
 import TauCeti.Algebra.Group.Conj.Prod
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.Totient
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -157,8 +158,7 @@ theorem isRationalGroup_iff_forall_isOfFinOrder_sq_eq_one [IsMulCommutative G] :
       rcases (Nat.dvd_prime Nat.prime_two).mp h2 with h1 | h2'
       · rw [orderOf_eq_one_iff.mp h1, one_pow]
       · rw [h2', Nat.coprime_two_right] at hn
-        obtain ⟨k, rfl⟩ := hn
-        rw [pow_succ, pow_mul, h x hx, one_pow, one_mul]
+        exact (pow_eq_self_of_sq_eq_one_of_odd (h x hx) hn).symm
     · rw [orderOf_eq_zero_iff.mpr hx, Nat.coprime_zero_right] at hn
       rw [hn, pow_one]
 
