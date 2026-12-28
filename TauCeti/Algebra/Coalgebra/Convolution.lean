@@ -848,6 +848,24 @@ theorem convCongr_symm_apply (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) (f :
       toConv (LinearMap.ofClass e₂.symm ∘ₗ f.ofConv ∘ₗ LinearMap.ofClass e₁) :=
   (rfl)
 
+/-- `CoalgEquiv.convCongr` sends identity equivalences to the identity equivalence. -/
+@[simp]
+theorem convCongr_refl :
+    convCongr (CoalgEquiv.refl R C) (AlgEquiv.refl : A ≃ₐ[R] A) = AlgEquiv.refl :=
+  (rfl)
+
+/-- The inverse of `CoalgEquiv.convCongr e₁ e₂` is `CoalgEquiv.convCongr` of the inverses. -/
+theorem convCongr_symm (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) :
+    (convCongr e₁ e₂).symm = convCongr e₁.symm e₂.symm :=
+  (rfl)
+
+/-- `CoalgEquiv.convCongr` is compatible with composition of equivalences. -/
+theorem convCongr_trans {A' D' : Type*} [Semiring A'] [Algebra R A'] [AddCommMonoid D']
+    [Module R D'] [Coalgebra R D'] (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) (e₁' : D ≃ₗc[R] D')
+    (e₂' : B ≃ₐ[R] A') :
+    (convCongr e₁ e₂).trans (convCongr e₁' e₂') = convCongr (e₁.trans e₁') (e₂.trans e₂') :=
+  (rfl)
+
 end CoalgEquiv
 
 end Congr

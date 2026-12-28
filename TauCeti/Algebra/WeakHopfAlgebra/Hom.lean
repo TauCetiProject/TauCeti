@@ -71,6 +71,20 @@ theorem antipode_mul_id_mul_antipode :
   simp only [LinearMap.convMul_def]
   rw [← LinearMap.rTensor_def, antipode_mul_mul_antipode]
 
+/-- The source counital map is a left unit for the antipode in the convolution semigroup:
+`ε_s * S = S`. -/
+@[simp]
+theorem sourceCounit_mul_antipode :
+    toConv (sourceCounit R) * toConv (antipode R (A := A)) = toConv (antipode R) := by
+  rw [← antipode_mul_id, antipode_mul_id_mul_antipode]
+
+/-- The target counital map is a right unit for the antipode in the convolution semigroup:
+`S * ε_t = S`. -/
+@[simp]
+theorem antipode_mul_targetCounit :
+    toConv (antipode R (A := A)) * toConv (targetCounit R) = toConv (antipode R) := by
+  rw [← id_mul_antipode, ← mul_assoc, antipode_mul_id_mul_antipode]
+
 /-- The antipode of a weak Hopf algebra is the unique linear map `S` with `id * S = ε_t`,
 `S * id = ε_s` and `S * id * S = S` in the convolution semigroup. -/
 theorem eq_antipode {S : A →ₗ[R] A}
@@ -90,6 +104,7 @@ variable [WeakHopfAlgebra R A] [WeakHopfAlgebra R B] {F : Type*} [FunLike F A B]
 
 /-- A bialgebra morphism between weak Hopf algebras commutes with the antipodes, as a statement
 about linear maps. -/
+@[simp]
 theorem coe_comp_antipode (φ : F) :
     (φ : A →ₗ[R] B) ∘ₗ antipode R = antipode R ∘ₗ (φ : A →ₗ[R] B) := by
   -- Both maps solve `x * φ * x = x`, with `x * φ = ε_s ∘ φ` and `φ * x = ε_t ∘ φ`. Postcomposing

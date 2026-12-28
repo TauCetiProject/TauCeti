@@ -75,12 +75,14 @@ theorem map_sourceCounit (φ : F) (a : A) :
 
 /-- A bialgebra morphism between weak bialgebras commutes with the target counital maps, as a
 statement about linear maps. -/
+@[simp]
 theorem coe_comp_targetCounit (φ : F) :
     (φ : A →ₗ[R] B) ∘ₗ targetCounit R = targetCounit R ∘ₗ (φ : A →ₗ[R] B) :=
   LinearMap.ext (map_targetCounit φ)
 
 /-- A bialgebra morphism between weak bialgebras commutes with the source counital maps, as a
 statement about linear maps. -/
+@[simp]
 theorem coe_comp_sourceCounit (φ : F) :
     (φ : A →ₗ[R] B) ∘ₗ sourceCounit R = sourceCounit R ∘ₗ (φ : A →ₗ[R] B) :=
   LinearMap.ext (map_sourceCounit φ)
