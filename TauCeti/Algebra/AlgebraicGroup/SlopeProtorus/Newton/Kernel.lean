@@ -115,7 +115,8 @@ theorem mk_mem_newtonKernel_iff {b : WithConv (H →ₐ[E] Breve E)} :
     rw [h, BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom]⟩⟩
   rintro ⟨c, hc, h⟩
   -- For some `g`, the action of `g` maps the slope space of slope `0` for `c`, which is everything,
-  -- onto the one for `b`.
+  -- onto the one for `b`. The shorter way through `isNewtonRepresentative_mk_iff` is not available,
+  -- because conjugation by a point is defined only for a commutative coordinate ring.
   obtain ⟨g, rfl⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.1 hc.symm
   rw [BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom,
     newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top 0] at h
