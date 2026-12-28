@@ -92,9 +92,9 @@ theorem rationalLinesForm_def : rationalLinesForm F K =
 /-- The power series of the form defining the rational lines. -/
 theorem coe_rationalLinesForm : (rationalLinesForm F K : MvPowerSeries (Fin 2) K) =
     .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F := by
-  rw [rationalLinesForm, sub_eq_add_neg, ← neg_one_mul, ← map_one MvPolynomial.C, ← map_neg]
-  push_cast
-  simp [sub_eq_add_neg]
+  rw [rationalLinesForm, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply]
+  simp only [map_sub, map_mul, map_pow, MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    MvPolynomial.coe_X]
 
 /-- The form defining the rational lines is homogeneous of degree `q + 1`. -/
 theorem isHomogeneous_rationalLinesForm :
@@ -247,15 +247,8 @@ theorem analyticSpread_maximalIdeal [Nontrivial F] :
     rw [hn, Ideal.zero_eq_bot, mem_bot] at hx
     exact coord_zero_pow_ne_zero F K n hx
   have hnn := analyticSpread_nonneg (maximalIdeal (RationalLines F K))
-  generalize (maximalIdeal (RationalLines F K)).analyticSpread = d at *
-  induction d with
-  | bot => simp at hnn
-  | coe d =>
-    norm_cast at hne ⊢
-    have hlt : d < 1 + 1 := by
-      rw [one_add_one_eq_two]
-      exact WithBot.coe_lt_coe.mp hlt
-    exact le_antisymm (Order.le_of_lt_add_one hlt) (Order.one_le_iff_ne_zero.mpr hne)
+  exact le_antisymm (ENat.WithBot.lt_add_one_iff.mp (by simpa [one_add_one_eq_two] using hlt))
+    ((WithBot.one_le_iff_pos _).mpr (lt_of_le_of_ne hnn hne.symm))
 
 end Invariants
 
