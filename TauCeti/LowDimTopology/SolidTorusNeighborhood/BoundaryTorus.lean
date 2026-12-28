@@ -15,8 +15,8 @@ The boundary torus `∂V = ∂D² × S¹` of the solid torus `V = D² × S¹` is
 `μ = ∂D² × {1}` and its longitude `λ = {1} × S¹` (`TauCeti.SolidTorus.framedBoundaryTorus`), and
 oriented so that `μ · λ = 1`. The twist `(z, w) ↦ (z wᵏ, w)` acts on `H₁(∂V; ℤ)` by
 `(a, b) ↦ (a + k b, b)` and the reflection `(z, w) ↦ (conj z, w)` by `(a, b) ↦ (-a, b)`
-(`TauCeti.SolidTorus.singularHomologyMap_twist_torusCurveClass`,
-`TauCeti.SolidTorus.singularHomologyMap_conjDisc_torusCurveClass`). In the coordinates of
+(`TauCeti.SolidTorus.coord_singularHomologyMap_twist`,
+`TauCeti.SolidTorus.coord_singularHomologyMap_conjDisc`). In the coordinates of
 `TauCeti.FramedBoundaryTorus.intersectionForm_eq_coord` these matrices have determinants `1` and
 `-1`, so the twist preserves intersection numbers and the reflection negates them.
 
@@ -48,9 +48,12 @@ theorem intersectionForm_singularHomologyMap_twist (k : ℤ) (x y : framedBounda
         (ContinuousMap.singularHomologyMap ℤ 1
           ((twist k).sets (preimage_twist_range_boundaryInclusion k).symm).toContinuousMap y) =
       framedBoundaryTorus.basis.orientation.intersectionForm x y := by
-  rw [eq_torusCurveClass_coord boundaryHomeomorph x, eq_torusCurveClass_coord boundaryHomeomorph y,
-    singularHomologyMap_twist_torusCurveClass, singularHomologyMap_twist_torusCurveClass]
-  simp only [FramedBoundaryTorus.intersectionForm_eq_coord, coord_torusCurveClass]
+  -- `rw` cannot rewrite the left side: `singularHomologyMap` lands in the homology of the chain
+  -- complex, which is `framedBoundaryTorus.H` only after unfolding `ofHomeomorph` and
+  -- `singularHomologyFunctor`.
+  refine (framedBoundaryTorus.intersectionForm_eq_coord _ _).trans ?_
+  rw [coord_singularHomologyMap_twist, coord_singularHomologyMap_twist,
+    FramedBoundaryTorus.intersectionForm_eq_coord]
   ring
 
 /-- **The reflection reverses intersection numbers** on the boundary torus: it acts on
@@ -63,9 +66,12 @@ theorem intersectionForm_singularHomologyMap_conjDisc (x y : framedBoundaryTorus
         (ContinuousMap.singularHomologyMap ℤ 1
           (conjDisc.sets preimage_conjDisc_range_boundaryInclusion.symm).toContinuousMap y) =
       -framedBoundaryTorus.basis.orientation.intersectionForm x y := by
-  rw [eq_torusCurveClass_coord boundaryHomeomorph x, eq_torusCurveClass_coord boundaryHomeomorph y,
-    singularHomologyMap_conjDisc_torusCurveClass, singularHomologyMap_conjDisc_torusCurveClass]
-  simp only [FramedBoundaryTorus.intersectionForm_eq_coord, coord_torusCurveClass]
+  -- `rw` cannot rewrite the left side: `singularHomologyMap` lands in the homology of the chain
+  -- complex, which is `framedBoundaryTorus.H` only after unfolding `ofHomeomorph` and
+  -- `singularHomologyFunctor`.
+  refine (framedBoundaryTorus.intersectionForm_eq_coord _ _).trans ?_
+  rw [coord_singularHomologyMap_conjDisc, coord_singularHomologyMap_conjDisc,
+    FramedBoundaryTorus.intersectionForm_eq_coord]
   ring
 
 end SolidTorus

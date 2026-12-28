@@ -11,13 +11,13 @@ public import TauCeti.LowDimTopology.SolidTorusNeighborhood.BoundaryTorus
 # Seifert pairs of fibred solid tori
 
 Let `N` be a fibred solid torus around a fibre of a Seifert fibration, `h` the class of a fibre on
-the boundary torus `∂N`, `s` a *section class* (`s · h = 1`) and `m` the meridian of `N`. Then
-`m = α s + β h` for integers `α`, `β`, the **Seifert pair** of the core of `N` relative to `s`
-(Neumann–Raymond). On an oriented free `ℤ`-module of rank two the pair is read off from
-intersection numbers, `α = m · h` and `β = s · m` (`Orientation.seifertPair`,
-`Orientation.eq_seifertPair_smul_add_smul`), and replacing `s` by `s + n h` replaces `β` by
-`β - n α` (`Orientation.seifertPair_add_smul`), so `β mod α` does not depend on the section
-class.
+the boundary torus `∂N`, `s` a *section class* (`s · h = 1`) and `m` the meridian of `N`, oriented
+so that `m · h > 0`. Then `m = α s + β h` for integers `α`, `β`, the **Seifert pair** of the core
+of `N` relative to `s` (Neumann–Raymond), and `α > 0` is the multiplicity of the core. On an
+oriented free `ℤ`-module of rank two the pair is read off from intersection numbers, `α = m · h`
+and `β = s · m` (`Orientation.seifertPair`, `Orientation.eq_seifertPair_smul_add_smul`), and
+replacing `s` by `s + n h` replaces `β` by `β - n α` (`Orientation.seifertPair_add_smul`), so
+`β mod α` does not depend on the section class.
 
 For the model `V(p, q)` (`TauCeti.SolidTorus.fiberSetoid p q`) this file computes the pair. The
 boundary torus `∂V = ∂D² × S¹` of the solid torus is framed by its meridian `μ = ∂D² × {1}` and
@@ -34,14 +34,11 @@ pair `(q, β)` with `β p ≡ 1 (mod q)` occurs for some section class
 (`TauCeti.SolidTorus.exists_seifertPair_basis_zero_eq_iff`).
 
 Finally, the twist `(z, w) ↦ (z wᵏ, w)` of the solid torus carries the fibres of `V(p, q)` onto
-those of `V(p + k q, q)` (`TauCeti.SolidTorus.comap_twist_fiberSetoid`), and the reflection
-`(z, w) ↦ (conj z, w)` carries them onto those of `V(-p, q)`
-(`TauCeti.SolidTorus.comap_conjDisc_fiberSetoid`). Hence `V(p, q)` and `V(p', q)` are
-fibre-preservingly homeomorphic whenever `p' ≡ ±p (mod q)`
-(`TauCeti.SolidTorus.exists_comap_fiberSetoid_eq_of_modEq`). On the boundary torus the twist acts
-on `H₁(∂V; ℤ)` by `(a, b) ↦ (a + k b, b)` in `(μ, λ)`-coordinates, preserving intersection numbers
-and Seifert pairs, while the reflection acts by `(a, b) ↦ (-a, b)`, negating intersection numbers
-and the second entry `β` of Seifert pairs.
+those of `V(p + k q, q)`, and the reflection `(z, w) ↦ (conj z, w)` carries them onto those of
+`V(-p, q)` (`TauCeti/LowDimTopology/SeifertFibration/ModelHomeomorph.lean`). On the boundary torus
+the twist acts on `H₁(∂V; ℤ)` by `(a, b) ↦ (a + k b, b)` in `(μ, λ)`-coordinates, preserving
+intersection numbers and Seifert pairs, while the reflection acts by `(a, b) ↦ (-a, b)`, negating
+intersection numbers and the second entry `β` of Seifert pairs.
 
 ## Main definitions
 
@@ -52,6 +49,8 @@ and the second entry `β` of Seifert pairs.
 * `Orientation.seifertPair_eq_iff`: for `s · h = 1`, the Seifert pair of `m` is `(α, β)` exactly
   when `m = α s + β h`.
 * `Orientation.seifertPair_add_smul`: the change of section class.
+* `Orientation.seifertPair_neg_orientation_neg_neg`: reversing the orientation turns the pair
+  `(α, β)` into `(α, -β)`.
 * `TauCeti.SolidTorus.setOf_fiberSetoid_boundaryInclusion_one`: the fibre of `V(p, q)` through
   `(1, 1) ∈ ∂V` is the image of the `(p, q)` curve.
 * `TauCeti.SolidTorus.intersectionForm_basis_zero_torusCurveClass`: `μ · (p μ + q λ) = q`.
@@ -60,9 +59,6 @@ and the second entry `β` of Seifert pairs.
 * `TauCeti.SolidTorus.exists_seifertPair_basis_zero_eq_iff`: these pairs are exactly the pairs
   `(q, β)` with `β p ≡ 1 (mod q)`; for `0 < q` and `p` coprime to `q` they are the Seifert pairs
   of the core of `V(p, q)`.
-* `TauCeti.SolidTorus.comap_twist_fiberSetoid`, `TauCeti.SolidTorus.comap_conjDisc_fiberSetoid`,
-  `TauCeti.SolidTorus.exists_comap_fiberSetoid_eq_of_modEq`: fibre-preserving homeomorphisms
-  between the models.
 * `TauCeti.SolidTorus.seifertPair_singularHomologyMap_twist`: the twist preserves Seifert pairs.
 * `TauCeti.SolidTorus.seifertPair_singularHomologyMap_conjDisc_neg`: the reflection negates the
   second entry of Seifert pairs.
@@ -91,8 +87,9 @@ variable {M N : Type*} [AddCommGroup M] [Module ℤ M] [AddCommGroup N] [Module 
 /-- The **Seifert pair** `(α, β) = (m · h, s · m)` of a class `m` relative to a class `s`, for the
 intersection form of `o`. When `s` is a section class of `h`, that is `s · h = 1`, these are the
 coordinates of `m = α s + β h` in the basis `(s, h)` (`Orientation.seifertPair_eq_iff`). For a
-fibred solid torus with fibre class `h` on its boundary torus and meridian `m`, it is the Seifert
-pair of the core relative to `s`. -/
+fibred solid torus with fibre class `h` on its boundary torus and meridian `m`, oriented so that
+`m · h > 0`, it is the Seifert pair of the core relative to `s`, and `α = m · h` is the
+multiplicity of the core. -/
 def seifertPair (m s h : M) : ℤ × ℤ :=
   (o.intersectionForm m h, o.intersectionForm s m)
 
@@ -138,6 +135,21 @@ theorem seifertPair_map (f : M ≃ₗ[ℤ] N) (m s h : M) :
     (o.map (Fin 2) f).seifertPair (f m) (f s) (f h) = o.seifertPair m s h := by
   simp [seifertPair]
 
+/-- **Reversing the orientation** negates both entries of the Seifert pair of `m` relative to `s`.
+For the pair of the core of a fibred solid torus the signs of `m` and `s` have to be changed as
+well (`Orientation.seifertPair_neg_orientation_neg_neg`). -/
+@[simp]
+theorem seifertPair_neg_orientation (m s h : M) :
+    (-o).seifertPair m s h = -o.seifertPair m s h := by
+  simp [seifertPair]
+
+/-- **The Seifert pair for the reversed orientation.** After reversing the orientation, `-s` is the
+section class and `-m` the meridian with the correct sign: `(-s) · h` and `(-m) · h` for `-o` are
+`s · h` and `m · h` for `o`. The Seifert pair `(α, β)` becomes `(α, -β)`. -/
+theorem seifertPair_neg_orientation_neg_neg (m s h : M) :
+    (-o).seifertPair (-m) (-s) h = ((o.seifertPair m s h).1, -(o.seifertPair m s h).2) := by
+  simp [seifertPair]
+
 end Orientation
 
 namespace TauCeti
@@ -153,8 +165,8 @@ namespace SolidTorus
 `t ↦ (exp (2πipt), exp (2πiqt))`. When `0 < q` and `p` is coprime to `q`, this curve runs once
 along the fibre in the direction of the circle action, so the fibre class in `H₁(∂V; ℤ)` is
 `torusCurveClass boundaryHomeomorph p q`, of coordinates `(p, q)`
-(`TauCeti.FramedBoundaryTorus.coord_torusCurveClass`): `h = p μ + q λ`. (When `p` and `q` have a
-common divisor `d > 1` and `q ≠ 0`, the curve runs `d` times along the fibre.) -/
+(`TauCeti.FramedBoundaryTorus.coord_torusCurveClass`): `h = p μ + q λ`. (When `p` and `q` have
+greatest common divisor `d > 1`, the curve runs `d` times along the fibre.) -/
 theorem setOf_fiberSetoid_boundaryInclusion_one (p q : ℤ) :
     {b | fiberSetoid p q (boundaryInclusion 1) b} =
       boundaryInclusion '' range (torusCurve p q) := by
@@ -175,6 +187,7 @@ theorem setOf_fiberSetoid_boundaryInclusion_one (p q : ℤ) :
 oriented by its framing (`μ · λ = 1`), the meridian `μ` and the class `p μ + q λ` have
 intersection number `q`. For `0 < q` and `p` coprime to `q`, `p μ + q λ` is the fibre class `h` of
 `V(p, q)`, and this says that the multiplicity `μ · h` of the core is `q`. -/
+@[simp]
 theorem intersectionForm_basis_zero_torusCurveClass (p q : ℤ) :
     framedBoundaryTorus.basis.orientation.intersectionForm (framedBoundaryTorus.basis 0)
       (torusCurveClass boundaryHomeomorph p q) = q := by
@@ -193,6 +206,7 @@ theorem intersectionForm_torusCurveClass_eq_one_iff (p q : ℤ) (σ : framedBoun
 `h = p μ + q λ` (`a q - b p = 1`), the meridian is `μ = q σ - b h`: the Seifert pair of `μ`
 relative to `σ` is `(q, -b)`. For `0 < q` and `p` coprime to `q`, `h` is the fibre class of
 `V(p, q)`, and this is the Seifert pair of its core. -/
+@[simp]
 theorem seifertPair_basis_zero_eq (p q : ℤ) (σ : framedBoundaryTorus.H) :
     framedBoundaryTorus.basis.orientation.seifertPair (framedBoundaryTorus.basis 0) σ
         (torusCurveClass boundaryHomeomorph p q) = (q, -(framedBoundaryTorus.coord σ).2) := by
@@ -221,57 +235,6 @@ theorem exists_seifertPair_basis_zero_eq_iff (p q α β : ℤ) :
     · linear_combination -ha
     · simp
 
-/-! ### Fibre-preserving homeomorphisms between the models -/
-
-/-- **The twist is fibre preserving.** The twist `(z, w) ↦ (z wᵏ, w)` carries two points into the
-same fibre of `V(p + k q, q)` exactly when they lie in the same fibre of `V(p, q)`. -/
-@[simp]
-theorem fiberSetoid_twist_iff (k p q : ℤ) {a b : SolidTorus} :
-    fiberSetoid (p + k * q) q (twist k a) (twist k b) ↔ fiberSetoid p q a b := by
-  simp only [fiberSetoid_iff, coe_twist_apply_fst, twist_apply_snd]
-  refine exists_congr fun t ↦ and_congr_left fun h₂ ↦ ?_
-  rw [← h₂]
-  have : ((t ^ (p + k * q) : Circle) : ℂ) * ((a.1 : ℂ) * ((a.2 ^ k : Circle) : ℂ)) =
-      ((t ^ p : Circle) : ℂ) * a.1 * (((t ^ q * a.2) ^ k : Circle) : ℂ) := by
-    simp only [zpow_add, mul_comm k q, zpow_mul, mul_zpow, Circle.coe_mul]
-    ring
-  rw [this, mul_left_inj' (Circle.coe_ne_zero _)]
-
-/-- The twist `(z, w) ↦ (z wᵏ, w)` pulls the fibres of `V(p + k q, q)` back to those of
-`V(p, q)`. -/
-theorem comap_twist_fiberSetoid (k p q : ℤ) :
-    (fiberSetoid (p + k * q) q).comap (twist k) = fiberSetoid p q :=
-  Setoid.ext fun _ _ ↦ fiberSetoid_twist_iff k p q
-
-/-- **The reflection of the disc is fibre preserving.** The reflection `(z, w) ↦ (conj z, w)`
-carries two points into the same fibre of `V(-p, q)` exactly when they lie in the same fibre of
-`V(p, q)`. -/
-@[simp]
-theorem fiberSetoid_conjDisc_iff (p q : ℤ) {a b : SolidTorus} :
-    fiberSetoid (-p) q (conjDisc a) (conjDisc b) ↔ fiberSetoid p q a b := by
-  simp only [fiberSetoid_iff, coe_conjDisc_fst, conjDisc_snd]
-  refine exists_congr fun t ↦ and_congr_left fun _ ↦ ?_
-  rw [zpow_neg, Circle.coe_inv_eq_conj, ← map_mul, (RingHom.injective _).eq_iff]
-
-/-- The reflection `(z, w) ↦ (conj z, w)` pulls the fibres of `V(-p, q)` back to those of
-`V(p, q)`. -/
-theorem comap_conjDisc_fiberSetoid (p q : ℤ) :
-    (fiberSetoid (-p) q).comap conjDisc = fiberSetoid p q :=
-  Setoid.ext fun _ _ ↦ fiberSetoid_conjDisc_iff p q
-
-/-- **Fibre-preserving homeomorphisms between the models.** If `p' ≡ p` or `p' ≡ -p (mod q)`, a
-homeomorphism of the solid torus carries the fibres of `V(p, q)` onto those of `V(p', q)`: a twist,
-preceded in the second case by the reflection of the disc. -/
-theorem exists_comap_fiberSetoid_eq_of_modEq {p p' q : ℤ}
-    (h : p' ≡ p [ZMOD q] ∨ p' ≡ -p [ZMOD q]) :
-    ∃ φ : SolidTorus ≃ₜ SolidTorus, (fiberSetoid p' q).comap φ = fiberSetoid p q := by
-  rcases h with h | h <;> obtain ⟨k, hk⟩ := Int.modEq_iff_dvd.1 h.symm
-  · refine ⟨twist k, ?_⟩
-    rw [show p' = p + k * q by linear_combination hk, comap_twist_fiberSetoid]
-  · refine ⟨conjDisc.trans (twist k), Setoid.ext fun a b ↦ ?_⟩
-    rw [show p' = -p + k * q by linear_combination hk, Setoid.comap_rel, Homeomorph.trans_apply,
-      Homeomorph.trans_apply, fiberSetoid_twist_iff, fiberSetoid_conjDisc_iff]
-
 /-! ### The action on the boundary torus -/
 
 /-- **The twist preserves Seifert pairs.** The image under the twist `(z, w) ↦ (z wᵏ, w)` of a
@@ -286,11 +249,11 @@ theorem seifertPair_singularHomologyMap_twist (k p q : ℤ) (σ : framedBoundary
         (torusCurveClass boundaryHomeomorph (p + k * q) q) =
       framedBoundaryTorus.basis.orientation.seifertPair (framedBoundaryTorus.basis 0) σ
         (torusCurveClass boundaryHomeomorph p q) := by
-  rw [seifertPair_basis_zero_eq]
+  -- `rw` cannot rewrite the left side: `singularHomologyMap` lands in the homology of the chain
+  -- complex, which is `framedBoundaryTorus.H` only after unfolding `ofHomeomorph` and
+  -- `singularHomologyFunctor`.
   refine (seifertPair_basis_zero_eq _ _ _).trans ?_
-  conv_lhs =>
-    rw [eq_torusCurveClass_coord boundaryHomeomorph σ, singularHomologyMap_twist_torusCurveClass]
-  simp
+  rw [coord_singularHomologyMap_twist, seifertPair_basis_zero_eq]
 
 /-- **The reflection negates the local invariant.** If `σ` is a section class of `p μ + q λ`, the
 image of `-σ` under the reflection `(z, w) ↦ (conj z, w)` is a section class of `-p μ + q λ`
@@ -306,12 +269,11 @@ theorem seifertPair_singularHomologyMap_conjDisc_neg (p q : ℤ) (σ : framedBou
           (torusCurveClass boundaryHomeomorph p q)).1,
         -(framedBoundaryTorus.basis.orientation.seifertPair (framedBoundaryTorus.basis 0) σ
           (torusCurveClass boundaryHomeomorph p q)).2) := by
-  rw [seifertPair_basis_zero_eq]
+  -- `rw` cannot rewrite the left side: `singularHomologyMap` lands in the homology of the chain
+  -- complex, which is `framedBoundaryTorus.H` only after unfolding `ofHomeomorph` and
+  -- `singularHomologyFunctor`.
   refine (seifertPair_basis_zero_eq _ _ _).trans ?_
-  conv_lhs =>
-    rw [eq_torusCurveClass_coord boundaryHomeomorph (-σ),
-      singularHomologyMap_conjDisc_torusCurveClass]
-  simp
+  rw [coord_singularHomologyMap_conjDisc, seifertPair_basis_zero_eq, map_neg, Prod.snd_neg]
 
 end SolidTorus
 

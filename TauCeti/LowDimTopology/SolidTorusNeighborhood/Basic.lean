@@ -54,6 +54,8 @@ lets the orientation of a solid torus neighbourhood be read off its derivative a
   the loop `f`.
 * `TauCeti.SolidTorus.boundaryInclusion`: the inclusion of the boundary torus `S¹ × S¹` into the
   solid torus.
+* `TauCeti.SolidTorus.boundaryHomeomorph`: the parametrization `S¹ × S¹ ≃ₜ ∂V` of the boundary
+  torus of the solid torus `V = D² × S¹`.
 * `TauCeti.SolidTorus.twist`: the meridian-disc twist `(w, z) ↦ (w zⁿ, z)`.
 * `TauCeti.SolidTorus.coreReading Φ`: a map `Φ` from the solid torus read near the core point
   `(0, 1)` as `(u, t) ↦ Φ (u, exp (t i))` on `ℂ × ℝ`.
@@ -126,6 +128,17 @@ theorem SolidTorus.boundaryInclusion_snd (q : Circle × Circle) :
 theorem SolidTorus.isEmbedding_boundaryInclusion : IsEmbedding SolidTorus.boundaryInclusion :=
   (IsEmbedding.subtypeVal.codRestrict (closedBall (0 : ℂ) 1)
     fun z : Circle => mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le).prodMap IsEmbedding.id
+
+/-- The parametrization `S¹ × S¹ ≃ₜ ∂V` of the boundary torus `∂V = ∂D² × S¹` of the solid torus
+`V = D² × S¹` by `TauCeti.SolidTorus.boundaryInclusion`. -/
+noncomputable def SolidTorus.boundaryHomeomorph : Circle × Circle ≃ₜ range boundaryInclusion :=
+  isEmbedding_boundaryInclusion.toHomeomorph
+
+/-- The parametrization of the boundary torus is `TauCeti.SolidTorus.boundaryInclusion`. -/
+@[simp]
+theorem SolidTorus.coe_boundaryHomeomorph_apply (x : Circle × Circle) :
+    (boundaryHomeomorph x : SolidTorus) = boundaryInclusion x :=
+  isEmbedding_boundaryInclusion.toHomeomorph_apply_coe x
 
 /-- The inclusion `S¹ × S¹ → D² × S¹` of the boundary torus
 (`TauCeti.SolidTorus.boundaryInclusion`), bundled as a continuous map. -/
