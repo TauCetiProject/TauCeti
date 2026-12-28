@@ -78,9 +78,9 @@ roots contains no nonzero minuscule element, no nonzero `v` at which every root 
 values `-1`, `0` and `1` (`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`).
 This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. The same holds over a
 field of characteristic zero carrying no order
-(`RootPairing.eq_zero_of_mem_corootSpan_of_forall_exists_intCast`). If every root is at
-most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for every `t` in
-the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
+(`RootPairing.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two`). If every
+root is at most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for
+every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
 
 ## Main definitions
 
@@ -120,8 +120,8 @@ the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`)
   every root is at most `1` in absolute value at `x`.
 * `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`: a minuscule element of the
   coroot lattice is zero.
-* `RootPairing.eq_zero_of_mem_corootSpan_of_forall_exists_intCast`: the same over any field of
-  characteristic zero, with no order.
+* `RootPairing.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two`: the same
+  over any field of characteristic zero, with no order.
 
 ## References
 
@@ -487,8 +487,8 @@ every root takes one of the values `-1`, `0` and `1` at a point `v` of the coroo
 `v = 0`. The field carries no order, so this applies to the root system of a split semisimple Lie
 algebra over any field of characteristic zero; for ordered coefficients see
 `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`. -/
-theorem eq_zero_of_mem_corootSpan_of_forall_exists_intCast {ι R M N : Type*} [Finite ι] [Field R]
-    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+theorem eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two {ι R M N : Type*}
+    [Finite ι] [Field R] [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (P : RootPairing ι R M N) [P.IsCrystallographic] {v : N} (hv : v ∈ P.corootSpan ℤ)
     (h : ∀ j, ∃ z : ℤ, |z| < 2 ∧ P.root' j v = z) : v = 0 := by
   -- The coroot lattice of `P` is that of its restriction to `ℚ`, where the ordered case applies.

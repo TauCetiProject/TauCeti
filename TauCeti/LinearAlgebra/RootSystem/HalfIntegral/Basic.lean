@@ -71,12 +71,12 @@ section CommRing
 variable [CommRing R] [Module R M] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
 
 /-- **A functional which the Weyl group carries to its negative is half-integral on twice every
-integral weight**, once it is half-integral on the simple roots. For an integral weight `x`, the
-difference `w x - x` lies in the root lattice, and `ν (w x - x) = -2 ν x`. -/
+integral weight**, once it is half-integral on the simple roots. -/
 theorem exists_two_mul_map_two_nsmul_eq_intCast [Ring 𝕜] {ν : M →+ 𝕜} {w : P.weylGroup}
     (hw : ∀ x ∈ P.flip.coweightLattice, ν (w • x) = -ν x)
     (hhalf : ∀ i ∈ b.support, ∃ n : ℤ, 2 * ν (P.root i) = n) {x : M}
     (hx : x ∈ P.flip.coweightLattice) : ∃ n : ℤ, 2 * ν (2 • x) = n := by
+  -- The difference `w x - x` lies in the root lattice, and `ν (w x - x) = -2 ν x`.
   have hspan : P.rootSpan ℤ ≤
       ((Int.castAddHom 𝕜).range.comap (2 • ν)).toIntSubmodule := by
     rw [rootSpan, ← b.span_int_root_support, Submodule.span_le]
@@ -147,11 +147,7 @@ variable [Field R] [CharZero R] [Module R M] [Module R N] {P : RootPairing ι R 
 
 /-- **A point half-integral on the integral weights vanishes on them.** Suppose that `ν` takes
 values between `0` and `1` on the simple roots, never takes the value `1` on a positive root, and
-takes half-integral values on all integral weights. Then `ν` is zero on the integral weights.
-
-The functional `2ν` is the pairing with an element `v` of the coroot lattice, at which every root
-takes one of the values `-1`, `0` and `1`. So `v` is minuscule, and it is zero by
-`RootPairing.eq_zero_of_mem_corootSpan_of_forall_exists_intCast`. -/
+takes half-integral values on all integral weights. Then `ν` is zero on the integral weights. -/
 theorem map_eq_zero_of_forall_halfIntegral [Finite ι] [P.IsCrystallographic] [Field 𝕜]
     [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {ν : M →+ 𝕜}
     (hnonneg : ∀ i ∈ b.support, 0 ≤ ν (P.root i)) (hle : ∀ i ∈ b.support, ν (P.root i) ≤ 1)
@@ -172,22 +168,24 @@ theorem map_eq_zero_of_forall_halfIntegral [Finite ι] [P.IsCrystallographic] [F
       ∃ z : ℤ, 2 * ν x = z ∧ P.toLinearMap x v = z := by
     choose m hm using P.flip.mem_coweightLattice.1 hx
     simp only [flip_root'] at hm
-    -- `x` differs from `∑ᵢ ⟨x, αᵢ^∨⟩ ϖᵢ` by a weight killed by the coroots, on which `2ν` vanishes.
-    have hx0 := b.flip.map_eq_zero_of_forall_root'_eq_zero (ψ := 2 • ν)
-      (by simpa [two_mul, two_nsmul] using hhalf) (x := x - ∑ i ∈ b.support, m i • ω i)
+    -- `x` and `∑ᵢ ⟨x, αᵢ^∨⟩ ϖᵢ` have the same pairings with the simple coroots, so `2ν` takes the
+    -- same value at them.
+    have hx0 := b.flip.map_eq_of_forall_root'_eq (ψ := 2 • ν)
+      (by simpa [two_mul, two_nsmul] using hhalf) (x := x) (y := ∑ i ∈ b.support, m i • ω i)
       fun j hj ↦ by
         rw [flip_support] at hj
-        rw [flip_root', map_sub, map_sum, hm,
-          Finset.sum_congr rfl fun i _ ↦ by rw [map_zsmul, hω i j hj]]
+        rw [flip_root', map_sum, hm, Finset.sum_congr rfl fun i _ ↦ by rw [map_zsmul, hω i j hj]]
         simp [hj]
     refine ⟨∑ i ∈ b.support, m i * n i, ?_, ?_⟩
-    · have hx0 : ν x = ∑ i ∈ b.support, m i * ν (ω i) := by simpa [sub_eq_zero] using hx0
+    · have hx0 : ν x = ∑ i ∈ b.support, m i * ν (ω i) := by
+        simpa [← Finset.mul_sum] using hx0
       simp [hx0, ← hn, Finset.mul_sum, mul_left_comm]
     · simp only [v, map_sum, map_zsmul]
       push_cast
       exact Finset.sum_congr rfl fun i _ ↦ by simp [← hm, mul_comm]
+  -- Every root takes one of the values `-1`, `0` and `1` at `v`, so `v` is minuscule.
   have hv0 : v = 0 := by
-    refine P.eq_zero_of_mem_corootSpan_of_forall_exists_intCast hv fun j ↦ ?_
+    refine P.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two hv fun j ↦ ?_
     have hmem (i : ι) : P.root i ∈ P.flip.coweightLattice := P.flip.coroot_mem_coweightLattice i
     obtain ⟨z, hz, hz'⟩ := key (hmem j)
     refine ⟨z, ?_, hz'⟩

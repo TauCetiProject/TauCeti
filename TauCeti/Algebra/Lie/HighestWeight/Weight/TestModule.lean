@@ -20,7 +20,7 @@ This file proves that the test modules detect zero. Let `ν` be an additive func
 with values in a linearly ordered field, such as `ℝ`, satisfying the following conditions: it takes
 values between `0` and `1` on the simple roots, it never takes the value `1` on a positive root, and
 some element of the Weyl group carries it to `-ν`. If `ν` is half-integral on every weight of every
-test module, then it is zero.
+test module, then it vanishes on the integral weights.
 
 When `L` is the Lie algebra of the dual group of a split adjoint `p`-adic group, `ν` stands for the
 real part of an unramified Satake parameter, and the three conditions are combinatorial consequences
@@ -61,8 +61,9 @@ value `1` on a positive root, and is carried to `-ν` by some element of the Wey
 half-integral on the weights of the adjoint module and of every `V i`, then it is zero on the
 integral weights.
 
-For an irreducible `V i` with highest weight `ω i`, half-integrality on all its weights is the same
-as half-integrality on `ω i`, by `TauCeti.forall_weight_halfIntegral_iff_highestWeight`. -/
+For `ν` with values in `ℝ`, half-integral on the simple roots, and `V i` irreducible with a
+highest-weight vector of weight `ω i`, half-integrality on all weights of `V i` is the same as
+half-integrality on `ω i`, by `TauCeti.forall_weight_halfIntegral_iff_highestWeight`. -/
 theorem map_eq_zero_of_forall_weight_halfIntegral (b : (IsKilling.rootSystem H).Base)
     {t : DynkinType} (e : Fin t.rank ≃ b.support)
     (he : ∀ i j, b.cartanMatrix (e i) (e j) = t.cartanMatrix i j)

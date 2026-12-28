@@ -8,7 +8,10 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.HalfIntegral.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Minuscule
 import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+import TauCeti.LinearAlgebra.Matrix.RowLattice
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
@@ -19,8 +22,8 @@ A half-integral point `ν` of a root system need not be half-integral on every i
 file gives, for each Dynkin type, a short list of fundamental weights `ϖᵢ` that detects the
 difference: if `ν` lies in the region of
 `TauCeti/LinearAlgebra/RootSystem/HalfIntegral/Basic.lean`, is carried to `-ν` by the Weyl group,
-and is half-integral on the roots and on the `ϖᵢ` of the list, then it is zero. In the Bourbaki
-numbering `1, …, n` the list is
+and is half-integral on the roots and on the `ϖᵢ` of the list, then it vanishes on the integral
+weights. In the Bourbaki numbering `1, …, n` the list is
 
 * `1` in type `Aₙ` for `n` odd, the standard representation of `SLₙ₊₁`, and nothing for `n` even,
 * `n` in type `Bₙ`, the spin representation,
@@ -70,7 +73,8 @@ namespace TauCeti.DynkinType
 
 /-- The **test nodes of a Dynkin type**, in the numbering of `TauCeti.DynkinType.cartanMatrix`: the
 nodes whose fundamental weights, together with the roots, detect that a generic half-integral point
-is zero; see `RootPairing.Base.map_eq_zero_of_forall_isTestNode_halfIntegral`. -/
+vanishes on the integral weights; see
+`RootPairing.Base.map_eq_zero_of_forall_isTestNode_halfIntegral`. -/
 def IsTestNode : (t : DynkinType) → Fin t.rank → Prop
   | .A n, k => Odd n ∧ (k : ℕ) = 0
   | .B n, k => (k : ℕ) + 1 = n
@@ -124,64 +128,6 @@ theorem IsTestNode.isMinuscule {t : DynkinType} {k : Fin t.rank} (h : t.IsTestNo
   | F4 => exact absurd h (not_isTestNode_F4 k)
   | G2 => exact absurd h (not_isTestNode_G2 k)
 
-/-! ### Subgroups containing the doubles of all vectors -/
-
-section Generation
-
-variable {n : Type*} [Fintype n] [DecidableEq n] {S : AddSubgroup (n → ℤ)}
-  {A : Matrix n n ℤ}
-
-omit [Fintype n] in
-/-- If a vector of `S` is odd at `j`, and `S` contains the coordinate vectors of its other odd
-entries, then `S` contains the coordinate vector of `j`. -/
-private theorem single_mem_of_mem [Finite n] (h2 : ∀ m, 2 • m ∈ S) {r : n → ℤ} (hr : r ∈ S) {j : n}
-    (hj : Odd (r j)) (h : ∀ l ≠ j, Even (r l) ∨ Pi.single l 1 ∈ S) : Pi.single j 1 ∈ S := by
-  have := Fintype.ofFinite n
-  obtain ⟨a, ha⟩ := hj
-  have hrest : ∑ l ∈ Finset.univ.erase j, r l • (Pi.single l 1 : n → ℤ) ∈ S := by
-    refine sum_mem fun l hl ↦ ?_
-    rcases h l (Finset.ne_of_mem_erase hl) with ⟨a, ha⟩ | hl
-    · rw [ha, add_smul, ← two_nsmul]
-      exact h2 _
-    · exact zsmul_mem hl _
-  rw [pi_eq_sum_univ' r, ← Finset.add_sum_erase _ _ (Finset.mem_univ j),
-    add_mem_cancel_right hrest, ha, add_smul, one_smul, mul_smul, ofNat_smul_eq_nsmul,
-    add_mem_cancel_left (h2 _)] at hr
-  exact hr
-
-/-- If the determinant of `A` is odd, the rows of `A` and the doubles of all vectors generate. -/
-private theorem eq_top_of_odd_det (h2 : ∀ m, 2 • m ∈ S) (hrow : ∀ i, A i ∈ S)
-    (hA : Odd A.det) : S = ⊤ := by
-  refine eq_top_iff.mpr fun m _ ↦ ?_
-  obtain ⟨a, ha⟩ := hA
-  have hm : (m ᵥ* A.adjugate) ᵥ* A ∈ S := by
-    rw [vecMul_eq_sum]
-    exact sum_mem fun i _ ↦ zsmul_mem (hrow i) _
-  rwa [vecMul_vecMul, adjugate_mul, vecMul_smul, vecMul_one, ha, add_smul, one_smul, mul_smul,
-    ofNat_smul_eq_nsmul, add_mem_cancel_left (h2 _)] at hm
-
-omit [Fintype n] in
-/-- The rows of `A` and the doubles of all vectors lie in `S`. If every coordinate vector outside
-`S` belongs to the odd entry of some row whose other odd entries come earlier for `f` or have their
-coordinate vector in `S`, then `S` is everything. -/
-private theorem eq_top_of_chain [Finite n] (h2 : ∀ m, 2 • m ∈ S) (hrow : ∀ i, A i ∈ S) (f : n → ℕ)
-    (h : ∀ j, Pi.single j 1 ∈ S ∨
-      ∃ i, Odd (A i j) ∧ ∀ l ≠ j, Even (A i l) ∨ Pi.single l 1 ∈ S ∨ f l < f j) : S = ⊤ := by
-  have := Fintype.ofFinite n
-  have hsingle (j : n) : Pi.single j 1 ∈ S := by
-    induction hj : f j using Nat.strong_induction_on generalizing j with
-    | _ d ih =>
-      rcases h j with h | ⟨i, hi, hl⟩
-      · exact h
-      · refine single_mem_of_mem h2 (hrow i) hi fun l hlj ↦ (hl l hlj).imp_right ?_
-        rintro (hl | hl)
-        exacts [hl, ih _ (hj ▸ hl) l rfl]
-  refine eq_top_iff.mpr fun m _ ↦ ?_
-  rw [pi_eq_sum_univ' m]
-  exact sum_mem fun i _ ↦ zsmul_mem (hsingle i) _
-
-end Generation
-
 /-! ### Reaching each node from the test nodes
 
 For each node `j` other than a test node, these lemmas give a row `i` of the Cartan matrix whose
@@ -230,6 +176,21 @@ private theorem even_E7 : ∀ j l : Fin 7, (j : ℕ) ≠ 6 → l ≠ j →
 
 end Chains
 
+/-- Let `S` be a subgroup of `ℤʳ` containing the rows of the Cartan matrix, the doubles of all
+vectors and the coordinate vectors of the test nodes. If for every other node `j` some row has an
+odd entry at `j` and its other odd entries lie at test nodes or at nodes coming before `j` in the
+order given by `f`, then `S` is everything. -/
+private theorem eq_top_of_forall_exists_odd {t : DynkinType} {S : AddSubgroup (Fin t.rank → ℤ)}
+    (hS : t.cartanMatrix.rowLattice 2 ≤ S.toIntSubmodule)
+    (htest : ∀ i, t.IsTestNode i → Pi.single i 1 ∈ S) (f : Fin t.rank → ℕ)
+    (h : ∀ j, ¬ t.IsTestNode j → ∃ i, Odd (t.cartanMatrix i j) ∧
+      ∀ l ≠ j, Even (t.cartanMatrix i l) ∨ t.IsTestNode l ∨ f l < f j) : S = ⊤ := by
+  have h' := eq_top_of_rowLattice_le hS f fun j ↦ or_iff_not_imp_left.mpr fun hj ↦ by
+    obtain ⟨i, hi, hl⟩ := h j fun hj' ↦ hj (htest j hj')
+    exact ⟨i, Int.isCoprime_two_right.mpr hi, fun l hlj ↦
+      (hl l hlj).imp even_iff_two_dvd.mp (.imp_left (htest l))⟩
+  simpa using h'
+
 /-- **The test nodes generate the weight lattice modulo the root lattice and `2`.** In the
 coordinates of the fundamental weights the simple roots are the rows of the Cartan matrix. A
 subgroup of `ℤʳ` containing them, the coordinate vectors of the test nodes and the double of every
@@ -237,51 +198,49 @@ vector is all of `ℤʳ`. -/
 theorem eq_top_of_forall_isTestNode_single_mem {t : DynkinType}
     {S : AddSubgroup (Fin t.rank → ℤ)} (hrow : ∀ i, t.cartanMatrix i ∈ S)
     (h2 : ∀ m, 2 • m ∈ S) (htest : ∀ i, t.IsTestNode i → Pi.single i 1 ∈ S) : S = ⊤ := by
+  have hS : t.cartanMatrix.rowLattice 2 ≤ S.toIntSubmodule :=
+    rowLattice_le_iff.mpr ⟨fun i ↦ (S.mem_toIntSubmodule _).mpr (hrow i), fun j ↦ by
+      simpa [AddSubgroup.mem_toIntSubmodule] using h2 (Pi.single j 1)⟩
+  -- Either the determinant of the Cartan matrix is odd, or the nodes are reached successively.
+  have hdet (h : Odd t.cartanMatrix.det) : S = ⊤ := by
+    rw [rowLattice_eq_top_of_isCoprime_det (Int.isCoprime_two_right.mpr h)] at hS
+    simpa using hS
+  have hchain := eq_top_of_forall_exists_odd hS htest
   cases t with
   | A n =>
-    rw [cartanMatrix_A] at hrow
+    rw [cartanMatrix_A] at hdet hchain
     rcases Nat.even_or_odd n with hn | hn
-    · refine eq_top_of_odd_det h2 hrow ?_
+    · refine hdet ?_
       convert (by exact_mod_cast hn.add_one : Odd ((n : ℤ) + 1))
       exact CartanMatrix.A_det n
-    · refine eq_top_of_chain h2 hrow (fun j ↦ j) fun j ↦ or_iff_not_imp_left.mpr fun hj ↦ ?_
-      obtain ⟨i, hi, hl⟩ := exists_odd_A fun h ↦ hj (htest j (isTestNode_A_iff.mpr ⟨hn, h⟩))
+    · refine hchain (fun j ↦ j) fun j hj ↦ ?_
+      obtain ⟨i, hi, hl⟩ := exists_odd_A fun h ↦ hj (isTestNode_A_iff.mpr ⟨hn, h⟩)
       exact ⟨i, hi, fun l h ↦ (hl l h).imp_right .inr⟩
   | B n =>
-    rw [cartanMatrix_B] at hrow
-    refine eq_top_of_chain h2 hrow (fun j ↦ n - j) fun j ↦ or_iff_not_imp_left.mpr fun hj ↦ ?_
-    obtain ⟨i, hi, hl⟩ := exists_odd_B fun h ↦ hj (htest j (isTestNode_B_iff.mpr h))
+    rw [cartanMatrix_B] at hchain
+    refine hchain (fun j ↦ n - j) fun j hj ↦ ?_
+    obtain ⟨i, hi, hl⟩ := exists_odd_B fun h ↦ hj (isTestNode_B_iff.mpr h)
     exact ⟨i, hi, fun l h ↦ (hl l h).imp_right .inr⟩
   | C n =>
-    rw [cartanMatrix_C] at hrow
-    refine eq_top_of_chain h2 hrow (fun j ↦ j) fun j ↦ or_iff_not_imp_left.mpr fun hj ↦ ?_
-    obtain ⟨i, hi, hl⟩ := exists_odd_C fun h ↦ hj (htest j (isTestNode_C_iff.mpr h))
+    rw [cartanMatrix_C] at hchain
+    refine hchain (fun j ↦ j) fun j hj ↦ ?_
+    obtain ⟨i, hi, hl⟩ := exists_odd_C fun h ↦ hj (isTestNode_C_iff.mpr h)
     exact ⟨i, hi, fun l h ↦ (hl l h).imp_right .inr⟩
   | D n =>
-    rw [cartanMatrix_D] at hrow
-    refine eq_top_of_chain h2 hrow (fun j ↦ n - j) fun j ↦ or_iff_not_imp_left.mpr fun hj ↦ ?_
-    obtain ⟨i, hi, hl⟩ := exists_odd_D (fun h ↦ hj (htest j (isTestNode_D_iff.mpr (.inl h))))
-      fun h ↦ hj (htest j (isTestNode_D_iff.mpr (.inr h)))
-    exact ⟨i, hi, fun l h ↦ (hl l h).imp_right
-      (.imp_left fun h ↦ htest l (isTestNode_D_iff.mpr (.inl h)))⟩
+    rw [cartanMatrix_D] at hchain
+    refine hchain (fun j ↦ n - j) fun j hj ↦ ?_
+    obtain ⟨i, hi, hl⟩ := exists_odd_D (fun h ↦ hj (isTestNode_D_iff.mpr (.inl h)))
+      fun h ↦ hj (isTestNode_D_iff.mpr (.inr h))
+    exact ⟨i, hi, fun l h ↦ (hl l h).imp_right (.imp_left fun h ↦ isTestNode_D_iff.mpr (.inl h))⟩
   | E7 =>
-    rw [cartanMatrix_E7] at hrow
-    refine eq_top_of_chain h2 hrow ![4, 6, 5, 3, 2, 1, 0] fun j ↦
-      or_iff_not_imp_left.mpr fun hj ↦ ?_
-    have hj (h : (j : ℕ) = 6) : False := hj (htest j (isTestNode_E7_iff.mpr h))
+    rw [cartanMatrix_E7] at hchain
+    refine hchain ![4, 6, 5, 3, 2, 1, 0] fun j hj ↦ ?_
+    have hj (h : (j : ℕ) = 6) : False := hj (isTestNode_E7_iff.mpr h)
     exact ⟨_, odd_E7 j hj, fun l h ↦ (even_E7 j l hj h).imp_right .inr⟩
-  | E6 =>
-    rw [cartanMatrix_E6] at hrow
-    exact eq_top_of_odd_det h2 hrow ⟨1, CartanMatrix.E₆_det⟩
-  | E8 =>
-    rw [cartanMatrix_E8] at hrow
-    exact eq_top_of_odd_det h2 hrow ⟨0, CartanMatrix.E₈_det⟩
-  | F4 =>
-    rw [cartanMatrix_F4] at hrow
-    exact eq_top_of_odd_det h2 hrow ⟨0, CartanMatrix.F₄_det⟩
-  | G2 =>
-    rw [cartanMatrix_G2] at hrow
-    exact eq_top_of_odd_det h2 hrow ⟨0, (det_transpose _).trans CartanMatrix.G₂_det⟩
+  | E6 => exact hdet (cartanMatrix_E6 ▸ ⟨1, CartanMatrix.E₆_det⟩)
+  | E8 => exact hdet (cartanMatrix_E8 ▸ ⟨0, CartanMatrix.E₈_det⟩)
+  | F4 => exact hdet (cartanMatrix_F4 ▸ ⟨0, CartanMatrix.F₄_det⟩)
+  | G2 => exact hdet (cartanMatrix_G2 ▸ ⟨0, (det_transpose _).trans CartanMatrix.G₂_det⟩)
 
 end TauCeti.DynkinType
 
@@ -335,12 +294,12 @@ theorem map_eq_zero_of_forall_isTestNode_halfIntegral (b : P.Base) {t : DynkinTy
     ((Int.castAddHom 𝕜).range.comap (2 • ν)).comap Φ.toAddMonoidHom
   have hS {m : Fin t.rank → ℤ} {x : M} (h : ∀ j, P.coroot' (e j) x = m j) :
       m ∈ S ↔ ∃ n : ℤ, 2 * ν x = n := by
-    have h0 := b.flip.map_eq_zero_of_forall_root'_eq_zero (ψ := 4 • ν) (x := x - Φ m)
+    have h0 := b.flip.map_eq_of_forall_root'_eq (ψ := 4 • ν) (x := x) (y := Φ m)
       (fun y hy ↦ (hquarter hy).imp fun n hn ↦ by rw [← hn]; simp; ring) fun i hi ↦ by
         obtain ⟨j, hj⟩ := e.surjective ⟨i, hi⟩
         obtain rfl : (e j : ι) = i := congrArg Subtype.val hj
-        rw [flip_root', map_sub, h, hΦ, sub_self]
-    have hx : ν x = ν (Φ m) := by simpa [sub_eq_zero] using h0
+        rw [flip_root', h, hΦ]
+    have hx : ν x = ν (Φ m) := by simpa using h0
     simp only [S, hx, AddSubgroup.mem_comap, AddMonoidHom.mem_range]
     exact exists_congr fun n ↦ by simp [two_mul, two_nsmul, eq_comm]
   have htop : S = ⊤ := by

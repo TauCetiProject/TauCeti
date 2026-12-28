@@ -210,8 +210,7 @@ theorem root_mem_integralWeightLattice (j : H.root) :
   exact isIntegralWeight_of_weight (j : Weight K H L)
 
 /-- **The integral weight lattice is the coweight lattice of the dual root system.** Both consist of
-the linear forms taking integer values on the coroots; the zero weight, which the definition of
-`TauCeti.IsIntegralWeight` admits, contributes the coroot `0` and so no condition. -/
+the linear forms taking integer values on the coroots. -/
 theorem integralWeightLattice_eq_coweightLattice_flip :
     integralWeightLattice H = (IsKilling.rootSystem H).flip.coweightLattice := by
   ext lam
@@ -219,7 +218,8 @@ theorem integralWeightLattice_eq_coweightLattice_flip :
   refine ⟨fun h i ↦ by simpa using h.exists_int_apply_coroot i,
     fun h ↦ isIntegralWeight_of_forall_exists_int_apply_coroot fun α ↦ ?_⟩
   by_cases hα : α.IsZero
-  · exact ⟨0, by simp [IsKilling.coroot_eq_zero_iff.mpr hα]⟩
+  · -- `IsIntegralWeight` admits the zero weight, whose coroot is `0`, so this is no condition.
+    exact ⟨0, by simp [IsKilling.coroot_eq_zero_iff.mpr hα]⟩
   · simpa using h ⟨α, by simpa using hα⟩
 
 end TauCeti
