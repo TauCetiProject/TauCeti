@@ -48,9 +48,9 @@ invertible, so `C` can be kept deterministic, and independent of `yₖ`, while `
 * `Matrix.PosSemidef.inv_mul_trace_resolventDeterministicEquivalent`: the normalized trace of `Q`
   as an integral against the spectral measure of `T`.
 * `Matrix.smul_mul_resolventDeterministicEquivalent`: `s • (T * Q) = -z⁻¹ • 1 - Q`.
-* `Matrix.tendsto_inv_mul_trace_mul_resolventDeterministicEquivalent`: if the spectral measures of
-  matrices `Tᵢ` tend weakly to `ν`, the normalized traces of `Tᵢ Qᵢ` tend to
-  `-z⁻¹ ∫ t / (1 + t s) dν`.
+* `Matrix.tendsto_inv_mul_trace_mul_resolventDeterministicEquivalent`: for `Im z > 0`, `s ≠ 0` and
+  `0 ≤ Im (z s)`, if the spectral measures of positive semidefinite matrices `Tᵢ` tend weakly to
+  `ν`, then the normalized traces of `Tᵢ Qᵢ` tend to `-z⁻¹ ∫ t / (1 + t s) dν`.
 * `Matrix.PosSemidef.norm_resolventDeterministicEquivalent_le`: `‖Q‖ ≤ 1 / Im z` for positive
   semidefinite `T`, `Im z > 0` and `0 ≤ Im (z s)`.
 

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 
 /-!
 # Boundary values of the solution of Silverstein's equation
@@ -222,22 +223,14 @@ theorem IsSilversteinSolution.isSilversteinBoundaryValue (h : IsSilversteinSolut
 equation. -/
 theorem isSilversteinBoundaryValue_iff (hz : 0 < z.im) :
     IsSilversteinBoundaryValue ν y z s ↔ IsSilversteinSolution ν y z s := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.isSilversteinBoundaryValue hz⟩
-  -- A real boundary value would make the left side of the equation real, but not the right side.
-  have him : s.im ≠ 0 := fun him ↦ by
-    have hs : s = (s.re : ℂ) := Complex.ext (by simp) (by simp [him])
-    have h1 := h.mul_integral_eq
-    have hreal (t : ℝ) : (t : ℂ) * s / (1 + t * s) = ((t * s.re / (1 + t * s.re) : ℝ) : ℂ) := by
-      rw [hs]
-      push_cast
-      rfl
-    simp only [hreal, integral_complex_ofReal] at h1
-    have h2 := congrArg Complex.im h1
-    rw [im_ofReal_mul, ofReal_im, mul_zero, add_im, one_im, zero_add, mul_im, him, mul_zero,
-      zero_add] at h2
-    refine h.ne_zero (Complex.ext ?_ him)
-    exact (mul_eq_zero.1 h2.symm).resolve_left hz.ne'
-  exact ⟨h.im_nonneg.lt_of_ne' him, h.eq_neg_inv_add_mul_integral⟩
+  refine ⟨fun h ↦ ⟨?_, h.eq_neg_inv_add_mul_integral⟩, fun h ↦ h.isSilversteinBoundaryValue hz⟩
+  -- `s` is a fixed point of `silversteinMap`, whose values have positive imaginary part.
+  have hfix : silversteinMap ν y z s = s := by
+    rw [silversteinMap_def]
+    conv_lhs => rw [h.eq_neg_inv_add_mul_integral]
+    simp
+  have him := (im_pos_and_im_mul_sq_norm_le_im_silversteinMap (ν := ν) (y := y) hz h.im_nonneg).1
+  rwa [hfix] at him
 
 variable {zs ss : ℕ → ℂ}
 
@@ -269,46 +262,6 @@ private lemma memLp_and_mul_integral_sq_norm_le_one_of_tendsto (hy : y ≠ 0)
     ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
     Real.sqrt_le_sqrt_iff (inv_nonneg.2 hy'.le), ← one_div, le_div_iff₀' hy'] at hle
 
-/-- If `sₙ → s` and the kernels at `sₙ` are bounded in `L²(ν)`, then `ν` has no mass at a pole of
-the kernel at `s`. -/
-private lemma ae_one_add_mul_ne_zero_of_tendsto {C : ℝ} (hss : ∀ n, 0 < (ss n).im)
-    (hmem : ∀ n, MemLp (fun t : ℝ ↦ (t : ℂ) * ss n / (1 + t * ss n)) 2 ν)
-    (hC : ∀ n, ∫ t, ‖(t : ℂ) * ss n / (1 + t * ss n)‖ ^ 2 ∂ν ≤ C)
-    (hs : Tendsto ss atTop (𝓝 s)) : ∀ᵐ t : ℝ ∂ν, 1 + (t : ℂ) * s ≠ 0 := by
-  -- There is at most one pole `t₀`; the kernels at `sₙ` tend to infinity there.
-  by_cases hex : ∃ t₀ : ℝ, 1 + (t₀ : ℂ) * s = 0
-  swap
-  · exact .of_forall fun t ht ↦ hex ⟨t, ht⟩
-  obtain ⟨t₀, ht₀⟩ := hex
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    simp at ht₀
-  have hν : ν.real {t₀} = 0 := by
-    by_contra hne
-    have hpos : 0 < ν.real {t₀} := measureReal_nonneg.lt_of_ne' hne
-    have hden : Tendsto (fun n ↦ 1 + (t₀ : ℂ) * ss n) atTop (𝓝[≠] 0) :=
-      tendsto_nhdsWithin_iff.2 ⟨ht₀ ▸ (hs.const_mul _).const_add 1, .of_forall fun n ↦
-        slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane (hss n).ne' t₀)⟩
-    have hnum : Tendsto (fun n ↦ ‖(t₀ : ℂ) * ss n‖) atTop (𝓝 1) := by
-      have h := (hs.const_mul (t₀ : ℂ)).norm
-      rwa [show (t₀ : ℂ) * s = -1 by linear_combination ht₀, norm_neg, norm_one] at h
-    have htop : Tendsto (fun n ↦ ‖(t₀ : ℂ) * ss n / (1 + t₀ * ss n)‖ ^ 2) atTop atTop := by
-      refine (tendsto_pow_atTop two_ne_zero).comp ?_
-      simp_rw [div_eq_mul_inv, norm_mul _ (_)⁻¹]
-      exact hnum.pos_mul_atTop one_pos (tendsto_norm_inv_nhdsNE_zero_atTop.comp hden)
-    obtain ⟨n, hn⟩ := (htop.eventually_gt_atTop (C / ν.real {t₀})).exists
-    have hle : ν.real {t₀} * ‖(t₀ : ℂ) * ss n / (1 + t₀ * ss n)‖ ^ 2 ≤ C := by
-      refine le_trans ?_ (hC n)
-      have h := setIntegral_le_integral (s := {t₀}) ((hmem n).integrable_norm_pow two_ne_zero)
-        (.of_forall fun _ ↦ sq_nonneg _)
-      rwa [integral_singleton, smul_eq_mul] at h
-    rw [div_lt_iff₀' hpos] at hn
-    exact hle.not_gt hn
-  have h0 : ν {t₀} = 0 := (measureReal_eq_zero_iff).1 hν
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with t ht h
-  refine ht (ofReal_injective (mul_right_cancel₀ hs0 ?_))
-  linear_combination h - ht₀
-
 /-- **Limits of solutions are boundary values.** -/
 theorem isSilversteinBoundaryValue_of_tendsto (hy : y ≠ 0) (hzs : ∀ n, 0 < (zs n).im)
     (h : ∀ n, IsSilversteinSolution ν y (zs n) (ss n)) (hz : Tendsto zs atTop (𝓝 z))
@@ -316,8 +269,8 @@ theorem isSilversteinBoundaryValue_of_tendsto (hy : y ≠ 0) (hzs : ∀ n, 0 < (
   have hb (n : ℕ) := (h n).isSilversteinBoundaryValue (hzs n)
   have hy' : (0 : ℝ) < y := by positivity
   have hle (n : ℕ) := (le_div_iff₀' hy').2 (hb n).mul_integral_sq_norm_le_one
-  have hne := ae_one_add_mul_ne_zero_of_tendsto (fun n ↦ (h n).im_pos) (fun n ↦ (hb n).memLp)
-    hle hs
+  have hne := ae_one_add_ofReal_mul_ne_zero_of_tendsto (.of_forall fun n ↦ (h n).im_pos.ne')
+    (.of_forall fun n ↦ (hb n).memLp) (.of_forall hle) hs
   have hlim : ∀ᵐ t : ℝ ∂ν, Tendsto (fun n ↦ (t : ℂ) * ss n / (1 + t * ss n)) atTop
       (𝓝 ((t : ℂ) * s / (1 + t * s))) := hne.mono fun t ht ↦
     (hs.const_mul _).div ((hs.const_mul _).const_add _) ht
@@ -380,16 +333,11 @@ private lemma eq_zero_and_le_of_tendsto_atTop (hy : y ≠ 0) (hzs : ∀ n, 0 < (
     · simp
     have hne (n : ℕ) : 1 + (t : ℂ) * ss n ≠ 0 :=
       slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane (h n).im_pos.ne' t)
-    have hinf : Tendsto (fun n ↦ ‖1 + (t : ℂ) * ss n‖) atTop atTop := by
-      refine tendsto_atTop_mono (fun n ↦ ?_) (tendsto_atTop_add_const_right _ (-1)
-        (hs.const_mul_atTop (abs_pos.2 ht)))
-      have := norm_sub_norm_le ((t : ℂ) * ss n) (-1)
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_neg, norm_one, sub_neg_eq_add,
-        add_comm _ (1 : ℂ)] at this
-      linarith
     have h0 : Tendsto (fun n ↦ (1 + (t : ℂ) * ss n)⁻¹) atTop (𝓝 0) :=
-      squeeze_zero_norm (fun n ↦ (norm_inv _).le) hinf.inv_tendsto_atTop
-    rw [Set.indicator_of_mem (by simpa using ht)]
+      tendsto_inv₀_cobounded.comp <| (tendsto_const_add_cobounded 1).comp <|
+        (tendsto_mul_left_cobounded (ofReal_ne_zero.2 ht)).comp
+          (tendsto_norm_atTop_iff_cobounded.1 hs)
+    rw [Set.indicator_of_mem (mem_compl_singleton_iff.2 ht)]
     refine (sub_zero (1 : ℂ) ▸ h0.const_sub 1).congr fun n ↦ ?_
     field_simp [hne n]
     ring
@@ -536,7 +484,7 @@ theorem one_lt_mul_one_sub_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (h�
     · simp [g]
     · have : (0 : ℝ) < 1 + t * r := by positivity
       simp only [Pi.zero_apply, Pi.sub_apply, Pi.one_apply, g,
-        indicator_of_mem (show t ∈ ({0}ᶜ : Set ℝ) from ht0), sub_nonneg]
+        indicator_of_mem (mem_compl_singleton_iff.2 ht0), sub_nonneg]
       rw [div_le_one this]
       linarith
   have hint : ∫ t, (({0}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ) - g) t ∂ν ≤ 0 := by
@@ -552,7 +500,7 @@ theorem one_lt_mul_one_sub_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (h�
     have ht0 : t ≠ 0 := fun h ↦ hne (by simp [g, h])
     have : (0 : ℝ) < 1 + t * r := by positivity
     simp only [Pi.zero_apply, Pi.sub_apply, Pi.one_apply, g,
-      indicator_of_mem (show t ∈ ({0}ᶜ : Set ℝ) from ht0), sub_eq_zero] at ht'
+      indicator_of_mem (mem_compl_singleton_iff.2 ht0), sub_eq_zero] at ht'
     rw [eq_div_iff this.ne'] at ht'
     linarith
   rw [integral_congr_ae hg0] at hg1

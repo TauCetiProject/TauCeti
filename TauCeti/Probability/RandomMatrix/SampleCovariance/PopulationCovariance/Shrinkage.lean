@@ -9,10 +9,9 @@ public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Weighted
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Shrinkage
-public import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Matrix.Resolvent.PopulationCovariance
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.DeterministicEquivalent
 
@@ -89,7 +88,7 @@ private lemma ae_tendsto_resolventTransform_weightedSpectralMeasure
   let f := toComplexStarAlgHom 𝕜
   have hf : Measurable f := (continuous_toComplexStarAlgHom 𝕜).measurable
   have hT' n : ((A n * (A n)ᴴ).map f).PosSemidef :=
-    map_mul_conjTranspose_map (A n) f ▸ posSemidef_self_mul_conjTranspose _
+    map_mul_conjTranspose_map f (A n) ▸ posSemidef_self_mul_conjTranspose _
   have hν' : Tendsto (fun n ↦ ((A n * (A n)ᴴ).map f).spectralMeasure (hT' n).isHermitian) atTop
       (𝓝 ν) := by
     simpa only [spectralMeasure_map] using hν
@@ -119,8 +118,8 @@ private lemma ae_tendsto_resolventTransform_weightedSpectralMeasure
   simp only [map_mul_conjTranspose_map, Matrix.mul_sub, trace_sub, f]
   ring
 
-/-- The masses of the weighted spectral measures converge, and almost surely their resolvent
-transforms converge on a dense set. -/
+/-- Almost surely, the resolvent transforms of the weighted spectral measures converge on a dense
+set. -/
 private lemma ae_exists_dense_tendsto_resolventTransform_weightedSpectralMeasure
     (hx : ∀ ij, HasLaw (x ij) μ P) (hindep : iIndepFun x P) (hmean : ∫ w, w ∂μ = 0)
     (hvar : ∫ w, ‖w‖ ^ 2 ∂μ = 1) (hA : ∀ᶠ n in atTop, ‖A n‖ ≤ a)
@@ -139,25 +138,22 @@ private lemma ae_exists_dense_tendsto_resolventTransform_weightedSpectralMeasure
   exact ⟨D, hD.closure_eq ▸ Set.subset_univ _, hω⟩
 
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- The normalized traces of `Aₙ Aₙᴴ` tend to the mean of the limiting population law. -/
-private lemma tendsto_mass_weightedSpectralMeasure (hA : ∀ᶠ n in atTop, ‖A n‖ ≤ a)
+/-- The limiting population law has a mean, and the masses of the spectral measures weighted by
+`Aₙ Aₙᴴ` tend to it. -/
+private lemma integrable_and_tendsto_mass_weightedSpectralMeasure (hA : ∀ᶠ n in atTop, ‖A n‖ ≤ a)
     (hν : Tendsto (fun n ↦ (A n * (A n)ᴴ).spectralMeasure
       (isHermitian_mul_conjTranspose_self _)) atTop (𝓝 ν))
     {S : (n : ℕ) → Matrix (Fin (p n)) (Fin (p n)) 𝕜} (hS : ∀ n, (S n).IsHermitian) :
-    Integrable (fun t ↦ t) (ν : Measure ℝ) ∧
-      Tendsto (fun n ↦ ((hS n).weightedSpectralMeasure (A n * (A n)ᴴ)).real Set.univ) atTop
+    Integrable (fun t ↦ t) (ν : Measure ℝ) ∧ Tendsto (fun n ↦ (FiniteMeasure.mass
+      ⟨(hS n).weightedSpectralMeasure (A n * (A n)ᴴ), inferInstance⟩ : ℝ)) atTop
         (𝓝 (∫ t, t ∂(ν : Measure ℝ))) := by
   have hb : ∀ᶠ n in atTop, ‖A n * (A n)ᴴ‖ ≤ a * a := hA.mono fun n hn ↦ by
     rw [l2_opNorm_mul_conjTranspose_self]
     exact mul_self_le_mul_self (norm_nonneg _) hn
-  refine ⟨.of_bound measurable_id.aestronglyMeasurable (a * a)
-    (ae_norm_le_of_tendsto_spectralMeasure hb hν), ?_⟩
-  have h := (RCLike.continuous_re.tendsto _).comp
-    (tendsto_normalized_trace_pow_of_tendsto_spectralMeasure hb hν 1)
-  simp only [pow_one, RCLike.ofReal_re] at h
-  refine h.congr fun n ↦ ?_
-  rw [(hS n).weightedSpectralMeasure_real_univ (posSemidef_self_mul_conjTranspose _),
-    Function.comp_apply, ← RCLike.ofReal_natCast, ← RCLike.ofReal_inv, RCLike.re_ofReal_mul]
+  exact ⟨.of_bound measurable_id.aestronglyMeasurable (a * a)
+    (ae_norm_le_of_tendsto_spectralMeasure hb hν),
+      tendsto_mass_weightedSpectralMeasure_of_tendsto_spectralMeasure
+        (fun n ↦ posSemidef_self_mul_conjTranspose (A n)) hb hν hS⟩
 
 /-- **Nonlinear shrinkage for sample covariance matrices.** Let `x` be an array of independent real
 or complex entries with common law of mean zero and unit second absolute moment, let `Xₙ` be its
@@ -180,7 +176,8 @@ theorem ae_tendsto_integral_weightedSpectralMeasure_sampleCovariance_mul
     (.of_forall fun n ↦ posSemidef_self_mul_conjTranspose (A n)) hν
   filter_upwards [ae_exists_dense_tendsto_resolventTransform_weightedSpectralMeasure hx hindep hmean
     hvar hA hν hp hy] with ω ⟨D, hD, hω⟩ f
-  obtain ⟨hint, hmass⟩ := tendsto_mass_weightedSpectralMeasure hA hν fun n ↦
+  obtain ⟨hint, hmass⟩ :=
+    integrable_and_tendsto_mass_weightedSpectralMeasure hA hν fun n ↦
     isHermitian_sampleCovariance (A n * Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)
   exact tendsto_integral_ledoitPecheWeight_mul (ρs := fun n ↦ ⟨_, inferInstance⟩) hν₀ hy hint hD
     hmass hω f
@@ -203,7 +200,8 @@ theorem ae_tendsto_weightedSpectralMeasure_real_Iic_sampleCovariance_mul
     (.of_forall fun n ↦ posSemidef_self_mul_conjTranspose (A n)) hν
   filter_upwards [ae_exists_dense_tendsto_resolventTransform_weightedSpectralMeasure hx hindep hmean
     hvar hA hν hp hy] with ω ⟨D, hD, hω⟩ t ht
-  obtain ⟨hint, hmass⟩ := tendsto_mass_weightedSpectralMeasure hA hν fun n ↦
+  obtain ⟨hint, hmass⟩ :=
+    integrable_and_tendsto_mass_weightedSpectralMeasure hA hν fun n ↦
     isHermitian_sampleCovariance (A n * Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)
   exact tendsto_measureReal_Iic_ledoitPecheWeight (ρs := fun n ↦ ⟨_, inferInstance⟩) hν₀ hy hint hD
     hmass hω ht

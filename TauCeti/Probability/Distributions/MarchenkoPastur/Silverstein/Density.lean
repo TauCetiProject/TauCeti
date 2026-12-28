@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Boun
 public import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Density
 
 /-!
@@ -35,6 +34,10 @@ assumption on `ν` other than its support is needed; in particular `ν` may be d
   `TauCeti.Probability.tendsto_generalizedMarchenkoPasturCompanion`: on the real axis without `0`,
   and also at `0` if `y (1 - ν {0}) > 1`, its values are limits from the upper half-plane and
   satisfy Silverstein's equation.
+* `TauCeti.Probability.continuousOn_generalizedMarchenkoPasturCompanion`: its continuity at these
+  points of the closed upper half-plane.
+* `TauCeti.Probability.exists_pos_eq_generalizedMarchenkoPasturCompanion_zero`: its value at `0` is
+  a positive real number if `y (1 - ν {0}) > 1`.
 * `TauCeti.Probability.restrict_compl_zero_generalizedMarchenkoPastur`: the density away from `0`.
 
 ## References
@@ -114,22 +117,36 @@ theorem tendsto_generalizedMarchenkoPasturCompanion (hν : ∀ᵐ t ∂ν, 0 ≤
       (𝓝 (generalizedMarchenkoPasturCompanion y ν z)) :=
   (exists_tendsto_generalizedMarchenkoPasturCompanion hν hy hz hz₀).2
 
-/-- The companion transform is continuous on the closed upper half-plane without `0`. -/
+/-- The companion transform has a positive real value at `0` if `y (1 - ν {0}) > 1`. -/
+theorem exists_pos_eq_generalizedMarchenkoPasturCompanion_zero (hν : ∀ᵐ t ∂ν, 0 ≤ t)
+    (h : 1 < y * (1 - ν.real {0})) :
+    ∃ r : ℝ, 0 < r ∧ generalizedMarchenkoPasturCompanion y ν 0 = r := by
+  have hy : y ≠ 0 := by
+    rintro rfl
+    simp [zero_le_one.not_gt] at h
+  exact (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion hν hy zero_im.ge
+    (.inr h)).exists_pos_eq_of_zero hν
+
+/-- The companion transform is continuous on the closed upper half-plane without `0`, and also at
+`0` if `y (1 - ν {0}) > 1`. -/
 theorem continuousOn_generalizedMarchenkoPasturCompanion (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) :
-    ContinuousOn (generalizedMarchenkoPasturCompanion y ν) {z | 0 ≤ z.im ∧ z ≠ 0} := by
+    ContinuousOn (generalizedMarchenkoPasturCompanion y ν)
+      {z | 0 ≤ z.im ∧ (z ≠ 0 ∨ 1 < y * (1 - ν.real {0}))} := by
   refine continuousOn_extendFrom (fun z hz ↦ ?_) fun z hz ↦ ?_
   · rw [closure_setOfPred_lt_im]
     exact hz.1
   · obtain ⟨s, -, hs⟩ := exists_isSilversteinBoundaryValue_tendsto hy
-      (fun w hw ↦ isSilversteinSolution_generalizedMarchenkoPastur hν hy hw) hz.1 (.inl hz.2)
+      (fun w hw ↦ isSilversteinSolution_generalizedMarchenkoPastur hν hy hw) hz.1 hz.2
     exact ⟨s, hs⟩
 
-/-- The companion transform is continuous on the real axis without `0`. -/
+/-- The companion transform is continuous on the real axis without `0`, and also at `0` if
+`y (1 - ν {0}) > 1`. -/
 theorem continuousOn_generalizedMarchenkoPasturCompanion_ofReal (hν : ∀ᵐ t ∂ν, 0 ≤ t)
     (hy : y ≠ 0) :
-    ContinuousOn (fun x : ℝ ↦ generalizedMarchenkoPasturCompanion y ν x) {0}ᶜ :=
+    ContinuousOn (fun x : ℝ ↦ generalizedMarchenkoPasturCompanion y ν x)
+      {x | x ≠ 0 ∨ 1 < y * (1 - ν.real {0})} :=
   (continuousOn_generalizedMarchenkoPasturCompanion hν hy).comp continuous_ofReal.continuousOn
-    fun x hx ↦ ⟨(ofReal_im x).ge, ofReal_ne_zero.2 hx⟩
+    fun x hx ↦ ⟨(ofReal_im x).ge, hx.imp_left ofReal_ne_zero.2⟩
 
 /-- The vertical limits of the companion transform at the real axis without `0`, and also at `0` if
 `y (1 - ν {0}) > 1`. -/
@@ -181,9 +198,10 @@ theorem restrict_compl_zero_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 
         ((π * y)⁻¹ * (generalizedMarchenkoPasturCompanion y ν x).im) := by
   refine Measure.restrict_eq_withDensity_of_tendsto_im_resolventTransform _
     isOpen_compl_singleton (continuousOn_const.mul (continuous_im.comp_continuousOn
-      (continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy))) fun x hx ↦ ?_
-  have h := ((continuous_im.tendsto _).comp
-    (tendsto_resolventTransform_generalizedMarchenkoPastur hν hy hx)).const_mul π⁻¹
+      ((continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy).mono
+        fun x hx ↦ .inl (mem_compl_singleton_iff.1 hx)))) fun x hx ↦ ?_
+  have h := ((continuous_im.tendsto _).comp (tendsto_resolventTransform_generalizedMarchenkoPastur
+    hν hy (mem_compl_singleton_iff.1 hx))).const_mul π⁻¹
   have him : π⁻¹ * ((y : ℂ)⁻¹ * (generalizedMarchenkoPasturCompanion y ν x +
       (1 - (y : ℝ)) * (x : ℂ)⁻¹)).im =
         (π * y)⁻¹ * (generalizedMarchenkoPasturCompanion y ν x).im := by
@@ -200,6 +218,6 @@ theorem generalizedMarchenkoPastur_singleton_of_ne_zero (hν : ∀ᵐ t ∂ν, 0
     exact withDensity_absolutelyContinuous _ _
       (Measure.absolutelyContinuous_of_le Measure.restrict_le_self (measure_singleton x))
   rwa [Measure.restrict_apply (measurableSet_singleton x),
-    inter_eq_left.2 (singleton_subset_iff.2 hx)] at h
+    inter_eq_left.2 (singleton_subset_iff.2 (mem_compl_singleton_iff.2 hx))] at h
 
 end TauCeti.Probability

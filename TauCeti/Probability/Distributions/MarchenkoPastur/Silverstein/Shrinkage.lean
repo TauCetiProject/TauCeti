@@ -11,7 +11,6 @@ import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
-import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Density
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.Distributions.MarchenkoPastur.BoundaryValue
@@ -21,11 +20,24 @@ import TauCeti.Probability.Distributions.MarchenkoPastur.BoundaryValue
 
 Let `μ` be the generalized Marchenko–Pastur law of a population law `ν` on `[0, ∞)` and a ratio
 `y > 0`, and let `s` be its companion transform, the solution of Silverstein's equation, extended to
-the real axis without `0`, and to `0` if `y (1 - ν {0}) > 1`. For a sample covariance matrix `S`
-with eigenvalues `λᵢ` and orthonormal eigenvectors `uᵢ` and population covariance `T`, the measures
-`p⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}` have resolvent transforms `p⁻¹ tr (T (S - z)⁻¹)`, whose limit is
-`-z⁻¹ ∫ t / (1 + t s(z)) dν`. This file identifies the measure on the real line with this transform.
-It has a density with respect to `μ`, the *Ledoit–Péché weight*
+the real axis without `0`, and to `0` if `y (1 - ν {0}) > 1`. This file studies finite measures on
+the real line with resolvent transform `-z⁻¹ ∫ t / (1 + t s(z)) dν` in the upper half-plane, and
+proves two separate statements.
+
+* **Identification.** Such a measure has an explicit density with respect to `μ`, the
+  *Ledoit–Péché weight* `δ` below.
+* **Convergence.** If the resolvent transforms of finite measures `ρₙ` tend to this function on a
+  dense subset of the upper half-plane, and their masses tend to the mean of `ν`, then the `ρₙ` tend
+  weakly to the measure with density `δ`.
+
+The function is the candidate limit in the theorem of Ledoit and Péché on sample covariance
+matrices. For a sample covariance matrix `S` with eigenvalues `λᵢ` and orthonormal eigenvectors `uᵢ`
+and a positive semidefinite population covariance `T`, the measure `p⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}` has
+the resolvent transform `p⁻¹ tr (T (S - z)⁻¹)`. That these transforms converge to it is not proved
+here. It needs assumptions on the samples and on the growth of the dimensions, which are stated in
+`TauCeti.Probability.RandomMatrix.SampleCovariance.PopulationCovariance.Shrinkage`.
+
+The Ledoit–Péché weight is
 
 `δ(x) = x / |1 - y - y x m(x + i0)|² = (x |s(x)|²)⁻¹` for `x > 0`,
 
@@ -113,14 +125,6 @@ private lemma one_lt_of_one_lt_mul (h : 1 < y * (1 - ν.real {0})) : 1 < (y : �
 
 variable [IsProbabilityMeasure ν]
 
-/-- The companion transform has a positive real value at `0` if `y (1 - ν {0}) > 1`. -/
-theorem exists_pos_eq_generalizedMarchenkoPasturCompanion_zero (hν : ∀ᵐ t ∂ν, 0 ≤ t)
-    (h : 1 < y * (1 - ν.real {0})) :
-    ∃ r : ℝ, 0 < r ∧ generalizedMarchenkoPasturCompanion y ν 0 = r := by
-  have hy : y ≠ 0 := NNReal.coe_ne_zero.1 (zero_lt_one.trans (one_lt_of_one_lt_mul h)).ne'
-  exact (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion hν hy zero_im.ge
-    (.inr h)).exists_pos_eq_of_zero hν
-
 /-- The Ledoit–Péché weight is nonnegative. -/
 theorem ledoitPecheWeight_nonneg (hν : ∀ᵐ t ∂ν, 0 ≤ t) (x : ℝ) :
     0 ≤ ledoitPecheWeight y ν x := by
@@ -153,11 +157,11 @@ theorem ledoitPecheWeight_eq_div (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) 
 theorem continuousOn_ledoitPecheWeight (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) :
     ContinuousOn (ledoitPecheWeight y ν) {0}ᶜ := by
   refine continuousOn_of_forall_continuousAt fun x hx ↦ ?_
-  rcases lt_or_gt_of_ne (show x ≠ 0 from hx) with hx | hx
+  rcases lt_or_gt_of_ne (mem_compl_singleton_iff.1 hx) with hx | hx
   · exact continuousAt_const.congr ((eventually_lt_nhds hx).mono fun t ht ↦
       (ledoitPecheWeight_of_neg ht).symm)
   · have hs := (continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy).continuousAt
-      (isOpen_compl_singleton.mem_nhds hx.ne')
+      ((eventually_ne_nhds hx.ne').mono fun _ ↦ .inl)
     have hs0 := (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion hν hy
       (ofReal_im x).ge (.inl (ofReal_ne_zero.2 hx.ne'))).ne_zero
     refine ((continuousAt_id.mul (hs.norm.pow 2)).inv₀ (mul_ne_zero hx.ne'
@@ -186,6 +190,12 @@ private lemma neg_inv_mul_integral_eq (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y �
   rw [hI, mul_inv]
   field_simp
 
+/-- The imaginary part of `-y⁻¹ (1 + (z s)⁻¹)`, the right side of `neg_inv_mul_integral_eq`, is
+`-y⁻¹ Im (z⁻¹ s⁻¹)`. -/
+private lemma im_neg_inv_mul_one_add_inv (y : ℝ≥0) (z s : ℂ) :
+    (-(y : ℂ)⁻¹ * (1 + (z * s)⁻¹)).im = -(y : ℝ)⁻¹ * (z⁻¹ * s⁻¹).im := by
+  rw [← ofReal_inv, ← ofReal_neg, im_ofReal_mul, add_im, one_im, zero_add, mul_inv]
+
 variable {ρ : Measure ℝ} [IsFiniteMeasure ρ]
 
 /-- Away from `0`, a measure with resolvent transform `-z⁻¹ ∫ t / (1 + t s(z)) dν` has the density
@@ -196,13 +206,16 @@ private lemma restrict_compl_zero_eq_withDensity (hν : ∀ᵐ t ∂ν, 0 ≤ t)
     ρ.restrict {0}ᶜ = (volume.restrict {0}ᶜ).withDensity fun x : ℝ ↦ ENNReal.ofReal
       ((π * y)⁻¹ * (generalizedMarchenkoPasturCompanion y ν x).im *
         (x * ‖generalizedMarchenkoPasturCompanion y ν x‖ ^ 2)⁻¹) := by
-  have hc := continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy
+  have hc := (continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy).mono
+    (t := {0}ᶜ) fun x hx ↦ .inl (mem_compl_singleton_iff.1 hx)
   have hs0 {x : ℝ} (hx : x ≠ 0) := (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion
     hν hy (ofReal_im x).ge (.inl (ofReal_ne_zero.2 hx))).ne_zero
   refine Measure.restrict_eq_withDensity_of_tendsto_im_resolventTransform _
     isOpen_compl_singleton ((continuousOn_const.mul (continuous_im.comp_continuousOn hc)).mul
-      ((continuousOn_id.mul (hc.norm.pow 2)).inv₀ fun x hx ↦ mul_ne_zero hx
-        (pow_ne_zero 2 (norm_ne_zero_iff.2 (hs0 hx))))) fun x hx ↦ ?_
+      ((continuousOn_id.mul (hc.norm.pow 2)).inv₀ fun x hx ↦
+        mul_ne_zero (mem_compl_singleton_iff.1 hx)
+          (pow_ne_zero 2 (norm_ne_zero_iff.2 (hs0 (mem_compl_singleton_iff.1 hx)))))) fun x hx ↦ ?_
+  replace hx : x ≠ 0 := mem_compl_singleton_iff.1 hx
   have hline : Tendsto (fun η : ℝ ↦ (x : ℂ) + η * I) (𝓝[>] 0) (𝓝 x) :=
     (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds
   have hlim := ((continuous_im.tendsto _).comp ((((hline.mul
@@ -212,9 +225,7 @@ private lemma restrict_compl_zero_eq_withDensity (hν : ∀ᵐ t ∂ν, 0 ≤ t)
   have him : π⁻¹ * (-(y : ℂ)⁻¹ * (1 + (x * generalizedMarchenkoPasturCompanion y ν x)⁻¹)).im =
       (π * y)⁻¹ * (generalizedMarchenkoPasturCompanion y ν x).im *
         (x * ‖generalizedMarchenkoPasturCompanion y ν x‖ ^ 2)⁻¹ := by
-    have h₁ : -((y : ℝ) : ℂ)⁻¹ = ((-(y : ℝ)⁻¹ : ℝ) : ℂ) := by push_cast; rfl
-    rw [h₁, im_ofReal_mul, add_im, one_im, zero_add, mul_inv, ← ofReal_inv, im_ofReal_mul, inv_im,
-      normSq_eq_norm_sq, mul_inv, mul_inv]
+    rw [im_neg_inv_mul_one_add_inv, ← ofReal_inv, im_ofReal_mul, inv_im, normSq_eq_norm_sq]
     ring
   rw [him] at hlim
   refine hlim.congr' ?_
@@ -233,14 +244,10 @@ private lemma measureReal_singleton_zero_eq (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy 
     ((((continuous_re.tendsto _).comp hb).const_mul (y : ℝ)⁻¹).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
   have hz : 0 < ((η : ℂ) * I).im := by simpa using hη
-  have h₁ : -((y : ℝ) : ℂ)⁻¹ = ((-(y : ℝ)⁻¹ : ℝ) : ℂ) := by push_cast; rfl
-  have h₂ : ((η : ℂ) * I)⁻¹ = ((-η⁻¹ : ℝ) : ℂ) * I := by
-    rw [mul_inv, inv_I]
-    push_cast
-    ring
-  rw [ofReal_zero, zero_add, h _ hz, neg_inv_mul_integral_eq hν hy hz, h₁, im_ofReal_mul, add_im,
-    one_im, zero_add, mul_inv, h₂, mul_assoc, im_ofReal_mul, I_mul_im]
-  simp only [Function.comp_apply]
+  have him (w : ℂ) : (((η : ℂ) * I)⁻¹ * w).im = -(η⁻¹ * w.re) := by
+    rw [mul_inv, inv_I, mul_assoc, ← ofReal_inv, im_ofReal_mul, neg_mul, neg_im, I_mul_im, mul_neg]
+  rw [ofReal_zero, zero_add, h _ hz, neg_inv_mul_integral_eq hν hy hz, im_neg_inv_mul_one_add_inv,
+    him, Function.comp_apply]
   field_simp
 
 /-- The mass at `0` of a measure with resolvent transform `-z⁻¹ ∫ t / (1 + t s(z)) dν` is that of
@@ -295,18 +302,19 @@ theorem eq_withDensity_ledoitPecheWeight (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y
   · rw [restrict_withDensity hms.compl, restrict_compl_zero_eq_withDensity hν hy h,
       restrict_compl_zero_generalizedMarchenkoPastur hν hy, ← withDensity_mul₀]
     · refine withDensity_congr_ae (ae_restrict_of_forall_mem hms.compl fun x hx ↦ ?_)
+      replace hx : x ≠ 0 := mem_compl_singleton_iff.1 hx
       have him : 0 ≤ (π * y)⁻¹ * (generalizedMarchenkoPasturCompanion y ν x).im :=
         mul_nonneg (by positivity) (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion
           hν hy (ofReal_im x).ge (.inl (ofReal_ne_zero.2 hx))).im_nonneg
       rw [Pi.mul_apply, ← ENNReal.ofReal_mul him]
       dsimp only
-      rcases lt_or_gt_of_ne (show x ≠ 0 from hx) with hx | hx
+      rcases lt_or_gt_of_ne hx with hx | hx
       · rw [im_generalizedMarchenkoPasturCompanion_of_neg hν hy hx, mul_zero, zero_mul, zero_mul]
       · rw [ledoitPecheWeight_of_pos hx]
     · refine (measurable_of_continuousOn_compl_singleton 0 (continuousOn_const.mul
         (continuous_im.comp_continuousOn
-          (continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy)))).ennreal_ofReal
-            |>.aemeasurable
+          ((continuousOn_generalizedMarchenkoPasturCompanion_ofReal hν hy).mono fun x hx ↦
+            .inl (mem_compl_singleton_iff.1 hx))))).ennreal_ofReal.aemeasurable
     · exact hw.aemeasurable
 
 /-! ### Weak convergence -/
@@ -350,7 +358,7 @@ private lemma continuousAt_neg_inv_mul_integral (hν : ∀ᵐ t ∂ν, 0 ≤ t) 
   have hU : {z : ℂ | 0 < z.im} ∈ 𝓝 z := (isOpen_lt continuous_const continuous_im).mem_nhds hz
   have hs : ContinuousAt (generalizedMarchenkoPasturCompanion y ν) z :=
     (continuousOn_generalizedMarchenkoPasturCompanion hν hy).continuousAt
-      (mem_of_superset hU fun w hw ↦ ⟨le_of_lt hw, ne_zero_of_im_pos hw⟩)
+      (mem_of_superset hU fun w hw ↦ ⟨le_of_lt hw, .inl (ne_zero_of_im_pos hw)⟩)
   have hs0 := (isSilversteinSolution_generalizedMarchenkoPasturCompanion hν hy hz).ne_zero
   exact (continuousAt_const.mul (((continuousAt_id.mul hs).inv₀
     (mul_ne_zero (ne_zero_of_im_pos hz) hs0)).const_add 1)).congr

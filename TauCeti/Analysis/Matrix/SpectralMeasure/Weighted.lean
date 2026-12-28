@@ -8,24 +8,26 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 public import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Spectral measures weighted by quadratic forms of eigenvectors
 
 For a Hermitian matrix `A` with eigenvalues `λᵢ` and orthonormal eigenvectors `uᵢ`, and a matrix `T`
-of the same size `p`, this file defines the measure `p⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}` on the real line. For
-`T = 1` it is the empirical spectral measure of `A`, and for `T = b bᴴ` it is `p⁻¹` times the scalar
-spectral measure `Matrix.IsHermitian.vectorSpectralMeasure` of `b`. If `T` is positive semidefinite
-the weights are nonnegative, the total mass is the normalized trace of `T`, and the resolvent
-transform at `z` is the normalized trace of `T (A - z)⁻¹`.
+of the same size `p`, this file defines the measure `p⁻¹ ∑ᵢ max (0, Re (uᵢ* T uᵢ)) δ_{λᵢ}` on the
+real line. For `T = 1` it is the empirical spectral measure of `A`, and for `T = b bᴴ` it is `p⁻¹`
+times the scalar spectral measure `Matrix.IsHermitian.vectorSpectralMeasure` of `b`.
 
-The weights `uᵢ* T uᵢ` are the oracle eigenvalues, which minimize the Frobenius distance to `T`
-among the matrices that are diagonal in the basis `uᵢ`. The measure of `(-∞, x]` is the average of
-these weights over the eigenvalues at most `x`, counting the others as `0`.
+If `T` is positive semidefinite, the numbers `uᵢ* T uᵢ` are real and nonnegative, so the measure is
+`p⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}`. In this case its total mass is the normalized trace of `T`, and its
+resolvent transform at `z` is the normalized trace of `T (A - z)⁻¹`. The weights `uᵢ* T uᵢ` are then
+the oracle eigenvalues, which minimize the Frobenius distance to `T` among the matrices that are
+diagonal in the basis `uᵢ`. The measure of `(-∞, x]` is the average of these weights over the
+eigenvalues at most `x`, counting the others as `0`.
 
 ## Main definitions
 
@@ -40,6 +42,12 @@ these weights over the eigenvalues at most `x`, counting the others as `0`.
 * `Matrix.IsHermitian.weightedSpectralMeasure_real_univ`: the total mass is `p⁻¹ tr T`.
 * `Matrix.IsHermitian.resolventTransform_weightedSpectralMeasure`: the resolvent transform is
   `p⁻¹ tr (T (A - z)⁻¹)`.
+* `TauCeti.tendsto_mass_weightedSpectralMeasure_of_tendsto_spectralMeasure`: if the empirical
+  spectral measures of positive semidefinite matrices `Tᵢ` of bounded norm tend weakly to `ν`, then
+  the total masses of spectral measures weighted by the `Tᵢ` tend to the mean of `ν`.
+
+The formulas for integrals, the total mass and the resolvent transform are stated for positive
+semidefinite `T`.
 -/
 
 public section
@@ -55,8 +63,8 @@ variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] {A T : Matri
 
 /-- The spectral measure of a Hermitian matrix `A` weighted by the quadratic form of a matrix `T`:
 with eigenvalues `λᵢ` and orthonormal eigenvectors `uᵢ` of `A`, it is the measure
-`(card n)⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}`. The weights are the positive parts of the real parts of
-`uᵢ* T uᵢ`, which are these numbers themselves if `T` is positive semidefinite. -/
+`(card n)⁻¹ ∑ᵢ max (0, Re (uᵢ* T uᵢ)) δ_{λᵢ}`. If `T` is positive semidefinite, the weights are the
+numbers `uᵢ* T uᵢ`. -/
 def weightedSpectralMeasure (hA : A.IsHermitian) (T : Matrix n n 𝕜) : Measure ℝ :=
   (Fintype.card n : ℝ≥0∞)⁻¹ • ∑ i, ENNReal.ofReal (RCLike.re
     (star ⇑(hA.eigenvectorBasis i) ⬝ᵥ T *ᵥ ⇑(hA.eigenvectorBasis i))) •
@@ -154,11 +162,8 @@ theorem weightedSpectralMeasure_real_univ (hA : A.IsHermitian) (hT : T.PosSemide
       (Fintype.card n : ℝ)⁻¹ * RCLike.re T.trace := by
   have h := hA.integral_weightedSpectralMeasure hT fun _ ↦ (1 : ℝ)
   rw [integral_const, smul_eq_mul, mul_one] at h
-  have htr : ((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ * T *
-      (hA.eigenvectorUnitary : Matrix n n 𝕜)).trace = T.trace := by
-    rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
-      Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property, Matrix.one_mul]
-  rw [h, ← htr, trace, map_sum]
+  rw [h, ← trace_mul_mul_of_mul_eq_one (Unitary.coe_mul_star_self hA.eigenvectorUnitary) T,
+    Unitary.coe_star, star_eq_conjTranspose, trace, map_sum]
   simp only [diag_apply, smul_eq_mul, mul_one, conjTranspose_mul_mul_apply,
     hA.eigenvectorUnitary_col_eq]
 
@@ -177,16 +182,18 @@ theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.
     have hAf : (A.map f).IsHermitian := hA.map f (map_star f)
     rw [← sub_eq_zero.1 h, ← hA.eigenvalues_map_starAlgHom f hAf]
     exact spectrum.algebraMap_mem ℂ (hAf.eigenvalues_mem_spectrum_real i)
-  have hUf : (U.map f)ᴴ = Uᴴ.map f := (conjTranspose_map _ (map_star f)).symm
+  have hpair (B : Matrix n n 𝕜) : (U.map f)ᴴ * B.map f * U.map f = (Uᴴ * B * U).map f := by
+    simpa only [RingHom.coe_coe] using
+      conjTranspose_map_mul_mul (f := (f : 𝕜 →+* ℂ)) (map_star f) B U U
   have hUU : (U.map f)ᴴ * U.map f = 1 := by
-    rw [hUf, ← Matrix.map_mul, ← star_eq_conjTranspose,
+    rw [← conjTranspose_map f (map_star f), ← Matrix.map_mul, ← star_eq_conjTranspose,
       Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property]
     simp
   have hUU' : U.map f * (U.map f)ᴴ = 1 := mul_eq_one_comm.1 hUU
   -- The eigenvectors of `A` diagonalize the resolvent.
   have hdiag : (U.map f)ᴴ * A.map f * U.map f = diagonal fun i ↦ (hA.eigenvalues i : ℂ) := by
-    rw [hUf, ← Matrix.map_mul, ← Matrix.map_mul, ← star_eq_conjTranspose,
-      hA.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary, diagonal_map (map_zero f)]
+    rw [hpair, ← star_eq_conjTranspose, hA.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary,
+      diagonal_map (map_zero f)]
     simp [f]
   have hAd : (A.map f - z • 1) * (U.map f * diagonal (fun i ↦ (d i)⁻¹) * (U.map f)ᴴ) = 1 := by
     have h : (A.map f - z • 1) * U.map f = U.map f * diagonal d := by
@@ -199,13 +206,43 @@ theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.
     simp [mul_inv_cancel₀ (hd _), hUU']
   have hw (i : n) : ((RCLike.re (star ⇑(hA.eigenvectorBasis i) ⬝ᵥ
       T *ᵥ ⇑(hA.eigenvectorBasis i)) : ℝ) : ℂ) = ((U.map f)ᴴ * T.map f * U.map f) i i := by
-    rw [hUf, ← Matrix.map_mul, ← Matrix.map_mul, map_apply, hU,
-      conjTranspose_mul_mul_apply, hA.eigenvectorUnitary_col_eq, TauCeti.toComplexStarAlgHom_apply,
-      (RCLike.nonneg_iff.1 (hT.dotProduct_mulVec_nonneg _)).2]
+    rw [hpair, map_apply, hU, conjTranspose_mul_mul_apply, hA.eigenvectorUnitary_col_eq,
+      TauCeti.toComplexStarAlgHom_apply, (RCLike.nonneg_iff.1 (hT.dotProduct_mulVec_nonneg _)).2]
     simp
   rw [inv_eq_right_inv hAd, ← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
-    ← Matrix.mul_assoc, resolventTransform_apply, hA.integral_weightedSpectralMeasure hT, trace]
-  simp only [diag_apply, mul_diagonal, ← hw, Complex.resolvent_real_eq_inv, Complex.real_smul,
-    Complex.ofReal_inv, Complex.ofReal_natCast, hdef]
+    ← Matrix.mul_assoc, trace_mul_diagonal, resolventTransform_apply,
+    hA.integral_weightedSpectralMeasure hT]
+  simp only [← hw, Complex.resolvent_real_eq_inv, Complex.real_smul, Complex.ofReal_inv,
+    Complex.ofReal_natCast, hdef]
 
 end Matrix.IsHermitian
+
+namespace TauCeti
+
+open Filter Matrix
+open scoped Matrix.Norms.L2Operator Topology
+
+variable {ι 𝕜 : Type*} [RCLike 𝕜] {l : Filter ι} {n : ι → Type*} [∀ i, Fintype (n i)]
+  [∀ i, DecidableEq (n i)] [∀ i, Nonempty (n i)] {T A : ∀ i, Matrix (n i) (n i) 𝕜}
+  {ν : ProbabilityMeasure ℝ}
+
+/-- If the empirical spectral measures of positive semidefinite matrices `Tᵢ` of uniformly bounded
+operator norm tend weakly to `ν`, then the total masses of the spectral measures of Hermitian
+matrices `Aᵢ` weighted by `Tᵢ` tend to the mean of `ν`. There is no condition on the `Aᵢ`, since
+these masses are the normalized traces of the `Tᵢ`. -/
+theorem tendsto_mass_weightedSpectralMeasure_of_tendsto_spectralMeasure {D : ℝ}
+    (hT : ∀ i, (T i).PosSemidef) (hD : ∀ᶠ i in l, ‖T i‖ ≤ D)
+    (hν : Tendsto (fun i ↦ (T i).spectralMeasure (hT i).isHermitian) l (𝓝 ν))
+    (hA : ∀ i, (A i).IsHermitian) :
+    Tendsto (fun i ↦ (FiniteMeasure.mass ⟨(hA i).weightedSpectralMeasure (T i), inferInstance⟩ : ℝ))
+      l (𝓝 (∫ x, x ∂(ν : Measure ℝ))) := by
+  have h := (RCLike.continuous_re.tendsto _).comp
+    (tendsto_normalized_trace_pow_of_tendsto_spectralMeasure hD hν 1)
+  simp only [pow_one, RCLike.ofReal_re] at h
+  have hmass (ρ : FiniteMeasure ℝ) : (ρ.mass : ℝ) = (ρ : Measure ℝ).real Set.univ := by
+    rw [measureReal_def, ← FiniteMeasure.ennreal_mass, ENNReal.coe_toReal]
+  refine h.congr fun i ↦ Eq.trans ?_ (hmass _).symm
+  rw [FiniteMeasure.toMeasure_mk, (hA i).weightedSpectralMeasure_real_univ (hT i),
+    Function.comp_apply, ← RCLike.ofReal_natCast, ← RCLike.ofReal_inv, RCLike.re_ofReal_mul]
+
+end TauCeti

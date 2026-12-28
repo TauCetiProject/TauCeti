@@ -51,8 +51,8 @@ entry by entry.
 * `Matrix.sampleCovariance_smul`: scaling the data scales the covariance quadratically.
 * `Matrix.sampleCovariance_mul`: the sample covariance of `A X` is `A S Aᴴ`, where `S` is that
   of `X`.
-* `Matrix.map_mul_conjTranspose_map` and `Matrix.sampleCovariance_map_mul_of`: applying a real
-  star-algebra homomorphism entrywise commutes with `A Aᴴ` and with the sample covariance of `A X`.
+* `Matrix.sampleCovariance_map_mul_of`: applying a real star-algebra homomorphism entrywise commutes
+  with the sample covariance of `A X`.
 * `Matrix.sampleCovariance_sub_colMean`: empirical centering subtracts the outer product of the
   empirical mean, including for an empty sample.
 
@@ -140,11 +140,6 @@ theorem sampleCovariance_map {𝕜' : Type*} [RCLike 𝕜'] (X : Matrix p n 𝕜
   congr 1
   simpa only [RCLike.algebraMap_eq_ofReal, StarAlgHom.coe_toAlgHom] using
     (f.toAlgHom.commutes (1 / (Fintype.card n : ℝ))).symm
-
-/-- A real star-algebra homomorphism commutes with `A ↦ A * Aᴴ`. -/
-theorem map_mul_conjTranspose_map {𝕜' : Type*} [RCLike 𝕜'] (A : Matrix p n 𝕜) (f : 𝕜 →⋆ₐ[ℝ] 𝕜') :
-    A.map f * (A.map f)ᴴ = (A * Aᴴ).map f := by
-  rw [Matrix.map_mul, conjTranspose_map _ (map_star f)]
 
 /-- A real star-algebra homomorphism commutes with the sample covariance of `A * X`, where `X` is
 given by its entries. -/

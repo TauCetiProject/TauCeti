@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.Analysis.Matrix.SpectralMeasure.Truncation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Interval
