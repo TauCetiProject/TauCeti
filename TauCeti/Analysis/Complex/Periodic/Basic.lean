@@ -360,7 +360,6 @@ theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {g : ℂ → ℂ} {
   · intro hg
     exact (hg.comp (analyticAt_invQParam hq)).congr heq.symm
 
-
 end TauCeti.Periodic
 
 end

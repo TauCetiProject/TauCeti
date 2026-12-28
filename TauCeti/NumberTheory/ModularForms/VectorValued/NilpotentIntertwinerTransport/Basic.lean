@@ -51,7 +51,8 @@ theorem blockGauge_eq [Fintype ι] [DecidableEq ι]
     (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) :
     blockGauge r N w τ = Function.Periodic.qParam w (r * τ) •
       NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N) := by
-  rw [blockGauge_def, Matrix.exp_smul_smul_one_add, Function.Periodic.qParam]
+  rw [blockGauge_def, Matrix.exp_smul_smul_one_add, ← Complex.exp_eq_exp_ℂ,
+    Function.Periodic.qParam]
   congr 2
   ring
 
@@ -65,6 +66,30 @@ theorem continuous_blockGauge_apply [Fintype ι] [DecidableEq ι]
       NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • (r • 1 + N))) :=
     NormedSpace.exp_continuous.comp (by fun_prop)
   exact (continuous_apply y).comp ((continuous_apply x).comp h)
+
+/-- The gauge is the identity at `τ = 0`. -/
+@[simp]
+theorem blockGauge_zero [Fintype ι] [DecidableEq ι] (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) :
+    blockGauge r N w 0 = 1 := by
+  rw [blockGauge_def, zero_div, mul_zero, zero_smul, NormedSpace.exp_zero]
+
+/-- Translating the cusp coordinate by a nonzero width multiplies the gauge by the monodromy
+`exp (2πi • (r • 1 + N))`. -/
+theorem blockGauge_add_width [Fintype ι] [DecidableEq ι] (r : ℂ) (N : Matrix ι ι ℂ) {w : ℝ}
+    (hw : w ≠ 0) (τ : ℂ) :
+    blockGauge r N w (τ + w) =
+      NormedSpace.exp ((2 * Real.pi * Complex.I) • (r • 1 + N)) * blockGauge r N w τ := by
+  have hw' : (w : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hw
+  have hsplit : ((2 * Real.pi * Complex.I) * ((τ + w) / (w : ℂ))) • (r • 1 + N) =
+      (2 * Real.pi * Complex.I) • (r • 1 + N) +
+        ((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • (r • (1 : Matrix ι ι ℂ) + N) := by
+    rw [← add_smul]
+    congr 1
+    field_simp
+    ring
+  rw [blockGauge_def, blockGauge_def, hsplit, Matrix.exp_add_of_commute]
+  exact ((Commute.refl (r • (1 : Matrix ι ι ℂ) + N)).smul_left _).smul_right _
+
 /-- Select the integral difference when the scalar monodromies agree; use zero otherwise.
 The fallback is zero even without an intertwiner hypothesis; on intertwined nonmatching blocks,
 the block map vanishes. -/
@@ -159,7 +184,7 @@ theorem BlockMonodromyIntertwines.rectIntertwines_nilpotent {J L : Type*}
     {l : L} {j : J}
  :
     RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
-  exact RectIntertwines.of_normedSpace_exp_smul_add
+  exact RectIntertwines.of_normedSpace_exp_smul_add Complex.two_pi_I_ne_zero
     (source.isNilpotent j) (target.isNilpotent l)
     ((Matrix.rectIntertwines_iff _ _ _).mpr
       ((blockMonodromyIntertwines_iff source target P).mp hP l j))
@@ -248,12 +273,13 @@ theorem BlockMonodromyIntertwines.comp {J L U : Type*} [Fintype L]
   intro u j
   rw [composeBlockMaps_apply]
   apply (Matrix.rectIntertwines_iff _ _ _).mp
-  apply RectIntertwines.finset_sum Finset.univ
+  apply RectIntertwines.finsetSum Finset.univ
   intro l _
   exact ((Matrix.rectIntertwines_iff _ _ _).mpr (hP l j)).mul
     ((Matrix.rectIntertwines_iff _ _ _).mpr (hR u l))
 
-/-- Zero blocks or matching scalar eigenvalues with nilpotent compatibility suffice. -/
+/-- If each block `P l j` is zero, or has matching scalar monodromies and intertwines the
+nilpotent parts, then `P` intertwines the block monodromies. -/
 theorem BlockMonodromyIntertwines.of_nilpotent {J L : Type*}
     {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
@@ -268,8 +294,8 @@ theorem BlockMonodromyIntertwines.of_nilpotent {J L : Type*}
   intro l j
   rcases hP l j with hz | ⟨hs, hn⟩
   · simp [hz]
-  · rw [Matrix.exp_smul_smul_one_add, Matrix.exp_smul_smul_one_add, Matrix.mul_smul,
-      Matrix.smul_mul, hs, (Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul
+  · rw [Matrix.exp_smul_smul_one_add, Matrix.exp_smul_smul_one_add, ← Complex.exp_eq_exp_ℂ,
+      Matrix.mul_smul, Matrix.smul_mul, hs, (Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul
         ((Matrix.rectIntertwines_iff _ _ _).mp hn).symm _).symm]
 
 /-! ### Finite block transport -/
@@ -319,6 +345,7 @@ theorem transportBlockCoefficients_def {J L : Type*} [Fintype J]
     transportBlockCoefficients P m a l =
       ∑ j, HahnSeries.single (m l j) 1 * (a j).map (P l j).mulVecLin := by rfl
 
+/-- Each coefficient of the block transport is the sum of the shifted block contributions. -/
 @[simp]
 theorem transportBlockCoefficients_coeff {J L : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*} [∀ j, Fintype (ι j)]
@@ -329,9 +356,11 @@ theorem transportBlockCoefficients_coeff {J L : Type*} [Fintype J]
   simp [transportBlockCoefficients, blockCoefficientContribution,
     HahnSeries.coeff_single_mul, HahnSeries.map_coeff]
 
-/-- Coefficient transport using canonical integer lifts.  Its interpretation as an actual
-transported expansion is certified by the monodromy-compatibility hypotheses of the theorems
-below; on incompatible scalar blocks those hypotheses force the block map to vanish. -/
+/-- Block transport `transportBlockCoefficients` with the shift of each block `P l j` given by
+the integer lift `exponentLift (source.exponent j) (target.exponent l)`. Under
+`BlockMonodromyIntertwines`, the target-gauged sum of this series is the block action on the
+source-gauged sums (`hasSum_blockGauge_mulVec_exponentLiftTransportBlockCoefficients` in
+`NilpotentIntertwinerTransport.Gauged`); incompatible scalar blocks are zero there. -/
 noncomputable def exponentLiftTransportBlockCoefficients {J L : Type*}
     [Fintype J] {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
@@ -344,6 +373,8 @@ noncomputable def exponentLiftTransportBlockCoefficients {J L : Type*}
   transportBlockCoefficients P
     (fun l j ↦ exponentLift (source.exponent j) (target.exponent l)) a l
 
+/-- Each coefficient of the exponent-lift transport is the sum of the block contributions shifted
+by the integer lifts. -/
 @[simp]
 theorem exponentLiftTransportBlockCoefficients_coeff {J L : Type*}
     [Fintype J] {ι : J → Type*} {κ : L → Type*}

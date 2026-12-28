@@ -53,7 +53,7 @@ theorem hasNormalMajorantOn_transportBlockCoefficients {X J L : Type*}
     HasNormalMajorantOn
       (fun n z ↦ (transportBlockCoefficients P m a l).coeff n x * qpow n z) s := by
   classical
-  have hfinite := HasNormalMajorantOn.finset_sum Finset.univ
+  have hfinite := HasNormalMajorantOn.finsetSum Finset.univ
     (fun j n z ↦ blockCoefficientContribution (P l j) (a j) (m l j) n x * qpow n z)
     (fun j _ ↦ hasNormalMajorantOn_blockCoefficientContribution
       (P l j) (a j) (m l j) qpow s (h j) x)

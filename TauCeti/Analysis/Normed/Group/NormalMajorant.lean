@@ -5,7 +5,8 @@ Authors: Guujincheng
 -/
 module
 public import Mathlib.Analysis.Normed.Group.FunctionSeries
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Normed.Field.Basic
+import Mathlib.Analysis.Normed.Field.Lemmas
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Data.Matrix.Mul
 /-!
@@ -44,9 +45,12 @@ theorem tendstoUniformlyOn {I X E : Type*} [NormedAddCommGroup E] [CompleteSpace
   obtain ⟨b, _, hb, hle⟩ := h
   exact tendstoUniformlyOn_tsum hb hle
 
+/-- The zero family has a normal majorant on every set. -/
 theorem zero {I X E : Type*} [NormedAddCommGroup E] (s : Set X) :
     HasNormalMajorantOn (fun (_ : I) (_ : X) ↦ (0 : E)) s := by
   exact ⟨0, fun _ ↦ le_rfl, summable_zero, by simp⟩
+
+/-- The sum of two families with normal majorants has a normal majorant. -/
 theorem add {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : Set X}
     (hu : HasNormalMajorantOn u s) (hv : HasNormalMajorantOn v s) :
     HasNormalMajorantOn (fun n z ↦ u n z + v n z) s := by
@@ -69,7 +73,8 @@ theorem bdd_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
   intro n z hz
   exact (norm_mul_le _ _).trans
     (mul_le_mul (hg' z hz) (hle n z hz) (norm_nonneg _) hC)
-/-- A constant multiplier is uniformly bounded by its norm. -/
+
+/-- Left multiplication by a constant preserves a normal majorant. -/
 theorem const_mul {I X E : Type*} [NormedRing E] {u : I → X → E} {s : Set X}
     (hu : HasNormalMajorantOn u s) (c : E) :
     HasNormalMajorantOn (fun n z ↦ c * u n z) s :=
@@ -81,15 +86,16 @@ theorem mono {I X E : Type*} [NormedAddCommGroup E] {u : I → X → E} {s t : S
   obtain ⟨b, hb, hsumb, hle⟩ := hu
   exact ⟨b, hb, hsumb, fun n z hz ↦ hle n z (hts hz)⟩
 
+/-- A family that agrees on the set with one having a normal majorant has one too. -/
 theorem congr {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : Set X}
     (hu : HasNormalMajorantOn u s) (h : ∀ n z, z ∈ s → u n z = v n z) :
     HasNormalMajorantOn v s := by
   obtain ⟨b, hb, hsumb, hle⟩ := hu
   exact ⟨b, hb, hsumb, fun n z hz ↦ by rw [← h n z hz]; exact hle n z hz⟩
 
-/-- Integer reindexing preserves a normal majorant when the parameter is nonzero on the set
-and the corresponding power is uniformly bounded. -/
-theorem shift_zpow {X : Type*} {a : ℤ → X → ℂ} {q : X → ℂ} {s : Set X}
+/-- If `q` is nonvanishing on `s` and `‖q z ^ m‖ ≤ C` there, a normal majorant for
+`a n z * q z ^ n` on `s` gives one for `a (n - m) z * q z ^ n`. -/
+theorem shift_zpow {X 𝕜 : Type*} [NormedField 𝕜] {a : ℤ → X → 𝕜} {q : X → 𝕜} {s : Set X}
     (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
     (m : ℤ) (C : ℝ)
     (hq : ∀ z ∈ s, q z ≠ 0) (hbound : ∀ z ∈ s, ‖q z ^ m‖ ≤ C) :
@@ -109,10 +115,10 @@ theorem shift_zpow {X : Type*} {a : ℤ → X → ℂ} {q : X → ℂ} {s : Set 
     ring_nf
   exact hterm.symm
 
-/-- On a compact set, continuity and nonvanishing supply the bound needed for
-integer reindexing. -/
-theorem shift_zpow_of_isCompact {X : Type*} [TopologicalSpace X]
-    {a : ℤ → X → ℂ} {q : X → ℂ} {s : Set X}
+/-- If `q` is continuous and nonvanishing on a compact set `s`, a normal majorant for
+`a n z * q z ^ n` on `s` gives one for `a (n - m) z * q z ^ n`, for every integer `m`. -/
+theorem shift_zpow_of_isCompact {X 𝕜 : Type*} [TopologicalSpace X] [NormedField 𝕜]
+    {a : ℤ → X → 𝕜} {q : X → 𝕜} {s : Set X}
     (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
     (m : ℤ) (hs : IsCompact s) (hqcont : ContinuousOn q s)
     (hq : ∀ z ∈ s, q z ≠ 0) :
@@ -122,21 +128,23 @@ theorem shift_zpow_of_isCompact {X : Type*} [TopologicalSpace X]
   exact h.shift_zpow m (max C 0) hq fun z hz ↦
     (hC z hz).trans (le_max_left _ _)
 
-theorem finset_sum {I X E A : Type*} [NormedAddCommGroup E] {s : Set X} (t : Finset A)
+/-- A finite sum of families with normal majorants has a normal majorant. -/
+theorem finsetSum {I X E A : Type*} [NormedAddCommGroup E] {s : Set X} (t : Finset A)
     (u : A → I → X → E) (h : ∀ i ∈ t, HasNormalMajorantOn (u i) s) :
     HasNormalMajorantOn (fun n z ↦ ∑ i ∈ t, u i n z) s :=
   (Finset.sum_induction u (HasNormalMajorantOn · s) (fun _ _ ↦ add) (zero s) h).congr
     fun n z _ ↦ by simp only [Finset.sum_apply]
 
 end HasNormalMajorantOn
-/-- A finite matrix of uniformly bounded functions preserves a normal majorant. -/
-theorem hasNormalMajorantOn_matrix_mulVec {I X μ κ : Type*} [Fintype κ]
-    (G : X → Matrix μ κ ℂ) (u : I → X → κ → ℂ) (s : Set X)
+/-- If every coordinate of `u` has a normal majorant on `s` and row `x` of `G` is uniformly
+bounded there, the `x` coordinate of `G z *ᵥ u n z` has a normal majorant. -/
+theorem hasNormalMajorantOn_matrix_mulVec {I X μ κ R : Type*} [Fintype κ] [NormedRing R]
+    (G : X → Matrix μ κ R) (u : I → X → κ → R) (s : Set X)
     (hu : ∀ y, HasNormalMajorantOn (fun n z ↦ u n z y) s)
     (x : μ) (hG : ∀ y, ∃ C : ℝ, ∀ z ∈ s, ‖G z x y‖ ≤ C) :
     HasNormalMajorantOn (fun n z ↦ (G z *ᵥ u n z) x) s := by
   classical
-  have hfinite := HasNormalMajorantOn.finset_sum Finset.univ
+  have hfinite := HasNormalMajorantOn.finsetSum Finset.univ
     (fun y n z ↦ G z x y * u n z y) fun y _ ↦ by
       obtain ⟨C, hbound⟩ := hG y
       exact (hu y).bdd_mul (fun z ↦ G z x y) C hbound
