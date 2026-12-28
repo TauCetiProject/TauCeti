@@ -39,10 +39,9 @@ integrable on `[0, 1]`, away from `y = 0`. Since `|y|^{-1/2}` lies in weak `L²`
 
 The same holds for the linear operator `T` itself: its distribution function obeys the same
 bound (`rpow_two_mul_volume_lt_eNorm_setIntegral_mul_abs_rpow_le`), and it is not of strong type
-`(4/3, 2)` either (`not_exists_lintegral_eNorm_setIntegral_mul_abs_rpow_le`). The sublinear
-operator is the one to which the off-diagonal theorem applies: the Bochner integral vanishes on
-functions that are not integrable on `[0, 1]`, so `y ↦ |T f (y)|` is not subadditive on all
-measurable functions, as the theorem's hypothesis asks.
+`(4/3, 2)` either (`not_exists_lintegral_eNorm_setIntegral_mul_abs_rpow_le`). The Bochner integral
+vanishes on functions that are not integrable on `[0, 1]`, so `y ↦ |T f (y)|` is subadditive on
+`L¹ ∩ L²`, but not on all measurable functions, where `rankOneOperator` is.
 
 With `p₀ = 1`, `p₁ = 2`, `q₀ = q₁ = 2` and `θ = 1/2`, the interpolated exponents are
 `1/p = (1 - θ)/1 + θ/2 = 3/4` and `1/q = 1/2`, so `(p, q) = (4/3, 2)`. Every hypothesis of the

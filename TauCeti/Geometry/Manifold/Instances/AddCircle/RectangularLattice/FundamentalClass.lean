@@ -117,7 +117,7 @@ theorem singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamental
     (rectangularLatticeQuotientDiffeomorph p q 1).mapFundamentalClass_toHomologicalOrientation
     (n := 1) Complex.finrank_real_complex (by simp)
     ((complexManifoldOrientation ℂ (ℂ ⧸ rectangularLattice p q)).reindex (finCongr (by simp)))
-    ((AddCircle.orientation p).prod (AddCircle.orientation q)) one_ne_zero fun x ↦ by
+    ((AddCircle.orientation p).prod (AddCircle.orientation q)) fun x ↦ by
       rw [coe_rectangularLatticeQuotientDiffeomorph]
       exact isOrientationPreservingAt_rectangularLatticeQuotientAddEquiv p q x
   rw [← complexHomologicalOrientation_def] at key

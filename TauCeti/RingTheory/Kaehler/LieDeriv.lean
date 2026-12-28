@@ -72,7 +72,7 @@ Lie derivatives. This is a representation of the Lie algebra `L`
   `δ.pPow p` is the `p`-th power of the Lie derivative along `δ`.
 * `Derivation.mapSemilinear_kaehlerLieDeriv`: naturality with `KaehlerDifferential.mapSemilinear`.
 
-The evaluation criterion `Derivation.liftKaehlerDifferential_lieDeriv_iff`
+The evaluation criterion `Derivation.liftKaehlerDifferential_kaehlerLieDeriv_iff`
 allows a covariant operator on arbitrary module coefficients.
 
 ## References
@@ -421,7 +421,7 @@ theorem Compatible.D_apply_algebraMap_eq_zero [Algebra k R] [IsScalarTower k R S
 
 /-- The covariant commutator with evaluation on a module-valued vector field
 is evaluation on a second field exactly when this holds on functions. -/
-theorem liftKaehlerDifferential_lieDeriv_iff {N : Type*} [AddCommGroup N] [Module S N]
+theorem liftKaehlerDifferential_kaehlerLieDeriv_iff {N : Type*} [AddCommGroup N] [Module S N]
     [Module R N] [IsScalarTower R S N] (P : Derivation k S S)
     (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
     (c : N →+ N) (hc : ∀ s n, c (s • n) = P s • n + s • c n)
