@@ -101,6 +101,33 @@ lemma of_exists_iso_lift_dom {p : 𝒳 ⥤ 𝒮}
     obtain ⟨b, φ, hφ⟩ := h a R e.symm
     exact ⟨b, φ.symm, IsHomLift.inv_lift_inv p e.symm φ⟩
 
+/-- The object selected for an isofibration lift. -/
+noncomputable def chooseIsoLiftObj (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
+    {a : 𝒳} {S : 𝒮} (e : p.obj a ≅ S) : 𝒳 :=
+  (exists_iso_lift_dom p rfl e).choose
+
+/-- The isomorphism selected for an isofibration lift. -/
+noncomputable def chooseIsoLift (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
+    {a : 𝒳} {S : 𝒮} (e : p.obj a ≅ S) : a ≅ chooseIsoLiftObj p e :=
+  (exists_iso_lift_dom p rfl e).choose_spec.choose
+
+/-- The selected isofibration lift lies over the given base isomorphism. -/
+theorem chooseIsoLift_hom (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
+    {a : 𝒳} {S : 𝒮} (e : p.obj a ≅ S) :
+    p.IsHomLift e.hom (chooseIsoLift p e).hom :=
+  (exists_iso_lift_dom p rfl e).choose_spec.choose_spec
+
+/-- Every functor to a discrete category is an isofibration. -/
+instance of_isDiscrete {C D : Type*} [Category* C] [Category* D]
+    (p : C ⥤ D) [IsDiscrete D] : p.IsIsofibration := by
+  apply of_exists_iso_lift_dom
+  intro a S e
+  obtain rfl := IsDiscrete.eq_of_hom e.hom
+  have h : p.IsHomLift e.hom (Iso.refl a).hom := by
+    apply (Functor.isHomLift_iff_map_eq (p := p)).mpr
+    apply Subsingleton.elim
+  exact ⟨a, Iso.refl a, h⟩
+
 /-- A functor `p : 𝒳 ⥤ 𝒮` is an isofibration iff every isomorphism out of `p.obj a` lifts to an
 isomorphism out of `a`. -/
 lemma iff_exists_iso_lift_dom (p : 𝒳 ⥤ 𝒮) :
@@ -251,9 +278,10 @@ theorem obj_surjective (p : 𝒳 ⥤ 𝒮) [p.EssSurj] [p.IsIsofibration] :
     Function.Surjective p.obj := by
   intro d
   obtain ⟨c, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage p d
-  obtain ⟨b, φ, hφ⟩ := Functor.IsIsofibration.exists_iso_lift_dom p rfl e
-  let _ : p.IsHomLift e.hom φ.hom := hφ
-  exact ⟨b, IsHomLift.codomain_eq p e.hom φ.hom⟩
+  let _ := isClosedUnderIsomorphisms_ofObj p
+  exact (ObjectProperty.ofObj_iff _ _).mp
+    (ObjectProperty.prop_of_iso (ObjectProperty.ofObj p.obj) e
+      (ObjectProperty.ofObj_apply p.obj c))
 
 end IsIsofibration
 

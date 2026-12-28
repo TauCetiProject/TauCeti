@@ -123,9 +123,9 @@ namespace MappingPath
   map f := InducedCategory.homMk f
 
 /-- The projection of the mapping path category of a functor to its target. -/
-@[expose] def projection : F.MappingPath ⥤ D where
-  obj X := X.target
-  map {X Y} f := X.iso.inv ≫ F.map f.hom ≫ Y.iso.hom
+@[expose] def projection : F.MappingPath ⥤ D :=
+  (inducedFunctor MappingPathObject.source ⋙ F).copyObj
+    (fun X ↦ X.target) (fun X ↦ X.iso)
 
 @[simp] theorem inclusion_obj (c : C) : (inclusion F).obj c = ⟨c, F.obj c, Iso.refl _⟩ := rfl
 
