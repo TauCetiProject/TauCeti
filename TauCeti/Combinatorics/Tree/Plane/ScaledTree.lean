@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import TauCeti.Combinatorics.Tree.Plane.Address
+public import TauCeti.Combinatorics.Tree.Plane.Graph.Basic
 public import TauCeti.Data.List.AddressDist
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -128,6 +128,18 @@ theorem dist_root_vertex (t : PlaneTree α) (a : ℝ) (u : TreeVertex t) :
 theorem dist_vertex_root (t : PlaneTree α) (a : ℝ) (u : TreeVertex t) :
     dist (vertex t a u) (root t a) = |a| * u.val.length := by
   rw [dist_comm, dist_root_vertex]
+
+/-- A vertex other than the root is at distance `|a|` from its parent. -/
+theorem dist_parent_vertex {t : PlaneTree α} (a : ℝ) {u : TreeVertex t} (hu : u ≠ default) :
+    dist (vertex t a (t.parent u)) (vertex t a u) = |a| := by
+  simp [hu]
+
+/-- A vertex is at distance at most `|a|` from its parent. The root is its own parent. -/
+theorem dist_parent_vertex_le {t : PlaneTree α} (a : ℝ) (u : TreeVertex t) :
+    dist (vertex t a (t.parent u)) (vertex t a u) ≤ |a| := by
+  rcases eq_or_ne u default with rfl | hu
+  · simp
+  · exact (dist_parent_vertex a hu).le
 
 /-- Two vertices give the same point exactly when the edges have length `0` or the vertices are
 equal. -/

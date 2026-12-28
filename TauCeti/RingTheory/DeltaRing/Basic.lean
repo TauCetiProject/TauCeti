@@ -50,6 +50,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 ## Main results
 
+* `TauCeti.DeltaRing.addCorrection_mem`: subrings are closed under
+  `TauCeti.DeltaRing.addCorrection`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
   into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
@@ -83,7 +85,7 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  §2.1, Definition 2.1, Remarks 2.2 and 2.4, Example 2.6.
+  arXiv:1905.08229v4, §2.1, Definition 2.1, Remarks 2.2 and 2.5, Example 2.6.
 * S. Carmeli, T. M. Schlank and L. Yanovski, *Ambidexterity in chromatic homotopy theory*,
   Invent. Math. 228 (2022), Definition 4.1.1.
 -/
@@ -122,6 +124,14 @@ theorem natCast_mul_addCorrection [hp : Fact p.Prime] (x y : A) :
 theorem map_addCorrection {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B]
     (f : F) (x y : A) : f (addCorrection p x y) = addCorrection p (f x) (f y) := by
   simp [addCorrection_def]
+
+/-- A subring is closed under `TauCeti.DeltaRing.addCorrection p`, a polynomial with integral
+coefficients. -/
+theorem addCorrection_mem {σ : Type*} [SetLike σ A] [SubringClass σ A] {s : σ} {x y : A}
+    (hx : x ∈ s) (hy : y ∈ s) : addCorrection p x y ∈ s := by
+  have h := map_addCorrection (p := p) (SubringClass.subtype s) ⟨x, hx⟩ ⟨y, hy⟩
+  simp only [SubringClass.subtype_apply] at h
+  exact h ▸ SetLike.coe_mem _
 
 /-- `addCorrection p 0 y = 0`. -/
 @[simp]
@@ -225,6 +235,13 @@ theorem IsFrobeniusLift.natCast_dvd_map_sub_map {B : Type*} [CommRing B] {f : A 
   have h := map_dvd g (hf.dvd_sub_pow x)
   rw [map_natCast, map_sub, map_pow] at h
   simpa using dvd_sub h (hf'.dvd_sub_pow (g x))
+
+/-- A ring homomorphism `g : A →+* B` to a ring in which `p` vanishes sends `f x`, for a Frobenius
+lift `f` on `A`, to `g x ^ p`. -/
+theorem IsFrobeniusLift.map_apply_eq_pow {B : Type*} [Semiring B] {f : A →+* A}
+    (hf : IsFrobeniusLift p f) (hB : (p : B) = 0) (g : A →+* B) (x : A) : g (f x) = g x ^ p := by
+  obtain ⟨y, hy⟩ := (isFrobeniusLift_iff_exists f).mp hf x
+  rw [hy, map_add, map_mul, map_natCast, hB, zero_mul, add_zero, map_pow]
 
 /-- The `n`-th iterate of a Frobenius lift `f` satisfies `f^[n] x ≡ x ^ p ^ n` modulo `p`. -/
 theorem IsFrobeniusLift.mk_pow_apply {f : A →+* A} (hf : IsFrobeniusLift p f) (n : ℕ) (x : A) :
@@ -672,7 +689,7 @@ theorem isDeltaMap_iff_comp_frobenius {B : Type*} [CommRing B] [DeltaRing p B]
 
 omit [DeltaRing p A] in
 /-- On a ring in which `p` is a nonzerodivisor, a `δ`-structure is determined by its Frobenius
-(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.4). -/
+(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.2). -/
 theorem ext_of_frobenius (hA : IsRegular (p : A)) {δ₁ δ₂ : DeltaRing p A}
     (h : ∀ x, @frobenius p A _ _ δ₁ x = @frobenius p A _ _ δ₂ x) : δ₁ = δ₂ := by
   ext x
@@ -724,7 +741,7 @@ section OfFrobeniusLift
 variable [hp : Fact p.Prime]
 
 /-- The `δ`-structure of a Frobenius lift `φ` on a ring in which `p` is a nonzerodivisor
-(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.4): `δ x` is the unique element
+(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.2): `δ x` is the unique element
 with `p * δ x = φ x - x ^ p`. -/
 @[instance_reducible]
 noncomputable def ofFrobeniusLift (hA : IsRegular (p : A)) (φ : A →+* A)
@@ -806,8 +823,9 @@ variable [hp : Fact p.Prime]
 theorem isFrobeniusLift_id_int : IsFrobeniusLift p (RingHom.id ℤ) :=
   ⟨fun n => (Int.ModEq.pow_prime_eq_self hp.out n).dvd⟩
 
-/-- The `δ`-structure on `ℤ` whose Frobenius is the identity (Bhatt and Scholze, *Prisms and
-prismatic cohomology*, Remark 2.4); it is the only one (`instSubsingletonInt`). -/
+/-- The `δ`-structure on `ℤ` whose Frobenius is the identity. It is unique
+(`instSubsingletonInt`). Compare Bhatt and Scholze, *Prisms and prismatic cohomology*,
+Example 2.6, for the integers localized at `p`. -/
 noncomputable instance instInt : DeltaRing p ℤ :=
   ofFrobeniusLift (A := ℤ)
     (isRegular_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.out.ne_zero)) (RingHom.id ℤ)

@@ -28,7 +28,8 @@ The file also records the degree of a Euclidean quotient: `natDegree (p / q) = d
 `q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
 multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
 it does not see a nonzero scalar on `q`, so it only depends on `q` up to associates
-(`Polynomial.mod_eq_of_associated`).
+(`Polynomial.mod_eq_of_associated`). In particular it vanishes modulo a nonzero constant
+(`Polynomial.mod_C`).
 -/
 
 public section
@@ -98,6 +99,12 @@ omit [DecidableEq K] in
 theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q := by
   refine mul_left_cancel₀ (C_ne_zero.mpr ha) ?_
   rw [← C_mul_mod, mul_mod_mul_left]
+
+omit [DecidableEq K] in
+/-- Every polynomial leaves remainder `0` modulo a nonzero constant: `p % C a = 0` for `a ≠ 0`. -/
+@[simp]
+theorem mod_C {a : K} (ha : a ≠ 0) (p : K[X]) : p % C a = 0 :=
+  EuclideanDomain.mod_eq_zero.mpr (isUnit_C.mpr ha.isUnit).dvd
 
 omit [DecidableEq K] in
 /-- The Euclidean remainder only depends on the divisor up to associates: `p % q = p % q'` when

@@ -105,6 +105,19 @@ theorem gridExponential_congr {τ σ : ℕ → ℝ≥0} {θ η : ℕ → Ω → 
   rw [hθ j hjn, hW j (by omega), hW (j + 1) (by omega),
     hτ j (by omega), hτ (j + 1) (by omega)]
 
+/-- A grid likelihood is a.e. measurable if the integrator is so at the dates through `n` and the
+heights before `n` are so. No filtration is needed. -/
+theorem aemeasurable_gridExponential {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : ℕ → ℝ≥0}
+    {θ : ℕ → Ω → ℝ} {W : ℝ≥0 → Ω → ℝ} {n : ℕ} (hθ : ∀ j < n, AEMeasurable (θ j) P)
+    (hW : ∀ j ≤ n, AEMeasurable (W (τ j)) P) : AEMeasurable (gridExponential τ θ W n) P := by
+  rw [funext (gridExponential_def τ θ W n)]
+  refine measurable_exp.comp_aemeasurable (Finset.aemeasurable_fun_sum _ fun j hj ↦ ?_)
+  have hj := mem_range.1 hj
+  have := hθ j hj
+  have := hW j hj.le
+  have := hW (j + 1) hj
+  fun_prop
+
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {W : ℝ≥0 → Ω → ℝ} {τ : ℕ → ℝ≥0} {θ : ℕ → Ω → ℝ} {K : ℝ} {n : ℕ}
 

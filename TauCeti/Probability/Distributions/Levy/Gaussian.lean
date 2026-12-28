@@ -19,7 +19,8 @@ and scale `1 / 2`, which is the standard Lévy law; positive affine transport th
 general case. The value of `c / Z ^ 2` at `Z = 0` is irrelevant, since that event is null.
 
 The densities are related accordingly: `levyPDFReal_zero_inv_eq_rpow_mul_gaussianPDFReal` writes the
-Lévy density of location `0` through a centred normal density.
+Lévy density of location `0` through a centred normal density, and `levyPDFReal_zero_inv_div_sq` is
+the same identity at a point of the form `x / y ^ 2`.
 -/
 
 public section
@@ -69,6 +70,22 @@ theorem levyPDFReal_zero_inv_eq_rpow_mul_gaussianPDFReal (v : ℝ≥0) (x : ℝ)
     ring
   rw [levyPDFReal_of_lt hx, hg, sub_zero]
   ring
+
+/-- For `y ≥ 0`, the Lévy density of location `0` and scale `v⁻¹` at `x / y ^ 2` is `w ^ 3` times
+the density of the centred normal law of variance `v` at `w = y / √x`. For `v = 0`, for `y = 0` and
+for `x ≤ 0` both sides are `0`. -/
+theorem levyPDFReal_zero_inv_div_sq (v : ℝ≥0) (x : ℝ) {y : ℝ} (hy : 0 ≤ y) :
+    levyPDFReal 0 (v : ℝ)⁻¹ (x / y ^ 2) = (y / √x) ^ 3 * gaussianPDFReal 0 v (y / √x) := by
+  rcases le_or_gt x 0 with hx | hx
+  · rw [levyPDFReal_of_le (div_nonpos_of_nonpos_of_nonneg hx (sq_nonneg y)),
+      Real.sqrt_eq_zero_of_nonpos hx, div_zero, zero_pow three_ne_zero, zero_mul]
+  have hw : 0 ≤ y / √x := by positivity
+  have hxy : x / y ^ 2 = ((y / √x) ^ 2)⁻¹ := by rw [div_pow, Real.sq_sqrt hx.le, inv_div]
+  have hpow : (((y / √x) ^ 2)⁻¹) ^ (-(3 / 2 : ℝ)) = (y / √x) ^ 3 := by
+    rw [Real.rpow_neg_eq_inv_rpow, inv_inv, ← Real.rpow_natCast_mul hw]
+    norm_num
+  rw [levyPDFReal_zero_inv_eq_rpow_mul_gaussianPDFReal, hxy, hpow, Real.sqrt_inv, Real.sqrt_sq hw,
+    inv_inv]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ℝ}
 

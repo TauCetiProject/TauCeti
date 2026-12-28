@@ -15,8 +15,10 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 For a vector bundle `E` with finite-dimensional model fibre `F` and finitely many base points
 `x : ι → B`, the product `Π i, E (x i)` of the fibres is finite-dimensional
 (`VectorBundle.finiteDimensional_pi`), of dimension `Nat.card ι * finrank R F`
-(`VectorBundle.finrank_pi`). The fibres are also finite-dimensional over every division ring over
-which the scalars are finite-dimensional, such as `ℝ` for a complex vector bundle
+(`VectorBundle.finrank_pi`); so is the product of the fibres of a family of such bundles at finitely
+many points of the disjoint union of their bases (`VectorBundle.finiteDimensional_pi_sigma`). The
+fibres are also finite-dimensional over every division ring over which the scalars are
+finite-dimensional, such as `ℝ` for a complex vector bundle
 (`VectorBundle.finiteDimensional_of_isScalarTower`).
 
 A bijective linear map between the fibres `E x → E' x` of two vector bundles forces their model
@@ -65,6 +67,27 @@ protected theorem finiteDimensional_of_isScalarTower (K : Type*) [DivisionRing K
     FiniteDimensional K (E b) :=
   have := VectorBundle.finiteDimensional R F E b
   Module.Finite.trans R (E b)
+
+end VectorBundle
+
+namespace VectorBundle
+
+open Bundle
+
+variable (R : Type*) [NontriviallyNormedField R]
+
+/-- The product of the fibres of a family of finite-rank vector bundles `E j → B j` at finitely many
+points of the disjoint union `Σ j, B j` of the bases is finite-dimensional. -/
+protected theorem finiteDimensional_pi_sigma {κ : Type*} {B : κ → Type*}
+    [∀ j, TopologicalSpace (B j)] (F : κ → Type*) {E : ∀ j, B j → Type*}
+    [∀ j, TopologicalSpace (TotalSpace (F j) (E j))] [∀ j, NormedAddCommGroup (F j)]
+    [∀ j, NormedSpace R (F j)] [∀ j x, TopologicalSpace (E j x)] [∀ j, FiberBundle (F j) (E j)]
+    [∀ j x, AddCommGroup (E j x)] [∀ j x, Module R (E j x)] [∀ j, VectorBundle R (F j) (E j)]
+    [∀ j, FiniteDimensional R (F j)] {ι : Type*} [Finite ι] (x : ι → Σ j, B j) :
+    FiniteDimensional R (Π i, E (x i).1 (x i).2) :=
+  have (i : ι) : FiniteDimensional R (E (x i).1 (x i).2) :=
+    VectorBundle.finiteDimensional R (F (x i).1) (E (x i).1) (x i).2
+  inferInstance
 
 end VectorBundle
 

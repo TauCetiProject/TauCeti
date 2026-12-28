@@ -12,7 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Star
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.Topology.Compactness.Compact
 
