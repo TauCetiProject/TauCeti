@@ -24,6 +24,8 @@ Mathlib compares the derived functor of a composite with the composite of derive
 induced by `τ : F ⋙ G ⟶ H` gives a natural transformation `F' ⋙ G' ⟶ H'` between the derived
 functors; on a complex `K` it is described by
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj`.
+The comparison is natural in the second functor
+(`CategoryTheory.Functor.mapDerivedCategoryCompIso_hom_comp_mapDerivedCategory_whiskerLeft`).
 These comparisons satisfy the associativity and unit laws of a pseudofunctor
 (`CategoryTheory.Functor.mapDerivedCategoryCompIso_associativity`,
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_left_unitality`,
@@ -298,6 +300,39 @@ lemma mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj (τ : 
   simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj, this]
 
 end Comp
+
+section CompNaturality
+
+variable (F : C₁ ⥤ C₂) {G G' : C₂ ⥤ C₃}
+  [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+  [G'.Additive] [PreservesFiniteLimits G'] [PreservesFiniteColimits G']
+
+/-- Naturality of `mapDerivedCategoryCompIso` in the second functor: for `τ : G ⟶ G'`, the
+derived transformation induced by `F ◁ τ`, transported along the comparisons of the derived
+functors of `F ⋙ G` and `F ⋙ G'`, is `F' ◁ τ'`. -/
+@[reassoc]
+lemma mapDerivedCategoryCompIso_hom_comp_mapDerivedCategory_whiskerLeft (τ : G ⟶ G') :
+    (mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory (whiskerLeft F τ) =
+      whiskerLeft F.mapDerivedCategory (NatTrans.mapDerivedCategory τ) ≫
+        (mapDerivedCategoryCompIso F G').hom := by
+  refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₁ (.up ℤ)) fun K ↦ ?_
+  -- On `Q.obj K`, both sides are `Q` of `τ` on the terms of `F K`, by naturality of `τ'` along
+  -- the identification of `F'(Q.obj K)` with `Q.obj (F K)`.
+  have hK : (NatTrans.mapHomologicalComplex (whiskerLeft F τ) (.up ℤ)).app K =
+      (NatTrans.mapHomologicalComplex τ (.up ℤ)).app ((F.mapHomologicalComplex _).obj K) := by
+    ext n
+    simp
+  have h : (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G')) (.up ℤ)).hom.app K = 𝟙 _ :=
+    congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) (F ⋙ G')) K
+  rw [NatTrans.comp_app, mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj,
+    NatTrans.comp_app, whiskerLeft_app, mapDerivedCategoryCompIso_hom_app_Q_obj,
+    ← NatTrans.naturality_assoc]
+  dsimp only [Functor.comp_obj]
+  rw [NatTrans.mapDerivedCategory_app_Q_obj, hK]
+  simp [h]
+
+end CompNaturality
 
 section ImageComplexes
 
