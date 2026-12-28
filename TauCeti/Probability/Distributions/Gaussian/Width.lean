@@ -47,6 +47,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   recover the width of a bounded set.
 * `Submodule.gaussianWidth_inter_sphere`, `Set.gaussianWidth_sphere`: the width of the unit sphere
   of a subspace and of the whole space.
+* `Submodule.gaussianWidth_inter_sphere_le_sqrt_finrank`: the width of the unit sphere of a
+  subspace `L` is at most `√(dim L)`.
 * `Finset.gaussianWidth_le_mul_sqrt_two_log_card`: the width of a finite set in the closed ball
   of radius `R` is at most `R √(2 log #K)`; in the unit ball
   (`Finset.gaussianWidth_le_sqrt_two_log_card`) it is at most `√(2 log #K)`.
@@ -158,6 +160,12 @@ theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
   rw [← integral_map (φ := L.orthogonalProjectionOnto) (f := fun x : L ↦ ‖x‖) (by fun_prop)
       (by fun_prop), L.map_orthogonalProjectionOnto_stdGaussian, integral_norm_stdGaussian,
     integral_norm_stdGaussian, finrank_euclideanSpace_fin]
+
+/-- The Gaussian width of the unit sphere of a subspace `L` is at most `√(dim L)`. -/
+theorem Submodule.gaussianWidth_inter_sphere_le_sqrt_finrank (L : Submodule ℝ E) :
+    ((L : Set E) ∩ Metric.sphere 0 1).gaussianWidth ≤ √(finrank ℝ L : ℝ) := by
+  rw [L.gaussianWidth_inter_sphere]
+  simpa using integral_norm_stdGaussian_le (EuclideanSpace ℝ (Fin (finrank ℝ L)))
 
 omit [BorelSpace E] in
 /-- The Gaussian width of the unit sphere of `E` is the mean norm of a standard Gaussian vector

@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Induction.VirtualCharacter
 # The exceptional character attached to a trivial-intersection subgroup
 
 Let `H` be a trivial-intersection subgroup of a finite group `G` (`TauCeti.IsTISubgroup`): one
-meeting each of its distinct conjugates trivially, as a Frobenius complement does.  Induction from
+meeting `g H g⁻¹` trivially for every `g ∉ H`, as a Frobenius complement does.  Induction from
 such an `H` is an isometry on the class functions that vanish at the identity
 (`TauCeti.characterPairing_ind_ind`, whose support form is `TauCeti.isometry_ind_of_isTISet`), but
 it does not send characters to characters: `Ind_H^G φ` has

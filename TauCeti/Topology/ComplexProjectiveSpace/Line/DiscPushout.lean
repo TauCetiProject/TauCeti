@@ -27,6 +27,8 @@ second.
 
 * `TauCeti.ComplexProjectiveSpace.discParam k`: the parametrization of the `k`-th disc in the
   projective line, `z ↦ [z : 1]` for `k = 1` and `w ↦ [1 : w]` for `k = 0`.
+* `TauCeti.ComplexProjectiveSpace.discRestriction k`: the restriction of continuous functions on the
+  projective line to a disc, which is `D₀` for `k = 1` and `D∞` for `k = 0`.
 * `TauCeti.ComplexProjectiveSpace.discBoundaryLeft T`,
   `TauCeti.ComplexProjectiveSpace.discBoundaryRight T`: the inclusions of the circle `AddCircle T`
   as the boundary of `D₀` and of `D∞`.
@@ -37,6 +39,10 @@ second.
 
 * `TauCeti.ComplexProjectiveSpace.exists_discParam_one_eq_or_exists_discParam_zero_eq`: the two
   discs cover the projective line.
+* `TauCeti.ComplexProjectiveSpace.discRestriction_one_comp_pullbackRingEquivOfHomeomorph`,
+  `TauCeti.ComplexProjectiveSpace.discRestriction_zero_comp_pullbackRingEquivOfHomeomorph`: on the
+  pairs of functions that agree on the circle, the restrictions to the two discs are the
+  projections.
 
 ## References
 
@@ -69,6 +75,17 @@ theorem discParam_apply (k : Fin 2) (z : closedBall (0 : ℂ) 1) :
 /-- Each disc is embedded in the projective line. -/
 theorem discParam_injective (k : Fin 2) : Function.Injective (discParam k) := fun z w h ↦
   Subtype.ext <| by simpa using congr_fun (congrArg (affineChart k) h) 0
+
+/-- Restriction of continuous functions on the projective line to a closed disc, along the
+parametrization `TauCeti.ComplexProjectiveSpace.discParam k`: the disc is `D₀ = {[z : 1] | ‖z‖ ≤ 1}`
+for `k = 1` and `D∞ = {[1 : w] | ‖w‖ ≤ 1}` for `k = 0`. -/
+def discRestriction (k : Fin 2) : C(ComplexProjectiveSpace 1, ℂ) →+* C(closedBall (0 : ℂ) 1, ℂ) :=
+  (ContinuousMap.compRightAlgHom ℤ ℂ (discParam k)).toRingHom
+
+@[simp]
+theorem discRestriction_apply_apply (k : Fin 2) (f : C(ComplexProjectiveSpace 1, ℂ))
+    (z : closedBall (0 : ℂ) 1) : discRestriction k f z = f (discParam k z) :=
+  (rfl)
 
 /-- Every point of the projective line is `[z : 1]` or `[1 : w]` with `z` or `w` in the closed unit
 disc. -/
@@ -213,5 +230,35 @@ theorem discPushoutHomeomorph_inr (w : closedBall (0 : ℂ) 1) :
     discPushoutHomeomorph T (pushout.inr (discBoundaryLeft T) (discBoundaryRight T) w) =
       affineParam 0 fun _ ↦ (w : ℂ) :=
   (pushoutHomeomorph_inr ..).trans (discParam_apply 0 w)
+
+/-- On functions glued from the two discs, restriction to the first disc is the first
+projection. -/
+@[simp]
+theorem discRestriction_one_comp_pullbackRingEquivOfHomeomorph : (discRestriction 1).comp
+    (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T) :
+      ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
+        (compRightRingHom ℂ (discBoundaryRight T))) →+* C(ComplexProjectiveSpace 1, ℂ)) =
+      (compRightRingHom ℂ (discBoundaryLeft T)).pullbackFst
+        (compRightRingHom ℂ (discBoundaryRight T)) := by
+  ext p z
+  have h := pullbackRingEquivOfHomeomorph_apply_apply _ _ ℂ (discPushoutHomeomorph T) p
+    (pushout.inl (discBoundaryLeft T) (discBoundaryRight T) z)
+  rw [discPushoutHomeomorph_inl, continuousMapPushoutRingEquiv_symm_apply_inl] at h
+  simpa [RingHom.pullbackFst] using h
+
+/-- On functions glued from the two discs, restriction to the second disc is the second
+projection. -/
+@[simp]
+theorem discRestriction_zero_comp_pullbackRingEquivOfHomeomorph : (discRestriction 0).comp
+    (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T) :
+      ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
+        (compRightRingHom ℂ (discBoundaryRight T))) →+* C(ComplexProjectiveSpace 1, ℂ)) =
+      (compRightRingHom ℂ (discBoundaryLeft T)).pullbackSnd
+        (compRightRingHom ℂ (discBoundaryRight T)) := by
+  ext p z
+  have h := pullbackRingEquivOfHomeomorph_apply_apply _ _ ℂ (discPushoutHomeomorph T) p
+    (pushout.inr (discBoundaryLeft T) (discBoundaryRight T) z)
+  rw [discPushoutHomeomorph_inr, continuousMapPushoutRingEquiv_symm_apply_inr] at h
+  simpa [RingHom.pullbackSnd] using h
 
 end TauCeti.ComplexProjectiveSpace

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
 public import TauCeti.Topology.VectorBundle.Orientation.Whitney
+public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
+import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
 # The Whitney product formula for Euler classes of complex vector bundles
@@ -19,7 +21,9 @@ orientations, the top Chern classes `c_{r₁+1}(E₁)` and `c_{r₂+1}(E₂)`. T
 
 `e(E₁ ⊕ E₂) = e(E₁) ⌣ e(E₂)`
 
-(`TauCeti.complexEulerClass_prod`), for the fibrewise direct sum `E₁ ×ᵇ E₂`.
+(`TauCeti.complexEulerClass_prod`), for the fibrewise direct sum `E₁ ×ᵇ E₂`, and likewise for the
+orthogonal direct sum `TauCeti.HermitianSum ℂ E₁ E₂` of bundles with fibre inner products
+(`TauCeti.complexEulerClass_hermitianSum`).
 
 The canonical orientation of a direct sum of complex vector spaces is the direct-sum orientation of
 the canonical orientations of the summands (`TauCeti.VectorBundleOrientation.prod_complex`): a
@@ -41,6 +45,8 @@ oriented real bundles.
 
 * `TauCeti.complexEulerClass_prod`: the Euler class of a direct sum of complex vector bundles is
   the cup product of their Euler classes.
+* `TauCeti.complexEulerClass_hermitianSum`: the same for the orthogonal direct sum of complex vector
+  bundles with fibre inner products.
 
 ## References
 
@@ -103,5 +109,32 @@ theorem complexEulerClass_prod (hF₁ : finrank ℂ F₁ = r₁ + 1) (hF₂ : fi
   -- The canonical orientation of the direct sum is the direct sum of the canonical orientations.
   exact congrArg (VectorBundleOrientation.eulerClass · hk)
     (VectorBundleOrientation.reindex_prod_reindex_complex _ _ _ _ _ _).symm
+
+section HermitianSum
+
+variable {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
+  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+  {E₂ : B → Type} [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℂ (E₂ x)]
+  [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
+
+/-- **The Whitney product formula for an orthogonal direct sum.** For complex vector bundles `E₁`
+and `E₂` with fibre inner products, of complex ranks `r₁ + 1` and `r₂ + 1` over a common base, the
+Euler class of their orthogonal direct sum `TauCeti.HermitianSum ℂ E₁ E₂` is the cup product
+`e(E₁) ⌣ e(E₂)` of their Euler classes (along the multiplication of `ULift ℤ`). -/
+theorem complexEulerClass_hermitianSum (hF₁ : finrank ℂ F₁ = r₁ + 1)
+    (hF₂ : finrank ℂ F₂ = r₂ + 1) {r : ℕ} (hF : finrank ℂ (F₁ × F₂) = r + 1) :
+    complexEulerClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) hF =
+      (TopCat.of B).singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom (2 * r₁ + 2) (2 * r₂ + 2) (2 * r + 2)
+        (by rw [finrank_prod, hF₁, hF₂] at hF; omega)
+        (complexEulerClass F₁ E₁ hF₁) (complexEulerClass F₂ E₂ hF₂) := by
+  -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂`, with the same fibre and total-space topologies.
+  rw [← complexEulerClass_prod hF₁ hF₂ hF]
+  exact complexEulerClass_eq_of_fiberwise (φ := HermitianSum.toProdL) hF hF
+    HermitianSum.continuous_totalSpaceMk_toProdL
+
+end HermitianSum
 
 end TauCeti

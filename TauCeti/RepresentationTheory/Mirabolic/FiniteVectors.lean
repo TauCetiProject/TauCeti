@@ -118,19 +118,22 @@ private lemma commute_map_inl (a b : ℚ_[p]) :
   rw [Commute, SemiconjBy, ← map_inl_add, ← map_inl_add, add_comm]
 
 /-- `diag(a, 1) u(b) = u(a b) diag(a, 1)`. -/
-private lemma semiconjBy_map_inr_map_inl (a : ℚ_[p]ˣ) (b : ℚ_[p]) :
+private lemma semiconjBy_map_inr_map_inl {M : Type*} [Monoid M] (ρ : AffineGroup ℚ_[p] →* M)
+    (a : ℚ_[p]ˣ) (b : ℚ_[p]) :
     SemiconjBy (ρ (inr a)) (ρ (inl (ofAdd b))) (ρ (inl (ofAdd ((a : ℚ_[p]) * b)))) := by
   rw [SemiconjBy, ← map_mul, ← map_mul]
   congr 1
   ext <;> simp
 
 /-- `φ^m u(x) = u(p^m x) φ^m`. -/
-private lemma semiconjBy_map_padicPhi_zpow (m : ℤ) (x : ℚ_[p]) :
+private lemma semiconjBy_map_padicPhi_zpow {M : Type*} [Monoid M] (ρ : AffineGroup ℚ_[p] →* M)
+    (m : ℤ) (x : ℚ_[p]) :
     SemiconjBy (ρ (AffineGroup.padicPhi p ^ m)) (ρ (inl (ofAdd x)))
       (ρ (inl (ofAdd ((p : ℚ_[p]) ^ m * x)))) := by
-  rw [SemiconjBy, ← map_mul, ← map_mul]
-  congr 1
-  ext <;> simp
+  have h := inl_left_mul_inr_right (AffineGroup.padicPhi p ^ m)
+  rw [AffineGroup.padicPhi_zpow_left, map_one, one_mul] at h
+  simpa only [h, AffineGroup.coe_padicPhi_zpow_right] using
+    semiconjBy_map_inr_map_inl ρ (AffineGroup.padicPhi p ^ m).right x
 
 private lemma commute_map_padicPhi_zpow_map_inr (m : ℤ) (a : ℚ_[p]ˣ) :
     Commute (ρ (AffineGroup.padicPhi p ^ m)) (ρ (inr a)) := by

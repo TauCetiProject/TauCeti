@@ -55,6 +55,8 @@ the bracket is jointly continuous, so is the reduced bracket for the quotient to
   on generators, or on topological generators.
 * `TauCeti.PoissonBracket.isCoisotropic_iff_subset_normalizer`: coisotropic ideals are those
   contained in their normalizers.
+* `TauCeti.PoissonBracket.IsCoisotropic.apply_mem_sup`: for coisotropic ideals `I` and `J`, the
+  elements of `N(I)` which lie in `I ⊔ J` are closed under the bracket.
 * `TauCeti.PoissonBracket.continuous_reduction`: joint continuity of the reduced bracket.
 
 ## References
@@ -219,6 +221,21 @@ theorem isCoisotropic_span_iff {s : Set A} :
   refine ⟨fun h a ha b hb ↦ h a (Ideal.subset_span ha) b (Ideal.subset_span hb),
     fun h a ha b hb ↦ π.mem_normalizer_span_iff.2 (fun a ha ↦ ?_) a ha⟩
   exact (π a).apply_mem_of_mem_span le_rfl (h a ha) hb
+
+variable {π} in
+/-- Let `I` and `J` be coisotropic ideals. The bracket of two elements of `I ⊔ J` which lie in the
+normalizer of `I` is again in `I ⊔ J`. -/
+theorem IsCoisotropic.apply_mem_sup {J : Ideal A} (hI : π.IsCoisotropic I) (hJ : π.IsCoisotropic J)
+    {a b : A} (ha : a ∈ π.normalizer I) (hb : b ∈ π.normalizer I) (haIJ : a ∈ I ⊔ J)
+    (hbIJ : b ∈ I ⊔ J) : π a b ∈ I ⊔ J := by
+  obtain ⟨i, hi, j, hj, rfl⟩ := Submodule.mem_sup.1 haIJ
+  obtain ⟨i', hi', j', hj', rfl⟩ := Submodule.mem_sup.1 hbIJ
+  have h : π (i + j) (i' + j') = (π (i + j) i' + π i (i' + j') - π i i') + π j j' := by
+    simp only [map_add, add_apply]
+    ring
+  rw [h]
+  exact Submodule.add_mem_sup
+    (sub_mem (add_mem (π.apply_mem_comm.1 (ha i' hi')) (hb i hi)) (hI i hi i' hi')) (hJ j hj j' hj')
 
 section Topology
 

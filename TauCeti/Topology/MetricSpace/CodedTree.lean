@@ -39,7 +39,8 @@ towards a time where `g` is smallest between them, `u` is where `g` has first de
 `d_g(s, t) / 2`. So the compact space `T_g` is a geodesic space.
 
 For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the correspondence
-`{(p_g t, p_h t)}` bounds the Gromov-Hausdorff distance of `T_g` and `T_h` by `2 ‖g - h‖`.
+`{(p_g t, p_h t)}` bounds the Gromov-Hausdorff distance of `T_g` and `T_h` by `2 ‖g - h‖`. Adding a
+constant `c` to `g` does not change `d_g`, so `2 ‖g + c - h‖` is also a bound.
 
 ## Main definitions
 
@@ -100,6 +101,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
 * `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. So the diameter of `T_g` is a
   `4`-Lipschitz function of `g` (`TauCeti.lipschitzWith_iSup_codingDist`).
+* `ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub`: `d_GH(T_g, T_h) ≤ 2 ‖g + c - h‖`
+  for every constant `c`.
 
 ## References
 
@@ -115,7 +118,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
   module `BGW.ContinuumTrees.CodingRealTree`, theorem `Coding.hasMidpoints`: an earlier
   formalization of midpoints for `d_g`, which finds them from a running interval minimum of `g`
   rather than from a first or last crossing of `g`. Its module `BGW.ContinuumTrees.CodingScaling`
-  has the scaling of `d_g`.
+  has the scaling of `d_g`, and its module `BGW.ContinuumTrees.CodingGH`, theorem
+  `Coding.ghDist_le_two_mul_norm`, the bound `2 ‖g - h‖`.
 -/
 
 public noncomputable section
@@ -290,6 +294,12 @@ theorem codingDist_nonneg (g : C(I, ℝ)) (s t : I) : 0 ≤ codingDist g s t := 
   rw [codingDist_def]
   linarith [codingMin_le g (left_mem_uIcc : s ∈ uIcc s t),
     codingMin_le g (right_mem_uIcc : t ∈ uIcc s t)]
+
+/-- The value of `g` at any time `r` between `s` and `t` bounds `d_g(s, t)` from below. -/
+theorem _root_.ContinuousMap.sub_two_mul_le_codingDist (g : C(I, ℝ)) {s t r : I}
+    (hr : r ∈ uIcc s t) : g s + g t - 2 * g r ≤ codingDist g s t := by
+  rw [codingDist_def]
+  linarith [codingMin_le g hr]
 
 /-- **Midpoints for `d_g`.** Any two times `s, t` have a time `u` with
 `d_g(s, u) = d_g(u, t) = d_g(s, t) / 2`. -/
@@ -752,21 +762,20 @@ theorem _root_.Continuous.codingDist {X : Type*} [TopologicalSpace X] {f : X →
   simp only [codingDist_def]
   fun_prop
 
+/-- **The Gromov-Hausdorff bound up to a constant.** Since adding a constant `c` to `g` does not
+change `d_g`, the trees coded by `g` and `h` are at distance at most `2 ‖g + c - h‖`. -/
+theorem _root_.ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub (g h : C(I, ℝ))
+    (c : ℝ) : GromovHausdorff.ghDist (CodedTree g) (CodedTree h) ≤ 2 * ‖g + .const I c - h‖ := by
+  have := (CodedTree.surjective_proj g).denseRange.ghDist_le_div_two
+    (CodedTree.surjective_proj h).denseRange (r := 4 * ‖g + .const I c - h‖) fun s t ↦ by
+      simpa using abs_codingDist_sub_codingDist_le (g + .const I c) h s t
+  linarith
+
 /-- **The Gromov-Hausdorff bound** for coded trees (Le Gall, Lemma 2.4, p. 276):
 `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. -/
 theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
     GromovHausdorff.ghDist (CodedTree g) (CodedTree h) ≤ 2 * ‖g - h‖ := by
-  set C := range fun t : I ↦ (CodedTree.proj g t, CodedTree.proj h t)
-  have hC : IsCorrespondence C := isCorrespondence_iff.2
-    ⟨fun x ↦ by obtain ⟨t, rfl⟩ := CodedTree.surjective_proj g x; exact ⟨_, t, rfl⟩,
-      fun y ↦ by obtain ⟨t, rfl⟩ := CodedTree.surjective_proj h y; exact ⟨_, t, rfl⟩⟩
-  have hD : distortion C ≤ ENNReal.ofReal (4 * ‖g - h‖) := by
-    rw [distortion_le_iff]
-    rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
-    simp only [CodedTree.dist_proj]
-    exact ENNReal.ofReal_le_ofReal (abs_codingDist_sub_codingDist_le g h s t)
-  have := ENNReal.toReal_le_of_le_ofReal (by positivity) hD
-  linarith [ghDist_le_toReal_distortion_div_two hC]
+  simpa using g.ghDist_codedTree_le_two_mul_norm_add_const_sub h 0
 
 /-- The largest value of `d_g`, which is the diameter of `T_g` (`TauCeti.CodedTree.diam_univ`), is a
 `4`-Lipschitz function of `g` for the uniform norm. -/
