@@ -57,6 +57,14 @@ theorem subset_relativeLiouvilleSkeleton : F ⊆ relativeLiouvilleSkeleton Z F :
   ext
   simp [mem_relativeLiouvilleSkeleton]
 
+/-- A trajectory meets a union of stops precisely when it meets at least one of them. -/
+theorem relativeLiouvilleSkeleton_union :
+    relativeLiouvilleSkeleton Z (F ∪ G) =
+      relativeLiouvilleSkeleton Z F ∪ relativeLiouvilleSkeleton Z G := by
+  ext x
+  simp only [mem_union, mem_relativeLiouvilleSkeleton, exists_or]
+  tauto
+
 /-- Enlarging the stop enlarges the relative skeleton. -/
 theorem relativeLiouvilleSkeleton_mono (hFG : F ⊆ G) :
     relativeLiouvilleSkeleton Z F ⊆ relativeLiouvilleSkeleton Z G :=
@@ -107,6 +115,24 @@ theorem relativeLiouvilleSkeleton_dilation_singleton {c : ℝ} (hc : 0 < c) (v :
     · exact ⟨r, hr.le, rfl⟩
   · rintro ⟨r, hr, rfl⟩
     exact hr.eq_or_lt.elim (fun h ↦ Or.inl (by rw [← h, zero_smul])) fun h ↦ Or.inr ⟨r, h, rfl⟩
+
+/-- Two opposite stops for a positive dilation give the full line through them. -/
+theorem relativeLiouvilleSkeleton_dilation_pair_neg {c : ℝ} (hc : 0 < c) (v : E) :
+    relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y) {v, -v} =
+      (ℝ ∙ v : Set E) := by
+  rw [← singleton_union,
+    relativeLiouvilleSkeleton_union (I := 𝓘(ℝ, E)) (Z := fun y : E ↦ c • y),
+    relativeLiouvilleSkeleton_dilation_singleton hc,
+    relativeLiouvilleSkeleton_dilation_singleton hc, halfLine_zero_union_halfLine_zero_neg]
+
+/-- In the stabilization plane, stopping the radial flow at the two ends of the real
+axis gives the real axis as relative skeleton. -/
+theorem relativeLiouvilleSkeleton_dilation_realAxis {c : ℝ} (hc : 0 < c) :
+    relativeLiouvilleSkeleton (I := 𝓘(ℝ, ℂ)) (fun z : ℂ ↦ c • z) {1, -1} =
+      range Complex.ofReal := by
+  rw [relativeLiouvilleSkeleton_dilation_pair_neg hc]
+  ext z
+  simp [Submodule.mem_span_singleton, Complex.real_smul]
 
 namespace IsLiouvilleCompletion
 

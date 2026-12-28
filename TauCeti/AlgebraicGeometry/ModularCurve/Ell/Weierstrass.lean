@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
@@ -20,6 +21,10 @@ An elliptic Weierstrass equation over `R` gives an object of `Ell/Spec R` over t
 its inverse identify their maps on total spaces with the maps on projective models. In particular a
 change of variables carrying an equation to itself induces the identity only if it is trivial
 (`eqToHom_comp_toEllObjVariableChangeIso_hom_eq_id_iff`).
+
+More generally, an elliptic Weierstrass equation over a `K`-algebra `A` gives an object of
+`Ell/Spec K` with base `Spec A` (`toEllObjOver`), and base change along a homomorphism of
+`K`-algebras gives an arrow (`toEllObjOverMap`), compatibly with composition.
 
 ## References
 
@@ -97,6 +102,76 @@ theorem toEllObjVariableChangeIso_one :
   refine Iso.ext (EllObj.hom_ext ((cancel_mono W.toEllipticCurveGeomIso.hom).mp ?_))
   rw [toEllObjVariableChangeIso_hom_total, projModelVariableChangeIso_one, eqToIso.hom,
     eqToIso.hom, eqToHom_total_comp_toEllipticCurveGeomIso_hom (one_smul _ W)]
+
+/-! ### Equations over a `K`-algebra -/
+
+section Algebra
+
+variable (K : Type u) [CommRing K] {A B C : Type u} [CommRing A] [Algebra K A] [CommRing B]
+  [Algebra K B] [CommRing C] [Algebra K C]
+
+/-- The elliptic curve of a Weierstrass equation over a `K`-algebra `A`, as an object of
+`Ell/Spec K` with base `Spec A`. -/
+@[simps]
+noncomputable abbrev toEllObjOver (W : WeierstrassCurve A) [W.IsElliptic] : EllObj (Spec (.of K)) :=
+  ⟨Spec (.of A), Spec.map (CommRingCat.ofHom (algebraMap K A)), W.toEllipticCurveGeom⟩
+
+/-- For `A = K` this is the object `toEllObj` over the identity. -/
+@[simp]
+theorem toEllObjOver_self (W : WeierstrassCurve A) [W.IsElliptic] :
+    W.toEllObjOver A = W.toEllObj := by
+  simp [Algebra.algebraMap_self]
+
+variable {K} {W : WeierstrassCurve A} [W.IsElliptic] {W' : WeierstrassCurve B} [W'.IsElliptic]
+  {W'' : WeierstrassCurve C} [W''.IsElliptic]
+
+/-- The arrow of `Ell/Spec K` given by base change of a Weierstrass equation along a homomorphism
+`φ : A → B` of `K`-algebras. The equation `W'` over `B` need only be propositionally equal to
+`W.map φ`. -/
+noncomputable def toEllObjOverMap (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    W'.toEllObjOver K ⟶ W.toEllObjOver K where
+  base := Spec.map (CommRingCat.ofHom (φ : A →+* B))
+  base_structureMap := by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
+  total := W'.toEllipticCurveGeomIso.hom ≫ eqToHom (congrArg projModel h) ≫
+    W.projModelBaseChange (φ : A →+* B) ≫ W.toEllipticCurveGeomIso.inv
+  isPullback := by
+    subst h
+    simpa using W.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange (φ : A →+* B)
+  zero_total := by
+    subst h
+    simpa using W.zero_toEllipticCurveGeomIso_hom_projModelBaseChange (φ : A →+* B)
+
+@[simp]
+theorem toEllObjOverMap_base (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    (toEllObjOverMap φ h).base = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
+  (rfl)
+
+@[simp]
+theorem toEllObjOverMap_total (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    (toEllObjOverMap φ h).total = W'.toEllipticCurveGeomIso.hom ≫
+      eqToHom (congrArg projModel h) ≫ W.projModelBaseChange (φ : A →+* B) ≫
+        W.toEllipticCurveGeomIso.inv :=
+  (rfl)
+
+/-- Base change along the identity is the identity. -/
+@[simp]
+theorem toEllObjOverMap_id (h : W = W.map (AlgHom.id K A : A →+* A)) :
+    toEllObjOverMap (AlgHom.id K A) h = 𝟙 (W.toEllObjOver K) := by
+  ext
+  simp
+
+/-- Base change along `φ` and then along `ψ` is base change along `ψ.comp φ`. -/
+@[reassoc (attr := simp)]
+theorem toEllObjOverMap_comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
+    (h : W' = W.map (φ : A →+* B)) (h' : W'' = W'.map (ψ : B →+* C)) :
+    toEllObjOverMap ψ h' ≫ toEllObjOverMap φ h =
+      toEllObjOverMap (ψ.comp φ) (by rw [h', h, map_map, AlgHom.comp_toRingHom]) := by
+  ext
+  simp only [EllObj.comp_total, toEllObjOverMap_total, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [eqToHom_projModelBaseChange_comp_assoc _ _ h h']
+  simp only [AlgHom.comp_toRingHom]
+
+end Algebra
 
 end WeierstrassCurve
 

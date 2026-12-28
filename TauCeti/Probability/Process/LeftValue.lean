@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 
 /-!
 # The left value of a process at a random time
@@ -49,6 +52,8 @@ also takes the value `0` of the empty suprema at the times `s ≥ t` into accoun
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.measurable_leftValue`: if `A` has measurable values and right-continuous paths and `τ` is
+  measurable, then `ω ↦ A_{τ-}(ω)` is measurable.
 * `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue`: the Stieltjes measure of a
   path with `A_⊥ ≥ 0` gives mass at most `A_{τ-}` to `(⊥, τ)`.
 * `TauCeti.le_add_iSup_jump_of_le_hittingAfter`: up to and including the hitting time of `[c, ∞]`, a
@@ -67,6 +72,9 @@ The definition of `leftValue` and the statements of `le_leftValue`, `leftValue_l
 (https://github.com/RemyDegenne/brownian-motion, commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
 Apache 2.0, Copyright (c) 2026 Rémy Degenne): file `BrownianMotion/Integral/ControlProcess.lean`
 by Rémy Degenne. Here `leftValue_mono` only compares the processes before `τ`.
+The statement of `measurable_leftValue` is adapted from the file
+`BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne at the same commit, where `τ` is a
+stopping time; the proof is different.
 -/
 
 public section
@@ -187,6 +195,24 @@ theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {c : ℝ≥0
       add_le_add (iSup₂_le hlt) (le_iSup₂_of_le u huT le_rfl)
 
 end HittingTime
+
+section Measurability
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {A : ι → Ω → ℝ} {τ : Ω → WithTop ι}
+
+/-- If `A` has measurable values and right-continuous paths, its left value at a measurable random
+time, for instance at a stopping time, is measurable. -/
+@[fun_prop]
+theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) :
+    Measurable (leftValue A τ) := by
+  simp_rw [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
+  exact MeasureTheory.measurable_iSup_lt (fun t ↦ (hA t).ennreal_ofReal)
+    (fun ω t _ ↦ ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt (hA_rc ω t))
+    fun _ ↦ measurableSet_lt measurable_const hτ
+
+end Measurability
 
 section Stieltjes
 

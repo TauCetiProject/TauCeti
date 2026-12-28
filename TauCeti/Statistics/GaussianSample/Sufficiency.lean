@@ -47,7 +47,7 @@ extends sufficiency to zero-variance laws as well.
 
 * L. D. Brown, *Fundamentals of Statistical Exponential Families*, IMS Lecture Notes 9, 1986,
   Chapter 1.
-* M. J. Schervish, *Theory of Statistics*, Springer, 1995, §2.1 and §2.3.
+* M. J. Schervish, *Theory of Statistics*, Springer, 1995, Theorems 2.21 and 2.74.
 -/
 
 public section

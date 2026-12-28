@@ -41,12 +41,14 @@ operation, and the tilt acts on the parameters as follows.
   tilts to success probability `p * exp t / (1 - p + p * exp t)`, including the point masses at
   `p = 0` and `p = 1`.
 
-In addition, `TauCeti.Probability.volume_tilted_mul_sq` records that tilting Lebesgue measure on
-`ℝ` by `x ↦ b * x ^ 2` for `b < 0` produces the centred Gaussian `N(0, (-(2 * b))⁻¹)`.
+For the four families above, the continuous identities compare densities through
+`TauCeti.tilted_withDensity`, and the discrete ones compare singleton masses through
+`TauCeti.tilted_singleton`; in each case the normalizing constant is the family's known
+moment-generating function.
 
-The continuous identities compare densities through `TauCeti.tilted_withDensity`, and the discrete
-ones compare singleton masses through `TauCeti.tilted_singleton`; in each case the normalizing
-constant is the family's known moment-generating function.
+In addition, `TauCeti.Probability.volume_tilted_mul_sq` records that tilting Lebesgue measure on
+`ℝ` by `x ↦ b * x ^ 2` for `b < 0` produces the centred Gaussian `N(0, (-(2 * b))⁻¹)`, with
+normalizing constant the Gaussian integral `√(π / -b)`.
 
 ## References
 

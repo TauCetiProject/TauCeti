@@ -12,8 +12,6 @@ public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Statistics.ExponentialFamily.Pi
 import TauCeti.Statistics.GaussianSample.Basic
@@ -46,6 +44,7 @@ maximizer is then unique.
 * `TauCeti.isMinimalExponentialFamily_gaussianReal_iff`,
   `TauCeti.naturalParameterSpace_gaussianReal`, `TauCeti.logPartition_gaussianReal`,
   `TauCeti.exponentialFamilyMeasure_gaussianReal`,
+  `TauCeti.integral_exponentialFamilyMeasure_gaussianReal`,
   `TauCeti.isMaxOn_logLikelihood_gaussianReal_iff`: the known-variance Gaussian family.
 * `TauCeti.naturalParameterSpace_volume_prodMk_sq`, `TauCeti.logPartition_volume_prodMk_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq`,
@@ -58,7 +57,8 @@ maximizer is then unique.
   `TauCeti.isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq`,
   `TauCeti.logPartition_volume_sum_prodMk_sum_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_sum_prodMk_sum_sq`,
-  `TauCeti.exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam`: finite-sample
+  `TauCeti.exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam`,
+  `TauCeti.integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq`: finite-sample
   two-parameter Gaussian family with statistic `(∑ i, x i, ∑ i, x i ^ 2)`.
 * `TauCeti.isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff`,
   `TauCeti.interior_convexHull_support_map_volume_sum_prodMk_sum_sq`,
@@ -69,7 +69,7 @@ maximizer is then unique.
 
 * L. D. Brown, *Fundamentals of Statistical Exponential Families*, IMS Lecture Notes 9, 1986,
   Chapter 1 and Theorem 5.5.
-* M. J. Schervish, *Theory of Statistics*, Springer, 1995, §2.3.
+* M. J. Schervish, *Theory of Statistics*, Springer, 1995, Theorem 2.64.
 -/
 
 public section
@@ -94,20 +94,15 @@ variable {m η t : ℝ} {v : ℝ≥0}
 @[simp]
 theorem isMinimalExponentialFamily_gaussianReal_iff (m : ℝ) (v : ℝ≥0) :
     IsMinimalExponentialFamily (gaussianReal m v) id ↔ 0 < v := by
-  rw [isMinimalExponentialFamily_iff]
   constructor
   · intro h
     by_contra! hv
     have hv0 : v = 0 := nonpos_iff_eq_zero.mp hv
-    exact h 1 one_ne_zero m (by simp [hv0, gaussianReal_zero_var])
-  · intro hv u hu c hc
-    have heq : EqOn (fun x : ℝ ↦ ⟪u, id x⟫) (fun _ ↦ c) (gaussianReal m v).support :=
-      Measure.eqOn_support_of_ae_eq (by fun_prop) continuous_const hc
-    rw [support_gaussianReal, ite_eq_right hv.ne'] at heq
-    have h0 := heq (mem_univ (0 : ℝ))
-    have h1 := heq (mem_univ (1 : ℝ))
-    simp only [id_eq, Real.inner_apply, mul_zero, mul_one] at h0 h1
-    exact hu (h1.trans h0.symm)
+    exact isMinimalExponentialFamily_iff.mp h 1 one_ne_zero m
+      (by simp [hv0, gaussianReal_zero_var])
+  · intro hv
+    have _ : NullSingletonClass (gaussianReal m v) := nullSingletonClass_gaussianReal hv.ne'
+    exact (gaussianReal m v).isMinimalExponentialFamily_id_of_nullSingletonClass
 
 /-- Every real natural parameter is admissible for a real Gaussian reference law, so the
 known-variance Gaussian family is regular. -/
@@ -130,6 +125,11 @@ theorem exponentialFamilyMeasure_gaussianReal (m : ℝ) (v : ℝ≥0) (η : ℝ)
     exponentialFamilyMeasure (gaussianReal m v) id η = gaussianReal (m + v * η) v := by
   simp [exponentialFamilyMeasure_def, mul_comm _ η, gaussianReal_tilted_mul]
 
+/-- The mean map of the known-variance real Gaussian exponential family is `η ↦ m + v * η`. -/
+theorem integral_exponentialFamilyMeasure_gaussianReal (m : ℝ) (v : ℝ≥0) (η : ℝ) :
+    ∫ x, x ∂exponentialFamilyMeasure (gaussianReal m v) id η = m + v * η := by
+  rw [exponentialFamilyMeasure_gaussianReal, integral_id_gaussianReal]
+
 /-- For positive known variance `v`, every observation `t` has a unique maximum likelihood
 natural parameter `(t - m) / v`. -/
 theorem isMaxOn_logLikelihood_gaussianReal_iff (hv : 0 < v) :
@@ -137,7 +137,7 @@ theorem isMaxOn_logLikelihood_gaussianReal_iff (hv : 0 < v) :
   have he := isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq
     (ν := gaussianReal m v) (T := id) (η := η) (t := t) (by simp)
   simp only [naturalParameterSpace_gaussianReal, id_eq, mul_comm t, RCLike.inner_apply,
-    conj_trivial, exponentialFamilyMeasure_gaussianReal, integral_id_gaussianReal] at he
+    conj_trivial, integral_exponentialFamilyMeasure_gaussianReal] at he
   rw [he]
   have hv' : (v : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hv.ne'
   constructor
@@ -368,6 +368,22 @@ theorem logPartition_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
   rw [logPartition_pi_sum (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
     logPartition_volume_prodMk_sq hp]
 
+/-- The mean map of the two-parameter Gaussian exponential family for a sample of size
+`n = Fintype.card ι` at `p = (η₁, η₂)` with `η₂ < 0`. -/
+theorem integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
+    (hp : (WithLp.ofLp p).2 < 0) :
+    ∫ x : ι → ℝ, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
+        ∂exponentialFamilyMeasure (volume : Measure (ι → ℝ))
+          (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) p =
+      WithLp.toLp 2
+        (Fintype.card ι * (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)),
+          Fintype.card ι * ((-(2 * (WithLp.ofLp p).2))⁻¹ +
+            ((WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)) ^ 2)) := by
+  rw [exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp,
+    integral_sum_prodMk_sum_sq_pi_gaussianReal,
+    Real.coe_toNNReal _ (inv_nonneg.mpr (by linarith))]
+  simp only [neg_div, neg_sq]
+
 /-! ### Maximum likelihood and the support convex hull -/
 
 /-- **Maximum likelihood in the two-parameter Gaussian family.** For a nonempty sample of size
@@ -393,18 +409,15 @@ theorem isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff [Nonempty ι] {p q : 
     exact hp
   have he := isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq (t := q) hint
   rw [naturalParameterSpace_volume_sum_prodMk_sum_sq,
-    exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp,
-    integral_sum_prodMk_sum_sq_pi_gaussianReal] at he
+    integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp] at he
   rw [he]
   set n : ℝ := (Fintype.card ι : ℝ)
   set η₁ := (WithLp.ofLp p).1
   set η₂ := (WithLp.ofLp p).2
   have hn : 0 < n := Nat.cast_pos.mpr (Fintype.card_pos (α := ι))
-  have hvpos : 0 < -(2 * η₂) := by linarith
-  have hvcoe : ((-(2 * η₂))⁻¹.toNNReal : ℝ) = (-(2 * η₂))⁻¹ :=
-    Real.coe_toNNReal _ (inv_nonneg.mpr hvpos.le)
+  have _ : 0 < -(2 * η₂) := by linarith
   have hne : η₂ ≠ 0 := hp.ne
-  rw [hvcoe, ← (WithLp.ofLp_injective (p := 2) (V := ℝ × ℝ)).eq_iff, WithLp.ofLp_toLp,
+  rw [← (WithLp.ofLp_injective (p := 2) (V := ℝ × ℝ)).eq_iff, WithLp.ofLp_toLp,
     Prod.ext_iff]
   constructor
   · rintro ⟨ht, hs⟩
@@ -443,7 +456,7 @@ theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
   have hne : (volume : Measure (ι → ℝ)).map T ≠ 0 :=
     (Measure.map_ne_zero_iff hT.aemeasurable).2 (NeZero.ne _)
   have hmin : IsMinimalExponentialFamily ((volume : Measure (ι → ℝ)).map T) id :=
-    (isMinimalExponentialFamily_map hT.aemeasurable).mpr
+    (isMinimalExponentialFamily_map_iff hT.aemeasurable).mpr
       (isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff.mpr ‹Nonempty ι›)
   have hNne : (naturalParameterSpace ((volume : Measure (ι → ℝ)).map T) id).Nonempty := by
     rw [naturalParameterSpace_map hT.aemeasurable, naturalParameterSpace_volume_sum_prodMk_sum_sq]
