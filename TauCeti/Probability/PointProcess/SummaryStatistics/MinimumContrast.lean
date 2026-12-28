@@ -186,16 +186,18 @@ theorem tendstoUniformly_contrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : 
     fun x y hx hy ↦ (abs_sub _ _).trans (by linarith [hpowM x hx, hpowM y hy])
   have hSm : ∀ θ, AEMeasurable (fun r ↦ S θ r ^ c) (volume.restrict (Icc t₀ t₁)) := fun θ ↦
     ((hS.uncurry_left θ (mem_univ _)).aemeasurable measurableSet_Icc).pow_const c
+  have hsub : uIoc t₀ t₁ ⊆ Icc t₀ t₁ := uIoc_of_le ht ▸ Ioc_subset_Icc_self
   rw [Real.dist_eq, abs_sub_comm]
-  refine (intervalIntegral.abs_integral_sq_sub_integral_sq_le (δ := ε / (L + 1)) ht
-    (((hShatm n).aemeasurable.pow_const c).fun_sub (hSm θ)).aestronglyMeasurable
-    ((hSm θ₀).fun_sub (hSm θ)).aestronglyMeasurable
-    (fun r hr ↦ hbound _ _ (abs_le.2 (hn r hr)) (abs_le.2 (hS1 θ r hr)))
-    (fun r hr ↦ hbound _ _ (abs_le.2 (hS1 θ₀ r hr)) (abs_le.2 (hS1 θ r hr)))
+  refine (intervalIntegral.abs_integral_sq_sub_integral_sq_le (δ := ε / (L + 1))
+    ((((hShatm n).aemeasurable.pow_const c).fun_sub (hSm θ)).aestronglyMeasurable.mono_set hsub)
+    (((hSm θ₀).fun_sub (hSm θ)).aestronglyMeasurable.mono_set hsub)
+    (fun r hr ↦ hbound _ _ (abs_le.2 (hn r (hsub hr))) (abs_le.2 (hS1 θ r (hsub hr))))
+    (fun r hr ↦ hbound _ _ (abs_le.2 (hS1 θ₀ r (hsub hr))) (abs_le.2 (hS1 θ r (hsub hr))))
     fun r hr ↦ ?_).trans_lt ?_
   · rw [sub_sub_sub_cancel_right, ← Real.dist_eq, dist_comm]
-    exact (hn' r hr).le
-  · calc 2 * (2 * (M + 1) ^ c) * (ε / (L + 1)) * (t₁ - t₀) = L * ε / (L + 1) := by ring
+    exact (hn' r (hsub hr)).le
+  · rw [abs_of_nonneg (sub_nonneg.2 ht)]
+    calc 2 * (2 * (M + 1) ^ c) * (ε / (L + 1)) * (t₁ - t₀) = L * ε / (L + 1) := by ring
       _ < ε := by
         rw [div_lt_iff₀ (by positivity)]
         nlinarith [hL]
