@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Topology.Spectral.Thomason
 
 /-!
 # Thomason pairs on a one-dimensional spectrum
 
-On the spectrum of a domain such as ℤ, the generic point belongs only to the full Thomason
+On an irreducible spectrum such as Spec ℤ, the generic point belongs only to the full Thomason
 set. If the spectrum is Noetherian and has dimension at most one, every subset avoiding the
 generic point is Thomason. This describes all pairs of Thomason sets used to isolate a point
 in the Balmer–Favi construction, including pairs where the second set is not contained in
@@ -23,13 +22,14 @@ public section
 
 open Set Topology TopologicalSpace TauCeti
 
-namespace PrimeSpectrum
+open PrimeSpectrum
 
-variable {R : Type*} [CommSemiring R] [IsDomain R] [NoetherianSpace (PrimeSpectrum R)]
+variable {R : Type*} [CommSemiring R] [OrderBot (PrimeSpectrum R)]
+  [NoetherianSpace (PrimeSpectrum R)]
 
-/-- A Noetherian spectrum of a domain has dimension at most one exactly when its Thomason
+/-- An irreducible Noetherian spectrum has dimension at most one exactly when its Thomason
 sets are the whole space and all sets avoiding the generic point. -/
-theorem krullDimLE_one_iff_isOpen_inverseTopology :
+theorem TauCeti.krullDimLE_one_iff_isOpen_inverseTopology :
     Ring.KrullDimLE 1 R ↔ ∀ s : Set (PrimeSpectrum R),
       IsOpen[inverseTopology (PrimeSpectrum R)] s ↔ s = univ ∨ ⊥ ∉ s := by
   rw [Ring.KrullDimLE, Order.krullDimLE_iff, Nat.cast_one, Order.krullDim_le_one_iff_forall_isMax]
@@ -46,14 +46,17 @@ theorem krullDimLE_one_iff_isOpen_inverseTopology :
       · exact mem_univ _
       · have hmax := h x (fun e ↦ hs (e ▸ hx))
         exact (hmax.eq_of_le ((le_iff_specializes x y).mpr hxy)) ▸ hx
-  · intro h x hx y hxy
-    have hs := (h {x}).mpr (.inr (by simpa using Ne.symm hx))
-    exact le_of_eq (show y = x from hs ((le_iff_specializes x y).mp hxy) rfl)
+  · intro h x hx
+    exact isMax_iff.mpr (stableUnderSpecialization_singleton.mp
+      ((h {x}).mpr (.inr (by simpa using Ne.symm hx))))
+
+namespace PrimeSpectrum
 
 /-- The generic point requires the whole spectrum and the complement of the generic point.
-For a nonzero prime, choose any two sets of nonzero primes with the given prime in the
+For a nongeneric prime, choose any two sets of nongeneric primes with the given prime in the
 first only and every other member of the first also in the second. -/
-theorem isOpen_inverseTopology_pair_iff [Ring.KrullDimLE 1 R] (x : PrimeSpectrum R)
+theorem isOpen_inverseTopology_and_isOpen_inverseTopology_and_sdiff_eq_singleton_iff
+    [Ring.KrullDimLE 1 R] (x : PrimeSpectrum R)
     (U V : Set (PrimeSpectrum R)) :
     IsOpen[inverseTopology (PrimeSpectrum R)] U ∧
       IsOpen[inverseTopology (PrimeSpectrum R)] V ∧ U \ V = {x} ↔
@@ -66,7 +69,7 @@ theorem isOpen_inverseTopology_pair_iff [Ring.KrullDimLE 1 R] (x : PrimeSpectrum
     have hv := hV.resolve_left (fun e ↦ hx.2 (e.symm ▸ mem_univ x))
     by_cases hu : ⊥ ∈ U
     · have e := hU.resolve_right (not_not.mpr hu)
-      have ex : x = ⊥ := (mem_singleton_iff.mp (h ▸ show ⊥ ∈ U \ V from ⟨hu, hv⟩)).symm
+      have ex : x = ⊥ := (mem_singleton_iff.mp (h ▸ mem_sdiff_of_mem hu hv)).symm
       rw [e, ← compl_eq_univ_sdiff, ex] at h
       exact .inl ⟨ex, e, (compl_eq_comm.mp h).symm⟩
     · refine .inr ⟨hu, hv, hx.1, hx.2, ?_⟩
