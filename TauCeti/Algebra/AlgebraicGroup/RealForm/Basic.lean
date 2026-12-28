@@ -400,10 +400,9 @@ variable {H' : Type v} [CommRing H'] [HopfAlgebra ℂ H']
 /-- The conjugation of a transported real form is the transported conjugation. -/
 theorem mapDomain_conjugation_map (e : H ≃ₐc[ℂ] H') (x : WithConv (H' →ₐ[ℂ] ℂ)) :
     BialgHom.mapDomain e.toBialgHom ((F.map e).conjugation x) =
-      F.conjugation (BialgHom.mapDomain e.toBialgHom x) :=
-  F.equiv.point_ext fun a ↦ by
-    rw [conjugation_apply_equiv_one_tmul]
-    simpa [map_equiv] using (F.map e).conjugation_apply_equiv_one_tmul x a
+      F.conjugation (BialgHom.mapDomain e.toBialgHom x) := by
+  simpa only [conjugation_eq_scalarActionOnPoints, map_equiv, BialgEquiv.mapDomainMulEquiv_apply]
+    using F.equiv.mapDomainMulEquiv_scalarActionOnPoints e Complex.conjAe x
 
 end Map
 

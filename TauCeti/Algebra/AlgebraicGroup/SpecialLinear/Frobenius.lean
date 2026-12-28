@@ -34,6 +34,9 @@ of `O(SLₙ)`. In general it is not, since the `p`-power map of `O(SLₙ)` is `R
   the standard representation to their `p`-th powers.
 * `TauCeti.SpecialLinear.coe_pointsMulEquiv_comp_frobeniusBialgHom`: on points it raises every
   matrix entry to its `p`-th power.
+* `TauCeti.SpecialLinear.frobeniusBialgHom_pow_coefficientMatrix`: the `r`-th power of the Frobenius
+  endomorphism raises the matrix coefficients of the standard representation to their `p ^ r`-th
+  powers.
 * `TauCeti.SpecialLinear.semiInvariants_frobeniusTwist`: a point fixes a vector of the twist exactly
   when its image under the Frobenius endomorphism fixes the vector.
 
@@ -81,7 +84,7 @@ theorem frobeniusBialgHom_genericMatrix (i j : Fin n) :
     ← map_pow (coordinateHopfAlgebraBaseChangeIso (ZMod p) R n).hom.hom,
     Algebra.TensorProduct.tmul_pow, one_pow]
 
--- These two lemmas are `simp↓` because `simp` would otherwise first unfold `coordinateMap` and the
+-- These lemmas are `simp↓` because `simp` would otherwise first unfold `coordinateMap` and the
 -- coefficient matrix in the argument.
 attribute [local instance] standardComodule in
 /-- The Frobenius endomorphism raises the matrix coefficients of the standard representation to
@@ -93,6 +96,21 @@ theorem frobeniusBialgHom_coefficientMatrix (i j : Fin n) :
       Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)) i j ^
         p := by
   rw [coefficientMatrix_basisFun, Matrix.map_apply, frobeniusBialgHom_genericMatrix]
+
+attribute [local instance] standardComodule in
+/-- The `r`-th power of the Frobenius endomorphism raises the matrix coefficients of the standard
+representation to their `p ^ r`-th powers. -/
+@[simp↓]
+theorem frobeniusBialgHom_pow_coefficientMatrix (r : ℕ) (i j : Fin n) :
+    (frobeniusBialgHom R p n ^ r)
+        (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)) i j) =
+      Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)) i j ^
+        p ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [pow_succ, BialgHom.mul_apply, frobeniusBialgHom_coefficientMatrix, map_pow, ih, ← pow_mul,
+      ← pow_succ]
 
 /-- **The Frobenius endomorphism on points**: it raises every entry of the matrix of a point of
 `SLₙ` to its `p`-th power. -/

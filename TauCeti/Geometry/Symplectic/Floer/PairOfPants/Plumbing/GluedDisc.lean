@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Clamp
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
@@ -522,7 +523,7 @@ theorem setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_
       (realChart (q.plumbingMap L) w) :=
     (hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds (hψB ⟨w, hw, rfl⟩))).mdifferentiableAt
       one_ne_zero
-  have hcv := ω.integral_eval₂_mfderiv_stdComplexLine_image hBm hinj hψd
+  have hcv := integral_apply_mfderiv_image ω.val hBm hinj hψd
     (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q L w) hmd
   have hAu : IntegrableOn (fun z ↦ SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
@@ -538,12 +539,9 @@ theorem setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_
     hBm hinj hψd fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q L w), smul_eq_mul,
         ω.eval₂_mfderiv_comp_stdComplexLine (hψd w hw) (hmd w hw)]).1 hAu
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at hcv hAv
-  refine ⟨hcv, hAv, ?_, hψB⟩
-  rw [image_eq_preimage_of_inverse (leftInverse_realChart_plumbingMap q L)
-    (rightInverse_realChart_plumbingMap q L)]
-  exact hBm.preimage (contDiff_realChart (n := 0)
-    ((contDiff_id.sub contDiff_const).div_const _)).continuous.measurable
+  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at hAv
+  exact ⟨hcv, hAv, hBm.image_of_continuousOn_injOn
+    (contDiff_realChart_plumbingMap q L (n := 0)).continuous.continuousOn hinj, hψB⟩
 
 /-- **The area of a plumbed sphere through caps carried out along its ends.** Plumb the output end
 of a pair of pants into the input end `q ≠ ∞` of another, along a neck of length `L > 4`, through

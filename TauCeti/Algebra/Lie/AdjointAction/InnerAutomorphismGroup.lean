@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+import TauCeti.Algebra.Lie.Hom
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -265,9 +266,8 @@ theorem map_intLieAlgebra (e : L ≃ₗ⁅K⁆ L') :
       intLieAlgebra K L' := by
   refine (map_intLieAlgebra_le e).antisymm fun g hg ↦
     ⟨congrLinearEquiv e.symm.toLinearEquiv g, map_intLieAlgebra_le e.symm ⟨g, hg, rfl⟩, ?_⟩
-  have h : e.symm.toLinearEquiv = e.toLinearEquiv.symm := LinearEquiv.ext fun x ↦
-    (e.toLinearEquiv.eq_symm_apply).2 (e.apply_symm_apply x)
-  rw [h, ← congrLinearEquiv_symm, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
+  rw [LieEquiv.toLinearEquiv_symm, ← congrLinearEquiv_symm, MulEquiv.coe_toMonoidHom,
+    MulEquiv.apply_symm_apply]
 
 /-- An automorphism of `L` lies in `Int L` if and only if its transport along an isomorphism
 `e : L ≃ L'` of Lie algebras lies in `Int L'`. -/
