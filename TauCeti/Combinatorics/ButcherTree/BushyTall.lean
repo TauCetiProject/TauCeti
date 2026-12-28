@@ -38,6 +38,7 @@ single vertex.
 * `TauCeti.ButcherTree.leafCount_bushy`: `bushy q` has `q` leaves for `q ≠ 0`.
 * `TauCeti.ButcherTree.order_tall`, `TauCeti.ButcherTree.density_tall`: `|tall k| = k + 1` and
   `γ(tall k) = (k + 1)!`.
+* `TauCeti.ButcherTree.leafCount_tall`: `tall k` has one leaf.
 * `TauCeti.ButcherTree.tall_injective`, `TauCeti.ButcherTree.tall_inj`: tall trees with different
   numbers of edges are different.
 * `TauCeti.ButcherTree.order_eq_two_iff`: the only tree of order two is `tall 1`.
@@ -117,8 +118,9 @@ theorem eq_unary_iff {t u : ButcherTree} : t = unary u ↔ t.children = {u} := b
   refine ⟨fun h ↦ by rw [h, children_unary], fun h ↦ ?_⟩
   rw [← node_children t, h, unary_def]
 
+-- High priority, so that this fires before `Set.mem_range` unfolds the membership.
 /-- The unary roots are the trees whose root has a single child. -/
-theorem mem_range_unary_iff {t : ButcherTree} :
+@[simp high] theorem mem_range_unary_iff {t : ButcherTree} :
     t ∈ Set.range unary ↔ Multiset.card t.children = 1 := by
   rw [Multiset.card_eq_one]
   exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, eq_unary_iff.1 hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, (eq_unary_iff.2 hu).symm⟩⟩
@@ -180,6 +182,13 @@ theorem order_tall (k : ℕ) : (tall k).order = k + 1 := by
   | zero => simp
   | succ k ih =>
     rw [tall_succ, order_unary, ih]
+
+/-- The tall tree with `k` edges has one leaf. -/
+@[simp]
+theorem leafCount_tall (k : ℕ) : (tall k).leafCount = 1 := by
+  induction k with
+  | zero => rw [tall_zero, leafCount_node_zero]
+  | succ k ih => rw [tall_succ, leafCount_unary, ih]
 
 /-- Tall trees with different numbers of edges are different. -/
 theorem tall_injective : Function.Injective tall := fun i j h ↦ by
