@@ -45,6 +45,7 @@ private theorem eq_mul_comp_of_recurrence (f : ℤ → R[X]) (a ε : R[X])
     simp only [g, show j + 2 - 1 = j + 1 by ring, add_sub_cancel_right, U_add_two,
       add_comp, sub_comp, mul_comp, ofNat_comp, X_comp] at hu ⊢
     linear_combination a * ε.comp (T R 2) * hu
+  -- Fold the right side into the local function g so the induction can use hg.
   change f n = g n
   induction n using Chebyshev.induct with
   | zero => simp [g, h₀]

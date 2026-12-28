@@ -70,8 +70,9 @@ the Lamé polynomial has the type factor `sn^{1-c} cn^c`.
 
 ## Implementation notes
 
-The operator construction and the four eigenvector and eigenvalue proofs adapt the type-`u`
-formalization in `TauCeti.Analysis.SpecialFunctions.Lame.Matrix.Basic`.
+The eigenvector and eigenvalue results apply the general matrix theorems of
+`TauCeti.Analysis.SpecialFunctions.Lame.Matrix.Basic` to `shiftedLamePolynomialOperator` in
+the basis below, as in the type-`u` formalization there.
 
 With `y = 2ξ − 1 = cos 2φ`, the Lamé polynomials of type `s` and `c` of order `2n + 1` are
 `P(ξ) = Σ A_{2p+1} V_p(y)` and `P(ξ) = Σ A_{2p+1} W_p(y)` with the Chebyshev polynomials
@@ -233,9 +234,8 @@ private theorem mul_lameOddOperator_lameOddBasis (ν k : ℝ) (c : Bool) (q : �
     mul_comp, sub_comp, one_comp, pow_comp, X_comp, intCast_comp, ofNat_comp, add_comp,
     sub_add_cancel, show q - 1 + 2 = q + 1 by ring, show q - 2 + 2 = q by ring]
     at h1 h2 h3 h3T h4 h4T h5 h6
-  simp only [shiftedLamePolynomialOperator_def, lameOddBasis_def, LinearMap.smul_apply,
-    LinearMap.sub_apply,
-    LinearMap.id_apply, lamePolynomialOperator_apply, add_sub_cancel_right,
+  simp only [shiftedLamePolynomialOperator_apply, lameOddBasis_def,
+    lamePolynomialOperator_apply, add_sub_cancel_right,
     show q - 1 - 1 = q - 2 by ring]
   push_cast [C_0] at h1 h2 h3 h3T h4 h4T h5 h6 ⊢
   cases c <;>
@@ -263,16 +263,6 @@ private theorem mul_lameOddOperator_lameOddBasis (ν k : ℝ) (c : Bool) (q : �
           8 * X * C k ^ 2 * q + 4 * X * C k ^ 2 - 4 * q - 4) * h5 +
         (-X * C k ^ 2 * C ν ^ 2 - X * C k ^ 2 * C ν + 4 * X * C k ^ 2 * q ^ 2 + 4 * q) * h6
 
-/-- Cancel the factor `ξ − 1` or `ξ` and the scalar `2` in the three-term rule. -/
-private theorem lameOddOperator_lameOddBasis_intCast (ν k : ℝ) (c : Bool) (q : ℤ) :
-    shiftedLamePolynomialOperator ν k (!c) c false (lameOddBasis c q) =
-      ((ν - 2 * q - 1) * (ν + 2 * q + 2) * k ^ 2 / 2) • lameOddBasis c (q + 1) +
-        ((2 * q + 1) ^ 2 * (2 - k ^ 2)) • lameOddBasis c q +
-        ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • lameOddBasis c (q - 1) := by
-  refine smul_right_injective ℝ[X] (two_ne_zero (α := ℝ)) ?_
-  simp only [mul_left_cancel₀ (X_sub_C_ne_zero _) (mul_lameOddOperator_lameOddBasis ν k c q)]
-  module
-
 /-- **The operator of type `s` or `c` on the Chebyshev polynomials of the third and fourth kind.**
 In the variable `ξ = sn²`, with `σ = −1` for type `s` (`c = false`) and `σ = 1` for type `c`
 (`c = true`), the operator `2L − ν(ν + 1)k²`, `L = lamePolynomialOperator ν k (!c) c false`, sends
@@ -284,19 +274,19 @@ with continuous extension at zeros of the denominators. This gives the
 three-term recurrence of the Fourier coefficients of Lamé's equation of these types (DLMF 29.3.13–
 29.3.16). -/
 theorem lamePolynomialOperator_chebyshevU_comp (ν k : ℝ) (c : Bool) (q : ℤ) :
-    (2 : ℝ) • lamePolynomialOperator ν k (!c) c false
-        ((U ℝ q + (if c then 1 else -1 : ℝ) • U ℝ (q - 1)).comp (2 * X - 1)) -
-        (ν * (ν + 1) * k ^ 2) • (U ℝ q + (if c then 1 else -1 : ℝ) • U ℝ (q - 1)).comp (2 * X - 1) =
+    shiftedLamePolynomialOperator ν k (!c) c false
+        ((U ℝ q + (if c then 1 else -1 : ℝ) • U ℝ (q - 1)).comp (2 * X - 1)) =
       ((ν - 2 * q - 1) * (ν + 2 * q + 2) * k ^ 2 / 2) •
           (U ℝ (q + 1) + (if c then 1 else -1 : ℝ) • U ℝ q).comp (2 * X - 1) +
         ((2 * q + 1) ^ 2 * (2 - k ^ 2)) •
           (U ℝ q + (if c then 1 else -1 : ℝ) • U ℝ (q - 1)).comp (2 * X - 1) +
         ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) •
           (U ℝ (q - 1) + (if c then 1 else -1 : ℝ) • U ℝ (q - 2)).comp (2 * X - 1) := by
-  simpa only [shiftedLamePolynomialOperator_def, lameOddBasis_def, LinearMap.sub_apply,
-    LinearMap.smul_apply, LinearMap.id_apply, add_sub_cancel_right,
-    show q - 1 - 1 = q - 2 by ring]
-    using lameOddOperator_lameOddBasis_intCast ν k c q
+  refine smul_right_injective ℝ[X] (two_ne_zero (α := ℝ)) ?_
+  have h := mul_left_cancel₀ (X_sub_C_ne_zero _) (mul_lameOddOperator_lameOddBasis ν k c q)
+  simp only [lameOddBasis_def, add_sub_cancel_right, show q - 1 - 1 = q - 2 by ring] at h
+  simp only [h]
+  module
 
 /-! ### The basis of the polynomials of degree at most `n` -/
 
@@ -306,7 +296,12 @@ private theorem lameOddOperator_lameOddBasis (ν k : ℝ) (c : Bool) (q : ℕ) :
       lameOddGamma ν k (q + 1) • lameOddBasis c ((q + 1 : ℕ) : ℤ) +
         lameOddBeta ν k c q • lameOddBasis c q +
         if q = 0 then 0 else lameOddAlpha ν k (q - 1) • lameOddBasis c ((q - 1 : ℕ) : ℤ) := by
-  rw [lameOddOperator_lameOddBasis_intCast, lameOddGamma_def]
+  have h := lamePolynomialOperator_chebyshevU_comp ν k c q
+  rw [← lameOddBasis_def, ← show (q : ℤ) - 1 - 1 = q - 2 by ring,
+    ← lameOddBasis_def] at h
+  have hnext := lameOddBasis_def c (q + 1)
+  rw [add_sub_cancel_right] at hnext
+  rw [h, ← hnext, lameOddGamma_def]
   rcases q with _ | q
   · -- `U_{-1} + σ U_{-2} = -σ (U_0 + σ U_{-1})`: the coefficient `α_{-1}` moves into `β₀`.
     have hB : lameOddBasis c (-1) = (-(if c then 1 else -1) : ℝ) • lameOddBasis c 0 := by
@@ -328,6 +323,8 @@ private def lameOddSeq (c : Bool) : Polynomial.Sequence ℝ where
     rw [lameOddBasis_def, degree_comp (by rw [h]; exact zero_lt_one),
       Chebyshev.degree_U_add_smul_U_sub_one, h, mul_one]
 
+private theorem lameOddSeq_apply (c : Bool) (q : ℕ) : lameOddSeq c q = lameOddBasis c q := (rfl)
+
 private theorem shiftedLamePolynomialOperator_sum_lameOddSeq (k : ℝ) (c : Bool) (n : ℕ)
     (A : Fin (n + 1) → ℝ) :
     shiftedLamePolynomialOperator ((2 * n + 1 : ℕ) : ℝ) k (!c) c false
@@ -336,7 +333,8 @@ private theorem shiftedLamePolynomialOperator_sum_lameOddSeq (k : ℝ) (c : Bool
   rw [lameOddMatrix_def]
   push_cast
   exact map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul _ _ _ (v := (lameOddSeq c))
-    (fun j _ ↦ lameOddOperator_lameOddBasis (2 * n + 1) k c j)
+    (fun j _ ↦ by
+      simpa only [lameOddSeq_apply] using lameOddOperator_lameOddBasis (2 * n + 1) k c j)
     (by rw [lameOddGamma_two_mul_add_one, zero_smul]) A
 
 /-! ### Chebyshev and Fourier forms -/
@@ -364,7 +362,7 @@ private theorem lameTypeFactor_mul_eval_lameOddBasis (k : ℝ) (c : Bool) (q : �
     refine ⟨rfl, ?_⟩
     rw [hsn, Chebyshev.T_real_cos]
     push_cast
-    ring_nf
+    congr 1
   · have h := congr(($(Chebyshev.U_two_mul_eq_comp ℝ q)).eval (jacobiSn k z))
     simp only [eval_comp] at h
     simp only [lameTypeFactor_def, lameOddBasis_def, Bool.not_true, ite_true, ite_false,
@@ -373,7 +371,7 @@ private theorem lameTypeFactor_mul_eval_lameOddBasis (k : ℝ) (c : Bool) (q : �
     refine ⟨rfl, ?_⟩
     rw [hsn, hcn, mul_comm, Chebyshev.U_real_cos]
     push_cast
-    ring_nf
+    congr 1
 
 /-- The type factor times `Σ_{p ≤ n} A_p (U_p + σU_{p−1})(2sn² − 1)`, in Chebyshev and Fourier
 form (DLMF 29.15.8, 29.15.13, 29.15.44–29.15.45). -/
@@ -412,7 +410,8 @@ theorem exists_isLamePolynomial_of_lameOddMatrix_mulVec_eq_smul (hk₀ : k ≠ 0
         lameTypeFactor k (!c) c false z * P.eval (jacobiSn k z ^ 2) =
           ∑ p : Fin (n + 1), A p *
             (if c then Real.sin else Real.cos) ((2 * (p : ℕ) + 1) * (π / 2 - jacobiAm k z)) := by
-  refine ⟨∑ i, A i • lameOddSeq c i, ?_, lameTypeFactor_mul_eval_sum_smul_lameOddBasis k c A⟩
+  refine ⟨∑ i, A i • lameOddSeq c i, ?_, by
+    simpa only [lameOddSeq_apply] using lameTypeFactor_mul_eval_sum_smul_lameOddBasis k c A⟩
   simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one,
     add_assoc, one_add_one_eq_two] using
     isLamePolynomial_sum_of_mulVec_eq_smul (lameOddSeq c)
@@ -447,7 +446,7 @@ theorem exists_lameOddMatrix_mulVec_eq_smul_of_isLamePolynomial (c : Bool) {n : 
   refine ⟨A, hA, ?_, ?_⟩
   · simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one,
       add_assoc, one_add_one_eq_two] using he
-  · exact lameTypeFactor_mul_eval_sum_smul_lameOddBasis k c A
+  · simpa only [lameOddSeq_apply] using lameTypeFactor_mul_eval_sum_smul_lameOddBasis k c A
 
 /-- **The eigenvalues of `M` are the Lamé eigenvalues of type `s` or `c`** (DLMF 29.15.12,
 29.15.17): for `k ≠ 0` and `k² < 1`, a real `H` is a root of the characteristic polynomial of

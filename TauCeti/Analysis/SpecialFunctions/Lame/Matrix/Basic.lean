@@ -15,7 +15,14 @@ import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.LinearMap
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
-# The tridiagonal matrix of the Lamé polynomials of type `u`
+# Matrix representations of the Lamé operator and the tridiagonal matrix of type `u`
+
+For any type `(s, c, d)`, a matrix representing the shifted Lamé operator in the first
+`n + 1` terms of a polynomial sequence relates coefficient vectors to Lamé polynomials.
+This gives the eigenvalues and eigenvectors for type `u` here and for types `s` and `c` in
+`TauCeti.Analysis.SpecialFunctions.Lame.Matrix.Odd`.
+
+## The matrix of type `u`
 
 For real `ν` and modulus `k`, let (DLMF 29.3.11–29.3.12)
 
@@ -42,6 +49,8 @@ eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n`
 
 ## Main definitions
 
+* `TauCeti.shiftedLamePolynomialOperator ν k s c d` is `2L − ν(ν + 1)k²` for the Lamé
+  polynomial operator `L` of type `(s, c, d)`.
 * `TauCeti.lameAlpha`, `TauCeti.lameBeta`, `TauCeti.lameGamma`: the coefficients `α_p`, `β_p`,
   `γ_p` of DLMF 29.3.11–29.3.12.
 * `TauCeti.lameUMatrix ν k n`: the tridiagonal matrix `M` of DLMF 29.15.2.
@@ -50,9 +59,12 @@ eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n`
 
 * `TauCeti.eval_charpoly_eq_zero_iff_exists_isLamePolynomial`: for any type, a matrix
   representing the shifted Lamé operator in a polynomial sequence has the shifted Lamé
-  eigenvalues as its real characteristic roots under the order and modulus hypotheses below.
-* `TauCeti.exists_strictMono_charpoly_eq_prod_of_isLamePolynomial`: the eigenvalue count
-  gives the full factorization from the inclusion of the shifted eigenvalues among the roots.
+  eigenvalues as its real characteristic roots when `k ≠ 0`, `k² < 1`
+  and `ν = 2n + s + c + d`.
+* `TauCeti.exists_strictMono_charpoly_eq_prod_of_isLamePolynomial`: under the same conditions,
+  if all shifted Lamé eigenvalues `2h − shift` are roots of the characteristic polynomial of an
+  `(n + 1) × (n + 1)` matrix, it equals `∏_{m=0}^{n} (X − (2e_m − shift))`, where
+  `e₀ < ⋯ < e_n` enumerate the Lamé eigenvalues.
 * `TauCeti.lamePolynomialOperator_chebyshevT_comp`: in the variable `ξ = sn²`, the operator
   `2L − ν(ν + 1)k²` of type `u` acts on the Chebyshev polynomials `T_q(2ξ − 1)`, which are
   `cos 2qφ`, by the three-term rule with the coefficients `α`, `β`, `γ`.
@@ -186,7 +198,9 @@ theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
 
 /-! ### From a matrix representation to Lamé eigenvalues -/
 
-/-- The shifted Lamé operator of DLMF 29.15, with eigenvalue `H = 2h − ν(ν + 1)k²`. -/
+/-- The operator `2L − ν(ν + 1)k²` on `ℝ[X]`, where `L = lamePolynomialOperator ν k s c d`.
+An eigenvector of `L` with eigenvalue `h` has eigenvalue `H = 2h − ν(ν + 1)k²` for this operator
+(DLMF 29.3.9). -/
 def shiftedLamePolynomialOperator (ν k : ℝ) (s c d : Bool) : ℝ[X] →ₗ[ℝ] ℝ[X] :=
   (2 : ℝ) • lamePolynomialOperator ν k s c d - (ν * (ν + 1) * k ^ 2) • LinearMap.id
 
@@ -195,18 +209,17 @@ theorem shiftedLamePolynomialOperator_def (ν k : ℝ) (s c d : Bool) :
     shiftedLamePolynomialOperator ν k s c d =
       (2 : ℝ) • lamePolynomialOperator ν k s c d - (ν * (ν + 1) * k ^ 2) • LinearMap.id := (rfl)
 
+/-- Evaluation of the shifted Lamé operator on a polynomial. -/
+@[simp] theorem shiftedLamePolynomialOperator_apply (ν k : ℝ) (s c d : Bool) (P : ℝ[X]) :
+    shiftedLamePolynomialOperator ν k s c d P =
+      (2 : ℝ) • lamePolynomialOperator ν k s c d P - (ν * (ν + 1) * k ^ 2) • P := (rfl)
+
 section
 
 variable {ν n : ℕ} {k : ℝ} {s c d : Bool} (S : Polynomial.Sequence ℝ)
   {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
   (hM : ∀ A : Fin (n + 1) → ℝ,
     shiftedLamePolynomialOperator ν k s c d (∑ i, A i • S i) = ∑ i, (M *ᵥ A) i • S i)
-
-private theorem injective_lameSum :
-    Function.Injective (Fintype.linearCombination ℝ fun i : Fin (n + 1) ↦ S i) := by
-  simpa only [Function.Injective, Fintype.linearCombination_apply] using
-    S.injective_sum_fin_smul (n + 1)
-      (fun i _ ↦ (IsRegular.of_ne_zero (leadingCoeff_ne_zero.2 (S.ne_zero i))).right)
 
 include hM
 
@@ -215,10 +228,13 @@ equation is the Lamé operator equation with eigenvalue `(H + ν(ν + 1)k²)/2`.
 theorem mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq (A : Fin (n + 1) → ℝ) (H : ℝ) :
     M *ᵥ A = H • A ↔ lamePolynomialOperator ν k s c d (∑ i, A i • S i) =
       ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) • ∑ i, A i • S i := by
-  rw [← (injective_lameSum (n := n) S).eq_iff, map_smul,
-    Fintype.linearCombination_apply, Fintype.linearCombination_apply, ← hM,
-    shiftedLamePolynomialOperator_def, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.smul_apply, LinearMap.id_apply, sub_eq_iff_eq_add, ← add_smul]
+  have hinj :=
+    (S.linearIndependent.comp _ (Fin.val_injective (n := n + 1))).fintypeLinearCombination_injective
+  rw [← hinj.eq_iff, map_smul,
+    Fintype.linearCombination_apply, Fintype.linearCombination_apply]
+  simp only [Function.comp_apply]
+  rw [← hM,
+    shiftedLamePolynomialOperator_apply, sub_eq_iff_eq_add, ← add_smul]
   constructor
   · intro he
     rw [div_eq_inv_mul, ← smul_smul, ← he, inv_smul_smul₀ (two_ne_zero (α := ℝ))]
@@ -235,8 +251,8 @@ theorem isLamePolynomial_sum_of_mulVec_eq_smul (hk₀ : k ≠ 0) (hk : k ^ 2 < 1
   refine ⟨(mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq S hM A H).mp he, ?_⟩
   intro hz
   apply hA
-  apply injective_lameSum S
-  rw [map_zero, Fintype.linearCombination_apply, hz]
+  apply (S.linearIndependent.comp _ Fin.val_injective).fintypeLinearCombination_injective
+  simpa only [map_zero, Fintype.linearCombination_apply, Function.comp_apply] using hz
 
 /-- For `k² < 1` and `ν = 2n + s + c + d`, the coefficients of a Lamé polynomial in `S`
 form a nonzero eigenvector of the shifted operator matrix with eigenvalue `2h − ν(ν + 1)k²`. -/
@@ -317,7 +333,7 @@ private theorem lameUOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
       ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
         (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
         ((ν + 2 * q) * (ν - 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q - 1)).comp (2 * X - 1) := by
-  simpa [shiftedLamePolynomialOperator_def] using lamePolynomialOperator_chebyshevT_comp ν k q
+  simpa using lamePolynomialOperator_chebyshevT_comp ν k q
 
 /-- The shifted operator on the basis `lameUBasis`: the column `q` of `M`. -/
 private theorem lameUOperator_lameUBasis (ν k : ℝ) (q : ℕ) :
@@ -363,7 +379,7 @@ private theorem shiftedLamePolynomialOperator_sum_lameUSeq (k : ℝ) (n : ℕ)
   rw [lameUMatrix_def]
   push_cast
   exact map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul _ _ _ (v := lameUSeq)
-    (fun j _ ↦ lameUOperator_lameUBasis (2 * n) k j)
+    (fun j _ ↦ by simpa only [lameUSeq_apply] using lameUOperator_lameUBasis (2 * n) k j)
     (by rw [lameGamma_two_mul_add_one, zero_smul]) A
 
 /-- The value at `ξ = sn²(z)` of `lameUSum n A`, in Chebyshev form (DLMF 29.15.43). -/
