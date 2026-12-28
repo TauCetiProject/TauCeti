@@ -131,11 +131,11 @@ time. -/
 private theorem pentagon_assocHom (M N K : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
     (twoSidedTensorFunctor k C).ActionPentagon assocHom M N K Z := by
   -- In each step, the source of the pentagon identity is by definition the value at the varying
-  -- object of the composite functor given to `Mat_.map_hom_ext_on_embedding`.
+  -- object of the composite functor given to `Functor.map_hom_ext_on_embedding`.
   have h₁ (P Q : LinearTensor k C Cᴹᵒᵖ) (K : DeligneProduct k C Cᴹᵒᵖ) :
       (twoSidedTensorFunctor k C).ActionPentagon assocHom
         ((Mat_.embedding _).obj P) ((Mat_.embedding _).obj Q) K Z :=
-    (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
+    (Functor.actionPentagon_iff ..).2 <| Functor.map_hom_ext_on_embedding
       (tensorLeft ((Mat_.embedding _).obj P ⊗ (Mat_.embedding _).obj Q) ⋙
         twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun R u ↦ by
           simpa only [Functor.comp_map, evaluation_obj_map, curriedTensor_obj_map] using
@@ -143,13 +143,13 @@ private theorem pentagon_assocHom (M N K : DeligneProduct k C Cᴹᵒᵖ) (Z : C
               assocHom_naturality_right u
   have h₂ (P : LinearTensor k C Cᴹᵒᵖ) (N K : DeligneProduct k C Cᴹᵒᵖ) :
       (twoSidedTensorFunctor k C).ActionPentagon assocHom ((Mat_.embedding _).obj P) N K Z :=
-    (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
+    (Functor.actionPentagon_iff ..).2 <| Functor.map_hom_ext_on_embedding
       (tensorLeft ((Mat_.embedding _).obj P) ⋙ tensorRight K ⋙
         twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun Q u ↦ by
           simpa only [Functor.comp_map, evaluation_obj_map, curriedTensor_obj_map,
             Functor.flip_obj_map, curriedTensor_map_app] using
             (h₁ P Q K).comp_middle assocHom_naturality_left assocHom_naturality_middle u
-  exact (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
+  exact (Functor.actionPentagon_iff ..).2 <| Functor.map_hom_ext_on_embedding
     (tensorRight N ⋙ tensorRight K ⋙ twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z)
       fun P u ↦ by
         simpa only [Functor.comp_map, evaluation_obj_map, Functor.flip_obj_map,
@@ -262,9 +262,8 @@ theorem actionObjPairIso_inv_naturality {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X �
     (Z : C) :
     (actionObjPairIso k X Y Z).inv ≫
         (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)).map (LinearTensor.tmul f g) ⊵ₗ Z =
-      (f ⊗ₘ (Z ◁ g.unmop)) ≫ (actionObjPairIso k X' Y' Z).inv := by
-  rw [Iso.inv_comp_eq, ← Category.assoc, ← actionObjPairIso_hom_naturality, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id]
+      (f ⊗ₘ (Z ◁ g.unmop)) ≫ (actionObjPairIso k X' Y' Z).inv :=
+  (CommSq.vert_inv ⟨actionObjPairIso_hom_naturality f g Z⟩).w.symm
 
 /-- The comparison `actionObjPairIso` is natural in the object acted on. -/
 @[reassoc]

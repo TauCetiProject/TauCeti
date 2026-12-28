@@ -134,8 +134,8 @@ theorem actionPentagon_of_restriction (E : D ⥤ B) [E.Monoidal]
           (e P (Q ⊙ₗ Z)).inv ≫ (F.obj (E.obj P)).map (e Q Z).inv)
     (P Q R : D) (Z : C) : F.ActionPentagon A (E.obj P) (E.obj Q) (E.obj R) Z := by
   have he₂' (P : D) {Z Z' : C} (h : Z ⟶ Z') :
-      (e P Z).inv ≫ (F.obj (E.obj P)).map h = P ⊴ₗ h ≫ (e P Z').inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, ← he₂, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+      (e P Z).inv ≫ (F.obj (E.obj P)).map h = P ⊴ₗ h ≫ (e P Z').inv :=
+    (CommSq.vert_inv (g := e P Z) (h := e P Z') ⟨he₂ P h⟩).w.symm
   have hδ := (F ⋙ (evaluation C C).obj Z).congr_map (OplaxMonoidal.associativity E P Q R)
   simp only [comp_map, evaluation_obj_map, Functor.map_comp, NatTrans.comp_app] at hδ
   -- After composition with the comparison from `E.obj ((P ⊗ Q) ⊗ R)`, each side is a composite of

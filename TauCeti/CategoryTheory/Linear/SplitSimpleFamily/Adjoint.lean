@@ -55,14 +55,12 @@ private theorem exists_bijective_map_comp (Y : D) [∀ i, Module.Free R (F.obj (
   let b (i : ι) : Basis (κ i) R (F.obj (S i) ⟶ Y) := Free.chooseBasis R _
   have := Fintype.ofFinite ι
   let P (a : Σ i, κ i) : C := S a.1
-  let ε : F.obj (⨁ P) ⟶ Y := ∑ a, F.map (biproduct.π P a) ≫ b a.1 a.2
+  let hc := isColimitCofanMkObjOfIsColimit F P _ (biproduct.isColimit P)
+  let ε : F.obj (⨁ P) ⟶ Y := hc.desc (Cofan.mk Y fun a ↦ b a.1 a.2)
   -- The value of the map on a combination of the inclusions of the copies of `S i`.
   have hval (i : ι) (c : κ i → R) :
       F.map (∑ j, c j • biproduct.ι P ⟨i, j⟩) ≫ ε = ∑ j, c j • b i j := by
-    have hι (a : Σ i, κ i) : F.map (biproduct.ι P a) ≫ ε = b a.1 a.2 := by
-      rw [Preadditive.comp_sum, Finset.sum_eq_single a (fun a' _ ha ↦ ?_) (by simp),
-        ← F.map_comp_assoc, biproduct.ι_π_self, F.map_id, Category.id_comp]
-      rw [← F.map_comp_assoc, biproduct.ι_π_ne _ ha.symm, F.map_zero, zero_comp]
+    have hι (a : Σ i, κ i) : F.map (biproduct.ι P a) ≫ ε = b a.1 a.2 := hc.fac _ ⟨a⟩
     simp only [F.map_sum, F.map_smul, Preadditive.sum_comp, Linear.smul_comp, hι]
   -- Every morphism from `S i` is such a combination.
   have hcomb (i : ι) (g : S i ⟶ ⨁ P) : ∃ c : κ i → R, ∑ j, c j • biproduct.ι P ⟨i, j⟩ = g := by

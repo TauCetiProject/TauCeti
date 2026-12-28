@@ -69,8 +69,9 @@ morphisms between distinct members; this is the semisimplicity of the Deligne pr
   components `TauCeti.DeligneProduct.biproductIso_hom_π` and
   `TauCeti.DeligneProduct.ι_biproductIso_inv`;
 * `TauCeti.IsSplitSimpleFamily.deligneProduct`: products of split simple families;
-* `TauCeti.IsSplitSimpleFamily.exists_map_id_tmul_comp_ι`: every morphism `S i ⊠ Z ⟶ ⨁ l, S l ⊠ Y l`
-  is `𝟙 ⊠ h` into the `i`-th summand.
+* `CategoryTheory.HomOrthogonal.exists_map_id_tmul_comp_ι`: for a hom-orthogonal family `S` such
+  that the endomorphisms of `S i` are scalars, every morphism `S i ⊠ Z ⟶ ⨁ l, S l ⊠ Y l` is `𝟙 ⊠ h`
+  into the `i`-th summand.
 
 ## References
 
@@ -752,11 +753,24 @@ theorem deligneProduct (hS : IsSplitSimpleFamily k S) (hT : IsSplitSimpleFamily 
           DeligneProduct.biproductIso (fun x ↦ S (a i x)) (fun y ↦ T (b i y))) ≪≫
       biproductBiproductIso _ _
 
-omit [HasFiniteBiproducts D] in
-/-- If `S` is a finite split simple family, every morphism from `S i ⊠ Z` to `⨁ l, S l ⊠ Y l` is
-`𝟙 ⊠ h` into the `i`-th summand. -/
-theorem exists_map_id_tmul_comp_ι [Finite ι] (hS : IsSplitSimpleFamily k S) (Y : ι → D) (i : ι)
-    (Z : D) (g : (Mat_.embedding (LinearTensor k C D)).obj ⟨S i, Z⟩ ⟶
+end IsSplitSimpleFamily
+
+end TauCeti
+
+namespace CategoryTheory.HomOrthogonal
+
+open TauCeti
+
+variable {k : Type w} [CommSemiring k]
+  {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear k C]
+  {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear k D]
+  {ι : Type*} {S : ι → C}
+
+/-- If `S` is a finite hom-orthogonal family and every endomorphism of `S i` is a scalar, every
+morphism from `S i ⊠ Z` to `⨁ l, S l ⊠ Y l` is `𝟙 ⊠ h` into the `i`-th summand. -/
+theorem exists_map_id_tmul_comp_ι [Finite ι] (hS : HomOrthogonal S) (Y : ι → D) (i : ι)
+    (hi : Function.Surjective (algebraMap k (End (S i)))) (Z : D)
+    (g : (Mat_.embedding (LinearTensor k C D)).obj ⟨S i, Z⟩ ⟶
       ⨁ fun l ↦ (Mat_.embedding (LinearTensor k C D)).obj ⟨S l, Y l⟩) :
     ∃ h : Z ⟶ Y i, (Mat_.embedding _).map (LinearTensor.tmul (𝟙 (S i)) h) ≫
       biproduct.ι (fun l ↦ (Mat_.embedding (LinearTensor k C D)).obj ⟨S l, Y l⟩) i = g := by
@@ -769,16 +783,14 @@ theorem exists_map_id_tmul_comp_ι [Finite ι] (hS : IsSplitSimpleFamily k S) (Y
     by_cases hl : i = l
     · subst hl
       simp
-    · have : Subsingleton (S i ⟶ S l) := hS.homOrthogonal hl
+    · have : Subsingleton (S i ⟶ S l) := hS hl
       have : Subsingleton ((⟨S i, Z⟩ : LinearTensor k C D) ⟶ ⟨S l, Y l⟩) := inferInstance
       have := ((Mat_.embedding (LinearTensor k C D)).map_surjective (X := ⟨S i, Z⟩)
         (Y := ⟨S l, Y l⟩)).subsingleton
       exact Subsingleton.elim _ _
   -- The first tensor factor of a morphism to `S i ⊠ Y i` is a scalar.
   obtain ⟨t, ht⟩ := (Mat_.embedding (LinearTensor k C D)).map_surjective (g ≫ biproduct.π _ i)
-  obtain ⟨h, rfl⟩ := LinearTensor.surjective_id_tmul (hS.bijective_algebraMap i).2 Z (Y i) t
+  obtain ⟨h, rfl⟩ := LinearTensor.surjective_id_tmul hi Z (Y i) t
   exact ⟨h, by rw [ht, ← hg]⟩
 
-end IsSplitSimpleFamily
-
-end TauCeti
+end CategoryTheory.HomOrthogonal

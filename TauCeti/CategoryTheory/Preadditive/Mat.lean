@@ -457,8 +457,9 @@ theorem objIsoBiproductEmbedding_naturality [HasFiniteBiproducts E]
 
 /-- Morphisms out of the value of an additive functor at a matrix object are determined by their
 composites with the images of the morphisms from one-term families. -/
-theorem map_hom_ext_on_embedding (L : Mat_ C ⥤ E) [L.Additive] {X : Mat_ C} {Y : E}
-    {f g : L.obj X ⟶ Y} (h : ∀ (P : C) (u : (embedding C).obj P ⟶ X), L.map u ≫ f = L.map u ≫ g) :
+theorem _root_.CategoryTheory.Functor.map_hom_ext_on_embedding (L : Mat_ C ⥤ E) [L.Additive]
+    {X : Mat_ C} {Y : E} {f g : L.obj X ⟶ Y}
+    (h : ∀ (P : C) (u : (embedding C).obj P ⟶ X), L.map u ≫ f = L.map u ≫ g) :
     f = g := by
   apply (cancel_epi (X.objIsoBiproductEmbedding L).inv).1
   apply biproduct.hom_ext'
@@ -470,7 +471,7 @@ components on the one-term families. -/
 theorem natTrans_ext_on_embedding {L G : Mat_ C ⥤ E} [L.Additive] {α β : L ⟶ G}
     (h : ∀ X : C, α.app ((embedding C).obj X) = β.app ((embedding C).obj X)) : α = β := by
   ext X
-  exact map_hom_ext_on_embedding L fun P u ↦ by simp only [α.naturality, β.naturality, h]
+  exact L.map_hom_ext_on_embedding fun P u ↦ by simp only [α.naturality, β.naturality, h]
 
 /-- The projection from a one-term matrix to its sole summand is the identity. -/
 @[reassoc]

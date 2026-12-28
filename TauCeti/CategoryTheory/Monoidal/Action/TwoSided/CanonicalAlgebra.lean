@@ -33,7 +33,8 @@ Radford's formula, which compares the fourth dual with the identity.
 
 * `TauCeti.DeligneProduct.isLeftAdjoint_actionRight`: the two-sided action has internal Homs if `C`
   has a finite split simple family, with an instance for finite semisimple categories with finitely
-  many simple classes over an algebraically closed field;
+  many simple classes over an algebraically closed field, whose simple objects have
+  finite-dimensional endomorphisms;
 * `TauCeti.canonicalAlgebra`: the canonical algebra, an algebra object of `C ⊠ Cᴹᵒᵖ`;
 * `TauCeti.canonicalAlgebra.eval`: its evaluation, with `TauCeti.canonicalAlgebra.mul_eval` and
   `TauCeti.canonicalAlgebra.one_eval` characterizing the multiplication and the unit;
@@ -297,13 +298,10 @@ private theorem isIso_desc_ofLeftDual (hS : IsSplitSimpleFamily k S) :
     exact (hφψ h).trans <| (Equiv.eq_symm_apply _).2 <|
       tensorLeftHomEquiv_whiskerLeft_comp_evaluation h
   have hψ : Function.Surjective ψ := fun g ↦ by
-    obtain ⟨h, hh⟩ := hS.exists_map_id_tmul_comp_ι (fun l ↦ mop (ᘁ(S l) : C)) i (mop (S j)) g
+    obtain ⟨h, hh⟩ := hS.homOrthogonal.exists_map_id_tmul_comp_ι
+      (fun l ↦ mop (ᘁ(S l) : C)) i (hS.bijective_algebraMap i).2 (mop (S j)) g
     exact ⟨h.unmop, by simpa only [ψ, Quiver.Hom.mop_unmop] using hh⟩
-  have hφ : Function.Bijective φ := by
-    refine ⟨fun g g' h ↦ ?_, hbij.2.of_comp⟩
-    obtain ⟨h₁, rfl⟩ := hψ g
-    obtain ⟨h₂, rfl⟩ := hψ g'
-    rw [hbij.1 h]
+  have hφ : Function.Bijective φ := ⟨hbij.1.of_comp_right hψ, hbij.2.of_comp⟩
   exact ((pairHomEquiv k (S i) (mop (S j))).bijective.of_comp_iff' _).1 hφ
 
 /-- **The canonical algebra as a direct sum.** If `S` is a finite split simple family, the canonical
