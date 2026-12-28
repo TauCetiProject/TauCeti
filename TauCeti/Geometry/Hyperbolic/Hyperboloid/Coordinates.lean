@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
@@ -221,13 +222,8 @@ theorem lorentz_eq_dotProduct_lorentzMatrix_mulVec {n : ℕ} (x y : Fin (n + 1) 
 theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} :
     (∀ x y, lorentz (M *ᵥ x) (M *ᵥ y) = lorentz x y) ↔
       Mᵀ * lorentzMatrix n * M = lorentzMatrix n := by
-  have h (x y : Fin (n + 1) → ℝ) :
-      lorentz (M *ᵥ x) (M *ᵥ y) = x ⬝ᵥ (Mᵀ * lorentzMatrix n * M) *ᵥ y := by
-    rw [lorentz_eq_dotProduct_lorentzMatrix_mulVec, ← vecMul_transpose, ← dotProduct_mulVec,
-      mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
-  simp_rw [h, lorentz_eq_dotProduct_lorentzMatrix_mulVec, ext_iff_mulVec]
-  refine ⟨fun H y ↦ dotProduct_eq _ _ fun x ↦ ?_, fun H x y ↦ by rw [H]⟩
-  rw [dotProduct_comm, H, dotProduct_comm]
+  simpa [lorentz_eq_dotProduct_lorentzMatrix_mulVec] using
+    (transpose_map_mul_mul_eq_self_iff (σ := RingHom.id ℝ) (Q := lorentzMatrix n) (g := M)).symm
 
 /-! ### The hyperboloid and the base point -/
 
