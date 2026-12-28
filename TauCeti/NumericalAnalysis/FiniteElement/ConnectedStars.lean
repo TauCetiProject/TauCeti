@@ -71,18 +71,17 @@ theorem reflTransGen_sharesFacet_of_isPreconnected {U : Set (EuclideanSpace ℝ 
   rw [(M.cell j).coe_cellOpen_eq_interior (M.affineSpan_cell_eq_top j)] at hzj
   exact (eq_of_mem_interior_of_mem_closedInterior hzj hzk).symm ▸ k.property
 
-/-- Every conforming mesh of a Lipschitz domain has facet-connected stars. No shape
-regularity or global connectedness of the domain is required. -/
-theorem hasConnectedStars_of_isLipschitzDomain {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (hΩ : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))).IsLipschitzDomain E) :
+/-- A mesh has facet-connected stars if its open domain has preconnected approach regions
+at every point. -/
+theorem hasConnectedStars_of_isPreconnectedApproachAt
+    (hΩ : ∀ x, IsPreconnectedApproachAt (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) x) :
     M.HasConnectedStars := by
   rw [hasConnectedStars_iff]
   intro x i j hi hj
   -- Near x only cells of its star occur.
   have hstar := (locallyFinite_of_finite fun k => (M.cell k).closedInterior).eventually_subset
     (fun k => (M.cell k).isClosed_closedInterior) x
-  obtain ⟨N, hN, hsub, hc⟩ :=
-    isPreconnectedApproachAt_def.1 (hΩ.isPreconnectedApproachAt x) _ hstar
+  obtain ⟨N, hN, hsub, hc⟩ := isPreconnectedApproachAt_def.1 (hΩ x) _ hstar
   have hmeet (k : Fin M.numCells) (hk : x ∈ (M.cell k).closedInterior) :
       (((M.domainOpens : Set _) ∩ N) ∩ (M.cell k).closedInterior).Nonempty := by
     rw [← (M.cell k).closure_cellOpen ((M.cell k).cellOpen_nonempty (M.affineSpan_cell_eq_top k))]
@@ -93,5 +92,12 @@ theorem hasConnectedStars_of_isLipschitzDomain {E : Type*} [NormedAddCommGroup E
     (M.reflTransGen_sharesFacet_of_isPreconnected inter_subset_left hc (hmeet i hi) (hmeet j hj))
   rintro a b ⟨hab, y, hy, ha, hb⟩
   exact ⟨hab, hsub hy.2 ha, hsub hy.2 hb⟩
+
+/-- Every conforming mesh of a Lipschitz domain has facet-connected stars. No shape
+regularity or global connectedness of the domain is required. -/
+theorem hasConnectedStars_of_isLipschitzDomain {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hΩ : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))).IsLipschitzDomain E) :
+    M.HasConnectedStars :=
+  M.hasConnectedStars_of_isPreconnectedApproachAt hΩ.isPreconnectedApproachAt
 
 end TauCeti.SimplicialMesh

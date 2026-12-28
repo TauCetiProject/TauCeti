@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Topology.ClusterSet
 public import TauCeti.Topology.Connected.FiniteComponents
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Convex.ClusterSet
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -117,14 +118,12 @@ theorem isPreconnectedApproachAt (hΩ : Ω.IsLipschitzDomain E) (x : F) :
     IsPreconnectedApproachAt Ω x := by
   by_cases hcl : x ∈ closure Ω
   case neg => exact isPreconnectedApproachAt_of_notMem_closure hcl
+  by_cases hi : x ∈ interior Ω
+  · rw [← univ_inter Ω]
+    exact (isPreconnectedApproachAt_inter_of_mem_nhds (mem_interior_iff_mem_nhds.1 hi)).2
+      (convex_univ.isPreconnectedApproachAt x)
   rw [isPreconnectedApproachAt_def]
   intro V hV
-  by_cases hi : x ∈ interior Ω
-  · obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.1
-      (Filter.inter_mem hV (mem_interior_iff_mem_nhds.1 hi))
-    refine ⟨ball x r, ball_mem_nhds x hr, hsub.trans inter_subset_left, ?_⟩
-    rw [inter_eq_self_of_subset_right (hsub.trans inter_subset_right)]
-    exact (convex_ball x r).isPreconnected
   have hx : x ∈ frontier Ω := ⟨hcl, hi⟩
   obtain ⟨e₀, γ₀, K, h₀, r₀, hc₀, hxC⟩ :=
     isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ x hx
