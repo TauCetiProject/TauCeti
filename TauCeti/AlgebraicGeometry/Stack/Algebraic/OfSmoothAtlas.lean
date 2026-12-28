@@ -33,8 +33,8 @@ hence an algebraic space, and being an algebraic space is étale local on `S`.
   representable by smooth surjective morphisms of schemes is a smooth atlas.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_etale_lift`: a morphism from a scheme to a stack
   lifts to a smooth atlas étale locally on the scheme.
-* `TauCeti.AlgebraicGeometry.SmoothAtlas.isRepresentableBySpaces`: morphisms from schemes to a stack
-  with a smooth atlas are representable by algebraic spaces.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_smoothAtlas`: morphisms from schemes to a
+  stack with a smooth atlas are representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack.of_smoothAtlas`,
   `TauCeti.AlgebraicGeometry.isAlgebraicStack_iff_exists_smoothAtlas`: a stack in groupoids is
   algebraic exactly when it has a smooth atlas.
@@ -102,7 +102,7 @@ theorem SmoothAtlas.exists_etale_lift {X : SchPseudofunctor.{u}} {U : Scheme.{u}
 /-- **Morphisms from schemes to a stack with a smooth atlas.** If a stack in groupoids `X` has a
 smooth atlas `a : h_U ⟶ X`, every morphism to `X` from a scheme is representable by algebraic
 spaces. -/
-theorem SmoothAtlas.isRepresentableBySpaces {X : StackInGroupoids.{u}} {U : Scheme.{u}}
+theorem IsRepresentableBySpaces.of_smoothAtlas {X : StackInGroupoids.{u}} {U : Scheme.{u}}
     {a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor} (ha : SmoothAtlas a)
     {T : Scheme.{u}} (x : (ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :
     IsRepresentableBySpaces x := (isRepresentableBySpaces_iff x).2 fun S y ↦ by
@@ -136,7 +136,7 @@ theorem IsAlgebraicStack.of_smoothAtlas {X : StackInGroupoids.{u}} {U : Scheme.{
     (ha : SmoothAtlas a) :
     IsAlgebraicStack X :=
   isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas.2
-    ⟨fun _ x ↦ ha.isRepresentableBySpaces x, U, a, ha⟩
+    ⟨fun _ x ↦ .of_smoothAtlas ha x, U, a, ha⟩
 
 /-- A stack in groupoids is algebraic exactly when it has a smooth atlas. -/
 theorem isAlgebraicStack_iff_exists_smoothAtlas {X : StackInGroupoids.{u}} :

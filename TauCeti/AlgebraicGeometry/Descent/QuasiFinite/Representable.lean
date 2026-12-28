@@ -136,7 +136,7 @@ theorem presheaf_of_isSheaf_of_forall_exists_fppfCover {P : MorphismProperty Sch
       simpa using (key.rep.isPullback (𝟙 _)).paste_horiz (IsPullback.of_hasPullback f x)⟩
   refine MorphismProperty.relative_of_snd hr fun T x ↦ ?_
   obtain ⟨𝒰, h𝒰⟩ := h x
-  exact property_snd_of_fppfCover hr x 𝒰 h𝒰
+  exact hr.property_snd_of_fppfCover x 𝒰 h𝒰
 
 /-- **Fppf descent of representability along a locally surjective morphism**
 (cf. Stacks, Lemma 80.5.2 (046J)). Let `P` be as in

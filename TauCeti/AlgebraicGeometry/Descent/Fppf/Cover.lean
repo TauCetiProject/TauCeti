@@ -35,7 +35,7 @@ over `S` every property `P` of affine morphisms which descends along fppf coveri
 smooth and affine, if it has it locally
 (`TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom`). For a morphism
 known to be representable, `P` descends without the condition on affineness
-(`TauCeti.AlgebraicGeometry.property_snd_of_fppfCover`). Separated locally
+(`CategoryTheory.Functor.relativelyRepresentable.property_snd_of_fppfCover`). Separated locally
 quasi-finite morphisms are treated in `TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable`.
 
 ## References
@@ -108,7 +108,8 @@ schemes which is local on the target and satisfies fppf descent, let `f : F ⟶ 
 presheaves on schemes which is representable by schemes, and let `x : h_T ⟶ G`. If the base changes
 of `f` to the members of an fppf covering of `T` are representable by morphisms of schemes with `P`,
 then the morphism of schemes representing the base change of `f` along `x` has `P`. -/
-theorem property_snd_of_fppfCover {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+theorem _root_.CategoryTheory.Functor.relativelyRepresentable.property_snd_of_fppfCover
+    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
     [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
     {F G : Scheme.{u}ᵒᵖ ⥤ Type u} {f : F ⟶ G} (hf : yoneda.relativelyRepresentable f)
     {T : Scheme.{u}} (x : yoneda.obj T ⟶ G) (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T)
@@ -142,7 +143,7 @@ theorem presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom {P : MorphismProperty
   have : IsIso (hf.rep.fst (𝟙 (yoneda.obj S))) := hY.isIso_fst_of_isIso
   rw [← P.presheaf.cancel_left_of_respectsIso (hf.rep.fst (𝟙 (yoneda.obj S))), hY.w,
     Category.comp_id]
-  exact MorphismProperty.relative_map (property_snd_of_fppfCover hf.rep (𝟙 _) 𝒰 fun i ↦ by
+  exact MorphismProperty.relative_map (hf.rep.property_snd_of_fppfCover (𝟙 _) 𝒰 fun i ↦ by
     convert h i using 2 <;> simp)
 
 end TauCeti.AlgebraicGeometry
