@@ -204,11 +204,14 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_
         ‖fderiv ℝ (w k) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hp t) (xp t))‖ ≤
             C * exp (-(κ * (s - R k)))) := by
-  -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
-  obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
-    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm (fun k ↦ (hw k).contDiffOn)
-      (fun k s _ ↦ hwper k s) hwKm hwFm
+  -- The bound on the neck, the window `[-(R_k - T), R_k - T]` centred at `0`, and the decay of
+  -- necks of small energy near `x₋` and `x₊` on windows `δ`-close to them.
+  obtain ⟨Cx, κx, hκx, ρx, -, hnear⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin hHm hHmper hWm hJm
+      hJmper hK hKWm hJmt hx hx1 hnd (c := fun _ ↦ 0) (R := R) hUm
+      (.of_forall fun k ↦ (hw k).contDiffOn) (.of_forall fun k s _ ↦ hwper k s) (.of_forall hwKm)
+      (.of_forall hwFm) fun δ hδ ↦ (hneck δ hδ).imp fun T hT ↦ by
+        simpa only [zero_sub, zero_add] using hT
   obtain ⟨δm, hδm, ρm, κm, hκm, Cm, hdm⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
       hJm hJmper hK hKWm hJmt hxm hxm1 hndm hUm (fun k ↦ (hw k).contDiffOn)
@@ -217,19 +220,17 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHp hHpper hWp
       hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp (fun k ↦ (hw k).contDiffOn)
       (fun k s _ ↦ hwper k s) hwKp hwFp
-  obtain ⟨⟨Tx, hTx⟩, ⟨Tm, hTm⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (And.intro (hendm δm hδm)
-    (hendp δp hδp))
-  obtain ⟨ρ, hρx, hρm, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tm + ρm ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
-    ⟨max (max (Tx + ρx) (max (Tm + ρm) (Tp + ρp))) 0, by simp⟩
-  refine ⟨max (max Cx 0 * exp (κx * Tx)) (max (max Cm 0 * exp (κm * Tm))
-    (max Cp 0 * exp (κp * Tp))), min κx (min κm κp), lt_min hκx (lt_min hκm hκp), ρ, hρ,
-    ?_, ?_, ?_⟩
-  · -- On the neck, the window `[-(R_k - T), R_k - T]`, at distance `R_k - T - |s|` from `s`.
-    filter_upwards [hTx] with k ⟨hU, hclose, hE⟩ s hs t ht
-    obtain ⟨hs₁, hs₂⟩ := abs_le.1 hs
-    exact (hdx k _ _ hU hclose hE s ⟨by linarith, by linarith⟩ (R k - |s| - Tx)
-      (le_min (by linarith [neg_abs_le s]) (by linarith [le_abs_self s])) t ht).trans
-      (mul_exp_neg_mul_sub_le (le_max_left _ _) (min_le_left _ _) (by linarith))
+  obtain ⟨⟨Tm, hTm⟩, ⟨Tp, hTp⟩⟩ := And.intro (hendm δm hδm) (hendp δp hδp)
+  obtain ⟨ρ, hρx, hρm, hρp, hρ⟩ : ∃ ρ, ρx ≤ ρ ∧ Tm + ρm ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
+    ⟨max (max ρx (max (Tm + ρm) (Tp + ρp))) 0, by simp⟩
+  have hCm : 0 ≤ max Cm 0 * exp (κm * Tm) := by positivity
+  refine ⟨max Cx (max (max Cm 0 * exp (κm * Tm)) (max Cp 0 * exp (κp * Tp))),
+    min κx (min κm κp), lt_min hκx (lt_min hκm hκp), ρ, hρ, ?_, ?_, ?_⟩
+  · filter_upwards [hnear] with k hk s hs t ht
+    have h := hk s (by rw [sub_zero]; linarith) t ht
+    rw [sub_zero] at h
+    exact h.trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_max_left _ _)
+      (hCm.trans ((le_max_left _ _).trans (le_max_right _ _))) (min_le_left _ _) (by linarith))
   · -- On the negative end, the window `[2 s + R_k + T, -(R_k + T)]` centred at `s`.
     filter_upwards [hTm] with k hk s hs t ht
     obtain ⟨hU, hclose, hE⟩ := hk (2 * s + (R k + Tm))
@@ -310,29 +311,29 @@ theorem
         ‖fderiv ℝ (w k) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hp t) (xp t))‖ ≤
             C * exp (-(κ * (s - 2 * R k)))) := by
-  -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
-  obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
-    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm
-      (fun k ↦ (hw k).mono (prod_mono subset_union_left le_rfl)) (fun k s hs ↦ hwper k s (.inl hs))
-      hwKm hwFm
+  -- The bound on the neck, and the decay of necks of small energy near `x₊` on windows `δ`-close
+  -- to it.
+  obtain ⟨Cx, κx, hκx, ρx, hρx₀, hnear⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin hHm hHmper hWm hJm
+      hJmper hK hKWm hJmt hx hx1 hnd (c := R) (R := R) hUm
+      (.of_forall fun k ↦ (hw k).mono (prod_mono subset_union_left le_rfl))
+      (.of_forall fun k s hs ↦ hwper k s (.inl hs)) (.of_forall hwKm) (.of_forall hwFm)
+      fun δ hδ ↦ (hneck δ hδ).imp fun T hT ↦ by
+        simpa only [sub_sub_cancel, ← add_sub_assoc, ← two_mul] using hT
   obtain ⟨δp, hδp, ρp, κp, hκp, Cp, hdp⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHp hHpper hWp
       hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp
       (fun k ↦ (hw k).mono (prod_mono subset_union_right le_rfl)) (fun k s hs ↦ hwper k s (.inr hs))
       hwKp hwFp
-  obtain ⟨⟨Tx, hTx⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (hendp δp hδp)
-  obtain ⟨ρ, hρx, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
-    ⟨max (max (Tx + ρx) (Tp + ρp)) 0, by simp⟩
-  refine ⟨max (max Cx 0 * exp (κx * Tx)) (max Cp 0 * exp (κp * Tp)), min κx κp,
-    lt_min hκx hκp, ρ, hρ, ?_, ?_⟩
-  · -- On the neck, the window `[T, 2 R_k - T]`, at distance `R_k - |s - R_k| - T` from `s`.
-    filter_upwards [hTx] with k ⟨hU, hclose, hE⟩ s hs t ht
-    obtain ⟨hs₁, hs₂⟩ := abs_le.1 hs
-    exact (hdx k _ _ hU hclose hE s ⟨by linarith, by linarith⟩ (R k - |s - R k| - Tx)
-      (le_min (by linarith [neg_abs_le (s - R k)]) (by linarith [le_abs_self (s - R k)])) t
-      ht).trans
-      (mul_exp_neg_mul_sub_le (le_max_left _ _) (min_le_left _ _) (by linarith))
+  obtain ⟨Tp, hTp⟩ := hendp δp hδp
+  have hρx := le_max_left ρx (Tp + ρp)
+  have hρp := le_max_right ρx (Tp + ρp)
+  refine ⟨max Cx (max Cp 0 * exp (κp * Tp)), min κx κp, lt_min hκx hκp, max ρx (Tp + ρp),
+    hρx₀.trans hρx, ?_, ?_⟩
+  · filter_upwards [hnear] with k hk s hs t ht
+    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_max_left _ _)
+      ((by positivity : 0 ≤ max Cp 0 * exp (κp * Tp)).trans (le_max_right _ _)) (min_le_left _ _)
+      (by linarith))
   · -- Beyond the neck, the window `[2 R_k + T, 2 s - 2 R_k - T]` centred at `s`.
     filter_upwards [hTp] with k hk s hs t ht
     obtain ⟨hU, hclose, hE⟩ := hk (2 * s - (2 * R k + Tp))

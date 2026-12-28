@@ -8,8 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Turaev
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.FiniteZeros
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Turaev
-import TauCeti.Topology.VectorBundle.Section.NowhereZero
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Spinor
 
 /-!
@@ -99,8 +99,7 @@ def equivSpinCIsoClass (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F = 3) :
   .ofBijective
     (fun c ↦ ⟨toSpinCIsoClass s o hF c, funext (fiberOrientation_toSpinCIsoClass s o hF c)⟩)
     ⟨fun _ _ h ↦ toSpinCIsoClass_injective I s o hE' hF (congrArg Subtype.val h), fun ⟨c, hc⟩ ↦ by
-      let _ : ChartedSpace E' X := I.toHomeomorph.chartedSpaceComp X
-      obtain ⟨v, hv⟩ := (range_toSpinCIsoClass E' s o hE'.le hF).ge (congrFun hc)
+      obtain ⟨v, hv⟩ := (range_toSpinCIsoClass I s o hE'.le hF).ge (congrFun hc)
       exact ⟨v, Subtype.ext hv⟩⟩
 
 /-- The bijection sends a class of nowhere vanishing sections to the class of its `Spinᶜ`
