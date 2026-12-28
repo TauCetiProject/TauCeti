@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.MellinTransform.WeightedPlancherel
 import TauCeti.Analysis.Fourier.FourierType.Mellin.Truncation
-import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.MellinTransform.TruncatedInversion
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -44,7 +43,7 @@ The first limit is the case `p = q = 2` of
 public section
 
 open Complex Filter MeasureTheory Set Topology
-open scoped FourierTransform Real
+open scoped Real
 
 namespace TauCeti
 
@@ -90,40 +89,29 @@ theorem exists_tendsto_eLpNorm_mellinInv_truncate {G : ℝ → E} (hG : MemLp G 
   set H : ℝ → E := fun y ↦ G (2 * π * y)
   have hH : MemLp H 2 volume :=
     hG.comp_continuousLinearEquiv (.smulLeft (Units.mk0 (2 * π) Real.two_pi_pos.ne'))
-  set V : Lp E 2 (volume : Measure ℝ) := 𝓕 (hH.toLp H)
-  refine ⟨fun x ↦ x ^ (-c) • V (Real.log x), ?_, ?_⟩
-  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure]
-    exact Lp.eLpNorm_lt_top V
   set S : ℝ → Set ℝ := fun T ↦ (2 * π * ·) ⁻¹' Ioc (-T) T
   have hS (T : ℝ) : MeasurableSet (S T) := (by fun_prop : Measurable (2 * π * ·)) measurableSet_Ioc
-  have htail : Tendsto (fun T ↦ eLpNorm H 2 (volume.restrict (S T)ᶜ)) atTop (𝓝 0) := by
-    refine tendsto_eLpNorm_restrict_of_ae_eventually_notMem ENNReal.ofNat_ne_top hH
-      (.of_forall fun T ↦ (hS T).compl.nullMeasurableSet) (.of_forall fun y ↦ ?_)
-    filter_upwards [eventually_gt_atTop |2 * π * y|] with T hT
-    exact notMem_compl_iff.2 ⟨(abs_lt.1 hT).1, (abs_lt.1 hT).2.le⟩
-  refine htail.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with T hT
-  have hHT : MemLp ((S T).indicator H) 2 volume := hH.indicator (hS T).nullMeasurableSet
-  have hHTi : Integrable ((S T).indicator H) := by
-    refine ((hH.restrict (S T)).integrableOn_of_subset one_le_two
+  have hint : ∀ᶠ T in atTop, Integrable ((S T).indicator H) := by
+    refine .of_forall fun T ↦ ((hH.restrict (S T)).integrableOn_of_subset one_le_two
       subset_rfl ?_).integrable_indicator (hS T)
     simp only [S, preimage_const_mul_Ioc₀ _ _ Real.two_pi_pos]
     exact measure_Ioc_lt_top.ne
-  symm
-  calc eLpNorm (fun x : ℝ ↦ (2 * π)⁻¹ • (∫ τ in -T..T, (x : ℂ) ^ (-(c + τ * I)) • G τ) -
-          x ^ (-c) • V (Real.log x)) 2 (mellinL2Measure c)
-      = eLpNorm (𝓕 ((S T).indicator H) - (V : ℝ → E)) 2 volume := by
-        rw [← eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure c]
-        refine eLpNorm_congr_ae ?_
-        rw [EventuallyEq, ae_mellinL2Measure]
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-        rw [inv_two_pi_smul_intervalIntegral_cpow_smul_eq G c hT hx, ← smul_sub, Pi.sub_apply]
-    _ = eLpNorm ((S T).indicator H - H) 2 volume := by
-        rw [← eLpNorm_congr_ae ((hHTi.coeFn_fourier_toLp hHT).sub .rfl),
-          ← eLpNorm_congr_ae (Lp.coeFn_sub _ _), ← FourierTransform.fourier_sub,
-          Lp.eLpNorm_fourier_eq, ← MemLp.toLp_sub, Lp.eNorm_toLp]
-    _ = eLpNorm H 2 (volume.restrict (S T)ᶜ) := by
-        rw [← eLpNorm_indicator_eq_eLpNorm_restrict (hS T).compl.nullMeasurableSet,
-          indicator_compl, eLpNorm_sub_comm]
+  have hlim : Tendsto (fun T ↦ eLpNorm ((S T).indicator H - H) 2 volume) atTop (𝓝 0) := by
+    refine tendsto_eLpNorm_indicator_sub_of_ae_eventually_mem ENNReal.ofNat_ne_top hH
+      (.of_forall fun T ↦ (hS T).nullMeasurableSet) (.of_forall fun y ↦ ?_)
+    filter_upwards [eventually_gt_atTop |2 * π * y|] with T hT
+    exact ⟨(abs_lt.1 hT).1, (abs_lt.1 hT).2.le⟩
+  obtain ⟨V, -, hV, -⟩ := (fourierBound_two_two (V := ℝ) (H := E)).exists_tendsto_eLpNorm_fourier
+    (F := fun T ↦ (S T).indicator H) hH hint hlim
+  refine ⟨fun x ↦ x ^ (-c) • V (Real.log x), ?_, ?_⟩
+  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure]
+    exact Lp.eLpNorm_lt_top V
+  refine hV.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  rw [← eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure c]
+  refine eLpNorm_congr_ae ?_
+  rw [EventuallyEq, ae_mellinL2Measure]
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+  rw [inv_two_pi_smul_intervalIntegral_cpow_smul_eq G c hT hx, ← smul_sub, Pi.sub_apply]
 
 end TauCeti

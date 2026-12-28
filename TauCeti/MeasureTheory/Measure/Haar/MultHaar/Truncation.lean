@@ -30,13 +30,10 @@ namespace TauCeti
 theorem tendsto_eLpNorm_indicator_Icc_inv_sub_multHaar {X : Type*} [NormedAddCommGroup X]
     {p : ℝ≥0∞} (hp : p ≠ ∞) {w : ℝ → X} (hw : MemLp w p multHaar) :
     Tendsto (fun ρ : ℝ ↦ eLpNorm ((Icc ρ⁻¹ ρ).indicator w - w) p multHaar) atTop (𝓝 0) := by
-  have hmem : ∀ᵐ t ∂multHaar, ∀ᶠ ρ : ℝ in atTop, t ∉ (Icc ρ⁻¹ ρ)ᶜ := by
-    filter_upwards [ae_pos_multHaar] with t ht
-    filter_upwards [eventually_ge_atTop t, eventually_ge_atTop t⁻¹] with ρ h₁ h₂
-    exact notMem_compl_iff.2 ⟨inv_le_of_inv_le₀ ht h₂, h₁⟩
-  refine (tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp hw
-    (.of_forall fun _ : ℝ ↦ measurableSet_Icc.compl.nullMeasurableSet) hmem).congr fun ρ ↦ ?_
-  rw [← eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Icc.compl.nullMeasurableSet,
-    indicator_compl, eLpNorm_sub_comm]
+  refine tendsto_eLpNorm_indicator_sub_of_ae_eventually_mem hp hw
+    (.of_forall fun _ ↦ measurableSet_Icc.nullMeasurableSet) ?_
+  filter_upwards [ae_pos_multHaar] with t ht
+  filter_upwards [eventually_ge_atTop t, eventually_ge_atTop t⁻¹] with ρ h₁ h₂
+  exact ⟨inv_le_of_inv_le₀ ht h₂, h₁⟩
 
 end TauCeti
