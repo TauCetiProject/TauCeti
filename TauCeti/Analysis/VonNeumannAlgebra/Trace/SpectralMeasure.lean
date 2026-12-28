@@ -73,12 +73,7 @@ vanishes. -/
 theorem traceMeasure_apply_eq_zero_iff (hτ : τ.Faithful) {B : Set X} (hB : MeasurableSet B) :
     P.traceMeasure τ hP B = 0 ↔ P.proj B hB = 0 := by
   rw [traceMeasure_apply _ _ _ hB, hτ.map_eq_zero_iff, Projection.toNonneg_eq_zero]
-  constructor
-  · intro h
-    exact (congrArg (fun p : M.Projection ↦ (p : H →L[ℂ] H)) h).trans Projection.coe_bot
-  · intro h
-    ext1
-    exact h.trans Projection.coe_bot.symm
+  rw [← Projection.coe_inj, Projection.coe_bot, Projection.coe_mk]
 
 /-- Pushforward of the spectral resolution pushes forward its trace measure. -/
 theorem traceMeasure_map (f : X → Y) (hf : Measurable f) :

@@ -143,8 +143,8 @@ theorem hasSum_of_forall_hasSum_apply (τ : NormalTrace M) {ι : Type*} [Small.{
   refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr fun ξ ↦ ?_
   let ev : Nonneg M.toStarSubalgebra →+ H :=
     { toFun := fun a ↦ ((a : M.toStarSubalgebra) : H →L[ℂ] H) ξ
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ rfl }
+      map_zero' := by simp
+      map_add' := by intros; simp }
   have he : HasSum (fun i ↦ ev (x (e i))) (ev y) := e.hasSum_iff.mpr (h ξ)
   simp only [HasSum, ← map_sum] at he
   exact he

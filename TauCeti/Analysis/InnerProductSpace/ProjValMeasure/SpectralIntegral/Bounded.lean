@@ -246,12 +246,10 @@ theorem norm_spectralIntegral_le_of_proj_eq_self (P : ProjValMeasure X H)
     rw [P.proj_congr hempty (measurableSet_le hf.norm measurable_const) .empty, P.proj_empty] at hx
     have hz : x = 0 := Subtype.ext hx.symm
     simp [hz]
-  have hdiag := P.diag_proj _ (measurableSet_le hf.norm (measurable_const (a := a))) x
-  rw [hx] at hdiag
-  have hle : ∀ᵐ t ∂P.diag x, ‖f t‖ ^ 2 ≤ a ^ 2 := by
-    rw [hdiag]
-    filter_upwards [ae_restrict_mem (measurableSet_le hf.norm measurable_const)] with t ht
-    exact pow_le_pow_left₀ (norm_nonneg _) ht 2
+  have hs : ∀ᵐ t ∂P.diag x, ‖f t‖ ≤ a :=
+    ae_iff.mpr ((P.proj_apply_eq_self_iff _ _).mp hx)
+  have hle : ∀ᵐ t ∂P.diag x, ‖f t‖ ^ 2 ≤ a ^ 2 :=
+    hs.mono fun _ ht ↦ pow_le_pow_left₀ (norm_nonneg _) ht 2
   apply le_of_sq_le_sq _ (by positivity)
   rw [P.norm_sq_spectralIntegral_apply hf, mul_pow]
   have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).mp x.property
@@ -268,12 +266,10 @@ theorem lt_norm_spectralIntegral_of_proj_eq_self (P : ProjValMeasure X H)
   rcases le_or_gt 0 a with ha | ha
   case inr =>
     exact (mul_neg_of_neg_of_pos ha (norm_pos_iff.mpr hne)).trans_le (norm_nonneg _)
-  have hdiag := P.diag_proj _ (measurableSet_lt (measurable_const (a := a)) hf.norm) x
-  rw [hx] at hdiag
-  have hpos : ∀ᵐ t ∂P.diag x, 0 < ‖f t‖ ^ 2 - a ^ 2 := by
-    rw [hdiag]
-    filter_upwards [ae_restrict_mem (measurableSet_lt measurable_const hf.norm)] with t ht
-    exact sub_pos.mpr (pow_lt_pow_left₀ ht ha (by decide))
+  have hs : ∀ᵐ t ∂P.diag x, a < ‖f t‖ :=
+    ae_iff.mpr ((P.proj_apply_eq_self_iff _ _).mp hx)
+  have hpos : ∀ᵐ t ∂P.diag x, 0 < ‖f t‖ ^ 2 - a ^ 2 :=
+    hs.mono fun _ ht ↦ sub_pos.mpr (pow_lt_pow_left₀ ht ha (by decide))
   have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).mp x.property
   have h : 0 < ∫ t, ‖f t‖ ^ 2 - a ^ 2 ∂P.diag x := by
     refine (integral_pos_iff_support_of_nonneg_ae (hpos.mono fun _ ht ↦ ht.le)
