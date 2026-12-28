@@ -112,11 +112,10 @@ theorem exists_isMorseSmaleMap_homotopy_apply_lt (φ : C(M, M')) {b : ℝ}
     · exact hX₁.apply_flow_lt_of_isRegularValue hb y hy 1 one_pos
   obtain ⟨b', hb', hle⟩ : ∃ b' < b, ∀ y, f₁ y ≤ b → f₁ (hX₁.flow 1 y) ≤ b' := by
     have hK : IsCompact {y | f₁ y ≤ b} := (isClosed_le hf continuous_const).isCompact
-    rcases {y | f₁ y ≤ b}.eq_empty_or_nonempty with h | h
-    · exact ⟨b - 1, sub_one_lt b, fun y hy ↦ (h.subset hy).elim⟩
-    · obtain ⟨z, hz, hmax⟩ := hK.exists_isMaxOn h
-        (hf.comp (hX₁.flow.continuous continuous_const continuous_id)).continuousOn
-      exact ⟨_, hlt z hz, fun y hy ↦ hmax hy⟩
+    obtain ⟨m, hm, hmle⟩ := hK.exists_forall_le' (f := fun y ↦ -f₁ (hX₁.flow 1 y))
+      (hf.comp (hX₁.flow.continuous continuous_const continuous_id)).neg.continuousOn
+      fun y hy ↦ neg_lt_neg (hlt y hy)
+    exact ⟨-m, neg_lt.1 hm, fun y hy ↦ le_neg.1 (hmle y hy)⟩
   let G : φ.Homotopy ⟨fun x ↦ hX₁.flow 1 (φ x),
       hX₁.flow.continuous continuous_const φ.continuous⟩ :=
     { toFun := fun p ↦ hX₁.flow (p.1 : ℝ) (φ p.2)
