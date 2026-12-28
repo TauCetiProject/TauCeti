@@ -580,7 +580,7 @@ theorem fstToSum_setAverageLp_interFst {s : Set α} (hμs : μ s ≠ ∞)
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
   rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Set.setAverageLp_apply,
     Set.setAverageLp_apply, average_eq', average_eq', fstToSum_eq_sndToSum_iff]
-  refine embed₀_integral_eq_embed₁_integral
+  refine C.embed₀_integral_eq_embed₁_integral
     (((Lp.memLp _).restrict s).integrable Fact.out).to_average
     (((Lp.memLp _).restrict s).integrable Fact.out).to_average
     (Measure.ae_smul_measure (ae_restrict_of_ae ?_) _)
@@ -683,7 +683,7 @@ def bochnerSetIntegral {A : Set α} (hμA : μ A ≠ ∞) :
     have hx := (C.mem_bochnerCouple_inter_iff).1 hfg
     simp only [ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply,
       Submodule.subtypeL_apply, interFst_apply, interSnd_apply] at hx ⊢
-    exact C.fstToSum_eq_sndToSum_iff.2 (embed₀_integral_eq_embed₁_integral
+    exact C.fstToSum_eq_sndToSum_iff.2 (C.embed₀_integral_eq_embed₁_integral
       (((Lp.memLp f).restrict A).integrable Fact.out)
       (((Lp.memLp (g : Lp X₁ p₁ μ)).restrict A).integrable Fact.out) (ae_restrict_of_ae hx))
 

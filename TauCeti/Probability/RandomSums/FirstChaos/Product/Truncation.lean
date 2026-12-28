@@ -22,10 +22,12 @@ exponent.
 
 Let `S` be a set of indices, finite or infinite, such that `A i ⊆ S` for only finitely many `i`.
 Consider the truncation of a coefficient sum `∑ i, a i ⊗ x i`, with `x i` in a Banach space, to the
-products with `A i ⊆ S`. If the factors `z q` are integrable, and
-every deleted product has at least one centered factor with index outside `S`, then this truncation
-is the conditional expectation given the `z q` with `q ∈ S`. Hence it does not increase norms on the
-closed span of the coefficient sums
+products with `A i ⊆ S`. Suppose that the factors `z q` are integrable, and that every deleted
+product has at least one centered factor with index outside `S`. If the `z q` are also measurable,
+then this truncation is the conditional expectation given the `z q` with `q ∈ S`
+(`ProbabilityTheory.iIndepFun.condExp_finsetProd_smul`), so it does not increase norms. The norm
+inequality needs no measurability of the `z q` beyond integrability, since they can be replaced by
+measurable representatives. It extends to the closed span of the coefficient sums
 (`TauCeti.BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd`), and no geometric property of the
 Banach space is needed.
 

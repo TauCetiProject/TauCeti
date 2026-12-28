@@ -35,6 +35,7 @@ variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   {C : CompatibleCouple 𝕜 X₀ X₁ V} [CompleteSpace X₀] [CompleteSpace X₁] {α : Type*}
   [MeasurableSpace α] {μ : Measure α}
 
+variable (C) in
 /-- If an `X₀`-valued and an `X₁`-valued integrable function agree almost everywhere in the ambient
 space, then so do their integrals. -/
 theorem embed₀_integral_eq_embed₁_integral {f : α → X₀} {g : α → X₁} (hf : Integrable f μ)
@@ -52,7 +53,7 @@ and maps to the sum-space integral. -/
 theorem exists_fstToSum_interFst_eq_integral {f : α → C.inter}
     (h₀ : Integrable (fun a ↦ C.interFst (f a)) μ) (h₁ : Integrable (fun a ↦ C.interSnd (f a)) μ) :
     ∃ v : C.inter, C.fstToSum (C.interFst v) = ∫ a, C.fstToSum (C.interFst (f a)) ∂μ := by
-  refine ⟨⟨(_, _), C.mem_inter_iff.2 (embed₀_integral_eq_embed₁_integral h₀ h₁
+  refine ⟨⟨(_, _), C.mem_inter_iff.2 (C.embed₀_integral_eq_embed₁_integral h₀ h₁
     (.of_forall fun a ↦ C.embed₀_interFst (f a)))⟩, ?_⟩
   rw [interFst_apply]
   exact ((C.fstToSum.restrictScalars ℝ).integral_comp_comm h₀).symm

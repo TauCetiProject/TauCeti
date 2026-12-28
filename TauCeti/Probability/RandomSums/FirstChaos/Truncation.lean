@@ -152,7 +152,7 @@ theorem exists_truncation_eq_sum_chaosTermInter {f : Lp X₀ p₀ μ} {g : Lp X�
       h₁.truncation X₁ t g =
         (∑ i ∈ t, C.chaosTermInter (h₀.coord_ae_eq_coord h₁) i (w i)).val.2 := by
   refine ⟨fun i ↦ ⟨(∫ ω, conj (b i ω) • f ω ∂μ, ∫ ω, conj (b i ω) • g ω ∂μ),
-    C.mem_inter_iff.2 (embed₀_integral_eq_embed₁_integral (𝕜 := 𝕜)
+    C.mem_inter_iff.2 (C.embed₀_integral_eq_embed₁_integral
       (h₀.integrable_conj_smul i (Lp.memLp f)) (h₁.integrable_conj_smul i (Lp.memLp g)) ?_)⟩,
     fun t ↦ ⟨?_, ?_⟩⟩
   · filter_upwards [hfg] with ω hω
