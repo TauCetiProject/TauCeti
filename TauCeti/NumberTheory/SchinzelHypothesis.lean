@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.Polynomial.Eval.ModEq
 import TauCeti.Algebra.Polynomial.Map.ZMod
+import TauCeti.RingTheory.Polynomial.Primitive
 
 /-!
 # Bouniakowsky's conjecture and Schinzel's Hypothesis (H)
@@ -53,7 +55,9 @@ one of them takes it as an explicit hypothesis.
   condition at `p` a finite check.
 * `TauCeti.isSchinzelTuple_iff_prod`: for a finite family, the shared local condition is the local
   condition for the product.
-* `Polynomial.IsBouniakowskyPolynomial.isPrimitive`: a Bouniakowsky polynomial is primitive.
+* `Polynomial.isPrimitive_of_forall_exists_not_dvd_eval`: an integer polynomial with no fixed
+  prime divisor is primitive; in particular a Bouniakowsky polynomial is
+  (`Polynomial.IsBouniakowskyPolynomial.isPrimitive`).
 * `Polynomial.IsBouniakowskyPolynomial.natDegree_pos`,
   `Polynomial.BouniakowskyAdmissible.natDegree_pos`: a Bouniakowsky polynomial that is not a unit,
   in particular an admissible one, is not constant.
@@ -69,7 +73,8 @@ one of them takes it as an explicit hypothesis.
 * A. N. Skorobogatov and E. Sofos, *Schinzel Hypothesis on average and rational points*,
   Invent. Math. 231 (2023), 673–739, §1, pp. 674–675.
 * The formalization, including the supporting lemmas on values modulo `n` in
-  `TauCeti.Algebra.Polynomial.Map.ZMod`, is adapted from the one by CraziedAres in
+  `TauCeti.Algebra.Polynomial.Eval.ModEq` and `TauCeti.Algebra.Polynomial.Map.ZMod`, is adapted
+  from the one by CraziedAres in
   https://github.com/TauCetiProject/TauCeti/pull/48083.
 -/
 
@@ -118,25 +123,24 @@ theorem isBouniakowskyPolynomial_iff_exists_nat_lt :
   simpa only [forall_const] using
     (exists_nat_lt_forall_not_dvd_eval_iff (fun _ : Unit ↦ f) hp.ne_zero).symm
 
-/-- A Bouniakowsky polynomial is primitive: a constant `r` dividing it divides every value, so a
-prime factor of a nonunit `r` would be a fixed prime divisor. -/
-theorem IsBouniakowskyPolynomial.isPrimitive (hf : IsBouniakowskyPolynomial f) : f.IsPrimitive := by
+/-- An integer polynomial with no fixed prime divisor is primitive: a constant `r` dividing it
+divides every value, so a prime factor of a nonunit `r` would be a fixed prime divisor. -/
+theorem isPrimitive_of_forall_exists_not_dvd_eval
+    (h : ∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬(p : ℤ) ∣ f.eval n) : f.IsPrimitive := by
   refine isPrimitive_iff_isUnit_of_C_dvd.2 fun r hr ↦ ?_
   by_contra hu
   obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd fun h ↦ hu (Int.isUnit_iff_natAbs_eq.2 h)
-  obtain ⟨n, hn⟩ := hf.exists_not_dvd_eval p hp
+  obtain ⟨n, hn⟩ := h p hp
   exact hn ((Int.natCast_dvd.2 hpr).trans (by simpa only [eval_C] using eval_dvd (x := n) hr))
 
-/-- A Bouniakowsky polynomial that is not a unit is not constant: a constant other than `± 1` has
-a prime factor, which divides every value. Irreducibility is not needed. -/
+/-- A Bouniakowsky polynomial is primitive. -/
+theorem IsBouniakowskyPolynomial.isPrimitive (hf : IsBouniakowskyPolynomial f) : f.IsPrimitive :=
+  isPrimitive_of_forall_exists_not_dvd_eval hf.exists_not_dvd_eval
+
+/-- A Bouniakowsky polynomial that is not a unit is not constant. Irreducibility is not needed. -/
 theorem IsBouniakowskyPolynomial.natDegree_pos (hf : IsBouniakowskyPolynomial f)
-    (hu : ¬IsUnit f) : 0 < f.natDegree := by
-  by_contra hdeg
-  obtain ⟨c, rfl⟩ := natDegree_eq_zero.1 (Nat.eq_zero_of_not_pos hdeg)
-  have hc : c.natAbs ≠ 1 := fun h ↦ hu (isUnit_C.2 (Int.isUnit_iff_natAbs_eq.2 h))
-  obtain ⟨p, hp, hpc⟩ := Nat.exists_prime_and_dvd hc
-  obtain ⟨n, hn⟩ := hf.exists_not_dvd_eval p hp
-  exact hn (by simpa only [eval_C] using Int.natCast_dvd.2 hpc)
+    (hu : ¬IsUnit f) : 0 < f.natDegree :=
+  hf.isPrimitive.natDegree_pos_of_not_isUnit hu
 
 /-- A Bouniakowsky-admissible polynomial is not constant, since an irreducible polynomial is not a
 unit. -/
