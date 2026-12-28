@@ -55,22 +55,18 @@ abbrev LoopGrassmannianPoints : Type (max (u + 1) v) :=
 `instMulActionLoopGrassmannian`, in the form in which instance search finds it for such loops. -/
 instance instMulActionLoopGrassmannianPoints :
     MulAction (WithConv (H →ₐ[k] R⸨X⸩)) (LoopGrassmannianPoints k H R) :=
+  -- The group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding.
   instMulActionLoopGrassmannian k H (op (op (CommAlgCat.of k R)))
 
 variable {k H R}
-
-/-- The class of a loop is the base point exactly when the loop is positive. -/
-theorem loopGrassmannianClass_eq_basePoint_iff {g : WithConv (H →ₐ[k] R⸨X⸩)} :
-    loopGrassmannianClass g = loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k R))) ↔
-      g ∈ ((positiveLoopToLoop k H).app (CommAlgCat.of k R)).hom.range := by
-  rw [loopGrassmannianClass_def]
-  exact loopGrassmannianProjection_app_eq_basePoint_iff k H (op (op (CommAlgCat.of k R))) g
 
 /-- A loop `g` sends the class of `h` to the class of `g * h`. -/
 @[simp]
 theorem smul_loopGrassmannianClass (g h : WithConv (H →ₐ[k] R⸨X⸩)) :
     g • loopGrassmannianClass h = loopGrassmannianClass (g * h) := by
   rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
   exact smul_loopGrassmannianProjection_app k H (op (op (CommAlgCat.of k R))) g h
 
 section MapValue
@@ -90,17 +86,17 @@ theorem loopGrassmannianMapValue_def (f : R →ₐ[k] S) (z : LoopGrassmannianPo
 /-- The identity of `R` induces the identity. -/
 @[simp]
 theorem loopGrassmannianMapValue_id (z : LoopGrassmannianPoints k H R) :
-    loopGrassmannianMapValue (AlgHom.id k R) z = z :=
-  ConcreteCategory.congr_hom
-    ((loopGrassmannian k H).obj.map_id (op (op (CommAlgCat.of k R)))) z
+    loopGrassmannianMapValue (AlgHom.id k R) z = z := by
+  rw [loopGrassmannianMapValue_def, CommAlgCat.ofHom_id, op_id, op_id,
+    CategoryTheory.Functor.map_id_apply]
 
 /-- The maps of homomorphisms of `k`-algebras compose. -/
 @[simp]
 theorem loopGrassmannianMapValue_mapValue (f' : S →ₐ[k] T) (f : R →ₐ[k] S)
     (z : LoopGrassmannianPoints k H R) : loopGrassmannianMapValue f'
-      (loopGrassmannianMapValue f z) = loopGrassmannianMapValue (f'.comp f) z :=
-  (ConcreteCategory.congr_hom ((loopGrassmannian k H).obj.map_comp (CommAlgCat.ofHom f).op.op
-    (CommAlgCat.ofHom f').op.op) z).symm
+      (loopGrassmannianMapValue f z) = loopGrassmannianMapValue (f'.comp f) z := by
+  rw [loopGrassmannianMapValue_def, loopGrassmannianMapValue_def, loopGrassmannianMapValue_def,
+    CommAlgCat.ofHom_comp, op_comp, op_comp, CategoryTheory.Functor.map_comp_apply]
 
 variable (f : R →ₐ[k] S)
 
@@ -110,21 +106,26 @@ theorem loopGrassmannianMapValue_class (g : WithConv (H →ₐ[k] R⸨X⸩)) :
     loopGrassmannianMapValue f (loopGrassmannianClass g) =
       loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom f) g) := by
   rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
   exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom f).op.op g
 
 /-- The base point is natural in the coefficient algebra. -/
 @[simp]
 theorem loopGrassmannianMapValue_basePoint :
     loopGrassmannianMapValue f (loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k R)))) =
-      loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k S))) :=
-  loopGrassmannian_map_basePoint k H (CommAlgCat.ofHom f).op.op
+      loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k S))) := by
+  rw [loopGrassmannianMapValue_def, loopGrassmannian_map_basePoint]
 
 /-- The action of loops is natural in the coefficient algebra. -/
 @[simp]
 theorem loopGrassmannianMapValue_smul (g : WithConv (H →ₐ[k] R⸨X⸩))
     (z : LoopGrassmannianPoints k H R) : loopGrassmannianMapValue f (g • z) =
-      AlgHom.mapValue (HahnSeries.mapAlgHom f) g • loopGrassmannianMapValue f z :=
-  loopGrassmannian_map_smul k H (CommAlgCat.ofHom f).op.op g z
+      AlgHom.mapValue (HahnSeries.mapAlgHom f) g • loopGrassmannianMapValue f z := by
+  rw [loopGrassmannianMapValue_def, loopGrassmannianMapValue_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact loopGrassmannian_map_smul k H (CommAlgCat.ofHom f).op.op g z
 
 end MapValue
 

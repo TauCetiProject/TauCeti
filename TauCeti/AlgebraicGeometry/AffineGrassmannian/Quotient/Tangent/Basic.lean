@@ -45,7 +45,11 @@ negative loop over `R` itself.
 
 ## References
 
-* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*.
+* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §2.3, in
+  particular Lemma 2.3.5, for `L⁻⁻G` and the open cell `L⁻⁻G → Gr_G`.
+* M. Kisin, G. Pappas and R. Zhou, *Integral models of Shimura varieties with parahoric level
+  structure, II*, Forum Math. Pi 14 (2026), e14, §4.1.7, for the chart `t^λ L⁻⁻G t^(-λ) → Gr_G` and
+  the tangent space at `t^λ`, and §4.2, for its use for Schubert varieties.
 -/
 
 public section
@@ -115,22 +119,29 @@ theorem exists_negativeLoop_class_eq {R : Type u} [CommRing R] [Algebra k R] {I 
   have hloc ⦃Y : (CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ op (CommAlgCat.of k R)) (hf : S f) :
       ∃ g ∈ negativeLoopSubgroup k H Y.unop, loopGrassmannianClass g =
         loopGrassmannianMapValue f.unop.hom y := by
+    -- Here `h` is an element of `(loopGroup k H).obj Y.unop`, which is `WithConv (H →ₐ[k] Y⸨X⸩)`
+    -- only after unfolding.
     obtain ⟨⟨h⟩, hh⟩ := hf
     exact exists_negativeLoop_class_eq_mapValue hI hy f.unop.hom
       ((loopGrassmannianClass_def h).trans (hh.trans (loopGrassmannianMapValue_def _ y).symm))
   choose x' hx hxy using hloc
+  -- The family `x'` of loops `H → Y⸨t⸩` is a family of sections of `loopGroup k H`: the group
+  -- `(loopGroup k H).obj Y` is `WithConv (H →ₐ[k] Y⸨X⸩)` only after unfolding.
   let x : Presieve.FamilyOfElements
     ((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) S.arrows := x'
   -- By uniqueness these loops agree on overlaps, so they come from a loop over `R`.
   have hcompat : x.SieveCompatible := by
     intro Y Z f e hf
+    -- The restriction of `x' f hf` along `e` is its image under `AlgHom.mapValue`, again after
+    -- unfolding `loopGroup`.
     refine injOn_loopGrassmannianClass_negativeLoopSubgroup Z.unop (hx _ _)
       (negativeLoopSubgroup_le_comap_mapValue e.unop.hom (hx f hf)) ?_
     refine (hxy _ _).trans (Eq.trans ?_ (loopGrassmannianMapValue_class e.unop.hom (x' f hf)))
-    rw [hxy f hf, loopGrassmannianMapValue_mapValue]
-    rfl
+    rw [hxy f hf, loopGrassmannianMapValue_mapValue, unop_comp, CommAlgCat.hom_comp]
   obtain ⟨g, hg, -⟩ := (isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_loopGroup_fpqcTopology k H)
     S hS x ((Presieve.compatible_iff_sieveCompatible x).2 hcompat)
+  -- Below, the restriction of `g` along `f` in `hg` is the loop `AlgHom.mapValue _ g`, and `x` is
+  -- `x'`, only after unfolding `loopGroup`; so `hg` is used in terms, not in `rw`.
   refine ⟨g, ?_, ?_⟩
   · obtain ⟨n, B, f, hff, hSf⟩ := CommAlgCat.mem_fpqcTopology_iff.mp hS
     exact mem_negativeLoopSubgroup_of_forall_mapValue (fun i ↦ (f i).hom)
@@ -180,6 +191,8 @@ theorem smul_loopGrassmannianDeformation_eq_add :
       loopGrassmannianDeformation z (x + y) := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def, ofAdd_add, map_mul,
     Subgroup.coe_mul]
+  -- `exact`, not `rw`: the two instances on the loops over `R[ε]` that occur here agree only after
+  -- unfolding.
   exact (mul_smul _ _ _).symm
 
 /-- The deformation of the class of a loop `g` is the class of `(1 + ε x) g`. -/
@@ -194,6 +207,8 @@ theorem loopGrassmannianDeformation_basePoint :
     loopGrassmannianDeformation (loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k R)))) x =
       loopGrassmannianClass (derivationMulEquivLoopTangentKer k H R (.ofAdd x)).val := by
   rw [← loopGrassmannianClass_one, loopGrassmannianDeformation_class, map_one]
+  -- `exact`, not `rw`: the two instances on the loops over `R[ε]` that occur here agree only after
+  -- unfolding.
   exact congrArg _ (mul_one (M := WithConv (H →ₐ[k] R[ε]⸨X⸩)) _)
 
 /-- A deformation of `z` reduces to `z` modulo `ε`. -/
@@ -202,8 +217,8 @@ theorem loopGrassmannianMapValue_fstHom_deformation :
     loopGrassmannianMapValue (fstHom k R R) (loopGrassmannianDeformation z x) = z := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianMapValue_smul,
     mem_loopTangentKer_iff.1 (derivationMulEquivLoopTangentKer k H R (.ofAdd x)).property,
-    loopGrassmannianMapValue_mapValue, fstHom_comp_inlAlgHom, loopGrassmannianMapValue_id]
-  exact one_smul _ z
+    loopGrassmannianMapValue_mapValue, fstHom_comp_inlAlgHom, loopGrassmannianMapValue_id,
+    one_smul]
 
 /-- Deformations are natural in the coefficients. -/
 theorem loopGrassmannianMapValue_dualNumberMap_deformation {S : Type u} [CommRing S] [Algebra k S]
@@ -224,9 +239,8 @@ theorem smul_loopGrassmannianDeformation :
     loopGrassmannianDeformation (g • z) (Derivation.adDerivation R⸨X⸩
       ((Bialgebra.CounitAlgebra.pointsMulEquiv k H R⸨X⸩).symm g) x) := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def,
-    loopGrassmannianMapValue_smul]
-  refine (mul_smul _ _ _).symm.trans (Eq.trans ?_ (mul_smul _ _ _))
-  rw [mapValue_inlAlgHom_mul_derivationMulEquivLoopTangentKer]
+    loopGrassmannianMapValue_smul, ← mul_smul, ← mul_smul,
+    mapValue_inlAlgHom_mul_derivationMulEquivLoopTangentKer]
 
 /-- Translation by `g` sends the deformation of the base point by `x` to the deformation of the
 class of `g` by `Ad(g) x`. -/
@@ -306,8 +320,9 @@ theorem exists_loopGrassmannianDeformation_class_eq (y : LoopGrassmannianPoints 
       loopGrassmannianClass_one]
   refine ⟨_, Bialgebra.adDerivation_mem_adTangentValuedIn_iff.2 hx, ?_⟩
   have h : c g • c g⁻¹ • y = y := by
-    refine (mul_smul (c g) (c g⁻¹) y).symm.trans ?_
-    rw [← map_mul, mul_inv_cancel, map_one]
+    rw [← mul_smul, ← map_mul, mul_inv_cancel, map_one]
+    -- `exact`, not `rw`: the two instances on the loops over `R[ε]` that occur here agree only
+    -- after unfolding.
     exact one_smul (WithConv (H →ₐ[k] R[ε]⸨X⸩)) y
   rwa [← hxy, smul_loopGrassmannianDeformation_basePoint] at h
 

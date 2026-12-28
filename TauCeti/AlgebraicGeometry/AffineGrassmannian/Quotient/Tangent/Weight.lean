@@ -23,7 +23,8 @@ group `D(M)` fixes the class of `t^λ` and acts on the summand of `α` through `
 
 ## Main results
 
-* `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule`: the weight decomposition.
+* `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`: the weight
+  decomposition.
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianClass_loopPoint`: `D(M)` fixes the class of `t^λ`.
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianDeformation_loopPoint`: the action of `D(M)` on the
   deformations of the class of `t^λ`.
@@ -79,8 +80,8 @@ variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
 
 /-- **Weights of the tangent space at `t^λ`.** The submodule `Ad(t^λ) Lie(G)(t⁻¹R[t⁻¹])` is
 the sum of the submodules `t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α` over the characters `α`. -/
-theorem Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule (R : Type x) [CommRing R]
-    [Algebra k R] :
+theorem Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup (R : Type x)
+    [CommRing R] [Algebra k R] :
     Bialgebra.adTangentValuedIn (Cocharacter.loopPoint R (π.cocharacter ψ))
         (principalPartSubmodule k R 0) =
       ⨆ α, Bialgebra.tangentTensor (principalPartSubmodule k R (DiagonalizableGroup.pairing α ψ))

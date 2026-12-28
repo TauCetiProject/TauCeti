@@ -348,6 +348,15 @@ theorem loopGrassmannianClass_one :
   -- unfolding.
   (loopGrassmannianClass_def 1).trans (loopGrassmannianProjection_app_one k H _)
 
+/-- The class of a loop over `R` is the base point exactly when the loop is positive. -/
+theorem loopGrassmannianClass_eq_basePoint_iff {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    loopGrassmannianClass g = loopGrassmannianBasePoint k H (op (op (.of k R))) ↔
+      g ∈ ((positiveLoopToLoop k H).app (.of k R)).hom.range := by
+  rw [loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact loopGrassmannianProjection_app_eq_basePoint_iff k H (op (op (.of k R))) g
+
 /-- The extension of the base point is the base point. -/
 @[simp]
 theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.HahnSeries.CoeffIdeal
 public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 
@@ -40,6 +41,10 @@ of `GL_ι` are those complementary to `P_0(R)^ι`.
 * `TauCeti.LaurentSeries.mul_mem_principalPartSubmodule`: `P_a P_b ⊆ P_{a + b - 1}`.
 * `TauCeti.LaurentSeries.mul_single_one_mem_principalPartSubmodule_iff`: multiplication by `Xⁿ`
   carries `P_a` onto `P_{a + n}`.
+* `TauCeti.LaurentSeries.truncLT_mul`: truncation satisfies the Leibniz rule on series whose
+  truncations have product zero.
+* `TauCeti.LaurentSeries.truncLT_mul_sub_mem_coeffIdeal_inf_lattice`: for an ideal `I` of square
+  zero, truncation is a derivation up to `I⟦X⟧` on the series that are positive modulo `I`.
 * `TauCeti.LaurentSeries.mulVec_mem_piPrincipalPartSubmodule`: a matrix with entries in
   `P_{a + 1}(R)` sends `P_b(R)^ι` into `P_{a + b}(R)^κ`.
 -/
@@ -156,6 +161,51 @@ theorem mapRingHom_mem_principalPartSubmodule {l S : Type*} [Semiring l] [Semiri
     rw [coeff_mapRingHom, coeff_eq_zero_of_mem_principalPartSubmodule hx hn, map_zero]
 
 end Ring
+
+section Truncation
+
+/-- **Truncation is a derivation to first order.** If the parts of `f` below `a` and of `g` below
+`b` have product zero, then `f g` and `f g₋ + f₋ g` have the same part below `a + b`, where `f₋` and
+`g₋` are these parts. -/
+theorem truncLT_mul {R : Type*} [Ring R] {a b : ℤ} {f g : R⸨X⸩}
+    (h : truncLT a f * truncLT b g = 0) :
+    truncLT (a + b) (f * g) = truncLT (a + b) (f * truncLT b g + truncLT a f * g) := by
+  have hfg : f * g = (f - truncLT a f) * (g - truncLT b g) +
+      (f * truncLT b g + truncLT a f * g) := by
+    rw [sub_mul, mul_sub, mul_sub, h]
+    abel
+  conv_lhs => rw [hfg]
+  rw [truncLT_add, truncLT_eq_zero_of_mem_lattice (mul_mem_lattice
+    (sub_truncLT_mem_lattice (R := R) a f) (sub_truncLT_mem_lattice (R := R) b g)), zero_add]
+
+variable {k R : Type*} [CommSemiring k] [CommRing R] [Algebra k R] {I J : Ideal R} {a b : ℤ}
+  {f g : R⸨X⸩}
+
+/-- Let `I * J = ⊥`. A series of `U_a` with coefficients in `I`, times a series whose part below `b`
+has coefficients in `J`, is a series of `U_{a + b}` with coefficients in `I`. -/
+theorem mul_mem_coeffIdeal_inf_lattice (hIJ : I * J = ⊥)
+    (hf : f ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R a) (hg : truncLT b g ∈ coeffIdeal J) :
+    f * g ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
+  refine ⟨Ideal.mul_mem_right _ _ hf.1, ?_⟩
+  have h := mul_mem_lattice (mem_lattice_iff.2 (mem_lattice_iff.1 hf.2))
+    (sub_truncLT_mem_lattice (R := R) b g)
+  rw [mul_sub, mul_eq_zero_of_mem_coeffIdeal hIJ hf.1 hg, sub_zero] at h
+  exact mem_lattice_iff.2 (mem_lattice_iff.1 h)
+
+/-- Let `I * I = ⊥`. On series that are positive modulo `I`, truncation is a derivation up to
+positive series with coefficients in `I`. More generally, the parts may be taken below any `a` and
+`b`. -/
+theorem truncLT_mul_sub_mem_coeffIdeal_inf_lattice (hI : I * I = ⊥)
+    (hf : truncLT a f ∈ coeffIdeal I) (hg : truncLT b g ∈ coeffIdeal I) :
+    truncLT (a + b) (f * g) - (f * truncLT b g + truncLT a f * g) ∈
+      (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
+  have hz := add_mem (Ideal.mul_mem_left _ f hg) (Ideal.mul_mem_right g _ hf)
+  rw [truncLT_mul (mul_eq_zero_of_mem_coeffIdeal hI hf hg), ← neg_sub]
+  exact ⟨(Submodule.restrictScalars_mem k _ _).2
+      (neg_mem (sub_mem hz (truncLT_mem_coeffIdeal _ hz))),
+    mem_lattice_iff.2 (mem_lattice_iff.1 (neg_mem (sub_truncLT_mem_lattice (R := R) _ _)))⟩
+
+end Truncation
 
 section Pi
 

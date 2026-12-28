@@ -260,8 +260,8 @@ theorem mapDomain_derivationMulEquivLoopTangentKer {H' : Type*} [CommRing H']
     ← Derivation.mapDomain_dualNumberPoint]
   exact DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ _) _
 
-/-- **Conjugation by constant loops is the adjoint action**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for a
-loop `g` over `R`, regarded as a loop over `R[ε]`. -/
+/-- **Conjugation by a loop over `R` is the adjoint action**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for
+a loop `g` over `R`, regarded as a loop over `R[ε]`. -/
 theorem mapValue_inlAlgHom_mul_derivationMulEquivLoopTangentKer (g : WithConv (H →ₐ[k] R⸨X⸩))
     (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) :
     AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R)) g *
