@@ -45,8 +45,8 @@ with `q = (Nat.card k : K) ≠ 0`, this factors as
   two-block parabolic subgroup, obtained by inverse transpose.
 * `TauCeti.index_stabilizer_submatrix_one`: computes the index of the column-frame stabilizer over
   any field `k`.
-* `TauCeti.index_blockTriangularGroup_decide_eq`: over a finite field `k`, the two-block parabolic
-  preserving a coordinate hyperplane has index `∑ j < card n, (Nat.card k) ^ j`.
+* `TauCeti.index_blockTriangularGroup_singleton_eq_geom_sum`: over a finite field `k`, the
+  two-block parabolic preserving a coordinate hyperplane has index `∑ j < card n, (Nat.card k) ^ j`.
 * `TauCeti.cast_index_stabilizer_submatrix_one`: factored form of the stabilizer index in any
   field `K` with `(Nat.card k : K) ≠ 0`.
 
@@ -62,7 +62,11 @@ Anthropic, PBC), reusing `TauCeti.BlockTriangularGroup.diagBlock`,
 `TauCeti.LinearAlgebra.Matrix.Submatrix.Basic`, and `TauCeti.blockTriangularGroup`. Generalizes
 `index_stabilizer_submatrix_one` to arbitrary fields `k` (dropping `[Finite k]`) and
 `cast_index_stabilizer_submatrix_one` from `ℂ` to any field `K` with `(Nat.card k : K) ≠ 0`
-(also dropping `[Finite k]`).
+(also dropping `[Finite k]`). The coordinate-hyperplane index
+`index_blockTriangularGroup_singleton_eq_geom_sum` generalizes the residue-field computation
+`New.LValueData.index_rangeParabolic_incl` of
+`src/New/OneLift/HeckeValues/CharacterLiftNorm.lean` (same repository and revision) to an arbitrary
+finite field `k`.
 -/
 
 public section
@@ -165,7 +169,7 @@ theorem index_blockTriangularGroup_mem_range_mul_card (u : r ↪ n)
   have hmap : (blockTriangularGroup R fun i : n ↦ decide (i ∉ range u)).map (e : GL n R →* GL n R) =
       blockTriangularGroup R fun i : n ↦ decide (i ∈ range u) := by
     ext g
-    rw [show (e : GL n R →* GL n R) = e.toMonoidHom from rfl, Subgroup.mem_map_equiv]
+    rw [← MulEquiv.toMonoidHom_eq_coe e, Subgroup.mem_map_equiv]
     simp only [e, Matrix.GeneralLinearGroup.inverseTranspose_symm, mem_blockTriangularGroup_iff,
       Matrix.BlockTriangular, Matrix.GeneralLinearGroup.coe_inverseTranspose,
       Matrix.transpose_apply]
@@ -277,7 +281,7 @@ theorem cast_index_stabilizer_submatrix_one {K : Type*} [Field K]
 /-- Over a finite field `k`, the two-block parabolic subgroup of `GL n k` preserving the span of
 the basis vectors other than `k₀` has index `∑ j ∈ Finset.range (Fintype.card n), Nat.card k ^ j`.
 -/
-theorem index_blockTriangularGroup_decide_eq [Finite k] (k₀ : n) :
+theorem index_blockTriangularGroup_singleton_eq_geom_sum [Finite k] (k₀ : n) :
     (blockTriangularGroup k fun i : n ↦ decide (i = k₀)).index =
       ∑ j ∈ Finset.range (Fintype.card n), Nat.card k ^ j := by
   let u : Unit ↪ n := ⟨fun _ ↦ k₀, fun _ _ _ ↦ rfl⟩
@@ -295,11 +299,8 @@ theorem index_blockTriangularGroup_decide_eq [Finite k] (k₀ : n) :
       Nat.card_units]
   have hq : 1 < Nat.card k := Finite.one_lt_card
   have hgeom : (∑ j ∈ Finset.range (Fintype.card n), Nat.card k ^ j) * (Nat.card k - 1) =
-      Nat.card k ^ Fintype.card n - 1 := by
-    have h := geom_sum_mul (Nat.card k : ℤ) (Fintype.card n)
-    have h1 : (1 : ℕ) ≤ Nat.card k ^ Fintype.card n := Nat.one_le_pow _ _ (by omega)
-    zify [hq.le, h1]
-    linarith
+      Nat.card k ^ Fintype.card n - 1 :=
+    geom_sum_mul_of_one_le hq.le _
   rw [hcard] at hmul
   exact Nat.eq_of_mul_eq_mul_right (Nat.sub_pos_of_lt hq) (hmul.trans hgeom.symm)
 

@@ -8,13 +8,10 @@ module
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Basic
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Tame
-import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
 import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Line
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 
 /-!
 # Lift data from `U(1)` to a definite unitary group
@@ -37,21 +34,27 @@ The principal level `X.chosenLevel` of `U(1)` at the chosen places has index
 `∏_{w ∈ C} (q_w - 1)` in the integral points (`TauCeti.ThetaLift.LValueData.relIndex_chosenLevel`),
 and the level `X.descentPair.levelGroup` of `U(n)` has index
 `(∏_{w ∈ C} (q_w ^ n - 1)) · ∏_{w ∈ Q} ∑_{j < n} q_w ^ j`
-(`TauCeti.ThetaLift.LValueData.relIndex_levelGroup`). Combining this index with the block mean
-square `X.blockMeanSquare = (∏_{w ∈ C} q_w ^ (-n)) · ∏_{w ∈ Q} (q_w - 1) / q_w` and the omitted
-Euler factors `(1 - q_w ^ (-n))⁻¹` at `C ∪ Q` yields `(∏_{w ∈ Q} q_w) ^ (n - 1)`
+(`TauCeti.ThetaLift.LValueData.relIndex_levelGroup`). The product of local factors
+`X.blockMeanSquare = (∏_{w ∈ C} q_w ^ (-n)) · ∏_{w ∈ Q} (q_w - 1) / q_w` — the value expected to be
+the squared norm of the block datum of the rank-one theta-lift norm formula — combined with this
+index and the omitted Euler factors `(1 - q_w ^ (-n))⁻¹` at `C ∪ Q` yields
+`(∏_{w ∈ Q} q_w) ^ (n - 1)`
 (`TauCeti.ThetaLift.LValueData.blockMeanSquare_mul_relIndex_mul_prod_eq_pow`).
 
-Any critical pair `p = (ν, z)` together with a tame presentation and a weight-zero tame character
-`ξ` on a disjoint, conjugation-free set of twist places produces lift data
-`LValueData.ofCriticalPair` of rank `2 z` and row lengths `c(τ) - z`.
+Any critical pair `p = (ν, z)` on chosen places `C` together with a tame presentation and a
+weight-zero tame character `ξ` on a set of twist places `Q` produces lift data
+`LValueData.ofCriticalPair` of rank `2 z` and row lengths `c(τ) - z`, provided `C` and `Q` are
+disjoint and their whole union `C ∪ Q` is conjugation-free (no place of `C ∪ Q` is conjugate to
+itself or to another place of `C ∪ Q`). This is stronger than asking each of `C` and `Q` to be
+conjugation-free on its own: it also forbids a twist place conjugate to a chosen place.
 
 ## Main definitions
 
 * `TauCeti.ThetaLift.LValueData`: lift data from `U(1)` to `U(n)`.
 * `TauCeti.ThetaLift.LValueData.descentPair`: the rank-one descent pair of `X`.
 * `TauCeti.ThetaLift.LValueData.chosenLevel`: the principal level of `U(1)` at `X.chosen`.
-* `TauCeti.ThetaLift.LValueData.blockMeanSquare`: the mean square of the block datum.
+* `TauCeti.ThetaLift.LValueData.blockMeanSquare`: the product of local factors expected to be the
+  squared norm of the block datum.
 * `TauCeti.ThetaLift.LValueData.ofCriticalPair`: the lift data of a twisted critical pair.
 
 ## Main results
@@ -246,6 +249,23 @@ theorem relIndex_chosenLevel :
       (A := IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))).toMulEquiv).toEquiv,
     Nat.card_units, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]
 
+/-- The residue level group of `X.descentPair` is the product of the column-row fixing subgroup at
+each chosen place and the coordinate parabolic `blockTriangularGroup` at each twist place. -/
+theorem descentPair_residueLevelGroup_eq :
+    X.descentPair.residueLevelGroup =
+      Subgroup.pi Set.univ fun
+        | .inl w => columnRowFixingSubgroup
+            (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
+            (Set.range X.descentPair.embedding) ∅
+        | .inr w => blockTriangularGroup
+            (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
+            (descentLabel (Set.range X.descentPair.embedding)) := by
+  classical
+  ext h
+  rw [DescentPair.residueLevelGroup, mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
+  simp only [Set.mem_univ, true_implies, Sum.forall]
+  exact Iff.rfl
+
 /-- The index `[K° : K_{O_X}]` of the level of `X.descentPair` in the integral points of `U(n)`
 has a factor `q_w ^ n - 1` at each chosen place and `∑_{j < n} q_w ^ j` at each twist place. -/
 theorem relIndex_levelGroup :
@@ -259,21 +279,9 @@ theorem relIndex_levelGroup :
     fun h ↦ X.descentPair.conjPlace_notMem_levelPlaces
       (X.descentPair.columnFixingPlaces_mem_levelPlaces i)
       (h ▸ X.descentPair.columnFixingPlaces_mem_levelPlaces j)
-  have hpi : X.descentPair.residueLevelGroup =
-      Subgroup.pi Set.univ fun
-        | .inl w => columnRowFixingSubgroup
-            (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
-            (Set.range X.descentPair.embedding) ∅
-        | .inr w => blockTriangularGroup
-            (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
-            (descentLabel (Set.range X.descentPair.embedding)) := by
-    ext h
-    rw [DescentPair.residueLevelGroup, mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
-    simp only [Set.mem_univ, true_implies, Sum.forall]
-    exact Iff.rfl
   rw [DescentPair.levelGroup_eq_residueLevel,
     relIndex_residueLevel (columnFixingPlaces_injective X.descentPair.disjoint) hconj,
-    hpi, subgroup_index_pi_univ, Fintype.prod_sum_type]
+    X.descentPair_residueLevelGroup_eq, subgroup_index_pi_univ, Fintype.prod_sum_type]
   dsimp only
   rw [← Finset.prod_coe_sort X.chosen, ← Finset.prod_coe_sort X.twist]
   have hrange : Set.range X.descentPair.embedding = {⟨0, Nat.zero_lt_of_lt X.one_lt_rank⟩} := by
@@ -297,15 +305,17 @@ theorem relIndex_levelGroup :
         Set.mem_singleton_iff]
     rw [hlabel]
     refine Eq.trans (congrArg Subgroup.index ?_)
-      ((index_blockTriangularGroup_decide_eq (n := Fin n)
+      ((index_blockTriangularGroup_singleton_eq_geom_sum (n := Fin n)
           (k := IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
           ⟨0, Nat.zero_lt_of_lt X.one_lt_rank⟩).trans (by
         rw [Fintype.card_fin, w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm]))
     ext g
     simp [mem_blockTriangularGroup_iff]
 
-/-- The mean square of the block datum of `X`: `q_w ^ (-n)` at each chosen place and
-`(q_w - 1) / q_w` at each twist place. -/
+/-- The product of local factors expected to be the squared norm of the block datum of `X`:
+`q_w ^ (-n)` at each chosen place and `(q_w - 1) / q_w` at each twist place. This is a product of
+local factors, not a norm proved to equal them; `blockMeanSquare_mul_relIndex_mul_prod_eq_pow`
+records the cancellation these factors satisfy. -/
 def blockMeanSquare : ℂ :=
   (∏ w ∈ X.chosen, ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) *
     ∏ w ∈ X.twist, (((w.asIdeal.absNorm : ℂ) - 1) / w.asIdeal.absNorm)
@@ -326,11 +336,8 @@ theorem blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
         ∏ w ∈ X.levelPlaces, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹)⁻¹ =
       (∏ w ∈ X.twist, (w.asIdeal.absNorm : ℂ)) ^ (n - 1) := by
   have hn : n ≠ 0 := (Nat.zero_lt_of_lt X.one_lt_rank).ne'
-  have hq_gt (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm := by
-    have := w.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := E)
-    have h1 : 1 < Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :=
-      Finite.one_lt_card
-    omega
+  have hq_gt (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
+    Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
   have hq_ne (w : HeightOneSpectrum (𝓞 E)) : (w.asIdeal.absNorm : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (by have := hq_gt w; omega)
   have hqn_ne (w : HeightOneSpectrum (𝓞 E)) : (w.asIdeal.absNorm : ℂ) ^ n - 1 ≠ 0 := by
@@ -381,9 +388,11 @@ section CriticalPair
 variable {Φ : CMType E}
 
 open Classical in
-/-- The lift data of a critical pair `p = (ν, z)` twisted by a weight-zero tame character `ξ` on
-a disjoint, conjugation-free set of twist places: target rank `2 z`, row lengths `c(τ) - z`, and
-character `ν ξ`. -/
+/-- The lift data of a critical pair `p = (ν, z)` on chosen places `C` twisted by a weight-zero
+tame character `ξ` on twist places `Q`: target rank `2 z`, row lengths `c(τ) - z`, and character
+`ν ξ`. The hypotheses require `C` and `Q` to be disjoint (`hdisj`) and the whole union `C ∪ Q` to
+be conjugation-free (`hconj`): no place of `C ∪ Q` is conjugate to itself or to another place of
+`C ∪ Q`, which in particular forbids a twist place conjugate to a chosen place. -/
 def ofCriticalPair {C Q : Finset (HeightOneSpectrum (𝓞 E))} {t B : ℕ}
     (p : CriticalPair Φ C t B)
     (ψ : (w : C) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle)
@@ -397,28 +406,14 @@ def ofCriticalPair {C Q : Finset (HeightOneSpectrum (𝓞 E))} {t B : ℕ}
   disjoint := hdisj
   conjPlace_notMem := hconj
   rowLength τ := p.negWeight τ - p.point
-  character := p.character * ξ.toContinuousMonoidHom.comp
-    (normOneIdelesEquivKer E⁺ E).symm.toContinuousMonoidHom
+  character := p.character * ξ.toContinuousMonoidHom
   apply_principal x hx := by
-    rw [mul_apply, p.apply_principal x hx, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      ContinuousMulEquiv.coe_toContinuousMonoidHom,
-      ξ.apply_principal _ (by simpa using hx), one_mul]
+    rw [mul_apply, p.apply_principal x hx, ξ.apply_principal x hx, one_mul]
   tamePart := CMType.extendTamePart ψ * CMType.extendTamePart ξ.residueCharacter
   hasWeightTamePart := by
-    have hξ : Φ.HasWeightTamePart 0 ξ.residueCharacter
-        (ξ.toContinuousMonoidHom.comp (normOneIdelesEquivKer E⁺ E).symm.toContinuousMonoidHom) :=
-      CMType.hasWeightTamePart_iff.mpr fun x hx ↦ by
-        simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-          ContinuousMulEquiv.coe_toContinuousMonoidHom, CMType.normOneWeightCharacter_zero,
-          one_apply, one_mul]
-        rw [ξ.apply_integral ((normOneIdelesEquivKer E⁺ E).symm x) (by simpa using hx)]
-        refine Finset.prod_congr rfl fun w _ ↦ ?_
-        congr 2
-        ext
-        simp
     have hmul := (hψ.extendTamePart (S := C.disjUnion Q hdisj)
       (fun _ h ↦ Finset.mem_disjUnion.mpr (.inl h))).mul
-      (hξ.extendTamePart (S := C.disjUnion Q hdisj)
+      ((ξ.hasWeightTamePart Φ).extendTamePart (S := C.disjUnion Q hdisj)
         (fun _ h ↦ Finset.mem_disjUnion.mpr (.inr h)))
     have hwt : (fun τ ↦ -(p.negWeight τ : ℤ)) + 0 =
         fun τ ↦ -((p.negWeight τ - p.point + 2 * p.point / 2 : ℕ) : ℤ) := by
@@ -467,8 +462,7 @@ theorem ofCriticalPair_character {C Q : Finset (HeightOneSpectrum (𝓞 E))} {t 
     (ξ : NormOneTameCharacter E⁺ E Q) (hdisj : Disjoint C Q)
     (hconj : ∀ w ∈ C.disjUnion Q hdisj, w.conjPlace ∉ C.disjUnion Q hdisj) :
     (ofCriticalPair p ψ hψ ξ hdisj hconj).character =
-      p.character * ξ.toContinuousMonoidHom.comp
-        (normOneIdelesEquivKer E⁺ E).symm.toContinuousMonoidHom :=
+      p.character * ξ.toContinuousMonoidHom :=
   (rfl)
 
 end CriticalPair
