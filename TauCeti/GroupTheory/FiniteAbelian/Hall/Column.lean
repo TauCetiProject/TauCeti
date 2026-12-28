@@ -85,43 +85,44 @@ theorem hallCoeff_columnClass_pos_iff (hp : p.Prime) (A B : FinAbPGroupClass) (m
       exact mul_left_cancel₀ (pow_ne_zero _ hp.ne_zero) hc
     · exact fun x ↦ Subtype.ext (hk x x.property)
 
+/-- **Descending induction on tail sums.** A property `P j rⱼ` of the tail sums
+`rⱼ = ∑_{j ≤ i < L} fᵢ` holds for every `j` if it holds from `L` on, where `rⱼ = 0`, and passes
+from `j + 1` to `j` below `L`, where `rⱼ = fⱼ + rⱼ₊₁`. -/
+private theorem forall_sum_Ico {f : ℕ → ℕ} {L : ℕ} {P : ℕ → ℕ → Prop}
+    (hzero : ∀ j, L ≤ j → P j 0) (hstep : ∀ j < L, ∀ r, P (j + 1) r → P j (f j + r)) (j : ℕ) :
+    P j (∑ i ∈ Ico j L, f i) := by
+  rcases le_or_gt L j with hj | hj
+  · rw [Ico_eq_empty_of_le hj, sum_empty]
+    exact hzero j hj
+  · refine Nat.decreasingInduction (motive := fun j _ ↦ P j (∑ i ∈ Ico j L, f i))
+      (fun k hk ih ↦ ?_) ?_ hj.le
+    · rw [sum_eq_sum_Ico_succ_bot hk]
+      exact hstep k hk _ ih
+    · rw [Ico_self, sum_empty]
+      exact hzero L le_rfl
+
 /-- The successive differences `b j + ρ j = a j + ρ (j + 1)` determine `ρ` as the tail sums of
 `a - b`, when `b ≤ a`, `ρ ≤ a` and `a` vanishes from `L` on. -/
 private theorem forall_add_eq_iff_forall_eq_sum_Ico {a b ρ : ℕ → ℕ} {L : ℕ}
     (hba : ∀ j, b j ≤ a j) (ha : ∀ j, L ≤ j → a j = 0) (hρ : ∀ j, ρ j ≤ a j) :
     (∀ j, b j + ρ j = a j + ρ (j + 1)) ↔ ∀ j, ρ j = ∑ i ∈ Ico j L, (a i - b i) := by
-  have htail (j : ℕ) (hj : j < L) : ∑ i ∈ Ico j L, (a i - b i) =
-      (a j - b j) + ∑ i ∈ Ico (j + 1) L, (a i - b i) := sum_eq_sum_Ico_succ_bot hj _
-  have hzero (j : ℕ) (hj : L ≤ j) : ∑ i ∈ Ico j L, (a i - b i) = 0 := by
-    rw [Ico_eq_empty_of_le hj, sum_empty]
   constructor
   · intro h
     -- descend from `L`, where both sides vanish
-    have key (k : ℕ) : ∀ j, j + k = L → ρ j = ∑ i ∈ Ico j L, (a i - b i) := by
-      induction k with
-      | zero =>
-        intro j hj
-        rw [hzero j hj.ge]
-        exact Nat.eq_zero_of_le_zero (ha j hj.ge ▸ hρ j)
-      | succ k ih =>
-        intro j hj
-        rw [htail j (by omega), ← ih (j + 1) (by omega)]
-        have := h j
-        have := hba j
-        omega
-    intro j
-    rcases le_or_gt L j with hj | hj
-    · rw [hzero j hj]
-      exact Nat.eq_zero_of_le_zero (ha j hj ▸ hρ j)
-    · exact key (L - j) j (by omega)
+    refine forall_sum_Ico (P := fun j r ↦ ρ j = r) (fun j hj ↦ ?_) (fun j _ r ih ↦ ?_)
+    · exact Nat.eq_zero_of_le_zero (ha j hj ▸ hρ j)
+    · have := h j
+      have := hba j
+      omega
   · intro h j
     rw [h, h]
     rcases le_or_gt L j with hj | hj
-    · rw [hzero j hj, hzero (j + 1) (hj.trans (Nat.le_succ j)), ha j hj]
+    · rw [Ico_eq_empty_of_le hj, Ico_eq_empty_of_le (hj.trans (Nat.le_succ j)), sum_empty,
+        ha j hj]
       have := hba j
       rw [ha j hj] at this
       omega
-    · rw [htail j hj]
+    · rw [sum_eq_sum_Ico_succ_bot hj]
       have := hba j
       omega
 
@@ -313,36 +314,29 @@ private theorem cast_sum_exponent_eq {a b : ℕ → ℕ} (L : ℕ) (hba : ∀ j,
     ((∑ j ∈ range L, ((a (j + 1) - ∑ i ∈ Ico (j + 1) L, (a i - b i)) * (a j - b j) +
         (a j - a (j + 1) - (a j - b j)) * (a j - b j)) : ℕ) : ℚ) =
       ∑ j ∈ range L, ((a j).choose 2 : ℚ) - ∑ j ∈ range L, ((b j).choose 2 : ℚ) -
-        ((∑ i ∈ Ico 0 L, (a i - b i)).choose 2 : ℚ) := by
-  set r : ℕ → ℕ := fun j ↦ ∑ i ∈ Ico j L, (a i - b i) with hr_def
-  have htail (j : ℕ) (hj : j < L) : r j = (a j - b j) + r (j + 1) :=
-    sum_eq_sum_Ico_succ_bot hj _
-  have hrL : r L = 0 := by simp [hr_def]
+        ((∑ i ∈ range L, (a i - b i)).choose 2 : ℚ) := by
+  -- name the tail sums `rⱼ = ∑_{j ≤ i < L} (aᵢ - bᵢ)` by an opaque function
+  obtain ⟨r, hr⟩ : ∃ r : ℕ → ℕ, ∀ j, ∑ i ∈ Ico j L, (a i - b i) = r j := ⟨_, fun _ ↦ rfl⟩
+  have htail (j : ℕ) (hj : j < L) : r j = (a j - b j) + r (j + 1) := by
+    rw [← hr, ← hr]
+    exact sum_eq_sum_Ico_succ_bot hj _
+  have hrL : r L = 0 := by rw [← hr, Ico_self, sum_empty]
   -- the tail sums stay below the column lengths
   have hrle (j : ℕ) : r j ≤ a j := by
-    have key (k : ℕ) : ∀ j, j + k = L → r j ≤ a j := by
-      induction k with
-      | zero =>
-        intro j hj
-        rw [show j = L by omega, hrL]
-        exact Nat.zero_le _
-      | succ k ih =>
-        intro j hj
-        rw [htail j (by omega)]
-        have := ih (j + 1) (by omega)
-        have := hab j
-        have := hba j
-        omega
-    rcases le_or_gt L j with hj | hj
-    · rw [show r j = 0 by simp [hr_def, Ico_eq_empty_of_le hj]]
-      exact Nat.zero_le _
-    · exact key (L - j) j (by omega)
+    rw [← hr]
+    refine forall_sum_Ico (P := fun j r ↦ r ≤ a j) (fun j _ ↦ Nat.zero_le _)
+      (fun j _ r ih ↦ ?_) j
+    have := hab j
+    have := hba j
+    omega
   -- telescope `(r₀ choose 2)` along the tail sums
   have htel : ((r 0).choose 2 : ℚ) =
       ∑ j ∈ range L, (((r j).choose 2 : ℚ) - (r (j + 1)).choose 2) := by
     rw [sum_range_sub', hrL]
     simp
-  change _ = _ - _ - ((r 0).choose 2 : ℚ)
+  have hr0 : ∑ i ∈ range L, (a i - b i) = r 0 := by rw [range_eq_Ico, hr]
+  rw [hr0]
+  simp only [hr]
   push_cast
   rw [htel, ← sum_sub_distrib, ← sum_sub_distrib]
   refine sum_congr rfl fun j hj ↦ ?_
@@ -350,7 +344,7 @@ private theorem cast_sum_exponent_eq {a b : ℕ → ℕ} (L : ℕ) (hba : ∀ j,
   have h2 := hab j
   have h3 := hba j
   have h4 : a j - b j ≤ a j - a (j + 1) := by omega
-  rw [show ∑ i ∈ Ico (j + 1) L, (a i - b i) = r (j + 1) from rfl, htail j (mem_range.mp hj)]
+  rw [htail j (mem_range.mp hj)]
   push_cast [Nat.cast_sub h1, Nat.cast_sub h3, Nat.cast_sub (h2.trans h3), Nat.cast_sub h4,
     Nat.cast_choose_two]
   ring
@@ -399,8 +393,7 @@ theorem hallCoeff_columnClass (hp : p.Prime) {A B : FinAbPGroupClass} {m : ℕ}
     prod_pow_eq_pow_sum, ← zpow_natCast]
   congr 2
   apply Int.cast_injective (α := ℚ)
-  rw [Int.cast_natCast, cast_sum_exponent_eq _ (colLen_le_of_le h.le) hab, Finset.range_eq_Ico]
-  push_cast
-  rfl
+  rw [Int.cast_natCast, cast_sum_exponent_eq _ (colLen_le_of_le h.le) hab]
+  simp only [Int.cast_sub, Int.cast_sum, Int.cast_natCast]
 
 end TauCeti
