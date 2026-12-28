@@ -69,19 +69,22 @@ local instance factNotIsSquareNegTwo : Fact (¬ IsSquare (-2 : ℚ)) :=
 example : IsTotallyComplex (QuadraticAlgebra ℚ (-2) 0) :=
   QuadraticAlgebra.isTotallyComplex_iff.2 (by norm_num)
 
-/-- A square root of `-1` would give a primitive eighth root of unity, of degree `4` over `ℚ`. -/
-example : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) := fun h ↦ by
+/-- The element `√-2` of `ℚ(√-2)` is a square root of `-2`. -/
+theorem isSquare_neg_two : IsSquare (-2 : QuadraticAlgebra ℚ (-2) 0) :=
+  ⟨QuadraticAlgebra.omega, by rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp⟩
+
+/-- The field `ℚ(√-2)` contains no square root of `-1`: it would give a primitive eighth root of
+unity, of degree `4` over `ℚ`. -/
+theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) := fun h ↦ by
   obtain ⟨x, hx⟩ := h.exists_sq
-  have hs : (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-2) 0) ^ 2 = -2 := by
-    rw [sq, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp
-  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs
+  obtain ⟨s, hs⟩ := isSquare_neg_two.exists_sq
+  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
   have h := hζ.lcm_totient_le_finrank_rat hζ
   rw [QuadraticAlgebra.finrank_eq_two] at h
   exact absurd h (by decide)
 
 example : ¬ IsExceptional (QuadraticAlgebra ℚ (-2) 0) :=
-  IsExceptional.not_of_sqrt_neg_two_mem
-    ⟨QuadraticAlgebra.omega, by rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp⟩
+  IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two
 
 end SqrtNegTwo
 

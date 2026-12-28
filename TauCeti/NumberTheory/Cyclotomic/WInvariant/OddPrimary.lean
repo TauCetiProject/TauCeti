@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 
 /-!
@@ -28,15 +29,19 @@ groups need not be cyclic, and the formula fails. If `F(μ_ℓ)` contains all ro
 `TauCeti.WInvariant.infinite_primary` and `TauCeti.WInvariant.primary_eq_bot_iff`.
 
 For a number field `F`, the exponent `a` is the exponent of `ℓ` in the number of roots of unity of
-`F(μ_ℓ)`. For `F = ℚ` one has `r = ℓ - 1` and `a = 1`.
+`F(μ_ℓ)`. If the discriminant of `F` is prime to `ℓ`, for instance for `F = ℚ`, one has `r = ℓ - 1`
+and `a = 1`.
 
 ## Main results
 
 * `TauCeti.WInvariant.torsionBy_prime_pow_le_iff`: for `ν ≥ 1`, `W_i(F)` contains the `ℓ ^ ν`-th
   roots of unity exactly when `r ℓ ^ (ν - a)` divides `i`.
 * `TauCeti.WInvariant.natCard_primary_of_odd`: the order of the `ℓ`-primary part of `W_i(F)`.
-* `TauCeti.WInvariant.natCard_primary_of_numberField`, `TauCeti.WInvariant.natCard_primary_rat`: the
-  cases of a number field and of `ℚ`.
+* `TauCeti.WInvariant.natCard_primary_of_numberField`,
+  `TauCeti.WInvariant.natCard_primary_of_coprime_discr`, `TauCeti.WInvariant.natCard_primary_rat`:
+  the cases of a number field, of a number field with discriminant prime to `ℓ`, and of `ℚ`.
+* `TauCeti.WInvariant.primary_eq_bot_iff_of_coprime_discr`: for a number field with discriminant
+  prime to `ℓ`, the `ℓ`-primary part is trivial exactly when `ℓ - 1` does not divide `i`.
 
 ## References
 
@@ -67,9 +72,12 @@ theorem torsionBy_prime_pow_le_iff (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Alg
   have : IsCyclotomicExtension {ℓ ^ 1} F E := by rwa [pow_one]
   have : IsCyclic (ZMod (ℓ ^ ν))ˣ := ZMod.isCyclic_units_of_prime_pow ℓ hp hℓ ν
   have : NeZero (ℓ ^ ν) := ⟨pow_ne_zero ν hp.ne_zero⟩
+  obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (ℓ ^ ν)
+  let L := IntermediateField.adjoin F {ξ}
+  have : IsCyclotomicExtension {ℓ ^ ν} F L := hξ.intermediateField_adjoin_isCyclotomicExtension F
+  have := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F L
   exact torsionBy_prime_pow_le_iff_of_isCyclic hp one_ne_zero (absurd · hℓ)
-    (Nat.one_le_iff_ne_zero.2 hν) E hζ hmax
-    fun L _ _ _ ↦ IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F L
+    (Nat.one_le_iff_ne_zero.2 hν) E hζ hmax L
 
 /-- **The odd primary parts of `W_i(F)`.** Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic
 extension of `F` with a primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For
@@ -109,22 +117,51 @@ theorem natCard_primary_of_numberField [NumberField F] [∀ n, HasEnoughRootsOfU
   obtain ⟨ζ, hζ⟩ := key.2 le_rfl
   exact natCard_primary_of_odd hℓ E hζ (fun ξ hξ ↦ Nat.not_succ_le_self _ (key.1 ⟨ξ, hξ⟩)) hi
 
+/-- **When the `ℓ`-primary part vanishes, for a number field unramified at `ℓ`.** Let `F` be a
+number field whose discriminant is prime to the prime `ℓ`. The `ℓ`-primary part of `W_i(F)` is
+trivial exactly when `ℓ - 1` does not divide `i`. -/
+theorem primary_eq_bot_iff_of_coprime_discr [NumberField F] [HasEnoughRootsOfUnity K ℓ]
+    (hd : (NumberField.discr F).natAbs.Coprime ℓ) :
+    primary F K i ℓ = ⊥ ↔ ¬ ((ℓ - 1 : ℕ) : ℤ) ∣ i := by
+  let E := CyclotomicField ℓ F
+  have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
+  rw [primary_eq_bot_iff E, IsCyclotomicExtension.finrank_eq_totient F E ℓ hd,
+    Nat.totient_prime Fact.out]
+
+/-- **The odd primary parts of `w_i(F)` for a number field unramified at `ℓ`.** Let `ℓ` be an odd
+prime, `F` a number field whose discriminant is prime to `ℓ`, and `i ≠ 0`. The `ℓ`-primary part of
+`W_i(F)` has order `ℓ ^ (1 + v_ℓ(i))` if `ℓ - 1` divides `i`, and is trivial otherwise. -/
+theorem natCard_primary_of_coprime_discr [NumberField F] [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)]
+    (hd : (NumberField.discr F).natAbs.Coprime ℓ) (hℓ : ℓ ≠ 2) (hi : i ≠ 0) :
+    Nat.card (primary F K i ℓ) =
+      if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 := by
+  have hp : ℓ.Prime := Fact.out
+  let E := CyclotomicField ℓ F
+  have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
+  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {ℓ} F E
+  have hE : Module.finrank F E = ℓ - 1 := by
+    rw [IsCyclotomicExtension.finrank_eq_totient F E ℓ hd, Nat.totient_prime hp]
+  have hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta ℓ F E) (ℓ ^ 1) := by
+    rw [pow_one]
+    exact IsCyclotomicExtension.zeta_spec ℓ F E
+  -- A primitive `ℓ ^ 2`-th root of unity has degree `ℓ * (ℓ - 1)` over `F`.
+  have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (ℓ ^ (1 + 1)) := fun hξ ↦ by
+    have : NeZero (ℓ ^ (1 + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
+    have := hξ.intermediateField_adjoin_isCyclotomicExtension F
+    have h : Module.finrank F (IntermediateField.adjoin F {ξ}) ≤ Module.finrank F E :=
+      Submodule.finrank_le (IntermediateField.adjoin F {ξ}).toSubalgebra.toSubmodule
+    rw [IsCyclotomicExtension.finrank_eq_totient F _ (ℓ ^ (1 + 1)) (hd.pow_right _),
+      Nat.totient_prime_pow_succ hp, pow_one, hE] at h
+    exact hp.one_lt.not_ge (Nat.le_of_mul_le_mul_right (by rwa [one_mul])
+      (Nat.sub_pos_of_lt hp.one_lt))
+  rw [natCard_primary_of_odd hℓ E hζ hmax hi, hE]
+
 /-- **The odd primary parts of `w_i(ℚ)`.** For an odd prime `ℓ` and `i ≠ 0`, the `ℓ`-primary part of
 `W_i(ℚ)` has order `ℓ ^ (1 + v_ℓ(i))` if `ℓ - 1` divides `i`, and is trivial otherwise. -/
 theorem natCard_primary_rat (K : Type*) [Field K] [Algebra ℚ K] [Normal ℚ K]
     [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (hi : i ≠ 0) :
     Nat.card (primary ℚ K i ℓ) =
-      if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 := by
-  have hp : ℓ.Prime := Fact.out
-  let E := CyclotomicField ℓ ℚ
-  have : IsCyclotomicExtension {ℓ} ℚ E := CyclotomicField.isCyclotomicExtension _ _
-  have hord : torsionOrder E = 2 * ℓ := by
-    rw [IsCyclotomicExtension.Rat.torsionOrder_eq (n := ℓ),
-      ite_eq_right (Nat.not_even_iff_odd.2 (hp.odd_of_ne_two hℓ))]
-  have hfac : (torsionOrder E).factorization ℓ = 1 := by
-    simp [hord, Nat.factorization_mul two_ne_zero hp.ne_zero, hp.factorization_self,
-      Nat.prime_two.factorization, hℓ.symm]
-  rw [natCard_primary_of_numberField hℓ E hi, hfac, IsCyclotomicExtension.Rat.finrank ℓ E,
-    Nat.totient_prime hp]
+      if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 :=
+  natCard_primary_of_coprime_discr (by simp) hℓ hi
 
 end TauCeti.WInvariant

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.GaussianField
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
+import TauCeti.Examples.NumberTheory.Cyclotomic.Exceptional
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
@@ -38,7 +39,7 @@ import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 public section
 
-open TauCeti.WInvariant
+open TauCeti.WInvariant TauCeti.Examples.CyclotomicExceptional
 
 namespace TauCeti.Examples.WInvariant
 
@@ -152,19 +153,8 @@ local instance factNotIsSquareNegTwo : Fact (¬ IsSquare (-2 : ℚ)) :=
 /-- The field `ℚ(√-2)`. -/
 local notation "ℚ√-2" => QuadraticAlgebra ℚ (-2) 0
 
-private theorem isSquare_neg_two : IsSquare (-2 : ℚ√-2) :=
-  ⟨QuadraticAlgebra.omega, by rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp⟩
-
 private theorem finrank_sqrtNegTwo : Module.finrank ℚ ℚ√-2 = 2 :=
   QuadraticAlgebra.finrank_eq_two _ _
-
-private theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : ℚ√-2) := fun h ↦ by
-  obtain ⟨x, hx⟩ := h.exists_sq
-  obtain ⟨s, hs⟩ := isSquare_neg_two.exists_sq
-  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
-  have h := hζ.lcm_totient_le_finrank_rat hζ
-  rw [finrank_sqrtNegTwo] at h
-  exact absurd h (by decide)
 
 /-- The `2`-primary part of `W_1(ℚ(√-2))` has order `2`. -/
 theorem natCard_primary_sqrtNegTwo_one_two :

@@ -98,8 +98,12 @@ theorem torsionBy_two_pow_le_iff_of_not_isExceptional (hF : ¬ IsExceptional F)
     Submodule.torsionBy ℤ _ ((2 ^ ν : ℕ) : ℤ) ≤ WInvariant F K i ↔
       ((Module.finrank F E * 2 ^ (ν - a) : ℕ) : ℤ) ∣ i := by
   have : IsCyclotomicExtension {2 ^ 2} F E := by rwa [show 2 ^ 2 = 4 by norm_num]
-  exact torsionBy_prime_pow_le_iff_of_isCyclic Nat.prime_two two_ne_zero (by norm_num) hν E hζ hmax
-    fun L _ _ _ ↦ not_imp_comm.1 (IsExceptional.of_not_isCyclic ν L) hF
+  obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (2 ^ ν)
+  let L := IntermediateField.adjoin F {ξ}
+  have : IsCyclotomicExtension {2 ^ ν} F L := hξ.intermediateField_adjoin_isCyclotomicExtension F
+  have : IsCyclic Gal(L/F) := not_imp_comm.1 (IsExceptional.of_not_isCyclic ν L) hF
+  exact torsionBy_prime_pow_le_iff_of_isCyclic Nat.prime_two two_ne_zero (by norm_num) hν E hζ
+    hmax L
 
 /-- Let `F` be an exceptional field and `E` a fourth cyclotomic extension of `F` with a primitive
 `2 ^ a`-th but no primitive `2 ^ (a + 1)`-th root of unity. For `ν > a`, the `2 ^ ν`-th roots of
@@ -154,13 +158,13 @@ theorem natCard_primary_two_of_not_isExceptional (hF : ¬ IsExceptional F)
     IsCyclotomicExtension.finrank_four_eq_two hF', ← pow_succ',
     show a - 1 + m - a + 1 = m by omega]
 
-open Classical in
 /-- **The dyadic part of `w_i(F)` for a number field `F`.** Let `E = F(μ₄)` and let `2 ^ a` be the
 exact power of `2` dividing the number of roots of unity of `E`. For `i ≠ 0`, the order of the
 `2`-primary part of `W_i(F)` is `2 ^ (a + v₂(i))` if `-1` is a square in `F`. Otherwise it is `2`
 for odd `i`, and for even `i` it is `2 ^ (a + v₂(i))` if `F` is exceptional and
 `2 ^ (a + v₂(i) - 1)` if `F` is not exceptional. -/
-theorem natCard_primary_two_of_numberField [NumberField F] (hi : i ≠ 0) :
+theorem natCard_primary_two_of_numberField [NumberField F] [Decidable (IsSquare (-1 : F))]
+    [Decidable (IsExceptional F)] (hi : i ≠ 0) :
     Nat.card (primary F K i 2) =
       if IsSquare (-1 : F) then 2 ^ ((torsionOrder E).factorization 2 + padicValInt 2 i)
       else if Odd i then 2
@@ -191,6 +195,7 @@ theorem natCard_primary_two_rat (K : Type*) [Field K] [Algebra ℚ K] [Normal �
   have hfac : (torsionOrder (CyclotomicField 4 ℚ)).factorization 2 = 2 := by
     rw [IsCyclotomicExtension.Rat.torsionOrder_eq (n := 4), ite_eq_left (by decide),
       show 4 = 2 ^ 2 by norm_num, Nat.prime_two.factorization_pow, Finsupp.single_eq_same]
+  classical
   rw [natCard_primary_two_of_numberField (CyclotomicField 4 ℚ) hi, ite_eq_right,
     ite_eq_left IsExceptional.rat, hfac]
   exact not_isSquare_neg_one
