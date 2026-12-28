@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Joint measurability of the applied derivative
@@ -70,6 +72,14 @@ strongly measurable.
   `(t, x) ↦ fderiv 𝕜 (f t) x` of a strongly measurable family of functions on a
   finite-dimensional space is almost everywhere strongly measurable for every measure on the
   product under which `f t` is almost everywhere differentiable at `x`.
+* `TauCeti.aestronglyMeasurable_fderiv_left_of_ae_differentiableAt`: the same with the parameter in
+  the second variable.
+* `TauCeti.ae_prod_differentiableAt_left`: if almost every member of a family is differentiable at
+  the points of a set, then the family is differentiable in the first variable at almost every pair
+  of a point of the set and a parameter.
+* `TauCeti.aemeasurable_ofReal_abs_det_fderiv_left_of_ae_differentiableAt`: the absolute Jacobian
+  determinant of a measurable family of self-maps is almost everywhere measurable jointly in the
+  point and the parameter.
 * `LipschitzOnWith.ae_norm_fderiv_le` and `LipschitzOnWith.ae_norm_fderiv_apply_le`: a Lipschitz
   constant bounds the derivative and its evaluation in a fixed direction almost everywhere
   on an open set.
@@ -185,6 +195,47 @@ theorem aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt {𝕜 α E F 
     (.of_forall fun p ↦ ?_)
   simp only [Function.uncurry_def]
   rw [fderiv_comp_add_left (f := f p.1), add_zero]
+
+/-- The derivative `(x, t) ↦ fderiv 𝕜 (f · t) x` in the first variable is almost everywhere strongly
+measurable jointly in the point and the parameter, for every measure on the product, when
+`(x, t) ↦ f x t` is strongly measurable and `f · t` is differentiable at `x` for almost every
+`(x, t)`. This is `TauCeti.aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt` with the
+parameter in the second variable. -/
+theorem aestronglyMeasurable_fderiv_left_of_ae_differentiableAt {𝕜 α E F : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure (E × α)} {f : E → α → F}
+    (hf : StronglyMeasurable (Function.uncurry f))
+    (hd : ∀ᵐ p ∂μ, DifferentiableAt 𝕜 (fun x ↦ f x p.2) p.1) :
+    AEStronglyMeasurable (fun p : E × α ↦ fderiv 𝕜 (fun x ↦ f x p.2) p.1) μ :=
+  (aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt (μ := μ.map Prod.swap)
+    (f := fun t x ↦ f x t) (hf.comp_measurable measurable_swap)
+    (MeasurableEquiv.prodComm.measurableEmbedding.ae_map_iff.2 hd)).comp_measurable measurable_swap
+
+/-- If `f · t` is differentiable at every point of `s` for almost every parameter `t`, then it is
+differentiable at `x` for almost every pair `(x, t)` with `x ∈ s`. This supplies the hypothesis of
+`TauCeti.aestronglyMeasurable_fderiv_left_of_ae_differentiableAt` for a product measure. -/
+theorem ae_prod_differentiableAt_left {𝕜 α E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure E} {ν : Measure α} {f : E → α → F}
+    {s : Set E} (hs : NullMeasurableSet s μ)
+    (hd : ∀ᵐ t ∂ν, ∀ x ∈ s, DifferentiableAt 𝕜 (fun y ↦ f y t) x) :
+    ∀ᵐ p ∂(μ.restrict s).prod ν, DifferentiableAt 𝕜 (fun y ↦ f y p.2) p.1 :=
+  (Measure.ae_prod_fst_and_snd (ae_restrict_mem₀ hs) hd).mono fun _ h ↦ h.2 _ h.1
+
+/-- The absolute Jacobian determinant `(x, t) ↦ |det (fderiv ℝ (f · t) x)|` in the first variable of
+a measurable family of self-maps of a finite-dimensional space is almost everywhere measurable
+jointly in the point and the parameter, for every measure on the product under which `f · t` is
+differentiable at `x` for almost every `(x, t)`. It is stated in `ℝ≥0∞`, as the density in the area
+formula. -/
+theorem aemeasurable_ofReal_abs_det_fderiv_left_of_ae_differentiableAt {α E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [MeasurableSpace α] {μ : Measure (E × α)} {f : E → α → E}
+    (hf : StronglyMeasurable (Function.uncurry f))
+    (hd : ∀ᵐ p ∂μ, DifferentiableAt ℝ (fun x ↦ f x p.2) p.1) :
+    AEMeasurable (fun p : E × α ↦ ENNReal.ofReal |(fderiv ℝ (fun x ↦ f x p.2) p.1).det|) μ :=
+  ((continuous_abs.comp ContinuousLinearMap.continuous_det).comp_aestronglyMeasurable
+    (aestronglyMeasurable_fderiv_left_of_ae_differentiableAt hf hd)).aemeasurable.ennreal_ofReal
 
 /-- The derivative of an arbitrary function, applied to a fixed vector `y`, is almost everywhere
 strongly measurable for every measure. Unlike `measurable_fderiv_apply_const`, this needs no

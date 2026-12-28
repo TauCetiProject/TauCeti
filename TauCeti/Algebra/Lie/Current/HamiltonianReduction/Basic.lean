@@ -65,7 +65,8 @@ level set has a unique Drinfeld–Sokolov normal form
   in the normalizer are invariant under infinitesimal gauge transformations on the level set.
 * `TauCeti.CurrentAlgebra.continuous_reduction_levelIdeal`: the reduced bracket is jointly
   continuous.
-* `TauCeti.CurrentAlgebra.mem_levelSet_positiveNilradical_iff` and
+* `TauCeti.CurrentAlgebra.mem_levelSet_positiveNilradical_iff`,
+  `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem_layer_zero` and
   `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_positiveNilradical`: the level set and the
   coisotropy of the Drinfeld–Sokolov reduction.
 
@@ -465,6 +466,17 @@ theorem mem_levelSet_positiveNilradical_iff (hκ : κ.lieInvariant 𝔤) (hκn :
   rw [mem_levelSet_iff_sub_mem,
     (LinearMap.BilinForm.lieInvariant_flip hκ).orthogonal_positiveNilradical_eq_borelSubalgebra b
       (LinearMap.flip_separatingRight.2 hκn)]
+
+/-- **The Drinfeld–Sokolov level set in terms of weights**: `d + A dt` lies in the level set through
+`d + A₀ dt` exactly when `A - A₀` has nonnegative weight for the principal grading. -/
+theorem mem_levelSet_iff_sub_mem_layer_zero (hκ : κ.lieInvariant 𝔤) (hκi : Function.Injective κ)
+    {A₀ A : currentAlgebra K 𝔤} :
+    A ∈ levelSet κ (positiveNilradical H b) A₀ ↔
+      A - A₀ ∈ ((LieFiltration.ofEigenspaceAd K
+        ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange K⸨X⸩ := by
+  rw [mem_levelSet_positiveNilradical_iff b hκ
+      (LinearMap.separatingLeft_iff_ker_eq_bot.2 (LinearMap.ker_eq_bot.2 hκi)),
+    ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
 
 variable (c : Basis ι K 𝔤) (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm) {f : 𝔤}
 

@@ -64,6 +64,10 @@ particular, norms `∏ i ∈ range p, τ^[i] x` of periodic points and ring-endo
   `range p` of `x` has `x` as a `p`-periodic point; in particular
   `RingHom.pow_apply_eq_self_of_sum_range_pow_apply_eq_one`: `∑ i ∈ range p, (σ ^ i) c = 1`
   implies `(σ ^ p) c = c`.
+* `Finset.forall_ge_prod_range_add_eq_iff`, `Finset.forall_ge_sum_range_add_eq_iff`: over a
+  left-cancellative commutative monoid (or additive monoid), the products (or sums) of `l`
+  consecutive terms are the same from the index `N` on if and only if the sequence has period `l`
+  from `N` on.
 -/
 
 public section
@@ -243,6 +247,30 @@ theorem isPeriodicPt_of_isFixedPt_prod_range_iterate {p : ℕ} {τ : M →* M} {
     (prod_range_succ' (fun i ↦ τ^[i] x) p)
   rw [hτ] at h
   exact mul_left_cancel h
+
+/-- In a left-cancellative commutative monoid, the products of `l` consecutive terms of a sequence
+are the same from the index `N` on if and only if the sequence has period `l` from `N` on. -/
+@[to_additive
+  /-- In a left-cancellative commutative additive monoid, the sums of `l` consecutive terms of a
+  sequence are the same from the index `N` on if and only if the sequence has period `l` from `N`
+  on. -/]
+theorem forall_ge_prod_range_add_eq_iff {f : ℕ → M} {l N : ℕ} :
+    (∀ n ≥ N, ∏ k ∈ range l, f (n + k) = ∏ k ∈ range l, f (N + k)) ↔
+      ∀ n ≥ N, f (n + l) = f n := by
+  have h (n : ℕ) : (∏ k ∈ range l, f (n + k)) * f (n + l) =
+      (∏ k ∈ range l, f (n + 1 + k)) * f n := by
+    simpa [add_assoc, add_comm 1] using
+      (prod_range_succ (fun k ↦ f (n + k)) l).symm.trans (prod_range_succ' (fun k ↦ f (n + k)) l)
+  refine ⟨fun hf n hn ↦ ?_, fun hf n hn ↦ ?_⟩
+  · have hn' := h n
+    rw [hf n hn, hf (n + 1) (hn.trans n.le_succ)] at hn'
+    exact mul_left_cancel hn'
+  · induction n, hn using Nat.le_induction with
+    | base => rfl
+    | succ n hn ih =>
+      have hn' := h n
+      rw [hf n hn, mul_comm, mul_comm _ (f n)] at hn'
+      exact (mul_left_cancel hn').symm.trans ih
 
 end LeftCancel
 

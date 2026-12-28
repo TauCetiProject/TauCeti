@@ -53,9 +53,12 @@ unit), which enters only with the morphisms it induces.
   boundedness is a separate statement. If the coefficients of `N` strictly increase a height `h`
   and those of `δ¹₁` of `P` strictly increase a height `g`, then the coefficients of `P ⊠ N`
   strictly increase the height `(c + 1) h(x) + g(y)` on its generators `(y, x)`, with `c` the
-  largest value of `g` (`TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`), and `P ⊠ N` is bounded
-  (`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`). It can then be paired in turn with type `A`
-  modules and type `DA` bimodules whose operations do not vanish from any arity on.
+  largest value of `g` (`TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`), so `P ⊠ N` is bounded.
+  More generally `P ⊠ N` and `P ⊠_I N` are bounded when `P` is left bounded and `N` is bounded
+  (`TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTypeD` and
+  `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTensorTypeD`, in
+  `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded`). They can then be paired in turn with type
+  `A` modules and type `DA` bimodules whose operations do not vanish from any arity on.
 * **Associativity.** The box tensor differential of the type `A` module `M ⊠ P` with `N`
   (`TauCeti.TypeDStructure.typeABoxDifferential`) is the box tensor differential
   `∂ φ = dM φ + φ ⬝ δ` of `M` with `P ⊠ N` (`TauCeti.TypeDStructure.boxDifferential`)
@@ -127,10 +130,8 @@ bounded and `N` is bounded.
 
 * `TauCeti.TypeDAStructure.map_boxCoeff_add_boxCoeff_mul_boxCoeff`: the structure equation of
   `P ⊠ N`.
-* `TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`,
-  `TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt` and
-  `TauCeti.TypeDAStructure.isBounded_boxTensorTypeD_of_lt`: `P ⊠ N` and `P ⊠_I N` are bounded when
-  `N` and `δ¹₁` of `P` increase heights.
+* `TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`: the coefficients of `P ⊠ N` strictly increase
+  a height when those of `N` and of `δ¹₁` of `P` do.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`: associativity,
   `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, on row vectors and through the type `D` structure `P ⊠ N`.
@@ -882,17 +883,6 @@ theorem boxMatrix_mem_morphisms {Y' : Type*} [Fintype Y'] (P' : TypeDAStructure 
     simpa only [boxTypeD_idem] using
       (⟨idem_mul_boxMatrix φ N h₁ p q, boxMatrix_mul_idem φ N h₂ p q⟩ : _ ∧ _)
 
-/-- **Boundedness of `P ⊠ N`.** If the coefficients of `N` strictly increase a height on its
-generators and those of `δ¹₁` of `P` strictly increase a height on its generators, then the type
-`D` structure `P ⊠ N` is bounded, so that it can itself be paired with type `A` modules and type
-`DA` bimodules whose operations do not vanish from any arity on. -/
-theorem isBounded_boxTypeD_of_lt [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
-    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : Y → ℕ)
-    (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') (h : X → ℕ)
-    (hh : ∀ x x', N.coeff x x' ≠ 0 → h x < h x') : (P.boxTypeD N hdB hN).IsBounded :=
-  TypeDStructure.isBounded_of_lt _ (fun p => (univ.sup g + 1) * h p.2 + g p.1)
-    fun _ _ hpq => P.lt_of_boxCoeff_ne_zero N g hg h hh hpq
-
 /-- **Associativity of the box tensor product**, `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`: the box tensor
 differential of the type `A` module `M ⊠ P` with `N` is the box tensor differential of the
 differential module `M` with the type `D` structure `P ⊠ N`, under the identification of the row
@@ -1130,22 +1120,6 @@ theorem boxTensorTypeD_eq_restrict :
         rw [boxTypeD_coeff]
         exact P.boxCoeff_eq_zero_of_isRightIdemCompatible N hP hιA hp hq :=
   (rfl)
-
-/-- **Boundedness of `P ⊠_I N`.** If the coefficients of `N` strictly increase a height on its
-generators and those of `δ¹₁` of `P` strictly increase a height on its generators, then the box
-tensor product over the idempotents is bounded, as `P ⊠ N` is
-(`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`). -/
-theorem isBounded_boxTensorTypeD_of_lt [DecidableEq Y]
-    (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
-    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : Y → ℕ)
-    (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') (h : X → ℕ)
-    (hh : ∀ x x', N.coeff x x' ≠ 0 → h x < h x') :
-    (P.boxTensorTypeD N hP hιA hdB hN).IsBounded :=
-  TypeDStructure.isBounded_of_lt _ (fun p => (univ.sup g + 1) * h p.val.2 + g p.val.1)
-    fun p q hpq => by
-      rw [boxTensorTypeD_coeff] at hpq
-      exact P.lt_of_boxCoeff_ne_zero N g hg h hh hpq
 
 end BoxTensor
 
