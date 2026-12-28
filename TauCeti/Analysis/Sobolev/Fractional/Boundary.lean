@@ -39,6 +39,8 @@ gives Minkowski's inequality for the boundary energy.
 ## Main statements
 
 * `TauCeti.boundaryEnergy_congr_ae`: the boundary energy depends only on the `σ`-class of `g`.
+* `TauCeti.toLp_mem_boundarySobolevSet_iff`: the class of a function lies in `W^{s,p}(∂Ω)` exactly
+  when its boundary energy is finite.
 * `TauCeti.boundaryEnergy_eq_slobodeckijEnergy`: for `0 < p < ∞`, an s-finite `σ` and an
   a.e. strongly measurable `g`, the boundary energy is a Gagliardo–Slobodeckij energy.
 * `TauCeti.boundaryEnergy_add_rpow_le`: Minkowski's inequality
@@ -174,6 +176,13 @@ theorem boundaryEnergy_congr_ae (h : f =ᵐ[boundaryMeasure Ω] g) :
   refine lintegral_congr_ae ?_
   filter_upwards [h] with y hy
   rw [hx, hy]
+
+/-- The class of an `Lᵖ(σ)` function lies in `W^{s,p}(∂Ω)` exactly when the function has finite
+boundary energy. -/
+@[simp]
+theorem toLp_mem_boundarySobolevSet_iff (hf : MemLp f p (boundaryMeasure Ω)) :
+    hf.toLp f ∈ boundarySobolevSet Ω s p ↔ boundaryEnergy Ω s p f ≠ ∞ := by
+  rw [mem_boundarySobolevSet_iff, boundaryEnergy_congr_ae hf.coeFn_toLp]
 
 variable [SecondCountableTopology F]
 

@@ -33,7 +33,10 @@ When the map preserves the measure, only the kernel is distorted: for a measure-
 `K`-Lipschitz map `f` and `d + s p ≥ 0`, the energy of `g ∘ f` is at most `(max K 1) ^ (d + s p)`
 times that of `g` (`MeasureTheory.MeasurePreserving.slobodeckijEnergy_comp_le`). This bound holds
 for functions rather than classes of finite energy, so it also applies to operators, such as
-extensions by reflection, that are defined on all of `Lᵖ`.
+extensions by reflection, that are defined on all of `Lᵖ`. It is a case of
+`TauCeti.slobodeckijEnergy_comp_le_of_map_le`, in which the map may go to a space of another
+dimension and distort the measure by a bounded factor, as the projection of a Lipschitz graph to
+its base does.
 -/
 
 public section
@@ -43,13 +46,62 @@ noncomputable section
 open MeasureTheory Module
 open scoped ENNReal NNReal
 
+namespace TauCeti
+
+/-- **Energy under a Lipschitz map of bounded volume distortion.** Let `f : E → F` be `K`-Lipschitz
+and push `μ` forward to at most `c ν`. If the energies of order `s` on `E` and of order `t` on `F`
+have the same nonnegative kernel exponent, `dim E + s p = dim F + t p ≥ 0`, then the energy of
+`g ∘ f` for `μ` is at most `(max K 1) ^ (dim E + s p) c²` times that of `g` for `ν`. The spaces may
+have different dimensions: `f` can be the projection of a graph in `ℝ × F` to `F`. -/
+theorem slobodeckijEnergy_comp_le_of_map_le {E F X : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] [SecondCountableTopology F] [NormedAddCommGroup X]
+    {μ : Measure E} {ν : Measure F} [SFinite ν] {f : E → F} {K : ℝ≥0} {c : ℝ≥0∞}
+    {s t : ℝ} {p : ℝ≥0∞} (hf : AEMeasurable f μ) (hfν : μ.map f ≤ c • ν) (hfK : LipschitzWith K f)
+    (hr : 0 ≤ (finrank ℝ E : ℝ) + s * p.toReal)
+    (hst : (finrank ℝ E : ℝ) + s * p.toReal = (finrank ℝ F : ℝ) + t * p.toReal) {g : F → X}
+    (hg : AEStronglyMeasurable g ν) :
+    slobodeckijEnergy μ s p (g ∘ f) ≤
+      (↑(max K 1) : ℝ≥0∞) ^ ((finrank ℝ E : ℝ) + s * p.toReal) * c ^ 2 *
+        slobodeckijEnergy ν t p g := by
+  by_cases hμ : SFinite μ
+  swap
+  · simp [slobodeckijEnergy_def, Measure.prod_eq_zero_of_not_sfinite hμ]
+  set r := (finrank ℝ E : ℝ) + s * p.toReal
+  set G : F × F → ℝ≥0∞ := fun z ↦ ‖g z.1 - g z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ r
+  have hG : AEMeasurable G (ν.prod ν) :=
+    ((hg.comp_fst.sub hg.comp_snd).eNorm.pow_const _).div (by fun_prop)
+  have hmap : (μ.prod μ).map (Prod.map f f) ≤ c ^ 2 • ν.prod ν := by
+    rw [← Measure.map_prod_map_of_aemeasurable μ μ hf hf]
+    refine (Measure.prod_mono hfν hfν).trans_eq ?_
+    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, sq]
+  have hG' : AEMeasurable G ((μ.prod μ).map (Prod.map f f)) :=
+    hG.mono_ac ((Measure.absolutelyContinuous_of_le hmap).trans Measure.smul_absolutelyContinuous)
+  calc slobodeckijEnergy μ s p (g ∘ f)
+      ≤ ∫⁻ z, (↑(max K 1) : ℝ≥0∞) ^ r * G (Prod.map f f z) ∂μ.prod μ := by
+        rw [slobodeckijEnergy_def]
+        refine lintegral_mono fun z ↦ ?_
+        simp only [G, Function.comp_apply, Prod.map_fst, Prod.map_snd, div_eq_mul_inv]
+        rw [mul_left_comm]
+        gcongr
+        simpa only [eDist_eq_eNorm_sub] using
+          hfK.lipschitzOnWith.inv_edist_rpow_le hr (Set.mem_univ z.1) (Set.mem_univ z.2)
+    _ = (↑(max K 1) : ℝ≥0∞) ^ r * ∫⁻ z, G z ∂(μ.prod μ).map (Prod.map f f) := by
+        rw [lintegral_const_mul' _ _ (by finiteness), lintegral_map' hG' (hf.prodMap hf)]
+    _ ≤ (↑(max K 1) : ℝ≥0∞) ^ r * ∫⁻ z, G z ∂(c ^ 2 • ν.prod ν) := by
+        gcongr
+    _ = _ := by
+        rw [lintegral_smul_measure, smul_eq_mul, ← mul_assoc, slobodeckijEnergy_def, ← hst]
+
+end TauCeti
+
 namespace MeasureTheory.MeasurePreserving
 
 open TauCeti
 
 variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [SecondCountableTopology E] [NormedAddCommGroup X]
-  {μ ν : Measure E} [SFinite μ] {f : E → E} {K : ℝ≥0} {s : ℝ} {p : ℝ≥0∞}
+  {μ ν : Measure E} {f : E → E} {K : ℝ≥0} {s : ℝ} {p : ℝ≥0∞}
 
 /-- **Energy under a measure-preserving Lipschitz map.** If `f` carries `μ` to `ν` and is
 `K`-Lipschitz, then for `d + s p ≥ 0` the Gagliardo–Slobodeckij energy of `g ∘ f` for `μ` is at
@@ -59,19 +111,12 @@ theorem slobodeckijEnergy_comp_le (hf : MeasurePreserving f μ ν) (hfK : Lipsch
     (hr : 0 ≤ (finrank ℝ E : ℝ) + s * p.toReal) {g : E → X} (hg : AEStronglyMeasurable g ν) :
     slobodeckijEnergy μ s p (g ∘ f) ≤
       (↑(max K 1) : ℝ≥0∞) ^ ((finrank ℝ E : ℝ) + s * p.toReal) * slobodeckijEnergy ν s p g := by
+  by_cases hμ : SFinite μ
+  swap
+  · simp [slobodeckijEnergy_def, Measure.prod_eq_zero_of_not_sfinite hμ]
   have : SFinite ν := hf.map_eq ▸ inferInstance
-  have hG : AEMeasurable (fun z : E × E =>
-      ‖g z.1 - g z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))
-      (ν.prod ν) :=
-    ((hg.comp_fst.sub hg.comp_snd).eNorm.pow_const _).div (by fun_prop)
-  rw [slobodeckijEnergy_def, slobodeckijEnergy_def, ← (hf.prod hf).lintegral_comp' hG,
-    ← lintegral_const_mul' _ _ (by finiteness)]
-  refine lintegral_mono fun z => ?_
-  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, div_eq_mul_inv]
-  rw [mul_left_comm]
-  gcongr
-  simpa only [eDist_eq_eNorm_sub] using
-    hfK.lipschitzOnWith.inv_edist_rpow_le hr (Set.mem_univ z.1) (Set.mem_univ z.2)
+  simpa using slobodeckijEnergy_comp_le_of_map_le (c := 1) hf.aemeasurable
+    (by rw [one_smul, hf.map_eq]) hfK hr rfl hg
 
 end MeasureTheory.MeasurePreserving
 

@@ -66,6 +66,8 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
 * `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`,
   and `TauCeti.slobodeckijEnergy_sum_rpow_le` for finite sums.
+* `TauCeti.lowerSemicontinuous_slobodeckijEnergy`: the energy is lower semicontinuous on
+  `Lᵖ(μ; X)`.
 * `TauCeti.enorm_add_slobodeckijEnergy_rpow_le_of_le`: bounds for the `Lᵖ` norm and the energy
   give a bound for `‖f‖ₚ + [f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
@@ -298,6 +300,33 @@ theorem slobodeckijEnergy_sum_rpow_le (hp : 1 ≤ p) (hp' : p ≠ ∞) {ι : Typ
     (fun g ↦ slobodeckijEnergy μ s p g ^ (1 / p.toReal)) (AEStronglyMeasurable · μ) ?_
     (fun _ _ hf hg ↦ slobodeckijEnergy_add_rpow_le hp hf hg) (fun _ _ hf hg ↦ hf.add hg) f hf
   simp [slobodeckijEnergy_def, ENNReal.zero_rpow_of_pos hq, hq]
+
+/-- **Fatou's lemma for the energy**: the Gagliardo–Slobodeckij energy is lower semicontinuous on
+`Lᵖ(μ; X)`. So a bound for the energy passes to `Lᵖ` limits. -/
+theorem lowerSemicontinuous_slobodeckijEnergy [Fact (1 ≤ p)] (s : ℝ) :
+    LowerSemicontinuous fun f : Lp X p μ ↦ slobodeckijEnergy μ s p f := by
+  rw [lowerSemicontinuous_iff_isClosed_preimage]
+  refine fun c ↦ isSeqClosed_iff_isClosed.mp fun u v hu huv ↦ ?_
+  obtain ⟨n, -, hn⟩ := (tendstoInMeasure_of_tendsto_Lp huv).exists_seq_tendsto_ae
+  have hlim : ∀ᵐ z ∂μ.prod μ, Tendsto (fun k ↦ ‖u (n k) z.1 - u (n k) z.2‖ₑ ^ p.toReal /
+      ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal)) atTop (𝓝 (‖v z.1 - v z.2‖ₑ ^ p.toReal /
+      ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))) := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hn,
+      Measure.quasiMeasurePreserving_snd.ae hn] with z h1 h2
+    -- The denominator vanishes only on the diagonal, where the sequence is constant.
+    rcases eq_or_ne z.1 z.2 with hz | hz
+    · simp only [hz, sub_self]
+      exact tendsto_const_nhds
+    · exact ENNReal.Tendsto.div_const
+        (((ENNReal.continuous_rpow_const.comp continuous_eNorm).tendsto _).comp (h1.sub h2))
+        (.inr (by simp [ENNReal.rpow_eq_zero_iff, sub_eq_zero, hz]))
+  calc slobodeckijEnergy μ s p v
+      ≤ liminf (fun k ↦ slobodeckijEnergy μ s p (u (n k))) atTop := by
+        simp only [slobodeckijEnergy_def]
+        rw [lintegral_congr_ae (hlim.mono fun z hz ↦ hz.liminf_eq.symm)]
+        exact lintegral_liminf_le' fun k ↦ (((Lp.aestronglyMeasurable (u (n k))).comp_fst.sub
+          (Lp.aestronglyMeasurable (u (n k))).comp_snd).eNorm.pow_const _).mul aemeasurable_kernel
+    _ ≤ c := liminf_le_of_frequently_le (Frequently.of_forall fun k ↦ hu (n k))
 
 end Energy
 
