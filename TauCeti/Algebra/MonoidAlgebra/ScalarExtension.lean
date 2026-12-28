@@ -16,7 +16,10 @@ The coefficient map `R[X] → S[X]` exhibits the latter as scalar extension alon
 without requiring a multiplication on `X`. It preserves the coefficient sum, so it also
 maps the sum-zero submodules used in permutation representations into one another. For a monoid
 `X` it is the algebra map `MonoidAlgebra.mapAlgHom X (Algebra.ofId R S)`
-(`TauCeti.isBaseChange_mapAlgHom_ofId`).
+(`TauCeti.isBaseChange_mapAlgHom_ofId`). In the other direction, for an arbitrary, possibly
+noncommutative, monoid `X` the `S`-algebra map `S[X] → S ⊗[R] R[X]`, `x ↦ 1 ⊗ x`
+(`TauCeti.monoidAlgebraToScalarTensor`) sends the image of `v ∈ R[X]` to `1 ⊗ v`; Mathlib's
+`MonoidAlgebra.scalarTensorEquiv` covers only commutative monoids.
 
 The construction uses Mathlib's `Finsupp.mapRange.linearMap` and `IsBaseChange.finsuppPow`.
 -/
@@ -82,5 +85,42 @@ theorem isBaseChange_mapAlgHom_ofId [Monoid X] :
   convert isBaseChange_monoidAlgebraScalarMap R S X using 1
   ext
   simp
+
+section ToScalarTensor
+
+variable [Monoid X]
+
+open TensorProduct in
+/-- The `S`-algebra map `S[X] → S ⊗[R] R[X]` sending `x ∈ X` to `1 ⊗ x`, for an arbitrary,
+possibly noncommutative, monoid `X`. On the image of the coefficient map `R[X] → S[X]` it is
+`v ↦ 1 ⊗ v` (`TauCeti.monoidAlgebraToScalarTensor_mapRingHom`). -/
+def monoidAlgebraToScalarTensor : MonoidAlgebra S X →ₐ[S] S ⊗[R] MonoidAlgebra R X :=
+  MonoidAlgebra.lift S (S ⊗[R] MonoidAlgebra R X) X
+    (Algebra.TensorProduct.includeRight.toMonoidHom.comp (MonoidAlgebra.of R X))
+
+open TensorProduct in
+/-- `monoidAlgebraToScalarTensor` sends the basis vector `x` with coefficient `s` to
+`s ⊗ x`. -/
+@[simp]
+theorem monoidAlgebraToScalarTensor_single (x : X) (s : S) :
+    monoidAlgebraToScalarTensor R S X (MonoidAlgebra.single x s) =
+      s ⊗ₜ MonoidAlgebra.single x 1 := by
+  simp [monoidAlgebraToScalarTensor, Algebra.smul_def]
+
+open TensorProduct in
+/-- `monoidAlgebraToScalarTensor` sends the image of `v ∈ R[X]` under the coefficient map
+`R[X] → S[X]` to `1 ⊗ v`. -/
+@[simp]
+theorem monoidAlgebraToScalarTensor_mapRingHom (v : MonoidAlgebra R X) :
+    monoidAlgebraToScalarTensor R S X (MonoidAlgebra.mapRingHom X (algebraMap R S) v) =
+      1 ⊗ₜ v := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add v w hv hw => rw [map_add, map_add, hv, hw, tmul_add]
+  | single x r =>
+    rw [MonoidAlgebra.mapRingHom_single, monoidAlgebraToScalarTensor_single,
+      Algebra.algebraMap_eq_smul_one, smul_tmul, MonoidAlgebra.smul_single', mul_one]
+
+end ToScalarTensor
 
 end TauCeti
