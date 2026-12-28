@@ -19,8 +19,6 @@ This file states this for submodules and for the `O`-spans of families.
 
 * `Submodule.map_mem_smul`: the statement for submodules.
 * `Submodule.map_mem_smul_span_range`: the statement for the `O`-spans of two families.
-* `Submodule.map_mem_smul_span_range_of_eq_zero`: the case of a map that sends some members of the
-  first family to the members of the second and the others to `0`.
 * `Submodule.map_mem_smul_span_range_of_eq_zero_or_mem_range`: the case of a map that sends each
   member of the first family to `0` or to a member of the second.
 * `Submodule.map_mem_smul_span_range_or_exists_sub_mem`: such a map preserves congruence to `0` or
@@ -49,18 +47,6 @@ theorem map_mem_smul_span_range {v : ν → M} {w : ν' → N} {g : M →ₗ[K] 
   have hle : span O (Set.range v) ≤ (span O (Set.range w)).comap (g.restrictScalars O) :=
     span_le.mpr (Set.range_subset_iff.mpr fun n => by simpa using hg n)
   exact map_mem_smul (fun y hy => by simpa using hle hy) hx
-
-/-- A `K`-linear map that sends the members `v (e j)` of a family `v` to `w j`, and the members with
-index outside the range of `e` to `0`, sends `I` times the `O`-span of `v` into `I` times the
-`O`-span of `w`, for every ideal `I` of `O`. -/
-theorem map_mem_smul_span_range_of_eq_zero {v : ν → M} {w : ν' → N} {e : ν' → ν} {g : M →ₗ[K] N}
-    (hg : ∀ j, g (v (e j)) = w j) (hg0 : ∀ n ∉ Set.range e, g (v n) = 0) {I : Ideal O} {x : M}
-    (hx : x ∈ I • span O (Set.range v)) : g x ∈ I • span O (Set.range w) := by
-  refine map_mem_smul_span_range (fun n => ?_) hx
-  by_cases hn : n ∈ Set.range e
-  · obtain ⟨j, rfl⟩ := hn
-    exact hg j ▸ subset_span ⟨j, rfl⟩
-  · exact hg0 n hn ▸ zero_mem _
 
 /-- A `K`-linear map that sends each member of a family `v` to `0` or to a member of a family `w`
 sends `I` times the `O`-span of `v` into `I` times the `O`-span of `w`, for every ideal `I` of `O`.

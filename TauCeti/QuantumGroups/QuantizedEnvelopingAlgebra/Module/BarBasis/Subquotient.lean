@@ -77,6 +77,11 @@ theorem of_injective (h : IsBarBasis D q A ψ b) (g : P →ₗ[QuantizedEnvelopi
   have hinj : Function.Injective e := fun j l hjl => c.injective (hg (by rw [← he, ← he, hjl]))
   obtain ⟨r, hrg, hr, hr0⟩ :=
     b.exists_leftInverse_of_apply_eq c hinj (g := g.restrictScalars K) fun j => (he j).symm
+  have hr' (i : I) : r (b i) = 0 ∨ r (b i) ∈ Set.range c := by
+    by_cases hi : i ∈ Set.range e
+    · obtain ⟨j, rfl⟩ := hi
+      exact .inr ⟨j, (hr j).symm⟩
+    · exact .inl (hr0 i hi)
   -- The `A`-span of `c` is the preimage of that of `b`: use `g` and its left inverse `r`.
   have hmem (x : P) : x ∈ span A (Set.range c) ↔ g x ∈ span A (Set.range b) := by
     refine ⟨fun hx => ?_, fun hx => ?_⟩
@@ -85,8 +90,8 @@ theorem of_injective (h : IsBarBasis D q A ψ b) (g : P →ₗ[QuantizedEnvelopi
       exact ⟨e j, he j⟩
     · have hrx : r (g x) = x := by simpa using LinearMap.congr_fun hrg x
       rw [← hrx]
-      simpa only [top_smul] using
-        map_mem_smul_span_range_of_eq_zero hr hr0 (I := (⊤ : Ideal A)) (by rwa [top_smul])
+      simpa only [top_smul] using map_mem_smul_span_range_of_eq_zero_or_mem_range hr'
+        (I := (⊤ : Ideal A)) (by rwa [top_smul])
   exact
     { exists_mem_weightSpace := fun j => by
         obtain ⟨μ, hμ⟩ := h.exists_mem_weightSpace (e j)
