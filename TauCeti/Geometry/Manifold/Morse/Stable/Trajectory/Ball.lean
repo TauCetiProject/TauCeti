@@ -38,8 +38,6 @@ two.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.mem_closure_orbit_iff`: the critical points in the closure of a
-  trajectory are its two limits.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isLocalDiffeomorph_closure_orbit_subset`: the closure of a
   trajectory has arbitrarily small neighbourhoods which are embedded balls.
 
@@ -171,43 +169,6 @@ theorem exists_diffeomorph_mapsTo_insert_orbit (hf : IsMorse 𝓘(ℝ, E) f)
 
 /-! ### The ball around a trajectory -/
 
-/-- A critical point lies in the closure of a trajectory exactly when it is one of the two limits of
-the trajectory. -/
-theorem mem_closure_orbit_iff {p : M} (hp : p ∈ criticalPoints 𝓘(ℝ, E) f) :
-    p ∈ closure (hX.flow.orbit y) ↔ y ∈ hX.flow.unstableSet p ∨ y ∈ hX.flow.stableSet p := by
-  obtain ⟨a, -, ha⟩ := hX.exists_mem_unstableSet y
-  obtain ⟨b, -, hb⟩ := hX.exists_mem_stableSet y
-  rw [Flow.closure_orbit ha hb]
-  constructor
-  · rintro (rfl | rfl | h)
-    · exact .inl ha
-    · exact .inr hb
-    · -- The trajectory passes through a critical point, so it is constant.
-      obtain ⟨t, rfl⟩ := (hX.flow.mem_orbit_iff).1 h
-      exact .inl ((Flow.apply_mem_unstableSet_iff _ t).1 (hX.mem_unstableSet_self hp))
-  · rintro (h | h)
-    · exact .inl (tendsto_nhds_unique (Flow.mem_unstableSet.1 h) (Flow.mem_unstableSet.1 ha))
-    · exact .inr (.inl (Flow.eq_of_mem_stableSet_of_mem_stableSet h hb))
-
-/-- A closed set in the union of the trajectory of `y` with its lower limit `b`, which does not
-contain the upper limit `a`, is carried into a given neighbourhood of `b` by some time map of the
-flow. -/
-private theorem exists_mapsTo_flow (ha : y ∈ hX.flow.unstableSet a) (hb : y ∈ hX.flow.stableSet b)
-    {C O : Set M} (hC : IsClosed C) (hCy : C ⊆ insert b (hX.flow.orbit y)) (haC : a ∉ C)
-    (hO : O ∈ 𝓝 b) : ∃ t, MapsTo (hX.flow t) C O := by
-  obtain ⟨S, hS⟩ := eventually_atBot.1
-    ((Flow.mem_unstableSet.1 ha).eventually (hC.isOpen_compl.mem_nhds haC))
-  obtain ⟨T, hT⟩ := eventually_atTop.1 ((Flow.mem_stableSet.1 hb).eventually hO)
-  refine ⟨T - S, fun z hz ↦ ?_⟩
-  rcases hCy hz with rfl | ⟨s, rfl⟩
-  · rw [Flow.fixed_of_mem_stableSet hb]
-    exact mem_of_mem_nhds hO
-  · have hSs : S < s := by
-      by_contra! h
-      exact hS s h hz
-    have := hT (T - S + s) (by linarith)
-    rwa [Flow.map_add] at this
-
 /-- The closure of a nonconstant trajectory is carried by some diffeomorphism, equal to the identity
 outside a given neighbourhood, into the trajectory and its lower limit. -/
 private theorem exists_diffeomorph_mapsTo_insert (hf : IsMorse 𝓘(ℝ, E) f)
@@ -256,7 +217,7 @@ theorem exists_diffeomorph_mapsTo_closure_orbit (hf : IsMorse 𝓘(ℝ, E) f)
       exact hya (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
         (by_contra fun h ↦ hX.mfderiv_flow_ne_zero h t hac) ha)
   -- So the flow carries it into `O` after a finite time.
-  obtain ⟨t, ht⟩ := hX.exists_mapsTo_flow ha hb
+  obtain ⟨t, ht⟩ := Flow.exists_mapsTo_of_subset_insert_orbit ha hb
     (isClosed_closure.isCompact.image Φ.continuous).isClosed (image_subset_iff.2 hΦ) haΦ hO
   have hflow : globalFlow X (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField = hX.flow := by
     ext t z

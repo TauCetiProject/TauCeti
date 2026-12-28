@@ -45,6 +45,8 @@ its factors, and the path traced by a fixed point is constant (`Flow.connectingP
 The range of the path is the orbit of `y` together with `p` and `q`
 (`Flow.range_connectingPath`), so in a Hausdorff space this set is closed
 (`Flow.isClosed_insert_insert_orbit`), and it is the closure of the orbit (`Flow.closure_orbit`).
+A closed part of this closure avoiding `p` is carried into any neighbourhood of `q` by some time
+map of the flow (`Flow.exists_mapsTo_of_subset_insert_orbit`).
 -/
 
 public section
@@ -257,6 +259,27 @@ theorem closure_orbit [T2Space α] (hp : y ∈ unstableSet φ p) (hq : y ∈ sta
       (insert_subset ?_ (insert_subset ?_ subset_closure))
   · exact mem_closure_of_tendsto (mem_unstableSet.1 hp) (.of_forall fun t ↦ mem_orbit φ y t)
   · exact mem_closure_of_tendsto (mem_stableSet.1 hq) (.of_forall fun t ↦ mem_orbit φ y t)
+
+/-- **Flowing a closed piece of a connecting orbit towards its forward limit.** If the trajectory of
+`y` runs from `p` to `q`, then a closed set contained in the orbit of `y` together with `q`, which
+does not contain `p`, is carried into any given neighbourhood of `q` by some time map of the
+flow. -/
+theorem exists_mapsTo_of_subset_insert_orbit [T2Space α] (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) {C O : Set α} (hC : IsClosed C)
+    (hCy : C ⊆ insert q (orbit φ y)) (hpC : p ∉ C) (hO : O ∈ 𝓝 q) :
+    ∃ t, MapsTo (φ t) C O := by
+  obtain ⟨S, hS⟩ := eventually_atBot.1
+    ((mem_unstableSet.1 hp).eventually (hC.isOpen_compl.mem_nhds hpC))
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((mem_stableSet.1 hq).eventually hO)
+  refine ⟨T - S, fun z hz ↦ ?_⟩
+  rcases hCy hz with rfl | ⟨s, rfl⟩
+  · rw [fixed_of_mem_stableSet hq]
+    exact mem_of_mem_nhds hO
+  · have hSs : S < s := by
+      by_contra! h
+      exact hS s h hz
+    have := hT (T - S + s) (by linarith)
+    rwa [map_add] at this
 
 end ConnectingPath
 
