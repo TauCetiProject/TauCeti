@@ -380,10 +380,7 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_sum (g : finiteAdelicUnitaryGroup E n
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
     simpa only [hclass] using hr_rep (g • (z : n → 𝔸ᶠ[E])) ⟨z, z.property, rfl⟩
   let e : R ≃ Ôⁿ ⧸ K := Equiv.ofBijective _ hbij
-  have hcard := finiteAdelicUnitaryGroup.natCard_quotient_comap_addSubgroupOf_eq_relIndexLattice g
-  have : Finite (Ôⁿ ⧸ K) :=
-    Nat.finite_of_card_ne_zero (hcard ▸ finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g)
-  let := Fintype.ofFinite (Ôⁿ ⧸ K)
+  let := Fintype.ofEquiv R e
   rw [W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g (r := fun q ↦ x (e.symm q))
     (fun q ↦ e.apply_symm_apply q), finsum_eq_sum_of_fintype]
   congr 1

@@ -26,6 +26,10 @@ the frames of `D` seen from `g` and scaled by `t`
   set of places projects its three parts.
 * `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finFrameVector`: the adjoint `Fᴴ` recovers the
   three parts, with those along `l` and `k` exchanged.
+* `TauCeti.IsotropicSplitting.finFrameVector_one_one_zero`: at the point `1`, with `t = 1` and no
+  part along `l`, the finite frame vector is `ι w + k b`.
+* `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finiteSplitting_ι_add_k`: for `B = ι g + k c`
+  with `g` unitary, `Bᴴ (ι w + k b) = g⁻¹ w`.
 * `TauCeti.IsotropicSplitting.star_finFrameVector_dotProduct`: the hermitian product in the frame,
   `a* b' + b* a' + w* w'`.
 * `TauCeti.IsotropicSplitting.exists_eq_finFrameVector`: every finite adelic vector is a finite
@@ -44,6 +48,11 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Space.Splitting.exists_eq_finFrameVector` and
 `New.Space.Splitting.IsAdapted.finFrameVector_mem_integralBox`. Here surjectivity comes from the
 square left inverse `diag((0 1; 1 0), 1) Fᴴ` rather than from the Orzech property.
+
+`TauCeti.IsotropicSplitting.finFrameVector_one_one_zero` and
+`TauCeti.IsotropicSplitting.conjTranspose_mulVec_finiteSplitting_ι_add_k` are adapted from
+`New.Seesaw.finFrameVector_zero` and `New.Seesaw.conjTranspose_mulVec_iFin_add_isotropicBasisFin` in
+`src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` at the same commit.
 -/
 
 public section
@@ -93,6 +102,33 @@ theorem conjTranspose_mulVec_finFrameVector :
   -- A consequence of the Gram identity of the frames.
   rw [finFrameVector_def, mulVec_mulVec, conjTranspose_mul_adelicFramesAt_snd]
   ext ((i | i) | i) <;> simp [JD, fromBlocks_mulVec]
+
+/-- With `g = 1`, `t = 1` and no component along `l`, the finite frame vector is
+`D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b`. -/
+theorem finFrameVector_one_one_zero :
+    D.finFrameVector 1 1 0 w b = D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b := by
+  rw [finFrameVector_def, adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting,
+    fromCols_mulVec_sumElim, fromCols_mulVec_sumElim, mulVec_zero, zero_add, add_comm]
+
+variable {D} in
+/-- For `B = ι g + k c` with `g ∈ G_f(n₀)`, the adjoint `Bᴴ` sends `ι w + k b` to `g⁻¹ • w`. -/
+theorem conjTranspose_mulVec_finiteSplitting_ι_add_k
+    {g : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
+    (hB : B = D.finiteSplitting.ι * ((g : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
+      D.finiteSplitting.k * c) (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
+    Bᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = g⁻¹ • w := by
+  -- The Gram identities of the finite splitting, whose ambient and core forms are `1`.
+  have h_ιι := D.finiteSplitting.gram_ιι
+  have h_ιk := D.finiteSplitting.gram_ιk
+  have h_kι := D.finiteSplitting.gram_kι
+  have h_kk := D.finiteSplitting.gram_kk
+  rw [Matrix.mul_one] at h_ιι h_ιk h_kι h_kk
+  rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, Subgroup.coe_inv,
+    coe_inv_eq_star_of_mem_unitarySubgroup g.property, star_eq_conjTranspose, hB,
+    conjTranspose_add, conjTranspose_mul, conjTranspose_mul, mulVec_add, mulVec_mulVec,
+    mulVec_mulVec, Matrix.add_mul, Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    Matrix.mul_assoc, Matrix.mul_assoc, h_ιι, h_ιk, h_kι, h_kk]
+  simp only [Matrix.mul_one, Matrix.mul_zero, add_zero, zero_mulVec]
 
 /-- The hermitian product of two finite frame vectors: the parts along `l` and `k` pair with each
 other, `a* b' + b* a' + w* w'`. -/

@@ -250,12 +250,11 @@ theorem IsAdapted.finZeroTerm_mem_finitePart {t : GL p (InfiniteAdeleRing E) × 
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   have h_translate (x : n → 𝔸ᶠ[E]) :
       T 0 (W.dataWeilRep s h₄ h₇ g (W.finHeisenbergOp s x (W.dataVacuum s))) ∈ W.finitePart s₀ := by
-    rw [dataWeilRep_finHeisenbergOp, finHeisenbergOp_apply, map_smul]
-    set y := adelicUnitaryGroup.finitePart E s g • x
-    obtain ⟨a, w, b, hy⟩ := D.exists_eq_finFrameVector 1 1 y
-    have hF := D.smul_adelicMulVec_adelicFramesAt 1 1 (W.finVec a) (W.finVec b) (W.finVec w)
-    rw [one_smul] at hF
-    rw [hy, finVec_finFrameVector, hF, (isMixedLaw_iff D W).1 hT, hc, map_smul]
+    obtain ⟨a, w, b, rfl⟩ := D.exists_eq_finFrameVector g t x
+    have h := hT.apply_dataWeilRep_dataHeisenbergRep_finVec_finFrameVector D g t W h₄ h₇ 0 a w b
+      (W.dataVacuum s)
+    rw [map_zero, zero_add] at h
+    rw [finHeisenbergOp_apply, map_smul, map_smul, h, hc, map_smul]
     exact Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <|
       W.dataHeisenbergRep_finVec_mem_finitePart s₀ _ (W.dataVacuum_mem_finitePart s₀)
   have h_le : W.finitePart s ≤
