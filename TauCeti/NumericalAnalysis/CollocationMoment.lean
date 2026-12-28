@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Polynomial.LebesgueConstant
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.Polynomial.InterpolationError
+import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 
 /-!
@@ -23,16 +24,17 @@ governs the superconvergence of collocation methods for Volterra integral equati
 points. If `J(ν) = 0` for all `ν < κ`, then `κ ≤ m`, and `κ ≤ m - 1` when `1` is one of the
 parameters: the degree-`m` polynomial `p = ∏ᵢ (X - cᵢ)` is orthogonal on `[0, 1]` to every
 polynomial of degree `< κ`, so it cannot be orthogonal to itself, and if `p = (X - 1) q` it cannot
-be orthogonal to `q`, since `(s - 1) q(s)² ≤ 0` on `[0, 1]`. The parameters need not be distinct
-or lie in `[0, 1]`.
+be orthogonal to `q`, since `(s - 1) q(s)² ≤ 0` on `[0, 1]`. These bounds on `κ` hold for
+parameters that need not be distinct or lie in `[0, 1]`.
 
 The vanishing moments are what makes the integral over a cell `[a, b]` of a function vanishing at
 the collocation points `a + cⱼ (b - a)` small. For distinct parameters, `J(ν) = 0` for all `ν < κ`
 exactly when every polynomial of degree less than `m + κ` that vanishes at these points has
 integral zero over `[a, b]`: in the coordinate of `[0, 1]` this is Jacobi's theorem on the
-interpolatory quadrature rule at the parameters. Approximating a function `F` of class `C^(m + κ)`
-on `[a, b]` by a polynomial of degree less than `m + κ`, and correcting that polynomial by its
-interpolant at the collocation points, which is small because `F` vanishes there, gives
+interpolatory quadrature rule at the parameters. If moreover the parameters lie in `[0, 1]`,
+approximating a function `F` of class `C^(m + κ)` on `[a, b]` by a polynomial of degree less
+than `m + κ`, and correcting that polynomial by its interpolant at the collocation points, which
+is small because `F` vanishes there, gives
 `|∫ₐᵇ F| ≤ (1 + m Λ) M (b - a)^(m + κ + 1) / (m + κ)!`, where `M` bounds `|F^(m + κ)|` on `[a, b]`
 and `Λ` is the Lebesgue constant of the parameters on `[0, 1]`. Summed over the cells of a mesh of
 width `h`, this bounds by `O(h^(m + κ))` the integral against a smooth weight of a function that
@@ -141,14 +143,6 @@ theorem quadrature_order_le {m p : ℕ} {b c : Fin m → ℝ}
   rw [sum_eq_zero fun i hi ↦ by simp [Lagrange.eval_nodal_at_node hi]] at hexact
   simpa [collocationMoment_def, Lagrange.eval_nodal] using hexact.symm
 
-/-- The integral over `[a, b]` in the coordinate `v` of `[0, 1]`, where `s = a + v (b - a)`. -/
-private theorem integral_eq_sub_mul_integral_unitInterval (f : ℝ → ℝ) (a b : ℝ) :
-    ∫ s in a..b, f s = (b - a) * ∫ v in (0 : ℝ)..1, f (a + v * (b - a)) := by
-  have h := intervalIntegral.smul_integral_comp_mul_add (a := 0) (b := 1) f (b - a) a
-  simp only [mul_zero, zero_add, mul_one, sub_add_cancel, smul_eq_mul] at h
-  rw [← h]
-  simp only [mul_comm _ (b - a), add_comm a]
-
 /-- Vanishing orthogonality integrals `J(ν)`, `ν < κ`, make every polynomial of degree less than
 `m + κ` that vanishes at the distinct parameters `c` integrate to zero over `[0, 1]`: by
 Jacobi's theorem, the interpolatory rule at `c` is exact in degree `m + κ - 1`. -/
@@ -203,12 +197,15 @@ theorem forall_integral_eval_eq_zero_iff_collocationMoment_eq_zero {m : ℕ} {c 
       exact_mod_cast (by omega : ν + m < m + κ)
     have hint := h q hdeg fun j ↦ by
       rw [hq, prod_eq_zero (mem_univ j) (sub_self _), mul_zero]
-    rw [integral_eq_sub_mul_integral_unitInterval] at hint
-    simp only [hq] at hint
+    rw [intervalIntegral_eq_smul_integral_unitInterval,
+      ← intervalIntegral_eq_integral_unitInterval (fun v ↦ q.eval (a + v • (b - a)))] at hint
+    simp only [smul_eq_mul, hq] at hint
     exact (mul_eq_zero.mp hint).resolve_left hba
   · -- In the coordinate of `[0, 1]`, Jacobi's theorem makes the interpolatory rule at `c` exact.
-    rw [integral_eq_sub_mul_integral_unitInterval]
+    rw [intervalIntegral_eq_smul_integral_unitInterval,
+      ← intervalIntegral_eq_integral_unitInterval (fun v ↦ q.eval (a + v • (b - a))), smul_eq_mul]
     refine mul_eq_zero_of_right _ ?_
+    simp only [smul_eq_mul]
     set r := q.comp (C (b - a) * X + C a)
     have hr (v : ℝ) : r.eval v = q.eval (a + v * (b - a)) := by
       simp only [r, eval_comp, eval_add, eval_mul, eval_C, eval_X]
