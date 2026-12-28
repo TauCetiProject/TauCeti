@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.Order.PiLex
 public import TauCeti.Algebra.BigOperators.Pi
-public import TauCeti.Data.Finset.SortLex
+public import TauCeti.Data.Finset.Sort
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 
 /-!

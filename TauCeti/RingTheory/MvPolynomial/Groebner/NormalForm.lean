@@ -93,19 +93,18 @@ theorem mem_standardMonomials_iff :
     c ∈ m.standardMonomials I ↔ ∀ p ∈ I, p ≠ 0 → ¬ m.degree p ≤ c :=
   Iff.rfl
 
-variable (m) in
-/-- The unit ideal over a nontrivial commutative semiring has no standard monomials. -/
-@[simp]
-theorem standardMonomials_top [Nontrivial R] :
-    m.standardMonomials (⊤ : Ideal (MvPolynomial σ R)) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun c hc ↦ ?_
-  exact mem_standardMonomials_iff.mp hc 1 Submodule.mem_top one_ne_zero (by simp)
-
 /-- A nonzero member of `I` whose leading monomial is `1` leaves no standard monomials. -/
 theorem standardMonomials_eq_empty_of_degree_eq_zero {p : MvPolynomial σ R} (hp : p ∈ I)
     (hp₀ : p ≠ 0) (hdeg : m.degree p = 0) : m.standardMonomials I = ∅ :=
   Set.eq_empty_of_forall_notMem fun c hc ↦
     mem_standardMonomials_iff.mp hc p hp hp₀ (hdeg ▸ (_root_.zero_le : 0 ≤ c))
+
+variable (m) in
+/-- The unit ideal over a nontrivial commutative semiring has no standard monomials. -/
+@[simp]
+theorem standardMonomials_top [Nontrivial R] :
+    m.standardMonomials (⊤ : Ideal (MvPolynomial σ R)) = ∅ :=
+  standardMonomials_eq_empty_of_degree_eq_zero Submodule.mem_top one_ne_zero (by simp)
 
 variable (m I) in
 /-- The standard monomials of `I` form a lower set: a divisor of a standard monomial is

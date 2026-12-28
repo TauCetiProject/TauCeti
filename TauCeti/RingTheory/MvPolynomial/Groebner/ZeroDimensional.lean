@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Data.Finsupp.Interval
+import TauCeti.Data.Finsupp.Order
 
 /-!
 # Finite-dimensional polynomial quotients
@@ -57,11 +58,6 @@ namespace MonomialOrder
 
 section CommSemiring
 
-/-- An exponent vector dividing a pure power `X i ^ n` is itself a pure power of `X i`. -/
-private theorem eq_single_of_le_single {σ : Type*} {f : σ →₀ ℕ} {i : σ} {n : ℕ}
-    (h : f ≤ Finsupp.single i n) : f = Finsupp.single i (f i) :=
-  Finsupp.support_subset_singleton.mp ((Finsupp.support_mono h).trans Finsupp.support_single_subset)
-
 variable {σ R : Type*} [CommSemiring R] (m : MonomialOrder σ)
 
 variable {I : Ideal (MvPolynomial σ R)}
@@ -76,7 +72,7 @@ theorem exists_degree_eq_single_of_finite_standardMonomials
   rw [mem_standardMonomials_iff] at hn
   push Not at hn
   obtain ⟨p, hp, hp₀, hle⟩ := hn
-  exact ⟨m.degree p i, p, hp, hp₀, eq_single_of_le_single hle⟩
+  exact ⟨m.degree p i, p, hp, hp₀, Finsupp.eq_single_of_le_single hle⟩
 
 /-- In finitely many variables, the standard monomials form a finite set if some power of
 each variable is the leading monomial of a nonzero member of the ideal. -/
@@ -111,7 +107,7 @@ theorem IsGroebnerBasis.finite_standardMonomials_iff [Finite σ] (h : m.IsGroebn
     fun ⟨n, g, hg, hg₀, hgn⟩ ↦ ⟨n, g, h.subset hg, hg₀, hgn⟩⟩
   obtain ⟨g, hg, hg₀, hgp⟩ := h.exists_degree_le_degree hp hp₀
   rw [hpn] at hgp
-  exact ⟨m.degree g i, g, hg, hg₀, eq_single_of_le_single hgp⟩
+  exact ⟨m.degree g i, g, hg, hg₀, Finsupp.eq_single_of_le_single hgp⟩
 
 /-- If no nonzero member of a Gröbner basis `G` of `I` has leading monomial `1`, then in finitely
 many variables `I` has finitely many standard monomials if and only if, for every variable `i`,
@@ -147,7 +143,7 @@ theorem IsGroebnerBasis.forall_single_mem_standardMonomials_iff (h : m.IsGroebne
       ∀ n, ∀ g ∈ G, g ≠ 0 → m.degree g ≠ Finsupp.single i n := by
   simp only [h.mem_standardMonomials_iff]
   refine ⟨fun hc n g hg hg₀ hgn ↦ hc n g hg hg₀ hgn.le, fun hG n g hg hg₀ hgn ↦ ?_⟩
-  exact hG (m.degree g i) g hg hg₀ (eq_single_of_le_single hgn)
+  exact hG (m.degree g i) g hg hg₀ (Finsupp.eq_single_of_le_single hgn)
 
 end CommSemiring
 

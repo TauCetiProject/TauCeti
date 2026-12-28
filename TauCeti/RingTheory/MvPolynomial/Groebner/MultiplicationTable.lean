@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Lex
-public import TauCeti.Data.Finset.SortLex
+public import TauCeti.Data.Finset.Sort
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.Trace.WeightedHermiteQuery
 
@@ -42,6 +42,7 @@ containing `K` as an ordered subfield.
 
 * `MonomialOrder.strictMono_standardMonomialsLexEquiv`: the enumeration is increasing for the
   lexicographic order.
+* `MonomialOrder.standardMonomialsLexEquiv_unique`: it is the only such enumeration.
 * `MonomialOrder.IsGroebnerBasis.basisQuotientLex_repr_mk`,
   `MonomialOrder.IsGroebnerBasis.basisQuotientLex_repr_mk_of_isRemainder`: the coordinates of a
   class are the coefficients of the normal form, or of any remainder, of a representative.
@@ -83,6 +84,14 @@ exponents. -/
 theorem strictMono_standardMonomialsLexEquiv (hfin : (m.standardMonomials I).Finite) :
     StrictMono fun i ↦ toLex (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) :=
   hfin.toFinset.strictMono_lexEquivOfFin
+
+/-- Any enumeration of the standard monomials by `Fin N` that is increasing for the lexicographic
+order of exponents is `MonomialOrder.standardMonomialsLexEquiv`. -/
+theorem standardMonomialsLexEquiv_unique (hfin : (m.standardMonomials I).Finite)
+    {f : Fin hfin.toFinset.card → σ →₀ ℕ} (hfs : ∀ i, f i ∈ m.standardMonomials I)
+    (hf : StrictMono fun i ↦ toLex (f i)) :
+    f = fun i ↦ (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) :=
+  Finset.lexEquivOfFin_unique (fun i ↦ hfin.mem_toFinset.2 (hfs i)) hf
 
 end CommSemiring
 
@@ -176,14 +185,14 @@ theorem IsGroebnerBasis.tarskiQuery_multiplicationTable {K R : Type*} [Field K] 
     [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] [Algebra K R]
     (hKR : StrictMono (algebraMap K R)) {I : Ideal (MvPolynomial σ K)}
     {G : Set (MvPolynomial σ K)} (h : m.IsGroebnerBasis G I)
-    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) (hfin : (m.standardMonomials I).Finite)
-    (g : MvPolynomial σ K) :
-    (h.multiplicationTable hG hfin).tarskiQuery
-        (fun k ↦ (h.normalForm hG g).coeff (m.standardMonomialsLexEquiv hfin k)) =
+    (hfin : (m.standardMonomials I).Finite) (g : MvPolynomial σ K) :
+    (h.multiplicationTable (fun _ _ ↦ m.isUnit_leadingCoeff.2) hfin).tarskiQuery
+        (fun k ↦ (h.normalForm (fun _ _ ↦ m.isUnit_leadingCoeff.2) g).coeff
+          (m.standardMonomialsLexEquiv hfin k)) =
       ∑ᶠ a : MvPolynomial.zeroLocus R I, (SignType.sign (aeval a.val g) : ℤ) := by
-  simp only [← h.basisQuotientLex_repr_mk hG hfin]
+  simp only [← h.basisQuotientLex_repr_mk _ hfin]
   rw [TauCeti.MultiplicationTable.tarskiQuery_eq_weightedHermiteQuery _ _
-    (h.represents_multiplicationTable hG hfin)]
+    (h.represents_multiplicationTable _ hfin)]
   exact TauCeti.weightedHermiteQuery_mk_eq_finsum_zeroLocus hKR I _ g
 
 end MonomialOrder

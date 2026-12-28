@@ -19,7 +19,9 @@ cancellative, its total sum equals its value at a single index exactly when all 
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
 and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
 functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
-each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
+each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`). When `0` is the
+least value, a function below a single-coordinate function is itself supported at that coordinate
+(`Finsupp.eq_single_of_le_single`).
 
 On a linearly ordered index type, a finitely supported function splits into its coordinates below a
 chosen index, its value at that index, and its coordinates above it. A natural-valued finitely
@@ -44,6 +46,16 @@ namespace Finsupp
 theorem single_one_le_iff {σ : Type*} {f : σ →₀ ℕ} {u : σ} :
     single u 1 ≤ f ↔ u ∈ f.support := by
   rw [single_le_iff, Nat.one_le_iff_ne_zero, mem_support_iff]
+
+/-- With values in a partial order whose least element is `0`, a finitely supported function below
+`single i a` is itself concentrated at `i`. -/
+theorem eq_single_of_le_single {ι M : Type*} [Zero M] [PartialOrder M] [IsBotZeroClass M]
+    {f : ι →₀ M} {i : ι} {a : M} (h : f ≤ single i a) : f = single i (f i) := by
+  ext j
+  obtain rfl | hj := eq_or_ne j i
+  · rw [single_eq_same]
+  · rw [single_eq_of_ne hj]
+    exact le_antisymm ((h j).trans_eq (single_eq_of_ne hj)) zero_le
 
 /-- For distinct indices `u ≠ v`, a natural-valued finitely supported function `f` bounds
 `single u 1 + single v 1` if and only if both `u` and `v` lie in `f.support`. -/
