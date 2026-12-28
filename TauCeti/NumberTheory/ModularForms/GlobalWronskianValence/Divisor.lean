@@ -15,9 +15,10 @@ The Wronskian itself has a determinant multiplier, so it is not silently coerced
 modular form.  Its pointwise vanishing order nevertheless descends to the level-one orbit space:
 the multiplier is nonzero and hence does not alter local order.
 
-The global results assume an exponential bound on the Wronskian, uniform in the real part
-at `atImInfty`. For component rates `C`, apply the identities with
-`hW := isBigO_modularWronskian_exp k F hF C hgrowth`. The scalar rank-one formula uses
+The global results assume an exponential upper bound on the Wronskian, uniform in the real part
+at `atImInfty`. For component bounds with rates `C`, the bound with rate `∑ i, C i` is
+`TauCeti.isBigO_modularWronskian_exp k F hF C hgrowth` from
+`TauCeti.NumberTheory.ModularForms.Derivative.Serre.Growth`. The scalar rank-one formula uses
 the modular form's boundedness and subtracts its actual cusp order. -/
 
 public noncomputable section
@@ -41,13 +42,14 @@ theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℂ)
   rw [hW]
   exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero A) _ z
 
-/-- The local order of the actual Wronskian is unchanged by an element with component covariance. -/
+/-- The local order of the actual Wronskian is unchanged by an element `γ` at which the
+components transform through an invertible matrix `A`. -/
 theorem wronskian_order_smul {r : ℕ} (k : ℤ)
-    (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
+    (A : GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (γ : SL(2, ℤ))
-    (hρ : ∀ i, (F i) ∣[k] γ =
-      fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
+    (hA : ∀ i, (F i) ∣[k] γ =
+      fun τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
     (z : ℍ) :
     orderOfVanishingAt (modularWronskian k F) (γ • z) =
       orderOfVanishingAt (modularWronskian k F) z := by
@@ -57,8 +59,8 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     ← orderOfVanishingAt_slash (k := modularWronskianWeight r k) (modularWronskian k F) hdet z]
   rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash,
     modularWronskianWeight_def, modularWronskian_slash hF (fun i ↦ by
-      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ i)]
-  exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero (ρ γ)) _ z
+      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hA i)]
+  exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero A) _ z
 
 /-- Vanishing order of the actual Wronskian on the `SL₂(ℤ)` orbit space.
 An identically zero Wronskian contributes zero at every orbit by the inherited finite-part
@@ -71,7 +73,7 @@ def wronskianOrderOnOrbit {r : ℕ} (k : ℤ)
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) : ℤ :=
   Quotient.liftOn' q (orderOfVanishingAt (modularWronskian k F)) fun _ b ⟨g, hg⟩ => by
     have hg' : g • b = _ := hg
-    rw [← hg', wronskian_order_smul k ρ F hF g (hρ g) b]
+    rw [← hg', wronskian_order_smul k (ρ g) F hF g (hρ g) b]
 
 /-- Evaluation of the orbit divisor at the orbit represented by `z`. -/
 @[simp] theorem wronskianOrderOnOrbit_mk {r : ℕ} (k : ℤ)
@@ -185,8 +187,8 @@ theorem weightedWronskianOrderOnOrbit_linear_change {r : ℕ} (k : ℤ)
           (A : Matrix (Fin r) (Fin r) ℂ) F hF)
         hρA q =
       weightedWronskianOrderOnOrbit k ρ F hF hρ q := by
-  unfold weightedWronskianOrderOnOrbit
-  rw [wronskianOrderOnOrbit_linear_change k A ρ ρA F hF hρ hρA]
+  rw [weightedWronskianOrderOnOrbit_def, weightedWronskianOrderOnOrbit_def,
+    wronskianOrderOnOrbit_linear_change k A ρ ρA F hF hρ hρA]
 
 /-- The complete elliptic-weighted interior mass is independent of the ordered component
 basis. -/
@@ -206,7 +208,7 @@ theorem wronskianInteriorMass_linear_change {r : ℕ} (k : ℤ)
           (A : Matrix (Fin r) (Fin r) ℂ) F hF)
         hρA =
       wronskianInteriorMass k ρ F hF hρ := by
-  unfold wronskianInteriorMass
+  rw [wronskianInteriorMass_def, wronskianInteriorMass_def]
   exact finsum_congr fun q =>
     weightedWronskianOrderOnOrbit_linear_change
       k A ρ ρA F hF hρ hρA q
@@ -230,7 +232,7 @@ theorem weightedWronskianOrderOnOrbit_nonneg {r : ℕ} (k : ℤ)
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     0 ≤ weightedWronskianOrderOnOrbit k ρ F hF hρ q := by
-  unfold weightedWronskianOrderOnOrbit
+  rw [weightedWronskianOrderOnOrbit_def]
   exact div_nonneg (by exact_mod_cast wronskianOrderOnOrbit_nonneg k ρ F hF hρ q)
     (by exact_mod_cast (ModularGroup.ellipticOrder_pos q).le)
 
@@ -242,9 +244,10 @@ theorem WronskianClearingData.orderOfVanishingAt {r : ℕ} {k : ℤ}
     (z : ℍ) :
     orderOfVanishingAt (⇑d.form) z =
       12 * orderOfVanishingAt (modularWronskian k F) z := by
-  have hΔ : AnalyticAt ℂ (ModularForm.discriminant ∘ ofComplex) (z : ℂ) :=
-    TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
-      (ModularFormClass.holo CuspForm.discriminant) z.im_pos
+  have hΔ : AnalyticAt ℂ (ModularForm.discriminant ∘ ofComplex) (z : ℂ) := by
+    simpa only [CuspForm.coe_discriminant] using
+      TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
+        (ModularFormClass.holo CuspForm.discriminant) z.im_pos
   rw [d.coe_form, ← Pi.pow_def, mul_comm, orderOfVanishingAt_def]
   rw [Pi.mul_comp, Pi.pow_comp, Pi.pow_comp]
   rw [meromorphicOrderAt_mul_of_ne_zero (hΔ.pow m)
@@ -358,7 +361,7 @@ theorem wronskian_valence_native_cusp {r : ℕ} {k : ℤ}
         weightedWronskianOrderOnOrbit k ρ F hF hρ q) +
       (wronskianCuspOrderTwelve k F : ℚ) / 12 =
         (modularWronskianWeight r k : ℚ) / 12 := by
-  rw [← wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ hW]
+  rw [← wronskianCuspMass_eq_orderTwelve_div k ρ F hF (hρ ModularGroup.T) hW]
   exact wronskian_valence_weighted hF hli hρ hW
 
 /-- Textbook level-one form of the actual Wronskian divisor identity, with weights `1/2`
@@ -413,7 +416,7 @@ theorem wronskianInteriorMass_eq {r : ℕ} {k : ℤ}
       fun z => Real.exp (C * z.im)) :
     wronskianInteriorMass k ρ F hF hρ =
       (modularWronskianWeight r k : ℚ) / 12 - wronskianCuspMass k F := by
-  unfold wronskianInteriorMass
+  rw [wronskianInteriorMass_def]
   linarith [wronskian_valence_weighted hF hli hρ hW]
 
 /-- The total interior mass of the actual Wronskian divisor is nonnegative. -/
@@ -423,7 +426,7 @@ theorem wronskianInteriorMass_nonneg {r : ℕ} (k : ℤ)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) :
     0 ≤ wronskianInteriorMass k ρ F hF hρ := by
-  unfold wronskianInteriorMass
+  rw [wronskianInteriorMass_def]
   exact finsum_nonneg (weightedWronskianOrderOnOrbit_nonneg k ρ F hF hρ)
 
 /-- The actual Wronskian is zero-free on `ℍ` exactly when every descended orbit order is zero. -/
@@ -467,8 +470,8 @@ theorem wronskian_orders_zero_iff_cuspMass_eq {r : ℕ} {k : ℤ}
   constructor
   · intro horders
     have hmass : wronskianInteriorMass k ρ F hF hρ = 0 := by
-      unfold wronskianInteriorMass weightedWronskianOrderOnOrbit
-      simp_rw [horders]
+      rw [wronskianInteriorMass_def]
+      simp_rw [weightedWronskianOrderOnOrbit_def, horders]
       simp
     rw [wronskianInteriorMass_eq hF hli hρ hW] at hmass
     linarith
@@ -479,11 +482,12 @@ theorem wronskian_orders_zero_iff_cuspMass_eq {r : ℕ} {k : ℤ}
     have hsingle := single_le_finsum q
       (hasFiniteSupport_weightedWronskianOrderOnOrbit d hF hρ)
       (weightedWronskianOrderOnOrbit_nonneg k ρ F hF hρ)
+    rw [wronskianInteriorMass_def] at hmass
     have hw : weightedWronskianOrderOnOrbit k ρ F hF hρ q = 0 := by
       apply le_antisymm
       · exact hsingle.trans_eq hmass
       · exact weightedWronskianOrderOnOrbit_nonneg k ρ F hF hρ q
-    unfold weightedWronskianOrderOnOrbit at hw
+    rw [weightedWronskianOrderOnOrbit_def] at hw
     have he : (ModularGroup.ellipticOrder q : ℚ) ≠ 0 := by
       exact_mod_cast (ne_of_gt (ModularGroup.ellipticOrder_pos q))
     have hord : (wronskianOrderOnOrbit k ρ F hF hρ q : ℚ) = 0 :=
@@ -522,7 +526,7 @@ theorem wronskian_zeroFree_of_native_cusp_order {r : ℕ} {k : ℤ}
       (modularWronskianWeight r k : ℚ) / 12) :
     ∀ z, modularWronskian k F z ≠ 0 := by
   apply (wronskian_zeroFree_iff_cuspMass_eq hF hli hρ hW).mpr
-  rw [wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ hW]
+  rw [wronskianCuspMass_eq_orderTwelve_div k ρ F hF (hρ ModularGroup.T) hW]
   exact hcusp
 
 /-- Every nonzero level-one modular form supplies covariance and interior mass equal to

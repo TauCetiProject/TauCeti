@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
@@ -23,9 +22,9 @@ every changing-weight Serre iterate. The file gives the chain-rule derivative
 of the canonical cusp function, and the additivity of the normalized derivative over finite sums
 of holomorphic functions and its action on complex exponentials.
 
-Normalized and Serre differentiation preserve uniform exponential bounds at imaginary infinity
-with arbitrary real rates. The proof uses Seewoo Lee's
-`Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib.
+Normalized and Serre differentiation, and hence every changing-weight Serre iterate, preserve
+uniform exponential upper bounds at imaginary infinity with arbitrary real rates. The proof uses
+Seewoo Lee's `Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib.
 -/
 
 public section
@@ -68,26 +67,22 @@ theorem normalizedDerivOfComplex_qParam_mul (h : ℝ) (r : ℂ) :
 
 end TauCeti.UpperHalfPlane
 
-private theorem qParam_one_mul_eq_cexp_mul (a : ℂ) (z : ℂ) :
-    qParam 1 (a / (2 * π * Complex.I) * z) = Complex.exp (a * z) := by
-  rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← mul_assoc,
-    mul_comm (2 * π * Complex.I), div_mul_cancel₀ _ Complex.two_pi_I_ne_zero]
-
 namespace Derivative
 
 /-- The normalized derivative of a complex exponential on the upper half-plane. -/
 theorem normalizedDerivOfComplex_cexp_mul (a : ℂ) :
     normalizedDerivOfComplex (fun z : ℍ ↦ Complex.exp (a * z)) =
       fun z : ℍ ↦ (a / (2 * π * Complex.I)) * Complex.exp (a * z) := by
-  simpa only [qParam_one_mul_eq_cexp_mul, Complex.ofReal_one, div_one] using
+  simpa only [TauCeti.Periodic.qParam_one_mul_eq_cexp_mul, Complex.ofReal_one, div_one] using
     TauCeti.UpperHalfPlane.normalizedDerivOfComplex_qParam_mul 1 (a / (2 * π * Complex.I))
 
 end Derivative
 
 namespace TauCeti
 
-/-- The Serre derivative preserves the exact exponential rate, including exponential decay.
-The growth bound is uniform in the real part at `atImInfty`. -/
+/-- The Serre derivative of a holomorphic function satisfies the same exponential upper bound
+`O(exp (C * im z))` as the function, for every real `C`, including exponential decay. The bound is
+uniform in the real part at `atImInfty`. -/
 theorem isBigO_exp_serreDerivative (k : ℂ) {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {C : ℝ}
     (hgrowth : F =O[UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im)) :
@@ -95,7 +90,7 @@ theorem isBigO_exp_serreDerivative (k : ℂ) {F : ℍ → ℂ}
       fun z => Real.exp (C * z.im) := by
   let e : ℍ → ℂ := fun z => Complex.exp (Complex.I * C * z)
   have he : MDiff e := by
-    simpa only [e, qParam_one_mul_eq_cexp_mul] using
+    simpa only [e, TauCeti.Periodic.qParam_one_mul_eq_cexp_mul] using
       UpperHalfPlane.mdifferentiable_qParam_mul 1 (Complex.I * (C : ℂ) / (2 * π * Complex.I))
   have hnorm (z : ℍ) : ‖e z‖ = Real.exp (-(C * z.im)) := by
     simp [e, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
@@ -129,7 +124,8 @@ theorem isBigO_exp_serreDerivative (k : ℂ) {F : ℍ → ℂ}
       have hne : e z ≠ 0 := Complex.exp_ne_zero _
       simp only [Pi.mul_apply, Pi.inv_apply, mul_assoc, mul_inv_cancel₀ hne, mul_one])
 
-/-- A normalized derivative preserves the exact exponential rate, including exponential decay. -/
+/-- The normalized derivative of a holomorphic function satisfies the same exponential upper
+bound `O(exp (C * im z))` as the function, for every real `C`, including exponential decay. -/
 theorem isBigO_exp_normalizedDerivOfComplex {f : ℍ → ℂ}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {C : ℝ}
     (hgrowth : f =O[UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im)) :
@@ -137,6 +133,17 @@ theorem isBigO_exp_normalizedDerivOfComplex {f : ℍ → ℂ}
       fun z => Real.exp (C * z.im) := by
   simpa only [Derivative.serreDerivative_eq, zero_mul, sub_zero] using
     isBigO_exp_serreDerivative 0 hf hgrowth
+
+/-- Every changing-weight Serre iterate of a holomorphic function preserves its exponential
+growth rate at infinity. The implicit constant may depend on the order. -/
+theorem isBigO_exp_serreIter {f : ℍ → ℂ} (k : ℂ) (j : ℕ) (hf : MDiff f) {C : ℝ}
+    (hgrowth : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    serreIter k j f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  induction j with
+  | zero => simpa using hgrowth
+  | succ j ih =>
+    rw [serreIter_succ]
+    exact isBigO_exp_serreDerivative _ (mdifferentiable_serreIter hf k j) ih
 
 end TauCeti
 

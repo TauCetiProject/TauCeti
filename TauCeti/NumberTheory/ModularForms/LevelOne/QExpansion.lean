@@ -655,6 +655,7 @@ namespace TauCeti.ModularForm
 
 /-- An Eisenstein series of weight at least three has cusp order zero.
 For odd weight the series vanishes, so this is the finite-part value at the zero germ. -/
+@[simp]
 theorem qExpansionOrderAtCusp_E {k : ℕ} (hk : 3 ≤ k) :
     TauCeti.qExpansionOrderAtCusp 1 (ModularForm.E hk : ℍ → ℂ) = 0 := by
   rcases Nat.even_or_odd k with hkEven | hkOdd

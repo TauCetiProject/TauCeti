@@ -10,9 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.Modular.Abelianization
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.ShiftedQExpansion
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Character
 import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 

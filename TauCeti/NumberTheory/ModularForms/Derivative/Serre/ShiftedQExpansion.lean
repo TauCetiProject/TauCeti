@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence
-import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Serre derivatives of shifted `q`-series

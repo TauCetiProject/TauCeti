@@ -50,8 +50,8 @@ theorem rankOne_E_wronskianInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even 
     Int.cast_natCast] using
     _root_.ModularForm.rankOne_wronskianInteriorMass (ModularForm.E hk) hfne
 
-/-- The rank-one `E₄` family has covariance and interior mass `1/3`. -/
-theorem rankOne_E₄_wronskianInteriorMass :
+-- The rank-one `E₄` family has covariance and interior mass `1/3`.
+example :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E₄ : ℍ → ℂ)) i) ∣[(4 : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E₄ τ,
@@ -63,8 +63,8 @@ theorem rankOne_E₄_wronskianInteriorMass :
   norm_num only [Nat.cast_ofNat] at hmass ⊢
   exact hmass
 
-/-- The rank-one `E₆` family has covariance and interior mass `1/2`. -/
-theorem rankOne_E₆_wronskianInteriorMass :
+-- The rank-one `E₆` family has covariance and interior mass `1/2`.
+example :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E₆ : ℍ → ℂ)) i) ∣[(6 : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E₆ τ,
