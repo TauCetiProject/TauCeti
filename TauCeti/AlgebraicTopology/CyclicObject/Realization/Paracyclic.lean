@@ -79,6 +79,7 @@ private noncomputable def pt (x : X.obj (op (mk n))) (w : StdSimplex ℝ (Fin (n
 private lemma pt_map (φ : ⦋m⦌ ⟶ ⦋n⦌) (x : X.obj (op (mk n))) (w : StdSimplex ℝ (Fin (m + 1))) :
     pt (X.map (ofSimplex φ).op x) w = pt x (w.map φ) := by
   rw [ofSimplex_eq]
+  -- By definition of the composite functor, it sends `φ.op` to `X.map (fromSimplex.map φ).op`.
   exact toTopObjMk_map (X := fromSimplex.op ⋙ X) φ x w
 
 /-- The point of the realization given by a point `F` of the paracyclic simplex, computed by cutting
@@ -101,8 +102,9 @@ private lemma cutPt_eq_of_apply_eq_zero (x : X.obj (op (mk n))) {F : ParacyclicS
       rw [ParacyclicCategory.comp_apply, ofSimplex_δ_apply _ hr',
         ite_eq_left (by rw [Fin.val_last]; omega), cutHom_apply (by omega), τZPow_apply]
       ring
-  rw [cutPt, cut_eq_map_last h hw, ← hcomp, op_comp, X.map_comp]
-  exact (pt_map (SimplexCategory.δ (Fin.last (n + 1))) _ w).symm
+  rw [cutPt, cut_eq_map_last h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
+  -- The function underlying `SimplexCategory.δ i` is `i.succAbove` by definition.
+  rfl
 
 private lemma cutPt_eq_of_apply_add_one_eq_zero (x : X.obj (op (mk n))) {F : ParacyclicSimplex n}
     {j : ℤ} (h : F.CutsAt j) {w : StdSimplex ℝ (Fin (n + 1))}
@@ -115,8 +117,9 @@ private lemma cutPt_eq_of_apply_add_one_eq_zero (x : X.obj (op (mk n))) {F : Par
         ite_eq_right (by simp), ← Nat.cast_succ, cutHom_apply (by omega), τZPow_apply]
       push_cast
       ring
-  rw [cutPt, cut_eq_map_zero h hw, ← hcomp, op_comp, X.map_comp]
-  exact (pt_map (SimplexCategory.δ (0 : Fin (n + 2))) _ w).symm
+  rw [cutPt, cut_eq_map_zero h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
+  -- The function underlying `SimplexCategory.δ i` is `i.succAbove` by definition.
+  rfl
 
 /-- The point does not depend on the interval containing the origin at which one cuts. -/
 private lemma cutPt_eq_cutPt (x : X.obj (op (mk n))) {F : ParacyclicSimplex n} {i j : ℤ}
@@ -166,9 +169,8 @@ lemma realize_map (f : mk m ⟶ mk n) (x : X.obj (op (mk n))) (F : ParacyclicSim
     realize (X.map f.op x) F = realize x (F.map f) := by
   obtain ⟨j, hj⟩ := F.exists_cutsAt
   obtain ⟨φ, hφ, hcut⟩ := exists_cut_map hj f
-  rw [realize_eq_cutPt _ hj, realize_eq_cutPt x (hj.map f), cutPt, cutPt, hcut, ← pt_map,
-    ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← X.map_comp, ← X.map_comp,
-    ← op_comp, ← op_comp, hφ]
+  rw [realize_eq_cutPt _ hj, realize_eq_cutPt x (hj.map f), cutPt, cutPt, hcut, ← pt_map]
+  simp only [← Functor.map_comp_apply, ← op_comp, hφ]
 
 /-- The characteristic maps are continuous. -/
 @[fun_prop]
@@ -193,11 +195,14 @@ private noncomputable def orbitMap (X : ParacyclicCategoryᵒᵖ ⥤ Type u) :
     fun m n φ x w ↦ ContinuousMap.ext fun θ ↦ by
       have h := realize_map (ofSimplex φ) x (θ +ᵥ ofStdSimplex w)
       rw [map_vadd, map_ofSimplex_ofStdSimplex, ofSimplex_eq] at h
+      -- The goal is `h`, by definition of `ContinuousMap.curry` and because the composite functor
+      -- sends `φ.op` to `X.map (fromSimplex.map φ).op` by definition.
       exact h
 
 private lemma orbitMap_pt (x : X.obj (op (mk n))) (w : StdSimplex ℝ (Fin (n + 1))) (θ : ℝ) :
     orbitMap X (pt x w) θ = realize x (θ +ᵥ ofStdSimplex w) := by
   rw [orbitMap, pt]
+  -- The value of the curried map at `w` and `θ` is `realize x (θ +ᵥ ofStdSimplex w)` by definition.
   exact DFunLike.congr_fun (toTopDesc_toTopObjMk _ _ (X := fromSimplex.op ⋙ X) x w) θ
 
 private lemma orbitMap_realize (x : X.obj (op (mk n))) (F : ParacyclicSimplex n) (θ : ℝ) :
@@ -229,6 +234,7 @@ noncomputable instance : AddAction ℝ |fromSimplex.op ⋙ X| where
 /-- The characteristic maps commute with the actions of `ℝ`. -/
 lemma vadd_realize (θ : ℝ) (x : X.obj (op (mk n))) (F : ParacyclicSimplex n) :
     θ +ᵥ realize x F = realize x (θ +ᵥ F) :=
+  -- The action is defined by `orbitMap`.
   orbitMap_realize x F θ
 
 instance : ContinuousVAdd ℝ |fromSimplex.op ⋙ X| where
@@ -248,6 +254,8 @@ lemma toTop_map_realize {Y : ParacyclicCategoryᵒᵖ ⥤ Type u} (f : X ⟶ Y) 
       realize (f.app (op (mk n)) x) F := by
   obtain ⟨j, hj⟩ := F.exists_cutsAt
   rw [realize_eq_cutPt x hj, realize_eq_cutPt _ hj, cutPt, cutPt, ← NatTrans.naturality_apply]
+  -- By definition, `pt` is `toTopObjMk`, and the components of the whiskered transformation are
+  -- those of `f`.
   exact toTop_map_toTopObjMk (Functor.whiskerLeft fromSimplex.op f) (n := n + 1) _ _
 
 /-- The realization of a morphism of paracyclic sets commutes with the actions of `ℝ`. -/
@@ -271,6 +279,8 @@ private noncomputable def fromRepresentable (n : ℕ) :
       have h : (ofStdSimplex w).map (ofSimplex φ ≫ f) = (ofStdSimplex (w.map φ)).map f := by
         rw [map_comp, map_ofSimplex_ofStdSimplex]
       rw [ofSimplex_eq] at h
+      -- The goal is `h`, because `fromSimplex.op ⋙ yoneda.obj (mk n)` sends `φ.op` to
+      -- precomposition with `fromSimplex.map φ` by definition.
       exact h
 
 private lemma fromRepresentable_realize (f : mk m ⟶ mk n) (F : ParacyclicSimplex m) :
@@ -279,6 +289,7 @@ private lemma fromRepresentable_realize (f : mk m ⟶ mk n) (F : ParacyclicSimpl
   have h : fromRepresentable n (realize (X := yoneda.obj (mk n)) f F) =
       (ofStdSimplex (F.cut j hj)).map (cutHom m j ≫ f) := by
     rw [realize_eq_cutPt _ hj]
+    -- By definition, `cutPt` is `toTopObjMk` at the simplex `cutHom m j ≫ f`.
     exact toTopDesc_toTopObjMk (X := fromSimplex.op ⋙ yoneda.obj (mk n)) _ _ (n := m + 1)
       (cutHom m j ≫ f) _
   rw [h, map_comp, map_cutHom_ofStdSimplex_cut]
@@ -292,9 +303,8 @@ noncomputable def realizeHomeomorph (n : ℕ) :
   left_inv F := (fromRepresentable_realize _ F).trans (map_id F)
   right_inv p := by
     obtain ⟨m, f, F, rfl⟩ := exists_realize_eq p
-    rw [fromRepresentable_realize]
-    refine (realize_map (X := yoneda.obj (mk n)) f (𝟙 (mk n)) F).symm.trans ?_
-    exact congrArg (realize · F) (Category.comp_id f)
+    rw [fromRepresentable_realize, ← realize_map (X := yoneda.obj (mk n)) f (𝟙 (mk n)) F]
+    simp
   continuous_toFun := continuous_realize _
   continuous_invFun := (fromRepresentable n).continuous
 

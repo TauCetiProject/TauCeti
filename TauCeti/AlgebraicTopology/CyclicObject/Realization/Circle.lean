@@ -127,6 +127,8 @@ lemma realize_ofStdSimplex (x : X.obj (op (CyclicCategory.mk n)))
 lemma realize_map (f : ParacyclicCategory.mk m ⟶ ParacyclicCategory.mk n)
     (x : X.obj (op (CyclicCategory.mk n))) (F : ParacyclicSimplex m) :
     realize (X.map (toCyclic.map f).op x) F = realize x (F.map f) :=
+  -- By definition, `realize` is `(toParacyclic X).symm` applied to the paracyclic one, and
+  -- `toCyclic.op ⋙ X` sends `f.op` to `X.map (toCyclic.map f).op`.
   congrArg (toParacyclic X).symm (ParacyclicCategory.realize_map (X := toCyclic.op ⋙ X) f x F)
 
 /-- The characteristic maps are continuous. -/
@@ -149,6 +151,7 @@ lemma toTop_map_realize (f : X ⟶ Y) (x : X.obj (op (CyclicCategory.mk n)))
     toTop.map ((toSimplicial (Type u)).map f) (realize x F) = realize (f.app _ x) F := by
   apply (toParacyclic Y).injective
   rw [toParacyclic_toTop_map, toParacyclic_realize, toParacyclic_realize]
+  -- The components of the whiskered transformation are those of `f` by definition.
   exact ParacyclicCategory.toTop_map_realize (Functor.whiskerLeft toCyclic.op f) x F
 
 /-- The characteristic maps of a cyclic set are periodic: translation of the topological paracyclic
@@ -174,6 +177,7 @@ private noncomputable def rotate (t : ℝ) (p : |(toSimplicial (Type u)).obj X|)
 private lemma rotate_realize (t : ℝ) (x : X.obj (op (CyclicCategory.mk n)))
     (F : ParacyclicSimplex n) : rotate t (realize x F) = realize x ((t / (2 * π)) +ᵥ F) := by
   rw [rotate, toParacyclic_realize]
+  -- By definition, `realize` is `(toParacyclic X).symm` applied to the paracyclic one.
   exact congrArg (toParacyclic X).symm
     (ParacyclicCategory.vadd_realize (X := toCyclic.op ⋙ X) (t / (2 * π)) x F)
 
@@ -212,6 +216,7 @@ noncomputable instance : MulAction Circle |(toSimplicial (Type u)).obj X| where
 
 private lemma circleExp_smul (t : ℝ) (p : |(toSimplicial (Type u)).obj X|) :
     Circle.exp t • p = rotate t p :=
+  -- The action of `z` is defined as `rotate (Complex.arg z)`.
   rotate_eq_of_exp_eq (Circle.exp_arg _) p
 
 /-- The element `exp (it)` of the circle acts by translation by `t / 2π`. -/
