@@ -93,7 +93,7 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 instance IsTateRing.continuousMap [CompactSpace X] [IsTopologicalRing C(X, A)] [IsTateRing A] :
     IsTateRing C(X, A) := by
   obtain ⟨⟨S, ho, hb⟩, a, ha⟩ := isTateRing_iff_exists_isOpen_isBounded.mp ‹IsTateRing A›
-  refine IsTateRing.of_isOpen_isBounded _ (ContinuousMap.isOpen_iInf_comap_evalRingHom ho) ?_
+  refine IsTateRing.of_isOpen_isBounded _ (ho.iInf_comap_evalRingHom) ?_
     (IsPseudoUniformizer.map (ContinuousMap.continuous_constRingHom (X := X)) ha)
   exact hb.continuousMap.subset fun _ hf ↦ Subring.mem_iInf.mp hf
 
@@ -136,7 +136,7 @@ def Pair.continuousMap [IsHuberRing A] (P : Pair A) (X : Type*)
     Pair C(X, A) where
   plus := ⨅ x : X, P.plus.comap (FunLike.evalRingHom C(X, A) x)
   isRingOfIntegralElements := by
-    refine ⟨ContinuousMap.isOpen_iInf_comap_evalRingHom P.isRingOfIntegralElements.isOpen,
+    refine ⟨P.isRingOfIntegralElements.isOpen.iInf_comap_evalRingHom,
       Subring.isIntegrallyClosedIn_iff.mpr ?_, ?_⟩
     · have := P.isRingOfIntegralElements.isIntegrallyClosedIn
       exact fun f hf ↦ Subring.mem_iInf.mpr fun x ↦

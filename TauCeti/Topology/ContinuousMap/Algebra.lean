@@ -43,7 +43,7 @@ Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of sc
 
 For a subring `S` of a possibly nonassociative topological ring `A`, maps into `S` form the subring
 `⨅ x, S.comap (FunLike.evalRingHom C(X, A) x)`. When `X` is compact and `S` is open, this
-subring is open (`ContinuousMap.isOpen_iInf_comap_evalRingHom`).
+subring is open (`IsOpen.iInf_comap_evalRingHom`).
 
 Precomposition with a homeomorphism `f : X ≃ₜ Y` is an isomorphism of algebras
 `C(Y, A) ≃ₐ[R] C(X, A)`
@@ -170,7 +170,8 @@ variable {X A : Type*} [TopologicalSpace X] [NonAssocRing A] [TopologicalSpace A
   [IsTopologicalRing A]
 
 /-- For a compact source, continuous maps valued in an open subring form an open subring. -/
-theorem isOpen_iInf_comap_evalRingHom [CompactSpace X] {S : Subring A} (hS : IsOpen (S : Set A)) :
+theorem _root_.IsOpen.iInf_comap_evalRingHom [CompactSpace X] {S : Subring A}
+    (hS : IsOpen (S : Set A)) :
     IsOpen ((⨅ x, S.comap (FunLike.evalRingHom C(X, A) x) : Subring C(X, A)) :
       Set C(X, A)) := by
   convert isOpen_setOfPred_range_subset (X := X) hS using 1

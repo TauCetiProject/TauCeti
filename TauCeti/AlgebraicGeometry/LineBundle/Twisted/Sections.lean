@@ -53,6 +53,10 @@ global section of `F ⊗ Lⁿ`. These global sections generate `F ⊗ Lⁿ`.
   quasi-separated open, `t ⊗ sⁿ` extends from `X_s` for every section `t` over `X_s` and some `n`.
 * `AlgebraicGeometry.Scheme.Modules.eventually_exists_map_eq_tmulRight_tensorPowSection`: the
   extension exists for every sufficiently large `n`.
+* `AlgebraicGeometry.Scheme.Modules.`
+  `app_nonvanishingLocus_eq_zero_of_frequently_whiskerRight_tensorPow_app_eq_zero`: if the twists
+  `φ ⊗ Lⁿ` of a morphism `φ : F ⟶ G` vanish on sections over a quasi-compact quasi-separated open
+  for arbitrarily large `n`, then `φ` vanishes on sections over `X_s`.
 * `AlgebraicGeometry.Scheme.Modules.eventually_exists_sum_smul_eq_zero`: on a quasi-compact
   quasi-separated open, a relation `∑ fᵢ xᵢ = 0` among finitely many sections of `F` over `X_s`,
   with coefficients functions on `U`, lifts to a relation among extensions of the `xᵢ ⊗ sⁿ`, for
@@ -259,6 +263,24 @@ theorem eventually_exists_map_eq_tmulRight_tensorPowSection [F.IsQuasicoherent] 
   -- Tensor the extension of `t ⊗ sᴺ` with `sᵐ`.
   refine ⟨tensorPowTransition F s N m t', ?_⟩
   rw [map_tensorPowTransition, ht', tensorPowTransition_tmulRight_tensorPowSection]
+
+/-- **High twists detect vanishing over the nonvanishing locus.** Let `F` be quasi-coherent and `L`
+invertible, let `s` be a section of `L` over a quasi-compact quasi-separated open `U`, and let
+`φ : F ⟶ G` be a morphism to an arbitrary module. If `φ ⊗ Lⁿ` vanishes on the sections over `U` for
+arbitrarily large `n`, then `φ` vanishes on the sections over the nonvanishing locus `X_s`. -/
+theorem app_nonvanishingLocus_eq_zero_of_frequently_whiskerRight_tensorPow_app_eq_zero
+    {F G : X.Modules} [F.IsQuasicoherent] (φ : F ⟶ G) {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (s : Γ(L, U))
+    (h : ∃ᶠ n : ℕ in Filter.atTop, (φ ▷ tensorPow L n).app U = 0) :
+    φ.app (L.nonvanishingLocus s) = 0 := by
+  ext t
+  obtain ⟨n, hn, t', ht'⟩ := (h.and_eventually
+    (eventually_exists_map_eq_tmulRight_tensorPowSection F hU hU' s t)).exists
+  refine (bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus G
+    (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s)
+    (by rw [nonvanishingLocus_map]; exact le_inf le_rfl le_rfl) n).injective ?_
+  rw [← whiskerRight_app_tmulRight, ← ht', Hom.naturality_apply, hn]
+  simp
 
 /-- **Relations over the nonvanishing locus lift to relations among sections of a twist.** Let `F`
 be quasi-coherent and `L` invertible, and let `s` be a section of `L` over a quasi-compact
