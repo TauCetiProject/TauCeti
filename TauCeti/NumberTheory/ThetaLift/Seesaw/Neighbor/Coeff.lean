@@ -114,8 +114,8 @@ theorem neighborCoeff_sub_inv_mul_neighborMatrix_left {e e'' : ι} (hne : e ≠ 
   have h_corner : neighborScale j π * (↑π⁻¹ : R) * star j -
       (↑π⁻¹ : R) * (1 + neighborScale j π) = -((j : R) + (1 - j) * ↑π⁻¹) := by
     have hA_off : neighborScale j π * (1 - star j) = j * ((π : R) - 1) := by
-      rw [neighborScale_def]
-      linear_combination (1 - (π : R)) * hjj + (1 - star (↑π⁻¹ : R)) * hj.star.eq
+      linear_combination mul_one_add_neighborScale hj hjj π +
+        one_sub_sub_mul_one_add_neighborScale hj hjj π
     linear_combination -(↑π⁻¹ : R) * hA_off - (j : R) * π.mul_inv
   rcases eq_or_ne m e with rfl | hme
   · simp only [neighborCoeff_apply_left hne, neighborMatrix_apply, neighborAxis_apply_left hne,
