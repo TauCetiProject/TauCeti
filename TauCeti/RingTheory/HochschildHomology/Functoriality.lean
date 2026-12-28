@@ -557,29 +557,22 @@ theorem hochschildHomologyMap_homologyπ_zero_eq_zero_iff (φ : A →ₐ[k] B) (
   rw [hochschildHomologyMap_homologyπ, hochschildChainComplex_homologyπ_zero_eq_zero_iff,
     hochschildChainsZeroEquiv_iCycles_cyclesMap]
 
-/-- Every element of `M` is a cycle of degree zero, so `HH₀(A, M) → HH₀(B, N)` is surjective if
+/-- There are no differentials out of degree zero, so `HH₀(A, M) → HH₀(B, N)` is surjective if
 `M → N` is. -/
 theorem hochschildHomologyMap_zero_surjective (φ : A →ₐ[k] B) {f : M →ₗ[k] N}
     (hf : Function.Surjective f) (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
     Function.Surjective (hochschildHomologyMap φ f hl hr 0) := by
-  intro y
-  obtain ⟨z, rfl⟩ := (hochschildChainComplex k B N).moduleCat_homologyπ_surjective 0 y
-  obtain ⟨m, hm⟩ := hf
-    (hochschildChainsZeroEquiv k B N ((hochschildChainComplex k B N).iCycles 0 z))
-  let w := (hochschildChainComplex k A M).moduleCatCyclesMk
-    ((hochschildChainsZeroEquiv k A M).symm m) 0 ChainComplex.next_nat_zero
-    (by rw [HomologicalComplex.shape _ _ _ (by simp)]; exact LinearMap.zero_apply _)
-  -- The chain underlying `w`, an element of `C₀(A, M)` by `hochschildChainComplex_X`, is `m`.
-  have hw : hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 w) = m :=
-    (congrArg (hochschildChainsZeroEquiv k A M)
-      (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans
-        (LinearEquiv.apply_symm_apply _ m)
-  refine ⟨(hochschildChainComplex k A M).homologyπ 0 w, ?_⟩
-  rw [hochschildHomologyMap_homologyπ]
-  refine congrArg _ (HomologicalComplex.moduleCat_iCycles_injective _ _
-    ((hochschildChainsZeroEquiv k B N).injective ?_))
-  rw [hochschildChainsZeroEquiv_iCycles_cyclesMap, hw, hm]
+  have hc : Function.Surjective (hochschildChainsMap φ f 0) := fun y ↦ by
+    obtain ⟨m, hm⟩ := hf (hochschildChainsZeroEquiv k B N y)
+    exact ⟨(hochschildChainsZeroEquiv k A M).symm m, (hochschildChainsZeroEquiv k B N).injective (by
+      rw [hochschildChainsZeroEquiv_hochschildChainsMap, LinearEquiv.apply_symm_apply, hm])⟩
+  have : Epi ((hochschildChainComplexMap φ f hl hr).f 0) :=
+    (ModuleCat.epi_iff_range_eq_top _).2 (by
+      rw [hochschildChainComplexMap_f_hom]; exact LinearMap.range_eq_top.2 hc)
+  rw [hochschildHomologyMap_def]
+  exact (ModuleCat.epi_iff_surjective _).1
+    (HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ 0 (by simp))
 
 /-- The chain map induced by `φ` and `f` is a quasi-isomorphism exactly when the maps it induces on
 Hochschild homology are bijective. -/

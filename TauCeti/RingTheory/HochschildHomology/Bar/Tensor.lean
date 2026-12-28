@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.TensorProduct.Enveloping
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
+public import TauCeti.RingTheory.Flat.Balanced.Basic
 public import TauCeti.RingTheory.HochschildHomology.Bar.Resolution
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.CancelBaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
+import TauCeti.RingTheory.Flat.Balanced.Homology
 
 /-!
 # Hochschild chains as the tensor product with the bar complex
@@ -42,8 +42,8 @@ It is given low priority so that it does not compete with the structure of the b
 * `TauCeti.hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary`: the equivalences turn
   `M ⊗ b'` into the Hochschild boundary.
 * `TauCeti.hochschildBarTensorIso_hom_naturality`: naturality in the bimodule.
-* `TauCeti.isZero_hochschildHomology_succ_of_flat_tensor`: for `A` commutative, `HHₙ₊₁(A, P ⊗[k] V)`
-  vanishes if `P` is flat over `Aᵉ`.
+* `TauCeti.isZero_hochschildHomology_succ_of_flat_tensor`: `HHₙ₊₁(A, P ⊗[k] V)` vanishes if
+  the right `Aᵉ`-module `P` is flat.
 
 ## References
 
@@ -145,81 +145,24 @@ theorem hochschildBarChainsTensorEquiv_rTensor {N : Type u} [AddCommGroup N] [Mo
         LinearMap.restrictScalars_apply, LinearMap.map_smul_left_of_envelopingRightModule,
         LinearMap.map_smul_right_of_envelopingRightModule]
 
-section Flat
-
-/-! ### Flat coefficients
-
-Over a commutative algebra `A` the enveloping algebra is commutative, and `⊗` without a subscript
-denotes Mathlib's tensor product over it. -/
-
-variable {k A P V M X X' X'' : Type u} [CommRing k] [CommRing A] [Algebra k A]
-  [AddCommGroup P] [Module (A ⊗[k] Aᵐᵒᵖ) P] [Module k P] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) P]
-  [AddCommGroup V] [Module k V]
-  [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
-  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [Module (A ⊗[k] Aᵐᵒᵖ) M]
-  [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) M] [IsCentralScalar (A ⊗[k] Aᵐᵒᵖ) M]
-  [AddCommGroup X] [Module (A ⊗[k] Aᵐᵒᵖ) X] [Module k X] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) X]
-  [AddCommGroup X'] [Module (A ⊗[k] Aᵐᵒᵖ) X'] [Module k X'] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) X']
-  [AddCommGroup X''] [Module (A ⊗[k] Aᵐᵒᵖ) X''] [Module k X'']
-  [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) X'']
-
-variable (X) in
-/-- The equivalence `P ⊗ (X ⊗[k] V) ≃ M ⊗ X` over the enveloping algebra, if `M` is `P ⊗[k] V`. -/
-private noncomputable def extendEquiv (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) :
-    P ⊗[A ⊗[k] Aᵐᵒᵖ] (X ⊗[k] V) ≃ₗ[k] BalancedTensorProduct k (A ⊗[k] Aᵐᵒᵖ) M X :=
-  (((TensorProduct.AlgebraTensorModule.assoc k _ _ P X V).symm.trans
-    (TensorProduct.AlgebraTensorModule.rightComm k _ _ P X V)).trans
-      (TensorProduct.congr e (.refl _ X))).restrictScalars k |>.trans
-    (BalancedTensorProduct.tensorProductEquiv k _ M X).symm
-
-private theorem extendEquiv_lTensor (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M)
-    (f : X →ₗ[A ⊗[k] Aᵐᵒᵖ] X') (x : P ⊗[A ⊗[k] Aᵐᵒᵖ] (X ⊗[k] V)) :
-    BalancedTensorProduct.lTensor k M f (extendEquiv X e x) =
-      extendEquiv X' e ((TensorProduct.AlgebraTensorModule.rTensor k V f).lTensor P x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul p x =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul x v => simp [extendEquiv]
-
-/-- If `M` is `P ⊗[k] V` with `P` flat over the enveloping algebra, then `M ⊗ -` preserves every
-exact sequence that stays exact after applying `- ⊗[k] V`. -/
-private theorem exact_lTensor_of_flat [Module.Flat (A ⊗[k] Aᵐᵒᵖ) P]
-    (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) {f : X →ₗ[A ⊗[k] Aᵐᵒᵖ] X'} {g : X' →ₗ[A ⊗[k] Aᵐᵒᵖ] X''}
-    (h : Function.Exact ((f.restrictScalars k).rTensor V) ((g.restrictScalars k).rTensor V)) :
-    Function.Exact (BalancedTensorProduct.lTensor k M f) (BalancedTensorProduct.lTensor k M g) := by
-  -- The two forms of `f ⊗ V` are the same function
-  -- (`TensorProduct.AlgebraTensorModule.coe_rTensor`).
-  have h' : Function.Exact (TensorProduct.AlgebraTensorModule.rTensor k V f)
-    (TensorProduct.AlgebraTensorModule.rTensor k V g) := h
-  exact (Function.Exact.iff_of_ladder_linearEquiv (e₁ := extendEquiv X e)
-    (e₂ := extendEquiv X' e) (e₃ := extendEquiv X'' e)
-    (f₁₂ := ((TensorProduct.AlgebraTensorModule.rTensor k V f).lTensor P).restrictScalars k)
-    (f₂₃ := ((TensorProduct.AlgebraTensorModule.rTensor k V g).lTensor P).restrictScalars k)
-    (LinearMap.ext (extendEquiv_lTensor e f)) (LinearMap.ext (extendEquiv_lTensor e g))).2
-      (Module.Flat.lTensor_exact P h')
-
-/-- **Vanishing for flat coefficients**: let `A` be commutative, `P` a flat module over the
-enveloping algebra and `V` any `k`-module. Then `HHₙ₊₁(A, M) = 0` for the bimodule `M = P ⊗[k] V`,
-given here with an equivalence `e` over the enveloping algebra. For `P = Aᵉ` the bimodule is the one
+/-- **Vanishing for flat coefficients**: let `P` be a flat right module over the enveloping algebra
+and `V` any `k`-module. Then `HHₙ₊₁(A, M) = 0` for the bimodule `M = P ⊗[k] V`, given here with an
+equivalence `e` of right modules over the enveloping algebra. For `P = Aᵉ` the bimodule is the one
 extended from `V`. No flatness over `k` is needed, as the bar complex is contractible over `k`. -/
-theorem isZero_hochschildHomology_succ_of_flat_tensor [Module.Flat (A ⊗[k] Aᵐᵒᵖ) P]
-    (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) (n : ℕ) :
-    Limits.IsZero (hochschildHomology k A M (n + 1)) := by
-  have h := exact_lTensor_of_flat (X := hochschildBarChains k A (n + 2))
-    (X' := hochschildBarChains k A (n + 1)) (X'' := hochschildBarChains k A n) e
-    (f := hochschildBarBoundary k A (n + 1)) (g := hochschildBarBoundary k A n)
-    (exact_rTensor_hochschildBarBoundary V n)
-  exact isZero_hochschildHomology_succ_of_exact <| (Function.Exact.iff_of_ladder_linearEquiv
+theorem isZero_hochschildHomology_succ_of_flat_tensor {P V : Type u} [AddCommGroup P] [Module k P]
+    [Module (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ P] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ P]
+    [Module.BalancedFlat (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ P] [AddCommGroup V] [Module k V]
+    (e : P ⊗[k] V ≃ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] M) (n : ℕ) :
+    Limits.IsZero (hochschildHomology k A M (n + 1)) :=
+  isZero_hochschildHomology_succ_of_exact <| (Function.Exact.iff_of_ladder_linearEquiv
     (e₁ := hochschildBarChainsTensorEquiv k A M (n + 2))
     (e₂ := hochschildBarChainsTensorEquiv k A M (n + 1))
     (e₃ := hochschildBarChainsTensorEquiv k A M n)
     (LinearMap.ext fun x ↦ (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)
     (LinearMap.ext fun x ↦
-      (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)).2 h
-
-end Flat
+      (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)).2
+    (BalancedTensorProduct.lTensor_exact_of_flat_of_rTensor_exact e
+      (exact_rTensor_hochschildBarBoundary V n))
 
 end Chains
 

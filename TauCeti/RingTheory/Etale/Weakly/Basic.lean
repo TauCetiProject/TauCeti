@@ -181,7 +181,7 @@ theorem exists_lmul'_eq_one_and_mul_mem_span (k : Type*) {A B : Type*} [CommRing
     | tmul b c => simp [μ, π]
     | add y z hy hz => simp only [map_add, hy, hz]
   obtain ⟨y, hy, hxy⟩ := (μ.flat_iff_forall_exists_eq_mul_of_surjective
-    fun b ↦ ⟨b ⊗ₜ 1, by simp [μ]⟩).1 h (π x) ((hμ x).trans hx)
+    (lmul'_surjective A B)).1 h (π x) ((hμ x).trans hx)
   obtain ⟨y, rfl⟩ : ∃ z, π z = y := mapOfCompatibleSMul_surjective A k A B B y
   refine ⟨1 - y, by rw [map_sub, map_one, ← hμ, hy, sub_zero], ?_⟩
   have hπ : π.toLinearMap = _root_.TensorProduct.mapOfCompatibleSMul A k A B B :=
