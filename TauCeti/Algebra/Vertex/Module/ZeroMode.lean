@@ -112,11 +112,8 @@ of a homogeneous state of weight `d`. -/
 theorem ncoeff_field_apply_eq_zero_of_mem_omegaSpace {n : ℕ} {w : M}
     (hw : w ∈ B.omegaSpace n) {d : ℤ} {u : V} (hu : u ∈ A.grading d)
     {m : ℤ} (hm : d + n ≤ m) : ((B.field u)[[m]]) w = 0 := by
-  have hp : d + n + ((m - (d + n)).toNat : ℤ) = m := by
-    rw [Int.toNat_of_nonneg (by omega)]
-    omega
-  rw [← hp]
-  exact (B.mem_omegaSpace.mp hw) d u hu _
+  obtain ⟨p, rfl⟩ := Int.le.dest hm
+  exact (B.mem_omegaSpace.mp hw) d u hu p
 
 /-- The level spaces increase with the level: `Ω_m(M) ≤ Ω_n(M)` for `m ≤ n`. -/
 @[gcongr]
