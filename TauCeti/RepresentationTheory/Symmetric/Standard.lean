@@ -378,7 +378,7 @@ theorem nonempty_equiv_trivial_standardRepresentation_iff [Semiring k] [Nontrivi
     simp [hz, h2]
   · rintro ⟨hcard, h2⟩
     obtain ⟨hne, hfin⟩ := Nat.card_ne_zero.mp (hcard.trans_ne (by decide))
-    letI := Fintype.ofFinite α
+    let := Fintype.ofFinite α
     have : CharP k 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
     obtain ⟨x, y, hxy, hu⟩ := Nat.card_eq_two_iff.mp hcard
     have huniv : (Finset.univ : Finset α) = {x, y} :=
