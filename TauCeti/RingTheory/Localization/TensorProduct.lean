@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.RingTheory.Localization.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Linear maps over a localization tensored with an algebra
@@ -37,6 +37,8 @@ of a finite sum of elementary tensors.
 * `TauCeti.IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq`: if `B` is a localization
   of `A` at `M`, then `B ⊗[R] S` is the localization of `A ⊗[R] S` at the image of `M`, along the
   map induced by `A → B`.
+* `IsLocalization.Away.surjective_tensorProduct_lift`: the natural map `A ⊗[R] B → A[1/x]`
+  is surjective if the image of `B` contains `1/x`.
 * `IsLocalization.Away.tensorProductEquivTMulRight_one_tmul`: the base-change isomorphism on
   elements `1 ⊗ₜ z` is the induced map of localizations.
 * `TensorProduct.exists_eq_inv_natCast_tmul`: every element of `ℚ ⊗[ℤ] M` is an elementary
@@ -87,6 +89,22 @@ theorem tensorProduct_tensorProduct_of_algebraMap_eq (R : Type*) [CommSemiring R
 end TauCeti.IsLocalization
 
 namespace IsLocalization.Away
+
+/-- If `C` is the localization of `A` away from `x` and the image of `B` contains the
+inverse of `x`, the induced map from `A ⊗[R] B` to `C` is surjective. -/
+theorem surjective_tensorProduct_lift {R A B C : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [CommSemiring C] [Algebra R A] [Algebra R B] [Algebra R C] [Algebra A C]
+    [IsScalarTower R A C] (x : A) [IsLocalization.Away x C] (f : B →ₐ[R] C) {b : B}
+    (h : algebraMap A C x * f b = 1) :
+    Function.Surjective (Algebra.TensorProduct.lift (IsScalarTower.toAlgHom R A C) f
+      fun _ _ ↦ .all _ _) := by
+  let F := Algebra.TensorProduct.lift (IsScalarTower.toAlgHom R A C) f fun _ _ ↦ .all _ _
+  intro z
+  refine map_mem_subsemiring x (RingHom.id C) F.toRingHom.rangeS ?_ ?_ z
+  · intro a
+    exact ⟨.tmul R a 1, by simp [F]⟩
+  · have hb : f b = invSelf x := left_inv_eq_right_inv (by rw [mul_comm, h]) (mul_invSelf x)
+    exact ⟨.tmul R 1 b, by simp [F, hb]⟩
 
 open scoped TensorProduct
 
