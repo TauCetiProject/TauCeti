@@ -280,12 +280,10 @@ theorem bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight 
   swap
   -- If `ν` is not a probability measure, then both sides are `0`.
   · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0), bgwForestLaw_def,
-      bgwLaw_of_not_isProbabilityMeasure hν]
-    rcases r.eq_zero_or_pos with rfl | hr
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
+    rcases eq_or_ne r 0 with rfl | hr
     · simp
-    · simp [pi_eq_zero_of_eq_zero (k := (⟨0, hr⟩ : Fin r))
-        (μ := fun _ ↦ (0 : Measure LocallyFiniteTree)) rfl]
+    · simp [bgwForestLaw_of_not_isProbabilityMeasure ν hν hr]
   -- Both events are read on the depth-first word: it is undefined, or it is the word of a forest
   -- in which some tree has height at least `h`.
   have hword := bgwForestLaw_degrees_mem ν r

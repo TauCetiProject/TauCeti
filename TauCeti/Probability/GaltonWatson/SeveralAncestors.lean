@@ -122,9 +122,7 @@ theorem abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero (h0 : ν 
     -- Otherwise `bgwLaw ν = 0` by convention, and the forest of no tree has `0` vertices.
     rcases eq_or_ne r 0 with rfl | hr
     · simp [eq_comm (a := (0 : ℕ∞)), hn]
-    · refine measure_mono_null (Set.subset_univ _) ?_
-      rw [bgwForestLaw_def, bgwLaw_of_not_isProbabilityMeasure hν, pi_univ]
-      simp [hr]
+    · simp [bgwForestLaw_of_not_isProbabilityMeasure ν hν hr]
   rw [measureReal_def, hzero, ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg, abs_mul,
     Nat.abs_cast, mul_comm ε]
   gcongr
