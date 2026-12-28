@@ -10,6 +10,7 @@ public import Mathlib.Logic.Relation
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Div
 import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Algebra.Polynomial.Module.DegreeLT
 import TauCeti.Algebra.Polynomial.Monic
@@ -170,15 +171,16 @@ theorem Polynomial.Monic.C_mem_span_sup_map_C_iff {g : R[X]} (hg : g.Monic) (hgu
     {I : Ideal R} {c : R} : C c ∈ Ideal.span {g} ⊔ I.map C ↔ c ∈ I := by
   refine ⟨fun h ↦ ?_, fun h ↦ Ideal.mem_sup_right (Ideal.mem_map_of_mem C h)⟩
   -- Modulo `I`, the monic polynomial `g` of positive degree divides the constant `c`.
-  have hdvd := (map_dvd_map_iff_mem_span_sup (Ideal.Quotient.mk_surjective (I := I))).2
+  obtain ⟨a, ha⟩ := (map_dvd_map_iff_mem_span_sup (Ideal.Quotient.mk_surjective (I := I))).2
     (by rwa [Ideal.mk_ker])
-  rw [map_C] at hdvd
+  rw [map_C] at ha
   rw [← Ideal.Quotient.eq_zero_iff_mem]
-  by_contra hc
-  have : Nontrivial (R ⧸ I) := nontrivial_of_ne _ _ hc
-  refine (hg.map _).not_dvd_of_natDegree_lt (C_ne_zero.2 hc) ?_ hdvd
-  rw [natDegree_C, hg.natDegree_map]
-  exact hg.natDegree_pos_of_not_isUnit hgu
+  nontriviality R ⧸ I
+  refine zero_dvd_iff.1 ((hg.map (Ideal.Quotient.mk I)).dvd_of_C_dvd_C_sub_mul ?_ (a := a) ?_)
+  · rw [hg.natDegree_map]
+    exact hg.natDegree_pos_of_not_isUnit hgu
+  · rw [ha, sub_self]
+    exact dvd_zero _
 
 /-- Over a ring precomplete at `I`, a sequence of polynomials that is Cauchy modulo a monic `h`
 for the `I`-adic topology converges modulo `h`: the quotient `R[X]/(h)` is a finite `R`-module,
