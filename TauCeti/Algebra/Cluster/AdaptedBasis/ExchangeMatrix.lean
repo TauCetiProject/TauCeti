@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.AdaptedBasis.Mutation
-public import Mathlib.Algebra.GCDMonoid.Finset
 
 /-!
 # The extended exchange matrix of an adapted basis
