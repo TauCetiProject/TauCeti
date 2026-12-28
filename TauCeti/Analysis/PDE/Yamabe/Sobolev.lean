@@ -509,8 +509,8 @@ theorem continuousAt_weakYamabeQuotient [I.Boundaryless] (hn : 2 < finrank ℝ E
   have hp2 := two_lt_criticalExponent hn
   have hN_cont : Continuous fun v : SobolevH1 I M ↦
       ∫ x, |SobolevH1.toLp v x| ^ criticalExponent (finrank ℝ E) ∂riemannianVolume I M :=
-    SobolevH1.continuous_integral_abs_toLp_rpow hn (by linarith) (criticalExponent_def _).le
-  have hN_pos := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (criticalExponent_pos hn)
+    SobolevH1.continuous_integral_abs_toLp_rpow (by linarith) (criticalExponent_def _).le
+  have hN_pos := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos hn)
     (criticalExponent_def _).le).2 hw
   exact ((energyForm I).continuous.clm_apply continuous_id).continuousAt.div
     (hN_cont.continuousAt.rpow_const (Or.inl hN_pos.ne')) (Real.rpow_pos_of_pos hN_pos _).ne'
@@ -857,10 +857,9 @@ theorem hasDerivAt_subcriticalYamabeQuotient_add_smul [I.Boundaryless] {q : ℝ}
           ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M)) 0 := by
   set μ := riemannianVolume I M
   have hq0 : 0 < q := zero_lt_one.trans hq
-  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans_le hqp)
   have hqp' := ENNReal.ofReal_le_ofReal (hqp.trans (criticalExponent_def (finrank ℝ E)).le)
-  have hmw := SobolevH1.memLp_toLp hn hqp' w
-  have hmv := SobolevH1.memLp_toLp hn hqp' v
+  have hmw := SobolevH1.memLp_toLp hqp' w
+  have hmv := SobolevH1.memLp_toLp hqp' v
   have hN_eq (t : ℝ) : ∫ x, |SobolevH1.toLp (w + t • v) x| ^ q ∂μ =
       ∫ x, |SobolevH1.toLp w x + t * SobolevH1.toLp v x| ^ q ∂μ := by
     refine integral_congr_ae ?_
@@ -869,7 +868,7 @@ theorem hasDerivAt_subcriticalYamabeQuotient_add_smul [I.Boundaryless] {q : ℝ}
       map_smul SobolevH1.toLp t v ▸ Lp.coeFn_smul t (SobolevH1.toLp v)] with x h1 h2
     rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul]
   set N := ∫ x, |SobolevH1.toLp w x| ^ q ∂μ
-  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hq0
+  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff hq0
     (hqp.trans (criticalExponent_def _).le)).2 hw
   have hN_deriv : HasDerivAt (fun t : ℝ ↦ ∫ x, |SobolevH1.toLp (w + t • v) x| ^ q ∂μ)
       (q * ∫ x, |SobolevH1.toLp w x| ^ (q - 2) * SobolevH1.toLp w x *
@@ -971,7 +970,7 @@ theorem forall_energyForm_eq_iff_forall_contMDiff_integral_conformalLaplacian_eq
   refine ⟨fun h φ ↦ by rw [← energyForm_ofSmooth_right w φ, h (SobolevH1.ofSmooth φ), hφ_rhs],
     fun h v ↦ SobolevH1.induction_on v
       (isClosed_eq (energyForm I w).continuous
-        (continuous_const.mul (SobolevH1.continuous_integral_abs_toLp_rpow_sub_two_mul hn
+        (continuous_const.mul (SobolevH1.continuous_integral_abs_toLp_rpow_sub_two_mul
           (by linarith) (criticalExponent_def _).le w)))
       fun φ ↦ by rw [energyForm_ofSmooth_right w φ, h φ, hφ_rhs]⟩
 
@@ -986,13 +985,13 @@ private theorem exists_energyForm_eq_of_forall_ofSmooth_hasDerivAt [I.Boundaryle
   let p := criticalExponent (finrank ℝ E)
   let N := ∫ x, |SobolevH1.toLp w x| ^ p ∂riemannianVolume I M
   have hp := two_lt_criticalExponent hn
-  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (by linarith)
+  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff (by linarith)
     (criticalExponent_def _).le).2 hw
   have hNp : 0 < N ^ (2 / p) := Real.rpow_pos_of_pos hN0 _
   let c₀ := weakYamabeQuotient I w * N ^ (2 / p) / N
   refine ⟨c₀, fun v ↦ SobolevH1.induction_on v
     (isClosed_eq (energyForm I w).continuous
-      (continuous_const.mul (SobolevH1.continuous_integral_abs_toLp_rpow_sub_two_mul hn
+      (continuous_const.mul (SobolevH1.continuous_integral_abs_toLp_rpow_sub_two_mul
         (by linarith) (criticalExponent_def _).le w))) fun φ ↦ ?_⟩
   have h0 := (hasDerivAt_weakYamabeQuotient_add_smul hn hw (SobolevH1.ofSmooth φ)).unique (hcrit φ)
   have hsub := sub_eq_zero.1 ((mul_eq_zero.1 h0).resolve_left two_ne_zero)
@@ -1016,7 +1015,7 @@ theorem forall_hasDerivAt_weakYamabeQuotient_add_smul_iff_exists_energyForm_eq
   let p := criticalExponent (finrank ℝ E)
   let N := ∫ x, |SobolevH1.toLp w x| ^ p ∂riemannianVolume I M
   have hp := two_lt_criticalExponent hn
-  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (by linarith)
+  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff (by linarith)
     (criticalExponent_def _).le).2 hw
   have hNp : 0 < N ^ (2 / p) := Real.rpow_pos_of_pos hN0 _
   have hc₀ : weakYamabeQuotient I w * N ^ (2 / p) / N = c := by
@@ -1129,7 +1128,7 @@ theorem sInf_weakYamabeQuotient_mul_le_energyForm (hn : 2 < finrank ℝ E) (w : 
     sInf (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0}) *
         (∫ x, |SobolevH1.toLp w x| ^ criticalExponent (finrank ℝ E) ∂riemannianVolume I M) ^
           (2 / criticalExponent (finrank ℝ E)) ≤ energyForm I w w := by
-  have hpos := SobolevH1.integral_abs_toLp_rpow_pos_iff (I := I) (M := M) hn
+  have hpos := SobolevH1.integral_abs_toLp_rpow_pos_iff (I := I) (M := M)
     (criticalExponent_pos hn) (criticalExponent_def _).le (w := w)
   rcases eq_or_ne w 0 with rfl | hw
   · have hN : ∫ x, |SobolevH1.toLp (0 : SobolevH1 I M) x| ^ criticalExponent (finrank ℝ E)
@@ -1202,7 +1201,7 @@ theorem sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient (hn : 2 < finrank ℝ E) 
       integral_congr_ae <| (SobolevH1.toLp_ofSmooth_ae_eq u').mono fun x hx ↦ by
         dsimp only; rw [hx]; rfl
     exact ⟨SobolevH1.ofSmooth u',
-      (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (criticalExponent_pos hn)
+      (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos hn)
         (criticalExponent_def _).le).1
         (heq ▸ integral_abs_rpow_pos hu.continuous hu0 (criticalExponent_pos hn)),
       weakYamabeQuotient_ofSmooth u'⟩

@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.RightCont
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.Independence.Sup
 
@@ -51,6 +52,9 @@ optimal stopping, where the filtration may carry more information than the proce
   `MeasureTheory.Adapted.indep_comap_shift_sub_rightCont`: almost-sure right continuity at a single
   time `s` passes future-increment independence from `ℱ` to the right-continuous slice
   `ℱ.rightCont s`.
+* `MeasureTheory.Adapted.condExp_comp_ae_eq_integral_of_indep_sub`: if `X t - X s` is independent
+  of `ℱ s`, the conditional expectation of `f (X t)` given `ℱ s`, or given `X s` alone, is the
+  integral of `y ↦ f (y + X s)` against the law of the increment.
 * `MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` and
   `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod`: in discrete time, if each value
   `X (i + 1)` is independent of `ℱ i`, an event of `ℱ m` and events of `X` at distinct times after
@@ -343,6 +347,42 @@ theorem indep_comap_shift_sub_rightCont [Add ι] [CanonicallyOrderedAdd ι] (hX 
   exact MeasurableSpace.comap_mono (Measurable.of_eval fun t ↦ measurable_pi_apply _).comap_le
 
 end RightCont
+
+end MeasureTheory.Adapted
+
+/-! ### Conditional expectations of functions of a later value -/
+
+namespace MeasureTheory.Adapted
+
+open ProbabilityTheory
+
+variable {Ω ι E F : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
+  {ℱ : Filtration ι mΩ} [MeasurableSpace E] {X : ι → Ω → E}
+
+/-- **The transition formula for independent increments.** Let `X` be a process with values in a
+group which is adapted to the filtration `ℱ`, let the increment `X t - X s` be independent of
+`ℱ s`, and let `m` be a σ-algebra between the one of `X s` and `ℱ s`. If `f` is almost everywhere
+strongly measurable for the law of `X t` and `f (X t)` is integrable for the finite measure `μ`,
+then the conditional expectation of `f (X t)` given `m` is almost surely the integral of
+`y ↦ f (y + X s)` against the law of `X t - X s`. -/
+theorem condExp_comp_ae_eq_integral_of_indep_sub [IsFiniteMeasure μ] [AddGroup E]
+    [MeasurableSub₂ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (hX : Adapted ℱ X) {s t : ι} (h : Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
+    (hsm : .comap (X s) inferInstance ≤ m) (hm : m ≤ ℱ s) {f : E → F}
+    (hf : AEStronglyMeasurable f (μ.map (X t))) (hint : Integrable (fun ω ↦ f (X t ω)) μ) :
+    μ[fun ω ↦ f (X t ω) | m] =ᵐ[μ] fun ω ↦ ∫ y, f (y + X s ω) ∂(μ.map (X t - X s)) := by
+  have : MeasurableAdd₂ E := TauCeti.measurableAdd₂_of_measurableSub₂
+  have hinc : Measurable (X t - X s) := hX.measurable.sub hX.measurable
+  have hadd : Measurable fun p : E × E ↦ p.2 + p.1 := measurable_snd.add measurable_fst
+  have hf' : AEStronglyMeasurable (fun p : E × E ↦ f (p.2 + p.1))
+      (μ.map fun ω ↦ (X s ω, (X t - X s) ω)) := by
+    refine AEStronglyMeasurable.comp_measurable ?_ hadd
+    rw [Measure.map_map hadd (hX.measurable.prodMk hinc)]
+    simpa only [Function.comp_def, Pi.sub_apply, sub_add_cancel] using hf
+  simpa only [Pi.sub_apply, sub_add_cancel] using
+    TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep (hm.trans (ℱ.le s))
+      (measurable_iff_comap_le.2 hsm) hinc (indep_of_indep_of_le_right h hm) hf'
+      (by simpa only [Pi.sub_apply, sub_add_cancel] using hint)
 
 end MeasureTheory.Adapted
 

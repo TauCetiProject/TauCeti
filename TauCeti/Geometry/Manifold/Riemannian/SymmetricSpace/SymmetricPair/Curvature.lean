@@ -61,8 +61,8 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Lie.IsSymmetricPair
 
-attribute [local instance high] IsContMDiffRiemannianBundle.one_of_infty
-  IsContMDiffRiemannianBundle.two_of_infty
+attribute [local instance high] IsContMDiffRiemannianBundle.tangentOneOfInfty
+  IsContMDiffRiemannianBundle.tangentTwoOfInfty
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold

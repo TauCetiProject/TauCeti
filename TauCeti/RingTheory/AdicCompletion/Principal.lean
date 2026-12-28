@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.AdicCompletion.Pow
 
 An `I`-adically complete module is `(r)`-adically complete whenever `r ∈ I`. No Noetherian,
 finiteness or torsion hypothesis is needed. In particular, completeness for a parameter `π`
-implies completeness for any multiple of `π`, even when their powers are not cofinal.
+implies completeness for any multiple of `π`, even when their powers are not cofinal, and it is
+enough that some power of `r` lies in `I`.
 This allows the passage from pseudouniformiser-adic to `p`-adic completeness in integral rings.
 Every ring is complete for the zero ideal `(0)`, and in a nonzero `I`-adically complete ring no
 element of `I` is a unit.
@@ -83,6 +84,15 @@ theorem IsAdicComplete.span_singleton_of_mem [IsAdicComplete I M] {r : R} (hr : 
     refine ⟨L + f 0, fun n ↦ ?_⟩
     have h := (hL n).add (SModEq.refl (f 0))
     simpa only [htel, sub_add_cancel] using h
+
+/-- An `I`-adically complete module is `(x)`-adically complete as soon as some power of `x` lies in
+`I`. For instance, a ring complete along `(p)` is complete along `(π)` whenever `p ∣ π ^ k`. -/
+theorem IsAdicComplete.span_singleton_of_pow_mem [IsAdicComplete I M] {x : R} {k : ℕ}
+    (hx : x ^ k ∈ I) : IsAdicComplete (Ideal.span {x}) M :=
+  have : IsAdicComplete (Ideal.span {x} ^ k) M := by
+    rw [Ideal.span_singleton_pow]
+    exact .span_singleton_of_mem hx
+  .of_pow k
 
 /-- Completeness for `π` implies completeness for every multiple of `π`. -/
 theorem IsAdicComplete.span_singleton_of_dvd {π r : R}

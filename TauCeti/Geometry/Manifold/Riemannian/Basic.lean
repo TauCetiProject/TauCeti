@@ -46,8 +46,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   a `C^0` Riemannian bundle.
 * `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle`: conversely, view a `C^n`
   Riemannian bundle as a continuous Riemannian bundle.
-* `IsContMDiffRiemannianBundle.one_of_infty`, `IsContMDiffRiemannianBundle.two_of_infty`: a smooth
-  metric on the tangent bundle is `C^1` and `C^2`.
+* `IsContMDiffRiemannianBundle.tangentOneOfInfty`, `IsContMDiffRiemannianBundle.tangentTwoOfInfty`:
+  a smooth metric on the tangent bundle is of class `C¹` and `C²`.
 * `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
   analytic.
 * `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
@@ -298,17 +298,19 @@ local instance toIsContinuousRiemannianBundleTangentOfInfty
   toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
-/-- A smooth metric on the tangent bundle is `C^1`. This case of `IsContMDiffRiemannianBundle.of_le`
-is for use as a local instance where instance search does not find it, as on homogeneous spaces. -/
-theorem one_of_infty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+/-- A smooth Riemannian metric on the tangent bundle is of class `C¹`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`; as a local instance it shortcuts the search for the `C¹` metric
+needed by `leviCivitaConnection`, which otherwise exceeds its limit. -/
+theorem tangentOneOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-  .of_le (n := ∞) (by simp)
+  of_le (n := ∞) (by exact_mod_cast le_top)
 
-/-- A smooth metric on the tangent bundle is `C^2`. This case of `IsContMDiffRiemannianBundle.of_le`
-is for use as a local instance where instance search does not find it, as on homogeneous spaces. -/
-theorem two_of_infty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+/-- A smooth Riemannian metric on the tangent bundle is of class `C²`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`, for use as a local instance where instance search does not find
+it, as on homogeneous spaces. -/
+theorem tangentTwoOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x) :=
-  .of_le (n := ∞) (by simp)
+  of_le (n := ∞) (by simp)
 
 end Tangent
 

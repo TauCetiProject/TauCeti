@@ -101,7 +101,8 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, §1.3, for the continuous cohomology of
-  the formal loop algebra and its residue class.
+  the formal loop algebra and its residue class. Frenkel's cocycle (1.3-3) for an invariant form
+  `κ` is the residue cocycle of `-κ` here.
 -/
 
 public section

@@ -18,6 +18,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import TauCeti.Algebra.Category.Grp.IsSheafFor
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.AddCommGrp
@@ -58,6 +59,8 @@ global sections; for a sheaf of abelian groups, hence with the degree `0` sheaf 
 * `TopCat.Sheaf.isSheafFor_ofArrows_prod`: for any sheaf `F`, a family of opens `V i` and an
   open `Y` contained in their union, the presheaf `V ↦ F(Y ∩ V)` satisfies the sheaf condition
   for the family `V i`.
+* `TopCat.Sheaf.quasiIsoAt_cechAugmentation_zero_prod`: in the same situation, the augmentation of
+  the Čech complex of `V ↦ F(Y ∩ V)` for the family `V i` is a quasi-isomorphism in degree `0`.
 * `TopCat.Sheaf.quasiIso_cechAugmentation_prod_of_isFlasque`: for a flasque sheaf `F`, a
   finite family of opens `U i` and an open `Y` contained in their union, the augmented Čech
   complex of `V ↦ F(Y ∩ V)` for `U` is exact.
@@ -116,6 +119,15 @@ theorem isSheafFor_ofArrows_prod (Y : Opens X) {ι : Type*} (V : ι → Opens X)
       op_comp, op_comp, F.presheaf.map_comp, F.presheaf.map_comp, ConcreteCategory.comp_apply,
       ConcreteCategory.comp_apply]
     exact congrArg _ (hx i j)
+
+/-- For any sheaf `F`, a family of opens `V i` and an open `Y` contained in their union, the
+augmentation of the Čech complex of `W ↦ F(Y ∩ W)` for the family `V i` is a quasi-isomorphism in
+degree `0`. -/
+theorem quasiIsoAt_cechAugmentation_zero_prod (Y : Opens X) {ι : Type u} (V : ι → Opens X)
+    (hY : Y ≤ ⨆ i, V i) :
+    QuasiIsoAt (cechAugmentation V isTerminalTop ((prod.functor.obj Y).op ⋙ F.presheaf)) 0 :=
+  (quasiIsoAt_cechAugmentation_zero_iff V isTerminalTop _).2
+    ((Presieve.isSheafFor_comp_forget_addCommGrpCat_iff _ _).1 (F.isSheafFor_ofArrows_prod Y V hY))
 
 variable [F.presheaf.IsFlasque]
 

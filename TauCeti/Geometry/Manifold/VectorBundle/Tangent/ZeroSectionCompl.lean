@@ -38,7 +38,7 @@ theorem exists_isCompact_tangentBundle_ne_zero_iff_exists_mem [SigmaCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-  obtain ⟨L, hLc, hL⟩ := isSigmaCompact_zeroSectionCompl E (TangentSpace (M := M) I)
+  obtain ⟨L, hLc, hL⟩ := isSigmaCompact_zeroSectionCompl ℝ E (TangentSpace (M := M) I)
   refine ⟨L, hLc, fun x w ↦ ?_⟩
   rw [← mem_iUnion (s := L), hL]
   exact (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)

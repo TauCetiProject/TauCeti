@@ -182,7 +182,8 @@ smooth, and let `x` be a point of `X` whose residue field `κ(x)` is separable a
 étale morphism `g : W ⟶ S`, a morphism `σ : W ⟶ X` over `S`, that is, a section of the base change
 of `f` along `g`, and a point `w` of `W` with `σ w = x` such that `σ` induces an isomorphism
 `κ(x) ≅ κ(w)` of residue fields. In particular `g w = f x`, and `κ(w) ≅ κ(x)` over `κ(f x)`.
-This is Stacks Tag 057G. -/
+This is a weak form of Stacks Tag 057G, which moreover makes `σ` an immersion and `w` the only point
+of `W` over `f x`. -/
 theorem Smooth.exists_etale_isIso_residueFieldMap (f : X ⟶ S) [Smooth f] (x : X)
     (hsep : letI := (f.residueFieldMap x).hom.toAlgebra
       Algebra.IsSeparable (S.residueField (f x)) (X.residueField x)) :

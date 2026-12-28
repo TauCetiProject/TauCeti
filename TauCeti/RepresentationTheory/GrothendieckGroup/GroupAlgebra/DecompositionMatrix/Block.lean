@@ -131,6 +131,22 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [IsDomain O] {K : Type*} [Fiel
   [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)] [∀ c, Module.Finite O (L c)]
   [∀ c, Module.Free O (L c)] {ρ : ∀ c, Representation O G (L c)}
 
+/-- A nonzero decomposition number identifies membership of the ordinary character in a block
+with membership of the indecomposable residue-field module in that block. -/
+theorem character_mem_blockCharacters_iff_block_eq_of_decompositionMatrix_ne_zero
+    {S : ι → Type*} [∀ i, AddCommGroup (S i)] [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)]
+    {c : κ} {i : ι} [((ρ c).baseChange K).IsIrreducible]
+    (h : decompositionMatrix ρ S c i ≠ 0)
+    (hS : IsIndecomposableModule (IsLocalRing.ResidueField O)[G] (S i))
+    {b : Subalgebra.center O O[G]} (hb : IsBlockIdempotent b) :
+    ((ρ c).baseChange K).character ∈ blockCharacters K (b : O[G]) ↔ hS.block O = ⟨b, hb⟩ := by
+  have hK := Representation.IsIrreducible.isIndecomposableModule_asModule
+    (ρ := (ρ c).baseChange K) inferInstance
+  have hL := Representation.isIndecomposableModule_asModule_of_baseChange hK
+  have hLS : hL.block O = hS.block O :=
+    not_imp_comm.1 (decompositionMatrix_apply_eq_zero_of_block_ne ρ S hL hS) h
+  rw [hK.character_mem_blockCharacters_iff (b := ⟨b, hb⟩), hL.block_baseChange hK, hLS]
+
 /-- **Linked characters lie in the same block** (Martínez, Theorem 2.2). Let `χ` be the character of
 an irreducible representation over `K` with a lattice `L c`, and `φ` the class of a simple
 `k[G]`-module `X i`. If the decomposition number `d_{χφ}` is not `0`, then `χ ∈ Irr(B)` exactly when
@@ -142,17 +158,11 @@ theorem character_mem_blockCharacters_iff_of_decompositionMatrix_ne_zero
     {b : Subalgebra.center O O[G]} (hb : IsBlockIdempotent b) :
     ((ρ c).baseChange K).character ∈ blockCharacters K (b : O[G]) ↔
       SimpleFDRepClasses.mk (X i) ∈ blockSimpleClasses (IsLocalRing.ResidueField O) (b : O[G]) := by
-  have hK := Representation.IsIrreducible.isIndecomposableModule_asModule
-    (ρ := (ρ c).baseChange K) inferInstance
-  have hL := Representation.isIndecomposableModule_asModule_of_baseChange hK
   have hX : IsIndecomposableModule (IsLocalRing.ResidueField O)[G]
       (Representation.asModule (X i).ρ) :=
     IsSimpleModule.isIndecomposableModule
-  have hLX : hL.block O = hX.block O :=
-    not_imp_comm.1 (decompositionMatrix_apply_eq_zero_of_block_ne ρ
-      (fun i ↦ Representation.asModule (X i).ρ) hL hX) h
-  rw [hK.character_mem_blockCharacters_iff (b := ⟨b, hb⟩),
-    hX.mk_mem_blockSimpleClasses_iff (b := ⟨b, hb⟩), hL.block_baseChange hK, hLX]
+  rw [hX.mk_mem_blockSimpleClasses_iff (b := ⟨b, hb⟩)]
+  exact character_mem_blockCharacters_iff_block_eq_of_decompositionMatrix_ne_zero h hX hb
 
 end Characters
 
