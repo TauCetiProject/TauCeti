@@ -35,6 +35,8 @@ infinite length has line integral `∞`, so it imposes no condition.
   modulus.
 * `TauCeti.pathModulus_le_volume_div_sq`: the length–area bound `M(Γ) ≤ area(E) / L²` for a family
   of paths in `E` of length at least `L`.
+* `TauCeti.comp_mem_joiningPaths`: a map continuous on `closure D` carries the paths joining `α`
+  to `β` through `D` to paths joining `f '' α` to `f '' β` through `f '' D`.
 * `TauCeti.pathModulus_joiningPaths_le`: the length–area bound for the paths joining two sets at
   distance at least `L` through `D`, `M ≤ area(closure D) / L²`.
 
@@ -208,6 +210,14 @@ theorem mapsTo_closure_of_mem_joiningPaths (hγ : γ ∈ joiningPaths D α β) :
   have hcl : t ∈ closure (Ioo (0 : ℝ) 1) := by rwa [closure_Ioo zero_ne_one]
   exact closure_mono (image_subset_iff.2 hγ.2.2.2)
     (((hγ.1 t ht).mono Ioo_subset_Icc_self).mem_closure_image hcl)
+
+/-- Composing a path joining `α` to `β` through `D` with a map `f` that is continuous on the
+closure of `D` gives a path joining `f '' α` to `f '' β` through `f '' D`. -/
+theorem comp_mem_joiningPaths {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : ContinuousOn f (closure D)) (hγ : γ ∈ joiningPaths D α β) :
+    f ∘ γ ∈ joiningPaths (f '' D) (f '' α) (f '' β) :=
+  ⟨hf.comp hγ.1 (mapsTo_closure_of_mem_joiningPaths hγ), mem_image_of_mem f hγ.2.1,
+    mem_image_of_mem f hγ.2.2.1, fun t ht => mem_image_of_mem f (hγ.2.2.2 t ht)⟩
 
 /-- Only the points of `α` and `β` in the closure of `D` can be joined through `D`. -/
 theorem joiningPaths_inter_closure (D α β : Set X) :

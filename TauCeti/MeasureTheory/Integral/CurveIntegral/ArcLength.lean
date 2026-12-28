@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.ArcLength
+public import TauCeti.Topology.EMetricSpace.ArcLength
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
@@ -39,9 +39,8 @@ integrals, as in the definition of the modulus of a path family.
   subinterval `(s, t]` of `[0, 1]` the length of `γ` on `[s, t]`.
 * `TauCeti.lineIntegral_const`: `∫_γ c ds = c · length(γ)`.
 * `TauCeti.lineIntegral_sq_le`: the Cauchy–Schwarz inequality `(∫_γ ρ ds)² ≤ length(γ) ∫_γ ρ² ds`.
-* `TauCeti.arcLength_lineMap`, `TauCeti.arcLengthMeasure_lineMap`: a segment `t ↦ p + t (q - p)`
-  has length `|q - p|` on `[0, 1]`, and its arc-length measure is `|q - p|` times Lebesgue measure
-  on `[0, 1]`.
+* `TauCeti.arcLengthMeasure_lineMap`: the arc-length measure of a segment `t ↦ p + t (q - p)` is
+  `|q - p|` times Lebesgue measure on `[0, 1]`; its length is `TauCeti.arcLength_lineMap`.
 * `TauCeti.lineIntegral_lineMap`, `TauCeti.lineIntegral_lineMap_add_smul`: the line integral along
   a segment as an integral over `[0, 1]`, and in the arc-length parameter of the segment.
 
@@ -319,27 +318,8 @@ theorem lineIntegral_sq_le (γ : ℝ → E) (ρ : E → ℝ≥0∞) :
   by_cases h : arcLength γ 0 1 = ∞
   · simp [h]
   rw [lineIntegral_of_arcLength_ne_top h, lineIntegral_of_arcLength_ne_top h]
-  set μ := (arcLengthMeasure γ).restrict (Icc 0 1)
-  have hμ : μ univ = arcLength γ 0 1 := by
-    rw [Measure.restrict_apply_univ, arcLengthMeasure_Icc h]
-  -- Replace `ρ ∘ γ` by a measurable minorant `g` with the same integral, and apply Hölder's
-  -- inequality with exponents `2, 2` to `g` and the constant function `1`.
-  obtain ⟨g, hg, hgle, hgeq⟩ := exists_measurable_le_lintegral_eq μ fun t => ρ (γ t)
-  have key := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two hg.aemeasurable
-    (aemeasurable_const (b := (1 : ℝ≥0∞)))
-  simp only [Pi.mul_apply, mul_one, ENNReal.rpow_two, one_pow, lintegral_const, one_mul,
-    hμ] at key
-  calc (∫⁻ t, ρ (γ t) ∂μ) ^ 2
-      ≤ ((∫⁻ t, g t ^ 2 ∂μ) ^ (1 / 2 : ℝ) * arcLength γ 0 1 ^ (1 / 2 : ℝ)) ^ 2 := by
-        rw [hgeq]
-        gcongr
-    _ = arcLength γ 0 1 * ∫⁻ t, g t ^ 2 ∂μ := by
-        rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast (_ ^ _), ← ENNReal.rpow_mul,
-          ← ENNReal.rpow_mul]
-        norm_num [mul_comm]
-    _ ≤ arcLength γ 0 1 * ∫⁻ t, ρ (γ t) ^ 2 ∂μ := by
-        gcongr with t
-        exact hgle t
+  exact MeasureTheory.sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (N := univ)
+    (.of_forall fun _ _ => mem_univ _) (by rw [Measure.restrict_apply_univ, arcLengthMeasure_Icc h])
 
 end LineIntegral
 
@@ -348,26 +328,9 @@ section Segment
 variable {V P : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] [PseudoMetricSpace P]
   [NormedAddTorsor V P]
 
-/-- The segment `AffineMap.lineMap p q` has length `(b - a) · |q - p|` on `[a, b]` (and `0` when
-`b ≤ a`). -/
-theorem arcLength_lineMap (p q : P) (a b : ℝ) :
-    arcLength (AffineMap.lineMap p q : ℝ → P) a b = ENNReal.ofReal (b - a) * edist p q := by
-  rcases le_total b a with hba | hab
-  · simp [arcLength_eq_zero_of_le _ hba, ENNReal.ofReal_of_nonpos (sub_nonpos.2 hba)]
-  refine le_antisymm ?_ ?_
-  · have := ((lipschitzWith_lineMap (𝕜 := ℝ) p q).lipschitzOnWith (s := univ)).comp_eVariationOn_le
-      (g := id) (s := Icc a b) (mapsTo_univ _ _)
-    rw [eVariationOn_id_Icc, ← eDist_nnDist] at this
-    rw [arcLength, mul_comm]
-    exact this
-  · have h : edist (AffineMap.lineMap p q a : P) (AffineMap.lineMap p q b) =
-        ENNReal.ofReal (b - a) * edist p q := by
-      rw [edist_dist, dist_lineMap_lineMap, Real.dist_eq, abs_sub_comm,
-        abs_of_nonneg (sub_nonneg.2 hab), ENNReal.ofReal_mul (sub_nonneg.2 hab), edist_dist]
-    exact h ▸ edist_le_arcLength _ hab
-
 /-- The arc-length measure of the segment `AffineMap.lineMap p q` is `|q - p|` times Lebesgue
 measure on `[0, 1]`. -/
+@[simp]
 theorem arcLengthMeasure_lineMap (p q : P) :
     arcLengthMeasure (AffineMap.lineMap p q : ℝ → P) = edist p q • volume.restrict (Icc 0 1) := by
   have h : arcLength (AffineMap.lineMap p q : ℝ → P) 0 1 ≠ ∞ := by
@@ -393,6 +356,7 @@ theorem arcLengthMeasure_lineMap (p q : P) :
 
 /-- The line integral along the segment `AffineMap.lineMap p q` is `|q - p|` times the integral of
 the density along the segment over `[0, 1]`. -/
+@[simp]
 theorem lineIntegral_lineMap (p q : P) (ρ : P → ℝ≥0∞) :
     lineIntegral (AffineMap.lineMap p q : ℝ → P) ρ =
       edist p q * ∫⁻ t in Icc (0 : ℝ) 1, ρ (AffineMap.lineMap p q t) := by

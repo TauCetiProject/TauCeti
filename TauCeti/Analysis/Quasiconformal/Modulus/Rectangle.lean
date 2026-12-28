@@ -51,11 +51,16 @@ namespace TauCeti
 
 variable {a b : ℝ} {ρ : ℂ → ℝ≥0∞}
 
-/-- The closed rectangle `[0, a] × [0, b]` has area `a b`. -/
-private lemma volume_closure_rectangle (ha : 0 < a) (hb : 0 < b) :
+/-- The closure of `(0, a)` has length `a` (and `0` when `a ≤ 0`). -/
+private lemma volume_closure_Ioo_zero (a : ℝ) : volume (closure (Ioo 0 a)) = ENNReal.ofReal a := by
+  rcases eq_or_ne 0 a with rfl | ha
+  · simp
+  rw [closure_Ioo ha, Real.volume_Icc, sub_zero]
+
+/-- The closed rectangle `[0, a] × [0, b]` has area `a b` (and `0` when `a ≤ 0` or `b ≤ 0`). -/
+private lemma volume_closure_rectangle (a b : ℝ) :
     volume (closure (Ioo 0 a ×ℂ Ioo 0 b)) = ENNReal.ofReal a * ENNReal.ofReal b := by
-  rw [closure_reProdIm, closure_Ioo ha.ne, closure_Ioo hb.ne, volume_reProdIm, Real.volume_Icc,
-    Real.volume_Icc, sub_zero, sub_zero]
+  rw [closure_reProdIm, volume_reProdIm, volume_closure_Ioo_zero, volume_closure_Ioo_zero]
 
 /-- `area / ℓ² = c / ℓ` for a rectangle of area `ℓ c`. -/
 private lemma ofReal_mul_ofReal_div_sq {ℓ : ℝ} (hℓ : 0 < ℓ) (c : ℝ) :
@@ -86,13 +91,10 @@ sides vanish. -/
 theorem pathModulus_joiningPaths_rectangle_vertical (ha : 0 < a) (b : ℝ) :
     pathModulus (joiningPaths (Ioo 0 a ×ℂ Ioo 0 b) ({0} ×ℂ Icc 0 b) ({a} ×ℂ Icc 0 b)) =
       ENNReal.ofReal (b / a) := by
-  rcases le_or_gt b 0 with hb | hb
-  · rw [Ioo_eq_empty hb.not_gt, reProdIm_eq_empty.2 (Or.inr rfl), joiningPaths_empty,
-      measure_empty, ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hb ha.le)]
   refine le_antisymm ?_ (le_pathModulus_iff.2 fun ρ hρ hadm => ?_)
   · -- The joining paths have length at least `a`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 ha).ne' fun z hz w hw => ?_).trans_eq
-      (by rw [volume_closure_rectangle ha hb, ofReal_mul_ofReal_div_sq ha b])
+      (by rw [volume_closure_rectangle a b, ofReal_mul_ofReal_div_sq ha b])
     rw [edist_dist, dist_eq]
     refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_re_le_norm (z - w)))
     obtain ⟨hz, -⟩ := mem_reProdIm.1 hz
@@ -123,13 +125,10 @@ sides vanish. -/
 theorem pathModulus_joiningPaths_rectangle_horizontal (a : ℝ) (hb : 0 < b) :
     pathModulus (joiningPaths (Ioo 0 a ×ℂ Ioo 0 b) (Icc 0 a ×ℂ {0}) (Icc 0 a ×ℂ {b})) =
       ENNReal.ofReal (a / b) := by
-  rcases le_or_gt a 0 with ha | ha
-  · rw [Ioo_eq_empty ha.not_gt, reProdIm_eq_empty.2 (Or.inl rfl), joiningPaths_empty,
-      measure_empty, ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg ha hb.le)]
   refine le_antisymm ?_ (le_pathModulus_iff.2 fun ρ hρ hadm => ?_)
   · -- The joining paths have length at least `b`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 hb).ne' fun z hz w hw => ?_).trans_eq
-      (by rw [volume_closure_rectangle ha hb, mul_comm, ofReal_mul_ofReal_div_sq hb a])
+      (by rw [volume_closure_rectangle a b, mul_comm, ofReal_mul_ofReal_div_sq hb a])
     rw [edist_dist, dist_eq]
     refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_im_le_norm (z - w)))
     obtain ⟨-, hz⟩ := mem_reProdIm.1 hz
