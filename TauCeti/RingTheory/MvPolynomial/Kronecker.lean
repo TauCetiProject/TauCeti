@@ -37,6 +37,8 @@ evaluated at `(a ^ eₛ)ₛ`.
 * `MvPolynomial.injOn_aeval_X_pow`, `MvPolynomial.linearIndependent_aeval_X_pow`: the
   substitution is injective on such polynomials and preserves linear independence of families
   supported there.
+* `MvPolynomial.map_aeval_X_pow`: the substitution commutes with ring homomorphisms of the
+  coefficients.
 * `MvPolynomial.taylor_aeval_X_pow`: the substitution intertwines the Taylor expansions at `a`
   and at `(a ^ eₛ)ₛ`.
 * `MvPolynomial.eval_hasseDeriv_aeval_X_pow`: the chain rule for the substitution; the `k`-th
@@ -103,6 +105,16 @@ theorem coeff_aeval_X_pow_weight {e : σ → ℕ} {T : Set (σ →₀ ℕ)} (he 
   rw [Finset.sum_eq_single μ (fun ν hν hne ↦ ite_eq_right_iff.mpr fun h ↦
     absurd (he hμ (hf hν) h).symm hne) fun h ↦ by simp [notMem_support_iff.mp h]]
   simp
+
+/-- The Kronecker substitution `Xₛ ↦ T ^ eₛ` commutes with applying a ring homomorphism to the
+coefficients. -/
+theorem map_aeval_X_pow {S : Type*} [CommSemiring S] (φ : R →+* S) (e : σ → ℕ)
+    (f : MvPolynomial σ R) :
+    (aeval (fun s ↦ (Polynomial.X : Polynomial R) ^ e s) f).map φ =
+      aeval (fun s ↦ (Polynomial.X : Polynomial S) ^ e s) (map φ f) := by
+  induction f using MvPolynomial.induction_on' with
+  | monomial d a => simp [aeval_X_pow_left_monomial]
+  | add p q hp hq => simp [hp, hq]
 
 /-- The Kronecker substitution `Xₛ ↦ T ^ eₛ` is injective on the polynomials supported in a set
 of exponent vectors on which `weight e` is injective. -/
