@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
@@ -62,6 +63,13 @@ theorem factorPermRep_ρ_tprod (g : G) (x : ι → M) :
 theorem factorPermRep_ρ_tprod_const (g : G) (m : M) :
     (factorPermRep k G ι M).ρ g (⨂ₜ[k] _ : ι, m) = ⨂ₜ[k] _ : ι, m :=
   factorPermRep_ρ_tprod k G ι g _
+
+/-- A group element permutes the basis of the tensor power given by the words in a basis of `M`. -/
+theorem factorPermRep_ρ_piTensorProduct [Finite ι] {J : Type*} (b : Basis J k M) (g : G)
+    (w : ι → J) :
+    (factorPermRep k G ι M).ρ g (Basis.piTensorProduct (fun _ : ι ↦ b) w) =
+      Basis.piTensorProduct (fun _ : ι ↦ b) fun i ↦ w (g⁻¹ • i) := by
+  rw [Basis.piTensorProduct_apply, Basis.piTensorProduct_apply, factorPermRep_ρ_tprod]
 
 variable {k}
 
@@ -121,6 +129,7 @@ def factorPermDiagonal : Rep.trivial k G M ⟶ factorPermRep k G ι M :=
 @[simp]
 theorem factorPermDiagonal_hom_basis (j : J) :
     (factorPermDiagonal G ι b).hom (b j) = ⨂ₜ[k] _ : ι, b j :=
+  -- By definition, the underlying linear map is `b.constr k` of the diagonal tensors.
   b.constr_basis k _ j
 
 end Diagonal

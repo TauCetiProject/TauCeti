@@ -283,6 +283,7 @@ theorem reindexKoszulSign_eq_sign (σ : Perm α) {d : α → ι}
 
 /-- When all factors have the same degree `s`, the reindexing sign of `σ` is `sign σ ^ s`: the
 sign of `σ` for odd `s`, and trivial for even `s`. -/
+@[simp]
 theorem reindexKoszulSign_const (σ : Perm α) (s : ι) :
     σ.reindexKoszulSign (fun _ ↦ s) = sign σ ^ s := by
   rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ s) with hs | hs

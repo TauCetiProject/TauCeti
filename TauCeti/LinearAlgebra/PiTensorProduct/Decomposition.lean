@@ -8,8 +8,11 @@ module
 public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.DirectSum.Component
+public import TauCeti.GroupTheory.GroupAction.Orbit.PrimeOrder
 public import Mathlib.LinearAlgebra.PiTensorProduct.DirectSum
+import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.Algebra.DirectSum.Sigma
+import TauCeti.Algebra.Group.Action.End
 
 /-!
 # The total-degree decomposition of a finite tensor product
@@ -21,6 +24,9 @@ has a unique finite homogeneous expansion. The equivalence `totalDegreePieceEqui
 each degree into multidegrees, and `multidegreePiece` is the part of one multidegree. In particular
 the construction applies to tensor products of total resolutions, where a comparison map is
 assembled degree by degree.
+
+A group acting on the index type permutes the multidegrees of a given total degree
+(`multidegreeAction`), as it permutes the factors of a tensor power of a graded module.
 
 The construction distributes the tensor product over the direct sums using Mathlib's
 `PiTensorProduct.ofDirectSumEquiv`, then collects multidegrees with the same sum. It needs no
@@ -141,11 +147,19 @@ theorem totalDegreePieceEquiv_apply (n : A) (x : totalDegreePiece ι ℳ n)
       ofDirectSumEquiv_tprod_apply, map_tprod, homogeneousProj_apply, decomposeLinearEquiv_apply]
 
 /-- The part of multidegree `p` of the piece of total degree `n = ∑ i, p i`: the image of the tensor
-product of the homogeneous pieces `ℳ i (p i)`. -/
+product of the homogeneous pieces `ℳ i (p i)`, a summand of `totalDegreePieceEquiv`. -/
 noncomputable def multidegreePiece (n : A) (p : {p : ι → A // ∑ i, p i = n}) :
     Submodule R (totalDegreePiece ι ℳ n) :=
-  LinearMap.range ((totalDegreePieceEquiv ℳ n).symm.toLinearMap ∘ₗ
-    lof R _ (fun p : {p : ι → A // ∑ i, p i = n} ↦ ⨂[R] i, ℳ i (p.val i)) p)
+  (summand R (fun p : {p : ι → A // ∑ i, p i = n} ↦ ⨂[R] i, ℳ i (p.val i)) p).map
+    (totalDegreePieceEquiv ℳ n).symm.toLinearMap
+
+/-- The part of multidegree `p` is the image of the `p`-th summand under the inverse of
+`totalDegreePieceEquiv`. -/
+theorem multidegreePiece_def (n : A) (p : {p : ι → A // ∑ i, p i = n}) :
+    multidegreePiece ℳ n p =
+      (summand R (fun p : {p : ι → A // ∑ i, p i = n} ↦ ⨂[R] i, ℳ i (p.val i)) p).map
+        (totalDegreePieceEquiv ℳ n).symm.toLinearMap :=
+  (rfl)
 
 /-- A tensor of total degree `n` has multidegree `p` if it comes from the tensor product of the
 homogeneous pieces `ℳ i (p i)`. -/
@@ -153,17 +167,59 @@ theorem mem_multidegreePiece {n : A} {p : {p : ι → A // ∑ i, p i = n}}
     {z : totalDegreePiece ι ℳ n} :
     z ∈ multidegreePiece ℳ n p ↔ (z : ⨂[R] i, M i) ∈
       LinearMap.range (_root_.PiTensorProduct.map fun i ↦ (ℳ i (p.val i)).subtype) := by
-  simp only [multidegreePiece, LinearMap.mem_range, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Subtype.ext_iff, coe_totalDegreePieceEquiv_symm_lof]
+  rw [multidegreePiece_def, summand_def, ← LinearMap.range_comp]
+  simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Subtype.ext_iff, coe_totalDegreePieceEquiv_symm_lof]
 
 /-- A total-degree piece is the internal direct sum of its parts of the multidegrees with that
 sum. -/
-theorem isInternal_multidegreePiece (n : A) : DirectSum.IsInternal (multidegreePiece ℳ n) :=
-  TauCeti.DirectSum.isInternal_of_lof
-    (fun p ↦ LinearEquiv.ofInjective _
-      ((totalDegreePieceEquiv ℳ n).symm.injective.comp (of_injective p)))
-    (totalDegreePieceEquiv ℳ n).symm
-    fun p y ↦ (LinearEquiv.ofInjective_apply ((totalDegreePieceEquiv ℳ n).symm.toLinearMap ∘ₗ
-      lof R _ (fun p : {p : ι → A // ∑ i, p i = n} ↦ ⨂[R] i, ℳ i (p.val i)) p) y).symm
+theorem isInternal_multidegreePiece (n : A) : DirectSum.IsInternal (multidegreePiece ℳ n) := by
+  rw [funext (multidegreePiece_def ℳ n)]
+  exact isInternal_summand.map_linearEquiv (totalDegreePieceEquiv ℳ n).symm
+
+section MultidegreeAction
+
+open MulAction
+
+variable (G ι : Type*) {A : Type*} [Group G] [MulAction G ι] [Fintype ι] [AddCommMonoid A] (n : A)
+
+-- The multidegrees of total degree `n`, as a stable subset of `ι → A` under `arrowAction`.
+private def multidegreeSubMulAction :
+    letI := arrowAction (G := G) (A := ι) (B := A)
+    SubMulAction G (ι → A) :=
+  letI := arrowAction (G := G) (A := ι) (B := A)
+  { carrier := {p | ∑ i, p i = n}
+    smul_mem' := fun g p hp ↦ (Equiv.sum_comp (toPerm g⁻¹) p).trans hp }
+
+/-- A group `G` acting on `ι` acts on the multidegrees `p : ι → A` of total degree `n` by
+`(g • p) i = p (g⁻¹ • i)`. This is not an instance, like `MulAction.arrowAction`, of which it is the
+restriction. -/
+@[instance_reducible]
+def multidegreeAction : MulAction G {p : ι → A // ∑ i, p i = n} :=
+  letI := arrowAction (G := G) (A := ι) (B := A)
+  -- The index type is the coercion of `multidegreeSubMulAction` to a type, written out.
+  inferInstanceAs (MulAction G (multidegreeSubMulAction G ι n))
+
+/-- A group element permutes the entries of a multidegree. -/
+theorem multidegreeAction_smul_apply (g : G) (p : {p : ι → A // ∑ i, p i = n}) (i : ι) :
+    letI := multidegreeAction G ι n
+    (g • p).val i = p.val (g⁻¹ • i) := by
+  let := arrowAction (G := G) (A := ι) (B := A)
+  exact (congrFun (SubMulAction.val_smul (p := multidegreeSubMulAction G ι n) g p) i).trans
+    (arrowAction_smul_apply g p.val i)
+
+/-- If `G` has prime order and acts transitively on `ι`, then the nonconstant multidegrees have
+trivial stabilizer. -/
+theorem stabilizer_multidegree_eq_bot [IsPretransitive G ι] (hG : (Nat.card G).Prime)
+    {p : {p : ι → A // ∑ i, p i = n}} (hp : p.val ∉ Set.range (Function.const ι)) :
+    letI := multidegreeAction G ι n
+    stabilizer G p = ⊥ := by
+  -- Without factors, the only multidegree is constant.
+  have : Nonempty ι := not_isEmpty_iff.1 fun _ ↦ hp ⟨0, Subsingleton.elim _ _⟩
+  let := arrowAction (G := G) (A := ι) (B := A)
+  exact (SubMulAction.stabilizer_of_subMul (p := multidegreeSubMulAction G ι n) p).trans
+    (stabilizer_arrowAction_eq_bot_of_prime_card hG hp)
+
+end MultidegreeAction
 
 end TauCeti.PiTensorProduct

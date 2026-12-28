@@ -40,7 +40,8 @@ group `G` the exponent can be taken below `Nat.card G`. When `Nat.card G` is pri
   `MulAction.natCard_orbit_eq_one_or_eq_card_of_prime_card`: orbits of a prime-order group have
   `1` or `Nat.card G` elements.
 * `MulAction.stabilizer_arrowAction_eq_bot_of_prime_card`: if `G` has prime order and
-  permutes the letters of words transitively, it acts freely on the orbits of the nonconstant words.
+  permutes the letters of words transitively, then every nonconstant word has trivial stabilizer:
+  its orbit is free.
 * `MulAction.intCast_sign_toPerm_zpow_eq_one_of_prime_card`: a group of prime order `p` acts by
   permutations whose signs are trivial in every ring in which `p = 0`.
 
@@ -124,7 +125,8 @@ section Words
 
 variable {A B : Type*} [MulAction G A] [IsPretransitive G A] [Nonempty A]
 
-/-- A transitive group of prime order acts freely on the orbits of the nonconstant words. -/
+/-- If a group of prime order permutes the letters of words transitively, then every nonconstant
+word has trivial stabilizer: its orbit is free. -/
 theorem stabilizer_arrowAction_eq_bot_of_prime_card (hprime : (Nat.card G).Prime) {w : A → B}
     (hw : w ∉ Set.range (Function.const A)) :
     letI := arrowAction (G := G) (A := A) (B := B)

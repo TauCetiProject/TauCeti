@@ -69,44 +69,6 @@ open TauCeti.PiTensorProduct
 
 variable {k G ι M : Type u} [CommRing k] [Group G] [MulAction G ι] [Fintype ι]
 
-/-! ### The action on multidegrees -/
-
-section Multidegree
-
-variable (G ι) (t : ℤ)
-
-/-- The multidegrees of total degree `t` are stable under the permutations of the factors. -/
-private def multidegreeSubMulAction :
-    letI := arrowAction (G := G) (A := ι) (B := ℤ)
-    SubMulAction G (ι → ℤ) :=
-  letI := arrowAction (G := G) (A := ι) (B := ℤ)
-  { carrier := {p | ∑ i, p i = t}
-    smul_mem' := fun g p hp ↦ (Equiv.sum_comp (toPerm g⁻¹) p).trans hp }
-
-/-- `G` acts on the multidegrees of total degree `t` by permuting the factors. The index type of
-`multidegreePiece` is the coercion to a type of `multidegreeSubMulAction`, written out. -/
-private abbrev multidegreeAction : MulAction G {p : ι → ℤ // ∑ i, p i = t} :=
-  letI := arrowAction (G := G) (A := ι) (B := ℤ)
-  inferInstanceAs (MulAction G (multidegreeSubMulAction G ι t))
-
-private theorem multidegreeAction_smul_apply (g : G) (p : {p : ι → ℤ // ∑ i, p i = t}) (i : ι) :
-    letI := multidegreeAction G ι t
-    (g • p).val i = p.val (g⁻¹ • i) := by
-  let := arrowAction (G := G) (A := ι) (B := ℤ)
-  exact (congrFun (SubMulAction.val_smul (p := multidegreeSubMulAction G ι t) g p) i).trans
-    (arrowAction_smul_apply g p.val i)
-
-private theorem stabilizer_multidegree_eq_bot [IsPretransitive G ι] [Nonempty ι]
-    (hG : (Nat.card G).Prime) (p : {p : ι → ℤ // ∑ i, p i = t})
-    (hp : p.val ∉ Set.range (Function.const ι)) :
-    letI := multidegreeAction G ι t
-    stabilizer G p = ⊥ := by
-  let := arrowAction (G := G) (A := ι) (B := ℤ)
-  exact (SubMulAction.stabilizer_of_subMul (p := multidegreeSubMulAction G ι t) p).trans
-    (stabilizer_arrowAction_eq_bot_of_prime_card hG hp)
-
-end Multidegree
-
 variable [LinearOrder ι] [AddCommGroup M] [Module k M] (𝒢 : InternalGrading k M ℤ)
   [Fintype G] [IsPretransitive G ι]
 
@@ -120,14 +82,11 @@ theorem isZero_koszulFactorPermRep (hG : (Nat.card G).Prime) {t : ℤ}
     IsZero (tateCohomology (koszulFactorPermRep G ι 𝒢 t) n) := by
   let := multidegreeAction G ι t
   refine isZero_of_isInternal (multidegreePiece (fun _ : ι ↦ 𝒢.piece) t)
-    (isInternal_multidegreePiece _ t) (fun g p v hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g
-      (multidegreeAction_smul_apply G ι t g p) hv) (fun p ↦ ?_) n
-  cases isEmpty_or_nonempty ι
-  · -- Without factors, the total degree is zero.
-    exact absurd p.property fun h ↦ ht (by simp [← h])
-  · refine stabilizer_multidegree_eq_bot G ι t hG p ?_
-    rintro ⟨s, hs⟩
-    exact ht ⟨s, by simpa [← hs] using p.property.symm⟩
+    (isInternal_multidegreePiece _ t)
+    (fun g _ _ hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g hv) (fun p ↦ ?_) n
+  refine stabilizer_multidegree_eq_bot G ι t hG ?_
+  rintro ⟨s, hs⟩
+  exact ht ⟨s, by simpa [← hs] using p.property.symm⟩
 
 variable {s : ℤ}
 
@@ -144,14 +103,16 @@ theorem isIso_map_koszulFactorPermOfPiece (hG : (Nat.card G).Prime)
   refine isIso_map_of_isInternal _ (koszulFactorPermToPiece 𝒢 hsign)
     (koszulFactorPermOfPiece_comp_koszulFactorPermToPiece 𝒢 hsign)
     (multidegreePiece (fun _ : ι ↦ 𝒢.piece) _) (isInternal_multidegreePiece _ _)
-    (fun g p v hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g
-      (multidegreeAction_smul_apply G ι _ g p) hv) (fun p hp v hv ↦ ?_) n
+    (fun g _ _ hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g hv) (fun p hp v hv ↦ ?_) n
   refine koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom 𝒢 hsign (fun i ↦ ?_) hv
   have : Nonempty ι := ⟨i⟩
   -- A constant multidegree of total degree `card ι * s` is `(s, …, s)`.
-  obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_multidegree_eq_bot G ι _ hG p) hp
-  have h := p.property
-  simpa [← hr] using h
+  obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_multidegree_eq_bot G ι _ hG) hp
+  have h : (Fintype.card ι : ℤ) * r = Fintype.card ι * s := by
+    rw [← p.property, ← hr]
+    simp
+  rw [← hr, Function.const_apply]
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero) h
 
 variable (G ι) [Nonempty ι]
 

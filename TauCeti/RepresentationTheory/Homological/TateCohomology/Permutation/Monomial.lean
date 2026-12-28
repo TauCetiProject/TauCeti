@@ -135,21 +135,27 @@ def monomialRetraction : C ⟶ A :=
           · rw [retractionLinearMap_of_notMem a b h, smul_zero]
     exact LinearMap.congr_fun h v
 
+private theorem monomialRetraction_hom_apply (v : C.V) :
+    (monomialRetraction f a b he hf hb).hom v = retractionLinearMap a b e v :=
+  (rfl)
+
 /-- The retraction sends the basis vector `b (e y) = f (a y)` to `a y`. -/
 theorem monomialRetraction_hom_of_mem (y : Y) :
-    (monomialRetraction f a b he hf hb).hom (b (e y)) = a y :=
-  retractionLinearMap_of_mem a b he y
+    (monomialRetraction f a b he hf hb).hom (b (e y)) = a y := by
+  rw [monomialRetraction_hom_apply, retractionLinearMap_of_mem a b he]
 
 /-- The retraction vanishes on the basis vectors which are not in the image of `f`. -/
 theorem monomialRetraction_hom_of_notMem {x : X} (hx : x ∉ Set.range e) :
-    (monomialRetraction f a b he hf hb).hom (b x) = 0 :=
-  retractionLinearMap_of_notMem a b hx
+    (monomialRetraction f a b he hf hb).hom (b x) = 0 := by
+  rw [monomialRetraction_hom_apply, retractionLinearMap_of_notMem a b hx]
 
 /-- The retraction is a left inverse of `f` on underlying modules. -/
 @[reassoc (attr := simp)]
 theorem comp_monomialRetraction : f ≫ monomialRetraction f a b he hf hb = 𝟙 A := by
   ext v
-  exact retractionLinearMap_hom f a b he hf v
+  simp only [Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Rep.comp_apply, monomialRetraction_hom_apply, retractionLinearMap_hom f a b he hf,
+    Rep.id_apply]
 
 section Fintype
 
@@ -175,7 +181,7 @@ theorem map_eq_zero_of_isInternal [DecidableEq X] {D : Rep.{u} k G} (φ : C ⟶ 
         DirectSum.lof k X (fun x ↦ ℳ x) x ⟨v, hv⟩ :=
       (LinearEquiv.symm_apply_eq _).2 (DirectSum.coeLinearMap_lof ℳ x ⟨v, hv⟩).symm
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm, DirectSum.toModule_lof]
-    split_ifs <;> rfl
+    split_ifs <;> simp
   refine map_eq_zero_of_hom_apply_eq_sum φ (φ.hom.toLinearMap ∘ₗ π) (fun v ↦ ?_) n
   have hv : v ∈ ⨆ x, ℳ x := hℳ.submodule_iSup_eq_top ▸ Submodule.mem_top
   induction hv using Submodule.iSup_induction' with
@@ -204,9 +210,10 @@ theorem isZero_of_isInternal [DecidableEq X] (ℳ : X → Submodule k C.V)
   exact map_eq_zero_of_isInternal (𝟙 C) ℳ hℳ hρ (fun x hx ↦ absurd (hfree x) hx) n
 
 /-- Let the module of `C` be the internal direct sum of submodules `ℳ x` indexed by a `G`-set `X`,
-such that `g` maps `ℳ x` into `ℳ (g • x)`. If `r : C ⟶ A` is a retraction of `f : A ⟶ C`, and
-`r ≫ f` is the identity on the summands whose index has a nontrivial stabilizer, then `r` induces a
-right inverse, hence the inverse, of the map induced by `f` on Tate cohomology. -/
+such that `g` maps `ℳ x` into `ℳ (g • x)`. If `f : A ⟶ C` and `r : C ⟶ A` are such that `r ≫ f` is
+the identity on the summands whose index has a nontrivial stabilizer, then `r` induces a right
+inverse of the map induced by `f` on Tate cohomology. If moreover `f ≫ r = 𝟙 A`, both maps are
+isomorphisms (`isIso_map_of_isInternal`). -/
 theorem map_comp_map_eq_id_of_isInternal [DecidableEq X] (r : C ⟶ A) (ℳ : X → Submodule k C.V)
     (hℳ : DirectSum.IsInternal ℳ) (hρ : ∀ g x, ∀ v ∈ ℳ x, C.ρ g v ∈ ℳ (g • x))
     (hr : ∀ x, stabilizer G x ≠ ⊥ → ∀ v ∈ ℳ x, f.hom (r.hom v) = v) (n : ℤ) :

@@ -95,10 +95,11 @@ theorem diagonalClass_smul [Fintype ι] (r : k) (m : M) :
 
 variable [Nonempty ι]
 
-/-- **The Tate diagonal in coordinates.** For a basis `b` of `M`, the isomorphism on Tate cohomology
-induced by the retraction of the tensor power onto the span of the constant words carries the class
-of `⨂ₜ i, m` to the class of the element of `M` whose coordinates are the `card ι`-th powers of
-those of `m`. -/
+/-- **The Tate diagonal in coordinates.** For a basis `b` of `M`, the map on Tate cohomology induced
+by the retraction of the tensor power onto the span of the constant words carries the class of
+`⨂ₜ i, m` to the class of the element of `M` whose coordinates are the `card ι`-th powers of those
+of `m`. For `G` of prime order acting transitively on `ι`, this map is an isomorphism
+(`isIso_map_factorPermRetraction`). -/
 theorem map_factorPermRetraction_diagonalClass [Fintype ι] {J : Type*} (b : Basis J k M) (m : M) :
     (tateCohomologyFunctor 0).map (factorPermRetraction G ι b) (diagonalClass G ι m) =
       H0π (Rep.trivial k G M) ⟨b.repr.symm ((b.repr m).mapRange (· ^ Fintype.card ι)
@@ -162,7 +163,9 @@ theorem tateDiagonal_bijective [Fintype ι] [Module.Free k M] (hG : (Nat.card G)
   have h := (H0π_trivial_bijective (R := k) (G := G) (A := M) fun m ↦ by rw [hk, zero_smul]).comp
     (b.repr.symm.bijective.comp ((Finsupp.mapRange_bijective
       (fun r : k ↦ r ^ Fintype.card ι) (zero_pow Fintype.card_ne_zero) hpow).comp b.repr.bijective))
-  exact (congrArg Function.Bijective
-    (funext fun m ↦ map_factorPermRetraction_diagonalClass (G := G) (ι := ι) b m)).mpr h
+  convert h using 1
+  funext m
+  rw [Function.comp_apply, tateDiagonal_apply, map_factorPermRetraction_diagonalClass]
+  simp only [Function.comp_apply]
 
 end TauCeti.TateCohomology

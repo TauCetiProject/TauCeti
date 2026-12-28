@@ -84,8 +84,9 @@ abbrev koszulFactorPermRep (t : ℤ) : Rep.{max u w x} k G :=
 /-- A group element acts on the part of total degree `t` by the Koszul-signed reindexing. -/
 theorem coe_koszulFactorPermRep_ρ (t : ℤ) (g : G)
     (z : totalDegreePiece ι (fun _ ↦ 𝒢.piece) t) :
-    ((koszulFactorPermRep G ι 𝒢 t).ρ g z : ⨂[k] _ : ι, M) = koszulReindex 𝒢 (toPerm g) z :=
-  LinearMap.congr_fun (koszulReindexRepresentation_apply 𝒢 (toPermHom G ι g)) (z : ⨂[k] _ : ι, M)
+    ((koszulFactorPermRep G ι 𝒢 t).ρ g z : ⨂[k] _ : ι, M) = koszulReindex 𝒢 (toPerm g) z := by
+  rw [Rep.of_ρ, Representation.subrepresentation_apply, LinearMap.coe_restrict_apply,
+    MonoidHom.comp_apply, koszulReindexRepresentation_apply, toPermHom_apply]
 
 variable {G ι}
 
@@ -117,21 +118,23 @@ theorem koszulFactorPermRep_ρ_diagonalTensor {s : ℤ} (x : 𝒢.piece s) (g : 
   rw [coe_koszulFactorPermRep_ρ_of_mem 𝒢 g (fun _ ↦ x.property) (coe_diagonalTensor ι 𝒢 x),
     Equiv.Perm.reindexKoszulSign_const, Submodule.coe_smul, coe_diagonalTensor]
 
-/-- A group element `g` maps the part of multidegree `p` into the part of multidegree
-`i ↦ p (g⁻¹ • i)`. -/
+/-- A group element `g` maps the part of multidegree `p` into the part of multidegree `g • p`, that
+is `i ↦ p (g⁻¹ • i)`. -/
 theorem koszulFactorPermRep_ρ_mem_multidegreePiece {t : ℤ} (g : G)
-    {p q : {p : ι → ℤ // ∑ i, p i = t}} (hq : ∀ i, q.val i = p.val (g⁻¹ • i))
+    {p : {p : ι → ℤ // ∑ i, p i = t}}
     {v : totalDegreePiece ι (fun _ ↦ 𝒢.piece) t}
     (hv : v ∈ multidegreePiece (fun _ : ι ↦ 𝒢.piece) t p) :
-    (koszulFactorPermRep G ι 𝒢 t).ρ g v ∈ multidegreePiece (fun _ : ι ↦ 𝒢.piece) t q := by
+    letI := multidegreeAction G ι t
+    (koszulFactorPermRep G ι 𝒢 t).ρ g v ∈ multidegreePiece (fun _ : ι ↦ 𝒢.piece) t (g • p) := by
+  let := multidegreeAction G ι t
   rw [mem_multidegreePiece] at hv ⊢
   obtain ⟨y, hy⟩ := hv
   rw [coe_koszulFactorPermRep_ρ, ← hy]
   clear hy
   induction y using PiTensorProduct.induction_on with
   | smul_tprod r x =>
-    have hx (i : ι) : (x (g⁻¹ • i) : M) ∈ 𝒢.piece (q.val i) := by
-      rw [hq]
+    have hx (i : ι) : (x (g⁻¹ • i) : M) ∈ 𝒢.piece ((g • p).val i) := by
+      rw [multidegreeAction_smul_apply]
       exact (x (g⁻¹ • i)).property
     rw [map_smul, map_smul, PiTensorProduct.map_tprod]
     simp only [Submodule.subtype_apply]
@@ -220,8 +223,9 @@ def koszulFactorPermToPiece :
         · -- A factor of another degree is killed on both sides.
           obtain ⟨i, hi⟩ := not_forall.1 hq
           rw [koszulReindex_toPerm_tprod_of_mem 𝒢 g fun i ↦ (q i).2.property, map_smul,
-            PiTensorProduct.map_tprod, (PiTensorProduct.tprod k).map_coord_zero (g • i), smul_zero]
-          rw [inv_smul_smul, homogeneousProj_apply_of_mem_ne _ (q i).2.property hi]
+            PiTensorProduct.map_tprod, (PiTensorProduct.tprod k).map_coord_zero (g • i) (by
+              rw [inv_smul_smul, homogeneousProj_apply_of_mem_ne _ (q i).2.property hi]), smul_zero]
+      -- The underlying map of the subrepresentation is the Koszul-signed reindexing.
       refine Eq.trans ?_ (LinearMap.congr_fun h (z : ⨂[k] _ : ι, M))
       rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply]
       exact congrArg _ (coe_koszulFactorPermRep_ρ G ι 𝒢 _ g z)

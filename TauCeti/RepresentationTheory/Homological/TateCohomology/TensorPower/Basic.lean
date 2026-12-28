@@ -70,8 +70,7 @@ private theorem exists_ρ_piTensorProduct (g : G) (w : ι → J) :
       u • Basis.piTensorProduct (fun _ : ι ↦ b) (g • w) := by
   let := arrowAction (G := G) (A := ι) (B := J)
   refine ⟨1, ?_⟩
-  rw [one_smul, Basis.piTensorProduct_apply, Basis.piTensorProduct_apply, factorPermRep_ρ_tprod]
-  simp only [arrowAction_smul_apply]
+  rw [one_smul, factorPermRep_ρ_piTensorProduct, arrowAction_smul_eq_comp, Function.comp_def]
 
 variable [Nonempty ι]
 
