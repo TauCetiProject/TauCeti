@@ -19,9 +19,9 @@ import TauCeti.MeasureTheory.Integral.PolarCoord
 # Polar estimates for parametric area
 
 The radius times the pointwise Riemannian Jacobian is bounded by the product of the
-radial and angular speeds. A separable bound on that product bounds the parametric
-area over `closedBall 0 R` by the product of radial and angular integrals. These
-estimates give the parametric area bound for a normal cone.
+radial and angular speeds. Integrating a bound for this product gives an area
+estimate on sets specified by their radii, including annuli. On a disk, a separable
+bound gives the product of radial and angular integrals used for normal cones.
 
 ## References
 
@@ -82,38 +82,36 @@ theorem mul_riemannianJacobian_circleMap_le (f : ℂ → M) {r : ℝ} (hr : 0 �
       zero_pow (by decide : (2 : ℕ) ≠ 0), mul_zero]
     positivity
 
-/-- A separable bound on the product of polar speeds bounds the disk's parametric area by
-    the product of the radial and angular integrals. -/
-theorem parametricAreaOn_closedBall_le_polar
-    (f : ℂ → M) {R : ℝ} {A B : ℝ → ℝ≥0∞}
-    (hA : Measurable A) (hB : Measurable B)
-    (h : ∀ r ∈ Ioc 0 R, ∀ θ ∈ Ioo (-π) π,
+/-- On the region with radii in `S`, the area is at most the polar integral of any
+bound on the product of radial and angular speeds. The origin and the cut at angle `π`
+have zero planar measure. -/
+theorem parametricAreaOn_norm_preimage_le_polar
+    (f : ℂ → M) {S : Set ℝ} (hS : MeasurableSet S) (B : ℝ × ℝ → ℝ≥0∞)
+    (h : ∀ r ∈ S ∩ Ioi 0, ∀ θ ∈ Ioo (-π) π,
       ENNReal.ofReal (‖curveVelocity I (fun s ↦ f (circleMap 0 s θ)) r‖ *
-        ‖curveVelocity I (fun t ↦ f (circleMap 0 r t)) θ‖) ≤ A r * B θ) :
-    parametricAreaOn I f (closedBall 0 R) ≤
-      (∫⁻ r in Ioc 0 R, A r) * ∫⁻ θ in Ioo (-π) π, B θ := by
-  let S : Set (ℝ × ℝ) := Ioc 0 R ×ˢ Ioo (-π) π
-  have hS : MeasurableSet S := measurableSet_Ioc.prod measurableSet_Ioo
-  have hSsub : S ⊆ _root_.polarCoord.target := by
+        ‖curveVelocity I (fun t ↦ f (circleMap 0 r t)) θ‖) ≤ B (r, θ)) :
+    parametricAreaOn I f (norm ⁻¹' S) ≤
+      ∫⁻ q in (S ∩ Ioi 0) ×ˢ Ioo (-π) π, B q := by
+  let T : Set (ℝ × ℝ) := (S ∩ Ioi 0) ×ˢ Ioo (-π) π
+  have hT : MeasurableSet T := (hS.inter measurableSet_Ioi).prod measurableSet_Ioo
+  have hTsub : T ⊆ _root_.polarCoord.target := by
     rw [_root_.polarCoord_target]
-    exact prod_mono (fun _ hr ↦ hr.1) subset_rfl
+    exact prod_mono inter_subset_right subset_rfl
   rw [parametricAreaOn_eq_lintegral Complex.orthonormalBasisOneI, ← lintegral_indicator
-    isClosed_closedBall.measurableSet, ← Complex.lintegral_comp_polarCoord_symm]
+    (continuous_norm.measurable hS), ← Complex.lintegral_comp_polarCoord_symm]
   calc
-    _ ≤ ∫⁻ q in _root_.polarCoord.target,
-          S.indicator (fun p ↦ A p.1 * B p.2) q := by
+    _ ≤ ∫⁻ q in _root_.polarCoord.target, T.indicator B q := by
       refine setLIntegral_mono' _root_.polarCoord.open_target.measurableSet fun ⟨r, θ⟩ hq ↦ ?_
       have hq' : r ∈ Ioi (0 : ℝ) ∧ θ ∈ Ioo (-π) π := by
         simpa only [_root_.polarCoord_target, mem_prod] using hq
       have hz : Complex.polarCoord.symm (r, θ) = circleMap 0 r θ := by
         simpa only [zero_add] using add_polarCoord_symm_eq_circleMap 0 (r, θ)
       rw [hz, smul_eq_mul]
-      by_cases hr : r ≤ R
-      · have hmem : circleMap 0 r θ ∈ closedBall (0 : ℂ) R := by
-          refine mem_closedBall_zero_iff.2 ?_
-          simpa [norm_circleMap_zero, abs_of_pos hq'.1] using hr
-        have hqS : (r, θ) ∈ S := ⟨⟨hq'.1, hr⟩, hq'.2⟩
-        rw [indicator_of_mem hmem, indicator_of_mem hqS]
+      have hm : circleMap 0 r θ ∈ norm ⁻¹' S ↔ r ∈ S := by
+        rw [mem_preimage, norm_circleMap_zero, abs_of_pos hq'.1]
+      by_cases hr : r ∈ S
+      · have hqT : (r, θ) ∈ T := ⟨⟨hr, hq'.1⟩, hq'.2⟩
+        rw [indicator_of_mem (hm.mpr hr), indicator_of_mem hqT]
         rw [← ENNReal.ofReal_mul (le_of_lt hq'.1)]
         have hj := mul_riemannianJacobian_circleMap_le (I := I) f (le_of_lt hq'.1) θ
         rw [riemannianJacobian_eq_normDet] at hj
@@ -122,13 +120,29 @@ theorem parametricAreaOn_closedBall_le_polar
         -- Rewriting both Jacobians to normDet removes this instance argument.
         let : DecidableEq (Fin 2) := Classical.decEq _
         rw [riemannianJacobian_eq_normDet]
-        exact (ENNReal.ofReal_le_ofReal hj).trans (h r ⟨hq'.1, hr⟩ θ hq'.2)
-      · have hmem : circleMap 0 r θ ∉ closedBall (0 : ℂ) R := by
-          simpa [mem_closedBall_zero_iff, norm_circleMap_zero, abs_of_pos hq'.1] using hr
-        rw [indicator_of_notMem hmem, mul_zero]
+        exact (ENNReal.ofReal_le_ofReal hj).trans (h r ⟨hr, hq'.1⟩ θ hq'.2)
+      · rw [indicator_of_notMem (mt hm.mp hr), mul_zero]
         exact zero_le
-    _ = _ := by
-      rw [setLIntegral_indicator hS, inter_eq_left.2 hSsub, Measure.volume_eq_prod,
-        ← Measure.prod_restrict, lintegral_prod_mul hA.aemeasurable hB.aemeasurable]
+    _ = _ := by rw [setLIntegral_indicator hT, inter_eq_left.2 hTsub]
+
+/-- A separable bound on the product of polar speeds bounds the disk's parametric area by
+the product of the radial and angular integrals. -/
+theorem parametricAreaOn_closedBall_le_polar
+    (f : ℂ → M) {R : ℝ} {A B : ℝ → ℝ≥0∞}
+    (hA : Measurable A) (hB : Measurable B)
+    (h : ∀ r ∈ Ioc 0 R, ∀ θ ∈ Ioo (-π) π,
+      ENNReal.ofReal (‖curveVelocity I (fun s ↦ f (circleMap 0 s θ)) r‖ *
+        ‖curveVelocity I (fun t ↦ f (circleMap 0 r t)) θ‖) ≤ A r * B θ) :
+    parametricAreaOn I f (closedBall 0 R) ≤
+      (∫⁻ r in Ioc 0 R, A r) * ∫⁻ θ in Ioo (-π) π, B θ := by
+  have hball : (norm ⁻¹' Iic R : Set ℂ) = closedBall 0 R := by
+    ext z
+    simp
+  have hh r (hr : r ∈ Iic R ∩ Ioi 0) θ (hθ : θ ∈ Ioo (-π) π) :=
+    h r (by simpa only [Set.Iic_inter_Ioi] using hr) θ hθ
+  have hle := parametricAreaOn_norm_preimage_le_polar (I := I) f measurableSet_Iic
+    (fun p ↦ A p.1 * B p.2) hh
+  rwa [hball, Set.Iic_inter_Ioi, Measure.volume_eq_prod, ← Measure.prod_restrict,
+    lintegral_prod_mul hA.aemeasurable hB.aemeasurable] at hle
 
 end TauCeti.Manifold
