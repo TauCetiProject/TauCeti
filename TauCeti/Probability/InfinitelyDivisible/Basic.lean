@@ -149,7 +149,8 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
 
 /-- For a σ-finite measure `μ`, the law of the sum of `n + 1` draws is the convolution of the law of
 the sum of `n` draws with `μ`. -/
-theorem iidSumLaw_succ [MeasurableAdd₂ α] (μ : Measure α) [SigmaFinite μ] (n : ℕ) :
+theorem _root_.MeasureTheory.Measure.iidSumLaw_succ [MeasurableAdd₂ α] (μ : Measure α)
+    [SigmaFinite μ] (n : ℕ) :
     iidSumLaw μ (n + 1) = iidSumLaw μ n ∗ μ := by
   have hsum : Measurable fun x : Fin n → α ↦ ∑ i, x i := by fun_prop
   have hprod : (iidSumLaw μ n).prod μ =

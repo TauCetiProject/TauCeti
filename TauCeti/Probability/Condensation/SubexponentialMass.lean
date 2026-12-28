@@ -43,6 +43,10 @@ normalisation only for total mass `1`: a finite total mass `M` would call for `2
   definitions with the eventual positivity of the masses, which they imply, made explicit.
 * `TauCeti.Condensation.LongTailedMass.tendsto_add_div` and
   `TauCeti.Condensation.LongTailedMass.tendsto_sub_div`: the ratio for every fixed shift.
+* `TauCeti.Condensation.LongTailedMass.of_tendsto_div` and
+  `TauCeti.Condensation.SubexponentialMass.of_tendsto_div`: long-tailedness, and subexponentiality
+  among probability laws, are preserved when the masses are asymptotically multiplied by a nonzero
+  constant.
 * `TauCeti.Condensation.LongTailedMass.tendsto_conv_sub_sum_Ioo_div` and
   `TauCeti.Condensation.LongTailedMass.tendsto_sumMass_two_sub_sum_Ioo_div`: the contribution of the
   two ends of the convolution at a fixed cutoff, for two measures whose masses are comparable with
@@ -51,6 +55,8 @@ normalisation only for total mass `1`: a finite total mass `M` would call for `2
   convolution of two such finite measures, if its middle is negligible.
 * `TauCeti.Condensation.SubexponentialMass.isLittleO_sum_Ioo`: for a subexponential probability
   law, the middle of the convolution is negligible for every cutoff that tends to infinity.
+* `TauCeti.Condensation.SubexponentialMass.tendsto_conv_div`: the masses of the convolution of two
+  finite measures whose masses, divided by those of a subexponential probability law, converge.
 * `TauCeti.Condensation.LongTailedMass.subexponentialMass_iff_forall_isLittleO`: for a long-tailed
   probability law, subexponentiality is equivalent to a negligible middle of the convolution.
 * `TauCeti.Condensation.LongTailedMass.subexponentialMass_of_dyadic`: the dyadic criterion.
@@ -125,6 +131,14 @@ theorem tendsto_sub_div (h : LongTailedMass μ) (m : ℕ) :
   simpa using Filter.Tendsto.apply_sub_div_apply (u := fun k : ℕ ↦ μ.real {k})
     h.tendsto_succ_div one_ne_zero m
 
+/-- If the masses of `μ` are long-tailed and `ν.real {k} / μ.real {k}` tends to a nonzero constant,
+then the masses of `ν` are long-tailed. -/
+theorem of_tendsto_div (h : LongTailedMass μ)
+    (hν : Tendsto (fun k : ℕ ↦ ν.real {k} / μ.real {k}) atTop (𝓝 a)) (ha : a ≠ 0) :
+    LongTailedMass ν :=
+  ⟨Filter.Tendsto.apply_succ_div_apply_of_tendsto_div (u := fun k : ℕ ↦ μ.real {k})
+    (v := fun k : ℕ ↦ ν.real {k}) h.tendsto_succ_div hν ha⟩
+
 private theorem tendsto_sum_range_mul_div [SigmaFinite ν] (h : LongTailedMass μ)
     (hρ : Tendsto (fun k : ℕ ↦ ρ.real {k} / μ.real {k}) atTop (𝓝 b)) (H : ℕ) :
     Tendsto (fun k : ℕ ↦
@@ -169,7 +183,7 @@ theorem tendsto_sumMass_two_sub_sum_Ioo_div [SigmaFinite μ] (h : LongTailedMass
       (sumMass μ 2 k - ∑ j ∈ Finset.Ioo H (k - H), μ.real {j} * μ.real {k - j}) / μ.real {k})
       atTop (𝓝 (2 * μ.real (Set.Iic H))) := by
   have hsum (k : ℕ) : sumMass μ 2 k = (μ ∗ μ).real {k} := by
-    rw [sumMass_def, iidSumLaw_succ μ 1, iidSumLaw_one]
+    rw [sumMass_def, μ.iidSumLaw_succ 1, iidSumLaw_one]
   simpa only [hsum, one_mul, mul_one, ← two_mul] using
     h.tendsto_conv_sub_sum_Ioo_div (h.tendsto_add_div 0) (h.tendsto_add_div 0) H
 
@@ -224,6 +238,63 @@ theorem SubexponentialMass.isLittleO_sum_Ioo [IsProbabilityMeasure μ] (hμ : Su
   exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ioo_subset_Ioo hHk (by omega))
     fun _ _ _ ↦ by positivity).trans ((div_lt_iff₀ hk).1 hlt).le
 
+namespace SubexponentialMass
+
+/-- **Convolution of masses comparable with a subexponential law.** Let `μ` be a probability law on
+`ℕ` with a subexponential mass function. If `ν` and `ρ` are finite measures such that
+`ν.real {k} / μ.real {k}` tends to `a` and `ρ.real {k} / μ.real {k}` tends to `b`, then
+`(ν ∗ ρ).real {k} / μ.real {k}` tends to `a * ρ.real Set.univ + ν.real Set.univ * b`. The constants
+`a` and `b` can be zero. -/
+theorem tendsto_conv_div [IsProbabilityMeasure μ] [IsFiniteMeasure ν] [IsFiniteMeasure ρ]
+    (h : SubexponentialMass μ)
+    (hν : Tendsto (fun k : ℕ ↦ ν.real {k} / μ.real {k}) atTop (𝓝 a))
+    (hρ : Tendsto (fun k : ℕ ↦ ρ.real {k} / μ.real {k}) atTop (𝓝 b)) :
+    Tendsto (fun k : ℕ ↦ (ν ∗ ρ).real {k} / μ.real {k}) atTop
+      (𝓝 (a * ρ.real Set.univ + ν.real Set.univ * b)) := by
+  have hne : ∀ᶠ k : ℕ in atTop, μ.real {k} ≠ 0 := h.eventually_pos.mono fun _ hk ↦ hk.ne'
+  obtain ⟨A, hA0, hA⟩ := (Asymptotics.isBigO_of_div_tendsto_nhds
+    (hne.mono fun _ hk h0 ↦ absurd h0 hk) a hν).exists_pos
+  obtain ⟨B, hB⟩ := (Asymptotics.isBigO_of_div_tendsto_nhds
+    (hne.mono fun _ hk h0 ↦ absurd h0 hk) b hρ).bound
+  obtain ⟨J, hJ⟩ := eventually_atTop.1 (hA.bound.and hB)
+  simp only [Real.norm_of_nonneg measureReal_nonneg] at hJ
+  refine h.tendsto_conv_div_of_forall_isLittleO hν hρ fun κ hκ _ ↦
+    (Asymptotics.IsBigO.of_bound (A * B) ?_).trans_isLittleO (h.isLittleO_sum_Ioo hκ)
+  filter_upwards [hκ.eventually_ge_atTop J] with k hkJ
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), Finset.mul_sum]
+  refine Finset.sum_le_sum fun j hj ↦ ?_
+  rw [Finset.mem_Ioo] at hj
+  have hνj := (hJ j (by omega)).1
+  have hρj := (hJ (k - j) (by omega)).2
+  calc ν.real {j} * ρ.real {k - j}
+      ≤ (A * μ.real {j}) * (B * μ.real {k - j}) := by gcongr
+    _ = A * B * (μ.real {j} * μ.real {k - j}) := by ring
+
+/-- If `μ` and `ν` are probability laws on `ℕ`, the mass function of `μ` is subexponential and
+`ν.real {k} / μ.real {k}` tends to a nonzero constant, then the mass function of `ν` is
+subexponential. -/
+theorem of_tendsto_div [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (h : SubexponentialMass μ)
+    (hν : Tendsto (fun k : ℕ ↦ ν.real {k} / μ.real {k}) atTop (𝓝 a)) (ha : a ≠ 0) :
+    SubexponentialMass ν := by
+  have hconv : iidSumLaw ν 2 = ν ∗ ν := by
+    simpa using ν.iidSumLaw_succ 1
+  have htwo : Tendsto (fun k : ℕ ↦ sumMass ν 2 k / μ.real {k}) atTop (𝓝 (2 * a)) := by
+    have hlim := tendsto_conv_div (μ := μ) (ν := ν) (ρ := ν) (a := a) (b := a) h hν hν
+    simpa [sumMass_def, hconv, probReal_univ, two_mul] using hlim
+  refine ⟨LongTailedMass.of_tendsto_div h.toLongTailedMass hν ha, ?_⟩
+  have hlim : Tendsto (fun k : ℕ ↦ (sumMass ν 2 k / μ.real {k}) /
+      (ν.real {k} / μ.real {k})) atTop (𝓝 2) := by
+    have hdiv := htwo.div hν ha
+    have hcancel : (2 * a) / a = 2 := by field_simp
+    rw [hcancel] at hdiv
+    exact hdiv
+  refine hlim.congr' ?_
+  filter_upwards [h.eventually_pos] with k hk
+  exact div_div_div_cancel_right₀ hk.ne' _ _
+
+end SubexponentialMass
+
 namespace LongTailedMass
 
 /-- **Subexponentiality and the middle of the convolution.** A long-tailed probability law on `ℕ`
@@ -237,7 +308,7 @@ theorem subexponentialMass_iff_forall_isLittleO [IsProbabilityMeasure μ] (hμ :
           fun k ↦ μ.real {k} := by
   refine ⟨fun hsub _ hh _ ↦ hsub.isLittleO_sum_Ioo hh, fun hmid ↦ ⟨hμ, ?_⟩⟩
   have h1 := hμ.tendsto_add_div 0
-  simpa [sumMass_def, iidSumLaw_succ μ 1, one_add_one_eq_two] using
+  simpa [sumMass_def, μ.iidSumLaw_succ 1, one_add_one_eq_two] using
     hμ.tendsto_conv_div_of_forall_isLittleO h1 h1 hmid
 
 /-- **The dyadic criterion.** Let the masses of a probability law on `ℕ` be long-tailed. If there is
