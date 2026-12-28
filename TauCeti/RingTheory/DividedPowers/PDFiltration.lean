@@ -585,12 +585,8 @@ theorem pdFiltration_eq_pow_of_dpow_mem_pow (hI : DividedPowers I)
     · simpa [hI.dpow_one hx] using hx
     · exact h (m + 2) (by omega) x hx
   refine le_antisymm ?_ (hI.pow_le_pdFiltration n)
-  rw [pdFiltration_le_iff]
-  intro l hl hn
-  have : SetLike.GradedMonoid (fun k : ℕ ↦ I ^ k) := Submodule.nat_power_gradedMonoid I
-  exact Ideal.pow_le_pow_right hn <|
-    SetLike.list_prod_map_mem_graded l Prod.fst (fun p ↦ hI.dpow p.1 p.2)
-      fun p hp ↦ hall p.1 p.2 (hl p hp)
+  simpa using hI.pdFiltration_le_of_eq_span I.span_eq.symm (F := I.algFiltration)
+    (fun x hx m ↦ by simpa using hall m x hx) n
 
 /-- The divided power filtration coincides with the ordinary power filtration `I ^ n` for all `n`
 if and only if `hI.dpow m x ∈ I ^ m` for every `m ≥ 2` and `x ∈ I`. -/

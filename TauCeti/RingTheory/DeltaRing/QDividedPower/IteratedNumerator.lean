@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.Polynomial.RegularSequence
+import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
 # Numerators of the lifts of iterated divided powers
@@ -106,7 +107,7 @@ theorem iteratedDenominator_succ (n : ℕ) : iteratedDenominator p q (n + 1) =
 
 @[simp]
 theorem iteratedDenominator_one [Fact p.Prime] : iteratedDenominator p q 1 = qInteger q p := by
-  simp [iteratedDenominator_def, eval_cyclotomic_prime_eq_qInteger]
+  simp [iteratedDenominator_def]
 
 @[simp]
 theorem map_iteratedDenominator {E : Type*} [CommRing E] (f : D →+* E) (n : ℕ) :
@@ -195,7 +196,8 @@ include hab
 theorem iteratedNumerator_succ_eq_pow_add (n : ℕ) : iteratedNumerator p q b x (n + 1) =
     iteratedNumerator p q b x n ^ p + (q - 1) ^ (p ^ (n + 1)).totient *
       (a n * delta p (iteratedNumerator p q b x n)) := by
-  rw [iteratedNumerator_succ, ← mul_assoc, ← mul_assoc, frobenius_sub_mul_delta_eq (hab n)]
+  rw [iteratedNumerator_succ, frobenius_apply]
+  linear_combination delta p (iteratedNumerator p q b x n) * hab n
 
 /-- Let `a_n` and `b_n` satisfy `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`.
 Under a ring homomorphism with `q ↦ 1`, the image of `Γ_n` is that of `x ^ (p ^ n)`. -/
@@ -257,7 +259,7 @@ theorem eval_cyclotomic_prime_pow_dvd_iterate_frobenius (hq : delta p q = 0)
     (hx : x ∈ frobeniusPreimageIdeal p q) (i : ℕ) :
     (cyclotomic (p ^ (i + 1)) D).eval q ∣ (frobenius p D)^[i + 1] x := by
   induction i with
-  | zero => simpa [eval_cyclotomic_prime_eq_qInteger] using hx
+  | zero => simpa using hx
   | succ i ih =>
     rw [Function.iterate_succ_apply']
     exact (eval_cyclotomic_prime_pow_succ_dvd_frobenius hq (i + 1)).trans (map_dvd _ ih)
@@ -398,8 +400,7 @@ theorem iteratedDenominator_dvd_iteratedNumerator_pow (hq : delta p q = 0) {α :
     rwa [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
     (IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers (p : D)) _ _ _).1 hmem
-  exact Ideal.mem_span_singleton.1
-    ((isSMulRegular_quotient_iff_mem_of_smul_mem _ _).1 (hreg.pow k) _ hk)
+  exact dvd_of_dvd_mul_left_of_isSMulRegular_quotient (hreg.pow k) (Ideal.mem_span_singleton.1 hk)
 
 end Saturated
 
