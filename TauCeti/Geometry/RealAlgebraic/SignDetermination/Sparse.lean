@@ -257,6 +257,32 @@ theorem exists_finset_card_le_forall_occCount_eq {X : Type*} [Fintype X]
   obtain ⟨T, hT, -, hdet⟩ := exists_finset_card_le_adapted X s obs
   exact ⟨T, hT, hdet⟩
 
+/-- The sparse moments characterize the count table among *all* natural-valued vectors.
+In particular, neither the support nor the total mass of a candidate needs to be supplied. -/
+theorem exists_finset_card_le_forall_mulVec_eq_iff {X : Type*} [Finite X]
+    (obs : X → Fin s → SignType) :
+    ∃ T : Finset (Fin s → Fin 3), T.card ≤ 1 + 2 * s * Nat.card X ∧
+      ∀ c : (Fin s → SignType) → ℕ,
+        (∀ e ∈ T, (fullMatrix (Fin s) *ᵥ fun σ => (c σ : ℚ)) e =
+          (fullMatrix (Fin s) *ᵥ fun σ => (occCount obs σ : ℚ)) e) ↔ c = occCount obs := by
+  classical
+  let := Fintype.ofFinite X
+  obtain ⟨T, hT, hdet⟩ := exists_finset_card_le_forall_occCount_eq obs
+  refine ⟨T, by rwa [Nat.card_eq_fintype_card], fun c => ⟨fun h => ?_, by rintro rfl; simp⟩⟩
+  -- Realize each candidate by taking exactly `c σ` copies of the word `σ`.
+  let words : (Σ σ, Fin (c σ)) → Fin s → SignType := Sigma.fst
+  have hc : occCount words = c := by
+    funext σ
+    have hσ := Function.occCount_sigma_fst (F := fun τ => Fin (c τ)) (f := id)
+      (y := σ) (n := c σ) (fun τ hτ => (Nat.card_fin _).trans (congrArg c hτ))
+    have hid : occCount id σ = 1 :=
+      Function.occCount_apply_of_injective id Function.injective_id σ
+    simpa only [words, id_eq, hid, mul_one] using hσ
+  refine hc.symm.trans (hdet words fun e he => ?_)
+  have hm := h e he
+  rw [← hc, fullMatrix_mulVec_occCount, fullMatrix_mulVec_occCount] at hm
+  exact hm
+
 section Sample
 
 variable {S B R : Type*} [Fintype S] [CommMonoid B] [CommRing R] [LinearOrder R]

@@ -48,6 +48,8 @@ once, irrespective of multiplicities, and the case of no maps needs no separate 
   realized sign vectors are recovered from equally many Hermite queries.
 * `Module.Basis.exists_finset_card_le_forall_algHomSignCount_eq`: for `s` tests, at most
   `1 + 2 s dim A` Hermite queries determine the table of sign counts.
+* `Module.Basis.exists_finset_card_le_mulVec_eq_weightedHermiteQuery_iff` gives the same bound
+  for uniqueness among all natural-valued tables, with no prior support or total required.
 * `TauCeti.algHomSignCount_eq_of_strictMono`: the counts do not depend on the real closed field.
 * `Ideal.algHomSignCount_mk`: for a polynomial quotient, the counts are numbers of points.
 * `Ideal.fullInverse_mulVec_weightedHermiteQuery_mk`: the numbers of real points of a
@@ -171,6 +173,15 @@ theorem fullInverse_mulVec_weightedQuery [Fintype J] [DecidableEq J] (q : J → 
   simp only [cast_weightedQuery, sum_sign_prod_pow]
   simp only [AlgHom.coe_toMonoidHom, algHomSignCount_eq_occCount]
   exact fullInverse_mulVec J _
+
+variable (K R) in
+/-- The ternary moments of the sign counts are the Tarski queries of the corresponding
+products of powers. -/
+theorem fullMatrix_mulVec_algHomSignCount [Fintype J] [DecidableEq J] (q : J → A) :
+    fullMatrix J *ᵥ (fun σ => (algHomSignCount K R q σ : ℚ)) =
+      fun e => (weightedQuery K R (∏ j, q j ^ (e j).val) : ℚ) := by
+  rw [← fullInverse_mulVec_weightedQuery, Matrix.mulVec_mulVec, fullMatrix_mul_fullInverse,
+    Matrix.one_mulVec]
 
 /-- **Recovery from adapted rows.** Let the columns contain the sign vector of every `K`-algebra
 map, and let the sign matrix on the chosen rows and columns be invertible. Its inverse recovers
@@ -303,6 +314,26 @@ theorem _root_.Module.Basis.exists_finset_card_le_forall_algHomSignCount_eq
       ← weightedQuery_eq_weightedHermiteQuery R' hKR'] at h
     exact hdet q' h
 
+/-- **Sparse sign determination by Hermite signatures.** For `s` tests on a finite free
+algebra, at most `1 + 2 * s * finrank K A` signatures characterize the number of algebra maps
+realizing each sign word. The same rows work for every candidate count table. -/
+theorem _root_.Module.Basis.exists_finset_card_le_mulVec_eq_weightedHermiteQuery_iff
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ℕ} (b : Module.Basis ι K A)
+    (hKR : StrictMono (algebraMap K R)) (q : Fin s → A) :
+    ∃ T : Finset (Fin s → Fin 3), T.card ≤ 1 + 2 * s * Module.finrank K A ∧
+      ∀ c : (Fin s → SignType) → ℕ,
+        (∀ e ∈ T, (fullMatrix (Fin s) *ᵥ fun σ => (c σ : ℚ)) e =
+          (b.weightedHermiteQuery (∏ j, q j ^ (e j).val) : ℚ)) ↔
+        c = algHomSignCount K R q := by
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  obtain ⟨T, hT, hdet⟩ := exists_finset_card_le_forall_mulVec_eq_iff
+    (fun φ : A →ₐ[K] R => fun j => SignType.sign (φ (q j)))
+  refine ⟨T, hT.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _
+    (card_algHom_le_finrank K A R)) _), ?_⟩
+  simpa only [← funext (algHomSignCount_eq_occCount K R q), fullMatrix_mulVec_algHomSignCount,
+    weightedQuery_eq_weightedHermiteQuery R hKR b] using hdet
+
 variable (R) in
 /-- **Independence of the real closed field.** Any two real closed fields with order embeddings of
 `K` give the same sign counts on an algebra with a finite basis over `K`. -/
@@ -349,6 +380,17 @@ theorem algHomSignCount_mk_congr {K S R J : Type*} [CommSemiring K] [CommRing S]
       algHomSignCount K R (fun j => Ideal.Quotient.mk I (q' j)) := by
   simp only [Ideal.Quotient.eq.mpr (h _)]
 
+variable (R) in
+/-- Counts over a finite set of sign words sum to the number of points realizing one of them,
+even for an infinite family of tests. -/
+theorem sum_algHomSignCount_mk_mem (I : Ideal (MvPolynomial σ k))
+    [Finite (MvPolynomial σ k ⧸ I →ₐ[k] R)] (q : J → MvPolynomial σ k)
+    (T : Finset (J → SignType)) :
+    ∑ τ ∈ T, algHomSignCount k R (fun j => Ideal.Quotient.mk I (q j)) τ =
+      {a ∈ zeroLocus R I | (fun j => SignType.sign (aeval a (q j))) ∈ T}.ncard := by
+  simp only [algHomSignCount_eq_occCount, Function.sum_occCount]
+  exact card_algHom_quotient_eq_ncard_zeroLocus I fun v => (fun j => SignType.sign (v (q j))) ∈ T
+
 variable [Fintype J] [DecidableEq J]
 
 variable (R) in
@@ -386,5 +428,24 @@ theorem fullInverse_mulVec_weightedHermiteQuery_mk [LinearOrder k] [IsStrictOrde
       fun τ => ({a ∈ zeroLocus R I | ∀ j, SignType.sign (aeval a (q j)) = τ j}.ncard : ℚ) := by
   simp only [← algHomSignCount_mk, map_prod, map_pow]
   exact b.fullInverse_mulVec_weightedHermiteQuery hkR _
+
+/-- **Sign determination on the real zero locus.** The counts of simultaneous signs of
+`s` polynomial tests are the unique natural solution of at most `1 + 2 * s * dim A` moment
+equations. Their right hand sides use only arithmetic and order over the coefficient field,
+in any finite basis of the quotient `A`. -/
+theorem exists_finset_card_le_mulVec_eq_weightedHermiteQuery_mk_iff [LinearOrder k]
+    [IsStrictOrderedRing R] [IsRealClosed R] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (I : Ideal (MvPolynomial σ k))
+    {s : ℕ} (hKR : StrictMono (algebraMap k R))
+    (b : Module.Basis κ k (MvPolynomial σ k ⧸ I)) (q : Fin s → MvPolynomial σ k) :
+    ∃ T : Finset (Fin s → Fin 3),
+      T.card ≤ 1 + 2 * s * Module.finrank k (MvPolynomial σ k ⧸ I) ∧
+      ∀ c : (Fin s → SignType) → ℕ,
+        (∀ e ∈ T, (fullMatrix (Fin s) *ᵥ fun σ => (c σ : ℚ)) e =
+          (b.weightedHermiteQuery (Ideal.Quotient.mk I (∏ j, q j ^ (e j).val)) : ℚ)) ↔
+        c = fun τ => {a ∈ zeroLocus R I | ∀ j, SignType.sign (aeval a (q j)) = τ j}.ncard := by
+  simpa only [← algHomSignCount_mk, map_prod, map_pow] using
+    b.exists_finset_card_le_mulVec_eq_weightedHermiteQuery_iff hKR
+      (fun j => Ideal.Quotient.mk I (q j))
 
 end Ideal

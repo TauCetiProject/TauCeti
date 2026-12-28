@@ -207,6 +207,26 @@ theorem mulCoords_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K
     (v w : Fin n → K) (k : Fin n) : t.mulCoords v w k = ∑ i, ∑ j, v i * w j * t.product i j k :=
   (rfl)
 
+/-- Coordinates for a product of powers, computed from the test vectors and the table.
+Powers start at the unit vector and factors are multiplied in index order. -/
+def prodPowCoords [NonUnitalNonAssocSemiring K] {s : ℕ} (t : MultiplicationTable K n)
+    (v : Fin s → Fin n → K) (e : Fin s → ℕ) : Fin n → K :=
+  Fin.foldr s (fun j => t.mulCoords ((t.mulCoords (v j))^[e j] t.unit)) t.unit
+
+/-- The empty product has the unit vector as its coordinates. -/
+@[simp]
+theorem prodPowCoords_fin_zero [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n)
+    (v : Fin 0 → Fin n → K) (e : Fin 0 → ℕ) :
+    t.prodPowCoords v e = t.unit := by
+  rw [prodPowCoords, Fin.foldr_zero]
+
+/-- Split off the first powered vector in a nonempty product. -/
+theorem prodPowCoords_fin_succ [NonUnitalNonAssocSemiring K] {s : ℕ} (t : MultiplicationTable K n)
+    (v : Fin (s + 1) → Fin n → K) (e : Fin (s + 1) → ℕ) :
+    t.prodPowCoords v e = t.mulCoords ((t.mulCoords (v 0))^[e 0] t.unit)
+      (t.prodPowCoords (fun j => v j.succ) (fun j => e j.succ)) := by
+  rw [prodPowCoords, Fin.foldr_succ, prodPowCoords]
+
 /-- The `j`-th column is the coordinate product of the weight with the `j`-th basis vector. -/
 def leftMulMatrix [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) (v : Fin n → K) :
     Matrix (Fin n) (Fin n) K :=
@@ -260,6 +280,18 @@ theorem iterate_mulCoords_unit (t : MultiplicationTable K n) (b : Module.Basis (
   | succ m ih =>
     rw [Function.iterate_succ_apply', ih, pow_succ']
     exact funext (t.mulCoords_eq_repr_mul b ht x (x ^ m))
+
+/-- A represented table computes products of powers from the coordinates of the factors. -/
+theorem prodPowCoords_eq_repr {B : Type*} [CommSemiring B] [Algebra K B] {s : ℕ}
+    (t : MultiplicationTable K n) (b : Module.Basis (Fin n) K B)
+    (ht : t.Represents b) (q : Fin s → B) (e : Fin s → ℕ) :
+    t.prodPowCoords (fun j k => b.repr (q j) k) e =
+      fun k => b.repr (∏ j, q j ^ e j) k := by
+  induction s with
+  | zero => simp [ht.unit_eq]
+  | succ s ih =>
+    rw [prodPowCoords_fin_succ, t.iterate_mulCoords_unit b ht, ih, Fin.prod_univ_succ]
+    exact funext (t.mulCoords_eq_repr_mul b ht _ _)
 
 /-- The multiplication matrix from structure constants represents the left multiplication map. -/
 theorem leftMulMatrix_eq (t : MultiplicationTable K n) (b : Module.Basis (Fin n) K A)
