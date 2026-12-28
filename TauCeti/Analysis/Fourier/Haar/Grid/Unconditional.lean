@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Haar.Grid.Maximal
+public import TauCeti.Analysis.Fourier.Haar.Grid.Piece
+public import TauCeti.Analysis.Fourier.Haar.Grid.Pointwise
 public import TauCeti.Analysis.Fourier.Haar.RandomGrid.Representation
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Convergence
-import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Affine
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import Mathlib.Order.Filter.AtTopBot.Interval
 
 /-!
@@ -42,113 +43,20 @@ namespace TauCeti
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {k : ℝ → ℝ} {f : ℝ → X} {r : ℝ}
 
-/-- The shift contribution of cell `i` on a binary grid dilated by `r`. In units of
-the cell length the left endpoint is the normalized offset plus the cell number. -/
-def randomHaarShiftPiece (k : ℝ → ℝ) (f : ℝ → X) (r : ℝ) (i : ℤ × ℤ)
-    (ω : ℤ → Fin 2) (x : ℝ) : X :=
-  haarShiftTerm k (fun y ↦ f (((2 : ℝ) ^ (-i.1) * r) * y))
-    (randomDyadicOffset ω (-i.1) / (2 : ℝ) ^ (-i.1) + i.2)
-    (x / ((2 : ℝ) ^ (-i.1) * r))
-
-/-- The single-cell shift in the coordinates of the unit interval. -/
-theorem randomHaarShiftPiece_def (k : ℝ → ℝ) (f : ℝ → X) (r : ℝ) (i : ℤ × ℤ)
-    (ω : ℤ → Fin 2) (x : ℝ) :
-    randomHaarShiftPiece k f r i ω x =
-      haarShiftTerm k (fun y ↦ f (((2 : ℝ) ^ (-i.1) * r) * y))
-        (randomDyadicOffset ω (-i.1) / (2 : ℝ) ^ (-i.1) + i.2)
-        (x / ((2 : ℝ) ^ (-i.1) * r)) := (rfl)
-
-/-- The zero generator contributes nothing on each cell. -/
-@[simp]
-theorem randomHaarShiftPiece_zero_left (f : ℝ → X) (r : ℝ) (i : ℤ × ℤ)
-    (ω : ℤ → Fin 2) (x : ℝ) : randomHaarShiftPiece 0 f r i ω x = 0 := by
-  simp [randomHaarShiftPiece_def]
-
-/-- Every cell coefficient of the zero input vanishes. -/
-@[simp]
-theorem randomHaarShiftPiece_zero_right (k : ℝ → ℝ) (r : ℝ) (i : ℤ × ℤ)
-    (ω : ℤ → Fin 2) (x : ℝ) : randomHaarShiftPiece k (0 : ℝ → X) r i ω x = 0 := by
-  simp [randomHaarShiftPiece_def, haarShiftTerm_def]
-
-/-- In physical coordinates the shift pairs the input with the Haar step on the cell
-and divides the coefficient by its length. -/
-theorem randomHaarShiftPiece_eq_integral (k : ℝ → ℝ) (f : ℝ → X) (hr : 0 < r)
-    (i : ℤ × ℤ) (ω : ℤ → Fin 2) (x : ℝ) :
-    let a := r * dyadicGridPoint (fun m ↦ randomDyadicOffset ω (-m)) i.1 i.2
-    let l := (2 : ℝ) ^ (-i.1) * r
-    randomHaarShiftPiece k f r i ω x =
-      k ((x - a) / l) • (l⁻¹ • ∫ y, haarStep ((y - a) / l) • f y) := by
-  intro a l
-  have ha : randomDyadicOffset ω (-i.1) / (2 : ℝ) ^ (-i.1) + i.2 = a / l := by
-    simp only [a, l, dyadicGridPoint_def]
-    field_simp
-  rw [randomHaarShiftPiece_def, ha]
-  exact haarShiftTerm_dilate k f (by positivity) a x
-
-/-- At the left endpoint, the ordinary Haar projection is the signed average used
-as the vector coefficient of a shift. -/
-theorem haarPiece_left_eq_integral_haarStep_smul (hf : LocallyIntegrable f volume)
-    (a : ℝ) {l : ℝ} (hl : 0 < l) :
-    haarPiece a l f a = l⁻¹ • ∫ y, haarStep ((y - a) / l) • f y := by
-  have he (y : ℝ) : haarStep ((y - a) / l) • f y =
-      (Ico a (a + l / 2)).indicator f y - (Ico (a + l / 2) (a + l)).indicator f y := by
-    simp only [haarStep_apply, indicator, mem_Ico, le_div_iff₀ hl, div_lt_iff₀ hl]
-    split_ifs <;> simp <;> grind
-  have hi (u v : ℝ) : Integrable ((Ico u v).indicator f) :=
-    (integrable_indicator_iff measurableSet_Ico).2
-      ((hf.integrableOn_isCompact isCompact_Icc).mono_set Ico_subset_Icc_self)
-  simp_rw [he]
-  rw [integral_sub (hi _ _) (hi _ _), integral_indicator measurableSet_Ico,
-    integral_indicator measurableSet_Ico, haarPiece_def, ite_eq_left]
-  exact ⟨le_rfl, by linarith⟩
-
-/-- The cell shift depends on the input only through the matching ordinary grid
-projection after undoing the dilation. -/
-theorem randomHaarShiftPiece_eq_smul_gridPiece (k : ℝ → ℝ) (hf : LocallyIntegrable f volume)
-    (hr : 0 < r) (i : ℤ × ℤ) (ω : ℤ → Fin 2) (x : ℝ) :
-    let b := fun m ↦ randomDyadicOffset ω (-m)
-    let a := dyadicGridPoint b i.1 i.2
-    randomHaarShiftPiece k f r i ω x =
-      k ((x - r * a) / ((2 : ℝ) ^ (-i.1) * r)) • gridPiece b i (fun t ↦ f (r * t)) a := by
-  intro b a
-  have he := haarPiece_comp_add_mul f 0 a ((2 : ℝ) ^ (-i.1)) hr a
-  simp only [zero_add, mul_comm r ((2 : ℝ) ^ (-i.1))] at he
-  rw [randomHaarShiftPiece_eq_integral k f hr, gridPiece_def, he,
-    haarPiece_left_eq_integral_haarStep_smul hf _ (by positivity)]
-
-/-- A generation is the single cell selected by the integer part of the normalized
-coordinate, also at the grid points. -/
-theorem randomHaarShiftGeneration_eq_randomHaarShiftPiece (hk : Function.support k ⊆ Ico 0 1)
-    (f : ℝ → X) (r : ℝ) (j : ℤ) (ω : ℤ → Fin 2) (x : ℝ) :
-    randomHaarShiftGeneration k f r j ω x =
-      randomHaarShiftPiece k f r
-        (-j, ⌊x / ((2 : ℝ) ^ j * r) - randomDyadicOffset ω j / (2 : ℝ) ^ j⌋) ω x := by
-  simp only [randomHaarShiftGeneration_def, haarShiftGeneration_eq_haarShiftTerm_floor hk,
-    randomHaarShiftPiece_def, neg_neg]
-
 private theorem sum_randomHaarShiftPiece_filter (hk : Function.support k ⊆ Ico 0 1)
     (f : ℝ → X) (r : ℝ) (s : Finset (ℤ × ℤ)) (j : ℤ) (ω : ℤ → Fin 2) (x : ℝ) :
     let n := ⌊x / ((2 : ℝ) ^ j * r) - randomDyadicOffset ω j / (2 : ℝ) ^ j⌋
     (∑ i ∈ s with -i.1 = j, randomHaarShiftPiece k f r i ω x) =
       if (-j, n) ∈ s then randomHaarShiftPiece k f r (-j, n) ω x else 0 := by
   intro n
-  rw [← Finset.sum_ite_eq' s (-j, n) (fun i ↦ randomHaarShiftPiece k f r i ω x),
-    Finset.sum_filter]
-  refine Finset.sum_congr rfl ?_
-  rintro ⟨m, t⟩ _
-  by_cases hm : -m = j
-  · subst j
-    simp only [neg_neg, ↓reduceIte, Prod.mk.injEq, true_and]
-    split_ifs with ht
-    · rfl
-    have hz : k (x / ((2 : ℝ) ^ (-m) * r) -
-        (randomDyadicOffset ω (-m) / (2 : ℝ) ^ (-m) + t)) = 0 := by
-      by_contra h
-      have hx := hk h
-      exact ht (Int.floor_eq_iff.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩).symm
-    simp only [randomHaarShiftPiece_def, haarShiftTerm_def, hz, zero_smul]
-  · have hm' : m ≠ -j := by omega
-    simp [hm, hm']
+  rw [Finset.sum_eq_ite (-j, n)]
+  · simp
+  rintro ⟨m, t⟩ h ht
+  have hm : -m = j := (Finset.mem_filter.mp h).2
+  subst j
+  simp only [neg_neg, ne_eq, Prod.mk.injEq, true_and] at ht
+  rw [randomHaarShiftPiece_def]
+  exact haarShiftTerm_eq_zero_of_ne_floor hk _ ht
 
 variable [CompleteSpace X] {p : ℝ≥0∞}
 
@@ -169,8 +77,10 @@ private theorem randomHaarShiftPiece_residual [Fact (1 ≤ p)] (hr : 0 < r)
   have hproj : D.component i v = if i ∈ s then 0 else D.component i u := by
     simp only [v, map_sub, D.component_partialSum]
     split <;> simp
-  simp only [randomHaarShiftPiece_eq_smul_gridPiece k hv hr,
-    randomHaarShiftPiece_eq_smul_gridPiece k hf hr, inv_mul_cancel_left₀ hr.ne']
+  have hi {g : ℝ → X} (hg : LocallyIntegrable g volume) {a b : ℝ} : IntegrableOn g (Ico a b) :=
+    (hg.integrableOn_isCompact isCompact_Icc).mono_set Ico_subset_Icc_self
+  simp only [randomHaarShiftPiece_eq_smul_gridPiece k hr i ω (hi hv),
+    randomHaarShiftPiece_eq_smul_gridPiece k hr i ω (hi hf), inv_mul_cancel_left₀ hr.ne']
   have hb := isDyadicOffset_randomDyadicOffset ω
   -- Applying the projection again recovers the pointwise representative from its Lᵖ class.
   have hfix (z : Lp X p (volume : Measure ℝ)) :
@@ -244,8 +154,8 @@ theorem eLpNorm_sub_sum_randomHaarShiftPiece_le [Fact (1 ≤ p)]
 include hf in
 /-- **Unconditional convergence of Haar shifts on the line.** For every grid and positive
 dilation, the net over arbitrary finite sets of cells converges in `Lᵖ` to the same limit
-as the scale windows. Use `exists_tendsto_eLpNorm_ae_tendsto_sum_randomHaarShiftGeneration`
-to obtain `g` with its norm bound and both scale-ordered convergence statements. -/
+as the scale windows. Use `exists_memLp_ae_tendsto_sum_randomHaarShiftGeneration`
+to obtain `g` with its norm bound and almost-everywhere convergence along scale windows. -/
 theorem tendsto_eLpNorm_sum_randomHaarShiftPiece_sub (hp : 1 < p) :
     Tendsto (fun s : Finset (ℤ × ℤ) ↦
       eLpNorm ((fun x ↦ ∑ i ∈ s, randomHaarShiftPiece k f r i ω x) - g) p volume)
