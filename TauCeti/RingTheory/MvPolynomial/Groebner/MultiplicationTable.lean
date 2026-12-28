@@ -79,19 +79,27 @@ noncomputable def standardMonomialsLexEquiv (hfin : (m.standardMonomials I).Fini
     Fin hfin.toFinset.card ≃ m.standardMonomials I :=
   hfin.toFinset.lexEquivOfFin.trans (Equiv.subtypeEquivRight fun _ ↦ hfin.mem_toFinset)
 
+/-- The `i`-th standard monomial in lexicographic order is the `i`-th entry of the lexicographic
+enumeration `Finset.lexEquivOfFin` of the finset of standard monomials. -/
+theorem coe_standardMonomialsLexEquiv (hfin : (m.standardMonomials I).Finite)
+    (i : Fin hfin.toFinset.card) :
+    (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) = hfin.toFinset.lexEquivOfFin i :=
+  (rfl)
+
 /-- The enumeration of the standard monomials is increasing for the lexicographic order of
 exponents. -/
 theorem strictMono_standardMonomialsLexEquiv (hfin : (m.standardMonomials I).Finite) :
-    StrictMono fun i ↦ toLex (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) :=
-  hfin.toFinset.strictMono_lexEquivOfFin
+    StrictMono fun i ↦ toLex (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) := by
+  simpa only [coe_standardMonomialsLexEquiv] using hfin.toFinset.strictMono_lexEquivOfFin
 
 /-- Any enumeration of the standard monomials by `Fin N` that is increasing for the lexicographic
 order of exponents is `MonomialOrder.standardMonomialsLexEquiv`. -/
 theorem standardMonomialsLexEquiv_unique (hfin : (m.standardMonomials I).Finite)
     {f : Fin hfin.toFinset.card → σ →₀ ℕ} (hfs : ∀ i, f i ∈ m.standardMonomials I)
     (hf : StrictMono fun i ↦ toLex (f i)) :
-    f = fun i ↦ (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) :=
-  Finset.lexEquivOfFin_unique (fun i ↦ hfin.mem_toFinset.2 (hfs i)) hf
+    f = fun i ↦ (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) := by
+  simpa only [coe_standardMonomialsLexEquiv] using
+    Finset.lexEquivOfFin_unique (fun i ↦ hfin.mem_toFinset.2 (hfs i)) hf
 
 end CommSemiring
 

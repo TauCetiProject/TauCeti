@@ -129,6 +129,8 @@ theorem veroneseExponent_veroneseExponentEquiv_symm {d : ℕ}
 /-- The enumeration of exponent vectors is increasing for the lexicographic order. -/
 theorem veroneseExponent_strictMono (N d : ℕ) :
     StrictMono fun k ↦ toLex (veroneseExponent N d k) :=
+  -- By definition, `veroneseExponent N d k` is the value of `veroneseExponentEquiv N d k`, which is
+  -- `(Nat.antidiagonalTuple N d).lexEquivOfFin k` with only its membership proof changed.
   (Nat.antidiagonalTuple N d).strictMono_lexEquivOfFin
 
 /-! ### The vector of monomials -/
