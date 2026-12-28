@@ -35,11 +35,15 @@ namespace TauCeti
 /-- The native unit two-sphere used in the marked sphere product. -/
 noncomputable abbrev sphereTwo := sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
 
+/-- The ambient coordinate count of the unit two-sphere, in the form `2 + 1` required by the
+native sphere CW API. -/
 theorem sphereTwoCard : Fintype.card (Fin 3) = 2 + 1 := by simp
 
+/-- The native CW structure on the unit two-sphere, with one zero-cell and one two-cell. -/
 noncomputable local instance sphereTwoCWComplex : CWComplex sphereTwo :=
   sphereCWComplex (n := 2) sphereTwoCard
 
+/-- The native CW structure on the unit two-sphere has exactly one two-cell. -/
 noncomputable local instance sphereTwoUniqueTopCell : Unique (cell sphereTwo 2) :=
   uniqueCellSphereCWComplex (n := 2) sphereTwoCard (by omega)
 
@@ -324,11 +328,13 @@ def sphereTwoProductChart : OpenPartialHomeomorph (Fin 4 → ℝ) (sphereTwo × 
   open_source := isOpen_ball
   open_target := isClosed_sphereTwoFactorUnion.isOpen_compl
 
+/-- The source of the top product chart is the open unit sup-norm ball of top-cell coordinates. -/
 @[simp]
 theorem sphereTwoProductChart_source :
     sphereTwoProductChart.source = ball (0 : Fin 4 → ℝ) 1 := by
   simp [sphereTwoProductChart, sphereTwoProductPartialEquiv]
 
+/-- The target of the top product chart is the complement of the marked factor union. -/
 @[simp]
 theorem sphereTwoProductChart_target :
     sphereTwoProductChart.target = sphereTwoFactorUnionᶜ := by
@@ -470,10 +476,12 @@ theorem sphereTwoProductInnerBicollar_zero {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : �
     TopCat.disk 2 ⟶ TopCat.of sphereTwoFactorUnion :=
   Fin.cases sphereTwoFirstFactorDisk (fun _ ↦ sphereTwoSecondFactorDisk) i
 
+/-- The zeroth characteristic disk is the one onto the first marked factor sphere. -/
 @[simp]
 theorem sphereTwoFactorDisk_zero : sphereTwoFactorDisk 0 = sphereTwoFirstFactorDisk := by
   rfl
 
+/-- The remaining characteristic disk is the one onto the second marked factor sphere. -/
 @[simp]
 theorem sphereTwoFactorDisk_succ (i : Fin 1) :
     sphereTwoFactorDisk i.succ = sphereTwoSecondFactorDisk := by
@@ -922,8 +930,6 @@ theorem isQuotientMap_sphereTwoProductShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
     (surjective_sphereTwoProductShellMap ρ hρ₁)
     (continuous_sphereTwoProductShellMap ρ hρ₁)
 
-
-
 /-- Radial expansion of a nonzero top-cell coordinate at time `t`. -/
 def sphereTwoProductRadial (t : I) (x : Fin 4 → ℝ) : Fin 4 → ℝ :=
   (((1 - (t : ℝ)) + (t : ℝ) / ‖x‖) : ℝ) • x
@@ -935,6 +941,7 @@ theorem norm_sphereTwoProductRadial (t : I) {x : Fin 4 → ℝ} (hx : 0 < ‖x�
     add_nonneg (sub_nonneg.2 t.property.2) (div_nonneg t.property.1 hx.le)
   rw [sphereTwoProductRadial, norm_smul_of_nonneg hc, add_mul, div_mul_cancel₀ _ hx.ne']
 
+/-- At time zero the radial expansion is the identity. -/
 @[simp]
 theorem sphereTwoProductRadial_zero (x : Fin 4 → ℝ) :
     sphereTwoProductRadial 0 x = x := by simp [sphereTwoProductRadial]
