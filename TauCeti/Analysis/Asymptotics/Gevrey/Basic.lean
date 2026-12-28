@@ -139,10 +139,11 @@ theorem IsGevrey.comp_ceilDiv {r : ℕ} (h : IsGevrey s a) :
   refine ⟨C * (A * D ^ (2 * r)) ^ r, A * D ^ (2 * r), fun m ↦ (h _).trans ?_⟩
   -- With `N = ⌈m / r⌉`, `m ≤ r N ≤ m + r`.
   set N := m ⌈/⌉ r
-  have hmN : m ≤ r * N := (ceilDiv_le_iff_le_mul hr).1 le_rfl
+  have hmN : m ≤ r * N := le_smul_ceilDiv hr
   have hNm : r * N ≤ m + r := by
+    have : N * r - m < r := Nat.ceilDiv_mul_sub_lt hr
     rw [mul_comm]
-    exact ((Nat.le_ceilDiv_iff_mul_lt hr).1 le_rfl).le
+    omega
   have hN : N ≤ m + r := (Nat.le_mul_of_pos_left N hr).trans hNm
   -- `(N!)^s ≤ D^(r r N) ((r N)!)^(s / r) ≤ D^(r r N) D^(r N (r N - m)) (m!)^(s / r)`.
   have h₁ := Real.factorial_rpow_mul_le r N (s / r)

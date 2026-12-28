@@ -89,6 +89,7 @@ theorem ramify_one (a : ℕ → M) : ramify 1 a = a := by
   simp [ramify_def]
 
 /-- Ramifications compose: `x = u ^ q` and `u = t ^ r` give `x = t ^ (r q)`. -/
+@[simp]
 theorem ramify_ramify (r q : ℕ) (a : ℕ → M) : ramify r (ramify q a) = ramify (r * q) a := by
   ext m
   by_cases hr : r ∣ m
@@ -263,10 +264,11 @@ theorem IsGevreyAsymp.ramify {s α β ρ ρ₁ : ℝ} {a : ℕ → E} {f : ℂ �
   set L := max (Real.log ρ') 0
   refine ⟨Real.exp (r * L) * C', B, fun m ω hωre hωim ↦ ?_⟩
   set N := m ⌈/⌉ r
-  have hmN : m ≤ r * N := (ceilDiv_le_iff_le_mul hr).1 le_rfl
+  have hmN : m ≤ r * N := le_smul_ceilDiv hr
   have hNm : r * N ≤ m + r := by
+    have : N * r - m < r := Nat.ceilDiv_mul_sub_lt hr
     rw [mul_comm]
-    exact ((Nat.le_ceilDiv_iff_mul_lt hr).1 le_rfl).le
+    omega
   have hb := hCA N (r * ω) (by rw [hre, Real.log_pow]; exact mul_le_mul_of_nonneg_left hωre hr'.le)
     (by rw [him]; exact ⟨mul_le_mul_of_nonneg_left hωim.1 hr'.le,
       mul_le_mul_of_nonneg_left hωim.2 hr'.le⟩)
