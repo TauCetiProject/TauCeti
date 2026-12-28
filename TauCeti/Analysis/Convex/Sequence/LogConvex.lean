@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Convex.Sequence.Basic
 
 /-!
@@ -162,9 +163,7 @@ theorem eq_zero_of_le_rpow_mul_rpow_of_add_eq_mul {x : ℕ → ℝ} {m : ℕ} {C
   by_contra hk
   have hC0 : 0 < C := one_pos.trans hC
   have hiter (i : ℕ) : x (k + i * m) = C ^ i * x k := by
-    induction i with
-    | zero => simp
-    | succ i ih => rw [Nat.succ_mul, ← add_assoc, hper, ih, pow_succ', mul_assoc]
+    simpa using Function.apply_add_nsmul_eq_pow_mul hper i k
   have hm : 0 < m := Nat.pos_of_ne_zero fun hm ↦ hk <| by
     have := hper k
     rw [hm, add_zero] at this

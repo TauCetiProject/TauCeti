@@ -118,6 +118,20 @@ theorem map_intervalRingUniformizer_zpow {A' : Type*} [CommRing A'] [Algebra O A
         (IntervalRing hpow' hπ' hc' hr' hs')ˣ) : IntervalRing hpow' hπ' hc' hr' hs') :=
   Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
 
+/-- `O`-algebra maps between interval rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_intervalRingUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow_inv {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
+    [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' s' : ℝ} {hpow' : IsPowMul f'}
+    {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1} {hr' : 0 < r'} {hs' : 0 < s'}
+    {G : Type*} [FunLike G B (IntervalRing hpow' hπ' hc' hr' hs')]
+    [AlgHomClass G O B (IntervalRing hpow' hπ' hc' hr' hs')] (g : G) (n : ℤ) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n)⁻¹ :
+        (IntervalRing hpow' hπ' hc' hr' hs')ˣ) : IntervalRing hpow' hπ' hc' hr' hs') := by
+  simpa only [zpow_neg] using map_intervalRingUniformizer_zpow hpow hπ hc hr hs g (-n)
+
 /-! ### Extension of contractive maps -/
 
 section Extend
