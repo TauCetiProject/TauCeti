@@ -40,13 +40,13 @@ computes the cup product of the de Rham classes of two forms from their local pr
 
 ## Main definitions
 
-* `TauCeti.LaurentOn.logDerivative`: the differential `(f, a) ↦ f' + a t⁻¹`.
+* `TauCeti.LaurentOn.logLaurentDerivative`: the differential `(f, a) ↦ f' + a t⁻¹`.
 * `TauCeti.LaurentOn.logIndex`: the alternating local index, as a bilinear form.
 
 ## Main results
 
-* `TauCeti.LaurentOn.residue_logDerivative`: `Res(dF)` is the logarithmic coefficient.
-* `TauCeti.LaurentOn.logDerivative_eq_zero_iff`: without additive torsion the kernel of the
+* `TauCeti.LaurentOn.residue_logLaurentDerivative`: `Res(dF)` is the logarithmic coefficient.
+* `TauCeti.LaurentOn.logLaurentDerivative_eq_zero_iff`: without additive torsion the kernel of the
   differential is the constants.
 * `TauCeti.LaurentOn.logIndex_mk_zero_left`, `TauCeti.LaurentOn.logIndex_mk_zero_right`: the
   index of an analytic function `f` against `G` is `Res(f dG)`, and that of `F` against `g` is
@@ -59,10 +59,10 @@ computes the cup product of the de Rham classes of two forms from their local pr
 * `TauCeti.LaurentOn.map_logIndex`, `TauCeti.LaurentOn.logIndex_restrict`: compatibility with
   extension of coefficients and restriction.
 * `TauCeti.LaurentOn.logIndex_monomial_monomial`: the index of two monomials.
-* `TauCeti.LaurentOn.logDerivative_rescale`, `TauCeti.LaurentOn.logIndex_rescale`: the chain rule
-  for `t ↦ c t` and invariance of the index under it.
-* `TauCeti.LaurentOn.logDerivative_invert`, `TauCeti.LaurentOn.logIndex_invert`: the chain rule
-  for `t ↦ t⁻¹`, and the sign change of the index with the orientation.
+* `TauCeti.LaurentOn.logLaurentDerivative_rescale`, `TauCeti.LaurentOn.logIndex_rescale`: the
+  chain rule for `t ↦ c t` and invariance of the index under it.
+* `TauCeti.LaurentOn.logLaurentDerivative_invert`, `TauCeti.LaurentOn.logIndex_invert`: the chain
+  rule for `t ↦ t⁻¹`, and the sign change of the index with the orientation.
 
 ## References
 
@@ -93,45 +93,46 @@ variable {R S : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R
 variable (R I) in
 /-- The differential of an analytic function `f + a L` with one logarithmic term on an annulus,
 where `dL = dt / t`. The pair `(f, a)` goes to `f' + a t⁻¹`, the coefficient of `dt`. -/
-noncomputable def logDerivative : LaurentOn R I × R →ₗ[R] LaurentOn R I :=
+noncomputable def logLaurentDerivative : LaurentOn R I × R →ₗ[R] LaurentOn R I :=
   (derivative R I).toLinearMap.coprod (LinearMap.toSpanSingleton R _ (monomial (-1) 1))
 
-theorem logDerivative_apply (F : LaurentOn R I × R) :
-    logDerivative R I F = derivative R I F.1 + monomial (-1) F.2 := by
-  simp [logDerivative]
+theorem logLaurentDerivative_apply (F : LaurentOn R I × R) :
+    logLaurentDerivative R I F = derivative R I F.1 + monomial (-1) F.2 := by
+  simp [logLaurentDerivative]
 
 @[simp]
-theorem logDerivative_mk_zero (f : LaurentOn R I) :
-    logDerivative R I (f, 0) = derivative R I f := by
-  simp [logDerivative_apply]
+theorem logLaurentDerivative_mk_zero (f : LaurentOn R I) :
+    logLaurentDerivative R I (f, 0) = derivative R I f := by
+  simp [logLaurentDerivative_apply]
 
 @[simp]
-theorem logDerivative_zero_mk (a : R) : logDerivative R I (0, a) = monomial (-1) a := by
-  simp [logDerivative_apply]
+theorem logLaurentDerivative_zero_mk (a : R) :
+    logLaurentDerivative R I (0, a) = monomial (-1) a := by
+  simp [logLaurentDerivative_apply]
 
 /-- **The residue of `dF` is the logarithmic coefficient**: `Res(d(f + a L)) = a`. -/
 @[simp]
-theorem residue_logDerivative (F : LaurentOn R I × R) :
-    residue R I (logDerivative R I F) = F.2 := by
-  simp [logDerivative_apply]
+theorem residue_logLaurentDerivative (F : LaurentOn R I × R) :
+    residue R I (logLaurentDerivative R I F) = F.2 := by
+  simp [logLaurentDerivative_apply]
 
 /-- **The kernel of the differential.** Without additive torsion, for instance over a field of
 characteristic zero, the functions `f + a L` with zero differential are exactly the constants. -/
-theorem logDerivative_eq_zero_iff [IsAddTorsionFree R] {F : LaurentOn R I × R} :
-    logDerivative R I F = 0 ↔ ∃ c : R, F = (algebraMap R _ c, 0) := by
+theorem logLaurentDerivative_eq_zero_iff [IsAddTorsionFree R] {F : LaurentOn R I × R} :
+    logLaurentDerivative R I F = 0 ↔ ∃ c : R, F = (algebraMap R _ c, 0) := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · have h₂ : F.2 = 0 := by simpa using congrArg (residue R I) h
-    have h₁ : derivative R I F.1 = 0 := by simpa [logDerivative_apply, h₂] using h
+    have h₁ : derivative R I F.1 = 0 := by simpa [logLaurentDerivative_apply, h₂] using h
     exact ⟨_, Prod.ext ((IsConvolutionRing.derivative_eq_zero_iff _).1 h₁) h₂⟩
   · rintro ⟨c, rfl⟩
     simp
 
-/-- The pair `(f, a)` is the polynomial `f + a L` in the logarithm, and `logDerivative` is the
-derivation `derivativeAdjoinLog` of polynomials in the logarithm on it. -/
+/-- The pair `(f, a)` is the polynomial `f + a L` in the logarithm, and `logLaurentDerivative` is
+the derivation `derivativeAdjoinLog` of polynomials in the logarithm on it. -/
 theorem derivativeAdjoinLog_C_add_smul_X (F : LaurentOn R I × R) :
-    derivativeAdjoinLog R I (C F.1 + F.2 • X) = C (logDerivative R I F) := by
+    derivativeAdjoinLog R I (C F.1 + F.2 • X) = C (logLaurentDerivative R I F) := by
   rw [map_add, Derivation.map_smul, derivativeAdjoinLog_C, derivativeAdjoinLog_X, smul_C, ← C_add,
-    logDerivative_apply, IsConvolutionRing.smul_monomial, mul_one]
+    logLaurentDerivative_apply, IsConvolutionRing.smul_monomial, mul_one]
 
 /-! ### The local index -/
 
@@ -167,8 +168,8 @@ theorem logIndex_apply (F G : LaurentOn R I × R) :
 residue `Res(f dG)` of `f` against the differential of the second. -/
 @[simp]
 theorem logIndex_mk_zero_left (f : LaurentOn R I) (G : LaurentOn R I × R) :
-    logIndex R I (f, 0) G = residue R I (f * logDerivative R I G) := by
-  rw [logIndex_apply, logDerivative_apply, mul_add, map_add, residue_mul_monomial_neg_one]
+    logIndex R I (f, 0) G = residue R I (f * logLaurentDerivative R I G) := by
+  rw [logIndex_apply, logLaurentDerivative_apply, mul_add, map_add, residue_mul_monomial_neg_one]
   ring
 
 /-- The index of the logarithmic function `a L` against `G` is `-a Res(g dt / t)`. -/
@@ -196,7 +197,7 @@ theorem logIndex_eq_neg_swap (F G : LaurentOn R I × R) :
 /-- **The residue rule in the second variable**: if the second function has no logarithmic term,
 the local index is `-Res(g dF)`. -/
 theorem logIndex_mk_zero_right (F : LaurentOn R I × R) (g : LaurentOn R I) :
-    logIndex R I F (g, 0) = -residue R I (g * logDerivative R I F) := by
+    logIndex R I F (g, 0) = -residue R I (g * logLaurentDerivative R I F) := by
   rw [logIndex_eq_neg_swap, logIndex_mk_zero_left]
 
 /-- The index of `F` against the logarithmic function `b L` is `b Res(f dt / t)`. -/
@@ -208,7 +209,8 @@ theorem logIndex_zero_mk_right (F : LaurentOn R I × R) (b : R) :
 /-- The index of a constant `c` against `G` is `c Res(dG)`. -/
 theorem logIndex_algebraMap_left (c : R) (G : LaurentOn R I × R) :
     logIndex R I (algebraMap R _ c, 0) G = c * G.2 := by
-  rw [logIndex_mk_zero_left, ← Algebra.smul_def, map_smul, residue_logDerivative, smul_eq_mul]
+  rw [logIndex_mk_zero_left, ← Algebra.smul_def, map_smul, residue_logLaurentDerivative,
+    smul_eq_mul]
 
 /-- The index of `F` against a constant `c` is `-c Res(dF)`. -/
 theorem logIndex_algebraMap_right (F : LaurentOn R I × R) (c : R) :
@@ -227,7 +229,7 @@ theorem logIndex_add_algebraMap (F G : LaurentOn R I × R) (c d : R) :
 `m + n = 0` and vanishes otherwise. In particular `B(t, t⁻¹) = -1`. -/
 theorem logIndex_monomial_monomial (m n : ℤ) (a b : R) :
     logIndex R I (monomial m a, 0) (monomial n b, 0) = if m + n = 0 then n • (a * b) else 0 := by
-  rw [logIndex_mk_zero_left, logDerivative_mk_zero, IsConvolutionRing.derivative_monomial,
+  rw [logIndex_mk_zero_left, logLaurentDerivative_mk_zero, IsConvolutionRing.derivative_monomial,
     IsConvolutionRing.monomial_mul_monomial, residue_apply, IsConvolutionRing.coe_monomial,
     Pi.single_apply, mul_smul_comm]
   exact if_congr (by omega) rfl rfl
@@ -238,7 +240,7 @@ analytic functions with one logarithmic term satisfying the scaled residue rule
 theorem eq_smul_logIndex_of_isAlt {β : LinearMap.BilinForm R (LaurentOn R I × R)} (hβ : β.IsAlt)
     (c : R)
     (h : ∀ (f : LaurentOn R I) (G : LaurentOn R I × R),
-      β (f, 0) G = c * residue R I (f * logDerivative R I G)) :
+      β (f, 0) G = c * residue R I (f * logLaurentDerivative R I G)) :
     β = c • logIndex R I := by
   -- Every function is an analytic function plus a multiple of `L = (0, 1)`.
   have hdecomp (F : LaurentOn R I × R) : F = (F.1, 0) + F.2 • ((0 : LaurentOn R I), (1 : R)) := by
@@ -246,7 +248,7 @@ theorem eq_smul_logIndex_of_isAlt {β : LinearMap.BilinForm R (LaurentOn R I × 
   -- Alternation and the residue rule compute `β(L, G)`; the term `β(L, L)` vanishes.
   have hlog (G : LaurentOn R I × R) : β (0, 1) G = -(c * (G.1 : ℤ → R) 0) := by
     rw [← hβ.neg_eq, hdecomp G, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      hβ.self_eq_zero, h, logDerivative_zero_mk, residue_mul_monomial_neg_one]
+      hβ.self_eq_zero, h, logLaurentDerivative_zero_mk, residue_mul_monomial_neg_one]
     simp
   refine LinearMap.ext₂ fun F G ↦ ?_
   conv_lhs => rw [hdecomp F]
@@ -259,7 +261,7 @@ theorem eq_smul_logIndex_of_isAlt {β : LinearMap.BilinForm R (LaurentOn R I × 
 logarithmic term satisfying the residue rule `β(f, G) = Res(f dG)` is the local index. -/
 theorem eq_logIndex_of_isAlt {β : LinearMap.BilinForm R (LaurentOn R I × R)} (hβ : β.IsAlt)
     (h : ∀ (f : LaurentOn R I) (G : LaurentOn R I × R),
-      β (f, 0) G = residue R I (f * logDerivative R I G)) :
+      β (f, 0) G = residue R I (f * logLaurentDerivative R I G)) :
     β = logIndex R I := by
   simpa using eq_smul_logIndex_of_isAlt hβ 1 (by simpa using h)
 
@@ -287,10 +289,10 @@ variable (h : ∀ ρ ∈ J, ρ⁻¹ ∈ I)
 
 /-- **The chain rule for `t ↦ t⁻¹`**: the substitution `f + a L ↦ f(t⁻¹) - a L`, under which
 `L = log t` goes to `log t⁻¹ = -L`, sends the differential `w dt` to `w(t⁻¹) d(t⁻¹)`. -/
-theorem logDerivative_invert (f : LaurentOn R I) (a : R) :
-    logDerivative R J (invert h f, -a) =
-      monomial (-2) (-1) * invert h (logDerivative R I (f, a)) := by
-  simp only [logDerivative_apply, derivative_invert, map_add, invert_monomial, mul_add,
+theorem logLaurentDerivative_invert (f : LaurentOn R I) (a : R) :
+    logLaurentDerivative R J (invert h f, -a) =
+      monomial (-2) (-1) * invert h (logLaurentDerivative R I (f, a)) := by
+  simp only [logLaurentDerivative_apply, derivative_invert, map_add, invert_monomial, mul_add,
     IsConvolutionRing.monomial_mul_monomial]
   norm_num
 
@@ -319,11 +321,11 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 /-- **The chain rule for `t ↦ c t`**: for every constant `δ`, to be thought of as a logarithm of
 `c`, the substitution `f + a L ↦ f(c t) + a (L + δ)` sends the differential `w dt` to
 `w(c t) c dt`. -/
-theorem logDerivative_rescale (f : LaurentOn K I) (a : K) :
-    logDerivative K J (rescale c h f + algebraMap K _ (a * δ), a) =
-      (c : K) • rescale c h (logDerivative K I (f, a)) := by
-  simp only [logDerivative_apply, map_add, Derivation.map_algebraMap, add_zero, derivative_rescale,
-    rescale_monomial, smul_add, IsConvolutionRing.smul_monomial, zpow_neg_one,
+theorem logLaurentDerivative_rescale (f : LaurentOn K I) (a : K) :
+    logLaurentDerivative K J (rescale c h f + algebraMap K _ (a * δ), a) =
+      (c : K) • rescale c h (logLaurentDerivative K I (f, a)) := by
+  simp only [logLaurentDerivative_apply, map_add, Derivation.map_algebraMap, add_zero,
+    derivative_rescale, rescale_monomial, smul_add, IsConvolutionRing.smul_monomial, zpow_neg_one,
     mul_inv_cancel_left₀ c.ne_zero]
 
 /-- **Invariance under `t ↦ c t`**: for every constant `δ`, to be thought of as a logarithm of `c`,
