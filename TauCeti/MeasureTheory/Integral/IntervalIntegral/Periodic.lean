@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
@@ -80,6 +81,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 * `TauCeti.isAddFundamentalDomain_Ico_op_zmultiples`: `[t, t + θ)` is a fundamental domain for
   the right translation action of `θℤ` on `ℝ`, the `Ico` companion of Mathlib's
   `isAddFundamentalDomain_Ioc'`.
+* `TauCeti.isAddFundamentalDomain_Icc`: for a measure that vanishes on points, `[t, t + T]` is a
+  fundamental domain for the action of `Tℤ` on `ℝ` by translation.
 * `TauCeti.addCovolume_op_zmultiples`: the covolume of `θℤ` in `ℝ` is `θ`.
 * `TauCeti.lintegral_eq_setLIntegral_Ico_tsum_add_zsmul`: Weil's formula
   `∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θℤ ⊂ ℝ` and measurable `f : ℝ → [0, ∞]`.
@@ -388,6 +391,22 @@ theorem isAddFundamentalDomain_Ico_op_zmultiples {θ : ℝ} (hθ : 0 < θ) (t : 
   refine (intEquivOpZMultiples (not_isOfFinAddOrder_of_isAddTorsionFree hθ.ne')).bijective
     |>.existsUnique_iff.2 ?_
   simpa using existsUnique_add_zsmul_mem_Ico hθ x t
+
+/-- For a measure that vanishes on points, the closed interval `[t, t + T]` is a fundamental
+domain for `Tℤ` acting on `ℝ` by translation: its translates overlap only in endpoints. This is the
+compact companion of Mathlib's `isAddFundamentalDomain_Ioc`. -/
+theorem isAddFundamentalDomain_Icc {T : ℝ} (hT : 0 < T) (t : ℝ)
+    (μ : Measure ℝ := by volume_tac) [NullSingletonClass μ] :
+    IsAddFundamentalDomain (AddSubgroup.zmultiples T) (Icc t (t + T)) μ := by
+  refine .of_disjoint_vadd_sdiff (t := {t}) nullMeasurableSet_Icc
+    ((isAddFundamentalDomain_Ioc hT t μ).ae_covers.mono fun x ⟨g, hg⟩ ↦
+      ⟨g, Ioc_subset_Icc_self hg⟩) (fun g ↦ by simp) ?_
+  rintro ⟨-, n, rfl⟩ hn
+  rw [Icc_sdiff_left, disjoint_left]
+  rintro - ⟨x, hx, rfl⟩ hx'
+  have h := (existsUnique_add_zsmul_mem_Ioc hT x t).unique (y₁ := n) (y₂ := 0)
+    (by simpa [AddSubgroup.vadd_def, add_comm] using hx') (by simpa using hx)
+  exact hn (by simp [h])
 
 /-- **The covolume of `θℤ` in `ℝ` is `θ`** for Lebesgue measure. -/
 @[simp]

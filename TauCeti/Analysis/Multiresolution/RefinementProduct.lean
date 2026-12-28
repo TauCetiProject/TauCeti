@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-public import TauCeti.Analysis.Multiresolution.RefinableFunction
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Data.Int.Factorization.Basic
@@ -36,12 +35,11 @@ integer.
 
 * `TauCeti.multipliable_refinementProduct`: convergence of the product.
 * `TauCeti.refinementProduct_two_mul`: the equation `θ(2ξ) = m(ξ) θ(ξ)`.
+* `TauCeti.eq_prod_smul_div`: the iteration of this equation, for any solution `θ`.
 * `TauCeti.eq_refinementProduct_smul`: up to a constant, the product is the only solution of this
   equation that is continuous at `0`.
 * `TauCeti.continuous_refinementProduct`: the product is continuous.
 * `TauCeti.refinementProduct_ne_zero_iff`: the product vanishes only where one of its factors does.
-* `TauCeti.isQuadratureMirrorFilter_refinementSymbol`: the symbol of a finite mask with sum `2` is a
-  quadrature mirror filter as soon as it satisfies the quadrature identity.
 * `TauCeti.IsQuadratureMirrorFilter.refinementProduct_intCast`: `θ(n) = 0` for integers `n ≠ 0`.
 
 ## References
@@ -54,7 +52,7 @@ integer.
 public section
 
 open Asymptotics Filter Real
-open scoped ComplexConjugate FourierTransform Topology
+open scoped ComplexConjugate Topology
 
 namespace TauCeti
 
@@ -135,8 +133,9 @@ theorem refinementProduct_two_mul (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ 
   rw [tprod_eq_zero_mul' (multipliable_refinementProduct hm ξ)]
   simp
 
-/-- Iteration of the equation `θ(2ξ) = m(ξ) θ(ξ)`. -/
-private theorem eq_prod_smul_div {E : Type*} [MulAction ℂ E] {θ : ℝ → E}
+/-- Iteration of the equation `θ(2ξ) = m(ξ) θ(ξ)`: a solution satisfies
+`θ(ξ) = m(ξ / 2) ⋯ m(ξ / 2ᴶ) θ(ξ / 2ᴶ)` for every `J`. -/
+theorem eq_prod_smul_div {M E : Type*} [CommMonoid M] [MulAction M E] {m : ℝ → M} {θ : ℝ → E}
     (h : ∀ ξ, θ (2 * ξ) = m ξ • θ ξ) (J : ℕ) (ξ : ℝ) :
     θ ξ = (∏ k ∈ Finset.range J, m (ξ / 2 ^ (k + 1))) • θ (ξ / 2 ^ J) := by
   induction J with
@@ -150,8 +149,9 @@ private theorem eq_prod_smul_div {E : Type*} [MulAction ℂ E] {θ : ℝ → E}
 the product at `ξ / 2ᴶ`. -/
 theorem prod_mul_refinementProduct_div (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ ↦ ξ) (J : ℕ) (ξ : ℝ) :
     (∏ k ∈ Finset.range J, m (ξ / 2 ^ (k + 1))) * refinementProduct m (ξ / 2 ^ J) =
-      refinementProduct m ξ :=
-  (eq_prod_smul_div (refinementProduct_two_mul hm) J ξ).symm
+      refinementProduct m ξ := by
+  simpa only [smul_eq_mul] using (eq_prod_smul_div (m := m) (θ := refinementProduct m)
+    (refinementProduct_two_mul hm) J ξ).symm
 
 /-- **Uniqueness of the infinite product.** If `m(ξ) = 1 + O(ξ)` at `0`, a function `θ` that is
 continuous at `0` and satisfies `θ(2ξ) = m(ξ) θ(ξ)` is the infinite product of `m` times `θ(0)`. -/
@@ -214,17 +214,6 @@ theorem isQuadratureMirrorFilter_cos : IsQuadratureMirrorFilter fun ξ ↦ (Real
   isBigO_sub_one := by
     have h : DifferentiableAt ℝ (fun ξ : ℝ ↦ (Real.cos (π * ξ) : ℂ)) 0 := by fun_prop
     simpa using h.isBigO_sub
-
-/-- The symbol of a finite mask with sum `2` is a quadrature mirror filter as soon as it satisfies
-the quadrature identity. -/
-theorem isQuadratureMirrorFilter_refinementSymbol {s : Finset ℤ} {h : ℤ → ℂ}
-    (hsum : ∑ n ∈ s, h n = 2)
-    (hq : ∀ ξ, ‖refinementSymbol s h ξ‖ ^ 2 + ‖refinementSymbol s h (ξ + 1 / 2)‖ ^ 2 = 1) :
-    IsQuadratureMirrorFilter (refinementSymbol s h) where
-  continuous := continuous_refinementSymbol s h
-  norm_sq_add_norm_sq := hq
-  isBigO_sub_one := .of_bound _ <| .of_forall fun ξ ↦ by
-    simpa [hsum] using norm_refinementSymbol_sub_le s h ξ 0
 
 namespace IsQuadratureMirrorFilter
 

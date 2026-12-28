@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import TauCeti.Analysis.Multiresolution.RefinementProduct
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -47,8 +46,10 @@ products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|
 
 ## Main results
 
-* `TauCeti.IsRefinable.fourier_eq_tprod_smul_integral`: the product formula for the Fourier
-  transform of a refinable function.
+* `TauCeti.isQuadratureMirrorFilter_refinementSymbol`: the symbol of a finite mask with sum `2` is a
+  quadrature mirror filter as soon as it satisfies the quadrature identity.
+* `TauCeti.IsRefinable.fourier_eq_refinementProduct_smul_integral`: the product formula for the
+  Fourier transform of a refinable function.
 * `TauCeti.IsRefinable.ae_eq_of_integral_eq`: integrable functions that are refinable for the same
   mask of sum `2` and have the same integral agree almost everywhere.
 * `TauCeti.IsRefinable.ae_eq_indicator_Ico`, `TauCeti.ae_eq_indicator_Ico_of_integral_eq_one`: the
@@ -66,8 +67,8 @@ products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|
 
 public section
 
-open Filter Finset MeasureTheory Set
-open scoped FourierTransform Real Topology
+open Asymptotics Filter Finset MeasureTheory Set
+open scoped ComplexConjugate FourierTransform Real Topology
 
 namespace TauCeti
 
@@ -192,6 +193,14 @@ theorem refinementSymbol_periodic (s : Finset ℤ) (h : ℤ → ℂ) :
       AddChar.map_add_eq_mul, h₁, mul_one]
   simp only [refinementSymbol_def, hn]
 
+/-- The symbol of a real mask is conjugate symmetric: `m(-ξ)` is the conjugate of `m(ξ)`. -/
+theorem refinementSymbol_ofReal_neg (s : Finset ℤ) (h : ℤ → ℝ) (ξ : ℝ) :
+    refinementSymbol s (fun n ↦ (h n : ℂ)) (-ξ) =
+      conj (refinementSymbol s (fun n ↦ (h n : ℂ)) ξ) := by
+  simp only [refinementSymbol_def, map_div₀, map_mul, map_sum, Complex.conj_ofReal,
+    ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, mul_neg]
+  simp [Complex.conj_ofNat]
+
 /-- The symbol of a finite mask is Lipschitz, with constant `π ∑ₙ |n hₙ|`. -/
 theorem norm_refinementSymbol_sub_le (s : Finset ℤ) (h : ℤ → ℂ) (ξ η : ℝ) :
     ‖refinementSymbol s h ξ - refinementSymbol s h η‖ ≤
@@ -210,18 +219,20 @@ theorem norm_refinementSymbol_sub_le (s : Finset ℤ) (h : ℤ → ℂ) (ξ η :
         rw [show -(n * ξ) - -(n * η) = -(n * (ξ - η)) by ring, abs_neg, abs_mul]
         ring
 
-/-- If the mask sums to `2`, the infinite product `∏_{k ≥ 1} m(ξ / 2ᵏ)` converges. -/
-theorem multipliable_refinementSymbol (hsum : ∑ n ∈ s, h n = 2) (ξ : ℝ) :
-    Multipliable fun k : ℕ ↦ refinementSymbol s h (ξ / 2 ^ (k + 1)) := by
-  have hone : refinementSymbol s h 0 = 1 := by simp [hsum]
-  have hgeom : Summable fun k : ℕ ↦ (π * ∑ n ∈ s, ‖h n‖ * |(n : ℝ)|) * |ξ| * (1 / 2) ^ (k + 1) :=
-    ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
-  have hsub : Summable fun k : ℕ ↦ ‖refinementSymbol s h (ξ / 2 ^ (k + 1)) - 1‖ := by
-    refine hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun k ↦ ?_
-    have hk := norm_refinementSymbol_sub_le s h (ξ / 2 ^ (k + 1)) 0
-    rw [hone, sub_zero, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ (k + 1))] at hk
-    exact hk.trans_eq (by rw [one_div, inv_pow]; ring)
-  simpa using multipliable_one_add_of_summable hsub
+/-- If the mask sums to `2`, its symbol is `1 + O(ξ)` at `0`. Hence the infinite product
+`∏_{k ≥ 1} m(ξ / 2ᵏ)` converges, by `TauCeti.multipliable_refinementProduct`. -/
+theorem isBigO_refinementSymbol_sub_one (hsum : ∑ n ∈ s, h n = 2) :
+    (fun ξ ↦ refinementSymbol s h ξ - 1) =O[𝓝 0] fun ξ ↦ ξ :=
+  .of_bound _ <| .of_forall fun ξ ↦ by simpa [hsum] using norm_refinementSymbol_sub_le s h ξ 0
+
+/-- The symbol of a finite mask with sum `2` is a quadrature mirror filter as soon as it satisfies
+the quadrature identity. -/
+theorem isQuadratureMirrorFilter_refinementSymbol (hsum : ∑ n ∈ s, h n = 2)
+    (hq : ∀ ξ, ‖refinementSymbol s h ξ‖ ^ 2 + ‖refinementSymbol s h (ξ + 1 / 2)‖ ^ 2 = 1) :
+    IsQuadratureMirrorFilter (refinementSymbol s h) where
+  continuous := continuous_refinementSymbol s h
+  norm_sq_add_norm_sq := hq
+  isBigO_sub_one := isBigO_refinementSymbol_sub_one hsum
 
 /-! ### The product formula -/
 
@@ -247,28 +258,22 @@ theorem IsRefinable.fourier_eq_smul_fourier_half (hφ : IsRefinable s h φ) (ξ 
 /-- The refinement equation on the Fourier side, iterated `J` times:
 `φ̂(ξ) = m(ξ/2) ⋯ m(ξ/2ᴶ) φ̂(ξ/2ᴶ)`. -/
 theorem IsRefinable.fourier_eq_prod_smul (hφ : IsRefinable s h φ) (J : ℕ) (ξ : ℝ) :
-    𝓕 φ ξ = (∏ k ∈ range J, refinementSymbol s h (ξ / 2 ^ (k + 1))) • 𝓕 φ (ξ / 2 ^ J) := by
-  induction J with
-  | zero => simp
-  | succ J ih =>
-    rw [ih, prod_range_succ, mul_smul, hφ.fourier_eq_smul_fourier_half (ξ / 2 ^ J), div_div,
-      ← pow_succ]
+    𝓕 φ ξ = (∏ k ∈ range J, refinementSymbol s h (ξ / 2 ^ (k + 1))) • 𝓕 φ (ξ / 2 ^ J) :=
+  eq_prod_smul_div (fun ξ ↦ by simpa using hφ.fourier_eq_smul_fourier_half (2 * ξ)) J ξ
 
 /-- **Product formula.** If the mask sums to `2`, the Fourier transform of a refinable function is
 `φ̂(ξ) = (∏_{k ≥ 1} m(ξ/2ᵏ)) ∫ φ`. The product converges by
-`TauCeti.multipliable_refinementSymbol`. -/
-theorem IsRefinable.fourier_eq_tprod_smul_integral (hφ : IsRefinable s h φ)
+`TauCeti.isBigO_refinementSymbol_sub_one` and `TauCeti.multipliable_refinementProduct`. -/
+theorem IsRefinable.fourier_eq_refinementProduct_smul_integral (hφ : IsRefinable s h φ)
     (hsum : ∑ n ∈ s, h n = 2) (ξ : ℝ) :
-    𝓕 φ ξ = (∏' k : ℕ, refinementSymbol s h (ξ / 2 ^ (k + 1))) • ∫ x, φ x := by
+    𝓕 φ ξ = refinementProduct (refinementSymbol s h) ξ • ∫ x, φ x := by
   by_cases hint : Integrable φ
   swap
   · simp [Real.fourier_eq_zero_of_not_integrable hint, integral_undef hint]
-  have hξ : Tendsto (fun J : ℕ ↦ ξ / 2 ^ J) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
-  have hlim := (multipliable_refinementSymbol hsum ξ).hasProd.tendsto_prod_nat.smul
-    ((hint.continuous_fourier.tendsto 0).comp hξ)
-  rw [Real.fourier_apply_zero] at hlim
-  exact tendsto_nhds_unique (tendsto_const_nhds.congr fun J ↦ hφ.fourier_eq_prod_smul J ξ) hlim
+  rw [← Real.fourier_apply_zero]
+  exact eq_refinementProduct_smul (isBigO_refinementSymbol_sub_one hsum)
+    hint.continuous_fourier.continuousAt
+    (fun ξ ↦ by simpa using hφ.fourier_eq_smul_fourier_half (2 * ξ)) ξ
 
 end Fourier
 
@@ -300,7 +305,7 @@ theorem IsRefinable.ae_eq_zero_of_integral_eq_zero (hφ : IsRefinable s h φ)
     rw [J.integral_comp_comm hℓ, ℓ.integral_comp_comm hint, hzero, map_zero, map_zero]
   have hF : 𝓕 (fun x ↦ J (ℓ (φ x))) = 0 := by
     ext ξ
-    rw [hgref.fourier_eq_tprod_smul_integral hgsum, hgzero, smul_zero, Pi.zero_apply]
+    rw [hgref.fourier_eq_refinementProduct_smul_integral hgsum, hgzero, smul_zero, Pi.zero_apply]
   filter_upwards [hg.ae_eq_zero_of_fourier_eq_zero hF] with x hx
   exact (map_eq_zero (toComplexStarAlgHom 𝕜)).1 ((hJ _).symm.trans hx)
 

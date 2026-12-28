@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
+public import TauCeti.Analysis.Multiresolution.RefinableFunction
 public import TauCeti.Analysis.Multiresolution.RefinementProduct
 public import TauCeti.Analysis.Fourier.LpSpace.Translates
 public import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -16,7 +17,6 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.MeasureTheory.Function.Lp.Star
-import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -343,10 +343,7 @@ theorem exists_refinable_orthonormal_translateLp {s : Finset ℤ} {h : ℤ → �
       (Orthonormal ℝ fun k : ℤ ↦ volume.translateLp 2 (-(k : ℝ)) φ) ∧
       ⇑(𝓕 (Lp.ofRealLI ℂ 2 volume φ) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
         refinementProduct (refinementSymbol s fun n ↦ (h n : ℂ)) := by
-  obtain ⟨φ, hφ⟩ := hm.exists_fourier_ofRealLI_ae_eq fun ξ ↦ by
-    simp only [refinementSymbol_def, map_div₀, map_mul, map_sum, Complex.conj_ofReal,
-      ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, mul_neg]
-    simp [Complex.conj_ofNat]
+  obtain ⟨φ, hφ⟩ := hm.exists_fourier_ofRealLI_ae_eq (refinementSymbol_ofReal_neg s h)
   refine ⟨φ, ?_, hm.orthonormal_translateLp_real hK hKd hne hφ, hφ⟩
   have h2 : QuasiMeasurePreserving (fun ξ : ℝ ↦ 2 * ξ) :=
     Measure.quasiMeasurePreserving_smul volume two_ne_zero
@@ -368,12 +365,9 @@ theorem exists_refinable_orthonormal_translateLp_of_ne_zero {s : Finset ℤ} {h 
       (Orthonormal ℝ fun k : ℤ ↦ volume.translateLp 2 (-(k : ℝ)) φ) ∧
       ⇑(𝓕 (Lp.ofRealLI ℂ 2 volume φ) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
         refinementProduct (refinementSymbol s fun n ↦ (h n : ℂ)) := by
-  have hK : IsAddFundamentalDomain (AddSubgroup.zmultiples (1 : ℝ))
-      (Icc (-(1 / 2) : ℝ) (-(1 / 2) + 1)) :=
-    (isAddFundamentalDomain_Ioc one_pos _).congr_set Ioc_ae_eq_Icc fun g ↦
-      (measurePreserving_vadd g volume).quasiMeasurePreserving
-  refine hm.exists_refinable_orthonormal_translateLp isCompact_Icc hK fun ξ hξ ↦
-    refinementProduct_ne_zero_of_abs_le hm.isBigO_sub_one hne (abs_le.2 ⟨?_, ?_⟩)
+  refine hm.exists_refinable_orthonormal_translateLp isCompact_Icc
+    (isAddFundamentalDomain_Icc one_pos (-(1 / 2))) fun ξ hξ ↦
+      refinementProduct_ne_zero_of_abs_le hm.isBigO_sub_one hne (abs_le.2 ⟨?_, ?_⟩)
   · linarith [hξ.1]
   · linarith [hξ.2]
 
