@@ -27,7 +27,7 @@ universe u
 namespace ModuleCat
 
 /-- The regular module of a ring is compact for coproducts. -/
-theorem isCompactForCoproducts_of_ring (R : Type u) [Ring R] :
+theorem isCompactForCoproducts_ring (R : Type u) [Ring R] :
     IsCompactForCoproducts (ModuleCat.of R R) :=
   (isCompactForCoproducts_iff_preservesColimitsOfShape _).2 fun _ ↦
     preservesColimitsOfShape_of_natIso (moduleCatPreadditiveCoyonedaRingIso R).symm

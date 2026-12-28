@@ -67,13 +67,13 @@ variable (Λ : Type (max u v)) [Ring Λ]
 
 /-- If sections over `U` preserve coproducts, then extension by zero of the constant
 regular module sheaf on the slice over `U` is compact for coproducts. -/
-theorem isCompactForCoproducts_sheafPullback_constantSheaf
+theorem isCompactForCoproducts_sheafPullback_constantSheaf_ring
     [hU : ∀ I : Type (max u v), PreservesColimitsOfShape (Discrete I)
       ((sheafSections J (ModuleCat.{max u v} Λ)).obj (op U))] :
     IsCompactForCoproducts
       (((Over.forget U).sheafPullback (ModuleCat.{max u v} Λ) (J.over U) J).obj
         ((constantSheaf (J.over U) (ModuleCat.{max u v} Λ)).obj (ModuleCat.of Λ Λ))) :=
   isCompactForCoproducts_sheafPullback_constantSheaf_of_isCompactForCoproducts
-    J U (ModuleCat.isCompactForCoproducts_of_ring Λ) (hU := hU)
+    J U (ModuleCat.isCompactForCoproducts_ring Λ) (hU := hU)
 
 end CategoryTheory.GrothendieckTopology

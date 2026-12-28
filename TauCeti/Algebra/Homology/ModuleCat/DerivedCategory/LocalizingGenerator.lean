@@ -47,7 +47,7 @@ theorem localizingClosure_singleton_ring_eq_top :
     (P := ObjectProperty.singleton (ModuleCat.of R R))
     (ModuleCat.isSeparator_of_isGenerator (ModuleCat.of R R))
     (by rintro _ ⟨⟩; infer_instance)
-    ((ObjectProperty.singleton_le_iff ..).2 (ModuleCat.isCompactForCoproducts_of_ring R))
+    ((ObjectProperty.singleton_le_iff ..).2 (ModuleCat.isCompactForCoproducts_ring R))
   refine top_unique (h.ge.trans (ObjectProperty.localizingClosure_le ?_))
   exact (ObjectProperty.map_le_iff _ _ _).2 (ObjectProperty.singleton_le_iff.2
     (ObjectProperty.le_localizingClosure _ _ ((ObjectProperty.singleton_iff _ _).2 rfl)))
