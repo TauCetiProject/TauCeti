@@ -78,7 +78,7 @@ theorem single_mem_closure_image_sigma_single [Fintype κ] [∀ k, AddZeroClass 
     Pi.single k x ∈ AddSubmonoid.closure ((fun i : Σ k, ι k ↦ (Pi.single i.1 (f i.1 i.2) :
       ∀ k, X k)) '' (Finset.univ.sigma s : Finset (Σ k, ι k))) := by
   have h := AddSubmonoid.mem_map_of_mem (AddMonoidHom.single X k) hx
-  rw [AddMonoidHom.map_mclosure] at h
+  rw [AddMonoidHom.map_mclosure, AddMonoidHom.coe_single] at h
   refine AddSubmonoid.closure_mono ?_ h
   rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
   exact ⟨⟨k, i⟩, by simpa using hi, rfl⟩
@@ -95,7 +95,7 @@ theorem span_range_sigma_single_eq_top [Finite κ] {R : Type*} [Semiring R]
   rw [eq_top_iff, ← LinearMap.iSup_range_single, iSup_le_iff]
   rintro k _ ⟨x, rfl⟩
   have hx := mem_map_of_mem (f := LinearMap.single R X k) ((hf k).ge (mem_top (x := x)))
-  rw [map_span] at hx
+  rw [map_span, LinearMap.coe_single] at hx
   refine span_mono ?_ hx
   rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
   exact ⟨⟨k, i⟩, rfl⟩

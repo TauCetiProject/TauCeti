@@ -126,6 +126,7 @@ theorem pairing_pi_mk_mk (k : κ) (i j : ι k) :
     root_coroot_eq_pairing]
 
 /-- Roots of different factors are orthogonal. -/
+@[simp]
 theorem pairing_pi_of_ne {i j : Σ k, ι k} (h : i.1 ≠ j.1) : (pi P).pairing i j = 0 := by
   rw [← root_coroot_eq_pairing, root_pi, coroot_pi, toLinearMap_pi_single_left,
     Pi.single_eq_of_ne h, map_zero]
@@ -137,6 +138,7 @@ theorem reflectionPerm_pi_mk_mk (k : κ) (i j : ι k) :
   simp [pi]
 
 /-- The reflection in a root fixes the roots of the other factors. -/
+@[simp]
 theorem reflectionPerm_pi_of_ne {i j : Σ k, ι k} (h : j.1 ≠ i.1) :
     (pi P).reflectionPerm i j = j := by
   obtain ⟨k, i⟩ := i

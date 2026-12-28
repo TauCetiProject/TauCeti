@@ -245,6 +245,23 @@ theorem weightEquiv_piComponentCycleEquiv_apply_symm_apply
       ((F.piComponentCycleEquiv G hC).weightEquiv.symm x) = x :=
   LinearEquiv.apply_symm_apply _ x
 
+/-- The inverse weight equivalence of the orthogonal sum with the fold cancels its weight map. -/
+@[simp↓]
+theorem weightEquiv_piComponentCycleEquiv_symm_weightMap
+    (u : ∀ k, LinearMap.fixedSubmodule (σ.componentReturn (C k)).weightMap) :
+    (F.piComponentCycleEquiv G hC).weightEquiv.symm ((F.piComponentCycleEquiv G hC).weightMap u) =
+      u :=
+  Equiv.weightEquiv_symm_weightMap _ u
+
+/-- The inverse weight equivalence of the orthogonal sum with the fold cancels the weight
+equivalence. -/
+@[simp↓]
+theorem weightEquiv_piComponentCycleEquiv_symm_apply_apply
+    (u : ∀ k, LinearMap.fixedSubmodule (σ.componentReturn (C k)).weightMap) :
+    (F.piComponentCycleEquiv G hC).weightEquiv.symm ((F.piComponentCycleEquiv G hC).weightEquiv u) =
+      u :=
+  LinearEquiv.symm_apply_apply _ u
+
 /-- The equivalence of the orthogonal sum with the fold sends the root `u` of the summand `k` to its
 cycle sum. -/
 @[simp low]
