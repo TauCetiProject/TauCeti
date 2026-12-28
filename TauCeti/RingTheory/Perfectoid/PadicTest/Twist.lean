@@ -306,6 +306,7 @@ theorem twistGenericRingIso_inv_app {p : ℕ} [Fact p.Prime] {R : Type u} [CommR
   (rfl)
 
 /-- The map `R[1/p] → T` of `c.twist g` is that of `c` precomposed with `g[1/p]`. -/
+@[simp]
 theorem genericStructureMap_twist {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (g : R →+* R)
     (c : PadicTest p R) :
     (c.twist g).genericStructureMap =

@@ -69,6 +69,7 @@ variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
 /-- The structure map `B_R → B_{gS}` of the twist is that of `S` precomposed with the map of `B_R`
 induced by `g`. -/
+@[simp]
 theorem thickeningStructureMap_twist (g : R →+* R) :
     (c.twist g).thickeningStructureMap =
       c.thickeningStructureMap.comp (fontaineThickeningMap p 2 g) := by

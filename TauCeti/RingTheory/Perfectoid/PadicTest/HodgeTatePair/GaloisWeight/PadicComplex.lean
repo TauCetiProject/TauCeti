@@ -76,7 +76,7 @@ theorem algebraMap_fontaineTheta_padicIntHom_cyclotomicCharacter_mul_fontaineThi
     fontaineThetaBDeRhamPlus_toBDeRhamPlus,
     _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap (x := (Units.val
       (cyclotomicCharacter (PadicAlgCl p) p (g⁻¹).toRingEquiv))), ← map_mul,
-    fontaineTheta_padicIntHom_cyclotomicCharacter_mul_integralCoefficientMap_inv_eq_one,
+    fontaineTheta_cyclotomicCharacter_mul_integralCoefficientMap_cyclotomicCharacter_inv_eq_one,
     map_one]
 
 variable (N : CommAlgCat.{0} E ⥤ AddCommGrpCat.{0})
