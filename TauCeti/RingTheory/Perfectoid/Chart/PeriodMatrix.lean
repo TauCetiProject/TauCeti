@@ -11,13 +11,14 @@ public import TauCeti.RingTheory.Perfectoid.AMax.Action
 public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 
-import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.Prime.Basic
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.LinearIndependent.ExtendedCoordinates
+import TauCeti.LinearAlgebra.Matrix.Determinant.LeftKernel
+import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.AMax.PeriodDescent
-import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
 import TauCeti.RingTheory.Regular.Pair
 
 /-!
@@ -86,11 +87,6 @@ open _root_.WittVector Matrix
 namespace TauCeti.Perfectoid.Chart
 
 variable {p : ℕ} [Fact p.Prime] {f : ℕ} {d : Type*} [Fintype d]
-
-/-- A right inverse of a matrix up to a scalar, read on vectors. -/
-private theorem mulVec_mulVec_eq_smul [DecidableEq d] {R : Type*} [CommRing R] {U W : Matrix d d R}
-    {a : R} (hW : U * W = a • (1 : Matrix d d R)) (x : d → R) : U *ᵥ (W *ᵥ x) = a • x := by
-  rw [mulVec_mulVec, hW, smul_mulVec, one_mulVec]
 
 variable {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
   (c : Chart p A f) {ε : PreTilt A p}
@@ -180,38 +176,6 @@ private theorem isRegular_algebraMap_E : IsRegular (ι c.E) := by
   rw [← hu, map_mul] at h1
   exact (isRegular_mul_iff.mp h1).1
 
-include hξ in
-/-- If `F` has a left inverse and `F φ(a) = φ(r) y` whenever `U a = r x`, then `U y' = E ^ h x` has
-a solution `y'`: for `U W = (E τ) ^ h`, the entries of `W x` are divisible by `τ ^ h`, because
-their Frobenius is divisible by `φ(τ) ^ h`. -/
-private theorem exists_mulVec_eq_of_frobenius [DecidableEq d]
-    (hτ : ∀ b : BMaxPlus p ε, BMaxPlus.frobenius p ε (ι τ) ^ h ∣ BMaxPlus.frobenius p ε b →
-      ι τ ^ h ∣ b)
-    {W F F' : Matrix d d (BMaxPlus p ε)} {x : d → WittVector p (PreTilt A p)}
-    {y : d → BMaxPlus p ε}
-    (hW : U * W = ι (c.E * τ) ^ h • 1)
-    (hF : F' * F = 1)
-    (hφ : ∀ {r : BMaxPlus p ε} {a : d → BMaxPlus p ε}, U *ᵥ a = r • (ι ∘ x) →
-      F *ᵥ (BMaxPlus.frobenius p ε ∘ a) = BMaxPlus.frobenius p ε r • y) :
-    ∃ y' : d → BMaxPlus p ε, U *ᵥ y' = ι c.E ^ h • (ι ∘ x) := by
-  have hdvd (i : d) : ι τ ^ h ∣ (W *ᵥ (ι ∘ x)) i := by
-    have h1 := congrFun (congrArg (F' *ᵥ ·) (hφ (mulVec_mulVec_eq_smul hW (ι ∘ x)))) i
-    refine hτ _ ⟨BMaxPlus.frobenius p ε (ι c.E) ^ h * (F' *ᵥ y) i, ?_⟩
-    simp only [mulVec_mulVec, hF, one_mulVec, mulVec_smul, Pi.smul_apply, smul_eq_mul,
-      Function.comp_apply, map_pow, map_mul] at h1
-    rw [h1]
-    ring
-  choose y' hy' using hdvd
-  refine ⟨y', funext fun i ↦ ?_⟩
-  refine ((isRegular_iff_mem_nonZeroDivisors.mpr
-    (BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ)).pow h).left ?_
-  have h2 := congrFun (mulVec_mulVec_eq_smul hW (ι ∘ x)) i
-  have h3 : W *ᵥ (ι ∘ x) = ι τ ^ h • y' := funext hy'
-  rw [h3, mulVec_smul] at h2
-  simp only [Pi.smul_apply, smul_eq_mul, map_mul] at h2 ⊢
-  rw [h2]
-  ring
-
 namespace IsPeriodMatrix
 
 variable [DecidableEq d] {G : Type*} [Monoid G] [MulSemiringAction G A]
@@ -245,7 +209,7 @@ private theorem exists_natCast_pow_mul_mem_range :
   refine ⟨k + n, fun {x y w g} hy hw i ↦ ?_⟩
   -- `W` inverts `U` up to `(E τ) ^ h`, so `p ^ n y` is integral, and so is its image under `ĝ`
   have hWU : W *ᵥ (U *ᵥ y) = ι (c.E * τ) ^ h • y :=
-    hU.mulVec_injective hξ hE (by rw [mulVec_mulVec_eq_smul hW, mulVec_smul])
+    hU.mulVec_injective hξ hE (by rw [mulVec_mulVec_eq_smul_of_mul_eq_smul hW, mulVec_smul])
   have hUy (j : d) : (U *ᵥ y) j ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range := by
     rw [hy]
     exact ⟨algebraMap _ _ (c.E ^ h * x j), by simp [← IsScalarTower.algebraMap_apply]⟩
@@ -292,10 +256,14 @@ private theorem exists_frobenius_preimage [IsDomain (PreTilt A p)]
   obtain ⟨W, hW⟩ := hU.exists_mul_eq
   obtain ⟨F, F', hF, hF', hUF⟩ := hU.exists_map_frobenius_eq
   let x' (i : d) := (frobeniusEquiv p (PreTilt A p)).symm (v * c.E ^ h * x i)
-  have hx' (i : d) : frobeniusEquiv p (PreTilt A p) (x' i) = v * c.E ^ h * x i :=
-    RingEquiv.apply_symm_apply _ _
-  obtain ⟨y', hy'⟩ := exists_mulVec_eq_of_frobenius hξ hτ hW hF'
-    (hU.mulVec_frobenius_eq_smul hξ hE hUF hx' hy)
+  have hx' i : frobeniusEquiv p _ (x' i) = v * c.E ^ h * x i := RingEquiv.apply_symm_apply _ _
+  -- the entries of `W x'` are divisible by `τ ^ h`, since `U W = (E τ) ^ h`
+  rw [map_mul, mul_pow] at hW
+  have hWx := mulVec_mulVec_eq_smul_of_mul_eq_smul hW (ι ∘ x')
+  obtain ⟨y', hy'⟩ := exists_mulVec_eq_smul_of_map_mulVec hWx hF'
+    (fun b hb ↦ hτ b (by rwa [← map_pow]))
+    (pow_mem (BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ) h)
+    (hU.mulVec_frobenius_eq_smul hξ hE hUF hx' hy hWx)
   obtain ⟨g', hg'⟩ := c.exists_frobenius_extendToBMaxPlus_eq hξ hE g
   choose w' hw' using hU.dvd_mulVec_comp g' _ (c.extendToBMaxPlus_mapsTo hξ hE g')
     (c.extendToBMaxPlus_apply hξ hE g') y' fun i ↦ ⟨ι (x' i), by simp [hy']⟩
@@ -375,18 +343,17 @@ variable [IsDomain (PreTilt A p)]
 /-- The `x` over `A_inf` for which `U y = E ^ h x` has a solution `y` over `S_B`. -/
 private def solutions (U : Matrix d d (BMaxPlus p ε)) (h : ℕ) :
     Submodule c.S (d → WittVector p (PreTilt A p)) where
-  carrier := {x | ∃ y : d → BMaxPlus p ε, (∀ i, y i ∈ c.SB ε) ∧ U *ᵥ y = ι c.E ^ h • (ι ∘ x)}
+  carrier := {x | ∃ y : d → c.SB ε, (U *ᵥ fun i ↦ (y i : BMaxPlus p ε)) = ι c.E ^ h • (ι ∘ x)}
   add_mem' := by
-    rintro _ _ ⟨y₁, h₁, e₁⟩ ⟨y₂, h₂, e₂⟩
-    refine ⟨y₁ + y₂, fun i ↦ add_mem (h₁ i) (h₂ i), funext fun i ↦ ?_⟩
-    simp [mulVec_add, e₁, e₂, mul_add]
-  zero_mem' := ⟨0, fun _ ↦ zero_mem _, funext fun i ↦ by simp⟩
+    rintro _ _ ⟨y₁, e₁⟩ ⟨y₂, e₂⟩
+    refine ⟨y₁ + y₂, (mulVec_add U _ _).trans (funext fun i ↦ ?_)⟩
+    simp [e₁, e₂, mul_add]
+  zero_mem' := ⟨0, funext fun i ↦ by simp [mulVec, dotProduct]⟩
   smul_mem' s x := by
-    rintro ⟨y, hy, e⟩
-    refine ⟨ι (s : WittVector p (PreTilt A p)) • y,
-      fun i ↦ mul_mem (c.algebraMap_mem_SB ε s.property) (hy i), funext fun i ↦ ?_⟩
-    simp only [mulVec_smul, e, Subring.smul_def, Pi.smul_apply, smul_eq_mul, Function.comp_apply,
-      map_mul]
+    rintro ⟨y, e⟩
+    refine ⟨s • y, (mulVec_smul U s _).trans (funext fun i ↦ ?_)⟩
+    simp only [e, Pi.smul_apply, Function.comp_apply]
+    simp only [Algebra.smul_def, algebraMap_S_eq, map_mul, Algebra.algebraMap_ofSubsemiring_apply]
     ring
 
 variable {c} {U : Matrix d d (BMaxPlus p ε)} {h : ℕ}
@@ -397,42 +364,30 @@ variable {c} {U : Matrix d d (BMaxPlus p ε)} {h : ℕ}
 include hξ hE
 
 include hinj in
-/-- The rank over `S` of the module of solutions is at most the size of `U`: the extended
-coordinates turn a linear relation over `A_inf` between solutions into relations over `S`. -/
+/-- The rank over `S` of the module of solutions is at most the size of `U`, because the
+coordinates of the chart extend to `B⁺_max` and `x` and `y` satisfy the same relations. -/
 private theorem rank_solutions_le
     [IsHausdorff (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
       (WittVector p (PreTilt A p))] :
     Module.rank c.S (c.solutions U h) ≤ Fintype.card d := by
   have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
-  choose y hy hUy using fun x : c.solutions U h ↦ x.property
-  have hsum (b : Finset (c.solutions U h)) (a : b → WittVector p (PreTilt A p)) :
-      U *ᵥ (∑ j, ι (a j) • y j) =
-        ι c.E ^ h • (ι ∘ ∑ j, a j • ((j : c.solutions U h) : d → WittVector p (PreTilt A p))) := by
+  choose y hy using fun x : c.solutions U h ↦ x.property
+  refine rank_le_card_of_extended_coordinates (c.adicBasis hϖ).coord (c.extendedCoord hξ hE hϖ)
+    (fun _ ↦ (c.adicBasis hϖ).eq_zero_of_forall_coord_eq_zero)
+    (fun i a ↦ by rw [c.extendedCoord_algebraMap, algebraMap_S_eq])
+    (fun i _ hb ↦ c.extendedCoord_mul_of_mem_SB hξ hE hϖ i hb) y fun {b a} ↦ ?_
+  have hsum : U *ᵥ (∑ j : b, a j • fun k ↦ (y j k : BMaxPlus p ε)) =
+      ι c.E ^ h • (ι ∘ ∑ j : b, a j • (j.val : d → WittVector p (PreTilt A p))) := by
     ext i
-    simp only [mulVec_sum, mulVec_smul, hUy, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-      Function.comp_apply, map_sum, map_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
-  refine rank_le fun b hb ↦ ?_
-  have hb' : LinearIndependent (WittVector p (PreTilt A p))
-      fun j : b ↦ ((j : c.solutions U h) : d → WittVector p (PreTilt A p)) := by
-    refine Fintype.linearIndependent_iff.mpr fun a ha j ↦
-      (c.adicBasis hϖ).eq_zero_of_forall_coord_eq_zero fun i ↦ ?_
-    refine Fintype.linearIndependent_iff.mp hb (fun j ↦ (c.adicBasis hϖ).coord i (a j)) ?_ j
-    -- the relation holds between the `y j`, and then the coordinates of its coefficients
-    have h1 : ∑ j, ι (a j) • y j = 0 := hinj (by rw [hsum, ha]; ext; simp)
-    have h2 : ∑ j, ι ((c.adicBasis hϖ).coord i (a j) : WittVector p (PreTilt A p)) • y j = 0 := by
-      ext k
-      have h3 := congrArg (c.extendedCoord hξ hE hϖ i) (congrFun h1 k)
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_sum, Pi.zero_apply, map_zero,
-        mul_comm _ (y _ k), c.extendedCoord_mul_of_mem_SB hξ hE hϖ i (hy _ _),
-        c.extendedCoord_algebraMap] at h3 ⊢
-      exact h3
-    have h4 := hsum b fun j ↦ (c.adicBasis hϖ).coord i (a j)
-    rw [h2, mulVec_zero] at h4
-    refine Subtype.ext (funext fun k ↦ BMaxPlus.algebraMap_wittVector_injective p ε hξ
-      (((isRegular_algebraMap_E hξ hE).pow h).left ?_))
-    simpa [Subring.smul_def] using (congrFun h4 k).symm
-  simpa using hb'.fintype_card_le_finrank
+    simp only [mulVec_sum, mulVec_smul, hy, Finset.sum_apply, Pi.smul_apply, Function.comp_apply,
+      map_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp only [Algebra.smul_def, map_mul]
+    exact mul_left_comm _ _ _
+  rw [← hinj.eq_iff, hsum, mulVec_zero]
+  refine ⟨fun h0 ↦ funext fun k ↦ BMaxPlus.algebraMap_wittVector_injective p ε hξ
+    (((isRegular_algebraMap_E hξ hE).pow h).left ?_), fun h0 ↦ by rw [h0]; ext; simp⟩
+  simpa using congrFun h0 k
 
 /-- The solutions are saturated for `p`, so `z` is regular on the module of solutions modulo
 `p`. -/
@@ -440,24 +395,15 @@ private theorem isSMulRegular_quotSMulTop_solutions :
     IsSMulRegular (QuotSMulTop (p : c.S) (c.solutions U h)) (⟨c.z, c.z_mem_S⟩ : c.S) := by
   have hz := isSMulRegular_quotSMulTop_iff.mp
     (c.isSMulRegular_quotSMulTop_z (c.uniformizer_ne_zero_of_associated hξ hE))
-  refine isSMulRegular_quotSMulTop_iff.mpr fun ⟨x, y, hy, hUy⟩ b hb ↦ ?_
-  -- `p` divides `x` over `A_inf`, and `1 / p` lies in `S_B`
-  have hx (i : d) : ∃ w, (p : c.S) • w = x i := by
-    obtain ⟨w, -, hw⟩ := hz (x i) ((b : d → WittVector p (PreTilt A p)) i)
-      (congrFun (congrArg Subtype.val hb) i)
-    exact ⟨w, hw⟩
-  choose w hw using hx
-  have hp := (BMaxPlus.isUnit_natCast p ε).unit.inv_mul
-  rw [IsUnit.unit_spec] at hp
-  refine ⟨⟨w, _, fun i ↦ mul_mem (c.inv_natCast_mem_SB ε) (hy i), ?_⟩, Submodule.mem_top,
-    Subtype.ext (funext hw)⟩
-  have hs : (fun i ↦ ↑(BMaxPlus.isUnit_natCast p ε).unit⁻¹ * y i) =
-      (↑(BMaxPlus.isUnit_natCast p ε).unit⁻¹ : BMaxPlus p ε) • y := rfl
-  rw [hs, mulVec_smul, hUy]
-  ext i
-  simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply, ← hw i, Subring.smul_def,
-    Subring.coe_natCast, map_mul, map_natCast]
-  linear_combination ι c.E ^ h * ι (w i) * hp
+  have hcop (a a' : WittVector p (PreTilt A p)) (h : algebraMap c.S _ ⟨c.z, c.z_mem_S⟩ * a =
+      algebraMap c.S _ (p : c.S) * a') : algebraMap c.S _ (p : c.S) ∣ a := by
+    obtain ⟨w, -, hw⟩ := hz a a' h.symm
+    exact ⟨w, hw.symm⟩
+  refine isSMulRegular_quotSMulTop_iff.mpr fun ⟨x, y, hy⟩ b hb ↦ ?_
+  obtain ⟨w, yw, hw, hxw⟩ := exists_eq_smul_of_mem_subalgebra_of_smul_eq_smul
+    (c.inv_natCast_mem_SB ε) (by rw [map_natCast, IsUnit.val_inv_mul]) hcop hy
+    (congrArg Subtype.val hb).symm
+  exact ⟨⟨w, yw, hw⟩, Submodule.mem_top, Subtype.ext hxw.symm⟩
 
 include hinj in
 /-- The solutions `x` of `U y = E ^ h x` with `y` over `S_B` are the `S`-combinations of the columns
@@ -478,24 +424,10 @@ private theorem exists_spanning_matrix
       (congrFun (congrArg Subtype.val hab) i))
   obtain ⟨_, _⟩ := free_and_finite_of_isAdicComplete_of_rank_lt_aleph0 c.maximalIdeal_S (.inr hp)
     (isSMulRegular_quotSMulTop_solutions hξ hE) (hrank.trans_lt (Cardinal.natCast_lt_aleph0))
-  -- pad a basis of the solutions to a spanning family indexed by `d`
   let b := Module.finBasis c.S (c.solutions U h)
-  obtain ⟨e⟩ : Nonempty (Fin (Module.finrank c.S (c.solutions U h)) ↪ d) := by
-    refine Function.Embedding.nonempty_of_card_le ?_
-    rw [Fintype.card_fin]
-    exact Module.finrank_le_of_rank_le hrank
-  obtain ⟨q, hq⟩ := e.injective.surjective_comp_right b
-  choose y hy hUy using fun x : c.solutions U h ↦ x.property
-  refine ⟨of fun i j ↦ (q j : d → WittVector p (PreTilt A p)) i, of fun i j ↦ y (q j) i,
-    fun i j ↦ hy _ _, ?_, fun x y₀ hy₀ hx ↦ ?_⟩
-  · ext i j
-    exact congrFun (hUy (q j)) i
-  · have hmem : (⟨x, y₀, hy₀, hx⟩ : c.solutions U h) ∈ Submodule.span c.S (Set.range q) :=
-      Submodule.span_mono (hq ▸ Set.range_comp_subset_range e q) (b.mem_span _)
-    obtain ⟨s, hs⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hmem
-    refine ⟨s, funext fun k ↦ ?_⟩
-    have h1 := congrFun (congrArg Subtype.val hs) k
-    simpa [mulVec, dotProduct, Subring.smul_def, mul_comm] using h1
+  obtain ⟨Q, Z, hZ, hUZ, hQ⟩ :=
+    b.exists_spanning_matrix_of_mulVec_eq_smul hrank fun k ↦ (b k).property
+  exact ⟨Q, Z, hZ, hUZ, fun x y hy hx ↦ hQ x ⟨fun i ↦ ⟨y i, hy i⟩, hx⟩⟩
 
 end Module
 
@@ -624,10 +556,8 @@ private theorem exists_natCast_pow_mul_dotProduct_sub_mem
 omit hQ in
 /-- If every `δ` prime to `p` that divides `l Q` divides `l · x` for the solutions `x` of
 `U y = E ^ h x` over `B⁺_max`, then `Q` is nonsingular: if `l Q = 0`, then all powers of `z` divide
-`τ ^ h l · x` for every `x`, so `l = 0`. -/
-private theorem det_ne_zero_of_dvd_dotProduct
-    [IsHausdorff (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
-      (WittVector p (PreTilt A p))]
+`l · τ ^ h x` for every `x`, so `l = 0`. -/
+private theorem det_ne_zero_of_dvd_dotProduct (hτ0 : τ ≠ 0)
     (hdvd : ∀ (x : d → WittVector p (PreTilt A p)) (y : d → BMaxPlus p ε),
       U *ᵥ y = ι c.E ^ h • (ι ∘ x) → ∀ (δ : WittVector p (PreTilt A p))
         (l g : d → WittVector p (PreTilt A p)), ¬(p : WittVector p (PreTilt A p)) ∣ δ →
@@ -638,25 +568,14 @@ private theorem det_ne_zero_of_dvd_dotProduct
       teichmuller_coeff_zero] at hdvd
     exact c.uniformizer_ne_zero_of_associated hξ hE hdvd
   obtain ⟨W, hW⟩ := hU.exists_mul_eq
-  rw [Ne, ← exists_vecMul_eq_zero_iff]
-  rintro ⟨l, hl0, hl⟩
-  refine hl0 (dotProduct_eq_zero_iff.mp fun x ↦ BMaxPlus.algebraMap_wittVector_injective p ε hξ ?_)
+  refine det_ne_zero_of_forall_pow_dvd (z := c.z) (pow_ne_zero h hτ0) fun l hl x n ↦ ?_
   -- `W x` solves `U y = E ^ h (τ ^ h x)`
-  have hsol : U *ᵥ (W *ᵥ (ι ∘ x)) =
-      ι c.E ^ h • (ι ∘ (τ ^ h • x)) := by
-    rw [mulVec_mulVec_eq_smul hW]
+  have hsol : U *ᵥ (W *ᵥ (ι ∘ x)) = ι c.E ^ h • (ι ∘ (τ ^ h • x)) := by
+    rw [mulVec_mulVec_eq_smul_of_mul_eq_smul hW]
     ext i
     simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply, map_mul, map_pow]
     ring
-  have hz := c.eq_zero_of_forall_z_pow_dvd hξ hE fun n ↦ by
-    rw [← map_pow]
-    exact map_dvd ι (hdvd _ _ hsol (c.z ^ n) l 0 (fun h ↦ hpz (hpp.dvd_of_dvd_pow h))
-      (by rw [hl, smul_zero]))
-  rw [dotProduct_smul, smul_eq_mul, map_mul, map_pow] at hz
-  rw [map_zero]
-  exact (mul_right_mem_nonZeroDivisors_eq_zero_iff (pow_mem
-    (BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ) h)).mp
-      (by rwa [mul_comm])
+  exact hdvd _ _ hsol (c.z ^ n) l 0 (fun h ↦ hpz (hpp.dvd_of_dvd_pow h)) (by rw [hl, smul_zero])
 
 end IsPeriodMatrix
 
@@ -703,7 +622,9 @@ theorem IsPeriodMatrix.exists_isPeriodBasis (hU : c.IsPeriodMatrix hG U h v)
         hV ε hker hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm) hy hl
     exact hpp.dvd_of_dvd_pow_mul_of_not_dvd WittVector.isRegular_natCast.left hδ
       (PreTilt.dvd_of_forall_exists_sub_mem_span_pow hV hnp hnξ hδ hN)
-  exact ⟨Q, Z, hU.det_ne_zero_of_dvd_dotProduct hξ hE hdvd, hZ, hUZ, hQ, hdvd⟩
+  have hτ0 := ne_zero_of_map (PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε
+    (PreTilt.untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker))
+  exact ⟨Q, Z, hU.det_ne_zero_of_dvd_dotProduct hξ hE hτ0 hdvd, hZ, hUZ, hQ, hdvd⟩
 
 end RankOne
 
