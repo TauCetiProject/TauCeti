@@ -208,7 +208,7 @@ theorem halfSpinorDiracOperator_halfSpinorDiracOperator_eq
   have hK := s.twistingCurvature_spinorCovariantDerivative_apply (hQ := hQ) (b := b)
     (hρ := hρ) hs h₂ hA' x
   have hcomp := s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b)
-    (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC hA'
+    (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC
   have hω := s.isConnectionForm_connectionForm hs _ A'
     ((leviCivitaConnection IB B).isConnectionForm_orthonormalFrameConnectionForm hLC) hA'
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative

@@ -9,39 +9,17 @@ public import Mathlib.SetTheory.Cardinal.Basic
 public import Mathlib.Topology.Sequences
 
 /-!
-# Sizes of closures and of spaces with a dense subset
+# Cardinality of a Hausdorff Fréchet–Urysohn space with a dense subset
 
-In a Hausdorff Fréchet–Urysohn space, for instance a metric space, every point of the closure of
-a set `s` is the limit of a sequence in `s`, and that limit is unique. So the closure of `s` is
-the image of the type of convergent sequences in `s` under the limit map, and it is `w`-small
-whenever `s` is, `Set.small_closure`.
-
-This bounds the size of the closed subspace of a Hilbert space spanned by a small set of vectors,
-which is how a representation on a large Hilbert space is reduced to subrepresentations on
-Hilbert spaces in a fixed universe.
-
-The same sequences bound the cardinality of the space itself: if a map from `A` to it has dense
-range, then it has at most `#A ^ ℵ₀` points, `DenseRange.lift_mk_le_pow_aleph0`.
+In a Hausdorff Fréchet–Urysohn space, sequences bound the cardinality of the space. If a map from
+`A` to it has dense range, then it has at most `#A ^ ℵ₀` points, `DenseRange.lift_mk_le_pow_aleph0`.
 -/
 
 public section
 
-universe u v w
+universe u v
 
 open Cardinal Filter Topology
-
-namespace Set
-
-/-- In a Hausdorff Fréchet–Urysohn space, the closure of a `w`-small set is `w`-small. -/
-theorem small_closure {X : Type*} [TopologicalSpace X] [FrechetUrysohnSpace X] [T2Space X]
-    (s : Set X) [Small.{w} s] : Small.{w} (closure s) := by
-  let lim : {u : ℕ → s // ∃ x, Tendsto (fun n => (u n : X)) atTop (𝓝 x)} → X :=
-    fun u => have : Nonempty X := ⟨u.val 0⟩; limUnder atTop fun n => (u.val n : X)
-  refine small_subset (s := Set.range lim) fun x hx => ?_
-  obtain ⟨u, hu, hux⟩ := mem_closure_iff_seq_limit.1 hx
-  exact ⟨⟨fun n => ⟨u n, hu n⟩, x, hux⟩, hux.limUnder_eq⟩
-
-end Set
 
 /-- A Hausdorff Fréchet–Urysohn space that receives a map with dense range from `A` has cardinality
 at most `#A ^ ℵ₀`. -/
