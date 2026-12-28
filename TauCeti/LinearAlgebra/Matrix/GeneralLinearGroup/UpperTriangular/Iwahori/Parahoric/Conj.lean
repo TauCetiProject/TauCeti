@@ -27,7 +27,7 @@ subgroups, and diagonal conjugations by `GeneralLinearGroup.diagonal (Pi.mulSing
 * `TauCeti.mem_map_parahoricSubgroup_iff`: valuation criterion for membership in the image of
   `TauCeti.parahoricSubgroup τ 𝔪` in `GL_m(K)`.
 * `ValuationSubring.diagGL_mem_map_parahoricSubgroup_iff`: a diagonal matrix in `GL_m(K)` lies in
-  the image of `TauCeti.parahoricSubgroup τ 𝔪` iff all of its entries have valuation `1`.
+  the image of `TauCeti.parahoricSubgroup τ 𝔪` iff all of its diagonal entries have valuation `1`.
 * `ValuationSubring.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup`: valuation
   criterion for conjugation by `permutationGL σ * GeneralLinearGroup.diagonal t` into the image of
   `TauCeti.parahoricSubgroup τ 𝔪`.
@@ -92,7 +92,7 @@ theorem _root_.TauCeti.mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] 
     exact hlow i j hij
 
 /-- A diagonal matrix in `GL_m(K)` lies in the image of `parahoricSubgroup τ (maximalIdeal A)` if
-and only if all of its entries have valuation `1`. -/
+and only if all of its diagonal entries `t i` have valuation `1`. -/
 theorem diagGL_mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] [DecidableEq m]
     [LinearOrder α] (τ : m → α) {t : m → Kˣ} :
     GeneralLinearGroup.diagonal t ∈
@@ -105,15 +105,7 @@ theorem diagGL_mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] [Decidab
       simpa using h1 j j
     have hprod : ∏ j : m, A.valuation (t j : K) = 1 := by
       simpa [Matrix.det_diagonal, map_prod] using hdet
-    exact le_antisymm (hle i) (by
-      by_contra hlt
-      have hlt' : A.valuation (t i : K) < 1 := lt_of_le_of_ne (hle i) (not_le.mp hlt).ne
-      have hrest : ∏ j ∈ Finset.univ.erase i, A.valuation (t j : K) ≤ 1 :=
-        Finset.prod_le_one fun j _ ↦ hle j
-      have hprod_lt : ∏ j : m, A.valuation (t j : K) < 1 := by
-        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-        exact (mul_le_of_le_one_right' hrest).trans_lt hlt'
-      exact hprod_lt.ne hprod)
+    exact (Finset.prod_eq_one_iff_of_le_one fun j _ ↦ hle j).mp hprod i (Finset.mem_univ i)
   · by_cases h : i = j
     · subst h; simp [ht]
     · simp [h]

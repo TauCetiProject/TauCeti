@@ -288,7 +288,7 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
   have hz : z ∈ S ⊓ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
       (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)) :=
     sub_mem (Submodule.smul_mem _ _ ⟨hUy,
-      ρ.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace hP hϖ_le χ hyP⟩)
+      ρ.doubleCosetOperator_diagGL_mulSingle_bot_apply_mem_parahoricEigenspace hP hϖ_le χ hyP⟩)
       (Submodule.smul_mem _ _ ⟨hyS, hyP⟩)
   obtain ⟨hT_roots, hcomm, θ, ⟨ℓ, hℓ, hℓz⟩, hFT_roots⟩ := hcompat z hz hz_ne
   have hχ_one : χ 1 = 1 := mul_right_cancel₀ hℓz <| by

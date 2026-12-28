@@ -34,7 +34,7 @@ acts through the `(⊥, ⊥)`-entry.
 * `Representation.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`:
   corresponding invariance for `[I₁ t I₁]` (deriving compactness and invertible pro-order of `I₁`
   from those of `P`).
-* `Representation.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace`:
+* `Representation.doubleCosetOperator_diagGL_mulSingle_bot_apply_mem_parahoricEigenspace`:
   submodule form of `[I₁ t I₁]`-invariance for `Representation.parahoricEigenspace`.
 
 ## References
@@ -180,7 +180,7 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
 
 /-- The double coset operator `[I₁ diag(ϖ, 1, …, 1) I₁]` preserves the line-stabilizer parahoric
 eigenspace. -/
-theorem doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace
+theorem doubleCosetOperator_diagGL_mulSingle_bot_apply_mem_parahoricEigenspace
     (ρ : Representation A (GL m K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
       (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
