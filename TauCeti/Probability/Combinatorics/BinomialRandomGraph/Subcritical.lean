@@ -10,7 +10,7 @@ public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ComponentSiz
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Measure.Real
-import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clocks
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogarithmicComponents
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SecondMoment
 import TauCeti.Probability.RandomWalk.SubcriticalExploration
@@ -51,8 +51,8 @@ deviation by more than `ε` has probability `O(n ^ (-δ))` for every `δ < ε I_
   `SimpleGraph.isBigO_binomialRandom_real_maxComponentSize_div_log_lt`: polynomial bounds for the
   probabilities that the largest component has more, or fewer, than `a log n` vertices.
 * `SimpleGraph.tendsto_binomialRandom_real_lt_maxComponentSize_div_log`: for edge probabilities
-  `p_n` with `(n - 1) p_n ≤ c < 1` eventually, and `a > 1 / I_c`, the probability that the largest
-  component has more than `a log n` vertices tends to `0`.
+  `p_n` with `(n - 1) p_n ≤ c` eventually, where `0 < c < 1`, and for `a > 1 / I_c`, the probability
+  that the largest component has more than `a log n` vertices tends to `0`.
 * `SimpleGraph.isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub`: the deviation of the
   size of the largest component, divided by `log n`, from `1 / I_c`.
 * `SimpleGraph.tendsto_maxComponentSize_div_log`: its convergence in probability for `G(n, c/n)`.
@@ -221,14 +221,14 @@ theorem isBigO_binomialRandom_real_maxComponentSize_div_log_lt (hc0 : 0 < c)
     hd0 hd1 (TauCeti.RandomGraph.tendsto_natCast_mul_edgeProb hd0.le) (by linarith))
   filter_upwards [hp, eventually_gt_atTop 0] with n hn hpos
   rw [norm_of_nonneg measureReal_nonneg]
-  refine ENNReal.toReal_mono (measure_ne_top _ _)
-    (TauCeti.RandomGraph.binomialRandom_apply_anti (fun G H hHG hG ↦ ?_) .of_discrete ?_)
-  · refine lt_of_le_of_lt ?_ (Set.mem_ofPred.1 hG)
-    gcongr
-    exact maxComponentSize_mono hHG
+  refine ENNReal.toReal_mono (measure_ne_top _ _) ((stochasticLE_binomialRandom
+    ?_).measure_le_of_isLowerSet (by simp) .of_discrete fun G H hHG hG ↦ ?_)
   · exact Subtype.coe_le_coe.1 (le_of_mul_le_mul_left
       ((TauCeti.RandomGraph.natCast_mul_edgeProb_le hd0.le n).trans (hdc.le.trans hn))
       (Nat.cast_pos.2 hpos))
+  · refine lt_of_le_of_lt ?_ (Set.mem_ofPred.1 hG)
+    gcongr
+    exact maxComponentSize_mono hHG
 
 /-- **The largest subcritical component, with a rate.** Let `n * p n → c` with `0 < c < 1`, and let
 `I_c = c - 1 - log c`. For every real `ε` and every `δ < ε I_c`, the size of the largest component
