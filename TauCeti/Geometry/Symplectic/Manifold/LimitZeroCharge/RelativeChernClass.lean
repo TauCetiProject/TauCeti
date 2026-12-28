@@ -13,7 +13,7 @@ import TauCeti.Analysis.Complex.UnitDisc.Retraction
 
 Let `L → Y` be a complex line bundle over a compact Hausdorff space and let `s k` be sections of `L`
 forming a section zero-charge limit with support `Z` (`TauCeti.IsSectionZeroChargeLimit`). Let `Z`
-lie in the union `K = ⋃ i, f i (S i)` of the cores of finitely many tubes `Φ i` on oriented plane
+lie in the union `K = ⋃ i, f i (S i)` of the cores of finitely many tubes `Φ i` on real plane
 bundles `N i`, with compact, path-connected, pairwise disjoint cores. In Taubes's reconstruction of
 pseudoholomorphic curves, `L` is the line `E` of a `Spinᶜ` structure on a closed symplectic
 four-manifold, the `s k` are the components `α` of solutions of the Seiberg-Witten equations at
@@ -26,8 +26,8 @@ image `c₁(L)` in `H²(Y; ℤ)` whose charge (`TauCeti.relativeCharge`) on ever
 (`TauCeti.IsSectionZeroChargeLimit.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq`).
 In particular `c₁(L)` and all the limit charges come from one integral class supported on the cores.
 
-This class is the sum of the Thom classes of the tubes weighted by the limit zero charges `mᵢ` of
-positively oriented normal discs. Hence
+If the plane bundles `N i` are oriented, this class is the sum of the Thom classes of the tubes
+weighted by the limit zero charges `mᵢ` of positively oriented normal discs. Hence
 
 * `c₁(L) = ∑ i, mᵢ • i_!(U_(N i))` in `H²(Y; ℤ)`, torsion included, for the tubular extensions
   `i_!(U_(N i))` of the Thom classes
@@ -52,8 +52,8 @@ them, which comes from a class supported on the cores
 (`TauCeti.exists_singularCohomologyComplRestrict_iUnion_image_gaugeDiscBundle_eq`), and its zero
 charges on the discs `σ j` cut off at radius `ρ j` are the limit zero charges. The disc bundles
 depend on the discs, but the class does not: it is determined by its charges on one normal disc of
-each tube (`TauCeti.eq_sum_relativeCharge_tubeNormalDisc_smul`), and these can be added to the
-family `σ j`.
+each tube (`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc`), and these
+can be added to the family `σ j`.
 
 ## Main results
 
@@ -185,11 +185,9 @@ private theorem exists_forall_limitSectionZeroCharge_eq_relativeCharge [Finite �
       (fun z hz ↦ (hσr₀ j z hz).trans (hr₀r j)) hcK)
 
 variable [∀ i, PathConnectedSpace (S i)] [l.NeBot]
-  (oN : ∀ i, VectorBundleOrientation ℂ (N i) (Fin 2))
 
-include oN in
 /-- **The relative first Chern class of a zero-charge limit.** Let `Φ i` be finitely many tubes with
-compact, path-connected, pairwise disjoint cores `f i (S i)` on oriented plane bundles `N i` in a
+compact, path-connected, pairwise disjoint cores `f i (S i)` on real plane bundles `N i` in a
 compact Hausdorff space, and let the sections `s k` of a complex line bundle `L` form a section
 zero-charge limit whose support lies in the union `K` of the cores. There is exactly one class of
 `H²(Y, Y ∖ K; ℤ)` with image `c₁(L)` in `H²(Y; ℤ)` whose charge on every disc `σ` with compact
@@ -208,8 +206,7 @@ theorem existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq [Fini
   have hf (i : κ) : IsClosed (range (f i)) := (isCompact_range (f i).continuous).isClosed
   -- A class on the cores is determined by its charges on one normal disc `ν i` of each tube.
   let x (i : κ) : S i := Classical.arbitrary (S i)
-  choose φ hφ hφd using fun i ↦
-    exists_map_orientation_eq_and_disjoint_range_tubeNormalDisc (oN i) (hΦf i) hf hd (x i)
+  choose φ hφd using fun i ↦ exists_disjoint_range_tubeNormalDisc (Φ := Φ) (hΦf i) hf hd (x i)
   have hν (i : κ) := isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint
     (hΦ i).injective (hΦf i) (hφd i)
   obtain ⟨a, ha, haν⟩ := h.exists_forall_limitSectionZeroCharge_eq_relativeCharge hΦ hΦf hd hZ
@@ -219,13 +216,13 @@ theorem existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq [Fini
     obtain ⟨b, -, hb⟩ := h.exists_forall_limitSectionZeroCharge_eq_relativeCharge hΦ hΦf hd hZ
       (fun j : Option κ ↦ j.elim σ fun i ↦ (Φ i).tubeNormalDisc (x i) (φ i))
       (Option.forall.2 ⟨hσ, hν⟩)
-    rw [← singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc oN hΦ hΦf hf hd x φ hφ
-      hφd fun i ↦ (hb (some i)).symm.trans (haν i)]
+    rw [← singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc hΦ hΦf hf hd x φ hφd
+      fun i ↦ (hb (some i)).symm.trans (haν i)]
     exact hb none
-  · exact singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc oN hΦ hΦf hf hd x φ hφ
-      hφd fun i ↦ (ha'.2 _ (hν i)).symm.trans (haν i)
+  · exact singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc hΦ hΦf hf hd x φ hφd
+      fun i ↦ (ha'.2 _ (hν i)).symm.trans (haν i)
 
-variable [Fintype κ]
+variable [Fintype κ] (oN : ∀ i, VectorBundleOrientation ℂ (N i) (Fin 2))
 
 /-- **The first Chern class of a line along a zero-charge limit supported on disjoint cores.** Let
 `Φ i` be finitely many tubes with compact, path-connected, pairwise disjoint cores `f i (S i)` on
@@ -251,7 +248,7 @@ theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_
           (hΦ i) (hΦf i) (isCompact_range (f i).continuous).isClosed 2
           ((oN i).thomClass Complex.finrank_real_complex) := by
   obtain ⟨a, ⟨ha, hcharge⟩, -⟩ :=
-    h.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq oN hΦ hΦf hd hZ
+    h.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq hΦ hΦf hd hZ
   rw [← ha, singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_disjoint oN hΦ hΦf
     (fun i ↦ (isCompact_range (f i).continuous).isClosed) hd a x φ hφ hφd]
   exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (hcharge _ _).symm
@@ -278,7 +275,7 @@ theorem limitSectionZeroCharge_eq_sum_mul_relativeCharge
           (isCompact_range (f i).continuous).isClosed 2).inv
             ((oN i).thomClass Complex.finrank_real_complex)) σ (hσ i) := by
   obtain ⟨a, ⟨-, hcharge⟩, -⟩ :=
-    h.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq oN hΦ hΦf hd hZ
+    h.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq hΦ hΦf hd hZ
   have hσ' : IsCompact (σ ⁻¹' ⋃ i, range (f i)) := by
     rw [preimage_iUnion]
     exact isCompact_iUnion hσ
