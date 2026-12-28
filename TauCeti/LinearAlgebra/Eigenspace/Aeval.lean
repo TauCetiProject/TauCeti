@@ -40,9 +40,10 @@ same power of `q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
 of roots `q ^ i / d` (`i < k`) cancel from `P` when adjacent roots cancel one step at a time
 (`Module.End.aeval_apply_eq_zero_of_eq_prod_mul`).
 
-Conversely, if `p(f)` kills a nonzero vector and `p` splits, then some root of `p` is an eigenvalue
-of `f` (`Module.End.exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero`). So over an algebraically
-closed field the eigenvalues of `f ^ n` are the `n`-th powers of those of `f`
+Conversely, if `p(f)` kills a nonzero vector and `p` is a nonzero polynomial that splits, then some
+root of `p` is an eigenvalue of `f`
+(`Module.End.exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero`). So over an algebraically closed
+field the eigenvalues of `f ^ n`, for `n ≠ 0`, are the `n`-th powers of those of `f`
 (`Module.End.HasEigenvalue.exists_pow_eq`).
 
 For a family of endomorphisms, a multivariate polynomial acts on a joint eigenvector by its value

@@ -23,7 +23,8 @@ L-group `D ⋊ W` of the group itself. This file compares a homomorphism `σ : �
 lifts to `G₂(K) ⋊ W`.
 
 * *Existence.* Over an algebraically closed normed field `K` the homomorphism of L-groups is a local
-  homeomorphism. So a continuous homomorphism on a Galois group lifts after a finite extension
+  homeomorphism. So a continuous homomorphism on a Galois group lifts after a finite extension, if
+  the elements of `W` that act trivially on `G₂` form an open subgroup
   (`TauCeti.Langlands.LGroup.exists_intermediateField_lift`).
 * *Uniqueness.* If the kernel `Z` of `G₂(K) → G₁(K)` is central in `G₂(K)`, then two lifts of `σ`
   differ by a unique crossed cocycle with values in `Z`, for the action of `Γ` on `Z` through `W`
@@ -31,8 +32,8 @@ lifts to `G₂(K) ⋊ W`.
   if this action is trivial. In general the action is not trivial: for the special unitary group in
   three variables of a quadratic extension, `Z` is the group of cube roots of unity, and the
   elements of `W` that do not fix the quadratic extension act on it by inversion.
-* *Real parts.* An element of `G₂(k) ⋊ W` and its image in `G₁(k) ⋊ W` have the same real parts, so
-  the real parts at Frobenius of all lifts of `σ` are those of `σ`
+* *Real parts.* An element of `G₂(k) ⋊ W` and its image in `G₁(k) ⋊ W` have the same real parts
+  along compatible tori, so the real parts at Frobenius of all lifts of `σ` are those of `σ`
   (`TauCeti.Langlands.LGroup.hasRealPart_toFiniteForm_map_iff`).
 
 The real part of an element `x` of `G(k) ⋊ W` is defined through a finite form `G ⋊ Q`. It is
@@ -74,10 +75,11 @@ theorem isLocalHomeomorph_map (hφ : IsIsogeny φ) (hf : IsLocalHomeomorph f) :
   exact SemidirectProduct.isLocalHomeomorph_map hφ.isLocalHomeomorph_mapDomain hf
 
 /-- **Lifting to an L-group through an isogeny after a finite extension.** Let `τ` be a continuous
-homomorphism from `Gal(L/F)` to the L-group of the target of an equivariant isogeny, with
-coefficients in an algebraically closed normed field. Then there is a finite extension `E` of `F` in
-`L` such that the restriction of `τ` to `Gal(L/E)` lifts to a continuous homomorphism to the L-group
-of the source. -/
+homomorphism from `Gal(L/F)` to the L-group of the target of an isogeny that is equivariant along a
+homomorphism `W → W'`, with coefficients in an algebraically closed normed field. Suppose that
+`W → W'` is a local homeomorphism and that the kernel of the action of `W` on the source is open.
+Then there is a finite extension `E` of `F` in `L` such that the restriction of `τ` to `Gal(L/E)`
+lifts to a continuous homomorphism to the L-group of the source. -/
 theorem exists_intermediateField_lift [IsTopologicalGroup W] (hφ : IsIsogeny φ)
     (hf : IsLocalHomeomorph f) (hσ : IsOpen (σ.ker : Set W)) {F L : Type*} [Field F] [Field L]
     [Algebra F L] (τ : Gal(L/F) →ₜ* LGroup σ' K) :

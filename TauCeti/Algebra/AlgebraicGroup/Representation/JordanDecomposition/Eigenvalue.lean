@@ -32,9 +32,9 @@ semisimple part is.
 * `TauCeti.HopfAlgebra.maxGenEigenspace_basePointsRepresentation_semisimplePart`: the maximal
   generalized eigenspaces.
 * `TauCeti.HopfAlgebra.hasEigenvalue_basePointsRepresentation_semisimplePart_iff`: the eigenvalues.
-* `TauCeti.HopfAlgebra.exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow`: points whose
-  semisimple parts have conjugate `n`-th powers have the same eigenvalues up to `n`-th roots of
-  unity.
+* `TauCeti.HopfAlgebra.exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow`: over an
+  algebraically closed field, points whose semisimple parts have conjugate `n`-th powers, for some
+  `n ≠ 0`, have the same eigenvalues up to `n`-th roots of unity.
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup_semisimplePart`: the eigenvalue group.
 * `TauCeti.HopfAlgebra.isMixedPoint_semisimplePart_iff`: mixedness.
 

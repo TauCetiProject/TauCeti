@@ -10,23 +10,24 @@ public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.EssentiallyTe
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.IntegralWeight
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Isogeny
 import TauCeti.Algebra.Group.Hom.Powers
 
 /-!
 # Integral weights of lifts of the semisimplification of a parameter
 
 Let `σ` be an `ℓ`-adic representation of the Weil group of a local field with values in an affine
-group `G₁`, and let `(φ, N)` be a Weil–Deligne parameter whose homomorphism `φ` is the
-semisimplification of `σ`. Then `σ` and `φ` are in general different homomorphisms, but the elements
-`σ(w)` and `φ(w)` have conjugate semisimple parts for every `w`. This file shows that this is enough
-to control the weights of a lift of `σ` through an isogeny `G₂ → G₁`.
+group `G₁` of finite type, and let `(φ, N)` be a Weil–Deligne parameter whose homomorphism `φ` is
+the semisimplification of `σ`. Then `σ` and `φ` are in general different homomorphisms, but the
+elements `σ(w)` and `φ(w)` have conjugate semisimple parts for every `w`. This file shows that this
+is enough to control the weights of a lift of `σ` through an isogeny `G₂ → G₁`.
 
 Let `x` be a point of `G₂` whose image in `G₁` has semisimple part conjugate to that of `φ(w)`, over
 an algebraically closed field of characteristic zero.
 
-* If `(φ, N)` is pure, then on every representation of `G₂` the eigenvalues of `x` are Weil numbers
-  of integer weight (`TauCeti.GroupWeilDeligneParameter.IsPure.isMixedPoint_of_isConj`).
+* If `(φ, N)` is pure, the elements of degree `0` have finite image under `φ`, and there is a
+  geometric Frobenius lift, then on every representation of `G₂` the eigenvalues of `x` are Weil
+  numbers of integer weight (`TauCeti.GroupWeilDeligneParameter.IsPure.isMixedPoint_of_isConj`).
 * If `(φ, N)` is essentially tempered at an embedding `ι` into `ℂ`, and the Lie algebra of `G₁` has
   trivial center, then the eigenvalues of `x` have integral `ι`-weights
   (`TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_isIotaPure_intCast_of_isConj`).
@@ -39,6 +40,9 @@ finite extension of residue degree `n` the weights are relative to `q ^ n`, and 
 divisible by `n`.
 
 ## Main results
+
+In the first three results the elements of degree `0` have finite image under the pure parameter,
+and there is a geometric Frobenius lift.
 
 * `TauCeti.GroupWeilDeligneParameter.IsPure.isMixedPoint_of_isIsogeny`: the points of `G₂` over the
   values of a pure parameter are mixed.
@@ -66,21 +70,6 @@ universe u
 variable {E : Type u} [Field E] {W : Type*} [Group W] [TopologicalSpace W]
   {H₁ H₂ : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E H₁] {deg : W →* Multiplicative ℤ}
   {q n : ℕ} {f : H₁ ⟶ H₂} {D : GroupWeilDeligneParameter E W H₁ deg q} {w : W}
-
-omit [Algebra.FiniteType E H₁] in
-/-- If the image of `x` under an isogeny and `t` have conjugate semisimple parts, then some point
-`y` over `t` has the same semisimple part as `x` up to conjugation and a nonzero power. -/
-private theorem exists_mapDomain_eq_and_isConj_pow [IsAlgClosed E]
-    (hf : CommHopfAlgCat.IsIsogeny f) {x : WithConv (H₂ →ₐ[E] E)} {t : WithConv (H₁ →ₐ[E] E)}
-    (h : IsConj (Point.semisimplePart E H₁ E (BialgHom.mapDomain f.hom x))
-      (Point.semisimplePart E H₁ E t)) :
-    ∃ y : WithConv (H₂ →ₐ[E] E), BialgHom.mapDomain f.hom y = t ∧ ∃ m : ℕ, m ≠ 0 ∧
-      IsConj (Point.semisimplePart E H₂ E x ^ m) (Point.semisimplePart E H₂ E y ^ m) := by
-  have hsurj : Function.Surjective (BialgHom.mapDomain (A := E) f.hom) :=
-    hf.mapPointsFunctor_app_surjective E
-  have := BialgHom.finite_ker_mapDomain (K := E) hf.finite
-  obtain ⟨y, rfl⟩ := hsurj t
-  exact ⟨y, rfl, Point.exists_isConj_semisimplePart_pow hsurj h⟩
 
 section Pure
 
@@ -133,7 +122,7 @@ theorem IsPure.isMixedPoint_of_isConj [IsAlgClosed E] (hD : D.IsPure)
     {x : WithConv (H₂ →ₐ[E] E)}
     (hconj : IsConj (Point.semisimplePart E H₁ E (BialgHom.mapDomain f.hom x))
       (Point.semisimplePart E H₁ E (D.φ w))) : IsMixedPoint ((q : ℝ) ^ n) x := by
-  obtain ⟨y, hy, m, hm, hpow⟩ := exists_mapDomain_eq_and_isConj_pow hf hconj
+  obtain ⟨y, hy, m, hm, hpow⟩ := hf.exists_mapDomain_eq_and_isConj_semisimplePart_pow hconj
   have hmix := hD.isMixedPoint_of_isIsogeny hf hfin hΦ hn hw hy
   obtain ⟨c, hc⟩ := isConj_iff.1 hpow
   have hq : (0 : ℝ) ≤ (q : ℝ) ^ n := by positivity
@@ -179,7 +168,7 @@ theorem IsEssentiallyTempered.exists_isIotaPure_intCast_of_isConj [IsAlgClosed E
     (hα : End.HasEigenvalue (Comodule.basePointsRepresentation (H := H₂) M x) α) :
     ∃ i : ℤ, IsIotaPure ι ((q : ℝ) ^ n) i α := by
   obtain ⟨d, hd⟩ := hw
-  obtain ⟨y, hy, m, hm, hpow⟩ := exists_mapDomain_eq_and_isConj_pow hf hconj
+  obtain ⟨y, hy, m, hm, hpow⟩ := hf.exists_mapDomain_eq_and_isConj_semisimplePart_pow hconj
   -- Some eigenvalue `β` of `y` has the same `m`-th power as `α`.
   obtain ⟨β, hβ, hβy⟩ := exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow hm hpow hα
   -- The powers of `y` lift the restriction of `φ` to the powers of `w`.
