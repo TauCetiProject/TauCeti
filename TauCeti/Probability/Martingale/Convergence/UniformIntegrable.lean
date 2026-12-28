@@ -13,7 +13,6 @@ public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.Basic
-import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.Convergence.RadonNikodym
@@ -117,12 +116,9 @@ private theorem exists_memLp_tendsto_eLpNorm_of_uniformIntegrable [Nonempty ι]
   refine TauCeti.cauchySeq_of_forall_monotone_seq fun u hu ↦ ?_
   have hXu : Martingale (fun n ↦ X (u n)) (𝓕.comp hu) P := hX.comp hu
   have hUIu : UniformIntegrable (fun n ↦ X (u n)) 1 P := hUI.comp u
-  have hEu := @TauCeti.HasRNP.hasRNPWith E _ _ hE Ω (⨆ n, 𝓕.comp hu n)
-    (P.trim (iSup_le (𝓕.comp hu).le)) _
-  -- On a finite measure space every family is uniformly tight.
   obtain ⟨g, -, hg1, -, -, hg⟩ :=
-    hXu.martingaleOnCover.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable hEu le_rfl
-      ENNReal.one_ne_top hUIu fun ε _ ↦ ⟨univ, measure_ne_top _ _, fun _ ↦ by simp⟩
+    hXu.martingaleOnCover.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable
+      (hE.hasRNPWith_trim_iSup P (𝓕.comp hu)) le_rfl ENNReal.one_ne_top hUIu
   exact ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hX1 (u n)) g hg1).2 hg).cauchySeq
 
 /-- **Uniformly integrable martingales are closed.** In a space with the Radon–Nikodým property, a
