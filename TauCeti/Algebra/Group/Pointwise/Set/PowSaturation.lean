@@ -17,7 +17,8 @@ of `J` for some `c ≠ 0`. A set is saturated when it equals its saturation; sin
 its saturation (`Set.subset_powSaturation`), this means `J^sat ⊆ J`.
 
 The saturation is monotone, and in a commutative monoid it is idempotent, so `J^sat` is the least
-saturated set containing `J`. For a submonoid `S`, `S ^ c = S` when `c ≠ 0`, so this agrees with the
+saturated set containing `J`, and `S * J ⊆ J` implies `S * J^sat ⊆ J^sat`, so the saturation of an
+ideal is an ideal. For a submonoid `S`, `S ^ c = S` when `c ≠ 0`, so this agrees with the
 saturation `Submonoid.powSaturation` of `S` (`Submonoid.coe_powSaturation`); for the ideal
 `J = M + s` of an additive commutative monoid it is `Set.saturatedMultiple s 1`
 (`Set.nsmulSaturation_univ_add`). The notion matters for sets that are not submonoids, such as the
@@ -30,6 +31,13 @@ of a nonempty coherent fractional ideal `J` determines `J^sat`.
   with membership criteria `Set.mem_powSaturation` and `Set.mem_nsmulSaturation`.
 * `Set.subset_powSaturation`, `Set.subset_nsmulSaturation`: every set lies in its saturation.
 * `Set.powSaturation_mono`, `Set.nsmulSaturation_mono`: the saturation is monotone.
+* `Set.powSaturation_mul_powSaturation_subset`, `Set.nsmulSaturation_add_nsmulSaturation_subset`:
+  in a commutative monoid, `J^sat * K^sat ⊆ (J * K)^sat`.
+* `Set.powSaturation_pow_subset`, `Set.nsmulSaturation_nsmul_subset`: in a commutative monoid,
+  `(J^sat) ^ c ⊆ (J ^ c)^sat`.
+* `Set.mul_powSaturation_subset_of_mul_subset`, `Set.add_nsmulSaturation_subset_of_add_subset`: in
+  a commutative monoid, `S * J ⊆ K` implies `S * J^sat ⊆ K^sat`; for `K = J`, the saturation of an
+  ideal is an ideal.
 * `Set.powSaturation_powSaturation`, `Set.nsmulSaturation_nsmulSaturation`: in a commutative
   monoid the saturation is saturated.
 * `Set.powSaturation_subset_iff`, `Set.nsmulSaturation_subset_iff`: the saturation is the least
@@ -81,23 +89,36 @@ namespace Set
 
 variable {M : Type*} [CommMonoid M] {J : Set M}
 
-/-- A product of `c` elements of `J^sat` has a power `y ^ D`, `D ≠ 0`, in `J ^ (D * c)`. -/
-@[to_additive /-- A sum of `c` elements of `J^sat` has a multiple `D • y`, `D ≠ 0`, in
-`(D * c) • J`. -/]
-private theorem exists_pow_mem_pow_mul_of_mem_powSaturation_pow {c : ℕ} {y : M}
-    (hy : y ∈ J.powSaturation ^ c) : ∃ D ≠ 0, y ^ D ∈ J ^ (D * c) := by
-  induction c generalizing y with
-  | zero =>
-    rw [pow_zero, Set.mem_one] at hy
-    exact ⟨1, Nat.one_ne_zero, by simp [hy]⟩
+/-- In a commutative monoid, a product of saturations lies in the saturation of the product:
+`J^sat * K^sat ⊆ (J * K)^sat`. -/
+@[to_additive /-- In an additive commutative monoid, a sum of saturations lies in the saturation of
+the sum: `J^sat + K^sat ⊆ (J + K)^sat`. -/]
+theorem powSaturation_mul_powSaturation_subset (J K : Set M) :
+    J.powSaturation * K.powSaturation ⊆ (J * K).powSaturation := by
+  rintro _ ⟨a, ⟨c, hc, ha⟩, b, ⟨d, hd, hb⟩, rfl⟩
+  refine ⟨c * d, Nat.mul_ne_zero hc hd, ?_⟩
+  rw [mul_pow, mul_pow, pow_mul a, pow_mul' b, pow_mul J, pow_mul' K]
+  exact Set.mul_mem_mul (Set.pow_mem_pow ha) (Set.pow_mem_pow hb)
+
+/-- If `S * J ⊆ K`, then `S * J^sat ⊆ K^sat`. For a submonoid `S` and `K = J` this says that the
+saturation of a (fractional) ideal of `S` is a (fractional) ideal of `S`. -/
+@[to_additive /-- If `S + J ⊆ K`, then `S + J^sat ⊆ K^sat`. For an additive submonoid `S` and
+`K = J` this says that the saturation of a (fractional) ideal of `S` is a (fractional) ideal of
+`S`. -/]
+theorem mul_powSaturation_subset_of_mul_subset {S K : Set M} (h : S * J ⊆ K) :
+    S * J.powSaturation ⊆ K.powSaturation :=
+  (Set.mul_subset_mul_right (subset_powSaturation S)).trans <|
+    (powSaturation_mul_powSaturation_subset S J).trans (powSaturation_mono h)
+
+/-- In a commutative monoid, `(J^sat) ^ c ⊆ (J ^ c)^sat`. -/
+@[to_additive /-- In an additive commutative monoid, `c • J^sat ⊆ (c • J)^sat`. -/]
+theorem powSaturation_pow_subset (J : Set M) (c : ℕ) :
+    J.powSaturation ^ c ⊆ (J ^ c).powSaturation := by
+  induction c with
+  | zero => simpa only [pow_zero] using subset_powSaturation 1
   | succ c ih =>
-    rw [pow_succ] at hy
-    obtain ⟨a, ha, b, ⟨d, hd, hb⟩, rfl⟩ := hy
-    obtain ⟨D, hD, ha⟩ := ih ha
-    refine ⟨D * d, Nat.mul_ne_zero hD hd, ?_⟩
-    have h := Set.mul_mem_mul (Set.pow_mem_pow (n := d) ha) (Set.pow_mem_pow (n := D) hb)
-    rw [← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul, ← pow_add, Nat.mul_comm d D] at h
-    rwa [mul_pow, Nat.mul_succ, Nat.mul_right_comm D d c]
+    rw [pow_succ, pow_succ]
+    exact (Set.mul_subset_mul_right ih).trans (powSaturation_mul_powSaturation_subset _ _)
 
 /-- In a commutative monoid, the saturation is saturated: `(J^sat)^sat = J^sat`. -/
 @[to_additive (attr := simp) /-- In an additive commutative monoid, the saturation is saturated:
@@ -105,7 +126,7 @@ private theorem exists_pow_mem_pow_mul_of_mem_powSaturation_pow {c : ℕ} {y : M
 theorem powSaturation_powSaturation (J : Set M) :
     J.powSaturation.powSaturation = J.powSaturation := by
   refine Set.Subset.antisymm (fun m ⟨c, hc, hm⟩ ↦ ?_) (subset_powSaturation _)
-  obtain ⟨D, hD, h⟩ := exists_pow_mem_pow_mul_of_mem_powSaturation_pow hm
-  exact ⟨D * c, Nat.mul_ne_zero hD hc, by rwa [Nat.mul_comm D c, pow_mul m c D, Nat.mul_comm c D]⟩
+  obtain ⟨d, hd, h⟩ := powSaturation_pow_subset J c hm
+  exact ⟨c * d, Nat.mul_ne_zero hc hd, by rwa [pow_mul, pow_mul]⟩
 
 end Set

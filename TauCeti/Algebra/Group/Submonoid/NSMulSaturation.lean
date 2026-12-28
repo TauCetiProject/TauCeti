@@ -154,16 +154,10 @@ open scoped Pointwise in
 of its carrier, since `c • s = s` for `c ≠ 0`. -/]
 theorem coe_powSaturation (s : Submonoid M) :
     (s.powSaturation : Set M) = (s : Set M).powSaturation := by
-  have key : ∀ c ≠ 0, (s : Set M) ^ c = s := by
-    intro c hc
-    obtain ⟨c, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hc
-    induction c with
-    | zero => exact pow_one _
-    | succ c ih => rw [pow_succ, ih c.succ_ne_zero, coe_mul_self_eq]
   ext x
   simp only [SetLike.mem_coe, mem_powSaturation, Set.mem_powSaturation]
-  exact ⟨fun ⟨c, hc, hx⟩ ↦ ⟨c, hc.ne', (key c hc.ne').symm ▸ hx⟩,
-    fun ⟨c, hc, hx⟩ ↦ ⟨c, Nat.pos_of_ne_zero hc, by rwa [key c hc] at hx⟩⟩
+  exact ⟨fun ⟨c, hc, hx⟩ ↦ ⟨c, hc.ne', by rwa [coe_set_pow hc.ne']⟩,
+    fun ⟨c, hc, hx⟩ ↦ ⟨c, Nat.pos_of_ne_zero hc, by rwa [coe_set_pow hc] at hx⟩⟩
 
 /-- Every submonoid is contained in its saturation. -/
 @[to_additive (attr := simp) /-- Every additive submonoid is contained in its saturation. -/]
