@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 
 /-!
@@ -36,13 +37,12 @@ theorem exists_schwartz_highFreq {F : Type*} [NormedAddCommGroup F] [NormedSpace
   let h : E → ℝ := fun ξ ↦ (2 * Real.pi * ‖ξ‖) ^ α
   let m : E → ℝ := fun ξ ↦ (1 - χ ξ) * h ξ
   have hm : ContDiff ℝ ∞ m := by
-    refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-    rcases eq_or_ne x 0 with rfl | hx
-    · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-      filter_upwards [χ.eventuallyEq_one] with y hy
-      simp [m, hy]
-    · exact (contDiffAt_const.sub χ.contDiff.contDiffAt).mul
-        ((contDiffAt_const.mul (contDiffAt_norm ℝ hx)).rpow_const_of_ne (by positivity))
+    have hh := Complex.reCLM.contDiff.comp_contDiffOn
+      (contDiffOn_ofReal_two_pi_mul_norm_rpow (E := E) (n := ∞) α)
+    exact hh.contDiff_smul_of_tsupport_subset isOpen_compl_singleton
+      (contDiffOn_const.sub χ.contDiff.contDiffOn)
+      (Set.subset_compl_singleton_iff.mpr
+        (notMem_tsupport_iff_eventuallyEq.mpr χ.eventuallyEq_one.symm.sub_eq))
   have ht : Function.HasTemperateGrowth m := by
     refine Function.HasTemperateGrowth.of_eventuallyEq_homogeneous hm (α := α) (h := h) ?_ ?_
     · intro t ht x
