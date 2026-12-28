@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # Local Artin symbols on roots of unity
@@ -75,7 +74,7 @@ cyclotomic character at units and at a uniformizer.
 * `TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_norm`: the cyclotomic
   character of the Artin symbol of `x ∈ Lˣ` is that of the Artin symbol of `N_{L/K} x`.
 * `TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_congr`: the cyclotomic
-  character of the Artin symbols is unchanged by a continuous isomorphism of local fields.
+  character of the Artin symbols is unchanged by an isomorphism of local fields.
 * `TauCeti.ClassFieldTheory.localCyclotomicCharacter_artinMap_padic_uniformizer`: the `p`-adic
   cyclotomic character of the Artin symbol of `p` over `ℚ_[p]` is `1`.
 * `TauCeti.ClassFieldTheory.exists_localCyclotomicCharacter_eq_and_apply_of_pow_eq_one`: an
@@ -268,7 +267,7 @@ This reduces the cyclotomic character of the Artin symbols of a finite extension
 of `ℚ_p` itself. -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_norm (p : ℕ) [Fact p.Prime] {L : Type}
     [Field L] [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L] [ValuativeRel L]
-    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L] (x : Lˣ) :
+    [TopologicalSpace L] [IsNonarchimedeanLocalField L] (x : Lˣ) :
     abelianizedLocalCyclotomicCharacter p L (artinMap L x) =
       abelianizedLocalCyclotomicCharacter p K (artinMap K (Algebra.normUnits K x)) := by
   let iota : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
@@ -276,7 +275,7 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_norm (p : ℕ) [Fact p.Prim
   rw [← hτ, ← artinMap_norm L iota x τ hτ, abelianizedLocalCyclotomicCharacter_mk,
     abelianizedLocalCyclotomicCharacter_mk, localCyclotomicCharacter_absoluteGaloisGroupExtend]
 
-/-- **The cyclotomic character of Artin symbols is natural in the local field.** For a continuous
+/-- **The cyclotomic character of Artin symbols is natural in the local field.** For a ring
 isomorphism `e : K ≃+* K'` of nonarchimedean local fields, the absolute Artin symbols of `x ∈ Kˣ`
 and of `e x ∈ K'ˣ` have the same `p`-adic cyclotomic character:
 
@@ -288,7 +287,7 @@ This is how the cyclotomic character of Artin symbols is computed in a model of 
 such as `ℚ_[p]` for a completion of `ℚ`. -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Prime] {K' : Type}
     [Field K'] [ValuativeRel K'] [TopologicalSpace K'] [IsNonarchimedeanLocalField K']
-    (e : K ≃+* K') (he : Continuous e) (x : Kˣ) :
+    (e : K ≃+* K') (x : Kˣ) :
     abelianizedLocalCyclotomicCharacter p K (artinMap K x) =
       abelianizedLocalCyclotomicCharacter p K' (artinMap K' (Units.map e.toMonoidHom x)) := by
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`, whose norm is `e`.
@@ -296,9 +295,6 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
   have : Algebra.IsSeparable K' K := Algebra.IsSeparable.of_algHom K' K' eA.symm.toAlgHom
-  have : ValuativeExtension K' K := ⟨fun {a b} ↦ by
-    rw [RingHom.algebraMap_toAlgebra, ← e.toRingHom.map_vle_map_iff_of_continuous he]
-    simp⟩
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
     ext
     rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,

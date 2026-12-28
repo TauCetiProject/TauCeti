@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.LayerTateModu
 public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
+import Mathlib.NumberTheory.Padics.LocalField
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Cohomology
@@ -71,7 +72,6 @@ private theorem nonempty_layerTateModule_of_type (L K : Type) [Field L] [Field K
   let _ := algebraicExtensionValuativeRel ℚ_[p] L
   let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
   have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
-  have := algebraicExtension_valuativeExtension ℚ_[p] L
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
   let A := Rep.of (padicCompletionUnitsRepresentation p L K)
   obtain ⟨u, hu, hcard⟩ := exists_zmultiples_eq_top_groupCohomology_two_padicCompletionUnits p K L

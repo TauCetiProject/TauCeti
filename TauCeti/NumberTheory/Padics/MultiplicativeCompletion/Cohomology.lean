@@ -74,8 +74,7 @@ private theorem classModuleAddEquiv_apply (ι : L →ₐ[K] SeparableClosure K)
       Additive.ofMul ((padicCompletionUnitsEquivAbelianizationProP p K L ι).symm m.toMul) :=
   (rfl)
 
-variable [IsGalois K L] [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] in
+variable [IsGalois K L] in
 /-- `classModuleAddEquiv` intertwines the action of `G_K ⧸ V` on `V^ab(p)` with the action of
 `Gal(L/K)` on `A(L)`, along `G_K ⧸ V ≃ Gal(L/K)`. -/
 private theorem classModuleAddEquiv_smul (ι : L →ₐ[K] SeparableClosure K)
@@ -169,8 +168,7 @@ section PadicCompletionUnits
 variable (K L : Type) [Field K] [Field L] [Algebra K L] [IsGalois K L]
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
-  [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [Module.Finite ℚ_[p] L] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- Both statements on a subgroup `S`, through the pair `V ◁ W` with `W` the preimage of `S` in
 `G_K`. -/

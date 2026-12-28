@@ -345,7 +345,7 @@ structure. For every `x : Fˣ`,
 ```
 
 No compatibility of the valuation of `F` with that of `ℚ_p` is assumed: it is automatic
-(`ValuativeExtension.of_isIntegral`). -/
+(`ValuativeExtension.of_isNonarchimedeanLocalField`). -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits (F : Type) [Field F]
     [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Algebra ℚ_[p] F]
     [FiniteDimensional ℚ_[p] F] (x : Fˣ) :
@@ -356,8 +356,6 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits (F : Type) [F
   -- Instance search does not find `Nontrivial ℚ_[p]` within its budget, so it is supplied from
   -- the field structure.
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
-  -- The valuation of `F` restricts to the `p`-adic valuation, whatever the `ℚ_p`-algebra structure.
-  have : ValuativeExtension ℚ_[p] F := ValuativeExtension.of_isIntegral ℚ_[p] F
   obtain ⟨u, hu⟩ := _root_.Padic.exists_eq_zpow_valuation_mul
     (Units.ne_zero (Algebra.normUnits ℚ_[p] x))
   have hχ : abelianizedLocalCyclotomicCharacter p F (artinMap F x) = u⁻¹ := by

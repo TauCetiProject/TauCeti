@@ -68,7 +68,6 @@ variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] 
   [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L] [Module.Finite ℚ_[p] L]
-  [ValuativeExtension ℚ_[p] L]
 
 /-- A map from the relation module to `A(L)` which is onto on `H²(G, -)` is bijective on
 `H-hat^2(S, -)` for every `p`-subgroup `S`: a class of `A(L)` restricting to a generator on every
@@ -148,7 +147,6 @@ theorem projective_ker_of_relationModule_surjective_of_h2_surjective {L K : Type
   let _ := algebraicExtensionValuativeRel ℚ_[p] L
   let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
   have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
-  have := algebraicExtension_valuativeExtension ℚ_[p] L
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
   let Λ := MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)
   let A := Rep.of (padicCompletionUnitsRepresentation p L K)
