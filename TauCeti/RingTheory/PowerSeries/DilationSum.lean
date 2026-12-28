@@ -21,8 +21,8 @@ coefficientwise: `∑_{k ≥ 1} w(k) f(0)` need not.
 
 Dilation sums are the exponents in the symbolic method for unlabelled classes. *Pólya's exponent*
 `∑_{k ≥ 1} f(xᵏ)/k` (`PowerSeries.polyaExponent`) is the case `w(k) = 1/k`: the ordinary generating
-function of the multisets of a class `A` with no object of size `0` is
-`exp (∑_{k ≥ 1} A(xᵏ)/k)`.
+function of the multisets of a class `A` with finite sizes and no object of size `0` is
+`exp (∑_{k ≥ 1} A(xᵏ)/k)` (`TauCeti.CombinatorialClass.ogf_mset`).
 
 ## Main definitions
 
@@ -32,6 +32,8 @@ function of the multisets of a class `A` with no object of size `0` is
 ## Main results
 
 * `PowerSeries.coeff_dilationSum`: the coefficients of a dilation sum.
+* `PowerSeries.dilationSum_add`, `PowerSeries.dilationSum_smul`, `PowerSeries.polyaExponent_add`,
+  `PowerSeries.polyaExponent_smul`: dilation sums are linear in the series.
 * `PowerSeries.hasSum_dilationSum`: over a commutative ring, the dilation sum is the
   coefficientwise sum of the series `w(k) (f - f(0))(xᵏ)` over `k : ℕ+`, with `f(xᵏ)` written as
   Mathlib's `PowerSeries.expand`.
@@ -83,14 +85,39 @@ theorem dilationSum_add_C (w : ℕ → R) (f : R⟦X⟧) (c : R) :
   have hn : n / k ≠ 0 := (Nat.div_pos (Nat.divisor_le hk) (Nat.pos_of_mem_divisors hk)).ne'
   simp [coeff_C, hn]
 
+/-- The dilation sum of `0` is `0`. -/
+@[simp]
+theorem dilationSum_zero (w : ℕ → R) : dilationSum w 0 = 0 := by
+  ext n
+  simp
+
+/-- A dilation sum is additive in the series. -/
+theorem dilationSum_add (w : ℕ → R) (f g : R⟦X⟧) :
+    dilationSum w (f + g) = dilationSum w f + dilationSum w g := by
+  ext n
+  simp [mul_add, sum_add_distrib]
+
+/-- The dilation sum of a constant series is `0`. -/
+@[simp]
+theorem dilationSum_C (w : ℕ → R) (c : R) : dilationSum w (C c) = 0 := by
+  rw [← zero_add (C c), dilationSum_add_C, dilationSum_zero]
+
 /-- A ring homomorphism of the coefficients maps a dilation sum to the dilation sum of the images
 of the weights and of the series. -/
+@[simp]
 theorem map_dilationSum (φ : R →+* S) (w : ℕ → R) (f : R⟦X⟧) :
     map φ (dilationSum w f) = dilationSum (fun k ↦ φ (w k)) (map φ f) := by
   ext n
   simp
 
 end Semiring
+
+/-- Over a commutative semiring, a dilation sum commutes with scalar multiplication of the
+series. -/
+theorem dilationSum_smul {R : Type*} [CommSemiring R] (w : ℕ → R) (c : R) (f : R⟦X⟧) :
+    dilationSum w (c • f) = c • dilationSum w f := by
+  ext n
+  simp [mul_sum, mul_left_comm]
 
 /-- **Dilation sums as sums of dilations.** Over a commutative ring, the dilation sum with weights
 `w` is the coefficientwise sum of the series `w(k) (f - f(0))(xᵏ)` over `k : ℕ+`. -/
@@ -147,7 +174,20 @@ theorem coeff_polyaExponent (f : R⟦X⟧) (n : ℕ) :
 theorem constantCoeff_polyaExponent (f : R⟦X⟧) : constantCoeff (polyaExponent f) = 0 := by
   rw [polyaExponent_def, constantCoeff_dilationSum]
 
+/-- Pólya's exponent is additive in the series. -/
+theorem polyaExponent_add (f g : R⟦X⟧) :
+    polyaExponent (f + g) = polyaExponent f + polyaExponent g := by
+  rw [polyaExponent_def, polyaExponent_def, polyaExponent_def, dilationSum_add]
+
+/-- Pólya's exponent commutes with scalar multiplication of the series, the weights `1/k` being
+central. -/
+theorem polyaExponent_smul (c : R) (f : R⟦X⟧) :
+    polyaExponent (c • f) = c • polyaExponent f := by
+  ext n
+  simp [mul_sum, Algebra.left_comm]
+
 /-- A ring homomorphism of `ℚ`-algebras commutes with Pólya's exponent. -/
+@[simp]
 theorem map_polyaExponent (φ : R →+* S) (f : R⟦X⟧) :
     map φ (polyaExponent f) = polyaExponent (map φ f) := by
   rw [polyaExponent_def, polyaExponent_def, map_dilationSum]

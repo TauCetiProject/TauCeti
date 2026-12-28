@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 public import TauCeti.RingTheory.PowerSeries.DilationSum
+import TauCeti.Combinatorics.Enumerative.Partition.GenFunTerm
 import TauCeti.Data.Finset.Finsupp
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.PowerSeries.EulerTransform
@@ -142,17 +143,6 @@ private theorem hasProd_ogf_mset_int (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
   rw [hT] at h
   exact h.congr_fun fun r => by rw [natCard_preimage_psize]
 
-/-- The factor `1 + genFunTerm` of `Nat.Partition.hasProd_genFun` for the multichoose numbers is
-the series `∑_j (c multichoose j) x^{(i+1)j}` of `(1 - x^{i+1})^{-c}`. -/
-private theorem one_add_genFunTerm_multichoose (R : Type*) [CommSemiring R] (c : ℕ → ℕ) (i : ℕ) :
-    1 + Nat.Partition.genFunTerm (fun j k ↦ ((c j).multichoose k : R)) (i + 1) =
-      PowerSeries.mk fun m ↦
-        if (i + 1) ∣ m then ((c (i + 1)).multichoose (m / (i + 1)) : R) else 0 := by
-  ext m
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp [Nat.Partition.genFunTerm]
-  · simp [Nat.Partition.genFunTerm, coeff_one, hm]
-
 /-- The number of multisets of size `n` is the sum over the partitions `p` of `n` of the products
 `∏_i (Aᵢ multichoose (multiplicity of i in p))`. -/
 private theorem sum_partition_prod_multichoose (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
@@ -163,15 +153,14 @@ private theorem sum_partition_prod_multichoose (hA : A.FiniteSizes) (h0 : A.coun
   have hfac : HasProd (fun i ↦ 1 + Nat.Partition.genFunTerm f (i + 1)) (A.mset.ogf ℤ) := by
     refine ((Equiv.pnatEquivNat.symm.hasProd_iff).2 (hasProd_ogf_mset_int hA h0)).congr_fun
       fun i => ?_
-    rw [one_add_genFunTerm_multichoose]
+    rw [Nat.Partition.one_add_genFunTerm f (by simp [f])]
     ext m
     rw [Function.comp_apply, Equiv.pnatEquivNat_symm_apply, coeff_mk,
       coeff_expand_invOneSubPow_zpow_natCast, Nat.succPNat_coe]
   have h := congrArg (coeff n) ((Nat.Partition.hasProd_genFun f).unique hfac)
   rw [Nat.Partition.coeff_genFun, coeff_ogf] at h
-  rw [← Nat.cast_inj (R := ℤ), ← h]
-  push_cast [Finsupp.prod]
-  rfl
+  rw [← Nat.cast_inj (R := ℤ), ← h, Nat.cast_sum]
+  exact sum_congr rfl fun p _ => Nat.cast_finsuppProd _ _
 
 /-- **The multiset construction, product form** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, then `MSET(A)` has finite sizes and
@@ -187,12 +176,13 @@ theorem hasProd_ogf_mset (R : Type*) [CommSemiring R] [TopologicalSpace R] (hA :
   refine ⟨hA.mset h0, ?_⟩
   have hgen : Nat.Partition.genFun (fun j k ↦ ((A.count j).multichoose k : R)) = A.mset.ogf R := by
     ext n
-    rw [Nat.Partition.coeff_genFun, coeff_ogf, ← sum_partition_prod_multichoose hA h0 n]
-    push_cast [Finsupp.prod]
-    rfl
+    rw [Nat.Partition.coeff_genFun, coeff_ogf, ← sum_partition_prod_multichoose hA h0 n,
+      Nat.cast_sum]
+    exact sum_congr rfl fun p _ => (Nat.cast_finsuppProd _ _).symm
   have h := Nat.Partition.hasProd_genFun (fun j k ↦ ((A.count j).multichoose k : R))
   rw [hgen] at h
-  exact h.congr_fun fun i => (one_add_genFunTerm_multichoose R A.count i).symm
+  exact h.congr_fun fun i =>
+    (Nat.Partition.one_add_genFunTerm (fun j k ↦ ((A.count j).multichoose k : R)) (by simp)).symm
 
 /-! ### The exponential form -/
 
