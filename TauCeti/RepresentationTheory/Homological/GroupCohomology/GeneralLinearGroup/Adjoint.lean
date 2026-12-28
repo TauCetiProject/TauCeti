@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.Field.ZMod
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -54,15 +53,42 @@ theorem H1π_eq_zero_iff_of_upperRightHom (hu : ρ U = upperRightHom 1) (h2 : Is
   rw [← map_eq_zero_iff _ hinj, ← resNatTrans_app, resNatTrans_app_H1π_zpowers_eq_zero_iff,
     Rep.of_ρ, mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom _ hu h2]
 
+private theorem isUnit_two_and_adRepresentation_apply_of_sq
+    (hu : ρ U = upperRightHom 1) (he : U * D = D * (U * U)) :
+    IsUnit (2 : k) ∧ ∀ X : Matrix (Fin 2) (Fin 2) k, adRepresentation ρ D X 1 0 = 2 * X 1 0 := by
+  have h := congrArg ρ he
+  rw [map_mul, map_mul, map_mul, hu, ← AddChar.map_add_eq_mul, one_add_one_eq_two] at h
+  have h10 : ρ D 1 0 = 0 := by
+    simpa [Matrix.mul_apply, Fin.sum_univ_two] using
+      congrArg (fun g : GL (Fin 2) k ↦ g 0 0) h
+  have hd : ρ D 1 1 = 2 * ρ D 0 0 := by
+    apply add_left_cancel (a := ρ D 0 1)
+    rw [add_comm (ρ D 0 1) (2 * _)]
+    simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using
+      congrArg (fun g : GL (Fin 2) k ↦ g 0 1) h
+  have hdet := Matrix.isUnits_det_units (ρ D)
+  rw [det_fin_two, h10, mul_zero, sub_zero, hd, IsUnit.mul_iff, IsUnit.mul_iff] at hdet
+  refine ⟨hdet.2.1, ?_⟩
+  intro X
+  have hx : adRepresentation ρ D X * (ρ D : Matrix (Fin 2) (Fin 2) k) =
+      (ρ D : Matrix (Fin 2) (Fin 2) k) * X := by
+    rw [adRepresentation_apply, mul_assoc, Units.inv_mul, mul_one]
+  have heq := congrArg (fun Y : Matrix (Fin 2) (Fin 2) k ↦ Y 1 0) hx
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, h10, hd, mul_zero, zero_mul, add_zero,
+    zero_add] at heq
+  apply hdet.1.mul_left_inj.mp
+  rw [heq]
+  ring
+
 /-- Trace-zero adjoint cohomology vanishes if restriction to an upper transvection detects
-classes and conjugation by `D⁻¹` squares the generator while `D` doubles the lower-left entry. -/
+classes and conjugation by `D⁻¹` squares the generator. -/
 theorem subsingleton_H1_adZeroRepresentation_of_upperRightHom
     (hu : ρ U = upperRightHom 1) (he : U * D = D * (U * U))
-    (hd : ∀ X : Matrix (Fin 2) (Fin 2) k, adRepresentation ρ D X 1 0 = 2 * X 1 0)
-    (h2 : IsUnit (2 : k)) (h3 : IsUnit (3 : k))
+    (h3 : IsUnit (3 : k))
     (hinj : Function.Injective (groupCohomology.map (Subgroup.zpowers U).subtype
       (𝟙 (Rep.res (Subgroup.zpowers U).subtype (Rep.of (adZeroRepresentation ρ)))) 1)) :
     Subsingleton (H1 (Rep.of (adZeroRepresentation ρ))) := by
+  obtain ⟨h2, hd⟩ := isUnit_two_and_adRepresentation_apply_of_sq ρ hu he
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   refine H1_induction_on x fun c ↦ ?_
   apply (H1π_eq_zero_iff_of_upperRightHom ρ hu h2 hinj c).2
@@ -91,9 +117,8 @@ theorem subsingleton_H1_adZeroRepresentation (hp : 5 ≤ p) :
     (CharP.isUnit_ofNat_iff Fact.out).2 (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
   have h3 : IsUnit (3 : ZMod p) :=
     (CharP.isUnit_ofNat_iff Fact.out).2 (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
-  have h2k := h2.map (algebraMap (ZMod p) k)
   have h3k := h3.map (algebraMap (ZMod p) k)
-  rw [map_ofNat] at h2k h3k
+  rw [map_ofNat] at h3k
   let U := upperRightHom (1 : ZMod p)
   let ρ := GeneralLinearGroup.map (n := Fin 2) (algebraMap (ZMod p) k)
   have hu : ρ U = upperRightHom 1 := by rw [GeneralLinearGroup.map_upperRightHom, map_one]
@@ -113,11 +138,7 @@ theorem subsingleton_H1_adZeroRepresentation (hp : 5 ≤ p) :
       simp [D]
     rw [hc, ht, ← (one_add_one_eq_two : (1 : ZMod p) + 1 = 2), AddChar.map_add_eq_mul] at h
     exact h.symm
-  have hd (X : Matrix (Fin 2) (Fin 2) k) : adRepresentation ρ D X 1 0 = 2 * X 1 0 := by
-    unfold ρ D
-    rw [adRepresentation_apply, map_diagGL, coe_diagGL_mul_mul_inv_apply]
-    simp [ht, map_ofNat]
-  apply subsingleton_H1_adZeroRepresentation_of_upperRightHom ρ hu he hd h2k h3k
+  apply subsingleton_H1_adZeroRepresentation_of_upperRightHom ρ hu he h3k
   refine groupCohomology.map_subtype_injective_of_coprime (Subgroup.zpowers U)
     (A := Rep.of (adZeroRepresentation ρ)) (m := p) ?_ hcop 1
   let := Module.compHom (Rep.of (adZeroRepresentation ρ)) (algebraMap (ZMod p) k)
