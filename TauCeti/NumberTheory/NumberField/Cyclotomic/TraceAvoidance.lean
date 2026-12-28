@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
@@ -44,44 +45,7 @@ open TauCeti (rationalPrimeBelow prime_rationalPrimeBelow)
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-/-- A trace `ζ + ζ⁻¹` of a root of unity which descends to the base field already belongs
-to its ring of integers. -/
-theorem IsOfFinOrder.exists_integer_of_algebraMap_eq_add_inv {ζ : L} (hζ : IsOfFinOrder ζ)
-    {t : K} (ht : algebraMap K L t = ζ + ζ⁻¹) : ∃ u : 𝓞 K, (u : K) = t := by
-  have hi : IsIntegral ℤ t := by
-    apply (isIntegral_algebraMap_iff (B := L)).mp
-    rw [ht]
-    have hz := IsPrimitiveRoot.orderOf ζ
-    exact (hz.isIntegral hζ.orderOf_pos).add (hz.inv.isIntegral hζ.orderOf_pos)
-  exact ⟨⟨t, hi⟩, RingOfIntegers.coe_mk hi⟩
-
 namespace IsPrimitiveRoot
-
-/-- Over a totally real number field, the traces `ζ + ζ⁻¹` in the base field are exactly
-those coming from roots of unity of degree at most two. This includes `ζ = ±1`. -/
-theorem add_inv_mem_range_iff_finrank_adjoin_le_two [NumberField K] [IsTotallyReal K]
-    {n : ℕ} [NeZero n] {ζ : L} (hζ : IsPrimitiveRoot ζ n) :
-    ζ + ζ⁻¹ ∈ Set.range (algebraMap K L) ↔ Module.finrank K K⟮ζ⟯ ≤ 2 := by
-  refine ⟨TauCeti.IntermediateField.finrank_adjoin_le_two_of_add_inv_mem_range, fun h ↦ ?_⟩
-  by_cases hn : 2 < n
-  · let E := K⟮ζ⟯
-    let z := AdjoinSimple.gen K ζ
-    have hz : IsPrimitiveRoot z n :=
-      hζ.of_map_of_injective (f := E.val) Subtype.val_injective
-    have : IsCyclotomicExtension {n} K E := hζ.intermediateField_adjoin_isCyclotomicExtension K
-    have : NumberField E := IsCyclotomicExtension.numberField {n} K E
-    rw [← Module.finrank_mul_finrank K K⟮z + z⁻¹⟯ E, hz.finrank_adjoin_add_inv_eq_two hn] at h
-    have hpos := Module.finrank_pos (R := K) (M := K⟮z + z⁻¹⟯)
-    obtain ⟨t, ht⟩ := mem_bot.mp (finrank_adjoin_simple_eq_one_iff.mp
-      (show Module.finrank K K⟮z + z⁻¹⟯ = 1 by omega))
-    refine ⟨t, ?_⟩
-    rw [← E.val.commutes, ht, map_add, map_inv₀]
-    rfl
-  have := NeZero.ne n
-  rcases (by omega : n = 1 ∨ n = 2) with rfl | rfl
-  · have he : ζ = 1 := by simpa using hζ.pow_eq_one
-    exact ⟨1 + 1, by simp [he]⟩
-  · exact ⟨-1 + -1, by simp [hζ.eq_neg_one_of_two_right]⟩
 
 /-- If `t = ζ + ζ⁻¹` belongs to the base, the primes dividing `t - 2` are exactly the
 primes whose residue characteristic has a power equal to the order of `ζ`. -/
@@ -92,11 +56,8 @@ theorem sub_two_mem_asIdeal_iff {n : ℕ} [NeZero n] {ζ : L} (hζ : IsPrimitive
     Ideal.exists_ideal_over_prime_of_isIntegral v.asIdeal (⊥ : Ideal (𝓞 L)) (by simp)
   have hp := prime_rationalPrimeBelow v
   have hpP : (rationalPrimeBelow v : 𝓞 L) ∈ P := by
-    have hm : (rationalPrimeBelow v : 𝓞 K) ∈ v.asIdeal := by
-      simpa only [Int.cast_natCast] using
-        (v.intCast_mem_asIdeal_iff (rationalPrimeBelow v : ℤ)).mpr (dvd_refl _)
-    rw [← hv, Ideal.mem_under, map_natCast] at hm
-    exact hm
+    rw [TauCeti.rationalPrimeBelow_def, ← hv, Ideal.under_under]
+    exact Int.absNorm_under_mem P
   have hz := hζ.toInteger_isPrimitiveRoot
   have he : hζ.toInteger * algebraMap (𝓞 K) (𝓞 L) (t - 2) = (hζ.toInteger - 1) ^ 2 := by
     apply RingOfIntegers.coe_injective
@@ -105,14 +66,8 @@ theorem sub_two_mem_asIdeal_iff {n : ℕ} [NeZero n] {ζ : L} (hζ : IsPrimitive
     rw [← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger, ht]
     field_simp [hζ.ne_zero (NeZero.ne n)]
     ring
-  rw [← hv, Ideal.mem_under]
-  have hm : algebraMap (𝓞 K) (𝓞 L) (t - 2) ∈ P ↔ hζ.toInteger - 1 ∈ P := by
-    refine ⟨fun h ↦ hP.mem_of_pow_mem 2 (he ▸ P.mul_mem_left hζ.toInteger h), fun h ↦ ?_⟩
-    have hmul := P.pow_mem_of_mem h 2 (by decide)
-    rw [← he] at hmul
-    exact (hP.mem_or_mem hmul).resolve_left fun hu ↦
-      hP.ne_top (P.eq_top_of_isUnit_mem hu (hz.isUnit (NeZero.ne n)))
-  rw [hm]
+  rw [← hv, Ideal.mem_under, ← P.unit_mul_mem_iff_mem (hz.isUnit (NeZero.ne n)), he,
+    hP.pow_mem_iff_mem 2 (by decide)]
   constructor
   · intro h
     obtain ⟨k, hk⟩ := TauCeti.exists_pow_prime_pow_eq_one_of_sub_one_mem hP.ne_top hp hpP
@@ -135,8 +90,8 @@ end IsPrimitiveRoot
 namespace IsDedekindDomain.HeightOneSpectrum
 
 /-- The root-of-unity condition at an auxiliary prime. Only traces in the ground field
-are tested. Over a totally real field this covers exactly the roots of unity of degree
-at most two. -/
+are tested. Over a totally real number field this covers exactly the nontrivial roots of
+unity of degree at most two. -/
 def AvoidsCyclotomicTraces (v : HeightOneSpectrum (𝓞 K)) : Prop :=
   ∀ ⦃ζ : AlgebraicClosure K⦄, IsOfFinOrder ζ → ζ ≠ 1 → ∀ ⦃t : 𝓞 K⦄,
     algebraMap K (AlgebraicClosure K) (t : K) = ζ + ζ⁻¹ → t - 2 ∉ v.asIdeal
@@ -207,6 +162,10 @@ theorem avoidsCyclotomicTraces_of_finrank_lt (v : HeightOneSpectrum (𝓞 K))
   exact hv.not_ge ((Nat.le_of_dvd (Nat.mul_pos Module.finrank_pos Module.finrank_pos) hd).trans
     ((Nat.mul_le_mul_left _ hdeg).trans_eq (mul_comm _ _)))
 
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace TauCeti
+
 /-- Only finitely many primes divide the trace defect of any nontrivial root of unity
 whose trace belongs to the base field. -/
 theorem finite_not_avoidsCyclotomicTraces (K : Type*) [Field K] [NumberField K] :
@@ -218,4 +177,4 @@ theorem finite_not_avoidsCyclotomicTraces (K : Type*) [Field K] [NumberField K] 
   exact (TauCeti.mem_primesDividing hN v).mpr (Int.natCast_dvd_natCast.mpr
     (Nat.dvd_factorial (prime_rationalPrimeBelow v).pos (by omega)))
 
-end IsDedekindDomain.HeightOneSpectrum
+end TauCeti

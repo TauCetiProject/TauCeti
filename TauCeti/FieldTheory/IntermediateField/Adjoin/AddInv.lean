@@ -150,11 +150,9 @@ theorem finrank_adjoin_le_two_of_add_inv_mem_range {x : Ω}
   let z := AdjoinSimple.gen k x
   have h := finrank_adjoin_add_inv_le_two (adjoin_adjoinSimple_gen_eq_top (F := k) x)
   have hbot : k⟮z + z⁻¹⟯ = ⊥ := by
-    obtain ⟨t, ht⟩ := ht
-    refine adjoin_simple_eq_bot_iff.mpr (mem_bot.mpr ⟨t, ?_⟩)
-    apply_fun E.val using E.val.injective
-    rw [AlgHom.commutes, map_add, map_inv₀, ht]
-    rfl
+    rw [adjoin_simple_eq_bot_iff, ← map_mem_map ⊥ E.val, IntermediateField.map_bot,
+      map_add, map_inv₀, coe_val, AdjoinSimple.coe_gen, mem_bot]
+    exact ht
   rwa [hbot, finrank_bot'] at h
 
 variable {k} in
