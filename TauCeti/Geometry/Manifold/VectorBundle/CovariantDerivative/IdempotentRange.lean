@@ -148,7 +148,13 @@ theorem isMetricCompatible_rangeConnection
   rw [rangeConnection_eq_summand]
   refine CovariantDerivative.isMetricCompatible_trivial.summand _ _ fun x a b ↦ ?_
   have h : p x (a : F) = a := ContinuousLinearMap.IsIdempotentElem.apply_coe_range (hidem x) a
-  rw [rangeInclusion_apply, rangeInnerProductSpace_inner, coe_rangeRetraction_apply]
+  -- The chosen range metric keeps the ambient norm, even across the module boundary.
+  have hinner (c : (p x).range) : ⟪a, c⟫_ℝ = ⟪(a : F), (c : F)⟫_ℝ := by
+    rw [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two a c,
+      real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two (a : F) (c : F)]
+    simp only [← Submodule.norm_coe a, ← Submodule.norm_coe c, ← Submodule.norm_coe (a - c),
+      Submodule.coe_sub]
+  rw [rangeInclusion_apply, hinner, coe_rangeRetraction_apply]
   exact (congrArg (fun w : F ↦ ⟪w, b⟫_ℝ) h).symm.trans (hsymm x a b)
 
 end Metric

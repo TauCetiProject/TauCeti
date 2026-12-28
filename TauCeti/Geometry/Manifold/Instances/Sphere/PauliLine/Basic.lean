@@ -227,40 +227,46 @@ theorem pauliProjection_coe {ε : ℤˣ} {x : S²} (a : PauliLine ε x) :
 
 /-- A unit vector `z` with `h(z) = ε x` is a frame of `L_ε` at `x`. -/
 def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) :
-    ℂ ≃L[ℂ] PauliLine ε x :=
+    ℂ ≃L[ℂ] PauliLine ε x := by
   have hzz : ⟪(z : ℂ²), (z : ℂ²)⟫_ℂ = 1 :=
     inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere z)
-  LinearEquiv.toContinuousLinearEquiv
-    { toFun c := ⟨c • (z : ℂ²), mem_range_pauliProjection_iff.2 <| pauliProjection_eq_iff.1 <| by
-        rw [pauliProjection_eq_inner_smul hz, inner_smul_right, hzz, mul_one]⟩
-      map_add' c d := Subtype.ext (add_smul _ _ _)
-      map_smul' r c := Subtype.ext (smul_assoc _ _ _)
-      invFun w := ⟪(z : ℂ²), (w : ℂ²)⟫_ℂ
-      left_inv c := by simp [inner_smul_right]
-      right_inv w := Subtype.ext
-        ((pauliProjection_eq_inner_smul hz (w : ℂ²)).symm.trans (pauliProjection_coe w)) }
+  let zL : PauliLine ε x := ⟨(z : ℂ²), mem_range_pauliProjection_iff.2 <|
+    pauliProjection_eq_iff.1 <| by rw [pauliProjection_eq_inner_smul hz, hzz, one_smul]⟩
+  refine ContinuousLinearEquiv.ofContinuousLinearMap
+    (ContinuousLinearMap.toSpanSingleton ℂ zL) (innerSL ℂ zL) ?_ ?_
+  · apply ContinuousLinearMap.ext
+    intro w
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
+      innerSL_apply_apply, ContinuousLinearMap.id_apply]
+    apply Subtype.ext
+    rw [Submodule.coe_smul, Submodule.coe_inner]
+    exact (pauliProjection_eq_inner_smul hz (w : ℂ²)).symm.trans (pauliProjection_coe w)
+  · apply ContinuousLinearMap.ext
+    intro c
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
+      innerSL_apply_apply, ContinuousLinearMap.id_apply, Submodule.coe_inner, Submodule.coe_smul]
+    change ⟪(z : ℂ²), c • (z : ℂ²)⟫_ℂ = c
+    rw [inner_smul_right, hzz, mul_one]
 
 /-- The frame `z` of `L_ε` is `c ↦ c z`. -/
 @[simp]
 theorem coe_pauliLineEquiv_apply {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) (c : ℂ) :
-    (pauliLineEquiv hz c : ℂ²) = c • (z : ℂ²) :=
-  (rfl)
+    (pauliLineEquiv hz c : ℂ²) = c • (z : ℂ²) := by
+  rw [pauliLineEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+    ContinuousLinearMap.toSpanSingleton_apply, Submodule.coe_smul]
 
 /-- The coordinate of `w` in the frame `z` of `L_ε` is `⟪z, w⟫`. -/
 @[simp]
 theorem pauliLineEquiv_symm_apply {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x)
-    (w : PauliLine ε x) : (pauliLineEquiv hz).symm w = ⟪(z : ℂ²), (w : ℂ²)⟫_ℂ :=
-  (rfl)
+    (w : PauliLine ε x) : (pauliLineEquiv hz).symm w = ⟪(z : ℂ²), (w : ℂ²)⟫_ℂ := by
+  rw [pauliLineEquiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+    ContinuousLinearEquiv.coe_ofContinuousLinearMap, innerSL_apply_apply, Submodule.coe_inner]
 
 /-- The fibres of `L_ε` are complex lines. -/
 theorem nonempty_pauliLineEquiv (ε : ℤˣ) (x : S²) :
     Nonempty (ℂ ≃L[ℂ] (pauliProjection ε x).range) :=
   let ⟨_, hz⟩ := hopfMap_surjective (ε • x)
   ⟨pauliLineEquiv hz⟩
-
-/-- The topology of the total space of `L_ε`, as a subbundle of `S² × ℂ²`. -/
-instance (ε : ℤˣ) : TopologicalSpace (TotalSpace ℂ (PauliLine ε)) :=
-  instTopologicalSpaceTotalSpaceRange ℂ (pauliProjection ε)
 
 /-- The eigenline `L_ε` is a fibre bundle over `S²`. -/
 instance (ε : ℤˣ) : FiberBundle ℂ (PauliLine ε) :=
@@ -285,11 +291,6 @@ instance (ε : ℤˣ) : ContMDiffVectorBundle ∞ ℂ (PauliLine ε) (𝓡 2) :=
 instance (ε : ℤˣ) (x : S²) : InnerProductSpace ℝ (PauliLine ε x) :=
   rangeInnerProductSpace (pauliProjection ε) x
 
-/-- The real inner product of `L_ε` is that of `ℂ²`. -/
-theorem real_inner_pauliLine {ε : ℤˣ} {x : S²} (a b : PauliLine ε x) :
-    ⟪a, b⟫_ℝ = ⟪(a : ℂ²), (b : ℂ²)⟫_ℝ :=
-  rangeInnerProductSpace_inner (pauliProjection ε) x a b
-
 /-- The metric that `L_ε` inherits from `ℂ²` is smooth. -/
 instance (ε : ℤˣ) : IsContMDiffRiemannianBundle (𝓡 2) ∞ ℂ (PauliLine ε) :=
   isContMDiffRiemannianBundle_range (contMDiff_pauliProjection ε)
@@ -310,14 +311,6 @@ theorem contMDiff_pauliLine_section_iff {ε : ℤˣ} {s : Π x, PauliLine ε x} 
       (fun x ↦ TotalSpace.mk' ℂ (E := PauliLine ε) x (s x)) ↔
       ContMDiff (𝓡 2) 𝓘(ℝ, ℂ²) ∞ fun x ↦ (s x : ℂ²) :=
   forall_congr' fun x ↦ contMDiffAt_pauliLine_section_iff (s := s) (x := x)
-
-/-- A section of `L_ε` differentiable at a point is differentiable there as a function to `ℂ²`. -/
-theorem mdifferentiableAt_coe_pauliLine {ε : ℤˣ} {s : Π x, PauliLine ε x} {x : S²}
-    (hs : MDifferentiableAt (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ))
-      (fun y ↦ TotalSpace.mk' ℂ (E := PauliLine ε) y (s y)) x) :
-    MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ²) (fun y ↦ (s y : ℂ²)) x :=
-  mdifferentiableAt_coe_range (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε) (by simp) (s := s) hs
 
 /-- The inclusion of `L_ε` in `S² × ℂ²` is smooth. -/
 theorem contMDiff_pauliInclusion (ε : ℤˣ) :
@@ -400,14 +393,14 @@ theorem isHermitianLine_pauliConnection (ε : ℤˣ) :
   (isMetricCompatible_pauliConnection ε).isHermitianLine Complex.finrank_real_complex
     (contMDiff_pauliComplexStructure ε)
     (fun x a b ↦ by
-      rw [real_inner_pauliLine, real_inner_pauliLine, coe_pauliComplexStructure_apply,
-        coe_pauliComplexStructure_apply]
-      have hI (v w : ℂ²) : ⟪I • v, I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
-        real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) (E := ℂ²) Complex.norm_I v w
-      exact real_inner_I_smul_left (E := ℂ²) hI (a : ℂ²) (b : ℂ²))
-    fun x a ↦ Subtype.ext <| by
-      rw [coe_pauliComplexStructure_apply, coe_pauliComplexStructure_apply, Submodule.coe_neg]
-      exact Complex.I_smul_I_smul (a : ℂ²)
+      rw [pauliComplexStructure_apply, pauliComplexStructure_apply]
+      have hI (v w : PauliLine ε x) : ⟪I • v, I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
+        real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) (E := PauliLine ε x) Complex.norm_I v w
+      exact @real_inner_I_smul_left (PauliLine ε x) _
+        (rangeInnerProductSpace (pauliProjection ε) x) _ hI a b)
+    fun x a ↦ by
+      rw [pauliComplexStructure_apply, pauliComplexStructure_apply]
+      exact Complex.I_smul_I_smul (X := PauliLine ε x) a
 
 /-- The curvature form `f_ε` of the Pauli connection, with `R = f_ε i`. -/
 abbrev pauliCurvatureForm (ε : ℤˣ) : RoughForm (𝓡 2) S² ℝ 2 :=
