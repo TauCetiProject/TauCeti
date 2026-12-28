@@ -56,17 +56,12 @@ theorem IsFractionalClique.sumElim (hy : G.IsFractionalClique y)
     rintro (v | w)
     exacts [hy.nonneg v, hz.nonneg w]
   sum_le_one {s} hs := by
-    have hl : G.IsIndepSet (s.toLeft : Set V) := fun a ha b hb hab hadj ↦
-      hs (mem_toLeft.1 ha) (mem_toLeft.1 hb) (Sum.inl_injective.ne hab) (join_adj_inl_inl.2 hadj)
-    have hr : H.IsIndepSet (s.toRight : Set W) := fun a ha b hb hab hadj ↦
-      hs (mem_toRight.1 ha) (mem_toRight.1 hb) (Sum.inr_injective.ne hab)
-        (join_adj_inr_inr.2 hadj)
     rw [← s.toLeft_disjSum_toRight, sum_disjSum]
     -- Vertices on different sides are adjacent, so one side does not meet `s`.
     rcases s.toLeft.eq_empty_or_nonempty with h | ⟨a, ha⟩
-    · simpa [h] using hz.sum_le_one hr
+    · simpa [h] using hz.sum_le_one hs.toRight_of_join
     · rcases s.toRight.eq_empty_or_nonempty with h | ⟨b, hb⟩
-      · simpa [h] using hy.sum_le_one hl
+      · simpa [h] using hy.sum_le_one hs.toLeft_of_join
       · exact (hs (mem_toLeft.1 ha) (mem_toRight.1 hb) Sum.inl_ne_inr join_adj_inl_inr).elim
 
 /-- The product of nonnegative vertex weights of `G` and `H` under which cliques have total weight
@@ -105,8 +100,10 @@ theorem fractionalChromaticNumber_join :
       (by rintro (s | t); exacts [hu.nonneg s, hw.nonneg t])
       (by
         rintro (s | t) h
-        · simpa [IsIndepSet, Set.Pairwise] using hu.isIndepSet h
-        · simpa [IsIndepSet, Set.Pairwise] using hw.isIndepSet h)
+        · rw [Sum.elim_inl, coe_map]
+          exact isIndepSet_join_image_inl.2 (hu.isIndepSet h)
+        · rw [Sum.elim_inr, coe_map]
+          exact isIndepSet_join_image_inr.2 (hw.isIndepSet h))
       (by
         rintro (v | v)
         · simpa [sum_filter] using hu.one_le_sum v
