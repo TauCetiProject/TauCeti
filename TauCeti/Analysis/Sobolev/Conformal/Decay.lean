@@ -23,7 +23,8 @@ Let `ρ (ds² + dt²)` be a conformal metric of bounded geometry on an open set 
   `W^{1,p}_0` tend to zero along the ends.
 * If the representative is `C¹` on `U`, then the element is the class of its orthonormal jet
   (`TauCeti.ConformalSobolev.ae_eq_orthonormalJet_continuousValue`), since classical derivatives are
-  weak derivatives. So elements whose `C¹` representatives agree on `U` are equal.
+  weak derivatives. Applied to differences, this shows that elements whose representatives agree on
+  `U` are equal (`TauCeti.ConformalSobolev.eq_of_eqOn_continuousValue`).
 
 ## References
 
@@ -80,15 +81,19 @@ theorem ae_eq_orthonormalJet_continuousValue (hρ : HasBoundedGeometry U ρ) (hp
   refine Prod.ext h₁ (Prod.ext ?_ ?_) <;> simp [smul_smul, inv_mul_cancel₀ hs]
 
 /-- For `2 < p < ∞` and a weight of bounded geometry on `U`, two elements of `W^{1,p}_0(U, V)` whose
-continuous representatives are `C¹` on `U` and agree there are equal. -/
+continuous representatives agree on `U` are equal. -/
 theorem eq_of_eqOn_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
-    {x y : W1p V U ρ p} (hx : ContDiffOn ℝ 1 (continuousValue p hρ x) U)
-    (h : EqOn (continuousValue p hρ x) (continuousValue p hρ y) U) : x = y := by
-  refine Subtype.ext (Lp.ext ?_)
-  filter_upwards [ae_eq_orthonormalJet_continuousValue hρ hp hpt hx,
-    ae_eq_orthonormalJet_continuousValue hρ hp hpt (hx.congr fun z hz ↦ (h hz).symm),
-    ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet] with z h₁ h₂ hz
-  rw [h₁, h₂, orthonormalJet_apply, orthonormalJet_apply, h hz,
-    (h.eventuallyEq_of_mem (hρ.isWeight.isOpen.mem_nhds hz)).fderiv_eq]
+    {x y : W1p V U ρ p} (h : EqOn (continuousValue p hρ x) (continuousValue p hρ y) U) :
+    x = y := by
+  -- The representative of `x - y` vanishes on `U`, so it is `C¹` there, with vanishing jet.
+  have h0 : EqOn (continuousValue p hρ (x - y)) 0 U := fun z hz ↦ by
+    rw [map_sub, sub_apply, h hz, sub_self, Pi.zero_apply]
+  refine sub_eq_zero.1 (Subtype.ext (Lp.ext ?_))
+  filter_upwards [ae_eq_orthonormalJet_continuousValue hρ hp hpt (contDiffOn_const.congr h0),
+    ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet,
+    Lp.coeFn_zero (V × V × V) p (areaMeasure U ρ)] with z h₁ hz h₂
+  rw [h₁, orthonormalJet_apply, h0 hz,
+    (h0.eventuallyEq_of_mem (hρ.isWeight.isOpen.mem_nhds hz)).fderiv_eq]
+  exact Eq.trans (by simp) h₂.symm
 
 end TauCeti.ConformalSobolev

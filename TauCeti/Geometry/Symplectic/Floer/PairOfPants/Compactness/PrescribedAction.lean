@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Convergence
 
 /-!
@@ -49,6 +50,8 @@ with `s → ∞` at the puncture.
   the target set and the energy bound.
 * `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPairsOfPants`: Floer pairs of pants are as regular
   as the data.
+* `TauCeti.SymplecticForm.floerPairsOfPants_pairOfPantsPerturbation_subset`: the energy bound for
+  the pair-of-pants perturbation of bounded Hamiltonians.
 * In the same namespace,
   `exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants`: along an end `r`
   with nondegenerate orbits a Floer pair of pants converges to an orbit of action `a_r`.
@@ -241,6 +244,45 @@ theorem contDiffOn_of_mem_floerPairsOfPants {ℓ : ℕ∞}
     (isOpen_thricePuncturedSphereReal.prod isOpen_univ) hJ hKs hKt (fun _ hz ↦ ⟨hz, mem_univ _⟩)
     (contDiffOn_one_of_mem_floerPairsOfPants hu) fun _ ↦
       isComplexLinearMap_of_mem_floerPairsOfPants hu
+
+/-- **The energy bound for the pair-of-pants perturbation.** Let `K` be the pair-of-pants
+perturbation (`TauCeti.Floer.pairOfPantsPerturbation`) of smooth `1`-periodic Hamiltonians with
+`|H_q| ≤ b_q`, and let the smooth structures `J(z, x)` be tamed by `ω` for `x ∈ B`. Then every Floer
+pair of pants in `B` with finite energy and actions `a_q` at the ends has energy at most
+`∑ q, a_q + ∑ q, b_q`. The `a_q` are read in the positive end charts, so that `a_∞` is minus the
+action of the output orbit. -/
+theorem floerPairsOfPants_pairOfPantsPerturbation_subset (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ (⊤ : ℕ∞) (uncurry (H q))) {b : Puncture → ℝ}
+    (hb : ∀ q t x, |H q t x| ≤ b q)
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x)) (E' : ℝ) :
+    ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B E' a ⊆
+      ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B (∑ q, a q + ∑ q, b q) a := by
+  intro u hu
+  have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation hH hHs v
+  have hus := contDiffOn_of_mem_floerPairsOfPants ((hK 1).of_le (by simp))
+    ((hK Complex.I).of_le (by simp)) hJ hu
+  refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
+    mapsTo_of_mem_floerPairsOfPants hu, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu, ?_,
+    tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
+  -- Read in the end charts, the actions of the loops of `u` along the end `q` tend to `±a_q`.
+  have h := ω.lintegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
+    (fun q ↦ (hHs q).of_le (by simp)) hb (hus.of_le (by simp))
+    (fun z hz ↦ hJt z hz _ (mapsTo_of_mem_floerPairsOfPants hu hz))
+    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) (a := fun q ↦ q.endSign * a q)
+    fun q ↦ ?_
+  · have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
+        Complex.equivRealProdCLM.symm z ≠ 1} = thricePuncturedSphereReal :=
+      ext fun _ ↦ mem_thricePuncturedSphereReal_iff.symm
+    simpa only [hS, ← mul_assoc, endSign_mul_self, one_mul] using h
+  refine ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul q.endSign).congr
+    fun s ↦ ?_
+  rw [hamiltonianAction_positiveEndHamiltonian (hH q)
+    (fun t ↦ by simp only [comp_apply, positiveEndChart_add_one]), ← mul_assoc, endSign_mul_self,
+    one_mul]
+  simp only [comp_apply, positiveEndChart_mk, ← mul_assoc, endSign_mul_self, one_mul, endChart_mk]
 
 /-- **The actions on an end of a Floer pair of pants.** Let `K` be equal to `H_r(t) dt` beyond `T₀`
 on the end `r`, for a `1`-periodic `C¹` Hamiltonian `H_r`, and suppose that beyond `T₀` the

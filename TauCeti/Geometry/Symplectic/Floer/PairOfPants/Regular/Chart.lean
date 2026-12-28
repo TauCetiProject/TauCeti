@@ -7,15 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Fredholm.Basic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.Fredholm.LevelSet.Compact
 import TauCeti.Analysis.Sobolev.Conformal.Decay
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Regular.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
@@ -66,16 +64,10 @@ The proof has two parts.
   `S`, and lose no energy at the ends. So they are `u + ξ_k` with `ξ_k → 0` in `W^{1,p}_0`. Hence
   `ξ ↦ v + ξ` is a homeomorphism from the small zeros onto an open subset of the moduli space.
 
-## Main definitions
-
-* `TauCeti.SymplecticForm.floerPairsOfPantsSpace`: the moduli space, a set in `C(S, V)`.
-
 ## Main results
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `floerPairsOfPants_pairOfPantsPerturbation_subset`: the energy bound for the pair-of-pants
-  perturbation of bounded Hamiltonians.
 * `eventually_nhds_exists_norm_le_eq_add_continuousValue`: solutions close to `u` in the
   compact-open topology are close to it in `W^{1,p}`.
 * `exists_hasStrictFDerivAt_forall_eq_zero_iff_mem_floerPairsOfPants`: the solutions `v + ξ` are the
@@ -102,83 +94,6 @@ open TauCeti.ConformalSobolev TauCeti.Floer
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
-
-section Space
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ}
-  {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V} {E : ℝ} {a : Puncture → ℝ}
-
-/-- The **moduli space of Floer pairs of pants with prescribed actions at the ends**, in a
-symplectic vector space: the set of continuous maps on the pair of pants `S = ℂ ∖ {0, 1}` which are
-restrictions of the maps in `TauCeti.SymplecticForm.floerPairsOfPants`, with the compact-open
-topology of `C(S, V)`. -/
-def floerPairsOfPantsSpace (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
-    (J : ℝ × ℝ → V → AlmostComplexStructure V) (H : Puncture → ℝ → V → ℝ) (B : Set V) (E : ℝ)
-    (a : Puncture → ℝ) : Set C(thricePuncturedSphereReal, V) :=
-  {f | ∃ u ∈ ω.floerPairsOfPants K J H B E a, ∀ z, f z = u z}
-
-@[simp]
-theorem mem_floerPairsOfPantsSpace {f : C(thricePuncturedSphereReal, V)} :
-    f ∈ ω.floerPairsOfPantsSpace K J H B E a ↔
-      ∃ u ∈ ω.floerPairsOfPants K J H B E a, ∀ z, f z = u z :=
-  Iff.rfl
-
-/-- A map `f : C(S, V)` lies in the moduli space exactly when an extension `u` of `f` to the plane,
-no matter which, is a Floer pair of pants. -/
-theorem mem_floerPairsOfPantsSpace_iff_of_forall_apply_eq {f : C(thricePuncturedSphereReal, V)}
-    {u : ℝ × ℝ → V} (h : ∀ z, f z = u z) :
-    f ∈ ω.floerPairsOfPantsSpace K J H B E a ↔ u ∈ ω.floerPairsOfPants K J H B E a :=
-  ⟨fun ⟨_, hv, hfv⟩ ↦ (mem_floerPairsOfPants_congr fun z hz ↦
-    (hfv ⟨z, hz⟩).symm.trans (h ⟨z, hz⟩)).1 hv, fun hu ↦ ⟨u, hu, h⟩⟩
-
-/-- The moduli space of Floer pairs of pants is second countable. -/
-theorem secondCountableTopology_floerPairsOfPantsSpace :
-    SecondCountableTopology (ω.floerPairsOfPantsSpace K J H B E a) := by
-  have : LocallyCompactSpace thricePuncturedSphereReal :=
-    isOpen_thricePuncturedSphereReal.locallyCompactSpace
-  infer_instance
-
-/-- **The energy bound for the pair-of-pants perturbation.** Let `K` be the pair-of-pants
-perturbation (`TauCeti.Floer.pairOfPantsPerturbation`) of smooth `1`-periodic Hamiltonians with
-`|H_q| ≤ b_q`, and let the smooth structures `J(z, x)` be tamed by `ω` for `x ∈ B`. Then every Floer
-pair of pants in `B` with finite energy and actions `a_q` at the ends has energy at most
-`∑ q, a_q + ∑ q, b_q`. The `a_q` are read in the positive end charts, so that `a_∞` is minus the
-action of the output orbit. -/
-theorem floerPairsOfPants_pairOfPantsPerturbation_subset (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ (⊤ : ℕ∞) (uncurry (H q))) {b : Puncture → ℝ}
-    (hb : ∀ q t x, |H q t x| ≤ b q)
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x)) (E' : ℝ) :
-    ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B E' a ⊆
-      ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B (∑ q, a q + ∑ q, b q) a := by
-  intro u hu
-  have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation hH hHs v
-  have hus := contDiffOn_of_mem_floerPairsOfPants ((hK 1).of_le (by simp))
-    ((hK Complex.I).of_le (by simp)) hJ hu
-  refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
-    mapsTo_of_mem_floerPairsOfPants hu, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu, ?_,
-    tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
-  -- Read in the end charts, the actions of the loops of `u` along the end `q` tend to `±a_q`.
-  have h := ω.lintegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-    (fun q ↦ (hHs q).of_le (by simp)) hb (hus.of_le (by simp))
-    (fun z hz ↦ hJt z hz _ (mapsTo_of_mem_floerPairsOfPants hu hz))
-    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) (a := fun q ↦ q.endSign * a q)
-    fun q ↦ ?_
-  · have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
-        Complex.equivRealProdCLM.symm z ≠ 1} = thricePuncturedSphereReal :=
-      ext fun _ ↦ mem_thricePuncturedSphereReal_iff.symm
-    simpa only [hS, ← mul_assoc, endSign_mul_self, one_mul] using h
-  refine ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul q.endSign).congr
-    fun s ↦ ?_
-  rw [hamiltonianAction_positiveEndHamiltonian (hH q)
-    (fun t ↦ by simp only [comp_apply, positiveEndChart_add_one]), ← mul_assoc, endSign_mul_self,
-    one_mul]
-  simp only [comp_apply, positiveEndChart_mk, ← mul_assoc, endSign_mul_self, one_mul, endChart_mk]
-
-end Space
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
@@ -257,8 +172,7 @@ theorem eventually_nhds_exists_norm_le_eq_add_continuousValue (hp : 2 < p) (hpt 
     ((hsmooth (hw _)).sub (hsmooth hu)).of_le hle
   refine hgε (φ n) ⟨⟨_, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt hC hn⟩, ?_,
     fun z ↦ ?_⟩
-  · change ‖hn.toLp _‖ ≤ ε
-    rw [Lp.norm_toLp]
+  · rw [← Submodule.norm_coe, Lp.norm_toLp]
     exact ENNReal.toReal_le_of_le_ofReal hε.le hnε
   · rw [eqOn_continuousValue_of_ae_eq hasBoundedGeometry_cylindricalWeight hp hpt hC.continuousOn
       (hn.coeFn_toLp.mono fun z hz ↦ by rw [hz, orthonormalJet_apply]) z.property, hgw,
@@ -282,15 +196,13 @@ private theorem exists_isOpenEmbedding_add_continuousValue (hp : 2 < p) (hpt : p
       ContDiffOn ℝ 1 w thricePuncturedSphereReal := contDiffOn_one_of_mem_floerPairsOfPants hw
   let G : Z → ω.floerPairsOfPantsSpace K J H B E a := fun x ↦
     ⟨⟨fun z ↦ v z + ι x.val z, (hsmooth ((hZ x).1 x.property).2).continuousOn.domRestrict⟩,
-      _, ((hZ x).1 x.property).2, fun _ ↦ rfl⟩
+      mem_floerPairsOfPantsSpace.2 ⟨_, ((hZ x).1 x.property).2, fun _ ↦ rfl⟩⟩
   have hGc : Continuous G := by
     refine Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _ ?_) _
     exact ((hsmooth hv).continuousOn.domRestrict.comp continuous_snd).add
       ((ι.continuous.comp continuous_subtypeVal.fst').eval continuous_subtypeVal.snd')
   have hGi : Injective G := fun x y hxy ↦ Subtype.ext <| by
-    refine eq_of_eqOn_continuousValue hasBoundedGeometry_cylindricalWeight hp hpt
-      (((hsmooth ((hZ x).1 x.property).2).sub (hsmooth hv)).congr fun z _ ↦
-        (add_sub_cancel_left (v z) (ι x.val z)).symm) fun z hz ↦ ?_
+    refine eq_of_eqOn_continuousValue hasBoundedGeometry_cylindricalWeight hp hpt fun z hz ↦ ?_
     exact add_left_cancel (congrArg (fun g ↦ g.val ⟨z, hz⟩) hxy)
   refine ⟨G, .of_continuous_injective_isOpenMap hGc hGi (isOpenMap_iff_nhds_le.2 fun x s hs ↦ ?_),
     fun _ _ ↦ rfl⟩
@@ -362,14 +274,6 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_mem_floerPairsOfPants (hp : 
     isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos
     (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
     hJ' hG'
-  -- The Hamiltonian vector fields are differentiable over `S`.
-  have hX {k : ℝ × ℝ → V → ℝ}
-      (hk : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry k) (thricePuncturedSphereReal ×ˢ univ)) (z : ℝ × ℝ)
-      (hz : z ∈ thricePuncturedSphereReal) (y : V) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (k z)) y :=
-    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) ((hk.of_le (hle (n := 2))).contDiffAt
-      ((hS.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩))).differentiableAt one_ne_zero).comp y
-        ((differentiableAt_const z).prodMk differentiableAt_id)
   -- The derivative of `v` is bounded in the cylindrical metric.
   obtain ⟨C, hC⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le
     (contDiffOn_one_of_mem_floerPairsOfPants hv) fun r ↦
@@ -381,7 +285,9 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_mem_floerPairsOfPants (hp : 
     (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
-    hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKs) (hX hKt)
+    hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
+    (fun _ ↦ ω.differentiableAt_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle))
+    (fun _ ↦ ω.differentiableAt_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle))
     (contDiffOn_one_of_mem_floerPairsOfPants hv).continuousOn (B := C * ‖((0, 1) : ℝ × ℝ)‖)
     (fun z hz ↦ (((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
       (by gcongr; exact hC z hz))
@@ -455,8 +361,7 @@ that each Floer pair of pants in `B` with actions `a` takes values in a compact 
 a neighbourhood, and that, for some `2 < p < ∞` and `n`, their linearized operators
 `W^{1,p}_0(S, V) → Lᵖ(S, V)` are onto and Fredholm of index `n`. Then the moduli space
 `TauCeti.SymplecticForm.floerPairsOfPantsSpace`, which is Hausdorff as a subspace of `C(S, V)` and
-second countable by `TauCeti.SymplecticForm.secondCountableTopology_floerPairsOfPantsSpace`, is a
-topological manifold modelled on `ℝⁿ`. -/
+second countable, is a topological manifold modelled on `ℝⁿ`. -/
 theorem nonempty_chartedSpace_floerPairsOfPantsSpace (hp : 2 < p) (hpt : p ≠ ∞)
     (hconf : ∀ u ∈ ω.floerPairsOfPants K J H B E a,
       ∃ B₀, IsCompact B₀ ∧ B ∈ 𝓝ˢ B₀ ∧ MapsTo u thricePuncturedSphereReal B₀)

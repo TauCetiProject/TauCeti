@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.Sobolev.Cylinder.Morrey
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
