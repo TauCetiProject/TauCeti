@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.NumericalLattice
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.SmallRankUnimodular
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.NumberTheory.IntegralLattice.EvenUnimodular.Genus
 import TauCeti.NumberTheory.IntegralLattice.RationalForm
 
@@ -19,12 +20,18 @@ An even unimodular lattice of signature `(1, 0, 9)` is integrally isometric to
 `U ⊕ E₈(-1)`. The common genus supplies a rational isotropic vector, which splits off an integral
 hyperbolic plane. The negative definite complement is identified by rank-eight uniqueness.
 
+This is the signature `(1, 0, 9)` case of Milnor's classification of indefinite even unimodular
+lattices, and the proof specializes his argument: split off a hyperbolic plane along an isotropic
+vector, then identify the definite complement. The Dolgachev reference supplies the sign convention
+and the application to Enriques surfaces.
+
 For a finite free integral form the isometry is defined on the original module via the canonical
 carrier equivalence. This applies to the free intersection pairing of an Enriques surface once its
 evenness, unimodularity, and signature are known.
 
 ## References
 
+* J. Milnor and D. Husemoller, *Symmetric Bilinear Forms*, Chapter II.
 * I. Dolgachev, *A brief introduction to Enriques surfaces*, §3, pp. 8–9,
   [arXiv:1412.7744v2](https://arxiv.org/abs/1412.7744v2).
 -/
@@ -35,19 +42,24 @@ namespace TauCeti.IntegralLattice
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 
+/-- A lattice in the genus of `U ⊕ E₈(-1)` has isotropic rational norm: the model contains the
+isotropic vector `e`, and anisotropy is an isometry invariant. This is the Enriques counterpart of
+`TauCeti.IntegralLattice.IsUnimodular.not_anisotropic_norm` in
+`TauCeti/NumberTheory/IntegralLattice/Unimodular/Indefinite.lean`, whose plan it follows: exhibit
+an isotropic vector of the model lattice and transport isotropy along the rational isometry
+supplied by the common genus, with the standard odd lattice replaced by `U ⊕ E₈(-1)`. -/
 private theorem not_anisotropic_norm_of_enriques_genus
     (h : enriquesNumericalLattice.SameGenus L) : ¬L.norm.Anisotropic := by
-  obtain ⟨e⟩ := h.form_equivalent
   let x := (enriquesHyperbolicVector 0 : (Fin 2 → ℚ) × (Fin 8 → ℚ))
-  have hx : enriquesNumericalLattice.form x x = 0 := by
-    rw [← enriquesNumericalLattice.integralForm_cast
+  have hx : enriquesNumericalLattice.form.toQuadraticMap x = 0 := by
+    rw [← norm_def, norm_apply, ← enriquesNumericalLattice.integralForm_cast
       (enriquesHyperbolicVector 0) (enriquesHyperbolicVector 0)]
     simp
   have hx₀ : x ≠ 0 := fun hz ↦ by
     simpa [x] using congrArg (fun p ↦ p.1 0) hz
-  intro haniso
-  refine hx₀ (e.injective ((haniso (e x) ?_).trans (map_zero e).symm))
-  rw [norm_apply, e.map_app, hx]
+  rw [norm_def]
+  exact fun ha ↦
+    hx₀ ((QuadraticMap.Equivalent.anisotropic_iff h.form_equivalent.toQuadraticMap).mpr ha x hx)
 
 /-- Every even unimodular lattice of signature `(1, 0, 9)` is isometric to the Enriques lattice. -/
 theorem nonempty_isometry_enriquesNumericalLattice (he : L.IsEven) (hu : L.IsUnimodular)
@@ -78,6 +90,12 @@ theorem nonempty_isometry_enriquesNumericalLattice (he : L.IsEven) (hu : L.IsUni
   rw [enriquesNumericalLattice_def]
   exact ⟨split.symm.trans ((Isometry.refl _).orthogonalSum eneg)⟩
 
+end TauCeti.IntegralLattice
+
+namespace LinearMap.BilinForm
+
+open TauCeti.IntegralLattice
+
 variable {M : Type*} [AddCommGroup M]
 
 /-- The Enriques normal form preserves the original pairing on the finite free integral module. -/
@@ -90,13 +108,4 @@ theorem nonempty_enriquesNumericalLattice_integralForm_isometryEquiv
   obtain ⟨e⟩ := nonempty_isometry_enriquesNumericalLattice he hu hs
   exact ⟨(ofIntegralForm.carrierIsometry B hB).trans e.toIntegralFormIsometryEquiv⟩
 
-/-- The preimages of the two standard hyperbolic vectors have the hyperbolic Gram matrix in the
-original integral pairing. -/
-theorem enriquesNumericalLattice_hyperbolicVector_symm
-    {B : LinearMap.BilinForm ℤ M} (e : B.IsometryEquiv enriquesNumericalLattice.integralForm)
-    (i j : Fin 2) :
-    B (e.symm (enriquesHyperbolicVector i)) (e.symm (enriquesHyperbolicVector j)) =
-      if i = j then 0 else 1 := by
-  rw [e.symm.map_app, integralForm_enriquesHyperbolicVector]
-
-end TauCeti.IntegralLattice
+end LinearMap.BilinForm
