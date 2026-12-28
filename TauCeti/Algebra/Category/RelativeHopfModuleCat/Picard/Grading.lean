@@ -196,10 +196,8 @@ the class of the shift `A(d)`. -/
 noncomputable def shiftClassGroupEquivKerToPic [PreconnectedSpace (PrimeSpectrum A)] :
     ShiftClassGroup (addWeightSpace R ℤ A) ≃+
       (toPic (R := R) (H := AddMonoidAlgebra R ℤ) (A := A)).ker.toAddSubgroup :=
-  AddEquiv.ofBijective ((ofShiftClass R A).codRestrict _ toPic_toMul_ofShiftClass)
-    ⟨fun _ _ h ↦ ofShiftClass_injective congr(($h : Additive _)), fun L ↦
-      (AddMonoidHom.mem_range.1 ((range_ofShiftClass (R := R) (A := A)).ge L.property)).imp
-        fun _ h ↦ Subtype.ext h⟩
+  (AddMonoidHom.ofInjective ofShiftClass_injective).trans
+    (AddEquiv.addSubgroupCongr range_ofShiftClass)
 
 /-- The isomorphism sends the class of `d` to the class of the shift `A(d)`. -/
 @[simp]
