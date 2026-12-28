@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.BaseChange
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Continuous
-public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
+public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 
 /-!
@@ -17,10 +17,10 @@ For a monoid `G`, a ring map `φ : A →+* B` and a `d`-dimensional determinant 
 *coefficient change* `D.coefficientChange φ` is the `d`-dimensional determinant on `B[G]`
 obtained from the scalar extension `D ⊗_A B` (`TauCeti.Determinant.baseChange`, for the
 `A`-algebra structure on `B` given by `φ`) by restriction along the `B`-algebra map
-`B[G] → B ⊗[A] A[G]`, `g ↦ 1 ⊗ g` (`TauCeti.monoidAlgebraToScalarTensor`); no commutativity
-of `G` is needed. On the image of `x ∈ A[G]` under the coefficient map `A[G] → B[G]` it takes
-the value `φ (D x)`, and its characteristic coefficients, trace and characteristic polynomial
-there are the images of those of `D` at `x`. Coefficient change along
+`B[G] → B ⊗[A] A[G]`, `g ↦ 1 ⊗ g` (the inverse of `MonoidAlgebra.tensorCommAlgEquivL`); no
+commutativity of `G` is needed. On the image of `x ∈ A[G]` under the coefficient map
+`A[G] → B[G]` it takes the value `φ (D x)`, and its characteristic coefficients, trace and
+characteristic polynomial there are the images of those of `D` at `x`. Coefficient change along
 the identity is `D` and coefficient change along a composite is the iterated coefficient change,
 as equalities of polynomial laws.
 
@@ -84,7 +84,7 @@ along `B[G] → B ⊗[A] A[G]`, `g ↦ 1 ⊗ g`. -/
 def coefficientChange (D : Determinant A (MonoidAlgebra A G) d) (φ : A →+* B) :
     Determinant B (MonoidAlgebra B G) d :=
   letI := φ.toAlgebra
-  (D.baseChange B).comap (monoidAlgebraToScalarTensor A B G)
+  (D.baseChange B).comap (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom
 
 variable (D : Determinant A (MonoidAlgebra A G) d) (φ : A →+* B)
 
@@ -94,8 +94,10 @@ variable (D : Determinant A (MonoidAlgebra A G) d) (φ : A →+* B)
 theorem coefficientChange_apply_mapRingHom (x : MonoidAlgebra A G) :
     D.coefficientChange φ (MonoidAlgebra.mapRingHom G φ x) = φ (D x) := by
   let := φ.toAlgebra
-  rw [coefficientChange, comap_apply, ← RingHom.algebraMap_toAlgebra φ,
-    monoidAlgebraToScalarTensor_mapRingHom, baseChange_apply_one_tmul]
+  have hx : (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom
+      (MonoidAlgebra.mapRingHom G φ x) = 1 ⊗ₜ x :=
+    (AlgEquiv.symm_apply_eq _).2 (MonoidAlgebra.tensorCommAlgEquivL_one_tmul A B G x).symm
+  rw [coefficientChange, comap_apply, hx, baseChange_apply_one_tmul, RingHom.algebraMap_toAlgebra]
 
 /-- The value of the coefficient change at `g ∈ G` is the image of the value of `D` at `g`. -/
 theorem coefficientChange_apply_of (g : G) :
@@ -109,8 +111,10 @@ theorem charCoeff_coefficientChange_mapRingHom (i : ℕ) (x : MonoidAlgebra A G)
     (D.coefficientChange φ).charCoeff i (MonoidAlgebra.mapRingHom G φ x) =
       φ (D.charCoeff i x) := by
   let := φ.toAlgebra
-  rw [coefficientChange, charCoeff_comap, ← RingHom.algebraMap_toAlgebra φ,
-    monoidAlgebraToScalarTensor_mapRingHom, charCoeff_baseChange]
+  have hx : (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom
+      (MonoidAlgebra.mapRingHom G φ x) = 1 ⊗ₜ x :=
+    (AlgEquiv.symm_apply_eq _).2 (MonoidAlgebra.tensorCommAlgEquivL_one_tmul A B G x).symm
+  rw [coefficientChange, charCoeff_comap, hx, charCoeff_baseChange, RingHom.algebraMap_toAlgebra]
 
 /-- The characteristic coefficients of the coefficient change at `g ∈ G` are the images of those
 of `D` at `g`. -/
@@ -131,7 +135,7 @@ theorem trace_coefficientChange_mapRingHom (x : MonoidAlgebra A G) :
 structure on `B`. -/
 theorem coefficientChange_algebraMap [Algebra A B] :
     D.coefficientChange (algebraMap A B) =
-      (D.baseChange B).comap (monoidAlgebraToScalarTensor A B G) := by
+      (D.baseChange B).comap (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom := by
   -- The `A`-algebra structure induced by `algebraMap A B` is the given one; `congr!` reduces the
   -- goal to this equality of instances, on which both scalar extensions depend.
   have h : (algebraMap A B).toAlgebra = ‹Algebra A B› :=
@@ -142,7 +146,7 @@ theorem coefficientChange_algebraMap [Algebra A B] :
 /-- Coefficient change along the identity of `A` is `D`, as a polynomial law. -/
 @[simp]
 theorem coefficientChange_id : D.coefficientChange (RingHom.id A) = D := by
-  have h : monoidAlgebraToScalarTensor A A G =
+  have h : (MonoidAlgebra.tensorCommAlgEquivL A A G).symm.toAlgHom =
       (Algebra.TensorProduct.lid A (MonoidAlgebra A G)).symm.toAlgHom :=
     MonoidAlgebra.algHom_ext (fun g ↦ by simp) (Algebra.ext_id _ _ _)
   rw [← Algebra.algebraMap_self, coefficientChange_algebraMap, h, comap_baseChange_self]
@@ -160,8 +164,9 @@ theorem coefficientChange_coefficientChange {C : Type*} [CommSemiring C] (ψ : B
   -- `C[G] → C ⊗[A] A[G]` on the elements of `G`.
   have h : (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B (MonoidAlgebra A G)
       C).toAlgHom.comp ((Algebra.TensorProduct.map (AlgHom.id C C)
-        (monoidAlgebraToScalarTensor A B G)).comp (monoidAlgebraToScalarTensor B C G)) =
-      monoidAlgebraToScalarTensor A C G :=
+        (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom).comp
+          (MonoidAlgebra.tensorCommAlgEquivL B C G).symm.toAlgHom) =
+      (MonoidAlgebra.tensorCommAlgEquivL A C G).symm.toAlgHom :=
     MonoidAlgebra.algHom_ext (fun g ↦ by simp) (Algebra.ext_id _ _ _)
   rw [coefficientChange, coefficientChange, coefficientChange, baseChange_comap,
     baseChange_baseChange, ← comap_comp, ← comap_comp, h]
@@ -176,8 +181,10 @@ theorem coefficientChange_comap_mapDomainAlgHom {H : Type*} [Monoid H] (f : H �
   -- Both sides are restrictions of `D ⊗_A B`; compare the two algebra maps
   -- `B[H] → B ⊗[A] A[G]` on the elements of `H`.
   have h : (Algebra.TensorProduct.map (AlgHom.id B B)
-      (MonoidAlgebra.mapDomainAlgHom A A f)).comp (monoidAlgebraToScalarTensor A B H) =
-      (monoidAlgebraToScalarTensor A B G).comp (MonoidAlgebra.mapDomainAlgHom B B f) :=
+      (MonoidAlgebra.mapDomainAlgHom A A f)).comp
+        (MonoidAlgebra.tensorCommAlgEquivL A B H).symm.toAlgHom =
+      (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom.comp
+        (MonoidAlgebra.mapDomainAlgHom B B f) :=
     MonoidAlgebra.algHom_ext (fun h ↦ by simp) (Algebra.ext_id _ _ _)
   rw [coefficientChange, coefficientChange, baseChange_comap, ← comap_comp, ← comap_comp, h]
 
