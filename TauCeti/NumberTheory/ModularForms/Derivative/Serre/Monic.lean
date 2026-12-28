@@ -18,10 +18,12 @@ half-plane.
 
 ## Main results
 
-* `TauCeti.serreIter_eq_monicDifferentialIter` identifies changing-weight Serre iterates with
-  generic monic differential iterates.
-* `TauCeti.monicDifferentialCoeff_normalizedDerivation_val` identifies their coefficient
-  recurrences.
+* `TauCeti.serreIter_eq_monicDifferentialOperator_smul` identifies changing-weight Serre
+  iterates with
+  the action of the ordered Ore product.
+* `TauCeti.coeff_monicDifferentialOperator_normalizedDerivation_val` identifies the Ore
+  coefficients with the canonical
+  changing-weight Serre coefficients.
 * `TauCeti.serreIterCoeff_eq_zero_of_lt` and `TauCeti.serreIterCoeff_self` say that
   `c_{j,t} = 0` for `t > j` and `c_{j,j} = 1`.
 * `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
@@ -31,6 +33,7 @@ half-plane.
 public noncomputable section
 
 open UpperHalfPlane Derivative Derivation TauCeti.UpperHalfPlane
+open TauCeti.OreExtension
 open scoped Manifold
 
 namespace TauCeti
@@ -51,15 +54,16 @@ public def serreStepCoeff (k : ℂ) (n : ℕ) : mdiffFunctions :=
   ext τ
   simp [serreStepCoeff, Pi.algebraMap_apply]
 
-/-- Changing-weight Serre iterates are monic iterates of the normalized derivation. -/
-theorem serreIter_eq_monicDifferentialIter (k : ℂ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
+/-- Changing-weight Serre iterates are the ordered Ore product for the normalized derivation. -/
+theorem serreIter_eq_monicDifferentialOperator_smul (k : ℂ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
     (⟨serreIter k n f, mem_mdiffFunctions.mpr (mdifferentiable_serreIter hf k n)⟩ :
-      mdiffFunctions) = monicDifferentialIter normalizedDerivation (serreStepCoeff k) n
+      mdiffFunctions) = monicDifferentialOperator normalizedDerivation (serreStepCoeff k) n •
         ⟨f, mem_mdiffFunctions.mpr hf⟩ := by
   induction n with
-  | zero => simp only [serreIter_zero, monicDifferentialIter_zero]
+  | zero => simp only [serreIter_zero, monicDifferentialOperator_zero, one_smul]
   | succ n ih =>
-      rw [monicDifferentialIter_succ, ← ih]
+      rw [monicDifferentialOperator_succ, mul_smul, add_smul, OperatorRing.X_smul,
+        C_smul, smul_eq_mul, ← ih]
       apply Subtype.ext
       ext τ
       simp only [serreIter_succ, Derivative.serreDerivative_apply,
@@ -68,31 +72,33 @@ theorem serreIter_eq_monicDifferentialIter (k : ℂ) (n : ℕ) {f : ℍ → ℂ}
       ring_nf
 
 
-/-- The coefficients of the normalized derivation's monic iterates are the canonical
+/-- The Ore coefficients of the normalized derivation's ordered product are the canonical
 changing-weight Serre coefficients. -/
-theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℂ) (n i : ℕ) :
-    (monicDifferentialCoeff normalizedDerivation (serreStepCoeff k) n i).val =
+theorem coeff_monicDifferentialOperator_normalizedDerivation_val (k : ℂ) (n i : ℕ) :
+    (coeff (monicDifferentialOperator normalizedDerivation (serreStepCoeff k) n) i).val =
       serreIterCoeff k n i := by
   induction n generalizing i with
   | zero =>
       cases i with
       | zero =>
           funext τ
-          simp [serreIterCoeff_zero_zero]
+          simp [← C_one, serreIterCoeff_zero_zero]
       | succ i =>
           funext τ
-          simp [monicDifferentialCoeff_zero_succ, serreIterCoeff_zero_succ]
+          simp [← C_one, serreIterCoeff_zero_succ]
   | succ n ih =>
       cases i with
       | zero =>
-          rw [monicDifferentialCoeff_succ_zero]
+          simp only [monicDifferentialOperator_succ, add_mul, coeff_add, coeff_X_mul_zero,
+            coeff_C_mul, toSigmaDerivation_apply]
           simp only [Subalgebra.coe_add, normalizedDerivation_apply_val,
             Subalgebra.coe_mul, ih, serreStepCoeff_val, serreIterCoeff_succ_zero]
           funext τ
           simp only [Pi.add_apply, Pi.mul_apply, Derivative.serreDerivative_apply]
           ring
       | succ i =>
-          rw [monicDifferentialCoeff_succ_succ]
+          simp only [monicDifferentialOperator_succ, add_mul, coeff_add, coeff_X_mul_succ,
+            coeff_C_mul, toSigmaDerivation_apply, AlgHom.id_apply]
           simp only [Subalgebra.coe_add, normalizedDerivation_apply_val,
             Subalgebra.coe_mul, ih, serreStepCoeff_val, serreIterCoeff_succ_succ]
           funext τ
@@ -102,24 +108,25 @@ theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℂ) (n i : ℕ) :
 /-- The coefficient of `D^[t]` in `∂_k^[j]` vanishes above the diagonal `t = j`. -/
 theorem serreIterCoeff_eq_zero_of_lt (k : ℂ) {j t : ℕ} (h : j < t) :
     serreIterCoeff k j t = 0 := by
-  rw [← monicDifferentialCoeff_normalizedDerivation_val,
-    monicDifferentialCoeff_of_lt _ _ h, Subalgebra.coe_zero]
+  rw [← coeff_monicDifferentialOperator_normalizedDerivation_val,
+    coeff_eq_zero_of_natDegree_lt
+      (lt_of_le_of_lt (natDegree_monicDifferentialOperator_le _ _ _) h), Subalgebra.coe_zero]
 
 /-- The leading coefficient of `∂_k^[j]` in terms of `D^[j]` is one. -/
 @[simp] theorem serreIterCoeff_self (k : ℂ) (j : ℕ) : serreIterCoeff k j j = 1 := by
-  rw [← monicDifferentialCoeff_normalizedDerivation_val,
-    monicDifferentialCoeff_diag, Subalgebra.coe_one]
+  rw [← coeff_monicDifferentialOperator_normalizedDerivation_val,
+    coeff_monicDifferentialOperator_self, Subalgebra.coe_one]
 
 /-- **Triangular form of the iterated Serre derivative.** For holomorphic `f`,
 `∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
 `c_{j,t} = serreIterCoeff k j t` do not depend on `f`. -/
 theorem serreIter_eq_sum {f : ℍ → ℂ} (hf : MDiff f) (k : ℂ) (j : ℕ) :
     serreIter k j f = ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f := by
-  have h := congrArg Subtype.val (serreIter_eq_monicDifferentialIter k j hf)
-  rw [monicDifferentialIter_eq_sum] at h
+  have h := congrArg Subtype.val (serreIter_eq_monicDifferentialOperator_smul k j hf)
+  rw [monicDifferentialOperator_smul_eq_sum] at h
   funext τ
   have ht := congrFun h τ
-  simpa [monicDifferentialCoeff_normalizedDerivation_val,
+  simpa [coeff_monicDifferentialOperator_normalizedDerivation_val,
     normalizedDerivation_iterate_val] using ht
 
 end TauCeti

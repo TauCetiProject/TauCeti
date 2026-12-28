@@ -18,6 +18,7 @@ change their Wronskian determinant.
 public section
 noncomputable section
 
+open TauCeti.OreExtension
 open scoped BigOperators
 
 namespace Derivation
@@ -25,13 +26,14 @@ namespace Derivation
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
 /-- Monic differential iterates have the same Wronskian determinant as plain iterates. -/
-theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
+theorem monicDifferentialOperator_smul_det (δ : Derivation R A A) (a : ℕ → A)
     (s : ℕ) (x : Fin s → A) :
-    Matrix.det (Matrix.of fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) =
+    Matrix.det (Matrix.of fun i j : Fin s => monicDifferentialOperator δ a i.val • x j) =
       δ.wronskian x := by
-  simpa only [monicDifferentialCoeff_diag, Finset.prod_const_one, one_mul] using
+  simpa only [coeff_monicDifferentialOperator_self, Finset.prod_const_one, one_mul] using
     det_eq_prod_mul_wronskian_of_triangular_expansion δ x
-      (monicDifferentialIter δ a) (monicDifferentialCoeff δ a)
-      (fun i j ↦ monicDifferentialIter_eq_sum δ a i.val (x j))
+      (fun n y ↦ monicDifferentialOperator δ a n • y)
+      (fun n i ↦ coeff (monicDifferentialOperator δ a n) i)
+      (fun i j ↦ monicDifferentialOperator_smul_eq_sum δ a i.val (x j))
 
 end Derivation

@@ -5,145 +5,87 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Basic
+public import TauCeti.Algebra.OreExtension.Degree
+public import TauCeti.Algebra.OreExtension.Derivation
 
 /-!
-# Monic differential iterates
+# Products of monic first-order differential operators
 
-This file defines iterated first-order differential operators with a varying zeroth-order
-coefficient and expands them in ordinary iterates of the underlying derivation. The construction
-works over a commutative semiring and is independent of determinants and Wronskians.
+For a derivation `δ` and coefficients `a n`, the Ore polynomial `P n` is the ordered product
+`(X + C (a (n - 1))) * ... * (X + C (a 0))`, with `P 0 = 1`. Its action composes the
+first-order operators `δ + a n`, and its coefficients give the expansion in ordinary iterates
+of `δ`. The construction works over a commutative semiring, including the trivial semiring.
 
 ## Main declarations
 
-* `Derivation.monicDifferentialIter`: iteration of `δ + a n` with a coefficient depending on the
-  iteration step.
-* `Derivation.monicDifferentialCoeff`: the triangular coefficients of the expansion in iterates
-  of `δ`.
-* `Derivation.monicDifferentialIter_eq_sum`: the resulting finite expansion.
+* `Derivation.monicDifferentialOperator`: the ordered product in `δ.OperatorRing`.
+* `Derivation.natDegree_monicDifferentialOperator_le`: the product has degree at most `n`.
+* `Derivation.coeff_monicDifferentialOperator_self`: its coefficient in degree `n` is one.
+* `Derivation.monicDifferentialOperator_smul_eq_sum`: its finite differential expansion.
 -/
 
-public section
-noncomputable section
+public noncomputable section
 
+open TauCeti.OreExtension
 open scoped BigOperators
 
 namespace Derivation
 
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
-/-- Iteration of a derivation with a varying zeroth-order coefficient. -/
-public def monicDifferentialIter (δ : Derivation R A A) (a : ℕ → A) : ℕ → A → A
-  | 0, x => x
-  | n + 1, x => δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x
+/-- The ordered product of the first-order differential operators `δ + a i` for `i < n`.
+The factor with the largest index acts last. -/
+def monicDifferentialOperator (δ : Derivation R A A) (a : ℕ → A) : ℕ → δ.OperatorRing
+  | 0 => 1
+  | n + 1 => (X + C (a n)) * monicDifferentialOperator δ a n
 
-@[simp] theorem monicDifferentialIter_zero (δ : Derivation R A A) (a : ℕ → A) (x : A) :
-    monicDifferentialIter δ a 0 x = x := (rfl)
+@[simp] theorem monicDifferentialOperator_zero (δ : Derivation R A A) (a : ℕ → A) :
+    monicDifferentialOperator δ a 0 = 1 := (rfl)
 
-@[simp] theorem monicDifferentialIter_succ (δ : Derivation R A A) (a : ℕ → A) (n : ℕ)
-    (x : A) :
-    monicDifferentialIter δ a (n + 1) x =
-      δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x := (rfl)
+@[simp] theorem monicDifferentialOperator_succ (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) :
+    monicDifferentialOperator δ a (n + 1) =
+      (X + C (a n)) * monicDifferentialOperator δ a n := (rfl)
 
-/-- Coefficients expressing monic differential iterates in plain derivative iterates. -/
-public def monicDifferentialCoeff (δ : Derivation R A A) (a : ℕ → A) : ℕ → ℕ → A
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | n + 1, 0 => δ (monicDifferentialCoeff δ a n 0) +
-      a n * monicDifferentialCoeff δ a n 0
-  | n + 1, i + 1 => δ (monicDifferentialCoeff δ a n (i + 1)) +
-      a n * monicDifferentialCoeff δ a n (i + 1) + monicDifferentialCoeff δ a n i
-
-theorem monicDifferentialCoeff_zero_zero (δ : Derivation R A A) (a : ℕ → A) :
-    monicDifferentialCoeff δ a 0 0 = 1 := (rfl)
-
-@[simp] theorem monicDifferentialCoeff_zero_succ (δ : Derivation R A A) (a : ℕ → A)
-    (i : ℕ) : monicDifferentialCoeff δ a 0 (i + 1) = 0 := (rfl)
-
-@[simp] theorem monicDifferentialCoeff_succ_zero (δ : Derivation R A A) (a : ℕ → A)
-    (n : ℕ) :
-    monicDifferentialCoeff δ a (n + 1) 0 =
-      δ (monicDifferentialCoeff δ a n 0) + a n * monicDifferentialCoeff δ a n 0 := (rfl)
-
-@[simp] theorem monicDifferentialCoeff_succ_succ (δ : Derivation R A A) (a : ℕ → A)
-    (n i : ℕ) :
-    monicDifferentialCoeff δ a (n + 1) (i + 1) =
-      δ (monicDifferentialCoeff δ a n (i + 1)) +
-        a n * monicDifferentialCoeff δ a n (i + 1) +
-          monicDifferentialCoeff δ a n i := (rfl)
-
-theorem monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → A)
-    {n i : ℕ} (h : n < i) : monicDifferentialCoeff δ a n i = 0 := by
-  induction n generalizing i with
-  | zero => cases i <;> simp_all [monicDifferentialCoeff]
-  | succ n ih =>
-      cases i with
-      | zero => omega
-      | succ i =>
-          simp only [monicDifferentialCoeff]
-          rw [ih (by omega), map_zero, mul_zero, zero_add, ih (by omega), add_zero]
-
-@[simp] theorem monicDifferentialCoeff_diag (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) :
-    monicDifferentialCoeff δ a n n = 1 := by
+/-- A product of `n` monic first-order operators has no coefficients in degrees above `n`. -/
+theorem natDegree_monicDifferentialOperator_le (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) :
+    (monicDifferentialOperator δ a n).natDegree ≤ n := by
   induction n with
-  | zero => rfl
+  | zero => simp
   | succ n ih =>
-      simp only [monicDifferentialCoeff]
-      rw [monicDifferentialCoeff_of_lt δ a (Nat.lt_succ_self n), map_zero, mul_zero]
-      simpa using ih
+      rw [monicDifferentialOperator_succ, add_mul]
+      have hX := natDegree_X_mul_le (monicDifferentialOperator δ a n)
+      have hC := natDegree_mul_le (C (a n) : δ.OperatorRing) (monicDifferentialOperator δ a n)
+      have h := natDegree_add_le (X * monicDifferentialOperator δ a n)
+        (C (a n) * monicDifferentialOperator δ a n)
+      simp only [natDegree_C, zero_add] at hC
+      omega
 
-private lemma sum_shift_identity (c d y : ℕ → A) (n : ℕ) (hd : d (n + 1) = 0) :
-    (∑ i ∈ Finset.range (n + 1), d i * y i) +
-        ∑ i ∈ Finset.range (n + 1), c i * y (i + 1) =
-      d 0 * y 0 + ∑ i ∈ Finset.range (n + 1), (d (i + 1) + c i) * y (i + 1) := by
-  rw [Finset.sum_range_succ' (f := fun i => d i * y i)]
-  rw [Finset.sum_range_succ (f := fun i => c i * y (i + 1))]
-  rw [Finset.sum_range_succ (f := fun i => (d (i + 1) + c i) * y (i + 1))]
-  simp only [hd, zero_add, add_mul, Finset.sum_add_distrib]
-  ring
-
-/-- Expansion of a monic differential iterate in plain derivative iterates. -/
-theorem monicDifferentialIter_eq_sum (δ : Derivation R A A) (a : ℕ → A) (n : ℕ) (x : A) :
-    monicDifferentialIter δ a n x =
-      ∑ i ∈ Finset.range (n + 1), monicDifferentialCoeff δ a n i * (δ^[i]) x := by
+/-- The coefficient of degree `n` in a product of `n` monic first-order operators is one. -/
+@[simp] theorem coeff_monicDifferentialOperator_self (δ : Derivation R A A) (a : ℕ → A)
+    (n : ℕ) : coeff (monicDifferentialOperator δ a n) n = 1 := by
   induction n with
-  | zero => simp [monicDifferentialIter, monicDifferentialCoeff]
+  | zero => rw [monicDifferentialOperator_zero, ← C_one, coeff_C, ite_eq_left rfl]
   | succ n ih =>
-      rw [monicDifferentialIter, ih]
-      let c : ℕ → A := fun i => monicDifferentialCoeff δ a n i
-      let d : ℕ → A := fun i => δ (c i) + a n * c i
-      let y : ℕ → A := fun i => (δ^[i]) x
-      calc
-        δ (∑ i ∈ Finset.range (n + 1), c i * y i) +
-            a n * (∑ i ∈ Finset.range (n + 1), c i * y i) =
-          (∑ i ∈ Finset.range (n + 1), d i * y i) +
-            ∑ i ∈ Finset.range (n + 1), c i * y (i + 1) := by
-              simp only [map_sum, Derivation.leibniz, Finset.sum_add_distrib,
-                Finset.mul_sum, c, d, y, Function.iterate_succ_apply']
-              simp only [smul_eq_mul, add_mul, Finset.sum_add_distrib]
-              have hcomm :
-                  (∑ i ∈ Finset.range (n + 1), (δ^[i]) x *
-                    δ (monicDifferentialCoeff δ a n i)) =
-                    ∑ i ∈ Finset.range (n + 1),
-                      δ (monicDifferentialCoeff δ a n i) * (δ^[i]) x := by
-                exact Finset.sum_congr rfl (fun i _ => mul_comm _ _)
-              have hassoc :
-                  (∑ i ∈ Finset.range (n + 1),
-                    a n * (monicDifferentialCoeff δ a n i * (δ^[i]) x)) =
-                    ∑ i ∈ Finset.range (n + 1),
-                      (a n * monicDifferentialCoeff δ a n i) * (δ^[i]) x := by
-                exact Finset.sum_congr rfl (fun i _ => (mul_assoc _ _ _).symm)
-              rw [hcomm, hassoc]
-              abel
-        _ = d 0 * y 0 + ∑ i ∈ Finset.range (n + 1),
-              (d (i + 1) + c i) * y (i + 1) := by
-              apply sum_shift_identity c d y n
-              simp [d, c, monicDifferentialCoeff_of_lt]
-        _ = ∑ i ∈ Finset.range (n + 2),
-              monicDifferentialCoeff δ a (n + 1) i * (δ^[i]) x := by
-              rw [Finset.sum_range_succ' (n := n + 1)]
-              simp only [monicDifferentialCoeff, c, d, y,
-                Function.iterate_zero_apply, Function.iterate_succ_apply']
-              rw [add_comm]
+      have hstep : (X + C (a n) : δ.OperatorRing).natDegree ≤ 1 := by
+        have h := natDegree_add_le (X : δ.OperatorRing) (C (a n))
+        have hX : (X : δ.OperatorRing).natDegree ≤ 1 := by
+          simpa only [← X_eq_monomial] using
+            natDegree_monomial_le (σ := AlgHom.id R A) (δ := δ.toSigmaDerivation) 1 (1 : A)
+        simp only [natDegree_C] at h
+        omega
+      rw [monicDifferentialOperator_succ, Nat.add_comm n 1,
+        coeff_mul_add_eq_of_natDegree_le hstep (natDegree_monicDifferentialOperator_le δ a n)]
+      simp [ih]
+
+/-- Acting by the ordered Ore product gives the finite expansion in derivative iterates. -/
+theorem monicDifferentialOperator_smul_eq_sum (δ : Derivation R A A) (a : ℕ → A) (n : ℕ)
+    (x : A) : monicDifferentialOperator δ a n • x =
+      ∑ i ∈ Finset.range (n + 1), coeff (monicDifferentialOperator δ a n) i * δ^[i] x := by
+  conv_lhs =>
+    rw [eq_sum_fin_monomial (B := monicDifferentialOperator δ a n) (n := n + 1) (fun i hi ↦
+      natDegree_le_iff.mp (natDegree_monicDifferentialOperator_le δ a n) i (by omega))]
+  simp only [Finset.sum_smul, OperatorRing.monomial_smul]
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦
+    coeff (monicDifferentialOperator δ a n) i * δ^[i] x) (n + 1)]
 
 end Derivation
