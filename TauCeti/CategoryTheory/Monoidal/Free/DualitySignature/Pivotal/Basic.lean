@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid
 public import TauCeti.CategoryTheory.Quotient.Pivotal
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
 
 /-!
 # The free pivotal monoidal category on a duality signature
@@ -139,15 +138,17 @@ noncomputable instance : PivotalCategory S.FreePivotal :=
 @[simp]
 theorem quotientFunctor_map_homCoupon (X : S.withPivotalCoupons.FreeRigid) :
     quotientFunctor.map (homCoupon X) = (pivotalIsoApp (quotientFunctor.obj X)).hom := by
-  rw [← TauCeti.pivotalIso_hom_app]
-  rfl
+  symm
+  exact CategoryTheory.Quotient.pivotalCategoryOfMap_hom_app
+    (naturality := fun f => PresentedRigid.sound (Relations.naturality f)) ..
 
 /-- The inverse pivotal coupon is the inverse component of the pivotal isomorphism. -/
 @[simp]
 theorem quotientFunctor_map_invCoupon (X : S.withPivotalCoupons.FreeRigid) :
     quotientFunctor.map (invCoupon X) = (pivotalIsoApp (quotientFunctor.obj X)).inv := by
-  rw [← TauCeti.pivotalIso_inv_app]
-  rfl
+  symm
+  exact CategoryTheory.Quotient.pivotalCategoryOfMap_inv_app
+    (naturality := fun f => PresentedRigid.sound (Relations.naturality f)) ..
 
 section Lift
 
@@ -208,22 +209,6 @@ private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRi
       (rigidLift fo fc).map ((homCoupon X ⊗ₘ homCoupon Y) ≫
         μ (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid) X Y) := by
   let F := rigidLift fo fc
-  have ht := F.mapDoubleRightDualIso_tensor X Y
-  simp only [F, FreeRigid.lift_μ, FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_hom] at ht
-  -- Reduce the image of the formal tensor and bidual before cancelling identities.
-  let DX := (doubleRightDualFunctor D).obj (F.obj X)
-  let DY := (doubleRightDualFunctor D).obj (F.obj Y)
-  change 𝟙 (DX ⊗ DY) ≫
-    F.map (μ (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid) X Y) ≫ 𝟙 _ =
-    (𝟙 DX ⊗ₘ 𝟙 DY) ≫
-      μ (doubleRightDualFunctor D) (F.obj X) (F.obj Y) ≫
-        (doubleRightDualFunctor D).map (𝟙 (F.obj X ⊗ F.obj Y)) at ht
-  have hm : F.map (μ (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid) X Y) =
-      μ (doubleRightDualFunctor D) (F.obj X) (F.obj Y) :=
-    ((Category.comp_id _).symm.trans (Category.id_comp _).symm).trans (ht.trans
-      ((congrArg₂ (· ≫ ·) (MonoidalCategory.id_tensorHom_id _ _)
-        (congrArg (_ ≫ ·) ((doubleRightDualFunctor D).map_id _))).trans
-        ((Category.id_comp _).trans (Category.comp_id _))))
   refine (freeRigid_lift_map_homCoupon fo fc _).trans
     ((pivotalIsoApp_tensor_hom _ _).trans ?_)
   refine Eq.trans ?_ (F.map_comp (homCoupon X ⊗ₘ homCoupon Y)
@@ -232,7 +217,9 @@ private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRi
     (interpretCoupon fo fc) (homCoupon X) (homCoupon Y)
   have hCoupons := congrArg₂ (· ⊗ₘ ·) (freeRigid_lift_map_homCoupon fo fc X)
     (freeRigid_lift_map_homCoupon fo fc Y)
-  exact congrArg₂ (· ≫ ·) (hTensor.trans hCoupons).symm hm.symm
+  exact congrArg₂ (· ≫ ·) (hTensor.trans hCoupons).symm
+    (FreeRigid.lift_map_doubleRightDualFunctor_μ (S := S.withPivotalCoupons) fo
+      (interpretCoupon fo fc) X Y).symm
 
 private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
     {f g : X ⟶ Y} (h : Relations f g) :
@@ -251,26 +238,16 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
       (h.trans ((pivotalIsoApp _).inv_hom_id.trans hid.symm))
   | @naturality X Y f =>
     let F := rigidLift fo fc
-    have hn := F.mapDoubleRightDualIso_hom_naturality f
-    simp only [F, FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_hom] at hn
-    have hm : F.map (fᘁᘁ) = (F.map f)ᘁᘁ :=
-      (Category.comp_id _).symm.trans (hn.trans (Category.id_comp _))
     refine (F.map_comp _ _).trans (Eq.trans ?_ (F.map_comp _ _).symm)
     rw [freeRigid_lift_map_homCoupon, freeRigid_lift_map_homCoupon]
     exact (pivotalIsoApp_hom_naturality (F.map f)).trans
-      (congrArg ((pivotalIsoApp (F.obj X)).hom ≫ ·) hm.symm)
+      (congrArg ((pivotalIsoApp (F.obj X)).hom ≫ ·)
+        (FreeRigid.lift_map_rightAdjointMate_rightAdjointMate (S := S.withPivotalCoupons) fo
+          (interpretCoupon fo fc) f).symm)
   | unit =>
-    let F := rigidLift fo fc
-    have hu := F.mapDoubleRightDualIso_unit
-    simp only [F, FreeRigid.lift_ε, FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_hom] at hu
-    -- Reduce the strict lift's object function before cancelling the identity constraints.
-    change 𝟙 (𝟙_ D) ≫ F.map (ε (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid)) ≫
-      𝟙 _ = ε (doubleRightDualFunctor D) ≫
-      (doubleRightDualFunctor D).map (𝟙 (𝟙_ D)) at hu
-    refine (freeRigid_lift_map_homCoupon fo fc _).trans (pivotalIsoApp_unit_hom.trans ?_)
-    exact (Category.comp_id _).symm.trans
-      ((congrArg (_ ≫ ·) ((doubleRightDualFunctor D).map_id _).symm).trans
-        (hu.symm.trans ((Category.id_comp _).trans (Category.comp_id _))))
+    exact (freeRigid_lift_map_homCoupon fo fc _).trans (pivotalIsoApp_unit_hom.trans
+      (FreeRigid.lift_map_doubleRightDualFunctor_ε (S := S.withPivotalCoupons) fo
+        (interpretCoupon fo fc)).symm)
   | tensor X Y => exact rigidLift_map_tensor_relation fo fc X Y
 
 /-- Interpret the original generators in a pivotal category and extend to a strong pivotal

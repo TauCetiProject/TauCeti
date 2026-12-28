@@ -35,10 +35,9 @@ open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal TauCeti
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   {r : HomRel C} [r.IsMonoidal] [RigidCategory C]
 
-/-- Forward and inverse bidual components in a rigid category give a pivotal structure on
-its monoidal quotient if the inverse, naturality, unit and tensor equations hold there. -/
-@[expose, instance_reducible]
-noncomputable def pivotalCategoryOfMap (hom : ∀ X : C, X ⟶ (Xᘁ : C)ᘁ)
+section OfMap
+
+variable (hom : ∀ X : C, X ⟶ (Xᘁ : C)ᘁ)
     (inv : ∀ X : C, (Xᘁ : C)ᘁ ⟶ X)
     (hom_inv : ∀ X, (functor r).map (hom X ≫ inv X) = (functor r).map (𝟙 X))
     (inv_hom : ∀ X, (functor r).map (inv X ≫ hom X) = (functor r).map (𝟙 (Xᘁ : C)ᘁ))
@@ -47,8 +46,12 @@ noncomputable def pivotalCategoryOfMap (hom : ∀ X : C, X ⟶ (Xᘁ : C)ᘁ)
         (functor r).map (hom X ≫ (doubleRightDualFunctor C).map f))
     (unit : (functor r).map (hom (𝟙_ C)) = (functor r).map (ε (doubleRightDualFunctor C)))
     (tensor : ∀ X Y, (functor r).map (hom (X ⊗ Y)) =
-      (functor r).map ((hom X ⊗ₘ hom Y) ≫ μ (doubleRightDualFunctor C) X Y)) :
-    PivotalCategory (Quotient r) where
+      (functor r).map ((hom X ⊗ₘ hom Y) ≫ μ (doubleRightDualFunctor C) X Y))
+
+/-- Forward and inverse bidual components in a rigid category give a pivotal structure on
+its monoidal quotient if the inverse, naturality, unit and tensor equations hold there. -/
+@[expose, instance_reducible]
+noncomputable def pivotalCategoryOfMap : PivotalCategory (Quotient r) where
   pivotalIso := NatIso.ofComponents (fun X => {
     hom := (functor r).map (hom X.as)
     inv := (functor r).map (inv X.as)
@@ -66,6 +69,7 @@ noncomputable def pivotalCategoryOfMap (hom : ∀ X : C, X ⟶ (Xᘁ : C)ᘁ)
   pivotalIso_isMonoidal := {
     unit := by
       rw [Functor.LaxMonoidal.id_ε, Category.id_comp, doubleRightDualFunctor_ε_eq_map]
+      -- At the quotient unit, the component of NatIso.ofComponents is the image of hom (𝟙_ C).
       exact unit
     tensor X Y := by
       rw [Functor.LaxMonoidal.id_μ, Category.id_comp]
@@ -74,6 +78,24 @@ noncomputable def pivotalCategoryOfMap (hom : ∀ X : C, X ⟶ (Xᘁ : C)ᘁ)
       exact ((tensor X.as Y.as).trans ((functor r).map_comp _ _)).trans
         (congrArg₂ (· ≫ ·) (map_tensorHom_map _ _).symm
           (doubleRightDualFunctor_μ_obj X.as Y.as).symm) }
+
+/-- The forward component of the pivotal structure constructed on the quotient is the image
+of the specified forward morphism. -/
+theorem pivotalCategoryOfMap_hom_app (X : Quotient r) :
+    letI := pivotalCategoryOfMap hom inv hom_inv inv_hom naturality unit tensor
+    (pivotalIsoApp X).hom = (functor r).map (hom X.as) := by
+  let := pivotalCategoryOfMap hom inv hom_inv inv_hom naturality unit tensor
+  exact (TauCeti.pivotalIso_hom_app X).symm.trans rfl
+
+/-- The inverse component of the pivotal structure constructed on the quotient is the image
+of the specified inverse morphism. -/
+theorem pivotalCategoryOfMap_inv_app (X : Quotient r) :
+    letI := pivotalCategoryOfMap hom inv hom_inv inv_hom naturality unit tensor
+    (pivotalIsoApp X).inv = (functor r).map (inv X.as) := by
+  let := pivotalCategoryOfMap hom inv hom_inv inv_hom naturality unit tensor
+  exact (TauCeti.pivotalIso_inv_app X).symm.trans rfl
+
+end OfMap
 
 variable [PivotalCategory C]
 
@@ -89,15 +111,15 @@ noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) :=
 
 /-- Each descended pivotal component is the class of the original component. -/
 theorem pivotalIsoApp_hom (X : Quotient r) :
-    (pivotalIsoApp X).hom = (functor r).map (pivotalIsoApp X.as).hom := by
-  rw [← TauCeti.pivotalIso_hom_app (C := Quotient r)]
-  rfl
+    (pivotalIsoApp X).hom = (functor r).map (pivotalIsoApp X.as).hom :=
+  pivotalCategoryOfMap_hom_app
+    (naturality := fun f => congrArg (functor r).map (pivotalIsoApp_hom_naturality f)) ..
 
 /-- The inverse pivotal component is the class of the original inverse component. -/
 theorem pivotalIsoApp_inv (X : Quotient r) :
-    (pivotalIsoApp X).inv = (functor r).map (pivotalIsoApp X.as).inv := by
-  rw [← TauCeti.pivotalIso_inv_app (C := Quotient r)]
-  rfl
+    (pivotalIsoApp X).inv = (functor r).map (pivotalIsoApp X.as).inv :=
+  pivotalCategoryOfMap_inv_app
+    (naturality := fun f => congrArg (functor r).map (pivotalIsoApp_hom_naturality f)) ..
 
 /-- The pivotal component at an image object is the image of its source component. -/
 theorem pivotalIsoApp_hom_obj (X : C) :

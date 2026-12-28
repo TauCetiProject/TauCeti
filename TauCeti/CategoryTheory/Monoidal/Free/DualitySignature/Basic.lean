@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Evaluation
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -826,6 +826,55 @@ theorem lift_mapDoubleRightDualIso (X : S.FreeRigid) :
   simp only [Functor.mapDoubleRightDualIso_hom, lift_mapRightDualIso, Iso.refl_hom, Iso.refl_inv]
   -- The strict lift sends the formal right dual to the chosen right dual definitionally.
   exact (congrArg (𝟙 _ ≫ ·) rightAdjointMate_id).trans (Category.id_comp _)
+
+/-- The strict lift commutes with the double right dual of a morphism. -/
+@[simp]
+theorem lift_map_rightAdjointMate_rightAdjointMate {X Y : S.FreeRigid} (f : X ⟶ Y) :
+    (lift fo fc).map (fᘁᘁ) = ((lift fo fc).map f)ᘁᘁ := by
+  let F := lift fo fc
+  have h := F.mapDoubleRightDualIso_hom_naturality f
+  simp only [F, lift_mapDoubleRightDualIso, Iso.refl_hom] at h
+  -- The evaluated formal bidual is definitionally the bidual of the evaluated object.
+  change F.map (fᘁᘁ) ≫ 𝟙 (F.obj Y)ᘁᘁ = 𝟙 (F.obj X)ᘁᘁ ≫ (F.map f)ᘁᘁ at h
+  erw [Category.comp_id, Category.id_comp] at h
+  exact h
+
+/-- The strict lift preserves the unit morphism of the double right dual functor. -/
+@[simp]
+theorem lift_map_doubleRightDualFunctor_ε :
+    (lift fo fc).map (Functor.LaxMonoidal.ε (doubleRightDualFunctor S.FreeRigid)) =
+      Functor.LaxMonoidal.ε (doubleRightDualFunctor D) := by
+  let F := lift fo fc
+  have h := F.mapDoubleRightDualIso_unit
+  simp only [F, lift_ε, lift_mapDoubleRightDualIso, Iso.refl_hom] at h
+  -- Evaluate the formal unit and its bidual before simplifying the identity constraints.
+  change 𝟙 (𝟙_ D) ≫ F.map (Functor.LaxMonoidal.ε (doubleRightDualFunctor S.FreeRigid)) ≫
+    𝟙 ((doubleRightDualFunctor D).obj (𝟙_ D)) =
+    Functor.LaxMonoidal.ε (doubleRightDualFunctor D) ≫
+      (doubleRightDualFunctor D).map (𝟙 (𝟙_ D)) at h
+  erw [Category.id_comp, Category.comp_id, (doubleRightDualFunctor D).map_id, Category.comp_id]
+    at h
+  exact h
+
+/-- The strict lift preserves the tensorator of the double right dual functor. -/
+@[simp]
+theorem lift_map_doubleRightDualFunctor_μ (X Y : S.FreeRigid) :
+    (lift fo fc).map (Functor.LaxMonoidal.μ (doubleRightDualFunctor S.FreeRigid) X Y) =
+      Functor.LaxMonoidal.μ (doubleRightDualFunctor D) ((lift fo fc).obj X)
+        ((lift fo fc).obj Y) := by
+  let F := lift fo fc
+  have h := F.mapDoubleRightDualIso_tensor X Y
+  simp only [F, lift_μ, lift_mapDoubleRightDualIso, Iso.refl_hom] at h
+  -- Evaluate the formal tensors and biduals before simplifying the identity constraints.
+  let DX := (doubleRightDualFunctor D).obj (F.obj X)
+  let DY := (doubleRightDualFunctor D).obj (F.obj Y)
+  change 𝟙 (DX ⊗ DY) ≫ F.map (Functor.LaxMonoidal.μ (doubleRightDualFunctor S.FreeRigid) X Y) ≫
+    𝟙 ((doubleRightDualFunctor D).obj (F.obj X ⊗ F.obj Y)) =
+    (𝟙 DX ⊗ₘ 𝟙 DY) ≫ Functor.LaxMonoidal.μ (doubleRightDualFunctor D) (F.obj X) (F.obj Y) ≫
+      (doubleRightDualFunctor D).map (𝟙 (F.obj X ⊗ F.obj Y)) at h
+  erw [Category.id_comp, Category.comp_id, MonoidalCategory.id_tensorHom_id, Category.id_comp,
+    (doubleRightDualFunctor D).map_id, Category.comp_id] at h
+  exact h
 
 end Lift
 
