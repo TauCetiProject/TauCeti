@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Lift
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
@@ -212,8 +213,8 @@ theorem _root_.Module.End.bijOn_sub_one_of_pow_coeff
     funext i
     refine eq_of_mem_lattice_of_coeff_eq (hm hx i trivial) (hy i trivial) ?_
     intro k hk
-    rw [hc _ hx i k hk, show (x i).coeff k = z i k hk from by
-      simp only [x, coeff_ofSuppBddBelow, c, hk, dite_true]]
+    rw [hc _ hx i k hk]
+    simp only [x, coeff_ofSuppBddBelow, c, hk, dite_true]
     exact hz i k hk
 
 end Coeff
@@ -249,14 +250,10 @@ theorem _root_.Module.End.bijOn_mkQ_sub_one_of_pow_rescale
     Set.BijOn (U).mkQ {x | (T - 1) x = y}
       {x | ((U).mapQ (U) T (fun {_} hx ↦ hT _ hx) - 1) x = (U).mkQ y} := by
   have h := T.bijOn_sub_one_of_pow_rescale b hT r q c hr hc
-  have he : (U).mapQ (U) T (fun {_} hx ↦ hT _ hx) - 1 =
-      (U).mapQ (U) (T - 1) h.mapsTo := by
-    apply LinearMap.ext
-    intro z
-    obtain ⟨x, rfl⟩ := (U).mkQ_surjective z
-    -- On representatives mapQ applies the operator before quotienting.
-    exact (map_sub (U).mkQ (T x) x).symm
-  rw [he]
+  have he := Submodule.mapQ_sub_algebraMap (p := U) (T := T) (fun {_} hx ↦ hT _ hx) 1
+    (hc := by rw [map_one]; exact h.mapsTo)
+  simp only [map_one] at he
+  rw [← he]
   exact LinearMap.bijOn_mkQ_fiber h y
 
 end Diag
