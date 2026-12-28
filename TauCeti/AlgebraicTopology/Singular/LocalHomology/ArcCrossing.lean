@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.ChainDegree
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Basic
+public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
+public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.AlgebraicTopology.Singular.ModuleChains.Contractible
@@ -39,11 +41,13 @@ If the boundary of `b` contains the segment `j [-1, 1]` with coefficient `c`, th
 degree at both ends (`TauCeti.HomologicalOrientation.exists_units_chainDegree_sub_eq`).
 
 The sign is not computed: it is `1` when the orientation of `ℂ` is the one that the boundary of the
-standard disc determines, and `-1` for the opposite orientation.
+standard disc determines, and `-1` for the opposite orientation. The charts across arcs refer to the
+canonical orientation of `ℂ`, given by the basis `(1, i)`
+(`TauCeti.complexHomologicalOrientation`), so left and right are determined by the orientation of
+the surface.
 
 ## Main definitions
 
-* `TauCeti.realAxisPath`: the segment `[-1, 1]` of the real axis, as a path in `ℂ`.
 * `TauCeti.IsArcChart`: an oriented chart across an arc, with given sets on its two sides.
 
 ## Main results
@@ -70,13 +74,12 @@ variable {X : Type} [TopologicalSpace X]
 
 /-! ### The model crossing in the plane -/
 
-/-- The segment `[-1, 1]` of the real axis in `ℂ`, from left to right. -/
-def realAxisPath : C(I, ℂ) :=
-  ⟨fun t ↦ ((2 * (t : ℝ) - 1 : ℝ) : ℂ), by fun_prop⟩
-
-@[simp]
-theorem realAxisPath_apply (t : I) : realAxisPath t = ((2 * (t : ℝ) - 1 : ℝ) : ℂ) :=
-  (rfl)
+/-- The segment `[-1, 1]` of the real axis, in real coordinates. -/
+private theorem segment_neg_one_one_apply (t : I) :
+    Path.segment (-1 : ℂ) 1 t = ((2 * (t : ℝ) - 1 : ℝ) : ℂ) := by
+  rw [Path.segment_apply, AffineMap.lineMap_apply_module', real_smul]
+  push_cast
+  ring
 
 /-- The map `r ↦ exp (π i r)` of the line onto the unit circle. -/
 private def halfTurn : C(ℝ, ({0}ᶜ : Set ℂ)) :=
@@ -91,6 +94,18 @@ private def upperArc : C(I, ({0}ᶜ : Set ℂ)) := halfTurn.comp (unitPath 0)
 /-- The lower half `t ↦ exp (π i (1 + t))` of the unit circle, from `-1` to `1`. -/
 private def lowerArc : C(I, ({0}ᶜ : Set ℂ)) := halfTurn.comp (unitPath 1)
 
+/-- The part of the unit circle between the times `x = a / 2` and `y = (a + 1) / 2` is the half turn
+from `exp (π i a)`. -/
+private theorem puncturedUnitCircleLoop_subpath_eq {x y : I} {a : ℝ} (hx : (x : ℝ) = a / 2)
+    (hy : (y : ℝ) = (a + 1) / 2) :
+    (puncturedUnitCircleLoop.subpath x y).toContinuousMap = halfTurn.comp (unitPath a) := by
+  refine ContinuousMap.ext fun t ↦ Subtype.ext ?_
+  simp only [Path.subpath, ContinuousMap.coe_mk, Function.comp_apply,
+    coe_puncturedUnitCircleLoop_apply, unitCircleLoop_apply, unitCircle_def, circleMap,
+    Icc.coe_convexComb, halfTurn, unitPath, ContinuousMap.comp_apply, hx, hy]
+  push_cast
+  ring_nf
+
 /-- The two halves of the unit circle add up to the circle, modulo boundaries. -/
 private theorem pathChain_puncturedUnitCircleLoop_sub_mem_boundaries₁ :
     pathChain ℤ (X := TopCat.of ({0}ᶜ : Set ℂ)) puncturedUnitCircleLoop.toContinuousMap -
@@ -99,20 +114,10 @@ private theorem pathChain_puncturedUnitCircleLoop_sub_mem_boundaries₁ :
       boundaries₁ ℤ (TopCat.of ({0}ᶜ : Set ℂ)) := by
   -- Cut the unit circle at `-1`, the point at time `1 / 2`.
   let h : I := ⟨1 / 2, by norm_num, by norm_num⟩
-  have hup : (puncturedUnitCircleLoop.subpath 0 h).toContinuousMap = upperArc := by
-    refine ContinuousMap.ext fun t ↦ Subtype.ext ?_
-    simp only [Path.subpath, ContinuousMap.coe_mk, Function.comp_apply,
-      coe_puncturedUnitCircleLoop_apply, unitCircleLoop_apply, unitCircle_def, circleMap,
-      Icc.coe_convexComb, upperArc, halfTurn, unitPath, ContinuousMap.comp_apply, Icc.coe_zero, h]
-    push_cast
-    ring_nf
-  have hlow : (puncturedUnitCircleLoop.subpath h 1).toContinuousMap = lowerArc := by
-    refine ContinuousMap.ext fun t ↦ Subtype.ext ?_
-    simp only [Path.subpath, ContinuousMap.coe_mk, Function.comp_apply,
-      coe_puncturedUnitCircleLoop_apply, unitCircleLoop_apply, unitCircle_def, circleMap,
-      Icc.coe_convexComb, lowerArc, halfTurn, unitPath, ContinuousMap.comp_apply, Icc.coe_one, h]
-    push_cast
-    ring_nf
+  have hup : (puncturedUnitCircleLoop.subpath 0 h).toContinuousMap = upperArc :=
+    puncturedUnitCircleLoop_subpath_eq (by simp) (by simp [h])
+  have hlow : (puncturedUnitCircleLoop.subpath h 1).toContinuousMap = lowerArc :=
+    puncturedUnitCircleLoop_subpath_eq (by simp [h]) (by norm_num)
   have hall : (puncturedUnitCircleLoop.subpath 0 1).toContinuousMap =
       puncturedUnitCircleLoop.toContinuousMap :=
     ContinuousMap.ext fun t ↦ by simp
@@ -128,6 +133,17 @@ private theorem planeArc_apply (a : ℝ) (t : I) :
     planeArc a t = exp ((Real.pi * (a + t) : ℝ) * Complex.I) := by
   simp [planeArc, halfTurn, unitPath]
 
+/-- The upper half circle lies in the closed upper half plane. -/
+private theorem planeArc_zero_im_nonneg (t : I) : 0 ≤ (planeArc 0 t).im := by
+  rw [planeArc_apply, exp_ofReal_mul_I_im, zero_add]
+  exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_nonneg t.property.1)
+    (mul_le_of_le_one_right Real.pi_nonneg t.property.2)
+
+/-- The lower half circle is the upper half circle turned by `π`. -/
+private theorem planeArc_one_im (t : I) : (planeArc 1 t).im = -(planeArc 0 t).im := by
+  rw [planeArc_apply, planeArc_apply, exp_ofReal_mul_I_im, exp_ofReal_mul_I_im, zero_add, mul_add,
+    mul_one, add_comm, Real.sin_add_pi]
+
 private theorem pathChain_planeArc_mem_sphere (a : ℝ) :
     pathChain ℤ (X := TopCat.of ℂ) (planeArc a) ∈ singularChainsIn (Metric.sphere (0 : ℂ) 1) 1 :=
   pathChain_mem_singularChainsIn _ fun t ↦ by
@@ -138,16 +154,14 @@ the upper half circle. -/
 private theorem exists_upperHalfDisc :
     ∃ T ∈ singularChainsIn {z : ℂ | 0 ≤ z.im} 2,
       ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T =
-        pathChain ℤ (X := TopCat.of ℂ) realAxisPath +
+        pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap +
           pathChain ℤ (X := TopCat.of ℂ) (planeArc 0) := by
   have : ContractibleSpace {z : ℂ | 0 ≤ z.im} :=
     (convex_halfSpace_ge Complex.imLm.isLinear 0).contractibleSpace ⟨0, by simp⟩
   refine exists_mem_singularChainsIn_d_eq (add_mem
-    (pathChain_mem_singularChainsIn _ fun t ↦ by simp)
-    (pathChain_mem_singularChainsIn _ fun t ↦ ?_)) ?_
-  · rw [mem_ofPred_eq, planeArc_apply, exp_ofReal_mul_I_im, zero_add]
-    exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_nonneg t.property.1)
-      (mul_le_of_le_one_right Real.pi_nonneg t.property.2)
+    (pathChain_mem_singularChainsIn _ fun t ↦ ?_)
+    (pathChain_mem_singularChainsIn _ planeArc_zero_im_nonneg)) ?_
+  · exact (congrArg im (segment_neg_one_one_apply t)).ge.trans' (by simp)
   · rw [map_add, singularChains_d_pathChain, singularChains_d_pathChain]
     simp only [planeArc_apply]
     norm_num
@@ -158,17 +172,14 @@ private theorem exists_lowerHalfDisc :
     ∃ T ∈ singularChainsIn {z : ℂ | z.im ≤ 0} 2,
       ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T =
         pathChain ℤ (X := TopCat.of ℂ) (planeArc 1) -
-          pathChain ℤ (X := TopCat.of ℂ) realAxisPath := by
+          pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap := by
   have : ContractibleSpace {z : ℂ | z.im ≤ 0} :=
     (convex_halfSpace_le Complex.imLm.isLinear 0).contractibleSpace ⟨0, by simp⟩
   refine exists_mem_singularChainsIn_d_eq (sub_mem
-    (pathChain_mem_singularChainsIn _ fun t ↦ ?_)
-    (pathChain_mem_singularChainsIn _ fun t ↦ by simp)) ?_
-  · rw [mem_ofPred_eq, planeArc_apply, exp_ofReal_mul_I_im, mul_add, mul_one, add_comm,
-      Real.sin_add_pi]
-    exact neg_nonpos.2 (Real.sin_nonneg_of_nonneg_of_le_pi
-      (mul_nonneg Real.pi_nonneg t.property.1)
-      (mul_le_of_le_one_right Real.pi_nonneg t.property.2))
+    (pathChain_mem_singularChainsIn _ fun t ↦
+      (planeArc_one_im t).trans_le (neg_nonpos.2 (planeArc_zero_im_nonneg t)))
+    (pathChain_mem_singularChainsIn _ fun t ↦ ?_)) ?_
+  · exact (congrArg im (segment_neg_one_one_apply t)).trans_le (by simp)
   · rw [map_sub, singularChains_d_pathChain, singularChains_d_pathChain]
     have h : exp ((Real.pi * (1 + 1) : ℝ) * Complex.I) = 1 := by
       rw [← exp_two_pi_mul_I]; push_cast; ring_nf
@@ -221,7 +232,8 @@ private theorem exists_halfDisc (o : HomologicalOrientation ℂ ℂ 2) :
     ∃ T : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2,
       T ∈ singularChainsIn {z : ℂ | 0 ≤ z.im} 2 ∧
       ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
-        pathChain ℤ (X := TopCat.of ℂ) realAxisPath ∈ singularChainsIn (Metric.sphere 0 1) 1 ∧
+        pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap ∈
+          singularChainsIn (Metric.sphere 0 1) 1 ∧
       ∀ h, IsUnit (o.chainDegree (n := 1) finrank_real_complex (Complex.I / 2) ⟨T, h⟩) := by
   -- The two half discs, with common edge the segment.
   obtain ⟨T, hT, hdT⟩ := exists_upperHalfDisc
@@ -269,14 +281,16 @@ private theorem notMem_sphere_of_mem_segment {z : ℂ}
 of the segment from `-i / 2` to `i / 2` off the real axis. -/
 private theorem halfDisc_mem_singularRelativeCycles {T : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2}
     (hT : ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
-      pathChain ℤ (X := TopCat.of ℂ) realAxisPath ∈ singularChainsIn (Metric.sphere 0 1) 1)
+      pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap ∈
+          singularChainsIn (Metric.sphere 0 1) 1)
     {z : ℂ} (hz : z.im ≠ 0) (hz' : z ∈ segment ℝ (-(Complex.I / 2)) (Complex.I / 2)) :
     T ∈ singularRelativeCycles ({z}ᶜ : Set ℂ) 2 := by
   rw [mem_singularRelativeCycles_iff, ← sub_add_cancel (((singularChains ℤ).obj _).d 2 1 T)
-    (pathChain ℤ (X := TopCat.of ℂ) realAxisPath)]
+    (pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap)]
   refine add_mem (singularChainsIn_mono (subset_compl_singleton_iff.2
     (notMem_sphere_of_mem_segment hz')) 1 hT) (pathChain_mem_singularChainsIn _ fun t h ↦ hz ?_)
-  rw [← mem_singleton_iff.1 h, realAxisPath_apply, ofReal_im]
+  rw [← mem_singleton_iff.1 h]
+  exact (congrArg im (segment_neg_one_one_apply t)).trans (ofReal_im _)
 
 /-! ### Crossing an arc of an oriented surface -/
 
@@ -284,19 +298,21 @@ private theorem halfDisc_mem_singularRelativeCycles {T : ((singularChains ℤ).o
 private theorem sub_zsmul_map_mem_singularRelativeCycles (j : C(ℂ, X)) {A : Set X} {c : ℤ}
     {T : ((singularChains ℤ).obj (TopCat.of ℂ)).X 2}
     (hT : ((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
-      pathChain ℤ (X := TopCat.of ℂ) realAxisPath ∈ singularChainsIn (Metric.sphere 0 1) 1)
+      pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap ∈
+          singularChainsIn (Metric.sphere 0 1) 1)
     {b : ((singularChains ℤ).obj (TopCat.of X)).X 2}
     (hb : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b -
-      c • pathChain ℤ (X := TopCat.of X) (j.comp realAxisPath) ∈ singularChainsIn A 1) :
+      c • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
+          singularChainsIn A 1) :
     b - c • ((singularChains ℤ).map (TopCat.ofHom j)).f 2 T ∈
       singularRelativeCycles (A ∪ j '' Metric.sphere 0 1) 2 := by
   have hd : ((singularChains ℤ).obj (TopCat.of X)).d 2 1
         (b - c • ((singularChains ℤ).map (TopCat.ofHom j)).f 2 T) =
       (((singularChains ℤ).obj (TopCat.of X)).d 2 1 b -
-        c • pathChain ℤ (X := TopCat.of X) (j.comp realAxisPath)) -
+        c • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap)) -
       c • ((singularChains ℤ).map (TopCat.ofHom j)).f 1
         (((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
-          pathChain ℤ (X := TopCat.of ℂ) realAxisPath) := by
+          pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap) := by
     rw [map_sub, map_zsmul, HomologicalComplex.Hom.comm_apply, map_sub,
       singularChains_map_f_pathChain, zsmul_sub]
     exact (sub_sub_sub_cancel_right _ _ _).symm
@@ -320,7 +336,8 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq (oℂ : Homologic
       (b : ((singularChains ℤ).obj (TopCat.of X)).X 2) (A : Set X) (_ : IsClosed A)
       (_ : Disjoint (j '' segment ℝ (-(Complex.I / 2)) (Complex.I / 2)) A)
       (_ : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b -
-        c • pathChain ℤ (X := TopCat.of X) (j.comp realAxisPath) ∈ singularChainsIn A 1)
+        c • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
+          singularChainsIn A 1)
       (h₁ : b ∈ singularRelativeCycles ({j (Complex.I / 2)}ᶜ : Set X) 2)
       (h₂ : b ∈ singularRelativeCycles ({j (-(Complex.I / 2))}ᶜ : Set X) 2),
       o.chainDegree (n := 1) hE _ ⟨b, h₁⟩ - o.chainDegree (n := 1) hE _ ⟨b, h₂⟩ = κ * c := by
@@ -359,15 +376,17 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq (oℂ : Homologic
 
 /-- **An oriented chart across an arc.** Let `γ` be an arc in an oriented surface `X`, and let `U`
 and `V` be subsets of `X`. The open embedding `j` of `ℂ` in `X` is an oriented chart across `γ` with
-`U` on its left and `V` on its right when it preserves the orientations, runs along `γ` at constant
-speed as one moves along `[-1, 1]`, and sends the open upper half plane into `U` and the open lower
-half plane into `V`. -/
-structure IsArcChart (oℂ : HomologicalOrientation ℂ ℂ 2) (o : HomologicalOrientation X E 2)
-    (γ : C(I, X)) (U V : Set X) (j : C(ℂ, X)) : Prop where
+`U` on its left and `V` on its right when it carries the canonical orientation of `ℂ`, given by the
+basis `(1, i)`, to the orientation of `X`, runs along `γ` at constant speed as one moves along
+`[-1, 1]`, and sends the open upper half plane into `U` and the open lower half plane into `V`. So
+left and right are determined by the orientation of `X`. -/
+structure IsArcChart (o : HomologicalOrientation X E 2) (γ : C(I, X)) (U V : Set X)
+    (j : C(ℂ, X)) : Prop where
   /-- The chart is an open embedding. -/
   isOpenEmbedding : IsOpenEmbedding j
-  /-- The chart preserves the orientations. -/
-  localOrientationEquiv_apply (z : ℂ) : isOpenEmbedding.localOrientationEquiv z 2 (oℂ z) = o (j z)
+  /-- The chart carries the canonical orientation of `ℂ` to that of the surface. -/
+  localOrientationEquiv_apply (z : ℂ) :
+    isOpenEmbedding.localOrientationEquiv z 2 (complexHomologicalOrientation ℂ z) = o (j z)
   /-- Along `[-1, 1]` the chart runs along an arc of `γ` at constant positive speed. -/
   exists_path : ∃ t₀ ε : ℝ, 0 < ε ∧ 0 ≤ t₀ - ε ∧ t₀ + ε ≤ 1 ∧
     ∀ (t : I) (s : ℝ), |s| ≤ 1 → (t : ℝ) = t₀ + ε * s → j s = γ t
@@ -377,9 +396,9 @@ structure IsArcChart (oℂ : HomologicalOrientation ℂ ℂ 2) (o : HomologicalO
   apply_mem_right {z : ℂ} : z.im < 0 → j z ∈ V
 
 /-- The centre of a chart across an arc is an interior point of the arc. -/
-theorem IsArcChart.exists_apply_zero_eq {oℂ : HomologicalOrientation ℂ ℂ 2}
-    {o : HomologicalOrientation X E 2} {γ : C(I, X)} {U V : Set X} {j : C(ℂ, X)}
-    (hj : IsArcChart oℂ o γ U V j) : ∃ t : I, 0 < t ∧ t < 1 ∧ j 0 = γ t := by
+theorem IsArcChart.exists_apply_zero_eq {o : HomologicalOrientation X E 2} {γ : C(I, X)}
+    {U V : Set X} {j : C(ℂ, X)} (hj : IsArcChart o γ U V j) :
+    ∃ t : I, 0 < t ∧ t < 1 ∧ j 0 = γ t := by
   obtain ⟨t₀, ε, hε, ht₀, ht₁, hγ⟩ := hj.exists_path
   refine ⟨⟨t₀, by linarith, by linarith⟩, Subtype.coe_lt_coe.1 (by simp; linarith),
     Subtype.coe_lt_coe.1 (by simp; linarith), ?_⟩
@@ -409,7 +428,7 @@ private theorem exists_pathChain_sub_mem_singularChainsIn {γ : C(I, X)} {j : C(
     (hγ : ∀ (t : I) (s : ℝ), |s| ≤ 1 → (t : ℝ) = t₀ + ε * s → j s = γ t) :
     ∃ w ∈ singularChainsIn (range γ) 2,
       pathChain ℤ (X := TopCat.of X) γ - ((singularChains ℤ).obj (TopCat.of X)).d 2 1 w -
-        pathChain ℤ (X := TopCat.of X) (j.comp realAxisPath) ∈
+        pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
           singularChainsIn (γ '' {t | ε ≤ |(t : ℝ) - t₀|}) 1 := by
   let x : I := ⟨t₀ - ε, ht₀, by linarith⟩
   let y : I := ⟨t₀ + ε, by linarith, ht₁⟩
@@ -418,8 +437,10 @@ private theorem exists_pathChain_sub_mem_singularChainsIn {γ : C(I, X)} {j : C(
     map_f_mem_singularChainsIn_of_forall γ mem_range_self w, ?_⟩
   have hsub (u v t : I) : (Path.id.subpath u v).toContinuousMap t = Icc.convexComb u v t := by
     simp [Path.subpath]
-  have hmid : γ.comp (Path.id.subpath x y).toContinuousMap = j.comp realAxisPath := by
-    refine ContinuousMap.ext fun t ↦ (hγ _ (2 * t - 1) (abs_le.2 ⟨?_, ?_⟩) ?_).symm
+  have hmid : γ.comp (Path.id.subpath x y).toContinuousMap =
+      j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap := by
+    refine ContinuousMap.ext fun t ↦ ((congrArg j (segment_neg_one_one_apply t)).trans
+      (hγ _ (2 * t - 1) (abs_le.2 ⟨?_, ?_⟩) ?_)).symm
     · linarith [t.property.1]
     · linarith [t.property.2]
     · simp only [Path.subpath, ContinuousMap.coe_mk, Function.comp_apply, Path.id_apply,
@@ -427,7 +448,7 @@ private theorem exists_pathChain_sub_mem_singularChainsIn {γ : C(I, X)} {j : C(
       ring
   have hd : pathChain ℤ (X := TopCat.of X) γ - ((singularChains ℤ).obj (TopCat.of X)).d 2 1
         (((singularChains ℤ).map (TopCat.ofHom γ)).f 2 w) -
-        pathChain ℤ (X := TopCat.of X) (j.comp realAxisPath) =
+        pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) =
       pathChain ℤ (X := TopCat.of X) (γ.comp (Path.id.subpath 0 x).toContinuousMap) +
         pathChain ℤ (X := TopCat.of X) (γ.comp (Path.id.subpath y 1).toContinuousMap) := by
     rw [HomologicalComplex.Hom.comm_apply, hw, map_sub, map_add, map_add,
@@ -450,9 +471,9 @@ private theorem exists_pathChain_sub_mem_singularChainsIn {γ : C(I, X)} {j : C(
     exact le_abs.2 (Or.inl (by linarith))
 
 /-- A chart across an arc `γ a` meets the arcs only in the segment `j [-1, 1]`, near `j 0`. -/
-private theorem IsArcChart.disjoint_image_segment {oℂ : HomologicalOrientation ℂ ℂ 2}
-    {o : HomologicalOrientation X E 2} {ι : Type} {γ : ι → C(I, X)} {a : ι} {U V : Set X}
-    {j : C(ℂ, X)} (hj : IsArcChart oℂ o (γ a) U V j) (hU : ∀ a, Disjoint U (range (γ a)))
+private theorem IsArcChart.disjoint_image_segment {o : HomologicalOrientation X E 2} {ι : Type*}
+    {γ : ι → C(I, X)} {a : ι} {U V : Set X} {j : C(ℂ, X)} (hj : IsArcChart o (γ a) U V j)
+    (hU : ∀ a, Disjoint U (range (γ a)))
     (hV : ∀ a, Disjoint V (range (γ a)))
     (hsimple : ∀ a' t t', γ a t = j 0 → γ a' t' = j 0 → a' = a ∧ t' = t) {t₀ ε : ℝ}
     (hε : 0 < ε) (t : I) (ht : (t : ℝ) = t₀) (h0 : γ a t = j 0) :
@@ -483,20 +504,20 @@ with `U` on its left and `V` on its right, where `U` and `V` are disjoint from a
 point `j 0` is a simple point of the arcs, then the degree of `b` at the point `j (i / 2)` of `U`
 exceeds the degree at the point `j (-i / 2)` of `V` by `κ` times the coefficient `c a`. -/
 theorem HomologicalOrientation.exists_units_chainDegree_sub_eq_of_isArcChart
-    (oℂ : HomologicalOrientation ℂ ℂ 2) (o : HomologicalOrientation X E 2)
+    (o : HomologicalOrientation X E 2)
     (hE : finrank ℝ E = 2) :
-    ∃ κ : ℤˣ, ∀ {ι : Type} [Fintype ι] (γ : ι → C(I, X)) (c : ι → ℤ)
+    ∃ κ : ℤˣ, ∀ {ι : Type*} [Fintype ι] (γ : ι → C(I, X)) (c : ι → ℤ)
       (b : ((singularChains ℤ).obj (TopCat.of X)).X 2)
       (_ : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b =
         ∑ a, c a • pathChain ℤ (X := TopCat.of X) (γ a))
-      (a : ι) (U V : Set X) (j : C(ℂ, X)) (_ : IsArcChart oℂ o (γ a) U V j)
+      (a : ι) (U V : Set X) (j : C(ℂ, X)) (_ : IsArcChart o (γ a) U V j)
       (_ : ∀ a, Disjoint U (range (γ a))) (_ : ∀ a, Disjoint V (range (γ a)))
       (_ : ∀ a' t t', γ a t = j 0 → γ a' t' = j 0 → a' = a ∧ t' = t)
       (h₁ : b ∈ singularRelativeCycles ({j (Complex.I / 2)}ᶜ : Set X) 2)
       (h₂ : b ∈ singularRelativeCycles ({j (-(Complex.I / 2))}ᶜ : Set X) 2),
       o.chainDegree (n := 1) hE _ ⟨b, h₁⟩ - o.chainDegree (n := 1) hE _ ⟨b, h₂⟩ = κ * c a := by
   classical
-  obtain ⟨κ, hκ⟩ := oℂ.exists_units_chainDegree_sub_eq o hE
+  obtain ⟨κ, hκ⟩ := (complexHomologicalOrientation ℂ).exists_units_chainDegree_sub_eq o hE
   refine ⟨κ, fun {ι} _ γ c b hb a U V j hj hU hV hsimple h₁ h₂ ↦ ?_⟩
   obtain ⟨t₀, ε, hε, ht₀, ht₁, hγ⟩ := hj.exists_path
   -- Replace the arc `γ a` by the segment `j [-1, 1]` and the rest of the arc.
@@ -515,7 +536,8 @@ theorem HomologicalOrientation.exists_units_chainDegree_sub_eq_of_isArcChart
       isClosed_iUnion_of_finite fun a' ↦ (isCompact_range (γ a').continuous).isClosed
     exact hrest.union (hcl.isCompact.image (γ a).continuous).isClosed
   have hb' : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 (b - c a • w) -
-      c a • pathChain ℤ (X := TopCat.of X) (j.comp realAxisPath) ∈ singularChainsIn A 1 := by
+      c a • pathChain ℤ (X := TopCat.of X) (j.comp (Path.segment (-1 : ℂ) 1).toContinuousMap) ∈
+          singularChainsIn A 1 := by
     rw [map_sub, map_zsmul, hb, ← Finset.add_sum_erase _ _ (Finset.mem_univ a)]
     have := add_mem (zsmul_mem (singularChainsIn_mono (subset_union_right
       (s := ⋃ a' : {a' // a' ≠ a}, range (γ a'))) 1 hwd) (c a))

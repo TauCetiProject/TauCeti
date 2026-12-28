@@ -122,7 +122,7 @@ theorem exists_mem_singularChainsIn_d_eq {S : Set X} [ContractibleSpace S] {n : 
 /-- The integral singular `n`-chains of `X` whose boundary is supported in `U`: the relative
 cycles of the pair `(X, U)` in degree `n`. The boundary of a `0`-chain is zero, so every `0`-chain
 is one. -/
-@[expose] def singularRelativeCycles (U : Set X) :
+def singularRelativeCycles (U : Set X) :
     (n : ℕ) → Submodule ℤ (((singularChains ℤ).obj (TopCat.of X)).X n)
   | 0 => ⊤
   | n + 1 => (singularChainsIn U n).comap (((singularChains ℤ).obj (TopCat.of X)).d (n + 1) n).hom
@@ -130,7 +130,7 @@ is one. -/
 /-- Every `0`-chain is a relative cycle. -/
 @[simp]
 theorem singularRelativeCycles_zero (U : Set X) : singularRelativeCycles U 0 = ⊤ :=
-  rfl
+  (rfl)
 
 /-- A positive-degree chain is a relative cycle of `(X, U)` when its boundary is supported in
 `U`. -/

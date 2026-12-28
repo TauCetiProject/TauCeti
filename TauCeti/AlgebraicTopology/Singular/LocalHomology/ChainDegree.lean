@@ -33,12 +33,18 @@ have coefficients in `ℤ` itself.
 
 ## Main definitions
 
+* `TauCeti.toLocalChains S`: the quotient map from the integral chains of `X` to the relative chains
+  `C(X, X ∖ S)`.
 * `TauCeti.chainLocalClass S n`: the class in `Hₙ₊₁(X, X ∖ S; ℤ)` of a chain whose boundary misses
   `S`.
 * `TauCeti.HomologicalOrientation.chainDegree`: the degree of a chain at a point off its boundary.
 
 ## Main results
 
+* `TauCeti.toLocalChains_surjective` and `TauCeti.toLocalChains_apply_eq_zero_iff`: the relative
+  chains are the chains of `X` modulo those supported off `S`.
+* `TauCeti.chainLocalClass_apply`: the class of a chain is the homology class of its image in the
+  relative chains.
 * `TauCeti.chainLocalClass_eq_zero_iff` and `TauCeti.chainLocalClass_surjective`: local homology in
   terms of absolute chains.
 * `TauCeti.HomologicalOrientation.chainDegree_eq_of_isPreconnected`: the degree is constant on
@@ -64,12 +70,20 @@ variable {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- The quotient map from the integral chains of `X` to the relative chains `C(X, X ∖ S)`, with
 the coefficients read in `ULift ℤ`. -/
-private def toLocalChains (S : Set X) : (singularChains ℤ).obj (TopCat.of X) ⟶
+def toLocalChains (S : Set X) : (singularChains ℤ).obj (TopCat.of X) ⟶
     localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S :=
   ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).map uliftIntIso.inv).app _ ≫
     (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).singularChainComplexπ _
 
-private theorem toLocalChains_surjective (S : Set X) (n : ℕ) :
+/-- The quotient map to the relative chains is the change of coefficients from `ℤ` to `ULift ℤ`
+followed by the projection to the chains of the pair `(X, X ∖ S)`. -/
+theorem toLocalChains_def (S : Set X) : toLocalChains S =
+    ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).map uliftIntIso.inv).app _ ≫
+      (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).singularChainComplexπ _ :=
+  (rfl)
+
+/-- Every relative chain of `(X, X ∖ S)` comes from a chain of `X`. -/
+theorem toLocalChains_surjective (S : Set X) (n : ℕ) :
     Function.Surjective ((toLocalChains S).f n) := by
   have h₁ := ((TopPair.ofSubset
     (Sᶜ : Set (TopCat.of X))).shortExact_singularChainComplexShortComplex
@@ -79,7 +93,9 @@ private theorem toLocalChains_surjective (S : Set X) (n : ℕ) :
       (TopCat.of X)))
   exact h₁.comp e.toLinearEquiv.symm.surjective
 
-private theorem toLocalChains_apply_eq_zero_iff (S : Set X) {n : ℕ}
+/-- A chain of `X` is zero in the relative chains of `(X, X ∖ S)` exactly when it is supported in
+`X ∖ S`. -/
+theorem toLocalChains_apply_eq_zero_iff (S : Set X) {n : ℕ}
     (c : ((singularChains ℤ).obj (TopCat.of X)).X n) :
     (toLocalChains S).f n c = 0 ↔ c ∈ singularChainsIn Sᶜ n := by
   let P := TopPair.ofSubset (Sᶜ : Set (TopCat.of X))
@@ -102,7 +118,9 @@ private theorem toLocalChains_apply_eq_zero_iff (S : Set X) {n : ℕ}
   · rintro ⟨a, rfl⟩
     exact ⟨(ψ.app P.snd).f n a, (hnat a).symm⟩
 
-private theorem map_comp_toLocalChains {S : Set X} {T : Set Y} (f : C(Y, X)) (h : f ⁻¹' S ⊆ T) :
+/-- The quotient maps to the relative chains are natural in maps of pairs
+`(Y, Y ∖ T) → (X, X ∖ S)`. -/
+theorem map_comp_toLocalChains {S : Set X} {T : Set Y} (f : C(Y, X)) (h : f ⁻¹' S ⊆ T) :
     (singularChains ℤ).map (TopCat.ofHom f) ≫ toLocalChains S =
       toLocalChains T ≫ TopPair.singularChainComplexMap
         (TopPair.ofSubsetMap (X := TopCat.of Y) (Y := TopCat.of X) (B := Tᶜ) (B' := Sᶜ)
@@ -116,11 +134,13 @@ private theorem map_comp_toLocalChains {S : Set X} {T : Set Y} (f : C(Y, X)) (h 
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans
     ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h₂).trans (Category.assoc _ _ _).symm)))
 
-private theorem d_toLocalChains {S : Set X} {n : ℕ} (b : singularRelativeCycles Sᶜ (n + 1)) :
+/-- A chain with boundary supported in `X ∖ S` is a cycle in the relative chains of
+`(X, X ∖ S)`. -/
+theorem d_toLocalChains {S : Set X} {n : ℕ} (b : singularRelativeCycles Sᶜ (n + 1)) :
     (localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S).d (n + 1) n
       ((toLocalChains S).f (n + 1) b) = 0 := by
   rw [HomologicalComplex.Hom.comm_apply]
-  exact (toLocalChains_apply_eq_zero_iff S _).2 b.property
+  exact (toLocalChains_apply_eq_zero_iff S _).2 (mem_singularRelativeCycles_iff.1 b.property)
 
 /-- **The local homology class of a chain.** An integral singular `(n + 1)`-chain of `X` whose
 boundary misses `S` is a cycle relative to `X ∖ S`; this is its class in `Hₙ₊₁(X, X ∖ S; ℤ)`. -/
@@ -135,12 +155,14 @@ def chainLocalClass (S : Set X) (n : ℕ) : singularRelativeCycles Sᶜ (n + 1) 
     rw [← map_add]
     exact congrArg _ (Subtype.ext (map_add _ _ _))
 
-private theorem chainLocalClass_apply {S : Set X} {n : ℕ}
+/-- The class of a chain is the homology class of its image in the relative chains
+`C(X, X ∖ S)`. -/
+theorem chainLocalClass_apply {S : Set X} {n : ℕ}
     (b : singularRelativeCycles Sᶜ (n + 1)) :
     chainLocalClass S n b =
       (localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S).moduleCatKerHomologyClass
         (m := n) (by simp) ⟨(toLocalChains S).f (n + 1) b, d_toLocalChains b⟩ :=
-  rfl
+  (rfl)
 
 /-- The class of a chain vanishes exactly when the chain is a boundary up to a chain off `S`. -/
 theorem chainLocalClass_eq_zero_iff {S : Set X} {n : ℕ} (b : singularRelativeCycles Sᶜ (n + 1)) :
@@ -169,8 +191,8 @@ theorem chainLocalClass_surjective (S : Set X) (n : ℕ) :
     (localChainComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) S) (n := n + 1) (m := n) (by simp) z
   obtain ⟨b, rfl⟩ := toLocalChains_surjective S _ y
   have hy' := LinearMap.mem_ker.1 hy
-  exact ⟨⟨b, (toLocalChains_apply_eq_zero_iff S _).1
-    ((HomologicalComplex.Hom.comm_apply (toLocalChains S) (n + 1) n b).symm.trans hy')⟩, rfl⟩
+  exact ⟨⟨b, mem_singularRelativeCycles_iff.2 ((toLocalChains_apply_eq_zero_iff S _).1
+    ((HomologicalComplex.Hom.comm_apply (toLocalChains S) (n + 1) n b).symm.trans hy'))⟩, rfl⟩
 
 /-- **The class of a chain is natural.** If `f ⁻¹' S ⊆ T`, the map of local homology induced by `f`
 sends the class of a chain along `T` to the class of the pushed-forward chain along `S`. -/

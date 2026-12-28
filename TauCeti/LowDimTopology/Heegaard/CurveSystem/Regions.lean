@@ -15,14 +15,15 @@ Let a Heegaard region system `H` be drawn on an oriented surface `Σ`. A `1`-cyc
 integer combination of the arcs into which the intersection points cut the attaching circles, and a
 domain is an integer combination of the regions of `Σ ∖ (α ∪ β)`. The group
 `TauCeti.HeegaardRegionSystem.CurveHomology` of `1`-cycles modulo boundaries of domains and whole
-curves maps to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩`, and it embeds there as soon as every `α`- and `β`-curve
-carries an intersection point and every cycle of `α ∪ β` that is null-homologous in `Σ` is the
-boundary of a domain
-(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`). This file proves that
-statement for a drawing with regions.
+curves maps to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩` when the boundary of every domain is null-homologous in
+`Σ`. The map is injective if moreover every `α`- and `β`-curve carries an intersection point and
+every cycle of `α ∪ β` that is null-homologous in `Σ` is the boundary of a domain
+(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`). This file proves the last of
+these conditions for a drawing with regions. That the boundaries of domains are null-homologous is
+not proved here: it remains a hypothesis of the injectivity statement below.
 
 The regions are given by a family of subsets `R r` of `Σ`, one for each region of `H`. We ask that
-`d.IsRegionDrawing oℂ o R`: every `R r` is preconnected and disjoint from the curves, and every arc
+`d.IsRegionDrawing o R`: every `R r` is preconnected and disjoint from the curves, and every arc
 is crossed somewhere in its interior by an oriented chart with the region that `H` records on the
 left of the arc on its left, and the one recorded on the right on its right
 (`TauCeti.IsArcChart`). For the components of `Σ ∖ (α ∪ β)` this says that `H` records the regions
@@ -48,8 +49,9 @@ multiplicity `κ deg b` in each region has boundary `c`.
 
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.mem_range_domainBoundary`: a cycle of
   `α ∪ β` that is null-homologous in the surface is the boundary of a domain.
-* `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.curveHomologyMap_injective`: curve homology
-  embeds in the first homology of the surface modulo the attaching circles.
+* `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.curveHomologyMap_injective`: if the
+  boundaries of domains are null-homologous in the surface and every curve carries an intersection
+  point, curve homology embeds in the first homology of the surface modulo the attaching circles.
 
 ## References
 
@@ -78,16 +80,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} {p : ℝ} [Fact (0 < p)] {X : Type}
   [TopologicalSpace X] (d : H.Drawing p X)
 
-/-- The arc of the drawing along the `α`-circle from the point `q` to the next one. -/
-abbrev alphaArc (q : Point) : C(I, X) :=
-  d.curves.alpha.arc d.continuous_alpha d.curves.intersectionPoints_subset_support_alpha
-    (d.pointEquiv q)
-
-/-- The arc of the drawing along the `β`-circle from the point `q` to the next one. -/
-abbrev betaArc (q : Point) : C(I, X) :=
-  d.curves.beta.arc d.continuous_beta d.curves.intersectionPoints_subset_support_beta
-    (d.pointEquiv q)
-
 variable [T2Space X] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E X]
 
@@ -95,8 +87,7 @@ variable [T2Space X] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fini
 of the region system `H` drawn by `d`: they are preconnected and disjoint from the curves, and every
 arc has an oriented chart across it with the region on its left on the left and the region on its
 right on the right. -/
-structure IsRegionDrawing (oℂ : HomologicalOrientation ℂ ℂ 2) (o : HomologicalOrientation X E 2)
-    (R : Region → Set X) : Prop where
+structure IsRegionDrawing (o : HomologicalOrientation X E 2) (R : Region → Set X) : Prop where
   /-- The regions are preconnected. -/
   isPreconnected (r : Region) : IsPreconnected (R r)
   /-- The regions are disjoint from the `α`-circles. -/
@@ -105,73 +96,36 @@ structure IsRegionDrawing (oℂ : HomologicalOrientation ℂ ℂ 2) (o : Homolog
   disjoint_beta (r : Region) : Disjoint (R r) d.curves.beta.support
   /-- Every `α`-arc has its recorded regions on its two sides. -/
   exists_isArcChart_alphaArc (q : Point) :
-    ∃ j, IsArcChart oℂ o (d.alphaArc q) (R (H.alphaLeft q)) (R (H.alphaRight q)) j
+    ∃ j, IsArcChart o (d.alphaArc q) (R (H.alphaLeft q)) (R (H.alphaRight q)) j
   /-- Every `β`-arc has its recorded regions on its two sides. -/
   exists_isArcChart_betaArc (q : Point) :
-    ∃ j, IsArcChart oℂ o (d.betaArc q) (R (H.betaLeft q)) (R (H.betaRight q)) j
-
-/-! ### The arcs of both families -/
-
-/-- The arcs of both families. -/
-private def curveArc : d.curves.intersectionPoints ⊕ d.curves.intersectionPoints → C(I, X) :=
-  Sum.elim
-    (d.curves.alpha.arc d.continuous_alpha d.curves.intersectionPoints_subset_support_alpha)
-    (d.curves.beta.arc d.continuous_beta d.curves.intersectionPoints_subset_support_beta)
-
-omit [T2Space X] in
-private theorem arcChain_eq_sum_curveArc [Fintype d.curves.intersectionPoints]
-    (c : (Point → ℤ) × (Point → ℤ)) :
-    d.arcChain c = ∑ a, Sum.elim (c.1 ∘ d.pointEquiv.symm) (c.2 ∘ d.pointEquiv.symm) a •
-      pathChain ℤ (X := TopCat.of X) (d.curveArc a) := by
-  rw [arcChain_apply, CircleSystem.arcChain_apply, CircleSystem.arcChain_apply,
-    Fintype.sum_sum_type]
-  rfl
-
-omit [T2Space X] in
-/-- The interiors of the arcs of both families are disjoint and embedded. -/
-private theorem curveArc_eq_curveArc
-    {a a' : d.curves.intersectionPoints ⊕ d.curves.intersectionPoints} {t t' : I} (ht₀ : 0 < t)
-    (ht₁ : t < 1) (h : d.curveArc a' t' = d.curveArc a t) : a' = a ∧ t' = t := by
-  rcases a with x | x <;> rcases a' with x' | x'
-  · obtain ⟨rfl, rfl⟩ := (CircleSystem.arc_eq_arc_iff _ _ _ ht₀ ht₁).1 h
-    exact ⟨rfl, rfl⟩
-  · exact (CircleSystem.arc_notMem _ d.continuous_alpha
-      d.curves.intersectionPoints_subset_support_alpha x ht₀ ht₁
-      (d.curves.mem_intersectionPoints.2
-        ⟨CircleSystem.arc_mem_support .., h ▸ CircleSystem.arc_mem_support ..⟩)).elim
-  · exact (CircleSystem.arc_notMem _ d.continuous_beta
-      d.curves.intersectionPoints_subset_support_beta x ht₀ ht₁
-      (d.curves.mem_intersectionPoints.2
-        ⟨h ▸ CircleSystem.arc_mem_support .., CircleSystem.arc_mem_support ..⟩)).elim
-  · obtain ⟨rfl, rfl⟩ := (CircleSystem.arc_eq_arc_iff _ _ _ ht₀ ht₁).1 h
-    exact ⟨rfl, rfl⟩
+    ∃ j, IsArcChart o (d.betaArc q) (R (H.betaLeft q)) (R (H.betaRight q)) j
 
 namespace IsRegionDrawing
 
-variable {d} {oℂ : HomologicalOrientation ℂ ℂ 2} {o : HomologicalOrientation X E 2}
-  {R : Region → Set X}
+variable {d} {o : HomologicalOrientation X E 2} {R : Region → Set X}
 
-private theorem disjoint_range_curveArc (hR : d.IsRegionDrawing oℂ o R) (r : Region)
-    (a : d.curves.intersectionPoints ⊕ d.curves.intersectionPoints) :
-    Disjoint (R r) (range (d.curveArc a)) := by
-  rcases a with x | x
-  · exact (hR.disjoint_alpha r).mono_right
+private theorem disjoint_range_curveArc (hR : d.IsRegionDrawing o R) (r : Region)
+    (a : Point ⊕ Point) : Disjoint (R r) (range (d.curveArc a)) := by
+  rcases a with q | q
+  · rw [curveArc_inl]
+    exact (hR.disjoint_alpha r).mono_right
       (range_subset_iff.2 fun t ↦ CircleSystem.arc_mem_support ..)
-  · exact (hR.disjoint_beta r).mono_right
+  · rw [curveArc_inr]
+    exact (hR.disjoint_beta r).mono_right
       (range_subset_iff.2 fun t ↦ CircleSystem.arc_mem_support ..)
 
 /-- A chain bounded by the arcs has a locally constant degree on the regions, which jumps by the
 coefficients of the arcs, up to a common sign. -/
-private theorem exists_domain (hR : d.IsRegionDrawing oℂ o R) (hE : finrank ℝ E = 2)
-    [Fintype d.curves.intersectionPoints]
-    (c : d.curves.intersectionPoints ⊕ d.curves.intersectionPoints → ℤ)
+private theorem exists_domain (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E = 2)
+    [Fintype Point] (c : Point ⊕ Point → ℤ)
     {b : ((singularChains ℤ).obj (TopCat.of X)).X 2}
     (hb : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b =
       ∑ a, c a • pathChain ℤ (X := TopCat.of X) (d.curveArc a)) :
-    ∃ D : Region → ℤ, ∀ a r r' j, IsArcChart oℂ o (d.curveArc a) (R r) (R r') j →
+    ∃ D : Region → ℤ, ∀ a r r' j, IsArcChart o (d.curveArc a) (R r) (R r') j →
       D r - D r' = c a := by
   classical
-  obtain ⟨κ, hκ⟩ := oℂ.exists_units_chainDegree_sub_eq_of_isArcChart o hE
+  obtain ⟨κ, hκ⟩ := o.exists_units_chainDegree_sub_eq_of_isArcChart hE
   have hA : IsClosed (⋃ a, range (d.curveArc a)) :=
     isClosed_iUnion_of_finite fun a ↦ (isCompact_range (d.curveArc a).continuous).isClosed
   have hRA (r : Region) : Disjoint (R r) (⋃ a, range (d.curveArc a)) :=
@@ -195,8 +149,8 @@ private theorem exists_domain (hR : d.IsRegionDrawing oℂ o R) (hE : finrank �
   obtain ⟨t₀, ht₀, ht₁, hjt⟩ := hj.exists_apply_zero_eq
   have hsimple (a' t t') (ht : d.curveArc a t = j 0) (ht' : d.curveArc a' t' = j 0) :
       a' = a ∧ t' = t := by
-    obtain ⟨-, rfl⟩ := d.curveArc_eq_curveArc ht₀ ht₁ (ht.trans hjt)
-    exact d.curveArc_eq_curveArc ht₀ ht₁ (ht'.trans hjt)
+    obtain ⟨-, rfl⟩ := (d.curveArc_eq_curveArc_iff ht₀ ht₁).1 (ht.trans hjt)
+    exact (d.curveArc_eq_curveArc_iff ht₀ ht₁).1 (ht'.trans hjt)
   have h := hκ d.curveArc c b hb a _ _ j hj (hR.disjoint_range_curveArc r)
     (hR.disjoint_range_curveArc r') hsimple (hoff hl) (hoff hr)
   rw [hD hl, hD hr, ← mul_sub, h, ← mul_assoc, ← Units.val_mul, Int.units_mul_self, Units.val_one,
@@ -205,23 +159,24 @@ private theorem exists_domain (hR : d.IsRegionDrawing oℂ o R) (hE : finrank �
 /-- **Null-homologous cycles bound domains.** Let a region system be drawn on an oriented surface
 with its regions. If a `1`-cycle of `α ∪ β` is null-homologous in the surface, then it is the
 boundary of a domain. -/
-theorem mem_range_domainBoundary (hR : d.IsRegionDrawing oℂ o R) (hE : finrank ℝ E = 2)
+theorem mem_range_domainBoundary (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E = 2)
     {c : H.arcCycles} (hc : d.arcClass c = 0) : c.val ∈ H.domainBoundary.range := by
-  let := Fintype.ofFinite d.curves.intersectionPoints
+  have : Finite Point := .of_equiv _ d.pointEquiv.symm
+  let := Fintype.ofFinite Point
   rw [arcClass_apply, EmbeddingLike.map_eq_zero_iff, H₁.mk_eq_zero_iff] at hc
   obtain ⟨b, hb⟩ := hc
   obtain ⟨D, hD⟩ := hR.exists_domain hE _ (hb.trans (d.arcChain_eq_sum_curveArc c.val))
   refine ⟨D, Prod.ext (funext fun q ↦ ?_) (funext fun q ↦ ?_)⟩
   · obtain ⟨j, hj⟩ := hR.exists_isArcChart_alphaArc q
-    simpa using hD (.inl (d.pointEquiv q)) _ _ j hj
+    simpa using hD (.inl q) _ _ j (by simpa using hj)
   · obtain ⟨j, hj⟩ := hR.exists_isArcChart_betaArc q
-    simpa using hD (.inr (d.pointEquiv q)) _ _ j hj
+    simpa using hD (.inr q) _ _ j (by simpa using hj)
 
 /-- **Curve homology embeds in the first homology of the surface modulo the attaching circles.** Let
 a region system be drawn on an oriented surface with its regions. If the boundaries of domains are
 null-homologous in the surface, and every `α`- and every `β`-curve carries an intersection point,
 then `CurveHomology → H₁(X; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩` is injective. -/
-theorem curveHomologyMap_injective (hR : d.IsRegionDrawing oℂ o R) (hE : finrank ℝ E = 2)
+theorem curveHomologyMap_injective (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E = 2)
     (hD : ∀ D : Region → ℤ, d.arcClass ⟨_, H.domainBoundary_mem_arcCycles D⟩ = 0)
     (hα : Function.Surjective H.alpha) (hβ : Function.Surjective H.beta) :
     Function.Injective (d.curveHomologyMap hD) :=
