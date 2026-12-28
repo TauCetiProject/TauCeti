@@ -20,8 +20,9 @@ blocks `A`, upper right block `H` and lower left block zero.
 A single contour cycle works for all nearby matrices. On its compact trace the resolvent
 is the inverse of the continuous function `z ↦ z I - A`. Differentiate inversion in the
 Banach algebra of continuous functions, then apply the bounded linear operation of integration
-against `f`. This gives the integral of `f(z) R(z) H R(z)`, where `R(z) = (z I - A)⁻¹`.
-The same product occurs in the resolvent of the block matrix.
+against `f`. With `R(z) = (z I - A)⁻¹`, the derivative is
+`Df(A)[H] = (2πi)⁻¹ ∫Γ f(z) R(z) H R(z) dz`. The product `R(z) H R(z)` is the upper right
+block of the block matrix's resolvent.
 
 ## References
 
@@ -37,8 +38,8 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- On a cycle surrounding the spectrum of `A`, the derivative is given by the integral
-of the resolvent with the direction inserted. -/
+/-- For a cycle `Γ` surrounding the spectrum of `A`, the derivative in direction `H` is
+`(2πi)⁻¹ ∫Γ f(z) R(z) H R(z) dz`, where `R(z) = (z I - A)⁻¹`. -/
 theorem exists_hasFDerivAt_matrixFunction_integral (A : Matrix n n ℂ) {f : ℂ → ℂ} {D : Set ℂ}
     (hD : IsOpen D) (hf : DifferentiableOn ℂ f D) (hA : spectrum ℂ A ⊆ D) :
     ∃ (Γ : Cycle) (L : Matrix n n ℂ →L[ℂ] Matrix n n ℂ), Γ.IsIn (D \ spectrum ℂ A) ∧
@@ -77,11 +78,9 @@ theorem exists_hasFDerivAt_matrixFunction (A : Matrix n n ℂ) {f : ℂ → ℂ}
     hc.smul ((hR.mul hH).mul hR)
   rw [matrixFunction_eq_integral (fromBlocks A H 0 A) hD hf Γ (by rwa [hs]) hn (by rwa [hs]),
     matrixFunction_eq_integral A hD hf Γ hi hn hw, he H]
-  have hzero : Cycle.integral (fun _ ↦ (0 : Matrix n n ℂ)) Γ = 0 := by
-    simpa using Cycle.integral_smul (0 : ℂ) (fun _ : ℂ ↦ (1 : Matrix n n ℂ)) Γ
   have hb := Cycle.integral_fromBlocks (C := fun _ ↦ (0 : Matrix n n ℂ))
     hg hh continuousOn_const hg
-  rw [hzero] at hb
+  rw [Cycle.integral_zero] at hb
   simp_rw [resolvent_fromBlocks_zero₂₁_self, fromBlocks_smul, smul_zero]
   rw [hb, fromBlocks_smul, smul_zero]
 

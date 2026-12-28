@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Cycle.Basic
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Topology.ContinuousMap.Units
 import Mathlib.Topology.Semicontinuity.Hemicontinuity
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Topology.ContinuousMap.Algebra
 
@@ -70,10 +71,8 @@ theorem exists_hasFDerivAt_integral_smul_resolvent {E : Type*} [NormedRing E]
       Ring.inverse (Q b) z = resolvent b (z : ℂ) :=
     ContinuousMap.ringInverse_apply h z
   have h := hu a (Cycle.isIn_iff.mp ha)
-  have hi := hasFDerivAt_ringInverse (𝕜 := ℂ) h.unit
-  rw [← Ring.inverse_unit, IsUnit.unit_spec] at hi
   have hq : HasFDerivAt Q (-K) a := K.hasFDerivAt.const_sub P
-  have hd := T.hasFDerivAt.comp a (hi.comp a hq)
+  have hd := T.hasFDerivAt.comp a (hq.ringInverse h)
   refine ⟨_, hd.congr_of_eventuallyEq ?_, ?_⟩
   · filter_upwards [(Cycle.isCompact_trace Γ).eventually_subset_resolventSet
       (Cycle.isIn_iff.mp ha)] with b hb
