@@ -519,9 +519,10 @@ resolvent step of time `τ k` from `U k n`, whose initial points tend to `x₀` 
 such that `U k ⌈t / τ k⌉₊ ⇀ u t` for every time `t ≥ 0`. The values of `u` at negative times play
 no role.
 
-This is wider than the notion of Ambrosio–Gigli–Savaré, who ask that the energies `φ (U k 0)`
-converge to `φ x₀`. Here they are only bounded, so the energy of `u` just after time `0` can exceed
-`φ x₀`. -/
+The condition on the initial energies is weaker than that of Ambrosio–Gigli–Savaré, who ask that
+`φ (U k 0)` converge to `φ x₀`. Here they are only bounded, so the energy of `u` just after time `0`
+can exceed `φ x₀`. On the other hand, the time steps `τ k` here are uniform, while they also allow
+nonuniform partitions. -/
 def IsGeneralizedMinimizingMovement (l : X → Filter X) (φ : X → EReal) (x₀ : X) (u : ℝ → X) :
     Prop :=
   ∃ (τ : ℕ → ℝ≥0) (U : ℕ → ℕ → X), (∀ k, 0 < τ k) ∧ Tendsto τ atTop (𝓝 0) ∧
