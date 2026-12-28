@@ -55,7 +55,7 @@ namespace HasStrictFDerivAt
 
 section
 
-variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y]
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup Y]
   [NormedSpace ℝ Y] {F : E → Y} {A : E →L[ℝ] Y} {g : Y → ℝ} {x : E} {K : ℝ≥0} {U : Set Y}
 
 /-- The difference quotient of `g ∘ F` at `(y, t)` in the direction `v` differs from that of `g`

@@ -108,7 +108,7 @@ theorem HasFDerivAt.mem_clarkeSubdiff (hf : HasFDerivAt f f' x) :
 
 /-- For `F` strictly differentiable at `x` with derivative `A`, the difference quotients
 `t⁻¹ • (F (y + t • v) - F y)` tend to `A v` as `y → x` and `t ↓ 0`. -/
-theorem HasStrictFDerivAt.tendsto_inv_smul_clarke_slope {Y : Type*} [NormedAddCommGroup Y]
+theorem HasStrictFDerivAt.tendsto_inv_smul_clarke_slope {Y : Type*} [SeminormedAddCommGroup Y]
     [NormedSpace ℝ Y] {F : E → Y} {A : E →L[ℝ] Y} (hF : HasStrictFDerivAt F A x) (v : E) :
     Tendsto (fun p : E × ℝ ↦ p.2⁻¹ • (F (p.1 + p.2 • v) - F p.1)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
       (𝓝 (A v)) := by

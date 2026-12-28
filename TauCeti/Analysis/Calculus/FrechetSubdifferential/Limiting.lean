@@ -22,12 +22,15 @@ continuous linear functional `v` is
 
 * a **regular** (Fréchet) subgradient of `f` at `x` when, for every `ε > 0`,
   `f x + v (y - x) - ε ‖y - x‖ ≤ f y` for all `y` near `x`;
-* a **limiting** (Mordukhovich) subgradient of `f` at `x` when it is the limit of regular
+* a **limiting** subgradient of `f` at `x` when it is the norm limit of regular
   subgradients `w n` of `f` at points `u n → x` with `f (u n) → f x`;
-* a **horizon** (singular) subgradient of `f` at `x` when it is the limit of `c n • w n`, with
+* a **horizon** (singular) subgradient of `f` at `x` when it is the norm limit of `c n • w n`, with
   such `w n` and positive reals `c n → 0`.
 
-All three sets are empty at a point where `f` is infinite.
+All three sets are empty at a point where `f` is infinite. Both limits of functionals use the
+dual norm. In finite-dimensional normed spaces these definitions agree with those of
+Rockafellar–Wets and Mordukhovich. In infinite dimension Mordukhovich uses weak-star sequential
+limits, which can give strictly larger sets.
 
 ## Main definitions
 
@@ -105,17 +108,16 @@ def regularSubdiff (f : E → EReal) (x : E) : Set (StrongDual ℝ E) :=
   {v | f x ≠ ⊥ ∧ f x ≠ ⊤ ∧ ∀ ε > 0, ∀ᶠ y in 𝓝 x,
     f x + ((v (y - x) - ε * ‖y - x‖ : ℝ) : EReal) ≤ f y}
 
-/-- The **limiting (Mordukhovich) subdifferential** of `f : E → EReal` at `x`: if `f x` is finite,
-the limits of regular subgradients at points `u n → x` with `f (u n) → f x`. It is empty where `f`
-is infinite. -/
+/-- The **limiting subdifferential** of `f` at `x` consists of the dual norm limits of regular
+subgradients at points `u n → x` with `f (u n) → f x`. It is empty where `f` is infinite. -/
 def limitingSubdiff (f : E → EReal) (x : E) : Set (StrongDual ℝ E) :=
   {v | f x ≠ ⊥ ∧ f x ≠ ⊤ ∧ ∃ u : ℕ → E, ∃ w : ℕ → StrongDual ℝ E,
     (∀ n, w n ∈ regularSubdiff f (u n)) ∧ Tendsto u atTop (𝓝 x) ∧
       Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f x)) ∧ Tendsto w atTop (𝓝 v)}
 
-/-- The **horizon (singular) subdifferential** of `f : E → EReal` at `x`: if `f x` is finite, the
-limits of `c n • w n`, where `c n > 0` tends to `0` and `w n` is a regular subgradient at a point
-`u n`, with `u n → x` and `f (u n) → f x`. It is empty where `f` is infinite. -/
+/-- The **horizon subdifferential** of `f` at `x` consists of the dual norm limits of scaled
+regular subgradients `c n • w n`, where `c n > 0` tends to zero and `w n` is a regular
+subgradient at `u n → x` with `f (u n) → f x`. It is empty where `f` is infinite. -/
 def horizonSubdiff (f : E → EReal) (x : E) : Set (StrongDual ℝ E) :=
   {v | f x ≠ ⊥ ∧ f x ≠ ⊤ ∧ ∃ u : ℕ → E, ∃ w : ℕ → StrongDual ℝ E, ∃ c : ℕ → ℝ,
     (∀ n, 0 < c n ∧ w n ∈ regularSubdiff f (u n)) ∧ Tendsto c atTop (𝓝 0) ∧

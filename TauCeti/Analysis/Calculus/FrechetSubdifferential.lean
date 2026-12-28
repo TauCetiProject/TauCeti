@@ -74,8 +74,8 @@ For the subdifferential the corresponding lower limit is nonnegative.
   an open subset `Ω` of a finite-dimensional normed space, the points of `Ω` where `D⁺u` is
   nonempty are dense in `Ω`, and likewise for `D⁻u`;
 * `TauCeti.frechetSubdifferential_norm_zero` and `TauCeti.frechetSuperdifferential_norm_zero` —
-  for the norm at `0` of a normed space, `D⁻` is the closed unit ball of the dual space and, if the
-  space is nontrivial, `D⁺` is empty.
+  for the seminorm at `0`, `D⁻` is the closed unit ball of the dual space. In a nontrivial normed
+  space, `D⁺` is empty.
 
 The characterization by test functions that are `C¹` on all of a finite-dimensional normed space,
 with `φ x = u x` and a strict local maximum of `u - φ` at `x`, is given by
@@ -475,6 +475,23 @@ theorem mem_frechetSubdifferential_iff_exists_isLocalMin :
   · dsimp only at hy ⊢
     linarith
 
+/-! ### The subdifferential of the seminorm at the origin -/
+
+/-- The subdifferential of the norm at the origin is the closed unit ball of the dual space. -/
+@[simp]
+theorem frechetSubdifferential_norm_zero :
+    frechetSubdifferential (fun y : V ↦ ‖y‖) 0 = Metric.closedBall 0 1 := by
+  ext p
+  rw [convexOn_univ_norm.mem_frechetSubdifferential_iff univ_mem, mem_closedBall_zero_iff]
+  simp only [norm_zero, sub_zero, zero_add, mem_univ, true_implies]
+  refine ⟨fun h ↦ p.opNorm_le_bound zero_le_one fun y ↦ ?_, fun h y ↦ ?_⟩
+  · have hy := h (-y)
+    rw [map_neg, norm_neg] at hy
+    rw [Real.norm_eq_abs, abs_le, one_mul]
+    constructor <;> linarith [h y]
+  · exact (le_abs_self _).trans <| (Real.norm_eq_abs (p y) ▸ p.le_opNorm y).trans <|
+      mul_le_of_le_one_left (norm_nonneg y) h
+
 end Seminormed
 
 section Normed
@@ -532,21 +549,6 @@ theorem _root_.ContinuousOn.subset_closure_setOf_nonempty_frechetSubdifferential
   simpa using hu'.subset_closure_setOf_nonempty_frechetSuperdifferential hΩ
 
 /-! ### The norm at the origin -/
-
-/-- The subdifferential of the norm at the origin is the closed unit ball of the dual space. -/
-@[simp]
-theorem frechetSubdifferential_norm_zero :
-    frechetSubdifferential (fun y : V ↦ ‖y‖) 0 = Metric.closedBall 0 1 := by
-  ext p
-  rw [convexOn_univ_norm.mem_frechetSubdifferential_iff univ_mem, mem_closedBall_zero_iff]
-  simp only [norm_zero, sub_zero, zero_add, mem_univ, true_implies]
-  refine ⟨fun h ↦ p.opNorm_le_bound zero_le_one fun y ↦ ?_, fun h y ↦ ?_⟩
-  · have hy := h (-y)
-    rw [map_neg, norm_neg] at hy
-    rw [Real.norm_eq_abs, abs_le, one_mul]
-    constructor <;> linarith [h y]
-  · exact (le_abs_self _).trans <| (Real.norm_eq_abs (p y) ▸ p.le_opNorm y).trans <|
-      mul_le_of_le_one_left (norm_nonneg y) h
 
 /-- On a nontrivial space the superdifferential of the norm at the origin is empty. -/
 @[simp]
