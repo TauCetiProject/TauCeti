@@ -28,15 +28,15 @@ with a given descent set.
 
 ## Main definitions
 
-* `TauCeti.omegaSet n S`: the set `ω(S)` of the `q ∈ {1, …, n - 2}` such that exactly one of `q` and
+* `Nat.omegaSet n S`: the set `ω(S)` of the `q ∈ {1, …, n - 2}` such that exactly one of `q` and
   `q + 1` is in `S`.
 * `List.dPositions w`: the first places of the letters `d` of a word `w` in `c` and `d`.
 
 ## Main results
 
-* `TauCeti.omegaSet_eq_omegaSet_iff`: `ω(S) = ω(T)` exactly when `S` and `T` have the same or
+* `Nat.omegaSet_eq_omegaSet_iff`: `ω(S) = ω(T)` exactly when `S` and `T` have the same or
   complementary elements in `{1, …, n - 1}`.
-* `TauCeti.omegaSet_eq_Ioo_iff`: for `S ⊆ {1, …, n - 1}`, `ω(S) = {1, …, n - 2}` exactly when `S`
+* `Nat.omegaSet_eq_Ioo_iff`: for `S ⊆ {1, …, n - 1}`, `ω(S) = {1, …, n - 2}` exactly when `S`
   consists of the odd or of the even elements of `{1, …, n - 1}`.
 * `TauCeti.cdSubst_prod_map_ι`: the expansion of a word in `c` and `d`.
 * `List.card_filter_dPositions_subset_omegaSet`: a word with `k` letters expands into `2 ^ k`
@@ -67,9 +67,7 @@ public section
 open Finset FreeAlgebra TauCeti
 open TauCeti.GradedAlgebra (mem_wordSpan_ι_iff)
 
-namespace TauCeti
-
-section OmegaSet
+namespace Nat
 
 variable {n q : ℕ} {S T : Finset ℕ}
 
@@ -82,7 +80,7 @@ theorem omegaSet_def (n : ℕ) (S : Finset ℕ) :
     omegaSet n S = {q ∈ Ioo 0 (n - 1) | q ∈ S ↔ q + 1 ∉ S} := by
   rw [omegaSet]
 
-@[simp]
+@[simp, grind =]
 theorem mem_omegaSet : q ∈ omegaSet n S ↔ (0 < q ∧ q < n - 1) ∧ (q ∈ S ↔ q + 1 ∉ S) := by
   simp [omegaSet]
 
@@ -109,7 +107,7 @@ theorem omegaSet_inter_Ioo (n : ℕ) (S : Finset ℕ) : omegaSet n (S ∩ Ioo 0 
 @[simp]
 theorem omegaSet_Ioo_sdiff (n : ℕ) (S : Finset ℕ) : omegaSet n (Ioo 0 n \ S) = omegaSet n S := by
   ext q
-  grind [mem_omegaSet]
+  grind
 
 /-- The full set of places has empty `ω`, like the empty set. -/
 @[simp]
@@ -120,7 +118,7 @@ theorem omegaSet_Ioo (n : ℕ) : omegaSet n (Ioo 0 n) = ∅ := by
 theorem omegaSet_inter_Ioo_sub_one {m : ℕ} (hmn : m ≤ n) (S : Finset ℕ) :
     omegaSet n S ∩ Ioo 0 (m - 1) = omegaSet m S := by
   ext q
-  grind [mem_omegaSet]
+  grind
 
 /-- **The set `ω(S)` determines `S` up to complement**: `ω(S) = ω(T)` exactly when `S` and `T` have
 the same elements in `(0, n)`, or complementary ones. -/
@@ -132,7 +130,7 @@ theorem omegaSet_eq_omegaSet_iff :
       | zero => simp
       | succ i ih =>
         have := Finset.ext_iff.1 h (i + 1)
-        grind [mem_omegaSet]
+        grind
     by_cases h1 : 1 ∈ S ↔ 1 ∈ T
     · exact .inl <| by ext (_ | i) <;> grind
     · exact .inr <| by ext (_ | i) <;> grind
@@ -146,14 +144,12 @@ theorem omegaSet_eq_Ioo_iff (hS : S ⊆ Ioo 0 n) :
     omegaSet n S = Ioo 0 (n - 1) ↔ S = {i ∈ Ioo 0 n | Odd i} ∨ S = {i ∈ Ioo 0 n | Even i} := by
   have hodd : omegaSet n {i ∈ Ioo 0 n | Odd i} = Ioo 0 (n - 1) := by
     ext q
-    grind [mem_omegaSet]
+    grind
   rw [← hodd, omegaSet_eq_omegaSet_iff, inter_eq_left.2 hS, inter_eq_left.2 (filter_subset _ _),
     ← filter_not]
   simp
 
-end OmegaSet
-
-end TauCeti
+end Nat
 
 namespace List
 
@@ -224,46 +220,59 @@ section Expansion
 /-- For `D ⊆ (0, m - 1)`, whether `D ⊆ ω(S)` only depends on the elements of `S` in `(0, m)`. -/
 private theorem subset_omegaSet_congr {m n : ℕ} (hmn : m ≤ n) {D S T : Finset ℕ}
     (hD : D ⊆ Ioo 0 (m - 1)) (h : ∀ i ∈ Ioo 0 m, i ∈ S ↔ i ∈ T) :
-    D ⊆ omegaSet n S ↔ D ⊆ omegaSet m T := by
-  rw [← omegaSet_congr h, ← omegaSet_inter_Ioo_sub_one hmn, subset_inter_iff, and_iff_left hD]
+    D ⊆ n.omegaSet S ↔ D ⊆ m.omegaSet T := by
+  rw [← Nat.omegaSet_congr h, ← Nat.omegaSet_inter_Ioo_sub_one hmn, subset_inter_iff,
+    and_iff_left hD]
 
 variable {A : Type*} [Semiring A]
+
+/-- A sum of words `u_S` of length `n`, split by the last letter: it is `a` for `n ∉ S` and `b` for
+`n ∈ S`. -/
+private theorem sum_abWord_add_one (a b : A) {n : ℕ} (hn : 0 < n) (P : Finset ℕ → Prop)
+    [DecidablePred P] :
+    ∑ S ∈ (Ioo 0 (n + 1)).powerset with P S, abWord a b (n + 1) S =
+      (∑ S ∈ (Ioo 0 n).powerset with P S, abWord a b n S) * a +
+        (∑ S ∈ (Ioo 0 n).powerset with P (insert n S), abWord a b n S) * b := by
+  simp only [sum_filter, sum_mul]
+  rw [Ioo_add_one_right_eq_Ioc, ← insert_right_Ioo hn, sum_powerset_insert right_notMem_Ioo]
+  congr 1 <;> refine sum_congr rfl fun S hS ↦ ?_
+  · simp [abWord_succ a b hn, notMem_of_mem_powerset_of_notMem hS right_notMem_Ioo]
+  · have h : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
+    simp [abWord_succ a b hn, abWord_congr a b h]
 
 /-- Multiplying a sum of words `u_S` by `a + b` lengthens the words by one letter, which is free. -/
 private theorem sum_abWord_mul_add (a b : A) {n : ℕ} (hn : 0 < n) {D : Finset ℕ}
     (hD : D ⊆ Ioo 0 (n - 1)) :
-    (∑ S ∈ (Ioo 0 n).powerset with D ⊆ omegaSet n S, abWord a b n S) * (a + b) =
-      ∑ S ∈ (Ioo 0 (n + 1)).powerset with D ⊆ omegaSet (n + 1) S, abWord a b (n + 1) S := by
-  rw [sum_mul, sum_filter, sum_filter, show Ioo 0 (n + 1) = insert n (Ioo 0 n) by grind,
-    sum_powerset_insert (by simp), ← sum_add_distrib]
-  refine sum_congr rfl fun S hS ↦ ?_
-  have hS : n ∉ S := fun h ↦ by simpa using mem_powerset.1 hS h
-  have h : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
-  simp [abWord_succ a b hn, hS, abWord_congr a b h, subset_omegaSet_congr n.le_succ hD h,
-    subset_omegaSet_congr (S := S) n.le_succ hD fun _ _ ↦ .rfl, mul_add, ite_add_ite]
+    (∑ S ∈ (Ioo 0 n).powerset with D ⊆ n.omegaSet S, abWord a b n S) * (a + b) =
+      ∑ S ∈ (Ioo 0 (n + 1)).powerset with D ⊆ (n + 1).omegaSet S, abWord a b (n + 1) S := by
+  have h₀ (S : Finset ℕ) : D ⊆ (n + 1).omegaSet S ↔ D ⊆ n.omegaSet S :=
+    subset_omegaSet_congr n.le_succ hD fun _ _ ↦ .rfl
+  have h₁ (S : Finset ℕ) : D ⊆ n.omegaSet (insert n S) ↔ D ⊆ n.omegaSet S :=
+    subset_omegaSet_congr le_rfl hD (by grind)
+  simp only [sum_abWord_add_one a b hn, h₀, h₁, mul_add]
 
 /-- Multiplying a sum of words `u_S` by `ab + ba` lengthens the words by two letters, exactly one
 of which is `b`. -/
 private theorem sum_abWord_mul_add_mul (a b : A) {n : ℕ} (hn : 0 < n) {D : Finset ℕ}
     (hD : D ⊆ Ioo 0 (n - 1)) :
-    (∑ S ∈ (Ioo 0 n).powerset with D ⊆ omegaSet n S, abWord a b n S) * (a * b + b * a) =
-      ∑ S ∈ (Ioo 0 (n + 2)).powerset with insert n D ⊆ omegaSet (n + 2) S,
+    (∑ S ∈ (Ioo 0 n).powerset with D ⊆ n.omegaSet S, abWord a b n S) * (a * b + b * a) =
+      ∑ S ∈ (Ioo 0 (n + 2)).powerset with insert n D ⊆ (n + 2).omegaSet S,
         abWord a b (n + 2) S := by
-  have hI {m : ℕ} (hm : 0 < m) : Ioo 0 (m + 1) = insert m (Ioo 0 m) := by grind
-  rw [sum_mul, sum_filter, sum_filter, hI n.succ_pos, sum_powerset_insert (by simp), hI hn,
-    sum_powerset_insert (by simp), sum_powerset_insert (by simp), ← sum_add_distrib,
-    ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun S hS ↦ ?_
-  have hS (i : ℕ) (hi : n ≤ i) : i ∉ S := fun h ↦ by
-    have := mem_Ioo.1 (mem_powerset.1 hS h)
-    omega
-  have h₁ : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
-  have h₂ : ∀ i ∈ Ioo 0 n, i ∈ insert (n + 1) S ↔ i ∈ S := by grind
-  have hle : n ≤ n + 2 := by omega
-  simp [insert_subset_iff, abWord_succ, hn, hS, abWord_congr a b h₁, abWord_congr a b h₂,
-    subset_omegaSet_congr hle hD h₁, subset_omegaSet_congr hle hD h₂,
-    subset_omegaSet_congr (S := S) hle hD fun _ _ ↦ .rfl, mul_add, mul_assoc,
-    ite_add_ite, add_comm (_ * (b * a))]
+  -- For `S ⊆ (0, n)`, the place `n` is in `ω` exactly when one of `n` and `n + 1` is added to `S`.
+  have h₀ : ∀ S ∈ (Ioo 0 n).powerset, ¬ insert n D ⊆ (n + 2).omegaSet S := fun S hS h ↦ by
+    have := h (mem_insert_self n D)
+    grind
+  have h₁ (i : ℕ) (hi : i = n ∨ i = n + 1) : ∀ S ∈ (Ioo 0 n).powerset,
+      insert n D ⊆ (n + 2).omegaSet (insert i S) ↔ D ⊆ n.omegaSet S := fun S hS ↦ by
+    rw [insert_subset_iff, subset_omegaSet_congr (by omega) hD (T := S) (by grind)]
+    grind
+  have h₂ : ∀ S ∈ (Ioo 0 n).powerset,
+      ¬ insert n D ⊆ (n + 2).omegaSet (insert (n + 1) (insert n S)) := by
+    grind
+  rw [sum_abWord_add_one a b n.succ_pos, sum_abWord_add_one a b hn, sum_abWord_add_one a b hn]
+  rw [filter_false_of_mem h₀, filter_congr (h₁ n (.inl rfl)),
+    filter_congr (h₁ (n + 1) (.inr rfl)), filter_false_of_mem h₂]
+  simp [mul_add, mul_assoc, add_comm]
 
 /-- In a semiring, a word `w` of weight `n - 1` in `c = a + b` and `d = ab + ba` is the sum of the
 words `u_S` in `a` and `b` over the sets `S ⊆ {1, …, n - 1}` such that the letters `d` of `w` have
@@ -271,7 +280,7 @@ their first places in `ω(S)`. -/
 theorem prod_map_add_mul_add_mul_eq_sum_abWord (a b : A) (w : List (Fin 2)) {n : ℕ}
     (hn : (w.map ![1, 2]).sum = n - 1) :
     (w.map ![a + b, a * b + b * a]).prod =
-      ∑ S ∈ (Ioo 0 n).powerset with w.dPositions ⊆ omegaSet n S, abWord a b n S := by
+      ∑ S ∈ (Ioo 0 n).powerset with w.dPositions ⊆ n.omegaSet S, abWord a b n S := by
   induction w using List.reverseRecOn generalizing n with
   | nil =>
     have h₀ : n - 1 = 0 := by simpa [eq_comm] using hn
@@ -300,7 +309,7 @@ variable (R : Type*) [CommSemiring R]
 `S ⊆ {1, …, n - 1}` such that the letters `d` of `w` have their first places in `ω(S)`. -/
 theorem cdSubst_prod_map_ι (w : List (Fin 2)) {n : ℕ} (hn : (w.map ![1, 2]).sum = n - 1) :
     cdSubst R (w.map (ι R)).prod =
-      ∑ S ∈ (Ioo 0 n).powerset with w.dPositions ⊆ omegaSet n S, abWord (ι R 0) (ι R 1) n S := by
+      ∑ S ∈ (Ioo 0 n).powerset with w.dPositions ⊆ n.omegaSet S, abWord (ι R 0) (ι R 1) n S := by
   rw [← prod_map_add_mul_add_mul_eq_sum_abWord _ _ w hn, map_list_prod, List.map_map,
     cdSubst_def, ι_comp_lift]
 
@@ -315,7 +324,7 @@ there are `2 ^ k` sets `S ⊆ {1, …, n - 1}` such that the letters `d` have th
 `ω(S)`. -/
 theorem card_filter_dPositions_subset_omegaSet (w : List (Fin 2)) {n : ℕ}
     (hn : (w.map ![1, 2]).sum = n - 1) :
-    #{S ∈ (Ioo 0 n).powerset | w.dPositions ⊆ omegaSet n S} = 2 ^ w.length := by
+    #{S ∈ (Ioo 0 n).powerset | w.dPositions ⊆ n.omegaSet S} = 2 ^ w.length := by
   have h := prod_map_add_mul_add_mul_eq_sum_abWord 1 1 w hn
   have h2 : ![1 + 1, 1 * 1 + 1 * 1] = Function.const (Fin 2) 2 := by
     ext i
@@ -335,17 +344,17 @@ theorem basisFreeMonoid_repr_cdSubst_abWord (f : FreeAlgebra R (Fin 2)) (n : ℕ
     (basisFreeMonoid R (Fin 2)).repr (cdSubst R f)
         (abWord (FreeMonoid.of 0) (FreeMonoid.of 1) n S) =
       ((basisFreeMonoid R (Fin 2)).repr f).sum fun w r ↦
-        if (w.toList.map ![1, 2]).sum = n - 1 ∧ w.toList.dPositions ⊆ omegaSet n S
+        if (w.toList.map ![1, 2]).sum = n - 1 ∧ w.toList.dPositions ⊆ n.omegaSet S
         then r else 0 := by
   have key (w : FreeMonoid (Fin 2)) :
       (basisFreeMonoid R (Fin 2)).repr (cdSubst R (basisFreeMonoid R (Fin 2) w))
           (abWord (FreeMonoid.of 0) (FreeMonoid.of 1) n S) =
-        if (w.toList.map ![1, 2]).sum = n - 1 ∧ w.toList.dPositions ⊆ omegaSet n S
+        if (w.toList.map ![1, 2]).sum = n - 1 ∧ w.toList.dPositions ⊆ n.omegaSet S
         then 1 else 0 := by
     rw [basisFreeMonoid_apply]
     by_cases hw : (w.toList.map ![1, 2]).sum = n - 1
     · have h := basisFreeMonoid_repr_flagPolynomial R n
-        (fun S ↦ if w.toList.dPositions ⊆ omegaSet n S then 1 else 0)
+        (fun S ↦ if w.toList.dPositions ⊆ n.omegaSet S then 1 else 0)
         (inter_subset_right (s₁ := S) (s₂ := Ioo 0 n))
       simpa [flagPolynomial_apply, ← sum_filter, ← cdSubst_prod_map_ι R _ hw, hw] using h
     · rw [ite_eq_right fun h ↦ hw h.1]
@@ -369,7 +378,7 @@ theorem apply_eq_sum_of_flagPolynomial_eq_cdSubst {R : Type*} [CommSemiring R]
     {f : FreeAlgebra R (Fin 2)} {n : ℕ} {v : Finset ℕ → R}
     (h : flagPolynomial R n v = cdSubst R f) {S : Finset ℕ} (hS : S ⊆ Ioo 0 n) :
     v S = ((basisFreeMonoid R (Fin 2)).repr f).sum fun w r ↦
-      if (w.toList.map ![1, 2]).sum = n - 1 ∧ w.toList.dPositions ⊆ omegaSet n S
+      if (w.toList.map ![1, 2]).sum = n - 1 ∧ w.toList.dPositions ⊆ n.omegaSet S
       then r else 0 := by
   rw [← f.basisFreeMonoid_repr_cdSubst_abWord, ← h, basisFreeMonoid_repr_flagPolynomial R n v hS]
 
