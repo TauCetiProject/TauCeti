@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -26,8 +27,16 @@ When `includeLeft : B →ₐ[R] B ⊗[R] K` is injective for a division semiring
 `B`-basis `b` of a `B`-module `M` by any family of nonzero scalars `c j : K` yields a `B`-linearly
 independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
 
+## Main definitions
+
+* `Algebra.TensorProduct.basisRight`: a basis `bᵢ` of an `R`-algebra `A` gives the basis `bᵢ ⊗ 1`
+  of `A ⊗[R] B` over `B`, acting on the right factor.
+
 ## Main results
 
+* `Algebra.TensorProduct.free_right`, `Algebra.TensorProduct.finrank_right`: for a free
+  `R`-algebra `A`, the algebra `A ⊗[R] B` is free over the right factor `B`, of the rank of `A`
+  over `R`.
 * `Algebra.TensorProduct.lift_bijective_of_basis`: the lift `S ⊗[R] U → T` of `S → T` and `u` is
   bijective if `u` carries a basis of `U` over `R` to a basis of `T` over `S`.
 * `Algebra.TensorProduct.basis_repr_rTensor`, `Algebra.TensorProduct.basis_repr_map`: the
@@ -65,6 +74,50 @@ theorem lift_bijective_of_basis {R S U T : Type*} [CommSemiring R] [CommSemiring
       simp [b, hb]
   rw [← AlgHom.coe_toLinearMap, hψ]
   exact (b.equiv bT (Equiv.refl ι)).bijective
+
+/-- The basis `bᵢ ⊗ 1` of `A ⊗[R] B` over `B`, acting on the right factor through
+`Algebra.TensorProduct.rightAlgebra`, for a basis `bᵢ` of the `R`-algebra `A`. It is the mirror
+image of `Algebra.TensorProduct.basis`. -/
+noncomputable def basisRight {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (B : Type*) [CommSemiring B] [Algebra R B] (b : Module.Basis ι R A) :
+    letI := rightAlgebra (R := R) (A := A) (B := B)
+    Module.Basis ι B (A ⊗[R] B) :=
+  letI := rightAlgebra (R := R) (A := A) (B := B)
+  (basis B b).map (commRight R B A).toLinearEquiv
+
+/-- The `i`-th vector of the basis of `A ⊗[R] B` over `B` induced by `bᵢ` is `bᵢ ⊗ 1`. -/
+@[simp]
+theorem basisRight_apply {R A B ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [CommSemiring B] [Algebra R B] (b : Module.Basis ι R A) (i : ι) :
+    letI := rightAlgebra (R := R) (A := A) (B := B)
+    basisRight B b i = b i ⊗ₜ[R] 1 := by
+  simp [basisRight]
+
+/-- The coordinates of `a ⊗ x` in the basis `bᵢ ⊗ 1` are the coordinates of `a` times `x`. -/
+@[simp]
+theorem basisRight_repr_tmul {R A B ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [CommSemiring B] [Algebra R B] (b : Module.Basis ι R A) (a : A) (x : B) (i : ι) :
+    letI := rightAlgebra (R := R) (A := A) (B := B)
+    (basisRight B b).repr (a ⊗ₜ[R] x) i = b.repr a i • x := by
+  simp [basisRight, basis_repr_tmul, Algebra.smul_def, mul_comm]
+
+/-- For a free `R`-algebra `A`, the algebra `A ⊗[R] B` is free over `B`, acting on the right
+factor. -/
+theorem free_right {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [CommSemiring B] [Algebra R B] [Module.Free R A] :
+    letI : Module B (A ⊗[R] B) := rightAlgebra.toModule
+    Module.Free B (A ⊗[R] B) :=
+  letI : Module B (A ⊗[R] B) := rightAlgebra.toModule
+  .of_basis (basisRight B (Module.Free.chooseBasis R A))
+
+/-- For a free `R`-algebra `A`, the rank of `A ⊗[R] B` over `B`, acting on the right factor, is
+the rank of `A` over `R`. -/
+theorem finrank_right {R A B : Type*} [CommSemiring R] [StrongRankCondition R] [Semiring A]
+    [Algebra R A] [CommSemiring B] [StrongRankCondition B] [Algebra R B] [Module.Free R A] :
+    letI : Module B (A ⊗[R] B) := rightAlgebra.toModule
+    Module.finrank B (A ⊗[R] B) = Module.finrank R A :=
+  letI := rightAlgebra (R := R) (A := A) (B := B)
+  (commRight R B A).toLinearEquiv.finrank_eq.symm.trans Module.finrank_baseChange
 
 /-- The coordinates of `(φ ⊗ id) x` in the basis `1 ⊗ bᵢ` of `A' ⊗[R] M` are `φ` applied to the
 coordinates of `x` in the basis `1 ⊗ bᵢ` of `A ⊗[R] M`. -/
