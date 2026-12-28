@@ -605,6 +605,8 @@ theorem isCompactOperator_holderSectionPseudodifferentialCLM
   exact toSection_holderSectionPseudodifferentialCLM_congr hP hP A A B B hα0 hα1 hα0' hα1' hm.le
     hα0 hα1 (hα0'.trans hβα) hβ1 hmβ rfl
 
+omit [SigmaCompactSpace M] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
+  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
 /-- **Operators below the critical order are compact on the little Hölder spaces.** For
 `b + α' + m < a + α`, a classical pseudodifferential operator `P` of order `m` is a compact
 operator `h^{a,α}(E) → h^{b,α'}(F)` between the little Hölder spaces of finite bundle atlases. -/
@@ -615,6 +617,11 @@ theorem isCompactOperator_littleHolderSectionPseudodifferentialCLM
     (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m < a + α) :
     IsCompactOperator
       (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm.le) := by
+  have := A.compactSpace
+  have := VectorBundle.isTopologicalAddGroup ℝ V E
+  have := VectorBundle.continuousSMul ℝ V E
+  have := VectorBundle.isTopologicalAddGroup ℝ W F
+  have := VectorBundle.continuousSMul ℝ W F
   convert ((isCompactOperator_holderSectionPseudodifferentialCLM hP A B hα0 hα1 hα0' hα1'
     hm).comp_clm (littleHolder A a α).subtypeL).codRestrict (V := littleHolder B b α')
       (fun w ↦ by
