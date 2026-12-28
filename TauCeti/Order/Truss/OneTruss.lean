@@ -278,10 +278,14 @@ lemma framePos_endMax (t : OneTruss T) :
       ⟨Fintype.card T - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := by
   simp [endMax]
 
+/-- The frame-minimum is below every element in the frame order. -/
+@[simp]
 lemma toFrame_endMin_le (t : OneTruss T) (a : T) : t.toFrame t.endMin ≤ t.toFrame a := by
   rw [← t.framePos.le_iff_le, framePos_endMin]
   exact Fin.mk_le_mk.2 (Nat.zero_le _)
 
+/-- The frame-maximum is above every element in the frame order. -/
+@[simp]
 lemma le_toFrame_endMax (t : OneTruss T) (a : T) : t.toFrame a ≤ t.toFrame t.endMax := by
   rw [← t.framePos.le_iff_le, framePos_endMax]
   exact Fin.mk_le_mk.2 (Nat.le_sub_one_of_lt (t.framePos (t.toFrame a)).isLt)
@@ -414,6 +418,47 @@ lemma apply_symm_apply (f : t.Iso s) (b : S) : f (f.symm b) = b :=
 lemma trans_apply (f : t.Iso s) (g : s.Iso r) (a : T) : f.trans g a = g (f a) :=
   (rfl)
 
+/-- The inverse of the `EquivLike` structure on isomorphisms of 1-trusses is
+`OneTruss.Iso.symm`. -/
+@[simp]
+lemma equivLike_inv_eq_symm (f : t.Iso s) : EquivLike.inv f = f.symm :=
+  (rfl)
+
+@[simp]
+lemma symm_symm (f : t.Iso s) : f.symm.symm = f :=
+  (rfl)
+
+@[simp]
+lemma refl_symm : (Iso.refl t).symm = Iso.refl t :=
+  (rfl)
+
+@[simp]
+lemma refl_trans (f : t.Iso s) : (Iso.refl t).trans f = f := by
+  ext
+  simp
+
+@[simp]
+lemma trans_refl (f : t.Iso s) : f.trans (Iso.refl s) = f := by
+  ext
+  simp
+
+@[simp]
+lemma self_trans_symm (f : t.Iso s) : f.trans f.symm = Iso.refl t := by
+  ext
+  simp
+
+@[simp]
+lemma symm_trans_self (f : t.Iso s) : f.symm.trans f = Iso.refl s := by
+  ext
+  simp
+
+lemma symm_trans (f : t.Iso s) (g : s.Iso r) : (f.trans g).symm = g.symm.trans f.symm :=
+  (rfl)
+
+lemma trans_assoc {V : Type*} [PartialOrder V] {q : OneTruss V} (f : t.Iso s) (g : s.Iso r)
+    (h : r.Iso q) : (f.trans g).trans h = f.trans (g.trans h) :=
+  (rfl)
+
 /-- The isomorphism of frame orders induced by an equivalence preserving and reflecting the
 frame order. -/
 private def frameIsoOfEquiv (e : T ≃ S)
@@ -438,6 +483,26 @@ def toFrameIso (f : t.Iso s) : t.Frame ≃o s.Frame :=
 @[simp]
 lemma toFrameIso_apply (f : t.Iso s) (a : T) : f.toFrameIso (t.toFrame a) = s.toFrame (f a) := by
   rw [toFrameIso, frameIsoOfEquiv_apply, EquivLike.coe_coe]
+
+@[simp]
+lemma toFrameIso_refl : (Iso.refl t).toFrameIso = OrderIso.refl t.Frame := by
+  ext a
+  obtain ⟨a, rfl⟩ := t.toFrame.surjective a
+  simp
+
+@[simp]
+lemma toFrameIso_symm (f : t.Iso s) : f.symm.toFrameIso = f.toFrameIso.symm := by
+  ext b
+  obtain ⟨b, rfl⟩ := s.toFrame.surjective b
+  rw [OrderIso.eq_symm_apply]
+  simp
+
+@[simp]
+lemma toFrameIso_trans (f : t.Iso s) (g : s.Iso r) :
+    (f.trans g).toFrameIso = f.toFrameIso.trans g.toFrameIso := by
+  ext a
+  obtain ⟨a, rfl⟩ := t.toFrame.surjective a
+  simp
 
 /-- An equivalence preserving and reflecting the frame order and preserving the dimension is an
 isomorphism of 1-trusses: the face order is preserved automatically, since it is determined by
@@ -595,15 +660,22 @@ lemma coord_framePos (x : Coord n d) :
   rw [Subsingleton.elim (coord n d).framePos F]
   simp [F]
 
+/-- The strict face order of `𝕋(n, d)` in coordinates: `i < j` iff `i` is regular and
+`j = i ± 1`. -/
+lemma coord_lt_iff {x y : Coord n d} :
+    x < y ↔ ((d : ℕ) + Coord.toFin x) % 2 = 1 ∧
+      ((Coord.toFin x : ℕ) + 1 = Coord.toFin y ∨ (Coord.toFin y : ℕ) + 1 = Coord.toFin x) := by
+  have hdim : (coord n d).dim x = 1 ↔ ((d : ℕ) + Coord.toFin x) % 2 = 1 := by
+    rw [Fin.ext_iff, val_coord_dim, Fin.val_one]
+  simp only [(coord n d).lt_iff_covBy, coord_toFrame_covBy_iff, hdim]
+  tauto
+
 /-- The face order of `𝕋(n, d)` in coordinates: `i ≤ j` iff `i = j`, or `i` is regular and
 `j = i ± 1`. -/
 lemma coord_le_iff {x y : Coord n d} :
     x ≤ y ↔ x = y ∨ (((d : ℕ) + Coord.toFin x) % 2 = 1 ∧
       ((Coord.toFin x : ℕ) + 1 = Coord.toFin y ∨ (Coord.toFin y : ℕ) + 1 = Coord.toFin x)) := by
-  have hdim : (coord n d).dim x = 1 ↔ ((d : ℕ) + Coord.toFin x) % 2 = 1 := by
-    rw [Fin.ext_iff, val_coord_dim, Fin.val_one]
-  simp only [(coord n d).le_iff_covBy, coord_toFrame_covBy_iff, hdim]
-  tauto
+  rw [le_iff_eq_or_lt, coord_lt_iff]
 
 @[simp]
 lemma coord_endMin [NeZero n] :
