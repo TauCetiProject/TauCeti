@@ -63,7 +63,9 @@ restriction to the chamber. For `n = 1` the ensemble is the Gamma law of shape `
   `TauCeti.Probability.isProbabilityMeasure_laguerreBetaEnsemble`.
 * `TauCeti.Probability.ae_forall_pos_laguerreBetaEnsemble`: the particles are almost surely
   positive.
-* `TauCeti.Probability.measurePreserving_comp_perm_laguerreBetaEnsemble`: permutation invariance.
+* `TauCeti.Probability.laguerreBetaEnsemble_eq_oneBodyBetaEnsemble`: the ensemble is the one-body
+  beta ensemble of its one-particle weight. The results for every one-particle weight, such as
+  permutation invariance and the almost sure distinctness of the particles, apply through it.
 * `TauCeti.Probability.laguerreBetaEnsemble_setOf_strictAnti` and
   `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_laguerreBetaEnsemble`: the strictly
   decreasing chamber has mass `1 / n!`, and `n!` times the ensemble on it gives every
@@ -333,21 +335,6 @@ theorem ae_forall_pos_laguerreBetaEnsemble (β α : ℝ) (n : ℕ) :
     ∀ᵐ x ∂laguerreBetaEnsemble β α n, ∀ i, 0 < x i := by
   rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
   exact ae_forall_mem_oneBodyBetaEnsemble fun _ ht ↦ indicator_of_notMem ht _
-
-/-- The particles of the Laguerre beta ensemble are almost surely distinct, since the ensemble
-has a density with respect to Lebesgue measure. -/
-theorem ae_injective_laguerreBetaEnsemble (β α : ℝ) (n : ℕ) :
-    ∀ᵐ x ∂laguerreBetaEnsemble β α n, Function.Injective x := by
-  rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
-  exact ae_injective_oneBodyBetaEnsemble _ _ _
-
-/-- The Laguerre beta ensemble is invariant under permutations of the coordinates. -/
-theorem measurePreserving_comp_perm_laguerreBetaEnsemble (β α : ℝ) (n : ℕ)
-    (σ : Equiv.Perm (Fin n)) :
-    MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (laguerreBetaEnsemble β α n)
-      (laguerreBetaEnsemble β α n) := by
-  rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
-  exact measurePreserving_comp_perm_oneBodyBetaEnsemble _ _ _ σ
 
 /-- For `β > 0` and `α > -1` the Laguerre beta ensemble gives mass `1 / n!` to the strictly
 decreasing chamber. -/

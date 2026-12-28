@@ -28,8 +28,10 @@ real or complex Gaussian matrices, as proved in
 `TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Gram`. For `n = 1` the ensemble is the Beta
 law `ProbabilityTheory.betaMeasure (a + 1) (b + 1)`.
 
-The results that hold for every one-particle weight, such as permutation invariance, are proved in
-`TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody`.
+The results that hold for every one-particle weight, such as permutation invariance and the almost
+sure distinctness of the particles, are proved in
+`TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody` and apply through
+`TauCeti.Probability.jacobiBetaEnsemble_def`.
 
 ## Main definitions
 
@@ -200,18 +202,6 @@ theorem isProbabilityMeasure_jacobiBetaEnsemble (hβ : 0 ≤ β) (ha : -1 < a) (
 theorem ae_forall_mem_Ioo_jacobiBetaEnsemble (β a b : ℝ) (n : ℕ) :
     ∀ᵐ x ∂jacobiBetaEnsemble β a b n, ∀ i, x i ∈ Ioo (0 : ℝ) 1 :=
   ae_forall_mem_oneBodyBetaEnsemble fun _ ht ↦ jacobiOneBodyWeight_of_notMem ht
-
-/-- The particles of the Jacobi beta ensemble are almost surely distinct. -/
-theorem ae_injective_jacobiBetaEnsemble (β a b : ℝ) (n : ℕ) :
-    ∀ᵐ x ∂jacobiBetaEnsemble β a b n, Function.Injective x :=
-  ae_injective_oneBodyBetaEnsemble _ _ _
-
-/-- The Jacobi beta ensemble is invariant under permutations of the coordinates. -/
-theorem measurePreserving_comp_perm_jacobiBetaEnsemble (β a b : ℝ) (n : ℕ)
-    (σ : Equiv.Perm (Fin n)) :
-    MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (jacobiBetaEnsemble β a b n)
-      (jacobiBetaEnsemble β a b n) :=
-  measurePreserving_comp_perm_oneBodyBetaEnsemble _ _ _ σ
 
 /-- For `β ≥ 0` and `a, b > -1` the Jacobi beta ensemble gives mass `1 / n!` to the strictly
 decreasing chamber. -/
