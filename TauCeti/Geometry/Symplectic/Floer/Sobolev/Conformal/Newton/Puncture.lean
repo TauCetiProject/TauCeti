@@ -215,7 +215,6 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floerConformal_add_of_comp_prod_e
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {ℓ : W1p V U ρ p →L[ℝ] F} {S : Lp V p (areaMeasure U ρ) × F →L[ℝ] W1p V U ρ p}
     (hS : S.comp ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).prod ℓ) =
@@ -236,7 +235,7 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floerConformal_add_of_comp_prod_e
       ‖S‖ * ‖ℓ (ξ - η)‖ := by
   -- The map `Q y = S (y, 0)` inverts `D_w` up to the kernel component `S (0, ℓ ·)`.
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl hρ hU hp
-    hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
+    hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKt
     (S.comp (inl ℝ (Lp V p (areaMeasure U ρ)) F)) hξ hη hξF hηF
   have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
   refine le_trans ?_ (h.trans (norm_sub_comp_inl_sub_le_of_comp_prod_eq_id hS ξ η))
