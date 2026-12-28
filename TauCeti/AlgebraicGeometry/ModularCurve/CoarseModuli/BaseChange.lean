@@ -103,10 +103,11 @@ private theorem isUniversalOver_restrict (hq : q ≫ f = V.structureMap)
   have hlift {S : Scheme.{u}} {x : S ⟶ V.base} {y : S ⟶ (V.pullback p).base} {c : S ⟶ O}
       (hyx : y ≫ r = x) (hx : x ≫ q = c ≫ i ≫ b) (hy : y ≫ q' = c ≫ i) :
       pullback.lift x c hx ≫ E.inv ≫ g = pullback.lift y c hy ≫ g := by
-    rw [← Category.assoc, (Iso.comp_inv_eq E).mpr]
-    refine pullback.hom_ext ?_ ?_
-    · rw [Category.assoc, hE₁, pullback.lift_fst, pullback.lift_fst_assoc, hyx]
-    · rw [Category.assoc, hE₂, pullback.lift_snd, pullback.lift_snd]
+    have hxy : pullback.lift x c hx = pullback.lift y c hy ≫ E.hom := by
+      refine pullback.hom_ext ?_ ?_
+      · rw [Category.assoc, hE₁, pullback.lift_fst, pullback.lift_fst_assoc, hyx]
+      · rw [Category.assoc, hE₂, pullback.lift_snd, pullback.lift_snd]
+    rw [hxy, Category.assoc, E.hom_inv_id_assoc]
   simp only [← key]
   refine isUniversalOver_iff.mp h (E.inv ≫ g) fun {W} k l c hk hl hkl ↦ ?_
   -- `W` is an object of `Ell/B'` through `c`
