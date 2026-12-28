@@ -113,14 +113,16 @@ between the fibre maps over `x`. -/
   -- The fibres of the pullbacks over `(x, t)` are literally those of `A` and `D` over `x`.
   rfl
 
-@[simp] theorem fiberMap_lineMapHom_zero (f g : A ⟶ D) (x : X) :
+/-- The straight line from `f` to `g` restricts to `f` at `0`. -/
+theorem fiberMap_lineMapHom_zero (f g : A ⟶ D) (x : X) :
     (lineMapHom f g).fiberMap (x, 0) = f.fiberMap x := by
   -- Applied by unification, since the fibre over `(x, 0)` is that over `x` by unfolding `pullback`.
   have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
       (algebraMap ℝ 𝕜 ((0 : unitInterval) : ℝ)) = f.fiberMap x := by simp
   exact (fiberMap_lineMapHom f g x 0).trans h
 
-@[simp] theorem fiberMap_lineMapHom_one (f g : A ⟶ D) (x : X) :
+/-- The straight line from `f` to `g` restricts to `g` at `1`. -/
+theorem fiberMap_lineMapHom_one (f g : A ⟶ D) (x : X) :
     (lineMapHom f g).fiberMap (x, 1) = g.fiberMap x := by
   -- Applied by unification, since the fibre over `(x, 1)` is that over `x` by unfolding `pullback`.
   have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
