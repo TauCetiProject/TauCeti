@@ -57,6 +57,8 @@ its open subset where the coordinate `Y` of `𝔸¹` does not vanish.
 
 ## Main results
 
+* `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_ofList_sup_span_le`: both bounds, given
+  `deg f ≤ n - s`.
 * `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le`: the
   Hilbert–Samuel polynomial of `J` has degree at most `dim K[X] ⧸ J`.
 * `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le`:
@@ -84,9 +86,11 @@ open _root_.MvPolynomial
 
 variable {σ κ K : Type*} [Field K] [Infinite K] [Finite σ] {w : κ → σ → ℕ}
 
-/-- The common core of Philippon's bound: if `dim K[X] ⧸ J ≤ r`, then `deg g ≤ r` and
-`r! g_r ≤ c^(n - s - r) (n - s)! f_{n - s}`, provided `deg f ≤ n - s`. -/
-private theorem multiWeightHilbertPolynomial_ofList_sup_span_le (hw₁ : ∀ k i, w k i ≤ 1)
+/-- **Philippon's upper bound, given the degree of `f`.** In the notation of this file, if
+`dim K[X] ⧸ J ≤ r`, then `deg g ≤ r` and `r! g_r ≤ c^(n - s - r) (n - s)! f_{n - s}`, provided
+`deg f ≤ n - s`. The bound `deg f ≤ n - s` holds when `D` has positive entries
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_le`), and for `I₀ = 0`. -/
+theorem multiWeightHilbertPolynomial_ofList_sup_span_le (hw₁ : ∀ k i, w k i ≤ 1)
     (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
     {Qs : List (MvPolynomial σ K)} (hQs : IsWeaklyRegular (MvPolynomial σ K) Qs) {D : κ → ℕ}
     (hf : (multiWeightHilbertPolynomial w (Ideal.ofList Qs) D).natDegree ≤
