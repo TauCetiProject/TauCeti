@@ -19,11 +19,15 @@ the twelvefold way count maps, injections and surjections up to relabelling.
 
 The count is usually computed by identifying the orbits with a concrete type `β`: if
 `e : orbitRel.Quotient G T ≃ β` reads `P` as a predicate `Q` on `β`, then `orbitsMeeting G P` is
-the number of elements of `β` satisfying `Q` (`TauCeti.orbitsMeeting_eq_natCard_of_equiv`).
+the number of elements of `β` satisfying `Q` (`TauCeti.orbitsMeeting_eq_natCard_of_equiv`). Such an
+identification comes from any surjection `φ : T → β` that takes equal values exactly on the points
+of one orbit (`TauCeti.exists_equiv_orbitRel_quotient`).
 
 ## Main declarations
 
 * `TauCeti.orbitsMeeting`: the number of orbits meeting a predicate.
+* `TauCeti.exists_equiv_orbitRel_quotient`: a surjection whose fibres are the orbits identifies the
+  orbits with its target.
 * `TauCeti.orbitsMeeting_eq_natCard_of_equiv`: its computation through an identification of the
   orbits.
 * `TauCeti.orbitsMeeting_true`: with no condition, it is the number of orbits.
@@ -48,9 +52,18 @@ theorem orbitsMeeting_eq_natCard (P : T → Prop) :
     orbitsMeeting G P =
       Nat.card {ω : orbitRel.Quotient G T // ∃ t, P t ∧ Quotient.mk (orbitRel G T) t = ω} := by
   rw [orbitsMeeting, ← Nat.card_coe_set_eq]
-  rfl
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ => by
+    simp only [Set.mem_image, Set.mem_ofPred_eq])
 
 variable {G}
+
+/-- If a surjective map `φ` identifies the same elements as the orbits of an action, the orbits
+are identified with the target of `φ`. -/
+theorem exists_equiv_orbitRel_quotient {β : Type*} {φ : T → β}
+    (hφ : ∀ s t, orbitRel G T s t ↔ φ s = φ t) (hsurj : Function.Surjective φ) :
+    ∃ e : orbitRel.Quotient G T ≃ β, ∀ t, e (Quotient.mk _ t) = φ t :=
+  ⟨(Quotient.congrRight fun s t => (hφ s t).trans Setoid.ker_def.symm).trans
+    (Setoid.quotientKerEquivOfSurjective φ hsurj), fun _ => rfl⟩
 
 /-- **Counting orbits through an identification**: if an identification `e` of the orbits with a
 type `β` reads the predicate `P` as `Q`, the number of orbits meeting `P` is the number of elements

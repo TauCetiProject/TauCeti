@@ -10,14 +10,15 @@ public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Data.Fintype.Vector
 public import Mathlib.GroupTheory.Perm.DomMulAct
-public import TauCeti.Algebra.GroupAction.OrbitsMeeting
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Meeting
 public import TauCeti.Order.Partition.Fibre
-import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Sym.Card
 import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The twelvefold way: maps between finite sets up to relabelling
@@ -86,7 +87,7 @@ variable (N X : Type*)
 
 /-- **Relabelling source and target**: the permutations of `N` act on the maps `N → X` by
 precomposition and those of `X` by postcomposition, and these actions commute, so their product
-acts by `((u, v) • f) a = v (f (u⁻¹ a))`, with `u` read in `Equiv.Perm N` through
+acts by `((u, v) • f) a = v (f (u a))`, with `u` read in `Equiv.Perm N` through
 `DomMulAct.mk.symm`. This is Mathlib's product of two commuting actions; Mathlib makes the general
 construction no instance, to avoid diamonds, so it is a local instance where it is used. -/
 abbrev relabelAction : MulAction ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) :=
@@ -134,24 +135,6 @@ theorem orbitRel_relabel_iff {f g : N → X} :
 
 end Action
 
-/-- If a surjective map `φ` identifies the same elements as the orbits of an action, the orbits
-are identified with the target of `φ`. -/
-private theorem exists_equiv_orbitRel_quotient {G T β : Type*} [Group G] [MulAction G T]
-    {φ : T → β} (hφ : ∀ s t, orbitRel G T s t ↔ φ s = φ t) (hsurj : Surjective φ) :
-    ∃ e : orbitRel.Quotient G T ≃ β, ∀ t, e (Quotient.mk _ t) = φ t :=
-  ⟨(Quotient.congrRight fun s t => (hφ s t).trans Setoid.ker_def.symm).trans
-    (Setoid.quotientKerEquivOfSurjective φ hsurj), fun _ => rfl⟩
-
-/-- The subtype of a subtype cut out by being one fixed element `a` has one element if `a` lies in
-the subtype, and none otherwise. -/
-private theorem natCard_subtype_val_eq {α : Type*} {r : α → Prop} (a : α) [Decidable (r a)] :
-    Nat.card {x : {x // r x} // x.val = a} = if r a then 1 else 0 := by
-  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter r (· = a))]
-  split_ifs with h
-  · exact Nat.card_eq_one_iff_exists.2 ⟨⟨a, h, rfl⟩, fun ⟨_, _, hx⟩ => Subtype.ext hx⟩
-  · have : IsEmpty {x // r x ∧ x = a} := ⟨fun ⟨_, hx, hxa⟩ => h (hxa ▸ hx)⟩
-    exact Nat.card_of_isEmpty
-
 variable {N X : Type*} [Fintype N]
 
 /-! ### The source relabelled -/
@@ -186,41 +169,6 @@ theorem exists_equiv_orbits_source :
 
 variable {N X} [Fintype X]
 
-/-- The multisets of `n` elements of `X` without repetition are the `n`-element subsets of `X`. -/
-private theorem natCard_sym_nodup (n : ℕ) :
-    Nat.card {s : Sym X n // (s : Multiset X).Nodup} = (Fintype.card X).choose n := by
-  classical
-  rw [← Fintype.card_finset_len, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr
-    { toFun s := ⟨⟨s.val, s.property⟩, s.val.property⟩
-      invFun t := ⟨⟨t.val.val, t.property⟩, t.val.nodup⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-
-/-- The multisets of `n` elements of `X` containing every element of `X` are `univ` plus a
-multiset of `n - #X` elements; there are none if `n < #X`. -/
-private theorem natCard_sym_forall_mem (n : ℕ) :
-    Nat.card {s : Sym X n // ∀ x, x ∈ (s : Multiset X)} =
-      if Fintype.card X ≤ n then (Fintype.card X).multichoose (n - Fintype.card X) else 0 := by
-  classical
-  -- A multiset contains every element of `X` exactly when it contains `univ`.
-  have hle (s : Multiset X) : (∀ x, x ∈ s) ↔ univ.val ≤ s := by
-    rw [Multiset.le_iff_subset univ.nodup]
-    exact ⟨fun h x _ => h x, fun h x => h (mem_univ x)⟩
-  split_ifs with hn
-  · rw [← Sym.card_sym_eq_multichoose, ← Nat.card_eq_fintype_card]
-    refine Nat.card_congr
-      { toFun s := ⟨(s.val : Multiset X) - univ.val, by
-          rw [Multiset.card_sub ((hle _).1 s.property), Sym.card_coe, card_val, card_univ]⟩
-        invFun t := ⟨⟨univ.val + (t : Multiset X), by rw [Multiset.card_add, Sym.card_coe,
-          card_val, card_univ, Nat.add_sub_cancel' hn]⟩, (hle _).2 (Multiset.le_add_right _ _)⟩
-        left_inv s := Subtype.ext (Sym.ext (add_tsub_cancel_of_le ((hle _).1 s.property)))
-        right_inv t := Sym.ext (add_tsub_cancel_left _ _) }
-  · have : IsEmpty {s : Sym X n // ∀ x, x ∈ (s : Multiset X)} := ⟨fun s => hn <| by
-      have h := Multiset.card_le_card ((hle _).1 s.property)
-      rwa [Sym.card_coe, card_val, card_univ] at h⟩
-    exact Nat.card_of_isEmpty
-
 variable (N X)
 
 /-- **The twelvefold way, source relabelled** (Stanley, §1.9, entries 4, 5 and 6): up to
@@ -240,10 +188,10 @@ theorem orbitsMeeting_source :
   · rw [orbitsMeeting_true, Nat.card_congr e, Nat.card_eq_fintype_card,
       Sym.card_sym_eq_multichoose]
   · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun s => (s : Multiset X).Nodup) fun f => by
-      rw [he, Fintype.nodup_map_univ_iff_injective], natCard_sym_nodup]
+      rw [he, Fintype.nodup_map_univ_iff_injective], Sym.natCard_nodup, Nat.card_eq_fintype_card]
   · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun s => ∀ x, x ∈ (s : Multiset X)) fun f => by
       simp only [he, Multiset.mem_map, mem_val, mem_univ, true_and, Surjective],
-      natCard_sym_forall_mem]
+      Sym.natCard_forall_mem]
 
 end Source
 
@@ -299,20 +247,6 @@ theorem exists_equiv_orbits_target :
         Subtype.ext (Finpartition.fibrePartition_labelMap ι.injective)⟩
   exact ⟨e, fun f => by rw [he]⟩
 
-/-- The partitions of `N` into at most `m` blocks number `S(n, 0) + ⋯ + S(n, m)`, where
-`n = #N`. -/
-private theorem natCard_finpartition_card_parts_le (m : ℕ) :
-    Nat.card {P : Finpartition (univ : Finset N) // #P.parts ≤ m} =
-      ∑ k ∈ range (m + 1), Nat.stirlingSecond (Fintype.card N) k := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
-    card_eq_sum_card_fiberwise (f := fun P : Finpartition (univ : Finset N) => #P.parts)
-      (t := range (m + 1)) fun P hP => mem_range.2 (Nat.lt_succ_of_le (by simpa using hP))]
-  refine sum_congr rfl fun k hk => ?_
-  have h : univ.filter (fun P : Finpartition (univ : Finset N) => #P.parts ≤ m ∧ #P.parts = k) =
-      univ.filter fun P : Finpartition (univ : Finset N) => #P.parts = k :=
-    filter_congr fun P _ => ⟨fun h => h.2, fun h => ⟨h ▸ Nat.le_of_lt_succ (mem_range.1 hk), h⟩⟩
-  rw [filter_filter, h, Finset.card_finpartition_filter_card_parts, card_univ]
-
 omit [DecidableEq N] [DecidableEq X] in
 /-- **The twelvefold way, target relabelled** (Stanley, §1.9, entries 7, 8 and 9): up to
 permutations of `X`, the maps `N → X` number `S(n, 0) + ⋯ + S(n, m)`, the injections `1` if `n ≤ m`
@@ -327,9 +261,10 @@ theorem orbitsMeeting_target :
   classical
   obtain ⟨e, he⟩ := exists_equiv_orbits_target N X
   refine ⟨?_, ?_, ?_⟩
-  · rw [orbitsMeeting_true, Nat.card_congr e, natCard_finpartition_card_parts_le]
+  · rw [orbitsMeeting_true, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
+      Finset.card_finpartition_filter_card_parts_le, card_univ]
   · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun P => P.val = ⊥) fun f => by
-      rw [he, fibrePartition_eq_bot_iff], natCard_subtype_val_eq, Finpartition.card_bot,
+      rw [he, fibrePartition_eq_bot_iff], Nat.card_subtype_val_eq, Finpartition.card_bot,
       card_univ]
   · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun P => #P.val.parts = Fintype.card X)
       fun f => by rw [he, card_parts_fibrePartition_eq_card_iff],
@@ -346,32 +281,6 @@ section Both
 
 variable [Fintype X] [DecidableEq X]
 
-/-- The sizes of all fibres of a map into `X`, zeros included, are its fibre sizes together with
-one zero for each element of `X` that is not a value. -/
-private theorem map_univ_card_fiber_eq (f : N → X) :
-    univ.val.map (fun x => #{a | f a = x}) =
-      fibreSizes f + Multiset.replicate (Fintype.card X - (fibreSizes f).card) 0 := by
-  set s := univ.val.map fun x => #{a | f a = x}
-  have hsplit := Multiset.filter_add_not (· ≠ 0) s
-  have hzero : s.filter (fun j => ¬j ≠ 0) = Multiset.replicate (s.count 0) 0 := by
-    simp_rw [not_not]
-    exact Multiset.filter_eq' s 0
-  have hcard : (fibreSizes f).card + s.count 0 = Fintype.card X := by
-    rw [fibreSizes_def, ← Multiset.card_replicate (s.count 0) 0, ← hzero, ← Multiset.card_add,
-      hsplit, Multiset.card_map, card_val, card_univ]
-  have hk : Fintype.card X - (fibreSizes f).card = s.count 0 := by omega
-  rw [hk, ← hzero, fibreSizes_def]
-  exact hsplit.symm
-
-/-- Maps with the same fibre sizes have the same sizes of all fibres, up to a permutation of the
-target. -/
-private theorem exists_perm_card_fiber_eq {f g : N → X} (h : fibreSizes f = fibreSizes g) :
-    ∃ τ : Equiv.Perm X, ∀ x, #{a | g a = τ x} = #{a | f a = x} := by
-  have hmap : univ.val.map (fun x => #{a | f a = x}) = univ.val.map (fun x => #{a | g a = x}) := by
-    rw [map_univ_card_fiber_eq, map_univ_card_fiber_eq, h]
-  obtain ⟨τ, hτ⟩ := Function.exists_perm_of_map_univ_eq hmap
-  exact ⟨τ, congrFun hτ⟩
-
 attribute [local instance] relabelAction
 
 /-- **Maps up to relabelling source and target**: two maps between finite types lie in one orbit of
@@ -383,16 +292,13 @@ theorem orbitRel_relabel_iff_fibreSizes_eq {f g : N → X} :
   refine ⟨fun ⟨h, hfh, hhg⟩ => ?_, fun hfg => ?_⟩
   · rw [fibreSizes_eq_of_map_univ_eq (orbitRel_domMulAct_iff_map_univ_eq.1 hfh),
       fibreSizes_eq_of_fibrePartition_eq (orbitRel_perm_iff_fibrePartition_eq.1 hhg)]
-  -- Relabel the target of `g` so that its fibres have the sizes of those of `f`; the result has
-  -- the multiset of values of `f`.
-  obtain ⟨τ, hτ⟩ := exists_perm_card_fiber_eq hfg
-  refine ⟨τ⁻¹ • g, orbitRel_domMulAct_iff_map_univ_eq.2 ?_, ⟨τ⁻¹, rfl⟩⟩
-  refine Multiset.ext.2 fun x => ?_
-  rw [← Function.occCount_eq_count_map_univ, ← Function.occCount_eq_count_map_univ,
-    Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, ← hτ x]
-  congr 1
-  refine filter_congr fun a _ => ?_
-  rw [Pi.smul_apply, Equiv.Perm.smul_def, Equiv.Perm.inv_eq_iff_eq]
+  -- The kernels of `f` and `g` have the same block sizes, so a permutation `σ` of `N` carries one
+  -- to the other; then `f ∘ σ` has the fibre partition of `g`.
+  rw [fibreSizes_eq_sizes_ker, fibreSizes_eq_sizes_ker, Setoid.sizes_eq_iff] at hfg
+  obtain ⟨σ, hσ⟩ := hfg
+  refine ⟨f ∘ σ, (orbitRel _ _).symm ⟨DomMulAct.mk σ, rfl⟩,
+    orbitRel_perm_iff_fibrePartition_eq.2 (fibrePartition_eq_iff.2 fun a b => ?_)⟩
+  rw [← Setoid.ker_def (f := g), ← hσ, Setoid.comap_rel, Setoid.ker_def, comp_apply, comp_apply]
 
 /-- The fibre sizes of a map out of `N`, as a partition of `#N`. -/
 private def fibreSizesPartition (f : N → X) : (Fintype.card N).Partition where
@@ -404,32 +310,6 @@ private def fibreSizesPartition (f : N → X) : (Fintype.card N).Partition where
 private theorem parts_fibreSizesPartition (f : N → X) :
     (fibreSizesPartition f).parts = fibreSizes f :=
   rfl
-
-/-- Every partition of `#N` into at most `#X` parts is the partition into the fibre sizes of a map
-`N → X`. -/
-private theorem exists_fibreSizes_eq (μ : (Fintype.card N).Partition)
-    (hμ : μ.parts.card ≤ Fintype.card X) : ∃ f : N → X, fibreSizes f = μ.parts := by
-  -- Spread the parts of `μ`, padded with zeros, over the elements of `X`.
-  obtain ⟨v, hv⟩ := Multiset.exists_map_univ_eq (X := X)
-    (μ.parts + Multiset.replicate (Fintype.card X - μ.parts.card) 0)
-    (by rw [Multiset.card_add, Multiset.card_replicate]; omega)
-  -- The multiset of `X` in which every `x` occurs `v x` times has `#N` elements.
-  let s : Multiset X := ∑ x, Multiset.replicate (v x) x
-  have hs : s.card = Fintype.card N := by
-    rw [Multiset.card_sum, ← μ.parts_sum]
-    simp_rw [Multiset.card_replicate]
-    rw [← sum_map_val, hv, Multiset.sum_add, Multiset.sum_replicate, smul_zero, add_zero]
-  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := N) s hs
-  have hfib (x : X) : #{a | f a = x} = v x := by
-    classical
-    rw [← Function.occCount_eq_card_filter, Function.occCount_eq_count_map_univ, hf,
-      Multiset.count_sum', sum_eq_single x (fun y _ hy => by simp [Multiset.count_replicate, hy])
-        (fun h => absurd (mem_univ x) h), Multiset.count_replicate_self]
-  refine ⟨f, ?_⟩
-  rw [fibreSizes_def]
-  simp_rw [hfib]
-  rw [hv, Multiset.filter_add, Multiset.filter_eq_self.2 fun j hj => (μ.parts_pos hj).ne',
-    Multiset.filter_eq_nil.2 fun j hj => not_not.2 (Multiset.eq_of_mem_replicate hj), add_zero]
 
 variable (N X)
 
@@ -446,9 +326,10 @@ theorem exists_equiv_orbits_both :
       rw [orbitRel_relabel_iff_fibreSizes_eq, Subtype.ext_iff, Nat.Partition.ext_iff,
         parts_fibreSizesPartition, parts_fibreSizesPartition])
     fun ⟨μ, hμ⟩ => by
-      obtain ⟨f, hf⟩ := exists_fibreSizes_eq μ hμ
+      obtain ⟨f, hf⟩ := exists_fibreSizes_eq_iff.2
+        ⟨fun h => (μ.parts_pos h).ne rfl, μ.parts_sum, hμ⟩
       exact ⟨f, Subtype.ext (Nat.Partition.ext hf)⟩
-  exact ⟨e, fun f => by rw [he]; rfl⟩
+  exact ⟨e, fun f => by rw [he, parts_fibreSizesPartition]⟩
 
 omit [DecidableEq X] in
 /-- **The twelvefold way, both relabelled** (Stanley, §1.9, entries 10, 11 and 12): up to
@@ -468,7 +349,7 @@ theorem orbitsMeeting_both :
   · rw [orbitsMeeting_true, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
   · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun p => p.val = Nat.Partition.ones _) fun f => by
       rw [injective_iff_forall_mem_fibreSizes_eq_one, Nat.Partition.eq_ones_iff, he],
-      natCard_subtype_val_eq, Nat.Partition.ones_parts, Multiset.card_replicate]
+      Nat.card_subtype_val_eq, Nat.Partition.ones_parts, Multiset.card_replicate]
   · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun p => p.val.parts.card = Fintype.card X)
       fun f => by rw [he, card_fibreSizes_eq_card_iff],
       Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype
