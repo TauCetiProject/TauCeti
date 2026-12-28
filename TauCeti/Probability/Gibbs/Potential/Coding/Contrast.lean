@@ -166,10 +166,6 @@ theorem map_restrict_gibbsDistributionWith_eq_withDensity_codingLogLik [Countabl
       (Measure.pi fun _ : ({i ∈ D | i ∈ C} : Finset I) ↦ ρ).withDensity fun ζ ↦
         ENNReal.ofReal (Real.exp (codingLogLik Φ ρ C D θ (updateFinset ω {i ∈ D | i ∈ C} ζ))) := by
   set Λ : Finset I := {i ∈ D | i ∈ C}
-  have : ∀ i : Λ, SigmaFinite (ρ.withDensity fun y ↦
-      ENNReal.ofReal ((Φ θ).singleSiteDensity ρ i ω y)) := fun i ↦ by
-    rw [← singleSiteLaw_def]
-    infer_instance
   rw [map_restrict_gibbsDistributionWith_of_isIndepSet ρ hΦ hnn hΛ ω,
     funext fun i : Λ ↦ singleSiteLaw_def (Φ θ) ρ i ω,
     pi_withDensity (fun _ : Λ ↦ ρ) fun i : Λ ↦
