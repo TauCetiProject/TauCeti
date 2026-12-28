@@ -71,6 +71,9 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
   products of the matrices.
+* `TauCeti.CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mem`: the Kronecker powers
+  of a restriction by matrices with entries in a subsemiring are restrictions by matrices with
+  entries in that subsemiring.
 * `TauCeti.CoordTensor.sum_map_coeff_mul`, `TauCeti.CoordTensor.sum_map_coeff_npowRec`: for a
   multiplicative map `f`, the sum of the values of `f` at the coordinates is multiplicative under
   the Kronecker product, and so compatible with Kronecker powers when `f` is a monoid homomorphism.
@@ -171,6 +174,13 @@ theorem ext {s t : CoordTensor F ι} (hd : s.dim = t.dim)
   dsimp only at hd hc
   subst hd
   exact congrArg _ (funext hc)
+
+/-- Equal tensors have the same coordinates, read through the identification of their index
+tuples. This is the converse of `TauCeti.CoordTensor.ext`. -/
+theorem coeff_eq_of_eq {s t : CoordTensor F ι} (hst : s = t) (x : ∀ p, Fin (s.dim p)) :
+    s.coeff x = t.coeff fun p => Fin.cast (congrFun (congrArg dim hst) p) (x p) := by
+  cases hst
+  rfl
 
 section Operations
 
@@ -531,6 +541,37 @@ theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
   obtain ⟨A, hA⟩ := h
   obtain ⟨A', hA'⟩ := h'
   exact ⟨_, coeff_mul_eq_kroneckerPi_mulVec hA hA'⟩
+
+/-- **Kronecker powers of a restriction by matrices with entries in a subsemiring.** If `s` is the
+restriction of `t` by matrices `A p` with entries in a subsemiring `R`, then the Kronecker power
+`npowRec n s` is the restriction of `npowRec n t` by matrices with entries in `R`, namely the
+iterated Kronecker products of the `A p`. For dyadic entries over `ℚ`, where the height of the
+entries grows with the power, see
+`TauCeti.CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec`. -/
+theorem exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mem {R : Type*} [SetLike R F]
+    [SubsemiringClass R F] {O : R} {s t : CoordTensor F ι}
+    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F} (hA : ∀ p i j, A p i j ∈ O)
+    (hst : s.coeff = kroneckerPi A *ᵥ t.coeff) (n : ℕ) :
+    ∃ B : ∀ p, Matrix (Fin ((npowRec n s).dim p)) (Fin ((npowRec n t).dim p)) F,
+      (∀ p i j, B p i j ∈ O) ∧ (npowRec n s).coeff = kroneckerPi B *ᵥ (npowRec n t).coeff := by
+  induction n with
+  | zero =>
+    -- The zeroth powers are both the unit tensor `1`, restricted to each other by identities.
+    rw [npowRec.eq_1, npowRec.eq_1]
+    refine ⟨fun _ => 1, fun p i j => ?_, by rw [kroneckerPi_one, one_mulVec]⟩
+    dsimp only
+    rw [Matrix.one_apply]
+    split_ifs
+    exacts [one_mem O, zero_mem O]
+  | succ n ih =>
+    -- `s ^ (n + 1) = s ^ n * s` is restricted to `t ^ (n + 1) = t ^ n * t` by the Kronecker
+    -- products of the matrices of the previous step with the `A p`.
+    obtain ⟨B, hB, hBst⟩ := ih
+    rw [npowRec.eq_2, npowRec.eq_2]
+    refine ⟨fun p => reindex finProdFinEquiv finProdFinEquiv (B p ⊗ₖ A p), fun p i j => ?_,
+      coeff_mul_eq_kroneckerPi_mulVec hBst hst⟩
+    simp only [reindex_apply, submatrix_apply, kroneckerMap_apply]
+    exact mul_mem (hB _ _ _) (hA _ _ _)
 
 /-- The image of the coordinates of `Nat.unaryCast r` under a Kronecker product of matrices
 `B p`: the sum over `i < r` of the products of the entries of the `B p` in the columns `i`. -/

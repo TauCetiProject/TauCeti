@@ -31,8 +31,9 @@ that are unchanged by padding.
 * `TauCeti.CoordTensor.coeff_pad`: the coordinates of `pad h T` are those of `T`, read through
   `padEquiv`.
 * `TauCeti.CoordTensor.coeff_pad_eq_zero_iff`: padding does not change whether a tensor is zero.
-* `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`: padding preserves the unit tensor
-  and Kronecker products.
+* `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`,
+  `TauCeti.CoordTensor.npowRec_pad`: padding preserves the unit tensor, Kronecker products and
+  Kronecker powers.
 * `TauCeti.CoordTensor.pad_refl`, `TauCeti.CoordTensor.pad_pad`: padding to the same set does
   nothing, and padding twice is padding once.
 -/
@@ -168,6 +169,65 @@ theorem pad_mul [Mul F] (T U : CoordTensor F S) : pad h (T * U) = pad h T * pad 
   · by_cases hs : (s : X) ∈ S <;> simp [hs]
   · simp only [coeff_pad, coeff_mul]
     congr 2 <;> funext s <;> ext <;> simp
+
+/-- Padding is compatible with Kronecker powers. -/
+@[simp]
+theorem npowRec_pad [One F] [Mul F] (T : CoordTensor F S) (k : ℕ) :
+    npowRec k (pad h T) = pad h (npowRec k T) := by
+  induction k with
+  | zero => rw [npowRec.eq_1, npowRec.eq_1, pad_one]
+  | succ k ih => rw [npowRec.eq_2, npowRec.eq_2, pad_mul, ih]
+
+/-- Padding tensors of the same format gives tensors of the same format. -/
+theorem dim_pad_congr {U : CoordTensor F S} (hTU : T.dim = U.dim) :
+    (pad h T).dim = (pad h U).dim := by
+  funext s
+  by_cases hs : (s : X) ∈ S
+  · rw [dim_pad_of_mem h T hs, dim_pad_of_mem h U hs, hTU]
+  · rw [dim_pad_of_notMem h T hs, dim_pad_of_notMem h U hs]
+
+/-- **Every tensor on `S'` in the format of a padded tensor is itself padded.** A family `f` of
+coordinates in the format of `pad h T`, read on the index tuples of `T` through `padEquiv`, is a
+tensor on `S` whose padding is `f`. -/
+theorem pad_mk_comp_padEquiv_symm (f : (∀ s, Fin ((pad h T).dim s)) → F) :
+    pad h ⟨T.dim, f ∘ (padEquiv h T).symm⟩ = ⟨(pad h T).dim, f⟩ :=
+  CoordTensor.ext (dim_pad_congr h ⟨T.dim, f ∘ (padEquiv h T).symm⟩ rfl) fun x => by
+    rw [coeff_pad]
+    refine congrArg f (funext fun s => Fin.ext ?_)
+    by_cases hs : (s : X) ∈ S
+    · rw [padEquiv_symm_apply_of_mem _ _ _ hs]
+      simp
+    · rw [padEquiv_symm_apply_of_notMem _ _ _ hs]
+      have hx := (x s).isLt.trans_eq (dim_pad_of_notMem h ⟨T.dim, f ∘ (padEquiv h T).symm⟩ hs)
+      simp only [Fin.val_cast, Fin.val_zero]
+      omega
+
+/-- The index tuples of the Kronecker power `npowRec k (pad h T)` are those of `npowRec k T`:
+padding only adds sites of dimension `1`, and taking powers commutes with it
+(`TauCeti.CoordTensor.npowRec_pad`). -/
+def npowRecPadEquiv [One F] [Mul F] (k : ℕ) :
+    (∀ s, Fin ((npowRec k (pad h T)).dim s)) ≃ ∀ s, Fin ((npowRec k T).dim s) :=
+  (Equiv.piCongrRight fun s =>
+      finCongr (congrFun (congrArg CoordTensor.dim (npowRec_pad h T k)) s)).trans
+    (padEquiv h (npowRec k T))
+
+/-- The inverse of `TauCeti.CoordTensor.npowRecPadEquiv` is the inverse of `padEquiv`, read
+through the identification of the formats of `npowRec k (pad h T)` and `pad h (npowRec k T)`. -/
+theorem npowRecPadEquiv_symm_apply [One F] [Mul F] (k : ℕ)
+    (y : ∀ s, Fin ((npowRec k T).dim s)) (s : S') :
+    (npowRecPadEquiv h T k).symm y s =
+      Fin.cast (congrFun (congrArg CoordTensor.dim (npowRec_pad h T k)) s).symm
+        ((padEquiv h (npowRec k T)).symm y s) :=
+  (rfl)
+
+/-- The coordinates of the Kronecker power of a padded tensor are those of the power of the
+tensor, read through `TauCeti.CoordTensor.npowRecPadEquiv`. -/
+@[simp]
+theorem coeff_npowRec_pad [One F] [Mul F] (k : ℕ)
+    (x : ∀ s, Fin ((npowRec k (pad h T)).dim s)) :
+    (npowRec k (pad h T)).coeff x = (npowRec k T).coeff (npowRecPadEquiv h T k x) := by
+  rw [coeff_eq_of_eq (npowRec_pad h T k) x, coeff_pad]
+  rfl
 
 /-- Padding to the same set does nothing. -/
 @[simp]

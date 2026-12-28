@@ -73,8 +73,10 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
 * `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
   restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.kroneckerPi_mulVec_coeff_diagonal`: a restriction of a diagonal tensor.
-* `TauCeti.CoordTensor.isIntegralRestriction_pad_diagonal`: a diagonal tensor on `S`, padded to
-  `S' ⊇ S`, is an integral restriction of the diagonal tensor on `S'`.
+* `TauCeti.CoordTensor.coeff_pad_diagonal_eq_kroneckerPi_mulVec`,
+  `TauCeti.CoordTensor.isIntegralRestriction_pad_diagonal`: a diagonal tensor on `S`, padded to
+  `S' ⊇ S`, is read off the diagonal tensor on `S'` by matrices with entries `0` and `1`, and so
+  is an integral restriction of it.
 * `TauCeti.CoordTensor.isIntegralRestriction_diagonal_union`: a diagonal tensor on `S₁ ∪ S₂`, for
   `S₁` and `S₂` that meet, is an integral restriction of the product of diagonal tensors on `S₁`
   and on `S₂`.
@@ -327,26 +329,39 @@ theorem kroneckerPi_mulVec_coeff_diagonal [CommSemiring K] [Fintype ι] [Decidab
 
 variable {X : Type*} [DecidableEq X] [CommSemiring K]
 
-/-- **Padding a diagonal tensor is an integral restriction.** For `S ⊆ S'`, the diagonal tensor
-with diagonal `c` on `S`, padded to `S'`, is an integral restriction, for every absolute value, of
-the diagonal tensor with diagonal `c` on `S'`: the matrices contract the indices at the sites of
-`S' \ S` with all-ones covectors, and have entries `0` and `1`. -/
-theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Finset X} (h : S ⊆ S')
-    {q : ℕ} (c : Fin q → K) :
-    IsIntegralRestriction v (pad h (diagonal (fun _ => q) c)) (diagonal (fun _ => q) c) := by
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
-  refine isIntegralRestriction_iff.2
-    ⟨fun s => Matrix.of fun i j => if (s : X) ∈ S → (i : ℕ) = j then 1 else 0,
-      fun s i j => ?_, ?_⟩
-  · simp only [Matrix.of_apply]
-    split_ifs <;> simp
+/-- **Padding a diagonal tensor contracts the new legs with all-ones covectors.** For `S ⊆ S'`,
+the diagonal tensor with diagonal `c` on `S`, padded to `S'`, is read off the diagonal tensor with
+diagonal `c` on `S'` by the matrices that are the identity at the sites of `S` and the all-ones
+covector at the sites of `S' \ S`, all with entries `0` and `1`. -/
+theorem coeff_pad_diagonal_eq_kroneckerPi_mulVec {S S' : Finset X} (h : S ⊆ S') {q : ℕ}
+    (c : Fin q → K) :
+    (pad h (diagonal (fun _ => q) c)).coeff =
+      Matrix.kroneckerPi (fun s : S' =>
+          (Matrix.of fun i j => if (s : X) ∈ S → (i : ℕ) = (j : ℕ) then (1 : K) else 0 :
+            Matrix (Fin ((pad h (diagonal (fun _ => q) c)).dim s))
+              (Fin ((diagonal (fun _ : S' => q) c).dim s)) K)) *ᵥ
+        (diagonal (fun _ => q) c).coeff := by
   rw [kroneckerPi_mulVec_coeff_diagonal]
   funext x
   simp only [coeff_pad, padEquiv_apply, Fin.val_cast, coeff_diagonal, Matrix.of_apply,
     Finset.prod_boole, mul_ite, mul_one, mul_zero, Finset.mem_univ, true_implies]
   refine Finset.sum_congr rfl fun j _ => if_congr ⟨fun hx s hs => hx ⟨s, hs⟩, fun hx s =>
     hx ⟨s, h s.property⟩ s.property⟩ rfl rfl
+
+/-- **Padding a diagonal tensor is an integral restriction.** For `S ⊆ S'`, the diagonal tensor
+with diagonal `c` on `S`, padded to `S'`, is an integral restriction, for every absolute value, of
+the diagonal tensor with diagonal `c` on `S'`: the matrices of
+`TauCeti.CoordTensor.coeff_pad_diagonal_eq_kroneckerPi_mulVec` contract the indices at the sites
+of `S' \ S` with all-ones covectors, and have entries `0` and `1`. -/
+theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Finset X} (h : S ⊆ S')
+    {q : ℕ} (c : Fin q → K) :
+    IsIntegralRestriction v (pad h (diagonal (fun _ => q) c)) (diagonal (fun _ => q) c) := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
+  refine isIntegralRestriction_iff.2 ⟨_, fun s i j => ?_, coeff_pad_diagonal_eq_kroneckerPi_mulVec
+    h c⟩
+  simp only [Matrix.of_apply]
+  split_ifs <;> simp
 
 /-- **A diagonal tensor on a union is read from a product.** If the finite sets `S₁` and `S₂` of
 sites meet, the diagonal tensor with diagonal `c * c'` on `S₁ ∪ S₂` is read off the Kronecker
