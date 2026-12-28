@@ -128,13 +128,14 @@ theorem antipode_matrixCoefficient_lcoeff_comp_subtype {d : ℕ} (f : binaryForm
       columnOrbitHom R 2 0 (f : MvPolynomial (Fin 2) R) := by
   -- The function `g ↦ f(g⁻¹ e₁)`, as a morphism to the regular comodule.
   let Φ := Comodule.Hom.antipodeOfLeftRegular
-    (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+    (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2);
       (columnOrbitHom R 2 0).comp (Subcomodule.subtype (binaryForms R d)))
   have hΦ (v : binaryForms R d) : Φ v = HopfAlgebra.antipode R
-      (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+      (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2);
         columnOrbitHom R 2 0 (v : MvPolynomial (Fin 2) R)) := by
-    rw [Comodule.Hom.antipodeOfLeftRegular_apply, Comodule.Hom.comp_apply,
-      Subcomodule.subtype_apply]
+    rw [Comodule.Hom.antipodeOfLeftRegular_apply]
+    let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+    rw [Comodule.Hom.comp_apply, Subcomodule.subtype_apply]
   -- Its value at the identity is `f(e₁)`, the coefficient of `xᵈ`.
   have hδ : (Coalgebra.counit (R := R) (A := coordinateHopfAlgebra R 2)).comp Φ.toLinearMap =
       (MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp (SMulMemClass.subtype (binaryForms R d)) :=
