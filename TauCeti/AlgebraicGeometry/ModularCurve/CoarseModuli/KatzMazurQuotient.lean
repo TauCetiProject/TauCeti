@@ -56,7 +56,7 @@ morphism `𝕄(𝒫, δ) ⟶ 𝕄(𝒫/H, δ)` need not be flat, so `𝒫/H`-str
 
 public section
 
-open CategoryTheory Opposite AlgebraicGeometry
+open CategoryTheory Limits Opposite AlgebraicGeometry
 
 universe u v w
 
@@ -235,19 +235,18 @@ coarse moduli scheme `M(𝒫)` is covered by invariant affine opens, for instanc
 `M(𝒫) ⟶ M(𝒫)/H` with the morphism induced by `𝒫 ⟶ 𝒫/H`
 (`projection_comp_coarseQuotientIso_hom`). -/
 noncomputable def coarseQuotientIso :
-    InvariantQuotient.quotient (C.mapAut.comp K.act) ≅ C'.M where
-  hom := InvariantQuotient.desc _ (C.map C' K.q) (K.isCategoricalQuotient_map C C').asIso_hom_comp
-  inv := (K.isCategoricalQuotient_map C C').desc (InvariantQuotient.projection _ hC)
-    (InvariantQuotient.asIso_hom_projection hC)
-  hom_inv_id := InvariantQuotient.hom_ext hC (by simp)
-  inv_hom_id := (K.isCategoricalQuotient_map C C').hom_ext (by simp)
+    InvariantQuotient.quotient (C.mapAut.comp K.act) ≅ C'.M :=
+  (InvariantQuotient.isCategoricalQuotient_projection hC).nonempty_isColimit.some
+    |>.coconePointUniqueUpToIso (K.isCategoricalQuotient_map C C').nonempty_isColimit.some
 
 /-- The projection `M(𝒫) ⟶ M(𝒫)/H` followed by `coarseQuotientIso` is the morphism induced by
 `𝒫 ⟶ 𝒫/H`. -/
 @[reassoc (attr := simp)]
 theorem projection_comp_coarseQuotientIso_hom :
     InvariantQuotient.projection _ hC ≫ (K.coarseQuotientIso C C' hC).hom = C.map C' K.q :=
-  InvariantQuotient.projection_desc hC _ _
+  (InvariantQuotient.isCategoricalQuotient_projection hC).nonempty_isColimit.some
+    |>.comp_coconePointUniqueUpToIso_hom
+      (K.isCategoricalQuotient_map C C').nonempty_isColimit.some (SingleObj.star H)
 
 /-- The morphism induced by `𝒫 ⟶ 𝒫/H` followed by the inverse of `coarseQuotientIso` is the
 projection `M(𝒫) ⟶ M(𝒫)/H`. -/

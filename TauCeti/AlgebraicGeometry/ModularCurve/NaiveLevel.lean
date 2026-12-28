@@ -991,10 +991,7 @@ theorem mem_range_naiveLevel_rep_hom (D : (naiveLevel B A).RelRepData) {N : ℕ}
   obtain ⟨p⟩ : Nonempty (Spec (.of L)) := inferInstance
   let α : (naiveLevel B A).obj (op (X.baseChangeFunctor.obj (Over.mk t))) :=
     (naiveLevelEquiv _).symm ⟨φ.comp ψ, hφ.comp hψ⟩
-  let u : Over.mk t ⟶ D.rep X := (D.representableBy X).homEquiv.symm α
-  exact ⟨u.left p, by
-    rw [← Scheme.Hom.comp_apply, Over.w u]
-    exact Scheme.fromSpecAlgebraicClosure_apply _ _ p⟩
+  exact Scheme.fromSpecAlgebraicClosure_apply _ s p ▸ D.mem_range_rep_hom α p
 
 /-- Let `A` be a group embedding in `(ℤ/Nℤ)²`, where `N` is invertible in every residue field of
 `B`. Then every relatively representable problem of naive `A`-structures is surjective over
