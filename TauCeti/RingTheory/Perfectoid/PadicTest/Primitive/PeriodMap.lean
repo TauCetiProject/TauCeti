@@ -14,24 +14,22 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.RingPair
 public import TauCeti.RingTheory.Perfectoid.PadicTest.PeriodAlgebra
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.PrimitiveAlgebra
 import Mathlib.RingTheory.Regular.Category
-import TauCeti.Algebra.Category.Ring.Perfect
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Regular.NatCast
+import TauCeti.Algebra.Regular.ReductionMod
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.BaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtendScalars
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.PeriodCoefficients
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.CompletedBaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Along
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Comparison
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Flat
-import TauCeti.RingTheory.WittVector.BaseChange
-import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.PadicInt
+import TauCeti.RingTheory.WittVector.LocallyConstant
 import TauCeti.RingTheory.WittVector.Tensor.Regular
 
 /-!
@@ -53,7 +51,7 @@ The proof factors the map through `K ⊗_Λ P_Λ(R♭ ⊗ LC(T, 𝔽_p))`. The f
 `Λ ⊗_{ℤ_p} W(LC(A)) → P_Λ(R♭ ⊗ LC(A))`, for `A` a test ring. It is an isomorphism modulo `p`, and
 its target is `p`-complete and `p`-torsion-free, so completed base change applies as soon as the
 cohomology with coefficients `ℤ_p` is finitely generated. The second factor is the primitive map
-with period coefficients (`CategoryTheory.Functor.IsExtComparisonBijective.periodCoeff_of_ideal`).
+with period coefficients (`CategoryTheory.Functor.IsExtComparisonBijective.periodCoeff`).
 
 ## Main definitions
 
@@ -84,108 +82,6 @@ universe t t'
 
 namespace TauCeti
 
-section Witt
-
-variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [CharP B p] [PerfectRing B p]
-
-/-- The structure map is the only ring homomorphism `ℤ_p → W(B)`. -/
-private theorem algebraMap_padicInt_witt [Algebra ℤ_[p] (WittVector p B)] :
-    algebraMap ℤ_[p] (WittVector p B) = WittVector.padicIntHom p B :=
-  PadicInt.ringHom_eq_of_isHausdorff _ _
-
-variable [Algebra ℤ_[p] (WittVector p B)] [Algebra (ZMod p) B]
-  {X : Type*} [TopologicalSpace X]
-
-/-- The two maps `ℤ_p → W(B ⊗ LC(X))`, through `W(LC(X))` and through `W(B)`, agree. -/
-private theorem map_includeRight_algebraMap
-    [Algebra (WittVector p B) (WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p)))]
-    (hW : ∀ r, algebraMap (WittVector p B)
-      (WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p))) r =
-        WittVector.map (algebraMap B _) r) (w : ℤ_[p]) :
-    _root_.WittVector.map (Algebra.TensorProduct.includeRight (R := ZMod p) (A := B)
-        (B := LocallyConstant X (ZMod p))).toRingHom
-        (algebraMap ℤ_[p] (WittVector p (LocallyConstant X (ZMod p))) w) =
-      algebraMap (WittVector p B) (WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p)))
-        (algebraMap ℤ_[p] (WittVector p B) w) := by
-  rw [hW, algebraMap_padicInt_witt (B := B), WittVector.algebraMap_locallyConstant]
-  ext n
-  simp only [_root_.WittVector.map_coeff, WittVector.coeff_padicIntHom]
-  exact RingHom.congr_fun (Subsingleton.elim
-    (((Algebra.TensorProduct.includeRight (R := ZMod p) (A := B)
-      (B := LocallyConstant X (ZMod p))).toRingHom.comp LocallyConstant.constRingHom).comp
-        (ZMod.castHom dvd_rfl (ZMod p)))
-    ((algebraMap B (B ⊗[ZMod p] LocallyConstant X (ZMod p))).comp (ZMod.castHom dvd_rfl B))) _
-
-variable {Λ : Type*} [CommRing Λ] [Algebra (WittVector p B) Λ] [Algebra ℤ_[p] Λ]
-  [IsScalarTower ℤ_[p] (WittVector p B) Λ]
-  [Algebra (WittVector p B) (WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p)))]
-  (hW : ∀ r, algebraMap (WittVector p B)
-    (WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p))) r =
-      _root_.WittVector.map (algebraMap B _) r)
-
-variable (Λ) in
-/-- The base change `Λ ⊗ W(LC(X)) → Λ ⊗_{W(B)} W(B ⊗ LC(X))`. -/
-private noncomputable def wittLocallyConstantBaseChange :
-    Λ ⊗[ℤ_[p]] WittVector p (LocallyConstant X (ZMod p)) →ₗ[Λ]
-      Λ ⊗[WittVector p B] WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p)) :=
-  (_root_.WittVector.tensorBaseChange p (map_includeRight_algebraMap hW)).toLinearMap
-
-/-- `wittLocallyConstantBaseChange` sends `l ⊗ w` to `l ⊗ W(LC(X) → B ⊗ LC(X))(w)`. -/
-private theorem wittLocallyConstantBaseChange_tmul (l : Λ)
-    (w : _root_.WittVector p (LocallyConstant X (ZMod p))) :
-    wittLocallyConstantBaseChange Λ hW (l ⊗ₜ w) =
-      l ⊗ₜ _root_.WittVector.map (Algebra.TensorProduct.includeRight (R := ZMod p) (A := B)
-        (B := LocallyConstant X (ZMod p))).toRingHom w :=
-  _root_.WittVector.tensorBaseChange_tmul ..
-
-/-- Reductions modulo `p` of `Λ ⊗_{W(B)} W(B ⊗ LC(X))` restrict to reductions modulo `p` of
-`Λ ⊗ W(LC(X))`. -/
-private theorem isSMulReductionMod_comp_wittLocallyConstantBaseChange {Y : Type*} [AddCommGroup Y]
-    {q : Λ ⊗[WittVector p B] WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p)) →+ Y}
-    (hq : IsSMulReductionMod p q) :
-    IsSMulReductionMod p (q ∘ wittLocallyConstantBaseChange Λ hW) := by
-  rcases isEmpty_or_nonempty X with hX | hX
-  · have : Subsingleton (LocallyConstant X (ZMod p)) := inferInstance
-    have : Subsingleton (B ⊗[ZMod p] LocallyConstant X (ZMod p)) := inferInstance
-    have : Subsingleton (_root_.WittVector p (LocallyConstant X (ZMod p))) := inferInstance
-    have : Subsingleton (_root_.WittVector p (B ⊗[ZMod p] LocallyConstant X (ZMod p))) :=
-      inferInstance
-    have : Subsingleton Y := ((isSMulReductionMod_iff _ _).1 hq).1.subsingleton
-    exact (isSMulReductionMod_iff _ _).2 ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩,
-      fun x ↦ ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
-  let c := (_root_.WittVector.constantCoeff (p := p) (R := ZMod p)).comp
-    (_root_.WittVector.fromPadicInt p)
-  -- `ℤ_p` acts on `𝔽_p`-algebras through the zeroth coordinate, and `W(B)` acts on `B` and
-  -- `B ⊗ LC(X)` in the same way.
-  let : Algebra ℤ_[p] (ZMod p) := c.toAlgebra
-  let : Algebra ℤ_[p] B := ((algebraMap (ZMod p) B).comp c).toAlgebra
-  let : Algebra (_root_.WittVector p B) B :=
-    (_root_.WittVector.constantCoeff (p := p) (R := B)).toAlgebra
-  let : Algebra (_root_.WittVector p B) (B ⊗[ZMod p] LocallyConstant X (ZMod p)) :=
-    Algebra.compHom _ (_root_.WittVector.constantCoeff (p := p) (R := B))
-  have : IsScalarTower ℤ_[p] (ZMod p) B := .of_algebraMap_eq' rfl
-  have : IsScalarTower ℤ_[p] (ZMod p) (LocallyConstant X (ZMod p)) :=
-    ⟨fun a b f ↦ LocallyConstant.ext fun x ↦ smul_assoc a b (f x)⟩
-  have hB (x : _root_.WittVector p B) : algebraMap (_root_.WittVector p B) B x = x.coeff 0 := rfl
-  have : IsScalarTower ℤ_[p] (_root_.WittVector p B) B := .of_algebraMap_eq fun x ↦ by
-    rw [hB, algebraMap_padicInt_witt (B := B), WittVector.coeff_padicIntHom]
-    exact RingHom.congr_fun (Subsingleton.elim (algebraMap (ZMod p) B)
-      (ZMod.castHom dvd_rfl B)) _
-  obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff _ _).1 hq
-  refine (isSMulReductionMod_iff _ _).2 <|
-    _root_.WittVector.surjective_and_exact_comp_tensorBaseChange (k := ZMod p) p
-      (map_includeRight_algebraMap hW) (surjective_frobenius B p)
-      (ZMod.ringHom_surjective _) hB
-      (_root_.WittVector.coeff_zero_smul_of_algebraMap_eq_coeff_zero p fun w ↦ ?_)
-      (_root_.WittVector.coeff_zero_smul_of_algebraMap_eq_map p hW rfl)
-      (surjective_frobenius (LocallyConstant X (ZMod p)) p) hsurj hexact
-  rw [WittVector.algebraMap_locallyConstant, _root_.WittVector.map_coeff,
-    WittVector.coeff_padicIntHom]
-  exact LocallyConstant.ext fun x ↦ RingHom.congr_fun
-    (Subsingleton.elim (RingHom.id (ZMod p)) (ZMod.castHom dvd_rfl (ZMod p))) _
-
-end Witt
-
 namespace PadicTest
 
 open TestRingCat (ellAdicCoeff)
@@ -194,15 +90,19 @@ open scoped ChangeOfRings Pointwise
 variable {p : ℕ} [Fact p.Prime] {R : Type} [CommRing R] [Fact ¬IsUnit (p : R)]
   [Algebra (ZMod p) (PreTilt R p)]
 
-/-- The ring `R♭ ⊗ LC(A)` is perfect. -/
-private theorem perfectRing_tiltLocallyConstant (A : TestRingCat.{0}) :
-    PerfectRing ((tiltLocallyConstant (p := p) (R := R)).obj A) p :=
-  (isPerfectFpAlgebra_iff.1 <| isPerfectFpAlgebra.tensorProduct (A := ZMod p) (B := PreTilt R p)
-    (C := LocallyConstant (PrimeSpectrum A.obj) (ZMod p))
-    (isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero _ p⟩)
-    (isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero _ p⟩)
-    (isPerfectFpAlgebra_iff.2 ⟨inferInstance, by
-      rw [← map_natCast (algebraMap (ZMod p) _), CharP.cast_eq_zero, map_zero]⟩)).1
+/-- The `A_inf`-algebra structure of `W(R♭ ⊗ LC(A))`, seen as Witt vectors of a tensor product. -/
+private noncomputable abbrev wittTiltAlgebra (A : TestRingCat.{0}) :
+    Algebra (WittVector p (PreTilt R p)) (WittVector p
+      (PreTilt R p ⊗[ZMod p] LocallyConstant (PrimeSpectrum A.obj) (ZMod p))) :=
+  ((CommAlgCat.wittVector p (PreTilt R p)).obj (tiltLocallyConstant.obj A)).algebra
+
+/-- `A_inf` acts on `W(R♭ ⊗ LC(A))` through the map induced by `R♭ → R♭ ⊗ LC(A)`. -/
+private theorem algebraMap_wittTilt (A : TestRingCat.{0}) (r : WittVector p (PreTilt R p)) :
+    letI := wittTiltAlgebra (p := p) (R := R) A
+    algebraMap (WittVector p (PreTilt R p)) (WittVector p
+        (PreTilt R p ⊗[ZMod p] LocallyConstant (PrimeSpectrum A.obj) (ZMod p))) r =
+      _root_.WittVector.map (algebraMap (PreTilt R p) _) r :=
+  CommAlgCat.algebraMap_wittVector_obj p (tiltLocallyConstant.obj A) r
 
 variable (Λ : Type) [CommRing Λ] [Algebra (WittVector p (PreTilt R p)) Λ]
 
@@ -216,25 +116,10 @@ private noncomputable abbrev wittTiltLocallyConstant : TestRingCat.{0} ⥤ Modul
 private theorem isSMulRegular_wittTiltLocallyConstant (hreg : IsSMulRegular Λ (p : Λ))
     (A : TestRingCat.{0}) :
     IsSMulRegular ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A) (p : Λ) := by
-  rw [isSMulRegular_natCast_iff] at hreg ⊢
-  have := perfectRing_tiltLocallyConstant (p := p) (R := R) A
-  rcases subsingleton_or_nontrivial ((tiltLocallyConstant (p := p) (R := R)).obj A) with h | h
-  · have : Subsingleton ((CommAlgCat.wittVector p (PreTilt R p)).obj
-        (tiltLocallyConstant.obj A)) :=
-      inferInstanceAs (Subsingleton (_root_.WittVector p (tiltLocallyConstant.obj A)))
-    have : Subsingleton ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A) :=
-      inferInstanceAs (Subsingleton (Λ ⊗[WittVector p (PreTilt R p)]
-        (CommAlgCat.wittVector p (PreTilt R p)).obj (tiltLocallyConstant.obj A)))
-    exact fun _ _ _ ↦ Subsingleton.elim _ _
-  · have : CharP ((tiltLocallyConstant (p := p) (R := R)).obj A) p :=
-      charP_of_ringHom_of_prime (algebraMap (PreTilt R p) _) p
-    have : Module.Flat (PreTilt R p) ((tiltLocallyConstant (p := p) (R := R)).obj A) :=
-      inferInstanceAs (Module.Flat (PreTilt R p)
-        (PreTilt R p ⊗[ZMod p] LocallyConstant (PrimeSpectrum A.obj) (ZMod p)))
-    exact @_root_.WittVector.isSMulRegular_p_tensor p _ (PreTilt R p)
-      ((tiltLocallyConstant (p := p) (R := R)).obj A) _ _ _ _ _ _ _
-      ((CommAlgCat.wittVector p (PreTilt R p)).obj (tiltLocallyConstant.obj A)).algebra _ Λ _ _
-      (RingHom.ext (CommAlgCat.algebraMap_wittVector_obj p (tiltLocallyConstant.obj A))) hreg
+  let := WittVector.mapAlgebra p (PreTilt R p) ((tiltLocallyConstant (p := p) (R := R)).obj A)
+  exact isSMulRegular_natCast_iff.2 <| _root_.WittVector.isSMulRegular_p_tensor p
+    (RingHom.ext (CommAlgCat.algebraMap_wittVector_obj p (tiltLocallyConstant.obj A)))
+    (isSMulRegular_natCast_iff.1 hreg)
 
 variable [Algebra ℤ_[p] (WittVector p (PreTilt R p))] [Algebra ℤ_[p] Λ]
   [IsScalarTower ℤ_[p] (WittVector p (PreTilt R p)) Λ]
@@ -243,9 +128,8 @@ variable [Algebra ℤ_[p] (WittVector p (PreTilt R p))] [Algebra ℤ_[p] Λ]
 private noncomputable def ellAdicBaseChangeApp (A : TestRingCat.{0}) :
     Λ ⊗[ℤ_[p]] (ellAdicCoeff p).obj A →ₗ[Λ]
       (wittTiltLocallyConstant (p := p) (R := R) Λ).obj A :=
-  @wittLocallyConstantBaseChange p _ (PreTilt R p) _ _ _ _ _ (PrimeSpectrum A.obj) _ Λ _ _ _ _
-    ((CommAlgCat.wittVector p (PreTilt R p)).obj (tiltLocallyConstant.obj A)).algebra
-    (CommAlgCat.algebraMap_wittVector_obj p (tiltLocallyConstant.obj A))
+  letI := wittTiltAlgebra (p := p) (R := R) A
+  _root_.WittVector.locallyConstantBaseChange p (algebraMap_wittTilt A) Λ
 
 /-- `ellAdicBaseChangeApp` sends `l ⊗ w` to `l ⊗ W(LC(A) → R♭ ⊗ LC(A))(w)`. -/
 private theorem ellAdicBaseChangeApp_tmul (A : TestRingCat.{0}) (l : Λ)
@@ -256,9 +140,8 @@ private theorem ellAdicBaseChangeApp_tmul (A : TestRingCat.{0}) (l : Λ)
           _root_.WittVector.map (Algebra.TensorProduct.includeRight (R := ZMod p)
             (A := PreTilt R p) (B := LocallyConstant (PrimeSpectrum A.obj) (ZMod p))).toRingHom
               w) :=
-  @wittLocallyConstantBaseChange_tmul p _ (PreTilt R p) _ _ _ _ _ (PrimeSpectrum A.obj) _ Λ _ _ _ _
-    ((CommAlgCat.wittVector p (PreTilt R p)).obj (tiltLocallyConstant.obj A)).algebra
-    (CommAlgCat.algebraMap_wittVector_obj p (tiltLocallyConstant.obj A)) l w
+  letI := wittTiltAlgebra (p := p) (R := R) A
+  _root_.WittVector.locallyConstantBaseChange_tmul p (algebraMap_wittTilt A) Λ l w
 
 /-- The maps `ellAdicBaseChangeApp` are natural in the test ring. -/
 private theorem ellAdicBaseChangeApp_naturality {A A' : TestRingCat.{0}} (f : A ⟶ A')
@@ -280,6 +163,8 @@ private theorem ellAdicBaseChangeApp_naturality {A A' : TestRingCat.{0}} (f : A 
     refine (congrArg _ (LocallyConstant.coeff_wittComap p _ w n)).trans (.trans ?_
       ((_root_.WittVector.map_coeff _ _ n).trans
         (congrArg _ (_root_.WittVector.map_coeff _ w n))).symm)
+    -- `tiltLocallyConstant.map f` is the identity of `R♭` tensored with the pull-back along `f`, by
+    -- definition, so it sends `1 ⊗ g` to `1 ⊗` the pull-back of `g`.
     rfl
 
 /-- The natural map `Λ ⊗ W(LC(A)) → (Λ ⊗ W(R♭ ⊗ LC(A)))^`. -/
@@ -326,41 +211,13 @@ private noncomputable def ellAdicToCompletionPadicInt :
       map_add' x y := (congrArg _ (map_add _ x y)).trans (map_add _ _ _)
       map_smul' r x := by
         rw [← algebraMap_smul Λ r x, map_smul, map_smul]
+        -- `ℤ_p` acts on the restriction of scalars through `ℤ_p → Λ`, by definition.
         rfl }
   naturality A A' f := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
     (congrArg (AdicCompletion.of (Ideal.span {(p : Λ)})
       ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A'))
         (ellAdicBaseChangeApp_naturality Λ f x)).trans
       (AdicCompletion.map_of _ ((wittTiltLocallyConstant (p := p) (R := R) Λ).map f).hom _).symm
-
-/-- The `ℤ_p`-module `W(LC(X, 𝔽_p))` is derived `p`-complete. -/
-private theorem isDerivedComplete_witt (X : Type*) [TopologicalSpace X] :
-    IsDerivedComplete (Ideal.span {(p : ℤ_[p])})
-      (_root_.WittVector p (LocallyConstant X (ZMod p))) := by
-  rw [← isDerivedComplete_map_iff (S := _root_.WittVector p (LocallyConstant X (ZMod p))),
-    Ideal.map_span_natCast]
-  rcases isEmpty_or_nonempty X with hX | hX
-  · have : Subsingleton (LocallyConstant X (ZMod p)) := inferInstance
-    have : Subsingleton (_root_.WittVector p (LocallyConstant X (ZMod p))) := inferInstance
-    exact .of_isAdicComplete
-  · have : CharP (LocallyConstant X (ZMod p)) p := inferInstance
-    exact .of_isAdicComplete
-
-/-- The `p`-adic completion of a `Λ`-module is derived `p`-complete over `ℤ_p`. -/
-private theorem isDerivedComplete_restrictScalars_adicCompletion (M : ModuleCat.{0} Λ) :
-    IsDerivedComplete (Ideal.span {(p : ℤ_[p])})
-      ((ModuleCat.restrictScalars (algebraMap ℤ_[p] Λ)).obj
-        ((ModuleCat.adicCompletion (Ideal.span {(p : Λ)})).obj M)) := by
-  let : Module Λ ((ModuleCat.restrictScalars (algebraMap ℤ_[p] Λ)).obj
-      ((ModuleCat.adicCompletion (Ideal.span {(p : Λ)})).obj M)) :=
-    inferInstanceAs (Module Λ (AdicCompletion (Ideal.span {(p : Λ)}) M))
-  have : IsScalarTower ℤ_[p] Λ ((ModuleCat.restrictScalars (algebraMap ℤ_[p] Λ)).obj
-      ((ModuleCat.adicCompletion (Ideal.span {(p : Λ)})).obj M)) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  rw [← isDerivedComplete_map_iff (S := Λ), Ideal.map_span_natCast]
-  have := AdicCompletion.isAdicComplete (Submodule.fg_span_singleton (p : Λ)) (M := M)
-  exact IsDerivedComplete.of_isAdicComplete (I := Ideal.span {(p : Λ)})
-    (M := AdicCompletion (Ideal.span {(p : Λ)}) M)
 
 /-- The map `Λ ⊗ W(LC(A)) → (Λ ⊗ W(R♭ ⊗ LC(A)))^` is an isomorphism modulo `p`. -/
 private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRingCat.{0}) :
@@ -378,20 +235,15 @@ private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRin
       (Submodule.mkQ ((p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] X))) :=
     (isSMulReductionMod_iff _ _).2
       ⟨Submodule.mkQ_surjective _, LinearMap.exact_lsmul_mkQ_smul_top (↑X) _⟩
-  have h₁ : IsSMulReductionMod (p : Λ) q := by
-    simp only [isSMulReductionMod_iff, Nat.cast_smul_eq_nsmul] at h ⊢
-    exact h
+  have hp : IsSMulReductionMod p (Submodule.mkQ ((p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] X))) :=
+    isSMulReductionMod_natCast_iff.1 h
+  have h₁ : IsSMulReductionMod (p : Λ) q := isSMulReductionMod_natCast_iff.2 hp
   have h₂ : IsSMulReductionMod p
-      (q.comp (AdicCompletion.of (Ideal.span {(p : Λ)}) M).toAddMonoidHom) := by
-    have := h₁.comp_adicCompletionOf
-    simp only [isSMulReductionMod_iff, Nat.cast_smul_eq_nsmul] at this ⊢
-    exact this
-  have h₃ := @isSMulReductionMod_comp_wittLocallyConstantBaseChange p _ (PreTilt R p) _ _ _ _ _
-    (PrimeSpectrum A.obj) _ Λ _ _ _ _
-    ((CommAlgCat.wittVector p (PreTilt R p)).obj (tiltLocallyConstant.obj A)).algebra
-    (CommAlgCat.algebraMap_wittVector_obj p (tiltLocallyConstant.obj A)) _ _ _ h₂
-  simp only [isSMulReductionMod_iff, Nat.cast_smul_eq_nsmul] at h₃ ⊢
-  exact h₃
+      (q.comp (AdicCompletion.of (Ideal.span {(p : Λ)}) M).toAddMonoidHom) :=
+    isSMulReductionMod_natCast_iff.1 h₁.comp_adicCompletionOf
+  let := wittTiltAlgebra (p := p) (R := R) A
+  exact isSMulReductionMod_natCast_iff.2 <|
+    _root_.WittVector.isSMulReductionMod_comp_locallyConstantBaseChange p (algebraMap_wittTilt A) h₂
 
 /-- Completed base change: the map `Λ ⊗ W(LC(A)) → (Λ ⊗ W(R♭ ⊗ LC(A)))^` is bijective on the
 cohomology of `N`, when the cohomology with coefficients `ℤ_p` is finitely generated. -/
@@ -414,8 +266,9 @@ private theorem isExtComparisonBijective_ellAdicToCompletion
     (fun n _ ↦ have := hfin n; Module.rank_lt_aleph0 _ _) fun A ↦ ?_
   · rw [map_natCast]
     exact .of_isAdicComplete
-  · exact isDerivedComplete_witt _
-  · exact isDerivedComplete_restrictScalars_adicCompletion Λ _
+  · exact _root_.WittVector.isDerivedComplete_locallyConstant p
+  · exact isDerivedComplete_restrictScalars_adicCompletion (Submodule.fg_span_singleton _)
+      (Ideal.map_span_natCast _ p).le _
   · have h := WittVector.isSMulRegular_locallyConstant p (X := PrimeSpectrum A.obj) (R := ZMod p) 1
     rw [pow_one] at h
     exact h
@@ -490,6 +343,8 @@ private theorem periodAlg_map_primitiveAlgebraMap_ellAdicToPeriod (c : PadicTest
   refine (AlgHom.congr_fun (primitiveAlgebraMap_app_hom c) _).trans
     ((c.primitiveMap_tmul 1 (w.coeff n)).trans ?_)
   rw [map_one, one_mul]
+  -- Both sides are the value of `locallyConstantToTiltRing` at the coordinate: the algebra
+  -- `tilt.obj c` is `c.TiltRing` by definition.
   rfl
 
 variable (K : Type) [CommRing K] [Algebra Λ K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] Λ K]
@@ -518,9 +373,11 @@ noncomputable def primitivePeriodMap (e : periodCoeff Λ K ≅ Ψ) :
 
 variable {Λ K} in
 /-- The primitive period map sends `a ⊗ w` to the image of `a ⊗ 1 ⊗ W(LC(T, 𝔽_p) → S♭)(w)`. -/
+@[simp]
 theorem primitivePeriodMap_app_tmul (e : periodCoeff Λ K ≅ Ψ) (c : PadicTest p R) (a : K)
     (w : WittVector p (LocallyConstant (PrimeSpectrum c.GenericRing) (ZMod p))) :
-    (primitivePeriodMap e).app c (a ⊗ₜ[ℤ_[p]] w) =
+    dsimp% only [Functor.comp_obj, MonoidalCategory.curriedTensor_obj_obj, ModuleCat.forget₂_obj]
+      ((primitivePeriodMap e).app c (a ⊗ₜ[ℤ_[p]] w)) =
       (e.hom.app c).hom (a ⊗ₜ[Λ, algebraMap Λ K]
         (show (periodAlg Λ).obj c from
           AdicCompletion.of _ _ (1 ⊗ₜ[WittVector p (PreTilt R p)]
@@ -603,29 +460,19 @@ theorem isExtComparisonBijective_primitivePeriodMap
               IsLocalRing.maximalIdeal (PreTilt R p)))))) α)
     (e : periodCoeff Λ K ≅ Ψ) :
     Functor.IsExtComparisonBijective.{t, t'} genericTest (primitivePeriodMap e) α := by
-  have (A : TestRingCat.{0}) := perfectRing_tiltLocallyConstant (p := p) (R := R) A
-  have (A : TestRingCat.{0}) :
-      Module.Flat (PreTilt R p) ((tiltLocallyConstant (p := p) (R := R)).obj A) :=
-    inferInstanceAs (Module.Flat (PreTilt R p)
-      (PreTilt R p ⊗[ZMod p] LocallyConstant (PrimeSpectrum A.obj) (ZMod p)))
   have (c : PadicTest p R) : PerfectRing (tilt.obj c) p :=
     c.perfectRing_tilt_and_exists_associated_untilt_isLeftRegular.1
   have (c : PadicTest p R) : Module.Flat (PreTilt R p) (tilt.obj c) :=
     flat_tiltRing_of_associated_untilt hϖ c
-  have : Module.Flat (PreTilt R p) (IsLocalRing.maximalIdeal (PreTilt R p)) :=
-    Module.Flat.of_isBezout
-  obtain ⟨t, ht, hu⟩ := hK.exists_mem_ideal_maximalIdeal_isUnit
   have hreg : IsSMulRegular Λ (p : Λ) := hK.isRegular_natCast.left.isSMulRegular
   have := hK.isAdicComplete
-  have h₂ := Functor.IsExtComparisonBijective.periodCoeff_of_ideal hcc
-    (IsLocalRing.maximalIdeal.isMaximal (PreTilt R p)).isPrime.isRadical hreg ht hu hN
+  have h₂ := Functor.IsExtComparisonBijective.periodCoeff hcc hK hN
     (fun G n ↦ hN'.bijective Λ K _ n) h
   have h₁ := (Functor.isExtComparisonBijective_extendScalars_iff_tensorLeft K).2 <|
     (isExtComparisonBijective_ellAdicToPeriod (R := R) Λ hreg hN hfin).tensorLeft K
       (hN.bijective Λ K _) (hN.bijective Λ K _)
-  have hα : α ≫ genericTest.whiskerLeft (𝟙 N) = α := Category.comp_id α
   have h₃ := h₁.comp h₂
-  rw [hα] at h₃
+  rw [Functor.whiskerLeft_id', Category.comp_id] at h₃
   exact (Functor.isExtComparisonBijective_iff_of_coeff_iso (φ := genericTest)
     ((Functor.scalarExtensionForgetIso (ellAdicCoeff p) K).symm ≪≫
       Functor.isoWhiskerRight (Functor.scalarExtensionCompIso (ellAdicCoeff p)

@@ -152,10 +152,10 @@ theorem constantCoeff_xi_smul_eq_zero (h : IsPeriodRingPair ε Λ K) [Algebra (W
     WittVector.constantCoeff (xi p ε) • x = 0 :=
   constantCoeff_xi_smul_eq_zero_of_dvd h.dvd_xi hcc x
 
-/-- If `Λ` is not zero, then `ε - 1` is not a unit: otherwise `φ⁻¹(μ)` would be a unit, and `ξ`,
-which is congruent to `φ⁻¹(μ) ^ (p - 1)` modulo `p`, would make `p` a unit of the `p`-adically
-separated ring `Λ`. -/
+/-- For a period ring pair `(Λ, K)` with `Λ` nonzero, `ε - 1` is not a unit of `B`. -/
 theorem not_isUnit_sub_one [Nontrivial Λ] (h : IsPeriodRingPair ε Λ K) : ¬IsUnit (ε - 1) := by
+  -- If `ε - 1` is a unit, so is `φ⁻¹(μ)`. Since `ξ` is congruent to `φ⁻¹(μ) ^ (p - 1)` modulo `p`
+  -- and `p ∣ ξ` in `Λ`, `p` is then a unit of the `p`-adically separated ring `Λ`.
   intro hε
   have := h.isAdicComplete
   have hτ : IsUnit ((WittVector.frobeniusEquiv p B).symm (mu p ε)) := by

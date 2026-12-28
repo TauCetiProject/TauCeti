@@ -25,7 +25,7 @@ a functor `CommAlgCat.periodCoeff p k Λ K` to `K`-modules.
 * `CommAlgCat.periodAlg`: the functor `b ↦ P_Λ(b) = (Λ ⊗_{W(k)} W(b))^` on `k`-algebras.
 * `CommAlgCat.periodAlgModuleIso`: the underlying `Λ`-module of `P_Λ(b)` is the module-level
   `p`-adic completion of `Λ ⊗_{W(k)} W(b)`; it sends the class of `x` to the class of `x`
-  (`CommAlgCat.periodAlgModuleIso_hom_app_of`).
+  (`CommAlgCat.periodAlgModuleIso_hom_app_of`, `CommAlgCat.periodAlgModuleIso_inv_app_of`).
 * `CommAlgCat.periodCoeff`: the functor `b ↦ K ⊗_Λ P_Λ(b)` from `k`-algebras to `K`-modules.
 
 ## References
@@ -71,10 +71,11 @@ noncomputable def periodAlgModuleIso :
         ((Ideal.span {(p : WittVector p k)}).map (algebraMap (WittVector p k) Λ)))
 
 /-- `periodAlgModuleIso` sends the class of `x` to the class of `x`. -/
+@[simp]
 theorem periodAlgModuleIso_hom_app_of (b : CommAlgCat.{v} k)
     (x : Λ ⊗[WittVector p k] (wittVector p k).obj b) :
-    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, forget₂_algCat_obj,
-      AlgCat.forget₂_module_obj]
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj,
+      forget₂_algCat_obj, AlgCat.forget₂_module_obj]
       (((periodAlgModuleIso p k Λ).hom.app b).hom (AdicCompletion.of _ _ x) =
         AdicCompletion.of _ _ x) := by
   simp only [periodAlgModuleIso, Iso.trans_hom, NatTrans.comp_app, ModuleCat.hom_comp,
@@ -84,6 +85,17 @@ theorem periodAlgModuleIso_hom_app_of (b : CommAlgCat.{v} k)
     (ModuleCat.of Λ (Λ ⊗[WittVector p k] (wittVector p k).obj b)) x)).trans
       (adicCompletionModuleIso_hom_app_of Λ _
         ((extendScalars.{u, v, v} (WittVector p k) Λ).obj ((wittVector p k).obj b)) x)
+
+/-- The inverse of `periodAlgModuleIso` sends the class of `x` to the class of `x`. -/
+@[simp]
+theorem periodAlgModuleIso_inv_app_of (b : CommAlgCat.{v} k)
+    (x : Λ ⊗[WittVector p k] (wittVector p k).obj b) :
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj,
+      forget₂_algCat_obj, AlgCat.forget₂_module_obj]
+      (((periodAlgModuleIso p k Λ).inv.app b).hom (AdicCompletion.of _ _ x) =
+        AdicCompletion.of _ _ x) :=
+  (congrArg _ (periodAlgModuleIso_hom_app_of p k Λ b x).symm).trans
+    (Iso.hom_inv_id_apply ((periodAlgModuleIso p k Λ).app b) _)
 
 variable (K : Type v) [CommRing K] [Algebra Λ K]
 

@@ -7,9 +7,13 @@ module
 
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.Algebra.Regular.SMul
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.WittVector.BaseChange
 public import TauCeti.RingTheory.WittVector.PadicInt
 public import TauCeti.Topology.LocallyConstant.CharP
 
+import TauCeti.Algebra.Regular.ReductionMod
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
@@ -28,6 +32,8 @@ induced by the constant functions.
 ## Main definitions
 
 * `WittVector.instAlgebraPadicIntLocallyConstant`: the `ℤ_ℓ`-algebra `W(LC(X, R))`.
+* `WittVector.locallyConstantBaseChange`: for a perfect `𝔽_ℓ`-algebra `B` and a `W(B)`-algebra `Λ`,
+  the base change `Λ ⊗ W(LC(X, 𝔽_ℓ)) → Λ ⊗_{W(B)} W(B ⊗ LC(X, 𝔽_ℓ))`.
 * `LocallyConstant.wittComap ℓ f`: the pull-back `W(LC(Y, R)) → W(LC(X, R))` along a continuous
   map `f : X → Y`, a map of `ℤ_ℓ`-algebras.
 * `LocallyConstant.truncateWitt ℓ X k`: truncation of Witt vectors to length `k`, pointwise on `X`,
@@ -42,6 +48,10 @@ induced by the constant functions.
 * `WittVector.isSMulReductionMod_coeff_zero_locallyConstant` and
   `LocallyConstant.isSMulReductionMod_truncateWitt`: the zeroth coordinate and the truncation to
   length `k` are reductions modulo `ℓ` and modulo `ℓ ^ k`.
+* `WittVector.isDerivedComplete_locallyConstant`: `W(LC(X, R))` is derived `ℓ`-complete.
+* `WittVector.isSMulReductionMod_comp_locallyConstantBaseChange`: `locallyConstantBaseChange` is an
+  isomorphism modulo `ℓ`, in the sense that reductions modulo `ℓ` of its target restrict to
+  reductions modulo `ℓ` of its source.
 * `LocallyConstant.truncateWitt_surjective`: truncation is onto, for every commutative ring `R`.
 * `LocallyConstant.truncateWitt_wittComap`: truncation commutes with pull-back.
 
@@ -51,12 +61,15 @@ Adapted from `grh-lean`, https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, file
 `src/Lib/Cohomology/Etale/EllAdicCohomology.lean` (the algebra behind `New.Variety.ellAdicCoeff`
 and `New.Variety.exists_ellAdicCoeff_modShortExact_pow`); Apache 2.0, Copyright 2026 Anthropic,
-PBC.
+PBC. The base change to `B ⊗ LC(X, 𝔽_ℓ)` is adapted from
+`src/Lib/PadicComparison/Primitive/Periods.lean` of `leanprover-community/riemann-hypothesis` at
+`bc0e48a9c6` (Apache 2.0, descended from `grh-lean`).
 -/
 
 public section
 
 open TauCeti
+open scoped TensorProduct
 
 namespace WittVector
 
@@ -122,7 +135,101 @@ theorem isSMulReductionMod_coeff_zero_locallyConstant :
   simp only [Set.mem_range, hsmul]
   exact h.symm
 
+/-- The `ℤ_ℓ`-module `W(LC(X, R))` is derived `ℓ`-complete. -/
+theorem isDerivedComplete_locallyConstant :
+    IsDerivedComplete (Ideal.span {(ℓ : ℤ_[ℓ])}) (𝕎 (LocallyConstant X R)) := by
+  rw [← isDerivedComplete_map_iff (S := 𝕎 (LocallyConstant X R)), Ideal.map_span_natCast]
+  rcases isEmpty_or_nonempty X with _ | _ <;> exact .of_isAdicComplete
+
 end Algebra
+
+section BaseChange
+
+variable {B : Type*} [CommRing B] [CharP B ℓ] [PerfectRing B ℓ] [Algebra ℤ_[ℓ] (WittVector ℓ B)]
+  [Algebra (ZMod ℓ) B]
+  [Algebra (WittVector ℓ B) (WittVector ℓ (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ)))]
+  (hW : ∀ r, algebraMap (WittVector ℓ B)
+    (WittVector ℓ (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ))) r = WittVector.map (algebraMap B _) r)
+
+include hW in
+/-- The two maps `ℤ_ℓ → W(B ⊗ LC(X))`, through `W(LC(X))` and through `W(B)`, agree. -/
+theorem map_includeRight_algebraMap_locallyConstant (w : ℤ_[ℓ]) :
+    WittVector.map (Algebra.TensorProduct.includeRight (R := ZMod ℓ) (A := B)
+        (B := LocallyConstant X (ZMod ℓ))).toRingHom
+        (algebraMap ℤ_[ℓ] (𝕎 (LocallyConstant X (ZMod ℓ))) w) =
+      algebraMap (𝕎 B) (𝕎 (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ)))
+        (algebraMap ℤ_[ℓ] (𝕎 B) w) := by
+  rw [hW, TauCeti.WittVector.algebraMap_eq_padicIntHom ℓ B, algebraMap_locallyConstant]
+  ext n
+  simp only [WittVector.map_coeff, TauCeti.WittVector.coeff_padicIntHom]
+  -- Both sides are ring homomorphisms out of `ZMod ℓ`, of which there is at most one.
+  exact RingHom.congr_fun (Subsingleton.elim
+    (((Algebra.TensorProduct.includeRight (R := ZMod ℓ) (A := B)
+      (B := LocallyConstant X (ZMod ℓ))).toRingHom.comp LocallyConstant.constRingHom).comp
+        (ZMod.castHom dvd_rfl (ZMod ℓ)))
+    ((algebraMap B (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ))).comp (ZMod.castHom dvd_rfl B))) _
+
+variable (Λ : Type*) [CommRing Λ] [Algebra (WittVector ℓ B) Λ] [Algebra ℤ_[ℓ] Λ]
+  [IsScalarTower ℤ_[ℓ] (WittVector ℓ B) Λ]
+
+/-- The base change `Λ ⊗ W(LC(X)) → Λ ⊗_{W(B)} W(B ⊗ LC(X))`. -/
+noncomputable def locallyConstantBaseChange :
+    Λ ⊗[ℤ_[ℓ]] 𝕎 (LocallyConstant X (ZMod ℓ)) →ₗ[Λ]
+      Λ ⊗[𝕎 B] 𝕎 (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ)) :=
+  (tensorBaseChange ℓ (map_includeRight_algebraMap_locallyConstant ℓ hW)).toLinearMap
+
+/-- `locallyConstantBaseChange` sends `l ⊗ w` to `l ⊗ W(LC(X) → B ⊗ LC(X))(w)`. -/
+@[simp]
+theorem locallyConstantBaseChange_tmul (l : Λ) (w : 𝕎 (LocallyConstant X (ZMod ℓ))) :
+    locallyConstantBaseChange ℓ hW Λ (l ⊗ₜ w) =
+      l ⊗ₜ WittVector.map (Algebra.TensorProduct.includeRight (R := ZMod ℓ) (A := B)
+        (B := LocallyConstant X (ZMod ℓ))).toRingHom w :=
+  tensorBaseChange_tmul ..
+
+variable {Λ}
+
+/-- Reductions modulo `ℓ` of `Λ ⊗_{W(B)} W(B ⊗ LC(X))` restrict to reductions modulo `ℓ` of
+`Λ ⊗ W(LC(X))`. -/
+theorem isSMulReductionMod_comp_locallyConstantBaseChange {Y : Type*} [AddCommGroup Y]
+    {q : Λ ⊗[𝕎 B] 𝕎 (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ)) →+ Y}
+    (hq : IsSMulReductionMod ℓ q) :
+    IsSMulReductionMod ℓ (q ∘ locallyConstantBaseChange ℓ hW Λ) := by
+  obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff _ _).1 hq
+  rcases isEmpty_or_nonempty X with _ | _
+  · have : Subsingleton (LocallyConstant X (ZMod ℓ)) := inferInstance
+    have : Subsingleton (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ)) := inferInstance
+    have : Subsingleton (𝕎 (LocallyConstant X (ZMod ℓ))) := inferInstance
+    have : Subsingleton (𝕎 (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ))) := inferInstance
+    have : Subsingleton Y := hsurj.subsingleton
+    exact isSMulReductionMod_of_subsingleton _ _
+  let c := (constantCoeff (p := ℓ) (R := ZMod ℓ)).comp (fromPadicInt ℓ)
+  -- `ℤ_ℓ` acts on `𝔽_ℓ`-algebras through the zeroth coordinate, and `W(B)` acts on `B` and
+  -- `B ⊗ LC(X)` in the same way.
+  let : Algebra ℤ_[ℓ] (ZMod ℓ) := c.toAlgebra
+  let : Algebra ℤ_[ℓ] B := ((algebraMap (ZMod ℓ) B).comp c).toAlgebra
+  let : Algebra (𝕎 B) B := (constantCoeff (p := ℓ) (R := B)).toAlgebra
+  let : Algebra (𝕎 B) (B ⊗[ZMod ℓ] LocallyConstant X (ZMod ℓ)) :=
+    Algebra.compHom _ (constantCoeff (p := ℓ) (R := B))
+  have : IsScalarTower ℤ_[ℓ] (ZMod ℓ) B := .of_algebraMap_eq' rfl
+  have : IsScalarTower ℤ_[ℓ] (ZMod ℓ) (LocallyConstant X (ZMod ℓ)) :=
+    ⟨fun a b f ↦ LocallyConstant.ext fun x ↦ smul_assoc a b (f x)⟩
+  have hB (x : 𝕎 B) : algebraMap (𝕎 B) B x = x.coeff 0 := rfl
+  have : IsScalarTower ℤ_[ℓ] (𝕎 B) B := .of_algebraMap_eq fun x ↦ by
+    rw [hB, TauCeti.WittVector.algebraMap_eq_padicIntHom ℓ B, TauCeti.WittVector.coeff_padicIntHom]
+    exact RingHom.congr_fun (Subsingleton.elim (algebraMap (ZMod ℓ) B)
+      (ZMod.castHom dvd_rfl B)) _
+  refine (isSMulReductionMod_iff _ _).2 <|
+    surjective_and_exact_comp_tensorBaseChange (k := ZMod ℓ) ℓ
+      (map_includeRight_algebraMap_locallyConstant ℓ hW) (surjective_frobenius B ℓ)
+      (ZMod.ringHom_surjective _) hB
+      (coeff_zero_smul_of_algebraMap_eq_coeff_zero ℓ fun w ↦ ?_)
+      (coeff_zero_smul_of_algebraMap_eq_map ℓ hW rfl)
+      (surjective_frobenius (LocallyConstant X (ZMod ℓ)) ℓ) hsurj hexact
+  rw [algebraMap_locallyConstant, WittVector.map_coeff, TauCeti.WittVector.coeff_padicIntHom]
+  exact LocallyConstant.ext fun x ↦ RingHom.congr_fun
+    (Subsingleton.elim (RingHom.id (ZMod ℓ)) (ZMod.castHom dvd_rfl (ZMod ℓ))) _
+
+end BaseChange
 
 end WittVector
 

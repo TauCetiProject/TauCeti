@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.WittVector.Ideal.Reduction
+public import TauCeti.RingTheory.WittVector.Tensor.Regular
 import TauCeti.RingTheory.Regular.TensorProduct
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -23,6 +24,8 @@ preserves regularity of `p`. This is the regularity input of the comparison thro
 the primitive period comparison.
 
 * `WittVector.isSMulRegular_p_tensor_ideal`: regularity of `p` on `M ⊗ W(I)`.
+* `WittVector.isSMulRegular_p_tensor_ideal_tensor`: regularity of `p` on `(M ⊗ W(I)) ⊗ W(A)`, for a
+  perfect flat `B`-algebra `A`.
 
 ## Provenance
 
@@ -60,5 +63,15 @@ theorem isSMulRegular_p_tensor_ideal (I : Ideal B) (hI : I.IsRadical) [Module.Fl
     exact exact_nsmul_constantCoeff p (surjective_frobenius B p)
   · rw [hB]
     exact constantCoeff_surjective p
+
+/-- Let `I` be a radical flat ideal of `B` and `A` a perfect flat `B`-algebra. If `p` is regular on
+a `W(B)`-module `M`, then it is regular on `(M ⊗[W(B)] W(I)) ⊗[W(B)] W(A)`. -/
+theorem isSMulRegular_p_tensor_ideal_tensor (I : Ideal B) (hI : I.IsRadical) [Module.Flat B I]
+    {A : Type*} [CommRing A] [PerfectRing A p] [Algebra B A] [Module.Flat B A]
+    [Algebra (WittVector p B) (WittVector p A)]
+    (hA : algebraMap (WittVector p B) (WittVector p A) = map (algebraMap B A))
+    {M : Type*} [AddCommGroup M] [Module (WittVector p B) M] (hM : IsSMulRegular M p) :
+    IsSMulRegular ((M ⊗[WittVector p B] ideal p I) ⊗[WittVector p B] WittVector p A) p :=
+  isSMulRegular_p_tensor p hA (isSMulRegular_p_tensor_ideal p I hI hM)
 
 end WittVector

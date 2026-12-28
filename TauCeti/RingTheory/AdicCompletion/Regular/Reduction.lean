@@ -48,6 +48,9 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
 
 * `TauCeti.IsSMulReductionMod.comp_adicCompletionOf`: a reduction modulo `r` of the `(r)`-adic
   completion of `M` restricts to a reduction modulo `r` of `M`.
+* `AddMonoidHom.liftAdicCompletion`: an additive map on `M` that kills the multiples of `r` extends
+  to the `(r)`-adic completion, and `TauCeti.IsSMulReductionMod.liftAdicCompletion`: the extension
+  of a reduction modulo `r` is a reduction modulo `r`.
 * `IsSMulRegular.bijective_adicCompletion_map`: a map bijective modulo `r` is bijective on
   completions.
 * `IsSMulRegular.bijective_iff_bijective_lTensor_quotient`: for a complete source and separated
@@ -69,6 +72,11 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
   Warning VI.7.5.
 * C. Weibel, *Algebraic K-theory of rings of integers in local and global fields*, Handbook of
   K-theory, Corollary 63.
+* `AddMonoidHom.liftAdicCompletion` and `TauCeti.IsSMulReductionMod.liftAdicCompletion` are adapted
+  from `New.Variety.exists_isReductionMod_moduleCompletion` in
+  `src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of
+  `leanprover-community/riemann-hypothesis` at `bc0e48a9c6` (Apache 2.0, descended from
+  `lsernau/grh-lean`).
 -/
 
 public section
@@ -102,6 +110,67 @@ theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [Ad
     exact ⟨n, hn⟩
   · rintro ⟨n, rfl⟩
     exact ⟨AdicCompletion.of _ _ n, (map_smul _ r n).symm⟩
+
+/-- If `m` represents `x` modulo `I ^ n`, then `f m` represents the image of `x` under the
+completion of `f`. -/
+theorem AdicCompletion.eval_map_of_eval_eq_mk (I : Ideal R) (f : M →ₗ[R] N) {n : ℕ}
+    {x : AdicCompletion I M} {m : M} (hm : AdicCompletion.eval I M n x = Submodule.Quotient.mk m) :
+    AdicCompletion.eval I N n (AdicCompletion.map I f x) = Submodule.Quotient.mk (f m) := by
+  rw [AdicCompletion.eval_apply, AdicCompletion.map_val_apply, ← AdicCompletion.eval_apply, hm]
+  exact LinearMap.reduceModIdeal_apply _ f m
+
+section Lift
+
+variable {r : R} {G : Type*} [AddCommGroup G]
+
+/-- An additive map that kills the multiples of `r` kills the submodule `(r) ^ 1 M`. -/
+private theorem toAddSubgroup_le_ker (f : M →+ G) (hf : ∀ x, f (r • x) = 0) :
+    (Ideal.span {r} ^ 1 • (⊤ : Submodule R M)).toAddSubgroup ≤ f.ker := by
+  rw [pow_one, ideal_span_singleton_smul]
+  rintro _ ⟨y, -, rfl⟩
+  exact hf y
+
+/-- An additive map that kills the multiples of `r` extends to the `(r)`-adic completion, through
+the quotient modulo `r`. -/
+noncomputable def AddMonoidHom.liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • x) = 0) :
+    AdicCompletion (Ideal.span {r}) M →+ G :=
+  (QuotientAddGroup.lift _ f (toAddSubgroup_le_ker f hf)).comp
+    (AdicCompletion.eval (Ideal.span {r}) M 1).toAddMonoidHom
+
+/-- The extension to the completion takes the value of `f` at any representative modulo `r`. -/
+theorem AddMonoidHom.liftAdicCompletion_apply (f : M →+ G) (hf : ∀ x, f (r • x) = 0)
+    {x : AdicCompletion (Ideal.span {r}) M} {m : M}
+    (hm : AdicCompletion.eval (Ideal.span {r}) M 1 x = Submodule.Quotient.mk m) :
+    f.liftAdicCompletion hf x = f m :=
+  congrArg (QuotientAddGroup.lift _ f (toAddSubgroup_le_ker f hf)) hm
+
+/-- The extension to the completion restricts to `f` on `M`. -/
+@[simp]
+theorem AddMonoidHom.liftAdicCompletion_of (f : M →+ G) (hf : ∀ x, f (r • x) = 0) (m : M) :
+    f.liftAdicCompletion hf (AdicCompletion.of (Ideal.span {r}) M m) = f m :=
+  f.liftAdicCompletion_apply hf (AdicCompletion.eval_of _ _ 1 m)
+
+/-- The extension of a reduction modulo `r` to the `(r)`-adic completion is a reduction
+modulo `r`. -/
+theorem TauCeti.IsSMulReductionMod.liftAdicCompletion {f : M →+ G} (h : IsSMulReductionMod r f)
+    (hf : ∀ x, f (r • x) = 0) : IsSMulReductionMod r (f.liftAdicCompletion hf) := by
+  obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff _ _).1 h
+  refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := hsurj y
+    exact ⟨AdicCompletion.of _ _ m, (f.liftAdicCompletion_of hf m).trans hm⟩
+  · obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _
+      (AdicCompletion.eval (Ideal.span {r}) M 1 x)
+    -- `x` is a multiple of `r` exactly when its representative `m` is.
+    have hx := Submodule.ext_iff.1 (AdicCompletion.pow_smul_top_eq_ker_eval (n := 1) (M := M)
+      (fg_span_singleton r)) x
+    rw [LinearMap.mem_ker, ← hm, Submodule.Quotient.mk_eq_zero, pow_one,
+      ideal_span_singleton_smul, ideal_span_singleton_smul,
+      mem_smul_pointwise_iff_exists, mem_smul_pointwise_iff_exists] at hx
+    simp only [mem_top, true_and] at hx
+    rw [f.liftAdicCompletion_apply hf hm.symm]
+    exact (hexact m).trans hx.symm
+
+end Lift
 
 namespace IsSMulRegular
 

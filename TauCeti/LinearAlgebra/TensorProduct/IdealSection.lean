@@ -26,6 +26,10 @@ along any `S`-algebra `K` in which `algebraMap R K t` is a unit is a `K`-linear 
 Its proofs go through the general `lTensorEquivOfCompEqSmul` in
 `TauCeti.LinearAlgebra.TensorProduct.Tower`.
 
+For the base change in the other factor, `rTensor_comp_rTensor_eq_smul_id` says that maps composing
+to a scalar still do so after `- ⊗[R] P`, and `rTensor_comp_lTensor_comm` that maps on the two
+factors commute.
+
 ## References
 
 * [ShortProof]: `grh-lean`,
@@ -42,6 +46,29 @@ public section
 open scoped TensorProduct
 
 namespace TensorProduct.AlgebraTensorModule
+
+section RTensor
+
+variable {R S M N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+
+/-- An `S`-linear map on the left factor of a tensor product over `R` commutes with an `R`-linear
+map on the right factor, as `S`-linear maps. -/
+theorem rTensor_comp_lTensor_comm {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q]
+    [Module R Q] (f : M →ₗ[S] N) (g : P →ₗ[R] Q) :
+    rTensor R Q f ∘ₗ lTensor S M g = lTensor S N g ∘ₗ rTensor R P f :=
+  AlgebraTensorModule.ext fun _ _ ↦ by simp
+
+/-- If `g ∘ₗ f = s • id`, then the same holds after tensoring on the right with an
+`R`-module `P`. -/
+theorem rTensor_comp_rTensor_eq_smul_id (P : Type*) [AddCommMonoid P] [Module R P]
+    {f : M →ₗ[S] N} {g : N →ₗ[S] M} {s : S} (h : g ∘ₗ f = s • LinearMap.id) :
+    rTensor R P g ∘ₗ rTensor R P f = s • LinearMap.id := by
+  refine AlgebraTensorModule.ext fun x y ↦ ?_
+  simpa [smul_tmul'] using congrArg (· ⊗ₜ[R] y) (LinearMap.congr_fun h x)
+
+end RTensor
 
 section IdealSection
 
