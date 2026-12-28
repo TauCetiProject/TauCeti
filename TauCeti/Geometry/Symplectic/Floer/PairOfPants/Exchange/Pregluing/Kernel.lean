@@ -167,7 +167,6 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end.
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal

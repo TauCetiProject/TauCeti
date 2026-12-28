@@ -82,7 +82,7 @@ height `b`, where the transfer is not the change of coordinates, the cutoff vani
 private theorem ae_norm_areaTransfer_sub_slowCutoff_smul_le (hρ : IsWeight U ρ) (hpt : p ≠ ∞)
     (hc : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hΛ : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Φ.areaTransferCoeff (V := V) p ρ β ζ =
       Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ)
     {R : ℝ} (hR : 0 < R) (hRb : 2 * b ≤ R) (ξ : ConformalSobolev.testSection V U)
@@ -98,7 +98,8 @@ private theorem ae_norm_areaTransfer_sub_slowCutoff_smul_le (hρ : IsWeight U ρ
   filter_upwards [Φ.coeFn_areaTransfer hρ hpt hΛ (jetLp p (CylinderSobolev.testSection V) y),
     ha.quasiMeasurePreserving_bandCoord.ae (coeFn_jetLp p y),
     ConformalSobolev.coeFn_jetLp p hρ ξ, ha.ae_ne_center,
-    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z h₁ h₂ h₃ hzc hzU
+    ae_areaMeasure_mem hρ.isOpen.measurableSet,
+    ha.quasiMeasurePreserving_bandCoord.ae hτ] with z h₁ h₂ h₃ hzc hzU h₄
   set ζ := Φ.bandCoord z
   have hφ : Φ.chart ζ = z := Φ.chart_bandCoord hzc
   have hξφ : DifferentiableAt ℝ ((ξ : ℝ × ℝ → V) ∘ Φ.chart) ζ :=
@@ -127,8 +128,8 @@ private theorem ae_norm_areaTransfer_sub_slowCutoff_smul_le (hρ : IsWeight U ρ
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left (norm_le_norm_orthonormalJet ρ _ z) (abs_nonneg _)
   refine (mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ ha1)).trans ?_
-  refine ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul (hτ ζ) hv (norm_nonneg _)
-    ((norm_nonneg _).trans (hτ ζ)))).trans_eq (by ring)
+  refine ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul h₄ hv (norm_nonneg _)
+    ((norm_nonneg _).trans h₄))).trans_eq (by ring)
 
 end Cut
 
@@ -292,7 +293,7 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
       Φ.areaTransfer hρ.isWeight hpt β (y : Lp (V × V × V) p stripMeasure))
     (hc : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hΛ : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
+    (hτ0 : 0 ≤ τ) (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Φ.areaTransferCoeff (V := V) p ρ β ζ =
       Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ)
     (hM : MemLp M ∞ (areaMeasure U ρ)) (hM' : MemLp M' ∞ (areaMeasure U ρ))
@@ -362,9 +363,8 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
   rw [← hTr] at hP₄
   have hP₅ : ‖Tr y'‖ ≤ τ * ‖y'‖ := by
     rw [← Submodule.norm_coe, hTr, ← Submodule.norm_coe y']
-    exact Φ.norm_areaTransfer_apply_le hρ.isWeight hpt (ae_of_all _ hτ) _
+    exact Φ.norm_areaTransfer_apply_le hρ.isWeight hpt hτ _
   rw [← hx]
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
   exact lower_bound_arith hA₂ hτ0 (norm_nonneg y') hP₁ hP₂ hP₃ hP₄ hP₅
     ((norm_add_le _ _).trans' (by rw [sub_add_cancel])) hθA
 
@@ -423,7 +423,6 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
       Φ.areaTransfer hρ.isWeight hpt β (y : Lp (V × V × V) p stripMeasure))
     (hc : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hΛ : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Φ.areaTransferCoeff (V := V) p ρ β ζ =
       Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ)
     (hM : MemLp M ∞ (areaMeasure U ρ)) (hN : MemLp N ∞ stripMeasure)
@@ -450,7 +449,9 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
             ‖L (ConformalSobolev.continuousValue p hρ x (Φ.chart (z₀ + (2 * R, 0))))‖) := by
   obtain ⟨S, hS⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
   have hS0 : 0 ≤ S := (norm_nonneg _).trans (hS 0)
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  obtain ⟨τ, hτ0, hτ⟩ : ∃ τ : ℝ, 0 ≤ τ ∧
+      ∀ᵐ ζ ∂stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ :=
+    ⟨_, lpNorm_nonneg, ae_le_lpNorm_exponent_top hΛ⟩
   obtain ⟨a₁, ha₁⟩ : ∃ a, a = |A₁| := ⟨_, rfl⟩
   obtain ⟨a₂, ha₂⟩ : ∃ a, a = |A₂| := ⟨_, rfl⟩
   obtain ⟨B', hB'⟩ : ∃ B', B' = |B| := ⟨_, rfl⟩
@@ -474,7 +475,7 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
   have hβ (s : ℝ) : |deriv (slowCutoff R) s| * τ ≤ 2 / R * S * τ :=
     mul_le_mul_of_nonneg_right (abs_deriv_slowCutoff_le hR0 hS s) hτ0
   have hneck := Φ.ae_norm_comp_sub_le (Φ.quasiMeasurePreserving_chart_areaMeasure hρ.isWeight) hΛ₁
-    (ae_of_all _ hτ) (M := M) hR0 hRb hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend
+    hτ (M := M) hR0 hRb hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend
   obtain ⟨hθ, hsmall⟩ := lower_bound_const_arith ha₁0 ha₂0 hτ0 hD hδ hε₀ hR0 hRτ hRB
   refine ConformalSobolev.W1p_induction p hρ.isWeight (isClosed_le (by fun_prop) ?_) fun ξ ↦ ?_
   · have hL : Continuous fun x : ConformalSobolev.W1p V U ρ p ↦
@@ -482,7 +483,7 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
       L.continuous.comp ((BoundedContinuousFunction.evalCLM ℝ _).continuous.comp
         (ConformalSobolev.continuousValue p hρ).continuous)
     exact continuous_const.mul (Continuous.add (by fun_prop) hL.norm)
-  have key := Φ.norm_toW1p_le_of_cut hρ hp hpt hφ hφK hTr hc hΛ hτ hΛ₁ hM hM' hN ha₁0 ha₂0
+  have key := Φ.norm_toW1p_le_of_cut hρ hp hpt hφ hφK hTr hc hΛ hτ0 hτ hΛ₁ hM hM' hN ha₁0 ha₂0
     (fun x ↦ (h₁ x).trans (mul_le_mul_of_nonneg_right (ha₁ ▸ le_abs_self _) (norm_nonneg _)))
     (fun y ↦ (h₂ y).trans (mul_le_mul_of_nonneg_right (ha₂ ▸ le_abs_self _) (by positivity)))
     hR0 hRb (by linarith) hB'0 hδ0.le (by positivity) (by positivity) hβ
@@ -502,7 +503,7 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
 only the part of `g` below the height `R` contributes. -/
 private theorem norm_jetOperator_areaTransfer_le_of_jetOperator_eq_zero (hρ : IsWeight U ρ)
     (hpt : p ≠ ∞) (hΛ : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
+    (hτ0 : 0 ≤ τ) (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
     (hM' : MemLp M' ∞ (areaMeasure U ρ)) (hN : MemLp N ∞ stripMeasure) {B R θ : ℝ} (hR : 0 < R)
     (hθ : 0 ≤ θ) (hMB : ∀ᵐ z ∂areaMeasure U ρ, ‖M' z‖ ≤ B)
     (hneck : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →
@@ -513,7 +514,6 @@ private theorem norm_jetOperator_areaTransfer_le_of_jetOperator_eq_zero (hρ : I
       θ * ‖g‖ + |B| * τ * ‖Lp.indicatorMultiplication ℝ p
         (measurableSet_le measurable_fst measurable_const :
           MeasurableSet {z : ℝ × ℝ | z.1 ≤ R}) g‖ := by
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
   have hφ := Φ.quasiMeasurePreserving_chart_areaMeasure hρ
   have hNt : MemLp (fun ζ ↦ N (ζ + (-(2 * R), 0))) ∞ stripMeasure :=
     hN.comp_measurePreserving (measurePreserving_add_strip _)
@@ -522,7 +522,7 @@ private theorem norm_jetOperator_areaTransfer_le_of_jetOperator_eq_zero (hρ : I
   filter_upwards [coeFn_jetOperator ((hM'.comp_quasiMeasurePreserving_top hφ).clm_comp ∞ hΛ) g,
     coeFn_jetOperator hNt g, hg ▸ Lp.coeFn_zero W p stripMeasure, hneck, hφ.ae hMB,
     Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_le measurable_fst measurable_const :
-      MeasurableSet {z : ℝ × ℝ | z.1 ≤ R}) g] with ζ h₁ h₂ h₃ h₄ h₅ h₆
+      MeasurableSet {z : ℝ × ℝ | z.1 ≤ R}) g, hτ] with ζ h₁ h₂ h₃ h₄ h₅ h₆ h₇
   refine (congrArg norm h₁).le.trans ?_
   rw [h₆, Function.comp_apply]
   by_cases hζ : slowCutoff R ζ.1 = 0
@@ -532,7 +532,7 @@ private theorem norm_jetOperator_areaTransfer_le_of_jetOperator_eq_zero (hρ : I
     rw [indicator_of_mem (by exact hζR)]
     refine (((M' (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ)).le_of_opNorm_le
       ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (h₅.trans (le_abs_self B))
-        (hτ ζ) (norm_nonneg _) (abs_nonneg _))) _).trans (le_add_of_nonneg_left (by positivity))
+        h₇ (norm_nonneg _) (abs_nonneg _))) _).trans (le_add_of_nonneg_left (by positivity))
   · rw [h₂] at h₃
     have h := ((M' (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ) -
       N (ζ + (-(2 * R), 0))).le_of_opNorm_le (h₄ hζ) (g ζ)
@@ -547,7 +547,6 @@ of `M` below the height `R` of the end and within `δ` of the translate of `N` b
 maps the transfer to `U` of the translate of `f` by `2 R` to an element of norm at most `ε`. -/
 theorem exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le (hρ : IsWeight U ρ)
     (hpt : p ≠ ∞) (hΛ : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ)
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Φ.areaTransferCoeff (V := V) p ρ β ζ =
       Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ)
     (hN : MemLp N ∞ stripMeasure) {G : ℝ → V × V × V →L[ℝ] W}
@@ -565,7 +564,9 @@ theorem exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le (hρ : IsW
           N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
       ‖jetOperator p (areaMeasure U ρ) M'
         (Φ.areaTransfer hρ hpt β (translateLp (-(2 * R)) f))‖ ≤ ε := by
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  obtain ⟨τ, hτ0, hτ⟩ : ∃ τ : ℝ, 0 ≤ τ ∧
+      ∀ᵐ ζ ∂stripMeasure, ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤ τ :=
+    ⟨_, lpNorm_nonneg, ae_le_lpNorm_exponent_top hΛ⟩
   obtain ⟨ε₀, hε₀⟩ : ∃ ε₀, ε₀ = ε / (6 * (‖f‖ + 1)) := ⟨_, rfl⟩
   obtain ⟨η, hη⟩ : ∃ η, η = ε / (2 * (|B| * τ * ‖f‖ + 1)) := ⟨_, rfl⟩
   have hε₀0 : 0 < ε₀ := hε₀ ▸ by positivity
@@ -580,7 +581,7 @@ theorem exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le (hρ : IsW
   obtain ⟨⟨hR1, hRb⟩, ⟨hRT₁, hRT₂⟩, hRT₃⟩ := hR
   have hR0 : 0 < R := by linarith
   have hneck := Φ.ae_norm_comp_sub_le (Φ.quasiMeasurePreserving_chart_areaMeasure hρ) hΛ₁
-    (ae_of_all _ hτ) (M := M) hR0 hRb hRT₁ hRT₂ (by positivity) hT₁ hT₂
+    hτ (M := M) hR0 hRb hRT₁ hRT₂ (by positivity) hT₁ hT₂
     hcore hend
   rw [div_mul_cancel₀ _ (by positivity)] at hneck
   -- The translate of `f` is a kernel element of the translated field, with a small tail.
@@ -596,7 +597,7 @@ theorem exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le (hρ : IsW
   rw [← LinearIsometryEquiv.norm_map (translateLp (-(2 * R))), htail] at hsmall
   set g := translateLp (-(2 * R)) f
   have hg : ‖g‖ = ‖f‖ := LinearIsometryEquiv.norm_map _ f
-  refine (Φ.norm_jetOperator_areaTransfer_le_of_jetOperator_eq_zero hρ hpt hΛ hτ hM' hN hR0
+  refine (Φ.norm_jetOperator_areaTransfer_le_of_jetOperator_eq_zero hρ hpt hΛ hτ0 hτ hM' hN hR0
     (by positivity) hMB hneck h0.symm).trans ?_
   rw [hg]
   have e₁ : ε₀ * (‖f‖ + 1) = ε / 6 := by rw [hε₀]; field_simp

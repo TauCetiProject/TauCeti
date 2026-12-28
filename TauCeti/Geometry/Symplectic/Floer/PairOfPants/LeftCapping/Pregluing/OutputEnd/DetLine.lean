@@ -203,7 +203,6 @@ eventually_forall_exists_pos_preglueEndDetLineEquiv_preglueAffineEnd_apply_eq_sm
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_cappedDomain ω
       hH hHs hc₀ hc₁ hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux'
       hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end.
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff cappedDomain
     cappedCylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
