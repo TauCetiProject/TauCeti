@@ -9,6 +9,9 @@ public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 public import TauCeti.Probability.ScoreBasedDiffusion.NoisingPath
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 
@@ -17,9 +20,9 @@ import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 
 For an arbitrary finite data measure, the Gaussian smoothed density solves the pointwise
 Fokker–Planck equation along differentiable signal and noise paths. No moment hypothesis on
-the data measure is needed. All formulas require nonzero noise. The noise derivative and the
-heat equation along a noise path hold for every signal level, including zero. The other formulas
-require nonzero signal.
+the data measure is needed. All time derivatives require nonzero noise. The noise derivative and the
+heat equation along a noise path hold for every signal level, including zero. The joint derivative
+and the signal derivative require nonzero signal.
 
 The equation along a general path specialises to the three named paths: the heat equation
 `∂ₜp = σ σ′ Δp` along a noise path with fixed signal level, which for signal level `1` is the
@@ -33,6 +36,8 @@ the sub-variance-preserving equation, whose diffusion coefficient is `β (1 - ex
   signal level.
 * `TauCeti.Probability.hasDerivAt_smoothedDensity_path`: the Fokker–Planck equation along a
   differentiable path of levels.
+* `TauCeti.Probability.hasDerivAt_smoothedDensity_path_neg_trace`: the same equation in
+  continuity form with the probability-flow velocity.
 * `TauCeti.Probability.hasDerivAt_smoothedDensity_noisePath`: the heat equation along a noise
   path with fixed signal level, which for signal level `1` is the equation of the
   variance-exploding path.
@@ -315,6 +320,56 @@ theorem hasDerivAt_smoothedDensity_path {c s : ℝ → ℝ} {c' s' t : ℝ}
   apply h.congr_deriv
   simp only [add_apply, smul_apply, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_snd', smul_eq_mul]
+  ring
+
+/-- For the smoothed density `p`, the divergence of `p (a x + G ∇ log p)` is
+`a (d p + ⟪x, ∇p⟫) + G Δp`. The coefficients may have either sign, so the formula applies
+both to reverse diffusion and to the probability-flow ODE. At zero noise this identity
+uses the constant value of the totalized density. -/
+theorem trace_fderiv_smoothedDensity_smul_add_noisyScore {c s : ℝ} (a G : ℝ)
+    (y : EuclideanSpace ℝ ι) :
+    LinearMap.trace ℝ (EuclideanSpace ℝ ι)
+        (fderiv ℝ (fun z ↦ smoothedDensity μ₀ c s z •
+          (a • z + G • noisyScore μ₀ c s z)) y).toLinearMap =
+      a * (Fintype.card ι * smoothedDensity μ₀ c s y +
+        ⟪y, gradient (smoothedDensity μ₀ c s) y⟫) +
+        G * Δ (smoothedDensity μ₀ c s) y := by
+  set p := smoothedDensity μ₀ c s
+  have hp : ContDiff ℝ ∞ p := by
+    by_cases hs : s = 0
+    · simp only [p, hs, funext (smoothedDensity_zero_noise μ₀ c)]
+      exact contDiff_const
+    exact contDiff_smoothedDensity hs
+  have hfl : (fun z ↦ p z • (a • z + G • noisyScore μ₀ c s z)) =
+      fun z ↦ a • (p z • z) + G • gradient p z := by
+    funext z
+    rw [smul_add, smul_comm (p z) a, smul_comm (p z) G]
+    by_cases hs : s = 0
+    · simp [p, hs]
+    rw [smoothedDensity_smul_noisyScore hs]
+  have hd := hp.differentiable (by simp) y
+  have hg := (hp.gradient_right (m := 1) (by simp)).differentiable one_ne_zero y
+  have hid : DifferentiableAt ℝ (fun z : EuclideanSpace ℝ ι ↦ z) y := differentiableAt_id
+  rw [hfl, fderiv_fun_add ((hd.fun_smul hid).fun_const_smul a) (hg.fun_const_smul G),
+    fderiv_fun_const_smul (hd.fun_smul hid), fderiv_fun_const_smul hg]
+  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
+    map_add, map_smul, smul_eq_mul,
+    trace_fderiv_smul hd hid, ← laplacian_eq_trace_fderiv_gradient]
+  simp [fderiv_fun_id, LinearMap.trace_id, finrank_euclideanSpace, mul_comm (p y)]
+
+/-- **The probability-flow equation along a Gaussian noising path.** With drift coefficient
+`a = c′ / c` and Laplacian coefficient `b = s s′ - s² a`, the density satisfies the continuity
+equation `∂ₜp = -div(p (a x - b ∇ log p))`. Neither coefficient has a sign restriction. -/
+theorem hasDerivAt_smoothedDensity_path_neg_trace {c s : ℝ → ℝ} {c' s' t : ℝ}
+    (hc : HasDerivAt c c' t) (hs : HasDerivAt s s' t)
+    (hct : c t ≠ 0) (hst : s t ≠ 0) (y : EuclideanSpace ℝ ι) :
+    HasDerivAt (fun r ↦ smoothedDensity μ₀ (c r) (s r) y)
+      (-LinearMap.trace ℝ (EuclideanSpace ℝ ι)
+        (fderiv ℝ (fun x ↦ smoothedDensity μ₀ (c t) (s t) x •
+          ((c' / c t) • x - (s t * s' - s t ^ 2 * c' / c t) •
+            noisyScore μ₀ (c t) (s t) x)) y).toLinearMap) t := by
+  refine (hasDerivAt_smoothedDensity_path hc hs hct hst y).congr_deriv ?_
+  simp only [sub_eq_add_neg, ← neg_smul, trace_fderiv_smoothedDensity_smul_add_noisyScore]
   ring
 
 /-- **Signal derivative of the smoothed density.** No moment condition on the data is required

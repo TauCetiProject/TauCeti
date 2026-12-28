@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointConjugation
 
 /-!
 # Conjugation on affine group homomorphisms
@@ -146,39 +147,18 @@ theorem baseChangeMap_smul
     baseChangeMap (K := S) (g • f) =
       ((baseChange (K := S) H).innerConjugationIso (AlgHom.pointsBaseChange S g)).hom ≫
         baseChangeMap (K := S) f := by
-  let A := CommAlgCat.of S (baseChange (K := S) L)
-  let t : HopfAlgebra.points (R := S) (H := baseChange (K := S) L) A :=
-    toConv (AlgHom.id S (baseChange (K := S) L))
-  let e := baseChangePointsMulEquiv (K := S) A H
-  let gS : HopfAlgebra.points (R := S) (H := baseChange (K := S) H) (CommAlgCat.of S S) :=
-    AlgHom.pointsBaseChange S g
-  -- Restricting the extended conjugating point gives the original point over the same algebra.
-  have hext :
-      e (HopfAlgebra.extendPoint (baseChange (K := S) H) A gS) =
-        HopfAlgebra.extendPoint H (CommAlgCat.restrictScalarsObj (algebraMap R S) A) g := by
-    apply WithConv.ext
-    refine DFunLike.ext _ _ fun x ↦ ?_
-    dsimp only [e, gS]
-    rw [baseChangePointsMulEquiv_apply_apply, HopfAlgebra.extendPoint_ofConv_apply,
-      AlgHom.pointsBaseChange_apply_tmul, one_mul, HopfAlgebra.extendPoint_ofConv_apply,
-      CommAlgCat.algebraMap_restrictScalarsObj]
-  -- Evaluation at the universal point tests equality of the two coordinate maps.
-  have heval :
-      BialgHom.mapDomain (A := A) (baseChangeMap (K := S) (g • f)).hom t =
-        BialgHom.mapDomain (A := A)
-          (((baseChange (K := S) H).innerConjugationIso gS).hom ≫
-            baseChangeMap (K := S) f).hom t := by
-    apply e.injective
-    dsimp only [e]
-    rw [baseChangePointsMulEquiv_mapDomain, _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply,
-      ← _root_.CommHopfAlgCat.smul_hom_def gS,
-      _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply]
-    rw [map_mul, map_mul, map_inv, hext, baseChangePointsMulEquiv_mapDomain]
   apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.ext
-  intro x
-  simpa only [BialgHom.mapDomain_apply_apply, t, ofConv_toConv, AlgHom.id_apply] using
-    congrArg (fun p : HopfAlgebra.points (R := S) (H := baseChange (K := S) H) A ↦
-      p.ofConv x) heval
+  apply _root_.BialgHom.coe_toAlgHom_injective
+  apply Algebra.TensorProduct.ext'
+  intro s x
+  have hf := AlgHom.congr_fun (H.innerConjugationIso_hom_toAlgHom g) x
+  have hS := AlgHom.congr_fun
+    ((baseChange (K := S) H).innerConjugationIso_hom_toAlgHom (AlgHom.pointsBaseChange S g))
+    (s ⊗ₜ x)
+  rw [HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, ← hf] at hS
+  simp only [BialgHom.coe_toAlgHom] at hS ⊢
+  rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.smul_hom_def,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    BialgHom.comp_apply, hS, baseChangeMap_apply_tmul]
 
 end TauCeti.CommHopfAlgCat

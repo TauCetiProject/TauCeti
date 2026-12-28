@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
 
+import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Polynomial
 
@@ -157,14 +158,6 @@ private theorem restrictedFinAddEquiv_apply_eq_aux (f : Flat) :
     isometry_restrictedFinAddEquiv.continuous continuous_finAddEquivAux
     (funext fun p ↦ DFunLike.congr_fun hpoly p)) f
 
-private theorem equivMapDomain_finAddSwapEquiv (a : Fin m →₀ ℕ) (b : Fin k →₀ ℕ) :
-    ((b.sumElim a).equivMapDomain finSumFinEquiv).equivMapDomain (finAddSwapEquiv k m) =
-      a.sumElim b := by
-  ext s
-  rcases s with j | i
-  · simp [finAddSwapEquiv, Finsupp.equivMapDomain_apply]
-  · simp [finAddSwapEquiv, Finsupp.equivMapDomain_apply]
-
 /-- The coefficient of `xᵇ` in the coefficient of `yᵃ` of `restrictedFinAddEquiv f` is the
 coefficient of `f` at `b` and `a` concatenated along `finSumFinEquiv`. -/
 @[simp]
@@ -172,8 +165,10 @@ theorem coeff_coeff_restrictedFinAddEquiv (f : Flat) (a : Fin m →₀ ℕ) (b :
     coeff b ((coeff a (restrictedFinAddEquiv f : MvPowerSeries (Fin m) Inner) : Inner) :
         MvPowerSeries (Fin k) R) =
       coeff ((b.sumElim a).equivMapDomain finSumFinEquiv) (f : MvPowerSeries (Fin (k + m)) R) := by
+  have hexp : ((b.sumElim a).equivMapDomain finSumFinEquiv).equivMapDomain (finAddSwapEquiv k m) =
+      a.sumElim b := Finsupp.equivMapDomain_symm_trans_sumComm_sumElim b a
   rw [restrictedFinAddEquiv_apply_eq_aux]
-  simp [finAddEquivAux, ← equivMapDomain_finAddSwapEquiv a b]
+  simp [finAddEquivAux, ← hexp]
 
 /-- The coefficient of `restrictedFinAddEquiv.symm g` at `b` and `a` concatenated along
 `finSumFinEquiv` is the `b`-th inner coefficient of the `a`-th outer coefficient of `g`. -/

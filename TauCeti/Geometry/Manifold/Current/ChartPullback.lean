@@ -160,9 +160,9 @@ theorem chartPullbackCLM_extDerivCLM_apply [T2Space M] [LindelofSpace M] (η : T
     rw [chartPullbackCLM_apply_of_mem _ _ _ _ _ _ hwt, hw, one_smul]
   rw [hev.extDeriv_eq, chartPullbackCLM_apply_of_mem _ _ _ _ _ _ hz, hψz.self_of_nhds, one_smul,
     coe_formEquiv_extDerivCLM]
-  exact ((isSmoothForm_def _ form).2 ((formEquiv η).contMDiff.of_le (by simp)))
-    |>.inChartAt_mextDeriv_eq_extDeriv x
-      ((isOpen_extChartAt_target (I := I) x).interior_eq.symm ▸ hz)
+  have hη : IsSmoothForm I 1 form := η.isSmoothForm_formEquiv.of_le (by simp)
+  exact hη.inChartAt_mextDeriv_eq_extDeriv x
+    ((isOpen_extChartAt_target (I := I) x).interior_eq.symm ▸ hz)
 
 end TauCeti.TestForm
 

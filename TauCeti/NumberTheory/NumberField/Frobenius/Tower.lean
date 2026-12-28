@@ -88,7 +88,7 @@ namespace NumberField
 
 section
 
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [CharZero L] [Algebra K L]
 
 /-- **A relative Frobenius above an ideal of norm `p` is a Frobenius over `(p)`.**
 Let `P` be an ideal of a number field `K` above `(p)` with absolute norm `p`. If `Q` lies above
