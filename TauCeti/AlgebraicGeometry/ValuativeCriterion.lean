@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 import TauCeti.Algebra.Ring.Hom
 
@@ -57,6 +58,9 @@ closed pieces.
 * `AlgebraicGeometry.UniversallyClosed.exists_specMap_comp_left_eq`: over a valuation ring `R`
   with fraction field `K`, every `K`-point of a universally closed scheme over `R` extends to a
   section.
+* `AlgebraicGeometry.bijective_specOverMap_comp`: for a universally closed and separated scheme `X`
+  over any ring `R`, and a valuation ring `O` over `R` with fraction field `M`, restriction from
+  the `O`-points of `X` to its `M`-points is bijective.
 
 ## References
 
@@ -255,5 +259,40 @@ theorem UniversallyClosed.exists_specMap_comp_left_eq {R K : Type u} [CommRing R
       Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ P.left = x := by
   obtain ⟨⟨l⟩⟩ := UniversallyClosed.valuativeCriterion_existence A.hom ⟨R, K, x, 𝟙 _, ⟨by simpa⟩⟩
   exact ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right), l.fac_left⟩
+
+open TauCeti.AlgebraicGeometry in
+/-- **Points over a valuation ring and over its fraction field.** Let `X` be a universally closed
+and separated scheme over `Spec R`, for example a proper one, and `O` a valuation ring over `R` with
+fraction field `M`. Every `M`-valued point of `X` over `R` extends uniquely to an `O`-valued
+point. -/
+theorem bijective_specOverMap_comp {R O M : Type u} [CommRing R] [CommRing O] [IsDomain O]
+    [ValuationRing O] [Field M] [Algebra O M] [IsFractionRing O M] [Algebra R O] [Algebra R M]
+    [IsScalarTower R O M] (X : Over (Spec (.of R))) [UniversallyClosed X.hom]
+    [IsSeparated X.hom] :
+    Function.Bijective fun p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ X ↦
+      specOverMap (IsScalarTower.toAlgHom R O M) ≫ p := by
+  have hj : (specOverMap (IsScalarTower.toAlgHom R O M)).left =
+      Spec.map (CommRingCat.ofHom (algebraMap O M)) := by
+    rw [specOverMap_left, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom]
+  refine ⟨fun p q hpq ↦ Over.OverMorphism.ext ?_, fun x ↦ ?_⟩
+  · have hpq' : Spec.map (CommRingCat.ofHom (algebraMap O M)) ≫ p.left =
+        Spec.map (CommRingCat.ofHom (algebraMap O M)) ≫ q.left := by
+      rw [← hj, ← Over.comp_left, ← Over.comp_left]
+      exact congrArg Over.Hom.left hpq
+    let S : ValuativeCommSq X.hom := ⟨O, M, Spec.map (CommRingCat.ofHom (algebraMap O M)) ≫ p.left,
+      Spec.map (CommRingCat.ofHom (algebraMap R O)),
+      ⟨(Category.assoc _ _ _).trans (congrArg _ (Over.w p))⟩⟩
+    have := IsSeparated.valuativeCriterion X.hom S
+    exact congrArg CommSq.LiftStruct.l (Subsingleton.elim (α := S.commSq.LiftStruct)
+      ⟨p.left, rfl, Over.w p⟩ ⟨q.left, hpq'.symm, Over.w q⟩)
+  · have hw : x.left ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap O M)) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R O)) := by
+      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
+      exact Over.w x
+    obtain ⟨⟨l⟩⟩ := UniversallyClosed.valuativeCriterion_existence X.hom
+      ⟨O, M, x.left, Spec.map (CommRingCat.ofHom (algebraMap R O)), ⟨hw⟩⟩
+    refine ⟨Over.homMk l.l l.fac_right, Over.OverMorphism.ext ?_⟩
+    rw [Over.comp_left, hj]
+    exact l.fac_left
 
 end AlgebraicGeometry

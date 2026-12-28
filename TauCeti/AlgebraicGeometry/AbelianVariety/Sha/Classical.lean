@@ -415,6 +415,27 @@ theorem ker_classicalShaMap_mulBy (n : ℤ) :
     (classicalShaMap (mulBy A n)).ker = AddSubgroup.torsionBy A.classicalSha n :=
   ker_shafarevichTateMap_mulBy _ n
 
+/-- If `φ ≫ ψ = [n]`, that is `ψ ∘ φ = [n]`, then `n` kills every class of the classical
+Tate–Shafarevich group of `A` that `φ_*` sends to zero. -/
+theorem zsmul_eq_zero_of_classicalShaMap_eq_zero {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ}
+    (h : φ ≫ ψ = mulBy A n) {x : A.classicalSha} (hx : classicalShaMap φ x = 0) : n • x = 0 := by
+  rw [← classicalShaMap_mulBy, ← h, classicalShaMap_comp, AddMonoidHom.comp_apply, hx, map_zero]
+
+/-- If `φ ≫ ψ = [n]`, the kernel of the map `φ_*` of classical Tate–Shafarevich groups lies in the
+`n`-torsion. -/
+theorem ker_classicalShaMap_le_torsionBy {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ}
+    (h : φ ≫ ψ = mulBy A n) :
+    (classicalShaMap φ).ker ≤ AddSubgroup.torsionBy A.classicalSha n := fun _ hx ↦
+  (Submodule.mem_torsionBy_iff _ _).2 (zsmul_eq_zero_of_classicalShaMap_eq_zero h hx)
+
+/-- If `φ ≫ ψ = [n]` and `e` kills the classical Tate–Shafarevich group of `B`, then `n * e` kills
+that of `A`. -/
+theorem nsmul_classicalSha_eq_zero_of_comp_eq_mulBy {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℕ}
+    (h : φ ≫ ψ = mulBy A n) {e : ℕ} (he : ∀ y : B.classicalSha, e • y = 0) (x : A.classicalSha) :
+    (n * e) • x = 0 := by
+  have hx : classicalShaMap φ (e • x) = 0 := by rw [map_nsmul, he]
+  rw [mul_nsmul', ← natCast_zsmul, zsmul_eq_zero_of_classicalShaMap_eq_zero h hx]
+
 /-- **The comparison of the two Tate–Shafarevich groups is natural in the abelian variety.** -/
 theorem shaToClassicalSha_shaMap (φ : A ⟶ B) (x : A.sha) :
     B.shaToClassicalSha (shaMap φ x) = classicalShaMap φ (A.shaToClassicalSha x) :=

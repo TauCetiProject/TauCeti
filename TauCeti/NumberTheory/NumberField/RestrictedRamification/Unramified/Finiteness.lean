@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
+public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Inflation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cohomology
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
@@ -27,10 +29,17 @@ a prime `Q` of the integral closure of `𝓞 F` in `F^alg` when its restriction 
 only finitely many classes are unramified at every prime above every place outside `S`
 (`TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`).
 
+It proves the same for the separable closure and the inertia groups given by embeddings
+`Fˢ → F_vˢ`, which are the ones used in local conditions of Selmer groups: the group
+`TauCeti.RestrictedRamification.unramifiedOutsideH1 F S V` is finite. In both forms inertia may act
+nontrivially on `V` at places outside `S`.
+
 ## Main results
 
 * `TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`: the classes of
   `H¹(G_F, V)` unramified at every prime above a place outside a finite set form a finite set.
+* `TauCeti.RestrictedRamification.finite_unramifiedOutsideH1`: the group of classes unramified
+  outside a finite set, for the inertia groups given by embeddings of separable closures, is finite.
 
 ## Implementation notes
 
@@ -49,6 +58,9 @@ continuously on `V` (`MonoidHom.distribMulActionOfSurjective`,
 `TauCeti.continuousSMul_of_isOpenMap`), and `z` descends to a cocycle of `G_{F,T}`
 (`TauCeti.ContCohomology.descendZ1Along`). Finally `H¹(G_{F,T}, V)` is finite
 (`TauCeti.RestrictedRamification.finite_H1_galoisGroupS`).
+
+For the separable closure the proof has the same outline, but the descent to `G_{F,T}` is the
+isomorphism `TauCeti.RestrictedRamification.galoisGroupSH1AddEquivUnramifiedOutsideH1`.
 
 ## References
 
@@ -129,5 +141,46 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
           (hx v (fun h ↦ hv (Or.inl h)) Q hQ hQv) ⟨σ, hσ⟩) hg
   have hq : Topology.IsQuotientMap r := isQuotientMap_restrictionS F _ T
   exact ⟨descendZ1Along (r := r) hq hsmul z hz, explicitMap1_descendZ1Along (r := r) hq hsmul z hz⟩
+
+/-- **Finiteness of the classes unramified outside `S`.** Let `K` be a number field, `S` a finite
+set of finite places of `K` and `M` a finite discrete `G_K`-module. Only finitely many classes of
+`H¹(G_K, M)` are unramified at every finite place outside `S`. -/
+theorem finite_unramifiedOutsideH1 (K : Type u) [Field K] [NumberField K]
+    {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) (M : Type u) [AddCommGroup M] [Finite M]
+    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+    [ContinuousSMul (AbsoluteGaloisGroup K) M] : Finite (unramifiedOutsideH1 K S M) := by
+  let G := AbsoluteGaloisGroup K
+  -- the action factors through `Gal(E / K)` for a finite normal subextension `E`
+  obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal K (SeparableClosure K)
+    ((MulAction.toPermHom G M).ker : Set G)).1 ((isOpen_ker_toPermHom G M).mem_nhds (one_mem _))
+  have : NumberField E := NumberField.of_module_finite K E
+  have hEM {g : G} (hg : g ∈ E.fixingSubgroup) (m : M) : g • m = m :=
+    (MulAction.mem_ker_toPermHom_iff (G := G)).1 (hE hg) m
+  -- `T`: the places in `S` and those ramified in `E`; inertia outside `T` fixes `E`
+  let T : Set (HeightOneSpectrum (𝓞 K)) := S ∪ (TauCeti.NumberField.ramifiedSupport K E : Set _)
+  have hTE : inertiaOutsideSubgroup K T ≤ E.fixingSubgroup :=
+    (inertiaOutsideSubgroup_le_iff_of_isClosed K
+      (Subgroup.isClosed_of_isOpen _ E.fixingSubgroup_isOpen)).2 fun v hv τ _ hg ↦
+        E.absoluteGaloisGroupMap_mem_fixingSubgroup_of_notMem_ramifiedSupport v
+          (fun h ↦ hv (Or.inr h)) τ hg
+  let r : G →ₜ* galoisGroupS K (SeparableClosure K) T := restrictionS K (SeparableClosure K) T
+  have hr : Function.Surjective r := restrictionS_surjective K _ T
+  -- the kernel of `r` acts trivially, so `G_{K,T}` acts on `M`
+  let _ : DistribMulAction (galoisGroupS K (SeparableClosure K) T) M :=
+    (r : G →* _).distribMulActionOfSurjective hr fun _ hg ↦
+      hEM (hTE ((ker_restrictionS_eq_inertiaOutsideSubgroup K T).le (MonoidHom.mem_ker.2 hg)))
+  have hsmul (g : G) (m : M) : r g • m = g • m :=
+    MonoidHom.smul_distribMulActionOfSurjective _ hr _ g m
+  have : ContinuousSMul (galoisGroupS K (SeparableClosure K) T) M :=
+    continuousSMul_of_isOpenMap (r := (r : G →* _)) (isOpenMap_restrictionS K _ T) hsmul
+  have : Finite (H1 (galoisGroupS K (SeparableClosure K) T) M) :=
+    have := finite_H1_galoisGroupS (Ω := SeparableClosure K) T
+      (hS.union (Finset.finite_toSet _)) M
+    Finite.of_equiv _ (explicitH1AddEquivContinuousCohomology _ M).symm.toEquiv
+  -- the classes unramified outside `T` are those inflated from `G_{K,T}`
+  have : Finite (unramifiedOutsideH1 K T M) :=
+    Finite.of_equiv _ (galoisGroupSH1AddEquivUnramifiedOutsideH1 K T M hsmul).toEquiv
+  exact Finite.of_injective _
+    (AddSubgroup.inclusion_injective (unramifiedOutsideH1_mono K M (T := T) Set.subset_union_left))
 
 end TauCeti.RestrictedRamification
