@@ -97,10 +97,12 @@ section
 open scoped TauCeti.Perfectoid.ACris
 
 /-- On `ℤ_p`, the comparison map `B_max → B_dR` agrees with `ℤ_p → PadicAlgCl p → B_dR⁺ → B_dR`. -/
-theorem toBDeRham_algebraMap_padicInt (c : ℤ_[p]) :
-    BMaxAwayPeriod.toBDeRham (NeZero.ne (p : 𝓞_ℂ_[p])) (ker_fontaineTheta_eq_span_xi hε)
-        (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
-        (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
+@[simp]
+theorem toBDeRham_algebraMap_padicInt (hp : (p : 𝓞_ℂ_[p]) ≠ 0)
+    (hker : RingHom.ker (WittVector.fontaineTheta 𝓞_ℂ_[p] p) = Ideal.span {xi p ε})
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus 𝓞_ℂ_[p] p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus 𝓞_ℂ_[p] p)) (c : ℤ_[p]) :
+    BMaxAwayPeriod.toBDeRham hp hker hmax (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
       algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)
         (PadicAlgCl.toBDeRhamPlus p (algebraMap ℤ_[p] (PadicAlgCl p) c)) := by
   have hBMax : algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c =

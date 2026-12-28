@@ -79,7 +79,7 @@ theorem IsPotentiallyMaxAdmissible.exists_gl_eventually_toMatrix_mul_map_smul_eq
   have : IsScalarTower ℤ_[ℓ] R (BDeRham 𝓞_ℂ_[ℓ] ℓ) := .of_algebraMap_eq fun c ↦ by
     simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, sR, AlgHom.toRingHom_eq_coe,
       RingHom.coe_coe, δ.commutes]
-    exact PadicComplexInt.toBDeRham_algebraMap_padicInt hε c
+    exact PadicComplexInt.toBDeRham_algebraMap_padicInt _ _ _ c
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   let : MulSemiringAction Γ (BDeRham 𝓞_ℂ_[ℓ] ℓ) :=

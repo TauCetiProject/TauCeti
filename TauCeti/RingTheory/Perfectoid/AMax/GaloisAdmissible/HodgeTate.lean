@@ -57,8 +57,11 @@ namespace TauCeti.GaloisRep
 
 open Perfectoid
 
-variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ R T : Type*} [Monoid Γ] [CommRing R] [Algebra ℤ_[ℓ] R]
-  [AddCommGroup T] [Module ℤ_[ℓ] T] [Module R T] [IsScalarTower ℤ_[ℓ] R T]
+variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ R T : Type*} [Monoid Γ] [AddCommGroup T] [Module ℤ_[ℓ] T]
+
+section CommSemiring
+
+variable [CommSemiring R] [Algebra ℤ_[ℓ] R] [Module R T] [IsScalarTower ℤ_[ℓ] R T]
 
 /-- Let `j` map `Γ` to `Gal(PadicAlgCl ℓ / ℚ_ℓ)` with image containing a neighbourhood of `1`. A
 potentially `B_max`-admissible representation along `j` on a finite free module over a
@@ -86,22 +89,6 @@ theorem IsPotentiallyMaxAdmissible.exists_isHodgeTateFrame_of_algHom {ι : Type*
   filter_upwards [hcols] with g hg l
   simpa only [Matrix.map_map, hθsR] using hg l
 
-/-- Let `j` map `Γ` to `Gal(PadicAlgCl ℓ / ℚ_ℓ)` with image containing a neighbourhood of `1`. A
-potentially `B_max`-admissible representation along `j` on a finite free module over an algebraic
-`ℤ_ℓ`-algebra `R` admits, for every `γ : R →+* ℂ_ℓ` extending `ℤ_ℓ → ℂ_ℓ`, a column Hodge–Tate
-frame in any finite `R`-basis `e`. -/
-theorem IsPotentiallyMaxAdmissible.exists_isHodgeTateFrame [Algebra.IsAlgebraic ℤ_[ℓ] R]
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} (hj : Set.range j ∈ 𝓝 1)
-    {ρ : Representation R Γ T} (h : IsPotentiallyMaxAdmissible j (ρ.restrictScalars ℤ_[ℓ]))
-    (e : Basis ι R T) (γ : R →+* ℂ_[ℓ])
-    (hγ : ∀ c : ℤ_[ℓ],
-      γ (algebraMap ℤ_[ℓ] R c) = algebraMap ℚ_[ℓ] ℂ_[ℓ] (algebraMap ℤ_[ℓ] ℚ_[ℓ] c)) :
-    ∃ (P : Matrix ι ι ℂ_[ℓ]) (k : ι → ℤ),
-      PadicComplex.IsHodgeTateFrame j ρ γ e P k := by
-  obtain ⟨δ, rfl, -⟩ := PadicComplex.existsUnique_algHom_algebraMap_comp_eq γ hγ
-  exact h.exists_isHodgeTateFrame_of_algHom hj e δ
-
 /-- Let `j` map `Γ` to `Gal(PadicAlgCl ℓ / ℚ_ℓ)` with image containing a neighbourhood of `1`. For
 a potentially `B_max`-admissible representation along `j` on a finite free module `T` over a
 `ℤ_ℓ`-algebra `R` and any `δ : R →ₐ[ℤ_ℓ] PadicAlgCl ℓ`, the Hodge–Tate jumps at the composite
@@ -120,6 +107,28 @@ theorem IsPotentiallyMaxAdmissible.exists_hasHodgeTateJumps_of_algHom [Module.Fr
       ⟨δ r, PadicComplex.coe_eq ℓ (δ r)⟩).comap j) hP⟩
   rw [Multiset.card_map, Finset.card_val, Finset.card_univ, Module.finrank_eq_card_basis e]
 
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R] [Algebra ℤ_[ℓ] R] [Module R T] [IsScalarTower ℤ_[ℓ] R T]
+
+/-- Let `j` map `Γ` to `Gal(PadicAlgCl ℓ / ℚ_ℓ)` with image containing a neighbourhood of `1`. A
+potentially `B_max`-admissible representation along `j` on a finite free module over an algebraic
+`ℤ_ℓ`-algebra `R` admits, for every `γ : R →+* ℂ_ℓ` extending `ℤ_ℓ → ℂ_ℓ`, a column Hodge–Tate
+frame in any finite `R`-basis `e`. -/
+theorem IsPotentiallyMaxAdmissible.exists_isHodgeTateFrame [Algebra.IsAlgebraic ℤ_[ℓ] R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} (hj : Set.range j ∈ 𝓝 1)
+    {ρ : Representation R Γ T} (h : IsPotentiallyMaxAdmissible j (ρ.restrictScalars ℤ_[ℓ]))
+    (e : Basis ι R T) (γ : R →+* ℂ_[ℓ])
+    (hγ : ∀ c : ℤ_[ℓ],
+      γ (algebraMap ℤ_[ℓ] R c) = algebraMap ℚ_[ℓ] ℂ_[ℓ] (algebraMap ℤ_[ℓ] ℚ_[ℓ] c)) :
+    ∃ (P : Matrix ι ι ℂ_[ℓ]) (k : ι → ℤ),
+      PadicComplex.IsHodgeTateFrame j ρ γ e P k := by
+  obtain ⟨δ, rfl, -⟩ := PadicComplex.existsUnique_algHom_algebraMap_comp_eq γ hγ
+  exact h.exists_isHodgeTateFrame_of_algHom hj e δ
+
 /-- Let `j` map `Γ` to `Gal(PadicAlgCl ℓ / ℚ_ℓ)` with image containing a neighbourhood of `1`. For
 a potentially `B_max`-admissible representation along `j` on a finite free module `T` over an
 algebraic `ℤ_ℓ`-algebra `R` and any `γ : R →+* ℂ_ℓ` extending `ℤ_ℓ → ℂ_ℓ`, the Hodge–Tate jumps
@@ -135,5 +144,7 @@ theorem IsPotentiallyMaxAdmissible.exists_hasHodgeTateJumps [Algebra.IsAlgebraic
       PadicComplex.HasHodgeTateJumps j ρ γ J := by
   obtain ⟨δ, rfl, -⟩ := PadicComplex.existsUnique_algHom_algebraMap_comp_eq γ hγ
   exact h.exists_hasHodgeTateJumps_of_algHom hj δ
+
+end CommRing
 
 end TauCeti.GaloisRep
