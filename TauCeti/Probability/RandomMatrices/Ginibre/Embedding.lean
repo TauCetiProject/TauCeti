@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.SubspaceEmbedding
 public import TauCeti.Probability.RandomMatrices.Ginibre.RestrictedSingularValues
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Sym.Card
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Gaussian subspace embeddings and the Johnson–Lindenstrauss embedding
@@ -34,10 +35,10 @@ vectors that matter for sketching:
   `k`, `t ≥ 0` and `a = 1 - (1 + √k)/√d - t`, the matrix `Γ` fails to be an `ε`-subspace
   embedding of `V`, with `ε = max ((1 + √k/√d + t)² - 1) (1 - a²)`, with probability at most
   `2 exp (-d t² / 2)`.
-* `TauCeti.Probability.measureReal_not_sketch_and_solve_le`: with the same probability, every
-  minimiser of the sketched least-squares residual `‖Γ(Ax - b)‖²` over a set is a minimiser of
-  `‖Ax - b‖²` up to the factor `(1 + ε) / (1 - ε)`, for `V` the span of the columns of `A` and
-  of `b` and `ε < 1`.
+* `TauCeti.Probability.measureReal_not_sketch_and_solve_le`: for `V` the span of the columns of
+  `A` and of `b`, and `ε < 1` at least the `ε` above, with the same probability every `x₀`
+  minimising the sketched least-squares residual `‖Γ(Ax - b)‖²` over a set `C` satisfies
+  `‖Ax₀ - b‖² ≤ ((1 + ε) / (1 - ε)) ‖Ax - b‖²` for all `x ∈ C`.
 * `TauCeti.Probability.measureReal_exists_norm_toEuclideanLin_sub_notMem_Icc_le`: for points
   `a : ι → ℝⁿ` with `N = #ι`, `t ≥ 0` and `(1 + √(2 log (N (N - 1) / 2)))/√d + t ≤ ε`, the
   probability that `Γ` multiplies some distance `‖aᵢ - aⱼ‖` by a factor outside `[1 - ε, 1 + ε]`
@@ -73,16 +74,16 @@ namespace TauCeti.Probability
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-/-- The scalar step of a subspace embedding: if `r a < s < r b` with `r > 0` and `s ≥ 0`, then
+/-- The scalar step of a subspace embedding: if `r a < s < r b` with `r ≥ 0` and `s ≥ 0`, then
 `(1 - ε) r² ≤ s² ≤ (1 + ε) r²` as soon as `b² - 1 ≤ ε`, `1 - a² ≤ ε`, and `1 ≤ ε` when `a < 0`. -/
-private theorem one_sub_mul_sq_le_sq_and_sq_le_one_add_mul_sq {r s a b ε : ℝ} (hr : 0 < r)
+private theorem one_sub_mul_sq_le_sq_and_sq_le_one_add_mul_sq {r s a b ε : ℝ} (hr : 0 ≤ r)
     (hs : 0 ≤ s) (hlo : r * a < s) (hhi : s < r * b) (hb : b ^ 2 - 1 ≤ ε) (ha : 1 - a ^ 2 ≤ ε)
     (hneg : a < 0 → 1 ≤ ε) :
     (1 - ε) * r ^ 2 ≤ s ^ 2 ∧ s ^ 2 ≤ (1 + ε) * r ^ 2 := by
   have hupper : s ^ 2 ≤ (r * b) ^ 2 := pow_le_pow_left₀ hs hhi.le 2
   refine ⟨?_, by nlinarith⟩
   rcases le_or_gt 0 a with ha₀ | ha₀
-  · have hlower : (r * a) ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ (mul_nonneg hr.le ha₀) hlo.le 2
+  · have hlower : (r * a) ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ (mul_nonneg hr ha₀) hlo.le 2
     nlinarith
   · nlinarith [hneg ha₀, sq_nonneg s]
 
@@ -124,13 +125,12 @@ theorem measureReal_not_isSubspaceEmbedding_le (V : Submodule ℝ (n → ℝ)) {
   rw [← hd_def, map_smul, norm_smul, norm_inv, norm_norm,
     show Γ.toEuclideanLin v = WithLp.toLp 2 (Γ *ᵥ y) from Matrix.toLpLin_toLp _ _ _ _] at hlo hhi
   -- Squared Euclidean norms are dot products.
-  have hsq : ‖v‖ ^ 2 = y ⬝ᵥ y := by
-    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_toLp_toLp, star_trivial]
-  have hsq' : ‖(WithLp.toLp 2 (Γ *ᵥ y) : EuclideanSpace ℝ m)‖ ^ 2 = (Γ *ᵥ y) ⬝ᵥ (Γ *ᵥ y) := by
-    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_toLp_toLp, star_trivial]
+  have hsq : ‖v‖ ^ 2 = y ⬝ᵥ y := (EuclideanSpace.dotProduct_ofLp_self v).symm
+  have hsq' : ‖(WithLp.toLp 2 (Γ *ᵥ y) : EuclideanSpace ℝ m)‖ ^ 2 = (Γ *ᵥ y) ⬝ᵥ (Γ *ᵥ y) :=
+    (EuclideanSpace.dotProduct_ofLp_self _).symm
   rw [← hsq, ← hsq']
   -- The stretch `‖Γ y‖ / ‖y‖` lies between `a` and `b = 1 + √k/√d + t`.
-  refine one_sub_mul_sq_le_sq_and_sq_le_one_add_mul_sq hr (norm_nonneg _)
+  refine one_sub_mul_sq_le_sq_and_sq_le_one_add_mul_sq hr.le (norm_nonneg _)
     ((lt_inv_mul_iff₀ hr).mp (lt_of_le_of_lt ?_ hlo)) ((inv_mul_lt_iff₀ hr).mp (hhi.trans_le ?_))
     (le_max_left _ _) (le_max_right _ _) fun ha ↦ ((le_max_left _ _).trans' ?_)
   · have := div_le_div_of_nonneg_right (by linarith : K.gaussianWidth + 1 ≤ 1 + √k) hc
