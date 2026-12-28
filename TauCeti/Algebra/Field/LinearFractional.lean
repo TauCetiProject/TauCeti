@@ -26,7 +26,7 @@ the displacement `t - w` by that factor.
 This is the computation that linearizes a linear fractional transformation at a fixed point.
 Over `ℂ` it is what turns a Möbius transformation of the upper half-plane into a rotation between
 the disc coordinates centred at a point and at its image, in
-`TauCeti/Analysis/Complex/UpperHalfPlane/DiscCoordinate.lean`.
+`TauCeti/Analysis/Complex/UpperHalfPlane/Disc/Coordinate.lean`.
 
 ## Main results
 

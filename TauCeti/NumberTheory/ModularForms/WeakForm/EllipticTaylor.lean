@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscPullback
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Pullback
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
@@ -58,7 +58,8 @@ private theorem discPullback_eventuallyEq_smul_of_int_slash {γ : SL(2, ℤ)} {z
   simpa only [hGL] using UpperHalfPlane.discPullback_eventuallyEq_smul hfix
     ((Matrix.SpecialLinearGroup.slash_mapGL_eq_self_iff g k f).mp hslashR)
 
-/-- The disc pullback at `i` transforms under `S` by the weight character. -/
+/-- If `f ∣[k] S = f`, the disc pullback `F` at `i` satisfies
+`F (-w) = I ^ k • F w` near `0`. -/
 theorem discPullback_I_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ S = f) :
     (fun w ↦ UpperHalfPlane.I.discPullback k f (-w)) =ᶠ[𝓝 0]
@@ -67,7 +68,8 @@ theorem discPullback_I_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
     show Complex.I ^ (-2 : ℤ) = -1 by norm_num [Complex.I_sq], neg_one_mul] using
     discPullback_eventuallyEq_smul_of_int_slash (stabilizer_I.mpr (by simp)) hslash
 
-/-- The disc pullback at `ρ` transforms under `S * T` by the weight character. -/
+/-- If `f ∣[k] (S * T) = f`, the disc pullback `F` at `ρ` satisfies
+`F ((ρ + 1) ^ (-2) * w) = (ρ + 1) ^ k • F w` near `0`. -/
 theorem discPullback_ρ_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ (S * T) = f) :
     (fun w ↦ (ρ : ℍ).discPullback k f ((ρ + 1 : ℂ) ^ (-2 : ℤ) * w)) =ᶠ[𝓝 0]
@@ -75,7 +77,7 @@ theorem discPullback_ρ_eventuallyEq_smul {k : ℤ} {f : ℍ → ℂ}
   simpa only [denom_S_mul_T_ρ] using
     discPullback_eventuallyEq_smul_of_int_slash (stabilizer_ρ.mpr (by simp)) hslash
 
-/-- The `n`-th disc-pullback coefficient at `i` vanishes unless
+/-- If `f ∣[k] S = f`, the `n`-th disc-pullback coefficient at `i` vanishes unless
 `(-1 : ℂ) ^ n = Complex.I ^ k`. -/
 theorem iteratedDeriv_discPullback_I_eq_zero_of_pow_ne {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ S = f) {n : ℕ} (hn : (-1 : ℂ) ^ n ≠ Complex.I ^ k) :
@@ -96,7 +98,7 @@ theorem iteratedDeriv_discPullback_I_eq_zero_of_not_dvd {k : ℤ} {f : ℍ → �
   exact hn ((ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp
     ((Complex.isPrimitiveRoot_I.zpow_eq_zpow_iff_intCast_eq (by norm_num) _ _).mp heqz))
 
-/-- The `n`-th disc-pullback coefficient at `ρ` vanishes unless
+/-- If `f ∣[k] (S * T) = f`, the `n`-th disc-pullback coefficient at `ρ` vanishes unless
 `(((ρ : ℂ) + 1) ^ (-2 : ℤ)) ^ n = ((ρ : ℂ) + 1) ^ k`. -/
 theorem iteratedDeriv_discPullback_ρ_eq_zero_of_pow_ne {k : ℤ} {f : ℍ → ℂ}
     (hslash : f ∣[k] mapGL ℝ (S * T) = f) {n : ℕ}
@@ -125,7 +127,7 @@ theorem IsWeakForm.iteratedDeriv_discPullback_I_eq_zero_of_not_dvd {k : ℤ} {f 
     (hf : IsWeakForm ⊤ k f) {n : ℕ} (hn : ¬(4 : ℤ) ∣ k - 2 * (n : ℤ)) :
     iteratedDeriv n (UpperHalfPlane.I.discPullback k f) 0 = 0 :=
   _root_.TauCeti.iteratedDeriv_discPullback_I_eq_zero_of_not_dvd
-    (hf.slash_eq S (by simp)) hn
+    ((ModularForm.SL_slash ..).symm.trans (hf.slash_eq S (by simp))) hn
 
 /-- For a level-one weak form of weight `k`, the `n`-th disc-pullback coefficient at `ρ`
 vanishes unless `6 ∣ k + 2n`. -/
@@ -133,7 +135,7 @@ theorem IsWeakForm.iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd {k : ℤ} {f
     (hf : IsWeakForm ⊤ k f) {n : ℕ} (hn : ¬(6 : ℤ) ∣ k + 2 * (n : ℤ)) :
     iteratedDeriv n ((ρ : ℍ).discPullback k f) 0 = 0 :=
   _root_.TauCeti.iteratedDeriv_discPullback_ρ_eq_zero_of_not_dvd
-    (hf.slash_eq (S * T) (by simp)) hn
+    ((ModularForm.SL_slash ..).symm.trans (hf.slash_eq (S * T) (by simp))) hn
 
 end TauCeti
 

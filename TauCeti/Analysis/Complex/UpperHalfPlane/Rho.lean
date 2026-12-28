@@ -30,6 +30,8 @@ and serves as a fixed test point of `𝒟ᵒ` and as the Dirichlet-domain centre
 
 ## Main results
 
+* `UpperHalfPlane.denom_S_I`, `UpperHalfPlane.denom_S_mul_T_ρ`: the automorphy factors of `S`
+  at `i` and of `S * T` at `ρ` are `i` and `ρ + 1`.
 * `UpperHalfPlane.neg_one_div_ρ`: the inversion carries `ρ` to `ρ + 1`.
 * `UpperHalfPlane.neg_one_div_ρ_add_one`: the inversion carries `ρ + 1` to `ρ`.
 * `UpperHalfPlane.ρ_add_one_eq_exp`, `UpperHalfPlane.isPrimitiveRoot_ρ_add_one`: the second

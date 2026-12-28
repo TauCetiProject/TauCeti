@@ -188,7 +188,9 @@ theorem pow_smul_descendPowTwist_pow [CompleteSpace E] {s : Set ℂ} {f : ℂ �
 
 If `ζ` is a primitive `m`-th root of unity and `χ = ζ ^ r`, the Taylor expansion of `f` at zero is
 supported in degrees `n ≡ r [MOD m]`. -/
-theorem iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne {f : ℂ → E} {ζ χ : ℂ}
+theorem iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : 𝕜 → F} {ζ χ : 𝕜}
     {n : ℕ} (h : (fun u ↦ f (ζ * u)) =ᶠ[𝓝 0] fun u ↦ χ • f u)
     (hn : ζ ^ n ≠ χ) : iteratedDeriv n f 0 = 0 := by
   have hd := h.iteratedDeriv_eq n

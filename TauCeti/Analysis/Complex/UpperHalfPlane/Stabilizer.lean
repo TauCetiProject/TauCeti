@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 public import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Group.Subgroup.ZPowers

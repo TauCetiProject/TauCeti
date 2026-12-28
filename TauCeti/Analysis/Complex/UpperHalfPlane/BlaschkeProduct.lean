@@ -17,7 +17,7 @@ import TauCeti.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.InfiniteProd
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
-import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Coordinate
 
 /-!
 # Blaschke products of the upper half-plane

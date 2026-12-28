@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Coordinate
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.Complex.Beltrami.Distortion
 

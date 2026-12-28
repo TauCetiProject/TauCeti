@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Weighted pullbacks in the disc coordinate
 
 The weight-k pullback is the inverse disc-coordinate pullback multiplied by `(1 - w) ^ (-k)`.
-At a fixed point of a real special linear matrix it transforms by the constant weight character.
+If `g • z = z` and `f (g • τ) = denom g τ ^ k • f τ` for every `τ`, rotating the disc coordinate
+by `denom g z ^ (-2)` multiplies the pullback by the weight character `denom g z ^ k`.
 The API covers the centre value, linearity, products of weights and vector-valued Taylor support.
 
 At `w = discCoordinate z τ`, it is the automorphy untwist `((τ : ℂ) - conj z) ^ k • f τ`
@@ -77,19 +78,27 @@ theorem discPullback_mul (z : ℍ) (k l : ℤ) (f g : ℍ → ℂ) {w : ℂ} (hw
   simp only [discPullback, neg_add, zpow_add₀ hne, Pi.mul_apply, smul_eq_mul]
   ring
 
-/-- The disc pullback of a holomorphic function is analytic at the centre of the disc. -/
-theorem analyticAt_discPullback_zero [CompleteSpace E] (z : ℍ) (k : ℤ) (f : ℍ → E)
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) : AnalyticAt ℂ (z.discPullback k f) 0 := by
+/-- The disc pullback of a holomorphic function is analytic on the open unit disc. -/
+theorem analyticOnNhd_discPullback [CompleteSpace E] (z : ℍ) (k : ℤ) {f : ℍ → E}
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
+    AnalyticOnNhd ℂ (z.discPullback k f) (Metric.ball 0 1) := by
+  intro w hw
   let q : ℂ → ℂ := fun w ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w)
-  have hq : AnalyticAt ℂ q 0 :=
-    analyticOnNhd_discCoordinateHomeomorph_symm z 0 (by simp [Metric.mem_ball])
-  have hq0 : q 0 = (z : ℂ) := by simp [q]
-  have hF : AnalyticAt ℂ (fun w ↦ f (ofComplex (q w))) 0 := by
+  have hq : AnalyticAt ℂ q w := analyticOnNhd_discCoordinateHomeomorph_symm z w hw
+  have hw' : ‖w‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using hw
+  have hqpos : 0 < (q w).im := by
+    simpa only [coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk, q] using
+      ((discCoordinateHomeomorph z).symm (Complex.UnitDisc.mk w hw')).im_pos
+  have hF : AnalyticAt ℂ (fun w ↦ f (ofComplex (q w))) w := by
     have hfq := (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hf
-      (show 0 < (q 0).im by rw [hq0]; exact z.im_pos)).comp hq
+      hqpos).comp hq
     simpa only [Function.comp_def] using hfq
-  have hp : AnalyticAt ℂ (fun w : ℂ ↦ (1 - w) ^ (-k)) 0 :=
-    (analyticAt_const.sub analyticAt_id).zpow (by simp)
+  have hw1 : w ≠ 1 := by
+    intro h
+    rw [h, norm_one] at hw'
+    exact (lt_irrefl 1) hw'
+  have hp : AnalyticAt ℂ (fun w : ℂ ↦ (1 - w) ^ (-k)) w :=
+    (analyticAt_const.sub analyticAt_id).zpow (sub_ne_zero.mpr (Ne.symm hw1))
   rw [show z.discPullback k f = fun w ↦
       (1 - w) ^ (-k) • f (ofComplex (((z : ℂ) - conj (z : ℂ) * w) / (1 - w))) by
     funext w
@@ -110,8 +119,8 @@ theorem discPullback_discCoordinate (z τ : ℍ) (k : ℤ) (f : ℍ → E) :
         (1 - discCoordinate z τ)) = τ := by
     rw [ofComplex_discCoordinateInv z hnorm]
     have hm : Complex.UnitDisc.mk (discCoordinate z τ) hnorm = discCoordinateHomeomorph z τ := by
-      apply Subtype.ext
-      exact (coe_discCoordinateHomeomorph_apply z τ).symm
+      exact Complex.UnitDisc.coe_injective
+        (by rw [Complex.UnitDisc.coe_mk, coe_discCoordinateHomeomorph_apply])
     rw [hm]
     exact (discCoordinateHomeomorph z).symm_apply_apply τ
   rw [discPullback, hinv, discCoordinate_def]
@@ -124,8 +133,8 @@ theorem discPullback_discCoordinate (z τ : ℍ) (k : ℤ) (f : ℍ → E) :
   congr 1
   simp only [div_eq_mul_inv, inv_inv]
 
-/-- A fixed element acts on the disc pullback by the constant weight character. This packages
-the common fixed-point algebra used by all elliptic-point specializations. -/
+/-- If `g` fixes `z` and `f` satisfies the weight-`k` law under `g`, rotating the disc coordinate
+by `denom g z ^ (-2)` multiplies the disc pullback by `denom g z ^ k`. -/
 theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ}
     (hg : g • z = z)
     {k : ℤ} {f : ℍ → E}
@@ -160,7 +169,8 @@ theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, �
   rw [hscalar]
   ring
 
-/-- The pointwise fixed-element character law, expressed on the whole open unit disc. -/
+/-- If `g` fixes `z` and `f` satisfies the weight-`k` law under `g`, then for `‖w‖ < 1`,
+`F (denom g z ^ (-2) * w) = denom g z ^ k • F w`, where `F = z.discPullback k f`. -/
 theorem discPullback_denom_zpow_mul_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
     {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ)
@@ -183,8 +193,8 @@ theorem discPullback_eventuallyEq_smul {g : SL(2, ℝ)} {z : ℍ} (hg : g • z 
   exact discPullback_denom_zpow_mul_of_smul_eq_self hg hf
     (by simpa only [Metric.mem_ball, dist_zero_right] using hw)
 
-/-- At any fixed point, a disc-pullback coefficient vanishes when its rotation and weight
-characters differ. No holomorphy or completeness assumption is needed. -/
+/-- If `g • z = z` and `f (g • τ) = denom g τ ^ k • f τ` for every `τ`, the derivative of
+order `n` at `0` vanishes unless `(denom g z ^ (-2)) ^ n = denom g z ^ k`. -/
 theorem iteratedDeriv_discPullback_eq_zero_of_pow_ne {g : SL(2, ℝ)} {z : ℍ}
     (hg : g • z = z) {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ)
