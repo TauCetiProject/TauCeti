@@ -52,8 +52,8 @@ section.
   modules of sections is induced by a unique bundle morphism.
 * `TauCeti.FiniteRankAtlas.essImage_sectionFunctor`: the modules of sections are, up to isomorphism,
   exactly the finitely generated projective modules.
-* `TauCeti.FiniteRankAtlas.nonempty_iso_iff_nonempty_sectionEquiv`: bundles are isomorphic exactly
-  when their modules of sections are.
+* `TauCeti.FiniteRankAtlas.nonempty_iso_iff_nonempty_section_linearEquiv`: bundles are
+  isomorphic exactly when their modules of sections are.
 
 ## References
 
@@ -147,7 +147,7 @@ noncomputable def serreSwanEquivalence :
 
 /-- Over a compact normal base two bundles are isomorphic exactly when their modules of continuous
 sections are isomorphic over the continuous functions. -/
-theorem nonempty_iso_iff_nonempty_sectionEquiv {A D : FiniteRankAtlas 𝕜 X} :
+theorem nonempty_iso_iff_nonempty_section_linearEquiv {A D : FiniteRankAtlas 𝕜 X} :
     Nonempty (A ≅ D) ↔ Nonempty (A.Section ≃ₗ[C(X, 𝕜)] D.Section) :=
   ⟨fun ⟨e⟩ ↦ ⟨((sectionFunctor 𝕜 X).mapIso e).toLinearEquiv⟩,
     fun ⟨e⟩ ↦ ⟨(sectionFunctor 𝕜 X).preimageIso e.toModuleIso⟩⟩

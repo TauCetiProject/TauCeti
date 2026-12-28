@@ -49,8 +49,10 @@ number of the determinant of `x`. Indeed a class whose determinant has winding n
 trivial in the stable component group, so it lifts to the disc. Hence the image of `δ` is generated
 by `β` and, by exactness, the classes that restrict to zero on both discs are the multiples of `β`.
 
-Here `β` is a class in the algebraic `K₀` of the ring `C(CP¹, ℂ)`; no comparison with the
-topological K-theory of `CP¹` is made, and the relation `β² = 0` is not proved.
+Here `β` is a class in the algebraic `K₀` of the ring `C(CP¹, ℂ)`. The isomorphism
+`TauCeti.TopologicalKZero.kZeroEquiv` identifies it with the class `[L] - 1` in the topological `K⁰`
+of `CP¹` (`TauCeti.TopologicalKZero.kZeroEquiv_ofBundle_sub_trivial`). The relation `β² = 0` is not
+proved.
 
 ## Main definitions
 

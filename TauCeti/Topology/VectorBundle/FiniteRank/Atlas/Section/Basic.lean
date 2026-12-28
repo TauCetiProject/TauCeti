@@ -101,7 +101,8 @@ instance : SMul C(X, 𝕜) A.Section :=
 
 @[simp] theorem coe_add (s t : A.Section) : ⇑(s + t) = s + t := (rfl)
 
-@[simp] theorem smul_apply (c : C(X, 𝕜)) (s : A.Section) (x : X) : (c • s) x = c x • s x := (rfl)
+@[simp] theorem continuousMap_smul_apply (c : C(X, 𝕜)) (s : A.Section) (x : X) :
+    (c • s) x = c x • s x := (rfl)
 
 instance : Neg A.Section where
   neg s := ⟨-s, by simpa using ((-1 : C(X, 𝕜)) • s).continuous⟩
