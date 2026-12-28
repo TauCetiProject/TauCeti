@@ -51,6 +51,8 @@ its nonzero prime ideals.
 
 Finally, a preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
 elements. For a finite poset this says when the number of chains with `n + 1` elements is nonzero.
+In a finite preorder all heights and coheights are finite, and the last section treats them as
+natural numbers.
 
 ## Main results
 
@@ -77,7 +79,13 @@ elements. For a finite poset this says when the number of chains with `n + 1` el
   when it has a strict chain with `n + 1` elements.
 * `TauCeti.chainCount_succ_ne_zero_iff`: a finite poset `P` has a chain with `k + 1` elements
   exactly when `k ≤ Order.krullDim P`.
+* `Order.height_add_coheight_le_krullDim`: the height and the coheight of an element add up to at
+  most the Krull dimension.
 * `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
+* `Order.coe_toNat_height`, `Order.toNat_height_strictMono`, `StrictMono.toNat_height_le`: in a
+  finite preorder the height is a strictly monotone map to `ℕ`, and it is the least one.
+* `StrictMono.add_toNat_coheight_lt`: a strictly monotone map `g` to a chain of `n` elements
+  satisfies `g a + coheight a < n`.
 
 ## Implementation notes
 
@@ -86,7 +94,7 @@ of the components, through `Order.height_le_coe_iff`: an element below a pair is
 component strictly smaller and the other no larger, and heights are strictly monotone where they
 are finite. The lower bound for intervals bounds the Krull dimensions of `[a, b]` and `[b, c]` by
 the height and the coheight of `b` in `[a, c]`, whose sum is at most the Krull dimension of
-`[a, c]` (`Order.krullDim_eq_iSup_height_add_coheight_of_nonempty`).
+`[a, c]` (`Order.height_add_coheight_le_krullDim`).
 
 ## References
 
@@ -145,6 +153,13 @@ theorem krullDim_prod_le : krullDim (α × β) ≤ krullDim α + krullDim β := 
         exact_mod_cast height_prod_le x
     _ ≤ krullDim α + krullDim β := add_le_add (height_le_krullDim _) (height_le_krullDim _)
 
+/-- The height and the coheight of an element add up to at most the Krull dimension. -/
+theorem height_add_coheight_le_krullDim (a : α) :
+    ((height a + coheight a : ℕ∞) : WithBot ℕ∞) ≤ krullDim α := by
+  have : Nonempty α := ⟨a⟩
+  rw [krullDim_eq_iSup_height_add_coheight_of_nonempty, WithBot.coe_le_coe]
+  exact le_iSup (fun x ↦ height x + coheight x) a
+
 /-- **Krull dimension is superadditive on adjacent intervals**: for `a ≤ b ≤ c`, a strict chain in
 `[a, b]` followed by one in `[b, c]` is a strict chain in `[a, c]`. -/
 theorem krullDim_Icc_add_krullDim_Icc_le {a b c : α} (hab : a ≤ b) (hbc : b ≤ c) :
@@ -159,10 +174,7 @@ theorem krullDim_Icc_add_krullDim_Icc_le {a b c : α} (hab : a ≤ b) (hbc : b �
     rw [coheight_eq_krullDim_Ici]
     exact krullDim_le_of_strictMono
       (fun x ↦ ⟨⟨x, hab.trans x.property.1, x.property.2⟩, x.property.1⟩) fun _ _ h ↦ h
-  have : Nonempty (Set.Icc a c) := ⟨b'⟩
-  refine (add_le_add h₁ h₂).trans ?_
-  rw [krullDim_eq_iSup_height_add_coheight_of_nonempty, ← WithBot.coe_add, WithBot.coe_le_coe]
-  exact le_iSup (fun x ↦ height x + coheight x) b'
+  exact (add_le_add h₁ h₂).trans (height_add_coheight_le_krullDim b')
 
 /-- **Heights add along a strict chain**: the last element of a strict chain `p` has height at
 least the height of its first element plus the length of `p`, since a strict chain ending at
@@ -340,6 +352,60 @@ theorem le_krullDim_iff_exists_isChain {n : ℕ} :
 theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
   (height_le fun p _ ↦ ENat.natCast_le_natCast.mpr (Nat.le_sub_one_of_lt p.length_lt_card)).trans_lt
     (ENat.natCast_lt_natCast.mpr (Nat.sub_one_lt_of_lt (Fintype.card_pos_iff.mpr ⟨x⟩)))
+
+section ToNat
+
+/-- If the Krull dimension is at most `n`, then so is every height, as a natural number. -/
+theorem toNat_height_le {n : ℕ} (h : krullDim α ≤ n) (a : α) : (height a).toNat ≤ n :=
+  ENat.toNat_le_of_le_natCast <| by exact_mod_cast (height_le_krullDim a).trans h
+
+/-- If the Krull dimension is at most `n`, then so is every coheight, as a natural number. -/
+theorem toNat_coheight_le {n : ℕ} (h : krullDim α ≤ n) (a : α) : (coheight a).toNat ≤ n :=
+  ENat.toNat_le_of_le_natCast <| by exact_mod_cast (coheight_le_krullDim a).trans h
+
+/-- A strictly monotone map to `ℕ` is at least the height. -/
+theorem _root_.StrictMono.toNat_height_le {g : α → ℕ} (hg : StrictMono g) (a : α) :
+    (height a).toNat ≤ g a :=
+  ENat.toNat_le_of_le_natCast <|
+    (height_le_height_apply_of_strictMono g hg a).trans_eq (height_nat _)
+
+/-- A strictly monotone map `g` to a chain of `n` elements leaves room above `g a` for the coheight
+of `a`. -/
+theorem _root_.StrictMono.add_toNat_coheight_lt {n : ℕ} {g : α → Fin n} (hg : StrictMono g)
+    (a : α) : (g a : ℕ) + (coheight a).toNat < n := by
+  cases h : coheight a with
+  | top => simp
+  | coe k =>
+    obtain ⟨q, rfl, rfl⟩ := exists_series_of_coheight_eq_coe a h
+    have hg' : StrictMono fun b => (g b : ℕ) := fun _ _ h => Fin.lt_def.mp (hg h)
+    have hq := LTSeries.head_add_length_le_nat (q.map _ hg')
+    rw [LTSeries.head_map, LTSeries.last_map, LTSeries.map_length] at hq
+    exact hq.trans_lt (g q.last).isLt
+
+variable [Finite α]
+
+/-- The heights of a finite order are natural numbers. -/
+@[simp]
+theorem coe_toNat_height (a : α) : ((height a).toNat : ℕ∞) = height a := by
+  have := Fintype.ofFinite α
+  exact ENat.natCast_toNat (height_lt_card a).ne_top
+
+/-- The coheights of a finite order are natural numbers. -/
+@[simp]
+theorem coe_toNat_coheight (a : α) : ((coheight a).toNat : ℕ∞) = coheight a :=
+  coe_toNat_height (OrderDual.toDual a)
+
+/-- The natural-number valued height of a finite order is strictly monotone. -/
+theorem toNat_height_strictMono : StrictMono fun a : α => (height a).toNat := fun a b hab => by
+  have := Fintype.ofFinite α
+  rw [← ENat.natCast_lt_natCast, coe_toNat_height, coe_toNat_height]
+  exact height_strictMono hab (height_lt_card a).lt_top
+
+/-- The natural-number valued coheight of a finite order is strictly antitone. -/
+theorem toNat_coheight_strictAnti : StrictAnti fun a : α => (coheight a).toNat := fun _ _ hab =>
+  toNat_height_strictMono (OrderDual.toDual_lt_toDual.mpr hab)
+
+end ToNat
 
 end Order
 

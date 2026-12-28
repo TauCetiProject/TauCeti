@@ -37,10 +37,10 @@ generating function and for the order polynomial of the poset.
 ## Main results
 
 * `TauCeti.addHeight_injective`, `TauCeti.addHeightFin_injective`.
-* `TauCeti.surjective_addHeight_iff`: the criterion for the δ-chain condition.
-* `TauCeti.surjective_addHeightFin_one_iff`: the criterion for the λ-chain condition.
-* `TauCeti.IsUniformlyGraded.surjective_addHeightFin`,
-  `TauCeti.isUniformlyGraded_iff_surjective_addHeightFin`: the criterion for uniformly graded
+* `TauCeti.addHeight_surjective_iff`: the criterion for the δ-chain condition.
+* `TauCeti.addHeightFin_one_surjective_iff`: the criterion for the λ-chain condition.
+* `TauCeti.IsUniformlyGraded.addHeightFin_surjective`,
+  `TauCeti.isUniformlyGraded_iff_addHeightFin_surjective`: the criterion for uniformly graded
   posets.
 
 ## References
@@ -62,29 +62,10 @@ section Preorder
 
 variable [Preorder P] [Finite P]
 
-/-- The heights of a finite order are natural numbers. -/
-@[simp]
-theorem coe_toNat_height (t : P) : ((height t).toNat : ℕ∞) = height t := by
-  have := Fintype.ofFinite P
-  exact ENat.natCast_toNat (height_lt_card t).ne_top
-
-/-- The natural-number valued height of a finite order is strictly monotone. -/
-theorem strictMono_toNat_height : StrictMono fun t : P => (height t).toNat := fun s t hst => by
-  have := Fintype.ofFinite P
-  rw [← ENat.natCast_lt_natCast, coe_toNat_height, coe_toNat_height]
-  exact height_strictMono hst (height_lt_card s).lt_top
-
-omit [Finite P] in
-/-- A strictly monotone map to `ℕ` is at least the height. -/
-theorem _root_.StrictMono.toNat_height_le {g : P → ℕ} (hg : StrictMono g) (t : P) :
-    (height t).toNat ≤ g t :=
-  ENat.toNat_le_of_le_natCast <|
-    (height_le_height_apply_of_strictMono g hg t).trans_eq (height_nat _)
-
 /-- **Shifting by the height**: adding the height turns a monotone map from a finite order to `ℕ`
 into a strictly monotone one. -/
 noncomputable def addHeight (f : P →o ℕ) : {g : P → ℕ // StrictMono g} :=
-  ⟨fun t => f t + (height t).toNat, f.monotone.add_strictMono strictMono_toNat_height⟩
+  ⟨fun t => f t + (height t).toNat, f.monotone.add_strictMono toNat_height_strictMono⟩
 
 @[simp]
 theorem val_addHeight_apply (f : P →o ℕ) (t : P) :
@@ -98,20 +79,13 @@ theorem addHeight_injective : Injective (addHeight (P := P)) := fun f f' h => by
 
 variable {ℓ : ℕ}
 
-omit [Finite P] in
-/-- In an order of length `ℓ` all heights are at most `ℓ`. -/
-private theorem toNat_height_le (hℓ : krullDim P = ℓ) (t : P) : (height t).toNat ≤ ℓ := by
-  have h := height_le_krullDim t
-  rw [hℓ, ← WithBot.coe_natCast, WithBot.coe_le_coe] at h
-  exact ENat.toNat_le_of_le_natCast h
-
 /-- **Shifting by the height, for bounded maps**: in a finite order of length `ℓ`, adding the height
 turns a monotone map to a chain of `i` elements into a strictly monotone map to a chain of `ℓ + i`
 elements. -/
 noncomputable def addHeightFin (hℓ : krullDim P = ℓ) (i : ℕ) (f : P →o Fin i) :
     {g : P → Fin (ℓ + i) // StrictMono g} :=
-  ⟨fun t => ⟨f t + (height t).toNat, by have := toNat_height_le hℓ t; omega⟩, fun s t hst =>
-    add_lt_add_of_le_of_lt (Fin.le_def.mp (f.monotone hst.le)) (strictMono_toNat_height hst)⟩
+  ⟨fun t => ⟨f t + (height t).toNat, by have := toNat_height_le hℓ.le t; omega⟩, fun s t hst =>
+    add_lt_add_of_le_of_lt (Fin.le_def.mp (f.monotone hst.le)) (toNat_height_strictMono hst)⟩
 
 @[simp]
 theorem coe_val_addHeightFin_apply (hℓ : krullDim P = ℓ) {i : ℕ} (f : P →o Fin i) (t : P) :
@@ -124,41 +98,26 @@ theorem addHeightFin_injective (hℓ : krullDim P = ℓ) (i : ℕ) :
   ext t
   simpa using congrArg (fun g => (g.val t : ℕ)) h
 
-/-- A strictly monotone map to a chain of `N` elements leaves room above `g t` for the coheight of
-`t`. -/
-private theorem coe_add_toNat_coheight_lt {N : ℕ} {g : P → Fin N} (hg : StrictMono g) (t : P) :
-    (g t : ℕ) + (coheight t).toNat < N := by
-  obtain ⟨q, rfl, hq⟩ := exists_series_of_coheight_eq_coe t
-    (coe_toNat_height (OrderDual.toDual t)).symm
-  have hg' : StrictMono fun u => (g u : ℕ) := fun _ _ h => Fin.lt_def.mp (hg h)
-  have h := LTSeries.head_add_length_le_nat (q.map _ hg')
-  rw [LTSeries.head_map, LTSeries.last_map, LTSeries.map_length, hq] at h
-  exact h.trans_lt (g q.last).isLt
-
 /-- The λ-chain condition in an order of length `ℓ`, in natural numbers. -/
 private theorem lambdaChainCondition_iff_toNat (hℓ : krullDim P = ℓ) :
     LambdaChainCondition P ↔ ∀ t : P, (height t).toNat + (coheight t).toNat = ℓ := by
   rw [lambdaChainCondition_iff_height_add_coheight]
   refine forall_congr' fun t => ?_
-  have h₁ := coe_toNat_height t
-  have h₂ : ((coheight t).toNat : ℕ∞) = coheight t := coe_toNat_height (OrderDual.toDual t)
-  rw [hℓ, ← h₁, ← h₂]
+  rw [hℓ, ← coe_toNat_height t, ← coe_toNat_coheight t]
   norm_cast
 
 /-- **The λ-chain condition and maps to the shortest possible chain**: in a finite order of length
 `ℓ`, every element lies on a chain of `ℓ + 1` elements exactly when the height is the only strictly
 monotone map to a chain of `ℓ + 1` elements. -/
-theorem surjective_addHeightFin_one_iff (hℓ : krullDim P = ℓ) :
+theorem addHeightFin_one_surjective_iff (hℓ : krullDim P = ℓ) :
     Surjective (addHeightFin hℓ 1) ↔ LambdaChainCondition P := by
   rw [lambdaChainCondition_iff_toNat hℓ]
   constructor
   · intro h t
-    have hle (u : P) : (coheight u).toNat ≤ ℓ :=
-      toNat_height_le (krullDim_orderDual.trans hℓ) (OrderDual.toDual u)
+    have hle (u : P) : (coheight u).toNat ≤ ℓ := toNat_coheight_le hℓ.le u
     -- the map `ℓ - coheight` is strictly monotone, so it is the height
     obtain ⟨f, hf⟩ := h ⟨fun u => ⟨ℓ - (coheight u).toNat, by omega⟩, fun u v huv => by
-      have : (coheight v).toNat < (coheight u).toNat :=
-        strictMono_toNat_height (OrderDual.toDual_lt_toDual.mpr huv)
+      have : (coheight v).toNat < (coheight u).toNat := toNat_coheight_strictAnti huv
       have := hle u
       simp only [Fin.mk_lt_mk]
       omega⟩
@@ -170,7 +129,7 @@ theorem surjective_addHeightFin_one_iff (hℓ : krullDim P = ℓ) :
     refine ⟨⟨fun _ => 0, monotone_const⟩, Subtype.ext <| funext fun t => Fin.ext ?_⟩
     have h₁ : (height t).toNat ≤ g.val t :=
       StrictMono.toNat_height_le (g := fun u => (g.val u : ℕ)) (fun _ _ h => g.prop h) t
-    have h₂ := coe_add_toNat_coheight_lt g.prop t
+    have h₂ := g.prop.add_toNat_coheight_lt t
     have h₃ := h t
     rw [coe_val_addHeightFin_apply]
     simp only [OrderHom.coe_mk, Fin.val_zero]
@@ -190,13 +149,16 @@ private theorem deltaChainCondition_iff_toNat :
   rw [← coe_toNat_height t, ← coe_toNat_height s]
   norm_cast
 
-/-- If the height rises by more than one along a covering pair `s ⋖ t`, then some strictly monotone
-map exceeds the height by at most one, exceeds it at `s` and agrees with it at `t`. -/
-private theorem exists_strictMono_of_height_ne {s t : P} (hst : s ⋖ t)
-    (hne : (height t).toNat ≠ (height s).toNat + 1) :
+/-- If the δ-chain condition fails, then some strictly monotone map exceeds the height by at most
+one, but is not the sum of a monotone map and the height. -/
+private theorem exists_strictMono_of_not_deltaChainCondition (h : ¬ DeltaChainCondition P) :
     ∃ g : P → ℕ, StrictMono g ∧ (∀ u, g u ≤ (height u).toNat + 1) ∧
-      g s = (height s).toNat + 1 ∧ g t = (height t).toNat := by
+      ∀ f : P → ℕ, Monotone f → ¬ ∀ u, g u = f u + (height u).toNat := by
   classical
+  -- the height rises by more than one along some covering pair `s ⋖ t`; the map `g` found below
+  -- exceeds the height at `s` and agrees with it at `t`
+  simp only [deltaChainCondition_iff_toNat, not_forall] at h
+  obtain ⟨s, t, hst, hne⟩ := h
   -- raise by one the elements reached from `s` by steps `u < v` along which the height rises by one
   let R : P → P → Prop := fun u v => u < v ∧ (height v).toNat = (height u).toNat + 1
   have ht : ¬ Relation.ReflTransGen R s t := fun h => by
@@ -207,15 +169,19 @@ private theorem exists_strictMono_of_height_ne {s t : P} (hst : s ⋖ t)
       obtain rfl := hct'.eq_of_not_lt (hst.2 hsc.1)
       exact hne hsc.2
   refine ⟨fun u => (height u).toNat + if Relation.ReflTransGen R s u then 1 else 0,
-    fun u v huv => ?_, fun u => by dsimp only; split_ifs <;> omega,
-    by simp [Relation.ReflTransGen.refl], by simp [ht]⟩
-  have huv' : (height u).toNat < (height v).toNat := strictMono_toNat_height huv
-  by_cases hu : Relation.ReflTransGen R s u
-  · by_cases hv : (height v).toNat = (height u).toNat + 1
-    · simp [hu, hu.tail ⟨huv, hv⟩, huv']
-    · simp only [hu, ite_true]
+    fun u v huv => ?_, fun u => by dsimp only; split_ifs <;> omega, fun f hf hfg => ?_⟩
+  · have huv' : (height u).toNat < (height v).toNat := toNat_height_strictMono huv
+    by_cases hu : Relation.ReflTransGen R s u
+    · by_cases hv : (height v).toNat = (height u).toNat + 1
+      · simp [hu, hu.tail ⟨huv, hv⟩, huv']
+      · simp only [hu, ite_true]
+        omega
+    · simp only [hu, ite_false]
       omega
-  · simp only [hu, ite_false]
+  · have hs := hfg s
+    have ht' := hfg t
+    have := hf hst.le
+    simp only [Relation.ReflTransGen.refl, ht, ite_true, ite_false] at hs ht'
     omega
 
 /-- Under the δ-chain condition, subtracting the height from a strictly monotone map to `ℕ` leaves a
@@ -233,17 +199,13 @@ private theorem DeltaChainCondition.monotone_sub_height (h : DeltaChainCondition
 /-- **The δ-chain condition and maps to `ℕ`**: every strictly monotone map from a finite poset to
 `ℕ` is the sum of the height and a monotone map exactly when all principal lower sets are uniformly
 graded. -/
-theorem surjective_addHeight_iff :
+theorem addHeight_surjective_iff :
     Surjective (addHeight (P := P)) ↔ DeltaChainCondition P := by
   constructor
-  · refine fun h => deltaChainCondition_iff_toNat.mpr fun s t hst => by_contra fun hne => ?_
-    obtain ⟨g, hg, -, hgs, hgt⟩ := exists_strictMono_of_height_ne hst hne
+  · refine fun h => by_contra fun hδ => ?_
+    obtain ⟨g, hg, -, hne⟩ := exists_strictMono_of_not_deltaChainCondition hδ
     obtain ⟨f, hf⟩ := h ⟨g, hg⟩
-    have hs := congrArg (fun g => g.val s) hf
-    have ht := congrArg (fun g => g.val t) hf
-    have := f.monotone hst.le
-    simp only [val_addHeight_apply] at hs ht
-    omega
+    exact hne f f.monotone fun u => by rw [← val_addHeight_apply, hf]
   · refine fun h g => ⟨⟨fun t => g.val t - (height t).toNat, h.monotone_sub_height g.prop⟩, ?_⟩
     exact Subtype.ext <| funext fun t => Nat.sub_add_cancel (g.prop.toNat_height_le t)
 
@@ -251,13 +213,13 @@ variable {ℓ : ℕ}
 
 /-- For a uniformly graded finite poset of length `ℓ`, every strictly monotone map to a chain of
 `ℓ + i` elements is the sum of the height and a monotone map to a chain of `i` elements. -/
-theorem IsUniformlyGraded.surjective_addHeightFin (h : IsUniformlyGraded P)
+theorem IsUniformlyGraded.addHeightFin_surjective (h : IsUniformlyGraded P)
     (hℓ : krullDim P = ℓ) (i : ℕ) : Surjective (addHeightFin hℓ i) := by
   intro g
   obtain ⟨hδ, hlam⟩ := isUniformlyGraded_iff.mp h
   have hg : StrictMono fun t => (g.val t : ℕ) := fun _ _ h => g.prop h
   have hlt (t : P) : (g.val t : ℕ) - (height t).toNat < i := by
-    have := coe_add_toNat_coheight_lt g.prop t
+    have := g.prop.add_toNat_coheight_lt t
     have := (lambdaChainCondition_iff_toNat hℓ).mp hlam t
     have := hg.toNat_height_le t
     omega
@@ -267,18 +229,19 @@ theorem IsUniformlyGraded.surjective_addHeightFin (h : IsUniformlyGraded P)
 /-- **Uniformly graded posets and shifts by the height**: a finite poset of length `ℓ` is uniformly
 graded exactly when, for `i = 1` and for `i = 2`, every strictly monotone map to a chain of `ℓ + i`
 elements is the sum of the height and a monotone map to a chain of `i` elements. -/
-theorem isUniformlyGraded_iff_surjective_addHeightFin (hℓ : krullDim P = ℓ) :
+theorem isUniformlyGraded_iff_addHeightFin_surjective (hℓ : krullDim P = ℓ) :
     IsUniformlyGraded P ↔ Surjective (addHeightFin hℓ 1) ∧ Surjective (addHeightFin hℓ 2) := by
-  refine ⟨fun h => ⟨h.surjective_addHeightFin hℓ 1, h.surjective_addHeightFin hℓ 2⟩,
-    fun ⟨h₁, h₂⟩ => isUniformlyGraded_iff.mpr ⟨?_, (surjective_addHeightFin_one_iff hℓ).mp h₁⟩⟩
-  refine deltaChainCondition_iff_toNat.mpr fun s t hst => by_contra fun hne => ?_
-  obtain ⟨g, hg, hle, hgs, hgt⟩ := exists_strictMono_of_height_ne hst hne
-  obtain ⟨f, hf⟩ := h₂ ⟨fun u => ⟨g u, by have := hle u; have := toNat_height_le hℓ u; omega⟩, hg⟩
-  have hs := congrArg (fun g => (g.val s : ℕ)) hf
-  have ht := congrArg (fun g => (g.val t : ℕ)) hf
-  have := Fin.le_def.mp (f.monotone hst.le)
-  simp only [coe_val_addHeightFin_apply] at hs ht
-  omega
+  refine ⟨fun h => ⟨h.addHeightFin_surjective hℓ 1, h.addHeightFin_surjective hℓ 2⟩,
+    fun ⟨h₁, h₂⟩ => isUniformlyGraded_iff.mpr ⟨?_, (addHeightFin_one_surjective_iff hℓ).mp h₁⟩⟩
+  refine by_contra fun hδ => ?_
+  obtain ⟨g, hg, hle, hne⟩ := exists_strictMono_of_not_deltaChainCondition hδ
+  have hlt (u : P) : g u < ℓ + 2 := by
+    have := hle u
+    have := toNat_height_le hℓ.le u
+    omega
+  obtain ⟨f, hf⟩ := h₂ ⟨fun u => ⟨g u, hlt u⟩, hg⟩
+  exact hne (fun u => f u) (fun _ _ huv => Fin.le_def.mp (f.monotone huv)) fun u => by
+    rw [← coe_val_addHeightFin_apply hℓ, hf]
 
 end PartialOrder
 

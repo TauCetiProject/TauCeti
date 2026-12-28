@@ -53,11 +53,9 @@ private theorem krullDim_eq_of_strictMono {P : Type*} [Preorder P] {n : ℕ} {g 
 theorem krullDim_chain (n : ℕ) : krullDim (Fin (n + 1)) = n :=
   krullDim_eq_of_strictMono strictMono_id strictMono_id
 
-/-- A chain is uniformly graded, since its only maximal chain is the whole order. -/
-theorem isUniformlyGraded_chain (n : ℕ) : IsUniformlyGraded (Fin n) := by
-  have key {C : Set (Fin n)} (hC : IsMaxChain (· ≤ ·) C) : C = Set.univ :=
-    hC.2 (fun a _ b _ _ => le_total a b) (Set.subset_univ C)
-  exact isUniformlyGraded_def.mpr fun C D hC hD => by rw [key hC, key hD]
+/-- A chain is uniformly graded. -/
+example (n : ℕ) : IsUniformlyGraded (Fin n) :=
+  isUniformlyGraded_of_linearOrder _
 
 /-- The comajor index polynomial of a naturally labelled chain is `1`. -/
 example (n : ℕ) : pPartitionComajPolynomial (id : Fin n → Fin n) = 1 := by
@@ -87,29 +85,30 @@ example {n m : ℕ} (hm : m ≤ n) :
 example (n : ℕ) :
     (orderPolynomial (id : Fin (n + 1) → Fin (n + 1))).eval (-(n : ℚ) - 1) = (-1) ^ (n + 1) := by
   simpa using (monotone_id.lambdaChainCondition_iff_eval_orderPolynomial (krullDim_chain n)).mp
-    (isUniformlyGraded_iff.mp (isUniformlyGraded_chain _)).2
+    (isUniformlyGraded_iff.mp (isUniformlyGraded_of_linearOrder _)).2
 
 /-! ### The antichain with two elements -/
 
-private theorem isMin_antichain (t : Fin 1 ⊕ Fin 1) : IsMin t := by
+private theorem isMin_antichainTwo (t : Fin 1 ⊕ Fin 1) : IsMin t := by
   rcases t with t | t
   · exact Sum.isMin_inl_iff.mpr fun _ _ => (Subsingleton.elim _ _).le
   · exact Sum.isMin_inr_iff.mpr fun _ _ => (Subsingleton.elim _ _).le
 
-/-- An antichain satisfies the δ-chain condition. -/
-theorem deltaChainCondition_antichain : DeltaChainCondition (Fin 1 ⊕ Fin 1) :=
-  deltaChainCondition_iff_height_eq_add_one.mpr fun _ t h => absurd h.lt (isMin_antichain t).not_lt
+/-- The antichain with two elements satisfies the δ-chain condition. -/
+theorem deltaChainCondition_antichainTwo : DeltaChainCondition (Fin 1 ⊕ Fin 1) :=
+  deltaChainCondition_iff_height_eq_add_one.mpr fun _ t h =>
+    absurd h.lt (isMin_antichainTwo t).not_lt
 
 /-- The comajor index polynomial of a naturally labelled antichain with two elements is `1 + q`. It
 is monic of degree `C(2, 2) - 0 = 1` and palindromic. -/
 example {γ : Fin 1 ⊕ Fin 1 → ℕ} (hγ : Monotone γ) (hγi : Function.Injective γ) :
     pPartitionComajPolynomial γ = X + 1 := by
   have hh : ∑ t : Fin 1 ⊕ Fin 1, (height t).toNat = 0 :=
-    sum_eq_zero fun t _ => by rw [height_eq_zero.mpr (isMin_antichain t), ENat.toNat_zero]
+    sum_eq_zero fun t _ => by rw [height_eq_zero.mpr (isMin_antichainTwo t), ENat.toNat_zero]
   have hdeg := hγ.natDegree_pPartitionComajPolynomial hγi
   have hmonic := hγ.monic_pPartitionComajPolynomial hγi
   have hrefl := (hγ.deltaChainCondition_iff_reflect_pPartitionComajPolynomial hγi).mp
-    deltaChainCondition_antichain
+    deltaChainCondition_antichainTwo
   rw [hh] at hdeg hrefl
   norm_num at hdeg hrefl
   have h₁ : (pPartitionComajPolynomial γ).coeff 1 = 1 := by
@@ -130,22 +129,22 @@ private theorem pPartitionComajPolynomial_const_eq_natCard {P : Type*} [PartialO
 
 /-- For a constant labelling of the antichain with two elements the comajor index polynomial is
 `2`: both linear extensions have comajor index `0`. -/
-theorem pPartitionComajPolynomial_const :
+theorem pPartitionComajPolynomial_const_antichainTwo :
     pPartitionComajPolynomial (fun _ : Fin 1 ⊕ Fin 1 => 0) = 2 := by
   have h (w : Fin (Fintype.card (Fin 1 ⊕ Fin 1)) ≃ Fin 1 ⊕ Fin 1) : StrictMono w.symm :=
-    fun _ b h => absurd h (isMin_antichain b).not_lt
+    fun _ b h => absurd h (isMin_antichainTwo b).not_lt
   have hcard : Nat.card (LinExt (Fin 1 ⊕ Fin 1) (Fintype.card (Fin 1 ⊕ Fin 1))) = 2 := by
     rw [Nat.card_congr (Equiv.subtypeUnivEquiv h), Nat.card_eq_fintype_card,
       Fintype.card_equiv (Fintype.equivFin _).symm]
-    rfl
+    simp
   rw [pPartitionComajPolynomial_const_eq_natCard, hcard, Nat.cast_ofNat]
 
 /-- The comajor index polynomial of the constant labelling is not monic, and it does not have degree
 `C(2, 2) - 0 = 1`. -/
 example : ¬ (pPartitionComajPolynomial (fun _ : Fin 1 ⊕ Fin 1 => 0)).Monic ∧
     (pPartitionComajPolynomial (fun _ : Fin 1 ⊕ Fin 1 => 0)).natDegree = 0 := by
-  have h : (2 : ℤ[X]) = C 2 := rfl
-  rw [pPartitionComajPolynomial_const, h, Monic, leadingCoeff_C, natDegree_C]
+  have h : (2 : ℤ[X]) = C 2 := (map_ofNat C 2).symm
+  rw [pPartitionComajPolynomial_const_antichainTwo, h, Monic, leadingCoeff_C, natDegree_C]
   norm_num
 
 /-- The criterion for the δ-chain condition fails for the constant labelling, which is monotone but
@@ -153,9 +152,9 @@ not injective: the polynomial `2` is not its own reflection `2 q`. -/
 example : DeltaChainCondition (Fin 1 ⊕ Fin 1) ∧
     (pPartitionComajPolynomial (fun _ : Fin 1 ⊕ Fin 1 => 0)).reflect 1 ≠
       pPartitionComajPolynomial (fun _ : Fin 1 ⊕ Fin 1 => 0) := by
-  refine ⟨deltaChainCondition_antichain, fun h => ?_⟩
+  refine ⟨deltaChainCondition_antichainTwo, fun h => ?_⟩
   have := congrArg (fun p : ℤ[X] => p.coeff 0) h
-  simp [pPartitionComajPolynomial_const] at this
+  simp [pPartitionComajPolynomial_const_antichainTwo] at this
 
 /-! ### A chain with two elements next to a point -/
 
@@ -274,9 +273,9 @@ elements gives all strictly monotone maps to a chain of `2 + i` elements for `i 
 `i = 2`. -/
 example : Function.Surjective (addHeightFin krullDim_eq 1) ∧
     ¬ Function.Surjective (addHeightFin krullDim_eq 2) := by
-  have h₁ := (surjective_addHeightFin_one_iff krullDim_eq).mpr lambdaChainCondition
+  have h₁ := (addHeightFin_one_surjective_iff krullDim_eq).mpr lambdaChainCondition
   exact ⟨h₁, fun h₂ => not_deltaChainCondition
-    (isUniformlyGraded_iff.mp ((isUniformlyGraded_iff_surjective_addHeightFin _).mpr ⟨h₁, h₂⟩)).1⟩
+    (isUniformlyGraded_iff.mp ((isUniformlyGraded_iff_addHeightFin_surjective _).mpr ⟨h₁, h₂⟩)).1⟩
 
 end Linked
 

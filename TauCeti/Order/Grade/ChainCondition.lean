@@ -45,6 +45,7 @@ maps, and so they are visible in the polynomials that count these maps.
   and in terms of heights.
 * `TauCeti.lambdaChainCondition_iff_height_add_coheight`: the λ-chain condition in terms of heights
   and coheights.
+* `TauCeti.isUniformlyGraded_of_linearOrder`: a linear order is uniformly graded.
 * `TauCeti.isUniformlyGraded_iff`: a finite poset is uniformly graded exactly when it satisfies the
   δ-chain and the λ-chain condition.
 
@@ -102,28 +103,28 @@ theorem lambdaChainCondition_def :
 `Order.krullDim P` exactly when the height and the coheight of every element add up to it. -/
 theorem lambdaChainCondition_iff_height_add_coheight [Finite P] :
     LambdaChainCondition P ↔ ∀ t : P, ((height t + coheight t : ℕ∞) : WithBot ℕ∞) = krullDim P := by
-  have := Fintype.ofFinite P
-  refine forall_congr' fun t => ⟨fun ⟨p, ht, hp⟩ => le_antisymm ?_ ?_, fun h => ?_⟩
-  · have : Nonempty P := ⟨t⟩
-    rw [krullDim_eq_iSup_height_add_coheight_of_nonempty, WithBot.coe_le_coe]
-    exact le_iSup (fun a : P => height a + coheight a) t
+  refine forall_congr' fun t =>
+    ⟨fun ⟨p, ht, hp⟩ => (height_add_coheight_le_krullDim t).antisymm ?_, fun h => ?_⟩
   · obtain ⟨i, rfl⟩ := RelSeries.mem_def.mp ht
     rw [← hp, ← WithBot.coe_natCast, WithBot.coe_le_coe]
     calc (p.length : ℕ∞) = (i : ℕ) + (i.rev : ℕ) := by
           rw [← Nat.cast_add, Fin.val_rev]; congr 1; omega
       _ ≤ _ := add_le_add (index_le_height p i) (rev_index_le_coheight p i)
-  · obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (height_lt_card t).ne_top
-    have hfin : coheight t ≠ ⊤ := ((height_lt_card (OrderDual.toDual t)).trans_le le_top).ne
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp hfin
-    obtain ⟨p, hp, rfl⟩ := exists_series_of_height_eq_coe t hm.symm
-    obtain ⟨q, hq, rfl⟩ := exists_series_of_coheight_eq_coe t hn.symm
+  · obtain ⟨p, hp, hm⟩ := exists_series_of_height_eq_coe t (coe_toNat_height t).symm
+    obtain ⟨q, hq, hn⟩ := exists_series_of_coheight_eq_coe t (coe_toNat_coheight t).symm
     refine ⟨p.smash q (hp.trans hq.symm), ?_, ?_⟩
     · exact RelSeries.mem_def.mpr
         ⟨_, (RelSeries.smash_castLE (hp.trans hq.symm) (Fin.last _)).trans hp⟩
-    · rw [← h, ← hm, ← hn, RelSeries.smash_length]
-      rfl
+    · rw [← h, ← coe_toNat_height, ← coe_toNat_coheight, ← hm, ← hn, RelSeries.smash_length]
+      norm_cast
 
 end Def
+
+/-- A linear order is uniformly graded, since its only maximal chain is the whole order. -/
+theorem isUniformlyGraded_of_linearOrder [LinearOrder P] : IsUniformlyGraded P := by
+  have key {C : Set P} (hC : IsMaxChain (· ≤ ·) C) : C = univ :=
+    hC.2 (fun a _ b _ _ => le_total a b) (subset_univ C)
+  exact fun C D hC hD => by rw [key hC, key hD]
 
 section Finite
 
@@ -139,14 +140,13 @@ theorem deltaChainCondition_iff_nonempty_gradeMinOrder :
 height rises by one along every covering pair. -/
 theorem deltaChainCondition_iff_height_eq_add_one :
     DeltaChainCondition P ↔ ∀ ⦃s t : P⦄, s ⋖ t → height t = height s + 1 := by
-  have := Fintype.ofFinite P
   rw [deltaChainCondition_iff_nonempty_gradeMinOrder]
   refine ⟨fun ⟨_⟩ s t hst => ?_, fun h => ⟨.ofCovBy (fun t => (height t).toNat) ?_ ?_⟩⟩
   · rw [← grade_eq_height, ← grade_eq_height, hst.grade_eq_add_one, Nat.cast_add_one]
   · intro a ha
     simp [height_eq_zero.mpr ha]
   · intro a b hab
-    rw [h hab, ENat.toNat_add (height_lt_card a).ne_top ENat.one_ne_top, ENat.toNat_one]
+    rw [← ENat.natCast_inj, Nat.cast_add_one, coe_toNat_height, coe_toNat_height, h hab]
 
 /-- **A finite poset is uniformly graded exactly when it satisfies the δ-chain and the λ-chain
 condition.** -/
@@ -155,7 +155,6 @@ theorem isUniformlyGraded_iff :
   rcases isEmpty_or_nonempty P with hP | hP
   · refine iff_of_true (fun C D _ _ => ?_) ⟨isEmptyElim, isEmptyElim⟩
     rw [Subsingleton.elim C D]
-  have := Fintype.ofFinite P
   rw [deltaChainCondition_iff_nonempty_gradeMinOrder, lambdaChainCondition_iff_height_add_coheight]
   constructor
   · intro h
@@ -164,22 +163,20 @@ theorem isUniformlyGraded_iff :
     obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero
       ((ncard_pos (toFinite C)).mpr (hC.nonempty_iff.mp hP)).ne'
     obtain ⟨g, hg⟩ := (forall_isMaxChain_ncard_eq_iff n).mp fun D hD => (h hD hC).trans hn
-    refine ⟨⟨g⟩, fun t => le_antisymm ?_ ?_⟩
-    · rw [krullDim_eq_iSup_height_add_coheight_of_nonempty, WithBot.coe_le_coe]
-      exact le_iSup (fun a : P => height a + coheight a) t
-    · rw [krullDim_eq_iSup_height_of_nonempty, WithBot.coe_le_coe]
-      -- a saturated chain from `t` to a maximal element `m` has `n - grade ℕ t` steps
-      obtain ⟨m, htm, hm⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : P => True) t trivial
-      obtain ⟨s, rfl, rfl⟩ := Order.IsCatenary.exists_covBy_series htm
-      have hlen := s.length_eq_grade_last_sub_grade_head
-      rw [hg _ (maximal_true.mp hm)] at hlen
-      have hco : (s.length : ℕ∞) ≤ coheight s.head :=
-        length_le_coheight_head (p := s.map ⟨id, fun h => CovBy.lt h⟩)
-      calc ⨆ a : P, height a ≤ (n : ℕ∞) := iSup_le fun a => by
-            rw [← grade_eq_height, Nat.cast_le]
-            exact grade_le_of_forall_isMax (fun b hb => (hg b hb).le) a
-        _ ≤ (grade ℕ s.head : ℕ∞) + s.length := by exact_mod_cast (by omega)
-        _ ≤ _ := add_le_add (grade_eq_height _).le hco
+    refine ⟨⟨g⟩, fun t => (height_add_coheight_le_krullDim t).antisymm ?_⟩
+    rw [krullDim_eq_iSup_height_of_nonempty, WithBot.coe_le_coe]
+    -- a saturated chain from `t` to a maximal element `m` has `n - grade ℕ t` steps
+    obtain ⟨m, htm, hm⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : P => True) t trivial
+    obtain ⟨s, rfl, rfl⟩ := Order.IsCatenary.exists_covBy_series htm
+    have hlen := s.length_eq_grade_last_sub_grade_head
+    rw [hg _ (maximal_true.mp hm)] at hlen
+    have hco : (s.length : ℕ∞) ≤ coheight s.head :=
+      length_le_coheight_head (p := s.map ⟨id, fun h => CovBy.lt h⟩)
+    calc ⨆ a : P, height a ≤ (n : ℕ∞) := iSup_le fun a => by
+          rw [← grade_eq_height, Nat.cast_le]
+          exact grade_le_of_forall_isMax (fun b hb => (hg b hb).le) a
+      _ ≤ (grade ℕ s.head : ℕ∞) + s.length := by exact_mod_cast (by omega)
+      _ ≤ _ := add_le_add (grade_eq_height _).le hco
   · rintro ⟨⟨g⟩, h⟩ C D hC hD
     -- all maximal elements have grade `Order.krullDim P`
     have hmax {a : P} (ha : IsMax a) : ((grade ℕ a : ℕ∞) : WithBot ℕ∞) = krullDim P := by

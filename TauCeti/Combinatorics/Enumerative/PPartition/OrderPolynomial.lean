@@ -76,7 +76,8 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
   for an injective labelling.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
   monotone labelling, the values at `m` and, up to the sign `(-1)^p`, at `-m` count the monotone and
-  the strictly monotone maps `P → Fin m`.
+  the strictly monotone maps `P → Fin m`. In particular the value at `1` is `1`
+  (`Monotone.eval_one_orderPolynomial`).
 
 ## References
 
@@ -267,6 +268,14 @@ theorem _root_.Monotone.eval_natCast_orderPolynomial [Preorder L] {γ : P → L}
       invFun f := ⟨f, (isPPartition_iff_monotone hγ).mpr f.monotone⟩
       left_inv _ := rfl
       right_inv _ := rfl })
+
+/-- For a monotone labelling, the order polynomial has the value `1` at `1`: a poset has exactly one
+monotone map to a chain of one element. -/
+theorem _root_.Monotone.eval_one_orderPolynomial [Preorder L] {γ : P → L} (hγ : Monotone γ) :
+    (orderPolynomial γ).eval 1 = 1 := by
+  have : Nonempty (P →o Fin 1) := ⟨⟨fun _ => 0, monotone_const⟩⟩
+  have : Subsingleton (P →o Fin 1) := ⟨fun f g => OrderHom.ext _ _ (Subsingleton.elim _ _)⟩
+  simpa using hγ.eval_natCast_orderPolynomial 1
 
 variable [LinearOrder L] {γ : P → L}
 

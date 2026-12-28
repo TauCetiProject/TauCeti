@@ -11,6 +11,7 @@ public import TauCeti.Order.Grade.ChainCondition
 
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Order.Grade.HeightShift
+import TauCeti.Order.KrullDimension
 
 /-!
 # Chain conditions on a poset and its natural labellings
@@ -71,7 +72,7 @@ private theorem image_add_height_subset (m : ℕ) :
   obtain ⟨f, hf, rfl⟩ := mem_image.mp hg
   rw [mem_filter, mem_piAntidiag] at hf ⊢
   exact ⟨⟨by rw [sum_add_distrib, hf.1.1], fun _ _ => mem_univ _⟩,
-    hf.2.add_strictMono strictMono_toNat_height⟩
+    hf.2.add_strictMono toNat_height_strictMono⟩
 
 omit [Fintype P] in
 /-- Adding the height is injective on functions `P → ℕ`. -/
@@ -86,7 +87,7 @@ private theorem deltaChainCondition_iff_card_eq :
     DeltaChainCondition P ↔ ∀ m : ℕ,
       #{g ∈ piAntidiag (univ : Finset P) (m + ∑ t : P, (height t).toNat) | StrictMono g} =
         #{f ∈ piAntidiag (univ : Finset P) m | Monotone f} := by
-  rw [← surjective_addHeight_iff]
+  rw [← addHeight_surjective_iff]
   constructor
   · intro h m
     rw [← card_image_of_injective {f ∈ piAntidiag (univ : Finset P) m | Monotone f}
@@ -126,7 +127,7 @@ open Classical in
 private theorem card_filter_strictMono_eq_one :
     #{g ∈ piAntidiag (univ : Finset P) (∑ t : P, (height t).toNat) | StrictMono g} = 1 := by
   refine card_eq_one.mpr ⟨fun t => (height t).toNat, eq_singleton_iff_unique_mem.mpr
-    ⟨by simp [strictMono_toNat_height], fun g hg => ?_⟩⟩
+    ⟨by simp [toNat_height_strictMono], fun g hg => ?_⟩⟩
   rw [mem_filter, mem_piAntidiag] at hg
   exact funext fun t => ((sum_eq_sum_iff_of_le fun t _ => hg.2.toNat_height_le t).mp hg.1.1.symm t
     (mem_univ t)).symm
@@ -259,9 +260,11 @@ theorem _root_.Monotone.deltaChainCondition_iff_reflect_pPartitionComajPolynomia
   have hreflect := reflect_mul (1 : ℤ[X]) (pPartitionComajPolynomial γ)
     (F := ∑ t : P, (height t).toNat) (by simp) (natDegree_le_and_coeff_eq_one hγ hγi).1
   rw [one_mul, reflect_one, Nat.add_sub_cancel' (sum_height_le_choose_two hγ hγi)] at hreflect
-  rw [hγ.deltaChainCondition_iff_pPartitionGenFun ℤ hγi, ← mul_left_inj' hprod, mul_assoc, hW, hW',
-    pPartitionComajPolynomial_toDual_comp hγi, hreflect, ← Polynomial.coe_X, ← Polynomial.coe_pow,
-    ← Polynomial.coe_mul, Polynomial.coe_inj, mul_right_inj' (pow_ne_zero _ X_ne_zero)]
+  rw [pPartitionComajPolynomial_toDual_comp hγi, hreflect] at hW'
+  push_cast at hW'
+  rw [hγ.deltaChainCondition_iff_pPartitionGenFun ℤ hγi, ← mul_left_inj' hprod, mul_assoc, hW, hW']
+  -- both sides now have the factor `q^(∑ t, height t)`
+  rw [mul_right_inj' (pow_ne_zero _ PowerSeries.X_ne_zero), Polynomial.coe_inj]
 
 end ComajPolynomial
 
@@ -294,12 +297,6 @@ private theorem eval_orderPolynomial_eq_iff (hγ : Monotone γ) (hℓ : krullDim
   exact ⟨fun h => (this.mpr ⟨addHeightFin_injective hℓ i, h⟩).surjective,
     fun h => (this.mp ⟨addHeightFin_injective hℓ i, h⟩).2⟩
 
-/-- A poset has exactly one monotone map to a chain of one element. -/
-private theorem eval_one_orderPolynomial (hγ : Monotone γ) : (orderPolynomial γ).eval 1 = 1 := by
-  have : Nonempty (P →o Fin 1) := ⟨⟨fun _ => 0, monotone_const⟩⟩
-  have : Subsingleton (P →o Fin 1) := ⟨fun f g => OrderHom.ext _ _ (Subsingleton.elim _ _)⟩
-  simpa using hγ.eval_natCast_orderPolynomial 1
-
 /-- **The λ-chain condition and the order polynomial** (Stanley): for a monotone labelling of a
 poset with `p` elements and length `ℓ`, every element lies on a chain of `ℓ + 1` elements exactly
 when the order polynomial has the value `(-1)^p` at `-ℓ - 1`. -/
@@ -307,8 +304,8 @@ theorem _root_.Monotone.lambdaChainCondition_iff_eval_orderPolynomial (hγ : Mon
     (hℓ : krullDim P = ℓ) :
     LambdaChainCondition P ↔
       (orderPolynomial γ).eval (-(ℓ : ℚ) - 1) = (-1) ^ Fintype.card P := by
-  simpa [eval_one_orderPolynomial hγ] using
-    ((eval_orderPolynomial_eq_iff hγ hℓ 1).trans (surjective_addHeightFin_one_iff hℓ)).symm
+  simpa [hγ.eval_one_orderPolynomial] using
+    ((eval_orderPolynomial_eq_iff hγ hℓ 1).trans (addHeightFin_one_surjective_iff hℓ)).symm
 
 /-- **Uniformly graded posets and the symmetry of the order polynomial** (Stanley): for a monotone
 labelling of a poset with `p` elements and length `ℓ`, all maximal chains have the same number of
@@ -329,13 +326,13 @@ theorem _root_.Monotone.tfae_isUniformlyGraded (hγ : Monotone γ) (hℓ : krull
         C ((-1) ^ Fintype.card P) * orderPolynomial γ :=
       eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem Nat.cast_injective
         fun i => by simpa using
-          (eval_orderPolynomial_eq_iff hγ hℓ i).mpr (h.surjective_addHeightFin hℓ i)
+          (eval_orderPolynomial_eq_iff hγ hℓ i).mpr (h.addHeightFin_surjective hℓ i)
     simpa using congrArg (Polynomial.eval x) key
   tfae_have 4 → 3 := fun h m => h m
   tfae_have 3 → 2 := fun h =>
-    ⟨by simpa [eval_one_orderPolynomial hγ] using h 1, by simpa using h 2⟩
-  tfae_have 2 → 1 := fun ⟨h₁, h₂⟩ => (isUniformlyGraded_iff_surjective_addHeightFin hℓ).mpr
-    ⟨(eval_orderPolynomial_eq_iff hγ hℓ 1).mp (by simpa [eval_one_orderPolynomial hγ] using h₁),
+    ⟨by simpa [hγ.eval_one_orderPolynomial] using h 1, by simpa using h 2⟩
+  tfae_have 2 → 1 := fun ⟨h₁, h₂⟩ => (isUniformlyGraded_iff_addHeightFin_surjective hℓ).mpr
+    ⟨(eval_orderPolynomial_eq_iff hγ hℓ 1).mp (by simpa [hγ.eval_one_orderPolynomial] using h₁),
       (eval_orderPolynomial_eq_iff hγ hℓ 2).mp (by simpa using h₂)⟩
   tfae_finish
 
