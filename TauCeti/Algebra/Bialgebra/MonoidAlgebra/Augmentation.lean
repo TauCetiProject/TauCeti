@@ -50,6 +50,16 @@ theorem mapDomainBialgHom_surjective_of_surjective (R : Type*) {M N : Type*} [Co
   exact fun y ↦ (MonoidAlgebra.mapDomain_surjective hf y).imp fun x hx ↦
     (MonoidAlgebra.mapDomainRingHom_apply R f x).trans hx
 
+/-- A monoid homomorphism that induces a surjective bialgebra map of monoid algebras is surjective.
+This is the converse of `mapDomainBialgHom_surjective_of_surjective`. -/
+theorem surjective_of_mapDomainBialgHom_surjective {R M N : Type*} [CommSemiring R] [Nontrivial R]
+    [Monoid M] [Monoid N] {f : M →* N}
+    (hf : Function.Surjective (MonoidAlgebra.mapDomainBialgHom R f)) : Function.Surjective f :=
+  fun x ↦ by
+    obtain ⟨p, hp⟩ := hf (MonoidAlgebra.single x 1)
+    exact (MonoidAlgebra.mem_range_mapDomain_iff (MonoidAlgebra.single x (1 : R))).1
+      ⟨p, hp⟩ x (by simp)
+
 /-- An injective monoid homomorphism induces an injective bialgebra map of monoid algebras. -/
 theorem mapDomainBialgHom_injective_of_injective (R : Type*) {M N : Type*} [CommSemiring R]
     [Monoid M] [Monoid N] {f : M →* N} (hf : Function.Injective f) :

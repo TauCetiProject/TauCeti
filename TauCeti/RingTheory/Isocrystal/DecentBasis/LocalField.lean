@@ -50,6 +50,8 @@ Newton vectors of length `n`. This holds in both characteristics.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the class of the
   matrix of a semilinear automorphism `Φ` in a basis corresponds to `ν` exactly when `ν` is a tuple
   of Newton slopes of `Φ`.
+* `TauCeti.MaxUnramifiedCompletion.ncard_ne_bot_le_card_of_hasBlockSlopes`: a decomposition into
+  stable subspaces has at most as many nonzero summands as there are blocks.
 * `twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one`, in the namespace
   `TauCeti.MaxUnramifiedCompletion`: an invertible matrix `b` with
   `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
@@ -127,6 +129,28 @@ theorem existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π)
     obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
     rw [← hϖπ]
     exact LinearMap.existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ
+
+/-- **Bound for the number of summands.** Let `Φ` be an injective semilinear endomorphism, for the
+arithmetic Frobenius, of a finite-dimensional `Breve E`-vector space. If the space is a direct sum
+of `Φ`-stable subspaces, then the number of nonzero summands is at most the number of blocks of
+`Φ`. -/
+theorem ncard_ne_bot_le_card_of_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π) {V : Type*}
+    [AddCommGroup V] [Module (Breve E) V] [FiniteDimensional (Breve E) V]
+    {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} (hΦ : Function.Injective Φ)
+    {S : Multiset ℚ} (hS : Φ.HasBlockSlopes (algebraMap E (Breve E) π) S) {J : Type*}
+    [DecidableEq J] {W : J → Submodule (Breve E) V} (hW : DirectSum.IsInternal W)
+    (hstable : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) : {j | W j ≠ ⊥}.ncard ≤ S.card := by
+  classical
+  have := hW.submodule_iSupIndep.fintypeNeBotOfFiniteDimensional
+  have hinj (j) : Function.Injective (Φ.restrict (hstable j)) := fun x y hxy ↦
+    Subtype.ext (hΦ (congrArg Subtype.val hxy))
+  choose T hT using fun j ↦ (existsUnique_hasBlockSlopes hπ (hinj j)).exists
+  rw [(existsUnique_hasBlockSlopes hπ hΦ).unique hS (.of_isInternal
+    (DirectSum.isInternal_ne_bot_iff.2 hW) (fun j ↦ hstable j) fun j ↦ hT j), Multiset.card_sum,
+    ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    Finset.card_eq_sum_ones]
+  exact Finset.sum_le_sum fun j _ ↦ Multiset.card_pos.2 fun h ↦ j.property
+    ((Submodule.subsingleton_iff_eq_bot).1 (LinearMap.hasBlockSlopes_zero_iff.1 (h ▸ hT j)))
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/

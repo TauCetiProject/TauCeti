@@ -63,8 +63,10 @@ multiset of their slopes is unique.
   base fields.
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
-* `LinearMap.HasBlockSlopes.piMap`: the block slopes of a finite direct sum are the sum of the
-  multisets of block slopes.
+* `LinearMap.HasBlockSlopes.piMap`, `LinearMap.HasBlockSlopes.of_isInternal`: the block slopes of a
+  finite direct sum are the sum of the multisets of block slopes.
+* `LinearMap.HasBlockSlopes.exists_basis_fin`: a block diagonal matrix, with one part for each
+  block.
 * `LinearMap.hasBlockSlopes_standardBlockFrobenius`: for coprime `s` and `r > 0`, the standard block
   `D(s, r)` (`TauCeti.standardBlockFrobenius`) has the single block slope `s / r`.
 * `LinearMap.HasBlockSlopes.hasNewtonSlopes`: if `σ` fixes `π`, the Newton slopes of a direct sum of
@@ -72,7 +74,9 @@ multiset of their slopes is unique.
 * `LinearMap.HasBlockSlopes.card_filter_eq`, `LinearMap.HasBlockSlopes.unique`,
   `LinearMap.HasBlockSlopes.exists_linearEquiv_iff`: suppose that `σ` fixes `π ≠ 0` and preserves a
   valuation `v` with `v π ≠ 1`. Then the multiplicity of `q` among the Newton slopes is `q.den`
-  times its multiplicity among the block slopes, the multiset of block slopes is determined by `Φ`,
+  times its multiplicity among the block slopes (so the number of blocks is given by
+  `LinearMap.HasBlockSlopes.sum_inv_den_eq_card`), the multiset of block slopes is determined by
+  `Φ`,
   and direct sums of blocks are isomorphic exactly when they have the same block slopes.
 * `TauCeti.exists_hasBlockSlopes`: every finite multiset of rational numbers is the multiset of
   block slopes of some `σ`-semilinear map.
@@ -235,6 +239,47 @@ theorem HasBlockSlopes.piMap {J : Type*} [Fintype J] {V : J → Type*} [∀ j, A
   ext1 k
   rw [hΨ, Pi.apply_single (fun j => Φ j) fun j => map_zero _, he, ← Pi.single_smul]
 
+/-- The block slopes of a finite internal direct sum of `Φ`-stable subspaces are the sum of the
+multisets of block slopes of the summands. -/
+theorem HasBlockSlopes.of_isInternal {J : Type*} [Fintype J] [DecidableEq J] {W : J → Submodule L V}
+    (hW : DirectSum.IsInternal W) (hΦ : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) {S : J → Multiset ℚ}
+    (h : ∀ j, (Φ.restrict (hΦ j)).HasBlockSlopes π (S j)) : Φ.HasBlockSlopes π (∑ j, S j) := by
+  let Ψ : (∀ j, W j) →ₛₗ[σ] (∀ j, W j) :=
+    { toFun x j := Φ.restrict (hΦ j) (x j)
+      map_add' x y := funext fun j ↦ map_add _ _ _
+      map_smul' c x := funext fun j ↦ (Φ.restrict (hΦ j)).map_smulₛₗ c (x j) }
+  have hΨ : Ψ.HasBlockSlopes π (∑ j, S j) := .piMap (fun _ _ ↦ rfl) h
+  let e : (∀ j, W j) ≃ₗ[L] V := (DirectSum.linearEquivFunOnFintype L J (fun j ↦ W j)).symm.trans
+    (LinearEquiv.ofBijective (DirectSum.coeLinearMap W) hW)
+  have he (x : ∀ j, W j) : e x = ∑ j, (x j : V) := by
+    have h1 (j : J) (w : W j) : e (Pi.single j w) = w := by
+      rw [LinearEquiv.trans_apply, DirectSum.linearEquivFunOnFintype_symm_single]
+      exact DirectSum.coeLinearMap_lof W j w
+    rw [← Finset.univ_sum_single x, map_sum, Finset.univ_sum_single]
+    exact Finset.sum_congr rfl fun j _ ↦ h1 j (x j)
+  refine hΨ.of_linearEquiv e fun x ↦ ?_
+  rw [he, he, map_sum]
+  rfl
+
+/-- **The block diagonal form.** If `Φ` has the multiset `S` of block slopes, then in a suitable
+basis indexed by `Fin n` the matrix of `Φ` is block diagonal, for a partition of `Fin n` into
+nonempty parts indexed by `S`. -/
+theorem HasBlockSlopes.exists_basis_fin {S : Multiset ℚ} {n : ℕ} (h : Φ.HasBlockSlopes π S)
+    (hn : finrank L V = n) : ∃ (e : Basis (Fin n) L V) (p : Fin n → S.ToType),
+      Function.Surjective p ∧ ∀ i j, p i ≠ p j → e.repr (Φ (e j)) i = 0 := by
+  classical
+  obtain ⟨e, he⟩ := hasBlockSlopes_iff.1 h
+  let r := Fintype.equivFinOfCardEq ((finrank_eq_card_basis e).symm.trans hn)
+  refine ⟨e.reindex r, fun i ↦ (r.symm i).1, fun q ↦
+    ⟨r ⟨q, ⟨0, (q : ℚ).den_pos⟩⟩, by simp⟩, fun i j hij ↦ ?_⟩
+  obtain ⟨⟨q, k⟩, rfl⟩ := r.surjective j
+  obtain ⟨⟨q', k'⟩, rfl⟩ := r.surjective i
+  simp only [Equiv.symm_apply_apply] at hij
+  have hne : (⟨q', k'⟩ : Σ q : S, Fin (q : ℚ).den) ≠ ⟨q, finRotate _ k⟩ :=
+    fun h ↦ hij (congrArg Sigma.fst h)
+  rw [e.reindex_apply, r.symm_apply_apply, he, e.repr_reindex_apply, r.symm_apply_apply, map_smul,
+    smul_apply, e.repr_self, Finsupp.single_eq_of_ne hne, smul_zero]
+
 /-- For coprime `s` and `r` with `r > 0`, the standard block `D(s, r)` has the block slope `s / r`,
 once. -/
 theorem hasBlockSlopes_standardBlockFrobenius {σ : L ≃+* L} {s : ℤ} {r : ℕ} (hr : 0 < r)
@@ -269,6 +314,21 @@ theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWit
     occCount_sigma_fst (f := fun a : S => (a : ℚ)) fun a ha => by rw [Nat.card_fin, ha],
     occCount_multiset_coe]
 
+/-- **The number of blocks in terms of Newton slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation
+`v` with `v π ≠ 1`. If `Φ` has block slopes `S` and Newton slopes `t`, then the number of blocks is
+the sum of the inverses of the denominators of the `t j`. -/
+theorem HasBlockSlopes.sum_inv_den_eq_card {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
+    (h : Φ.HasBlockSlopes π S) {κ : Type*} [Fintype κ] {t : κ → ℚ} (ht : Φ.HasNewtonSlopes π t) :
+    ∑ j, ((t j).den : ℚ)⁻¹ = S.card := by
+  have hcard := h.card_filter_eq hv hπ hvπ hσπ ht
+  rw [sum_comp (fun q : ℚ ↦ (q.den : ℚ)⁻¹) t, ← Multiset.sum_count_eq_card (s := univ.image t)
+    fun q hq ↦ ?_, Nat.cast_sum]
+  · refine sum_congr rfl fun q _ ↦ ?_
+    rw [hcard, nsmul_eq_mul, Nat.cast_mul, mul_comm (q.den : ℚ),
+      mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 q.den_ne_zero)]
+  · obtain ⟨j, hj⟩ := card_pos.1 (hcard q ▸ Nat.mul_pos q.den_pos (Multiset.count_pos.2 hq))
+    exact mem_image.2 ⟨j, mem_univ j, (mem_filter.1 hj).2⟩
 /-- **Uniqueness of the block slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation `v` with
 `v π ≠ 1`, the multiset of block slopes is determined by `Φ`. -/
 theorem HasBlockSlopes.unique {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]

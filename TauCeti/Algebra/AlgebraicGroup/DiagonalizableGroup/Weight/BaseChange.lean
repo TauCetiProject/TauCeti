@@ -41,6 +41,8 @@ When `C` is the coordinate bialgebra of an affine group `G`, `π` exhibits a hom
   `BialgHom.monoidAlgebraBaseChange` of a homomorphism `D(X) → G`.
 * `TauCeti.DiagonalizableGroup.injective_baseChange_subtype_weightSpace`: a weight space is a
   direct summand, so its inclusion stays injective after base change.
+* `BialgHom.monoidAlgebraBaseChange_surjective`: a closed diagonalizable subgroup stays closed after
+  base change.
 
 ## References
 
@@ -51,6 +53,16 @@ When `C` is the coordinate bialgebra of an affine group `G`, `π` exhibits a hom
 public section
 
 open scoped TensorProduct
+
+/-- The base change of a surjective morphism `C → k[G]` is surjective. Contravariantly, a closed
+diagonalizable subgroup of an affine group stays closed after base change. -/
+theorem BialgHom.monoidAlgebraBaseChange_surjective {k C G : Type*} [CommSemiring k] [Semiring C]
+    [Bialgebra k C] [CommMonoid G] {f : C →ₐc[k] MonoidAlgebra k G} (K : Type*) [CommSemiring K]
+    [Algebra k K] (hf : Function.Surjective f) :
+    Function.Surjective (f.monoidAlgebraBaseChange K) := by
+  rw [BialgHom.monoidAlgebraBaseChange_def]
+  exact (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).surjective.comp
+    (LinearMap.lTensor_surjective K (g := (f : C →ₐ[k] MonoidAlgebra k G).toLinearMap) hf)
 
 namespace TauCeti.DiagonalizableGroup
 

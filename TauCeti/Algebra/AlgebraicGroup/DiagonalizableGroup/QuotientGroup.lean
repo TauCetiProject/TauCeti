@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
 
 /-!
@@ -39,6 +42,9 @@ geometrically reduced groups.
   coinvariants of a Hopf ideal in a diagonalizable coordinate algebra are of finite type.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.coinvariants`: the quotient of a
   diagonalizable group by a closed subgroup is diagonalizable.
+* `TauCeti.DiagonalizableGroup.exists_surjective_mapDomainBialgHom_comp_eq`: a morphism from a
+  diagonalizable group `D(X)` to an affine group factors as a quotient map `D(X) → D(M)` followed
+  by a closed immersion.
 
 ## References
 
@@ -95,5 +101,61 @@ theorem coinvariants (hH : DiagonalizableGroup.groupLikeSpannedProperty k H)
     (CommHopfAlgCat.hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants) hH
 
 end DiagonalizableGroup.groupLikeSpannedProperty
+
+namespace DiagonalizableGroup
+
+/-- **The image of a diagonalizable group.** Every morphism `f : H → k[X]` of Hopf algebras over a
+field is a surjective morphism onto `k[M]` followed by the inclusion, for a subgroup `M` of `X`.
+Contravariantly, a morphism from the diagonalizable group `D(X)` to `Spec H` factors as the quotient
+map `D(X) → D(M)` followed by a closed immersion. -/
+theorem exists_surjective_mapDomainBialgHom_comp_eq {k H X : Type*} [Field k] [Ring H]
+    [HopfAlgebra k H] [Group X] (f : H →ₐc[k] MonoidAlgebra k X) :
+    ∃ (M : Subgroup X) (g : H →ₐc[k] MonoidAlgebra k M), Function.Surjective g ∧
+      (MonoidAlgebra.mapDomainBialgHom k M.subtype).comp g = f := by
+  classical
+  let M : Subgroup X :=
+    { carrier := {x | MonoidAlgebra.single x 1 ∈ Set.range f}
+      mul_mem' := by
+        rintro x y ⟨a, ha⟩ ⟨b, hb⟩
+        exact ⟨a * b, by rw [map_mul, ha, hb, MonoidAlgebra.single_mul_single, one_mul]⟩
+      one_mem' := ⟨1, by rw [map_one, MonoidAlgebra.one_def]⟩
+      inv_mem' := by
+        rintro x ⟨a, ha⟩
+        exact ⟨HopfAlgebra.antipode k a, by
+          rw [BialgHomClass.map_antipode, ha, MonoidAlgebra.antipode_single,
+            HopfAlgebra.antipode_one]⟩ }
+  have hf (h : H) : f h ∈ (MonoidAlgebra.mapDomainBialgHom k M.subtype :
+      MonoidAlgebra k M →ₐ[k] MonoidAlgebra k X).range := by
+    refine Submodule.iSup_induction _
+      (motive := fun h ↦ f h ∈ (MonoidAlgebra.mapDomainBialgHom k M.subtype :
+        MonoidAlgebra k M →ₐ[k] MonoidAlgebra k X).range)
+      ((isInternal_weightSpace (V := H) f.toCoalgHom).submodule_iSup_eq_top.ge
+        (Submodule.mem_top (x := h))) (fun x c hc ↦ ?_) (by rw [map_zero]; exact zero_mem _)
+      fun a b ha hb ↦ by rw [map_add]; exact add_mem ha hb
+    have hc' : f c = Coalgebra.counit (R := k) c • MonoidAlgebra.single x (1 : k) :=
+      map_eq_counit_smul_single_of_mem_weightSpace f.toCoalgHom hc
+    rw [hc']
+    by_cases h0 : Coalgebra.counit (R := k) c = 0
+    · rw [h0, zero_smul]
+      exact zero_mem _
+    · have hx : x ∈ M := ⟨(Coalgebra.counit (R := k) c)⁻¹ • c, by
+        rw [map_smul, hc', inv_smul_smul₀ h0]⟩
+      exact Subalgebra.smul_mem _
+        ((AlgHom.mem_range _).2 ⟨MonoidAlgebra.single ⟨x, hx⟩ 1, by simp⟩) _
+  have hinj := MonoidAlgebra.mapDomainBialgHom_injective_of_injective k M.subtype_injective
+  have hcomp := f.codRestrictOfInjective_comp _ hinj hf
+  refine ⟨M, f.codRestrictOfInjective _ hinj hf, fun p ↦ ?_, hcomp⟩
+  induction p using MonoidAlgebra.induction_linear with
+  | zero => exact ⟨0, map_zero _⟩
+  | add p q hp hq =>
+    obtain ⟨⟨a, rfl⟩, b, rfl⟩ := And.intro hp hq
+    exact ⟨a + b, map_add _ a b⟩
+  | single x r =>
+    obtain ⟨a, ha⟩ := x.property
+    refine ⟨r • a, hinj ?_⟩
+    rw [BialgHom.codRestrictOfInjective_comp_apply, map_smul, ha]
+    simp
+
+end DiagonalizableGroup
 
 end TauCeti
