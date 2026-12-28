@@ -34,7 +34,7 @@ theorem gcd_eq_prod_filter_normalizedFactors {f : α} (hf : f ≠ 0) (P : α)
     [DecidablePred (· ∣ P)] (hnodup : ((normalizedFactors f).filter (· ∣ P)).Nodup) :
     gcd P f = ((normalizedFactors f).filter (· ∣ P)).prod := by
   nontriviality α
-  have hg : gcd P f ≠ 0 := fun h ↦ hf ((gcd_eq_zero_iff P f).mp h).2
+  have hg : gcd P f ≠ 0 := gcd_ne_zero_of_right hf
   have hle : normalizedFactors (gcd P f) ≤ (normalizedFactors f).filter (· ∣ P) :=
     Multiset.le_filter.mpr
       ⟨(dvd_iff_normalizedFactors_le_normalizedFactors hg hf).mp (gcd_dvd_right P f),

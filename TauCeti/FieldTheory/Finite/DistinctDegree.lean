@@ -195,7 +195,7 @@ theorem monic_distinctDegreeFactor {f : K[X]} (hf : f ≠ 0) (i : ℕ) :
     ne_zero_of_dvd_ne_zero hf <| by simpa using distinctDegreeRemainder_dvd_of_le f (i - 1).zero_le
   have hg : distinctDegreeFactor f i ≠ 0 := by
     rw [distinctDegreeFactor_def]
-    exact ne_zero_of_dvd_ne_zero hR (gcd_dvd_right _ _)
+    exact gcd_ne_zero_of_right hR
   exact normalize_distinctDegreeFactor f i ▸ monic_normalize hg
 
 /-- Every remainder of a monic `f` is monic. -/
@@ -328,20 +328,14 @@ private theorem pow_div_natDegree_dvd_prod_distinctDegreeFactor (f : K[X]) {p : 
 theorem isUnit_distinctDegreeRemainder {f : K[X]} (hf : f ≠ 0) {n : ℕ} (hn : f.natDegree ≤ n) :
     IsUnit (distinctDegreeRemainder f n) := by
   have hprod := prod_distinctDegreeFactor_mul_distinctDegreeRemainder f n
-  have hR : distinctDegreeRemainder f n ≠ 0 := fun h ↦ hf (by rw [← hprod, h, mul_zero])
   by_contra hnu
-  obtain ⟨p, hp, hpR⟩ := WfDvdMonoid.exists_irreducible_factor hnu hR
+  obtain ⟨p, -, hp, hpR⟩ := exists_monic_irreducible_factor _ hnu
   -- Then `p ^ (n / deg p + 1)` divides `f`, which has too large a degree.
   have hpf := mul_dvd_mul (pow_div_natDegree_dvd_prod_distinctDegreeFactor f hp hpR) hpR
   rw [← pow_succ, hprod] at hpf
   have hle := natDegree_le_of_dvd hpf hf
   rw [natDegree_pow, add_mul, one_mul] at hle
   exact (Nat.lt_div_mul_add hp.natDegree_pos).not_ge (hle.trans hn)
-
-/-- Over a finite field, for `f ≠ 0`, the remainder `f_{deg f}` is a unit. -/
-theorem isUnit_distinctDegreeRemainder_natDegree {f : K[X]} (hf : f ≠ 0) :
-    IsUnit (distinctDegreeRemainder f f.natDegree) :=
-  isUnit_distinctDegreeRemainder hf le_rfl
 
 /-- Over a finite field, for `f ≠ 0` and `deg f ≤ n`, the distinct-degree factors `g₁, ..., gₙ`
 multiply to the normalization of `f`. -/
