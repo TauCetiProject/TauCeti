@@ -238,10 +238,10 @@ theorem colimit_ι_comp_colimitLatticeChartDiagramIsoLoopGrassmannian_hom (N : �
       (colimitLatticeChartDiagramIsoLoopGrassmannian R n).hom =
     Functor.whiskerRight ((latticeChartCocone R n).ι.app N) uliftFunctor.{u + 1} ≫
       (loopGrassmannianGeneralLinearIso R n).inv := by
-  exact (Category.assoc _ _ _).symm.trans <|
-    congrArg (· ≫ (loopGrassmannianGeneralLinearIso R n).inv) <|
-      IsColimit.comp_coconePointUniqueUpToIso_hom (colimit.isColimit _)
-        (isColimitOfPreserves ((Functor.whiskeringRight _ _ _).obj uliftFunctor.{u + 1})
-          (isColimitLatticeChartCocone R n)) N
+  -- The mapped cocone vertex is definitionally the universe-lifted lattice functor.
+  erw [colimitLatticeChartDiagramIsoLoopGrassmannian, Iso.trans_hom,
+    colimit.comp_coconePointUniqueUpToIso_hom_assoc]
+  -- Each leg of the mapped cocone is the corresponding whiskered leg.
+  rfl
 
 end TauCeti.AffineGrassmannian

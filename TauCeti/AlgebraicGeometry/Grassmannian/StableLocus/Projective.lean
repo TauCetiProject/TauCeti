@@ -52,13 +52,10 @@ morphism to `Spec R`, is projective over `R`. -/
 theorem isProjectiveOver_overMk_schemeStableLocusCoproduct (d : ℕ) (t : Module.End R M)
     [∀ i : Fin (d + 1), Module.Finite R (⋀[R]^(i : ℕ) M)] :
     (Over.mk (schemeStableLocusCoproductToSpec d t)).left.IsProjectiveOver R := by
-  have := isProjectiveOver_sigma_schemeStableLocus (fun i : Fin (d + 1) ↦ (i : ℕ)) t
-  -- The identity compares the bundled structure map with the native coproduct structure map.
-  let i : (Over.mk (schemeStableLocusCoproductToSpec d t)).left ⟶
-      schemeStableLocusCoproduct d t := 𝟙 _
-  have : i.IsOver (Spec (.of R)) :=
-    ⟨(Category.id_comp _).trans (over_schemeStableLocusCoproduct d t)⟩
-  have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (𝟙 _))
-  exact .of_isClosedImmersion R i
+  -- Expose the structure map bundled by `Over.mk` so it can be rewritten.
+  change @Scheme.IsProjectiveOver R _ (schemeStableLocusCoproduct d t)
+    ⟨schemeStableLocusCoproductToSpec d t⟩
+  rw [← over_schemeStableLocusCoproduct d t]
+  exact isProjectiveOver_sigma_schemeStableLocus (fun i : Fin (d + 1) ↦ (i : ℕ)) t
 
 end Module.Grassmannian
