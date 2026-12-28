@@ -122,8 +122,8 @@ end Product
 
 section CoalgHom
 
-variable {A : n → Type*} [Π i, AddCommMonoid (A i)] [Π i, Module R (A i)] [Π i, Coalgebra R (A i)]
-  {D : Type*} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable {A : n → Type*} [Π i, AddCommMonoid (A i)] [Π i, Module R (A i)]
+  [Π i, CoalgebraStruct R (A i)] {D : Type*} [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 
 variable (R A) in
 /-- The inclusion of the `i`-th factor of a finite product of coalgebras, as a coalgebra map. -/

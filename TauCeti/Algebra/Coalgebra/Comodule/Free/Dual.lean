@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
 public import TauCeti.Algebra.Coalgebra.Coop
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
-import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import TauCeti.LinearAlgebra.Contraction
 
 /-!
@@ -68,15 +67,13 @@ theorem freeCoopEquiv_toConv_smul_apply (ψ : Module.Dual R (Coop E))
     (x : WithConv (Module.Dual R (Coop E)) ⊗[R] R) (e : E) :
     freeCoopEquiv R E (WithConv.toConv ψ • x) e =
       ψ (Coop.mk (matrixCoefficient (R := R) (C := E) (freeCoopEquiv R E x) e)) := by
-  induction x with
-  | add x y hx hy => simp [smul_add, hx, hy]
-  | tmul φ r =>
-    rw [TensorProduct.smul_tmul', freeCoopEquiv_tmul_apply, smul_eq_mul, matrixCoefficient_def,
-      instSelf_coact, LinearMap.convMul_def]
-    simp only [LinearMap.comp_apply, Coop.comul_mk]
-    induction Coalgebra.comul (R := R) e with
-    | add x y hx hy => simp only [map_add, mul_add, hx, hy, Coop.mk_add]
-    | tmul a b => simp [mul_comm, mul_left_comm]
+  obtain ⟨φ, rfl⟩ := (freeCoopEquiv R E).symm.surjective x
+  rw [LinearEquiv.apply_symm_apply, freeCoopEquiv_symm_apply, TensorProduct.smul_tmul',
+    freeCoopEquiv_tmul_apply, one_mul, smul_eq_mul, LinearMap.convMul_eq_comp_tensorComponent,
+    LinearMap.comp_apply, LinearMap.comp_apply, Coop.comul_mk, LinearMap.tensorComponent_map,
+    WithConv.ofConv_toConv, WithConv.ofConv_toConv, LinearMap.comp_assoc, LinearEquiv.comp_symm,
+    LinearMap.comp_id, ← instSelf_coact, tensorComponent_comm_coact, LinearEquiv.coe_toLinearMap,
+    Coop.linearEquiv_symm_apply]
 
 variable [Module.Finite R E] [Module.Projective R E]
 

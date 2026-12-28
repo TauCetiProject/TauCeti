@@ -65,6 +65,7 @@ noncomputable def twistedPolynomialCoalgHom (d : ℕ) (m : ℤ) :
       (MatrixMonoid.homogeneousSubcoalgebraInclusion R (Fin n) d))
 
 /-- The twisted inclusion sends a homogeneous polynomial `p` to `p · det ^ m`. -/
+@[simp]
 theorem twistedPolynomialCoalgHom_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     twistedPolynomialCoalgHom R n d m p = polynomialCoordinateBialgHom R n p *
@@ -76,7 +77,7 @@ theorem twistedPolynomialCoalgHom_apply (d : ℕ) (m : ℤ)
 theorem twistedPolynomialCoalgHom_zero (d : ℕ) :
     twistedPolynomialCoalgHom R n d 0 = (polynomialCoordinateBialgHom R n).toCoalgHom.comp
       (MatrixMonoid.homogeneousSubcoalgebraInclusion R (Fin n) d) :=
-  CoalgHom.ext fun p ↦ by simp [twistedPolynomialCoalgHom_apply]
+  CoalgHom.ext fun p ↦ by simp
 
 /-- On a family of homogeneous polynomials of degrees at most `N`, the twisted inclusions add up to
 the sum of the family times `det ^ m`. -/
@@ -85,7 +86,7 @@ theorem coalgHomDesc_twistedPolynomialCoalgHom_apply (N : ℕ) (m : ℤ)
     Pi.coalgHomDesc (fun d : Fin (N + 1) ↦ twistedPolynomialCoalgHom R n d m) p =
       polynomialCoordinateBialgHom R n (∑ d, (p d : MatrixMonoid.coordinateBialgebra R (Fin n))) *
         (determinantGroupLike R n ^ m : GroupLike R (coordinateHopfAlgebra R n)) := by
-  simp [twistedPolynomialCoalgHom_apply, Finset.sum_mul]
+  simp [Finset.sum_mul]
 
 /-- For a fixed power of the determinant, the twisted inclusions of the homogeneous polynomials of
 degrees at most `N` are jointly injective. -/

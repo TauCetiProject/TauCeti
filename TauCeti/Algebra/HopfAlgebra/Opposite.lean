@@ -195,8 +195,8 @@ namespace CoalgHom
 
 open TauCeti
 
-variable {R E H : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E] [Coalgebra R E]
-  [Semiring H] [HopfAlgebra R H]
+variable {R E H : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E]
+  [CoalgebraStruct R E] [Semiring H] [HopfAlgebra R H]
 
 /-- For a coalgebra map `i : E → H` into a Hopf algebra with antipode `S`, the map `S ∘ i` as a
 coalgebra map out of the co-opposite of `E`. -/

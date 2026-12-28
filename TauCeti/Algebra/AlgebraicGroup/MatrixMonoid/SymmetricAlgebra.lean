@@ -64,6 +64,7 @@ theorem polynomialEquivSymmetricAlgebra_symm_ι_single (i j : ι) :
   (AlgEquiv.symm_apply_eq _).mpr (polynomialEquivSymmetricAlgebra_X R ι i j).symm
 
 /-- The identification with the symmetric algebra preserves homogeneous degrees. -/
+@[simp]
 theorem polynomialEquivSymmetricAlgebra_mem_homogeneousSubmodule_iff {d : ℕ}
     {p : coordinateBialgebra R ι} :
     polynomialEquivSymmetricAlgebra R ι p ∈
