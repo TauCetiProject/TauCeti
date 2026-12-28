@@ -18,8 +18,7 @@ Let `M` be a topological `(n + 1)`-manifold and `f : N → M` an `n`-manifold wi
 `b : N × ℝ → M` (`TauCeti.IsBicollar`). A *side* of the bicollar is a set `C ⊆ M` which meets the
 bicollar exactly in its half `b (N × [0, ∞))`, and which is open in `M` away from the image of `f`.
 Cutting `M` along the image of `f` and keeping `C` produces a topological manifold with boundary:
-this file equips `C` with charts in the Euclidean half-space `EuclideanHalfSpace (n + 1)` and shows
-that its manifold boundary is exactly the image of `f`.
+this file equips `C` with charts in the Euclidean half-space `EuclideanHalfSpace (n + 1)`.
 
 The charts are of two kinds.
 
@@ -27,23 +26,38 @@ The charts are of two kinds.
   `t ≥ 0` goes to the chart coordinates of `y` in `N` together with the normal coordinate `t`,
   assembled into a point of the half-space by `TauCeti.EuclideanHalfSpace.collarDiffeomorph`. The
   image of `f` is sent to the boundary hyperplane.
-* At any other point of `C`, the chart is a chart of `M`, followed by a fixed homeomorphism of
-  `ℝⁿ⁺¹` onto the open half-space `{x | 0 < x 0}` (exponentiating the zeroth coordinate). These
-  points are therefore interior points.
+* At any other point `x` of `C`, the chart is the restriction to `C`, away from the image of `f`, of
+  a given open partial homeomorphism `e x` from `M` to the half-space, defined at `x`.
+
+This atlas is `TauCeti.IsBicollar.offCollarChartedSpace`, for an arbitrary family `e`. If `D ⊆ M` is
+the set on which the normal coordinate of `e x` at `x` is zero, the manifold boundary of `C` is the
+part of `range f ∪ D` in `C`. When `M` is itself a manifold with boundary and `e x` is its preferred
+chart at `x`, then `D` is the boundary of `M`.
+
+When `M` is modelled on `ℝⁿ⁺¹`, take for `e x` the preferred chart of `M` at `x`, followed by a
+fixed homeomorphism of `ℝⁿ⁺¹` onto the open half-space `{x | 0 < x 0}` (exponentiating the zeroth
+coordinate). Then `D` is empty, and the manifold boundary of `C` is exactly the image of `f`. This
+special case is `TauCeti.IsBicollar.sideChartedSpace`.
 
 This is how the manifolds with boundary of geometric topology arise from closed manifolds: the
 exterior of a knot is the side of the boundary torus of a solid torus neighbourhood, and the
 complement of an open ball, deleted for a connected sum, is a side of the boundary sphere.
 
-When `M` and `N` are `C^k` manifolds and the bicollar is a `C^k` local diffeomorphism of `N × ℝ`
-into `M`, these charts have `C^k` transition maps, so the side is a `C^k` manifold with boundary.
+When `N` is a `C^k` manifold, the bicollar is a `C^k` local diffeomorphism of `N × ℝ` into `M`, and
+the maps `e x` and their inverses are `C^k`, these charts have `C^k` transition maps, so the side is
+a `C^k` manifold with boundary.
 Between two collar charts the transition is a chart change of `N` times the identity of the
-normal coordinate, and between two interior charts it is a chart change of `M`. Between a collar
-chart and an interior chart it is the bicollar, or its inverse, read in charts: it is only defined
-at positive normal coordinate, where the truncation of the normal coordinate at `0` plays no role.
+normal coordinate, and between two off-collar charts it is `e x'` after the inverse of `e x`.
+Between a collar chart and an off-collar chart it is the bicollar, or its inverse, read in charts:
+it is only defined at positive normal coordinate, where the truncation of the normal coordinate at
+`0` plays no role.
 
 ## Main definitions
 
+* `TauCeti.IsBicollar.offCollarChart`: the chart of `C` away from the image of `f` given by an open
+  partial homeomorphism from `M` to the half-space.
+* `TauCeti.IsBicollar.offCollarChartedSpace`: the charted-space structure on a side given by the
+  collar charts and a family of off-collar charts.
 * `TauCeti.IsBicollar.sideChartedSpace`: the charted-space structure on a side of a bicollar,
   modelled on `EuclideanHalfSpace (n + 1)`. Every charted space is a `C⁰` manifold, so this is a
   topological manifold with boundary, and it is a smooth one when the bicollar is a smooth local
@@ -51,6 +65,13 @@ at positive normal coordinate, where the truncation of the normal coordinate at 
 
 ## Main results
 
+* `TauCeti.IsBicollar.boundary_offCollarChartedSpace`,
+  `TauCeti.IsBicollar.interior_offCollarChartedSpace`: the manifold boundary for this structure is
+  `range f ∪ D`, and the manifold interior is its complement.
+* `TauCeti.IsBicollar.isManifold_offCollarChartedSpace`: when the bicollar is a `C^k` local
+  diffeomorphism and the off-collar charts and their inverses are `C^k`, the side is a `C^k`
+  manifold with boundary.
+* `TauCeti.IsBicollar.contMDiff_subtypeVal_offCollarChartedSpace`: its inclusion into `M` is `C^k`.
 * `TauCeti.IsBicollar.boundary_sideChartedSpace`: the manifold boundary of the side is the image
   of `f`.
 * `TauCeti.IsBicollar.interior_sideChartedSpace`: its manifold interior is the rest of the side.
@@ -61,7 +82,7 @@ at positive normal coordinate, where the truncation of the normal coordinate at 
 ## Implementation notes
 
 The charted-space structure depends on the chosen bicollar: a set `C` may be a side of several
-bicollars, so `sideChartedSpace` is a definition rather than an instance.
+bicollars, so `offCollarChartedSpace` and `sideChartedSpace` are definitions rather than instances.
 
 ## References
 
@@ -220,7 +241,7 @@ theorem mem_offCollarChart_source_iff (hCo : IsOpen (C \ range f)) (x : C)
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- A point of an off-collar chart's target lies in the ambient target, and the inverse chart
 coerces to the inverse ambient partial homeomorphism. -/
-theorem mem_offCollarChart_target (hCo : IsOpen (C \ range f)) (x : C)
+theorem mem_target_and_coe_symm_eq_of_mem_offCollarChart_target (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offCollarChart (n := n) hCo x hx e).target) :
     z ∈ e.target ∧ ((offCollarChart (n := n) hCo x hx e).symm z : M) = e.symm z := by
@@ -398,8 +419,9 @@ theorem collarChart_symm_apply (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×�
 
 /-- A point in a collar chart's target has its first coordinate in the corresponding chart
 target. -/
-theorem mem_collarChart_target (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
-    (y : N) {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (collarChart (n := n) hC hb y).target) :
+theorem collarDiffeomorph_symm_fst_mem_chartAt_target_of_mem_collarChart_target
+    (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N)
+    {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (collarChart (n := n) hC hb y).target) :
     ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
       (chartAt (EuclideanSpace ℝ (Fin n)) y).target := by
   simpa [collarChart] using hz
@@ -418,13 +440,11 @@ theorem exists_of_mem_collarChart_source (hb : IsBicollar f b)
   rw [IsOpenEmbedding.toOpenPartialHomeomorph_left_inv] at hq
   exact ⟨q, rfl, hq⟩
 
-
-
 variable {k : WithTop ℕ∞}
 
 /-- Read through the inverse of a collar chart, the point of `N × [0, ∞)` depends smoothly on
 the chart coordinates. -/
-theorem contMDiffAt_collarChart_symm_pair [IsManifold (𝓡 n) k N] (y : N)
+private theorem contMDiffAt_collarChart_symm_pair [IsManifold (𝓡 n) k N] (y : N)
     {z : EuclideanHalfSpace (n + 1)}
     (hz : ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
       (chartAt (EuclideanSpace ℝ (Fin n)) y).target) :
@@ -459,10 +479,8 @@ theorem contMDiffAt_collarChart_symm_coe {F H : Type*} [NormedAddCommGroup F]
   have h := hbd.contMDiffAt.comp z (hq.contMDiffAt.comp z hp)
   exact h
 
-
-
 /-- Reading a smooth family of points of `N × [0, ∞)` in a collar chart is smooth. -/
-theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k N] (y : N)
+private theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k N] (y : N)
     {g : EuclideanHalfSpace (n + 1) → N × EuclideanHalfSpace 1} {z : EuclideanHalfSpace (n + 1)}
     (hg : ContMDiffAt (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1)) k g z)
     (hgz : (g z).1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source) :
@@ -475,7 +493,7 @@ theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k N] (y : N)
 /-- If the inverse of one collar chart at `z` lies in a second collar chart's source, then the
 first boundary coordinate of `z`, read in the first chart of `N`, lies in the second chart
 source. -/
-theorem collarChart_symm_mem_collarChart_source (hb : IsBicollar f b)
+private theorem collarChart_symm_mem_collarChart_source (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y y' : N) {z : EuclideanHalfSpace (n + 1)}
     (hz : (collarChart (n := n) hC hb y).symm z ∈ (collarChart (n := n) hC hb y').source) :
     (chartAt (EuclideanSpace ℝ (Fin n)) y).symm
@@ -503,7 +521,8 @@ theorem contMDiffOn_collarChart_symm_trans_collarChart [IsManifold (𝓡 n) k N]
       collarChart_apply_collarPiece]
   rw [hF]
   exact (contMDiffAt_collarDiffeomorph_chartAt y'
-    (contMDiffAt_collarChart_symm_pair y (mem_collarChart_target hb hC y hzt))
+    (contMDiffAt_collarChart_symm_pair y
+      (collarDiffeomorph_symm_fst_mem_chartAt_target_of_mem_collarChart_target hb hC y hzt))
     (collarChart_symm_mem_collarChart_source hb hC y y' hzs)).contMDiffWithinAt
 
 section OffCollarSmooth
@@ -540,7 +559,8 @@ theorem contMDiffOn_collarChart_symm_trans_offCollarChart [IsManifold (𝓡 n) k
   rw [collarChart_symm_apply, coe_collarPiece] at hzs'
   exact ((he.contMDiffAt (e.open_source.mem_nhds hzs')).comp z
     (contMDiffAt_collarChart_symm_coe hbd.contMDiff y
-      (mem_collarChart_target hb hC y hzt))).contMDiffWithinAt
+      (collarDiffeomorph_symm_fst_mem_chartAt_target_of_mem_collarChart_target hb hC y
+        hzt))).contMDiffWithinAt
 
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- Transitions between generic off-collar charts are smooth when the charts and their inverses
@@ -563,11 +583,11 @@ theorem contMDiffOn_offCollarChart_symm_trans_offCollarChart
     obtain ⟨hwt, hw⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hw
     rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, offCollarChart_apply hCo x' hx' e'
       ((mem_offCollarChart_source_iff hCo x' hx' e').1 hw).1,
-      (mem_offCollarChart_target hCo x hx e hwt).2]
+      (mem_target_and_coe_symm_eq_of_mem_offCollarChart_target hCo x hx e hwt).2]
   refine ContMDiffOn.congr ?_ hF
   intro z hz
   obtain ⟨hzt, hzs⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
-  obtain ⟨hzt', hzeq⟩ := mem_offCollarChart_target hCo x hx e hzt
+  obtain ⟨hzt', hzeq⟩ := mem_target_and_coe_symm_eq_of_mem_offCollarChart_target hCo x hx e hzt
   have hzs' := ((mem_offCollarChart_source_iff hCo x' hx' e').1 hzs).2
   rw [hzeq] at hzs'
   exact ((he'.contMDiffAt (e'.open_source.mem_nhds hzs')).comp z
@@ -587,7 +607,8 @@ private theorem exists_collarPiece_eq_offCollarChart_symm (hb : IsBicollar f b)
   obtain ⟨hwt, hws⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hw
   obtain ⟨q, hq, hq1⟩ := exists_of_mem_collarChart_source (n := n) hb hC y hws
   refine ⟨q, hq, hq1, lt_of_le_of_ne q.2.property fun h ↦ ?_,
-    (mem_offCollarChart_target hCo x hx e hwt).2.symm.trans (by rw [← hq, coe_collarPiece])⟩
+    (mem_target_and_coe_symm_eq_of_mem_offCollarChart_target hCo x hx e hwt).2.symm.trans
+      (by rw [← hq, coe_collarPiece])⟩
   refine ((mem_offCollarChart_source_iff hCo x hx e).1
     ((offCollarChart (n := n) hCo x hx e).map_target hwt)).1 ⟨q.1, ?_⟩
   rw [← hq, coe_collarPiece, ← h, hb.apply_zero]
@@ -620,7 +641,7 @@ theorem contMDiffOn_offCollarChart_symm_trans_collarChart [IsManifold (𝓡 n) k
   intro z hz
   obtain ⟨q, -, hq1, hq2, hσz⟩ := exists_collarPiece_eq_offCollarChart_symm hb hC hCo x hx e y hz
   obtain ⟨hzt, -⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
-  have hzt' := (mem_offCollarChart_target hCo x hx e hzt).1
+  have hzt' := (mem_target_and_coe_symm_eq_of_mem_offCollarChart_target hCo x hx e hzt).1
   have hB : ContMDiffAt (𝓡∂ (n + 1)) ((𝓡 n).prod 𝓘(ℝ)) k
       (fun w ↦ invFunOn b univ (e.symm w)) z := by
     refine ContMDiffAt.comp z ((IsLocalDiffeomorphOn.contMDiffOn_invFunOn
@@ -691,15 +712,16 @@ theorem contMDiff_subtypeVal_offCollarChartedSpace [IsManifold (𝓡 n) k N]
     split_ifs
     · intro hc
       refine (contMDiffAt_collarChart_symm_coe hbd _
-        (mem_collarChart_target hb hC _ hc)).congr_of_eventuallyEq
+        (collarDiffeomorph_symm_fst_mem_chartAt_target_of_mem_collarChart_target hb hC _
+          hc)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun z ↦ ?_)
       simp only [collarChart_symm_apply, coe_collarPiece]
     · intro hc
-      obtain ⟨hzt, -⟩ := mem_offCollarChart_target hCo c _ (e c _) hc
+      obtain ⟨hzt, -⟩ := mem_target_and_coe_symm_eq_of_mem_offCollarChart_target hCo c _ (e c _) hc
       refine ((hes c _).contMDiffAt ((e c _).open_target.mem_nhds hzt)).congr_of_eventuallyEq
         (Filter.eventually_of_mem ((OpenPartialHomeomorph.open_target _).mem_nhds hc)
           fun z hz ↦ ?_)
-      exact (mem_offCollarChart_target hCo c _ (e c _) hz).2
+      exact (mem_target_and_coe_symm_eq_of_mem_offCollarChart_target hCo c _ (e c _) hz).2
   rw [contMDiffAt_iff_source]
   exact key.comp_contMDiffWithinAt_of_eq ((𝓡∂ (n + 1)).contMDiffOn_symm _ (mem_range_self _))
     ((𝓡∂ (n + 1)).left_inv _)

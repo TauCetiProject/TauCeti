@@ -8,10 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.BallExterior
 public import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
 
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import TauCeti.Topology.OpenPartialHomeomorph.Composition
-
 /-!
 # The boundary of a ball exterior in a manifold with boundary
 
@@ -37,7 +33,6 @@ noncomputable section
 open Set Metric Topology Filter
 open TauCeti
 open scoped Manifold ContDiff
-open OpenPartialHomeomorph (mem_target_and_mem_source_of_mem_symm_trans_source)
 
 namespace Topology.IsOpenEmbedding
 
@@ -386,7 +381,7 @@ private theorem chartAt_homeomorph_of_mem_range (hφ : IsOpenEmbedding φ) (hr :
     _ = EuclideanHalfSpace.boundaryProj n (IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
     (hφ.isBicollar_sphereBicollar hr) hp.choose q.val) := by
       rw [hformula, EuclideanHalfSpace.boundaryProj_coe,
-        TauCeti.EuclideanHalfSpace.boundaryProj_collarDiffeomorph]
+        TauCeti.EuclideanHalfSpace.euclideanHalfSpaceBoundaryProj_collarDiffeomorph]
     _ = EuclideanHalfSpace.boundaryProj n (chartAt (EuclideanHalfSpace (n + 1)) p.val q.val) := by
       rw [hpr]
     _ = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
@@ -553,8 +548,10 @@ theorem boundaryBallExteriorDiffeomorphSum_apply_of_mem_boundary {k : WithTop �
     boundarySumHomeomorph_apply]
   exact boundarySplit_of_notMem_range hφ hr q hq
 
-/-- The boundary of the exterior is nonempty: it contains the coordinate sphere. -/
-theorem nonempty_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
+/-- The boundary of the exterior is nonempty for `ballExteriorChartedSpaceOfHalfSpace`: it contains
+the coordinate sphere. -/
+theorem nonempty_boundary_ballExteriorChartedSpaceOfHalfSpace (hφ : IsOpenEmbedding φ)
+    (hr : 0 < r) :
     letI := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
     Nonempty ((𝓡∂ (n + 1)).boundary (TauCeti.ballExterior φ r)) := by
   let := ballExteriorChartedSpaceOfHalfSpace (n := n) hφ hr
@@ -564,8 +561,10 @@ theorem nonempty_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
   exact ⟨rangePoint (n := n) hφ hr ⟨u, hu⟩⟩
 
 omit [Fact (Module.finrank ℝ E = n + 1)] [T2Space X] in
-/-- The ambient boundary and the coordinate sphere are disjoint. -/
-theorem disjoint_boundary_range (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X) :
+/-- If the image of `φ` lies in the interior of `X`, then the boundary of `X` and the coordinate
+sphere of radius `r` are disjoint. -/
+theorem _root_.TauCeti.disjoint_boundary_range_smul_sphere
+    (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X) :
     Disjoint ((𝓡∂ (n + 1)).boundary X)
       (range (fun u : Metric.sphere (0 : E) 1 ↦ φ (r • (u : E)))) := by
   rw [Set.disjoint_left]

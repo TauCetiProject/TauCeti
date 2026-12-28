@@ -272,7 +272,7 @@ theorem collarDiffeomorph_apply_succ (n : ℕ) {k : WithTop ℕ∞}
 
 /-- The boundary projection of the collar diffeomorphism is the first product coordinate. -/
 @[simp]
-theorem boundaryProj_collarDiffeomorph (n : ℕ) {k : WithTop ℕ∞}
+theorem euclideanHalfSpaceBoundaryProj_collarDiffeomorph (n : ℕ) {k : WithTop ℕ∞}
     (p : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
     euclideanHalfSpaceBoundaryProj n (collarDiffeomorph (k := k) n p).val = p.1 := by
   ext i
