@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Total
 import TauCeti.Topology.VectorBundle.ConstantRank
-import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Subbundle
+public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Subbundle
 import TauCeti.Topology.VectorBundle.Smul
-import TauCeti.Topology.VectorBundle.Subbundle
+public import TauCeti.Topology.VectorBundle.Subbundle
 
 /-!
 # Stiefel–Whitney classes and nowhere vanishing sections
@@ -23,8 +23,10 @@ holds when `T` vanishes nowhere and is orthogonal to the image of `φ`
 
 ## Main results
 
-* `TauCeti.totalStiefelWhitneyClass_eq_of_notMem_range`: `w(E') = w(E)` when `E'` is the sum of
-  the image of `E` and the line of a section.
+* `TauCeti.totalStiefelWhitneyClass_span_singleton_eq_one`: the line of a section has `w = 1`.
+* `TauCeti.totalStiefelWhitneyClass_eq_of_notMem_range`,
+  `TauCeti.stiefelWhitneyClass_eq_of_notMem_range`: `w(E') = w(E)` when `E'` is the sum of the image
+  of `E` and the line of a section, for the total class and for each class.
 * `TauCeti.totalStiefelWhitneyClass_eq_of_inner_eq_zero`,
   `TauCeti.stiefelWhitneyClass_eq_of_inner_eq_zero`: the case of a section orthogonal to the image
   of `E`, for the total class and for each class.
@@ -60,9 +62,9 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
   {T : ∀ x, E' x} {φ : ∀ x, E x →ₗ[ℝ] E' x}
 
 omit [FiniteDimensional ℝ F'] in
-/-- The line subbundle spanned by a continuous nowhere vanishing section is trivial, so its total
+/-- **The line subbundle spanned by a continuous nowhere vanishing section** is trivial, so its total
 Stiefel–Whitney class is `1`. -/
-private theorem totalStiefelWhitneyClass_span_singleton
+theorem totalStiefelWhitneyClass_span_singleton_eq_one
     (hT : Continuous fun x ↦ TotalSpace.mk' F' x (T x)) (hT₀ : ∀ x, T x ≠ 0) :
     (hasLocalSubbundleFrames_span_singleton (𝕜 := ℝ) hT hT₀).totalStiefelWhitneyClass = 1 := by
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 1)) = finrank ℝ ℝ) := ⟨by simp⟩
@@ -105,9 +107,21 @@ theorem totalStiefelWhitneyClass_eq_of_notMem_range
     rw [finrank_span_singleton (hT₀ x), hW.finrank_eq x, Fintype.card_fin,
       VectorBundle.finrank_eq ℝ F' E' x, hF, add_comm]
   rw [hL.totalStiefelWhitneyClass_eq_mul_of_isCompl hW hcompl,
-    totalStiefelWhitneyClass_span_singleton hT hT₀, one_mul,
+    totalStiefelWhitneyClass_span_singleton_eq_one hT hT₀, one_mul,
     hW.totalStiefelWhitneyClass_eq_of_range_eq hinj (fun _ ↦ rfl) hφ]
   exact totalStiefelWhitneyClass_modelSpace_eq
+
+/-- **A bundle has the Stiefel–Whitney classes of a complement of a line spanned by a section**, for
+each class: under the hypotheses of `totalStiefelWhitneyClass_eq_of_notMem_range`,
+`wᵢ(E') = wᵢ(E)` for every `i`. -/
+theorem stiefelWhitneyClass_eq_of_notMem_range
+    (hT : Continuous fun x ↦ TotalSpace.mk' F' x (T x))
+    (hφ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (φ v.proj v.snd))
+    (hinj : ∀ x, Injective (φ x)) (hTφ : ∀ x, T x ∉ (φ x).range)
+    (hF : finrank ℝ F' = finrank ℝ F + 1) (i : ℕ) :
+    stiefelWhitneyClass F' E' V' i = stiefelWhitneyClass F E V i := by
+  rw [← totalStiefelWhitneyClass_apply, ← totalStiefelWhitneyClass_apply,
+    totalStiefelWhitneyClass_eq_of_notMem_range (V := V) hT hφ hinj hTφ hF]
 
 /-- **Splitting off a section keeps the total Stiefel–Whitney class**: if a continuous nowhere
 vanishing section `T` of `E'` is orthogonal to the image of a continuous fibrewise injective linear

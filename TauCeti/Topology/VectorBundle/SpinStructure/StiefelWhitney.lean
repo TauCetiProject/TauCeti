@@ -19,6 +19,7 @@ import TauCeti.Topology.VectorBundle.Projectivization.Realification.StiefelWhitn
 import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.NonvanishingSection
 import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
 import TauCeti.Topology.VectorBundle.SphereBundle.BelowRank
+import TauCeti.Topology.VectorBundle.SphereBundle.Compact
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Determinant
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Orientation
 import TauCeti.Topology.VectorBundle.SpinStructure.Restriction
@@ -313,9 +314,11 @@ theorem singularCohomologyRingCoefficientMap_firstChernClass {X : Type} [Topolog
 
 end TauCeti.SpinCStructure
 
+namespace TauCeti.SpinStructure
+
 /-- **A bundle with a Spin structure has `w₂(E) = 0`**, over a compact Hausdorff base: the induced
 `Spinᶜ` structure has first Chern class `0`. -/
-theorem TauCeti.SpinStructure.stiefelWhitneyClass_two_eq_zero {X : Type} [TopologicalSpace X]
+theorem stiefelWhitneyClass_two_eq_zero {X : Type} [TopologicalSpace X]
     [CompactSpace X] [T2Space X] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {E : X → Type} [∀ x, NormedAddCommGroup (E x)]
     [∀ x, InnerProductSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
@@ -325,3 +328,5 @@ theorem TauCeti.SpinStructure.stiefelWhitneyClass_two_eq_zero {X : Type} [Topolo
     stiefelWhitneyClass F E V 2 = 0 := by
   rw [← s.toSpinC.singularCohomologyRingCoefficientMap_firstChernClass, s.firstChernClass_toSpinC,
     map_zero, map_zero]
+
+end TauCeti.SpinStructure
