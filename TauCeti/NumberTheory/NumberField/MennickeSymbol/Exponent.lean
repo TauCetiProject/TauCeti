@@ -40,8 +40,8 @@ divides the exponent `lcm (N 𝔭₁ - 1, N 𝔭₂ - 1)` of `(𝓞 K ⧸ 𝔭�
 ## Main results
 
 * `NumberField.exists_mennickePair_fst_span_eq_mul`: the two-prime denominator theorem.
-* `NumberField.exists_shiftFst_fst_span_eq_mul`: at a level contained in `(q)`, a numerator `b ≠ 0` is
-  retained and the denominator is changed by a multiple of `b`.
+* `NumberField.exists_shiftFst_fst_span_eq_mul`: at a level contained in `(q)`, a numerator `b ≠ 0`
+  is retained and the denominator is changed by a multiple of `b`.
 * `NumberField.orderOf_mennickeGroup_dvd_torsionOrder`: every element of `C_I` has order dividing
   the number of roots of unity in `K`.
 * `NumberField.specialIdealAlgebraicK1_pow_torsionOrder_eq_one`: `SK₁(A, I)` is killed by the number
