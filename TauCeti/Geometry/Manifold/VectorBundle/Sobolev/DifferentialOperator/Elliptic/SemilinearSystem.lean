@@ -323,6 +323,62 @@ private theorem exists_forall_norm_besselPotentialOfContMDiffSection_le
   exact exists_forall_norm_le_of_finrank_lt_mul A₁ A₂ B₁ Q₁ Q₂ hL₁e hL₂e hp (by simpa using hnp)
     (by linarith) h₁ h₂ hu₁ hv₁ hf
 
+/-- The exponents of the bootstrap: if `0 ≤ s` and `n < 2 (s + 1)`, there are exponents `q k ≥ 2`,
+decreasing from `q 0 > n` to `q N = 2`, with `1 / q k = 1 / 2 - δ k / n` and `0 ≤ δ k ≤ s`, such
+that `(s - δ k + 1) q (k + 1) > n`. -/
+private theorem exists_exponents (hs : 0 ≤ s) (hn : (n : ℝ) < 2 * (s + 1)) :
+    ∃ (q : ℕ → ℝ≥0) (δ : ℕ → ℝ) (N : ℕ), (∀ k, 2 ≤ q k) ∧ (∀ k, 0 ≤ δ k) ∧
+      (∀ k, (q k : ℝ)⁻¹ = 2⁻¹ - δ k / n) ∧ (n : ℝ) < q 0 ∧ δ 0 ≤ s ∧
+      (∀ k, q (k + 1) ≤ q k) ∧ (∀ k, δ (k + 1) ≤ δ k) ∧
+      (∀ k, (n : ℝ) < (s - δ k + 1) * q (k + 1)) ∧ δ N = 0 := by
+  obtain rfl | hn0 := n.eq_zero_or_pos
+  · exact ⟨fun _ ↦ 2, fun _ ↦ 0, 0, fun _ ↦ le_rfl, fun _ ↦ le_rfl, fun _ ↦ by simp,
+      by simp, hs, fun _ ↦ le_rfl, fun _ ↦ le_rfl, fun _ ↦ by push_cast; linarith, rfl⟩
+  -- The exponents are `q k = 1 / a k`, where `a k` increases to `1 / 2` in steps of at most `η`.
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
+  set ε : ℝ := s + 1 - (n : ℝ) / 2 with hε
+  have hε0 : 0 < ε := by linarith
+  set η : ℝ := ε / (2 * n)
+  have hη0 : 0 < η := by positivity
+  set a₀ : ℝ := min 2⁻¹ (max ((n : ℝ) / 2 - s) 2⁻¹ / n) with ha₀
+  set a : ℕ → ℝ := fun k ↦ min (a₀ + k * η) 2⁻¹ with ha
+  have ha₀pos : 0 < a₀ := lt_min (by norm_num) (div_pos (lt_max_of_lt_right (by norm_num)) hn')
+  have hna₀ : (n : ℝ) * a₀ = min ((n : ℝ) / 2) (max ((n : ℝ) / 2 - s) 2⁻¹) := by
+    rw [ha₀, mul_min_of_nonneg _ _ hn'.le, mul_div_cancel₀ _ hn'.ne', ← div_eq_mul_inv]
+  have hapos (k : ℕ) : 0 < a k := lt_min (by positivity) (by norm_num)
+  have hale (k : ℕ) : a k ≤ 2⁻¹ := min_le_right _ _
+  have hamono (k : ℕ) : a k ≤ a (k + 1) := min_le_min_right _ (by push_cast; linarith)
+  have hastep (k : ℕ) : a (k + 1) ≤ a k + η := by
+    change min (a₀ + ((k + 1 : ℕ) : ℝ) * η) 2⁻¹ ≤ min (a₀ + k * η) 2⁻¹ + η
+    rw [← min_add_add_right (a₀ + k * η) 2⁻¹ η]
+    exact min_le_min (by push_cast; linarith) (by linarith)
+  have ha0 : a 0 = a₀ := by simp [ha, ha₀]
+  let q (k : ℕ) : ℝ≥0 := ⟨(a k)⁻¹, (inv_pos.2 (hapos k)).le⟩
+  have hq (k : ℕ) : (q k : ℝ) = (a k)⁻¹ := rfl
+  obtain ⟨N, hN⟩ := exists_nat_ge ((2⁻¹ - a₀) / η)
+  refine ⟨q, fun k ↦ n * (2⁻¹ - a k), N, fun k ↦ ?_, fun k ↦ ?_, fun k ↦ ?_, ?_, ?_, fun k ↦ ?_,
+    fun k ↦ ?_, fun k ↦ ?_, ?_⟩
+  · rw [← NNReal.coe_le_coe, hq, NNReal.coe_ofNat, ← inv_inv (2 : ℝ)]
+    exact inv_anti₀ (hapos k) (hale k)
+  · exact mul_nonneg hn'.le (sub_nonneg.2 (hale k))
+  · rw [hq, inv_inv, mul_div_cancel_left₀ _ hn'.ne', sub_sub_cancel]
+  · rw [hq, ha0, ← one_div, lt_div_iff₀ ha₀pos, hna₀]
+    exact min_lt_of_right_lt (max_lt (by linarith) (by norm_num))
+  · have : (n : ℝ) / 2 - s ≤ n * a 0 := by
+      rw [ha0, hna₀]
+      exact le_min (by linarith) (le_max_left _ _)
+    linarith
+  · rw [← NNReal.coe_le_coe, hq, hq]
+    exact inv_anti₀ (hapos k) (hamono k)
+  · exact mul_le_mul_of_nonneg_left (sub_le_sub_left (hamono k) _) hn'.le
+  · rw [hq, ← div_eq_mul_inv, lt_div_iff₀ (hapos _)]
+    have := hastep k
+    have h2n : n * η = ε / 2 := by simp only [η]; field_simp
+    nlinarith
+  · rw [div_le_iff₀ hη0] at hN
+    exact mul_eq_zero_of_right _ (sub_eq_zero.2
+      (min_eq_right (a := a₀ + N * η) (b := (2⁻¹ : ℝ)) (by linarith)).symm)
+
 include B₁ in
 /-- Lowering the exponent of the bootstrap: if `(u, v)` is bounded in `H^{s - δ + 1,p}`, `f` is
 bounded in `H^s`, `q ≤ p` and `1 / q = 1 / 2 - δ' / n` with `0 ≤ δ' ≤ δ`, then `(u, v)` is bounded
@@ -373,66 +429,14 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_semilinear
     ContMDiffSection.ext fun x ↦ by simpa using h₁ j x
   have h₂ (j) : L₂ (v j) = (Q₂.clmApply (u j)).clmApply (v j) :=
     ContMDiffSection.ext fun x ↦ by simpa using h₂ j x
-  -- It suffices to bound `(u, v)` in `H^{s + 1,p}` for some `p ≥ 2`.
-  have finish {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < (p : ℝ≥0∞)) (hp₂ : 2 ≤ (p : ℝ≥0∞))
-      (hu : ∃ C, ∀ j,
-      ‖A₁.besselPotentialOfContMDiffSection (s + 1) hp ENNReal.coe_ne_top (u j)‖ ≤ C)
-      (hv : ∃ C, ∀ j,
-      ‖A₂.besselPotentialOfContMDiffSection (s + 1) hp ENNReal.coe_ne_top (v j)‖ ≤ C) :
-      ∃ C, ∀ j, ‖A₁.ofContMDiffSection (s + 1) (u j)‖ ≤ C ∧
-        ‖A₂.ofContMDiffSection (s + 1) (v j)‖ ≤ C := by
-    obtain ⟨Cu, hCu⟩ := exists_forall_norm_ofContMDiffSection A₁ hp hp₂ hu
-    obtain ⟨Cv, hCv⟩ := exists_forall_norm_ofContMDiffSection A₂ hp hp₂ hv
-    exact ⟨max Cu Cv, fun j ↦ ⟨(hCu j).trans (le_max_left _ _), (hCv j).trans (le_max_right _ _)⟩⟩
-  have hfin : finrank ℝ (CoordinateSpace n) = n := finrank_euclideanSpace_fin
-  obtain hn0 | hn0 := n.eq_zero_or_pos
-  · -- In dimension zero the bootstrap takes place in the spaces `H^{t,2}`.
-    have h2 : 1 < ((2 : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast one_lt_two (α := ℝ≥0)
-    have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨h2.le⟩
-    have h2δ : ((2 : ℝ≥0) : ℝ)⁻¹ = 2⁻¹ - 0 / finrank ℝ (CoordinateSpace n) := by simp
-    obtain ⟨hu₁, hv₁⟩ := exists_forall_norm_besselPotentialOfContMDiffSection_le A₁ A₂ B₁ Q₁ Q₂ hL₁e
-      hL₂e h2 (by simp [hn0]) hs h₁ h₂ hK hv
-      (exists_forall_norm_of_ofContMDiffSection A₁ h2 le_rfl h2δ (add_zero _) hu)
-      (exists_forall_norm_of_ofContMDiffSection B₁ h2 le_rfl h2δ (add_zero _) hf)
-    exact finish h2 (by simp) hu₁ hv₁
-  -- The exponents `q k = 1 / a k` decrease from `q 0 > n` to `2`, with
-  -- `1 / q k = 1 / 2 - δ k / n`, in steps small enough for the bootstrap to continue.
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
-  set ε : ℝ := s + 1 - (n : ℝ) / 2 with hε
-  have hε0 : 0 < ε := by linarith
-  set η : ℝ := ε / (2 * n)
-  have hη0 : 0 < η := by positivity
-  set a₀ : ℝ := min 2⁻¹ (max ((n : ℝ) / 2 - s) 2⁻¹ / n) with ha₀
-  set a : ℕ → ℝ := fun k ↦ min (a₀ + k * η) 2⁻¹ with ha
-  have ha₀pos : 0 < a₀ := lt_min (by norm_num) (div_pos (lt_max_of_lt_right (by norm_num)) hn')
-  have hna₀ : (n : ℝ) * a₀ = min ((n : ℝ) / 2) (max ((n : ℝ) / 2 - s) 2⁻¹) := by
-    rw [ha₀, mul_min_of_nonneg _ _ hn'.le, mul_div_cancel₀ _ hn'.ne', ← div_eq_mul_inv]
-  have hapos (k : ℕ) : 0 < a k :=
-    lt_min (by positivity) (by norm_num)
-  have hale (k : ℕ) : a k ≤ 2⁻¹ := min_le_right _ _
-  have hamono (k : ℕ) : a k ≤ a (k + 1) :=
-    min_le_min_right _ (by push_cast; linarith)
-  have hastep (k : ℕ) : a (k + 1) ≤ a k + η := by
-    change min (a₀ + ((k + 1 : ℕ) : ℝ) * η) 2⁻¹ ≤ min (a₀ + k * η) 2⁻¹ + η
-    rw [← min_add_add_right (a₀ + k * η) 2⁻¹ η]
-    refine min_le_min ?_ ?_
-    · push_cast
-      linarith
-    · linarith
-  let q (k : ℕ) : ℝ≥0 := ⟨(a k)⁻¹, (inv_pos.2 (hapos k)).le⟩
-  have hq (k : ℕ) : (q k : ℝ) = (a k)⁻¹ := rfl
-  have hq₂ (k : ℕ) : 2 ≤ (q k : ℝ) := by
-    rw [hq, ← inv_inv (2 : ℝ)]
-    exact inv_anti₀ (hapos k) (hale k)
-  have hq₂' (k : ℕ) : 2 ≤ ((q k : ℝ≥0) : ℝ≥0∞) := by
-    have : (2 : ℝ≥0) ≤ q k := by exact_mod_cast hq₂ k
-    exact_mod_cast this
+  -- The exponents decrease from `q 0 > n` to `q N = 2`.
+  obtain ⟨q, δ, N, hq₂, hδ0, hqδ, hnq, hδs, hqmono, hδmono, hσ, hδN⟩ := exists_exponents hs hn
+  have hq₂' (k : ℕ) : 2 ≤ ((q k : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast hq₂ k
   have hq₁ (k : ℕ) : 1 < ((q k : ℝ≥0) : ℝ≥0∞) := ENNReal.one_lt_two.trans_le (hq₂' k)
   have : ∀ k, Fact (1 ≤ ((q k : ℝ≥0) : ℝ≥0∞)) := fun k ↦ ⟨(hq₁ k).le⟩
-  let δ (k : ℕ) : ℝ := (n : ℝ) * (2⁻¹ - a k)
-  have hδ0 (k : ℕ) : 0 ≤ δ k := mul_nonneg hn'.le (sub_nonneg.2 (hale k))
-  have hqδ (k : ℕ) : (q k : ℝ)⁻¹ = 2⁻¹ - δ k / finrank ℝ (CoordinateSpace n) := by
-    rw [hq, inv_inv, hfin, mul_div_cancel_left₀ _ hn'.ne', sub_sub_cancel]
+  have hqδ' (k : ℕ) : (q k : ℝ)⁻¹ = 2⁻¹ - δ k / finrank ℝ (CoordinateSpace n) := by
+    rw [finrank_euclideanSpace_fin]
+    exact hqδ k
   have key (k : ℕ) :
       (∃ C, ∀ j, ‖A₁.besselPotentialOfContMDiffSection (s - δ k + 1) (hq₁ k) ENNReal.coe_ne_top
         (u j)‖ ≤ C) ∧
@@ -440,48 +444,19 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_semilinear
         (v j)‖ ≤ C := by
     induction k with
     | zero =>
-      -- The start of the bootstrap, in the spaces `H^{t,q 0}` with `q 0 > n`.
-      have ha0 : a 0 = a₀ := by simp [ha, ha₀]
-      have hnq : (n : ℝ) < q 0 := by
-        have : (n : ℝ) * a₀ < 1 := by
-          rw [hna₀]
-          exact min_lt_of_right_lt (max_lt (by linarith) (by norm_num))
-        rw [hq, ha0, ← one_div]
-        exact (lt_div_iff₀ ha₀pos).2 this
-      have hδs : δ 0 ≤ s := by
-        have : (n : ℝ) / 2 - s ≤ n * a 0 := by
-          rw [ha0, hna₀]
-          exact le_min (by linarith) (le_max_left _ _)
-        simp only [δ]
-        linarith
       exact exists_forall_norm_besselPotentialOfContMDiffSection_le A₁ A₂ B₁ Q₁ Q₂ hL₁e hL₂e
         (hq₁ 0) hnq (sub_nonneg.2 hδs) h₁ h₂ hK hv
-        (exists_forall_norm_of_ofContMDiffSection A₁ (hq₁ 0) (hδ0 0) (hqδ 0) (sub_add_cancel r _)
+        (exists_forall_norm_of_ofContMDiffSection A₁ (hq₁ 0) (hδ0 0) (hqδ' 0) (sub_add_cancel r _)
           hu)
-        (exists_forall_norm_of_ofContMDiffSection B₁ (hq₁ 0) (hδ0 0) (hqδ 0) (sub_add_cancel s _)
+        (exists_forall_norm_of_ofContMDiffSection B₁ (hq₁ 0) (hδ0 0) (hqδ' 0) (sub_add_cancel s _)
           hf)
     | succ k ih =>
-      have hqk : q (k + 1) ≤ q k := by
-        rw [← NNReal.coe_le_coe, hq, hq]
-        exact inv_anti₀ (hapos k) (hamono k)
-      have hσ : (n : ℝ) < (s - δ k + 1) * q (k + 1) := by
-        rw [hq, ← div_eq_mul_inv, lt_div_iff₀ (hapos _)]
-        have := hastep k
-        have h2n : n * (ε / (2 * n)) = ε / 2 := by field_simp
-        simp only [δ]
-        nlinarith
-      exact exists_forall_norm_exponent_step A₁ A₂ B₁ Q₁ Q₂ hL₁e hL₂e (hq₁ k) (hq₁ (k + 1)) hqk
-        (hδ0 (k + 1)) (hqδ (k + 1))
-        (mul_le_mul_of_nonneg_left (sub_le_sub_left (hamono k) _) hn'.le) hσ h₁ h₂ ih.1 ih.2 hf
-  -- After finitely many steps the exponent is `2`.
-  obtain ⟨N, hN⟩ := exists_nat_ge ((2⁻¹ - a₀) / (ε / (2 * n)))
-  have haN : a N = 2⁻¹ := by
-    refine min_eq_right ?_
-    rw [div_le_iff₀ (by positivity)] at hN
-    linarith
-  have hδN : s - δ N + 1 = s + 1 := by simp [δ, haN]
+      exact exists_forall_norm_exponent_step A₁ A₂ B₁ Q₁ Q₂ hL₁e hL₂e (hq₁ k) (hq₁ (k + 1))
+        (hqmono k) (hδ0 (k + 1)) (hqδ' (k + 1)) (hδmono k) (hσ k) h₁ h₂ ih.1 ih.2 hf
   obtain ⟨hu₁, hv₁⟩ := key N
-  rw [hδN] at hu₁ hv₁
-  exact finish (hq₁ N) (hq₂' N) hu₁ hv₁
+  rw [hδN, sub_zero] at hu₁ hv₁
+  obtain ⟨Cu, hCu⟩ := exists_forall_norm_ofContMDiffSection A₁ (hq₁ N) (hq₂' N) hu₁
+  obtain ⟨Cv, hCv⟩ := exists_forall_norm_ofContMDiffSection A₂ (hq₁ N) (hq₂' N) hv₁
+  exact ⟨max Cu Cv, fun j ↦ ⟨(hCu j).trans (le_max_left _ _), (hCv j).trans (le_max_right _ _)⟩⟩
 
 end TauCeti.IsSectionElliptic

@@ -294,6 +294,52 @@ theorem exists_isCompact_forall_mem_of_norm_besselPotentialOfContMDiffSection_le
   rw [mem_closedBall_zero_iff, ← hT]
   exact (ContinuousMap.norm_coe_le_norm _ _).trans ((T i).le_opNorm_of_le huR)
 
+/-- The readings in a chart of the continuous representatives of the elements of `H^s`, `2 s > n`,
+are bounded by the `H^s` norm. -/
+private theorem exists_norm_coord_continuousSection_le {s : ℝ} (hs : finrank ℝ E < 2 * s)
+    (A : FiniteBundleAtlas E M F V) (i : Fin A.n) :
+    ∃ C, 0 ≤ C ∧ ∀ (w : B.sobolevSpace s), ∀ y ∈ A.image i,
+      ‖A.coord i (B.continuousSection hs w) y‖ ≤ C * ‖w‖ := by
+  have hsub := A.closure_image_subset_target_inter_preimage_baseSet i
+  have : CompactSpace (closure (A.image i : Set E)) :=
+    isCompact_iff_compactSpace.1 (A.isCompact_closure_image i)
+  have hc : Continuous fun p : B.sobolevSpace s × closure (A.image i : Set E) ↦
+      A.coord i (B.continuousSection hs p.1) p.2 :=
+    (continuous_snd.comp ((A.triv i).continuousOn.comp_continuous
+      ((B.continuous_totalSpace_continuousSection hs).comp (continuous_fst.prodMk
+        ((A.chart i).continuousOn_symm.comp_continuous
+          (continuous_subtypeVal.comp continuous_snd) fun p ↦ (hsub p.2.property).1)))
+      fun p ↦ (A.triv i).mem_source.2 (hsub p.2.property).2)).congr fun p ↦
+        (A.coord_def i _ _).symm
+  -- The readings as a continuous map to the continuous functions on the closure of the image.
+  let G := ContinuousMap.curry ⟨_, hc⟩
+  have hG : G 0 = 0 := ContinuousMap.ext fun y ↦ by
+    simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_zero, zero_apply,
+      A.coord_def, Pi.zero_apply]
+    exact congrArg Prod.snd ((A.triv i).zeroSection ℝ (hsub y.property).2)
+  obtain ⟨ε, hε, hεG⟩ := Metric.continuousAt_iff.1 G.continuous.continuousAt 1 one_pos
+  refine ⟨2 / ε, by positivity, fun w y hy ↦ ?_⟩
+  obtain hw | hw := (norm_nonneg w).eq_or_lt
+  · rw [norm_eq_zero.1 hw.symm, map_zero, A.coord_zero i hy]
+    simp
+  -- By homogeneity it suffices to bound `w` of norm `ε / 2`.
+  have hc₀ : 0 < ε / (2 * ‖w‖) := by positivity
+  have h := hεG (x := (ε / (2 * ‖w‖)) • w) (by
+    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hc₀.le, div_mul_eq_mul_div,
+      mul_div_mul_right _ _ hw.ne', ← half_lt_self_iff] at *
+    linarith)
+  rw [hG, dist_zero_right] at h
+  have h' :=
+    (ContinuousMap.norm_coe_le_norm (G ((ε / (2 * ‖w‖)) • w)) ⟨y, subset_closure hy⟩).trans h.le
+  simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_smul, A.coord_smul i _ _ hy,
+    norm_smul, Real.norm_of_nonneg hc₀.le] at h'
+  rw [div_mul_eq_mul_div, le_div_iff₀ hε]
+  calc ‖A.coord i (B.continuousSection hs w) y‖ * ε
+      = 2 * ‖w‖ * (ε / (2 * ‖w‖) * ‖A.coord i (B.continuousSection hs w) y‖) := by
+        field_simp
+    _ ≤ 2 * ‖w‖ * 1 := by gcongr
+    _ = 2 * ‖w‖ := mul_one _
+
 /-- **`H^s`-bounded sections take values in a compact set** for a real order `s` with `2 s > n`,
 where `n` is the dimension of `M`: for every `R` there is a compact subset of the total space of `V`
 which contains the values of all smooth sections of `V` whose `H^s` norm is at most `R`. -/
@@ -303,48 +349,7 @@ theorem exists_isCompact_forall_mem_of_norm_ofContMDiffSection_le {s : ℝ}
       ‖B.ofContMDiffSection s u‖ ≤ R → ∀ x, TotalSpace.mk' F x (u x) ∈ K := by
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
   -- The readings of the continuous representatives in chart `i` are bounded by the `H^s` norm.
-  have hbound (i : Fin A.n) : ∃ C, 0 ≤ C ∧ ∀ (w : B.sobolevSpace s), ∀ y ∈ A.image i,
-      ‖A.coord i (B.continuousSection hs w) y‖ ≤ C * ‖w‖ := by
-    have hsub := A.closure_image_subset_target_inter_preimage_baseSet i
-    have : CompactSpace (closure (A.image i : Set E)) :=
-      isCompact_iff_compactSpace.1 (A.isCompact_closure_image i)
-    have hc : Continuous fun p : B.sobolevSpace s × closure (A.image i : Set E) ↦
-        A.coord i (B.continuousSection hs p.1) p.2 :=
-      (continuous_snd.comp ((A.triv i).continuousOn.comp_continuous
-        ((B.continuous_totalSpace_continuousSection hs).comp (continuous_fst.prodMk
-          ((A.chart i).continuousOn_symm.comp_continuous
-            (continuous_subtypeVal.comp continuous_snd) fun p ↦ (hsub p.2.property).1)))
-        fun p ↦ (A.triv i).mem_source.2 (hsub p.2.property).2)).congr fun p ↦
-          (A.coord_def i _ _).symm
-    -- The readings as a continuous map to the continuous functions on the closure of the image.
-    let G := ContinuousMap.curry ⟨_, hc⟩
-    have hG : G 0 = 0 := ContinuousMap.ext fun y ↦ by
-      simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_zero, zero_apply,
-        A.coord_def, Pi.zero_apply]
-      exact congrArg Prod.snd ((A.triv i).zeroSection ℝ (hsub y.property).2)
-    obtain ⟨ε, hε, hεG⟩ := Metric.continuousAt_iff.1 G.continuous.continuousAt 1 one_pos
-    refine ⟨2 / ε, by positivity, fun w y hy ↦ ?_⟩
-    obtain hw | hw := (norm_nonneg w).eq_or_lt
-    · rw [norm_eq_zero.1 hw.symm, map_zero, A.coord_zero i hy]
-      simp
-    -- By homogeneity it suffices to bound `w` of norm `ε / 2`.
-    have hc₀ : 0 < ε / (2 * ‖w‖) := by positivity
-    have h := hεG (x := (ε / (2 * ‖w‖)) • w) (by
-      rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hc₀.le, div_mul_eq_mul_div,
-        mul_div_mul_right _ _ hw.ne', ← half_lt_self_iff] at *
-      linarith)
-    rw [hG, dist_zero_right] at h
-    have h' :=
-      (ContinuousMap.norm_coe_le_norm (G ((ε / (2 * ‖w‖)) • w)) ⟨y, subset_closure hy⟩).trans h.le
-    simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_smul, A.coord_smul i _ _ hy,
-      norm_smul, Real.norm_of_nonneg hc₀.le] at h'
-    rw [div_mul_eq_mul_div, le_div_iff₀ hε]
-    calc ‖A.coord i (B.continuousSection hs w) y‖ * ε
-        = 2 * ‖w‖ * (ε / (2 * ‖w‖) * ‖A.coord i (B.continuousSection hs w) y‖) := by
-          field_simp
-      _ ≤ 2 * ‖w‖ * 1 := by gcongr
-      _ = 2 * ‖w‖ := mul_one _
-  choose C hC₀ hC using hbound
+  choose C hC₀ hC using B.exists_norm_coord_continuousSection_le hs A
   refine ⟨⋃ i, A.totalSpaceChart i '' (closure (A.image i : Set E) ×ˢ
     Metric.closedBall 0 (C i * R)), isCompact_iUnion fun i ↦
       ((A.isCompact_closure_image i).prod (isCompact_closedBall _ _)).image_of_continuousOn
