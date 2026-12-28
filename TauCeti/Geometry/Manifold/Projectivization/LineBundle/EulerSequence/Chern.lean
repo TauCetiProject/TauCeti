@@ -139,8 +139,8 @@ private theorem eulerChernCoefficients_congr {X : TopCat.{0}} (h : evenH(X) 1)
     eulerChernCoefficients c h :=
   (congrArg (fun t ↦ eulerChernCoefficients t h) hc).mpr hclasses
 
-private theorem subbundleFirstChernClass_eq_of_range {B F : Type} [TopologicalSpace B] [CompactSpace B]
-    [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+private theorem subbundleFirstChernClass_eq_of_range {B F : Type} [TopologicalSpace B]
+    [CompactSpace B] [NormedAddCommGroup F] [NormedSpace ℂ F]
     {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
     [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
     [ContinuousFiberNorm F E]
@@ -174,7 +174,8 @@ private theorem subbundleFirstChernClass_eq_of_range {B F : Type} [TopologicalSp
     hW.totalChernClass 1 =
         TauCeti.totalChernClass (Fin 1 → ℂ) (fun x ↦ ↥(W x)) (EuclideanSpace ℂ (Fin 1)) 1 :=
       congrArg (fun (c : ⨁ k, evenH(TopCat.of B) k) ↦ c 1) hW.totalChernClass_def
-    _ = chernClass (Fin 1 → ℂ) (fun x ↦ ↥(W x)) (EuclideanSpace ℂ (Fin 1)) 1 := totalChernClass_apply 1
+    _ = chernClass (Fin 1 → ℂ) (fun x ↦ ↥(W x)) (EuclideanSpace ℂ (Fin 1)) 1 :=
+      totalChernClass_apply 1
     _ = _ := by rw [chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass, ← hfirst]
 
 namespace Projectivization
@@ -267,7 +268,8 @@ def eulerCoordinateInjection
 theorem eulerCoordinateInjection_apply
     (j : ∀ x : Base n, Line n x →L[ℂ] (Fin N → ℂ)) (hj : ∀ x, Injective (j x))
     (i : Fin (n + 1)) (x : Base n) (c : Line n x) (p : Fin (n + 1) × Fin N) :
-    ((eulerCoordinateInjection j hj i x c).val) p = j x (Pi.single (M := fun _ ↦ ℂ) i c p.1) p.2 := by
+    ((eulerCoordinateInjection j hj i x c).val) p =
+      j x (Pi.single (M := fun _ ↦ ℂ) i c p.1) p.2 := by
   rfl
 
 theorem isOrtho_eulerCoordinateRanges
@@ -306,7 +308,8 @@ theorem iSup_eulerCoordinateRanges
   let a : Fin (n + 1) → ℂ := e.symm u
   have ha : (∑ i : Fin (n + 1), Pi.single i (a i)) = a := by
     funext i
-    simpa only [Finset.sum_apply, Finset.mem_univ, ite_true] using Finset.sum_pi_single i a Finset.univ
+    simpa only [Finset.sum_apply, Finset.mem_univ, ite_true] using
+      Finset.sum_pi_single i a Finset.univ
   have hu : (∑ i : Fin (n + 1), eulerCoordinateInjection j hj i x (a i)) = u := by
     change (∑ i : Fin (n + 1), e (Pi.single i (a i))) = u
     calc
@@ -379,7 +382,8 @@ theorem continuous_eulerRadialInAmbient
 
 theorem continuous_eulerTangentInAmbient
     (hc : Continuous fun p : TotalSpace ℂ (Line n) ↦ j p.proj p.snd) :
-    Continuous fun p : TotalSpace (Fin n → ℂ) Tangent ↦ (eulerTangentInImage j hj p.proj p.snd).val := by
+    Continuous fun p : TotalSpace (Fin n → ℂ) Tangent ↦
+      (eulerTangentInImage j hj p.proj p.snd).val := by
   simp only [tangentInAmbient_apply]
   let f (p : TotalSpace (Fin n → ℂ) Tangent) :
       TotalSpace (Fin (n + 1) → ℂ) (eulerMiddle n).Fiber :=
@@ -393,7 +397,8 @@ theorem continuous_eulerTangentInAmbient
 
 theorem continuous_eulerCoordinateInAmbient
     (hc : Continuous fun p : TotalSpace ℂ (Line n) ↦ j p.proj p.snd) (i : Fin (n + 1)) :
-    Continuous fun p : TotalSpace ℂ (Line n) ↦ (eulerCoordinateInjection j hj i p.proj p.snd).val := by
+    Continuous fun p : TotalSpace ℂ (Line n) ↦
+      (eulerCoordinateInjection j hj i p.proj p.snd).val := by
   simp only [coordinateInAmbient_apply]
   let f (p : TotalSpace ℂ (Line n)) :
       TotalSpace (Fin (n + 1) → ℂ) (eulerMiddle n).Fiber :=
@@ -455,7 +460,8 @@ include hc in
 theorem continuous_eulerCoordinateInImage (i : Fin (n + 1)) :
     Continuous (fun p : TotalSpace ℂ (Line n) ↦ TotalSpace.mk' (Fin (n + 1) → ℂ)
       (E := MiddleImage j) p.proj (eulerCoordinateInjection j hj i p.proj p.snd)) :=
-  continuous_image_totalSpace j (FiberBundle.continuous_proj _ _) (continuous_eulerCoordinateInAmbient j hj hc i)
+  continuous_image_totalSpace j (FiberBundle.continuous_proj _ _)
+    (continuous_eulerCoordinateInAmbient j hj hc i)
 
 omit hM in
 include hc in
@@ -476,7 +482,8 @@ include hc in
 theorem continuous_eulerTangentInImage :
     Continuous (fun p : TotalSpace (Fin n → ℂ) Tangent ↦ TotalSpace.mk' (Fin (n + 1) → ℂ)
       (E := MiddleImage j) p.proj (eulerTangentInImage j hj p.proj p.snd)) :=
-  continuous_image_totalSpace j (FiberBundle.continuous_proj _ _) (continuous_eulerTangentInAmbient j hj hc)
+  continuous_image_totalSpace j (FiberBundle.continuous_proj _ _)
+    (continuous_eulerTangentInAmbient j hj hc)
 
 omit hM in
 private theorem injective_eulerCoordinate (i : Fin (n + 1)) (x : Base n) :
@@ -515,7 +522,8 @@ public abbrev integralHyperplaneClass (n : ℕ) : evenH(TopCat.of (ℙ ℂ (Fin 
   (TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))).uliftIntegralCohomologyEquiv 2 (hyperplaneClass n)
 
 private theorem eulerCoordinateFirstChern (i : Fin (n + 1)) :
-    (eulerCoordinateFrames j hj hc i).totalChernClass (E := MiddleImage j) 1 = integralHyperplaneClass n := by
+    (eulerCoordinateFrames j hj hc i).totalChernClass (E := MiddleImage j) 1 =
+      integralHyperplaneClass n := by
   let φ (x : Base n) : Line n x →L[ℂ] MiddleImage j x := eulerCoordinateInjection j hj i x
   have hφ (x : Base n) : Injective (φ x) := injective_eulerCoordinate j hj i x
   have hcφ : Continuous (fun p : TotalSpace ℂ (Line n) ↦
@@ -582,7 +590,8 @@ theorem exists_eulerLineEmbedding (n : ℕ) :
   exists_continuous_injective_fin_of_compactSpace (𝕜 := ℂ) (F := ℂ) (E := Line n)
 
 /-- The actual inclusion of the common zero locus of the three Enriques quadrics. -/
-public def enriquesEulerInclusion : C(enriquesZeroSet, ℙ ℂ (Fin 6 → ℂ)) := ⟨Subtype.val, continuous_subtypeVal⟩
+public def enriquesEulerInclusion : C(enriquesZeroSet, ℙ ℂ (Fin 6 → ℂ)) :=
+  ⟨Subtype.val, continuous_subtypeVal⟩
 
 local instance : CompactSpace enriquesZeroSet := by
   apply isCompact_iff_compactSpace.mp
@@ -600,7 +609,8 @@ five-space. -/
 theorem eulerTangentChernClasses_five :
     eulerChernCoefficients ((eulerTangentFrames j₅ hj₅ hc₅).totalChernClass (E := MiddleImage j₅))
       (integralHyperplaneClass 5) :=
-  eulerChernCoefficients_congr (integralHyperplaneClass 5) (eulerTangentTotalChern_eq_pow j₅ hj₅ hc₅)
+  eulerChernCoefficients_congr (integralHyperplaneClass 5)
+    (eulerTangentTotalChern_eq_pow j₅ hj₅ hc₅)
     (eulerChernCoefficients_power (TopCat.of (Base 5)) (integralHyperplaneClass 5))
 
 /-- The pullback of the positive hyperplane class along the actual Enriques inclusion. -/
@@ -620,8 +630,8 @@ theorem eulerTangentChernClasses_enriques :
   let hT := eulerTangentFrames j₅ hj₅ hc₅
   have hp := hT.totalChernClass_pullback (E := MiddleImage j₅) enriquesEulerInclusion
   obtain ⟨h₁, h₂⟩ := eulerTangentChernClasses_five j₅ hj₅ hc₅
-  have h := eulerIntegralCupPullback (TopCat.ofHom enriquesEulerInclusion) (integralHyperplaneClass 5)
-    (hT.totalChernClass (E := MiddleImage j₅)) h₁ h₂
+  have h := eulerIntegralCupPullback (TopCat.ofHom enriquesEulerInclusion)
+    (integralHyperplaneClass 5) (hT.totalChernClass (E := MiddleImage j₅)) h₁ h₂
   let X := TopCat.of enriquesZeroSet
   exact ⟨(congrArg (fun (c : ⨁ k, evenH(X) k) ↦ c 1) hp).trans h.1,
     (congrArg (fun (c : ⨁ k, evenH(X) k) ↦ c 2) hp).trans h.2⟩
@@ -663,7 +673,8 @@ public def eulerTangentTotalChernClass (n : ℕ) : ⨁ i, evenH(TopCat.of (ℙ �
 one plus the positive hyperplane class determined by the Euler sequence. -/
 public theorem eulerTangentTotalChernClass_eq_pow (n : ℕ) :
     eulerTangentTotalChernClass n =
-      (1 + DirectSum.of evenH(TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))) 1 (integralHyperplaneClass n)) ^ (n + 1) := by
+      (1 + DirectSum.of evenH(TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))) 1
+        (integralHyperplaneClass n)) ^ (n + 1) := by
   let j := eulerLineEmbedding n
   let hj := eulerLineEmbedding_injective n
   let hc := eulerLineEmbedding_continuous n

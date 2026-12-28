@@ -120,8 +120,10 @@ theorem contMDiff_eulerSplittingInverse :
   have htan := hid.2.comp p hsnd
   have hcoordC := hbaseChart.prodMk_space (hfst.prodMk_space htan)
   have hcoord := hcoordC.restrictScalars ℝ
-  simp only [I, ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] at hcoord
-  have hnorm := (contDiff_eulerSplittingInverseCoordinates (r := ∞) j).contDiffAt.contMDiffAt.comp p hcoord
+  simp only [I, ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars]
+    at hcoord
+  have hnorm :=
+    (contDiff_eulerSplittingInverseCoordinates (r := ∞) j).contDiffAt.contMDiffAt.comp p hcoord
   refine hnorm.congr_of_eventuallyEq ?_
   filter_upwards [hbase.continuousAt.preimage_mem_nhds hU] with q hq
   rcases q with ⟨c, x, t⟩

@@ -53,7 +53,8 @@ def radialScalar {m : ℕ} (v a : Fin m → ℂ) : ℂ :=
 
 private theorem euclideanInner_self_eq_normSq_sum {m : ℕ} (v : Fin m → ℂ) :
     ⟪v, v⟫ₑ = (↑(∑ k, Complex.normSq (v k)) : ℂ) := by
-  simp only [euclideanInner_eq_sum, Complex.ofReal_sum, Complex.normSq_eq_conj_mul_self, starRingEnd_apply]
+  simp only [euclideanInner_eq_sum, Complex.ofReal_sum, Complex.normSq_eq_conj_mul_self,
+    starRingEnd_apply]
 
 /-- The coefficient is the Hermitian pairing divided by the squared length. -/
 theorem radialScalar_eq_sum {m : ℕ} (v a : Fin m → ℂ) :
@@ -195,7 +196,8 @@ theorem eulerSplitting_homogeneousVector {v : Fin (n + 1) → ℂ} (hv : v ≠ 0
   have ht : mfderivMk (eulerRepresentative x) ((v j)⁻¹ • a) = mfderivMk v a := by
     rw [hnormalized]
     exact mfderivMk_smul_smul hv (inv_ne_zero hnonzero) a
-  exact Prod.ext ((eulerSplitting_fst x _).trans hr) ((eulerSplitting_snd x _).trans ((eulerQuotient_apply x _).trans ht))
+  exact Prod.ext ((eulerSplitting_fst x _).trans hr)
+    ((eulerSplitting_snd x _).trans ((eulerQuotient_apply x _).trans ht))
 
 /-- In every affine chart the radial projection is the Hermitian coefficient of the chart
 representative and the middle-bundle coordinate. -/

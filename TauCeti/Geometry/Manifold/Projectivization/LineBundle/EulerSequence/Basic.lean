@@ -126,7 +126,8 @@ theorem eulerRadial_localTriv {x : ℙ ℂ (Fin (n + 1) → ℂ)} {j : Fin (n + 
 theorem contMDiff_eulerRadial :
     ContMDiff (𝓘(ℂ, Fin n → ℂ).prod 𝓘(ℂ)) (𝓘(ℂ, Fin n → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)) ω
       (fun p : ℙ ℂ (Fin (n + 1) → ℂ) × ℂ ↦
-        TotalSpace.mk' (Fin (n + 1) → ℂ) (E := (eulerMiddle n).Fiber) p.1 (eulerRadial p.1 p.2)) := by
+        TotalSpace.mk' (Fin (n + 1) → ℂ) (E := (eulerMiddle n).Fiber) p.1
+          (eulerRadial p.1 p.2)) := by
   intro p
   let j := (eulerMiddle n).indexAt p.1
   have hU := (isOpen_affineOpen j).mem_nhds (mem_affineOpen_twistSumCore_indexAt _ p.1)
