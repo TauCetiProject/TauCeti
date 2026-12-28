@@ -104,16 +104,14 @@ example :
 example : IdealFamilyLimit.proj
     (⟨cyclotomic 3 ℤ, cyclotomic_mem_cycloIndex rfl⟩ : cycloIndex ℤ {3})
     (laurentEquiv ℤ {3} (fromPoly ℤ {3} (1 - X))) = Ideal.Quotient.mk _ (1 - T 1) := by
-  rw [laurentEquiv_fromPoly, IdealFamilyLimit.proj_algebraMap, map_sub toLaurent, map_one,
-    toLaurent_X]
+  simp
 
 /-- Modulo `P_1 = 1 - q`, the inverse of `q` becomes `1` in `lim_N ℤ[q,q⁻¹]/(P_N)`. -/
 example : IdealFamilyLimit.proj 1 (laurentFactorialEquiv ℤ ↑(unitX ℤ {n | 0 < n})⁻¹) = 1 := by
   rw [laurentFactorialEquiv_val_inv_unitX, IdealFamilyLimit.proj_algebraMap,
     ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq, Ideal.mem_span_singleton]
-  exact ⟨T (-1), by
-    rw [factorialPoly_succ, factorialPoly_zero, one_mul, zero_add, pow_one, map_sub toLaurent,
-      map_one, toLaurent_X, sub_mul, one_mul, ← T_add, add_neg_cancel, T_zero]⟩
+  -- The simp lemma `T_mul` would commute `T 1 * T (-1)` forever.
+  exact ⟨T (-1), by simp [factorialPoly_one, sub_mul, -T_mul, ← T_add]⟩
 
 /-- With no orders, the Laurent completion is zero. -/
 example : Subsingleton (LaurentCycloCompletion ℤ ∅) :=
