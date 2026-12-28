@@ -348,12 +348,10 @@ theorem collisionLoss_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace �
     collisionLoss g v = g v *
       ((volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E - 1)))).real (ball 0 1) *
         ∫ w, ‖w - v‖ * g w) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · simp [collisionLoss_def, Subsingleton.elim _ (0 : E)]
-  · simp only [collisionLoss_def, integral_mul_const, integral_positive_inner_volume_toSphere,
-      ← integral_const_mul]
-    congr! 2
-    ring
+  simp only [collisionLoss_def, integral_mul_const, integral_positive_inner_volume_toSphere,
+    ← integral_const_mul]
+  congr! 2
+  ring
 
 /-- **The loss term in `ℝ^d`**: `collisionLoss_eq` in Euclidean coordinates. -/
 theorem collisionLoss_euclideanSpace {d : ℕ} (g : EuclideanSpace ℝ (Fin d) → ℝ)
