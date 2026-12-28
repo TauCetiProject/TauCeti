@@ -31,12 +31,13 @@ In the namespace `MeasureTheory.ProbabilityMeasure`:
 * `tendsto_quantile_of_tendsto_of_continuousAt`: weak convergence implies convergence of the
   quantiles at the continuity points of the limiting quantile function.
 * `ae_tendsto_quantile_of_tendsto` and `ae_tendsto_quantile_unitInterval_of_tendsto`: weak
-  convergence implies almost everywhere convergence of the quantile functions, on `(0, 1)` and on
-  `unitInterval`.
-* `tendsto_of_tendsto_quantile_of_dense`: convergence of the quantiles at a dense set of levels
-  implies weak convergence.
+  convergence implies almost everywhere convergence of the quantile functions, on `(0, 1)` for any
+  measure on the levels without atoms there, and on `unitInterval` for Lebesgue measure.
+* `tendsto_of_tendsto_quantile_of_dense`: convergence of the quantiles at a set of levels dense in
+  `(0, 1)` implies weak convergence.
 * `tendsto_iff_ae_tendsto_quantile` and `tendsto_iff_forall_continuousAt_tendsto_quantile`: the two
-  characterizations of weak convergence.
+  characterizations of weak convergence. The first holds for any measure on the levels that has no
+  atoms in `(0, 1)` and whose support contains `(0, 1)`, such as Lebesgue measure.
 
 ## References
 
@@ -68,11 +69,13 @@ theorem tendsto_quantile_of_tendsto_of_continuousAt (h : Tendsto P l (𝓝 Q)) {
     (fun _ ↦ tendsto_cdf_of_tendsto_of_continuousAt h) hu hcont.continuousWithinAt
 
 /-- Weak convergence of probability measures on `ℝ` implies convergence of their quantile functions
-at almost every level of `(0, 1)`. -/
-theorem ae_tendsto_quantile_of_tendsto (h : Tendsto P l (𝓝 Q)) :
-    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
+at almost every level of `(0, 1)`, for any measure `ρ` on the levels that has no atoms in
+`(0, 1)`. -/
+theorem ae_tendsto_quantile_of_tendsto (h : Tendsto P l (𝓝 Q)) (ρ : Measure ℝ)
+    [NullSingletonClass (ρ.restrict (Ioo (0 : ℝ) 1))] :
+    ∀ᵐ u ∂ρ.restrict (Ioo (0 : ℝ) 1),
       Tendsto (fun i ↦ (P i : Measure ℝ).quantile u) l (𝓝 ((Q : Measure ℝ).quantile u)) :=
-  Measure.ae_tendsto_quantile_of_tendsto_cdf volume _ _
+  Measure.ae_tendsto_quantile_of_tendsto_cdf ρ _ _
     (dense_setOf_continuousAt_cdf (Q : Measure ℝ))
     fun _ ↦ tendsto_cdf_of_tendsto_of_continuousAt h
 
@@ -83,17 +86,17 @@ representation theorem on the real line. -/
 theorem ae_tendsto_quantile_unitInterval_of_tendsto (h : Tendsto P l (𝓝 Q)) :
     ∀ᵐ u : unitInterval,
       Tendsto (fun i ↦ (P i : Measure ℝ).quantile u) l (𝓝 ((Q : Measure ℝ).quantile u)) := by
-  have hq := ae_tendsto_quantile_of_tendsto h
+  have hq := ae_tendsto_quantile_of_tendsto h volume
   rw [restrict_Ioo_eq_restrict_Icc] at hq
   exact unitInterval.measurePreserving_subtypeVal.quasiMeasurePreserving.ae hq
 
-/-- Convergence of the quantiles of probability measures on `ℝ` at the levels of a dense set that
-lie in `(0, 1)` implies weak convergence. -/
-theorem tendsto_of_tendsto_quantile_of_dense {D : Set ℝ} (hD : Dense D)
+/-- Convergence of the quantiles of probability measures on `ℝ` at the levels in `(0, 1)` of a set
+that is dense in `(0, 1)` implies weak convergence. -/
+theorem tendsto_of_tendsto_quantile_of_dense {D : Set ℝ} (hD : Ioo (0 : ℝ) 1 ⊆ closure D)
     (h : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 →
       Tendsto (fun i ↦ (P i : Measure ℝ).quantile u) l (𝓝 ((Q : Measure ℝ).quantile u))) :
     Tendsto P l (𝓝 Q) := by
-  obtain ⟨C, hCD, hC, hCdense⟩ := hD.exists_countable_dense_subset
+  obtain ⟨C, hC, hCD, hDC⟩ := TopologicalSpace.exists_countable_dense_subset D
   have := (hC.mono inter_subset_left : (C ∩ Ioo (0 : ℝ) 1).Countable).to_subtype
   -- Convergence of the quantiles at the levels of `C` in `(0, 1)` is convergence to a countably
   -- generated filter `F` on probability measures, so it suffices that `F ≤ 𝓝 Q`.
@@ -101,19 +104,23 @@ theorem tendsto_of_tendsto_quantile_of_dense {D : Set ℝ} (hD : Dense D)
     comap (fun R ↦ (R : Measure ℝ).quantile u) (𝓝 ((Q : Measure ℝ).quantile u))
   have hF : Tendsto id F (𝓝 Q) :=
     tendsto_iff_forall_continuousAt_tendsto_cdf.2 fun _ ↦
-      Measure.tendsto_cdf_of_tendsto_quantile_of_continuousAt _ _ hCdense fun u huC hu ↦
-        tendsto_comap.mono_left (iInf_le _ (⟨u, huC, hu⟩ : ↥(C ∩ Ioo (0 : ℝ) 1)))
+      Measure.tendsto_cdf_of_tendsto_quantile_of_continuousAt _ _
+        (hD.trans (closure_minimal hDC isClosed_closure)) fun u huC hu ↦
+          tendsto_comap.mono_left (iInf_le _ (⟨u, huC, hu⟩ : ↥(C ∩ Ioo (0 : ℝ) 1)))
   exact hF.comp (tendsto_iInf.2 fun u ↦
     tendsto_comap_iff.2 (h u (hCD u.property.1) u.property.2))
 
 /-- Probability measures on `ℝ` converge weakly if and only if their quantile functions converge at
-almost every level of `(0, 1)`. -/
-theorem tendsto_iff_ae_tendsto_quantile :
-    Tendsto P l (𝓝 Q) ↔ ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
+almost every level of `(0, 1)`, for any measure `ρ` on the levels that has no atoms in `(0, 1)` and
+whose support contains `(0, 1)`. -/
+theorem tendsto_iff_ae_tendsto_quantile {ρ : Measure ℝ}
+    [NullSingletonClass (ρ.restrict (Ioo (0 : ℝ) 1))] (hρ : Ioo (0 : ℝ) 1 ⊆ ρ.support) :
+    Tendsto P l (𝓝 Q) ↔ ∀ᵐ u ∂ρ.restrict (Ioo (0 : ℝ) 1),
       Tendsto (fun i ↦ (P i : Measure ℝ).quantile u) l (𝓝 ((Q : Measure ℝ).quantile u)) where
-  mp := ae_tendsto_quantile_of_tendsto
+  mp h := ae_tendsto_quantile_of_tendsto h ρ
   mpr h := tendsto_of_tendsto_quantile_of_dense
-    (Measure.dense_of_ae ((ae_restrict_iff' measurableSet_Ioo).1 h)) fun _ hu ↦ hu
+    (hρ.trans (Measure.support_subset_of_isClosed isClosed_closure
+      (mem_of_superset ((ae_restrict_iff' measurableSet_Ioo).1 h) subset_closure))) fun _ hu ↦ hu
 
 /-- Probability measures on `ℝ` converge weakly if and only if their quantiles converge at every
 level of `(0, 1)` at which the limiting quantile function is continuous. -/
@@ -122,7 +129,8 @@ theorem tendsto_iff_forall_continuousAt_tendsto_quantile :
       Tendsto (fun i ↦ (P i : Measure ℝ).quantile u) l (𝓝 ((Q : Measure ℝ).quantile u)) where
   mp h _ := tendsto_quantile_of_tendsto_of_continuousAt h
   mpr h := by
-    refine tendsto_iff_ae_tendsto_quantile.2 ?_
+    refine (tendsto_iff_ae_tendsto_quantile (ρ := volume)
+      ((subset_univ _).trans_eq Measure.support_eq_univ.symm)).2 ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo,
       (Measure.monotoneOn_quantile (Q : Measure ℝ)).ae_continuousWithinAt volume
         measurableSet_Ioo.nullMeasurableSet] with u hu hcont

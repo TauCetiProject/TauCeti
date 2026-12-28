@@ -62,7 +62,7 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
       (ν.map g : Measure ℝ)).quasiMeasurePreserving.ae_eq_comp hright_ae
   have hq : ∀ᵐ u ∂μ, Tendsto (fun n => ((P n).map g : Measure ℝ).quantile u) atTop
       (𝓝 ((Q.map g : Measure ℝ).quantile u)) :=
-    ae_tendsto_quantile_of_tendsto hlim
+    ae_tendsto_quantile_of_tendsto hlim volume
   have hU : ∀ᵐ u ∂μ, ∀ n, g (hg.invFun (((P n).map g : Measure ℝ).quantile u)) =
       ((P n).map g : Measure ℝ).quantile u :=
     ae_all_iff.mpr fun n => hright (P n)

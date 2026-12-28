@@ -67,7 +67,7 @@ example :
     ((Probability.continuous_quantile_gaussianReal hu).tendsto (0, 1)).comp
       (tendsto_const_nhds.prodMk_nhds hvar)
   exact ⟨hq, ProbabilityMeasure.tendsto_iff_forall_continuousAt_tendsto_quantile.2
-    fun u hu _ ↦ hq u hu⟩
+    fun u hu _ ↦ by simpa only [Measure.coe_toProbabilityMeasure] using hq u hu⟩
 
 /-! ### Bernoulli laws -/
 
@@ -96,7 +96,7 @@ example : ∃ (P : ℕ → ProbabilityMeasure ℝ) (Q : ProbabilityMeasure ℝ),
     Ber((1 : ℝ), 0, p₀).toProbabilityMeasure, ?_, fun n ↦ ?_, ?_⟩
   · -- At a level other than `1 / 2`, the quantiles are eventually constant.
     refine ProbabilityMeasure.tendsto_of_tendsto_quantile_of_dense
-      (dense_compl_singleton (1 / 2 : ℝ)) fun u hne hu ↦ tendsto_const_nhds.congr' ?_
+      (fun u _ ↦ dense_compl_singleton (1 / 2 : ℝ) u) fun u hne hu ↦ tendsto_const_nhds.congr' ?_
     simp only [Measure.coe_toProbabilityMeasure, hq _ hu, hp₀]
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · filter_upwards [hlim.eventually_const_lt hlt] with n hn
