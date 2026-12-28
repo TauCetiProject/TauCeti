@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.MeanZero
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 
 /-!
 # The positive spectral bottom of `Γ \ ℍ`
@@ -19,8 +20,9 @@ of the `u` with `∫ u dμ_Γ = 0`. The **positive spectral bottom** of `Γ \ �
 
 Removing the constants, which span the kernel of `Δ`, makes this the bottom of the spectrum of `Δ`
 on the orthogonal complement of its kernel: the Rayleigh infimum over all nonzero vectors is `0`,
-attained by the constant `1`. This is the number that the Selberg eigenvalue conjecture bounds below
-by `1/4`, and that Luo, Rudnick and Sarnak bound below by `21/100` for congruence subgroups.
+attained by the constant `1`. For congruence subgroups `Γ`, this is the number that Selberg's
+eigenvalue conjecture bounds below by `1/4` and that Luo, Rudnick and Sarnak bound below by
+`21/100`; neither bound is asserted for general finite-index `Γ`.
 
 The set of Rayleigh quotients is nonempty, since `H⁰` contains a vector of the domain of `Δ` on
 which `Δ` does not vanish (`Subgroup.exists_mem_meanZeroL2_friedrichsLaplacian_ne_zero`), and it is
@@ -37,9 +39,10 @@ that is over the mean-zero vectors of finite energy
 
 `λ′₁(Γ) = inf {re q(u, u) / ‖u‖² : u ∈ dom q ∩ H⁰, u ≠ 0}`.
 
-Indeed `Δ` is the Friedrichs extension of its restriction to the periodized test functions, and the
-mean-zero parts of these approximate every mean-zero vector of finite energy together with its
-energy (`LinearPMap.exists_seq_mem_tendsto_inner_friedrichsExtension`). In particular
+Indeed `Δ` is the operator of the closed form `q`, and since the orthogonal complement of `H⁰` is
+the kernel of `Δ`, the mean-zero vectors of the domain of `Δ` approximate every mean-zero vector of
+finite energy together with its energy
+(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). In particular
 `λ′₁(Γ) ‖u‖² ≤ re q(u, u)` for every mean-zero `u` of finite energy
 (`Subgroup.positiveSpectralBottom_mul_norm_sq_le_re_dirichletForm`), which is the form in which a
 lower bound for `λ′₁(Γ)` becomes an inequality for the Dirichlet energy.
@@ -212,11 +215,9 @@ theorem le_positiveSpectralBottom_iff_dirichletForm {c : ℝ} :
   rw [le_positiveSpectralBottom_iff]
   refine ⟨fun h ↦ ?_, fun h u hu ↦ ?_⟩
   · -- Mean-zero vectors of the domain of `Δ` approximate those of finite energy.
-    have key := LinearPMap.mul_norm_sq_le_re_friedrichsClosedForm_form_of_mem
-      Γ.isSymmetricBoundedBelow_periodizedLaplacian Γ.dense_domain_periodizedLaplacian
-      (U := Γ.quotientVolume.meanZeroL2 ℂ) (c := c)
-    rw [← friedrichsLaplacian_eq_friedrichsExtension, ← dirichletForm_eq_friedrichsClosedForm]
-      at key
+    have key := Γ.dirichletForm.mul_norm_sq_le_re_form_of_mem Γ.isClosed_dirichletForm
+      Γ.dense_domain_dirichletForm (U := Γ.quotientVolume.meanZeroL2 ℂ) (c := c)
+    rw [operator_dirichletForm] at key
     exact key Γ.orthogonal_meanZeroL2_eq_ker_friedrichsLaplacian.le h
   · simpa only [dirichletForm_form_eq_inner] using
       h ⟨u, Γ.domain_friedrichsLaplacian_le_domain_dirichletForm u.property⟩ hu
