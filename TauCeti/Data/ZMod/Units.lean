@@ -42,8 +42,10 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   (`LeanModularForms/HeckeRIngs/GLn/SL2Surjection.lean`, Chris Birkbeck); its consumers include
   `TauCeti.gamma1CuspLabel_surjective` in
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
-  `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
+  `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_isCoprime` in
   `TauCeti/NumberTheory/ModularForms/EisensteinSeries/GammaSet.lean`.
+* `ZMod.isCoprime_intCast_iff_coprime_gcd` — two integers are coprime modulo `d` exactly when
+  their gcd is prime to `d`.
 * `ZMod.comp_unitsMap_eq_comp_unitsMap_of_comp_mul_left` — a lowered unit homomorphism
   stays lowered after restricting to a multiple of its modulus.
 * `ZMod.exists_unitOfCoprime_eq` — every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural
@@ -250,6 +252,27 @@ theorem IsCoprime.exists_int_lifts {a c : ZMod d}
     conv_rhs => rw [← Int.emod_add_ediv_mul a₁ c₁]
     push_cast
     rw [hr₀, hc₀]
+
+/-- Two integers are coprime modulo `d` exactly when their gcd is prime to `d`. -/
+theorem ZMod.isCoprime_intCast_iff_coprime_gcd {m n : ℤ} :
+    IsCoprime (m : ZMod d) (n : ZMod d) ↔ Nat.Coprime (m.gcd n) d := by
+  constructor
+  · intro h
+    have hdvd (a : ℤ) (ha : (m.gcd n : ℤ) ∣ a) : ((m.gcd n : ℕ) : ZMod d) ∣ (a : ZMod d) := by
+      simpa using map_dvd (Int.castRingHom (ZMod d)) ha
+    exact (ZMod.isUnit_iff_coprime _ _).mp
+      (h.isUnit_of_dvd' (hdvd m (Int.gcd_dvd_left m n)) (hdvd n (Int.gcd_dvd_right m n)))
+  · intro hcop
+    obtain ⟨u, hu⟩ := (ZMod.isUnit_iff_coprime _ _).mpr hcop
+    have hbez := congrArg ((↑) : ℤ → ZMod d) (Int.gcd_eq_gcd_ab m n)
+    push_cast at hbez
+    refine ⟨↑u⁻¹ * m.gcdA n, ↑u⁻¹ * m.gcdB n, ?_⟩
+    have h1 : (↑u⁻¹ : ZMod d) * (m.gcdA n : ZMod d) * m +
+        (↑u⁻¹ : ZMod d) * (m.gcdB n : ZMod d) * n =
+        (↑u⁻¹ : ZMod d) * (u : ZMod d) := by
+      rw [hu, hbez]
+      ring
+    rw [h1, Units.inv_mul]
 
 /-- **Every unit of `ZMod d` is `ZMod.unitOfCoprime` of a natural number coprime to `d`.**
 A property of all units may therefore be checked on the units of this shape. -/
