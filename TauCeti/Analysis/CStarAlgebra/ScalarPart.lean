@@ -26,7 +26,9 @@ bijectivity is the hypothesis, and the inverse is bundled with its positivity.
 * `CStarAlgebra.scalarPart_nonneg_iff`, `CStarAlgebra.scalarPart_pos_iff`: the scalar part
   preserves and reflects positivity and strict positivity;
 * `CStarAlgebra.norm_scalarPart`: taking the scalar part preserves norms;
-* `CStarAlgebra.scalarPart_of_nonneg`: the scalar part of a positive element is its norm.
+* `CStarAlgebra.scalarPart_of_nonneg`: the scalar part of a positive element is its norm;
+* `CStarAlgebra.norm_sum_of_nonneg_of_surjective`: if every element is a scalar multiple of the
+  identity, the norm is additive on finite sums of positive elements.
 -/
 
 public section
@@ -91,5 +93,18 @@ theorem scalarPart_injective : Function.Injective (scalarPart hA) :=
 theorem scalarPart_of_nonneg {a : A} (ha : 0 ≤ a) : scalarPart hA a = (‖a‖ : ℂ) := by
   rw [← norm_scalarPart hA a]
   exact (RCLike.norm_of_nonneg' (map_nonneg _ ha)).symm
+
+/-- If every element of the C*-algebra `A` is a scalar multiple of the identity, then the norm is
+additive on finite sums of positive elements. The algebra `A` may be zero. -/
+theorem norm_sum_of_nonneg_of_surjective {ι : Type*} {s : Finset ι} {a : ι → A}
+    (hA : Function.Surjective (algebraMap ℂ A)) (ha : ∀ i ∈ s, 0 ≤ a i) :
+    ‖∑ i ∈ s, a i‖ = ∑ i ∈ s, ‖a i‖ := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · simp [Subsingleton.elim _ (0 : A)]
+  · have hA' : Function.Bijective (algebraMap ℂ A) := ⟨(algebraMap ℂ A).injective, hA⟩
+    have h := map_sum (scalarPart hA') a s
+    rw [scalarPart_of_nonneg hA' (Finset.sum_nonneg ha),
+      Finset.sum_congr rfl fun i hi ↦ scalarPart_of_nonneg hA' (ha i hi)] at h
+    exact_mod_cast h
 
 end CStarAlgebra

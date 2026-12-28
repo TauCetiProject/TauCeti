@@ -187,18 +187,12 @@ theorem exists_forall_norm_sectionClassicalPrincipalSymbol_sub_le
   borelize G
   set ν : Measure G := Measure.haarMeasure ⊤
   -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
-  obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
-    (E := CoordinateSpace n) (M := M)
-    (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
-    fun x _ ↦ Filter.inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x))
+  obtain ⟨N, x₀, θ, hθ', hθT⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
+      W F
   have hc (i : Fin N) : chartAt (CoordinateSpace n) (x₀ i) ∈
       IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
     IsManifold.chart_mem_maximalAtlas (x₀ i)
-  have hθ' (x : M) := hθ x (mem_univ x)
-  have hθT (i : Fin N) := (hθU i).2
   set T := fun i ↦ trivializationAt V E (x₀ i)
   set T' := fun i ↦ trivializationAt W F (x₀ i)
   -- The readings of `H` are continuous, with margins of closeness `δᵢ` along steps `η`.
@@ -452,8 +446,8 @@ theorem exists_contDiffOn_equivariant_homotopy_of_continuous_homotopy
     rw [← mem_closedBall_iff_norm] at h₀ h₁ ⊢
     have h := convex_closedBall (H p x ξ v) _ h₀ h₁ (sub_nonneg.2 hτ.2) hτ.1 (sub_add_cancel 1 τ)
     rwa [hQp, sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ _ (hB j))
-      (Submodule.smul_mem _ _ (hB (j + 1))), sectionClassicalPrincipalSymbol_smul (hB j),
-      sectionClassicalPrincipalSymbol_smul (hB (j + 1)), LinearMap.add_apply, LinearMap.smul_apply,
+      (Submodule.smul_mem _ _ (hB (j + 1))), sectionClassicalPrincipalSymbol_smul,
+      sectionClassicalPrincipalSymbol_smul, LinearMap.add_apply, LinearMap.smul_apply,
       LinearMap.smul_apply, Complex.coe_smul, Complex.coe_smul]
   have hell (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) : IsSectionClassicalElliptic m (Q p) := by
     refine isSectionClassicalElliptic_of_norm_sub_lt (hHb p hp) fun x ξ hξ v hv ↦

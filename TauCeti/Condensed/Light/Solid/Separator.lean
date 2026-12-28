@@ -8,12 +8,13 @@ module
 public import TauCeti.Condensed.Light.Solid.Projective
 
 import Mathlib.CategoryTheory.Generator.Preadditive
-import Mathlib.Data.Nat.Pairing
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.Condensed.Light.Basic
+import TauCeti.Condensed.Light.Cell
 import TauCeti.Condensed.Light.NullSequence.Projective
 import TauCeti.Condensed.Light.NullSequence.Sections
 import TauCeti.Topology.Category.LightProfinite.Approximation
+import TauCeti.Topology.Category.LightProfinite.Cell
 
 /-!
 # The solidified null sequence is a separator of light solid modules
@@ -125,207 +126,39 @@ private lemma eq_zero_of_point
 
 end Vanishing
 
-section Descent
-
-variable (S : LightProfinite.{u})
-
-/-- An injective coding of the points of the `n + 1`st finite quotient of `S`. -/
-private noncomputable def code (n : ℕ) : S.component (n + 1) → ℕ :=
-  (Countable.exists_injective_nat (S.component (n + 1))).choose
-
-private lemma code_injective (n : ℕ) : Function.Injective (code S n) :=
-  (Countable.exists_injective_nat (S.component (n + 1))).choose_spec
-
-/-- The function underlying `levelMap`. -/
-private noncomputable def levelMapFun (p : (liftedSequence ⊗ S : LightProfinite.{u})) :
-    liftedSequence.{u} :=
-  (liftedSequenceEquiv (fst liftedSequence.{u} S p)).elim sequenceInfty fun n ↦
-    sequencePoint (Nat.pair n (code S n (S.proj (n + 1) (snd liftedSequence.{u} S p))))
-
-private lemma levelMapFun_prodMk_sequencePoint (n : ℕ) (s : S) :
-    levelMapFun S (prodMk (sequencePoint n) s) =
-      sequencePoint (Nat.pair n (code S n (S.proj (n + 1) s))) := by
-  simp [levelMapFun]
-
-private lemma levelMapFun_prodMk_sequenceInfty (s : S) :
-    levelMapFun S (prodMk sequenceInfty s) = sequenceInfty := by
-  simp [levelMapFun]
-
-private lemma continuous_levelMapFun : Continuous (levelMapFun S) := by
-  refine continuous_of_isClopen_preimage_sequencePoint fun k ↦ ?_
-  have hset : levelMapFun S ⁻¹' {sequencePoint k} =
-      fst liftedSequence.{u} S ⁻¹' {sequencePoint k.unpair.1} ∩
-        (S.proj (k.unpair.1 + 1) ∘ snd liftedSequence.{u} S) ⁻¹'
-          {c | code S k.unpair.1 c = k.unpair.2} := by
-    ext p
-    induction p using prodMk_induction with | h c s
-    induction c using liftedSequence_cases with
-    | hpoint n =>
-      simp only [Set.mem_preimage, levelMapFun_prodMk_sequencePoint, Set.mem_singleton_iff,
-        sequencePoint_inj, Set.mem_inter_iff, fst_prodMk, Function.comp_apply, snd_prodMk,
-        Set.mem_ofPred_eq]
-      constructor
-      · rintro rfl
-        rw [Nat.unpair_pair]
-        exact ⟨rfl, rfl⟩
-      · rintro ⟨rfl, h⟩
-        rw [h, Nat.pair_unpair]
-    | hinfty => simp [levelMapFun_prodMk_sequenceInfty]
-  rw [hset]
-  exact ((isClopen_singleton_sequencePoint _).preimage
-    (fst liftedSequence.{u} S).hom.hom.continuous).inter
-      ((isClopen_discrete _).preimage
-        ((S.proj _).hom.hom.continuous.comp (snd liftedSequence.{u} S).hom.hom.continuous))
-
-/-- A map from `ℕ∪{∞} × S` to `ℕ∪{∞}` that keeps the limit point and records, at a finite index
-`n`, the index and the image of a point in the `n + 1`st finite quotient of `S`. -/
-private noncomputable def levelMap : liftedSequence.{u} ⊗ S ⟶ liftedSequence.{u} :=
-  CompHausLike.ofHom _ ⟨levelMapFun S, continuous_levelMapFun S⟩
-
-private lemma levelMap_apply (p : (liftedSequence ⊗ S : LightProfinite.{u})) :
-    levelMap S p = levelMapFun S p := (rfl)
-
-private lemma levelMap_eq_sequenceInfty_iff (p : (liftedSequence ⊗ S : LightProfinite.{u})) :
-    levelMap S p = sequenceInfty ↔ fst liftedSequence.{u} S p = sequenceInfty := by
-  induction p using prodMk_induction with | h c s
-  induction c using liftedSequence_cases with
-  | hpoint n => simp [levelMap_apply, levelMapFun_prodMk_sequencePoint]
-  | hinfty => simp [levelMap_apply, levelMapFun_prodMk_sequenceInfty]
-
-/-- Two points with the same image under `levelMap` lie both at infinity, or have the same
-images under the approximation family and under its shift. -/
-private lemma levelMap_eq_imp (p q : (liftedSequence ⊗ S : LightProfinite.{u}))
-    (h : levelMap S p = levelMap S q) :
-    (fst liftedSequence.{u} S p = sequenceInfty ∧ fst liftedSequence.{u} S q = sequenceInfty) ∨
-      (S.sequenceApprox p = S.sequenceApprox q ∧
-        (natShift ▷ S ≫ S.sequenceApprox) p = (natShift ▷ S ≫ S.sequenceApprox) q) := by
-  induction p using prodMk_induction with | h c s
-  induction q using prodMk_induction with | h c' s'
-  have hp := levelMap_eq_sequenceInfty_iff S (prodMk c s)
-  have hq := levelMap_eq_sequenceInfty_iff S (prodMk c' s')
-  induction c using liftedSequence_cases with
-  | hinfty => exact Or.inl ⟨rfl, by simp_all⟩
-  | hpoint n =>
-    induction c' using liftedSequence_cases with
-    | hinfty => simp_all
-    | hpoint n' =>
-      right
-      have h' := h
-      rw [levelMap_apply, levelMap_apply, levelMapFun_prodMk_sequencePoint,
-        levelMapFun_prodMk_sequencePoint, sequencePoint_inj, Nat.pair_eq_pair] at h'
-      obtain ⟨rfl, h'⟩ := h'
-      have hs := code_injective S n h'
-      have hs' : S.proj n s = S.proj n s' := by
-        rw [← S.proj_comp_transitionMap' n, Function.comp_apply, Function.comp_apply, hs]
-      simp only [ConcreteCategory.comp_apply, whiskerRight_prodMk, natShift_apply_sequencePoint,
-        sequenceApprox_prodMk_sequencePoint]
-      exact ⟨S.approx_eq_of_proj_eq hs', S.approx_eq_of_proj_eq hs⟩
-
-open Classical in
-/-- The function underlying `offLevelMap`. -/
-private noncomputable def offLevelMapFun (c : liftedSequence.{u}) : liftedSequence.{u} :=
-  if c ∈ Set.range (levelMap S) ∧ c ≠ sequenceInfty then sequenceInfty else c
-
-private lemma continuous_offLevelMapFun : Continuous (offLevelMapFun S) := by
-  refine continuous_of_isClopen_preimage_sequencePoint fun k ↦ ?_
-  by_cases hk : sequencePoint k ∈ Set.range (levelMap S)
-  · convert isClopen_empty
-    ext c
-    simp only [offLevelMapFun, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false,
-      iff_false]
-    split_ifs with hc
-    · exact sequenceInfty_ne_sequencePoint k
-    · rintro rfl
-      exact hc ⟨hk, sequencePoint_ne_sequenceInfty k⟩
-  · convert isClopen_singleton_sequencePoint k
-    ext c
-    simp only [offLevelMapFun, Set.mem_preimage, Set.mem_singleton_iff]
-    split_ifs with hc
-    · exact ⟨fun h ↦ absurd h (sequenceInfty_ne_sequencePoint k), fun h ↦ absurd (h ▸ hc.1) hk⟩
-    · rfl
-
-/-- The map from `ℕ∪{∞}` to itself that sends the finite points in the image of `levelMap S` to
-infinity and fixes the other points. -/
-private noncomputable def offLevelMap : liftedSequence.{u} ⟶ liftedSequence.{u} :=
-  CompHausLike.ofHom _ ⟨offLevelMapFun S, continuous_offLevelMapFun S⟩
-
-private lemma offLevelMap_apply (c : liftedSequence.{u}) : offLevelMap S c = offLevelMapFun S c :=
-  (rfl)
-
-private lemma inftyPoint_comp_offLevelMap : inftyPoint ≫ offLevelMap S = inftyPoint :=
-  ConcreteCategory.hom_ext _ _ fun _ ↦ by simp [offLevelMap_apply, offLevelMapFun]
-
-/-- Every point of `ℕ∪{∞}` is in the image of `levelMap S` or fixed by `offLevelMap S`. -/
-private lemma mem_range_levelMap_or (c : liftedSequence.{u}) :
-    c ∈ Set.range (levelMap S) ∨ offLevelMap S c = c := by
-  by_cases hc : c ∈ Set.range (levelMap S)
-  · exact Or.inl hc
-  · exact Or.inr (by simp [offLevelMap_apply, offLevelMapFun, hc])
-
-/-- The images of `levelMap S` and `offLevelMap S` only meet at infinity. -/
-private lemma fst_eq_sequenceInfty_of_offLevelMap_eq {c : liftedSequence.{u}}
-    {p : (liftedSequence ⊗ S : LightProfinite.{u})} (h : offLevelMap S c = levelMap S p) :
-    fst liftedSequence.{u} S p = sequenceInfty := by
-  rw [← levelMap_eq_sequenceInfty_iff, ← h, offLevelMap_apply, offLevelMapFun]
-  split_ifs with hc
-  · rfl
-  · have hc' : offLevelMap S c = c := by
-      rw [offLevelMap_apply, offLevelMapFun]
-      split_ifs
-      rfl
-    rw [hc'] at h
-    by_contra hne
-    exact hc ⟨⟨p, h.symm⟩, h ▸ hne⟩
-
-end Descent
-
 /-- If every null section over the convergent sequence vanishes, so does every null family `z`
 over `S` that has the same restrictions along any two maps with the same composites with
-`levelMap S`: such a family descends to a null section over the convergent sequence. -/
-private lemma eq_zero_of_levelMap {S : LightProfinite.{u}}
+`natShift ▷ S ≫ levelCell S`: such a family descends to a null section over the convergent
+sequence. -/
+private lemma eq_zero_of_levelCell {S : LightProfinite.{u}}
     (h : ∀ v : M.obj.obj (op liftedSequence.{u}), M.obj.map inftyPoint.op v = 0 → v = 0)
     {z : M.obj.obj (op (liftedSequence.{u} ⊗ S))} (hz : M.obj.map (inftyPoint ▷ S).op z = 0)
     (hzΦ : ∀ ⦃W : LightProfinite.{u}⦄ (f g : W ⟶ liftedSequence.{u} ⊗ S),
-      f ≫ levelMap S = g ≫ levelMap S → M.obj.map f.op z = M.obj.map g.op z) :
+      f ≫ natShift ▷ S ≫ levelCell S = g ≫ natShift ▷ S ≫ levelCell S →
+        M.obj.map f.op z = M.obj.map g.op z) :
     z = 0 :=
-  -- Glue `z` along `levelMap S` with `0` along `offLevelMap S`; the images of the two maps only
-  -- meet at infinity, where `z` vanishes.
-  eq_zero_of_glue h (levelMap S) (offLevelMap S) (inftyPoint_comp_offLevelMap S)
-    (fun c ↦ (mem_range_levelMap_or S c).imp_right fun hc ↦ ⟨c, hc⟩) hzΦ fun _ f _ hfg ↦
-      map_eq_zero_of_fst_eq_sequenceInfty hz f fun w ↦
-        fst_eq_sequenceInfty_of_offLevelMap_eq S (ConcreteCategory.congr_hom hfg w).symm
+  -- Glue `z` along `natShift ▷ S ≫ levelCell S` with `0` along the collapse of its range; the
+  -- images of the two maps only meet at infinity, where `z` vanishes.
+  eq_zero_of_glue h (natShift ▷ S ≫ levelCell S)
+    (collapseToInfty (Set.range (natShift ▷ S ≫ levelCell S))) (inftyPoint_comp_collapseToInfty _)
+    (fun c ↦ (mem_or_collapseToInfty_eq _ c).imp_right fun hc ↦ ⟨c, hc⟩) hzΦ fun _ f _ hfg ↦
+      map_eq_zero_of_fst_eq_sequenceInfty hz f fun w ↦ by
+        have hw := ConcreteCategory.congr_hom hfg w
+        rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+          ConcreteCategory.comp_apply] at hw
+        exact fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell_natShift hw.symm
+          ⟨f w, ConcreteCategory.comp_apply _ _ _⟩
 
 /-- If every null section over the convergent sequence vanishes, then the differences
 `rₙ* x - rₙ₊₁* x` of the approximations of a section `x` through the finite quotients vanish. -/
 private lemma map_sequenceApprox_eq
     (h : ∀ v : M.obj.obj (op liftedSequence.{u}), M.obj.map inftyPoint.op v = 0 → v = 0)
     {S : LightProfinite.{u}} (x : M.obj.obj (op S)) :
-    M.obj.map S.sequenceApprox.op x = M.obj.map (natShift ▷ S ≫ S.sequenceApprox).op x := by
-  let A := S.sequenceApprox
-  let A' := natShift ▷ S ≫ S.sequenceApprox
-  -- The differences form a null family.
-  let z := M.obj.map A.op x - M.obj.map A'.op x
-  have hz : M.obj.map (inftyPoint ▷ S).op z = 0 := by
-    rw [map_sub, ← LightCondMod.map_map M A (natShift ▷ S) x, map_inftyPoint_map_natShift,
-      sub_self]
-  -- It descends along `levelMap S` to a null section over the convergent sequence.
-  refine sub_eq_zero.mp (eq_zero_of_levelMap h hz fun W f g hfg ↦ ?_)
-  refine LightCondMod.ext_of_isClosed_cover M
-    (K₁ := {w | A (f w) = A (g w) ∧ A' (f w) = A' (g w)})
-    (K₂ := {w | fst liftedSequence.{u} S (f w) = sequenceInfty ∧
-      fst liftedSequence.{u} S (g w) = sequenceInfty})
-    ((isClosed_eq (f ≫ A).hom.hom.continuous (g ≫ A).hom.hom.continuous).inter
-      (isClosed_eq (f ≫ A').hom.hom.continuous (g ≫ A').hom.hom.continuous))
-    ((isClosed_singleton.preimage (f ≫ fst _ _).hom.hom.continuous).inter
-      (isClosed_singleton.preimage (g ≫ fst _ _).hom.hom.continuous))
-    (fun w ↦ (levelMap_eq_imp S _ _ (ConcreteCategory.congr_hom hfg w)).symm)
-    (fun T π hπ ↦ ?_) fun T π hπ ↦ ?_
-  · simp only [map_sub, LightCondMod.map_map]
-    rw [show π ≫ f ≫ A = π ≫ g ≫ A from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).1,
-      show π ≫ f ≫ A' = π ≫ g ≫ A' from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).2]
-  · rw [LightCondMod.map_map, LightCondMod.map_map,
-      map_eq_zero_of_fst_eq_sequenceInfty hz (π ≫ f) fun t ↦ (hπ t).1,
-      map_eq_zero_of_fst_eq_sequenceInfty hz (π ≫ g) fun t ↦ (hπ t).2]
+    M.obj.map S.sequenceApprox.op x = M.obj.map (natShift ▷ S ≫ S.sequenceApprox).op x :=
+  -- The differences form a null family, which descends along `natShift ▷ S ≫ levelCell S` to a
+  -- null section over the convergent sequence.
+  sub_eq_zero.mp (eq_zero_of_levelCell h (map_inftyPoint_map_sequenceApprox_sub M x)
+    fun _ f g hfg ↦ map_map_sequenceApprox_sub_eq_of_comp_levelCell_eq M x f g hfg)
 
 /-- In a light solid module, if every null section over the convergent sequence vanishes, then
 every section vanishes. -/
@@ -336,11 +169,8 @@ private lemma eq_zero_of_isLightSolid (hM : IsLightSolid M)
   -- The null family `rₙ* x - x` of approximations of `x` has vanishing differences.
   let y := M.obj.map A.op x - M.obj.map (snd liftedSequence.{u} S).op x
   have hy : M.obj.map (inftyPoint ▷ S).op y = 0 := by
-    have : inftyPoint ▷ S ≫ A = inftyPoint ▷ S ≫ snd liftedSequence.{u} S :=
-      ConcreteCategory.hom_ext _ _ fun p ↦ by
-        induction p using prodMk_induction with | h a s
-        simp [A]
-    rw [map_sub, LightCondMod.map_map, LightCondMod.map_map, this, sub_self]
+    rw [map_sub, LightCondMod.map_map, LightCondMod.map_map,
+      inftyPoint_whiskerRight_comp_sequenceApprox, whiskerRight_snd, sub_self]
   have hy0 : y = 0 := by
     refine hM.eq_of_sub_map_natShift_eq hy (map_zero _) ?_
     rw [map_zero, sub_zero, ← sub_eq_zero.mpr (map_sequenceApprox_eq h x)]
@@ -350,10 +180,7 @@ private lemma eq_zero_of_isLightSolid (hM : IsLightSolid M)
   have hx : x = M.obj.map (S.approx 0).op x := by
     have := congrArg (M.obj.map (sequenceHead S).op) hy0
     rw [map_zero, map_sub, LightCondMod.map_map, LightCondMod.map_map, sub_eq_zero] at this
-    rw [show sequenceHead S ≫ snd liftedSequence.{u} S = 𝟙 S from
-        ConcreteCategory.hom_ext _ _ fun s ↦ by simp [sequenceHead_apply],
-      show sequenceHead S ≫ A = S.approx 0 from
-        ConcreteCategory.hom_ext _ _ fun s ↦ by simp [A, sequenceHead_apply]] at this
+    rw [sequenceHead_comp_snd, sequenceHead_comp_sequenceApprox] at this
     simpa using this.symm
   obtain ⟨g, hg⟩ := S.exists_approx_eq_proj_comp 0
   rw [hx, hg, op_comp, Functor.map_comp, ModuleCat.comp_apply,

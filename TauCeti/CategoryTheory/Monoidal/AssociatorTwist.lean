@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Twisting the associator of a monoidal category
@@ -26,6 +27,10 @@ characters of a central subgroup.
 The twisted associator on the category of all `I`-graded objects of `C` is
 `TauCeti.TwistedGradedObject`, which needs coproducts in `C` and a cocycle on `I` with values in
 scalars. Here `C` is any monoidal category, and the twist is a family of automorphisms.
+
+A natural endomorphism of the identity functor of `C` is also one of the identity functor of the
+twisted category (`TauCeti.AssociatorTwist.twistedEnd`), and it is monoidal there if it is monoidal
+on `C`, since this condition does not involve the associator.
 
 ## References
 
@@ -78,6 +83,17 @@ theorem ext {w w' : AssociatorTwist C} (h : ∀ X Y Z, (w.app X Y Z).hom = (w'.a
   obtain ⟨b, _, _, _⟩ := w'
   obtain rfl : a = b := happ
   rfl
+
+/-- The inverses of the automorphisms are natural in the three objects. -/
+theorem inv_naturality (w : AssociatorTwist C) {X X' Y Y' Z Z' : C} (f : X ⟶ X') (g : Y ⟶ Y')
+    (h : Z ⟶ Z') :
+    (f ⊗ₘ g ⊗ₘ h) ≫ (w.app X' Y' Z').inv = (w.app X Y Z).inv ≫ (f ⊗ₘ g ⊗ₘ h) :=
+  (CommSq.vert_inv (CommSq.mk (w.naturality f g h))).w
+
+/-- The inverse of the automorphism is trivial when the middle object is the unit. -/
+@[simp]
+theorem app_unit_inv (w : AssociatorTwist C) (X Y : C) : (w.app X (𝟙_ C) Y).inv = 𝟙 _ :=
+  (Iso.inv_eq_inv _ (Iso.refl _)).mpr (w.app_unit X Y)
 
 /-- The monoidal category with the associator of `C` multiplied by `w`: a type synonym of `C`. -/
 @[expose]
@@ -151,6 +167,37 @@ def equivalence : C ≌ w.Twisted where
 instance : w.toTwisted.IsEquivalence := w.equivalence.isEquivalence_functor
 
 instance : w.ofTwisted.IsEquivalence := w.equivalence.isEquivalence_inverse
+
+/-! ### Endomorphisms of the identity functor -/
+
+/-- A natural endomorphism of the identity functor of `C`, as one of the identity functor of the
+twisted category, which has the same objects and morphisms. -/
+def twistedEnd (z : 𝟭 C ⟶ 𝟭 C) : 𝟭 w.Twisted ⟶ 𝟭 w.Twisted where
+  app X := w.toTwisted.map (z.app (w.ofTwisted.obj X))
+  naturality _ _ f := z.naturality (w.ofTwisted.map f)
+
+@[simp]
+theorem twistedEnd_app (z : 𝟭 C ⟶ 𝟭 C) (X : w.Twisted) :
+    (w.twistedEnd z).app X = w.toTwisted.map (z.app (w.ofTwisted.obj X)) := (rfl)
+
+@[simp]
+theorem twistedEnd_id : w.twistedEnd (𝟙 (𝟭 C)) = 𝟙 (𝟭 w.Twisted) := (rfl)
+
+@[simp]
+theorem twistedEnd_comp (z z' : 𝟭 C ⟶ 𝟭 C) :
+    w.twistedEnd (z ≫ z') = w.twistedEnd z ≫ w.twistedEnd z' := (rfl)
+
+/-- An involution of the identity functor of `C` is one of that of the twisted category. -/
+theorem twistedEnd_comp_self {z : 𝟭 C ⟶ 𝟭 C} (hz : z ≫ z = 𝟙 _) :
+    w.twistedEnd z ≫ w.twistedEnd z = 𝟙 _ := by
+  rw [← twistedEnd_comp, hz, twistedEnd_id]
+
+/-- A monoidal endomorphism of the identity functor of `C` is monoidal on the twisted category. -/
+instance (z : 𝟭 C ⟶ 𝟭 C) [NatTrans.IsMonoidal z] : NatTrans.IsMonoidal (w.twistedEnd z) where
+  -- The unit object, the tensor product and the unit and tensor comparisons of the identity functor
+  -- are those of `C`.
+  unit := by exact NatTrans.IsMonoidal.unit (τ := z)
+  tensor X Y := by exact NatTrans.IsMonoidal.tensor (τ := z) (w.ofTwisted.obj X) (w.ofTwisted.obj Y)
 
 section Linear
 

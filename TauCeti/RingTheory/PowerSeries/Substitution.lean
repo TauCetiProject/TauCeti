@@ -450,15 +450,15 @@ theorem coeff_subst_eq_mul {a : S⟦X⟧} (ha : constantCoeff a = 0) {f : R⟦X�
 
 /-- If a unit `u` is the substitution `f (a)` of a unit `f`, then its inverse is the substitution
 `f⁻¹ (a)` of the inverse. -/
-theorem coe_inv_eq_subst_of_coe_eq_subst {a : S⟦X⟧} (ha : HasSubst a) {f : R⟦X⟧ˣ} {u : S⟦X⟧ˣ}
-    (hu : (u : S⟦X⟧) = (f : R⟦X⟧).subst a) :
-    ((u⁻¹ : S⟦X⟧ˣ) : S⟦X⟧) = ((f⁻¹ : R⟦X⟧ˣ) : R⟦X⟧).subst a := by
+theorem coe_inv_eq_subst_of_coe_eq_subst {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a)
+    {f : R⟦X⟧ˣ} {u : (MvPowerSeries τ S)ˣ} (hu : (u : MvPowerSeries τ S) = (f : R⟦X⟧).subst a) :
+    ((u⁻¹ : (MvPowerSeries τ S)ˣ) : MvPowerSeries τ S) = ((f⁻¹ : R⟦X⟧ˣ) : R⟦X⟧).subst a := by
   refine Units.inv_eq_of_mul_eq_one_right ?_
   rw [hu, ← coe_substAlgHom ha, ← map_mul, Units.mul_inv, map_one]
 
-/-- Substituting into series over an `R`-algebra `S`, a series over `R` may first have its
-coefficients mapped to `S`. -/
-theorem subst_map_algebraMap {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+/-- Substituting a series over an `R`-algebra `S`, in any variables, into a series over `R`, one may
+first map the coefficients of the latter to `S`. -/
+theorem subst_map_algebraMap {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (f : R⟦X⟧) :
     (map (algebraMap R S) f).subst a = f.subst a := by
   rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' ha, subst_X ha]
 
@@ -535,19 +535,21 @@ theorem X_pow_dvd_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) {n : ℕ} {f :
   rw [subst_mul ha', subst_pow ha', subst_X ha']
   exact (pow_dvd_pow_of_dvd (X_dvd_iff.mpr ha) n).mul_right _
 
-/-- Modulo the substituted series `a`, the substitution `f (a)` is the constant coefficient
-of `f`. -/
-theorem dvd_subst_sub_C_constantCoeff {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
-    a ∣ f.subst a - C (algebraMap R S (constantCoeff f)) := by
+/-- Modulo the substituted series `a`, in any variables, the substitution `f (a)` is the constant
+coefficient of `f`. -/
+theorem dvd_subst_sub_C_constantCoeff {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a)
+    (f : R⟦X⟧) : a ∣ f.subst a - MvPowerSeries.C (algebraMap R S (constantCoeff f)) := by
   obtain ⟨g, hg⟩ : X ∣ f - C (constantCoeff f) := X_dvd_iff.mpr (by simp)
-  have hC : C (algebraMap R S (constantCoeff f)) = substAlgHom ha (C (constantCoeff f)) := by
-    simpa [algebraMap_apply] using ((substAlgHom ha).commutes (constantCoeff f)).symm
+  have hC : MvPowerSeries.C (algebraMap R S (constantCoeff f)) =
+      substAlgHom ha (C (constantCoeff f)) := by
+    simpa [algebraMap_apply, MvPowerSeries.algebraMap_apply] using
+      ((substAlgHom ha).commutes (constantCoeff f)).symm
   rw [hC, ← coe_substAlgHom ha, ← map_sub, hg, map_mul, substAlgHom_X]
   exact dvd_mul_right _ _
 
-/-- A series `a` divides `f (a)` when `f` has zero constant coefficient. -/
-theorem dvd_subst_of_constantCoeff_eq_zero {a : S⟦X⟧} (ha : HasSubst a) {f : R⟦X⟧}
-    (hf : constantCoeff f = 0) : a ∣ f.subst a := by
+/-- A series `a`, in any variables, divides `f (a)` when `f` has zero constant coefficient. -/
+theorem dvd_subst_of_constantCoeff_eq_zero {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a)
+    {f : R⟦X⟧} (hf : constantCoeff f = 0) : a ∣ f.subst a := by
   simpa [hf] using dvd_subst_sub_C_constantCoeff ha f
 
 open scoped Polynomial

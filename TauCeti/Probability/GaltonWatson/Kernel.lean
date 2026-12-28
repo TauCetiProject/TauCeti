@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
@@ -59,6 +59,9 @@ the moments and the extinction of the process.
   zero mass to positive offspring.
 * `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
   is linear in the law.
+* `MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one`,
+  `MeasureTheory.Measure.integral_natCast_eq_one_of_offspringMean_eq_one`: for a critical law the
+  number of offspring is integrable, with real mean `1`.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
 * `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
@@ -122,6 +125,11 @@ theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
+
+/-- The zero measure has mean `0`. -/
+@[simp]
+theorem offspringMean_zero : (0 : Measure ℕ).offspringMean = 0 := by
+  rw [offspringMean_def, lintegral_zero_measure]
 
 /-- The point mass at `n` has mean `n`. -/
 @[simp]

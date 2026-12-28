@@ -8,11 +8,14 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.CoverTime
+public import Mathlib.NumberTheory.Harmonic.Defs
 import TauCeti.Combinatorics.ElectricalNetwork.EdgeResistance
 import TauCeti.Combinatorics.ElectricalNetwork.Foster
 import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
 import TauCeti.Combinatorics.ElectricalNetwork.Tree
 import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+import TauCeti.NumberTheory.Harmonic.Basic
+import TauCeti.Probability.MarkovChain.MatthewsBound
 import TauCeti.Probability.MarkovChain.SpanningTreeBound
 
 /-!
@@ -43,12 +46,30 @@ Two bounds without resistances follow.
   resistance at least `2 / (d + 1)`, so the edges of `T` have total resistance at most
   `(3 n - d - 3) / (d + 1)`. Multiplied by `c_G = n d` this is at most `3 n ^ 2`.
 
+Matthews' bounds compare the mean cover time with the mean hitting times, and the commute time
+identity turns them into bounds through resistances. Every mean hitting time is at most a commute
+time, `E_a τ_b ≤ E_a τ_b + E_b τ_a = c_G R(a ↔ b)`. If every resistance is at most `r`, for instance
+the largest resistance `R_max`, Matthews' upper bound therefore gives
+
+`E_x τ_cov ≤ c_G r (1 + 1/2 + ... + 1/(n - 1))`.
+
+In the other direction the walk has hit every vertex once it has covered the network, so
+`c_G R(a ↔ b) = E_a τ_b + E_b τ_a ≤ E_a τ_cov + E_b τ_cov`, and the mean cover time from the worse
+of `a` and `b` is at least `c_G R(a ↔ b) / 2`. For two vertices at resistance `R_max` the two bounds
+are within a factor `2 H_(n - 1)` of each other. These two bounds through resistance are due to
+Chandra, Raghavan, Ruzzo, Smolensky and Tiwari. This is why resistance estimates control cover
+times, for instance on expanders.
+
 ## Main results
 
 * `TauCeti.ElectricalNetwork.meanCoverTime_le_sum_effResistance`: the spanning tree bound.
 * `TauCeti.ElectricalNetwork.meanCoverTime_le_totalWeight_mul`: the bound `c_G (n - 1)` when every
   edge has conductance at least `1`.
 * `TauCeti.ElectricalNetwork.meanCoverTime_le_three_mul_sq`: the bound `3 n ^ 2` for regular graphs.
+* `TauCeti.ElectricalNetwork.meanCoverTime_dirac_univ_le_totalWeight_mul_mul_harmonic`: Matthews'
+  upper bound through a bound `r` on the resistances, `E_x τ_cov ≤ c_G r H_(n - 1)`.
+* `TauCeti.ElectricalNetwork.totalWeight_mul_effResistance_div_two_le_max_meanCoverTime`: the lower
+  bound `c_G R(a ↔ b) / 2 ≤ max (E_a τ_cov) (E_b τ_cov)`.
 * `SimpleGraph.Preconnected.meanCoverTime_unitNetwork_le_two_mul_card_edgeFinset_mul` and
   `SimpleGraph.Preconnected.meanCoverTime_unitNetwork_le_three_mul_sq`: these two bounds for the
   simple random walk on a graph.
@@ -58,10 +79,15 @@ Two bounds without resistances follow.
 * R. Aleliunas, R. M. Karp, R. J. Lipton, L. Lovász and C. Rackoff, Random walks, universal
   traversal sequences, and the complexity of maze problems, *20th Annual Symposium on Foundations
   of Computer Science* (1979), 218–223.
+* A. K. Chandra, P. Raghavan, W. L. Ruzzo, R. Smolensky and P. Tiwari, The electrical resistance
+  of a graph captures its commute and cover times, *Computational Complexity* 6 (1996/97),
+  312–340.
 * D. Coppersmith, U. Feige and J. Shearer, Random walks on regular and irregular graphs,
   *SIAM Journal on Discrete Mathematics* 9 (1996), 301–308.
+* P. Matthews, Covering problems for Markov chains, *Annals of Probability* 16 (1988), 1215–1228.
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov chains and mixing times*,
-  second edition, American Mathematical Society, 2017, §11.4, Theorems 11.5 and 11.6.
+  second edition, American Mathematical Society, 2017, §11.2 (Matthews' bounds) and §11.4,
+  Theorems 11.5 and 11.6.
 -/
 
 public section
@@ -197,6 +223,76 @@ theorem meanCoverTime_le_three_mul_sq (hN : N.graph.Preconnected)
         rw [mul_div_assoc', div_le_iff₀ (by positivity)]
         have hnd : 0 ≤ Fintype.card V * d := by positivity
         linarith [mul_nonneg hnd hd, sq_nonneg (Fintype.card V : ℝ)]
+
+/-! ### Matthews' bounds through effective resistance -/
+
+section Matthews
+
+variable [DecidableEq V]
+
+/-- On a connected network whose effective resistances are all at most `r`, every mean hitting time
+is at most `c_G r`. -/
+private theorem iSup_meanHittingTime_le (hN : N.graph.Preconnected) {r : ℝ}
+    (hr : ∀ a b, N.effResistance a b ≤ r) :
+    ⨆ a, ⨆ b, N.walk.meanHittingTime (Measure.dirac a) {b} ≤
+      ENNReal.ofReal (N.totalWeight * r) :=
+  iSup₂_le fun a b => (N.meanHittingTime_le_totalWeight_mul_effResistance hN a b).trans
+    (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (hr a b) N.totalWeight_nonneg))
+
+/-- **Matthews' upper bound through resistances.** On a connected network whose effective
+resistances are all at most `r`, for every initial probability law and every finite set `B` of
+vertices, the mean cover time of `B` is at most `c_G r H_#B`, where `c_G` is the total weight and
+`H_k = 1 + 1/2 + ... + 1/k`. -/
+theorem meanCoverTime_le_totalWeight_mul_mul_harmonic (hN : N.graph.Preconnected) {r : ℝ}
+    (hr : ∀ a b, N.effResistance a b ≤ r) (ν : Measure V) [IsProbabilityMeasure ν]
+    (B : Finset V) :
+    N.walk.meanCoverTime ν B ≤ ENNReal.ofReal (N.totalWeight * r * harmonic #B) := by
+  rw [ENNReal.ofReal_mul' (mod_cast harmonic_nonneg _)]
+  exact (N.walk.meanCoverTime_le_mul_harmonic fun y _ => measurableSet_singleton y).trans
+    (mul_le_mul_left (N.iSup_meanHittingTime_le hN hr) _)
+
+/-- **Matthews' upper bound through resistances**, from a vertex. On a connected network with `n`
+vertices whose effective resistances are all at most `r`, from every starting vertex `x`,
+`E_x τ_cov ≤ c_G r (1 + 1/2 + ... + 1/(n - 1))`, where `c_G` is the total weight. With `r` the
+largest resistance `R_max` this is `E_x τ_cov ≤ c_G R_max H_(n - 1)`. -/
+theorem meanCoverTime_dirac_univ_le_totalWeight_mul_mul_harmonic (hN : N.graph.Preconnected)
+    {r : ℝ} (hr : ∀ a b, N.effResistance a b ≤ r) (x : V) :
+    N.walk.meanCoverTime (Measure.dirac x) univ ≤
+      ENNReal.ofReal (N.totalWeight * r * harmonic (Fintype.card V - 1)) := by
+  rw [ENNReal.ofReal_mul' (mod_cast harmonic_nonneg _)]
+  exact (N.walk.meanCoverTime_dirac_univ_le_mul_harmonic x).trans
+    (mul_le_mul_left (N.iSup_meanHittingTime_le hN hr) _)
+
+/-- **The commute time is at most the sum of two cover times.** For every finite set `B` of
+vertices containing `a` and `b`, `c_G R(a ↔ b) ≤ E_a τ_cov^B + E_b τ_cov^B`, where `c_G` is the
+total weight: the walk from `a` has hit `b` once it has covered `B`, and conversely. No
+connectivity is assumed: on a disconnected network the resistance is the junk value `0`. -/
+theorem totalWeight_mul_effResistance_le_meanCoverTime_add_meanCoverTime {B : Finset V} {a b : V}
+    (ha : a ∈ B) (hb : b ∈ B) :
+    ENNReal.ofReal (N.totalWeight * N.effResistance a b) ≤
+      N.walk.meanCoverTime (Measure.dirac a) B + N.walk.meanCoverTime (Measure.dirac b) B := by
+  by_cases hN : N.graph.Preconnected
+  · rw [← N.meanHittingTime_add_meanHittingTime hN a b]
+    exact add_le_add (N.walk.meanHittingTime_le_meanCoverTime hb)
+      (N.walk.meanHittingTime_le_meanCoverTime ha)
+  · simp [N.effResistance_eq_zero_of_not_connected fun h => hN h.preconnected]
+
+/-- **A lower bound on the mean cover time through resistance.** For every finite set `B` of
+vertices containing `a` and `b`, the mean cover time of `B` from one of `a` and `b` is at least
+`c_G R(a ↔ b) / 2`, where `c_G` is the total weight. With `B` the set of all vertices and
+`R(a ↔ b) = R_max`, the worst mean cover time is at least `c_G R_max / 2`. -/
+theorem totalWeight_mul_effResistance_div_two_le_max_meanCoverTime {B : Finset V} {a b : V}
+    (ha : a ∈ B) (hb : b ∈ B) :
+    ENNReal.ofReal (N.totalWeight * N.effResistance a b / 2) ≤
+      max (N.walk.meanCoverTime (Measure.dirac a) B)
+        (N.walk.meanCoverTime (Measure.dirac b) B) := by
+  rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat]
+  refine ENNReal.div_le_of_le_mul ?_
+  rw [mul_two]
+  exact (N.totalWeight_mul_effResistance_le_meanCoverTime_add_meanCoverTime ha hb).trans
+    (add_le_add (le_max_left _ _) (le_max_right _ _))
+
+end Matthews
 
 end TauCeti.ElectricalNetwork
 

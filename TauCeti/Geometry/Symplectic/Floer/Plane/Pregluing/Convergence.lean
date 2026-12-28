@@ -42,7 +42,7 @@ of `w_k - w_{R_k}` eventually lie in `Lᵖ(ℂ, ρ ds dt)`, and their `Lᵖ` nor
 
 The proof splits the plane into the disc `|w| ≤ e^{2π}` and the part of the end beyond the
 height `1`, which together cover it
-(`TauCeti.Floer.PSSPlane.eLpNorm_le_indicator_disc_add_indicator_end`).
+(`TauCeti.Floer.PSSPlane.eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator`).
 
 * **The disc.** On the disc the pre-glued plane is `u` once `R_k > 2`, the convergence `w_k → u`
   is uniform in `C¹`, the weight `ρ` is bounded below and the area is finite, so the `Lᵖ` norms over
@@ -168,7 +168,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
         (orthonormalJet cylindricalWeight (w k - preglueEnd x u v (R k))) p
         (areaMeasure univ cylindricalWeight)) l (𝓝 0) := by
   set μ := areaMeasure univ cylindricalWeight
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   set F : ι → ℝ × ℝ → V × V × V :=
     fun k ↦ orthonormalJet cylindricalWeight (w k - preglueEnd x u v (R k))
   -- Once `R_k ≥ 1`, the differences are `C¹`, so their orthonormal jets are measurable.
@@ -201,17 +200,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
       (tendstoLocallyUniformlyOn_univ.2 hwu) (tendstoLocallyUniformlyOn_univ.2 hdwu)
       (by rwa [hΦ]) (by rwa [hΦ]) (by rwa [hΦ]) hvx hvxp (by rwa [hΦ]) (by rwa [hΦ])
   -- On the disc they tend to zero by uniform convergence; the disc and the end cover the plane.
-  have hsum : Tendsto (fun k ↦ eLpNorm
-      ({z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ exp (2 * π * 1)}.indicator (F k)) p μ +
-        eLpNorm ({z : ℝ × ℝ | 1 < (endLiftCoord z).1}.indicator (F k)) p μ) l (𝓝 0) := by
-    simpa using (tendsto_eLpNorm_indicator_disc_orthonormalJet zero_le_one p hR hu hw hFm hwu
-      hdwu).add hend
-  have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
-      (.of_forall fun _ ↦ bot_le)
-      (.of_forall fun k ↦ eLpNorm_le_indicator_disc_add_indicator_end (F k) 1)
-  refine ⟨?_, htend⟩
-  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
-  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
+  exact eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator
+    (tendsto_eLpNorm_indicator_disc_orthonormalJet zero_le_one p hR hu hw hFm hwu hdwu) hend
 
 end TauCeti.Floer.PSSPlane

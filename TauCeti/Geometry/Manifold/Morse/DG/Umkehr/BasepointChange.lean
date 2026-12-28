@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.MixedComp
 import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Transpose
 import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
+import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Continuation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Reversal
@@ -370,21 +371,11 @@ theorem homologyMap_dgMorseComplexBasepointHom_comp_shiftMap_dgMorseComplexUmkeh
   obtain ⟨h⟩ := hX₀.nonempty_homotopy_dgMorseComplexBasepointHom_comp_dgMorseComplexUmkehrHom
     φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ g hθ₀ hθ₀' hθφ hθφ' hθ hθ' H H' K₀ K Tm Tm' T₀ T₁ T
     𝓜 h𝓜 𝓕
-  -- Homotopic maps into a shift induce the same map in homology.
-  have hs {K L : CochainComplex (ModuleCat R) ℤ}
-      {r r' : K ⟶ L⟦(Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E⟧} (h : Homotopy r r') :
-      (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap r k k' hk =
-        (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap r' k k' hk := by
-    rw [CochainComplex.homologyFunctor_shiftMap_eq, CochainComplex.homologyFunctor_shiftMap_eq,
-      h.homologyMap_eq]
-  -- The composites are split by the functoriality of `shiftMap`.
-  have hS := hs h
-  rw [Functor.shiftMap_comp', Functor.shiftMap_comp, CochainComplex.homologyFunctor_shift_map,
-    CochainComplex.homologyFunctor_shift_map] at hS
   -- The last two maps meet at the coefficients `(DGLocalSystem.basepointChange _ _ _).obj _`, which
   -- the source of `changeBasepointPullbackHom` writes as the `tensorBimoduleObj` it unfolds to, so
   -- `rw` does not see their composite and it is split in term mode.
-  exact hS.trans (whisker_eq _ (homologyMap_comp _ _ k'))
+  exact (CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_homotopy h k k' hk).trans
+    (whisker_eq _ (homologyMap_comp _ _ k'))
 
 end IsAdaptedPseudoGradient
 
