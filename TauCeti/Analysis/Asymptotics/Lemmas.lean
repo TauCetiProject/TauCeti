@@ -115,7 +115,7 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
 * `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a
-  seminormed ring with multiplicative norm whenever `n ≤ m`.
+  seminormed ring whenever `n ≤ m`.
 * `Asymptotics.isBigO_mul_pow`: if `f = O(ε ^ m)`, `g = O(ε ^ n)` and `ε → 0`, then
   `f g = O(ε ^ k)` for `k ≤ m + n`.
 * `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
@@ -247,16 +247,15 @@ theorem isBigO_norm_pow_norm_pow_nhds_zero_of_le {E : Type*} [SeminormedAddGroup
   simp only [one_mul, norm_pow, Real.norm_of_nonneg (norm_nonneg x)]
   exact pow_le_pow_of_le_one (norm_nonneg x) (by simpa [Metric.mem_closedBall] using hx) h
 
-/-- In a seminormed ring with multiplicative norm, such as a normed division ring or the `p`-adic
-integers, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a normed division ring
-Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
-theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] [NormMulClass 𝕜] {m n : ℕ}
-    (h : n ≤ m) : (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n := by
-  have hb : (fun x : 𝕜 ↦ ‖x ^ (m - n)‖) =O[𝓝 0] fun _ ↦ (1 : ℝ) :=
-    (((continuous_pow (m - n)).tendsto (0 : 𝕜)).isBigO_one ℝ).norm_left
-  refine isBigO_norm_norm.1 ((hb.mul (isBigO_refl (fun x : 𝕜 ↦ ‖x ^ n‖) _)).congr
-    (fun x ↦ ?_) fun x ↦ one_mul _)
-  rw [← norm_mul, ← pow_add, Nat.sub_add_cancel h]
+/-- In a seminormed ring, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a
+normed division ring Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
+theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] {m n : ℕ} (h : n ≤ m) :
+    (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n := by
+  have hb : (fun x : 𝕜 ↦ x ^ (m - n)) =O[𝓝 0] fun _ ↦ (1 : ℝ) :=
+    ((continuous_pow (m - n)).tendsto (0 : 𝕜)).isBigO_one ℝ
+  refine ((hb.mul (isBigO_refl (fun x : 𝕜 ↦ x ^ n) _).norm_right).congr
+    (fun x ↦ ?_) fun x ↦ one_mul _).of_norm_right
+  rw [← pow_add, Nat.sub_add_cancel h]
 
 /-- The product of an `O(ε ^ m)` and an `O(ε ^ n)` is `O(ε ^ k)` for `k ≤ m + n`, along a filter on
 which `ε → 0`. -/
