@@ -87,6 +87,11 @@ theorem HasRelativeError.abs_sub_le {u x y : ℝ} (h : HasRelativeError u x y) :
   rw [show x * (1 + δ) - x = x * δ by ring, abs_mul, mul_comm u]
   exact mul_le_mul_of_nonneg_left hδ (abs_nonneg x)
 
+/-- The relative-error model maps an exact `0` to `0`. -/
+theorem HasRelativeError.eq_zero {u y : ℝ} (h : HasRelativeError u 0 y) : y = 0 := by
+  obtain ⟨δ, -, rfl⟩ := h
+  exact zero_mul _
+
 /-- For a nonzero exact value, the relative-error model is equivalent to an absolute-error bound. -/
 theorem hasRelativeError_iff_abs_sub_le {u x y : ℝ} (hx : x ≠ 0) :
     HasRelativeError u x y ↔ |y - x| ≤ u * |x| := by
