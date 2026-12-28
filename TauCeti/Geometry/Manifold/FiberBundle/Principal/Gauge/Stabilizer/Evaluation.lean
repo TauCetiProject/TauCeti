@@ -26,7 +26,7 @@ group of gauge functions whose derivative vanishes on the horizontal distributio
 (`TauCeti.PrincipalBundle.IsConnectionForm.mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero`).
 Such a function is constant along every horizontal curve
 (`TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_of_mem_gaugeStabilizer_of_isHorizontalMap`),
-in particular along the horizontal lift of a `C²` path: `u` is invariant under parallel transport
+in particular along the horizontal lift of a `C¹` path: `u` is invariant under parallel transport
 (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mem_gaugeStabilizer`).
 
 **Based gauge transformations.** Over a preconnected base, every point `y` of `P` is the right

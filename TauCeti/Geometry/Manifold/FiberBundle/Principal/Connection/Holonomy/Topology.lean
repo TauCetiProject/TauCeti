@@ -26,7 +26,7 @@ file records them for the weak Whitney topology.
 The fixed-path results allow corners in both models. For the flat holonomy representation and
 the moduli spaces we assume both models are boundaryless.
 
-**Holonomy on the space of connections.** The holonomy along a fixed `C³` path is a continuous
+**Holonomy on the space of connections.** The holonomy along a fixed `C²` path is a continuous
 function of the connection form (`TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`).
 
 **Flat connections.** The holonomy representation `hol_{x₀}(A) : π₁(B, b) →* G` of a flat
@@ -50,7 +50,7 @@ the inverse maps from the images of the holonomy maps to the moduli spaces are c
 
 * `TauCeti.PrincipalBundle.continuous_horizontalLift_connectionForms` and
   `TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`: parallel transport and holonomy
-  along a fixed `C³` path are continuous on the space of connections.
+  along a fixed `C²` path are continuous on the space of connections.
 * `TauCeti.PrincipalBundle.continuous_flatHolonomy`: the holonomy representation depends
   continuously on the flat connection.
 * `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy_weakWhitney` and
@@ -97,9 +97,9 @@ section Path
 
 variable {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 
-/-- **Parallel transport along a `C³` path is continuous on the space of connections**, for the weak
+/-- **Parallel transport along a `C²` path is continuous on the space of connections**, for the weak
 Whitney topology. -/
-theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ)
+theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (t : ℝ) :
     Continuous fun A : connectionForms G P IB IG ↦
       horizontalLift (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s p t := by
@@ -110,9 +110,9 @@ theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ
     (SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id))
     hγ t
 
-/-- **Holonomy along a `C³` path is continuous on the space of connections**, for the weak Whitney
+/-- **Holonomy along a `C²` path is continuous on the space of connections**, for the weak Whitney
 topology. -/
-theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) :
+theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     Continuous fun A : connectionForms G P IB IG ↦
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t p := by
   have := FiniteDimensional.proper_real (EB × EG)

@@ -34,7 +34,7 @@ leaf topologies (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`).
   `A'` based at `f x₀`, composed with the map `π₁(B, b) →* π₁(B', h b)` induced by `h`
   (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_mpullback`).
 
-This extends the naturality of the holonomy of `C²` loops,
+This extends the naturality of the holonomy of `C¹` loops,
 `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`, to all homotopy classes of
 continuous loops. For a map of bundles over the same base, `h` is the identity, and the holonomy
 representations of `f^* A'` at `x₀` and of `A'` at `f x₀` are equal

@@ -41,7 +41,7 @@ at `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap
 
 `hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`
 
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`). For `C²` loops this is the
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`). For `C¹` loops this is the
 gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap` of the
 holonomy of horizontal lifts; here it holds for all based homotopy classes of continuous loops.
 
@@ -75,7 +75,7 @@ framed point exactly when their holonomy representations at `x₀` are equal, an
 point exactly when they are conjugate
 (`TauCeti.PrincipalBundle.framedFlatModuli_mk_eq_mk_iff_flatHolonomy`,
 `TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq`). Connections are
-determined up to gauge by their holonomies along `C²` loops
+determined up to gauge by their holonomies along smooth loops
 (`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`). For a flat connection, the holonomy of a
 differentiable loop is the value of its holonomy representation at the class of the affine
 reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
@@ -83,10 +83,10 @@ representations give equal or conjugate holonomies on differentiable loops.
 
 **Stabilizers.** Assume the leaf projection is a quotient covering for the right action of `G`,
 the group model is complete and the base is a connected Banach manifold without boundary.
-The holonomies along `C²` loops and the holonomy representation have the same
+The holonomies along `C¹` loops and the holonomy representation have the same
 centralizer in `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`):
-an element commuting with the `C²` holonomies is the value at `x₀` of a gauge transformation fixing
+an element commuting with the `C¹` holonomies is the value at `x₀` of a gauge transformation fixing
 `A`, and the representation is gauge covariant. So evaluation at `x₀` identifies the stabilizer of
 `A` in the gauge group with the centralizer of the image of its holonomy representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
@@ -481,7 +481,7 @@ theorem framedFlatModuli_mk_eq_mk_iff_flatHolonomy
   refine ⟨fun h ↦ by simpa using congrArg (framedFlatModuliHolonomy IB IG hβ x₀ hx₀) h,
     fun h ↦ (framedFlatModuli_mk_eq_mk_iff hβ x₀ A A').2 fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  have hd := hγ.mdifferentiable two_ne_zero
+  have hd := hγ.mdifferentiable (by simp)
   rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
     ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), h]
 
@@ -510,7 +510,7 @@ theorem flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq
   obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 h
   refine (flatModuli_mk_eq_mk_iff hβ x₀ A A').2 ⟨k, fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  have hd := hγ.mdifferentiable two_ne_zero
+  have hd := hγ.mdifferentiable (by simp)
   rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
     ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), hk]
   simp [mul_assoc]
@@ -539,10 +539,10 @@ variable [CompleteSpace EG] [PreconnectedSpace B]
   [BoundarylessManifold IB B] [CompleteSpace EB]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **The holonomies of `C²` loops and the holonomy representation have the same centralizer.**
+/-- **The holonomies of `C¹` loops and the holonomy representation have the same centralizer.**
 Let `B` be a connected Banach manifold without boundary and let the group model be complete.
 Suppose the projection with the horizontal leaf topology of `A` is a quotient covering map for
-the right action of `G`. Then an element of `G` commutes with the holonomy of `A` along every `C²`
+the right action of `G`. Then an element of `G` commutes with the holonomy of `A` along every `C¹`
 loop at `b`, computed from `x₀`, exactly when it commutes with every value of the holonomy
 representation `π₁(B, b) →* G` based at `x₀`. -/
 theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)

@@ -84,7 +84,7 @@ universe of the coefficient ring `ℝ`.
   primitive.
 * `TauCeti.PrincipalBundle.IsConnectionForm.periodCocycle_ofCurve`,
   `TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁_ofCurve`: the
-  values on the classes of `C¹` and `C²` loops respectively, in terms of horizontal periods.
+  values on the classes of `C¹` loops, in terms of horizontal periods.
 * `TauCeti.PrincipalBundle.IsConnectionForm.periodCocycle_eq_zero_iff`,
   `TauCeti.PrincipalBundle.IsConnectionForm.coe_periodCocycle_mem_coboundaries₁_iff`: the forms
   whose period cocycle vanishes, and those for which it is a coboundary.
@@ -595,12 +595,12 @@ theorem adFramedDeformationSpaceEquivCocycles₁_mk
   exact (LinearEquiv.ofBijective_apply _ _).trans
     (adFramedDeformationSpaceToCocycles₁_mk hβ hA hF hp x₀ hx₀ b)
 
-/-- **The cocycle of a class on loops**: on the class of a `C²` loop `c` with holonomy `h` based at
+/-- **The cocycle of a class on loops**: on the class of a `C¹` loop `c` with holonomy `h` based at
 `x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
 `v` is the period of `x` along `c`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`). -/
 theorem adFramedDeformationSpaceEquivCocycles₁_ofCurve
-    (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
+    (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 1 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀ x
         (FundamentalGroup.ofCurve hc.continuous hs ht) =
@@ -608,7 +608,7 @@ theorem adFramedDeformationSpaceEquivCocycles₁_ofCurve
         (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (ht.trans hs.symm) x)) := by
   obtain ⟨b, rfl⟩ := adFramedDeformationSpace.mk_surjective hβ hA x₀ x
   rw [adFramedDeformationSpaceEquivCocycles₁_mk, adFramedDeformationSpace.horizontalPeriod_mk,
-    periodCocycle_ofCurve (hc := hc.of_le (by norm_num))]
+    periodCocycle_ofCurve (hc := hc)]
 
 /-- **The coboundaries correspond**: the coboundary `𝔤 → T_fr` of the framed deformation space
 corresponds to the coboundary `v ↦ (γ ↦ Ad(ρ γ) v - v)` of group cohomology. -/

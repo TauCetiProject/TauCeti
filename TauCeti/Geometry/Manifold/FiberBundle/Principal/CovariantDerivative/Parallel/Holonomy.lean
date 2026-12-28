@@ -23,7 +23,7 @@ of the total space over `b₀`. The parallel sections of the adjoint bundle, the
 `H⁰_A(B; ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`, embed in `𝔤` by evaluation at `x₀`
 (`TauCeti.PrincipalBundle.evalKerAdCovariantDeriv`,
 `TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_injective`), and their values
-are fixed by the adjoint action of every holonomy of `A` along a `C²` loop at `b₀`
+are fixed by the adjoint action of every holonomy of `A` along a `C¹` loop at `b₀`
 (`IsConnectionForm.adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv`, in the namespace
 `TauCeti.PrincipalBundle`). This file proves the converse: every element of `𝔤` fixed by these
 holonomies is the value at `x₀` of a parallel section. So evaluation at `x₀` identifies
@@ -215,7 +215,7 @@ private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
 /-- **The parallel sections of the adjoint bundle are the holonomy invariants.** Over a connected
 finite-dimensional base without boundary, the values at a point `x₀` of the total space of the
 parallel sections of the adjoint bundle are exactly the elements of the Lie algebra fixed by the
-adjoint action of every holonomy of `A` along a `C²` loop based at the base point of `x₀`. -/
+adjoint action of every holonomy of `A` along a `C¹` loop based at the base point of `x₀`. -/
 theorem range_evalKerAdCovariantDeriv (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
     LinearMap.range (evalKerAdCovariantDeriv hβ hA x₀) = holonomyInvariants A x₀ := by
   ext v

@@ -18,12 +18,12 @@ spaces both models are boundaryless and the group model is finite-dimensional.
 Let `A` and `A'` be connection forms on a smooth principal `G`-bundle `P → B` over a connected
 Banach base without boundary, and fix a point `x₀` of the total space over `b₀`. A
 gauge function `u` changes the holonomy by conjugation with its value at `x₀`: the holonomy of
-`u⁻¹ • A = Φ_u^* A`, where `Φ_u(x) = x · u(x)`, along a `C²` loop `γ` at `b₀` based at `x₀` is
+`u⁻¹ • A = Φ_u^* A`, where `Φ_u(x) = x · u(x)`, along a `C¹` loop `γ` at `b₀` based at `x₀` is
 `u(x₀)⁻¹ hol^A_(x₀)(γ) u(x₀)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`). This file proves the
 converse: if for some `g ∈ G`
 
-`hol^(A')_(x₀)(γ) = g⁻¹ hol^A_(x₀)(γ) g` for every `C²` loop `γ` at `b₀`,
+`hol^(A')_(x₀)(γ) = g⁻¹ hol^A_(x₀)(γ) g` for every smooth loop `γ` at `b₀`,
 
 then `A' = u⁻¹ • A` for a gauge function `u` with `u(x₀) = g`
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq`). So a
@@ -98,7 +98,7 @@ variable {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   {x₀ : ManifoldTotalSpace G P} {g : G}
 
 variable (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
-  (hhol : ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
+  (hhol : ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ → γ s = proj G P x₀ → γ t = γ s →
     holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g)
 
 include hA
@@ -111,7 +111,7 @@ variable [BoundarylessManifold IB B]
 
 include hA' hhol in
 /-- **Connections with conjugate holonomies are gauge equivalent.** Let `A` and `A'` be connection
-forms over a connected Banach base without boundary, and `g ∈ G`. If, for every `C²`
+forms over a connected Banach base without boundary, and `g ∈ G`. If, for every smooth
 loop `γ` at the base point of `x₀`, the holonomy of `A'` based at `x₀` is the conjugate
 `g⁻¹ hol^A_(x₀)(γ) g` of the holonomy of `A`, then there is a gauge function `u` with `u(x₀) = g`
 and `A' = u⁻¹ • A`, the pullback of `A` along `x ↦ x · u(x)`. -/
@@ -127,11 +127,11 @@ theorem IsConnectionForm.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq :
 include hA' in
 /-- **Gauge equivalence and holonomy.** Over a connected Banach base without boundary,
 two connection forms satisfy `A' = u⁻¹ • A` for a gauge function `u` with `u(x₀) = g` exactly when,
-for every `C²` loop `γ` at the base point of `x₀`, the holonomy of `A'` based at `x₀` is the
+for every smooth loop `γ` at the base point of `x₀`, the holonomy of `A'` based at `x₀` is the
 conjugate `g⁻¹ hol^A_(x₀)(γ) g` of the holonomy of `A`. -/
 theorem IsConnectionForm.exists_apply_eq_and_inv_smul_eq_iff :
     (∃ u : gaugeGroup G P IB IG, (u : ManifoldTotalSpace G P → G) x₀ = g ∧ u⁻¹ • A = A') ↔
-      ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
+      ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ → γ s = proj G P x₀ → γ t = γ s →
         holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g :=
   ⟨fun ⟨u, hu, huA⟩ γ s t _ _ _ ↦ by
     rw [← huA, inv_smul_eq_mpullback, hA.holonomy_mpullback_gaugeMap u.property, hu],
@@ -150,11 +150,11 @@ variable [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless] {β : EG
 /-- **Points of the moduli space of flat connections through holonomy.** Over a connected
 Banach base without boundary, two flat connections define the same point of the
 moduli space of flat connections exactly when their holonomies based at a point `x₀` are
-conjugate by one element of `G`, along every `C²` loop at the base point of `x₀`. -/
+conjugate by one element of `G`, along every smooth loop at the base point of `x₀`. -/
 theorem flatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (x₀ : ManifoldTotalSpace G P) (A A' : flatConnectionForms G P IB IG hβ) :
     (Quotient.mk'' A : flatModuli G P IB IG hβ) = Quotient.mk'' A' ↔
-      ∃ g : G, ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ →
+      ∃ g : G, ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ → γ s = proj G P x₀ →
         γ t = γ s →
           holonomy (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ =
             g⁻¹ * holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ *
@@ -176,11 +176,11 @@ theorem flatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
 /-- **Points of the framed moduli space through holonomy.** Over a connected Banach
 base without boundary, two flat connections define the same point of the framed moduli space at
 `x₀`, flat connections modulo the gauge functions with `u(x₀) = 1`, exactly when they have the same
-holonomies based at `x₀` along every `C²` loop at the base point of `x₀`. -/
+holonomies based at `x₀` along every smooth loop at the base point of `x₀`. -/
 theorem framedFlatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (x₀ : ManifoldTotalSpace G P) (A A' : flatConnectionForms G P IB IG hβ) :
     (Quotient.mk'' A : framedFlatModuli IB IG hβ x₀) = Quotient.mk'' A' ↔
-      ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
+      ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ → γ s = proj G P x₀ → γ t = γ s →
         holonomy (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ =
           holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG

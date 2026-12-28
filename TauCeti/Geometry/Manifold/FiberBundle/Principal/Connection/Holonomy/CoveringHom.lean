@@ -127,9 +127,9 @@ theorem exists_flatHolonomy_eq_comp (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
     exact SmoothForm.mapCoeff_injective (L := D) hφ'.1 (h.trans (map_zero _).symm)
   refine ⟨⟨A', (mem_flatConnectionForms_iff hβ).2 ⟨hconn, hflat⟩⟩, hAA', fun {b} y hy ↦ ?_⟩
   refine MonoidHom.ext fun γ ↦ ?_
-  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
-  rw [MonoidHom.comp_apply, flatHolonomy_ofCurve hβ' _ A (hc.mdifferentiable two_ne_zero),
-    flatHolonomy_ofCurve hβ hy _ (hc.mdifferentiable two_ne_zero)]
+  obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 1 γ
+  rw [MonoidHom.comp_apply, flatHolonomy_ofCurve hβ' _ A (hc.mdifferentiable one_ne_zero),
+    flatHolonomy_ofCurve hβ hy _ (hc.mdifferentiable one_ne_zero)]
   refine hconn.holonomy_apply_of_mfderiv_mem (h := id) hA (hF.mdifferentiable (by simp))
     (fun g ↦ hFφ g y) hFp (hF.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff hAA') hc
     (hy.trans h₀.symm) (h₁.trans h₀.symm)

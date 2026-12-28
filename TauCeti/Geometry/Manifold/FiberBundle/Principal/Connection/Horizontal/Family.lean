@@ -13,9 +13,9 @@ import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 # Parallel transport along smooth families of paths
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, whose structure group is
-modelled on a complete space. Parallel transport along a `C²` path `γ` of the base is the
+modelled on a complete space. Parallel transport along a `C¹` path `γ` of the base is the
 horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤ n` it is
-`C^n` in the time when `γ` is `C^(n + 1)`, so it is smooth in the time when `γ` is smooth
+`C^n` in the time when `γ` is, so it is smooth in the time when `γ` is smooth
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalLift`). This file proves that along
 a family of paths `Γ c` jointly `C^(n + 1)` in the time and a parameter `c` in an open subset of a
 Banach space `F`, with starting points `S c` over `Γ c s` depending `C^n` on `c`, the transports
