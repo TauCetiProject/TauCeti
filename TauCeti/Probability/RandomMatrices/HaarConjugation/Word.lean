@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Normed.Ring.WordDifference
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -100,14 +101,10 @@ open scoped Matrix.Norms.L2Operator in
 /-- The Euclidean operator norm of a word of `k` letters of norm at most `D` is at most `D ^ k`. -/
 theorem l2_opNorm_conjWord_le (U : ι → unitaryGroup n 𝕜) {w : List (ι × Matrix n n 𝕜)} {D : ℝ}
     (hw : ∀ x ∈ w, ‖x.2‖ ≤ D) : ‖conjWord U w‖ ≤ D ^ w.length := by
-  rcases eq_or_ne w [] with rfl | hne
-  · simpa using CStarRing.norm_one_le (E := Matrix n n 𝕜)
-  · rw [conjWord_def, ← List.prod_replicate, ← List.map_const']
-    refine (List.norm_prod_le' (by simpa using hne)).trans ?_
-    rw [List.map_map]
-    refine List.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ norm_nonneg _) fun x hx ↦ ?_
-    rw [Function.comp_apply, Unitary.conjStarAlgAut_apply, ← Unitary.coe_star,
-      CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul]
-    exact hw x hx
+  rw [conjWord_def]
+  refine List.norm_prod_map_le_pow_length CStarRing.norm_one_le fun x hx ↦ ?_
+  rw [Unitary.conjStarAlgAut_apply, ← Unitary.coe_star, CStarRing.norm_mul_coe_unitary,
+    CStarRing.norm_coe_unitary_mul]
+  exact hw x hx
 
 end TauCeti

@@ -88,7 +88,7 @@ theorem isClosed_range_of_isClosed_image_gaugeDiscBundle (hΦ : IsOpenEmbedding 
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hρ : IsFiberGauge ρ)
     (hD : IsClosed (Φ '' gaugeDiscBundle ρ)) : IsClosed (range f) := by
   obtain ⟨T, hT, hTΦ⟩ := hΦ.isInducing.isClosed_iff.1
-    (isOpen_compl_iff.1 (zeroSectionCompl_eq_compl_range F E ▸ isOpen_zeroSectionCompl F E))
+    (isOpen_compl_iff.1 (zeroSectionCompl_eq_compl_range F E ▸ isOpen_zeroSectionCompl ℝ F E))
   suffices range f = Φ '' gaugeDiscBundle ρ ∩ T from this ▸ hD.inter hT
   refine Subset.antisymm (fun _ hy ↦ ⟨range_subset_image_gaugeDiscBundle hΦf hρ hy, ?_⟩) ?_
   · obtain ⟨b, rfl⟩ := hy

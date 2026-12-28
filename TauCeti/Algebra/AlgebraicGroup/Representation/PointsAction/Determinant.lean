@@ -57,8 +57,8 @@ theorem detChar_basePointsRepresentation :
   rw [← detChar_pointsRepresentation]
   ext g
   rw [Representation.coe_detChar_apply, Representation.coe_detChar_apply,
-    basePointsRepresentation_eq_conj_endOfPoint, pointsRepresentation_apply]
-  exact LinearMap.det_conj _ (TensorProduct.lid k M)
+    basePointsRepresentation_eq_conj_endOfPoint, pointsRepresentation_apply,
+    LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
 
 end Hopf
 

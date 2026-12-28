@@ -21,12 +21,11 @@ import TauCeti.Topology.VectorBundle.LinearAction.RestrictScalars
 
 Let a compact Lie group `G` act smoothly on a closed manifold `M` and on a complex vector bundle
 `E` over `M`, by fibrewise complex-linear maps `Φ g y : E (g⁻¹ • y) → E y` preserving a smooth
-Hermitian metric. The equivariant spectral theory of elliptic operators on `E` (invariant
-fractional powers, change of order at constant equivariant index) needs a `G`-invariant smooth
-positive density on `M` and a positive elliptic operator on `Γ(E)` which is formally self-adjoint
-for that density, commutes with `G` and has a scalar principal symbol, so that composing with its
-powers changes the symbol of an operator only by a positive factor. This file shows that such a pair
-always exists, so that no invariant metric or connection has to be assumed.
+Hermitian metric. Invariant fractional powers of elliptic operators on `E` are built from a
+`G`-invariant smooth positive density on `M` and a positive elliptic operator on `Γ(E)` which is
+formally self-adjoint for that density, commutes with `G` and has a scalar principal symbol, so that
+composing with its powers changes the symbol of an operator only by a positive factor. This file
+shows that such a pair always exists, so that no invariant metric or connection has to be assumed.
 
 The density is the Riemannian volume of a `G`-invariant metric on `M`
 (`TauCeti.of_forall_riemannianBundle_inner_mfderiv`), and the operator is the rough Laplacian

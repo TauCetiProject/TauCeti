@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Coefficients
 public import TauCeti.RingTheory.AdicCompletion.BaseChangeCoord
 
+import TauCeti.LinearAlgebra.FreeModule.LinearOrder
+
 /-!
 # PBW series in the completed enveloping algebra with `π` inverted
 
@@ -39,6 +41,8 @@ whose unit ball is the image of `Û(L)`.
   its coefficients, and of no other such series
   (`Module.Basis.tendsto_latticeGauge_sub_sum_envelopingAdicBaseChangeCoeff_smul`,
   `Module.Basis.envelopingAdicBaseChangeCoeff_eq_of_tendsto_latticeGauge_sub_sum_smul`).
+* For a flat `R`-algebra `K`, the base change `K ⊗[R] U(L) → K ⊗[R] Û(L)` of the canonical map
+  is injective (`Ideal.lTensor_envelopingAdicToCompletionₐ_injective`).
 
 ## References
 
@@ -273,13 +277,20 @@ localization `K` of `R` at non-zero-divisors, `x ↦ 1 ⊗ x` from `Û(L)` to `K
 injective. -/
 theorem one_tmul_envelopingAdicCompletion_injective (hS : S ≤ nonZeroDivisors R) :
     Function.Injective fun x : I.envelopingAdicCompletion L => (1 : K) ⊗ₜ[R] x := by
-  let : LinearOrder (Module.Free.ChooseBasisIndex R L) :=
-    IsWellOrder.linearOrder WellOrderingRel
-  let : Module.Free R (UniversalEnvelopingAlgebra R L) :=
-    Module.Free.of_basis (Module.Free.chooseBasis R L).pbwBasis
+  obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
+  let : Module.Free R (UniversalEnvelopingAlgebra R L) := .of_basis b.pbwBasis
   let e := I.extendedIdealCompletionEquiv (A := UniversalEnvelopingAlgebra R L)
   intro x y h
   refine e.symm.injective (AdicCompletion.one_tmul_injective (K := K) I _ hS ?_)
   simpa using congrArg (e.symm.baseChange R K _ _) h
+
+omit [IsAdicComplete I R] [IsLocalization S K] in
+/-- **`K ⊗[R] U(L)` embeds in `Û(L)_K`.** For a Lie algebra that is free as an `R`-module, an
+`I`-adically separated `R` and a flat `R`-algebra `K`, the base change to `K` of the canonical map
+`U(L) → Û(L)` is injective. -/
+theorem lTensor_envelopingAdicToCompletionₐ_injective [IsHausdorff I R] [Module.Flat R K] :
+    Function.Injective
+      (Algebra.TensorProduct.lTensor (S := K) K (I.envelopingAdicToCompletionₐ L)) :=
+  Module.Flat.lTensor_preserves_injective_linearMap _ (I.envelopingAdicToCompletionₐ_injective L)
 
 end Ideal

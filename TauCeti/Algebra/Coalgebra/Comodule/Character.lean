@@ -11,8 +11,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import Mathlib.LinearAlgebra.Trace
+public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Constructions
 import TauCeti.LinearAlgebra.Charpoly.Dual
 
 /-!
@@ -54,6 +56,8 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.character`: the character of a comodule, an element of `H`.
 * `TauCeti.Comodule.apply_character`: its value at a point is the trace of the point action.
 * `TauCeti.Comodule.determinantGroupLike`: the group-like element giving the determinant.
+* `TauCeti.Comodule.determinantGroupLike_tensor`: the determinant of a tensor product.
+* `TauCeti.Comodule.determinantGroupLike_dual`: the determinant of the dual.
 * `TauCeti.Comodule.charpoly`: the characteristic polynomial of a comodule, in `H[X]`.
 * `TauCeti.Comodule.map_charpoly`: its image under a point is the characteristic polynomial of
   the point action.
@@ -276,8 +280,8 @@ theorem determinantGroupLike_corestrict {H' : Type*} [CommRing H'] [Bialgebra R 
   let b := Free.chooseBasis R M
   apply _root_.GroupLike.val_injective
   rw [BialgHom.val_mapGroupLike, val_determinantGroupLike b, val_determinantGroupLike b,
-    coefficientMatrix_corestrict]
-  exact (φ.toAlgHom.toRingHom.map_det _).symm
+    coefficientMatrix_corestrict, BialgHom.coe_toCoalgHom, ← BialgHom.coe_toAlgHom,
+    ← AlgHom.coe_toRingHom, RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R H N]
 
@@ -307,6 +311,25 @@ theorem determinantGroupLike_prod :
   rw [val_determinantGroupLike (b.prod c), coefficientMatrix_prod, Matrix.det_fromBlocks_zero₂₁,
     _root_.GroupLike.val_mul, val_determinantGroupLike b, val_determinantGroupLike c]
 
+attribute [local instance] tensor in
+/-- On a tensor product the determinant of each factor is raised to the rank of the other. -/
+@[simp]
+theorem determinantGroupLike_tensor :
+    determinantGroupLike R H (M ⊗[R] N) =
+      determinantGroupLike R H M ^ finrank R N * determinantGroupLike R H N ^ finrank R M := by
+  apply _root_.GroupLike.val_injective
+  rcases subsingleton_or_nontrivial H with h | h
+  · exact Subsingleton.elim _ _
+  let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
+  have : Nontrivial R := (algebraMap R H).domain_nontrivial
+  classical
+  let b := Free.chooseBasis R M
+  let c := Free.chooseBasis R N
+  rw [val_determinantGroupLike (b.tensorProduct c), Basis.coefficientMatrix_tensorProduct,
+    Matrix.det_kronecker, _root_.GroupLike.val_mul, _root_.GroupLike.val_pow,
+    _root_.GroupLike.val_pow, val_determinantGroupLike b, val_determinantGroupLike c,
+    finrank_eq_card_basis b, finrank_eq_card_basis c]
+
 end
 
 variable [Module.Free R M] [Module.Finite R M]
@@ -331,6 +354,25 @@ theorem determinantGroupLike_trivial : determinantGroupLike R H M = 1 := by
   rw [determinantGroupLike_groupLike, one_pow]
 
 end Determinant
+
+section Dual
+
+variable {R H M : Type*} [CommSemiring R] [CommRing H] [HopfAlgebra R H]
+  [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Free R M] [Module.Finite R M]
+
+attribute [local instance] Comodule.dual in
+/-- Passing to the dual comodule inverts the determinant character. -/
+@[simp]
+theorem determinantGroupLike_dual :
+    determinantGroupLike R H (Module.Dual R M) = (determinantGroupLike R H M)⁻¹ := by
+  apply _root_.GroupLike.val_injective
+  have h := congrArg LinearMap.det (dualMap_endOfPoint_inv (M := M) (toConv (AlgHom.id R H)))
+  rw [LinearMap.det_dualMap, LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj,
+    ← apply_determinantGroupLike, algHom_inv_apply, ofConv_toConv, AlgHom.id_apply] at h
+  rw [determinantGroupLike_def, _root_.GroupLike.val_inv]
+  exact h.symm
+
+end Dual
 
 section RingCoalgebra
 
