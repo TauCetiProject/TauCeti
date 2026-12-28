@@ -13,6 +13,7 @@ import Mathlib.Order.Extension.Linear
 
 Every quasihereditary structure has a linear presentation. When injective envelopes are
 given, its linear presentations are exactly the linear extensions of its essential order.
+The presentation criterion in terms of standard filtrations requires no choice of envelopes.
 
 ## References
 
@@ -41,6 +42,29 @@ theorem isPresentation_def :
     X.IsPresentation r ↔ ∃ h : letI := r; IsQuasihereditary D, ofOrder r h = X :=
   Iff.rfl
 
+/-- An order presents a structure exactly when it is quasihereditary and its standards
+generate the specified class of standard-filtered modules. -/
+theorem isPresentation_iff_standardFiltered :
+    X.IsPresentation r ↔ (letI := r; IsQuasihereditary D) ∧
+      (ExactStructure.abelian _).hasFiniteFlag (letI := r; standardObjects D.P Set.univ) =
+        X.standardFiltered := by
+  constructor
+  · rintro ⟨h, rfl⟩
+    exact ⟨h, (standardFiltered_ofOrder r h).symm⟩
+  · rintro ⟨h, he⟩
+    exact ⟨h, QuasihereditaryStructure.ext ((standardFiltered_ofOrder r h).trans he)⟩
+
+/-- A presenting order is quasihereditary. -/
+theorem IsPresentation.isQuasihereditary (hx : X.IsPresentation r) :
+    (letI := r; IsQuasihereditary D) :=
+  (isPresentation_iff_standardFiltered.mp hx).1
+
+/-- A presenting order recovers the standard-filtered class of the structure. -/
+theorem IsPresentation.hasFiniteFlag_standardObjects_eq (hx : X.IsPresentation r) :
+    (ExactStructure.abelian _).hasFiniteFlag (letI := r; standardObjects D.P Set.univ) =
+      X.standardFiltered :=
+  (isPresentation_iff_standardFiltered.mp hx).2
+
 /-- An order presents the structure it defines. -/
 @[simp]
 theorem isPresentation_ofOrder {r : PartialOrder I} (h : letI := r; IsQuasihereditary D) :
@@ -48,10 +72,9 @@ theorem isPresentation_ofOrder {r : PartialOrder I} (h : letI := r; IsQuasihered
   ⟨h, rfl⟩
 
 /-- A common presentation determines the structure uniquely. -/
-theorem IsPresentation.unique (hx : X.IsPresentation r) (hy : Y.IsPresentation r) : X = Y := by
-  obtain ⟨_, rfl⟩ := hx
-  obtain ⟨_, rfl⟩ := hy
-  rfl
+theorem IsPresentation.unique (hx : X.IsPresentation r) (hy : Y.IsPresentation r) : X = Y :=
+  QuasihereditaryStructure.ext
+    (hx.hasFiniteFlag_standardObjects_eq.symm.trans hy.hasFiniteFlag_standardObjects_eq)
 
 /-- Refining the partial order preserves the structure, without choosing injective envelopes.
 
@@ -60,7 +83,7 @@ simple standards. The reverse order gives projective standards, so the nonprojec
 loses its standard filtration. -/
 theorem IsPresentation.mono (hx : X.IsPresentation r) (hrs : r.le ≤ s.le) :
     X.IsPresentation s := by
-  obtain ⟨h, rfl⟩ := hx
+  have h := hx.isQuasihereditary
   have ha := IsQuasihereditary.isAdapted (r := r) h
   have hlt : r.lt ≤ s.lt :=
     fun _ _ h ↦ (@Monotone.strictMono_of_injective I I r.toPreorder s id
@@ -70,8 +93,8 @@ theorem IsPresentation.mono (hx : X.IsPresentation r) (hrs : r.le ≤ s.le) :
   have hs := IsQuasihereditary.of_isAdapted_of_nonempty_iso_standardQuotient
     (r := r) h s (IsAdapted.mono (r := r.toPreorder) ha s.toPreorder hrs)
     (fun i ↦ ⟨e i⟩)
-  refine ⟨hs, QuasihereditaryStructure.ext ?_⟩
-  rw [standardFiltered_ofOrder, standardFiltered_ofOrder]
+  refine isPresentation_iff_standardFiltered.mpr ⟨hs, ?_⟩
+  rw [← hx.hasFiniteFlag_standardObjects_eq]
   let := r
   have : Std.Refl s.toPreorder.toLE.le := ⟨s.le_refl⟩
   exact ((hasFiniteFlag_standardObjects_eq_iff (r := r.toPreorder.toLE) D
@@ -82,7 +105,7 @@ theorem exists_linearOrder_isPresentation (X : QuasihereditaryStructure D) :
     ∃ t : LinearOrder I, X.IsPresentation t.toPartialOrder := by
   obtain ⟨r, hr, rfl⟩ := X.exists_ofOrder_eq
   let := r
-  -- Pull the chosen extension back along the identity embedding into the type synonym.
+  -- Pull the chosen extension back along the identity map into the type synonym.
   let t := LinearOrder.lift' (toLinearExtension : I → LinearExtension I) Function.injective_id
   exact ⟨t, (isPresentation_ofOrder (r := r) hr).mono (fun _ _ h ↦ toLinearExtension.monotone h)⟩
 
@@ -108,18 +131,12 @@ In particular, its linear presentations are all the linear extensions of that or
 theorem isPresentation_iff (X : QuasihereditaryStructure D) (s : PartialOrder I) :
     X.IsPresentation s ↔ ((EssentialPresentation.orderIso hι).symm X).order.le ≤ s.le := by
   obtain ⟨r, hr, rfl⟩ := X.exists_ofOrder_eq
-  rw [EssentialPresentation.orderIso_symm_ofOrder, EssentialPresentation.order_ofOrder,
+  rw [isPresentation_iff_standardFiltered, standardFiltered_ofOrder,
+    EssentialPresentation.orderIso_symm_ofOrder, EssentialPresentation.order_ofOrder,
     essentialOrder_le,
     IsQuasihereditary.essentialLE_le_iff_isQuasihereditary_and_hasFiniteFlag_standardObjects_eq
       (r := r) hr hι (ExactStructure.abelian _) s]
-  constructor
-  · rintro ⟨hs, he⟩
-    refine ⟨hs, ?_⟩
-    simpa only [standardFiltered_ofOrder] using congrArg standardFiltered he.symm
-  · rintro ⟨hs, he⟩
-    refine ⟨hs, QuasihereditaryStructure.ext ?_⟩
-    rw [standardFiltered_ofOrder, standardFiltered_ofOrder]
-    exact he.symm
+  exact and_congr Iff.rfl eq_comm
 
 end Essential
 
