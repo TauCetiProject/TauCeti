@@ -15,6 +15,9 @@ projections out of the apex induce the same morphism to `S`.
 The boundary of two vertically stacked squares also commutes when their composite sides
 are given by equal morphisms. Conversely, the top square commutes when the boundary does and the
 vertical sides of the bottom square are isomorphisms.
+
+A functor `F : B ⥤ C ⥤ D` takes a commutative square in `B` to a commutative square in `D` at every
+object of `C`.
 -/
 
 public section
@@ -54,3 +57,15 @@ theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g�
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.Functor
+
+/-- The image of a commutative square under a functor to a functor category commutes at each
+object `Z`. -/
+theorem map_app_comm_sq {B C D : Type*} [Category* B] [Category* C] [Category* D] (F : B ⥤ C ⥤ D)
+    (Z : C) {W X Y V : B} {f : W ⟶ X} {g : W ⟶ Y} {h : X ⟶ V} {i : Y ⟶ V}
+    (w : f ≫ h = g ≫ i) :
+    (F.map f).app Z ≫ (F.map h).app Z = (F.map g).app Z ≫ (F.map i).app Z :=
+  ((F ⋙ (evaluation C D).obj Z).map_commSq ⟨w⟩).w
+
+end CategoryTheory.Functor

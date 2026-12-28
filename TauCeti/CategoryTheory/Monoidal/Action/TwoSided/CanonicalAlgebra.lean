@@ -261,7 +261,10 @@ variable [∀ i, HasLeftDual (S i)]
 decomposition of the canonical algebra. -/
 private theorem isIso_desc_ofLeftDual (hS : IsSplitSimpleFamily k S) :
     IsIso (biproduct.desc fun i ↦ ofLeftDual k (S i)) := by
-  refine (hS.deligneProduct (hS.map (mopFunctor C))).isIso_of_bijective_comp _ fun ⟨i, j⟩ ↦ ?_
+  have hP : IsSplitSimpleFamily k fun p : ι × ι ↦ S p.1 ⊠[k] mop (S p.2) := by
+    simpa only [DeligneProduct.bifunctor_obj_obj, mopFunctor_obj] using
+      hS.deligneProduct (hS.map (mopFunctor C))
+  refine hP.isIso_of_bijective_comp _ fun ⟨i, j⟩ ↦ ?_
   let φ (g : S i ⊠[k] mop (S j) ⟶ ⨁ fun l ↦ S l ⊠[k] mop (ᘁ(S l) : C)) : S i ⊗ S j ⟶ 𝟙_ C :=
     pairHomEquiv k (S i) (mop (S j)) (g ≫ biproduct.desc fun l ↦ ofLeftDual k (S l))
   let ψ (h : S j ⟶ (ᘁ(S i) : C)) : S i ⊠[k] mop (S j) ⟶ ⨁ fun l ↦ S l ⊠[k] mop (ᘁ(S l) : C) :=
@@ -278,7 +281,7 @@ private theorem isIso_desc_ofLeftDual (hS : IsSplitSimpleFamily k S) :
     simp [hφψ, tensorLeftHomEquiv, unitors_equal]
   have hψ : Function.Surjective ψ := fun g ↦ by
     obtain ⟨h, hh⟩ := hS.exists_map_id_tmul_comp_ι (fun l ↦ mop (ᘁ(S l) : C)) i (mop (S j)) g
-    exact ⟨h.unmop, hh⟩
+    exact ⟨h.unmop, by simpa only [ψ, Quiver.Hom.mop_unmop] using hh⟩
   have hφ : Function.Bijective φ := by
     refine ⟨fun g g' h ↦ ?_, hbij.2.of_comp⟩
     obtain ⟨h₁, rfl⟩ := hψ g

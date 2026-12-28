@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Monoidal.Functor
-import Mathlib.CategoryTheory.CommSq
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # The pentagon identity for a functor to endofunctors
@@ -60,13 +60,6 @@ theorem actionPentagon_iff (M N K : B) (Z : C) :
       (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
         A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) :=
   Iff.rfl
-
-omit [MonoidalCategory B] in
-/-- The components at `Z` of the image of a commutative square under `F`. -/
-private theorem map_app_comm_sq (Z : C) {W X Y V : B} {f : W ⟶ X} {g : W ⟶ Y} {h : X ⟶ V}
-    {i : Y ⟶ V} (w : f ≫ h = g ≫ i) :
-    (F.map f).app Z ≫ (F.map h).app Z = (F.map g).app Z ≫ (F.map i).app Z :=
-  ((F ⋙ (evaluation C C).obj Z).map_commSq ⟨w⟩).w
 
 variable {F A}
   (hA₁ : ∀ {M M' : B} (f : M ⟶ M') (N : B) (Z : C),
