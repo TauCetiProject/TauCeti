@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 public import Mathlib.Algebra.Category.Grp.CartesianMonoidal
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
-import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.ResidueFiber
 
 /-!
@@ -36,9 +35,9 @@ open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalC
   MonObj Opposite TauCeti.AlgebraicGeometry
 open scoped CategoryTheory.MonObj
 
-namespace TauCeti.GroupScheme
-
 universe u
+
+namespace TauCeti.GroupScheme
 
 noncomputable section
 
@@ -121,33 +120,20 @@ theorem rigidifiedPicardZeroProductPullback_restrict_of_mumfordClass_eq_one
         ((rigidifiedPicardZeroFunctorι (G ⊗ H)).app T a)) = 1) :
     rigidifiedPicardZeroProductPullback G H T
       (rigidifiedPicardZeroProductRestrict G H T a) = a := by
-  let K := G ⊗ H
-  let P := Over.mk (pullback.fst T.unop.hom K.hom)
-  -- The functor object unfolds to the group of rigidified classes at default transparency.
-  let c : RigidifiedLineBundleClass
-      (baseChangeSection K.hom η[K].left (η[K].w.trans Over.tensorUnit_hom) T.unop) :=
-    (rigidifiedPicardZeroFunctorι K).app T a
   let f := fst G H ≫ lift (𝟙 G) (1 : G ⟶ H)
   let g := snd G H ≫ lift (1 : H ⟶ G) (𝟙 H)
-  have hmul : Over.pullbackLeftHom T.unop.hom f * Over.pullbackLeftHom T.unop.hom g = 𝟙 P := by
-    rw [← Over.pullbackLeftHom_mul, fst_comp_lift_mul_snd_comp_lift_eq_id, Over.pullbackLeftHom_id]
-  have hc : c.toLineBundleClass ∈ (mumfordClass P).ker := MonoidHom.mem_ker.mpr ha
-  have h := pullback_mul_mul_pullback_one_of_mem_ker_mumfordClass (G := P) hc
-    (Over.pullbackLeftHom T.unop.hom f) (Over.pullbackLeftHom T.unop.hom g)
-  have hunit : LineBundleClass.pullback η[P].left c.toLineBundleClass = 1 :=
-    RigidifiedLineBundleClass.lineBundleClassPullback_toLineBundleClass_eq_one c
-  rw [hmul, Over.id_left, LineBundleClass.pullback_id, LineBundleClass.pullback_one_point hunit,
-    _root_.mul_one] at h
-  simp only [Over.pullbackLeftHom_left] at h
-  apply rigidifiedPicardZeroFunctorι_app_injective K T
-  apply RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
-    (baseChangeSection_fst K.hom η[K].left _ T.unop)
-  rw [rigidifiedPicardZeroProductRestrict_apply, rigidifiedPicardZeroProductPullback_apply]
-  simp only [map_mul, Over.Hom.rigidifiedPicardZeroFunctorPullback_comp_app]
-  -- Compose the equalities as terms so Lean unfolds the underlying class group when needed.
-  exact (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).trans
-    ((congrArg₂ (· * ·) (f.toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app T a)
-      (g.toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app T a)).trans h.symm)
+  let _ : IsMonHom f := inferInstanceAs (IsMonHom (_ ≫ _))
+  let _ : IsMonHom g := inferInstanceAs (IsMonHom (_ ≫ _))
+  have hmul : f * g = 𝟙 (G ⊗ H) := fst_comp_lift_mul_snd_comp_lift_eq_id
+  let _ : IsMonHom (f * g) := hmul.symm ▸ inferInstanceAs (IsMonHom (𝟙 (G ⊗ H)))
+  have hpull : (f * g).rigidifiedPicardZeroFunctorPullback =
+      Over.Hom.rigidifiedPicardZeroFunctorPullback (𝟙 (G ⊗ H)) := by
+    congr 1
+  have h := Over.Hom.rigidifiedPicardZeroFunctorPullback_mul_app_of_mumfordClass_eq_one f g T a ha
+  rw [hpull, Over.Hom.rigidifiedPicardZeroFunctorPullback_id] at h
+  simpa only [rigidifiedPicardZeroProductPullback_apply, rigidifiedPicardZeroProductRestrict_apply,
+    Over.Hom.rigidifiedPicardZeroFunctorPullback_comp_app, NatTrans.id_app,
+    ConcreteCategory.id_apply] using h.symm
 
 /-- At a geometric point, tensoring the projection pullbacks of the two restrictions recovers
 the original translation-invariant rigidified Picard class. -/

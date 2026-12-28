@@ -8,6 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
+public import TauCeti.CategoryTheory.Monoidal.Mon
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.ResidueFiber
 import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 
 /-!
@@ -16,6 +21,12 @@ import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 A homomorphism of monoid schemes induces a map of their translation-invariant
 rigidified Picard functors in the opposite direction. The Mumford class commutes
 with pullback along the induced homomorphism on every geometric fibre.
+
+For two monoid homomorphisms whose pointwise product is a homomorphism, pullback
+along that product tensors the separate pullbacks of a rigidified bundle with trivial
+Mumford class over the test scheme. This holds on classes and up to rigidified
+isomorphism. For a proper geometrically integral commutative target over a field,
+the formula holds for every rigidified Picard-zero class.
 
 ## References
 
@@ -175,6 +186,112 @@ theorem rigidifiedPicardZeroFunctorPullback_one_app (T : (Over S)ᵒᵖ)
     a'.toLineBundleClass = 1
   rw [← Over.pullbackLeftHom_left, Over.pullbackLeftHom_one]
   exact LineBundleClass.pullback_one_point hunit
+
+section PointwiseProduct
+
+open TauCeti.GroupScheme
+open scoped CategoryTheory.MonObj
+
+section ArbitraryBase
+
+variable {S : Scheme.{u}} {A B : Over S} [MonObj A] [MonObj B]
+
+/-- Pullback along the pointwise product of two monoid homomorphisms is the tensor product
+of the separate pullbacks of a rigidified class with trivial Mumford class over the test scheme,
+provided the pointwise product is itself a homomorphism. -/
+theorem rigidifiedPicardZeroFunctorPullback_mul_app_of_mumfordClass_eq_one
+    (f g : A ⟶ B) [IsMonHom f] [IsMonHom g] [IsMonHom (f * g)]
+    (T : (Over S)ᵒᵖ) (a : (rigidifiedPicardZeroFunctor B).obj T)
+    (ha : mumfordClass (Over.mk (pullback.fst T.unop.hom B.hom))
+      (RigidifiedLineBundleClass.toLineBundleClass ((rigidifiedPicardZeroFunctorι B).app T a)) =
+        1) :
+    (f * g).rigidifiedPicardZeroFunctorPullback.app T a =
+      f.rigidifiedPicardZeroFunctorPullback.app T a *
+        g.rigidifiedPicardZeroFunctorPullback.app T a := by
+  let c : RigidifiedLineBundleClass
+      (baseChangeSection B.hom η[B].left (η[B].w.trans Over.tensorUnit_hom) T.unop) :=
+    (rigidifiedPicardZeroFunctorι B).app T a
+  have h := pullback_mul_mul_pullback_one_of_mem_ker_mumfordClass (MonoidHom.mem_ker.mpr ha)
+    (Over.pullbackLeftHom T.unop.hom f) (Over.pullbackLeftHom T.unop.hom g)
+  have hunit := RigidifiedLineBundleClass.lineBundleClassPullback_toLineBundleClass_eq_one c
+  rw [← Over.pullbackLeftHom_mul, LineBundleClass.pullback_one_point hunit, _root_.mul_one] at h
+  simp only [Over.pullbackLeftHom_left] at h
+  apply rigidifiedPicardZeroFunctorι_app_injective A T
+  apply RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
+    (baseChangeSection_fst A.hom η[A].left _ T.unop)
+  rw [map_mul]
+  exact ((f * g).toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app T a).trans
+    (h.trans ((congrArg₂ (· * ·) (f.toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app T a)
+      (g.toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app T a)).symm.trans
+        (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm))
+
+/-- The pullback of a rigidified Picard-zero bundle along the pointwise product of two
+homomorphisms is rigidified-isomorphic to the tensor product of its separate pullbacks when
+the underlying Mumford class over the test scheme is trivial and the pointwise product is
+a homomorphism. -/
+theorem nonempty_rigidifiedIso_pullback_mul_of_mumfordClass_eq_one
+    (f g : A ⟶ B) [IsMonHom f] [IsMonHom g] [IsMonHom (f * g)]
+    {T : Over S} (L : RigidifiedLineBundle
+      (baseChangeSection B.hom η[B].left (η[B].w.trans Over.tensorUnit_hom) T))
+    (hL : mumfordClass (Over.mk (Limits.pullback.fst T.hom B.hom))
+      (RigidifiedLineBundleClass.mk L).toLineBundleClass = 1) :
+    let pull (d : A ⟶ B) [IsMonHom d] := RigidifiedLineBundle.pullback
+      ((baseChangeSection_comp_whiskerLeft_left (η[A].w.trans Over.tensorUnit_hom)
+        (η[B].w.trans Over.tensorUnit_hom) d (Over.one_hom_left d) T).trans
+        (Category.id_comp _).symm) L
+    Nonempty (RigidifiedIso (pull (f * g))
+      (RigidifiedLineBundle.tensorProduct (pull f) (pull g))) := by
+  dsimp only
+  apply RigidifiedLineBundleClass.mk_eq_mk_iff.mp
+  let a := rigidifiedPicardZeroFunctor.mk B (T := op T) (RigidifiedLineBundleClass.mk L)
+    (mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one B hL)
+  have h := congrArg ((rigidifiedPicardZeroFunctorι A).app (op T))
+    (rigidifiedPicardZeroFunctorPullback_mul_app_of_mumfordClass_eq_one f g (op T) a (by
+      simpa only [a, rigidifiedPicardZeroFunctorι_app_mk] using hL))
+  rw [map_mul, rigidifiedPicardZeroFunctorPullback_ι_app,
+    rigidifiedPicardZeroFunctorPullback_ι_app, rigidifiedPicardZeroFunctorPullback_ι_app] at h
+  rw [← RigidifiedLineBundleClass.mk_mul_mk]
+  simp only [a, rigidifiedPicardZeroFunctorι_app_mk, rigidifiedPicardFunctorPullback_app_mk] at h
+  exact h
+
+end ArbitraryBase
+
+variable {K : Type u} [Field K] {A B : Over (Spec (.of K))} [MonObj A] [MonObj B]
+  [IsProper B.hom] [GeometricallyIntegral B.hom]
+
+/-- Pullback along a pointwise product tensors the two pullbacks of a Picard-zero class over
+a field, for a proper geometrically integral commutative target. -/
+theorem rigidifiedPicardZeroFunctorPullback_mul_app [IsCommMonObj B]
+    (f g : A ⟶ B) [IsMonHom f] [IsMonHom g]
+    (T : (Over (Spec (.of K)))ᵒᵖ) (a : (rigidifiedPicardZeroFunctor B).obj T) :
+    letI : IsMonHom (f * g) := inferInstanceAs (IsMonHom (lift f g ≫ μ[B]))
+    (f * g).rigidifiedPicardZeroFunctorPullback.app T a =
+      f.rigidifiedPicardZeroFunctorPullback.app T a *
+        g.rigidifiedPicardZeroFunctorPullback.app T a :=
+  letI : IsMonHom (f * g) := inferInstanceAs (IsMonHom (lift f g ≫ μ[B]))
+  rigidifiedPicardZeroFunctorPullback_mul_app_of_mumfordClass_eq_one f g T a
+    (mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one.mp
+      (rigidifiedPicardZeroFunctorι_app_mem B a))
+
+/-- For a proper geometrically integral commutative target over a field, pullback of a
+rigidified Picard-zero bundle along a pointwise product tensors the separate pullbacks. -/
+theorem nonempty_rigidifiedIso_pullback_mul [IsCommMonObj B]
+    (f g : A ⟶ B) [IsMonHom f] [IsMonHom g]
+    {T : Over (Spec (.of K))} (L : RigidifiedLineBundle
+      (baseChangeSection B.hom η[B].left (η[B].w.trans Over.tensorUnit_hom) T))
+    (hL : RigidifiedLineBundleClass.mk L ∈ rigidifiedPicardZeroSubgroup B T) :
+    letI : IsMonHom (f * g) := inferInstanceAs (IsMonHom (lift f g ≫ μ[B]))
+    let pull (d : A ⟶ B) [IsMonHom d] := RigidifiedLineBundle.pullback
+      ((baseChangeSection_comp_whiskerLeft_left (η[A].w.trans Over.tensorUnit_hom)
+        (η[B].w.trans Over.tensorUnit_hom) d (Over.one_hom_left d) T).trans
+        (Category.id_comp _).symm) L
+    Nonempty (RigidifiedIso (pull (f * g))
+      (RigidifiedLineBundle.tensorProduct (pull f) (pull g))) :=
+  letI : IsMonHom (f * g) := inferInstanceAs (IsMonHom (lift f g ≫ μ[B]))
+  nonempty_rigidifiedIso_pullback_mul_of_mumfordClass_eq_one f g L
+    (mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one.mp hL)
+
+end PointwiseProduct
 
 end
 

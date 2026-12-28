@@ -87,6 +87,26 @@ theorem rigidifiedPicardZeroPullbackMap_lift_one_id :
     congrArg _root_.Prod.snd (rigidifiedPicardZeroProductRestrict_pullback A B (op (P ⊗ Q))
       (hP.homEquiv' (fst P Q), hQ.homEquiv' (snd P Q)))
 
+/-- The first projection preserves the group law on the product Picard-zero representative. -/
+theorem productRepresentative_isMonHom_fst :
+    letI := CommGrpObj.ofRepresentableBy P _ hP
+    letI := CommGrpObj.ofRepresentableBy (P ⊗ Q) _
+      (hP.rigidifiedPicardZeroProductRepresentableBy hQ)
+    IsMonHom (fst P Q) := by
+  simpa only [hP.rigidifiedPicardZeroPullbackMap_lift_id_one hQ] using
+    hP.isMonHom_rigidifiedPicardZeroPullbackMap (hP.rigidifiedPicardZeroProductRepresentableBy hQ)
+      (lift (𝟙 A) (1 : A ⟶ B))
+
+/-- The second projection preserves the group law on the product Picard-zero representative. -/
+theorem productRepresentative_isMonHom_snd :
+    letI := CommGrpObj.ofRepresentableBy Q _ hQ
+    letI := CommGrpObj.ofRepresentableBy (P ⊗ Q) _
+      (hP.rigidifiedPicardZeroProductRepresentableBy hQ)
+    IsMonHom (snd P Q) := by
+  simpa only [hP.rigidifiedPicardZeroPullbackMap_lift_one_id hQ] using
+    hQ.isMonHom_rigidifiedPicardZeroPullbackMap (hP.rigidifiedPicardZeroProductRepresentableBy hQ)
+      (lift (1 : B ⟶ A) (𝟙 B))
+
 end Representatives
 
 section Family

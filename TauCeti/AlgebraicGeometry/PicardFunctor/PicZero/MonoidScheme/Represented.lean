@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Pullb
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Representable.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 public import TauCeti.CategoryTheory.Yoneda
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.ResidueFiber
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -19,6 +20,11 @@ pullback of line bundles is represented by a homomorphism reversing the original
 homomorphism. Its value on the universal class corresponding to `𝟙 Q` gives the comparison
 between the pulled-back
 normalized universal families.
+
+The represented pullback preserves a pointwise product of homomorphisms when that product is
+itself a homomorphism and the universal family has trivial Mumford class over the entire
+representative. For a proper geometrically integral commutative target over a field, this
+triviality follows from the Picard-zero condition.
 
 ## References
 
@@ -243,6 +249,55 @@ theorem eq_rigidifiedPicardZeroPullbackMap_iff (d : Q ⟶ P) :
       hP hQ f) d
 
 end NormalizedFamilies
+
+section PointwiseProduct
+
+open scoped CategoryTheory.MonObj
+
+attribute [local instance] baseChangeMonObj
+
+/-- Dual pullback preserves a pointwise product that is a homomorphism when the universal
+bundle has trivial Mumford class over the whole representative. -/
+theorem rigidifiedPicardZeroPullbackMap_mul_of_mumfordClass_eq_one
+    {S : Scheme.{u}} {A B P Q : Over S} [MonObj A] [MonObj B]
+    (hP : (rigidifiedPicardZeroFunctor A ⋙ forget CommGrpCat).RepresentableBy P)
+    (hQ : (rigidifiedPicardZeroFunctor B ⋙ forget CommGrpCat).RepresentableBy Q)
+    (f g : A ⟶ B) [IsMonHom f] [IsMonHom g] [IsMonHom (f * g)]
+    (hQ₁ : mumfordClass (Over.mk (Limits.pullback.fst Q.hom B.hom))
+      (RigidifiedLineBundleClass.mk hQ.rigidifiedPicardZeroUniversalBundle).toLineBundleClass = 1) :
+    letI := CommGrpObj.ofRepresentableBy P _ hP
+    hP.rigidifiedPicardZeroPullbackMap hQ (f * g) =
+      hP.rigidifiedPicardZeroPullbackMap hQ f * hP.rigidifiedPicardZeroPullbackMap hQ g := by
+  let := CommGrpObj.ofRepresentableBy P _ hP
+  apply hP.homEquiv'.injective
+  have h (a b : Q ⟶ P) : hP.homEquiv' (a * b) = hP.homEquiv' a * hP.homEquiv' b :=
+    hP.homEquiv'_mul (F := (rigidifiedPicardZeroFunctor A ⋙ forget₂ CommGrpCat GrpCat) ⋙
+      forget₂ GrpCat MonCat) a b
+  rw [h, homEquiv'_rigidifiedPicardZeroPullbackMap,
+    homEquiv'_rigidifiedPicardZeroPullbackMap, homEquiv'_rigidifiedPicardZeroPullbackMap]
+  exact rigidifiedPicardZeroFunctorPullback_mul_app_of_mumfordClass_eq_one f g _ _ (by
+    simpa only [hQ.mk_rigidifiedPicardZeroUniversalBundle] using hQ₁)
+
+variable {K : Type u} [Field K] {A B P Q : Over (Spec (.of K))} [MonObj A] [MonObj B]
+  (hP : (rigidifiedPicardZeroFunctor A ⋙ forget CommGrpCat).RepresentableBy P)
+  (hQ : (rigidifiedPicardZeroFunctor B ⋙ forget CommGrpCat).RepresentableBy Q)
+  [IsProper B.hom] [GeometricallyIntegral B.hom]
+
+/-- For a proper geometrically integral commutative target over a field, the dual of the
+pointwise product is the pointwise product of the two dual morphisms. -/
+theorem rigidifiedPicardZeroPullbackMap_mul [IsCommMonObj B] (f g : A ⟶ B)
+    [IsMonHom f] [IsMonHom g] :
+    letI : IsMonHom (f * g) := inferInstanceAs (IsMonHom (lift f g ≫ μ[B]))
+    letI := CommGrpObj.ofRepresentableBy P _ hP
+    hP.rigidifiedPicardZeroPullbackMap hQ (f * g) =
+      hP.rigidifiedPicardZeroPullbackMap hQ f * hP.rigidifiedPicardZeroPullbackMap hQ g :=
+  letI : IsMonHom (f * g) := inferInstanceAs (IsMonHom (lift f g ≫ μ[B]))
+  hP.rigidifiedPicardZeroPullbackMap_mul_of_mumfordClass_eq_one hQ f g
+    (mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one.mp (by
+      rw [hQ.mk_rigidifiedPicardZeroUniversalBundle]
+      exact rigidifiedPicardZeroFunctorι_app_mem B _))
+
+end PointwiseProduct
 
 end
 
