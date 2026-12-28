@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.WeakEquivale
 import Mathlib.CategoryTheory.Localization.Adjunction
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 import TauCeti.CategoryTheory.Functor.KanExtension.Adjunction
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.Topology.Homotopy.Extension.Basepoint
 import TauCeti.Topology.Homotopy.Extension.CWComplex
 import TauCeti.Topology.PathComponent
@@ -106,56 +107,26 @@ end BasedTopologicalSpace
 
 namespace PointedHomotopyCat
 
-/-- A pointed CW approximation of `V`, chosen by
-`TauCeti.BasedTopologicalSpace.exists_isPointedCW_isWeakHomotopyEquivalence`. -/
-private def cwApproximationObj (V : PointedHomotopyCat.{u}) : PointedCWHomotopyCat.{u} :=
-  .of _ V.as.exists_isPointedCW_isWeakHomotopyEquivalence.choose_spec.choose_spec.1
-
-/-- The class of the chosen map from the pointed CW approximation of `V` to `V`. -/
-private def cwApproximationObjMap (V : PointedHomotopyCat.{u}) :
-    (cwApproximationObj V).obj ⟶ V :=
-  quotient.map V.as.exists_isPointedCW_isWeakHomotopyEquivalence.choose_spec.choose
-
-private theorem weakEquivalences_cwApproximationObjMap (V : PointedHomotopyCat.{u}) :
-    weakEquivalences (cwApproximationObjMap V) :=
-  weakEquivalences_quotient_map_iff.2
-    V.as.exists_isPointedCW_isWeakHomotopyEquivalence.choose_spec.choose_spec.2
-
-/-- Pointed homotopy classes of maps from a pointed CW complex `K` to `V` are those of maps from `K`
-to the chosen pointed CW approximation of `V`. -/
-private def cwApproximationHomEquiv (K : PointedCWHomotopyCat.{u}) (V : PointedHomotopyCat.{u}) :
-    (isPointedCW.ι.obj K ⟶ V) ≃ (K ⟶ cwApproximationObj V) :=
-  (isPointedCW.fullyFaithfulι.homEquiv.trans
-    (Equiv.ofBijective _ (bijective_comp_of_weakEquivalences K.property
-      (weakEquivalences_cwApproximationObjMap V)))).symm
-
-/-- The class of maps to `V` corresponding to `χ : K → QV` is the composite of `χ` with `QV → V`. -/
-private theorem cwApproximationHomEquiv_symm_apply (K : PointedCWHomotopyCat.{u})
-    (V : PointedHomotopyCat.{u}) (χ : K ⟶ cwApproximationObj V) :
-    (cwApproximationHomEquiv K V).symm χ = χ.hom ≫ cwApproximationObjMap V :=
-  -- The inverse of `cwApproximationHomEquiv` is this composition by construction.
-  rfl
-
-private theorem cwApproximationHomEquiv_naturality (K' K : PointedCWHomotopyCat.{u})
-    (V : PointedHomotopyCat.{u}) (φ : K' ⟶ K) (ψ : isPointedCW.ι.obj K ⟶ V) :
-    cwApproximationHomEquiv K' V (isPointedCW.ι.map φ ≫ ψ) =
-      φ ≫ cwApproximationHomEquiv K V ψ := by
-  obtain ⟨χ, rfl⟩ := (cwApproximationHomEquiv K V).symm.surjective ψ
-  rw [Equiv.apply_symm_apply, ← Equiv.eq_symm_apply, cwApproximationHomEquiv_symm_apply,
-    cwApproximationHomEquiv_symm_apply, ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
-    ObjectProperty.ι_map]
+/-- The inclusion of the pointed CW complexes into the pointed homotopy category has a right
+adjoint, since every based space receives a weak homotopy equivalence from a pointed CW complex and
+composition with it is bijective on maps out of pointed CW complexes. -/
+instance : isPointedCW.{u}.ι.IsLeftAdjoint :=
+  Functor.isLeftAdjoint_of_rightAdjointObjIsDefined_eq_top <| eq_top_iff.2 fun V _ ↦
+    have ⟨_, q, hK, hq⟩ := V.as.exists_isPointedCW_isWeakHomotopyEquivalence
+    isPointedCW.rightAdjointObjIsDefined_ι_iff.2 ⟨_, quotient.map q, hK, fun _ hL ↦
+      bijective_comp_of_weakEquivalences hL (weakEquivalences_quotient_map_iff.2 hq)⟩
 
 /-- **Pointed CW approximation**, as a functor from the pointed homotopy category to the pointed
 homotopy category of pointed CW complexes. It is right adjoint to the inclusion
 (`TauCeti.PointedHomotopyCat.cwApproximationAdjunction`), and the counit `QV → V` is a weak homotopy
 equivalence (`TauCeti.PointedHomotopyCat.weakEquivalences_cwApproximationAdjunction_counit_app`). -/
 def cwApproximation : PointedHomotopyCat.{u} ⥤ PointedCWHomotopyCat.{u} :=
-  Adjunction.rightAdjointOfEquiv cwApproximationHomEquiv cwApproximationHomEquiv_naturality
+  isPointedCW.ι.rightAdjoint
 
 /-- **The pointed CW complexes are coreflective in the pointed homotopy category**: pointed CW
 approximation is right adjoint to the inclusion. -/
 def cwApproximationAdjunction : isPointedCW.{u}.ι ⊣ cwApproximation :=
-  Adjunction.adjunctionOfEquivRight cwApproximationHomEquiv cwApproximationHomEquiv_naturality
+  .ofIsLeftAdjoint _
 
 instance : Coreflective isPointedCW.{u}.ι where
   R := cwApproximation
@@ -164,11 +135,19 @@ instance : Coreflective isPointedCW.{u}.ι where
 /-- **The map `QV → V` from the pointed CW approximation is a weak homotopy equivalence.** -/
 theorem weakEquivalences_cwApproximationAdjunction_counit_app (V : PointedHomotopyCat.{u}) :
     weakEquivalences (cwApproximationAdjunction.counit.app V) := by
-  have h : cwApproximationAdjunction.counit.app V = cwApproximationObjMap V := by
-    rw [cwApproximationAdjunction, Adjunction.adjunctionOfEquivRight_counit_app,
-      cwApproximationHomEquiv_symm_apply, ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
-  rw [h]
-  exact weakEquivalences_cwApproximationObjMap V
+  obtain ⟨K, q, hK, hq⟩ := V.as.exists_isPointedCW_isWeakHomotopyEquivalence
+  replace hq : weakEquivalences (quotient.map q) := weakEquivalences_quotient_map_iff.2 hq
+  -- Both `QV → V` and `q` are colocal for the pointed CW complexes, so they differ by an
+  -- isomorphism `l : QV → K`.
+  have hq' : isPointedCW.isColocal (quotient.map q) := fun _ hL ↦
+    bijective_comp_of_weakEquivalences hL hq
+  have hV : isPointedCW.isColocal (cwApproximationAdjunction.counit.app V) := fun L hL ↦
+    ObjectProperty.isColocal_adj_counit_app cwApproximationAdjunction V L ⟨⟨L, hL⟩, rfl⟩
+  have hQ : isPointedCW (isPointedCW.ι.obj (cwApproximation.obj V)) := isPointedCW.prop_ι_obj _
+  obtain ⟨l, hl : l ≫ quotient.map q = _⟩ := (hq' _ hQ).2 (cwApproximationAdjunction.counit.app V)
+  have : IsIso l := (isPointedCW.isColocal_iff_isIso l hQ hK).1
+    (isPointedCW.isColocal.of_postcomp l _ hq' (hl ▸ hV))
+  exact hl ▸ weakEquivalences.comp_mem _ _ (weakEquivalences_of_isIso l) hq
 
 /-- **Pointed CW approximation detects weak homotopy equivalences**: it sends a morphism of the
 pointed homotopy category to an isomorphism, that is to a pointed homotopy equivalence, exactly when
@@ -249,7 +228,7 @@ the pointed CW complexes, which are the localization, whose value at the image o
 model `F(QV)`. -/
 instance isLeftDerivedFunctor_derivedModelCounit :
     (isPointedCW.ι ⋙ F).IsLeftDerivedFunctor (derivedModelCounit F) weakEquivalences :=
-  ⟨cwApproximationAdjunction.isRightKanExtension F⟩
+  ⟨by rw [derivedModelCounit]; exact cwApproximationAdjunction.isRightKanExtension F⟩
 
 instance hasLeftDerivedFunctor : F.HasLeftDerivedFunctor weakEquivalences :=
   .mk' (isPointedCW.ι ⋙ F) (derivedModelCounit F)
