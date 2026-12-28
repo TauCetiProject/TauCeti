@@ -197,7 +197,7 @@ noncomputable def action [Finite G] : CommHopfAlgebroid k B (G → B) where
     ext x
     have swap (g h : G) := mul_comm (Pi.single h (φ (h * g)) : G → B) (Pi.single g⁻¹ 1)
     simp only [swap]
-    refine (Fintype.sum_single_mul_single_apply (Equiv.inv G)
+    refine (Equiv.sum_single_mul_single_apply (Equiv.inv G)
       (fun _ _ ↦ 1) (fun g h ↦ φ (h * g)) x).trans ?_
     simp
   lift_antipode_id_comp_comul := by
@@ -207,7 +207,7 @@ noncomputable def action [Finite G] : CommHopfAlgebroid k B (G → B) where
     rw [AlgHom.comp_apply, lift_actionComul]
     simp only [AlgHom.id_apply, actionAntipode_single]
     ext x
-    refine (Fintype.sum_single_mul_single_apply (Equiv.inv G)
+    refine (Equiv.sum_single_mul_single_apply (Equiv.inv G)
       (fun g h ↦ g⁻¹ • φ (g * h)) (fun _ _ ↦ 1) x).trans ?_
     simp [actionTarget_apply]
 
@@ -244,15 +244,6 @@ theorem action_comul_apply [Fintype G] [DecidableEq G] (φ : G → B) :
         Pushout.inl (action k B G).target (action k B G).source (Pi.single g (φ (g * h))) *
         Pushout.inr (action k B G).target (action k B G).source (Pi.single h 1) := by
   simpa only [action] using! actionComul_apply k B G φ
-
-/-- A homomorphism on the composable pairs, applied to the comultiplication of `φ`: it is the sum
-over the composable arrows `g`, `h`, with the value of `φ` at `g * h`. -/
-theorem lift_action_comul [Fintype G] [DecidableEq G] {R : Type*} [CommRing R] [Algebra k R]
-    (u v : (G → B) →ₐ[k] R)
-    (h : u.comp (action k B G).target = v.comp (action k B G).source) (φ : G → B) :
-    Pushout.lift u v h ((action k B G).comul φ) =
-      ∑ g : G, ∑ g' : G, u (Pi.single g (φ (g * g'))) * v (Pi.single g' 1) :=
-  lift_actionComul k B G u v h φ
 
 section Codiscrete
 

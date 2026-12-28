@@ -79,7 +79,7 @@ variable {ι : Type*}
 
 /-- At coordinate `x`, the product of singles indexed by `σ i` and `j` contributes only
 when `i = σ.symm x` and `j = x`. -/
-theorem Fintype.sum_single_mul_single_apply {κ R : Type*} [Fintype ι] [Fintype κ]
+theorem Equiv.sum_single_mul_single_apply {κ R : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq κ] [NonUnitalNonAssocSemiring R] (σ : ι ≃ κ) (c e : ι → κ → R) (x : κ) :
     (∑ i, ∑ j, (Pi.single (σ i) (c i j) : κ → R) * (Pi.single j (e i j) : κ → R) : κ → R) x =
       c (σ.symm x) x * e (σ.symm x) x := by

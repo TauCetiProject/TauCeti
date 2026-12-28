@@ -219,36 +219,12 @@ theorem IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm {p : ℕ → ℝ[X]}
     (hn : (n : ℕ∞) ≤ μ.support.encard) :
     p n = C (p n).leadingCoeff *
       monicThreeTerm (recB μ p) (fun k ↦ recA p (k - 1) * recC μ p k) n := by
-  have hk (m : ℕ) : (p m).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero m)
-  have ha (m : ℕ) : recA p m ≠ 0 := recA_ne_zero (hp.ne_zero m) (hp.ne_zero (m + 1))
-  -- `a_m k_{m+1} = k_m`, since `a_m = k_m / k_{m+1}`
-  have hak (m : ℕ) : C (recA p m) * C (p (m + 1)).leadingCoeff = C (p m).leadingCoeff := by
-    rw [← C_mul, recA_def, div_mul_cancel₀ _ (hk _)]
-  induction n using Nat.twoStepInduction with
-  | zero => rw [monicThreeTerm_zero, mul_one, ← hp.eq_C_leadingCoeff_zero]
-  | one =>
-    have h : X * p 0 = C (recA p 0) * p 1 + C (recB μ p 0) * p 0 := by
-      simpa using hp.X_mul_eq_of_lt_encard hint (n := 0) ((Nat.cast_lt.2 zero_lt_one).trans_le hn)
-    rw [hp.eq_C_leadingCoeff_zero] at h
-    refine mul_left_cancel₀ (C_ne_zero.2 (ha 0)) ?_
-    rw [monicThreeTerm_one, ← mul_assoc, hak 0]
-    linear_combination -h
-  | more n ih₀ ih₁ =>
-    have hlt : ((n + 1 : ℕ) : ℕ∞) < μ.support.encard :=
-      (Nat.cast_lt.2 (n + 1).lt_succ_self).trans_le hn
-    have h : X * p (n + 1) = C (recA p (n + 1)) * p (n + 2) +
-        C (recB μ p (n + 1)) * p (n + 1) + C (recC μ p (n + 1)) * p n :=
-      hp.X_mul_eq_of_lt_encard hint hlt
-    have ih₁ := ih₁ hlt.le
-    have ih₀ := ih₀ ((Nat.cast_le.2 n.le_succ).trans hlt.le)
-    refine mul_left_cancel₀ (C_ne_zero.2 (ha (n + 1))) ?_
-    rw [monicThreeTerm_add_two, Nat.add_sub_cancel, C_mul]
-    set Q := monicThreeTerm (recB μ p) (fun k ↦ recA p (k - 1) * recC μ p k)
-    -- substitute `p_m = k_m Q_m` into the recurrence `x p_{n+1} = a_{n+1} p_{n+2} + ⋯` and use
-    -- `a_{n+1} k_{n+2} = k_{n+1}` and `a_n k_{n+1} = k_n`
-    linear_combination -h + (X - C (recB μ p (n + 1))) * ih₁ - C (recC μ p (n + 1)) * ih₀ +
-      (-(X - C (recB μ p (n + 1))) * Q (n + 1) + C (recA p n) * C (recC μ p (n + 1)) * Q n) *
-        hak (n + 1) + C (recC μ p (n + 1)) * Q n * hak n
+  have h := eq_C_mul_monicThreeTerm_of_X_mul_eq (n := n)
+    (fun m _ ↦ recA_ne_zero (hp.ne_zero m) (hp.ne_zero (m + 1))) hp.eq_C_leadingCoeff_zero
+    (fun hn₀ ↦ by simpa using hp.X_mul_eq_of_lt_encard hint (Nat.cast_lt.2 hn₀ |>.trans_le hn))
+    fun k hk ↦ hp.X_mul_eq_of_lt_encard hint (Nat.cast_lt.2 hk |>.trans_le hn)
+  -- the constant is the leading coefficient of `p n`, as the recurrence polynomial is monic
+  rw [h, leadingCoeff_mul, leadingCoeff_C, leadingCoeff_monicThreeTerm, mul_one]
 
 section Monic
 

@@ -13,8 +13,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.RingTheory.TensorProduct.AlgHomPushout
-import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.RingTheory.Idempotents.Combination
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -478,9 +477,7 @@ end TauCeti
 
 namespace AlgHom
 
-open Pushout
-
-variable {k B R G : Type*} [CommRing k] [CommRing B] [CommRing R] [Algebra k B]
+variable {k B R G : Type*} [CommSemiring k] [CommSemiring B] [CommSemiring R] [Algebra k B]
   [Algebra k R] [Fintype G] [DecidableEq G] (u v : (G → B) →ₐ[k] R)
 
 section Mul
@@ -491,10 +488,9 @@ variable [Mul G]
 For each `h`, evaluate `u` on the right translate by `h`. The idempotents of `v` select the
 resulting coordinates. The two maps need not agree on the constants. -/
 noncomputable def piConvolution : (G → B) →ₐ[k] R :=
-  let f := v.comp (Pi.constAlgHom k G B)
-  (Pushout.lift (AlgHom.id k R) v (f := f) (g := Pi.constAlgHom k G B) (AlgHom.id_comp f)).comp
-    ((piEquiv f G).symm.toAlgHom.comp
-      (AlgHom.pi fun h ↦ u.comp (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h))))
+  let he := (CompleteOrthogonalIdempotents.single fun _ : G ↦ B).map v.toRingHom
+  ((he.linearCombinationAlgHom (R := R)).restrictScalars k).comp
+    (AlgHom.pi fun h ↦ u.comp (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h)))
 
 /-- Expand convolution in the coordinate idempotents of the two maps. -/
 theorem piConvolution_apply (φ : G → B) :
@@ -505,9 +501,10 @@ theorem piConvolution_apply (φ : G → B) :
       (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h))) φ = F := by
     funext h
     rw [AlgHom.pi_apply, AlgHom.comp_apply]
-  simp only [piConvolution, comp_apply, he, AlgEquiv.coe_toAlgHom]
-  rw [← Finset.univ_sum_single F, Finset.sum_comm]
-  simp only [map_sum, piEquiv_symm_single, map_mul, lift_inl, lift_inr, id_apply]
+  simp only [piConvolution, comp_apply, he, restrictScalars_apply,
+    CompleteOrthogonalIdempotents.linearCombinationAlgHom_apply, Function.comp_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, smul_eq_mul]
+  conv_rhs => rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun h _ ↦ ?_
   rw [← Finset.sum_mul, ← map_sum]
   have e := Finset.univ_sum_single (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h) φ)
