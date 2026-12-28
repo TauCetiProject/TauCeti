@@ -167,18 +167,15 @@ submersion-coordinate frames. -/
 theorem IsSubmersion.contMDiffVectorBundle_ker_mfderiv [IsRCLikeNormedField 𝕜]
     [FiniteDimensional 𝕜 E] [IsManifold I (m + 1) M] (hf : IsSubmersion I J n f)
     (hmn : m + 1 ≤ n) :
-    haveI : CompleteSpace E := by
+    let _ : CompleteSpace E := by
       let := IsRCLikeNormedField.rclike 𝕜
       exact FiniteDimensional.completeSpace 𝕜 E
-    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    let _ : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     letI := (hf.isContMDiffDistribution_ker_mfderiv hmn).fiberBundle
     letI := (hf.isContMDiffDistribution_ker_mfderiv hmn).vectorBundle
     ContMDiffVectorBundle m (Fin (finrank 𝕜 E - finrank 𝕜 E'') → 𝕜)
       (fun x ↦ (mfderiv I J f x).ker) I := by
-  have : CompleteSpace E := by
-    let := IsRCLikeNormedField.rclike 𝕜
-    exact FiniteDimensional.completeSpace 𝕜 E
-  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  intro _ _
   exact (hf.isContMDiffDistribution_ker_mfderiv hmn).contMDiffVectorBundle
 
 end Manifold
