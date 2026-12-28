@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.FromMainInequality
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Admissible
 
 /-!
