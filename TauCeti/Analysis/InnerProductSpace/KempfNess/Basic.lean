@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Minimal vectors of linear groups on a real inner product space
@@ -47,6 +48,8 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
 
 ## Main results
 
+* `Subgroup.isClosed_symmetricPart`: the symmetric part of a closed subgroup is closed;
+  `Subgroup.conj_mem_symmetricPart`: the isometries in `G` act on it by conjugation.
 * `Subgroup.isClosed_minimalVectors`, `Subgroup.smul_mem_minimalVectors`: the minimal vectors form
   a closed cone.
 * `Subgroup.minimalVectors_eq_univ_iff`: every vector is minimal exactly when `𝔭 = 0`.
@@ -117,6 +120,32 @@ theorem exists_mem_eq_mul_exp_of_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk :
 /-- The symmetric part is stable under real scalars. -/
 theorem smul_mem_symmetricPart (c : ℝ) (hA : A ∈ G.symmetricPart) : c • A ∈ G.symmetricPart :=
   ⟨(IsSelfAdjoint.all c).smul hA.1, smul_mem_linearLieAlgebra c hA.2⟩
+
+/-- The exponential of an element of the symmetric part, as a unit, is an element of `G`. -/
+theorem expUnit_mem_of_mem_symmetricPart (hA : A ∈ G.symmetricPart) : TauCeti.expUnit A ∈ G := by
+  simpa using mem_linearLieAlgebra_iff.1 (mem_symmetricPart.1 hA).2 1
+
+/-- The isometries in `G` act on the symmetric part of `G` by conjugation. -/
+theorem conj_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ)
+    (hA : A ∈ G.symmetricPart) :
+    (k : V →L[ℝ] V) * A * ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∈ G.symmetricPart := by
+  obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
+  obtain ⟨hAs, hAl⟩ := mem_symmetricPart.1 hA
+  have hk' : star (k : V →L[ℝ] V) = ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) :=
+    Units.mem_unitary_iff_star_eq_inv.1
+      (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hkU))
+  refine mem_symmetricPart.2 ⟨by rw [← hk']; exact hAs.conjugate _,
+    mem_linearLieAlgebra_iff.2 fun t ↦ ?_⟩
+  rw [← smul_mul_assoc, ← mul_smul_comm, TauCeti.expUnit_units_conj]
+  exact mul_mem (mul_mem hkG (mem_linearLieAlgebra_iff.1 hAl t)) (inv_mem hkG)
+
+/-- The symmetric part of a closed subgroup of `GL(V)` is closed. -/
+theorem isClosed_symmetricPart (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) :
+    IsClosed G.symmetricPart := by
+  have h : G.symmetricPart = {A | star A = A} ∩ G.linearLieAlgebra :=
+    Set.ext fun _ ↦ mem_symmetricPart
+  rw [h]
+  exact (isClosed_eq continuous_star continuous_id).inter (isClosed_linearLieAlgebra hG)
 
 /-- The symmetric part of the whole group `GL(V)` consists of all self-adjoint operators. -/
 @[simp]

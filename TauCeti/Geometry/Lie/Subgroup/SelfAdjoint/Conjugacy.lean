@@ -50,7 +50,9 @@ maximality: the line through a trace-zero symmetric matrix is abelian, but misse
 * `Subgroup.IsMaximalAbelianSymmetric.smul`, `Subgroup.IsRegularElement.smul`: transport by the
   normalizer of `G`, for the first by its orthogonal elements.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_mem`: `𝔭` is the union of the `K⁰`-conjugates
-  of `𝔞`.
+  of `𝔞`;
+  `Subgroup.IsMaximalAbelianSymmetric.exists_smul_mem_and_forall_restrictedRoots_apply_mul_nonneg`:
+  for transpose-stable `G`, it is the union of the `K⁰`-conjugates of a closed chamber of `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq`: two maximal abelian subspaces are
   `K⁰`-conjugate; `Subgroup.IsMaximalAbelianSymmetric.finrank_eq`: they have the same dimension.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff`: for
@@ -258,6 +260,40 @@ theorem finrank_eq (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.IsMaxi
   exact (LinearEquiv.finrank_map_eq (DistribMulAction.toLinearEquiv ℝ (Matrix m m ℝ)
     (ConjAct.toConjAct k)) 𝔞).symm
 
+/-- **`𝔭` is the union of the conjugates of a closed chamber of `𝔞`**: let `G` be a closed
+transpose-stable subgroup of `GL m ℝ`, and `H₀` a regular element of a maximal abelian subspace `𝔞`
+of the symmetric part of its Lie algebra. Every symmetric element of the Lie algebra is carried by
+an element of the identity component of `G ⊓ unitarySubgroup (GL m ℝ)` to an element of `𝔞` that
+lies, for every restricted root, on the same side of its kernel as `H₀`, or on the kernel. -/
+theorem exists_smul_mem_and_forall_restrictedRoots_apply_mul_nonneg
+    (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (hG : IsClosed (G : Set (GL m ℝ)))
+    (hstar : ∀ g ∈ G, star g ∈ G) (hH₀ : G.IsRegularElement 𝔞 H₀) {Y : Matrix m m ℝ}
+    (hY : Y ∈ G.linearLieAlgebra) (hYs : Y.IsSymm) :
+    ∃ k ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne,
+      ∃ h : ConjAct.toConjAct k • Y ∈ 𝔞,
+        ∀ μ ∈ G.restrictedRoots 𝔞, 0 ≤ μ ⟨_, h⟩ * μ ⟨H₀, hH₀.mem⟩ := by
+  obtain ⟨k, hk, hc, h2⟩ := exists_mem_commute_smul hG hY hYs
+    (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem) (h𝔞.isSymm H₀ hH₀.mem)
+  obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hk)
+  have hmem : ConjAct.toConjAct k • Y ∈ 𝔞 := (hH₀.mem_iff_commute h𝔞).2
+    ⟨(toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkG)).2 hY,
+      (TauCeti.isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hkU).2 hYs, hc⟩
+  refine ⟨k, hk, hmem, fun μ hμ ↦ ?_⟩
+  set Y' : 𝔞 := ⟨_, hmem⟩
+  set H : 𝔞 := ⟨H₀, hH₀.mem⟩
+  -- The second order condition for `Z = X - Xᵀ`, with `X` a root vector of `μ`.
+  obtain ⟨hμ0, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+  have hS := add_transpose_ne_zero_of_mem_restrictedRootSpace h𝔞.isSymm hμ0 hX hX0
+  have hbr (A : 𝔞) : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = -(μ A • (X + Xᵀ)) := by
+    rw [← commutator_sub_transpose_eq_smul_add_transpose h𝔞.isSymm hX A, neg_sub]
+  have hXT := (transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞.isSymm).2 hX
+  have hZ : X - Xᵀ ∈ G.linearLieAlgebra := by
+    simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hX).1
+      (neg_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hXT).1)
+  have h3 := h2 _ hZ (by rw [transpose_sub, transpose_transpose, neg_sub])
+  rw [hbr Y', hbr H, neg_mul_neg, smul_mul_smul_comm, trace_smul, smul_eq_mul] at h3
+  exact nonneg_of_mul_nonneg_left h3 (IsSymm.trace_mul_self_pos (isSymm_add_transpose_self X) hS)
+
 /-- **Conjugacy of maximal abelian subspaces with chambers**: let `G` be a closed transpose-stable
 subgroup of `GL m ℝ`, and `H₀`, `H₀'` regular elements of maximal abelian subspaces `𝔞`, `𝔞'` of the
 symmetric part of its Lie algebra. Some element `k` of the identity component of
@@ -270,35 +306,17 @@ theorem exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff
     ∃ k ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne,
       ConjAct.toConjAct k • 𝔞 = 𝔞' ∧ ∃ h : ConjAct.toConjAct k • H₀ ∈ 𝔞',
         ∀ μ ∈ G.restrictedRoots 𝔞', (0 < μ ⟨_, h⟩ ↔ 0 < μ ⟨H₀', hH₀'.mem⟩) := by
-  obtain ⟨k, hk, hc, h2⟩ := exists_mem_commute_smul hG (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)
-    (h𝔞.isSymm H₀ hH₀.mem) (h𝔞'.mem_linearLieAlgebra H₀' hH₀'.mem) (h𝔞'.isSymm H₀' hH₀'.mem)
+  obtain ⟨k, hk, hmem, h2⟩ := h𝔞'.exists_smul_mem_and_forall_restrictedRoots_apply_mul_nonneg
+    hG hstar hH₀' (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem) (h𝔞.isSymm H₀ hH₀.mem)
   obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hk)
   have hreg := hH₀.smul (le_normalizer hkG)
-  have heq := hreg.eq_of_commute hH₀' (h𝔞.smul (le_normalizer hkG) hkU) h𝔞' hc
+  have heq := hreg.eq_of_commute hH₀' (h𝔞.smul (le_normalizer hkG) hkU) h𝔞'
+    (h𝔞'.commute _ hmem _ hH₀'.mem)
   rw [heq] at hreg
-  refine ⟨k, hk, heq, hreg.mem, fun μ hμ ↦ ?_⟩
-  set Y : 𝔞' := ⟨_, hreg.mem⟩
-  set H : 𝔞' := ⟨H₀', hH₀'.mem⟩
+  refine ⟨k, hk, heq, hmem, fun μ hμ ↦ pos_iff_pos_of_mul_pos ((h2 μ hμ).lt_of_ne' ?_)⟩
   have hiff := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞'.isSymm h𝔞'.commute
     h𝔞'.mem_linearLieAlgebra
-  have hY0 : μ Y ≠ 0 := (hiff Y).1 hreg μ hμ
-  have hH0 : μ H ≠ 0 := (hiff H).1 hH₀' μ hμ
-  -- The second order condition for `Z = X - Xᵀ`, with `X` a root vector of `μ`.
-  obtain ⟨hμ0, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-  have hS := add_transpose_ne_zero_of_mem_restrictedRootSpace h𝔞'.isSymm hμ0 hX hX0
-  have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = -(μ A • (X + Xᵀ)) := by
-    rw [← commutator_sub_transpose_eq_smul_add_transpose h𝔞'.isSymm hX A, neg_sub]
-  have hXT := (transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞'.isSymm).2 hX
-  have hZ : X - Xᵀ ∈ G.linearLieAlgebra := by
-    simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hX).1
-      (neg_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hXT).1)
-  have h3 := h2 _ hZ (by rw [transpose_sub, transpose_transpose, neg_sub])
-  rw [hbr Y, hbr H, neg_mul_neg, smul_mul_smul_comm, trace_smul, smul_eq_mul] at h3
-  have hpos : 0 < ((X + Xᵀ) * (X + Xᵀ)).trace :=
-    IsSymm.trace_mul_self_pos (isSymm_add_transpose_self X) hS
-  have h4 : 0 < μ Y * μ H :=
-    (nonneg_of_mul_nonneg_left h3 hpos).lt_of_ne (mul_ne_zero hY0 hH0).symm
-  exact pos_iff_pos_of_mul_pos h4
+  exact mul_ne_zero ((hiff ⟨_, hmem⟩).1 hreg μ hμ) ((hiff ⟨H₀', hH₀'.mem⟩).1 hH₀' μ hμ)
 
 /-! ### The normalizer of `𝔞` meets every component -/
 
