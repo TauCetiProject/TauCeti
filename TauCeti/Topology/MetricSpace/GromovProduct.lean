@@ -17,8 +17,7 @@ continuous in its three arguments, and `1`-Lipschitz in each of them separately.
 the bound for the base point is `(y | z)_x ≤ d(x, w) + (y | z)_w`. When `w` lies between `y` and
 `z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is at most the
 distance from `x` to `w`. In particular, whether a family of Gromov products tends to infinity does
-not depend on the base point. When `y` lies between `x` and `z`, the product `(y | z)_x` is
-`d(x, y)`.
+not depend on the base point.
 
 Isometries, and in particular isometric actions, preserve Gromov products. On the real line,
 `(s | t)_p` is the distance from `p` to the interval between `s` and `t`, so the Gromov products of
@@ -79,11 +78,6 @@ theorem gromovProduct_smul_smul_smul {M : Type*} [SMul M X] [IsIsometricSMul M X
 theorem gromovProduct_eq_zero_iff {x y z : X} :
     gromovProduct x y z = 0 ↔ dist y x + dist x z = dist y z := by
   grind [gromovProduct_eq, dist_comm]
-
-/-- The Gromov product `(y | z)_x` equals `d(x, y)` exactly when `y` lies between `x` and `z`. -/
-theorem gromovProduct_eq_dist_left_iff {x y z : X} :
-    gromovProduct x y z = dist x y ↔ dist x y + dist y z = dist x z := by
-  grind [gromovProduct_eq]
 
 /-- Moving the base point from `w` to `x` increases the Gromov product by at most `d(x, w)`. -/
 theorem gromovProduct_le_dist_add_gromovProduct (x w y z : X) :
