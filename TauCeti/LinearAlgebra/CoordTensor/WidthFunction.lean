@@ -87,14 +87,11 @@ theorem apply_ofMatrix_one (hF : IsLocalPrice v W F) {a b : X} (hab : a ≠ b) {
     (hq : q ≠ 0) :
     F {a, b} (ofMatrix hab (1 : Matrix (Fin q) (Fin q) K)) =
       ((W {a, b} * Real.logb 2 q : ℝ) : WithBot ℝ) := by
-  classical
-  rw [hF.apply_ofMatrix_of_isRectDiag hab (Matrix.isRectDiag_iff_isDiag.2 Matrix.isDiag_one)]
-  have : Nonempty {i : Fin q // (1 : Matrix (Fin q) (Fin q) K).rectDiag i ≠ 0} :=
-    ⟨⟨⟨0, Nat.pos_of_ne_zero hq⟩, by simp [Matrix.rectDiag_eq_diag]⟩⟩
-  simp only [Matrix.rectDiag_eq_diag, Matrix.diag_one, Pi.one_apply, map_one, Real.logb_one,
-    WithBot.coe_zero]
-  rw [softMax_const (hF.width_nonneg _ (Finset.insert_nonempty _ _)), zero_add]
-  simp
+  have hd : (ofMatrix hab (1 : Matrix (Fin q) (Fin q) K)).dim = fun _ => q :=
+    funext fun s => by simp [dim_ofMatrix]
+  rw [ofMatrix_eq_diagonal hab (Matrix.isRectDiag_iff_isDiag.2 Matrix.isDiag_one), hd,
+    Matrix.rectDiag_eq_diag, Matrix.diag_one]
+  exact hF.apply_diagonal_one (Finset.insert_nonempty _ _) hq
 
 /-- **The width function is monotone.** If a local price at the width `W` exists, then
 `W S ≤ W S'` for finite sets `S ⊆ S'` of sites with `S` nonempty. -/

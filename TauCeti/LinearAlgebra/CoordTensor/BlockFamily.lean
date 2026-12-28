@@ -49,8 +49,8 @@ any finite family into a block family. Diagonal tensors also restrict to each ot
 the sites outside `S` with all-ones covectors maps a diagonal tensor on `S' ⊇ S` to the diagonal
 tensor on `S`, and equating the two indices at the common sites maps the product of diagonal
 tensors on two sets that meet to the diagonal tensor on their union. These comparisons bound the
-width function `W` of a local price: `W S` is the value of the diagonal tensor on `S` with two
-indices at every site and both diagonal entries `1`.
+width function `W` of a local price: for nonempty `S`, `W S` is the value of the diagonal tensor on
+`S` with one index of dimension `2` at every site and both diagonal entries `1`.
 
 ## Main definitions
 
@@ -316,14 +316,12 @@ theorem kroneckerPi_mulVec_coeff_diagonal [CommSemiring K] [Fintype ι] [Decidab
     (A : ∀ s, Matrix (a s) (Fin ((diagonal (fun _ => q) c).dim s)) K) :
     Matrix.kroneckerPi A *ᵥ (diagonal (fun _ : ι => q) c).coeff =
       fun x => ∑ j, c j * ∏ s, A s (x s) (Fin.cast (congrFun (dim_diagonal c) s).symm j) := by
+  have h : (diagonal (fun _ : ι => q) c).coeff =
+      ∑ j, Pi.single (fun s => Fin.cast (congrFun (dim_diagonal c) s).symm j) (c j) := by
+    funext y
+    simp [Finset.sum_apply, Pi.single_apply, funext_iff, Fin.ext_iff]
   funext x
-  simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerPi_apply, coeff_diagonal, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Fintype.sum_eq_single (fun s => Fin.cast (congrFun (dim_diagonal c) s).symm j)
-    fun y hy => ?_]
-  · simp [mul_comm]
-  · rw [ite_eq_right fun h => hy (funext fun s => Fin.ext (h s)), mul_zero]
+  simp [h, Matrix.mulVec_sum, Matrix.kroneckerPi_apply]
 
 variable {X : Type*} [DecidableEq X] [CommSemiring K]
 
@@ -334,15 +332,13 @@ the diagonal tensor with diagonal `c` on `S'`: the matrices contract the indices
 theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Finset X} (h : S ⊆ S')
     {q : ℕ} (c : Fin q → K) :
     IsIntegralRestriction v (pad h (diagonal (fun _ => q) c)) (diagonal (fun _ => q) c) := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
   refine isIntegralRestriction_iff.2
     ⟨fun s => Matrix.of fun i j => if (s : X) ∈ S → (i : ℕ) = j then 1 else 0,
       fun s i j => ?_, ?_⟩
   · simp only [Matrix.of_apply]
-    split_ifs
-    · rcases subsingleton_or_nontrivial K with hK | hK
-      · simp [Subsingleton.elim (1 : K) 0]
-      · simp
-    · simp
+    split_ifs <;> simp
   rw [kroneckerPi_mulVec_coeff_diagonal]
   funext x
   simp only [coeff_pad, padEquiv_apply, Fin.val_cast, coeff_diagonal, Matrix.of_apply,
