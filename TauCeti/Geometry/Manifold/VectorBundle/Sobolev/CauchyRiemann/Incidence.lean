@@ -395,17 +395,15 @@ theorem exists_contMDiffSection_of_not_injective_sobolevLIncidence
 /-- **The nullity of an incidence operator does not depend on its realization.** The kernel of the
 incidence operator of `D` at points `x i` consists of the smooth solutions of `D s = 0` vanishing at
 the points. So its dimension is the same for any two finite bundle atlases and exponents above `1`
-for which the elements of `W^{1,p}(M, V)` have continuous representatives. The proof extends that of
-`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquivComap` and
-`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquiv`, the case without points and with one
-atlas. -/
+for which the elements of `W^{1,p}(M, V)` have continuous representatives. -/
 theorem finrank_ker_sobolevLIncidence_eq (hp : 1 < p)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
     (A' : FiniteBundleAtlas ℂ M F V) {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hp' : 1 < p')
     (hc' : SobolevSection.HasContinuousRepresentatives A' volume p' 1) {ι : Type*} (x : ι → M) :
     finrank ℝ (sobolevLIncidence A hD hDs hc x).ker =
       finrank ℝ (sobolevLIncidence A' hD hDs hc' x).ker := by
-  -- Pull the kernel back to the space of `C¹` sections.
+  -- Pull the kernel back to the space of `C¹` sections. This extends the proofs of
+  -- `kerSobolevLEquivComap` and `kerSobolevLEquiv`, the case without points and with one atlas.
   have key {B : FiniteBundleAtlas ℂ M F V} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q)
       (hB : SobolevSection.HasContinuousRepresentatives B volume q 1) :
       finrank ℝ ((sobolevLIncidence B hD hDs hB x).ker.comap

@@ -47,7 +47,8 @@ no nowhere vanishing vector field on `S` and no trivialization of `N`.
   (`TauCeti.SmoothEmbedding.exists_contMDiffMap_mvfderiv_eq_inner_normalRepresentative`).
 * The variation `η = ψ T` vanishes along `f`, and its derivative in the direction `μ` is
   `⟪ν, μ⟫ T`. The structures `J' t` are the Cayley parametrizations `(1 + t η)⁻¹ J (1 + t η)` near
-  `f`.
+  `f`. This step is adapted from the construction for embedded tori,
+  `TauCeti.SmoothEmbedding.exists_continuousOn_compatible_torusCoeff_eq_add`.
 
 ## Main results
 
@@ -94,7 +95,7 @@ variable {σ : SmoothTwoForm I' X}
 omit [T2Space S] [CompactSpace S] [T2Space X] [SigmaCompactSpace X] in
 /-- **Compatible variations are determined on a complex line.** Let `A` be a compatible variation at
 `f x` and `α` a `(0,1)`-form at `x` with values in the normal bundle. If `[A (df t)] = c α t` for
-one `t ≠ 0`, then `[A (df v)] = c α v` for all `v`, since both sides are complex antilinear. -/
+one `t ≠ 0`, then `[A (df v)] = c α v` for all `v`. -/
 private theorem normalClass_apply_mfderiv_eq (h₀ : σ.Compatible J)
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {x : S} :
     letI := f.normalSpaceFiberBundle hn hdim
@@ -138,7 +139,7 @@ private theorem normalClass_apply_mfderiv_eq (h₀ : σ.Compatible J)
 
 omit [FiniteDimensional ℝ V] [T2Space X] [SigmaCompactSpace X] in
 /-- There are finitely many smooth vector fields `t i` on the closed surface `S` for which the
-function `∑ i, σ(J df(t i), df(t i))²` has no zeros: take fields spanning every tangent space. -/
+function `∑ i, σ(J df(t i), df(t i))²` has no zeros. -/
 private theorem exists_fin_vectorFields_sum_sq_ne_zero (h₀ : σ.Compatible J) :
     ∃ (m : ℕ) (t : Fin m → Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℝ, ℂ) : S → Type _)⟯), ∀ x,
       ∑ i, σ.flat (f x) (J.toEndomorphism (f x) (mfderiv 𝓘(ℝ, ℂ) I' f x (t i x)))
@@ -280,10 +281,7 @@ There is a family `J' t` of structures compatible with `σ`, for `-1 ≤ t ≤ 1
 `C^∞` topology and starting at `J' 0 = J`, whose members equal `J` along `f` and outside `W`, for
 which `f` is pseudoholomorphic and whose normal operators are `D_N μ + t ⟪ν, μ⟫ α`. The sections of
 the normal bundle, with its complex structures for `J` and for `J' t`, are identified by the
-underlying normal vectors `n`.
-
-The construction of the family from the variation `η` is adapted from that for embedded tori,
-`TauCeti.SmoothEmbedding.exists_continuousOn_compatible_torusCoeff_eq_add`. -/
+underlying normal vectors `n`. -/
 theorem exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add [I'.Boundaryless]
     {ι : Type*}
     (E : ι → Trivialization (V →L[ℝ] V)

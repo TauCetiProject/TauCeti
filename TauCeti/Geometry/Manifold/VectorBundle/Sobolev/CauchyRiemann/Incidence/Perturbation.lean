@@ -95,8 +95,7 @@ variable {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[�
 /-- **Multiples of a function with a null set of zeros detect the cokernel.** Let `1 < p < ∞`, let
 the incidence operator of `D` at finitely many distinct points not be onto, and let `h` be a smooth
 real function on `M` whose zeros form a null set. Then for some smooth `(0,1)`-form `α` the pair
-`(h α, 0)` is not in its range: multiples of `h` are dense in the `(0,1)`-forms of class `Lᵖ`, the
-range is closed, and the values of sections at the points are arbitrary. -/
+`(h α, 0)` is not in its range. -/
 theorem exists_smul_notMem_range_sobolevLIncidence [∀ x, ContinuousSMul ℂ (V x)] (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*}
     [Finite ι] {x : ι → M} (hx : Injective x)
