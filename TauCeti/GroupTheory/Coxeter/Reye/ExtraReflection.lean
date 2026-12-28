@@ -197,6 +197,9 @@ theorem reyeExtraReflection_notMem_normalizer :
   -- `s_r s_{β₉} s_r` sends `β₈` to `β₈ + β₉ - 2r`, whose coordinates `0` and `9` have opposite
   -- signs
   intro h
+  have h98 : s.reyeReflection 9 (s.reyeBasis 8) = s.reyeBasis 8 + s.reyeBasis 9 := by
+    rw [reyeReflection_reyeBasis, reyeDiagram.integralGramMatrix_of_eq_three (by decide),
+      neg_one_smul, sub_neg_eq_add]
   have hmem := (Subgroup.mem_normalizer_iff.1 h (s.reyeReflection 9)).1
     (s.reyeReflection_mem_reyeReflectionGroup 9)
   rw [← mul_eq_one_iff_eq_inv.1 s.reyeExtraReflection_mul_self] at hmem
@@ -204,7 +207,7 @@ theorem reyeExtraReflection_notMem_normalizer :
     hmem <;>
   · simp only [mul_apply_eq_comp,
       s.reyeExtraReflection_reyeBasis_of_ne (show (8 : Fin 10) ≠ 9 by decide),
-      reyeReflection_nine_reyeBasis_eight, map_add, reyeExtraReflection_reyeBasis_nine, map_sub,
+      h98, map_add, reyeExtraReflection_reyeBasis_nine, map_sub,
       map_zsmul, Basis.repr_self, _root_.add_apply, _root_.sub_apply, _root_.smul_apply,
       reyeBasis_repr_reyeExtraRoot]
     simp

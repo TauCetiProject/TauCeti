@@ -155,14 +155,14 @@ theorem coe_reyeReflection_apply (i : Fin 10) (x : s.reyeLattice) :
     (s.reyeReflection i x : M) = x + B x (s.reyeRoot i) • s.reyeRoot i := by
   simp [reyeReflection, Module.reflection_apply]
 
-/-- The reflection in `β₉` sends `β₈` to `β₈ + β₉`. -/
-theorem reyeReflection_nine_reyeBasis_eight :
-    s.reyeReflection 9 (s.reyeBasis 8) = s.reyeBasis 8 + s.reyeBasis 9 :=
-  have h : B (s.reyeRoot 8) (s.reyeRoot 9) = 1 := by
-    rw [apply_reyeRoot_reyeRoot]
-    decide
-  Subtype.ext (by simp only [coe_reyeReflection_apply, coe_reyeBasis, h, one_smul,
-    Submodule.coe_add])
+/-- **The reflections on the basis of roots**: `sᵢ(βⱼ) = βⱼ - Aᵢⱼ βᵢ`, where `A` is the integral
+Gram matrix of the T246 diagram. -/
+theorem reyeReflection_reyeBasis (i j : Fin 10) :
+    s.reyeReflection i (s.reyeBasis j) =
+      s.reyeBasis j - reyeDiagram.integralGramMatrix i j • s.reyeBasis i := by
+  refine Subtype.ext ?_
+  simp [s.apply_reyeRoot_reyeRoot_eq_neg_integralGramMatrix,
+    reyeDiagram.isSymm_integralGramMatrix.apply i j, sub_eq_add_neg]
 
 /-- The reflection in `βᵢ` negates `βᵢ`. -/
 @[simp]

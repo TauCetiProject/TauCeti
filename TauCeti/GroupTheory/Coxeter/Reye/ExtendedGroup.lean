@@ -381,10 +381,10 @@ theorem reyeExtendedAction_injective : Function.Injective s.reyeExtendedAction :
   refine Function.Injective.of_comp (f := LinearEquiv.automorphismGroup.toLinearMapMonoidHom) ?_
   rw [← MonoidHom.coe_comp]
   refine reyeExtendedDiagram.toCoxeterSystem.injective_of_forall_algebraMap_apply_pos
-    (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeExtendedDiagram
     (φ := fun i ↦ -B.restrict s.reyeLattice (s.reyeExtendedRoot i)) (α := s.reyeExtendedRoot)
     (fun i j ↦ ?_) (fun i x ↦ ?_) (l := -(B.restrict s.reyeLattice).flip v) fun i ↦ ?_
-  · simp [apply_reyeExtendedRoot_reyeExtendedRoot]
+  · simpa [apply_reyeExtendedRoot_reyeExtendedRoot] using
+      algebraMap_integralGramMatrix_reyeExtendedDiagram i j
   · refine Subtype.ext ?_
     simp [CoxeterMatrix.toCoxeterSystem_simple, coe_reyeExtendedAction_simple_apply,
       hsymm (s.reyeExtendedRoot i), sub_eq_add_neg]
