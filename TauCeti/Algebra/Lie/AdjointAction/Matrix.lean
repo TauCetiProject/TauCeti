@@ -51,15 +51,12 @@ theorem toGL_mul_toMatrixAlgEquiv_ad_mul_inv (e : L ≃ₗ⁅R⁆ L) (x : L) :
     (b.toGL e.toLinearEquiv : Matrix ι ι R) * LinearMap.toMatrixAlgEquiv b (ad R L x) *
         ((b.toGL e.toLinearEquiv)⁻¹ : GL ι R) =
       LinearMap.toMatrixAlgEquiv b (ad R L (e x)) := by
-  rw [← map_inv, coe_toGL, coe_toGL, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
-    LinearMap.toMatrixAlgEquiv_eq_toMatrix, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul]
-  congr 1
-  ext y
-  simp only [mul_apply_eq_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_inv,
-    LieEquiv.coe_toLinearEquiv, ad_apply, LieEquiv.map_lie]
-  -- `e` and `e.toLinearEquiv` have the same coercion to a function, as in Mathlib's
-  -- `LieEquiv.symm_apply_apply`.
-  exact congrArg _ (e.toLinearEquiv.apply_symm_apply y)
+  rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    Units.mul_inv_eq_iff_eq_mul, ← LinearEquiv.toMatrixGL_eq_toGL]
+  -- `e` intertwines `ad x` with `ad (e x)`; pointwise this is `e.map_lie`, since `e` and
+  -- `e.toLinearEquiv` have the same coercion to a function.
+  exact e.toLinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b
+    (LinearMap.ext fun y ↦ e.map_lie x y)
 
 /-- The invertible matrix in the basis `b` of the inner automorphism `exp (ad y)` is the
 exponential of the matrix of `ad y`. -/

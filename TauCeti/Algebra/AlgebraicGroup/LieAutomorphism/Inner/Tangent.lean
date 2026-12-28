@@ -114,16 +114,6 @@ private theorem adMatrix_injective : Function.Injective (adMatrix b) := by
   exact (LinearMap.toMatrixAlgEquiv b).injective.comp
     ((LieHom.ker_eq_bot _).mp (ad_ker_eq_bot_of_hasTrivialRadical k L))
 
-omit [IsAlgClosed k] [IsKilling k L] in
-/-- The matrix of the image of a tangent vector of the inner automorphism group scheme in `GLₙ`. -/
-private theorem tangentMatrixLieHom_mkBialgHom_apply
-    (d : Derivation k (GeneralLinear.coordinateHopfAlgebra k n ⧸ (innerHopfIdeal b).toIdeal)
-      (Bialgebra.CounitAlgebra k
-        (GeneralLinear.coordinateHopfAlgebra k n ⧸ (innerHopfIdeal b).toIdeal) k)) :
-    GeneralLinear.tangentMatrixLieHom (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal) d =
-      GeneralLinear.tangentMatrix n ((innerHopfIdeal b).quotientLieHom d) := by
-  rw [GeneralLinear.tangentMatrixLieHom_apply, HopfIdeal.quotientLieHom_apply]
-
 /-- The matrices of `ad L` are exactly the tangent matrices of the inner automorphism group
 scheme. -/
 private theorem range_adMatrix : (adMatrix b).range =
@@ -134,7 +124,7 @@ private theorem range_adMatrix : (adMatrix b).range =
   have h := mem_map_lieSubalgebra_innerHopfIdeal_iff b X
   simp only [LieSubalgebra.mem_map, HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range,
     LieEquiv.coe_toLieHom, GeneralLinear.tangentLieEquivMatrix_apply, exists_exists_eq_and] at h
-  simp only [tangentMatrixLieHom_mkBialgHom_apply]
+  simp only [GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply]
   exact h.symm
 
 /-- **The Lie algebra of the inner automorphism group scheme is `L`.** Over an algebraically closed
@@ -163,7 +153,7 @@ theorem tangentMatrix_innerTangentLieEquiv (x : L) :
         (Derivation.cotangentDualLieEquiv (innerTangentLieEquiv b x))) =
       LinearMap.toMatrixAlgEquiv b (ad k L x) := by
   rw [innerTangentLieEquiv, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.trans_apply,
-    LieEquiv.apply_symm_apply, ← tangentMatrixLieHom_mkBialgHom_apply]
+    LieEquiv.apply_symm_apply, ← GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply]
   set y := (LieEquiv.ofEq _ _ (congrArg _ (range_adMatrix b)))
     ((adMatrix b).equivRangeOfInjective (adMatrix_injective b) x)
   have hy := congrArg Subtype.val
@@ -219,7 +209,8 @@ theorem basePointsRepresentation_innerTangentLieEquiv
         (innerHopfIdeal b) (CommAlgCat.of k k) g := by
     rw [CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
   apply hΦ
-  simp only [Function.comp_apply, LieEquiv.coe_toLieHom, tangentMatrixLieHom_mkBialgHom_apply]
+  simp only [Function.comp_apply, LieEquiv.coe_toLieHom,
+    GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply]
   -- The adjoint action of the point is conjugation by its matrix in `GLₙ`.
   rw [tangentMatrix_innerTangentLieEquiv,
     ← Derivation.cotangentDualLieEquiv.symm_apply_apply (innerTangentLieEquiv b x),
