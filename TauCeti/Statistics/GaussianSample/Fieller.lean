@@ -31,6 +31,8 @@ Membership is the quadratic inequality `a r² - 2 b r + e ≤ 0` with `a = y₁�
 
 ## Main statements
 
+* `TauCeti.mem_fiellerSet_iff_inner_sq_le`: for `V` symmetric and `w = (1, -r)`, membership of
+  `r` in Fieller's set is `⟪w, y⟫² ≤ c ⟪w, V w⟫`.
 * `TauCeti.fiellerSet_eq_setOf_quadratic_nonpos`: Fieller's set is the set where a quadratic
   polynomial in `r` is nonpositive.
 * `TauCeti.discrim_fiellerSet_quadratic`: for `V` Hermitian with `det V ≠ 0`, the discriminant
@@ -74,6 +76,25 @@ theorem fiellerSet_def (y : EuclideanSpace ℝ (Fin 2)) (V : Matrix (Fin 2) (Fin
 theorem mem_fiellerSet {y : EuclideanSpace ℝ (Fin 2)} {V : Matrix (Fin 2) (Fin 2) ℝ} {c r : ℝ} :
     r ∈ fiellerSet y V c ↔ (y 0 - r * y 1) ^ 2 ≤ c * (V 0 0 - 2 * r * V 0 1 + r ^ 2 * V 1 1) :=
   Iff.rfl
+
+/-- For `V` symmetric, `r` is in Fieller's set if and only if the projection `⟪w, y⟫` of the
+observation on `w = (1, -r)` satisfies `⟪w, y⟫² ≤ c ⟪w, V w⟫`. -/
+theorem mem_fiellerSet_iff_inner_sq_le {y : EuclideanSpace ℝ (Fin 2)}
+    {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.IsSymm) {c r : ℝ} :
+    r ∈ fiellerSet y V c ↔
+      ⟪!₂[1, -r], y⟫ ^ 2 ≤ c * ⟪!₂[1, -r], V.toEuclideanLin !₂[1, -r]⟫ := by
+  have hy : ⟪!₂[1, -r], y⟫ = y 0 - r * y 1 := by
+    simp only [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Pi.star_apply,
+      star_trivial]
+    ring
+  have hw : ⟪!₂[1, -r], V.toEuclideanLin !₂[1, -r]⟫ =
+      V 0 0 - 2 * r * V 0 1 + r ^ 2 * V 1 1 := by
+    simp only [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.ofLp_toLpLin,
+      Matrix.mulVec, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one, Pi.star_apply, star_trivial, hV.apply 0 1]
+    ring
+  rw [mem_fiellerSet, hy, hw]
 
 /-- Fieller's set is the set where the quadratic polynomial
 `(y₁² - c V₁₁) r² - 2 (y₀ y₁ - c V₀₁) r + (y₀² - c V₀₀)` is nonpositive. -/
