@@ -50,6 +50,7 @@ through `Ei(x) = li(eˣ)`.
   `TauCeti.Real.tendsto_expIntegralEi_atTop`: `Ei(x) → −∞` as `x → 0`, `Ei(x) → 0` as
   `x → −∞` and `Ei(x) → +∞` as `x → +∞`; more precisely `Ei(x) − ln |x| → γ` as `x → 0`
   (`TauCeti.Real.tendsto_expIntegralEi_sub_log`).
+* `TauCeti.Real.expIntegralEi_neg_of_neg`: `Ei(x) < 0` for `x < 0`.
 * `TauCeti.Real.tendsto_expIntegralEi`, `TauCeti.Real.tendsto_expIntegralEi_Ici`: the two
   principal-value integrals DLMF 6.2.5, `Ei(x) = ⨍_{−∞}^x eᵗ/t dt = −⨍_{−x}^∞ e^{−t}/t dt`, as
   limits of the integrals over the complement of `(−ε, ε)`, for every `x ≠ 0`;
@@ -230,6 +231,14 @@ theorem deriv_expIntegralEi (x : ℝ) : deriv expIntegralEi x = Real.exp x / x :
 theorem tendsto_expIntegralEi_atBot : Tendsto expIntegralEi atBot (𝓝 0) := by
   rw [funext expIntegralEi_eq_li_exp]
   exact tendsto_li_exp_atBot
+
+/-- `Ei(x) < 0` for `x < 0`: `Ei` decreases on `(−∞, 0)` from its limit `0` at `−∞`. -/
+theorem expIntegralEi_neg_of_neg {x : ℝ} (hx : x < 0) : expIntegralEi x < 0 := by
+  have h1 : x - 1 < 0 := by linarith
+  refine (strictAntiOn_expIntegralEi h1 hx (sub_one_lt x)).trans_le ?_
+  refine ge_of_tendsto tendsto_expIntegralEi_atBot ?_
+  filter_upwards [eventually_le_atBot (x - 1)] with y hy
+  exact strictAntiOn_expIntegralEi.antitoneOn (hy.trans_lt h1) h1 hy
 
 /-- `Ei(x) → +∞` as `x → +∞`. -/
 theorem tendsto_expIntegralEi_atTop : Tendsto expIntegralEi atTop atTop := by

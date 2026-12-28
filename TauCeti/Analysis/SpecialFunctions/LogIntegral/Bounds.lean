@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Log
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
 import TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries
 import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.NumberTheory.Harmonic.EulerMascheroni
 import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
@@ -19,10 +22,10 @@ import TauCeti.NumberTheory.Harmonic.Remainder
 
 These bounds translate between the offset logarithmic integral `TauCeti.Real.logIntegral` (`Li`),
 the unoffset logarithmic integral `TauCeti.Real.li`, and explicit `x / log x ^ k` approximations in
-prime-counting estimates. The enclosure `0.4679475 ≤ li 2 - γ ≤ 0.4679495` turns any enclosure of
-the Euler–Mascheroni constant `γ` into one of `li 2`: combined with `1 / 2 < γ < 2 / 3` it gives
-the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649| < 10⁻⁹` it gives
-`1.0451 ≤ li 2 ≤ 1.0452`.
+prime-counting estimates. They include the ten-digit enclosure
+`1.0451637801 < li 2 < 1.0451637802` of the constant by which `li` and `Li` differ, and the
+enclosure `0.4679475 ≤ li 2 - γ ≤ 0.4679495`, which does not depend on the Euler–Mascheroni
+constant `γ`.
 
 * **Asymptotic expansion**: repeated integration by parts gives
   `li x - (x / log x) * ∑ k ∈ range n, k! / log x ^ k = O(x / log x ^ (n + 1))` as `x → ∞`,
@@ -30,9 +33,9 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
 * **Numerical enclosures of `li 2 - γ` and `li 2`**: combining the `y = log 2` series enclosure
   `∑_{n ≥ 1} (log 2)^n / (n * n!) ∈ [0.8344605, 0.8344615]` (via the partial-sum and
   geometric-tail bounds in `TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries`) with
-  `log (log 2) ∈ [-0.366513, -0.366512]` yields `0.4679475 ≤ li 2 - γ ≤ 0.4679495`, the
-  unconditional enclosure `0.96 < li 2 < 1.14`, and conditional enclosures `1.0451 ≤ li 2 ≤ 1.0452`
-  assuming `|γ - 0.5772156649| < 10⁻⁹`.
+  `log (log 2) ∈ [-0.366513, -0.366512]` yields `0.4679475 ≤ li 2 - γ ≤ 0.4679495`. The same series
+  with more terms, sharper values of `log 2` and `log (log 2)` and twelve decimals of `γ` yields
+  `1.0451637801 < li 2 < 1.0451637802`.
 * **Zero localization and Fiori–Kadiri–Swidinsky lower bound for `Li x - x / log x`**: localization
   of the unique zero in `(6.5797, 6.5798)` and `(1, ∞)`, sign bounds away from `(6.5797, 6.5798)`,
   and Fiori–Kadiri–Swidinsky's lower bound `(x - 6.58) / log x ^ 2 ≤ Li x - x / log x` for
@@ -46,10 +49,9 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
 * `TauCeti.Real.le_tsum_log_two_pow_div_mul_factorial`,
   `TauCeti.Real.tsum_log_two_pow_div_mul_factorial_le`,
   `TauCeti.Real.le_li_two_sub_eulerMascheroniConstant`,
-  `TauCeti.Real.li_two_sub_eulerMascheroniConstant_le`, `TauCeti.Real.lt_li_two`,
-  `TauCeti.Real.li_two_lt`, `TauCeti.Real.le_li_two_of_abs_eulerMascheroniConstant_sub_lt`,
-  `TauCeti.Real.li_two_le_of_abs_eulerMascheroniConstant_sub_lt` — enclosures of the `y = log 2`
-  entire-part series, `li 2 - γ`, and `li 2`.
+  `TauCeti.Real.li_two_sub_eulerMascheroniConstant_le`, `TauCeti.Real.li_two_gt_d10`,
+  `TauCeti.Real.li_two_lt_d10` — enclosures of the `y = log 2` entire-part series, `li 2 - γ`, and
+  `li 2`.
 * `TauCeti.Real.le_li_of_le_log` — lower bounds for `li x` from a lower bound for `log x` and a
   partial sum of the series.
 * `TauCeti.Real.one_lt_li_two`, `TauCeti.Real.two_lt_li_three`, `TauCeti.Real.three_lt_li_five`,
@@ -65,10 +67,7 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
 
 ## References
 
-* F. W. J. Olver et al., *NIST Digital Library of Mathematical Functions*, §3.12 (eq. 3.12.4, for
-  the digits of `γ` implying `|γ - 0.5772156649| < 10⁻⁹`), §6.2, and §6.12.
-* O. Ramaré and R. Rumely, *Primes in arithmetic progressions*, *Math. Comp.* 65 (1996)
-  (for the decimal approximation of `γ`).
+* F. W. J. Olver et al., *NIST Digital Library of Mathematical Functions*, §6.2 and §6.12.
 * A. Fiori, H. Kadiri, and J. Swidinsky, *Sharper bounds for the error term in the prime number
   theorem*, *Res. Number Theory* 9 (2023), Article 63, Lemma 20.
 -/
@@ -142,29 +141,27 @@ theorem li_two_sub_eulerMascheroniConstant_le :
   rw [li_def]
   linarith [log_log_two_le, tsum_log_two_pow_div_mul_factorial_le]
 
-/-- Unconditional lower bound `0.96 < li 2`. -/
-theorem lt_li_two : (0.96 : ℝ) < li 2 := by
-  linarith [one_half_lt_eulerMascheroniConstant, le_li_two_sub_eulerMascheroniConstant]
+/-- A decimal lower bound for `li 2`: `1.0451637801 < li 2`. -/
+theorem li_two_gt_d10 : 1.0451637801 < li 2 := by
+  have hlog : 0.6931471805599 < log 2 := by dyadic_interval +kernel [prec := 60]
+  have hloglog : -0.3665129205817 < log (log 2) := by dyadic_interval +kernel [prec := 60]
+  have hsum : 0.8344610357975 <
+      ∑' n : ℕ, (0.6931471805599 : ℝ) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) :=
+    lt_of_lt_of_le (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      (sum_range_le_tsum_pow_div_mul_factorial (by norm_num) 13)
+  rw [li_def]
+  linarith [tsum_pow_div_mul_factorial_mono hlog.le, TauCeti.eulerMascheroniConstant_gt_d12]
 
-/-- Unconditional upper bound `li 2 < 1.14`. -/
-theorem li_two_lt : li 2 < 1.14 := by
-  linarith [eulerMascheroniConstant_lt_two_thirds, li_two_sub_eulerMascheroniConstant_le]
-
-/-- Conditional lower bound `1.0451 ≤ li 2` under `|γ - 0.5772156649| < 10⁻⁹`. -/
-theorem le_li_two_of_abs_eulerMascheroniConstant_sub_lt
-    (hγ : |eulerMascheroniConstant - 0.5772156649| < 10 ^ (-(9 : ℤ))) :
-    (1.0451 : ℝ) ≤ li 2 := by
-  rw [abs_lt] at hγ
-  norm_num at hγ
-  linarith [hγ.1, le_li_two_sub_eulerMascheroniConstant]
-
-/-- Conditional upper bound `li 2 ≤ 1.0452` under `|γ - 0.5772156649| < 10⁻⁹`. -/
-theorem li_two_le_of_abs_eulerMascheroniConstant_sub_lt
-    (hγ : |eulerMascheroniConstant - 0.5772156649| < 10 ^ (-(9 : ℤ))) :
-    li 2 ≤ 1.0452 := by
-  rw [abs_lt] at hγ
-  norm_num at hγ
-  linarith [hγ.2, li_two_sub_eulerMascheroniConstant_le]
+/-- A decimal upper bound for `li 2`: `li 2 < 1.0451637802`. -/
+theorem li_two_lt_d10 : li 2 < 1.0451637802 := by
+  have hlog : log 2 < 0.69314718056 := by dyadic_interval +kernel [prec := 60]
+  have hloglog : log (log 2) < -0.3665129205816 := by dyadic_interval +kernel [prec := 60]
+  have hsum : ∑' n : ℕ, (0.69314718056 : ℝ) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) <
+      0.8344610357978 :=
+    (tsum_pow_div_mul_factorial_le_sum_range_add (by norm_num) (N := 12) (by norm_num)).trans_lt
+      (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  rw [li_def]
+  linarith [tsum_pow_div_mul_factorial_mono hlog.le, TauCeti.eulerMascheroniConstant_lt_d12]
 
 /-- **Lower bound for `li` from its series.**  If `0 < L ≤ log x`, then every partial sum of the
 series of `li` at `log x = L` stays below `li x`:
