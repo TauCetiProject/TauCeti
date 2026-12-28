@@ -11,7 +11,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.UnitLog
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
-import TauCeti.NumberTheory.Padics.Complex.LogCyclotomicExtension
+import TauCeti.NumberTheory.Padics.Complex.LogCyclotomic
 
 /-!
 # Galois invariants of `B_dR`
@@ -26,8 +26,6 @@ invariants of the twists of `ℂ_p`, in the form
 ## Main results
 
 * `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm`: `σ t = χ(σ) t`.
-* `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
-  `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
 * `TauCeti.PadicComplexInt.exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem`: an element of
   `B_dR` that is invariant modulo a `B_dR⁺`-submodule `S` is congruent to an element of `K`
   modulo `S`.
@@ -72,16 +70,6 @@ theorem smul_bDeRhamLogarithm {ε : PreTilt O p} (hε : ε.untilt = 1)
         PreTilt.bDeRhamLogarithm ε hε := by
   rw [smul_bDeRhamPlus_eq, ← bDeRhamPlusGaloisAction_apply,
     bDeRhamPlusGaloisAction_bDeRhamLogarithm, PadicAlgCl.toBDeRhamPlus_padicInt]
-
-/-- The action of `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear, where `K` acts on `B_dR` through
-its embedding in `B_dR⁺`. -/
-theorem smulCommClass_bDeRham_of_algebraMap_eq [Algebra K (BDeRham O p)]
-    (hK : ∀ a : K, algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
-      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
-    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BDeRham O p) where
-  smul_comm σ a b := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hK,
-      BDeRham.smul_algebraMap_eq_algebraMap_smul, PadicAlgCl.smul_toBDeRhamPlus, AlgEquiv.commutes]
 
 /-- **Galois invariants of `B_dR` modulo a `B_dR⁺`-submodule.** Let `K / ℚ_p` be finite and let `S`
 be a `B_dR⁺`-submodule of `B_dR`. If `σ x - x ∈ S` for every `σ ∈ Gal(PadicAlgCl p / K)`, then

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.GroupRingAction
+public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.UnitLog
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
@@ -13,6 +15,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
 import Mathlib.Algebra.Polynomial.Derivation
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RepresentationTheory.PeriodRing.AdjoinLogarithm
 import TauCeti.RingTheory.Derivation.Adjoin
 import TauCeti.RingTheory.Derivation.Basic
@@ -53,6 +56,8 @@ Changing the compatible system `ε` multiplies `t` by some `u ∈ ℤ_pˣ`, and 
 ## Main results
 
 * `TauCeti.BPdR.smul_logT`: `σ(log t) = log t + log χ(σ)`.
+* `TauCeti.BPdR.smul_algebraMap`, `TauCeti.BPdR.smul_polynomialEquiv`: `σ` acts on `B_dR` as before,
+  and `σ(f(log t)) = (σ f)(log t + log χ(σ))`.
 * `TauCeti.BPdR.monodromy_polynomialEquiv`: `ν(f(log t)) = -f'(log t)`.
 * `TauCeti.BPdR.monodromy_smul`: `ν` commutes with the Galois action.
 * `TauCeti.BPdR.monodromy_eq_zero_iff`, `TauCeti.BPdR.monodromy_surjective`,
@@ -216,12 +221,25 @@ theorem smul_logT (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) :=
   galoisMap_logT σ
 
+/-- On constants, the Galois action on `B_pdR` is the action on `B_dR`. -/
+@[simp]
+theorem smul_algebraMap (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (b : BdR) :
+    σ • algebraMap BdR (BPdR p) b = algebraMap BdR (BPdR p) (σ • b) :=
+  galoisMap_algebraMap σ b
+
 /-- The Galois action on `B_pdR` extends the action on `B_dR`. -/
 instance instSMulDistribClass :
     SMulDistribClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) BdR (BPdR p) where
   smul_distrib_smul σ b x := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congrArg (· * _) (galoisMap_algebraMap σ b)
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', smul_algebraMap]
+
+/-- `σ(f(log t)) = (σ f)(log t + log χ(σ))`, where `σ` acts on the coefficients of `f`. -/
+theorem smul_polynomialEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (f : BdR[X]) :
+    σ • polynomialEquiv p f = polynomialEquiv p (taylor (algebraMap ℚ_[p] BdR
+      (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv))) (σ • f)) := by
+  rw [polynomialEquiv_apply, polynomialEquiv_apply]
+  refine smul_aeval_eq_aeval_taylor ?_ f
+  rw [smul_logT, IsScalarTower.algebraMap_apply ℚ_[p] BdR (BPdR p)]
 
 /-- The Galois action on `B_pdR` is `ℚ_p`-linear. -/
 instance instSMulCommClass : SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℚ_[p] (BPdR p) :=
