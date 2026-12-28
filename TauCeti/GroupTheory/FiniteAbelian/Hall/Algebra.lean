@@ -251,18 +251,19 @@ abelian groups along the columns of `λ`, where `λ'_j` is the length of the `j`
 Young diagram of `λ` and `k = λ_1` is the number of columns. It is multiplied from the left,
 starting from the unit `u_∅`. -/
 noncomputable def elementaryProduct (p : ℕ) (A : FinAbPGroupClass) : FinAbPGroupClass →₀ ℤ :=
-  ((List.range ((YoungDiagram.ofPartition A.2).rowLen 0)).map fun j ↦
-      single (columnClass ((YoungDiagram.ofPartition A.2).colLen j)) (1 : ℤ)).foldl
-    (fun f g ↦ hallMul p f g) (single 0 1)
+  columnProduct p ((List.range ((YoungDiagram.ofPartition A.2).rowLen 0)).map
+    (YoungDiagram.ofPartition A.2).colLen)
 
 /-- The column product of `λ` is the product of the classes `u_{(1^c)}` over the parts `c` of the
 conjugate partition of `λ`, in decreasing order: these parts are the column lengths of the Young
 diagram of `λ`. -/
 theorem elementaryProduct_eq_columnProduct (p : ℕ) (A : FinAbPGroupClass) :
     elementaryProduct p A = columnProduct p (A.2.conjugate.parts.sort (· ≥ ·)) := by
-  rw [Nat.Partition.conjugate_parts_sort, elementaryProduct, columnProduct, YoungDiagram.rowLens,
-    YoungDiagram.colLen_transpose, List.map_map]
-  simp only [Function.comp_def, YoungDiagram.rowLen_transpose]
+  rw [Nat.Partition.conjugate_parts_sort, elementaryProduct, YoungDiagram.rowLens,
+    YoungDiagram.colLen_transpose]
+  congr 2
+  funext j
+  rw [YoungDiagram.rowLen_transpose]
 
 /-! ### Unitriangularity of column products -/
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
 import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
+import TauCeti.Combinatorics.Young.Partitions.Dominance
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 
 /-!
@@ -44,8 +45,9 @@ Bijectivity: the monomial `∏_r X_r ^ (s r)` corresponds to the class `λ` whos
 `s r` parts equal to `r + 1` (`TauCeti.sigmaPartitionEquivFinsupp`, followed by conjugation), and
 its image is the product `TauCeti.elementaryProduct p λ` of the classes `u_{(1^c)}` along the
 columns of `λ`. By `TauCeti.elementaryProduct_unitriangular` this is `u_λ` plus classes of the
-same size strictly dominated by `λ`, hence of smaller rank, where the rank of a class is the
-number of partitions of its size that it strictly dominates. So the column products form a basis
+same size strictly dominated by `λ`, hence of smaller rank, where the rank of a class is the sum
+`n(λ') = ∑ᵢ (λᵢ choose 2)` of the column indices of the cells of its Young diagram
+(`Nat.Partition.StrictlyDominates.sum_cells_snd_lt`). So the column products form a basis
 (`Module.Basis.ofTriangular`), and Steinitz's map sends the basis of monomials onto it.
 
 ## References
@@ -143,30 +145,18 @@ end Multiplicativity
 
 section Bijectivity
 
-/-- The class of the conjugate partition. -/
-private def conjClass (A : FinAbPGroupClass) : FinAbPGroupClass :=
-  ⟨A.1, A.2.conjugate⟩
-
-private theorem conjClass_conjClass (A : FinAbPGroupClass) : conjClass (conjClass A) = A := by
-  simp [conjClass]
-
 /-- The bijection between monomials and classes: the monomial `∏_r X_r ^ (s r)` corresponds to
 the class whose conjugate has `s r` parts equal to `r + 1`. -/
-private def monomialEquiv : (ℕ →₀ ℕ) ≃ FinAbPGroupClass where
-  toFun s := conjClass (sigmaPartitionEquivFinsupp.symm s)
-  invFun A := sigmaPartitionEquivFinsupp (conjClass A)
-  left_inv s := by simp [conjClass_conjClass]
-  right_inv A := by simp [conjClass_conjClass]
-
-private theorem monomialEquiv_apply (s : ℕ →₀ ℕ) :
-    monomialEquiv s = conjClass (sigmaPartitionEquivFinsupp.symm s) :=
-  rfl
+private def monomialEquiv : (ℕ →₀ ℕ) ≃ FinAbPGroupClass :=
+  sigmaPartitionEquivFinsupp.symm.trans <| Equiv.sigmaCongrRight fun _ ↦
+    Function.Involutive.toPerm _ Nat.Partition.conjugate_conjugate
 
 /-- The class corresponding to the monomial `∏_r X_r ^ (s r)` has columns of lengths `r + 1`,
 each repeated `s r` times. -/
 private theorem conjugate_parts_monomialEquiv (s : ℕ →₀ ℕ) :
     (monomialEquiv s).2.conjugate.parts = (toMultiset s).map (· + 1) := by
-  simp [monomialEquiv_apply, conjClass]
+  rw [← parts_sigmaPartitionEquivFinsupp_symm]
+  exact congrArg Nat.Partition.parts (sigmaPartitionEquivFinsupp.symm s).2.conjugate_conjugate
 
 /-- The image of a monomial is the product of the classes `u_{(1^c)}` along the columns of the
 corresponding class. -/
@@ -177,22 +167,13 @@ private theorem monomialProduct_eq_elementaryProduct {p : ℕ} (hp : p.Prime) (s
   rw [← Multiset.coe_eq_coe, ← Multiset.map_coe, Multiset.sort_eq, Multiset.sort_eq,
     conjugate_parts_monomialEquiv]
 
-/-- The rank of a class: the number of partitions of the same size that it strictly dominates. -/
-private noncomputable def dominanceRank (A : FinAbPGroupClass) : ℕ :=
-  (Finset.univ.filter fun μ : Nat.Partition A.1 ↦ A.2.StrictlyDominates μ).card
-
-/-- Strict dominance lowers the rank. -/
-private theorem dominanceRank_lt {n : ℕ} {α β : n.Partition} (h : α.StrictlyDominates β) :
-    dominanceRank ⟨n, β⟩ < dominanceRank ⟨n, α⟩ := by
-  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset ?_).2 ⟨β, ?_, ?_⟩)
-  · exact Finset.monotone_filter_right _ fun μ _ hμ ↦ _root_.trans h hμ
-  · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩
-  · exact fun hβ ↦ irrefl β (Finset.mem_filter.1 hβ).2
-
-/-- The column product of `λ` is `u_λ` plus a combination of classes of lower rank. -/
+/-- The column product of `λ` is `u_λ` plus a combination of classes of lower rank, the rank of a
+class being the sum of the column indices of the cells of its Young diagram. -/
 private theorem elementaryProduct_sub_mem_span {p : ℕ} (hp : p.Prime) (A : FinAbPGroupClass) :
     elementaryProduct p A - (1 : ℤ) • Finsupp.basisSingleOne A ∈
-      Submodule.span ℤ (Finsupp.basisSingleOne '' {B | dominanceRank B < dominanceRank A}) := by
+      Submodule.span ℤ (Finsupp.basisSingleOne '' {B |
+        ∑ c ∈ (YoungDiagram.ofPartition B.2).cells, c.2 <
+          ∑ c ∈ (YoungDiagram.ofPartition A.2).cells, c.2}) := by
   rw [Module.Basis.mem_span_image, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply]
   intro B hB
   rw [Finset.mem_coe, Finsupp.mem_support_iff, one_smul, Finsupp.coe_basisSingleOne,
@@ -205,8 +186,8 @@ private theorem elementaryProduct_sub_mem_span {p : ℕ} (hp : p.Prime) (A : Fin
   obtain ⟨n, α⟩ := A
   obtain ⟨m, β⟩ := B
   obtain rfl : m = n := hsize
-  exact dominanceRank_lt (Nat.Partition.strictlyDominates_iff.2
-    ⟨hdom, fun h ↦ hBA (congrArg _ h.symm)⟩)
+  exact (Nat.Partition.strictlyDominates_iff.2
+    ⟨hdom, fun h ↦ hBA (congrArg _ h.symm)⟩).sum_cells_snd_lt
 
 /-- **Bijectivity of Steinitz's map.** For `p` prime, Steinitz's map is bijective. -/
 theorem steinitzMap_bijective {p : ℕ} (hp : p.Prime) : Function.Bijective (steinitzMap p) := by
@@ -216,7 +197,8 @@ theorem steinitzMap_bijective {p : ℕ} (hp : p.Prime) : Function.Bijective (ste
   have hb (A : FinAbPGroupClass) : steinitzMap p (b A) = elementaryProduct p A := by
     rw [Module.Basis.reindex_apply, coe_basisMonomials, steinitzMap_monomial, one_smul,
       monomialProduct_eq_elementaryProduct hp, Equiv.apply_symm_apply]
-  set e := (Finsupp.basisSingleOne (R := ℤ)).ofTriangular dominanceRank
+  set e := (Finsupp.basisSingleOne (R := ℤ)).ofTriangular
+    (fun A : FinAbPGroupClass ↦ ∑ c ∈ (YoungDiagram.ofPartition A.2).cells, c.2)
     (v := elementaryProduct p) (u := fun _ ↦ 1) (fun _ ↦ isUnit_one)
     (elementaryProduct_sub_mem_span hp)
   have h : steinitzMap p = (b.equiv e (Equiv.refl _)).toLinearMap := by
