@@ -136,6 +136,17 @@ theorem mem_lagrangeSubmoduleW1p_iff {u : W1p volume Ω p} :
       ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
   Iff.rfl
 
+/-- Constant Sobolev functions belong to the Lagrange space of every degree on the mesh
+domain, even though the global representatives must vanish outside the mesh. -/
+@[simp]
+theorem const_mem_lagrangeSubmoduleW1p (c : ℝ) :
+    W1p.const c ∈ M.lagrangeSubmoduleW1p k M.domainOpens p := by
+  let q : polynomialsDegLE (Fin d) k := ⟨_, const_mem_polynomialsDegLE (Fin d) k c⟩
+  refine M.mem_lagrangeSubmoduleW1p_iff.mpr
+    ⟨_, (M.lagrangeOfPolynomial k q).property, (W1p.value_const_ae c).trans ?_⟩
+  filter_upwards [ae_restrict_mem M.domainOpens.isOpen.measurableSet] with x hx
+  exact (M.eqOn_lagrangeOfPolynomial k q (M.domainOpens_subset_domain hx)).symm
+
 /-- Membership in `lagrangeSubmoduleW1p0`: the underlying element of `W^{1,p}(Ω)` lies in
 `lagrangeSubmoduleW1p`. -/
 @[simp]
