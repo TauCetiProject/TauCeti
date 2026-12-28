@@ -368,7 +368,7 @@ theorem W1p.exists_continuousOn_mem_halfDiscFlatTraceZeroSubmodule_iff (hp : 2 <
       (u ∈ W1p.halfDiscFlatTraceZeroSubmodule ENNReal.coe_ne_top r ↔
         ∀ x ∈ halfDiscFlatSegment r, f x = 0) := by
   obtain ⟨L, hΩ⟩ := exists_isLipschitzDomainWith_halfDisc r
-  have hdim : ((finrank ℝ (WithLp 2 (ℝ × ℝ)) : ℕ) : ℝ≥0) < p := by
+  have hdim : ((finrank ℝ (WithLp 2 (ℝ × ℝ)) : ℕ) : ℝ≥0∞) < p := by
     rw [(WithLp.linearEquiv 2 ℝ (ℝ × ℝ)).finrank_eq, finrank_prod, finrank_self]
     exact_mod_cast hp
   obtain ⟨f, hf, hu⟩ :=

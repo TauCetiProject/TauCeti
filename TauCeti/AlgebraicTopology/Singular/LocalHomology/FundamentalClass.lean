@@ -101,6 +101,8 @@ homology isomorphism directly, without requiring Poincaré duality.
   restricting to the orientation at every point.
 * `TauCeti.HomologicalOrientation.fundamentalClass_neg`: the fundamental class of the reversed
   orientation is the negated fundamental class.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_mem_range`: the class `f_*[M]` is carried by
+  the image of `f`.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_of_homotopic`: homotopic maps carry the
   fundamental class to the same class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_const`: in positive dimension, constant maps
@@ -580,6 +582,18 @@ theorem mapFundamentalClass_comp (g : C(X, Y)) (f : C(M, X)) :
     CategoryTheory.Functor.map_comp]
   -- The fundamental class lives in `SSet.homology`, which `rw` does not see through.
   rfl
+
+/-- **The image of the fundamental class is carried by the image of the map**: `f_*[M]` is the
+image of a class of `Hₙ(f(M); ℤ)` under the inclusion, since `f` factors through its image. -/
+theorem mapFundamentalClass_mem_range (f : C(M, X)) :
+    o.mapFundamentalClass hn f ∈ range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+          TopCat.of (range f) ⟶ TopCat.of X)).hom := by
+  let g : C(M, range f) := ⟨rangeFactorization f, f.continuous.subtype_mk _⟩
+  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(range f, X)).comp g = f :=
+    ContinuousMap.ext fun _ ↦ rfl
+  exact ⟨o.mapFundamentalClass hn g, by rw [← mapFundamentalClass_comp, hg]⟩
 
 /-- **Homotopy invariance**: homotopic maps carry the fundamental class to the same class. -/
 theorem mapFundamentalClass_eq_of_homotopic {f g : C(M, X)} (h : f.Homotopic g) :
