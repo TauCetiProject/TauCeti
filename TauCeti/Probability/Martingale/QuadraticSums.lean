@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 
@@ -30,20 +30,27 @@ Hilbert space, this second moment is at most `‖B‖²` times the sum of the in
 that sum if `‖B e x‖ = ‖e‖ ‖x‖`
 (`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint`).
 Without heights, the expected sum of the squared norms of the increments along a grid is the second
-moment of the total increment (`MeasureTheory.Martingale.integral_sum_norm_sub_sq`).
+moment of the total increment (`MeasureTheory.Martingale.integral_sum_norm_sub_sq`). For two
+martingales `X` and `Y`, the integral of the sum of the pairings of their increments along a grid,
+over an event known at its start, is that of the increment of `B X Y`
+(`MeasureTheory.Martingale.setIntegral_sum_bilin_sub_sub`).
 
 For real martingales, `MeasureTheory.Martingale.integral_sq_sum_mul_sub` and
 `MeasureTheory.Martingale.integral_sum_sq_sub` are the statements on a grid with squares and
-products. Bounded predictable heights give the transform estimate
-`MeasureTheory.Martingale.integral_sq_sum_mul_sub_le`.
+products. Bounded predictable heights give the transform estimates
+`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le` for Hilbert-valued martingales and
+`MeasureTheory.Martingale.integral_sq_sum_mul_sub_le` for real ones.
 
-`MeasureTheory.Martingale.integral_sq_sum_sq_sub_le` bounds the second moment of quadratic
+`MeasureTheory.Martingale.integral_sq_sum_norm_sub_sq_le` bounds the second moment of quadratic
 sums by `10 * C²` times the second moment of the total increment, independently of the grid,
 using only a deterministic bound `C` on that increment, not on the initial value. On a finite
-measure space, `MeasureTheory.Martingale.integral_sq_sum_sq_sub_le_of_isFiniteMeasure`
-bounds it by `10 * C⁴` times the total mass.
-This estimate establishes uniform integrability of grid families, without constructing a stochastic
-integral. The algebraic second-moment expansion reuses
+measure space, `MeasureTheory.Martingale.integral_sq_sum_norm_sub_sq_le_of_isFiniteMeasure`
+bounds it by `10 * C⁴` times the total mass. For real martingales these are
+`MeasureTheory.Martingale.integral_sq_sum_sq_sub_le` and
+`MeasureTheory.Martingale.integral_sq_sum_sq_sub_le_of_isFiniteMeasure`.
+These estimates give the uniform integrability of grid families, without constructing a stochastic
+integral; see `MeasureTheory.Martingale.uniformIntegrable_sum_norm_sub_sq`. The algebraic
+second-moment expansion reuses
 `TauCeti.integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero`.
 
 If the total increment of a Banach-valued martingale is in `L^{2p}`, with `1 ≤ 2p`, the sum of the
@@ -77,6 +84,16 @@ section Bilinear
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
   {κ : Type*} {I : Finset κ} {s t : κ → ι} {τ : ℕ → ι} {n : ℕ}
+
+/-- The sum of the squared norms of successive differences is the difference of the squared norms of
+the endpoints minus twice the sum of the inner products with the left endpoints. -/
+private theorem sum_range_norm_sub_sq_eq (f : ℕ → G) (n : ℕ) :
+    ∑ i ∈ range n, ‖f (i + 1) - f i‖ ^ 2 =
+      ‖f n‖ ^ 2 - ‖f 0‖ ^ 2 - 2 * ∑ i ∈ range n, inner ℝ (f i) (f (i + 1) - f i) := by
+  rw [← sum_range_sub (fun i ↦ ‖f i‖ ^ 2) n, mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [norm_sub_sq_real, inner_sub_right, real_inner_self_eq_norm_sq, real_inner_comm]
+  ring
 
 /-- **Discrete martingale isometry for a bilinear pairing.** For a Banach-valued martingale `M`,
 heights `v i` known at time `s i`, a continuous bilinear map `B` into an inner product space and
@@ -135,6 +152,42 @@ theorem integral_norm_sq_sum_bilin_sub [NormedSpace ℝ F] [CompleteSpace F]
     (fun i hi ↦ hτ (mem_range.mp hi).le (mem_range.mp hi) (Nat.le_succ i))
     (hv := fun i hi ↦ hv i (mem_range.mp hi)) (hZ := fun i hi ↦ hZ i (mem_range.mp hi))
   simpa only [coe_range] using hτ.pairwise_succ_le_or_succ_le
+
+/-- **The sum of the pairings of the increments of two martingales.** Let `X` and `Y` be martingales
+that are in `L^p` and `L^q` at the end of a nondecreasing finite grid, for Hölder conjugate
+exponents `p` and `q`. On an event known at the start of the grid, the integral of the sum of the
+pairings of their increments is the integral of the increment of `B X Y` along the grid. -/
+theorem setIntegral_sum_bilin_sub_sub {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {X : ι → Ω → E} {Y : ι → Ω → F} {p q : ℝ≥0∞}
+    [p.HolderConjugate q] (hX : Martingale X ℱ P) (hY : Martingale Y ℱ P)
+    (B : E →L[ℝ] F →L[ℝ] G) (hτ : MonotoneOn τ (Set.Iic n)) (hXn : MemLp (X (τ n)) p P)
+    (hYn : MemLp (Y (τ n)) q P) {A : Set Ω} (hA : MeasurableSet[ℱ (τ 0)] A) :
+    ∫ ω in A, ∑ i ∈ range n,
+        B (X (τ (i + 1)) ω - X (τ i) ω) (Y (τ (i + 1)) ω - Y (τ i) ω) ∂P =
+      ∫ ω in A, (B (X (τ n) ω) (Y (τ n) ω) - B (X (τ 0) ω) (Y (τ 0) ω)) ∂P := by
+  have hle {i : ℕ} (hi : i ≤ n) : τ i ≤ τ n := hτ (Set.mem_Iic.2 hi) Set.self_mem_Iic hi
+  have hXi {i : ℕ} (hi : i ≤ n) : MemLp (X (τ i)) p P :=
+    hX.memLp_of_le (hle hi) (ENNReal.HolderConjugate.one_le p q) hXn
+  have hYi {i : ℕ} (hi : i ≤ n) : MemLp (Y (τ i)) q P :=
+    hY.memLp_of_le (hle hi) (ENNReal.HolderConjugate.one_le q p) hYn
+  have hint {U : Ω → E} {V : Ω → F} (hU : MemLp U p P) (hV : MemLp V q P) :
+      IntegrableOn (fun ω ↦ B (U ω) (V ω)) A P :=
+    (memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hU hV)).integrableOn
+  have htel (ω : Ω) := (sum_range_sub (fun i ↦ B (X (τ i) ω) (Y (τ i) ω)) n).symm
+  simp_rw [htel]
+  have hΔ (i : ℕ) (hi : i < n) : IntegrableOn (fun ω ↦
+      B (X (τ (i + 1)) ω - X (τ i) ω) (Y (τ (i + 1)) ω - Y (τ i) ω)) A P :=
+    hint ((hXi hi).sub (hXi hi.le)) ((hYi hi).sub (hYi hi.le))
+  have hΔ' (i : ℕ) (hi : i < n) : IntegrableOn (fun ω ↦
+      B (X (τ (i + 1)) ω) (Y (τ (i + 1)) ω) - B (X (τ i) ω) (Y (τ i) ω)) A P :=
+    (hint (hXi hi) (hYi hi)).sub (hint (hXi hi.le) (hYi hi.le))
+  rw [integral_finsetSum _ fun i hi ↦ hΔ i (mem_range.1 hi),
+    integral_finsetSum _ fun i hi ↦ hΔ' i (mem_range.1 hi)]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hi := mem_range.1 hi
+  exact hX.setIntegral_bilin_sub_sub hY B (hτ hi.le hi i.le_succ) (hXi hi) (hYi hi)
+    (ℱ.mono (hτ (Set.mem_Iic.2 n.zero_le) hi.le i.zero_le) A hA)
 
 /-- **Orthogonality of the increments of a Hilbert-valued martingale.** Along a nondecreasing
 finite grid, the expected sum of the squared norms of the increments is the second moment of the
@@ -237,6 +290,107 @@ theorem integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint (hM :
   simp only [hB, mul_pow]
   exact hM.integral_norm_sq_mul_norm_sub_sq (hst i hi) (h₂ i hi) (hv i hi) (hC i hi)
 
+-- Keep the integrability witness alongside the estimate so the quadratic-sum proof can use
+-- both without re-establishing square integrability of the weighted increments.
+private theorem integrable_norm_sq_sum_bilin_sub_and_le (hM : Martingale M ℱ P)
+    (B : E →L[ℝ] F →L[ℝ] G) {v : ℕ → Ω → E} (hτ : MonotoneOn τ (Set.Iic n))
+    (h₂ : MemLp (M (τ n) - M (τ 0)) 2 P)
+    (hv : ∀ i < n, AEStronglyMeasurable[ℱ (τ i)] (v i) P) {C : ℝ}
+    (hC : ∀ i < n, ∀ᵐ ω ∂P, ‖v i ω‖ ≤ C) :
+    Integrable (fun ω ↦ ‖∑ i ∈ range n, B (v i ω) (M (τ (i + 1)) ω - M (τ i) ω)‖ ^ 2) P ∧
+      ∫ ω, ‖∑ i ∈ range n, B (v i ω) (M (τ (i + 1)) ω - M (τ i) ω)‖ ^ 2 ∂P ≤
+        (‖B‖ * C) ^ 2 * ∫ ω, ‖M (τ n) ω - M (τ 0) ω‖ ^ 2 ∂P := by
+  have hΔ (i : ℕ) (hi : i < n) : MemLp (fun ω ↦ M (τ (i + 1)) ω - M (τ i) ω) 2 P :=
+    hM.memLp_sub_of_monotoneOn hτ one_le_two h₂ hi
+  have hZ (i : ℕ) (hi : i < n) :
+      MemLp (fun ω ↦ B (v i ω) (M (τ (i + 1)) ω - M (τ i) ω)) 2 P :=
+    B.memLp_of_bilin 2 (memLp_top_of_bound ((hv i hi).mono (ℱ.le _)) C (hC i hi)) (hΔ i hi)
+  refine ⟨(memLp_finsetSum _ fun i hi ↦ hZ i (mem_range.mp hi)).norm.integrable_sq, ?_⟩
+  rw [hM.integral_norm_sq_sum_bilin_sub B hτ hv hZ, ← hM.integral_sum_norm_sub_sq hτ h₂,
+    integral_finsetSum _ fun i hi ↦ (hΔ i (mem_range.mp hi)).norm.integrable_sq, mul_sum]
+  refine sum_le_sum fun i hi ↦ ?_
+  have hi := mem_range.mp hi
+  rw [← integral_const_mul]
+  refine integral_mono_ae (hZ i hi).norm.integrable_sq
+    ((hΔ i hi).norm.integrable_sq.const_mul _) ?_
+  filter_upwards [hC i hi] with ω hω
+  rw [← mul_pow]
+  gcongr
+  exact (B.le_opNorm₂ _ _).trans (by gcongr)
+
+/-- Heights `v i` known at time `τ i` and bounded by `C` bound the second moment of the sum of the
+pairings `B (v i) (M (τ (i + 1)) - M (τ i))` by `(‖B‖ C)²` times the second moment of the total
+increment of the Hilbert-valued martingale `M`. Only this increment needs to be square
+integrable. -/
+theorem integral_norm_sq_sum_bilin_sub_le (hM : Martingale M ℱ P)
+    (B : E →L[ℝ] F →L[ℝ] G) {v : ℕ → Ω → E} (hτ : MonotoneOn τ (Set.Iic n))
+    (h₂ : MemLp (M (τ n) - M (τ 0)) 2 P)
+    (hv : ∀ i < n, AEStronglyMeasurable[ℱ (τ i)] (v i) P) {C : ℝ}
+    (hC : ∀ i < n, ∀ᵐ ω ∂P, ‖v i ω‖ ≤ C) :
+    ∫ ω, ‖∑ i ∈ range n, B (v i ω) (M (τ (i + 1)) ω - M (τ i) ω)‖ ^ 2 ∂P ≤
+      (‖B‖ * C) ^ 2 * ∫ ω, ‖M (τ n) ω - M (τ 0) ω‖ ^ 2 ∂P :=
+  (hM.integrable_norm_sq_sum_bilin_sub_and_le B hτ h₂ hv hC).2
+
+/-- If the total grid increment of a Hilbert-valued martingale is bounded by `C`, the second moment
+of the sum of the squared norms of its increments is at most `10 * C²` times the second moment of
+the total increment, independently of the grid. The numerical constant is not asserted to be
+sharp. -/
+theorem integral_sq_sum_norm_sub_sq_le (hM : Martingale M ℱ P) (hτ : MonotoneOn τ (Set.Iic n))
+    {C : ℝ} (hb : ∀ᵐ ω ∂P, ‖M (τ n) ω - M (τ 0) ω‖ ≤ C) :
+    ∫ ω, (∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ ^ 2) ^ 2 ∂P ≤
+      10 * C ^ 2 * ∫ ω, ‖M (τ n) ω - M (τ 0) ω‖ ^ 2 ∂P := by
+  let a (i : ℕ) (ω : Ω) := M (τ i) ω - M (τ 0) ω
+  have ha (i : ℕ) (hi : i ≤ n) : StronglyMeasurable[ℱ (τ i)] (a i) :=
+    (hM.stronglyMeasurable _).sub
+      ((hM.stronglyMeasurable _).mono (ℱ.mono (hτ (by simp) hi (Nat.zero_le i))))
+  have hb' (i : ℕ) (hi : i ≤ n) : ∀ᵐ ω ∂P, ‖a i ω‖ ≤ C :=
+    hM.ae_norm_sub_le_of_le (hτ (by simp) hi (Nat.zero_le i)) (hτ hi (by simp) hi) hb
+  have hint := (hM.integrable (τ n)).sub (hM.integrable (τ 0))
+  have h₂ : MemLp (a n) 2 P :=
+    (memLp_two_iff_integrable_sq_norm hint.aestronglyMeasurable).2 (by
+      simpa only [pow_two] using hint.norm.bdd_mul hint.aestronglyMeasurable.norm
+        (by simpa only [Pi.sub_apply, norm_norm] using hb))
+  let J (ω : Ω) := ∑ i ∈ range n, inner ℝ (a i ω) (M (τ (i + 1)) ω - M (τ i) ω)
+  obtain ⟨hJi, hJ⟩ := hM.integrable_norm_sq_sum_bilin_sub_and_le (innerSL ℝ) hτ h₂
+    (fun i hi ↦ (ha i hi.le).aestronglyMeasurable) (fun i hi ↦ hb' i hi.le)
+  simp only [innerSL_real_apply_apply, Real.norm_eq_abs, sq_abs] at hJi hJ
+  have hJ : ∫ ω, J ω ^ 2 ∂P ≤ C ^ 2 * ∫ ω, ‖a n ω‖ ^ 2 ∂P := by
+    refine hJ.trans (mul_le_mul_of_nonneg_right ?_ (integral_nonneg fun _ ↦ sq_nonneg _))
+    rw [mul_pow]
+    exact mul_le_of_le_one_left (sq_nonneg C)
+      (pow_le_one₀ (norm_nonneg (innerSL ℝ (E := F))) (norm_innerSL_le ℝ))
+  have hpoint : ∀ᵐ ω ∂P, (∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ ^ 2) ^ 2 ≤
+      2 * C ^ 2 * ‖a n ω‖ ^ 2 + 8 * J ω ^ 2 := by
+    filter_upwards [hb' n le_rfl] with ω hω
+    have hid : ∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ ^ 2 = ‖a n ω‖ ^ 2 - 2 * J ω := by
+      simpa [a, J] using sum_range_norm_sub_sq_eq (fun i ↦ a i ω) n
+    rw [hid]
+    have hs : ‖a n ω‖ ^ 2 ≤ C ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hω 2
+    nlinarith [mul_le_mul_of_nonneg_right hs (sq_nonneg ‖a n ω‖),
+      sq_nonneg (‖a n ω‖ ^ 2 + 2 * J ω)]
+  have hni := h₂.norm.integrable_sq
+  calc
+    _ ≤ ∫ ω, 2 * C ^ 2 * ‖a n ω‖ ^ 2 + 8 * J ω ^ 2 ∂P := integral_mono_of_nonneg
+      (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _)
+      ((hni.const_mul _).add (hJi.const_mul _)) hpoint
+    _ = 2 * C ^ 2 * ∫ ω, ‖a n ω‖ ^ 2 ∂P + 8 * ∫ ω, J ω ^ 2 ∂P := by
+      rw [integral_add (hni.const_mul _) (hJi.const_mul _), integral_const_mul, integral_const_mul]
+    _ ≤ 10 * C ^ 2 * ∫ ω, ‖a n ω‖ ^ 2 ∂P := by linarith
+
+/-- On a finite measure space, the sum of the squared norms of the increments of a Hilbert-valued
+martingale whose total grid increment is bounded by `C` has second moment at most `10 * C⁴` times
+the total mass, independently of the grid. -/
+theorem integral_sq_sum_norm_sub_sq_le_of_isFiniteMeasure [IsFiniteMeasure P]
+    (hM : Martingale M ℱ P) (hτ : MonotoneOn τ (Set.Iic n)) {C : ℝ}
+    (hb : ∀ᵐ ω ∂P, ‖M (τ n) ω - M (τ 0) ω‖ ≤ C) :
+    ∫ ω, (∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ ^ 2) ^ 2 ∂P ≤
+      10 * C ^ 4 * P.real Set.univ := by
+  calc
+    _ ≤ 10 * C ^ 2 * (C ^ 2 * P.real Set.univ) :=
+      (hM.integral_sq_sum_norm_sub_sq_le hτ hb).trans
+        (mul_le_mul_of_nonneg_left (TauCeti.integral_norm_sq_le_of_ae_bound hb) (by positivity))
+    _ = _ := by ring
+
 end Bilinear
 
 variable {M : ι → Ω → ℝ}
@@ -264,39 +418,6 @@ theorem integral_sum_sq_sub (hM : Martingale M ℱ P)
       ∫ ω, (M (τ n) ω - M (τ 0) ω) ^ 2 ∂P := by
   simpa only [Real.norm_eq_abs, sq_abs] using hM.integral_sum_norm_sub_sq hτ h₂
 
--- Keep the integrability witness alongside the estimate so the quadratic-sum proof can use
--- both without re-establishing square integrability of the weighted increments.
-private theorem integrable_sq_sum_mul_sub_and_le (hM : Martingale M ℱ P)
-    (hτ : MonotoneOn τ (Set.Iic n)) (h₂ : MemLp (M (τ n) - M (τ 0)) 2 P)
-    (ha : ∀ i < n, AEStronglyMeasurable[ℱ (τ i)] (a i) P) {C : ℝ}
-    (hb : ∀ i < n, ∀ᵐ ω ∂P, |a i ω| ≤ C) :
-    Integrable (fun ω ↦ (∑ i ∈ range n, a i ω * (M (τ (i + 1)) ω - M (τ i) ω)) ^ 2) P ∧
-      (∫ ω, (∑ i ∈ range n, a i ω * (M (τ (i + 1)) ω - M (τ i) ω)) ^ 2 ∂P) ≤
-        C ^ 2 * ∫ ω, (M (τ n) ω - M (τ 0) ω) ^ 2 ∂P := by
-  let Δ (i : ℕ) (ω : Ω) := M (τ (i + 1)) ω - M (τ i) ω
-  have hΔ (i : ℕ) (hi : i < n) : MemLp (Δ i) 2 P :=
-    hM.memLp_sub_of_monotoneOn hτ (by norm_num) h₂ hi
-  have hZ (i : ℕ) (hi : i < n) : MemLp (fun ω ↦ a i ω * Δ i ω) 2 P :=
-    (memLp_top_of_bound ((ha i hi).mono (ℱ.le _)) C
-      (by simpa only [Real.norm_eq_abs] using hb i hi)).mul (hΔ i hi)
-  refine ⟨(memLp_finsetSum _ fun i hi ↦ hZ i (mem_range.mp hi)).integrable_sq, ?_⟩
-  rw [hM.integral_sq_sum_mul_sub hτ ha hZ]
-  calc
-    _ ≤ ∑ i ∈ range n, C ^ 2 * ∫ ω, Δ i ω ^ 2 ∂P := by
-      apply sum_le_sum
-      intro i hi
-      rw [← integral_const_mul]
-      apply integral_mono_ae (hZ i (mem_range.mp hi)).integrable_sq
-        ((hΔ i (mem_range.mp hi)).integrable_sq.const_mul _)
-      filter_upwards [hb i (mem_range.mp hi)] with ω hω
-      rw [mul_pow]
-      have hs : a i ω ^ 2 ≤ C ^ 2 := by
-        simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hω 2
-      exact mul_le_mul_of_nonneg_right hs (sq_nonneg _)
-    _ = _ := by
-      rw [← mul_sum, ← integral_finsetSum _ fun i hi ↦ (hΔ i (mem_range.mp hi)).integrable_sq]
-      exact congrArg (C ^ 2 * ·) (hM.integral_sum_sq_sub hτ h₂)
-
 /-- Bounded a.e. predictable heights bound the second moment of a martingale transform by
 `C²` times the second moment of the total increment. Only this increment needs to be
 square-integrable. -/
@@ -305,8 +426,10 @@ theorem integral_sq_sum_mul_sub_le (hM : Martingale M ℱ P)
     (ha : ∀ i < n, AEStronglyMeasurable[ℱ (τ i)] (a i) P) {C : ℝ}
     (hb : ∀ i < n, ∀ᵐ ω ∂P, |a i ω| ≤ C) :
     ∫ ω, (∑ i ∈ range n, a i ω * (M (τ (i + 1)) ω - M (τ i) ω)) ^ 2 ∂P ≤
-      C ^ 2 * ∫ ω, (M (τ n) ω - M (τ 0) ω) ^ 2 ∂P :=
-  (hM.integrable_sq_sum_mul_sub_and_le hτ h₂ ha hb).2
+      C ^ 2 * ∫ ω, (M (τ n) ω - M (τ 0) ω) ^ 2 ∂P := by
+  simpa only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.opNorm_mul, one_mul,
+    Real.norm_eq_abs, sq_abs] using
+    hM.integral_norm_sq_sum_bilin_sub_le (.mul ℝ ℝ) hτ h₂ ha hb
 
 /-- On a finite measure space, bounds `C` on the predictable heights and `B` on the total
 martingale increment bound the transform's second moment by `C² * B²` times the total mass. -/
@@ -334,41 +457,7 @@ theorem integral_sq_sum_sq_sub_le (hM : Martingale M ℱ P)
     (hb : ∀ᵐ ω ∂P, |M (τ n) ω - M (τ 0) ω| ≤ C) :
     ∫ ω, (∑ i ∈ range n, (M (τ (i + 1)) ω - M (τ i) ω) ^ 2) ^ 2 ∂P ≤
       10 * C ^ 2 * ∫ ω, (M (τ n) ω - M (τ 0) ω) ^ 2 ∂P := by
-  let a (i : ℕ) (ω : Ω) := M (τ i) ω - M (τ 0) ω
-  have ha (i : ℕ) (hi : i ≤ n) : StronglyMeasurable[ℱ (τ i)] (a i) :=
-    (hM.stronglyMeasurable _).sub
-      ((hM.stronglyMeasurable _).mono (ℱ.mono (hτ (by simp) hi (Nat.zero_le i))))
-  have hb' (i : ℕ) (hi : i ≤ n) : ∀ᵐ ω ∂P, |a i ω| ≤ C := by
-    simpa only [Real.norm_eq_abs] using hM.ae_norm_sub_le_of_le
-      (hτ (by simp) hi (Nat.zero_le i)) (hτ hi (by simp) hi) hb
-  have hint := (hM.integrable (τ n)).sub (hM.integrable (τ 0))
-  have h₂ : MemLp (a n) 2 P :=
-    (memLp_two_iff_integrable_sq hint.aestronglyMeasurable).2 (by
-      simpa only [pow_two] using hint.bdd_mul hint.aestronglyMeasurable
-        (by simpa only [Pi.sub_apply, Real.norm_eq_abs] using hb))
-  let J (ω : Ω) := ∑ i ∈ range n, a i ω * (M (τ (i + 1)) ω - M (τ i) ω)
-  obtain ⟨hJi, hJ⟩ := hM.integrable_sq_sum_mul_sub_and_le hτ h₂
-    (fun i hi ↦ (ha i hi.le).aestronglyMeasurable) (fun i hi ↦ hb' i hi.le)
-  have hpoint : ∀ᵐ ω ∂P,
-      (∑ i ∈ range n, (M (τ (i + 1)) ω - M (τ i) ω) ^ 2) ^ 2 ≤
-        2 * C ^ 2 * a n ω ^ 2 + 8 * J ω ^ 2 := by
-    filter_upwards [hb' n le_rfl] with ω hω
-    have hid : ∑ i ∈ range n, (M (τ (i + 1)) ω - M (τ i) ω) ^ 2 =
-        a n ω ^ 2 - 2 * J ω := by
-      simpa [a, J] using sum_range_sq_sub_eq (fun i ↦ a i ω) n
-    rw [hid]
-    have hs : a n ω ^ 2 ≤ C ^ 2 := by
-      simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hω 2
-    nlinarith [mul_le_mul_of_nonneg_right hs (sq_nonneg (a n ω)),
-      sq_nonneg (a n ω ^ 2 + 2 * J ω)]
-  calc
-    _ ≤ ∫ ω, 2 * C ^ 2 * a n ω ^ 2 + 8 * J ω ^ 2 ∂P := integral_mono_of_nonneg
-      (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _)
-      ((h₂.integrable_sq.const_mul _).add (hJi.const_mul _)) hpoint
-    _ = 2 * C ^ 2 * ∫ ω, a n ω ^ 2 ∂P + 8 * ∫ ω, J ω ^ 2 ∂P := by
-      rw [integral_add (h₂.integrable_sq.const_mul _) (hJi.const_mul _),
-        integral_const_mul, integral_const_mul]
-    _ ≤ 10 * C ^ 2 * ∫ ω, a n ω ^ 2 ∂P := by linarith
+  simpa only [Real.norm_eq_abs, sq_abs] using hM.integral_sq_sum_norm_sub_sq_le hτ hb
 
 /-- On a finite measure space, the quadratic sum of a martingale whose total grid increment
 is bounded by `C` has second moment at most `10 * C⁴` times the total mass, independently of
@@ -379,15 +468,8 @@ theorem integral_sq_sum_sq_sub_le_of_isFiniteMeasure [IsFiniteMeasure P] (hM : M
     (hb : ∀ᵐ ω ∂P, |M (τ n) ω - M (τ 0) ω| ≤ C) :
     ∫ ω, (∑ i ∈ range n, (M (τ (i + 1)) ω - M (τ i) ω) ^ 2) ^ 2 ∂P ≤
       10 * C ^ 4 * P.real Set.univ := by
-  have hbound : ∫ ω, (M (τ n) ω - M (τ 0) ω) ^ 2 ∂P ≤ C ^ 2 * P.real Set.univ := by
-    simpa only [Real.norm_eq_abs, sq_abs] using TauCeti.integral_norm_sq_le_of_ae_bound
-      (f := fun ω ↦ M (τ n) ω - M (τ 0) ω)
-      (by simpa only [Real.norm_eq_abs] using hb)
-  calc
-    _ ≤ 10 * C ^ 2 * (C ^ 2 * P.real Set.univ) :=
-      (hM.integral_sq_sum_sq_sub_le hτ hb).trans
-        (mul_le_mul_of_nonneg_left hbound (by positivity))
-    _ = _ := by ring
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    hM.integral_sq_sum_norm_sub_sq_le_of_isFiniteMeasure hτ hb
 
 /-- If the total increment of a real martingale along a nondecreasing finite grid is in `L^q`, where
 `1 ≤ q` and `q = 2 * p`, then its quadratic sum along the grid is in `Lᵖ`. No assumption on the
