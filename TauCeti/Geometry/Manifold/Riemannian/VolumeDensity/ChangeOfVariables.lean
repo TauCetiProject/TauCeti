@@ -448,6 +448,32 @@ theorem continuousOn_riemannianJacobian (b : Module.Basis ι ℝ F)
         (hf.contDiffOn_inner_mfderiv (m := 0) (by simp) hU (b i) (b j)).continuousOn
   exact Real.continuous_sqrt.comp_continuousOn (continuous_id.matrix_det.comp_continuousOn hgram)
 
+/-- The norm determinant of the within-set differential of a `C¹` map is continuous on a
+set of unique differentiability. This is the within-set version of the Gram determinant
+argument in `TauCeti.continuousOn_riemannianJacobian`. -/
+theorem _root_.ContMDiffOn.continuousOn_normDet_mfderivWithin
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {f : V → M} {s : Set V} (hf : ContMDiffOn 𝓘(ℝ, V) I 1 f s) (hs : UniqueDiffOn ℝ s) :
+    ContinuousOn (fun x ↦ LinearMap.normDet (U := V)
+      (mfderivWithin 𝓘(ℝ, V) I f s x).toLinearMap) s := by
+  let b := stdOrthonormalBasis ℝ V
+  have hsection (v : V) :
+      ContinuousOn (fun x : V ↦ TotalSpace.mk' E (f x)
+        (mfderivWithin 𝓘(ℝ, V) I f s x v)) s := by
+    have hc := (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, V)).symm.continuous.comp
+      (continuous_id.prodMk (continuous_const (y := v)))
+    exact (hf.continuousOn_tangentMapWithin (by simp)
+      (fun x hx ↦ uniqueMDiffWithinAt_iff_uniqueDiffWithinAt.mpr (hs x hx))).comp
+        hc.continuousOn (fun _ hx ↦ hx)
+  have hgram : ContinuousOn
+      (fun x : V ↦ Matrix.gram ℝ (fun i ↦ mfderivWithin 𝓘(ℝ, V) I f s x (b i))) s :=
+    continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦ by
+      simpa only [Matrix.gram_apply] using (hsection (b i)).inner_bundle (hsection (b j))
+  refine (Real.continuous_sqrt.comp_continuousOn
+    (continuous_id.matrix_det.comp_continuousOn hgram)).congr fun x _ ↦ ?_
+  exact LinearMap.normDet_eq_sqrt_det_gram (U := V)
+    (mfderivWithin 𝓘(ℝ, V) I f s x).toLinearMap b
+
 end Continuity
 
 /-- **Smoothness of the Riemannian Jacobian.** For a `C^m` metric, the Riemannian Jacobian of a
