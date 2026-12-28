@@ -289,6 +289,12 @@ theorem pullback_eq : pullback f = SheafOfModules.pullback (toRingCatSheafHom f)
 noncomputable def pullbackPushforwardAdjunction : pullback f ⊣ pushforward f :=
   SheafOfModules.pullbackPushforwardAdjunction _
 
+/-- The adjunction between inverse and direct image is Mathlib's, for sheaves of modules along the
+morphism of ring sheaves `toRingCatSheafHom f`. -/
+theorem pullbackPushforwardAdjunction_eq : pullbackPushforwardAdjunction f =
+    SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom f) :=
+  (rfl)
+
 instance : (pullback f).IsLeftAdjoint := (pullbackPushforwardAdjunction f).isLeftAdjoint
 
 instance : (pushforward f).IsRightAdjoint := (pullbackPushforwardAdjunction f).isRightAdjoint

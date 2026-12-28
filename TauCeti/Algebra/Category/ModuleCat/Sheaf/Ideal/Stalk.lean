@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
+import Mathlib.Topology.Sheaves.CommRingCat
 
 /-!
 # Stalks of ideal sheaves
@@ -21,10 +22,13 @@ germs at a point `x` of the sections of `N` form an ideal `N_x` of the stalk `R_
 of `R` lies in `N` exactly when all its germs do (`mem_sections_iff_forall_germ_mem`). Taking
 stalks commutes with sums, products and powers of ideal sheaves.
 
-If `N` is of finite type, then near every point finitely many sections of `N` generate all the
-stalks (`exists_finite_stalkIdeal_eq_span`). Hence a section whose germ generates the stalk at one
-point generates the stalks at all points nearby
+An ideal sheaf `N` is of finite type exactly when near every point finitely many sections generate
+all the stalks (`isFiniteType_iff_exists_finite_stalkIdeal_eq_span`). Hence a section whose germ
+generates the stalk at one point generates the stalks at all points nearby
 (`exists_le_forall_stalkIdeal_eq_span_singleton`).
+
+The stalks of the kernel of a morphism `R ⟶ f_* S`, for a continuous map `f`, are the kernels of the
+maps of stalk rings if `f` induces the topology of its source (`stalkIdeal_eq_ker_of_isInducing`).
 
 These statements apply to any space with a sheaf of commutative rings, in particular to formal
 schemes. For quasi-coherent ideal sheaves on a scheme, given by their ideals on affine opens, the
@@ -39,9 +43,12 @@ corresponding ideal is `AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal`.
   stalks.
 * `SheafOfModules.Submodule.stalkIdeal_sup`, `SheafOfModules.Submodule.stalkIdeal_mul`,
   `SheafOfModules.Submodule.stalkIdeal_pow`: stalks of sums, products and powers.
-* `SheafOfModules.Submodule.exists_finite_stalkIdeal_eq_span` and
+* `SheafOfModules.Submodule.stalkToRing`: the embedding of the stalk of the sheaf of modules `N` in
+  the stalk of `R`, with image `N.stalkIdeal x`.
+* `SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span` and
   `SheafOfModules.Submodule.exists_le_forall_stalkIdeal_eq_span_singleton`: generators of the stalks
   of an ideal sheaf of finite type.
+* `SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing`: stalks of kernels.
 
 ## References
 
@@ -202,42 +209,67 @@ lemma stalkIdeal_pow (N : (SheafOfModules.unit (ringCatSheaf R)).Submodule) (n :
 
 /-! ### Ideal sheaves of finite type -/
 
-/-- **Stalks of an ideal sheaf of finite type.** Near every point, finitely many sections of an
-ideal sheaf `N` of finite type generate the stalks of `N`. -/
-theorem exists_finite_stalkIdeal_eq_span [N.toSheafOfModules.IsFiniteType] (x : X) :
-    ∃ U : Opens X, x ∈ U ∧ ∃ S : Set (R.obj.obj (op U)), S.Finite ∧
-      ∀ (y : X) (hy : y ∈ U), N.stalkIdeal y = Ideal.span (germ R.obj U y hy '' S) := by
-  obtain ⟨q, _⟩ := IsFiniteType.exists_localGeneratorsData N.toSheafOfModules
-  obtain ⟨U, -, ⟨i, ⟨f⟩⟩, hxU⟩ := q.coversTop ⊤ x trivial
-  let G := q.generators i
-  have : Finite G.I := (LocalGeneratorsData.IsFiniteType.isFiniteType (p := q) i).finite
-  -- the generators, as sections of `R` over `q.X i`
-  let s (k : G.I) : R.obj.obj (op (q.X i)) := ((G.s k).val (op (Over.mk (𝟙 (q.X i))))).val
-  refine ⟨q.X i, f.le hxU, Set.range s, Set.finite_range s, fun y hy ↦
-    le_antisymm (fun a ha ↦ ?_) (Ideal.span_le.mpr ?_)⟩
-  · obtain ⟨W, hyW, t, ht, rfl⟩ := mem_stalkIdeal_iff.mp ha
-    -- the map from the stalk of the sheaf of modules `N` to `R_y`; the germs of the generators
-    -- span its source
-    let ℓ := N.toSheafOfModules.val.stalkLiftCommRing (S := R.obj) y
-      (fun V hyV ↦ (germ R.obj V y hyV).hom.toAddMonoidHom.comp
-        (N.toSubmodule.obj (op V)).subtype.toAddMonoidHom)
-      (fun {V W} j hyV m ↦ (congrArg (germ R.obj V y hyV) (N.val_toSheafOfModules_map j.op m)).trans
-        (germ_res_apply R.obj j y hyV m.val))
-      (fun V hyV r m ↦ (congrArg (germ R.obj V y hyV) (N.val_toSheafOfModules_smul r m)).trans
-        (map_mul (germ R.obj V y hyV).hom r m.val))
-    have hℓ {V : Opens X} (hyV : y ∈ V) (m : N.toSheafOfModules.val.obj (op V)) :
-        ℓ (germ N.toSheafOfModules.val.presheaf V y hyV m) = germ R.obj V y hyV m.val :=
-      N.toSheafOfModules.val.stalkLiftCommRing_germ (S := R.obj) y _ _ _ V hyV m
-    let m : N.toSheafOfModules.val.obj (op W) := ⟨t, (mem_sections (R := R)).mp ht⟩
-    have hmem := (Submodule.map_span ℓ _).le <| Submodule.mem_map_of_mem <|
-      (G.span_germ_eq_top hy).ge
-        (Submodule.mem_top (x := germ N.toSheafOfModules.val.presheaf W y hyW m))
-    refine Eq.subst (motive := (· ∈ Ideal.span _)) (hℓ hyW m) (Submodule.span_mono ?_ hmem)
-    rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
-    exact ⟨s k, ⟨k, rfl⟩, (hℓ hy _).symm⟩
-  · rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
-    exact germ_mem_stalkIdeal ((mem_sections (R := R)).mpr
-      ((G.s k).val (op (Over.mk (𝟙 (q.X i))))).property) hy
+variable (N x) in
+/-- The inclusion `N ⟶ R` of an ideal sheaf on the stalks at `x`, with values in the ring `R_x`. It
+is injective (`stalkToRing_injective`) with image `N.stalkIdeal x` (`range_stalkToRing`), so it
+identifies the stalk of the sheaf of modules `N` with an ideal of `R_x`. -/
+noncomputable def stalkToRing :
+    ↑(stalk N.toSheafOfModules.val.presheaf x) →ₗ[↑(stalk R.obj x)] ↑(stalk R.obj x) :=
+  (PresheafOfModules.unitStalkLinearEquivCommRing x R.obj).symm.toLinearMap ∘ₗ
+    PresheafOfModules.stalkMapCommRing (S := R.obj) x N.ι.val
+
+variable (N) in
+/-- The map `N_x → R_x` sends the germ of a section of `N` to its germ as a section of `R`. -/
+theorem stalkToRing_germ {V : Opens X} (hxV : x ∈ V) (m : N.toSheafOfModules.val.obj (op V)) :
+    N.stalkToRing x (germ N.toSheafOfModules.val.presheaf V x hxV m) = germ R.obj V x hxV m.val :=
+  (congrArg _ (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x N.ι.val V hxV m)).trans
+    (PresheafOfModules.unitStalkLinearEquivCommRing_symm_germ x R.obj V hxV m.val)
+
+variable (N x) in
+/-- The stalk of an ideal sheaf injects into the stalk of the sheaf of rings. -/
+theorem stalkToRing_injective : Function.Injective (N.stalkToRing x) :=
+  (PresheafOfModules.unitStalkLinearEquivCommRing x R.obj).symm.injective.comp
+    ((mono_iff_forall_injective_stalkMapCommRing N.ι).mp inferInstance x)
+
+variable (N x) in
+/-- The image of the stalk of the sheaf of modules `N` in `R_x` is the ideal `N.stalkIdeal x`. -/
+@[simp]
+theorem range_stalkToRing : LinearMap.range (N.stalkToRing x) = N.stalkIdeal x := by
+  ext a
+  constructor
+  · rintro ⟨t, rfl⟩
+    obtain ⟨V, hxV, m, rfl⟩ := exists_germ_eq _ t
+    exact (stalkToRing_germ N hxV m).symm ▸
+      germ_mem_stalkIdeal ((mem_sections (R := R)).mpr m.property) hxV
+  · intro ha
+    obtain ⟨V, hxV, s, hs, rfl⟩ := mem_stalkIdeal_iff.mp ha
+    exact ⟨_, stalkToRing_germ N hxV ⟨s, (mem_sections (R := R)).mp hs⟩⟩
+
+/-- **Ideal sheaves of finite type on stalks.** An ideal sheaf `N` is of finite type exactly when
+near every point the stalks of `N` are generated by the germs of finitely many sections. -/
+theorem isFiniteType_iff_exists_finite_stalkIdeal_eq_span :
+    N.toSheafOfModules.IsFiniteType ↔ ∀ x : X, ∃ U : Opens X, x ∈ U ∧
+      ∃ S : Set (R.obj.obj (op U)), S.Finite ∧
+        ∀ (y : X) (hy : y ∈ U), N.stalkIdeal y = Ideal.span (germ R.obj U y hy '' S) := by
+  have key {U : Opens X} {I : Type u} (s : I → N.toSheafOfModules.val.obj (op U)) (y : X)
+      (hy : y ∈ U) : Submodule.span ↑(stalk R.obj y)
+        (Set.range fun i ↦ germ N.toSheafOfModules.val.presheaf U y hy (s i)) = ⊤ ↔
+      N.stalkIdeal y = Ideal.span (germ R.obj U y hy '' Set.range fun i ↦ (s i).val) := by
+    rw [← (Submodule.map_injective_of_injective (stalkToRing_injective N y)).eq_iff,
+      Submodule.map_span, Submodule.map_top, range_stalkToRing, ← Set.range_comp, eq_comm]
+    refine Eq.congr_right (Eq.trans (congrArg (fun v ↦ Submodule.span _ (Set.range v))
+      (funext fun i ↦ stalkToRing_germ N hy (s i))) (congrArg _ (Set.range_comp _ _)))
+  refine ⟨fun h x ↦ ?_, fun h ↦ .of_exists_span_germ_eq_top fun x ↦ ?_⟩
+  · obtain ⟨U, hx, n, s, hs⟩ := isFiniteType_iff_exists_span_germ_eq_top.mp h x
+    exact ⟨U, hx, _, Set.finite_range fun i : ULift (Fin n) ↦ (s i.down).val, fun y hy ↦
+      (key (s ∘ ULift.down) y hy).mp ((congrArg _ (Equiv.ulift.surjective.range_comp _)).trans
+        (hs y hy))⟩
+  · obtain ⟨U, hx, S, hS, h⟩ := h x
+    have hSN (t : S) : t.val ∈ N.toSubmodule.obj (op U) := (mem_sections (R := R)).mp <|
+      mem_sections_iff_forall_germ_mem.mpr fun y hy ↦
+        (h y hy).ge (Ideal.subset_span ⟨t, t.property, rfl⟩)
+    exact ⟨U, hx, S, hS.to_subtype, fun t ↦ (⟨t.val, hSN t⟩ : N.toSubmodule.obj (op U)),
+      fun y hy ↦ (key _ y hy).mpr <| (h y hy).trans (by rw [Subtype.range_coe])⟩
 
 /-- **Spreading a generator.** Suppose that finitely many sections over `U` generate the stalks of
 `N` on `U`. If the germ at `x` of a section `t` generates the stalk of `N` at `x`, then the germs of
@@ -270,5 +302,57 @@ theorem exists_le_forall_stalkIdeal_eq_span_singleton {S : Set (R.obj.obj (op U)
     rintro _ ⟨s, hs, rfl⟩
     exact Ideal.mem_span_singleton.mpr ((hV y hy).2.2 s hs).2.2
   · exact (Ideal.span_singleton_le_iff_mem _).mpr (hV y hy).2.1.2
+
+/-! ### Stalks of kernels -/
+
+section Kernel
+
+variable {Y : TopCat.{u}} {S : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
+  (c : R.obj ⟶ (TopCat.Presheaf.pushforward CommRingCat.{u} f).obj S.obj)
+  (hN : ∀ (U : Opens X) (s : R.obj.obj (op U)), s ∈ N.sections (op U) ↔ c.app (op U) s = 0)
+include hN
+
+/-- **Stalks of a kernel.** Let `N` be the kernel of a morphism `c : R ⟶ f_* S`. If the topology of
+`Y` is induced along `f`, for instance if `f` is a closed embedding, then the stalk of `N` at `f y`
+is the kernel of the map `ρ : R_{f(y)} → S_y` induced by `c` on stalks. -/
+theorem stalkIdeal_eq_ker_of_isInducing (hf : Topology.IsInducing f) {y : Y}
+    (ρ : stalk R.obj (f y) ⟶ stalk S.obj y)
+    (hρ : ∀ (U : Opens X) (hy : f y ∈ U) (s : R.obj.obj (op U)),
+      ρ (germ R.obj U (f y) hy s) = germ S.obj ((Opens.map f).obj U) y hy (c.app (op U) s)) :
+    N.stalkIdeal (f y) = RingHom.ker ρ.hom := by
+  ext a
+  obtain ⟨U, hyU, s, rfl⟩ := exists_germ_eq R.obj a
+  refine Iff.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩ (Eq.congr_left (hρ U hyU s)).symm
+  · obtain ⟨V, i, hyV, hV⟩ := exists_map_mem_sections_of_germ_mem h
+    have h0 : S.obj.map ((Opens.map f).map i).op (c.app (op U) s) = 0 :=
+      (c.naturality_apply i.op s).symm.trans ((hN V _).mp hV)
+    exact (germ_res_apply S.obj ((Opens.map f).map i) y hyV _).symm.trans
+      ((congrArg _ h0).trans (map_zero _))
+  · -- the image of `s` vanishes on a neighbourhood of `y`, which is the preimage of some `V`
+    obtain ⟨W, hyW, i, j, hW⟩ := germ_eq S.obj y (U := (Opens.map f).obj U)
+      (V := (Opens.map f).obj U) hyU hyU _ 0 (h.trans (map_zero _).symm)
+    obtain ⟨V, hV, hVW⟩ := hf.isOpen_iff.mp W.isOpen
+    let k := Opens.infLELeft U ⟨V, hV⟩
+    let l : (Opens.map f).obj (U ⊓ ⟨V, hV⟩) ⟶ W := CategoryTheory.homOfLE fun z hz ↦ hVW.subset hz.2
+    rw [← germ_res_apply R.obj k (f y) ⟨hyU, hVW.symm.subset hyW⟩]
+    refine germ_mem_stalkIdeal ((hN _ _).mpr ((c.naturality_apply k.op s).trans ?_)) _
+    have h0 : S.obj.map (l ≫ i).op (c.app (op U) s) = 0 := by
+      rw [op_comp, Functor.map_comp, CommRingCat.comp_apply, hW, map_zero, map_zero]
+    exact h0
+
+/-- The kernel of a morphism `c : R ⟶ f_* S` is the unit ideal at the points outside the closure of
+the image of `f`. -/
+theorem stalkIdeal_eq_top_of_notMem_closure_range {x : X} (hx : x ∉ closure (Set.range f)) :
+    N.stalkIdeal x = ⊤ := by
+  let U : Opens X := ⟨(closure (Set.range f))ᶜ, isClosed_closure.isOpen_compl⟩
+  have hU : (Opens.map f).obj U = ⊥ :=
+    Opens.ext (Set.eq_empty_of_forall_notMem fun z hz ↦ hz (subset_closure ⟨z, rfl⟩))
+  -- the sections of `S` over the empty open `f⁻¹ U` form the zero ring
+  have : Subsingleton (S.obj.obj (op ((Opens.map f).obj U))) :=
+    CommRingCat.subsingleton_of_isTerminal (TopCat.Sheaf.isTerminalOfEqEmpty S hU)
+  exact (Ideal.eq_top_iff_one _).mpr <| map_one (germ R.obj U x hx).hom ▸
+    germ_mem_stalkIdeal ((hN U 1).mpr (this.elim _ _)) hx
+
+end Kernel
 
 end SheafOfModules.Submodule

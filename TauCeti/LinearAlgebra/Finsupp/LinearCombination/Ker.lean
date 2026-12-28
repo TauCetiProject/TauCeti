@@ -44,7 +44,10 @@ of `M₂` and relations in `M₃` one gets generators of `M₁`
 (`Function.Exact.span_range_eq_top_of_injective`) when `M₁ → M₂` is injective. Relations between
 elements of a ring are preserved by flat base change
 (`Fintype.span_algebraMap_eq_ker_linearCombination`), and relations between generators of a module
-by any base change (`IsBaseChange.span_algebraMap_eq_ker_linearCombination`).
+by any base change (`IsBaseChange.span_algebraMap_eq_ker_linearCombination`). Conversely, along a
+surjective ring homomorphism `ρ : R → S`, relations over `S` between vectors of an `S`-module lift
+to relations over `R`, up to the vectors with coordinates in the kernel of `ρ`
+(`Fintype.ker_linearCombination_eq_sup_of_surjective`).
 -/
 
 public section
@@ -351,5 +354,47 @@ theorem IsBaseChange.span_algebraMap_eq_ker_linearCombination {A B M N : Type*} 
     fun c ↦ by simp [Fintype.linearCombination_apply], ← hr, ← Submodule.map_coe,
     Submodule.map_span, Submodule.span_span_of_tower, ← Set.range_comp]
   exact congrArg (fun w ↦ Submodule.span B (Set.range w)) (funext₂ fun j i ↦ by simp)
+
+/-- If the `g a` generate a left ideal `I`, then the span of the `r j` and of the vectors with one
+nonzero coordinate `g a` is the sum of the span of the `r j` and of the vectors with coordinates in
+`I`. -/
+theorem Submodule.span_range_sumElim_single {R ι κ G : Type*} [Ring R] [Finite ι] [DecidableEq ι]
+    (r : κ → ι → R) (g : G → R) :
+    Submodule.span R (Set.range (Sum.elim r fun p : G × ι ↦ Pi.single p.2 (g p.1))) =
+      Submodule.span R (Set.range r) ⊔
+        Submodule.pi Set.univ fun _ ↦ Submodule.span R (Set.range g) := by
+  rw [Set.Sum.elim_range, Submodule.span_union, ← Submodule.iSup_map_single]
+  congr 1
+  simp only [Submodule.map_span, ← Set.range_comp, ← Submodule.span_iUnion]
+  congr 1
+  exact Set.ext fun _ ↦ ⟨fun ⟨p, hp⟩ ↦ Set.mem_iUnion.mpr ⟨p.2, p.1, hp⟩,
+    fun h ↦ let ⟨i, a, ha⟩ := Set.mem_iUnion.mp h; ⟨(a, i), ha⟩⟩
+
+/-- Let `ρ : R → S` be a surjective ring homomorphism and `σ : M → N` an injective map from an
+`R`-module to an `S`-module, semilinear along `ρ`. If the images under `ρ` of the `r j` span the
+relations between the `σ (v i)`, then the `r j` and the vectors with coordinates in the kernel of
+`ρ` span the relations between the `v i`. -/
+theorem Fintype.ker_linearCombination_eq_sup_of_surjective {R S M N ι κ : Type*} [Ring R] [Ring S]
+    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module S N] [Fintype ι] {ρ : R →+* S}
+    (hρ : Function.Surjective ρ) {σ : M →ₛₗ[ρ] N} (hσ : Function.Injective σ) (v : ι → M)
+    (r : κ → ι → R) (hr : Submodule.span S (Set.range fun j i ↦ ρ (r j i)) =
+      LinearMap.ker (Fintype.linearCombination S (σ ∘ v))) :
+    LinearMap.ker (Fintype.linearCombination R v) =
+      Submodule.span R (Set.range r) ⊔ Submodule.pi Set.univ fun _ ↦ RingHom.ker ρ := by
+  have : RingHomSurjective ρ := ⟨hρ⟩
+  let P : (ι → R) →ₛₗ[ρ] (ι → S) :=
+    { toFun := fun c i ↦ ρ (c i)
+      map_add' := fun _ _ ↦ funext fun _ ↦ map_add ρ _ _
+      map_smul' := fun _ _ ↦ funext fun _ ↦ map_mul ρ _ _ }
+  have hP : LinearMap.ker P = Submodule.pi Set.univ fun _ ↦ RingHom.ker ρ := by
+    ext c
+    simp [P, funext_iff]
+  have hσP (c : ι → R) : Fintype.linearCombination S (σ ∘ v) (P c) =
+      σ (Fintype.linearCombination R v c) := by
+    simp [P, Fintype.linearCombination_apply]
+  have h : Set.range (fun j i ↦ ρ (r j i)) = P '' Set.range r := Set.range_comp P r
+  rw [← hP, ← Submodule.comap_map_eq, Submodule.map_span, ← h, hr]
+  ext c
+  simp [hσP, map_eq_zero_iff σ hσ]
 
 end Relations

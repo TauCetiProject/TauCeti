@@ -448,40 +448,17 @@ theorem stalkIdeal_ker_le (f : Z ⟶ X) (z : Z) :
 is a closed immersion, then the stalk of the kernel of `f` at a point `f z` is the kernel of the map
 of local rings `O_{X,f(z)} → O_{Z,z}`. -/
 theorem stalkIdeal_ker {f : Z ⟶ X} (hf : Topology.IsInducing f.hom.base) (z : Z) :
-    (ker f).stalkIdeal (R := X.sheaf) (f.hom.base z) = RingHom.ker (f.hom.stalkMap z).hom := by
-  refine le_antisymm (stalkIdeal_ker_le f z) fun a ha ↦ ?_
-  obtain ⟨U, hzU, s, rfl⟩ := X.presheaf.exists_germ_eq a
-  have hgerm := (LocallyRingedSpace.stalkMap_germ_apply f.hom U z hzU s).symm.trans ha
-  -- the image of `s` vanishes on a neighbourhood of `z`, which contains the preimage of some `V`
-  obtain ⟨W, hzW, i, j, h⟩ := TopCat.Presheaf.germ_eq Z.presheaf
-    (U := (Opens.map f.hom.base).obj U) (V := (Opens.map f.hom.base).obj U) z hzU hzU _ 0
-    (hgerm.trans (map_zero _).symm)
-  obtain ⟨V, hV, hVW⟩ := hf.isOpen_iff.mp W.isOpen
-  let V' : Opens X := U ⊓ ⟨V, hV⟩
-  have hzV : f.hom.base z ∈ V' := ⟨hzU, hVW.symm.subset hzW⟩
-  have hV'W : (Opens.map f.hom.base).obj V' ≤ W := fun y hy ↦ hVW.subset hy.2
-  have hs : X.presheaf.map (homOfLE (inf_le_left : V' ≤ U)).op s ∈ (ker f).sections (op V') := by
-    rw [mem_ker_sections_iff, f.hom.c.naturality_apply]
-    have := congrArg (Z.presheaf.map (homOfLE hV'W).op) h
-    rw [map_zero, map_zero, ← CommRingCat.comp_apply, ← Functor.map_comp] at this
-    exact this
-  rw [← TopCat.Presheaf.germ_res_apply X.presheaf (homOfLE (inf_le_left : V' ≤ U)) _ hzV]
-  exact germ_mem_stalkIdeal (R := X.sheaf) hs hzV
+    (ker f).stalkIdeal (R := X.sheaf) (f.hom.base z) = RingHom.ker (f.hom.stalkMap z).hom :=
+  stalkIdeal_eq_ker_of_isInducing (R := X.sheaf) (S := Z.sheaf) f.hom.c
+    (fun _ _ ↦ mem_ker_sections_iff f) hf _
+    fun U hz s ↦ LocallyRingedSpace.stalkMap_germ_apply f.hom U z hz s
 
 /-- The kernel of `f : Z ⟶ X` is the unit ideal at the points outside the closure of the image
 of `f`. -/
 theorem stalkIdeal_ker_eq_top (f : Z ⟶ X) {x : X} (hx : x ∉ closure (Set.range f.hom.base)) :
-    (ker f).stalkIdeal (R := X.sheaf) x = ⊤ := by
-  let U : Opens X := ⟨(closure (Set.range f.hom.base))ᶜ, isClosed_closure.isOpen_compl⟩
-  have hU : (Opens.map f.hom.base).obj U = ⊥ :=
-    Opens.ext (Set.eq_empty_of_forall_notMem fun z hz ↦ hz (subset_closure ⟨z, rfl⟩))
-  -- the sections of `O_Z` over the empty open `f⁻¹ U` form the zero ring
-  have : Subsingleton (Z.presheaf.obj (op ((Opens.map f.hom.base).obj U))) :=
-    CommRingCat.subsingleton_of_isTerminal (Z.sheaf.isTerminalOfEqEmpty hU)
-  have h1 : (1 : X.presheaf.obj (op U)) ∈ (ker f).sections (op U) :=
-    (mem_ker_sections_iff f).mpr (this.elim _ _)
-  exact (Ideal.eq_top_iff_one _).mpr <|
-    map_one (X.presheaf.germ U x hx).hom ▸ germ_mem_stalkIdeal (R := X.sheaf) h1 hx
+    (ker f).stalkIdeal (R := X.sheaf) x = ⊤ :=
+  stalkIdeal_eq_top_of_notMem_closure_range (R := X.sheaf) (S := Z.sheaf) f.hom.c
+    (fun _ _ ↦ mem_ker_sections_iff f) hx
 
 section Spf
 

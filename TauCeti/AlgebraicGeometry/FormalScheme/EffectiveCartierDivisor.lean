@@ -214,7 +214,8 @@ theorem isEffectiveCartier_iff_forall_exists_stalkIdeal_eq_span_singleton [X.IsL
     𝒥.IsEffectiveCartier ↔ ∀ x : X, ∃ t ∈ nonZeroDivisors ↑(X.presheaf.stalk x),
       𝒥.stalkIdeal (R := X.sheaf) x = Ideal.span {t} := by
   refine ⟨fun h ↦ h.exists_stalkIdeal_eq_span_singleton, fun h x ↦ ?_⟩
-  obtain ⟨U, hx, S, -, h𝒥⟩ := exists_finite_stalkIdeal_eq_span (R := X.sheaf) (N := 𝒥) x
+  obtain ⟨U, hx, S, -, h𝒥⟩ :=
+    (isFiniteType_iff_exists_finite_stalkIdeal_eq_span (R := X.sheaf) (N := 𝒥)).mp inferInstance x
   exact exists_isLocalEquation_of_stalkIdeal_eq_span_singleton hx h𝒥 (h x)
 
 /-- **Effective Cartier divisors are the regular immersions of codimension one.** Let `f : Z ⟶ X` be
