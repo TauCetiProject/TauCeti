@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogTime
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SparseTriangles
 
 /-!
@@ -14,7 +14,7 @@ import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SparseTriangles
 The limits of `SimpleGraph.tendsto_integral_triangleCount_nhds`,
 `SimpleGraph.tendsto_variance_triangleCount_nhds` and
 `TauCeti.tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add`, at the edge probability
-`TauCeti.RandomGraph.logTime 0 c n`, which is `c / n` clipped to `[0, 1]`: the mean and the variance
+`TauCeti.RandomGraph.edgeProb c n`, which is `c / n` clipped to `[0, 1]`: the mean and the variance
 of the number of triangles tend to `c³ / 6`, and the Poisson approximation bound is asymptotically
 `6 c² (1 - e^(-c³ / 6)) / n`.
 -/
@@ -26,27 +26,27 @@ variable {c : ℝ}
 
 /-- The mean number of triangles of `G(n, c / n)` tends to `c³ / 6`. -/
 example (hc : 0 ≤ c) :
-    Tendsto (fun n : ℕ ↦ ∫ G, (G.triangleCount : ℝ) ∂G(Fin n, logTime 0 c n)) atTop
+    Tendsto (fun n : ℕ ↦ ∫ G, (G.triangleCount : ℝ) ∂G(Fin n, edgeProb c n)) atTop
       (𝓝 (c ^ 3 / 6)) :=
   tendsto_integral_triangleCount_nhds (V := fun n ↦ Fin n)
     (by simp only [Fintype.card_fin]; exact tendsto_id)
-    (by simpa using tendsto_natCast_mul_logTime_zero hc)
+    (by simpa using tendsto_natCast_mul_edgeProb hc)
 
 /-- The variance of the number of triangles of `G(n, c / n)` tends to `c³ / 6`. -/
 example (hc : 0 ≤ c) :
-    Tendsto (fun n : ℕ ↦ Var[fun G ↦ (G.triangleCount : ℝ); G(Fin n, logTime 0 c n)]) atTop
+    Tendsto (fun n : ℕ ↦ Var[fun G ↦ (G.triangleCount : ℝ); G(Fin n, edgeProb c n)]) atTop
       (𝓝 (c ^ 3 / 6)) :=
   tendsto_variance_triangleCount_nhds (V := fun n ↦ Fin n)
     (by simp only [Fintype.card_fin]; exact tendsto_id)
-    (by simpa using tendsto_natCast_mul_logTime_zero hc)
+    (by simpa using tendsto_natCast_mul_edgeProb hc)
 
 /-- The Poisson approximation bound for the number of triangles of `G(n, c / n)`, multiplied by `n`,
 tends to `6 c² (1 - e^(-c³ / 6))`. -/
 example (hc : 0 ≤ c) :
     Tendsto (fun n : ℕ ↦ (n : ℝ) *
-      (2 * (1 - Real.exp (-(n.choose 3 * (logTime 0 c n : ℝ) ^ 3))) *
-        ((logTime 0 c n : ℝ) ^ 3 +
-          3 * ((n : ℝ) - 3) * (logTime 0 c n : ℝ) ^ 2 * (1 - logTime 0 c n)))) atTop
+      (2 * (1 - Real.exp (-(n.choose 3 * (edgeProb c n : ℝ) ^ 3))) *
+        ((edgeProb c n : ℝ) ^ 3 +
+          3 * ((n : ℝ) - 3) * (edgeProb c n : ℝ) ^ 2 * (1 - edgeProb c n)))) atTop
       (𝓝 (6 * c ^ 2 * (1 - Real.exp (-(c ^ 3 / 6))))) :=
   TauCeti.tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add tendsto_id
-    (tendsto_natCast_mul_logTime_zero hc)
+    (tendsto_natCast_mul_edgeProb hc)

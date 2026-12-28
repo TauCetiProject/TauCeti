@@ -14,9 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 The edge clocks of `TauCeti.RandomGraph.clocks` take values in the unit interval, while the
 interesting events of a random graph process on `n` vertices happen at times of order
 `log n / n`. The time `TauCeti.RandomGraph.logTime a b n` is `(a log n + b) / n` projected onto
-`[0, 1]`, with real division (so `n = 0` gives the time `0`) and `log 0 = 0`. For `a = 0` it is the
-time `b / n` of the sparse regime, and `n * logTime 0 b n` tends to `b` for `0 ≤ b`
-(`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_zero`).
+`[0, 1]`, with real division (so `n = 0` gives the time `0`) and `log 0 = 0`.
 
 For `0 < a` the projection is eventually inactive
 (`TauCeti.RandomGraph.eventually_coe_logTime`), so eventually
@@ -55,17 +53,6 @@ theorem logTime_zero_left (b : ℝ) (n : ℕ) : logTime 0 b n = edgeProb b n := 
 theorem coe_logTime_of_mem {a b : ℝ} {n : ℕ} (h : (a * log n + b) / n ∈ Icc (0 : ℝ) 1) :
     (logTime a b n : ℝ) = (a * log n + b) / n := by
   rw [logTime, projIcc_of_mem _ h]
-
-/-- In the sparse regime `b / n`, with `0 ≤ b`, `n * logTime 0 b n` tends to `b`. -/
-theorem tendsto_natCast_mul_logTime_zero {b : ℝ} (hb : 0 ≤ b) :
-    Tendsto (fun n : ℕ => (n : ℝ) * logTime 0 b n) atTop (𝓝 b) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop b, eventually_gt_atTop 0]
-    with n hn h0
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 h0
-  have h : (0 * log n + b) / n = b / n := by rw [zero_mul, zero_add]
-  rw [coe_logTime_of_mem (h ▸ ⟨by positivity, (div_le_one hn0).2 hn⟩), h,
-    mul_div_cancel₀ _ hn0.ne']
 
 /-- For a positive coefficient of `log n`, the projection defining `logTime a b n` is eventually
 inactive. -/
