@@ -125,7 +125,7 @@ theorem isRegularIn_univ_iff : IsRegularIn Set.univ a ↔ a.card.IsRegular ∧ a
   constructor
   · intro h
     have he := isCardinalIn_univ_iff.1 h.isCardinalIn
-    have hω : ℵ₀ ≤ a.card := by rw [← ord_le, ord_aleph0]; exact h.omega0_le
+    have hω : ℵ₀ ≤ a.card := aleph0_le_card.2 h.omega0_le
     refine ⟨⟨hω, ?_⟩, he⟩
     by_contra! hlt
     have hlt' : a.cof < a.card := by rwa [← he] at hlt
@@ -138,7 +138,7 @@ theorem isRegularIn_univ_iff : IsRegularIn Set.univ a ↔ a.card.IsRegular ∧ a
     exact (not_le_of_gt (lt_add_one c))
       (toZFSet_subset_toZFSet_iff.1 (hcy.trans (hbound x hx y hy hxy)))
   · rintro ⟨hc, he⟩
-    refine ⟨by rw [he, ← ord_aleph0]; exact ord_le_ord.2 hc.aleph0_le,
+    refine ⟨(omega0_le_ord.2 hc.aleph0_le).trans_eq he.symm,
       isCardinalIn_univ_iff.2 he, fun b hb f _ hf ↦ ?_⟩
     by_contra! hbound
     have hcof : ZFSet.IsCofinalFunc b.toZFSet a.toZFSet f := by
@@ -188,14 +188,12 @@ theorem isInaccessibleIn_univ_iff :
   constructor
   · intro h
     obtain ⟨hr, he⟩ := isRegularIn_univ_iff.1 h.isRegularIn
-    have hω : ℵ₀ < a.card := by
-      rw [← ord_lt_ord, ord_aleph0, ← he]
-      exact h.omega0_lt
+    have hω : ℵ₀ < a.card := omega0_lt_ord.1 (h.omega0_lt.trans_eq he)
     refine ⟨isInaccessible_def.2 ⟨hω, hr, ⟨(aleph0_pos.trans hω).ne', fun c hc ↦ ?_⟩⟩, he⟩
     have hb : c.ord < a := (ord_lt_ord.2 hc).trans_eq he.symm
     simpa only [card_ord] using isStrongLimitIn_univ_iff.1 h.isStrongLimitIn c.ord hb
   · rintro ⟨hc, he⟩
-    refine ⟨by rw [he, ← ord_aleph0]; exact ord_lt_ord.2 hc.aleph0_lt,
+    refine ⟨(omega0_lt_ord.2 hc.aleph0_lt).trans_eq he.symm,
       isRegularIn_univ_iff.2 ⟨hc.isRegular, he⟩, ?_⟩
     rw [he]
     exact isStrongLimitIn_ord Set.univ hc.isStrongLimit.isStrongPrelimit
