@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StrongLaw
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Integral.Bochner.Sup
 import TauCeti.MeasureTheory.Integral.Log.Truncated
 import TauCeti.Topology.Semicontinuity.Basic
@@ -121,7 +123,8 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
       (bddAbove_range_log_sub hx _) ⟨θ', hθ'⟩
   have hZi (k : ℕ) : Integrable (Z k) P₀ :=
     integrable_max_ciSup_const (f := fun (t : Metric.ball θ (r k)) x ↦
-      Real.log (p t x) - Real.log (p θ₀ x)) (hball _ (hrr₀ k)).1 (hball _ (hrr₀ k)).2 (-1)
+      Real.log (p t x) - Real.log (p θ₀ x)) (hball _ (hrr₀ k)).1.aemeasurable
+      (hball _ (hrr₀ k)).2 (-1)
   -- As the balls shrink, the truncated suprema decrease to the truncated ratio at `θ`.
   have hanti : ∀ᵐ x ∂P₀, Antitone fun k ↦ Z k x := by
     filter_upwards [husc₀] with x hx k m hkm
@@ -139,10 +142,10 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
         (hx.upperSemicontinuousAt θ).add upperSemicontinuousAt_const
     exact (UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets hθ hshrink
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
-  have hgi := integrable_max_log_sub_withDensity hm hm₀ hpos hpos₀
-    (hnorm.trans_lt ENNReal.one_lt_top)
-  have hglt := integral_max_log_sub_lt_zero_withDensity hm hm₀ hpos hpos₀
-    (hnorm.trans_eq measure_univ.symm) hne
+  have hgi := integrable_max_log_sub_withDensity hm.aemeasurable hm₀.aemeasurable
+    (ae_of_all _ hpos) (ae_of_all _ hpos₀) (hnorm.trans_lt ENNReal.one_lt_top) (-1)
+  have hglt := integral_max_log_sub_lt_zero_withDensity hm.aemeasurable hm₀.aemeasurable
+    (ae_of_all _ hpos) (ae_of_all _ hpos₀) (hnorm.trans_eq measure_univ.symm) hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
   refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
@@ -164,43 +167,26 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
     (hmax : ∀ n x, ∑ i, Real.log (p θ₀ (x i)) ≤ ∑ i, Real.log (p (θhat n x) (x i)) + R n x)
     {E : ∀ n, Set (Fin n → X)} (hE : ∀ n, ∀ y ∈ E n, ∃ θ ∈ t, θhat n y ∈ Metric.ball θ (ρ θ)) :
     Tendsto (fun n ↦ (Measure.pi fun _ : Fin n ↦ P₀) (E n)) atTop (𝓝 0) := by
-  set γ : Θ → ℝ := fun θ ↦ -(∫ x, W θ x ∂P₀) / 2 with hγ
-  have hγ0 (θ : Θ) (hθ : θ ∈ t) : 0 < γ θ := by
-    have := hWlt θ hθ
-    simp only [hγ]
-    linarith
-  -- The weak law for each majorant and the condition on `R` control the bad events.
-  have hbound : Tendsto (fun n : ℕ ↦ ∑ θ ∈ t,
-      ((Measure.pi fun _ : Fin n ↦ P₀)
-        {y | γ θ ≤ dist ((n : ℝ)⁻¹ • ∑ i, W θ (y i)) (∫ x, W θ x ∂P₀)} +
-      (Measure.pi fun _ : Fin n ↦ P₀) {y | γ θ ≤ dist (R n y / n) 0})) atTop (𝓝 0) := by
-    simpa only [add_zero, Finset.sum_const_zero] using tendsto_finsetSum t fun θ hθ ↦
-      (tendstoInProbability_iff_dist.1 (Probability.tendstoInProbability_sampleMean_pi P₀
-        (hWi θ hθ)) _ (hγ0 θ hθ)).add (tendstoInProbability_iff_dist.1 hR _ (hγ0 θ hθ))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
-    (fun _ ↦ zero_le) fun n ↦ ?_
-  -- Almost every sample has all its points where the majorants dominate on the balls.
-  have hgood : ∀ᵐ y ∂(Measure.pi fun _ : Fin n ↦ P₀), ∀ i, ∀ θ ∈ t,
-      ∀ θ' ∈ Metric.ball θ (ρ θ), Real.log (p θ' (y i)) - Real.log (p θ₀ (y i)) ≤ W θ (y i) :=
-    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : Fin n ↦ P₀) i).quasiMeasurePreserving.ae
-      ((eventually_all_finset t).2 hWle)
-  refine (measure_mono fun y hy ↦ ?_).trans ((measure_union_le _ _).trans
-    (add_le_add (ae_iff.1 hgood).le (measure_biUnion_finset_le _ _)))
-    |>.trans (by rw [zero_add]; exact Finset.sum_le_sum fun θ _ ↦ measure_union_le _ _)
-  by_cases hy' : ∀ i, ∀ θ ∈ t, ∀ θ' ∈ Metric.ball θ (ρ θ),
-      Real.log (p θ' (y i)) - Real.log (p θ₀ (y i)) ≤ W θ (y i)
-  · obtain ⟨θ, hθt, hθ⟩ := hE n y hy
-    refine Or.inr (mem_iUnion₂.2 ⟨θ, hθt, ?_⟩)
-    by_contra hAB
-    simp only [mem_union, mem_ofPred_eq, not_or, not_le, Real.dist_eq, sub_zero] at hAB
-    have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hy' i θ hθt _ hθ
-    rw [Finset.sum_sub_distrib] at hsum
-    have h0 : 0 ≤ (n : ℝ)⁻¹ • ∑ i, W θ (y i) + R n y / n := by
-      rw [smul_eq_mul, div_eq_inv_mul, ← mul_add]
-      exact mul_nonneg (inv_nonneg.2 n.cast_nonneg) (by linarith [hmax n y])
-    have hγθ : γ θ = -(∫ x, W θ x ∂P₀) / 2 := by simp only [hγ]
-    linarith [(abs_lt.1 hAB.1).2, (abs_lt.1 hAB.2).2]
-  · exact Or.inl hy'
+  refine tendsto_measure_of_subset_biUnion_finset t
+    (A := fun θ n ↦ {y | θhat n y ∈ Metric.ball θ (ρ θ)}) ?_
+    (.of_forall fun n y hy ↦ by
+      obtain ⟨θ, hθ, hyθ⟩ := hE n y hy
+      exact mem_iUnion₂.2 ⟨θ, hθ, hyθ⟩)
+  intro θ hθ
+  have hlim := (Probability.tendstoInProbability_sampleMean_pi P₀ (hWi θ hθ)).add hR
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendstoInProbability_iff_dist.1 hlim _ (neg_pos.2 (hWlt θ hθ)))
+    (fun _ ↦ zero_le) fun n ↦ measure_mono_ae ?_
+  -- On this ball the sample mean plus the error is nonnegative, but its limit is negative.
+  filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ P₀)
+    (fun _ ↦ hWle θ hθ)] with y hy hmem
+  have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hy i _ hmem
+  rw [Finset.sum_sub_distrib] at hsum
+  have h0 : 0 ≤ (n : ℝ)⁻¹ • ∑ i, W θ (y i) + R n y / n := by
+    rw [smul_eq_mul, div_eq_inv_mul, ← mul_add]
+    exact mul_nonneg (inv_nonneg.2 n.cast_nonneg) (by linarith [hmax n y])
+  simp only [Real.dist_eq, add_zero]
+  exact le_trans (by linarith) (le_abs_self _)
 
 /-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact metric space and
 `p θ` positive measurable densities with respect to `ν`, each of total mass at most `1`, with

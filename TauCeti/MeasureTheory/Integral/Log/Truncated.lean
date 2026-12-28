@@ -25,7 +25,7 @@ proof for maximum likelihood.
 
 ## Main results
 
-* `MeasureTheory.Integrable.max_log_neg_one`: `max (log y) (-1)` is integrable under a finite
+* `MeasureTheory.Integrable.max_log_const`: `max (log y) c` is integrable under a finite
   measure when `y` is.
 * `MeasureTheory.Integrable.integral_max_log_neg_one_lt_zero`: the strict inequality
   `∫ max (log y) (-1) dμ < 0` for positive integrable `y ≠ 1` with `∫ y dμ ≤ μ(X)`.
@@ -49,17 +49,15 @@ namespace MeasureTheory.Integrable
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {y : X → ℝ}
 
 /-- Under a finite measure, the logarithm of an integrable real function, truncated from below
-at `-1`, is integrable. No sign condition on `y` is needed (`Real.log` is even and `log 0 = 0`). -/
-theorem max_log_neg_one [IsFiniteMeasure μ] (hy : Integrable y μ) :
-    Integrable (fun x ↦ max (log (y x)) (-1)) μ := by
-  refine (hy.abs.add (integrable_const 1)).mono'
-    (hy.1.aemeasurable.log.max aemeasurable_const).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_le, Pi.add_apply]
-  have hlog : log (y x) ≤ |y x| := by
-    rw [← log_abs]
-    exact log_le_self (abs_nonneg _)
-  exact ⟨by linarith [abs_nonneg (y x), le_max_right (log (y x)) (-1)],
-    max_le (by linarith) (by linarith [abs_nonneg (y x)])⟩
+at any constant, is integrable. No sign condition on `y` is needed. -/
+theorem max_log_const [IsFiniteMeasure μ] (hy : Integrable y μ) (c : ℝ) :
+    Integrable (fun x ↦ max (log (y x)) c) μ := by
+  refine integrable_of_le_of_le
+    (hy.aemeasurable.log.max aemeasurable_const).aestronglyMeasurable
+    (ae_of_all _ fun _ ↦ le_max_right _ _) (ae_of_all _ fun x ↦ max_le_max ?_ le_rfl)
+    (integrable_const c) (hy.abs.sup (integrable_const c))
+  rw [← log_abs]
+  exact log_le_self (abs_nonneg _)
 
 /-- **The strict information inequality, truncated.** Let `y` be integrable and almost
 everywhere positive, with `∫ y dμ ≤ μ(X)` (as a real number). Unless `y = 1` almost everywhere,
@@ -80,26 +78,19 @@ theorem integral_max_log_neg_one_lt_zero (hy : Integrable y μ) (hpos : ∀ᵐ x
     exact hfin (hμ ▸ inferInstance)
   by_contra hcon
   push Not at hcon
-  -- The gap `y - 1 - max (log y) (-1)` is nonnegative and has nonpositive integral.
-  have hgap : 0 ≤ᵐ[μ] fun x ↦ y x - 1 - max (log (y x)) (-1) := by
+  have hbound : (fun x ↦ max (log (y x)) (-1)) ≤ᵐ[μ] fun x ↦ y x - 1 := by
     filter_upwards [hpos] with x hx
-    have := log_le_sub_one_of_pos hx
-    simp only [Pi.zero_apply, sub_nonneg]
-    exact max_le this (by linarith)
-  have hint : Integrable (fun x ↦ y x - 1 - max (log (y x)) (-1)) μ :=
-    (hy.sub (integrable_const 1)).sub hy.max_log_neg_one
-  have hzero : ∫ x, (y x - 1 - max (log (y x)) (-1)) ∂μ = 0 := by
-    refine le_antisymm ?_ (integral_nonneg_of_ae hgap)
-    rw [integral_sub (by exact hy.sub (integrable_const 1)) hy.max_log_neg_one,
-      integral_sub hy (integrable_const 1), integral_const, smul_eq_mul, mul_one]
-    linarith
+    exact max_le (log_le_sub_one_of_pos hx) (by linarith)
+  have heq : ∫ x, max (log (y x)) (-1) ∂μ = ∫ x, y x - 1 ∂μ := by
+    refine le_antisymm (integral_mono_ae (hy.max_log_const (-1))
+      (hy.sub (integrable_const 1)) hbound) ?_
+    rw [integral_sub hy (integrable_const 1), integral_const, smul_eq_mul, mul_one]
+    exact (sub_nonpos.2 hle).trans hcon
   refine hne ?_
-  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hgap hint).1 hzero, hpos] with x hx hxpos
+  filter_upwards [(integral_eq_iff_of_ae_le (hy.max_log_const (-1))
+    (hy.sub (integrable_const 1)) hbound).1 heq, hpos] with x hx hxpos
   by_contra hx1
-  have hlt := log_lt_sub_one_of_pos hxpos hx1
-  have : max (log (y x)) (-1) < y x - 1 := max_lt hlt (by linarith)
-  simp only [Pi.zero_apply] at hx
-  linarith
+  exact (max_lt (log_lt_sub_one_of_pos hxpos hx1) (by linarith : -1 < y x - 1)).ne hx
 
 end MeasureTheory.Integrable
 
@@ -107,33 +98,37 @@ namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {q p : X → ℝ}
 
-private theorem integrable_div_withDensity_ofReal (hq : Measurable q)
-    (hp : Measurable p) (hqpos : ∀ x, 0 < q x) (hppos : ∀ x, 0 < p x)
+private theorem integrable_div_withDensity_ofReal (hq : AEMeasurable q ν)
+    (hp : AEMeasurable p ν) (hqpos : ∀ᵐ x ∂ν, 0 < q x) (hppos : ∀ᵐ x ∂ν, 0 < p x)
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ < ⊤) :
     Integrable (fun x ↦ q x / p x) (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
   let : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (q x)) := ⟨hnorm⟩
   have hint : Integrable q ν := TauCeti.MeasureTheory.integrable_of_eq_withDensity
-    rfl hq.aemeasurable (ae_of_all _ fun x ↦ (hqpos x).le)
-  rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp.aemeasurable
-    (ae_of_all _ fun x ↦ (hppos x).le)]
-  simpa only [smul_eq_mul, mul_div_cancel₀ _ (hppos _).ne'] using hint
+    rfl hq (hqpos.mono fun _ hx ↦ hx.le)
+  rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp (hppos.mono fun _ hx ↦ hx.le)]
+  refine hint.congr ?_
+  filter_upwards [hppos] with x hx
+  exact (mul_div_cancel₀ _ hx.ne').symm
 
-/-- The truncated log-likelihood ratio of two positive measurable densities of finite mass
-is integrable under the reference law, including when the two laws coincide. -/
-theorem integrable_max_log_sub_withDensity (hq : Measurable q)
-    (hp : Measurable p) (hqpos : ∀ x, 0 < q x) (hppos : ∀ x, 0 < p x)
+/-- The truncated log-likelihood ratio of two a.e. positive, a.e. measurable
+densities of finite mass is integrable under the reference law at any truncation level. -/
+theorem integrable_max_log_sub_withDensity (hq : AEMeasurable q ν)
+    (hp : AEMeasurable p ν) (hqpos : ∀ᵐ x ∂ν, 0 < q x) (hppos : ∀ᵐ x ∂ν, 0 < p x)
     [IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x))]
-    (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ < ⊤) :
-    Integrable (fun x ↦ max (log (q x) - log (p x)) (-1))
+    (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ < ⊤) (c : ℝ) :
+    Integrable (fun x ↦ max (log (q x) - log (p x)) c)
       (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
   have hy := integrable_div_withDensity_ofReal hq hp hqpos hppos hnorm
-  simpa only [log_div (hqpos _).ne' (hppos _).ne'] using hy.max_log_neg_one
+  refine (hy.max_log_const c).congr ((withDensity_absolutelyContinuous ν _).ae_le ?_)
+  filter_upwards [hqpos, hppos] with x hq' hp'
+  rw [log_div hq'.ne' hp'.ne']
 
-/-- **The strict information inequality for densities, truncated.** For positive measurable
-densities `q` and `p` with `q ν` of mass at most that of the finite measure `p ν`, the truncated
+/-- **The strict information inequality for densities, truncated.** For a.e. positive, a.e.
+measurable densities `q` and `p` with `q ν` of mass at most that of the finite measure `p ν`, the
+truncated
 log-likelihood ratio has negative integral under `p ν` if the laws differ. -/
-theorem integral_max_log_sub_lt_zero_withDensity (hq : Measurable q)
-    (hp : Measurable p) (hqpos : ∀ x, 0 < q x) (hppos : ∀ x, 0 < p x)
+theorem integral_max_log_sub_lt_zero_withDensity (hq : AEMeasurable q ν)
+    (hp : AEMeasurable p ν) (hqpos : ∀ᵐ x ∂ν, 0 < q x) (hppos : ∀ᵐ x ∂ν, 0 < p x)
     [IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x))]
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ ≤
       ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) Set.univ)
@@ -142,24 +137,25 @@ theorem integral_max_log_sub_lt_zero_withDensity (hq : Measurable q)
     ∫ x, max (log (q x) - log (p x)) (-1) ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)) < 0 := by
   have hyint := integrable_div_withDensity_ofReal hq hp hqpos hppos
     (hnorm.trans_lt (measure_lt_top _ _))
-  have hlog (x : X) : log (q x / p x) = log (q x) - log (p x) :=
-    log_div (hqpos x).ne' (hppos x).ne'
-  simp only [← hlog]
-  refine hyint.integral_max_log_neg_one_lt_zero
-    (ae_of_all _ fun x ↦ div_pos (hqpos x) (hppos x)) ?_ fun h ↦ hne ?_
-  · rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hp.aemeasurable
-      (ae_of_all _ fun x ↦ (hppos x).le)]
-    simp only [smul_eq_mul, mul_div_cancel₀ _ (hppos _).ne']
+  have hpos : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)), 0 < q x ∧ 0 < p x :=
+    (withDensity_absolutelyContinuous ν _).ae_le (hqpos.and hppos)
+  refine lt_of_eq_of_lt (integral_congr_ae ?_) (hyint.integral_max_log_neg_one_lt_zero
+    (hpos.mono fun _ hx ↦ div_pos hx.1 hx.2) ?_ fun h ↦ hne ?_)
+  · filter_upwards [hpos] with x hx
+    rw [log_div hx.1.ne' hx.2.ne']
+  · rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hp (hppos.mono fun _ hx ↦ hx.le)]
     have hmass := ENNReal.toReal_mono (measure_ne_top _ _) hnorm
     rw [← measureReal_def, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-      (ae_of_all _ fun x ↦ (hqpos x).le) MeasurableSet.univ.nullMeasurableSet
-      hq.aemeasurable.restrict, Measure.restrict_univ] at hmass
-    exact hmass
+      (ae_restrict_of_ae (hqpos.mono fun _ hx ↦ hx.le)) MeasurableSet.univ.nullMeasurableSet
+      hq.restrict, Measure.restrict_univ] at hmass
+    refine le_trans (integral_congr_ae ?_).le hmass
+    filter_upwards [hppos] with x hx
+    exact mul_div_cancel₀ _ hx.ne'
   · refine withDensity_congr_ae ?_
-    rw [Filter.EventuallyEq, ae_withDensity_iff hp.ennreal_ofReal] at h
-    filter_upwards [h] with x hx
-    have h1 := hx (ENNReal.ofReal_pos.2 (hppos x)).ne'
-    rw [Pi.one_apply, div_eq_one_iff_eq (hppos x).ne'] at h1
+    rw [Filter.EventuallyEq, ae_withDensity_iff' hp.ennreal_ofReal] at h
+    filter_upwards [h, hppos] with x hx hp'
+    have h1 := hx (ENNReal.ofReal_pos.2 hp').ne'
+    rw [Pi.one_apply, div_eq_one_iff_eq hp'.ne'] at h1
     rw [h1]
 
 end MeasureTheory
