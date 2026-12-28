@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.CountAbove
 import TauCeti.Data.Nat.Choose.Cast
-import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.CondExp
 
 /-!
@@ -39,7 +38,8 @@ position `m` and exactly `r` better positions.
 * `TauCeti.rankAfter_countAbove`: for relative ranks of qualities `X`, if no later quality ties with
   `X i`, then `rankAfter` counts the candidates among `0, …, i + l` better than `i`.
 * `TauCeti.ae_rankAfter_countAbove_eq`: for i.i.d. qualities without atoms, this holds almost
-  surely.
+  surely; `TauCeti.ae_forall_rankAfter_countAbove_eq` is the statement for the final ranks of all
+  `n` candidates at once.
 * `TauCeti.condExp_indicator_rankAfter_eq`: the conditional law of the final rank.
 
 ## References
@@ -133,22 +133,22 @@ theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α
     (hl : i + l < n) :
     ∀ᵐ ω ∂μ, rankAfter (fun j ↦ countAbove X (range j) j) i l ω =
       countAbove X (range (i + l + 1)) i ω := by
-  have := hind.isProbabilityMeasure
-  have hne : ∀ᵐ ω ∂μ, ∀ j, i < j → j < n → X i ω ≠ X j ω := by
-    refine ae_all_iff.2 fun j ↦ ?_
-    by_cases hij : i < j ∧ j < n
-    · have : NullSingletonClass (μ.map (X j)) := ⟨fun x ↦ by
-        rw [(hid j hij.2).map_eq,
-          Measure.map_apply_of_aemeasurable (hid j hij.2).aemeasurable_snd
-            (measurableSet_singleton x)]
-        exact hcont x⟩
-      have hindep : IndepFun (X i) (X j) μ :=
-        hind.indepFun (i := ⟨i, by omega⟩) (j := ⟨j, hij.2⟩) (by simpa using hij.1.ne)
-      filter_upwards [hindep.ae_ne (hid i (by omega)).aemeasurable_fst
-        (hid j hij.2).aemeasurable_fst] with ω hω _ _ using hω
-    · exact ae_of_all _ fun ω h1 h2 ↦ (hij ⟨h1, h2⟩).elim
-  filter_upwards [hne] with ω hω
-  exact rankAfter_countAbove fun j hj hjl ↦ hω j hj (by omega)
+  filter_upwards [ae_injOn_Iio_of_identDistrib hind hid hcont] with ω hω
+  exact rankAfter_countAbove fun j hj hjl h ↦
+    hj.ne (hω (Set.mem_Iio.2 (by omega)) (Set.mem_Iio.2 (by omega)) h)
+
+/-- For independent, identically distributed qualities whose law has no atoms, almost surely the
+final rank of every candidate `i < n` computed from the relative ranks is the number of the `n`
+candidates better than `i`. -/
+theorem ae_forall_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α]
+    [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    {X : ℕ → Ω → α} (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
+    (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0) :
+    ∀ᵐ ω ∂μ, ∀ i < n, rankAfter (fun j ↦ countAbove X (range j) j) i (n - 1 - i) ω =
+      countAbove X (range n) i ω :=
+  ae_all_iff.2 fun i ↦ Filter.eventually_imp_distrib_left.2 fun hi ↦ by
+    have h := ae_rankAfter_countAbove_eq (i := i) (l := n - 1 - i) hind hid hcont (by omega)
+    rwa [show i + (n - 1 - i) + 1 = n by omega] at h
 
 end LinearOrder
 

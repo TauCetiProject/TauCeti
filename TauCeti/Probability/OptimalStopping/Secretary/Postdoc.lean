@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
-import TauCeti.Probability.Martingale.OptionalSampling
-import TauCeti.Probability.OptimalStopping.IndependentReward
+import TauCeti.Probability.OptimalStopping.Secretary.RankReward
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -26,8 +25,9 @@ The reward for stopping at candidate `i` depends on later arrivals. Given the re
 time `i`, candidate `i` is second best in the end with probability
 `(i + 1) (n - 1 - i) / (n (n - 1))` if it is best so far, `(i + 1) i / (n (n - 1))` if it is second
 best so far, and `0` otherwise (`TauCeti.condExp_indicator_rankAfter_eq` with `m = 1`). These
-conditional probabilities are independent rewards, so the problem reduces to a recursion for the
-continuation values (`TauCeti.snellEnvelope_ae_eq_max_of_indep`). With
+conditional probabilities depend only on the relative rank of candidate `i`, so the problem reduces
+to a recursion for the continuation values
+(`TauCeti.IsRelativeRanks.isGreatest_integral_stoppedValue`). With
 `V r = r (n - r) / (n (n - 1))`, the continuation value at time `i < n - 1` is
 `V (max (i + 1) ⌊n/2⌋)`. For `⌊n/2⌋ ≤ i` a candidate who is best so far is worth exactly the
 continuation value, so passing over it loses nothing.
@@ -247,15 +247,15 @@ private theorem postdocValue_le_postdocProb_one (hn : 2 ≤ n) (hi : n / 2 ≤ i
 /-- The backward recursion for the continuation values: the average over the uniform relative rank
 of candidate `i + 1` of the larger of the reward and the continuation value there. -/
 private theorem sum_max_postdocProb (hn : 2 ≤ n) (hi : i + 1 < n) :
-    (((i + 1 : ℕ) : ℝ) + 1)⁻¹ * ∑ r ∈ Finset.range (i + 1 + 1),
+    ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
       max (postdocProb n (i + 1) r) (postdocValue n (max (i + 1 + 1) (n / 2))) =
         postdocValue n (max (i + 1) (n / 2)) := by
   have h0 := postdocValue_nonneg hn (show max (i + 1 + 1) (n / 2) ≤ n by omega)
-  have hi0 : ((i + 1 : ℕ) : ℝ) + 1 ≠ 0 := by positivity
+  have hi0 : (i : ℝ) + 2 ≠ 0 := by positivity
   rcases lt_or_ge (i + 1) (n / 2) with h | h
   · rw [max_eq_right (show i + 1 + 1 ≤ n / 2 by omega), max_eq_right h.le,
       Finset.sum_congr rfl fun r _ ↦ max_eq_right (postdocProb_le_half hn h r), Finset.sum_const,
-      Finset.card_range, nsmul_eq_mul, Nat.cast_add_one (i + 1), inv_mul_cancel_left₀ hi0]
+      Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_ofNat, inv_mul_cancel_left₀ hi0]
   · rw [max_eq_left (by omega : n / 2 ≤ i + 1 + 1)] at h0 ⊢
     rw [max_eq_left h, Finset.sum_range_succ', Finset.sum_range_succ',
       Finset.sum_congr rfl fun r _ ↦ (by
@@ -265,7 +265,7 @@ private theorem sum_max_postdocProb (hn : 2 ≤ n) (hi : i + 1 < n) :
     simp only [postdocProb, postdocValue, one_ne_zero, ite_false, ite_true]
     have h1 : (n : ℝ) ≠ 0 := by positivity
     have h2 : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
-    push_cast at hi0 ⊢
+    push_cast
     field_simp
     ring
 
@@ -313,49 +313,18 @@ private theorem condExp_postdocReward (hR : ∀ j, Measurable (R j)) (h : IsRela
 
 /-! ### The solution for relative ranks -/
 
-/-- At every bounded stopping time, the probability of selecting the second best candidate is the
-expected value of its conditional probability given the relative ranks. -/
-private theorem integral_stoppedValue_postdocReward (hR : ∀ j, Measurable (R j))
-    (h : IsRelativeRanks μ n R) (hn : 2 ≤ n) {τ : Ω → WithTop ℕ}
-    (hτ : IsStoppingTime (rankFiltration R hR) τ) (hτn : ∀ ω, τ ω ≤ (n - 1 : ℕ)) :
-    ∫ ω, stoppedValue (postdocReward n R) τ ω ∂μ =
-      ∫ ω, stoppedValue (fun i ω ↦ postdocProb n i (R i ω)) τ ω ∂μ := by
-  have := h.isProbabilityMeasure
-  exact hτ.integral_stoppedValue_eq_of_condExp_ae_eq hτn
-    (fun i _ ↦ integrable_postdocReward hR i)
-    fun i hi ↦ condExp_postdocReward hR h hn (by omega)
+/-- At the last candidate there is nothing to wait for. -/
+private theorem postdocValue_le_postdocProb_last (hn : 2 ≤ n) (r : ℕ) :
+    postdocValue n (max (n - 1 + 1) (n / 2)) ≤ postdocProb n (n - 1) r := by
+  refine le_of_eq_of_le ?_ (postdocProb_nonneg hn (by omega) r)
+  rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), postdocValue, sub_self, mul_zero,
+    zero_div]
 
-/-- The conditional probabilities are independent rewards, to which the results on independent
-rewards apply with the continuation values `V (max (i + 1) ⌊n/2⌋)`. -/
-private theorem postdocProb_independentReward (hR : ∀ j, Measurable (R j))
-    (h : IsRelativeRanks μ n R) (hn : 2 ≤ n) :
-    (∀ k, StronglyMeasurable[rankFiltration R hR k] fun ω ↦ postdocProb n k (R k ω)) ∧
-    (∀ k ≤ n - 1, Integrable (fun ω ↦ postdocProb n k (R k ω)) μ) ∧
-    (∀ k < n - 1, Indep (MeasurableSpace.comap (fun ω ↦ postdocProb n (k + 1) (R (k + 1) ω))
-      inferInstance) (rankFiltration R hR k) μ) ∧
-    (∀ k < n - 1, ∫ ω, max (postdocProb n (k + 1) (R (k + 1) ω))
-      (postdocValue n (max (k + 1 + 1) (n / 2))) ∂μ = postdocValue n (max (k + 1) (n / 2))) ∧
-    (∀ r, postdocValue n (max (n - 1 + 1) (n / 2)) ≤ postdocProb n (n - 1) r) ∧
-    ∫ ω, max (postdocProb n 0 (R 0 ω)) (postdocValue n (max (0 + 1) (n / 2))) ∂μ =
-      postdocValue n (n / 2) := by
-  have := h.isProbabilityMeasure
-  have hmeas (k : ℕ) : Measurable (postdocProb n k) := measurable_of_countable _
-  refine ⟨fun k ↦ ((hmeas k).comp (measurable_rankFiltration hR le_rfl)).stronglyMeasurable,
-    fun k hk ↦ integrable_condExp.congr (condExp_postdocReward hR h hn (by omega)), fun k hk ↦ ?_,
-    fun k hk ↦ ?_, fun r ↦ ?_, ?_⟩
-  · refine indep_of_indep_of_le_left (h.indep_comap_rankFiltration hR k.lt_succ_self (by omega)) ?_
-    exact ((hmeas (k + 1)).comp (comap_measurable (R (k + 1)))).comap_le
-  · rw [h.integral_comp_rank (hR _).aemeasurable (show k + 1 < n by omega)
-      (fun r ↦ max (postdocProb n (k + 1) r)
-        (postdocValue n (max (k + 1 + 1) (n / 2)))), smul_eq_mul]
-    exact sum_max_postdocProb hn (by omega)
-  · refine le_of_eq_of_le ?_ (postdocProb_nonneg hn (by omega) r)
-    rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), postdocValue, sub_self, mul_zero,
-      zero_div]
-  · rw [h.integral_comp_rank (hR _).aemeasurable (show 0 < n by omega)
-      (fun r ↦ max (postdocProb n 0 r) (postdocValue n (max (0 + 1) (n / 2))))]
-    simp [postdocProb_zero, max_eq_right (show 1 ≤ n / 2 by omega),
-      postdocValue_le_half hn (show 1 ≤ n / 2 by omega)]
+/-- The value of the problem from its first step. -/
+private theorem max_postdocProb_zero (hn : 2 ≤ n) :
+    max (postdocProb n 0 0) (postdocValue n (max (0 + 1) (n / 2))) = postdocValue n (n / 2) := by
+  rw [postdocProb_zero, max_eq_right (show 0 + 1 ≤ n / 2 by omega),
+    max_eq_right (postdocValue_le_half hn (show 0 + 1 ≤ n / 2 by omega))]
 
 /-- The value `V ⌊n/2⌋` written with a natural number subtraction. -/
 private theorem postdocValue_half (n : ℕ) :
@@ -373,19 +342,16 @@ theorem integral_stoppedValue_postdocRule (hR : ∀ j, Measurable (R j))
     ∫ ω, stoppedValue (postdocReward n R) (postdocRule n R) ω ∂μ =
       ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1)) := by
   have := h.isProbabilityMeasure
-  obtain ⟨hZ, hint, hind, hw, hwN, hval⟩ := postdocProb_independentReward hR h hn
-  rw [integral_stoppedValue_postdocReward hR h hn (isStoppingTime_postdocRule hR)
-    (postdocRule_le n R), ← postdocValue_half, ← hval]
-  refine integral_stoppedValue_eq_of_indep (w := fun k ↦ postdocValue n (max (k + 1) (n / 2)))
-    (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hint hind hw
-    (ae_of_all _ fun ω ↦ hwN _) (isStoppingTime_postdocRule hR) (postdocRule_le n R)
-    (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_) fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_
-  · obtain ⟨⟨hk2, -⟩, hR1, -⟩ := postdocRule_eq_iff.1 hτ
-    rcases hk.lt_or_eq with hk | rfl
-    · -- The rule stops before the last candidate only at a candidate who is second best so far.
-      rw [max_eq_left (by omega), show R k ω = 1 from hR1 hk]
-      exact postdocValue_le_postdocProb_one hn hk2
-    · exact hwN _
+  rw [← postdocValue_half, ← max_postdocProb_zero hn]
+  refine h.integral_stoppedValue_eq (w := fun k ↦ postdocValue n (max (k + 1) (n / 2))) hR
+    (by omega) (fun i _ ↦ integrable_postdocReward hR i)
+    (fun i hi ↦ condExp_postdocReward hR h hn hi) (fun i hi ↦ sum_max_postdocProb hn hi)
+    (fun r _ ↦ postdocValue_le_postdocProb_last hn r) (isStoppingTime_postdocRule hR)
+    (postdocRule_le n R) (fun k hk ω hτ ↦ ?_) fun k hk ω hτ ↦ ?_
+  · -- The rule stops before the last candidate only at a candidate who is second best so far.
+    obtain ⟨⟨hk2, -⟩, hR1, -⟩ := postdocRule_eq_iff.1 hτ
+    rw [max_eq_left (by omega), hR1 hk]
+    exact postdocValue_le_postdocProb_one hn hk2
   · rcases lt_or_ge k (n / 2) with hk2 | hk2
     · rw [max_eq_right (by omega)]
       exact postdocProb_le_half hn hk2 _
@@ -407,19 +373,11 @@ theorem isGreatest_integral_stoppedValue_postdocReward (hR : ∀ j, Measurable (
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue (postdocReward n R) τ ω ∂μ = x}
       (((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1))) := by
   have := h.isProbabilityMeasure
-  refine ⟨⟨postdocRule n R, isStoppingTime_postdocRule hR, fun ω ↦ (postdocRule_le n R ω).trans_lt
-    (by exact_mod_cast (by omega : n - 1 < n)), integral_stoppedValue_postdocRule hR h hn⟩, ?_⟩
-  rintro _ ⟨τ, hτ, hτn, rfl⟩
-  have hτn' (ω : Ω) : τ ω ≤ (n - 1 : ℕ) := by
-    obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (hτn ω).ne_top
-    have := hτn ω
-    rw [← hk, ← Nat.cast_withTop] at this ⊢
-    exact Nat.cast_le.2 (Nat.le_sub_one_of_lt (Nat.cast_lt.1 this))
-  obtain ⟨hZ, hint, hind, hw, hwN, hval⟩ := postdocProb_independentReward hR h hn
-  rw [integral_stoppedValue_postdocReward hR h hn hτ hτn', ← postdocValue_half, ← hval]
-  exact (isGreatest_integral_stoppedValue_of_indep
-    (w := fun k ↦ postdocValue n (max (k + 1) (n / 2))) (fun k _ ↦ hZ k) hint hind hw
-    (ae_of_all _ fun ω ↦ hwN _)).2 ⟨τ, hτ, hτn', rfl⟩
+  rw [← postdocValue_half, ← max_postdocProb_zero hn]
+  exact h.isGreatest_integral_stoppedValue (w := fun k ↦ postdocValue n (max (k + 1) (n / 2))) hR
+    (by omega) (fun i _ ↦ integrable_postdocReward hR i)
+    (fun i hi ↦ condExp_postdocReward hR h hn hi) (fun i hi ↦ sum_max_postdocProb hn hi)
+    fun r _ ↦ postdocValue_le_postdocProb_last hn r
 
 /-! ### The solution for independent, identically distributed qualities -/
 
@@ -437,13 +395,7 @@ private theorem stoppedValue_postdocReward_countAbove_ae_eq
     stoppedValue (postdocReward n fun j ↦ countAbove X (Finset.range j) j) τ =ᵐ[μ]
       stoppedValue (fun i ω ↦ if i < n ∧ countAbove X (Finset.range n) i ω = 1 then (1 : ℝ) else 0)
         τ := by
-  have hrank : ∀ᵐ ω ∂μ, ∀ i, i < n →
-      rankAfter (fun j ↦ countAbove X (Finset.range j) j) i (n - 1 - i) ω =
-        countAbove X (Finset.range n) i ω :=
-    ae_all_iff.2 fun i ↦ Filter.eventually_imp_distrib_left.2 fun hi ↦ by
-      have h := ae_rankAfter_countAbove_eq (i := i) (l := n - 1 - i) hind hid hcont (by omega)
-      rwa [show i + (n - 1 - i) + 1 = n by omega] at h
-  filter_upwards [hrank] with ω hω
+  filter_upwards [ae_forall_rankAfter_countAbove_eq hind hid hcont] with ω hω
   simp only [stoppedValue, postdocReward_def, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   exact if_congr (and_congr_right fun hi ↦ by rw [hω _ hi]) rfl rfl
 
