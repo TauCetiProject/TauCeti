@@ -62,6 +62,12 @@ theorem range_pseudocostandardι :
   ext x
   simp only [Module.mem_cotraceFamily_iff, Subtype.forall, not_not]
 
+/-- Every map from the ambient module at `i` to one at a strictly higher label kills the
+pseudocostandard at `i`. -/
+theorem pseudocostandardι_comp_eq_zero {j : I} (hij : i < j) (f : E i ⟶ E j) :
+    pseudocostandardι E i ≫ f = 0 :=
+  @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i j (fun h ↦ h hij) f
+
 /-- Maps into the ambient module land in the pseudocostandard precisely when their
 composites into all strictly higher ambient modules vanish. -/
 theorem existsUnique_comp_pseudocostandardι_iff {M : ModuleCat.{v} R} (g : M ⟶ E i) :
