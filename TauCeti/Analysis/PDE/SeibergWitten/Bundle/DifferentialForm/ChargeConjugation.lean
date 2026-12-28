@@ -273,6 +273,13 @@ theorem selfDualChargeConjSection_symm_apply
   rw [LinearEquiv.symm_apply_apply, selfDualChargeConjSection_apply,
     ContinuousLinearEquiv.symm_apply_apply]
 
+/-- The identification of smooth self-dual two-forms is linear over the smooth functions. -/
+theorem selfDualChargeConjSection_smul_function (f : C^∞⟮IB, X; ℝ⟯)
+    (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
+    s.selfDualChargeConjSection o hQ b (f • η) = f • s.selfDualChargeConjSection o hQ b η := by
+  ext x : 1
+  simp only [selfDualChargeConjSection_apply, ContMDiffSection.smul_apply, map_smul]
+
 end Smooth
 
 /-! ### The self-dual curvature of the conjugate connection -/

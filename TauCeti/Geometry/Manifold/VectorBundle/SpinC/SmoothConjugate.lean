@@ -218,4 +218,15 @@ theorem halfSpinorSectionChargeConjEquiv_symm_apply (hε : starRingEnd ℂ ε = 
       (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm (φ x) :=
   (rfl)
 
+/-- Charge conjugation of smooth spinors is linear over the smooth real functions. -/
+theorem halfSpinorSectionChargeConjEquiv_smul_function (hε : starRingEnd ℂ ε = ε')
+    (f : C^∞⟮IB, B; ℝ⟯)
+    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε (f • ψ) =
+      f • s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε ψ := by
+  ext x : 1
+  rw [halfSpinorSectionChargeConjEquiv_apply, ContMDiffSection.smul_apply,
+    ContMDiffSection.smul_apply, halfSpinorSectionChargeConjEquiv_apply]
+  exact map_real_smul _ (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).continuous _ _
+
 end TauCeti.SpinCStructure
