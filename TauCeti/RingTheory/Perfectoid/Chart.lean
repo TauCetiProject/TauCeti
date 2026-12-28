@@ -79,6 +79,11 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   `E u = ξ`.
 * `TauCeti.Perfectoid.Chart.exists_z_dvd_xi_sub_natCast_mul`: `z ∣ ξ - p b` for some `b` when `E`
   is associated to `ξ`.
+* `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_xi_of_associated`,
+  `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu_of_associated`: when `E` is a
+  unit multiple of `ξ`, `ξ` generates the kernel of `θ` and `E φ⁻¹(μ)` is a unit multiple of
+  `μ = [ε] - 1`; for `A = O_C` the latter is
+  `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu`.
 
 ## References
 
@@ -97,6 +102,9 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   `src/Lib/PadicHodge/Kisin/Bicommutant.lean` of the community Riemann Hypothesis project
   (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
   descending from grh-lean, Copyright 2026 Anthropic, PBC).
+  `associated_E_mul_frobeniusEquiv_symm_mu_of_associated` follows
+  `New.Lift.Chart.associated_E_mul_tau_mu` in `src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of
+  grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -389,6 +397,20 @@ theorem exists_z_dvd_xi_sub_natCast_mul {ε : PreTilt A p} (hE : Associated c.E 
   exact ⟨u, by rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
                exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _⟩
 
+/-- If `E` is a unit multiple of `ξ`, then `ξ` generates the kernel of Fontaine's map `θ`. -/
+theorem ker_fontaineTheta_eq_span_xi_of_associated {ε : PreTilt A p}
+    (hE : Associated c.E (xi p ε)) : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε} := by
+  obtain ⟨u, hu⟩ := hE
+  rw [c.ker_fontaineTheta_eq_span_E, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
+
+/-- **`E τ` is a unit multiple of `μ`.** If `E` is a unit multiple of `ξ`, then `E φ⁻¹(μ)` is a unit
+multiple of `μ = [ε] - 1`, since `μ = ξ φ⁻¹(μ)`. -/
+theorem associated_E_mul_frobeniusEquiv_symm_mu_of_associated {ε : PreTilt A p}
+    (hE : Associated c.E (xi p ε)) :
+    Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) (mu p ε) := by
+  conv_rhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε]
+  exact hE.mul_right _
+
 /-- The power `z ^ e` lies in the ideal `(p, E)` of the ring of the chart. -/
 theorem z_pow_mem_span_natCast_E :
     (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e ∈ Ideal.span {(p : c.S), ⟨c.E, c.E_mem_S⟩} := by
@@ -468,9 +490,8 @@ theorem Chart.associated_E_mul_frobeniusEquiv_symm_mu (c : Chart p 𝒪[C] f) (�
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
     Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))
-      (mu p ε) := by
-  conv_rhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε]
-  exact (c.associated_E_xi ε hε).mul_right _
+      (mu p ε) :=
+  c.associated_E_mul_frobeniusEquiv_symm_mu_of_associated (c.associated_E_xi ε hε)
 
 end PerfectoidField
 
