@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.GeneralLinear
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Matrix
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
-public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer
+public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.Basic
 
 /-!
 # The algebraic `σ`-centralizer for `GL_n`
@@ -243,6 +243,22 @@ theorem coe_sigmaCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoSplitTorus_ho
   rw [sigmaCentralizerPointsMulEquiv_def]
   exact CommHopfAlgCat.coe_twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSplitTorus_hom
     _ h (eq_zero_of_injective_valuation hd) x
+
+/-- Precomposition with the inverse of `sigmaCentralizerIsoSplitTorus` sends a point `y` of `J_b` to
+the point of the split torus whose coordinates `c i ∈ Aˣ` are the diagonal entries of the matrix of
+`y`: this matrix is `diagonal (c i ⊗ 1)`. -/
+theorem coe_sigmaCentralizerPointsMulEquiv_eq_diagonal
+    (y : WithConv (sigmaCentralizer b →ₐ[E] A)) :
+    (GeneralLinear.pointsMulEquiv n (sigmaCentralizerPointsMulEquiv b A y :
+      WithConv (GeneralLinear.coordinateHopfAlgebra E n →ₐ[E] A ⊗[E] Breve E)) :
+        Matrix (Fin n) (Fin n) (A ⊗[E] Breve E)) =
+      Matrix.diagonal fun i ↦ (SplitTorus.pointsMulEquiv (toConv (y.ofConv.comp
+        ((sigmaCentralizerIsoSplitTorus h hd).inv.hom :
+          MonoidAlgebra E (Multiplicative (Fin n →₀ ℤ)) →ₐ[E] sigmaCentralizer b))) i : A)
+            ⊗ₜ 1 := by
+  rw [sigmaCentralizerPointsMulEquiv_def]
+  exact CommHopfAlgCat.coe_twistedCentralizerPointsMulEquiv_eq_diagonal
+    _ h (eq_zero_of_injective_valuation hd) y
 
 end Diagonal
 

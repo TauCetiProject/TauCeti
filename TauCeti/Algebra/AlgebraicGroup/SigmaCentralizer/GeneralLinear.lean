@@ -291,6 +291,23 @@ theorem coe_twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSplitToru
     | add s t hs ht =>
       simp only [map_add, AddMemClass.coe_add, hs, ht, Matrix.diagonal_add, TensorProduct.add_tmul]
 
+/-- Precomposition with the inverse of `twistedCentralizerIsoSplitTorus` sends a point `y` of the
+twisted centralizer to the point of the split torus whose coordinates `c i ∈ Aˣ` are the diagonal
+entries of the matrix of `y`: this matrix is `diagonal (c i ⊗ 1)`. -/
+theorem coe_twistedCentralizerPointsMulEquiv_eq_diagonal
+    (y : WithConv (twistedCentralizer hσ b →ₐ[K] A)) :
+    (GeneralLinear.pointsMulEquiv n (twistedCentralizerPointsMulEquiv hσ b A y :
+      WithConv (GeneralLinear.coordinateHopfAlgebra K n →ₐ[K] A ⊗[K] L)) :
+        Matrix (Fin n) (Fin n) (A ⊗[K] L)) =
+      Matrix.diagonal fun i ↦ (SplitTorus.pointsMulEquiv (toConv (y.ofConv.comp
+        ((twistedCentralizerIsoSplitTorus hσ h hd).inv.hom :
+          MonoidAlgebra K (Multiplicative (Fin n →₀ ℤ)) →ₐ[K] twistedCentralizer hσ b))) i : A)
+            ⊗ₜ 1 := by
+  rw [← coe_twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSplitTorus_hom hσ h hd]
+  have hy := toConv_comp_inv_comp_hom (twistedCentralizerIsoSplitTorus hσ h hd) (A := .of K A) y
+  exact congrArg (fun z ↦ (GeneralLinear.pointsMulEquiv n
+    (twistedCentralizerPointsMulEquiv hσ b A z).val : Matrix (Fin n) (Fin n) (A ⊗[K] L))) hy.symm
+
 end Diagonal
 
 end CommHopfAlgCat

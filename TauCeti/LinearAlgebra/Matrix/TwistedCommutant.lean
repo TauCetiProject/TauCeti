@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The twisted commutant of a matrix
@@ -71,8 +72,8 @@ def twistedCommutant (σ : S →ₐ[R] S) (b : Matrix n n S) : Subalgebra R (Mat
     rw [Set.mem_ofPred_eq] at hg hh ⊢
     rw [Matrix.map_add _ (map_add σ), add_mul, mul_add, hg, hh]
   algebraMap_mem' r := by
-    have h : (algebraMap R (Matrix n n S) r).map σ = algebraMap R (Matrix n n S) r :=
-      AlgHom.commutes σ.mapMatrix r
+    have h : (algebraMap R (Matrix n n S) r).map σ = algebraMap R (Matrix n n S) r := by
+      rw [← AlgHom.mapMatrix_apply, AlgHom.commutes]
     rw [Set.mem_ofPred_eq, h, Algebra.commutes]
 
 variable {σ : S →ₐ[R] S} {b g : Matrix n n S}
@@ -94,8 +95,9 @@ commutant: its inverse then does as well. -/
 theorem mem_units_twistedCommutant_iff {g : (Matrix n n S)ˣ} :
     g ∈ (twistedCommutant σ b).toSubmonoid.units ↔ (g : Matrix n n S) * b = b * g.val.map σ := by
   refine (Submonoid.mem_units_iff _ _).trans ⟨And.left, fun h ↦ ⟨h, ?_⟩⟩
-  have h' : SemiconjBy b (Units.map (σ.mapMatrix (m := n) : _ →* Matrix n n S) g).val g := h.symm
-  exact mem_twistedCommutant_iff.2 h'.units_inv_right.eq.symm
+  have h' : SemiconjBy b (Units.map (σ.mapMatrix (m := n) : _ →* Matrix n n S) g).val g := by
+    simpa [SemiconjBy] using h.symm
+  simpa [← map_inv] using h'.units_inv_right.eq.symm
 
 end Semiring
 
@@ -110,11 +112,20 @@ private def twistedCommutantBaseChangeHom :
   (TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv R A n S).toAlgHom.comp
     (Algebra.TensorProduct.map (.id A A) (twistedCommutant σ b).val)
 
+private theorem twistedCommutantBaseChangeHom_apply (x : A ⊗[R] twistedCommutant σ b) :
+    twistedCommutantBaseChangeHom σ b A x = TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv R A n S
+      ((twistedCommutant σ b).val.toLinearMap.baseChange A x) := by
+  rw [twistedCommutantBaseChangeHom, AlgHom.comp_apply]
+  induction x with
+  | tmul a g => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 private theorem twistedCommutantBaseChangeHom_injective [Module.Flat R A] :
-    Function.Injective (twistedCommutantBaseChangeHom σ b A) :=
-  (TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv R A n S).injective.comp <|
-    Module.Flat.lTensor_preserves_injective_linearMap (twistedCommutant σ b).val.toLinearMap
-      Subtype.val_injective
+    Function.Injective (twistedCommutantBaseChangeHom σ b A) := by
+  intro x y h
+  rw [twistedCommutantBaseChangeHom_apply, twistedCommutantBaseChangeHom_apply,
+    EmbeddingLike.apply_eq_iff_eq, LinearMap.baseChange_eq_lTensor] at h
+  exact Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective h
 
 private theorem range_twistedCommutantBaseChangeHom [Module.Flat R A] :
     (twistedCommutantBaseChangeHom σ b A).range =
@@ -141,8 +152,12 @@ private theorem range_twistedCommutantBaseChangeHom [Module.Flat R A] :
   have hC : LinearMap.eqLocus f g = Subalgebra.toSubmodule (twistedCommutant σ b) := by
     ext; simp [f, g]
   have h := SetLike.ext_iff.1 (Module.Flat.eqLocus_lTensor_eq A A f g) x
-  rw [hC] at h
-  exact (exists_congr fun y ↦ e.injective.eq_iff).trans h.symm
+  rw [hC, LinearMap.mem_eqLocus, LinearMap.mem_range] at h
+  simp only [AlgHom.mem_range, twistedCommutantBaseChangeHom_apply, e,
+    EmbeddingLike.apply_eq_iff_eq]
+  -- The two sides differ in whether the twisted commutant is a subalgebra or its underlying
+  -- submodule. By definition both have the same elements and the same inclusion into matrices.
+  exact h.symm
 
 /-- **The twisted commutant commutes with flat base change.** For a flat commutative `R`-algebra
 `A`, the matrices `g` over `A ⊗[R] S` with `g b = b (id ⊗ σ)(g)` form the base change to `A` of the
@@ -183,8 +198,8 @@ variable {A}
 @[simp]
 theorem coe_tensorEquivTwistedCommutant_tmul_apply (c : C) (a : A) (i j : n) :
     (tensorEquivTwistedCommutant A e (c ⊗ₜ a) : Matrix n n (A ⊗[R] S)) i j =
-      a ⊗ₜ (e c : Matrix n n S) i j :=
-  coe_twistedCommutantBaseChangeEquiv_tmul_apply a (e c) i j
+      a ⊗ₜ (e c : Matrix n n S) i j := by
+  simp [tensorEquivTwistedCommutant]
 
 /-- The isomorphism `Matrix.tensorEquivTwistedCommutant` is natural in `A`: a homomorphism
 `φ : A → B` acts on the entries of matrices by `φ ⊗ id`. -/
@@ -218,10 +233,13 @@ noncomputable def _root_.TauCeti.semilinearCentralizerEquivTwistedCommutant (σ 
     Subalgebra.equivOfEq _ _ <| by
       ext g
       obtain ⟨f, rfl⟩ := (LinearMap.toMatrixAlgEquiv e).surjective g
-      rw [mem_twistedCommutant_iff]
-      exact (LinearMap.toMatrixAlgEquiv e).injective.mem_set_image.trans <|
-        (mem_semilinearCentralizer_iff (hσ := σ.commutes)).trans
-          (LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq f)
+      have h := LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq (Φ := φ) (Ψ := φ) (e := e)
+        (f := e) f
+      rw [RingHom.coe_coe] at h
+      rw [mem_twistedCommutant_iff, LinearMap.toMatrixAlgEquiv_eq_toMatrix, ← h,
+        ← LinearMap.toMatrixAlgEquiv_eq_toMatrix, Subalgebra.mem_map]
+      refine Iff.trans ?_ (mem_semilinearCentralizer_iff (hσ := σ.commutes))
+      simp
 
 /-- The matrix attached to `f` by `TauCeti.semilinearCentralizerEquivTwistedCommutant` is the matrix
 of `f`. -/
@@ -231,8 +249,20 @@ theorem _root_.TauCeti.coe_semilinearCentralizerEquivTwistedCommutant_apply (σ 
     (f : semilinearCentralizer F (σ : E →+* E) σ.commutes φ) :
     (semilinearCentralizerEquivTwistedCommutant σ φ e f : Matrix ι ι E) =
       LinearMap.toMatrix e e (f : Module.End E V) := by
-  rw [semilinearCentralizerEquivTwistedCommutant, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply]
-  exact AlgEquiv.subalgebraMap_apply_coe _ _ f
+  rw [semilinearCentralizerEquivTwistedCommutant, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, AlgEquiv.restrictScalars_apply,
+    LinearMap.toMatrixAlgEquiv_eq_toMatrix]
+
+/-- The endomorphism attached to a matrix `G` is the linear map with matrix `G`. -/
+@[simp]
+theorem _root_.TauCeti.coe_semilinearCentralizerEquivTwistedCommutant_symm_apply (σ : E →ₐ[F] E)
+    (φ : V →ₛₗ[(σ : E →+* E)] V) (e : Module.Basis ι E V)
+    (G : twistedCommutant σ (e.toMatrix (φ ∘ e))) :
+    ((semilinearCentralizerEquivTwistedCommutant σ φ e).symm G : Module.End E V) =
+      Matrix.toLin e e (G : Matrix ι ι E) := by
+  rw [← (LinearMap.toMatrix e e).injective.eq_iff,
+    ← coe_semilinearCentralizerEquivTwistedCommutant_apply, AlgEquiv.apply_symm_apply,
+    LinearMap.toMatrix_toLin]
 
 end Semilinear
 
@@ -320,6 +350,17 @@ theorem coe_diagonalEquivTwistedCommutant_apply
     (diagonalEquivTwistedCommutant hσ hd h f : Matrix ι ι E) =
       diagonal fun i ↦ algebraMap F E (f i) := by
   rw [diagonalEquivTwistedCommutant, AlgHom.coe_equivOfRangeEq_apply, diagonalMapHom_apply]
+
+/-- The family attached to a matrix `G` by `Matrix.diagonalEquivTwistedCommutant` consists of the
+diagonal entries of `G`, which come from `F`. -/
+@[simp]
+theorem algebraMap_diagonalEquivTwistedCommutant_symm_apply
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap F E)) (hd : ∀ i, IsLeftRegular (d i))
+    (h : ∀ i j, i ≠ j → ∀ x, d i * σ x = d j * x → x = 0) (G : twistedCommutant σ (diagonal d))
+    (i : ι) :
+    algebraMap F E ((diagonalEquivTwistedCommutant hσ hd h).symm G i) = (G : Matrix ι ι E) i i := by
+  obtain ⟨f, rfl⟩ := (diagonalEquivTwistedCommutant hσ hd h).surjective G
+  simp
 
 end Diagonal
 
