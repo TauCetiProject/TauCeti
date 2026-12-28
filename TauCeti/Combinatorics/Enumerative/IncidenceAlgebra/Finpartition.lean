@@ -8,28 +8,39 @@ module
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Order.Partition.Refinement
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid
+import TauCeti.Order.Partition.Icc
 import TauCeti.Order.Partition.Setoid
 
 /-!
-# Möbius values of the lattice of partitions of a finite set
+# The Möbius function of the lattice of finite partitions
 
-For a partition `σ` of a finite set into `k` parts, the Möbius function of the refinement order has
-the value `μ(σ, ⊤) = (-1) ^ (k - 1) (k - 1)!`. In particular `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!` on
-the partitions of a set with `n` elements.
+The partitions `Finpartition s` of a finite set `s`, ordered by refinement (finer below coarser),
+form the partition lattice of `s`. This file computes its Möbius function: for `σ ≤ π`,
+`μ(σ, π) = ∏_B (-1) ^ (k_B - 1) (k_B - 1)!`, the product over the parts `B` of `π`, where `k_B` is
+the number of parts of `σ` contained in `B`. The formula holds for the finite partitions of an
+element of any modular lattice, with values in a commutative ring.
 
-These are the values on the lattice `Setoid s` of equivalence relations on the finite set `s`, from
-`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid`, transported along the order isomorphism
-`Finpartition.equivSetoidCoe`.
+For a partition `σ` of a finite set into `k` parts, `μ(σ, ⊤) = (-1) ^ (k - 1) (k - 1)!`. In
+particular `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!` on the partitions of a set with `n` elements. These
+two values are computed in any ring. They are the values on the lattice `Setoid s` of equivalence
+relations on `s`, from `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid`, transported
+along the order isomorphism `Finpartition.equivSetoidCoe`.
+
+The general value follows because the interval `[σ, π]` is a product with one factor for each part
+`B` of `π`, the lattice of partitions of the finite set of parts of `σ` below `B`.
 
 ## Main results
 
 * `Finpartition.mu_top`: the value `μ(σ, ⊤)`.
 * `Finset.mu_finpartition_bot_top`: the value `μ(⊥, ⊤)`.
+* `Finpartition.mu_of_le`: the value `μ(σ, π)` for finite partitions `σ ≤ π`.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition, Cambridge University Press,
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, second edition, Cambridge University Press,
   2012, Example 3.10.4.
+* G.-C. Rota, *On the foundations of combinatorial theory I. Theory of Möbius functions*,
+  Z. Wahrscheinlichkeitstheorie 2 (1964), 340–368, §7.
 -/
 
 public section
@@ -53,3 +64,21 @@ theorem Finpartition.mu_top {α 𝕜 : Type*} [DecidableEq α] [Ring 𝕜] {s : 
 theorem Finset.mu_finpartition_bot_top {α 𝕜 : Type*} [DecidableEq α] [Ring 𝕜] (s : Finset α) :
     mu 𝕜 (⊥ : Finpartition s) ⊤ = (-1) ^ (#s - 1) * ((#s - 1)! : 𝕜) := by
   rw [Finpartition.mu_top, Finpartition.card_bot]
+
+/-- *The Möbius function of the partition lattice*: for finite partitions `σ ≤ π` of an element of a
+modular lattice, for instance of a finite set, `μ(σ, π)` is the product over the parts `b` of `π` of
+`(-1) ^ (k - 1) (k - 1)!`, where `k` is the number of parts of `σ` below `b`. -/
+theorem Finpartition.mu_of_le {𝕜 α : Type*} [CommRing 𝕜] [Lattice α] [OrderBot α]
+    [IsModularLattice α] [DecidableLE α] {a : α}
+    [LocallyFiniteOrder (Finpartition a)] [DecidableEq (Finpartition a)] {σ π : Finpartition a}
+    (h : σ ≤ π) :
+    mu 𝕜 σ π = ∏ b ∈ π.parts,
+      (-1) ^ (#{c ∈ σ.parts | c ≤ b} - 1) * ((#{c ∈ σ.parts | c ≤ b} - 1)! : 𝕜) := by
+  classical
+  have : Fact (σ ≤ π) := ⟨h⟩
+  have hmap := OrderIso.mu_map_subtype (𝕜 := 𝕜) (s := Set.Icc σ π) (iccOrderIso h).symm ⊥ ⊤
+  rw [OrderIso.map_bot, OrderIso.map_top, Set.Icc.coe_bot, Set.Icc.coe_top, mu_pi_apply] at hmap
+  rw [← prod_coe_sort, hmap]
+  refine prod_congr rfl fun b _ ↦ ?_
+  -- The factor at `b` is `μ(⊥, ⊤)` for the partitions of the set of parts of `σ` below `b`.
+  rw [Pi.bot_apply, Pi.top_apply, mu_finpartition_bot_top]
