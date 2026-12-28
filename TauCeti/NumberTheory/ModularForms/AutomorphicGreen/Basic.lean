@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.RealAnalytic
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -26,8 +26,9 @@ where `g_s(z, w) = -2 Q_{s-1}(cosh d(z, w))` is the point-pair invariant
 `TauCeti.CongruenceSubgroup.Gamma0Projective N` of `Γ₀(N)` in `PSL(2, ℤ)`, so that each pair
 `±γ` is counted once. For `z` off the `Γ₀(N)`-orbit of `w`, Gross and Zagier identify it with
 `-4π` times the resolvent kernel of the hyperbolic Laplacian on `Γ₀(N) \ ℍ`; that identification
-is not formalized here. On the orbit the summand with `γ w = z` takes the junk value `0` of
-`Q_{s-1}(1)`, and the sum carries no meaning there.
+is not formalized here; the source `-4π δ` of `G_{N,s}` on the orbit is computed in
+`TauCeti.NumberTheory.ModularForms.AutomorphicGreen.PointSource`. On the orbit the summand with
+`γ w = z` takes the junk value `0` of `Q_{s-1}(1)`, and the sum carries no meaning there.
 
 This file proves that the series converges absolutely for `1 < re s`, that its value is
 `Γ₀(N)`-invariant in each variable, that it is symmetric in `z` and `w`, and that off the orbit
@@ -342,7 +343,7 @@ theorem automorphicGreen_comm (N : ℕ) (s : ℂ) (z w : ℍ) :
     (fun δ : Gamma0Projective N ↦ pointPairInvariant s w ((δ : PSL(2, ℤ)) • z))]
   refine tsum_congr fun δ ↦ ?_
   rw [Equiv.inv_apply, Subgroup.coe_inv, pointPairInvariant_comm s w,
-    ← pointPairInvariant_smul (δ : PSL(2, ℤ)) s ((δ : PSL(2, ℤ))⁻¹ • z) w, smul_inv_smul]
+    pointPairInvariant_smul_right]
 
 /-! ### The eigen-equation -/
 

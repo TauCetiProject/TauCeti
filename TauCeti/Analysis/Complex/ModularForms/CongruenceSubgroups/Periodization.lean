@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.QuotientMeasure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 import TauCeti.Topology.Algebra.ConstMulAction.Support
 import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
@@ -55,7 +57,9 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   in every `Lᵖ(Γ \ ℍ, μ_Γ)`; in particular it is integrable (`Subgroup.integrable_periodize`).
 * `Subgroup.hyperbolicLaplacian_periodize`: `Δ (periodize h) = periodize (Δ h)`.
 * `Subgroup.locallyIntegrable_comp_quotientMk`: the lift to `ℍ` of a locally integrable function on
-  `Γ \ ℍ` is locally integrable.
+  `Γ \ ℍ` is locally integrable, and conversely (`Subgroup.locallyIntegrable_of_comp_quotientMk`).
+* `TauCeti.CongruenceSubgroup.periodize_Gamma0_mk`: for `Γ = Γ₀(N)` the periodization is the sum
+  over the image of `Γ₀(N)` in `PSL(2, ℤ)`.
 * `Subgroup.integral_mul_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
@@ -315,6 +319,56 @@ theorem locallyIntegrable_comp_quotientMk {f : orbitRel.Quotient Γ ℍ → ℂ}
       (fun z hz ↦ ?_) hK.measurableSet
   simp [hh1 hz]
 
+/-- A function on `Γ \ ℍ` is almost everywhere strongly measurable if its lift to `ℍ` is. The null
+set on which the lift differs from a strongly measurable function has a null image in `Γ \ ℍ`; off
+the preimage of this image the lift is strongly measurable, hence so is `f` off the image. -/
+theorem aestronglyMeasurable_of_comp_quotientMk {E : Type*} [NormedAddCommGroup E]
+    {f : orbitRel.Quotient Γ ℍ → E}
+    (hf : AEStronglyMeasurable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) :
+    AEStronglyMeasurable f Γ.quotientVolume := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  obtain ⟨Z, hZ, hZm, hZ0⟩ := exists_measurable_superset_of_null (ae_iff.1 hfg)
+  have hAm := Γ.measurableSet_image_quotientMk hZm
+  set A := Quotient.mk (orbitRel Γ ℍ) '' Z
+  have hA0 : Γ.quotientVolume A = 0 :=
+    nonpos_iff_eq_zero.1 ((Γ.quotientVolume_image_quotientMk_le Z).trans_eq hZ0)
+  have hlift : (Aᶜ.indicator f) ∘ Quotient.mk (orbitRel Γ ℍ) =
+      (Quotient.mk (orbitRel Γ ℍ) ⁻¹' A)ᶜ.indicator g := by
+    funext z
+    by_cases hz : Quotient.mk (orbitRel Γ ℍ) z ∈ A
+    · simp [hz]
+    · have : f (Quotient.mk (orbitRel Γ ℍ) z) = g z := by
+        by_contra h
+        exact hz (mem_image_of_mem _ (hZ h))
+      simp [hz, this]
+  have hmeas : StronglyMeasurable (Aᶜ.indicator f) := by
+    have h := hg.indicator (measurable_quotient_mk'' hAm).compl
+    rw [← hlift] at h
+    exact stronglyMeasurable_from_quotient.2 h
+  refine ⟨_, hmeas, ?_⟩
+  filter_upwards [compl_mem_ae_iff.2 hA0] with x hx
+  exact (indicator_of_mem hx f).symm
+
+/-- A function on `Γ \ ℍ` is locally integrable if its lift to `ℍ` is: the image in `Γ \ ℍ` of a
+subset of `ℍ` has at most its hyperbolic area. -/
+theorem locallyIntegrable_of_comp_quotientMk {E : Type*} [NormedAddCommGroup E]
+    {f : orbitRel.Quotient Γ ℍ → E}
+    (hf : LocallyIntegrable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) :
+    LocallyIntegrable f Γ.quotientVolume := by
+  intro x
+  induction x using Quotient.inductionOn with | _ z =>
+  obtain ⟨U, hU, hfU⟩ := hf z
+  refine ⟨_, isOpenQuotientMap_quotientMk.isOpenMap.image_mem_nhds hU,
+    (Γ.aestronglyMeasurable_of_comp_quotientMk hf.aestronglyMeasurable).restrict, ?_⟩
+  have hle : Γ.quotientVolume.restrict (Quotient.mk (orbitRel Γ ℍ) '' U) ≤
+      (volume.restrict U).map (Quotient.mk (orbitRel Γ ℍ)) := Measure.le_iff.2 fun A hA ↦ by
+    rw [Measure.restrict_apply hA, Measure.map_apply measurable_quotient_mk'' hA,
+      Measure.restrict_apply (measurable_quotient_mk'' hA), ← image_preimage_inter]
+    exact Γ.quotientVolume_image_quotientMk_le _
+  rw [hasFiniteIntegral_def]
+  exact (lintegral_mono' hle le_rfl).trans_lt ((lintegral_map_le _
+    measurable_quotient_mk''.aemeasurable).trans_lt hfU.2)
+
 /-- **The unfolding identity.** For a locally integrable function `f` on `Γ \ ℍ`, for instance a
 continuous function or one in `L²`, and a continuous function `h` on `ℍ` with compact support, the
 integral of `f` against the periodization of `h` over `Γ \ ℍ` is the integral of the lift of `f`
@@ -468,3 +522,27 @@ theorem re_integral_periodize_hyperbolicLaplacian_mul_conj_self_nonneg (hh : Has
   exact integral_nonneg fun z ↦ by positivity
 
 end Subgroup
+
+namespace TauCeti.CongruenceSubgroup
+
+/-- The images of `Γ₀(N)` in `PSL(2, ℝ)`, through `PSL(2, ℤ)` and through `SL(2, ℤ)`, agree. -/
+theorem map_psl2zToPSL2R_Gamma0Projective (N : ℕ) :
+    (Gamma0Projective N).map psl2zToPSL2R =
+      (CongruenceSubgroup.Gamma0 N).map sl2zToPSL2R := by
+  rw [Gamma0Projective_def, Subgroup.map_map]
+  congr 1
+  ext1 a
+  exact psl2zToPSL2R_mk a
+
+/-- The orbit sum over `Γ₀(N) / {±1}` of a function on `ℍ` is its periodization to
+`Γ₀(N) \ ℍ`. -/
+theorem periodize_Gamma0_mk {E : Type*} [AddCommMonoid E] [TopologicalSpace E] (N : ℕ)
+    (h : ℍ → E) (z : ℍ) :
+    (CongruenceSubgroup.Gamma0 N).periodize h
+        (Quotient.mk (orbitRel (CongruenceSubgroup.Gamma0 N) ℍ) z) =
+      ∑' γ : Gamma0Projective N, h ((γ : PSL(2, ℤ)) • z) := by
+  rw [Subgroup.periodize_mk, ← map_psl2zToPSL2R_Gamma0Projective,
+    ← ((Gamma0Projective N).equivMapOfInjective _ psl2zToPSL2R_injective).toEquiv.tsum_eq]
+  exact tsum_congr fun γ ↦ congrArg h (psl2zToPSL2R_smul _ z)
+
+end TauCeti.CongruenceSubgroup

@@ -33,6 +33,10 @@ which, with its derivative, grows at most like `‖x‖ᵏ`, against every `f` w
 `Δ(χ_R h) = h Δχ_R + 2 ⟪∇χ_R, ∇h⟫` is `O(Rᵏ⁻¹)` on the annulus `R ≤ ‖x‖ ≤ 2R`. This lets
 identities tested against `χ_R h` pass to `R → ∞`, giving the moments of a distribution against
 harmonic polynomials.
+
+At the other end, cutoffs at a point `p` at scale `r → 0` have Laplacians of size `O(1/r²)` on a
+ball whose volume is `O(r²)` in dimension at least two, so their integrals against a function
+tending to zero at `p` tend to zero (`TauCeti.tendsto_integral_smul_of_norm_le_div_sq`).
 -/
 
 public section
@@ -176,6 +180,49 @@ theorem tendsto_integral_laplacian_smul_of_tendsto_cocompact (μ : Measure E)
       rw [hε', mul_div_assoc', div_lt_iff₀ (by positivity)]
       nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hV) (le_max_right C 0)]
 
+/-- **Cutoff errors at a point.** In dimension at least two, let `u` tend to zero at `p`, let
+`r → 0`, and let `f i` be bounded by `K / (r i)²` and vanish off the ball of radius `2 r i` about
+`p`, as the Laplacian of a cutoff at scale `r i` does. Then `∫ f i • u → 0`. -/
+theorem tendsto_integral_smul_of_norm_le_div_sq (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hE : 2 ≤ Module.finrank ℝ E) {u : E → F} {p : E} (hu : Tendsto u (𝓝 p) (𝓝 0)) {r : ι → ℝ}
+    (hr : ∀ i, 0 < r i) (hr0 : Tendsto r l (𝓝 0)) {f : ι → E → ℝ} {K : ℝ}
+    (hf : ∀ i x, ‖f i x‖ ≤ K / r i ^ 2) (hf0 : ∀ i x, 2 * r i < dist x p → f i x = 0) :
+    Tendsto (fun i ↦ ∫ x, f i x • u x ∂μ) l (𝓝 0) := by
+  set A := 2 ^ Module.finrank ℝ E * μ.real (ball (0 : E) 1)
+  have hA : 0 ≤ A := by positivity
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  have hη : 0 < ε / (|K| * A + 1) := by positivity
+  obtain ⟨δ, hδ, hδu⟩ := Metric.nhds_basis_closedBall.eventually_iff.1
+    (hu.norm.eventually (ge_mem_nhds (by rwa [norm_zero])))
+  have h2r : Tendsto (fun i ↦ 2 * r i) l (𝓝 0) := by simpa using hr0.const_mul 2
+  filter_upwards [h2r.eventually (gt_mem_nhds hδ), hr0.eventually (gt_mem_nhds one_pos)]
+    with i hi hi1
+  have hri := hr i
+  have hsupp : ∀ x ∉ closedBall p (2 * r i), f i x • u x = 0 := fun x hx ↦ by
+    rw [hf0 i x (by simpa using hx), zero_smul]
+  have hball : μ.real (closedBall p (2 * r i)) ≤ A * r i ^ 2 := by
+    rw [Measure.addHaar_real_closedBall _ _ (by positivity), mul_pow]
+    calc 2 ^ Module.finrank ℝ E * r i ^ Module.finrank ℝ E * μ.real (ball 0 1)
+        ≤ 2 ^ Module.finrank ℝ E * r i ^ 2 * μ.real (ball 0 1) := by
+          have := pow_le_pow_of_le_one hri.le hi1.le hE
+          gcongr
+      _ = A * r i ^ 2 := by ring
+  rw [dist_zero_right, ← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp]
+  calc ‖∫ x in closedBall p (2 * r i), f i x • u x ∂μ‖
+      ≤ |K| / r i ^ 2 * (ε / (|K| * A + 1)) * μ.real (closedBall p (2 * r i)) := by
+        refine norm_setIntegral_le_of_norm_le_const measure_closedBall_lt_top fun x hx ↦ ?_
+        rw [norm_smul]
+        exact mul_le_mul ((hf i x).trans (by gcongr; exact le_abs_self K))
+          (hδu (closedBall_subset_closedBall hi.le hx)) (norm_nonneg _) (by positivity)
+    _ ≤ |K| / r i ^ 2 * (ε / (|K| * A + 1)) * (A * r i ^ 2) := by gcongr
+    _ = |K| * A / (|K| * A + 1) * ε := by field_simp
+    _ < 1 * ε := by
+        gcongr
+        rw [div_lt_one (by positivity)]
+        linarith
+    _ = ε := one_mul ε
+
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- Off the annulus `r ≤ ‖x‖ ≤ 2r`, where the cutoff `χ` is locally constant, `Δ (χ h) = 0` for a
 harmonic `h`. -/
@@ -208,19 +255,17 @@ private theorem norm_laplacian_mul_smul_le {χ h : E → ℝ} {f : E → F} {x :
     calc ‖x‖ ^ k * ‖f x‖ * r ≤ ‖x‖ ^ k * ‖f x‖ * ‖x‖ := by gcongr
       _ = ‖x‖ ^ (k + 1) * ‖f x‖ := by ring
       _ ≤ ε := hfx
-  have hgrad : |⟪∇ χ x, ∇ h x⟫_ℝ| ≤ C / r * (c * ‖x‖ ^ k) := by
-    refine (abs_real_inner_le_norm _ _).trans ?_
-    rw [gradient, gradient, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
-    exact mul_le_mul hχD hdhx (norm_nonneg _) (by positivity)
   have hr₂ : 1 / r ^ 2 ≤ 1 / r := one_div_le_one_div_of_le hr₀ (le_self_pow₀ hr two_ne_zero)
   -- The Leibniz rule, with `Δ h = 0`.
-  rw [hχ.laplacian_fun_mul hh, hΔ, mul_zero, zero_add, norm_smul, Real.norm_eq_abs]
-  calc |2 * ⟪∇ χ x, ∇ h x⟫_ℝ + h x * Δ χ x| * ‖f x‖
+  have hleib := hχ.norm_laplacian_fun_mul_le hh
+  rw [hΔ, norm_zero, mul_zero, zero_add] at hleib
+  rw [norm_smul]
+  calc ‖Δ (fun y ↦ χ y * h y) x‖ * ‖f x‖
       ≤ (2 * (C / r * (c * ‖x‖ ^ k)) + c * ‖x‖ ^ k * (C / r ^ 2)) * ‖f x‖ := by
         gcongr
-        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul, abs_two]; gcongr
-        · rw [abs_mul]; gcongr
+        refine hleib.trans ?_
+        gcongr
+        exacts [hhx, hχΔ]
     _ = c * C * (2 / r + 1 / r ^ 2) * (‖x‖ ^ k * ‖f x‖) := by ring
     _ ≤ c * C * (3 / r) * (ε / r) := by
         gcongr
