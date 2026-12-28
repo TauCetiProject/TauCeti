@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Stabilizer
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Grp
 
-import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Comma.Over.Transpose
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Transpose
 
 /-!
 # The stabilizer of the groupoid of isomorphisms
@@ -95,32 +95,12 @@ lemma arrowOfAut_eq_isotropyEquivAut_symm {V : C} (f : V ⟶ S)
 
 section Aux
 
-/-! Computations in abstract categories. In the fibres of `H`, the objects `h (f^* p)` appear both
-as values of `h` at `P.map f.op p` and at `P.map f.op.toLoc.as p`, which agree only after
-unfolding `Quiver.Hom.toLoc`, so `simp` does not cancel the comparisons `objAppIso` there; the
-computations are done here and applied by unification. -/
+/-! The computation for restriction, in abstract categories. In the fibres of `H`, the objects
+`h (f^* p)` appear both as values of `h` at `P.map f.op p` and at `P.map f.op.toLoc.as p`, which
+agree only after unfolding `Quiver.Hom.toLoc`, so `simp` does not cancel the comparisons `objAppIso`
+there; the computation is done here and applied by unification. -/
 
 variable {D E : Type*} [Category D] [Category E]
-
-private lemma conj_cancel_aux {x y : D} (A : x ≅ y) {a a' : y ⟶ y}
-    (e : A.hom ≫ a ≫ A.inv = A.hom ≫ a' ≫ A.inv) : a = a' := by
-  simpa using e
-
-private lemma conj_conj_aux {x y : D} (A : x ≅ y) (b : x ⟶ x) :
-    A.hom ≫ (A.inv ≫ b ≫ A.hom) ≫ A.inv = b := by
-  simp
-
-private lemma cancel_right_aux {x₁ x₂ x₃ x₄ : D} (m₁ : x₁ ⟶ x₂) (r : x₂ ⟶ x₃)
-    {m₂ : x₃ ⟶ x₄} {m₃ : x₄ ⟶ x₃} (hm : m₂ ≫ m₃ = 𝟙 x₃) : (m₁ ≫ r ≫ m₂) ≫ m₃ = m₁ ≫ r := by
-  simp [hm]
-
-private lemma conj_one_aux {x y : D} (A : x ≅ y) {i : y ⟶ y} (hi : i = 𝟙 y) :
-    A.hom ≫ i ≫ A.inv = 𝟙 x := by
-  simp [hi]
-
-private lemma conj_mul_aux {x y : D} (A : x ≅ y) (a b : y ⟶ y) {i : x ⟶ x} (hi : i = 𝟙 x) :
-    (A.hom ≫ b ≫ A.inv) ≫ i ≫ A.hom ≫ a ≫ A.inv = A.hom ≫ (b ≫ a) ≫ A.inv := by
-  simp [hi]
 
 private lemma restrict_aux (G : D ⥤ E) {y₀ z : D} {x₁ x₂ w : E} (Af : y₀ ≅ z)
     (B : x₂ ≅ G.obj y₀) (Agf : x₁ ≅ w) (M : w ≅ G.obj z) {m : x₂ ⟶ x₁} {mq : x₁ ⟶ x₂}
@@ -145,8 +125,8 @@ end Aux
 omit [∀ U : LocallyDiscrete Cᵒᵖ, IsGroupoid (H.obj U)] in
 /-- Distinct automorphisms of `f^* (h p)` give distinct arrows. -/
 lemma arrowOfAut_injective {V : C} (f : V ⟶ S) : Function.Injective (arrowOfAut h p f) :=
-  fun _ _ e ↦ Aut.ext (Iso.ext (conj_cancel_aux (objAppIso h f.op.toLoc p)
-    (eq_of_heq (IsomArrow.mk.inj e).2.2)))
+  fun _ _ e ↦ Aut.ext (Iso.ext ((cancel_mono (objAppIso h f.op.toLoc p).inv).1
+    ((cancel_epi (objAppIso h f.op.toLoc p).hom).1 (eq_of_heq (IsomArrow.mk.inj e).2.2))))
 
 omit [∀ U : LocallyDiscrete Cᵒᵖ, IsGroupoid (H.obj U)] in
 /-- Distinct automorphisms of `f^* (h p)` give distinct arrows. -/
@@ -160,13 +140,9 @@ lemma arrowOfAut_inj {V : C} (f : V ⟶ S)
 lemma exists_arrowOfAut_eq {V : C} (f : V ⟶ S) (r : IsomArrow h (op V))
     (hs : r.source = P.map f.op p) (ht : r.target = P.map f.op p) :
     ∃ a, arrowOfAut h p f a = r := by
-  let b := objAppMapIso h hs.symm ≪≫ asIso r.hom ≪≫ objAppMapIso h ht
-  refine ⟨.of ((objAppIso h f.op.toLoc p).symm ≪≫ b ≪≫ objAppIso h f.op.toLoc p),
-    IsomArrow.ext_of_comp_objAppMap hs.symm ht.symm ?_⟩
-  rw [arrowOfAut_hom]
-  exact (congrArg (· ≫ objAppMap h ht.symm)
-    (conj_conj_aux (objAppIso h f.op.toLoc p) b.hom)).trans
-      (cancel_right_aux _ _ ((objAppMap_trans h ht ht.symm).trans (objAppMap_rfl h _)))
+  refine ⟨(Aut.autMulEquivOfIso (objAppIso h f.op.toLoc p).symm).symm
+    (isotropyEquivAut h (P.map f.op.toLoc.as p) ⟨r, hs, ht⟩), ?_⟩
+  rw [arrowOfAut_eq_isotropyEquivAut_symm, MulEquiv.apply_symm_apply, Equiv.symm_apply_apply]
 
 /-- **The arrows given by automorphisms compose as the automorphisms multiply**: the arrow given by
 `b` followed by the arrow given by `a` is the arrow given by `a * b = b ≫ a`. -/
@@ -174,9 +150,9 @@ lemma c_arrowOfAut {V : C} (f : V ⟶ S)
     (a b : Aut ((H.map f.op.toLoc).toFunctor.obj (objApp h (a := .mk (op S)) p)))
     (e : (arrowOfAut h p f b).target = (arrowOfAut h p f a).source) :
     (isom h).c (U := op V) (arrowOfAut h p f b) (arrowOfAut h p f a) e =
-      arrowOfAut h p f (a * b) :=
-  (c_apply h _ _ e).trans (congrArg (IsomArrow.mk _ _)
-    (conj_mul_aux (objAppIso h f.op.toLoc p) a.asIso.hom b.asIso.hom (objAppMap_rfl h _)))
+      arrowOfAut h p f (a * b) := by
+  simp only [arrowOfAut_eq_isotropyEquivAut_symm, map_mul]
+  exact (isotropyEquivAut_symm_mul h _ _ _ _).symm
 
 /-- **Restriction of the arrows given by automorphisms**: the restriction along `g : V' ⟶ V` of
 the arrow given by an automorphism `a` of `f^* (h p)` is the arrow given by the restriction of `a`
@@ -202,9 +178,9 @@ lemma R_map_arrowOfAut {V V' : C} (f : V ⟶ S) (g : V' ⟶ V)
 
 /-- The arrow given by the unit automorphism is the identity arrow of `f^* p`. -/
 lemma arrowOfAut_one {V : C} (f : V ⟶ S) :
-    arrowOfAut h p f 1 = (isom h).e.app (op V) (P.map f.op p) :=
-  congrArg (IsomArrow.mk _ _)
-    (conj_one_aux (objAppIso h f.op.toLoc p) (congrArg Iso.hom (Aut.one_asIso _)))
+    arrowOfAut h p f 1 = (isom h).e.app (op V) (P.map f.op p) := by
+  rw [arrowOfAut_eq_isotropyEquivAut_symm, map_one]
+  exact isotropyEquivAut_symm_one h _
 
 /-! ### The comparison morphism -/
 
@@ -256,11 +232,8 @@ def autToStabilizer :
 lemma autToStabilizer_left_fst :
     (autToStabilizer h p).left ≫
         pullback.fst (isom h).stabilizer.hom ((yonedaEquiv (F := (isom h).X)).symm p) =
-      stabilizerOfAut h p := by
-  have e := Over.mapPullbackAdj_homEquiv_symm_left ((yonedaEquiv (F := (isom h).X)).symm p) _ _
-    (autToStabilizer h p)
-  rw [autToStabilizer, Equiv.symm_apply_apply] at e
-  exact e.symm
+      stabilizerOfAut h p :=
+  Over.mapPullbackAdj_homEquiv_left_fst _ _
 
 /-- The second component of the comparison is the structure morphism to `h_S`. -/
 @[reassoc (attr := simp)]
@@ -283,24 +256,12 @@ theorem isPullback_stabilizerOfAut :
   · obtain ⟨a, ha⟩ := exists_arrowOfAut_eq h p f r.val hr ((s_app_eq_t_app r).symm.trans hr)
     exact ⟨⟨f, a⟩, Subtype.ext ha, rfl⟩
 
-instance isIso_autToStabilizer : IsIso (autToStabilizer h p) := by
-  have e := isPullback_stabilizerOfAut h p
-  have e' : (Over.forget _).map (autToStabilizer h p) = e.isoPullback.hom :=
-    -- both sides are the morphism to the fibre product with the same two components
-    pullback.hom_ext ((autToStabilizer_left_fst h p).trans e.isoPullback_hom_fst.symm)
-      ((autToStabilizer_left_snd h p).trans e.isoPullback_hom_snd.symm)
-  have : IsIso ((Over.forget _).map (autToStabilizer h p)) := e' ▸ e.isoPullback.isIso_hom
-  exact isIso_of_reflects_iso _ (Over.forget _)
+instance isIso_autToStabilizer : IsIso (autToStabilizer h p) :=
+  (Over.isIso_mapPullbackAdj_homEquiv_iff _ _).2 (isPullback_stabilizerOfAut h p)
 
 section MonHom
 
 variable {A : Over (yoneda.obj S)}
-
-/-- Two points of the stabilizer are equal when their arrows agree on every section. -/
-private lemma stabilizer_hom_ext {A' : Over (isom h).X} {a b : A' ⟶ (isom h).stabilizer}
-    (e : ∀ (T : Cᵒᵖ) (t : A'.left.obj T),
-      Subtype.val (a.left.app T t) = Subtype.val (b.left.app T t)) : a = b :=
-  Over.OverMorphism.ext (NatTrans.ext (funext fun T ↦ by ext t; exact Subtype.ext (e T t)))
 
 /-- The arrow given by the image of a point `x` of the automorphism group at a section `t` which
 `x` sends to `(f, a)` is `arrowOfAut h p f a`. -/
@@ -313,13 +274,13 @@ private lemma coe_map_comp_stabilizerOfAutOver_app
     Subtype.val (((Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).map x ≫
       stabilizerOfAutOver h p).left.app T t) = arrowOfAut h p f a := by
   rw [Over.comp_left, Over.map_map_left, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
-  rfl
+  exact coe_stabilizerOfAut_app h p f a
 
 private lemma map_one_comp_stabilizerOfAutOver :
     (Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).map
         (1 : A ⟶ Over.sigmaOver (H.automorphismPresheaf (objApp h (a := .mk (op S)) p) ⋙
           forget GrpCat)) ≫ stabilizerOfAutOver h p = 1 :=
-  stabilizer_hom_ext h fun T t ↦
+  stabilizer_hom_ext fun T t ↦
     (coe_map_comp_stabilizerOfAutOver_app h p _ (Over.sigmaOver_one_left_app T t)).trans
       ((arrowOfAut_one h p _).trans (coe_stabilizer_one_app t).symm)
 
@@ -329,7 +290,7 @@ private lemma map_mul_comp_stabilizerOfAutOver
     (Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).map (x * y) ≫ stabilizerOfAutOver h p =
       ((Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).map x ≫ stabilizerOfAutOver h p) *
         ((Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).map y ≫ stabilizerOfAutOver h p) :=
-  stabilizer_hom_ext h fun T t ↦ by
+  stabilizer_hom_ext fun T t ↦ by
     obtain ⟨a, ha⟩ := Over.exists_sigmaOver_left_app_eq x T t
     obtain ⟨b, hb⟩ := Over.exists_sigmaOver_left_app_eq y T t
     rw [coe_map_comp_stabilizerOfAutOver_app h p _
@@ -341,15 +302,9 @@ private lemma map_mul_comp_stabilizerOfAutOver
 end MonHom
 
 /-- **The comparison is a homomorphism of group objects** over `h_S`. -/
-instance isMonHom_autToStabilizer : IsMonHom (autToStabilizer h p) := by
-  refine (isMonHom_iff_forall_one_comp_mul_comp _).2 fun A ↦ ⟨?_, fun x y ↦ ?_⟩ <;>
-    apply ((Over.mapPullbackAdj ((yonedaEquiv (F := (isom h).X)).symm p)).homEquiv _ _).symm
-      |>.injective
-  · rw [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_one,
-      autToStabilizer, Equiv.symm_apply_apply, map_one_comp_stabilizerOfAutOver]
-  · rw [Adjunction.homEquiv_symm_mul, Adjunction.homEquiv_naturality_left_symm,
-      Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_naturality_left_symm,
-      autToStabilizer, Equiv.symm_apply_apply, map_mul_comp_stabilizerOfAutOver]
+instance isMonHom_autToStabilizer : IsMonHom (autToStabilizer h p) :=
+  ((Over.mapPullbackAdj ((yonedaEquiv (F := (isom h).X)).symm p)).isMonHom_homEquiv_iff _).2
+    fun _ ↦ ⟨map_one_comp_stabilizerOfAutOver h p, map_mul_comp_stabilizerOfAutOver h p⟩
 
 /-- **The automorphism group of `h p` is the stabilizer of `isom h` at `p`**: the group object over
 `h_S` of the presheaf of groups `(f : V ⟶ S) ↦ Aut (f^* (h p))` is isomorphic to the base change
