@@ -24,8 +24,9 @@ trace form `traceForm K`, with no normalization by the rank.
 * `mem_squareCone` expresses membership using `IsSquare`.
 * `associativeForm_nonneg_of_isIdempotentElem` gives Peirce positivity for squares.
   Its equality case for positive definite forms detects membership in the zero space.
-* `IsCompleteSystem.sum_smul_mem_squareCone_iff` tests the signs in any complete expansion.
-* `mem_squareCone_iff_forall_eigenvalues_nonneg` tests membership without choosing an expansion.
+* `IsCompleteSystem.sum_smul_mem_squareCone_iff` tests the signs in any complete expansion, and
+  `isSquare_iff_forall_mem_spectralEigenvalues_nonneg` tests membership without choosing an
+  expansion.
 * `mem_squareCone_iff_forall_form_nonneg` and `mem_squareCone_iff_forall_form_mul_nonneg`
   give dual and operator tests without a choice of topology.
 * `squareConvexCone` and `squareConePartialOrder` bundle the cone and its order. Use
@@ -180,15 +181,6 @@ theorem IsCompleteSystem.sum_smul_mem_squareCone_iff [IsFormallyReal J]
     (hp : IsCompleteSystem p) (a : ι → K) :
     ∑ i, a i • p i ∈ squareCone J ↔ ∀ i, 0 ≤ a i :=
   hp.sum_smul_mem_squareCone_iff_of_associativeForm (traceForm_assoc K) (posDef_traceForm K) a
-
-variable (K) in
-/-- An element is a square exactly when all its eigenvalues are nonnegative. -/
-theorem mem_squareCone_iff_forall_eigenvalues_nonneg [IsFormallyReal J] [Pow J ℕ]
-    [NatPowAssoc J] {x : J} :
-    x ∈ squareCone J ↔ ∀ μ ∈ NatPowAssoc.eigenvalues K x, 0 ≤ μ := by
-  obtain ⟨n, p, a, hp, -, rfl⟩ := spectralResolution K x
-  rw [hp.sum_smul_mem_squareCone_iff, hp.eigenvalues_sum_smul, Finset.forall_mem_image]
-  simp
 
 /-- The squares are exactly the nonnegative combinations of complete systems. -/
 theorem mem_squareCone_iff_exists_nonneg_spectral (K : Type*) [Field K] [LinearOrder K]
@@ -507,10 +499,7 @@ theorem IsCompleteSystem.isLeast_sum_filter_ne_zero (hp : IsCompleteSystem p) (a
       (∑ i with a i ≠ 0, p i) := by
   classical
   let _ := squareConePartialOrder K J
-  have hs : IsIdempotentElem (∑ i with a i ≠ 0, p i) := by
-    simp only [IsIdempotentElem, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    simp [Finset.mul_sum, hp.mul_eq, (Finset.mem_filter.mp hi).2]
+  have hs : IsIdempotentElem (∑ i with a i ≠ 0, p i) := hp.isIdempotentElem_sum _
   refine ⟨⟨hs, ?_⟩, ?_⟩
   · rw [Finset.sum_mul]
     simp_rw [hp.mul_sum_smul]
