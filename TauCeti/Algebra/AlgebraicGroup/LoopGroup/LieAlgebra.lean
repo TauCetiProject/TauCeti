@@ -141,6 +141,17 @@ theorem mem_range_mapValue_ofPowerSeriesAlg_iff
     refine congrArg (HahnSeries.ofPowerSeries ℤ R) (PowerSeries.ext fun n ↦ ?_)
     simp [ρ]
 
+/-- Restriction of tangent vectors from `R⟦t⟧` to `R⸨t⸩` commutes with change of coefficients along
+a `k`-algebra map `φ : R → S`. -/
+theorem mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg {S : Type*} [Semiring S] [Algebra k S]
+    (φ : R →ₐ[k] S) (x : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    Derivation.mapValue (HahnSeries.mapAlgHom φ)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) x) =
+      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        (Derivation.mapValue (PowerSeries.mapAlgHom φ) x) := by
+  rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
+    Derivation.mapValue_mapValue]
+
 /-- **Regularity of tangent vectors descends along injective maps** `f : R → S` of coefficients. -/
 theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [Semiring S]
     [Algebra k S] {f : R →ₐ[k] S} (hf : Function.Injective f)

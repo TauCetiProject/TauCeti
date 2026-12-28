@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.GaugeGroupoid
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.TorsorDerivation
 import TauCeti.RingTheory.Derivation.FormalFlow
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -283,18 +284,6 @@ theorem relativeLaurentSeriesDerivation_pointGauge_mapValue
         ((d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) :=
   (Derivation.mapValue_pointGauge _ _ _
     (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R) g A).symm
-
-/-- Restriction of tangent vectors from the disc to the punctured disc commutes with change of
-coefficients along a `k`-algebra map `φ : R → S`. -/
-theorem mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg {k H R S : Type*} [CommSemiring k]
-    [CommSemiring H] [_root_.Bialgebra k H] [Semiring R] [Algebra k R] [Semiring S] [Algebra k S]
-    (φ : R →ₐ[k] S) (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
-    Derivation.mapValue (HahnSeries.mapAlgHom φ)
-        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
-      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-        (Derivation.mapValue (PowerSeries.mapAlgHom φ) A) := by
-  rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
-    Derivation.mapValue_mapValue]
 
 /-- The case of a `ℚ`-algebra in `exists_mapValue_eq_of_pointGauge_mapValue_eq`. -/
 private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ R]

@@ -46,8 +46,8 @@ and `g ∈ G(S)`.
   `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid e S`: restriction of opers to the punctured
   disc.
 * `TauCeti.HopfAlgebra.regularOperConnection e S`: the functor `Op(D) → Loc(D^×)`.
-* `IsSl2Triple.regularIsomEquivalence`: the description of `Op(D) ×_{Loc(D^×)} Op(D)` by triples,
-  under the hypotheses above.
+* `IsSl2Triple.regularOperIsomonodromyEquivalence`: the description of `Op(D) ×_{Loc(D^×)} Op(D)`
+  by triples, under the hypotheses above.
 
 ## Main results
 
@@ -236,7 +236,7 @@ disc is equivalent to the discrete category on the triples `(q, q', g)`, where `
 tuples of coordinates in `S⟦t⟧` and `g ∈ G(S)`. The triple corresponds to the opers
 `∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ` and `∑ᵢ fᵢ + ∑ⱼ q'ⱼ pⱼ` and to the isomorphism whose extension to the disc has
 the value `g` at `t = 0`. -/
-noncomputable def regularIsomEquivalence :
+noncomputable def regularOperIsomonodromyEquivalence :
     Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S)) ≌
       (regularOperConnection e S) ⊡ (regularOperConnection e S) :=
   let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
@@ -249,8 +249,8 @@ noncomputable def regularIsomEquivalence :
 isomorphism over the punctured disc with value `g` at `t = 0`. The `ℚ`-algebra structure on `S`,
 which is unique, is needed to state the latter. -/
 @[simp]
-theorem regularIsomEquivalence_functor [Algebra ℚ S] :
-    (t.regularIsomEquivalence hspan p S).functor =
+theorem regularOperIsomonodromyEquivalence_functor [Algebra ℚ S] :
+    (t.regularOperIsomonodromyEquivalence hspan p S).functor =
       CategoricalPullback.ofDiscrete
         (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
         (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
