@@ -271,12 +271,14 @@ private theorem apply_le_apply_add_of_hausdorffDist_le (hval : IsConvexValuation
   simp only [one_smul] at hQc hQv hQ0
   -- `K ⊆ L + t • Q`.
   have hsub : K ⊆ L + ∑ i, t • segment ℝ (-w i) (w i) := by
-    refine (subset_cthickening_hausdorffDist
-      (hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded)).trans ?_
-    rw [← hL.add_closedBall_zero hausdorffDist_nonneg]
+    have hfin := hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded
+    have hdist : hausdorffEDist K L ≤ ENNReal.ofReal t :=
+      (ENNReal.ofReal_toReal hfin).ge.trans (ENNReal.ofReal_le_ofReal hKL)
+    refine (subset_cthickening_of_hausdorffEDist_le hdist).trans ?_
+    rw [← hL.add_closedBall_zero ht₀]
     have h := smul_set_mono (a := t) hw
     rw [smul_unitClosedBall_of_nonneg ht₀, Finset.smul_sum] at h
-    exact add_subset_add_left ((closedBall_subset_closedBall hKL).trans h)
+    exact add_subset_add_left h
   have hLt := apply_add_sum_smul_segment_le hval htr hmono Finset.univ w ht₀ ht₁ hL hLc hLne
   rw [Finset.card_univ, Fintype.card_fin] at hLt
   have h₁ : φ K ≤ φ (L + ∑ i, t • segment ℝ (-w i) (w i)) :=
