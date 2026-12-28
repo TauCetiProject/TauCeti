@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
@@ -27,6 +28,11 @@ integrals and with square roots taken.
 Its consequence `TauCeti.integral_norm_sq_le_of_forall_norm_le_mul` passes from a pointwise bound
 `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` on `[0, d]` to the `L²` bound `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, as used for the
 `L²` estimates of linear differential equations.
+
+More generally, Hölder's inequality on an interval bounds `∫ₐᵇ ‖u‖` by
+`(b - a) ^ (1 - 1 / α) (∫ₐᵇ ‖u‖ ^ α) ^ (1 / α)` for `1 ≤ α` and `‖u‖ ^ α` integrable
+(`TauCeti.intervalIntegral_norm_le_rpow_mul`), as in the one-dimensional interpolation inequalities
+of Gagliardo and Nirenberg.
 
 `MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm` bounds the integral of an `L²`
 function on a subinterval by its full `L²` norm times the square root of the subinterval length.
@@ -66,6 +72,45 @@ theorem integral_le_sqrt_mul_sqrt_integral_sq {g : ℝ → ℝ} {a b : ℝ} (hab
     ← intervalIntegral.integral_of_le hab] at h
   rw [← Real.sqrt_mul (sub_nonneg.2 hab)]
   exact Real.le_sqrt_of_sq_le h
+
+/-- **Hölder's inequality on an interval.** For `a ≤ b`, `1 ≤ α` and `‖u‖ ^ α` integrable on
+`[a, b]`, `∫ₐᵇ ‖u‖ ≤ (b - a) ^ (1 - 1 / α) (∫ₐᵇ ‖u‖ ^ α) ^ (1 / α)`. For `α = 2` this is
+`TauCeti.integral_le_sqrt_mul_sqrt_integral_sq` for `‖u‖`. -/
+theorem intervalIntegral_norm_le_rpow_mul {F : Type*} [NormedAddCommGroup F] {u : ℝ → F}
+    {a b : ℝ} (hab : a ≤ b) {α : ℝ} (hα : 1 ≤ α)
+    (hu : IntervalIntegrable (fun t ↦ ‖u t‖ ^ α) volume a b) :
+    ∫ t in a..b, ‖u t‖ ≤ (b - a) ^ (1 - α⁻¹) * (∫ t in a..b, ‖u t‖ ^ α) ^ α⁻¹ := by
+  have hα0 : 0 < α := by linarith
+  have hαi : α⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hα
+  -- If `‖u‖` is not integrable, the left side is `0`.
+  have h₁ : ENNReal.ofReal (∫ t in a..b, ‖u t‖) ≤ ∫⁻ t in Ioc a b, ENNReal.ofReal ‖u t‖ := by
+    rw [intervalIntegral.integral_of_le hab]
+    by_cases hi : IntegrableOn (fun t ↦ ‖u t‖) (Ioc a b)
+    · exact (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ ↦ norm_nonneg _)).le
+    · rw [integral_undef hi, ENNReal.ofReal_zero]
+      exact zero_le
+  have hα' : ENNReal.ofReal (∫ t in a..b, ‖u t‖ ^ α) =
+      ∫⁻ t in Ioc a b, ENNReal.ofReal (‖u t‖ ^ α) := by
+    rw [intervalIntegral.integral_of_le hab]
+    exact ofReal_integral_eq_lintegral_ofReal hu.1 (ae_of_all _ fun _ ↦ by positivity)
+  have hpow (t : ℝ) :
+      ENNReal.ofReal (‖u t‖ ^ α) ^ α⁻¹ * 1 ^ (1 - α⁻¹) = ENNReal.ofReal ‖u t‖ := by
+    rw [ENNReal.one_rpow, mul_one, ENNReal.ofReal_rpow_of_nonneg (by positivity)
+      (inv_nonneg.2 hα0.le), Real.rpow_rpow_inv (norm_nonneg _) hα0.ne']
+  -- Hölder's inequality in `ℝ≥0∞` with the exponents `α⁻¹` and `1 - α⁻¹`, against `1`.
+  have h : ∫⁻ t in Ioc a b, ENNReal.ofReal ‖u t‖ ≤
+      (∫⁻ t in Ioc a b, ENNReal.ofReal (‖u t‖ ^ α)) ^ α⁻¹ *
+        ENNReal.ofReal (b - a) ^ (1 - α⁻¹) := by
+    have h := ENNReal.lintegral_mul_norm_pow_le (μ := volume.restrict (Ioc a b))
+      (f := fun t ↦ ENNReal.ofReal (‖u t‖ ^ α)) (g := 1) hu.1.aemeasurable.ennreal_ofReal
+      aemeasurable_const (inv_nonneg.2 hα0.le) (sub_nonneg.2 hαi) (by ring)
+    simpa only [Pi.one_apply, hpow, setLIntegral_one, Real.volume_Ioc] using h
+  have hIα : 0 ≤ ∫ t in a..b, ‖u t‖ ^ α :=
+    intervalIntegral.integral_nonneg hab fun _ _ ↦ by positivity
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), mul_comm,
+    ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg hIα (inv_nonneg.2 hα0.le),
+    ← ENNReal.ofReal_rpow_of_nonneg (sub_nonneg.2 hab) (sub_nonneg.2 hαi), hα']
+  exact h₁.trans h
 
 end TauCeti
 

@@ -51,8 +51,8 @@ those of their factors. No explicit value of the constants is claimed.
 ## The argument
 
 Two estimates combine. The product estimate
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul`) bounds, for `Cᵏ`
-functions with compact support and `i ≤ k`,
+(`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_le`, a form of the Moser product estimate)
+bounds, for `Cᵏ` functions with compact support and `i ≤ k`,
 
 `‖Dⁱ (f g)‖_p ≤ C (‖f‖_∞ + ∑_{l ≤ k} ‖Dˡ f‖_p) (‖g‖_∞ + ∑_{l ≤ k} ‖Dˡ g‖_p)`,
 
@@ -136,11 +136,11 @@ private theorem exists_toLpTop (hp' : p ≠ ∞) (hk : (finrank ℝ E : ℝ) < k
   rw [hx, hu, CkHolderSpace.coe_toBoundedContinuousFunction]
 
 omit [Fact (1 ≤ p)] in
-/-- The product estimate for real functions: for `1 ≤ p < ∞`, `k p > dim E` and `i ≤ k`,
+/-- The product estimate for real functions: for `1 ≤ p < ∞` and `i ≤ k`,
 `‖Dⁱ (f g)‖_p ≤ c (‖f‖_∞ + ∑_{l ≤ k} ‖Dˡ f‖_p) (‖g‖_∞ + ∑_{l ≤ k} ‖Dˡ g‖_p)` for compactly
 supported `Cᵏ` functions `f` and `g`. -/
-private theorem exists_eLpNorm_iteratedFDeriv_mul_le (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hk : (finrank ℝ E : ℝ) < k * p.toReal) {i : ℕ} (hik : i ≤ k) :
+private theorem exists_eLpNorm_iteratedFDeriv_mul_le (hp : 1 ≤ p) (hp' : p ≠ ∞) {i : ℕ}
+    (hik : i ≤ k) :
     ∃ c : ℝ≥0, ∀ f g : E → ℝ, ContDiff ℝ k f → HasCompactSupport f →
       ContDiff ℝ k g → HasCompactSupport g →
       eLpNorm (iteratedFDeriv ℝ i (f * g)) p volume ≤ c *
@@ -152,12 +152,11 @@ private theorem exists_eLpNorm_iteratedFDeriv_mul_le (hp : 1 ≤ p) (hp' : p ≠
   have hp₁ : 1 ≤ p.toNNReal := by
     rw [← ENNReal.coe_le_coe, hpp, ENNReal.coe_one]
     exact hp
-  have hk' : (finrank ℝ E : ℝ) < k * p.toNNReal := by rwa [ENNReal.coe_toNNReal_eq_toReal]
   have hB : ‖ContinuousLinearMap.mul ℝ ℝ‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 (ContinuousLinearMap.opNorm_mul_le ℝ ℝ)
-  obtain ⟨c, hc⟩ := exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul (μ := volume)
-    (F := ℝ) (G := ℝ) (H := ℝ) hp₁ hk' hik
+  obtain ⟨c, hc⟩ := exists_eLpNorm_iteratedFDeriv_bilinear_le_of_le (μ := (volume : Measure E))
+    (F := ℝ) (G := ℝ) (H := ℝ) hp₁ hik
   refine ⟨c, fun f g hf hfc hg hgc ↦ ?_⟩
   -- `f * g` is the bilinear expression `x ↦ mul (f x) (g x)` of the product estimate.
   have h := hc (ContinuousLinearMap.mul ℝ ℝ) f g hf hfc hg hgc
@@ -193,14 +192,13 @@ private theorem eLpNorm_top_add_sum_le {J : Wkp (volume : Measure E) ⊤ p k →
     _ = (‖J‖ₑ + (k + 1)) * ‖z‖ₑ := by simp [add_mul]
 
 /-- **The algebra estimate for compactly supported representatives.** If the values of
-`W^{k,p}(E)` are represented in `L^∞` by a bounded operator `J`, then for `1 ≤ p < ∞` and
-`k p > dim E` there is a constant `C` such that whenever `u` and `v` are represented by `Cᵏ`
+`W^{k,p}(E)` are represented in `L^∞` by a bounded operator `J`, as they are for `k p > dim E`,
+then for `1 ≤ p < ∞` there is a constant `C` such that whenever `u` and `v` are represented by `Cᵏ`
 functions `f` and `g` with compact support, `f g` is the value of some `w` with
 `‖w‖ ≤ C ‖u‖ ‖v‖`. This is the product estimate
-`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul`, with `‖f‖_∞ ≤ ‖J‖ ‖u‖` and
+`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_le`, with `‖f‖_∞ ≤ ‖J‖ ‖u‖` and
 `‖Dⁱ f‖_p ≤ ‖u‖`. -/
 private theorem exists_value_ae_eq_mul_and_norm_le_of_hasCompactSupport (hp' : p ≠ ∞)
-    (hk : (finrank ℝ E : ℝ) < k * p.toReal)
     {J : Wkp (volume : Measure E) ⊤ p k →L[ℝ]
       Lp ℝ ∞ ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))}
     (hJ : ∀ u, (J u : E → ℝ) =ᵐ[(volume : Measure E).restrict ((⊤ : Opens E) : Set E)]
@@ -212,7 +210,7 @@ private theorem exists_value_ae_eq_mul_and_norm_le_of_hasCompactSupport (hp' : p
         ‖w‖ ≤ C * ‖u‖ * ‖v‖ := by
   -- The constants of the product estimate, extended by zero beyond `k`.
   have hc (i : ℕ) := (em (i ≤ k)).elim
-    (fun hik ↦ (exists_eLpNorm_iteratedFDeriv_mul_le Fact.out hp' hk hik).imp fun _ hc _ ↦ hc)
+    (fun hik ↦ (exists_eLpNorm_iteratedFDeriv_mul_le (E := E) Fact.out hp' hik).imp fun _ hc _ ↦ hc)
     fun hik ↦ ⟨0, fun h ↦ absurd h hik⟩
   choose c hc using hc
   refine ⟨∑ i ∈ Finset.range (k + 1), c i * (‖J‖ + (k + 1)) ^ 2,
@@ -236,13 +234,11 @@ private theorem exists_value_ae_eq_mul_and_norm_le_of_hasCompactSupport (hp' : p
         ring
 
 /-- **The algebra estimate for test functions.** If the values of `W^{k,p}(E)` are represented in
-`L^∞` by a bounded operator `J`, `1 ≤ p < ∞` and `k p > dim E`, the product `a b` of two test
-functions on `E` is
-the value of an element `P a b` of `W^{k,p}(E)`, and `P` satisfies the bilinear estimates
-`‖P a b‖ ≤ C ‖a‖ ‖b‖` and `‖P a b - P a' b'‖ ≤ C ‖a - a'‖ ‖b‖ + C ‖a'‖ ‖b - b'‖` in the
-`W^{k,p}` norm. -/
+`L^∞` by a bounded operator `J`, as they are for `k p > dim E`, and `1 ≤ p < ∞`, the product
+`a b` of two test functions on `E` is the value of an element `P a b` of `W^{k,p}(E)`, and `P`
+satisfies the bilinear estimates `‖P a b‖ ≤ C ‖a‖ ‖b‖` and
+`‖P a b - P a' b'‖ ≤ C ‖a - a'‖ ‖b‖ + C ‖a'‖ ‖b - b'‖` in the `W^{k,p}` norm. -/
 private theorem exists_value_ae_eq_mul_testFunction (hp' : p ≠ ∞)
-    (hk : (finrank ℝ E : ℝ) < k * p.toReal)
     {J : Wkp (volume : Measure E) ⊤ p k →L[ℝ]
       Lp ℝ ∞ ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))}
     (hJ : ∀ u, (J u : E → ℝ) =ᵐ[(volume : Measure E).restrict ((⊤ : Opens E) : Set E)]
@@ -258,7 +254,7 @@ private theorem exists_value_ae_eq_mul_testFunction (hp' : p ≠ ∞)
         C * ‖ofTestFunctionₗ (mu := volume) (p := p) k a'‖ *
           ‖ofTestFunctionₗ (mu := volume) (p := p) k b -
             ofTestFunctionₗ (mu := volume) (p := p) k b'‖ := by
-  obtain ⟨C, hC⟩ := exists_value_ae_eq_mul_and_norm_le_of_hasCompactSupport hp' hk hJ
+  obtain ⟨C, hC⟩ := exists_value_ae_eq_mul_and_norm_le_of_hasCompactSupport hp' hJ
   choose P hP hPn using fun a b : 𝓓((⊤ : Opens E), ℝ) ↦ hC (ofTestFunctionₗ k a)
     (ofTestFunctionₗ k b) (a.contDiff.of_le (by exact_mod_cast le_top)) a.hasCompactSupport
     (b.contDiff.of_le (by exact_mod_cast le_top)) b.hasCompactSupport
@@ -327,7 +323,7 @@ theorem exists_norm_mul_le (hk : (finrank ℝ E : ℝ) < k * p.toReal) :
   have hp' : p ≠ ∞ := ENNReal.ne_top_of_pos_mul_toReal ((Nat.cast_nonneg _).trans_lt hk)
   set T := ofTestFunctionₗ (mu := (volume : Measure E)) (Omega := ⊤) (p := p) k
   obtain ⟨J, hJ⟩ := exists_toLpTop hp' hk
-  obtain ⟨C, P, hP, hPn, hPsub⟩ := exists_value_ae_eq_mul_testFunction hp' hk hJ
+  obtain ⟨C, P, hP, hPn, hPsub⟩ := exists_value_ae_eq_mul_testFunction hp' hJ
   -- Approximate `u` and `v` by test functions.
   have hseq (z : Wkp (volume : Measure E) ⊤ p k) :
       ∃ φ : ℕ → 𝓓((⊤ : Opens E), ℝ), Tendsto (fun n ↦ T (φ n)) atTop (𝓝 z) := by

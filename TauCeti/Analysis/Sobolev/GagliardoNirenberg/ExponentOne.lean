@@ -15,12 +15,13 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntervalAverage
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Haar.Line
 
 /-!
@@ -87,14 +88,6 @@ section Line
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- A continuous function on `[a, b]` is somewhere at most its mean value. -/
-private theorem exists_mul_le_intervalIntegral {f : ℝ → ℝ} (hf : Continuous f) {a b : ℝ}
-    (hab : a < b) : ∃ x ∈ Icc a b, (b - a) * f x ≤ ∫ t in a..b, f t := by
-  obtain ⟨x, hx, h⟩ := exists_eq_interval_average hab.ne hf.continuousOn
-  rw [uIoo_of_le hab.le] at hx
-  refine ⟨x, Ioo_subset_Icc_self hx, ?_⟩
-  rw [h, interval_average_eq, smul_eq_mul, mul_inv_cancel_left₀ (sub_pos.2 hab).ne']
-
 /-- If the derivative of `u` stays within `V` of a vector `c` on an interval of length `ℓ`, then
 `‖c‖ ≤ 9 ℓ⁻² ∫ ‖u‖ + V`: compare the values of `u` at a point of the first third and at a point of
 the last third where `‖u‖` is at most its mean value there. -/
@@ -104,8 +97,9 @@ private theorem norm_le_integral_norm_add {u u' : ℝ → F} (hu : ∀ t, HasDer
   have hcont : Continuous fun t ↦ ‖u t‖ :=
     (continuous_iff_continuousAt.2 fun t ↦ (hu t).continuousAt).norm
   have hi (a b : ℝ) : IntervalIntegrable (fun t ↦ ‖u t‖) volume a b := hcont.intervalIntegrable a b
-  obtain ⟨x, hx, hxu⟩ := exists_mul_le_intervalIntegral hcont (show s < s + ℓ / 3 by linarith)
-  obtain ⟨y, hy, hyu⟩ := exists_mul_le_intervalIntegral hcont
+  obtain ⟨x, hx, hxu⟩ := hcont.continuousOn.exists_mul_le_intervalIntegral
+    (show s < s + ℓ / 3 by linarith)
+  obtain ⟨y, hy, hyu⟩ := hcont.continuousOn.exists_mul_le_intervalIntegral
     (show s + 2 * ℓ / 3 < s + ℓ by linarith)
   have hmid : 0 ≤ ∫ t in (s + ℓ / 3)..(s + 2 * ℓ / 3), ‖u t‖ :=
     intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ norm_nonneg _
@@ -118,7 +112,7 @@ private theorem norm_le_integral_norm_add {u u' : ℝ → F} (hu : ∀ t, HasDer
     (convex_Icc s (s + ℓ)).norm_image_sub_le_of_norm_hasDerivWithin_le
       (f := fun t ↦ u t - t • c) (f' := fun t ↦ u' t - c)
       (fun t _ ↦ by simpa using ((hu t).fun_sub ((hasDerivAt_id t).smul_const c)).hasDerivWithinAt)
-      hV ⟨hx.1, by linarith [hx.2]⟩ ⟨by linarith [hy.1], hy.2⟩
+      hV ⟨hx.1.le, by linarith [hx.2]⟩ ⟨by linarith [hy.1], hy.2.le⟩
   rw [Real.norm_of_nonneg (by linarith)] at hmvt
   have hc : (y - x) * ‖c‖ ≤ ‖u y‖ + ‖u x‖ + V * (y - x) := by
     calc (y - x) * ‖c‖ = ‖(u y - u x) - ((u y - y • c) - (u x - x • c))‖ := by
@@ -189,8 +183,9 @@ private theorem mul_rpow_le_of_sq_mul_le {ℓ V N G θ q : ℝ} (hℓ : 0 < ℓ)
   have h1 : V ≤ N * ℓ ^ (-(1 + θ)) * G ^ θ := by
     have h2 : ℓ ^ (1 - θ) = ℓ ^ 2 * ℓ ^ (-(1 + θ)) := by
       rw [← Real.rpow_natCast, ← Real.rpow_add hℓ]
-      norm_num
-      ring_nf
+      congr 1
+      push_cast
+      ring
     rw [h2] at h
     refine le_of_mul_le_mul_left (h.trans_eq ?_) (pow_pos hℓ 2)
     ring
@@ -204,15 +199,18 @@ private theorem mul_rpow_le_of_sq_mul_le {ℓ V N G θ q : ℝ} (hℓ : 0 < ℓ)
     _ ≤ ℓ * (N ^ (q / 2) * ℓ⁻¹ * G ^ (θ * q / 2) * V ^ (q / 2)) := by gcongr
     _ = _ := by field_simp
 
-/-- Hölder's inequality for sums of two terms, with exponents `α + β = 1`. -/
-private theorem rpow_mul_rpow_add_le {a₁ a₂ b₁ b₂ α β : ℝ} (ha₁ : 0 ≤ a₁) (ha₂ : 0 ≤ a₂)
-    (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂) (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαβ : α + β = 1) :
-    a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β := by
-  simpa using Real.prod_rpow_add_prod_rpow_le_prod_add_rpow Finset.univ (w := ![α, β])
-    (a := ![a₁, b₁]) (b := ![a₂, b₂]) (by simp [Fin.forall_fin_two, hα, hβ]) (by simpa using hαβ)
-    (by simp [Fin.forall_fin_two, ha₁, hb₁]) (by simp [Fin.forall_fin_two, ha₂, hb₂])
-
 variable {u u' u'' : ℝ → F} {g : ℝ → ℝ} {q θ N M : ℝ}
+
+/-- The derivatives `u'` and `u''` of a compactly supported function `u` on the line have compact
+support, and `‖u'‖ ^ q` is integrable for `0 < q`. -/
+private theorem hasCompactSupport_deriv_and_integrable_rpow (hu : ∀ t, HasDerivAt u (u' t) t)
+    (hu' : ∀ t, HasDerivAt u' (u'' t) t) (hcs : HasCompactSupport u) (hq : 0 < q) :
+    HasCompactSupport u' ∧ HasCompactSupport u'' ∧ Integrable fun t ↦ ‖u' t‖ ^ q := by
+  have hcu' : Continuous u' := continuous_iff_continuousAt.2 fun t ↦ (hu' t).continuousAt
+  have hcs' : HasCompactSupport u' := (funext fun t ↦ (hu t).deriv : deriv u = u') ▸ hcs.deriv
+  refine ⟨hcs', (funext fun t ↦ (hu' t).deriv : deriv u' = u'') ▸ hcs'.deriv, ?_⟩
+  exact (hcu'.norm.rpow_const fun _ ↦ Or.inr hq.le).integrable_of_hasCompactSupport
+    (hcs'.norm.comp_left (g := fun x : ℝ ↦ x ^ q) (Real.zero_rpow hq.ne'))
 
 /-- If `ℓ² ∫ ‖u''‖ ≤ ∫ ‖u‖` on `[s, s + ℓ]` for all large `ℓ`, and `u` is integrable, then
 `u' = 0` on `[s, ∞)`. -/
@@ -319,7 +317,7 @@ private theorem integral_Ioi_norm_deriv_rpow_le (hu : ∀ t, HasDerivAt u (u' t)
       (intervalIntegral.integral_interval_add_Ioi hf.integrableOn hf.integrableOn).symm
     have hI {f : ℝ → ℝ} (hf : ∀ t, 0 ≤ f t) : 0 ≤ ∫ t in s..s + ℓ, f t :=
       intervalIntegral.integral_nonneg (by linarith) fun t _ ↦ hf t
-    have hholder := rpow_mul_rpow_add_le (hI hg0) (hnn hg0 (s + ℓ))
+    have hholder := Real.rpow_mul_rpow_add_le (hI hg0) (hnn hg0 (s + ℓ))
       (hI fun t ↦ norm_nonneg (u'' t)) (hnn (fun t ↦ norm_nonneg (u'' t)) (s + ℓ))
       (show 0 ≤ θ * q / 2 by positivity) (show 0 ≤ q / 2 by positivity) (by linarith)
     rw [hsplit hu'q, hsplit hgi, hsplit hu''i]
@@ -341,14 +339,10 @@ private theorem integral_norm_deriv_rpow_le_of_forall_interval (hu : ∀ t, HasD
     ∫ t, ‖u' t‖ ^ q ≤ 10 ^ q * (N ^ (q / 2) *
       ((∫ t, g t) ^ (θ * q / 2) * (∫ t, ‖u'' t‖) ^ (q / 2))) := by
   have hcu : Continuous u := continuous_iff_continuousAt.2 fun t ↦ (hu t).continuousAt
-  have hcu' : Continuous u' := continuous_iff_continuousAt.2 fun t ↦ (hu' t).continuousAt
-  have hcs' : HasCompactSupport u' := (funext fun t ↦ (hu t).deriv : deriv u = u') ▸ hcs.deriv
-  have hcs'' : HasCompactSupport u'' := (funext fun t ↦ (hu' t).deriv : deriv u' = u'') ▸ hcs'.deriv
+  obtain ⟨hcs', hcs'', hu'q⟩ :=
+    hasCompactSupport_deriv_and_integrable_rpow hu hu' hcs (show 0 < q by linarith)
   have hui : Integrable fun t ↦ ‖u t‖ := (hcu.integrable_of_hasCompactSupport hcs).norm
   have hu''i : Integrable fun t ↦ ‖u'' t‖ := (hc.integrable_of_hasCompactSupport hcs'').norm
-  have hu'q : Integrable fun t ↦ ‖u' t‖ ^ q :=
-    (hcu'.norm.rpow_const fun _ ↦ Or.inr (by linarith)).integrable_of_hasCompactSupport
-      (hcs'.norm.comp_left (g := fun x : ℝ ↦ x ^ q) (Real.zero_rpow (by linarith)))
   obtain ⟨R, hR⟩ := hcs'.isBounded.subset_closedBall 0
   have hout (c : ℝ) (hcR : R < |c|) : u' c = 0 := by
     by_contra hne
@@ -397,12 +391,8 @@ private theorem lintegral_enorm_deriv_rpow_le_of_forall_interval
     (hle : ∀ s, ∀ ℓ > 0, ∫ t in s..s + ℓ, ‖u t‖ ≤ N * ℓ ^ (1 - θ) * (∫ t in s..s + ℓ, g t) ^ θ) :
     ∫⁻ t, ‖u' t‖ₑ ^ q ≤ ENNReal.ofReal (10 ^ q * N ^ (q / 2)) *
       ((∫⁻ t, ENNReal.ofReal (g t)) ^ (θ * q / 2) * (∫⁻ t, ‖u'' t‖ₑ) ^ (q / 2)) := by
-  have hcu' : Continuous u' := continuous_iff_continuousAt.2 fun t ↦ (hu' t).continuousAt
-  have hcs' : HasCompactSupport u' := (funext fun t ↦ (hu t).deriv : deriv u = u') ▸ hcs.deriv
-  have hcs'' : HasCompactSupport u'' := (funext fun t ↦ (hu' t).deriv : deriv u' = u'') ▸ hcs'.deriv
-  have hu'q : Integrable fun t ↦ ‖u' t‖ ^ q :=
-    (hcu'.norm.rpow_const fun _ ↦ Or.inr (by linarith)).integrable_of_hasCompactSupport
-      (hcs'.norm.comp_left (g := fun x : ℝ ↦ x ^ q) (Real.zero_rpow (by linarith)))
+  obtain ⟨-, hcs'', hu'q⟩ :=
+    hasCompactSupport_deriv_and_integrable_rpow hu hu' hcs (show 0 < q by linarith)
   have hG : 0 ≤ ∫ t, g t := integral_nonneg hg0
   have hV : 0 ≤ ∫ t, ‖u'' t‖ := integral_nonneg fun _ ↦ norm_nonneg _
   calc ∫⁻ t, ‖u' t‖ₑ ^ q = ENNReal.ofReal (∫ t, ‖u' t‖ ^ q) := by
@@ -509,13 +499,14 @@ private theorem eLpNorm_fderiv_apply_sq_le (μ : Measure E) [μ.IsAddHaarMeasure
     hD.aestronglyMeasurable, ENNReal.toReal_ofReal hq0.le, ← ENNReal.rpow_two, ← ENNReal.rpow_mul,
     one_div_mul_eq_div]
   refine key.trans ?_
-  have hK : ENNReal.ofReal (10 ^ q * N ^ (q / 2)) ^ (2 / q) = 100 * ENNReal.ofReal N := by
-    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-      Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul (by norm_num),
-      ← Real.rpow_mul hN, show q * (2 / q) = (2 : ℕ) by field_simp; norm_num,
-      show q / 2 * (2 / q) = 1 by field_simp, Real.rpow_natCast, Real.rpow_one,
-      ENNReal.ofReal_mul (by norm_num)]
+  have hKr : (10 ^ q * N ^ (q / 2)) ^ (2 / q) = 100 * N := by
+    rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul (by norm_num),
+      ← Real.rpow_mul hN, show q * (2 / q) = 2 by field_simp,
+      show q / 2 * (2 / q) = 1 by field_simp, Real.rpow_two, Real.rpow_one]
     norm_num
+  have hK : ENNReal.ofReal (10 ^ q * N ^ (q / 2)) ^ (2 / q) = 100 * ENNReal.ofReal N := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), hKr,
+      ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hK,
     ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
     show θ * q / 2 * (2 / q) = θ by field_simp, show q / 2 * (2 / q) = 1 by field_simp,
@@ -523,30 +514,6 @@ private theorem eLpNorm_fderiv_apply_sq_le (μ : Measure E) [μ.IsAddHaarMeasure
   calc _ ≤ 100 * ENNReal.ofReal N * ((∫⁻ x, ENNReal.ofReal (g x) ∂μ) ^ θ *
         (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) 1 μ)) := by gcongr
     _ = _ := by ring
-
-/-- Hölder's inequality on an interval of length `ℓ`:
-`∫ ‖u‖ ≤ ℓ ^ (1 - 1 / α) (∫ ‖u‖ ^ α) ^ (1 / α)`. -/
-private theorem intervalIntegral_norm_le_rpow_mul {F : Type*} [NormedAddCommGroup F] {u : ℝ → F}
-    (hu : Continuous u) {α : ℝ} (hα : 1 ≤ α) (s : ℝ) {ℓ : ℝ} (hℓ : 0 < ℓ) :
-    ∫ t in s..s + ℓ, ‖u t‖ ≤ 1 * ℓ ^ (1 - α⁻¹) * (∫ t in s..s + ℓ, ‖u t‖ ^ α) ^ α⁻¹ := by
-  have hα0 : 0 < α := by linarith
-  have hαc : Continuous fun t ↦ ‖u t‖ ^ α := hu.norm.rpow_const fun _ ↦ Or.inr hα0.le
-  have hI : 0 ≤ ∫ t in s..s + ℓ, ‖u t‖ ^ α :=
-    intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ by positivity
-  have hαi : α⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hα
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), one_mul, mul_comm,
-    ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg hI (by positivity),
-    ← ENNReal.ofReal_rpow_of_nonneg hℓ.le (by linarith),
-    intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_of_le (by linarith),
-    ofReal_integral_eq_lintegral_ofReal ((hu.norm.intervalIntegrable s (s + ℓ)).1)
-      (ae_of_all _ fun _ ↦ norm_nonneg _),
-    ofReal_integral_eq_lintegral_ofReal ((hαc.intervalIntegrable s (s + ℓ)).1)
-      (ae_of_all _ fun _ ↦ by positivity)]
-  have h := ENNReal.lintegral_mul_norm_pow_le (μ := volume.restrict (Ioc s (s + ℓ)))
-    (f := fun t ↦ ENNReal.ofReal (‖u t‖ ^ α)) (g := 1) hαc.measurable.ennreal_ofReal.aemeasurable
-    aemeasurable_const (inv_nonneg.2 hα0.le) (sub_nonneg.2 hαi) (by ring)
-  simpa [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hα0.le, ← ENNReal.rpow_mul, hα0.ne']
-    using h
 
 /-- The one-step inequality in the direction `v`, with the `L^a` norm of `U`. The two cases
 `a < ∞` and `a = ∞` choose the data `g`, `N`, `θ` of `TauCeti.eLpNorm_fderiv_apply_sq_le`. -/
@@ -578,19 +545,23 @@ private theorem eLpNorm_fderiv_apply_sq_le_eLpNorm (μ : Measure E) [μ.IsAddHaa
   · have hα : 1 ≤ a.toReal := by simpa using ENNReal.toReal_mono hat ha
     have hα0 : 0 < a.toReal := by linarith
     have ha0 : a ≠ 0 := (one_pos.trans_le ha).ne'
+    have h1 : ENNReal.ofReal (1 + a.toReal⁻¹) = a⁻¹ + 1 := by
+      rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
+        ENNReal.ofReal_inv_of_pos hα0, ENNReal.ofReal_toReal hat, add_comm]
     have hq : ENNReal.ofReal (2 / (1 + a.toReal⁻¹)) = s * 2 := by
-      rw [← inv_inv s, ← hs, ENNReal.ofReal_div_of_pos (by positivity),
-        ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_inv_of_pos hα0,
-        ENNReal.ofReal_toReal hat, ENNReal.ofReal_one, ENNReal.ofReal_ofNat, ENNReal.div_eq_inv_mul,
-        add_comm]
+      rw [ENNReal.ofReal_div_of_pos (by positivity), h1, hs, ENNReal.ofReal_ofNat,
+        ENNReal.div_eq_inv_mul, inv_inv]
     have hαi : a.toReal⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hα
     have h := eLpNorm_fderiv_apply_sq_le (g := fun x ↦ ‖U x‖ ^ a.toReal) (N := 1)
       (q := 2 / (1 + a.toReal⁻¹)) (θ := a.toReal⁻¹) μ hU hc
       (hU.continuous.norm.rpow_const fun _ ↦ Or.inr hα0.le)
       (hc.norm.comp_left (g := fun x : ℝ ↦ x ^ a.toReal) (Real.zero_rpow hα0.ne'))
       (fun _ ↦ by positivity) zero_le_one (by rw [le_div_iff₀ (by positivity)]; linarith)
-      (by positivity) (by field_simp) v fun v x s ℓ hℓ ↦
-        intervalIntegral_norm_le_rpow_mul (hU.continuous.comp (by fun_prop)) hα s hℓ
+      (by positivity) (by field_simp) v fun v x s ℓ hℓ ↦ by
+        have hUl : Continuous fun t : ℝ ↦ U (x + t • v) := hU.continuous.comp (by fun_prop)
+        have h := intervalIntegral_norm_le_rpow_mul (show s ≤ s + ℓ by linarith) hα
+          ((hUl.norm.rpow_const fun _ ↦ Or.inr hα0.le).intervalIntegrable _ _)
+        rwa [add_sub_cancel_left, ← one_mul (ℓ ^ _)] at h
     rw [hq] at h
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal ha0 hat hUm, one_div]
     simpa [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hα0.le] using h
@@ -633,15 +604,16 @@ theorem exists_eLpNorm_fderiv_sq_le_mul_eLpNorm_one (μ : Measure E) [μ.IsAddHa
       _ = _ := by
           congr 1
           exact Finset.sum_congr rfl fun i _ ↦ eLpNorm_norm _ (hD (b i)).aestronglyMeasurable
-  have hsq := ENNReal.rpow_sum_le_const_mul_sum_rpow Finset.univ
-    (fun i ↦ eLpNorm (fun x ↦ fderiv ℝ U x (b i)) (s * 2) μ) one_le_two
-  norm_num at hsq
+  have hsq : (∑ i, eLpNorm (fun x ↦ fderiv ℝ U x (b i)) (s * 2) μ) ^ 2 ≤
+      Module.finrank ℝ E * ∑ i, eLpNorm (fun x ↦ fderiv ℝ U x (b i)) (s * 2) μ ^ 2 := by
+    simpa [show (2 : ℝ) - 1 = 1 by norm_num] using ENNReal.rpow_sum_le_const_mul_sum_rpow
+      Finset.univ (fun i ↦ eLpNorm (fun x ↦ fderiv ℝ U x (b i)) (s * 2) μ) one_le_two
   calc eLpNorm (fderiv ℝ U) (s * 2) μ ^ 2
       ≤ (C.toNNReal : ℝ≥0∞) ^ 2 * (Module.finrank ℝ E *
           ∑ i, eLpNorm (fun x ↦ fderiv ℝ U x (b i)) (s * 2) μ ^ 2) := by
         refine (pow_le_pow_left hsum 2).trans ?_
         rw [mul_pow]
-        gcongr
+        exact mul_le_mul_right hsq _
     _ ≤ (C.toNNReal : ℝ≥0∞) ^ 2 * (Module.finrank ℝ E * ∑ i, 100 * ‖b i‖ₑ ^ 2 * eLpNorm U a μ *
           eLpNorm (iteratedFDeriv ℝ 2 U) 1 μ) := by
         gcongr with i
