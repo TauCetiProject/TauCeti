@@ -264,8 +264,8 @@ theorem pullback_comp {Z : Scheme.{u}} [IsIntegral Z] (g : Z ⟶ Y)
     have hc : Units.map (algebraMap (Y.presheaf.stalk (g (genericPoint Z)))
         Y.functionField).toMonoidHom c = f.pullbackUnit b := by
       ext
-      rw [Scheme.Hom.coe_pullbackUnit, Units.coe_map, RingHom.algebraMap_toAlgebra]
-      exact (Scheme.Hom.stalkSpecializes_stalkMap_apply f _ _ (genericPoint_specializes _) _).symm
+      rw [Scheme.Hom.coe_pullbackUnit, Units.coe_map]
+      exact f.algebraMap_stalkMap _ _
     refine ⟨(g ≫ f).pullbackUnit a, ?_, isLocalEquationAt_pullback h ha⟩
     convert isLocalEquationAt_pullback hg (a := c)
       (hc ▸ isLocalEquationAt_pullback hD (y := g z) (hb ▸ ha)) using 1
@@ -387,7 +387,7 @@ private theorem exists_isPullbackSection {U : X.Opens} (s : Γ(D.sheaf, U)) :
         exact hc
       refine ⟨f.stalkMap y c, ?_⟩
       rw [LinearEquiv.apply_symm_apply]
-      refine (Scheme.Hom.stalkSpecializes_stalkMap_apply f _ _ hspec c).symm.trans ?_
+      refine (f.algebraMap_stalkMap y c).trans ?_
       rw [hc', map_mul, Scheme.Hom.coe_pullbackUnit]
     · rw [sheafι_app_sectionMk, LinearEquiv.apply_symm_apply,
         FaithfulSMul.algebraMap_injective _ X.functionField (ha.trans hb.symm)]

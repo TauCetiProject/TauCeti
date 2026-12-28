@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.Basic
 import TauCeti.Algebra.Order.BigOperators.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Weak convergence of arbitrary maps
@@ -57,10 +58,11 @@ probability does not change the weak limit.
 * `TauCeti.TendstoInOuterDistribution.limsup_measure_preimage_le`: the closed-set half of the
   portmanteau theorem, with outer probabilities.
 * `TauCeti.tendstoInOuterDistribution_iff_limsup_le`,
-  `TauCeti.tendstoInOuterDistribution_iff_le_liminf` and
+  `TauCeti.tendstoInOuterDistribution_iff_le_liminf`,
+  `TauCeti.TendstoInOuterDistribution.measure_le_of_eventually_measureReal_le` and
   `TauCeti.tendstoInOuterDistribution_iff_forall_lipschitz`: the portmanteau theorem, by closed
-  sets with outer probabilities, by open sets with inner probabilities, and by bounded Lipschitz
-  functions.
+  sets with outer probabilities, by open sets with inner probabilities, the open-set upper bound
+  from eventual outer-probability bounds, and by bounded Lipschitz functions.
 * `TauCeti.TendstoInOuterDistribution.of_tendstoInProbability_dist`: Slutsky's lemma.
 * `TauCeti.tendstoInOuterDistribution_dirac_iff` characterizes convergence to a point mass by
   convergence in outer probability.
@@ -382,6 +384,22 @@ theorem tendstoInOuterDistribution_iff_le_liminf [HasOuterApproxClosed E] [Opens
     simpa using (key Gᶜ hG.isClosed_compl).1 (h _ hG.isClosed_compl)
   · intro h F hF
     exact (key F hF).2 (by simpa using h Fᶜ hF.isOpen_compl)
+
+/-- Open-set portmanteau upper bound: if `X i` converges weakly to `L` along a non-trivial filter,
+`G` is open, and eventually `(μ i).real (X i ⁻¹' G) ≤ c`, then `L G ≤ ENNReal.ofReal c`. -/
+theorem TendstoInOuterDistribution.measure_le_of_eventually_measureReal_le
+    [HasOuterApproxClosed E] [OpensMeasurableSpace E] [∀ i, IsProbabilityMeasure (μ i)] [l.NeBot]
+    (h : TendstoInOuterDistribution X l L μ) {G : Set E} (hG : IsOpen G) {c : ℝ}
+    (hle : ∀ᶠ i in l, (μ i).real (X i ⁻¹' G) ≤ c) :
+    L G ≤ ENNReal.ofReal c := by
+  have := h.isProbabilityMeasure
+  refine (tendstoInOuterDistribution_iff_le_liminf.1 h G hG).trans ?_
+  refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
+  obtain ⟨i, hi1, hi2⟩ := (hb.and hle).exists
+  have hinner : 1 - μ i (X i ⁻¹' Gᶜ) ≤ μ i (X i ⁻¹' G) := by
+    simpa only [preimage_compl] using (μ i).one_sub_measure_compl_le (X i ⁻¹' G)
+  calc b ≤ μ i (X i ⁻¹' G) := hi1.trans hinner
+    _ ≤ ENNReal.ofReal c := by rw [← ofReal_measureReal]; exact ENNReal.ofReal_le_ofReal hi2
 
 end Topological
 
