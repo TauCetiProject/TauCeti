@@ -129,6 +129,11 @@ theorem continuous_restrict_of_continuous [TopologicalSpace X] [NormedAddCommGro
     [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiberBundle F' E'] [VectorBundle ℝ F' E']
     (hι : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F' E')) :
     Continuous (restrict (F := F) (F' := F') (n := n) ι) :=
+  -- The composite isometry `(ℝ ∙ σ x)ᗮ.subtypeₗᵢ.comp (ι x).toLinearIsometry` coerces to
+  -- `fun w ↦ (ι x w : E' x)` by definitional unfolding of `LinearIsometry.comp`,
+  -- `Submodule.subtypeₗᵢ` and `LinearIsometryEquiv.toLinearIsometry` (`LinearIsometry.coe_comp`,
+  -- `Submodule.coe_subtypeₗᵢ`, `LinearIsometryEquiv.coe_toLinearIsometry` are all `rfl`). So `hι`
+  -- and the `IsInducing` hypothesis of `continuous_restrict` concern the same map of total spaces.
   continuous_restrict ι (Continuous.isEmbedding_totalSpaceMk_linearIsometry
     (ι := fun x ↦ (ℝ ∙ σ x)ᗮ.subtypeₗᵢ.comp (ι x).toLinearIsometry) hι).isInducing
 
