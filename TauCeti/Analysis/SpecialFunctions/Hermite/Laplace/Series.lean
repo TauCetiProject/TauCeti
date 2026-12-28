@@ -72,7 +72,7 @@ polynomial specialization `D_m(y) = exp(-y² / 4) He_m(y)`.
    `|r| ≤ 1` (including the endpoints `r = ∓1`, i.e. `t = ±π / 4`) converges, its sum equals the
    rotated integral at `(x - r y) / √(1 + r²)`.
 5. **Pochhammer–Gamma normalization:** Multiplying termwise by `(s)_m (Γ(s + m))⁻¹ = (Γ s)⁻¹`
-   (`Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast`) transfers summability
+   (`Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add`) transfers summability
    (including unconditionally at the nonpositive integer poles `s = -n`, where every term vanishes),
    `M`-shifted tail holomorphy, closed-form `HasSum` (including complex `r` and `r = -tan t`), and
    radial limits directly to the Gamma-normalized Laplace kernel of `U(s - 1 / 2, x)`.
@@ -791,7 +791,7 @@ private theorem ascPochhammer_mul_hermite_mul_inv_Gamma_eq (s r : ℂ) (y : ℝ)
     r ^ m / (m ! : ℂ) * (ascPochhammer ℂ m).eval s * aeval (y : ℂ) (hermite m) *
         (Complex.Gamma (s + m))⁻¹ * I =
       (Complex.Gamma s)⁻¹ * (r ^ m / (m ! : ℂ) * aeval (y : ℂ) (hermite m) * I) := by
-  rw [Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast s m]
+  rw [Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add s m]
   ring
 
 /-- Norm-summability of the Pochhammer–Gamma–normalized Laplace–Hermite series, covering the

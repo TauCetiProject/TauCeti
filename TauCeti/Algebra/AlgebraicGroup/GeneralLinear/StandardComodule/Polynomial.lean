@@ -9,7 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Scalar
+import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.ScalarPoint
 
 /-!
 # Closed stabilizers of spaces of polynomial equations
@@ -108,22 +109,11 @@ theorem endOfPoint_polynomialComodule_scalar {A : Type*} [CommRing A] [Algebra k
     Comodule.endOfPoint (MvPolynomial (Fin n) k)
         (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a)).ofConv
         (1 ⊗ₜ[k] f) = (↑a⁻¹ : A) ^ d • (1 ⊗ₜ[k] f) := by
-  apply (MvPolynomial.algebraTensorAlgEquiv k A).injective
-  rw [map_smul, MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul,
-    algebraTensorAlgEquiv_endOfPoint_polynomialComodule]
-  have he : (fun i ↦ ∑ j, MvPolynomial.C
-      ((pointsMulEquiv n
-        (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a)))⁻¹ i j) *
-          MvPolynomial.X j) =
-      (↑a⁻¹ : A) • (MvPolynomial.X : Fin n → MvPolynomial (Fin n) A) := by
-    funext i
-    simp only [pointsMulEquiv_apply,
-      pointToGeneralLinear_generalLinearToPoint,
-      ← (Matrix.GeneralLinearGroup.scalar (Fin n)).map_inv a,
-      Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
-    simp [Matrix.diagonal_apply, apply_ite, ite_mul, MvPolynomial.smul_eq_C_mul]
-  rw [he, hf.aeval_smul_of_algebra, ← MvPolynomial.aeval_map_algebraMap A,
-    MvPolynomial.aeval_X_left_apply]
+  rw [polynomialComodule_def]
+  refine Comodule.endOfPoint_polynomial_tmul_of_isHomogeneous _ (endOfPoint_eq_smul_id ?_) hf
+  rw [← generalLinearToPoint_inv, ← map_inv, pointsMulEquiv_apply,
+    pointToGeneralLinear_generalLinearToPoint,
+    Matrix.GeneralLinearGroup.coe_scalar]
 
 end Ring
 

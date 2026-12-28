@@ -59,10 +59,11 @@ mixed finite element methods to approximation estimates.
 * `TauCeti.norm_sub_le_infDist_of_isDiscreteMixedSolution`: **quasi-optimality**. Combining the
   two, the errors `‖u - u_h‖` and `‖p - p_h‖` are bounded by explicit multiples of the best
   approximation errors `infDist u V_h` and `infDist p Q_h`.
-* `TauCeti.exists_mixed_quasi_optimal_constant`: when the two inf-sup conditions hold with fixed
-  constants `α₀, β₀ > 0`, one constant `C`, depending only on `α₀`, `β₀`, `‖A‖` and `‖B‖`, gives
-  `‖u - u_h‖ + ‖p - p_h‖ ≤ C (infDist u V_h + infDist p Q_h)` for every admissible pair of
-  subspaces, so convergence of the best approximation errors gives convergence of the method.
+* `ContinuousLinearMap.exists_mixed_quasi_optimal_constant`: when the two inf-sup conditions hold
+  with fixed constants `α₀, β₀ > 0`, one constant `C`, depending only on `α₀`, `β₀`, `‖A‖` and
+  `‖B‖`, gives `‖u - u_h‖ + ‖p - p_h‖ ≤ C (infDist u V_h + infDist p Q_h)` for every admissible
+  pair of subspaces, so convergence of the best approximation errors gives convergence of the
+  method.
 
 ## References
 
@@ -70,6 +71,9 @@ mixed finite element methods to approximation estimates.
   PDEs*, Springer, 2021: Proposition 50.1, Lemmas 50.2 and 50.3, Corollary 50.5 and Remark 50.6.
 * D. Boffi, F. Brezzi and M. Fortin, *Mixed Finite Element Methods and Applications*,
   Springer, 2013, §5.2.
+* An earlier formalization of a uniform quasi-optimality constant is
+  `exists_mixed_quasi_optimal_constant` in B. Braams, `lean-NASC`,
+  `NASC/Galerkin/VariationalAndMixed.lean`, <https://github.com/bjbraams/lean-NASC>.
 -/
 
 public section
@@ -515,7 +519,8 @@ variable (A B) in
 inf-sup condition with constant `α₀` on the discrete kernel and `b` the discrete inf-sup condition
 with constant `β₀`, every discrete solution `(uh, ph)` satisfies
 `‖u - uh‖ + ‖p - ph‖ ≤ C (infDist u V_h + infDist p Q_h)`. Ern–Guermond II, Corollary 50.5. -/
-theorem exists_mixed_quasi_optimal_constant {α₀ β₀ : ℝ} (hα₀ : 0 < α₀) (hβ₀ : 0 < β₀) :
+theorem _root_.ContinuousLinearMap.exists_mixed_quasi_optimal_constant {α₀ β₀ : ℝ}
+    (hα₀ : 0 < α₀) (hβ₀ : 0 < β₀) :
     ∃ C ≥ (0 : ℝ), ∀ (Vh : Submodule 𝕜 V) (Qh : Submodule 𝕜 Q),
       Surjective (inclusionInDoubleDual 𝕜 Vh) →
       (∀ v : discreteKernel B Vh Qh,

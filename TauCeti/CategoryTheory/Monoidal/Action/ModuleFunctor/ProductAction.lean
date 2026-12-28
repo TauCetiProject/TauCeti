@@ -290,9 +290,21 @@ theorem productAction_productActionCommute_inv_app (c : C)
     (productActionCommute M c F).inv.app m =
       c ⊴ₗ (λₗ (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m ≫
         (λₗ (F.toFunctor.obj (c ⊙ₗ m))).inv := by
-  simpa only [NatIso.inv_hom_app, IsIso.inv_comp, inv_actionHomRight, IsIso.Iso.inv_inv,
-    IsIso.Iso.inv_hom, Functor.LeftLinear.inv_δₗ, Category.assoc] using
-    (IsIso.inv_eq_inv.mpr (productAction_productActionCommute_hom_app c F m))
+  -- Expose the action objects so inversion of the composite uses the same Hom type.
+  let X := 𝟙_ C ⊙ₗ F.toFunctor.obj (c ⊙ₗ m)
+  let Y := c ⊙ₗ (𝟙_ C ⊙ₗ F.toFunctor.obj m)
+  let f : X ⟶ Y := (productActionCommute M c F).hom.app m
+  let _ : IsIso f := (Iso.app (productActionCommute M c F) m).isIso_hom
+  have forward : f = (λₗ[C] (F.toFunctor.obj (c ⊙ₗ m))).hom ≫ δₗ F.toFunctor c m ≫
+      c ⊴ₗ (λₗ[C] (F.toFunctor.obj m)).inv :=
+    productAction_productActionCommute_hom_app c F m
+  have inverse : CategoryTheory.inv f =
+      (c ⊴ₗ (λₗ[C] (F.toFunctor.obj m)).hom ≫ μₗ F.toFunctor c m ≫
+        (λₗ[C] (F.toFunctor.obj (c ⊙ₗ m))).inv : Y ⟶ X) := by
+    simpa only [IsIso.inv_comp, inv_actionHomRight, IsIso.Iso.inv_inv,
+      IsIso.Iso.inv_hom, Functor.LeftLinear.inv_δₗ, Category.assoc] using
+      (IsIso.inv_eq_inv.mpr forward)
+  exact (NatIso.inv_hom_app (productActionCommute M c F) m).symm.trans inverse
 
 end ModuleFunctor
 

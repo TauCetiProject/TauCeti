@@ -53,9 +53,13 @@ presdef := [ "b4h3a3b5c3d3f4c3e4a,b4g4f,e6f6h", ,
 
 `GetGenerators` gives the decoder's first-occurrence order `b,h,a,c,d,f,e,g`; the Lean row instead
 uses the alphabetical order `a,b,c,d,e,f,g,h`. After that explicit renaming, `DeCoxList` and its
-calls to `AddTrivialRelations` and `AddNonEdgeRelations` give the same relation multiset recorded by
-`co1Presentation_relatorLetters`, regrouped by kind. Entries 1--8 are the eight generator squares;
-entries 9--21 are
+calls to `AddTrivialRelations` and `AddNonEdgeRelations` give the relation multiset recorded by
+`co1Presentation_relatorLetters`, regrouped by kind and with four words shifted cyclically. The
+decoder writes the word of an edge in the direction of the path, so that `h3a`, `f4c` and `e4a` in
+the first path and `g4f` in the second give `(ha)^3`, `(fc)^4`, `(ea)^4` and `(gf)^4`. The Lean row
+writes the smaller index first in every edge word, here `(ah)^3`, `(cf)^4`, `(ae)^4` and `(fg)^4`.
+A cyclic shift conjugates the relator, so it does not change the normal closure. Entries 1--8 are
+the eight generator squares; entries 9--21 are
 
 ```text
 (ab)^3,(ae)^4,(ah)^3,(bc)^5,(bg)^4,(bh)^4,(cd)^3,
@@ -70,9 +74,9 @@ ac,ad,af,ag, bd,be,bf, cg,ch, de,dg,dh, eg,eh, gh.
 
 `MakeWordList` compiles an equality `x = y` as `x⁻¹y`. Entries 37--45 are therefore, in source
 order, `a⁻¹(cf)²`, `e⁻¹(bg)²`, `b⁻¹(ef)³`, `d⁻¹(bh)²`, `d⁻¹(eah)³`, `(adfh)³`, `(baefg)³`,
-`(cef)⁷`, and `(adefcefgh)³⁹`. There is no change to any word or exponent and no dropped or
-duplicated relation, only the presentation-irrelevant renaming and regrouping just described. This
-closes the row's source-to-Lean read-through.
+`(cef)⁷`, and `(adefcefgh)³⁹`. There is no change to any exponent and no dropped or duplicated
+relation, and the words change only by the presentation-irrelevant renaming, regrouping and four
+cyclic shifts just described. This closes the row's source-to-Lean read-through.
 
 The independent `FiniteSimpleGroups` comparison does not apply: at commit
 `7f09e33a9ceef6b59ce03e34cd4f0558c763e325`, that development has sporadic constructions for
@@ -94,7 +98,8 @@ These field equations and the decidable checks beside them follow the shape that
 * `TauCeti.Sporadic.co1Presentation_transcribed` and the equations for the remaining fields: the
   characterization of the sealed row.
 * `TauCeti.Sporadic.co1Presentation_relatorLetters`: the forty-five compiled words checked against
-  the decoder output in the independent source-to-Lean read-through.
+  the decoder output in the independent source-to-Lean read-through, up to the four cyclic shifts
+  described there.
 * `TauCeti.Sporadic.co1Presentation_map_length_relators`,
   `TauCeti.Sporadic.co1Presentation_totalLength` and
   `TauCeti.Sporadic.co1Presentation_relatorsCyclicallyReduced`: the three checks on the compiled
@@ -135,7 +140,8 @@ private abbrev h : Relator (Fin 8) := .gen 7
 local infixl:70 " ⬝ " => Relator.mul
 
 /-- The eight involution relations and thirteen labeled-edge relations decoded from the three
-Coxeter paths of `GPLTable.Co1.1`. -/
+Coxeter paths of `GPLTable.Co1.1`. Each edge word has the smaller index first, whatever the
+direction of the path. -/
 private def co1NodeAndEdgeRelators : List (Relator (Fin 8)) :=
   [ .pow a 2,
     .pow b 2,
@@ -216,10 +222,11 @@ involution, a labeled edge x-m-y declares `(x*y)^m` = 1, and an omitted edge dec
 Transcription notes: Expand the paths b4h3a3b5c3d3f4c3e4a, b4g4f, and e6f6h to eight square
 relations, thirteen labeled-edge relations, and fifteen omitted-edge relations. Append the nine
 words in presdef[3], interpreting each equality as left-hand inverse times right-hand side, and
-reindex the named generators alphabetically. The expected relator count and total length are
-derived from this exact expansion. The module documentation records the completed itemized
-source-to-Lean read-through. FiniteSimpleGroups does not cover Co1, so its separate
-permutation-group comparison does not apply. -/
+reindex the named generators alphabetically. Write each edge word with the smaller index first:
+for the edges h3a, f4c, e4a, and g4f this is a cyclic shift of the word given by the GPL decoder.
+The expected relator count and total length are derived from this expansion. The module
+documentation records the completed itemized source-to-Lean read-through. FiniteSimpleGroups does
+not cover Co1, so its separate permutation-group comparison does not apply. -/
 def co1Presentation : GroupPresentation where
   generatorCount := 8
   expectedRelatorCount := 45
@@ -306,8 +313,8 @@ theorem co1Presentation_transcribed :
   simp [co1Presentation, co1NodeAndEdgeRelators, co1NonedgeRelators, co1AdditionalRelators]
 
 /-- The compiled relator words of `Co₁`, generated from the nodes, edges, nonedges, and nine
-additional words of `GPLTable.Co1.1`. A letter `(i, true)` is generator `i`, while `(i, false)` is
-its inverse. -/
+additional words of `GPLTable.Co1.1`. Edge and nonedge words have the smaller index first. A letter
+`(i, true)` is generator `i`, while `(i, false)` is its inverse. -/
 theorem co1Presentation_relatorLetters :
     co1Presentation.relatorLetters =
       let powWord (w : List (Nat × Bool)) (n : ℕ) := (List.replicate n w).flatten

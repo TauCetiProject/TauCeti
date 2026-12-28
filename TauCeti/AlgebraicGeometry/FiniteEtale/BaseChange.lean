@@ -9,15 +9,18 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
-# Lifting finite étale schemes by lifting their coordinate algebras
+# Base change of finite étale schemes and of their coordinate algebras
 
-Essential surjectivity of scalar extension on finite étale algebras implies essential
-surjectivity of actual scheme pullback over the corresponding affine bases. This allows
-algebraic lifting results to be used for geometric restriction functors.
+Under the affine anti-equivalence `TauCeti.FiniteEtaleScheme.spec`, scalar extension of finite étale
+algebras along `R → S` corresponds to pullback of finite étale schemes along `Spec S ⟶ Spec R`
+(`TauCeti.FiniteEtaleScheme.baseChangeOpCompSpecIso`). So if scalar extension is essentially
+surjective, or an equivalence, then the same holds for the actual scheme pullback over the
+corresponding affine bases. This allows algebraic lifting results to be used for geometric
+restriction functors.
 
-The proof uses the affine anti-equivalence `TauCeti.FiniteEtaleScheme.spec` and the
-existing comparison `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`; it does not
-introduce a second pullback functor or a choice of affine presentation in its statement.
+The components of the comparison are those of
+`TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`; no second pullback functor or choice of
+affine presentation is introduced.
 -/
 
 public section
@@ -29,26 +32,66 @@ universe u
 
 namespace TauCeti.FiniteEtaleScheme
 
+/-- **Scalar extension of finite étale algebras is pullback of finite étale schemes.** For an
+`R`-algebra `S` and a finite étale `R`-algebra `A`, the spectrum of `S ⊗[R] A` is naturally the
+base change of `Spec A` along `Spec S ⟶ Spec R`. -/
+noncomputable def baseChangeOpCompSpecIso (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
+    (CommAlgCat.FiniteEtale.baseChange.{u} R S).op ⋙ spec (.of S) ≅
+      spec (.of R) ⋙ pullback (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  NatIso.ofComponents (fun A ↦ ObjectProperty.isoMk _
+    (specObjObjIso (.of S) ((CommAlgCat.FiniteEtale.baseChange R S).obj A.unop) ≪≫
+      -- `baseChange` has underlying algebra `S ⊗[R] A` by definition.
+      (TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv R A.unop.obj S
+        ((CommAlgCat.FiniteEtale.baseChange R S).obj A.unop).obj AlgEquiv.refl).symm ≪≫
+      (Over.pullback (Spec.algebraMap R S)).mapIso (specObjObjIso (.of R) A.unop).symm)) (by
+    intro A B f
+    ext1
+    have h₁ := spec_map_hom_comp_specObjObjIso_hom (.of S)
+      ((CommAlgCat.FiniteEtale.baseChange R S).map f.unop)
+    have h₂ := spec_map_hom_comp_specObjObjIso_hom (.of R) f.unop
+    rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at h₂
+    have h₃ := congrArg (Over.pullback (Spec.algebraMap R S)).map h₂
+    simp only [Functor.map_comp] at h₃
+    have h₄ := TauCeti.AlgebraicGeometry.homMk_SpecMap_comp_pullbackSpecIsoOfAlgEquiv_inv
+      (R := R) (T := S) (C := ((CommAlgCat.FiniteEtale.baseChange R S).obj B.unop).obj)
+      (C' := ((CommAlgCat.FiniteEtale.baseChange R S).obj A.unop).obj) AlgEquiv.refl AlgEquiv.refl
+      f.unop.hom.hom ((CommAlgCat.FiniteEtale.baseChange R S).map f.unop).hom.hom
+      -- The components of `baseChange` on morphisms are `Algebra.TensorProduct.map` by definition.
+      (fun b ↦ (Algebra.TensorProduct.map_tmul _ _ _ _).trans (by rw [map_one]; rfl))
+    -- The naturality square is obtained by pasting the squares of the three isomorphisms.
+    exact ((CommSq.mk h₁).vert_comp ((CommSq.mk h₄).vert_comp (CommSq.mk h₃.symm))).w)
+
+/-- The components of `baseChangeOpCompSpecIso` are those of
+`TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`, up to the identifications `specObjObjIso` of
+the underlying objects. -/
+theorem baseChangeOpCompSpecIso_hom_app_hom (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    (A : (CommAlgCat.FiniteEtale.{u} R)ᵒᵖ) :
+    ((baseChangeOpCompSpecIso R S).hom.app A).hom =
+      (specObjObjIso (.of S) ((CommAlgCat.FiniteEtale.baseChange R S).obj A.unop)).hom ≫
+        (TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv R A.unop.obj S
+          ((CommAlgCat.FiniteEtale.baseChange R S).obj A.unop).obj AlgEquiv.refl).inv ≫
+        (Over.pullback (Spec.algebraMap R S)).map (specObjObjIso (.of R) A.unop).inv :=
+  (rfl)
+
 /-- If scalar extension of finite étale algebras is essentially surjective, then so is
 pullback of finite étale schemes along the corresponding affine morphism. -/
 theorem essSurj_pullback_of_essSurj_baseChange (R S : Type u) [CommRing R] [CommRing S]
     [Algebra R S] [(CommAlgCat.FiniteEtale.baseChange.{u} R S).EssSurj] :
     (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).EssSurj := by
-  constructor
-  intro X
   -- Synthesis does not find the exported instance for `spec (.of S)`; apply it explicitly.
   have := essSurj_spec (.of S)
-  obtain ⟨A, ⟨eA⟩⟩ := Functor.EssSurj.mem_essImage (spec (.of S)) X
-  obtain ⟨B, ⟨eB⟩⟩ := Functor.EssSurj.mem_essImage
-    (CommAlgCat.FiniteEtale.baseChange R S) A.unop
-  refine ⟨(spec (.of R)).obj (op B), ⟨?_ ≪≫ (spec (.of S)).mapIso eB.symm.op ≪≫ eA⟩⟩
-  apply ObjectProperty.isoMk
-  rw [pullback_obj_obj, spec_obj_obj, spec_obj_obj]
-  -- Use the defining object formulas: `Over.pullback` bundles `pullback.snd`, and
-  -- `algSpec` bundles `Spec.algebraMap`. The existing component lemmas do not rewrite
-  -- these bundled `Over` objects directly. Also, `baseChange` has underlying algebra
-  -- `S ⊗[R] B.obj` by definition, so its comparison algebra equivalence is the identity.
-  exact TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv R B.obj S (S ⊗[R] B.obj)
-    (AlgEquiv.refl : S ⊗[R] B.obj ≃ₐ[S] S ⊗[R] B.obj)
+  have := Functor.essSurj_of_iso (baseChangeOpCompSpecIso R S)
+  exact ⟨fun Y ↦ ⟨_, ⟨(spec (.of R) ⋙ pullback _).objObjPreimageIso Y⟩⟩⟩
+
+/-- If scalar extension of finite étale algebras is an equivalence of categories, then so is
+pullback of finite étale schemes along the corresponding affine morphism. -/
+theorem isEquivalence_pullback_of_isEquivalence_baseChange (R S : Type u) [CommRing R]
+    [CommRing S] [Algebra R S] [(CommAlgCat.FiniteEtale.baseChange.{u} R S).IsEquivalence] :
+    (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).IsEquivalence := by
+  -- As above, the instances for `spec` have to be applied explicitly.
+  have := isEquivalence_spec (.of R)
+  have := isEquivalence_spec (.of S)
+  have := Functor.isEquivalence_of_iso (baseChangeOpCompSpecIso R S)
+  exact Functor.isEquivalence_of_comp_left (spec (.of R)) _
 
 end TauCeti.FiniteEtaleScheme

@@ -59,6 +59,8 @@ distance at most `δ` with images at distance at least `η` form a closed set.
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
 * `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
   `|f x| ≤ ‖f‖`.
+* `ContinuousMap.norm_eq_iSup_of_nonneg`: the norm of a nonnegative real-valued continuous map on a
+  compact space is the supremum of its values.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
 * `ContinuousMap.isClosed_setOf_exists_dist_le_and_le_dist`: the maps with two points at distance
@@ -157,6 +159,12 @@ theorem exists_pos_le_norm_sub_of_notMem_range {E : Type*} [CompactSpace X] [Nor
 norm. -/
 theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
   Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
+
+/-- The norm of a nonnegative continuous function on a compact space is the supremum of its values.
+On the empty space both sides are `0`. -/
+theorem norm_eq_iSup_of_nonneg [CompactSpace X] {f : C(X, ℝ)} (hf : ∀ x, 0 ≤ f x) :
+    ‖f‖ = ⨆ x, f x := by
+  simp only [f.norm_eq_iSup_norm, Real.norm_of_nonneg (hf _)]
 
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]

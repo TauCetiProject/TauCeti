@@ -41,6 +41,7 @@ integrals against Brownian motion.
 
 ## Main results
 
+* `TauCeti.WhiteNoise.elementaryWalsh_translateTime`: invariance under translations in time.
 * `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
@@ -94,6 +95,15 @@ theorem elementaryWalsh_def (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ)
             fun t ω ↦ a ω * (martingaleMeasure W t₀ (min r' t) hA hνA ω -
               martingaleMeasure W t₀ (min r t) hA hνA ω))} :=
   (rfl)
+
+/-- **Translation in time.** The noise translated by `c`, read after `t₀ + c`, has the same
+elementary integrals as the original noise after `t₀`. -/
+@[simp]
+theorem elementaryWalsh_translateTime (ℱ : Filtration ℝ≥0 mΩ) (t₀ c : ℝ)
+    (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) :
+    elementaryWalsh ℱ (t₀ + c) (fun φ ↦ W (translateTime ν c φ)) = elementaryWalsh ℱ t₀ W := by
+  simp only [elementaryWalsh_def, martingaleMeasure_eq_cylindricalWiener,
+    cylindricalWiener_translateTime]
 
 namespace elementaryWalsh
 
