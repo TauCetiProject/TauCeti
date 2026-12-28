@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Classical
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Smoothing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.HaarAverage
 
 /-!
