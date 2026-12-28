@@ -179,9 +179,7 @@ theorem exists_dyadicWhitneyProjectionFamily [Nonempty d]
         D.partialSum (Finset.Ico mn.1 mn.2 ×ˢ Finset.univ) f) (atBot ×ˢ atTop) (𝓝 f)) ∧
       Dense D.finiteSumsOfRanges := by
   have hb (q) := h.dyadicWhitneyProjection_of_hilbert (d := d) hp.le q
-  have he (q) := exists_fourierMultiplier_extension hp_top
-    (fun _ ha _ ↦ (hb q).isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ ((hb q).memLp_and_eLpNorm_le ha hap).2)
+  have he (q) := (hb q).exists_continuousLinearMap hp_top
   choose T hnorm hT _ using he
   have horth : OrthogonalIdempotents T :=
     orthogonalIdempotents_of_fourier hp_top (fun q ↦ (hb q).isFourierSymbol)
