@@ -212,6 +212,17 @@ theorem comp_base (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).base = f.base ≫ g.ba
 theorem comp_total (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).total = f.total ≫ g.total :=
   (rfl)
 
+/-- The base of an object of `Ell/B` is a scheme over `B`, through its structure morphism. -/
+instance overBase (X : EllObj B) : X.base.Over B := ⟨X.structureMap⟩
+
+/-- The structure morphism of the base of an object of `Ell/B`. -/
+@[simp]
+theorem base_over (X : EllObj B) : X.base ↘ B = X.structureMap :=
+  (rfl)
+
+/-- The morphism of bases of an arrow of `Ell/B` is a morphism of schemes over `B`. -/
+instance isOver_base (f : X ⟶ Y) : f.base.IsOver B := ⟨f.base_structureMap⟩
+
 /-! ### The cartesian factorisation -/
 
 namespace Hom

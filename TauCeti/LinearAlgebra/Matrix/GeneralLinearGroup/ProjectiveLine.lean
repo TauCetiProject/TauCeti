@@ -65,6 +65,8 @@ hold there too.
   action of `GL₂(F)` on `OnePoint F`.
 * `TauCeti.GL2Borel.stabilizer_mk_infty`: equivalently, it is the stabilizer of `[1 : 0]` in the
   projectivization `ℙ F (Fin 2 → F)`.
+* `TauCeti.gl2WeylElement_smul_mk_infty`: the Weyl element carries `[1 : 0]` to `[0 : 1]` in
+  `ℙ F (Fin 2 → F)`.
 * `TauCeti.GL2Borel.quotientEquivOnePoint_smul`: that identification is equivariant, whence
   `TauCeti.GL2Borel.natCard_fixedCosets_eq_ncard`, the fixed cosets of `g` are counted by its fixed
   points on `OnePoint F`.
@@ -324,5 +326,15 @@ theorem natCard_fixedCosets_scalar (u : Fˣ) :
 end FiniteField
 
 end GL2Borel
+
+/-- **The Weyl element carries `[1 : 0]` to `[0 : 1]`** in the projectivization
+`ℙ F (Fin 2 → F)`: `!![0, 1; 1, 0]` swaps the two coordinate lines. -/
+theorem gl2WeylElement_smul_mk_infty {F : Type u} [Field F] :
+    GL2WeylElement F • Projectivization.mk F ![(1 : F), 0] (by simp) =
+      Projectivization.mk F ![(0 : F), 1] (by simp) := by
+  rw [Projectivization.smul_mk]
+  congr 1
+  ext i
+  fin_cases i <;> simp [Matrix.GeneralLinearGroup.fin_two_smul]
 
 end TauCeti

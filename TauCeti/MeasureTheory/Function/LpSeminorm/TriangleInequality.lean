@@ -38,7 +38,8 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
-That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
+That constant is at least `1` (`ENNReal.one_le_LpAddConst`). For the `Lᵖ` distance the
+quasi-triangle inequality is `TauCeti.eLpNorm_sub_le_LpAddConst_mul_add`.
 
 For every exponent `p`, the `Lᵖ` distance to a fixed function is continuous along `Lᵖ`
 convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every
@@ -239,6 +240,14 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
+
+/-- **The quasi-triangle inequality for the `Lᵖ` distance**, through an intermediate function `g`:
+`‖f - h‖_{Lᵖ} ≤ K (‖f - g‖_{Lᵖ} + ‖g - h‖_{Lᵖ})` with `K = ENNReal.LpAddConst p`, for every exponent
+`p`. -/
+theorem eLpNorm_sub_le_LpAddConst_mul_add (p : ℝ≥0∞) (f g h : α → E) :
+    eLpNorm (f - h) p μ ≤
+      ENNReal.LpAddConst p * (eLpNorm (f - g) p μ + eLpNorm (g - h) p μ) := by
+  simpa only [sub_add_sub_cancel] using eLpNorm_add_le' (f := f - g) (g := g - h) (μ := μ) p
 
 /-- A limit in `Lᵖ` of a.e. strongly measurable functions is a.e. strongly measurable,
 for every exponent `p`, along any nontrivial filter. -/

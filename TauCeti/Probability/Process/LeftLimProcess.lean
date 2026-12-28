@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.Announces
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.StoppedValue
@@ -47,8 +48,8 @@ adapted process in discrete time.
 * `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
   left limit at `t`, then `X₋ t` belongs to every closed set which contains the path strictly before
   `t`.
-* `MeasureTheory.tendsto_stoppedValue_leftLimProcess`: along increasing times which announce `τ`,
-  the values of a path converge to the value of `X₋` at `τ`.
+* `MeasureTheory.tendsto_stoppedValue_leftLimProcess`: along times which announce `τ`, the values of
+  a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
 
@@ -175,30 +176,26 @@ theorem tendsto_coe_Iio_leftLimProcess (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t
   · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
     exact (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 (tendsto_leftLim_of_tendsto hX)
 
-/-- Let `ω` be a sample point at which the times `σ k ≤ τ` increase and announce `τ`: they are
-strictly smaller than `τ` if `τ` is not the initial time, and together they reach every time smaller
-than `τ`. If `τ ω = t` is finite and the path of `X` has a left limit at `t`, then the values of the
-path at the times `σ k` converge to the value of the left-limit process at `τ`. -/
-theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {κ : Type*} [Preorder κ]
-    {σ : κ → Ω → WithTop ι} {τ : Ω → WithTop ι} (hmono : Monotone (σ · ω))
-    (hle : ∀ k, σ k ω ≤ τ ω) (hlt : ∀ k, ⊥ < τ ω → σ k ω < τ ω)
-    (hcof : ∀ s : ι, s < τ ω → ∃ k, s ≤ σ k ω) (ht : τ ω = t)
+/-- Let `ω` be a sample point at which the times `σ n` announce `τ`. If `τ ω = t` is finite and the
+path of `X` has a left limit at `t`, then the values of the path at the times `σ n` converge to the
+value of the left-limit process at `τ`. -/
+theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {σ : ℕ → Ω → WithTop ι}
+    {τ : Ω → WithTop ι} (h : TauCeti.Announces (σ · ω) (τ ω)) (ht : τ ω = t)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    Tendsto (fun k ↦ stoppedValue X (σ k) ω) atTop (𝓝 (stoppedValue (leftLimProcess X) τ ω)) := by
+    Tendsto (fun n ↦ stoppedValue X (σ n) ω) atTop (𝓝 (stoppedValue (leftLimProcess X) τ ω)) := by
   rw [stoppedValue_of_eq ht]
-  simp only [ht] at hle hlt hcof
+  rw [ht] at h
   rcases eq_bot_or_bot_lt t with rfl | h0
-  · have hσ (k : κ) : σ k ω = (⊥ : ι) := le_bot_iff.1 (hle k)
+  · have hσ (n : ℕ) : σ n ω = (⊥ : ι) := le_bot_iff.1 (h.le n)
     simp only [stoppedValue_of_eq (hσ _), leftLimProcess_bot]
     exact tendsto_const_nhds
-  · replace hlt (k : κ) : σ k ω < t := hlt k (WithTop.coe_lt_coe.2 h0)
-    choose u hu using fun k ↦ WithTop.ne_top_iff_exists.1 (hlt k).ne_top
-    have hut (k : κ) : u k < t := WithTop.coe_lt_coe.1 (hu k ▸ hlt k)
-    have hlim : Tendsto (fun k ↦ (⟨u k, hut k⟩ : Iio t)) atTop atTop := by
+  · have hlt := h.lt (WithTop.coe_lt_coe.2 h0)
+    choose u hu using fun n ↦ WithTop.ne_top_iff_exists.1 (hlt n).ne_top
+    have hut (n : ℕ) : u n < t := WithTop.coe_lt_coe.1 (hu n ▸ hlt n)
+    have hlim : Tendsto (fun n ↦ (⟨u n, hut n⟩ : Iio t)) atTop atTop := by
       refine tendsto_atTop.2 fun x ↦ ?_
-      obtain ⟨n, hn⟩ := hcof x (WithTop.coe_lt_coe.2 x.property)
-      filter_upwards [eventually_ge_atTop n] with k hk
-      exact Subtype.coe_le_coe.1 (WithTop.coe_le_coe.1 (hu k ▸ hn.trans (hmono hk)))
+      filter_upwards [h.eventually_le (WithTop.coe_lt_coe.2 x.property)] with n hn
+      exact Subtype.coe_le_coe.1 (WithTop.coe_le_coe.1 (hu n ▸ hn))
     simp only [stoppedValue_of_eq (hu _).symm]
     exact (tendsto_coe_Iio_leftLimProcess hX).comp hlim
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
 public import TauCeti.Probability.Ergodic.SubadditiveProcess
+public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Process.PathLaw.Basic
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import Mathlib.Probability.ProductMeasure
@@ -51,9 +52,15 @@ law, so `fₙ / n` converges almost surely to `inf_{n ≥ 1} H(μ^{*n}) / n`.
   growth rate is the Avez entropy.
 * `MeasureTheory.Measure.ae_tendsto_neg_log_mconvolutionPower_prod_div`: **pathwise entropy**,
   `-(1/n) log pₙ(g₀ ⋯ g_{n-1}) → h(μ)` almost surely under the product law of the steps.
+* `MeasureTheory.Measure.ae_tendsto_neg_log_mconvolutionPower_div`: the same theorem under the law
+  of the walk on path space, started at the identity: `-(1/n) log pₙ(Xₙ) → h(μ)` almost surely.
+* `MeasureTheory.Measure.ae_tendsto_neg_log_multiplicativeWalk_pow_div`: the form for a walk started
+  at any left-regular `x`, for instance at any point of a group, in terms of the `n`-step transition
+  probabilities `pₙ(x, y)`: `-(1/n) log pₙ(x, Xₙ) → h(μ)` almost surely.
 
-The walk is written on the step space, with its position `(List.ofFn fun i : Fin n => ω i).prod`,
-the ordered product of the first `n` steps; no commutativity or cancellation is assumed.
+On the step space the position of the walk is `(List.ofFn fun i : Fin n => ω i).prod`, the ordered
+product of the first `n` steps; on path space it is the coordinate `ω n`. No commutativity is
+assumed, and cancellation is used only for the starting point of the walk.
 
 ## References
 
@@ -234,5 +241,45 @@ theorem ae_tendsto_neg_log_mconvolutionPower_prod_div (hH : countablePartitionEn
   rw [subadditiveRate_neg_log_mconvolutionPower_prod μ hH] at h
   filter_upwards [h] with ω hω
   exact EReal.tendsto_coe.1 hω
+
+/-- **Pathwise entropy from a left-regular start.** Let `μ` be a probability measure of finite
+entropy on a countable discrete monoid, and start the walk with step law `μ` at a left-regular
+element `x`, for instance at any element of a group. Almost surely, the `n`-step transition
+probability `pₙ(x, Xₙ)` from `x` to the position `Xₙ` of the walk at time `n` satisfies
+`-(1/n) log pₙ(x, Xₙ) → h(μ)`, the Avez entropy.
+
+Left regularity of `x` cannot be dropped: from an absorbing element, such as a zero, the walk does
+not move, so the limit is `0` whatever `h(μ)` is. -/
+theorem ae_tendsto_neg_log_multiplicativeWalk_pow_div (hH : countablePartitionEntropy μ id ≠ ∞)
+    {x : M} (hx : IsLeftRegular x) :
+    ∀ᵐ ω ∂(markovChainLaw (dirac x) μ.multiplicativeWalk),
+      Tendsto (fun n : ℕ => -Real.log (((μ.multiplicativeWalk ^ n) x).real {ω n}) / n) atTop
+        (𝓝 μ.avezEntropy.toReal) := by
+  have hmeas : Measurable fun (u : ℕ → M) (n : ℕ) => x * (List.ofFn fun i : Fin n => u i).prod :=
+    measurable_pi_iff.2 fun n => (measurable_of_countable fun v : Fin n → M =>
+      x * (List.ofFn v).prod).comp (by fun_prop : Measurable fun u : ℕ → M => fun i : Fin n => u i)
+  have hset : MeasurableSet {ω : ℕ → M | Tendsto (fun n : ℕ =>
+      -Real.log (((μ.multiplicativeWalk ^ n) x).real {ω n}) / n) atTop
+        (𝓝 μ.avezEntropy.toReal)} :=
+    measurableSet_tendsto _ fun n => (measurable_of_countable fun y : M =>
+      -Real.log (((μ.multiplicativeWalk ^ n) x).real {y}) / n).comp (measurable_pi_apply n)
+  rw [markovChainLaw_multiplicativeWalk, ae_map_iff hmeas.aemeasurable hset]
+  -- Left multiplication by `x` is injective, so `pₙ(x, x y) = pₙ(y)`.
+  have hmass (n : ℕ) (y : M) :
+      ((μ.multiplicativeWalk ^ n) x).real {x * y} = (μ.mconvolutionPower n).real {y} := by
+    rw [multiplicativeWalk_pow_apply, map_measureReal_apply (by fun_prop) (.singleton _),
+      ← Set.image_singleton (f := (x * ·)), Set.preimage_image_eq _ hx]
+  simpa only [hmass] using ae_tendsto_neg_log_mconvolutionPower_prod_div μ hH
+
+/-- **Pathwise entropy of a random walk on path space** (Kaimanovich–Vershik, Derriennic). Let `μ`
+be a probability measure of finite entropy on a countable discrete monoid. For the walk `Xₙ` with
+step law `μ` started at the identity, `-(1/n) log μ^{*n}{Xₙ}` converges almost surely to the Avez
+entropy `h(μ)`. -/
+theorem ae_tendsto_neg_log_mconvolutionPower_div (hH : countablePartitionEntropy μ id ≠ ∞) :
+    ∀ᵐ ω ∂(markovChainLaw (dirac 1) μ.multiplicativeWalk),
+      Tendsto (fun n : ℕ => -Real.log ((μ.mconvolutionPower n).real {ω n}) / n) atTop
+        (𝓝 μ.avezEntropy.toReal) := by
+  simpa only [multiplicativeWalk_pow_apply, one_mul, map_id'] using
+    ae_tendsto_neg_log_multiplicativeWalk_pow_div μ hH isRegular_one.left
 
 end MeasureTheory.Measure

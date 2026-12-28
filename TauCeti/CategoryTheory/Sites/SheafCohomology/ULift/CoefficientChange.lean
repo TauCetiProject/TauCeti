@@ -1,0 +1,249 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Grp.Ulift
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Images
+public import Mathlib.CategoryTheory.Preadditive.Injective.LiftingProperties
+public import TauCeti.Algebra.Category.Grp.Adjunctions
+public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
+public import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Sites.Preadditive
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.ULift
+
+/-!
+# Sheaf cohomology does not depend on the universe of the coefficients
+
+Let `(C, J)` be a site whose morphisms live in the universe `v`, and let
+`Φ = sheafCompose J AddCommGrpCat.uliftFunctor` be the functor that lifts an abelian sheaf with
+values in `AddCommGrpCat.{v}` to one with values in `AddCommGrpCat.{max v w}`. Assume that both
+sheafifications exist and that `Φ` commutes with them, as on the small étale site of a scheme. Then
+`Φ` is exact and fully faithful, and this file proves that it preserves injective objects as soon
+as `C` has an essentially small cover-dense subcategory and the lifted sheaf category
+`Sheaf J AddCommGrpCat.{max v w}` is Grothendieck abelian
+(`TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_addCommGrpCat_uliftFunctor`).
+Consequently `Φ` induces bijections on all `Ext` groups, and the cohomology of an abelian sheaf `F`
+is the cohomology of its universe lift (`CategoryTheory.Sheaf.H.uliftEquiv`):
+
+`Hⁿ(C, F) ≃+ Hⁿ(C, Φ F)`.
+
+The proof of injectivity is Baer's criterion in the form of Mathlib's
+`CategoryTheory.IsGrothendieckAbelian.generatingMonomorphisms_rlp`: an object of a Grothendieck
+abelian category is injective as soon as maps into it extend along the subobjects of a separator.
+Let `G : D ⥤ C` be cover-dense with `D` essentially small. The free abelian sheaves `ℤ[G Y]`, for
+`Y` in a small model of `D`, are lifted by `Φ` to the free abelian sheaves on the universe lifts of
+the representable presheaves
+(`TauCeti.CategoryTheory.sheafComposeAddCommGrpCatUliftFunctorFreeYonedaSheafIso`), which
+corepresent sections. So the lift of their coproduct is a separator, since a morphism of sheaves
+vanishes when it vanishes on sections over the objects `G Y`. A subobject `M` of the lift `Φ F` of
+a sheaf is again a lift: it is the image of the lift of a morphism from a small coproduct of the
+sheaves `ℤ[G Y]`, indexed by the sections of `F` whose lifts lie in `M`, and `Φ` preserves images
+(`TauCeti.CategoryTheory.exists_iso_sheafCompose_addCommGrpCat_uliftFunctor_map_of_mono`). Since
+`Φ` is full, maps from `M` into the lift of an injective sheaf extend.
+
+## Main declarations
+
+* `TauCeti.CategoryTheory.sheafComposeAddCommGrpCatUliftFunctorFreeYonedaSheafIso`: the lift of
+  `ℤ[X]` is the free abelian sheaf on the universe lift of the representable presheaf of `X`.
+* `TauCeti.CategoryTheory.exists_iso_sheafCompose_addCommGrpCat_uliftFunctor_map_of_mono`:
+  subobjects of lifted sheaves are lifted sheaves.
+* `TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_addCommGrpCat_uliftFunctor`: the
+  lift preserves injective objects.
+* `CategoryTheory.Sheaf.H.uliftEquiv`: `Hⁿ(C, F) ≃+ Hⁿ(C, Φ F)`.
+
+## References
+
+* A. Grothendieck, *Sur quelques points d'algèbre homologique*, Tôhoku Math. J. 9 (1957), §1.10,
+  for Baer's criterion in Grothendieck abelian categories.
+-/
+
+public noncomputable section
+
+open CategoryTheory Limits Opposite Abelian
+
+universe t t' w v u v₁ u₁
+
+namespace TauCeti.CategoryTheory
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+
+/-! ### The universe lift of a free abelian sheaf -/
+
+section FreeYoneda
+
+variable [HasSheafify J AddCommGrpCat.{v}] [HasSheafify J AddCommGrpCat.{max v w}]
+  [J.HasSheafCompose AddCommGrpCat.uliftFunctor.{w, v}]
+  [J.PreservesSheafification AddCommGrpCat.uliftFunctor.{w, v}]
+
+/-- **The universe lift of a free abelian sheaf.** Lifting the coefficient universe of the free
+abelian sheaf `ℤ[X]` on an object `X` gives the free abelian sheaf on the universe lift of the
+representable presheaf of `X`. -/
+def sheafComposeAddCommGrpCatUliftFunctorFreeYonedaSheafIso (X : C) :
+    (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj ((freeYonedaSheafFunctor J).obj X) ≅
+      (uliftFreeYonedaSheafFunctor.{w} J).obj X :=
+  ((sheafComposeNatIso J AddCommGrpCat.uliftFunctor.{w, v} (sheafificationAdjunction J _)
+      (sheafificationAdjunction J _)).app (yoneda.obj X ⋙ AddCommGrpCat.free)).symm ≪≫
+    (presheafToSheaf J _).mapIso (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (yoneda.obj X) AddCommGrpCat.freeCompUliftFunctorIso.{v, w} ≪≫
+      (Functor.associator _ _ _).symm)
+
+variable {J} in
+/-- Two morphisms of abelian sheaves with values in `AddCommGrpCat.{max v w}` agree if they agree
+after precomposition with every morphism out of the universe lift of a free abelian sheaf
+`ℤ[G Y]`, for a cover-dense functor `G`. -/
+private lemma hom_ext_of_comp_sheafCompose_addCommGrpCat_uliftFunctor_freeYonedaSheaf
+    {D : Type u₁} [Category.{v₁} D] (G : D ⥤ C) [G.IsCoverDense J]
+    {N N' : Sheaf J AddCommGrpCat.{max v w}} {f₁ f₂ : N ⟶ N'}
+    (h : ∀ (Y : D) (φ : (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj
+      ((freeYonedaSheafFunctor J).obj (G.obj Y)) ⟶ N), φ ≫ f₁ = φ ≫ f₂) :
+    f₁ = f₂ :=
+  Sheaf.hom_ext (Functor.IsCoverDense.hom_ext G fun Y ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
+    let R := (uliftFreeYonedaSheafCorepresentableBy J (G.obj Y)).ofIsoObj
+      (sheafComposeAddCommGrpCatUliftFunctorFreeYonedaSheafIso J (G.obj Y))
+    have h' := congrArg R.homEquiv (h Y (R.homEquiv.symm x))
+    rwa [R.homEquiv_comp, R.homEquiv_comp, Equiv.apply_symm_apply] at h')
+
+end FreeYoneda
+
+/-! ### Subobjects of lifted sheaves -/
+
+section Injective
+
+variable [HasSheafify J AddCommGrpCat.{v}] [HasSheafify J AddCommGrpCat.{max v w}]
+  [J.HasSheafCompose AddCommGrpCat.uliftFunctor.{w, v}]
+  [J.PreservesSheafification AddCommGrpCat.uliftFunctor.{w, v}]
+
+variable {J} in
+/-- **Subobjects of lifted sheaves are lifted sheaves.** Let `G : D ⥤ C` be cover-dense, with
+`D` essentially small. Every subobject `m : M ⟶ Φ F` of the universe lift of an abelian sheaf `F`
+is, up to isomorphism, the lift of a subobject `ι : F' ⟶ F`. -/
+theorem exists_iso_sheafCompose_addCommGrpCat_uliftFunctor_map_of_mono {D : Type u₁}
+    [Category.{v₁} D] (G : D ⥤ C) [G.IsCoverDense J] [EssentiallySmall.{v} D]
+    {F : Sheaf J AddCommGrpCat.{v}} {M : Sheaf J AddCommGrpCat.{max v w}}
+    (m : M ⟶ (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj F) [Mono m] :
+    ∃ (F' : Sheaf J AddCommGrpCat.{v}) (ι : F' ⟶ F) (_ : Mono ι)
+      (e : (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj F' ≅ M),
+      e.hom ≫ m = (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).map ι := by
+  -- `F'` is the image of the morphism to `F` from the coproduct of the free sheaves `ℤ[G Y]`
+  -- indexed by the sections of `F` over the objects `G Y` whose lifts lie in `M`. Its lift is the
+  -- image of the lifted morphism, because `Φ` preserves images, and that image is `M`, because `M`
+  -- is generated by its sections over the objects `G Y`. The objects `Y` run over a small model
+  -- of `D`.
+  let Φ := sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}
+  let G' := (equivSmallModel.{v} D).inverse ⋙ G
+  let R (Y : SmallModel.{v} D) := (uliftFreeYonedaSheafCorepresentableBy J (G'.obj Y)).ofIsoObj
+    (sheafComposeAddCommGrpCatUliftFunctorFreeYonedaSheafIso J (G'.obj Y))
+  -- The sections of `F` over the objects `G' Y` whose lifts are sections of `M`.
+  let T := Σ Y : SmallModel.{v} D,
+    {g : F.obj.obj (op (G'.obj Y)) // ∃ x, m.hom.app _ x = ULift.up g}
+  let Z : T → Sheaf J AddCommGrpCat.{v} := fun i ↦ (freeYonedaSheafFunctor J).obj (G'.obj i.1)
+  let ψ (i : T) : Φ.obj (Z i) ⟶ M := (R i.1).homEquiv.symm i.2.property.choose
+  -- Instance search for these colimits times out through unrelated instances.
+  have : HasColimitsOfShape (Discrete T) (Sheaf J AddCommGrpCat.{v}) :=
+    Sheaf.instHasColimitsOfShape
+  let hc := isColimitCofanMkObjOfIsColimit Φ _ _ (coproductIsCoproduct Z)
+  let P : Φ.obj (∐ Z) ⟶ M := Cofan.IsColimit.desc hc ψ
+  let φ : ∐ Z ⟶ F := Sigma.desc fun i ↦ Φ.preimage (ψ i ≫ m)
+  have hP (i : T) : Φ.map (Sigma.ι Z i) ≫ P = ψ i := Cofan.IsColimit.fac hc ψ i
+  have hPm : P ≫ m = Φ.map φ := Cofan.IsColimit.hom_ext hc _ _ fun i ↦ by
+    -- The injections of the lifted cofan are the lifts of the coproduct injections.
+    change Φ.map (Sigma.ι Z i) ≫ P ≫ m = Φ.map (Sigma.ι Z i) ≫ Φ.map φ
+    rw [reassoc_of% hP i, ← Φ.map_comp, Sigma.ι_comp_desc, Functor.map_preimage]
+  have hinj (Y : SmallModel.{v} D) : Function.Injective (m.hom.app (op (G'.obj Y))) := by
+    have : Mono m.hom := (sheafToPresheaf J _).map_mono m
+    exact (AddCommGrpCat.mono_iff_injective _).1 inferInstance
+  have : Epi P := ⟨fun {N'} f₁ f₂ h ↦
+      hom_ext_of_comp_sheafCompose_addCommGrpCat_uliftFunctor_freeYonedaSheaf G' fun Y φ ↦ by
+    -- Every morphism `φ` out of the lift of `ℤ[G Y]` is one of the `ψ i`.
+    let i : T := ⟨Y, ⟨(m.hom.app _ ((R Y).homEquiv φ)).down, _, rfl⟩⟩
+    have hφ : ψ i = φ := (R Y).homEquiv.injective
+      ((Equiv.apply_symm_apply _ _).trans (hinj Y i.2.property.choose_spec))
+    rw [← hφ, ← hP i, Category.assoc, h, Category.assoc]⟩
+  have := strongEpi_of_epi P
+  refine ⟨image φ, image.ι φ, inferInstance,
+    (CategoryTheory.PreservesImage.iso Φ φ).symm ≪≫ (image.isoStrongEpiMono P m hPm).symm, ?_⟩
+  rw [Iso.trans_hom, Iso.symm_hom, Iso.symm_hom, Category.assoc,
+    image.isoStrongEpiMono_inv_comp_mono, CategoryTheory.PreservesImage.inv_comp_image_ι_map]
+
+variable {J} in
+/-- **Lifting the coefficient universe preserves injective sheaves.** Let `G : D ⥤ C` be a
+cover-dense functor from an essentially small category, and assume that the category of abelian
+sheaves with values in `AddCommGrpCat.{max v w}` is Grothendieck abelian. Then the universe lift
+of an injective abelian sheaf with values in `AddCommGrpCat.{v}` is injective among abelian sheaves
+with values in `AddCommGrpCat.{max v w}`. -/
+theorem preservesInjectiveObjects_sheafCompose_addCommGrpCat_uliftFunctor {D : Type u₁}
+    [Category.{v₁} D] (G : D ⥤ C) [G.IsCoverDense J] [EssentiallySmall.{v} D]
+    [IsGrothendieckAbelian.{t} (Sheaf J AddCommGrpCat.{max v w})] :
+    (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).PreservesInjectiveObjects where
+  injective_obj {I} _ := by
+    -- By Baer's criterion (`CategoryTheory.IsGrothendieckAbelian.generatingMonomorphisms_rlp`), it
+    -- suffices to extend maps along the subobjects of a separator: the lift of the coproduct of the
+    -- free sheaves on the objects of a small model of `D` is one, and its subobjects are lifts.
+    let Φ := sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}
+    let G' := (equivSmallModel.{v} D).inverse ⋙ G
+    let Z : SmallModel.{v} D → Sheaf J AddCommGrpCat.{v} :=
+      fun k ↦ (freeYonedaSheafFunctor J).obj (G'.obj k)
+    have : HasColimitsOfShape (Discrete (SmallModel.{v} D)) (Sheaf J AddCommGrpCat.{v}) :=
+      Sheaf.instHasColimitsOfShape
+    let hc := isColimitCofanMkObjOfIsColimit Φ _ _ (coproductIsCoproduct Z)
+    have hsep : IsSeparator (Φ.obj (∐ Z)) := isSeparator_of_isColimit_cofan
+      (fun _ _ _ _ h ↦ hom_ext_of_comp_sheafCompose_addCommGrpCat_uliftFunctor_freeYonedaSheaf G'
+        fun k ↦ h _ (ObjectProperty.ofObj_apply _ k)) hc
+    rw [injective_iff_rlp_monomorphisms_zero,
+      ← IsGrothendieckAbelian.generatingMonomorphisms_rlp hsep]
+    rintro _ _ _ ⟨S⟩
+    refine ⟨fun {f g} sq ↦ ?_⟩
+    obtain ⟨F', ι, _, e, he⟩ :=
+      exists_iso_sheafCompose_addCommGrpCat_uliftFunctor_map_of_mono G S.arrow
+    let f₀ := Φ.preimage (e.hom ≫ f)
+    exact ⟨⟨{
+      l := Φ.map (Injective.factorThru f₀ ι)
+      fac_left := by
+        rw [← cancel_epi e.hom, ← Category.assoc, he, ← Φ.map_comp, Injective.comp_factorThru,
+          Functor.map_preimage]
+      fac_right := (isZero_zero _).eq_of_tgt _ _ }⟩⟩
+
+end Injective
+
+end TauCeti.CategoryTheory
+
+namespace CategoryTheory.Sheaf.H
+
+open TauCeti.CategoryTheory
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] [HasSheafify J AddCommGrpCat.{max v w}]
+  [J.HasSheafCompose AddCommGrpCat.uliftFunctor.{w, v}]
+  [J.PreservesSheafification AddCommGrpCat.uliftFunctor.{w, v}]
+  [EnoughInjectives (Sheaf J AddCommGrpCat.{v})] [HasExt.{t} (Sheaf J AddCommGrpCat.{v})]
+  [HasExt.{t'} (Sheaf J AddCommGrpCat.{max v w})]
+  [(sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).PreservesInjectiveObjects]
+
+/-- **Sheaf cohomology does not depend on the universe of the coefficients.** If the universe lift
+`Φ` of abelian sheaves preserves injective objects
+(`TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_addCommGrpCat_uliftFunctor`), then
+`Hⁿ(C, F) ≃+ Hⁿ(C, Φ F)`, through the map that `Φ` induces on `Ext` groups and the identification
+of the lift of the constant sheaf `ℤ` with the constant sheaf `ℤ`. -/
+def uliftEquiv (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
+    F.H.{t} n ≃+ ((sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj F).H.{t'} n :=
+  (AddEquiv.ofBijective _ (Functor.mapExt_bijective_of_preservesInjectiveObjects _ _ F n)).trans
+    (TauCeti.extAddEquivOfIso (sheafComposeAddCommGrpCatUliftFunctorConstantSheafIso J)
+      (Iso.refl _) n)
+
+/-- The isomorphism `CategoryTheory.Sheaf.H.uliftEquiv` applies the universe lift to a class and
+precomposes with the identification of the constant sheaves `ℤ`. -/
+lemma uliftEquiv_apply (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) (x : F.H.{t} n) :
+    uliftEquiv F n x =
+      (Ext.mk₀ (sheafComposeAddCommGrpCatUliftFunctorConstantSheafIso J).inv).comp
+        ((sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).mapExtAddHom _ F n x) (zero_add n) := by
+  simp [uliftEquiv]
+
+end CategoryTheory.Sheaf.H

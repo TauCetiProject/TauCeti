@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
+import TauCeti.RingTheory.Noetherian.Hopfian
 
 /-!
 # Quotient morphisms followed by an isomorphism
@@ -18,6 +20,9 @@ the closed immersion of `Spec X` with image the closed subgroup cut out by `I`.
 More generally, following a surjective morphism `f : H ⟶ X` by an isomorphism `e : X ≅ Y` keeps
 it surjective and does not change its Hopf-ideal kernel.
 
+If `H` is Noetherian, then `H ⧸ I` is isomorphic to `H` itself only for `I = ⊥`: a proper closed
+subgroup of `Spec H` is not isomorphic to `Spec H`.
+
 ## Main declarations
 
 * `CommHopfAlgCat.comp_iso_hom_surjective`: a surjective morphism followed by an isomorphism is
@@ -26,6 +31,8 @@ it surjective and does not change its Hopf-ideal kernel.
   isomorphism does not change its Hopf-ideal kernel.
 * `CommHopfAlgCat.mkQuotient_comp_hom_surjective`: the composite `H ⟶ H ⧸ I ≅ X` is surjective.
 * `CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom`: its Hopf-ideal kernel is `I`.
+* `CommHopfAlgCat.nonempty_quotient_iso_iff`: for Noetherian `H`, the quotient `H ⧸ I` is
+  isomorphic to `H` if and only if `I = ⊥`.
 -/
 
 public section
@@ -67,5 +74,14 @@ theorem kerOfSurjective_mkQuotient_comp_hom (e : quotient H I ≅ X) :
       I :=
   (kerOfSurjective_comp_iso_hom (mkQuotient_surjective H I) e _).trans
     (HopfIdeal.kerOfSurjective_mkBialgHom I)
+
+/-- **A proper closed subgroup of a Noetherian affine group is not isomorphic to the whole group.**
+If `H` is a Noetherian ring, then `H ⧸ I` is isomorphic to `H` if and only if `I = ⊥`. -/
+theorem nonempty_quotient_iso_iff [IsNoetherianRing H] : Nonempty (quotient H I ≅ H) ↔ I = ⊥ := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨quotientBotIso H⟩⟩
+  -- The composite `H ⟶ H ⧸ I ≅ H` is a surjective endomorphism, hence injective, with kernel `I`.
+  rw [← kerOfSurjective_mkQuotient_comp_hom e, HopfIdeal.kerOfSurjective_eq_bot_iff]
+  exact RingHom.injective_of_surjective_of_isNoetherianRing
+    ((mkQuotient H I ≫ e.hom).hom : H →+* H) (mkQuotient_comp_hom_surjective e)
 
 end CommHopfAlgCat

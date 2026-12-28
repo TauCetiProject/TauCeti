@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
 /-!
@@ -51,16 +52,13 @@ private theorem invariants_mem_range_groupNorm {U : OpenNormalSubgroup Gal(L/K)}
         (FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ))).range := by
   classical
   let := Fintype.ofFinite (Gal(L/K) ⧸ U.toSubgroup)
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
-  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x := by
-    rw [InfiniteGalois.normalAutEquivQuotient_apply]
-    exact AlgEquiv.restrictNormal_commutes σ F x
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.quotientOpenNormalSubgroupEquiv U
+  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
+    InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply U σ x
   have : Finite F := Finite.of_injective _ (Module.finBasis K F).equivFun.injective
   obtain ⟨a, ha⟩ := (InfiniteGalois.mem_bot_iff_fixed (k := K)
     (((m : FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)) : Additive Lˣ).toMul : L)).2
@@ -101,13 +99,11 @@ theorem subsingleton_H2_quotient_additive_units_of_finite {U : OpenNormalSubgrou
     Subsingleton (H2 (Gal(L/K) ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ))) := by
   classical
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.quotientOpenNormalSubgroupEquiv U
   have : Finite F := Finite.of_injective _ (Module.finBasis K F).equivFun.injective
   have : IsCyclic (Gal(L/K) ⧸ U.toSubgroup) := e.isCyclic.mpr inferInstance
   let := Fintype.ofFinite (Gal(L/K) ⧸ U.toSubgroup)

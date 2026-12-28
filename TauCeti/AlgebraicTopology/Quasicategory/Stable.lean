@@ -27,11 +27,14 @@ cocone (`SSet.square.cocone σ`) under its span `σ(1, 0) ⟵ σ(0, 0) ⟶ σ(0,
 (`SSet.square.span σ`), with cone point `σ(1, 1)`, and it is a *pushout square*
 (`SSet.IsPushoutSquare`) if this is a colimit cocone. The edges of the cospan and the span are
 edges of the square (`SSet.square.ι_zero_comp_cospan`, `SSet.square.ι_one_comp_cospan`,
-`SSet.square.ι_two_comp_span`, `SSet.square.ι_one_comp_span`), so that the cospan only depends
-on the two edges into `(1, 1)` (`SSet.square.cospan_eq_of_edge_eq`). The legs of the cone at the
-vertices `0` and `1` of the cospan are the edges of the square from `(0, 0)` to `(1, 0)` and to
-`(0, 1)` (`SSet.square.edge_cone_horn_const_zero`, `SSet.square.leg_horn_const_zero_edge`,
-`SSet.square.leg_horn_const_one_edge`). Every limit cone over a cospan
+`SSet.square.ι_two_comp_span`, `SSet.square.ι_one_comp_span`; for the images of the two edges of
+`Λ[2, 2]`, `SSet.square.edge₀₂_map_cospan_edge` and `SSet.square.edge₁₂_map_cospan_edge`), so that
+the cospan only depends on the two edges into `(1, 1)` (`SSet.square.cospan_eq_of_edge_eq`). The
+legs of the cone at the vertices `0` and `1` of the cospan are the edges of the square from `(0, 0)`
+to `(1, 0)` and to `(0, 1)` (`SSet.square.edge_cone_horn_const_zero`,
+`SSet.square.leg_horn_const_zero_edge`, `SSet.square.leg_horn_const_one_edge`, and
+`SSet.square.leg_edge_eq_edgeFst`, `SSet.square.leg_edge_eq_edgeSnd` for these vertices written as
+the sources of the two edges of the cospan). Every limit cone over a cospan
 `Λ[2, 2] ⟶ X` is a pullback square with that cospan (`SSet.exists_isPullbackSquare_of_isLimit`),
 and every colimit cocone under a span `Λ[2, 0] ⟶ X` a pushout square with that span
 (`SSet.exists_isPushoutSquare_of_isColimit`). In particular, if all spans have colimits, two edges
@@ -127,6 +130,18 @@ lemma ι_one_comp_cospan (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
       CartesianMonoidalCategory.lift (const (stdSimplex.const 1 1 _)) (𝟙 Δ[1]) ≫ σ := by
   rw [cospan_def, ι_one_comp_inr_comp_coneIso_hom_assoc]
 
+/-- The cospan of `σ` sends the edge of `Λ[2, 2]` from `0` to `2` to the edge of `σ` from `(1, 0)`
+to `(1, 1)`. -/
+lemma edge₀₂_map_cospan_edge (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
+    (horn₂₂.edge₀₂.map (cospan σ)).edge = (edgeSnd σ 1).edge := by
+  rw [Edge.map_edge, horn₂₂.edge₀₂_edge, ← yonedaEquiv_comp, ι_one_comp_cospan, edgeSnd_edge]
+
+/-- The cospan of `σ` sends the edge of `Λ[2, 2]` from `1` to `2` to the edge of `σ` from `(0, 1)`
+to `(1, 1)`. -/
+lemma edge₁₂_map_cospan_edge (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
+    (horn₂₂.edge₁₂.map (cospan σ)).edge = (edgeFst σ 1).edge := by
+  rw [Edge.map_edge, horn₂₂.edge₁₂_edge, ← yonedaEquiv_comp, ι_zero_comp_cospan, edgeFst_edge]
+
 /-- A square `σ`, as a cone over its cospan with cone point `σ(0, 0)`: a vertex of the slice over
 `SSet.square.cospan σ`. -/
 noncomputable def cone (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (slice (cospan σ)) _⦋0⦌ :=
@@ -163,6 +178,24 @@ lemma leg_horn_const_one_edge {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) _
   rw [slice.leg_edge, hc, edgeSnd_edge, yonedaEquiv_symm_zero, horn₂₂.const_horn_const_one,
     ← stdSimplexIso_inv_comp_map_ι₁₂_comp_coneIso_hom]
   simp only [Category.assoc]
+
+/-- `SSet.square.leg_horn_const_zero_edge` with the vertex `0` of the cospan written as the source
+of its edge from `0` to `2`, as in the type of `SSet.horn₂₂.edge₀₂`. -/
+lemma leg_edge_eq_edgeFst {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) _⦋0⦌}
+    {σ : Δ[1] ⊗ Δ[1] ⟶ X} (hc : (slice.objEquiv c).val = coneIso.hom ≫ σ) :
+    (slice.leg c ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv horn₂₂.ι₀₂))).edge =
+      (edgeFst σ 0).edge := by
+  rw [horn₂₂.δ_one_yonedaEquiv_ι₀₂]
+  exact leg_horn_const_zero_edge hc
+
+/-- `SSet.square.leg_horn_const_one_edge` with the vertex `1` of the cospan written as the source
+of its edge from `1` to `2`, as in the type of `SSet.horn₂₂.edge₁₂`. -/
+lemma leg_edge_eq_edgeSnd {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) _⦋0⦌}
+    {σ : Δ[1] ⊗ Δ[1] ⟶ X} (hc : (slice.objEquiv c).val = coneIso.hom ≫ σ) :
+    (slice.leg c ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv horn₂₂.ι₁₂))).edge =
+      (edgeSnd σ 0).edge := by
+  rw [horn₂₂.δ_one_yonedaEquiv_ι₁₂]
+  exact leg_horn_const_one_edge hc
 
 /-- The cospan of a square only depends on its two edges into the vertex `(1, 1)`. -/
 lemma cospan_eq_of_edge_eq {σ τ : Δ[1] ⊗ Δ[1] ⟶ X}

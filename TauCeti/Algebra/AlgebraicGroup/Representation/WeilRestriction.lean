@@ -37,6 +37,8 @@ Calegari, Gee and Pilloni test adelic neatness of levels of `GSp₄` over `F`.
 ## Main definitions
 
 * `TauCeti.Algebra.WeilRestriction.comodule`: the Weil restriction of a representation.
+* `TauCeti.Algebra.WeilRestriction.lsmulHom`: multiplication by an element of `B`, as an
+  endomorphism of the Weil restriction of a representation.
 
 ## Main results
 
@@ -101,6 +103,37 @@ theorem comodule_coact_apply (m : M) :
   let _ := Comodule.Corestrict (R := B) (C := H) (M := M) (universalPointBialgHom A B H).toCoalgHom
   rw [comodule, Comodule.restrictScalars_coact, Comodule.restrictScalarsCoact_apply,
     Comodule.corestrict_coact_apply, universalPointBialgHom_toLinearMap, LinearMap.lTensor_def]
+
+variable (A H) in
+/-- Multiplication by `b : B` is an endomorphism of the Weil restriction of `M`: the points of
+`Res_{B/A} G` act `B`-linearly on `M`. -/
+noncomputable def lsmulHom (b : B) :
+    letI := comodule A B H M
+    Comodule.Hom A (WeilRestriction A B H) M M :=
+  letI := comodule A B H M
+  { Algebra.lsmul A A M b with
+    map_coact := LinearMap.ext fun m ↦ by
+      have h (z : M ⊗[A] WeilRestriction A B H) :
+          TensorProduct.map (Algebra.lsmul A A M b) LinearMap.id z = b • z :=
+        (TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor b z).symm
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, h, comodule_coact_apply, Algebra.lsmul_coe,
+        comodule_coact_apply, map_smul, map_smul, map_smul] }
+
+variable (A H) in
+/-- The linear map underlying `lsmulHom A H M b` is multiplication by `b`. -/
+@[simp]
+theorem lsmulHom_toLinearMap (b : B) :
+    letI := comodule A B H M
+    (lsmulHom A H M b).toLinearMap = Algebra.lsmul A A M b :=
+  (rfl)
+
+variable (A H) in
+/-- `lsmulHom A H M b` sends `m` to `b • m`. -/
+@[simp]
+theorem lsmulHom_apply (b : B) (m : M) :
+    letI := comodule A B H M
+    lsmulHom A H M b m = b • m :=
+  (rfl)
 
 variable {M} {T : Type*} [CommRing T] [Algebra A T]
 

@@ -63,6 +63,8 @@ and `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` for `0 < ρ < ρ₀` whenever `B
   at every point of `W`.
 * `Euclidean.IsStationary.upperDensity_le_densityRatio`: the density of a stationary varifold is
   at most each of its mass ratios on balls in `W`.
+* `Euclidean.IsStationary.monotone_densityRatio`: for a varifold stationary in all of `E`, the mass
+  ratio is non-decreasing on all of `ℝ`.
 * `Euclidean.IsStationary.hasDensity_weight`: for a stationary varifold the density
   `Θᵏ(‖V‖, x)` exists and
   `ω_k Θᵏ(‖V‖, x) = ρ⁻ᵏ ‖V‖(B_ρ(x)) - ∫_{r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV`, by letting the inner
@@ -289,6 +291,18 @@ theorem IsStationary.monotoneOn_densityRatio [IsFiniteMeasureOnCompacts V] (hV :
     (hW : ball x ρ₀ ⊆ W) : MonotoneOn ((weight V).densityRatio k x) (Ioo 0 ρ₀) := by
   simpa using monotoneOn_exp_mul_densityRatio (Λ := 0) hW fun t _ ↦ by
     simp [hV.firstVariationMass_eq_zero]
+
+/-- **Monotonicity of the mass ratio in the large.** If `V` is stationary in all of `E`, the mass
+ratio `R ↦ ‖V‖(B_R(x)) / (ω_k Rᵏ)` is non-decreasing (it vanishes for `R ≤ 0`). -/
+theorem IsStationary.monotone_densityRatio {V : Measure ((⊤ : Opens E) × grassmannian ℝ E k)}
+    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (x : E) :
+    Monotone ((weight V).densityRatio k x) := by
+  intro a b hab
+  rcases le_or_gt a 0 with ha | ha
+  · rw [Measure.densityRatio_of_nonpos _ k x ha]
+    exact zero_le
+  exact hV.monotoneOn_densityRatio (ρ₀ := b + 1) (fun _ _ ↦ trivial)
+    ⟨ha, by linarith⟩ ⟨ha.trans_le hab, by linarith⟩ hab
 
 /-- **The density of a stationary varifold is bounded by its mass ratios.** If `V` is stationary
 in `W` and `B_ρ₀(x) ⊆ W`, then `Θ^{*k}(‖V‖, x) ≤ ‖V‖(B_ρ(x)) / (ω_k ρᵏ)` for every

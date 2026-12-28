@@ -31,6 +31,8 @@ free group for some `n ≠ 0`, then so does `g`.
   of the abelianization as a `ℤ`-module.
 * `FreeGroup.expSum`: the exponent-sum homomorphism `F_ι →* ℤ^ι`, `g_i ↦ e_i`, which is the
   coordinate map of that basis for the standard basis of `F_ι` (`FreeGroup.expSum_eq_repr`).
+* `FreeGroupBasis.expSum_repr`: exponent sums in any free basis give the coordinates of the
+  corresponding class in the abelianization.
 * `FreeGroup.lift_apply_eq_prod_zpow`: a homomorphism from `F_ι` to a commutative group sends `w`
   to the product of the images of the generators raised to their exponent sums in `w`.
 * `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
@@ -249,3 +251,24 @@ theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
 
 
 end FreeGroup
+
+namespace FreeGroupBasis
+
+variable {ι G : Type*} [Group G] [DecidableEq ι]
+
+/-- Exponent sums in the word representing `g` in a free basis are the coordinates of its
+class in the corresponding basis of the abelianization. -/
+theorem expSum_repr (b : FreeGroupBasis ι G) (g : G) :
+    (FreeGroup.expSum (b.repr g)).toAdd =
+      ⇑(b.abelianizationBasis.repr (.ofMul (Group.Abelianization.of g))) := by
+  let e : Additive (Group.Abelianization G) ≃ₗ[ℤ]
+      Additive (Group.Abelianization (FreeGroup ι)) :=
+    b.repr.abelianizationCongr.toAdditive.toIntLinearEquiv
+  have he : b.abelianizationBasis.repr = e.trans (ofFreeGroup ι).abelianizationBasis.repr := by
+    refine Module.Basis.repr_eq_iff'.mpr fun i => ?_
+    rw [LinearEquiv.trans_apply, ← Module.Basis.apply_eq_iff]
+    simp [e]
+  rw [FreeGroup.expSum_eq_repr, he]
+  simp [e]
+
+end FreeGroupBasis

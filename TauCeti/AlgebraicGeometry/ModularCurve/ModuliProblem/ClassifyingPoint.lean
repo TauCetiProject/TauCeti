@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 public import TauCeti.CategoryTheory.Yoneda
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
@@ -28,6 +29,11 @@ isomorphism classes of pairs `(W, α)`.
 A morphism of moduli problems `φ : 𝒫 ⟶ 𝒬` induces a morphism of representing objects, which sends
 the classifying point of `(W, α)` to that of `(W, φ(α))`.
 
+Weierstrass equations also detect two properties of a moduli problem. If `𝒫` is rigid, a change of
+variables which carries `W` to itself and fixes a level structure on `W` is trivial. If `𝒫` is
+representable and surjective over `Ell/B`, for an arbitrary base `B`, its moduli scheme is
+surjective over `B`, as there are elliptic curves over every field.
+
 ## Main definitions
 
 * `CategoryTheory.Functor.RepresentableBy.classifyingPoint`: the `R`-point of the moduli scheme
@@ -41,6 +47,10 @@ the classifying point of `(W, α)` to that of `(W, φ(α))`.
   of the moduli scheme is a classifying point.
 * `CategoryTheory.Functor.RepresentableBy.map_classifyingPoint`: classifying points are natural in
   the moduli problem.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid.eq_one_of_map_eq`: for a rigid problem, a change
+  of variables fixing a Weierstrass equation and a level structure on it is trivial.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.surjective_structureMap`: the moduli scheme of
+  a problem which is surjective over `Ell/B` is surjective over `B`.
 
 ## References
 
@@ -93,7 +103,7 @@ theorem classifyingPoint_eq_iff {W' : WeierstrassCurve R} [W'.IsElliptic]
     {α : P.obj (op W.toEllObj)} {α' : P.obj (op W'.toEllObj)} :
     h.classifyingPoint W α = h.classifyingPoint W' α' ↔
       ∃ (C : VariableChange R) (hC : W' = C • W),
-        α' = P.map (eqToHom (by subst hC; rfl) ≫ (W.toEllObjVariableChangeIso C).hom).op α := by
+        α' = P.map (eqToHom (toEllObj_congr hC) ≫ (W.toEllObjVariableChangeIso C).hom).op α := by
   constructor
   · intro hα
     -- the classifying arrow of `α'` factors through that of `α` over the identity
@@ -143,3 +153,42 @@ theorem map_classifyingPoint (φ : P ⟶ Q) (α : P.obj (op W.toEllObj)) :
   exact congrArg EllObj.Hom.base (h'.homEquiv.injective (by simp))
 
 end CategoryTheory.Functor.RepresentableBy
+
+namespace TauCeti.AlgebraicGeometry.ModuliProblem
+
+/-- **Rigidity on Weierstrass equations.** Let `𝒫` be a rigid moduli problem over `Ell/Spec R`. If a
+change of variables `C` carries the Weierstrass equation `W` to itself and fixes a `𝒫`-structure on
+`W`, then `C` is trivial. -/
+theorem IsRigid.eq_one_of_map_eq {R : Type u} [CommRing R] {P : ModuliProblem (Spec (.of R))}
+    (hP : P.IsRigid) {W : WeierstrassCurve R} [W.IsElliptic] {C : VariableChange R}
+    (h : C • W = W) (α : P.obj (op W.toEllObj))
+    (hα : P.map (eqToHom (toEllObj_congr h.symm) ≫ (W.toEllObjVariableChangeIso C).hom).op α = α) :
+    C = 1 :=
+  (W.eqToHom_comp_toEllObjVariableChangeIso_hom_eq_id_iff h).mp
+    ((isRigid_iff P).mp hP _ (EllObj.Hom.toEllObj_hom_base _) α hα)
+
+/-- **The moduli scheme of a surjective problem is surjective over the base.** Let `𝒫` be a
+relatively representable moduli problem which is surjective over `Ell/B`. If `𝒫` is represented by
+an elliptic curve over `S`, then `S ⟶ B` is surjective. -/
+theorem RelRepData.surjective_structureMap {B : Scheme.{u}} {P : ModuliProblem B}
+    (D : P.RelRepData) (hD : D.HasProperty @Surjective) {U : EllObj B} (R : P.RepresentableBy U) :
+    Surjective U.structureMap := by
+  classical
+  refine ⟨fun b ↦ ?_⟩
+  -- a curve over the residue field at `b` has a `𝒫`-structure over some scheme `T` over the field
+  let X : EllObj B := ⟨_, B.fromSpecResidueField b,
+    (WeierstrassCurve.ofJ (0 : B.residueField b)).toEllipticCurveGeom⟩
+  obtain ⟨s⟩ : Nonempty (Spec (B.residueField b)) := inferInstance
+  obtain ⟨T, ⟨t, -⟩, ⟨α⟩⟩ := D.hasProperty_surjective_iff.mp hD X s
+  have h := (R.homEquiv.symm α).base_structureMap
+  rw [EllObj.baseChangeFunctor_obj_structureMap] at h
+  have ht : (T.hom ≫ X.structureMap) t = b := by
+    rw [Scheme.Hom.comp_apply]
+    exact B.fromSpecResidueField_apply b (T.hom t)
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition, so `t` is one of its points
+  let t' : (X.baseChangeFunctor.obj T).base := t
+  refine ⟨(R.homEquiv.symm α).base t', ?_⟩
+  rw [← Scheme.Hom.comp_apply, h]
+  exact ht
+
+end TauCeti.AlgebraicGeometry.ModuliProblem

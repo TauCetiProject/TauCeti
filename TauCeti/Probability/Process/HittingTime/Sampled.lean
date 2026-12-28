@@ -10,6 +10,8 @@ public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
+import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.LeftRight
 
@@ -32,12 +34,23 @@ probabilities are summable. The time `σ` need not be a stopping time. This is u
 constructing localizing sequences on a raw filtration, for processes whose paths are regular only
 almost surely.
 
+On a densely ordered index, a continuous path starting at or below a level stays at or below it when
+stopped at the sampled hit of a lower level, for sufficiently many sampling times.
+
 ## Main declarations
 
 * `TauCeti.sampledHit`: the first hit of a set along a finite set of times.
 * `TauCeti.sampledHit_eq_coe_iff`: its finite values are the least sampling times at which the
   process lies in the set.
 * `MeasureTheory.Adapted.isStoppingTime_sampledHit`: it is a stopping time.
+* `DenseRange.eventually_forall_stoppedProcess_sampledHit_le`: for `b < c`, a continuous path
+  starting at or below `c` and stopped at the sampled hit of `(b, ∞)` stays at or below `c`, along
+  sufficiently many terms of a dense sequence containing the times isolated on the left.
+* `MeasureTheory.Adapted.exists_isStoppingTime_rightCont_ae_eq_hittingAfter`: for an adapted process
+  on a second-countable, conditionally complete time axis with a least element, for which membership
+  in a measurable set `s` is almost surely right-continuous in time, the first hit of `s` after a
+  time `a` agrees almost surely with a stopping time for the right-continuous hull of the
+  filtration.
 * `TauCeti.exists_tsum_measure_lt_sampledHit_ne_top`: finite sampling sets for which the
   probabilities of hitting later than a given random time have a finite sum.
 
@@ -74,6 +87,11 @@ which is at most `t`. -/
 theorem sampledHit_le_iff : sampledHit X s F ω ≤ t ↔ ∃ u ∈ F, u ≤ t ∧ X u ω ∈ s := by
   simp [sampledHit_def, Finset.min_eq_inf_withTop, Finset.inf_le_iff (WithTop.coe_lt_top t),
     and_assoc, and_comm (a := X _ ω ∈ s)]
+
+/-- The sampled hit comes after `t` exactly when the process avoids the set at every sampling time
+which is at most `t`. -/
+theorem lt_sampledHit_iff : t < sampledHit X s F ω ↔ ∀ u ∈ F, u ≤ t → X u ω ∉ s := by
+  simp [← not_le, sampledHit_le_iff]
 
 /-- There is no sampled hit exactly when the process avoids the set at every sampling time. -/
 @[simp]
@@ -166,6 +184,61 @@ theorem _root_.DenseRange.eventually_sampledHit_image_range_le [ClosedIciTopolog
   filter_upwards [eventually_gt_atTop k] with n hn
   exact sampledHit_le_iff.2
     ⟨d k, Finset.mem_image_of_mem d (Finset.mem_range.2 hn), hkt, hk⟩
+
+/-- **Overshoot of sampled detection.** Let `b < c`, and consider a continuous path starting at or
+below `c`. Stopped at the first of finitely many sampling times at which it exceeds `b`, it stays at
+or below `c` at all times simultaneously, if the sampling times are sufficiently many terms of a
+dense sequence containing the times isolated on the left. -/
+theorem _root_.DenseRange.eventually_forall_stoppedProcess_sampledHit_le {ι β : Type*}
+    [ConditionallyCompleteLinearOrderBot ι] [DenselyOrdered ι] [TopologicalSpace ι]
+    [OrderTopology ι] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
+    {X : ι → Ω → β} {d : ℕ → ι} {b c : β} (hd : DenseRange d)
+    (hiso : ∀ t, 𝓝[<] t = ⊥ → t ∈ range d) (hX : Continuous (X · ω)) (h0 : X ⊥ ω ≤ c)
+    (hbc : b < c) :
+    ∀ᶠ n in atTop, ∀ t,
+      stoppedProcess X (sampledHit X (Ioi b) ((Finset.range n).image d)) t ω ≤ c := by
+  -- the level `b` is detected no later than the first time at which the path is at least `c`
+  have hτ : ∀ᶠ n in atTop, sampledHit X (Ioi b) ((Finset.range n).image d) ω ≤
+      Function.hittingAfter (X · ω) (Ici c) ⊥ := by
+    by_cases hfin : Function.hittingAfter (X · ω) (Ici c) ⊥ = ⊤
+    · simp [hfin]
+    · obtain ⟨s, hs, -, hcs⟩ :=
+        isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous hX.isRightContinuous hfin
+      rw [hs]
+      exact hd.eventually_sampledHit_image_range_le (hiso s) hX.continuousWithinAt
+        (Ioi_mem_nhds (hbc.trans_le hcs))
+  filter_upwards [hτ] with n hn
+  exact stoppedProcess_mem (s := Iic c) fun t ht ↦
+    hX.le_of_le_hittingAfter_Ici bot_le h0 (ht.trans hn)
+
+omit [TopologicalSpace E] in
+/-- **Hitting times of open sets are almost surely stopping times.** Let `X` be an adapted process
+on a second-countable, conditionally complete time axis with a least element, and `s` a measurable
+set such that, for almost every path, membership of `X t` in `s` is a right-continuous function of
+`t`: a path which lies in `s` at time `t` stays there for a while. This holds if `s` is open and
+almost every path is right-continuous. Then the first hit of `s` after a time `a` agrees almost
+surely with a stopping time for the right-continuous hull of the filtration. No null sets have to be
+added to the filtration. -/
+theorem _root_.MeasureTheory.Adapted.exists_isStoppingTime_rightCont_ae_eq_hittingAfter
+    {ι : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] {X : ι → Ω → E} [MeasurableSpace E] {m : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ι m} (hX : Adapted ℱ X) (hs : MeasurableSet s)
+    (h : ∀ᵐ ω ∂P, IsRightContinuous fun t ↦ X t ω ∈ s) (a : ι) :
+    ∃ τ : Ω → WithTop ι, IsStoppingTime ℱ.rightCont τ ∧
+      ∀ᵐ ω ∂P, τ ω = Function.hittingAfter (X · ω) s a := by
+  classical
+  obtain ⟨D, hDc, hD, hiso⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  have : Countable D := hDc.to_subtype
+  refine ⟨_, .iInf' fun k : D ↦ (hX.isStoppingTime_sampledHit hs
+    (if a ≤ k then {(k : ι)} else ∅)).mono_filtration ℱ.le_rightCont, h.mono fun ω hω ↦ ?_⟩
+  -- membership in `s` is a right-continuous path of propositions, which hits the open set `{True}`
+  have key := hω.hittingAfter_eq_iInf_of_isOpen isOpen_singleton_true hD.denseRange_subtypeVal
+    (by simpa only [Subtype.range_coe] using hiso) a
+  simp only [Function.hittingAfter_def, Set.mem_singleton_iff, eq_iff_iff, iff_true] at key ⊢
+  rw [key]
+  refine iInf_congr fun k ↦ ?_
+  by_cases ha : a ≤ (k : ι) <;> by_cases hk : X k ω ∈ s <;>
+    simp [sampledHit_def, ha, hk, Finset.filter_singleton]
 
 variable [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace E]
   [OpensMeasurableSpace E] {m : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
