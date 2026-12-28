@@ -85,7 +85,8 @@ theorem coe_ideleNorm_positiveRealIdele (t : ℝ≥0ˣ) :
   rw [positiveRealIdele, MonoidHom.comp_apply, coe_ideleNorm_ofInfiniteIdele, ← sum_mult_eq,
     ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [units_map_infiniteAdeleOfReal_apply, completionNormalizedAbsValue_ofReal, abs_of_nonneg (NNReal.coe_nonneg _)]
+  rw [units_map_infiniteAdeleOfReal_apply, completionNormalizedAbsValue_ofReal,
+    abs_of_nonneg (NNReal.coe_nonneg _)]
 
 variable (K)
 
