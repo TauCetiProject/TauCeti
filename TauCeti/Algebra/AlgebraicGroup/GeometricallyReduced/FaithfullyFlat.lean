@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Flat
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
-import Mathlib.RingTheory.FiniteStability
-import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 
 /-!
 # Faithfully flat homomorphisms to geometrically reduced affine groups
 
-A homomorphism between finite-type affine groups over an arbitrary field, with geometrically
-reduced target, is faithfully flat exactly when its coordinate map is injective. Equivalently,
-it is faithfully flat exactly when it is dominant. The source group may be nonreduced and the
-homomorphism need not be finite. These criteria establish flatness of quotient projections
-without assuming it as part of the input.
+A homomorphism between affine groups over an arbitrary field, with geometrically reduced target, is
+faithfully flat exactly when it is dominant. Neither group need be of finite type, the source group
+may be nonreduced and the homomorphism need not be finite. The criterion by injectivity of the
+coordinate map does not need the target to be reduced: it is
+`CommHopfAlgCat.Hom.faithfullyFlat_iff_injective`.
 
 ## References
 
@@ -34,28 +33,15 @@ namespace TauCeti.CommHopfAlgCat
 universe u
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.FiniteType k K]
   [Algebra.IsGeometricallyReduced k H]
 
-/-- A homomorphism between finite-type affine groups with geometrically reduced target is
-faithfully flat exactly when its coordinate map is injective, over any field. -/
-theorem faithfullyFlat_iff_injective_of_isGeometricallyReduced (f : H ⟶ K) :
-    f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔ Function.Injective f.hom := by
-  refine ⟨fun hf ↦ hf.injective, fun hinj ↦ ?_⟩
-  -- The reduction to the algebraic closure follows the prior formalization of
-  -- `TauCeti.CommHopfAlgCat.isIsogeny_iff_finite_and_dominant` in
-  -- `TauCeti.Algebra.AlgebraicGroup.Isogeny.GeometricallyReduced`.
-  let fL := baseChangeMap (K := AlgebraicClosure k) f
-  exact f.faithfullyFlat_of_faithfullyFlat_baseChangeMap <| faithfullyFlat_of_dominant fL <|
-    RingHom.denseRange_comap_of_injective _ (baseChangeMap_injective f hinj)
-
-/-- Dominance is equivalent to faithful flatness for a homomorphism between finite-type affine
-groups with geometrically reduced target. No perfection assumption on the field is needed. -/
+/-- Dominance is equivalent to faithful flatness for a homomorphism between affine groups with
+geometrically reduced target. No finiteness assumption is needed, nor perfection of the field. -/
 theorem faithfullyFlat_iff_dominant_of_isGeometricallyReduced (f : H ⟶ K) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔
       DenseRange (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom) := by
   have : IsReduced H := Algebra.isReduced_of_isGeometricallyReduced k
-  rw [faithfullyFlat_iff_injective_of_isGeometricallyReduced,
+  rw [CommHopfAlgCat.Hom.faithfullyFlat_iff_injective,
     RingHom.denseRange_comap_iff_injective]
   exact iff_of_eq (congrArg Function.Injective
     ((AlgHom.coe_toRingHom f.hom.toAlgHom).trans (BialgHom.coe_toAlgHom f.hom))).symm

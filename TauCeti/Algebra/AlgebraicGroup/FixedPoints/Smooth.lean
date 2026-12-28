@@ -22,9 +22,8 @@ preserves formal smoothness and smoothness over `R`.
 * `TauCeti.CommHopfAlgCat.formallySmooth_fixedPoints`,
   `TauCeti.CommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints`: formal smoothness and smoothness
   of `fixedPoints (fun θ ↦ (ρ θ).asIso.hom)` when `IsUnit (Nat.card Θ : R)`.
-* `TauCeti.FiniteTypeCommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints`,
-  `TauCeti.FiniteTypeCommHopfAlgCat.smooth_fixedPoints`: finite-type counterparts producing the
-  smooth quotient `H ⟶ H'` representing `Θ`-fixed points over every `R`-algebra.
+* `TauCeti.FiniteTypeCommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints`: the finite-type
+  counterpart.
 
 ## References
 
@@ -37,7 +36,7 @@ open CategoryTheory WithConv
 
 namespace TauCeti
 
-universe u v w w'
+universe u v w
 
 namespace CommHopfAlgCat
 
@@ -77,23 +76,6 @@ theorem smoothCommHopfAlgProperty_fixedPoints (H : FiniteTypeCommHopfAlgCat.{u, 
     CommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints hH
       (((forget₂ (FiniteTypeCommHopfAlgCat.{u, v} k)
         (_root_.CommHopfAlgCat.{v} k)).mapAut H).comp ρ) hΘ
-
-/-- **Fixed-point closed subgroup scheme of a smooth affine group under a tame finite group**
-(Edixhoven 1992, Propositions 3.1 and 3.4). -/
-theorem smooth_fixedPoints (H : FiniteTypeCommHopfAlgCat.{u, v} k)
-    (hH : smoothCommHopfAlgProperty k H.obj) (Θ : Type w) [Group Θ] [_root_.Finite Θ]
-    (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : k)) :
-    ∃ (H' : FiniteTypeCommHopfAlgCat.{u, v} k) (f : H ⟶ H'),
-      smoothCommHopfAlgProperty k H'.obj ∧ Function.Surjective f.hom.hom ∧
-      ∀ (R : Type w') [CommRing R] [Algebra k R],
-        Set.range (BialgHom.mapDomain (A := R) (f.hom.hom : (H : Type v) →ₐc[k] H')) =
-          {g | ∀ θ : Θ,
-            BialgHom.mapDomain (A := R)
-              ((ρ θ).asIso.hom.hom.hom : (H : Type v) →ₐc[k] H) g = g} :=
-  ⟨fixedPoints fun θ ↦ (ρ θ).asIso.hom, mkFixedPoints fun θ ↦ (ρ θ).asIso.hom,
-    smoothCommHopfAlgProperty_fixedPoints H hH ρ hΘ,
-    mkFixedPoints_surjective fun θ ↦ (ρ θ).asIso.hom,
-    fun R _ _ ↦ range_mapDomain_mkFixedPoints (fun θ ↦ (ρ θ).asIso.hom) R⟩
 
 end FiniteTypeCommHopfAlgCat
 
