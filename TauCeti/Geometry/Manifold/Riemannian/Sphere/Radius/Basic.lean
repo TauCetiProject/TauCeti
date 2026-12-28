@@ -191,9 +191,7 @@ theorem ricciTensor_sphereRoundMetricOfRadius_two_one
     1 := by
   have hv' : (sphereRoundMetricOfRadius (E := E) (n := 2) (1 : ℝ) one_pos).inner p v v = 1 := by
     rw [sphereRoundMetricOfRadius_inner]
-    have hinner : inner ℝ v v = 1 := by
-      rw [real_inner_self_eq_norm_sq v, hv]
-      norm_num
+    have hinner : inner ℝ v v = 1 := inner_self_eq_one_of_norm_eq_one hv
     rw [hinner]
     norm_num
   have h := ricciTensor_sphereRoundMetricOfRadius_unit (E := E) (n := 2) (r := 1) one_pos p v hv'

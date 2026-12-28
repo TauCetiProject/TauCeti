@@ -137,8 +137,9 @@ variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [T2Space M']
 /-- The Ricci tensor of the disjoint union of metrics `g₁` and `g₂` at a point of `M` is the Ricci
 tensor of `g₁` there. -/
 @[simp]
-theorem ricciTensor_sumTangentSpace_inl (x : M) (u v : TangentSpace I x) :
-    (g₁.sumTangentSpace g₂).ricciTensor (Sum.inl x) u v = g₁.ricciTensor x u v := by
+theorem ricciTensor_sumTangentSpace_inl (x : M) :
+    (g₁.sumTangentSpace g₂).ricciTensor (Sum.inl x) = g₁.ricciTensor x := by
+  ext u v
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : M' ↦ TangentSpace I y) := ⟨g₂.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
@@ -157,8 +158,9 @@ theorem ricciTensor_sumTangentSpace_inl (x : M) (u v : TangentSpace I x) :
 /-- The Ricci tensor of the disjoint union of metrics `g₁` and `g₂` at a point of `M'` is the
 Ricci tensor of `g₂` there. -/
 @[simp]
-theorem ricciTensor_sumTangentSpace_inr (y : M') (u v : TangentSpace I y) :
-    (g₁.sumTangentSpace g₂).ricciTensor (Sum.inr y) u v = g₂.ricciTensor y u v := by
+theorem ricciTensor_sumTangentSpace_inr (y : M') :
+    (g₁.sumTangentSpace g₂).ricciTensor (Sum.inr y) = g₂.ricciTensor y := by
+  ext u v
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : M' ↦ TangentSpace I y) := ⟨g₂.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=

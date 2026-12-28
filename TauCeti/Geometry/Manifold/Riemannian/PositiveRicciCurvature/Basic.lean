@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Scaling
-public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sum
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
@@ -96,14 +94,16 @@ theorem hasPositiveRicciCurvature_iff_posDef :
     LinearMap.BilinMap.toQuadraticMap_apply]
 
 variable {g} in
-/-- A metric of positive Ricci curvature is positive on every nonzero vector. -/
+/-- For a metric of positive Ricci curvature, its Ricci tensor is positive on every nonzero
+tangent vector. -/
 theorem HasPositiveRicciCurvature.ricciTensor_pos (h : g.HasPositiveRicciCurvature)
     (x : M) {v : TangentSpace I x} (hv : v ≠ 0) :
     0 < g.ricciTensor x v v :=
   h x v hv
 
 variable {g} in
-/-- A metric of positive Ricci curvature is nonnegative on every vector. -/
+/-- For a metric of positive Ricci curvature, its Ricci tensor is nonnegative on every tangent
+vector. -/
 theorem HasPositiveRicciCurvature.ricciTensor_nonneg (h : g.HasPositiveRicciCurvature)
     (x : M) (v : TangentSpace I x) :
     0 ≤ g.ricciTensor x v v := by
@@ -117,9 +117,7 @@ theorem hasPositiveRicciCurvature_of_finrank_eq_zero (h : Module.finrank ℝ E =
   intro x v hv
   have hzero : Module.finrank ℝ (TangentSpace I x) = 0 := by
     rw [TauCeti.finrank_tangentSpace, h]
-  have hsub : Subsingleton (TangentSpace I x) :=
-    (Module.finrank_zero_iff (R := ℝ)).mp hzero
-  exact (hv (Subsingleton.elim v 0)).elim
+  exact (hv (finrank_zero_iff_forall_zero.mp hzero v)).elim
 
 variable {g} in
 /-- A metric on a nonempty one-dimensional manifold does not have positive Ricci curvature,
@@ -134,12 +132,10 @@ theorem not_hasPositiveRicciCurvature_of_finrank_eq_one [Nonempty M]
     rw [ricciTensor_def]
     exact CovariantDerivative.ricciTensor_eq_zero_of_finrank_le_one
       (CovariantDerivative.leviCivitaConnection I M) x (le_of_eq h)
-  have hfin : Module.finrank ℝ (TangentSpace I x) = 1 := by
-    rw [TauCeti.finrank_tangentSpace, h]
-  have hnt : Nontrivial (TangentSpace I x) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [hfin]; norm_num)
-  let _ : Nontrivial (TangentSpace I x) := hnt
-  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
+  obtain ⟨v, hv⟩ := Module.finrank_pos_iff_exists_ne_zero.mp
+    (show 0 < Module.finrank ℝ (TangentSpace I x) by
+      rw [TauCeti.finrank_tangentSpace, h]
+      norm_num)
   have hpos' : 0 < g.ricciTensor x v v := hpos x v hv
   have hzero' : g.ricciTensor x v v = 0 := by rw [hzero]; rfl
   rw [hzero'] at hpos'
@@ -247,6 +243,36 @@ theorem HasPositiveRicciCurvature.restrictOpenTangentSpace (h : g.HasPositiveRic
 
 end Restrict
 
+private theorem forall_pos_of_isLocalRiemannianIsometry
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [T2Space N] [ChartedSpace H' N] [IsManifold J ∞ N]
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (g' : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y))
+    {f : M → N}
+    (hf : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+          letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+          TauCeti.IsLocalRiemannianIsometry I J f) (x : M) :
+    (∀ v : TangentSpace J (f x), v ≠ 0 → 0 < g'.ricciTensor (f x) v v) ↔
+      (∀ u : TangentSpace I x, u ≠ 0 → 0 < g.ricciTensor x u u) := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+  constructor
+  · intro h u hu
+    have hmu : mfderiv I J f x u ≠ 0 :=
+      (map_ne_zero_iff (mfderiv I J f x) (hf.isInvertible_mfderiv x).injective).2 hu
+    have h1 := h _ hmu
+    rw [ricciTensor_def] at h1 ⊢
+    rwa [← hf.ricciTensor_mfderiv x u u]
+  · intro h v hv
+    obtain ⟨u, rfl⟩ := hf.mfderiv_surjective x v
+    have hu : u ≠ 0 := by
+      rintro rfl
+      exact hv (map_zero _)
+    have h1 := h u hu
+    rw [ricciTensor_def] at h1 ⊢
+    rwa [hf.ricciTensor_mfderiv x u u]
+
 section Sum
 
 variable {M' : Type*} [TopologicalSpace M'] [T2Space M'] [ChartedSpace H M']
@@ -259,15 +285,17 @@ theorem hasPositiveRicciCurvature_sumTangentSpace_iff
     (g₂ : ContMDiffRiemannianMetric I ∞ E (fun y : M' ↦ TangentSpace I y)) :
     (g.sumTangentSpace g₂).HasPositiveRicciCurvature ↔
       g.HasPositiveRicciCurvature ∧ g₂.HasPositiveRicciCurvature := by
-  simp only [hasPositiveRicciCurvature_iff, Sum.forall]
-  have hinl : ∀ (x : M) (v : TangentSpace I (Sum.inl x)),
-      ((g.sumTangentSpace g₂).ricciTensor (Sum.inl x)) v v = (g.ricciTensor x) v v :=
-    fun x v ↦ ricciTensor_sumTangentSpace_inl g g₂ x v v
-  have hinr : ∀ (y : M') (v : TangentSpace I (Sum.inr y)),
-      ((g.sumTangentSpace g₂).ricciTensor (Sum.inr y)) v v = (g₂.ricciTensor y) v v :=
-    fun y v ↦ ricciTensor_sumTangentSpace_inr g g₂ y v v
-  simp only [hinl, hinr]
-  rfl
+  simp only [hasPositiveRicciCurvature_iff, Sum.forall, ricciTensor_sumTangentSpace_inl,
+    ricciTensor_sumTangentSpace_inr]
+  have hpt_inl (x : M) := by
+    simpa only [ricciTensor_sumTangentSpace_inl] using
+      (forall_pos_of_isLocalRiemannianIsometry g (g.sumTangentSpace g₂)
+        (g.isLocalRiemannianIsometry_sumInl g₂) x)
+  have hpt_inr (y : M') := by
+    simpa only [ricciTensor_sumTangentSpace_inr] using
+      (forall_pos_of_isLocalRiemannianIsometry g₂ (g.sumTangentSpace g₂)
+        (g.isLocalRiemannianIsometry_sumInr g₂) y)
+  simp only [hpt_inl, hpt_inr]
 
 variable {g} in
 /-- The disjoint union of two metrics of positive Ricci curvature has positive Ricci curvature. -/

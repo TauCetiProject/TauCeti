@@ -270,18 +270,12 @@ theorem ricciTensor_restrictOpenTangentSpace
     (g.restrictOpenTangentSpace U).ricciTensor x v w =
       g.ricciTensor (x : M) (mfderiv I I (Subtype.val : U → M) x v)
         (mfderiv I I (Subtype.val : U → M) x w) := by
-  have hmet : g.restrictOpenTangentSpace U =
-      g.pullback (Subtype.val : U → M) contMDiff_subtypeVal
-        (TauCeti.Manifold.mfderiv_subtype_val_injective (I := I)) :=
-    g.restrictOpenTangentSpace_eq_pullback U
-  rw [hmet]
   let _ : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
-    ⟨(g.pullback (Subtype.val : U → M) contMDiff_subtypeVal
-      (TauCeti.Manifold.mfderiv_subtype_val_injective (I := I))).toRiemannianMetric⟩
+    ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   simp only [ricciTensor_def]
-  rw [ricciTensor_pullback_of_isInvertible g contMDiff_subtypeVal
-    (fun y ↦ TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) y) x v w]
+  exact ((g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).ricciTensor_mfderiv
+    x v w).symm
 
 /-- **Scalar curvature is local.** The scalar curvature of the restriction of a metric `g` to an
 open submanifold `U` is the scalar curvature of `g` at each point of `U`. -/
