@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Grading
+public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -21,7 +21,8 @@ Give the generator of `K[X]` degree `-2` over a commutative ring `K`.
 The tower `shiftedPolynomialTower` of complexes of `K`-modules has terms `K[X][2(n+1)]`
 with zero differentials. Its cohomology is pro-zero in each fixed degree
 (`isProZero_shiftedPolynomialTower_homology`). Over a nontrivial ring no transition
-is null-homotopic (`isEmpty_homotopy_shiftedPolynomialTower_map_zero`).
+is null-homotopic (`isEmpty_homotopy_shiftedPolynomialTower_map_zero`). This also holds
+for transitions to the unshifted complex (`isEmpty_homotopy_shiftedPolynomialMap_zero`).
 Thus degreewise pro-vanishing need not imply pro-vanishing in the homotopy category.
 -/
 
@@ -55,13 +56,8 @@ lemma X_pow_mem_shiftedPolynomialPiece (n k : ℕ) :
 /-- A piece vanishes if its degree is not the shifted degree of any monomial. -/
 lemma shiftedPolynomialPiece_eq_bot_of_forall_ne {n : ℕ} {i : ℤ}
     (h : ∀ k : ℕ, -2 * ((k : ℤ) + n) ≠ i) : shiftedPolynomialPiece K n i = ⊥ := by
-  refine eq_bot_iff.mpr fun p hp ↦ (Submodule.mem_bot K).mpr ?_
-  apply AddMonoidAlgebra.ext
-  apply Finsupp.ext
-  intro k
-  have hc : p.coeff k = 0 := not_ne_iff.mp fun hk ↦
-    h k ((mem_shiftedPolynomialPiece_iff K).mp hp k hk)
-  exact hc
+  rw [shiftedPolynomialPiece]
+  exact AddMonoidAlgebra.gradeBy_eq_bot K h
 
 /-- The shifted polynomial complex with zero differential. The abbreviation lets the
 component formula take elements of the polynomial submodule directly. -/
@@ -191,14 +187,19 @@ theorem shiftedPolynomialMap_ne_zero [Nontrivial K] {m n : ℕ} (h : n ≤ m) :
     LinearMap.zero_apply] at he
   simpa only [x, mul_one, Submodule.coe_zero] using he
 
+/-- Over a nontrivial ring no transition is null-homotopic, even when the target is unshifted. -/
+theorem isEmpty_homotopy_shiftedPolynomialMap_zero [Nontrivial K] {m n : ℕ} (h : n ≤ m) :
+    IsEmpty (Homotopy (shiftedPolynomialMap K h) 0) := by
+  refine ⟨fun H ↦ shiftedPolynomialMap_ne_zero K h ?_⟩
+  apply HomologicalComplex.hom_ext
+  intro i
+  exact H.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero (shiftedPolynomialComplex_d K _ _ _)
+    (shiftedPolynomialComplex_d K _ _ _)
+
 /-- Over a nontrivial ring no transition in the tower is null-homotopic. -/
 theorem isEmpty_homotopy_shiftedPolynomialTower_map_zero [Nontrivial K] {m n : ℕᵒᵖ}
     (f : m ⟶ n) : IsEmpty (Homotopy ((shiftedPolynomialTower K).map f) 0) := by
   rw [shiftedPolynomialTower_map]
-  refine ⟨fun h ↦ shiftedPolynomialMap_ne_zero K (Nat.succ_le_succ (leOfHom f.unop)) ?_⟩
-  apply HomologicalComplex.hom_ext
-  intro i
-  exact h.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero (shiftedPolynomialComplex_d K _ _ _)
-    (shiftedPolynomialComplex_d K _ _ _)
+  exact isEmpty_homotopy_shiftedPolynomialMap_zero K _
 
 end TauCeti
