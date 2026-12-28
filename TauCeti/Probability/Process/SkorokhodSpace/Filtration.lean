@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import TauCeti.Probability.Process.Filtration.Measurable
-public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
@@ -18,7 +18,9 @@ On half-line càdlàg paths `Cadlag E` with their Borel σ-algebra, the canonica
 times `s ≤ t`, that is, by the restriction of the path to `[0, t]`
 (`TauCeti.Cadlag.canonicalFiltration_eq_comap`): it is the natural filtration of the coordinate
 process. It is the smallest filtration to which the coordinate process is adapted
-(`TauCeti.Cadlag.canonicalFiltration_le_iff`). If the coordinate process has independent increments
+(`TauCeti.Cadlag.canonicalFiltration_le_iff`). For a random path adapted to any filtration, the path
+stopped at time `t` is known at time `t` (`MeasureTheory.Adapted.measurable_cadlag_stop`), and so is
+every measurable functional of it. If the coordinate process has independent increments
 and starts at `0` almost surely, then its increment over `[s, t]` is independent of the canonical
 filtration at time `s`
 (`ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`). This applies when the
@@ -76,6 +78,15 @@ variable (E) in
 theorem adapted_canonicalFiltration :
     Adapted (canonicalFiltration E) (fun t (x : Cadlag E) ↦ x t) :=
   canonicalFiltration_le_iff.1 le_rfl
+
+/-- If a random càdlàg path `Y` is adapted to a filtration, then the path stopped at time `t` is
+measurable for the σ-algebra at time `t`. -/
+theorem _root_.MeasureTheory.Adapted.measurable_cadlag_stop [SecondCountableTopology E] {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag E}
+    (hY : Adapted ℱ fun t ω ↦ Y ω t) (t : ℝ≥0) : Measurable[ℱ t] fun ω ↦ stop t (Y ω) := by
+  let _ : MeasurableSpace Ω := ℱ t
+  refine measurable_iff_eval.2 fun s ↦ ?_
+  simpa only [stop_apply] using (hY (min s t)).mono (ℱ.mono (min_le_right s t)) le_rfl
 
 /-- If the coordinate process has independent increments and starts at `0` almost surely, then its
 increment over `[s, t]` is independent of the canonical filtration at time `s`. -/
