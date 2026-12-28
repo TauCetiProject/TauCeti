@@ -31,8 +31,10 @@ any special pair over `h'`, then `g ∘ r_h = r_{h'} ∘ N_{E/E'}`. The torus `T
 `g(T)`.
 
 The statements take the inclusion `E' ⊆ E` as an algebra structure of `E` over `E'` that is
-compatible with the inclusions in `ℂ`. The inclusion of intermediate fields given by
-`TauCeti.Shimura.PureDatum.Hom.reflexField_le` provides one.
+compatible with the inclusions in `ℂ`. The inclusion of intermediate fields provides one. For a
+homomorphism of tori, and for the image of a special pair, it is given by
+`TauCeti.Shimura.PureDatum.Hom.reflexField_le`. For special pairs over `h` and `h' = g ∘ h` it is
+given by `TauCeti.Shimura.PureDatum.SpecialPair.reflexField_le_of_mapPoint_eq`.
 
 ## Main results
 

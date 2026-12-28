@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.Level
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 
 /-!
 # Conjugation of a pure Shimura datum by a rational point
@@ -43,13 +44,11 @@ variable {D : PureDatum}
 /-- The action of a rational point on `X` in terms of the coordinate map of conjugation by it. -/
 private theorem coe_rational_smul (q : D.RationalPoints) (x : D.Point) :
     (q • x).val = baseChangeMap (K := ℝ) (D.G.obj.obj.innerConjugationIso q).hom ≫ x.val := by
-  have h := baseChangeMap_smul (S := ℝ) q (𝟙 D.G.obj.obj)
-  rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map,
-    ← baseChangeFunctor_map, CategoryTheory.Functor.map_id, Category.comp_id,
-    baseChangeFunctor_map] at h
   let _ := _root_.CommHopfAlgCat.instMulActionHom
     (H := baseChange (K := ℝ) D.G.obj.obj) (L := CommHopfAlgCat.of ℝ DeligneTorus.S)
-  rw [rational_smul_def, h, ← _root_.CommHopfAlgCat.smul_hom_def]
+  rw [← GaloisPoints.conjIso_ofRational, GaloisPoints.conjIso_def,
+    GaloisPoints.baseChangeEquiv_ofRational, rational_smul_def,
+    ← _root_.CommHopfAlgCat.smul_hom_def]
   exact MulAction.orbitRel.Quotient.orbit.coe_smul
 
 /-- **Conjugation by a rational point** `q ∈ G(ℚ)`, as a morphism of data `(G, X) ⟶ (G, X)`. -/

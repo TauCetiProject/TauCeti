@@ -47,6 +47,9 @@ points. Each of them has finitely many conjugates.
   and in terms of Galois groups.
 * `TauCeti.Shimura.PureDatum.SpecialPair.galoisConj_eq_galoisConj_of_mk_eq_mk`: independence of the
   special pair and of the representative.
+* `TauCeti.Shimura.PureDatum.SpecialPair.levelMap_galoisAction`,
+  `TauCeti.Shimura.PureDatum.SpecialPair.rightTranslation_galoisAction`: the action commutes with
+  change of level and with right translation by `G(𝔸_f)`.
 * `TauCeti.Shimura.PureDatum.SpecialPair.map_galoisAction`: functoriality of the action.
 * `TauCeti.Shimura.PureDatum.SpecialPair.finite_range_galoisAction`: a point `[h, a]_K` has finitely
   many conjugates.
@@ -63,7 +66,8 @@ public section
 open CategoryTheory IsDedekindDomain NumberField TauCeti.ClassFieldTheory
 open TauCeti.GlobalNumberFields
 open TauCeti.Shimura.AnalyticPoints
-  (heckeOrbit mem_heckeOrbit mapsTo_map_heckeOrbit_of_map_mk_eq_mk)
+  (heckeOrbit mem_heckeOrbit image_levelMap_heckeOrbit image_rightTranslation_heckeOrbit
+    mapsTo_map_heckeOrbit_of_map_mk_eq_mk)
 open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.PureDatum.SpecialPair
@@ -222,6 +226,33 @@ theorem coe_galoisAction_mk (σ : Field.absoluteGaloisGroupAbelianization P.datu
     (a : D.FiniteAdelicPoints) (ha : AnalyticPoints.mk K P.point a ∈ heckeOrbit K P.point) :
     (P.galoisAction hK σ ⟨.mk K P.point a, ha⟩ : AnalyticPoints D K) = P.galoisConj hK σ a :=
   P.galoisConj_congr hK (mem_heckeOrbit.1 ha).choose_spec σ
+
+/-- The reciprocity action on the Hecke orbit of `h` commutes with change of level. -/
+theorem levelMap_galoisAction {K' : Subgroup D.FiniteAdelicPoints}
+    (hK' : IsOpen (K' : Set D.FiniteAdelicPoints)) (hKK' : K' ≤ K)
+    (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField)
+    (z : heckeOrbit K' P.point) :
+    AnalyticPoints.levelMap hKK' (P.galoisAction hK' σ z) =
+      P.galoisAction hK σ ⟨AnalyticPoints.levelMap hKK' z,
+        image_levelMap_heckeOrbit hKK' P.point ▸ Set.mem_image_of_mem _ z.property⟩ := by
+  obtain ⟨z, hz⟩ := z
+  obtain ⟨a, rfl⟩ := mem_heckeOrbit.1 hz
+  simp only [AnalyticPoints.levelMap_mk, coe_galoisAction_mk, P.levelMap_galoisConj hK hK']
+
+/-- The reciprocity action on the Hecke orbit of `h` commutes with right translation by
+`G(𝔸_f)`. -/
+theorem rightTranslation_galoisAction {K' : Subgroup D.FiniteAdelicPoints}
+    (hK' : IsOpen (K' : Set D.FiniteAdelicPoints)) {g : D.FiniteAdelicPoints}
+    (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K')
+    (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField)
+    (z : heckeOrbit K P.point) :
+    AnalyticPoints.rightTranslation g hg (P.galoisAction hK σ z) =
+      P.galoisAction hK' σ ⟨AnalyticPoints.rightTranslation g hg z,
+        image_rightTranslation_heckeOrbit hg P.point ▸ Set.mem_image_of_mem _ z.property⟩ := by
+  obtain ⟨z, hz⟩ := z
+  obtain ⟨a, rfl⟩ := mem_heckeOrbit.1 hz
+  simp only [AnalyticPoints.rightTranslation_mk, coe_galoisAction_mk,
+    P.rightTranslation_galoisConj hK hK']
 
 /-- **Functoriality of the reciprocity action.** Suppose that a morphism of data sends one special
 point `[h, a]_K` to a special point `[h', b]_L`, with reflex fields `E' ⊆ E`. Then the map from the
