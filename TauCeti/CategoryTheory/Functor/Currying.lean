@@ -88,8 +88,7 @@ namespace CategoryTheory.NatTrans
 universe v v₁ v₂ u u₁ u₂
 
 /-- Every transformation between functors out of `C` is obtained from the transformation given by an
-arrow of a category `W`, by a functor out of `W × C`. We take for `W` the ordered category `0 < 1`,
-lifted to any given universes. -/
+arrow of a category `W`, by a functor out of `W × C`. Such a `W` exists in any given universes. -/
 lemma exists_eq_whiskerRight_prod' {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
     [Category.{v₂} D] {F G : C ⥤ D} (η : F ⟶ G) :
     ∃ (W : Type u) (_ : Category.{v} W) (w w' : W) (h : w ⟶ w') (H : W × C ⥤ D)
@@ -98,6 +97,7 @@ lemma exists_eq_whiskerRight_prod' {C : Type u₁} [Category.{v₁} C] {D : Type
       η = eqToHom hF.symm ≫
         Functor.whiskerRight (NatTrans.prod' ((Functor.const C).map h) (𝟙 (𝟭 C))) H ≫
           eqToHom hG := by
+  -- Take for `W` the ordered category `0 < 1`, lifted to the given universes.
   let _ : Category (ULift.{u} (Fin 2)) := uliftCategory (Fin 2)
   let R : ULiftHom.{v} (ULift.{u} (Fin 2)) ⥤ Fin 2 := ULiftHom.down ⋙ ULift.downFunctor
   let H : ULiftHom.{v} (ULift.{u} (Fin 2)) × C ⥤ D :=

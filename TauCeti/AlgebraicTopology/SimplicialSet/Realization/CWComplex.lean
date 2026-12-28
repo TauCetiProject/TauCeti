@@ -589,10 +589,8 @@ lemma range_toTop_map_eq_toTopCWSubcomplex {X Y : SSet.{u}} (i : X ⟶ Y) :
 theorem hasHomotopyExtensionProperty_range_toTop_map {X Y : SSet.{u}} (i : X ⟶ Y) :
     TauCeti.HasHomotopyExtensionProperty (Set.range (toTop.map i)) := by
   let _ := simplicialRealizationCW Y
-  have h := (Subcomplex.range i).toTopCWSubcomplex.hasHomotopyExtensionProperty.image
-    (Homeomorph.Set.univ |Y|)
-  rwa [← range_toTop_map_eq_toTopCWSubcomplex, Homeomorph.Set.univ_apply,
-    Set.image_preimage_eq_range_inter, Subtype.range_coe, Set.univ_inter] at h
+  rw [range_toTop_map_eq_toTopCWSubcomplex]
+  exact (Subcomplex.range i).toTopCWSubcomplex.hasHomotopyExtensionProperty_of_univ
 
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)

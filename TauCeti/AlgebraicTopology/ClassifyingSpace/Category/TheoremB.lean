@@ -250,8 +250,7 @@ theorem isWeakHomotopyEquivalence_costructuredArrowToHomotopyFiber
   -- `K` on arrows to `d` induced by `c ↦ (c, F c, 𝟙)`.
   let π := Comma.snd F (𝟭 D)
   let K : CostructuredArrow F d ⥤ CostructuredArrow π d :=
-    { obj X := .mk (Y := (Comma.idArrow F).obj X.left) X.hom
-      map f := CostructuredArrow.homMk ((Comma.idArrow F).map f.left) (CostructuredArrow.w f) }
+    CostructuredArrow.pre (Comma.idArrow F) π d
   -- `K` sends `f : F c ⟶ d` to the pair of `𝟙 (F c)` and `f`. The arrow `f` maps this pair to the
   -- pair of `f` and `𝟙 d`, the image of `f` under the inclusion of the strict fibre of `π`.
   let θ : K ⟶ Comma.costructuredArrowSndInclusion F (𝟭 D) d :=

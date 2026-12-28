@@ -114,8 +114,7 @@ private lemma FiberwiseWeak.vertexCartesian_of_finite (K : SSet.{u}) [K.Finite] 
     have pi := IsPullback.of_hasPullback q i
     have pb := IsPullback.of_hasPullback q b
     obtain ⟨_, _, g, _, pt, pg, sq'⟩ := (Adhesive.van_kampen' sq).exists_cube_filling pi pb
-    have : Mono g :=
-      (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pg.flip (.infer_property _)
+    have : Mono g := pg.mono_fst_of_mono
     -- Over a simplex, the inclusions of the fibre and of the vertex are weak equivalences.
     have hΔ : VertexCartesian (pullback.snd q b) := by
       intro v F f c h
@@ -159,7 +158,7 @@ private lemma FiberwiseWeak.vertexCartesian {q : X ⟶ S} (hq : FiberwiseWeak q)
     VertexCartesian q := by
   intro v F f c h
   have hv : Mono v := stdSimplex.isTerminalObj₀.mono_from v
-  have hf : Mono f := (MorphismProperty.monomorphisms SSet.{u}).of_isPullback h.flip hv
+  have hf : Mono f := h.mono_fst_of_mono
   have wv := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (f := (toTop.map v).hom)
     (isClosedEmbedding_toTop_map v).isEmbedding rfl Set.mem_range_self
   have wf := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (f := (toTop.map f).hom)

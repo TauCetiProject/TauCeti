@@ -49,9 +49,8 @@ contractible `B'` is homotopy-cartesian exactly when `E'` is a homotopy fibre of
   base.
 * `ContinuousMap.Homotopy.toMappingPathFiber`: the map from the source corner to the homotopy fibre
   induced by a nullhomotopy of `p'`.
-* `TauCeti.isHomotopyCartesian_iff_map_comp_of_section`,
-  `TauCeti.isHomotopyCartesian_iff_of_subsingleton`: the criterion for a given contraction of `p'`,
-  and over a one-point corner.
+* `TauCeti.isHomotopyCartesian_iff_map_comp_of_section`: the criterion for a given contraction of
+  `p'`.
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_toMappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_toMappingPathFiber`,
   `CategoryTheory.CommSq.isHomotopyCartesian_iff_toMappingPathFiber`: the criterion over a
@@ -251,25 +250,6 @@ theorem isHomotopyCartesian_iff_map_comp_of_section [ContractibleSpace B']
   subst hb
   rw [isHomotopyCartesian_iff_mappingPathFiber hcomm b',
     (MappingPathFiber.isWeakHomotopyEquivalence_of_proj_comp_eq_id hs).precomp_iff]
-
-/-- **Criterion over a one-point corner.** Let `hcomm : p.comp α = h.comp p'` be a strictly
-commuting square whose corner `B'` is a point, with image `b` in `B`. The square is
-homotopy-cartesian if and only if the map `g : E' → MappingPathFiber p b` given by `α` and constant
-paths is a weak homotopy equivalence. -/
-theorem isHomotopyCartesian_iff_of_subsingleton [Nonempty B'] [Subsingleton B']
-    (hcomm : p.comp α = h.comp p') {b : B} (hb : ∀ b', h b' = b) {g : C(E', MappingPathFiber p b)}
-    (hg : ∀ e', (g e').val = (α e', const I b)) :
-    IsHomotopyCartesian hcomm ↔ g.IsWeakHomotopyEquivalence := by
-  obtain ⟨b'⟩ := ‹Nonempty B'›
-  obtain rfl := hb b'
-  have hp' : p' = const E' b' := ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _
-  have : Unique B' := { default := b', uniq := fun _ ↦ Subsingleton.elim _ _ }
-  rw [isHomotopyCartesian_iff_toMappingPathFiber hcomm ((Homotopy.refl _).cast rfl hp')]
-  convert Iff.rfl using 2
-  refine ContinuousMap.ext fun e' ↦ Subtype.ext ((hg e').trans (Prod.ext (by simp) ?_))
-  ext t
-  have he : p (α e') = h b' := (DFunLike.congr_fun hcomm e').trans (hb _)
-  simp [Homotopy.trans_apply, he, hb]
 
 end TauCeti
 

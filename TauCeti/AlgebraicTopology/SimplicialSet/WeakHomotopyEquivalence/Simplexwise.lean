@@ -62,8 +62,7 @@ private lemma weakEquivalence_snd_of_finite
     have pi := (IsPullback.of_hasPullback p (i ≫ s)).of_right' (.of_hasPullback p s)
     have pb := (IsPullback.of_hasPullback p (b ≫ s)).of_right' (.of_hasPullback p s)
     obtain ⟨_, _, g, r, pt, pι, sq'⟩ := (Adhesive.van_kampen' sq).exists_cube_filling pi pb
-    have : Mono g :=
-      (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pι.flip (.infer_property _)
+    have : Mono g := pι.mono_fst_of_mono
     have : WeakEquivalence r := by
       have := hbdry (t ≫ i ≫ s)
       rw [← (pt.paste_horiz (.of_hasPullback p (i ≫ s))).isoPullback_hom_snd]
