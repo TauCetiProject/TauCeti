@@ -117,6 +117,15 @@ noncomputable def standardDifference (n : ℕ) (d : ℤ) :
 
 variable {hpow hπ hc hr} {n : ℕ} {d : ℤ}
 
+/-- The map `F - 1` in terms of `Module.End.cyclicDifference` on the boundary circle. -/
+theorem standardDifference_def :
+    standardDifference hpow hπ hc hr n d =
+      ((Module.End.cyclicDifference (1 : Module.End B₀ B₀)
+          ((intervalRingUniformizer hpow hπ hc hr hr ^ (-d) : B₀ˣ) : B₀) n).restrictScalars O) ∘ₗ
+          (boundaryFrobenius hpow hπ hc hr).toLinearMap.compLeft (Fin (n + 1)) -
+        (boundaryRestrict hpow hπ hc hr).toLinearMap.compLeft (Fin (n + 1)) :=
+  (rfl)
+
 @[simp]
 theorem standardDifference_apply_zero (x : Fin (n + 1) → B₁) :
     standardDifference hpow hπ hc hr n d x 0 =
