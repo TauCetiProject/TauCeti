@@ -305,19 +305,12 @@ theorem exists_forall_mul_initial_eq (g : FreeGroup α) (ξ : InfiniteReducedWor
     by_cases h : ξ 0 = (x.1, !x.2)
     · refine ⟨1, 0, fun n ↦ ?_⟩
       induction n with
-      | zero =>
-        rw [zero_add, initial_succ, initial_zero, one_mul, h, ← inv_mk_singleton, mul_inv_cancel,
-          initial_zero]
-      | succ n ih =>
-        rw [initial_succ, ← mul_assoc, ih, add_zero, add_zero, initial_succ,
-          mk_singleton_smul_eq_drop h, drop_apply]
+      | zero => simp [initial_succ, h, ← inv_mk_singleton, -inv_mk]
+      | succ n ih => simp_all [initial_succ, ← mul_assoc, mk_singleton_smul_eq_drop h]
     · refine ⟨0, 1, fun n ↦ ?_⟩
       induction n with
       | zero => simp [initial_succ, mk_singleton_smul_apply_zero h]
-      | succ n ih =>
-        rw [add_zero] at ih
-        rw [add_zero, initial_succ, ← mul_assoc, ih, initial_succ _ (n + 1),
-          mk_singleton_smul_apply_succ h]
+      | succ n ih => simp_all [initial_succ, ← mul_assoc, mk_singleton_smul_apply_succ h]
   induction g using FreeGroup.induction_on generalizing ξ with
   | one => exact ⟨0, 0, by simp⟩
   | of a => simpa only [mk_eq_of] using key (a, true) ξ
@@ -326,7 +319,8 @@ theorem exists_forall_mul_initial_eq (g : FreeGroup α) (ξ : InfiniteReducedWor
     obtain ⟨a, b, hab⟩ := hh ξ
     obtain ⟨c, d, hcd⟩ := hg (h • ξ)
     refine ⟨c + a, b + d, fun n ↦ ?_⟩
-    rw [mul_assoc, ← add_assoc, hab, Nat.add_right_comm, hcd, mul_smul, add_assoc]
+    simp only [mul_assoc, ← add_assoc, hab, mul_smul]
+    rw [Nat.add_right_comm, hcd]
 
 /-- If an infinite reduced word `η` starts with the inverse of `w`, all of `w` cancels in the
 product of `w` and `η`. -/

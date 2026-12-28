@@ -24,6 +24,8 @@ For a finite free basis of `k` elements, counting reduced words gives the growth
 
 ## Main definitions
 
+* `Group.Generators.mulEquivOfLiftInjective`: the isomorphism from the free group that a free basis
+  defines.
 * `Module.Basis.addGenerators`: a `ℤ`-basis as a generating family of the additive group.
 
 ## Main results
@@ -43,6 +45,24 @@ For a finite free basis of `k` elements, counting reduced words gives the growth
 -/
 
 public section
+
+/-- The isomorphism from the free group to `G` defined by a free basis `P` of `G`, that is, by a
+generating family for which `P.lift` is injective. -/
+noncomputable def Group.Generators.mulEquivOfLiftInjective {G ι : Type*} [Group G]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) : FreeGroup ι ≃* G :=
+  .ofBijective P.lift ⟨hP, P.lift_surjective⟩
+
+@[simp]
+theorem Group.Generators.mulEquivOfLiftInjective_apply {G ι : Type*} [Group G]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) (w : FreeGroup ι) :
+    P.mulEquivOfLiftInjective hP w = P.lift w :=
+  (rfl)
+
+@[simp]
+theorem Group.Generators.mulEquivOfLiftInjective_symm_lift {G ι : Type*} [Group G]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) (w : FreeGroup ι) :
+    (P.mulEquivOfLiftInjective hP).symm (P.lift w) = w := by
+  simp [MulEquiv.symm_apply_eq]
 
 /-- If the elements of `P` form a free basis of the group, that is if `P.lift` is injective, then
 the word length of an element is the length of its reduced word. -/
