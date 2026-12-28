@@ -20,7 +20,7 @@ normed space, `TauCeti.dbarFunctionInChart N J (y, η) = (dN_y (η) + i dN_y (J_
 of `N` at `y` in the direction `η`, as a function of the pair `(y, η)`. Read in the chart of an
 almost complex manifold `(X, J)` at `q`, it is
 `TauCeti.SmoothAlmostComplexStructure.dbarFunction` of a function on `X`
-(`TauCeti.SmoothAlmostComplexStructure.dbarFunctionInChart_eq`).
+(`TauCeti.SmoothAlmostComplexStructure.dbarFunctionInChart_extChartAt_eq_dbarFunction`).
 
 As a function of the pair it is `C¹` where `N` is `C²` and `J` is `C¹`
 (`TauCeti.contDiffAt_dbarFunctionInChart`), and its derivative is given by the product rule
@@ -54,7 +54,7 @@ variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 /-- The `∂bar`-derivative `(dN_y (η) + I dN_y (J_y η)) / 2` of a function `N` on a vector space, as
 a function of the point `y` and the velocity `η`. It is the reading in a chart of
 `TauCeti.SmoothAlmostComplexStructure.dbarFunction`
-(`TauCeti.SmoothAlmostComplexStructure.dbarFunctionInChart_eq`). -/
+(`TauCeti.SmoothAlmostComplexStructure.dbarFunctionInChart_extChartAt_eq_dbarFunction`). -/
 def dbarFunctionInChart (N : V → F) (J : V → V →L[ℝ] V) (p : V × V) : F :=
   (2⁻¹ : ℝ) • (fderiv ℝ N p.1 p.2 + I • fderiv ℝ N p.1 (J p.1 p.2))
 
@@ -135,7 +135,7 @@ variable {W H' X : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 /-- `TauCeti.dbarFunctionInChart` in the chart at `q` is the `∂bar`-derivative of functions on `X`:
 at the chart image of a point `p` near `q`, in the direction of a model vector `η`, it is
 `∂bar N` at `p` applied to the tangent vector that `η` represents in the chart at `q`. -/
-theorem dbarFunctionInChart_eq (J : SmoothAlmostComplexStructure I' X)
+theorem dbarFunctionInChart_extChartAt_eq_dbarFunction (J : SmoothAlmostComplexStructure I' X)
     (hp : p ∈ (extChartAt I' q).source) (η : W) :
     dbarFunctionInChart (N ∘ (extChartAt I' q).symm) (J.inChart q) (extChartAt I' q p, η) =
       J.dbarFunction N p ((trivializationAt W (TangentSpace I') q).symm p η) := by

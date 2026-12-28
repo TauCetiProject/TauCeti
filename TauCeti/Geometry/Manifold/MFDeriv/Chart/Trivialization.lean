@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Chart derivatives in the tangent trivialization
@@ -49,11 +50,10 @@ theorem fderivWithin_comp_extChartAt_symm_apply {f : M → F} {x : M} (α : M)
   have hx' : x ∈ (chartAt H α).source := by rwa [← extChartAt_source I]
   have hb : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet]
-  rw [fderivWithin_comp_extChartAt_symm α hx, ← Bundle.Trivialization.symmL_apply (R := 𝕜) _ hb,
-    TangentBundle.symmL_trivializationAt_eq_core hx', mvfderiv]
-  -- `NormedSpace.fromTangentSpace` is the identity on vectors, and `tangentCoordChange` is an
-  -- abbreviation of the core coordinate change.
-  rfl
+  rw [← Bundle.Trivialization.symmL_apply (R := 𝕜) _ hb,
+    TangentBundle.symmL_trivializationAt_eq_core hx', tangentBundleCore_coordChange_achart,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+  exact DFunLike.congr_fun (fderivWithin_comp_extChartAt_symm α hx) v
 
 /-- On a boundaryless `C¹` manifold, the Fréchet derivative of `f : M → F` read in an extended chart
 whose source contains `x` is the manifold derivative of `f` at `x`, applied to the tangent vector

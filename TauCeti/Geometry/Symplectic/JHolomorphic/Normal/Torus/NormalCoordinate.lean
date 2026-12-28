@@ -421,8 +421,9 @@ private theorem isLittleO_dbarFunctionInChart_chart
       (J.inChart q) (Θ (p.1, 0), p.2) = 0 := by
     filter_upwards [continuousAt_fst.eventually (eventually_mem_chart_source x)] with p hp
     simp only [Θ, chartTube, hτ₀]
-    rw [J.dbarFunctionInChart_eq hp, (J.dbarFunction_eq_zero_iff (tubeCoord τ) _).2
-      (mvfderiv_toEndomorphism hτ hτ₀ hτN hinj _), zero_apply]
+    rw [J.dbarFunctionInChart_extChartAt_eq_dbarFunction hp,
+      (J.dbarFunction_eq_zero_iff (tubeCoord τ) _).2
+        (mvfderiv_toEndomorphism hτ hτ₀ hτN hinj _), zero_apply]
   have hσ' : Tendsto (fun p : W × W ↦ σ p.1) (𝓝 (extChartAt I' q q, η₀)) (𝓝 (c₀, 0)) :=
     hσ₀ ▸ hσ.tendsto.comp continuousAt_fst
   refine ((hg.isLittleO_sub_apply_inr h0).comp_tendsto
@@ -479,7 +480,7 @@ private theorem isLittleO_of_tube (hτ : IsLocalDiffeomorph (𝓘(ℝ, ℂ).prod
   filter_upwards [hproj.eventually (extChartAt_source_mem_nhds (I := I') q),
     hproj.eventually hσN] with v h1 h2
   simp only [Function.comp_apply]
-  rw [J.dbarFunctionInChart_eq h1, h2,
+  rw [J.dbarFunctionInChart_extChartAt_eq_dbarFunction h1, h2,
     Trivialization.symm_proj_apply _ v
       (TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source h1)]
 
