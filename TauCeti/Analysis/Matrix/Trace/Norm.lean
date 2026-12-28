@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
-import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Basic.Real.Sign
-import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Lidskii
 
 /-!
 # Contraction of the trace norm under positive maps
@@ -19,9 +18,9 @@ additive maps, in particular positive trace-preserving linear maps, do not incre
 
 The proof splits `X = X₊ - X₋` into its positive and negative parts, so that
 `‖X‖₁ = Tr X₊ + Tr X₋`, and `Φ X = Φ X₊ - Φ X₋` is a difference of positive semidefinite matrices.
-The trace norm of a difference `A - B` of positive semidefinite matrices is at most `Tr A + Tr B`:
-with `S` the sign of `A - B`, `|A - B| = S (A - B)` and `-1 ≤ S ≤ 1`, and `Tr (T V) ≤ Tr V`
-whenever `T ≤ 1` and `V` is positive semidefinite.
+Lidskii's inequality bounds the trace norm of this difference by the sum of absolute differences
+of oppositely ordered eigenvalues. Since the eigenvalues are nonnegative, this sum is at most
+the sum of the two traces.
 
 The map need not be completely positive: the transpose is positive and trace-preserving.
 
@@ -52,21 +51,17 @@ traces: `Tr |A - B| ≤ Tr A + Tr B`. -/
 theorem PosSemidef.re_trace_cfc_abs_sub_le {A B : Matrix n n 𝕜} (hA : A.PosSemidef)
     (hB : B.PosSemidef) :
     RCLike.re (cfc (fun x : ℝ ↦ |x|) (A - B)).trace ≤ RCLike.re A.trace + RCLike.re B.trace := by
-  let s := Real.sign
-  have hs1 : ∀ x, s x ≤ 1 := fun x ↦ (le_abs_self _).trans (Real.abs_sign_le_one x)
-  have hs2 : ∀ x, -s x ≤ 1 := fun x ↦ (neg_le_abs _).trans (Real.abs_sign_le_one x)
-  have habs : cfc (fun x : ℝ ↦ |x|) (A - B) = cfc s (A - B) * (A - B) := by
-    have hfun : (fun x : ℝ ↦ |x|) = fun x ↦ s x * x := by
-      funext x
-      rw [mul_comm, Real.self_mul_sign]
-    rw [hfun, ← (hA.isHermitian.sub hB.isHermitian).cfc_mul s]
-  have hSA := RCLike.re_le_re
-    (hA.trace_mul_le_trace (le_iff.mp (cfc_le_one s (A - B) fun x _ ↦ hs1 x)))
-  have hSB := RCLike.re_le_re (hB.trace_mul_le_trace
-    (le_iff.mp (cfc_neg s (A - B) ▸ cfc_le_one (fun x ↦ -s x) (A - B) fun x _ ↦ hs2 x)))
-  rw [neg_mul, trace_neg, map_neg] at hSB
-  rw [habs, Matrix.mul_sub, trace_sub, map_sub]
-  linarith
+  refine (hA.isHermitian.re_trace_cfc_abs_sub_le_sum_abs_eigenvalues₀_sub_rev
+    hB.isHermitian).trans ?_
+  calc
+    _ ≤ ∑ i, (hA.isHermitian.eigenvalues₀ i + hB.isHermitian.eigenvalues₀ (Fin.revPerm i)) := by
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      simpa only [Fin.revPerm_apply, abs_of_nonneg (hA.eigenvalues₀_nonneg i),
+        abs_of_nonneg (hB.eigenvalues₀_nonneg i.rev)] using
+        abs_sub (hA.isHermitian.eigenvalues₀ i) (hB.isHermitian.eigenvalues₀ i.rev)
+    _ = _ := by
+      rw [Finset.sum_add_distrib, Equiv.sum_comp Fin.revPerm,
+        hA.isHermitian.sum_eigenvalues₀_eq_re_trace, hB.isHermitian.sum_eigenvalues₀_eq_re_trace]
 
 end Matrix
 
