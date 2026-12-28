@@ -120,7 +120,7 @@ theorem not_surjective_artinMap : ¬ Function.Surjective (artinMap K) := fun h �
 absolute local Artin map `artinMap K` along the injection `W_K^ab → G_K^ab`
 (`weilToAbsoluteAbelianization_weilArtinMap`), which exists because both maps have the same image
 (`range_artinMap`, `range_weilToAbsoluteAbelianization`). It is surjective
-(`surjective_weilArtinMap`), and in characteristic zero it is an isomorphism of topological groups
+(`surjective_weilArtinMap`), and it is an isomorphism of topological groups
 (`localWeilArtinEquiv`). -/
 def weilArtinMap : Kˣ →* TopologicalAbelianization (WeilGroup K) :=
   (weilAbelianizationEquivIntegralUnramified K).symm.toMonoidHom.comp <|

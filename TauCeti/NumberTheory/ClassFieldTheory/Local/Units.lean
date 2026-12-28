@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.UnitFiltration
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperFiltration
-import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.ArtinMap
+import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Completion
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Conjugacy
@@ -24,7 +24,7 @@ The principal units and wild inertia are Sylow pro-`p` subgroups on the two side
 injectivity of the Artin map. For a finite extension of `ℚ_p` this identifies the part of
 `G_K^ab` whose scalar extension to `ℚ_p` recovers the additive field via the logarithm.
 
-In characteristic zero the restrictions of the Artin map are topological isomorphisms.
+The restrictions of the Artin map are topological isomorphisms, in every characteristic.
 We give these for inertia, wild inertia and every nonnegative integral step of the upper
 filtration, using `map_artinMap_unitFiltration_zero`, `map_artinMap_unitFiltration_one` and
 `map_artinMap_unitFiltration_eq_upper`. The torsion subgroup of `G_K^ab` consists exactly of
@@ -71,8 +71,6 @@ theorem map_artinMap_unitFiltration_one :
   rw [Subgroup.subgroupOf_inj, inf_eq_left.mpr hu,
     inf_eq_left.mpr (Subgroup.map_mono (wildInertiaSubgroup_le_inertiaSubgroup K))] at he
   exact he
-
-variable [CharZero K]
 
 /-- The torsion of `G_K^ab` is the Artin image of the roots of unity of `K`. -/
 theorem map_artinMap_torsion :
