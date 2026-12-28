@@ -224,24 +224,24 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian 
 /-- **Nondegeneracy in the positive end chart.** Let `y` be a one-periodic orbit of the positive end
 Hamiltonian `H'_q`, so that `t ↦ y(±t)` is an orbit of the one-periodic Hamiltonian `H_q` with the
 same initial point. If `y 0` is a nondegenerate fixed point of the time-one map of `H_q`, it is one
-of the time-one map of `H'_q`. -/
+of the time-one map of `H'_q`. The time-one maps may be formed with any Lipschitz bounds for the two
+suspended vector fields; one for `H'_q` is
+`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian`. -/
 theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian {q : Puncture}
-    (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1) {L : ℝ≥0}
+    (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1) {L L' : ℝ≥0}
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
+    (hL' : LipschitzWith L' (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)))
     {y : ℝ → V} (hyp : Periodic y 1)
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0)) :
     IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
-      (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian hL) 0 1) (y 0) := by
-  -- The flow takes the Lipschitz bound as an argument, so generalize it to rewrite `H'_q`.
-  generalize_proofs hL'
-  revert hL' hy
+      hL' 0 1) (y 0) := by
   rcases q.endSign_eq_one_or_eq_neg_one with h | h
-  · rw [positiveEndHamiltonian_of_endSign_eq_one H h]
-    exact fun _ _ ↦ hnd
-  · rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
-    exact fun hy _ ↦
-      ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL _ hHs hH hyp hy hnd
+  · rwa [ω.timeDependentHamiltonianFlow_congr (positiveEndHamiltonian_of_endSign_eq_one H h) hL' hL]
+  · revert hL' hy
+    rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
+    exact fun hL' hy ↦
+      ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH hyp hy hnd
 
 /-! ### The ends of a Floer pair of pants as Floer half-cylinders -/
 

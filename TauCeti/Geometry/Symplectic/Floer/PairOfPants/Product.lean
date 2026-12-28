@@ -10,10 +10,11 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.Algebra.Ring.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Reflection
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
@@ -90,17 +91,6 @@ open TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev TauCeti.Flo
 open scoped Kronecker NNReal Manifold
 
 namespace TauCeti.SymplecticForm
-
-/-- The product of two numbers which are counted only under the conditions `p` and `q` is the
-product of the numbers, if `p` and `q` hold whenever neither number is zero. -/
-private theorem ite_mul_ite_eq_natCast_mul {R : Type*} [Semiring R] {p q : Prop} [Decidable p]
-    [Decidable q] {m n : ℕ} (h : m ≠ 0 → n ≠ 0 → p ∧ q) :
-    (if p then (m : R) else 0) * (if q then (n : R) else 0) = (m * n : ℕ) := by
-  by_cases hm : m = 0
-  · simp [hm]
-  by_cases hn : n = 0
-  · simp [hn]
-  rw [ite_eq_left (h hm hn).1, ite_eq_left (h hm hn).2, Nat.cast_mul]
 
 section Defs
 
@@ -437,9 +427,10 @@ private theorem isNondegenerateFixedPt_positiveEnd {q : Puncture} {L : ℝ≥0}
     (hyB : ∀ t, y t ∈ B) :
     IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
       (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian hL) 0 1) (y 0) :=
-  isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian hHs hH hL hyp hy <| by
-    simpa using hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
-      fun t ↦ hyB _
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian hHs hH hL _ hyp
+    hy <| by
+      simpa using hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
+        fun t ↦ hyB _
 
 /-- If the nonstationary connecting trajectories in `B` of `(H_q, J_q)` are regular, so are those of
 the end data read in the positive end chart: on the output end, they are the reflections of the

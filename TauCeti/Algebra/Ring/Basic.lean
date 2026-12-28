@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Data.Nat.Cast.Basic
 
 /-!
 # Elementary identities in semirings
@@ -21,6 +22,9 @@ product vanishes, and the sums force the other entries.
 
 * `TauCeti.four_pow_eq_two_pow_two_mul`: `4 ^ n = 2 ^ (2 * n)`.
 * `TauCeti.eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero`: the two solutions above.
+* `TauCeti.ite_mul_ite_eq_natCast_mul`: the product of the casts of `m` and `n`, each replaced by
+  zero unless a condition holds, is the cast of `m * n` if both conditions hold whenever `m` and `n`
+  are nonzero.
 -/
 
 public section
@@ -45,5 +49,17 @@ theorem eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero {R : Type*} [Non
   · obtain rfl : q₁ = 1 := by simpa using h₁
     obtain rfl : q₀ = 0 := by simpa using hq
     exact Or.inl ⟨by simpa using h₀, rfl, rfl, rfl⟩
+
+/-- The product of the casts of two natural numbers `m` and `n`, which are replaced by zero unless
+the conditions `p` and `q` hold, is the cast of `m * n`, if `p` and `q` hold whenever neither number
+is zero. -/
+theorem ite_mul_ite_eq_natCast_mul {R : Type*} [NonAssocSemiring R] {p q : Prop} [Decidable p]
+    [Decidable q] {m n : ℕ} (h : m ≠ 0 → n ≠ 0 → p ∧ q) :
+    (if p then (m : R) else 0) * (if q then (n : R) else 0) = (m * n : ℕ) := by
+  by_cases hm : m = 0
+  · simp [hm]
+  by_cases hn : n = 0
+  · simp [hn]
+  rw [ite_eq_left (h hm hn).1, ite_eq_left (h hm hn).2, Nat.cast_mul]
 
 end TauCeti
