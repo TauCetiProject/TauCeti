@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.RingTheory.Ideal.Quotient.Finrank
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.FirstJet
 import TauCeti.RingTheory.MvPolynomial.Ideal.HyperplaneResidual
 
 /-!
