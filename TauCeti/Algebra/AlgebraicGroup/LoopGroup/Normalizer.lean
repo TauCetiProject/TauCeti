@@ -188,8 +188,8 @@ def polynomialLoopNormalizerQuotientEquiv :
     (i := Polynomial.toLaurentAlg (R := k))
     (by simpa only [Polynomial.coe_toLaurentAlg] using Polynomial.toLaurent_injective)
     -- `Polynomial.toLaurentAlg` and `Polynomial.toLaurent` are the same map by definition.
-    (by rw [LaurentPolynomial.ker_unitOrderHom]; rfl) hZ
-    (LaurentPolynomial.unitOrderHom_genericUnit k)
+    (by rw [ker_laurentPolynomialUnitOrderHom]; rfl) hZ
+    (laurentPolynomialUnitOrderHom_genericUnit k)
     (range_universalNormalizerCharacterHom_of_algHom hπ (.of k k[T;T⁻¹])
       (laurentEval (R := k) (1 : kˣ)))
 
@@ -253,7 +253,7 @@ theorem polynomialLoopNormalizerQuotientEquiv_mk_of_mapDomain_eq
     {n : π.universalNormalizerPoints (.of k k[T;T⁻¹])}
     {t : WithConv (MonoidAlgebra k X →ₐ[k] k[T;T⁻¹])} (hn : π.mapDomain t = n) :
     polynomialLoopNormalizerQuotientEquiv hπ hZ (n : _ ⧸ _) =
-      SemidirectProduct.inl ((LaurentPolynomial.unitOrderHom k).comp (pointsMulEquiv t)) := by
+      SemidirectProduct.inl ((laurentPolynomialUnitOrderHom k).comp (pointsMulEquiv t)) := by
   rw [polynomialLoopNormalizerQuotientEquiv,
     normalizerQuotientTranslationEquiv_mk_of_mapDomain_eq _ _ _ _ _ _ hn]
 

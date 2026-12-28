@@ -43,7 +43,7 @@ polynomials.
 * `LaurentSeries.algebraLaurentPolynomial`: the induced Laurent-polynomial algebra structure.
 * `LaurentPolynomial.toLaurentSeriesAlgHom`: the inclusion as a map of algebras over a base of
   the coefficients, for the coefficientwise algebra structure of Laurent series.
-* `TauCeti.LaurentPolynomial.unitOrderHom`: the order of a unit of `R[T;T⁻¹]`, if `R` has no zero
+* `TauCeti.laurentPolynomialUnitOrderHom`: the order of a unit of `R[T;T⁻¹]`, if `R` has no zero
   divisors.
 
 ## Main results
@@ -59,7 +59,7 @@ polynomials.
   finite-support Laurent series.
 * `LaurentPolynomial.toLaurentSeries_mem_range_ofPowerSeries_iff`: Laurent polynomials and power
   series intersect in the polynomials.
-* `TauCeti.LaurentPolynomial.ker_unitOrderHom`: the units of `R[T;T⁻¹]` of order zero are the
+* `TauCeti.ker_laurentPolynomialUnitOrderHom`: the units of `R[T;T⁻¹]` of order zero are the
   units of `R[X]`, if `R` has no zero divisors.
 * `LaurentPolynomial.toLaurentSeries_derivative`: the inclusion commutes with differentiation.
 * `LaurentSeries.finite_support_truncLT`: strict truncation of a Laurent series has finite support.
@@ -379,36 +379,38 @@ theorem denseRange_toLaurentSeries :
 
 end LaurentPolynomial
 
-namespace TauCeti.LaurentPolynomial
+namespace TauCeti
 
-open _root_.LaurentPolynomial
+open LaurentPolynomial
 
 variable (R : Type*) [Semiring R] [NoZeroDivisors R]
 
 /-- The order of a unit of `R[T;T⁻¹]`, as a homomorphism to `ℤ`. It is the order of the unit as a
 Laurent series, that is, its least exponent. -/
-noncomputable def unitOrderHom : R[T;T⁻¹]ˣ →* Multiplicative ℤ :=
+noncomputable def laurentPolynomialUnitOrderHom : R[T;T⁻¹]ˣ →* Multiplicative ℤ :=
   (LaurentSeries.unitOrderHom R).comp
     (Units.map (toLaurentSeries (R := R) : R[T;T⁻¹] →* R⸨X⸩))
 
 variable {R} in
 /-- The order of a unit of `R[T;T⁻¹]` is its order as a Laurent series. -/
 @[simp]
-theorem unitOrderHom_apply (u : R[T;T⁻¹]ˣ) :
-    unitOrderHom R u = .ofAdd (toLaurentSeries (u : R[T;T⁻¹])).order := by
-  rw [unitOrderHom, MonoidHom.comp_apply, LaurentSeries.unitOrderHom_apply, Units.coe_map,
-    MonoidHom.coe_ofClass]
+theorem laurentPolynomialUnitOrderHom_apply (u : R[T;T⁻¹]ˣ) :
+    laurentPolynomialUnitOrderHom R u = .ofAdd (toLaurentSeries (u : R[T;T⁻¹])).order := by
+  rw [laurentPolynomialUnitOrderHom, MonoidHom.comp_apply, LaurentSeries.unitOrderHom_apply,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- The order of the unit `T` of `R[T;T⁻¹]` is `1`. -/
-theorem unitOrderHom_genericUnit [Nontrivial R] : unitOrderHom R (genericUnit R) = .ofAdd 1 := by
-  rw [unitOrderHom_apply, genericUnit_val, toLaurentSeries_T, HahnSeries.order_single one_ne_zero]
+theorem laurentPolynomialUnitOrderHom_genericUnit [Nontrivial R] :
+    laurentPolynomialUnitOrderHom R (genericUnit R) = .ofAdd 1 := by
+  rw [laurentPolynomialUnitOrderHom_apply, genericUnit_val, toLaurentSeries_T,
+    HahnSeries.order_single one_ne_zero]
 
 /-- If `R` has no zero divisors, then the units of `R[T;T⁻¹]` of order zero are the units of
 `R[X]`. -/
-theorem ker_unitOrderHom :
-    (unitOrderHom R).ker =
+theorem ker_laurentPolynomialUnitOrderHom :
+    (laurentPolynomialUnitOrderHom R).ker =
       (Units.map (Polynomial.toLaurent (R := R) : R[X] →* R[T;T⁻¹])).range := by
-  rw [unitOrderHom, ← MonoidHom.comap_ker, LaurentSeries.ker_unitOrderHom]
+  rw [laurentPolynomialUnitOrderHom, ← MonoidHom.comap_ker, LaurentSeries.ker_unitOrderHom]
   ext u
   rw [Subgroup.mem_comap, MonoidHom.mem_range, MonoidHom.mem_range]
   constructor
@@ -426,7 +428,7 @@ theorem ker_unitOrderHom :
       Units.ext ?_⟩
     simp [toLaurentSeries_toLaurent]
 
-end TauCeti.LaurentPolynomial
+end TauCeti
 
 namespace TauCeti.LaurentSeries
 
