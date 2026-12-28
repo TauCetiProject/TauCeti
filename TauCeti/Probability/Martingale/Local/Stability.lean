@@ -18,8 +18,15 @@ Stopping a martingale at a stopping time gives a martingale if the process is st
 and its paths are almost surely right-continuous. Bare martingales are not stable: without strong
 progressivity, random-time sampling need not even preserve literal adaptation. This file states the
 stability of several classes of regular martingales under indicator-stopping, in the sense of
-`ProbabilityTheory.IsStable`, and deduces that local martingales can be stopped and localized
-again. Local martingales are the processes `X` with `Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P`.
+`ProbabilityTheory.IsStable`, and deduces results on two kinds of processes.
+
+* A *local martingale*, `ProbabilityTheory.IsLocalMartingale X ℱ P`, is locally a martingale with
+  càdlàg paths. Sums and differences of local martingales are local martingales, and local
+  martingales can be stopped. These are the results `ProbabilityTheory.IsLocalMartingale.*`.
+* A process `X` is *locally a martingale* if `Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P`, which puts
+  no condition on the paths. The results `MeasureTheory.IsStronglyProgressive.*` say that such
+  processes can be stopped and localized again, and assume separately that `X` is strongly
+  progressive with almost surely right-continuous paths.
 
 The time index is a linear order with a least element and a second-countable order topology. It need
 be neither densely ordered nor without a greatest element, so `ℕ`, `ℝ≥0` and compact intervals are
@@ -39,13 +46,13 @@ covered.
   time `τ`, the process `1_{τ > ⊥} X^τ` is a local martingale.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_stopIndicator` and
   `MeasureTheory.IsStronglyProgressive.locally_martingale_stoppedProcess`: a strongly progressive
-  local martingale with almost surely right-continuous paths, stopped at any stopping time, is a
-  local martingale.
+  process with almost surely right-continuous paths which is locally a martingale, stopped at any
+  stopping time, is locally a martingale.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_of_isPreLocalizingSequence` and
   `MeasureTheory.IsStronglyProgressive.locally_locally_martingale_iff`: on a right-continuous
-  filtration, a pre-localizing sequence of martingale stages suffices for such a process to be a
-  local martingale, and being locally a local martingale is being a local martingale. Here the index
-  is conditionally complete.
+  filtration, a pre-localizing sequence of martingale stages suffices for such a process to be
+  locally a martingale, and being locally locally a martingale is being locally a martingale. Here
+  the index is conditionally complete.
 
 No completeness of the filtration or integrability of the initial value is required.
 
