@@ -77,7 +77,7 @@ theorem exists_dist_continuousValue_le (hp : 2 < p) (hpt : p ≠ ∞) :
     exact hC (hξ.of_le one_le_two) hper (memLp_jet ξ.property p) z w hzw.le
   -- Distant points: the bound on the supremum.
   have hsup (y : ℝ × ℝ) : ‖continuousValue p x y‖ ≤ E * ‖x‖ :=
-    ((continuousValue p x).norm_coe_le_norm y).trans ((continuousValue p).le_opNorm x)
+    norm_continuousValue_apply_le_of_norm_le le_rfl y
   have hfar (z w : ℝ × ℝ) :
       dist (continuousValue p x z) (continuousValue p x w) ≤ (2 * E * ‖x‖₊ : ℝ≥0) := by
     refine (dist_le_norm_add_norm _ _).trans ((add_le_add (hsup z) (hsup w)).trans_eq ?_)

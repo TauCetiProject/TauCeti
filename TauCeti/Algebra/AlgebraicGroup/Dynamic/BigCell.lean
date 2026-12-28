@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.Bialgebra.ProductIdeal
@@ -35,7 +36,9 @@ makes this product dominant for smooth connected affine groups over fields. The 
 argument applied to open subsets of the product shows that their images contain dense opens.
 Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
 gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
-Levi.
+Levi. When `λ` is given by a cocharacter `ψ` of a diagonalizable group `D(X)` with a homomorphism to
+the ambient group, the opposite parabolic is the parabolic of `ψ⁻¹`, and the density of the big cell
+takes the form `BialgHom.injective_map_parabolic_cocharacter_inv_unipotent_comp_comul`.
 
 The product with the parabolic factor first has its own coordinate morphism
 `BialgHom.parabolicBigCellCoordinateMap`; the two orders differ by inversion
@@ -275,6 +278,28 @@ theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebr
   exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective <| by
     simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
       hinj (l.bigCellInversionAlgEquiv.injective hxy)
+
+/-- **The big cell of a cocharacter through a diagonalizable group is dense.** Let `G = Spec H` be a
+smooth connected affine group over a field, with a homomorphism `D(X) → G` whose coordinate map is
+`π`, and let `λ = π.cocharacter ψ` for a cocharacter `ψ` of `D(X)`. A function on `G` is determined
+by its pullback along the multiplication `P(-λ) × U(λ) → G`. Here `P(-λ)` is written as the dynamic
+parabolic of the inverse cocharacter `ψ⁻¹`. -/
+theorem injective_map_parabolic_cocharacter_inv_unipotent_comp_comul {X : Type*} [CommGroup X]
+    (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ) [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] :
+    Function.Injective (TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul) := by
+  -- The quotient by the ideal of `P(-λ)` depends on the cocharacter, so substitute a variable.
+  have key (m : H →ₐc[k] LaurentPolynomial k) (hm : m = (π.cocharacter ψ).oppositeCocharacter) :
+      Function.Injective (TensorProduct.map
+        (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal m).toIdeal).toLinearMap
+        (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+          Coalgebra.comul) := by
+    subst hm
+    exact (π.cocharacter ψ).injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
+  exact key _ (π.cocharacter_inv ψ)
 
 /-- Over an algebraically closed field, every nonempty open of the product of the dynamic
 unipotent subgroup and the opposite parabolic has image with dense interior. In particular,

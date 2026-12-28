@@ -159,10 +159,22 @@ lemma evalAt_app_nerveFunctorCategoryToIhom_app_mk₁ {F G : C ⥤ D} (η : F �
     (evalAt (nerveEquiv.symm x) (nerve D)).app _
       ((nerveFunctorCategoryToIhom C D).app (Opposite.op ⦋1⦌) (ComposableArrows.mk₁ η)) =
         (nerve.edgeMk (η.app x)).edge := by
-  refine (congrArg (fun (k : nerve (C ⥤ D) ⟶ nerve D) ↦
-    k.app (Opposite.op ⦋1⦌) (ComposableArrows.mk₁ η))
-    (nerveFunctorCategoryToIhom_evalAt (D := D) x)).trans ?_
-  exact ComposableArrows.ext₁ rfl rfl
-    ((Category.id_comp (η.app x ≫ 𝟙 _)).trans (Category.comp_id _)).symm
+  let n := Opposite.op ⦋1⦌
+  let f := nerveFunctorCategoryToIhom C D
+  let g := evalAt (K := nerve C) (nerveEquiv.symm x) (nerve D)
+  let a := ComposableArrows.mk₁ η
+  have hcomp := ConcreteCategory.comp_apply (f.app n) (g.app n) a
+  have happ := congrArg (fun k ↦ k a) (NatTrans.comp_app f g n)
+  have heval := congrArg (fun (k : nerve (C ⥤ D) ⟶ nerve D) ↦ k.app n a)
+    (nerveFunctorCategoryToIhom_evalAt (D := D) x)
+  refine hcomp.symm.trans (happ.symm.trans (heval.trans ?_))
+  -- The displayed natural transformation applies the evaluation functor to the string.
+  -- Its endpoints are definitionally F.obj x and G.obj x, so both transports are reflexive.
+  refine ComposableArrows.ext₁ ?_ ?_ ?_
+  · rfl
+  · rfl
+  -- The arrow of the evaluated mk₁ string reduces to η.app x. The arrow of edgeMk
+  -- is η.app x followed by the identity. Both eqToHom terms are identities.
+  exact ((Category.id_comp (η.app x ≫ 𝟙 _)).trans (Category.comp_id _)).symm
 
 end TauCeti

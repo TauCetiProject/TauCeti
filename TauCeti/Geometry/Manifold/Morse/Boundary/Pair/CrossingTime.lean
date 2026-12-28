@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Direction
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.OrientingCoordinates
 import TauCeti.Analysis.Normed.Module.Orientation
-import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
 # The orientation near the broken ends of a Morse–Smale pair, read through crossing times
@@ -118,31 +117,22 @@ theorem tendsto_of_mem_morseSourceBrokenPairSet {x : criticalPoints 𝓘(ℝ, E)
   obtain ⟨a, z, y⟩ := x
   obtain ⟨hpa, -, hz, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
   dsimp only at hpa hz hy ⊢
-  have hcont₀ : Continuous f₀ := hX₀.mdifferentiable.continuous
-  have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
+  have hpa' : (p : M) ≠ a := ne_of_manifoldMorseIndex_eq_add_one hpa
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   have hzI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hz₁, hz₂⟩
-  have hac : f₀ a < c₀ := hgap₀ a a.property (hzI.1.trans hzI.2)
-  obtain ⟨ha₁, ha₁c⟩ := hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hz₁, hz₂⟩
-  have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hy.1 hcont₀.continuousAt
-    (hX₀.antitone_flow y)).trans_lt hac
-  set σ := Flow.levelCrossingTime hX₀.flow f₀ c₀
   set l := 𝓝[hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)]
     (hX₀.levelPoint c₀ z, y, hX₁.lowerLevelPoint c₁ y)
-  have hw : Tendsto (fun w : M × M × M ↦ w.2.1) l (𝓝 y) :=
-    ((continuous_fst.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧ f₀ w.2.1 < c₀) ∧
-      hX₀.flow (σ w.2.1) w.2.1 = w.1 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₀.tendsto y).comp hw).eventually (gt_mem_nhds hya)]
-      with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, pairRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₀.upperLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the first component is the point of the `X₀`-orbit on the level `c₀`.
-  have hy₀ : Tendsto (fun w : M × M × M ↦ hX₀.flow (σ w.2.1) w.2.1) l (𝓝 (hX₀.levelPoint c₀ z)) :=
-    ((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm)
-  refine ⟨tendsto_neg_atTop_iff.1 (hX₀.tendsto_atTop_of_tendsto_flow_of_mem_stableSet ha₁.2 hy.1
-    (by rw [ha₁c]; exact hya) hy₀ ?_), hy₀, hev.mono fun _ h ↦ h.1⟩
-  simpa only [Flow.map_neg_apply_map] using hw
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
+      hX₀.upperLevelPoint c₀ w.2.1 = w.1 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, pairRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the first component is the upper level point of the middle one on `c₀`.
+  obtain ⟨hσ, hy₀, hlt⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint
+    (hgap₀ a a.property (hzI.1.trans hzI.2)) hc₀ hy.1 ⟨hz₁, hz₂⟩
+    (((continuous_fst.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds)
+    (((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hσ, hy₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include h h₀ hf₀ hind hc₀ hgap₀ in
 /-- **The orientation near a configuration broken at the source, read through the crossing time.**
@@ -166,10 +156,10 @@ private theorem eventually_exists_basis_of_mem_morseSourceBrokenPairSet
   obtain ⟨a, z, y⟩ := x
   obtain ⟨hpa, har, hz, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
   dsimp only at hpa har hz hy hσ hy₀ hev ⊢
-  have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
+  have hpa' : (p : M) ≠ a := ne_of_manifoldMorseIndex_eq_add_one hpa
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   have hzI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hz₁, hz₂⟩
-  have ha₁ := (hX₀.mapsTo_levelPoint hpa' (hgap₀ a a.property (hzI.1.trans hzI.2)) hc₀
+  have ha₁ := (hX₀.mapsTo_levelPoint (hgap₀ a a.property (hzI.1.trans hzI.2)) hc₀
     ⟨hz₁, hz₂⟩).1
   have hφp := 𝔬₀.coord_mfderiv_chart p
   have hφa := 𝔬₀.coord_mfderiv_chart a
@@ -230,31 +220,23 @@ theorem tendsto_of_mem_morseTargetBrokenPairSet {x : criticalPoints 𝓘(ℝ, E)
   obtain ⟨b, y, z⟩ := x
   obtain ⟨-, hbr, hy, hz⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
   dsimp only at hbr hy hz ⊢
-  have hcont₁ : Continuous f₁ := hX₁.mdifferentiable.continuous
-  have hbr' : (b : M) ≠ r := fun hbr' ↦ by rw [hbr'] at hbr; omega
+  have hbr' : (b : M) ≠ r := ne_of_manifoldMorseIndex_eq_add_one hbr
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   have hzI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ⟨hz₁, hz₂⟩
-  have hcb : c₁ < f₁ b := hgap₁ b b.property (hzI.1.trans hzI.2)
-  obtain ⟨ha₂, ha₂c⟩ := hX₁.mapsTo_levelPoint hbr' hc₁ hcb ⟨hz₁, hz₂⟩
-  have hyb : c₁ < f₁ y := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hy.2
-    hcont₁.continuousAt (hX₁.antitone_flow y))
-  set τ := Flow.levelCrossingTime hX₁.flow f₁ c₁
   set l := 𝓝[hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)]
     (hX₀.upperLevelPoint c₀ y, y, hX₁.levelPoint c₁ z)
-  have hw : Tendsto (fun w : M × M × M ↦ w.2.1) l (𝓝 y) :=
-    ((continuous_fst.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧ c₁ < f₁ w.2.1) ∧
-      hX₁.flow (τ w.2.1) w.2.1 = w.2.2 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₁.tendsto y).comp hw).eventually (lt_mem_nhds hyb)]
-      with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, pairRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₁.lowerLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the third component is the point of the `X₁`-orbit on the level `c₁`.
-  have hz₀ : Tendsto (fun w : M × M × M ↦ hX₁.flow (τ w.2.1) w.2.1) l (𝓝 (hX₁.levelPoint c₁ z)) :=
-    (((continuous_snd.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds).congr'
-      (hev.mono fun _ h ↦ h.2.symm)
-  exact ⟨hX₁.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hy.2 ha₂.1 (by rw [ha₂c]; exact hyb)
-    hw hz₀, hz₀, hev.mono fun _ h ↦ h.1⟩
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r ∧
+      hX₁.lowerLevelPoint c₁ w.2.1 = w.2.2 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, pairRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the third component is the lower level point of the middle one on `c₁`.
+  obtain ⟨hτ, hz₀, hlt⟩ := hX₁.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hc₁
+    (hgap₁ b b.property (hzI.1.trans hzI.2)) hy.2 ⟨hz₁, hz₂⟩
+    (((continuous_fst.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds)
+    ((((continuous_snd.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds).congr'
+      (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hτ, hz₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include h h₁ hf₀ hf₁ hind hc₁ hgap₁ in
 /-- **The orientation near a configuration broken at the target, read through the crossing time.**
@@ -278,10 +260,10 @@ private theorem eventually_exists_basis_of_mem_morseTargetBrokenPairSet
   obtain ⟨b, y, z⟩ := x
   obtain ⟨hpb, hbr, hy, hz⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
   dsimp only at hpb hbr hy hz hT hz₀ hev ⊢
-  have hbr' : (b : M) ≠ r := fun hbr' ↦ by rw [hbr'] at hbr; omega
+  have hbr' : (b : M) ≠ r := ne_of_manifoldMorseIndex_eq_add_one hbr
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   have hzI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ⟨hz₁, hz₂⟩
-  have ha₂ := (hX₁.mapsTo_levelPoint hbr' hc₁ (hgap₁ b b.property (hzI.1.trans hzI.2))
+  have ha₂ := (hX₁.mapsTo_levelPoint hc₁ (hgap₁ b b.property (hzI.1.trans hzI.2))
     ⟨hz₁, hz₂⟩).1
   have hφp := 𝔬₀.coord_mfderiv_chart p
   have hφb := 𝔬₁.coord_mfderiv_chart b

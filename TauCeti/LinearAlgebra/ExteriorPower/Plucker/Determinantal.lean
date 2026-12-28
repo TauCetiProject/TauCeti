@@ -49,6 +49,9 @@ the identity for `x`, over every commutative ring in which `det M` is a unit.
   ring, for every `x`, when `det (A Aᵀ)` is a unit.
 * `Matrix.sum_plucker_sq_mul_prod_eq`: the determinantal identity for every matrix over a linearly
   ordered field, such as `ℝ`.
+* `Matrix.sum_powersetCard_det_mul_prod_eq_of_isUnit`, `Matrix.sum_powersetCard_det_mul_prod_eq`:
+  the previous two identities in terms of the Gram determinants `det (A_B A_Bᵀ)` of the rows
+  restricted to `B`, for rows and columns indexed by arbitrary finite types.
 
 ## References
 
@@ -219,5 +222,60 @@ theorem sum_plucker_sq_mul_prod_eq {K : Type*} [Field K] [LinearOrder K] [IsStri
     rw [hA, eq_comm, sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _] at h
     simp [h, hA]
   exact sum_plucker_sq_mul_prod_eq_of_isUnit A (Ne.isUnit hA) S x
+
+/-! ### Arbitrary finite index types -/
+
+variable {m F : Type*} [Fintype m] [DecidableEq m] [Fintype F]
+
+/-- **The determinantal identity over a commutative ring**, for rows and columns indexed by
+arbitrary finite types. If the Gram determinant `det (A Aᵀ)` is a unit, then for every set `S` of
+columns and every `x : F → R`,
+`∑_B det (A_B A_Bᵀ) ∏_{e ∈ S} ([e ∈ B] + x_e) = det (A Aᵀ) · det (Aᵀ (A Aᵀ)⁻¹ A + diag x)_{S, S}`,
+the sum running over the sets `B` of as many columns as there are rows, and `A_B` consisting of the
+columns of `A` in `B`. -/
+theorem sum_powersetCard_det_mul_prod_eq_of_isUnit [DecidableEq F] {R : Type*} [CommRing R]
+    (A : Matrix m F R) (hA : IsUnit (A * Aᵀ).det) (S : Finset F) (x : F → R) :
+    ∑ B ∈ Finset.powersetCard (Fintype.card m) univ,
+        (A.submatrix id (fun e : B ↦ (e : F)) * (A.submatrix id (fun e : B ↦ (e : F)))ᵀ).det *
+          ∏ e ∈ S, ((if e ∈ B then 1 else 0) + x e) =
+      (A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal x).submatrix
+        (fun e : S ↦ (e : F)) (fun e : S ↦ (e : F))).det := by
+  let := LinearOrder.lift' (Fintype.equivFin F) (Fintype.equivFin F).injective
+  let r := (Fintype.equivFin m).symm
+  -- Enumerating the rows of `A` changes neither its Gram determinant nor its projection.
+  have hAA : A.submatrix r id * (A.submatrix r id)ᵀ = (A * Aᵀ).submatrix r r := by
+    rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id]
+  have hQ : (A.submatrix r id)ᵀ * (A.submatrix r id * (A.submatrix r id)ᵀ)⁻¹ * A.submatrix r id =
+      Aᵀ * (A * Aᵀ)⁻¹ * A := by
+    rw [hAA, inv_submatrix_equiv, transpose_submatrix]
+    exact submatrix_mul_reindex_mul_submatrix Aᵀ (A * Aᵀ)⁻¹ A r.symm r.symm
+  have h := sum_plucker_sq_mul_prod_eq_of_isUnit (A.submatrix r id)
+    (by rwa [hAA, det_submatrix_equiv_self]) S x
+  rw [hQ, hAA, det_submatrix_equiv_self] at h
+  -- `convert` reconciles the given decidable equality with that of the linear order.
+  convert h using 1
+  · convert (sum_plucker_sq_mul_eq_sum_powersetCard A r
+      fun B ↦ ∏ e ∈ S, ((if e ∈ B then 1 else 0) + x e)).symm
+  · congr!
+
+/-- **The determinantal identity for projections**, for rows and columns indexed by arbitrary finite
+types. Over a linearly ordered field `K`, the identity
+`∑_B det (A_B A_Bᵀ) ∏_{e ∈ S} ([e ∈ B] + x_e) = det (A Aᵀ) · det (Aᵀ (A Aᵀ)⁻¹ A + diag x)_{S, S}`
+of `Matrix.sum_powersetCard_det_mul_prod_eq_of_isUnit` needs no hypothesis on `A`: when `A Aᵀ` is
+singular both sides are `0`. -/
+theorem sum_powersetCard_det_mul_prod_eq [DecidableEq F] {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (A : Matrix m F K) (S : Finset F) (x : F → K) :
+    ∑ B ∈ Finset.powersetCard (Fintype.card m) univ,
+        (A.submatrix id (fun e : B ↦ (e : F)) * (A.submatrix id (fun e : B ↦ (e : F)))ᵀ).det *
+          ∏ e ∈ S, ((if e ∈ B then 1 else 0) + x e) =
+      (A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal x).submatrix
+        (fun e : S ↦ (e : F)) (fun e : S ↦ (e : F))).det := by
+  by_cases hA : (A * Aᵀ).det = 0
+  · -- The Gram determinants `det (A_B A_Bᵀ)` add up to `det (A Aᵀ) = 0`, so each of them vanishes.
+    have h := det_mul_transpose_eq_sum_powersetCard A A
+    rw [hA, eq_comm, sum_eq_zero_iff_of_nonneg fun _ _ ↦ det_mul_transpose_nonneg _] at h
+    rw [hA, zero_mul]
+    exact sum_eq_zero fun B hB ↦ by rw [h B hB, zero_mul]
+  exact sum_powersetCard_det_mul_prod_eq_of_isUnit A (Ne.isUnit hA) S x
 
 end Matrix

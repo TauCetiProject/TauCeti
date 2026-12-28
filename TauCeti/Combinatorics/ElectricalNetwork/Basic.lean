@@ -58,6 +58,8 @@ function alone, which is what the random walk and the voltage problem depend on.
   subgraph.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex with finitely many nonzero
   conductances has weight zero exactly when it carries no edge and no loop.
+* `TauCeti.ElectricalNetwork.weight_pos_of_reachable`: a vertex joined to a different vertex by a
+  walk in the graph has positive weight.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
   connected, network with at least two vertices, every vertex with finitely many nonzero
   conductances (automatic on a finite vertex type) has positive weight.
@@ -270,6 +272,14 @@ theorem weight_pos_of_adj {x y : V} (h : N.graph.Adj x y)
     (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
     0 < N.weight x :=
   (N.weight_pos_iff hfin).2 ⟨y, N.cond_pos_of_adj h⟩
+
+/-- A vertex with finitely many nonzero conductances (automatic on a finite vertex type) that is
+joined to a different vertex by a walk in the graph of the network has positive weight. -/
+theorem weight_pos_of_reachable {x y : V} (h : N.graph.Reachable x y) (hxy : x ≠ y)
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
+    0 < N.weight x :=
+  have ⟨_, hadj⟩ := (SimpleGraph.mem_support _).1 (SimpleGraph.mem_support_of_reachable hxy h)
+  N.weight_pos_of_adj hadj hfin
 
 /-- On a preconnected, in particular on a connected, network with at least two vertices, every
 vertex with finitely many nonzero conductances (automatic on a finite vertex type) has positive

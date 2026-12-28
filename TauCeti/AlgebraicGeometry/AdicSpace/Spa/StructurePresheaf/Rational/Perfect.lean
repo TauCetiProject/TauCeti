@@ -9,30 +9,36 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafyRing
 public import TauCeti.RingTheory.Perfectoid.RationalLocalization.CharP
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.StableUniform
+import TauCeti.AlgebraicGeometry.PerfectoidSpace.RationalLocalization
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfectoid.PerfectRing
 
 /-!
 # The structure sheaf of a perfect Tate ring
 
 The adic structure presheaf of a perfect complete Hausdorff Tate ring of characteristic `p`
-is a sheaf, by the stable uniformity criterion of Buzzard and Verberkmoes. Its sections over
+is a sheaf, since the ring is perfectoid and every perfectoid Tate ring is sheafy
+(`TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing`). Its sections over
 any rational open form a perfect ring.
 -/
 
 public section
 
 open CategoryTheory TopologicalSpace UniformSpace
-open TauCeti.Huber TauCeti.Huber.PairOfDefinition
+open TauCeti.Huber TauCeti.Huber.PairOfDefinition TauCeti.Perfectoid
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
   {p : ℕ} [Fact p.Prime] [PerfectRing A p]
 
 /-- A perfect complete Hausdorff Tate ring in which `p = 0` is sheafy. -/
-theorem TauCeti.Huber.isSheafyRing_of_perfectRing (hp0 : (p : A) = 0) : IsSheafyRing A :=
-  have := isStablyUniform_of_perfectRing hp0
-  isSheafyRing_of_isStablyUniform
+theorem TauCeti.Huber.isSheafyRing_of_perfectRing (hp0 : (p : A) = 0) : IsSheafyRing A := by
+  have : IsPerfectoidTateRing p A := by
+    rcases subsingleton_or_nontrivial A with _ | _
+    · exact isPerfectoidTateRing_of_subsingleton p A
+    · have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp0
+      exact .of_perfectRing
+  exact IsPerfectoidTateRing.isSheafyRing p
 
 namespace TauCeti.ValuationSpectrum
 

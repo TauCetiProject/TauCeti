@@ -164,6 +164,37 @@ theorem stalkFunctor_map_unit_comp_stalkPushforward (f : X ⟶ Y) (F : Y.Sheaf A
       (((congrArg (_ ≫ ·) (stalkPushforward_germ A f _ V x hx))).trans
         (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx))
 
+/-- `TopCat.Sheaf.stalkPullbackIso` is natural in the sheaf. -/
+@[reassoc]
+theorem stalkPullbackIso_hom_naturality (f : X ⟶ Y) {F G : Y.Sheaf A} (φ : F ⟶ G) (x : X) :
+    (stalkFunctor A (f x)).map φ.hom ≫ (stalkPullbackIso A f G x).hom =
+      (stalkPullbackIso A f F x).hom ≫ (stalkFunctor A x).map ((pullback A f).map φ).hom := by
+  rw [← stalkFunctor_map_unit_comp_stalkPushforward, ← stalkFunctor_map_unit_comp_stalkPushforward]
+  -- the stalk of the naturality square of the unit, above that of `stalkPushforward`
+  have h : CommSq φ.hom ((pullbackPushforwardAdjunction A f).unit.app F).hom
+      ((pullbackPushforwardAdjunction A f).unit.app G).hom
+      ((Presheaf.pushforward A f).map ((pullback A f).map φ).hom) :=
+    ⟨congr(($((pullbackPushforwardAdjunction A f).unit.naturality φ)).hom)⟩
+  exact ((h.map (stalkFunctor A (f x))).vert_comp
+    ⟨stalkPushforward_naturality f ((pullback A f).map φ).hom x⟩).w
+
+/-- Taking the stalk at `x` of the inverse image along `f` is taking the stalk at `f x`: the
+isomorphisms `TopCat.Sheaf.stalkPullbackIso` as a natural isomorphism. -/
+def pullbackCompStalkFunctorIso (f : X ⟶ Y) (x : X) :
+    pullback A f ⋙ forget A X ⋙ stalkFunctor A x ≅ forget A Y ⋙ stalkFunctor A (f x) :=
+  (NatIso.ofComponents (fun F ↦ stalkPullbackIso A f F x)
+    fun φ ↦ stalkPullbackIso_hom_naturality A f φ x).symm
+
+@[simp]
+theorem pullbackCompStalkFunctorIso_hom_app (f : X ⟶ Y) (x : X) (F : Y.Sheaf A) :
+    (pullbackCompStalkFunctorIso A f x).hom.app F = (stalkPullbackIso A f F x).inv :=
+  (rfl)
+
+@[simp]
+theorem pullbackCompStalkFunctorIso_inv_app (f : X ⟶ Y) (x : X) (F : Y.Sheaf A) :
+    (pullbackCompStalkFunctorIso A f x).inv.app F = (stalkPullbackIso A f F x).hom :=
+  (rfl)
+
 /-- If `f` is surjective, the unit `F ⟶ f_* f⁻¹ F` of the adjunction between inverse and direct
 images of sheaves is a monomorphism. -/
 theorem mono_pullbackPushforwardAdjunction_unit_app (f : X ⟶ Y) (hf : Function.Surjective f)

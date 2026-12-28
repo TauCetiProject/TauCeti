@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Exponential.Classification
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Image
+import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
 
 /-!
 # Centralizers and Lie algebras of commutative subgroups
@@ -50,6 +51,8 @@ subalgebra they generate by `TauCeti.Lie.lieSubalgebraOfSubgroup_induction`.
 * `TauCeti.Lie.Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup` and
   `TauCeti.Lie.lie_eq_zero_of_mem_lieSubalgebraOfSubgroup`: for a commutative subgroup, the
   adjoint action of `K` fixes `Lie(K)` pointwise and `Lie(K)` is abelian elementwise.
+* `TauCeti.Lie.mulInvariantExp_add_of_mem` and `TauCeti.Lie.mulInvariantExp_sub_of_mem`: for a
+  commutative subgroup, the exponential is additive on `Lie(K)`, read in `T_1 G`.
 * `TauCeti.Lie.isLieAbelian_lieSubalgebraOfSubgroup`: the Lie algebra of a commutative subgroup
   is abelian.
 * `TauCeti.Lie.isLieAbelian_of_isMulCommutative`: the Lie algebra of a commutative Lie group is
@@ -205,6 +208,39 @@ theorem lie_eq_zero_of_mem_lieSubalgebraOfSubgroup {K : Subgroup G} [IsMulCommut
     (hY : Y ∈ lieSubalgebraOfSubgroup (I := I) K) : ⁅X, Y⁆ = 0 :=
   lie_eq_zero_of_mem_lieSubalgebraOfSubgroup_centralizer
     (lieSubalgebraOfSubgroup_mono (Subgroup.le_centralizer K) hX) hY
+
+/-- **The exponential is additive on the Lie algebra of a commutative subgroup**, read in the
+tangent space `𝔤 = T_1 G`: if `x, y` lie in the image `𝔨 ⊆ 𝔤` of the Lie algebra of `K`, then
+`exp(x + y) = exp x * exp y`. -/
+theorem mulInvariantExp_add_of_mem {K : Subgroup G} [IsMulCommutative K]
+    {k : Submodule ℝ (GroupLieAlgebra I G)}
+    (hk : k = (lieSubalgebraOfSubgroup (I := I) K).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    {x y : GroupLieAlgebra I G} (hx : x ∈ k) (hy : y ∈ k) :
+    mulInvariantExp (I := I) (G := G) (x + y) =
+      mulInvariantExp (I := I) (G := G) x * mulInvariantExp (I := I) (G := G) y := by
+  have hexp (z : GroupLieAlgebra I G) : mulInvariantExp (I := I) (G := G) z =
+      lieExp ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).symm z) := by
+    rw [lieExp_eq_mulInvariantExp, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+      LieEquiv.apply_symm_apply]
+  rw [hk, mem_map_lieSubalgebraOfSubgroup_iff] at hx hy
+  rw [hexp, map_add, lieExp_add_of_lie_eq_zero (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup hx hy),
+    ← hexp, ← hexp]
+
+/-- The exponential turns differences in the Lie algebra of a commutative subgroup into quotients:
+if `x, y` lie in the image `𝔨 ⊆ 𝔤` of the Lie algebra of `K`, then
+`exp(x - y) = exp x * (exp y)⁻¹`. -/
+theorem mulInvariantExp_sub_of_mem {K : Subgroup G} [IsMulCommutative K]
+    {k : Submodule ℝ (GroupLieAlgebra I G)}
+    (hk : k = (lieSubalgebraOfSubgroup (I := I) K).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    {x y : GroupLieAlgebra I G} (hx : x ∈ k) (hy : y ∈ k) :
+    mulInvariantExp (I := I) (G := G) (x - y) =
+      mulInvariantExp (I := I) (G := G) x * (mulInvariantExp (I := I) (G := G) y)⁻¹ := by
+  rw [sub_eq_add_neg, mulInvariantExp_add_of_mem hk hx (k.neg_mem hy), mulInvariantExp_neg]
 
 /-- **The Lie algebra of a commutative subgroup is abelian.** -/
 instance isLieAbelian_lieSubalgebraOfSubgroup (K : Subgroup G) [IsMulCommutative K] :
