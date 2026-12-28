@@ -166,7 +166,11 @@ theorem fst_eq_snd_of_mem_support_liuWangAffineD4Coefficients (c : k) :
 
 /-- **Liu--Wang's `A∞` algebra on the affine `D₄` zigzag algebra**, with scalar `c`: the
 path-length graded zigzag algebra with `m₂` the product and `m₄` equal to `c` times the sum of the
-loop operations of the four cyclic rotations of the walk `β₄ α₁ β₁ α₄`. -/
+loop operations of the four cyclic rotations of the walk `β₄ α₁ β₁ α₄`.
+
+With one common scalar on the four rotations this algebra is formal
+(`TauCeti.isFormal_liuWangAffineD4AInfinityAlgebra`). Liu and Wang describe a nontrivial deformation
+and give the four values only up to scalar. -/
 noncomputable def liuWangAffineD4AInfinityAlgebra (c : k) :
     AInfinityAlgebra k (nonisolatedZigzagQuotient k (AffineDynkinType.D 4).graph) :=
   zigzagLoopAInfinityAlgebra (AffineDynkinType.exists_adj_graph (t := .D 4) (by decide))
@@ -361,7 +365,11 @@ private instance : (AffineDynkinType.D 4).nodes.AtLeastTwo := ⟨by decide⟩
 variable (k) in
 /-- **Liu--Wang's quartic `A∞` algebra on the public affine `D₄` zigzag algebra** (Example 4.7),
 with scalar `c`: the transport of `TauCeti.liuWangAffineD4AInfinityAlgebra` along
-`zigzagAlgebraEquivNonisolated`. -/
+`zigzagAlgebraEquivNonisolated`.
+
+With one common scalar on the four rotations this algebra is formal
+(`TauCeti.isFormal_liuWangAffineD4AInfinityAlgebra`). Liu and Wang describe a nontrivial deformation
+and give the four values only up to scalar. -/
 noncomputable def zigzagAlgebraLiuWangAffineD4 (c : k) :
     AInfinityAlgebra k (zigzagAlgebra k (AffineDynkinType.D 4).graph) :=
   zigzagAlgebraLoopAInfinityAlgebra
