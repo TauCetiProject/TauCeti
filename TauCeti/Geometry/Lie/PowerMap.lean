@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Binary
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.MulAction
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Ultrametric
 
@@ -29,53 +28,25 @@ in `TauCeti.Geometry.Lie.Haar.Ultrametric`. Compare Schneider, *p-Adic Lie Group
 
 public section
 
-open Filter Metric Set Topology
+open TauCeti Filter Metric Set Topology
 open scoped Manifold ContDiff commutatorElement
 
-namespace TauCeti.Lie
+namespace ModelWithCorners
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
-  (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ω G]
+  (G : Type*) [TopologicalSpace G] [ChartedSpace H G]
 
 local notation "e" => extChartAt I (1 : G)
+
+section Monoid
+
+variable [Monoid G] [ContMDiffMul I ω G]
 
 section Differential
 
 variable [I.Boundaryless]
-
--- Identify a binary chart derivative by restricting to the two axes.
-omit [LieGroup I ω G] in
-private theorem hasStrictFDerivAt_binary [IsManifold I ω G] {m : G × G → G}
-    (hm : ContMDiffAt (I.prod I) I ω m (1, 1)) (h1 : m (1, 1) = 1)
-    (L : E × E →L[𝕜] E)
-    (hl : HasFDerivAt (fun a ↦ e (m ((e).symm a, 1)))
-      (L.comp (ContinuousLinearMap.inl 𝕜 E E)) (e 1))
-    (hr : HasFDerivAt (fun b ↦ e (m (1, (e).symm b)))
-      (L.comp (ContinuousLinearMap.inr 𝕜 E E)) (e 1)) :
-    HasStrictFDerivAt (fun z : E × E ↦ e (m ((e).symm z.1, (e).symm z.2))) L (e 1, e 1) := by
-  have hs : ContMDiffAt 𝓘(𝕜, E) I ω (e).symm (e 1) :=
-    (contMDiffOn_extChartAt_symm (1 : G)).contMDiffAt (extChartAt_target_mem_nhds _)
-  have hp : ContMDiffAt 𝓘(𝕜, E × E) (I.prod I) ω
-      (fun z : E × E ↦ ((e).symm z.1, (e).symm z.2)) (e 1, e 1) :=
-    (hs.comp (e 1, e 1) (f := Prod.fst) contDiffAt_fst.contMDiffAt).prodMk
-      (hs.comp (e 1, e 1) (f := Prod.snd) contDiffAt_snd.contMDiffAt)
-  have hmp := ContMDiffAt.comp (g := m) (e 1, e 1)
-    (by simpa only [extChartAt_to_inv] using hm) hp
-  have hc : ContMDiffAt I 𝓘(𝕜, E) ω e (m ((e).symm (e 1), (e).symm (e 1))) := by
-    rw [extChartAt_to_inv, h1]
-    exact contMDiffAt_extChartAt
-  have h := (contMDiffAt_iff_contDiffAt.mp
-    (hc.comp (e 1, e 1) hmp)).analyticAt.hasStrictFDerivAt
-  apply h.congr_fderiv
-  have hL := h.hasFDerivAt.comp (f := fun a ↦ (a, e 1)) (e 1) (hasFDerivAt_prodMk_left (e 1) (e 1))
-  have hR := h.hasFDerivAt.comp (e 1) (hasFDerivAt_prodMk_right (e 1) (e 1))
-  simp only [Function.comp_def, extChartAt_to_inv] at hL hR
-  refine ContinuousLinearMap.ext fun ⟨a, b⟩ ↦ ?_
-  rw [show (a, b) = (a, (0 : E)) + (0, b) by simp, map_add, map_add]
-  exact congrArg₂ (· + ·) (DFunLike.congr_fun (hL.unique hl) a)
-    (DFunLike.congr_fun (hR.unique hr) b)
 
 /-- In coordinates at the identity, multiplication has strict derivative addition. -/
 theorem hasStrictFDerivAt_extChartAt_mul :
@@ -84,21 +55,13 @@ theorem hasStrictFDerivAt_extChartAt_mul :
   have h : HasFDerivAt (fun a ↦ e ((e).symm a)) (ContinuousLinearMap.id 𝕜 E) (e 1) := by
     apply (hasFDerivAt_id _).congr_of_eventuallyEq
     filter_upwards [extChartAt_target_mem_nhds (I := I) (1 : G)] with a ha using (e).right_inv ha
-  refine hasStrictFDerivAt_binary I G (m := fun z ↦ z.1 * z.2)
+  refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
+    (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ z.1 * z.2)
     (contMDiffAt_fst.mul contMDiffAt_snd) (one_mul _) _ ?_ ?_
   · simp only [mul_one]
     exact h.congr_fderiv (by ext; simp)
   · simp only [one_mul]
     exact h.congr_fderiv (by ext; simp)
-
-/-- In coordinates at the identity the commutator has zero strict derivative. -/
-theorem hasStrictFDerivAt_extChartAt_commutatorElement :
-    HasStrictFDerivAt (fun z : E × E ↦ e ⁅(e).symm z.1, (e).symm z.2⁆)
-      (0 : E × E →L[𝕜] E) (e 1, e 1) := by
-  refine hasStrictFDerivAt_binary I G (m := fun z ↦ ⁅z.1, z.2⁆) ?_ (by simp) _ ?_ ?_
-  · simp only [commutatorElement_def]
-    exact ((contMDiffAt_fst.mul contMDiffAt_snd).mul contMDiffAt_fst.inv).mul contMDiffAt_snd.inv
-  all_goals simpa using (hasFDerivAt_const (𝕜 := 𝕜) (e 1) (e 1))
 
 /-- In coordinates at the identity, taking the `n`-th power has strict derivative
 multiplication by `n`. -/
@@ -115,13 +78,54 @@ theorem hasStrictFDerivAt_extChartAt_pow (n : ℕ) :
     refine (h.congr_fderiv ?_).congr_of_eventuallyEq ?_
     · ext
       simp [add_smul]
-    · have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ω
+    · have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
       have hc := (continuousAt_extChartAt_symm (I := I) (1 : G)).pow n
       filter_upwards [hc.preimage_mem_nhds (t := (e).source)
         (by rw [Pi.pow_apply, extChartAt_to_inv, one_pow]; exact extChartAt_source_mem_nhds _)]
         with a ha
       simp only [mem_preimage, Pi.pow_apply] at ha
       rw [(e).left_inv ha, id_eq, pow_succ]
+
+include I in
+/-- If the norm of `p` is less than one, every element sufficiently close to the
+identity tends to the identity under iteration of the p-th power map. -/
+theorem eventually_tendsto_pow_pow {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
+    ∀ᶠ g : G in 𝓝 1, Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
+  obtain ⟨c, hc, hc1⟩ := exists_between hlt
+  have hc0 := (norm_nonneg _).trans hc.le
+  have hd := I.hasStrictFDerivAt_extChartAt_pow G p
+  obtain ⟨s, hs, h⟩ := hd.exists_lipschitzOnWith_of_nnNorm_lt ⟨c, hc0⟩ (by
+    apply NNReal.coe_lt_coe.mp
+    rw [coe_nnNorm, norm_smul]
+    exact lt_of_le_of_lt (mul_le_of_le_one_right (norm_nonneg _)
+      ContinuousLinearMap.norm_id_le) hc)
+  have ht : ∀ᶠ a in 𝓝 (e 1), (e).symm a ^ p ∈ (e).source := by
+    apply ((continuousAt_extChartAt_symm (I := I) (1 : G)).pow p).eventually
+    rw [Pi.pow_apply, extChartAt_to_inv, one_pow]
+    exact extChartAt_source_mem_nhds _
+  obtain ⟨r, hr, hsub⟩ := nhds_basis_closedBall.mem_iff.mp (inter_mem hs ht)
+  filter_upwards [extChartAt_symm_image_closedBall_mem_nhds (I := I) (x := (1 : G)) hr]
+    with g hg
+  have hmem (n : ℕ) : g ^ p ^ n ∈ (e).symm '' closedBall (e 1) (c ^ n * r) := by
+    induction n with
+    | zero => simpa using hg
+    | succ n ih =>
+      obtain ⟨a, ha, he⟩ := ih
+      have ha' := hsub (closedBall_subset_closedBall
+        (mul_le_of_le_one_left hr.le (pow_le_one₀ hc0 hc1.le)) ha)
+      rw [pow_succ p, pow_mul, ← he, pow_succ', mul_assoc]
+      refine ⟨_, mem_closedBall.mpr ?_, (e).left_inv ha'.2⟩
+      have hle := h.dist_le_mul a ha'.1 (e 1) (mem_of_mem_nhds hs)
+      rw [extChartAt_to_inv, one_pow] at hle
+      exact hle.trans (mul_le_mul_of_nonneg_left (mem_closedBall.mp ha) hc0)
+  have hlim : Tendsto (fun n : ℕ ↦ c ^ n * r) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).mul_const r
+  refine tendsto_def.mpr fun s hs ↦ ?_
+  have hcont := continuousAt_extChartAt_symm (I := I) (1 : G)
+  have hs' := hcont.preimage_mem_nhds (t := s) (by rwa [extChartAt_to_inv])
+  filter_upwards [hlim.eventually (eventually_closedBall_subset hs')] with n hn
+  exact image_subset_iff.mpr hn (hmem n)
 
 end Differential
 
@@ -133,7 +137,7 @@ theorem eventually_image_pow_extChartAt_symm_closedBall [CompleteSpace E]
     {n : ℕ} (hn : (n : 𝕜) ≠ 0) :
     ∀ᶠ r in 𝓝 (0 : ℝ), (fun g : G ↦ g ^ n) '' ((e).symm '' closedBall (e 1) r) =
       (e).symm '' closedBall (e 1) (‖(n : 𝕜)‖ * r) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ω
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
   let f := fun a ↦ (n : 𝕜)⁻¹ • e ((e).symm a ^ n)
   have hf : HasStrictFDerivAt f (ContinuousLinearMap.id 𝕜 E) (e 1) := by
     exact ((hasStrictFDerivAt_extChartAt_pow I G n).const_smul (n : 𝕜)⁻¹).congr_fderiv
@@ -152,6 +156,24 @@ theorem eventually_image_pow_extChartAt_symm_closedBall [CompleteSpace E]
   refine image_congr fun a ha ↦ ?_
   simp only [f, smul_inv_smul₀ hn]
   exact ((e).left_inv (hr' ha)).symm
+
+end Monoid
+
+variable [Group G] [LieGroup I ω G]
+
+section Differential
+
+variable [I.Boundaryless]
+
+/-- In coordinates at the identity the commutator has zero strict derivative. -/
+theorem hasStrictFDerivAt_extChartAt_commutatorElement :
+    HasStrictFDerivAt (fun z : E × E ↦ e ⁅(e).symm z.1, (e).symm z.2⁆)
+      (0 : E × E →L[𝕜] E) (e 1, e 1) := by
+  refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
+    (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ ⁅z.1, z.2⁆) ?_ (by simp) _ ?_ ?_
+  · simp only [commutatorElement_def]
+    exact ((contMDiffAt_fst.mul contMDiffAt_snd).mul contMDiffAt_fst.inv).mul contMDiffAt_snd.inv
+  all_goals simpa using (hasFDerivAt_const (𝕜 := 𝕜) (e 1) (e 1))
 
 /-- The commutators of elements of a small chart ball lie in the ball scaled by
 any prescribed positive factor. -/
@@ -182,6 +204,10 @@ theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
   simp at hle
   exact hle.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.mp hab) hc.le)
 
+end Differential
+
+variable [IsUltrametricDist E]
+
 /-- On sufficiently small chart balls every commutator is a single `n`-th power
 of an element of the same ball, for any fixed exponent nonzero in the field. -/
 theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
@@ -196,4 +222,4 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
   rw [← hr] at h
   exact h
 
-end TauCeti.Lie
+end ModelWithCorners
