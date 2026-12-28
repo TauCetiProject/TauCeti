@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -61,6 +61,9 @@ complement `Z`, this gives the short exact sequence of representations of `Q`
   direct sum of the vectors supported in `U` and of those supported in its complement.
 * `Representation.map_compactInductionIn`: translation by `g` maps the vectors supported in `W` onto
   those supported in `g W`.
+* `Representation.compactInductionIn_image_mk_eq_span`: for `H` open and `σ` smooth, the vectors
+  supported in the cosets of the elements of `Y ⊆ G` are spanned by the translates `[y, w]`,
+  `y ∈ Y`, of the identity-coset vectors.
 * `Representation.compactInductionStratumEquiv`: the vectors supported in `W` modulo those
   supported in `U` are the compactly supported sections over `W \ U`.
 * `Representation.compactInductionStratumRepEquiv`: this equivalence is one of representations of
@@ -542,6 +545,38 @@ theorem ker_compactInductionRestrict (hU : IsOpen U) (hZ : Z = W \ U) :
   · exact f.property x hxW
 
 end Restrict
+
+section Span
+
+variable {A G W : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommMonoid W] [Module A W] {H : Subgroup G} {τ : Representation A H W}
+
+/-- **The vectors supported in a set of cosets are spanned by standard functions.** For an open
+subgroup `H` and a smooth representation `τ` of `H`, the vectors of `c-Ind_H^G τ` supported in the
+cosets `y H` of the elements `y` of `Y ⊆ G` are spanned by the translates `[y, w]` by `y ∈ Y` of the
+identity-coset vectors. -/
+theorem compactInductionIn_image_mk_eq_span [IsSmooth τ] (hH : IsOpen (H : Set G)) (Y : Set G) :
+    τ.compactInductionIn ((QuotientGroup.mk : G → G ⧸ H) '' Y) =
+      Submodule.span A {f | ∃ y ∈ Y, ∃ w : W,
+        τ.compactInduction.toRepresentation y (compactInductionUnit hH w) = f} := by
+  classical
+  refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
+  · rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH f]
+    refine Submodule.sum_mem _ fun q hq ↦ Submodule.subset_span ?_
+    obtain ⟨y, hy, rfl⟩ := mem_compactInductionIn_iff_coindSupport_subset.1 hf
+      ((finite_coindSupport_of_isOpen hH f).mem_toFinset.1 hq)
+    -- The chosen representative of `y H` is `y h` with `h ∈ H`, and `[y h, w] = [y, τ h w]`.
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H y
+    refine ⟨y, hy, τ h (f.val.val (y : G ⧸ H).out⁻¹), ?_⟩
+    rw [← compactInductionUnit_apply, IntertwiningMap.isIntertwining, MonoidHom.comp_apply,
+      Subgroup.subtype_apply, ← mul_apply_eq_comp, ← map_mul, hh]
+  · rintro _ ⟨y, hy, w, rfl⟩
+    refine mem_compactInductionIn_iff.2 fun x hx ↦ ?_
+    rw [compactInduction_apply_apply, compactInductionUnit_apply_val_val, dite_eq_right]
+    refine fun hxy ↦ hx (Subgroup.mem_invCosetPreimage.2 ⟨y, hy, QuotientGroup.eq.2 ?_⟩)
+    simpa using inv_mem hxy
+
+end Span
 
 section Compl
 

@@ -27,16 +27,16 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
 /-- The identity of `c-Ind_{KZ}^G W` has zero obstruction space. -/
 example {A W : Type*} [Semiring A] [AddCommMonoid W] [Module A W]
     (τ : Representation A (integralGL 𝒪[F] F (Fin 2)).withCenter W) :
-    obstructionSpace (IntertwiningMap.id τ.compactInduction.toRepresentation)
+    (IntertwiningMap.id τ.compactInduction.toRepresentation).obstructionSpace
       (positiveHalfTree 𝒪[F] F) = ⊥ :=
-  obstructionSpace_eq_bot_of_injective Function.injective_id
+  IntertwiningMap.obstructionSpace_eq_bot_of_injective Function.injective_id
 
 /-- The obstruction space of the augmentation `c-Ind_{KZ}^G A → A` is `A`. -/
 example {A : Type*} [CommRing A] :
     let ε : IntertwiningMap (trivial A (integralGL 𝒪[F] F (Fin 2)).withCenter A)
         ((trivial A (GL (Fin 2) F) A).comp (integralGL 𝒪[F] F (Fin 2)).withCenter.subtype) :=
       LinearMap.id.intertwiningMap_of_isIntertwiningMap _ _ (by simp)
-    obstructionSpace (ε.compactInductionLift (isOpen_withCenter_integralGL_integer F (Fin 2)))
+    (ε.compactInductionLift (isOpen_withCenter_integralGL_integer F (Fin 2))).obstructionSpace
       (positiveHalfTree 𝒪[F] F) = ⊤ :=
-  obstructionSpace_positiveHalfTree_compactInductionLift_eq_top
+  IntertwiningMap.obstructionSpace_positiveHalfTree_compactInductionLift_eq_top
     (isOpen_withCenter_integralGL_integer F (Fin 2)) Function.surjective_id

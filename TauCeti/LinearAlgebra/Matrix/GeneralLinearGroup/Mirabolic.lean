@@ -38,6 +38,8 @@ generation of `GL₂` over a field.
 * `TauCeti.GL2Mirabolic R`: the subgroup of `GL (Fin 2) R` of matrices with lower row `(0, 1)`.
 * `TauCeti.GL2Mirabolic.affineGroupMulEquiv`: the isomorphism `R ⋊ Rˣ ≃* P` sending the affine
   map `x ↦ a x + b` to `!![a, b; 0, 1]`.
+* `TauCeti.integralMirabolicMonoid O K`: the monoid of the matrices `!![a, b; 0, 1]` of `GL₂(K)`
+  with `a` and `b` in the image of `O`, for an `O`-algebra `K`.
 
 ## Main results
 
@@ -52,6 +54,8 @@ generation of `GL₂` over a field.
 * `TauCeti.GL2Mirabolic.center_sup_eq_gl2Borel`: `Z ⊔ P = B`.
 * `TauCeti.GL2Mirabolic.closure_insert_gl2WeylElement_eq_top`: over a field, `GL₂` is generated
   by `P`, `Z` and `w`.
+* `TauCeti.mem_integralMirabolicMonoid_iff`: membership in the integral monoid is a condition on
+  the matrix entries.
 
 ## References
 
@@ -262,5 +266,36 @@ theorem closure_insert_gl2WeylElement_eq_top :
     exact Subgroup.closure_mono (Set.subset_insert _ _) hg
 
 end GL2Mirabolic
+
+section Integral
+
+variable (O K : Type*) [CommRing O] [CommRing K] [Algebra O K]
+
+/-- The monoid `P⁺` of the matrices `(a b; 0 1)` of `GL₂(K)` with `a, b ∈ O`: the matrices of the
+mirabolic subgroup whose entries come from `O`. -/
+def integralMirabolicMonoid : Submonoid (GL (Fin 2) K) :=
+  (GL2Mirabolic K).toSubmonoid ⊓
+    ((algebraMap O K).mapMatrix (m := Fin 2)).range.toSubmonoid.comap (Units.coeHom _)
+
+theorem integralMirabolicMonoid_def :
+    integralMirabolicMonoid O K = (GL2Mirabolic K).toSubmonoid ⊓
+      ((algebraMap O K).mapMatrix (m := Fin 2)).range.toSubmonoid.comap (Units.coeHom _) :=
+  (rfl)
+
+variable {O K} in
+/-- Membership in `P⁺` in terms of the matrix entries. -/
+theorem mem_integralMirabolicMonoid_iff {g : GL (Fin 2) K} :
+    g ∈ integralMirabolicMonoid O K ↔ g 0 0 ∈ (algebraMap O K).range ∧
+      g 0 1 ∈ (algebraMap O K).range ∧ g 1 0 = 0 ∧ g 1 1 = 1 := by
+  constructor
+  · rintro ⟨h, m, hm⟩
+    obtain ⟨h10, h11⟩ := GL2Mirabolic.mem_iff.1 h
+    exact ⟨⟨m 0 0, congr_fun₂ hm 0 0⟩, ⟨m 0 1, congr_fun₂ hm 0 1⟩, h10, h11⟩
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩, h10, h11⟩
+    refine ⟨GL2Mirabolic.mem_iff.2 ⟨h10, h11⟩, !![a, b; 0, 1], ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [ha, hb, h10, h11]
+
+end Integral
 
 end TauCeti

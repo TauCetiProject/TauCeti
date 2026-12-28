@@ -48,6 +48,7 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
 * `Valuation.Integers.equivInteger`: a ring of integers is isomorphic to the integer subring.
+* `Valuation.Integers.exists_algebraMap_eq_div`: a quotient `x / y` with `v x ≤ v y` is integral.
 * `Valuation.Integers.perfectRing`: the ring of integers of a perfect ring is perfect.
 * `Valuation.Integers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
   valuation on a field contains a nonzero nonunit, the valuation is nontrivial.
@@ -118,6 +119,15 @@ theorem coe_equivInteger_apply (hv : v.Integers O) (x : O) :
 theorem algebraMap_equivInteger_symm_apply (hv : v.Integers O) (y : v.integer) :
     algebraMap O R (hv.equivInteger.symm y) = (y : R) := by
   rw [← hv.coe_equivInteger_apply, RingEquiv.apply_symm_apply]
+
+/-- For a valuation `v` on a field with ring of integers `O`, a quotient `x / y` with `v x ≤ v y`
+comes from `O`. -/
+theorem exists_algebraMap_eq_div {K Γ₀ O : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation K Γ₀} [CommRing O] [Algebra O K] (hv : v.Integers O) {x y : K}
+    (h : v x ≤ v y) : ∃ a : O, algebraMap O K a = x / y :=
+  hv.exists_of_le_one <| by
+    rw [map_div₀]
+    exact div_le_one_of_le₀ h zero_le
 
 /-- **The ring of integers of a perfect ring is perfect.** If `O` is a ring of integers for a
 valuation on a ring `R` that is perfect for the exponent `p`, then `O` is perfect for `p`. -/
