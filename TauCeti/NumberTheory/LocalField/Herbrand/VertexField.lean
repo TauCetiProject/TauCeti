@@ -29,8 +29,8 @@ ramification index of `L/K`.
   `TauCeti.swanSlope_of_embeddingSubgroup_eq`: the Swan slopes of a vertex field, their number and
   their order.
 * `TauCeti.finrank_of_embeddingSubgroup_eq`: the degree `f ε p ^ k` of a vertex field.
-* `TauCeti.inertiaDegree_mul_tameRamificationIndex_of_embeddingSubgroup_eq`: the product `f ε` is
-  the same for a vertex field as for `L/K`.
+* `TauCeti.inertiaDegree_mul_tameRamificationIndex_of_embeddingSubgroup_eq`: if `v > 0`, the
+  product `f ε` is the same for the vertex field at `v` as for `L/K`.
 
 ## References
 
@@ -143,8 +143,8 @@ theorem finrank_of_embeddingSubgroup_eq
   rw [← embeddingOrbitCount_of_swanSlope_lt_of_le K L M hk hv₁ hv₂, embeddingOrbitCount_def, ← hE,
     index_embeddingSubgroup]
 
-/-- A vertex field `E` of `L/K` has the same maximal tamely ramified part as `L/K`: if
-`Gal(M/E) = G^v H` with `v > 0`, then `f(E/K) ε(E/K) = f(L/K) ε(L/K)`. -/
+/-- A vertex field `E` of `L/K` at an upper index `v > 0` has the same tame degree `f ε` as `L/K`:
+if `Gal(M/E) = G^v H` with `v > 0`, then `f(E/K) ε(E/K) = f(L/K) ε(L/K)`. -/
 theorem inertiaDegree_mul_tameRamificationIndex_of_embeddingSubgroup_eq
     [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] [ValuativeExtension K E]
     (hE : embeddingSubgroup K E M = upperRamificationGroup K M v ⊔ embeddingSubgroup K L M)
