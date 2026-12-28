@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
 
 /-!
