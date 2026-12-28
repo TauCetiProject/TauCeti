@@ -11,13 +11,16 @@ public import TauCeti.CategoryTheory.Exact.Stable.Suspension
 /-!
 # The connecting morphism of a conflation in a Frobenius stable category
 
-Let `E` be a Frobenius exact structure and let `X ⟶ Y ⟶ Z` be a conflation. The inflation
-`X ⟶ I(X)` of the chosen suspension presentation extends along `X ⟶ Y` to a map `Y ⟶ I(X)`,
-since `I(X)` is injective, and this extension induces a map `Z ⟶ ΣX` on cokernels. In the
-projective stable category the result does not depend on the chosen extension. This is the
-connecting morphism of Happel's standard triangle
+Let `E` be a Frobenius exact structure and let `X ⟶ Y ⟶ Z` be a conflation. The inflation `X ⟶ I(X)`
+of the chosen suspension presentation extends along `X ⟶ Y` to a map `Y ⟶ I(X)`, since `I(X)` is
+injective, and this extension induces a map `Z ⟶ ΣX` on cokernels. In the projective stable category
+the result does not depend on the chosen extension. This is the connecting morphism of the triangle
 
-`X ⟶ Y ⟶ Z ⟶ ΣX`.
+`X ⟶ Y ⟶ Z ⟶ ΣX`
+
+of the conflation, in the convention of Keller. In the convention of Happel, where the cone of `f`
+is the pushout of `X ⟶ I(X)` along `f`, the third map of the standard triangle is the negative of
+this one.
 
 This file constructs the connecting morphism, shows that it is independent of choices in the
 stable category, that the consecutive composites `Y ⟶ Z ⟶ ΣX` and `Z ⟶ ΣX ⟶ ΣY` vanish there,
@@ -41,7 +44,7 @@ of a split conflation is zero.
   connecting map may be computed from any relative injective presentation of `X`.
 * `TauCeti.ExactStructure.IsFrobenius.projectiveStableFunctor_map_g_comp_connectingMap` and
   `TauCeti.ExactStructure.IsFrobenius.projectiveStableFunctor_map_connectingMap_comp_cokernelMap`:
-  consecutive composites of the standard triangle vanish in the stable category.
+  consecutive composites of the triangle vanish in the stable category.
 * `TauCeti.ExactStructure.IsFrobenius.projectiveStableFunctor_map_connectingMap_naturality`:
   naturality with respect to morphisms of conflations.
 
@@ -100,7 +103,10 @@ theorem f_comp_connectingMiddleMap :
     (hE.suspensionInflation S.X₁)
 
 /-- The connecting map `Z ⟶ ΣX` of a conflation `X ⟶ Y ⟶ Z`, induced on cokernels by the chosen
-extension `Y ⟶ I(X)`. Its image in the stable category is independent of that choice. -/
+extension `Y ⟶ I(X)`. Its image in the stable category is independent of that choice.
+
+This is the sign convention of Keller; the third map of Happel's standard triangle is the negative
+of this map. -/
 noncomputable def connectingMap : S.X₃ ⟶ hE.suspensionObj S.X₁ :=
   (E.isKernelCokernelPair S hS).desc
     (hE.connectingMiddleMap hS ≫ hE.suspensionDeflation S.X₁) (by
