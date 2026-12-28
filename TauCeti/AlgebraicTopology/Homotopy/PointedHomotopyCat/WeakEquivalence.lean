@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.MorphismProperty.Composition
-public import Mathlib.CategoryTheory.MorphismProperty.Quotient
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CWComplex
-public import TauCeti.Topology.Category.TopCat.WeakEquivalence
+public import TauCeti.CategoryTheory.MorphismProperty.Quotient
+public import TauCeti.Topology.Category.BasedTopologicalSpace.WeakEquivalence
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
@@ -36,8 +35,6 @@ complexes.
 
 ## Main definitions
 
-* `TauCeti.BasedTopologicalSpace.weakEquivalences`: the based maps which are weak homotopy
-  equivalences.
 * `TauCeti.PointedHomotopyCat.weakEquivalences`: the pointed homotopy classes of weak homotopy
   equivalences.
 
@@ -66,15 +63,6 @@ namespace TauCeti
 namespace BasedTopologicalSpace
 
 variable {K X Y : BasedTopologicalSpace.{u}}
-
-/-- The class of the based maps which are **weak homotopy equivalences**. -/
-def weakEquivalences : MorphismProperty BasedTopologicalSpace.{u} :=
-  TopCat.weakEquivalences.inverseImage (toTopPair ⋙ TopPair.proj₁)
-
-@[simp]
-lemma weakEquivalences_iff {f : X ⟶ Y} :
-    weakEquivalences f ↔ f.toContinuousMap.IsWeakHomotopyEquivalence :=
-  TopCat.mem_weakEquivalences_iff _
 
 /-- Whether a based map is a weak homotopy equivalence depends only on its pointed homotopy
 class. -/
@@ -139,26 +127,11 @@ lemma weakEquivalences_iff {X Y : PointedHomotopyCat.{u}} {φ : X ⟶ Y} :
   · rintro ⟨f, rfl, hf⟩
     exact weakEquivalences_quotient_map_iff.2 hf
 
-instance : weakEquivalences.{u}.HasTwoOutOfThreeProperty where
-  comp_mem φ ψ hφ hψ := by
-    obtain ⟨f, rfl, hf⟩ := weakEquivalences_iff.1 hφ
-    obtain ⟨g, rfl, hg⟩ := weakEquivalences_iff.1 hψ
-    exact weakEquivalences_iff.2 ⟨f ≫ g, quotient.map_comp f g, by simpa using hg.comp hf⟩
-  of_postcomp φ ψ hψ h := by
-    obtain ⟨f, rfl⟩ := quotient.map_surjective φ
-    obtain ⟨g, rfl, hg⟩ := weakEquivalences_iff.1 hψ
-    have h' : weakEquivalences (quotient.map (f ≫ g)) := by rwa [quotient.map_comp]
-    exact weakEquivalences_iff.2
-      ⟨f, rfl, hg.of_postcomp (by simpa using weakEquivalences_quotient_map_iff.1 h')⟩
-  of_precomp φ ψ hφ h := by
-    obtain ⟨f, rfl, hf⟩ := weakEquivalences_iff.1 hφ
-    obtain ⟨g, rfl⟩ := quotient.map_surjective ψ
-    have h' : weakEquivalences (quotient.map (f ≫ g)) := by rwa [quotient.map_comp]
-    exact weakEquivalences_iff.2
-      ⟨g, rfl, hf.of_precomp (by simpa using weakEquivalences_quotient_map_iff.1 h')⟩
+instance : weakEquivalences.{u}.HasTwoOutOfThreeProperty :=
+  inferInstanceAs (MorphismProperty.quotient _ _).HasTwoOutOfThreeProperty
 
-instance : weakEquivalences.{u}.IsMultiplicative where
-  id_mem X := weakEquivalences_iff.2 ⟨𝟙 X.as, quotient.map_id X.as, by simpa using .id⟩
+instance : weakEquivalences.{u}.IsMultiplicative :=
+  inferInstanceAs (MorphismProperty.quotient _ _).IsMultiplicative
 
 /-- An isomorphism of the pointed homotopy category is a weak homotopy equivalence. -/
 theorem weakEquivalences_of_isIso {X Y : PointedHomotopyCat.{u}} (φ : X ⟶ Y) [IsIso φ] :
@@ -171,6 +144,10 @@ theorem weakEquivalences_of_isIso {X Y : PointedHomotopyCat.{u}} (φ : X ⟶ Y) 
     ⟨f.toContinuousMap, g.toContinuousMap,
       (homotopicRel_id_of_quotient_map_comp_eq_id f g (by rw [hg, IsIso.hom_inv_id])).homotopic,
       (homotopicRel_id_of_quotient_map_comp_eq_id g f (by rw [hg, IsIso.inv_hom_id])).homotopic⟩⟩
+
+instance : weakEquivalences.{u}.RespectsIso :=
+  MorphismProperty.respectsIso_of_isStableUnderComposition
+    fun _ _ φ (_ : IsIso φ) ↦ weakEquivalences_of_isIso φ
 
 /-- **Pointed CW complexes see weak homotopy equivalences as isomorphisms** (the pointed form of
 Hatcher, Proposition 4.22): for a pointed CW complex `K`, composition with a weak homotopy
