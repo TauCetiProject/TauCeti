@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The approximation property from a duality estimate
@@ -15,13 +16,14 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 At a Galerkin level of a multigrid hierarchy, with fine matrix `A`, coarse matrix `A_c = pᴴ A p`
 and restriction `r = pᴴ`, the vectors `y` with `r A y = 0` are the errors left by an exact
 coarse-grid correction. If their Euclidean norm is at most `δ` times their energy norm, then
+`‖A⁻¹ - p A_c⁻¹ r‖ ≤ δ²` (`TauCeti.LevelHierarchy.IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le`),
+and if moreover `δ ≥ 0`, then `‖(I - p A_c⁻¹ r A) x‖_A ≤ δ ‖A x‖`
+(`TauCeti.LevelHierarchy.IsGalerkinLevel.energyNorm_coarseCorrection_mulVec_le`).
 
-`‖A⁻¹ - p A_c⁻¹ r‖ ≤ δ²` and `‖(I - p A_c⁻¹ r A) x‖_A ≤ δ ‖A x‖`
-
-(`TauCeti.LevelHierarchy.IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le`,
-`TauCeti.LevelHierarchy.IsGalerkinLevel.energyNorm_coarseCorrection_mulVec_le`). For finite element
-matrices the hypothesis is the Aubin–Nitsche duality estimate, which gains one power of the mesh
-size over the energy norm.
+For finite element matrices, Aubin–Nitsche duality bounds the `L²` norm of the function with
+coordinates `y` by `C h ‖y‖_A`, where `h` is the coarse mesh size. A stability bound
+`‖y‖ ≤ c ‖∑ yᵢ bᵢ‖_{L²}` of the basis converts this to the hypothesis on the coordinates, with the
+additional factor `c`: `δ = c C h`.
 
 ## References
 
@@ -57,13 +59,12 @@ theorem IsGalerkinLevel.energyNorm_inv_sub_coarse_mulVec_le {ℓ : ℕ} {δ : �
   have hsq : energyNorm (H.A (ℓ + 1)) (Q *ᵥ x) ^ 2 ≤ ‖WithLp.toLp 2 (Q *ᵥ x)‖ *
       ‖WithLp.toLp 2 x‖ := by
     have hdot : star (Q *ᵥ x) ⬝ᵥ (H.A (ℓ + 1) *ᵥ (Q *ᵥ x)) = star (Q *ᵥ x) ⬝ᵥ x := by
-      rw [star_mulVec, hQ.eq, ← dotProduct_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
-        mulVec_mulVec, hQAQ]
+      rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, star_mulVec_dotProduct, hQ.eq, hQAQ]
     rw [hpd.posSemidef.energyNorm_sq, hdot]
-    refine (RCLike.re_le_norm _).trans ?_
-    have := norm_inner_le_norm (𝕜 := 𝕜) (WithLp.toLp 2 (Q *ᵥ x)) (WithLp.toLp 2 x)
+    have := re_inner_le_norm (𝕜 := 𝕜) (WithLp.toLp 2 (Q *ᵥ x)) (WithLp.toLp 2 x)
     rwa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] at this
-  have hy := h (Q *ᵥ x) (by rw [mulVec_mulVec, mulVec_mulVec, horth, zero_mulVec])
+  have hy := h (Q *ᵥ x) (by
+    simpa only [mulVec_mulVec, Matrix.mul_assoc, zero_mulVec] using congrArg (· *ᵥ x) horth)
   rcases (energyNorm_nonneg (H.A (ℓ + 1)) (Q *ᵥ x)).eq_or_lt with h0 | hpos
   · rw [← h0]
     positivity
@@ -82,8 +83,8 @@ theorem IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le {ℓ : ℕ} {δ : ℝ} (hG :
     (h y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self δ) (energyNorm_nonneg _ _))
   refine l2_opNorm_le_of_forall_norm_mulVec_le _ (sq_nonneg δ) fun x ↦ ?_
   refine (h' _ ?_).trans ?_
-  · rw [mulVec_mulVec, mulVec_mulVec,
-      hG.toIsGalerkinProduct.restr_mul_mul_inv_sub_coarse hG.posDef_fine.isUnit, zero_mulVec]
+  · simpa only [mulVec_mulVec, Matrix.mul_assoc, zero_mulVec] using congrArg (· *ᵥ x.ofLp)
+      (hG.toIsGalerkinProduct.restr_mul_mul_inv_sub_coarse hG.posDef_fine.isUnit)
   · rw [← sq_abs, sq, mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg δ)
     simpa only [WithLp.toLp_ofLp] using

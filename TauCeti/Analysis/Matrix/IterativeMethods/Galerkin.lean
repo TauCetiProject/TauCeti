@@ -108,6 +108,7 @@ theorem IsGalerkinProduct.coarseCorrection_mul_self {ℓ : ℕ} (hG : H.IsGalerk
 
 /-- If the fine matrix `A` of a Galerkin level is invertible, the inverse defect
 `Q = A⁻¹ - p A_c⁻¹ r` satisfies `Q A Q = Q`. -/
+@[simp]
 theorem IsGalerkinProduct.inv_sub_coarse_mul_mul_self {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ)
     (hA : IsUnit (H.A (ℓ + 1))) :
     ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * H.A (ℓ + 1) *
@@ -120,14 +121,18 @@ theorem IsGalerkinProduct.inv_sub_coarse_mul_mul_self {ℓ : ℕ} (hG : H.IsGale
 
 /-- If the fine matrix `A` of a Galerkin level is invertible, then `r A (A⁻¹ - p A_c⁻¹ r) = 0`: the
 restricted residual of every vector in the range of the inverse defect is zero. If `r = pᴴ`, this
-range is `A`-orthogonal to the range of the prolongation. -/
+says that `(p x)ᴴ A y = 0` for every coarse vector `x` and every `y` in that range; for positive
+definite `A`, the two ranges are orthogonal in the energy inner product. -/
+@[simp]
 theorem IsGalerkinProduct.restr_mul_mul_inv_sub_coarse {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ)
     (hA : IsUnit (H.A (ℓ + 1))) :
     H.restr ℓ * H.A (ℓ + 1) *
       ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) = 0 := by
-  rw [Matrix.mul_sub, mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 hA),
-    ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← hG.coarse_eq,
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hG.isUnit_coarse), Matrix.one_mul, sub_self]
+  let := hA.invertible
+  let := hG.isUnit_coarse.invertible
+  simp only [Matrix.mul_sub, ← Matrix.mul_assoc, ← hG.coarse_eq,
+    Matrix.mul_inv_cancel_right_of_invertible, Matrix.mul_inv_of_invertible, Matrix.one_mul,
+    sub_self]
 
 end CommRing
 

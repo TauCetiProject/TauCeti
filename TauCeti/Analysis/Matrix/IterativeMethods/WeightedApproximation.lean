@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.PosSemidef.WeightedBound
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.WeightedPower
 
 /-!
@@ -36,7 +35,7 @@ constant `C` bounds the coarse-grid correction `K` by `A K ≤ C A W⁻¹ A`.
   `TauCeti.LevelHierarchy.IsSymmetricSmoother.conjTranspose_smoother_pow_mul_mul`:
   `A W⁻¹ A = A (1 - S)`, and `(S ^ m)ᴴ (A T) S ^ m = A S ^ (2 m) T` if `T` commutes with `S`.
 * `TauCeti.LevelHierarchy.isSymmetricSmoother_richardson`: Richardson's iteration with damping
-  `Λ⁻¹`, `Λ ≥ ‖A‖`, is a symmetric smoother with weight `Λ I`.
+  `Λ⁻¹` is a symmetric smoother with weight `Λ I` if `A ≤ Λ I`.
 * `TauCeti.LevelHierarchy.approximationProperty_weighted`: the weighted approximation property.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.nonneg_of_posSemidef_smul_inv_sub`: its constant is
   nonnegative at a nonempty Galerkin fine level with a symmetric smoother.
@@ -125,20 +124,16 @@ open scoped ComplexOrder Matrix.Norms.L2Operator
 
 variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
 
-/-- **Richardson's iteration is a symmetric smoother**: if `A_{ℓ+1}` is Hermitian,
-`‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` in the Euclidean operator norm and `N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I`, then the weight is
-`W = Λ I`. -/
-theorem isSymmetricSmoother_richardson {Λ : ℕ → ℝ} {ℓ : ℕ} (hA : (H.A (ℓ + 1)).IsHermitian)
-    (hΛ : ‖H.A (ℓ + 1)‖ ≤ Λ (ℓ + 1)) (hN : H.N (ℓ + 1) = (Λ (ℓ + 1))⁻¹ • 1) :
+/-- **Richardson's iteration is a symmetric smoother**: if `A_{ℓ+1} ≤ Λ_{ℓ+1} I` in the Loewner
+order and `N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I`, then the weight is `W = Λ I`. For Hermitian `A_{ℓ+1}` the first
+condition follows from `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` in the Euclidean operator norm, by
+`Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le`. -/
+theorem isSymmetricSmoother_richardson {Λ : ℕ → ℝ} {ℓ : ℕ}
+    (hΛ : (Λ (ℓ + 1) • 1 - H.A (ℓ + 1)).PosSemidef) (hN : H.N (ℓ + 1) = (Λ (ℓ + 1))⁻¹ • 1) :
     H.IsSymmetricSmoother (fun ℓ ↦ Λ ℓ • 1) ℓ where
   isHermitian_weight := isHermitian_one.smul (IsSelfAdjoint.all _)
-  posSemidef_sub := (hA.posSemidef_smul_one_sub_iff _).2 fun i ↦
-    (Real.le_norm_self _).trans ((hA.norm_eigenvalues₀_le_l2_opNorm i).trans hΛ)
-  N_eq := by
-    rw [hN]
-    rcases eq_or_ne (Λ (ℓ + 1)) 0 with h0 | h0
-    · simp [h0]
-    · exact (Matrix.inv_eq_right_inv (by simp [smul_smul, h0])).symm
+  posSemidef_sub := hΛ
+  N_eq := by rw [hN, Matrix.nonsing_inv_smul, inv_one]
 
 /-- **Weighted approximation property** (Hackbusch, Remark 11.57): at a Galerkin level with
 a symmetric smoother, approximation bound `‖A‖ ‖A⁻¹ - p A_c⁻¹ r‖ ≤ C_A`, and
