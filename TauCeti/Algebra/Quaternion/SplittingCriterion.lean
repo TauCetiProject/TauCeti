@@ -75,7 +75,7 @@ theorem exists_eq_sq_sub_mul_sq_of_not_anisotropic {a b : K} (ha : a ≠ 0)
     (h : ¬(weightedSumSquares K ![1, -a, -b]).Anisotropic) :
     ∃ x y : K, b = x ^ 2 - a * y ^ 2 := by
   by_cases hsq : IsSquare a
-  · exact IsSquare.exists_eq_sq_sub_mul_sq hsq ha.isUnit b
+  · exact IsSquare.exists_eq_sq_sub_mul_sq hsq ha.isUnit (isUnit_of_invertible (2 : K)) b
   simp only [Anisotropic, not_forall] at h
   obtain ⟨v, hv, hv0⟩ := h
   simp only [weightedSumSquares_apply, smul_eq_mul, Fin.sum_univ_three, Matrix.cons_val_zero,
@@ -99,7 +99,7 @@ private theorem exists_eq_sq_sub_mul_sq_of_not_anisotropic_normForm {a b : K} (h
     (h : ¬(_root_.QuaternionAlgebra.normForm a 0 b).Anisotropic) :
     ∃ x y : K, b = x ^ 2 - a * y ^ 2 := by
   by_cases hsq : IsSquare a
-  · exact IsSquare.exists_eq_sq_sub_mul_sq hsq ha.isUnit b
+  · exact IsSquare.exists_eq_sq_sub_mul_sq hsq ha.isUnit (isUnit_of_invertible (2 : K)) b
   simp only [Anisotropic, not_forall] at h
   obtain ⟨q, hq, hq0⟩ := h
   rw [_root_.QuaternionAlgebra.normForm_apply_coordinates] at hq

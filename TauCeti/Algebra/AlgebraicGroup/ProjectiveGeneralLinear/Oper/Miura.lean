@@ -160,7 +160,7 @@ theorem screening_eq_zero_iff_existsUnique (hA : A () () = 2) {P : DifferentialP
     have hX : (fun _ ↦ 2 * (C ⅟2 * X ((), 0)) : Unit → DifferentialPolynomial k Unit) =
         fun j ↦ X (j, 0) := by
       funext
-      rw [← mul_assoc, two_mul_map_invOf_two C, one_mul]
+      rw [← mul_assoc, ofNat_mul_map_invOf_ofNat C 2, one_mul]
     rw [← lift_kerScreeningEquiv_of_subsingleton hA, hX, lift_X_left] at h
     exact h.symm
   constructor

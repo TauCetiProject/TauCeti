@@ -75,6 +75,6 @@ See note [reducible non-instances]. -/
 noncomputable abbrev invertibleTwoOfAlgebraRat (k : Type*) [Ring k] [Algebra ℚ k] :
     Invertible (2 : k) :=
   letI : Invertible (2 : ℚ) := invertibleOfNonzero (OfNat.ofNat_ne_zero 2)
-  invertibleTwoOfRingHom (algebraMap ℚ k)
+  invertibleOfNatOfMap (algebraMap ℚ k) 2
 
 end TauCeti

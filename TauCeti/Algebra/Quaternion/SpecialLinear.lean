@@ -175,7 +175,7 @@ theorem nonempty_unitaryEquivSpecialLinear_of_isSquare
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
   obtain ⟨e⟩ :=
     (TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_iff_exists_eq_sq_sub_mul_sq a b).mpr
-      (IsSquare.exists_eq_sq_sub_mul_sq ha a.isUnit (b : K))
+      (IsSquare.exists_eq_sq_sub_mul_sq ha a.isUnit (NeZero.ne (2 : K)).isUnit (b : K))
   exact ⟨unitaryEquivSpecialLinearOfAlgEquiv e⟩
 
 /-- Over a separably closed field of characteristic different from two, the norm-one group of a

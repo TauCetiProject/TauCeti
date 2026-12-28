@@ -304,12 +304,12 @@ to the class of `!![1, 0, 0; a, 1, 0; a² / 2, a, 1]`. -/
 noncomputable def nonstandardCurve [Invertible (2 : k)] (hρ : Function.Involutive ρ) :
     forget (CommAlgCat.{w} k) ⟶ cosetPresheaf.{w} (positiveLoopToLoop.{u, w, w} ρ ![0, 0, 1]) where
   app R := ↾fun a ↦
-    letI := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
+    letI := invertibleOfNatOfMap (algebraMap k (A ⊗[k] R)) 2
     cosetPresheaf.mk _ R
       (nonstandardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a))
   naturality R R' f := by
-    let := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
-    let := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R'))
+    let := invertibleOfNatOfMap (algebraMap k (A ⊗[k] R)) 2
+    let := invertibleOfNatOfMap (algebraMap k (A ⊗[k] R')) 2
     ext a
     exact ((cosetPresheaf.map_mk _ f _).trans
       (congrArg (cosetPresheaf.mk _ R') (loopGroup_map_nonstandardLoop hρ f a))).symm
@@ -320,14 +320,14 @@ theorem nonstandardCurve_app_apply [Invertible (2 : k)] (hρ : Function.Involuti
     (R : CommAlgCat.{w} k) [h2 : Invertible (2 : A ⊗[k] R)] (a : R) :
     (nonstandardCurve hρ).app R a = cosetPresheaf.mk _ R
       (nonstandardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a)) := by
-  rw [Subsingleton.elim h2 (invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R)))]
+  rw [Subsingleton.elim h2 (invertibleOfNatOfMap (algebraMap k (A ⊗[k] R)) 2)]
   rfl
 
 /-- **The nonstandard curve sends `0` to the base point.** -/
 theorem nonstandardCurve_app_zero [Invertible (2 : k)] (hρ : Function.Involutive ρ)
     (R : CommAlgCat.{w} k) :
     (nonstandardCurve hρ).app R (0 : R) = cosetPresheaf.mk _ R 1 :=
-  letI := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
+  letI := invertibleOfNatOfMap (algebraMap k (A ⊗[k] R)) 2
   (nonstandardCurve_app_apply hρ R 0).trans <| congrArg (cosetPresheaf.mk _ R) <| by
     -- The two sides are the identities of the same group, of `(loopGroup ρ).obj R` on the right.
     simp only [tmul_zero, nonstandardLoop_zero]
@@ -342,7 +342,7 @@ theorem nonstandardCurve_app_mem_orbit_iff [Invertible (2 : k)] [Module.Faithful
       MulAction.orbit ((positiveLoopToLoop ρ ![0, 0, 1]).app R).hom.range
         (cosetPresheaf.mk.{w} (positiveLoopToLoop ρ ![0, 0, 1]) R
           (translationLoop (coeffTwist_involutive hρ R))) ↔ IsUnit a := by
-  let := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
+  let := invertibleOfNatOfMap (algebraMap k (A ⊗[k] R)) 2
   rw [nonstandardCurve_app_apply]
   refine (cosetPresheaf.mk_mem_orbit_iff _ _ _ _).trans ?_
   rw [range_positiveLoopToLoop_app]

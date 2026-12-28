@@ -62,6 +62,6 @@ instance instInvertibleTwo : Invertible (2 : FiniteAdeleRing R K) :=
 /-- `⅟2` of the finite adele ring is the image of `⅟2` of `K`. -/
 theorem invOf_two_eq_algebraMap :
     (⅟2 : FiniteAdeleRing R K) = algebraMap K (FiniteAdeleRing R K) ⅟2 :=
-  invOf_eq_right_inv (TauCeti.two_mul_map_invOf_two (algebraMap K (FiniteAdeleRing R K)))
+  (TauCeti.map_invOf_ofNat (algebraMap K (FiniteAdeleRing R K)) 2).symm
 
 end IsDedekindDomain.FiniteAdeleRing

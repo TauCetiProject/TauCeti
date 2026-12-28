@@ -75,7 +75,7 @@ variable [Invertible (2 : K)]
 /-- Polarization data for the extension of a nondegenerate form to a separable closure. -/
 private noncomputable def polarizationSepClosure (hQ : Q.Nondegenerate) :
     TauCeti.SpinPolarizationData (Q.baseChange (SeparableClosure K)) :=
-  letI := TauCeti.invertibleTwoOfRingHom (algebraMap K (SeparableClosure K))
+  letI := TauCeti.invertibleOfNatOfMap (algebraMap K (SeparableClosure K)) 2
   TauCeti.SpinPolarizationData.ofNondegenerate _
     (QuadraticForm.Nondegenerate.baseChange (A := SeparableClosure K) hQ)
 
@@ -103,7 +103,7 @@ dimension, then the centre of `CliffordAlgebra Q` is the base field. -/
 theorem isCentral_of_even_finrank (hQ : Q.Nondegenerate) (heven : Even (finrank K V)) :
     Algebra.IsCentral K (CliffordAlgebra Q) := by
   let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
-  let := TauCeti.invertibleTwoOfRingHom (algebraMap K (SeparableClosure K))
+  let := TauCeti.invertibleOfNatOfMap (algebraMap K (SeparableClosure K)) 2
   have h : Algebra.IsCentral (SeparableClosure K)
       (CliffordAlgebra (Q.baseChange (SeparableClosure K))) :=
     (polarizationSepClosure hQ).isCentral_cliffordAlgebra
@@ -120,7 +120,7 @@ finite-dimensional central simple `K`-algebra. -/
 theorem isSimpleRing_of_even_finrank (hQ : Q.Nondegenerate) (heven : Even (finrank K V)) :
     IsSimpleRing (CliffordAlgebra Q) := by
   let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
-  let := TauCeti.invertibleTwoOfRingHom (algebraMap K (SeparableClosure K))
+  let := TauCeti.invertibleOfNatOfMap (algebraMap K (SeparableClosure K)) 2
   have h : IsSimpleRing (CliffordAlgebra (Q.baseChange (SeparableClosure K))) :=
     (polarizationSepClosure hQ).isSimpleRing_cliffordAlgebra
       (even_finrank_baseChange_sepClosure heven)

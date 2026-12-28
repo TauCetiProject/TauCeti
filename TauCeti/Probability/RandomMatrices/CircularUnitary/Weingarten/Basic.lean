@@ -146,7 +146,7 @@ theorem eq_weingarten_of_mul_eq_one {x : R} {w : MonoidAlgebra R (Perm α)}
 theorem commute_weingarten (x : R) (y : MonoidAlgebra R (Perm α)) :
     Commute (weingarten α x) y := by
   rw [weingarten_def]
-  exact (commute_orbitCountSum x y).symm.ringInverse_right.symm
+  exact (commute_orbitCountSum x y).ringInverse_left
 
 /-- The Weingarten function is a class function. -/
 theorem coeff_weingarten_eq_of_isConj (x : R) {σ τ : Perm α} (h : IsConj σ τ) :

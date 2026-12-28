@@ -308,7 +308,7 @@ noncomputable def shortRootSubgroupPoints :
     WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A) →*
       WithConv (coordinateHopfAlgebra R l →ₐ[R] A) :=
   (pointsMulEquiv R l (A := A)).symm.toMonoidHom.comp
-    ((shortRootPoints s (two_mul_map_invOf_two (algebraMap R A))).comp
+    ((shortRootPoints s (ofNat_mul_map_invOf_ofNat (algebraMap R A) 2)).comp
       (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A)).toMonoidHom)
 
 /-- Under the point equivalence of `SO_l^J`, a short root point is the short root matrix of its
@@ -317,7 +317,7 @@ additive parameter. -/
 theorem pointsMulEquiv_shortRootSubgroupPoints
     (q : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     pointsMulEquiv R l (A := A) (shortRootSubgroupPoints s q) =
-      shortRootPoints s (two_mul_map_invOf_two (algebraMap R A))
+      shortRootPoints s (ofNat_mul_map_invOf_ofNat (algebraMap R A) 2)
         (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A) q) := by
   rw [shortRootSubgroupPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MulEquiv.apply_symm_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]

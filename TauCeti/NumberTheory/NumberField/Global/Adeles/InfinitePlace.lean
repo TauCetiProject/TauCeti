@@ -113,7 +113,7 @@ theorem infiniteAdeleToComplex_algebraMap_maximalRealSubfield (β : maximalRealS
 /-- At an infinite place, `⅟2` reads as `2⁻¹`. -/
 theorem infiniteAdeleToComplex_invOf_two [Invertible (2 : K)] (w : InfinitePlace K) :
     infiniteAdeleToComplex K w (⅟2 : InfiniteAdeleRing K) = 2⁻¹ :=
-  eq_inv_of_mul_eq_one_right (two_mul_map_invOf_two (infiniteAdeleToComplex K w))
+  eq_inv_of_mul_eq_one_right (ofNat_mul_map_invOf_ofNat (infiniteAdeleToComplex K w) 2)
 
 /-- Matrices over the infinite adeles are equal when their images in `ℂ` at every infinite place
 are. -/
