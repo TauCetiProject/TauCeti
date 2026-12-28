@@ -275,12 +275,6 @@ theorem continuousSymbolExtension_toRangeClosure (u : D) :
     continuousSymbolExtension h (R.toRangeClosure u) = σ u :=
   Subtype.ext (limitSymbol_toRangeClosure h u)
 
-/-- The extended symbol of an element of the closure with underlying element `R u` is `σ u`. -/
-theorem continuousSymbolExtension_of_coe_eq {T : R.rangeClosure} {u : D} (hT : (T : H) = R u) :
-    continuousSymbolExtension h T = σ u := by
-  obtain rfl : T = R.toRangeClosure u := Subtype.ext (hT.trans (R.coe_toRangeClosure u).symm)
-  exact continuousSymbolExtension_toRangeClosure h u
-
 /-- The readings of the extended symbol depend continuously on the element of the closure. -/
 theorem continuous_chartFrameReading_continuousSymbolExtension
     (c : OpenPartialHomeomorph M (CoordinateSpace n))

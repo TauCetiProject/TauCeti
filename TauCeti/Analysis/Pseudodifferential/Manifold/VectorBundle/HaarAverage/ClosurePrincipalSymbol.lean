@@ -144,13 +144,12 @@ private theorem comp_comp_mem {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (g : G) :
     τ g ∘ₗ P ∘ₗ σ g⁻¹ ∈ sectionClassicalPseudodifferentialOperators m := by
-  have hinv (g : G) (y : M) :
-      (Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M g).symm y = g⁻¹ • y := by
-    rw [← Diffeomorph.inv_def, ← map_inv, Diffeomorph.smulMonoidHom_apply_apply]
   rw [← Representation.linHom_apply]
   exact (linHom_apply_mem_sectionClassicalPseudodifferentialOperators_iff
-    (fun g ↦ Φ.map_smul_eq_compRightComplexAlgEquiv_smul (hinv g) (hσΦ g))
-    (fun g ↦ Ψ.map_smul_eq_compRightComplexAlgEquiv_smul (hinv g) (hτΨ g)) g).2 hP
+    (fun g ↦ Φ.map_smul_eq_compRightComplexAlgEquiv_smul (Diffeomorph.smulMonoidHom_symm_apply g)
+      (hσΦ g))
+    (fun g ↦ Ψ.map_smul_eq_compRightComplexAlgEquiv_smul (Diffeomorph.smulMonoidHom_symm_apply g)
+      (hτΨ g)) g).2 hP
 
 omit [CompactSpace M] in
 /-- **Conjugation preserves the closure of the operators of order `m`.** Let a group `G` act
@@ -225,8 +224,13 @@ theorem apply_sectionClassicalClosurePrincipalSymbol_eq_linHom (g : G)
       (hχ := hχ) (b' := b') hψ hρψ hφ hχφ hσ hτ P.property hq.le g
     rw [← hP₀] at hgP
     rw [coe_sectionClassicalClosurePrincipalSymbol_toRangeClosure,
-      coe_sectionClassicalClosurePrincipalSymbol_of_coe_eq he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ
-        hχφ m s hq hP' hgP]
+      show (⟨_, linHom_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ hφ hχφ hσΦ hτΨ
+          hσ hτ hq g (Subtype.property _)⟩ : sectionClassicalPseudodifferentialOperatorClosure he ψ
+          t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s hq) = LinearMap.toRangeClosure _ ⟨_, hP'⟩ from
+        Subtype.ext (hgP.trans ((LinearMap.coe_toRangeClosure _ _).trans
+          (sectionChartSobolevExtensionLinearMap_apply he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
+            hq.le ⟨_, hP'⟩)).symm),
+      coe_sectionClassicalClosurePrincipalSymbol_toRangeClosure]
     refine apply_sectionClassicalPrincipalSymbol_eq_of_translate Φ Ψ g (fun u ↦ ⟨σ g u, hσΦ g u⟩)
       (fun u ↦ ⟨τ g u, hτΨ g u⟩) P.property hP' (fun u v huv y ↦ ?_) x ξ w
     obtain rfl : v = σ g u := ContMDiffSection.ext fun y ↦ (huv y).trans (hσΦ g u y).symm

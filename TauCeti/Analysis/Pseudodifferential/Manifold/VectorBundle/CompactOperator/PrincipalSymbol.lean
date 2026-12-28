@@ -224,23 +224,6 @@ theorem coe_sectionClassicalClosurePrincipalSymbol_toRangeClosure
     (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
       hφ hχφ m s hq) P)).trans (coe_continuousPrincipalSymbolLinearMap m P)
 
-/-- The symbol of an element of the closure that is the extension of a classical operator `P` of
-order `m` is the principal symbol `σ_m(P)`. -/
-theorem coe_sectionClassicalClosurePrincipalSymbol_of_coe_eq
-    {T : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
-      hq}
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hT : T.val = sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q) :
-    (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-      T).val = sectionClassicalPrincipalSymbol m P :=
-  (congrArg Subtype.val (continuousSymbolExtension_of_coe_eq
-    (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
-      hφ hχφ m s hq) (u := ⟨P, hP⟩)
-    (hT.trans (sectionChartSobolevExtensionLinearMap_apply he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
-      hq.le ⟨P, hP⟩).symm))).trans
-      (coe_continuousPrincipalSymbolLinearMap m ⟨P, hP⟩)
-
 /-- The readings of the extended symbol depend continuously on the operator in the closure. -/
 theorem continuous_chartFrameReading_sectionClassicalClosurePrincipalSymbol
     (c : OpenPartialHomeomorph M (CoordinateSpace n))

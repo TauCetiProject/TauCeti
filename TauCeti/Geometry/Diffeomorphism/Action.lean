@@ -177,4 +177,10 @@ theorem smulMonoidHom_apply_apply (g : G) (x : M) :
     smulMonoidHom I n G M g x = g • x := by
   rw [smulMonoidHom_apply, constSmul_apply]
 
+/-- The inverse of the diffeomorphism attached to a group element acts by the inverse element. -/
+@[simp]
+theorem smulMonoidHom_symm_apply (g : G) (x : M) :
+    (smulMonoidHom I n G M g).symm x = g⁻¹ • x := by
+  rw [smulMonoidHom_apply, constSmul_symm_apply]
+
 end Diffeomorph
