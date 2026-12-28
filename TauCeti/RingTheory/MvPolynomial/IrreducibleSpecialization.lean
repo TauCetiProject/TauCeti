@@ -34,10 +34,10 @@ Choose a weight `e` separating the exponent vectors bounded by the partial degre
 `κ` be the Kronecker substitution `Xₛ ↦ X ^ eₛ`. Factor `κ F = a₀ ∏ q` into a constant and
 irreducible polynomials of positive degree. If `φ(F) = G H` and every `φ(q)` is irreducible, then
 unique factorization in `k[X]` shows that, up to constants, `κ G` and `κ H` are the images under
-`φ` of complementary subproducts of `∏ q`. Undoing the substitution on both subproducts gives
-polynomials `P` and `Q` over `A` with `φ(F) = φ(a₀ P Q)`. One nonzero coefficient of each nonzero
-difference `F - a₀ P Q`, for the finitely many pairs of subproducts, is made a factor of `a`, so
-that `F = a₀ P Q` already over `A`.
+`φ` of complementary subproducts of `∏ q`. Undoing the substitution on both subproducts
+(`MvPolynomial.ofKronecker`) gives polynomials `P` and `Q` over `A` with `φ(F) = φ(a₀ P Q)`. One
+nonzero coefficient of each nonzero difference `F - a₀ P Q`, for the finitely many pairs of
+subproducts, is made a factor of `a`, so that `F = a₀ P Q` already over `A`.
 
 ## Main results
 
@@ -62,33 +62,6 @@ namespace MvPolynomial
 open Finsupp
 
 variable {ι A k : Type*}
-
-section OfKronecker
-
-variable [CommSemiring A] [CommSemiring k] {e : ι → ℕ} {D : Finset (ι →₀ ℕ)}
-
-/-- The inverse of the Kronecker substitution `Xₛ ↦ X ^ eₛ` on polynomials supported in `D`: the
-coefficient of `X^μ` for `μ ∈ D` is the coefficient of `X ^ (weight e μ)` in `q`. -/
-private def ofKronecker (e : ι → ℕ) (D : Finset (ι →₀ ℕ)) (q : Polynomial A) :
-    MvPolynomial ι A := ∑ μ ∈ D, monomial μ (q.coeff (weight e μ))
-
-private theorem ofKronecker_C_mul (a : A) (q : Polynomial A) :
-    ofKronecker e D (Polynomial.C a * q) = C a * ofKronecker e D q := by
-  simp [ofKronecker, Finset.mul_sum, C_mul_monomial]
-
-private theorem map_ofKronecker (φ : A →+* k) (q : Polynomial A) :
-    map φ (ofKronecker e D q) = ofKronecker e D (q.map φ) := by
-  simp [ofKronecker, map_monomial]
-
-private theorem ofKronecker_aeval (he : Set.InjOn (weight e) (D : Set (ι →₀ ℕ)))
-    {f : MvPolynomial ι A} (hf : f.support ⊆ D) :
-    ofKronecker e D (aeval (fun s ↦ (Polynomial.X : Polynomial A) ^ e s) f) = f := by
-  rw [ofKronecker, Finset.sum_congr rfl fun μ hμ ↦ by
-    rw [coeff_aeval_X_pow_weight he (Finset.coe_subset.mpr hf) hμ]]
-  conv_rhs => rw [f.as_sum]
-  exact (Finset.sum_subset hf fun μ _ h ↦ by rw [notMem_support_iff.mp h, monomial_zero]).symm
-
-end OfKronecker
 
 /-- A polynomial over `A` has a nonzero `c ∈ A` such that ring homomorphisms that do not kill `c`
 do not kill the polynomial, unless it is zero. -/
@@ -120,8 +93,10 @@ private theorem exists_eq_C_mul_map_ofKronecker [CommRing A] [Field k] {e : ι �
   obtain ⟨b, -, rfl⟩ := Polynomial.isUnit_iff.mp (isUnit_of_mul_isUnit_left hbd0)
   obtain ⟨d, -, rfl⟩ := Polynomial.isUnit_iff.mp (isUnit_of_mul_isUnit_right hbd0)
   refine ⟨t, u, b, d, Polynomial.C_injective (by rw [Polynomial.C_mul, hbd]), ?_, ?_⟩
-  · rw [map_ofKronecker, Polynomial.map_prod, ← ofKronecker_C_mul, ← hGt, ofKronecker_aeval he hG]
-  · rw [map_ofKronecker, Polynomial.map_prod, ← ofKronecker_C_mul, ← hHu, ofKronecker_aeval he hH]
+  · rw [map_ofKronecker, Polynomial.map_prod, ← ofKronecker_C_mul, ← hGt,
+      ofKronecker_aeval_X_pow he hG]
+  · rw [map_ofKronecker, Polynomial.map_prod, ← ofKronecker_C_mul, ← hHu,
+      ofKronecker_aeval_X_pow he hH]
 
 /-- **Factorizations of specializations.** Let `F` be a polynomial in several variables over a GCD
 domain `A`, and suppose that in every factorization of `F` one of the two factors does not involve
@@ -144,9 +119,8 @@ theorem exists_forall_map_eq_mul_degreeOf_eq_zero [CommRing A] [Nontrivial A] [I
   have hm (j) : degreeOf j F = m j := by rw [Multiset.toFinsupp_apply, degreeOf_def]
   obtain ⟨e, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic m)
   have hκ : aeval (fun s ↦ (Polynomial.X : Polynomial A) ^ e s) F ≠ 0 := fun h ↦ hF0 <| by
-    rw [← ofKronecker_aeval he (f := F) fun μ hμ ↦ Finset.mem_Iic.mpr fun j ↦
-      degreeOf_le_iff.mp (hm j).le μ hμ, h]
-    simp [ofKronecker]
+    rw [← ofKronecker_aeval_X_pow he (f := F) fun μ hμ ↦ Finset.mem_Iic.mpr fun j ↦
+      degreeOf_le_iff.mp (hm j).le μ hμ, h, map_zero]
   obtain ⟨a₀, M, hM, hκM⟩ := Polynomial.exists_eq_C_mul_prod_irreducible
     (aeval (fun s ↦ (Polynomial.X : Polynomial A) ^ e s) F)
   have ha₀ : a₀ ≠ 0 := by

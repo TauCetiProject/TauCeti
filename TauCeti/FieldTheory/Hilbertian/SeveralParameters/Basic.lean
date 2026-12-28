@@ -21,7 +21,8 @@ points are Zariski dense: a nonzero polynomial guard `g(t) ≠ 0` can be imposed
 The theorem is proved in a form that also controls where the coordinates of `t` lie: if for every
 `i ∈ σ` a set `D i ⊆ K` meets the Hilbert set of every finite family of irreducible polynomials in
 `K(T)[Y]`, then `t` can be found in `∏ D i`. With `D i = K` this is the statement for Hilbertian
-fields, and with `D i` a product of balls at finitely many places of a number field it gives Hilbert
+fields. For a number field `K`, with `D i` the set of `x ∈ K` that lie in a prescribed nonempty open
+subset of `K_w`, for instance a ball, for each of finitely many places `w`, it gives Hilbert
 specialization with local conditions.
 
 ## Proof
