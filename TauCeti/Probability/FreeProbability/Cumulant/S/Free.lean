@@ -175,21 +175,9 @@ private theorem firstPartSum_range_succ (hφ : φ 1 = 1) (a b : A) (g : R⟦X⟧
     ext z
     simp only [mem_filter, mem_range, mem_Ico]
     omega
-  rw [hlt, hgt]
   -- The positions after `y` contribute the moment of the alternating word along them.
-  have htail : ∑ P : NoncrossingPartition (Ico (y + 1) (L + 1)),
-      ∏ B ∈ P.val.parts, freeCumulant φ (altWord a b) B =
-        φ (((List.range' (y + 1) (L - y)).map (altWord a b)).prod) := by
-    obtain hne | hemp := (Ico (y + 1) (L + 1)).eq_empty_or_nonempty
-    · obtain rfl : y = L := by
-        rw [Ico_eq_empty_iff] at hne
-        omega
-      rw [Ico_self, Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 rfl, prod_empty,
-        Nat.sub_self]
-      simp [hφ]
-    · rw [← apply_prod_eq_sum_prod_freeCumulant φ (altWord a b) hemp, Nat.sort_Ico,
-        Nat.add_sub_add_right]
-  rw [htail]
+  rw [hlt, hgt, ← apply_prod_eq_sum_prod_freeCumulant_of_apply_one φ (altWord a b) hφ,
+    Nat.sort_Ico, Nat.add_sub_add_right]
   -- The part through `0` extended by `y` has a shifted weight, or none if `y` is odd.
   have hins (P : NoncrossingPartition (range y)) :
       evenPartWeight g (insert y (P.val.part 0)) =
