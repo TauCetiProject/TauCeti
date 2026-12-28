@@ -97,8 +97,8 @@ theorem norm_erfc_le_exp_neg_re_sq_div {z : ℂ} (hz : 0 < z.re) :
   rw [norm_erfc_eq, ← div_div, div_eq_mul_inv _ z.re]
   gcongr
 
-/-- On the whole plane, `|erfc z| ≤ 2 + e^{−Re z²}`. The constant accounts for the limit `2` of
-`erfc` in the left half-plane. -/
+/-- On the whole plane, `|erfc z| ≤ 2 + e^{−Re z²}`. The constant comes from the reflection
+`erfc (−z) = 2 − erfc z`, which reduces the left half-plane to the right one. -/
 theorem norm_erfc_le_two_add_exp_neg_re_sq (z : ℂ) : ‖erfc z‖ ≤ 2 + Real.exp (-(z ^ 2).re) := by
   rcases le_total 0 z.re with hz | hz
   · linarith [norm_erfc_le_exp_neg_re_sq hz]
