@@ -12,11 +12,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Data.Set.Infinite
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Chain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Isolation
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -51,7 +50,9 @@ product.
   index `∑ r, CZ(y_r) - dim_ℂ F`
   (`isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants`, in the same
   namespace). It is surjective, so this is at least `0 = ∑ r, CZ(x_r) - dim_ℂ F`, and no chain has a
-  member: `y = x`.
+  member: `y = x`. The index drop is
+  `exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le`, which also applies to
+  solutions of higher index.
 * **Isolation.** So `v` is one of the solutions with ends `x_r`, and `D_v` is surjective of index
   zero, hence bijective. Then `v` is isolated, and a sequence of distinct solutions cannot converge
   to it.
@@ -168,43 +169,23 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
       {u ∈ ω.floerPairsOfPants K J H B E
           fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (x r) |
         ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (x r) atTop}).Finite := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hJec (r : Puncture) (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq
     (B := univ) ω.Compatible (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)
   have hJet (r : Puncture) (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je r t x) := (hJec r t x).tames
   -- A sequence of them has a subsequence converging to one of them, which is isolated.
   refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
-  obtain ⟨φ, b, hφ, -, v, hv, -, hconv, hdconv⟩ :=
-    exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants hKH hH hB hJeq hL hnd
-      hKs hKt hJ (fun z hz x _ ↦ (hJc z hz x).tames) (le_max_right E 0)
-      fun n ↦ floerPairsOfPants_max_zero.superset (hw n).1
-  rw [floerPairsOfPants_max_zero] at hv
-  choose y _ hy _ hvy hA using fun r ↦
-    (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).1
-  -- At every end, the limit has the prescribed orbit or an orbit of smaller index.
-  have hbreak (r : Puncture) := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω
-    ((contDiff_uncurry_positiveEndHamiltonian (contDiff_uncurry_of_forall_eq_smul_endAngularForm
-      (hKH r) (hH r) hKs hKt)).of_le (hle (n := 3))) (periodic_positiveEndHamiltonian (hH r))
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
-      (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (hJec r) (hL r) (hnd r)
-    (hregEnd r) (hx r) (hy r)
-    (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (hKH r) (hH r) hB (hJet r)
-      (hJeq r) (hL r) (hnd r) hKs hKt hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv
-      (fun n ↦ (hw (φ n)).2 r) (hvy r))
+  obtain ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv, hbreak, hsum⟩ :=
+    exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le hω hKH hH hHs hB hJeq hL
+      hnd hKs hKt hJ hJc hreg hregEnd hx (fun n ↦ (hw n).1) fun n ↦ (hw n).2
+  -- The limit has nonnegative index, so no end can have broken.
+  obtain rfl : y = x :=
+    eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le _ _ _ hbreak (hindex.trans_le hsum)
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
       hB hJeq hL hnd hKs hKt hJ hJc hv hy hvy
-  -- The limit is regular, so its index is nonnegative, and no end can have broken.
-  have hsurj := hreg b v hv
-  obtain rfl : y = x := by
-    rw [ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast] at hind
-    exact eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le _ _ _ hbreak
-      (hindex.trans_le (sub_nonneg.1 (hind ▸ Nat.cast_nonneg _)))
-  obtain rfl : b = fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) (y r) :=
-    funext fun r ↦ (hA r).symm
   -- So the limit is a rigid solution of the same kind, and it is isolated.
   rw [hindex, sub_self, Int.cast_eq_zero] at hind
+  have hsurj := hreg _ v hv
   have hbij := ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
     hsurj hind
   refine ⟨φ, hφ, _,
