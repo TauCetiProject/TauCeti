@@ -124,11 +124,9 @@ theorem iteratedDeriv_gaussHypergeometric (a b c : ℂ) (n : ℕ) {z : ℂ} (hz 
     iteratedDeriv n (gaussHypergeometric a b c) z =
       (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b / (ascPochhammer ℂ n).eval c *
         gaussHypergeometric (a + n) (b + n) (c + n) z := by
-  -- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`, including the poles of `Γ`
-  have hΓ : Gamma c = ((ascPochhammer ℂ n).eval c)⁻¹ * Gamma (c + n) := by
-    rw [← inv_inv (Gamma c), inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, mul_inv, inv_inv]
   simp only [funext (gaussHypergeometric_def a b c), iteratedDeriv_const_mul_field,
-    iteratedDeriv_regularizedGaussHypergeometric a b c n hz, gaussHypergeometric_def, hΓ]
+    iteratedDeriv_regularizedGaussHypergeometric a b c n hz, gaussHypergeometric_def,
+    Gamma_eq_Gamma_add_div_ascPochhammer n c]
   ring
 
 /-- **DLMF 15.5.1**: on the cut plane, the derivative of `F(a, b; c; ·)` is
