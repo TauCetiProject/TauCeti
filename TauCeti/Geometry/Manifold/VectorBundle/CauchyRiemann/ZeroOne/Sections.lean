@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.SmoothKernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -17,7 +18,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 The smooth forms of type `(0,1)` on a complex curve with values in a complex vector bundle form a
 real submodule of the smooth one-forms. It is stable under multiplication by complex numbers, so it
 is a complex vector space. A smooth real Cauchy–Riemann operator is a real linear map from smooth
-sections into this submodule.
+sections into this submodule. Its kernel is the space of smooth solutions of `D s = 0`, regarded as
+a subspace of all sections in `TauCeti.IsRealCauchyRiemannOperator.smoothKernel`
+(`TauCeti.IsRealCauchyRiemannOperator.kerSmoothLEquivSmoothKernel`).
 -/
 
 public noncomputable section
@@ -108,6 +111,29 @@ theorem smoothL_eq_zero_iff (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) : hD.smooth
   · rw [← hD.smoothL_apply hDs s x, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero,
       Pi.zero_apply]
   · rw [smoothL_apply, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
+
+/-- The kernel of `D` as a linear map on bundled smooth sections is the space
+`TauCeti.IsRealCauchyRiemannOperator.smoothKernel` of smooth solutions of `D s = 0` among all
+sections: the isomorphism forgets that a section is smooth. -/
+def kerSmoothLEquivSmoothKernel : (hD.smoothL hDs).ker ≃ₗ[ℝ] hD.smoothKernel where
+  toFun s := ⟨⇑s.val, hD.mem_smoothKernel_iff.2
+    ⟨s.val.contMDiff, (hD.smoothL_eq_zero_iff hDs s.val).1 (LinearMap.mem_ker.1 s.property)⟩⟩
+  invFun s := ⟨⟨s.val, (hD.mem_smoothKernel_iff.1 s.property).1⟩, LinearMap.mem_ker.2 <|
+    (hD.smoothL_eq_zero_iff hDs _).2 (hD.mem_smoothKernel_iff.1 s.property).2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem coe_kerSmoothLEquivSmoothKernel_apply (s : (hD.smoothL hDs).ker) :
+    (hD.kerSmoothLEquivSmoothKernel hDs s : Π x, V x) = s.val :=
+  (rfl)
+
+@[simp]
+theorem coe_kerSmoothLEquivSmoothKernel_symm_apply (s : hD.smoothKernel) :
+    ⇑((hD.kerSmoothLEquivSmoothKernel hDs).symm s).val = (s : Π x, V x) :=
+  (rfl)
 
 end IsRealCauchyRiemannOperator
 

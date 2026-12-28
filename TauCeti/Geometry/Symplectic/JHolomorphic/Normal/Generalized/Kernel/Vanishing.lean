@@ -84,11 +84,9 @@ theorem generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg (hE : finrank
   have hJN := contMDiff_generalizedNormalComplexStructure hJu hne
   have := K.contMDiffVectorBundle_fiber ℂ hJN
   refine (Submodule.eq_bot_iff _).2 fun ν hν ↦ ?_
-  obtain ⟨hs, hD⟩ := (mem_generalizedNormalKernel_iff hJu hne).1 hν
-  have hν' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
-      (fun x ↦ TotalSpace.mk' ℂ (E := K.Fiber) x (ν x)) := by
-    refine (K.contMDiff_section_fiberEquiv_symm ℂ hJN hs).congr fun x ↦ ?_
-    exact congrArg (TotalSpace.mk' ℂ x) ((K.fiberEquiv x).symm_apply_apply (ν x)).symm
+  obtain ⟨hν', hD⟩ := (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne
+    ℂ).mem_smoothKernel_iff.1
+      ((smoothKernel_generalizedNormalCauchyRiemannOperator hJu hne ℂ).ge hν)
   rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def] at hneg
   exact IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg
     (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne ℂ)
