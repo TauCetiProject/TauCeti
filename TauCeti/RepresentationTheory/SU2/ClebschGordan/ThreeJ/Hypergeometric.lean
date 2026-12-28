@@ -16,8 +16,9 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 /-!
 # The 3-j symbol as a terminating hypergeometric series
 
-Racah's single sum for the 3-j symbol (`TauCeti.SU2.threeJ_eq_racahSum`, DLMF 34.2.4) is a
-terminating `₃F₂` of unit argument (DLMF 34.2.6):
+For an admissible spin triple with `i₁ ≤ d₁`, `i₂ ≤ d₂` and `m₁ + m₂ + m₃ = 0`, Racah's single
+sum for the 3-j symbol (`TauCeti.SU2.threeJ_eq_racahSum`, DLMF 34.2.4) gives the terminating
+`₃F₂` of unit argument (DLMF 34.2.6)
 
 `(j₁ j₂ j₃; m₁ m₂ m₃) = (-1)^{j₂ - m₁ + m₃} (j₁ + j₂ + m₃)! (j₂ + j₃ - m₁)! /
 (Δ(j₁ j₂ j₃) (j₁ + j₂ + j₃ + 1)!) · √((j₁ + m₁)! (j₃ - m₃)! /
@@ -31,8 +32,8 @@ lower parameters may make Pochhammer symbols vanish; one Sheppard transformation
 (`TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer_sheppard`) turns it into the series above,
 whose lower parameters are nonpositive integers at most `-α`.
 
-Applied after a cyclic permutation of the columns, the series has one or two terms for `j₃ = 1`,
-which gives the explicit values DLMF 34.3.2–34.3.3.
+For `j₃ = 1`, moving the third column to the front by cyclic permutation gives two terms
+when `m₃ = 0` and one when `m₃ = 1`, yielding the explicit values DLMF 34.3.2–34.3.3.
 
 ## Conventions
 
@@ -71,6 +72,17 @@ namespace TauCeti.SU2
 
 open Finset
 
+private theorem ascPochhammer_eval_neg_mul_eval_neg (a b k : ℕ) :
+    (ascPochhammer ℝ k).eval (-(a : ℝ)) * (ascPochhammer ℝ k).eval (-(b : ℝ)) =
+      ((a.descFactorial k * b.descFactorial k : ℕ) : ℝ) := by
+  simp only [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial]
+  rw [mul_mul_mul_comm, neg_one_pow_mul_neg_one_pow, one_mul, Nat.cast_mul]
+
+private theorem descFactorial_eq_div {n m : ℕ} (hmn : m ≤ n) :
+    (n.descFactorial m : ℝ) = n.factorial / (n - m).factorial := by
+  rw [eq_div_iff (by positivity), mul_comm]
+  exact_mod_cast Nat.factorial_mul_descFactorial hmn
+
 /-- The summand of the cleared reflected Racah series: at `k ≤ α = j₁ - m₁`, with `s = α - k`,
 `(-1)^k C(α, k) (-γ)ₖ (-A₂)ₖ (A₁ - α + 1 + k)ₛ (β - α + 1 + k)ₛ` is `(-1)^α α! γ! A₂! β! A₁!` times
 the summand of Racah's formula at `s`, `β = j₂ + m₂`, `γ = j₃ + m₃`,
@@ -93,22 +105,11 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
       (x : ℝ) - ((d₁ - i₁ : ℕ) : ℝ) + 1 + k = x - ((d₁ - i₁ - k : ℕ) : ℝ) + 1 := by
     rw [Nat.cast_sub hk]
     ring
-  rw [ascPochhammer_eval_neg_eq_descPochhammer, ascPochhammer_eval_neg_eq_descPochhammer,
+  rw [mul_assoc _ ((ascPochhammer ℝ k).eval (-(i₃ : ℝ))), ascPochhammer_eval_neg_mul_eval_neg,
     hshift, hshift, ← descPochhammer_eval_eq_ascPochhammer,
-    ← descPochhammer_eval_eq_ascPochhammer]
-  simp only [descPochhammer_eval_eq_descFactorial]
-  rw [show (-1 : ℝ) ^ k * ((d₁ - i₁).choose k : ℝ) * ((-1) ^ k * (i₃.descFactorial k : ℝ)) *
-      ((-1) ^ k * (((d₁ + d₃ - d₂) / 2).descFactorial k : ℝ)) *
-      (((d₁ + d₂ - d₃) / 2).descFactorial (d₁ - i₁ - k) : ℝ) *
-        (i₂.descFactorial (d₁ - i₁ - k) : ℝ) =
-      (-1) ^ k * ((d₁ - i₁).choose k : ℝ) * ((i₃.descFactorial k *
-        ((d₁ + d₃ - d₂) / 2).descFactorial k * i₂.descFactorial (d₁ - i₁ - k) *
-        ((d₁ + d₂ - d₃) / 2).descFactorial (d₁ - i₁ - k) : ℕ) : ℝ) by
-    push_cast
-    linear_combination ((-1) ^ k * ((d₁ - i₁).choose k : ℝ) * (i₃.descFactorial k *
-      ((d₁ + d₃ - d₂) / 2).descFactorial k * i₂.descFactorial (d₁ - i₁ - k) *
-      ((d₁ + d₂ - d₃) / 2).descFactorial (d₁ - i₁ - k) : ℝ)) *
-      neg_one_pow_mul_neg_one_pow (α := ℝ) k]
+    ← descPochhammer_eval_eq_ascPochhammer, descPochhammer_eval_eq_descFactorial,
+    descPochhammer_eval_eq_descFactorial, mul_right_comm _ _ (i₂.descFactorial _ : ℝ),
+    mul_assoc _ (↑(_ : ℕ) : ℝ), ← Nat.cast_mul, mul_assoc _ (↑(_ : ℕ) : ℝ), ← Nat.cast_mul]
   by_cases hc : k ≤ (d₁ + d₃ - d₂) / 2 ∧ k ≤ i₃ ∧ d₁ - i₁ - k ≤ i₂ ∧
       d₁ - i₁ - k ≤ (d₁ + d₂ - d₃) / 2
   · obtain ⟨hk₂, hk₃, hs₂, hs₁⟩ := hc
@@ -116,19 +117,17 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
       (c := i₂ - (d₁ - i₁ - k)) (e := (d₁ + d₃ - d₂) / 2 - k) (f := i₃ - k) rfl (by omega) rfl
       (by omega) (by omega) (by omega)]
     -- Each falling factorial is a ratio of factorials.
-    have e (n m : ℕ) (hmn : m ≤ n) : (n.descFactorial m : ℝ) = n.factorial / (n - m).factorial := by
-      rw [eq_div_iff (by positivity), mul_comm]
-      exact_mod_cast Nat.factorial_mul_descFactorial hmn
     have hsign : (-1 : ℝ) ^ (d₁ - i₁) = (-1) ^ k * (-1) ^ (d₁ - i₁ - k) := by
       rw [← pow_add, Nat.add_sub_cancel' hk]
     push_cast
-    rw [e _ _ hk₃, e _ _ hk₂, e _ _ hs₂, e _ _ hs₁, Nat.cast_choose ℝ hk, hsign]
-    have hs : ((-1 : ℝ) ^ (d₁ - i₁ - k)) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+    rw [descFactorial_eq_div hk₃, descFactorial_eq_div hk₂, descFactorial_eq_div hs₂,
+      descFactorial_eq_div hs₁, Nat.cast_choose ℝ hk, hsign]
+    have hs : ((-1 : ℝ) ^ (d₁ - i₁ - k)) ^ 2 = 1 := by rw [sq, neg_one_pow_mul_neg_one_pow]
     field_simp
     exact hs.symm
   · -- Off the support of Racah's summand one of the falling factorials vanishes.
     have h0 : i₃.descFactorial k * ((d₁ + d₃ - d₂) / 2).descFactorial k *
-        i₂.descFactorial (d₁ - i₁ - k) * ((d₁ + d₂ - d₃) / 2).descFactorial (d₁ - i₁ - k) = 0 := by
+      (i₂.descFactorial (d₁ - i₁ - k) * ((d₁ + d₂ - d₃) / 2).descFactorial (d₁ - i₁ - k)) = 0 := by
       simp only [mul_eq_zero, Nat.descFactorial_eq_zero_iff_lt]
       omega
     rw [h0, Nat.cast_zero, mul_zero]
@@ -203,15 +202,8 @@ private theorem mul_sum_clebschGordanTerm_eq {d₁ d₂ d₃ i₁ i₂ i₃ : �
   rw [p₁, p₂, p₃] at hS
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at hF
   -- The product of the lower Pochhammer symbols is the product of falling factorials.
-  have hQ : (ascPochhammer ℝ α).eval (-((A₁ + i₃ : ℕ) : ℝ)) *
-      (ascPochhammer ℝ α).eval (-(((d₂ + d₃ - d₁) / 2 + α : ℕ) : ℝ)) =
-      (((A₁ + i₃).descFactorial α * ((d₂ + d₃ - d₁) / 2 + α).descFactorial α : ℕ) : ℝ) := by
-    simp only [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial]
-    push_cast
-    linear_combination (((A₁ + i₃).descFactorial α : ℝ) *
-      ((d₂ + d₃ - d₁) / 2 + α).descFactorial α) * neg_one_pow_mul_neg_one_pow (α := ℝ) α
-  rw [← hQ, sum_range_clebschGordanTerm_eq_sum_reflect, mul_sum,
-    mul_comm (_ * _) (List.terminatingSum _ _ _), hF]
+  rw [← ascPochhammer_eval_neg_mul_eval_neg, sum_range_clebschGordanTerm_eq_sum_reflect,
+    mul_sum, mul_comm (_ * _) (List.terminatingSum _ _ _), hF]
   refine Eq.trans (sum_congr rfl fun k hk ↦ ?_) (hS.trans (sum_congr rfl fun _ _ ↦ by ring))
   have hk' : k ≤ α := Nat.lt_succ_iff.1 (mem_range.1 hk)
   rw [neg_one_pow_mul_choose_mul_ascPochhammer h h₁ h₂ hm hk']
@@ -269,11 +261,8 @@ theorem threeJ_eq_terminatingSum {d₁ d₂ d₃ i₁ i₂ i₃ : ℕ} (h : IsTr
   have hΔsq := sq_triangleCoefficient d₁ d₂ d₃
   rw [← hΔ] at hΔsq
   -- Each falling factorial is a ratio of factorials.
-  have e (n m : ℕ) (hmn : m ≤ n) : (n.descFactorial m : ℝ) = n.factorial / (n - m).factorial := by
-    rw [eq_div_iff (by positivity), mul_comm]
-    exact_mod_cast Nat.factorial_mul_descFactorial hmn
   push_cast at hcore
-  rw [e _ _ (by omega), e _ _ (by omega),
+  rw [descFactorial_eq_div (by omega), descFactorial_eq_div (by omega),
     show (d₁ + d₂ - d₃) / 2 + i₃ - (d₁ - i₁) = d₂ - i₂ by omega,
     show (d₂ + d₃ - d₁) / 2 + (d₁ - i₁) - (d₁ - i₁) = (d₂ + d₃ - d₁) / 2 by omega] at hcore
   by_cases h₃ : i₃ ≤ d₃
@@ -301,17 +290,24 @@ theorem threeJ_eq_terminatingSum {d₁ d₂ d₃ i₁ i₂ i₃ : ℕ} (h : IsTr
   field_simp
   linear_combination F * hΔsq
 
-/-- The triangle coefficient `Δ(1 j j) = 1 / √(2j (2j + 1) (2j + 2))` for `j = (e + 1) / 2`. -/
-private theorem triangleCoefficient_two_succ_succ (e : ℕ) :
-    triangleCoefficient 2 (e + 1) (e + 1) =
-      (Real.sqrt (((e + 1) * (e + 1 + 1) * (e + 1 + 2) : ℕ) : ℝ))⁻¹ := by
-  rw [triangleCoefficient_eq_sqrt (p := 1) (q := 1) (r := e) (n := e + 2) (by omega) (by omega)
-    (by omega) (by omega), ← Real.sqrt_inv]
-  congr 1
-  simp only [Nat.factorial_succ, Nat.factorial_zero]
-  push_cast
-  field_simp
-  ring
+/-- Rotate the spin-one column to the front so the series stops at `2 - k`. -/
+private theorem threeJ_spin_one_eq_terminatingSum {e i c k : ℕ} (hk : k ≤ 2) (hi : i ≤ e + 1)
+    (hm : i + c + k = e + 2) :
+    threeJ (e + 1) (e + 1) 2 i c k =
+      (-1) ^ (e + 1 - i) * (((1 + c).factorial * (e + (2 - k)).factorial : ℕ) : ℝ) /
+          ((Real.sqrt (((e + 1) * (e + 1 + 1) * (e + 1 + 2) : ℕ) : ℝ))⁻¹ *
+            ((e + 2 + 1).factorial : ℕ)) *
+        Real.sqrt (((k.factorial * (e + 1 - c).factorial : ℕ) : ℝ) /
+          (((2 - k).factorial * i.factorial * (e + 1 - i).factorial * c.factorial : ℕ) : ℝ)) *
+        List.terminatingSum [-((2 - k : ℕ) : ℝ), -(c : ℝ), -((e + 2 + 1 : ℕ) : ℝ)]
+          [-((1 + c : ℕ) : ℝ), -((e + (2 - k) : ℕ) : ℝ)] (2 - k) := by
+  have ht : IsTriad 2 (e + 1) (e + 1) := by
+    simpa only [Nat.add_comm 1 e] using isTriad_add_add 1 1 e
+  rw [threeJ_cycle, threeJ_cycle, threeJ_eq_terminatingSum ht hk hi (by omega),
+    triangleCoefficient_two_succ_succ, show (2 + (e + 1) - (e + 1)) / 2 = 1 by omega,
+    show (e + 1 + (e + 1) - 2) / 2 = e by omega,
+    show (2 + (e + 1) + (e + 1)) / 2 = e + 2 by omega,
+    show 1 + k + c = e + 1 - i + 2 * 1 by omega, neg_one_pow_add_two_mul]
 
 /-- **Spin one, `m₃ = 0`** (DLMF 34.3.2): for `|m| ≤ j`,
 `(j j 1; m -m 0) = (-1)^{j - m} 2m / √(2j (2j + 1) (2j + 2))`. For `j = 0` both sides are `0`,
@@ -325,11 +321,8 @@ theorem threeJ_spin_one_zero {d i : ℕ} (h : i ≤ d) :
     simp
   obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
   obtain ⟨c, hc⟩ : ∃ c, e + 1 - i = c := ⟨_, rfl⟩
-  rw [hc, threeJ_cycle, threeJ_cycle, threeJ_eq_terminatingSum
-    (isTriad_iff.2 ⟨by omega, by omega, by omega, ⟨e + 2, by omega⟩⟩) (by omega) h (by omega),
-    triangleCoefficient_two_succ_succ, show (2 + (e + 1) - (e + 1)) / 2 = 1 by omega,
-    show (e + 1 + (e + 1) - 2) / 2 = e by omega,
-    show (2 + (e + 1) + (e + 1)) / 2 = e + 2 by omega, show e + 1 - c = i by omega]
+  rw [hc, threeJ_spin_one_eq_terminatingSum (by omega) h (by omega),
+    show e + 1 - c = i by omega]
   simp only [Nat.reduceSub, zero_add, hc, List.terminatingSum_succ, List.terminatingSum_zero,
     List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, ascPochhammer_one,
     Polynomial.eval_X]
@@ -342,8 +335,7 @@ theorem threeJ_spin_one_zero {d i : ℕ} (h : i ≤ d) :
     congr 1
     push_cast
     field_simp
-  rw [hR, show 1 + 1 + c = c + 2 * 1 by ring, pow_add, pow_mul, neg_one_sq, one_pow, mul_one,
-    add_comm 1 c]
+  rw [hR, add_comm 1 c]
   simp only [Nat.factorial_succ]
   push_cast
   have hs := (Real.sqrt_pos.2 hX).ne'
@@ -363,13 +355,9 @@ theorem threeJ_spin_one_one (d i : ℕ) :
     simp
   obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
   obtain ⟨c, hc⟩ : ∃ c, e + 1 - i - 1 = c := ⟨_, rfl⟩
-  rw [hc, threeJ_cycle, threeJ_cycle, threeJ_eq_terminatingSum
-    (isTriad_iff.2 ⟨by omega, by omega, by omega, ⟨e + 2, by omega⟩⟩) le_rfl hi.le (by omega),
-    triangleCoefficient_two_succ_succ, show (2 + (e + 1) - (e + 1)) / 2 = 1 by omega,
-    show (e + 1 + (e + 1) - 2) / 2 = e by omega, show (2 + (e + 1) + (e + 1)) / 2 = e + 2 by omega,
+  rw [hc, threeJ_spin_one_eq_terminatingSum le_rfl hi.le (by omega),
     show e + 1 - c = i + 1 by omega, show e + 1 - i = c + 1 by omega, Nat.sub_self,
-    List.terminatingSum_zero, mul_one, show 1 + c = c + 1 by ring, show e + 0 = e by ring,
-    show 1 + 2 + c = c + 1 + 2 * 1 by ring, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
+    List.terminatingSum_zero, mul_one, add_comm 1 c, Nat.add_zero e]
   set X : ℝ := (((e + 1) * (e + 1 + 1) * (e + 1 + 2) : ℕ) : ℝ) with hX
   have hX0 : 0 < X := by positivity
   -- The right side is `√X (c + 1)! e! / (e + 3)!` times the square root on the left.
