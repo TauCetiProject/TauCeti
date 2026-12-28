@@ -10,8 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Model
 
@@ -74,21 +73,11 @@ theorem isElliptic_of_algEquiv_functionField {X : Scheme.{u}} [X.Over (Spec (.of
     [GeometricallyIntegral (X ↘ Spec (.of k))] (hg : genus k X.functionField = 1)
     (e : W.toAffine.FunctionField ≃ₐ[k] X.functionField) : W.IsElliptic := by
   let i := algebraMap k (AlgebraicClosure k)
-  let W' := W.map i
+  let W' := W.baseChange (AlgebraicClosure k)
   let F' := W'.toAffine.FunctionField
-  let : Algebra W.toAffine.FunctionField F' := (Affine.FunctionField.map W.toAffine i).toAlgebra
-  have hmap (z : W.toAffine.FunctionField) :
-      algebraMap _ F' z = Affine.FunctionField.map W.toAffine i z := rfl
-  have : IsScalarTower k W.toAffine.FunctionField F' := .of_algebraMap_eq fun c ↦ by
-    rw [hmap, Affine.FunctionField.map_algebraMap]
-    exact IsScalarTower.algebraMap_apply k (AlgebraicClosure k) F' c
-  -- The compositum of `k(W)` with the constants contains the coordinates, so it is everything.
-  have htop : constantCompositum W.toAffine.FunctionField (AlgebraicClosure k) F' = ⊤ := by
-    rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, eq_top_iff,
-      ← W'.toAffine.adjoin_genericX_genericY_eq_top]
-    exact IntermediateField.adjoin.mono _ _ _ <| Set.pair_subset
-      ⟨_, Affine.FunctionField.map_genericX W.toAffine i⟩
-      ⟨_, Affine.FunctionField.map_genericY W.toAffine i⟩
+  let := functionFieldBaseChangeAlgebra (AlgebraicClosure k) W
+  have := isScalarTower_functionFieldBaseChangeAlgebra (AlgebraicClosure k) W
+  have htop := constantCompositum_functionField_eq_top (AlgebraicClosure k) W
   have hF' : genus (AlgebraicClosure k) F' = 1 := by
     rw [genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv e htop, ← hg]
     exact (genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes).symm

@@ -35,7 +35,10 @@ on an open neighbourhood of any compact set of centres. No completeness or curva
 is required, and the result includes dimension zero and the empty compact set.
 
 On a compact manifold, a smaller positive volume ratio gives a uniform lower bound for
-all positive radii up to any prescribed finite bound.
+all positive radii up to any prescribed finite bound. On a closed Riemannian manifold, in
+particular, the closed balls of small radius `r` have volume at least a constant times `r ^ n`,
+uniformly in the centre
+(`TauCeti.Manifold.exists_pos_mul_rpow_le_riemannianVolume_real_closedBall`).
 
 The proof uses one normal chart near each centre, continuity of its Riemannian Jacobian at
 the origin, and the change-of-variables formula for the native Riemannian volume. Coordinate
@@ -371,6 +374,38 @@ theorem _root_.IsCompact.exists_pos_exists_isOpen_superset_riemannianVolume_ebal
   obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp hx
   exact hUsub y hxy r hr (hrR.trans
     ((Finset.fold_min_le (R y)).mpr (Or.inr ⟨y, hy, le_rfl⟩)))
+
+end TauCeti.Manifold
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M]
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- On a closed Riemannian manifold, the closed balls of small radius `r` have volume at least a
+constant times `r ^ n`, `n = dim M`, with one constant and one radius bound for all centres. -/
+theorem exists_pos_mul_rpow_le_riemannianVolume_real_closedBall :
+    ∃ κ > 0, ∃ R > 0, ∀ (x : M) (r : ℝ), 0 < r → r ≤ R →
+      κ * r ^ (Module.finrank ℝ E : ℝ) ≤ (riemannianVolume I M).real (Metric.closedBall x r) := by
+  obtain ⟨R, hR, U, -, hU, hbound⟩ :=
+    (isCompact_univ (X := M)).exists_pos_exists_isOpen_superset_riemannianVolume_eball_lower_bound
+      (I := I) (c := 1 / 2) (by norm_num)
+  set V := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1)
+  have hV : V ≠ ⊤ := measure_ball_lt_top.ne
+  have hV0 : 0 < V := Metric.measure_ball_pos _ _ one_pos
+  refine ⟨(((1 / 2 : ℝ≥0) : ℝ≥0∞) * V).toReal, ENNReal.toReal_pos (mul_ne_zero (by simp) hV0.ne')
+    (ENNReal.mul_ne_top ENNReal.coe_ne_top hV), R, hR, fun x r hr hrR ↦ ?_⟩
+  have h := (hbound x (hU (mem_univ x)) r hr hrR).trans
+    (measure_mono (Metric.eball_ofReal.trans_subset Metric.ball_subset_closedBall))
+  have h' := ENNReal.toReal_mono (measure_ne_top _ _) h
+  rwa [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hr.le,
+    ← Real.rpow_natCast] at h'
 
 end TauCeti.Manifold
 

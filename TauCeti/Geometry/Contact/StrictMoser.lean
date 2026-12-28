@@ -844,7 +844,9 @@ theorem strictMoserPartialDiffeomorph_apply_eq_self {x : M}
     strictMoserPartialDiffeomorph hc hh s t x = x := by
   rw [strictMoserPartialDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (contMDiff_strictMoserVectorField hc (n := 1) (by simp) (hh.of_le (by simp))) hx s t
+    (fun _ ↦
+      (contMDiff_strictMoserVectorField hc (n := 1) (by simp) (hh.of_le (by simp))).contMDiffAt)
+    hx s t
 
 /-- **The relative strict Moser theorem.** Let `α_t` be a smooth family of contact forms on a
 boundaryless manifold and `h` a smooth time-dependent function. Let `K` be a set of points at each
@@ -883,7 +885,7 @@ theorem exists_partialDiffeomorph_mpullback_eq {K : Set M}
     exact ⟨mem_strictMoserPartialDiffeomorph_source hc hh (hK x hx) s t, hKW x hx⟩
   · rw [PartialDiffeomorph.restrOpen_target, Set.mem_inter_iff, Set.mem_preimage,
       strictMoserPartialDiffeomorph_symm_apply,
-      timeDependentFlowOf_eq_self_of_forall_eq_zero hX (hK x hx)]
+      timeDependentFlowOf_eq_self_of_forall_eq_zero (fun _ ↦ hX.contMDiffAt) (hK x hx)]
     exact ⟨mem_strictMoserPartialDiffeomorph_target hc hh (hK x hx) s t, hKW x hx⟩
   · rw [PartialDiffeomorph.coe_restrOpen]
     exact strictMoserPartialDiffeomorph_apply_eq_self hc hh (hK x hx) s t
@@ -1059,7 +1061,9 @@ theorem strictMoserDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, α.strictMoser
     (s t : ℝ) : strictMoserDiffeomorph hc hh s t x = x := by
   rw [strictMoserDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (contMDiff_strictMoserVectorField hc (n := 1) (by simp) (hh.of_le (by simp))) hx s t
+    (fun _ ↦
+      (contMDiff_strictMoserVectorField hc (n := 1) (by simp) (hh.of_le (by simp))).contMDiffAt)
+    hx s t
 
 include hR
 

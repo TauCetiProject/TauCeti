@@ -27,6 +27,8 @@ recurrences of a normalized form into eigenvector equations at every prime.
 
 ## Main results
 
+* `HeckeRing.GL2.qExpansion_coeff_heckeUNat` and `HeckeRing.GL2.qExpansion_coeff_heckeUCuspNat`:
+  the coefficient formula `a_m(U_p F) = a_{pm}(F)`.
 * `HeckeRing.GL2.heckeUNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul` and its cusp-form
   counterpart give the criterion in the standard bad-prime notation.
 * `HeckeRing.GL2.heckeTNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom` and its
@@ -48,6 +50,25 @@ open scoped MatrixGroups ModularForm
 namespace HeckeRing.GL2
 
 variable {N p : ℕ} [NeZero N] (k : ℤ)
+
+/-- **The `q`-expansion coefficients of `U_p F`**, on modular forms: for a prime `p ∣ N`,
+`a_m(U_p F) = a_{pm}(F)`. -/
+theorem qExpansion_coeff_heckeUNat (hp : p.Prime) (hpN : p ∣ N)
+    (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) (m : ℕ) :
+    (qExpansion 1 (heckeUNat (N := N) k p hp hpN F)).coeff m = (qExpansion 1 F).coeff (p * m) :=
+  let _ : NeZero p := ⟨hp.ne_zero⟩
+  qExpansion_coeff_heckeTNat_of_primeFactors_subset k p
+    (Nat.primeFactors_mono hpN (NeZero.ne N)) F m
+
+/-- **The `q`-expansion coefficients of `U_p F`**, on cusp forms: for a prime `p ∣ N`,
+`a_m(U_p F) = a_{pm}(F)`. -/
+theorem qExpansion_coeff_heckeUCuspNat (hp : p.Prime) (hpN : p ∣ N)
+    (F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (m : ℕ) :
+    (qExpansion 1 (heckeUCuspNat (N := N) k p hp hpN F)).coeff m =
+      (qExpansion 1 F).coeff (p * m) :=
+  let _ : NeZero p := ⟨hp.ne_zero⟩
+  qExpansion_coeff_heckeTCuspNat_of_primeFactors_subset k p
+    (Nat.primeFactors_mono hpN (NeZero.ne N)) F m
 
 /-- **The bad-prime coefficient characterization `U_p F = c • F`**, on modular forms. For a
 prime `p ∣ N`, the relation holds exactly when `a_{pm}(F) = c a_m(F)` for every `m`. -/

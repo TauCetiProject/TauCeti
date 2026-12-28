@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 
 /-!
-# Exactness under composition with epimorphisms and monomorphisms
+# Exactness under composition, and morphisms of exact short complexes
 
 A short complex `X ⟶ Y ⟶ Z` stays exact, and reflects exactness, when its first map is
 precomposed with an epimorphism (`CategoryTheory.ShortComplex.exact_mk_epi_comp_iff`) or its second
@@ -22,6 +22,10 @@ monomorphism (`CategoryTheory.ShortComplex.Exact.mono_of_exact_comp`). Even with
 first map of an exact `X ⟶ Y ⟶ Z` lifts to an epimorphism onto any kernel of the second
 (`CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`).
 
+Exactness also gives morphisms of short complexes: in a balanced preadditive category, a morphism of
+the middle objects extends uniquely to one when its composite from the first object of the source to
+the third object of the target vanishes (`CategoryTheory.ShortComplex.Exact.existsUnique_hom`).
+
 ## Main results
 
 * `CategoryTheory.ShortComplex.exact_mk_epi_comp_iff`: `X' ⟶ Y ⟶ Z` with first map `p ≫ f`, for an
@@ -32,6 +36,9 @@ first map of an exact `X ⟶ Y ⟶ Z` lifts to an epimorphism onto any kernel of
   an epimorphism `g`, and so is `X ⟶ Y ⟶ Z'` with second map `g ≫ h`, then `h` is a monomorphism.
 * `CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`: the lift of the first map of an exact
   short complex to a kernel of its second map is an epimorphism.
+* `CategoryTheory.ShortComplex.Exact.existsUnique_hom`: if `S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` and
+  `0 ⟶ S'.X₁ ⟶ S'.X₂ ⟶ S'.X₃` are exact, then a morphism `f : S.X₂ ⟶ S'.X₂` with
+  `S.f ≫ f ≫ S'.g = 0` extends uniquely to a morphism `S ⟶ S'`.
 -/
 
 public section
@@ -65,7 +72,22 @@ end HasZeroMorphisms
 
 section Preadditive
 
-variable [Preadditive C] [HasZeroObject C] {S : ShortComplex C}
+variable [Preadditive C] {S : ShortComplex C}
+
+/-- Let `S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` and `0 ⟶ S'.X₁ ⟶ S'.X₂ ⟶ S'.X₃` be exact. If the composite
+`S.X₁ ⟶ S.X₂ ⟶ S'.X₂ ⟶ S'.X₃` with a morphism `f : S.X₂ ⟶ S'.X₂` vanishes, then `f` extends uniquely
+to a morphism `S ⟶ S'`. -/
+theorem Exact.existsUnique_hom [Balanced C] {S' : ShortComplex C} (hS : S.Exact) [Epi S.g]
+    (hS' : S'.Exact) [Mono S'.f] (f : S.X₂ ⟶ S'.X₂) (hf : S.f ≫ f ≫ S'.g = 0) :
+    ∃! φ : S ⟶ S', φ.τ₂ = f := by
+  refine ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
+    (by simp), rfl, fun φ hφ ↦ ?_⟩
+  ext
+  · simp [← cancel_mono S'.f, φ.comm₁₂, hφ]
+  · simpa using hφ
+  · simp [← cancel_epi S.g, ← φ.comm₂₃, hφ]
+
+variable [HasZeroObject C]
 
 /-- If `X ⟶ Y ⟶ Z` is exact, then the lift of its first map to any kernel of its second map is an
 epimorphism. -/

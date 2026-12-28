@@ -77,7 +77,8 @@ linear maps is identified with the product of their sources.
 * `TauCeti.toLp_prodMk_eq_add` — `x ↦ (f x, u x)` is `x ↦ ι₁ (f x) + ι₂ (u x)`.
 * `ContinuousLinearMap.withLpProdMap` — the block sum `f ⊕ g` on `WithLp p (α × β)`.
 * `LinearMap.rank_withLpMap` — lifting a linear map to `WithLp` preserves its rank.
-* `WithLp.finrank_prod` — `WithLp p (M × M')` has dimension `finrank M + finrank M'`.
+* `WithLp.finrank_prod` — `WithLp p (M × M')` has dimension `finrank M + finrank M'`, hence at
+  least two when both factors are nontrivial (`WithLp.two_le_finrank_prod`).
 * `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g`.
 * `ContinuousLinearMap.halfOneAdd_withLpProdMap` — `(1 + f ⊕ g) / 2` is the block sum of the
   `(1 + f) / 2` and `(1 + g) / 2`.
@@ -335,6 +336,16 @@ theorem WithLp.finrank_prod {p : ℝ≥0∞} {R M M' : Type*} [Ring R] [StrongRa
     [AddCommGroup M'] [Module R M'] [Module.Free R M'] [Module.Finite R M'] :
     Module.finrank R (WithLp p (M × M')) = Module.finrank R M + Module.finrank R M' := by
   rw [(WithLp.linearEquiv p R (M × M')).finrank_eq, Module.finrank_prod]
+
+/-- The `L^p` product of two nontrivial finite free modules has dimension at least two. -/
+theorem WithLp.two_le_finrank_prod {p : ℝ≥0∞} {R M M' : Type*} [Ring R] [StrongRankCondition R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Nontrivial M]
+    [AddCommGroup M'] [Module R M'] [Module.Free R M'] [Module.Finite R M'] [Nontrivial M'] :
+    2 ≤ Module.finrank R (WithLp p (M × M')) := by
+  have h := (Module.finrank_pos_iff_of_free R M).2 ‹_›
+  have h' := (Module.finrank_pos_iff_of_free R M').2 ‹_›
+  rw [WithLp.finrank_prod]
+  omega
 
 namespace ContinuousLinearMap
 

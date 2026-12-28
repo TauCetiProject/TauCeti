@@ -36,7 +36,8 @@ construction of them.
 
 The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r`, as a loop in that disc
 (`TauCeti.circleToClosedBall`), is nullhomotopic there
-(`TauCeti.nullhomotopic_circleToClosedBall`).
+(`TauCeti.nullhomotopic_circleToClosedBall`), and it is a closed embedding when `r > 0`
+(`TauCeti.isClosedEmbedding_circleToClosedBall`).
 
 When `f ∘ circleMap c r` is `C¹`, the degree is the contour winding number of `f` along the circle
 (`TauCeti.Contour.windingNumber_comp_circleMap_eq_degree_toBasedLoop`).
@@ -138,6 +139,12 @@ def circleToClosedBall {r : ℝ} (hr : 0 ≤ r) : C(Circle, closedBall (0 : ℂ)
 theorem coe_circleToClosedBall {r : ℝ} (hr : 0 ≤ r) (ζ : Circle) :
     (circleToClosedBall hr ζ : ℂ) = r * ζ :=
   (rfl)
+
+/-- The boundary circle of a closed disc of positive radius is a closed embedding. -/
+theorem isClosedEmbedding_circleToClosedBall {r : ℝ} (hr : 0 < r) :
+    Topology.IsClosedEmbedding (circleToClosedBall hr.le) :=
+  (circleToClosedBall hr.le).continuous.isClosedEmbedding fun ζ ξ h ↦ by
+    simpa [Subtype.ext_iff, hr.ne', Circle.coe_inj] using h
 
 /-- The boundary circle of a closed disc is nullhomotopic in the disc, which is contractible. -/
 theorem nullhomotopic_circleToClosedBall {r : ℝ} (hr : 0 ≤ r) :

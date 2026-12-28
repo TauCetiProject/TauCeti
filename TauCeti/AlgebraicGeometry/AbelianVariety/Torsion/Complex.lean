@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Count
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.AbelianVariety
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme
 
 /-!
@@ -88,12 +89,10 @@ theorem natCard_torsionBy_points_complex (hg : A.dim = g) (n : ℤ) :
   rw [finrank_fin_fun] at h
   rw [← h]
   -- The complex points of `A` are those of its base change, which are the points of `B`. The
-  -- composite typechecks because the exposed adapter `AbelianScheme.ofAbelianVariety` keeps
-  -- `toOver` and `grpObj` of `A.baseChange ℂ` definitionally, so the morphisms to
-  -- `(A.baseChange ℂ).toOver` with their group law are those to `B.toOver`.
+  -- composite typechecks because the adapters are exposed, so that `B.toAbelianVariety` is
+  -- `A.baseChange ℂ` definitionally.
   let φ : A.Points ℂ ≃+ Additive (SchemePointTopology.Points (R := ℂ) B.toOver.hom) :=
-    (Points.baseChangeEquiv A ℂ ℂ).symm.trans
-      (SchemePointTopology.overHomMulEquiv ℂ B.toOver).toAdditive
+    (Points.baseChangeEquiv A ℂ ℂ).symm.trans (B.pointsEquiv ℂ)
   exact Nat.card_congr (φ.torsionByCongr n).toEquiv
 
 /-- **The degree of multiplication by `n`** on an abelian variety of dimension `g` over a subfield

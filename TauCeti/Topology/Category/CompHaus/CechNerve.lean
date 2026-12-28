@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.Topology.Category.CompHaus.Limits
 public import TauCeti.Geometry.Manifold.FiberProduct.Iterated.Basic
 
-import TauCeti.AlgebraicTopology.CechNerve
+import TauCeti.AlgebraicTopology.CechNerve.Basic
 
 /-!
 # The Čech nerve of a map of compact Hausdorff spaces

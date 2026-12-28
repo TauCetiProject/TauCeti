@@ -30,6 +30,8 @@ including their scalar parameters.
 
 * `TauCeti.GeneralLinear.matrixUnitWeight`: the weight `e_i - e_j`.
 * `TauCeti.GeneralLinear.matrixUnitTangent`: the tangent vector corresponding to `E_ij`.
+* `TauCeti.GeneralLinear.eq_sum_smul_matrixUnitTangent`: a tangent vector as a sum of multiples of
+  the `E_ij`.
 * `tangentMatrix_tangentScalarExtensionEquiv_adjointAction_diagonalTorus_apply`:
   the universal diagonal adjoint action on an arbitrary matrix entry.
 * `TauCeti.GeneralLinear.matrixUnitTangent_mem_adjointWeightSpace`: `E_ij` has weight
@@ -232,6 +234,16 @@ def matrixUnitTangent (i j : Fin n) :
 theorem cotangentDualMatrixEquiv_matrixUnitTangent (i j : Fin n) :
     cotangentDualMatrixEquiv (matrixUnitTangent (k := k) i j) = Matrix.single i j 1 := by
   exact LinearEquiv.apply_symm_apply _ _
+
+/-- Every tangent vector of `GL_n` is the sum of the matrix units `E_ij`, multiplied by the entries
+of its matrix. -/
+theorem eq_sum_smul_matrixUnitTangent
+    (x : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n))) :
+    x = ∑ i, ∑ j, cotangentDualMatrixEquiv x i j • matrixUnitTangent i j := by
+  apply (cotangentDualMatrixEquiv (k := k) (n := n)).injective
+  simp_rw [map_sum, map_smul, cotangentDualMatrixEquiv_matrixUnitTangent, Matrix.smul_single,
+    smul_eq_mul, mul_one]
+  exact Matrix.matrix_eq_sum_single _
 
 /-- Geometric scalar extension preserves every normalized matrix-unit tangent vector,
 including the diagonal directions, with its scalar parameter. -/

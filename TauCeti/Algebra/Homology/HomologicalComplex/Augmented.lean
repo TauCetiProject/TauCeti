@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
+public import TauCeti.Algebra.Homology.Single.Cokernel
 
 /-!
 # Comparison maps and homotopy uniqueness for augmented exact complexes
@@ -28,6 +29,13 @@ an arbitrary group homomorphism, even when restriction fails to preserve project
 The homotopy construction follows Kim Morrison and Joël Riou's
 `CategoryTheory.ProjectiveResolution.liftHomotopyZero` in Mathlib, using only the exactness
 assumptions on its target. The induction is Mathlib's `Homotopy.mkInductive`.
+
+For a resolution given as a quasi-isomorphism `π : K ⟶ Z[0]`, with no hypothesis on the terms of
+`K`, `CategoryTheory.ProjectiveResolution.liftOfQuasiIso` lifts a morphism `Y ⟶ Z` to a map from a
+projective resolution of `Y` to `K`, unique up to homotopy by
+`CategoryTheory.ProjectiveResolution.homotopyOfQuasiIso`. Hence, after an additive functor is
+applied, all such lifts induce the same map on homology
+(`CategoryTheory.ProjectiveResolution.homologyMap_map_eq_of_comp_eq`).
 
 ## References
 
@@ -142,5 +150,48 @@ theorem liftFromComplex_comp (Q : ProjectiveResolution Z) (P : ChainComplex C �
     Q.liftFromComplex P f ≫ Q.π = f := by
   ext
   exact Q.liftFromComplex_f_zero_comp P f
+
+section OfQuasiIso
+
+variable {Y : C} {K : ChainComplex C ℕ} (f : Y ⟶ Z) (P : ProjectiveResolution Y)
+  (π : K ⟶ (ChainComplex.single₀ C).obj Z) [QuasiIso π]
+
+/-- **Lifting from a projective resolution.** A morphism `f : Y ⟶ Z` lifts to a morphism of
+complexes from a projective resolution of `Y` to any resolution `π : K ⟶ Z[0]` of `Z`
+(`CategoryTheory.ProjectiveResolution.liftOfQuasiIso_comp`). The terms of `K` need not be
+projective. This is dual to `CategoryTheory.InjectiveResolution.descOfQuasiIso`. -/
+def liftOfQuasiIso : P.complex ⟶ K :=
+  P.complex.liftToAugmented (π.f 0) _ (ChainComplex.exact_f_zero_of_quasiIsoAt π)
+    (fun n ↦ ChainComplex.exact_succ_of_quasiIsoAt π n)
+    (P.π.f 0 ≫ ((ChainComplex.single₀ C).map f).f 0)
+    (by rw [← Category.assoc, P.complex_d_comp_π_f_zero, zero_comp])
+
+/-- The lift `liftOfQuasiIso f P π` is compatible with `f` and the two augmentations. -/
+@[reassoc (attr := simp)]
+theorem liftOfQuasiIso_comp :
+    liftOfQuasiIso f P π ≫ π = P.π ≫ (ChainComplex.single₀ C).map f := by
+  ext
+  exact ChainComplex.liftToAugmented_f_zero_comp _ _ _ _ _ _ _
+
+variable {P} in
+/-- **Lifts from a projective resolution are unique up to homotopy.** Two morphisms from a
+projective resolution to a resolution `π : K ⟶ Z[0]` which agree after composition with `π` are
+homotopic. -/
+def homotopyOfQuasiIso (g h : P.complex ⟶ K) (hgh : g ≫ π = h ≫ π) : Homotopy g h :=
+  ChainComplex.homotopyOfCompAugmentationEq (π.f 0) _
+    (ChainComplex.exact_f_zero_of_quasiIsoAt π)
+    (fun n ↦ ChainComplex.exact_succ_of_quasiIsoAt π n) g h congr($(hgh).f 0)
+
+variable {P} in
+/-- An additive functor `F` sends two morphisms from a projective resolution to a resolution
+`π : K ⟶ Z[0]` which agree after composition with `π` to morphisms equal on homology. -/
+theorem homologyMap_map_eq_of_comp_eq {D : Type*} [Category* D] [Preadditive D]
+    [CategoryWithHomology D] (F : C ⥤ D) [F.Additive] {g h : P.complex ⟶ K}
+    (hgh : g ≫ π = h ≫ π) (n : ℕ) :
+    HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map g) n =
+      HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map h) n :=
+  (F.mapHomotopy (homotopyOfQuasiIso π g h hgh)).homologyMap_eq n
+
+end OfQuasiIso
 
 end CategoryTheory.ProjectiveResolution

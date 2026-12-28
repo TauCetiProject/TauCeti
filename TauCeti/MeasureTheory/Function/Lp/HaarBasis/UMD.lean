@@ -94,6 +94,41 @@ theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le
     Finset.inter_eq_right.mpr hsub,
     ENNReal.coe_one, one_mul] using h
 
+/-- Contractive multipliers constant on each of finitely many distinct Haar levels
+on the unit interval are bounded by the UMD cube constant. -/
+theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_smul_haar_level_le
+    {ι : Type*} [CompleteSpace E] (hB : UMD.CubeBound 𝕜 E p C) (hp : 1 ≤ p) (ht : p ≠ ∞)
+    {g : I → E} (hg : MemLp g p volume) (s : Finset ι) (l : ι → ℕ)
+    (hl : Set.InjOn l s) (c : ι → 𝕜) (hc : ∀ i ∈ s, ‖c i‖ ≤ 1) :
+    eLpNorm (fun t ↦ ∑ i ∈ s, c i • ∑ n ∈ Finset.Ico (2 ^ l i) (2 ^ (l i + 1)),
+      haarFun n t • haarCoeff g n) p volume ≤ C * eLpNorm g p volume := by
+  classical
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have := hs.to_type
+  let J (i : ι) := Finset.Ico (2 ^ l i) (2 ^ (l i + 1))
+  have hlog (i : ι) (n : ℕ) (hn : n ∈ J i) : Nat.log 2 n = l i :=
+    Nat.log_eq_of_pow_le_of_lt_pow (Finset.mem_Ico.mp hn).1 (Finset.mem_Ico.mp hn).2
+  have hd : Set.PairwiseDisjoint (↑s) J := by
+    intro i hi j hj hij
+    exact Finset.disjoint_left.mpr fun n hni hnj ↦
+      hij (hl hi hj ((hlog i n hni).symm.trans (hlog j n hnj)))
+  let a (n : ℕ) := c (Function.invFunOn l s (Nat.log 2 n))
+  have ha (i) (hi : i ∈ s) (n) (hn : n ∈ J i) : a n = c i := by
+    dsimp only [a]
+    rw [hlog i n hn, hl.leftInvOn_invFunOn hi]
+  have hb (n) (hn : n ∈ s.biUnion J) : ‖a n‖ ≤ 1 := by
+    obtain ⟨i, hi, hn⟩ := Finset.mem_biUnion.mp hn
+    rw [ha i hi n hn]
+    exact hc i hi
+  refine le_of_eq_of_le ?_ (hB.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le hp ht hg _ a hb)
+  congr 1
+  funext t
+  rw [Finset.sum_biUnion hd]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.smul_sum]
+  exact Finset.sum_congr rfl fun n hn ↦ by rw [ha i hi n hn, smul_comm]
+
 /-- A UMD cube bound controls all finite Haar multipliers with coefficients in the
 scalar unit disk, including the mean component, with no change in constant.
 No completeness assumption is needed on the fibre. -/

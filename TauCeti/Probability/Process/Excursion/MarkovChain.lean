@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.Process.Excursion.Basic
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import TauCeti.Probability.Process.PathLaw.Basic
 -- Non-public: the reconstruction of a path from its excursions is used only inside a proof.
 import TauCeti.Probability.Process.Excursion.Reconstruction

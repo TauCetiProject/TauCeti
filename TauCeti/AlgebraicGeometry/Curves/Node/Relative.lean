@@ -36,7 +36,7 @@ ideal of the singular locus is unramified over `R`
 
 ## References
 
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58).
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59).
 -/
 
 public section

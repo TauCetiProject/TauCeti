@@ -129,18 +129,6 @@ section Lift
 
 variable {Y X : TopRep.{max v w} k G} (ι : Y ⟶ X)
 
-/-- The maps induced on the coinduced resolutions by an inducing morphism of representations are
-inducing in every degree: each term of the resolution of `Y` carries the topology induced from the
-corresponding term of the resolution of `X`. -/
-theorem resolutionMap_isInducing (hι : IsInducing ι.hom) :
-    ∀ n : ℕ, IsInducing (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom
-  | 0 => hι
-  | n + 1 =>
-    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
-    ContinuousMap.isInducing_postcomp
-      ⟨_, map_continuous (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom⟩
-      (resolutionMap_isInducing hι n)
-
 variable [DiscreteTopology X.V]
 
 /-- An element of the coinduced resolution of `X` all of whose values lie in the range of an
@@ -164,7 +152,7 @@ theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injec
       simp only [nhds_discrete, Filter.comap_pure, ← Set.image_singleton, hι.preimage_image,
         Filter.principal_singleton]
     have hcont : Continuous y :=
-      (resolutionMap_isInducing ι hind n).continuous_iff.2 <|
+      (hind.resolutionMap_id n).continuous_iff.2 <|
         (map_continuous (F : C(G, (resolutionX X n).V))).congr fun g ↦ (hy g).symm
     refine ⟨⟨y, hcont⟩, ?_⟩
     ext g

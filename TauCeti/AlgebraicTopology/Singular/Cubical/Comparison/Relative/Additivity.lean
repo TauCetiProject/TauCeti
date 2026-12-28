@@ -27,15 +27,17 @@ chain complexes, given on the summand of `i` by `f i`, is a quasi-isomorphism
 (`TopPair.quasiIso_sigmaDesc_cubicalChainComplexMap`). Chain-level comparisons over the cells of a
 CW complex, such as those of Brown's twisted tensor products, assemble the cells in this form.
 
-Given identifications `Mᵢ ≃ₗ[k] Hₙ(Pᵢ; k)`, additivity assembles them into an identification
-`⨁ᵢ Mᵢ ≃ₗ[k] Hₙ(X; k)` (`TopPair.cubicalHomologyDirectSumEquiv`), given on the summand of `i` by the
-map induced by `f i` (`TopPair.cubicalHomologyDirectSumEquiv_lof`). This is how a computation of
-the relative homology over one cell, such as the homology of a fibre over the cell, becomes the
-computation over all cells of a given dimension. In particular `Hₙ(X; k)` vanishes when every
-`Hₙ(Pᵢ; k)` does (`TopPair.isZero_cubicalHomology_of_isColimit`).
+Given identifications `Mᵢ ≃ₗ[k] Hₙ(Pᵢ; k)`, such a coproduct cofan assembles them into an
+identification `⨁ᵢ Mᵢ ≃ₗ[k] Hₙ(X; k)` (`TopPair.cubicalHomologyDirectSumEquiv`), given on the
+summand of `i` by the map induced by `f i` (`TopPair.cubicalHomologyDirectSumEquiv_lof`). This is
+how a computation of the relative homology over one cell, such as the homology of a fibre over the
+cell, becomes the computation over all cells of a given dimension. In particular `Hₙ(X; k)` vanishes
+when every `Hₙ(Pᵢ; k)` does (`TopPair.isZero_cubicalHomology_of_isColimit`).
 
 ## Main results
 
+* `TopPair.isColimitCofanCubicalHomologyOfSingularHomology`: maps of pairs which exhibit a coproduct
+  in relative singular homology do so in relative cubical homology.
 * `TopPair.isColimitCofanCubicalHomologyOfIsColimit`: additivity of relative cubical homology.
 * `TopPair.cubicalHomologyDirectSumEquiv`: the identification `⨁ᵢ Mᵢ ≃ₗ[k] Hₙ(X; k)` assembled
   from identifications `Mᵢ ≃ₗ[k] Hₙ(Pᵢ; k)`.
@@ -66,17 +68,17 @@ variable (k : Type u) [Ring k]
 
 variable {ι : Type u} {P : ι → TopPair.{u}} {X : TopPair.{u}} {f : ∀ i, P i ⟶ X}
 
-/-- **Additivity of relative cubical homology.** Relative normalized cubical homology carries every
-coproduct cofan of topological pairs to a coproduct cofan in every degree: if the maps
-`f i : Pᵢ ⟶ X` exhibit `X` as the coproduct of the `Pᵢ` in `TopPair`, the maps
-`Hₙ(Pᵢ; k) ⟶ Hₙ(X; k)` they induce exhibit `Hₙ(X; k)` as the coproduct of the `Hₙ(Pᵢ; k)`. -/
-noncomputable def isColimitCofanCubicalHomologyOfIsColimit (hc : IsColimit (Cofan.mk X f))
-    (n : ℕ) :
+/-- **Coproducts of relative cubical homology from relative singular homology**: if maps of
+topological pairs `f i : Pᵢ ⟶ X` exhibit the relative singular homology of `X` in degree `n` as the
+coproduct of that of the `Pᵢ`, they exhibit its relative normalized cubical homology in degree `n`
+as the coproduct of that of the `Pᵢ`. -/
+noncomputable def isColimitCofanCubicalHomologyOfSingularHomology {n : ℕ}
+    (hc : IsColimit (Cofan.mk (X.singularHomology (ModuleCat.of k k) n)
+      fun i ↦ (P i).singularHomologyMap (f i) (ModuleCat.of k k) n)) :
     IsColimit (Cofan.mk ((X.cubicalChainComplex k).homology n)
       fun i ↦ HomologicalComplex.homologyMap (cubicalChainComplexMap k (f i)) n) :=
   have : IsIso (Sigma.desc fun i ↦ (P i).singularHomologyMap (f i) (ModuleCat.of k k) n) :=
-    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1
-      ⟨isColimitCofanSingularHomologyOfIsColimit (ModuleCat.{u} k) (ModuleCat.of k k) n hc⟩
+    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1 ⟨hc⟩
   have : IsIso (Sigma.desc fun i ↦
       HomologicalComplex.homologyMap (cubicalChainComplexMap k (f i)) n) := by
     -- Each leg is the singular leg conjugated by the comparison isomorphisms.
@@ -89,6 +91,18 @@ noncomputable def isColimitCofanCubicalHomologyOfIsColimit (hc : IsColimit (Cofa
       simp [homologyMap_cubicalChainComplexMap_eq]]
     infer_instance
   Cofan.isColimitOfIsIsoSigmaDesc (hc := this) _
+
+/-- **Additivity of relative cubical homology.** Relative normalized cubical homology carries every
+coproduct cofan of topological pairs to a coproduct cofan in every degree: if the maps
+`f i : Pᵢ ⟶ X` exhibit `X` as the coproduct of the `Pᵢ` in `TopPair`, the maps
+`Hₙ(Pᵢ; k) ⟶ Hₙ(X; k)` they induce exhibit `Hₙ(X; k)` as the coproduct of the `Hₙ(Pᵢ; k)`. -/
+noncomputable def isColimitCofanCubicalHomologyOfIsColimit (hc : IsColimit (Cofan.mk X f))
+    (n : ℕ) :
+    IsColimit (Cofan.mk ((X.cubicalChainComplex k).homology n)
+      fun i ↦ HomologicalComplex.homologyMap (cubicalChainComplexMap k (f i)) n) :=
+  isColimitCofanCubicalHomologyOfSingularHomology k
+    (isColimitCofanSingularHomologyOfIsColimit (ModuleCat.{u} k) (ModuleCat.of k k) n
+      (c := Cofan.mk X f) hc)
 
 /-- **Additivity of relative cubical chains.** If the maps `f i : Pᵢ ⟶ X` exhibit `X` as the
 coproduct of the topological pairs `Pᵢ`, the map `⨁ᵢ N(Pᵢ) ⟶ N(X)` out of the coproduct of the
@@ -112,7 +126,9 @@ section DirectSum
 
 open scoped DirectSum
 
-variable [DecidableEq ι] {M : ι → ModuleCat.{u} k} (hc : IsColimit (Cofan.mk X f)) (n : ℕ)
+variable [DecidableEq ι] {M : ι → ModuleCat.{u} k} (n : ℕ)
+  (hc : IsColimit (Cofan.mk ((X.cubicalChainComplex k).homology n)
+    fun i ↦ HomologicalComplex.homologyMap (cubicalChainComplexMap k (f i)) n))
   (e : ∀ i, M i ≃ₗ[k] ((P i).cubicalChainComplex k).homology n)
 
 /-- The map `Mᵢ ⟶ Hₙ(X; k)`: the identification of `Mᵢ` with `Hₙ(Pᵢ; k)`, followed by the map
@@ -127,8 +143,7 @@ private noncomputable def isColimitCofanCubicalHomologyLeg :
       (cubicalHomologyLeg (f := f) k n e)) :=
   have : IsIso (Sigma.desc fun i ↦
       HomologicalComplex.homologyMap (cubicalChainComplexMap k (f i)) n) :=
-    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1
-      ⟨isColimitCofanCubicalHomologyOfIsColimit k hc n⟩
+    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1 ⟨hc⟩
   have : IsIso (Sigma.desc (cubicalHomologyLeg (f := f) k n e)) := by
     -- Each leg is the leg of additivity precomposed with an isomorphism.
     rw [show Sigma.desc (cubicalHomologyLeg (f := f) k n e) =
@@ -138,24 +153,25 @@ private noncomputable def isColimitCofanCubicalHomologyLeg :
     infer_instance
   Cofan.isColimitOfIsIsoSigmaDesc (hc := this) _
 
-/-- **The relative cubical homology of a coproduct of pairs as a direct sum.** If the maps
-`f i : Pᵢ ⟶ X` exhibit `X` as the coproduct of the topological pairs `Pᵢ`, identifications
+/-- **Relative cubical homology as a direct sum.** If maps of topological pairs `f i : Pᵢ ⟶ X`
+exhibit `Hₙ(X; k)` as the coproduct of the `Hₙ(Pᵢ; k)`, for instance if they exhibit `X` as the
+coproduct of the `Pᵢ` (`TopPair.isColimitCofanCubicalHomologyOfIsColimit`), identifications
 `Mᵢ ≃ₗ[k] Hₙ(Pᵢ; k)` assemble to an identification `⨁ᵢ Mᵢ ≃ₗ[k] Hₙ(X; k)`, given on the summand
 of `i` by the map induced by `f i` (`TopPair.cubicalHomologyDirectSumEquiv_lof`). -/
 noncomputable def cubicalHomologyDirectSumEquiv :
     (⨁ i, M i) ≃ₗ[k] (X.cubicalChainComplex k).homology n :=
   ((ModuleCat.coproductCoconeIsColimit M).coconePointUniqueUpToIso
-    (isColimitCofanCubicalHomologyLeg k hc n e)).toLinearEquiv
+    (isColimitCofanCubicalHomologyLeg k n hc e)).toLinearEquiv
 
 /-- On the summand of `i`, `TopPair.cubicalHomologyDirectSumEquiv` is the identification of `Mᵢ`
 with `Hₙ(Pᵢ; k)` followed by the map induced by `f i`. -/
 @[simp]
 theorem cubicalHomologyDirectSumEquiv_lof (i : ι) (x : M i) :
-    cubicalHomologyDirectSumEquiv k hc n e (DirectSum.lof k ι (fun i ↦ M i) i x) =
+    cubicalHomologyDirectSumEquiv k n hc e (DirectSum.lof k ι (fun i ↦ M i) i x) =
       HomologicalComplex.homologyMap (cubicalChainComplexMap k (f i)) n (e i x) :=
   ConcreteCategory.congr_hom
     ((ModuleCat.coproductCoconeIsColimit M).comp_coconePointUniqueUpToIso_hom
-      (isColimitCofanCubicalHomologyLeg k hc n e) ⟨i⟩) x
+      (isColimitCofanCubicalHomologyLeg k n hc e) ⟨i⟩) x
 
 end DirectSum
 

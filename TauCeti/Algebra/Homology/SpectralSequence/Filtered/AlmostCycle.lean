@@ -82,6 +82,9 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 ## Main results
 
+* `CochainComplex.SubmoduleFiltration.homologyMap_mapQuotient_toQuotientHomology`: the map
+  `Hⁿ(F^a/F^b) → Hⁿ(G^a/G^b)` sends the class of an almost cycle to the class of its image.
+
 * `pageD_comp_pageD`: `d_r ∘ d_r = 0`.
 * `pageSuccEquiv_mk`: the isomorphism of page `r + 1` with the cohomology of page `r` on
   representatives.
@@ -641,6 +644,20 @@ theorem coe_almostCyclesMap_apply (r s : ℤ) (n : ℕ) (x : 𝓕.almostCycles r
     (almostCyclesMap f hf r s n x : L.X n) = (f.f n).hom x :=
   (rfl)
 
+/-- The map `Hⁿ(F^a K / F^b K) → Hⁿ(G^a L / G^b L)` induced by a filtered map `f` sends the class of
+an almost cycle `x` to the class of `f x`. -/
+theorem homologyMap_mapQuotient_toQuotientHomology {r s : ℤ} (a b : ℤ) (ha : a ≤ s)
+    (hb : b ≤ s + r) (n : ℕ) (x : 𝓕.almostCycles r s n) :
+    homologyMap (mapQuotient f hf a b) n (𝓕.toQuotientHomology a b ha hb n x) =
+      𝓖.toQuotientHomology a b ha hb n (almostCyclesMap f hf r s n x) := by
+  rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass]
+  rw [quotientHomologyClass_apply, quotientHomologyClass_apply]
+  refine (homologyMap_homologyπ_moduleCatCyclesMk _ _ _ _ _).trans ?_
+  -- Both sides are the class of the cycle represented by `f x`.
+  congr 2
+  rw [toQuotientX_apply, toQuotientX_apply, mapQuotient_f_mk]
+  exact congrArg _ (Subtype.ext (coe_almostCyclesMap_apply f hf r s n _).symm)
+
 /-- **The map of pages** `E_r^{s,n}(F) → E_r^{s,n}(G)` of a chain map `f : K ⟶ L` sending `F^s K`
 into `G^s L` for every `s`, induced by `f` on almost cycles. -/
 def pageMap (r s : ℤ) (n : ℕ) : 𝓕.page r s n →ₗ[R] 𝓖.page r s n :=
@@ -706,16 +723,9 @@ theorem pageOneEquiv_pageMap (s : ℤ) (n : ℕ) (x : 𝓕.page 1 s n) :
     𝓖.pageOneEquiv s n (pageMap f hf 1 s n x) =
       (homologyMap (mapQuotient f hf s (s + 1)) n).hom (𝓕.pageOneEquiv s n x) := by
   obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-  have h := homologyMap_moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toGr s n)
-    (𝓕.d_toGr s n) (mapQuotient f hf s (s + 1)) (𝓖.toGr s n) (𝓖.d_toGr s n)
-    (almostCyclesMap f hf 1 s n) (fun _ ↦ by
-      -- Both sides are the class of `f x` in `G^s/G^{s+1}`.
-      rw [toGr_apply, toGr_apply, mapQuotient_f_mk]
-      rfl) x
-  rw [moduleCatHomologyClass_apply, moduleCatHomologyClass_apply] at h
-  rw [Submodule.mkQ_apply, pageMap_mk, pageOneEquiv_mk, pageOneEquiv_mk, toFirstPage_apply,
-    toFirstPage_apply]
-  exact h.symm
+  rw [Submodule.mkQ_apply, pageMap_mk, pageOneEquiv_mk, pageOneEquiv_mk,
+    toFirstPage_eq_toQuotientHomology, toFirstPage_eq_toQuotientHomology]
+  exact (homologyMap_mapQuotient_toQuotientHomology f hf _ _ le_rfl le_rfl n x).symm
 
 end Map
 

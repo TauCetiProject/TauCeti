@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
+import TauCeti.GroupTheory.Coxeter.Liftable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.AdString
 
@@ -308,10 +309,10 @@ braid operators agree. -/
 theorem prod_map_saitoBraidOperator_eq_iff (ω ω' : List ι) :
     (ω.map (saitoBraidOperator hgen)).prod = (ω'.map (saitoBraidOperator hgen)).prod ↔
       (ω.map (braidOperator hgen)).prod = (ω'.map (braidOperator hgen)).prod := by
-  have h (ω : List ι) : (ω.map (saitoBraidOperator hgen)).prod =
-      (kashiwaraEquiv D q).autCongr (ω.map (braidOperator hgen)).prod := by
-    rw [map_list_prod, List.map_map]
-    exact congrArg List.prod (List.map_congr_left fun i _ ↦ saitoBraidOperator_def hgen i)
-  rw [h, h, EmbeddingLike.apply_eq_iff_eq]
+  have h : saitoBraidOperator hgen =
+      fun i ↦ (kashiwaraEquiv D q).autCongr.toMonoidHom (braidOperator hgen i) :=
+    funext (saitoBraidOperator_def hgen)
+  rw [h]
+  exact prod_map_monoidHom_comp_eq_iff (kashiwaraEquiv D q).autCongr.injective _ ω ω'
 
 end TauCeti.QuantizedEnvelopingAlgebra

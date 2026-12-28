@@ -56,14 +56,19 @@ continuous on `s` (`TendstoUniformlyOn.eventually_mapsTo_of_isOpen`). For such a
 with a map continuous on an open set `W` containing the values of the limit on the compact set `s`
 preserves uniform convergence on `s` (`IsCompact.comp_tendstoUniformlyOn_of_continuousOn`).
 
+Uniform convergence `F i → f` can also be read at moving points `u i`: `F i (u i) → b` if and only
+if `f (u i) → b` (`TendstoUniformly.tendsto_apply_iff`). For instance, if the inverses of bijections
+`e i` of a uniform space tend uniformly to the identity, then `e i a → a` for every point `a`.
+
 The file also records that a constant family converges uniformly
 (`TauCeti.tendstoUniformlyOn_const`), that on a finite set uniform convergence is pointwise
 convergence (`Set.Finite.tendstoUniformlyOn_iff`), that uniform convergence along a mapped filter
 `map g l` is uniform convergence of the reindexed family `F ∘ g` along `l`
 (`TauCeti.tendstoUniformlyOn_map_iff`), and that two families converging uniformly along the same
 filter converge jointly (`TendstoUniformlyOn.prodMk_same`), which is the form needed to compose
-with maps of several variables, and that multiplying by a constant scalar preserves uniform
-convergence (`TendstoUniformlyOn.const_smul`).
+with maps of several variables, that a family with values in a product of any number of spaces
+converges uniformly iff its coordinates do (`TauCeti.tendstoUniformlyOnFilter_pi_iff`), and that
+multiplying by a constant scalar preserves uniform convergence (`TendstoUniformlyOn.const_smul`).
 -/
 
 public section
@@ -195,12 +200,30 @@ theorem Set.Finite.tendstoUniformlyOn_iff (hs : s.Finite) :
   ⟨fun h _ hx ↦ h.tendsto_at hx, fun h _ hu ↦
     hs.eventually_all.2 fun x hx ↦ (Uniform.tendsto_nhds_right.1 (h x hx)).eventually hu⟩
 
+/-- If `F i → f` uniformly, then `F i (u i)` and `f (u i)` have the same limits, for any points
+`u i`; neither `f` nor the `F i` need be continuous, and the `u i` need not converge. For instance,
+if the inverses of bijections `e i` of a uniform space tend uniformly to the identity, then
+`e i a → a` for every point `a`: take `u i = e i a`, so that `F i (u i) = a`. -/
+theorem TendstoUniformly.tendsto_apply_iff (hF : TendstoUniformly F f p) {u : ι → α} {b : β} :
+    Tendsto (fun i ↦ F i (u i)) p (𝓝 b) ↔ Tendsto (fun i ↦ f (u i)) p (𝓝 b) :=
+  (Uniform.tendsto_congr ((tendstoUniformly_iff_tendsto.1 hF).comp
+    (tendsto_id.prodMk tendsto_top))).symm
+
 /-- Two families converging uniformly on `s` along the same filter converge jointly. Mathlib's
 `TendstoUniformlyOn.prodMk` gives the joint convergence along the product filter `p ×ˢ p`. -/
 theorem TendstoUniformlyOn.prodMk_same {F' : ι → α → γ} {f' : α → γ}
     (h : TendstoUniformlyOn F f p s) (h' : TendstoUniformlyOn F' f' p s) :
     TendstoUniformlyOn (fun i x ↦ (F i x, F' i x)) (fun x ↦ (f x, f' x)) p s :=
   fun _ hu ↦ Filter.tendsto_diag.eventually (h.prodMk h' _ hu)
+
+/-- For the product uniformity, functions into a product of any number of spaces converge uniformly
+along two filters iff all their coordinates do. -/
+theorem TauCeti.tendstoUniformlyOnFilter_pi_iff {κ : Type*} {δ : κ → Type*}
+    [∀ i, UniformSpace (δ i)] {F : ι → α → ∀ i, δ i} {f : α → ∀ i, δ i} {q : Filter α} :
+    TendstoUniformlyOnFilter F f p q ↔
+      ∀ i, TendstoUniformlyOnFilter (fun k x ↦ F k x i) (fun x ↦ f x i) p q := by
+  simp only [tendstoUniformlyOnFilter_iff_tendsto, Pi.uniformity, tendsto_iInf, tendsto_comap_iff,
+    Function.comp_def]
 
 /-- The graphs `a ↦ (a, F i a)` of a family converging uniformly on `s` converge uniformly on `s`
 to the graph of the limit. -/

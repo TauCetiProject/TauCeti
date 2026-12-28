@@ -34,6 +34,9 @@ symmetric 2-cocycles.
   `choose n (p ^ k * b) ≡ choose (n / p ^ k) b [MOD p]`.
 * `Choose.choose_mul_add_mul_modEq_choose_nat`: `choose (p * a + c) (p * b) ≡ choose a b [MOD p]`
   for `c < p`.
+* `Choose.natCast_choose_pow_mul`, `Choose.natCast_choose_pow_mul_add_eq_one`: in exponential
+  characteristic `p`, the casts of `choose n (p ^ k * b)` and `choose (n / p ^ k) b` agree, so
+  `choose (p ^ k * a + b) (p ^ k * a)` casts to `1` for `b < p ^ k`.
 * `Choose.choose_sub_one_sub_one_modEq_one`: `choose (n - 1) (p - 1) ≡ 1 [MOD p]` when `p ∣ n`
   and `n ≠ 0`.
 * `TauCeti.Choose.choose_mul_choose_add_choose_modEq`: the parity identity
@@ -86,6 +89,30 @@ theorem choose_sub_one_sub_one_modEq_one {n : ℕ} (hpn : p ∣ n) (hn : n ≠ 0
     rw [Nat.mul_succ, Nat.add_sub_assoc (Nat.succ_le_of_lt hp)]
   refine choose_modEq_choose_mod_mul_choose_div_nat.trans ?_
   simp [hsplit, Nat.mod_eq_of_lt hlt, Nat.mul_add_div hp, Nat.div_eq_of_lt hlt, Nat.ModEq.refl]
+
+section ExpChar
+
+variable {R : Type*} [AddMonoidWithOne R] {q : ℕ} [ExpChar R q]
+
+/-- In exponential characteristic `q`, the casts of `choose n (q ^ k * b)` and
+`choose (n / q ^ k) b` agree. For `q = 1` this is trivial, and for a prime `q` it is
+`choose_pow_mul_modEq_choose_div_nat`. -/
+theorem natCast_choose_pow_mul (n k b : ℕ) :
+    (n.choose (q ^ k * b) : R) = ((n / q ^ k).choose b : R) := by
+  cases ‹ExpChar R q› with
+  | zero => simp
+  | prime hq =>
+    have := Fact.mk hq
+    exact CharP.natCast_eq_natCast' R q (choose_pow_mul_modEq_choose_div_nat n k b)
+
+/-- In exponential characteristic `q`, the binomial coefficient `choose (q ^ k * a + b) (q ^ k * a)`
+casts to `1` if `b < q ^ k`. -/
+theorem natCast_choose_pow_mul_add_eq_one {k b : ℕ} (a : ℕ) (hb : b < q ^ k) :
+    ((q ^ k * a + b).choose (q ^ k * a) : R) = 1 := by
+  rw [natCast_choose_pow_mul, Nat.mul_add_div (Nat.zero_lt_of_lt hb), Nat.div_eq_of_lt hb,
+    add_zero, Nat.choose_self, Nat.cast_one]
+
+end ExpChar
 
 end Choose
 

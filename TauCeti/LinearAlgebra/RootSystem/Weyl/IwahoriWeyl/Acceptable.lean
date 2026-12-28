@@ -8,11 +8,11 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Frobenius
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
-import TauCeti.RepresentationTheory.BaseChange.Coinvariants
 
 /-!
 # The unique maximum of the acceptable Newton points
@@ -144,50 +144,6 @@ variable {ι M N Γ : Type*} [AddCommGroup M] [AddCommGroup N] [Module.Free ℤ 
 
 local notation "φQ" => Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P (μ φ))
 
-section Coinvariants
-
-variable (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) {J : Set ι}
-include hφ
-
-/-- If `Γ` acts through the powers of `φ`, the kernel of the map to the coinvariants lies in
-`(1 - φ) V`. -/
-private theorem mem_displacementSubgroup_of_mem_ker {z : ℚ ⊗[ℤ] N}
-    (hz : z ∈ Coinvariants.ker ((P.dualGaloisRepresentation μ).baseChange ℚ)) :
-    z ∈ (P.flip.baseChange ℚ).displacementSubgroup φQ J := by
-  let G := Subgroup.zpowers φQ
-  let ρ : Representation ℚ G (ℚ ⊗[ℤ] N) := Representation.ofDistribMulAction ℚ G _
-  have hle : Coinvariants.ker ((P.dualGaloisRepresentation μ).baseChange ℚ) ≤
-      Coinvariants.ker ρ := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨⟨γ, v⟩, rfl⟩
-    obtain ⟨n, hn⟩ := hφ γ
-    refine Coinvariants.mem_ker_of_eq (⟨φQ ^ n, Subgroup.zpow_mem_zpowers _ n⟩ : G) v _ ?_
-    simp only [ρ, Representation.ofDistribMulAction_apply_apply, Subgroup.smul_def]
-    rw [← baseChangeHom_dualGaloisAction_smul, dualGaloisAction_apply, ← hn, map_zpow, map_zpow]
-  have hz' := hle hz
-  rw [coinvariantsKer_eq_range_of_forall_mem_zpowers ρ (⟨φQ, Subgroup.mem_zpowers _⟩ : G)] at hz'
-  · obtain ⟨v, rfl⟩ := hz'
-    have h := neg_mem (sub_smul_mem_displacementSubgroup (P := P.flip.baseChange ℚ) (σ := φQ)
-      (J := J) v)
-    rwa [neg_sub] at h
-  · rintro ⟨_, n, rfl⟩
-    exact ⟨n, Subtype.ext (by simp)⟩
-
-/-- Cocharacters with the same Kottwitz class agree modulo the displacement subgroup. -/
-private theorem one_tmul_sub_mem_displacementSubgroup {x y : N}
-    (hxy : P.hodgeSharp μ x = P.hodgeSharp μ y) :
-    1 ⊗ₜ x - 1 ⊗ₜ y ∈ (P.flip.baseChange ℚ).displacementSubgroup φQ J := by
-  have h : x - y ∈ P.corootSpan ℤ ⊔ Coinvariants.ker (P.dualGaloisRepresentation μ) := by
-    rw [← ker_hodgeSharp, LinearMap.mem_ker, map_sub, hxy, sub_self]
-  obtain ⟨q, hq, z, hz, hqz⟩ := Submodule.mem_sup.mp h
-  rw [← tmul_sub, ← hqz, tmul_add]
-  refine add_mem (mem_displacementSubgroup_of_mem_rootSpan
-    (mem_rootSpan_baseChange_iff.mpr ⟨q, hq, rfl⟩)) (mem_displacementSubgroup_of_mem_ker hφ ?_)
-  rw [coinvariantsKer_baseChange]
-  exact Submodule.tmul_mem_baseChange_of_mem 1 hz
-
-end Coinvariants
-
 variable [Finite ι] [P.flip.IsReduced] {b : P.Base}
   [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [CompactSpace Γ]
   [IsSmooth (P.dualGaloisRepresentation μ)]
@@ -215,15 +171,22 @@ theorem Base.mem_acceptableNewtonPoints {x : N} {ν : ℚ ⊗[ℤ] N} :
 private theorem one_tmul_sub_hodgeDiamond_mem_displacementSubgroup
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) {J : Set ι} (x : N) :
     1 ⊗ₜ x - b.hodgeDiamond μ x ∈ (P.flip.baseChange ℚ).displacementSubgroup φQ J := by
-  have h₁ := one_tmul_sub_mem_displacementSubgroup (J := J) hφ
+  have h₁ := P.one_tmul_sub_one_tmul_mem_displacementSubgroup μ ℚ hφ J
     (P.hodgeSharp_dominantRepresentative μ b x).symm
-  have h₂ := neg_mem (mem_displacementSubgroup_of_mem_ker (J := J) hφ
-    (smoothAverage_apply_sub_mem_ker _ (hasUnitProOrder_of_algebra ℚ)
-      (1 ⊗ₜ P.flip.dominantRepresentative b.flip x)))
-  rw [← Base.hodgeDiamond_of_mem_dominantChamber b μ
+  -- A vector and its average differ by an element of the coinvariant kernel, which is `(1 - φ) V`.
+  have h₂ := smoothAverage_apply_sub_mem_ker ((P.dualGaloisRepresentation μ).baseChange ℚ)
+    (hasUnitProOrder_of_algebra ℚ) (1 ⊗ₜ P.flip.dominantRepresentative b.flip x)
+  rw [coinvariantsKer_eq_range_of_forall_map_mem_zpowers
+    ((P.dualGaloisRepresentation (MonoidHom.id P.Aut)).baseChange ℚ) μ
+    (by rw [← baseChange_comp, ← dualGaloisRepresentation_comp, MonoidHom.id_comp]) hφ] at h₂
+  obtain ⟨v, hv⟩ := h₂
+  rw [LinearMap.sub_apply, LinearMap.id_apply, ← baseChangeHom_dualGaloisAction_smul,
+    dualGaloisAction_apply, ← Base.hodgeDiamond_of_mem_dominantChamber b μ
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip x),
-    Base.hodgeDiamond_dominantRepresentative] at h₂
-  simpa using add_mem h₁ h₂
+    Base.hodgeDiamond_dominantRepresentative] at hv
+  convert add_mem h₁ (sub_smul_mem_displacementSubgroup v) using 1
+  rw [← neg_sub (φQ • v), hv]
+  abel
 
 namespace IsInnerFrobenius
 
@@ -242,7 +205,7 @@ theorem mem_acceptableNewtonPoints_iff (h : P.IsInnerFrobenius (μ φ) σ F)
   · rintro ⟨w, hw, rfl⟩
     obtain ⟨h₁, h₂⟩ := h.tmul_add_sub_dominantNewtonPoint_mem_displacementSubgroup hb w
     refine ⟨b.dominantNewtonPoint_mem_dominantChamber σ w, h₁, ?_⟩
-    have h₃ := sub_mem h₂ (add_mem (one_tmul_sub_mem_displacementSubgroup hφ hw)
+    have h₃ := sub_mem h₂ (add_mem (P.one_tmul_sub_one_tmul_mem_displacementSubgroup μ ℚ hφ _ hw)
       (one_tmul_sub_hodgeDiamond_mem_displacementSubgroup (b := b) hφ x))
     convert h₃ using 1
     abel
@@ -270,14 +233,13 @@ private theorem exists_forall_sub_sum_mem_acceptableNewtonPoints_iff
   -- point.
   obtain ⟨e, he⟩ := h.exists_isFixedPt
   obtain ⟨v, hv⟩ := h.exists_linear_eq
-  have hroot := weylGroup.smul_sub_mem_rootSpan v (φQ • e)
-  rw [← c.span_root_support, Submodule.mem_span_image_finset_iff_exists_fun'] at hroot
-  obtain ⟨ζ, hζ⟩ := hroot
+  obtain ⟨ζ, hζ⟩ := c.mem_rootSpan_iff_exists_sum_smul_root.mp
+    (weylGroup.smul_sub_mem_rootSpan v (φQ • e))
   refine ⟨-ζ, fun d ↦ ?_⟩
   have hF : F 0 = (e - φQ • e) - ∑ i ∈ c.support, ζ i • (P.flip.baseChange ℚ).root i := by
     have h1 := F.apply_eq_linear_add_apply_zero e
     rw [he.eq, hv] at h1
-    rw [hζ, sub_sub_sub_cancel_right]
+    rw [← hζ, sub_sub_sub_cancel_right]
     exact eq_sub_of_add_eq' h1.symm
   set ν := b.hodgeDiamond μ x - ∑ i ∈ c.support, d i • (P.flip.baseChange ℚ).root i with hν
   have hsum : F 0 + (b.hodgeDiamond μ x - ν) = (e - φQ • e) +

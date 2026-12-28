@@ -137,20 +137,9 @@ theorem hasAeProducts_hom_top :
     (A.ofBaseSet h).sectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).sectionChartData
       A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
       μ ∞ p p k k k :=
-  hasAeProducts_hom_of_represents A h fun _ _ φ s hφ hs ↦ by
-    -- The coordinates of the readings of the product section in the charts are the chart data
-    -- of an element of `W^{k,p}(V₂)`.
-    choose v hv using exists_value_ae_eq_repr_coord_hom_apply_top A h hφ hs
-    have hcoord (j : Fin A.n) : (A.ofBaseSet h).sectionChartData.chartValueL μ p k j v
-        =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
-          (A.ofBaseSet h).sectionChartData.coord j fun x ↦ φ x (s x) := by
-      refine (A.ofBaseSet h).sectionChartData.chartValueL_ae_eq_coord μ p k fun m ↦
-        (hv j m).trans ?_
-      filter_upwards [(A.ofBaseSet h).sectionChartData_coord_ae_eq μ j fun x ↦ φ x (s x)]
-        with y hy
-      rw [hy, Basis.coord_apply]
-    exact ⟨⟨v, ((A.ofBaseSet h).sectionChartData.mem_sobolevSections_iff μ p k).2 ⟨_, hcoord⟩⟩,
-      fun j ↦ (hcoord j).trans ((A.ofBaseSet h).sectionChartData_coord_ae_eq μ j _)⟩
+  hasAeProducts_hom_of_represents A h fun _ _ _ _ hφ hs ↦
+    exists_represents_iff_forall_exists_value_ae_eq.2
+      (exists_value_ae_eq_repr_coord_hom_apply_top A h hφ hs)
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 

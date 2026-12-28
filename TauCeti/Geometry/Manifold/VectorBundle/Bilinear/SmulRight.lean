@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Products of covector fields with sections
@@ -21,6 +23,12 @@ products, together with sums and multiples by functions, build fields of bilinea
 instance metrics, out of covector fields such as differentials of functions. The coefficients of
 such combinations are often values `α v` of a covector field on a section, which are as regular
 as `α` and `v` (`ContMDiffWithinAt.clm_bundle_apply_scalar`).
+
+For `α` the identity of the trivial line bundle and `β` the identity of `V`, the product is scalar
+multiplication `(r, v) ↦ r v` on the fibres of `V`, a smooth section of `Hom(𝕜, Hom(V, V))`
+(`TauCeti.smulSection`). Constructions on sections that take a smooth fibrewise bilinear map as
+input, such as the products of Sobolev sections
+`TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`, apply to it.
 -/
 
 public section
@@ -111,3 +119,38 @@ theorem ContMDiffAt.clm_bundle_smulRight
       (fun m ↦ TotalSpace.mk' (F →L[𝕜] F')
         (E := fun z ↦ V z →L[𝕜] W z) (b m) ((α m).smulRight (β m))) x :=
   ContMDiffWithinAt.clm_bundle_smulRight hα hβ
+
+namespace TauCeti
+
+section SmulSection
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  (V : M → Type*) [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V] (n : ℕ∞ω)
+
+/-- **Scalar multiplication** `(r, v) ↦ r v` on the fibres of a vector bundle `V` over a field `𝕜`,
+as a `C^n` section of `Hom(𝕜, Hom(V, V))`, where `𝕜` is the trivial line bundle. -/
+noncomputable def smulSection :
+    Cₛ^n⟮I; 𝕜 →L[𝕜] F →L[𝕜] F, fun x : M ↦ Trivial M 𝕜 x →L[𝕜] V x →L[𝕜] V x⟯ where
+  toFun x := (ContinuousLinearMap.id 𝕜 𝕜).smulRight (ContinuousLinearMap.id 𝕜 (V x))
+  contMDiff_toFun := by
+    have h1 : ContMDiff I (I.prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) n fun x : M ↦
+        TotalSpace.mk' (𝕜 →L[𝕜] 𝕜) (E := fun x : M ↦ Trivial M 𝕜 x →L[𝕜] 𝕜) x
+          (ContinuousLinearMap.id 𝕜 𝕜) :=
+      contMDiff_id_endomorphism
+    exact fun x ↦ (h1 x).clm_bundle_smulRight (contMDiff_id_endomorphism x)
+
+/-- The section `TauCeti.smulSection` is scalar multiplication on each fibre. -/
+@[simp]
+theorem smulSection_apply (x : M) (r : 𝕜) (v : V x) : smulSection I F V n x r v = r • v :=
+  (rfl)
+
+end SmulSection
+
+end TauCeti
