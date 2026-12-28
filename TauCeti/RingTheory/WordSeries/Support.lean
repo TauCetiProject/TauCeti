@@ -32,6 +32,8 @@ Mathlib's `Language ι`; they are identified by `FreeMonoid.toList` and `FreeMon
   equalities when coefficients cannot cancel.
 * `TauCeti.WordSeries.support_ofLanguage`: if `1 ≠ 0` in the coefficients, a language is the support
   of its characteristic series.
+* `TauCeti.WordSeries.ofLanguage_support_eq_self_iff`: a series is the characteristic series of its
+  support if and only if its coefficients are `0` or `1`.
 
 ## References
 
@@ -219,11 +221,27 @@ theorem ofLanguage_injective [NeZero (1 : R)] :
     Function.Injective (ofLanguage R : Language ι → WordSeries ι R) :=
   Function.LeftInverse.injective support_ofLanguage
 
+/-- A series is the characteristic series of its support if and only if each of its coefficients is
+`0` or `1`. -/
+@[simp] theorem ofLanguage_support_eq_self_iff {f : WordSeries ι R} :
+    ofLanguage R (support f) = f ↔ ∀ w, coeff w f = 0 ∨ coeff w f = 1 := by
+  rw [WordSeries.ext_iff]
+  refine forall_congr' fun w => ?_
+  by_cases h : coeff w f = 0 <;> simp [h, eq_comm]
+
 end OfLanguage
 
 /-- The characteristic series of the language containing only the empty word is `1`. -/
 @[simp] theorem ofLanguage_one [Semiring R] : ofLanguage R (1 : Language ι) = 1 := by
   rw [← Language.singleton_nil, ofLanguage_singleton, FreeMonoid.ofList_nil, monomial_one_eq_C,
     map_one]
+
+/-- A ring homomorphism between the coefficients sends the characteristic series of a language to
+its characteristic series. -/
+@[simp] theorem map_ofLanguage {S : Type*} [Semiring R] [Semiring S] (φ : R →+* S)
+    (L : Language ι) : map φ (ofLanguage R L) = ofLanguage S L := by
+  classical
+  ext
+  simp [apply_ite φ]
 
 end TauCeti.WordSeries
