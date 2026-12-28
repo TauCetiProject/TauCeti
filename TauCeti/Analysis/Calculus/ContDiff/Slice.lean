@@ -9,7 +9,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
-# Smooth slices of local diffeomorphisms
+# Smooth slices of families and of local diffeomorphisms
+
+The data `f ((p, x), y)` at one parameter `p` of a family that is `Cⁿ` over a set of pairs `(p, x)`
+are `Cⁿ` over the slice of that set (`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not
+depend on the parameter form a family that is as regular as they are
+(`ContDiffOn.comp_prodMap_snd`).
 
 A local diffeomorphism between products preserving the first coordinate restricts to a local
 diffeomorphism at each parameter. The forward and inverse maps of these slices inherit the
@@ -18,7 +23,31 @@ regularity of the corresponding joint maps.
 
 public section
 
+open Set
 open scoped ContDiff
+
+namespace ContDiffOn
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {P E F G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] {n : ℕ∞ω} {T : Set G}
+
+/-- **Slices of a family at a fixed parameter**: if `f` is `Cⁿ` on `W ×ˢ T` for a set `W` of pairs
+`(p, x)`, and `(p, x) ∈ W` for all `x ∈ U`, then the slice `(x, y) ↦ f ((p, x), y)` at `p` is `Cⁿ`
+on `U ×ˢ T`. This is the form of `TauCeti.contDiff_comp_prodMap_prodMk_right` on a set. -/
+theorem comp_prodMap_prodMk_right {f : (P × E) × G → F} {W : Set (P × E)} {U : Set E}
+    (hf : ContDiffOn 𝕜 n f (W ×ˢ T)) {p : P} (hU : MapsTo (Prod.mk p) U W) :
+    ContDiffOn 𝕜 n (fun q : E × G ↦ f ((p, q.1), q.2)) (U ×ˢ T) :=
+  hf.comp ((contDiff_prodMk_right p).prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hU hq.1, hq.2⟩
+
+/-- **Constant families are as regular as their members**: if `f` is `Cⁿ` on `U ×ˢ T`, then
+`((p, x), y) ↦ f (x, y)` is `Cⁿ` on `(O ×ˢ U) ×ˢ T` for every set `O` of parameters. -/
+theorem comp_prodMap_snd {f : E × G → F} {U : Set E} (hf : ContDiffOn 𝕜 n f (U ×ˢ T))
+    (O : Set P) : ContDiffOn 𝕜 n (fun q : (P × E) × G ↦ f (q.1.2, q.2)) ((O ×ˢ U) ×ˢ T) :=
+  hf.comp (contDiff_snd.prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hq.1.2, hq.2⟩
+
+end ContDiffOn
 
 namespace OpenPartialHomeomorph
 

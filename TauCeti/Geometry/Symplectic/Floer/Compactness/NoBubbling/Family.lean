@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
+import TauCeti.Analysis.Calculus.ContDiff.Slice
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
+import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Limit
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.Geometry.Symplectic.JHolomorphic.Regularity
 import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
@@ -43,10 +45,12 @@ structures.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `not_tendsto_norm_fderiv_atTop_of_tendsto`: the derivatives do not blow up.
-* `exists_forall_norm_fderiv_le_of_isCompact_prod`: they are bounded, uniformly over a compact set
-  of parameters.
-* `exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_forall_mem`: the convergent subsequence.
+* `not_tendsto_norm_fderiv_atTop_of_setLIntegral_floerEnergyDensity_le_family`: the derivatives do
+  not blow up.
+* `exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le_family`: they are
+  bounded, uniformly over a compact set of parameters.
+* `exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le_family`: the
+  convergent subsequence.
 
 ## References
 
@@ -66,38 +70,9 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- In a chart of the model space `V`, a family of almost complex structures is itself. -/
-private theorem almostComplexInChartAt_model_space {Q : Type*}
-    (J : Q → V → AlmostComplexStructure V) (α : V) (q : Q × V) :
-    almostComplexInChartAt 𝓘(ℝ, V) α J q = (J q.1 q.2).toLinearMap.toContinuousLinearMap := by
-  refine ContinuousLinearMap.ext fun v ↦
-    (almostComplexInChartAt_apply (I := 𝓘(ℝ, V)) (J := J) q.1 q.2 v).trans ?_
-  rw [TangentBundle.continuousLinearMapAt_model_space, TangentBundle.symmL_model_space]
-  rfl
-
-/-- In a chart of the model space `V`, the Hamiltonian vector field of the constant form `ω` is the
-one of the symplectic vector space. -/
-private theorem hamiltonianVectorFieldInChartAt_constSmooth (ω : SymplecticForm V) {Q : Type*}
-    (K : Q → V → ℝ) (α : V) (q : Q × V) :
-    ω.constSmooth.hamiltonianVectorFieldInChartAt α K q =
-      ω.hamiltonianVectorField (K q.1) q.2 := by
-  rw [SmoothTwoForm.hamiltonianVectorFieldInChartAt_apply,
-    TangentBundle.continuousLinearMapAt_model_space,
-    SymplecticForm.hamiltonianVectorField_constSmooth]
-  rfl
-
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {Ks Kt : P → ℝ × ℝ → V → ℝ} {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
   {W : Set (P × (ℝ × ℝ))}
-
-/-- The Hamiltonian vector fields of a `C²` family are `C¹` in all variables. -/
-private theorem contDiffOn_hamiltonianVectorField_family (ω : SymplecticForm V) (hW : IsOpen W)
-    {G : P → ℝ × ℝ → V → ℝ} (hG : ContDiffOn ℝ 2 (uncurry (uncurry G)) (W ×ˢ univ)) :
-    ContDiffOn ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦
-      ω.hamiltonianVectorField (uncurry G q.1) q.2) (W ×ˢ univ) := fun q hq ↦
-  (ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) (p := q.1) (x := q.2)
-    ((hG.contDiffAt ((hW.prod isOpen_univ).mem_nhds hq)).of_le
-      (by norm_num))).contDiffWithinAt
 
 /-- **Uniform bounds of the data over a compact set of parameters.** Over a compact set of pairs
 `(p, z)` and a compact set of values, the structures are uniformly tame, the Hamiltonian vector
@@ -126,9 +101,11 @@ private theorem exists_pos_forall_mem_bounds (ω : SymplecticForm V) (hW : IsOpe
       (hJ.continuousOn.mono hsub)).clm_comp continuousOn_const)
     (fun q hq v hv ↦ by simpa using htame q.1 (hQW hq.1) q.2 v hv)
   obtain ⟨Bs, hBs⟩ := (hQ.prod hK).exists_bound_of_continuousOn
-    ((ω.contDiffOn_hamiltonianVectorField_family hW hKs).continuousOn.mono hsub)
+    ((ω.contDiffOn_hamiltonianVectorField_uncurry (K := uncurry Ks) (n := 1)
+      (hW.prod isOpen_univ) hKs).continuousOn.mono hsub)
   obtain ⟨Bt, hBt⟩ := (hQ.prod hK).exists_bound_of_continuousOn
-    ((ω.contDiffOn_hamiltonianVectorField_family hW hKt).continuousOn.mono hsub)
+    ((ω.contDiffOn_hamiltonianVectorField_uncurry (K := uncurry Kt) (n := 1)
+      (hW.prod isOpen_univ) hKt).continuousOn.mono hsub)
   obtain ⟨M, hM⟩ := (hQ.prod hK).exists_bound_of_continuousOn (hJ.continuousOn.mono hsub)
   refine ⟨c, hc, max Bs Bt, 2 * ((1 + |M|) ^ 2 / c), by positivity, fun q hq ↦ ⟨fun x hx ↦
     ⟨hJc (q, x) ⟨hq, hx⟩, (hBs (q, x) ⟨hq, hx⟩).trans (le_max_left _ _),
@@ -190,15 +167,11 @@ private theorem exists_ne_const_of_tendsto_floerEnergyDensity_atTop (ω : Symple
   have hmem (n : ℕ) (y : ℝ × ℝ) (hy : y ∈ ball z₀ r) : (p n, y) ∈ W := by
     rw [hW, ← ball_prod_same]
     exact ⟨hpr n, hy⟩
-  have hslice (n : ℕ) {G : P → ℝ × ℝ → V → ℝ}
-      (hG : ContDiffOn ℝ 2 (uncurry (uncurry G)) (W ×ˢ univ)) :
-      ContDiffOn ℝ 1 (uncurry (G (p n))) (ball z₀ r ×ˢ univ) :=
-    (hG.of_le one_le_two).comp ((contDiff_const.prodMk contDiff_fst).prodMk
-      contDiff_snd).contDiffOn fun q hq ↦ ⟨hmem n q.1 hq.1, mem_univ _⟩
   have hX {G : P → ℝ × ℝ → V → ℝ} (hG : ContDiffOn ℝ 2 (uncurry (uncurry G)) (W ×ˢ univ)) (x : V) :=
-    ((ω.contDiffOn_hamiltonianVectorField_family hWo hG).mono (prod_mono subset_rfl
-      (subset_univ (extChartAt 𝓘(ℝ, V) x).target))).congr fun q _ ↦
-         hamiltonianVectorFieldInChartAt_constSmooth ω (uncurry G) x q
+    ((ω.contDiffOn_hamiltonianVectorField_uncurry (K := uncurry G) (n := 1)
+      (hWo.prod isOpen_univ) hG).mono (prod_mono subset_rfl
+        (subset_univ (extChartAt 𝓘(ℝ, V) x).target))).congr fun q _ ↦
+          SmoothTwoForm.hamiltonianVectorFieldInChartAt_constSmooth ω (uncurry G) x q
   have hω := ω.isNondegenerate_constSmooth
   obtain ⟨φ, c', ε, v, -, -, -, -, hv, hvK, -, -, hhol, hv0, -, harea⟩ :=
     hω.exists_rescale_tendstoLocallyUniformly_fderiv_extChartAt_comp_parametric
@@ -222,7 +195,9 @@ private theorem exists_ne_const_of_tendsto_floerEnergyDensity_atTop (ω : Symple
         exact (hb q hq x hx).2.2)
       hp hmem (u := u) (z := z) (fun n ↦ (hu n).contMDiffOn) huK
       (fun n ↦ (ω.continuousOn_floerEnergyDensity isOpen_ball ((hu n).of_le (by simp))
-        (hslice n hKs) (hslice n hKt)).congr fun y _ ↦ ω.floerEnergyDensity_constSmooth _ _ _ y)
+        ((hKs.of_le one_le_two).comp_prodMap_prodMk_right (hmem n))
+        ((hKt.of_le one_le_two).comp_prodMap_prodMk_right (hmem n))).congr
+          fun y _ ↦ ω.floerEnergyDensity_constSmooth _ _ _ y)
       (fun n y hy ↦ by
         rw [toLinearMap_perturbedMFDeriv_constSmooth]
         exact hsol n y hy) hz (by simpa only [floerEnergyDensity_constSmooth] using hblow)
@@ -233,6 +208,8 @@ private theorem exists_ne_const_of_tendsto_floerEnergyDensity_atTop (ω : Symple
   · rw [isComplexLinearMap_stdComplexLine_iff]
     have h := hhol w
     rw [mfderiv_eq_fderiv] at h
+    -- `h` is the goal, stated for vectors of `TangentSpace 𝓘(ℝ, V) (v w)`. That type is `V` by
+    -- definition, and no term remains that `rw` or `simp` could remove, so `h` is used as it is.
     exact h
   · rintro a rfl
     simp at hv0
@@ -243,7 +220,8 @@ point of the plane, with `J(p, z, x)` tamed by `ω` for all `(p, z) ∈ W` and `
 smooth solutions on the open set `U` of the Floer equation at parameters `p_n → p₀`, with values in
 a compact set and energy at most `E`. Then the derivatives of the `u_n` do not tend to infinity at
 points `z_n → z₀ ∈ U` with `(p₀, z₀) ∈ W`. -/
-theorem not_tendsto_norm_fderiv_atTop_of_tendsto (ω : SymplecticForm V) (hW : IsOpen W)
+theorem not_tendsto_norm_fderiv_atTop_of_setLIntegral_floerEnergyDensity_le_family
+    (ω : SymplecticForm V) (hW : IsOpen W)
     (hKs : ContDiffOn ℝ 2 (uncurry (uncurry Ks)) (W ×ˢ univ))
     (hKt : ContDiffOn ℝ 2 (uncurry (uncurry Kt)) (W ×ˢ univ))
     (hJ : ContDiffOn ℝ 2 (fun q : (P × (ℝ × ℝ)) × V ↦
@@ -297,11 +275,13 @@ theorem not_tendsto_norm_fderiv_atTop_of_tendsto (ω : SymplecticForm V) (hW : I
   exact hne a ha
 
 /-- **Floer solutions of bounded energy have bounded derivatives, uniformly in the parameter.** Let
-the data be as in `TauCeti.SymplecticForm.not_tendsto_norm_fderiv_atTop_of_tendsto`, let `C` be a
-compact set of parameters, `U` an open set with `C × U ⊆ W` and `D ⊆ U` compact. Then there is `M`
-such that `‖du(z)‖ ≤ M` for every `z ∈ D` and every smooth solution `u` on `U` at a parameter in
-`C`, with values in the compact set `K` and energy at most `E`. -/
-theorem exists_forall_norm_fderiv_le_of_isCompact_prod (ω : SymplecticForm V) (hW : IsOpen W)
+the data `J`, `K_s`, `K_t` on `W × V` be as in
+`TauCeti.SymplecticForm.not_tendsto_norm_fderiv_atTop_of_setLIntegral_floerEnergyDensity_le_family`.
+Let `C` be a compact set of parameters, `U` an open set with `C × U ⊆ W` and `D ⊆ U` compact. Then
+there is `M` such that `‖du(z)‖ ≤ M` for every `z ∈ D` and every smooth solution `u` on `U` at a
+parameter in `C`, with values in the compact set `K` and energy at most `E`. -/
+theorem exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le_family
+    (ω : SymplecticForm V) (hW : IsOpen W)
     (hKs : ContDiffOn ℝ 2 (uncurry (uncurry Ks)) (W ×ˢ univ))
     (hKt : ContDiffOn ℝ 2 (uncurry (uncurry Kt)) (W ×ˢ univ))
     (hJ : ContDiffOn ℝ 2 (fun q : (P × (ℝ × ℝ)) × V ↦
@@ -321,8 +301,8 @@ theorem exists_forall_norm_fderiv_le_of_isCompact_prod (ω : SymplecticForm V) (
   choose p hpC u hu huK hsol hE z hzD hz using fun n : ℕ ↦ hM n
   obtain ⟨⟨p₀, z₀⟩, h₀, ψ, hψ, hlim⟩ := (hC.prod hD).tendsto_subseq
     (x := fun n ↦ (p n, z n)) fun n ↦ ⟨hpC n, hzD n⟩
-  refine ω.not_tendsto_norm_fderiv_atTop_of_tendsto hW hKs hKt hJ htame hK hU (hDU h₀.2)
-    (hCU ⟨h₀.1, hDU h₀.2⟩) ((continuous_fst.tendsto _).comp hlim)
+  refine ω.not_tendsto_norm_fderiv_atTop_of_setLIntegral_floerEnergyDensity_le_family hW hKs hKt hJ
+    htame hK hU (hDU h₀.2) (hCU ⟨h₀.1, hDU h₀.2⟩) ((continuous_fst.tendsto _).comp hlim)
     ((continuous_snd.tendsto _).comp hlim)
     (fun n ↦ hu (ψ n)) (fun n ↦ huK (ψ n)) (fun n ↦ hsol (ψ n)) (fun n ↦ hE (ψ n)) ?_
   exact tendsto_atTop_mono (fun n ↦ (Nat.cast_le.2 (hψ.id_le n)).trans (hz (ψ n)).le)
@@ -355,12 +335,10 @@ private theorem contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family (ω : Sy
     (hf : ContDiffOn ℝ 1 f U)
     (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (f z))
       (ω.perturbedFDeriv (Ks p) (Kt p) f z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiffOn ℝ (⊤ : ℕ∞) f U := by
-  have hs : ContDiff ℝ (⊤ : ℕ∞) fun y : (ℝ × ℝ) × V ↦ ((p, y.1), y.2) := by fun_prop
-  have hm : MapsTo (fun y : (ℝ × ℝ) × V ↦ ((p, y.1), y.2)) (U ×ˢ univ) (W ×ˢ univ) :=
-    fun y hy ↦ ⟨hCU ⟨hp, hy.1⟩, mem_univ _⟩
+  have hm : MapsTo (Prod.mk p) U W := fun _ hz ↦ hCU ⟨hp, hz⟩
   exact ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv (J := J p) hU (hU.prod isOpen_univ)
-    (hJ.comp hs.contDiffOn hm) ((hKs.comp hs.contDiffOn hm).of_le (by simp))
-    ((hKt.comp hs.contDiffOn hm).of_le (by simp)) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
+    (hJ.comp_prodMap_prodMk_right hm) ((hKs.comp_prodMap_prodMk_right hm).of_le (by simp))
+    ((hKt.comp_prodMap_prodMk_right hm).of_le (by simp)) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
 
 omit [FiniteDimensional ℝ P] in
 /-- **Lower semicontinuity of the energy for a family of data.** If parameters `p_n → p₀` and `C¹`
@@ -379,11 +357,7 @@ private theorem setLIntegral_floerEnergyDensity_le_liminf_family (ω : Symplecti
       liminf (fun n ↦ ∫⁻ z in S, ENNReal.ofReal
         (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z)) atTop := by
   have hX := ω.contDiffOn_hamiltonianOneForm_family (Ks := Ks) (Kt := Kt) (n := 1) hW hKs hKt
-  have hslice {G : P → ℝ × ℝ → V → ℝ}
-      (hG : ContDiffOn ℝ 2 (uncurry (uncurry G)) (W ×ˢ univ)) {q : P} (hq : q ∈ C) :
-      ContDiffOn ℝ 1 (uncurry (G q)) (U ×ˢ univ) :=
-    (hG.of_le one_le_two).comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn
-      fun y hy ↦ ⟨hCU ⟨hq, hy.1⟩, mem_univ _⟩
+  have hm (n : ℕ) : MapsTo (Prod.mk (p n)) U W := fun _ hz ↦ hCU ⟨hp n, hz⟩
   -- The energy densities converge pointwise.
   have hlim (z : ℝ × ℝ) (hz : z ∈ S) : Tendsto (fun n ↦ ENNReal.ofReal
       (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z)) atTop
@@ -400,7 +374,8 @@ private theorem setLIntegral_floerEnergyDensity_le_liminf_family (ω : Symplecti
         (hconv.tendsto_at (hSU hz))).prodMk_nhds (hdconv.tendsto_at (hSU hz)))
   rw [setLIntegral_congr_fun hS fun z hz ↦ ((hlim z hz).liminf_eq).symm]
   exact lintegral_liminf_le' fun n ↦ (((ω.continuousOn_floerEnergyDensity hU (hu n)
-    (hslice hKs (hp _)) (hslice hKt (hp _))).aemeasurable
+    ((hKs.of_le one_le_two).comp_prodMap_prodMk_right (hm n))
+    ((hKt.of_le one_le_two).comp_prodMap_prodMk_right (hm n))).aemeasurable
       hU.measurableSet).ennreal_ofReal).mono_set hSU
 
 /-- **Compactness of Floer solutions for a family of data.** Let the perturbation
@@ -413,8 +388,9 @@ parameter and a point of the plane, with `J(p, z, x)` tamed by `ω` for all `(p,
 Then along a subsequence the parameters converge to some `p₀ ∈ C`, and the `u_n` converge in `C¹`,
 locally uniformly on `U`, to a smooth solution `v` at `p₀`, with values in `K`. The energy of `v`
 over every measurable `S ⊆ U` is at most the `liminf` of the energies of the subsequence. -/
-theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_forall_mem (ω : SymplecticForm V)
-    (hW : IsOpen W) (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) (W ×ˢ univ))
+theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le_family
+    (ω : SymplecticForm V) (hW : IsOpen W)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) (W ×ˢ univ))
     (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt)) (W ×ˢ univ))
     (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦
       (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) (W ×ˢ univ))
@@ -444,9 +420,10 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_forall_mem (ω : Sympl
       ∃ M, ∀ n, ∀ z ∈ D, ‖fderiv ℝ (u n) z‖ ≤ M := by
     obtain ⟨L, hL, -, hDL, hLU⟩ := exists_compact_closed_between hD hU hDU
     obtain ⟨E, hE⟩ := hE L hLU hL
-    obtain ⟨M, hM⟩ := ω.exists_forall_norm_fderiv_le_of_isCompact_prod hW (hKs.of_le (hle (n := 2)))
-      (hKt.of_le (hle (n := 2))) (hJ.of_le (hle (n := 2))) htame hK hC isOpen_interior
-      ((prod_mono subset_rfl (interior_subset.trans hLU)).trans hCU) hD hDL E
+    obtain ⟨M, hM⟩ :=
+      ω.exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le_family
+      hW (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2))) (hJ.of_le (hle (n := 2))) htame hK hC
+      isOpen_interior ((prod_mono subset_rfl (interior_subset.trans hLU)).trans hCU) hD hDL E
     exact ⟨M, fun n ↦ hM (p n) (hp n) ((hsm (hp n) (hu n) (hfl n)).mono (interior_subset.trans hLU))
       ((huK n).mono_left (interior_subset.trans hLU))
       (fun z hz ↦ hfl n z (hLU (interior_subset hz)))

@@ -153,8 +153,7 @@ private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {Q
   have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := r) hζ₂
   have hd {c} {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants (K c) (J c) H B E a) :
       DifferentiableAt ℝ f (positiveEndChart r ζ) :=
-    ((contDiffOn_one_of_mem_floerPairsOfPants hf).contDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero
+    differentiableAt_of_mem_floerPairsOfPants hf hz
   -- Read in the end chart, the maps solve the Floer equation of the end datum.
   have hF {c} {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants (K c) (J c) H B E a) :=
     (ω.floerOperator_eq_zero_iff (fun ζ ↦ Je ζ.2) _ _ _ ζ).2

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+import TauCeti.Analysis.Calculus.ContDiff.Slice
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
@@ -97,7 +98,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants_family 
             thricePuncturedSphereReal := by
   have huE (n : ℕ) := setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants (hu n)
   obtain ⟨φ, p₀, v, hφ, hp₀, hpφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
-    ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_forall_mem
+    ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le_family
       (hO.prod isOpen_thricePuncturedSphereReal) hKs hKt hJ (fun q hq ↦ hJt q.1 hq.1 q.2 hq.2) hB hC
       isOpen_thricePuncturedSphereReal (prod_mono hCO subset_rfl) hp
       (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n))
@@ -108,17 +109,14 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants_family 
   replace hvE := (hvE _ subset_rfl isOpen_thricePuncturedSphereReal.measurableSet).trans
     (liminf_le_of_frequently_le' (.of_forall fun n ↦ huE (φ n)))
   -- The data at each parameter are smooth.
-  have hs (c : O) : MapsTo (fun q : (ℝ × ℝ) × V ↦ (((c : P), q.1), q.2))
-      (thricePuncturedSphereReal ×ˢ univ) ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) :=
-    fun q hq ↦ ⟨⟨c.property, hq.1⟩, mem_univ _⟩
-  have hsm (c : O) : ContDiff ℝ (⊤ : ℕ∞) fun q : (ℝ × ℝ) × V ↦ (((c : P), q.1), q.2) := by
-    fun_prop
+  have hs (c : O) : MapsTo (Prod.mk (c : P)) thricePuncturedSphereReal
+      (O ×ˢ thricePuncturedSphereReal) := fun _ ↦ mk_mem_prod c.property
   obtain ⟨b, hb, hvb⟩ := exists_mem_floerPairsOfPants_of_tendstoLocallyUniformlyOn
     (K := fun c : O ↦ K c) (J := fun c ↦ J c) (fun c ↦ hKH c c.property) hH hB
     (fun r t x _ ↦ forall_apply_of_forall_positiveEndChart_eq (B := univ) ω.Tames
       (fun z hz x _ ↦ hJt p₀ (hCO hp₀) z hz x) (hJeq p₀ (hCO hp₀) r) t x (mem_univ x))
-    (fun c ↦ hJeq c c.property) hL hnd (fun c ↦ hKs.comp (hsm c).contDiffOn (hs c))
-    (fun c ↦ hKt.comp (hsm c).contDiffOn (hs c)) (fun c ↦ hJ.comp (hsm c).contDiffOn (hs c)) hE₀
+    (fun c ↦ hJeq c c.property) hL hnd (fun c ↦ hKs.comp_prodMap_prodMk_right (hs c))
+    (fun c ↦ hKt.comp_prodMap_prodMk_right (hs c)) (fun c ↦ hJ.comp_prodMap_prodMk_right (hs c)) hE₀
     (c := fun n ↦ ⟨p (φ n), hCO (hp _)⟩) (fun n ↦ hu (φ n)) (c₀ := ⟨p₀, hCO hp₀⟩) hv hvB hvfl hvE
     hconv hdconv
   exact ⟨φ, b, hφ, hb, p₀, hp₀, hpφ, v, hvb, hconv, hdconv⟩

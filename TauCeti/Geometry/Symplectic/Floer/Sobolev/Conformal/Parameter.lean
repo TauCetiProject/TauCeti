@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Sobolev.Conformal.W1p
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The Floer operator of a family of data: the parameter direction
@@ -34,6 +35,8 @@ with fixed cylindrical ends, `S μ` has compact support, and it is square integr
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `hasFDerivAt_floerOperator_parameter` and `floerParameterDeriv_apply`: the Floer operator is
+  differentiable in the parameter, and its derivative in terms of the derivatives of the data.
 * `memLp_floerParameterDeriv`: integrability for data that vary over a compact set only.
 * `exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le`: the linearized
   equation for the difference of solutions at nearby parameters.
@@ -85,6 +88,78 @@ theorem floerParameterDeriv_eq_zero (ω : SymplecticForm V) {J : P → ℝ × �
     h.mono fun q hq ↦ ω.floerOperator_congr_data u hq.1 hq.2.1 hq.2.2
   rw [floerParameterDeriv_def, h'.fderiv_eq, fderiv_const_apply]
 
+/-- The parameter derivative of a constant family of data vanishes. -/
+@[simp]
+theorem floerParameterDeriv_const (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) (z : ℝ × ℝ) :
+    ω.floerParameterDeriv (fun _ ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p z = 0 :=
+  ω.floerParameterDeriv_eq_zero u (.of_forall fun _ ↦ ⟨rfl, rfl, rfl⟩)
+
+/-- The parameter derivative of a constant family of data is in every `Lʳ`. -/
+theorem memLp_floerParameterDeriv_const (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) (r : ℝ≥0∞) (μ : Measure (ℝ × ℝ)) :
+    MemLp (ω.floerParameterDeriv (fun _ ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p) r μ := by
+  have h : ω.floerParameterDeriv (fun _ : P ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p =
+      fun _ ↦ (0 : P →L[ℝ] V) := funext fun z ↦ ω.floerParameterDeriv_const J Ks Kt u p z
+  rw [h]
+  exact MemLp.zero' (ε := P →L[ℝ] V)
+
+/-- The Floer operator of a family of data has a derivative in the parameter, together with its
+value: the sum and product rule for `∂s u - X_{K_{s,q}}(u) + J_q(u) (∂t u - X_{K_{t,q}}(u))`. -/
+private theorem hasFDerivAt_floerOperator_parameter_aux (ω : SymplecticForm V)
+    {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
+    {z : ℝ × ℝ} (hJ : DifferentiableAt ℝ (fun q ↦ J q z (u z)) p)
+    (hKs : ContDiffAt ℝ 2 (uncurry fun q ↦ Ks q z) (p, u z))
+    (hKt : ContDiffAt ℝ 2 (uncurry fun q ↦ Kt q z) (p, u z)) :
+    HasFDerivAt (fun q ↦ ω.floerOperator (J q) (Ks q) (Kt q) u z)
+      (-fderiv ℝ (fun q ↦ ω.hamiltonianVectorField (Ks q z) (u z)) p +
+        ((J p z (u z)).comp
+            (-fderiv ℝ (fun q ↦ ω.hamiltonianVectorField (Kt q z) (u z)) p) +
+          (fderiv ℝ (fun q ↦ J q z (u z)) p).flip
+            (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt p z) (u z)))) p := by
+  have hX {G : P → ℝ × ℝ → V → ℝ} (hG : ContDiffAt ℝ 2 (uncurry fun q ↦ G q z) (p, u z)) :
+      HasFDerivAt (fun q ↦ ω.hamiltonianVectorField (G q z) (u z))
+        (fderiv ℝ (fun q ↦ ω.hamiltonianVectorField (G q z) (u z)) p) p :=
+    (DifferentiableAt.comp (g := fun w : P × V ↦ ω.hamiltonianVectorField (G w.1 z) w.2) p
+      ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) hG).differentiableAt one_ne_zero)
+      (differentiableAt_id.prodMk (differentiableAt_const (u z)))).hasFDerivAt
+  simp only [floerOperator_def]
+  exact ((hX hKs).const_sub _).fun_add (hJ.hasFDerivAt.clm_apply ((hX hKt).const_sub _))
+
+/-- **The Floer operator is differentiable in the parameter.** If `q ↦ J_q(z, u z)` is
+differentiable at `p` and the Hamiltonians `K_{s,q}(z, x)`, `K_{t,q}(z, x)` are `C²` in `(q, x)` at
+`(p, u z)`, then the Floer operator at `z` along the fixed map `u` has the derivative
+`TauCeti.SymplecticForm.floerParameterDeriv` in the parameter at `p`. -/
+theorem hasFDerivAt_floerOperator_parameter (ω : SymplecticForm V)
+    {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
+    {z : ℝ × ℝ} (hJ : DifferentiableAt ℝ (fun q ↦ J q z (u z)) p)
+    (hKs : ContDiffAt ℝ 2 (uncurry fun q ↦ Ks q z) (p, u z))
+    (hKt : ContDiffAt ℝ 2 (uncurry fun q ↦ Kt q z) (p, u z)) :
+    HasFDerivAt (fun q ↦ ω.floerOperator (J q) (Ks q) (Kt q) u z)
+      (ω.floerParameterDeriv J Ks Kt u p z) p := by
+  rw [floerParameterDeriv_def]
+  exact (ω.hasFDerivAt_floerOperator_parameter_aux hJ hKs hKt).differentiableAt.hasFDerivAt
+
+/-- **The parameter derivative in terms of the data.** In the direction `μ` of the parameter, the
+derivative of the Floer operator along `u` is
+`-X_{∂_μ K_s}(u) + (∂_μ J)(u) (∂t u - X_{K_t}(u)) - J(u) X_{∂_μ K_t}(u)`, for the derivatives
+`∂_μ` of the data in the parameter at `p`. -/
+theorem floerParameterDeriv_apply (ω : SymplecticForm V)
+    {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
+    {z : ℝ × ℝ} (hJ : DifferentiableAt ℝ (fun q ↦ J q z (u z)) p)
+    (hKs : ContDiffAt ℝ 2 (uncurry fun q ↦ Ks q z) (p, u z))
+    (hKt : ContDiffAt ℝ 2 (uncurry fun q ↦ Kt q z) (p, u z)) (μ : P) :
+    ω.floerParameterDeriv J Ks Kt u p z μ =
+      -ω.hamiltonianVectorField (fun y ↦ fderiv ℝ (fun q ↦ Ks q z y) p μ) (u z) +
+        fderiv ℝ (fun q ↦ J q z (u z)) p μ
+          (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt p z) (u z)) -
+        J p z (u z) (ω.hamiltonianVectorField (fun y ↦ fderiv ℝ (fun q ↦ Kt q z y) p μ) (u z)) := by
+  rw [floerParameterDeriv_def, (ω.hasFDerivAt_floerOperator_parameter_aux hJ hKs hKt).fderiv,
+    ← ω.fderiv_hamiltonianVectorField_parameter_apply hKs,
+    ← ω.fderiv_hamiltonianVectorField_parameter_apply hKt]
+  simp only [add_apply, neg_apply, ContinuousLinearMap.comp_apply, flip_apply, map_neg]
+  abel
+
 /-- **The parameter derivative as an operator to `L²`.** It sends `μ ∈ P` to the class in
 `L²(U, V)` of the parameter derivative `z ↦ ∂_q(Floer operator)(z) μ` along `u` at the parameter
 `p`. It is `0` by convention when the parameter derivative is not square integrable on `U`. The
@@ -116,6 +191,17 @@ theorem coeFn_floerParameterOperator (ω : SymplecticForm V) {U : Set (ℝ × �
   filter_upwards [coeFn_compLp (ContinuousLinearMap.apply ℝ V μ) (h.toLp _), h.coeFn_toLp]
     with z h₁ h₂
   rw [h₁, h₂, ContinuousLinearMap.apply_apply]
+
+/-- The parameter derivative of a constant family of data vanishes, as an operator to `L²`. -/
+@[simp]
+theorem floerParameterOperator_const (ω : SymplecticForm V) (U : Set (ℝ × ℝ))
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) :
+    ω.floerParameterOperator U (fun _ ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u p = 0 := by
+  refine ContinuousLinearMap.ext fun μ ↦ Lp.ext ?_
+  refine (ω.coeFn_floerParameterOperator
+    (ω.memLp_floerParameterDeriv_const J Ks Kt u p 2 _) μ).trans ?_
+  filter_upwards [Lp.coeFn_zero V 2 (volume.restrict U)] with z hz
+  rw [floerParameterDeriv_const, zero_apply, zero_apply, hz, Pi.zero_apply]
 
 variable {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
 
@@ -198,11 +284,7 @@ theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ
       fun z hz ↦ (ω.floerParameterDeriv_eq_comp_inl (hJ z hz) (hKs z hz) (hKt z hz)).2
     exact ((ContDiffAt.fderiv (ω.contDiffAt_floerPointwise (hJ z hz) (hKs z hz) (hKt z hz))
       (hj z hz) (by simp)).continuousAt.clm_comp continuousAt_const).continuousWithinAt
-  obtain ⟨C, hC⟩ := hL.exists_bound_of_continuousOn hc
-  have : IsFiniteMeasure (volume.restrict L) := ⟨by simpa using hL.measure_lt_top⟩
-  have h : MemLp (ω.floerParameterDeriv J Ks Kt u p) r (volume.restrict L) :=
-    .of_bound (hc.aestronglyMeasurable hL.measurableSet) C
-      ((ae_restrict_mem hL.measurableSet).mono hC)
+  have h := hc.memLp_restrict_of_subset_isCompact (μ := volume) hL hL.measurableSet subset_rfl r
   rw [← memLp_indicator_iff_restrict hL.measurableSet.nullMeasurableSet] at h
   refine (h.restrict U).ae_eq ((ae_restrict_mem hU.measurableSet).mono fun z hz ↦ ?_)
   by_cases hzL : z ∈ L

@@ -142,6 +142,13 @@ theorem contDiffOn_one_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ}
     (hu : u ∈ ω.floerPairsOfPants K J H B E a) : ContDiffOn ℝ 1 u thricePuncturedSphereReal :=
   (mem_floerPairsOfPants.1 hu).1
 
+/-- A Floer pair of pants is differentiable at every point of `S = ℂ ∖ {0, 1}`. -/
+theorem differentiableAt_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
+    DifferentiableAt ℝ u z :=
+  ((contDiffOn_one_of_mem_floerPairsOfPants hu).contDiffAt
+    (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero
+
 /-- A Floer pair of pants in `B` maps `S = ℂ ∖ {0, 1}` to `B`. -/
 theorem mapsTo_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
     (hu : u ∈ ω.floerPairsOfPants K J H B E a) : MapsTo u thricePuncturedSphereReal B :=
@@ -295,8 +302,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPai
   have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := r) hζ
   rw [← hJeq ζ hζT]
   exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd hζT
-    (((contDiffOn_one_of_mem_floerPairsOfPants hu).contDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero)
+    (differentiableAt_of_mem_floerPairsOfPants hu hz)
     (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)
 
 /-- **The ends of a Floer pair of pants are Floer half-cylinders.** Let `K` be equal to `H_r(t) dt`
