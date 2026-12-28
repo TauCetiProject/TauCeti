@@ -75,6 +75,8 @@ their comparison of cohomology at Taylor–Wiles level; that identification is n
 * `TauCeti.graphTwoStepEdge_hom_single`,
   `TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_target`,
   `TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_source`: the maps on basis vectors.
+* `TauCeti.graphCoefficientSequenceMap_comp_graphTwoStepCoefficientMap`: the operator on the
+  coefficient sequence is natural in the coefficients.
 
 ## References
 
@@ -337,6 +339,22 @@ theorem graphTwoStepCoefficientMap_τ₃ (hst : ∀ e e', s e ≠ t e') (M : Rep
     (graphTwoStepCoefficientMap k s t hst M).τ₃ =
       (MonoidalClosed.pre (graphTwoStepEdge k s t)).app M :=
   (rfl)
+
+/-- The two-step operator on the coefficient sequence is natural in the coefficients: it commutes
+with the change-of-coefficients map `TauCeti.graphCoefficientSequenceMap` of a morphism
+`f : M ⟶ M'` of representations. -/
+@[reassoc]
+theorem graphCoefficientSequenceMap_comp_graphTwoStepCoefficientMap (hst : ∀ e e', s e ≠ t e')
+    {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    graphCoefficientSequenceMap k s t f ≫ graphTwoStepCoefficientMap k s t hst M' =
+      graphTwoStepCoefficientMap k s t hst M ≫ graphCoefficientSequenceMap k s t f := by
+  ext1
+  · simp only [ShortComplex.comp_τ₁, graphCoefficientSequenceMap_τ₁, graphTwoStepCoefficientMap_τ₁]
+    exact (Category.comp_id f).trans (Category.id_comp f).symm
+  · simp only [ShortComplex.comp_τ₂, graphCoefficientSequenceMap_τ₂, graphTwoStepCoefficientMap_τ₂]
+    exact (MonoidalClosed.pre (graphTwoStepVertex k s t)).naturality f
+  · simp only [ShortComplex.comp_τ₃, graphCoefficientSequenceMap_τ₃, graphTwoStepCoefficientMap_τ₃]
+    exact (MonoidalClosed.pre (graphTwoStepEdge k s t)).naturality f
 
 end Coefficients
 
