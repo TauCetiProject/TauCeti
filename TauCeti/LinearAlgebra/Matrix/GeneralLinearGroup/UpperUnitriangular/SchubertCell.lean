@@ -91,6 +91,7 @@ theorem mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {Φ : Flag (Submodule K (F
 
 /-- The flag `g E` lies in the Schubert cell of `w` exactly when `g` lies in the double coset
 `B P_w B`. -/
+@[simp]
 theorem flagOf_mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {g : GL (Fin n) K} :
     flagOf g ∈ schubertCell K w ↔ g ∈ DoubleCoset.doubleCoset (permutationGL (k := K) w)
       (upperTriangularGroup (Fin n) K) (upperTriangularGroup (Fin n) K) := by
@@ -102,6 +103,7 @@ theorem flagOf_mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {g : GL (Fin n) K} 
 /-- **The Schubert cell as a relative position**: the flag of a basis `b` of `Kⁿ` lies in the
 Schubert cell of `w` exactly when `w` is the relative position of `b` with respect to the standard
 basis. -/
+@[simp]
 theorem toFlag_mem_schubertCell_iff {w : Equiv.Perm (Fin n)} {b : Basis (Fin n) K (Fin n → K)} :
     b.toFlag ∈ schubertCell K w ↔ (Pi.basisFun K (Fin n)).flagRelativePosition b = w := by
   obtain ⟨g, hg⟩ : b.toFlag ∈ Set.range flagOf := range_flagOf.ge ⟨b, rfl⟩

@@ -30,6 +30,8 @@ flags of `Kⁿ`, with image the set of the flags of the bases of `Kⁿ`.
 ## Main results
 
 * `TauCeti.stabilizer_toFlag_basisFun`: the stabilizer of `E` in `GLₙ(K)` is `B`.
+* `Matrix.GeneralLinearGroup.mem_flagOf_iff_span_col`: the members of `g E` are the spans of the
+  initial segments of the columns of `g`.
 * `Matrix.GeneralLinearGroup.flagOf_eq_flagOf_iff`: `g E = g' E` exactly when `g⁻¹ g' ∈ B`.
 * `Matrix.GeneralLinearGroup.range_flagOf`: the flags `g E` are the flags of the bases of `Kⁿ`.
 
@@ -86,11 +88,18 @@ theorem flag_eq_map_of_flagOf_eq_toFlag {g : GL (Fin n) K} {b : Basis (Fin n) K 
 
 /-- The members of the flag `g E` are the images under `g` of the members of the standard complete
 flag. -/
+@[simp]
 theorem mem_flagOf {g : GL (Fin n) K} {p : Submodule K (Fin n → K)} :
     p ∈ flagOf g ↔
       ∃ i, ((Pi.basisFun K (Fin n)).flag i).map (g : Matrix (Fin n) (Fin n) K).mulVecLin = p := by
   rw [flagOf_def, Basis.mem_toFlag]
   simp only [flag_eq_map_of_flagOf_eq_toFlag (flagOf_def g)]
+
+/-- The members of the flag `g E` are the spans of the initial segments of the columns of `g`. -/
+theorem mem_flagOf_iff_span_col {g : GL (Fin n) K} {p : Submodule K (Fin n → K)} :
+    p ∈ flagOf g ↔ ∃ i : Fin (n + 1),
+      Submodule.span K ((g : Matrix (Fin n) (Fin n) K).col '' {j | j.castSucc < i}) = p := by
+  simp [Basis.flag, Submodule.map_span, Set.image_image]
 
 @[simp]
 theorem flagOf_one : flagOf (1 : GL (Fin n) K) = (Pi.basisFun K (Fin n)).toFlag := by

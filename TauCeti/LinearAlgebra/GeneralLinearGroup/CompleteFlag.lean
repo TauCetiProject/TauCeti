@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Order.Group.Action.Flag
 public import TauCeti.LinearAlgebra.Basis.CompleteFlag
+import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 
 /-!
