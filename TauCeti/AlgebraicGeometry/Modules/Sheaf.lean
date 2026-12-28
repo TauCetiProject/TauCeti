@@ -25,12 +25,12 @@ It also gives epimorphism criteria using surjectivity on sections over the membe
 (in particular over affine opens) or local generators of the target, and an isomorphism criterion
 using sections over the members of a basis.
 
-The commutative square and additive evaluation laws, including
-`AlgebraicGeometry.Scheme.Modules.evalAtSectionAddHom` for evaluation at a fixed section,
-are adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
-
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.evalAtSectionAddHom`: evaluation of morphisms at a fixed
+  section, as a homomorphism of groups;
+* `AlgebraicGeometry.Scheme.Modules.Hom.app_app_eq_of_comp_eq`: the two composites of a commutative
+  square of morphisms agree on every section;
 * `AlgebraicGeometry.Scheme.Modules.Hom.exists_comp_eq_iff_range_subset`: a morphism factors through
   a monomorphism exactly when its range on each open lies in the range of the monomorphism.
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf`, the functor sending an `𝒪_X`-module to its

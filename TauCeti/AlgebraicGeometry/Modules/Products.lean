@@ -85,7 +85,7 @@ noncomputable def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
   invFun t := ∑ i, (b.ι i).app U (t i)
   left_inv s := by
     -- Evaluate the identity `∑ i, π i ≫ ι i = 𝟙` at `s`.
-    simpa [map_sum, evalAtSectionAddHom_apply] using
+    simpa [map_sum] using
       congrArg (evalAtSectionAddHom b.pt U s (N := b.pt)) (IsBilimit.total hb)
   right_inv t := by
     classical
