@@ -105,7 +105,7 @@ private noncomputable def reducedLatticeModuleData : AffineModuleData X.left whe
   res_res hVU hWV m := reducedLatticeMap_reducedLatticeMap
     (RingHom.ext fun s ↦ congr($(X.left.presheaf.map_comp
       (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hVU)).op
-      (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hWV)).op) s)) _ _ _ m
+      (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hWV)).op) s)) _ _ m
   isLocalizedModule U f :=
     isLocalizedModule_of_eq_reducedLatticeMap (.powers f) (U.property.isLocalization_basicOpen f) _
       (.refl _) (fun _ _ ↦ rfl) _ fun _ ↦ rfl
@@ -145,6 +145,6 @@ theorem reducedLatticeBundleSectionsEquiv_map {U V : X.left.affineOpens} (h : V.
   ((reducedLatticeModuleData x).sectionsEquiv_map_eq_iff (U := U) (V := V) h s _).2
     fun _ _ hWV ↦ (reducedLatticeMap_reducedLatticeMap
       (RingHom.ext fun a ↦ congr($(X.left.presheaf.map_comp (homOfLE h).op
-        (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hWV)).op) a)) _ _ _ _).symm
+        (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hWV)).op) a)) _ _ _).symm
 
 end TauCeti.AffineGrassmannian

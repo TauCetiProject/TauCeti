@@ -17,8 +17,8 @@ Let `p` be a prime and `R` a commutative ring. A scheme `X` over `R` has a funct
 perfect `R`-algebras of characteristic `p`. If `X` itself is perfect, the ring of functions on an
 open `U` of `X` is an object of the category of perfect `R`-algebras, and if `U` is affine, its
 inclusion is a point of `X` with values in this ring. These points are compatible with restriction
-to smaller affine opens, so an isomorphism of the functor of points of `X` with another functor `F`
-gives compatible elements of `F(Γ(X, U))`: the restrictions of the universal element of `F`.
+to smaller affine opens, so any morphism from the functor of points of `X` to another functor `F`
+gives compatible elements of `F(Γ(X, U))`, the images of these points.
 
 ## Main definitions
 

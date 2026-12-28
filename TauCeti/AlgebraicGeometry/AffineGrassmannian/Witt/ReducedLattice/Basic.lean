@@ -87,7 +87,9 @@ semilinear over `φ`. -/
 noncomputable def reducedLatticeMap (φ : A →+* A')
     (h : Λ.awayNatCastBaseChange (WittVector.map φ) = Λ') :
     ReducedLattice Λ →ₛₗ[φ] ReducedLattice Λ' :=
-  (awayNatCastBaseChangeMap _ h).baseChangeₛₗ fun w ↦ (WittVector.map_coeff φ w 0).symm
+  (awayNatCastBaseChangeMap _ h).baseChangeₛₗ fun w ↦ by
+    simp only [WittVector.algebraMap_constantCoeffAlgebra, WittVector.constantCoeff_apply,
+      WittVector.map_coeff]
 
 /-- The map of reductions sends `a ⊗ v` to `φ a ⊗ v'`, where `v'` is the image of `v`. -/
 @[simp]
@@ -115,14 +117,14 @@ theorem reducedLatticeMap_id
 theorem reducedLatticeMap_reducedLatticeMap {φ : A →+* A'} {ψ : A' →+* A''} {χ : A →+* A''}
     (hχ : χ = ψ.comp φ)
     (h : Λ.awayNatCastBaseChange (WittVector.map φ) = Λ')
-    (h' : Λ'.awayNatCastBaseChange (WittVector.map ψ) = Λ'')
-    (h'' : Λ.awayNatCastBaseChange (WittVector.map χ) = Λ'') (z : ReducedLattice Λ) :
-    reducedLatticeMap ψ h' (reducedLatticeMap φ h z) = reducedLatticeMap χ h'' z := by
+    (h' : Λ'.awayNatCastBaseChange (WittVector.map ψ) = Λ'') (z : ReducedLattice Λ) :
+    reducedLatticeMap ψ h' (reducedLatticeMap φ h z) =
+      reducedLatticeMap χ (by rw [hχ, WittVector.map_comp, awayNatCastBaseChange_comp, h, h']) z := by
   have : RingHomCompTriple φ ψ χ := ⟨hχ.symm⟩
   have : RingHomCompTriple (WittVector.map φ) (WittVector.map ψ) (WittVector.map (p := p) χ) :=
     ⟨by rw [hχ, WittVector.map_comp]⟩
   refine (LinearMap.congr_fun (LinearMap.baseChangeₛₗ_comp_baseChangeₛₗ _ _ _ _) z).trans ?_
-  simp only [awayNatCastBaseChangeMap_comp_awayNatCastBaseChangeMap _ h h' h'', reducedLatticeMap]
+  simp only [awayNatCastBaseChangeMap_comp_awayNatCastBaseChangeMap _ h h', reducedLatticeMap]
 
 /-- **Reduction commutes with base change.** Let `Λ'` be the base change of a lattice `Λ` along
 `A → A'`. Then `A ⊗ Λ → A' ⊗ Λ'` is a base change along `A → A'`. The target may be replaced by any
@@ -137,7 +139,9 @@ theorem isBaseChange_of_eq_reducedLatticeMap [Algebra A A'] {M : Type*} [AddComm
   let : Algebra (WittVector p A) A' := ((algebraMap A A').comp WittVector.constantCoeff).toAlgebra
   have : IsScalarTower (WittVector p A) A A' := .of_algebraMap_eq' rfl
   have : IsScalarTower (WittVector p A) (WittVector p A') A' :=
-    .of_algebraMap_eq fun w ↦ (WittVector.map_coeff (algebraMap A A') w 0).symm
+    .of_algebraMap_eq fun w ↦ by
+      simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, WittVector.constantCoeff_apply,
+        WittVector.map_coeff]
   let : Module (WittVector p A') M := .compHom _ (algebraMap (WittVector p A') A')
   let : Module (WittVector p A) M := .compHom _ (algebraMap (WittVector p A) A')
   have : IsScalarTower (WittVector p A') A' M := .of_compHom _ _ _
@@ -170,9 +174,12 @@ theorem isLocalizedModule_of_eq_reducedLatticeMap {φ : A →+* A'} (S : Submono
   let := φ.toAlgebra
   let : Module A' M := e.symm.module A'
   let e' : ReducedLattice Λ' ≃ₗ[A'] M := (e.symm.linearEquiv A').symm
+  have he' (z) : e' z = e z := rfl
   have : IsScalarTower A A' M := .of_algebraMap_smul fun a m ↦ by
     obtain ⟨z, rfl⟩ := e'.surjective m
-    exact (e'.map_smul _ z).symm.trans (he a z)
+    rw [← e'.map_smul, RingHom.algebraMap_toAlgebra, he', he', he]
+  -- `h` and `hl` are stated for `φ`, which is `algebraMap A A'` by definition of `φ.toAlgebra`, and
+  -- `hl` for `e`, which has the same values as `e'`.
   exact (isLocalizedModule_iff_isBaseChange _ A' l).2
     (isBaseChange_of_eq_reducedLatticeMap e' h l hl)
 
