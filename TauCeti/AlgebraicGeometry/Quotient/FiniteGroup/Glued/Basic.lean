@@ -509,8 +509,7 @@ preimages of the affine opens of `S` form an invariant affine cover. -/
 lemma hasInvariantAffineCover_of_isAffineHom {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     (hπ : ∀ g, (σ g).asIso.hom ≫ π = π) : HasInvariantAffineCover σ := fun x ↦ by
   obtain ⟨V, hV, hx, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (π x))
-  refine ⟨⟨π ⁻¹ᵁ V, hV.preimage π, Scheme.Opens.isInvariant_iff.mpr fun g ↦ ?_⟩, hx⟩
-  rw [← Scheme.Hom.comp_preimage, hπ g]
+  exact ⟨⟨π ⁻¹ᵁ V, hV.preimage π, .preimage hπ V⟩, hx⟩
 
 /-- **Invariant affine covers pull back.** If the invariant affine opens cover `X`, and `X'` is the
 base change along `g : S' ⟶ S` of `X` over `S`, with an action of `G` over `S'` for which
@@ -544,10 +543,9 @@ lemma HasInvariantAffineCover.of_isPullback (hσ : HasInvariantAffineCover σ) {
   have : IsAffine U.val := U.property.1
   have hA : IsAffineOpen (f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W) :=
     .of_isIso (Scheme.Hom.isPullback_resLE sq hWV hUV rfl).isoPullback.hom
-  refine ⟨⟨f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W, hA, .inf ?_ ?_⟩, hxU, hxW⟩
-  · refine Scheme.Opens.isInvariant_iff.mpr fun a ↦ ?_
-    rw [← Scheme.Hom.comp_preimage, hf a, Scheme.Hom.comp_preimage, U.property.2.preimage_eq a]
-  · exact Scheme.Opens.isInvariant_iff.mpr fun a ↦ by rw [← Scheme.Hom.comp_preimage, hπ' a]
+  refine ⟨⟨f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W, hA, .inf ?_ (.preimage hπ' W)⟩, hxU, hxW⟩
+  refine Scheme.Opens.isInvariant_iff.mpr fun a ↦ ?_
+  rw [← Scheme.Hom.comp_preimage, hf a, Scheme.Hom.comp_preimage, U.property.2.preimage_eq a]
 
 variable (σ) in
 /-- The open cover of `X` by the spectra `Spec Γ(X, U)` of its invariant affine opens. -/
