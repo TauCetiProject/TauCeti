@@ -41,12 +41,16 @@ In both cases the exponents sum to `1`.
   and given exponents at `α`, `β`, `∞` are Riemann's equations with these exponents.
 * `Ne.fuchsian_three_points_iff_riemannEquation`: the same for three finite poles and an ordinary
   point `∞`.
-* `DifferentiableOn.exists_riemannEquation_of_fuchsian_two_points`,
-  `Ne.exists_riemannEquation_of_fuchsian_three_points`: coefficients that are holomorphic off two,
-  respectively three, regular singular points are those of Riemann's equation for some exponents.
-* `DifferentiableOn.exists_eulerEquation_of_fuchsian_one_point`: coefficients holomorphic off a
-  regular singular point `c` are `(1 - ρ - ρ')/(z - c)` and `ρ ρ'/(z - c)²` for some exponents `ρ`,
-  `ρ'`.
+* `DifferentiableOn.exists_riemannEquation_of_fuchsian_two_points`: if `f` and `g` are holomorphic
+  off two regular singular points and `f(z) → 0` and `z g(z) → 0` as `z → ∞`, then they have the
+  form of the coefficients of Riemann's equation.
+* `Ne.exists_riemannEquation_of_fuchsian_three_points`: if `f` and `g` are holomorphic off three
+  distinct finite regular singular points and `z f(z) → 2` and `z³ g(z) → 0` as `z → ∞`, then
+  they are the coefficients of Riemann's equation for some exponents.
+* `DifferentiableOn.exists_eulerEquation_of_fuchsian_one_point`: if `f` and `g` are holomorphic
+  off a regular singular point `c` and `f(z) → 0` and `z g(z) → 0` as `z → ∞`, then
+  `f(z) = (1 - ρ - ρ')/(z - c)` and `g(z) = ρ ρ'/(z - c)²` for some exponents `ρ`, `ρ'` and
+  all `z ≠ c`.
 
 For three distinct finite singular points, the solutions of Riemann's equation on open sets
 satisfying its slit-plane conditions are expressed by those of the hypergeometric equation in

@@ -65,8 +65,9 @@ open Bornology Filter Topology
 
 namespace TauCeti
 
-/-- At a regular singular point of `w'' + f w' + g w = 0`, the limits of the scaled
-coefficients determine the sum and product of the two local exponents. -/
+/-- Suppose `f` and `g` are meromorphic at `c` with orders at least `-1` and `-2`, respectively.
+Then `w'' + f w' + g w = 0` has local exponents `r`, `s` at `c` such that
+`(z - c) f(z) → 1 - r - s` and `(z - c)² g(z) → r s` as `z → c` with `z ≠ c`. -/
 theorem _root_.MeromorphicAt.exists_fuchsian_exponents {c : ℂ} {f g : ℂ → ℂ}
     (hfm : MeromorphicAt f c) (hgm : MeromorphicAt g c)
     (hfo : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f c)
