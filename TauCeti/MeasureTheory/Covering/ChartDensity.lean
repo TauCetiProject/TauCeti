@@ -32,6 +32,11 @@ below hold with equality.
   density bound `C ρ ^ d` for `ν` gives the upper density bound `C Λ ^ d ρ ^ d` for `μ`
   (`TauCeti.measure_closedBall_le_ofReal_mul_mul_pow_of_dist_apply_le_mul_dist`).
 
+When `e`, or a left inverse of `e`, is Lipschitz on a whole set, as for the charts of an atlas with
+uniform Lipschitz bounds, the distance hypotheses are those of `LipschitzOnWith`
+(`TauCeti.measure_closedBall_le_measure_closedBall_mul_of_lipschitzOnWith`,
+`TauCeti.ofReal_div_mul_pow_le_measure_closedBall_of_lipschitzOnWith`).
+
 In the large-parameter analysis of the Seiberg–Witten equations, `Y` is a Darboux chart, `ν` the
 defect energy of a solution read in the chart and `μ` its defect energy on the manifold.
 
@@ -46,6 +51,7 @@ defect energy of a solution read in the chart and `μ` its defect energy on the 
 public section
 
 open MeasureTheory Metric Set
+open scoped NNReal
 
 namespace TauCeti
 
@@ -93,6 +99,23 @@ theorem ofReal_div_mul_pow_le_measure_closedBall_of_dist_le_mul_dist_apply {a b 
           (hb.trans_lt hbR)
     _ = μ (closedBall x ρ) := by rw [hρ]
 
+/-- **Lower density bounds through a chart with a Lipschitz inverse.** Let `e : X → Y` be a map on
+a set `s` containing `x`, with a left inverse `e'` which is `Λ`-Lipschitz on `e '' s`, with `Λ > 0`,
+and let `ν` be a measure on `Y` with `ν t ≤ μ (s ∩ e ⁻¹' t)` for every measurable
+`t ⊆ ball (e x) R`. If `ν (closedBall (e x) ρ) ≥ c ρ ^ d` for every radius `a ≤ ρ ≤ b`, with
+`b < R`, then `μ (closedBall x ρ) ≥ (c / Λ ^ d) ρ ^ d` for every radius `Λ a ≤ ρ ≤ Λ b`. -/
+theorem ofReal_div_mul_pow_le_measure_closedBall_of_lipschitzOnWith {Λ : ℝ≥0} {e' : Y → X}
+    {a b c : ℝ} {d : ℕ} (he' : LipschitzOnWith Λ e' (e '' s)) (hinv : LeftInvOn e' e s)
+    (hx : x ∈ s) (hν : ∀ t ⊆ ball (e x) R, MeasurableSet t → ν t ≤ μ (s ∩ e ⁻¹' t)) (hΛ : 0 < Λ)
+    (hbR : b < R)
+    (hlow : ∀ ρ, a ≤ ρ → ρ ≤ b → ENNReal.ofReal (c * ρ ^ d) ≤ ν (closedBall (e x) ρ))
+    {ρ : ℝ} (haρ : Λ * a ≤ ρ) (hρb : ρ ≤ Λ * b) :
+    ENNReal.ofReal (c / Λ ^ d * ρ ^ d) ≤ μ (closedBall x ρ) := by
+  refine ofReal_div_mul_pow_le_measure_closedBall_of_dist_le_mul_dist_apply (fun y hy _ ↦ ?_) hν
+    (NNReal.coe_pos.2 hΛ) hbR hlow haρ hρb
+  simpa only [hinv hy, hinv hx] using
+    he'.dist_le_mul _ (mem_image_of_mem e hy) _ (mem_image_of_mem e hx)
+
 /-- **Metric balls and chart balls.** Let `e : X → Y` be a map on a set `s` containing the closed
 ball of radius `ρ` about `x`, which is `Λ`-Lipschitz at `x` on that ball, in the sense that
 `dist (e y) (e x) ≤ Λ dist y x` for every `y` in it, and let `ν` be a measure on `Y` with
@@ -107,6 +130,20 @@ theorem measure_closedBall_le_measure_closedBall_mul_of_dist_apply_le_mul_dist {
   have hsub : closedBall x ρ ⊆ s ∩ e ⁻¹' closedBall (e x) (Λ * ρ) := fun y hy ↦
     ⟨hs hy, (hdist y hy).trans (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) hΛ)⟩
   exact (measure_mono hsub).trans (hν _ (closedBall_subset_ball hρR) measurableSet_closedBall)
+
+/-- **Metric balls and chart balls for a Lipschitz chart.** Let `e : X → Y` be `Λ`-Lipschitz on a
+set `s` containing the closed ball of radius `ρ` about `x`, and let `ν` be a measure on `Y` with
+`μ (s ∩ e ⁻¹' t) ≤ ν t` for every measurable `t ⊆ ball (e x) R`. If `Λ ρ < R`, then the closed ball
+of radius `ρ` about `x` has `μ`-measure at most the `ν`-measure of the closed ball of radius `Λ ρ`
+about `e x`. -/
+theorem measure_closedBall_le_measure_closedBall_mul_of_lipschitzOnWith {Λ : ℝ≥0} {ρ : ℝ}
+    (he : LipschitzOnWith Λ e s) (hs : closedBall x ρ ⊆ s)
+    (hν : ∀ t ⊆ ball (e x) R, MeasurableSet t → μ (s ∩ e ⁻¹' t) ≤ ν t) (hρR : Λ * ρ < R) :
+    μ (closedBall x ρ) ≤ ν (closedBall (e x) (Λ * ρ)) :=
+  measure_closedBall_le_measure_closedBall_mul_of_dist_apply_le_mul_dist hs
+    (fun y hy ↦ he.dist_le_mul y (hs hy) x
+      (hs (mem_closedBall_self (dist_nonneg.trans (mem_closedBall.1 hy)))))
+    hν Λ.coe_nonneg hρR
 
 /-- **Upper density bounds through a chart.** Let `e : X → Y` be a map on a set `s` containing the
 closed ball of radius `R₁` about `x`, which is `Λ`-Lipschitz at `x` on that ball, with `Λ ≥ 0`,

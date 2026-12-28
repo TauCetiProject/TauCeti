@@ -6,8 +6,6 @@ Authors: Mfweb
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Nat.Choose.Lucas
 
 /-!
 # Fixed-width bit reversal on natural numbers
@@ -24,11 +22,6 @@ On the grid `k < 2 ^ t` of a transform of length `2 ^ t`, `Nat.bitReverse_lt` an
 `Nat.bitReverse_bitReverse` say that bit reversal maps the grid to itself and is an involution
 there [PPST, Lemma 5.1]. This is the reordering of the radix-two fast Fourier transform
 [SB, (2.3.2.8)].
-
-Bit reversal exchanges the lowest and the highest digits. If `n.choose k` is odd for some
-`0 < k < 2 ^ t`, then the lowest set bit of `k` is also a set bit of `n`, by Lucas' theorem, and it
-is the lowest bit of `n` that changes when `k` is added. So this addition lowers the reversal
-(`Nat.bitReverse_add_lt_of_odd_choose`).
 
 ## References
 
@@ -122,28 +115,6 @@ theorem bitReverse_add (u v k : ℕ) :
 theorem bitReverse_succ' (t k : ℕ) :
     bitReverse (t + 1) k = k % 2 * 2 ^ t + bitReverse t (k / 2) := by
   simp [bitReverse_add t 1, bitReverse_succ 0, toNat_testBit, -testBit_zero]
-
-/-- If `n.choose k` is odd for some `0 < k < 2 ^ t`, then adding `k` to `n` lowers the reversal of
-the low `t` bits. -/
-theorem bitReverse_add_lt_of_odd_choose {t n k : ℕ} (hk : k < 2 ^ t) (hk₀ : k ≠ 0)
-    (h : Odd (n.choose k)) : bitReverse t (n + k) < bitReverse t n := by
-  induction t generalizing n k with
-  | zero => lia
-  | succ t ih =>
-    have hL : n.choose k ≡ (n % 2).choose (k % 2) * (n / 2).choose (k / 2) [MOD 2] :=
-      Choose.choose_modEq_choose_mod_mul_choose_div_nat
-    rw [Nat.ModEq] at hL
-    rw [odd_iff, hL, ← odd_iff, odd_mul] at h
-    rw [bitReverse_succ', bitReverse_succ']
-    obtain h₁ | h₁ := k.mod_two_eq_zero_or_one
-    · rw [show (n + k) % 2 = n % 2 by lia, show (n + k) / 2 = n / 2 + k / 2 by lia]
-      exact Nat.add_lt_add_left (ih (by lia) (by lia) h.2) _
-    · have h₂ : n % 2 = 1 := by
-        by_contra h₂
-        simp [h₁, show n % 2 = 0 by lia] at h
-      rw [show (n + k) % 2 = 0 by lia, h₂]
-      have := bitReverse_lt t ((n + k) / 2)
-      lia
 
 end Nat
 

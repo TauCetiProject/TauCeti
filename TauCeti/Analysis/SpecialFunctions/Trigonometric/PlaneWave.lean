@@ -11,9 +11,10 @@ public import Mathlib.Topology.UniformSpace.Equicontinuity
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.Circle.Metric
 
 /-!
-# Uniform equicontinuity of sine plane waves
+# Lipschitz bounds and uniform equicontinuity of plane waves
 
 On a real inner product space `E`, the sine plane wave `x ↦ sin ⟪ξ, x⟫` of frequency `ξ ∈ E` is
 `‖ξ‖`-Lipschitz (`TauCeti.lipschitzWith_sin_inner`), since `sin` is `1`-Lipschitz and the inner
@@ -23,17 +24,21 @@ equicontinuous exactly when its frequencies are bounded
 waves move by less than `1` over distances less than `δ`, then `‖ξₖ‖ ≤ π / (2 δ)`, because the
 wave of frequency `ξ` rises from `0` at the origin to `1` at distance `π / (2 ‖ξ‖)` along `ξ`.
 
-All the waves are bounded by `1`, so the frequencies are the only obstruction to equicontinuity.
-For instance, on `ℝ` the waves `sin (x / i)`, `i ≥ 1`, are all `1`-Lipschitz and form a uniformly
-equicontinuous family with modulus `ω(r) = r`, while the waves `sin (i x)` do not. These are the
-standard test families for statements that need a common modulus of continuity, such as the
-uniform attainment of initial data by a parabolic flow.
+The complex plane wave `x ↦ e^{i⟪ξ, x⟫}` is `‖ξ‖`-Lipschitz too
+(`TauCeti.lipschitzWith_cexp_inner_mul_I`), since `Circle.exp` is `1`-Lipschitz.
+
+All the sine waves are bounded by `1`, so the frequencies are the only obstruction to
+equicontinuity. For instance, on `ℝ` the waves `sin (x / i)`, `i ≥ 1`, are all `1`-Lipschitz and
+form a uniformly equicontinuous family with modulus `ω(r) = r`, while the waves `sin (i x)` do not.
+These are the standard test families for statements that need a common modulus of continuity, such
+as the uniform attainment of initial data by a parabolic flow.
 
 ## Main declarations
 
 * `TauCeti.sin_inner_smul_pi_div_two_div_norm_sq`: for `ξ ≠ 0`, the plane wave of frequency `ξ`
   equals `1` at the point `(π / 2 / ‖ξ‖²) • ξ`.
-* `TauCeti.lipschitzWith_sin_inner`: the plane wave of frequency `ξ` is `‖ξ‖`-Lipschitz.
+* `TauCeti.lipschitzWith_cexp_inner_mul_I` and `TauCeti.lipschitzWith_sin_inner`: the complex and
+  the sine plane waves of frequency `ξ` are `‖ξ‖`-Lipschitz.
 * `TauCeti.uniformEquicontinuous_sin_inner_iff`: a family of plane waves is uniformly
   equicontinuous if and only if its frequencies are bounded.
 -/
@@ -44,6 +49,17 @@ open Set Real
 open scoped RealInnerProductSpace NNReal
 
 namespace TauCeti
+
+/-- The complex plane wave `x ↦ e^{i⟪ξ, x⟫}` is `‖ξ‖`-Lipschitz. -/
+theorem lipschitzWith_cexp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (ξ : E) :
+    LipschitzWith ‖ξ‖₊ fun x ↦ Complex.exp (⟪ξ, x⟫ * Complex.I) := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  have h := lipschitzWith_one_circleExp.dist_le_mul ⟪ξ, x⟫ ⟪ξ, y⟫
+  rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
+    Real.dist_eq, ← inner_sub_right] at h
+  rw [dist_eq_norm, dist_eq_norm, coe_nnNorm]
+  exact h.trans (abs_real_inner_le_norm ξ (x - y))
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

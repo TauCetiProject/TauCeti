@@ -19,11 +19,10 @@ product of the matrices of `T(b_{t₁})` and `T(g(φ, t₂, 0))`
 (`ContRepresentation.hasSum_matrixElement_mul`), so `e^{ieφ/2} D_{m'm}(b_{t₁} g(φ, t₂, 0))` is a
 Fourier series in `φ` whose coefficients are the products
 `𝔓^τ_{m',k-e/2}(cosh t₁) 𝔓^τ_{k-e/2,m}(cosh t₂)`. Reading off a Fourier coefficient gives the
-multiplication formula. At the weights `0` the matrix element is `𝔓^τ_{00}(arcosh x(φ))`, with
-`x(φ) = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` (`TauCeti.SU11.cosh_of_boost_mul_euler`);
-changing the variable from `φ` to the boost parameter `s` of the product, `cosh s = x(φ)`, gives
-the product formula of the Legendre functions `P_τ(cosh t) = 𝔓^τ_{00}(cosh t)` with the triangle
-kernel.
+multiplication formula. At the weights `0` the matrix element is `𝔓^τ_{00}(x(φ))`, with
+`x(φ) = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` (`TauCeti.SU11.cosh_of_boost_mul_euler`); changing
+the variable from `φ` to the boost parameter `s` of the product, `cosh s = x(φ)`, gives the product
+formula of the Legendre functions `P_τ(cosh t) = 𝔓^τ_{00}(cosh t)` with the triangle kernel.
 
 ## Main results
 

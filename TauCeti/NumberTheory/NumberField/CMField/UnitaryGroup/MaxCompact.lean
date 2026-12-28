@@ -285,6 +285,16 @@ instance adelicUnitaryGroup.instCompactSpaceMaxCompact (s : ι → ℤˣ) :
     CompactSpace (adelicUnitaryGroup.maxCompact E s) :=
   (adelicUnitaryGroup.maxCompactEquiv E s).symm.toHomeomorph.compactSpace
 
+/-- The standard compact subgroup of the adelic unitary group is locally compact: it is compact
+and Hausdorff. The instance is built from these two facts directly, since the instance search
+through the subgroup times out. -/
+instance adelicUnitaryGroup.instLocallyCompactSpaceMaxCompact (s : ι → ℤˣ) :
+    LocallyCompactSpace (adelicUnitaryGroup.maxCompact E s) :=
+  have : WeaklyLocallyCompactSpace (adelicUnitaryGroup.maxCompact E s) :=
+    ⟨fun _ ↦ ⟨Set.univ, isCompact_univ, Filter.univ_mem⟩⟩
+  have : T2Space (adelicUnitaryGroup.maxCompact E s) := inferInstance
+  WeaklyLocallyCompactSpace.locallyCompactSpace
+
 /-- The standard compact subgroup of the adelic unitary group is compact. -/
 theorem adelicUnitaryGroup.isCompact_maxCompact (s : ι → ℤˣ) :
     IsCompact (adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) :=

@@ -546,7 +546,7 @@ move `x₀` within its orbit. Then there are an open set `V ∋ μ x₀` of `�
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless] [T2Space M]
+theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {x₀ : M}
     (hfree : ∀ᶠ y in 𝓝 x₀, MulAction.stabilizer G y = ⊥) {Φ : M → M}
@@ -647,7 +647,7 @@ private theorem exists_forall_eq_smul_apply {U : Set (StrongDual ℝ E)}
 over an open set `U` of moment values by `γ (μ x)`, preserve `σ` and `μ` and commute with the
 action, which is free over `U`. Near every value `μ x₁ ∈ U`, `γ = exp ∘ k` for a smooth `k` whose
 derivative is symmetric, read in `𝔤**`. -/
-private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space M]
+private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
     (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ U →
@@ -758,7 +758,7 @@ with `dF_c = (b ↦ b (k c))` such that over `U`
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [T2Space M] [PreconnectedSpace G]
+theorem exists_hasFDerivAt_eqOn_momentTwist [I'.Boundaryless] [PreconnectedSpace G]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
     {U : Set (StrongDual ℝ E)} (hU : IsOpen U) {c₀ : StrongDual ℝ E} (hUc : StarConvex ℝ c₀ U)
     (hUμ : U ⊆ range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
