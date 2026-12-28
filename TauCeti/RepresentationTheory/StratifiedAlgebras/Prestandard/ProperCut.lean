@@ -39,7 +39,7 @@ variable {R : Type u} [Ring R] {I : Type w}
   {D : LabelledCovers.{u, v} R I} {E : I → ModuleCat.{v} R}
   {ι : ∀ i, D.L i ⟶ E i}
 
-private theorem exists_ne_zero_to_properCostandard [LT I] (i : I) (hι : Mono (ι i)) :
+private theorem exists_ne_zero_to_properCostandard [LT I] (i : I) (_ : Mono (ι i)) :
     ∃ f : D.L i ⟶ properCostandard ι i, f ≠ 0 :=
   ⟨properCostandardSocle ι i, fun e ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero _ e)⟩
 
