@@ -33,9 +33,8 @@ preserves it.
 * `TauCeti.finiteIndex_gammaOver`: `Γ_N(R)` has finite index in `SL₂(R)` if `R` has finite
   quotients and `N ≠ 0` in `R`.
 * `TauCeti.GammaOver.ofGamma_injective`: `Γ(N) → Γ_N(R)` is injective in characteristic zero.
-* `TauCeti.GammaOver.map_intCastRingHom_mem_gammaOver`,
-  `TauCeti.GammaOver.conjDiagonal_mem_gammaOver_iff`: the inclusion of `SL₂(ℤ)` and conjugation by
-  `diag(1, u)` respect the congruence levels.
+* `TauCeti.map_intCastRingHom_mem_gammaOver`, `TauCeti.conjDiagonal_mem_gammaOver_iff`: the map
+  `SL₂(ℤ) → SL₂(R)` and conjugation by `diag(1, u)` respect the congruence levels.
 -/
 
 public section
@@ -79,7 +78,7 @@ theorem finiteIndex_gammaOver [Ring.HasFiniteQuotients R] (hN : (N : R) ≠ 0) :
   exact Subgroup.finiteIndex_ker _
 
 /-- The map `SL₂(ℤ) → SL₂(R)` carries `Γ(N)` into `Γ_N(R)`. -/
-theorem GammaOver.map_intCastRingHom_mem_gammaOver {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N) :
+theorem map_intCastRingHom_mem_gammaOver {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N) :
     SpecialLinearGroup.map (Int.castRingHom R) γ ∈ GammaOver N R := by
   refine mem_gammaOver_iff.2 fun i j => ?_
   rw [← gammaOver_int] at hγ
@@ -104,7 +103,7 @@ theorem GammaOver.ofGamma_injective [CharZero R] : Function.Injective (ofGamma N
 
 /-- Conjugation by `diag(1, u)`, for a unit `u` of `R`, preserves the congruence levels. -/
 @[simp]
-theorem GammaOver.conjDiagonal_mem_gammaOver_iff (u : Rˣ) {g : SL(2, R)} :
+theorem conjDiagonal_mem_gammaOver_iff (u : Rˣ) {g : SL(2, R)} :
     SpecialLinearGroup.conjDiagonal u g ∈ GammaOver N R ↔ g ∈ GammaOver N R := by
   have key (v : Rˣ) {g : SL(2, R)} (hg : g ∈ GammaOver N R) :
       SpecialLinearGroup.conjDiagonal v g ∈ GammaOver N R := by

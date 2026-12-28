@@ -50,8 +50,12 @@ there are no nonzero congruence classes, and `D_p` is injective.
 * `TauCeti.ker_gammaAwayDegeneracyDiff_le_congruenceClassesOfLevel`,
   `TauCeti.ker_gammaAwayDegeneracyDiff_le_congruenceClasses`: the kernel of `D_p` consists of pairs
   of congruence classes, with an explicit level.
+* `TauCeti.exists_forall_mem_Gamma_eq_zero_of_forall_eq_conj`: the same statement with the second
+  degeneracy map given by conjugation of rational matrices by `diag(p, 1)`.
 * `TauCeti.gammaAwayDegeneracyDiff_injective`: `D_p` is injective if multiplication by `6 N` is
   injective on the coefficients.
+* `Rep.H1IsoOfIsTrivial_hom_amalgamDiff_gammaAway`: for trivial coefficients, the difference of the
+  two degeneracy pullbacks in `H¹` is `D_p` on characters.
 * `Rep.ker_amalgamDiff_gammaAway_le_congruenceClassesH1`,
   `Rep.amalgamDiff_gammaAway_injective`: the same statements in `H¹`.
 
@@ -132,10 +136,10 @@ theorem comp_gammaAwayVertexHom_mem_congruenceClassesOfLevel {k : ℕ} (hk : p ^
       ((N * (p ^ (2 * k) - 1) : ℕ) : R) := by
     rw [Nat.cast_mul, Nat.cast_sub (by omega)]
     simp [← pow_mul, mul_comm]
-  -- `GammaOver.map_eq_one_of_isLocalization_away` is stated for the canonical `ℤ`-algebra structure
+  -- `GammaOver.map_eq_one_of_isLocalization_int` is stated for the canonical `ℤ`-algebra structure
   obtain rfl : ‹Algebra ℤ R› = Ring.toIntAlgebra R := Subsingleton.elim _ _
   refine mem_congruenceClassesOfLevel.2 fun g hg ↦ ?_
-  simpa using GammaOver.map_eq_one_of_isLocalization_away (p : ℤ) hv hm
+  simpa using GammaOver.map_eq_one_of_isLocalization_int (.powers (p : ℤ)) hv hm
     (AddMonoidHom.toMultiplicativeRight f) (gammaAwayVertexHom_mem_gammaOver p R hg b)
 
 /-- **Descent of characters.** A pair of characters of `Γ(N)` lies in the kernel of the difference
@@ -199,6 +203,33 @@ theorem ker_gammaAwayDegeneracyDiff_le_congruenceClasses (hpN : p.Coprime N) :
     (Submodule.prod_mono (congruenceClassesOfLevel_totient_le hpN _)
       (congruenceClassesOfLevel_totient_le hpN _))
 
+/-- **Ihara's lemma at principal level, in terms of matrices.** Let `p` be a prime not dividing `N`,
+and let `c : Γ(N) ∩ Γ₀(p) → Γ(N)` be conjugation by `diag(p, 1)` on rational matrices. If `ψ` and
+`φ` are characters of `Γ(N)` with values in an abelian group such that `ψ(g) = φ(c(g))` for every
+`g ∈ Γ(N) ∩ Γ₀(p)`, then each of them vanishes on `Γ(M)` for some positive multiple `M` of `N`. -/
+theorem exists_forall_mem_Gamma_eq_zero_of_forall_eq_conj (hpN : p.Coprime N)
+    (c : ↥(Gamma N ⊓ Gamma0 p) →* Gamma N)
+    (hc : ∀ g, (c g).val.val.map (Int.castRingHom ℚ) =
+      Matrix.diagonal ![(p : ℚ), 1] * g.val.val.map (Int.castRingHom ℚ) *
+        Matrix.diagonal ![(p : ℚ)⁻¹, 1])
+    (ψ φ : Additive (Gamma N) →+ B)
+    (h : ∀ g, ψ (Additive.ofMul ⟨g.val, g.property.1⟩) = φ (Additive.ofMul (c g))) :
+    (∃ M, 0 < M ∧ N ∣ M ∧ ∀ g : Gamma N, g.val ∈ Gamma M → ψ (Additive.ofMul g) = 0) ∧
+      ∃ M, 0 < M ∧ N ∣ M ∧ ∀ g : Gamma N, g.val ∈ Gamma M → φ (Additive.ofMul g) = 0 := by
+  have hN : N ≠ 0 := by
+    rintro rfl
+    exact (Fact.out : p.Prime).ne_one (by simpa using hpN)
+  have hfalse (g : ↥(Gamma N ⊓ Gamma0 p)) :
+      gammaAwayEdgeHom hpN false g = ⟨g.val, g.property.1⟩ :=
+    Subtype.ext (coe_gammaAwayEdgeHom_false hpN g)
+  have htrue (g) : gammaAwayEdgeHom hpN true g = c g :=
+    (gammaAwayEdgeHom_true_eq_iff_map_eq_conj hpN).2 (hc g)
+  obtain ⟨h₁, h₂⟩ := ker_gammaAwayDegeneracyDiff_le_congruenceClasses (S := ℤ) (x := (ψ, φ)) hpN
+    (mem_ker_gammaAwayDegeneracyDiff_iff.2 fun g ↦ by simpa only [htrue, hfalse] using h g)
+  simpa only [mem_congruenceClassesOfLevel] using
+    And.intro ((mem_congruenceClasses_iff_exists_dvd hN).1 h₁)
+      ((mem_congruenceClasses_iff_exists_dvd hN).1 h₂)
+
 /-- For a prime `p` not dividing `N`, the difference of the two degeneracy pullbacks on characters
 of `Γ(N)` is injective if multiplication by `6 N` is injective on the coefficients, for instance if
 they are torsion-free. -/
@@ -217,8 +248,34 @@ section H1
 open _root_.groupCohomology
 
 -- `R`, `k` and `M` are in `Type`, as in the Lyndon sequence.
-variable [Fact p.Prime] {R : Type} [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
+variable {R : Type} [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
   {k : Type} [CommRing k] (M : Rep.{0} k (GammaOver N R)) [M.IsTrivial]
+
+/-- **Comparison of the two degeneracy differences.** For a trivial representation `M`, the
+difference `H¹(Γ(N), M)² → H¹(Γ(N) ∩ Γ₀(p), M)` of the two degeneracy pullbacks is the difference
+`D_p` on characters, under the identifications `H¹(-, M) ≅ Hom(-, M)`. The restrictions of `M` to
+`Γ(N)` and `Γ(N) ∩ Γ₀(p)` all have the underlying module of `M`. -/
+theorem _root_.Rep.H1IsoOfIsTrivial_hom_amalgamDiff_gammaAway (hpN : p.Coprime N)
+    (x : groupCohomology (Rep.res (gammaAwayVertexHom N p R false) M) 1 ×
+      groupCohomology (Rep.res (gammaAwayVertexHom N p R true) M) 1) :
+    (H1IsoOfIsTrivial (Rep.res (gammaAwayEdgeHom hpN false)
+        (Rep.res (gammaAwayVertexHom N p R false) M))).hom
+      (M.amalgamDiff 1 (gammaAwayVertexHom_comp_gammaAwayEdgeHom_false_eq_true p R hpN) x) =
+      gammaAwayDegeneracyDiff k M hpN
+        ((H1IsoOfIsTrivial (Rep.res (gammaAwayVertexHom N p R false) M)).hom x.1,
+          (H1IsoOfIsTrivial (Rep.res (gammaAwayVertexHom N p R true) M)).hom x.2) := by
+  obtain ⟨x, y⟩ := x
+  induction x using H1_induction_on with | h x =>
+  induction y using H1_induction_on with | h y =>
+  refine AddMonoidHom.ext fun g ↦ ?_
+  obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
+  rw [Rep.amalgamDiff_apply, map_sub, sub_apply,
+    _root_.groupCohomology.H1IsoOfIsTrivial_hom_map, H1π_comp_map_apply,
+    H1IsoOfIsTrivial_H1π_apply_apply, TauCeti.groupCohomology.mapCocycles₁_apply,
+    Representation.IsIntertwiningMap.toRes_hom_apply]
+  simp
+
+variable [Fact p.Prime]
 
 /-- **Ihara's lemma at principal level in `H¹`.** Let `p` be a prime not dividing `N` and `M` a
 trivial representation. The kernel of the difference `H¹(Γ(N), M)² → H¹(Γ(N) ∩ Γ₀(p), M)` of the two
@@ -229,13 +286,10 @@ theorem _root_.Rep.ker_amalgamDiff_gammaAway_le_congruenceClassesH1 (hpN : p.Cop
       (congruenceClassesH1 (Gamma N) (Rep.res (gammaAwayVertexHom N p R false) M)).prod
         (congruenceClassesH1 (Gamma N) (Rep.res (gammaAwayVertexHom N p R true) M)) := by
   intro x hx
-  obtain ⟨z, rfl⟩ := (M.exact_amalgamRes_amalgamDiff_gammaAway hpN 1 x).1 hx
-  rw [Rep.amalgamRes_apply]
-  constructor <;> rw [SetLike.mem_coe, mem_congruenceClassesH1,
-    groupCohomology.H1IsoOfIsTrivial_hom_map]
-  all_goals
-    exact congruenceClassesOfLevel_totient_le (S := k) (B := M) hpN (Gamma N)
-      (comp_gammaAwayVertexHom_mem_congruenceClassesOfLevel R (Nat.ModEq.pow_totient hpN) _ _)
+  obtain ⟨h₁, h₂⟩ := ker_gammaAwayDegeneracyDiff_le_congruenceClasses hpN (LinearMap.mem_ker.2
+    ((M.H1IsoOfIsTrivial_hom_amalgamDiff_gammaAway hpN x).symm.trans
+      (by rw [LinearMap.mem_ker.1 hx, map_zero])))
+  exact ⟨(mem_congruenceClassesH1 _).2 h₁, (mem_congruenceClassesH1 _).2 h₂⟩
 
 /-- For a prime `p` not dividing `N` and a trivial representation `M` on which multiplication by
 `6 N` is injective, the difference `H¹(Γ(N), M)² → H¹(Γ(N) ∩ Γ₀(p), M)` of the two degeneracy

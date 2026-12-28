@@ -55,6 +55,8 @@ fundamental domain, and Serre's theorem applies.
   injective.
 * `TauCeti.gammaAwayEdgeHom_true_eq_iff`: the second embedding is determined by the matrix equation
   `γ A = A g`.
+* `TauCeti.gammaAwayEdgeHom_true_eq_iff_map_eq_conj`: the second embedding is conjugation by `A` on
+  rational matrices.
 * `TauCeti.gammaAwayVertexHom_mem_gammaOver`: both embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])` map
   `Γ(N) ∩ Γ(m)` into `Γ_m(ℤ[1/p])`.
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
@@ -132,6 +134,20 @@ theorem gammaAwayEdgeHom_true_eq_iff [NeZero p] (hpN : p.Coprime N)
   refine (isRegular_of_isLeftRegular_det ?_).right (key.trans h.symm)
   simpa using (IsRegular.of_ne_zero hp).left
 
+/-- The second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` is conjugation by `A = diag(p, 1)` on rational
+matrices, for `p ≠ 0`: the image of `g` is the matrix `γ` with `γ = A g A⁻¹` over `ℚ`. -/
+theorem gammaAwayEdgeHom_true_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N)
+    {g : ↥(Gamma N ⊓ Gamma0 p)} {γ : Gamma N} :
+    gammaAwayEdgeHom hpN true g = γ ↔
+      ((γ : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
+        diagonal ![(p : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
+          diagonal ![(p : ℚ)⁻¹, 1] := by
+  have hp : (p : ℚ) ≠ 0 := NeZero.ne _
+  rw [gammaAwayEdgeHom_true_eq_iff,
+    ← (Matrix.map_injective (Int.castRingHom ℚ).injective_int).eq_iff]
+  simp only [← Matrix.ext_iff, Fin.forall_fin_two]
+  simp [field]
+
 variable (p) (R : Type*) [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
 
 /-- The unit `p` of `ℤ[1/p]`. -/
@@ -164,7 +180,7 @@ theorem gammaAwayVertexHom_true_apply (γ : Gamma N) :
 theorem gammaAwayVertexHom_mem_gammaOver {m : ℕ} {γ : Gamma N}
     (hγ : (γ : SL(2, ℤ)) ∈ Gamma m) (b : Bool) :
     (gammaAwayVertexHom N p R b γ : SL(2, R)) ∈ GammaOver m R := by
-  cases b <;> simpa using GammaOver.map_intCastRingHom_mem_gammaOver hγ
+  cases b <;> simpa using map_intCastRingHom_mem_gammaOver hγ
 
 /-- The second embedding of `Γ(N)` in `Γ_N(ℤ[1/p])` is conjugation by `A⁻¹`, for
 `A = diag(p, 1)`: if `g` is the image of `γ` then `A g = γ A`. -/
