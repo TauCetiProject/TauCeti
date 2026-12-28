@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Cubical.Refined
 public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.AlgebraicTopology.CubicalModule.Connection.Fiber
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Cubical cycle complexes with supports
@@ -172,7 +173,6 @@ variable {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
 /-- With empty support, the complex of cubical cycles is acyclic. -/
 theorem acyclic_cubicalCycleSupportComplex_top :
     (cubicalCycleSupportComplex k X ⊤ j).Acyclic := by
-  have : IsIso (⊤ : X.Opens).ι := X.topIso_hom ▸ inferInstance
   have : IsIso (cubicalCycleRestrictionArrow k X ⊤ j).hom :=
     isIso_cubicalCycleModulePullback (Scheme.Opens.ι ⊤) (add_zero j)
   rw [cubicalCycleSupportComplex, Functor.intHomotopyFiber_obj,

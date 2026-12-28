@@ -511,10 +511,6 @@ theorem acyclic_mappingCocone_iff_quasiIso {K L : CochainComplex C ℤ} (φ : K 
     (mappingCocone φ).Acyclic ↔ QuasiIso φ := by
   rw [mappingCocone, acyclic_shift_iff, ← quasiIso_iff_acyclic_mappingCone]
 
-/-- The mapping cocone of an identity morphism is acyclic. -/
-lemma acyclic_mappingCocone_id (L : CochainComplex C ℤ) : (mappingCocone (𝟙 L)).Acyclic :=
-  (acyclic_mappingCocone_iff_quasiIso (𝟙 L)).2 inferInstance
-
 variable {K L : CochainComplex C ℤ} (φ : K ⟶ L)
 
 /-- The map `mappingCocone φ ⟶ mappingCocone (𝟙 L)` induced by the square from `φ` to `𝟙 L`;
@@ -588,7 +584,7 @@ theorem quasiIso_lift_of_shortExact (hS : S.ShortExact) :
   -- homology sequence of the short exact sequence
   -- `X₁ ⟶ mappingCocone S.g ⟶ mappingCocone (𝟙 X₃)`, whose third term is acyclic.
   have hT := shortExact_lift_toId hS
-  have hC := acyclic_mappingCocone_id S.X₃
+  have hC := (acyclic_mappingCocone_iff_quasiIso (𝟙 S.X₃)).2 inferInstance
   rw [quasiIso_iff]
   intro n
   rw [quasiIsoAt_iff_isIso_homologyMap]
