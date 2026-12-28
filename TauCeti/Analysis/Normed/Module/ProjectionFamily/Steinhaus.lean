@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
-public import TauCeti.Analysis.Normed.Module.SteinhausSum.Fubini
+public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 public import TauCeti.MeasureTheory.Function.Lp.Unconditional.Product
 
 /-!

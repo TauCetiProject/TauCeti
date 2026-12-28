@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.ProjectionFamily
+import TauCeti.Analysis.Normed.Module.SteinhausSum.Fubini
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -174,10 +175,13 @@ theorem exists_unconditional_and_hasPhaseSeriesBounds_lineBand
     (hr false) (hr true) ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
   have h := fourierMultiplierBound_norm_toNNReal hH.ne
   have ht := ENNReal.one_lt_ofReal.mpr hp
+  have aeIoo {s : Set ℝ} (hs : ∃ a b, s = Set.Ioo a b) : ∃ a b, s =ᵐ[volume] Set.Ioo a b := by
+    obtain ⟨a, b, rfl⟩ := hs
+    exact ⟨a, b, .rfl⟩
   intro K estimate
   constructor
   · obtain ⟨D, _, hd, hD⟩ := h.exists_intervalProjectionFamily ht ENNReal.ofReal_ne_top
-      exists_dyadicLineBand_eq_Ioo pairwise_disjoint_dyadicLineBand
+      (fun i ↦ aeIoo (exists_dyadicLineBand_eq_Ioo i)) pairwise_disjoint_dyadicLineBand.aedisjoint
       (fun _ hK ↦ hK.exists_finset_dyadicLineBand_cover_ae)
     refine ⟨D, hD, ?_⟩
     refine D.unconditional_and_hasPhaseSeriesBounds_of_steinhausMoment_bounds
@@ -192,7 +196,7 @@ theorem exists_unconditional_and_hasPhaseSeriesBounds_lineBand
       | none => exact ⟨_, _, inhomogeneousLineBand_none⟩
       | some b => rw [inhomogeneousLineBand_some]; exact exists_dyadicLineBand_eq_Ioo _
     obtain ⟨D, _, hd, hD⟩ := h.exists_intervalProjectionFamily ht ENNReal.ofReal_ne_top
-      hi pairwise_disjoint_inhomogeneousLineBand
+      (fun i ↦ aeIoo (hi i)) pairwise_disjoint_inhomogeneousLineBand.aedisjoint
       (fun _ hK _ ↦ hK.exists_finset_inhomogeneousLineBand_cover_ae)
     refine ⟨D, hD, ?_⟩
     refine D.unconditional_and_hasPhaseSeriesBounds_of_steinhausMoment_bounds

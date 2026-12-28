@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Rademacher bounds on Bochner spaces
@@ -107,5 +108,26 @@ theorem memLp_of_eLpNorm_steinhausMoment_lt_top {p : ℝ} (hp : 1 ≤ p) {r : �
     (eLpNorm_le_eLpNorm_steinhausMoment hp hg r).trans_lt hfin
 
 end Family
+
+open Filter in
+/-- A finite sum of elementary tensors with independent phases has norm equal to
+the Steinhaus moment of the vectors in any enumeration. -/
+theorem IndependentPhases.norm_sum_compLp_toSpanSingleton
+    {ι Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ}
+    {r : ι → Ω → Circle} (hr : IndependentPhases μ r)
+    {a : ι → Lp ℂ (.ofReal p) μ} (ha : ∀ i, ⇑(a i) =ᵐ[μ] fun ω ↦ (r i ω : ℂ))
+    (x : ι → X) (s : Finset ι) {n : ℕ} (e : s ≃ Fin n) :
+    ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton ℂ (x i)).compLp (a i)‖ =
+      steinhausMoment p (fun j ↦ x (e.symm j)) := by
+  have he : ⇑(∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton ℂ (x i)).compLp (a i)) =ᵐ[μ]
+      fun ω ↦ ∑ i : s, (r i ω : ℂ) • x i := by
+    refine (Lp.coeFn_sum_toSpanSingleton_compLp s a x).trans ?_
+    filter_upwards [(eventually_all_finset s).mpr (fun i _ ↦ ha i)] with ω hω
+    rw [← Finset.sum_coe_sort s (fun i ↦ a i ω • x i)]
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • x i) (hω i i.property)
+  have hr' := hr.precomp (g := fun i : s ↦ i.val) Subtype.val_injective
+  have H := hr'.eLpNorm_sum_smul_eq_ofReal_steinhausMoment e (fun i ↦ x i.val) p
+  rw [Lp.norm_def, eLpNorm_congr_ae he, H, ENNReal.toReal_ofReal (steinhausMoment_nonneg _)]
+  rfl
 
 end TauCeti

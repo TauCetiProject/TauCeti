@@ -142,22 +142,18 @@ theorem exists_projectionFamily_of_fourierMultiplierBound_indicator [Nontrivial 
   have ho : OrthogonalIdempotents P := by
     refine orthogonalIdempotents_of_fourier ht (fun i ↦ (hb i).isFourierSymbol) ?_ P hP
     intro i j
+    simp only [← ContinuousLinearMap.mul_def, ← Set.inter_indicator_mul]
     by_cases hij : i = j
     · subst j
-      filter_upwards with ξ
-      by_cases hx : ξ ∈ S i <;> simp [hx]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hd hij).eq] with ξ hξ
-    by_cases hx : ξ ∈ S i
-    · have hy : ξ ∉ S j := fun hy ↦ hξ ⟨hx, hy⟩
-      simp [hij, hy]
-    · simp [hij, hx]
+      simp [ContinuousLinearMap.mul_def]
+    simp only [ite_eq_right hij]
+    exact indicator_meas_zero (hd hij).eq
   let D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V)) := ⟨P, ho⟩
   have hD (i) (a : V → X) (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume) :
       (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a) := by
     have heq : (fun ξ ↦ (S i).indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ (a ξ)) =
-        (S i).indicator a := by
-      funext ξ
-      by_cases hx : ξ ∈ S i <;> simp [hx]
+        (S i).indicator a :=
+      (Set.indicator_smul_left (S i) (fun _ ↦ ContinuousLinearMap.id ℂ X) a).symm
     rw [← heq]
     exact hP i a ha hap
   exact ⟨D, hPnorm, D.dense_finiteSumsOfRanges_of_fourier_indicator hp ht hm hd hc hD, hD⟩

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Probability.RandomSums.Bochner
 
 /-!
@@ -48,27 +47,5 @@ theorem ofReal_steinhausMoment_Lp [Fact (1 ≤ ENNReal.ofReal p)]
   simp only [hx, Function.comp_apply]
   simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using
     hr.eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _) (fun i ↦ g i x) p
-
-variable {ι Ω E : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
-  [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- A finite sum of elementary tensors with independent phases has norm equal to
-the Steinhaus moment of the vectors in any enumeration. -/
-theorem IndependentPhases.norm_sum_compLp_toSpanSingleton
-    {r : ι → Ω → Circle} (hr : IndependentPhases ν r)
-    {a : ι → Lp ℂ (.ofReal p) ν} (ha : ∀ i, ⇑(a i) =ᵐ[ν] fun ω ↦ (r i ω : ℂ))
-    (x : ι → E) (s : Finset ι) {n : ℕ} (e : s ≃ Fin n) :
-    ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton ℂ (x i)).compLp (a i)‖ =
-      steinhausMoment p (fun j ↦ x (e.symm j)) := by
-  have he : ⇑(∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton ℂ (x i)).compLp (a i)) =ᵐ[ν]
-      fun ω ↦ ∑ i : s, (r i ω : ℂ) • x i := by
-    refine (Lp.coeFn_sum_toSpanSingleton_compLp s a x).trans ?_
-    filter_upwards [(eventually_all_finset s).mpr (fun i _ ↦ ha i)] with ω hω
-    rw [← Finset.sum_coe_sort s (fun i ↦ a i ω • x i)]
-    exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • x i) (hω i i.property)
-  have hr' := hr.precomp (g := fun i : s ↦ i.val) Subtype.val_injective
-  have H := hr'.eLpNorm_sum_smul_eq_ofReal_steinhausMoment e (fun i ↦ x i.val) p
-  rw [Lp.norm_def, eLpNorm_congr_ae he, H, ENNReal.toReal_ofReal (steinhausMoment_nonneg _)]
-  rfl
 
 end TauCeti

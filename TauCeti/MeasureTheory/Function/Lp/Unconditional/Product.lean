@@ -84,11 +84,11 @@ theorem tendsto_eLpNorm_sum_smul_sub_curryEquiv_symm
     Lp.ae_ae_curryEquiv_symm_apply 𝕜 hp g] with ω hω hr hg
   unfold S
   rw [Pi.sub_apply, hω, Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sub _ _)]
-  have he := (Lp.coeFn_finsetSum s (fun i ↦ a i ω • f i)).trans
-    (eventuallyEq_sum fun i _ ↦ Lp.coeFn_smul (a i ω) (f i))
+  have he := Lp.coeFn_finsetSum_smul_toLp (s := s) (fun i ↦ Lp.memLp (f i)) (fun i ↦ a i ω)
+  simp only [Lp.toLp_coeFn] at he
   refine eLpNorm_congr_ae ?_
   filter_upwards [he, hg] with x hx hxg
-  simp only [Pi.sub_apply, hx, Finset.sum_apply, Pi.smul_apply, hxg]
+  simp only [Pi.sub_apply, hx, hxg]
   exact congrArg (· - _) (Finset.sum_congr rfl fun i hi ↦ by rw [hr i hi])
 
 end HasSum
