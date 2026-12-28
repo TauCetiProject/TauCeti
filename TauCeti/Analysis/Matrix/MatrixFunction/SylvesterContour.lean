@@ -143,7 +143,8 @@ theorem sylvesterMap_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C 
 
 /-- **Entrywise solution on a separating cycle.** Suppose the cycle avoids both spectra.
 If its winding number is `k + 1` on the spectrum of `A` and `k` on the spectrum of `B`
-for some integer `k`, the entrywise integral gives the unique solution. -/
+for some integer `k`, then `X = (2πi)⁻¹ ∫_Γ (z I - A)⁻¹ C (z I - B)⁻¹ dz`, taken entry by
+entry, is the unique solution of `A X - X B = C`. -/
 theorem sylvesterMap_eq_iff_eq_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ)
     (C : Matrix m n ℂ) {Γ : Cycle} (hA : Γ.IsIn (resolventSet ℂ A))
     (hB : Γ.IsIn (resolventSet ℂ B)) {k : ℤ}
@@ -168,9 +169,9 @@ theorem sylvesterMap_eq_iff_eq_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n 
   rw [add_sub_cancel_left, one_smul] at hs
   rw [← he, ← hu.eq_iff (a := X), hs]
 
-/-- If the spectrum of `A` lies inside a circle and that of `B` outside the closed disc, the
-entrywise contour integral is the unique solution of the Sylvester equation
-`A X - X B = C`. -/
+/-- If the spectrum of `A` lies inside a circle and that of `B` outside the closed disc,
+then `X = (2πi)⁻¹ ∮ (z I - A)⁻¹ C (z I - B)⁻¹ dz`, taken entry by entry over the circle,
+is the unique solution of `A X - X B = C`. -/
 theorem sylvesterMap_eq_iff_eq_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ)
     (C : Matrix m n ℂ) {c : ℂ} {R : ℝ} (hA : spectrum ℂ A ⊆ ball c R)
     (hB : Disjoint (spectrum ℂ B) (closedBall c R)) {X : Matrix m n ℂ} :
