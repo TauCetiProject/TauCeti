@@ -89,7 +89,9 @@ theorem eq_top_iff_isUnit_jacobiMatrixAt_zero (ρ : Representation R G M)
     (hg : IsBasicInvariants (ρ.comp H.subtype) g e) {p : ι → MvPolynomial ι R}
     (hp : ∀ i, aeval (fun j ↦ (g j : SymmetricAlgebra R M)) (p i) = f i) :
     H = ⊤ ↔ IsUnit (TauCeti.jacobiMatrixAt p 0) := by
-  rw [← ρ.symmetricAlgebraInvariants_comp_subtype_eq_iff hρ H, eq_comm]
+  have htop := ρ.symmetricAlgebraInvariants_comp_of_surjective (⊤ : Subgroup G).subtype
+    (fun x ↦ ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩)
+  rw [← ρ.symmetricAlgebraInvariants_comp_subtype_eq_iff hρ H ⊤, htop, eq_comm]
   exact hf.symmetricAlgebraInvariants_eq_iff_isUnit_jacobiMatrixAt_zero hg hp
 
 end Representation

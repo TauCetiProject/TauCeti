@@ -184,19 +184,18 @@ theorem fixingSubgroup_symmetricAlgebraInvariants_comp_subtype
   simpa using IsGaloisGroup.fixingSubgroup_range_algebraMap G ρ.symmetricAlgebraInvariants
     (FixedPoints.subalgebra R (SymmetricAlgebra R M) H) (SymmetricAlgebra R M) H
 
-/-- For a faithful action of a finite group with `Sym M` a domain, a subgroup
-has the same polynomial invariants as the whole group exactly when it is the whole group. -/
+/-- For a faithful action of a finite group with `Sym M` a domain, two subgroups
+have the same polynomial invariants exactly when they are equal. -/
 theorem symmetricAlgebraInvariants_comp_subtype_eq_iff
-    (hρ : Function.Injective ρ) (H : Subgroup G) :
-    symmetricAlgebraInvariants (ρ.comp H.subtype) = ρ.symmetricAlgebraInvariants ↔ H = ⊤ := by
-  have htop := ρ.symmetricAlgebraInvariants_comp_of_surjective (⊤ : Subgroup G).subtype
-    (fun x ↦ ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩)
+    (hρ : Function.Injective ρ) (H K : Subgroup G) :
+    symmetricAlgebraInvariants (ρ.comp H.subtype) =
+      symmetricAlgebraInvariants (ρ.comp K.subtype) ↔ H = K := by
   constructor
   · intro h
-    rw [← ρ.fixingSubgroup_symmetricAlgebraInvariants_comp_subtype hρ H, h, ← htop]
-    exact ρ.fixingSubgroup_symmetricAlgebraInvariants_comp_subtype hρ ⊤
+    rw [← ρ.fixingSubgroup_symmetricAlgebraInvariants_comp_subtype hρ H, h]
+    exact ρ.fixingSubgroup_symmetricAlgebraInvariants_comp_subtype hρ K
   · rintro rfl
-    exact htop
+    rfl
 
 end IsDomain
 
