@@ -55,7 +55,13 @@ example : ‖((1 : ℝ) / (1 + 1 ^ 2)) • ContinuousLinearMap.id ℝ ℝ‖ = 1
 def quarterTurn : ℂ →ₗ.[ℝ] ℂ :=
   (LinearMap.mulLeft ℝ Complex.I).toPMap ⊤
 
+/-- The quarter turn is defined on all of `ℂ`. -/
+@[simp]
+theorem quarterTurn_domain : quarterTurn.domain = ⊤ :=
+  LinearMap.toPMap_domain _ _
+
 /-- The quarter turn sends `z` to `i z`. -/
+@[simp]
 theorem quarterTurn_apply (z : quarterTurn.domain) : quarterTurn z = Complex.I * z :=
   LinearMap.toPMap_apply _ _ z
 
@@ -79,6 +85,7 @@ theorem starProjection_span_one (z : ℂ) : (ℝ ∙ (1 : ℂ)).starProjection z
 def halfIm : ℂ →L[ℝ] ℂ := (1 / 2 : ℝ) • Complex.ofRealCLM ∘L Complex.imCLM
 
 /-- `halfIm z` is the real number `im z / 2`. -/
+@[simp]
 theorem halfIm_apply (z : ℂ) : halfIm z = ((z.im / 2 : ℝ) : ℂ) := by
   simp [halfIm]
   ring
@@ -90,11 +97,11 @@ theorem isAuxiliaryOperator_quarterTurn :
       LinearMap.id).IsAuxiliaryOperator halfIm := by
   refine LinearPMap.isAuxiliaryOperator_iff.2 fun h ↦ ⟨Complex.I * halfIm h, ?_, fun g z hz ↦ ?_⟩
   · refine (LinearPMap.mem_graph_comap_iff Function.injective_id).2 (mem_graph_quarterTurn.2 ?_)
-    simp [starProjection_span_one, halfIm_apply]
+    simp [starProjection_span_one]
   · have hz' : z = Complex.I * (ℝ ∙ (1 : ℂ)).starProjection g :=
       mem_graph_quarterTurn.1 ((LinearPMap.mem_graph_comap_iff Function.injective_id).1 hz)
     rw [hz']
-    simp [starProjection_span_one, halfIm_apply, Complex.inner, -Complex.ofReal_div]
+    simp [starProjection_span_one, Complex.inner, -Complex.ofReal_div]
     ring
 
 /-- `P i P = 0` for the projection `P` onto the real axis. -/
