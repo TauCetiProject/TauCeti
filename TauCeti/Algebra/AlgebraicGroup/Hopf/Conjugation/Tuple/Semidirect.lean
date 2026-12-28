@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
-import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Twisted conjugation on tuples
@@ -61,7 +60,7 @@ def cocycleCorepresentableBy {n : ℕ} (θ : FreeGroup (Fin n) →* Q) :
 
 /-- The point of the crossed cocycle with the values `x` on the generators is the evaluation at
 `x`. -/
-theorem cocycleCorepresentableBy_symm_ofFreeGroup {n : ℕ} (θ : FreeGroup (Fin n) →* Q)
+theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup {n : ℕ} (θ : FreeGroup (Fin n) →* Q)
     (S : CommAlgCat.{u} k) (x : Fin n → 𝐏[k, H].obj S) :
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm
         (CrossedCocycle.ofFreeGroup (α := (φ S).comp θ) x) =
@@ -97,10 +96,10 @@ theorem tupleAction_act_tupleEval {n : ℕ} (θ : FreeGroup (Fin n) →* Q) (S :
         fun i ↦ g⁻¹ * x i * (φ S (θ (FreeGroup.of i)) g⁻¹)⁻¹ :=
     CrossedCocycle.smul_ofFreeGroup _ _
   have e₁ := congrArg CommAlgCat.Hom.hom
-    (cocycleCorepresentableBy_symm_ofFreeGroup φ hφ θ S x)
+    (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ S x)
   have e₂ := congrArg CommAlgCat.Hom.hom ((congrArg
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm h').trans
-      (cocycleCorepresentableBy_symm_ofFreeGroup φ hφ θ S _))
+      (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ S _))
   exact (congrArg (fun p ↦ (tupleAction φ hφ θ).act p g) e₁).symm.trans (h.trans e₂)
 
 /-- The reindexing of the coordinates of tuples commutes with the actions by conjugation. -/

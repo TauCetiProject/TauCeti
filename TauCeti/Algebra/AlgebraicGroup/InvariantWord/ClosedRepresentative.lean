@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple.Semidirect
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coaction
 public import TauCeti.AlgebraicGeometry.Quotient.Character
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
-import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
-import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
@@ -102,7 +99,7 @@ private theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
       (cocycleInvariantsEquiv_symm_apply 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
         (cocycleCorepresentableBy φ hφ θ) (.of k k) c _).trans
         (congrArg (fun p : CommAlgCat.of k (⨂[k] _ : Fin n, H) ⟶ .of k k ↦ p.hom _)
-          (cocycleCorepresentableBy_symm_ofFreeGroup φ hφ θ (.of k k) x))
+          (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ (.of k k) x))
     rw [e.symm_apply_apply] at h₁
     refine h₁.symm.trans ((toCocycleInvariants_apply 𝐏[k, H] φ hφ θ f _ c).trans
       (congrArg (f.val (.of k k)) (funext fun i ↦ SemidirectProduct.ext ?_ ?_)))
