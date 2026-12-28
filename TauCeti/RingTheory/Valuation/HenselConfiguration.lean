@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.Tactic.FieldSimp
 import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Polynomial.Basic
 
 /-!
@@ -75,6 +76,13 @@ theorem isHenselConfiguration_iff_of_isRoot (hf : f.IsRoot a) :
     v.IsHenselConfiguration f a ↔ f.derivative.eval a ≠ 0 := by
   simp [isHenselConfiguration_def, hf.eq_zero]
 
+/-- At a point where `f` does not vanish, a Hensel configuration is given by `f' a ≠ 0` and the
+inequalities `v (fᵢ a) * v (f a / f' a) ^ i < v (f a)` for `i ≥ 2`. -/
+theorem isHenselConfiguration_iff_of_eval_ne_zero (hf : f.eval a ≠ 0) :
+    v.IsHenselConfiguration f a ↔ f.derivative.eval a ≠ 0 ∧ ∀ i, 2 ≤ i →
+      v ((hasseDeriv i f).eval a) * v (f.eval a / f.derivative.eval a) ^ i < v (f.eval a) := by
+  simp only [isHenselConfiguration_def, hf, false_or]
+
 /-- Equivalent valuations have the same Hensel configurations. -/
 theorem IsEquiv.isHenselConfiguration_iff {Γ'₀ : Type*} [LinearOrderedCommGroupWithZero Γ'₀]
     {v' : Valuation K Γ'₀} (h : v.IsEquiv v') :
@@ -125,13 +133,6 @@ theorem eval_derivative_ne_zero (h : v.IsHenselConfiguration f a) : f.derivative
 
 variable {O : Type*} [CommRing O] [Algebra O K]
 
-/-- A point `b` with `v (b - a) ≤ v u` has the form `u * z + a` with `z` integral. -/
-private theorem exists_eq_mul_add (hv : v.Integers O) {u : K} (hu : u ≠ 0)
-    (hba : v (b - a) ≤ v u) : ∃ z : O, b = u * algebraMap O K z + a := by
-  obtain ⟨z, hz⟩ := hv.exists_of_le_one (r := (b - a) / u)
-    (by rwa [map_div₀, div_le_one₀ (v.pos_iff.2 hu)])
-  exact ⟨z, by rw [hz, mul_div_cancel₀ _ hu, sub_add_cancel]⟩
-
 /-- The rescaled polynomial `f (a + (f a / f' a) * Y) / f a` of a Hensel configuration with
 `f a ≠ 0` is integral and reduces to `1 + Y`. -/
 private theorem exists_rescaled [IsLocalRing O] (hv : v.Integers O)
@@ -147,7 +148,7 @@ private theorem exists_rescaled [IsLocalRing O] (hv : v.Integers O)
   have hG2 (i : ℕ) (hi : 2 ≤ i) : v ((f.eval a)⁻¹ * (taylor a f).coeff i * u ^ i) < 1 := by
     rw [taylor_coeff, mul_assoc, map_mul, map_inv₀, map_mul, map_pow,
       inv_mul_lt_one₀ (v.pos_iff.2 hfa)]
-    exact h.2.resolve_left hfa i hi
+    exact ((isHenselConfiguration_iff_of_eval_ne_zero hfa).1 h).2 i hi
   have hle (i : ℕ) : v ((f.eval a)⁻¹ * (taylor a f).coeff i * u ^ i) ≤ 1 := by
     match i with
     | 0 => rw [hG0, map_one]
@@ -186,7 +187,8 @@ theorem valuation_sub_eq (h : v.IsHenselConfiguration f a) (hb : f.IsRoot b)
   · simpa [hfa] using hba
   have hv := valuationSubring.integers v
   obtain ⟨g, hg, hgf⟩ := h.exists_rescaled hv hfa
-  obtain ⟨z, rfl⟩ := exists_eq_mul_add hv (div_ne_zero hfa h.eval_derivative_ne_zero) hba
+  obtain ⟨z, hbz⟩ := hv.exists_eq_mul_of_le hba
+  obtain rfl := sub_eq_iff_eq_add.1 hbz
   -- The residue of `z` is the root `-1` of `1 + Y`, so `z` is a unit.
   have hz : 1 + residue _ z = 0 := by
     simpa [hg, ((hgf z).2 hb).eq_zero] using eval_map_apply (residue _) z (p := g)
@@ -213,7 +215,8 @@ theorem existsUnique_isRoot [HenselianLocalRing O] (hv : v.Integers O)
   refine ⟨_, ⟨(hgf z).1 hz, ?_⟩, fun b ⟨hb, hba⟩ ↦ ?_⟩
   · rw [add_sub_cancel_right, map_mul]
     exact mul_le_of_le_one_right' (hv.map_le_one z)
-  · obtain ⟨w, rfl⟩ := exists_eq_mul_add hv (div_ne_zero hfa h.eval_derivative_ne_zero) hba
+  · obtain ⟨w, hbw⟩ := hv.exists_eq_mul_of_le hba
+    obtain rfl := sub_eq_iff_eq_add.1 hbw
     have hw := (hgf w).2 hb
     rw [hz_unique w ⟨hw, (residue_eq_zero_iff _).1
       (by simpa [hw.eq_zero, add_comm] using (hres w).symm)⟩]
