@@ -59,7 +59,7 @@ namespace TauCeti.BMWAlgebra
 
 /-- The defining relation `z δ - (z + (λ⁻¹ - λ))` of the generic ring, as a polynomial in `δ` over
 the polynomials in `z` over the Laurent polynomials in `λ`. -/
-noncomputable def genericRelation : ℤ[T;T⁻¹][X][X] :=
+private noncomputable def genericRelation : ℤ[T;T⁻¹][X][X] :=
   .C .X * .X - .C (.X + .C (T (-1) - T 1))
 
 /-- **The generic ring** `Λ = ℤ[λ^{±1}, z, δ] / (λ⁻¹ - λ - z (δ - 1))` of Morton and Wassermann,
@@ -69,7 +69,7 @@ def GenericRing : Type :=
 
 namespace GenericRing
 
-noncomputable instance : CommRing GenericRing :=
+@[no_expose] noncomputable instance : CommRing GenericRing :=
   inferInstanceAs (CommRing (AdjoinRoot genericRelation))
 
 /-- The quotient map onto the generic ring. -/
@@ -213,14 +213,20 @@ private theorem toLaurent_mk_C (p : ℤ[T;T⁻¹][X]) :
     · simpa [z_eq_mk] using toLaurent_z
   exact congr($h p)
 
+/-- A power of `z` clears `δ` from every element of the generic ring. -/
+private theorem exists_z_pow_mul_eq_mk_C (x : GenericRing) :
+    ∃ (n : ℕ) (p : ℤ[T;T⁻¹][X]), z ^ n * x = mk (.C p) := by
+  -- `GenericRing` is by definition `AdjoinRoot genericRelation`, where `genericRelation` has the
+  -- form `C a * X - C g` with `a = X`, and `mk ∘ C` is by definition `AdjoinRoot.of`.
+  obtain ⟨n, p, hp⟩ : ∃ (n : ℕ) (p : ℤ[T;T⁻¹][X]), mk (.C (.X ^ n)) * x = mk (.C p) :=
+    AdjoinRoot.exists_of_pow_mul_eq_of_C_mul_X_sub_C x
+  exact ⟨n, p, by rwa [map_pow, map_pow, ← z_eq_mk] at hp⟩
+
 /-- **The generic ring embeds into the Laurent polynomials** in `λ` and `z`. -/
 theorem toLaurent_injective : Function.Injective toLaurent := by
   rw [injective_iff_map_eq_zero]
   intro x hx
-  -- A power of `z` clears `δ` from `x`.
-  obtain ⟨n, p, hp⟩ : ∃ (n : ℕ) (p : ℤ[T;T⁻¹][X]), mk (.C (.X ^ n)) * x = mk (.C p) :=
-    AdjoinRoot.exists_of_pow_mul_eq_of_C_mul_X_sub_C x
-  rw [map_pow, map_pow, ← z_eq_mk] at hp
+  obtain ⟨n, p, hp⟩ := exists_z_pow_mul_eq_mk_C x
   have h : Polynomial.toLaurent p = 0 := by
     rw [← toLaurent_mk_C, ← hp, map_mul, hx, mul_zero]
   rw [Polynomial.toLaurent_eq_zero.mp h, map_zero, map_zero] at hp

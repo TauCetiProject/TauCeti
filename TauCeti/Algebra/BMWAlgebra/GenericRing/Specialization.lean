@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Algebra.BMWAlgebra.GenericRing.Basic
 public import Mathlib.Data.Int.Interval
-import TauCeti.Algebra.Polynomial.Laurent.GeomSum
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
 /-!
 # Specializations of the generic ring of the Birman–Murakami–Wenzl algebras
 
-The generic ring `Λ = ℤ[λ^{±1}, z, δ] / (λ⁻¹ - λ - z (δ - 1))` of Morton and Wassermann specializes
-to the parameter rings of three classical families of algebras.
+This file constructs specializations of the generic ring
+`Λ = ℤ[λ^{±1}, z, δ] / (λ⁻¹ - λ - z (δ - 1))` of Morton and Wassermann: two to the parameters of the
+Brauer algebra, and one for each `m` to those of the quantum symplectic action.
 
 * At `λ = 1` and `z = 0` the skein relation says that the two crossings agree, and `δ` is free:
   these are the parameters of the Brauer algebra over `ℤ[δ]`.
@@ -36,7 +37,7 @@ to the parameter rings of three classical families of algebras.
 
 * `TauCeti.BMWAlgebra.GenericRing.brauerSpecialization_comp_signInvolution`: the specialization at
   `λ = -1` is the one at `λ = 1` after the sign involution.
-* `TauCeti.BMWAlgebra.GenericRing.eval₂_comp_symplecticSpecialization`: the symplectic
+* `TauCeti.BMWAlgebra.GenericRing.eval₂_id_one_comp_symplecticSpecialization`: the symplectic
   specialization at `q = 1` is the specialization at `λ = -1` with `δ = -2m`.
 
 ## References
@@ -149,28 +150,35 @@ theorem brauerSpecialization_comp_signInvolution :
 
 /-! ### The symplectic specializations -/
 
+private theorem val_neg_genericUnit_zpow (m : ℕ) :
+    (↑(-genericUnit ℤ ^ (-(2 * m + 1 : ℤ))) : ℤ[T;T⁻¹]) = -T (-(2 * m + 1)) := by
+  rw [Units.val_neg, LaurentPolynomial.genericUnit_zpow_val]
+
+private theorem val_inv_neg_genericUnit_zpow (m : ℕ) :
+    (↑(-genericUnit ℤ ^ (-(2 * m + 1 : ℤ)))⁻¹ : ℤ[T;T⁻¹]) = -T (2 * m + 1) := by
+  rw [inv_neg, ← zpow_neg, neg_neg, Units.val_neg, LaurentPolynomial.genericUnit_zpow_val]
+
 /-- **The symplectic specialization** `Λ → ℤ[q, q⁻¹]` of the generic ring, with
 `λ ↦ -q^{-(2m+1)}`, `z ↦ q - q⁻¹` and `δ ↦ 1 - ∑_{i=-m}^{m} q^{2i}`. -/
 noncomputable def symplecticSpecialization (m : ℕ) : GenericRing →+* ℤ[T;T⁻¹] :=
   lift (-genericUnit ℤ ^ (-(2 * m + 1 : ℤ))) (T 1 - T (-1))
       (1 - ∑ i ∈ Icc (-(m : ℤ)) m, T (2 * i)) <| by
-    rw [sub_sub_cancel_left, mul_neg, LaurentPolynomial.T_one_sub_T_neg_one_mul_sum_Icc_T, inv_neg,
-      ← zpow_neg, neg_neg, Units.val_neg, Units.val_neg, LaurentPolynomial.genericUnit_zpow_val,
-      LaurentPolynomial.genericUnit_zpow_val]
-    ring
+    -- The loop parameter is `1 - [2m + 1]_q`, and `(q - q⁻¹) [2m + 1]_q = q^(2m+1) - q^(-(2m+1))`.
+    rw [val_neg_genericUnit_zpow, val_inv_neg_genericUnit_zpow,
+      ← laurentQuantumInteger_two_mul_add_one_eq_sum_Icc]
+    linear_combination T_sub_T_neg_mul_laurentQuantumInteger (2 * m + 1)
 
 variable (m : ℕ)
 
 @[simp]
 theorem symplecticSpecialization_lam :
     symplecticSpecialization m lam = -T (-(2 * m + 1)) := by
-  rw [symplecticSpecialization, lift_lam, Units.val_neg, LaurentPolynomial.genericUnit_zpow_val]
+  rw [symplecticSpecialization, lift_lam, val_neg_genericUnit_zpow]
 
 @[simp]
 theorem symplecticSpecialization_inv_lam :
     symplecticSpecialization m ↑lam⁻¹ = -T (2 * m + 1) := by
-  rw [symplecticSpecialization, lift_inv_lam, inv_neg, ← zpow_neg, neg_neg, Units.val_neg,
-    LaurentPolynomial.genericUnit_zpow_val]
+  rw [symplecticSpecialization, lift_inv_lam, val_inv_neg_genericUnit_zpow]
 
 @[simp]
 theorem symplecticSpecialization_z : symplecticSpecialization m z = T 1 - T (-1) := by
@@ -191,7 +199,7 @@ theorem symplecticSpecialization_one_δ :
 
 /-- **The symplectic specialization at `q = 1`** is the Brauer specialization at `λ = -1` with loop
 parameter `δ = -2m`. -/
-theorem eval₂_comp_symplecticSpecialization :
+theorem eval₂_id_one_comp_symplecticSpecialization :
     (LaurentPolynomial.eval₂ (.id ℤ) 1).comp (symplecticSpecialization m) =
       (Polynomial.evalRingHom (-2 * m : ℤ)).comp negBrauerSpecialization := by
   ext

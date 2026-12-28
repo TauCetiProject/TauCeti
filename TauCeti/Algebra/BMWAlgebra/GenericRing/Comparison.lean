@@ -32,8 +32,9 @@ the literature with other names for its parameters, and with the skein parameter
 
 ## Main results
 
-* `TauCeti.BMWAlgebra.GenericRing.existsUnique_comp_toEnyangGoodmanRing`: a homomorphism `f` from
-  `Λ` with `f z = q - q⁻¹` extends uniquely to the ring of Enyang and Goodman.
+* `TauCeti.BMWAlgebra.GenericRing.existsUnique_comp_toEnyangGoodmanRing`: for a unit `v` with
+  `f z = v - v⁻¹`, a homomorphism `f` from `Λ` extends uniquely to a homomorphism from the ring of
+  Enyang and Goodman with `q ↦ v`.
 
 ## References
 
@@ -54,7 +55,7 @@ namespace TauCeti.BMWAlgebra
 
 /-- The defining relation `(1 - x) z + (r - r⁻¹)` of Hu's ring, as a polynomial in `x` over the
 polynomials in `z` over the Laurent polynomials in `r`. -/
-noncomputable def huRelation : ℤ[T;T⁻¹][X][X] :=
+private noncomputable def huRelation : ℤ[T;T⁻¹][X][X] :=
   (1 - .X) * .C .X + .C (.C (T 1 - T (-1)))
 
 /-- **Hu's ring** `ℤ[r^{±1}, z, x] / ((1 - x) z + (r - r⁻¹))` of parameters of the
@@ -64,7 +65,7 @@ def HuRing : Type :=
 
 namespace HuRing
 
-noncomputable instance : CommRing HuRing :=
+@[no_expose] noncomputable instance : CommRing HuRing :=
   inferInstanceAs (CommRing (AdjoinRoot huRelation))
 
 /-- The quotient map onto Hu's ring. -/
@@ -102,7 +103,7 @@ private theorem x_eq_mk : x = mk .X := by
   simp [x]
 
 /-- **The defining relation of Hu's ring**: `(1 - x) z + (r - r⁻¹) = 0`. -/
-theorem one_sub_x_mul_z_add : (1 - x) * z + (↑r - ↑r⁻¹) = 0 := by
+theorem one_sub_x_mul_z_add_r_sub_inv_r_eq_zero : (1 - x) * z + (↑r - ↑r⁻¹) = 0 := by
   have h := mk_huRelation
   simp only [huRelation, map_add, map_sub, map_mul, map_one] at h
   rwa [val_r, val_inv_r, z_eq_mk, x_eq_mk]
@@ -156,7 +157,7 @@ end HuRing
 
 /-- The defining relation `(q⁻¹ - q) (δ - 1) - (ζ⁻¹ - ζ)` of the ring of Enyang and Goodman, as a
 polynomial in `δ` over the Laurent polynomials in `q` over the Laurent polynomials in `ζ`. -/
-noncomputable def enyangGoodmanRelation : ℤ[T;T⁻¹][T;T⁻¹][X] :=
+private noncomputable def enyangGoodmanRelation : ℤ[T;T⁻¹][T;T⁻¹][X] :=
   .C (T (-1) - T 1) * (.X - 1) - .C (.C (T (-1) - T 1))
 
 /-- **The ring of Enyang and Goodman** `ℤ[ζ^{±1}, q^{±1}, δ] / (ζ⁻¹ - ζ - (q⁻¹ - q) (δ - 1))` of
@@ -166,7 +167,7 @@ def EnyangGoodmanRing : Type :=
 
 namespace EnyangGoodmanRing
 
-noncomputable instance : CommRing EnyangGoodmanRing :=
+@[no_expose] noncomputable instance : CommRing EnyangGoodmanRing :=
   inferInstanceAs (CommRing (AdjoinRoot enyangGoodmanRelation))
 
 /-- The quotient map onto the ring of Enyang and Goodman. -/
@@ -274,7 +275,7 @@ noncomputable def equivHuRing : GenericRing ≃+* HuRing :=
   .ofRingHom
     (lift HuRing.r⁻¹ HuRing.z HuRing.x <| by
       rw [inv_inv]
-      linear_combination HuRing.one_sub_x_mul_z_add)
+      linear_combination HuRing.one_sub_x_mul_z_add_r_sub_inv_r_eq_zero)
     (HuRing.lift lam⁻¹ z δ <| by
       rw [inv_inv]
       linear_combination inv_lam_sub_lam)
