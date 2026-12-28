@@ -68,7 +68,7 @@ theorem specOverMap_comp_eq_self_of_zpow_eq_one {R : Type u} [CommRing R]
   -- `j : Spec M ⟶ Spec O` over `Spec R`; by the valuative criterion, restriction along `j` is
   -- bijective on points of `A`, so `x` extends to a point `X` over `O`
   let j := specOverMap (IsScalarTower.toAlgHom R O M)
-  obtain ⟨hinj, hsurj⟩ := bijective_specOverMap_comp (O := O) (M := M) A.toOver
+  obtain ⟨hinj, hsurj⟩ := A.toOver.specOverMap_comp_bijective (O := O) (M := M)
   obtain ⟨X, hX⟩ : ∃ X, j ≫ X = x := hsurj x
   -- `σ` and `σO` are compatible with `j`
   have hσj : specOverMap σ ≫ j = j ≫ specOverMap σO := by

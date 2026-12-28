@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.RingTheory.DedekindDomain.Factorization
-import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.AbelianScheme.SpreadingOut
 
 /-!
@@ -26,6 +26,8 @@ model.
 
 ## Main results
 
+* `AbelianVariety.hasGoodModel_adicCompletion_of_baseChange_iso`: good reduction over `K_v` when `A`
+  is the generic fibre of an abelian scheme over `R[1/f]` and `f ∉ v`.
 * `AbelianVariety.finite_setOf_not_hasGoodModel_adicCompletion`: good reduction over the completions
   at all but finitely many primes.
 
@@ -46,9 +48,9 @@ universe u
 variable {R : Type u} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K]
 
-/-- If `A` is the generic fibre of an abelian scheme over `R[1/f]` and `f ∉ v`, the base change of
-`A` to `K_v` has good reduction. -/
-private theorem hasGoodModel_adicCompletion_of_notMem {A : AbelianVariety K} {f : R}
+/-- **Good reduction at the primes of an explicit model.** If `A` is the generic fibre of an abelian
+scheme over `R[1/f]` and `f ∉ v`, the base change of `A` to `K_v` has good reduction. -/
+theorem hasGoodModel_adicCompletion_of_baseChange_iso {A : AbelianVariety K} {f : R}
     {B : AbelianScheme (Spec (.of (Localization.Away f)))}
     {k : Spec (.of K) ⟶ Spec (.of (Localization.Away f))}
     (hk : k ≫ Spec.algebraMap R (Localization.Away f) = Spec.algebraMap R K)
@@ -57,6 +59,9 @@ private theorem hasGoodModel_adicCompletion_of_notMem {A : AbelianVariety K} {f 
     (A.baseChange (v.adicCompletion K)).HasGoodModel 𝒪[v.adicCompletion K] := by
   let g : R →+* 𝒪[v.adicCompletion K] := (algebraMap R (v.adicCompletion K)).codRestrict _
     v.algebraMap_mem_integer_adicCompletion
+  -- `g` is the corestriction of `R → K_v` to the ring of integers, so this holds elementwise
+  have hg' : (algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K)).comp g =
+      algebraMap R (v.adicCompletion K) := RingHom.ext fun _ ↦ rfl
   -- `f` is a unit in the ring of integers of `K_v`
   have hg : IsUnit (g f) := by
     refine (IsLocalRing.residue_ne_zero_iff_isUnit _).1 fun h ↦ hv ?_
@@ -74,8 +79,7 @@ private theorem hasGoodModel_adicCompletion_of_notMem {A : AbelianVariety K} {f 
     rw [← cancel_mono (Spec.algebraMap R (Localization.Away f)), Category.assoc, Category.assoc, hk,
       ← Spec.map_comp, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
       ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, IsLocalization.Away.lift_comp,
-      ← IsScalarTower.algebraMap_eq]
-    rfl
+      ← IsScalarTower.algebraMap_eq, hg']
   exact (hasGoodModel_def _ _).2 ⟨B.baseChange j, ⟨AbelianScheme.toOverFunctor.mapIso
     (B.baseChangeCompIsoOfEq s hcomm ≪≫ (B.baseChangeCompIsoOfEq t rfl).symm ≪≫
       (AbelianScheme.baseChangeFunctor t).mapIso e ≪≫
@@ -93,7 +97,7 @@ theorem finite_setOf_not_hasGoodModel_adicCompletion (A : AbelianVariety K) :
     rwa [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]
   refine (Ideal.finite_factors hf').subset fun v hv ↦ ?_
   by_contra h
-  exact hv (hasGoodModel_adicCompletion_of_notMem hk e fun hfv ↦
+  exact hv (hasGoodModel_adicCompletion_of_baseChange_iso hk e fun hfv ↦
     h (Ideal.dvd_span_singleton.2 hfv))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

@@ -37,7 +37,7 @@ field.
 
 * `AbelianVariety.HasGoodModel.exists_injective_monoidHom`: the points of `A` over extensions of
   the ground field embed into the points of a good model.
-* `AbelianVariety.HasGoodModel.map_eq_self_of_zsmul_map_eq`: the statement for an automorphism of
+* `AbelianVariety.HasGoodModel.map_eq_self_of_zsmul_map_eq`: the statement for an endomorphism of
   the fraction field of a valuation ring over the base of a good model.
 * `AbelianVariety.HasGoodModel.map_eq_self_of_mem_inertiaSubgroup`: the statement for points over
   the algebraic closure of a local field.
@@ -65,7 +65,7 @@ open TauCeti.ContCohomology
 
 universe u
 
-/-! ### Automorphisms acting trivially on a residue field -/
+/-! ### Endomorphisms acting trivially on a residue field -/
 
 section ValuationRing
 
@@ -74,8 +74,7 @@ variable {K : Type u} [Field K] {A : AbelianVariety K} {R : Type u} [CommRing R]
 /-- **The points of a variety with good reduction as points of the good model.** Let `A` be an
 abelian variety over `K` with good reduction over `R`. There is an abelian scheme `𝒜` over `R` such
 that, for every extension `M` of `K`, the group of `M`-valued points of `A` embeds into that of `𝒜`,
-compatibly with the endomorphisms of `M` over `K`. The isomorphism of schemes in the definition of
-good reduction need not respect the group laws; its translate that preserves the unit does. -/
+compatibly with the endomorphisms of `M` over `K`. -/
 theorem HasGoodModel.exists_injective_monoidHom (h : A.HasGoodModel R) :
     ∃ 𝒜 : AbelianScheme (Spec (.of R)), ∀ (M : Type u) [Field M] [Algebra K M] [Algebra R M]
       [IsScalarTower R K M],
@@ -89,9 +88,11 @@ theorem HasGoodModel.exists_injective_monoidHom (h : A.HasGoodModel R) :
   let G : Grp (Over (Spec (.of K))) := (Over.pullback s).mapGrp.obj (Grp.mk 𝒜.toOver)
   let i : A.toOver ⟶ G.X := e.inv
   have : Mono i := inferInstanceAs (Mono e.inv)
+  -- the structure morphism of `G.X` is by definition the second projection of the pullback
   have : IsSeparated G.X.hom :=
     inferInstanceAs (IsSeparated (Limits.pullback.snd 𝒜.toOver.hom s))
-  -- the translate `g` of `i` that preserves the unit is a homomorphism
+  -- the isomorphism `i` of schemes need not respect the group laws, but its translate `g` that
+  -- preserves the unit is a homomorphism
   obtain ⟨g, ⟨_, hgi⟩, -⟩ := existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat
     (fun V ↦ A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral V) i
   have : Mono g := mono_of_mono_fac hgi

@@ -36,6 +36,9 @@ nontrivially on `V` at places outside `S`.
 
 ## Main results
 
+* `TauCeti.RestrictedRamification.exists_distribMulAction_galoisGroupS`: the action on a finite
+  discrete `Gal(Ω / F)`-module factors through `G_{F,T}` for a finite set `T`, which may be chosen
+  to contain a given finite set, and `H¹(G_{F,T}, V)` is finite.
 * `TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`: the classes of
   `H¹(G_F, V)` unramified at every prime above a place outside a finite set form a finite set.
 * `TauCeti.RestrictedRamification.finite_unramifiedOutsideH1`: the group of classes unramified
@@ -43,24 +46,22 @@ nontrivially on `V` at places outside `S`.
 
 ## Implementation notes
 
-The proof does not use class field theory. The action on `V` factors through a finite Galois
-extension `E / F`; let `T` be `S` together with the places ramified in `E`. The inertia groups above
-the places outside `T` act trivially on `V`, so on them a class unramified there is represented by
-any of its cocycles `z`, which vanishes there. Hence `z` vanishes on the closed normal subgroup
-that these inertia groups generate
+The proofs do not use class field theory. The action on `V` factors through a finite Galois
+extension `E / F`; let `T` be `S` together with the places ramified in `E`. Then `E` lies in the
+maximal extension of `F` unramified outside `T`, so `G_{F,T}` acts continuously on `V`
+(`MonoidHom.distribMulActionOfSurjective`, `TauCeti.continuousSMul_of_isOpenMap`), and
+`H¹(G_{F,T}, V)` is finite (`TauCeti.RestrictedRamification.finite_H1_galoisGroupS`).
+
+The inertia groups above the places outside `T` act trivially on `V`, so on them a class unramified
+there is represented by any of its cocycles `z`, which vanishes there. Hence `z` vanishes on the
+closed normal subgroup that these inertia groups generate
 (`groupCohomology.IsCocycle₁.topologicalClosure_normalClosure_le_zeroLocus`), which contains the
 kernel of `G_F → G_{F,T}` (`TauCeti.RestrictedRamification.fixingSubgroup_maxUnramifiedOutside_le`;
-together `TauCeti.RestrictedRamification.apply_eq_zero_of_restrictionS_eq_one`). Applied to the
-closed normal subgroup of elements acting trivially on `V`, the same lemma shows that the kernel of
-`G_F → G_{F,T}` acts trivially on `V`
-(`TauCeti.RestrictedRamification.smul_eq_self_of_restrictionS_eq_one`), so `G_{F,T}` acts
-continuously on `V` (`MonoidHom.distribMulActionOfSurjective`,
-`TauCeti.continuousSMul_of_isOpenMap`), and `z` descends to a cocycle of `G_{F,T}`
-(`TauCeti.ContCohomology.descendZ1Along`). Finally `H¹(G_{F,T}, V)` is finite
-(`TauCeti.RestrictedRamification.finite_H1_galoisGroupS`).
+together `TauCeti.RestrictedRamification.apply_eq_zero_of_restrictionS_eq_one`), and `z` descends to
+a cocycle of `G_{F,T}` (`TauCeti.ContCohomology.descendZ1Along`).
 
-For the separable closure the proof has the same outline, but the descent to `G_{F,T}` is the
-isomorphism `TauCeti.RestrictedRamification.galoisGroupSH1AddEquivUnramifiedOutsideH1`.
+For the separable closure the descent of classes to `G_{F,T}` is the isomorphism
+`TauCeti.RestrictedRamification.galoisGroupSH1AddEquivUnramifiedOutsideH1`.
 
 ## References
 
@@ -81,6 +82,44 @@ universe u
 
 variable {F : Type u} [Field F] [NumberField F]
 
+/-- **A finite module over `Gal(Ω / F)` is a module over some `G_{F,T}`.** Let `F` be a number
+field, `Ω` a normal extension of `F`, `S` a finite set of finite places of `F` and `V` a finite
+discrete `Gal(Ω / F)`-module. There is a finite set `T ⊇ S` such that the action on `V` factors
+through a continuous action of `G_{F,T}`, and `H¹(G_{F,T}, V)` is finite. -/
+theorem exists_distribMulAction_galoisGroupS {Ω : Type u} [Field Ω] [Algebra F Ω] [Normal F Ω]
+    {S : Set (HeightOneSpectrum (𝓞 F))} (hS : S.Finite) (V : Type u) [AddCommGroup V] [Finite V]
+    [TopologicalSpace V] [DiscreteTopology V] [DistribMulAction Gal(Ω/F) V]
+    [ContinuousSMul Gal(Ω/F) V] :
+    ∃ T : Set (HeightOneSpectrum (𝓞 F)), S ⊆ T ∧ T.Finite ∧
+      ∃ _ : DistribMulAction (galoisGroupS F Ω T) V,
+        (∀ (g : Gal(Ω/F)) (m : V), restrictionS F Ω T g • m = g • m) ∧
+          ∃ _ : ContinuousSMul (galoisGroupS F Ω T) V, Finite (H1 (galoisGroupS F Ω T) V) := by
+  -- the action factors through `Gal(E / F)` for a finite normal subextension `E`
+  obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal F Ω
+    ((MulAction.toPermHom Gal(Ω/F) V).ker : Set Gal(Ω/F))).1
+      ((isOpen_ker_toPermHom Gal(Ω/F) V).mem_nhds (one_mem _))
+  have : NumberField E := NumberField.of_module_finite F E
+  -- `T`: the places in `S` and those ramified in `E`, so that `E` lies in `F_T`
+  let T := S ∪ (Chebotarev.ramifiedPrimes F E : Set (HeightOneSpectrum (𝓞 F)))
+  have hET : E ≤ maxUnramifiedOutside F Ω T := le_maxUnramifiedOutside fun v hv ↦
+    (Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).1 fun h ↦ hv (Or.inr h)
+  -- the kernel of `Gal(Ω / F) → G_{F,T}` fixes `E`, so it acts trivially on `V`
+  have hr : Function.Surjective (restrictionS F Ω T : Gal(Ω/F) →* galoisGroupS F Ω T) :=
+    restrictionS_surjective F Ω T
+  let _ : DistribMulAction (galoisGroupS F Ω T) V :=
+    (restrictionS F Ω T : Gal(Ω/F) →* _).distribMulActionOfSurjective hr fun _ hg ↦
+      (MulAction.mem_ker_toPermHom_iff (G := Gal(Ω/F))).1 <| hE <|
+        IntermediateField.fixingSubgroup_antitone hET ((restrictionS_eq_one_iff F Ω T).1 hg)
+  have hsmul (g : Gal(Ω/F)) (m : V) : restrictionS F Ω T g • m = g • m :=
+    MonoidHom.smul_distribMulActionOfSurjective _ hr _ g m
+  have hc : ContinuousSMul (galoisGroupS F Ω T) V :=
+    continuousSMul_of_isOpenMap (r := (restrictionS F Ω T : Gal(Ω/F) →* _))
+      (isOpenMap_restrictionS F Ω T) hsmul
+  have hT : T.Finite := hS.union (Finset.finite_toSet _)
+  have := finite_H1_galoisGroupS (Ω := Ω) T hT V
+  exact ⟨T, Set.subset_union_left, hT, _, hsmul, hc,
+    Finite.of_equiv _ (explicitH1AddEquivContinuousCohomology _ V).symm.toEquiv⟩
+
 /-- **Finiteness of the classes unramified outside `S`.** Let `F` be a number field, `S` a finite
 set of finite places of `F` and `V` a finite discrete `G_F`-module. Only finitely many classes of
 `H¹(G_F, V)` restrict to zero on the inertia group `I_Q` of every maximal ideal `Q` of the integral
@@ -94,39 +133,22 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
         Q.under (𝓞 F) = v.asIdeal →
           explicitRes1 _ V (GaloisRep.inertiaGroup F Q) x = 0}.Finite := by
   let G := Field.absoluteGaloisGroup F
-  -- the action factors through `Gal(E / F)` for a finite normal subextension `E`
-  obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F)
-    ((MulAction.toPermHom G V).ker : Set G)).1 ((isOpen_ker_toPermHom G V).mem_nhds (one_mem _))
-  have : NumberField E := NumberField.of_module_finite F E
-  have hEV {g : G} (hg : g ∈ E.fixingSubgroup) (m : V) : g • m = m :=
-    (MulAction.mem_ker_toPermHom_iff (G := G)).1 (hE hg) m
-  -- `T`: the places in `S` and those ramified in `E`; inertia outside `T` fixes `E`
-  let T := S ∪ (Chebotarev.ramifiedPrimes F E : Set (HeightOneSpectrum (𝓞 F)))
-  have hI (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ T)
-      (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) (hQ : Q.IsMaximal)
-      (hQv : Q.under (𝓞 F) = v.asIdeal) : GaloisRep.inertiaGroup F Q ≤ E.fixingSubgroup :=
-    have := hQ.isPrime
-    GaloisRep.inertiaGroup_le_fixingSubgroup E hQv fun h ↦ hv (Or.inr h)
-  -- `G_F` is by definition `Gal(F^alg / F)`, the domain of `restrictionS`
+  -- the action factors through `G_{F,T}` for a finite set `T ⊇ S`; `G_F` is by definition
+  -- `Gal(F^alg / F)`, the domain of `restrictionS`
+  obtain ⟨T, hST, -, _, hrT, _, _⟩ :=
+    letI : DistribMulAction Gal(AlgebraicClosure F/F) V := inferInstanceAs (DistribMulAction G V)
+    haveI : ContinuousSMul Gal(AlgebraicClosure F/F) V := inferInstanceAs (ContinuousSMul G V)
+    exists_distribMulAction_galoisGroupS (Ω := AlgebraicClosure F) hS V
   let r : G →ₜ* galoisGroupS F (AlgebraicClosure F) T := restrictionS F (AlgebraicClosure F) T
-  have hr : Function.Surjective r := restrictionS_surjective F _ T
-  -- `Gal(F^alg / K_T)` acts trivially, so `G_{F,T}` acts on `V` through `G_F`
+  have hsmul (g : G) (m : V) : r g • m = g • m := hrT g m
+  -- the inertia groups outside `T` lie in the kernel of `r`, so they act trivially on `V`
   have hIV (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ T)
       (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) (hQ : Q.IsMaximal)
       (hQv : Q.under (𝓞 F) = v.asIdeal) (σ : G) (hσ : σ ∈ GaloisRep.inertiaGroup F Q) (m : V) :
       σ • m = m :=
-    hEV (hI v hv Q hQ hQv hσ) m
-  let _ : DistribMulAction (galoisGroupS F (AlgebraicClosure F) T) V :=
-    (r : G →* _).distribMulActionOfSurjective hr fun _ hg ↦
-      smul_eq_self_of_restrictionS_eq_one
-        (Subgroup.isClosed_of_isOpen _ (isOpen_ker_toPermHom G V)) hIV hg
-  have hsmul (g : G) (m : V) : r g • m = g • m :=
-    MonoidHom.smul_distribMulActionOfSurjective _ hr _ g m
-  have : ContinuousSMul (galoisGroupS F (AlgebraicClosure F) T) V :=
-    continuousSMul_of_isOpenMap (r := (r : G →* _)) (isOpenMap_restrictionS F _ T) hsmul
-  have : Finite (H1 (galoisGroupS F (AlgebraicClosure F) T) V) :=
-    have := finite_H1_galoisGroupS (Ω := AlgebraicClosure F) T (hS.union (Finset.finite_toSet _)) V
-    Finite.of_equiv _ (explicitH1AddEquivContinuousCohomology _ V).symm.toEquiv
+    have := hQ.isPrime
+    smul_eq_self_of_map_eq_one hsmul ((restrictionS_eq_one_iff F _ T).2
+      (inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside hv Q hQv hσ)) m
   -- every class unramified outside `S` is pulled back from `G_{F,T}`
   refine (Set.finite_range (explicitMap1 _ V G V r (AddMonoidHom.id V) continuous_id
     hsmul)).subset fun x hx ↦ ?_
@@ -137,8 +159,8 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
     apply_eq_zero_of_restrictionS_eq_one (mem_Z1_iff.1 z.property).2 (mem_Z1_iff.1 z.property).1
       hIV (fun v hv Q hQ hQv σ hσ ↦
         ((GaloisRep.inertiaGroup F Q).explicitRes1_mk_eq_zero_iff_of_smul_eq_self
-          (fun g ↦ hEV (hI v hv Q hQ hQv g.property)) z).1
-          (hx v (fun h ↦ hv (Or.inl h)) Q hQ hQv) ⟨σ, hσ⟩) hg
+          (fun g ↦ hIV v hv Q hQ hQv g g.property) z).1
+          (hx v (fun h ↦ hv (hST h)) Q hQ hQv) ⟨σ, hσ⟩) hg
   have hq : Topology.IsQuotientMap r := isQuotientMap_restrictionS F _ T
   exact ⟨descendZ1Along (r := r) hq hsmul z hz, explicitMap1_descendZ1Along (r := r) hq hsmul z hz⟩
 
@@ -149,38 +171,13 @@ theorem finite_unramifiedOutsideH1 (K : Type u) [Field K] [NumberField K]
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) (M : Type u) [AddCommGroup M] [Finite M]
     [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
     [ContinuousSMul (AbsoluteGaloisGroup K) M] : Finite (unramifiedOutsideH1 K S M) := by
-  let G := AbsoluteGaloisGroup K
-  -- the action factors through `Gal(E / K)` for a finite normal subextension `E`
-  obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal K (SeparableClosure K)
-    ((MulAction.toPermHom G M).ker : Set G)).1 ((isOpen_ker_toPermHom G M).mem_nhds (one_mem _))
-  have : NumberField E := NumberField.of_module_finite K E
-  have hEM {g : G} (hg : g ∈ E.fixingSubgroup) (m : M) : g • m = m :=
-    (MulAction.mem_ker_toPermHom_iff (G := G)).1 (hE hg) m
-  -- `T`: the places in `S` and those ramified in `E`; inertia outside `T` fixes `E`
-  let T : Set (HeightOneSpectrum (𝓞 K)) := S ∪ (TauCeti.NumberField.ramifiedSupport K E : Set _)
-  have hTE : inertiaOutsideSubgroup K T ≤ E.fixingSubgroup :=
-    (inertiaOutsideSubgroup_le_iff_of_isClosed K
-      (Subgroup.isClosed_of_isOpen _ E.fixingSubgroup_isOpen)).2 fun v hv τ _ hg ↦
-        E.absoluteGaloisGroupMap_mem_fixingSubgroup_of_notMem_ramifiedSupport v
-          (fun h ↦ hv (Or.inr h)) τ hg
-  let r : G →ₜ* galoisGroupS K (SeparableClosure K) T := restrictionS K (SeparableClosure K) T
-  have hr : Function.Surjective r := restrictionS_surjective K _ T
-  -- the kernel of `r` acts trivially, so `G_{K,T}` acts on `M`
-  let _ : DistribMulAction (galoisGroupS K (SeparableClosure K) T) M :=
-    (r : G →* _).distribMulActionOfSurjective hr fun _ hg ↦
-      hEM (hTE ((ker_restrictionS_eq_inertiaOutsideSubgroup K T).le (MonoidHom.mem_ker.2 hg)))
-  have hsmul (g : G) (m : M) : r g • m = g • m :=
-    MonoidHom.smul_distribMulActionOfSurjective _ hr _ g m
-  have : ContinuousSMul (galoisGroupS K (SeparableClosure K) T) M :=
-    continuousSMul_of_isOpenMap (r := (r : G →* _)) (isOpenMap_restrictionS K _ T) hsmul
-  have : Finite (H1 (galoisGroupS K (SeparableClosure K) T) M) :=
-    have := finite_H1_galoisGroupS (Ω := SeparableClosure K) T
-      (hS.union (Finset.finite_toSet _)) M
-    Finite.of_equiv _ (explicitH1AddEquivContinuousCohomology _ M).symm.toEquiv
+  -- the action factors through `G_{K,T}` for a finite set `T ⊇ S`
+  obtain ⟨T, hST, -, _, hsmul, _, _⟩ :=
+    exists_distribMulAction_galoisGroupS (Ω := SeparableClosure K) hS M
   -- the classes unramified outside `T` are those inflated from `G_{K,T}`
   have : Finite (unramifiedOutsideH1 K T M) :=
     Finite.of_equiv _ (galoisGroupSH1AddEquivUnramifiedOutsideH1 K T M hsmul).toEquiv
   exact Finite.of_injective _
-    (AddSubgroup.inclusion_injective (unramifiedOutsideH1_mono K M (T := T) Set.subset_union_left))
+    (AddSubgroup.inclusion_injective (unramifiedOutsideH1_mono K M hST))
 
 end TauCeti.RestrictedRamification

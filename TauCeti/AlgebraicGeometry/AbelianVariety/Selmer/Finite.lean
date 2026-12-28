@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Selmer
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Selmer.Basic
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Inflation
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel

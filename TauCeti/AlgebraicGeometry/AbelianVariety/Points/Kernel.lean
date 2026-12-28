@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.Points
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 
 /-!
 # The kernel of an isogeny on points over a separable closure
