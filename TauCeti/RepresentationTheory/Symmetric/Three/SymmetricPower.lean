@@ -308,12 +308,11 @@ private theorem coeff_symSqCoordMul_tprod [CommSemiring R]
 variable [CommRing R]
 
 private theorem symSqCoordMul_bijective : Function.Bijective (symSqCoordMul R) := by
-  nontriviality R
   refine OrzechProperty.bijective_of_surjective_of_finrank_le (symSqCoordMul R) ?_ ?_
   · rw [← LinearMap.range_eq_top, eq_top_iff, ← (MonoidAlgebra.basis (Fin 3) R).span_eq,
       Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    -- The two differences have just one common nonzero coordinate, at `i`.
+    -- Multiplying the differences from `i` to the other two points gives the basis vector at `i`.
     let d (j : Fin 2) :
         (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
       ⟨single i 1 - single (i.succAbove j) 1,
@@ -325,7 +324,9 @@ private theorem symSqCoordMul_bijective : Function.Bijective (symSqCoordMul R) :
     · simp [d, h]
     obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq h
     fin_cases j <;> simp [d, Fin.succAbove_right_inj]
-  · rw [SymmetricPower.finrank_eq, finrank_augmentationSubrepresentation,
+  · cases subsingleton_or_nontrivial R
+    · simp
+    rw [SymmetricPower.finrank_eq, finrank_augmentationSubrepresentation,
       finrank_eq_card_basis (MonoidAlgebra.basis (Fin 3) R)]
     simp [Nat.multichoose_eq]
 
@@ -375,7 +376,7 @@ noncomputable def symmetricGroupThreeSymSqEquiv :
 
 private theorem symmetricGroupThreeSymSqEquiv_eq_iff
     (v : k × (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
-    (z : Sym[k]^2 (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
+    (z : Sym[k]^2(augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
     symmetricGroupThreeSymSqEquiv hω v = z ↔
       (ω * v.1) • permutationSum k (Fin 3) + ω ^ 2 • (v.2 : MonoidAlgebra k (Fin 3)) =
         symmetricGroupThreeSymSqEquivOfMulAction k z := by
