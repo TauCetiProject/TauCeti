@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.Grp.FunctorTensor.MulPairing
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Cocycle
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Cocycle.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ContractionPow
 import TauCeti.LinearAlgebra.ExteriorAlgebra.DegreeScaling
 

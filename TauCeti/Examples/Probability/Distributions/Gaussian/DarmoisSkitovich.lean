@@ -32,8 +32,9 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ}
 
 /-- For independent `X ∼ N(0, 1)` and `Y ∼ N(0, 4)`, the forms `c X + Y` and `c X - Y` with `c ≠ 0`
 are independent if and only if `c ^ 2 = 4`. -/
-theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_add_mul_sub_iff (hXY : X ⟂ᵢ[P] Y)
-    (hX : HasLaw X (gaussianReal 0 1) P) (hY : HasLaw Y (gaussianReal 0 4) P) {c : ℝ} (hc : c ≠ 0) :
+theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_add_mul_sub_iff_of_hasLaw_gaussianReal
+    (hXY : X ⟂ᵢ[P] Y) (hX : HasLaw X (gaussianReal 0 1) P)
+    (hY : HasLaw Y (gaussianReal 0 4) P) {c : ℝ} (hc : c ≠ 0) :
     ((fun ω ↦ c * X ω + Y ω) ⟂ᵢ[P] fun ω ↦ c * X ω - Y ω) ↔ c ^ 2 = 4 := by
   have := hX.hasGaussianLaw.isProbabilityMeasure
   have hind : iIndepFun (![X, Y] : Fin 2 → Ω → ℝ) P := Probability.iIndepFun_fin_two_iff.2 hXY
@@ -48,14 +49,14 @@ independent. -/
 example (hXY : X ⟂ᵢ[P] Y) (hX : HasLaw X (gaussianReal 0 1) P)
     (hY : HasLaw Y (gaussianReal 0 4) P) :
     (fun ω ↦ 2 * X ω + Y ω) ⟂ᵢ[P] fun ω ↦ 2 * X ω - Y ω :=
-  (hXY.indepFun_mul_add_mul_sub_iff hX hY two_ne_zero).2 (by norm_num)
+  (hXY.indepFun_mul_add_mul_sub_iff_of_hasLaw_gaussianReal hX hY two_ne_zero).2 (by norm_num)
 
 /-- The forms `X + Y` and `X - Y` in independent `X ∼ N(0, 1)` and `Y ∼ N(0, 4)` are not
 independent. -/
 example (hXY : X ⟂ᵢ[P] Y) (hX : HasLaw X (gaussianReal 0 1) P)
     (hY : HasLaw Y (gaussianReal 0 4) P) :
     ¬ (fun ω ↦ X ω + Y ω) ⟂ᵢ[P] fun ω ↦ X ω - Y ω := by
-  have h := hXY.indepFun_mul_add_mul_sub_iff hX hY one_ne_zero
+  have h := hXY.indepFun_mul_add_mul_sub_iff_of_hasLaw_gaussianReal hX hY one_ne_zero
   norm_num at h
   exact h
 

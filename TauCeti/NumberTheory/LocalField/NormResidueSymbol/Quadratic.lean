@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.Algebra.QuadraticAlgebra.IsQuadraticExtension
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -81,9 +82,8 @@ theorem normResidueSymbol_two_eq_one_iff (a b : Kˣ) :
   have hω : (QuadraticAlgebra.omega : QuadraticAlgebra K (a : K) 0) ^ 2 = algebraMap K _ a := by
     ext <;> simp [sq]
   have hωK : (QuadraticAlgebra.omega : QuadraticAlgebra K (a : K) 0) ∉
-      Set.range (algebraMap K _) := by
-    rintro ⟨r, hr⟩
-    simpa using congrArg QuadraticAlgebra.im hr
+      Set.range (algebraMap K _) :=
+    QuadraticAlgebra.omega_notMem_range_algebraMap _ _
   have hgen : IntermediateField.adjoin K {(QuadraticAlgebra.omega : QuadraticAlgebra K (a : K) 0)}
       = ⊤ :=
     IntermediateField.adjoin_eq_top_of_algebra K _ QuadraticAlgebra.adjoin_omega_eq_top

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.CyclotomicJ
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Localization
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -16,8 +17,8 @@ import TauCeti.RingTheory.Invariant.Basic
 Let `F_N` be the field of modular functions of level `N` with Fourier coefficients in `ℚ(ζ_N)`,
 with its right action `F ↦ F^γ` of `GL(2, ℤ/Nℤ)` (`TauCeti.modularFunctionFieldGLAction`), and let
 `τ` be a point of the upper half-plane. This file proves that every ring endomorphism `σ` of `ℂ`
-fixing `j(τ)` acts on the values at `τ` of the functions in `F_N` without poles on `ℍ` through a
-single element of `GL(2, ℤ/Nℤ)`: there is `γ` with
+fixing `j(τ)` acts on the values at `τ` of the functions in `F_N` finite at `τ` through a single
+element of `GL(2, ℤ/Nℤ)`: there is `γ` with
 
 `σ(F(τ)) = F^γ(τ)`
 
@@ -33,12 +34,15 @@ fixes `j(τ)` (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of
 two ring homomorphisms `F ↦ F(τ)` and `F ↦ σ(F(τ))` from `B` to `ℂ` agree on the invariants,
 and two such points of an extension by a finite group with the same restriction to the invariants
 are conjugate under the group (`TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq`).
-This is the specialization of the Galois group of `F_N` over `ℚ(j)` at the point `τ`.
+This is the specialization of the Galois group of `F_N` over `ℚ(j)` at the point `τ`. A function
+of `F_N` finite at `τ` is a quotient `G / H` of functions without poles on `ℍ` with `H(τ) ≠ 0`
+(`TauCeti.exists_div_eq_of_apply_ne_infty`), so the law extends to it
+(`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_ne_infty`).
 
 Where `j(τ) ≠ 0, 1728`, the Fricke values `f_a(τ)`, `a ≠ 0`, determine an element of
 `GL(2, ℤ/Nℤ)` up to sign (`TauCeti.forall_frickeFunction_vecMul_apply_eq_iff`). So if `σ` sends
 every Fricke value `f_a(τ)` to `f_{aM}(τ)` for some matrix `M`, then `σ(F(τ)) = F^M(τ)` for every
-`F ∈ F_N` without poles on `ℍ`
+`F ∈ F_N` finite at `τ`
 (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction`): a law
 of this shape for the values at `τ` follows from its case of the Fricke functions, which generate
 `F_N` over `ℚ(ζ_N)(j)`. The comparison of `M` with `γ` works for any family of functions without
@@ -159,23 +163,23 @@ private theorem exists_forall_apply_ofQuotient_eq_of_forall_ne_infty {τ : ℍ}
 
 /-- **Ring endomorphisms of `ℂ` fixing `j(τ)` act on values at `τ` through `GL(2, ℤ/Nℤ)`.** Let
 `σ` be a ring endomorphism of `ℂ` that fixes `j(τ)`. Then there is `γ ∈ GL(2, ℤ/Nℤ)` such that `σ`
-acts on `ℚ(ζ_N)` as `ζ_N ↦ ζ_N^(det γ)`, and such that for every `F ∈ F_N` without poles on the
-upper half-plane, `σ` sends the value `F(τ)` to the value `F^γ(τ)` of the translate of `F`. -/
+acts on `ℚ(ζ_N)` as `ζ_N ↦ ζ_N^(det γ)`, and such that for every `F ∈ F_N` finite at `τ`, `σ`
+sends the value `F(τ)` to the value `F^γ(τ)` of the translate of `F`; in particular `F^γ` is
+finite at `τ`. -/
 theorem exists_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq {τ : ℍ}
     {σ : ℂ →+* ℂ} (hσ : σ (ModularForm.j τ) = ModularForm.j τ) :
     ∃ γ : GL (Fin 2) (ZMod N),
       σ.comp (Subfield.closure {z : ℂ | z ^ N = 1}).subtype =
           (Subfield.closure {z : ℂ | z ^ N = 1}).subtype.comp (det γ).cyclotomicConjugate ∧
-        ∀ F : modularFunctionField N,
-          (∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-            (ofQuotient (Quotient.mk _ τ')) ≠ ∞) → ∀ z : ℂ,
+        ∀ F : modularFunctionField N, ∀ z : ℂ,
           (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
               (ofQuotient (Quotient.mk _ τ)) = z →
             (unop (modularFunctionFieldGLAction N γ) F :
                 MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
                 (ofQuotient (Quotient.mk _ τ)) = σ z := by
   obtain ⟨γ, hγ⟩ := exists_forall_apply_ofQuotient_eq_of_forall_ne_infty (N := N) hσ
-  refine ⟨γ, RingHom.ext fun c ↦ ?_, hγ⟩
+  refine ⟨γ, RingHom.ext fun c ↦ ?_, fun F _ ↦
+    unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_ne_infty hγ F⟩
   -- On a constant, `F^γ` is the constant conjugated by `det γ`.
   have hc (c : Subfield.closure {z : ℂ | z ^ N = 1}) (τ' : ℍ) : (modularFunctionFieldConst N c :
       MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
@@ -224,15 +228,13 @@ theorem apply_vecMul_inv_mul_eq_of_forall_map_apply_eq {τ : ℍ} {σ : ℂ →+
 /-- **The value law follows from the Fricke values.** Let `τ` be a point of the upper half-plane
 with `j(τ) ≠ 0, 1728`, that is `E₄(τ) E₆(τ) ≠ 0`, let `σ` be a ring endomorphism of `ℂ` fixing
 `j(τ)`, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy `σ(f_a(τ)) = f_{aM}(τ)` for every Fricke function `f_a`,
-`a ≠ 0`. Then `σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` without poles on the upper half-plane. -/
+`a ≠ 0`. Then `σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` finite at `τ`. -/
 theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction {τ : ℍ}
     (h₄ : ModularForm.E₄ τ ≠ 0) (h₆ : ModularForm.E₆ τ ≠ 0) {σ : ℂ →+* ℂ}
     (hσ : σ (ModularForm.j τ) = ModularForm.j τ) {M : GL (Fin 2) (ZMod N)}
     (hM : ∀ a : Fin 2 → ZMod N, a ≠ 0 →
       σ (frickeFunction a τ) = frickeFunction (a ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ)
-    {F : modularFunctionField N}
-    (hF : ∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-      (ofQuotient (Quotient.mk _ τ')) ≠ ∞) {z : ℂ}
+    {F : modularFunctionField N} {z : ℂ}
     (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = z) :
     (unop (modularFunctionFieldGLAction N M) F :
@@ -243,7 +245,8 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFu
   -- `M⁻¹ γ` fixes the Fricke values, so it is `± 1`.
   have hpm : M⁻¹ * γ = 1 ∨ M⁻¹ * γ = -1 :=
     (forall_frickeFunction_vecMul_apply_eq_iff h₄ h₆ (M⁻¹ * γ)).mp fun a ha ↦
-      apply_vecMul_inv_mul_eq_of_forall_map_apply_eq hγ (fun a _ ↦ frickeModularFunction a)
+      apply_vecMul_inv_mul_eq_of_forall_map_apply_eq (fun F _ ↦ hγ F)
+        (fun a _ ↦ frickeModularFunction a)
         (fun a _ ↦ frickeFunction a) (by simp) (fun g a _ ↦ by simp)
         (fun a _ ha _ ↦ hM a ha) ha ha
   have hMγ : modularFunctionFieldGLAction N γ = modularFunctionFieldGLAction N M := by
@@ -251,6 +254,6 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFu
     · rw [inv_mul_eq_one.mp h]
     · rw [inv_mul_eq_iff_eq_mul.mp h, mul_neg_one, modularFunctionFieldGLAction_neg]
   rw [← hMγ]
-  exact hγ F hF z hz
+  exact hγ F z hz
 
 end TauCeti

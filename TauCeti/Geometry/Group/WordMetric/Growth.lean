@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Group.WordMetric
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.Int.Interval
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
@@ -200,21 +201,8 @@ additive constant, where `v` is the growth exponent. -/
 @[to_additive exists_log_growth_le_mul_add /-- For every `ε > 0` the logarithm of the growth
 function is at most `(v + ε) n` up to an additive constant, where `v` is the growth exponent. -/]
 theorem exists_log_growth_le_mul_add {ε : ℝ} (hε : 0 < ε) :
-    ∃ C, ∀ n : ℕ, Real.log (P.growth n) ≤ (P.growthExponent + ε) * n + C := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 <| (P.tendsto_log_growth_div.eventually
-    (gt_mem_nhds (lt_add_of_pos_right P.growthExponent hε))).and (eventually_gt_atTop 0)
-  refine ⟨∑ k ∈ Finset.range N, Real.log (P.growth k), fun n ↦ ?_⟩
-  have hsum : 0 ≤ ∑ k ∈ Finset.range N, Real.log (P.growth k) :=
-    Finset.sum_nonneg fun k _ ↦ Real.log_natCast_nonneg _
-  have hv : 0 ≤ (P.growthExponent + ε) * n :=
-    mul_nonneg (add_nonneg P.growthExponent_nonneg hε.le) n.cast_nonneg
-  rcases lt_or_ge n N with hn | hn
-  · exact (Finset.single_le_sum (fun k _ ↦ Real.log_natCast_nonneg (P.growth k))
-      (Finset.mem_range.2 hn)).trans (le_add_of_nonneg_left hv)
-  · obtain ⟨hlt, hpos⟩ := hN n hn
-    have hpos' : (0 : ℝ) < n := Nat.cast_pos.2 hpos
-    rw [div_lt_iff₀ hpos'] at hlt
-    linarith
+    ∃ C, ∀ n : ℕ, Real.log (P.growth n) ≤ (P.growthExponent + ε) * n + C :=
+  TauCeti.exists_le_mul_add_of_tendsto_div P.tendsto_log_growth_div (lt_add_of_pos_right _ hε)
 
 /-- If the growth function is at most `C (n + 1)ᵈ rⁿ`, with `r ≥ 1`, then the growth exponent is at
 most `log r`. -/

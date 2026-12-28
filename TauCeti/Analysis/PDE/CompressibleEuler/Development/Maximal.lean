@@ -34,7 +34,8 @@ compatible.
   compatible set of developments, and `isLUB_sUnion`, that it is the least upper bound.
 * `TauCeti.CompressibleEuler.EquationOfState.Development.bddAbove_iff_pairwise_compatible` and
   `compatible_iff_exists_le`: a nonempty set of developments has an upper bound exactly when it is
-  pairwise compatible.
+  pairwise compatible. `TauCeti.CompressibleEuler.EquationOfState.eqOn_inter_iff_exists_extension`
+  is the case of two developments in terms of pairs `(D, U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.exists_maximal_development`: every development lies
   below a maximal one.
 
@@ -195,6 +196,28 @@ theorem pairwise_compatible_of_isChain (hc : IsChain (· ≤ ·) c) : c.Pairwise
     fun h ↦ compatible_of_le_of_le le_rfl h
 
 end Development
+
+/-- **Compatibility and common extensions.** Two developments of the same data agree on the
+intersection of their domains exactly when they have a common extension. -/
+theorem eqOn_inter_iff_exists_extension
+    {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
+    (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
+    EqOn U₁ U₂ (D₁ ∩ D₂) ↔ ∃ (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
+      (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
+      e.IsDevelopment t₀ Λ S Ubar D U ∧ D₁ ⊆ D ∧ EqOn U U₁ D₁ ∧ D₂ ⊆ D ∧ EqOn U U₂ D₂ := by
+  rw [← PartialSolution.compatible_ofIndicator_iff (h₁.congr eqOn_indicator)
+    (h₂.congr eqOn_indicator), Development.compatible_iff_exists_le]
+  constructor
+  · rintro ⟨d, hd₁, hd₂⟩
+    rw [PartialSolution.le_iff, PartialSolution.domain_ofIndicator,
+      PartialSolution.field_ofIndicator] at hd₁ hd₂
+    exact ⟨d.domain, d.field, d.isDevelopment, hd₁.1, hd₁.2.trans eqOn_indicator, hd₂.1,
+      hd₂.2.trans eqOn_indicator⟩
+  · rintro ⟨D, U, h, hD₁, hU₁, hD₂, hU₂⟩
+    exact ⟨h.toDevelopment, (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).2 ⟨hD₁, hU₁⟩,
+      (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).2 ⟨hD₂, hU₂⟩⟩
 
 /-! ### Maximal developments -/
 

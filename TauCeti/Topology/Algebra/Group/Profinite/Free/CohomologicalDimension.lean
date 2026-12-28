@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.Topology.Algebra.Group.Profinite.EmbeddingProblem.CohomologicalDimension
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.EmbeddingProblem
+import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.GroupExtension
+import TauCeti.Topology.Algebra.Group.Profinite.Free.PadicInt
+import TauCeti.Topology.Algebra.Group.Profinite.Free.ULift
 
 /-!
 # The cohomological dimension of a free pro-`p` group is at most one
@@ -24,9 +28,14 @@ themselves, of Serre's theorem
 `TauCeti.IsProP.nonempty_continuousMulEquiv_freeProP_of_cohomologicalDimensionAt_le_one`, which
 recovers a topologically finitely generated pro-`p` group with `cd_p ≤ 1` as a free pro-`p` group.
 
+The additive group of `ℤ_p` is free pro-`p` on one generator, so `cd_p G ≤ cd_p (ker φ) + 1` for a
+continuous homomorphism `φ` from a profinite group `G` to `ℤ_p`.
+
 ## Main results
 
 * `TauCeti.freeProP.cohomologicalDimensionAt_le_one`: **`cd_p F ≤ 1`** for a free pro-`p` group.
+* `TauCeti.cohomologicalDimensionAt_le_ker_add_one`: `cd_p G ≤ cd_p (ker φ) + 1` for a continuous
+  homomorphism `φ : G → ℤ_p`.
 
 ## References
 
@@ -53,5 +62,24 @@ theorem cohomologicalDimensionAt_le_one (hp : p ≠ 0) :
     (isProjective_of_hasPGroupSolutions (hasPGroupSolutions_freeProP p X)) (isProP_freeProP p X)
 
 end freeProP
+
+/-- **A continuous homomorphism to `ℤ_p` accounts for at most one cohomological dimension**:
+`cd_p G ≤ cd_p (ker φ) + 1` for a continuous homomorphism `φ` from a profinite group `G` to the
+additive group of `ℤ_p`. -/
+theorem cohomologicalDimensionAt_le_ker_add_one [Fact p.Prime] {G : Type u} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    (φ : G →ₜ* Multiplicative ℤ_[p]) :
+    cohomologicalDimensionAt.{u} p G ≤
+      cohomologicalDimensionAt.{u} p φ.toMonoidHom.ker + 1 := by
+  -- `ℤ_p` is free pro-`p` on one generator, which is placed in the universe of `G`
+  let e : Multiplicative ℤ_[p] ≃ₜ* freeProP p (ULift.{u} Unit) :=
+    ((freeProP.uliftEquiv p Unit).trans (freeProP.equivPadicInt p Unit)).symm
+  let ψ : G →ₜ* freeProP p (ULift.{u} Unit) := e.toContinuousMonoidHom.comp φ
+  have hker : ψ.toMonoidHom.ker = φ.toMonoidHom.ker := by
+    ext g
+    simp [ψ, MonoidHom.mem_ker]
+  rw [← hker]
+  exact (cohomologicalDimensionAt_le_ker_add ψ).trans
+    (add_le_add_right (freeProP.cohomologicalDimensionAt_le_one (Fact.out : p.Prime).ne_zero) _)
 
 end TauCeti

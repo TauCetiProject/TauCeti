@@ -266,16 +266,13 @@ theorem exact_sectionPrincipalSymbol_mextDerivSection (hx : I.IsInteriorPoint x)
         ⟨mextDerivSection I M (k + 1), mextDerivSection_mem_differentialOperators_one I M (k + 1)⟩
           ξ) := by
   refine fun β ↦ ⟨fun hβ ↦ ?_, ?_⟩
-  · -- `ξ ∧ β = 0`, so `β = ξ ∧ ι_r β` for a vector `r` with `ξ r = 1`.
-    have hw := (sectionPrincipalSymbol_mextDerivSection_eq_zero_iff hx ξ β).1 hβ
-    obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hξ
-    have hr : ξ ((ξ v)⁻¹ • v) = 1 := by simpa using inv_mul_cancel₀ hv
-    refine ⟨ContinuousAlternatingMap.curryLeftTopological β ((ξ v)⁻¹ • v), ?_⟩
+  · -- `ξ ∧ β = 0`, so `β = ξ ∧ α` for some `α`, by exactness of the wedge with `ξ ≠ 0`.
+    obtain ⟨α, hα⟩ := (ContinuousAlternatingMap.pairedWedge_eq_zero_iff_exists_of_ne_zero
+      (mt (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).1 hξ)).1
+      ((sectionPrincipalSymbol_mextDerivSection_eq_zero_iff hx ξ β).1 hβ)
+    refine ⟨α, ?_⟩
     ext w
-    rw [sectionPrincipalSymbol_mextDerivSection_apply,
-      ContinuousAlternatingMap.pairedWedge_curryLeftTopological_of_pairedWedge_eq_zero hw
-        (by simpa using hr)]
-    simp [Function.comp_def]
+    rw [sectionPrincipalSymbol_mextDerivSection_apply, hα]
   · rintro ⟨α, rfl⟩
     exact LinearMap.congr_fun
       (sectionPrincipalSymbol_mextDerivSection_comp_sectionPrincipalSymbol_mextDerivSection hx ξ) α

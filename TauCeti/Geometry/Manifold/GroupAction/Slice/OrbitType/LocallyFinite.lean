@@ -56,6 +56,9 @@ is `y = g • ι v`, and `(k g⁻¹) • y = ι (k • v)` has stabilizer `K_{k 
   by the orbits through a compact set.
 * `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem`: a proper action with compact
   orbit space has finitely many orbit types.
+* `ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem`: for a closed subgroup `L`
+  with compact orbit space, for instance on a compact manifold, the intersections of the
+  stabilizers with `L` fall into finitely many conjugacy classes under `L`.
 
 ## References
 
@@ -209,5 +212,27 @@ theorem _root_.ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem
     ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient I I' (G := G)
       (isCompact_univ (X := orbitRel.Quotient G M))
   exact ⟨t, ht, fun y ↦ htQ y (mem_univ _)⟩
+
+include I I' in
+/-- **A closed subgroup meets the stabilizers in finitely many conjugacy classes.** Let a Lie group
+`G` act smoothly and properly on a manifold and let `L` be a closed subgroup of `G` with compact
+orbit space, as it is when the manifold is compact. Then there are finitely many subgroups of `G`
+such that every `L`-orbit contains a point `y` for which `G_y ⊓ L` is one of them: the orbit types
+of the action of `L`, read in `G`. -/
+theorem _root_.ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem
+    {L : Subgroup G} [CompactSpace (orbitRel.Quotient L M)] (hL : IsClosed (L : Set G)) :
+    ∃ t : Set (Subgroup G), t.Finite ∧ ∀ y : M, ∃ l ∈ L, stabilizer G (l • y) ⊓ L ∈ t := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hL
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  obtain ⟨t, ht, htL⟩ := ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem
+    𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) L).toSubmodule) I' (G := L) (M := M)
+  refine ⟨Subgroup.map L.subtype '' t, ht.image _, fun y ↦ ?_⟩
+  obtain ⟨l, hl⟩ := htL y
+  refine ⟨l, l.property, _, hl, ?_⟩
+  rw [← Subgroup.subgroupOf_map_subtype, MulAction.stabilizer_subgroupOf, Subgroup.smul_def]
 
 end TauCeti

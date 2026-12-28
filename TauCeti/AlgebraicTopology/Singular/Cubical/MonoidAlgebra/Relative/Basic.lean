@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.DGAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Support
 
 /-!
 # Relative classes in the algebra of cubical chains
@@ -51,6 +52,12 @@ differential `b`.
   boundaries are cycles `a - a' + b` with `a`, `a'` representing the same relative class and `b`
   a chain of the subspace, and the maps `Hₙ(X) → Hₙ(X, A)` are injective, a family of chains with
   these boundaries exists.
+* `TopPair.exists_isCubicalRepresentative_of_differential_mem`,
+  `TopPair.IsCubicalRepresentative.differential_mem`,
+  `TopPair.IsCubicalRepresentative.eq_zero_iff_exists_sub_differential_mem`: for a pair
+  `P`, on the graded chains `TauCeti.cubicalChainModule` of its ambient space, a chain represents a
+  relative class exactly when its differential is supported in the subspace, and the class is
+  zero exactly when the chain is a differential modulo chains supported in the subspace.
 -/
 
 public section
@@ -424,3 +431,63 @@ theorem exists_forall_cubicalChainDifferential_eq_of_injective
 end Induction
 
 end TauCeti
+
+/-! ### Relative classes on the graded chains of a pair -/
+
+namespace TopPair
+
+open TauCeti
+
+variable {k : Type u} [CommRing k] {P : TopPair.{u}} {n : ℕ} (H : Type*)
+
+/-- A chain of dimension `n` of the ambient space of a pair is supported in the subspace, as an
+element of the graded chains, exactly when it is the push-forward of a chain of the subspace. -/
+theorem cubicalChainModuleLof_mem_supportedIn_range_map_iff {b : NormalizedCubicalChain P.fst k n} :
+    cubicalChainModuleLof P.fst H k n b ∈ cubicalChainModuleSupportedIn H k (Set.range P.map) ↔
+      b ∈ LinearMap.range (NormalizedCubicalChain.map k P.map.hom n) := by
+  rw [cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff,
+    ← NormalizedCubicalChain.range_map_eq_supportedIn_range k P.isEmbedding_map.isInducing]
+
+/-- A chain of the ambient space of a pair whose differential, in the graded chains, is supported
+in the subspace represents a relative class. -/
+theorem exists_isCubicalRepresentative_of_differential_mem (b : NormalizedCubicalChain P.fst k n)
+    (hb : cubicalChainModuleDifferential P.fst H k (cubicalChainModuleLof P.fst H k n b) ∈
+      cubicalChainModuleSupportedIn H k (Set.range P.map)) :
+    ∃ x, P.IsCubicalRepresentative k b x := by
+  cases n with
+  | zero => exact exists_isCubicalRepresentative_of_dim_zero b
+  | succ n =>
+    rw [cubicalChainModuleDifferential_lof_succ,
+      cubicalChainModuleLof_mem_supportedIn_range_map_iff] at hb
+    obtain ⟨a, ha⟩ := hb
+    exact exists_isCubicalRepresentative_of_map_eq_boundary b a ha
+
+/-- The differential, in the graded chains, of a chain representing a relative class is supported
+in the subspace. -/
+theorem IsCubicalRepresentative.differential_mem {b : NormalizedCubicalChain P.fst k n}
+    {x : (P.cubicalChainComplex k).homology n} (hb : P.IsCubicalRepresentative k b x) :
+    cubicalChainModuleDifferential P.fst H k (cubicalChainModuleLof P.fst H k n b) ∈
+      cubicalChainModuleSupportedIn H k (Set.range P.map) := by
+  cases n with
+  | zero =>
+    rw [cubicalChainModuleDifferential_lof_zero]
+    exact zero_mem _
+  | succ n =>
+    rw [cubicalChainModuleDifferential_lof_succ,
+      cubicalChainModuleLof_mem_supportedIn_range_map_iff]
+    exact hb.exists_map_eq_boundary
+
+/-- A chain represents the zero class exactly when it is a differential, in the graded chains,
+modulo the chains supported in the subspace. -/
+theorem IsCubicalRepresentative.eq_zero_iff_exists_sub_differential_mem
+    {b : NormalizedCubicalChain P.fst k n} {x : (P.cubicalChainComplex k).homology n}
+    (hb : P.IsCubicalRepresentative k b x) :
+    x = 0 ↔ ∃ a : NormalizedCubicalChain P.fst k (n + 1), cubicalChainModuleLof P.fst H k n b -
+        cubicalChainModuleDifferential P.fst H k (cubicalChainModuleLof P.fst H k (n + 1) a) ∈
+      cubicalChainModuleSupportedIn H k (Set.range P.map) := by
+  rw [hb.eq_zero_iff_exists_map_eq]
+  refine exists_congr fun a ↦ ?_
+  rw [cubicalChainModuleDifferential_lof_succ, ← map_sub,
+    cubicalChainModuleLof_mem_supportedIn_range_map_iff, LinearMap.mem_range]
+
+end TopPair

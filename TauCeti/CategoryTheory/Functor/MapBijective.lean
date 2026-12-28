@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
@@ -52,6 +53,9 @@ that `F` preserves.
 
 ## Main results
 
+* `CategoryTheory.Functor.map_bijective_of_coequalizer`: descent to a coequalizer whose
+  projection remains epic after applying the functor.
+
 * `CategoryTheory.Functor.map_bijective_iff_of_iso`: bijectivity on morphisms `X ⟶ Y` only
   depends on `X` and `Y` up to isomorphism.
 * `CategoryTheory.Functor.map_bijective_of_retract`: bijectivity on morphisms out of `Z` implies
@@ -77,6 +81,31 @@ open Limits Opposite
 universe v₁ v₂
 
 variable {C D : Type*} [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D)
+
+/-- Bijectivity on maps out of `V` descends to a coequalizer of `d₁ d₂ : U ⟶ V` if `F` is
+injective on maps out of `U` into the same target and maps the projection to an epimorphism. -/
+theorem map_bijective_of_coequalizer {U V X Y : C} {d₁ d₂ : U ⟶ V} {p : V ⟶ X}
+    {w : d₁ ≫ p = d₂ ≫ p} (hp : IsColimit (Cofork.ofπ p w)) [Epi (F.map p)]
+    (hU : Function.Injective (F.map : (U ⟶ Y) → _))
+    (hV : Function.Bijective (F.map : (V ⟶ Y) → _)) :
+    Function.Bijective (F.map : (X ⟶ Y) → _) := by
+  have : Epi p := epi_of_isColimit_cofork hp
+  constructor
+  · intro f g e
+    apply (cancel_epi p).1
+    apply hV.1
+    rw [Functor.map_comp, Functor.map_comp, e]
+  · intro φ
+    obtain ⟨f, hf⟩ := hV.2 (F.map p ≫ φ)
+    have hdf : d₁ ≫ f = d₂ ≫ f := by
+      apply hU
+      rw [F.map_comp, F.map_comp, hf, ← Category.assoc, ← F.map_comp, w,
+        F.map_comp, Category.assoc]
+    obtain ⟨g, hg⟩ := Cofork.IsColimit.desc' hp f hdf
+    -- The cofork projection is p by definition.
+    have hg : p ≫ g = f := hg
+    refine ⟨g, (cancel_epi (F.map p)).1 ?_⟩
+    rw [← F.map_comp, hg, hf]
 
 /-- Bijectivity of a functor on morphisms `X ⟶ Y` only depends on `X` and `Y` up to
 isomorphism. -/

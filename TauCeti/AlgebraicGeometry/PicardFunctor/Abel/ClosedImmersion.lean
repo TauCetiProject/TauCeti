@@ -8,31 +8,55 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.DualNumber
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
 import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonspecial
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.DualNumber
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Finite
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Morphism
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.GenusZero
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.RationalPoint.PointSeparation
 public import TauCeti.AlgebraicGeometry.TangentSpace.SplitSquareZero
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # The Abel–Jacobi embedding in positive genus
 
-The represented Abel–Jacobi morphism of a smooth proper geometrically connected pointed curve
-of positive genus is a closed immersion over an algebraically closed field. A rational point
-has a degree-one divisor line bundle with a one-dimensional space of sections. Over the dual
-numbers a deformation with the class of a constant graph must therefore be cut out by a unit
-multiple of the constant section. The two graph ideals coincide, so the lift is constant.
-The tangent criterion gives formal unramifiedness; the existing finiteness and universal
-injectivity results then give the closed immersion.
+The represented Abel–Jacobi morphism of a smooth proper family of geometrically connected curves
+with a section is a closed immersion into a separated representative of the degree-zero Picard
+sheaf when the geometric fibres have positive genus. Over a field the representative is
+automatically separated, no assumption on the field is needed, and positive genus is also
+necessary: in genus zero the representative is a point.
+
+## Main results
+
+* `isClosedImmersion_abelJacobi`: the Abel–Jacobi embedding of a family of curves of positive genus.
+* `isClosedImmersion_abelJacobi_iff`: for a pointed curve over a field, the Abel–Jacobi morphism
+  is a closed immersion if and only if the genus is positive.
+* `eq_constant_of_abelJacobi_eq_constant`: over a `k`-algebra with trivial Picard group, a point of
+  the curve with the Abel–Jacobi image of a constant point is constant.
+
+## Proof outline
+
+Over an algebraically closed field, a rational point has a degree-one divisor line bundle with a
+one-dimensional space of sections. Over the dual numbers a deformation with the class of a constant
+graph must therefore be cut out by a unit multiple of the constant section. The two graph ideals
+coincide, so the lift is constant. The tangent criterion gives formal unramifiedness; the existing
+finiteness and universal injectivity results then give the closed immersion. In general the
+Abel–Jacobi morphism is proper and commutes with base change, so it is a closed immersion because
+its geometric fibres are.
 
 ## References
 
@@ -54,9 +78,9 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-section ClosedImmersion
-
 open scoped PullbackFirstProjection FieldValuedPullback
+
+section IsAlgClosed
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
@@ -151,10 +175,9 @@ theorem eq_constant_of_abelJacobi_eq_constant {A : Type u} [CommRing A] [Algebra
   exact eq_of_graphDivisorIdealClass_eq_constant y hg
     (graphDivisorIdealClass_eq_of_abelJacobiMapToPicZeroFppf_eq f hx₀ hinj x (p ≫ y) hxc)
 
-/-- Over an algebraically closed field, the Abel–Jacobi map of a smooth proper geometrically
-connected pointed curve of positive genus is a closed immersion into its Picard
-representative. -/
-theorem isClosedImmersion_abelJacobi_of_isAlgClosed [IsAlgClosed k]
+/-- The case of an algebraically closed field of `isClosedImmersion_abelJacobi`, to which the
+general case reduces. -/
+private theorem isClosedImmersion_abelJacobi_of_isAlgClosed [IsAlgClosed k]
     (hg : Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj 1) > 0) :
     IsClosedImmersion (abelJacobi f hx₀ hPic).left := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
@@ -185,6 +208,69 @@ theorem isClosedImmersion_abelJacobi_of_isAlgClosed [IsAlgClosed k]
   exact (IsClosedImmersion.iff_isProper_and_mono _).mpr
     ⟨inferInstance, (FormallyUnramified.mono_iff_universallyInjective _).mpr inferInstance⟩
 
-end ClosedImmersion
+end IsAlgClosed
+
+/-- **The Abel–Jacobi embedding of a family.** Let `f : X ⟶ S` be a smooth proper family of
+geometrically connected curves with a section `x₀`, and let `J` be separated over `S` and represent
+the degree-zero Picard fppf sheaf of `f`. If every geometric fibre of `f` has positive genus, the
+Abel–Jacobi morphism `X ⟶ J`, `x ↦ 𝒪(x - x₀)`, is a closed immersion. -/
+theorem isClosedImmersion_abelJacobi {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f]
+    [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] {x₀ : S ⟶ X}
+    (hx₀ : x₀ ≫ f = 𝟙 S) {J : Over S} [IsSeparated J.hom]
+    (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙
+      forget AddCommGrpCat).RepresentableBy J)
+    (hg : ∀ (K : Type u) [Field K] [IsAlgClosed K] (ξ : Spec (.of K) ⟶ S),
+      Nontrivial (Cohomology (InvertibleSheaf.trivial (pullback ξ f)).obj 1)) :
+    IsClosedImmersion (abelJacobi f hx₀ hPic).left := by
+  have : IsProper (Over.mk f).hom := ‹IsProper f›
+  have := (abelJacobi f hx₀ hPic).isProper_left
+  refine (isClosedImmersion_iff_forall_isAlgClosed _).mpr fun K _ _ s ↦ ?_
+  -- The fibre over a geometric point `s` of `J` is a base change of the Abel–Jacobi morphism of
+  -- the fibre of `f` over the image `ξ` of `s` in `S`.
+  let ξ := s ≫ J.hom
+  let Y := pullback ξ f
+  have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
+    inferInstanceAs (GeometricallyConnected (pullback.fst ξ f))
+  have := hg K ξ
+  have hξ := isClosedImmersion_abelJacobi_of_isAlgClosed (X := Y)
+    (baseChangeSection_fst f x₀ hx₀ (Over.mk ξ))
+    (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f ξ hPic) Module.finrank_pos
+  refine MorphismProperty.pullback_snd_of_comp_eq (P := @IsClosedImmersion) _
+    (pullback.fst J.hom ξ) (pullback.lift s (𝟙 _) (Category.id_comp _).symm)
+    (pullback.lift_fst _ _ _) ?_
+  rw [← (isPullback_abelJacobi_baseChange f hx₀ hPic ξ).isoPullback_inv_snd]
+  exact (MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion _ _).mpr hξ
+
+/-- **The Abel–Jacobi embedding over a field.** The Abel–Jacobi morphism of a smooth proper
+geometrically connected pointed curve over a field, into any scheme representing its degree-zero
+Picard fppf sheaf, is a closed immersion if and only if the curve has positive genus. -/
+theorem isClosedImmersion_abelJacobi_iff {k : Type u} [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
+    [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] [GeometricallyConnected (X ↘ Spec (.of k))]
+    {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of k)) = 𝟙 (Spec (.of k)))
+    {J : Over (Spec (.of k))}
+    (hPic : ((relativePicardDegreeZeroFppfSheaf (X ↘ Spec (.of k))).obj ⋙
+      forget AddCommGrpCat).RepresentableBy J) :
+    IsClosedImmersion (abelJacobi (X ↘ Spec (.of k)) hx₀ hPic).left ↔ 0 < X.genus k := by
+  rw [Scheme.genus_def]
+  let f := X ↘ Spec (.of k)
+  refine ⟨fun h ↦ Nat.pos_of_ne_zero fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · -- In genus zero the representative is `Spec k`, so the curve would embed in a point.
+    let e := hPic.uniqueUpToIso (X.relativePicardDegreeZeroFppfSheafRepresentableByOfGenusEqZero hg)
+    have : IsIso J.hom := by
+      rw [← Over.w e.hom]
+      exact IsIso.comp_isIso' inferInstance (IsIso.id _)
+    have hf : IsClosedImmersion f := by
+      have : IsClosedImmersion ((abelJacobi f hx₀ hPic).left ≫ J.hom) := inferInstance
+      rwa [Over.w] at this
+    have : Nonempty X := ⟨x₀ (IsLocalRing.closedPoint k)⟩
+    exact f.pullback_fst_ne_snd_of_smoothOfRelativeDimension (n := 1) one_ne_zero
+      (fst_eq_snd_of_mono_eq f)
+  · have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+    have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
+    let := CommGrpObj.ofRepresentableBy J _ hPic.toMultiplicative
+    have : IsSeparated J.hom := isSeparated_of_grpObj J
+    exact isClosedImmersion_abelJacobi f hx₀ hPic fun K _ _ ξ ↦ Module.nontrivial_of_finrank_pos
+      ((finrank_cohomology_trivial_pullback k K (X := X) ξ 1).symm ▸ hg)
 
 end TauCeti.AlgebraicGeometry
