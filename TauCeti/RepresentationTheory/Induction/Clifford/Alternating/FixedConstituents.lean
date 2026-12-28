@@ -17,9 +17,10 @@ import TauCeti.RepresentationTheory.CharacterTable.Determined
 # Recovering the fixed constituents for `A₄ ◁ S₄`
 
 A simple symmetric-group representation lying over the restriction of another simple
-representation is isomorphic to it or to its sign twist, over any field. Indeed, adding an
-alternating-group intertwiner to its translate by a transposition gives a symmetric-group
-intertwiner. If the sum vanishes, the original map intertwines the sign twist instead.
+representation is isomorphic to it or to its sign twist, over any field. Adding an alternating-group
+intertwiner to its translate by any odd permutation gives a symmetric-group intertwiner. Unless
+the two representations are isomorphic, every such sum vanishes by Schur's lemma, so the
+original map intertwines the sign twist.
 This recovers the representations of `S₄` lying over the fixed trivial and three-dimensional
 constituents of `A₄`, the latter when `2 ≠ 0`.
 
@@ -46,11 +47,11 @@ namespace FDRep
 
 open TauCeti
 
-variable {k : Type u} [Field k] {α : Type v} [Fintype α] [DecidableEq α]
+variable {k : Type u} {α : Type v} [Fintype α] [DecidableEq α]
 
 section Induction
 
-variable [Nontrivial α]
+variable [Field k] [Nontrivial α]
 
 /-- Inducing a restricted symmetric-group representation adds its sign twist to its character.
 This identity is valid in every characteristic. -/
@@ -90,8 +91,12 @@ theorem nonempty_iso_ind_res_alternatingGroup (B : FDRep k (Equiv.Perm α)) :
 
 end Induction
 
-/-- Restricting a sign twist to the alternating group gives the original restriction,
-by the identity on carriers. -/
+section Restriction
+
+variable [CommRing k]
+
+/-- Over any commutative ring, restricting a sign twist to the alternating group gives the
+original restriction, by the identity on carriers. -/
 noncomputable def resSignTwistAlternatingGroupIso (B : FDRep k (Equiv.Perm α)) :
     (alternatingGroup α).resFDRep
         (FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ)) ≅
@@ -114,33 +119,9 @@ theorem resSignTwistAlternatingGroupIso_inv_apply (B : FDRep k (Equiv.Perm α)) 
     ((resSignTwistAlternatingGroupIso B).inv x : B) = x :=
   (rfl)
 
--- The two translates of an alternating-group fixed vector are permuted by the whole group.
-private theorem exists_mem_invariants_or_signTwist {R V : Type*} [CommRing R] [AddCommGroup V]
-    [Module R V] (ρ : Representation R (Equiv.Perm α) V) {x : V} (hx : x ≠ 0)
-    (hA : x ∈ Representation.invariants (ρ.comp (alternatingGroup α).subtype)) :
-    ∃ y : V, y ≠ 0 ∧ (y ∈ ρ.invariants ∨
-      y ∈ (Representation.charTwist (signLinearCharacter R α) ρ).invariants) := by
-  have heven (g : Equiv.Perm α) (hg : Equiv.Perm.sign g = 1) : ρ g x = x :=
-    hA ⟨g, Equiv.Perm.mem_alternatingGroup.mpr hg⟩
-  rcases subsingleton_or_nontrivial α with hα | hα
-  · exact ⟨x, hx, Or.inl fun g => heven g (by rw [Subsingleton.elim g 1, map_one])⟩
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  let s := Equiv.swap i j
-  have hs : Equiv.Perm.sign s = -1 := Equiv.Perm.sign_swap hij
-  have hodd (g : Equiv.Perm α) (hg : Equiv.Perm.sign g = -1) : ρ g x = ρ s x := by
-    apply (Representation.inv_apply_eq_iff ρ).mp
-    rw [← mul_apply_eq_comp, ← map_mul]
-    exact heven _ (by simp [hs, hg])
-  by_cases hsum : x + ρ s x = 0
-  · refine ⟨x, hx, Or.inr fun g => ?_⟩
-    rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg
-    · simp [hg, heven g hg]
-    · simp [hg, hodd g hg, eq_neg_of_add_eq_zero_right hsum]
-  · refine ⟨_, hsum, Or.inl fun g => ?_⟩
-    rw [map_add, ← mul_apply_eq_comp, ← map_mul]
-    rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg
-    · rw [heven g hg, hodd (g * s) (by simp [hg, hs])]
-    · rw [hodd g hg, heven (g * s) (by simp [hg, hs]), add_comm]
+end Restriction
+
+variable [Field k]
 
 /-- Over any field, a simple symmetric-group representation lies over the restriction of a
 simple representation exactly when it is isomorphic to that representation or its sign twist.
@@ -150,13 +131,19 @@ theorem liesOver_res_alternatingGroup_iff (W B : FDRep k (Equiv.Perm α)) [Simpl
       Nonempty (B ≅ W) ∨
         Nonempty (FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ) ≅ W) := by
   have hB := isIrreducible_of_simple B
-  constructor
-  · intro h
-    obtain ⟨φ, hφ⟩ := liesOver_iff.mp h
+  refine ⟨fun h => ?_, ?_⟩
+  · obtain ⟨φ, hφ⟩ := liesOver_iff.mp h
     let e := (Representation.linHom.invariantsEquivFDRepHom
       ((alternatingGroup α).resFDRep B) ((alternatingGroup α).resFDRep W)).symm
     let f : B →ₗ[k] W := (e φ).val
     have hf : f ≠ 0 := fun h₀ => e.map_ne_zero_iff.mpr hφ (Subtype.ext h₀)
+    let ρ := Representation.linHom B.ρ W.ρ
+    have hA (g : alternatingGroup α) : ρ g.val f = f := by
+      simpa only [ρ, f, Subgroup.resFDRep_ρ, Representation.linHom_apply,
+        MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.coe_inv] using
+        (Representation.mem_invariants _ _).mp (e φ).property g
+    have heven (g : Equiv.Perm α) (hg : Equiv.Perm.sign g = 1) : ρ g f = f :=
+      hA ⟨g, Equiv.Perm.mem_alternatingGroup.mpr hg⟩
     have recover (X : FDRep k (Equiv.Perm α)) [Simple X] (t : X →ₗ[k] W) (ht : t ≠ 0)
         (hfix : t ∈ (Representation.linHom X.ρ W.ρ).invariants) : Nonempty (X ≅ W) := by
       let E := Representation.linHom.invariantsEquivFDRepHom X W
@@ -164,15 +151,29 @@ theorem liesOver_res_alternatingGroup_iff (W B : FDRep k (Equiv.Perm α)) [Simpl
         E.map_ne_zero_iff.mpr fun h₀ => ht (congrArg Subtype.val h₀)
       have := isIso_of_hom_simple hn
       exact ⟨asIso (E ⟨t, hfix⟩)⟩
-    obtain ⟨t, ht, hfix | hsign⟩ :=
-      exists_mem_invariants_or_signTwist (Representation.linHom B.ρ W.ρ) hf (e φ).property
-    · exact Or.inl (recover B t ht hfix)
-    · refine Or.inr (recover (FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ))
-        t ht ?_)
-      -- Twisting the source contributes the sign at the inverse, equal to the original sign.
-      simpa only [of_ρ', Representation.mem_invariants, Representation.linHom_apply,
-        Representation.charTwist_apply, LinearMap.smul_apply, LinearMap.comp_smul,
-        coe_signLinearCharacter_apply, Equiv.Perm.sign_inv] using hsign
+    refine or_iff_not_imp_left.mpr fun hne => ?_
+    have hsign : f ∈ (Representation.charTwist (signLinearCharacter k α) ρ).invariants := by
+      intro s
+      rcases Int.units_eq_one_or (Equiv.Perm.sign s) with hs | hs
+      · simp [hs, heven s hs]
+      have hodd (g : Equiv.Perm α) (hg : Equiv.Perm.sign g = -1) : ρ g f = ρ s f := by
+        apply (Representation.inv_apply_eq_iff ρ).mp
+        rw [← mul_apply_eq_comp, ← map_mul]
+        exact heven _ (by simp [hs, hg])
+      -- A nonzero sum of the two translates would give the excluded isomorphism.
+      have hsum : f + ρ s f = 0 := by
+        by_contra hn
+        refine hne (recover B _ hn ((Representation.mem_invariants ρ _).mpr fun g => ?_))
+        rw [map_add, ← mul_apply_eq_comp, ← map_mul]
+        rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg
+        · rw [heven g hg, hodd (g * s) (by simp [hg, hs])]
+        · rw [hodd g hg, heven (g * s) (by simp [hg, hs]), add_comm]
+      simp [hs, eq_neg_of_add_eq_zero_right hsum]
+    refine recover (FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ)) f hf ?_
+    -- Twisting the source contributes the sign at the inverse, equal to the original sign.
+    simpa only [ρ, of_ρ', Representation.mem_invariants, Representation.linHom_apply,
+      Representation.charTwist_apply, LinearMap.smul_apply, LinearMap.comp_smul,
+      coe_signLinearCharacter_apply, Equiv.Perm.sign_inv] using hsign
   · have : Nontrivial B := hB.nontrivial
     have hself := liesOver_res_self B (alternatingGroup α).subtype
     rintro (h | h) <;> obtain ⟨e⟩ := h
