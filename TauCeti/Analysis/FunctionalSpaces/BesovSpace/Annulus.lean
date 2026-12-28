@@ -36,9 +36,14 @@ need not converge in any `Lᵖ`, which is why its sum is taken in the tempered d
 
 Choose `L`, depending only on the bump function, `a` and `b`, with `Δₖ uⱼ = 0` unless
 `|j - k| < L` (`TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus`).
+The rest of the argument only uses this almost disjointness of the blocks, and is stated in that
+generality as
+`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero`; it also
+gives the synthesis from the blocks of an arbitrary dyadic family.
 
-* *Convergence.* On the annulus of `uⱼ` the Bessel potential `J^{s-1}` costs a factor `2^{j(s-1)}`
-  (`TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_isVanishingOn`), so
+* *Convergence.* As `uⱼ` is the sum of its boundedly many blocks of index near `j`, the Bessel
+  potential `J^{s-1}` costs a factor `2^{j(s-1)}`
+  (`TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero`), so
   `‖J^{s-1} uⱼ‖_p ≤ C 2^{-j} wⱼ ≤ C 2^{-j} ‖w‖`. The series `∑ⱼ J^{s-1} uⱼ` therefore converges
   absolutely in `Lᵖ`, and applying the continuous map `J^{1-s}` shows that `∑ⱼ uⱼ` converges in
   the tempered distributions. This is the device used for the completeness of `B^s_{p,q}`.
@@ -66,57 +71,56 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace TauCeti.BesovSpace
 
-/-- **Convergence of a series of annular pieces.** If `uⱼ ∈ Lᵖ` has spectrum in the dyadic
-annulus of radii `2^j a` and `2^j b` and `2^{js} ‖uⱼ‖_p` is bounded by an `ℓ^q` sequence, then
-`∑ⱼ uⱼ` converges in the tempered distributions: the series `∑ⱼ J^{s-1} uⱼ` converges absolutely
-in `Lᵖ`. -/
-private theorem exists_hasSum_of_annulus (s : ℝ) {a : ℝ} (ha : 0 < a) (b : ℝ) {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (u : ℕ → Lp F p (volume : Measure E))
-    (w : lp (fun _ : ℕ ↦ ℝ) q)
-    (hb : ∀ j : ℕ, IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ)
-    (ha' : ∀ j : ℕ, 0 < j → IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * a)))
-    (huw : ∀ j : ℕ, 2 ^ (s * j) * ‖u j‖ ≤ w j) :
-    ∃ U : 𝓢'(E, F), HasSum (fun j ↦ (u j : 𝓢'(E, F))) U := by
-  obtain ⟨C, hC, hJ⟩ :=
-    exists_besselPotential_eq_and_norm_le_of_isVanishingOn (E := E) (F := F) (s - 1) ha b
-  choose g hg hgC using fun j ↦ hJ j (u j) (hb j) (ha' j)
-  have hq : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  obtain ⟨G, hG, -⟩ := exists_hasSum_and_norm_le_of_two_rpow_mul_le (t := fun j ↦ (j : ℝ)) hC
-    (fun _ ↦ le_rfl)
-    (fun j ↦ (huw j).trans ((Real.le_norm_self _).trans (lp.norm_apply_le_norm hq w j))) hgC
+variable (φ : ContDiffBump (0 : E))
+
+/-- **Reconstruction from pieces with almost disjoint blocks.** Let `s : ℝ` and `L : ℕ`. There is
+`C ≥ 0`, depending only on `φ`, `s` and `L`, with the following property. Let `1 ≤ p, q ≤ ∞` and let
+`uⱼ ∈ Lᵖ` satisfy `Δₖ uⱼ = 0` whenever `|j - k| ≥ L`. If `2^{js} ‖uⱼ‖_p ≤ wⱼ` for a sequence
+`w ∈ ℓ^q`, then `∑ⱼ uⱼ` converges in the tempered distributions to an element `v` of the Besov space
+`B^s_{p,q}` with `‖v‖ ≤ C ‖w‖`. -/
+theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (s : ℝ) (L : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+      (u : ℕ → Lp F p (volume : Measure E)) (w : lp (fun _ : ℕ ↦ ℝ) q),
+      (∀ j k : ℕ, k + L ≤ j ∨ j + L ≤ k → littlewoodPaleyBlock F φ k (u j : 𝓢'(E, F)) = 0) →
+      (∀ j : ℕ, 2 ^ (s * j) * ‖u j‖ ≤ w j) →
+      ∃ v : BesovSpace F φ s p q,
+        HasSum (fun j ↦ (u j : 𝓢'(E, F))) v.toDistr ∧ ‖v‖ ≤ C * ‖w‖ := by
+  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨K, hK, hJ⟩ :=
+    exists_besselPotential_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero (F := F) φ (s - 1) L
+  set K' := max C₀ 0 * 2 ^ (|s| * L)
+  have hK' : 0 ≤ K' := by positivity
+  refine ⟨K' * (2 * L), by positivity, fun {p} _ {q} _ u w hL huw ↦ ?_⟩
   -- `uⱼ = J^{1-s} gⱼ`, and `J^{1-s}` is continuous from `Lᵖ` to the tempered distributions.
+  choose g hg hgK using fun j ↦ hJ (p := p) j (u j) (hL j)
+  obtain ⟨G, hG, -⟩ := exists_hasSum_and_norm_le_of_two_rpow_mul_le (t := fun j ↦ (j : ℝ)) hK
+    (fun _ ↦ le_rfl) (fun j ↦ (huw j).trans ((Real.le_norm_self _).trans
+      (lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' w j))) hgK
   set T := besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p
   have hT (j : ℕ) : T (g j) = u j := by
     rw [ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply, ← hg j,
       besselPotential_besselPotential_apply, show s - 1 + (1 - s) = 0 by ring,
       besselPotential_zero, ContinuousLinearMap.id_apply]
-  exact ⟨_, by simpa only [Function.comp_def, hT] using hG.map T T.continuous⟩
-
-variable (φ : ContDiffBump (0 : E))
-
-/-- **The blocks of a series of annular pieces.** There are `K ≥ 0` and `L`, depending only on
-`φ`, `a`, `b` and `s`, with the following property. If `uⱼ ∈ Lᵖ` has spectrum in the dyadic annulus
-of radii `2^j a` and `2^j b` and `∑ⱼ uⱼ = U` in the tempered distributions, then the blocks `Δₖ U`
-are `Lᵖ` functions `fₖ` with `2^{ks} ‖fₖ‖_p ≤ K ∑_{k - L ≤ j < k + L} 2^{js} ‖uⱼ‖_p`. -/
-private theorem exists_littlewoodPaleyBlock_eq_and_le_of_hasSum (s : ℝ) {a : ℝ} (ha : 0 < a)
-    (b : ℝ) :
-    ∃ K : ℝ, ∃ L : ℕ, 0 ≤ K ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : ℕ → Lp F p (volume : Measure E))
-      {U : 𝓢'(E, F)}, HasSum (fun j ↦ (u j : 𝓢'(E, F))) U →
-      (∀ j : ℕ, IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ) →
-      (∀ j : ℕ, 0 < j → IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * a))) →
-      ∃ f : ℕ → Lp F p (volume : Measure E), (∀ k, littlewoodPaleyBlock F φ k U = f k) ∧
-        ∀ k : ℕ, 2 ^ (s * k) * ‖f k‖ ≤
-          K * ∑ j ∈ Finset.Ico (k - L) (k + L), 2 ^ (s * j) * ‖u j‖ := by
-  obtain ⟨L, hL⟩ := exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus (F := F) φ ha b
-  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  refine ⟨max C₀ 0 * 2 ^ (|s| * L), L, by positivity, fun {p} _ u U hU hb ha' ↦ ?_⟩
-  -- `Δₖ U = ∑_{k - L ≤ j < k + L} Δₖ uⱼ`, and each `Δₖ uⱼ` is an `Lᵖ` function `gₖⱼ`.
-  choose g hg hgC using fun k j ↦ hC₀ (p := p) k (u j)
-  refine ⟨fun k ↦ ∑ j ∈ Finset.Ico (k - L) (k + L), g k j, fun k ↦ ?_, fun k ↦ ?_⟩
-  · rw [littlewoodPaleyBlock_eq_sum_Ico_of_hasSum φ hU (fun j k ↦ hL j k _ (hb j) (ha' j)) k,
-      Lp.toTemperedDistribution_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ hg k j
-  · exact two_rpow_mul_norm_sum_Ico_le s (hgC k) k L
+  have hU : HasSum (fun j ↦ (u j : 𝓢'(E, F))) (T G) := by
+    simpa only [Function.comp_def, hT] using hG.map T T.continuous
+  -- `Δₖ U = ∑_{k - L ≤ j < k + L} Δₖ uⱼ`, and each `Δₖ uⱼ` is an `Lᵖ` function `fₖⱼ`.
+  choose f hf hfC using fun k j ↦ hC₀ (p := p) k (u j)
+  have hblock (k : ℕ) : littlewoodPaleyBlock F φ k (T G) =
+      (∑ j ∈ Finset.Ico (k - L) (k + L), f k j : Lp F p (volume : Measure E)) := by
+    rw [littlewoodPaleyBlock_eq_sum_Ico_of_hasSum φ hU hL k, Lp.toTemperedDistribution_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ hf k j
+  -- The window sums of `w`, as an element of `ℓ^q`; they dominate the weighted blocks of `U`.
+  obtain ⟨W, hW, hWn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w L
+  have hle (k : ℕ) :
+      2 ^ (s * k) * ‖∑ j ∈ Finset.Ico (k - L) (k + L), f k j‖ ≤ (K' • W) k := by
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hW]
+    exact (two_rpow_mul_norm_sum_Ico_le s (hfC k) k L).trans
+      (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ huw j) hK')
+  obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq _ _ hblock hle
+  refine ⟨v, hv ▸ hU, hvn.trans ?_⟩
+  calc ‖K' • W‖ = K' * ‖W‖ := by rw [norm_smul, Real.norm_of_nonneg hK']
+    _ ≤ K' * (2 * L * ‖w‖) := by gcongr
+    _ = K' * (2 * L) * ‖w‖ := by ring
 
 /-- **Reconstruction from pieces with spectra in dyadic annuli** (Bahouri–Chemin–Danchin,
 Lemma 2.69). Let `s : ℝ`, `a > 0` and `b : ℝ`. There is `C`, depending only on `φ`, `a`, `b` and
@@ -132,19 +136,9 @@ theorem exists_hasSum_toDistr_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0
       (∀ j : ℕ, 2 ^ (s * j) * ‖u j‖ ≤ w j) →
       ∃ v : BesovSpace F φ s p q,
         HasSum (fun j ↦ (u j : 𝓢'(E, F))) v.toDistr ∧ ‖v‖ ≤ C * ‖w‖ := by
-  obtain ⟨K, L, hK, hKL⟩ := exists_littlewoodPaleyBlock_eq_and_le_of_hasSum (F := F) φ s ha b
-  refine ⟨K * (2 * L), fun {p} _ {q} _ u w hb ha' huw ↦ ?_⟩
-  obtain ⟨U, hU⟩ := exists_hasSum_of_annulus s ha b u w hb ha' huw
-  obtain ⟨f, hf, hfu⟩ := hKL u hU hb ha'
-  -- The window sums of `w`, as an element of `ℓ^q`; they dominate the weighted blocks of `U`.
-  obtain ⟨W, hW, hWn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w L
-  have hle (k : ℕ) : 2 ^ (s * k) * ‖f k‖ ≤ (K • W) k := by
-    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hW]
-    exact (hfu k).trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ huw j) hK)
-  obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq f _ hf hle
-  refine ⟨v, hv ▸ hU, hvn.trans ?_⟩
-  calc ‖K • W‖ = K * ‖W‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
-    _ ≤ K * (2 * L * ‖w‖) := by gcongr
-    _ = K * (2 * L) * ‖w‖ := by ring
+  obtain ⟨L, hL⟩ := exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus (F := F) φ ha b
+  obtain ⟨C, -, hC⟩ :=
+    exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (F := F) φ s L
+  exact ⟨C, fun {p} _ {q} _ u w hb ha' huw ↦ hC u w (fun j k ↦ hL j k _ (hb j) (ha' j)) huw⟩
 
 end TauCeti.BesovSpace

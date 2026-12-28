@@ -76,7 +76,7 @@ theorem isPerfectoidTateRing_of_almost_frobenius {p : ℕ} [hp : Fact p.Prime] {
     (isBounded_rootSaturation_of_hasBasis h hp.out.one_lt ht) hπ hπp
     (bijective_frobeniusModPow_rootSaturation_bot ht
       (IsLocalization.injective A (Submonoid.powers_le.mpr h0))
-      (IsLocalization.Away.isUnit_of_dvd (t 0) (dvd_of_compatible_roots ht zero_le_one))
+      hπ.isUnit
       hker hsurj hπp)
 
 end TauCeti.Perfectoid

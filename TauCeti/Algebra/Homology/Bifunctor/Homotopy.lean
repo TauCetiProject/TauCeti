@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.BifunctorHomotopy
+public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Bifunctor.Basic
 
 /-!
@@ -29,6 +30,8 @@ theorem reduces to complexes with zero differential.
   functoriality of `mapBifunctorMap` in both variables simultaneously.
 * `HomotopyEquiv.mapBifunctor`: the homotopy equivalence of total complexes induced by
   homotopy equivalences of the two factors.
+* `HomotopyEquiv.quasiIsoAt_mapBifunctorMap`: the map of total complexes induced by homotopy
+  equivalences of the two factors is a quasi-isomorphism in every degree.
 -/
 
 public section
@@ -87,5 +90,15 @@ lemma mapBifunctor_hom (e₁ : HomotopyEquiv K₁ L₁) (e₂ : HomotopyEquiv K�
 lemma mapBifunctor_inv (e₁ : HomotopyEquiv K₁ L₁) (e₂ : HomotopyEquiv K₂ L₂) :
     (mapBifunctor F c e₁ e₂).inv = mapBifunctorMap e₁.inv e₂.inv F c :=
   (rfl)
+
+variable (F c) in
+/-- The map of total complexes induced by homotopy equivalences of the two factors, for instance
+their tensor product, is a quasi-isomorphism in every degree in which both have homology. -/
+theorem quasiIsoAt_mapBifunctorMap (e₁ : HomotopyEquiv K₁ L₁) (e₂ : HomotopyEquiv K₂ L₂) (j : J)
+    [(HomologicalComplex.mapBifunctor K₁ K₂ F c).HasHomology j]
+    [(HomologicalComplex.mapBifunctor L₁ L₂ F c).HasHomology j] :
+    QuasiIsoAt (mapBifunctorMap e₁.hom e₂.hom F c) j := by
+  rw [← mapBifunctor_hom]
+  infer_instance
 
 end HomotopyEquiv

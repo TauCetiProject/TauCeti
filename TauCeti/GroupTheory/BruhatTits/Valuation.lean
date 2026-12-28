@@ -398,19 +398,9 @@ theorem neg_mem_valueSet_neg {k : ℝ} (hk : k ∈ φ.valueSet i) :
     rintro h
     rw [show u = 1 from Subtype.ext h] at hu
     simp at hu
-  -- Write `u = x n y` with `x, y ∈ U (-a)` and `n ∈ M (-a) = M a`.
-  have hmem : (u : G) ∈ (D.U (P.reflectionPerm (P.reflectionPerm i i)
-      (P.reflectionPerm i i)) : Set G) \ {1} :=
-    ⟨by rw [P.reflectionPerm_reflectionPerm_self]; exact u.property, hu1⟩
-  obtain ⟨_, ⟨x, hx, n, hn, rfl⟩, y, hy, hxy⟩ := D.bruhat _ hmem
-  rw [D.reflectionCoset_reflectionPerm_self] at hn
-  have hn' : ((⟨x, hx⟩⁻¹ : D.U _) : G) * u * (⟨y, hy⟩⁻¹ : D.U _) ∈ D.reflectionCoset i := by
-    convert hn using 1
-    simp only [Subgroup.coe_inv]
-    rw [← hxy]
-    group
-  refine ⟨_,
-    (φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset i u _ _ hn').trans ?_⟩
+  obtain ⟨x, hx, y, hy, h⟩ := D.exists_mul_mul_mem_reflectionCoset u.property hu1
+  refine ⟨⟨x, hx⟩, (φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset i u _
+    ⟨y, hy⟩ h).trans ?_⟩
   rw [hu, WithTop.LinearOrderedAddCommGroup.coe_neg]
 
 /-- The value set of `-a` is the negative of that of `a`: `Γ (-a) = -Γ a`. -/

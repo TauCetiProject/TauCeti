@@ -53,6 +53,8 @@ and Hölder's inequality.
   `f z₀ ≠ 0`.
 * `AnalyticOnNhd.sum_divisor_le_log_div_log_of_closedBall_subset`: the same count for any closed
   disc contained in `closedBall z₀ r`, not necessarily centred at `z₀`.
+* `AnalyticOnNhd.finsum_analyticOrderNatAt_le_log_div_log`: the same count written as a sum over
+  the zeros `ρ` with `‖ρ - z₀‖ ≤ r`, each weighted by its order `analyticOrderNatAt f ρ`.
 * `AnalyticOnNhd.sum_divisor_half_le`: at most `log M / log 2` zeros in `closedBall z₀ (R / 2)`
   under the same bound.
 * `AnalyticOnNhd.le_circleAverage_log_norm`: Jensen's inequality from below, the circle average of
@@ -234,6 +236,30 @@ theorem sum_divisor_le_log_div_log_of_closedBall_subset
     · positivity
     · exact le_rfl
   exact (Int.cast_le.mpr hle).trans (hf.sum_divisor_le_log_div_log hr hrR hz₀ hM)
+
+/-- **Jensen's count over the zeros.** Let `f` be analytic on `closedBall z₀ R` with `0 ≤ r < R`,
+`f z₀ ≠ 0` and `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`. Then the zeros `ρ` of `f` with
+`‖ρ - z₀‖ ≤ r`, each counted `analyticOrderNatAt f ρ` times, number at most
+`log M / log (R / r)`. For `0 < r` this is `AnalyticOnNhd.sum_divisor_le_log_div_log` with the
+divisor sum written as a sum over the zeros; for `r = 0` both sides vanish. -/
+theorem finsum_analyticOrderNatAt_le_log_div_log (hf : AnalyticOnNhd ℂ f (closedBall z₀ R))
+    (hr : 0 ≤ r) (hrR : r < R) (hz₀ : f z₀ ≠ 0) {M : ℝ}
+    (hM : ∀ w ∈ sphere z₀ R, ‖f w‖ ≤ M * ‖f z₀‖) :
+    ∑ᶠ ρ : {z : ℂ // ‖z - z₀‖ ≤ r ∧ f z = 0}, (analyticOrderNatAt f ρ.val : ℝ) ≤
+      Real.log M / Real.log (R / r) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · have : IsEmpty {z : ℂ // ‖z - z₀‖ ≤ 0 ∧ f z = 0} :=
+      ⟨fun z ↦ hz₀ (sub_eq_zero.1 (norm_le_zero_iff.1 z.property.1) ▸ z.property.2)⟩
+    simp [finsum_of_isEmpty]
+  have hsum := (hf.mono (closedBall_subset_closedBall hrR.le)).finsum_subtype_eq_finsum_divisor
+    (fun _ ↦ (1 : ℝ))
+  simp only [mul_one] at hsum
+  have hcast : ((∑ᶠ ρ, divisor f (closedBall z₀ r) ρ : ℤ) : ℝ) =
+      ∑ᶠ ρ, (divisor f (closedBall z₀ r) ρ : ℝ) :=
+    map_finsum (Int.castRingHom ℝ)
+      ((divisor f (closedBall z₀ r)).finiteSupport (isCompact_closedBall _ _))
+  rw [hsum, ← hcast]
+  exact hf.sum_divisor_le_log_div_log hr hrR hz₀ hM
 
 /-- **Jensen's count in the classical normalization.** Let `f` be analytic on `closedBall z₀ R`
 with `0 < R`, `f z₀ ≠ 0` and `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`. Then `f` has at most

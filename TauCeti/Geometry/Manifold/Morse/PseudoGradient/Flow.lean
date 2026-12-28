@@ -142,6 +142,10 @@ variable (hX : IsAdaptedPseudoGradient f X)
 theorem flow_apply (t : ℝ) (y : M) : hX.flow t y = maximalIntegralCurve X y t := by
   rw [flow, globalFlow_apply]
 
+/-- The flow of an adapted pseudo-gradient is the maximal flow of the field. -/
+theorem flowOf_eq_flow (t : ℝ) (y : M) : flowOf X t y = hX.flow t y := by
+  rw [flowOf_apply, hX.flow_apply]
+
 /-- The flow of a pseudo-gradient adapted to a Morse function is its flow as a pseudo-gradient
 adapted in the Morse–Bott sense. -/
 @[simp]

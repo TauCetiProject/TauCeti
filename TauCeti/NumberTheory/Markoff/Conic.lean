@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Markoff.Rotation
+public import TauCeti.NumberTheory.Markoff.Rotation.Basic
 public import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Data.Fin.Basic
@@ -256,19 +256,17 @@ theorem bijOn_markoffHurwitzConicParam_of_notMem_range
     rw [Set.mem_ofPred_eq, pow_succ', markoffHurwitzConicParam_pow_card hμ hns]
     exact markoffHurwitzConicParam_mul_sub hx hμ hd
   intro t ht
-  let F := _root_.FiniteField.frobeniusAlgHom K L
-  have hp : t * F t = algebraMap K L (markoffHurwitzConicKappa c k a) := by
-    simpa only [Set.mem_ofPred_eq, pow_succ', F, _root_.FiniteField.frobeniusAlgHom_apply] using ht
-  have hn := left_ne_zero_of_mul (hp.trans_ne (by simp [hk, hd]))
-  have hff : F (F t) = t := by
-    apply mul_left_cancel₀ ((map_ne_zero_iff F F.injective).mpr hn)
-    rw [← map_mul, hp, AlgHom.commutes, mul_comm, hp]
-  refine mem_image_markoffHurwitzConicParam_of_mul_eq hμ hd hn hp ?_ ?_ i
-  · rw [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap,
-      ← _root_.FiniteField.frobeniusAlgHom_apply, map_add, hff, add_comm]
-  · rw [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap,
-      ← _root_.FiniteField.frobeniusAlgHom_apply, map_add, map_mul, map_mul, map_inv₀,
-      hf, inv_inv, hff, add_comm]
+  rw [Set.mem_ofPred_eq, ← Nat.card_eq_fintype_card] at ht
+  have hn := (pow_ne_zero_iff (Nat.succ_ne_zero _)).mp (ht.trans_ne (by simp [hk, hd]))
+  refine mem_image_markoffHurwitzConicParam_of_mul_eq hμ hd hn (mul_div_cancel₀ _ hn)
+    (FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq ht) ?_ i
+  have hμ0 : μ ≠ 0 := fun h ↦ hns ⟨0, by rw [map_zero, h]⟩
+  have hμ1 : μ ^ (Nat.card K + 1) = 1 := by
+    rw [Nat.card_eq_fintype_card, pow_succ, ← _root_.FiniteField.frobeniusAlgHom_apply,
+      hf, inv_mul_cancel₀ hμ0]
+  rw [inv_mul_eq_div, div_div, mul_comm t μ]
+  apply FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq
+  rw [mul_pow, hμ1, one_mul, ht]
 
 end Nonsplit
 

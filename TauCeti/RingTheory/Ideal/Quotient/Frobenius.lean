@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.Quotient.PowLift
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.PRootClosure
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Frobenius between quotient rings
@@ -384,23 +385,20 @@ private theorem exists_sub_pow_eq_of_mem_rootSaturation
   have h0 : t 0 ∈ R⁰ := mem_nonZeroDivisors_of_injective hinj hu0.mem_nonZeroDivisors
   -- The root saturation of `R` in `S` is the image of the one in `R[1/t 0]`.
   let ψ : Localization.Away (t 0) →ₐ[R] S :=
-    IsLocalization.liftAlgHom (M := .powers (t 0)) (f := Algebra.ofId R S) fun y ↦ by
-      obtain ⟨n, hn⟩ := y.property
-      rw [← hn, map_pow]
-      exact hu0.pow n
+    IsLocalization.Away.liftAlgHom (t 0) (f := Algebra.ofId R S) hu0
+  have hunit (m : Submonoid.powers (t 0)) : IsUnit (algebraMap R S m) := by
+    obtain ⟨n, hn⟩ := m.property
+    rw [← hn, map_pow]
+    exact hu0.pow n
   have hψ : Function.Injective ψ := by
-    refine (injective_iff_map_eq_zero ψ).mpr fun z hz ↦ ?_
-    obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq (.powers (t 0)) z
-    have h : ψ (IsLocalization.mk' _ a s) * algebraMap R S s = algebraMap R S a := by
-      rw [← ψ.commutes (s : R), ← map_mul, IsLocalization.mk'_spec, ψ.commutes]
-    rw [hz, zero_mul, eq_comm, ← map_zero (algebraMap R S)] at h
-    rw [hinj h, IsLocalization.mk'_zero]
+    simp only [ψ]
+    exact IsLocalization.lift_injective_of_injective hunit hinj
   obtain ⟨r, hr⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp x.property 0)
-  obtain ⟨x', hx'⟩ : ∃ x' : Localization.Away (t 0), ψ x' = x := by
-    refine ⟨IsLocalization.mk' _ r ⟨t 0, Submonoid.mem_powers _⟩, hu0.mul_right_cancel ?_⟩
-    rw [← ψ.commutes (t 0), ← map_mul,
-      IsLocalization.mk'_spec (M := .powers (t 0)) _ r ⟨t 0, Submonoid.mem_powers _⟩,
-      ψ.commutes, ψ.commutes, hr, mul_comm]
+  have hx : (x : S) ∈ Set.range ψ := by
+    simp only [ψ]
+    exact (IsLocalization.mem_range_lift_iff hunit).2
+      ⟨⟨t 0, Submonoid.mem_powers _⟩, r, hr⟩
+  obtain ⟨x', hx'⟩ := hx
   have hx'mem : x' ∈ (⊥ : Subalgebra R (Localization.Away (t 0))).rootSaturation
       hp.out.one_lt ht := Subalgebra.mem_rootSaturation.mpr fun k ↦ by
     obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp x.property k)

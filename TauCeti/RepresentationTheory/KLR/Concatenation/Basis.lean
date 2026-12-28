@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Spanning
+import TauCeti.RepresentationTheory.KLR.Content.Basic
 
 /-!
 # The quiver Hecke algebra is free over a concatenation
@@ -188,6 +189,67 @@ theorem concat_injective (P : Parameters A k) (n m : ℕ) : Function.Injective (
     simpa only [ω, CoxeterSystem.reducedWord_one, List.map_nil, List.prod_nil, one_mul] using
       shuffleConcatEquiv_symm_psi_mul_concat (P := P) ω hω hprod ⟨1, hone⟩ x
   exact Pi.single_injective (Subtype.mk 1 hone) ((h s).symm.trans ((congrArg _ hst).trans (h t)))
+
+/-- Lift diagonal weights to the tensor product by splitting each sequence idempotent
+at the block boundary. -/
+def splitDiagonal (P : Parameters A k) {n m : ℕ} :
+    ((Fin (n + m) → I) → k) →ₐ[k] QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m := by
+  let p (i : Fin (n + m) → I) : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m :=
+    e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n)
+  have hp : CompleteOrthogonalIdempotents p := by
+    apply (CompleteOrthogonalIdempotents.map_injective_iff (concat P n m).toRingHom
+      (concat_injective P n m)).mp
+    have h : (concat P n m).toRingHom ∘ p = e := by
+      funext i
+      exact concat_e_comp_castAdd_tmul_e_comp_natAdd i
+    rw [h]
+    exact completeOrthogonalIdempotents_e
+  exact hp.linearCombinationAlgHom
+
+/-- Each summand of the split diagonal uses the idempotents of the two blocks of its sequence. -/
+theorem splitDiagonal_def {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+    splitDiagonal P f = ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n)) :=
+  CompleteOrthogonalIdempotents.linearCombinationAlgHom_apply _ _
+
+/-- Concatenation sends the split diagonal to the diagonal in the full algebra. -/
+@[simp]
+theorem concat_splitDiagonal {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+    concat P n m (splitDiagonal P f) = diagonal f := by
+  simp only [splitDiagonal_def, map_sum, map_smul, concat_e_comp_castAdd_tmul_e_comp_natAdd,
+    diagonal_def]
+
+section DiagonalCoordinates
+
+variable (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+  (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+    (permCoxeterSystem (n + m)).IsReduced (ω u))
+  (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+    (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+
+local notation "S" => {u // CoxeterSystem.IsMinimalCosetRep
+  (permCoxeterSystem (n + m)) (blockParabolicSet n m) u}
+local notation "E" => shuffleConcatEquiv P ω hω hprod
+
+/-- In each shuffle coordinate, left multiplication by a diagonal element reads the colours
+at the inverse images of its strand positions. -/
+@[simp↓]
+theorem shuffleConcatEquiv_symm_diagonal_mul
+    (f : (Fin (n + m) → I) → k) (z : QuiverHeckeAlgebra P (n + m)) (u : S) :
+    (E).symm (diagonal f * z) u =
+      splitDiagonal P (fun i ↦ f (i ∘ u.val.symm)) * (E).symm z u := by
+  have hmove (v : S) :
+      diagonal f * ((ω v).map psi).prod =
+        ((ω v).map psi).prod * concat P n m (splitDiagonal P (fun i ↦ f (i ∘ v.val.symm))) := by
+    simp only [diagonal_mul_psi_prod, prod_map_adjacent_swap, hprod v v.prop,
+      concat_splitDiagonal, Equiv.Perm.inv_def]
+  have h : E (fun v ↦ splitDiagonal P (fun i ↦ f (i ∘ v.val.symm)) * (E).symm z v) =
+      diagonal f * z := by
+    conv_rhs => rw [← (E).apply_symm_apply z, shuffleConcatEquiv_apply, shuffleConcatMap_apply]
+    simp only [shuffleConcatEquiv_apply, shuffleConcatMap_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun v _ ↦ by rw [← mul_assoc, hmove, mul_assoc, map_mul]
+  rw [← h, LinearEquiv.symm_apply_apply]
+
+end DiagonalCoordinates
 
 open scoped Classical in
 /-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`

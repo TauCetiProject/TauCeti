@@ -610,10 +610,13 @@ theorem generationSize_succ (n : ℕ) :
 @[simp] theorem generationSize_one : T.generationSize 1 = T.rootDegree := by
   simp [generationSize_succ 0]
 
-/-- The size of generation `n + 1` is the total number of children of the vertices of
-generation `n`. -/
-theorem generationSize_succ_eq_sum_val (n : ℕ) :
-    T.generationSize (n + 1) = ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset, T.val u := by
+/-- A sum over the generation `n + 1` of `T` is the sum over the vertices `u` of the generation
+`n` of the sums over the children `u ++ [j]` of `u`. -/
+theorem sum_setOf_isVertex_length_succ_eq_sum_append {M : Type*} [AddCommMonoid M]
+    (f : List ℕ → M) (n : ℕ) :
+    ∑ w ∈ (T.finite_setOf_isVertex_length (n + 1)).toFinset, f w =
+      ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset,
+        ∑ j ∈ Finset.Icc 1 (T.val u), f (u ++ [j]) := by
   have h : (T.finite_setOf_isVertex_length (n + 1)).toFinset =
       (T.finite_setOf_isVertex_length n).toFinset.biUnion
         fun u ↦ (Finset.Icc 1 (T.val u)).image fun j ↦ u ++ [j] := by
@@ -621,16 +624,21 @@ theorem generationSize_succ_eq_sum_val (n : ℕ) :
     induction w using List.reverseRecOn with
     | nil => simp
     | append_singleton u j _ => simp; tauto
-  rw [generationSize, Set.ncard_eq_toFinset_card _ (T.finite_setOf_isVertex_length (n + 1)), h,
-    Finset.card_biUnion]
-  · refine Finset.sum_congr rfl fun u _ ↦ ?_
-    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Nat.card_Icc,
-      Nat.add_sub_cancel]
+  rw [h, Finset.sum_biUnion]
+  · exact Finset.sum_congr rfl fun u _ ↦ Finset.sum_image fun i _ j _ hij ↦ by simpa using hij
   · intro u _ v _ huv
     refine Finset.disjoint_left.2 fun w hu hv ↦ huv ?_
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hu
     obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hv
     exact (List.append_inj' hj rfl).1.symm
+
+/-- The size of generation `n + 1` is the total number of children of the vertices of
+generation `n`. -/
+theorem generationSize_succ_eq_sum_val (n : ℕ) :
+    T.generationSize (n + 1) = ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset, T.val u := by
+  rw [generationSize, Set.ncard_eq_toFinset_card _ (T.finite_setOf_isVertex_length (n + 1)),
+    Finset.card_eq_sum_ones, sum_setOf_isVertex_length_succ_eq_sum_append]
+  simp
 
 /-- A sum over the generation `n + 1` of `T` is the sum over the children `[j]` of the root of the
 sums over the generation `n` of their subtrees. -/

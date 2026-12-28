@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Complex.RealChart
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -36,9 +37,9 @@ periodic functions on half-strips.
   (`Function.Periodic.setLIntegral_prod_le_natCast_mul_of_subset_Ico`). A disc of radius at most
   `1/2` lies in two periods, so the integral over it is at most twice the integral over one period
   of the vertical strip of the same width
-  (`Function.Periodic.setLIntegral_ball_le_two_mul_setLIntegral_reProdIm_Ioo`), and the same holds
-  for the Bochner integral of a nonnegative real function
-  (`Function.Periodic.setIntegral_ball_le_two_mul`).
+  (`Function.Periodic.setLIntegral_ball_le_two_mul_setLIntegral_reProdIm_Ioo`). The Bochner
+  integral of a real function over it is at most twice any bound for the integral of its positive
+  part over one period (`Function.Periodic.setIntegral_ball_le_two_mul`).
 * If the integral over the half-strip `(a, ∞) ×ℂ t` is finite, then the integrals over the
   half-strips `(R, ∞) ×ℂ t` tend to zero as `R → ∞`
   (`TauCeti.tendsto_setLIntegral_reProdIm_Ioi_atTop`). This is the strip lemma
@@ -165,12 +166,12 @@ theorem setLIntegral_ball_le_two_mul_setLIntegral_reProdIm_Ioo (hf : Periodic f 
         gcongr
         exact reProdIm_subset_iff.2 (prod_mono le_rfl Ico_subset_Icc_self)
 
-/-- For a nonnegative real function periodic under `z ↦ z + I`, if its integral over one period
-`s ×ℂ [0, 1]` of a set `s` of real parts containing `(z₀.re - r, z₀.re + r)` is at most `ε`, then
-its integral over the disc of radius `r ≤ 1/2` about `z₀` is at most `2 ε`. -/
-theorem setIntegral_ball_le_two_mul {g : ℂ → ℝ} (hg : Periodic g I) (hg0 : ∀ y, 0 ≤ g y)
+/-- For a real function `g` periodic under `z ↦ z + I`, if the integral of its positive part over
+one period `s ×ℂ [0, 1]` of a set `s` of real parts containing `(z₀.re - r, z₀.re + r)` is at most
+`ε`, then the integral of `g` over the disc of radius `r ≤ 1/2` about `z₀` is at most `2 ε`. -/
+theorem setIntegral_ball_le_two_mul {g : ℂ → ℝ} (hg : Periodic g I)
     {z₀ : ℂ} {r ε : ℝ} {s : Set ℝ} (hr : r ≤ 1 / 2) (hs : Ioo (z₀.re - r) (z₀.re + r) ⊆ s)
-    (hε : 0 ≤ ε) (hm : AEStronglyMeasurable g (volume.restrict (ball z₀ r)))
+    (hε : 0 ≤ ε)
     (hle : ∫⁻ y in s ×ℂ Icc 0 1, ENNReal.ofReal (g y) ≤ ENNReal.ofReal ε) :
     ∫ y in ball z₀ r, g y ≤ 2 * ε := by
   have hlE : ∫⁻ y in ball z₀ r, ENNReal.ofReal (g y) ≤ ENNReal.ofReal (2 * ε) := by
@@ -183,8 +184,8 @@ theorem setIntegral_ball_le_two_mul {g : ℂ → ℝ} (hg : Periodic g I) (hg0 :
       _ ≤ 2 * ENNReal.ofReal ε := by gcongr
       _ = ENNReal.ofReal (2 * ε) := by
           rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hg0) hm]
-  exact ENNReal.toReal_le_of_le_ofReal (by positivity) hlE
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1
+    (TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans hlE)
 
 end Function.Periodic
 
