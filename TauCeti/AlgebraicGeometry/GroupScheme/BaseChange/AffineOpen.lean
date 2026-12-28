@@ -118,8 +118,7 @@ theorem pullbackBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv
           Scheme.Hom.comp_preimage, Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self,
           Scheme.Hom.preimage_top, Scheme.Hom.preimage_top]) s := by
   rw [pullbackBialgEquiv_one_tmul, Scheme.Hom.pushforwardSectionsLinearEquiv_apply]
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app _ (U := ⊤)).symm _).trans
-    (Scheme.Hom.appLE_appLE_of_comp_eq
-      (Limits.pullback.mapSnd_fst G.hom hU.fromSpec b (Spec.map f) w) _ _ _ s)
+  exact Scheme.Hom.appTop_appLE_of_comp_eq
+    (Limits.pullback.mapSnd_fst G.hom hU.fromSpec b (Spec.map f) w) _ _ s
 
 end CategoryTheory.Over

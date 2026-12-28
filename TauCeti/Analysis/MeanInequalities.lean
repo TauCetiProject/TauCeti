@@ -90,6 +90,8 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow`: its consequence for interpolation,
+  `x ≤ z^(1 - τ) y^τ` and `y ≤ K g + x` give `x ≤ ε g + C ε^(-τ / (1 - τ)) z` for `0 < ε ≤ 1`.
 * `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
 * `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound
@@ -358,6 +360,45 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         gcongr ?_ + ?_
         · exact mul_le_of_le_one_left hp₁ hθ1
         · exact mul_le_of_le_one_left hp₂ (by linarith)
+    _ = _ := by ring
+
+/-- **Young's inequality for interpolation with a small parameter.** Let `0 ≤ τ < 1` and
+`0 < ε ≤ 1`. If `x ≤ z ^ (1 - τ) * y ^ τ` and `y ≤ K g + x`, then `x` is at most `ε g` plus a
+multiple of `z` that grows like the power `ε ^ (-(τ / (1 - τ)))`. This turns a multiplicative
+interpolation inequality, whose stronger norm `y` is controlled by `g` and `x`, into an additive
+one. -/
+theorem le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow {x y z g K τ ε : ℝ} (hy : 0 ≤ y) (hz : 0 ≤ z)
+    (hg : 0 ≤ g) (hK : 0 ≤ K) (hτ0 : 0 ≤ τ) (hτ1 : τ < 1) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hxyz : x ≤ z ^ (1 - τ) * y ^ τ) (hyg : y ≤ K * g + x) :
+    x ≤ ε * g + 4 * (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ))) * z := by
+  rcases le_total x 0 with hx | hx
+  · exact hx.trans (by positivity)
+  have hτ : 0 < 1 - τ := sub_pos.2 hτ1
+  -- Young's inequality with the factor `(K + 1) / ε` absorbs `x / 2`, as `1 ≤ (K + 1) / ε`.
+  have h := mul_rpow_mul_rpow_le_half_add (K := (K + 1) / ε) (by positivity) hz hy hτ
+    (sub_le_self 1 hτ0)
+  rw [sub_sub_cancel] at h
+  have hP : (2 * ((K + 1) / ε)) ^ (1 - τ)⁻¹ =
+      2 * ((K + 1) / ε) * ((2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ)))) := by
+    have e : (1 - τ)⁻¹ = 1 + τ / (1 - τ) := by field_simp; ring
+    have e' : 2 * ((K + 1) / ε) = (2 * K + 2) / ε := by ring
+    rw [e, rpow_add (by positivity), rpow_one, e', div_rpow (by positivity) hε.le,
+      rpow_neg hε.le, ← div_eq_mul_inv]
+  rw [hP] at h
+  set P := (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ)))
+  have hx' : ε * x ≤ x := mul_le_of_le_one_left hx hε1
+  have h1 := (mul_le_mul_of_nonneg_left hxyz (by positivity : 0 ≤ (K + 1) / ε)).trans h
+  have h2 : (K + 1) * x ≤ ε * (y / 2) + 2 * (K + 1) * P * z := by
+    calc (K + 1) * x = ε * ((K + 1) / ε * x) := by field_simp
+      _ ≤ ε * (y / 2 + 2 * ((K + 1) / ε) * P * z) := by gcongr
+      _ = _ := by field_simp
+  have h3 : (K + 1) * x ≤ (K + 1) * (ε * g + 4 * P * z) := by
+    have : ε * y ≤ ε * (K * g + x) := by gcongr
+    have : 0 ≤ K * x := by positivity
+    have : 0 ≤ ε * g := by positivity
+    have : 0 ≤ K * (ε * g) := by positivity
+    linarith
+  calc x ≤ ε * g + 4 * P * z := le_of_mul_le_mul_left h3 (by positivity)
     _ = _ := by ring
 
 /-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate

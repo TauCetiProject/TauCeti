@@ -1084,8 +1084,10 @@ theorem exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder [Nonempty
           exact hpoinc v hv
       _ = 2 * beta * ρ * ‖W1p.gradient v‖ := by ring
       _ ≤ lam * ‖W1p.gradient v‖ := by gcongr
-  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hBfin hr
-    (by rwa [finrank_euclideanSpace]) hf
+  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hBfin (r := r)
+    (by exact_mod_cast hr) (by
+      rw [finrank_euclideanSpace]
+      exact two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul hrn') hf
   obtain ⟨w, hw, -⟩ := h.existsUnique_forall_energyFormH1_eq_ball ha hb hc hb_bound hc_bound
     hc_nonneg hsmall hρ ℓ
   refine ⟨w, fun v => (hw v).trans (hℓ v), ?_⟩
