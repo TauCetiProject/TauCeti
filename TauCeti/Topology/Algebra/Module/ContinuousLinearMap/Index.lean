@@ -89,8 +89,8 @@ lemma index_eq_finrank_sub (T : E →L[𝕜] F) :
 /-- The index is `dim ker T − dim Q` for any complement `Q` of the range of `T`. -/
 lemma index_eq_finrank_sub_of_isCompl (T : E →L[𝕜] F) {Q : Submodule 𝕜 F}
     (h : IsCompl (LinearMap.range (T : E →ₗ[𝕜] F)) Q) :
-    index T = (finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) : ℤ) - finrank 𝕜 Q := by
-  rw [index_eq_finrank_sub, (Submodule.quotientEquivOfIsCompl _ _ h).finrank_eq]
+    index T = (finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) : ℤ) - finrank 𝕜 Q :=
+  (T : E →ₗ[𝕜] F).index_eq_finrank_sub_of_isCompl h
 
 /-- The index of the zero continuous linear map is the dimension of its domain minus the
 dimension of its codomain. -/
