@@ -173,23 +173,6 @@ theorem cubicalChainModuleLinearMap_proj_fibrationComparison_map_mapRange
         (f' := (proj p).comp (Fiber.appendFromMap p b)) (h := Fiber.squareMap h φ hsq hb)
         (h' := MoorePathFrom.map φ hb) (fun _ _ ↦ by simp)]
 
-/-- Under the identification of `P →₀ φ^* C_*(F'_p)` with `P →₀ C_*(F'_p)`, the coefficientwise
-image under `TauCeti.fibrationLocalSystemSquareMapRestrict` is the push-forward along the map of
-fibres. -/
-private theorem mapRange_linearEquiv_mapRange_squareMapRestrict (φ : C(W, B)) (hb : φ w = b)
-    {p' : C(E', W)} {p : C(E, B)} (h : C(E', E)) (hsq : p.comp h = φ.comp p')
-    (u : P →₀ cubicalChainModule (Fiber p' w) (MooreLoopSpace W w) R) :
-    Finsupp.mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb)
-        (cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R))
-      (Finsupp.mapRange.linearMap
-        ((fibrationLocalSystemSquareMapRestrict R h φ hsq hb).toLinearMap.restrictScalars R) u) =
-      Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u :=
-  Finsupp.ext fun x ↦ by
-    simp only [Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
-      Finsupp.mapRange.linearMap_apply, DGRightModule.RestrictScalars.linearEquiv_apply,
-      LinearMap.restrictScalars_apply]
-    exact val_fibrationLocalSystemSquareMapRestrict_apply R h φ hsq hb (u x)
-
 /-- The coefficientwise push-forward along the map of fibres of a square commutes with the twisted
 differentials of a Brown model and of its push-forward. -/
 theorem coefficientDifferential_map_mapRange_squareMap (M : BrownModel W w H R P ind)
@@ -204,8 +187,8 @@ theorem coefficientDifferential_map_mapRange_squareMap (M : BrownModel W w H R P
       Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb))
         (M.cocycle.coefficientDifferential
           (cubicalChainModule_isDGRightModule (Fiber p' w) (MooreLoopSpace W w) R) u) := by
-  rw [← mapRange_linearEquiv_mapRange_squareMapRestrict,
-    ← mapRange_linearEquiv_mapRange_squareMapRestrict,
+  rw [← mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict,
+    ← mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict,
     ← M.cocycle.coefficientDifferential_mapRange, map_cocycle,
     RowFiniteTwistingCocycle.mapRange_linearEquiv_coefficientDifferential_restrictScalars]
 
@@ -253,9 +236,10 @@ theorem exists_coefficientDifferential_eq_and_mapRange_squareMap_add_eq
     ((DGRightModuleHom.isQuasiIso_iff_forall_exists _).1
       (isQuasiIso_fibrationLocalSystemSquareMapRestrict R h φ hsq hb hF)) (g := u) (k := e.symm v)
     hu (e.injective (by
-      rw [mapRange_linearEquiv_mapRange_squareMapRestrict, hD, LinearEquiv.apply_symm_apply, huv]))
+      rw [mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict, hD,
+        LinearEquiv.apply_symm_apply, huv]))
   refine ⟨u', e v', hu', ?_⟩
-  rw [← hD, ← mapRange_linearEquiv_mapRange_squareMapRestrict, ← map_add, huv',
+  rw [← hD, ← mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict, ← map_add, huv',
     LinearEquiv.apply_symm_apply]
 
 /-- **Brown's theorem along a map of bases.** Let `φ : W → B` be a map whose Moore loop map

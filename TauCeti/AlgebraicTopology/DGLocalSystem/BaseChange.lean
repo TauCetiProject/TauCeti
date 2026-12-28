@@ -146,6 +146,24 @@ theorem val_fibrationLocalSystemSquareMapRestrict_apply (h : C(E, E')) (g : C(B,
   rw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalarsObjIso_hom_apply]
   exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg x
 
+/-- Under the identification of `P →₀ g^* C_*(F'_{p'})` with `P →₀ C_*(F'_{p'})`, pushing
+coefficients forward along `TauCeti.fibrationLocalSystemSquareMapRestrict` is pushing them forward
+along the map of fibres. -/
+theorem mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict {P : Type*}
+    (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) (hg : g b = b')
+    (u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    Finsupp.mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R g hg)
+        (cubicalChainModule (MooreReplacement.Fiber p' b') (MooreLoopSpace B' b') R))
+      (Finsupp.mapRange.linearMap
+        ((fibrationLocalSystemSquareMapRestrict R h g hsq hg).toLinearMap.restrictScalars R) u) =
+      Finsupp.mapRange.linearMap
+        (cubicalChainModuleLinearMap R (MooreReplacement.Fiber.squareMap h g hsq hg)) u :=
+  Finsupp.ext fun x ↦ by
+    simp only [Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
+      Finsupp.mapRange.linearMap_apply, DGRightModule.RestrictScalars.linearEquiv_apply,
+      LinearMap.restrictScalars_apply]
+    exact val_fibrationLocalSystemSquareMapRestrict_apply R h g hsq hg (u x)
+
 /-- `TauCeti.fibrationLocalSystemSquareMapRestrict` is a quasi-isomorphism when the morphism
 `TauCeti.fibrationLocalSystemSquareMap` of DG local systems is one. -/
 theorem isQuasiIso_fibrationLocalSystemSquareMapRestrict (h : C(E, E')) (g : C(B, B'))
