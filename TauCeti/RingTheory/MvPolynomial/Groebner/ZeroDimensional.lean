@@ -21,6 +21,17 @@ may be zero, as for the unit ideal over a nontrivial semiring. Finiteness of the
 needed only for the converse: for `σ = ℕ` over a nontrivial semiring, the ideal of the squares of
 the variables has every `X i ^ 2` as a leading monomial and infinitely many standard monomials.
 
+For a Gröbner basis `G` of `I` the pure powers can be read off from the leading monomials of `G`
+(`MonomialOrder.IsGroebnerBasis.finite_standardMonomials_iff`). A leading monomial `1` leaves no
+standard monomials (`MonomialOrder.standardMonomials_eq_empty_of_degree_eq_zero`); otherwise the
+exponents are positive
+(`MonomialOrder.IsGroebnerBasis.finite_standardMonomials_iff_of_degree_ne_zero`). When `X i ^ d i`
+is a leading monomial of `G` for every `i`, the standard monomials are the exponents in the box
+`c i < d i` divisible by no leading monomial of `G`
+(`MonomialOrder.IsGroebnerBasis.standardMonomials_eq_setOf_lt`). A variable no pure power of which
+is a leading monomial of `G` has all its pure powers standard
+(`MonomialOrder.IsGroebnerBasis.forall_single_mem_standardMonomials_iff`).
+
 Using `MonomialOrder.IsGroebnerBasis.basisQuotient`,
 `MonomialOrder.IsGroebnerBasis.finite_quotient_iff` characterizes module-finite quotients for ideals
 with a Gröbner basis whose nonzero members have unit leading coefficients.
@@ -31,6 +42,10 @@ field.
 
 * D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 5, §3, Theorem 6
   (the finiteness theorem over a field).
+* S. Basu, R. Pollack, M.-F. Roy,
+  [*Algorithms in Real Algebraic Geometry*](https://doi.org/10.1007/3-540-33099-2),
+  2nd ed., Springer, 2006. Propositions 12.5 and 12.7, pp. 450–451, for the finiteness
+  criterion in terms of the leading monomials of a Gröbner basis.
 -/
 
 public section
@@ -75,6 +90,65 @@ theorem finite_standardMonomials_iff_forall_exists_degree_eq_single [Finite σ] 
       ∀ i, ∃ n, ∃ p ∈ I, p ≠ 0 ∧ m.degree p = Finsupp.single i n :=
   ⟨m.exists_degree_eq_single_of_finite_standardMonomials,
     m.finite_standardMonomials_of_forall_exists_degree_eq_single⟩
+
+/-- A nonzero member of `I` whose leading monomial is `1` leaves no standard monomials. -/
+theorem standardMonomials_eq_empty_of_degree_eq_zero {p : MvPolynomial σ R} (hp : p ∈ I)
+    (hp₀ : p ≠ 0) (hdeg : m.degree p = 0) : m.standardMonomials I = ∅ :=
+  Set.eq_empty_of_forall_notMem fun c hc ↦
+    mem_standardMonomials_iff.mp hc p hp hp₀ (hdeg ▸ (_root_.zero_le : 0 ≤ c))
+
+variable {G : Set (MvPolynomial σ R)}
+
+/-- **Pure powers among the leading monomials of a Gröbner basis.** For a Gröbner basis `G` of `I`
+in finitely many variables, `I` has finitely many standard monomials if and only if, for every
+variable `i`, some pure power `X i ^ n` is the leading monomial of a nonzero member of `G`. -/
+theorem IsGroebnerBasis.finite_standardMonomials_iff [Finite σ] (h : m.IsGroebnerBasis G I) :
+    (m.standardMonomials I).Finite ↔
+      ∀ i, ∃ n, ∃ g ∈ G, g ≠ 0 ∧ m.degree g = Finsupp.single i n := by
+  rw [m.finite_standardMonomials_iff_forall_exists_degree_eq_single]
+  refine forall_congr' fun i ↦ ⟨fun ⟨n, p, hp, hp₀, hpn⟩ ↦ ?_,
+    fun ⟨n, g, hg, hg₀, hgn⟩ ↦ ⟨n, g, h.subset hg, hg₀, hgn⟩⟩
+  obtain ⟨g, hg, hg₀, hgp⟩ := h.exists_degree_le_degree hp hp₀
+  rw [hpn] at hgp
+  exact ⟨m.degree g i, g, hg, hg₀, Finsupp.support_subset_singleton.mp
+    ((Finsupp.support_mono hgp).trans Finsupp.support_single_subset)⟩
+
+/-- If no nonzero member of a Gröbner basis `G` of `I` has leading monomial `1`, then in finitely
+many variables `I` has finitely many standard monomials if and only if, for every variable `i`,
+some pure power `X i ^ n` with `0 < n` is the leading monomial of a nonzero member of `G`. -/
+theorem IsGroebnerBasis.finite_standardMonomials_iff_of_degree_ne_zero [Finite σ]
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0 → m.degree g ≠ 0) :
+    (m.standardMonomials I).Finite ↔
+      ∀ i, ∃ n, 0 < n ∧ ∃ g ∈ G, g ≠ 0 ∧ m.degree g = Finsupp.single i n := by
+  rw [h.finite_standardMonomials_iff]
+  refine forall_congr' fun i ↦ ⟨fun ⟨n, g, hg, hg₀, hgn⟩ ↦ ⟨n, Nat.pos_of_ne_zero ?_, g, hg, hg₀,
+    hgn⟩, fun ⟨n, _, hgn⟩ ↦ ⟨n, hgn⟩⟩
+  rintro rfl
+  exact hG g hg hg₀ (by rw [hgn, Finsupp.single_zero])
+
+/-- **The exponent box.** If for every variable `i` the pure power `X i ^ d i` is the leading
+monomial of a nonzero member of a Gröbner basis `G` of `I`, the standard monomials of `I` are the
+exponents `c` in the box `c i < d i` that are divisible by no leading monomial of `G`. -/
+theorem IsGroebnerBasis.standardMonomials_eq_setOf_lt (h : m.IsGroebnerBasis G I) {d : σ → ℕ}
+    (hd : ∀ i, ∃ g ∈ G, g ≠ 0 ∧ m.degree g = Finsupp.single i (d i)) :
+    m.standardMonomials I = {c | (∀ i, c i < d i) ∧ ∀ g ∈ G, g ≠ 0 → ¬ m.degree g ≤ c} := by
+  ext c
+  rw [h.mem_standardMonomials_iff, Set.mem_ofPred_eq]
+  refine ⟨fun hc ↦ ⟨fun i ↦ ?_, hc⟩, And.right⟩
+  obtain ⟨g, hg, hg₀, hgd⟩ := hd i
+  have hgc := hc g hg hg₀
+  rwa [hgd, Finsupp.single_le_iff, not_le] at hgc
+
+/-- All pure powers of the variable `i` are standard monomials of `I` if and only if no pure power
+of `X i` is the leading monomial of a nonzero member of a Gröbner basis `G` of `I`. -/
+theorem IsGroebnerBasis.forall_single_mem_standardMonomials_iff (h : m.IsGroebnerBasis G I)
+    (i : σ) :
+    (∀ n, Finsupp.single i n ∈ m.standardMonomials I) ↔
+      ∀ n, ∀ g ∈ G, g ≠ 0 → m.degree g ≠ Finsupp.single i n := by
+  simp only [h.mem_standardMonomials_iff]
+  refine ⟨fun hc n g hg hg₀ hgn ↦ hc n g hg hg₀ hgn.le, fun hG n g hg hg₀ hgn ↦ ?_⟩
+  exact hG (m.degree g i) g hg hg₀ (Finsupp.support_subset_singleton.mp
+    ((Finsupp.support_mono hgn).trans Finsupp.support_single_subset))
 
 end CommSemiring
 
