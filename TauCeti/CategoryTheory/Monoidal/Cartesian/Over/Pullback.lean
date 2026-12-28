@@ -16,6 +16,9 @@ pullback. The first projection of a composite through this comparison is the com
 of the first projections. This determines a group homomorphism into the pullback by
 `pullback_mapGrp_hom_ext`. For three successive pullbacks, the comparisons agree by
 `mapGrpPullbackCompOfEq_hom_app_comp`.
+
+Base change preserves the fibre of a morphism over the unit of a monoid object
+(`isPullback_pullback_map_one`); for a homomorphism of group objects this fibre is the kernel.
 -/
 
 public section
@@ -27,6 +30,18 @@ attribute [local instance] Over.cartesianMonoidalCategory
 namespace CategoryTheory.Over
 
 variable {C : Type*} [Category* C] [HasPullbacks C] {W X Y Z : C}
+
+open scoped MonObj Obj in
+/-- **Base change of a kernel square.** If `i : A ⟶ B` is the fibre of `q : B ⟶ M` over the unit of
+a monoid object `M` of `Over Y`, then its base change along `f : X ⟶ Y` is the fibre of the base
+change of `q` over the unit of the base change of `M`. -/
+theorem isPullback_pullback_map_one (f : X ⟶ Y) {A B M : Over Y} [MonObj M] {i : A ⟶ B}
+    {q : B ⟶ M} (h : IsPullback i (CartesianMonoidalCategory.toUnit A) q η[M]) :
+    IsPullback ((pullback f).map i) (CartesianMonoidalCategory.toUnit _)
+      ((pullback f).map q) η[(pullback f).obj M] :=
+  (h.map (pullback f)).of_iso (Iso.refl _) (Iso.refl _)
+    (Functor.Monoidal.εIso (pullback f)).symm (Iso.refl _) (by simp)
+    (CartesianMonoidalCategory.toUnit_unique _ _) (by simp) (by simp)
 
 /-- A homomorphism into a pulled-back group is determined by its first projection. -/
 theorem pullback_mapGrp_hom_ext {f : X ⟶ Y} {G : Grp (Over Y)} {H : Grp (Over X)}

@@ -60,7 +60,8 @@ from `TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer`.
   exactly when `b ∈ F (p - 1)`.
 * `TauCeti.laurentCoeffSubalgebra.symbol_mul_symbol`: symbols are multiplicative.
 * `TauCeti.laurentCoeffSubalgebra.iSup_range_symbol`: the symbols span the associated graded
-  algebra.
+  algebra; `TauCeti.laurentCoeffSubalgebra.AssociatedGraded.induction` is the corresponding
+  induction principle.
 * `TauCeti.laurentCoeffSubalgebra.isInternal_gradedPiece`: the symbol ranges decompose the
   associated graded algebra as an internal direct sum.
 * `TauCeti.laurentCoeffSubalgebra.orderedProdEval_symbol_of_weight_le` and
@@ -148,6 +149,13 @@ theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B)
 theorem symbol_eq_symbol_iff {p : ℤ} (a b : F p) :
     symbol F h1 p a = symbol F h1 p b ↔ (a : B) - b ∈ F (p - 1) := by
   rw [← sub_eq_zero, ← map_sub, symbol_eq_zero_iff, Submodule.coe_sub]
+
+variable {h1} in
+/-- Two symbols agree if their degrees and their representatives do. -/
+theorem symbol_congr {p q : ℤ} (hpq : p = q) {a : F p} {b : F q} (hab : (a : B) = b) :
+    symbol F h1 p a = symbol F h1 q b := by
+  subst hpq
+  rw [Subtype.ext hab]
 
 /-- Symbols multiply by multiplying representatives and adding degrees. -/
 @[simp]
@@ -312,6 +320,20 @@ theorem iSupIndep_gradedPiece : iSupIndep (gradedPiece F h1) :=
 /-- The symbols of all degrees span the associated graded algebra. -/
 theorem iSup_range_symbol : ⨆ p, LinearMap.range (symbol F h1 p) = ⊤ :=
   (isInternal_gradedPiece h1).submodule_iSup_eq_top
+
+variable {h1} in
+/-- Induction on the associated graded algebra: its elements are the sums of symbols. -/
+@[elab_as_elim]
+theorem AssociatedGraded.induction {motive : AssociatedGraded F h1 → Prop}
+    (symbol : ∀ p b, motive (symbol F h1 p b))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : AssociatedGraded F h1) :
+    motive x := by
+  have hx : x ∈ ⨆ p, LinearMap.range (laurentCoeffSubalgebra.symbol F h1 p) :=
+    iSup_range_symbol h1 ▸ Submodule.mem_top
+  refine Submodule.iSup_induction _ (motive := motive) hx ?_ ?_ add
+  · rintro p _ ⟨b, rfl⟩
+    exact symbol p b
+  · simpa using symbol 0 0
 
 noncomputable instance : GradedAlgebra (gradedPiece F h1) :=
   (isInternal_gradedPiece h1).gradedAlgebra

@@ -25,6 +25,15 @@ images cover `S`. The predicate `IsLocallyWeierstrass` states the condition poin
 affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen pullback of `π` along
 `U ⟶ S`. The two forms agree: `nonempty_pointedWeierstrassAtlas_iff`.
 
+The usual definition (Katz and Mazur, 2.1) asks instead for a smooth proper morphism with
+geometrically connected fibres of genus one and a section, and proves the local Weierstrass form as
+a theorem (2.2). Here the local form is the definition. That a family in the usual sense has it is
+proved in the library when `S` is the spectrum of a field
+(`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_genus_eq_one`) or of a Noetherian
+local ring
+(`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`), but
+not over a general base.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart π zero`: a pointed Weierstrass chart of `π`
@@ -34,6 +43,8 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
   given by a projective Weierstrass model which is the base change of `π` along an open immersion
   `Spec R ⟶ S`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsOpenImmersion`: a chart of the restriction
+  of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
   to `Γ(base, V)`; its base is included in that of `c` by `restrictι`.
@@ -83,7 +94,7 @@ a ring isomorphism `φ` with `WeierstrassCurve.map`, and identifies `projModel (
 
 ## References
 
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.2.
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.1 and 2.2.
 * P. Deligne and M. Rapoport, *Les schémas de modules de courbes elliptiques*, II.1.
 
 ## Provenance
@@ -326,6 +337,21 @@ noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S
   pulledZero_toBase := W.projModelZero_projModelOver
   pulledZero_toTotal := hz
   modelIso_zero := by simp
+
+/-- Let `π' : X' ⟶ S'` be the restriction of `π : X ⟶ S` along an open immersion `j : S' ⟶ S`, and
+let `zero'` be the restriction of `zero`. A pointed Weierstrass chart of `π'` is a pointed
+Weierstrass chart of `π`, with the same base, included in `S` through `j`. -/
+@[expose, simps]
+def ofIsOpenImmersion {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {zero' : S' ⟶ X'} {g : X' ⟶ X}
+    {j : S' ⟶ S} [IsOpenImmersion j]
+    (h : IsPullback g π' π j) (hz : zero' ≫ g = j ≫ zero) (c : PointedWeierstrassChart π' zero') :
+    PointedWeierstrassChart π zero where
+  __ := c
+  baseMap := c.baseMap ≫ j
+  baseMap_open := inferInstance
+  toTotal := c.toTotal ≫ g
+  isPullback := c.isPullback.paste_horiz h
+  pulledZero_toTotal := by simp [hz]
 
 section Restrict
 
@@ -679,7 +705,13 @@ a pointed Weierstrass atlas, so that Zariski-locally on `S` the curve is the pro
 an elliptic Weierstrass curve with `zero` the zero section `[0 : 1 : 0]`. The atlas appears under
 `Nonempty`, so no local equation is part of the data. It implies that `structureMap` is smooth of
 relative dimension one and proper and that `zero` is a section of it
-(`EllipticCurveGeom.smooth`, `EllipticCurveGeom.proper`, `EllipticCurveGeom.zero_comp`). -/
+(`EllipticCurveGeom.smooth`, `EllipticCurveGeom.proper`, `EllipticCurveGeom.zero_comp`).
+
+The usual definition asks for a smooth proper morphism with geometrically connected fibres of genus
+one and a section. That such a family has a pointed Weierstrass atlas is proved in the library over
+the spectrum of a field (`nonempty_pointedWeierstrassAtlas_of_genus_eq_one`) and of a Noetherian
+local ring (`nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`). Over a general base
+the equivalence of the two definitions is not proved. -/
 structure EllipticCurveGeom (S : Scheme.{u}) where
   /-- The total space. -/
   carrier : Scheme.{u}

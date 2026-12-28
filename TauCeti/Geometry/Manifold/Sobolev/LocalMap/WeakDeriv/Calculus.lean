@@ -880,7 +880,7 @@ end BorderedSurface
 
 section RiemannSurface
 
-variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H' N] [IsManifold J ∞ N] {X : Type*} [TopologicalSpace X]
   [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] {u : X → N}

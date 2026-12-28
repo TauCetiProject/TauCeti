@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
+import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!

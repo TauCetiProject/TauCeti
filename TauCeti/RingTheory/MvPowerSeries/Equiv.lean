@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
+public import TauCeti.Data.Finsupp.Fin
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Equivalences and coefficient formulas for power series
@@ -28,6 +30,11 @@ Mathlib's `MvPowerSeries.optionEquivLeft`, which separates a single variable. It
 identification of restricted series in two families of variables with iterated restricted series
 (`TauCeti.MvPowerSeries.restrictedSumEquiv`).
 
+For the variables `X₁, …, X_N, Y₁, …, Y_M` indexed by `Fin (N + M)`, `Finsupp.blockExponent`
+joins the exponents of a monomial in `X` and of a monomial in `Y`, and
+`MvPowerSeries.finAddAlgEquiv` views a power series as one in `Y` whose coefficients are power
+series in `X`.
+
 ## Power series as the adic completion of polynomials
 
 For finitely many variables, Mathlib identifies `R⟦X_σ⟧` with the adic completion of `R[X_σ]`
@@ -42,6 +49,8 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
+* `PowerSeries.toMvPowerSeries_bijective`: the embedding is bijective when there is only one
+  variable.
 * `PowerSeries.subst_toMvPowerSeries_toMvPowerSeries`: substituting `χ(X_t)` for every variable
   commutes with placing a one-variable series in a single variable.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
@@ -55,6 +64,13 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `MvPowerSeries.sumAlgEquiv_X_inl` and `MvPowerSeries.sumAlgEquiv_X_inr`: its action on the
   variables, with inverses `MvPowerSeries.sumAlgEquiv_symm_X` and
   `MvPowerSeries.sumAlgEquiv_symm_C_X`.
+* `MvPowerSeries.finAddAlgEquiv`: the algebra isomorphism
+  `MvPowerSeries (Fin (N + M)) R ≃ₐ[R] MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R)`, with its
+  coefficients `MvPowerSeries.coeff_coeff_finAddAlgEquiv` and
+  `MvPowerSeries.coeff_finAddAlgEquiv_symm`.
+  `MvPowerSeries.finAddAlgEquiv_C`, `MvPowerSeries.finAddAlgEquiv_X_castAdd` and
+  `MvPowerSeries.finAddAlgEquiv_X_natAdd` give its action on constants and variables, and the
+  `symm` lemmas give the action of its inverse.
 * `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
   isomorphism on the image of a polynomial.
 
@@ -143,6 +159,16 @@ omit [DecidableEq σ] in
 @[simp]
 theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
   rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
+
+omit [DecidableEq σ] in
+/-- Viewing one-variable power series in the variable `i` is bijective when `i` is the only
+variable. -/
+theorem toMvPowerSeries_bijective [Subsingleton σ] (i : σ) :
+    Function.Bijective (toMvPowerSeries (R := R) i) := by
+  refine ⟨toMvPowerSeries_injective i, fun φ ↦ ⟨φ.rename fun _ ↦ (), ?_⟩⟩
+  have h : (fun _ : Unit ↦ i) ∘ (fun _ : σ ↦ ()) = id := Subsingleton.elim _ _
+  simp only [toMvPowerSeries_apply, MvPowerSeries.rename_rename, h, MvPowerSeries.rename_id,
     AlgHom.id_apply]
 
 omit [DecidableEq σ] in
@@ -278,6 +304,74 @@ second family. -/
 @[simp]
 theorem sumAlgEquiv_symm_C_X (j : τ) : (sumAlgEquiv R A σ τ).symm (C (X j)) = X (.inr j) := by
   rw [AlgEquiv.symm_apply_eq, sumAlgEquiv_X_inr]
+
+section FinAdd
+
+variable {N M : ℕ}
+
+variable (R N M) in
+/-- **Power series in `N + M` variables are power series in the last `M` variables over power series
+in the first `N` variables.** -/
+noncomputable def finAddAlgEquiv :
+    MvPowerSeries (Fin (N + M)) R ≃ₐ[R] MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R) :=
+  (renameEquiv R (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M)))).trans
+    (sumAlgEquiv R R (Fin M) (Fin N))
+
+/-- The coefficients of `finAddAlgEquiv`: the coefficient of `Xᵃ` in the coefficient of `Yᵇ` of the
+image of `f` is the coefficient of `Xᵃ Yᵇ` in `f`. -/
+@[simp]
+theorem coeff_coeff_finAddAlgEquiv (f : MvPowerSeries (Fin (N + M)) R) (a : Fin N →₀ ℕ)
+    (b : Fin M →₀ ℕ) :
+    coeff a (coeff b (finAddAlgEquiv R N M f)) = coeff (Finsupp.blockExponent (a, b)) f := by
+  rw [finAddAlgEquiv, AlgEquiv.trans_apply, coeff_coeff_sumAlgEquiv, renameEquiv_apply,
+    Finsupp.blockExponent_apply, ← Finsupp.equivMapDomain_symm_trans_sumComm_sumElim a b]
+  exact coeff_equivMapDomain_rename _ f _
+
+/-- The coefficients of the inverse of `finAddAlgEquiv`. -/
+@[simp]
+theorem coeff_finAddAlgEquiv_symm (g : MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R))
+    (a : Fin N →₀ ℕ) (b : Fin M →₀ ℕ) :
+    coeff (Finsupp.blockExponent (a, b)) ((finAddAlgEquiv R N M).symm g) = coeff a (coeff b g) := by
+  rw [← coeff_coeff_finAddAlgEquiv, AlgEquiv.apply_symm_apply]
+
+/-- `finAddAlgEquiv` sends a constant to the corresponding constant with constant coefficient. -/
+@[simp]
+theorem finAddAlgEquiv_C (r : R) : finAddAlgEquiv R N M (C r) = C (C r) := by
+  simp [finAddAlgEquiv, sumAlgEquiv_C]
+
+/-- The inverse of `finAddAlgEquiv` sends a constant with constant coefficient to the constant. -/
+@[simp]
+theorem finAddAlgEquiv_symm_C (r : R) : (finAddAlgEquiv R N M).symm (C (C r)) = C r := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_C]
+
+/-- `finAddAlgEquiv` sends a variable of the first block to the corresponding variable, viewed as a
+constant coefficient. -/
+@[simp]
+theorem finAddAlgEquiv_X_castAdd (i : Fin N) :
+    finAddAlgEquiv R N M (X (Fin.castAdd M i)) = C (X i) := by
+  simp [finAddAlgEquiv]
+
+/-- `finAddAlgEquiv` sends a variable of the last block to the corresponding variable. -/
+@[simp]
+theorem finAddAlgEquiv_X_natAdd (j : Fin M) :
+    finAddAlgEquiv R N M (X (Fin.natAdd N j)) = X j := by
+  simp [finAddAlgEquiv]
+
+/-- The inverse of `finAddAlgEquiv` sends a variable over the first block to the corresponding
+variable of the last block. -/
+@[simp]
+theorem finAddAlgEquiv_symm_X (j : Fin M) :
+    (finAddAlgEquiv R N M).symm (X j) = X (Fin.natAdd N j) := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_X_natAdd]
+
+/-- The inverse of `finAddAlgEquiv` sends a variable of the first block, viewed as a constant
+coefficient, to the corresponding variable. -/
+@[simp]
+theorem finAddAlgEquiv_symm_C_X (i : Fin N) :
+    (finAddAlgEquiv R N M).symm (C (X i)) = X (Fin.castAdd M i) := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_X_castAdd]
+
+end FinAdd
 
 section AdicCompletion
 

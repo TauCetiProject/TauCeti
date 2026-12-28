@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Herglotz.Basic
 import TauCeti.Analysis.Complex.Poisson.Basic
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
 import TauCeti.MeasureTheory.Integral.Circle.Prod
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Herglotz representations of analytic logarithms and logarithmic derivatives
@@ -172,9 +173,7 @@ theorem logDeriv_eq_circleAverage_smul_log_norm (hg : AnalyticOnNhd ℂ g (close
     · intro w hw
       exact norm_ne_zero_iff.mpr (hn w (sphere_subset_closedBall hw))
   have hint : CircleIntegrable (fun w ↦ (Real.log ‖g w‖ : ℂ)) c R := hcont_log.circleIntegrable'
-  have hz_not_sphere : z ∉ sphere c |R| := by
-    rw [abs_of_pos hR, mem_sphere_iff_norm]
-    exact (mem_ball_iff_norm.mp hz).ne
+  have hz_not_sphere : z ∉ sphere c |R| := sphere_abs_disjoint_ball.notMem_of_mem_right hz
   have hderiv_rhs : HasDerivAt
       (fun u ↦ circleAverage (fun w ↦ herglotzRieszKernel c u w • (Real.log ‖g w‖ : ℂ)) c R +
         (L c).im * I)

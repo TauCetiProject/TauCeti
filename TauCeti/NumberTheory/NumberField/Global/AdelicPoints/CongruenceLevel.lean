@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Factor
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Mixed
 
 /-!
 # Congruence levels as product levels in the finite adelic points of `GL_n`
@@ -29,6 +30,8 @@ and its analogues.
   `GL_n(K_v)`, read in the points of `GL_n`, is a product level.
 * `TauCeti.AdelicPoints.comap_pointsMulEquiv_level0`, `comap_pointsMulEquiv_level1`,
   `comap_pointsMulEquiv_principalLevel`: the congruence levels are product levels.
+* `TauCeti.AdelicPoints.comap_pointsMulEquiv_mixedLevel` identifies a mixed GL₂ level with
+  the product of the prescribed K₀ and K₁ factors.
 
 ## References
 
@@ -91,5 +94,18 @@ theorem comap_pointsMulEquiv_principalLevel (n : ℕ) (N : Ideal R) :
         ((principalLevel K (Fin n) N).comap (ofAdicCompletionGL K v)).comap
           (pointsMulEquiv (R := K) n).toMonoidHom := by
   rw [← comap_pointsMulEquiv_iInf, ← principalLevel_eq_iInf_comap]
+
+/-- Under the identification of GL₂-points with matrices, the mixed level pulls back to
+the product of the prescribed local subgroups. This is the product level identified with
+the subgroup of the restricted product by
+`TauCeti.IntegralModel.SIntegerModel.comap_integralSubgroupOf_level`. -/
+theorem comap_pointsMulEquiv_mixedLevel (n : HeightOneSpectrum R →₀ ℕ)
+    (T : Set (HeightOneSpectrum R)) :
+    (mixedLevel K n T).comap (pointsMulEquiv (R := K) 2).toMonoidHom =
+      productLevel (R := R) (K := K) (H := coordinateHopfAlgebra K 2) fun v ↦
+        ((mixedLevelFactor K n T v).map
+          (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+            (pointsMulEquiv (R := K) 2).toMonoidHom := by
+  rw [mixedLevel_eq_iInf, comap_pointsMulEquiv_iInf]
 
 end TauCeti.AdelicPoints

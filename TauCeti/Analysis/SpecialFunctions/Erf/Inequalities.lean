@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 public import TauCeti.Analysis.Calculus.MeanValue
 public import TauCeti.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Real.Pi.Bounds
-public import TauCeti.Analysis.SpecialFunctions.Dawson
+public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp

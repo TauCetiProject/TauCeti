@@ -83,6 +83,14 @@ namespace PlaneForest
     verticesFrom (t :: ts) i = t.vertices.map (i :: ·) ++ verticesFrom ts (i + 1) := by
   rw [verticesFrom]
 
+/-- The addresses of a concatenation of two forests are those of the first forest, followed by those
+of the second one with its numbering continued. -/
+@[simp] theorem verticesFrom_append (ts ts' : PlaneForest α) (i : ℕ) :
+    verticesFrom (ts ++ ts') i = verticesFrom ts i ++ verticesFrom ts' (i + ts.length) := by
+  induction ts generalizing i with
+  | nil => simp
+  | cons t ts ih => simp [ih, Nat.add_assoc, Nat.add_comm 1]
+
 /-- The addresses of a forest numbered from `i` are the words `(i + k) :: v` with `v` an address
 of the tree at position `k`. -/
 theorem mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ} :
@@ -541,14 +549,15 @@ namespace PlaneTree
   rw [generationSize, vertices_node]
   simp [PlaneForest.countP_length_verticesFrom]
 
-/-- There are no vertices deeper than the height. -/
-theorem generationSize_eq_zero_of_height_lt {t : PlaneTree α} {h : ℕ} (hh : t.height < h) :
-    t.generationSize h = 0 := by
-  rw [generationSize, List.countP_eq_zero]
-  intro u hu
-  have := length_le_height hu
-  simp only [decide_eq_true_eq]
-  omega
+/-- A generation is empty exactly when it lies beyond the height. -/
+@[simp] theorem generationSize_eq_zero_iff {t : PlaneTree α} {h : ℕ} :
+    t.generationSize h = 0 ↔ t.height < h := by
+  simp only [generationSize, List.countP_eq_zero, decide_eq_true_eq]
+  refine ⟨fun h0 ↦ ?_, fun hh u hu ↦ ((length_le_height hu).trans_lt hh).ne⟩
+  by_contra! hh
+  -- A vertex of maximal depth has an ancestor at depth `h`.
+  obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
+  exact h0 _ (take_mem_vertices hu h) (by simp [hlen, hh])
 
 /-- The first `n` generation sizes add up to the number of vertices of depth less than `n`. -/
 theorem sum_range_generationSize_eq_countP (t : PlaneTree α) (n : ℕ) :
@@ -794,6 +803,12 @@ instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
 /-- The address of the root is `[]`. -/
 @[simp] theorem TreeVertex.val_default (t : PlaneTree α) :
     (default : TreeVertex t).val = [] := rfl
+
+/-- The root is the only vertex with address `[]`. -/
+@[simp]
+theorem TreeVertex.val_eq_nil_iff {t : PlaneTree α} {u : TreeVertex t} :
+    u.val = [] ↔ u = default := by
+  rw [Subtype.ext_iff, val_default]
 
 /-- A plane tree has `t.size` vertices. -/
 @[simp]

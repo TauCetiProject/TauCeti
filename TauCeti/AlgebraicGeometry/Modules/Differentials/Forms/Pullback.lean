@@ -537,14 +537,12 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
   have hn := (j.pullbackSections_naturality _ W (eqToHom e)
     ((eqToHom e.symm).app W t)).trans (congrArg (j.pullbackSections _ W)
       (Scheme.Modules.eqToHom_app_eqToHom_symm_app e W t))
-  have hw := (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app
-    (j ⁻¹ᵁ W)) hn).trans
-      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk M j W m)
   refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)) ?_
-  refine (congrArg (Scheme.Modules.Hom.app (X := U)
-    ((SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)) (j ⁻¹ᵁ W)) hw).trans ?_
-  refine (Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk _
-    (cotangentMap R j) (j ⁻¹ᵁ W) (j.pullbackSections M W ∘ m)).trans ?_
+  -- A composite acts on sections by definition.
+  refine (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M ≫
+    (SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)).app (j ⁻¹ᵁ W)) hn).trans ?_
+  refine (Scheme.Modules.pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk
+    (cotangentMap R j) W m).trans ?_
   exact congrArg (fun w ↦ (U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
     (ModuleCat.exteriorPower.mk w)) (funext fun k ↦ cotangentMap_app_pullbackSections_d R j W (v k))
 

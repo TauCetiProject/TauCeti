@@ -11,10 +11,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.JInvariant
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Specialization
 public import TauCeti.Topology.Algebra.ValuativeRel.Norm
--- Proof-only: transport of split multiplicative reduction between two presentations of the same
--- valuation ring, the unit-`c₄` minimality criterion and Tate's test for split multiplicative
+-- Proof-only: the unit-`c₄` minimality criterion and Tate's test for split multiplicative
 -- reduction on an equation whose reduction is singular at the origin.
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Transport
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Basic
 -- Proof-only: the nonintegrality of `j` under multiplicative reduction, the classification of
@@ -22,6 +20,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.SplitMultiplicative
 import TauCeti.RingTheory.Henselian.Basic
+-- Proof-only: the adic valuation of `𝒪[K]` is equivalent to the given one, and has archimedean
+-- value group.
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -68,9 +70,11 @@ discriminant, so the twist is unramified.
   isomorphic over `K` to the twist of `E_q` by its node quadratic, an unramified quadratic.
 * `TauCeti.hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer`: `E_q` has split
   multiplicative reduction over the valuation ring `𝒪[K]` of a valuative relation defining the
-  norm topology with archimedean value group, for instance that of a nonarchimedean local field.
-* `TauCeti.existsUnique_smul_eq_tateCurveAt_valuation_integer`: over that ring too, a curve with
-  split multiplicative reduction is isomorphic over `K` to `E_q` for exactly one `q`.
+  norm topology whose valuation ring is discrete, for instance that of a nonarchimedean local
+  field.
+* `TauCeti.exists_smul_eq_tateCurveAt_and_valuation_eq`: over the valuation ring of such a
+  relation, a curve with split multiplicative reduction is isomorphic over `K` to some `E_q`, and
+  `q` has the valuation of its discriminant.
 
 ## References
 
@@ -84,7 +88,7 @@ public section
 
 namespace TauCeti
 
-open WeierstrassCurve IsLocalRing IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum
+open WeierstrassCurve IsLocalRing _root_.IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum
   Polynomial
 open scoped _root_.NormedField Valued
 
@@ -199,16 +203,26 @@ end TauCeti
 
 namespace TauCeti
 
-open WeierstrassCurve ValuativeRel
+open WeierstrassCurve _root_.ValuativeRel
+
+/-- Split multiplicative reduction only depends on the valuation ring as a subring. -/
+private theorem hasSplitMultiplicativeReduction_of_subring_eq {K : Type*} [Field K]
+    {S T : Subring K} (h : S = T) [IsDiscreteValuationRing S] [IsDiscreteValuationRing T]
+    [IsFractionRing S K] [IsFractionRing T K] {W : WeierstrassCurve K}
+    (hW : W.HasSplitMultiplicativeReduction S) :
+    W.HasSplitMultiplicativeReduction T := by
+  -- both rings carry the inclusion into `K` as algebra structure, and the remaining instance
+  -- arguments of the reduction predicate are propositions
+  subst h
+  exact hW
 
 variable {K : Type*} [NormedField K] [CompleteSpace K] [IsUltrametricDist K] [ValuativeRel K]
-  [IsValuativeTopology K] [MulArchimedean (ValueGroupWithZero K)]
-  [IsDiscreteValuationRing (valuation K).integer]
+  [IsValuativeTopology K] [IsDiscreteValuationRing (valuation K).integer]
 
 open scoped _root_.NormedField in
 /-- **The Tate curve has split multiplicative reduction over the valuation ring of a valuative
-relation** defining the norm topology with archimedean value group, such as the valuation ring of
-a nonarchimedean local field. That ring is the valuation ring of the norm
+relation** defining the norm topology whose valuation ring is discrete, such as that of a
+nonarchimedean local field. That ring is the valuation ring of the norm
 (`TauCeti.valued_integer_eq_integer`), over which this is
 `TauCeti.hasSplitMultiplicativeReduction_tateCurveAt`. -/
 instance hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer (q : Kˣ)
@@ -218,30 +232,34 @@ instance hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer (q : Kˣ)
   let : NontriviallyNormedField K := .ofNormNeOne ⟨q, q.ne_zero, hq.ne⟩
   have hint := valued_integer_eq_integer (K := K)
   have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
-  exact (hasSplitMultiplicativeReduction_map_ringEquiv_iff (RingEquiv.subringCongr hint)
-    (σ := .refl K) (fun _ ↦ rfl) _).mpr (hasSplitMultiplicativeReduction_tateCurveAt q hq)
+  exact hasSplitMultiplicativeReduction_of_subring_eq hint
+    (hasSplitMultiplicativeReduction_tateCurveAt q hq)
 
 open scoped _root_.NormedField in
-/-- **A curve with split multiplicative reduction over the valuation ring of a valuative relation
-is a Tate curve**, when that relation defines the norm topology with archimedean value group, as
-for a nonarchimedean local field. This is `TauCeti.existsUnique_smul_eq_tateCurveAt` over the
-valuation ring of the norm, which is the same ring (`TauCeti.valued_integer_eq_integer`). -/
-theorem existsUnique_smul_eq_tateCurveAt_valuation_integer (E : WeierstrassCurve K) [E.IsElliptic]
+/-- **A curve with split multiplicative reduction over the valuation ring of a valuative relation is
+a Tate curve**, and the parameter has the valuation of the discriminant. The relation is one
+defining the norm topology with discrete valuation ring, such as that of a nonarchimedean local
+field. A curve with split multiplicative reduction is given by a minimal equation, so its
+discriminant is a minimal one. -/
+theorem exists_smul_eq_tateCurveAt_and_valuation_eq (E : WeierstrassCurve K) [E.IsElliptic]
     [hE : E.HasSplitMultiplicativeReduction (valuation K).integer] :
-    ∃! q : {q : Kˣ // ‖(q : K)‖ < 1},
-      ∃ C : VariableChange K, C • E = tateCurveAt q.val q.property := by
-  -- the norm is nontrivial, since the maximal ideal of the valuation ring is nonzero
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (IsDiscreteValuationRing.not_a_field (valuation K).integer)
-  have hx₁ : ‖(x : K)‖ < 1 := valuation_lt_one_iff_norm_lt_one.mp
-    (Valuation.Integer.not_isUnit_iff_valuation_lt_one.mp ((IsLocalRing.mem_maximalIdeal x).mp hx))
-  let : NontriviallyNormedField K := .ofNormNeOne ⟨x, by simpa using hx₀, hx₁.ne⟩
+    ∃ (q : Kˣ) (hq : ‖(q : K)‖ < 1) (C : VariableChange K),
+      C • E = tateCurveAt q hq ∧ valuation K (q : K) = valuation K E.Δ := by
+  -- the norm is nontrivial, since a nontrivial valuation defines its topology
+  obtain ⟨x, hx₀, hx₁⟩ : ∃ x : K, x ≠ 0 ∧ ‖x‖ ≠ 1 := by
+    obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (valuation K).integer
+    refine ⟨ϖ, by simpa using hϖ.ne_zero, (valuation_lt_one_iff_norm_lt_one.1 ?_).ne⟩
+    exact (Valuation.Integer.not_isUnit_iff_valuation_lt_one).1 hϖ.not_isUnit
+  let : NontriviallyNormedField K := .ofNormNeOne ⟨x, hx₀, hx₁⟩
   have hint := valued_integer_eq_integer (K := K)
   have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
   have : E.HasSplitMultiplicativeReduction (Valued.integer K) :=
-    (hasSplitMultiplicativeReduction_map_ringEquiv_iff (RingEquiv.subringCongr hint.symm)
-      (σ := .refl K) (fun _ ↦ rfl) E).mpr hE
-  exact existsUnique_smul_eq_tateCurveAt E
+    hasSplitMultiplicativeReduction_of_subring_eq hint.symm hE
+  obtain ⟨⟨q, hq⟩, ⟨C, hC⟩, -⟩ := existsUnique_smul_eq_tateCurveAt E
+  have hequiv := IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer hint
+  have hΔ := (valuation_tateCurveAt_Δ q hq).symm.trans
+    (valuation_Δ_eq_of_isMinimal_smul (Valued.integer K) C hC)
+  exact ⟨q, hq, C, hC, le_antisymm ((hequiv _ _).1 hΔ.le) ((hequiv _ _).1 hΔ.ge)⟩
 
 end TauCeti
 

@@ -20,7 +20,9 @@ and a Grothendieck topology `J`, and let
 associated stack. For every stack `G`, precomposition with the unit is an equivalence from the
 category of strong transformations `stackificationOfPseudofunctor J F ⟶ G` and their modifications
 to the category of strong transformations `F ⟶ G` and their modifications
-(`stackificationOfPseudofunctorUniversal`, Stacks, Lemmas 02ZN and 0435).
+(`stackificationOfPseudofunctorUniversal`). In the language of fibred categories, the associated
+stack is Stacks, Lemma 02ZN, the extension of a morphism into a stack is Lemma 0435, and the
+equivalence is Lemma 04W9.
 
 The unit is locally fully faithful and locally essentially surjective. If a strong transformation
 `ψ : F ⟶ G` into a stack has the same two properties, then its extension to the associated stack is
@@ -45,6 +47,7 @@ which covers the big site of a scheme in `Scheme.{u}` with `w = u` and values in
 
 * [Stacks Project, Lemma 02ZN](https://stacks.math.columbia.edu/tag/02ZN)
 * [Stacks Project, Lemma 0435](https://stacks.math.columbia.edu/tag/0435)
+* [Stacks Project, Lemma 04W9](https://stacks.math.columbia.edu/tag/04W9)
 -/
 
 public section
@@ -220,10 +223,10 @@ lemma toStackificationOfPseudofunctorCompLiftIso_hom_naturality {ψ φ : F ⟶ G
   simp
 
 variable (F G) in
-/-- **The universal property of the associated stack** (Stacks, Lemmas 02ZN and 0435): for an
-arbitrary pseudofunctor `F` and a stack `G`, precomposition with the unit is an equivalence from the
-category of strong transformations `stackificationOfPseudofunctor J F ⟶ G` and their modifications
-to the category of strong transformations `F ⟶ G` and their modifications. -/
+/-- **The universal property of the associated stack** (Stacks, Lemma 04W9, for stacks as fibred
+categories): for an arbitrary pseudofunctor `F` and a stack `G`, precomposition with the unit is an
+equivalence from the category of strong transformations `stackificationOfPseudofunctor J F ⟶ G` and
+their modifications to the category of strong transformations `F ⟶ G` and their modifications. -/
 def stackificationOfPseudofunctorUniversal :
     (stackificationOfPseudofunctor.{w} J F ⟶ G) ≌ (F ⟶ G) :=
   let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)

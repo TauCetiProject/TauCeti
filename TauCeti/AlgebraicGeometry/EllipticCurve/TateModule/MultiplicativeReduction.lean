@@ -16,13 +16,11 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RingEquiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.TateModule
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Unramified
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Reduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.Inertia
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.SplitMultiplicative
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.VariableChange
 import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.NumberTheory.LocalField.NatCastValuation
-import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
@@ -87,45 +85,36 @@ namespace WeierstrassCurve
 
 section Local
 
-/-- Inertia acts unipotently at split multiplicative reduction, by comparison with the Tate
-curve, whose construction uses a norm on `K`. -/
-private theorem sub_one_sq_eq_zero_of_split_of_normedField {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [ValuativeRel K] [IsNonarchimedeanLocalField K]
-    [DecidableEq (AlgebraicClosure K)] {E : WeierstrassCurve K} [E.IsElliptic] {ℓ : ℕ}
-    [Fact ℓ.Prime] (hE : (E.minimal 𝒪[K]).HasSplitMultiplicativeReduction 𝒪[K])
-    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {σ : Gal(AlgebraicClosure K/K)}
-    (hσ : σ ∈ inertiaSubgroup K) :
-    (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 := by
-  obtain ⟨C, hC⟩ := E.exists_smul_eq_minimal 𝒪[K]
-  obtain ⟨⟨q, hq⟩, ⟨D, hD⟩, -⟩ :=
-    existsUnique_smul_eq_tateCurveAt_valuation_integer (E.minimal 𝒪[K])
-  have hEq : (D * C) • E = tateCurveAt q hq := by rw [mul_smul, hC, hD]
-  let e := E.tateModuleVariableChangeRepresentationEquiv (AlgebraicClosure K) (D * C) ℓ
-  refine (End.sub_one_sq_eq_zero_congr_iff e.toLinearEquiv (e.isIntertwining' σ)).mp ?_
-  rw [hEq]
-  exact tateModuleGaloisRepresentation_tateCurveAt_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
-    q hq ℓ hℓ hσ
-
-variable {K : Type*} [Field K] [ValuativeRel K] [τ : TopologicalSpace K]
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [DecidableEq (AlgebraicClosure K)] {E : WeierstrassCurve K}
   {ℓ : ℕ} [Fact ℓ.Prime]
 
-/-- Inertia acts unipotently at split multiplicative reduction, by the previous theorem for the
-normalized absolute value of `K`. -/
+omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
+/-- Square-zero displacement on the Tate module may be checked on the minimal equation. -/
+private theorem sub_one_sq_eq_zero_of_minimal [IsDiscreteValuationRing 𝒪[K]]
+    {σ : Gal(AlgebraicClosure K/K)}
+    (h : ((E.minimal 𝒪[K]).tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0) :
+    (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 := by
+  obtain ⟨C, hC⟩ := E.exists_smul_eq_minimal 𝒪[K]
+  rw [← hC] at h
+  let e := E.tateModuleVariableChangeRepresentationEquiv (AlgebraicClosure K) C ℓ
+  exact (End.sub_one_sq_eq_zero_congr_iff e.toLinearEquiv (e.isIntertwining' σ)).mp h
+
+/-- Inertia acts unipotently on `T_ℓ E` at split multiplicative reduction, because it does so on
+every level `E[ℓ ^ n]`. -/
 private theorem sub_one_sq_eq_zero_of_split [E.IsElliptic]
     (hE : (E.minimal 𝒪[K]).HasSplitMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {σ : Gal(AlgebraicClosure K/K)}
     (hσ : σ ∈ inertiaSubgroup K) :
     (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 := by
-  -- The topology of the normalized absolute value is the given one only propositionally.
-  have key (t : TopologicalSpace K) (ht : t = τ) :
-      ∃ _ : @IsNonarchimedeanLocalField K _ _ t, σ ∈ @inertiaSubgroup K _ _ t _ := by
-    subst ht
-    exact ⟨inferInstance, hσ⟩
-  obtain ⟨_, hσ'⟩ := key _ (normalizedNormedField_topology_eq K)
-  let _ := normalizedNormedField K
-  have := normalizedNormedField_isUltrametricDist K
-  exact sub_one_sq_eq_zero_of_split_of_normedField hE hℓ hσ'
+  refine sub_one_sq_eq_zero_of_minimal <|
+    (E.minimal 𝒪[K]).tateModuleGaloisRepresentation_sub_one_sq_eq_zero σ fun n ↦
+      LinearMap.ext fun P ↦ Subtype.ext ?_
+  have h := hE.torsionGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
+    (hℓ.pow_left n) hσ
+  -- `simp` would otherwise rewrite the cast of `ℓ ^ n` in the type of `P`.
+  generalize ℓ ^ n = m at h P ⊢
+  simpa [pow_two] using congrArg Subtype.val (LinearMap.congr_fun h P)
 
 /-- **Inertia acts unipotently at multiplicative reduction.** Let `E` be an elliptic curve over a
 nonarchimedean local field `K` whose minimal equation has multiplicative reduction, split or not,
@@ -148,14 +137,10 @@ theorem tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeRe
   have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L
   have : IsUnramified K L := isUnramified_unramifiedExtension
   let e := (E.minimal 𝒪[K]).quadraticTwistTateModuleInertiaEquiv L ℓ
-  have hmin : ((E.minimal 𝒪[K]).tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 :=
-    (End.sub_one_sq_eq_zero_congr_iff e.toLinearEquiv (e.isIntertwining' ⟨σ, hσ⟩)).mp <|
-      sub_one_sq_eq_zero_of_split
-        (hasSplitMultiplicativeReduction_minimal_quadraticTwist_of_isUnramified hs L) hℓ hσ
-  obtain ⟨C, hC⟩ := E.exists_smul_eq_minimal 𝒪[K]
-  rw [← hC] at hmin
-  let e' := E.tateModuleVariableChangeRepresentationEquiv (AlgebraicClosure K) C ℓ
-  exact (End.sub_one_sq_eq_zero_congr_iff e'.toLinearEquiv (e'.isIntertwining' σ)).mp hmin
+  refine sub_one_sq_eq_zero_of_minimal <|
+    (End.sub_one_sq_eq_zero_congr_iff e.toLinearEquiv (e.isIntertwining' ⟨σ, hσ⟩)).mp ?_
+  exact sub_one_sq_eq_zero_of_split
+    (hasSplitMultiplicativeReduction_minimal_quadraticTwist_of_isUnramified hs L) hℓ hσ
 
 end Local
 
