@@ -24,6 +24,11 @@ Haar measure. The average is a continuous bilinear form, and the operation is co
 in the starting form. It preserves symmetry and strict positive definiteness on arbitrary real
 normed spaces, without requiring the representation space to be complete or finite-dimensional.
 
+The representation is assumed to be continuous as a map from the group to the continuous
+endomorphisms with the operator norm. In infinite dimension this is stronger than continuity of each
+orbit map, and the regular representation of an infinite compact Hausdorff group on
+square-integrable functions does not satisfy it.
+
 ## Main definitions
 
 * `ContRepresentation.averageBilinearForm`: Haar averaging as an operator on continuous forms.

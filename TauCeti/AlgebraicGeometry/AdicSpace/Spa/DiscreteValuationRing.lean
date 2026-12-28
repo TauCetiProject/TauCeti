@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 
 import Mathlib.RingTheory.Filtration
+import Mathlib.Topology.AlexandrovDiscrete
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
@@ -30,7 +31,8 @@ file computes `Spa (R, R)`: it has exactly two points.
 * The trivial valuation `s = trivialSection ⊤` of the maximal ideal, `⊤` being the closed point of
   `Spec R`. Its support `𝔪` is open, so `s` is not analytic.
 
-Moreover `η` specializes to `s`. So `Spa (R, R)` is a Huber affinoid whose analytic locus is the
+The specialization `η ⤳ s` is strict. The only nonempty proper open is `{η}`.
+So `Spa (R, R)` is a Huber affinoid whose analytic locus is the
 single point `η`, in contrast with Tate affinoids, all of whose points are analytic
 (`TauCeti.ValuationSpectrum.spaAnalytic_eq_spa_of_isTateRing`). The basic example is
 `Spa (ℤ_p, ℤ_p)`, treated in `TauCeti.AlgebraicGeometry.AdicSpace.Spa.PadicInt`.
@@ -53,6 +55,7 @@ divisibility (`MonoidWithZeroHom.le_iff_dvd`).
   are distinct.
 * `TauCeti.IsDiscreteValuationRing.ofValuation_intValuation_specializes_trivialSection_top`:
   `η ⤳ s`.
+* `TauCeti.IsDiscreteValuationRing.isOpen_spa_top_iff`: the opens are `∅`, `{η}` and `Set.univ`.
 * `TauCeti.IsDiscreteValuationRing.isAnalyticPoint_ofValuation_intValuation` and
   `TauCeti.IsDiscreteValuationRing.spaAnalytic_top_eq`: `η` is analytic, and the analytic locus of
   `Spa (R, R)` is `{η}`.
@@ -94,6 +97,55 @@ theorem ofValuation_intValuation_specializes_trivialSection_top :
   simp only [mem_basicOpen_iff, vle_ofValuation,
     intValuation_le_intValuation_iff_dvd, zero_dvd_iff]
   exact ⟨hu.dvd, hu.ne_zero⟩
+
+/-- The trivial valuation at the maximal ideal does not specialize to the adic valuation. -/
+theorem not_trivialSection_top_specializes_ofValuation_intValuation :
+    ¬ trivialSection (⊤ : PrimeSpectrum R) ⤳
+      ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation :=
+  fun h ↦ ofValuation_intValuation_ne_trivialSection_top
+    (ofValuation_intValuation_specializes_trivialSection_top.antisymm h).eq
+
+/-- In a two-point space with strict specialization, only the generic singleton is open
+among the singletons. -/
+private theorem isOpen_iff_of_two_points {X : Type*} [TopologicalSpace X] {η s : X}
+    (hpoints : ∀ x : X, x = η ∨ x = s) (hηs : η ⤳ s) (hsη : ¬ s ⤳ η) (U : Set X) :
+    IsOpen U ↔ U = ∅ ∨ U = {η} ∨ U = Set.univ := by
+  have hall : ({η, s} : Set X) = Set.univ := Set.eq_univ_of_forall hpoints
+  constructor
+  · intro hU
+    rcases Set.subset_pair_iff_eq.mp (fun x _ ↦ hpoints x : U ⊆ {η, s}) with h | h | h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+    · subst U
+      exact (hsη (specializes_of_eq (hηs.mem_open hU rfl : η = s).symm)).elim
+    · exact .inr (.inr (h.trans hall))
+  · rintro (rfl | rfl | rfl)
+    · exact isOpen_empty
+    · have : Finite X :=
+        Set.finite_univ_iff.mp (hall ▸ (Set.finite_singleton s).insert η)
+      refine isOpen_iff_forall_specializes.mpr ?_
+      intro x y h hy
+      have hy := Set.mem_singleton_iff.mp hy
+      subst y
+      exact (hpoints x).resolve_right fun e ↦ hsη (e ▸ h)
+    · exact isOpen_univ
+
+/-- On the subspace consisting of the adic valuation and the trivial valuation at the
+maximal ideal, the only nonempty proper open is the singleton of the adic valuation. -/
+theorem isOpen_iff_of_eq_pair {S : Set (Spv R)}
+    (hS : S = {ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+      trivialSection (⊤ : PrimeSpectrum R)}) (U : Set S) :
+    IsOpen U ↔ U = ∅ ∨
+      U = {⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+        by rw [hS]; simp⟩} ∨ U = Set.univ := by
+  let s : S := ⟨trivialSection (⊤ : PrimeSpectrum R), by rw [hS]; simp⟩
+  refine isOpen_iff_of_two_points (s := s) ?_ ?_ ?_ U
+  · intro x
+    exact (Set.mem_insert_iff.mp ((Set.ext_iff.mp hS x.val).mp x.property)).imp
+      Subtype.ext (fun h ↦ Subtype.ext (Set.mem_singleton_iff.mp h))
+  · exact (subtype_specializes_iff _ _).mpr ofValuation_intValuation_specializes_trivialSection_top
+  · exact fun h ↦ not_trivialSection_top_specializes_ofValuation_intValuation
+      ((subtype_specializes_iff _ _).mp h)
 
 variable [TopologicalSpace R]
 
@@ -157,6 +209,14 @@ theorem spa_top_eq (hR : IsAdic (maximalIdeal R)) :
   · rintro (rfl | rfl)
     · exact ofValuation_intValuation_mem_spa hR _
     · exact (trivialSection_mem_spa_iff _ _).mpr (by simpa using hR.isOpen_pow 1)
+
+/-- For a DVR with its maximal-adic topology, the only nonempty proper open in
+`Spa (R, R)` consists of the adic valuation. -/
+theorem isOpen_spa_top_iff (hR : IsAdic (maximalIdeal R)) (U : Set (spa (⊤ : Subring R))) :
+    IsOpen U ↔ U = ∅ ∨
+      U = {⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+        ofValuation_intValuation_mem_spa hR _⟩} ∨ U = Set.univ :=
+  isOpen_iff_of_eq_pair (spa_top_eq hR) U
 
 /-- **The point of the `𝔪`-adic valuation is analytic**: its support `⊥` is not open, since no
 power of the nonzero maximal ideal vanishes. -/

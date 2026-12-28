@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Topology.Algebra.IsUniformGroup.InfiniteProduct
-import Mathlib.Tactic.Group
 
 /-!
 # Successive approximation for twisted conjugation
@@ -22,6 +21,9 @@ be moved into `F (k + 1) * T` by an element of `F k`, then each element of `F 0 
 into `T` by an element of `F 0` (`MonoidHom.exists_twistedConjugate_mem_of_forall_step`). For
 `T = {1}` this is the usual reduction of Lang's theorem for a complete filtered group to the graded
 pieces.
+
+This is the topological case of
+`MonoidHom.exists_twistedConjugate_mem_of_forall_exists_prod_inv_mul_mem`.
 -/
 
 public section
@@ -46,38 +48,18 @@ theorem exists_twistedConjugate_mem_of_forall_step {F : ℕ → Subgroup G} (hF 
     (hstep : ∀ k, ∀ y ∈ (F k : Set G) * T, ∃ g ∈ F k,
       σ.twistedConjugate y g ∈ (F (k + 1) : Set G) * T)
     {y : G} (hy : y ∈ (F 0 : Set G) * T) : ∃ g ∈ F 0, σ.twistedConjugate y g ∈ T := by
-  choose! g hgF hg using hstep
-  -- `z k` is the `k`-th approximation, the twisted conjugate of `y` by `g₀ ⋯ gₖ₋₁`.
-  let z : ℕ → G := fun k ↦ k.rec y fun k z ↦ σ.twistedConjugate z (g k z)
-  have hz_zero : z 0 = y := rfl
-  have hz_succ (k : ℕ) : z (k + 1) = σ.twistedConjugate (z k) (g k (z k)) := rfl
-  have hz (k : ℕ) : z k ∈ (F k : Set G) * T := by
-    induction k with
-    | zero => rw [hz_zero]; exact hy
-    | succ k ih => rw [hz_succ]; exact hg k _ ih
-  have hzP (k : ℕ) :
-      z k = σ.twistedConjugate y ((List.range k).map fun k ↦ g k (z k)).prod := by
-    induction k with
-    | zero => simp [hz_zero]
-    | succ k ih => rw [List.prod_range_succ, ← twistedConjugate_twistedConjugate, ← ih, hz_succ]
-  obtain ⟨x, hPx, hx⟩ := Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem hF hsmall hclosed
-    fun k ↦ hgF k (z k) (hz k)
-  refine ⟨x, by simpa using hx 0, ?_⟩
-  have hzx : Tendsto z atTop (𝓝 (σ.twistedConjugate y x)) := by
-    refine Tendsto.congr (fun k ↦ (hzP k).symm) ?_
-    have hσP : Tendsto (fun k ↦ σ x * (σ (((List.range k).map fun k ↦ g k (z k)).prod⁻¹ * x))⁻¹)
-        atTop (𝓝 (σ x * 1⁻¹)) :=
-      (hσ.of_smallSets (.of_forall fun k ↦ Set.mem_image_of_mem σ (hx k))).inv.const_mul (σ x)
-    have hP (p : G) : p⁻¹ * y * (σ x * (σ (p⁻¹ * x))⁻¹) = σ.twistedConjugate y p := by
-      rw [twistedConjugate_apply, map_mul, map_inv]
-      group
-    have hx' : x⁻¹ * y * (σ x * 1⁻¹) = σ.twistedConjugate y x := by
-      rw [twistedConjugate_apply, inv_one, mul_one]
-    exact hx' ▸ ((hPx.inv.mul_const y).mul hσP).congr fun k ↦ hP _
-  choose c hc t ht hct using hz
-  have htz (k : ℕ) : t k = (c k)⁻¹ * z k := by rw [← hct k, inv_mul_cancel_left]
-  refine hT.mem_of_tendsto (f := t) (b := atTop) ?_ (.of_forall ht)
-  rw [← one_mul (σ.twistedConjugate y x), funext htz]
-  exact (hsmall.of_smallSets (.of_forall fun k ↦ inv_mem (hc k))).mul hzx
+  refine exists_twistedConjugate_mem_of_forall_exists_prod_inv_mul_mem (fun g hg ↦
+    (Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem hF hsmall hclosed hg).imp
+      fun _ ↦ And.right) (fun y hy ↦ ?_) hstep hy
+  -- The elements `t k = (c k)⁻¹ * (g k)⁻¹ * y * σ (g k)` of `T` converge to `y`.
+  choose g hg c hc t ht hct using hy
+  have htg (k : ℕ) : t k = (c k)⁻¹ * ((g k)⁻¹ * y * σ (g k)) := by
+    rw [← twistedConjugate_apply, ← hct k, inv_mul_cancel_left]
+  have hlim : Tendsto t atTop (𝓝 (1⁻¹ * (1⁻¹ * y * 1))) := by
+    rw [funext htg]
+    exact (hsmall.of_smallSets (.of_forall hc)).inv.mul
+      (((hsmall.of_smallSets (.of_forall hg)).inv.mul_const y).mul
+        (hσ.of_smallSets (.of_forall fun k ↦ Set.mem_image_of_mem σ (hg k))))
+  exact hT.mem_of_tendsto (by simpa using hlim) (.of_forall ht)
 
 end MonoidHom
