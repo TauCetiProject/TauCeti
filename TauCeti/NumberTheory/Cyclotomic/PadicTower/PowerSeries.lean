@@ -186,11 +186,11 @@ theorem coe_powerSeriesEval_succ_frobeniusSubst (f : PowerSeries ℤ_[p]) :
       ι (powerSeriesEval p Ω n f) := by
     have h₁ := PowerSeries.aeval_subst (PowerSeries.hasSubst_one_add_X_pow_sub_one p)
       (continuous_powerSeriesEval p Ω (n + 1)) (hX ▸ hb) f
-    have h₂ := DFunLike.congr_fun (PowerSeries.comp_aeval
-      (isTopologicallyNilpotent_integralRoot_sub_one p Ω n) hι) f
-    rw [PowerSeries.frobeniusSubst_apply]
-    refine h₁.trans (Eq.trans ?_ h₂.symm)
-    congr 2
+    have h₂ : ι (powerSeriesEval p Ω n f) = PowerSeries.aeval hb f := by
+      rw [powerSeriesEval, ← AlgHom.comp_apply, PowerSeries.comp_aeval _ hι]
+    rw [PowerSeries.frobeniusSubst_apply, h₁, h₂]
+    -- The two evaluation points agree by `hX`.
+    simp only [hX]
   rw [h, hι_coe]
 
 /-- **Evaluation preserves integral precision.** If `p ^ r` divides `F - G`, then the values of
