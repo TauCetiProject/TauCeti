@@ -27,9 +27,9 @@ There are two consequences for the normal direction. The points `y - h ν(y)` li
 `y ∈ ∂Ω` near a given point and all small `h > 0`
 (`Set.IsC2Domain.eventually_sub_smul_outerUnitNormal_mem`). And a ball `ball z r ⊆ Ω` whose
 boundary sphere contains `y ∈ ∂Ω` is centred on the normal line at `y`, `z = y - r ν(y)`
-(`Set.IsC2Domain.sub_eq_dist_smul_outerUnitNormal`); hence every point of `Ω` lies on the normal
-line at a nearest boundary point
-(`Set.IsC2Domain.exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal`).
+(`Set.IsC2Domain.sub_eq_dist_smul_outerUnitNormal`). If `E` is finite-dimensional and `Ω` is not the
+whole space, then every point of `Ω` has a nearest boundary point, and hence lies on the normal line
+there (`Set.IsC2Domain.exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal`).
 
 ## Main results
 
@@ -39,7 +39,7 @@ line at a nearest boundary point
 * `Set.IsC2Domain.sub_eq_dist_smul_outerUnitNormal`: the normal at a point where a ball touches the
   boundary from inside.
 * `Set.IsC2Domain.exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal`: the normal line through
-  a point of the domain.
+  a point of the domain, for `E` finite-dimensional and `Ω ≠ univ`.
 
 ## References
 
@@ -220,8 +220,9 @@ theorem sub_eq_dist_smul_outerUnitNormal (hΩ : Ω.IsC2Domain) (hy : y ∈ front
   exact (hΩ.isOpen.frontier_eq ▸ hy).2 hyΩ
 
 omit [CompleteSpace E] in
-/-- **Every point of a `C²` domain lies on a normal line of the boundary**, at a nearest boundary
-point `y`: `z = y - h ν(y)`, where `h = dist(z, Ωᶜ) = dist y z`. -/
+/-- **Every point of a `C²` domain lies on a normal line of the boundary**, if `E` is
+finite-dimensional and the domain `Ω` is not the whole space: for `z ∈ Ω` there is a nearest
+boundary point `y`, and `z = y - h ν(y)`, where `h = dist(z, Ωᶜ) = dist y z`. -/
 theorem exists_mem_frontier_eq_sub_infDist_smul_outerUnitNormal [FiniteDimensional ℝ E]
     (hΩ : Ω.IsC2Domain) (hz : z ∈ Ω) (hne : Ω ≠ univ) :
     ∃ y ∈ frontier Ω, dist y z = infDist z Ωᶜ ∧ z = y - infDist z Ωᶜ • Ω.outerUnitNormal y := by

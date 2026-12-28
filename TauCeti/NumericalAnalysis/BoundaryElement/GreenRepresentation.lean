@@ -34,9 +34,10 @@ values,
 
 and this difference vanishes for `x ∉ closure Ω`. Here `Φ` is the fundamental solution
 `TauCeti.laplaceFundamentalSolution`. So the values and the normal derivative on the boundary
-determine a harmonic function. The normal derivative need only exist as a uniform limit because the
-layer potentials of continuous densities have normal derivatives in this sense, although their
-gradients need not extend continuously to the boundary.
+determine a harmonic function. The normal derivative is only assumed to exist as a uniform limit, so
+that the representation applies to single-layer potentials of continuous densities: these have
+normal derivatives in this sense, although their gradients need not extend continuously to the
+boundary.
 
 The proof applies Green's second identity up to the boundary
 (`Set.IsC2Domain.integral_mul_sub_mul_inner_gradient`) to `u` and a function `ψ` that agrees with
