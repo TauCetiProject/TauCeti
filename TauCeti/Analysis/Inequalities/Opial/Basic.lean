@@ -28,8 +28,8 @@ namespace AbsolutelyContinuousOnInterval
 
 variable {f : ℝ → ℝ} {a b : ℝ}
 
-/-- The first step of Mallows' proof, pointwise: `|f f'| ≤ H |f'|` on `[a, b]`, where
-`H x = ∫ₐˣ |f'|`. -/
+/-- If `f` is absolutely continuous on `[a, b]` and `f a = 0`, then
+`|f x * f' x| ≤ (∫ₐˣ |f'|) * |f' x|` for every `x ∈ [a, b]`. -/
 theorem eNorm_mul_deriv_le_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b)
     (hfa : f a = 0) {x : ℝ} (hx : x ∈ Icc a b) :
     ‖f x * deriv f x‖ₑ ≤ ENNReal.ofReal ((∫ t in a..x, |deriv f t|) * |deriv f x|) := by
