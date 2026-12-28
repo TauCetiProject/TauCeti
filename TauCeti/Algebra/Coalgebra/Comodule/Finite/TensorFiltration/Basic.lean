@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Module.Filtration.Basic
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Module.Filtration.Jump
 
 /-!
@@ -39,6 +40,8 @@ also ask that they be locally direct summands.
 * `TauCeti.TensorFiltration.comap_step_of_mono` and `TauCeti.TensorFiltration.map_step_of_epi`: the
   filtration of a subobject is the induced one, and that of a quotient is the quotient filtration.
 * `TauCeti.TensorFiltration.step_tensorUnit`: the filtration of the tensor unit.
+* `TauCeti.TensorFiltration.mem_step_biproduct_iff` and `TauCeti.TensorFiltration.step_prod`:
+  the filtration on finite direct sums and concrete binary products.
 
 ## References
 
@@ -51,7 +54,7 @@ also ask that they be locally direct summands.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Limits
 open scoped TensorProduct
 
 namespace TauCeti
@@ -158,6 +161,41 @@ theorem step_tensorUnit (a : ℤ) :
   obtain rfl := le_antisymm hj0 h0j
   -- The carrier of the tensor unit is `k` by definition, so `unitStep` is the step in the goal.
   exact hstep a
+
+/-- A vector lies in a step of a finite direct sum exactly when all its projections do. -/
+@[simp]
+theorem mem_step_biproduct_iff {ι : Type*} [Finite ι] {M : ι → FGComoduleCat.{u, v, u} k H}
+    {a : ℤ} {x : ↥(⨁ M)} :
+    x ∈ F.step (⨁ M) a ↔ ∀ i, biproduct.π M i x ∈ F.step (M i) a := by
+  constructor
+  · exact fun hx i ↦ F.map_mem_step (biproduct.π M i) hx
+  · intro hx
+    let := Fintype.ofFinite ι
+    have hxSum : x = ∑ i, biproduct.ι M i (biproduct.π M i x) := by
+      -- Forgetting the coaction preserves the carrier by definition.
+      simpa only [FGComoduleCat.forget₂_moduleCat_map_apply] using!
+        ((forget₂ (FGComoduleCat.{u, v, u} k H) (ModuleCat.{u} k)).sum_map_ι_map_π_apply M x).symm
+    rw [hxSum]
+    exact Submodule.sum_mem _ fun i _ ↦ F.map_mem_step (biproduct.ι M i) (hx i)
+
+attribute [local instance] Comodule.Prod
+
+/-- Each step on the concrete product of two comodules is the product of their steps. -/
+@[simp]
+theorem step_prod (M N : FGComoduleCat.{u, v, u} k H) (a : ℤ) :
+    F.step (FGComoduleCat.of (R := k) (C := H) (M × N)) a = (F.step M a).prod (F.step N a) := by
+  -- The bundled morphisms below have the given comodule maps as their underlying maps.
+  apply le_antisymm
+  · rw [LinearMap.prod_eq_inf_comap, ← Comodule.prodFst_toLinearMap (C := H),
+      ← Comodule.prodSnd_toLinearMap (C := H)]
+    exact le_inf
+      ((F.isStrict (FGComoduleCat.ofHom (Comodule.prodFst (M := M) (N := N)))).le_comap a)
+      ((F.isStrict (FGComoduleCat.ofHom (Comodule.prodSnd (M := M) (N := N)))).le_comap a)
+  · rw [LinearMap.prod_eq_sup_map, ← Comodule.prodInl_toLinearMap (C := H),
+      ← Comodule.prodInr_toLinearMap (C := H)]
+    refine sup_le (Submodule.map_le_iff_le_comap.mpr ?_) (Submodule.map_le_iff_le_comap.mpr ?_)
+    · exact (F.isStrict (FGComoduleCat.ofHom (Comodule.prodInl (M := M) (N := N)))).le_comap a
+    · exact (F.isStrict (FGComoduleCat.ofHom (Comodule.prodInr (M := M) (N := N)))).le_comap a
 
 end TensorFiltration
 
