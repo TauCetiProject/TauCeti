@@ -157,11 +157,7 @@ private theorem exists_value_ae_eq_repr_coord_hom_apply (hk : (finrank ℝ E : �
   have ha (l : Fin (finrank ℝ (F₁ →L[ℝ] F₂))) : (Wkp.value k (a l) : E → ℝ)
       =ᵐ[volume.restrict (A.image j)]
         fun y ↦ (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord j φ y) l :=
-    (Wkp.value_restrictL_ae hle k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hle) ((SectionChartData.value_ae_eq_repr_coord
-        (((A.hom (𝕜 := ℝ) h).ae_eq_sectionChartData_coord_iff volume).2 (hφ j)) l).trans
-          (((A.hom (𝕜 := ℝ) h).sectionChartData_coord_ae_eq volume j φ).fun_comp
-            fun v ↦ (finBasis ℝ (F₁ →L[ℝ] F₂)).repr v l)))
+    value_restrictL_ae_eq_repr_coord (hφ j) hle l
   have hb (l : Fin (finrank ℝ F₁)) : (Wkp.value k (b l) : E → ℝ)
       =ᵐ[volume.restrict (A.image j)] fun y ↦ (finBasis ℝ F₁).repr (A.coord j s y) l :=
     (SectionChartData.value_ae_eq_repr_coord
@@ -259,8 +255,7 @@ private theorem exists_value_ae_eq_repr_coord_multilinear_apply
       (Wkp.value k (a o) : E → ℝ) =ᵐ[volume.restrict (A.image j)] fun y ↦
         (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).repr
           ((A.continuousMultilinearMap ℝ ι h).coord j φ y) o :=
-    (Wkp.value_restrictL_ae hle k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hle) (SectionChartData.value_ae_eq_repr_coord (hφ j) o))
+    value_restrictL_ae_eq_repr_coord (hφ j) hle o
   have hb (l : ι) (o : Fin (finrank ℝ F₁)) : (Wkp.value k (b l o) : E → ℝ)
       =ᵐ[volume.restrict (A.image j)] fun y ↦ (finBasis ℝ F₁).repr (A.coord j (s l) y) o :=
     SectionChartData.value_ae_eq_repr_coord (hs l j) o
