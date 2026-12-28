@@ -11,6 +11,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
 import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.NumberTheory.Nahm.GaussFactor
 import TauCeti.Probability.Distributions.Gaussian.FormalGaussian
 
 /-!
@@ -380,7 +381,9 @@ on the indices `n = r + M l`, `l ∈ ℕ^ι`. Then, for every `K`,
 `exp (-Λ / (m ε)) ∑ l, nahmSummand D (r + M l) (θ + i ε / (2π m))
 = M ^ (-N) ∑_{p < K} s_p ε ^ p + O(ε ^ K)`
 
-as `ε → 0⁺`, where `s_p` are the coefficients of `TauCeti.nahmRadialClassSeries D m θ r`. -/
+as `ε → 0⁺`, where `s_p` are the coefficients of `TauCeti.nahmRadialClassSeries D m θ r`. For a
+rational datum and `θ = a / m`, the phase is constant for `M = 2 m d`, where `d` is a denominator of
+`½ nᵀAn + B ⬝ n` (`TauCeti.NahmDatum.exp_quadraticExponent_toReal_add_smul`). -/
 theorem isBigO_exp_neg_mul_tsum_nahmSummand_sub (D : NahmDatum ℝ ι) {θ : ℝ}
     (hζ : IsPrimitiveRoot (cexp (2 * π * I * θ)) m) {M : ℕ} (hM : M ≠ 0) (hmM : m ∣ M) (r : ι → ℕ)
     (hr : ∀ l : ι → ℕ,
@@ -468,38 +471,6 @@ theorem isBigO_exp_neg_mul_analyticNahmSum_add_sub (D : NahmDatum ℝ ι) {θ : 
   rw [hsplit, sum_sub_distrib, mul_sum, ← mul_sum _ _ ((M : ℂ) ^ Fintype.card ι)⁻¹, sum_comm]
   simp only [sum_mul]
 
-omit [DecidableEq ι] in
-/-- If `d` is a denominator of `½ nᵀAn + B ⬝ n`, then `2 m d` is a period of the phase
-`e(Q(n) a / m)`. -/
-private theorem cexp_quadraticExponent_toReal_add_smul (D : NahmDatum ℚ ι) {d : ℕ}
-    (hd : IsQuadraticDenominator D.A D.B 0 d) (hm : m ≠ 0) (a : ℤ) (r l : ι → ℕ) :
-    cexp (2 * π * I * (quadraticExponent D.toReal.A D.toReal.B D.toReal.C
-        fun i ↦ ((r + (2 * (m * d)) • l) i : ℝ) : ℝ) * (a / m : ℝ)) =
-      cexp (2 * π * I * (quadraticExponent D.toReal.A D.toReal.B D.toReal.C
-        fun i ↦ (r i : ℝ) : ℝ) * (a / m : ℝ)) := by
-  have hQ (n : ι → ℕ) : ((quadraticExponent D.toReal.A D.toReal.B D.toReal.C
-      fun i ↦ (n i : ℝ) : ℝ) : ℂ) =
-        ((quadraticExponent D.A D.B 0 (Int.cast ∘ fun i ↦ (n i : ℤ)) : ℚ) : ℂ) + (D.C : ℂ) := by
-    have h := D.quadraticExponent_toReal fun i ↦ (n i : ℚ)
-    simp only [Function.comp_def, Rat.cast_natCast] at h
-    rw [h, quadraticExponent_def, quadraticExponent_def]
-    push_cast [Function.comp_def]
-    ring
-  obtain ⟨k, hk⟩ := (hd.intCast_div_smul a (Nat.pos_of_ne_zero hm)).isQuadraticStrongPeriod_two_mul
-    |>.exists_intCast_eq (fun i ↦ (r i : ℤ)) fun i ↦ (l i : ℤ)
-  rw [quadraticExponent_smul_smul_mul, quadraticExponent_smul_smul_mul, ← mul_sub] at hk
-  have hrl : ((fun i ↦ (r i : ℤ)) + (2 * (m * d)) • fun i ↦ (l i : ℤ)) =
-      fun i ↦ (((r + (2 * (m * d)) • l) i : ℕ) : ℤ) := by
-    ext i
-    simp
-  rw [hrl] at hk
-  have hk' := congrArg (fun x : ℚ ↦ (x : ℂ)) hk
-  push_cast at hk'
-  refine Complex.exp_eq_exp_iff_exists_int.2 ⟨k, ?_⟩
-  rw [hQ, hQ, hk']
-  push_cast
-  ring
-
 /-- **The radial expansion of a Nahm sum of a rational datum** at `a / m`, for `a` prime to `m ≠ 0`.
 If `d` is a denominator of `½ nᵀAn + B ⬝ n`, then the expansion is the sum over the residue classes
 modulo `2 m d`. Nothing is assumed about the parity of `m` or common factors of `m` and `d`. -/
@@ -517,7 +488,7 @@ theorem isBigO_exp_neg_mul_analyticNahmSum_toReal_sub (D : NahmDatum ℚ ι) {d 
       push_cast
       exact this)
     (by have := hd.pos; positivity) ⟨2 * d, by ring⟩
-    (cexp_quadraticExponent_toReal_add_smul D hd hm a) K
+    (D.exp_quadraticExponent_toReal_add_smul hd a m) K
 
 /-- For `m = 1`, `θ = 0` and `r = 0` the series of the residue class is `K_{A,B} I_0`, with the
 leading constant `K_{A,B} = det H ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`. -/
