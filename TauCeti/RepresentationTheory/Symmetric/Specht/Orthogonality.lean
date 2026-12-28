@@ -277,8 +277,8 @@ theorem sum_symmetricCharacterTable_mul_div_zPart {R : Type*} [Ring R]
   have hsize : ((n ! / zPart ν : ℕ) : R) * zPart ν = n ! := by
     rw [← Nat.cast_mul, Nat.div_mul_cancel (zPart_dvd_factorial ν)]
   rw [← hsize, (Nat.cast_commute _ _).isUnit_mul_iff] at hfac
-  rw [← hsize, mul_assoc, (Nat.cast_commute (zPart ν) _).left_comm,
-    Ring.mul_inverse_cancel _ hfac.2, mul_one, mul_assoc]
+  rw [← hsize, mul_assoc, ← mul_assoc (zPart ν : R), Nat.cast_comm (zPart ν),
+    Ring.mul_inverse_cancel_right _ _ hfac.2, mul_assoc]
 
 /-! ### Column orthogonality at permutations, and the expansion of class functions -/
 
@@ -329,7 +329,7 @@ theorem eq_sum_spechtChar {R : Type*} [Ring R] (hfac : IsUnit (n ! : R))
     exact Finset.sum_congr rfl fun _ _ ↦ Int.cast_comm _ _
   -- Only the conjugacy class of `σ` survives, with weight its centralizer order.
   have hcard := card_isConj_mul_zPart σ
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hcard
+  rw [Set.coe_ofPred, Nat.card_eq_fintype_card, Fintype.card_subtype] at hcard
   simp_rw [Finset.mul_sum, Finset.sum_mul]
   rw [Finset.sum_comm]
   simp_rw [mul_assoc, ← Finset.mul_sum, hcol, mul_ite, mul_zero]
