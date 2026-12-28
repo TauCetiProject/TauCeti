@@ -35,6 +35,8 @@ the mean.
 
 * `TauCeti.toL2_wickPower_mem_gaussianL2`, `TauCeti.wienerChaos_le_gaussianL2`: the chaoses
   consist of functionals of `W`.
+* `TauCeti.IsIsonormal.continuous_toL2_wickPower`: the Wick power `:W(h)ⁿ:` depends continuously
+  on `h` in `L²(P)`.
 * `TauCeti.IsIsonormal.inner_toL2_wickPower`: the inner product of the classes of two Wick
   powers is `δₙₘ n! ⟪h, g⟫ⁿ`.
 * `TauCeti.IsIsonormal.isOrtho_wienerChaos`, `TauCeti.IsIsonormal.orthogonalFamily_wienerChaos`:
@@ -194,6 +196,21 @@ theorem inner_toL2_wickPower (hW : IsIsonormal W P) (n m : ℕ) (h g : H) :
   rw [(hW.memLp_wickPower n h (by simp)).inner_toL2 (hW.memLp_wickPower m g (by simp)),
     ← hW.integral_wickPower_mul n m h g]
   exact integral_congr_ae (.of_forall fun ω ↦ Real.inner_apply _ _)
+
+/-- **Continuity of Wick powers.** For an isonormal process, the `L²` class of the Wick power
+`:W(h)ⁿ:` depends continuously on `h`. -/
+theorem continuous_toL2_wickPower (hW : IsIsonormal W P) (n : ℕ) :
+    Continuous fun h ↦ toL2 P (wickPower W n h) := by
+  refine continuous_iff_continuousAt.2 fun g ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  have hsq (h : H) : ‖toL2 P (wickPower W n h) - toL2 P (wickPower W n g)‖ =
+      √(n.factorial * ⟪h, h⟫ ^ n - 2 * (n.factorial * ⟪h, g⟫ ^ n) + n.factorial * ⟪g, g⟫ ^ n) := by
+    rw [← Real.sqrt_sq (norm_nonneg (toL2 P (wickPower W n h) - _)), norm_sub_sq_real,
+      ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+    simp only [hW.inner_toL2_wickPower, ↓reduceIte]
+  simp_rw [hsq]
+  have hcont : Continuous fun h : H ↦ √(n.factorial * ⟪h, h⟫ ^ n -
+      2 * (n.factorial * ⟪h, g⟫ ^ n) + n.factorial * ⟪g, g⟫ ^ n) := by fun_prop
+  simpa [two_mul] using hcont.tendsto g
 
 /-- For an isonormal process, Wiener chaoses of different orders are orthogonal. -/
 theorem isOrtho_wienerChaos (hW : IsIsonormal W P) {n m : ℕ} (hnm : n ≠ m) :
