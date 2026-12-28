@@ -16,8 +16,8 @@ public import TauCeti.RepresentationTheory.Smooth.Res
 Let `A → B` be a homomorphism of commutative rings and `G` a topological group. Base change
 `V ↦ B ⊗_A V` and restriction of scalars are functors between categories of representations
 (`Rep.extendScalars`, `Rep.restrictScalars`), and both preserve smoothness: base change by
-`Representation.isSmooth_baseChange`, restriction because it keeps the operators. This file lifts
-them to functors `TauCeti.SmoothRep.extendScalars B : SmoothRep A G ⥤ SmoothRep B G` and
+`Representation.isSmooth_baseChange`, restriction by `Representation.isSmooth_restrictScalars`. This
+file lifts them to functors `TauCeti.SmoothRep.extendScalars B : SmoothRep A G ⥤ SmoothRep B G` and
 `TauCeti.SmoothRep.restrictScalars A : SmoothRep B G ⥤ SmoothRep A G` between the full
 subcategories of smooth representations, and transports the structure proved on `Rep`: both are
 additive, and base change is left adjoint to restriction of scalars
@@ -108,13 +108,13 @@ section RestrictScalars
 variable (A : Type u) [CommRing A] {B : Type v} [CommRing B] [Algebra A B]
 
 /-- **Restriction of scalars of smooth representations**: `Rep.restrictScalars A` restricted to
-smooth representations, which it preserves because it keeps the operators. -/
+smooth representations, which it preserves by `Representation.isSmooth_restrictScalars`. -/
 noncomputable abbrev restrictScalars : SmoothRep.{w} B G ⥤ SmoothRep.{w} A G :=
   ObjectProperty.lift _ (ι B G ⋙ Rep.restrictScalars A) fun V ↦
-    ⟨fun v ↦ by
-      convert IsSmooth.isOpen_stabilizer (ρ := V.obj.ρ) v using 2
-      ext g
-      exact (congrArg (· = v) (Rep.restrictScalars_obj_ρ_apply V.obj g v)).to_iff⟩
+    -- `Rep.restrictScalars A` is defined by `Representation.restrictScalars A` for this action.
+    letI := Module.restrictScalars A B V.obj
+    haveI := IsScalarTower.restrictScalars A B V.obj
+    inferInstanceAs (IsSmooth (V.obj.ρ.restrictScalars A))
 
 variable {A}
 

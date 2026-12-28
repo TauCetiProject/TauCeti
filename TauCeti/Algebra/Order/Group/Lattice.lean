@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Abs
+public import Mathlib.Algebra.Order.Group.PosPart
 
 /-!
 # Inequalities in lattice-ordered additive groups
@@ -13,7 +14,8 @@ public import Mathlib.Algebra.Order.Group.Abs
 Taking the infimum with a fixed nonnegative element is subadditive on the positive cone.
 This inequality gives disjointness of finite sums whose terms are crosswise disjoint. The
 absolute values of suprema and infima are bounded by the sum of the absolute values, giving
-lattice operations on principal order ideals.
+lattice operations on principal order ideals. The positive and negative parts are bounded by the
+absolute value.
 -/
 
 public section
@@ -58,6 +60,16 @@ theorem nsmul_inf_eq_zero_of_inf_eq_zero {p q : E}
 /-- An absolute-value bound is equivalent to two bounds on the vector. -/
 protected theorem abs_le {v w : E} : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
   rw [abs_le', and_comm, neg_le]
+
+/-- The positive part is bounded by the absolute value. -/
+theorem posPart_le_abs (x : E) : x⁺ ≤ |x| := by
+  rw [← posPart_add_negPart]
+  exact le_add_of_nonneg_right (negPart_nonneg x)
+
+/-- The negative part is bounded by the absolute value. -/
+theorem negPart_le_abs (x : E) : x⁻ ≤ |x| := by
+  rw [← posPart_add_negPart]
+  exact le_add_of_nonneg_left (posPart_nonneg x)
 
 /-- The absolute value of a supremum is bounded by the sum of the absolute values. -/
 theorem abs_sup_le_add (a b : E) : |a ⊔ b| ≤ |a| + |b| := by

@@ -83,13 +83,15 @@ theorem eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball
   rcases eq_or_ne p 0 with rfl | hp0
   · rw [eLpNorm_exponent_zero hm]
     exact zero_le
-  have hn0 : finrank ℝ E ≠ 0 := ne_zero_of_inv_add_inv_eq_inv hp0 hexp
+  have hn0 : finrank ℝ E ≠ 0 :=
+    Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)
   have hppstar : p ≤ pstar := by
     rw [← ENNReal.inv_le_inv, ← hexp]
     exact le_self_add
   -- The exponent of Hölder's inequality on the shell is `1/p - 1/p⋆ = 1/n`.
   have hexpR : 1 / p.toReal - 1 / pstar.toReal = (finrank ℝ E : ℝ)⁻¹ := by
-    rw [one_div, one_div, ← toReal_inv_add_inv_eq_inv hp0 hexp]
+    rw [one_div, one_div, ← ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp,
+      ENNReal.toReal_natCast]
     ring
   set S : Set E := closedBall 0 (2 * r) \ ball 0 r
   have hS : MeasurableSet S := measurableSet_closedBall.diff measurableSet_ball
@@ -146,7 +148,7 @@ theorem tendsto_eLpNorm_smul_add_smul_gradient_sub (hp1 : 1 ≤ p) (hpstar : pst
     (hd : ∀ i x, ‖fderiv ℝ (χ i) x‖ ≤ K / r i) :
     Tendsto (fun i => eLpNorm (fun x => χ i x • g x + f x • ∇ (χ i) x - g x) p mu) l
       (𝓝 0) := by
-  have hp : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
+  have hp : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   have hχabs (n : ι) (x : E) : ‖χ n x‖ₑ ≤ 1 := by
     rw [Real.eNorm_of_nonneg (hχ01 n x).1]
     exact ENNReal.ofReal_le_one.2 (hχ01 n x).2

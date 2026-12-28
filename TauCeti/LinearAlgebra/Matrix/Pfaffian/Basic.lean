@@ -39,6 +39,7 @@ the arc `{0, j}` crosses.
 
 ## Main results
 
+* `Matrix.pfaffian_congr`: the Pfaffian depends only on the entries above the diagonal.
 * `Matrix.pfaffian_eq_sum_mul_pfaffian_submatrix`: expansion along the row of the least index.
 * `Matrix.pfaffian_succ_row`: expansion along the first row of a matrix indexed by
   `Fin (n + 2)`.
@@ -47,6 +48,8 @@ the arc `{0, j}` crosses.
 * `Matrix.pfaffian_map`, `Matrix.pfaffian_smul`, `Matrix.pfaffian_submatrix_orderIso`.
 * `Matrix.pfaffian_submatrix_perm`: simultaneous permutation of rows and columns scales
   the Pfaffian by the permutation sign for skew-symmetric off-diagonal entries.
+* `Matrix.exists_forall_pfaffian_submatrix_equiv`: reindexing along a bijection of linear orders
+  scales the Pfaffian by a sign that depends only on the bijection.
 
 ## References
 
@@ -75,6 +78,12 @@ theorem pfaffian_def (A : Matrix α α R) :
     A.pfaffian =
       ∑ D : PerfectMatching α, (-1) ^ D.val.matchingCrossings * D.weight fun x y ↦ A x y :=
   (rfl)
+
+/-- The Pfaffian depends only on the entries above the diagonal. -/
+theorem pfaffian_congr {A B : Matrix α α R} (h : ∀ i j, i < j → A i j = B i j) :
+    A.pfaffian = B.pfaffian := by
+  rw [pfaffian_def, pfaffian_def]
+  exact sum_congr rfl fun D _ ↦ congrArg _ (D.weight_congr fun x hx ↦ h x _ hx)
 
 /-- The Pfaffian of a matrix indexed by an empty type is `1`. -/
 @[simp]
@@ -207,6 +216,20 @@ theorem pfaffian_submatrix_perm (A : Matrix α α R) (σ : Equiv.Perm α)
     (fun i j hij ↦ hA (e i) (e j) (e.injective.ne hij))
   have hsign : τ.sign = σ.sign := Equiv.Perm.sign_permCongr _ _
   rwa [hsub, pfaffian_submatrix_orderIso, pfaffian_submatrix_orderIso, hsign] at h
+
+/-- Reindexing a skew matrix along a bijection `e` of finite linear orders multiplies its Pfaffian
+by a sign that depends only on `e`. -/
+theorem exists_forall_pfaffian_submatrix_equiv (R : Type*) [CommRing R] [Fintype β] [LinearOrder β]
+    (e : β ≃ α) : ∃ s : ℤˣ, ∀ A : Matrix α α R, (∀ i j, i ≠ j → A j i = -A i j) →
+      (A.submatrix e e).pfaffian = ((s : ℤ) : R) * A.pfaffian := by
+  let o : β ≃o α := (Fintype.orderIsoFinOfCardEq β (Fintype.card_congr e)).symm.trans
+    (Fintype.orderIsoFinOfCardEq α rfl)
+  refine ⟨Equiv.Perm.sign (o.symm.toEquiv.trans e), fun A hA ↦ ?_⟩
+  have h : A.submatrix e e =
+      (A.submatrix (o.symm.toEquiv.trans e) (o.symm.toEquiv.trans e)).submatrix o o := by
+    ext i j
+    simp
+  rw [h, pfaffian_submatrix_orderIso, pfaffian_submatrix_perm _ _ hA]
 
 /-- The term of a perfect matching `D` in the Pfaffian, with the arc at the least index `a`
 split off. -/

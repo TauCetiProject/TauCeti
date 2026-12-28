@@ -432,20 +432,10 @@ theorem SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero {M : Simplicia
       rwa [(isOpen_discrete (M.cell i).closedInterior).interior_eq])
   have : NeZero d := ⟨hd₀⟩
   obtain ⟨j, hF, hj⟩ := h.exists_faceOpposite_subset_and_closedInterior_eq
-  refine measure_mono_null (t := ⋃ l : {l // l ≠ j},
-      {x | (M.bc i).coord l x = 0 ∧ (M.bc i).coord j x = 0}) ?_ (measure_iUnion_null fun l =>
-    (M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
-      (M.affineSpan_cell_eq_top i) l.property)
-  rintro x ⟨hx, hxΩ⟩
-  have hxF : x ∈ ((M.cell i).faceOpposite j).closedInterior := hj ▸ hx
-  obtain ⟨hpos, hxj⟩ := M.mem_facet_iff.mp hxF
-  -- If no other coordinate vanished, `x` would lie in the relative interior of the facet.
-  by_contra hno
-  simp only [mem_iUnion, mem_ofPred_eq, hxj, and_true, Subtype.exists, not_exists] at hno
-  refine hxΩ ?_
-  rw [M.coe_domainOpens]
-  exact M.mem_interior_domain_of_shared h.ne.symm hF hxj fun l hl =>
-    (hpos l).lt_of_ne fun h0 => hno l hl h0.symm
+  rw [← hj]
+  exact ae_subset.mp ((ae_restrict_iff'
+    ((M.cell i).faceOpposite j).isClosed_closedInterior.measurableSet).mp
+      (M.ae_mem_domainOpens_of_not_isBoundaryFacet fun hb => hb i' h.ne.symm hF))
 
 /-! ### The frontier of the mesh region -/
 

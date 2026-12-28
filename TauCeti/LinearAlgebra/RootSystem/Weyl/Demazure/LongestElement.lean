@@ -80,6 +80,7 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
   `λ + ℤΦ`, and `RootPairing.coeff_dotAlternatization_weylCharacter_mul_eq_zero`: the coefficient of
   `J(χ(λ) χ(μ))` at `ν` vanishes unless `λ + μ - ν ∈ ℤΦ`.
 * `RootPairing.isWeylInvariant_weylCharacter`: `χ(λ)` is Weyl invariant.
+* `RootPairing.weylCharacter_latticeDotAction`: `χ(w ⬝ λ) = sgn(w) χ(λ)`.
 * `RootPairing.weylCharacter_add_of_mem_corootKer`: `χ(λ + z) = e^z χ(λ)` for a weight `z` killed by
   every coroot.
 * `TauCeti.IsWeylInvariant.weylCharacter_mul_eq_sum`: **the Brauer–Klimyk formula**
@@ -302,6 +303,17 @@ theorem weylCharacter_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i ∈ b.suppo
   let _ := Fintype.ofFinite P.weylGroup
   refine ((eq_weylCharacter_iff P b).mpr ?_).symm
   rw [mul_zero, dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one P b hi hx]
+
+omit [Fintype P.weylGroup] in
+/-- **The Weyl character is alternating for the dot action**: `χ(w ⬝ λ) = sgn(w) χ(λ)`. -/
+@[simp]
+theorem weylCharacter_latticeDotAction (w : P.weylGroup) (lam : M) :
+    weylCharacter P b (latticeDotAction P b w lam) =
+      (weylSign P b w : ℤ) • weylCharacter P b lam := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  refine ((eq_weylCharacter_iff P b).mpr ?_).symm
+  rw [mul_smul_comm, weylDenominator_mul_weylCharacter, dotAlternatization_single_latticeDotAction]
 
 omit [Fintype P.weylGroup] in
 /-- **Translating by a central weight multiplies the Weyl character by it**:

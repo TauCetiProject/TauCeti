@@ -59,7 +59,7 @@ generic and the special fibre.
 
 ## References
 
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58): the
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59): the
   equivalence of the fibrewise definition of families of nodal curves with the singular-locus
   criterion.
 * The Stacks Project, Tag 02G8 (the fibre criterion for unramified morphisms).

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Away
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.Algebra.Module.LocalizedModule.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Localizations of modules away from an element
@@ -31,6 +33,10 @@ particular, for `R = ℤ` it turns a uniquely `r`-divisible abelian group into a
 * `IsLocalizedModule.Away.pow_smul_eq_zero_of_pow_smul_eq`: if `fᵏ σ = φ x` and `(f g)ⁿ x = 0`,
   then `gⁿ σ = 0`.
 * `IsLocalizedModule.Away.eq_zero_iff`: `φ x = 0` exactly when a power of `f` kills `x`.
+* `IsLocalizedModule.Away.eventually_pow_smul_eq_zero`,
+  `IsLocalizedModule.Away.eventually_exists_pow_smul_eq`: the eventual forms of `eq_zero_iff` and
+  of `IsLocalizedModule.Away.surj`: they hold for all large enough powers of `f`, so that a common
+  power can be chosen for finitely many elements.
 * `IsLocalizedModule.injective_of_isSMulRegular_powers`: `l : M →ₗ[R] Mᵣ` is injective when `r` is
   `M`-regular.
 * `TauCeti.isLocalizedModule_id_of_bijective_smul` (in `LocalizedModule/Basic.lean`): if every
@@ -65,6 +71,23 @@ it. -/
 theorem eq_zero_iff {x : N} : φ x = 0 ↔ ∃ n : ℕ, f ^ n • x = 0 :=
   (IsLocalizedModule.eq_zero_iff (Submonoid.powers f) φ).trans
     ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
+
+/-- In a localization `φ : N → N_f`, an element sent to zero is killed by every large enough power
+of `f`. -/
+theorem eventually_pow_smul_eq_zero {x : N} (hx : φ x = 0) :
+    ∀ᶠ n in Filter.atTop, f ^ n • x = 0 := by
+  obtain ⟨n, hn⟩ := (eq_zero_iff (f := f) φ).mp hx
+  filter_upwards [Filter.eventually_ge_atTop n] with m hm
+  exact TauCeti.pow_smul_eq_zero_of_le hm hn
+
+/-- In a localization `φ : N → N_f`, every element times a large enough power of `f` lies in the
+image of `φ`. -/
+theorem eventually_exists_pow_smul_eq (σ : N') :
+    ∀ᶠ n in Filter.atTop, ∃ x : N, f ^ n • σ = φ x := by
+  obtain ⟨n, x, hx⟩ := IsLocalizedModule.Away.surj φ f σ
+  filter_upwards [Filter.eventually_ge_atTop n] with m hm
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  exact ⟨f ^ k • x, by rw [pow_add, mul_comm, mul_smul, hx, map_smul]⟩
 
 end IsLocalizedModule.Away
 

@@ -36,6 +36,8 @@ group on a finite basis, whose cardinality is the rank.
 * `Subgroup.rank_add_index_eq_index_mul_rank_add_one` and
   `Subgroup.rank_sub_one_eq_index_mul_rank_sub_one`: the two forms for a finitely generated free
   group `G`, with `rank G` in place of `|α|`.
+* `Subgroup.rank_sub_one_mul_index_eq_rank_sub_one_mul_index`: two free subgroups of finite index
+  of a finitely generated group have the same ratio `(rank - 1) / index`.
 
 ## References
 
@@ -97,5 +99,39 @@ theorem rank_sub_one_eq_index_mul_rank_sub_one :
   linear_combination h
 
 end IsFreeGroup
+
+section Commensurable
+
+variable {G : Type*} [Group G] [Group.FG G] (H K : Subgroup G) [H.FiniteIndex] [K.FiniteIndex]
+  [IsFreeGroup H] [IsFreeGroup K]
+
+/-- Two free subgroups `H` and `K` of finite index of a finitely generated group have the same
+ratio `(rank - 1) / index`: `(rank H - 1) * [G : K] = (rank K - 1) * [G : H]` as integers. In other
+words, the rational Euler characteristic `1 - rank` of a free subgroup of finite index is
+proportional to its index. -/
+theorem rank_sub_one_mul_index_eq_rank_sub_one_mul_index :
+    ((Group.rank H : ℤ) - 1) * K.index = ((Group.rank K : ℤ) - 1) * H.index := by
+  -- Schreier's index formula for `H ⊓ K`, read inside `H` and inside `K`.
+  have hH := (K.subgroupOf H).rank_sub_one_eq_index_mul_rank_sub_one
+  have hK := (H.subgroupOf K).rank_sub_one_eq_index_mul_rank_sub_one
+  -- `K.subgroupOf H` and `H.subgroupOf K` are both isomorphic to `H ⊓ K`.
+  have hrank : Group.rank (K.subgroupOf H) = Group.rank (H.subgroupOf K) := by
+    rw [Group.rank_congr ((MulEquiv.subgroupCongr (inf_subgroupOf_right K H).symm).trans
+        (subgroupOfEquivOfLe inf_le_right)),
+      Group.rank_congr ((MulEquiv.subgroupCongr (inf_subgroupOf_right H K).symm).trans
+        (subgroupOfEquivOfLe inf_le_right))]
+    exact rank_congr (inf_comm K H)
+  -- The index of `H ⊓ K` in `G`, computed through `H` and through `K`.
+  have hindex : K.relIndex H * H.index = H.relIndex K * K.index := by
+    rw [← inf_relIndex_right, relIndex_mul_index inf_le_right, ← inf_relIndex_right,
+      relIndex_mul_index inf_le_right, inf_comm]
+  rw [hrank] at hH
+  rw [relIndex, relIndex] at hindex
+  have hindex' : ((K.subgroupOf H).index : ℤ) * H.index = (H.subgroupOf K).index * K.index := by
+    exact_mod_cast hindex
+  refine mul_left_cancel₀ (Int.natCast_ne_zero.mpr (K.subgroupOf H).index_ne_zero_of_finite) ?_
+  linear_combination (K.index : ℤ) * (hK - hH) - ((Group.rank K : ℤ) - 1) * hindex'
+
+end Commensurable
 
 end Subgroup

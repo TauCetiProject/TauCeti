@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.RepresentationRing.External
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Prod
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import TauCeti.RepresentationTheory.RepresentationRing.Injective
 
@@ -141,21 +142,18 @@ theorem repRingCharacter_repRingLinearCharacterHom (p : MonoidAlgebra ℤ (G →
 homomorphism `ℤ[G →* kˣ] →+* R(G)` is injective, for every monoid `G`. -/
 theorem repRingLinearCharacterHom_injective [CharZero k] :
     Function.Injective (repRingLinearCharacterHom k G) := by
-  -- The character of the image of `∑ nᵪ χ` is `∑ nᵪ χ`, and distinct linear characters are
-  -- linearly independent functions (Dedekind's lemma, `linearIndependent_monoidHom`).
-  refine (injective_iff_map_eq_zero _).2 fun p hp => ?_
-  have h := congrArg (repRingCharacter k G) hp
+  -- The character of the image of `∑ nᵪ χ` is `∑ nᵪ χ`, and the evaluations at the elements of `G`
+  -- separate the linear characters.
+  let P : (G →* kˣ) →* G →* k := MonoidHom.compHom (Units.coeHom k)
+  have hP : Function.Injective P := fun χ ψ h =>
+    MonoidHom.ext fun g => Units.ext (DFunLike.congr_fun h g)
+  refine (injective_iff_map_eq_zero _).2 fun p hp =>
+    MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := P) (r := 1) (fun _ => one_ne_zero) hP.injOn
+      fun g => ?_
+  have h := congrFun (congrArg (repRingCharacter k G) hp) g
   rw [repRingCharacter_repRingLinearCharacterHom, map_zero] at h
-  -- The linear characters, read as functions `G → k`, are linearly independent.
-  have hli : LinearIndependent k fun (χ : G →* kˣ) (g : G) => (χ g : k) :=
-    (linearIndependent_monoidHom G k).comp (fun χ => (Units.coeHom k).comp χ) fun χ ψ h =>
-      MonoidHom.ext fun g => Units.ext (DFunLike.congr_fun h g)
-  have h0 := linearIndependent_iff.1 hli (p.coeff.mapRange Int.cast Int.cast_zero) (by
-    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-    simpa [Int.cast_smul_eq_zsmul] using h)
-  have hc : p.coeff = 0 :=
-    Finsupp.mapRange_injective _ Int.cast_zero Int.cast_injective (by simpa using h0)
-  exact MonoidAlgebra.coeff_injective (by simpa using hc)
+  rw [one_mul, map_zero, MonoidAlgebra.lift_apply]
+  simpa [P, Finsupp.sum] using h
 
 end Monoid
 
