@@ -169,12 +169,12 @@ theorem signedLaurentQuantumBinomial_sub (x s : ℤ) (a : ℕ) :
   simp only [Prod.swap_prod_mk, hrefl, hexp, ← hsign]
   ring
 
-/-- `∑ₖ [-c choose k] [c choose m - k]` is `1` for `m = 0` and `0` otherwise. In the convolution for
-`-c + c` the powers of `v` in all summands are equal, so they cancel. -/
+/-- `∑ₖ [-c choose k] [c choose m - k]` is `1` for `m = 0` and `0` otherwise. -/
 theorem sum_range_signedLaurentQuantumBinomial_neg_mul (c : ℤ) (m : ℕ) :
     ∑ k ∈ range (m + 1), signedLaurentQuantumBinomial (-c) k *
       signedLaurentQuantumBinomial c (m - k) = if m = 0 then 1 else 0 := by
   have h := signedLaurentQuantumBinomial_add_eq_sum_range (-c) c m
+  -- In the convolution for `-c + c` the powers of `v` in all summands are equal.
   have hexp : ∀ k ∈ range (m + 1), T (-c * (m - k : ℕ) - c * k) *
       signedLaurentQuantumBinomial (-c) k * signedLaurentQuantumBinomial c (m - k) =
         T (-c * m) * (signedLaurentQuantumBinomial (-c) k *

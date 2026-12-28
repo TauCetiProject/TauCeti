@@ -38,6 +38,9 @@ elements `1_μ Fᵢ Fⱼ` with `i ≠ j`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormRelations.positive_mul_of_mem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormRelations.negative_mul_of_mem`: if `v` has degree
+  `ν`, then `(u v) 1_μ` is the product of `u 1_(μ+ν)` and `v 1_μ`, in one half.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormTriangularRelations.equiv_symm_posNeg_of_mem`,
   `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormTriangularRelations.equiv_symm_negPos_of_mem`:
   if `v` has degree `ν`, then `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`.
@@ -230,9 +233,62 @@ theorem toModifiedFormRelations_injective :
 
 end ModifiedFormTriangularRelations
 
-/-! ### From one-sided to two-sided generators -/
-
 namespace ModifiedFormRelations
+
+/-! ### Homogeneous elements of the halves -/
+
+section Homogeneous
+
+variable {B : Type*} [NonUnitalSemiring B] [Module R B] [SMulCommClass R B B] [DecidableEq X]
+  (rel : ModifiedFormRelations D R B)
+
+private theorem positive_mul_of_mem_aux {u : PositiveBaseChange D R}
+    (hu : ∀ μ, rel.positive μ u * rel.idem μ = rel.positive μ u) (μ : X) {ν : X}
+    {v : PositiveBaseChange D R} (hv : v ∈ (positiveGrading D R).piece ν) :
+    rel.positive μ (u * v) = rel.positive (μ + ν) u * rel.positive μ v :=
+  rightFamily_mul (P := rel.positive) (fun p : ι × ℕ => p.2 • D.root p.1)
+    (adjoin_range_positiveDividedE D R) (positiveGrading D R)
+    (fun p => positiveDividedE_mem_positiveGrading p.1 p.2)
+    (fun μ u p => rel.positive_mul μ u p.1 p.2) (fun μ => by rw [positive_one, hu]) μ hv
+
+private theorem negative_mul_of_mem_aux {u : NegativeBaseChange D R}
+    (hu : ∀ μ, rel.negative μ u * rel.idem μ = rel.negative μ u) (μ : X) {ν : X}
+    {v : NegativeBaseChange D R} (hv : v ∈ (negativeGrading D R).piece ν) :
+    rel.negative μ (u * v) = rel.negative (μ + ν) u * rel.negative μ v :=
+  rightFamily_mul (P := rel.negative) (fun p : ι × ℕ => -(p.2 • D.root p.1))
+    (adjoin_range_negativeDividedF D R) (negativeGrading D R)
+    (fun p => negativeDividedF_mem_negativeGrading p.1 p.2)
+    (fun μ u p => by rw [← sub_eq_add_neg]; exact rel.negative_mul μ u p.1 p.2)
+    (fun μ => by rw [negative_one, hu]) μ hv
+
+/-- `(u v) 1_μ = (u 1_(μ+ν)) (v 1_μ)` for `u` and `v` in the positive half, `v` of degree `ν`. -/
+theorem positive_mul_of_mem [IsScalarTower R B B] (μ : X) (u : PositiveBaseChange D R) {ν : X}
+    {v : PositiveBaseChange D R} (hv : v ∈ (positiveGrading D R).piece ν) :
+    rel.positive μ (u * v) = rel.positive (μ + ν) u * rel.positive μ v :=
+  rel.positive_mul_of_mem_aux (fun μ => rel.positive_mul_idem μ u) μ hv
+
+/-- `(u v) 1_μ = (u 1_(μ+ν)) (v 1_μ)` for `u` and `v` in the negative half, `v` of degree `ν`. For
+example, `Fᵢ^(n)` has degree `-nαᵢ`. -/
+theorem negative_mul_of_mem [IsScalarTower R B B] (μ : X) (u : NegativeBaseChange D R) {ν : X}
+    {v : NegativeBaseChange D R} (hv : v ∈ (negativeGrading D R).piece ν) :
+    rel.negative μ (u * v) = rel.negative (μ + ν) u * rel.negative μ v :=
+  rel.negative_mul_of_mem_aux (fun μ => rel.negative_mul_idem μ u) μ hv
+
+/-- `v 1_μ` has left weight `μ + ν`, for `v` of degree `ν` in the positive half. -/
+theorem idem_mul_positive_of_mem (μ : X) {ν : X} {v : PositiveBaseChange D R}
+    (hv : v ∈ (positiveGrading D R).piece ν) :
+    rel.idem (μ + ν) * rel.positive μ v = rel.positive μ v := by
+  rw [← rel.positive_one, ← rel.positive_mul_of_mem_aux (u := 1) (fun μ => by simp) μ hv, one_mul]
+
+/-- `v 1_μ` has left weight `μ + ν`, for `v` of degree `ν` in the negative half. -/
+theorem idem_mul_negative_of_mem (μ : X) {ν : X} {v : NegativeBaseChange D R}
+    (hv : v ∈ (negativeGrading D R).piece ν) :
+    rel.idem (μ + ν) * rel.negative μ v = rel.negative μ v := by
+  rw [← rel.negative_one, ← rel.negative_mul_of_mem_aux (u := 1) (fun μ => by simp) μ hv, one_mul]
+
+end Homogeneous
+
+/-! ### From one-sided to two-sided generators -/
 
 section Shift
 
@@ -296,7 +352,7 @@ private theorem exists_idem_mul_negative : ∃ L : X → NegativeBaseChange D R 
   obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => -(p.2 • D.root p.1))
     (adjoin_range_negativeDividedF D R) (negativeGrading D R)
     (fun p => negativeDividedF_mem_negativeGrading p.1 p.2) (P := rel.negative)
-    (fun μ u => by rw [negative_one, negative_mul_idem])
+    (fun μ p => by rw [negative_one, negative_mul_idem])
     fun μ u p => by rw [← sub_eq_add_neg]; exact rel.negative_mul μ u p.1 p.2
   refine ⟨L, fun μ => ?_, hL, fun μ i n => ?_, fun μ i n u => by simpa using hmul μ (i, n) u⟩
   · rw [hL μ 0 1 (SetLike.one_mem_graded _), sub_zero, negative_one]
@@ -313,7 +369,7 @@ private theorem exists_idem_mul_positive : ∃ L : X → PositiveBaseChange D R 
   obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => p.2 • D.root p.1)
     (adjoin_range_positiveDividedE D R) (positiveGrading D R)
     (fun p => positiveDividedE_mem_positiveGrading p.1 p.2) (P := rel.positive)
-    (fun μ u => by rw [positive_one, positive_mul_idem])
+    (fun μ p => by rw [positive_one, positive_mul_idem])
     fun μ u p => rel.positive_mul μ u p.1 p.2
   refine ⟨L, fun μ => ?_, hL, fun μ i n => ?_, fun μ i n u => hmul μ (i, n) u⟩
   · rw [hL μ 0 1 (SetLike.one_mem_graded _), sub_zero, positive_one]

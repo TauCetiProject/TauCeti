@@ -154,9 +154,7 @@ theorem negative_mul_idem_of_ne {μ ν : X} (h : μ ≠ ν) (u : NegativeBaseCha
 end Orthogonal
 
 /-- `Fᵢ^(a) Eᵢ^(b) 1_μ = ∑_{t ≤ min a b} [-⟨μ, hᵢ⟩ + a - b choose t] Eᵢ^(b-t) Fᵢ^(a-t) 1_μ`, with
-the binomial in `vᵢ`, for every family that satisfies the relations of the modified form. The
-relations for the products `Eᵢ^(b-s) Fᵢ^(a-s) 1_μ` form a unitriangular system, whose coefficients
-depend on `⟨μ, hᵢ⟩ + b - a` only. -/
+the binomial in `vᵢ`, for every family that satisfies the relations of the modified form. -/
 theorem negative_mul_positive (i : ι) (a b : ℕ) (μ : X) :
     rel.negative (μ + b • D.root i) (negativeDividedF D R i a) *
         rel.positive μ (positiveDividedE D R i b) =
@@ -167,6 +165,8 @@ theorem negative_mul_positive (i : ι) (a b : ℕ) (μ : X) :
     (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)).toRingHom
   have hc : -D.pairing μ (D.coroot i) + a - b = -(D.pairing μ (D.coroot i) + b - a) := by ring
   rw [hc]
+  -- The relations for the products `Eᵢ^(b-s) Fᵢ^(a-s) 1_μ` form a unitriangular system, whose
+  -- coefficients depend on `⟨μ, hᵢ⟩ + b - a` only.
   refine f.eq_sum_signedLaurentQuantumBinomial_neg_smul (N := min a b)
     (x := fun s => rel.positive (μ - (a - s) • D.root i) (positiveDividedE D R i (b - s)) *
       rel.negative μ (negativeDividedF D R i (a - s)))
