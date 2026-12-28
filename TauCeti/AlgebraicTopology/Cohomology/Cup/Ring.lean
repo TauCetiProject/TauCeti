@@ -802,6 +802,8 @@ theorem singularKronecker_singularCohomologyPow_ne_zero_iff {f : X ⟶ Y} {m : �
     (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom z' ≠ 0 ↔
       (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z ≠ 0 := by
   -- Both sides of the pairing formula are regular integer multiples of one of the two pairings.
+  -- The pairings take values in `𝟙_ (ModuleCat k)`, which is `ModuleCat.of k k` by definition, with
+  -- the same action of `ℤ`, so `hε` applies to them.
   have hε' : IsSMulRegular (𝟙_ (ModuleCat.{w} k) : ModuleCat.{w} k) ε := hε
   have hd : IsSMulRegular (𝟙_ (ModuleCat.{w} k) : ModuleCat.{w} k) ((-1 : ℤ) ^ d) :=
     (isUnit_one.neg.pow d).isSMulRegular _

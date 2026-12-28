@@ -190,17 +190,8 @@ theorem singularCohomologyMap_characterFirstChernClass_eq_neg
     (hφc : Continuous fun y : TotalSpace G P ↦ TotalSpace.mk' G' (g y.proj) (φ y.proj y.snd)) :
     TopCat.singularCohomologyMap (TopCat.ofHom g) 2 (characterFirstChernClass P' χ') =
       -characterFirstChernClass P χ := by
-  -- Restrict the universal lines over a one-point space to their only slice.
-  have hρ : Continuous fun q : Unit × G ↦ χ q.2 := (map_continuous χ).comp continuous_snd
-  have hρ' : Continuous fun q : Unit × G' ↦ χ' q.2 := (map_continuous χ').comp continuous_snd
-  have h := firstChernClass_universalLine_eq_neg_singularCohomologyMap (X := Unit)
-    (ρ := fun _ ↦ χ) hρ (ρ' := fun _ ↦ χ') hρ' hφ (fun _ ↦ hθ) hφc
-  rw [← singularCohomologyMap_slice_firstChernClass_universalLine P (fun _ : Unit ↦ χ) hρ (),
-    ← singularCohomologyMap_slice_firstChernClass_universalLine P' (fun _ : Unit ↦ χ') hρ' (), h,
-    map_neg, neg_neg, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    ← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_comp]
-  -- Both sides are now pullbacks along the map `b ↦ ((), g b)`.
-  rfl
+  rw [singularCohomologyMap_characterFirstChernClass_of_equivariant P P' (χ := χ⁻¹) hφ hθ hφc,
+    characterFirstChernClass_inv]
 
 /- Cup powers are stated over an arbitrary commutative ring, so for `ℤ` they carry the `ℤ`-linear
 structure `ModuleCat.instLinear` of a category of modules, the structure of the codomain of
