@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Unramified.Field
 public import TauCeti.RingTheory.CongruenceModule.Basic
+import Mathlib.RingTheory.KrullDimension.Zero
 import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Localization.LocalizationLocalization
@@ -36,24 +38,23 @@ namespace AlgHom
 
 variable {O A : Type*} [CommRing O] [CommRing A] [Algebra O A] (φ : A →ₐ[O] O)
 
-variable [IsDomain O]
-
 attribute [local instance] RingHom.ker_isPrime
 
 /-- For a finitely generated augmentation ideal, the congruence ideal is nonzero exactly
 when the local ring at the augmentation ideal is a field. -/
-theorem congruenceIdeal_ne_bot_iff_isField
+theorem congruenceIdeal_ne_bot_iff_isField [IsDomain O]
     (hfg : (RingHom.ker (φ : A →+* O)).FG) :
     φ.congruenceIdeal ≠ ⊥ ↔ IsField (Localization.AtPrime (RingHom.ker (φ : A →+* O))) := by
   rw [Ne, congruenceIdeal_def, Ideal.map_eq_bot_iff_le_ker]
   exact Ideal.annihilator_not_le_iff_isField_localization_atPrime _ hfg
 
 /-- If the augmentation ideal is finitely generated and the generic fibre is reduced and
-Artinian, the congruence ideal is nonzero. The algebra itself can have torsion over the base. -/
+zero-dimensional, the congruence ideal is nonzero. The algebra can have torsion over the base. -/
 theorem congruenceIdeal_ne_bot_of_isReduced_genericFiber (K : Type*)
     [Field K] [Algebra O K] [IsFractionRing O K]
-    [IsArtinianRing (K ⊗[O] A)] [IsReduced (K ⊗[O] A)]
+    [Ring.KrullDimLE 0 (K ⊗[O] A)] [IsReduced (K ⊗[O] A)]
     (hfg : (RingHom.ker (φ : A →+* O)).FG) : φ.congruenceIdeal ≠ ⊥ := by
+  have : IsDomain O := (IsFractionRing.injective O K).isDomain (algebraMap O K)
   let B := K ⊗[O] A
   let : Algebra A B := Algebra.TensorProduct.rightAlgebra
   let S := Algebra.algebraMapSubmonoid A O⁰
@@ -65,8 +66,10 @@ theorem congruenceIdeal_ne_bot_of_isReduced_genericFiber (K : Type*)
     exact nonZeroDivisors.ne_zero hx (by simpa [I, RingHom.mem_ker] using h)
   -- The generic prime above I has the same local ring.
   obtain ⟨J, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime S B I hd
+  have : Ring.KrullDimLE 0 (Localization.AtPrime J) :=
+    .of_isLocalization J J.mem_minimalPrimes_of_krullDimLE_zero _
   exact (φ.congruenceIdeal_ne_bot_iff_isField hfg).mpr
-    (e.toMulEquiv.isField (IsArtinianRing.isField_of_isReduced_of_isLocalRing _))
+    (e.toMulEquiv.isField Ring.KrullDimLE.isField_of_isReduced)
 
 /-- For a finite type algebra with formally unramified generic fibre (in particular a finite
 generically étale Hecke algebra), every augmentation has nonzero congruence ideal. -/
