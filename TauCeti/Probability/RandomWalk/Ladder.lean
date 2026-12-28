@@ -12,6 +12,7 @@ public import TauCeti.Probability.RandomWalk.Killed
 public import TauCeti.Probability.Renewal.Basic
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Restart
@@ -416,9 +417,8 @@ theorem identDistrib_ladderIncrement
       (Measure.infinitePi fun _ : ℕ ↦ μ) (Measure.infinitePi fun _ : ℕ ↦ μ) := by
   have hlaw := (isStoppingTime_ladderTime weak k).hasLaw_stoppedValue_shift_iterate
     ((ae_forall_ladderTime_ne_top hfin).mono fun w hw ↦ hw k)
-  exact (IdentDistrib.of_ae_eq (measurable_ladderIncrement weak k).aemeasurable
-    (ladderIncrement_ae_eq_comp_stoppedValue_shift_iterate hfin k)).trans
-      ((hlaw.identDistrib HasLaw.id).comp (measurable_ladderIncrement weak 0))
+  exact ((hlaw.identDistrib HasLaw.id).comp (measurable_ladderIncrement weak 0)).congr
+    (ladderIncrement_ae_eq_comp_stoppedValue_shift_iterate hfin k).symm .rfl
 
 /-- If the first ladder epoch is almost surely finite, each increment pair is independent of the
 events known at the preceding epoch. -/
