@@ -8,13 +8,21 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Curve
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.QuasiFiniteSubscheme
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Length
 
 /-!
 # Relative degree of effective Cartier divisors on curves
 
 The rank of a divisor subscheme over a field equals the sum of its local colengths weighted
 by the residue degrees. This also computes the relative degree of the resulting Weil divisor.
+In particular, a closed subscheme of a smooth curve supported at a rational point `x` is cut out by
+the power of the ideal sheaf of `x` whose exponent is its rank over the field
+(`AlgebraicGeometry.Scheme.IdealSheafData.eq_ker_pow_finrank_of_support_subset_range`).
 -/
 
 public section
@@ -59,3 +67,51 @@ theorem relativeDegree_ofFinsupp_multiplicities {I : X.IdealSheafData} (hI : I.I
   simp [Finsupp.sum, mul_comm]
 
 end TauCeti.AlgebraicGeometry.EffectiveCartierDivisor
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} {f : X ⟶ Spec (.of k)}
+  [SmoothOfRelativeDimension 1 f] {I : X.IdealSheafData}
+
+/-- **A closed subscheme of a curve supported at a rational point is a multiple of the point.**
+Let `x` be a rational point of a smooth curve `X` over a field `k`, and `I` the ideal sheaf of a
+closed subscheme of `X` which has no point other than `x`. Then `I` is the `n`-th power of the ideal
+sheaf of `x`, where `n` is the rank of the subscheme over `k`. -/
+theorem eq_ker_pow_finrank_of_support_subset_range {x : Spec (.of k) ⟶ X} (hx : x ≫ f = 𝟙 _)
+    (hI : (I.support : Set X) ⊆ Set.range x) (s : Spec (.of k)) :
+    I = x.ker ^ (I.subschemeι ≫ f).finrank s := by
+  have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  have : LocallyOfFiniteType (X ↘ Spec (.of k)) := inferInstanceAs (LocallyOfFiniteType f)
+  have : IsFinite (I.subschemeι ≫ f) :=
+    I.isFinite_subschemeι_comp_of_finite_support k ((Set.finite_range x).subset hI)
+  have hC : I.IsEffectiveCartier := isEffectiveCartier_of_locallyQuasiFinite_of_field f
+  have := isClosedImmersion_of_comp_eq_id f x hx
+  set P : X := x (IsLocalRing.closedPoint k)
+  have hrange : Set.range x = {P} :=
+    Set.range_eq_singleton fun y ↦ congrArg x (Subsingleton.elim y _)
+  have hdeg : f.residueDegree P = 1 := residueDegree_eq_one_of_section hx _
+  have := isRegularLocalRing_stalk_of_smooth f P
+  have : IsDiscreteValuationRing (X.presheaf.stalk P) :=
+    isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
+      (isClosed_singleton_of_section hx)
+  -- `V(I)` has no point other than `P`, so its rank is the length of its local ring at `P`
+  have hrank : (I.subschemeι ≫ f).finrank s =
+      (Module.length (X.presheaf.stalk P) (X.presheaf.stalk P ⧸ I.stalkIdeal P)).toNat := by
+    rw [Scheme.Hom.finrank_comp_eq_finsum_of_isClosedImmersion, ker_subschemeι,
+      finsum_eq_single _ P fun y hy ↦ ?_, hdeg, one_mul]
+    simp [I.stalkIdeal_eq_top_of_notMem_support fun h ↦ hy (hrange.le (hI h))]
+  -- compare the two ideal sheaves on stalks
+  have hstalk (y : X) : I.stalkIdeal y = (x.ker ^ (I.subschemeι ≫ f).finrank s).stalkIdeal y := by
+    rw [stalkIdeal_pow]
+    by_cases hy : y = P
+    · subst hy
+      rw [hrank, Scheme.Hom.ker_eq_vanishingIdeal_closure_range, hrange]
+      exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (hC.stalkIdeal_ne_bot P)).trans
+        (congrArg (· ^ _) (stalkIdeal_vanishingIdeal_closure_singleton_self P).symm)
+    · rw [I.stalkIdeal_eq_top_of_notMem_support fun h ↦ hy (hrange.le (hI h)),
+        x.stalkIdeal_ker_eq_top_of_notMem_range (hrange ▸ hy), Ideal.top_pow]
+  exact le_antisymm (le_iff_forall_stalkIdeal_le.mpr fun y ↦ (hstalk y).le)
+    (le_iff_forall_stalkIdeal_le.mpr fun y ↦ (hstalk y).ge)
+
+end AlgebraicGeometry.Scheme.IdealSheafData

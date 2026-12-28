@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.End
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Left tensoring as a monoidal functor
@@ -16,6 +17,9 @@ the right-tensoring structure makes left tensoring monoidal for endofunctor comp
 Composing with a monoidal representation-bundle functor gives the underlying action
 by tensoring with the associated bundles.
 
+The braiding also lets left tensoring pass right tensoring: tensoring with `A` on the right and then
+with `B` on the left is tensoring with `B ⊗ A` on the right.
+
 ## Main results
 
 * `CategoryTheory.MonoidalCategory.tensoringLeftMonoidal`: Left tensoring is monoidal.
@@ -23,6 +27,8 @@ by tensoring with the associated bundles.
 * `CategoryTheory.MonoidalCategory.tensoringLeft_η`: The inverse unit map is the left unitor.
 * `CategoryTheory.MonoidalCategory.tensoringLeft_μ`: The tensor map is given componentwise.
 * `CategoryTheory.MonoidalCategory.tensoringLeft_δ`: The inverse tensor map is given componentwise.
+* `CategoryTheory.MonoidalCategory.tensorRightCompTensorLeftIso`: The natural isomorphism
+  `B ⊗ (M ⊗ A) ≅ M ⊗ (B ⊗ A)`.
 
 ## References
 
@@ -81,5 +87,25 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
         (β_ Y (Z ⊗ X)).inv ≫ Y ◁ (β_ X Z).inv := by
   simpa only [NatTrans.comp_app, endofunctorMonoidalCategory_tensorMap_app] using!
     congr_app (Functor.Monoidal.transport_δ (curriedBraidingNatIso C).symm X Y) Z
+
+/-- The natural isomorphism `B ⊗ (M ⊗ A) ≅ M ⊗ (B ⊗ A)` in `M`, crossing `B` past `M`. -/
+def tensorRightCompTensorLeftIso (A B : C) :
+    tensorRight A ⋙ tensorLeft B ≅ tensorRight (B ⊗ A) :=
+  NatIso.ofComponents (fun M ↦ (α_ B M A).symm ≪≫ whiskerRightIso (β_ B M) A ≪≫ α_ M B A)
+    fun f ↦ by
+      simpa using
+        TauCeti.whiskerLeft_tensorHom_comp_associator_inv_braiding_associator_hom B f (𝟙 A)
+
+/-- The components of `tensorRightCompTensorLeftIso` braid `B` past `M`. -/
+@[simp] lemma tensorRightCompTensorLeftIso_hom_app (A B M : C) :
+    (tensorRightCompTensorLeftIso A B).hom.app M =
+      (α_ B M A).inv ≫ (β_ B M).hom ▷ A ≫ (α_ M B A).hom := by
+  simp [tensorRightCompTensorLeftIso]
+
+/-- The inverse components of `tensorRightCompTensorLeftIso` braid `M` back past `B`. -/
+@[simp] lemma tensorRightCompTensorLeftIso_inv_app (A B M : C) :
+    (tensorRightCompTensorLeftIso A B).inv.app M =
+      (α_ M B A).inv ≫ (β_ B M).inv ▷ A ≫ (α_ B M A).hom := by
+  simp [tensorRightCompTensorLeftIso]
 
 end CategoryTheory.MonoidalCategory

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
@@ -97,6 +96,12 @@ theorem extensionEmbeddingOfIsReal_ofReal {w : InfinitePlace K} (hw : w.IsReal) 
   Complex.ofReal_injective <| by
     rw [extensionEmbeddingOfIsReal_apply, extensionEmbedding_ofReal]
 
+/-- At a real place, the maps from the completion to ℝ and back cancel. -/
+@[simp]
+theorem ofReal_extensionEmbeddingOfIsReal {w : InfinitePlace K} (hw : w.IsReal)
+    (x : w.Completion) : ofReal w (extensionEmbeddingOfIsReal hw x) = x := by
+  rw [eq_comm, eq_ofReal_iff, extensionEmbeddingOfIsReal_apply]
+
 section RealPlace
 
 variable {w : InfinitePlace K} [Algebra K ℝ] (hw : w.IsReal)
@@ -123,8 +128,8 @@ theorem realContinuousAlgEquiv_apply (x : ℝ) :
 @[simp]
 theorem realContinuousAlgEquiv_symm_apply (x : w.Completion) :
     (realContinuousAlgEquiv hw he).symm x = extensionEmbeddingOfIsReal hw x := by
-  rw [ContinuousAlgEquiv.symm_apply_eq, realContinuousAlgEquiv_apply, eq_ofReal_iff,
-    extensionEmbeddingOfIsReal_apply]
+  rw [ContinuousAlgEquiv.symm_apply_eq, realContinuousAlgEquiv_apply,
+    ofReal_extensionEmbeddingOfIsReal]
 
 end RealPlace
 

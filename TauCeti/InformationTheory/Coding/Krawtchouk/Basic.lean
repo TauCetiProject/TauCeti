@@ -54,6 +54,13 @@ theorem krawtchouk_def (q n w j : ℕ) :
 theorem krawtchouk_zero (q n j : ℕ) : krawtchouk q n 0 j = 1 := by
   simp [krawtchouk_def]
 
+/-- The Krawtchouk value at the zero word: `K_w(0) = (q - 1)ʷ C(n, w)`, the number of words of
+weight `w`. -/
+@[simp]
+theorem krawtchouk_zero_right (q n w : ℕ) :
+    krawtchouk q n w 0 = (q - 1 : ℤ) ^ w * n.choose w := by
+  simp [krawtchouk_def, sum_range_succ']
+
 /-- The generating-function characterization of the Krawtchouk values. -/
 @[simp]
 theorem coeff_krawtchouk_generating (q n w j : ℕ) :
@@ -62,8 +69,7 @@ theorem coeff_krawtchouk_generating (q n w j : ℕ) :
   rw [mul_comm, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
     krawtchouk_def]
   refine sum_congr rfl fun a _ ↦ ?_
-  have hneg : (1 - X : Polynomial ℤ) = C 1 + C (-1) * X := by simp [sub_eq_add_neg]
-  rw [hneg, coeff_C_add_C_mul_X_pow]
+  rw [coeff_one_sub_X_pow]
   have hpos : (1 + (q - 1 : Polynomial ℤ) * X) = C 1 + C (q - 1 : ℤ) * X := by
     simp
   rw [hpos, coeff_C_add_C_mul_X_pow]

@@ -627,9 +627,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     (hζ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t => t ^ (α - 1)) θ ζ = Gamma α * cexp (-(α * ζ)) := by
   have him := abs_lt.1 hζ
-  have hre : 0 < (cexp (ζ + θ * I)).re := by
-    rw [exp_re]
-    refine mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩) <;> simp <;> linarith
+  have hre := re_exp_pos_of_abs_im_lt (x := ζ + θ * I) (by simpa using hζ)
   have hint :
       ∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + θ * I) * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1) =
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by

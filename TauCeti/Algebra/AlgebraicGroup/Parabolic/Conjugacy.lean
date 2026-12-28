@@ -16,7 +16,9 @@ Let `G` be an affine group of finite type over an algebraically closed field `k`
 a Borel subgroup of `G` that is its own normalizer on rational points: a rational point `g` with
 `g B g⁻¹ = B` lies in `B(k)`. Chevalley's normalizer theorem says that this holds whenever `G` is
 smooth and connected; for the upper-triangular subgroup of `GLₙ₊₁` it is
-`TauCeti.GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.
+`TauCeti.GeneralLinear.UpperTriangular.conjugate_eq_self_iff`. For reductive groups in
+characteristic zero it is
+`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`.
 
 Under this hypothesis, a parabolic subgroup `P` of `G` is conjugate under `G(k)` to exactly one
 closed subgroup containing `B`, its standard representative. Existence is the conjugacy of

@@ -117,24 +117,13 @@ variable {d : absoluteGaloisGroup K} {hd : IsComplexConjugation w d}
 of the algebraic closure over the ground field. -/
 theorem existsUnique_comp (h' : RealPlaceEmbedding hd) :
     ∃! σ : absoluteGaloisGroup K, (h.comp σ).embedding = h'.embedding := by
-  have : CharZero K := w.embedding.charZero
-  have he : h.embedding.comp (algebraMap K _) = h'.embedding.comp (algebraMap K _) := by
-    apply RingHom.ext
-    intro x
-    rw [RingHom.comp_apply, RingHom.comp_apply, h.embedding_algebraMap, h'.embedding_algebraMap]
-  obtain ⟨σ, hσ⟩ := NumberField.ComplexEmbedding.exists_comp_symm_eq_of_comp_eq
-    (k := K) h.embedding h'.embedding he
-  let g := absoluteGaloisGroup.toAlgEquiv.symm σ.symm
-  have hg : absoluteGaloisGroup.toAlgEquiv g = σ.symm :=
-    MulEquiv.apply_symm_apply _ _
-  have e : (h.comp g).embedding = h'.embedding := by
-    rw [comp_embedding, hg, hσ]
-  refine ⟨g, e, fun τ hτ ↦ ?_⟩
-  apply absoluteGaloisGroup.toAlgEquiv.injective
-  apply AlgEquiv.ext
-  intro x
-  apply h.embedding.injective
-  simpa only [comp_embedding_apply] using DFunLike.congr_fun (hτ.trans e.symm) x
+  let := (Complex.ofRealHom.comp (algebraMap K ℝ)).toAlgebra
+  let f : AlgebraicClosure K →ₐ[K] ℂ := { h.embedding with commutes' := h.embedding_algebraMap }
+  let g : AlgebraicClosure K →ₐ[K] ℂ := { h'.embedding with commutes' := h'.embedding_algebraMap }
+  have hfg : ∃! σ : absoluteGaloisGroup K, f.comp (absoluteGaloisGroup.toAlgEquiv σ).toAlgHom = g :=
+    absoluteGaloisGroup.toAlgEquiv.bijective.existsUnique_iff.mp
+      (f.existsUnique_comp_eq_of_normal g)
+  exact (existsUnique_congr fun _ ↦ AlgHom.toRingHom_injective.eq_iff.symm).mp hfg
 
 /-- The change of embedding carries the first complex conjugation to the second. -/
 theorem inv_mul_mul_eq_of_comp (h' : RealPlaceEmbedding hd) {σ : absoluteGaloisGroup K}

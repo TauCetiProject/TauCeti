@@ -113,9 +113,11 @@ theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants {r : 
   have hlim {s : ℝ} (hs : max T₀ 0 < s) :=
     ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHe.continuous
       isOpen_thricePuncturedSphereReal (contDiffOn_one_of_mem_floerPairsOfPants hv)
-      (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n)) huv hduv
-      (contDiff_positiveEndChart r 1) (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
-        ((le_max_right _ _).trans_lt hz.1)) hs
+      (.of_forall fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n)) huv hduv
+      (O := Ioi (max T₀ 0) ×ˢ univ) (isOpen_Ioi.prod isOpen_univ)
+      (contDiff_positiveEndChart r 1).contDiffOn
+      (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
+        ((le_max_right _ _).trans_lt hz.1)) fun t _ ↦ ⟨hs, mem_univ t⟩
   exact reflTransGen_isActionIncreasingConnection_of_tendsto hHe hHper hJe hJeper hB hJet hL hnd
     (fun n ↦ isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hJeq hKs hKt
       hJ (hu n) (hux n)) hvc.end_periodic
