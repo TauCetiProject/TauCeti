@@ -19,6 +19,11 @@ On an integral curve with Noetherian underlying space every finite change of fre
 full lattices at codimension-one points occurs. The regular horizontal maps over
 the fixed generic fiber correspond to pointwise inclusions of these lattices.
 
+The four criteria for arbitrary rational identifications are in `CategoryTheory.Iso`.
+For dot notation on the first identification, supply `(σ := _)` so that Lean skips the
+implicit scheme automorphism, which is itself an isomorphism. For example, use
+`e.existsUnique_toWithRationalHom_map_eq_symm_trans_iff_forall_modifiedLattice_le (σ := _) f`.
+
 ## References
 
 * A. Knizel, *Moduli spaces of q-connections and gap probabilities*,
@@ -29,9 +34,68 @@ public section
 
 open CategoryTheory AlgebraicGeometry
 
-namespace TauCeti.AlgebraicGeometry
-
 universe u
+
+namespace CategoryTheory.Iso
+
+open TauCeti.AlgebraicGeometry
+open FiniteLocallyFreeSheaf RationalDifferenceConnection
+open RationalDifferenceConnection.WithRationalHom
+
+variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X} {A B C : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B)
+    (f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C)
+
+/-- The rational comparison extends to a unique regular horizontal
+map exactly when the first lattice lies in the second at every point. -/
+theorem existsUnique_toWithRationalHom_map_eq_symm_trans_iff_forall_modifiedLattice_le :
+    (∃! φ : B ⟶ C, (toWithRationalHom σ).map φ = (e.symm ≪≫ f).hom) ↔
+      ∀ p : X, modifiedLattice (fiberIso e) p ≤
+        modifiedLattice (fiberIso f) p := by
+  rw [existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq,
+    ← fiberIso_hom, fiberIso_trans, fiberIso_symm, Iso.trans_hom, Iso.symm_hom]
+  exact (fiberIso e).existsUnique_genericFiber_map_eq_iff_forall_modifiedLattice_le (fiberIso f)
+
+/-- The rational comparison extends to a unique regular horizontal
+isomorphism exactly when the lattices agree at every point. -/
+theorem existsUnique_toWithRationalHom_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq :
+    (∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f) ↔
+      ∀ p : X, modifiedLattice (fiberIso e) p =
+        modifiedLattice (fiberIso f) p := by
+  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
+    fiberIso_trans, fiberIso_symm]
+  exact existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq
+    _ _
+
+/-- In dimension at most one, the rational comparison extends to a unique regular horizontal
+map exactly when the first lattice lies in the second at every codimension-one point. -/
+theorem
+  existsUnique_toWithRationalHom_map_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_le
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : B ⟶ C, (toWithRationalHom σ).map φ = (e.symm ≪≫ f).hom) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice (fiberIso e) p ≤
+        modifiedLattice (fiberIso f) p := by
+  rw [existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq,
+    ← fiberIso_hom, fiberIso_trans, fiberIso_symm, Iso.trans_hom, Iso.symm_hom]
+  exact existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint_modifiedLattice_le
+    (fiberIso e) (fiberIso f) hX
+
+/-- In dimension at most one, the rational comparison extends to a unique regular horizontal
+isomorphism exactly when the lattices agree at every codimension-one point. -/
+theorem
+  existsUnique_toWithRationalHom_mapIso_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice (fiberIso e) p =
+        modifiedLattice (fiberIso f) p := by
+  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
+    fiberIso_trans, fiberIso_symm]
+  exact existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    _ _ hX
+
+end CategoryTheory.Iso
+
+namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
 
@@ -149,59 +213,9 @@ theorem exists_forall_codimensionOnePoint_modifiedLattice_fiberIso_eq_iff [Noeth
   · rintro ⟨F, g, hg⟩
     exact ⟨A.modify g, A.modifyIso g, by rwa [fiberIso_modifyIso]⟩
 
-variable {A} {B C : RationalDifferenceConnection σ}
-    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B)
-    (f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C)
-
-/-- The rational comparison extends to a unique regular horizontal
-map exactly when the first lattice lies in the second at every point. -/
-theorem existsUnique_toWithRationalHom_map_eq_symm_trans_iff_forall_modifiedLattice_le :
-    (∃! φ : B ⟶ C, (toWithRationalHom σ).map φ = (e.symm ≪≫ f).hom) ↔
-      ∀ p : X, modifiedLattice (fiberIso e) p ≤
-        modifiedLattice (fiberIso f) p := by
-  rw [existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq,
-    ← fiberIso_hom, fiberIso_trans, fiberIso_symm, Iso.trans_hom, Iso.symm_hom]
-  exact existsUnique_genericFiber_map_eq_iff_forall_modifiedLattice_le
-    _ _
-
-/-- The rational comparison extends to a unique regular horizontal
-isomorphism exactly when the lattices agree at every point. -/
-theorem existsUnique_toWithRationalHom_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq :
-    (∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f) ↔
-      ∀ p : X, modifiedLattice (fiberIso e) p =
-        modifiedLattice (fiberIso f) p := by
-  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
-    fiberIso_trans, fiberIso_symm]
-  exact existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq
-    _ _
-
-/-- In dimension at most one, the rational comparison extends to a unique regular horizontal
-map exactly when the first lattice lies in the second at every codimension-one point. -/
-theorem
-  existsUnique_toWithRationalHom_map_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_le
-    (hX : ∀ y : X, Order.coheight y ≤ 1) :
-    (∃! φ : B ⟶ C, (toWithRationalHom σ).map φ = (e.symm ≪≫ f).hom) ↔
-      ∀ p : CodimensionOnePoint X, modifiedLattice (fiberIso e) p ≤
-        modifiedLattice (fiberIso f) p := by
-  rw [existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq,
-    ← fiberIso_hom, fiberIso_trans, fiberIso_symm, Iso.trans_hom, Iso.symm_hom]
-  exact existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint_modifiedLattice_le
-    _ _ hX
-
-/-- In dimension at most one, the rational comparison extends to a unique regular horizontal
-isomorphism exactly when the lattices agree at every codimension-one point. -/
-theorem
-  existsUnique_toWithRationalHom_mapIso_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_eq
-    (hX : ∀ y : X, Order.coheight y ≤ 1) :
-    (∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f) ↔
-      ∀ p : CodimensionOnePoint X, modifiedLattice (fiberIso e) p =
-        modifiedLattice (fiberIso f) p := by
-  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
-    fiberIso_trans, fiberIso_symm]
-  exact existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
-    _ _ hX
-
 end Realization
+
+open CategoryTheory.Iso
 
 /-- The rational comparison extends uniquely exactly when the two modifications
 prescribe the same lattices inside the original generic fiber. -/

@@ -375,7 +375,7 @@ theorem exists_forall_codimensionOnePoint_modifiedLattice_eq_iff [NoetherianSpac
   constructor
   · rintro ⟨F, g, hg⟩
     rw [← funext hg]
-    exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance, finite_setOfPred_modifiedLattice_ne g⟩
+    exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance, g.finite_setOfPred_modifiedLattice_ne⟩
   rintro ⟨hf, hl, h⟩
   classical
   let M (x : X) := if hx : Order.coheight x = 1 then L ⟨x, hx⟩ else E.localLattice x

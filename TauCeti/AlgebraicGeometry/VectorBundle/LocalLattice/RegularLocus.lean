@@ -164,7 +164,8 @@ theorem finite_setOfPred_map_localLattice_ne {E F : FiniteLocallyFreeSheaf X}
 
 /-- On a Noetherian space, a rational change of bundle modifies the local lattice
 at only finitely many codimension-one points. -/
-theorem finite_setOfPred_modifiedLattice_ne {E F : FiniteLocallyFreeSheaf X}
+theorem _root_.CategoryTheory.Iso.finite_setOfPred_modifiedLattice_ne
+    {E F : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
     {p : CodimensionOnePoint X | modifiedLattice g p ≠ E.localLattice p}.Finite := by
   simpa only [modifiedLattice_def, Iso.symm_hom] using finite_setOfPred_map_localLattice_ne g.symm
