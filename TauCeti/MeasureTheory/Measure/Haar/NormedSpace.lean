@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -260,18 +261,16 @@ theorem eventually_mul_addHaar_ball_add_lt_mul_addHaar_ball
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     (x : E) {m c : ℝ≥0} (hm : m < c) (B : ℝ) :
     ∀ᶠ R in atTop, (m : ℝ≥0∞) * μ (ball x (R + B)) < c * μ (ball x R) := by
-  have hc : Continuous fun t : ℝ ↦ (m : ℝ) * (1 + B * t) ^ finrank ℝ E := by fun_prop
-  have he : ∀ᶠ t : ℝ in 𝓝 0, (m : ℝ) * (1 + B * t) ^ finrank ℝ E < (c : ℝ) :=
-    hc.continuousAt.eventually_lt continuousAt_const (by simpa using NNReal.coe_lt_coe.mpr hm)
-  have hinv : Tendsto (fun R : ℝ ↦ R⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
-  filter_upwards [eventually_gt_atTop (max 0 (-B)), hinv.eventually he] with R hR hsmall
+  have hlim : Tendsto (fun R : ℝ ↦ (m : ℝ) * ((R + B) / R) ^ finrank ℝ E) atTop (𝓝 (m : ℝ)) := by
+    simpa only [add_zero, one_pow, mul_one] using
+      ((TauCeti.tendsto_add_div_add_atTop B (0 : ℝ)).pow (finrank ℝ E)).const_mul (m : ℝ)
+  filter_upwards [eventually_gt_atTop (max 0 (-B)),
+    hlim.eventually_lt_const (NNReal.coe_lt_coe.mpr hm)] with R hR hsmall
   have hR₀ : 0 < R := (le_max_left 0 (-B)).trans_lt hR
   have hRB : 0 < R + B := by linarith [(le_max_right 0 (-B)).trans_lt hR]
-  have hratio : (R + B) / R = 1 + B * R⁻¹ := by
-    rw [add_div, div_self hR₀.ne', div_eq_mul_inv]
   have hlt : (m : ℝ) * μ.real (ball x (R + B)) < (c : ℝ) * μ.real (ball x R) := by
     apply (div_lt_iff₀ (Metric.measureReal_ball_pos μ x hR₀)).mp
-    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR₀ hRB, hratio]
+    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR₀ hRB]
     exact hsmall
   refine (ENNReal.toReal_lt_toReal ?_ ?_).mp ?_
   · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne

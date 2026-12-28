@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.InnerProductSpace.Projection.Ball
+import TauCeti.MeasureTheory.Group.MapRestrict
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -63,21 +64,12 @@ theorem exists_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_eq_smul
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
   let ν := (μ.restrict (q ⁻¹' D)).map p
-  have hp : Measurable p := p.continuous.measurable
-  have hν {K : Set S} (hK : MeasurableSet K) : ν K = μ (p ⁻¹' K ∩ q ⁻¹' D) := by
-    rw [Measure.map_apply hp hK, Measure.restrict_apply (hp hK)]
-  have : ν.IsAddLeftInvariant := ⟨fun v ↦ Measure.ext fun K hK ↦ by
-    have hv : Measurable (v + ·) := measurable_const_add v
-    have he : p ⁻¹' ((v + ·) ⁻¹' K) ∩ q ⁻¹' D =
-        MeasurableEquiv.addLeft (v : V) ⁻¹' (p ⁻¹' K ∩ q ⁻¹' D) := by
-      ext x
-      have hpv : p (v + x) = v + p x := by
-        rw [map_add, S.orthogonalProjectionOnto_mem_subspace_eq_self]
-      have hqv : q (v + x) = q x := by
-        rw [map_add, S.orthogonalProjectionOnto_orthogonal_apply_eq_zero v.property, zero_add]
-      simp only [mem_inter_iff, mem_preimage, MeasurableEquiv.coe_addLeft, hpv, hqv]
-    rw [Measure.map_apply hv hK, hν (hv hK), hν hK, he, ← MeasurableEquiv.map_apply,
-      MeasurableEquiv.coe_addLeft, hμ v]⟩
+  have : ν.IsAddLeftInvariant :=
+    Measure.isAddLeftInvariant_map_restrict μ (π := p) (O := q ⁻¹' D) p.continuous.measurable
+      fun v ↦ ⟨v, S.orthogonalProjectionOnto_mem_subspace_eq_self v, fun x ↦ by
+        change q ((v : V) + x) ∈ D ↔ q x ∈ D
+        rw [map_add, S.orthogonalProjectionOnto_orthogonal_apply_eq_zero v.property, zero_add],
+        hμ v⟩
   exact ⟨ν.addHaarScalarFactor volume, ν.isAddLeftInvariant_eq_smul volume⟩
 
 /-- Let `μ` be invariant under translations along the plane `S`. If the projection of `x` onto `Sᗮ`

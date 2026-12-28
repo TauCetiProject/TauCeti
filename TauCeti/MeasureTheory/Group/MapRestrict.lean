@@ -130,26 +130,29 @@ section Translation
 variable [Mul G] [MeasurableSpace Z] [MeasurableMul Z] [MeasurableSpace G] [MeasurableMul G]
   (μ : Measure Z) {F : Type*} [FunLike F Z G] [MulHomClass F Z G] {π : F} {O : Set Z}
 
-/-- Let `μ` be a left invariant measure on `Z`, `π : Z → G` measurable and multiplicative and
-`a : G` with a preimage whose left translation preserves `O`. Then the pushforward of
+/-- Let `π : Z → G` be measurable and multiplicative and let `a : G` have a preimage whose
+left translation preserves `O` and `μ`. Then the pushforward of
 `μ.restrict O` assigns to the preimage of a measurable set `S` under left translation by `a`
 the measure `μ (π ⁻¹' S ∩ O)`. -/
-@[to_additive /-- Let `μ` be a left invariant measure on `Z`, `π : Z → G` measurable and additive
-and `a : G` with a preimage whose left translation preserves `O`. Then the pushforward of
+@[to_additive /-- Let `π : Z → G` be measurable and additive and let `a : G` have a preimage whose
+left translation preserves `O` and `μ`. Then the pushforward of
 `μ.restrict O` assigns to the preimage of a measurable set `S` under left translation by `a`
 the measure `μ (π ⁻¹' S ∩ O)`. -/]
-theorem map_restrict_preimage_mul_left [μ.IsMulLeftInvariant] (hπ : Measurable π) {a : G}
-    (h_lift : ∃ g : Z, π g = a ∧ ∀ x : Z, g * x ∈ O ↔ x ∈ O) {S : Set G}
+theorem map_restrict_preimage_mul_left (hπ : Measurable π) {a : G}
+    (h_lift : ∃ g : Z, π g = a ∧ (∀ x : Z, g * x ∈ O ↔ x ∈ O) ∧ μ.map (g * ·) = μ) {S : Set G}
     (hS : MeasurableSet S) :
     (μ.restrict O).map π ((fun x : G ↦ a * x) ⁻¹' S) = μ (π ⁻¹' S ∩ O) := by
   -- Translate by a lift `g` of `a`, which preserves `O` and `μ`.
-  obtain ⟨g, rfl, hg⟩ := h_lift
+  obtain ⟨g, rfl, hg, hμg⟩ := h_lift
   have h_set : π ⁻¹' ((fun x : G ↦ π g * x) ⁻¹' S) ∩ O =
       (fun z : Z ↦ g * z) ⁻¹' (π ⁻¹' S ∩ O) := by
     ext z
     simp [hg]
   rw [map_apply hπ (measurable_const_mul _ hS), restrict_apply (hπ (measurable_const_mul _ hS)),
-    h_set, measure_preimage_mul]
+    h_set]
+  calc
+    _ = μ.map (g * ·) (π ⁻¹' S ∩ O) := ((MeasurableEquiv.mulLeft g).map_apply _).symm
+    _ = _ := by rw [hμg]
 
 /-- Let `μ` be a right invariant measure on `Z`, `π : Z → G` measurable and multiplicative and
 `b : G` with a preimage whose right translation preserves `O`. Then the pushforward of
@@ -172,14 +175,14 @@ theorem map_restrict_preimage_mul_right [μ.IsMulRightInvariant] (hπ : Measurab
   rw [map_apply hπ (measurable_mul_const _ hS), restrict_apply (hπ (measurable_mul_const _ hS)),
     h_set, measure_preimage_mul_right]
 
-/-- Let `μ` be a left invariant measure on `Z` and `π : Z → G` measurable and multiplicative,
-such that every `a : G` has a preimage whose left translation preserves `O`. Then the
+/-- Let `π : Z → G` be measurable and multiplicative, such that every `a : G` has a preimage
+whose left translation preserves `O` and `μ`. Then the
 pushforward of `μ.restrict O` is left invariant. -/
-@[to_additive /-- Let `μ` be a left invariant measure on `Z` and `π : Z → G` measurable and
-additive, such that every `a : G` has a preimage whose left translation preserves `O`. Then
+@[to_additive /-- Let `π : Z → G` be measurable and additive, such that every `a : G` has a preimage
+whose left translation preserves `O` and `μ`. Then
 the pushforward of `μ.restrict O` is left invariant. -/]
-theorem isMulLeftInvariant_map_restrict [μ.IsMulLeftInvariant] (hπ : Measurable π)
-    (h_lift : ∀ a : G, ∃ g : Z, π g = a ∧ ∀ x : Z, g * x ∈ O ↔ x ∈ O) :
+theorem isMulLeftInvariant_map_restrict (hπ : Measurable π)
+    (h_lift : ∀ a : G, ∃ g : Z, π g = a ∧ (∀ x : Z, g * x ∈ O ↔ x ∈ O) ∧ μ.map (g * ·) = μ) :
     ((μ.restrict O).map π).IsMulLeftInvariant := by
   refine (forall_measure_preimage_mul_iff _).1 fun a S hS ↦ ?_
   rw [map_restrict_preimage_mul_left μ hπ (h_lift a) hS, map_apply hπ hS, restrict_apply (hπ hS)]
@@ -218,7 +221,9 @@ theorem measure_smul_map_restrict_eq_smul_inv (hπ : Measurable π) (h_lift : π
     {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η.inv := by
   -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
-  have := isMulLeftInvariant_map_restrict μ hπ h_lift.exists_left
+  have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ by
+    obtain ⟨g, hg, hO⟩ := h_lift.exists_left a
+    exact ⟨g, hg, hO, map_mul_left_eq_self μ g⟩
   have := isMulRightInvariant_map_restrict μ hπ h_lift.exists_right
   rw [measure_smul_eq_smul_inv η _ K, map_apply hπ hK, restrict_apply (hπ hK)]
 
@@ -235,7 +240,9 @@ theorem measure_smul_map_restrict_eq_smul (hπ : Measurable π)
     (h_lift : π.HasStableLifts O) {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η := by
   -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
-  have := isMulLeftInvariant_map_restrict μ hπ h_lift.exists_left
+  have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ by
+    obtain ⟨g, hg, hO⟩ := h_lift.exists_left a
+    exact ⟨g, hg, hO, map_mul_left_eq_self μ g⟩
   have := isMulRightInvariant_map_restrict μ hπ h_lift.exists_right
   rw [measure_smul_eq_smul η _ K, map_apply hπ hK, restrict_apply (hπ hK)]
 
