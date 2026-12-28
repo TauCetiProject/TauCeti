@@ -16,9 +16,10 @@ import TauCeti.Geometry.Manifold.NormalForm.Theorem
 Let `f : M → N` be a map between manifolds with normal-form charts at `x`
 (`TauCeti.NormalFormAt`), in which it reads `v ↦ T v + s v` with linear part `T` and singular part
 `s`. Near `x`, the level set `f⁻¹ {f x}` is then the zero set of the normal form: the chart of `M`
-carries it onto the set of those `v` in the kernel of `T` with `s v = 0`. On the kernel, `s` is the
-Kuranishi map of the normal form (`TauCeti.AbstractNormalForm.coe_kuranishiMap_apply`), with values
-in the chosen complement of the range of `T`, so this is the Kuranishi description of the level set.
+carries the part of the level set in its source onto the set of those `v` in its target that lie in
+the kernel of `T` and satisfy `s v = 0`. On the kernel, `s` is the Kuranishi map of the normal form
+(`TauCeti.AbstractNormalForm.coe_kuranishiMap_apply`), with values in the chosen complement of the
+range of `T`, so this is the Kuranishi description of the level set.
 
 When the range of `T` is everything there is no singular part, and the chart flattens the level set
 onto the kernel of `T`. With the normal form theorem this gives the local regular value theorem: if
@@ -33,8 +34,8 @@ of `ContMDiffOn.exists_normalFormAt_of_isFredholm` the kernel of the linear part
 are finite-dimensional, and the difference of their dimensions is the index of the derivative. The
 Kuranishi map then goes from the kernel to the cokernel, both finite-dimensional, and is `C^n` on
 the part of the kernel inside the source of the normal form
-(`TauCeti.AbstractNormalForm.contDiffOn_kuranishiMap`). On the source of the chart of `M`, the
-chart carries the level set onto the zero set of the Kuranishi map.
+(`TauCeti.AbstractNormalForm.contDiffOn_kuranishiMap`). The chart of `M` carries the part of the
+level set in its source onto the part of the zero set of the Kuranishi map in its target.
 
 ## Main results
 
