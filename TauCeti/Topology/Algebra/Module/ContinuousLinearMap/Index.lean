@@ -25,6 +25,8 @@ operations that need them.
 
 * `ContinuousLinearMap.index`: the index of a continuous linear map.
 * `ContinuousLinearMap.index_eq_finrank_sub`: the defining dimension formula.
+* `ContinuousLinearMap.index_eq_finrank_sub_of_isCompl`: the same formula with the cokernel
+  replaced by any complement of the range.
 * `ContinuousLinearMap.index_eq_of_finiteDimensional`: between finite-dimensional spaces,
   the index is the dimension of the domain minus the dimension of the codomain.
 * `ContinuousLinearMap.index_zero`: the index of the zero map is the difference of the dimensions.
@@ -83,6 +85,12 @@ lemma index_eq_finrank_sub (T : E →L[𝕜] F) :
       finrank 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) := by
   rw [index_def]
   exact LinearMap.index_eq_finrank_sub
+
+/-- The index is `dim ker T − dim Q` for any complement `Q` of the range of `T`. -/
+lemma index_eq_finrank_sub_of_isCompl (T : E →L[𝕜] F) {Q : Submodule 𝕜 F}
+    (h : IsCompl (LinearMap.range (T : E →ₗ[𝕜] F)) Q) :
+    index T = (finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) : ℤ) - finrank 𝕜 Q := by
+  rw [index_eq_finrank_sub, (Submodule.quotientEquivOfIsCompl _ _ h).finrank_eq]
 
 /-- The index of the zero continuous linear map is the dimension of its domain minus the
 dimension of its codomain. -/

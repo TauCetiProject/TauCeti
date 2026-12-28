@@ -60,8 +60,8 @@ theorem finrank_cokernel : finrank 𝕜 A.cokernel = finrank 𝕜 (F ⧸ A.linea
 /-- The index of the linear part of an abstract normal form is the dimension of its kernel minus
 the dimension of the chosen cokernel. -/
 theorem index_linear_eq_finrank_sub :
-    A.linear.index = (finrank 𝕜 A.linear.ker : ℤ) - finrank 𝕜 A.cokernel := by
-  rw [ContinuousLinearMap.index_eq_finrank_sub, finrank_cokernel]
+    A.linear.index = (finrank 𝕜 A.linear.ker : ℤ) - finrank 𝕜 A.cokernel :=
+  A.linear.index_eq_finrank_sub_of_isCompl A.isTopCompl_cokernel_range.isCompl.symm
 
 /-- The chosen cokernel of an abstract normal form is finite-dimensional when the range of the
 linear part has finite codimension, for instance when the linear part is Fredholm
