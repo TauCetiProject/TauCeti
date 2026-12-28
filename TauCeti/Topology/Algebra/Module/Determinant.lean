@@ -135,15 +135,13 @@ theorem det_smul [ContinuousConstSMul R M] [Module.Free R M] (c : R) (f : M →L
 /-- Negation does not change the absolute value of the determinant. -/
 @[simp]
 theorem abs_det_neg {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    [TopologicalSpace M] [AddCommGroup M] [Module R M] [Module.Free R M] [IsTopologicalAddGroup M]
+    [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
     (f : M →L[R] M) : |(-f).det| = |f.det| := by
-  have h : (-f).det = (-1) ^ Module.finrank R M * f.det := by
-    simpa [det] using LinearMap.det_smul (-1 : R) (f : M →ₗ[R] M)
-  rw [h, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+  rw [abs_eq_iff_mul_self_eq, ← det_mul, neg_mul_neg, det_mul]
 
 /-- The absolute value of the determinant of a difference is symmetric in the two maps. -/
 theorem abs_det_sub_comm {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    [TopologicalSpace M] [AddCommGroup M] [Module R M] [Module.Free R M] [IsTopologicalAddGroup M]
+    [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
     (f g : M →L[R] M) : |(f - g).det| = |(g - f).det| := by
   rw [← neg_sub, abs_det_neg]
 

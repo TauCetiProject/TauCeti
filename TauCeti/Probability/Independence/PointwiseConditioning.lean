@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Disintegration.Weighted
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -101,10 +102,11 @@ density `p` and be independent of `V`, let `a U = ξ + y V` for a linear automor
 `D - R U` is independent of `U` for a continuous function `R`, then at every point `u`, and for
 every measurable `h ≥ 0`,
 `E[|det a| p(a u - y V) h(Ψ u V)] = q(u) E[h(D - R U + R u)]`.
-Both sides are the density of `U` at `u` times the conditional mean of `h D` given `U = u`. -/
-theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral [NormedAddCommGroup F] [ProperSpace F]
-    [BorelSpace F] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure E} [μ.IsAddHaarMeasure]
-    {ξ U : Ω → E} {V : Ω → 𝓧} {D : Ω → F}
+Both sides are the density of `U` at `u` times the conditional mean of `h D` given `U = u`. The
+vector `D` may take its values in any second countable topological group, written additively. -/
+theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral [AddGroup F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [SecondCountableTopology F] [BorelSpace F] {P : Measure Ω}
+    [IsFiniteMeasure P] {μ : Measure E} [μ.IsAddHaarMeasure] {ξ U : Ω → E} {V : Ω → 𝓧} {D : Ω → F}
     (hV : AEMeasurable V P) {p : E → ℝ≥0∞} (hp : Continuous p) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (hpC : ∀ x, p x ≤ C) (hξ : HasLaw ξ (μ.withDensity p) P) (hind : IndepFun V ξ P)
     {a : E ≃L[ℝ] E} {y : 𝓧 → E} (hy : Measurable y) (hU : ∀ᵐ ω ∂P, a (U ω) = ξ ω + y (V ω))

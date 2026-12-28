@@ -38,8 +38,8 @@ right side.
 
 A mark, that is a further random variable of the form `c ξ + Z` with `Z` independent of `ξ` jointly
 with `Y`, is carried along and conditioned on `X t = u` together with the derivative, and both sides
-may contain an arbitrary weight in the derivative and the mark. The weight `1` gives the identity
-above.
+may contain an arbitrary weight in the derivative and the mark. Marks take values in any second
+countable topological group, written additively. The weight `1` gives the identity above.
 
 ## Main results
 
@@ -86,7 +86,8 @@ with `W = (DX(t), c ξ + Z) - R (X t) + R u`, which has the conditional law of `
 given `X t = u`. On the left, `-(A t)⁻¹ DF(t)` and `c (F t) + Z` are the derivative of `X` and the
 mark when `F t = ξ`. -/
 theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral [IsFiniteMeasure P]
-    [NormedAddCommGroup K] [ProperSpace K] [MeasurableSpace K] [BorelSpace K]
+    [AddGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K] [SecondCountableTopology K]
+    [MeasurableSpace K] [BorelSpace K]
     (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
     (hXd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t)
     (hAX : ∀ᵐ ω ∂P, ∀ᶠ s in 𝓝 t, A s (X s ω) = ξ ω + Y s ω) {Z : Ω → K} {c : E → K}
@@ -153,7 +154,8 @@ This is `lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral` with the indepe
 `(Y t, DY(t), Z)` derived from that of `ξ` and `Z` together with the values of `Y` on a
 neighbourhood `V` of `t`. -/
 theorem lintegral_abs_det_fderiv_mul_comp_mul_eq_mul_lintegral_of_mem_nhds [IsFiniteMeasure P]
-    [NormedAddCommGroup K] [ProperSpace K] [MeasurableSpace K] [BorelSpace K]
+    [AddGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K] [SecondCountableTopology K]
+    [MeasurableSpace K] [BorelSpace K]
     (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
     (hXd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t)
     (hAX : ∀ᵐ ω ∂P, ∀ᶠ s in 𝓝 t, A s (X s ω) = ξ ω + Y s ω) {Z : Ω → K} {c : E → K}
@@ -196,8 +198,8 @@ Then, for the field `F s = A s u - Y s`, every level `u` and every measurable `h
 of `X t` at `u` times the mean of `|det W.1| h(W)`, where
 `W = (DX(t), c ξ + Z) - R (X t) + R u`. -/
 theorem lintegral_abs_det_fderiv_mul_multivariateGaussianPDF_mul_eq {ι : Type*} [Fintype ι]
-    [DecidableEq ι] [NormedAddCommGroup K] [ProperSpace K] [MeasurableSpace K]
-    [BorelSpace K]
+    [DecidableEq ι] [AddGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K]
+    [SecondCountableTopology K] [MeasurableSpace K] [BorelSpace K]
     {A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
     {X Y : EuclideanSpace ℝ ι → Ω → EuclideanSpace ℝ ι} {ξ : Ω → EuclideanSpace ℝ ι}
     {t : EuclideanSpace ℝ ι} (hA : DifferentiableAt ℝ A t) (hAt : IsUnit (A t))
