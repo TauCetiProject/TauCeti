@@ -25,10 +25,11 @@ together with the linear reductivity of `SLₙ` in characteristic `0`
 (`TauCeti.SpecialLinear.linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra`).
 
 * The forms of degree `d` are a subcomodule `TauCeti.SpecialLinear.forms K n d` of the polynomial
-  functions on the standard representation of `SLₙ`, with the monomial basis. The polynomials in
-  their coefficients are the polynomial functions on this comodule, a comodule algebra
-  (`TauCeti.SpecialLinear.formsComoduleAlgebra`), on which a point `g` of `SLₙ(K)` acts by the
-  substitution `TauCeti.formAction` of its matrix.
+  functions on the standard representation of `SLₙ`, with the monomial basis
+  `TauCeti.SpecialLinear.formsBasis K n d` (both in `SpecialLinear/BinaryForm/Basic.lean`, where
+  the binary forms are the case `n = 2`). The polynomials in their coefficients are the polynomial
+  functions on this comodule, a comodule algebra (`TauCeti.SpecialLinear.formsComoduleAlgebra`),
+  on which a point `g` of `SLₙ(K)` acts by the substitution `TauCeti.formAction` of its matrix.
 * Over an infinite field the points of `SLₙ(K)` detect the invariant vectors of a comodule
   (`TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates`).
   Hence the coinvariants are exactly the polynomials fixed by every point of SLₙ(K), that is,
@@ -36,9 +37,6 @@ together with the linear reductivity of `SLₙ` in characteristic `0`
 
 ## Main definitions
 
-* `TauCeti.SpecialLinear.forms K n d`: the forms of degree `d` in `n` variables, as a
-  subcomodule.
-* `TauCeti.SpecialLinear.formsBasis K n d`: their monomial basis.
 * `TauCeti.SpecialLinear.formsComoduleAlgebra K n d`: the polynomials in the coefficients, as a
   comodule algebra over `O(SLₙ)`.
 
@@ -77,41 +75,10 @@ local notation "OSL" => coordinateHopfAlgebra K n
 
 attribute [local instance] standardComodule polynomialComodule
 
-/-- The forms of degree `d` in `n` variables, as a subcomodule of the polynomial functions on
-the standard representation of `SLₙ`. -/
-noncomputable def forms : Subcomodule K OSL (MvPolynomial (Fin n) K) :=
-  Comodule.polynomialHomogeneousSubcomodule OSL (Pi.basisFun K (Fin n)) d
-
-variable {K n d} in
-/-- The forms of degree `d` are the homogeneous polynomials of degree `d`. -/
-@[simp]
-theorem mem_forms {f : MvPolynomial (Fin n) K} : f ∈ forms K n d ↔ f.IsHomogeneous d :=
-  Comodule.mem_polynomialHomogeneousSubcomodule _
-
-/-- The monomial basis of the forms of degree `d`, indexed by the exponents of degree `d`. -/
-noncomputable def formsBasis : Module.Basis (FormIndex n d) K (forms K n d) :=
-  (homogeneousMonomialBasis d).map <|
-    (LinearEquiv.ofEq _ _ (by
-      ext f
-      rw [Subcomodule.mem_toSubmodule, mem_forms, mem_homogeneousSubmodule])).trans
-        (forms K n d).toSubmoduleEquiv.symm
-
-/-- The coordinate functionals of the monomial basis are the coefficients. -/
-theorem formsBasis_coord (e : FormIndex n d) :
-    (formsBasis K n d).coord e =
-      (lcoeff K e.val).comp (Subcomodule.subtype (forms K n d)).toLinearMap := by
-  ext v
-  simp [formsBasis]
-
-/-- The monomial basis consists of the monomials. -/
-@[simp↓]
-theorem coe_formsBasis (e : FormIndex n d) :
-    ((formsBasis K n d e : forms K n d) : MvPolynomial (Fin n) K) = monomial e.val 1 := by
-  simp [formsBasis]
-
 variable {K n} in
 /-- A point of `SLₙ(K)` acts on the polynomial functions on the standard representation by the
 substitution of its inverse. -/
+@[simp]
 theorem basePointsRepresentation_polynomialComodule (g : WithConv (OSL →ₐ[K] K))
     (f : MvPolynomial (Fin n) K) :
     Comodule.basePointsRepresentation (MvPolynomial (Fin n) K) g f =
@@ -172,6 +139,7 @@ theorem formsComoduleAlgebra_coact_X (e : FormIndex n d) :
 variable {K n d} in
 /-- A point of `SLₙ(K)` acts on the polynomials in the coefficients of forms of degree `d` by
 `TauCeti.formAction` of its matrix. -/
+@[simp]
 theorem basePointsRepresentation_formsComoduleAlgebra (g : WithConv (OSL →ₐ[K] K))
     (P : MvPolynomial (FormIndex n d) K) :
     letI := formsComoduleAlgebra K n d

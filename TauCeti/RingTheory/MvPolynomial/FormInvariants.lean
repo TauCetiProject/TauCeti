@@ -37,7 +37,8 @@ exactly when it is fixed by these endomorphisms (`TauCeti.mem_formInvariants_iff
 ## Main results
 
 * `TauCeti.eval_formAction`: evaluating `formAction g P` at `c` evaluates `P` at the coefficients
-  of the substituted form.
+  of the substituted form; `TauCeti.eval_formCoeffs_formAction` is the same statement at the
+  coefficients of a polynomial.
 * `TauCeti.mem_formInvariants_iff_formAction`: invariants are the fixed points of the action.
 
 ## References
@@ -72,6 +73,29 @@ def formCoeffs (φ : MvPolynomial (Fin n) K) : FormIndex n d → K :=
 theorem formCoeffs_apply (φ : MvPolynomial (Fin n) K) (e : FormIndex n d) :
     formCoeffs K n d φ e = φ.coeff e.val :=
   (rfl)
+
+variable {K n d} in
+/-- On the homogeneous polynomials of degree `d`, the coefficient vector is the coordinate vector
+in the monomial basis. -/
+theorem formCoeffs_eq_equivFun (p : homogeneousSubmodule (Fin n) K d) :
+    formCoeffs K n d p = (homogeneousMonomialBasis d).equivFun p := by
+  funext e
+  simp [Module.Basis.equivFun_apply]
+
+variable {K n d} in
+/-- The coefficient vector in degree `d` only sees the homogeneous component of degree `d`. -/
+@[simp]
+theorem formCoeffs_homogeneousComponent (φ : MvPolynomial (Fin n) K) :
+    formCoeffs K n d (homogeneousComponent d φ) = formCoeffs K n d φ := by
+  funext e
+  rw [formCoeffs_apply, formCoeffs_apply, coeff_homogeneousComponent, ite_eq_left e.property]
+
+variable {K n d} in
+/-- The coefficient vector of the form with coordinate vector `c` in the monomial basis is `c`.
+(Not `@[simp]`: simp rewrites the left side through `Module.Basis.equivFun_symm_apply` first.) -/
+theorem formCoeffs_equivFun_symm (c : FormIndex n d → K) :
+    formCoeffs K n d ((homogeneousMonomialBasis d).equivFun.symm c) = c := by
+  rw [formCoeffs_eq_equivFun, LinearEquiv.apply_symm_apply]
 
 /-- The action of the substitution `x ↦ g x` on the polynomials in the coefficients of a form of
 degree `d`: the coefficient `aₑ` goes to the coefficient of `xᵉ` in `φ(g x)`, for the generic
@@ -111,6 +135,18 @@ theorem eval_formAction (g : Matrix (Fin n) (Fin n) K) (c : FormIndex n d → K)
   refine congrArg (fun v ↦ eval v P) (funext fun e ↦ ?_)
   simp [formCoeffs]
 
+/-- Evaluating `formAction g P` at the coefficients of `φ` in degree `d` evaluates `P` at the
+coefficients of the substituted polynomial `φ(g x)`. -/
+theorem eval_formCoeffs_formAction (g : Matrix (Fin n) (Fin n) K) (φ : MvPolynomial (Fin n) K)
+    (P : MvPolynomial (FormIndex n d) K) :
+    eval (formCoeffs K n d φ) (formAction K n d g P) =
+      eval (formCoeffs K n d (linearSubst g φ)) P := by
+  have h := formCoeffs_eq_equivFun (K := K) ⟨homogeneousComponent d φ,
+    (mem_homogeneousSubmodule d _).2 (homogeneousComponent_isHomogeneous d φ)⟩
+  rw [← formCoeffs_homogeneousComponent (d := d) φ, eval_formAction, h,
+    LinearEquiv.symm_apply_apply, ← homogeneousComponent_linearSubst,
+    formCoeffs_homogeneousComponent]
+
 end CommSemiring
 
 section CommRing
@@ -147,15 +183,10 @@ theorem mem_formInvariants_iff_formAction {P : MvPolynomial (FormIndex n d) K} :
     P ∈ formInvariants K n d ↔
       ∀ g : Matrix.SpecialLinearGroup (Fin n) K, formAction K n d g P = P := by
   rw [mem_formInvariants]
-  let b := (homogeneousMonomialBasis (σ := Fin n) (R := K) d).equivFun
-  have hc (p : homogeneousSubmodule (Fin n) K d) : formCoeffs K n d p = b p := by
-    funext e
-    simp [b, Module.Basis.equivFun_apply]
-  refine ⟨fun h g ↦ MvPolynomial.funext fun c ↦ ?_, fun h φ hφ g ↦ ?_⟩
-  · rw [eval_formAction, h _ (b.symm c).property, hc, b.apply_symm_apply]
-  · have he := eval_formAction (g : Matrix (Fin n) (Fin n) K) (b ⟨φ, hφ⟩) P
-    rw [h g, b.symm_apply_apply, ← hc] at he
-    exact he.symm
+  refine ⟨fun h g ↦ MvPolynomial.funext fun c ↦ ?_, fun h φ _ g ↦ ?_⟩
+  · rw [eval_formAction, h _ ((homogeneousMonomialBasis d).equivFun.symm c).property,
+      formCoeffs_equivFun_symm]
+  · rw [← eval_formCoeffs_formAction, h g]
 
 end CommRing
 
