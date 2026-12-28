@@ -38,6 +38,8 @@ single vertex.
 * `TauCeti.ButcherTree.leafCount_bushy`: `bushy q` has `q` leaves for `q ≠ 0`.
 * `TauCeti.ButcherTree.order_tall`, `TauCeti.ButcherTree.density_tall`: `|tall k| = k + 1` and
   `γ(tall k) = (k + 1)!`.
+* `TauCeti.ButcherTree.tall_injective`, `TauCeti.ButcherTree.tall_inj`: tall trees with different
+  numbers of edges are different.
 * `TauCeti.ButcherTree.order_eq_two_iff`: the only tree of order two is `tall 1`.
 * `TauCeti.ButcherTree.order_unary`, `TauCeti.ButcherTree.leafCount_unary`: a unary root adds a
   vertex and keeps the number of leaves.
@@ -178,6 +180,15 @@ theorem order_tall (k : ℕ) : (tall k).order = k + 1 := by
   | zero => simp
   | succ k ih =>
     rw [tall_succ, order_unary, ih]
+
+/-- Tall trees with different numbers of edges are different. -/
+theorem tall_injective : Function.Injective tall := fun i j h ↦ by
+  simpa using congrArg order h
+
+/-- Two tall trees are equal exactly when they have the same number of edges. -/
+@[simp]
+theorem tall_inj {i j : ℕ} : tall i = tall j ↔ i = j :=
+  tall_injective.eq_iff
 
 /-- The density of the tall tree with `k` edges is `(k + 1)!`. -/
 @[simp]

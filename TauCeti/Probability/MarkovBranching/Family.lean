@@ -314,9 +314,8 @@ theorem IsFamily.apply_one_tall (h : IsFamily b A q T) (k : ℕ) :
       · exact (allowed_vertices_one_iff h.subset_Ioi).1 hs
       · exact ((allowed_leaves_one_iff h.subset_Ioi h.one_mem).1 hs).resolve_right hsn
     rw [Multiset.toList_zero, graftLaw_nil]
-  have hinj : Function.Injective tall := fun i j hij ↦ by simpa using congrArg order hij
   rw [h.eq_sum_map_iterate_unary h.one_mem, hrest, sum_map_iterate_unary_apply,
-    tsum_eq_single k fun j hj ↦ by simp [hinj.ne hj]]
+    tsum_eq_single k fun j hj ↦ by simp [hj]]
   simp
 
 end TauCeti.ButcherTree
