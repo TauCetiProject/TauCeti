@@ -166,19 +166,6 @@ theorem coe_smul_standard_eq_coefficientLattice_integer [FaithfulSMul R K] (hv :
   rw [coe_coefficientLattice_integer hv, ← toSubmodule_smul_standard_eq_coefficientLattice,
     TauCeti.ProjectiveLattice.coe_toSubmodule]
 
-/-- The integral matrices over the integer subring of a valuation `v` and over any other ring of
-integers of `v` form the same subgroup of `GL n K`. -/
-theorem range_map_algebraMap_integer (hv : v.Integers R) :
-    (GeneralLinearGroup.map (n := n) (algebraMap v.integer K)).range =
-      (GeneralLinearGroup.map (algebraMap R K)).range := by
-  have hmap : GeneralLinearGroup.map (n := n) (algebraMap R K) =
-      (GeneralLinearGroup.map (algebraMap v.integer K)).comp
-        (GeneralLinearGroup.mapEquiv n hv.equivInteger).toMonoidHom := by
-    ext g i j
-    exact (hv.coe_equivInteger_apply _).symm
-  rw [eq_comm, hmap, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (MulEquiv.surjective _),
-    ← MonoidHom.range_eq_map]
-
 end Integers
 
 /-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with

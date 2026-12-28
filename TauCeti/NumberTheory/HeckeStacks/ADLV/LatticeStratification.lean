@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.DeterminantShift
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.Frobenius.Inverted
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -222,31 +223,6 @@ theorem HasSuperbasicLabel.superbasicFrobenius_mem (hM : HasSuperbasicLabel r d 
       (algebraMap (𝕎 K) _ (p : 𝕎 K)) x ∈ M :=
   superbasicFrobenius_mem_of_hasRelativePosition hM.hasRelativePosition hx
 
-/-- Let `W(S)` embed in `W(S)[1/p]`. The lattices `g W(S)^h` and `bσ(g W(S)^h)` are in relative
-position `μ` exactly when the coset of `g` is an affine Deligne–Lusztig point for `b` and `p^μ`. -/
-private theorem hasRelativePosition_smul_standard_iff_mk_mem {S : Type*} [CommRing S]
-    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
-    (g : GL (Fin h) (Localization.Away (p : 𝕎 S))) :
-    HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)) (fun i ↦ (μ i : ℤ))
-        (g • standard (𝕎 S) (Localization.Away (p : 𝕎 S)) (Fin h))
-        (wittFrobeniusTwist r (wittSuperbasicElement p h m S)
-          (g • standard (𝕎 S) (Localization.Away (p : 𝕎 S)) (Fin h))) ↔
-      (g : GL (Fin h) (Localization.Away (p : 𝕎 S)) ⧸ (GeneralLinearGroup.map (n := Fin h)
-        (algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)))).range) ∈
-      affineDeligneLusztigPoints (GeneralLinearGroup.map (Localization.awayNatCastMap p
-        ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r))) _ (superbasicElement m
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)).unit)
-        (GeneralLinearGroup.diagonal fun i ↦
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)).unit ^ μ i) := by
-  have hσ : wittFrobeniusGL p (Fin h) r S = GeneralLinearGroup.map
-      (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r)) := by
-    ext g i j
-    simp
-  rw [← hσ, mk_mem_affineDeligneLusztigPoints_iff _ mapsTo_wittFrobeniusGL_range,
-    MonoidHom.twistedConjugate_apply, wittFrobeniusTwist_smul_standard,
-    hasRelativePosition_smul_standard_iff, mul_assoc]
-  simp only [zpow_natCast, wittSuperbasicElement]
-
 /-- For a lattice `M` in `X_μ(b)` the function `φ_M`, translated by the degree of `M`, belongs to
 exactly one extended semi-module for `μ`. -/
 private theorem existsUnique_φ_eq (hM : HasRelativePosition
@@ -258,11 +234,13 @@ private theorem existsUnique_φ_eq (hM : HasRelativePosition
           (a + M.degree) := by
   let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) M
+  rw [hasRelativePosition_wittFrobeniusTwist_smul_standard_iff, wittFrobeniusGL_def,
+    wittSuperbasicElement_def] at hM
+  simp only [zpow_natCast] at hM
   exact (existsUnique_extendedSemiModule_superbasicPhi
     WittVector.integers_awayAddVal (WittVector.awayAddVal_awayNatCastMap _)
     (WittVector.surjective_awayNatCastMap_frobenius_pow r) (by simp) _ (by simp)
-    (valuation_det_eq_degree WittVector.integers_awayAddVal (ϖ := (p : 𝕎 K)) (by simp) g)
-    ((hasRelativePosition_smul_standard_iff_mk_mem g).mp hM)).2
+    (valuation_det_eq_degree WittVector.integers_awayAddVal (ϖ := (p : 𝕎 K)) (by simp) g) hM).2
 
 /-- **Every point of the superbasic locus has exactly one label.** A lattice `M` in `X_μ(b)` over a
 perfect field has a unique extended semi-module for `μ` as its label in its degree. -/
@@ -328,7 +306,10 @@ theorem hasHodgeType_iff_hasRelativePosition
   have hp : ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K))
       (p : 𝕎 K)).unit : Localization.Away (p : 𝕎 K)) = (p : Localization.Away (p : 𝕎 K)) := by
     simp
-  rw [hasRelativePosition_smul_standard_iff_mk_mem, ← hp, ← mulVecSemilinear_superbasicElement,
+  rw [hasRelativePosition_wittFrobeniusTwist_smul_standard_iff, wittFrobeniusGL_def,
+    wittSuperbasicElement_def]
+  simp only [zpow_natCast]
+  rw [← hp, ← mulVecSemilinear_superbasicElement,
     hasHodgeType_coefficientLattice_iff (WittVector.awayAddVal_awayNatCastMap _)
       (WittVector.surjective_awayNatCastMap_frobenius_pow r),
     GeneralLinearGroup.range_map_algebraMap_integer WittVector.integers_awayAddVal]

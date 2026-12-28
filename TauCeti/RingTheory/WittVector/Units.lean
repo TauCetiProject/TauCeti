@@ -59,8 +59,9 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
-* `WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`: in characteristic `p`, a Witt vector
-  whose first coordinates are nilpotent and whose next one is a unit becomes a unit in `𝕎 R[1/p]`.
+* `WittVector.exists_dvd_p_pow_of_isNilpotent_coeff`: in characteristic `p`, a Witt vector whose
+  first coordinates are nilpotent and whose next one is a unit divides a power of `p`. So it becomes
+  a unit in `𝕎 R[1/p]` (`WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`).
 * `WittVector.map_constantCoeff_eq_top_iff`: in characteristic `p`, an ideal of `𝕎 R` is the unit
   ideal iff its image in `R` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
@@ -230,10 +231,10 @@ theorem isUnit_iff_isUnit_coeff_zero {x : 𝕎 R} : IsUnit x ↔ IsUnit (x.coeff
     fun ⟨_, ha⟩ ↦ (mkUnit ha.symm).isUnit⟩
 
 /-- Let `R` be a ring of characteristic `p`. A Witt vector `x` over `R` whose coordinates `x_i`, for
-`i < n`, are nilpotent and whose coordinate `x_n` is a unit becomes a unit in `𝕎 R[1/p]`. -/
-theorem isUnit_algebraMap_away_of_isNilpotent_coeff {x : 𝕎 R} {n : ℕ}
+`i < n`, are nilpotent and whose coordinate `x_n` is a unit divides a power of `p`. -/
+theorem exists_dvd_p_pow_of_isNilpotent_coeff {x : 𝕎 R} {n : ℕ}
     (hx : ∀ i < n, IsNilpotent (x.coeff i)) (hxn : IsUnit (x.coeff n)) :
-    IsUnit (algebraMap _ (Localization.Away (p : 𝕎 R)) x) := by
+    ∃ N : ℕ, x ∣ (p : 𝕎 R) ^ N := by
   obtain ⟨k, hk⟩ : ∃ k, ∀ i < n, x.coeff i ^ k = 0 := by
     choose! e he using hx
     exact ⟨∑ i ∈ Finset.range n, e i, fun i hi ↦ pow_eq_zero_of_le
@@ -253,11 +254,20 @@ theorem isUnit_algebraMap_away_of_isNilpotent_coeff {x : 𝕎 R} {n : ℕ}
       iterate_verschiebung_iterate_frobenius]
   have hpn : frobenius^[n + k] ((p : 𝕎 R) ^ n) = (p : 𝕎 R) ^ n := by
     simp [← RingHom.coe_pow]
-  have hj : x * verschiebung^[n + k] w = (p : 𝕎 R) ^ (n + (n + k)) := by
-    rw [mul_comm, iterate_verschiebung_mul_left, hF, ← mul_assoc, mul_comm w, hw,
-      one_mul, ← hpn, iterate_verschiebung_iterate_frobenius, pow_add _ n (n + k)]
-  refine isUnit_of_mul_isUnit_left (y := algebraMap _ _ (verschiebung^[n + k] w)) ?_
-  rw [← map_mul, hj, map_pow]
+  refine ⟨n + (n + k), .intro (verschiebung^[n + k] w) ?_⟩
+  rw [mul_comm, iterate_verschiebung_mul_left, hF, ← mul_assoc, mul_comm w, hw,
+    one_mul, ← hpn, iterate_verschiebung_iterate_frobenius, pow_add _ n (n + k)]
+
+/-- Let `R` be a ring of characteristic `p`. A Witt vector `x` over `R` whose coordinates `x_i`, for
+`i < n`, are nilpotent and whose coordinate `x_n` is a unit becomes a unit in every localization of
+`𝕎 R` away from `p`. -/
+theorem isUnit_algebraMap_away_of_isNilpotent_coeff (L : Type*) [CommSemiring L] [Algebra (𝕎 R) L]
+    [IsLocalization.Away (p : 𝕎 R) L] {x : 𝕎 R} {n : ℕ}
+    (hx : ∀ i < n, IsNilpotent (x.coeff i)) (hxn : IsUnit (x.coeff n)) :
+    IsUnit (algebraMap (𝕎 R) L x) := by
+  obtain ⟨N, hN⟩ := exists_dvd_p_pow_of_isNilpotent_coeff hx hxn
+  refine isUnit_of_dvd_unit (map_dvd (algebraMap (𝕎 R) L) hN) ?_
+  rw [map_pow]
   exact (IsLocalization.Away.algebraMap_isUnit _).pow _
 
 /-- Over a ring `R` of characteristic `p`, an ideal of `𝕎 R` is the unit ideal exactly when the

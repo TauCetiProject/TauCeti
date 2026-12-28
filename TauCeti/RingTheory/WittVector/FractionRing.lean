@@ -452,7 +452,7 @@ theorem isUnit_of_forall_awayAddVal_eq {S : Type u} [CommRing S]
     WittVector.associated_p_pow_iff.mp (awayAddVal_algebraMap_eq_natCast_iff.mp
       ((hK φ).trans (by rw [hM, WithTop.coe_natCast]) : _ = ((M : ℕ) : WithTop ℤ)))
   refine isUnit_of_mul_isUnit_left (hy ▸
-    WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff (n := M)
+    WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff _ (n := M)
       (fun i hi ↦ nilpotent_iff_mem_prime.mpr fun Q hQ ↦ ?_) ?_)
   · obtain ⟨K, _, _, _, φ, rfl⟩ := Q.exists_ringHom_perfectField_ker_eq hp
     simpa [RingHom.mem_ker] using (hcoeff φ).1 i hi

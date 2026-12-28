@@ -428,9 +428,12 @@ theorem chartSum_mem_of_smul_mem {R : Type*} [Semiring R] [Module R K]
 theorem comp_chartSum (f : K →+* L) (x : E.chartIndices → K) (F : ℤ → Fin h → K) (a : ℤ) :
     f ∘ E.chartSum x F a = E.chartSum (f ∘ x) (fun c => f ∘ F c) a := by
   have := (E.finite_setOf_mk_mem_chartIndices a).to_subtype
-  refine ((f.toAddMonoidHom.compLeft (Fin h)).map_finsum (Set.toFinite _)).trans
-    (finsum_congr fun c => ?_)
-  ext i
+  have hf (z : Fin h → K) : f ∘ z = f.toAddMonoidHom.compLeft (Fin h) z := by
+    ext
+    simp
+  rw [chartSum_apply, chartSum_apply, hf, AddMonoidHom.map_finsum _ (Set.toFinite _)]
+  refine finsum_congr fun c => ?_
+  ext
   simp
 
 end ChartSum
@@ -469,35 +472,44 @@ theorem chartFamily_of_notMem (J : ℕ) (ha : a ∉ E.A) : chartFamily hmh σ ϖ
 theorem chartFamily_succ (J : ℕ) (ha : a ∈ E.A) : chartFamily hmh σ ϖ x (J + 1) a =
     E.chartStep σ ϖ (chartFamily hmh σ ϖ x (J + 1)) a + E.chartStart ϖ a +
       E.chartSum x (chartFamily hmh σ ϖ x J) a := by
-  have hG {c : ℤ} (hc : c ∈ E.A) := Set.indicator_of_mem hc (exists_eq_apply_chartStep (E := E) hmh
-    σ ϖ fun a z => z + E.chartStart ϖ a + E.chartSum x (chartFamily hmh σ ϖ x J) a).choose
-  have hstep := chartStep_congr (σ := σ) (ϖ := ϖ) ha hG fun hb _ =>
-    hG (Ici_add_chartShift_subset hmh hb Set.self_mem_Ici)
-  refine (hG ha).trans <| (Exists.choose_spec (exists_eq_apply_chartStep (E := E) hmh σ ϖ
-    fun a z => z + E.chartStart ϖ a + E.chartSum x (chartFamily hmh σ ϖ x J) a) a ha).trans ?_
-  exact congrArg (· + _ + _) hstep.symm
+  have hex := exists_eq_apply_chartStep (E := E) hmh σ ϖ
+    fun a z => z + E.chartStart ϖ a + E.chartSum x (chartFamily hmh σ ϖ x J) a
+  -- On `A` the approximate solution is the chosen family `G`, which solves the equations.
+  obtain ⟨G, hG, hGA⟩ : ∃ G : ℤ → Fin h → K, (∀ c ∈ E.A, G c = E.chartStep σ ϖ G c +
+      E.chartStart ϖ c + E.chartSum x (chartFamily hmh σ ϖ x J) c) ∧
+      ∀ c ∈ E.A, chartFamily hmh σ ϖ x (J + 1) c = G c :=
+    ⟨hex.choose, hex.choose_spec, fun c hc => by rw [chartFamily, Set.indicator_of_mem hc]⟩
+  rw [chartStep_congr ha (hGA _) fun hb _ =>
+    hGA _ (Ici_add_chartShift_subset hmh hb Set.self_mem_Ici), hGA a ha]
+  exact hG a ha
+
+/-- **Uniqueness of the approximate solutions.** The approximate solution of the chart relations of
+index `J + 1` is the only family that vanishes outside `A` and solves the relations for `a ∈ A` with
+the values of the `J`-th one in the third term. -/
+theorem eq_chartFamily_succ {J : ℕ} {G : ℤ → Fin h → K} (hG₀ : ∀ a ∉ E.A, G a = 0)
+    (hG : ∀ a ∈ E.A, G a = E.chartStep σ ϖ G a + E.chartStart ϖ a +
+      E.chartSum x (chartFamily hmh σ ϖ x J) a) : G = chartFamily hmh σ ϖ x (J + 1) := by
+  funext a
+  by_cases ha : a ∈ E.A
+  · refine chart_induction (P := fun a => G a = chartFamily hmh σ ϖ x (J + 1) a) hmh
+      (fun a ha h1 h2 => ?_) a ha
+    rw [hG a ha, chartFamily_succ hmh J ha, chartStep_congr ha h1 h2]
+  · rw [hG₀ a ha, chartFamily_of_notMem hmh _ ha]
 
 /-- **Base change of the approximate solutions.** If `ϖ` is a unit, ring homomorphisms compatible
 with `σ` carry the approximate solutions of the chart relations over `K` to those over `L`. -/
-theorem comp_chartFamily (hf : f.comp σ = τ.comp f) (hϖ : IsUnit ϖ) (J : ℕ) :
-    ∀ a, f ∘ chartFamily hmh σ ϖ x J a = chartFamily hmh τ (f ϖ) (f ∘ x) J a := by
-  suffices H : ∀ a ∈ E.A, f ∘ chartFamily hmh σ ϖ x J a = chartFamily hmh τ (f ϖ) (f ∘ x) J a by
-    intro a
-    by_cases ha : a ∈ E.A
-    · exact H a ha
-    · rw [chartFamily_of_notMem hmh J ha, chartFamily_of_notMem hmh J ha]
-      ext; simp
-  induction J with
-  | zero => exact fun a _ => by ext; simp
+theorem comp_chartFamily (hf : f.comp σ = τ.comp f) (hϖ : IsUnit ϖ) (J : ℕ) (a : ℤ) :
+    f ∘ chartFamily hmh σ ϖ x J a = chartFamily hmh τ (f ϖ) (f ∘ x) J a := by
+  induction J generalizing a with
+  | zero => ext; simp
   | succ J ih =>
-    refine chart_induction hmh fun a ha h1 h2 => ?_
-    have hsum : E.chartSum (f ∘ x) (fun c => f ∘ chartFamily hmh σ ϖ x J c) a =
-        E.chartSum (f ∘ x) (chartFamily hmh τ (f ϖ) (f ∘ x) J) a :=
-      finsum_congr fun c => congrArg _ (ih c (E.mem_chartIndices.mp c.property).2.1)
-    rw [chartFamily_succ hmh J ha, chartFamily_succ hmh J ha, ← hsum, ← comp_chartSum,
-      ← comp_chartStart, ← chartStep_congr (F := fun c => f ∘ _) ha h1 h2, ← comp_chartStep hf hϖ]
-    ext
-    simp
+    refine congrFun (eq_chartFamily_succ (G := fun c => f ∘ chartFamily hmh σ ϖ x (J + 1) c) hmh
+      (fun c hc => ?_) fun c hc => ?_) a
+    · rw [chartFamily_of_notMem hmh _ hc]
+      ext; simp
+    · rw [← funext ih, ← comp_chartSum, ← comp_chartStart, ← comp_chartStep hf hϖ]
+      nth_rw 1 [chartFamily_succ hmh J hc]
+      ext; simp
 
 end ChartFamily
 
