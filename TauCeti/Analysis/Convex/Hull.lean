@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Convex hulls equal to the whole space, and perturbed convex hulls
@@ -27,8 +28,7 @@ convex hull of these finitely many points, since otherwise a functional strictly
 that compact hull. This is the criterion by which the points of a random point process are shown
 to have the whole space as convex hull, as Voronoi tessellations require.
 
-A convex hull containing a ball keeps containing a smaller ball when its generators move a
-little: in a real seminormed space, if `convexHull ℝ s` contains the closed ball of radius `r + ε`
+In a real seminormed space, if `convexHull ℝ s` contains the closed ball of radius `r + ε`
 about `x` and every point of `s` lies within `ε` of a point of `t`, then the closed convex hull of
 `t` contains the closed ball of radius `r` about `x`.
 
@@ -39,7 +39,8 @@ about `x` and every point of `s` lies within `ε` of a point of `t`, then the cl
   convex hull of `A` is the whole space exactly when no nonzero continuous linear functional is
   bounded above on `A`.
 * `TauCeti.closedBall_subset_closure_convexHull_of_forall_exists_dist_le`: moving the
-  generators of a convex hull by at most `ε` shrinks a closed ball inside it by at most `ε`.
+  generators by at most `ε` leaves the ball of radius `r` in the closed convex hull if the
+  original convex hull contained the concentric ball of radius `r + ε`.
 -/
 
 public section
@@ -110,28 +111,9 @@ theorem closedBall_subset_closure_convexHull_of_forall_exists_dist_le {E : Type*
     closedBall x r ⊆ closure (convexHull ℝ t) := by
   intro y hy
   by_contra hyt
-  -- A functional `φ` separates `y` from the closed convex hull of `t`; it nearly attains its
-  -- norm at some `v` of norm at most one.
+  -- A functional `φ` separates `y` from the closed convex hull of `t`.
   obtain ⟨φ, u, hφy, hφt⟩ :=
     geometric_hahn_banach_point_closed (convex_convexHull ℝ t).closure isClosed_closure hyt
-  set δ := (u - φ y) / (ε + 1) with hδ
-  have hδ0 : 0 < δ := div_pos (sub_pos.2 hφy) (by linarith)
-  have hδε : (ε + 1) * δ = u - φ y := by rw [hδ]; field_simp
-  obtain ⟨v, hv, hφv⟩ : ∃ v : E, ‖v‖ ≤ 1 ∧ ‖φ‖ - δ < φ v := by
-    rcases lt_or_ge (‖φ‖ - δ) 0 with h | h
-    · exact ⟨0, by simp, by simpa using h⟩
-    obtain ⟨w, hw⟩ := φ.exists_mul_lt_of_lt_opNorm h (by linarith)
-    have hw0 : 0 < ‖w‖ := (norm_nonneg w).lt_of_ne fun h0 ↦ by
-      have := φ.le_opNorm w
-      rw [← h0, mul_zero] at this hw
-      linarith
-    have hφw : ‖φ‖ - δ < |φ (‖w‖⁻¹ • w)| := by
-      rwa [map_smul, smul_eq_mul, abs_mul, abs_inv, abs_norm, ← Real.norm_eq_abs,
-        lt_inv_mul_iff₀ hw0, mul_comm]
-    have hv : ‖‖w‖⁻¹ • w‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hw0.ne']
-    rcases le_or_gt 0 (φ (‖w‖⁻¹ • w)) with h | h
-    · exact ⟨_, hv.le, by rwa [abs_of_nonneg h] at hφw⟩
-    · exact ⟨-(‖w‖⁻¹ • w), by rw [norm_neg, hv], by rw [abs_of_neg h] at hφw; simpa using hφw⟩
   -- The half-space `{φ > u - ‖φ‖ * ε}` contains `s`, hence the ball of radius `r + ε`.
   have hsub : s ⊆ {z | u - ‖φ‖ * ε < φ z} := fun a ha ↦ by
     obtain ⟨b, hb, hba⟩ := hst a ha
@@ -143,16 +125,17 @@ theorem closedBall_subset_closure_convexHull_of_forall_exists_dist_le {E : Type*
       rwa [← dist_eq_norm]
     simp only [mem_ofPred_eq]
     linarith
-  have hz : y - ε • v ∈ closedBall x (r + ε) := by
-    rw [mem_closedBall] at hy ⊢
-    calc dist (y - ε • v) x ≤ dist (y - ε • v) y + dist y x := dist_triangle _ _ _
-      _ ≤ ε + r := by
-        gcongr
-        rw [dist_self_sub_left, norm_smul, Real.norm_of_nonneg hε]
-        exact mul_le_of_le_one_right hε hv
-      _ = r + ε := add_comm _ _
-  have h := convexHull_min hsub (convex_halfSpace_gt φ.isLinear _) (hs hz)
-  simp only [mem_ofPred_eq, map_sub, map_smul, smul_eq_mul] at h
-  nlinarith [mul_le_mul_of_nonneg_left hφv.le hε]
+  have hball : ∀ z ∈ closedBall y ε, RCLike.re ((-φ) z) ≤ ‖φ‖ * ε - u := by
+    intro z hz
+    have hz' : z ∈ closedBall x (r + ε) := by
+      rw [mem_closedBall] at hz hy ⊢
+      exact (dist_triangle z y x).trans (by linarith)
+    have h : u - ‖φ‖ * ε < φ z :=
+      convexHull_min hsub (convex_halfSpace_gt φ.isLinear _) (hs hz')
+    simp
+    linarith
+  have h := (StrongDual.re_apply_add_mul_norm_le_iff (f := -φ) hε).2 hball
+  simp at h
+  linarith
 
 end TauCeti
