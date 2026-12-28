@@ -12,7 +12,10 @@ public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # The twisted commutant of a matrix
@@ -115,17 +118,16 @@ private def twistedCommutantBaseChangeHom :
 private theorem twistedCommutantBaseChangeHom_apply (x : A ⊗[R] twistedCommutant σ b) :
     twistedCommutantBaseChangeHom σ b A x = TauCeti.Algebra.matrixCoeffBaseChangeAlgEquiv R A n S
       ((twistedCommutant σ b).val.toLinearMap.baseChange A x) := by
-  rw [twistedCommutantBaseChangeHom, AlgHom.comp_apply]
-  induction x with
-  | tmul a g => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [← AlgHom.coe_tensorProduct_map_id (S := A)]
+  exact AlgHom.comp_apply _ _ x
 
 private theorem twistedCommutantBaseChangeHom_injective [Module.Flat R A] :
     Function.Injective (twistedCommutantBaseChangeHom σ b A) := by
-  intro x y h
-  rw [twistedCommutantBaseChangeHom_apply, twistedCommutantBaseChangeHom_apply,
-    EmbeddingLike.apply_eq_iff_eq, LinearMap.baseChange_eq_lTensor] at h
-  exact Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective h
+  have h := Algebra.TensorProduct.map_id_left_injective (H := A) (twistedCommutant σ b).val
+    Subtype.val_injective
+  rw [← funext (Algebra.TensorProduct.map_id_left_restrictScalars_apply A _)] at h
+  rw [twistedCommutantBaseChangeHom, AlgHom.coe_comp]
+  exact (AlgEquiv.injective _).comp h
 
 private theorem range_twistedCommutantBaseChangeHom [Module.Flat R A] :
     (twistedCommutantBaseChangeHom σ b A).range =
@@ -292,39 +294,24 @@ end Finite
 
 section Diagonal
 
-variable {F E ι : Type*} [CommRing F] [CommRing E] [Algebra F E] [Fintype ι] [DecidableEq ι]
-  {σ : E →ₐ[F] E} {d : ι → E}
+variable {F E ι : Type*} [CommSemiring F] [CommSemiring E] [Algebra F E] [Fintype ι]
+  [DecidableEq ι] {σ : E →ₐ[F] E} {d : ι → E}
 
-/-- Diagonal matrices with entries in `F`, as a homomorphism of algebras. -/
-private def diagonalMapHom (F E ι : Type*) [CommRing F] [CommRing E] [Algebra F E] [Fintype ι]
-    [DecidableEq ι] : (ι → F) →ₐ[F] Matrix ι ι E :=
-  (diagonalAlgHom F).comp ((Algebra.ofId F E).compLeft ι)
-
-private theorem diagonalMapHom_apply (f : ι → F) :
-    diagonalMapHom F E ι f = diagonal fun i ↦ algebraMap F E (f i) := by
-  simp [diagonalMapHom, Algebra.ofId_apply]
-
-private theorem diagonalMapHom_injective [FaithfulSMul F E] :
-    Function.Injective (diagonalMapHom F E ι) := fun f g hfg ↦ by
-  rw [diagonalMapHom_apply, diagonalMapHom_apply] at hfg
-  exact funext fun i ↦
-    FaithfulSMul.algebraMap_injective F E (congrFun (diagonal_injective hfg) i)
-
-private theorem range_diagonalMapHom
+private theorem range_diagonalMapAlgHom
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap F E)) (hd : ∀ i, IsLeftRegular (d i))
     (h : ∀ i j, i ≠ j → ∀ x, d i * σ x = d j * x → x = 0) :
-    (diagonalMapHom F E ι).range = twistedCommutant σ (diagonal d) := by
+    (diagonalMapAlgHom F E ι).range = twistedCommutant σ (diagonal d) := by
   ext g
   rw [AlgHom.mem_range]
   refine ⟨?_, fun hg ↦ ?_⟩
   · rintro ⟨f, rfl⟩
-    rw [diagonalMapHom_apply, mem_twistedCommutant_iff]
+    rw [diagonalMapAlgHom_apply, mem_twistedCommutant_iff]
     simp [diagonal_map, mul_comm]
   · have hg (i j) : d i * σ (g i j) = d j * g i j := by
       simpa [mul_comm] using (congrFun (congrFun (mem_twistedCommutant_iff.1 hg) i) j).symm
     choose f hf using fun i ↦ hσ (g i i) (hd i (hg i i))
     refine ⟨f, Matrix.ext fun i j ↦ ?_⟩
-    rw [diagonalMapHom_apply]
+    rw [diagonalMapAlgHom_apply]
     obtain rfl | hij := eq_or_ne i j
     · simp [hf]
     · simp [hij, h i j hij _ (hg i j)]
@@ -332,14 +319,15 @@ private theorem range_diagonalMapHom
 variable [FaithfulSMul F E]
 
 /-- **The twisted commutant of a diagonal matrix.** Suppose that every element of `E` fixed by `σ`
-comes from `F`, that the entries `d i` of a diagonal matrix are not zero divisors, and that for
-`i ≠ j` the equation `d i * σ x = d j * x` has only the solution `x = 0`. Then the twisted commutant
-consists of the diagonal matrices with entries in `F`. -/
+comes from `F`, that multiplication by each entry `d i` of a diagonal matrix is injective, and that
+for `i ≠ j` the equation `d i * σ x = d j * x` has only the solution `x = 0`. Then the twisted
+commutant consists of the diagonal matrices with entries in `F`. -/
 noncomputable def diagonalEquivTwistedCommutant
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap F E)) (hd : ∀ i, IsLeftRegular (d i))
     (h : ∀ i j, i ≠ j → ∀ x, d i * σ x = d j * x → x = 0) :
     (ι → F) ≃ₐ[F] twistedCommutant σ (diagonal d) :=
-  (diagonalMapHom F E ι).equivOfRangeEq diagonalMapHom_injective (range_diagonalMapHom hσ hd h)
+  (diagonalMapAlgHom F E ι).equivOfRangeEq (diagonalMapAlgHom_injective F E ι)
+    (range_diagonalMapAlgHom hσ hd h)
 
 /-- The matrix attached to `f` by `Matrix.diagonalEquivTwistedCommutant` is the diagonal matrix with
 entries `f i`. -/
@@ -349,7 +337,7 @@ theorem coe_diagonalEquivTwistedCommutant_apply
     (h : ∀ i j, i ≠ j → ∀ x, d i * σ x = d j * x → x = 0) (f : ι → F) :
     (diagonalEquivTwistedCommutant hσ hd h f : Matrix ι ι E) =
       diagonal fun i ↦ algebraMap F E (f i) := by
-  rw [diagonalEquivTwistedCommutant, AlgHom.coe_equivOfRangeEq_apply, diagonalMapHom_apply]
+  rw [diagonalEquivTwistedCommutant, AlgHom.coe_equivOfRangeEq_apply, diagonalMapAlgHom_apply]
 
 /-- The family attached to a matrix `G` by `Matrix.diagonalEquivTwistedCommutant` consists of the
 diagonal entries of `G`, which come from `F`. -/

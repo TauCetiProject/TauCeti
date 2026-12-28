@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.IsomorphismClasses
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.LinearAlgebra.Matrix.TwistedCommutant
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Finite isocrystals and twisted conjugacy classes of matrices
@@ -142,48 +141,34 @@ theorem nonempty_iso_iff_mk_frobeniusMatrix_eq (e : Basis ι L D) (e' : Basis ι
     LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq (Φ := D.frobeniusEquiv)
       (Ψ := D'.frobeniusEquiv) e e'
 
-/-- The matrix in the basis `e` of the linear map underlying an endomorphism of a finite isocrystal,
-as a homomorphism of algebras. -/
-private def endToMatrix (e : Basis ι L D) : End D →ₐ[E] Matrix ι ι L where
-  __ := (LinearMap.toMatrixAlgEquiv e).toRingEquiv.toRingHom.comp D.endRingHom
-  commutes' c := by
-    simp [-endRingHom_apply, endRingHom_algebraMap,
-      IsScalarTower.algebraMap_apply E L (Matrix ι ι L) c]
-
-private theorem endToMatrix_apply (e : Basis ι L D) (f : End D) :
-    endToMatrix e f = LinearMap.toMatrix e e (D.endRingHom f) :=
-  -- `endToMatrix` is by definition the composite of `endRingHom` and `toMatrixAlgEquiv`.
-  LinearMap.toMatrixAlgEquiv_eq_toMatrix e (D.endRingHom f)
-
-private theorem endToMatrix_injective (e : Basis ι L D) : Function.Injective (endToMatrix e) := by
-  intro f g h
-  rw [endToMatrix_apply, endToMatrix_apply, EmbeddingLike.apply_eq_iff_eq] at h
-  exact D.endRingHom_injective h
-
-private theorem range_endToMatrix (e : Basis ι L D) :
-    (endToMatrix e).range =
-      Matrix.twistedCommutant (σ : L →ₐ[E] L) (D.frobeniusMatrix e : Matrix ι ι L) := by
-  ext g
-  obtain ⟨g, rfl⟩ := (LinearMap.toMatrix e e).surjective g
-  rw [Matrix.mem_twistedCommutant_iff, coe_frobeniusMatrix]
-  refine Iff.trans ?_ (LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq (Φ := D.frobenius) g)
-  rw [← mem_range_endRingHom]
-  simp only [AlgHom.mem_range, RingHom.mem_range, endToMatrix_apply, EmbeddingLike.apply_eq_iff_eq]
-
 /-- Let `A` be the matrix of the Frobenius of a finite isocrystal `D` in the basis `e`. Taking
 matrices in `e` identifies the endomorphism algebra of `D` with the algebra of all matrices `G` with
 `G A = A σ(G)`. For the isomorphisms, see `FiniteIsocrystal.isoEquivGL`. -/
 def endAlgEquivTwistedCommutant (e : Basis ι L D) {A : GL ι L} (h : D.frobeniusMatrix e = A) :
     End D ≃ₐ[E] Matrix.twistedCommutant (σ : L →ₐ[E] L) (A : Matrix ι ι L) :=
-  (endToMatrix e).equivOfRangeEq (endToMatrix_injective e) (h ▸ range_endToMatrix e)
+  -- `D` is only a vector space over `L`; its `E`-module structure is the restriction of scalars.
+  letI : Module E D := Module.compHom D (algebraMap E L)
+  haveI : IsScalarTower E L D := .of_compHom E L D
+  (D.endAlgEquivSemilinearCentralizer.trans
+    (semilinearCentralizerEquivTwistedCommutant (σ : L →ₐ[E] L) D.frobenius e)).trans
+      (Subalgebra.equivOfEq _ _ (by
+        rw [← h, coe_frobeniusMatrix]
+        -- The two sides differ in whether `σ` becomes a ring homomorphism directly or through
+        -- `L →ₐ[E] L`. By definition both have the same underlying function.
+        rfl))
 
 /-- The matrix attached to an endomorphism is the matrix of its underlying linear map. -/
 @[simp]
 theorem coe_endAlgEquivTwistedCommutant_apply (e : Basis ι L D) {A : GL ι L}
     (h : D.frobeniusMatrix e = A) (f : End D) :
     (endAlgEquivTwistedCommutant e h f : Matrix ι ι L) = LinearMap.toMatrix e e f.asHom.hom := by
-  rw [endAlgEquivTwistedCommutant, AlgHom.coe_equivOfRangeEq_apply, endToMatrix_apply,
-    endRingHom_apply]
+  let : Module E D := Module.compHom D (algebraMap E L)
+  have : IsScalarTower E L D := .of_compHom E L D
+  -- By definition `endAlgEquivTwistedCommutant` is the composite of the two equivalences below and
+  -- an equality of subalgebras, which does not change the matrix.
+  exact (coe_semilinearCentralizerEquivTwistedCommutant_apply (σ : L →ₐ[E] L) D.frobenius e
+    (D.endAlgEquivSemilinearCentralizer f)).trans
+      (congrArg (LinearMap.toMatrix e e) (coe_endAlgEquivSemilinearCentralizer_apply f))
 
 /-- The endomorphism attached to a matrix `G` is the linear map with matrix `G`. -/
 @[simp]
