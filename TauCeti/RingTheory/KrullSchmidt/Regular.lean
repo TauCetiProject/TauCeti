@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
-import Mathlib.RingTheory.Ideal.Span
 import TauCeti.Algebra.Polynomial.Idempotent
+import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
 /-!
 # Indecomposability of the left regular module
@@ -34,19 +34,8 @@ the unit with zero product has a zero summand. -/
 theorem IsIndecomposableModule.eq_zero_or_eq_zero_of_add_eq_one_of_mul_eq_zero
     {R : Type*} [Semiring R] (hR : IsIndecomposableModule R R)
     {x y : R} (h : x + y = 1) (hm : x * y = 0) : x = 0 ∨ y = 0 := by
-  have hy : y * y = y := by simpa [add_mul, hm] using congrArg (· * y) h
   rw [← Ideal.span_singleton_eq_bot, ← Ideal.span_singleton_eq_bot (x := y)]
-  apply hR.eq_bot_or_eq_bot
-  constructor
-  · refine Submodule.disjoint_def.mpr fun z hx hz ↦ ?_
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hx
-    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hz
-    calc
-      z = z * y := by rw [← hb, mul_assoc, hy]
-      _ = 0 := by rw [← ha, mul_assoc, hm, mul_zero]
-  · rw [codisjoint_iff, Ideal.eq_top_iff_one]
-    exact Submodule.mem_sup.mpr ⟨x, Ideal.mem_span_singleton_self _,
-      y, Ideal.mem_span_singleton_self _, h⟩
+  exact hR.eq_bot_or_eq_bot (Ideal.isCompl_span_singleton_of_mul_eq_zero_of_add_eq_one hm h)
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
@@ -64,17 +53,17 @@ theorem IsIndecomposableModule.of_injective_polynomial (hR : IsIndecomposableMod
   have hc : a * b = b * a := by
     apply h₁
     rw [map_mul, map_mul]
-    apply Polynomial.commute_of_add_eq_one (by rw [← map_add, hab, map_one])
+    apply Polynomial.commute_of_add_eq_one_of_commute_coeff_zero
+      (by rw [← map_add, hab, map_one])
     rw [h₀, h₀]
     exact Algebra.commutes _ _
   have hm : a * b = 0 := Submodule.disjoint_def.mp h.disjoint _
     (by rw [hc]; exact Ideal.mul_mem_left U b ha) (Ideal.mul_mem_left V a hb)
   have zero {x y : A} (hs : x + y = 1) (hp : x * y = 0) (hx : ε x = 0) : x = 0 := by
-    have hi : x * x = x := by simpa [mul_add, hp] using congrArg (x * ·) hs
     apply h₁
     rw [map_zero]
     apply Polynomial.eq_zero_of_isIdempotentElem_of_coeff_zero_eq_zero
-    · exact (map_mul f x x).symm.trans (congrArg f hi)
+    · exact (IsIdempotentElem.of_mul_add hp hs).1.map f
     · rw [h₀, hx, map_zero]
   rcases hR.eq_zero_or_eq_zero_of_add_eq_one_of_mul_eq_zero (x := ε a) (y := ε b)
     (by rw [← map_add, hab, map_one]) (by rw [← map_mul, hm, map_zero]) with hₐ | hᵦ

@@ -25,8 +25,8 @@ the preimage of a subset of `Spec R`, so it is empty if it does not meet a given
 
 * `Polynomial.eq_zero_of_isIdempotentElem_of_coeff_zero_eq_zero` detects zero idempotents
   by the constant coefficient over any semiring.
-* `Polynomial.commute_of_add_eq_one` reduces commutation to the constant coefficients
-  for a decomposition of one.
+* `Polynomial.commute_of_add_eq_one_of_commute_coeff_zero` reduces commutation to the
+  constant coefficients for a decomposition of one.
 * `Polynomial.eq_zero_of_isIdempotentElem_of_eval_eq_zero`: an idempotent polynomial with a zero in
   `R` is zero.
 
@@ -55,8 +55,8 @@ theorem eq_zero_of_isIdempotentElem_of_coeff_zero_eq_zero (hp : IsIdempotentElem
 
 /-- Polynomials summing to one commute if their constant coefficients do, even when
 addition in the coefficient semiring does not admit cancellation. -/
-theorem commute_of_add_eq_one (h : p + q = 1) (hc : Commute (p.coeff 0) (q.coeff 0)) :
-    Commute p q := by
+theorem commute_of_add_eq_one_of_commute_coeff_zero (h : p + q = 1)
+    (hc : Commute (p.coeff 0) (q.coeff 0)) : Commute p q := by
   -- The positive-degree parts of the two products are additive inverses of the same term.
   have h₁ : divX (p * p + q) + divX (p * q) = 0 := by
     rw [← divX_add, add_right_comm, ← mul_add, h, mul_one, h, divX_one]

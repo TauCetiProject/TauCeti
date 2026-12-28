@@ -23,10 +23,11 @@ public section
 
 namespace TauCeti.Dihedral.WordAlgebra
 
-/-- The submodules of the left regular module are not totally ordered. Each generator
-can vanish under a homomorphism in which the other survives. -/
+/-- Over any nontrivial commutative semiring the submodules of the left regular module
+are not totally ordered, for every `q` including zero. -/
 theorem not_total_submodule (R : Type*) [CommSemiring R] [Nontrivial R] (q : ℕ) :
     ¬ Std.Total (α := Submodule (WordAlgebra R q) (WordAlgebra R q)) (· ≤ ·) := by
+  -- Each generator can vanish under a homomorphism in which the other survives.
   have hx : letter R 1 false ≠ 0 := by
     intro h
     exact longest_ne_zero R 1 (by simp [longest_def, h])

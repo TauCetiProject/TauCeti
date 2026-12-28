@@ -118,7 +118,7 @@ private lemma mul_complement_other (R : Type*) [CommSemiring R] {i j : J}
     exact ⟨by omega, by omega, hb.symm⟩
 
 /-- A nonzero element can be multiplied on either side by the same element to give a
-nonzero scalar multiple of the longest word. The scalar is a shortest word's coefficient. -/
+nonzero scalar multiple of the longest word. -/
 theorem exists_mul_eq_smul_longest [NeZero q] {a : WordAlgebra R q} (ha : a ≠ 0) :
     ∃ (b : WordAlgebra R q) (c : R), c ≠ 0 ∧
       b * a = c • longest R q ∧ a * b = c • longest R q := by

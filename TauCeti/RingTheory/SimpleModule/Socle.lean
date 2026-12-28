@@ -25,6 +25,7 @@ is everything exactly when the module is semisimple.
 ## Main results
 
 * `TauCeti.le_socle` and `TauCeti.socle_le`: the defining supremum property.
+* `LinearEquiv.map_socle`: a semilinear equivalence preserves the socle.
 * `TauCeti.socle_le_ker_of_forall_not_injective`: test vanishing on simple submodules.
 * `TauCeti.socle_ne_bot_iff_exists_isAtom`: the socle is nonzero exactly when the module has a
   simple submodule, that is, an atom of its submodule lattice.
@@ -55,6 +56,16 @@ theorem le_socle {m : Submodule R M} (hm : IsSimpleModule R m) : m ≤ socle R M
 theorem socle_le {N : Submodule R M} (h : ∀ m : Submodule R M, IsSimpleModule R m → m ≤ N) :
     socle R M ≤ N :=
   sSup_le h
+
+/-- A semilinear equivalence carries the socle onto the socle. -/
+theorem _root_.LinearEquiv.map_socle {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
+    {σ : R →+* S} {τ : S →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    (e : M ≃ₛₗ[σ] N) : (socle R M).map e.toLinearMap = socle S N := by
+  rw [← Submodule.orderIsoMapComap_apply e, socle, socle,
+    OrderIso.map_sSup_eq_sSup_symm_preimage]
+  congr 1
+  ext p
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, isSimpleModule_iff_isAtom, OrderIso.isAtom_iff]
 
 /-- The socle is nonzero exactly when the module has a simple submodule, that is, an atom of its
 submodule lattice. -/
