@@ -42,15 +42,15 @@ composite above is the unit of one adjunction followed by the counit of the othe
 
 ## Main definitions
 
-* `TauCeti.PowerRep.diagonalInvariant` and `TauCeti.PowerRep.diagonalForm`: the maps `a` and `b` as
-  maps of the restriction of `V ⊠ W` to the diagonal.
+* `TauCeti.PowerRep.toDiagonalExternalTensor` and `TauCeti.PowerRep.ofDiagonalExternalTensor`: the
+  maps `a` and `b` as maps to and from the restriction of `V ⊠ W` to the diagonal.
 * `TauCeti.ExcursionDatum.twoLeg`: the excursion datum of `a`, `b`, `γ₁` and `γ₂`.
 
 ## Main results
 
-* `TauCeti.PowerRepAction.RepLinear.creation_diagonalInvariant` and
-  `TauCeti.PowerRepAction.RepLinear.annihilation_diagonalForm`: the creation and annihilation maps
-  of the datum are the images of `a` and `b`.
+* `TauCeti.PowerRepAction.RepLinear.creation_toDiagonalExternalTensor` and
+  `TauCeti.PowerRepAction.RepLinear.annihilation_ofDiagonalExternalTensor`: the creation and
+  annihilation maps of the datum are the images of `a` and `b`.
 * `TauCeti.PowerRepAction.RepLinear.asHom_excursionOperator_twoLeg`: the formula for the operator.
 * `TauCeti.PowerRepAction.RepLinear.excursionOperator_twoLeg_eq_mul_inv`: the operator depends only
   on `γ₁ * γ₂⁻¹`.
@@ -75,7 +75,7 @@ namespace TauCeti
 
 variable {R : Type u} [CommRing R] {H N : CommHopfAlgCat.{u} R}
 
-/-! ### Invariants and coinvariants of an external tensor product on the diagonal -/
+/-! ### Maps between the unit and an external tensor product on the diagonal -/
 
 namespace PowerRep
 
@@ -83,58 +83,58 @@ variable {I : Type*} [Finite I] {V W : PowerRep R H I}
 
 /-- A map `a : 1 ⟶ V ⊗ W` of representations of `G^I`, as a map from the unit to the restriction of
 `V ⊠ W` to the diagonal `G` of `G^(I ⊕ I)`. -/
-noncomputable def diagonalInvariant (a : 𝟙_ _ ⟶ V ⊗ W) :
+noncomputable def toDiagonalExternalTensor (a : 𝟙_ _ ⟶ V ⊗ W) :
     𝟙_ _ ⟶ (diagonal R H (I ⊕ I)).obj (externalTensor V W) :=
   ε (diagonal R H I) ≫ (diagonal R H I).map a ≫ δ (diagonal R H I) V W ≫
     (diagonalExternalTensorIso V W).inv
 
-/-- The defining formula of `diagonalInvariant`. -/
-theorem diagonalInvariant_def (a : 𝟙_ _ ⟶ V ⊗ W) :
-    diagonalInvariant a = ε (diagonal R H I) ≫ (diagonal R H I).map a ≫ δ (diagonal R H I) V W ≫
-      (diagonalExternalTensorIso V W).inv :=
+/-- The defining formula of `toDiagonalExternalTensor`. -/
+theorem toDiagonalExternalTensor_def (a : 𝟙_ _ ⟶ V ⊗ W) :
+    toDiagonalExternalTensor a = ε (diagonal R H I) ≫ (diagonal R H I).map a ≫
+      δ (diagonal R H I) V W ≫ (diagonalExternalTensorIso V W).inv :=
   (rfl)
 
 /-- A map `b : V ⊗ W ⟶ 1` of representations of `G^I`, as a map to the unit from the restriction of
 `V ⊠ W` to the diagonal `G` of `G^(I ⊕ I)`. -/
-noncomputable def diagonalForm (b : V ⊗ W ⟶ 𝟙_ _) :
+noncomputable def ofDiagonalExternalTensor (b : V ⊗ W ⟶ 𝟙_ _) :
     (diagonal R H (I ⊕ I)).obj (externalTensor V W) ⟶ 𝟙_ _ :=
   (diagonalExternalTensorIso V W).hom ≫ μ (diagonal R H I) V W ≫ (diagonal R H I).map b ≫
     η (diagonal R H I)
 
-/-- The defining formula of `diagonalForm`. -/
-theorem diagonalForm_def (b : V ⊗ W ⟶ 𝟙_ _) :
-    diagonalForm b = (diagonalExternalTensorIso V W).hom ≫ μ (diagonal R H I) V W ≫
+/-- The defining formula of `ofDiagonalExternalTensor`. -/
+theorem ofDiagonalExternalTensor_def (b : V ⊗ W ⟶ 𝟙_ _) :
+    ofDiagonalExternalTensor b = (diagonalExternalTensorIso V W).hom ≫ μ (diagonal R H I) V W ≫
       (diagonal R H I).map b ≫ η (diagonal R H I) :=
   (rfl)
 
-/-- The map `diagonalInvariant a` has the same linear map as `a`. -/
+/-- The map `toDiagonalExternalTensor a` has the same linear map as `a`. -/
 @[simp]
-theorem diagonalInvariant_toLinearMap (a : 𝟙_ _ ⟶ V ⊗ W) :
-    (diagonalInvariant a).hom.hom.toLinearMap = a.hom.hom.toLinearMap := by
+theorem toDiagonalExternalTensor_toLinearMap (a : 𝟙_ _ ⟶ V ⊗ W) :
+    (toDiagonalExternalTensor a).hom.hom.toLinearMap = a.hom.hom.toLinearMap := by
   have hε : (ε (diagonal R H I)).hom.hom.toLinearMap = LinearMap.id := by
     rw [repPullbackProjective_ε_hom]
     exact repPullback_ε_toLinearMap R H _
   have hδ : (δ (diagonal R H I) V W).hom.hom.toLinearMap = LinearMap.id := by
     rw [repPullbackProjective_δ_hom]
     exact repPullback_δ_toLinearMap R H _ _ _
-  rw [diagonalInvariant_def]
+  rw [toDiagonalExternalTensor_def]
   -- The restriction to the diagonal keeps the modules and the linear maps, by definition.
   refine LinearMap.ext fun (r : R) ↦ ?_
   refine (LinearMap.congr_fun (diagonalExternalTensorIso_inv_toLinearMap V W) _).trans ?_
   refine (LinearMap.congr_fun hδ _).trans ?_
   exact congrArg a.hom.hom.toLinearMap (LinearMap.congr_fun hε r)
 
-/-- The map `diagonalForm b` has the same linear map as `b`. -/
+/-- The map `ofDiagonalExternalTensor b` has the same linear map as `b`. -/
 @[simp]
-theorem diagonalForm_toLinearMap (b : V ⊗ W ⟶ 𝟙_ _) :
-    (diagonalForm b).hom.hom.toLinearMap = b.hom.hom.toLinearMap := by
+theorem ofDiagonalExternalTensor_toLinearMap (b : V ⊗ W ⟶ 𝟙_ _) :
+    (ofDiagonalExternalTensor b).hom.hom.toLinearMap = b.hom.hom.toLinearMap := by
   have hη : (η (diagonal R H I)).hom.hom.toLinearMap = LinearMap.id := by
     rw [repPullbackProjective_η_hom]
     exact repPullback_η_toLinearMap R H _
   have hμ : (μ (diagonal R H I) V W).hom.hom.toLinearMap = LinearMap.id := by
     rw [repPullbackProjective_μ_hom]
     exact repPullback_μ_toLinearMap R H _ _ _
-  rw [diagonalForm_def]
+  rw [ofDiagonalExternalTensor_def]
   -- The restriction to the diagonal keeps the modules and the linear maps, by definition.
   refine LinearMap.ext fun (x : V.obj ⊗[R] W.obj) ↦ ?_
   refine (LinearMap.congr_fun hη _).trans (congrArg b.hom.hom.toLinearMap ?_)
@@ -143,10 +143,11 @@ theorem diagonalForm_toLinearMap (b : V ⊗ W ⟶ 𝟙_ _) :
 
 /-- The composite of the two maps on the diagonal is the restriction of `a ≫ b`. -/
 @[reassoc]
-theorem diagonalInvariant_comp_diagonalForm (a : 𝟙_ _ ⟶ V ⊗ W) (b : V ⊗ W ⟶ 𝟙_ _) :
-    diagonalInvariant a ≫ diagonalForm b =
+theorem toDiagonalExternalTensor_comp_ofDiagonalExternalTensor (a : 𝟙_ _ ⟶ V ⊗ W)
+    (b : V ⊗ W ⟶ 𝟙_ _) :
+    toDiagonalExternalTensor a ≫ ofDiagonalExternalTensor b =
       ε (diagonal R H I) ≫ (diagonal R H I).map (a ≫ b) ≫ η (diagonal R H I) := by
-  simp [diagonalInvariant_def, diagonalForm_def]
+  simp [toDiagonalExternalTensor_def, ofDiagonalExternalTensor_def]
 
 end PowerRep
 
@@ -159,14 +160,14 @@ section Fusion
 variable {Γ : Type v} [Monoid Γ] {E : Type w} [Category.{x} E] [MonoidalCategory E] [Preadditive E]
   [Linear R E] (T : PowerRepAction R H Γ E) {I : Type} [Finite I] {V W : PowerRep R H I}
 
-/-- The value of the functor of one leg at `diagonalInvariant a` is the image of `a` under the
-functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
-theorem map_diagonalInvariant_comp_diagonalIso_hom (a : 𝟙_ _ ⟶ V ⊗ W) :
-    (ε (T.functor Unit) ≫ (T.functor Unit).map (PowerRep.diagonalInvariant a)).hom ≫
+/-- The value of the functor of one leg at `toDiagonalExternalTensor a` is the image of `a`
+under the functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
+theorem map_toDiagonalExternalTensor_comp_diagonalIso_hom (a : 𝟙_ _ ⟶ V ⊗ W) :
+    (ε (T.functor Unit) ≫ (T.functor Unit).map (PowerRep.toDiagonalExternalTensor a)).hom ≫
         (T.diagonalIso (PowerRep.externalTensor V W)).hom =
       (ε (T.functor I) ≫ (T.functor I).map a ≫ δ (T.functor I) V W).hom ≫
         (T.externalTensorIso V W).inv.hom := by
-  rw [PowerRep.diagonalInvariant_def]
+  rw [PowerRep.toDiagonalExternalTensor_def]
   -- `e` is the comparison with the tensor product, not the external product, as target.
   let e : ((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).V ≅
       ((T.functor I).obj V).V ⊗ ((T.functor I).obj W).V :=
@@ -186,14 +187,14 @@ theorem map_diagonalInvariant_comp_diagonalIso_hom (a : 𝟙_ _ ⟶ V ⊗ W) :
   simp only [Functor.map_comp, Action.comp_hom, Category.assoc, reassoc_of% h5]
   rw [← h2, reassoc_of% h3, reassoc_of% h4]
 
-/-- The value of the functor of one leg at `diagonalForm b` is the image of `b` under the
-functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
-theorem diagonalIso_inv_comp_map_diagonalForm (b : V ⊗ W ⟶ 𝟙_ _) :
+/-- The value of the functor of one leg at `ofDiagonalExternalTensor b` is the image of `b`
+under the functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
+theorem diagonalIso_inv_comp_map_ofDiagonalExternalTensor (b : V ⊗ W ⟶ 𝟙_ _) :
     (T.diagonalIso (PowerRep.externalTensor V W)).inv ≫
-      ((T.functor Unit).map (PowerRep.diagonalForm b) ≫ η (T.functor Unit)).hom =
+      ((T.functor Unit).map (PowerRep.ofDiagonalExternalTensor b) ≫ η (T.functor Unit)).hom =
       (T.externalTensorIso V W).hom.hom ≫
         (μ (T.functor I) V W ≫ (T.functor I).map b ≫ η (T.functor I)).hom := by
-  rw [PowerRep.diagonalForm_def]
+  rw [PowerRep.ofDiagonalExternalTensor_def]
   let e : ((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).V ≅
       ((T.functor I).obj V).V ⊗ ((T.functor I).obj W).V :=
     (Action.forget E _).mapIso (T.externalTensorIso V W)
@@ -227,8 +228,10 @@ noncomputable def ExcursionDatum.twoLeg (n : H ⟶ N) {Γ : Type v} {I : Type} [
     ExcursionDatum n Γ where
   I := I ⊕ I
   V := PowerRep.externalTensor V W
-  α := ε (repRestrictProjective n) ≫ (repRestrictProjective n).map (PowerRep.diagonalInvariant a)
-  β := (repRestrictProjective n).map (PowerRep.diagonalForm b) ≫ η (repRestrictProjective n)
+  α := ε (repRestrictProjective n) ≫
+    (repRestrictProjective n).map (PowerRep.toDiagonalExternalTensor a)
+  β := (repRestrictProjective n).map (PowerRep.ofDiagonalExternalTensor b) ≫
+    η (repRestrictProjective n)
   γ := Sum.elim γ₁ γ₂
 
 namespace PowerRepAction.RepLinear
@@ -246,35 +249,35 @@ variable {Γ : Type v} [Monoid Γ] {T : PowerRepAction R H Γ E}
 
 /-- The creation map of `a : 1 ⟶ V ⊗ W`, as a map of the diagonal, is the image of `a` under the
 functor for `I`. -/
-theorem creation_diagonalInvariant (a : 𝟙_ _ ⟶ V ⊗ W) :
+theorem creation_toDiagonalExternalTensor (a : 𝟙_ _ ⟶ V ⊗ W) :
     L.creation h hp (PowerRep.externalTensor V W)
         (ε (repRestrictProjective n) ≫
-          (repRestrictProjective n).map (PowerRep.diagonalInvariant a)) =
+          (repRestrictProjective n).map (PowerRep.toDiagonalExternalTensor a)) =
       (ε (T.functor I) ≫ (T.functor I).map a ≫ δ (T.functor I) V W).hom ≫
         (T.externalTensorIso V W).inv.hom :=
-  (L.creation_map h hp _ _).trans (T.map_diagonalInvariant_comp_diagonalIso_hom a)
+  (L.creation_map h hp _ _).trans (T.map_toDiagonalExternalTensor_comp_diagonalIso_hom a)
 
 /-- The annihilation map of `b : V ⊗ W ⟶ 1`, as a map of the diagonal, is the image of `b` under the
 functor for `I`. -/
-theorem annihilation_diagonalForm (b : V ⊗ W ⟶ 𝟙_ _) :
+theorem annihilation_ofDiagonalExternalTensor (b : V ⊗ W ⟶ 𝟙_ _) :
     L.annihilation h hp (PowerRep.externalTensor V W)
-        ((repRestrictProjective n).map (PowerRep.diagonalForm b) ≫
+        ((repRestrictProjective n).map (PowerRep.ofDiagonalExternalTensor b) ≫
           η (repRestrictProjective n)) =
       (T.externalTensorIso V W).hom.hom ≫
         (μ (T.functor I) V W ≫ (T.functor I).map b ≫ η (T.functor I)).hom :=
-  (L.annihilation_map h hp _ _).trans (T.diagonalIso_inv_comp_map_diagonalForm b)
+  (L.annihilation_map h hp _ _).trans (T.diagonalIso_inv_comp_map_ofDiagonalExternalTensor b)
 
 /-- The creation map of `a : 1 ⟶ V ⊗ W` is fixed by the tuples that are equal on the two blocks of
 legs. -/
-theorem creation_diagonalInvariant_comp_ρ (a : 𝟙_ _ ⟶ V ⊗ W) (γ : I → Γ) :
+theorem creation_toDiagonalExternalTensor_comp_ρ (a : 𝟙_ _ ⟶ V ⊗ W) (γ : I → Γ) :
     L.creation h hp (PowerRep.externalTensor V W)
           (ε (repRestrictProjective n) ≫
-            (repRestrictProjective n).map (PowerRep.diagonalInvariant a)) ≫
+            (repRestrictProjective n).map (PowerRep.toDiagonalExternalTensor a)) ≫
         (((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).ρ (Sum.elim γ γ)).asHom =
       L.creation h hp (PowerRep.externalTensor V W)
         (ε (repRestrictProjective n) ≫
-          (repRestrictProjective n).map (PowerRep.diagonalInvariant a)) := by
-  rw [creation_diagonalInvariant]
+          (repRestrictProjective n).map (PowerRep.toDiagonalExternalTensor a)) := by
+  rw [creation_toDiagonalExternalTensor]
   -- The external product has the underlying object of the tensor product, by definition.
   refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
     ((T.externalTensorIso V W).inv.comm (Sum.elim γ γ)).symm).trans ?_)
@@ -284,15 +287,15 @@ theorem creation_diagonalInvariant_comp_ρ (a : 𝟙_ _ ⟶ V ⊗ W) (γ : I →
 
 /-- The annihilation map of `b : V ⊗ W ⟶ 1` is fixed by the tuples that are equal on the two blocks
 of legs. -/
-theorem ρ_comp_annihilation_diagonalForm (b : V ⊗ W ⟶ 𝟙_ _) (γ : I → Γ) :
+theorem ρ_comp_annihilation_ofDiagonalExternalTensor (b : V ⊗ W ⟶ 𝟙_ _) (γ : I → Γ) :
     (((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).ρ (Sum.elim γ γ)).asHom ≫
         L.annihilation h hp (PowerRep.externalTensor V W)
-          ((repRestrictProjective n).map (PowerRep.diagonalForm b) ≫
+          ((repRestrictProjective n).map (PowerRep.ofDiagonalExternalTensor b) ≫
             η (repRestrictProjective n)) =
       L.annihilation h hp (PowerRep.externalTensor V W)
-        ((repRestrictProjective n).map (PowerRep.diagonalForm b) ≫
+        ((repRestrictProjective n).map (PowerRep.ofDiagonalExternalTensor b) ≫
           η (repRestrictProjective n)) := by
-  rw [annihilation_diagonalForm]
+  rw [annihilation_ofDiagonalExternalTensor]
   -- The external product has the underlying object of the tensor product, by definition.
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
     ((T.externalTensorIso V W).hom.comm (Sum.elim γ γ))).trans ?_)
@@ -308,31 +311,33 @@ theorem asHom_excursionOperator_twoLeg (a : 𝟙_ _ ⟶ V ⊗ W) (b : V ⊗ W �
       (T.functor I).twoLegCoefficient a b γ₁ γ₂ := by
   rw [excursionOperator_def, asHom_excursion, Functor.twoLegCoefficient_eq_coefficient]
   refine (congrArg₂ (((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).coefficient · ·
-    (Sum.elim γ₁ γ₂)) (L.creation_diagonalInvariant h hp a)
-      (L.annihilation_diagonalForm h hp b)).trans ?_
+    (Sum.elim γ₁ γ₂)) (L.creation_toDiagonalExternalTensor h hp a)
+      (L.annihilation_ofDiagonalExternalTensor h hp b)).trans ?_
   exact Action.coefficient_iso (T.externalTensorIso V W).symm _ _ _
 
 /-- For an exact pairing `(V, W)`, the creation map of the coevaluation is the coevaluation of the
 image pairing. -/
-theorem creation_diagonalInvariant_coevaluation [ExactPairing V W] :
+theorem creation_toDiagonalExternalTensor_coevaluation [ExactPairing V W] :
     L.creation h hp (PowerRep.externalTensor V W)
         (ε (repRestrictProjective n) ≫
-          (repRestrictProjective n).map (PowerRep.diagonalInvariant (η_ V W))) =
+          (repRestrictProjective n).map (PowerRep.toDiagonalExternalTensor (η_ V W))) =
       (@ExactPairing.coevaluation _ _ _ ((T.functor I).obj V) ((T.functor I).obj W)
         ((T.functor I).mapExactPairing V W)).hom ≫ (T.externalTensorIso V W).inv.hom := by
-  rw [creation_diagonalInvariant, Functor.mapExactPairing_coevaluation]
+  rw [creation_toDiagonalExternalTensor, Functor.mapExactPairing_coevaluation]
 
 /-- For an exact pairing `(V, W)`, the annihilation map of the braiding followed by the evaluation
 is the evaluation of the image of the swapped pairing `(W, V)`. -/
-theorem annihilation_diagonalForm_evaluation [ExactPairing V W] :
+theorem annihilation_ofDiagonalExternalTensor_evaluation [ExactPairing V W] :
     L.annihilation h hp (PowerRep.externalTensor V W)
-        ((repRestrictProjective n).map (PowerRep.diagonalForm ((β_ V W).hom ≫ ε_ V W)) ≫
+        ((repRestrictProjective n).map
+            (PowerRep.ofDiagonalExternalTensor ((β_ V W).hom ≫ ε_ V W)) ≫
           η (repRestrictProjective n)) =
       (T.externalTensorIso V W).hom.hom ≫
         (@ExactPairing.evaluation _ _ _ ((T.functor I).obj W) ((T.functor I).obj V)
           (letI := BraidedCategory.exactPairing_swap V W
            (T.functor I).mapExactPairing W V)).hom := by
-  rw [annihilation_diagonalForm, Functor.mapExactPairing_evaluation, exactPairing_swap_evaluation]
+  rw [annihilation_ofDiagonalExternalTensor, Functor.mapExactPairing_evaluation,
+    exactPairing_swap_evaluation]
 
 /-- Maps `f : V ⟶ V'` and `g : W ⟶ W'` can be moved from `a` to `b`. -/
 theorem excursionOperator_twoLeg_comp_tensorHom {V' W' : PowerRep R H I} (a : 𝟙_ _ ⟶ V ⊗ W)
