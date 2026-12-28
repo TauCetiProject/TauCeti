@@ -316,12 +316,12 @@ theorem dist_le_of_norm_mfderiv_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
         (hseg hz))).of_le (by simp)) hK)
 
 omit [IsManifold I ∞ M] in
-/-- If the differential stretches lengths by at most a factor of `K` outside radius `a`,
-then for each `x` with `a ≤ ‖x‖`, some point `y` on the sphere of radius `a` satisfies
+/-- If the differential stretches lengths by at most a factor of `K` on the closed annulus
+`a ≤ ‖z‖ ≤ ‖x‖`, then some point `y` on the sphere of radius `a` satisfies
 `dist (φ y) (φ x) ≤ K * (‖x‖ - a)`. -/
 theorem exists_norm_eq_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
     {a K : ℝ} {x : EuclideanSpace ℝ (Fin n)} (ha : R < a) (hx : a ≤ ‖x‖)
-    (hK : ∀ z, a ≤ ‖z‖ → ∀ v : EuclideanSpace ℝ (Fin n),
+    (hK : ∀ z, a ≤ ‖z‖ → ‖z‖ ≤ ‖x‖ → ∀ v : EuclideanSpace ℝ (Fin n),
       ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z v‖ ≤ K * ‖v‖) :
     ∃ y, ‖y‖ = a ∧ dist (φ y) (φ x) ≤ K * (‖x‖ - a) := by
   have ha0 := h.radius_pos.trans ha
@@ -334,10 +334,12 @@ theorem exists_norm_eq_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
     have hz' := norm_sub_le_of_mem_segment hz
     rw [norm_sub_rev x₀ x, hnorm] at hz'
     linarith [norm_le_norm_add_norm_sub z x]
+  have hball : segment ℝ x₀ x ⊆ closedBall 0 ‖x‖ :=
+    (convex_closedBall _ _).segment_subset (by simpa [hx₀] using hx) (by simp)
   refine ⟨x₀, hx₀, ?_⟩
   rw [← hnorm]
   exact h.dist_le_of_norm_mfderiv_le (fun z hz ↦ by simpa using ha.trans_le (hseg hz))
-    fun z hz ↦ hK z (hseg hz) _
+    fun z hz ↦ hK z (hseg hz) (mem_closedBall_zero_iff.mp (hball hz)) _
 
 omit [IsManifold I ∞ M] in
 /-- The upper half of the asymptotics: for `ε > 0`, the distance from a fixed point is at most
@@ -362,7 +364,7 @@ private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht :
   refine ⟨a, K, fun x hx ↦ ?_⟩
   have ha : R < a := by linarith [le_max_right r R]
   obtain ⟨x₀, hx₀, hseg_dist⟩ := h.exists_norm_eq_dist_le ha hx.le (K := 1 + ε)
-    fun z hz v ↦ by linarith [(abs_le.mp (hr (hext hz).1 v)).2]
+    fun z hz _ v ↦ by linarith [(abs_le.mp (hr (hext hz).1 v)).2]
   have hKx : dist p (φ x₀) ≤ K := (Real.le_norm_self _).trans (hK x₀ (by simp [hx₀]))
   linarith [dist_triangle p (φ x₀) (φ x), mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + ε) ha0.le]
 

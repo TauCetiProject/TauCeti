@@ -89,7 +89,7 @@ private theorem abs_dist_sub_norm_le_double (h : IsAsymptoticallyEuclideanEnd I 
       linarith
     linarith [(abs_le.mp (hD y hy)).1]
   · obtain ⟨y, hy, hu⟩ := h.exists_norm_eq_dist_le ha (x := x) (by linarith) (K := 1 + ε)
-      fun z hz v ↦ by linarith [(abs_le.mp (hε z hz v)).2]
+      fun z hz _ v ↦ by linarith [(abs_le.mp (hε z hz v)).2]
     rw [hx] at hu
     linarith [(abs_le.mp (hD y hy)).2, dist_triangle p (φ y) (φ x)]
 
