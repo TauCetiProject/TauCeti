@@ -38,9 +38,11 @@ Both are thick tensor ideals, and the inclusion of `S` has a right adjoint: `S` 
 ideal. The idempotent triangle is determined by `S`, up to a unique isomorphism that is the
 identity on the unit.
 
-Balmer and Favi attach to a point of the spectrum an object `E₁ ⊗ F₂`, where `E₁` and `F₂` come from
-two idempotent triangles that are not determined by the point (Lemma 7.4 and Corollary 7.5 of the
-paper below show that `E₁ ⊗ F₂` is). The categorical part of their argument is a criterion for
+A point `P` of the spectrum is *weakly visible* if `{P} = Y₁ \ Y₂` for Thomason subsets `Y₁` and
+`Y₂`. The Balmer–Favi idempotent at a weakly visible point is `E₁ ⊗ F₂`, where `E₁` and `F₂` come
+from the idempotent triangles of `Y₁` and `Y₂`. The point does not necessarily determine these two
+triangles, but it determines `E₁ ⊗ F₂` up to isomorphism, by Lemma 7.4 and Corollary 7.5 of the
+paper of Balmer and Favi below. The categorical part of their argument is a criterion for
 `E₁ ⊗ F₂ ≅ E₁' ⊗ F₂'` in terms of vanishing tensor products. It holds for arbitrary distinguished
 triangles on the unit.
 
@@ -86,8 +88,8 @@ idempotents `E` and `E'` and right idempotents `F` and `F'`. Then
 ## References
 
 * P. Balmer and G. Favi, *Generalized tensor idempotents and the telescope conjecture*,
-  Proc. Lond. Math. Soc. 102 (2011), Proposition 3.1, Definition 3.2, Theorem 3.5 and
-  Proposition 3.11.
+  Proc. Lond. Math. Soc. 102 (2011), Proposition 3.1, Definition 3.2, Theorem 3.5,
+  Proposition 3.11, Lemma 7.4 and Corollary 7.5.
 -/
 
 public section
@@ -195,11 +197,11 @@ Lemma 7.4 and Corollary 7.5. Let
 If `E₁ ⊗ F₂` is killed by `F₁'` and by `E₂'`, and `E₁' ⊗ F₂'` is killed by `F₁` and by `E₂`, then
 `E₁ ⊗ F₂ ≅ E₁' ⊗ F₂'`.
 
-The motivation, which is not part of the statement, is the Balmer–Favi idempotent at a point `P` of
-the spectrum. It is `E₁ ⊗ F₂` for the idempotent triangles of two Thomason subsets `Y₁` and `Y₂`
-with `Y₁ \ Y₂ = {P}`. For a second pair `Y₁'` and `Y₂'`, the first two conditions correspond to
-`Y₁ \ Y₂` being contained in `Y₁'` and disjoint from `Y₂'`, and the other two to the same with the
-pairs exchanged. So together they correspond to `Y₁ \ Y₂ = Y₁' \ Y₂'`. -/
+The motivation, which is not part of the statement, is the Balmer–Favi idempotent at a weakly
+visible point `P` of the spectrum. It is `E₁ ⊗ F₂` for the idempotent triangles of two Thomason
+subsets `Y₁` and `Y₂` with `Y₁ \ Y₂ = {P}`. For a second pair `Y₁'` and `Y₂'`, the first two
+conditions correspond to `Y₁ \ Y₂` being contained in `Y₁'` and disjoint from `Y₂'`, and the other
+two to the same with the pairs exchanged. So together they correspond to `Y₁ \ Y₂ = Y₁' \ Y₂'`. -/
 theorem nonempty_tensorObj_iso_tensorObj_of_isZero {E₁ F₁ E₂ F₂ E₁' F₁' E₂' F₂' : C}
     {ε₁ : E₁ ⟶ 𝟙_ C} {η₁ : 𝟙_ C ⟶ F₁} {δ₁ : F₁ ⟶ E₁⟦(1 : ℤ)⟧}
     {ε₂ : E₂ ⟶ 𝟙_ C} {η₂ : 𝟙_ C ⟶ F₂} {δ₂ : F₂ ⟶ E₂⟦(1 : ℤ)⟧}
