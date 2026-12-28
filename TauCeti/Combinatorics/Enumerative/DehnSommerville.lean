@@ -30,7 +30,7 @@ formula for `μ(s, t)` only when `t` is the greatest element of the poset or int
 ## Main results
 
 * `TauCeti.sum_Ico_sub_one_pow_grade_sub`: the equations for an interval `[a, b]`, as an identity
-  between sums over the elements `a ≤ t < b`, evaluated at an element of a commutative ring.
+  between sums over the elements `a ≤ t < b`, evaluated at an element of a ring.
 * `TauCeti.sum_card_grade_mul_X_sub_one_pow`: the equations as an identity in `ℤ[X]`.
 * `TauCeti.card_grade_eq_sum_Ico_choose_mul`: the equations as linear relations
   `W i = ∑_{i ≤ j < n} (-1)^(n - 1 - j) * (j choose i) * W j`.
@@ -54,11 +54,11 @@ variable {P R : Type*} [PartialOrder P] [LocallyFiniteOrder P] [GradeOrder ℕ P
 
 /-- **The Dehn–Sommerville equations** for an interval `[a, b]` of a graded poset. Suppose that
 `[a, t]` is isomorphic to the lattice of subsets of a set with `grade t - grade a` elements for
-every `a ≤ t < b`, and that `μ(t, b) = (-1)^(grade b - grade t)` in the commutative ring `R` for
-every `a ≤ t < b`. Then, for every `x` in `R`,
+every `a ≤ t < b`, and that `μ(t, b) = (-1)^(grade b - grade t)` in the ring `R`, which need not be
+commutative, for every `a ≤ t < b`. Then, for every `x` in `R`,
 `∑_{a ≤ t < b} (x - 1)^(grade t - grade a)` is equal to
 `∑_{a ≤ t < b} (-1)^(grade b - 1 - grade t) * x^(grade t - grade a)`. -/
-theorem sum_Ico_sub_one_pow_grade_sub [DecidableEq P] [CommRing R] {a b : P}
+theorem sum_Ico_sub_one_pow_grade_sub [DecidableEq P] [Ring R] {a b : P}
     (hμ : ∀ t, a ≤ t → t < b → mu R t b = (-1) ^ (grade ℕ b - grade ℕ t))
     (hbool : ∀ t, a ≤ t → t < b →
       Nonempty (Set.Icc a t ≃o Finset (Fin (grade ℕ t - grade ℕ a)))) (x : R) :
@@ -77,10 +77,10 @@ theorem sum_Ico_sub_one_pow_grade_sub [DecidableEq P] [CommRing R] {a b : P}
       ∑ s ∈ Icc a t, (-1) ^ grade ℕ s * x ^ (grade ℕ s - grade ℕ a) =
         (x - 1) ^ (grade ℕ t - grade ℕ a) := fun t ht => by
     obtain ⟨e⟩ := hbool t (mem_Ico.1 ht).1 (mem_Ico.1 ht).2
-    rw [sub_eq_add_neg, ← e.sum_Icc_pow_mul_pow_eq_add_pow, mul_sum]
+    rw [sub_eq_add_neg, ← e.sum_Icc_pow_mul_pow_eq_add_pow (.neg_one_right x), mul_sum]
     refine sum_congr rfl fun s hs => ?_
-    rw [← neg_one_pow_add_eq_sub (grade_mono (mem_Icc.1 hs).2), pow_add]
-    ring
+    rw [← neg_one_pow_add_eq_sub (grade_mono (mem_Icc.1 hs).2), ← mul_assoc, ← pow_add, add_comm,
+      ((Commute.neg_one_right x).pow_pow _ _).eq]
   rw [← sum_Ico_add_eq_sum_Icc hab, sum_congr rfl hexp, ← sum_Ico_add_eq_sum_Icc hab, mul_add,
     ← add_assoc, add_eq_right] at h
   rw [eq_neg_of_add_eq_zero_left h, mul_sum, ← sum_neg_distrib]
