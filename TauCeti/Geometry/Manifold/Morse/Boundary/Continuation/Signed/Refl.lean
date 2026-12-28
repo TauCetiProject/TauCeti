@@ -47,7 +47,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmalePair.signedMorseCohomologyComparison_homologyπ_moduleCatCyclesMk`: its values on
   classes of cocycles; the class of a cocycle `a` goes to the class of `a ∘ κ`, where `κ` is the
   graded continuation map along the identity.
-* `IsMorseSmalePair.bijective_signedContinuationMapAt_refl`: its graded pieces are bijective.
+* `IsMorseSmalePair.bijective_signedContinuationMapAt_refl`: for one Morse function `f`, the graded
+  continuation map along the identity is bijective.
 * `IsMorseSmalePair.signedMorseComplexIso`: the isomorphism of integral Morse chain complexes given
   by the continuation morphism along the identity.
 

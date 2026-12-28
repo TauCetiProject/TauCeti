@@ -111,8 +111,9 @@ family of maps.
   `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
   transversality at a four-valent vertex.
-* `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`: the root sets of a transverse
-  tree map are transverse.
+* `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`,
+  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner`: the two root sets of a
+  transverse tree map are transverse, and so are its two inner sets.
 * `TauCeti.IsTreeTransverseAt.map_sup_inf_eq_top`: the derivative of `Φ` carries
   `P × (T A ∩ T B)` onto a subspace transverse to `T C ∩ T C'`.
 * `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
@@ -279,6 +280,28 @@ theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root
   have h₂ : w.2 + z.2.1 = 0 := congrArg (fun u ↦ u.2.1) hwz
   rw [← h₁, eq_neg_of_add_eq_zero_left h₂]
   exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.1)) (Submodule.mem_sup_left hz.1)
+
+/-- **The inner sets of a transverse tree map are transverse.** If the tree map is transverse at
+`x` to `A × B × C × C'`, then the tangent spaces of `C` and `C'` at `Φ x` span `E`. -/
+theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner
+    (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x)) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x)) = ⊤ := by
+  refine eq_top_iff.2 fun e _ ↦ ?_
+  -- The derivative of `Φ`, read as a linear map of the model spaces.
+  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap
+  -- Write `(0, 0, e, 0)` through the transversality: `e` is the difference of the last two tangent
+  -- components.
+  have hmem : ((0, 0, e, 0) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
+  rw [← isTreeTransverseAt_iff.1 h] at hmem
+  obtain ⟨_, ⟨w, -, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
+  simp only [Submodule.mem_prod] at hz
+  have h₃ : d w + z.2.2.1 = e :=
+    congrArg (fun u ↦ u.2.2.1) hwz
+  have h₄ : d w + z.2.2.2 = 0 :=
+    congrArg (fun u ↦ u.2.2.2) hwz
+  rw [← h₃, eq_neg_of_add_eq_zero_left h₄]
+  exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.2.2)) (Submodule.mem_sup_left hz.2.2.1)
 
 /-- **A transverse tree map is transverse to the inner intersection.** If the tree map is
 transverse at `x = (t, v)` to `A × B × C × C'` with parameter directions `P`, then the derivative of

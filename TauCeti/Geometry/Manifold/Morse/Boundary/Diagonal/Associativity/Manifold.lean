@@ -35,12 +35,6 @@ and `B` at `v` and with `dΦ (τ, w)` tangent to `C` and `C'` at `Φ x`. When th
 `(t, v) ↦ (v, v, Φ (t, v), Φ (t, v))` is transverse to `A × B × C × C'` with a moving length
 (`TauCeti.IsTreeTransverseAt`), then
 
-* `C` and `C'` are transverse at `Φ x`
-  (`TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner`), as `A` and `B` are at `v` by
-  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`, and the derivative of `Φ`
-  carries `ℝ × (T A ∩ T B)` onto a subspace transverse to `T C ∩ T C'` by
-  `TauCeti.IsTreeTransverseAt.map_sup_inf_eq_top`, both of
-  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse`;
 * the tree tangent space has dimension `1 + n` minus the codimensions of the four tangent spaces
   (`TauCeti.IsTreeTransverseAt.finrank_treeTangent_add`), being the kernel of the derivative of the
   tree map followed by the quotient by the product of the tangent spaces, which is onto;
@@ -165,28 +159,6 @@ theorem mem_treeTangent {v : ℝ × E} :
   simp only [Submodule.mem_inf, Submodule.mem_prod, Submodule.mem_top, true_and, and_assoc]
   -- Membership in the preimage of `T C ∩ T C'` is membership of the image in both.
   exact Iff.rfl
-
-/-- **The inner sets of a transverse tree map are transverse.** If the tree map is transverse at
-`x` to `A × B × C × C'`, then the tangent spaces of `C` and `C'` at `Φ x` span `E`. -/
-theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner
-    (h : IsTreeTransverseAt E Φ P A B C C' x) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x)) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x)) = ⊤ := by
-  refine eq_top_iff.2 fun e _ ↦ ?_
-  -- The derivative of `Φ`, read as a linear map of the model spaces.
-  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap
-  -- Write `(0, 0, e, 0)` through the transversality: `e` is the difference of the last two tangent
-  -- components.
-  have hmem : ((0, 0, e, 0) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
-  rw [← isTreeTransverseAt_iff.1 h] at hmem
-  obtain ⟨_, ⟨w, -, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
-  simp only [Submodule.mem_prod] at hz
-  have h₃ : d w + z.2.2.1 = e :=
-    congrArg (fun u ↦ u.2.2.1) hwz
-  have h₄ : d w + z.2.2.2 = 0 :=
-    congrArg (fun u ↦ u.2.2.2) hwz
-  rw [← h₃, eq_neg_of_add_eq_zero_left h₄]
-  exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.2.2)) (Submodule.mem_sup_left hz.2.2.1)
 
 variable [FiniteDimensional ℝ E]
 
