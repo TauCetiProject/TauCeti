@@ -104,9 +104,11 @@ private theorem fiberDeriv_normalTubeMap_apply {J : SmoothAlmostComplexStructure
         (⟨b, u a⟩ : TotalSpace F E))
     (v : L b) :
     fiberDeriv IX (normalTubeMap J e (fun b ↦ ν b) t c) b 0 v = fiberDeriv IX e b 0 (ν b v) := by
+  -- The two sides live in the tangent spaces at `Ψ ⟨b, 0⟩` and at `e ⟨b, 0⟩`. These points are
+  -- only propositionally equal, but every tangent space of `X` is definitionally the model space
+  -- `EX`, so the statement, and each link of the chain closing the proof, is an equality in `EX`.
   obtain rfl | hv := eq_or_ne v 0
-  -- both sides are zero, in the tangent spaces at `Ψ ⟨b, 0⟩` and at `e ⟨b, 0⟩`: these points are
-  -- only propositionally equal, but both tangent spaces are definitionally the model space `EX`
+  -- both sides are zero
   · simp only [map_zero]
     rfl
   have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
@@ -130,6 +132,9 @@ private theorem fiberDeriv_normalTubeMap_apply {J : SmoothAlmostComplexStructure
   have h2 := mfderiv_comp_apply_of_eq (0 : ℂ) he hud.mdifferentiableAt hu0 (‖v‖ : ℂ)
   rw [ℓ.hasFDerivAt.hasMFDerivAt.mfderiv, hΨ.hasMFDerivAt_fiberDeriv.mfderiv] at h1
   rw [hud.hasFDerivAt.hasMFDerivAt.mfderiv, he.hasMFDerivAt_fiberDeriv.mfderiv] at h2
+  -- a chain of equalities in `EX` through the tangent spaces at `Ψ ⟨b, 0⟩`, `(Ψ ∘ ℓ) 0`,
+  -- `(e ∘ u) 0` and `e ⟨b, 0⟩`: these base points are only propositionally equal, but all these
+  -- tangent spaces are definitionally `EX`, which `mfderiv_congr (E' := EX)` makes explicit
   exact (congrArg (fiberDeriv IX (normalTubeMap J e (fun b ↦ ν b) t c) b 0) hℓ.symm).trans
     (h1.symm.trans ((DFunLike.congr_fun (mfderiv_congr (E' := EX) hcomp) (‖v‖ : ℂ)).trans
       (h2.trans (congrArg (fiberDeriv IX e b 0) huv))))
@@ -422,9 +427,15 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp [VectorBundl
       exact Manifold.zero_mem_expDomain (f b)
     exact (Manifold.contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
       (Manifold.isOpen_setOfPred_mem_expDomain.mem_nhds hmem)).of_le (by norm_num)
+  -- `e ⟨b, 0⟩ = f b` holds only propositionally (`he0`), but the tangent spaces of `X` at both
+  -- points are definitionally the model space `EX`. So `hD` and `hbase` are stated in `EX`, and
+  -- they transport the hypotheses on `A b` and on `f` to the fibre derivative of `e` and to the
+  -- zero section `b ↦ e ⟨b, 0⟩`. In particular `A b`, an equivalence onto `T_{f b} X`, witnesses
+  -- the invertibility of the fibre derivative of `e`, a map into `T_{e ⟨b, 0⟩} X`.
+  have hinv (b : B) : (fiberDeriv IX e b 0).IsInvertible :=
+    ⟨A b, ContinuousLinearMap.ext fun v ↦ (hD b v).symm⟩
   obtain ⟨c, hc, t, ht, R, hR, hinjΨ, hloc, hhol, hjet⟩ :=
-    exists_pos_isLocalDiffeomorphOn_normalTubeMap J he
-      (fun b ↦ ⟨A b, ContinuousLinearMap.ext fun v ↦ (hD b v).symm⟩)
+    exists_pos_isLocalDiffeomorphOn_normalTubeMap J he hinv
       (fun b v ↦ (hD b _).trans ((hAI b v).trans ((J.apply_congr (he0 b).symm _).trans
         (congrArg (J (e ⟨b, 0⟩)) (hD b v).symm)))) ν hν hL
       (fun b b' h ↦ hinj ((he0 b).symm.trans (h.trans (he0 b'))))
