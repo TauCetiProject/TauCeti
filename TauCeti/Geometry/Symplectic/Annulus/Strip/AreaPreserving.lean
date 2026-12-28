@@ -94,23 +94,22 @@ theorem exists_isotopy_strip_det_fderiv_eq_one {k : ℝ → ℝ × ℝ → ℝ �
 
 section Density
 
-variable {ρ : ℝ × ℝ → ℝ} {c : ℝ}
+variable {ρ : ℝ × ℝ → ℝ}
 
 /-- The density normalization `Φ` of a density `ρ` on the plane, `C¹`, `1`-periodic in `x` and
-bounded below by a positive constant, restricts to a lift of a diffeomorphism of the closed annulus
+positive on the strip `ℝ × [0, 1]`, restricts to a lift of a diffeomorphism of the closed annulus
 preserving each boundary circle. -/
 theorem isStripDiffeomorph_stripDensityNormalization (hρ : ContDiff ℝ 1 ρ)
-    (hper : ∀ x y, ρ (x + 1, y) = ρ (x, y)) (hc : 0 < c) (hle : ∀ p, c ≤ ρ p) :
+    (hper : ∀ x y, ρ (x + 1, y) = ρ (x, y)) (hpos : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, 0 < ρ (x, y)) :
     IsStripDiffeomorph (stripDensityNormalization ρ) := by
   have hcρ := hρ.continuous.continuousOn (s := univ ×ˢ Icc 0 1)
-  have hpos := density_pos_of_forall_le hc hle
   have hbij := bijOn_stripDensityNormalization hcρ (fun x y _ ↦ hper x y) hpos
   have hs := stripColumnMean_pos_of_forall hcρ hpos
   refine ⟨⟨fun p n ↦ ?_, hbij.mapsTo, hbij.injOn, fun p hp ↦ ?_⟩, hbij.surjOn,
     stripDensityNormalization_snd_mk_zero, fun x ↦ stripDensityNormalization_snd_mk_one (hs x).ne'⟩
   · exact apply_add_intCast_of_apply_add_on_band (J := univ)
       (fun q _ ↦ stripDensityNormalization_add_fst_of_forall hcρ hper
-        (annulusArea_ne_zero_of_forall_le hcρ hc hle) q) n (mem_univ _)
+        (annulusArea_pos_of_forall hcρ hpos).ne' q) n (mem_univ _)
   · exact (ContinuousLinearMap.isInvertible_iff_isUnit_det _).2 <| isUnit_iff_ne_zero.2
       (det_fderiv_stripDensityNormalization_pos hρ hpos
         (univ_prod_Icc_subset_stripDensityNormalizationSource hpos hp)).ne'
@@ -118,17 +117,17 @@ theorem isStripDiffeomorph_stripDensityNormalization (hρ : ContDiff ℝ 1 ρ)
 /-- If the density normalization `Φ` of `ρ` conjugates a map `u` of the plane to `v`, then `v`
 preserves `dx ∧ dy` at `Φ p` exactly when `u` preserves `ρ dx ∧ dy` at `p`. -/
 private theorem det_fderiv_eq_one_iff_of_stripDensityNormalization_conj (hρ : ContDiff ℝ 1 ρ)
-    (hper : ∀ x y, ρ (x + 1, y) = ρ (x, y)) (hc : 0 < c) (hle : ∀ p, c ≤ ρ p)
+    (hper : ∀ x y, ρ (x + 1, y) = ρ (x, y)) (hpos : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, 0 < ρ (x, y))
     {u v : ℝ × ℝ → ℝ × ℝ} (huv : stripDensityNormalization ρ ∘ u = v ∘ stripDensityNormalization ρ)
     (hu : Differentiable ℝ u) (huS : MapsTo u (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1))
     (hv : Differentiable ℝ v) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     (fderiv ℝ v (stripDensityNormalization ρ p)).det = 1 ↔
       ρ (u p) * (fderiv ℝ u p).det = ρ p := by
   have hS := uniqueDiffOn_univ_prod_Icc_zero_one
-  have hq := (isStripDiffeomorph_stripDensityNormalization hρ hper hc hle).mapsTo hp
+  have hq := (isStripDiffeomorph_stripDensityNormalization hρ hper hpos).mapsTo hp
   rw [← (hv _).fderivWithin (hS _ hq), ← (hu p).fderivWithin (hS p hp)]
   exact det_fderivWithin_eq_one_iff_of_stripDensityNormalization_conj hρ.contDiffOn
-    (density_pos_of_forall_le hc hle) huS (fun q _ ↦ congrFun huv q) hp
+    hpos huS (fun q _ ↦ congrFun huv q) hp
     (hu p).differentiableWithinAt (hv _).differentiableWithinAt
 
 /-- **Area-preserving diffeomorphisms of the closed annulus are isotopic to the identity through
@@ -164,7 +163,7 @@ theorem exists_isotopy_strip_mul_det_fderiv_eq {f : ℝ × ℝ → ℝ × ℝ}
     simpa [Φ] using contDiff_stripDensityNormalization_of_forall hρ' hpos'
   have hΦc' : ContDiff ℝ ∞ Φ.symm := contDiff_stripDensityNormalizationHomeomorph_symm hρ'
   have hΦ : IsStripDiffeomorph Φ := by
-    simpa [Φ] using isStripDiffeomorph_stripDensityNormalization hρ₁ hper' hc hle
+    simpa [Φ] using isStripDiffeomorph_stripDensityNormalization hρ₁ hper' hpos'
   have hΦ' : IsStripDiffeomorph Φ.symm := hΦ.symm
   -- An isotopy `h` from the identity to `f`, not yet preserving area, and its conjugate by `Φ`.
   obtain ⟨h, hh, hh0, hh1, hhS⟩ := exists_isotopy_strip_eqOn hf hdeck hmaps hinj
@@ -176,7 +175,7 @@ theorem exists_isotopy_strip_mul_det_fderiv_eq {f : ℝ × ℝ → ℝ × ℝ}
       {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
       (fderiv ℝ v (Φ p)).det = 1 ↔ ρ (u p) * (fderiv ℝ u p).det = ρ p := by
     rw [← hρρ' hp, ← hρρ' (huS hp)]
-    simpa [Φ] using det_fderiv_eq_one_iff_of_stripDensityNormalization_conj hρ₁ hper' hc hle
+    simpa [Φ] using det_fderiv_eq_one_iff_of_stripDensityNormalization_conj hρ₁ hper' hpos'
       (by simpa [Φ] using huv) hu huS hv hp
   have hslice {u : ℝ → ℝ × ℝ → ℝ × ℝ} (hu : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ ↦ u q.1 q.2) (t : ℝ) :
       Differentiable ℝ (u t) :=
