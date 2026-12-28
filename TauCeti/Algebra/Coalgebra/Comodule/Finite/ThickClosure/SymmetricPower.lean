@@ -70,20 +70,20 @@ attribute [local instance] Comodule.exteriorPower Comodule.symmetricPower
 commutative bialgebra. A linearly split thick class of comodules which is closed under tensor
 products and contains the exterior powers of `V` contains the symmetric powers of `V`. -/
 theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
-    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : P.IsLinearlySplitThick)
+    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} [P.IsLinearlySplitThick]
     [P.TensorLE P P] (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
     P (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let S (m : ℕ) : FGComoduleCat.{u, v, u} R H := of (SymmetricAlgebra.homogeneousSubmodule R V m)
   let E (k : ℕ) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^k V)
-  -- `Symᵐ V` is `Symᵐ V ⊗ ⋀⁰ V`.
-  let e (m : ℕ) : S m ≅ S m ⊗ E 0 :=
-    (ρ_ _).symm ≪≫ whiskerLeftIso _ (exteriorPowerZeroIso R H V).symm
+  -- `Symᵐ V ⊗ ⋀⁰ V` is `Symᵐ V`.
+  let e (m : ℕ) : S m ⊗ E 0 ≅ S m := whiskerLeftIso _ (exteriorPowerZeroIso R H V) ≪≫ ρ_ _
   let d (m k : ℕ) : S m ⊗ E (k + 1) ⟶ S (m + 1) ⊗ E k :=
     ofHom (Comodule.Hom.symmetricPowerKoszulDifferential R H V m k)
   have hd (m k : ℕ) : ⇑(d m k) = SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k :=
     funext (Comodule.Hom.symmetricPowerKoszulDifferential_apply m k)
-  refine hP.of_iso (e m) <| hP.of_exact_diagonals (K := fun m k ↦ S m ⊗ E k) (fun m k ↦ ?_)
-    d (fun k ↦ hd 0 k ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective k)
+  refine P.prop_of_iso (e m) <| ObjectProperty.IsLinearlySplitThick.of_exact_diagonals
+    (K := fun m k ↦ S m ⊗ E k) (fun m k ↦ ?_) d
+    (fun k ↦ hd 0 k ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective k)
     (fun m ↦ hd m 0 ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_surjective m)
     (fun m k ↦ hd m (k + 1) ▸ hd (m + 1) k ▸
       SymmetricAlgebra.exact_symmetricPowerKoszulDifferential m k) ?_
@@ -95,8 +95,8 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
       ((isProjective_iff _).mpr ‹_›)
   · -- `Sym⁰ V` and `⋀⁰ V` are both the unit comodule.
     exact P.prop_tensor
-      (hP.of_iso (symmetricPowerZeroIso R H V ≪≫ (exteriorPowerZeroIso R H V).symm) (h 0)) (h 0)
-  · exact P.prop_tensor (hP.of_iso (e m) hm) (h k)
+      (P.prop_of_iso (exteriorPowerZeroIso R H V ≪≫ (symmetricPowerZeroIso R H V).symm) (h 0)) (h 0)
+  · exact P.prop_tensor (P.prop_of_iso (e m) hm) (h k)
 
 /-- If the exterior powers of a finite projective comodule `V` vanish in degrees greater than `n`,
 then all the symmetric powers of `V` lie in the thick tensor hull of `⨁_{k ≤ n} ⋀ᵏ V`. -/
@@ -105,12 +105,12 @@ theorem tensorThickHull_biproduct_exteriorPower_symmetricPower {n : ℕ}
     tensorThickHull (⨁ fun k : Fin (n + 1) ↦ of (R := R) (C := H) (⋀[R]^(k : ℕ) V))
       (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let E (k : Fin (n + 1)) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^(k : ℕ) V)
-  have hP := isLinearlySplitThick_tensorThickHull (⨁ E)
-  refine hP.symmetricPower (fun k ↦ ?_) m
+  refine ObjectProperty.IsLinearlySplitThick.symmetricPower (fun k ↦ ?_) m
   rcases lt_or_ge n k with hk | hk
   · have : Subsingleton (of (R := R) (C := H) (⋀[R]^k V)) := hn k hk
-    exact hP.of_subsingleton (tensorThickHull_self _)
-  · exact hP.of_retract ((biproduct.bicone E).retract ⟨k, by lia⟩) (tensorThickHull_self (⨁ E))
+    exact ObjectProperty.IsLinearlySplitThick.of_subsingleton (tensorThickHull_self _)
+  · exact (tensorThickHull (⨁ E)).prop_of_retract ((biproduct.bicone E).retract ⟨k, by lia⟩)
+      (tensorThickHull_self (⨁ E))
 
 variable (R H V) in
 /-- **One representation generates all symmetric powers, after every coefficient change.** Let `V`

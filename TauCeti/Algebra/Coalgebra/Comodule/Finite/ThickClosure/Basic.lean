@@ -167,7 +167,7 @@ variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [
 /-- A class of finitely generated comodules is **linearly split thick**, or thick for short, if it
 is closed under retracts, and contains all three terms of a linearly split exact sequence as soon as
 it contains two of them. -/
-structure IsLinearlySplitThick (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) : Prop
+class IsLinearlySplitThick (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) : Prop
     extends P.IsStableUnderRetracts where
   /-- The class is closed under extensions. -/
   of_extension {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
@@ -181,26 +181,19 @@ structure IsLinearlySplitThick (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)
 
 namespace IsLinearlySplitThick
 
-variable {P : ObjectProperty (FGComoduleCat.{u, v, w} R C)}
-
-/-- A thick class is closed under isomorphisms. -/
-theorem of_iso (hP : IsLinearlySplitThick P) {X Y : FGComoduleCat.{u, v, w} R C} (e : X ≅ Y)
-    (hY : P Y) : P X :=
-  hP.of_retract (.ofIso e) hY
+variable {P : ObjectProperty (FGComoduleCat.{u, v, w} R C)} [P.IsLinearlySplitThick]
 
 /-- A nonempty thick class contains the zero comodules. -/
-theorem of_subsingleton (hP : IsLinearlySplitThick P) {X Y : FGComoduleCat.{u, v, w} R C}
-    [Subsingleton X] (hY : P Y) : P X :=
-  hP.of_retract ⟨0, 0, ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩ hY
+theorem of_subsingleton {X Y : FGComoduleCat.{u, v, w} R C} [Subsingleton X] (hY : P Y) : P X :=
+  P.prop_of_retract ⟨0, 0, ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩ hY
 
 /-- A thick class is closed under binary direct sums. -/
-theorem biprod (hP : IsLinearlySplitThick P) {X Y : FGComoduleCat.{u, v, w} R C} (hX : P X)
-    (hY : P Y) : P (X ⊞ Y) := by
+theorem biprod {X Y : FGComoduleCat.{u, v, w} R C} (hX : P X) (hY : P Y) : P (X ⊞ Y) := by
   let r : X ⊞ Y ⟶ X := biprod.fst
   let s : Y ⟶ X ⊞ Y := biprod.inr
   have hr : biprod.inl ≫ r = 𝟙 X := biprod.inl_fst
   have hs : s ≫ biprod.snd = 𝟙 Y := biprod.inr_snd
-  refine hP.of_extension (f := biprod.inl) (g := biprod.snd) ⟨fun z ↦ ⟨fun hz ↦ ?_, ?_⟩,
+  refine of_extension (f := biprod.inl) (g := biprod.snd) ⟨fun z ↦ ⟨fun hz ↦ ?_, ?_⟩,
     ⟨r.hom.toLinearMap, by rw [← toLinearMap_comp, hr, toLinearMap_id]⟩,
     ⟨s.hom.toLinearMap, by rw [← toLinearMap_comp, hs, toLinearMap_id]⟩⟩ hX hY
   · have h := ConcreteCategory.congr_hom (biprod.total (X := X) (Y := Y)) z
@@ -211,10 +204,9 @@ theorem biprod (hP : IsLinearlySplitThick P) {X Y : FGComoduleCat.{u, v, w} R C}
     rw [← ConcreteCategory.comp_apply, biprod.inl_snd, FGComoduleCat.zero_apply]
 
 /-- A nonempty thick class is closed under finite products, that is, under finite direct sums. -/
-theorem isClosedUnderFiniteProducts (hP : IsLinearlySplitThick P) [P.Nonempty] :
+instance (priority := 100) isClosedUnderFiniteProducts [P.Nonempty] :
     P.IsClosedUnderFiniteProducts := by
-  have := hP.toIsStableUnderRetracts
-  have := P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ ↦ hP.biprod
+  have := P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ ↦ biprod
   exact .mk'
 
 end IsLinearlySplitThick
@@ -223,7 +215,8 @@ end IsLinearlySplitThick
 generated comodules: the smallest thick class which contains `P`. -/
 def linearlySplitThickClosure (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) :
     ObjectProperty (FGComoduleCat.{u, v, w} R C) :=
-  fun X ↦ ∀ Q : ObjectProperty (FGComoduleCat.{u, v, w} R C), IsLinearlySplitThick Q → P ≤ Q → Q X
+  fun X ↦ ∀ (Q : ObjectProperty (FGComoduleCat.{u, v, w} R C)) [Q.IsLinearlySplitThick],
+    P ≤ Q → Q X
 
 section ThickClosure
 
@@ -235,25 +228,38 @@ theorem le_linearlySplitThickClosure (P : ObjectProperty (FGComoduleCat.{u, v, w
   fun X hX _ _ hPQ ↦ hPQ X hX
 
 /-- The thick closure of a class is thick. -/
-theorem isLinearlySplitThick_linearlySplitThickClosure
+instance isLinearlySplitThick_linearlySplitThickClosure
     (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) :
     IsLinearlySplitThick (linearlySplitThickClosure P) where
-  of_retract r hY Q hQ hPQ := hQ.of_retract r (hY Q hQ hPQ)
-  of_extension h hX hZ Q hQ hPQ := hQ.of_extension h (hX Q hQ hPQ) (hZ Q hQ hPQ)
-  of_kernel h hY hZ Q hQ hPQ := hQ.of_kernel h (hY Q hQ hPQ) (hZ Q hQ hPQ)
-  of_cokernel h hX hY Q hQ hPQ := hQ.of_cokernel h (hX Q hQ hPQ) (hY Q hQ hPQ)
+  of_retract r hY Q _ hPQ := Q.prop_of_retract r (hY Q hPQ)
+  of_extension h hX hZ Q _ hPQ := IsLinearlySplitThick.of_extension h (hX Q hPQ) (hZ Q hPQ)
+  of_kernel h hY hZ Q _ hPQ := IsLinearlySplitThick.of_kernel h (hY Q hPQ) (hZ Q hPQ)
+  of_cokernel h hX hY Q _ hPQ := IsLinearlySplitThick.of_cokernel h (hX Q hPQ) (hY Q hPQ)
 
 /-- **Universal property of the thick closure.** -/
-theorem IsLinearlySplitThick.linearlySplitThickClosure_le_iff (hQ : IsLinearlySplitThick Q) :
+theorem linearlySplitThickClosure_le_iff [Q.IsLinearlySplitThick] :
     linearlySplitThickClosure P ≤ Q ↔ P ≤ Q :=
-  ⟨(le_linearlySplitThickClosure P).trans, fun h _ hX ↦ hX Q hQ h⟩
+  ⟨(le_linearlySplitThickClosure P).trans, fun h _ hX ↦ hX Q h⟩
+
+/-- The thick closure is monotone. -/
+theorem monotone_linearlySplitThickClosure (h : P ≤ Q) :
+    linearlySplitThickClosure P ≤ linearlySplitThickClosure Q :=
+  linearlySplitThickClosure_le_iff.mpr (h.trans (le_linearlySplitThickClosure Q))
+
+variable (P) in
+/-- A thick class is its own thick closure. In particular, taking the thick closure is
+idempotent. -/
+@[simp]
+theorem linearlySplitThickClosure_eq_self [P.IsLinearlySplitThick] :
+    linearlySplitThickClosure P = P :=
+  le_antisymm (linearlySplitThickClosure_le_iff.mpr le_rfl) (le_linearlySplitThickClosure P)
 
 /-- **Exact diagonals.** Let `K m k` be finite projective comodules with morphisms
 `K m (k + 1) ⟶ K (m + 1) k`, such that for `d > 0` the diagonal
 `0 → K 0 d → K 1 (d - 1) → ⋯ → K d 0 → 0` of total degree `d` is exact. Suppose that a thick class
 contains `K 0 0`, and contains each `K m k` as soon as it contains `K m 0`. Then it contains all
 `K m 0`. -/
-theorem IsLinearlySplitThick.of_exact_diagonals (hP : IsLinearlySplitThick P)
+theorem IsLinearlySplitThick.of_exact_diagonals [P.IsLinearlySplitThick]
     {K : ℕ → ℕ → FGComoduleCat.{u, v, w} R C} (hK : ∀ m k, isProjective R C (K m k))
     (d : ∀ m k, K m (k + 1) ⟶ K (m + 1) k) (injective : ∀ k, Function.Injective (d 0 k))
     (surjective : ∀ m, Function.Surjective (d m 0))
@@ -268,14 +274,14 @@ theorem IsLinearlySplitThick.of_exact_diagonals (hP : IsLinearlySplitThick P)
     refine ⟨hP₀, fun k ↦ ?_⟩
     have : Subsingleton (N k 0) := ⟨fun x y ↦ hi k 0 <| injective k <|
       ((hex k 0).apply_apply_eq_zero x).trans ((hex k 0).apply_apply_eq_zero y).symm⟩
-    exact hP.of_subsingleton hP₀
+    exact of_subsingleton hP₀
   | succ m ih =>
     have hKm := hPK m ih.1
-    refine ⟨hP.of_cokernel (.of_isProjective (hK _ _) (hi 0 m) (hex 0 m) (surjective m))
+    refine ⟨of_cokernel (.of_isProjective (hK _ _) (hi 0 m) (hex 0 m) (surjective m))
       (ih.2 0) (hKm 1), fun k ↦ ?_⟩
     obtain ⟨p, hp, hpi⟩ := exists_surjective_comp_eq_of_exact (hiC k (m + 1)) (hex k (m + 1))
       (exact m k)
-    refine hP.of_cokernel (.of_isProjective (hN _ _) (hi (k + 1) m) (fun x ↦ ?_) hp)
+    refine of_cokernel (.of_isProjective (hN _ _) (hi (k + 1) m) (fun x ↦ ?_) hp)
       (ih.2 (k + 1)) (hKm (k + 2))
     rw [← hex (k + 1) m x, ← hpi, ConcreteCategory.comp_apply, map_eq_zero_iff _ (hi k (m + 1))]
 
@@ -286,15 +292,15 @@ variable {A : Type u'} [CommRing A] {D : Type v'} [AddCommMonoid D] [Module A D]
 /-- The inverse image of a thick class under a functor which preserves linearly split exact
 sequences is thick. -/
 theorem IsLinearlySplitThick.inverseImage
-    {Q : ObjectProperty (FGComoduleCat.{u', v', w'} A D)} (hQ : IsLinearlySplitThick Q)
+    {Q : ObjectProperty (FGComoduleCat.{u', v', w'} A D)} [Q.IsLinearlySplitThick]
     (F : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{u', v', w'} A D)
     (hF : ∀ {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z},
       IsLinearlySplitExact f g → IsLinearlySplitExact (F.map f) (F.map g)) :
     IsLinearlySplitThick (Q.inverseImage F) where
-  of_retract r hY := hQ.of_retract (r.map F) hY
-  of_extension h hX hZ := hQ.of_extension (hF h) hX hZ
-  of_kernel h hY hZ := hQ.of_kernel (hF h) hY hZ
-  of_cokernel h hX hY := hQ.of_cokernel (hF h) hX hY
+  of_retract r hY := Q.prop_of_retract (r.map F) hY
+  of_extension h hX hZ := of_extension (P := Q) (hF h) hX hZ
+  of_kernel h hY hZ := of_kernel (P := Q) (hF h) hY hZ
+  of_cokernel h hX hY := of_cokernel (P := Q) (hF h) hX hY
 
 end CategoryTheory.ObjectProperty
 
@@ -310,7 +316,7 @@ variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [
 
 variable (R C) in
 /-- The finitely generated comodules whose underlying module is projective form a thick class. -/
-theorem isLinearlySplitThick_isProjective : IsLinearlySplitThick (isProjective.{u, v, w} R C) where
+instance isLinearlySplitThick_isProjective : IsLinearlySplitThick (isProjective.{u, v, w} R C) where
   of_retract r hY := (isProjective R C).prop_of_retract r hY
   of_extension {X Y Z f g} h hX hZ := by
     have := (isProjective_iff X).mp hX
@@ -383,12 +389,13 @@ theorem linearlySplitThickClosure_tensor {P Q S : ObjectProperty (FGComoduleCat.
     (h : ∀ X Y, P X → Q Y → linearlySplitThickClosure S (X ⊗ Y))
     (hX : linearlySplitThickClosure P X) (hY : linearlySplitThickClosure Q Y) :
     linearlySplitThickClosure S (X ⊗ Y) := by
-  have hS := isLinearlySplitThick_linearlySplitThickClosure S
-  have h₁ (W) (hW : P W) : linearlySplitThickClosure S (W ⊗ Y) :=
-    (hS.inverseImage (tensorLeft W) (·.whiskerLeft W)).linearlySplitThickClosure_le_iff.mpr
+  let T := linearlySplitThickClosure S
+  have h₁ (W) (hW : P W) : T (W ⊗ Y) :=
+    have : (T.inverseImage (tensorLeft W)).IsLinearlySplitThick := .inverseImage _ (·.whiskerLeft W)
+    (linearlySplitThickClosure_le_iff (Q := T.inverseImage (tensorLeft W))).mpr
       (fun Y hY ↦ h W Y hW hY) Y hY
-  exact (hS.inverseImage (tensorRight Y) (·.whiskerRight Y)).linearlySplitThickClosure_le_iff.mpr
-    h₁ X hX
+  have : (T.inverseImage (tensorRight Y)).IsLinearlySplitThick := .inverseImage _ (·.whiskerRight Y)
+  exact (linearlySplitThickClosure_le_iff (Q := T.inverseImage (tensorRight Y))).mpr h₁ X hX
 
 /-- The **thick tensor hull** of a comodule `U`: the smallest class of finitely generated comodules
 which contains the tensor powers of `U`, including the unit comodule, and is closed under retracts
@@ -407,26 +414,26 @@ section Hull
 variable {U : FGComoduleCat.{u, v, u} R C}
 
 /-- The thick tensor hull is thick. -/
-theorem isLinearlySplitThick_tensorThickHull (U : FGComoduleCat.{u, v, u} R C) :
+instance isLinearlySplitThick_tensorThickHull (U : FGComoduleCat.{u, v, u} R C) :
     (tensorThickHull U).IsLinearlySplitThick := by
   rw [tensorThickHull_def]
-  exact isLinearlySplitThick_linearlySplitThickClosure _
+  infer_instance
 
 /-- The thick tensor hull of `U` is contained in a thick class exactly when the class contains the
 tensor powers of `U`. For a class which is closed under tensor products, see
 `tensorThickHull_le_iff`. -/
 theorem tensorThickHull_le_iff_forall_tensorPow {P : ObjectProperty (FGComoduleCat.{u, v, u} R C)}
-    (hP : P.IsLinearlySplitThick) : tensorThickHull U ≤ P ↔ ∀ n, P (tensorPow U n) := by
-  rw [tensorThickHull_def, hP.linearlySplitThickClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    [P.IsLinearlySplitThick] : tensorThickHull U ≤ P ↔ ∀ n, P (tensorPow U n) := by
+  rw [tensorThickHull_def, linearlySplitThickClosure_le_iff, ObjectProperty.ofObj_le_iff]
 
 /-- The tensor powers of `U` lie in the thick tensor hull of `U`. -/
 theorem tensorThickHull_tensorPow (U : FGComoduleCat.{u, v, u} R C) (n : ℕ) :
     tensorThickHull U (tensorPow U n) :=
-  (tensorThickHull_le_iff_forall_tensorPow (isLinearlySplitThick_tensorThickHull U)).mp le_rfl n
+  tensorThickHull_le_iff_forall_tensorPow.mp le_rfl n
 
 /-- A comodule lies in its thick tensor hull. -/
 theorem tensorThickHull_self (U : FGComoduleCat.{u, v, u} R C) : tensorThickHull U U :=
-  (isLinearlySplitThick_tensorThickHull U).of_iso (ρ_ U).symm (tensorThickHull_tensorPow U 1)
+  (tensorThickHull U).prop_of_iso (ρ_ U) (tensorThickHull_tensorPow U 1)
 
 /-- The thick tensor hull of `U` contains the unit and is closed under tensor products. -/
 instance : (tensorThickHull U).IsMonoidal where
@@ -437,28 +444,23 @@ instance : (tensorThickHull U).IsMonoidal where
     obtain ⟨m, rfl⟩ := (ObjectProperty.ofObj_iff _ _).mp hX
     obtain ⟨n, rfl⟩ := (ObjectProperty.ofObj_iff _ _).mp hY
     rw [← tensorThickHull_def]
-    exact (isLinearlySplitThick_tensorThickHull U).of_iso (tensorPowAddIso U m n)
+    exact (tensorThickHull U).prop_of_iso (tensorPowAddIso U m n).symm
       (tensorThickHull_tensorPow U _)
 
 /-- **Universal property of the thick tensor hull.** The thick tensor hull of `U` is contained in a
 thick class which contains the unit and is closed under tensor products exactly when `U` is in the
 class. -/
 theorem tensorThickHull_le_iff {P : ObjectProperty (FGComoduleCat.{u, v, u} R C)}
-    (hP : P.IsLinearlySplitThick) [P.IsMonoidal] : tensorThickHull U ≤ P ↔ P U := by
+    [P.IsLinearlySplitThick] [P.IsMonoidal] : tensorThickHull U ≤ P ↔ P U := by
   refine ⟨fun h ↦ h _ (tensorThickHull_self U), fun h ↦
-    (tensorThickHull_le_iff_forall_tensorPow hP).mpr fun n ↦ ?_⟩
-  have := hP.toIsStableUnderRetracts
+    tensorThickHull_le_iff_forall_tensorPow.mpr fun n ↦ ?_⟩
   have := ObjectProperty.nonempty_of_prop h
-  have := hP.isClosedUnderFiniteProducts
   exact tensorPowRetractHull_le_iff.mpr h _ (tensorPowRetractHull_tensorPow U n)
 
 /-- The direct summands of finite sums of tensor powers of `U` lie in the thick tensor hull. -/
 theorem tensorPowRetractHull_le_tensorThickHull (U : FGComoduleCat.{u, v, u} R C) :
     tensorPowRetractHull U ≤ tensorThickHull U := by
-  have hP := isLinearlySplitThick_tensorThickHull U
-  have := hP.toIsStableUnderRetracts
   have := ObjectProperty.nonempty_of_prop (tensorThickHull_self U)
-  have := hP.isClosedUnderFiniteProducts
   exact tensorPowRetractHull_le_of_tensorPow (tensorThickHull_tensorPow U)
 
 /-- The thick tensor hull of a finite projective comodule consists of finite projective
@@ -466,19 +468,19 @@ comodules. -/
 theorem tensorThickHull_le_isProjective (hU : isProjective R C U) :
     tensorThickHull U ≤ isProjective R C := by
   have := (isProjective_iff U).mp hU
-  exact (tensorThickHull_le_iff_forall_tensorPow (isLinearlySplitThick_isProjective R C)).mpr
-    fun n ↦ (isProjective_iff _).mpr (projective_tensorPow U n)
+  exact tensorThickHull_le_iff_forall_tensorPow.mpr fun n ↦
+    (isProjective_iff _).mpr (projective_tensorPow U n)
 
 /-- **Change of coefficients.** If `X` lies in the thick tensor hull of `U`, then `A ⊗ X` lies in
 the thick tensor hull of `A ⊗ U`. -/
 theorem tensorThickHull_baseChange (A : Type u) [CommRing A] [Algebra R A]
     (hX : tensorThickHull U X) : tensorThickHull ((FGComoduleCat.baseChange R C A).obj U)
       ((FGComoduleCat.baseChange R C A).obj X) := by
-  have hP := isLinearlySplitThick_tensorThickHull ((FGComoduleCat.baseChange R C A).obj U)
-  exact (tensorThickHull_le_iff_forall_tensorPow
-    (hP.inverseImage (FGComoduleCat.baseChange R C A) (·.baseChange A))).mpr
-      (fun n ↦ hP.of_iso ((FGComoduleCat.baseChange R C A).mapTensorPowIso U n)
-        (tensorThickHull_tensorPow _ n)) X hX
+  let F := FGComoduleCat.baseChange R C A
+  let T := tensorThickHull (F.obj U)
+  have : (T.inverseImage F).IsLinearlySplitThick := .inverseImage F (·.baseChange A)
+  exact (tensorThickHull_le_iff_forall_tensorPow (P := T.inverseImage F)).mpr
+    (fun n ↦ T.prop_of_iso (F.mapTensorPowIso U n).symm (tensorThickHull_tensorPow _ n)) X hX
 
 end Hull
 

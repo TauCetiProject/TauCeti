@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
-import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
+import TauCeti.Algebra.Coalgebra.Comodule.OfSubmodule
 
 /-!
 # Kernels of morphisms of finitely generated comodules
@@ -83,32 +83,27 @@ theorem exists_isProjective_exact_of_surjective {W V : FGComoduleCat.{u, v, w} R
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
   let _ : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
   let f : W →ₗ[R] V := p.hom.toLinearMap
-  let j : LinearMap.ker f →ₗ[R] W := (LinearMap.ker f).subtype
-  have hex : Function.Exact j f := f.exact_subtype_ker_map
+  have hex : Function.Exact (LinearMap.ker f).subtype f := f.exact_subtype_ker_map
   obtain ⟨r, hr⟩ := ((hex.split_tfae Subtype.val_injective hp).out 1 2).mp
     (Module.projective_lifting_property f LinearMap.id hp)
-  have hj (Q : Type v) [AddCommMonoid Q] [Module R Q] : Function.Injective (j.rTensor Q) :=
+  have hj (Q : Type v) [AddCommMonoid Q] [Module R Q] :
+      Function.Injective ((LinearMap.ker f).subtype.rTensor Q) :=
     LinearMap.injective_of_comp_eq_id _ (r.rTensor Q) <| by
       rw [← LinearMap.rTensor_comp, hr, LinearMap.rTensor_id]
   -- The sequence stays exact after the tensor product with `C`, so the coaction restricts.
-  have hmem (x : LinearMap.ker f) :
-      Comodule.coact (R := R) (C := C) (x : W) ∈ LinearMap.range (j.rTensor C) :=
-    (rTensor_exact C hex hp _).mp <| (p.hom.map_coact_apply (x : W)).trans <| by
-      rw [← Comodule.Hom.coe_toLinearMap, LinearMap.mem_ker.mp x.property, map_zero]
-  let ρ : LinearMap.ker f →ₗ[R] LinearMap.ker f ⊗[R] C :=
-    LinearMap.codRestrictOfInjective (Comodule.coact ∘ₗ j) (j.rTensor C) (hj C) hmem
-  have hρ : j.rTensor C ∘ₗ ρ = Comodule.coact ∘ₗ j := LinearMap.codRestrictOfInjective_comp ..
-  let _ : Comodule R C (LinearMap.ker f) := .ofInjective ρ j Subtype.val_injective (hj _) hρ
-  have : Module.Projective R (LinearMap.ker f) := .of_split j r hr
+  have hmem (x : W) (hx : x ∈ LinearMap.ker f) : Comodule.coact (R := R) (C := C) x ∈
+      LinearMap.range ((LinearMap.ker f).subtype.rTensor C) :=
+    (rTensor_exact C hex hp _).mp <| (p.hom.map_coact_apply x).trans <| by
+      rw [← Comodule.Hom.coe_toLinearMap, LinearMap.mem_ker.mp hx, map_zero]
+  let _ : Comodule R C (LinearMap.ker f) := .ofSubmodule _ (hj C) (hj _) hmem
+  have : Module.Projective R (LinearMap.ker f) := .of_split _ r hr
   have : Module.Finite R (LinearMap.ker f) :=
-    .of_surjective r (LinearMap.surjective_of_comp_eq_id j r hr)
-  let i : Comodule.Hom R C (LinearMap.ker f) W :=
-    { toLinearMap := j
-      map_coact := by
-        rw [Comodule.ofInjective_coact ρ j Subtype.val_injective (hj _) hρ, ← LinearMap.rTensor_def,
-          hρ] }
+    .of_surjective r (LinearMap.surjective_of_comp_eq_id _ r hr)
+  let i : Comodule.Hom R C (LinearMap.ker f) W := .ofSubmoduleSubtype _ (hj C) (hj _) hmem
+  have hi : i.toLinearMap = (LinearMap.ker f).subtype :=
+    Comodule.Hom.ofSubmoduleSubtype_toLinearMap ..
   exact ⟨of (LinearMap.ker f), ofHom i,
-    (isProjective_iff _).mpr ‹Module.Projective R (LinearMap.ker f)›, Subtype.val_injective,
-    exact_toLinearMap_iff.mp hex⟩
+    (isProjective_iff _).mpr ‹Module.Projective R (LinearMap.ker f)›,
+    i.injective_of_injective_rTensor (hi ▸ hj C), exact_toLinearMap_iff.mp (hi ▸ hex)⟩
 
 end TauCeti.FGComoduleCat

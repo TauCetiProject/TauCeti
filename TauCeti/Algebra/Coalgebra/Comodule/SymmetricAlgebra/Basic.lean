@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
-public import TauCeti.Algebra.Coalgebra.Comodule.HomogeneousComponent
+public import TauCeti.Algebra.Coalgebra.Comodule.OfSubmodule
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
@@ -290,8 +290,10 @@ variable (R H M) in
 on the symmetric algebra to its homogeneous degree `n`. -/
 noncomputable def symmetricPowerCoact (n : ℕ) : SymmetricAlgebra.homogeneousSubmodule R M n →ₗ[R]
     SymmetricAlgebra.homogeneousSubmodule R M n ⊗[R] H :=
-  homogeneousComponentCoact (SymmetricAlgebra.homogeneousSubmodule R M) n fun _ hx ↦
-    symmetricAlgebraCoact_mem_decomposeTensor hx
+  ofSubmoduleCoact (SymmetricAlgebra.homogeneousSubmodule R M n)
+    (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) H n)
+    fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
+      (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
 
 /-- Including the symmetric-power coaction recovers the coaction on the symmetric algebra. -/
 @[simp]
@@ -299,17 +301,14 @@ theorem subtype_rTensor_symmetricPowerCoact (n : ℕ)
     (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
     (SymmetricAlgebra.homogeneousSubmodule R M n).subtype.rTensor H
       (symmetricPowerCoact R H M n x) = symmetricAlgebraCoact R H M x :=
-  subtype_rTensor_homogeneousComponentCoact (SymmetricAlgebra.homogeneousSubmodule R M) n _ x
+  subtype_rTensor_ofSubmoduleCoact ..
 
 /-- The coaction on the zeroth symmetric power is trivial. -/
 @[simp]
 theorem symmetricPowerCoact_zero (x : SymmetricAlgebra.homogeneousSubmodule R M 0) :
-    symmetricPowerCoact R H M 0 x = x ⊗ₜ 1 := by
-  apply DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) H 0
-  obtain ⟨r, hr⟩ := Submodule.mem_one.mp
-    ((pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).le x.property)
-  simp [← hr, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
-    TensorProduct.smul_tmul']
+    symmetricPowerCoact R H M 0 x = x ⊗ₜ 1 :=
+  ofSubmoduleCoact_of_le_one (pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).le _ _
+    (by simp [Algebra.TensorProduct.one_def]) x
 
 variable (R H M) in
 /-- The `n`th symmetric power of a comodule. This is not a global instance: select it explicitly,
@@ -317,8 +316,11 @@ as with `Comodule.exteriorPower`. No flatness hypothesis on `H` is needed. -/
 @[implicit_reducible]
 noncomputable def symmetricPower (n : ℕ) :
     Comodule R H (SymmetricAlgebra.homogeneousSubmodule R M n) :=
-  homogeneousComponent (SymmetricAlgebra.homogeneousSubmodule R M) n fun _ hx ↦
-    symmetricAlgebraCoact_mem_decomposeTensor hx
+  ofSubmodule (SymmetricAlgebra.homogeneousSubmodule R M n)
+    (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) H n)
+    (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) (H ⊗[R] H) n)
+    fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
+      (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
 
 attribute [local instance] symmetricPower
 
@@ -327,26 +329,26 @@ attribute [local instance] symmetricPower
 theorem symmetricPower_coact (n : ℕ) :
     coact (R := R) (C := H) (M := SymmetricAlgebra.homogeneousSubmodule R M n) =
       symmetricPowerCoact R H M n :=
-  homogeneousComponent_coact (SymmetricAlgebra.homogeneousSubmodule R M) n _
+  ofSubmodule_coact ..
 
 variable (R H M) in
 /-- The inclusion of a homogeneous symmetric power into the symmetric algebra, as a comodule
 morphism. -/
 noncomputable def Hom.symmetricPowerSubtype (n : ℕ) :
     Hom R H (SymmetricAlgebra.homogeneousSubmodule R M n) (SymmetricAlgebra R M) :=
-  homogeneousComponentSubtype (SymmetricAlgebra.homogeneousSubmodule R M) n _
+  ofSubmoduleSubtype (SymmetricAlgebra.homogeneousSubmodule R M n) _ _ _
 
 @[simp]
 theorem Hom.symmetricPowerSubtype_toLinearMap (n : ℕ) :
     (symmetricPowerSubtype R H M n).toLinearMap =
       (SymmetricAlgebra.homogeneousSubmodule R M n).subtype :=
-  homogeneousComponentSubtype_toLinearMap (SymmetricAlgebra.homogeneousSubmodule R M) n _
+  ofSubmoduleSubtype_toLinearMap ..
 
 @[simp]
 theorem Hom.symmetricPowerSubtype_apply (n : ℕ)
     (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
     symmetricPowerSubtype R H M n x = (x : SymmetricAlgebra R M) :=
-  homogeneousComponentSubtype_apply (SymmetricAlgebra.homogeneousSubmodule R M) n _ x
+  ofSubmoduleSubtype_apply ..
 
 namespace Hom
 

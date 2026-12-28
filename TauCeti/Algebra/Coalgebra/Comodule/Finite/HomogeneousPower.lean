@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 
 /-!
 # Exterior and symmetric powers in the category of finitely generated comodules
