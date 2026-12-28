@@ -32,6 +32,7 @@ also differentiate the base coordinates.
 
 * `TauCeti.DifferentialPolynomial.lift_deriv`, `TauCeti.DifferentialPolynomial.eq_lift`: the
   universal property.
+* `TauCeti.DifferentialPolynomial.induction_on_deriv`: induction on differential polynomials.
 * `TauCeti.DifferentialPolynomial.map_lift`: substitution is natural in the differential algebra.
 -/
 
@@ -66,6 +67,32 @@ theorem iterate_deriv_X (n : ℕ) (p : ι × ℕ) : (deriv k ι)^[n] (X p) = X (
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih, deriv_X, add_assoc]
+
+/-- **Induction on differential polynomials.** A property that holds for the constants and the
+indeterminates `yⱼ` and is stable under sums, products and translation holds for all differential
+polynomials. -/
+@[elab_as_elim]
+theorem induction_on_deriv {M : DifferentialPolynomial k ι → Prop} (P : DifferentialPolynomial k ι)
+    (C : ∀ a, M (C a)) (X : ∀ j, M (X (j, 0))) (add : ∀ P Q, M P → M Q → M (P + Q))
+    (mul : ∀ P Q, M P → M Q → M (P * Q)) (deriv : ∀ P, M P → M (deriv k ι P)) : M P := by
+  induction P using MvPolynomial.induction_on with
+  | C a => exact C a
+  | add P Q hP hQ => exact add P Q hP hQ
+  | mul_X P p hP =>
+    refine mul _ _ hP ?_
+    obtain ⟨j, n⟩ := p
+    induction n with
+    | zero => exact X j
+    | succ n ih => simpa using deriv _ ih
+
+/-- A change of the ring of constants commutes with translation. -/
+@[simp]
+theorem map_deriv {K : Type*} [CommSemiring K] (ψ : k →+* K) (P : DifferentialPolynomial k ι) :
+    MvPolynomial.map ψ (deriv k ι P) = deriv K ι (MvPolynomial.map ψ P) := by
+  induction P using MvPolynomial.induction_on with
+  | C a => simp
+  | add P Q hP hQ => simp [hP, hQ]
+  | mul_X P p hP => simp [hP]
 
 variable {B : Type*} [CommSemiring B] [Algebra k B] (D : Derivation k B B) (y : ι → B)
 
