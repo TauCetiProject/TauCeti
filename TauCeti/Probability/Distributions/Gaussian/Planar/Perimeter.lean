@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Topology.Algebra.Module.AddSMul
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.MetricSpace.Thickening
@@ -72,11 +73,8 @@ private theorem le_liminf_section (hD : IsOpen D)
       (𝓝 (gaussianPDFReal 0 1 (f x) * √(1 + deriv f x ^ 2))) := by
     simpa [g, smul_eq_mul, div_eq_inv_mul] using hc.tendsto_slope_zero_right
   refine (ENNReal.tendsto_ofReal ht).liminf_eq.symm.trans_le (liminf_le_liminf ?_)
-  have hx' : ∀ᶠ h : ℝ in 𝓝[>] 0, x + h * a ∈ D := by
-    have hl : Tendsto (fun h : ℝ ↦ x + h * a) (𝓝[>] 0) (𝓝 x) := by
-      have ht₀ : Tendsto (fun h : ℝ ↦ h) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
-      simpa using (ht₀.mul_const a).const_add x
-    exact hl.eventually (hD.eventually_mem hx)
+  have hx' : ∀ᶠ h : ℝ in 𝓝[>] 0, x + h * a ∈ D :=
+    (tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x a).eventually (hD.eventually_mem hx)
   filter_upwards [self_mem_nhdsWithin, hx'] with h (hh : 0 < h) hxh
   rw [ENNReal.ofReal_div_of_pos hh]
   apply ENNReal.div_le_div_right
@@ -135,8 +133,8 @@ private theorem side_mass_le {t h : ℝ} {I : Set ℝ} {T : Set (EuclideanSpace 
     (hT : ∀ z ∈ cthickening h A, z 0 ∈ I → z ∈ T) :
     gaussianReal 0 1 I * gaussianReal 0 1 S ≤ stdGaussian _ T := by
   have hp := measurePreserving_toLp_prod_gaussianReal
-  rw [← Measure.prod_prod, ← hp.map_eq]
-  refine (measure_mono ?_).trans (Measure.le_map_apply hp.aemeasurable T)
+  rw [← Measure.prod_prod]
+  refine (measure_mono ?_).trans (hp.measure_preimage_le T)
   rintro ⟨x, y⟩ ⟨hx, hy⟩
   refine hT !₂[x, y] ?_ (by simpa using hx)
   rw [← cthickening_closure]
