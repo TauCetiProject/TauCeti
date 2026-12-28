@@ -109,8 +109,7 @@ theorem cohomologyPullback_one_injective {M : X.Modules} {N : Y.Modules}
   have h := congrArg
     (cohomologyMap (((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv M N).symm α) 1) hxy
   simp only [cohomologyMap_homEquiv_symm_cohomologyPullback] at h
-  -- `α` is an isomorphism, so it induces an injective map on cohomology.
-  exact (cohomologyMap_bijective_of_isIso α 1).injective (g.lerayEdge_one_injective N h)
+  exact lerayEdge_comp_cohomologyMap_one_injective α h
 
 /-- **Pullback is injective on the first cohomology of the structure sheaf when `𝒪_X ≅ g_* 𝒪_Y`.**
 If `g : Y ⟶ X` induces isomorphisms `Γ(X, U) ≅ Γ(Y, g ⁻¹ U)` on functions over every open, then

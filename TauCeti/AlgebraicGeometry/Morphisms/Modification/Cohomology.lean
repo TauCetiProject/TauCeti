@@ -125,8 +125,10 @@ structure map `𝒪_X ⟶ g_* 𝒪_Y` is an isomorphism (`isContraction`), and t
 `AlgebraicGeometry.Scheme.Hom.exact_lerayEdge_comp_cohomologyMap_lerayFiveTermMap` this is the
 short exact sequence `0 ⟶ H¹(X, 𝒪_X) ⟶ H¹(Y, 𝒪_Y) ⟶ H⁰(X, R¹ g_* 𝒪_Y) ⟶ 0` of Stacks,
 Lemma 54.8.1 (0AXF). -/
-@[stacks 0AXF "the short exact sequence, for `X` with an affine morphism to a projective
-spectrum; the support and global generation of `R¹ g_* 𝒪` are not proved here"]
+@[stacks 0AXF "the surjectivity on the right, for `X` with an affine morphism to a projective
+spectrum; exactness on the left and in the middle is
+`lerayEdge_comp_cohomologyMap_one_injective` and
+`exact_lerayEdge_comp_cohomologyMap_lerayFiveTermMap`; the support of `R¹ g_* 𝒪` is not proved"]
 theorem lerayFiveTermMap_surjective_of_isAffineHom_to_proj {A : Type u}
     [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsReduced X]
     (p : X ⟶ Spec (.of A)) [IsModification p]
