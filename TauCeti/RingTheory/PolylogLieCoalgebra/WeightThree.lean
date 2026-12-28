@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Projectivization.SixPoint
 public import TauCeti.RingTheory.PolylogLieCoalgebra.Relations
-public import TauCeti.RingTheory.PolylogLieCoalgebra.SixPoint
 
 /-!
 # The weight-three presentation `L₃(F)`
@@ -103,8 +103,7 @@ points, minus `4 S₃(Z)`, where `Z = s(x 0, x 1, x 2, x 3) · s(x 0, x 3, x 4, 
 function. -/
 def weightThreeGenericRelation (x : Fin 6 → ℙ F (Fin 2 → F)) : RawPolylogSymbols F :=
   ∑ k : Fin 6, weightThreeCyclicTerm (fun i ↦ x (i + k)) -
-    (4 : ℚ) • single₀ (Projectivization.crossRatio (x 2) (x 0) (x 1) (x 3) *
-      Projectivization.crossRatio (x 4) (x 0) (x 3) (x 5))
+    (4 : ℚ) • single₀ (sixPointRatio x)
 
 theorem weightThreeCyclicTerm_def (x : Fin 6 → ℙ F (Fin 2 → F)) :
     weightThreeCyclicTerm x =
@@ -117,8 +116,7 @@ theorem weightThreeCyclicTerm_def (x : Fin 6 → ℙ F (Fin 2 → F)) :
 theorem weightThreeGenericRelation_def (x : Fin 6 → ℙ F (Fin 2 → F)) :
     weightThreeGenericRelation x =
       ∑ k : Fin 6, weightThreeCyclicTerm (fun i ↦ x (i + k)) -
-        (4 : ℚ) • single₀ (Projectivization.crossRatio (x 2) (x 0) (x 1) (x 3) *
-          Projectivization.crossRatio (x 4) (x 0) (x 3) (x 5)) :=
+        (4 : ℚ) • single₀ (sixPointRatio x) :=
   (rfl)
 
 /-- A field embedding carries the cyclic summand of `Q₃` of six points to the cyclic summand of
@@ -134,8 +132,8 @@ theorem map_weightThreeGenericRelation (f : F →+* K) (x : Fin 6 → ℙ F (Fin
     map (f : F →* K) (weightThreeGenericRelation x) =
       weightThreeGenericRelation (f.mapProjective ∘ x) := by
   simp only [weightThreeGenericRelation, map_sub, map_sum, map_smul, map_weightThreeCyclicTerm,
-    map_single₀ (f := (f : F →* K)) (map_zero f)]
-  simp [Function.comp_def]
+    map_single₀ (f := (f : F →* K)) (map_zero f), sixPointRatio_mapProjective]
+  rfl
 
 end Generic
 
@@ -226,8 +224,7 @@ private theorem single_inv_of_infinite [Infinite F] (z : Fˣ) :
     exact Equiv.sum_comp (Equiv.addRight 1) (fun k ↦ weightThreeCyclicTerm (fun i ↦ x (i + k)))
   have h := mk_weightThreeGenericRelation hrot
   have h' := mk_weightThreeGenericRelation hx
-  simp only [weightThreeGenericRelation_def, ← sixPointRatio_def (fun i ↦ x (i + 1)),
-    ← sixPointRatio_def x, hs, sixPointRatio_rotate hx,
+  simp only [weightThreeGenericRelation_def, hs, sixPointRatio_rotate hx,
     hz, ← Units.val_inv_eq_inv_val, single₀_coe, map_sub, map_smul,
     PolylogPresentation.mk_single, sub_eq_zero] at h h'
   exact smul_right_injective _ (by norm_num : (4 : ℚ) ≠ 0) (h.symm.trans h')

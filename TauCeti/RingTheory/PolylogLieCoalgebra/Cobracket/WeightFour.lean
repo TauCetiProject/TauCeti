@@ -110,6 +110,17 @@ theorem weightFourCobracketTwoTwo_double_swap (x y : Fˣ) :
   ext i
   fin_cases i <;> simp
 
+/-- Reversal negates the exterior-square component of the raw weight-four cobracket. -/
+@[simp]
+theorem weightFourCobracketTwoTwo_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourCobracketTwoTwo (weightFourReversal s) = -weightFourCobracketTwoTwo s := by
+  have h : weightFourCobracketTwoTwo ∘ₗ weightFourReversal =
+      -(weightFourCobracketTwoTwo (F := F)) := by
+    refine hom_ext (fun x ↦ by simp) fun x y ↦ ?_
+    rw [LinearMap.comp_apply, weightFourReversal_double, LinearMap.neg_apply,
+      weightFourCobracketTwoTwo_double_swap x y]
+  exact LinearMap.congr_fun h s
+
 /-- The `Λ²B₂` component vanishes on the diagonal double symbols `D₃₁(x, x)`. -/
 @[simp high]
 theorem weightFourCobracketTwoTwo_double_self (x : Fˣ) :
@@ -175,6 +186,17 @@ theorem weightFourCobracketThreeOne_double_swap (x y : Fˣ) :
     ← neg_sub (unitVector (1 - (x : F))) (unitVector (1 - (y : F))), tmul_neg]
   abel
 
+/-- Reversal negates the tensor component of the raw weight-four cobracket. -/
+@[simp]
+theorem weightFourCobracketThreeOne_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourCobracketThreeOne (weightFourReversal s) = -weightFourCobracketThreeOne s := by
+  have h : weightFourCobracketThreeOne ∘ₗ weightFourReversal =
+      -(weightFourCobracketThreeOne (F := F)) := by
+    refine hom_ext (fun x ↦ by simp [tmul_neg]) fun x y ↦ ?_
+    rw [LinearMap.comp_apply, weightFourReversal_double, LinearMap.neg_apply,
+      weightFourCobracketThreeOne_double_swap x y]
+  exact LinearMap.congr_fun h s
+
 /-- The `L₃ ⊗ U` component at the degenerate second argument `1`:
 `δ₃₁D₃₁(x, 1) = D₂₁(x, 1) ⊗ x + S₃(x) ⊗ u(1−x) − S₃(1) ⊗ u(1−1/x)`. -/
 theorem weightFourCobracketThreeOne_double_one_right (x : Fˣ) :
@@ -235,17 +257,10 @@ theorem weightFourCobracket_double_one_one :
 
 /-- Reversal negates the raw cobracket. Equivalently the cobracket vanishes on every
 inversion pair of single symbols and every symmetric pair of double symbols. -/
-@[simp high]
 theorem weightFourCobracket_weightFourReversal (s : RawPolylogSymbols F) :
     weightFourCobracket (weightFourReversal s) = -weightFourCobracket s := by
-  have h : weightFourCobracket ∘ₗ weightFourReversal =
-      -(weightFourCobracket (F := F)) := by
-    refine hom_ext (fun x ↦ ?_) (fun x y ↦ ?_)
-    · simp [tmul_neg]
-    · simp only [LinearMap.comp_apply, LinearMap.neg_apply, weightFourReversal_double,
-        weightFourCobracket_apply, weightFourCobracketThreeOne_double_swap x y,
-        weightFourCobracketTwoTwo_double_swap x y, Prod.neg_mk]
-  exact LinearMap.congr_fun h s
+  simp only [weightFourCobracket_apply, weightFourCobracketThreeOne_weightFourReversal,
+    weightFourCobracketTwoTwo_weightFourReversal, Prod.neg_mk]
 
 /-- **Functoriality.** The raw weight-four cobracket commutes with the maps induced by a field
 embedding `f : F →+* K`, in both components. -/

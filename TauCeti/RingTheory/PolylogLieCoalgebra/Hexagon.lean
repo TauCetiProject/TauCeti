@@ -155,9 +155,8 @@ private theorem reversal_sub_cyclicTerm (x : Fin 7 → ℙ F (Fin 2 → F)) :
       quad x 0 1 3 5 - weightFourReversal (quad x 0 1 3 5) +
       (3 : ℚ) • (single₀ (sixPointRatio (x ∘ Fin.castSucc))⁻¹ -
         single₀ (sixPointRatio (x ∘ Fin.castSucc))) := by
-  simp only [weightFourCyclicTerm_def, diagonalPair, quad, sixPointRatio_def, comp_apply,
-    Fin.reduceCastSucc, map_add, map_neg, map_sub, map_smul, weightFourReversal_double₀,
-    weightFourReversal_single₀, smul_sub]
+  simp only [weightFourCyclicTerm_def, diagonalPair, quad, map_add, map_neg, map_sub, map_smul,
+    weightFourReversal_double₀, weightFourReversal_single₀, smul_sub]
   abel
 
 /-- The sum of the seven hexagonal facets in the raw symbol module is the reversal
