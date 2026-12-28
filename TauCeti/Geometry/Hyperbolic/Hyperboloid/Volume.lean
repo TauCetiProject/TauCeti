@@ -248,8 +248,9 @@ theorem map_hyperbolicMeasure (n : ℕ) (g : lorentzGroup n) :
 /-- The volume of `ℍⁿ` is invariant under the action of `SO₀(n, 1)` on `ℝⁿ⁺¹`. -/
 instance (n : ℕ) :
     SMulInvariantMeasure (lorentzGroup n) (Fin (n + 1) → ℝ) (hyperbolicMeasure n) :=
-  SMulInvariantMeasure.of_measurePreserving fun g ↦
-    ⟨g.val.measurePreserving_mulVec.measurable, map_hyperbolicMeasure n g⟩
+  SMulInvariantMeasure.of_measurePreserving fun g ↦ by
+    simp only [lorentzGroup_smul_eq_mulVec]
+    exact ⟨g.val.measurePreserving_mulVec.measurable, map_hyperbolicMeasure n g⟩
 
 /-! ### Polar coordinates -/
 
@@ -348,11 +349,9 @@ theorem integral_hyperbolicMeasure_radial {E : Type*} [NormedAddCommGroup E] [No
   have hF' := hF.mono_ac (map_arcosh_hyperbolicMeasure_ac hn)
   rw [← integral_map hm.aemeasurable hF', map_arcosh_hyperbolicMeasure hn, integral_smul_measure,
     ENNReal.toReal_ofReal (roundSphereVolume_pos _).le,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  simp only [ENNReal.toReal_ofReal (pow_nonneg (Real.sinh_nonneg_iff.2 (mem_Ioi.1 ht).le) _)]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
+        pow_nonneg (Real.sinh_nonneg_iff.2 (mem_Ioi.1 ht).le) _)]
 
 /-! ### Horospherical coordinates -/
 
@@ -467,8 +466,8 @@ theorem lintegral_hyperbolicMeasure_horospherical (n : ℕ) {f : (Fin (n + 2) �
   rw [h, mul_comm, ← lintegral_mul_const _ hmeas]
   refine lintegral_congr fun v ↦ ?_
   have hs : (∑ i, (Real.exp (-s) • v) i ^ 2) * Real.exp s = (∑ i, v i ^ 2) * Real.exp (-s) := by
-    rw [Finset.sum_smul_pow, mul_comm (_ ^ 2), mul_assoc, sq, mul_assoc, ← Real.exp_add,
-      neg_add_cancel, Real.exp_zero, mul_one]
+    rw [Finset.sum_smul_pow, Real.exp_neg]
+    field_simp [(Real.exp_pos s).ne']
   simp only [G, time, axial, hs]
   rw [show Real.exp (-s) • v = fun i ↦ v i * Real.exp (-s) by ext; simp [mul_comm]]
 

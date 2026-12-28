@@ -286,6 +286,7 @@ lemma hyperboloidNormalize_mem {v : ℝ × E} (hv : v ∈ futureCone E) :
       inv_mul_cancel₀ hq.ne']
 
 /-- Radial projection lands on the upper sheet exactly on the future cone. -/
+@[simp high]
 lemma hyperboloidNormalize_mem_iff {v : ℝ × E} :
     hyperboloidNormalize v ∈ hyperboloid E ↔ v ∈ futureCone E := by
   refine ⟨fun hv ↦ ?_, hyperboloidNormalize_mem⟩

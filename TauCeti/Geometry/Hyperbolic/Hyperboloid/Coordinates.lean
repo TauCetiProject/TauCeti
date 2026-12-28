@@ -230,6 +230,11 @@ theorem hyperboloidChart_succ (y : Fin n → ℝ) (i : Fin n) :
     hyperboloidChart n y i.succ = y i := by
   rw [hyperboloidChart_def, Fin.cons_succ]
 
+/-- Taking the spatial tail recovers the chart parameter. -/
+@[simp]
+theorem tail_hyperboloidChart (y : Fin n → ℝ) : Fin.tail (hyperboloidChart n y) = y := by
+  rw [hyperboloidChart_def, Fin.tail_cons]
+
 /-- The chart is the graph parametrization in Lorentz coordinates. -/
 theorem hyperboloidChart_eq_parametrization (y : Fin n → ℝ) :
     hyperboloidChart n y = (coordEquiv n).symm
