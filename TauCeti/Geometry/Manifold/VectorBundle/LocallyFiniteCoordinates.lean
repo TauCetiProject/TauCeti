@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization.Cutoff
 
 /-!
 # Locally finite global coordinates on a vector bundle
@@ -45,49 +45,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I]
 
-/-- A cut-off trivialization `v ↦ χ(x) e(v)`, for `v` in the fibre over `x`, is smooth on the total
-space. -/
-private theorem contMDiff_smul_continuousLinearMapAt (e : Trivialization F (π F V))
-    [MemTrivializationAtlas e] {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ) ∞ χ)
-    (hs : tsupport χ ⊆ e.baseSet) :
-    ContMDiff (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ fun p : TotalSpace F V ↦
-      (χ p.proj • e.continuousLinearMapAt ℝ p.proj) p.snd := by
-  intro p
-  have hχp : ContMDiffAt (I.prod 𝓘(ℝ, F)) 𝓘(ℝ) ∞ (fun p : TotalSpace F V ↦ χ p.proj) p :=
-    (hχ.comp (contMDiff_proj V)) p
-  by_cases hp : p.proj ∈ e.baseSet
-  · have he := (e.contMDiffAt (IB := I) (n := ∞) (e.mem_source.2 hp)).snd
-    refine (hχp.smul he).congr_of_eventuallyEq ?_
-    filter_upwards [(e.open_baseSet.preimage (FiberBundle.continuous_proj F V)).mem_nhds hp]
-      with q hq
-    simp [Trivialization.continuousLinearMapAt_apply_of_mem ℝ e hq]
-  · refine contMDiffAt_const (c := (0 : F)) |>.congr_of_eventuallyEq ?_
-    filter_upwards [((isClosed_tsupport χ).isOpen_compl.preimage
-      (FiberBundle.continuous_proj F V)).mem_nhds fun h ↦ hp (hs h)] with q hq
-    simp [image_eq_zero_of_notMem_tsupport hq]
-
-/-- A cut-off inverse trivialization `(x, w) ↦ χ(x) e⁻¹(x, w)` is smooth as a map into the total
-space. -/
-private theorem contMDiff_smul_symmL (e : Trivialization F (π F V))
-    [MemTrivializationAtlas e] {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ) ∞ χ)
-    (hs : tsupport χ ⊆ e.baseSet) :
-    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞ fun p : M × F ↦
-      TotalSpace.mk' F (E := V) p.1 (e.symmL ℝ p.1 (χ p.1 • p.2)) := by
-  intro p
-  have hχp : ContMDiffAt (I.prod 𝓘(ℝ, F)) 𝓘(ℝ) ∞ (fun p : M × F ↦ χ p.1) p :=
-    (hχ.comp contMDiff_fst) p
-  by_cases hp : p.1 ∈ e.baseSet
-  · have he := e.contMDiffAt_symm (IB := I) (n := ∞) (x := p) (e.mem_target.2 hp)
-    have hbase : ∀ᶠ q : M × F in nhds p, q.1 ∈ e.baseSet :=
-      (e.open_baseSet.preimage continuous_fst).mem_nhds hp
-    refine (hχp.smul_totalSpace he).congr_of_eventuallyEq ?_
-    filter_upwards [hbase] with q hq
-    rw [← e.mk_symm hq, map_smul, e.symmL_apply (R := ℝ) hq]
-  · refine ((contMDiff_zeroSection ℝ V).comp contMDiff_fst p).congr_of_eventuallyEq ?_
-    filter_upwards [((isClosed_tsupport χ).isOpen_compl.preimage
-      (continuous_fst (Y := F))).mem_nhds fun h ↦ hp (hs h)] with q hq
-    simp [image_eq_zero_of_notMem_tsupport hq, zeroSection]
-
 variable (I F V) in
 /-- **Locally finite global coordinates on a vector bundle.** Over a σ-compact Hausdorff manifold
 there are linear maps `L i x : V x → F` and `R i x : F → V x`, defined on every fibre, smooth on the
@@ -113,8 +70,8 @@ theorem exists_locallyFinite_contMDiff_coordinates [FiniteDimensional ℝ EM] [I
     exact hf i
   refine ⟨fun i x ↦ χ i x • (trivializationAt F V i).continuousLinearMapAt ℝ x,
     fun i x ↦ ((trivializationAt F V i).symmL ℝ x).comp (χ i x • ContinuousLinearMap.id ℝ F),
-    fun i ↦ contMDiff_smul_continuousLinearMapAt _ (χ i).contMDiff (hts i),
-    fun i ↦ contMDiff_smul_symmL _ (χ i).contMDiff (hts i),
+    fun i ↦ Trivialization.contMDiff_smul_continuousLinearMapAt _ (χ i).contMDiff (hts i),
+    fun i ↦ Trivialization.contMDiff_symmL_smul _ (χ i).contMDiff (hts i),
     f.locallyFinite.subset fun i x hx ↦ ?_, f.locallyFinite.subset fun i x hx ↦ ?_,
     fun x v ↦ ?_⟩
   · rw [← hsupp]
