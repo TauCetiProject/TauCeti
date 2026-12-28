@@ -13,7 +13,8 @@ import Mathlib.CategoryTheory.Abelian.Exact
 # Left tensoring of comodules
 
 For comodules over a flat bialgebra, left tensoring by a comodule with flat underlying module
-is exact. Over a commutative bialgebra, the tensor products `M ⊗ N` and `N ⊗ M` are isomorphic
+is exact (`TauCeti.ComoduleCat.shortExact_map_tensorLeftFunctor`). Over a commutative bialgebra, the
+tensor products `M ⊗ N` and `N ⊗ M` are isomorphic
 (`TauCeti.ComoduleCat.tensorLeftFunctorObjComm`). Over a field with a commutative Hopf algebra, left
 tensoring also preserves injective comodules.
 -/
@@ -72,10 +73,8 @@ attribute [local instance] Comodule.tensor
 noncomputable def tensorLeftFunctorObjComm (M N : ComoduleCat.{u, v, w} R C) :
     (tensorLeftFunctor M).obj N ≅ (tensorLeftFunctor N).obj M :=
   isoOfLinearEquiv R C (M := .of R C (M ⊗[R] N)) (N := .of R C (N ⊗[R] M))
-    (TensorProduct.comm R M N) <| TensorProduct.ext' fun m n ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
-        Comodule.tensor_coact, Comodule.tensorCoact_tmul]
-      exact Comodule.tensorCombine_comm _ _
+    (TensorProduct.comm R M N)
+    (Comodule.tensorCoact_comm (R := R) (C := C) (M := M) (N := N))
 
 /-- The isomorphism `M ⊗ N ≅ N ⊗ M` sends `m ⊗ n` to `n ⊗ m`. -/
 @[simp]
@@ -135,6 +134,15 @@ instance [Module.Flat R C] (M : ComoduleCat.{u, v, w} R C) [Module.Flat R M] :
   intro S hS
   exact (ShortComplex.comoduleCat_exact_iff_function_exact _).2 <|
     Module.Flat.lTensor_exact M ((ShortComplex.comoduleCat_exact_iff_function_exact S).1 hS)
+
+/-- Tensoring on the left by a flat comodule preserves short exact sequences. -/
+theorem shortExact_map_tensorLeftFunctor [Module.Flat R C]
+    {S : ShortComplex (ComoduleCat.{u, v, w} R C)} (hS : S.ShortExact)
+    (M : ComoduleCat.{u, v, w} R C)
+    [Module.Flat R M] : (S.map (tensorLeftFunctor M)).ShortExact := by
+  have := hS.mono_f
+  have := hS.epi_g
+  exact hS.map (tensorLeftFunctor M)
 
 /-- Over a field, left tensoring over a commutative Hopf algebra preserves injective comodules. -/
 instance instPreservesInjectiveObjectsTensorLeftFunctor {k : Type u} [Field k]
