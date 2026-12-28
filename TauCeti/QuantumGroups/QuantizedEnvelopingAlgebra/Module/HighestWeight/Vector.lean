@@ -91,29 +91,28 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 variable (D q M) in
 /-- The vectors of weight `λ` in `M` killed by every `Eᵢ`. -/
-def highestWeightSpace (lam : X) : Submodule K M where
-  carrier := {m | m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0}
-  add_mem' h h' := ⟨add_mem h.1 h'.1, fun i => by rw [smul_add, h.2 i, h'.2 i, add_zero]⟩
-  zero_mem' := ⟨zero_mem _, fun _ => smul_zero _⟩
-  smul_mem' c m h := ⟨Submodule.smul_mem _ c h.1, fun i => by rw [smul_comm, h.2 i, smul_zero]⟩
+noncomputable def highestWeightSpace (lam : X) : Submodule K M :=
+  weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
 
 @[simp]
 theorem mem_highestWeightSpace {lam : X} {m : M} : m ∈ highestWeightSpace D q M lam ↔
-    m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0 := Iff.rfl
+    m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0 := by
+  simp [highestWeightSpace]
 
 theorem highestWeightSpace_le_weightSpace {lam : X} :
-    highestWeightSpace D q M lam ≤ weightSpace D q M lam := fun _ h => h.1
+    highestWeightSpace D q M lam ≤ weightSpace D q M lam := inf_le_left
 
 /-- A `U`-linear map sends highest-weight vectors to highest-weight vectors. -/
 theorem _root_.LinearMap.map_mem_highestWeightSpace {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
-    (hm : m ∈ highestWeightSpace D q M lam) : g m ∈ highestWeightSpace D q N lam :=
-  ⟨map_mem_weightSpace g hm.1, fun i => by rw [← map_smul, hm.2 i, map_zero]⟩
+    (hm : m ∈ highestWeightSpace D q M lam) : g m ∈ highestWeightSpace D q N lam := by
+  rw [mem_highestWeightSpace] at hm ⊢
+  exact ⟨map_mem_weightSpace g hm.1, fun i => by rw [← map_smul, hm.2 i, map_zero]⟩
 
 theorem highestVector_mem_highestWeightSpace {lam : X} :
     highestVector D q lam ∈ highestWeightSpace D q (IrreducibleIntegrable D q lam) lam :=
-  ⟨highestVector_mem_weightSpace, e_smul_highestVector⟩
+  mem_highestWeightSpace.mpr ⟨highestVector_mem_weightSpace, e_smul_highestVector⟩
 
 /-! ### Existence of highest-weight vectors -/
 
@@ -251,13 +250,11 @@ noncomputable def homEquivHighestWeightSpace
     (hf : ∀ m ∈ highestWeightSpace D q M lam, ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0) :
     (IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M) ≃ₗ[K]
       highestWeightSpace D q M lam :=
-  .ofBijective
-    { toFun := fun g => ⟨g (highestVector D q lam),
-        g.map_mem_highestWeightSpace highestVector_mem_highestWeightSpace⟩
-      map_add' := fun _ _ => rfl
-      map_smul' := fun c g => Subtype.ext (LinearMap.smul_apply c g _) }
+  .ofBijective ((LinearMap.applyₗ' K (highestVector D q lam)).codRestrict _ fun g =>
+      g.map_mem_highestWeightSpace highestVector_mem_highestWeightSpace)
     ⟨fun _ _ h => IrreducibleIntegrable.hom_ext (congrArg Subtype.val h), fun ⟨m, hm⟩ =>
-      let ⟨g, hg, _⟩ := existsUnique_irreducibleIntegrable_hom hgen hm.1 hm.2 (hf m hm)
+      have h := mem_highestWeightSpace.mp hm
+      let ⟨g, hg, _⟩ := existsUnique_irreducibleIntegrable_hom hgen h.1 h.2 (hf m hm)
       ⟨g, Subtype.ext hg⟩⟩
 
 @[simp]

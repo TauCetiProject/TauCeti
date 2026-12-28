@@ -14,6 +14,8 @@ import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.FiniteDimensional.LinearMap
 -- Non-public: used only inside the proofs of injectivity.
 import TauCeti.Algebra.DirectSum.Module
+-- Non-public: used only inside the proof of the membership criterion for partial sums.
+import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.RingTheory.SimpleModule.IndependentMaps
 -- Non-public: faithful flatness of a vector space is used only inside the proof that a
 -- multiplicity space is simple for a commuting action.
@@ -505,32 +507,17 @@ theorem mem_iSup_isotypicComponent_iff [IsSemisimpleModule A M]
     (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     (p : κ → Prop) {m : M} : m ∈ ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) ↔
       ∀ j, ¬ p j → (directSumIsotypicTensorEquiv k S hEnd hS hcover).symm m j = 0 := by
-  classical
   let e := directSumIsotypicTensorEquiv k S hEnd hS hcover
-  refine ⟨fun hm j hj => ?_, fun h => ?_⟩
-  · suffices h : (⨆ i, ⨆ _ : p i, isotypicComponent A M (S i)) ≤
-        LinearMap.ker ((DFinsupp.lapply (R := A) j).comp e.symm.toLinearMap) from h hm
-    refine iSup₂_le fun i hi x hx => ?_
-    rw [← range_isotypicEval k] at hx
-    obtain ⟨y, rfl⟩ := hx
-    have he : e.symm (isotypicEval k y) = DFinsupp.single i y := by
-      rw [LinearEquiv.symm_apply_eq, directSumIsotypicTensorEquiv_apply,
-        directSumIsotypicEval_single]
-    have hji : j ≠ i := fun hij => hj (hij ▸ hi)
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he,
-      DFinsupp.lapply_apply, DFinsupp.single_eq_of_ne hji]
-  · have key (x : Π₀ j, S j ⊗[k] (S j →ₗ[A] M)) (hx : ∀ j, ¬ p j → x j = 0) :
-        directSumIsotypicEval k A S M x ∈ ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) := by
-      rw [← DFinsupp.sum_single (f := x), DFinsupp.sum, map_sum]
-      refine sum_mem fun i hi => ?_
-      have hp : p i := by_contra fun hp => DFinsupp.mem_support_iff.mp hi (hx i hp)
-      rw [directSumIsotypicEval_single]
-      refine Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hp ?_)
-      rw [← range_isotypicEval k]
-      exact LinearMap.mem_range_self _ _
-    have hm := key _ h
-    rwa [← directSumIsotypicTensorEquiv_apply k S hEnd hS hcover, LinearEquiv.apply_symm_apply]
-      at hm
+  have h : ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) = (DirectSum.piSubmodule fun j =>
+      ⨆ _ : p j, (⊤ : Submodule A (S j ⊗[k] (S j →ₗ[A] M)))).map e.toLinearMap := by
+    simp only [DirectSum.piSubmodule_eq_iSup_map_lof, Submodule.map_iSup, Submodule.map_top,
+      ← range_isotypicEval k, ← LinearMap.range_comp]
+    refine iSup_congr fun j => iSup_congr fun _ => congrArg LinearMap.range ?_
+    exact LinearMap.ext fun x => ((directSumIsotypicTensorEquiv_apply k S hEnd hS hcover _).trans
+      (directSumIsotypicEval_single ..)).symm
+  rw [h, Submodule.mem_map_equiv, DirectSum.mem_piSubmodule_iff]
+  refine forall_congr' fun j => ?_
+  by_cases hj : p j <;> simp [hj, e]
 
 end DirectSumEquiv
 
