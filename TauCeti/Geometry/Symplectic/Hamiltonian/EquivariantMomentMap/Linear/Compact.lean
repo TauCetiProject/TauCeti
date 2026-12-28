@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linea
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
-import TauCeti.Geometry.Symplectic.Invariants
+import TauCeti.Geometry.Symplectic.PolarCompatible
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import Mathlib.Analysis.ODE.ExistUnique
 
 /-!

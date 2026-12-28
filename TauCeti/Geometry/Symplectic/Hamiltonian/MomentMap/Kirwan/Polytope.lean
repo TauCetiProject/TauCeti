@@ -138,17 +138,13 @@ theorem eventually_add_smul_mem_closedChamber_and_apply_mem_range
   have : ProperSMul G M := properSMul_of_compactSpace G M
   refine Filter.Eventually.and ?_ ?_
   · -- The roots not vanishing at `p` keep their sign, and the others vanish on the whole line.
-    simp only [mem_closedChamber] at hp ⊢
+    simp only [mem_closedChamber (p := p + _)]
     refine Filter.eventually_all.2 fun i ↦ ?_
-    rcases (hp i).eq_or_lt with h0 | h0
-    · refine .of_forall fun s ↦ ?_
-      rcases mul_eq_zero.1 h0.symm with hi | hX
-      · simp [hi, hq i hi]
-      · simp [hX]
-    · have hc : Continuous fun s : ℝ ↦ α i (p + s • q) * α i X := by
-        simp only [map_add, map_smul, smul_eq_mul]
-        fun_prop
-      exact (hc.continuousAt.eventually_const_lt (by simpa using h0)).mono fun _ ↦ le_of_lt
+    by_cases hi : α i p = 0
+    · exact .of_forall fun s ↦ by simp [hi, hq i hi]
+    · have hc : Continuous fun s : ℝ ↦ p + s • q := by fun_prop
+      exact (hc.tendsto' 0 p (by simp)).eventually
+        (eventually_mul_nonneg_of_mem_closedChamber (α i).continuous_of_finiteDimensional hp hi)
   -- `⁅p, 𝔤⁆` is an invariant complement of the stabilizer of `μ m = B p`, and `B q` vanishes on it.
   have hBL := lieInvariant_of_isInvariantForm_adjointRepresentation hB
   have hstab : stabilizer G m ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) :=
