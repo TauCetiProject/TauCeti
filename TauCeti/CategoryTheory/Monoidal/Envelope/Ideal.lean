@@ -34,6 +34,23 @@ public section
 
 open CategoryTheory CategoryTheory.Idempotents MonoidalCategory
 
+namespace TauCeti.MorphismIdeal
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+/-- **The extension of a morphism ideal to the envelope, on formal summands of objects of `C`**: the
+image in `Karoubi (Mat_ C)` of a morphism of `Karoubi C` is in the extension of `I` exactly when its
+underlying morphism is in `I`. -/
+theorem toEnvelope_map_mem_iff (I : MorphismIdeal C) {P Q : Karoubi C} {f : P ⟶ Q} :
+    (Karoubi.toEnvelope C).map f ∈ I.mat.karoubi.hom ((Karoubi.toEnvelope C).obj P)
+      ((Karoubi.toEnvelope C).obj Q) ↔ f.f ∈ I.hom P.X Q.X := by
+  rw [mem_karoubi_hom]
+  -- The underlying morphism of the image of `f` is the image of `f.f` under `Mat_.embedding C`.
+  refine (mem_comap_hom I.mat (Mat_.embedding C)).symm.trans ?_
+  rw [mat_comap_embedding]
+
+end TauCeti.MorphismIdeal
+
 namespace TauCeti.MonoidalIdeal
 
 universe v u
@@ -79,14 +96,11 @@ theorem karoubi_toMorphismIdeal (I : MonoidalIdeal C) :
 /-- **The extension of a tensor ideal to the envelope, on formal summands of objects of `C`**: the
 image in `Karoubi (Mat_ C)` of a morphism of `Karoubi C` is in the extension of `I` exactly when its
 underlying morphism is in `I`. -/
-theorem map_toEnvelope_mem_iff [MonoidalPreadditive C] (I : MonoidalIdeal C) {P Q : Karoubi C}
+theorem toEnvelope_map_mem_iff [MonoidalPreadditive C] (I : MonoidalIdeal C) {P Q : Karoubi C}
     {f : P ⟶ Q} :
     (Karoubi.toEnvelope C).map f ∈ I.mat.karoubi.hom ((Karoubi.toEnvelope C).obj P)
       ((Karoubi.toEnvelope C).obj Q) ↔ f.f ∈ I.hom P.X Q.X := by
-  rw [karoubi_toMorphismIdeal, MorphismIdeal.mem_karoubi_hom, mat_toMorphismIdeal]
-  -- The underlying morphism of the image of `f` is the image of `f.f` under `Mat_.embedding C`.
-  refine (MorphismIdeal.mem_comap_hom I.toMorphismIdeal.mat (Mat_.embedding C)).symm.trans ?_
-  rw [MorphismIdeal.mat_comap_embedding]
+  rw [karoubi_toMorphismIdeal, mat_toMorphismIdeal, MorphismIdeal.toEnvelope_map_mem_iff]
 
 -- The membership lemmas compose with the existing quotient zero-detection API.
 example [MonoidalPreadditive C] (I : MonoidalIdeal C)
