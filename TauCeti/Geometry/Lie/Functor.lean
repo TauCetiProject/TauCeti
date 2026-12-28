@@ -55,6 +55,7 @@ Lie-group exponential.
 * `lieMap_one`: the Lie map of the trivial homomorphism is zero.
 * `ContMDiffMonoidMorphism.map_mulInvariantExp`, `map_lieExp`: naturality with respect to the
   Lie-group exponential.
+* `MonoidHom.map_mulInvariantExp`: the same for a homomorphism `φ : G →* G'` that is smooth.
 * `continuous_lieMap`: the Lie map is continuous.
 * `ContMDiffMonoidMorphism.isLocalDiffeomorph_iff_lieMap_bijective` and
   `ContMDiffMonoidMorphism.isLocalDiffeomorph_of_lieMap_bijective`: the local-diffeomorphism
@@ -405,6 +406,16 @@ theorem ContMDiffMonoidMorphism.map_mulInvariantExp
   rw [mulInvariantExp_eq_mulInvariantIntegralCurve]
   rw [mulInvariantExp_eq_mulInvariantIntegralCurve]
   exact congrFun heq 1
+
+/-- A group homomorphism that is smooth intertwines the exponentials `mulInvariantExp` through its
+differential at the identity: `φ (exp X) = exp (dφ X)`. This is
+`ContMDiffMonoidMorphism.map_mulInvariantExp` for an unbundled smooth homomorphism. -/
+theorem MonoidHom.map_mulInvariantExp [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    [T2Space G] [T2Space G'] (φ : G →* G') (hφ : ContMDiff I I' ∞ φ) (X : GroupLieAlgebra I G) :
+    φ (mulInvariantExp (I := I) X) =
+      mulInvariantExp (I := I') (φ.groupLieAlgebraMap I I' X) :=
+  -- The bundled morphism `⟨φ, hφ⟩` has underlying homomorphism `φ` by definition.
+  ContMDiffMonoidMorphism.map_mulInvariantExp ⟨φ, hφ⟩ X
 
 /-- A left inverse pair of smooth homomorphisms induces a left inverse pair of Lie maps. -/
 theorem ContMDiffMonoidMorphism.leftInverse_lieMap

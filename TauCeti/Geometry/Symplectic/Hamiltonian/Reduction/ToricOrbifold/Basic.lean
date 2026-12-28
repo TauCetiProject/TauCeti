@@ -234,11 +234,9 @@ theorem eq_zero_of_forall_apply_eq [IP.Boundaryless] [T2Space P]
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space T := IT.t2Space_of_lieGroup ∞
   obtain ⟨ζ, rfl⟩ := h.surjective_groupLieAlgebraMap τ
-  have hexp (ξ : GroupLieAlgebra I G) :=
-    ContMDiffMonoidMorphism.map_mulInvariantExp ⟨π, h.contMDiff_hom⟩ ξ
   refine forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦ ?_
-  rw [← map_smul]
-  refine (hexp _).symm.trans (h.mem_ker_of_forall_exists_smul_eq _ fun x ↦ ?_)
+  rw [← map_smul, ← π.map_mulInvariantExp h.contMDiff_hom, ← MonoidHom.mem_ker]
+  refine h.mem_ker_of_forall_exists_smul_eq _ fun x ↦ ?_
   -- At `x`, `exp (t ζ)` differs from an element of the stabilizer by one of the kernel.
   obtain ⟨ξ, hξ, hξζ⟩ := h.mem_criticalPoints_iff.1 <| show x ∈ criticalPoints IP
       (fun y ↦ μ y (π.groupLieAlgebraMap I IT ζ)) by
@@ -246,9 +244,9 @@ theorem eq_zero_of_forall_apply_eq [IP.Boundaryless] [T2Space P]
     exact mem_univ x
   have hx := inv_mem (Lie.mem_isotropy_fundamental_iff.1 hξ t)
   refine ⟨mulInvariantExp (I := I) (t • ζ) * (mulInvariantExp (I := I) (t • ξ))⁻¹, ?_, ?_⟩
-  · rw [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one]
-    refine (hexp _).trans (.trans ?_ (hexp _).symm)
-    exact congrArg _ (by rw [map_smul, map_smul]; exact congrArg (t • ·) hξζ.symm)
+  · rw [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one,
+      π.map_mulInvariantExp h.contMDiff_hom, π.map_mulInvariantExp h.contMDiff_hom, map_smul,
+      map_smul, hξζ]
   · rw [mul_smul, MulAction.mem_stabilizer_iff.1 hx]
 
 /-! ### The action of the kernel -/

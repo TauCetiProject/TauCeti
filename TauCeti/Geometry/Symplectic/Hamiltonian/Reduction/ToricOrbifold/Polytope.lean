@@ -149,8 +149,7 @@ theorem map_stabilizer_eq_top [PreconnectedSpace T] (h : σ.IsToricOrbifoldPrese
   refine eq_top_iff.2 fun t _ ↦ ?_
   obtain ⟨τ, rfl⟩ := mulInvariantExp_surjective (I := IT) (G := T) t
   obtain ⟨ξ, hξ, rfl⟩ := hx τ
-  refine ⟨mulInvariantExp (I := I) ξ, ?_,
-    ContMDiffMonoidMorphism.map_mulInvariantExp ⟨π, h.contMDiff_hom⟩ ξ⟩
+  refine ⟨mulInvariantExp (I := I) ξ, ?_, π.map_mulInvariantExp h.contMDiff_hom ξ⟩
   simpa using Lie.mem_isotropy_fundamental_iff.1 hξ 1
 
 omit [I.Boundaryless] [LieGroup IT ∞ T] [CompactSpace T] in
@@ -168,6 +167,8 @@ theorem exists_mem_isotropy_eq_of_mem_activeSet (h : σ.IsToricOrbifoldPresentat
       π.groupLieAlgebraMap I IT ξ = i (u j) := by
   refine h.mem_criticalPoints_iff.1 (IsLocalMin.mem_criticalPoints (.of_forall fun y ↦ ?_)
     BoundarylessManifold.isInteriorPoint)
+  -- `GroupLieAlgebra IT T` is `ET` by definition, and `LinearMap.toContinuousLinearMap` does not
+  -- change values, so this compares the values at `i (u j)` of `μ x` and `μ y`.
   exact (Toric.mem_activeSet_facetPairing.1 hj).trans_le
     (Toric.mem_facetPolyhedron.1 (hΔ (mem_range_self y)) j)
 
@@ -252,11 +253,9 @@ theorem exists_corner [T2Space T] (h : σ.IsToricOrbifoldPresentation I π μ)
   obtain ⟨m, hm, hmn⟩ := isOfFinOrder_iff_pow_eq_one.1 (hint n)
   obtain ⟨ξ, hξ, hξn⟩ := hx (i n)
   have hker : mulInvariantExp (I := I) (m • (2 * Real.pi) • ξ) ∈ π.ker := by
-    refine (ContMDiffMonoidMorphism.map_mulInvariantExp ⟨π, h.contMDiff_hom⟩ _).trans ?_
-    rw [map_nsmul, map_smul]
-    refine (mulInvariantExp_nsmul _ m).trans (.trans ?_ hmn)
-    exact congrArg (fun τ : GroupLieAlgebra IT T ↦
-      mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) ^ m) hξn
+    rw [MonoidHom.mem_ker, π.map_mulInvariantExp h.contMDiff_hom, map_nsmul, map_smul, hξn,
+      mulInvariantExp_nsmul]
+    exact hmn
   have hstab : mulInvariantExp (I := I) (m • (2 * Real.pi) • ξ) ∈ stabilizer G x := by
     have := Lie.mem_isotropy_fundamental_iff.1 hξ (m * (2 * Real.pi))
     rwa [mul_smul, Nat.cast_smul_eq_nsmul] at this
@@ -265,7 +264,8 @@ theorem exists_corner [T2Space T] (h : σ.IsToricOrbifoldPresentation I π μ)
     (isOfFinOrder_of_finite (⟨⟨_, hker⟩, hstab⟩ : stabilizer π.ker x))
   have hexp : mulInvariantExp (I := I) ((2 * Real.pi) • ((m' * m) • ξ)) = 1 := by
     rw [smul_comm, mul_smul, mulInvariantExp_nsmul]
-    exact congrArg (fun k : stabilizer π.ker x ↦ ((k : π.ker) : G)) hmm'
+    simpa only [Subgroup.coe_pow, Subgroup.coe_one] using
+      congrArg (fun k : stabilizer π.ker x ↦ ((k : π.ker) : G)) hmm'
   refine ⟨m' * m, by positivity, fun k ↦ ?_⟩
   obtain ⟨z, hz⟩ := hα _ (nsmul_mem hξ (m' * m)) hexp k
   refine ⟨z, .trans (congrArg (α k) ?_) hz⟩

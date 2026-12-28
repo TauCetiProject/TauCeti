@@ -194,9 +194,8 @@ private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless] [T2Space 
   · -- If `ξ` is the image of `η` in the Lie algebra of `A`, then `exp (2π η) = 1`.
     obtain ⟨η, rfl⟩ := (hrange ξ).2 hξ
     have hη : mulInvariantExp (I := 𝓘(ℝ, FA)) (G := A) ((2 * Real.pi) • η) = 1 := by
-      refine Subtype.ext ((ContMDiffMonoidMorphism.map_mulInvariantExp
-        ⟨A.subtype, dA.contMDiff_subtypeVal⟩ _).trans ?_)
-      rwa [map_smul]
+      refine A.subtype_injective ?_
+      rwa [A.subtype.map_mulInvariantExp dA.contMDiff_subtypeVal, map_smul, map_one]
     obtain ⟨m, hm⟩ := (χ k).exists_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one (hχ k) hη
     exact ⟨m, (congrArg (β k) (hr η)).trans hm⟩
   rw [← coe_ker_precomp_add_range_weightMomentMap hr β]
