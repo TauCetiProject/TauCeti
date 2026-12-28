@@ -20,7 +20,7 @@ of `A`-algebras, with central image, to a torsion-free `A`-algebra `V`, not nece
 The image in `V` of the generator is integral over `A`, so by normality its minimal polynomial
 divides every polynomial over `A` vanishing at it. Hence `S` becomes étale over `A` after inverting
 an element whose image in `V` is a unit
-(`Algebra.exists_etale_away_of_isTorsionFree`), by
+(`StandardEtalePair.exists_etale_away_of_isTorsionFree`), by
 `StandardEtalePresentation.exists_etale_away_of_surjective`.
 
 ## Provenance
@@ -34,7 +34,7 @@ public section
 
 open Localization
 
-namespace Algebra
+namespace StandardEtalePair
 
 /-- Let `S` be a quotient of a standard étale algebra over an integrally closed domain `A`, with a
 map of `A`-algebras, with central image, to a torsion-free `A`-algebra `V`, not necessarily
@@ -44,9 +44,9 @@ theorem exists_etale_away_of_isTorsionFree {A S V : Type*} [CommRing A] [IsDomai
     [IsScalarTower A S V] [Module.IsTorsionFree A V] (C : StandardEtalePair A)
     (π : C.Ring →ₐ[A] S) (hπ : Function.Surjective π) :
     ∃ g : S, IsUnit (algebraMap S V g) ∧ Algebra.Etale A (Away g) := by
-  obtain ⟨⟨P⟩⟩ : IsStandardEtale A C.Ring := inferInstance
+  obtain ⟨⟨P⟩⟩ : Algebra.IsStandardEtale A C.Ring := inferInstance
   have hint : IsIntegral A (π P.x) := ⟨P.f, P.monic_f, (P.hasMap.map π).1⟩
   exact P.exists_etale_away_of_surjective π hπ fun _ ↦
     (TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree hint.algebraMap).mpr
 
-end Algebra
+end StandardEtalePair
