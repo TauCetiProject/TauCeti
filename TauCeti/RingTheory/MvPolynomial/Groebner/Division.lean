@@ -77,27 +77,6 @@ inductive DivisionStep (G : Set (MvPolynomial σ R)) :
 variable {G : Set (MvPolynomial σ R)} {f p r : MvPolynomial σ R}
   {x y : MvPolynomial σ R × MvPolynomial σ R}
 
-/-- A polynomial whose monomials lie at most at the leading monomial of `p ≠ 0`, with no term
-there, has smaller degree than `p`. -/
-private theorem withBotDegree_lt_of_degree_le_of_coeff_eq_zero {q : MvPolynomial σ R}
-    (hp : p ≠ 0) (hle : m.degree q ≼[m] m.degree p) (hq : q.coeff (m.degree p) = 0) :
-    m.withBotDegree q ≺'[m] m.withBotDegree p := by
-  rw [withBotDegree_lt_withBotDegree_iff]
-  by_cases hq0 : q = 0
-  · exact Or.inr ⟨hq0, hp⟩
-  refine Or.inl (lt_of_le_of_ne hle fun h ↦ hq0 ?_)
-  rwa [← m.leadingCoeff_eq_zero_iff, leadingCoeff, m.toSyn.injective h]
-
-/-- The monomial multiple of a divisor `g` subtracted from `p` by `MonomialOrder.reduce` has
-degree at most the degree of `p`. -/
-private theorem degree_monomial_mul_le_degree {g : MvPolynomial σ R} (hgp : m.degree g ≤ m.degree p)
-    (c : R) : m.degree (monomial (m.degree p - m.degree g) c * g) ≼[m] m.degree p := by
-  refine degree_mul_le.trans ?_
-  conv_rhs => rw [← tsub_add_cancel_of_le hgp]
-  rw [map_add, map_add]
-  gcongr
-  exact degree_monomial_le _
-
 /-- Adding to the partial quotient `q` of a divisor `g ≠ 0` the monomial multiple subtracted from
 `p` by `MonomialOrder.reduce` preserves the degree bound of a division representation of `f`,
 provided `deg p ≤ deg f`. -/
@@ -119,13 +98,9 @@ private theorem toWithBotSyn_withBotDegree_add_monomial_le {g q : MvPolynomial �
       map_add, map_add]
     gcongr
     exact degree_monomial_le _
-  have hsum := m.withBotDegree_add_le q t
-  rcases le_total (m.toWithBotSyn (m.withBotDegree q)) (m.toWithBotSyn (m.withBotDegree t))
-    with hle | hle
-  · rw [sup_eq_right.2 hle] at hsum
-    exact le_trans (by gcongr) ht
-  · rw [sup_eq_left.2 hle] at hsum
-    exact le_trans (by gcongr) hq
+  refine (add_le_add_right (m.withBotDegree_add_le q t) _).trans ?_
+  rw [← max_add_add_left]
+  exact max_le hq ht
 
 namespace DivisionStep
 
@@ -139,14 +114,15 @@ theorem withBotDegree_fst_lt (h : m.DivisionStep G y x) :
     m.withBotDegree y.1 ≺'[m] m.withBotDegree x.1 := by
   cases h with
   | @reduce p r g hp hgG hg hgp =>
-    refine withBotDegree_lt_of_degree_le_of_coeff_eq_zero hp
-      (degree_sub_le.trans (sup_le le_rfl (degree_monomial_mul_le_degree hgp _))) ?_
-    conv_lhs => rw [← tsub_add_cancel_of_le hgp]
-    rw [MonomialOrder.reduce, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial_mul,
-      ← leadingCoeff, tsub_add_cancel_of_le hgp, ← leadingCoeff, mul_right_comm, hg.val_inv_mul,
-      one_mul, sub_self]
-  | transfer hp _ =>
-    refine withBotDegree_lt_of_degree_le_of_coeff_eq_zero hp (degree_sub_leadingTerm_le _) ?_
+    refine m.withBotDegree_sub_lt hp
+      ((m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hp).2 ?_) ?_
+    · exact (m.toSyn_degree_monomial_mul_le _ _ _).trans_eq (by rw [tsub_add_cancel_of_le hgp])
+    · have hinv : ↑hg.unit⁻¹ * g.coeff (m.degree g) = 1 := hg.val_inv_mul
+      rw [mul_comm _ (m.leadingCoeff p)]
+      simp [coeff_monomial_mul', tsub_tsub_cancel_of_le hgp, mul_assoc, hinv]
+  | @transfer p r hp _ =>
+    refine m.withBotDegree_sub_lt hp ((m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hp).2
+      (by rw [degree_leadingTerm])) ?_
     classical
     simp [leadingTerm, leadingCoeff, coeff_monomial]
 
@@ -194,7 +170,8 @@ private theorem exists_linearCombination_of_reflTransGen_divisionStep
       have hg0 : g ≠ 0 := by
         rintro rfl
         rw [leadingCoeff_zero, isUnit_zero_iff] at hg
-        exact hp (MvPolynomial.ext _ _ fun d ↦ by simpa using congrArg (· * p.coeff d) hg.symm)
+        have := subsingleton_of_zero_eq_one hg
+        exact hp (Subsingleton.elim p 0)
       refine ⟨⟨q + Finsupp.single ⟨g, hgG⟩ t, ?_, fun b ↦ ?_⟩, hlt.le.trans hpf, hr⟩
       · rw [map_add, Finsupp.linearCombination_single, hf, MonomialOrder.reduce, ← ht_def,
           smul_eq_mul]
