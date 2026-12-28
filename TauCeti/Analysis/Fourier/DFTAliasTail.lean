@@ -41,8 +41,9 @@ private lemma hasSum_scaledCoeff (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
     HasSum (fun n : ℕ ↦ z ^ n * scaledCoeff H r n) (H ((r : ℂ) * z)) := by
-  have hrz := Metric.mapsTo_mul_ball (a := (r : ℂ)) (R := 1)
-    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le) hz
+  have hrz : (r : ℂ) * z ∈ ball (0 : ℂ) ρ := by
+    simpa only [smul_eq_mul] using TauCeti.smul_mem_ball_zero_of_norm_mul_le (c := (r : ℂ))
+      (R := 1) (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le) hz
   have ht := Complex.hasSum_taylorSeries_on_ball hH.differentiableOn hrz
   refine ht.congr_fun fun n ↦ ?_
   simp only [scaledCoeff, sub_zero, smul_eq_mul, div_eq_mul_inv, mul_pow]
