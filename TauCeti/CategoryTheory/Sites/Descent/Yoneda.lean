@@ -308,7 +308,8 @@ variable {F X} in
 /-- **Precomposition is pullback under the 2-Yoneda equivalence.** For `η : h_X ⟶ F` and a morphism
 `f : Y ⟶ X`, the value at `𝟙 Y` of the composite of `f` and `η` is isomorphic to the pullback along
 `f` of the value of `η` at `𝟙 X`, by the naturality isomorphism of `η` along `f`. -/
-def yonedaEvaluationObjCompIso (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) {Y : C} (f : Y ⟶ X) :
+noncomputable def yonedaEvaluationObjCompIso (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) {Y : C}
+    (f : Y ⟶ X) :
     (yonedaEvaluation F Y).obj (ofPresheafMap.{w'} (yoneda.map f) ≫ η) ≅
       (F.map f.op.toLoc).toFunctor.obj ((yonedaEvaluation F X).obj η) :=
   (η.app (.mk (op Y))).toFunctor.mapIso

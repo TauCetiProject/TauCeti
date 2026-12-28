@@ -51,8 +51,9 @@ variable {P Q : (Over S)ᵒᵖ ⥤ Type v}
 structure morphism `h` of `T` for which `f` lies over `S`. -/
 private lemma mk_homEquiv_homMk {Y : Over S} (e : P.RepresentableBy Y) {T : C} {h : T ⟶ S}
     {f : T ⟶ Y.left} (w : f ≫ Y.hom = h) :
-    (⟨f ≫ Y.hom, e.homEquiv (homMk f : mk (f ≫ Y.hom) ⟶ Y)⟩ : Σ k : T ⟶ S, P.obj (op (mk k))) =
-      ⟨h, e.homEquiv (homMk f w : mk h ⟶ Y)⟩ := by
+    (⟨f ≫ Y.hom, e.homEquiv (homMk f : Over.mk (f ≫ Y.hom) ⟶ Y)⟩ :
+        Σ k : T ⟶ S, P.obj (op (Over.mk k))) =
+      ⟨h, e.homEquiv (homMk f w : Over.mk h ⟶ Y)⟩ := by
   subst w
   rfl
 
@@ -63,7 +64,7 @@ def sigmaPresheafIsoYoneda {Y : Over S} (e : P.RepresentableBy Y) :
     sigmaPresheaf P ≅ yoneda.obj Y.left :=
   NatIso.ofComponents (fun T ↦ Equiv.toIso
     { toFun x := (e.homEquiv.symm x.2).left
-      invFun f := ⟨f ≫ Y.hom, e.homEquiv (homMk f : mk (f ≫ Y.hom) ⟶ Y)⟩
+      invFun f := ⟨f ≫ Y.hom, e.homEquiv (homMk f : Over.mk (f ≫ Y.hom) ⟶ Y)⟩
       left_inv x := by
         obtain ⟨h, x⟩ := x
         refine (mk_homEquiv_homMk e (Over.w (e.homEquiv.symm x))).trans ?_
@@ -72,7 +73,7 @@ def sigmaPresheafIsoYoneda {Y : Over S} (e : P.RepresentableBy Y) :
     (fun {T T'} g ↦ by
       ext x
       exact (congrArg CommaMorphism.left (e.comp_homEquiv_symm x.2
-        (homMk g.unop rfl : mk (g.unop ≫ x.1) ⟶ mk x.1))).symm)
+        (homMk g.unop rfl : Over.mk (g.unop ≫ x.1) ⟶ Over.mk x.1))).symm)
 
 /-- The isomorphism `sigmaPresheafIsoYoneda e` sends a pair of `h : T ⟶ S` and a section of `P` over
 `(T, h)` to the morphism to `Y` corresponding to the section. -/
@@ -88,7 +89,7 @@ lemma sigmaPresheafIsoYoneda_hom_app_apply {Y : Over S} (e : P.RepresentableBy Y
 lemma sigmaPresheafIsoYoneda_inv_app_apply {Y : Over S} (e : P.RepresentableBy Y) (T : Cᵒᵖ)
     (f : T.unop ⟶ Y.left) :
     e.sigmaPresheafIsoYoneda.inv.app T f =
-      ⟨f ≫ Y.hom, e.homEquiv (homMk f : mk (f ≫ Y.hom) ⟶ Y)⟩ :=
+      ⟨f ≫ Y.hom, e.homEquiv (homMk f : Over.mk (f ≫ Y.hom) ⟶ Y)⟩ :=
   (rfl)
 
 /-- The isomorphisms `sigmaPresheafIsoYoneda` are natural: the morphism of total presheaves induced
