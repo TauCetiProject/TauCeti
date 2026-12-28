@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Leonardo Rastelli. All rights reserved.
-Released under the Apache 2.0 license; see the LICENSE file.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Leonardo Rastelli
 -/
 module
