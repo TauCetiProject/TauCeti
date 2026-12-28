@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
 public import TauCeti.GroupTheory.FreeGroup.Substitution.Induction
-import Mathlib.Algebra.Algebra.Shrink
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
 
@@ -26,6 +25,10 @@ the invariant functions on `(N ⋊ Q)ⁿ` to the functions `Γⁿ → A`, for al
 * `Θₙ` is linear over the functions on `Qⁿ`, which act on the functions on `Γⁿ` through `q`;
 * the family is compatible with the reindexing of the coordinates;
 * the family is compatible with the multiplication of the last two coordinates.
+
+These conditions use only the multiplication and the unit of `Γ`, so excursion families are defined
+for `Γ` with these two operations. The results on words and on the invariant word algebra are for a
+group `Γ`.
 
 The algebra homomorphisms from the invariant word algebra to a `k`-algebra `A` are in bijection with
 the excursion families with values in `A`. For a reductive group `N` with an action
@@ -60,8 +63,8 @@ its case of one variable (`ExcursionFamily.ofSingle`).
   ordered products over the fibres of a map.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.homEquiv_comp`,
   `TauCeti.InvariantWordAlgebra.ExcursionFamily.homEquiv_comp_map`: naturality of the bijection.
-* `TauCeti.InvariantWordAlgebra.algebraMap_bijective_of_subsingleton`: for trivial `N` the invariant
-  word algebra is the base ring.
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.instSubsingleton`: for trivial `N`, and `k` small in
+  the universe of the coefficient algebras, there is at most one excursion family.
 
 ## References
 
@@ -81,7 +84,7 @@ universe u v w a b
 
 namespace TauCeti.InvariantWordAlgebra
 
-variable {k : Type u} [CommRing k] {Q : Type v} [Group Q] {Γ : Type w} [Group Γ]
+variable {k : Type u} [CommRing k] {Q : Type v} [Group Q] {Γ : Type w} [MulOne Γ]
 variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
 variable (φ : ∀ R, Q →* MulAut (N.obj R))
 variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
@@ -151,6 +154,10 @@ theorem toAlgHom_apply_eq_of_forall (Θ : ExcursionFamily N φ hφ q A) {γ : Fi
   have key := congrArg (Θ.toAlgHom n · γ) (componentFunctions_single_mul_eq_of_forall N φ hφ e)
   simpa [toAlgHom_componentFunctions_mul, Function.comp_def] using key
 
+section Group
+
+variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
+
 /-- **An excursion family is compatible with all words.** Its value at the pullback of `f` along the
 words `t` is the value of `f` at the words `t` in `γ`. The words can have inverse letters, and they
 can be empty. -/
@@ -186,6 +193,8 @@ theorem toAlgHom_substitute_prod_filter (Θ : ExcursionFamily N φ hφ q A) (ζ 
   refine congrArg (Θ.toAlgHom n f) (funext fun j ↦ ?_)
   simp [Function.comp_def, map_list_prod]
 
+end Group
+
 /-- For a family that is compatible with reindexing, the condition on the functions of the
 coordinates in `Q` follows from the case of one variable and one idempotent. -/
 private theorem apply_componentFunctions_of_single [DecidableEq (Fin 1 → Q)]
@@ -202,9 +211,9 @@ private theorem apply_componentFunctions_of_single [DecidableEq (Fin 1 → Q)]
     let p : ((Fin n → Q) → k) →ₐ[k] A :=
       (Pi.evalAlgHom k _ γ).comp ((Θ n).comp (componentFunctions N φ hφ))
     refine (MonoidHom.mker p).prod_mem fun i _ ↦ MonoidHom.mem_mker.mpr ?_
-    refine Eq.trans ?_ (single (γ ∘ c i))
-    rw [← reindex (c i), reindex_componentFunctions]
-    rfl
+    have h := single (γ ∘ c i)
+    rw [← reindex (c i), reindex_componentFunctions] at h
+    simpa only [p, AlgHom.comp_apply, Pi.evalAlgHom_apply] using h
   have hg : g * e = algebraMap k _ (g (q ∘ γ)) * e := by
     funext s
     by_cases hs : s = q ∘ γ
@@ -241,7 +250,7 @@ theorem ofSingle_toAlgHom [DecidableEq (Fin 1 → Q)]
     (ofSingle (q := q) Θ reindex mulLast single).toAlgHom = Θ :=
   (rfl)
 
-omit [Group Γ] in
+omit [MulOne Γ] in
 /-- The value of a family for tuples of positive length at an invariant function of
 no variables does not depend on the tuple or its length. -/
 private theorem apply_reindex_elim0_eq
@@ -304,12 +313,22 @@ theorem ofSucc_toAlgHom_succ
     (ofSucc (q := q) Θ component reindex mulLast).toAlgHom (n + 1) = Θ n :=
   (rfl)
 
+/-- The value for the empty tuple of the extension is the value of `Θ₁` at the pullback to one
+variable. -/
+@[simp]
+theorem ofSucc_toAlgHom_zero_apply
+    (Θ : ∀ n, invariants N φ hφ (n + 1) →ₐ[k] ((Fin (n + 1) → Γ) → A))
+    (component) (reindex) (mulLast) (f : invariants N φ hφ 0) (γ : Fin 0 → Γ) :
+    (ofSucc (q := q) Θ component reindex mulLast).toAlgHom 0 f γ =
+      Θ 0 (InvariantWordAlgebra.reindex N φ hφ Fin.elim0 f) 1 :=
+  (rfl)
+
 /-- Change of the coefficients of an excursion family. -/
 def map (ψ : A →ₐ[k] B) (Θ : ExcursionFamily N φ hφ q A) : ExcursionFamily N φ hφ q B where
   toAlgHom n := (ψ.compLeft (Fin n → Γ)).comp (Θ.toAlgHom n)
   toAlgHom_componentFunctions g γ := by simp
   toAlgHom_reindex ζ f γ := by simp
-  toAlgHom_substitute_mulLast f γ := by simp [FreeGroup.lift_comp_mulLast]
+  toAlgHom_substitute_mulLast f γ := by simp [toAlgHom_substitute_mulLast]
 
 @[simp]
 theorem map_apply (ψ : A →ₐ[k] B) (Θ : ExcursionFamily N φ hφ q A) (f : invariants N φ hφ n)
@@ -327,7 +346,7 @@ theorem map_map (ψ' : B →ₐ[k] D) (ψ : A →ₐ[k] B) (Θ : ExcursionFamily
 
 section Comap
 
-variable {Γ' Γ'' : Type*} [Group Γ'] [Group Γ''] {q' : Γ' →* Q} {q'' : Γ'' →* Q}
+variable {Γ' Γ'' : Type*} [MulOne Γ'] [MulOne Γ''] {q' : Γ' →* Q} {q'' : Γ'' →* Q}
 
 /-- Restriction of an excursion family along a homomorphism `g : Γ →* Γ'` over `Q`. -/
 def comap (g : Γ →* Γ') (hg : q'.comp g = q) (Θ : ExcursionFamily N φ hφ q' A) :
@@ -337,7 +356,7 @@ def comap (g : Γ →* Γ') (hg : q'.comp g = q) (Θ : ExcursionFamily N φ hφ 
   toAlgHom_componentFunctions h γ := by simp [← hg, Function.comp_assoc]
   toAlgHom_reindex ζ f γ := by simp [Function.comp_assoc]
   toAlgHom_substitute_mulLast f γ := by
-    simp [FreeGroup.lift_comp_mulLast, Fin.comp_contractNth (· * ·) (· * ·) (_root_.map_mul g)]
+    simp [toAlgHom_substitute_mulLast, Fin.comp_contractNth (· * ·) (· * ·) (_root_.map_mul g)]
 
 @[simp]
 theorem comap_apply (g : Γ →* Γ') (hg : q'.comp g = q) (Θ : ExcursionFamily N φ hφ q' A)
@@ -368,7 +387,7 @@ end Semiring
 
 section Universal
 
-variable (N φ hφ q)
+variable (N φ hφ) {Γ : Type w} [Group Γ] (q : Γ →* Q)
 
 /-- The universal excursion family. Its value at an invariant function and a tuple in `Γ` is the
 class of this function at this tuple in the invariant word algebra. -/
@@ -387,6 +406,7 @@ end Universal
 
 section HomEquiv
 
+variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
 variable {A B : Type*} [Semiring A] [Algebra k A] [Semiring B] [Algebra k B]
 
 /-- The homomorphism from the invariant word algebra that an excursion family induces. -/
@@ -476,6 +496,7 @@ end HomEquiv
 
 section Cocycle
 
+variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
 variable {R S : CommAlgCat.{a} k}
 
 /-- The excursion family of a crossed cocycle `c` with values in `N(R)`. The value of `f` at `γ` is
@@ -524,32 +545,8 @@ section Trivial
 
 variable {N φ hφ} {q : Γ →* Q} [∀ R, Subsingleton (N.obj R)] [Small.{a} k]
 
-/-- If `N` is trivial, the invariant functions on `(N ⋊ Q)ⁿ` are the functions on `Qⁿ`. -/
-theorem componentFunctions_surjective_of_subsingleton {n : ℕ} :
-    Function.Surjective (componentFunctions N φ hφ (n := n)) := fun f ↦ by
-  -- The base ring, in the universe of the coefficient algebras.
-  let K : CommAlgCat.{a} k := .of k (Shrink.{a} k)
-  refine ⟨fun s ↦ Shrink.algEquiv k k (f.val K fun i ↦ SemidirectProduct.inr (s i)), ?_⟩
-  ext R x
-  let j : K ⟶ R := CommAlgCat.ofHom ((Algebra.ofId k R).comp (Shrink.algEquiv k k).toAlgHom)
-  rw [componentFunctions_apply]
-  refine ((mem_invariants.mp f.property).1 j _).trans (congrArg (f.val R) (funext fun i ↦ ?_))
-  exact SemidirectProduct.ext (Subsingleton.elim _ _) (points_map_right N φ hφ j _)
-
-/-- If `N` is trivial, the invariant word algebra is the base ring. -/
-theorem algebraMap_bijective_of_subsingleton :
-    Function.Bijective (algebraMap k (InvariantWordAlgebra N φ hφ q)) := by
-  let K : CommAlgCat.{a} k := .of k (Shrink.{a} k)
-  let ψ := (Shrink.algEquiv k k).toAlgHom.comp
-    (evalCocycle (hφ := hφ) (q := q) (R := K) (1 : CrossedCocycle ((φ K).comp q)))
-  refine ⟨Function.LeftInverse.injective (g := ψ) ψ.commutes, fun x ↦ ?_⟩
-  induction x using induction_on with
-  | ι γ f =>
-    obtain ⟨g, rfl⟩ := componentFunctions_surjective_of_subsingleton f
-    exact ⟨_, (ι_componentFunctions N φ hφ γ g).symm⟩
-
-/-- If `N` is trivial, there is at most one excursion family: its values are given by the functions
-on `Qⁿ`. -/
+/-- If `N` is trivial and `k` is small in the universe of the coefficient algebras, there is at most
+one excursion family: its values are given by the functions on `Qⁿ`. -/
 instance ExcursionFamily.instSubsingleton {A : Type*} [Semiring A] [Algebra k A] :
     Subsingleton (ExcursionFamily N φ hφ q A) where
   allEq Θ Θ' := ExcursionFamily.ext_apply fun _ f γ ↦ by

@@ -86,6 +86,14 @@ theorem freeGroupEquiv_apply (ψ : tupleInvariants O C (Fin n) →ₐ[O] A) :
     freeGroupEquiv ψ = (freeGroup O C (Fin n)).map ψ :=
   (rfl)
 
+/-- The value at a tuple of words `t` of the pseudocharacter of `ψ` is the value of `ψ` at the
+pullback along these words. -/
+@[simp]
+theorem freeGroupEquiv_toAlgHom_apply (ψ : tupleInvariants O C (Fin n) →ₐ[O] A) {m : ℕ}
+    (f : tupleInvariants O C (Fin m)) (t : Fin m → FreeGroup (Fin n)) :
+    (freeGroupEquiv ψ).toAlgHom m f t = ψ (substituteInvariants t f) := by
+  rw [freeGroupEquiv_apply, map_apply, freeGroup_apply]
+
 /-- The homomorphism of `Θ` gives the values of `Θ` at the tuple of the letters. -/
 @[simp]
 theorem freeGroupEquiv_symm_apply (Θ : Pseudocharacter O C (FreeGroup (Fin n)) A)

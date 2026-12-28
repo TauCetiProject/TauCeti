@@ -41,7 +41,8 @@ theorem wordAlgebraMultiplicativeGroupEquiv_universal (f : k[T;T⁻¹]) :
     wordAlgebraMultiplicativeGroupEquiv k ((universal k k[T;T⁻¹] (FreeGroup (Fin 1))).toAlgHom 1
       ⟨PiTensorProduct.singleAlgHom 0 f, by simp⟩ FreeGroup.of) = f := by
   simp only [wordAlgebraMultiplicativeGroupEquiv, AlgEquiv.trans_apply,
-    wordAlgebraFreeGroupEquiv_universal, substituteInvariants_of, AlgHom.id_apply]
+    wordAlgebraFreeGroupEquiv_universal, substituteInvariants_of, AlgHom.id_apply,
+    Subalgebra.equivOfEq_apply, Subalgebra.topEquiv_apply]
   exact PiTensorProduct.subsingletonAlgEquiv_singleAlgHom 0 (fun _ ↦ k[T;T⁻¹]) f
 
 end TauCeti.Examples

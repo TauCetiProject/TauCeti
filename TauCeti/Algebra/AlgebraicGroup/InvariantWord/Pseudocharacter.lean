@@ -78,22 +78,21 @@ variable (O : Type u) (C : Type v) [CommRing O] [CommRing C] [HopfAlgebra O C]
 group. It represents the `H`-pseudocharacters of `Γ` (`wordAlgebraHomEquiv`). -/
 abbrev WordAlgebra :=
   InvariantWordAlgebra (pointsFunctor (R := O) (H := C) : CommAlgCat.{max u v} O ⥤ _)
-    (fun _ ↦ (1 : Unit →* _))
-    (fun _ _ _ _ _ ↦ by simp only [one_apply, MulAut.one_apply]) (1 : Γ →* Unit)
+    (fun _ ↦ (1 : Unit →* _)) (InvariantWordAlgebra.map_one_apply _) (1 : Γ →* Unit)
 
 variable {O C Γ} {n : ℕ}
 
 /-- **Excursion families for trivial `Q` are pseudocharacters.** The two forms of invariant
 functions correspond by `TauCeti.HopfAlgebra.pointInvariantsEquiv`. -/
-def excursionFamilyEquiv {A : Type*} [Semiring A] [Algebra O A] :
+def excursionFamilyEquiv {Γ A : Type*} [MulOne Γ] [Semiring A] [Algebra O A] :
     InvariantWordAlgebra.ExcursionFamily
       (pointsFunctor (R := O) (H := C) : CommAlgCat.{max u v} O ⥤ _) (fun _ ↦ (1 : Unit →* _))
-      (fun _ _ _ _ _ ↦ by simp only [one_apply, MulAut.one_apply]) (1 : Γ →* Unit) A ≃
+      (InvariantWordAlgebra.map_one_apply _) (1 : Γ →* Unit) A ≃
     Pseudocharacter O C Γ A where
   toFun Θ :=
     { toAlgHom n := (Θ.toAlgHom n).comp toPointInvariants
       toAlgHom_reindexInvariants ζ f γ := by simp
-      toAlgHom_mergeInvariants f γ := by simp [FreeGroup.lift_comp_mulLast] }
+      toAlgHom_mergeInvariants f γ := by simp [Θ.toAlgHom_substitute_mulLast] }
   invFun Θ :=
     { toAlgHom n := (Θ.toAlgHom n).comp (ofPointInvariants 1)
       toAlgHom_componentFunctions g γ := by
@@ -111,17 +110,17 @@ def excursionFamilyEquiv {A : Type*} [Semiring A] [Algebra O A] :
   right_inv Θ := ext_apply fun _ f γ ↦ by simp
 
 @[simp]
-theorem excursionFamilyEquiv_toAlgHom_apply {A : Type*} [Semiring A] [Algebra O A]
-    (Θ : InvariantWordAlgebra.ExcursionFamily
+theorem excursionFamilyEquiv_toAlgHom_apply {Γ A : Type*} [MulOne Γ] [Semiring A]
+    [Algebra O A] (Θ : InvariantWordAlgebra.ExcursionFamily
       (pointsFunctor (R := O) (H := C) : CommAlgCat.{max u v} O ⥤ _) (fun _ ↦ (1 : Unit →* _))
-      (fun _ _ _ _ _ ↦ by simp only [one_apply, MulAut.one_apply]) (1 : Γ →* Unit) A)
+      (InvariantWordAlgebra.map_one_apply _) (1 : Γ →* Unit) A)
     (f : tupleInvariants O C (Fin n)) (γ : Fin n → Γ) :
     (excursionFamilyEquiv Θ).toAlgHom n f γ = Θ.toAlgHom n (toPointInvariants f) γ :=
   (rfl)
 
 @[simp]
-theorem excursionFamilyEquiv_symm_toAlgHom_apply {A : Type*} [Semiring A] [Algebra O A]
-    (Θ : Pseudocharacter O C Γ A) (F : pointInvariants O C Unit n) (γ : Fin n → Γ) :
+theorem excursionFamilyEquiv_symm_toAlgHom_apply {Γ A : Type*} [MulOne Γ] [Semiring A]
+    [Algebra O A] (Θ : Pseudocharacter O C Γ A) (F : pointInvariants O C Unit n) (γ : Fin n → Γ) :
     (excursionFamilyEquiv.symm Θ).toAlgHom n F γ = Θ.toAlgHom n (ofPointInvariants 1 F) γ :=
   (rfl)
 
