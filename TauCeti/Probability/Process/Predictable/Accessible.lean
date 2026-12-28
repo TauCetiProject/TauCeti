@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.Predictable.Time
 public import TauCeti.MeasureTheory.MeasurableSpace.Collapse
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -42,8 +43,8 @@ all stopping times are (`MeasureTheory.IsStoppingTime.isAccessibleTime_of_counta
 time is totally inaccessible only if it is almost surely infinite
 (`MeasureTheory.isTotallyInaccessibleTime_iff_of_countable_range`). In contrast, a stopping time
 whose law does not charge the points of the time set is totally inaccessible if, before it occurs,
-all that is known is that it has not occurred yet
-(`MeasureTheory.IsStoppingTime.isTotallyInaccessibleTime_of_forall_subset_or_disjoint`). Every
+all that is known, up to null sets, is that it has not occurred yet
+(`MeasureTheory.IsStoppingTime.isTotallyInaccessibleTime_of_forall_ae_subset_or_aedisjoint`). Every
 random time with such a law has this property for some filtration
 (`MeasureTheory.exists_filtration_isTotallyInaccessibleTime`).
 
@@ -352,59 +353,36 @@ section Atomless
 
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι} {P : Measure Ω}
 
-/-- Suppose that before the random time `τ` occurs, the filtration carries no information. Then up
-to the time `τ` included, a predictable set does not depend on the outcome. -/
-private theorem prodMk_mem_iff_of_measurableSet_predictable
-    (h𝓕 : ∀ (s : ι) (A : Set Ω), MeasurableSet[𝓕 s] A →
-      {ω | s < τ ω} ⊆ A ∨ Disjoint A {ω | s < τ ω})
-    {B : Set (ι × Ω)} (hB : MeasurableSet[𝓕.predictable] B) {t : ι} {a b : Ω}
-    (ha : ((⊥ : ι) : WithTop ι) < τ a) (hb : ((⊥ : ι) : WithTop ι) < τ b) (hta : t ≤ τ a)
-    (htb : t ≤ τ b) : (t, a) ∈ B ↔ (t, b) ∈ B := by
-  have key {s : ι} {A : Set Ω} (hA : MeasurableSet[𝓕 s] A) (hsa : s < τ a) (hsb : s < τ b) :
-      a ∈ A ↔ b ∈ A := by
-    obtain h | h := h𝓕 s A hA
-    · exact iff_of_true (h hsa) (h hsb)
-    · exact iff_of_false (disjoint_right.1 h hsa) (disjoint_right.1 h hsb)
-  induction B, hB using MeasurableSpace.generateFrom_induction with
-  | hC _ hs _ =>
-    obtain ⟨A, hA, rfl⟩ | ⟨i, A, hA, rfl⟩ := hs
-    · simp [key hA ha hb]
-    · simp only [mem_prod, mem_Ioi]
-      exact and_congr_right fun hit ↦ key hA ((WithTop.coe_lt_coe.2 hit).trans_le hta)
-        ((WithTop.coe_lt_coe.2 hit).trans_le htb)
-  | empty => simp
-  | compl _ _ ih => simp [ih]
-  | iUnion _ _ ih => simp [ih]
-
-/-- Suppose that before the stopping time `τ` occurs, the filtration carries no information: every
-event known at time `s` contains `{s < τ}` or is disjoint from it. If moreover `P {τ = t} = 0` for
-every time `t`, then `τ` is totally inaccessible. -/
-theorem IsStoppingTime.isTotallyInaccessibleTime_of_forall_subset_or_disjoint
+/-- Suppose that before the stopping time `τ` occurs, the filtration carries almost surely no
+information: every event known at time `s` almost surely contains `{s < τ}` or is almost surely
+disjoint from it. If moreover `P {τ = t} = 0` for every time `t`, then `τ` is totally
+inaccessible. -/
+theorem IsStoppingTime.isTotallyInaccessibleTime_of_forall_ae_subset_or_aedisjoint
     (hτ : IsStoppingTime 𝓕 τ)
     (h𝓕 : ∀ (s : ι) (A : Set Ω), MeasurableSet[𝓕 s] A →
-      {ω | s < τ ω} ⊆ A ∨ Disjoint A {ω | s < τ ω})
+      {ω | s < τ ω} ≤ᵐ[P] A ∨ AEDisjoint P A {ω | s < τ ω})
     (hP : ∀ t : ι, P {ω | τ ω = t} = 0) : IsTotallyInaccessibleTime 𝓕 τ P := by
-  refine ⟨hτ, fun σ hσ ↦ ?_⟩
-  have hσ_iff {t : ι} {a b : Ω} (ha : ((⊥ : ι) : WithTop ι) < τ a)
-      (hb : ((⊥ : ι) : WithTop ι) < τ b) (hta : t ≤ τ a) (htb : t ≤ τ b) : σ a ≤ t ↔ σ b ≤ t :=
-    prodMk_mem_iff_of_measurableSet_predictable h𝓕 hσ.measurableSet_predictable_le ha hb hta htb
-  -- Where a predictable time equals `τ`, the time `τ` has at most one finite value other than `⊥`.
-  have hle {a b : Ω} (ha : σ a = τ a ∧ τ a ≠ ⊤) (ha' : τ a ≠ (⊥ : ι)) (hb : σ b = τ b ∧ τ b ≠ ⊤)
-      (hb' : τ b ≠ (⊥ : ι)) : τ b ≤ τ a := by
-    by_contra! hab
-    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 ha.2
-    have h := (hσ_iff (lt_of_le_of_ne (by simp) ha'.symm) (lt_of_le_of_ne (by simp) hb'.symm)
-      ht.le (ht ▸ hab.le)).1 (ha.1.trans ht.symm).le
-    exact (hb.1 ▸ h).not_gt (ht ▸ hab)
+  refine ⟨hτ, fun σ hσ ↦ measure_eq_zero_iff_ae_notMem.2 ?_⟩
   have hne (t : ι) : ∀ᵐ ω ∂P, τ ω ≠ t := measure_eq_zero_iff_ae_notMem.1 (hP t)
-  refine measure_eq_zero_iff_ae_notMem.2 ?_
-  by_cases h : ∃ a, (σ a = τ a ∧ τ a ≠ ⊤) ∧ τ a ≠ (⊥ : ι)
-  · obtain ⟨a, ha, ha'⟩ := h
-    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 ha.2
-    filter_upwards [hne ⊥, hne t] with ω hbot hωt hω
-    exact hωt (((hle ha ha' hω hbot).antisymm (hle hω hbot ha ha')).trans ht.symm)
-  · filter_upwards [hne ⊥] with ω hbot hω
-    exact h ⟨ω, hω, hbot⟩
+  -- Up to the time `τ`, the set `{σ ≤ t}` is a deterministic set of times `T`.
+  obtain ⟨T, hT⟩ := Filtration.exists_ae_prodMk_mem_iff_of_measurableSet_predictable h𝓕
+    hσ.measurableSet_predictable_le
+  -- Where `σ` equals `τ`, their common value is therefore the least element of `T`.
+  have hleast : ∀ᵐ ω ∂P, σ ω = τ ω ∧ τ ω ≠ ⊤ → ∃ t : ι, τ ω = t ∧ IsLeast T t := by
+    filter_upwards [hT, hne ⊥] with ω hω hbot ⟨hστ, htop⟩
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 htop
+    have hiff := hω (lt_of_le_of_ne (by simp) hbot.symm)
+    refine ⟨t, ht.symm, (hiff t ht.le).1 (hστ.trans ht.symm).le, fun s hs ↦ ?_⟩
+    by_contra! hst
+    have hsτ : (s : WithTop ι) < τ ω := ht ▸ WithTop.coe_lt_coe.2 hst
+    exact (((hiff s hsτ.le).2 hs).trans_lt hsτ).ne hστ
+  by_cases h : ∃ t, IsLeast T t
+  · obtain ⟨t, ht⟩ := h
+    filter_upwards [hleast, hne t] with ω hω hωt hστ
+    obtain ⟨s, hs, hsT⟩ := hω hστ
+    exact hωt (hsT.unique ht ▸ hs)
+  · filter_upwards [hleast] with ω hω hστ
+    exact h ((hω hστ).imp fun _ ↦ And.right)
 
 /-- **A totally inaccessible time.** A random time `τ`, possibly infinite, whose law does not charge
 the points of the time set is totally inaccessible for the filtration whose events at time `t` are
@@ -418,8 +396,9 @@ theorem exists_filtration_isTotallyInaccessibleTime
     { seq t := m.collapse {ω | t < τ ω}
       mono' _ _ hst := m.collapse_anti fun _ hω ↦ (WithTop.coe_le_coe.2 hst).trans_lt hω
       le' _ := m.collapse_le _ }
-  refine ⟨𝓕, fun _ ↦ rfl, IsStoppingTime.isTotallyInaccessibleTime_of_forall_subset_or_disjoint
-    (fun t ↦ ?_) (fun s A hA ↦ (MeasurableSpace.measurableSet_collapse_iff.1 hA).2) hP⟩
+  refine ⟨𝓕, fun _ ↦ rfl, IsStoppingTime.isTotallyInaccessibleTime_of_forall_ae_subset_or_aedisjoint
+    (fun t ↦ ?_) (fun s A hA ↦ (MeasurableSpace.measurableSet_collapse_iff.1 hA).2.imp
+      (Eventually.of_forall ·) (·.aedisjoint)) hP⟩
   exact MeasurableSpace.measurableSet_collapse_of_disjoint (hτ t)
     (disjoint_left.2 fun ω (h : τ ω ≤ t) (h' : t < τ ω) ↦ h.not_gt h')
 
