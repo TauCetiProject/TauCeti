@@ -7,14 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.EssentiallyTempered
-import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
-import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.IntegralEigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Intertwining
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.Isogeny
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
 
@@ -48,12 +44,11 @@ representation is trivial, so every unramified character is essentially tempered
 
 ## Main results
 
-* `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_map_iff_of_isIsogeny`: isogenies
-  preserve and reflect essential temperedness at `ι`. Here `E` need not be algebraically closed.
-* `IsEssentiallyTempered.exists_map_iotaWeight_roots_charpoly_eq_of_isIsogeny`: for a lift `φ'` of
-  an essentially tempered parameter and a representation of `G₂`, there is one multiset of integers
-  `m` such that the `ι`-weights of every `φ'(w)`, with multiplicities, are the `i * deg w` for `i`
-  in `m`.
+* `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.`
+  `exists_map_iotaWeight_roots_charpoly_eq_of_isIsogeny`: for a homomorphism `j : W' → W`, a lift
+  `φ'` of `φ ∘ j` for an essentially tempered parameter `(φ, N)`, and a representation of `G₂`,
+  there is one multiset of integers `m` such that the `ι`-weights of every `φ'(w)`, with
+  multiplicities, are the `i * deg (j w)` for `i` in `m`.
 * `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_isIotaPure_intCast_of_isIsogeny`
   and `TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_isIotaPure_intCast`: the
   eigenvalues have integral `ι`-weights, for lifts through isogenies over a finite extension and for
@@ -79,42 +74,6 @@ universe u
 variable {E : Type u} [Field E] {W W' : Type*} [Group W] [TopologicalSpace W] [Group W']
   {H₁ H₂ : _root_.CommHopfAlgCat.{u} E} {deg : W →* Multiplicative ℤ}
   {deg' : W' →* Multiplicative ℤ} {q : ℕ} {f : H₁ ⟶ H₂} {ι : E →+* ℂ}
-
-/-- **Isogenies preserve and reflect essential temperedness.** Let `f : G₂ → G₁` be an isogeny of
-affine groups of finite type. A Weil–Deligne parameter with values in `G₂` is essentially tempered
-at `ι` exactly when its image in `G₁` is. The kernel of `f` need not be central. -/
-theorem isEssentiallyTempered_map_iff_of_isIsogeny [SeparatelyContinuousMul W]
-    [Algebra.FiniteType E H₁] [Module.Finite E (Bialgebra.CotangentSpace E H₂)]
-    {D : GroupWeilDeligneParameter E W H₂ deg q} (hf : CommHopfAlgCat.IsIsogeny f) :
-    (D.map f.hom).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by
-  have := ι.charZero
-  have hbij := hf.dualCotangentMap_bijective_of_charZero
-  -- The isogeny identifies the adjoint representations.
-  have hAd (ψ : ArthurHom W H₂) :
-      Representation.IsIotaBounded ι ((Comodule.basePointsRepresentation (H := H₂)
-        (Dual E (Bialgebra.CotangentSpace E H₂))).comp ψ.weil) ↔
-      Representation.IsIotaBounded ι ((Comodule.basePointsRepresentation (H := H₁)
-        (Dual E (Bialgebra.CotangentSpace E H₁))).comp (ψ.map f).weil) := by
-    have hu : ⇑(f.hom.dualCotangentIntertwiner.res ψ.weil) = Derivation.dualCotangentMap f.hom :=
-      (Representation.IntertwiningMap.coe_res _ _).trans
-        (funext f.hom.dualCotangentIntertwiner_apply)
-    rw [ArthurHom.weil_map, ← MonoidHom.comp_assoc]
-    exact ⟨fun h ↦ h.of_surjective _ (hu ▸ hbij.surjective),
-      fun h ↦ h.of_injective _ (hu ▸ hbij.injective)⟩
-  simp only [isEssentiallyTempered_iff_exists]
-  constructor
-  · rintro ⟨ψ, χ, hχ, hψ, hD, hb⟩
-    obtain ⟨ψ', ⟨rfl, hφ⟩, -⟩ := ψ.existsUnique_map_eq_of_isIsogeny hf χ D.φ <| by
-      rw [← ofArthurHom_φ ψ χ hχ hψ, ← hD]
-      exact (MonoidHom.ext fun w ↦ map_φ f.hom D w).symm
-    refine ⟨ψ', χ, hχ, hφ ▸ D.isOpen_ker, GroupWeilDeligneParameter.ext
-      (hφ.symm.trans (ofArthurHom_φ ..).symm) ?_, (hAd ψ').2 hb⟩
-    refine (hf.derivationCompLieHom_bijective_of_etaleKernel (B := E)
-      hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero).injective ?_
-    rw [derivationCompLieHom_apply, derivationCompLieHom_apply, ← map_N, hD, ofArthurHom_N,
-      ofArthurHom_N, ArthurHom.nilpotent_map]
-  · rintro ⟨ψ, χ, hχ, hψ, rfl, hb⟩
-    exact ⟨ψ.map f, χ, hχ, _, map_ofArthurHom ψ χ hχ hψ f, (hAd ψ).1 hb⟩
 
 /-- **The `ι`-weights of lifts of essentially tempered parameters.** Let `(φ, N)` be a parameter
 with values in an affine group `G₁` of finite type over an algebraically closed field that is
