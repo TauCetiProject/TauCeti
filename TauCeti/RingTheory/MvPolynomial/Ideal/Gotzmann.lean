@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Macaulay.Gotzmann
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import TauCeti.Combinatorics.Enumerative.Macaulay.LexSegment
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal.Macaulay
 
 /-!
@@ -30,6 +31,9 @@ lex ideal, so the same holds for it.
   Macaulay's growth bound.
 * `Ideal.IsHomogeneous.existsUnique_gotzmannRepresentation`: existence and uniqueness of the
   Gotzmann representation.
+* `MvPolynomial.IsHomogeneous.eventually_hilbertFunction_span_singleton_eq_gotzmannSum_iff`: the
+  Gotzmann representation of the ideal of a nonzero form of degree `e` in `a + 2` variables is
+  `a, …, a` with `e` entries.
 
 ## References
 
@@ -80,5 +84,34 @@ theorem IsHomogeneous.existsUnique_gotzmannRepresentation
     ∃! a : List ℕ, a.Pairwise (· ≥ ·) ∧ ∀ᶠ d in atTop, I.hilbertFunction d = a.gotzmannSum d :=
   TauCeti.existsUnique_gotzmannRepresentation_iff.mpr
     hI.eventually_hilbertFunction_succ_eq_macaulayUpper
+
+omit [Finite σ] in
+/-- The Hilbert function of the ideal of a nonzero form of degree `e` in `a + 2` variables is
+eventually the Gotzmann sum of the list with `e` entries `a`. -/
+theorem _root_.MvPolynomial.IsHomogeneous.eventually_hilbertFunction_span_singleton_eq_gotzmannSum
+    [Fintype σ] {a e : ℕ} (hσ : Fintype.card σ = a + 2) {f : MvPolynomial σ k}
+    (hf : f.IsHomogeneous e) (hf0 : f ≠ 0) :
+    ∀ᶠ d in atTop, (span {f}).hilbertFunction d = (List.replicate e a).gotzmannSum d := by
+  filter_upwards [eventually_ge_atTop e] with d hd
+  obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hd
+  have h := hf.hilbertFunction_span_singleton_add hf0 s
+  rw [hσ, ← List.gotzmannSum_replicate_add] at h
+  exact Nat.add_right_cancel h
+
+omit [Finite σ] in
+/-- The Gotzmann representation of the ideal of a nonzero form of degree `e` in `a + 2` variables
+is the list with `e` entries `a`. -/
+theorem
+    _root_.MvPolynomial.IsHomogeneous.eventually_hilbertFunction_span_singleton_eq_gotzmannSum_iff
+    [Fintype σ] {a e : ℕ} (hσ : Fintype.card σ = a + 2) {f : MvPolynomial σ k}
+    (hf : f.IsHomogeneous e) (hf0 : f ≠ 0) {l : List ℕ} :
+    (l.Pairwise (· ≥ ·) ∧ ∀ᶠ d in atTop, (span {f}).hilbertFunction d = l.gotzmannSum d) ↔
+      l = List.replicate e a := by
+  have hI : (span {f}).IsHomogeneous (homogeneousSubmodule σ k) :=
+    isHomogeneous_span_singleton _ ⟨e, hf⟩
+  have hrep := hf.eventually_hilbertFunction_span_singleton_eq_gotzmannSum hσ hf0
+  refine ⟨fun h ↦ hI.existsUnique_gotzmannRepresentation.unique h ⟨by simp, hrep⟩, ?_⟩
+  rintro rfl
+  exact ⟨by simp, hrep⟩
 
 end Ideal

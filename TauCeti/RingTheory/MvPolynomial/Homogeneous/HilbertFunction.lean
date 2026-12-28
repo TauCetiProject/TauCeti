@@ -94,6 +94,9 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
   ideal is the coefficient sequence of a polynomial `q`, the quotient has dimension `q(1)`.
 * `Ideal.IsHomogeneous.hilbertFunction_sup_span_singleton_add`: for `I` homogeneous and `f` a form
   of degree `d`, `H(I + (f); d + s) + H((I : f); s) = H(I; d + s)`.
+* `MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add`: for `f` a nonzero form of degree
+  `e`, `H((f); e + s)` is the difference between the numbers of monomials of degrees `e + s` and
+  `s`.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -330,6 +333,19 @@ theorem IsHomogeneous.hilbertFunction_sup_span_singleton_add [Finite σ]
   simp only [hilbertFunction_def]
   exact TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_add _ hI
     ((mem_homogeneousSubmodule _ _).2 hf) s
+
+/-- For a nonzero form `f` of degree `e` in finitely many variables, the Hilbert function of the
+ideal `(f)` in degree `e + s` is the difference between the numbers of monomials of degrees `e + s`
+and `s`. -/
+theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add [Fintype σ]
+    {f : MvPolynomial σ k} {e : ℕ} (hf : f.IsHomogeneous e) (hf0 : f ≠ 0) (s : ℕ) :
+    (span {f}).hilbertFunction (e + s) + (Fintype.card σ).multichoose s =
+      (Fintype.card σ).multichoose (e + s) := by
+  have hcolon : (⊥ : Ideal (MvPolynomial σ k)).colon {f} = ⊥ := by
+    ext g
+    simp [Submodule.mem_colon_singleton, hf0]
+  simpa only [bot_sup_eq, hcolon, hilbertFunction_bot] using
+    (IsHomogeneous.bot (homogeneousSubmodule σ k)).hilbertFunction_sup_span_singleton_add hf s
 
 /-- Adding a form of degree `d` to a homogeneous ideal does not change the Hilbert function in
 degrees less than `d`. -/

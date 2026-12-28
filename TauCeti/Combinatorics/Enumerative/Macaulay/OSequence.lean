@@ -19,7 +19,8 @@ homogeneous ideals (`Ideal.exists_isHomogeneous_hilbertFunction_eq_iff`).
 
 The growth bound says nothing about the step from degree zero to degree one, since the operator
 has no meaning in degree zero. The value `h 1`, the number of variables that are needed, is
-therefore free, and it bounds all later values.
+therefore free, and `h 1 ≤ n` bounds every later value by the number of monomials of that degree in
+`n` variables (`TauCeti.IsOSequence.le_multichoose`).
 
 ## Main definitions
 
@@ -74,8 +75,7 @@ theorem eq_zero_of_le (hh : IsOSequence h) {d e : ℕ} (hd : h d = 0) (hde : d �
 
 end IsOSequence
 
-/-- The numbers of monomials of each degree in `n` variables form an O-sequence, which attains
-Macaulay's growth bound in every positive degree. -/
+/-- The numbers of monomials of each degree in `n` variables form an O-sequence. -/
 theorem isOSequence_multichoose (n : ℕ) : IsOSequence n.multichoose where
   zero := multichoose_zero_right n
   succ_le_macaulayUpper d hd := by
