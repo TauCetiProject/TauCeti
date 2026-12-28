@@ -41,9 +41,9 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
 * `kerDelBarSectionQuotientRangeEquiv`: for integrable `J`, the isomorphism of the cohomology
   `ker ∂bar ⧸ range ∂bar` at `ℂ ⊗ Λᵏ⁺¹ T*M` with the harmonic sections.
-* `harmonicTypeForms`: the forms of type `(p, q + 1)` killed by `∂bar*` and `∂bar`.
 * `kerDelBarTypeQuotientRangeEquiv`: for integrable `J`, the isomorphism of the cohomology of `∂bar`
-  in bidegree `(p, q + 1)` with `harmonicTypeForms`.
+  in bidegree `(p, q + 1)` with `harmonicTypeForms`, the forms of type `(p, q + 1)` killed by
+  `∂bar*` and `∂bar`.
 
 ## Main results
 
@@ -271,25 +271,41 @@ theorem isCompl_ker_delBarSection_zero_range_delBarCodifferentialSection
 
 /-! ### Cohomology and harmonic sections -/
 
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [CompactSpace M] in
-/-- `∂bar ∘ ∂bar = 0` on the sections of `ℂ ⊗ Λᵏ T*M` for every `J` once `n < k + 2`, as the forms
-of degree `k + 2` vanish. -/
-private theorem delBarSection_comp_delBarSection_of_lt (hk : n < k + 2) :
-    J.delBarSection (k + 1) ∘ₗ J.delBarSection k = 0 := by
-  ext1 σ
-  apply (complexifiedFormSectionEquiv I₀ M (k + 1 + 1)).injective
-  ext x v
-  refine (ContinuousAlternatingMap.map_linearDependent _ v fun hv ↦ ?_).trans (by simp)
-  have := hv.fintype_card_le_finrank
-  simp at this
-  omega
-
 include hJ in
-/-- `∂bar`-closed sections are exact up to harmonic ones wherever `∂bar ∘ ∂bar = 0`. -/
-private theorem ker_delBarSection_eq_range_sup_ker_inf_ker_of_comp_eq_zero
-    (hkl : k + 1 + l = 2 * d) (hQP : J.delBarSection (k + 1) ∘ₗ J.delBarSection k = 0) :
+/-- **The harmonic sections are finite-dimensional.** On a compact oriented Riemannian manifold of
+real dimension `2d`, with a smooth almost complex structure `J` skew-adjoint for the metric at every
+point, the harmonic sections of `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 ≤ 2d`, killed by `∂bar*` and `∂bar`,
+form a finite-dimensional space. No integrability of `J` is needed: the symbol sequence of `∂bar`
+is exact, and this needs no `∂bar ∘ ∂bar = 0`. -/
+theorem finiteDimensional_ker_delBarCodifferentialSection_inf_ker
+    (hkl : k + 1 + l = 2 * d) :
+    FiniteDimensional ℂ ↥(LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+      LinearMap.ker (J.delBarSection (k + 1))) := by
+  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
+  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators (k + 1)
+  have hex := fun x ξ (hξ : ξ ≠ 0) ↦
+    J.exact_sectionClassicalPrincipalSymbol_delBarSection (k := k) x (ξ := ξ) hξ
+  complexified_gram_metrics n M
+  -- Naming the operators avoids an expensive unification.
+  exact finiteDimensional_ker_inf_ker_of_exact_of_forall_integral_inner_eq (m := 1)
+    (P := J.delBarSection k) (P' := J.delBarCodifferentialSection o hkl)
+    (Q := J.delBarSection (k + 1)) hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M k).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (gramMetric M (k + 1 + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hQ
+    (J.integral_inner_delBarSection o hkl hJ) one_pos hex
+
+section Integrable
+
+variable (hN : J.nijenhuis = 0)
+
+include hJ hN in
+/-- **`∂bar`-closed sections are exact up to harmonic ones.** On a compact oriented Riemannian
+manifold of real dimension `2d`, with an integrable almost complex structure `J` skew-adjoint for
+the metric at every point, every smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by `∂bar` is the sum of a
+section in the range of `∂bar` and a harmonic one, killed by `∂bar*` and `∂bar`. This holds in every
+degree `0 < k + 1 ≤ 2d`. -/
+theorem ker_delBarSection_eq_range_sup_ker_inf_ker (hkl : k + 1 + l = 2 * d) :
     LinearMap.ker (J.delBarSection (k + 1)) = LinearMap.range (J.delBarSection k) ⊔
       (LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
         LinearMap.ker (J.delBarSection (k + 1))) := by
@@ -305,56 +321,7 @@ private theorem ker_delBarSection_eq_range_sup_ker_inf_ker_of_comp_eq_zero
     (gramMetric M k).isContMDiffRiemannianBundle_rclikeToReal_complexification
     (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
     (gramMetric M (k + 1 + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hQ
-    (J.integral_inner_delBarSection o hkl hJ) hQP one_pos hex
-
-include hJ in
-/-- **The harmonic sections are finite-dimensional.** On a compact oriented Riemannian manifold of
-real dimension `2d`, with a smooth almost complex structure `J` skew-adjoint for the metric at every
-point, the harmonic sections of `ℂ ⊗ Λᵏ⁺¹ T*M`, `0 < k + 1 ≤ 2d`, killed by `∂bar*` and `∂bar`,
-form a finite-dimensional space. No integrability of `J` is needed: below the top degree they are
-the kernel of the elliptic Laplacian, and in the top degree `∂bar ∘ ∂bar = 0` holds for every `J`,
-so they represent the finite-dimensional cohomology of `∂bar`. -/
-theorem finiteDimensional_ker_delBarCodifferentialSection_inf_ker
-    (hkl : k + 1 + l = 2 * d) :
-    FiniteDimensional ℂ ↥(LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
-      LinearMap.ker (J.delBarSection (k + 1))) := by
-  have hP := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators k
-  have hQ := J.delBarSection_mem_sectionClassicalPseudodifferentialOperators (k + 1)
-  rcases l with _ | l
-  · -- In the top degree the forms of degree `2d + 1` vanish, so `∂bar ∘ ∂bar = 0`.
-    have hn : n = 2 * d := by simpa using o.card_eq.symm
-    have hQP := J.delBarSection_comp_delBarSection_of_lt (k := k) (by omega)
-    have := finiteDimensional_ker_quotient_range_of_exact hP hQ hQP one_pos
-      fun x _ hξ ↦ J.exact_sectionClassicalPrincipalSymbol_delBarSection x hξ
-    exact (LinearMap.kerQuotientRangeEquivOfDisjoint
-      (J.disjoint_range_delBarSection_ker_delBarCodifferentialSection o hJ hkl)
-      (J.ker_delBarSection_eq_range_sup_ker_inf_ker_of_comp_eq_zero o hJ hkl hQP)).finiteDimensional
-  have hkl' : k + 1 + 1 + l = 2 * d := by omega
-  have hΔ := J.isSectionClassicalElliptic_delBarSection_comp_add_comp o hJ hkl hkl'
-  have hP' := J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl
-  have hQ' :=
-    J.delBarCodifferentialSection_mem_sectionClassicalPseudodifferentialOperators o hJ hkl'
-  complexified_gram_metrics n M
-  exact hΔ.finiteDimensional_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
-    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
-    (J.integral_inner_delBarSection o hkl hJ) (J.integral_inner_delBarSection o hkl' hJ) one_pos
-
-section Integrable
-
-variable (hN : J.nijenhuis = 0)
-
-include hJ hN in
-/-- **`∂bar`-closed sections are exact up to harmonic ones.** On a compact oriented Riemannian
-manifold of real dimension `2d`, with an integrable almost complex structure `J` skew-adjoint for
-the metric at every point, every smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by `∂bar` is the sum of a
-section in the range of `∂bar` and a harmonic one, killed by `∂bar*` and `∂bar`. This holds in every
-degree `0 < k + 1 ≤ 2d`. -/
-theorem ker_delBarSection_eq_range_sup_ker_inf_ker (hkl : k + 1 + l = 2 * d) :
-    LinearMap.ker (J.delBarSection (k + 1)) = LinearMap.range (J.delBarSection k) ⊔
-      (LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
-        LinearMap.ker (J.delBarSection (k + 1))) :=
-  J.ker_delBarSection_eq_range_sup_ker_inf_ker_of_comp_eq_zero o hJ hkl
-    (J.delBarSection_comp_delBarSection hN)
+    (J.integral_inner_delBarSection o hkl hJ) (J.delBarSection_comp_delBarSection hN) one_pos hex
 
 /-- **The cohomology of `∂bar` is represented by harmonic sections.** On a compact oriented
 Riemannian manifold of real dimension `2d`, with an integrable almost complex structure `J`
@@ -404,31 +371,6 @@ section Bidegree
 
 variable {p q : ℕ}
 
-omit [T2Space M] [CompactSpace M] in
-/-- The **harmonic forms of type `(p, q + 1)`** for `∂bar`: the complex-valued smooth forms of type
-`(p, q + 1)` killed by `∂bar*` and `∂bar`. -/
-def harmonicTypeForms (hkl : p + q + 1 + l = 2 * d) :
-    Submodule ℂ (J.typeForms (F := ℂ) p (q + 1)) :=
-  LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) ⊓
-    LinearMap.ker (J.delBarType p (q + 1))
-
-omit [T2Space M] [CompactSpace M] in
-/-- A form of type `(p, q + 1)` is harmonic exactly when `∂bar*` and `∂bar` kill it. -/
-@[simp]
-theorem mem_harmonicTypeForms (hkl : p + q + 1 + l = 2 * d)
-    (β : J.typeForms (F := ℂ) p (q + 1)) :
-    β ∈ J.harmonicTypeForms o hkl ↔
-      J.delBarCodifferential o hkl β = 0 ∧ J.delBar (β : SmoothForm I₀ M ℂ (p + (q + 1))) = 0 := by
-  rw [harmonicTypeForms, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
-    ← Submodule.coe_eq_zero (x := J.delBarType p (q + 1) β), coe_delBarType, LinearMap.comp_apply,
-    Submodule.subtype_apply]
-
-omit [T2Space M] [CompactSpace M] in
-/-- Harmonic forms of type `(p, q + 1)` are `∂bar`-closed. -/
-theorem harmonicTypeForms_le_ker (hkl : p + q + 1 + l = 2 * d) :
-    J.harmonicTypeForms o hkl ≤ LinearMap.ker (J.delBarType p (q + 1)) :=
-  inf_le_right
-
 include hJ in
 /-- `∂bar`-exact forms of type `(p, q + 1)` killed by `∂bar*` vanish. -/
 theorem disjoint_range_delBarType_ker_delBarCodifferential_comp_subtype
@@ -457,7 +399,7 @@ theorem ker_delBarType_eq_range_sup_harmonicTypeForms (hkl : p + q + 1 + l = 2 *
       LinearMap.range (J.delBarType (F := ℂ) p q) ⊔ J.harmonicTypeForms o hkl := by
   set e := complexifiedFormSectionEquiv I₀ M (p + q)
   set e' := complexifiedFormSectionEquiv I₀ M (p + q + 1)
-  refine le_antisymm (fun β hβ ↦ ?_) (sup_le ?_ inf_le_right)
+  refine le_antisymm (fun β hβ ↦ ?_) (sup_le ?_ (J.harmonicTypeForms_le_ker o hkl))
   · have hβ' : J.delBar (k := p + q + 1) (β : SmoothForm I₀ M ℂ (p + (q + 1))) = 0 := by
       simpa using congrArg Subtype.val (LinearMap.mem_ker.1 hβ)
     -- Decompose `β = ∂bar ρ + h` without regard to types, and project to the type `(p, q + 1)`.

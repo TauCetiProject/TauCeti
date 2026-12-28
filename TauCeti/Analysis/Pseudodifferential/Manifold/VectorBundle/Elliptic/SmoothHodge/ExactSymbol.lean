@@ -36,9 +36,12 @@ In particular an operator with injective principal symbol has finite-dimensional
 
 When Hermitian metrics, a smooth positive density `μ` and a formal adjoint `P'` of `P` are given,
 the same argument describes the cohomology by harmonic sections: `ker Q = range P + ker P' ∩ ker Q`
-(`TauCeti.ker_eq_range_sup_ker_inf_ker_of_exact`). The formal adjoint of `Q`, which enters the
-Laplacian (`TauCeti.isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq`)
-but not the harmonic sections, is again supplied by the calculus.
+(`TauCeti.ker_eq_range_sup_ker_inf_ker_of_exact`). Without `Q ∘ P = 0`, the harmonic sections
+`ker P' ∩ ker Q` still form a finite-dimensional space
+(`TauCeti.finiteDimensional_ker_inf_ker_of_exact_of_forall_integral_inner_eq`). The formal adjoint
+of `Q`, which enters the Laplacian
+(`TauCeti.isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq`) but not
+the harmonic sections, is again supplied by the calculus.
 
 ## References
 
@@ -147,24 +150,54 @@ theorem ker_eq_range_sup_ker_inf_ker_of_exact
         (sectionClassicalPrincipalSymbol m Q x ξ)) :
     LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  obtain ⟨P'', hP'', hPP''⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hE hF hP
+  -- The formal adjoint `P'` of `P` is classical, and the calculus supplies one of `Q`.
+  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
+    hP hPP'
   obtain ⟨Q', hQ', hQQ'⟩ :=
     exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hF
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hG
-  -- Formal adjoints are unique, so `P'` is the classical operator `P''`.
-  obtain rfl : P' = P'' := by
-    let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-    have := hE.toIsContinuousRiemannianBundle
-    have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-    exact LinearMap.restrictScalars_injective ℝ
-      (((LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hE hF).2 hPP').unique
-        ((LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hE hF).2 hPP''))
   exact (isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq hμ hE hF hG
-    hP hQ hPP' hQQ' hexact).ker_eq_range_sup_ker_inf_ker hμ hF hP hP'' hQ hQ' hPP' hQQ' hQP hm
+    hP hQ hPP' hQQ' hexact).ker_eq_range_sup_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
+
+/-- **The harmonic sections of an elliptic complex are finite-dimensional, for Hermitian
+metrics.** On a compact manifold let `Γ(E) --P--> Γ(F) --Q--> Γ(G)` be classical pseudodifferential
+operators of order `m > 0` between bundles with smooth Hermitian metrics, whose principal symbols
+form an exact sequence at every nonzero covector, and let `P'` be a formal adjoint of `P`. Then the
+smooth sections of `F` killed by `P'` and `Q` form a finite-dimensional space. Compared with
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`, no formal adjoint of `Q` is
+needed, and no `Q ∘ P = 0`. -/
+theorem finiteDimensional_ker_inf_ker_of_exact_of_forall_integral_inner_eq
+    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ X G)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm : 0 < m)
+    (hexact : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      Function.Exact (sectionClassicalPrincipalSymbol m P x ξ)
+        (sectionClassicalPrincipalSymbol m Q x ξ)) :
+    FiniteDimensional ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  -- The formal adjoint `P'` of `P` is classical, and the calculus supplies one of `Q`.
+  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
+    hP hPP'
+  obtain ⟨Q', hQ', hQQ'⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hF
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hG
+  exact (isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq hμ hE hF hG
+    hP hQ hPP' hQQ' hexact).finiteDimensional_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hm
 
 /-- `TauCeti.finiteDimensional_ker_quotient_range_of_exact` for bundles with given smooth Hermitian
 metrics. -/

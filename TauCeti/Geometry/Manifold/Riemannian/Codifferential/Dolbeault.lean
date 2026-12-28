@@ -45,6 +45,8 @@ complex manifold, where `d = ∂ + ∂bar`, the codifferential splits as `d* = �
 
 * `TauCeti.SmoothAlmostComplexStructure.delCodifferential J o hkl`: `∂* = ± ⋆ ∂bar ⋆`.
 * `TauCeti.SmoothAlmostComplexStructure.delBarCodifferential J o hkl`: `∂bar* = ± ⋆ ∂ ⋆`.
+* `TauCeti.SmoothAlmostComplexStructure.harmonicTypeForms J o hkl`: the forms of type `(p, q + 1)`
+  killed by `∂bar*` and `∂bar`.
 
 ## Main results
 
@@ -419,6 +421,39 @@ theorem typeProjection_delCodifferential (o : Manifold.Orientation I M (Fin (2 *
     J.typeProjection_delBarCodifferential o hkl hJ,
     ← J.mapCoeff_typeProjection_of_map_smul_conj hconj, ← mapCoeff_conj_delCodifferential,
     mapCoeff_conj_mapCoeff_conj]
+
+/-! ### Harmonic forms of each type -/
+
+section Bidegree
+
+variable {p q : ℕ}
+
+/-- The **harmonic forms of type `(p, q + 1)`** for `∂bar`: the complex-valued smooth forms of type
+`(p, q + 1)` killed by `∂bar*` and `∂bar`. The body is exposed: the Hodge theory of the Dolbeault
+complex reads it as an intersection of two kernels. -/
+@[expose]
+def harmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m) :
+    Submodule ℂ (J.typeForms (F := ℂ) p (q + 1)) :=
+  LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) ⊓
+    LinearMap.ker (J.delBarType p (q + 1))
+
+/-- A form of type `(p, q + 1)` is harmonic exactly when `∂bar*` and `∂bar` kill it. -/
+@[simp]
+theorem mem_harmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m)
+    (β : J.typeForms (F := ℂ) p (q + 1)) :
+    β ∈ J.harmonicTypeForms o hkl ↔
+      J.delBarCodifferential o hkl β = 0 ∧ J.delBar (β : SmoothForm I M ℂ (p + (q + 1))) = 0 := by
+  rw [harmonicTypeForms, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
+    ← Submodule.coe_eq_zero (x := J.delBarType p (q + 1) β), coe_delBarType, LinearMap.comp_apply,
+    Submodule.subtype_apply]
+
+/-- Harmonic forms of type `(p, q + 1)` are `∂bar`-closed. -/
+theorem harmonicTypeForms_le_ker (o : Manifold.Orientation I M (Fin m))
+    (hkl : p + q + 1 + l = m) :
+    J.harmonicTypeForms o hkl ≤ LinearMap.ker (J.delBarType p (q + 1)) :=
+  inf_le_right
+
+end Bidegree
 
 end SmoothAlmostComplexStructure
 
