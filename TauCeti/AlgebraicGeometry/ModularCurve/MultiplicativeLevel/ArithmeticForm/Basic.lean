@@ -98,18 +98,6 @@ theorem IsArithmeticCuspForm.isArithmeticForm (hf : IsArithmeticCuspForm k f) :
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm
   zero_le_orderTop L _ _ _ hξ u hu := (hf.zero_lt_orderTop L hξ u hu).le
 
-omit [NeZero (N : K)] in
-/-- Scalars do not lower the order of a Laurent series. -/
-private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Algebra K L] (a : K)
-    (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
-    (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
-    HahnSeries.orderTop (f (.of K L⸨X⸩) X) ≤ HahnSeries.orderTop ((a • f) (.of K L⸨X⸩) X) := by
-  have h (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A N) :
-      (a • f) A Y = algebraMap K A a * f A Y := by
-    rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
-  rw [h, laurentSeries_algebraMap_mul_eq_smul]
-  exact HahnSeries.orderTop_le_orderTop_smul a _
-
 /-- The zero rule is an arithmetic modular form of every weight. -/
 theorem IsArithmeticForm.zero : IsArithmeticForm (K := K) (N := N) k 0 where
   toIsWeakArithmeticForm := .zero
@@ -127,7 +115,9 @@ theorem IsArithmeticForm.add (hf : IsArithmeticForm k f) (hg : IsArithmeticForm 
 theorem IsArithmeticForm.smul (hf : IsArithmeticForm k f) (a : K) : IsArithmeticForm k (a • f) where
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.smul a
   zero_le_orderTop L _ _ _ hξ u hu :=
-    (hf.zero_le_orderTop L hξ u hu).trans (orderTop_apply_le_orderTop_smul_apply a f _)
+    by
+    rw [smul_apply_laurentSeries]
+    exact (hf.zero_le_orderTop L hξ u hu).trans (HahnSeries.orderTop_le_orderTop_smul a _)
 
 /-- The zero rule is an arithmetic cusp form of every weight. -/
 theorem IsArithmeticCuspForm.zero : IsArithmeticCuspForm (K := K) (N := N) k 0 where
@@ -147,7 +137,9 @@ theorem IsArithmeticCuspForm.smul (hf : IsArithmeticCuspForm k f) (a : K) :
     IsArithmeticCuspForm k (a • f) where
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.smul a
   zero_lt_orderTop L _ _ _ hξ u hu :=
-    (hf.zero_lt_orderTop L hξ u hu).trans_le (orderTop_apply_le_orderTop_smul_apply a f _)
+    by
+    rw [smul_apply_laurentSeries]
+    exact (hf.zero_lt_orderTop L hξ u hu).trans_le (HahnSeries.orderTop_le_orderTop_smul a _)
 
 /-- The constant rule `1` is an arithmetic modular form of weight `0`. -/
 theorem IsArithmeticForm.one : IsArithmeticForm (K := K) (N := N) 0 1 where
@@ -208,6 +200,11 @@ theorem mem_arithmeticCuspForms : f ∈ arithmeticCuspForms K N k ↔ IsArithmet
 theorem arithmeticCuspForms_le_arithmeticForms :
     arithmeticCuspForms K N k ≤ arithmeticForms K N k := fun _ hf ↦ hf.isArithmeticForm
 
+/-- Arithmetic cusp forms form a submodule of the weak arithmetic modular forms. -/
+theorem arithmeticCuspForms_le_weakArithmeticForms :
+    arithmeticCuspForms K N k ≤ weakArithmeticForms K N k :=
+  arithmeticCuspForms_le_arithmeticForms.trans arithmeticForms_le_weakArithmeticForms
+
 /-! ### The criterion at the cusps -/
 
 omit [NeZero (N : K)] in
@@ -222,12 +219,7 @@ theorem IsWeakArithmeticForm.exists_apply_tateMarkedCurve_eq_mapRingHom
     ∃ γ : SL(2, ℤ), f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu) =
       HahnSeries.mapRingHom (algebraMap K L) (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
   obtain ⟨γ, he⟩ := exists_tateMarkedCurve_eq_map (algebraMap K L) hζ hξ hu
-  -- `HahnSeries.mapAlgHom` is for `HahnSeries.instAlgebra`, which is not by definition the algebra
-  -- structure `HahnSeries.powerSeriesAlgebra` which `K⸨X⸩` and `L⸨X⸩` carry here
-  let φ : K⸨X⸩ →ₐ[K] L⸨X⸩ :=
-    { toRingHom := HahnSeries.mapRingHom (algebraMap K L)
-      commutes' := fun a ↦ by simp [algebraMap_eq_C_comp] }
-  exact ⟨γ, he ▸ hf.apply_map (A := .of K K⸨X⸩) (B := .of K L⸨X⸩) φ _⟩
+  exact ⟨γ, he ▸ hf.apply_map_mapRingHom (Algebra.ofId K L) _⟩
 
 /-- **The criterion at the cusps for modular forms.** If `K` contains a primitive `N`-th root of
 unity `ζ`, a weak form is an arithmetic modular form exactly when its Tate expansions over `K` with
