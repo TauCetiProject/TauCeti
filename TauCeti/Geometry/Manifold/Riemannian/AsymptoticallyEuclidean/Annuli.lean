@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Exhaustion
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
 # Distance comparison across coordinate annuli
@@ -103,25 +104,28 @@ private theorem abs_dist_sub_norm_le_of_annulus (h : IsAsymptoticallyEuclideanEn
     (hbase : ∀ y, b ≤ ‖y‖ → ‖y‖ ≤ 2 * b → |dist p (φ y) - ‖y‖| ≤ K * ‖y‖ ^ (1 - t))
     (hx : b ≤ ‖x‖) : |dist p (φ x) - ‖x‖| ≤ K * ‖x‖ ^ (1 - t) := by
   have hb₀ := h.radius_pos.trans hb
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (‖x‖ / b) (by norm_num : (1 : ℝ) < 2)
-  have hbound := (div_lt_iff₀ hb₀).mp hk
-  clear hk
-  induction k generalizing x with
-  | zero =>
-    rw [pow_zero, one_mul] at hbound
-    exact (hbound.not_ge hx).elim
-  | succ k ih =>
-    rcases le_or_gt ‖x‖ (2 * b) with hsmall | hlarge
-    · exact hbase x hx hsmall
-    let a := ‖x‖ / 2
-    have ha : b ≤ a := by dsimp [a]; linarith
+  refine Real.induction_Ico_mul
+    (P := fun r ↦ ∀ y, ‖y‖ = r → |dist p (φ y) - r| ≤ K * r ^ (1 - t))
+    b 2 one_lt_two hb₀ ?_ ?_ ‖x‖ hx x rfl
+  · intro r hr y hy
+    subst r
+    exact hbase y hr.1 hr.2.le
+  · intro k hk ih r hr y hy
+    let a := r / 2
+    have ha : b ≤ a := by
+      have htwo : (2 : ℝ) ≤ 2 ^ k := by
+        simpa using pow_le_pow_right₀ (one_le_two : (1 : ℝ) ≤ 2) hk
+      dsimp [a]
+      linarith [hr.1, mul_le_mul_of_nonneg_right htwo hb₀.le]
     have ha₀ := hb₀.trans_le ha
-    have he : ‖x‖ = 2 * a := by dsimp [a]; ring
-    have hD (y : EuclideanSpace ℝ (Fin n)) (hy : ‖y‖ = a) :
-        |dist p (φ y) - a| ≤ K * a ^ (1 - t) := by
-      rw [← hy]
-      rw [pow_succ] at hbound
-      exact ih (ha.trans_eq hy.symm) (by linarith)
+    have hlt : a < 2 ^ k * b := by
+      have hu := hr.2
+      rw [pow_succ] at hu
+      dsimp [a]
+      linarith
+    have he : ‖y‖ = 2 * a := by rw [hy]; dsimp [a]; ring
+    have hD := ih a ⟨ha, hlt⟩
+    rw [← hy]
     refine (h.abs_dist_sub_norm_le_double ht (hb.trans_le ha) (hp a ha) he hD
       (ε := C * a ^ (-t)) ?_).trans ?_
     · intro z hz v
