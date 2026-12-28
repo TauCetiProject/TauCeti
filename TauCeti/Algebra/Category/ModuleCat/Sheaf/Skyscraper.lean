@@ -141,7 +141,6 @@ lemma skyscraperStalkEquiv_symm_apply (U : Opens X) (hx : x ∈ U) (t : T) :
   PresheafOfModules.skyscraperStalkEquiv_symm_apply (S := R.obj) x T U hx t
 
 /-- On stalks at `x`, the morphism `M ⟶ x_* T` attached to `g : M_x → T` is `g`. -/
-@[simp]
 lemma skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv
     (g : ↑(TopCat.Presheaf.stalk M.val.presheaf x) →ₗ[↑(TopCat.Presheaf.stalk R.obj x)] T)
     (t : ↑(TopCat.Presheaf.stalk M.val.presheaf x)) :

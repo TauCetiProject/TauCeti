@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Tor
+public import Mathlib.CategoryTheory.Abelian.Projective.Extend
+public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Map
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero
-public import TauCeti.CategoryTheory.Abelian.Projective.Extend
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
 /-!
@@ -58,14 +59,18 @@ K-flat. -/
 def derivedTorIso (Y : C) (n : ℕ) :
     ((derivedTor C n).obj X).obj Y ≅
       (((MonoidalCategory.tensorRight Y).mapHomologicalComplex _).obj P.complex).homology n :=
+  -- `P.cochainComplex` is by definition the extension by zero of `P.complex`
   P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n) ≪≫
-    P.homologyMapCochainComplexIso (MonoidalCategory.tensorRight Y) n
+    HomologicalComplex.homologyMapExtendIso (MonoidalCategory.tensorRight Y) P.complex
+      ComplexShape.embeddingDownNat (j := n) (by simp)
 
 /-- The isomorphism `Tor_n(X, Y) ≅ Hₙ(P ⊗ Y)` is the comparison of `X ⊗ᴸ Y` with the cochain complex
 `P ⊗ Y`, followed by the comparison of the homology of the two complexes `P ⊗ Y`. -/
-lemma derivedTorIso_def (Y : C) (n : ℕ) :
-    P.derivedTorIso Y n = P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n) ≪≫
-      P.homologyMapCochainComplexIso (MonoidalCategory.tensorRight Y) n :=
+lemma derivedTorIso_hom (Y : C) (n : ℕ) :
+    (P.derivedTorIso Y n).hom =
+      (P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n)).hom ≫
+        (HomologicalComplex.homologyMapExtendIso (MonoidalCategory.tensorRight Y) P.complex
+          ComplexShape.embeddingDownNat (j := n) (by simp)).hom :=
   (rfl)
 
 /-- The isomorphism `Tor_n(X, Y) ≅ Hₙ(P ⊗ Y)` is natural in `Y`. -/
@@ -74,10 +79,14 @@ lemma derivedTorIso_hom_naturality_right {Y Y' : C} (g : Y ⟶ Y') (n : ℕ) :
     ((derivedTor C n).obj X).map g ≫ (P.derivedTorIso Y' n).hom =
       (P.derivedTorIso Y n).hom ≫ HomologicalComplex.homologyMap
         ((NatTrans.mapHomologicalComplex ((MonoidalCategory.tensoringRight C).map g) _).app
-          P.complex) n :=
-  ((CommSq.mk
+          P.complex) n := by
+  rw [derivedTorIso_hom, derivedTorIso_hom]
+  -- the left-hand map is by definition the one induced on homology (`derivedTor_obj_map`), and
+  -- `P.cochainComplex` is by definition the extension by zero of `P.complex`
+  exact ((CommSq.mk
     (P.cochainComplex.homologyDerivedTensorSingleIso_hom_naturality_right P.π' g _)).vert_comp
-      ⟨P.homologyMapCochainComplexIso_hom_natTrans ((MonoidalCategory.tensoringRight C).map g) n⟩).w
+      ⟨HomologicalComplex.homologyMapExtendIso_hom_natTrans P.complex
+        ComplexShape.embeddingDownNat _ ((MonoidalCategory.tensoringRight C).map g)⟩).w
 
 variable {P P'} in
 /-- The isomorphism `Tor_n(X, Y) ≅ Hₙ(P ⊗ Y)` is natural in `X` and the resolution `P`. -/
@@ -85,10 +94,14 @@ variable {P P'} in
 lemma derivedTorIso_hom_naturality_left {f : X ⟶ X'} (φ : Hom P P' f) (Y : C) (n : ℕ) :
     ((derivedTor C n).map f).app Y ≫ (P'.derivedTorIso Y n).hom =
       (P.derivedTorIso Y n).hom ≫ HomologicalComplex.homologyMap
-        (((MonoidalCategory.tensorRight Y).mapHomologicalComplex _).map φ.hom) n :=
-  ((CommSq.mk (CochainComplex.homologyDerivedTensorSingleIso_hom_naturality_left
-      P.cochainComplex P.π' P'.cochainComplex P'.π' f φ.hom' φ.hom'_comp_π' Y _)).vert_comp
-    ⟨homologyMapCochainComplexIso_hom_naturality (MonoidalCategory.tensorRight Y) φ n⟩).w
+        (((MonoidalCategory.tensorRight Y).mapHomologicalComplex _).map φ.hom) n := by
+  rw [derivedTorIso_hom, derivedTorIso_hom]
+  -- the left-hand map is by definition the one induced on homology (`derivedTor_map_app`), and
+  -- `φ.hom'` is by definition the extension by zero of `φ.hom`
+  exact ((CommSq.mk (P.cochainComplex.homologyDerivedTensorSingleIso_hom_naturality_left
+      P.π' P'.cochainComplex P'.π' f φ.hom' φ.hom'_comp_π' Y _)).vert_comp
+    ⟨HomologicalComplex.homologyMapExtendIso_hom_naturality (MonoidalCategory.tensorRight Y)
+      ComplexShape.embeddingDownNat _ φ.hom⟩).w
 
 end CategoryTheory.ProjectiveResolution
 
@@ -113,6 +126,8 @@ variable (C) in
 K-flat, `Tor_n(X, Y) = H⁻ⁿ(X ⊗ᴸ Y)` is the `n`-th left derived functor of `- ⊗ Y` at `X`, naturally
 in `X` and `Y`. -/
 def derivedTorIsoTor' (n : ℕ) : derivedTor C n ≅ Tor' C n :=
+  -- by definition, the components of `Tor' C n` are the left derived functors of `- ⊗ Y`, and
+  -- `Y ↦ Tor' C n X Y` is given by `NatTrans.leftDerived ((tensoringRight C).map g) n`
   NatIso.ofComponents (fun X ↦ NatIso.ofComponents (fun Y ↦
       (projectiveResolution X).derivedTorIso Y n ≪≫
         ((projectiveResolution X).isoLeftDerivedObj (MonoidalCategory.tensorRight Y) n).symm)

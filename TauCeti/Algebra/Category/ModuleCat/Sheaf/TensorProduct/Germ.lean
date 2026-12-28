@@ -61,7 +61,6 @@ instance openSectionsFunctorLaxBraided (U : Opens X) : (openSectionsFunctor R U)
 variable {R} {x : X} {U : Opens X} {M N : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The unit morphism of the sections functor is the identity of `R(U)`. -/
-@[simp]
 theorem openSectionsFunctor_ε (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r :=
   congr(($(forget_ε R)).app (op U) r)
 
@@ -86,17 +85,6 @@ theorem stalkFunctor_tensor_hom_ext
   ModuleCat.MonoidalCategory.tensor_ext fun m n ↦ by
     obtain ⟨U, hx, m, n, rfl, rfl⟩ := exists_germ_eq_and_germ_eq m n
     exact h U hx m n
-
-/-- An element of `R_x` and one of `M_x` are germs of sections over a common neighbourhood
-of `x`. -/
-private theorem exists_ring_germ_eq_and_germ_eq
-    (r : TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x) (m : (stalkFunctor R x).obj M) :
-    ∃ (U : Opens X) (hx : x ∈ U) (s : R.obj.obj (op U)) (m' : (openSectionsFunctor R U).obj M),
-      TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx s = r ∧ M.germ hx m' = m := by
-  obtain ⟨V, hV, m, rfl⟩ := M.exists_germ_eq m
-  obtain ⟨U, hUV, hx, r, rfl⟩ :=
-    TopCat.Presheaf.exists_le_germ_eq (C := CommRingCat.{u}) R.obj r hV
-  exact ⟨U, hx, r, M.res hUV m, rfl, M.germ_res hUV hx m⟩
 
 variable (R x M N) in
 /-- The isomorphism `M_x ⊗ N_x ≅ (M ⊗ N)_x`. -/
@@ -183,7 +171,6 @@ variable (R x) in
 
 /-- The unit isomorphism of the stalk functor sends the germ of a section `r` of `R` to the germ of
 `r`, as a section of the unit sheaf of modules. -/
-@[simp]
 theorem stalkFunctor_ε_germ (hx : x ∈ U) (r : R.obj.obj (op U)) :
     ε (stalkFunctor R x) (TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx r) =
       (𝟙_ (SheafOfModules.{u} (ringCatSheaf R))).germ hx (ε (openSectionsFunctor R U) r) :=

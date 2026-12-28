@@ -180,6 +180,8 @@ instance preservesColimitsOfSize_stalkFunctor (x : X) :
   (Adjunction.adjunctionOfEquivRight (F := stalkFunctor R x)
     (G_obj := fun T ↦ TauCeti.SheafOfModules.skyscraper R x T)
     (fun M T ↦ ModuleCat.homEquiv.trans (TauCeti.SheafOfModules.skyscraperHomEquiv x T M))
+    -- by definition, the linear map of `(stalkFunctor R x).map f ≫ g` is that of `g` after the
+    -- stalk map of `f`
     fun _ _ T f g ↦ TauCeti.SheafOfModules.skyscraperHomEquiv_naturality_left x T _ f
       g.hom).leftAdjoint_preservesColimits
 
@@ -230,6 +232,18 @@ theorem exists_germ_eq_and_germ_eq (t : (stalkFunctor R x).obj F) (t' : (stalkFu
   exact ⟨U, hx, F.res hUV s, s', F.germ_res hUV hx s, rfl⟩
 
 variable {F} in
+/-- An element of `R_x` and one of `F_x` are germs of sections over a common neighbourhood
+of `x`. -/
+theorem exists_ring_germ_eq_and_germ_eq
+    (r : TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x) (t : (stalkFunctor R x).obj F) :
+    ∃ (U : Opens X) (hx : x ∈ U) (a : R.obj.obj (op U)) (s : (openSectionsFunctor R U).obj F),
+      TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx a = r ∧ F.germ hx s = t := by
+  obtain ⟨V, hV, s, rfl⟩ := exists_germ_eq t
+  obtain ⟨U, hUV, hx, a, rfl⟩ :=
+    TopCat.Presheaf.exists_le_germ_eq (C := CommRingCat.{u}) R.obj r hV
+  exact ⟨U, hx, a, F.res hUV s, rfl, F.germ_res hUV hx s⟩
+
+variable {F} in
 /-- A section of an `R`-module whose germ at `x` is zero vanishes on a neighbourhood of `x`. -/
 theorem exists_res_eq_zero_of_germ_eq_zero {hx : x ∈ U} {s : (openSectionsFunctor R U).obj F}
     (hs : F.germ hx s = 0) : ∃ (W : Opens X) (h : W ≤ U), x ∈ W ∧ F.res h s = 0 := by
@@ -258,6 +272,7 @@ theorem isZero_iff_forall_isZero_stalkFunctor_obj :
   refine ⟨fun h x ↦ (stalkFunctor R x).map_isZero h, fun h ↦ (IsZero.iff_id_eq_zero _).mpr ?_⟩
   refine SheafOfModules.hom_ext (PresheafOfModules.hom_ext fun U ↦
     ModuleCat.hom_ext (LinearMap.ext fun s ↦ ?_))
+  -- on sections, `𝟙 F` and `0 : F ⟶ F` are by definition the identity and the zero map
   exact F.eq_zero_of_forall_germ_eq_zero (U := U.unop) s fun x _ ↦
     have := ModuleCat.subsingleton_of_isZero (h x)
     Subsingleton.elim _ _
