@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.HodgeFrame
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
-import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 
 /-!

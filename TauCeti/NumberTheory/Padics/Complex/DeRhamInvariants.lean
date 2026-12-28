@@ -30,18 +30,9 @@ If `j` has open image (`Set.range j ∈ 𝓝 1`), then Tate's vanishing holds. I
 `Γ`-equivariant, one can take for `F` the image under `ι` of `K_Γ = IntermediateField.fixedField
 j.range`. Taking `S = ⊥`, the `Γ`-invariants of `K` are then precisely the image of `K_Γ`.
 
-## Main definitions
-
-* `TauCeti.PadicComplex.cyclotomicUnit`: the value at `σ` of the cyclotomic character, as a unit
-  of a ring `R` receiving a homomorphism from `PadicAlgCl p`.
-
 ## Main results
 
-The value of the cyclotomic character at `σ`, mapped to `R` by a section of `θ : R →+* ℂ_p`,
-reduces to the Tate twist `twist 1 σ` (`TauCeti.PadicComplex.map_cyclotomicCharacter`).
-
-Of the remaining results, the first four assume Tate's vanishing for `Γ`, the others that `j` has
-open image.
+The first four results assume Tate's vanishing for `Γ`, the others that `j` has open image.
 
 * `TauCeti.PadicComplex.map_eq_zero_of_smul_eq_cyclotomicCharacter_mul`: an equivariant map
   `θ : R →+* ℂ_p` kills any element `t : R` transforming by the cyclotomic character through a
@@ -88,52 +79,6 @@ open scoped Topology
 namespace TauCeti.PadicComplex
 
 open _root_.PadicComplex
-
-/-- The image in `Rˣ` of the value at `σ` of the `p`-adic cyclotomic character, along a ring
-homomorphism `ι : PadicAlgCl p →+* R`. -/
-noncomputable def cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [Semiring R]
-    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : Rˣ :=
-  Units.map ((ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])).toMonoidHom
-    (cyclotomicCharacter (PadicAlgCl p) p σ)
-
-/-- The underlying element of `cyclotomicUnit ι σ` is the image under `ι` of the value at `σ` of
-the cyclotomic character. -/
-@[simp]
-theorem coe_cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [Semiring R]
-    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
-    (cyclotomicUnit ι σ : R) =
-      ι (algebraMap ℚ_[p] (PadicAlgCl p)
-        ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p])) := by
-  rw [cyclotomicUnit, Units.coe_map]
-  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-    Function.comp_apply, PadicInt.algebraMap_apply]
-
-private theorem coe_cyclotomicUnit_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [Semiring R]
-    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) (k : ℤ) :
-    ((cyclotomicUnit ι σ ^ k : Rˣ) : R) =
-      ι (algebraMap ℚ_[p] (PadicAlgCl p)
-        (((cyclotomicCharacter (PadicAlgCl p) p σ ^ k : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p])) := by
-  rw [cyclotomicUnit, ← map_zpow, Units.coe_map]
-  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-    Function.comp_apply, PadicInt.algebraMap_apply]
-
-private theorem map_cyclotomicCharacter_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [Semiring R]
-    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
-    (σ : PadicAlgCl p ≃+* PadicAlgCl p) (n : ℤ) :
-    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
-      (((cyclotomicCharacter (PadicAlgCl p) p σ ^ n : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]))) =
-      twist n σ := by
-  rw [hθ_ι, twist_def, coe_eq, ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
-
-/-- If `ι : PadicAlgCl p →+* R` is a section of `θ : R →+* ℂ_p` over `PadicAlgCl p`, then `θ` maps
-the image under `ι` of the value at `σ` of the cyclotomic character to `twist 1 σ`. -/
-theorem map_cyclotomicCharacter {p : ℕ} [Fact p.Prime] {R : Type*} [Semiring R]
-    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
-    (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
-    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
-      ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p]))) =
-      twist 1 σ := by
-  simpa only [zpow_one] using map_cyclotomicCharacter_zpow θ ι hθ_ι σ 1
 
 private theorem eq_zero_of_forall_twist_mul_smul_eq {p : ℕ} [Fact p.Prime] {Γ : Type*} [Group Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Set.range j ∈ 𝓝 1)
