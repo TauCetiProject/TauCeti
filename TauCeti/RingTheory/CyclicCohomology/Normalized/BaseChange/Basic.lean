@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Multilinear.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.MixedComplex.Functor.Basic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
+import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 
 /-!
 # Base change of the normalized Hochschild mixed complex
@@ -152,13 +153,6 @@ theorem baseChangeEquiv_symm_tensor_tmul (n : ℕ) (s : Fin (n + 1) → S) (a : 
       (∏ i, s i) ⊗ₜ tensor R A n a :=
   baseChangeInv_tensor_tmul R S A n s a
 
--- `tmul_smul` does not apply here: it finds the action of `ℤ` on the chains through the quotient
--- defining them, whereas `b_tensor` and `B_tensor` use the action of `ℤ` on an additive group.
-variable {R A} in
-private theorem one_tmul_zsmul {n : ℕ} (z : ℤ) (x : normalizedHochschildChains R A n) :
-    (1 : S) ⊗ₜ[R] (z • x) = z • ((1 : S) ⊗ₜ[R] x) :=
-  map_zsmul (TensorProduct.mk R S _ 1) z x
-
 /-- Base change of normalized chains commutes with the Hochschild boundary. -/
 theorem b_comp_baseChangeEquiv (n : ℕ) :
     b S (S ⊗[R] A) n ∘ₗ (baseChangeEquiv R S A (n + 1)).toLinearMap =
@@ -166,7 +160,7 @@ theorem b_comp_baseChangeEquiv (n : ℕ) :
   baseChange_tensor_hom_ext fun a ↦ by
     have h (i) := comp_hochschildFace (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A) i a
     simp only [Function.comp_def, Algebra.TensorProduct.includeRight_apply] at h
-    simp [b_tensor, tmul_sum, one_tmul_zsmul, ← h]
+    simp [b_tensor, tmul_sum, tmul_zsmul, ← h]
 
 /-- Base change of normalized chains commutes with Connes' operator. -/
 theorem B_comp_baseChangeEquiv (n : ℕ) :
@@ -176,7 +170,7 @@ theorem B_comp_baseChangeEquiv (n : ℕ) :
     have h (k : ℕ) := Fin.comp_cons (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A) 1
       (a ∘ (finRotate (n + 1) ^ k).symm)
     simp only [Function.comp_def, map_one, Algebra.TensorProduct.includeRight_apply] at h
-    simp [B_tensor, tmul_sum, one_tmul_zsmul, Function.comp_def, ← h]
+    simp [B_tensor, tmul_sum, tmul_zsmul, Function.comp_def, ← h]
 
 variable {R A} in
 /-- Base change of normalized chains is natural in the algebra. -/

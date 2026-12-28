@@ -71,6 +71,9 @@ lemma mapMixedComplex_map_hom {M N : MixedComplex C} (f : M ⟶ N) :
 instance : F.mapMixedComplex.Additive where
   map_add {_ _ f g} := by
     ext : 1
+    -- by definition, `F.mapMixedComplex.map f` is the image of the chain map underlying `f`, and
+    -- morphisms of mixed complexes are added as chain maps (`mapMixedComplex_map_hom`,
+    -- `MixedComplex.add_hom`)
     exact (F.mapHomologicalComplex _).map_add
 
 /-- A functor which preserves homology sends quasi-isomorphisms of mixed complexes to
@@ -79,6 +82,7 @@ lemma quasiIso_mapMixedComplex_map [CategoryWithHomology C] [CategoryWithHomolog
     [F.PreservesHomology] {M N : MixedComplex C} {f : M ⟶ N} (hf : MixedComplex.quasiIso C f) :
     MixedComplex.quasiIso D (F.mapMixedComplex.map f) := by
   rw [MixedComplex.mem_quasiIso_iff] at hf ⊢
+  rw [mapMixedComplex_map_hom]
   exact HomologicalComplex.quasiIso_map_of_preservesHomology f.hom F
 
 section ExtendNat
@@ -126,12 +130,12 @@ noncomputable def mapExtendNatIso (φ : (F.mapHomologicalComplex _).obj K ≅ L)
   MixedComplex.isoMk
     (HomologicalComplex.mapExtendIso F K embeddingDownNatDownInt ≪≫
       (embeddingDownNatDownInt.extendFunctor D).mapIso φ) fun i j ↦ by
-    obtain hj | ⟨b, rfl⟩ : j < 0 ∨ ∃ n : ℕ, (n : ℤ) = j :=
-      (lt_or_ge j 0).imp_right Int.eq_ofNat_of_zero_le |>.imp_right fun ⟨n, h⟩ ↦ ⟨n, h.symm⟩
+    obtain hj | hj := lt_or_ge j 0
     · exact (L.isZero_extend_embeddingDownNatDownInt_X hj).eq_of_tgt _ _
-    obtain hi | ⟨a, rfl⟩ : i < 0 ∨ ∃ n : ℕ, (n : ℤ) = i :=
-      (lt_or_ge i 0).imp_right Int.eq_ofNat_of_zero_le |>.imp_right fun ⟨n, h⟩ ↦ ⟨n, h.symm⟩
+    obtain hi | hi := lt_or_ge i 0
     · exact (F.map_isZero (K.isZero_extend_embeddingDownNatDownInt_X hi)).eq_of_src _ _
+    obtain ⟨a, rfl⟩ := Int.eq_ofNat_of_zero_le hi
+    obtain ⟨b, rfl⟩ := Int.eq_ofNat_of_zero_le hj
     rw [mapMixedComplex_obj_B, MixedComplex.extendNat_B_natCast, MixedComplex.extendNat_B_natCast]
     -- the complex underlying `extendNat K` is `K.extend` by definition (`extendNat_complex`)
     exact mapExtendIso_hom_comp_extendMap_f_comp F φ.hom comm a b

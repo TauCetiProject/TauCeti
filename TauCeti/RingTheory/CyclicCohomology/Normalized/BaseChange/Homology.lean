@@ -226,6 +226,14 @@ def cyclicHomologyBaseChange (n : ℤ) :
   (HomologicalComplex.homologyMap (cyclicBaseChangeIso R S A).hom n).hom ∘ₗ
     (mixedComplex R A).cyclic.homologyBaseChange rfl rfl S
 
+/-- `cyclicHomologyBaseChange` is the canonical base change map on the homology of the cyclic
+complex, followed by the map induced by `cyclicBaseChangeIso`. -/
+theorem cyclicHomologyBaseChange_eq (n : ℤ) :
+    cyclicHomologyBaseChange R S A n =
+      (HomologicalComplex.homologyMap (cyclicBaseChangeIso R S A).hom n).hom ∘ₗ
+        (mixedComplex R A).cyclic.homologyBaseChange rfl rfl S :=
+  (rfl)
+
 variable {R A} in
 /-- The base change of the cyclic complex is natural in the algebra. -/
 @[reassoc]
@@ -247,6 +255,8 @@ theorem map_toCyclic_comp_cyclicBaseChangeIso_hom :
         (mixedComplex R A).toCyclic ≫ (cyclicBaseChangeIso R S A).hom =
       (mixedComplexBaseChangeIso R S A).hom.hom ≫ (mixedComplex S (S ⊗[R] A)).toCyclic := by
   rw [cyclicBaseChangeIso_hom, Functor.map_toCyclic_comp_mapCyclicIso_hom_assoc]
+  -- the complex underlying `F.mapMixedComplex.obj M` is the image of that of `M` by definition
+  -- (`Functor.mapMixedComplex_obj_complex`)
   exact (MixedComplex.toCyclic_naturality _).symm
 
 variable {R A} in
@@ -272,7 +282,10 @@ theorem cyclicHomologyBaseChange_comp_baseChange_toCyclic (n : ℕ) {i : ℤ} (h
   have h₁ := (mixedComplex R A).complex.homologyMap_comp_homologyBaseChange_naturality (i := i)
     rfl rfl S (map_toCyclic_comp_cyclicBaseChangeIso_hom R S A)
   have h₂ := homologyMap_mixedComplexBaseChangeIso_comp_homologyBaseChange R S A n h
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.baseChange_comp]
+  rw [cyclicHomologyBaseChange_eq, ModuleCat.hom_comp, ModuleCat.hom_comp,
+    LinearMap.baseChange_comp]
+  -- the complex underlying `F.mapMixedComplex.obj M` is the image of that of `M` by definition
+  -- (`Functor.mapMixedComplex_obj_complex`), so `h₁` and `h₂` compose on elements
   exact LinearMap.ext fun x ↦ (LinearMap.congr_fun h₁ _).trans <|
     congrArg _ (LinearMap.congr_fun h₂ x)
 
