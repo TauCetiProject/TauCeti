@@ -388,9 +388,8 @@ end MultisectionBranches
 open MultisectionBranches
 
 /-- The graph of a multisection of a compact surface with branches at every point is compact. -/
-theorem isCompact_multigraph [CompactSpace M] {R : M → Multiset E} {π : E → M}
-    (hR : ∀ y, ∀ e ∈ R y, π e = y) (B : ∀ x, MultisectionBranches R x) :
-    IsCompact (multigraph R) := by
+theorem isCompact_multigraph [CompactSpace M] {R : M → Multiset E}
+    (B : ∀ x, MultisectionBranches R x) : IsCompact (multigraph R) := by
   let U (x : M) : Set M :=
     (B x).chart.source ∩ (B x).chart ⁻¹' ball ((B x).chart x) ((B x).radius / 2)
   have hU (x : M) : U x ∈ 𝓝 x := ((B x).chart.isOpen_inter_preimage isOpen_ball).mem_nhds
@@ -402,11 +401,10 @@ theorem isCompact_multigraph [CompactSpace M] {R : M → Multiset E} {π : E →
       (((B x).continuousOn_disc a).mono
         (setOf_norm_pow_le_subset_domain a (half_lt_self (B x).radius_pos)))
   convert T.isCompact_biUnion fun x _ ↦ hK x using 1
-  refine Subset.antisymm (fun e he ↦ ?_) (iUnion₂_subset fun x _ ↦ iUnion_subset fun a ↦ ?_)
-  · obtain ⟨x, hxT, hx⟩ := mem_iUnion₂.1 (hT (mem_univ (π e)))
+  refine Subset.antisymm (fun e ⟨y, he⟩ ↦ ?_) (iUnion₂_subset fun x _ ↦ iUnion_subset fun a ↦ ?_)
+  · obtain ⟨x, hxT, hx⟩ := mem_iUnion₂.1 (hT (mem_univ y))
     have hxr := mem_ball_iff_norm.1 hx.2
-    obtain ⟨a, t, ht, rfl⟩ := exists_disc_eq hx.1 (hxr.trans (half_lt_self (B x).radius_pos))
-      (mem_of_mem_multigraph hR he)
+    obtain ⟨a, t, ht, rfl⟩ := exists_disc_eq hx.1 (hxr.trans (half_lt_self (B x).radius_pos)) he
     exact mem_iUnion₂.2 ⟨x, hxT, mem_iUnion.2 ⟨a, t, (congrArg norm ht).trans_le hxr.le, rfl⟩⟩
   · rintro _ ⟨t, ht, rfl⟩
     exact disc_mem_multigraph (setOf_norm_pow_le_subset_domain a (half_lt_self (B x).radius_pos) ht)

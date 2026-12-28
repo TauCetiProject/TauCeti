@@ -340,7 +340,7 @@ private theorem compactSpace_filling [CompactSpace M] (hπ : Continuous π)
   choose V hVo hxV hV using h.exists_nhds_forall_mem_endDisc hR
   -- the part of the multigraph over the complement of the neighbourhoods `V x` is compact
   have hS : IsCompact (multigraph R ∩ π ⁻¹' (⋃ x, V x)ᶜ) :=
-    (isCompact_multigraph hR B).inter_right ((isOpen_iUnion hVo).isClosed_compl.preimage hπ)
+    (isCompact_multigraph B).inter_right ((isOpen_iUnion hVo).isClosed_compl.preimage hπ)
   have hS' : IsCompact ((↑) ⁻¹' (multigraph R ∩ π ⁻¹' (⋃ x, V x)ᶜ) :
       Set (puncturedMultigraph R π T)) := by
     refine IsInducing.subtypeVal.isCompact_preimage' hS fun e he ↦ ?_
