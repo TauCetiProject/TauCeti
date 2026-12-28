@@ -228,7 +228,7 @@ theorem mem_criticalPoints_iff (h : σ.IsToricOrbifoldPresentation I π μ) {x :
 `y ↦ ⟨μ y, τ⟩` of the moment map of a toric orbifold presentation is constant, then `τ = 0`. Indeed
 `τ` then lies in the image of every isotropy algebra, so its one-parameter subgroup in `T` fixes
 every point of the orbifold, on which `T` acts effectively. -/
-theorem eq_zero_of_forall_apply_eq [IP.Boundaryless] [T2Space P]
+theorem eq_zero_of_forall_apply_eq [BoundarylessManifold IP P] [T2Space P]
     (h : σ.IsToricOrbifoldPresentation I π μ) {τ : GroupLieAlgebra IT T}
     (hτ : ∀ x y : P, μ x τ = μ y τ) : τ = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞

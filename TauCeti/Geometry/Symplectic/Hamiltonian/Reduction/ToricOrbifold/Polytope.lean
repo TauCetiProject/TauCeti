@@ -56,6 +56,8 @@ construction and on the frame bundle of an orbifold.
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
 
+* `exists_mem_isotropy_eq_of_mem_extremePoints`: if `μ x` is an extreme point of the image, `dπ`
+  maps the isotropy algebra `𝔤_x` onto `𝔱`.
 * `finite_extremePoints_range`: the image of `μ` has finitely many extreme points.
 * `exists_corner`: the image of `μ` has a simplicial rational corner at `μ x` if `dπ` maps `𝔤_x`
   onto `𝔱`.
@@ -132,12 +134,13 @@ theorem exists_mem_isotropy_eq_of_mem_extremePoints (h : σ.IsToricOrbifoldPrese
       (smul_eq_zero_of_right t (hcS (Submodule.mem_map_of_mem hξ)))
   exact hc (LinearMap.toContinuousLinearMap.map_eq_zero_iff.1 hc₀)
 
+omit [IP.Boundaryless] in
 /-- If `T` is connected and `dπ` maps the isotropy algebra `𝔤_x` onto `𝔱`, then `π` maps the
 stabilizer of `x` onto `T`: the class of `x` in the orbifold is fixed by `T`. By
-`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.extremePoints_range_eq` this holds for the points
-over the vertices of the image of the moment map. -/
-theorem map_stabilizer_eq_top [PreconnectedSpace T] (h : σ.IsToricOrbifoldPresentation I π μ)
-    {x : P} (hx : ∀ τ : GroupLieAlgebra IT T,
+`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_mem_isotropy_eq_of_mem_extremePoints` this
+holds for every point over a vertex of the image of the moment map. -/
+theorem map_stabilizer_eq_top [BoundarylessManifold IP P] [PreconnectedSpace T]
+    (h : σ.IsToricOrbifoldPresentation I π μ) {x : P} (hx : ∀ τ : GroupLieAlgebra IT T,
       ∃ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
         π.groupLieAlgebraMap I IT ξ = τ) : (stabilizer G x).map π = ⊤ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
@@ -152,12 +155,14 @@ theorem map_stabilizer_eq_top [PreconnectedSpace T] (h : σ.IsToricOrbifoldPrese
   refine ⟨mulInvariantExp (I := I) ξ, ?_, π.map_mulInvariantExp h.contMDiff_hom ξ⟩
   simpa using Lie.mem_isotropy_fundamental_iff.1 hξ 1
 
-omit [I.Boundaryless] [LieGroup IT ∞ T] [CompactSpace T] in
+omit [I.Boundaryless] [IP.Boundaryless] [LieGroup IT ∞ T] [CompactSpace T] in
 /-- **The normal of a facet lies in the isotropy algebras over the facet.** Let the image of the
-moment map `μ` of a toric orbifold presentation be cut out by the inequalities
-`c j ≤ ⟨y, i(u j)⟩`. If the `j`-th inequality is an equality at `μ x`, then `i(u j) = dπ ξ` for an
-element `ξ` of the isotropy algebra `𝔤_x`: the component of `μ` along `i(u j)` is minimal at `x`. -/
-theorem exists_mem_isotropy_eq_of_mem_activeSet (h : σ.IsToricOrbifoldPresentation I π μ)
+moment map `μ` of a toric orbifold presentation satisfy the inequalities `c j ≤ ⟨y, i(u j)⟩`, for
+instance because it is the polytope they cut out. If the `j`-th inequality is an equality at `μ x`,
+then `i(u j) = dπ ξ` for an element `ξ` of the isotropy algebra `𝔤_x`: the component of `μ` along
+`i(u j)` is minimal at `x`. -/
+theorem exists_mem_isotropy_eq_of_mem_activeSet [BoundarylessManifold IP P]
+    (h : σ.IsToricOrbifoldPresentation I π μ)
     {N : Type*} [AddCommGroup N] {i : N →+ ET} {ι : Type*} {u : ι → N} {c : ι → ℝ}
     (hΔ : (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ⊆
       Toric.facetPolyhedron i u c) {x : P} {j : ι}
