@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.MultilinearPolynomial
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Multilinear identities under extension of scalars

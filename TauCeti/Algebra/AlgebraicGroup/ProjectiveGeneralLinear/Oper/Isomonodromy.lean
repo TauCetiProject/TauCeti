@@ -24,8 +24,9 @@ Gaitsgory, in the canonical coordinate.
 * If `2` is invertible in `B`, using the canonical coordinate loses nothing: the groupoid is
   equivalent to the isomonodromy groupoid of all opers on the trivial torsor, in the sense of
   `TauCeti.ProjectiveGeneralLinear.IsOper`
-  (`TauCeti.ProjectiveGeneralLinear.coordinateOperEquivalence`). This predicate is not compared here
-  with `Derivation.IsOper`, which is stated for a general group.
+  (`TauCeti.ProjectiveGeneralLinear.coordinateOperEquivalence`). This predicate agrees with
+  `Derivation.IsOper`, which is stated for a general group, by
+  `TauCeti.ProjectiveGeneralLinear.derivationIsOper_iff_isOper`.
 * It is not the groupoid of opers and oper isomorphisms: if `2` is not a zero divisor in `B`, the
   arrows given by upper triangular matrices are the identities
   (`TauCeti.ProjectiveGeneralLinear.gauge_mem_map_GL2Borel_iff`), but over the punctured formal disc
@@ -38,9 +39,10 @@ Gaitsgory, in the canonical coordinate.
   equivalent to the gauge groupoid of all connections on the trivial torsor
   (`TauCeti.ProjectiveGeneralLinear.operGaugeEquivalence`), in particular for `K⸨t⸩` with `d/dt`
   (`TauCeti.ProjectiveGeneralLinear.laurentOperGaugeEquivalence`). The equivalence is not bijective
-  on objects: a quasi-inverse chooses an oper structure on every connection. The corresponding
-  existence statement for vector bundles of any rank, in characteristic zero, is
-  `TauCeti.exists_isOperFlag`.
+  on objects: a quasi-inverse chooses an oper structure on every connection. The analogue
+  for `PGLₙ`, in characteristic zero, is
+  `TauCeti.ProjectiveGeneralLinear.operIsomonodromyGaugeEquivalence`, and the existence statement
+  for vector bundles of any rank is `TauCeti.exists_isOperFlag`.
 
 Coherent families over the isomonodromy groupoid therefore descend to the gauge groupoid, by
 `TauCeti.EquivariantGroupoidLift.pullback` along the inverse of the last equivalence.

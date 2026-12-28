@@ -199,6 +199,18 @@ theorem memLorentz_measure_zero : MemLorentz f p q (0 : Measure α) := by simp [
 
 /-! ### Congruence, monotonicity, and rearrangement invariance -/
 
+/-- The Lorentz gauge of an a.e. strongly measurable function is unchanged by pullback
+along a measure-preserving map, for all primary and secondary exponents. -/
+theorem _root_.MeasureTheory.MeasurePreserving.eLorentzNorm_comp {β F : Type*} [MeasurableSpace β]
+    [TopologicalSpace F] [ContinuousENorm F] {ν : Measure β} {T : α → β} {u : β → F}
+    (hT : MeasurePreserving T μ ν) (hu : AEStronglyMeasurable u ν) :
+    eLorentzNorm (u ∘ T) p q μ = eLorentzNorm u p q ν := by
+  have he : μ.decreasingRearrangement (fun x ↦ ‖u (T x)‖ₑ) =
+      ν.decreasingRearrangement (fun y ↦ ‖u y‖ₑ) :=
+    μ.decreasingRearrangement_comp_measurePreserving hT hu.eNorm
+  simp only [eLorentzNorm_def, hu.comp_quasiMeasurePreserving hT.quasiMeasurePreserving,
+    hu, ↓reduceIte, Function.comp_apply, he]
+
 theorem eLorentzNorm_congr_eNorm_ae {ε' : Type*} [TopologicalSpace ε'] [ENorm ε'] {g : α → ε'}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
     (h : (‖f ·‖ₑ) =ᵐ[μ] (‖g ·‖ₑ)) :

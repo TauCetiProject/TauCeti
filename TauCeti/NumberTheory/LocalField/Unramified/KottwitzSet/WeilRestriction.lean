@@ -33,7 +33,7 @@ of `b`.
 
 * `TauCeti.MaxUnramifiedCompletion.kottwitzSetWeilRestrictionEquiv`: the bijection
   `B(Res G₀) ≃ B(G₀)`.
-* `TauCeti.MaxUnramifiedCompletion.fixedSubgroupWeilRestrictionEquiv`: the isomorphism
+* `TauCeti.MaxUnramifiedCompletion.twistedCentralizerWeilRestrictionEquiv`: the isomorphism
   `J_b(E) ≃* J_c(E')`.
 
 ## Main results
@@ -122,54 +122,49 @@ variable {H}
 
 /-- **The groups `J_b` of an unramified Weil restriction**, on rational points. For a point `b` of
 `Res G₀` over `Breve E`, the evaluation restricts to an isomorphism from the group `J_b(E)` of the
-`x` with `b * σ x * b⁻¹ = x` to the group `J_c(E')`, where `c` is the evaluation of the norm
+`x` with `x * b = b * σ x` to the group `J_c(E')`, where `c` is the evaluation of the norm
 `b * σ b * ⋯ * σ ^ (d - 1) b`. -/
-noncomputable def fixedSubgroupWeilRestrictionEquiv
+noncomputable def twistedCentralizerWeilRestrictionEquiv
     (b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E)) :
-    ↥(fixedSubgroup ((MulAut.conj b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E) →* _).comp
-      (mapValue (frobenius E : Breve E →ₐ[E] Breve E)))) ≃*
-      ↥(fixedSubgroup ((MulAut.conj (Algebra.WeilRestriction.evalPoints H
-        (ψ : Breve E →ₐ[E] Breve E')
-        ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm (inertiaDegree E E') b)) :
-          WithConv (H →ₐ[E'] Breve E') →* _).comp
-        (mapValue (frobenius E' : Breve E' →ₐ[E'] Breve E')))) :=
-  Algebra.WeilRestriction.fixedSubgroupConjCompEquiv
+    ↥(AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E) b) ≃*
+      ↥(AlgHom.twistedCentralizer (frobenius E' : Breve E' →ₐ[E'] Breve E')
+        (Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
+          ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm
+            (inertiaDegree E E') b))) :=
+  Algebra.WeilRestriction.twistedCentralizerEquiv
     (γ := frobeniusAlgEquiv (K := E) (L := E')) (d := inertiaDegree E E') (σ := frobenius E)
     (φ := (frobenius E' : Breve E' →ₐ[E'] Breve E')) (mem_zpowers_frobeniusAlgEquiv E E')
     orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_apply_eq_iterate hψ) b
 
 /-- The isomorphism `J_b(E) ≃* J_c(E')` is the restriction of the evaluation. -/
 @[simp]
-theorem coe_fixedSubgroupWeilRestrictionEquiv_apply
+theorem coe_twistedCentralizerWeilRestrictionEquiv_apply
     (b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E))
-    (x : fixedSubgroup
-      ((MulAut.conj b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E) →* _).comp
-        (mapValue (frobenius E : Breve E →ₐ[E] Breve E)))) :
-    (fixedSubgroupWeilRestrictionEquiv hψ b x : WithConv (H →ₐ[E'] Breve E')) =
+    (x : AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E) b) :
+    (twistedCentralizerWeilRestrictionEquiv hψ b x : WithConv (H →ₐ[E'] Breve E')) =
       Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E') x := by
-  rw [fixedSubgroupWeilRestrictionEquiv,
-    Algebra.WeilRestriction.coe_fixedSubgroupConjCompEquiv_apply]
+  rw [twistedCentralizerWeilRestrictionEquiv,
+    Algebra.WeilRestriction.coe_twistedCentralizerEquiv_apply]
 
 /-- The evaluations of the iterates under `σ` of the element of `J_b(E)` that corresponds to `y`:
 the `i`-th one is the conjugate of `y` by the inverse of the evaluation of
 `b * σ b * ⋯ * σ ^ (i - 1) b`. -/
-theorem evalPoints_iterate_fixedSubgroupWeilRestrictionEquiv_symm_apply
+theorem evalPoints_iterate_twistedCentralizerWeilRestrictionEquiv_symm_apply
     (b : WithConv (WeilRestriction E E' H →ₐ[E] Breve E))
-    (y : fixedSubgroup ((MulAut.conj (Algebra.WeilRestriction.evalPoints H
-      (ψ : Breve E →ₐ[E] Breve E')
-      ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm (inertiaDegree E E') b)) :
-        WithConv (H →ₐ[E'] Breve E') →* _).comp
-      (mapValue (frobenius E' : Breve E' →ₐ[E'] Breve E')))) (i : ℕ) :
+    (y : AlgHom.twistedCentralizer (frobenius E' : Breve E' →ₐ[E'] Breve E')
+      (Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
+        ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm (inertiaDegree E E') b)))
+    (i : ℕ) :
     Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
         ((⇑(mapValue (frobenius E : Breve E →ₐ[E] Breve E)))^[i]
-          ((fixedSubgroupWeilRestrictionEquiv hψ b).symm y :
+          ((twistedCentralizerWeilRestrictionEquiv hψ b).symm y :
             WithConv (WeilRestriction E E' H →ₐ[E] Breve E))) =
       (Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
           ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm i b))⁻¹ *
         (y : WithConv (H →ₐ[E'] Breve E')) *
         Algebra.WeilRestriction.evalPoints H (ψ : Breve E →ₐ[E] Breve E')
           ((mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm i b) := by
-  rw [fixedSubgroupWeilRestrictionEquiv,
-    Algebra.WeilRestriction.evalPoints_iterate_fixedSubgroupConjCompEquiv_symm_apply]
+  rw [twistedCentralizerWeilRestrictionEquiv,
+    Algebra.WeilRestriction.evalPoints_iterate_twistedCentralizerEquiv_symm_apply]
 
 end TauCeti.MaxUnramifiedCompletion

@@ -31,6 +31,8 @@ and its real spectrum directly.
 
 * `IsSelfAdjoint.norm_le_iff_spectrum_subset_Icc`: for `0 ≤ r`, `‖a‖ ≤ r` if and only if
   `spectrum ℝ a ⊆ Set.Icc (-r) r`.
+* `IsSelfAdjoint.spectrum_subset_ofReal_image_Icc`: in a unital C⋆-algebra, if `‖a‖ ≤ r`, then the
+  complex spectrum of `a` lies in the real interval `[-r, r]`.
 * `IsSelfAdjoint.nonneg_iff_norm_algebraMap_sub_le`: in a unital C⋆-algebra, for `‖a‖ ≤ t`,
   `a` is nonnegative if and only if `‖t - a‖ ≤ t`.
 -/
@@ -47,6 +49,14 @@ in the interval `[-r, r]`. -/
 theorem norm_le_iff_spectrum_subset_Icc (ha : IsSelfAdjoint a) (hr : 0 ≤ r) :
     ‖a‖ ≤ r ↔ spectrum ℝ a ⊆ Set.Icc (-r) r := by
   simpa [Set.subset_def, abs_le, cfc_id' ℝ a] using norm_cfc_le_iff (id : ℝ → ℝ) a hr
+
+/-- If a self-adjoint element `a` of a unital C⋆-algebra has `‖a‖ ≤ r`, then its complex spectrum
+lies in the real interval `[-r, r]`. -/
+theorem spectrum_subset_ofReal_image_Icc {A : Type*} [CStarAlgebra A] {a : A} {r : ℝ}
+    (ha : IsSelfAdjoint a) (hr : ‖a‖ ≤ r) :
+    spectrum ℂ a ⊆ Complex.ofReal '' Set.Icc (-r) r := fun z hz ↦
+  ⟨z.re, abs_le.1 ((Complex.abs_re_le_norm z).trans ((spectrum.norm_le_norm_of_mem hz).trans hr)),
+    (ha.mem_spectrum_eq_re hz).symm⟩
 
 section Nonneg
 

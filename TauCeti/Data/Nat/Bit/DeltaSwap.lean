@@ -13,13 +13,14 @@ public import TauCeti.Data.Nat.Bitwise
 
 A natural number used as a bit mask stands for a set of positions. To apply a permutation `σ` of
 the positions to such a set one bit at a time costs one step for every position. A *delta swap*
-`Nat.deltaSwap m d x` instead works on all the positions `i` set in the mask `m` at once, in three
-shifts and a few bitwise operations: it flips the bits `i` and `i + d` of `x` when they differ
-(`Nat.testBit_deltaSwap`). If no two of the pairs `i`, `i + d` overlap, that is, if `i + d` is
-not in `m` when `i` is, this exchanges the bits `i` and `i + d` for every `i` in `m`
-(`Nat.testBit_deltaSwap_of_testBit_add_eq_false`); for other masks a delta swap need not permute
-the bits. A permutation of `2 ^ k` positions is a composition of `2 * k - 1` delta swaps with such
-masks (a Beneš network), which `Nat.deltaSwaps` applies one after another.
+`Nat.deltaSwap m d x` instead works on all the positions `i` set in the mask `m` at once, in two
+shifts and a few bitwise operations: it flips the bits `i` and `i + d` of `x` when they differ, a
+bit that is flipped twice being unchanged (`Nat.testBit_deltaSwap`). If no two of the pairs `i`,
+`i + d` overlap, that is, if `i + d` is not in `m` when `i` is, this exchanges the bits `i` and
+`i + d` for every `i` in `m` (`Nat.testBit_deltaSwap_of_testBit_add_eq_false`); for other masks a
+delta swap need not permute the bits. A permutation of `2 ^ k` positions is a composition of
+`2 * k - 1` delta swaps with such masks (a Beneš network), which `Nat.deltaSwaps` applies one after
+another.
 
 No property of the masks is needed to use such a network. A delta swap commutes with exclusive
 or, whatever its mask, and a map `f` with that property is determined by its values at the powers
@@ -31,7 +32,8 @@ known to move the bits as `σ` does as soon as it has been evaluated at the `n` 
 ## Main definitions
 
 * `Nat.deltaSwap`: the map flipping the bits `i` and `i + d` that differ, for the positions `i` of
-  a mask; it exchanges these bits when no two of the pairs `i`, `i + d` overlap.
+  a mask, where two flips of one bit cancel; it exchanges these bits when no two of the pairs `i`,
+  `i + d` overlap.
 * `Nat.deltaSwaps`: the composition of a list of delta swaps.
 * `Nat.benesDeltaSwaps`: the list of the delta swaps of a network of the shape of a Beneš network,
   with the masks read from two tables.
@@ -42,7 +44,8 @@ known to move the bits as `σ` does as soon as it has been evaluated at the `n` 
   the bits of a delta swap, the exchange of bits that it performs when no two of the pairs
   overlap, and its compatibility with exclusive or.
 * `Nat.testBit_deltaSwaps_of_two_pow`: a composition of delta swaps that sends `2 ^ i` to
-  `2 ^ σ i` moves bit `i` to bit `σ i`.
+  `2 ^ σ i` for every `i < n`, with `σ` injective there, moves bit `i` of every `x < 2 ^ n` to
+  bit `σ i`.
 
 ## References
 
@@ -74,7 +77,8 @@ theorem deltaSwap_eq (m d x : ℕ) :
   simp only [land_eq, xor_eq, shiftLeft_eq', shiftRight_eq']
 
 /-- The bits of a delta swap: bit `i` of `x` is flipped when `i` is in the mask and differs from
-bit `i + d`, and when `i - d` is in the mask and bit `i - d` differs from bit `i`. -/
+bit `i + d`, and, for `d ≤ i`, when `i - d` is in the mask and bit `i - d` differs from bit `i`;
+the two flips cancel when both apply. -/
 theorem testBit_deltaSwap (m d x i : ℕ) :
     (deltaSwap m d x).testBit i =
       (x.testBit i ^^ ((x.testBit (d + i) ^^ x.testBit i) && m.testBit i) ^^

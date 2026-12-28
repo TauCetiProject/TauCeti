@@ -11,10 +11,12 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 /-!
 # Arrows between the points of a comodule algebra
 
-Let `H` be a bialgebra and let `A` be a commutative right `H`-comodule algebra. For commutative `H`,
-the affine monoid scheme `G = Spec H` acts on `X = Spec A`. Let `S` and `T` be commutative
-`A`-algebras, that is, points of `X`. A `PointHom R H A S T` is an `R`-algebra morphism `φ : S → T`
-with a point `g : H → T` of `G`, such that
+Let `H` be a bialgebra over a commutative semiring `R` and let `A` be a commutative right
+`H`-comodule algebra. When `R`, `A` and `H` are commutative rings, the affine monoid scheme
+`G = Spec H` over `Spec R` acts on `X = Spec A`. Let `S` and `T` be commutative `R`-algebras which
+are also `A`-algebras. If the two structures are compatible (`IsScalarTower R A S`), then `A → S`
+is an `S`-valued point of `X` over `Spec R`. A `PointHom R H A S T` is an `R`-algebra morphism
+`φ : S → T` with a point `g : H → T` of `G`, such that
 
 `φ (a) = ∑ a₀ * g (a₁)` for all `a` in `A`.
 
@@ -141,8 +143,13 @@ theorem mem_stabilizer [Algebra A T] [IsScalarTower R A T] {g : WithConv (H →�
 end Stabilizer
 
 variable (R H A S T) in
-/-- An arrow from the point `A → S` to the point `A → T` of a comodule algebra `A`: an algebra
-morphism `φ : S → T` and a point `g : H → T` with `φ (a) = ∑ a₀ * g (a₁)` for all `a` in `A`. -/
+/-- An arrow from the point `A → S` to the point `A → T` of a comodule algebra `A`: a morphism
+`φ : S → T` of `R`-algebras and a point `g : H → T` with `φ (a) = ∑ a₀ * g (a₁)` for all `a` in `A`.
+
+The structure assumes that the `R`- and `A`-algebra structures of `T` are compatible, but not those
+of `S`: for `A → S` to be a point over `R` one also needs `IsScalarTower R A S`, which the identity
+`TauCeti.ComoduleAlgebra.PointHom.refl` and the inverse `TauCeti.ComoduleAlgebra.PointHom.symm`
+assume. -/
 @[ext]
 structure PointHom [Semiring H] [Bialgebra R H] [CommSemiring A] [Algebra R A]
     [ComoduleAlgebra R H A] [CommSemiring S] [Algebra R S] [Algebra A S]

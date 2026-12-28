@@ -49,6 +49,16 @@ with values in a second-countable pseudometrizable space is adapted.
   Press, 1992, Chapters III and VII.
 * J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition, Springer,
   2003, Chapter I, §§1d and 2a.
+
+## Provenance
+
+The statements of `MeasureTheory.Filtration.isStable_isStronglyPredictable` and of the direct
+implication in `ProbabilityTheory.locally_stronglyAdapted_iff` follow
+`isStable_isStronglyPredictable` and `stronglyAdapted_of_locally` in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion, commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0), file
+`BrownianMotion/StochasticIntegral/Locally.lean`, by Rémy Degenne and Kexing Ying. No code was
+copied.
 -/
 
 public section
@@ -94,7 +104,7 @@ indistinguishable from a strongly predictable process. The filtration need not b
 
 This is the analogue for the predictable σ-algebra on `ι × Ω` of
 `ProbabilityTheory.Locally.exists_stronglyAdapted_ae_eq`, which uses the σ-algebra `𝓕 t` at each
-time `t`, and the proof is the same. -/
+time `t`. -/
 theorem Locally.exists_isStronglyPredictable_indist [PseudoMetrizableSpace E]
     (hX : Locally (IsStronglyPredictable 𝓕) 𝓕 X P) :
     ∃ Y : ι → Ω → E, IsStronglyPredictable 𝓕 Y ∧ X ≡ᵐ[P] Y := by

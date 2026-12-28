@@ -126,6 +126,13 @@ theorem endDisc_eq_circleMap (p : PSSPlane) (R : ℝ) (z : ℝ × ℝ) :
     show p.endSign * (2 * π * z.2) = 2 * π * p.endSign * z.2 by ring, ← mul_assoc,
     mul_comm (z.1 : ℂ), ← Complex.ofReal_mul (Real.exp (2 * π * R)) z.1]
 
+/-- The end discs at two heights differ by a dilation: the end disc at the height `S` is the end
+disc at the height `R` with the radial coordinate multiplied by `exp (2π (S - R))`. -/
+theorem endDisc_eq_endDisc_exp_mul (p : PSSPlane) (S R r t : ℝ) :
+    p.endDisc S (r, t) = p.endDisc R (Real.exp (2 * π * (S - R)) * r, t) := by
+  rw [endDisc_eq_circleMap, endDisc_eq_circleMap,
+    show 2 * π * S = 2 * π * R + 2 * π * (S - R) by ring, Real.exp_add, mul_assoc]
+
 /-- In polar coordinates the end disc is `(r, t) ↦ (exp (2πR) r, 2π ε t)`: radius
 `exp (2πR) r` and angle `2π ε t`. -/
 theorem endDisc_eq_polarCoord_symm (p : PSSPlane) (R : ℝ) (z : ℝ × ℝ) :

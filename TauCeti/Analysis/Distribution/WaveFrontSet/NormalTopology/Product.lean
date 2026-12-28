@@ -78,7 +78,7 @@ diagonal is in the normal set of `Δ` only if it is `(ξ, -ξ)` with `(x, ξ) �
   Springer, 1990, Theorem 8.2.10 (the product of distributions and its wave front set).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, §6, Theorem 6.3 (the product as the pullback of the tensor product
+  (2016), arXiv:1409.7662v2, §6, Theorem 6.1 (the product as the pullback of the tensor product
   by the diagonal, and its hypocontinuity in the normal topology).
 -/
 
@@ -270,7 +270,7 @@ of `TauCeti.WaveFrontSpace.productRightCLM`, the map `u ↦ (v ↦ u v)`
 linear maps `𝓓'_{Γ₂}(Ω) →L[ℂ] 𝓓'_{Γ₁ + Γ₂}(Ω)` with the topology of uniform convergence on
 bounded sets: as `u` tends to `0`, `u v` tends to `0` uniformly for `v` in a bounded set of
 `𝓓'_{Γ₂}(Ω)`. Together with `TauCeti.WaveFrontSpace.continuous_productRightCLM`, the product is
-hypocontinuous (Brouder, Dang and Hélein, Theorem 6.3). -/
+hypocontinuous (Brouder, Dang and Hélein, Theorem 6.1). -/
 theorem continuous_productLeftCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
     (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
     (hΓ₂ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₂))

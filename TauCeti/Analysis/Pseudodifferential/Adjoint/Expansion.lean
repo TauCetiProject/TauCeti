@@ -48,8 +48,8 @@ with an actual remainder symbol after every number of terms:
   `TauCeti.Symbol.exists_norm_mixedDeriv_adjointRemainder_le_sum_seminorm` is uniform in the
   position, and its constant depends on `K` only through the radius of a ball containing `K`; the
   expansion of the adjoints of uniform symbols without support condition, in
-  `TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform`, rests on it. Like `a ↦ a*`, the terms and
-  remainders are conjugate-linear in `a` (`TauCeti.Symbol.adjointTerm_smul`,
+  `TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Basic`, rests on it. Like `a ↦ a*`, the
+  terms and remainders are conjugate-linear in `a` (`TauCeti.Symbol.adjointTerm_smul`,
   `TauCeti.Symbol.adjointRemainder_smul`).
 
 ## Proof outline
@@ -189,6 +189,19 @@ theorem adjointTerm_smul (c : ℂ) (a : Symbol n V W m) (k : ℕ) :
   | succ k ih =>
     rw [adjointTerm_succ, adjointTerm_succ, ← map_smul, smul_comm ((starRingEnd ℂ) c)]
     simp only [map_smul, ih, Finset.smul_sum]
+
+/-- The terms `((-i)^k / k!) ∑_{|w| = k} (∂_x^w ∂_ξ^w a)†` of the adjoint expansion of a uniform
+symbol are uniform. -/
+@[simp]
+theorem IsUniform.adjointTerm {a : Symbol n V W m} (ha : a.IsUniform) (k : ℕ) :
+    (a.adjointTerm k).IsUniform := by
+  induction k generalizing m with
+  | zero =>
+    rw [adjointTerm_zero]
+    exact (ha.map _).inclusion _
+  | succ k ih =>
+    rw [adjointTerm_succ]
+    exact ((IsUniform.sum fun j _ ↦ ih ((ha.frequencyDeriv j).spatialDeriv j)).smul _).inclusion _
 
 /-- Spatial derivatives commute with the terms of the adjoint expansion. -/
 @[simp]

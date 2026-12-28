@@ -19,7 +19,10 @@ with multiplication `μ_R : R ⊗ R ⟶ R`, for instance the unit `𝟙_ C`, whi
 `Hₚ(G; R) ⊗ H_q(G; R) ⟶ Hₙ(G; R)`, for `p + q = n`,
 
 sending `a ⊗ b` to `(μ_G)_* (a × b)`, the homology cross product followed by the maps induced by
-the two multiplications.  This file proves:
+the two multiplications.  It is a special case of `TopCat.singularHomologyCrossPairing`, the product
+`Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)` given by arbitrary pairings `X × Y ⟶ Z` and `R ⊗ S ⟶ T`; this
+more general product also gives the Pontryagin product of an H-space, see
+`TauCeti.AlgebraicTopology.Singular.Pontryagin.HSpace`.  This file proves:
 
 * naturality in morphisms of monoid objects `G ⟶ G'`, for instance continuous monoid
   homomorphisms (`TopCat.pontryaginProduct_naturality`), and in morphisms of monoid objects of
@@ -29,7 +32,7 @@ the two multiplications.  This file proves:
   (`TopCat.singularHomologyCross_assoc`) and of the two multiplications;
 * graded commutativity, `a · b = (-1)^(p * q) b · a` for a commutative monoid object `G` and
   commutative coefficients in a braided category (`TopCat.pontryaginProduct_comm`), from the
-  graded commutativity of the cross product (`TopCat.singularHomologyCross_comp_map_braiding`).
+  graded commutativity of the cross product (`TopCat.singularHomologyCrossPairing_braiding`).
 
 As for `TopCat.singularHomologyCross`, the definition and the naturality and commutativity
 statements only assume that tensoring preserves the cokernels the cross product uses, while
@@ -95,8 +98,13 @@ coefficients and of `G`. -/
 def pontryaginProduct :
     ((singularHomologyFunctor C p).obj R).obj G ⊗ ((singularHomologyFunctor C q).obj R).obj G ⟶
       ((singularHomologyFunctor C n).obj R).obj G :=
-  singularHomologyCross G G R R p q n h ≫ ((singularHomologyFunctor C n).map μ[R]).app (G ⊗ G) ≫
-    ((singularHomologyFunctor C n).obj R).map μ[G]
+  singularHomologyCrossPairing μ[G] μ[R] p q n h
+
+/-- The Pontryagin product is the product `TopCat.singularHomologyCrossPairing` of the
+multiplications of `G` and of the coefficients. -/
+lemma pontryaginProduct_eq_singularHomologyCrossPairing :
+    pontryaginProduct G R p q n h = singularHomologyCrossPairing μ[G] μ[R] p q n h :=
+  (rfl)
 
 /-- The Pontryagin product is the homology cross product followed by the maps induced by the
 multiplications of the coefficients and of `G`. -/
@@ -104,8 +112,8 @@ lemma pontryaginProduct_def :
     pontryaginProduct G R p q n h =
       singularHomologyCross G G R R p q n h ≫
         ((singularHomologyFunctor C n).map μ[R]).app (G ⊗ G) ≫
-          ((singularHomologyFunctor C n).obj R).map μ[G] :=
-  (rfl)
+          ((singularHomologyFunctor C n).obj R).map μ[G] := by
+  rw [pontryaginProduct_eq_singularHomologyCrossPairing, singularHomologyCrossPairing_def]
 
 /-- The Pontryagin product of the classes of two singular cycles is the class of the image of
 their shuffle product under the chain maps induced by the two multiplications. -/
@@ -118,6 +126,7 @@ lemma homologyπ_tensorHom_pontryaginProduct :
           ((SSet.chainComplexFunctor C).map μ[R]).app (toSSet.obj (G ⊗ G)) ≫
             SSet.chainComplexMap (toSSet.map μ[G]) R) n ≫
           ((toSSet.obj G).chainComplex R).homologyπ n := by
+  rw [pontryaginProduct_def]
   -- the singular homology maps are by definition those of the induced chain maps
   refine ((Category.assoc _ _ _).symm.trans
     (homologyπ_tensorHom_singularHomologyCross G G R R p q n h =≫ _)).trans ?_
@@ -154,8 +163,8 @@ lemma map_tensorHom_map_pontryaginProduct :
       singularHomologyCross A B R R p q n h ≫
         ((singularHomologyFunctor C n).map μ[R]).app (A ⊗ B) ≫
           ((singularHomologyFunctor C n).obj R).map ((f ⊗ₘ g) ≫ μ[G]) := by
-  rw [pontryaginProduct_def, singularHomologyCross_naturality_assoc, NatTrans.naturality_assoc,
-    ← Functor.map_comp]
+  rw [pontryaginProduct_eq_singularHomologyCrossPairing,
+    map_tensorHom_map_singularHomologyCrossPairing, singularHomologyCrossPairing_def]
 
 end Pushforward
 
@@ -184,9 +193,9 @@ lemma pontryaginProduct_naturality :
     (((singularHomologyFunctor C p).obj R).map f ⊗ₘ ((singularHomologyFunctor C q).obj R).map f) ≫
         pontryaginProduct G' R p q n h =
       pontryaginProduct G R p q n h ≫ ((singularHomologyFunctor C n).obj R).map f := by
-  rw [map_tensorHom_map_pontryaginProduct, pontryaginProduct_def, ← IsMonHom.mul_hom,
-    Functor.map_comp]
-  simp only [Category.assoc]
+  simp only [pontryaginProduct_eq_singularHomologyCrossPairing,
+    map_tensorHom_map_singularHomologyCrossPairing, singularHomologyCrossPairing_comp_map,
+    IsMonHom.mul_hom]
 
 end Naturality
 
@@ -214,10 +223,9 @@ lemma pontryaginProduct_coefficient_naturality :
     (((singularHomologyFunctor C p).map φ).app G ⊗ₘ ((singularHomologyFunctor C q).map φ).app G) ≫
         pontryaginProduct G R' p q n h =
       pontryaginProduct G R p q n h ≫ ((singularHomologyFunctor C n).map φ).app G := by
-  rw [pontryaginProduct_def, pontryaginProduct_def,
-    singularHomologyCross_coefficient_naturality_assoc, ← NatTrans.comp_app_assoc,
-    ← Functor.map_comp, ← IsMonHom.mul_hom, Functor.map_comp, NatTrans.comp_app_assoc]
-  simp only [Category.assoc, NatTrans.naturality]
+  simp only [pontryaginProduct_eq_singularHomologyCrossPairing,
+    map_app_tensorHom_map_app_singularHomologyCrossPairing,
+    singularHomologyCrossPairing_comp_map_app, IsMonHom.mul_hom]
 
 end CoefficientNaturality
 
@@ -302,18 +310,9 @@ commutative coefficients, `a · b = (-1)^(p * q) b · a` for `a ∈ Hₚ(G; R)` 
 lemma pontryaginProduct_comm :
     pontryaginProduct G R p q n h =
       ((-1 : ℤ) ^ (p * q)) • ((β_ _ _).hom ≫ pontryaginProduct G R q p n (by omega)) := by
-  -- both multiplications are invariant under the braiding, which then moves to the cross product
-  have hR : (singularHomologyFunctor C n).map μ[R] =
-      (singularHomologyFunctor C n).map (β_ R R).hom ≫ (singularHomologyFunctor C n).map μ[R] := by
-    rw [← Functor.map_comp, IsCommMonObj.mul_comm]
-  have hG : ((singularHomologyFunctor C n).obj R).map μ[G] =
-      ((singularHomologyFunctor C n).obj R).map (β_ G G).hom ≫
-        ((singularHomologyFunctor C n).obj R).map μ[G] := by
-    rw [← Functor.map_comp, IsCommMonObj.mul_comm]
-  rw [pontryaginProduct_def, pontryaginProduct_def]
-  conv_lhs => rw [hR, hG]
-  rw [NatTrans.comp_app, Category.assoc, ← NatTrans.naturality_assoc,
-    singularHomologyCross_comp_map_braiding_assoc, Preadditive.zsmul_comp, Category.assoc]
+  rw [pontryaginProduct_eq_singularHomologyCrossPairing,
+    pontryaginProduct_eq_singularHomologyCrossPairing, ← singularHomologyCrossPairing_braiding,
+    IsCommMonObj.mul_comm, IsCommMonObj.mul_comm]
 
 end Commutativity
 

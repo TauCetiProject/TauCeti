@@ -24,7 +24,8 @@ proportional: `logDeriv b = -(b⁻¹ a) • logDeriv a`. In an exterior algebra 
 K-theory.
 
 Over a differential field, the equation `f′ + a f = 0` has a nonzero solution exactly when
-`a` is the logarithmic derivative of a unit.
+`a` is the logarithmic derivative of a unit. A solution of this linear equation, multiplied by a
+constant of square zero, solves the Riccati equation `f′ + a f + f² = 0`.
 
 ## Main definitions
 
@@ -40,6 +41,8 @@ Over a differential field, the equation `f′ + a f = 0` has a nonzero solution 
 * `Derivation.logDeriv_of_add_eq_one`: `logDeriv b = -(b⁻¹ a) • logDeriv a` when `a + b = 1`.
 * `Derivation.map_logDeriv_comm`: if `D₁ (D₂ u) = D₂ (D₁ u)` for a unit `u`, the same holds for
   the logarithmic derivatives, `D₁ (u⁻¹ D₂ u) = D₂ (u⁻¹ D₁ u)`.
+* `Derivation.riccati_mul_of_sq_eq_zero`: a solution of `f′ + a f = 0`, multiplied by a constant of
+  square zero, solves the Riccati equation `f′ + a f + f² = 0`.
 * `TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff`: the rank-one equation `f′ + a f = 0` has
   a nonzero solution exactly when `a` is a logarithmic derivative.
 -/
@@ -82,6 +85,15 @@ theorem logDeriv_map {R' B N : Type*} [CommSemiring R'] [CommSemiring B] [Algebr
     D'.logDeriv (.ofMul (Units.map (σ : A →* B) u)) = T (D.logDeriv (.ofMul u)) := by
   rw [logDeriv_apply, logDeriv_apply, map_smulₛₗ, ← map_inv, Units.coe_map, Units.coe_map,
     MonoidHom.coe_ofClass, h]
+
+/-- **The linearized Riccati equation.** Let `s` solve the linear equation `D s + c s = 0`, and let
+`e` be a constant with `e² = 0`. Then `e s` solves the Riccati equation `D f + c f + f² = 0`. -/
+theorem riccati_mul_of_sq_eq_zero (D : Derivation R A A) {c e s : A} (he : e ^ 2 = 0)
+    (hD : D e = 0) (hs : D s + c * s = 0) : D (e * s) + c * (e * s) + (e * s) ^ 2 = 0 := by
+  calc D (e * s) + c * (e * s) + (e * s) ^ 2 = e * (D s + c * s) + e ^ 2 * s ^ 2 := by
+        rw [leibniz, hD, smul_zero, smul_eq_mul]
+        ring
+    _ = 0 := by simp [he, hs]
 
 end CommSemiring
 

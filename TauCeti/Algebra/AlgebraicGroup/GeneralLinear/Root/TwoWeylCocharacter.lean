@@ -115,13 +115,8 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_twoWeylCocharacter (n : ℕ) :
       (A := coordinateHopfAlgebra k (n + 1)) (B := k)).surjective y
     rw [LieSubalgebra.mem_toSubmodule, UpperTriangular.mem_lieSubalgebra_definingHopfIdeal_iff,
       ← cotangentDualMatrixEquiv_apply, TauCeti.mem_upperTriangular_iff] at hy
-    have hx : x = ∑ i, ∑ j, cotangentDualMatrixEquiv x i j • matrixUnitTangent (k := k) i j := by
-      apply (cotangentDualMatrixEquiv (k := k) (n := n + 1)).injective
-      simp_rw [map_sum, map_smul, cotangentDualMatrixEquiv_matrixUnitTangent, Matrix.smul_single,
-        smul_eq_mul, mul_one]
-      exact Matrix.matrix_eq_sum_single _
     refine Submodule.mem_map_of_mem ?_
-    rw [hx]
+    rw [eq_sum_smul_matrixUnitTangent x]
     refine Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ ?_
     rcases lt_trichotomy i j with hij | rfl | hji
     · refine Submodule.smul_mem _ _ ?_

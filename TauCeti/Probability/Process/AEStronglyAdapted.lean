@@ -50,6 +50,11 @@ The definition of `AEStronglyAdapted` is that of brownian-motion
 `BrownianMotion/Auxiliary/Adapted.lean`, by Yongxi Lin, Etienne Marion and Rémy Degenne. The
 statements follow Mathlib's API for `MeasureTheory.AEStronglyMeasurable`, and the proofs were
 written for this file.
+
+`MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae` generalizes
+`exists_stronglyAdapted_isCadlag_ae_eq` of the same project and commit, file
+`BrownianMotion/StochasticIntegral/Locally.lean`, by Rémy Degenne and Kexing Ying, from the càdlàg
+property to any property of the paths. Its proof was written for this file.
 -/
 
 public section

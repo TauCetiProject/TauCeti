@@ -21,11 +21,11 @@ For natural numbers `m` and `n`, the Belyi polynomial
 
   `B_{m,n} = ((m + n) ^ (m + n) / (m ^ m * n ^ n)) * X ^ m * (1 - X) ^ n`
 
-sends `0` and `1` to `0` (for `m` and `n` positive) and `m / (m + n)` to `1`, and its
-derivative is a multiple of `X ^ (m - 1) * (1 - X) ^ (n - 1) * (m - (m + n) * X)`. So its
-critical points lie in `{0, 1, m / (m + n)}` and its critical values lie in `{0, 1}`. The
-containment of critical points is strict when `m = 1` or `n = 1`: `B_{1,1} = 4 X (1 - X)` has
-the single critical point `1 / 2`.
+has, for `m` and `n` positive and over a field of characteristic zero, the following properties. It
+sends `0` and `1` to `0` and `m / (m + n)` to `1`, and its derivative is a nonzero multiple of
+`X ^ (m - 1) * (1 - X) ^ (n - 1) * (m - (m + n) * X)`. So its critical points lie in
+`{0, 1, m / (m + n)}` and its critical values lie in `{0, 1}`. The containment of critical points is
+strict when `m = 1` or `n = 1`: `B_{1,1} = 4 X (1 - X)` has the single critical point `1 / 2`.
 
 Composing an affine normalization over `ℚ` with a Belyi polynomial sends three chosen rational
 points into `{0, 1}` without creating critical values outside `{0, 1}`. Inducting on the size of
@@ -47,12 +47,12 @@ of the projective line, every finite `S ⊆ ℙ¹(AlgebraicClosure ℚ)` contain
 * `TauCeti.belyiPolynomial`: the Belyi polynomial `B_{m,n}` over a field; `B_{1,1}` is
   `4 X (1 - X)` (`TauCeti.belyiPolynomial_one_one`), and in characteristic zero `B_{m,0}` is
   `X ^ m` (`TauCeti.belyiPolynomial_zero_right`).
-* `TauCeti.X_mul_one_sub_X_mul_derivative_belyiPolynomial`: the derivative of `B_{m,n}`,
-  multiplied by `X (1 - X)`.
-* `TauCeti.rootSet_derivative_belyiPolynomial_subset`: the critical points of `B_{m,n}` lie in
-  `{0, 1, m / (m + n)}`.
-* `TauCeti.criticalValues_belyiPolynomial_subset`: the critical values of `B_{m,n}` lie in
-  `{0, 1}`.
+* `TauCeti.X_mul_one_sub_X_mul_derivative_belyiPolynomial`: the derivative of `B_{m,n}`, multiplied
+  by `X (1 - X)`, over every field.
+* `TauCeti.rootSet_derivative_belyiPolynomial_subset`: over every field, if the derivative of
+  `B_{m,n}` is nonzero, its roots lie in `{0, 1, m / (m + n)}`.
+* `TauCeti.criticalValues_belyiPolynomial_subset`: the critical values of `B_{m,n}` lie in `{0, 1}`,
+  in characteristic zero.
 * `TauCeti.exists_polynomial_eval_mem_criticalValues_subset`: polynomial Belyification of a
   finite set of rational numbers.
 * `TauCeti.exists_polynomial_aeval_mem_criticalValues_subset`: polynomial Belyification of a
@@ -128,8 +128,9 @@ theorem X_mul_one_sub_X_mul_derivative_belyiPolynomial (m n : ℕ) :
       belyiPolynomial K m n * (C (m : K) - C ((m : K) + n) * X) := by
   rw [belyiPolynomial, X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow, mul_comm]
 
-/-- The critical points of the Belyi polynomial lie in `{0, 1, m / (m + n)}`. The containment is
-strict when `m = 1` or `n = 1`. -/
+/-- Over every field, the roots of the derivative of the Belyi polynomial `B_{m,n}` lie in
+`{0, 1, m / (m + n)}`, if this derivative is nonzero. If it is zero, its `rootSet` is empty by
+convention. The containment is strict when `m = 1` or `n = 1`. -/
 theorem rootSet_derivative_belyiPolynomial_subset (L : Type*) [Field L] [Algebra K L]
     (m n : ℕ) :
     (derivative (belyiPolynomial K m n)).rootSet L ⊆ {0, 1, (m : L) / (m + n)} := by
@@ -192,7 +193,7 @@ theorem natDegree_belyiPolynomial (m n : ℕ) : (belyiPolynomial K m n).natDegre
   rw [belyiPolynomial, mul_assoc, natDegree_C_mul hc, natDegree_mul (pow_ne_zero _ X_ne_zero)
     (pow_ne_zero _ (fun h ↦ by simp [h] at h1)), natDegree_X_pow, natDegree_pow, h1, mul_one]
 
-/-- The critical values of the Belyi polynomial lie in `{0, 1}`. -/
+/-- In characteristic zero, the critical values of the Belyi polynomial lie in `{0, 1}`. -/
 theorem criticalValues_belyiPolynomial_subset (L : Type*) [Field L] [Algebra K L] (m n : ℕ) :
     (belyiPolynomial K m n).criticalValues L ⊆ {0, 1} := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective

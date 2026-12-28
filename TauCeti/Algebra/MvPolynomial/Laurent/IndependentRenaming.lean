@@ -44,4 +44,12 @@ theorem linearIndependent_rename (τ : Type*) :
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hfg
   exact ⟨X i, by simpa using isRegular_X_sub_X (R := R) hi⟩
 
+/-- Laurent renamings as `R`-linear maps are independent over the target Laurent ring
+acting by multiplication on their values. This is the Laurent counterpart of
+`TauCeti.linearIndependent_rename_toLinearMap`. -/
+theorem linearIndependent_rename_toLinearMap (τ : Type*) :
+    LinearIndependent (LaurentRing R τ) (fun f : σ → τ ↦ (rename (R := R) f).toLinearMap) := by
+  apply LinearIndependent.of_comp (LinearMap.ltoFun R _ _ (LaurentRing R τ))
+  exact linearIndependent_rename R σ τ
+
 end TauCeti.LaurentRing

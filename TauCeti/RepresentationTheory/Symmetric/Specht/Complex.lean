@@ -173,7 +173,11 @@ instance instSimpleSpechtModuleℂ (μ : n.Partition) : Simple (spechtModuleℂ 
   have hend : finrank ℚ
       (Representation.IntertwiningMap (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) μ).ρ) =
         1 := by
-    rw [(spechtModuleIntertwiningEndAlgEquiv μ).toLinearEquiv.finrank_eq]
+    obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition μ)
+    have h : spechtFormRadical (R := ℚ) μ ≠ ⊤ :=
+      spechtFormRadical_ne_top_of_natCard_colSubgroup_ne_zero t
+        (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+    rw [(spechtModuleIntertwiningEndAlgEquiv h).toLinearEquiv.finrank_eq]
     exact Module.finrank_self ℚ
   rw [FDRep.simple_iff_char_is_norm_one,
     sum_character_spechtModuleℂ_mul_character_spechtModuleℂ_inv_eq_finrank_mul_card, hend]

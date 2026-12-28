@@ -15,7 +15,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 # Maps from complexes of projectives to acyclic complexes
 
 Let `E` be an exact structure. A map `φ : P ⟶ A` from a bounded above complex of `E`-projective
-objects to an `E`-acyclic complex is null-homotopic (Bühler, Corollary 12.5). This is the dual of
+objects to an `E`-acyclic complex is null-homotopic (Bühler, Corollary 12.6). This is the dual of
 `TauCeti.ExactStructure.AcyclicData.homotopyZero`. So bounded above complexes of projectives are
 left orthogonal to the acyclic complexes in the homotopy category, which is how maps out of them
 are computed in the derived category. The terms of the mapping cone of a map between complexes of
@@ -47,7 +47,7 @@ monomorphism.
 ## References
 
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Corollary 12.5.
+  <https://arxiv.org/abs/0811.1480v2>, Corollary 12.6.
 -/
 
 public section
@@ -171,7 +171,7 @@ omit [P.IsStrictlyLE 0]
 
 include hA hP in
 /-- **Maps from bounded above complexes of projectives to acyclic complexes vanish in the
-homotopy category** (Bühler, Corollary 12.5). -/
+homotopy category** (Bühler, Corollary 12.6). -/
 theorem quotient_map_eq_zero_of_projective (n : ℤ) [P.IsStrictlyLE n] :
     (HomotopyCategory.quotient C (.up ℤ)).map φ = 0 := by
   have : (P⟦n⟧).IsStrictlyLE 0 := P.isStrictlyLE_shift n n 0 (by simp)
