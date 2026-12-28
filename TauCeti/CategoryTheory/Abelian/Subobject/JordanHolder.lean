@@ -59,6 +59,9 @@ they are isomorphic and `0` otherwise. The length of such a series is the length
   and Artinian object has a composition series from `⊥` to `⊤`.
 * `CategoryTheory.length_compositionSeries`: a composition series of `X` from `⊥` to `⊤` has the
   length of `X`.
+* `CategoryTheory.length_ne_top_of_isNoetherianObject_isArtinianObject` and
+  `CategoryTheory.length_ne_top_iff_isNoetherianObject_and_isArtinianObject`: an object has finite
+  length if and only if it is both Noetherian and Artinian.
 * `CategoryTheory.Subobject.compositionMultiplicity_eq_sum_ite`: the number of factors isomorphic to
   `S` as a sum of indicators over the steps of the series.
 * `CategoryTheory.Subobject.compositionMultiplicity_eq_of_head_eq_of_last_eq`: two composition
@@ -160,6 +163,20 @@ theorem exists_compositionSeries_of_isNoetherianObject_isArtinianObject [IsNoeth
 theorem length_compositionSeries (s : CompositionSeries (Subobject X)) (hb : s.head = ⊥)
     (ht : s.last = ⊤) : (s.length : ℕ∞) = length X := by
   rw [← WithBot.coe_inj, coe_length, Order.krullDim_eq_length_of_covBy s hb ht, WithBot.coe_natCast]
+
+/-- Every Noetherian and Artinian object in an abelian category has finite length. -/
+theorem length_ne_top_of_isNoetherianObject_isArtinianObject
+    [IsNoetherianObject X] [IsArtinianObject X] : length X ≠ ⊤ := by
+  obtain ⟨s, hb, ht⟩ := exists_compositionSeries_of_isNoetherianObject_isArtinianObject X
+  rw [← length_compositionSeries s hb ht]
+  exact ENat.natCast_ne_top _
+
+/-- In an abelian category, an object has finite length if and only if it is both Noetherian
+and Artinian. -/
+theorem length_ne_top_iff_isNoetherianObject_and_isArtinianObject :
+    length X ≠ ⊤ ↔ IsNoetherianObject X ∧ IsArtinianObject X :=
+  ⟨fun h ↦ ⟨isNoetherianObject_of_length_ne_top h, isArtinianObject_of_length_ne_top h⟩,
+    fun ⟨_, _⟩ ↦ length_ne_top_of_isNoetherianObject_isArtinianObject⟩
 
 namespace Subobject
 
