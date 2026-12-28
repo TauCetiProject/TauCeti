@@ -59,7 +59,7 @@ public section
 open CategoryTheory Limits Opposite AlgebraicGeometry IsLocalRing
 open scoped MonObj
 
-universe u
+universe w u
 
 namespace TauCeti.GroupScheme
 
@@ -84,6 +84,7 @@ theorem exists_comp_hom_eq_completionIntegers (l : Spec (.of P.integers) ⟶ S) 
   have : IsLocalHom P.completionIntegersEmbedding.toRingHom :=
     ⟨P.isLocalHom_completionIntegersEmbedding.map_nonunit⟩
   let f := Spec.map (CommRingCat.ofHom P.completionIntegersEmbedding.toRingHom)
+  -- On points, `f` is by definition the comap of prime ideals.
   have hf : (f ≫ l) (closedPoint P.completionPlace.integers) = l (closedPoint P.integers) :=
     (f.comp_apply l _).trans
       (congrArg l (IsLocalRing.comap_closedPoint P.completionIntegersEmbedding.toRingHom))
@@ -161,7 +162,7 @@ lemma completionOverHom_left (P : Place k F) :
 group scheme over `S`, the point `g : Spec F ⟶ S` is fixed, and cohomology is that of the sheaf of
 points of `G` on slices of the big fppf site of `S`. -/
 def locallyTrivialClasses : Set (Sheaf.NonabelianH1
-    (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over (Over.mk g))) :=
+    (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over (Over.mk g))) :=
   {c | ∀ P : Place k F, Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over S).over _)
     (Over.map (completionOverHom g P)) c = 1}
 
@@ -169,7 +170,7 @@ variable {G k g} in
 /-- A class is everywhere locally trivial if and only if its restriction to every completion is
 trivial. -/
 lemma mem_locallyTrivialClasses_iff {c : Sheaf.NonabelianH1
-    (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over (Over.mk g))} :
+    (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over (Over.mk g))} :
     c ∈ locallyTrivialClasses G k g ↔ ∀ P : Place k F,
       Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over S).over _)
         (Over.map (completionOverHom g P)) c = 1 :=
@@ -177,7 +178,7 @@ lemma mem_locallyTrivialClasses_iff {c : Sheaf.NonabelianH1
 
 /-- The trivial class is everywhere locally trivial. -/
 @[simp]
-lemma one_mem_locallyTrivialClasses : 1 ∈ locallyTrivialClasses G k g :=
+lemma one_mem_locallyTrivialClasses : 1 ∈ locallyTrivialClasses.{w} G k g :=
   fun _ ↦ Sheaf.NonabelianH1.restrict_one _ _
 
 variable {k g} in
@@ -188,7 +189,9 @@ theorem torsorClass_mem_locallyTrivialClasses_iff [IsAffineHom G.X.hom]
     torsorPseudofunctor.torsorClass G E ∈ locallyTrivialClasses G k g ↔
       ∀ P : Place k F, ∃ s : Spec (.of P.Completion) ⟶ E.obj.X.left,
         s ≫ E.obj.X.hom = Spec.map (CommRingCat.ofHom P.completionEmbedding.toRingHom) :=
-  forall_congr' fun P ↦
+  -- The scheme morphism underlying `completionOverHom g P` is `Spec F̂_P ⟶ Spec F` by definition
+  -- (`completionOverHom_left`).
+  mem_locallyTrivialClasses_iff.trans <| forall_congr' fun P ↦
     torsorPseudofunctor.restrict_torsorClass_eq_one_iff_exists_lift G (completionOverHom g P) E
 
 /-- **The generic fibre of a torsor over a curve is everywhere locally trivial.** Let `X` be a curve
@@ -204,9 +207,10 @@ theorem restrict_mem_locallyTrivialClasses [Finite k] [IsAffineHom G.X.hom] [Smo
         (Over.map (Over.homMk (AlgebraicGeometry.Scheme.fromSpecFunctionField X) :
           Over.mk (AlgebraicGeometry.Scheme.fromSpecFunctionField X ≫ f) ⟶ Over.mk f)) c ∈
       locallyTrivialClasses G k (AlgebraicGeometry.Scheme.fromSpecFunctionField X ≫ f) := by
-  intro P
+  refine mem_locallyTrivialClasses_iff.2 fun P ↦ ?_
   obtain ⟨E, rfl⟩ := torsorPseudofunctor.torsorClass_surjective G _ c
-  -- `E` is a torsor under the base change of `G` to `X`, again smooth with connected fibres.
+  -- `E` is a torsor under the base change `G'` of `G` to `X`. The scheme underlying `G'` is by
+  -- definition the pullback of `G ⟶ S` along `f`, so it is again smooth with connected fibres.
   let G' := (Over.pullback f).mapGrp.obj G
   have : Smooth G'.X.hom := inferInstanceAs (Smooth (pullback.snd G.X.hom f))
   have (x : X) : ConnectedSpace (G'.X.hom.fiber x) :=
@@ -217,6 +221,8 @@ theorem restrict_mem_locallyTrivialClasses [Finite k] [IsAffineHom G.X.hom] [Smo
     Over.homMk (AlgebraicGeometry.Scheme.fromSpecFunctionField X)
   obtain ⟨s, hs⟩ := exists_comp_hom_eq_completion_functionField (X := X) (G := G') k
     Scheme.fppfTopology_le_fpqcTopology E.property P
+  -- The scheme morphism underlying `completionOverHom _ P ≫ a` is by definition the composite
+  -- `Spec F̂_P ⟶ Spec F ⟶ X` in `hs` (`Over.comp_left`, `completionOverHom_left`).
   exact (Sheaf.NonabelianH1.restrict_restrict_over_map (Scheme.fppfTopology.over S)
     ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G) a (completionOverHom _ P) _).trans
       ((torsorPseudofunctor.restrict_torsorClass_eq_one_iff_exists_lift G

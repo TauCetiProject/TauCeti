@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Torsor
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Henselian
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.RingTheory.Henselian.Radical
+import TauCeti.RingTheory.Henselian.Ideal
 
 /-!
 # Torsors over henselian local rings
@@ -135,8 +135,7 @@ theorem exists_comp_hom_eq_of_discreteTopology {N : Scheme.{u}} [DiscreteTopolog
     ∃ s : N ⟶ X.left, s ≫ X.hom = j := by
   have key (x : N) : ∃ s : Spec (N.presheaf.stalk x) ⟶ X.left,
       s ≫ X.hom = N.fromSpecStalk x ≫ j := by
-    have := N.krullDimLE_zero_stalk x
-    have := HenselianLocalRing.of_krullDimLE_zero (N.presheaf.stalk x)
+    -- `N.residueField x` is by definition the residue field of the stalk at `x`.
     have : Finite (ResidueField (N.presheaf.stalk x)) := ‹∀ x : N, Finite (N.residueField x)› x
     have hx : (N.fromSpecStalk x ≫ j) (closedPoint (N.presheaf.stalk x)) = j x :=
       ((N.fromSpecStalk x).comp_apply j _).trans (congrArg j Scheme.fromSpecStalk_closedPoint)
@@ -230,6 +229,9 @@ theorem subsingleton_nonabelianH1_of_discreteTopology {N : Scheme.{u}} [Discrete
     [∀ x : N, Finite (N.residueField x)] {G : Grp (Over N)} [IsAffineHom G.X.hom] [Smooth G.X.hom]
     [∀ x : N, ConnectedSpace (G.X.hom.fiber x)] :
     Subsingleton (Sheaf.NonabelianH1 ((Scheme.fppfTopology.over N).uliftYonedaGrp.{w}.obj G)) :=
+  -- The identity of `N` fixes every point by definition.
+  have (x : N) : ConnectedSpace (G.X.hom.fiber (𝟙 N x)) :=
+    ‹∀ x : N, ConnectedSpace (G.X.hom.fiber x)› x
   subsingleton_nonabelianH1_iff.2 fun _ _ h ↦
     exists_comp_hom_eq_of_discreteTopology (𝟙 _) Scheme.fppfTopology_le_fpqcTopology h
 

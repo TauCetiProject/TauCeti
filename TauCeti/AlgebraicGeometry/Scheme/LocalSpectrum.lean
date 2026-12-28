@@ -130,11 +130,10 @@ theorem nonempty_isColimit_cofanMk_fromSpecStalk (X : Scheme.{u}) [DiscreteTopol
   · simpa [Function.onFun, ← Opens.coe_disjoint, hr] using hxy
 
 /-- The local rings of a scheme with the discrete topology have Krull dimension zero. -/
-theorem krullDimLE_zero_stalk (X : Scheme.{u}) [DiscreteTopology X] (x : X) :
-    Ring.KrullDimLE 0 (X.presheaf.stalk x) := by
-  have : Order.coheight x = 0 :=
-    Order.coheight_eq_zero.2 fun _ hy ↦ (le_iff_specializes.1 hy).eq.le
-  simp [Ring.krullDimLE_iff, ringKrullDim_stalk_eq_coheight, this]
+instance krullDimLE_zero_stalk (X : Scheme.{u}) [DiscreteTopology X] (x : X) :
+    Ring.KrullDimLE 0 (X.presheaf.stalk x) :=
+  krullDimLE_of_coheight_le
+    (Order.coheight_eq_zero.2 fun _ hy ↦ (le_iff_specializes.1 hy).eq.le).le
 
 /-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
 corresponding prime. -/
