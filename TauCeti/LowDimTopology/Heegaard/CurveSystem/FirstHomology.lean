@@ -141,22 +141,12 @@ theorem arcChain_apply (c : (Point → ℤ) × (Point → ℤ)) :
         (c.1 ∘ d.pointEquiv.symm) +
         d.curves.beta.arcChain d.continuous_beta d.curves.intersectionPoints_subset_support_beta
           (c.2 ∘ d.pointEquiv.symm) := by
-  rw [arcChain, AddMonoidHom.coprod_apply, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply]
-  rfl
-
-/-- The successor along an `α`-curve is the successor of the system of `α`-circles, marked at the
-intersection points. -/
-theorem pointEquiv_alphaNext_eq_next (q : Point) :
-    d.pointEquiv (H.alphaNext q) =
-      d.curves.alpha.next d.curves.intersectionPoints_subset_support_alpha (d.pointEquiv q) := by
-  rw [d.pointEquiv_alphaNext, d.curves.alphaNext_def]
-
-/-- The successor along a `β`-curve is the successor of the system of `β`-circles, marked at the
-intersection points. -/
-theorem pointEquiv_betaNext_eq_next (q : Point) :
-    d.pointEquiv (H.betaNext q) =
-      d.curves.beta.next d.curves.intersectionPoints_subset_support_beta (d.pointEquiv q) := by
-  rw [d.pointEquiv_betaNext, d.curves.betaNext_def]
+  have h (f : Point → ℤ) :
+      AddEquiv.arrowCongr d.pointEquiv (AddEquiv.refl ℤ) f = f ∘ d.pointEquiv.symm := by
+    ext q
+    rw [AddEquiv.arrowCongr_apply, AddEquiv.refl_apply, Function.comp_apply]
+  simp only [arcChain, AddMonoidHom.coprod_apply, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom, h]
 
 /-- The intersection point before a given one on its `α`-circle is its predecessor in the region
 system. -/
@@ -291,13 +281,13 @@ theorem arcClass_mem_circuitSpan {c : H.arcCycles} (hcurve : c.val ∈ H.curveCy
   classical
   obtain ⟨hu, hu'⟩ := d.curves.alpha.exists_arcChain_comp_symm_sub_sum_pathChain d.continuous_alpha
     d.curves.intersectionPoints_subset_support_alpha d.pointEquiv H.alphaNext
-    d.pointEquiv_alphaNext_eq_next
+    (d.curves.alphaNext_def ▸ d.pointEquiv_alphaNext)
     (κ := Empty) (c := c.val.1) nofun (θ := nofun) (φ := nofun) (u := nofun) (v := nofun) nofun
     nofun nofun (fun q ↦ by simpa using congrFun (mem_curveCycles_iff.1 hcurve).1 q)
     d.closure_alpha_le
   obtain ⟨hv, hv'⟩ := d.curves.beta.exists_arcChain_comp_symm_sub_sum_pathChain d.continuous_beta
     d.curves.intersectionPoints_subset_support_beta d.pointEquiv H.betaNext
-    d.pointEquiv_betaNext_eq_next
+    (d.curves.betaNext_def ▸ d.pointEquiv_betaNext)
     (κ := Empty) (c := c.val.2) nofun (θ := nofun) (φ := nofun) (u := nofun) (v := nofun) nofun
     nofun nofun (fun q ↦ by simpa using congrFun (mem_curveCycles_iff.1 hcurve).2 q)
     d.closure_beta_le
@@ -394,11 +384,11 @@ theorem curveHomologyMap_epsilon (x y : H.Generator) {θ θ' η η' : Fin n → 
       H.generatorChain_eq_sum_single_betaPoint, Finset.sum_sub_distrib]
   obtain ⟨hu, hu'⟩ := d.curves.alpha.exists_arcChain_comp_symm_sub_sum_pathChain d.continuous_alpha
     d.curves.intersectionPoints_subset_support_alpha d.pointEquiv H.alphaNext
-    d.pointEquiv_alphaNext_eq_next
+    (d.curves.alphaNext_def ▸ d.pointEquiv_alphaNext)
     (c := c.1) _ hθ hθ' γ (fun q ↦ by simpa using congrFun hα q) d.closure_alpha_le
   obtain ⟨hv, hv'⟩ := d.curves.beta.exists_arcChain_comp_symm_sub_sum_pathChain d.continuous_beta
     d.curves.intersectionPoints_subset_support_beta d.pointEquiv H.betaNext
-    d.pointEquiv_betaNext_eq_next
+    (d.curves.betaNext_def ▸ d.pointEquiv_betaNext)
     (c := c.2) _ hη hη' δ (fun q ↦ by simpa using congrFun hβ q) d.closure_beta_le
   obtain ⟨h, hcl⟩ := d.arcClass_eq_add (c := ⟨c, hc.mem_arcCycles⟩) hu hv
   refine ⟨h, ?_⟩

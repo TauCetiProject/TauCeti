@@ -143,8 +143,8 @@ theorem arcChain_eq_sum_map [∀ i, Fintype (S.markedParams P i)] (c : P → ℤ
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_sum]
   refine Finset.sum_congr rfl fun θ _ ↦ ?_
-  rw [map_zsmul, singularChains_map_f_pathChain, markedEquiv_symm_apply, arc_curve]
-  rfl
+  rw [map_zsmul, singularChains_map_f_pathChain, ConcreteCategory.hom_ofHom, markedEquiv_symm_apply,
+    arc_curve]
 
 /-- **The boundary of an arc chain.** The coefficient at a marked point is that of the arc ending
 there minus that of the arc starting there. -/
@@ -191,7 +191,10 @@ theorem H₁AddEquivHomology_mk_arcChain (hne : ∀ i, (S.markedParams P i).None
     (Eq.trans ?_ (map_sum (cycles₁ ℤ (TopCat.of X)).toAddSubgroup.subtype _ _).symm))))
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [hca, index_curve]
-  rw [Finset.sum_zsmul, map_zsmul]
+  rw [Finset.sum_zsmul, map_zsmul, AddSubgroup.coe_subtype]
+  -- The `ℤ`-action on the subgroup `cycles₁` is the restriction of the module action on the
+  -- chains by definition, but through a different instance path, so `rw [AddSubgroup.coe_zsmul]`
+  -- does not match.
   rfl
 
 /-! ### Arc chains modulo the circles -/
@@ -233,8 +236,7 @@ private theorem mk_pathChain_comp (i : Fin n) {θ φ : AddCircle p} (γ : Path �
             ((S.curveMap hc i).comp (AddCircle.positiveArc θ 0).toContinuousMap) -
           pathChain ℤ (X := TopCat.of X)
             ((S.curveMap hc i).comp (AddCircle.positiveArc φ 0).toContinuousMap)) := by
-    simp only [z, map_sub, singularChains_map_f_pathChain]
-    rfl
+    simp only [z, map_sub, singularChains_map_f_pathChain, ConcreteCategory.hom_ofHom]
   rw [← hfz]
   refine mem_cyclesOver_iff.2 ⟨map_mem_cycles₁ _ hz, hmap ▸ ?_⟩
   exact (AddSubgroup.zmultiples_le_of_mem (AddSubgroup.subset_closure (mem_range_self i))) hmem
@@ -310,9 +312,14 @@ theorem exists_arcChain_comp_symm_sub_sum_pathChain {Q κ : Type*} [Fintype κ] 
       Equiv.apply_symm_apply]
   obtain ⟨h, hmem⟩ := S.exists_arcChain_sub_sum_pathChain hc hP (c := c ∘ e.symm) i
     (fun k ↦ hθ k ▸ (e (u k)).property) (fun k ↦ hφ k ▸ (e (v k)).property) γ fun x ↦ by
-      have hx := hcb (e.symm x)
-      rw [← hτ] at hx
-      simpa [Pi.single_apply, Equiv.symm_apply_eq, hθ, hφ] using hx
+      have hu (k : κ) : (⟨_, hθ k ▸ (e (u k)).property⟩ : P) = e (u k) := Subtype.ext (hθ k)
+      have hv (k : κ) : (⟨_, hφ k ▸ (e (v k)).property⟩ : P) = e (v k) := Subtype.ext (hφ k)
+      -- Relabel the indicator functions along `e`.
+      have hsingle (q : Q) :
+          (Pi.single (e q) 1 : P → ℤ) x = (Pi.single q 1 : Q → ℤ) (e.symm x) := by
+        rw [← Function.comp_apply (f := Pi.single q 1), Pi.single_comp_equiv, Equiv.symm_symm]
+      simp only [Function.comp_apply, hτ, hu, hv, hsingle]
+      exact hcb (e.symm x)
   exact ⟨h, hK hmem⟩
 
 end CircleSystem

@@ -21,14 +21,14 @@ in `M`:
 
   `CurveHomology → H₁(M; ℤ)`
 
-(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifold`). The class `ε(x, y)` of two
-generators goes to the class in `M` of the singular `1`-cycle formed by summing paths along the
+(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifoldHomology`). The class `ε(x, y)` of
+two generators goes to the class in `M` of the singular `1`-cycle formed by summing paths along the
 `α`-curves from `x` to `y` and along the `β`-curves from `y` to `x`, a cycle which may have several
-components (`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifold_epsilon`). This is Ozsváth
-and Szabó's definition of `ε(x, y) ∈ H₁(M; ℤ)`. As for the map to the quotient, the boundaries of
-domains are assumed to be null-homologous in `Σ`, and the map is injective when they are all the
-null-homologous cycles of `α ∪ β` and every curve carries an intersection point
-(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifold_injective`).
+components (`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifoldHomology_epsilon`). This
+is Ozsváth and Szabó's definition of `ε(x, y) ∈ H₁(M; ℤ)`. As for the map to the quotient, the
+boundaries of domains are assumed to be null-homologous in `Σ`, and the map is injective when they
+are all the null-homologous cycles of `α ∪ β` and every curve carries an intersection point
+(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifoldHomology_injective`).
 
 ## References
 
@@ -108,7 +108,7 @@ surface of a splitting of `M` by the attaching curves of the two handlebodies, i
 boundaries of domains are null-homologous, the homomorphism `CurveHomology → H₁(M; ℤ)` sending a
 cycle of `α ∪ β` to its class in `M`: the map to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩` followed by
 `TauCeti.HeegaardSplitting.attachingQuotientEquiv`. -/
-def curveHomologyToManifold :
+def curveHomologyToManifoldHomology :
     H.CurveHomology →+ ((singularChains ℤ).obj (TopCat.of M)).homology 1 :=
   ((AddEquivClass.toAddEquiv
       (Submodule.quotEquivOfEq _ _ (d.circuitSpan_eq_span_attachingClass hα hβ))).trans
@@ -117,30 +117,30 @@ def curveHomologyToManifold :
 
 /-- The map to `H₁(M; ℤ)` is the map to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩` followed by the identification
 of this quotient with `H₁(M; ℤ)`. -/
-theorem curveHomologyToManifold_apply (ξ : H.CurveHomology) :
-    d.curveHomologyToManifold hα hβ hD ξ =
+theorem curveHomologyToManifoldHomology_apply (ξ : H.CurveHomology) :
+    d.curveHomologyToManifoldHomology hα hβ hD ξ =
       s.attachingQuotientEquiv hE φ ψ (Submodule.quotEquivOfEq _ _
         (d.circuitSpan_eq_span_attachingClass hα hβ) (d.curveHomologyMap hD ξ)) := by
-  rw [curveHomologyToManifold, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+  rw [curveHomologyToManifoldHomology, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.trans_apply, AddEquiv.coe_toAddEquiv, AddEquiv.coe_toAddEquiv]
 
 /-- The class of a cycle of `α ∪ β` goes to the image in `M` of the class it draws on the Heegaard
 surface. -/
 @[simp]
-theorem curveHomologyToManifold_mk (c : H.arcCycles) :
-    d.curveHomologyToManifold hα hβ hD (CurveHomology.mk H c) =
+theorem curveHomologyToManifoldHomology_mk (c : H.arcCycles) :
+    d.curveHomologyToManifoldHomology hα hβ hD (CurveHomology.mk H c) =
       singularHomologyMap ℤ 1 (subtypeVal (s.left ∩ s.right)) (d.arcClass c) := by
-  rw [curveHomologyToManifold_apply, curveHomologyMap_mk, Submodule.quotEquivOfEq_mk,
+  rw [curveHomologyToManifoldHomology_apply, curveHomologyMap_mk, Submodule.quotEquivOfEq_mk,
     HeegaardSplitting.attachingQuotientEquiv_mk]
 
 /-- **Curve homology embeds in the first homology of the manifold.** If moreover the boundaries of
 domains are exactly the null-homologous cycles of `α ∪ β`, and every attaching curve meets the other
 family, then `CurveHomology → H₁(M; ℤ)` is injective. -/
-theorem curveHomologyToManifold_injective (hαs : Function.Surjective H.alpha)
+theorem curveHomologyToManifoldHomology_injective (hαs : Function.Surjective H.alpha)
     (hβs : Function.Surjective H.beta)
     (hker : ∀ c : H.arcCycles, d.arcClass c = 0 → c.val ∈ H.domainBoundary.range) :
-    Function.Injective (d.curveHomologyToManifold hα hβ hD) := by
-  rw [funext (d.curveHomologyToManifold_apply hα hβ hD)]
+    Function.Injective (d.curveHomologyToManifoldHomology hα hβ hD) := by
+  rw [funext (d.curveHomologyToManifoldHomology_apply hα hβ hD)]
   exact (s.attachingQuotientEquiv hE φ ψ).injective.comp
     ((Submodule.quotEquivOfEq _ _ (d.circuitSpan_eq_span_attachingClass hα hβ)).injective.comp
       (d.curveHomologyMap_injective hD hαs hβs hker))
@@ -150,7 +150,7 @@ theorem curveHomologyToManifold_injective (hαs : Function.Surjective H.alpha)
 with several components, formed by summing paths in the `α`-curves from the points of `x` to those
 of `y` and paths in the `β`-curves from the points of `y` to those of `x`, whichever paths are
 chosen. -/
-theorem curveHomologyToManifold_epsilon (x y : H.Generator)
+theorem curveHomologyToManifoldHomology_epsilon (x y : H.Generator)
     {θ θ' η η' : Fin s.genus → AddCircle (2 * π)}
     (hθ : ∀ i, d.curves.alpha.curve i (θ i) = d.pointEquiv (H.point x i))
     (hθ' : ∀ i, d.curves.alpha.curve i (θ' i) = d.pointEquiv (H.point y i))
@@ -162,12 +162,12 @@ theorem curveHomologyToManifold_epsilon (x y : H.Generator)
         ∑ j, pathChain ℤ (X := TopCat.of ↥(s.left ∩ s.right))
           ((d.curves.beta.curveMap d.continuous_beta j).comp (δ j).toContinuousMap) ∈
         cycles₁ ℤ (TopCat.of ↥(s.left ∩ s.right)),
-      d.curveHomologyToManifold hα hβ hD (H.epsilon x y) =
+      d.curveHomologyToManifoldHomology hα hβ hD (H.epsilon x y) =
         singularHomologyMap ℤ 1 (subtypeVal (s.left ∩ s.right))
           (H₁AddEquivHomology ℤ _ (H₁.mk ⟨_, h⟩)) := by
   obtain ⟨h, he⟩ := d.curveHomologyMap_epsilon hD x y hθ hθ' hη hη' γ δ
   refine ⟨h, ?_⟩
-  rw [curveHomologyToManifold_apply, he, Submodule.quotEquivOfEq_mk,
+  rw [curveHomologyToManifoldHomology_apply, he, Submodule.quotEquivOfEq_mk,
     HeegaardSplitting.attachingQuotientEquiv_mk]
 
 end HeegaardRegionSystem.Drawing
