@@ -5,7 +5,7 @@ Authors: Jincheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor
+public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor.Basic
 
 /-!
 # Associator coherence of the binary tensor comparison
@@ -68,24 +68,6 @@ private theorem tensorMapComp_assoc_heq (f₁ : a ⟶ b) (f₂ : b ⟶ c) (f₃ 
     exact hk
 
 end
-
-private theorem tensorPrelaxFunctorMapComp_hom_heq {a b c : B × B}
-    (f : a ⟶ b) (g : b ⟶ c) :
-    (tensorPrelaxFunctorMapComp f g).hom ≍ (tensorMapComp f.1 g.1 f.2 g.2).hom := by
-  have homs {p q : B × B} (hp : p = q) {X Y : p.1 ⟶ p.2} {X' Y' : q.1 ⟶ q.2}
-      (hx : X ≍ X') (hy : Y ≍ Y') {i : X ≅ Y} {j : X' ≅ Y'} (hi : i ≍ j) :
-      i.hom ≍ j.hom := by
-    cases hp
-    exact Iso.hom_heq_of_heq (eq_of_heq hx) (eq_of_heq hy) hi
-  exact homs
-    (p := ((tensorPrelaxFunctor (B := B)).obj a, (tensorPrelaxFunctor (B := B)).obj c))
-    (q := (a.1 ⊠ a.2, c.1 ⊠ c.2))
-    (i := tensorPrelaxFunctorMapComp f g) (j := tensorMapComp f.1 g.1 f.2 g.2)
-    (Prod.ext (tensorPrelaxFunctor_obj a) (tensorPrelaxFunctor_obj c))
-    (tensorPrelaxFunctor_map (f ≫ g))
-    (comp_heq (tensorPrelaxFunctor_obj a) (tensorPrelaxFunctor_obj b)
-      (tensorPrelaxFunctor_obj c) (tensorPrelaxFunctor_map f) (tensorPrelaxFunctor_map g))
-    (tensorPrelaxFunctorMapComp_heq f g)
 
 private theorem tensorPrelaxFunctor_assoc_heq {a b c d : B × B}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
