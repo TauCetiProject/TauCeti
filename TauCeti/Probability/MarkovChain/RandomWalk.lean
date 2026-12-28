@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
 # Random walks on monoids as Markov chains
@@ -45,6 +46,9 @@ process from its increment laws, rather than merely identifying its separate one
 ## Main declarations
 
 * `MeasureTheory.Measure.multiplicativeWalk`, `MeasureTheory.Measure.additiveWalk`: the walks.
+* `MeasureTheory.Measure.lintegral_multiplicativeWalk`,
+  `MeasureTheory.Measure.integral_multiplicativeWalk`: integrating `f` against one step from `a` is
+  integrating `b ↦ f (a * b)` against `μ`.
 * `MeasureTheory.Measure.multiplicativeWalk_pow_apply`: the `n`-step law from `a` is
   `(μ.mconvolutionPower n).map (a * ·)`; on a group with measurable singletons the transition
   mass from `x` to `y` is the mass of `x⁻¹ * y` under `μ.mconvolutionPower n`
@@ -57,6 +61,10 @@ process from its increment laws, rather than merely identifying its separate one
 * `MeasureTheory.Measure.bind_multiplicativeWalk`: one step from the law `π` gives `π ∗ₘ μ`.
 * `MeasureTheory.Measure.multiplicativeWalk_map_mul_left`: left translation by `x` carries the
   transition measure from `a` to the transition measure from `x * a`.
+* `MeasureTheory.Measure.multiplicativeWalk_map_mulHom`,
+  `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_mulHom`: a multiplicative map
+  carries a walk, one step at a time and as a path law, to the walk whose increments have the image
+  law.
 * `MeasureTheory.Measure.invariant_multiplicativeWalk_of_isMulRightInvariant`: right-invariant
   measures are stationary.
 * `MeasureTheory.Measure.tvDist_multiplicativeWalk_pow_apply` and
@@ -156,6 +164,18 @@ theorem lintegral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α)
     ∫⁻ b, f b ∂multiplicativeWalk μ a = ∫⁻ b, f (a * b) ∂μ := by
   rw [multiplicativeWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
 
+/-- The Bochner integral of a function against a random-walk step from `a` is the integral of its
+left translate by `a` against the increment law. -/
+@[to_additive integral_additiveWalk
+  /-- The Bochner integral of a function against a random-walk step from `a` is the integral of its
+  translate by `a` against the increment law. -/]
+theorem integral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : AEStronglyMeasurable f (multiplicativeWalk μ a)) :
+    ∫ b, f b ∂multiplicativeWalk μ a = ∫ b, f (a * b) ∂μ := by
+  rw [multiplicativeWalk_apply] at hf ⊢
+  exact integral_map (by fun_prop) hf
+
 end Mul
 
 /-- Left translation commutes with the walk: translating the transition measure from `a` on the
@@ -169,6 +189,19 @@ theorem multiplicativeWalk_map_mul_left {α : Type*} [MeasurableSpace α] [Semig
   rw [multiplicativeWalk_apply, multiplicativeWalk_apply,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp only [Function.comp_def, mul_assoc]
+
+/-- A measurable multiplicative map `f` carries a step of the walk with increment law `μ` to a step
+of the walk with increment law `μ.map f`. -/
+@[to_additive additiveWalk_map_addHom
+  /-- A measurable additive map `f` carries a step of the walk with increment law `μ` to a step of
+  the walk with increment law `μ.map f`. -/]
+theorem multiplicativeWalk_map_mulHom {α β F : Type*} [MeasurableSpace α] [Mul α]
+    [MeasurableMul₂ α] [MeasurableSpace β] [Mul β] [MeasurableMul₂ β] [FunLike F α β]
+    [MulHomClass F α β] (μ : Measure α) [SFinite μ] {f : F} (hf : Measurable f) (a : α) :
+    (multiplicativeWalk μ a).map f = multiplicativeWalk (μ.map f) (f a) := by
+  rw [multiplicativeWalk_apply, multiplicativeWalk_apply, Measure.map_map hf (by fun_prop),
+    Measure.map_map (by fun_prop) hf]
+  simp only [Function.comp_def, map_mul]
 
 /-- The unit increment gives the identity transition. -/
 @[to_additive (attr := simp) additiveWalk_dirac_zero
@@ -477,6 +510,23 @@ theorem markovChainLaw_multiplicativeWalk_map_eval (μ : Measure α) [IsProbabil
   rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), multiplicativeWalk_pow_apply]
 
 end Monoid
+
+/-- **The image of a random walk under a multiplicative map.** A multiplicative map `f` that
+carries the increment law `μ` to `μ'` carries, position by position, the path law of the walk with
+increment law `μ` started from `ν` to the path law of the walk with increment law `μ'` started from
+`ν.map f`. -/
+@[to_additive markovChainLaw_additiveWalk_map_addHom
+  /-- An additive map `f` that carries the increment law `μ` to `μ'` carries, position by position,
+  the path law of the walk with increment law `μ` started from `ν` to the path law of the walk with
+  increment law `μ'` started from `ν.map f`. -/]
+theorem markovChainLaw_multiplicativeWalk_map_mulHom {α β F : Type*} [MeasurableSpace α] [Mul α]
+    [MeasurableMul₂ α] [MeasurableSpace β] [Mul β] [MeasurableMul₂ β] [FunLike F α β]
+    [MulHomClass F α β] (ν : Measure α) {μ : Measure α} [IsProbabilityMeasure μ] {μ' : Measure β}
+    [IsProbabilityMeasure μ'] {f : F} (hf : MeasurePreserving f μ μ') :
+    (markovChainLaw ν μ.multiplicativeWalk).map (fun ω n => f (ω n)) =
+      markovChainLaw (ν.map f) μ'.multiplicativeWalk :=
+  ν.markovChainLaw_map_comp _ _ hf.measurable fun a => by
+    rw [multiplicativeWalk_map_mulHom μ hf.measurable, hf.map_eq]
 
 /-- Started at `a`, the additive walk is at time `n` distributed as the `n`-th convolution power of
 the increment law, translated by `a`. This is the additive form of

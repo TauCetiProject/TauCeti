@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
+public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
@@ -52,6 +53,9 @@ that unit parameters make the Legendre equation itself minimal with good reducti
   `padicValRat_legendre_j_of_one_sub_pos` for the three ways the parameters can fail to be units.
 * `TauCeti.padicValRat_legendre_j_nonneg_iff`: the Legendre `j`-invariant is `p`-integral at an odd
   prime exactly when `l` and `1 - l` are `p`-adic units.
+* `TauCeti.valuation_eq_one_of_isInteger_legendre_j`: over the fraction field of any Dedekind
+  domain, at a height-one prime not containing `2`, a Legendre equation with integral `j`-invariant
+  has parameters `l` and `1 - l` of valuation one.
 * `TauCeti.legendre_units_of_good_reduction`: a rational curve with good reduction at an odd prime
   `p`, carried by a change of variables to `y² = x (x - d) (x - d l)`, has `v_p(l) = 0` and
   `v_p(1 - l) = 0`.
@@ -77,7 +81,7 @@ public section
 
 namespace TauCeti
 
-open WeierstrassCurve
+open WeierstrassCurve IsDedekindDomain
 
 /-! ### The `p`-adic valuation of the Legendre `j`-invariant -/
 
@@ -186,6 +190,28 @@ theorem padicValRat_legendre_j_nonneg_iff [(legendre l).IsElliptic] (hp : p ≠ 
     omega
 
 end Valuation
+
+/-- **The parameters of a Legendre equation with integral `j`-invariant are units** at every
+height-one prime `v` not containing `2`: if the `j`-invariant of `y² = x (x - 1) (x - l)` lies in
+the localization at `v`, then `l` and `1 - l` have `v`-adic valuation one. -/
+theorem valuation_eq_one_of_isInteger_legendre_j {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {v : HeightOneSpectrum R}
+    (h2 : (2 : R) ∉ v.asIdeal) {l : K} [(legendre l).IsElliptic]
+    (hj : IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) (legendre l).j) :
+    v.valuation K l = 1 ∧ v.valuation K (1 - l) = 1 := by
+  have : (freyCurve 1 (-l)).IsElliptic := legendre_eq_freyCurve l ▸ ‹_›
+  replace hj : IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) (freyCurve 1 (-l)).j := by
+    simpa only [legendre_eq_freyCurve] using hj
+  have h2' : IsUnit (2 : Localization.AtPrime v.asIdeal) := by
+    rw [← map_ofNat (algebraMap R (Localization.AtPrime v.asIdeal)) 2,
+      IsLocalization.AtPrime.isUnit_to_map_iff _ v.asIdeal]
+    exact h2
+  obtain ⟨β, hβ, hβ1, hβl⟩ := exists_isUnit_of_isInteger_freyCurve_one_j _ h2' hj
+  have hv := v.integers_valuation_of_isLocalizationAtPrime (Localization.AtPrime v.asIdeal) (K := K)
+  have hl : l = -algebraMap _ K β := by rw [hβl, neg_neg]
+  have hl1 : 1 - l = algebraMap _ K (1 + β) := by rw [hl, map_add, map_one, sub_neg_eq_add]
+  rw [hl1, hl, Valuation.map_neg]
+  exact ⟨hv.isUnit_iff_valuation_eq_one.mp hβ, hv.isUnit_iff_valuation_eq_one.mp hβ1⟩
 
 /-! ### Legendre parameters at primes of good reduction -/
 

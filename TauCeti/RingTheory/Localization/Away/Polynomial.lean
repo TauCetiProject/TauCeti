@@ -18,6 +18,9 @@ which can be any element of `B` at which the value of `p` is a unit
 (`IsLocalization.Away.polynomialAlgHomEquiv`). For commutative `B` this says, in the language of
 points, that the `B`-points of the basic open `D(p)` of the affine line over `R` are the `b : B`
 with `p(b)` a unit.
+
+When `p` is monic, the composite `R → R[X] → S` is injective
+(`IsLocalization.Away.algebraMap_injective_of_monic`).
 -/
 
 public section
@@ -50,5 +53,23 @@ theorem polynomialAlgHomEquiv_symm_apply_algebraMap (b : {b : B // IsUnit (aeval
     (q : R[X]) :
     (polynomialAlgHomEquiv p S B).symm b (algebraMap R[X] S q) = aeval (b : B) q := by
   simp [polynomialAlgHomEquiv, aevalEquiv_apply]
+
+section Monic
+
+variable {R : Type*} [CommSemiring R] {p : R[X]} (S : Type*) [CommSemiring S] [Algebra R S]
+  [Algebra R[X] S] [IsScalarTower R R[X] S] [IsLocalization.Away p S]
+
+/-- **The coefficient ring injects into `R[X][1/p]` for monic `p`.** For a monic
+`p : R[X]` and a localization `S` of `R[X]` away from `p`, the map `R → S` is injective. -/
+theorem algebraMap_injective_of_monic (hp : p.Monic) : Function.Injective (algebraMap R S) := by
+  intro a b h
+  rw [IsScalarTower.algebraMap_apply R R[X] S, IsScalarTower.algebraMap_apply R R[X] S,
+    IsLocalization.eq_iff_exists (Submonoid.powers p) S] at h
+  -- `p ^ n * C a = p ^ n * C b`; compare the coefficients in the degree of the monic `p ^ n`.
+  obtain ⟨⟨_, n, rfl⟩, h⟩ := h
+  simpa [Polynomial.algebraMap_eq, coeff_mul_C, (hp.pow n).coeff_natDegree] using
+    congr_arg (·.coeff (p ^ n).natDegree) h
+
+end Monic
 
 end IsLocalization.Away

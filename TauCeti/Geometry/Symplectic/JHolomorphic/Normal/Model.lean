@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
-public import TauCeti.Geometry.Symplectic.Liouville.Linear
+public import TauCeti.Geometry.Symplectic.Liouville.Linear.Basic
 public import TauCeti.Geometry.Symplectic.Prod.Skew
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
