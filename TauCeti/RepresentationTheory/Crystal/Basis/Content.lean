@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
 
 /-!
-# Words in a family of operators, and the lattices they span
+# Words of given content in a family of operators, and the lattices they span
 
 Let `Fᵢ` be endomorphisms of a `K`-module `V` and let `u ∈ V`. A word is a vector
 `F_(i₁) ⋯ F_(iₙ) u`, and its content counts how often each index occurs. For a ring `A` that acts on
@@ -27,21 +27,21 @@ highest-weight vector `u`. For the negative half, the vectors congruent to a wor
 of the crystal basis `B(∞)`. In a highest-weight module a word can be zero modulo the maximal ideal.
 There these vectors form the preimage of the classes of the words, which lie in `B(λ) ∪ {0}`, and
 the class zero has to be removed to obtain `B(λ)`. The content plays the role of a grading, so no
-grading of `V` is assumed.
+grading of `V` is assumed. The sum of the spans over all contents is the `A`-span of all words.
 
 ## Main definitions
 
 * `TauCeti.IsOperatorWord`: the words in a family of operators, with their content.
-* `TauCeti.wordLattice`: the span of the words of given content.
-* `TauCeti.wordClasses`: the vectors congruent to a word of given content.
+* `TauCeti.contentWordLattice`: the span of the words of given content.
+* `TauCeti.contentWordClasses`: the vectors congruent to a word of given content.
 
 ## Main results
 
-* `TauCeti.finite_setOf_isOperatorWord`, `TauCeti.fg_wordLattice`: there are finitely many words of
-  given content, so their span is finitely generated.
-* `TauCeti.iSup_wordLattice`: the sum of the lattices is spanned by all words.
-* `TauCeti.apply_mem_wordLattice`, `TauCeti.apply_mem_wordClasses`: the operators map the lattices
-  and the classes into those of the next content.
+* `TauCeti.finite_setOf_isOperatorWord`, `TauCeti.fg_contentWordLattice`: there are finitely many
+  words of given content, so their span is finitely generated.
+* `TauCeti.iSup_contentWordLattice`: the sum of the lattices is spanned by all words.
+* `TauCeti.apply_mem_contentWordLattice`, `TauCeti.apply_mem_contentWordClasses`: the operators map
+  the lattices and the classes into those of the next content.
 
 ## References
 
@@ -127,61 +127,64 @@ section Lattice
 
 variable {A : Type*} [Semiring A] [Module A V]
 
-/-- The `A`-span of the words of content `β`. -/
-def wordLattice (A : Type*) [Semiring A] [Module A V] (F : I → Module.End K V) (u : V)
+/-- The `A`-span of the words of content `β`. This is one part of the `A`-span of all words
+`F_(i₁) ⋯ F_(iₙ) u`, which is the sum of these lattices over all `β`
+(`TauCeti.iSup_contentWordLattice`). -/
+def contentWordLattice (A : Type*) [Semiring A] [Module A V] (F : I → Module.End K V) (u : V)
     (β : I →₀ ℕ) : Submodule A V := Submodule.span A {x | IsOperatorWord F u β x}
 
 /-- The lattice of the words of content `β` as a span. -/
-theorem wordLattice_def (β : I →₀ ℕ) :
-    wordLattice A F u β = Submodule.span A {x | IsOperatorWord F u β x} := (rfl)
+theorem contentWordLattice_def (β : I →₀ ℕ) :
+    contentWordLattice A F u β = Submodule.span A {x | IsOperatorWord F u β x} := (rfl)
 
 /-- The lattice of the words of content zero is spanned by `u`. -/
-@[simp] theorem wordLattice_zero : wordLattice A F u 0 = Submodule.span A {u} := by
-  simp only [wordLattice_def, isOperatorWord_zero, Set.ofPred_eq_eq_singleton]
+@[simp] theorem contentWordLattice_zero : contentWordLattice A F u 0 = Submodule.span A {u} := by
+  simp only [contentWordLattice_def, isOperatorWord_zero, Set.ofPred_eq_eq_singleton]
 
 /-- The lattices are finitely generated. -/
-theorem fg_wordLattice (β : I →₀ ℕ) : (wordLattice A F u β).FG :=
+theorem fg_contentWordLattice (β : I →₀ ℕ) : (contentWordLattice A F u β).FG :=
   Submodule.fg_span (finite_setOf_isOperatorWord β)
 
 /-- The sum of the lattices of all contents is spanned by all words `F_(i₁) ⋯ F_(iₙ) u`. -/
-theorem iSup_wordLattice : ⨆ β, wordLattice A F u β =
+theorem iSup_contentWordLattice : ⨆ β, contentWordLattice A F u β =
     Submodule.span A (Set.range fun w : List I => (w.map F).prod u) := by
-  simp only [wordLattice_def, ← Submodule.span_iUnion, isOperatorWord_iff_exists_list]
+  simp only [contentWordLattice_def, ← Submodule.span_iUnion, isOperatorWord_iff_exists_list]
   congr 1
   ext x
   simp
 
 /-- A submodule contains the lattice of content `β` exactly when it contains the words of content
 `β`. -/
-theorem wordLattice_le_iff {β : I →₀ ℕ} {N : Submodule A V} :
-    wordLattice A F u β ≤ N ↔ ∀ x, IsOperatorWord F u β x → x ∈ N := Submodule.span_le
+theorem contentWordLattice_le_iff {β : I →₀ ℕ} {N : Submodule A V} :
+    contentWordLattice A F u β ≤ N ↔ ∀ x, IsOperatorWord F u β x → x ∈ N := Submodule.span_le
 
 /-- The words that start from the zero vector span the zero module. -/
-@[simp] theorem wordLattice_zero_right (β : I →₀ ℕ) : wordLattice A F 0 β = ⊥ := by
-  refine eq_bot_iff.2 (wordLattice_le_iff.2 fun x hx => ?_)
+@[simp] theorem contentWordLattice_zero_right (β : I →₀ ℕ) : contentWordLattice A F 0 β = ⊥ := by
+  refine eq_bot_iff.2 (contentWordLattice_le_iff.2 fun x hx => ?_)
   obtain ⟨w, -, rfl⟩ := isOperatorWord_iff_exists_list.1 hx
   simp
 
 /-- The words are in the lattices. -/
-theorem IsOperatorWord.mem_wordLattice {β : I →₀ ℕ} {x : V} (h : IsOperatorWord F u β x) :
-    x ∈ wordLattice A F u β := Submodule.subset_span h
+theorem IsOperatorWord.mem_contentWordLattice {β : I →₀ ℕ} {x : V} (h : IsOperatorWord F u β x) :
+    x ∈ contentWordLattice A F u β := Submodule.subset_span h
 
 variable [LinearMap.CompatibleSMul V V A K]
 
 /-- `Fᵢ` maps the lattice of content `β` into that of content `β + αᵢ`. -/
-theorem apply_mem_wordLattice {β : I →₀ ℕ} {x : V} (i : I) (h : x ∈ wordLattice A F u β) :
-    F i x ∈ wordLattice A F u (β + single i 1) := by
-  have hle : wordLattice A F u β ≤
-      (wordLattice A F u (β + single i 1)).comap ((F i).restrictScalars A) :=
-    wordLattice_le_iff.2 fun y hy => by
+theorem apply_mem_contentWordLattice {β : I →₀ ℕ} {x : V} (i : I)
+    (h : x ∈ contentWordLattice A F u β) : F i x ∈ contentWordLattice A F u (β + single i 1) := by
+  have hle : contentWordLattice A F u β ≤
+      (contentWordLattice A F u (β + single i 1)).comap ((F i).restrictScalars A) :=
+    contentWordLattice_le_iff.2 fun y hy => by
       rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
-      exact (hy.cons i).mem_wordLattice
+      exact (hy.cons i).mem_contentWordLattice
   simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using hle h
 
 /-- `Fᵢ` maps an ideal multiple of the lattice of content `β` into that of content `β + αᵢ`. -/
-theorem apply_mem_smul_wordLattice {J : Ideal A} {β : I →₀ ℕ} {x : V} (i : I)
-    (h : x ∈ J • wordLattice A F u β) : F i x ∈ J • wordLattice A F u (β + single i 1) :=
-  Submodule.map_mem_smul (fun _ => apply_mem_wordLattice i) h
+theorem apply_mem_smul_contentWordLattice {J : Ideal A} {β : I →₀ ℕ} {x : V} (i : I)
+    (h : x ∈ J • contentWordLattice A F u β) :
+    F i x ∈ J • contentWordLattice A F u (β + single i 1) :=
+  Submodule.map_mem_smul (fun _ => apply_mem_contentWordLattice i) h
 
 end Lattice
 
@@ -196,46 +199,50 @@ variable [Semiring K] [AddCommGroup V] [Module K V] {F : I → Module.End K V} {
 
 /-- The vectors congruent to a word of content `β` modulo the maximal ideal. If such a word is
 itself zero modulo the maximal ideal, then these include all of
-`maximalIdeal A • wordLattice A F u β`. -/
-def wordClasses (A : Type*) [CommSemiring A] [IsLocalRing A] [Module A V]
+`maximalIdeal A • contentWordLattice A F u β`. -/
+def contentWordClasses (A : Type*) [CommSemiring A] [IsLocalRing A] [Module A V]
     (F : I → Module.End K V) (u : V) (β : I →₀ ℕ) : Set V :=
-  {x | ∃ w, IsOperatorWord F u β w ∧ x - w ∈ maximalIdeal A • wordLattice A F u β}
+  {x | ∃ w, IsOperatorWord F u β w ∧ x - w ∈ maximalIdeal A • contentWordLattice A F u β}
 
-/-- Membership in `wordClasses A F u β`. -/
-theorem mem_wordClasses {β : I →₀ ℕ} {x : V} : x ∈ wordClasses A F u β ↔
-    ∃ w, IsOperatorWord F u β w ∧ x - w ∈ maximalIdeal A • wordLattice A F u β := Iff.rfl
+/-- Membership in `contentWordClasses A F u β`. -/
+theorem mem_contentWordClasses {β : I →₀ ℕ} {x : V} : x ∈ contentWordClasses A F u β ↔
+    ∃ w, IsOperatorWord F u β w ∧ x - w ∈ maximalIdeal A • contentWordLattice A F u β := Iff.rfl
 
 /-- A word is a member of its class. -/
-theorem IsOperatorWord.mem_wordClasses {β : I →₀ ℕ} {x : V} (h : IsOperatorWord F u β x) :
-    x ∈ wordClasses A F u β := TauCeti.mem_wordClasses.2 ⟨x, h, by simp⟩
+theorem IsOperatorWord.mem_contentWordClasses {β : I →₀ ℕ} {x : V} (h : IsOperatorWord F u β x) :
+    x ∈ contentWordClasses A F u β := TauCeti.mem_contentWordClasses.2 ⟨x, h, by simp⟩
 
 /-- The members of the classes are in the lattices. -/
-theorem mem_wordLattice_of_mem_wordClasses {β : I →₀ ℕ} {x : V} (h : x ∈ wordClasses A F u β) :
-    x ∈ wordLattice A F u β := by
-  obtain ⟨w, hw, h⟩ := mem_wordClasses.1 h
-  simpa using add_mem (Submodule.smul_le_right h) hw.mem_wordLattice
+theorem mem_contentWordLattice_of_mem_contentWordClasses {β : I →₀ ℕ} {x : V}
+    (h : x ∈ contentWordClasses A F u β) : x ∈ contentWordLattice A F u β := by
+  obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 h
+  simpa using add_mem (Submodule.smul_le_right h) hw.mem_contentWordLattice
 
-/-- A vector congruent to a member of `wordClasses A F u β` is a member. -/
-theorem mem_wordClasses_of_sub_mem {β : I →₀ ℕ} {x y : V} (h : x ∈ wordClasses A F u β)
-    (hxy : y - x ∈ maximalIdeal A • wordLattice A F u β) : y ∈ wordClasses A F u β := by
-  obtain ⟨w, hw, h⟩ := mem_wordClasses.1 h
-  exact mem_wordClasses.2 ⟨w, hw, by simpa using add_mem hxy h⟩
+/-- A vector congruent to a member of `contentWordClasses A F u β` is a member. -/
+theorem mem_contentWordClasses_of_sub_mem {β : I →₀ ℕ} {x y : V}
+    (h : x ∈ contentWordClasses A F u β)
+    (hxy : y - x ∈ maximalIdeal A • contentWordLattice A F u β) :
+    y ∈ contentWordClasses A F u β := by
+  obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 h
+  exact mem_contentWordClasses.2 ⟨w, hw, by simpa using add_mem hxy h⟩
 
 /-- A member of the classes of nonzero content is congruent to the image of a word under an operator
 `Fᵢ`. -/
-theorem exists_sub_apply_mem_of_mem_wordClasses {β : I →₀ ℕ} {x : V} (hβ : β ≠ 0)
-    (h : x ∈ wordClasses A F u β) : ∃ i γ y, β = γ + single i 1 ∧ IsOperatorWord F u γ y ∧
-      x - F i y ∈ maximalIdeal A • wordLattice A F u β := by
-  obtain ⟨w, hw, h⟩ := mem_wordClasses.1 h
+theorem exists_sub_apply_mem_of_mem_contentWordClasses {β : I →₀ ℕ} {x : V} (hβ : β ≠ 0)
+    (h : x ∈ contentWordClasses A F u β) : ∃ i γ y, β = γ + single i 1 ∧ IsOperatorWord F u γ y ∧
+      x - F i y ∈ maximalIdeal A • contentWordLattice A F u β := by
+  obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 h
   rcases isOperatorWord_iff_eq_or_exists.1 hw with ⟨h0, -⟩ | ⟨i, γ, y, h1, hy, rfl⟩
   · exact absurd h0 hβ
   · exact ⟨i, γ, y, h1, hy, h⟩
 
 /-- `Fᵢ` maps the classes of content `β` into those of content `β + αᵢ`. -/
-theorem apply_mem_wordClasses [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
-    (i : I) (h : x ∈ wordClasses A F u β) : F i x ∈ wordClasses A F u (β + single i 1) := by
-  obtain ⟨w, hw, h⟩ := mem_wordClasses.1 h
-  exact mem_wordClasses.2 ⟨_, hw.cons i, by simpa using apply_mem_smul_wordLattice i h⟩
+theorem apply_mem_contentWordClasses [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
+    (i : I) (h : x ∈ contentWordClasses A F u β) :
+    F i x ∈ contentWordClasses A F u (β + single i 1) := by
+  obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 h
+  exact mem_contentWordClasses.2
+    ⟨_, hw.cons i, by simpa using apply_mem_smul_contentWordLattice i h⟩
 
 end Classes
 

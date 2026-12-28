@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Decomposition
-public import TauCeti.RepresentationTheory.Crystal.Basis.Word
+public import TauCeti.RepresentationTheory.Crystal.Basis.Content
 
 /-!
 # Boson operators for several indices, and the lattice spanned by words
@@ -26,9 +26,9 @@ lowering operator `Fᵢ` adds the unit vector of `i` to the degree.
 For a ring `A` that acts on `V`, the lattice `TauCeti.BosonSystem.lattice` of degree `β` is the
 `A`-span of the words `F_(i₁) ⋯ F_(iₙ) u` of content `β`. If `A` is local, the vectors congruent to
 such a word modulo the maximal ideal form `TauCeti.BosonSystem.classes`. These are the cases of
-`TauCeti.wordLattice` and `TauCeti.wordClasses` for the operators `Fᵢ` and the vector `u`. The
-intended example is Lusztig's half algebra with `u = 1`, where they are the homogeneous parts of
-Kashiwara's `L(∞)` and of the preimage of `B(∞)` in it.
+`TauCeti.contentWordLattice` and `TauCeti.contentWordClasses` for the operators `Fᵢ` and the vector
+`u`. The intended example is Lusztig's half algebra with `u = 1`, where they are the homogeneous
+parts of Kashiwara's `L(∞)` and of the preimage of `B(∞)` in it.
 
 ## Main definitions
 
@@ -252,21 +252,21 @@ section Lattice
 variable (S) (A : Type*) [Semiring A] [Module A V]
 
 /-- The `A`-span of the words of content `β` in the lowering operators `Fᵢ`. -/
-abbrev lattice (β : I →₀ ℕ) : Submodule A V := wordLattice A S.F S.u β
+abbrev lattice (β : I →₀ ℕ) : Submodule A V := contentWordLattice A S.F S.u β
 
 variable {S A}
 
 /-- The vectors of the lattice of degree `β` have degree `β`. -/
 theorem mem_piece_of_mem_lattice [SMul A K] [IsScalarTower A K V] {β : I →₀ ℕ} {x : V}
     (h : x ∈ S.lattice A β) : x ∈ S.piece β :=
-  (Submodule.restrictScalars_mem A _ _).1 (wordLattice_le_iff.2
+  (Submodule.restrictScalars_mem A _ _).1 (contentWordLattice_le_iff.2
     (fun _ hy => (Submodule.restrictScalars_mem A _ _).2 (IsWord.mem_piece hy)) h)
 
 /-- `Fᵢ'` maps the lattice of degree `β` for the operators on the right into that of degree
 `β + αᵢ`. -/
 theorem flipF_mem_lattice_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
     (i : I) (h : x ∈ S.flip.lattice A β) : S.flipF i x ∈ S.flip.lattice A (β + single i 1) := by
-  simpa only [flip_F] using apply_mem_wordLattice i h
+  simpa only [flip_F] using apply_mem_contentWordLattice i h
 
 end Lattice
 
@@ -276,7 +276,7 @@ variable (S) (A : Type*) [CommSemiring A] [IsLocalRing A] [Module A V]
 
 /-- The vectors congruent, modulo the maximal ideal, to a word of content `β` in the lowering
 operators `Fᵢ`. -/
-abbrev classes (β : I →₀ ℕ) : Set V := wordClasses A S.F S.u β
+abbrev classes (β : I →₀ ℕ) : Set V := contentWordClasses A S.F S.u β
 
 variable {S A}
 
@@ -284,7 +284,7 @@ variable {S A}
 `β + αᵢ`. -/
 theorem flipF_mem_classes_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
     (i : I) (h : x ∈ S.flip.classes A β) : S.flipF i x ∈ S.flip.classes A (β + single i 1) := by
-  simpa only [flip_F] using apply_mem_wordClasses i h
+  simpa only [flip_F] using apply_mem_contentWordClasses i h
 
 end Classes
 

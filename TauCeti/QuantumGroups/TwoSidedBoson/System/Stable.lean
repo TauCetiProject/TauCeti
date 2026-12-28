@@ -115,7 +115,7 @@ theorem isStringFamily_lattice [SMul A K] [IsScalarTower A K V] [LinearMap.Compa
       simpa only [hi] using S.removeRight_pow (i := i) (mem_piece_of_mem_lattice hx)
     F_mem := fun {j} _ x hx => by
       rw [hsucc]
-      exact apply_mem_wordLattice i hx
+      exact apply_mem_contentWordLattice i hx
     flipF_mem := fun {j} hj x hx => by
       have h := hst _ (hle hj)
       rw [hsucc] at h ⊢
@@ -190,7 +190,7 @@ theorem stringLattice_succ_le_sup (hγ : S.flip.lattice A γ = S.lattice A γ) {
     (S.flip_isStringOperators i) n).trans (sup_le_sup ?_ ?_) <;>
     refine Submodule.map_le_iff_le_comap.2 fun x hx => ?_ <;>
     rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
-  · exact apply_mem_wordLattice i (h hx)
+  · exact apply_mem_contentWordLattice i (h hx)
   · exact flipF_mem_lattice_flip i (hγ ▸ h hx)
 
 end LocalRing
