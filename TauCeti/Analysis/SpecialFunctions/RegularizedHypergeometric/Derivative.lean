@@ -48,13 +48,19 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
   `𝐅(; b; x + y) = ∑ⱼ yʲ / j! 𝐅(; b + j; x)`, and its value `1 / Γ(b)` at `y = -x`.
 * `Complex.hasDerivAt_regularizedHGFun_neg_rpow_div_sq`: for real `t ≠ 0` and `m`, the
   derivative of `t ↦ 𝐅(; b; −t^m/m²)` is `−(t^{m−1}/m) 𝐅(; b + 1; −t^m/m²)`.
+* `Complex.hasDerivAt_deriv_regularizedHGFun_neg_rpow_div_sq`,
+  `Complex.hasDerivAt_ofReal_mul_regularizedHGFun_neg_rpow_div_sq`,
+  `Complex.hasDerivAt_deriv_ofReal_mul_regularizedHGFun_neg_rpow_div_sq` give the remaining
+  derivatives for the solutions `𝐅(; 1 − 1/m; −t^m/m²)` and `t 𝐅(; 1 + 1/m; −t^m/m²)` of
+  `Y′′ = −t^{m−2} Y` for `m ≠ 0`, `t ≠ 0`.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, §16.3, <https://dlmf.nist.gov/16.3>.
 * B. Braams, `lean-DLMF`, file `DLMF/Airy/Generalized/OlverSmirnov.lean`,
   <https://github.com/bjbraams/lean-DLMF>: `Complex.hasDerivAt_regularizedHGFun_neg_rpow_div_sq` is
-  adapted from `hasDerivAt_smirnovF` there.
+  adapted from `hasDerivAt_smirnovF` there. The two series solutions and their derivatives
+  follow the proofs of `smirnovAiryU1_ode` and `smirnovAiryU2_ode` in the same file.
 -/
 
 public section
@@ -165,5 +171,78 @@ theorem hasDerivAt_regularizedHGFun_neg_rpow_div_sq (m : ℝ) (b : ℂ) {t : ℝ
   · simp
   · push_cast
     field_simp
+
+/-- The first series solution `Y(t) = 𝐅(1 − 1/m; −t^m/m²)` satisfies `Y′′ = −t^{m−2} Y` at
+`t ≠ 0`, in the form of the derivative of `Y′`. -/
+theorem hasDerivAt_deriv_regularizedHGFun_neg_rpow_div_sq {m : ℝ} (hm : m ≠ 0)
+    {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun t : ℝ => -((t ^ (m - 1) / m : ℝ) : ℂ) *
+        regularizedHGFun 0 {1 - ((m⁻¹ : ℝ) : ℂ) + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ)))
+      (-((t ^ (m - 2) : ℝ) : ℂ) *
+        regularizedHGFun 0 {1 - ((m⁻¹ : ℝ) : ℂ)} (-((t ^ m / m ^ 2 : ℝ) : ℂ))) t := by
+  have h1 : HasDerivAt (fun t : ℝ => t ^ (m - 1) / m) ((m - 1) * t ^ (m - 1 - 1) / m) t :=
+    (Real.hasDerivAt_rpow_const (Or.inl ht)).div_const _
+  refine (h1.ofReal_comp.neg.mul
+    (hasDerivAt_regularizedHGFun_neg_rpow_div_sq m _ ht)).congr_deriv ?_
+  have hc := regularizedHGFun_zero_singleton_eq_mul_add_mul (1 - ((m⁻¹ : ℝ) : ℂ))
+    (-((t ^ m / m ^ 2 : ℝ) : ℂ))
+  have e : t ^ (m - 1) * t ^ (m - 1) = t ^ (m - 2) * t ^ m := by
+    rw [show m - 2 = m - 1 - 1 by ring, Real.rpow_sub_one ht (m - 1), Real.rpow_sub_one ht m]
+    field_simp
+  have ec : ((t ^ (m - 1) : ℝ) : ℂ) * ((t ^ (m - 1) : ℝ) : ℂ) =
+      ((t ^ (m - 2) : ℝ) : ℂ) * ((t ^ m : ℝ) : ℂ) := by exact_mod_cast e
+  dsimp only [Pi.neg_apply]
+  rw [hc, show 1 - ((m⁻¹ : ℝ) : ℂ) + 1 + 1 = 1 - ((m⁻¹ : ℝ) : ℂ) + 2 by ring,
+    show m - 1 - 1 = m - 2 by ring]
+  generalize regularizedHGFun 0 {1 - ((m⁻¹ : ℝ) : ℂ) + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) = A
+  generalize regularizedHGFun 0 {1 - ((m⁻¹ : ℝ) : ℂ) + 2} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) = B
+  push_cast
+  field_simp
+  linear_combination B * ec
+
+/-- The derivative of the second series solution `Y(t) = t 𝐅(1 + 1/m; −t^m/m²)` at `t ≠ 0`. -/
+theorem hasDerivAt_ofReal_mul_regularizedHGFun_neg_rpow_div_sq (m : ℝ) {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun t : ℝ => (t : ℂ) *
+        regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ)} (-((t ^ m / m ^ 2 : ℝ) : ℂ)))
+      (regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ)} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) -
+        ((t ^ m / m : ℝ) : ℂ) *
+          regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ) + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ))) t := by
+  refine ((hasDerivAt_id t).ofReal_comp.mul
+    (hasDerivAt_regularizedHGFun_neg_rpow_div_sq m _ ht)).congr_deriv ?_
+  have e : t * t ^ (m - 1) = t ^ m := by
+    rw [mul_comm, ← Real.rpow_add_one ht]
+    ring_nf
+  have ec : (t : ℂ) * ((t ^ (m - 1) : ℝ) : ℂ) = ((t ^ m : ℝ) : ℂ) := by exact_mod_cast e
+  generalize regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ) + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) = A
+  simp only [id]
+  push_cast
+  linear_combination (-A / m) * ec
+
+/-- The second series solution `Y(t) = t 𝐅(1 + 1/m; −t^m/m²)` satisfies `Y′′ = −t^{m−2} Y` at
+`t ≠ 0`, in the form of the derivative of `Y′`. -/
+theorem hasDerivAt_deriv_ofReal_mul_regularizedHGFun_neg_rpow_div_sq {m : ℝ} (hm : m ≠ 0)
+    {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun t : ℝ =>
+        regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ)} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) -
+          ((t ^ m / m : ℝ) : ℂ) *
+            regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ) + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ)))
+      (-((t ^ (m - 2) : ℝ) : ℂ) * ((t : ℂ) *
+        regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ)} (-((t ^ m / m ^ 2 : ℝ) : ℂ)))) t := by
+  have h1 : HasDerivAt (fun t : ℝ => t ^ m / m) (m * t ^ (m - 1) / m) t :=
+    (Real.hasDerivAt_rpow_const (Or.inl ht)).div_const _
+  refine ((hasDerivAt_regularizedHGFun_neg_rpow_div_sq m _ ht).sub (h1.ofReal_comp.mul
+    (hasDerivAt_regularizedHGFun_neg_rpow_div_sq m _ ht))).congr_deriv ?_
+  have hc := regularizedHGFun_zero_singleton_eq_mul_add_mul (1 + ((m⁻¹ : ℝ) : ℂ))
+    (-((t ^ m / m ^ 2 : ℝ) : ℂ))
+  have e : t ^ (m - 2) * t = t ^ (m - 1) := by
+    rw [← Real.rpow_add_one ht]
+    ring_nf
+  have ec : ((t ^ (m - 2) : ℝ) : ℂ) * (t : ℂ) = ((t ^ (m - 1) : ℝ) : ℂ) := by exact_mod_cast e
+  rw [hc, show 1 + ((m⁻¹ : ℝ) : ℂ) + 1 + 1 = 1 + ((m⁻¹ : ℝ) : ℂ) + 2 by ring]
+  generalize regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ) + 1} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) = A
+  generalize regularizedHGFun 0 {1 + ((m⁻¹ : ℝ) : ℂ) + 2} (-((t ^ m / m ^ 2 : ℝ) : ℂ)) = B
+  push_cast
+  field_simp
+  linear_combination ((m : ℂ) * ((m : ℂ) + 1) * A - ((t ^ m : ℝ) : ℂ) * B) * ec
 
 end Complex

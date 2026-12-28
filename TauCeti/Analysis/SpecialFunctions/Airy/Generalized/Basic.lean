@@ -286,7 +286,7 @@ theorem generalizedAiry_combination_ode (n : ℕ) (a b z : ℂ) :
 /-- **Scaling** of the generalized Airy equation: if `w′′ = κ zⁿ w`, then `z ↦ w(kz)` solves
 `w′′ = κ k^{n+2} zⁿ w`. -/
 theorem generalizedAiry_ode_comp_mul_left_scaled {n : ℕ} {κ : ℂ} {w : ℂ → ℂ}
-    (hode : ∀ z, deriv^[2] w z = κ * z ^ n * w z) (k z : ℂ) :
+    (k z : ℂ) (hode : deriv^[2] w (k * z) = κ * (k * z) ^ n * w (k * z)) :
     deriv^[2] (fun z => w (k * z)) z = κ * k ^ (n + 2) * z ^ n * w (k * z) := by
   simp only [← iteratedDeriv_eq_iterate, iteratedDeriv_comp_mul_left, smul_eq_mul]
   rw [iteratedDeriv_eq_iterate, hode, mul_pow]
@@ -295,10 +295,10 @@ theorem generalizedAiry_ode_comp_mul_left_scaled {n : ℕ} {κ : ℂ} {w : ℂ �
 /-- **Scaling** of the generalized Airy equation with a constant factor: if `w′′ = κ zⁿ w`, then
 `z ↦ C w(kz)` solves `w′′ = κ k^{n+2} zⁿ w`. -/
 theorem generalizedAiry_ode_const_mul_comp_mul_left {n : ℕ} {κ : ℂ} {w : ℂ → ℂ}
-    (hode : ∀ z, deriv^[2] w z = κ * z ^ n * w z) (C k z : ℂ) :
+    (C k z : ℂ) (hode : deriv^[2] w (k * z) = κ * (k * z) ^ n * w (k * z)) :
     deriv^[2] (fun z => C * w (k * z)) z = κ * k ^ (n + 2) * z ^ n * (C * w (k * z)) := by
   rw [← iteratedDeriv_eq_iterate, iteratedDeriv_const_mul_field, iteratedDeriv_eq_iterate,
-    generalizedAiry_ode_comp_mul_left_scaled hode]
+    generalizedAiry_ode_comp_mul_left_scaled k z hode]
   ring
 
 /-- **Rotation symmetry** of the generalized Airy equation: if `w′′ = zⁿ w` and
@@ -307,7 +307,7 @@ theorem generalizedAiry_ode_comp_mul_left {n : ℕ} {w : ℂ → ℂ}
     (hode : ∀ z, deriv^[2] w z = z ^ n * w z) {ε : ℂ} (hε : ε ^ (n + 2) = 1) (z : ℂ) :
     deriv^[2] (fun z => w (ε * z)) z = z ^ n * w (ε * z) := by
   have h1 : ∀ z, deriv^[2] w z = 1 * z ^ n * w z := fun z => by rw [one_mul, hode]
-  rw [generalizedAiry_ode_comp_mul_left_scaled h1, hε, one_mul, one_mul]
+  rw [generalizedAiry_ode_comp_mul_left_scaled ε z (h1 _), hε, one_mul, one_mul]
 
 /-- DLMF 9.13.5: `A_n(0) = p^{1−p}/Γ(1 − p)`. -/
 @[simp]

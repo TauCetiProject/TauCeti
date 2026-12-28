@@ -43,6 +43,8 @@ modified-Bessel development in
   on the cut of `J_ν`. The two forms are related by the scaled recurrence
   `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` (`Complex.two_mul_div_mul_besselJ_const_mul`,
   `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`).
+* `Complex.sqrt_mul_besselJ_two_div_mul_rpow` gives the series form of
+  `√x J_ν((2/m) x^{m/2})` for real `x > 0`, `m` and `ν` (DLMF 10.13.3).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -82,6 +84,9 @@ modified-Bessel development in
   <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.9>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §2.2.
+* `Complex.sqrt_mul_besselJ_two_div_mul_rpow` is adapted from `cpow_half_mul_besselJ_smirnov`
+  in B. Braams, `lean-DLMF`, `DLMF/Airy/Generalized/OlverSmirnov.lean`,
+  <https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -204,6 +209,27 @@ theorem measurable_besselJ (ν : ℂ) : Measurable (besselJ ν) := by
   rw [funext (besselJ_eq_cpow_mul_besselJEntire ν)]
   have hE := (differentiable_besselJEntire ν).continuous.measurable
   fun_prop
+
+/-- For real `x > 0`, `m` and `ν`, with real powers of `x` and the regularized series `₀𝐅₁`,
+`x^{1/2} J_ν((2/m) x^{m/2}) = (1/m)^ν x^{(1+mν)/2} ₀𝐅₁(; ν + 1; −x^m/m²)` (principal power
+`(1/m)^ν`). -/
+theorem sqrt_mul_besselJ_two_div_mul_rpow {m x : ℝ} (hx : 0 < x) (ν : ℝ) :
+    ((√x : ℝ) : ℂ) * besselJ (ν : ℂ) ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
+      ((m⁻¹ : ℝ) : ℂ) ^ (ν : ℂ) * ((x ^ ((1 + m * ν) / 2) : ℝ) : ℂ) *
+        regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)) := by
+  have hx0 : 0 ≤ x ^ (m / 2) := Real.rpow_nonneg hx.le _
+  have h2 : ((2 / m * x ^ (m / 2) : ℝ) : ℂ) / 2 = ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have hsq : ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) ^ 2 = ((x ^ m / m ^ 2 : ℝ) : ℂ) := by
+    rw [← ofReal_pow, mul_pow, ← Real.rpow_natCast (x ^ (m / 2)), ← Real.rpow_mul hx.le,
+      show m / 2 * ((2 : ℕ) : ℝ) = m by push_cast; ring, inv_pow, div_eq_mul_inv]
+  rw [besselJ_def]
+  beta_reduce
+  rw [h2, hsq, ofReal_mul, ofReal_mul_cpow hx0, ← ofReal_cpow hx0, ← Real.rpow_mul hx.le,
+    Real.sqrt_eq_rpow, show (1 + m * ν) / 2 = 1 / 2 + m / 2 * ν by ring, Real.rpow_add hx,
+    ofReal_mul]
+  ring
 
 /-! ### The function `t ↦ J_ν(at)` of a real variable -/
 

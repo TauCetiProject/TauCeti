@@ -70,9 +70,6 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
   the Wronskian `𝒲{J_ν, J_{−ν}} = −2 sin(νπ)/(πz)` (DLMF 10.5.1).
 * `Complex.iterate_inv_mul_deriv_cpow_mul_besselJ`,
   `Complex.iterate_inv_mul_deriv_cpow_neg_mul_besselJ`: the ladder relations (DLMF 10.6.6).
-* `Complex.sqrt_mul_besselJ_two_div_mul_rpow`: for real `x > 0`, `m` and `ν`,
-  `x^{1/2} J_ν((2/m) x^{m/2}) = (1/m)^ν x^{(1+mν)/2} 𝐅(; ν + 1; −x^m/m²)`, the series form of
-  the transformed functions of DLMF 10.13.3.
 
 ## References
 
@@ -85,9 +82,7 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 
 The Wronskian of `J_ν` and `J_{−ν}` is adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/Basic/WeberAndHankel.lean`
-(`besselWronskianSeries_eq`, `wronskian_besselJ_neg`); the series form
-`Complex.sqrt_mul_besselJ_two_div_mul_rpow` is adapted from `cpow_half_mul_besselJ_smirnov` in its
-file `DLMF/Airy/Generalized/OlverSmirnov.lean`.
+(`besselWronskianSeries_eq`, `wronskian_besselJ_neg`).
 -/
 
 public section
@@ -493,27 +488,6 @@ theorem besselJ_mul_deriv_besselJ_neg_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitP
       -2 * sin (ν * π) / (π * z) := by
   rw [(hasDerivAt_besselJ' (-ν) hz).deriv, deriv_besselJ ν hz,
     ← besselJ_mul_besselJ_neg_sub_one_add ν z]
-  ring
-
-/-- For real `x > 0`, `m` and `ν`, with real powers of `x` and `𝐅(; b; w) = ₀F₁(; b; w) / Γ(b)`,
-`x^{1/2} J_ν((2/m) x^{m/2}) = (1/m)^ν x^{(1+mν)/2} 𝐅(; ν + 1; −x^m/m²)` (principal power
-`(1/m)^ν`). -/
-theorem sqrt_mul_besselJ_two_div_mul_rpow {m x : ℝ} (hx : 0 < x) (ν : ℝ) :
-    ((√x : ℝ) : ℂ) * besselJ (ν : ℂ) ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
-      ((m⁻¹ : ℝ) : ℂ) ^ (ν : ℂ) * ((x ^ ((1 + m * ν) / 2) : ℝ) : ℂ) *
-        regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)) := by
-  have hx0 : 0 ≤ x ^ (m / 2) := Real.rpow_nonneg hx.le _
-  have h2 : ((2 / m * x ^ (m / 2) : ℝ) : ℂ) / 2 = ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) := by
-    push_cast
-    ring
-  have hsq : ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) ^ 2 = ((x ^ m / m ^ 2 : ℝ) : ℂ) := by
-    rw [← ofReal_pow, mul_pow, ← Real.rpow_natCast (x ^ (m / 2)), ← Real.rpow_mul hx.le,
-      show m / 2 * ((2 : ℕ) : ℝ) = m by push_cast; ring, inv_pow, div_eq_mul_inv]
-  rw [besselJ_def]
-  beta_reduce
-  rw [h2, hsq, ofReal_mul, ofReal_mul_cpow hx0, ← ofReal_cpow hx0, ← Real.rpow_mul hx.le,
-    Real.sqrt_eq_rpow, show (1 + m * ν) / 2 = 1 / 2 + m / 2 * ν by ring, Real.rpow_add hx,
-    ofReal_mul]
   ring
 
 end Complex
