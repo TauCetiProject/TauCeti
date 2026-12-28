@@ -21,6 +21,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Kernel
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -705,7 +706,7 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
   set ω : ℝ := μ.real (ball (0 : E) 1)
   set K : ℝ := rieszDiamConst μ 1 p q * diam Ω ^ (1 - d * (p.toReal⁻¹ - q.toReal⁻¹))
   have hd : 0 < d := Nat.cast_pos.2 Module.finrank_pos
-  have hω : 0 < ω := ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
+  have hω : 0 < ω := Metric.measureReal_ball_pos μ 0 one_pos
   -- Off `Ω` the datum vanishes, so its Riesz potential only integrates over `Ω`.
   have hriesz : rieszPotential μ 1 h = rieszPotential (μ.restrict Ω) 1 h := by
     ext x
@@ -761,8 +762,7 @@ theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [Finit
   refine ⟨H, hHm, fun {p} hp => ?_, fun φ hφ1 hφs => ?_⟩
   · rcases lt_or_ge r 0 with hr | hr
     · simp [ball_eq_empty.2 hr.le]
-    have hω : 0 < μ.real (ball (0 : E) 1) :=
-      ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
+    have hω : 0 < μ.real (ball (0 : E) 1) := Metric.measureReal_ball_pos μ 0 one_pos
     -- For `q = p` the constant of the general bound is `d diam B`.
     have hconst : (μ.real (ball (0 : E) 1))⁻¹ * (rieszDiamConst μ 1 p p *
         diam (ball x₀ r) ^ (1 - (finrank ℝ E : ℝ) * (p.toReal⁻¹ - p.toReal⁻¹))) =
