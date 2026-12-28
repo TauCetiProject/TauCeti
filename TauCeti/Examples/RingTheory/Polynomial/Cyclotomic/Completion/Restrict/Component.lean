@@ -46,19 +46,15 @@ example :
     exact mk_one_ne_mk_six (Quotient.sound (cycloComaximalSetoid_of_reflTransGen
       (m := ⟨1, by simp⟩) (n := ⟨6, by simp⟩) hm))
 
-/-- Over `ℚ`, restriction from `{1, 2}` to `{1}` has a nonzero kernel: distinct orders are not
-adjacent. -/
+/-- Over `ℚ`, restriction from `{1, 2}` to `{1}` has a nonzero kernel: it contains the element that
+is `0` at the order `1` and `1` at the order `2`. -/
 example : ∃ x : CycloCompletion ℚ {1, 2}, x ≠ 0 ∧
     restrict ℚ (Set.singleton_subset_iff.2 (by simp : 1 ∈ ({1, 2} : Set ℕ))) x = 0 := by
-  by_contra! hker
-  have hinj := (injective_iff_map_eq_zero _).2 fun x hx ↦ by_contra fun h0 ↦ hker x h0 hx
-  obtain ⟨m, rfl, hm⟩ :=
-    (restrict_injective_iff_chain_of_isNoetherianRing _).1 hinj 2 (by simp) two_pos
-  have h12 : CycloAdjacent ℚ 1 2 := isChainConnectedOn_pair_iff.1 <|
-    isChainConnectedOn_iff_exists.2 ⟨1, by simp, by
-      rintro b (rfl | rfl)
-      exacts [.refl, hm]⟩
-  exact absurd (cycloAdjacent_iff_eq.1 h12) (by decide)
+  have hS : ({1, 2} : Set ℕ).Pairwise fun m n ↦ IsCoprime (cyclotomic m ℚ) (cyclotomic n ℚ) :=
+    Pairwise.set_pairwise (fun _ _ ↦ cyclotomic.isCoprime_rat) _
+  refine ⟨(piSingletonEquiv hS).symm (Pi.single ⟨2, by simp⟩ 1),
+    piSingletonEquiv_symm_single_ne_zero hS two_pos, ?_⟩
+  simpa using restrict_piSingletonEquiv_symm hS (Pi.single ⟨2, by simp⟩ 1) ⟨1, by simp⟩
 
 /-- Over `ℤ × ℚ`, restriction from `{1, 2}` to `{1}` is not injective, although `{1, 2}` is a single
 comaximal class. -/
