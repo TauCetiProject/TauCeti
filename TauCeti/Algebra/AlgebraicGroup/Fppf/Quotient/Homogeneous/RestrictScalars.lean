@@ -41,12 +41,12 @@ noncomputable def fppfHomogeneousQuotientRestrictScalarsIso :
   refine cosetSheaf.restrictIso.{u + 1, u} (CommAlgCat.restrictScalars.{u} (algebraMap R K)).op
     _ _ (i := quotientPointsGroupPresheafHom H I)
     (i' := quotientPointsGroupPresheafHom (baseChange (K := K) H) (baseChangeHopfIdeal I))
-    (pointsGroupPresheafBaseChangeIso K H) fun A g ↦ ?_
+    (H.pointsGroupPresheafBaseChangeIso K) fun A g ↦ ?_
   refine (mem_range_quotientPointsGroupPresheafHom_app _ _ A _).trans
     (Iff.trans ?_ (mem_range_quotientPointsGroupPresheafHom_app H I _ g).symm)
   refine (iff_of_eq (congrArg
     (· ∈ quotientPointsSubgroup (baseChange (K := K) H) (baseChangeHopfIdeal I) A.unop.unop)
-    (pointsGroupPresheafBaseChangeIso_hom_app_apply K H A g))).trans ?_
+    (H.pointsGroupPresheafBaseChangeIso_hom_app_apply K A g))).trans ?_
   exact (mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff A.unop.unop I _).trans
     (by
       have hg := (baseChangePointsMulEquiv (K := K) A.unop.unop H).apply_symm_apply g
@@ -72,9 +72,9 @@ theorem fppfHomogeneousQuotientRestrictScalarsIso_inv_app_projection
     (TauCeti.CommAlgCat.fppfTopology K) (TauCeti.CommAlgCat.fppfTopology R)
     (i := quotientPointsGroupPresheafHom H I)
     (i' := quotientPointsGroupPresheafHom (baseChange (K := K) H) (baseChangeHopfIdeal I))
-    (pointsGroupPresheafBaseChangeIso K H) _ A g).trans ?_
+    (H.pointsGroupPresheafBaseChangeIso K) _ A g).trans ?_
   exact congrArg (fun x ↦ (fppfHomogeneousQuotientProjection H I).app
     ((CommAlgCat.restrictScalars (algebraMap R K)).op.op.obj A) (ULift.up x))
-    (pointsGroupPresheafBaseChangeIso_inv_app_apply K H A g)
+    (H.pointsGroupPresheafBaseChangeIso_inv_app_apply K A g)
 
 end CommHopfAlgCat

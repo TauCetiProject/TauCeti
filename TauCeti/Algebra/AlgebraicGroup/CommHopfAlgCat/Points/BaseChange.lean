@@ -19,12 +19,14 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat
+
+open TauCeti TauCeti.CommHopfAlgCat
 
 universe u v w
 
-variable {R : Type w} [CommRing R] (K : Type u) [CommRing K] [Algebra R K]
-  (H : _root_.CommHopfAlgCat.{max u v} R)
+variable {R : Type w} [CommRing R] (H : CommHopfAlgCat.{max u v} R)
+  (K : Type u) [CommRing K] [Algebra R K]
 
 /-- The point presheaf of the base-changed group is naturally the original point presheaf
 restricted to algebras over the new base. -/
@@ -45,15 +47,15 @@ noncomputable def pointsGroupPresheafBaseChangeIso :
 theorem pointsGroupPresheafBaseChangeIso_hom_app_apply (A : (CommAlgCat.{max u v} K)ᵒᵖᵒᵖ)
     (g : HopfAlgebra.points (R := R) (H := H)
       (CommAlgCat.restrictScalarsObj (algebraMap R K) A.unop.unop)) :
-    (pointsGroupPresheafBaseChangeIso K H).hom.app A g =
+    (H.pointsGroupPresheafBaseChangeIso K).hom.app A g =
       (baseChangePointsMulEquiv (K := K) A.unop.unop H).symm g :=
   (rfl)
 
 /-- The inverse point-presheaf comparison restricts a point to the original base ring. -/
 theorem pointsGroupPresheafBaseChangeIso_inv_app_apply (A : (CommAlgCat.{max u v} K)ᵒᵖᵒᵖ)
     (g : HopfAlgebra.points (R := K) (H := baseChange (K := K) H) A.unop.unop) :
-    (pointsGroupPresheafBaseChangeIso K H).inv.app A g =
+    (H.pointsGroupPresheafBaseChangeIso K).inv.app A g =
       baseChangePointsMulEquiv (K := K) A.unop.unop H g :=
   (rfl)
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat
