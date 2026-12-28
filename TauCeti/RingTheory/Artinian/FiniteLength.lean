@@ -28,6 +28,9 @@ a finite-length module `N` over a commutative ring `A`, the quotient `A ⧸ Modu
 an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`); over a local ring it is
 therefore killed by a power of the maximal ideal
 (`IsFiniteLength.exists_maximalIdeal_pow_le_annihilator`).
+
+For an ideal `I` with `A ⧸ I` semiprimary, the submodule of an Artinian `A`-module killed by `I` is
+finitely generated (`TauCeti.finite_torsionBySet_of_isArtinian`).
 -/
 
 public section
@@ -77,6 +80,15 @@ theorem isFiniteLength_of_isTorsionBySet {A M : Type*} [CommRing A] [AddCommGrou
   have : IsArtinian A M :=
     isArtinian_of_surjective_algebraMap (R := A ⧸ I) Ideal.Quotient.mk_surjective
   exact isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨isNoetherian_of_finite_isArtinian M, this⟩
+
+/-- If `A ⧸ I` is semiprimary, for instance Artinian, then the submodule of an Artinian `A`-module
+killed by `I` is finitely generated. For a maximal ideal `I` this is the finiteness of the
+`I`-socle. -/
+theorem finite_torsionBySet_of_isArtinian {A : Type*} (M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] [IsArtinian A M] (I : Ideal A) [IsSemiprimaryRing (A ⧸ I)] :
+    Module.Finite A (Submodule.torsionBySet A M I) := by
+  have : IsArtinian (A ⧸ I) (Submodule.torsionBySet A M I) := isArtinian_of_tower A inferInstance
+  exact IsSemiprimaryRing.finite_of_isArtinian A (A ⧸ I) _
 
 /-- The quotient of a commutative ring by the annihilator of a finite-length module is Artinian. -/
 theorem isArtinianRing_quotient_annihilator {A N : Type*} [CommRing A] [AddCommGroup N]

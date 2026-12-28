@@ -31,6 +31,11 @@ distributions (Hörmander I, Theorem 8.2.4; Brouder–Dang–Hélein, Propositio
 domains) for distributional sections of a vector bundle. The scalar case is
 `TauCeti.BundleDistribution.pullback`.
 
+The values of `T` may be real or complex, or more generally in a field `𝕜` between `ℝ` and `ℂ`
+(`TauCeti.BundleDistribution J Y F V 𝕜`); the bundle `V` is real. The pullback does not depend on
+the choice of `𝕜` (`TauCeti.BundleDistribution.bundlePullback_algebraMap_postcomp`), and commutes
+with complex conjugation (`TauCeti.BundleDistribution.bundlePullback_conj_postcomp`).
+
 The pullback is characterized by contraction with covector fields. A smooth section `ε` of the dual
 `V* = Hom(V, ℝ)` contracts `T` to the scalar distribution `⟨T, ε⟩`
 (`TauCeti.BundleDistribution.mapCLM`), and pulls back to the smooth section
@@ -197,7 +202,8 @@ variable {E H X E' H' Y : Type*}
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   (f : C^∞⟮I, X; J, Y⟯)
 
-variable {T : BundleDistribution J Y F V}
+variable {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {T : BundleDistribution J Y F V 𝕜}
 
 section Construction
 
@@ -219,7 +225,7 @@ private theorem waveFrontSet_mapCLM_cond {ε : ∀ y, V y →L[ℝ] Trivial Y �
 /-- The pullback over the domain of a cut-off frame: `∑ⱼ (f^* ⟨T, εʲ⟩) f^* eⱼ`, for the cut-off
 frame `eⱼ` and dual frame `εʲ` of the cutoff `ψ`. -/
 private def localPullback (d : FrameCutoff J F V) :
-    BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) :=
+    BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 :=
   ∑ j, mapCLM (contMDiff_toSpanSingletonSection ((d.frame j).pullback f))
     ((mapCLM (d.contMDiff_dualFrame j) T).pullback f (waveFrontSet_mapCLM_cond f h _))
 
@@ -295,7 +301,7 @@ the pullback `f^* ε` of every smooth covector field `ε` of `V` is the pullback
 contraction of `T` with `ε` (`TauCeti.BundleDistribution.mapCLM_bundlePullback`,
 `TauCeti.BundleDistribution.eq_bundlePullback_iff`). Near each point it is `∑ⱼ (f^* ⟨T, εʲ⟩) f^* eⱼ`
 for a local frame `eⱼ` of `V` with dual frame `εʲ`. -/
-def bundlePullback : BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) :=
+def bundlePullback : BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 :=
   BundleTest.glue (iSup_frameSet f) (localPullback_compatible f h)
 
 /-- **The pullback contracted with a pulled-back covector field.** For a smooth section `ε` of the
@@ -318,7 +324,7 @@ theorem mapCLM_bundlePullback {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
 /-- **Characterization of the pullback.** A distributional section `S` of `f*V` is `f^* T` exactly
 when, for every smooth section `ε` of the dual of `V`, its contraction with `f^* ε` is the pullback
 of the contraction of `T` with `ε`. -/
-theorem eq_bundlePullback_iff {S : BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V)} :
+theorem eq_bundlePullback_iff {S : BundleDistribution I X F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜} :
     S = T.bundlePullback f h ↔ ∀ (ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y)
       (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y))),
@@ -389,7 +395,7 @@ end Construction
 /-! ### Linearity -/
 
 /-- The pullback is additive. -/
-theorem bundlePullback_add {S : BundleDistribution J Y F V}
+theorem bundlePullback_add {S : BundleDistribution J Y F V 𝕜}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     (S + T).bundlePullback f (fun p hp ↦
@@ -401,20 +407,22 @@ theorem bundlePullback_add {S : BundleDistribution J Y F V}
   exact pullback_congr (map_add (mapCLM hε) S T).symm _ _
 
 /-- The pullback is homogeneous. -/
-theorem bundlePullback_smul (a : ℝ)
+theorem bundlePullback_smul (a : 𝕜)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     (a • T).bundlePullback f (fun p hp ↦
       hT p (mem_of_subset_of_mem (BundleTest.waveFrontSet_smul_subset a T) hp)) =
       a • T.bundlePullback f hT := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
-  rw [map_smul, mapCLM_bundlePullback f hT hε,
+  refine (mapCLM_smul (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
+    (Pullback.contMDiff_dual_comp f hε) a _).trans ?_
+  rw [mapCLM_bundlePullback f hT hε,
     ← pullback_smul a (waveFrontSet_mapCLM_cond f hT hε)]
-  exact pullback_congr (map_smul (mapCLM hε) a T).symm _ _
+  exact pullback_congr (mapCLM_smul hε a T).symm _ _
 
 /-- The pullback of the zero distributional section is zero. -/
 @[simp]
 theorem bundlePullback_zero :
-    (0 : BundleDistribution J Y F V).bundlePullback f
+    (0 : BundleDistribution J Y F V 𝕜).bundlePullback f
       (fun p hp ↦ absurd (BundleTest.waveFrontSet_zero.subset hp) (notMem_empty p)) = 0 := by
   refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
   rw [map_zero, ← pullback_zero (f := f)]
@@ -432,7 +440,7 @@ theorem bundlePullback_neg
   exact pullback_congr (map_neg (mapCLM hε) T).symm _ _
 
 /-- The pullback commutes with subtraction. -/
-theorem bundlePullback_sub {S : BundleDistribution J Y F V}
+theorem bundlePullback_sub {S : BundleDistribution J Y F V 𝕜}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     (S - T).bundlePullback f (fun p hp ↦
@@ -445,7 +453,7 @@ theorem bundlePullback_sub {S : BundleDistribution J Y F V}
 
 /-- The pullback commutes with finite sums. Only the summands indexed by `s` need to satisfy
 the wave front condition. -/
-theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y F V)
+theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y F V 𝕜)
     (hS : ∀ i ∈ s, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0) :
     (∑ i ∈ s, S i).bundlePullback f (fun p hp ↦
@@ -459,6 +467,38 @@ theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistri
     waveFrontSet_mapCLM_cond f (hS i.val i.property) hε]
   exact pullback_congr ((Finset.sum_attach s (fun i ↦ mapCLM hε (S i))).trans
     (map_sum (mapCLM hε) S s).symm) _ _
+
+/-! ### Extension of the values and conjugation -/
+
+/-- **The pullback does not depend on the field of values**: the pullback of `T`, read as a
+complex-valued distributional section, is the pullback of `T` read as a complex-valued
+distributional section. -/
+theorem bundlePullback_algebraMap_postcomp
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    bundlePullback f (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T)
+        (fun p hp ↦ hT p ((BundleTest.waveFrontSet_algebraMap_postcomp T).subset hp)) =
+      ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
+        (T.bundlePullback f hT) := by
+  refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
+  refine (mapCLM_postcomp (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
+    (Pullback.contMDiff_dual_comp f hε) _ _).trans ?_
+  rw [mapCLM_bundlePullback f hT hε,
+    ← pullback_algebraMap_postcomp (waveFrontSet_mapCLM_cond f hT hε)]
+  exact pullback_congr (mapCLM_postcomp hε _ T).symm _ _
+
+/-- **The pullback commutes with complex conjugation.** -/
+theorem bundlePullback_conj_postcomp {T : BundleDistribution J Y F V ℂ}
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    bundlePullback f (Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T)
+        (BundleTest.comp_mfderiv_ne_zero_conj_postcomp hT) =
+      Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _
+        (T.bundlePullback f hT) := by
+  refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
+  refine (mapCLM_postcomp (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
+    (Pullback.contMDiff_dual_comp f hε) _ _).trans ?_
+  rw [mapCLM_bundlePullback f hT hε,
+    ← pullback_conj_postcomp (waveFrontSet_mapCLM_cond f hT hε)]
+  exact pullback_congr (mapCLM_postcomp hε _ T).symm _ _
 
 /-! ### Naturality -/
 
@@ -545,7 +585,7 @@ theorem _root_.ContMDiffMap.comp_mfderiv_ne_zero_of_comp_bundlePullback
     {D A M : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
     [TopologicalSpace A] {L : ModelWithCorners ℝ D A} [TopologicalSpace M] [ChartedSpace A M]
     (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮L, M; J, Y⟯)
-    {T : BundleDistribution K Z F W}
+    {T : BundleDistribution K Z F W 𝕜}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
       p.snd ∘L mfderiv L K (g.comp f) x ≠ 0) :
@@ -566,7 +606,7 @@ that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal s
 the iterated pullback, a distributional section of `f*(g*W)`, being read in `(g ∘ f)*W` through
 the identification of the fibres, both equal to `W (g (f x))` (`Bundle.Pullback.compEquiv`). This
 is the bundle form of `TauCeti.BundleDistribution.pullback_comp`. -/
-theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution K Z F W}
+theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution K Z F W 𝕜}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
