@@ -170,6 +170,7 @@ theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgr
   let f : MulAction.orbitRel.Quotient (H.subgroupOf K) X →[K ⧸ H.subgroupOf K]
       MulAction.orbitRel.Quotient H X :=
     ⟨e, fun γ q ↦ MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ q⟩
+  -- The inverse action hom has toFun e.symm, and orbitRel is defined by orbit membership.
   exact MulAction.orbitRel_apply_iff_of_injective
     (f := f.inverse e.symm e.left_inv e.right_inv) e.symm.injective
 
