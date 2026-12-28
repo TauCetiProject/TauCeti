@@ -113,7 +113,7 @@ theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L 
     (hbot : ⨅ i, Fil i = ⊥) (hx : x ≠ 0) {c : L} (hc : c ≠ 0) (hΦ : Φ^[s] x = c • x)
     {w : ℕ → ℤ} (hw : ∀ i < s, 1 ⊗ₜ Φ^[i] x ∈ Fil (w i)) :
     ∑ i ∈ Finset.range s, w i ≤ -WithZero.log (v c) := by
-  have hvc (i : ℕ) : v (σ^[i] c) = v c := congrFun (iterate_invariant (funext hv) i) c
+  have hvc (i : ℕ) : v (σ^[i] c) = v c := v.map_iterate_eq_of_forall_map_eq hv i c
   have hσc (i : ℕ) : σ^[i] c ≠ 0 := v.ne_zero_iff.1 (hvc i ▸ v.ne_zero_iff.2 hc)
   have hΦs (i : ℕ) : Φ^[i + s] x = σ^[i] c • Φ^[i] x := by
     rw [iterate_add_apply, hΦ, iterate_map_smulₛₗ]

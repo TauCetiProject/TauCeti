@@ -81,21 +81,19 @@ theorem filtrationJump_standardBlockFiltration_one_tmul_single (d : Fin r → �
     filtrationJump (standardBlockFiltration K d) ((1 : K) ⊗ₜ[L] Pi.single i 1) = d i := by
   simpa using ((Pi.basisFun L (Fin r)).baseChange K).filtrationJump_jumpFiltration (w := d) i
 
-/-- The factors `σ ^ i (π ^ s)` of `Φ ^ r` on the standard basis have additive valuation `s`. -/
-private theorem map_iterate_zpow_eq {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (i : ℕ) : v (σ^[i] (π ^ s)) = WithZero.exp (-s) :=
-  (congrFun (iterate_invariant (funext hv) i) _).trans (v.map_zpow_of_eq_exp_neg_one hvπ s)
-
 /-- Let `σ` preserve the valuation `v` and let `π` have additive valuation `1`. The Newton
 number of the standard block `D(s, r)`, for `r ≠ 0`, is `s`. -/
 theorem newtonNumber_standardBlockFrobenius [NeZero r] {v : Valuation L ℤᵐ⁰}
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) :
     (standardBlockFrobenius σ π s r).newtonNumber v = s := by
+  -- The factors `σ ^ i (π ^ s)` of `Φ ^ r` on the standard basis have additive valuation `s`.
+  have hvd (i : ℕ) : v (σ^[i] (π ^ s)) = WithZero.exp (-s) := by
+    rw [v.map_iterate_eq_of_forall_map_eq hv, v.map_zpow_of_eq_exp_neg_one hvπ]
   have h := LinearMap.mul_newtonNumber_eq_sum (Φ := standardBlockFrobenius σ π s r)
     (e := Pi.basisFun L (Fin r)) (d := fun i ↦ σ^[i] (π ^ s)) hv
-    (fun i ↦ v.ne_zero_iff.1 (map_iterate_zpow_eq hv hvπ i ▸ WithZero.exp_ne_zero)) fun i ↦ by
+    (fun i ↦ v.ne_zero_iff.1 (hvd i ▸ WithZero.exp_ne_zero)) fun i ↦ by
       rw [Pi.basisFun_apply, standardBlockFrobenius_iterate_rank_single]
-  simp only [map_iterate_zpow_eq hv hvπ, WithZero.log_exp, neg_neg, sum_const, card_univ,
+  simp only [hvd, WithZero.log_exp, neg_neg, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul] at h
   exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne r)) h
 
@@ -150,9 +148,11 @@ theorem isWeaklyAdmissible_standardBlockFiltration_iff [NeZero r] {v : Valuation
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← newtonNumber_standardBlockFrobenius (s := s) (r := r) hv hvπ, ← h.hodgeNumber_eq,
       Basis.hodgeNumber_jumpFiltration]
-  · refine LinearMap.isWeaklyAdmissible_of_forall_eq_span (e := Pi.basisFun L (Fin r))
+  · have hvd (i : ℕ) : v (σ^[i] (π ^ s)) = WithZero.exp (-s) := by
+      rw [v.map_iterate_eq_of_forall_map_eq hv, v.map_zpow_of_eq_exp_neg_one hvπ]
+    refine LinearMap.isWeaklyAdmissible_of_forall_eq_span (e := Pi.basisFun L (Fin r))
       (d := fun i ↦ σ^[i] (π ^ s)) (w := fun m j ↦ d (j + (m : Fin r))) hv (NeZero.pos r)
-      (fun i ↦ v.ne_zero_iff.1 (map_iterate_zpow_eq hv hvπ i ▸ WithZero.exp_ne_zero))
+      (fun i ↦ v.ne_zero_iff.1 (hvd i ▸ WithZero.exp_ne_zero))
       (fun i ↦ by rw [Pi.basisFun_apply, standardBlockFrobenius_iterate_rank_single])
       (NeZero.pos r) (fun j ↦ ?_)
       fun m _ ↦ standardBlockFiltration_eq_span_iterate K hπ d m
@@ -160,7 +160,8 @@ theorem isWeaklyAdmissible_standardBlockFiltration_iff [NeZero r] {v : Valuation
       have hsum : ∑ m ∈ Finset.range r, d (j + (m : Fin r)) = s := by
         rw [← Fin.sum_univ_eq_sum_range fun m ↦ d (j + (m : Fin r))]
         simpa [h] using Equiv.sum_comp (Equiv.addLeft j) d
-      simp [map_iterate_zpow_eq hv hvπ, ← hsum]
+      simp only [hvd]
+      simp [← hsum]
 
 end Shift
 

@@ -19,6 +19,9 @@ For a valuation `v` on a division ring and an element `x` with `v x ≠ 0`, mult
 For a valuation with values in `ℤᵐ⁰` and an element `x` of additive valuation `1`, that is
 `v x = exp (-1)`, the power `x ^ m` has the value `exp (-m)`.
 
+If a self-map `σ` preserves a valuation, so do its iterates. This gives the valuations of the
+elements `σ^[n] (x ^ m)`.
+
 ## Main results
 
 * `Valuation.map_zpow_lt_map_mul_zpow_neg_iff`: `v (x ^ m) < v (a * x ^ (-s))` exactly when
@@ -28,12 +31,19 @@ For a valuation with values in `ℤᵐ⁰` and an element `x` of additive valuat
   `x ^ m`, `x ^ n`, forces `m = n`.
 * `Valuation.eq_zero_of_apply_eq_zpow_mul`: if `σ` preserves `v`, and `v u ≠ 1` for a unit `u`, then
   `σ c = u ^ n * c` with `n ≠ 0` forces `c = 0`.
+* `Valuation.map_iterate_eq_of_forall_map_eq`: if `σ` preserves `v`, then `v (σ^[n] x) = v x`.
 * `Valuation.map_zpow_of_eq_exp_neg_one`: if `v x = exp (-1)`, then `v (x ^ m) = exp (-m)`.
 -/
 
 public section
 
 namespace Valuation
+
+/-- If a map `σ` preserves the valuation `v`, then so does every iterate of `σ`. -/
+theorem map_iterate_eq_of_forall_map_eq {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation R Γ₀) {σ : R → R} (hv : ∀ x, v (σ x) = v x) (n : ℕ) (x : R) :
+    v (σ^[n] x) = v x :=
+  congrFun (Function.iterate_invariant (funext hv) n) x
 
 variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
 
