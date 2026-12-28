@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Base change of abelian-variety homomorphisms
@@ -41,7 +42,7 @@ functor on morphisms into a monoid object (`CategoryTheory.Functor.map_mul`).
 
 public section
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MonoidalCategory
 open scoped CategoryTheory.Obj CategoryTheory.MonObj
 
 namespace TauCeti
@@ -371,6 +372,14 @@ lemma baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ (A : AbelianVariet
     (baseChangePointMulEquiv A L T p).left = p.left ≫ A.baseChangeπ L := by
   rw [baseChangePointMulEquiv_apply_left, Over.comp_left, Over.eqToHom_left, baseChangeπ,
     Category.assoc]
+
+/-- The projection from a base-changed abelian variety carries the origin to the origin. -/
+theorem zeroSection_comp_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (A.baseChange L).zeroSection ≫ A.baseChangeπ L =
+      Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ A.zeroSection := by
+  rw [zeroSection, zeroSection, baseChangeπ, ← Over.eqToHom_left (baseChange_toOver A L),
+    ← Category.assoc, ← Over.comp_left, baseChange_one]
+  exact Over.baseChange_section_left_fst _ _
 
 /-- The point comparison commutes with restriction along maps of test schemes. -/
 lemma baseChangePointMulEquiv_naturality_left (A : AbelianVariety K)

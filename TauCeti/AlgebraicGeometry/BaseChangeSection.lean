@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.CategoryTheory.Comma.Over
@@ -267,6 +268,14 @@ lemma basePoint_left (T : Over S) : (basePoint hx₀ T).left = T.hom ≫ x₀ :=
 lemma comp_basePoint {T' T : Over S} (φ : T' ⟶ T) : φ ≫ basePoint hx₀ T = basePoint hx₀ T' := by
   ext
   simp [Over.w_assoc φ]
+
+open MonoidalCategory CartesianMonoidalCategory in
+open scoped CategoryTheory.MonObj in
+/-- The identity `T`-point of a monoid scheme is the base point defined by its unit section. -/
+theorem one_eq_basePoint {G : Over S} [MonObj G] (T : Over S) :
+    (1 : T ⟶ G) = basePoint (η[G].w.trans Over.tensorUnit_hom) T := by
+  apply Over.OverMorphism.ext
+  rw [Hom.one_def, Over.comp_left, Over.toUnit_left, basePoint_left]
 
 variable (f x₀)
 

@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.PicardScheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
 import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero.Basic
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The Jacobian of a curve over a field
@@ -69,6 +70,8 @@ definition.
   dimension `g`;
 * `TauCeti.AlgebraicGeometry.geometricallyIntegral_picardComponent_of_field`: the Picard
   components of a curve are geometrically integral;
+* `AlgebraicGeometry.Scheme.smoothOfRelativeDimension_jacobian`: the Jacobian is smooth of
+  relative dimension the genus of the curve;
 * `AlgebraicGeometry.Scheme.dim_jacobian`: the Jacobian of a curve has dimension the genus;
 * `AlgebraicGeometry.Scheme.isZero_jacobian_of_genus_eq_zero`: a curve of genus zero has zero
   Jacobian.
@@ -221,6 +224,14 @@ def jacobianRepresentableBy :
       forget AddCommGrpCat).RepresentableBy (jacobian f).toOver :=
   picardComponentZeroRepresentableBy f
 
+/-- Every scheme representing the degree-zero Picard sheaf of a smooth proper geometrically
+connected curve over a field is locally of finite type over that field. -/
+theorem locallyOfFiniteType_picardRepresentative {P : Over (Spec (.of k))}
+    (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy P) :
+    LocallyOfFiniteType P.hom := by
+  rw [← Over.w (hPic.uniqueUpToIso (jacobianRepresentableBy f)).hom]
+  infer_instance
+
 -- Not `@[simp]`: `simp` rewrites the type of the represented sections by `Functor.comp_obj`, after
 -- which the left-hand side no longer matches (the `simpNF` linter rejects the attribute), like the
 -- `(picardComponentRepresentableBy f d).homEquiv` lemmas in `ComponentTorsor/Basic.lean`.
@@ -306,6 +317,29 @@ theorem isoToOver_jacobianBaseChangeIso :
   -- not fire; the two remaining transports agree by proof irrelevance.
   rfl
 
+local notation "b" => Spec.map (CommRingCat.ofHom (algebraMap k K))
+local notation "J" => jacobian f
+local notation "JK" => jacobian (pullback.fst b f)
+local notation "e" => jacobianBaseChangeIso f K
+local notation "πJ" => (AbelianVariety.Hom.toSchemeHom (Iso.hom e) ≫ AbelianVariety.baseChangeπ J K)
+
+/-- The canonical comparison from the Jacobian of the base-changed curve to the original
+Jacobian is a pullback of the extension of the base field. -/
+theorem isPullback_jacobianBaseChangeIso_comp_baseChangeπ :
+    IsPullback πJ (JK).toOver.hom (J).toOver.hom b := by
+  have h : IsPullback (AbelianVariety.Hom.toSchemeHom (e).hom)
+      (JK).toOver.hom ((J).baseChange K).toOver.hom (𝟙 _) :=
+    IsPullback.of_horiz_isIso ⟨(Over.w (AbelianVariety.Hom.toOverHom (e).hom)).trans
+      (Category.comp_id _).symm⟩
+  simpa only [Category.id_comp] using h.paste_horiz ((J).isPullback_baseChangeπ K)
+
+/-- The comparison from the Jacobian of the base-changed curve to the original Jacobian
+carries the origin to the origin over the extension of the base field. -/
+theorem zeroSection_comp_jacobianBaseChangeIso_comp_baseChangeπ :
+    (JK).zeroSection ≫ πJ = b ≫ (J).zeroSection := by
+  exact (Over.one_hom_left_assoc (AbelianVariety.Hom.toOverHom (e).hom) _).trans
+    ((J).zeroSection_comp_baseChangeπ K)
+
 /-- **`jacobianBaseChangeIso` on Abel–Jacobi points.** The Abel–Jacobi image in `Jac (X_K)` of a
 point `x` of the base-changed curve `X_K`, pointed at the base change of `x₀`, carried to the base
 change of the Jacobian of `X` by `jacobianBaseChangeIso f K`, corresponds under
@@ -353,6 +387,13 @@ theorem isZero_jacobian_of_genus_eq_zero (hg : X.genus k = 0) :
   rw [AbelianVariety.isZero_iff_dim_eq_zero, ← AbelianVariety.isIso_toOver_hom_iff,
     jacobian_toOver]
   exact X.isIso_picardComponent_hom_of_genus_eq_zero (by rwa [genus_def] at hg) 0
+
+/-- The Jacobian of a smooth proper geometrically connected curve is smooth of relative
+dimension the genus of the curve. -/
+theorem smoothOfRelativeDimension_jacobian :
+    SmoothOfRelativeDimension (X.genus k) (jacobian (X ↘ Spec (.of k))).toOver.hom := by
+  rw [jacobian_toOver]
+  exact smoothOfRelativeDimension_picardComponent_of_field k X 0
 
 /-- **The Jacobian of a curve has dimension the genus.** The Jacobian `Pic⁰_{X/k}` of a smooth
 proper geometrically connected curve `X` over `k`, with or without a rational point, has

@@ -46,30 +46,37 @@ namespace TauCeti.GroupScheme
 
 open _root_.AlgebraicGeometry
 
+/-- The graph of `b` is the fibre of `(g, t) ↦ b(t)⁻¹ * g` over the identity section. -/
+theorem isPullback_lift_leftTranslationProd_inv_fst {S : Scheme.{u}} {G T : Over S}
+    [GrpObj G] (b : T ⟶ G) :
+    IsPullback (lift b (𝟙 T)).left T.hom ((leftTranslationProd b).inv ≫ fst G T).left
+      η[G].left := by
+  let e : SplitEpi G.hom := ⟨η[G].left, Over.w η[G]⟩
+  let t := leftTranslationProd b
+  have hsection : (lift (1 : T ⟶ G) (𝟙 T)).left = (e.pullback T.hom).section_ := by
+    apply e.eq_pullback_section
+    · simp [e, Hom.one_def]
+    · simp
+  have htranslate : lift (1 : T ⟶ G) (𝟙 T) ≫ t.hom = lift b (𝟙 T) := by
+    simp [t, lift_comp_leftTranslationProd_hom]
+  refine (e.isPullback_pullback_section T.hom).of_iso (Iso.refl _)
+    ((Over.forget S).mapIso t) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp only [Functor.mapIso_hom, Over.forget_map, Iso.refl_hom, Category.id_comp]
+    rw [← hsection, ← Over.comp_left, htranslate]
+  · simp
+  · simpa only [Functor.mapIso_hom, Over.forget_map, Iso.refl_hom, Category.comp_id,
+      ← Over.fst_left, ← Over.comp_left] using
+      congrArg Over.Hom.left (t.hom_inv_id_assoc (fst G T)).symm
+  · simp [e]
+
 /-- The diagonal of a group scheme is the pullback of the identity section along the morphism
 `(x, y) ↦ y⁻¹x`. -/
 theorem isPullback_diagonal_one {S : Scheme.{u}} (G : Over S) [GrpObj G] :
     IsPullback (pullback.diagonal G.hom) G.hom
       ((leftTranslationProd (𝟙 G)).inv ≫ fst G G).left η[G].left := by
-  let e : SplitEpi G.hom := ⟨η[G].left, Over.w η[G]⟩
-  let t := leftTranslationProd (𝟙 G)
-  have hsection : (lift (1 : G ⟶ G) (𝟙 G)).left = (e.pullback G.hom).section_ := by
-    apply e.eq_pullback_section
-    · simp [e, Hom.one_def]
-    · simp
-  have htranslate : lift (1 : G ⟶ G) (𝟙 G) ≫ t.hom = lift (𝟙 G) (𝟙 G) := by
-    simp [t, lift_comp_leftTranslationProd_hom]
   have hdiag : (lift (𝟙 G) (𝟙 G)).left = pullback.diagonal G.hom := by
     ext <;> simp
-  refine (e.isPullback_pullback_section G.hom).of_iso (Iso.refl _)
-    ((Over.forget S).mapIso t) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
-  · simp only [Functor.mapIso_hom, Over.forget_map, Iso.refl_hom, Category.id_comp]
-    rw [← hsection, ← Over.comp_left, htranslate, hdiag]
-  · simp
-  · simpa only [Functor.mapIso_hom, Over.forget_map, Iso.refl_hom, Category.comp_id,
-      ← Over.fst_left, ← Over.comp_left] using
-      congrArg Over.Hom.left (t.hom_inv_id_assoc (fst G G)).symm
-  · simp [e]
+  simpa only [hdiag] using isPullback_lift_leftTranslationProd_inv_fst (𝟙 G)
 
 end TauCeti.GroupScheme
 
