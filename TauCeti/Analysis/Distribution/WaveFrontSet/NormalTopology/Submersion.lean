@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Submersion
 import TauCeti.Algebra.Module.ZLattice.Scaling
-import TauCeti.Analysis.Normed.Module.Cone
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Continuity of the pullback along a surjective linear map in the normal topology
@@ -99,7 +99,7 @@ private theorem exists_seminorm_localFourier_le (hAΩ : MapsTo A Ω Ω')
           u.toDistribution).localFourier j.cutoff ξ‖ ≤ p u := by
   rcases j.cone.eq_empty_or_nonempty with hV | ⟨ξ₀, hξ₀⟩
   · exact ⟨0, continuous_const, fun u ξ hξ ↦ by simp [hV] at hξ⟩
-  have hV0 := j.isClosed_cone.zero_mem_of_smul_mem j.smul_mem_cone hξ₀
+  have hV0 := (TauCeti.isConic_iff.2 j.smul_mem_cone).zero_mem j.isClosed_cone ⟨_, hξ₀⟩
   -- No covector of `Γ` over `A '' supp φ` is sent by `Aᵀ` into `V`.
   have hKV : ∀ y ∈ A '' tsupport j.cutoff, ∀ η, (y, η) ∈ Γ → (A†) η ∉ j.cone := by
     rintro _ ⟨x, hx, rfl⟩ η hη hηV
@@ -133,7 +133,7 @@ private theorem exists_seminorm_localFourier_zero_le (hAΩ : MapsTo A Ω Ω')
     ContinuousLinearMap.adjoint_injective_iff_denseRange.2 hA.denseRange
   obtain ⟨ε, hε, χ, hχ1, hχΓ⟩ := exists_cutoff_eqOn_one_forall_notMem (A†) hΓ hcone hΓ0
     (K.isCompact.image A.continuous) (image_subset_iff.2 fun x hx ↦ hAΩ (hKΩ hx))
-    isClosed_singleton (mem_singleton 0) forall_smul_mem_singleton_zero fun y _ η hη h0 ↦
+    isClosed_singleton (mem_singleton 0) (isConic_iff.1 isConic_singleton_zero) fun y _ η hη h0 ↦
       hΓ0 _ hη ((map_eq_zero_iff _ hinj).1 (mem_singleton_iff.1 h0))
   obtain ⟨L, _, _, hL⟩ :=
     ZLattice.exists_forall_add_mem_eq_zero_of_isBounded χ.hasCompactSupport.isCompact.isBounded

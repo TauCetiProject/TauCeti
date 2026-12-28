@@ -232,6 +232,18 @@ theorem continuous_entry (t : Trivialization V (π V E)) [MemTrivializationAtlas
     Continuous (entry (m := m) t ψ hψ v t' χ hχ ℓ) :=
   continuous_iff.1 continuous_id t ψ hψ v t' χ hχ ℓ
 
+/-- Continuity into the operators of order `m` only depends on the value of `m`, not on the way it
+is written. -/
+theorem continuous_mk_congr
+    {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {m' : ℝ} (h : m = m') {hP : ∀ x, P x ∈ sectionClassicalPseudodifferentialOperators m}
+    (hc : Continuous fun x ↦
+      (⟨P x, hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m)) :
+    Continuous fun x ↦
+      (⟨P x, h ▸ hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m') := by
+  subst h
+  exact hc
+
 /-! ### The Hausdorff property -/
 
 section Separation

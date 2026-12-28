@@ -244,7 +244,7 @@ private theorem exists_holderOnWith_gradient_of_holderOnWith_value
       ∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), edist x y ≤ d :=
     ⟨_, fun _ hx _ hy => Metric.edist_le_diam_of_mem hΩ.closure hx hy⟩
   obtain ⟨C, hC, H⟩ := exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule hβ hβ1 hβα'
-    hq hβq hΩ (forall_frontier_chart_of_le hα'α hα'1 hbdry) lam Lam
+    (two_pos.trans_le hq).ne' hβq hΩ (forall_frontier_chart_of_le hα'α hα'1 hbdry) lam Lam
     (Kx * d ^ ((α : ℝ) - α') + L * (Kw * d ^ ((γ : ℝ) - α')) : ℝ≥0)
   set Q : ℝ := D * d ^ ((α : ℝ) - α') + D + D + D * d ^ ((α : ℝ) - α') + D with hQ_def
   refine ⟨C * Q, by positivity,

@@ -248,6 +248,19 @@ theorem IsNondegenerate.map_smul_of_map_inr_smul (hM : IsNondegenerate A H M) {N
 
 variable [IsIdempotented H]
 
+/-- Let `φ : H → H` commute with right multiplications. Then `φ(e) • m` is the same for all `e : H`
+with `e • m = m`: for a local unit `f` of `e` and `e'`, both `φ(e) • m` and `φ(e') • m` are equal to
+`φ(f) • m`. -/
+theorem inr_map_smul_eq_of_smul_eq (φ : H → H) (hφ : ∀ x y, φ (x * y) = φ x * y) {m : M} {e e' : H}
+    (he : (e : Unitization A H) • m = m) (he' : (e' : Unitization A H) • m = m) :
+    (φ e : Unitization A H) • m = (φ e' : Unitization A H) • m := by
+  classical
+  obtain ⟨f, -, hf⟩ := IsIdempotented.exists_isIdempotentElem {e, e'}
+  have key {e : H} (hfe : f * e = e) (he : (e : Unitization A H) • m = m) :
+      (φ e : Unitization A H) • m = (φ f : Unitization A H) • m := by
+    rw [← hfe, hφ, Unitization.inr_mul, mul_smul, he]
+  rw [key (hf e (by simp)).1 he, key (hf e' (by simp)).1 he']
+
 /-- Over an idempotented algebra `H`, an element lies in `H • M` exactly when some idempotent of
 `H` fixes it. -/
 theorem mem_nondegeneratePart_iff {m : M} :

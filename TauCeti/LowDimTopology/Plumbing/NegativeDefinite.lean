@@ -10,6 +10,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Finite.Basic
+public import TauCeti.LinearAlgebra.Matrix.Signature
 public import TauCeti.LowDimTopology.Plumbing.IntersectionForm
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -49,6 +50,8 @@ computations.
   self-pairing inequality characterizes negative-definiteness.
 * `TauCeti.PlumbingGraph.isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg`: so does
   the same inequality on nonzero rational vectors.
+* `TauCeti.PlumbingGraph.isNegativeDefinite_iff_signature_eq_neg_card`: so does the signature
+  `-|V|`.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.dotProduct_map_intCast_mulVec_nonpos`: the form is
   nonpositive on rational vectors.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.intersectionForm_self_nonpos`: the self-pairing is
@@ -122,6 +125,16 @@ theorem isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg :
   rw [isNegativeDefinite_iff, ← Matrix.posDef_map_intCast_iff (K := ℚ),
     Matrix.map_neg _ fun a => Int.cast_neg a, Matrix.posDef_iff_dotProduct_mulVec]
   simp only [hH, true_and, Matrix.neg_mulVec, dotProduct_neg, star_trivial, neg_pos]
+
+/-- **Negative-definiteness through the signature.** A plumbing with vertex set `V` is negative
+definite exactly when its intersection form has signature `-|V|`. -/
+theorem isNegativeDefinite_iff_signature_eq_neg_card :
+    P.IsNegativeDefinite ↔
+      (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature = -Fintype.card V := by
+  rw [Matrix.signature_eq_neg_card_iff,
+    isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg]
+  exact forall₂_congr fun x _ => by
+    rw [neg_apply, Matrix.toQuadraticForm'_apply, neg_pos]
 
 /-- On a negative-definite plumbing the intersection matrix is nonpositive on every rational
 vector. -/
