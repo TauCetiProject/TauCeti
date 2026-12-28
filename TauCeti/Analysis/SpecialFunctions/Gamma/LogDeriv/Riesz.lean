@@ -83,8 +83,8 @@ theorem summable_rieszGammaCorrection {a d y : ℝ} (ha : 0 < a) (hd : 0 < d) (h
 
 /-- The gamma correction decays at least as fast as `y ^ (-a)` on `[1, ∞)`. -/
 theorem exists_norm_rieszGammaCorrection_le {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
-    ∃ C : ℝ, ∀ y ≥ 1, ‖rieszGammaCorrection a d y‖ ≤ C * y ^ (-a) := by
-  refine ⟨∑' n, |gammaWeight a d n|, fun y hy ↦ ?_⟩
+    ∃ C ≥ (0 : ℝ), ∀ y ≥ 1, ‖rieszGammaCorrection a d y‖ ≤ C * y ^ (-a) := by
+  refine ⟨∑' n, |gammaWeight a d n|, tsum_nonneg (fun _ ↦ abs_nonneg _), fun y hy ↦ ?_⟩
   rw [rieszGammaCorrection_def, ← tsum_mul_right]
   apply (norm_tsum_le_tsum_norm (summable_rieszGammaCorrection ha hd hy).norm).trans
   refine Summable.tsum_le_tsum ?_ (summable_rieszGammaCorrection ha hd hy).norm
@@ -115,7 +115,7 @@ theorem continuousOn_rieszGammaCorrection {a d : ℝ} (ha : 0 < a) (hd : 0 < d) 
 theorem integrableOn_rieszGammaCorrection_mul_cpow {a d : ℝ} {s : ℂ}
     (ha : 0 < a) (hd : 0 < d) (hs : -a < s.re) :
     IntegrableOn (fun y : ℝ ↦ rieszGammaCorrection a d y * (y : ℂ) ^ (-s - 1)) (Ioi 1) := by
-  obtain ⟨C, hC⟩ := exists_norm_rieszGammaCorrection_le ha hd
+  obtain ⟨C, -, hC⟩ := exists_norm_rieszGammaCorrection_le ha hd
   refine ((integrableOn_Ioi_rpow_of_lt (by linarith : -s.re - a - 1 < -1)
     zero_lt_one).const_mul C).mono' ?_ ?_
   · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
