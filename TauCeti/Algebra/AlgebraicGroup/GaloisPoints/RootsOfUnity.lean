@@ -24,7 +24,7 @@ Both maps are defined for a commutative semiring `k` and a commutative `k`-algeb
 
 ## Main results
 
-* `TauCeti.GaloisPoints.rootsOfUnityEquiv_smul`: this isomorphism is Galois equivariant.
+* `AlgEquiv.rootsOfUnityEquiv_smul`: this isomorphism is Galois equivariant.
 
 ## References
 
@@ -56,14 +56,15 @@ theorem rootsOfUnityEquiv_apply
 
 /-- The point of a root of unity `ζ` has the value `ζ` on the standard generator of `ℤ/n`. -/
 @[simp]
-theorem equiv_symm_rootsOfUnityEquiv_symm_apply (ζ : rootsOfUnity n L) :
+theorem _root_.rootsOfUnity.equiv_symm_rootsOfUnityEquiv_symm_apply
+    (ζ : rootsOfUnity n L) :
     ((equiv k _ L).symm ((rootsOfUnityEquiv k L n).symm ζ)).ofConv
       (MonoidAlgebra.single (RootsOfUnityGroup.generator n) 1) = ((ζ : Lˣ) : L) := by
   rw [← rootsOfUnityEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- The identification of `μ_n(L)` with the roots of unity is Galois equivariant. -/
 @[simp]
-theorem rootsOfUnityEquiv_smul (σ : L ≃ₐ[k] L)
+theorem _root_.AlgEquiv.rootsOfUnityEquiv_smul (σ : L ≃ₐ[k] L)
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     rootsOfUnityEquiv k L n (σ • x) = σ • rootsOfUnityEquiv k L n x := by
   ext
@@ -90,10 +91,10 @@ theorem toUnits_injective :
 
 /-- The inclusion commutes with the Galois action. -/
 -- `toUnits_apply` already simplifies the left side.
-theorem toUnits_smul (σ : L ≃ₐ[k] L)
+theorem _root_.AlgEquiv.toUnits_smul (σ : L ≃ₐ[k] L)
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     toUnits (σ • x) = σ • toUnits x := by
-  rw [toUnits_apply, rootsOfUnityEquiv_smul, rootsOfUnity.coe_smul, toUnits_apply]
+  rw [toUnits_apply, σ.rootsOfUnityEquiv_smul, rootsOfUnity.coe_smul, toUnits_apply]
 
 /-- The underlying unit of a point of `μ_n` has `n`th power one. -/
 -- `toUnits_apply` already simplifies the left side.
