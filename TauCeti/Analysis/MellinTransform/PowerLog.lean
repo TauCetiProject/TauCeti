@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.MellinTransform
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -22,8 +21,7 @@ On `(1, ∞)`, the integral of `y ^ p * (log y) ^ k` converges absolutely exactl
 `Re p < -1`, and is `k! / (-(p + 1)) ^ (k + 1)`. With `y = exp u` the integrand,
 including the Jacobian, becomes an exponentially damped monomial. The affine-logarithm
 case evaluates the elementary terms in smoothed prime sums: `y * (c - log y)` at a pole at
-one and `a + b * log y` for the contribution at zero. For a power alone, `hasMellin_cpow_Ioi` is
-the statement as a Mellin transform.
+one and `a + b * log y` for the contribution at zero.
 
 On `(0, 1]` the substitution `y ↦ y⁻¹` turns the same integral, for `-1 < Re p`, into
 `(-1) ^ k * k! / (p + 1) ^ (k + 1)`. For every `p ≠ -1`, the integral over `[ε, 1]` differs from
@@ -117,24 +115,6 @@ theorem integral_cpow_mul_affine_log_Ioi_one (a b : ℂ) {p : ℂ} (hp : p.re < 
   rw [integral_add (h0.const_mul a) (h1.const_mul b), integral_const_mul, integral_const_mul,
     integral_cpow_mul_log_pow_Ioi_one hp 0, integral_cpow_mul_log_pow_Ioi_one hp 1]
   simp [div_eq_mul_inv]
-
-/-- The Mellin transform of a power `t ^ a` restricted to `(1, ∞)`: for `Re s + Re a < 0` it
-converges at `s`, with value `-1 / (s + a)`. The restriction to `(0, 1]` is Mathlib's
-`hasMellin_cpow_Ioc`. -/
-theorem _root_.hasMellin_cpow_Ioi (a : ℂ) {s : ℂ} (hs : s.re + a.re < 0) :
-    HasMellin ((Ioi 1).indicator (fun t ↦ (t : ℂ) ^ a : ℝ → ℂ)) s (-1 / (s + a)) := by
-  have hp : (s - 1 + a).re < -1 := by
-    simp only [add_re, sub_re, one_re]
-    linarith
-  have heq : EqOn (fun t : ℝ ↦ (t : ℂ) ^ (s - 1 + a))
-      (fun t ↦ (t : ℂ) ^ (s - 1) • (t : ℂ) ^ a) (Ioi 1) := fun t (ht : 1 < t) ↦
-    cpow_add _ _ (ofReal_ne_zero.2 (one_pos.trans ht).ne')
-  refine ⟨(mellinConvergent_indicator_Ioi_iff zero_le_one).2
-    ((integrableOn_Ioi_cpow_of_lt hp one_pos).congr_fun heq measurableSet_Ioi), ?_⟩
-  rw [mellin_indicator_Ioi _ zero_le_one, ← setIntegral_congr_fun measurableSet_Ioi heq,
-    integral_Ioi_cpow_of_lt hp one_pos, ofReal_one, one_cpow]
-  congr 1
-  ring
 
 /-! ### Lower integrals over `(0, 1]` and `[ε, 1]` -/
 
