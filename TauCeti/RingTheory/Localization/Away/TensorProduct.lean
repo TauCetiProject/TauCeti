@@ -28,7 +28,7 @@ universe u
 /-- Tensoring with an algebra inverting a nonunit does not reflect isomorphisms of modules.
 In particular this applies to localization away from that nonunit. -/
 theorem not_reflectsIsomorphisms_tensorLeft {R : Type u} [CommRing R] {f : R}
-    (A : Type u) [CommRing A] [Algebra R A] (hu : IsUnit (algebraMap R A f)) (hf : ¬ IsUnit f) :
+    (A : Type u) [Ring A] [Algebra R A] (hu : IsUnit (algebraMap R A f)) (hf : ¬ IsUnit f) :
     ¬ (tensorLeft (ModuleCat.of R A)).ReflectsIsomorphisms := by
   intro h
   let X := ModuleCat.of R (R ⧸ Ideal.span {f})

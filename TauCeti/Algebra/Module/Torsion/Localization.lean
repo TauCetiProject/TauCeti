@@ -215,9 +215,9 @@ theorem baseChange_bijective_iff_injective_and_isTorsion'_coker [Module.IsTorsio
 
 end Localization
 
-section Inverting
+section InvertingTensor
 
-variable {S : Submonoid R} {B : Type*} [CommRing B] [Algebra R B]
+variable {S : Submonoid R} {B : Type*} [Ring B] [Algebra R B]
 
 /-- If `s` becomes the unit `u` of `B`, then `b ⊗ x = (u⁻¹ b) ⊗ (s • x)` in `B ⊗[R] M`. -/
 theorem _root_.TensorProduct.tmul_eq_inv_mul_tmul_smul {s : R} {u : Bˣ}
@@ -241,6 +241,14 @@ theorem _root_.Module.IsTorsion'.subsingleton_tensorProduct (hM : Module.IsTorsi
     obtain ⟨u, hu⟩ := hS s hs
     rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsx, TensorProduct.tmul_zero]
   | add x y hx hy => rw [hx, hy, add_zero]
+
+end InvertingTensor
+
+section Inverting
+
+variable {S : Submonoid R} {B : Type*} [CommRing B] [Algebra R B]
+variable (hS : ∀ s ∈ S, IsUnit (algebraMap R B s))
+include hS
 
 /-- If the cokernel of `f` is `S`-torsion, then the base change of `f` to any algebra in which
 every element of `S` becomes a unit is surjective. Unlike
@@ -307,7 +315,7 @@ end LinearMap
 
 /-- Base change to an algebra in which `f` is a unit kills the quotient by `(f)`. -/
 theorem IsLocalization.Away.subsingleton_tensorProduct_quotient_span_singleton
-    {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {f : R}
+    {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {f : R}
     (hu : IsUnit (algebraMap R A f)) : Subsingleton (A ⊗[R] (R ⧸ Ideal.span {f})) := by
   refine Module.IsTorsion'.subsingleton_tensorProduct (S := Submonoid.powers f) ?_ ?_
   · exact fun s hs ↦ hu.algebraMap_powers ⟨s, hs⟩
