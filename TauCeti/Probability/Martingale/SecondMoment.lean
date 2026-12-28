@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -180,9 +181,6 @@ theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [Norme
   have hΔ : MemLp (fun ω ↦ T (v ω) (X j ω - X i ω)) p μ :=
     T.memLp_of_bilin p (memLp_top_of_bound (hv.mono (ℱ.le i)) C hC)
       (hXj.sub (hX.memLp_of_le hij (ENNReal.HolderConjugate.one_le p q) hXj))
-  have hint {Z : Ω → F} (hZ : MemLp Z q μ) :
-      Integrable (fun ω ↦ T (v ω) (X j ω - X i ω) (Z ω)) μ :=
-    memLp_one_iff_integrable.1 ((ContinuousLinearMap.id ℝ (F →L[ℝ] G)).memLp_of_bilin 1 hΔ hZ)
   -- `∫ T v (X j - X i) (Y k - Y j) = 0`: the first factors are known at time `j`.
   have h₁ : ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω - Y j ω) ∂μ = 0 :=
     hY.integral_bilin_sub_eq_zero (.id ℝ (F →L[ℝ] G)) hjk
@@ -200,8 +198,8 @@ theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [Norme
     · refine integral_eq_zero_of_ae ?_
       filter_upwards [hY.ae_eq_zero_of_not_sigmaFinite hσi] with ω h
       simp [h]
-  have h₃ := integral_sub (hint hYk) (hint hYj)
-  have h₄ := integral_sub (hint hYj) (hint hYi)
+  have h₃ := integral_sub (hΔ.integrable_apply hYk) (hΔ.integrable_apply hYj)
+  have h₄ := integral_sub (hΔ.integrable_apply hYj) (hΔ.integrable_apply hYi)
   simp only [← map_sub] at h₃ h₄
   rw [h₄, h₂, sub_zero, ← sub_eq_zero, ← h₃, h₁]
 
