@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Comparison
+import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 
 /-!
 # Averaging with large periodic additive forcing
@@ -97,16 +98,16 @@ theorem _root_.Continuous.uncurry_transformedField [Add X] [TopologicalSpace X] 
     (hG : Continuous G) : Continuous (Function.uncurry (transformedField f G)) :=
   hf.comp (continuous_fst.prodMk (continuous_snd.add (hG.comp continuous_fst)))
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
-
 /-- The transformed field has the same Lipschitz constant in the state as the field. -/
-theorem lipschitzWith_transformedField {L : ℝ≥0} {f : ℝ → E → F} {τ : ℝ}
-    (hf : LipschitzWith L (f τ)) (G : ℝ → E) : LipschitzWith L (transformedField f G τ) :=
+theorem lipschitzWith_transformedField [SeminormedAddCommGroup X] [PseudoMetricSpace Y] {L : ℝ≥0}
+    {f : ℝ → X → Y} {τ : ℝ} (hf : LipschitzWith L (f τ)) (G : ℝ → X) :
+    LipschitzWith L (transformedField f G τ) :=
   LipschitzWith.of_dist_le_mul fun x y => by
     simpa only [transformedField_apply, dist_add_right] using hf.dist_le_mul (x + G τ) (y + G τ)
 
 /-- The state derivative of the transformed field is the transformed state derivative. -/
-theorem hasFDerivAt_transformedField [NormedSpace ℝ E] [NormedSpace ℝ F] {f : ℝ → E → F}
+theorem hasFDerivAt_transformedField {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → E → F}
     {Df : ℝ → E → E →L[ℝ] F} {G : ℝ → E} {τ : ℝ} {x : E}
     (hf : HasFDerivAt (f τ) (Df τ (x + G τ)) (x + G τ)) :
     HasFDerivAt (transformedField f G τ) (transformedField Df G τ x) x :=
@@ -127,10 +128,8 @@ theorem isIntegralCurveOn_transformedField_iff (hG : ∀ τ, HasDerivAt G (g τ)
     IsIntegralCurveOn (fun t => θ t - G (α + ω * t))
         (fun t => transformedField f G (α + ω * t)) s ↔
       IsIntegralCurveOn θ (fun t x => f (α + ω * t) x + ω • g (α + ω * t)) s := by
-  have hGω (t : ℝ) : HasDerivWithinAt (fun t => G (α + ω * t)) (ω • g (α + ω * t)) s t := by
-    have hτ : HasDerivWithinAt (fun t => α + ω * t) ω s t := by
-      simpa using (((hasDerivAt_id t).const_mul ω).const_add α).hasDerivWithinAt
-    exact (hG _).scomp_hasDerivWithinAt t hτ
+  have hGω (t : ℝ) : HasDerivWithinAt (fun t => G (α + ω * t)) (ω • g (α + ω * t)) s t :=
+    (hG _).comp_const_add_mul.hasDerivWithinAt
   refine forall₂_congr fun t _ => ?_
   simp only [transformedField_apply, sub_add_cancel]
   exact ⟨fun h => by simpa using h.fun_add (hGω t), fun h => by simpa using h.fun_sub (hGω t)⟩
