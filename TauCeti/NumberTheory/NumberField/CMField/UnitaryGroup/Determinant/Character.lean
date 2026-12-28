@@ -38,6 +38,11 @@ The three factorization identities compute the characters of the large terms in
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). Their proofs
 here are independent.
+
+`TauCeti.adelicUnitaryGroup.norm_map_apply_det_ofFinite_eq_one_complex` is the complex counterpart
+of `New.AutChar.HasWeight.norm_apply_detFin_eq_one` in
+`src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of the same repository and commit, and its
+proof is adapted from there.
 -/
 
 public section

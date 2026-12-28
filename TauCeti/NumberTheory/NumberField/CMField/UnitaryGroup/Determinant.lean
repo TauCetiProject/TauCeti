@@ -61,6 +61,9 @@ determinant.
 `src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean).
+`TauCeti.adelicUnitaryGroup.exists_det_ofFinite_eq_ideleDivConj` is the Hilbert 90 step of
+`New.AutChar.HasWeight.norm_apply_detFin_eq_one` in
+`src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of the same repository and commit.
 -/
 
 public section
