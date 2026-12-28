@@ -40,6 +40,10 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 
 ## Main results
 
+* `TauCeti.norm_le_of_halves`: geometric decay under repeated splitting of weighted intervals.
+* `TauCeti.ControlOn.exists_toFun_le_half`: an interval can be split to halve the control.
+* `TauCeti.ControlOn.eq_zero_of_norm_le_mul_rpow`: an additive map bounded by `C ω(s, t) ^ θ`
+  with `θ > 1` vanishes on the simplex.
 * `TauCeti.ControlOn.toFun_le_toFun_right`, `TauCeti.ControlOn.toFun_le_toFun_left`,
   `TauCeti.ControlOn.toFun_le_toFun_of_le`: a control is monotone under enlarging the interval.
 * `TauCeti.ControlOn.sum_toFun_le`: along a monotone sequence in `s`, the control of the pieces
@@ -200,6 +204,90 @@ theorem length_toFun (s : Set ℝ) (a b : ℝ) : (length s).toFun a b = Real.toN
   (rfl)
 
 end ControlOn
+
+/-- If each increment splits into two increments of the preceding level and the sum of their
+weights is at most `r` times the original weight, the initial norm bound gains a factor `r ^ n`
+at level `n`. -/
+theorem norm_le_of_halves {ι F : Type*} [Preorder ι] [SeminormedAddGroup F] {a b : ι}
+    {G : ℕ → ι → ι → F} {w : ι → ι → ℝ} {r : ℝ} (hr : 0 ≤ r)
+    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ w s t)
+    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
+      ∃ u, s ≤ u ∧ u ≤ t ∧ G (n + 1) s t = G n s u + G n u t ∧
+        w s u + w u t ≤ w s t * r)
+    (n : ℕ) {s t : ι} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    ‖G n s t‖ ≤ w s t * r ^ n := by
+  induction n generalizing s t with
+  | zero => simpa using h0 s t hs hst ht
+  | succ n ih =>
+    obtain ⟨u, hsu, hut, hG, hw⟩ := hsucc n s t hs hst ht
+    rw [hG, pow_succ', ← mul_assoc]
+    refine (norm_add_le _ _).trans ((add_le_add (ih hs hsu (hut.trans ht))
+      (ih (hs.trans hsu) hut ht)).trans ?_)
+    rw [← add_mul]
+    exact mul_le_mul_of_nonneg_right hw (pow_nonneg hr _)
+
+section Uniqueness
+
+open Filter
+
+variable {ι : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [DenselyOrdered ι] {a b : ι}
+
+/-- A control on `[a, b]` can be split in halves: for `a ≤ s ≤ t ≤ b` there is `u ∈ [s, t]` with
+`ω(s, u) ≤ ω(s, t) / 2` and `ω(u, t) ≤ ω(s, t) / 2`. -/
+theorem ControlOn.exists_toFun_le_half (ω : ControlOn ι (Icc a b)) {s t : ι} (hs : a ≤ s)
+    (hst : s ≤ t) (ht : t ≤ b) :
+    ∃ u, s ≤ u ∧ u ≤ t ∧ (ω.toFun s u : ℝ) ≤ ω.toFun s t / 2 ∧
+      (ω.toFun u t : ℝ) ≤ ω.toFun s t / 2 := by
+  -- The intermediate value theorem for `r ↦ ω(s, r) - ω(r, t)` gives `ω(s, u) = ω(u, t)`.
+  have hmem {r : ι} (hr : r ∈ Icc s t) : r ∈ Icc a b := ⟨hs.trans hr.1, hr.2.trans ht⟩
+  have hf : ContinuousOn (fun r ↦ (ω.toFun s r : ℝ) - ω.toFun r t) (Icc s t) := by
+    refine (NNReal.continuous_coe.comp_continuousOn (ω.continuous.comp
+      (continuousOn_const.prodMk continuousOn_id) fun r hr ↦ ⟨⟨⟨hs, hst.trans ht⟩, hmem hr⟩,
+        hr.1⟩)).sub (NNReal.continuous_coe.comp_continuousOn (ω.continuous.comp
+      (continuousOn_id.prodMk continuousOn_const) fun r hr ↦ ⟨⟨hmem hr, ⟨hs.trans hst, ht⟩⟩,
+        hr.2⟩))
+  obtain ⟨u, hu, hu0⟩ := intermediate_value_Icc hst hf
+    (show (0 : ℝ) ∈ Icc _ _ by simp [ω.zero_diag])
+  have hsup := ω.superadd ⟨hs, hst.trans ht⟩ (hmem hu) ⟨hs.trans hst, ht⟩ hu.1 hu.2
+  rw [← NNReal.coe_le_coe, NNReal.coe_add] at hsup
+  exact ⟨u, hu.1, hu.2, by linarith [sub_eq_zero.mp hu0], by linarith [sub_eq_zero.mp hu0]⟩
+
+/-- **Uniqueness in the sewing lemma with a control.** Let `ω` be a control on `[a, b]` and
+`θ > 1`. A map `D` that is additive on the simplex of `[a, b]` and satisfies
+`‖D s t‖ ≤ C ω(s, t) ^ θ` there vanishes on that simplex. -/
+theorem ControlOn.eq_zero_of_norm_le_mul_rpow {F : Type*} [NormedAddGroup F]
+    (ω : ControlOn ι (Icc a b)) {θ : ℝ} (hθ : 1 < θ)
+    {C : ℝ} {D : ι → ι → F}
+    (hD : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → D s t = D s u + D u t)
+    (hDω : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖D s t‖ ≤ C * (ω.toFun s t : ℝ) ^ θ)
+    {s t : ι} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : D s t = 0 := by
+  -- Halving the control `k` times gives `‖D s t‖ ≤ C⁺ ω(s, t) ^ θ (2 ^ (1 - θ)) ^ k`.
+  set r : ℝ := 2 ^ (1 - θ) with hr
+  have hr0 : 0 ≤ r := by positivity
+  let w := fun s t ↦ max C 0 * (ω.toFun s t : ℝ) ^ θ
+  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
+  have hlim : Tendsto (fun k : ℕ ↦ w s t * r ^ k) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul (w s t)
+  refine norm_le_zero_iff.mp (ge_of_tendsto' hlim fun k ↦
+    norm_le_of_halves (G := fun _ ↦ D) (w := w) hr0 ?_ ?_ k hs hst ht)
+  · intro s t hs hst ht
+    exact (hDω s t hs hst ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (Real.rpow_nonneg (NNReal.coe_nonneg _) _))
+  · intro _ s t hs hst ht
+    obtain ⟨u, hsu, hut, h₁, h₂⟩ := ω.exists_toFun_le_half hs hst ht
+    refine ⟨u, hsu, hut, hD s u t hs hsu hut ht, ?_⟩
+    dsimp only [w]
+    rw [← mul_add, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
+    have hθ0 : 0 ≤ θ := by linarith
+    refine (add_le_add (Real.rpow_le_rpow (NNReal.coe_nonneg _) h₁ hθ0)
+      (Real.rpow_le_rpow (NNReal.coe_nonneg _) h₂ hθ0)).trans_eq ?_
+    rw [Real.div_rpow (NNReal.coe_nonneg _) zero_le_two, hr,
+      Real.rpow_sub zero_lt_two, Real.rpow_one]
+    ring
+
+end Uniqueness
 
 /-- **A path controlled by a control has finite variation.** Let `ω` be a control on `[a, b]`,
 `α > 0` and `C ∈ [0, ∞]`. If `edist (f y) (f x) ≤ C ω(x, y) ^ α` for `a ≤ x ≤ y ≤ b`, then the

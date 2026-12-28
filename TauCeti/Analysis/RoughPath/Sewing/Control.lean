@@ -34,8 +34,6 @@ constant `K = 1 / (1 - 2 ^ (1 - θ))`.
   `‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ω(s, t) ^ θ`.
 * `TauCeti.hasPartitionLimit_sewing_control`: the Riemann sums of `Ξ` converge to `sewing Ξ`.
 * `TauCeti.sewing_spec_control`: the three statements together.
-* `TauCeti.ControlOn.eq_zero_of_norm_le_mul_rpow`: uniqueness; an additive map bounded by
-  `C ω(s, t) ^ θ` vanishes, by halving the control (`TauCeti.ControlOn.exists_toFun_le_half`).
 
 ## References
 
@@ -242,74 +240,5 @@ theorem sewing_spec_control (hθ : 1 < θ) (ω : ControlOn ℝ (Icc a b))
     fun _ _ hs _ ht ↦ hasPartitionLimit_sewing_control hθ ω hδ hs ht⟩
 
 end Control
-
-section Uniqueness
-
-variable {a b : ℝ}
-
-/-- A control on `[a, b]` can be split in halves: for `a ≤ s ≤ t ≤ b` there is `u ∈ [s, t]` with
-`ω(s, u) ≤ ω(s, t) / 2` and `ω(u, t) ≤ ω(s, t) / 2`. -/
-theorem ControlOn.exists_toFun_le_half (ω : ControlOn ℝ (Icc a b)) {s t : ℝ} (hs : a ≤ s)
-    (hst : s ≤ t) (ht : t ≤ b) :
-    ∃ u, s ≤ u ∧ u ≤ t ∧ (ω.toFun s u : ℝ) ≤ ω.toFun s t / 2 ∧
-      (ω.toFun u t : ℝ) ≤ ω.toFun s t / 2 := by
-  -- The intermediate value theorem for `r ↦ ω(s, r) - ω(r, t)` gives `ω(s, u) = ω(u, t)`.
-  have hmem {r : ℝ} (hr : r ∈ Icc s t) : r ∈ Icc a b := ⟨hs.trans hr.1, hr.2.trans ht⟩
-  have hf : ContinuousOn (fun r ↦ (ω.toFun s r : ℝ) - ω.toFun r t) (Icc s t) := by
-    refine (NNReal.continuous_coe.comp_continuousOn (ω.continuous.comp
-      (continuousOn_const.prodMk continuousOn_id) fun r hr ↦ ⟨⟨⟨hs, hst.trans ht⟩, hmem hr⟩,
-        hr.1⟩)).sub (NNReal.continuous_coe.comp_continuousOn (ω.continuous.comp
-      (continuousOn_id.prodMk continuousOn_const) fun r hr ↦ ⟨⟨hmem hr, ⟨hs.trans hst, ht⟩⟩,
-        hr.2⟩))
-  obtain ⟨u, hu, hu0⟩ := intermediate_value_Icc hst hf
-    (show (0 : ℝ) ∈ Icc _ _ by simp [ω.zero_diag])
-  have hsup := ω.superadd ⟨hs, hst.trans ht⟩ (hmem hu) ⟨hs.trans hst, ht⟩ hu.1 hu.2
-  rw [← NNReal.coe_le_coe, NNReal.coe_add] at hsup
-  exact ⟨u, hu.1, hu.2, by linarith [sub_eq_zero.mp hu0], by linarith [sub_eq_zero.mp hu0]⟩
-
-/-- **Uniqueness in the sewing lemma with a control.** Let `ω` be a control on `[a, b]` and
-`θ > 1`. A map `D` that is additive on the simplex of `[a, b]` and satisfies
-`‖D s t‖ ≤ C ω(s, t) ^ θ` there vanishes on that simplex. -/
-theorem ControlOn.eq_zero_of_norm_le_mul_rpow (ω : ControlOn ℝ (Icc a b)) (hθ : 1 < θ)
-    {C : ℝ} {D : ℝ → ℝ → E}
-    (hD : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → D s t = D s u + D u t)
-    (hDω : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖D s t‖ ≤ C * (ω.toFun s t : ℝ) ^ θ)
-    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : D s t = 0 := by
-  -- Halving the control `k` times gives `‖D s t‖ ≤ C⁺ (2 ^ (1 - θ)) ^ k ω(s, t) ^ θ`.
-  set r : ℝ := 2 ^ (1 - θ) with hr
-  have hr0 : 0 ≤ r := by positivity
-  have hk (k : ℕ) : ∀ s t, a ≤ s → s ≤ t → t ≤ b →
-      ‖D s t‖ ≤ max C 0 * r ^ k * (ω.toFun s t : ℝ) ^ θ := by
-    induction k with
-    | zero =>
-      intro s t hs hst ht
-      rw [pow_zero, mul_one]
-      exact (hDω s t hs hst ht).trans (by gcongr; exact le_max_left _ _)
-    | succ k ih =>
-      intro s t hs hst ht
-      obtain ⟨u, hsu, hut, h₁, h₂⟩ := ω.exists_toFun_le_half hs hst ht
-      have h₁' := Real.rpow_le_rpow (NNReal.coe_nonneg _) h₁ (by linarith : 0 ≤ θ)
-      have h₂' := Real.rpow_le_rpow (NNReal.coe_nonneg _) h₂ (by linarith : 0 ≤ θ)
-      have hhalf : 2 * ((ω.toFun s t : ℝ) / 2) ^ θ = r * (ω.toFun s t : ℝ) ^ θ := by
-        rw [Real.div_rpow (NNReal.coe_nonneg _) zero_le_two, hr,
-          Real.rpow_sub zero_lt_two, Real.rpow_one]
-        ring
-      have hC : 0 ≤ max C 0 * r ^ k := by positivity
-      rw [hD s u t hs hsu hut ht]
-      calc ‖D s u + D u t‖ ≤ ‖D s u‖ + ‖D u t‖ := norm_add_le _ _
-        _ ≤ max C 0 * r ^ k * (ω.toFun s u : ℝ) ^ θ +
-            max C 0 * r ^ k * (ω.toFun u t : ℝ) ^ θ :=
-          add_le_add (ih s u hs hsu (hut.trans ht)) (ih u t (hs.trans hsu) hut ht)
-        _ ≤ max C 0 * r ^ k * (2 * ((ω.toFun s t : ℝ) / 2) ^ θ) := by
-          rw [two_mul, mul_add]
-          exact add_le_add (mul_le_mul_of_nonneg_left h₁' hC) (mul_le_mul_of_nonneg_left h₂' hC)
-        _ = max C 0 * r ^ (k + 1) * (ω.toFun s t : ℝ) ^ θ := by rw [hhalf, pow_succ]; ring
-  have hlim : Tendsto (fun k : ℕ ↦ max C 0 * r ^ k * (ω.toFun s t : ℝ) ^ θ) atTop (𝓝 0) := by
-    have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
-    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul (max C 0)).mul_const
-      ((ω.toFun s t : ℝ) ^ θ)
-  exact norm_le_zero_iff.mp (ge_of_tendsto' hlim fun k ↦ hk k s t hs hst ht)
-
-end Uniqueness
 
 end TauCeti

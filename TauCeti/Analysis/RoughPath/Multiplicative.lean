@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.RoughPath.Control
-import TauCeti.Analysis.RoughPath.Sewing.Control
 
 /-!
 # Multiplicative functionals and uniqueness of their extensions
@@ -23,8 +22,10 @@ It has finite `p`-variation controlled by `ω` with constant `β`
 `1 ≤ n ≤ N`.
 
 The main result is the uniqueness half of Lyons' extension theorem: two multiplicative functionals
-of finite `p`-variation, `p > 0`, that agree on words of length at most `⌊p⌋` agree on all words,
-whatever their controls and constants. By induction on the length `n > ⌊p⌋` of a word `w`, Chen's
+of degree `N` and finite `p`-variation, `p > 0`, that agree on the simplex `0 ≤ s ≤ t ≤ T` for
+words of length at most `⌊p⌋` agree there for every word of length at most `N`, whatever their
+controls and constants. For `N = ⊤` this covers all words. By induction on the length
+`⌊p⌋ < n ≤ N` of a word `w`, Chen's
 identity and the agreement on shorter words make the difference `D s t` of the two coordinates of
 `w` additive, and `|D s t| ≤ C (ω₁ + ω₂)(s, t) ^ (n / p)` with `n / p > 1`, so `D = 0` by
 uniqueness in the sewing lemma with a control (`TauCeti.ControlOn.eq_zero_of_norm_le_mul_rpow`).
@@ -43,11 +44,12 @@ The existence half of the extension theorem is not proved here.
 * `TauCeti.RoughPath.abs_le_levelNorm`: a coordinate is bounded by the level norm.
 * `TauCeti.RoughPath.lyonsBeta_pos`: `β_p > 0` for `p ≠ 0`.
 * `TauCeti.RoughPath.HasPVariation.abs_le_mul_rpow`: the coordinate bound
-  `|M w s t| ≤ |(β Γ(n / p + 1))⁻¹| ω(s, t) ^ (n / p)` for a word of length `n`.
+  `|M w s t| ≤ |(β Γ(n / p + 1))⁻¹| ω(s, t) ^ (n / p)` on the simplex for `1 ≤ n = |w| ≤ N`.
 * `TauCeti.RoughPath.IsMultiplicative.sub_eq_sub_add_sub`: if two multiplicative functionals
-  agree on the words shorter than `w`, the difference of their `w`-coordinates is additive.
+  agree on the simplex on words shorter than `w` and `|w| ≤ N`, the difference of their
+  `w`-coordinates is additive there.
 * `TauCeti.RoughPath.IsMultiplicative.eq_of_hasPVariation`: uniqueness of multiplicative
-  extensions of finite `p`-variation.
+  extensions of finite `p`-variation on the simplex through degree `N`.
 
 ## References
 
@@ -79,7 +81,7 @@ theorem levelNorm_def (M : List (Fin d) → ℝ) (n : ℕ) :
   rw [levelNorm]
 
 /-- The level norm is nonnegative. -/
-theorem levelNorm_nonneg (M : List (Fin d) → ℝ) (n : ℕ) : 0 ≤ levelNorm M n :=
+@[simp] theorem levelNorm_nonneg (M : List (Fin d) → ℝ) (n : ℕ) : 0 ≤ levelNorm M n :=
   Real.sqrt_nonneg _
 
 /-- The degree-`0` part is the coordinate of the empty word. -/
@@ -185,8 +187,8 @@ theorem sub_eq_sub_add_sub (h₁ : IsMultiplicative N T M₁) (h₂ : IsMultipli
       simp only [List.length_take, List.length_drop, List.length_cons]
       omega
     rw [h _ hlen.1 s u hs hsu (hut.trans ht), h _ hlen.2 u t (hs.trans hsu) hut ht]
-  rw [hsplit, hsplit, hmid, List.take_zero, List.drop_zero, List.take_of_length_le le_rfl,
-    List.drop_of_length_le le_rfl, h₁.nil, h₂.nil, h₁.nil, h₂.nil]
+  rw [hsplit, hsplit, hmid]
+  simp only [List.take_zero, List.drop_zero, List.take_length, List.drop_length, h₁.nil, h₂.nil]
   ring
 
 /-- **Uniqueness of multiplicative extensions** (Lyons–Caruana–Lévy, Theorem 3.7, uniqueness
