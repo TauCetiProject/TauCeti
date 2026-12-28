@@ -348,6 +348,19 @@ private noncomputable def plusEquivOfMarking (X : MarkedUntilt p P) :
     right_inv := fun a : (X.pair.tilt (p := p)).plus ↦
       Subtype.ext (Iso.hom_inv_id_apply X.marking (a : uniformTilt p X) :) }
 
+omit [Nontrivial R] in
+/-- On the ambient tilt, `plusEquivOfMarking` acts by the inverse of the marking. -/
+private theorem coe_plusEquivOfMarking_apply (X : MarkedUntilt p P) (a : P.plus) :
+    (plusEquivOfMarking X a : uniformTilt p X) = X.marking.inv.hom.toRingHom a :=
+  (rfl)
+
+omit [Nontrivial R] in
+/-- On the ambient ring, the inverse of `plusEquivOfMarking` acts by the marking. -/
+private theorem coe_plusEquivOfMarking_symm_apply (X : MarkedUntilt p P)
+    (a : (X.pair.tilt (p := p)).plus) :
+    ((plusEquivOfMarking X).symm a : R) = X.marking.hom.hom.toRingHom a :=
+  (rfl)
+
 /-- `primitiveIdeal`, written with `plusEquivOfMarking`. -/
 private theorem primitiveIdeal_eq_comap (X : MarkedUntilt p P) :
     X.primitiveIdeal = (RingHom.ker (X.pair.tiltTheta p)).comap
@@ -373,6 +386,10 @@ private theorem map_ker_tiltTheta_eq_iff
     rw [RingEquiv.toRingHom_trans, WittVector.mapEquiv_symm, WittVector.toRingHom_mapEquiv,
       WittVector.toRingHom_mapEquiv, ← WittVector.map_comp]
     refine congrArg WittVector.map (RingHom.ext fun a ↦ Subtype.ext ?_)
+    rw [RingHom.coe_restrict_apply, RingHom.comp_apply]
+    refine Eq.trans ?_ (coe_plusEquivOfMarking_apply Y ((plusEquivOfMarking X).symm a)).symm
+    rw [coe_plusEquivOfMarking_symm_apply]
+    -- In `HuberPairCat`, a morphism acts on elements by its underlying pair map's `toRingHom`.
     exact (ConcreteCategory.congr_hom ((Iso.eq_comp_inv _).mpr hg) (a : uniformTilt p X)).trans
       (ConcreteCategory.comp_apply _ _ _)
   rw [h, primitiveIdeal_eq_comap, primitiveIdeal_eq_comap]
@@ -383,8 +400,13 @@ degree one, when `R` is nonzero. -/
 theorem exists_isPrimitive_primitiveIdeal_eq_span (X : MarkedUntilt p P) :
     ∃ ξ : WittVector p P.plus, ξ.IsPrimitive ∧ X.primitiveIdeal = Ideal.span {ξ} := by
   obtain ⟨ξ, hξ, h⟩ := X.pair.exists_isPrimitive_ker_tiltTheta_eq_span (p := p)
-  have hc : Continuous (plusEquivOfMarking X).symm :=
-    (X.marking.hom.hom.continuous_toRingHom.comp continuous_subtypeVal).subtype_mk _
+  have hc : Continuous (plusEquivOfMarking X).symm := by
+    refine continuous_induced_rng.mpr ?_
+    have hval : Subtype.val ∘ (plusEquivOfMarking X).symm =
+        X.marking.hom.hom.toRingHom ∘ Subtype.val :=
+      funext (coe_plusEquivOfMarking_symm_apply X)
+    rw [hval]
+    exact X.marking.hom.hom.continuous_toRingHom.comp continuous_subtypeVal
   refine ⟨_, hξ.map (f := ((plusEquivOfMarking X).symm : _ →+* P.plus)) hc, ?_⟩
   rw [primitiveIdeal_eq_comap, h, ← Ideal.map_symm, Ideal.map_span, Set.image_singleton]
   rw [WittVector.mapEquiv_symm]
