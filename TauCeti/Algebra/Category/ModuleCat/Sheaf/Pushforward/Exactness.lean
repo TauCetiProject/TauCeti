@@ -12,8 +12,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 /-!
 # Finite colimits of pushforwards of module sheaves
 
-For a continuous and cocontinuous functor of sites, the pushforward of module sheaves
-preserves finite colimits (`SheafOfModules.preservesFiniteColimits_pushforward`).
+For a continuous functor of sites, preservation of finite colimits by the pushforward
+of abelian sheaves implies the same property for module sheaves
+(`SheafOfModules.preservesFiniteColimits_pushforward`).
 The proof uses the corresponding result for abelian sheaves and the forgetful functor
 `SheafOfModules.toSheaf`.
 -/
@@ -26,13 +27,14 @@ namespace SheafOfModules
 
 universe w a
 
-/-- Pushforward along a continuous and cocontinuous functor of sites preserves finite
-colimits of sheaves of modules. -/
+/-- Pushforward preserves finite colimits of module sheaves if the corresponding
+pushforward on abelian sheaves preserves them. -/
 instance preservesFiniteColimits_pushforward {C D : Type*} [Category* C] [Category* D]
     {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
-    [F.IsContinuous J K] [F.IsCocontinuous J K]
+    [F.IsContinuous J K]
     [HasSheafify J AddCommGrpCat.{a}] [J.WEqualsLocallyBijective AddCommGrpCat.{a}]
     [HasSheafify K AddCommGrpCat.{a}] [K.WEqualsLocallyBijective AddCommGrpCat.{a}]
+    [PreservesFiniteColimits (F.sheafPushforwardContinuous AddCommGrpCat.{a} J K)]
     {S : Sheaf J RingCat.{w}} {R : Sheaf K RingCat.{w}}
     (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{w} J K).obj R) :
     PreservesFiniteColimits (pushforward.{a} φ) := by

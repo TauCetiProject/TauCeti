@@ -16,8 +16,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 /-!
 # Derived extension by zero on a slice site
 
-For a site, `SheafOfModules.derivedExtensionByZeroAdjunction` gives the
-derived adjunction between extension by zero from `Over U` and restriction to `Over U`.
+For a site, the derived adjunction between extension by zero from `Over U` and restriction
+to `Over U` is an instance of `Adjunction.mapDerivedCategory`.
 The hom-types into `U` must be small in the module universe, as they are on a preorder.
 We assume abelian sheafification on both sites and an isomorphism of coefficient sheaves.
 -/
@@ -41,15 +41,9 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasDerivedCategory.{b} (SheafOfModules.{a} S)]
   [HasDerivedCategory.{c} (SheafOfModules.{a} R)]
 
-/-- On derived categories, extension by zero from the slice is left adjoint to restriction. -/
-noncomputable def derivedExtensionByZeroAdjunction :
+noncomputable example :
     (pullback.{a} (F := Over.forget U) φ).mapDerivedCategory ⊣
       (pushforward.{a} (F := Over.forget U) φ).mapDerivedCategory :=
   (pullbackPushforwardAdjunction (F := Over.forget U) φ).mapDerivedCategory
-
-lemma derivedExtensionByZeroAdjunction_def :
-    derivedExtensionByZeroAdjunction R U φ =
-      (pullbackPushforwardAdjunction (F := Over.forget U) φ).mapDerivedCategory := by
-  rfl
 
 end SheafOfModules
