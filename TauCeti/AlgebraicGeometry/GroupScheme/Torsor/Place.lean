@@ -29,8 +29,8 @@ henselian with finite residue field, so by Lang's theorem and Hensel's lemma
 it, hence over the completion `F̂_P`.
 
 The classes in `H¹(F, G)` that are trivial over all the completions `F̂_P` form the pointed set
-`TauCeti.GroupScheme.locallyTrivialClasses`, usually written `ker¹(F, G)`. So the class of the
-generic fibre of a `G`-torsor over `X` lies in `ker¹(F, G)`.
+`TauCeti.GroupScheme.locallyTrivialClasses`, usually written `ker¹(F, G)`. So for `G` affine the
+class of the generic fibre of a `G`-torsor over `X` lies in `ker¹(F, G)`.
 
 ## Main declarations
 
@@ -38,13 +38,15 @@ generic fibre of a `G`-torsor over `X` lies in `ker¹(F, G)`.
   `TauCeti.GroupScheme.exists_comp_hom_eq_completion`: a torsor under a smooth group scheme over `S`
   has points over `𝒪̂_P` and over `F̂_P`, for a morphism `Spec 𝒪_P ⟶ S`, if the residue field of `P`
   is finite and the fibre of `G` over the image of the closed point is connected.
-* `TauCeti.GroupScheme.exists_comp_hom_eq_completion_functionField`: the case of a torsor over a
+* `TauCeti.GroupScheme.exists_comp_hom_eq_completionIntegers_functionField` and
+  `TauCeti.GroupScheme.exists_comp_hom_eq_completion_functionField`: the case of a torsor over a
   curve over a finite field, at every place of its function field.
 * `TauCeti.GroupScheme.locallyTrivialClasses`: the classes in `H¹(F, G)` that are trivial over every
-  completion of `F`. By `TauCeti.GroupScheme.torsorClass_mem_locallyTrivialClasses_iff` a torsor has
-  such a class if and only if it has a point over every completion.
-* `TauCeti.GroupScheme.restrict_mem_locallyTrivialClasses`: the generic fibre of a torsor over a
-  curve over a finite field has such a class.
+  completion of `F`. By `TauCeti.GroupScheme.torsorClass_mem_locallyTrivialClasses_iff` a torsor
+  under an affine group scheme has such a class if and only if it has a point over every completion.
+* `TauCeti.GroupScheme.restrict_mem_locallyTrivialClasses`: the generic fibre of a torsor under
+  a smooth affine group scheme with connected fibres over a curve over a finite field has such a
+  class.
 
 ## References
 
@@ -82,13 +84,31 @@ theorem exists_comp_hom_eq_completionIntegers (l : Spec (.of P.integers) ⟶ S) 
   have : Finite (ResidueField P.completionPlace.integers) :=
     .of_equiv _ P.residueFieldEquivCompletion.toEquiv
   have : IsLocalHom P.completionIntegersEmbedding.toRingHom :=
-    ⟨P.isLocalHom_completionIntegersEmbedding.map_nonunit⟩
+    isLocalHom_toRingHom P.completionIntegersEmbedding
   let f := Spec.map (CommRingCat.ofHom P.completionIntegersEmbedding.toRingHom)
   have hf : (f ≫ l) (closedPoint P.completionPlace.integers) = l (closedPoint P.integers) :=
     (f.comp_apply l _).trans (congrArg l Spec_closedPoint)
   have : ConnectedSpace (G.X.hom.fiber ((f ≫ l) (closedPoint P.completionPlace.integers))) :=
     hf ▸ hG
   exact exists_comp_hom_eq_of_finite_residueField (.of P.completionPlace.integers) (f ≫ l) hJ h
+
+omit [ModObj G.X X] [Finite P.ResidueField] in
+/-- A lift to `X` over `Spec 𝒪̂_P` restricts to a lift over `Spec F̂_P`. -/
+private lemma exists_comp_hom_eq_completion_of_completionIntegers {l : Spec (.of P.integers) ⟶ S}
+    (h : ∃ s : Spec (.of P.completionPlace.integers) ⟶ X.left,
+      s ≫ X.hom = Spec.map (CommRingCat.ofHom P.completionIntegersEmbedding.toRingHom) ≫ l) :
+    ∃ s : Spec (.of P.Completion) ⟶ X.left,
+      s ≫ X.hom = Spec.map (CommRingCat.ofHom P.completionEmbedding.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap P.integers F)) ≫ l := by
+  obtain ⟨s, hs⟩ := h
+  have hc : (algebraMap P.completionPlace.integers P.Completion).comp
+      P.completionIntegersEmbedding.toRingHom =
+        P.completionEmbedding.toRingHom.comp (algebraMap P.integers F) := by
+    ext x
+    simp [ValuationSubring.algebraMap_apply]
+  refine ⟨Spec.map (CommRingCat.ofHom (algebraMap P.completionPlace.integers P.Completion)) ≫ s, ?_⟩
+  rw [Category.assoc, hs, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+    ← CommRingCat.ofHom_comp, hc]
 
 /-- **Triviality of torsors over the completion at a place.** In the situation of
 `exists_comp_hom_eq_completionIntegers`, the composite `Spec F̂_P ⟶ Spec F ⟶ Spec 𝒪_P ⟶ S` lifts
@@ -99,15 +119,9 @@ theorem exists_comp_hom_eq_completion (l : Spec (.of P.integers) ⟶ S) [Smooth 
     (h : (J.over S).IsTorsor G X) :
     ∃ s : Spec (.of P.Completion) ⟶ X.left,
       s ≫ X.hom = Spec.map (CommRingCat.ofHom P.completionEmbedding.toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap P.integers F)) ≫ l := by
-  obtain ⟨s, hs⟩ := exists_comp_hom_eq_completionIntegers P l hJ h
-  have hc : (algebraMap P.completionPlace.integers P.Completion).comp
-      P.completionIntegersEmbedding.toRingHom =
-        P.completionEmbedding.toRingHom.comp (algebraMap P.integers F) :=
-    RingHom.ext P.completionIntegersEmbedding_apply
-  refine ⟨Spec.map (CommRingCat.ofHom (algebraMap P.completionPlace.integers P.Completion)) ≫ s, ?_⟩
-  rw [Category.assoc, hs, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-    ← CommRingCat.ofHom_comp, hc]
+        Spec.map (CommRingCat.ofHom (algebraMap P.integers F)) ≫ l :=
+  exists_comp_hom_eq_completion_of_completionIntegers P
+    (exists_comp_hom_eq_completionIntegers P l hJ h)
 
 end Lift
 
@@ -116,10 +130,30 @@ section Curve
 variable (k : Type u) [Field k] [Finite k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [X.IsCurveOver k]
 
-/-- **Torsors over a curve over a finite field are trivial at every place.** Let `X` be a curve over
-a finite field `k` and `Y` a torsor over `X` under a smooth group scheme with connected fibres, for
-a topology coarser than the fpqc topology. For every place `P` of the function field `F` of `X`, the
-composite `Spec F̂_P ⟶ Spec F ⟶ X` lifts to `Y`. -/
+/-- **Torsors over a curve over a finite field are trivial over every completed valuation ring.**
+Let `X` be a curve over a finite field `k` and `Y` a torsor over `X` under a smooth group scheme
+with connected fibres, for a topology coarser than the fpqc topology. For every place `P` of the
+function field `F` of `X`, the generic point `Spec F ⟶ X` extends to a morphism
+`l : Spec 𝒪_P ⟶ X`, and the composite `Spec 𝒪̂_P ⟶ Spec 𝒪_P ⟶ X` lifts to `Y`. -/
+theorem exists_comp_hom_eq_completionIntegers_functionField {G : Grp (Over X)} [Smooth G.X.hom]
+    [∀ x : X, ConnectedSpace (G.X.hom.fiber x)] {Y : Over X} [ModObj G.X Y]
+    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ Scheme.fpqcTopology)
+    (h : (J.over X).IsTorsor G Y) (P : Place k X.functionField) :
+    ∃ l : Spec (.of P.integers) ⟶ X,
+      Spec.map (CommRingCat.ofHom (algebraMap P.integers X.functionField)) ≫ l =
+        AlgebraicGeometry.Scheme.fromSpecFunctionField X ∧
+      ∃ s : Spec (.of P.completionPlace.integers) ⟶ Y.left,
+        s ≫ Y.hom =
+          Spec.map (CommRingCat.ofHom P.completionIntegersEmbedding.toRingHom) ≫ l := by
+  have := P.finiteDimensional_residueField (Scheme.IsCurveOver.isFunctionField (X := X))
+  have : Finite P.ResidueField := Module.finite_of_finite k
+  obtain ⟨l, hl⟩ := AlgebraicGeometry.exists_lift_fromSpecFunctionField
+    (Scheme.IsCurveOver.valuativeCriterion_existence k X) P
+  exact ⟨l, hl, exists_comp_hom_eq_completionIntegers P l hJ h⟩
+
+/-- **Torsors over a curve over a finite field are trivial at every place.** In the situation of
+`exists_comp_hom_eq_completionIntegers_functionField`, the composite `Spec F̂_P ⟶ Spec F ⟶ X` lifts
+to `Y`. -/
 theorem exists_comp_hom_eq_completion_functionField {G : Grp (Over X)} [Smooth G.X.hom]
     [∀ x : X, ConnectedSpace (G.X.hom.fiber x)] {Y : Over X} [ModObj G.X Y]
     {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ Scheme.fpqcTopology)
@@ -127,12 +161,8 @@ theorem exists_comp_hom_eq_completion_functionField {G : Grp (Over X)} [Smooth G
     ∃ s : Spec (.of P.Completion) ⟶ Y.left,
       s ≫ Y.hom = Spec.map (CommRingCat.ofHom P.completionEmbedding.toRingHom) ≫
         AlgebraicGeometry.Scheme.fromSpecFunctionField X := by
-  have := P.finiteDimensional_residueField (Scheme.IsCurveOver.isFunctionField (X := X))
-  have : Finite P.ResidueField := Module.finite_of_finite k
-  obtain ⟨l, hl⟩ := AlgebraicGeometry.exists_lift_fromSpecFunctionField
-    (Scheme.IsCurveOver.valuativeCriterion_existence k X) P
-  obtain ⟨s, hs⟩ := exists_comp_hom_eq_completion P l hJ h
-  exact ⟨s, hs.trans (congrArg _ hl)⟩
+  obtain ⟨l, hl, hs⟩ := exists_comp_hom_eq_completionIntegers_functionField k hJ h P
+  exact hl ▸ exists_comp_hom_eq_completion_of_completionIntegers P hs
 
 end Curve
 
@@ -180,8 +210,8 @@ lemma one_mem_locallyTrivialClasses : 1 ∈ locallyTrivialClasses.{w} G k g :=
   fun _ ↦ Sheaf.NonabelianH1.restrict_one _ _
 
 variable {k g} in
-/-- The class of a torsor over `F` is everywhere locally trivial if and only if the torsor has a
-point over every completion of `F`. -/
+/-- For `G` affine, the class of a torsor over `F` is everywhere locally trivial if and only if the
+torsor has a point over every completion of `F`. -/
 theorem torsorClass_mem_locallyTrivialClasses_iff [IsAffineHom G.X.hom]
     (E : (torsorPseudofunctor G).obj (.mk (op (Over.mk g)))) :
     torsorPseudofunctor.torsorClass G E ∈ locallyTrivialClasses G k g ↔

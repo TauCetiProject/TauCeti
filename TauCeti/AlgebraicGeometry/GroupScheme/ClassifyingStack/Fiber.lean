@@ -215,38 +215,53 @@ theorem torsorClass_eq_one_iff (P : (torsorPseudofunctor G).obj (.mk (op W))) :
     torsorClass G P = 1 ↔ Nonempty (P ≅ trivial G W) := by
   rw [← torsorClass_trivial G W, torsorClass_eq_torsorClass_iff]
 
-omit [IsAffineHom G.X.hom] in
-/-- The torsor of points of the trivial torsor under `G_W`: the restriction to the big site of `W`
-of the trivial torsor of points of `G` on the slice over `W` has a global section, the image of
-the unit section under `Sheaf.Torsor.restrictTrivialIso`, so its class is trivial. -/
-private lemma mk_torsorOverPointsEquivalence_functor_obj_trivial (W : Over S) :
-    Sheaf.NonabelianH1.mk ((torsorOverPointsEquivalence.{u + 1} G W).functor.obj
-      (Sheaf.Torsor.trivial
-        (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W))) = 1 :=
-  (Sheaf.NonabelianH1.mk_eq_one_iff _).2
-    ⟨_, (Sheaf.Torsor.trivialHomEquiv _ (Sheaf.Torsor.restrictTrivialIso _ _ _).inv).property⟩
-
-/-- **Section criterion for triviality.** A torsor `P` under `G_W` is isomorphic to the trivial
-torsor if and only if the scheme underlying `P` has a section over `W` (Stacks, Lemma 21.4.2
-(03AI)). -/
-theorem nonempty_iso_trivial_iff_exists_section (P : (torsorPseudofunctor G).obj (.mk (op W))) :
-    Nonempty (P ≅ trivial G W) ↔ ∃ s : W.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 W.left := by
-  rw [← GroupScheme.mk_toTorsor_eq_one_iff.{u + 1} P.property,
-    ← mk_torsorOverPointsEquivalence_functor_obj_trivial G W, Sheaf.NonabelianH1.mk_eq_mk_iff]
-  -- The functor of points is fully faithful, and sends the trivial torsor to the restricted
-  -- trivial torsor of points by `torsorOverEquivalenceFunctorCompIso`.
+/-- **Section criterion for triviality after pullback.** The class of a torsor `P` under `G_W`
+becomes trivial in `H¹(W', G)` along `a : W' ⟶ W` if and only if `a` lifts to the scheme underlying
+`P`. For `a = 𝟙 W` this is `torsorClass_eq_one_iff_exists_section`. -/
+theorem restrict_torsorClass_eq_one_iff_exists_lift (a : W' ⟶ W)
+    (P : (torsorPseudofunctor G).obj (.mk (op W))) :
+    Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over S).over W') (Over.map a)
+        (torsorClass G P) = 1 ↔
+      ∃ s : W'.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = a.left := by
+  rw [torsorClass_def, Sheaf.NonabelianH1.restrict_mk, Sheaf.NonabelianH1.mk_eq_one_iff]
+  let E := torsorOverEquivalence.{u + 1} G W
+  let Q := E.inverse.obj P
   let F := (Scheme.fppfTopology.over W.left).toTorsorFunctor.{u + 1}
     ((Over.pullback W.hom).mapGrp.obj G)
-  let c := (torsorOverEquivalenceFunctorCompIso.{u + 1} G W).app
-    (Sheaf.Torsor.trivial (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W))
-  exact ⟨fun ⟨e⟩ ↦ ⟨F.mapIso e ≪≫ c⟩,
-    fun ⟨e⟩ ↦ ⟨(GrothendieckTopology.fullyFaithfulToTorsorFunctor _).preimageIso (e ≪≫ c.symm)⟩⟩
+  -- The torsor of points of `P` is the torsor `Q` of the slice over `W`, restricted to the big
+  -- site of `W`.
+  let c : F.obj P ≅ (torsorOverPointsEquivalence.{u + 1} G W).functor.obj Q :=
+    F.mapIso (E.counitIso.app P).symm ≪≫ (torsorOverEquivalenceFunctorCompIso.{u + 1} G W).app Q
+  let b : (Over.map a).obj (Over.mk (𝟙 W')) ≅ W.iteratedSliceEquiv.inverse.obj (Over.mk a.left) :=
+    Over.isoMk (Over.isoMk (Iso.refl _))
+  -- So a section of `Q` over `a` is a morphism over `W` from `a.left` to the scheme underlying `P`,
+  -- and a global section of the restriction of `Q` is its value at the terminal object `𝟙 W'`.
+  constructor
+  · rintro ⟨s, -⟩
+    let t := P.property.toTorsorSectionEquiv (op (Over.mk a.left))
+      (c.inv.hom.hom.app _ (Q.sheaf.obj.map b.inv.op (s (op (Over.mk (𝟙 W'))))))
+    exact ⟨t.left, Over.w t⟩
+  · rintro ⟨s, hs⟩
+    let t := Q.sheaf.obj.map b.hom.op (c.hom.hom.hom.app _
+      ((P.property.toTorsorSectionEquiv (op (Over.mk a.left))).symm (Over.homMk s hs)))
+    exact Functor.nonempty_sections_of_isInitial (Q.restrict _ (Over.map a)).sheaf.obj
+      (initialOpOfTerminal Over.mkIdTerminal) t
 
 /-- A torsor under `G_W` has the trivial class in `H¹(W, G)` if and only if the scheme underlying
 it has a section over `W`. -/
 theorem torsorClass_eq_one_iff_exists_section (P : (torsorPseudofunctor G).obj (.mk (op W))) :
     torsorClass G P = 1 ↔ ∃ s : W.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 W.left :=
-  (torsorClass_eq_one_iff G P).trans (nonempty_iso_trivial_iff_exists_section G P)
+  -- The sheaf of points on the slice over `W` and its restriction along `𝟙 W` agree by definition,
+  -- hence so do the trivial classes; and `(𝟙 W).left` is `𝟙 W.left` by definition (`Over.id_left`).
+  (Eq.congr_left (Sheaf.NonabelianH1.restrict_overMap_id (Scheme.fppfTopology.over S) _ W
+    (torsorClass G P))).symm.trans (restrict_torsorClass_eq_one_iff_exists_lift G (𝟙 W) P)
+
+/-- **Section criterion for triviality.** A torsor `P` under `G_W` is isomorphic to the trivial
+torsor if and only if the scheme underlying `P` has a section over `W` (Stacks, Lemma 21.4.2
+(03AI)). -/
+theorem nonempty_iso_trivial_iff_exists_section (P : (torsorPseudofunctor G).obj (.mk (op W))) :
+    Nonempty (P ≅ trivial G W) ↔ ∃ s : W.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 W.left :=
+  (torsorClass_eq_one_iff G P).symm.trans (torsorClass_eq_one_iff_exists_section G P)
 
 variable (W) in
 /-- **`G_W` acting on itself**, by left multiplication, as an object of the fibre of
@@ -283,37 +298,5 @@ theorem torsorClass_map (a : W' ⟶ W) (P : (torsorPseudofunctor G).obj (.mk (op
   -- The pullback of `P` is, by definition, the torsor attached by the fibre equivalence over `W'`
   -- to the restriction of the torsor of points of `P` (`torsorPseudofunctor_map_toFunctor`).
   exact torsorClass_torsorOverEquivalence_functor_obj G _
-
-/-- **Section criterion for triviality after pullback.** The class of a torsor `P` under `G_W`
-becomes trivial in `H¹(W', G)` along `a : W' ⟶ W` if and only if `a` lifts to the scheme underlying
-`P`. For `a = 𝟙 W` this is `torsorClass_eq_one_iff_exists_section`. -/
-theorem restrict_torsorClass_eq_one_iff_exists_lift (a : W' ⟶ W)
-    (P : (torsorPseudofunctor G).obj (.mk (op W))) :
-    Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over S).over W') (Over.map a)
-        (torsorClass G P) = 1 ↔
-      ∃ s : W'.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = a.left := by
-  rw [torsorClass_def, Sheaf.NonabelianH1.restrict_mk, Sheaf.NonabelianH1.mk_eq_one_iff]
-  let E := torsorOverEquivalence.{u + 1} G W
-  let Q := E.inverse.obj P
-  let F := (Scheme.fppfTopology.over W.left).toTorsorFunctor.{u + 1}
-    ((Over.pullback W.hom).mapGrp.obj G)
-  -- The torsor of points of `P` is the torsor `Q` of the slice over `W`, restricted to the big
-  -- site of `W`.
-  let c : F.obj P ≅ (torsorOverPointsEquivalence.{u + 1} G W).functor.obj Q :=
-    F.mapIso (E.counitIso.app P).symm ≪≫ (torsorOverEquivalenceFunctorCompIso.{u + 1} G W).app Q
-  let b : (Over.map a).obj (Over.mk (𝟙 W')) ≅ W.iteratedSliceEquiv.inverse.obj (Over.mk a.left) :=
-    Over.isoMk (Over.isoMk (Iso.refl _))
-  -- So a section of `Q` over `a` is a morphism over `W` from `a.left` to the scheme underlying `P`,
-  -- and a global section of the restriction of `Q` is its value at the terminal object `𝟙 W'`.
-  constructor
-  · rintro ⟨s, -⟩
-    let t := P.property.toTorsorSectionEquiv (op (Over.mk a.left))
-      (c.inv.hom.hom.app _ (Q.sheaf.obj.map b.inv.op (s (op (Over.mk (𝟙 W'))))))
-    exact ⟨t.left, Over.w t⟩
-  · rintro ⟨s, hs⟩
-    let t := Q.sheaf.obj.map b.hom.op (c.hom.hom.hom.app _
-      ((P.property.toTorsorSectionEquiv (op (Over.mk a.left))).symm (Over.homMk s hs)))
-    exact ⟨_, (Types.isLimitEquivSections (limitOfDiagramInitial
-      (initialOpOfTerminal Over.mkIdTerminal) (Q.restrict _ (Over.map a)).sheaf.obj) t).property⟩
 
 end TauCeti.GroupScheme.torsorPseudofunctor
