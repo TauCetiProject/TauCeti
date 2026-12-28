@@ -52,8 +52,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
   has integrable real part, and its integral is the Bochner integral of that real part.
 * `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
-* `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless the latter
-  is `⊥`.
+* `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless both parts of
+  `f` have infinite lower integral.
 * `MeasureTheory.erealIntegral_neg_eq_self`: the integral over a negation-invariant measure is
   invariant under `x ↦ -x`.
 * `MeasurableEmbedding.erealIntegral_map`: the change of variables along a measurable embedding.
@@ -136,16 +136,14 @@ theorem erealIntegral_mono (h : ∀ x, f x ≤ g x) :
 theorem erealIntegral_congr_ae (h : f =ᵐ[μ] g) : erealIntegral μ f = erealIntegral μ g :=
   (erealIntegral_mono_ae h.le).antisymm (erealIntegral_mono_ae h.symm.le)
 
-/-- The integral of `-f` is minus the integral of `f`, provided the integral of `f` is not `⊥`,
-that is, its negative part has finite lower integral. The hypothesis is needed: if both parts of
-`f` have infinite lower integral, then the integrals of `f` and `-f` are both `⊥`, because
-`⊤ - ⊤ = ⊥` in `EReal`. -/
-theorem erealIntegral_neg (h : erealIntegral μ f ≠ ⊥) :
+/-- The integral of `-f` is minus the integral of `f`, provided that the positive or the negative
+part of `f` has finite lower integral. The hypothesis is needed: if both parts of `f` have infinite
+lower integral, then the integrals of `f` and `-f` are both `⊥`, because `⊤ - ⊤ = ⊥` in `EReal`. -/
+theorem erealIntegral_neg
+    (h : ∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∨ ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞) :
     erealIntegral μ (-f) = -erealIntegral μ f := by
-  have hfin : ((∫⁻ x, (-f x).toENNReal ∂μ : ℝ≥0∞) : EReal) ≠ ⊤ :=
-    EReal.coe_ennreal_eq_top_iff.not.2 (erealIntegral_eq_bot_iff.not.1 h)
   rw [erealIntegral_def, erealIntegral_def,
-    EReal.neg_sub (Or.inl (EReal.coe_ennreal_ne_bot _)) (Or.inr hfin)]
+    EReal.neg_sub (Or.inl (EReal.coe_ennreal_ne_bot _)) (by simpa using h)]
   simp [sub_eq_add_neg, add_comm]
 
 /-- The integral of an extended-real function with respect to a negation-invariant measure is
