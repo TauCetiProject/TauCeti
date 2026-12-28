@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 
 /-!
@@ -229,6 +230,15 @@ theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : adelicUnitaryGroup E (s ∘ e
         e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2) :=
   (rfl)
 
+/-- The reindexing isomorphism `G(s) ≃* G(s ∘ e.symm)` is continuous. -/
+@[fun_prop]
+theorem continuous_reindexEquiv (e : ι ≃ κ) : Continuous (reindexEquiv E e s) := by
+  have h : Continuous fun g : adelicUnitaryGroup E s ↦
+      (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) := continuous_subtypeVal
+  exact continuous_induced_rng.2 <|
+    ((Equiv.continuous_reindexGL.comp h.fst).prodMk (Equiv.continuous_reindexGL.comp h.snd)).congr
+      fun g ↦ (coe_reindexEquiv e g).symm
+
 variable (E) in
 /-- The isomorphism `G(s) ≃* G(t)` reindexing both components of an adelic matrix along
 `e : ι ≃ κ`, for signs with `s ∘ e.symm = t`; its inverse reindexes along `e.symm`. -/
@@ -253,6 +263,14 @@ theorem coe_reindexEquivOfEq_symm (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ →
       (e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).1,
         e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2) := by
   simp [reindexEquivOfEq, MulEquiv.subgroupCongr_symm_apply]
+
+/-- The reindexing isomorphism `G(s) ≃* G(t)` is continuous. -/
+@[fun_prop]
+theorem continuous_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t) :
+    Continuous (reindexEquivOfEq E e h) := by
+  subst h
+  exact (continuous_reindexEquiv (E := E) (s := s) e).congr fun g ↦
+    Subtype.ext (coe_reindexEquivOfEq e rfl g).symm
 
 end adelicUnitaryGroup
 

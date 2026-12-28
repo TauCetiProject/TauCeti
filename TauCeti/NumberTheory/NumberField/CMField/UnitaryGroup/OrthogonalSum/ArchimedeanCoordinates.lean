@@ -129,4 +129,23 @@ theorem vectorLength_sum_elim_zero_left (y : κ → E) :
   rw [← sq_eq_sq₀ (vectorLength_nonneg _ _) (vectorLength_nonneg _ _), vectorLength_sum_sq,
     Sum.elim_comp_inl, Sum.elim_comp_inr, vectorLength_zero, sq (0 : ℝ), mul_zero, zero_add]
 
+-- Priority `high`, so that `simp` uses the reindexing law before `adeleCoords_apply`.
+/-- The archimedean coordinates of a vector in a reindexed space are the reindexed coordinates. -/
+@[simp high]
+theorem adeleCoords_reindex (e : ι ≃ κ) (z : κ → InfiniteAdeleRing E) (k : κ)
+    (w : InfinitePlace E) :
+    (V.reindex e).adeleCoords z (k, w) = V.adeleCoords (z ∘ e) (e.symm k, w) := by
+  simp only [adeleCoords_apply, frame_reindex, ← map_inv, Equiv.coe_reindexGL,
+    submatrix_mulVec_equiv, Equiv.symm_symm, Function.comp_apply]
+
+/-- Reindexing a framed hermitian space preserves vector lengths. -/
+@[simp]
+theorem vectorLength_reindex (e : ι ≃ κ) (y : κ → E) :
+    (V.reindex e).vectorLength y = V.vectorLength (y ∘ e) := by
+  rw [← sq_eq_sq₀ (vectorLength_nonneg _ _) (vectorLength_nonneg _ _),
+    vectorLength_def, vectorLength_def, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
+  refine Fintype.sum_equiv (e.symm.prodCongr (Equiv.refl _)) _ _ fun ⟨k, w⟩ ↦ ?_
+  simp only [Equiv.prodCongr_apply, Equiv.refl_apply, Prod.map_apply, archCoords_eq_adeleCoords,
+    adeleCoords_reindex, Function.comp_assoc]
+
 end TauCeti.FramedHermitianSpace

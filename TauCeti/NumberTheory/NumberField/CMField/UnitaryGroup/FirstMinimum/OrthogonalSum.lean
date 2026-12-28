@@ -28,6 +28,9 @@ product.
 * `TauCeti.FramedHermitianSpace.height_sum`: `ht_{V ⊕ V′}(diag(g, g′)) = max(ht_V(g), ht_{V′}(g′))`.
 * `TauCeti.FramedHermitianSpace.height_sum_le_mul`:
   `ht_{V ⊕ V′}(diag(g, g′)) ≤ ht_V(g) · ht_{V′}(g′)`.
+* `TauCeti.FramedHermitianSpace.firstMinimum_reindex`,
+  `TauCeti.FramedHermitianSpace.height_reindex`: reindexing preserves the first minimum and the
+  height.
 
 ## Attribution
 
@@ -95,5 +98,24 @@ theorem height_sum_le_mul (g : adelicUnitaryGroup E s) (g' : adelicUnitaryGroup 
   rw [height_sum]
   exact max_le (le_mul_of_one_le_right (height_pos _ _).le (one_le_height _ _))
     (le_mul_of_one_le_left (height_pos _ _).le (one_le_height _ _))
+
+/-- Reindexing a framed hermitian space preserves its first minimum. -/
+@[simp]
+theorem firstMinimum_reindex (e : ι ≃ κ) : (V.reindex e).firstMinimum = V.firstMinimum := by
+  simp only [firstMinimum_def]
+  congr 2
+  ext r
+  simp only [Set.mem_image, Set.mem_ofPred_eq, mem_lattice_reindex_iff, vectorLength_reindex]
+  refine ⟨fun ⟨y, hy, hr⟩ ↦
+      ⟨y ∘ e, ⟨hy.1, fun h ↦ hy.2 (funext fun k ↦ by simpa using congrFun h (e.symm k))⟩, hr⟩,
+    fun ⟨y, hy, hr⟩ ↦ ⟨y ∘ e.symm, ⟨by simpa [Function.comp_assoc] using hy.1, fun h ↦ hy.2 <| by
+      simpa [Function.comp_assoc] using congrArg (· ∘ e) h⟩,
+      by simpa [Function.comp_assoc] using hr⟩⟩
+
+/-- Reindexing a framed hermitian space preserves heights under the reindexed group isomorphism. -/
+@[simp]
+theorem height_reindex (e : ι ≃ κ) (g : adelicUnitaryGroup E s) :
+    (V.reindex e).height (adelicUnitaryGroup.reindexEquiv E e s g) = V.height g := by
+  rw [height_def, height_def, reindex_smul, firstMinimum_reindex]
 
 end TauCeti.FramedHermitianSpace
