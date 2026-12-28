@@ -156,7 +156,7 @@ theorem busbyInvariant_comp_conjStarAlgAut (hι : Function.Injective ι)
       star (CoronaAlgebra.mkUnitary J u : CoronaAlgebra J) * ι.busbyInvariant π hι hπ hex a *
         CoronaAlgebra.mkUnitary J u := by
   obtain ⟨e, rfl⟩ := hπ a
-  set m := ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex) e with hm
+  set m := ι.idealToMultiplier hι hex.mul_apply_mem_range e with hm
   have huu : (u : 𝓜(ℂ, J)) * star (u : 𝓜(ℂ, J)) = 1 := Unitary.mul_star_self_of_mem u.property
   have key (j : J) : conjStarAlgAut u ((star (u : 𝓜(ℂ, J)) * m * u).fst j) =
       m.fst (conjStarAlgAut u j) := by
@@ -164,7 +164,7 @@ theorem busbyInvariant_comp_conjStarAlgAut (hι : Function.Injective ι)
     simp only [coe_conjStarAlgAut_apply, ← mul_coe_eq_coe_fst, ← mul_assoc]
     rw [huu, one_mul]
   have hσ : star (u : 𝓜(ℂ, J)) * m * u = (ι.comp (conjStarAlgAut u).toNonUnitalStarAlgHom
-      |>.idealToMultiplier hι' (mul_apply_mem_range_of_exact hex')) e :=
+      |>.idealToMultiplier hι' hex'.mul_apply_mem_range) e :=
     (eq_idealToMultiplier_iff hι' _).2 fun j ↦ by
       simp only [comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply]
       rw [key, hm, map_idealToMultiplier_fst]

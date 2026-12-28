@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Exact.Basic
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Corona.Basic
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Idealizer
 public import TauCeti.Analysis.CStarAlgebra.Pullback.Basic
@@ -62,11 +63,6 @@ namespace NonUnitalStarAlgHom
 variable {J E A : Type*} [NonUnitalCStarAlgebra J] [NonUnitalCStarAlgebra E]
   [NonUnitalCStarAlgebra A]
 
-/-- In an exact sequence `J → E → A` the image of `J` absorbs multiplication by `E`. -/
-theorem mul_apply_mem_range_of_exact {ι : J →⋆ₙₐ[ℂ] E} {π : E →⋆ₙₐ[ℂ] A}
-    (hex : Function.Exact ι π) (e : E) (j : J) : e * ι j ∈ Set.range ι :=
-  (hex _).1 (by rw [map_mul, hex.apply_apply_eq_zero, mul_zero])
-
 section BusbyInvariant
 
 variable (ι : J →⋆ₙₐ[ℂ] E) (π : E →⋆ₙₐ[ℂ] A) (hι : Function.Injective ι)
@@ -76,7 +72,7 @@ variable (ι : J →⋆ₙₐ[ℂ] E) (π : E →⋆ₙₐ[ℂ] A) (hι : Functi
 the class of the multiplier by which `e` acts on `J`. -/
 def busbyInvariant : A →⋆ₙₐ[ℂ] CoronaAlgebra J :=
   π.liftOfSurjective hπ ((mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp
-    (ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex))) fun e he ↦ by
+    (ι.idealToMultiplier hι hex.mul_apply_mem_range)) fun e he ↦ by
       obtain ⟨j, rfl⟩ := (hex e).1 he
       simp [eq_zero_iff_mem]
 
@@ -85,13 +81,13 @@ def busbyInvariant : A →⋆ₙₐ[ℂ] CoronaAlgebra J :=
 theorem busbyInvariant_apply (e : E) :
     ι.busbyInvariant π hι hπ hex (π e) =
       TwoSidedIdeal.Quotient.mk (coeTwoSidedIdeal ℂ J)
-        (ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex) e) := by
+        (ι.idealToMultiplier hι hex.mul_apply_mem_range e) := by
   simp [busbyInvariant]
 
 /-- The Busby invariant is the map of quotients induced by `E → 𝓜(ℂ, J)`. -/
 theorem busbyInvariant_comp :
     (ι.busbyInvariant π hι hπ hex).comp π = (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp
-      (ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex)) :=
+      (ι.idealToMultiplier hι hex.mul_apply_mem_range) :=
   liftOfSurjective_comp ..
 
 variable {ι π}
@@ -99,7 +95,7 @@ variable {ι π}
 /-- The Busby invariant is the only map whose composite with `π` is the map `E → 𝓜(ℂ, J) ⧸ J`. -/
 theorem eq_busbyInvariant_iff {τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J} :
     τ = ι.busbyInvariant π hι hπ hex ↔ τ.comp π = (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp
-      (ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex)) :=
+      (ι.idealToMultiplier hι hex.mul_apply_mem_range) :=
   eq_liftOfSurjective_iff ..
 
 /-- **Naturality of the Busby invariant.** For a morphism `(id, f, g)` from the extension
@@ -123,7 +119,7 @@ theorem busbyInvariant_one {E A : Type*} [CStarAlgebra E] [CStarAlgebra A] {ι :
   have hπ1 : π 1 = 1 := by
     obtain ⟨e, he⟩ := hπ 1
     rw [← mul_one (π 1), ← he, ← map_mul, one_mul]
-  have h1 : ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex) 1 = 1 :=
+  have h1 : ι.idealToMultiplier hι hex.mul_apply_mem_range 1 = 1 :=
     ((eq_idealToMultiplier_iff hι _).2 fun j ↦ by simp).symm
   rw [← hπ1, busbyInvariant_apply, h1, ← mkUnitalStarAlgHom_apply, map_one]
 
@@ -168,9 +164,9 @@ theorem exact_busbyInl_sndHom :
   CStarPullback.exact_inl_sndHom _ _ (CoronaAlgebra.exact_coeHom_mkStarAlgHom J)
 
 /-- An element `(m, a)` of the pullback extension acts on `J` by the multiplier `m`. -/
-theorem idealToMultiplier_busbyInl (x : τ.BusbyExtension) :
+theorem idealToMultiplier_busbyInl_apply (x : τ.BusbyExtension) :
     τ.busbyInl.idealToMultiplier τ.busbyInl_injective
-      (mul_apply_mem_range_of_exact τ.exact_busbyInl_sndHom) x = x.fst := by
+      τ.exact_busbyInl_sndHom.mul_apply_mem_range x = x.fst := by
   rw [← CStarPullback.fstHom_apply]
   exact (congrFun (eq_idealToMultiplier_of_apply τ.busbyInl_injective _ _ fun j ↦ by simp) x).symm
 
@@ -181,7 +177,7 @@ theorem busbyInvariant_busbyExtension :
     τ.busbyInl.busbyInvariant (CStarPullback.sndHom (mkStarAlgHom (coeTwoSidedIdeal ℂ J)) τ)
       τ.busbyInl_injective τ.sndHom_busbyExtension_surjective τ.exact_busbyInl_sndHom = τ :=
   Eq.symm <| (eq_busbyInvariant_iff ..).2 <| ext fun x ↦ by
-    simpa [idealToMultiplier_busbyInl] using x.condition.symm
+    simpa [idealToMultiplier_busbyInl_apply] using x.condition.symm
 
 end BusbyExtension
 
@@ -195,7 +191,7 @@ variable (ι : J →⋆ₙₐ[ℂ] E) (π : E →⋆ₙₐ[ℂ] A) (hι : Functi
 /-- The star homomorphism `e ↦ (σ e, π e)` from an extension to the pullback extension of its Busby
 invariant, where `σ : E → 𝓜(ℂ, J)` is given by multiplication. -/
 private def toBusbyExtension : E →⋆ₙₐ[ℂ] (ι.busbyInvariant π hι hπ hex).BusbyExtension :=
-  CStarPullback.lift _ _ (ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex)) π
+  CStarPullback.lift _ _ (ι.idealToMultiplier hι hex.mul_apply_mem_range) π
     (ι.busbyInvariant_comp π hι hπ hex).symm
 
 private theorem toBusbyExtension_bijective :
@@ -206,7 +202,7 @@ private theorem toBusbyExtension_bijective :
       simpa [toBusbyExtension] using congrArg CStarPullback.fst he
     rw [coe_injective hj, map_zero]
   · obtain ⟨e, he⟩ := hπ x.snd
-    have hx : x.fst - ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex) e ∈
+    have hx : x.fst - ι.idealToMultiplier hι hex.mul_apply_mem_range e ∈
         coeTwoSidedIdeal ℂ J := by
       rw [← eq_zero_iff_mem, map_sub, ← busbyInvariant_apply ι π hι hπ hex, he, sub_eq_zero]
       simpa using x.condition
@@ -225,7 +221,7 @@ def equivBusbyExtension : E ≃⋆ₐ[ℂ] (ι.busbyInvariant π hι hπ hex).Bu
 @[simp]
 theorem fst_equivBusbyExtension_apply (e : E) :
     (ι.equivBusbyExtension π hι hπ hex e).fst =
-      ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex) e := by
+      ι.idealToMultiplier hι hex.mul_apply_mem_range e := by
   simp [equivBusbyExtension, toBusbyExtension]
 
 @[simp]
@@ -274,7 +270,7 @@ theorem busbyInvariant_injective_iff :
   rw [TwoSidedIdeal.isClosedEssential_iff_annihilator_eq_bot, eq_bot_iff,
     injective_iff_map_eq_zero]
   have hann (e : E) : e ∈ (TwoSidedIdeal.ker π).annihilator ↔
-      ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex) e = 0 := by
+      ι.idealToMultiplier hι hex.mul_apply_mem_range e = 0 := by
     rw [idealToMultiplier_eq_zero_iff, TwoSidedIdeal.mem_annihilator]
     simp only [TwoSidedIdeal.mem_ker, hex _, Set.forall_mem_range]
   constructor
@@ -300,7 +296,7 @@ theorem exists_comp_eq_id_iff_exists_multiplier_lift :
         (mkStarAlgHom (coeTwoSidedIdeal ℂ J)).comp φ = ι.busbyInvariant π hι hπ hex := by
   constructor
   · rintro ⟨s, hs⟩
-    refine ⟨(ι.idealToMultiplier hι (mul_apply_mem_range_of_exact hex)).comp s, ?_⟩
+    refine ⟨(ι.idealToMultiplier hι hex.mul_apply_mem_range).comp s, ?_⟩
     rw [← comp_assoc, ← busbyInvariant_comp ι π hι hπ hex, comp_assoc, hs, comp_id]
   · rintro ⟨φ, hφ⟩
     refine ⟨(ι.equivBusbyExtension π hι hπ hex).symm.toNonUnitalStarAlgHom.comp

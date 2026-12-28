@@ -89,21 +89,21 @@ theorem map {D' F : Type*} [Semiring D'] [StarRing D'] [FunLike F D D'] [RingHom
 
 variable [Fintype ι]
 
-/-- Products of sums along the family: the cross terms vanish. -/
-theorem sum_mul_star_mul_sum (hs : IsOrthogonalIsometryFamily s) (x y : ι → D) :
-    (∑ i, x i * star (s i)) * ∑ i, s i * y i = ∑ i, x i * y i := by
-  classical
-  simp only [Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)]
-  · rw [mul_assoc, ← mul_assoc (star _), hs.star_mul_self, one_mul]
-  · rw [mul_assoc, ← mul_assoc (star _), hs.star_mul_of_ne hj.symm, zero_mul, mul_zero]
-
 /-- A sum along the family times a member of the family: only one term remains. -/
 theorem sum_mul_star_mul_apply (hs : IsOrthogonalIsometryFamily s) (x : ι → D) (j : ι) :
     (∑ i, x i * star (s i)) * s j = x j := by
   classical
   simp [Finset.sum_mul, mul_assoc, hs.star_mul]
+
+/-- Products of sums along the family: the cross terms vanish. -/
+theorem sum_mul_star_mul_sum (hs : IsOrthogonalIsometryFamily s) (x y : ι → D) :
+    (∑ i, x i * star (s i)) * ∑ i, s i * y i = ∑ i, x i * y i := by
+  simp only [Finset.mul_sum, ← mul_assoc, hs.sum_mul_star_mul_apply]
+
+/-- Products of sums along the family, with a further factor on the right of each term. -/
+theorem sum_mul_star_mul_sum_mul (hs : IsOrthogonalIsometryFamily s) (x y z : ι → D) :
+    (∑ i, x i * star (s i)) * ∑ i, s i * y i * z i = ∑ i, x i * y i * z i := by
+  simpa only [mul_assoc] using hs.sum_mul_star_mul_sum x fun i ↦ y i * z i
 
 variable {R A : Type*} [Monoid R] [DistribMulAction R D] [IsScalarTower R D D]
   [SMulCommClass R D D] [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [Star A]
@@ -117,8 +117,8 @@ def sumHom (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D)
   map_zero' := by simp
   map_add' a b := by simp [mul_add, add_mul, Finset.sum_add_distrib]
   map_mul' a b := by
-    simpa [mul_assoc] using
-      (hs.sum_mul_star_mul_sum (fun i ↦ s i * τ i a) fun i ↦ τ i b * star (s i)).symm
+    rw [hs.sum_mul_star_mul_sum_mul]
+    simp [mul_assoc]
   map_star' a := by simp [mul_assoc, map_star]
 
 theorem sumHom_apply (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A) :
@@ -147,7 +147,7 @@ theorem star_mul_sumHom_apply_mul (hs : IsOrthogonalIsometryFamily s) (τ : ι �
 theorem sum_mul_star_mul_sumHom_apply (hs : IsOrthogonalIsometryFamily s)
     (τ : ι → A →⋆ₙₐ[R] D) (a : A) :
     (∑ i, s i * star (s i)) * hs.sumHom τ a = hs.sumHom τ a := by
-  simpa [sumHom_apply, mul_assoc] using hs.sum_mul_star_mul_sum s fun i ↦ τ i a * star (s i)
+  rw [sumHom_apply, hs.sum_mul_star_mul_sum_mul]
 
 /-- The sum of the constant family `0` is `0`. -/
 @[simp]
@@ -194,8 +194,13 @@ theorem isCuntzFamily_fin_two_iff {D : Type*} [Ring D] [StarRing D] {s : Fin 2 �
   refine ⟨fun h ↦ ⟨h.star_mul_self 0, h.star_mul_self 1, by simpa using h.sum_mul_star⟩,
     fun ⟨h₀, h₁, h⟩ ↦ ?_⟩
   have h01 : star (s 0) * s 1 = 0 := by
-    have := congr(star (s 0) * $h * s 1)
-    simpa [mul_add, add_mul, ← mul_assoc, h₀, mul_assoc _ (star (s 1)) (s 1), h₁] using this
+    -- Multiplying `h` by `(s 0)⋆` and `s 1` gives `x = x + x` for `x = (s 0)⋆ * s 1`.
+    refine (left_eq_add (a := star (s 0) * s 1)).1 ?_
+    calc star (s 0) * s 1
+        = star (s 0) * (s 0 * star (s 0) + s 1 * star (s 1)) * s 1 := by rw [h, mul_one]
+      _ = star (s 0) * s 0 * (star (s 0) * s 1) + star (s 0) * s 1 * (star (s 1) * s 1) := by
+        simp only [mul_add, add_mul, mul_assoc]
+      _ = star (s 0) * s 1 + star (s 0) * s 1 := by rw [h₀, h₁, one_mul, mul_one]
   have h10 : star (s 1) * s 0 = 0 := by simpa using congr(star $h01)
   refine ⟨⟨fun i ↦ ?_, fun {i j} hij ↦ ?_⟩, by simpa using h⟩
   · fin_cases i <;> assumption
@@ -229,10 +234,9 @@ private theorem star_sum_mul_star (u : ι → unitary D) :
 private theorem sum_mul_star_mul_sum_mul_star (hs : IsCuntzFamily s) (ht : IsCuntzFamily t)
     (u : ι → unitary D) :
     (∑ i, t i * u i * star (s i)) * ∑ i, s i * ↑(star (u i)) * star (t i) = 1 := by
-  simp_rw [mul_assoc (s _)]
-  rw [hs.sum_mul_star_mul_sum, ← ht.sum_mul_star]
+  rw [hs.sum_mul_star_mul_sum_mul, ← ht.sum_mul_star]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [mul_assoc, ← mul_assoc (u i : D), Unitary.coe_mul_star_self, one_mul]
+  rw [mul_assoc (t i), Unitary.coe_mul_star_self, mul_one]
 
 /-- The unitary `∑ i, t i * u i * (s i)⋆` determined by Cuntz families `s` and `t` and a family of
 unitaries `u i`: it sends the range of `s i` to the range of `t i` by `u i`. For `u = 1` it compares
@@ -271,12 +275,8 @@ theorem comparisonUnitary_mul_sumHom_mul_star {R A : Type*} [Monoid R] [DistribM
     (hs.comparisonUnitary ht u : D) * hs.sumHom τ a * star (hs.comparisonUnitary ht u : D) =
       ht.sumHom σ a := by
   rw [coe_comparisonUnitary, star_sum_mul_star, IsOrthogonalIsometryFamily.sumHom_apply,
-    IsOrthogonalIsometryFamily.sumHom_apply]
-  simp_rw [mul_assoc (s _)]
-  rw [hs.sum_mul_star_mul_sum]
-  simp_rw [← mul_assoc]
-  simp_rw [mul_assoc (s _)]
-  rw [hs.sum_mul_star_mul_sum]
+    IsOrthogonalIsometryFamily.sumHom_apply, hs.sum_mul_star_mul_sum_mul,
+    hs.sum_mul_star_mul_sum_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by simp [← h, mul_assoc]
 
 end IsCuntzFamily
