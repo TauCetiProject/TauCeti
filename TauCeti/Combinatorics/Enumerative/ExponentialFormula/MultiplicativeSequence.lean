@@ -104,7 +104,29 @@ theorem factorial_mul_coeff_multiplicativeEGF (F : PartitionIncidence K) {n : �
     (n ! : K) * coeff n F.multiplicativeEGF = F n ⊥ ⊤ := by
   rw [multiplicativeEGF_def, factorial_mul_coeff_egf, ite_eq_right hn]
 
+/-- The exponential series of the identity sequence is `X`. -/
+@[simp]
+theorem multiplicativeEGF_one : multiplicativeEGF (1 : PartitionIncidence K) = X := by
+  ext n
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  have : NeZero n := ⟨hn⟩
+  -- The partition into singletons has `n` parts, so it is the one-part partition only for `n = 1`.
+  have hbot : (⊥ : Finpartition (univ : Finset (Fin n))) = ⊤ ↔ n = 1 := by
+    rw [← Finpartition.card_parts_eq_one_iff univ_nonempty.ne_empty, Finpartition.card_bot,
+      card_fin]
+  rw [coeff_multiplicativeEGF, ite_eq_right hn, Pi.one_apply, IncidenceAlgebra.one_apply, coeff_X]
+  simp only [hbot]
+  split_ifs with h <;> simp [h]
+
 end Semiring
+
+/-- The exponential series of the sequence of zeta functions is `exp X - 1`. -/
+@[simp]
+theorem multiplicativeEGF_zeta [Ring K] [Algebra ℚ K] :
+    multiplicativeEGF (fun _ ↦ IncidenceAlgebra.zeta K : PartitionIncidence K) = exp K - 1 := by
+  ext n
+  by_cases hn : n = 0 <;> simp [hn, coeff_one]
 
 section CommSemiring
 
@@ -140,13 +162,6 @@ theorem bijOn_multiplicativeEGF :
   · rw [hn, coeff_zero_eq_constantCoeff_apply, hP, mul_zero]
   · rfl
 
-/-- The exponential series of the identity sequence is `X`. -/
-@[simp]
-theorem multiplicativeEGF_one : multiplicativeEGF (1 : PartitionIncidence K) = X := by
-  rw [isMultiplicativeWith_one.multiplicativeEGF_eq_egf]
-  ext n
-  obtain rfl | hn := eq_or_ne n 1 <;> simp [coeff_X, *]
-
 end CommSemiring
 
 section CommRing
@@ -175,18 +190,11 @@ theorem IsMultiplicative.multiplicativeEGF_mul (hF : F.IsMultiplicative)
     refine (sum_eq_zero fun π _ ↦ ?_).symm
     rw [Finpartition.parts_eq_empty_iff.2 univ_eq_empty, card_empty, ite_eq_left rfl, zero_mul]
   · have : NeZero n := ⟨hn⟩
-    rw [hf.mul_apply_bot_top_eq_sum hg hn]
+    rw [(hf.mul hg).apply_bot_top hn]
     refine sum_congr rfl fun π _ ↦ ?_
     rw [ite_eq_right (π.parts_nonempty univ_nonempty.ne_empty).card_ne_zero]
     exact congrArg _ <| prod_congr rfl fun B hB ↦
       (ite_eq_right (π.nonempty_of_mem_parts hB).card_ne_zero).symm
-
-/-- The exponential series of the sequence of zeta functions is `exp X - 1`. -/
-@[simp]
-theorem multiplicativeEGF_zeta :
-    multiplicativeEGF (fun _ ↦ IncidenceAlgebra.zeta K : PartitionIncidence K) = exp K - 1 := by
-  ext n
-  by_cases hn : n = 0 <;> simp [hn, coeff_one]
 
 /-- The exponential series of the sequence of Möbius functions is `log (1 + X)`. -/
 @[simp]
