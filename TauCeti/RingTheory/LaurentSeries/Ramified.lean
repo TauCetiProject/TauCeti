@@ -146,6 +146,13 @@ theorem expand_single (d : ℕ+) (k : ℤ) (r : R) :
     expand R d (single k r) = single ((d : ℤ) * k) r := by
   rw [expand_apply, embDomain_single, Int.mulOrderEmbedding_apply]
 
+/-- Expansion sends the unit `X` to `X ^ d`. -/
+@[simp]
+theorem map_expand_unitX (d : ℕ+) :
+    Units.map (expand R d : R⸨X⸩ →* R⸨X⸩) TauCeti.LaurentSeries.unitX =
+      TauCeti.LaurentSeries.unitX ^ (d : ℕ) :=
+  Units.ext (by simp)
+
 /-- The support of `expand R d f` is the support of `f` multiplied by `d`. -/
 theorem support_expand (d : ℕ+) (f : R⸨X⸩) :
     (expand R d f).support = (fun k : ℤ ↦ (d : ℤ) * k) '' f.support := by

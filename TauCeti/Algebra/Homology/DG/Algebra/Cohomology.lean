@@ -380,13 +380,12 @@ theorem cohomologyMap_eq_iff (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB)
         Ideal.Quotient.mk hB.boundaries.asIdeal (hA.cyclesMap hB g hg ⟨z, hz⟩) := by
       simpa only [cohomologyMap_mk] using
         DFunLike.congr_fun heq (Ideal.Quotient.mk hA.boundaries.asIdeal ⟨z, hz⟩)
-    rw [Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal, hB.mem_boundaries] at hmk
-    simpa only [Subalgebra.coe_sub, coe_cyclesMap] using hmk
+    rw [hB.quotientMk_eq_quotientMk_iff] at hmk
+    simpa only [coe_cyclesMap] using hmk
   · intro hdiff
     refine Ideal.Quotient.addMonoidHom_ext fun z ↦ ?_
-    rw [cohomologyMap_mk, cohomologyMap_mk, Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal,
-      hB.mem_boundaries]
-    simpa only [Subalgebra.coe_sub, coe_cyclesMap] using hdiff z.val z.property
+    rw [cohomologyMap_mk, cohomologyMap_mk, hB.quotientMk_eq_quotientMk_iff]
+    simpa only [coe_cyclesMap] using hdiff z.val z.property
 
 /-- **Chain homotopy invariance**: if `f - g = dB ∘ s + s ∘ d`, then `f` and `g` induce the same
 map on cohomology. -/
