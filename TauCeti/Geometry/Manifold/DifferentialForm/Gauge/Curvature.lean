@@ -69,12 +69,15 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv_of_forall_apply`,
   `TauCeti.mapCoeff_gaugeCovariantExtDeriv_of_forall_apply`: a coefficient map `L : 𝔨 → 𝔩` with
-  `L [A(v), a] = [A'(v), L a]` carries `d_A` to `d_{A'}` on functions and on one-forms, without
-  preserving brackets.
+  `L [A(v), a] = [A'(v), L a]` carries `d_A` to `d_{A'}` on functions and on forms of every
+  degree, without preserving brackets.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv`, `TauCeti.mpullback_gaugeCovariantDeriv`: naturality of
   the covariant derivative of `𝔨`-valued functions.
-* `TauCeti.mpullback_gaugeCovariantExtDeriv`: naturality under pullback of the covariant exterior
-  derivative of `𝔨`-valued one-forms.
+* `TauCeti.mapCoeff_gaugeCovariantExtDeriv`, `TauCeti.mpullback_gaugeCovariantExtDeriv`:
+  naturality of the covariant exterior derivative of `𝔨`-valued forms of every degree, in the
+  coefficients and under pullback.
+* `TauCeti.gaugeCovariantExtDeriv_val_vecCons`: `d_A α (a, w) = dα (a, w) + [A(a), α(w)]` for a
+  tangent vector `a` whose contraction with `α` vanishes.
 * `TauCeti.mpullback_gaugeCovariantExtDeriv_apply_pair`: the same under pullback along a map which
   is only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
@@ -147,6 +150,50 @@ theorem gaugeCovariantExtDeriv_val_apply (A : SmoothForm I M 𝔨 1) (α : Smoot
       (SmoothForm.wedgeWith β A α).val x (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
   rw [gaugeCovariantExtDeriv_def, Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     mextDerivₗ_apply, SmoothForm.cast_apply]
+
+/-- **The covariant exterior derivative along a vector annihilated by the form.** If a `𝔨`-valued
+`k`-form `α` vanishes at `x` as soon as one of its arguments is the tangent vector `a`, then
+`d_A α (a, w) = dα (a, w) + [A(a), α(w)]`: of the bracket term `[A ∧ α] (a, w)` only the part in
+which `A` takes the argument `a` remains. -/
+theorem gaugeCovariantExtDeriv_val_vecCons (A : SmoothForm I M 𝔨 1) (α : SmoothForm I M 𝔨 k)
+    {x : M} {a : TangentSpace I x}
+    (hα : ∀ (v : Fin k → TangentSpace I x) (i : Fin k), α.val x (Function.update v i a) = 0)
+    (w : Fin k → TangentSpace I x) :
+    (gaugeCovariantExtDeriv β A α).val x (Matrix.vecCons a w) =
+      mextDeriv α.val x (Matrix.vecCons a w) + β (A.val x ![a]) (α.val x w) := by
+  rw [gaugeCovariantExtDeriv_val_apply]
+  refine congrArg (mextDeriv α.val x (Matrix.vecCons a w) + ·) ?_
+  cases k with
+  | zero =>
+    have ha : Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 0) = ![a] :=
+      funext (Fin.forall_fin_one.2 rfl)
+    -- CHECK: the wedge has degree `1 + 0`, which is `1` by definition.
+    refine (SmoothForm.wedgeWith_apply_zero_right β A α x _).trans ?_
+    rw [ha, Subsingleton.elim w 0]
+  | succ l =>
+    -- The vectors other than `a`, indexed as in the antiderivation rule for `ι_a (A ∧ α)`.
+    let w' : Fin (0 + 1 + l) → TangentSpace I x :=
+      w ∘ Fin.cast (show 0 + 1 + l = l + 1 by omega)
+    -- CHECK: both cases hold by computation of `Fin.cast` and `Matrix.vecCons`.
+    have hcons : Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 (l + 1)) =
+        Matrix.vecCons a w' :=
+      funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
+    -- The contraction `ι_a α` vanishes.
+    have hzero : ContinuousAlternatingMap.curryLeftTopological (α.val x) a = 0 := by
+      refine ContinuousAlternatingMap.ext fun v ↦ ?_
+      rw [ContinuousAlternatingMap.curryLeftTopological_apply_apply, _root_.zero_apply]
+      have h := hα (Matrix.vecCons a v) 0
+      rwa [show Function.update (Matrix.vecCons a v) 0 a = Matrix.vecCons a v from
+        Function.update_eq_self 0 _] at h
+    have h := ContinuousAlternatingMap.curryLeftTopological_pairedWedge (k := 0) (l := l)
+      β β.continuous₂ (A.val x) (α.val x) a w'
+    rw [hzero, ContinuousAlternatingMap.pairedWedge_zero_right, _root_.zero_apply, smul_zero,
+      add_zero, ContinuousAlternatingMap.pairedWedge_apply_zero_left,
+      ContinuousAlternatingMap.curryLeftTopological_apply_apply,
+      ContinuousAlternatingMap.curryLeftTopological_apply_apply, Matrix.zero_empty] at h
+    rw [SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply', hcons]
+    -- CHECK: `w'` transported back to `Fin (l + 1)` along the two degree casts is `w`.
+    exact h
 
 /-- In degree `0` the covariant exterior derivative is the covariant derivative
 `d_A ξ = dξ + [A, ξ]` of `𝔨`-valued functions. -/
@@ -381,8 +428,8 @@ section Intertwining
 Let `A'` be a one-form with values in a second Lie algebra `𝔩`. A coefficient map `L : 𝔨 → 𝔩` need
 not preserve brackets, and `A'` need not be `L ∘ A`: if only `L [A(v), a] = [A'(v), L a]` for every
 tangent vector `v` and every `a ∈ 𝔨`, then `L` already carries `d_A` to `d_{A'}`, on functions and
-on one-forms. This applies when `L` is a linear map between representations rather than a
-homomorphism of Lie algebras. For a homomorphism `φ : G → H` with differential `dφ : 𝔤 → 𝔥`, a
+on forms of every degree. This applies when `L` is a linear map between representations rather than
+a homomorphism of Lie algebras. For a homomorphism `φ : G → H` with differential `dφ : 𝔤 → 𝔥`, a
 `G`-equivariant linear map `N : 𝔤 → 𝔥` carries `d_A` to `d_{dφ ∘ A}`, and a `G`-equivariant linear
 map `r : 𝔥 → 𝔤` carries `d_{dφ ∘ A}` to `d_A`. -/
 
@@ -402,16 +449,22 @@ theorem mapCoeff_gaugeCovariantDeriv_of_forall_apply
       hL, mextDerivₗ_apply]
 
 /-- If a coefficient map `L` satisfies `L [A(v), a] = [A'(v), L a]` for all `v` and `a`, it
-carries the covariant exterior derivative `d_A b` of a one-form to `d_{A'} (L ∘ b)`. -/
+carries the covariant exterior derivative `d_A α` of a form of any degree to `d_{A'} (L ∘ α)`. -/
 theorem mapCoeff_gaugeCovariantExtDeriv_of_forall_apply
-    (hL : ∀ x v a, L (β (A.val x v) a) = β' (A'.val x v) (L a)) (b : SmoothForm I M 𝔨 1) :
-    SmoothForm.mapCoeff L (gaugeCovariantExtDeriv β A b) =
-      gaugeCovariantExtDeriv β' A' (SmoothForm.mapCoeff L b) :=
-  SmoothBundleForm.ext_eval₂ fun x v w ↦ by
-    rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, gaugeCovariantExtDeriv_val,
-      ← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mapCoeff]
-    simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, gaugeCovariantExtDeriv_val,
-      map_add, map_sub, hL, mextDerivₗ_apply]
+    (hL : ∀ x v a, L (β (A.val x v) a) = β' (A'.val x v) (L a)) (α : SmoothForm I M 𝔨 k) :
+    SmoothForm.mapCoeff L (gaugeCovariantExtDeriv β A α) =
+      gaugeCovariantExtDeriv β' A' (SmoothForm.mapCoeff L α) := by
+  -- `L [A ∧ α] = [A' ∧ L α]`, term by term in the sum over permutations.
+  have hw : SmoothForm.mapCoeff L (SmoothForm.wedgeWith β A α) =
+      SmoothForm.wedgeWith β' A' (SmoothForm.mapCoeff L α) :=
+    SmoothBundleForm.ext fun x v ↦ by
+      rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.wedgeWith_apply,
+        SmoothForm.wedgeWith_apply, map_smul, map_sum]
+      refine congrArg _ (Finset.sum_congr rfl fun σ _ ↦ ?_)
+      rw [Units.smul_def, Units.smul_def, map_zsmul, hL, SmoothForm.coe_mapCoeff,
+        RoughForm.mapCoeff_apply]
+  rw [gaugeCovariantExtDeriv_def, gaugeCovariantExtDeriv_def, map_add, SmoothForm.mapCoeff_cast,
+    hw, SmoothForm.mextDerivₗ_mapCoeff]
 
 end Intertwining
 
@@ -425,6 +478,18 @@ theorem mapCoeff_gaugeCovariantDeriv {𝔩 : Type*} [NormedAddCommGroup 𝔩] [N
   mapCoeff_gaugeCovariantDeriv_of_forall_apply (fun x v a ↦ by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
     exact hL _ _) ξ
+
+/-- **The covariant exterior derivative is natural in the coefficients.** If a coefficient map
+`L : 𝔨 → 𝔩` intertwines the brackets, it carries `d_A α` to `d_(L ∘ A) (L ∘ α)`, for a form `α` of
+any degree. -/
+theorem mapCoeff_gaugeCovariantExtDeriv {𝔩 : Type*} [NormedAddCommGroup 𝔩] [NormedSpace ℝ 𝔩]
+    (β' : 𝔩 →L[ℝ] 𝔩 →L[ℝ] 𝔩) (L : 𝔨 →L[ℝ] 𝔩) (hL : ∀ a b, L (β a b) = β' (L a) (L b))
+    (A : SmoothForm I M 𝔨 1) (α : SmoothForm I M 𝔨 k) :
+    SmoothForm.mapCoeff L (gaugeCovariantExtDeriv β A α) =
+      gaugeCovariantExtDeriv β' (SmoothForm.mapCoeff L A) (SmoothForm.mapCoeff L α) :=
+  mapCoeff_gaugeCovariantExtDeriv_of_forall_apply (fun x v a ↦ by
+    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+    exact hL _ _) α
 
 /-- **A coefficient map killing all brackets turns the covariant derivative into the exterior
 derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A ξ = d(L ∘ ξ)`. This is the
@@ -450,16 +515,15 @@ theorem mpullback_gaugeCovariantDeriv {E' H' M' : Type*} [NormedAddCommGroup E']
   exact congrArg (_ + ·) (SmoothForm.mpullback_wedgeWith β f hf A ξ)
 
 /-- **The covariant exterior derivative commutes with pullback.** For a smooth map `f`,
-`f^* (d_A b) = d_(f^* A) (f^* b)`. -/
+`f^* (d_A α) = d_(f^* A) (f^* α)`, for a form `α` of any degree. -/
 theorem mpullback_gaugeCovariantExtDeriv {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] [IsManifold I' 2 M'] (f : M' → M) (hf : ContMDiff I' I ∞ f)
-    (A b : SmoothForm I M 𝔨 1) :
-    SmoothForm.mpullback f hf (gaugeCovariantExtDeriv β A b) =
-      gaugeCovariantExtDeriv β (SmoothForm.mpullback f hf A) (SmoothForm.mpullback f hf b) := by
-  rw [gaugeCovariantExtDeriv_apply, gaugeCovariantExtDeriv_apply, map_add,
-    SmoothForm.mextDerivₗ_mpullback]
-  exact congrArg (_ + ·) (SmoothForm.mpullback_wedgeWith β f hf A b)
+    (A : SmoothForm I M 𝔨 1) (α : SmoothForm I M 𝔨 k) :
+    SmoothForm.mpullback f hf (gaugeCovariantExtDeriv β A α) =
+      gaugeCovariantExtDeriv β (SmoothForm.mpullback f hf A) (SmoothForm.mpullback f hf α) := by
+  rw [gaugeCovariantExtDeriv_def, gaugeCovariantExtDeriv_def, map_add, SmoothForm.mpullback_cast,
+    SmoothForm.mpullback_wedgeWith, SmoothForm.mextDerivₗ_mpullback]
 
 /-- **The curvature pulled back at a point.** For a skew-symmetric bracket and a map `f` which is
 `C²` at `x`, the pullback of `F_A` at `x` is computed from the pulled-back form `a = f^* A`,
