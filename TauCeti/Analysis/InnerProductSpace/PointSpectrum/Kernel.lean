@@ -15,8 +15,9 @@ the eigenvalue `0` adds the dimension of the kernel of `A` to that of a point-sp
 (`Module.End.finrank_pointSpectralSubspace_insert_zero`). For instance, the eigenvalues of `A` in
 `[0, ∞)`, counted with multiplicity, are the positive ones together with the dimension of the
 kernel. So for a symmetric operator the numbers of negative and of positive eigenvalues and the
-dimension of the kernel add up to the dimension of the space
-(`LinearMap.IsSymmetric.finrank_pointSpectralSubspace_Iio_zero_add_finrank_ker_add_Ioi_zero`).
+dimension of the kernel add up to the dimension of the space, by
+`finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi`
+in the namespace `LinearMap.IsSymmetric`.
 -/
 
 public section
@@ -44,7 +45,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 /-- For a symmetric operator on a finite-dimensional space, the number of negative eigenvalues, the
 dimension of the kernel and the number of positive eigenvalues, counted with multiplicity, add up to
 the dimension of the space. -/
-theorem finrank_pointSpectralSubspace_Iio_zero_add_finrank_ker_add_Ioi_zero (hA : A.IsSymmetric) :
+theorem finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
+    (hA : A.IsSymmetric) :
     Module.finrank 𝕜 (Module.End.pointSpectralSubspace A (Set.Iio 0)) +
         Module.finrank 𝕜 (LinearMap.ker A) +
         Module.finrank 𝕜 (Module.End.pointSpectralSubspace A (Set.Ioi 0)) =

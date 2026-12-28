@@ -553,7 +553,8 @@ theorem index_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v
   -- the dimension of the stable space at the fold end, and the count of eigenvalues there
   have hdimS := finrank_squareIntegrableSolutionsOn_Ioi_of_not_isBigO_exp hB.continuous hB₀ htop
     hk.le hv0 hexp
-  have hcount := hB₀.finrank_pointSpectralSubspace_Iio_zero_add_finrank_ker_add_Ioi_zero
+  have hcount :=
+    hB₀.finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
   rw [index_eq_finrank_add_finrank_sub_finrank hB hD hU hS hUS
     (finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity q hv hne hc hB
       hBsymm hBv hfold hfold' he htop hker hbot hinj hq hq').2]

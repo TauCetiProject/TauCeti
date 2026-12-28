@@ -482,7 +482,8 @@ theorem index_linearizedCLM_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀
     rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
     exact finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv', neg_neg]) hfold₁.2 hfold₁'
       hbot' he' hker'
-  have h₀ := hB₀.finrank_pointSpectralSubspace_Iio_zero_add_finrank_ker_add_Ioi_zero
+  have h₀ :=
+    hB₀.finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
   have h₁ := hB₁.finrank_pointSpectralSubspace_Iio_zero_add_finrank_pointSpectralSubspace_Ioi_zero
     (LinearMap.ker_eq_bot.2 hinj)
   omega
