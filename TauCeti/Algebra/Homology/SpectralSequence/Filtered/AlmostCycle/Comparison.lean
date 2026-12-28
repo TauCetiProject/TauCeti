@@ -76,8 +76,8 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 In the namespace `CochainComplex.SubmoduleFiltration`:
 
-* `δ_comp_cokernelHomologyToPage`: the connecting map followed by the projection onto page `r` is
-  the projection onto page `r` followed by `pageD`.
+* `quotientHomologyToPage_δ`, `δ_comp_cokernelHomologyToPage`: the connecting map followed by the
+  projection onto page `r` is the projection onto page `r` followed by `pageD`.
 * `spectralSequencePageXIso_hom_pageD`: under `spectralSequencePageXIso`, the differential `d_r`
   of the spectral sequence is `pageD`.
 
@@ -179,6 +179,20 @@ theorem pageToQuotientHomology_comp_quotientHomologyToPage (a b c d : ℤ) (ha :
   obtain ⟨x, rfl⟩ := 𝓕.toQuotientHomology_surjective a b ha hb n y
   rw [LinearMap.comp_apply, quotientHomologyToPage_toQuotientHomology, pageToQuotientHomology_mk,
     homologyMap_quotientMap_toQuotientHomology]
+
+/-- **The connecting map on representatives of page `r`.** The connecting map
+`Hⁿ(F^s/F^{s'}) → Hⁿ⁺¹(F^{s'}/F^{s'+r})`, `s' = s + r`, followed by the projection onto page `r`, is
+the projection onto page `r` followed by the differential
+`CochainComplex.SubmoduleFiltration.pageD`. -/
+theorem quotientHomologyToPage_δ {s' : ℤ} (hs : s + r = s') (a b c : ℤ) (ha : a = s) (hb : b = s')
+    (hc : c = s' + r) (n : ℕ) (y : (𝓕.quotient a b).homology n) :
+    𝓕.quotientHomologyToPage hr b c hb hc (n + 1)
+        (((𝓕.shortExact a b b c (by omega) rfl (by omega)).δ n (n + 1) rfl).hom y) =
+      𝓕.pageD r s s' hs n (𝓕.quotientHomologyToPage hr a b ha (hb.trans hs.symm) n y) := by
+  -- Represent the class by an almost cycle `x`; both sides are then the class of `dx`.
+  obtain ⟨x, rfl⟩ := 𝓕.toQuotientHomology_surjective a b ha (hb.trans hs.symm) n y
+  rw [𝓕.δ_toQuotientHomology hs _ _ ha.le hb.le hc.le, quotientHomologyToPage_toQuotientHomology,
+    quotientHomologyToPage_toQuotientHomology, pageD_mk]
 
 end Page
 
@@ -502,14 +516,7 @@ theorem δ_comp_cokernelHomologyToPage :
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, hom_cokernelHomologyToPage,
     ModuleCat.hom_ofHom]
   rw [h₁, h₂]
-  -- Represent the class by an almost cycle `x`; both sides are then the class of `dx`.
-  obtain ⟨x, hx⟩ := 𝓕.toQuotientHomology_surjective (-(-s)) (-(-(s + r))) (neg_neg s)
-    (neg_neg _) n ((((𝓕.quotient (-(-s)) (-(-(s + r)))).extendHomologyIso
-      ComplexShape.embeddingUpNat (rfl : ComplexShape.embeddingUpNat.f n = n)).hom).hom
-        ((homologyMap (𝓕.cokernelExtendIso (show -(s + r) ≤ -s by omega)).hom (n : ℤ)).hom y))
-  rw [← hx, 𝓕.δ_toQuotientHomology rfl _ _ (neg_neg s).le (neg_neg _).le (by omega),
-    quotientHomologyToPage_toQuotientHomology, quotientHomologyToPage_toQuotientHomology,
-    pageD_mk]
+  exact 𝓕.quotientHomologyToPage_δ hr rfl _ _ _ (neg_neg s) (neg_neg _) (neg_neg _) n _
 
 /-- **The differentials of the spectral sequence of a filtration by submodules are those of its
 almost-cycle pages.** Under the identifications

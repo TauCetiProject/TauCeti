@@ -19,8 +19,8 @@ filtration by the simplicial degree `s` (`HomologicalComplex₂.totalColumnFiltr
 spectral sequence of submodule pages, and this file puts products on it. This bicomplex is the
 module form of Dress's double complex `TopCat.Hom.simplexLiftsDoubleComplex`, whose spectral
 sequence `TopCat.Hom.dressSpectralSequence` is, for a Serre fibration, the cohomological Serre
-spectral sequence. The comparison of the pages of the column filtration with
-`TopCat.Hom.dressSpectralSequence` is not proved here.
+spectral sequence. The products are transported to `TopCat.Hom.dressSpectralSequence` in
+`TauCeti.AlgebraicTopology.Cohomology.Fibration.Dress.Product`.
 
 The bicomplex is that of the singular cochains of a simplicial space, so it has the cup product of
 `CategoryTheory.SimplicialObject.cochainBicomplexPairing`, here `TopCat.Hom.simplexLiftsPairing`.

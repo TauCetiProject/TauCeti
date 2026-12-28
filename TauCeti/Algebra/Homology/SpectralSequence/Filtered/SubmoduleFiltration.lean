@@ -327,6 +327,11 @@ theorem subcomplexπ_f_apply (s s' : ℤ) (n : ℕ) (x : 𝓕.F s n) :
     ((𝓕.subcomplexπ s s').f n).hom x = (Submodule.Quotient.mk x : 𝓕.QuotientX s s' n) :=
   (rfl)
 
+instance (s s' : ℤ) : Epi (𝓕.subcomplexπ s s') :=
+  epi_of_epi_f _ fun n ↦ (ModuleCat.epi_iff_surjective _).2 fun y ↦ by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    exact ⟨x, 𝓕.subcomplexπ_f_apply s s' n x⟩
+
 @[reassoc (attr := simp)]
 theorem subcomplexMap_comp_subcomplexπ {s s' : ℤ} (h : s ≤ s') :
     𝓕.subcomplexMap h ≫ 𝓕.subcomplexπ s s' = 0 := by
