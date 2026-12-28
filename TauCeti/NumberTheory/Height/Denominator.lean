@@ -76,8 +76,8 @@ theorem one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm {z : K} {w :
     rw [hP, natDegree_map_eq_of_injective (RingHom.injective (algebraMap ℚ ℂ))]
   -- the constant term of `P` is `±w` times the product of its other roots
   have hPcoeff : ‖P.coeff 0‖ ≤ ‖w‖ * house z ^ ((minpoly ℚ z).natDegree - 1) := by
-    have h := norm_coeff_zero_le_norm_mul_pow_of_roots_le hPmono (IsAlgClosed.splits P) hProots
-      hwroot
+    have h := norm_coeff_zero_le_norm_mul_pow_of_roots_erase_le hPmono (IsAlgClosed.splits P)
+      hwroot fun u hu => hProots u (Multiset.mem_of_mem_erase hu)
     rwa [hPdeg] at h
   have hcoeff0 : (primitiveMinpoly z).coeff 0 ≠ 0 := coeff_zero_primitiveMinpoly_ne_zero hz0
   -- the constant term of `F_z` is a nonzero integer, so it has modulus at least `1`

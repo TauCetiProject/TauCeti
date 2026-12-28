@@ -143,12 +143,11 @@ theorem minpoly_mem_unitCandidates_of_adjoin_eq_top (hr : rank K = 1)
   have hpmonic : p.Monic := (minpoly.monic hintQ).map _
   have hroot : p.IsRoot (embedding w v) :=
     (mem_roots hpmonic.ne_zero).mp ((mem_roots_map_minpoly_iff _ _).mpr ⟨embedding w, rfl⟩)
-  have h := norm_coeff_le_of_roots_erase_le hpmonic (IsAlgClosed.splits p)
-    hroot ((norm_embedding_eq w _).trans_le hwB)
-    (fun z hz => norm_le_one_of_mem_roots_erase hr hw v hw1 hz) (by rw [hpdeg]; exact hkn)
-  rw [hpdeg] at h
+  have h := norm_coeff_le_of_roots_erase_le hpmonic (IsAlgClosed.splits p) hroot
+    (fun z hz => norm_le_one_of_mem_roots_erase hr hw v hw1 hz) (hkn.le.trans_eq hpdeg.symm)
+  rw [hpdeg, one_pow, one_pow, mul_one, mul_one] at h
   rw [← Complex.norm_intCast, hcoeff]
-  exact h
+  exact h.trans (by gcongr; exact (norm_embedding_eq w _).trans_le hwB)
 
 /-- Every unit whose value at a real infinite place lies in `(1, B]` has its minimal polynomial
 in `unitCandidates K B` when the unit rank is one. -/
