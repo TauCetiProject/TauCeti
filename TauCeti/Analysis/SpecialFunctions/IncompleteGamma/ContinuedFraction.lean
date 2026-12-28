@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Limit
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LargeParameter
 import TauCeti.Analysis.Asymptotics.Sum.Divergence
 
 /-!
