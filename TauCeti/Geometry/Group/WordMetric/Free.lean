@@ -32,8 +32,8 @@ For a finite free basis of `k` elements, counting reduced words gives the growth
 * `FreeGroup.wordLength_ofFreeGroupHom_id`: word length for the free generators of a free group.
 * `MonoidHom.freeGroupNorm_apply_le_mul`: a homomorphism of free groups that sends free generators
   to elements of length at most `M` multiplies the word length by at most `M`.
-* `MulEquiv.freeGroupNorm_apply`: an isomorphism of free groups that, with its inverse, sends free
-  generators to elements of length at most one preserves the word length.
+* `MulEquiv.freeGroupNorm_apply`: an isomorphism of free groups that sends free generators to
+  elements of length at most one preserves the word length.
 * `Group.Generators.growth_of_lift_injective` and
   `Group.Generators.growthExponent_of_lift_injective`: growth function and growth exponent for a
   finite free basis.
@@ -80,13 +80,48 @@ theorem MonoidHom.freeGroupNorm_apply_le_mul {α β : Type*} [DecidableEq α] [D
   simp only [← FreeGroup.wordLength_ofFreeGroupHom_id] at hf ⊢
   exact Group.Generators.wordLength_map_le_mul _ _ f (by simpa using hf) g
 
-/-- An isomorphism of free groups that, together with its inverse, sends free generators to elements
-of word length at most one preserves the word length. -/
+/-- If an isomorphism of free groups sends free generators to elements of word length at most one,
+then so does its inverse. -/
+private theorem MulEquiv.freeGroupNorm_symm_of_le_one {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (e : FreeGroup α ≃* FreeGroup β) (he : ∀ a, (e (.of a)).norm ≤ 1) (b : β) :
+    (e.symm (.of b)).norm ≤ 1 := by
+  -- Some generator is sent to `b` or its inverse: otherwise the exponent sum of `b` vanishes on
+  -- the image of `e`, which is the whole group.
+  obtain ⟨a, s, ha⟩ : ∃ a s, e (.of a) = .mk [(b, s)] := by
+    by_contra! h
+    let φ : FreeGroup β →* Multiplicative ℤ := FreeGroup.lift (Pi.mulSingle b (.ofAdd 1))
+    have hφ : φ.comp e.toMonoidHom = 1 := by
+      ext a
+      have hlen := he a
+      have hmk := FreeGroup.mk_toWord (x := e (.of a))
+      rw [FreeGroup.norm] at hlen
+      match hw : (e (.of a)).toWord with
+      | [] => simp [FreeGroup.toWord_eq_nil_iff.1 hw]
+      | [(c, s)] =>
+        rw [hw] at hmk
+        have hc : c ≠ b := by
+          rintro rfl
+          exact h a s hmk.symm
+        simp [← hmk, φ, hc]
+      | _ :: _ :: _ => simp [hw] at hlen
+    have hb := DFunLike.congr_fun hφ (e.symm (.of b))
+    simp [φ] at hb
+  cases s
+  · have hb : e.symm (.of b) = (.of a)⁻¹ := by
+      rw [e.symm_apply_eq, _root_.map_inv, ha, FreeGroup.mk_eq_inv_of, inv_inv]
+    simp [hb]
+  · have hb : e.symm (.of b) = .of a := by
+      rw [e.symm_apply_eq, ha, FreeGroup.mk_eq_of]
+    simp [hb]
+
+/-- An isomorphism of free groups that sends free generators to elements of word length at most one
+preserves the word length. -/
 theorem MulEquiv.freeGroupNorm_apply {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : FreeGroup α ≃* FreeGroup β) (he : ∀ a, (e (.of a)).norm ≤ 1)
-    (he' : ∀ b, (e.symm (.of b)).norm ≤ 1) (g : FreeGroup α) : (e g).norm = g.norm := by
+    (e : FreeGroup α ≃* FreeGroup β) (he : ∀ a, (e (.of a)).norm ≤ 1) (g : FreeGroup α) :
+    (e g).norm = g.norm := by
   refine le_antisymm (by simpa using e.toMonoidHom.freeGroupNorm_apply_le_mul he g) ?_
-  simpa using e.symm.toMonoidHom.freeGroupNorm_apply_le_mul he' (e g)
+  simpa using e.symm.toMonoidHom.freeGroupNorm_apply_le_mul (e.freeGroupNorm_symm_of_le_one he)
+    (e g)
 
 /-- **Growth of a free group.** If the finite family `P` of `k` elements is a free basis of the
 group, that is if `P.lift` is injective, then the ball of radius `n` has

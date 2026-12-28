@@ -62,8 +62,6 @@ process from its increment laws, rather than merely identifying its separate one
   `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_mulHom`: a multiplicative map
   carries a walk, one step at a time and as a path law, to the walk whose increments have the image
   law.
-* `MeasureTheory.Measure.ae_inv_mul_markovChainLaw_multiplicativeWalk`: on a group, a property of
-  almost every increment holds almost surely for all the increments along the path.
 * `MeasureTheory.Measure.invariant_multiplicativeWalk_of_isMulRightInvariant`: right-invariant
   measures are stationary.
 * `MeasureTheory.Measure.tvDist_multiplicativeWalk_pow_apply` and
@@ -514,37 +512,6 @@ theorem markovChainLaw_multiplicativeWalk_map_mulHom {α β F : Type*} [Measurab
       markovChainLaw (ν.map f) μ'.multiplicativeWalk :=
   ν.markovChainLaw_map_comp _ _ hf.measurable fun a => by
     rw [multiplicativeWalk_map_mulHom μ hf.measurable, hf.map_eq]
-
-/-- **The increments of a random walk.** A property that holds for almost every increment holds,
-almost surely, for all the increments `(ω n)⁻¹ * ω (n + 1)` along the path of the walk. -/
-@[to_additive ae_neg_add_markovChainLaw_additiveWalk
-  /-- **The increments of a random walk.** A property that holds for almost every increment holds,
-  almost surely, for all the increments `-ω n + ω (n + 1)` along the path of the walk. -/]
-theorem ae_inv_mul_markovChainLaw_multiplicativeWalk {G : Type*} [MeasurableSpace G] [Group G]
-    [MeasurableMul₂ G] [MeasurableInv G] (ν : Measure G) {μ : Measure G}
-    [IsProbabilityMeasure μ] {p : G → Prop} (hp : ∀ᵐ g ∂μ, p g) :
-    ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, p ((ω n)⁻¹ * ω (n + 1)) := by
-  -- Shrink the set of good increments to a measurable set `s` of full measure.
-  obtain ⟨s, hsμ, hs, hsp⟩ := hp.exists_measurable_mem
-  have hset : MeasurableSet {z : G × G | z.1⁻¹ * z.2 ∈ s} :=
-    (by fun_prop : Measurable fun z : G × G => z.1⁻¹ * z.2) hs
-  have hpair (n : ℕ) : Measurable fun ω : ℕ → G => (ω n, ω (n + 1)) := by fun_prop
-  have hall : MeasurableSet {ω : ℕ → G | ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ s} := by
-    rw [Set.ofPred_forall]
-    exact .iInter fun n => hpair n hset
-  suffices h : ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ s from
-    h.mono fun ω hω n => hsp _ (hω n)
-  -- It is enough to start the walk at a point; there the one-step transition law decides.
-  rw [markovChainLaw_eq_comp]
-  refine ae_comp_of_ae_ae hall (ae_of_all _ fun x => ?_)
-  rw [Kernel.markovChainKernel_apply]
-  refine ae_all_iff.2 fun n => ae_of_ae_map (hpair n).aemeasurable
-    (p := fun z : G × G => z.1⁻¹ * z.2 ∈ s) ?_
-  rw [TauCeti.Probability.markovChainLaw_map_pair_succ]
-  refine (ae_compProd_iff hset).2 (ae_of_all _ fun a => ?_)
-  rw [multiplicativeWalk_apply]
-  refine (ae_map_iff (measurable_const_mul a).aemeasurable (measurable_const_mul a⁻¹ hs)).2 ?_
-  simpa using hsμ
 
 /-- Started at `a`, the additive walk is at time `n` distributed as the `n`-th convolution power of
 the increment law, translated by `a`. This is the additive form of

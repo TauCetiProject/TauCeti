@@ -12,6 +12,7 @@ public import TauCeti.Probability.MarkovChain.Recurrence
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Speed
 import TauCeti.GroupTheory.FreeGroup.LetterPermutation
 import TauCeti.GroupTheory.FreeGroup.StartsWith
+import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.MarkovChain.Returns
 import TauCeti.Probability.Process.Tail.ShiftInvariant
 
@@ -81,14 +82,10 @@ theorem _root_.MeasureTheory.Measure.ae_existsUnique_eventually_mem_startsWith
     (ν : Measure (FreeGroup α)) :
     ∀ᵐ ω ∂markovChainLaw ν (multiplicativeWalk (freeWalkStep α)),
       ∃! w : α × Bool, ∀ᶠ n in atTop, ω n ∈ startsWith w := by
-  have hstep : ∀ᵐ g ∂freeWalkStep α, ∃ x : α × Bool, g = mk [x] := by
-    rw [freeWalkStep_eq_smul_sum_dirac]
-    refine Measure.ae_smul_measure (ae_finsetSum_measure_iff.2 fun x _ ↦ ?_) _
-    exact (ae_dirac_iff .of_discrete).2 ⟨x, rfl⟩
   filter_upwards [ae_finite_setOf_eq_markovChainLaw ν _
       (Kernel.isTransient_iff_return_probability_lt_one.1
         (isTransient_multiplicativeWalk_freeWalkStep (1 : FreeGroup α))),
-    ae_inv_mul_markovChainLaw_multiplicativeWalk ν hstep] with ω hfin hinc
+    (multiplicativeWalk (freeWalkStep α)).ae_forall_apply_singleton_ne_zero ν] with ω hfin hinc
   -- After the last visit to `1`, the first letter no longer changes.
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hfin.eventually_cofinite_notMem.filter_mono
     Nat.cofinite_eq_atTop.ge)
@@ -97,8 +94,12 @@ theorem _root_.MeasureTheory.Measure.ae_existsUnique_eventually_mem_startsWith
     induction n, hn using Nat.le_induction with
     | base => exact hw
     | succ n hn ih =>
-      obtain ⟨x, hx⟩ := hinc n
-      have hx : ω (n + 1) = ω n * mk [x] := by rw [← hx, mul_inv_cancel_left]
+      -- The increment has positive mass under the step law, so it is a letter.
+      have hpos := hinc n
+      rw [multiplicativeWalk_apply_singleton, freeWalkStep_singleton, ite_ne_right_iff] at hpos
+      obtain ⟨x, hx⟩ : ∃ x : α × Bool, mk [x] = (ω n)⁻¹ * ω (n + 1) := by
+        simpa [sphere_one] using mem_sphere.2 hpos.1
+      rw [eq_inv_mul_iff_mul_eq, eq_comm] at hx
       rw [hx]
       exact (mul_mk_singleton_mem_startsWith_iff (hN n hn) (hx ▸ hN (n + 1) (by omega))).2 ih
   refine ⟨w, eventually_atTop.2 ⟨N, hall⟩, fun w' hw' ↦ ?_⟩

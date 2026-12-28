@@ -41,12 +41,11 @@ theorem exists_mulAut_apply_mk_singleton_eq (w w' : α × Bool) :
   obtain ⟨b, t⟩ := w'
   -- Swap the generators `a` and `b`, and then invert `b` if the signs differ.
   let σ : MulAut (FreeGroup α) := TauCeti.FreeGroup.permAut (Equiv.swap a b)
-  have hσ : ∀ g, norm (σ g) = norm g := σ.freeGroupNorm_apply (by simp [σ]) (by simp [σ])
+  have hσ : ∀ g, norm (σ g) = norm g := σ.freeGroupNorm_apply (by simp [σ])
   have hι : ∀ g, norm (TauCeti.FreeGroup.invertAut b g) = norm g := by
-    have h (c : α) : norm (TauCeti.FreeGroup.invertAut b (of c)) ≤ 1 := by
-      rw [TauCeti.FreeGroup.invertAut_of]
-      split_ifs <;> simp
-    exact MulEquiv.freeGroupNorm_apply _ h (by simpa using h)
+    refine MulEquiv.freeGroupNorm_apply _ fun c ↦ ?_
+    rw [TauCeti.FreeGroup.invertAut_of]
+    split_ifs <;> simp
   have hσa : σ (of a) = of b := by simp [σ]
   by_cases hst : s = t
   · subst hst
