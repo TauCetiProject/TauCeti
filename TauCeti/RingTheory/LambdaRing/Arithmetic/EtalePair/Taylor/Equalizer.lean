@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Basic
 import Mathlib.RingTheory.Regular.Flat
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 
 /-!
 # The Taylor equalizer of an étale algebra over a `Λ`-ring
@@ -135,22 +136,13 @@ section Dvd
 
 variable {c : P.base}
 
-/-- An element of `A` which is regular on an `A`-algebra `B` is regular on `B[ζ_n]⟦X⟧`. -/
-private theorem isSMulRegular_powerSeries_adjoinRoot {B : Type*} [CommRing B] [Algebra P.base B]
-    (hc : IsSMulRegular B c) (n : ℕ) :
-    IsSMulRegular (PowerSeries (AdjoinRoot (cyclotomic n B))) c := by
-  have := (cyclotomic.monic n B).free_adjoinRoot
-  have h : IsSMulRegular (AdjoinRoot (cyclotomic n B)) c := by
-    rw [← isSMulRegular_algebraMap_iff B] at hc ⊢
-    exact (isSMulRegular_algebraMap_iff _).1 hc.of_flat
-  exact fun f g hfg ↦ PowerSeries.ext fun k ↦ h <| by
-    simpa using congrArg (PowerSeries.coeff k) hfg
-
 /-- An element of `A` which is regular on `A` is regular on the Taylor equalizer. -/
 theorem isSMulRegular (hc : IsSMulRegular P.base c) : IsSMulRegular P.taylorEqualizer c :=
-  fun f g h ↦ ext fun n ↦ isSMulRegular_powerSeries_adjoinRoot (B := P.Twist n)
-    ((isSMulRegular_algebraMap_iff _).1 hc.of_flat) n <| by
-      simpa only [map_smul] using congrArg (taylor n) h
+  fun f g h ↦ ext fun n ↦ by
+    have hT : IsSMulRegular (P.TaylorFactor n) c := .pi fun _ ↦
+      (cyclotomic.monic (n : ℕ) (P.Twist n)).isSMulRegular_adjoinRoot
+        ((isSMulRegular_algebraMap_iff _).1 hc.of_flat)
+    exact hT (by simpa only [map_smul] using congrArg (taylor n) h)
 
 /-- **Divisibility in the Taylor equalizer is detected by the components.** Let `c ∈ A` be regular,
 and let every prime number `p` be regular modulo `c`. Then `c` divides a glued family as soon as it
@@ -165,8 +157,10 @@ theorem algebraMap_dvd_iff
   · have h := (hc p hp.out).of_flat (S := P.Twist m)
     rw [List.map_cons, List.map_singleton, map_natCast] at h
     -- `c` is regular on the `p`-adic completion of `R^(m)`, and so on `T_{p,m}`.
-    refine isSMulRegular_powerSeries_adjoinRoot (B := P.TwistCompletion p m)
-      ((isSMulRegular_algebraMap_iff (P.Twist m)).1 h.isSMulRegular_adicCompletion) n ?_
+    have hT : IsSMulRegular (P.TaylorOverlap p m n) c := .pi fun _ ↦
+      (cyclotomic.monic (n : ℕ) (P.TwistCompletion p m)).isSMulRegular_adjoinRoot
+        ((isSMulRegular_algebraMap_iff (P.Twist m)).1 h.isSMulRegular_adicCompletion)
+    refine hT ?_
     simpa [hg, Algebra.smul_def] using taylorExtend_taylor_eq_taylorFrobenius_taylor f p hn
   · rw [map_mul, AlgHom.commutes, hg, taylor_apply n ⟨g, _⟩]
 

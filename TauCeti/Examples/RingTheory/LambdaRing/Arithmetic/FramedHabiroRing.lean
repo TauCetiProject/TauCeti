@@ -35,11 +35,11 @@ abbrev HabiroLine : Type := FramedHabiroRing isPerfectlyCovered_int (Fin 1) Line
 
 /-- The modified `q`-derivative sends `x ^ n` to `(q ^ n - 1) x ^ (n - 1)`. -/
 example (n : ℕ) :
-    (modifiedQFraming isPerfectlyCovered_int (Fin 1) Line).deriv 0
+    (modifiedQFraming isPerfectlyCovered_int (Fin 1) Line).qDeriv 0
         (algebraMap Line HabiroLine (.X 0) ^ n) =
       (CycloCompletion.fromPoly ℤ {n | 0 < n} Polynomial.X ^ n - 1) •
         algebraMap Line HabiroLine (.X 0) ^ (n - 1) :=
-  modifiedQFraming_deriv_algebraMap_X_pow 0 n
+  modifiedQFraming_qDeriv_algebraMap_X_pow 0 n
 
 /-- The coordinate ring `ℤ[x, x⁻¹]` of the torus. It is étale over `ℤ[x]`. -/
 abbrev Torus : Type := Localization.Away (MvPolynomial.X 0 : Line)

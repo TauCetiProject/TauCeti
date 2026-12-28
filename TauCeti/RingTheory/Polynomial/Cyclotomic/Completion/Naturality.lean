@@ -276,8 +276,14 @@ theorem ringHom_ext_of_cyclotomic_mem {T : Type*} [CommRing T] (I : Ideal T) [Is
   refine RingHom.ext fun x ↦ (IsHausdorff.eq_iff_smodEq (I := I)).2 fun k ↦ ?_
   obtain ⟨p, c, -, rfl⟩ := exists_eq_fromPoly_add_mul
     ((⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) ^ k) x
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, map_add, map_add, h, add_sub_add_left_eq_sub,
-    map_mul, map_mul, ← h, ← mul_sub, SubmonoidClass.coe_pow, map_pow, map_pow]
+  -- `φ` and `ψ` agree on polynomials, so their difference at `p + Φ_n ^ k * c` is a multiple of
+  -- `φ Φ_n ^ k`.
+  have hdiff : φ (fromPoly R S p + fromPoly R S (cyclotomic n R ^ k) * c) -
+      ψ (fromPoly R S p + fromPoly R S (cyclotomic n R ^ k) * c) =
+        φ (fromPoly R S (cyclotomic n R)) ^ k * (φ c - ψ c) := by
+    simp only [map_add, map_mul, map_pow, h]
+    ring
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, SubmonoidClass.coe_pow, hdiff]
   exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hI k)
 
 open PowerSeries.WithPiTopology in
