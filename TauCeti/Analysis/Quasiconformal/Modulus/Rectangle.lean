@@ -52,28 +52,6 @@ namespace TauCeti
 
 variable {a b : ℝ} {ρ : ℂ → ℝ≥0∞}
 
-/-- `area / ℓ² = c / ℓ` for a rectangle of area `ℓ c`. -/
-private lemma ofReal_mul_ofReal_div_sq {ℓ : ℝ} (hℓ : 0 < ℓ) (c : ℝ) :
-    ENNReal.ofReal ℓ * ENNReal.ofReal c / ENNReal.ofReal ℓ ^ 2 = ENNReal.ofReal (c / ℓ) := by
-  rw [← ENNReal.ofReal_mul hℓ.le, ← ENNReal.ofReal_pow hℓ.le,
-    ← ENNReal.ofReal_div_of_pos (by positivity)]
-  congr 1
-  field_simp
-
-/-- Cauchy–Schwarz along a segment: if `∫ ρ ds ≥ 1` along the segment of length `ℓ > 0` from `p`
-in the unit direction `v`, then `∫₀^ℓ ρ(p + s v)² ds ≥ 1 / ℓ`. -/
-private lemma inv_le_setLIntegral_sq (p : ℂ) {v : ℂ} (hv : ‖v‖ = 1)
-    {ℓ : ℝ} (hℓ : 0 < ℓ)
-    (h : 1 ≤ lineIntegral (AffineMap.lineMap p (p + ℓ • v) : ℝ → ℂ) ρ) :
-    (ENNReal.ofReal ℓ)⁻¹ ≤ ∫⁻ s in Icc 0 ℓ, ρ (p + s • v) ^ 2 := by
-  have hcs := lineIntegral_sq_le (AffineMap.lineMap p (p + ℓ • v) : ℝ → ℂ) ρ
-  rw [arcLength_lineMap, sub_zero, ENNReal.ofReal_one, one_mul, edist_dist, dist_self_add_right,
-    norm_smul, hv, mul_one, Real.norm_of_nonneg hℓ.le,
-    lineIntegral_lineMap_add_smul hv p hℓ.le fun x => ρ x ^ 2] at hcs
-  rw [ENNReal.inv_le_iff_le_mul (fun _ => (ENNReal.ofReal_pos.2 hℓ).ne')
-    (fun h => absurd h ENNReal.ofReal_ne_top)]
-  exact (one_le_pow₀ h).trans hcs
-
 /-- **The modulus of a rectangle**, vertical sides: for `a > 0`, the paths joining the two
 vertical sides `{0} × [0, b]` and `{a} × [0, b]` of the rectangle `(0, a) × (0, b)` through it
 form a family of modulus `b / a`. For `b ≤ 0` the rectangle and the family are empty, and both
@@ -85,7 +63,8 @@ theorem pathModulus_joiningPaths_rectangle_vertical (ha : 0 < a) (b : ℝ) :
   · -- The joining paths have length at least `a`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 ha).ne' fun z hz w hw => ?_).trans_eq
       (by rw [closure_reProdIm, volume_reProdIm, Real.volume_closure_Ioo, Real.volume_closure_Ioo,
-        sub_zero, sub_zero, ofReal_mul_ofReal_div_sq ha b])
+        sub_zero, sub_zero, sq, ENNReal.mul_div_mul_left _ _ (ENNReal.ofReal_pos.2 ha).ne'
+        ENNReal.ofReal_ne_top, ENNReal.ofReal_div_of_pos ha])
     rw [edist_dist, dist_eq]
     refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_re_le_norm (z - w)))
     obtain ⟨hz, -⟩ := mem_reProdIm.1 hz
@@ -102,7 +81,8 @@ theorem pathModulus_joiningPaths_rectangle_vertical (ha : 0 < a) (b : ℝ) :
         · simp [mem_reProdIm, Ioo_subset_Icc_self hy]
         · simp [mem_reProdIm, AffineMap.lineMap_apply, hy, mul_pos ht.1 ha,
             mul_lt_of_lt_one_left ha ht.2]
-      simpa [add_comm] using inv_le_setLIntegral_sq (y * I) (by simp) ha (hadm _ hseg)
+      simpa [add_comm] using inv_le_setLIntegral_sq_of_one_le_lineIntegral (by simp) (y * I) ha
+        (hadm _ hseg)
     calc ENNReal.ofReal (b / a) = volume (Ioo 0 b) * (ENNReal.ofReal a)⁻¹ := by
           rw [Real.volume_Ioo, sub_zero, ENNReal.ofReal_div_of_pos ha, div_eq_mul_inv]
       _ ≤ ∫⁻ z in Icc 0 a ×ℂ Ioo 0 b, ρ z ^ 2 :=
@@ -120,7 +100,8 @@ theorem pathModulus_joiningPaths_rectangle_horizontal (a : ℝ) (hb : 0 < b) :
   · -- The joining paths have length at least `b`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 hb).ne' fun z hz w hw => ?_).trans_eq
       (by rw [closure_reProdIm, volume_reProdIm, Real.volume_closure_Ioo, Real.volume_closure_Ioo,
-        sub_zero, sub_zero, mul_comm, ofReal_mul_ofReal_div_sq hb a])
+        sub_zero, sub_zero, mul_comm, sq, ENNReal.mul_div_mul_left _ _
+        (ENNReal.ofReal_pos.2 hb).ne' ENNReal.ofReal_ne_top, ENNReal.ofReal_div_of_pos hb])
     rw [edist_dist, dist_eq]
     refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_im_le_norm (z - w)))
     obtain ⟨-, hz⟩ := mem_reProdIm.1 hz
@@ -137,7 +118,7 @@ theorem pathModulus_joiningPaths_rectangle_horizontal (a : ℝ) (hb : 0 < b) :
         · simp [mem_reProdIm, Ioo_subset_Icc_self hx]
         · simp [mem_reProdIm, AffineMap.lineMap_apply, hx, mul_pos ht.1 hb,
             mul_lt_of_lt_one_left hb ht.2]
-      simpa using inv_le_setLIntegral_sq x (by simp) hb (hadm _ hseg)
+      simpa using inv_le_setLIntegral_sq_of_one_le_lineIntegral (by simp) (x : ℂ) hb (hadm _ hseg)
     calc ENNReal.ofReal (a / b) = volume (Ioo 0 a) * (ENNReal.ofReal b)⁻¹ := by
           rw [Real.volume_Ioo, sub_zero, ENNReal.ofReal_div_of_pos hb, div_eq_mul_inv]
       _ ≤ ∫⁻ z in Ioo 0 a ×ℂ Icc 0 b, ρ z ^ 2 :=
