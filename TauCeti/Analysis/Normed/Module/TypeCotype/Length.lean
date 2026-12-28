@@ -16,6 +16,8 @@ The constants at length `Fintype.card ι` characterize tests indexed by any fini
 For probability coefficient laws, both fixed-length constants increase with the length:
 a shorter tuple embeds into a longer one by zero padding. This works at every random moment,
 without a finite-moment assumption, because the comparison uses the defining ratios.
+Likewise, a tuple vanishing outside at most `m` indices passes the type test at length `m`,
+and, under a finite scalar moment, every finite cotype test at length `m`.
 
 At every positive length and nonzero sequence exponent, a nonzero space therefore
 has type constant at least the scalar moment and cotype constant at least its reciprocal.
@@ -100,6 +102,34 @@ theorem cotypeAt_monotone [IsProbabilityMeasure ν] :
   refine iSup_le fun x ↦ ?_
   simpa only [lawNorm_extend_zero, PiLp.norm_toLp_extend_zero] using
     div_le_cotypeAt (ν := ν) (q := q) (s := s) (Function.extend (Fin.castLEEmb hmn) x 0)
+
+omit [Fintype ι] in
+private theorem extend_subtype_val_eq {x : ι → E} {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) :
+    Function.extend (Function.Embedding.subtype (· ∈ T)) (fun i : T ↦ x i) 0 = x := by
+  funext i
+  by_cases hi : i ∈ T
+  · exact Function.extend_val_apply hi
+  · rw [Function.Embedding.coe_subtype, Function.extend_val_apply' hi, Pi.zero_apply, hx i hi]
+
+/-- A tuple vanishing outside at most `m` indices passes the type test at length `m`. -/
+theorem lawNorm_le_typeAt_mul_of_card_le [IsProbabilityMeasure ν] {x : ι → E} {T : Finset ι}
+    (hx : ∀ i ∉ T, x i = 0) (hT : T.card ≤ m) :
+    lawNorm ν s x ≤ typeAt E ν p s m * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
+  rw [← extend_subtype_val_eq hx, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
+  refine (typeAt_card_le_iff.mp le_rfl _).trans (mul_le_mul_left ?_ _)
+  exact typeAt_monotone (by simpa using hT)
+
+/-- With a finite scalar moment, a tuple vanishing outside at most `m` indices passes every
+finite cotype test at length `m`. -/
+theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cotypeAt_mul_of_card_le
+    [IsProbabilityMeasure ν] (hν : MemLp id s ν) (hC : cotypeAt E ν q s m ≠ ∞) {x : ι → E}
+    {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) (hT : T.card ≤ m) :
+    ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cotypeAt E ν q s m * lawNorm ν s x := by
+  rw [← extend_subtype_val_eq hx, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
+  have hmono : cotypeAt E ν q s (Fintype.card T) ≤ cotypeAt E ν q s m :=
+    cotypeAt_monotone (by simpa using hT)
+  exact ((hν.cotypeAt_card_le_iff (hmono.trans_lt hC.lt_top).ne).mp le_rfl _).trans
+    (mul_le_mul_left hmono _)
 
 /-- At every positive length on a nonzero space, the scalar moment bounds the type constant
 from below. -/
