@@ -13,11 +13,12 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 # Consequences of dominated convergence for Lebesgue integrals
 
 This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and
-`h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for integrals over
-sets: the integrals of a function of finite integral over measurable sets `s n` have limit
-superior at most its integral over `limsup s n`, the set of points lying in infinitely many
-`s n`. A second form of the reverse Fatou lemma bounds the integrals of products `w j * d j ^ m`,
-for a convergent weight `w j` and factors `d j` which are eventually below every number above `ρ`.
+`h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for almost everywhere
+measurable functions. It has a form for integrals over sets: the integrals of a function of finite
+integral over measurable sets `s n` have limit superior at most its integral over `limsup s n`, the
+set of points lying in infinitely many `s n`. Another form of the reverse Fatou lemma bounds the
+integrals of products `w j * d j ^ m`, for a convergent weight `w j` and factors `d j` which are
+eventually below every number above `ρ`.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -46,6 +47,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   factors, see `TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`.
 * `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
   preserves `L¹` convergence.
+* `TauCeti.limsup_lintegral_le'`: the reverse Fatou lemma for almost everywhere measurable
+  functions.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
   in a set over which `f` has finite integral.
 * `TauCeti.limsup_lintegral_mul_pow_le`: `limsup ∫⁻ w j * d j ^ m ≤ ∫⁻ w₀ * ρ ^ m` for dominated
@@ -229,6 +232,21 @@ theorem _root_.LipschitzWith.tendsto_lintegral_enorm_comp_sub {ι X Y : Type*}
   rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   exact lintegral_mono fun x => by
     simpa only [eDist_eq_eNorm_sub] using hg.edist_le_mul (f i x) (f₀ x)
+
+/-- **The reverse Fatou lemma** for a sequence of almost everywhere measurable functions dominated
+by a function of finite integral. Mathlib's `limsup_lintegral_le` assumes measurability. -/
+theorem limsup_lintegral_le' {f : ℕ → α → ℝ≥0∞} (g : α → ℝ≥0∞) (hf : ∀ n, AEMeasurable (f n) μ)
+    (h_bound : ∀ n, f n ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
+    limsup (fun n ↦ ∫⁻ x, f n x ∂μ) atTop ≤ ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ := by
+  have hmk : ∀ᵐ x ∂μ, ∀ n, f n x = (hf n).mk _ x := ae_all_iff.2 fun n ↦ (hf n).ae_eq_mk
+  calc limsup (fun n ↦ ∫⁻ x, f n x ∂μ) atTop
+    _ = limsup (fun n ↦ ∫⁻ x, (hf n).mk _ x ∂μ) atTop := by
+      simp_rw [fun n ↦ lintegral_congr_ae (hf n).ae_eq_mk]
+    _ ≤ ∫⁻ x, limsup (fun n ↦ (hf n).mk _ x) atTop ∂μ :=
+      limsup_lintegral_le g (fun n ↦ (hf n).measurable_mk)
+        (fun n ↦ (hf n).ae_eq_mk.symm.trans_le (h_bound n)) h_fin
+    _ = ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ :=
+      lintegral_congr_ae (hmk.mono fun x hx ↦ by simp only [hx])
 
 /-- **The reverse Fatou lemma for integrals over sets.** Let the sets `s n` be measurable and
 contained in a set `t` over which `f` is almost everywhere measurable with finite integral. Then
