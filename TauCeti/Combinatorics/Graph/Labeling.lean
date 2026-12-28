@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Sets
 public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Labelled partitions of a multigraph
@@ -34,6 +37,9 @@ graph `G.toSimpleGraph.map p` on the labels.
   cut by a labelling, joining two parts and leaving a part, by the labels of their ends. The lemmas
   `Graph.ncard_labelCut_eq_card_filter`, `Graph.ncard_edgesBetween_labelPart_eq_card_filter` and
   `Graph.ncard_edgeCut_labelPart_eq_card_filter` count them.
+* `Graph.sum_ncard_edgeCut_labelPart`: the numbers of edges leaving the parts add up to twice the
+  number of cut edges.
+* `Graph.two_mul_ncard_labelCut_id_le`: a bound on the number of non-loop edges by the degrees.
 * `Graph.mem_edgeSet_map_toSimpleGraph`: the edges of the quotient graph.
 * `Graph.IsConnectedLabeling.comp`: merging parts along edges keeps a labelling connected.
 -/
@@ -102,6 +108,16 @@ theorem edgesBetween_comm (G : Graph V E) (A B : Set V) :
   ext e
   constructor <;> exact fun ⟨x, hx, y, hy, hxy⟩ ↦ ⟨y, hy, x, hx, hxy.symm⟩
 
+/-- An edge with ends `x` and `y` joins `A` and `B` when one of its ends lies in `A` and the other
+in `B`. -/
+theorem IsLink.mem_edgesBetween_iff {A B : Set V} {e : E} {x y : V} (h : G.IsLink e x y) :
+    e ∈ G.edgesBetween A B ↔ (x ∈ A ∧ y ∈ B) ∨ (y ∈ A ∧ x ∈ B) := by
+  grind [mem_edgesBetween, isLink_comm, h.eq_and_eq_or_eq_and_eq]
+
+theorem edgesBetween_subset_edgeSet (G : Graph V E) (A B : Set V) :
+    G.edgesBetween A B ⊆ E(G) :=
+  fun _ ⟨_, _, _, _, h⟩ ↦ h.edge_mem
+
 /-- The edges cut by a labelling: those whose ends have different labels. -/
 def labelCut (G : Graph V E) (p : V(G) → ι) : Set E :=
   {e | ∃ x y : V(G), G.IsLink e x y ∧ p x ≠ p y}
@@ -109,6 +125,18 @@ def labelCut (G : Graph V E) (p : V(G) → ι) : Set E :=
 @[simp]
 theorem mem_labelCut {e : E} : e ∈ G.labelCut p ↔ ∃ x y : V(G), G.IsLink e x y ∧ p x ≠ p y :=
   Iff.rfl
+
+/-- An edge with ends `x` and `y` is cut when `x` and `y` have different labels. -/
+theorem IsLink.mem_labelCut_iff {e : E} {x y : V(G)} (h : G.IsLink e x y) :
+    e ∈ G.labelCut p ↔ p x ≠ p y := by
+  refine ⟨fun ⟨u, v, huv, hne⟩ ↦ ?_, fun hne ↦ ⟨x, y, h, hne⟩⟩
+  obtain ⟨hx, hy⟩ | ⟨hx, hy⟩ := h.eq_and_eq_or_eq_and_eq huv
+  · rwa [Subtype.ext hx, Subtype.ext hy]
+  · rw [Subtype.ext hx, Subtype.ext hy]
+    exact hne.symm
+
+theorem labelCut_subset_edgeSet (G : Graph V E) (p : V(G) → ι) : G.labelCut p ⊆ E(G) :=
+  fun _ ⟨_, _, h, _⟩ ↦ h.edge_mem
 
 /-- The labelling of the vertices by themselves cuts the edges with distinct ends, that is, the
 non-loop edges. -/
@@ -202,6 +230,33 @@ theorem ncard_edgeCut_labelPart_eq_card_filter (p : V(G) → ι) (i : ι) :
     ← ncard_coe_finset, Finset.coe_filter_univ]
 
 end Counting
+
+/-- The numbers of edges leaving the parts of a labelling add up to twice the number of cut edges,
+since every cut edge leaves two parts. -/
+theorem sum_ncard_edgeCut_labelPart [Finite E(G)] [Fintype ι] (p : V(G) → ι) :
+    ∑ i, (G.edgeCut (labelPart p i)).ncard = 2 * (G.labelCut p).ncard := by
+  classical
+  have := Fintype.ofFinite E(G)
+  simp_rw [ncard_edgeCut_labelPart_eq_card_filter, ncard_labelCut_eq_card_filter,
+    ← Finset.filter_filter, Finset.card_filter _ (Finset.filter _ Finset.univ)]
+  rw [Finset.sum_comm, mul_comm 2]
+  refine Finset.sum_const_nat fun e he ↦ ?_
+  rw [← Finset.card_filter, ← Sym2.card_toFinset_of_not_isDiag _ (Finset.mem_filter.mp he).2]
+  congr 1
+  ext i
+  simp
+
+/-- Twice the number of non-loop edges is at most the number of vertices times a bound on the
+degrees. -/
+theorem two_mul_ncard_labelCut_id_le [Finite V(G)] [Finite E(G)] {Δ : ℕ}
+    (hΔ : ∀ x ∈ V(G), G.nonloopIncidenceCount x ≤ Δ) :
+    2 * (G.labelCut id).ncard ≤ Δ * V(G).ncard := by
+  have := Fintype.ofFinite V(G)
+  calc 2 * (G.labelCut id).ncard
+      = ∑ x : V(G), G.nonloopIncidenceCount x := by
+        simp [← sum_ncard_edgeCut_labelPart, ncard_edgeCut_singleton]
+    _ ≤ ∑ _x : V(G), Δ := Finset.sum_le_sum fun x _ ↦ hΔ x x.property
+    _ = Δ * V(G).ncard := by simp [mul_comm]
 
 /-- The edges of the quotient graph are the pairs of distinct labels carried by the ends of an
 edge. -/

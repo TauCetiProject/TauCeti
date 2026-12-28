@@ -75,6 +75,13 @@ theorem quotientGraph_adj {A B : S} : (G.quotientGraph S).Adj A B ↔
   rintro ⟨x, hx, y, hy, hxy⟩
   exact ⟨y, hy, x, hx, hxy.symm⟩
 
+/-- The quotient graph of a family in a subgraph is a subgraph of its quotient graph in the whole
+multigraph. -/
+theorem quotientGraph_mono (hHG : H ≤ G) (S : Finset (Set V)) :
+    H.quotientGraph S ≤ G.quotientGraph S := fun A B hAB ↦ by
+  obtain ⟨hne, x, hx, y, hy, e, he⟩ := quotientGraph_adj.mp hAB
+  exact quotientGraph_adj.mpr ⟨hne, x, hx, y, hy, e, hHG.isLink_mono he⟩
+
 /-- A multigraph is `(c, k)`-minor-sparse when the quotient graph of every connected family `S` has
 at most `c (|S| + k)` edges. -/
 def IsMinorSparse (G : Graph V E) (c k : ℝ) : Prop :=
@@ -111,9 +118,6 @@ theorem IsConnectedFamily.mono (hHG : H ≤ G) (hS : H.IsConnectedFamily S) :
 /-- A subgraph of a `(c, k)`-minor-sparse multigraph is `(c, k)`-minor-sparse. -/
 theorem IsMinorSparse.anti (hHG : H ≤ G) (hG : G.IsMinorSparse c k) : H.IsMinorSparse c k := by
   refine fun S hS ↦ le_trans ?_ (hG S (hS.mono hHG))
-  have hle : H.quotientGraph S ≤ G.quotientGraph S := fun A B hAB ↦ by
-    obtain ⟨hne, x, hx, y, hy, e, he⟩ := quotientGraph_adj.mp hAB
-    exact quotientGraph_adj.mpr ⟨hne, x, hx, y, hy, e, hHG.isLink_mono he⟩
-  exact mod_cast ncard_le_ncard (SimpleGraph.edgeSet_mono hle) (toFinite _)
+  exact mod_cast ncard_le_ncard (SimpleGraph.edgeSet_mono (quotientGraph_mono hHG S)) (toFinite _)
 
 end Graph

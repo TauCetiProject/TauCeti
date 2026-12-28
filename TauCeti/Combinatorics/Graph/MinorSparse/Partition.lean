@@ -77,21 +77,6 @@ theorem exists_isMergingSequence [Finite V(G)] (C Q R : ℕ) :
   choose f hf using exists_isMergingRound (G := G) (ι := V(G)) C Q
   exact ⟨fun t ↦ t.rec id fun _ q ↦ f q ∘ q, rfl, fun t _ ↦ ⟨_, hf _, rfl⟩⟩
 
-/-- Twice the number of non-loop edges is at most the number of vertices times a bound on the
-degrees. -/
-theorem two_mul_ncard_labelCut_id_le [Finite V(G)] [Finite E(G)]
-    (hΔ : ∀ x ∈ V(G), G.nonloopIncidenceCount x ≤ Δ) :
-    2 * (G.labelCut id).ncard ≤ Δ * V(G).ncard := by
-  have := Fintype.ofFinite V(G)
-  have h := sum_labelLoad 1 (id : V(G) → V(G))
-  have hle : ∑ x : V(G), G.labelLoad 1 id x ≤ ∑ _x : V(G), (Δ + 1) := by
-    refine Finset.sum_le_sum fun x _ ↦ ?_
-    rw [labelLoad_id, one_mul]
-    exact Nat.add_le_add_right (hΔ x x.property) 1
-  have hcard : ∑ _x : V(G), (Δ + 1) = V(G).ncard * (Δ + 1) := by
-    simp
-  linarith
-
 namespace IsMergingSequence
 
 /-- All labellings of a merging sequence are connected. -/

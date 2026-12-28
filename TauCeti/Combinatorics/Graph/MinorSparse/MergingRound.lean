@@ -40,6 +40,8 @@ cut shrinks by a constant factor up to an error which is linear in the number of
 * `Graph.exists_isMergingRound`: every labelling has a merging round.
 * `Graph.sum_labelLoad`: the sum of all loads.
 * `Graph.IsMergingRound.isConnectedLabeling_comp`: merging keeps the parts connected.
+* `Graph.IsMergingRound.labelPart_comp_eq_empty`: merging empties the parts of the labels that are
+  not centres.
 * `Graph.IsMergingRound.labelLoad_comp_le_mul`: the growth of the loads.
 * `Graph.IsMergingRound.ncard_labelCut_comp_add_sum_le`: the edges removed from the cut.
 * `Graph.IsMergingRound.mul_ncard_labelCut_sdiff_le`: the bound on the edges between centres.
@@ -82,6 +84,14 @@ theorem labelLoad_id (Q : ℕ) (x : V(G)) :
 theorem ncard_labelPart_le_labelLoad (Q : ℕ) (p : V(G) → ι) (i : ι) :
     (labelPart p i).ncard ≤ G.labelLoad Q p i :=
   Nat.le_add_left _ _
+
+/-- A label with positive load has a nonempty part. -/
+theorem mem_range_of_labelLoad_pos (h : 0 < G.labelLoad Q p i) : i ∈ Set.range p := by
+  by_contra hi
+  have hempty : labelPart p i = ∅ := by
+    rwa [← Set.not_nonempty_iff_eq_empty, labelPart_nonempty_iff]
+  have hcut : G.edgeCut ∅ = ∅ := by simp [Set.eq_empty_iff_forall_notMem, mem_edgeCut_iff]
+  simp [labelLoad, hempty, hcut] at h
 
 /-- A merging round with constants `C` and `Q` on a labelling `p` of the vertices of a multigraph
 is an idempotent map `f` of the labels. Its fixed points are called centres. A label `i` that is not
@@ -130,6 +140,13 @@ theorem isConnectedLabeling_comp (hf : G.IsMergingRound C Q p f)
     (hp : G.IsConnectedLabeling p) : G.IsConnectedLabeling (f ∘ p) :=
   hp.comp hf.idempotent fun _ _ hi ↦ hf.edgesBetween_nonempty hi
 
+/-- After merging along a merging round, the part of a label that is not a centre is empty. -/
+theorem labelPart_comp_eq_empty (hf : G.IsMergingRound C Q p f) (hi : f i ≠ i) :
+    labelPart (f ∘ p) i = ∅ := by
+  rw [← Set.not_nonempty_iff_eq_empty, labelPart_nonempty_iff]
+  rintro ⟨x, rfl⟩
+  exact hi (hf.idempotent (p x))
+
 end IsMergingRound
 
 /-! ### The sum of the loads -/
@@ -140,20 +157,10 @@ theorem sum_labelLoad [Finite V(G)] [Finite E(G)] [Fintype ι] (Q : ℕ) (p : V(
     ∑ i, G.labelLoad Q p i = 2 * (Q * (G.labelCut p).ncard) + V(G).ncard := by
   classical
   have := Fintype.ofFinite V(G)
-  have := Fintype.ofFinite E(G)
-  have hedges : ∑ i, (G.edgeCut (labelPart p i)).ncard = 2 * (G.labelCut p).ncard := by
-    simp_rw [ncard_edgeCut_labelPart_eq_card_filter, ncard_labelCut_eq_card_filter,
-      ← filter_filter, card_filter _ (filter _ univ)]
-    rw [sum_comm, mul_comm 2]
-    refine sum_const_nat fun e he ↦ ?_
-    rw [← card_filter, ← Sym2.card_toFinset_of_not_isDiag _ (mem_filter.mp he).2]
-    congr 1
-    ext i
-    simp
   have hverts : ∑ i, (labelPart p i).ncard = V(G).ncard := by
     simp_rw [ncard_labelPart_eq_card_filter]
     exact (card_eq_sum_card_fiberwise (by simp)).symm.trans V(G).fintypeCard_eq_ncard
-  simp_rw [labelLoad, sum_add_distrib, ← mul_sum, hedges, hverts]
+  simp_rw [labelLoad, sum_add_distrib, ← mul_sum, sum_ncard_edgeCut_labelPart, hverts]
   ring
 
 /-! ### The merged labelling -/
@@ -224,11 +231,12 @@ theorem labelLoad_comp_le_mul [Finite E(G)] [Finite ι]
     G.labelLoad Q (f ∘ p) i ≤ (C + 1) * M := by
   classical
   have := Fintype.ofFinite ι
-  refine (labelLoad_comp_le Q p f i).trans ?_
   by_cases hi : f i = i
-  · exact (hf.sum_labelLoad_le hi).trans (by gcongr; exact hM i)
-  · rw [filter_eq_empty_iff.mpr fun j _ (hj : f j = i) ↦ hi (hj ▸ hf.idempotent j)]
-    simp
+  · exact (labelLoad_comp_le Q p f i).trans <|
+      (hf.sum_labelLoad_le hi).trans (by gcongr; exact hM i)
+  · refine (Nat.eq_zero_of_not_pos fun h ↦ ?_).trans_le (Nat.zero_le _)
+    exact (labelPart_nonempty_iff.mpr (mem_range_of_labelLoad_pos h)).ne_empty
+      (hf.labelPart_comp_eq_empty hi)
 
 /-- The edges joining a label that is not a centre to its centre are no longer cut after the
 merging round, and these sets of edges are disjoint for distinct labels. -/
@@ -260,14 +268,6 @@ theorem ncard_labelCut_comp_add_sum_le [Finite E(G)] [Fintype ι] [DecidableEq �
 end IsMergingRound
 
 /-! ### Progress -/
-
-/-- A label with positive load has a nonempty part. -/
-theorem mem_range_of_labelLoad_pos (h : 0 < G.labelLoad Q p i) : i ∈ Set.range p := by
-  by_contra hi
-  have hempty : labelPart p i = ∅ := by
-    rwa [← Set.not_nonempty_iff_eq_empty, labelPart_nonempty_iff]
-  have hcut : G.edgeCut ∅ = ∅ := by simp [Set.eq_empty_iff_forall_notMem, mem_edgeCut_iff]
-  simp [labelLoad, hempty, hcut] at h
 
 namespace IsMergingRound
 
