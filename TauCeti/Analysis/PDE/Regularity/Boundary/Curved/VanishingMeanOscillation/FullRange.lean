@@ -37,7 +37,7 @@ of the interior regularity theorem
 Both statements hold uniformly in the coefficients. There is a threshold `δ > 0`, depending only on
 `n`, the exponents and a bound for `Λ / λ`, such that it is enough that the VMO modulus of `a` is at
 most `λ δ` at some scale `r₀`, and then the constant depends on `a` only through `λ`, the bound for
-`Λ / λ` and `r₀`
+`Λ / λ` and `r₀`; in this form the unique solution also obeys the estimate with `r = p`
 (`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph`,
 `TauCeti.PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph`).
 
@@ -112,28 +112,40 @@ theorem exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_g
   exact hreg hΩ (hell.mono_set (subset_univ _)) hratio ham.restrict (lt_min hr₀ hR) hflat hosc hF hu
 
 /-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain for coefficients of small VMO
-modulus, `1 < p < ∞`.** Let `1 < p < ∞` and fix `ratio`. There is `δ > 0`, depending only on `n`,
-`p` and `ratio`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹`
-graph boundary (`Set.HasC1GraphBoundary`), and let `a` be a measurable coefficient matrix on
-`ℝ^{n+1}`, uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ`, whose operators `a(x)` have VMO
-modulus at most `λ δ` at some scale `r₀ > 0`. For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem
-`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has exactly one weak solution `u ∈ W^{1,p}_0(Ω)`. -/
+modulus, `1 < p < ∞`.** Let `1 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p` and `ratio`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be a bounded
+open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`). Then there is a radius `R > 0` such
+that for every scale `r₀ > 0` and every measurable coefficient matrix `a` on `ℝ^{n+1}`, uniformly
+elliptic with constants `λ ≤ Λ ≤ ratio · λ`, whose operators `a(x)` have VMO modulus at most `λ δ`
+at the scale `r₀`, and every `F ∈ Lᵖ(Ω; ℝ^{n+1})`, the problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`,
+`u = 0` on `∂Ω`, has exactly one weak solution `u ∈ W^{1,p}_0(Ω)`, and it obeys
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`. -/
 theorem existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ {Ω : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E}
-        {r₀ lam Lam : ℝ}, Bornology.IsBounded (Ω : Set E) → (Ω : Set E).HasC1GraphBoundary →
-      0 < r₀ → AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
-      Lam ≤ ratio * lam →
-      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal (lam * δ) →
-      MemLp F p (volume.restrict Ω) →
-      ∃! u : W1p0 volume Ω p, ∀ φ : 𝓓(Ω, ℝ),
-        ∫ x in Ω, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-          (W1p.gradient (u : W1p volume Ω p) x) = -∫ x in Ω, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ := by
-  obtain ⟨δ, hδ, hwell⟩ :=
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧ ∀ {Ω : Opens E}, Bornology.IsBounded (Ω : Set E) →
+      (Ω : Set E).HasC1GraphBoundary → ∃ R : ℝ, 0 < R ∧
+        ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E} {r₀ lam Lam : ℝ}, 0 < r₀ →
+          AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
+          Lam ≤ ratio * lam →
+          vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤
+            ENNReal.ofReal (lam * δ) →
+          MemLp F p (volume.restrict Ω) →
+          (∃! u : W1p0 volume Ω p, ∀ φ : 𝓓(Ω, ℝ),
+            ∫ x in Ω, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
+              (W1p.gradient (u : W1p volume Ω p) x) = -∫ x in Ω, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ) ∧
+            ∀ u : W1p0 volume Ω p, (∀ φ : 𝓓(Ω, ℝ),
+              ∫ x in Ω, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
+                (W1p.gradient (u : W1p volume Ω p) x) = -∫ x in Ω, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+              eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
+                C * (1 + (volume (Ω : Set E) / volume (ball (0 : E) (min r₀ R))) ^ (2⁻¹ : ℝ)) *
+                  eLpNorm F p (volume.restrict Ω) / ENNReal.ofReal lam := by
+  obtain ⟨C, δ, hδ, hwell⟩ :=
     existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat (n := n) hp hp_top ratio
-  refine ⟨δ, hδ, fun {Ω a F r₀ lam Lam} hΩ hbdry hr₀ ham hell hratio hη hF => ?_⟩
+  refine ⟨C, δ, hδ, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, hRΩ⟩ :=
     hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
+  refine ⟨R, hR, fun {a F r₀ lam Lam} hr₀ ham hell hratio hη hF => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hell.pos).le (mul_comm lam δ ▸ hη)
   exact hwell hΩ (hell.mono_set (subset_univ _)) hratio ham.restrict (lt_min hr₀ hR) hflat hosc hF
 
@@ -199,13 +211,14 @@ theorem existsUnique_forall_testFunction_eq_divergence_of_memVMO_of_contDiff_gra
       ∫ x in Ω, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
         (W1p.gradient (u : W1p volume Ω p) x) = -∫ x in Ω, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ := by
   have hlam := hell.pos
-  obtain ⟨δ, hδ, hwell⟩ :=
+  obtain ⟨_, δ, hδ, hwell⟩ :=
     existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph (n := n) hp
       hp_top (Lam / lam)
+  obtain ⟨_, -, hwell⟩ := hwell hΩ hbdry
   obtain ⟨r₀, hr₀, hη⟩ :=
     (memVMO_iff.1 hvmo).2 (ENNReal.ofReal (lam * δ)) (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
-  exact hwell hΩ hbdry hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell
-    (div_mul_cancel₀ Lam hlam.ne').ge hη hF
+  exact (hwell hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell
+    (div_mul_cancel₀ Lam hlam.ne').ge hη hF).1
 
 end PDE
 

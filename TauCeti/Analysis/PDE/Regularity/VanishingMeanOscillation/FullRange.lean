@@ -30,7 +30,8 @@ nor `F` need be square integrable.
 
   (`TauCeti.PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_isReifenbergFlat`). For `r = p` this is
   the a priori estimate for every weak solution in `W^{1,p}_0(Ω)`.
-* **Well-posedness.** For every `F ∈ Lᵖ(Ω)` there is exactly one weak solution in `W^{1,p}_0(Ω)`
+* **Well-posedness.** For every `F ∈ Lᵖ(Ω)` there is exactly one weak solution in `W^{1,p}_0(Ω)`,
+  and it obeys the same estimate with `r = p`
   (`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat`).
 
 The threshold `δ` and the constant `C` depend only on `n`, the exponents and a bound for
@@ -271,16 +272,17 @@ theorem exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_isReifenbergFlat {p r : ℝ
   exact ⟨w, hval, hgrad, eLpNorm_congr_ae hgrad ▸ hle⟩
 
 /-- **Well-posedness of the Dirichlet problem on Reifenberg-flat domains, `1 < p < ∞`.** Let
-`1 < p < ∞` and fix `ratio`. There is `δ > 0`, depending only on `n`, `p` and `ratio`, with the
-following property. Let `Ω ⊆ ℝ^{n+1}` be open, bounded and `(δ, R₀)`-Reifenberg flat for some
-`R₀ > 0`, and let `a` be as in
+`1 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`, depending only on `n`, `p` and
+`ratio`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be open, bounded and `(δ, R₀)`-Reifenberg
+flat for some `R₀ > 0`, and let `a` be as in
 `TauCeti.PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_isReifenbergFlat`. For every
 `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has exactly one weak
-solution `u ∈ W^{1,p}_0(Ω)`. That theorem with `r = p` gives its estimate, for `δ` below the
-thresholds of both theorems. -/
+solution `u ∈ W^{1,p}_0(Ω)`, and it obeys
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`. -/
 theorem existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
-    ∃ δ : ℝ, 0 < δ ∧
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
       ∀ {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E}
         {R₀ lam Lam : ℝ},
       Bornology.IsBounded (Omega : Set E) → UniformlyEllipticOn (Omega : Set E) a lam Lam →
@@ -291,21 +293,31 @@ theorem existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat {p : 
           ⨍ w in ball z ρ, (Omega : Set E).indicator
             (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
       MemLp F p (volume.restrict (Omega : Set E)) →
-      ∃! u : W1p0 volume Omega p, ∀ φ : 𝓓(Omega, ℝ),
+      (∃! u : W1p0 volume Omega p, ∀ φ : 𝓓(Omega, ℝ),
         ∫ x in Omega, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-          (W1p.gradient (u : W1p volume Omega p) x) = -∫ x in Omega, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ := by
-  obtain ⟨_, δ₁, hδ₁, hex⟩ :=
+          (W1p.gradient (u : W1p volume Omega p) x) = -∫ x in Omega, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ) ∧
+        ∀ u : W1p0 volume Omega p, (∀ φ : 𝓓(Omega, ℝ),
+          ∫ x in Omega, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
+            (W1p.gradient (u : W1p volume Omega p) x) =
+              -∫ x in Omega, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+          eLpNorm (W1p.gradient (u : W1p volume Omega p)) p (volume.restrict (Omega : Set E)) ≤
+            C * (1 + (volume (Omega : Set E) / volume (ball (0 : E) R₀)) ^ (2⁻¹ : ℝ)) *
+              eLpNorm F p (volume.restrict (Omega : Set E)) / ENNReal.ofReal lam := by
+  obtain ⟨C, δ₁, hδ₁, hex⟩ :=
     exists_forall_testFunction_and_eLpNorm_le (n := n) hp hp_top ratio
   obtain ⟨δ₂, hδ₂, hae⟩ := exists_forall_value_ae_eq_and_gradient_ae_eq (n := n) hp hp ratio
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂,
+  refine ⟨C, min δ₁ δ₂, lt_min hδ₁ hδ₂,
     fun {Omega a F R₀ lam Lam} hb ha hratio ham hR₀ hflat hosc hF => ?_⟩
-  obtain ⟨u, hu, -⟩ := hex hb ha hratio ham hR₀ (hflat.mono (min_le_left _ _) le_rfl)
+  obtain ⟨u, hu, hle⟩ := hex hb ha hratio ham hR₀ (hflat.mono (min_le_left _ _) le_rfl)
     (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le ha.pos.le (min_le_left _ _) hosc)
     F hF
-  refine ⟨u, hu, fun w hw => Subtype.ext (W1p.ext_value (Lp.ext ?_))⟩
-  exact (hae hb ha hratio ham hR₀ (hflat.mono (min_le_right _ _) le_rfl)
+  -- Every solution agrees with `u`.
+  refine ⟨⟨u, hu, fun w hw => ?_⟩, fun w hw => ?_⟩ <;>
+  obtain ⟨hval, hgrad⟩ := hae hb ha hratio ham hR₀ (hflat.mono (min_le_right _ _) le_rfl)
     (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le ha.pos.le (min_le_right _ _) hosc)
-    hF hu hw).1
+    hF hu hw
+  · exact Subtype.ext (W1p.ext_value (Lp.ext hval))
+  · rwa [eLpNorm_congr_ae hgrad]
 
 end PDE
 
