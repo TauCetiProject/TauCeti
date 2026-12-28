@@ -9,10 +9,11 @@ public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Holomorphy of the Mellin transform and the logarithm rule
@@ -104,16 +105,11 @@ theorem hasDerivAt_mellin (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) {s : 
       ‖(x : ℂ) ^ (((s.re + ε : ℝ) : ℂ) - 1) • ((Real.log x : ℂ) • f x)‖)
     (Metric.ball_mem_nhds s hε) (Eventually.of_forall fun _ ↦
       hmeas.cpow_smul _) ((hf s.re hs).of_re_eq (ofReal_re _).symm)
-    (((by fun_prop : Measurable fun x : ℝ ↦
-      (Real.log x : ℂ)).aestronglyMeasurable.smul hmeas).cpow_smul _) ?_ (hl₁.norm.add hl₂.norm) ?_
+    (mellinConvergent_log_smul hf hs).1 ?_ (hl₁.norm.add hl₂.norm) ?_
   · exact key.2
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
-    have h := (abs_re_le_norm (z - s)).trans (mem_ball_iff_norm.mp hz).le
-    rw [sub_re, abs_le] at h
-    simp only [norm_smul, norm_cpow_eq_rpow_re_of_pos hx, sub_re, one_re, ofReal_re]
-    rw [← add_mul]
-    exact mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow_add_rpow_of_mem_Icc hx ⟨by linarith, by linarith⟩) (by positivity)
+    exact norm_mellinIntegrand_le_on_strip ((Real.log x : ℂ) • f x) hx
+      (re_mem_Icc_of_norm_sub_le z (mem_ball_iff_norm.mp hz).le)
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z _
     -- the derivative of `w ↦ x ^ (w - 1) • f x` is `x ^ (w - 1) • (log x • f x)`
     have h := (((hasDerivAt_id z).sub_const 1).const_cpow (c := (x : ℂ))
@@ -131,16 +127,14 @@ theorem differentiableOn_mellin (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ)
 theorem iteratedDeriv_mellin_eq (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) (r : ℕ) {s : ℂ}
     (hs : s.re ∈ Ioo a b) :
     iteratedDeriv r (mellin f) s = mellin (fun x ↦ (Real.log x : ℂ) ^ r • f x) s := by
-  induction r generalizing s with
-  | zero => simp
-  | succ r ih =>
-    have hev : iteratedDeriv r (mellin f) =ᶠ[𝓝 s]
-        mellin (fun x ↦ (Real.log x : ℂ) ^ r • f x) :=
-      eventually_of_mem ((isOpen_Ioo.preimage continuous_re).mem_nhds hs) fun z hz ↦ ih hz
-    have hg : ∀ σ ∈ Ioo a b, MellinConvergent (fun x ↦ (Real.log x : ℂ) ^ r • f x) σ :=
-      fun σ hσ ↦ mellinConvergent_log_pow_smul hf r (by simpa only [ofReal_re] using hσ)
-    rw [iteratedDeriv_succ, hev.deriv_eq, (hasDerivAt_mellin hg hs).deriv]
-    simp only [smul_smul, ← pow_succ']
+  have h := iteratedDeriv_eqOn_of_derivative_tower (n := r)
+    (F := fun k ↦ mellin (fun x ↦ (Real.log x : ℂ) ^ k • f x))
+    (isOpen_Ioo.preimage continuous_re) (by
+      intro k _ z hz
+      have hg : ∀ σ ∈ Ioo a b, MellinConvergent (fun x ↦ (Real.log x : ℂ) ^ k • f x) σ :=
+        fun σ hσ ↦ mellinConvergent_log_pow_smul hf k hσ
+      simpa only [smul_smul, ← pow_succ'] using hasDerivAt_mellin hg (s := z) hz)
+  simpa only [pow_zero, one_smul] using h (show s ∈ re ⁻¹' Ioo a b from hs)
 
 /-- **The logarithm rule.** If `f ∈ X_(a,b)`, then `𝓜f` is holomorphic on the strip
 `a < Re s < b`, and for every `r : ℕ` and `s` in the strip, `(log x)^r f ∈ X_{Re s}` and

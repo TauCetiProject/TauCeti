@@ -13,7 +13,8 @@ import TauCeti.Analysis.MellinTransform.Basic
 
 The Mellin transform is Mathlib's `mellin f s = ∫₀^∞ x^{s-1} f(x) dx`, with the convergence
 predicate `MellinConvergent f s` (absolute integrability of the integrand on `(0, ∞)`). The space
-`X_c` consists of the functions with `∫₀^∞ x^{c-1} ‖f(x)‖ dx < ∞`; its norm is recorded as the
+`X_c` consists of functions that are a.e.-strongly measurable on `(0, ∞)` and satisfy
+`∫₀^∞ x^{c-1} ‖f(x)‖ dx < ∞`. Its norm is recorded as the
 extended-valued `mellinWeightedENorm c f`, which for an a.e.-strongly measurable `f` is `⊤` exactly
 when `f ∉ X_c`, so it takes no junk value.
 
