@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Singular
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
