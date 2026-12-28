@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Basic.Real.Sign
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
@@ -52,19 +53,17 @@ theorem PosSemidef.re_trace_cfc_abs_sub_le {A B : Matrix n n 𝕜} (hA : A.PosSe
     (hB : B.PosSemidef) :
     RCLike.re (cfc (fun x : ℝ ↦ |x|) (A - B)).trace ≤ RCLike.re A.trace + RCLike.re B.trace := by
   let s := Real.sign
-  have hfin := (A - B).finite_real_spectrum
   have hs1 : ∀ x, s x ≤ 1 := fun x ↦ (le_abs_self _).trans (Real.abs_sign_le_one x)
   have hs2 : ∀ x, -s x ≤ 1 := fun x ↦ (neg_le_abs _).trans (Real.abs_sign_le_one x)
   have habs : cfc (fun x : ℝ ↦ |x|) (A - B) = cfc s (A - B) * (A - B) := by
     have hfun : (fun x : ℝ ↦ |x|) = fun x ↦ s x * x := by
       funext x
       rw [mul_comm, Real.self_mul_sign]
-    rw [hfun, cfc_mul s (fun x ↦ x) _ (hfin.continuousOn _) (hfin.continuousOn _),
-      cfc_id' ℝ (A - B) (hA.isHermitian.sub hB.isHermitian).isSelfAdjoint]
-  have hSA := (RCLike.le_iff_re_im.mp
-    (hA.trace_mul_le_trace (le_iff.mp (cfc_le_one s (A - B) fun x _ ↦ hs1 x)))).1
-  have hSB := (RCLike.le_iff_re_im.mp (hB.trace_mul_le_trace
-    (le_iff.mp (cfc_neg s (A - B) ▸ cfc_le_one (fun x ↦ -s x) (A - B) fun x _ ↦ hs2 x)))).1
+    rw [hfun, ← (hA.isHermitian.sub hB.isHermitian).cfc_mul s]
+  have hSA := RCLike.re_le_re
+    (hA.trace_mul_le_trace (le_iff.mp (cfc_le_one s (A - B) fun x _ ↦ hs1 x)))
+  have hSB := RCLike.re_le_re (hB.trace_mul_le_trace
+    (le_iff.mp (cfc_neg s (A - B) ▸ cfc_le_one (fun x ↦ -s x) (A - B) fun x _ ↦ hs2 x)))
   rw [neg_mul, trace_neg, map_neg] at hSB
   rw [habs, Matrix.mul_sub, trace_sub, map_sub]
   linarith
