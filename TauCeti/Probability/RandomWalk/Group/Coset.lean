@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Process.Tail.Basic
+import Mathlib.Probability.IdentDistrib
 import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
@@ -90,9 +91,8 @@ theorem markovChainLaw_multiplicativeWalk_setOf_eventually_map_mul_inv_mem (ν :
   have hE : MeasurableSet {y : ℕ → N | ∀ᶠ n in atTop, y n * (c ^ n)⁻¹ ∈ B} :=
     tailProcess_le_ambient (X := fun k (y : ℕ → N) ↦ y k) 0 (fun k _ ↦ measurable_pi_apply k) _
       (measurableSet_tailProcess_setOf_eventually_mem _ fun n ↦ measurable_mul_const (c ^ n)⁻¹ hB)
-  have h := congrArg (fun m : Measure (ℕ → N) ↦ m {y | ∀ᶠ n in atTop, y n * (c ^ n)⁻¹ ∈ B})
-    (markovChainLaw_multiplicativeWalk_map_mulHom_of_ae_eq ν hφ hc)
-  rw [map_apply (by fun_prop) hE, map_apply (by fun_prop) hE] at h
+  have h := IdentDistrib.measure_mem_eq ⟨Measurable.aemeasurable (by fun_prop), by fun_prop,
+    markovChainLaw_multiplicativeWalk_map_mulHom_of_ae_eq ν hφ hc⟩ hE
   simpa only [Set.preimage, Set.mem_ofPred_eq, mul_inv_cancel_right, eventually_const] using h
 
 /-- **A trivial tail gives a zero-one law for the coset of the start.** Let the
