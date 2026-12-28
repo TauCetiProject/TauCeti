@@ -72,7 +72,7 @@ open TauCeti.HopfAlgebra TauCeti.ProjectiveLattice
 variable {R : Type u} [CommRing R] {n : ℕ} (A : CommAlgCat.{w} R)
 
 /-- The matrix of a base-changed loop is obtained by applying the coefficient map entrywise. -/
-theorem pointsMulEquiv_loopGroup_map {A B : CommAlgCat.{w} R} (f : A ⟶ B)
+theorem _root_.CommAlgCat.Hom.pointsMulEquiv_loopGroup_map {A B : CommAlgCat.{w} R} (f : A ⟶ B)
     (g : (loopGroup R (coordinateHopfAlgebra R n)).obj A) :
     pointsMulEquiv (A := B⸨X⸩) n ((loopGroup R (coordinateHopfAlgebra R n)).map f g) =
       Matrix.GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom)

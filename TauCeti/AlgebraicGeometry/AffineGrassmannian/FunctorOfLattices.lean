@@ -213,7 +213,7 @@ theorem latticeMap_loop_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
       GeneralLinear.pointsMulEquiv (A := B⸨X⸩) n
         ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) •
         latticeMap n f Λ := by
-  rw [latticeMap_smul, GeneralLinear.pointsMulEquiv_loopGroup_map]
+  rw [latticeMap_smul, f.pointsMulEquiv_loopGroup_map]
 
 /-- The action of the loop group of `GL_n` on the lattice functor, through the pointwise
 identification of loops with matrices. -/
