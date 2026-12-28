@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- Proof-only: the pullback of the invariant differential along `n • id`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 -- Proof-only: `deg [n] = n ²`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
 -- Proof-only: `[m] ∘ [n] = [m n]`.
