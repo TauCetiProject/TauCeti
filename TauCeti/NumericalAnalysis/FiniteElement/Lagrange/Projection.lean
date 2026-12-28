@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Projection
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Approximation
 import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
