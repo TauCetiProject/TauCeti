@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
-import TauCeti.Algebra.Module.Submodule.LocalGlobal
-import TauCeti.RingTheory.Localization.Defs
+import Mathlib.RingTheory.Spectrum.Maximal.Localization
 
 /-!
 # Intersecting local fractional ideals over a semilocal domain
@@ -48,19 +47,12 @@ theorem TauCeti.isFractional_iInf_restrictScalars {R K : Type*} [CommRing R] [Is
     exact IsLocalization.isInteger_smul (h x hx)
   choose d hd h using hden
   refine ⟨∏ m, d m, prod_mem fun m _ ↦ hd m, fun x hx ↦ ?_⟩
-  apply RingHom.mem_rangeS.mpr
-  apply Submodule.mem_of_forall_maximal_exists_smul_mem (Algebra.linearMap R K).range
-  intro p hp
-  let m : MaximalSpectrum R := ⟨p, hp⟩
-  obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem d (Finset.mem_univ m)
-  rw [hr, mul_comm, mul_smul]
+  let : Field K := IsFractionRing.toField R
+  change (∏ m, d m) • x ∈ (⊥ : Subalgebra R K)
   rw [Submodule.mem_iInf] at hx
-  have hu (s : p.primeCompl) : IsUnit (algebraMap R K s) :=
-    IsLocalization.map_units K (⟨s, p.primeCompl_le_nonZeroDivisors s.property⟩ : R⁰)
-  -- The local algebra map to K is the lift of the base algebra map.
-  obtain ⟨s, b, hb⟩ := (IsLocalization.mem_range_lift_iff (S := Localization.AtPrime p)
-    (g := algebraMap R K) hu (v := d m • x)).mp (h m x (hx m))
-  refine ⟨s, Ideal.mem_primeCompl_iff.mp s.property, ?_⟩
-  rw [smul_comm]
-  apply Submodule.smul_mem
-  exact ⟨b, by rw [Algebra.linearMap_apply, Algebra.smul_def, hb]⟩
+  rw [← MaximalSpectrum.iInf_localization_eq_bot R K, Algebra.mem_iInf]
+  intro m
+  rw [Localization.subalgebra.ofField_eq, Localization.subalgebra, Subalgebra.copy_eq]
+  obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem d (Finset.mem_univ m)
+  rw [hr, mul_comm, mul_smul, ← IsScalarTower.algebraMap_smul (Localization.AtPrime m.asIdeal)]
+  exact IsLocalization.isInteger_smul (h m x (hx m))
