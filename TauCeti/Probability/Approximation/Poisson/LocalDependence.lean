@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
-import Mathlib.Probability.Independence.Integration
+import Mathlib.Probability.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
@@ -19,25 +19,25 @@ import TauCeti.Probability.Distributions.PoissonBinomial.Count
 A family of indicators indexed by a finite type `ι` is described by its joint law, a probability
 measure `ξ` on `ι → Bool`. This file bounds the total variation distance between the law of the
 number of indicators that are `true` and the Poisson law with the same mean, by the Chen-Stein
-method for dependency neighbourhoods. Without independence, it bounds the Chen-Stein functional
-`E[λ f(W + 1) - W f(W)]` by the three terms `b₁`, `b₂` and `b₃` of Arratia, Goldstein and Gordon,
-where `b₃` measures how far each indicator is from independent of the indicators outside its
-neighbourhood.
+method. The bound has the three terms `b₁`, `b₂` and `b₃` of Arratia, Goldstein and Gordon, where
+`b₃` measures how far each indicator is from independent of the indicators outside its
+neighbourhood; no independence is assumed. For dependency neighbourhoods, where each indicator is
+independent of those outside its neighbourhood, `b₃` vanishes.
 
 Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measures takes values in
-`[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bound holds as
+`[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bounds hold as
 written there.
 
-The number of occurrences `TauCeti.Probability.occurrences`, the intensity
-`TauCeti.Probability.intensity` and the Chen-Stein reduction
-`TauCeti.Probability.tvDist_le_of_abs_integral_stein_le` are in
-`TauCeti.Probability.Approximation.Poisson.ChenStein`.
+The number of occurrences `TauCeti.Probability.occurrences` and the intensity
+`TauCeti.Probability.intensity` are in `TauCeti.Probability.Approximation.Poisson.ChenStein`.
 
 ## Main statements
 
 * `TauCeti.Probability.abs_integral_stein_le_of_neighbourhoods`: the Chen-Stein estimate of
   Arratia, Goldstein and Gordon with the term `b₃`, for a bounded test function with bounded
   increments.
+* `TauCeti.Probability.tvDist_le_of_neighbourhoods`: the theorem of Arratia, Goldstein and Gordon
+  with the term `b₃`.
 * `TauCeti.Probability.tvDist_le_of_dependencyNeighbourhoods`: the local dependence theorem of
   Arratia, Goldstein and Gordon, with `b₃ = 0`.
 * `TauCeti.Probability.tvDist_poissonBinomialMeasure_le`: the bound of Barbour and Hall for
@@ -45,14 +45,13 @@ The number of occurrences `TauCeti.Probability.occurrences`, the intensity
 
 ## Implementation notes
 
-By the Chen-Stein reduction it suffices to bound `E[λ f(W + 1) - W f(W)]` for the functions `f`
-that are Lipschitz with the Stein factor as constant. With `Wᵢ` the count without the
+For `A ⊆ ℕ` and the Stein solution `f = TauCeti.Probability.poissonSteinSolution λ A`, the
+difference `P(W ∈ A) - Po(λ)(A)` is `E[λ f(W + 1) - W f(W)]`. With `Wᵢ` the count without the
 `i`-th indicator and `Vᵢ` the count outside `N i`, each summand of this expectation splits as
 `pᵢ (f(W + 1) - f(Wᵢ + 1)) + (pᵢ - xᵢ) (f(Wᵢ + 1) - f(Vᵢ + 1)) + (pᵢ - xᵢ) f(Vᵢ + 1)`. The
-Lipschitz bound on `f` bounds the first two terms. The last term has mean `0` by the independence.
-Without independence, `f(Vᵢ + 1)` is measurable for the σ-algebra `𝓕ᵢ` of the indicators outside
-`N i`, so the mean of the last term is that of `(pᵢ - E[xᵢ | 𝓕ᵢ]) f(Vᵢ + 1)`, which gives the
-term `b₃`.
+Lipschitz bound on `f` bounds the first two terms. In the last term, `f(Vᵢ + 1)` is measurable for
+the σ-algebra `𝓕ᵢ` of the indicators outside `N i`, so its mean is that of
+`(pᵢ - E[xᵢ | 𝓕ᵢ]) f(Vᵢ + 1)`, and the size bound `|f| ≤ min(1, λ^(-1/2))` gives the term `b₃`.
 
 ## References
 
@@ -121,21 +120,6 @@ private theorem exists_stein_decomposition [DecidableEq ι] {N : Finset ι} {i :
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
       ring
 
-/-- Under the independence of the `i`-th indicator from the indicators outside `N`, the mean of
-the `i`-th indicator times a function of the count outside `N` is the product of the two means. -/
-private theorem integral_toNat_mul_eq_mul_integral [DecidableEq ι] {ξ : Measure (ι → Bool)}
-    {N : Finset ι} {i : ι}
-    (hind : IndepFun (fun x : ι → Bool ↦ x i) (fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j) ξ)
-    (g : ℕ → ℝ) :
-    ∫ x, ((x i).toNat : ℝ) * g (occurrences fun j ↦ if j ∈ N then false else x j) ∂ξ =
-      ξ.real {x | x i = true} * ∫ x, g (occurrences fun j ↦ if j ∈ N then false else x j) ∂ξ := by
-  have h := (hind.comp (φ := fun b : Bool ↦ (b.toNat : ℝ))
-    (ψ := fun y : {j // j ∉ N} → Bool ↦
-      g (occurrences fun j ↦ if hj : j ∈ N then false else y ⟨j, hj⟩))
-    (measurable_of_finite _) (measurable_of_finite _)).integral_fun_mul_eq_mul_integral
-    (measurable_of_finite _).aestronglyMeasurable (measurable_of_finite _).aestronglyMeasurable
-  simpa only [Function.comp_def, Subtype.coe_mk, dite_eq_ite, integral_toNat_apply] using h
-
 /-- The Chen-Stein bound for one index `i ∈ N`, for a function `f` with Lipschitz constant `D`, up
 to the mean of `(pᵢ - xᵢ) f(V + 1)`, where `V` is the count outside `N`. -/
 private theorem abs_integral_stein_summand_le [DecidableEq ι] {ξ : Measure (ι → Bool)}
@@ -178,23 +162,6 @@ private theorem abs_integral_stein_le_add [DecidableEq ι] {ξ : Measure (ι →
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.add_sum_erase _ _ (hN i), Finset.sum_add_distrib, sq]
   ring
-
-/-- The Chen-Stein bound for dependency neighbourhoods, for a function `f` with Lipschitz
-constant `D`: `|E[λ f(W + 1) - W f(W)]| ≤ D (b₁ + b₂)`. -/
-private theorem abs_integral_stein_le [DecidableEq ι] {ξ : Measure (ι → Bool)}
-    [IsProbabilityMeasure ξ] {N : ι → Finset ι} (hN : ∀ i, i ∈ N i)
-    (hind : ∀ i, IndepFun (fun x : ι → Bool ↦ x i)
-      (fun (x : ι → Bool) (j : {j // j ∉ N i}) ↦ x j) ξ)
-    {f : ℕ → ℝ} {D : ℝ} (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) :
-    |∫ x, ((intensity ξ : ℝ) * f (occurrences x + 1) - occurrences x * f (occurrences x)) ∂ξ| ≤
-      D * (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
-        ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
-  refine (abs_integral_stein_le_add hN hf).trans_eq ?_
-  refine add_eq_left.2 (Finset.sum_eq_zero fun i _ ↦ ?_)
-  have h1 := integral_toNat_mul_eq_mul_integral (hind i) fun n ↦ f (n + 1)
-  beta_reduce at h1
-  simp_rw [sub_mul]
-  rw [integral_sub .of_finite .of_finite, integral_const_mul, h1, sub_self, abs_zero]
 
 /-- Without independence, the mean of `(pᵢ - xᵢ) g(V)`, for `V` the count outside `N` and `|g| ≤ M`,
 is at most `M` times the mean distance between `pᵢ` and the conditional expectation of `xᵢ` given
@@ -254,11 +221,33 @@ theorem abs_integral_stein_le_of_neighbourhoods [DecidableEq ι] (ξ : Measure (
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ ↦ abs_integral_sub_toNat_mul_le (g := fun n ↦ f (n + 1)) hM
 
+/-- **The theorem of Arratia, Goldstein and Gordon** with the term `b₃`. Let `ξ` be the law of a
+family of indicators and let each `i` lie in its neighbourhood `N i`, with no independence
+assumed. With `λ` the intensity, `pᵢ = P(xᵢ = true)`, `b₁ = ∑ᵢ ∑_{j ∈ N i} pᵢ pⱼ`,
+`b₂ = ∑ᵢ ∑_{j ∈ N i, j ≠ i} P(xᵢ = xⱼ = true)` and `b₃ = ∑ᵢ E|E[xᵢ | 𝓕ᵢ] - pᵢ|`, where `𝓕ᵢ` is
+the σ-algebra generated by the indicators outside `N i`, the law of the number of occurrences is
+within `2 ((1 - e^(-λ)) / λ · (b₁ + b₂) + min(1, λ^(-1/2)) · b₃)` of `Po(λ)`. -/
+theorem tvDist_le_of_neighbourhoods [DecidableEq ι] (ξ : Measure (ι → Bool))
+    [IsProbabilityMeasure ξ] (N : ι → Finset ι) (hN : ∀ i, i ∈ N i) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
+      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ *
+          (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
+            ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) +
+        min 1 ((intensity ξ : ℝ) ^ (-(1 / 2 : ℝ))) *
+          ∑ i, ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) |
+            MeasurableSpace.comap (fun (x : ι → Bool) (j : {j // j ∉ N i}) ↦ x j) inferInstance] x -
+              ξ.real {x | x i = true}| ∂ξ) := by
+  refine tvDist_le_of_integral_stein_le ξ fun A ↦ (le_abs_self _).trans ?_
+  exact abs_integral_stein_le_of_neighbourhoods ξ N hN
+    (abs_poissonSteinSolution_sub_le (intensity ξ) A)
+    fun n ↦ abs_poissonSteinSolution_le (intensity ξ) A (n + 1)
+
 /-- **The local dependence theorem of Arratia, Goldstein and Gordon**, for dependency
 neighbourhoods. Let `ξ` be the law of a family of indicators and let each `i` lie in its
 neighbourhood `N i`, with the `i`-th indicator independent of the indicators outside `N i`. With
 `λ` the intensity, `b₁ = ∑ᵢ ∑_{j ∈ N i} pᵢ pⱼ` and `b₂ = ∑ᵢ ∑_{j ∈ N i, j ≠ i} P(xᵢ = xⱼ = true)`,
-the law of the number of occurrences is within `2 (1 - e^(-λ)) / λ · (b₁ + b₂)` of `Po(λ)`. -/
+the law of the number of occurrences is within `2 (1 - e^(-λ)) / λ · (b₁ + b₂)` of `Po(λ)`. This is
+`TauCeti.Probability.tvDist_le_of_neighbourhoods` with `b₃ = 0`. -/
 theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι → Bool))
     [IsProbabilityMeasure ξ] (N : ι → Finset ι) (hN : ∀ i, i ∈ N i)
     (hind : ∀ i, IndepFun (fun x : ι → Bool ↦ x i)
@@ -266,8 +255,21 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
-          ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) :=
-  tvDist_le_of_abs_integral_stein_le ξ fun _ hf ↦ abs_integral_stein_le hN hind hf
+          ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
+  have hb₃ : ∀ i, ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) |
+      MeasurableSpace.comap (fun (x : ι → Bool) (j : {j // j ∉ N i}) ↦ x j) inferInstance] x -
+        ξ.real {x | x i = true}| ∂ξ = 0 := fun i ↦ by
+    have hcond := condExp_indep_eq (μ := ξ) (measurable_pi_apply i).comap_le
+      (Measurable.of_eval fun j : {j // j ∉ N i} ↦ measurable_pi_apply j.val).comap_le
+      ((measurable_of_finite fun b : Bool ↦ (b.toNat : ℝ)).comp
+        (comap_measurable fun x : ι → Bool ↦ x i)).stronglyMeasurable
+      ((IndepFun_iff_Indep _ _ _).1 (hind i))
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hcond] with x hx
+    simp only [Function.comp_def, integral_toNat_apply] at hx
+    simp [hx]
+  simpa only [hb₃, Finset.sum_const_zero, mul_zero, add_zero, mul_assoc] using
+    tvDist_le_of_neighbourhoods ξ N hN
 
 /-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
 success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within

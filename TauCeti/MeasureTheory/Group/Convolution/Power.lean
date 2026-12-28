@@ -22,7 +22,8 @@ Both powers preserve s-finiteness, finiteness, probability, and being zero or a 
 The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
-counterparts. The masses of sets are supermultiplicative along convolution powers
+counterparts. The type tag `Additive` carries multiplicative powers to additive ones
+(`map_ofMul_mconvolutionPower`). The masses of sets are supermultiplicative along convolution powers
 (`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
 particular the masses of points
 (`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
@@ -65,6 +66,21 @@ theorem mconvolutionPower_zero (μ : Measure α) : μ.mconvolutionPower 0 = Meas
   /-- The successor additive convolution power appends one copy of the measure on the right. -/]
 theorem mconvolutionPower_succ (μ : Measure α) (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ.mconvolutionPower n ∗ₘ μ := (rfl)
+
+/-- The type tag `Additive.ofMul` carries the multiplicative convolution powers of a measure to the
+additive convolution powers of its pushforward. Theorems on additive convolution powers thus apply
+to products in a monoid, which need not be commutative. -/
+theorem map_ofMul_mconvolutionPower (μ : Measure α) (n : ℕ) :
+    (μ.mconvolutionPower n).map Additive.ofMul = (μ.map Additive.ofMul).convolutionPower n := by
+  -- `Additive α` is `α` with the same σ-algebra, and its addition is the multiplication of `α`. So
+  -- `Additive.ofMul` is the identity map, and the two recursions agree by definition.
+  have hid (ν : Measure α) : ν.map Additive.ofMul = (show Measure (Additive α) from ν) :=
+    Measure.map_id
+  rw [hid, hid]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    exact congrArg (fun ν : Measure (Additive α) ↦ ν ∗ (show Measure (Additive α) from μ)) ih
 
 /-- A successor convolution power vanishes when its measure is not s-finite. -/
 @[to_additive convolutionPower_succ_of_not_sfinite

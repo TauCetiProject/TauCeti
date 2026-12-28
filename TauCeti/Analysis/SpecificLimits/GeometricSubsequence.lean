@@ -16,7 +16,10 @@ have negligible relative overshoot. This gives deterministic block endpoints for
 in which accumulated variance, rather than the number of summands, is the natural clock.
 
 The selected indices are monotone and tend to infinity. They need not be strictly increasing
-at the first few levels, and zero terms in the original sequence are allowed.
+at the first few levels, and zero terms in the original sequence are allowed. Conversely, a
+sequence asymptotic to the levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
+(`TauCeti.tendsto_div_succ_of_tendsto_div_pow`), the ratio of the accumulated variances at
+consecutive block endpoints.
 -/
 
 public section
@@ -70,5 +73,26 @@ theorem exists_monotone_tendsto_div_pow {u : ℕ → ℝ}
         ((pow_pos (by linarith : 0 < q) k).trans_le (hn_ge k))).2 (hn_ge k)
   refine ⟨n, hn_mono, hn_top, ?_, hn_ge, hn_lt⟩
   simpa only [inv_div, inv_one] using hinv.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
+
+/-- A sequence asymptotic to the geometric levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`:
+if `f j / θ ^ j → 1`, then `f j / f (j + 1) → θ⁻¹`. -/
+theorem tendsto_div_succ_of_tendsto_div_pow {f : ℕ → ℝ} {θ : ℝ}
+    (hf : Tendsto (fun j ↦ f j / θ ^ j) atTop (𝓝 1)) :
+    Tendsto (fun j ↦ f j / f (j + 1)) atTop (𝓝 θ⁻¹) := by
+  -- `θ ≠ 0`, since otherwise `f j / θ ^ j = 0` for `j ≥ 1`.
+  have hθ : θ ≠ 0 := by
+    rintro rfl
+    have h0 : Tendsto (fun j ↦ f j / (0 : ℝ) ^ j) atTop (𝓝 0) :=
+      tendsto_const_nhds.congr' ((eventually_ge_atTop 1).mono fun j hj ↦ by
+        dsimp only
+        rw [zero_pow (by omega), div_zero])
+    exact one_ne_zero (tendsto_nhds_unique hf h0)
+  have h := (hf.div (hf.comp (tendsto_add_atTop_nat 1)) one_ne_zero).div_const θ
+  rw [div_one, one_div] at h
+  refine h.congr fun j ↦ ?_
+  simp only [Pi.div_apply, Function.comp_apply, pow_succ]
+  rcases eq_or_ne (f (j + 1)) 0 with h0 | h0
+  · simp [h0]
+  field_simp
 
 end TauCeti

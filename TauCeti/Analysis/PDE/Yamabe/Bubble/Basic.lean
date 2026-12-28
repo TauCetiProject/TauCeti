@@ -45,6 +45,8 @@ local models for the test functions of the Yamabe problem.
 
 * `TauCeti.Yamabe.conformalCoefficient`, `TauCeti.Yamabe.criticalExponent`: the constants `aₙ`
   and `pₙ`.
+* `TauCeti.Yamabe.two_lt_of_le_ofReal_criticalExponent`: a nonzero extended exponent is at most
+  `pₙ` only for `n > 2`.
 * `TauCeti.Yamabe.bubble`: the bubble `U_{t,b}`.
 * `TauCeti.Yamabe.bubble_pos`, `TauCeti.Yamabe.contDiff_bubble`: positivity and smoothness.
 * `TauCeti.Yamabe.bubble_zero_sub`, `TauCeti.Yamabe.bubble_zero_smul`: every bubble is a
@@ -104,6 +106,11 @@ theorem criticalExponent_pos_iff {n : ℕ} : 0 < criticalExponent n ↔ 2 < n :=
   by_contra hn
   obtain rfl | rfl | rfl : n = 0 ∨ n = 1 ∨ n = 2 := by omega
   all_goals norm_num [criticalExponent_def] at h
+
+/-- A nonzero extended exponent is at most `2 n / (n - 2)` only in dimension `n > 2`. -/
+theorem two_lt_of_le_ofReal_criticalExponent {n : ℕ} {q : ℝ≥0∞} (hq0 : q ≠ 0)
+    (hq : q ≤ ENNReal.ofReal (criticalExponent n)) : 2 < n :=
+  criticalExponent_pos_iff.1 <| ENNReal.ofReal_pos.1 <| (pos_iff_ne_zero.2 hq0).trans_le hq
 
 /-- The critical exponent exceeds `2` in every dimension `n > 2`. -/
 theorem two_lt_criticalExponent {n : ℕ} (hn : 2 < n) : 2 < criticalExponent n := by
