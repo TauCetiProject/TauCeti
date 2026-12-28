@@ -181,6 +181,11 @@ lemma ofIso_β_inv {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') (V : D) :
     ((ofIso i c).β V).inv = V ◁ i.hom ≫ (c.β V).inv ≫ i.inv ▷ V := by
   simp [ofIso, Category.assoc]
 
+/-- The isomorphism `i` commutes with the transported half-braiding `ofIso i c` and with `c`. -/
+lemma ofIso_comm {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') (V : D) :
+    i.hom ▷ V ≫ (c.β V).hom = ((ofIso i c).β V).hom ≫ V ◁ i.hom := by
+  simp
+
 end
 
 section

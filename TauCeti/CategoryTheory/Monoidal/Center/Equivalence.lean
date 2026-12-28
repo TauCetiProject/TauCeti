@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Functoriality
 public import TauCeti.CategoryTheory.Monoidal.Center.Rigid
-public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
@@ -445,13 +444,9 @@ instance : (mapCenterFunctor e).EssSurj where
     refine ⟨⟨e.inverse.obj Z.1, HalfBraiding.comap e.functor c'⟩, ⟨?_⟩⟩
     refine Center.mkIso ε fun V ↦ ?_
     rw [mapCenterFunctor_obj_comap_β_hom]
-    simp only [c', HalfBraiding.ofIso_β_hom]
-    let a := ε.hom ▷ V
-    let b := (Z.2.β V).hom
-    -- After ofIso_β_hom, the only definitional changes are the local names a and b.
-    change a ≫ b = (a ≫ b ≫ V ◁ ε.inv) ≫ V ◁ ε.hom
-    rw [Category.assoc, Category.assoc, ← MonoidalCategory.whiskerLeft_comp, Iso.inv_hom_id,
-      MonoidalCategory.whiskerLeft_id, Category.comp_id]
+    -- `exact` identifies the transported underlying object `((mapCenterFunctor e).obj _).1`
+    -- with the forward image `e.functor.obj (e.inverse.obj Z.1)` definitionally.
+    exact HalfBraiding.ofIso_comm ε Z.2 V
 
 instance : (mapCenterFunctor e).IsEquivalence where
 
