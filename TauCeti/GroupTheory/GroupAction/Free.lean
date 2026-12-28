@@ -71,6 +71,8 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
   the number of points.
 * `MulAction.selfEquivOrbitsQuotientProd_symm_apply`: the inverse of the orbit decomposition of a
   free action evaluated at `(q, g)` is `g • q.out`.
+* `MulAction.existsUnique_out_mk_smul_eq`: a unique group element moves a point with trivial
+  stabilizer to the chosen representative of its orbit.
 * `MulAction.sigmaSMulEquiv`: parametrization of a free `G`-set from a family of orbit
   representatives.
 * `MulAction.smul_left_injective_of_stabilizer_eq_bot`: the orbit map of a point with trivial
@@ -229,6 +231,18 @@ theorem selfEquivOrbitsQuotientProd_symm_apply (h : ∀ b : X, stabilizer G b = 
     (q : orbitRel.Quotient G X) (g : G) :
     (selfEquivOrbitsQuotientProd h).symm (q, g) = g • q.out :=
   selfEquivOrbitsQuotientProd'_symm_apply _ h q g
+
+/-- If `x` has trivial stabilizer, then exactly one group element moves `x` to the chosen
+representative of its orbit. -/
+@[to_additive
+  /-- If `x` has trivial stabilizer, then exactly one element of the additive group moves `x` to the
+  chosen representative of its orbit. -/]
+theorem existsUnique_out_mk_smul_eq {x : X} (hx : stabilizer G x = ⊥) :
+    ∃! g : G, (⟦g • x⟧ : orbitRel.Quotient G X).out = g • x := by
+  obtain ⟨g, hg⟩ : ∃ g : G, g • x = (⟦x⟧ : orbitRel.Quotient G X).out :=
+    orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G X) x)
+  simp only [orbitRel.Quotient.quotient_smul_eq, ← hg]
+  exact ⟨g, rfl, fun _ h ↦ smul_left_injective_of_stabilizer_eq_bot hx h.symm⟩
 
 /-- For a free action, the number of points in any collection of orbits is the number of
 those orbits times the order of the group. -/

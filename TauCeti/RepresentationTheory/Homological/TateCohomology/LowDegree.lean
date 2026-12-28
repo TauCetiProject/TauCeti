@@ -263,6 +263,18 @@ theorem H0π_eq_iff {M : Rep R G} (y z : M.ρ.invariants) :
     (dsimp% only (H0π M y = H0π M z)) ↔ y - z ∈ (range M.ρ.norm).submoduleOf M.ρ.invariants := by
   rw [← sub_eq_zero, ← map_sub, H0π_eq_zero_iff]
 
+/-- If the order of `G` kills `A`, then every element of `A` represents exactly one class in the
+degree-zero Tate cohomology of `A` with the trivial action. -/
+theorem bijective_H0π_trivial {A : Type u} [AddCommGroup A] [Module R A]
+    (hA : ∀ a : A, (Nat.card G : R) • a = 0) :
+    Function.Bijective fun a : A ↦ H0π (Rep.trivial R G A) ⟨a, fun _ ↦ rfl⟩ := by
+  refine ⟨fun a b h ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := (H0π_eq_iff _ _).1 h
+    rw [Representation.norm_trivial_apply, hA] at hc
+    exact sub_eq_zero.1 hc.symm
+  · obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective (H0π (Rep.trivial R G A))).1 inferInstance x
+    exact ⟨y, rfl⟩
+
 /-- The invariants have as many elements as the image of the norm times degree zero Tate
 cohomology, as `Nat.card`s (which are `0` for infinite types). -/
 theorem _root_.Rep.natCard_invariants_eq_natCard_range_norm_mul_natCard_tateCohomology_zero
