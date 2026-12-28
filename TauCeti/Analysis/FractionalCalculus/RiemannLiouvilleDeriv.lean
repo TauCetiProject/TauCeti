@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -82,14 +83,6 @@ theorem riemannLiouvilleDeriv_of_lt_one {α : ℝ} (hα : α < 1) (f : ℝ → E
     riemannLiouvilleDeriv α f x = deriv (fractionalIntegral (1 - α) f) x := by
   rw [riemannLiouvilleDeriv_def, Nat.floor_eq_zero.2 hα, zero_add, Nat.cast_one, iteratedDeriv_one]
 
-/-- At `x ∈ (0, T)` the Riemann–Liouville derivative depends only on the values of the function on
-`(0, T)`. -/
-theorem riemannLiouvilleDeriv_congr {α T x : ℝ} {f g : ℝ → E} (h : EqOn f g (Ioo 0 T))
-    (hx : x ∈ Ioo 0 T) : riemannLiouvilleDeriv α f x = riemannLiouvilleDeriv α g x := by
-  rw [riemannLiouvilleDeriv_def, riemannLiouvilleDeriv_def]
-  refine EqOn.iteratedDeriv_of_isOpen (fun y hy ↦ ?_) isOpen_Ioo _ hx
-  exact fractionalIntegral_congr hy.1.le (h.mono (Ioc_subset_Ioo_right hy.2))
-
 /-- At `x ∈ (0, T)` the Riemann–Liouville derivative depends only on the values of the function
 almost everywhere on `(0, T]`. -/
 theorem _root_.Filter.EventuallyEq.riemannLiouvilleDeriv_eq {α T x : ℝ} {f g : ℝ → E}
@@ -99,6 +92,13 @@ theorem _root_.Filter.EventuallyEq.riemannLiouvilleDeriv_eq {α T x : ℝ} {f g 
   refine EqOn.iteratedDeriv_of_isOpen (fun y hy ↦ ?_) isOpen_Ioo _ hx
   exact fractionalIntegral_congr_ae hy.1.le
     (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hy.2.le) h)
+
+/-- At `x ∈ (0, T)` the Riemann–Liouville derivative depends only on the values of the function on
+`(0, T)`. -/
+theorem riemannLiouvilleDeriv_congr {α T x : ℝ} {f g : ℝ → E} (h : EqOn f g (Ioo 0 T))
+    (hx : x ∈ Ioo 0 T) : riemannLiouvilleDeriv α f x = riemannLiouvilleDeriv α g x :=
+  EventuallyEq.riemannLiouvilleDeriv_eq
+    ((ae_restrict_Ioc_mem_Ioo 0 T).mono fun _ hy ↦ h hy) hx
 
 /-- The Riemann–Liouville derivative commutes with scalar multiplication. -/
 theorem riemannLiouvilleDeriv_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]

@@ -18,7 +18,7 @@ import TauCeti.Analysis.Sobolev.Strip.ProductSection
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!

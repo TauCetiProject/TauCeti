@@ -442,15 +442,6 @@ theorem sum_choose_mul_descPochhammer_smul_fractionalIntegral_succ [CompleteSpac
 
 /-! ### Fractional integrals of powers -/
 
-/-- The fractional integral at `x ≥ 0` only depends on the values on `(0, x]`. -/
-theorem fractionalIntegral_congr {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
-    (h : EqOn g₁ g₂ (Ioc 0 x)) : fractionalIntegral μ g₁ x = fractionalIntegral μ g₂ x := by
-  simp only [fractionalIntegral_def]
-  congr 1
-  refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun t ht ↦ ?_)
-  rw [uIoc_of_le hx] at ht
-  rw [h ht]
-
 /-- The fractional integral at `x ≥ 0` only depends on the values almost everywhere on `(0, x]`. -/
 theorem fractionalIntegral_congr_ae {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
     (h : g₁ =ᵐ[volume.restrict (Ioc 0 x)] g₂) :
@@ -461,6 +452,11 @@ theorem fractionalIntegral_congr_ae {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ
   filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 h] with t ht hmem
   rw [uIoc_of_le hx] at hmem
   rw [ht hmem]
+
+/-- The fractional integral at `x ≥ 0` only depends on the values on `(0, x]`. -/
+theorem fractionalIntegral_congr {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
+    (h : EqOn g₁ g₂ (Ioc 0 x)) : fractionalIntegral μ g₁ x = fractionalIntegral μ g₂ x :=
+  fractionalIntegral_congr_ae hx (h.aeEq_restrict measurableSet_Ioc)
 
 /-- The fractional integral is additive on functions whose defining integrals converge. -/
 theorem fractionalIntegral_sub {μ x : ℝ} {g₁ g₂ : ℝ → E}
