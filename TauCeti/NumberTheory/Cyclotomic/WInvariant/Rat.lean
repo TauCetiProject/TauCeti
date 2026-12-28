@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
@@ -22,7 +22,9 @@ for odd `i`, and for even `i` it is
 `w_i(ℚ) = 2 ^ (2 + v₂(i)) * ∏ ℓ ^ (1 + v_ℓ(i))`,
 
 where the product runs over the odd primes `ℓ` such that `ℓ - 1` divides `i`. For example
-`w_2(ℚ) = 24`, `w_4(ℚ) = 240` and `w_6(ℚ) = 504`. The group `W_0(ℚ)` is infinite.
+`w_2(ℚ) = 24`, `w_4(ℚ) = 240` and `w_6(ℚ) = 504`. The group `W_0(ℚ)` is infinite. The roots of
+unity are taken in any normal extension `K` of `ℚ` that contains all of them, for instance an
+algebraic closure or the maximal abelian extension of `ℚ`.
 
 The group `W_i(ℚ)` is the target of the `e`-invariant on the torsion of `K_{2i-1}(ℤ)`. For even
 `i > 0`, the number `w_i(ℚ)` is the denominator of `B_i / 2i`.
@@ -42,15 +44,22 @@ public section
 
 namespace TauCeti
 
-variable (K : Type*) [Field K] [Algebra ℚ K] [IsSepClosure ℚ K] {i : ℤ}
+/-- A field with all roots of unity has those of order `ℓ ^ n`, in the form that the theorems on
+primary parts ask for. -/
+private theorem hasEnoughRootsOfUnity_pow (K : Type*) [Field K]
+    [∀ n : ℕ+, HasEnoughRootsOfUnity K n] {ℓ : ℕ} (hℓ : 0 < ℓ) (n : ℕ) :
+    HasEnoughRootsOfUnity K (ℓ ^ n) := by
+  simpa using ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨ℓ ^ n, pow_pos hℓ n⟩
+
+variable (K : Type*) [Field K] [Algebra ℚ K] [Normal ℚ K] [∀ n : ℕ+, HasEnoughRootsOfUnity K n]
+  {i : ℤ}
 
 /-- For an odd prime `ℓ` such that `ℓ - 1` does not divide `i ≠ 0`, the `ℓ`-primary part of `W_i(ℚ)`
 is trivial. -/
 private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h2 : ℓ ≠ 2) (hi : i ≠ 0)
     (h : ¬ ((ℓ - 1 : ℕ) : ℤ) ∣ i) : WInvariant.primary ℚ K i ℓ = ⊥ := by
   have : Fact ℓ.Prime := ⟨hp⟩
-  have : IsSepClosed K := IsSepClosure.sep_closed ℚ
-  have : CharZero K := algebraRat.charZero K
+  have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := hasEnoughRootsOfUnity_pow K hp.pos n
   have hcard := WInvariant.natCard_primary_rat K h2 hi
   rw [ite_eq_right h] at hcard
   exact Submodule.subsingleton_iff_eq_bot.1 (Nat.card_eq_one_iff_unique.1 hcard).1
@@ -59,8 +68,7 @@ private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h2 : ℓ ≠ 2)
 theorem wInvariant_rat_of_odd (hi : Odd i) : wInvariant ℚ K i = 2 := by
   have hi0 : i ≠ 0 := by rintro rfl; simp at hi
   have := WInvariant.finite_of_numberField ℚ K hi0
-  have : IsSepClosed K := IsSepClosure.sep_closed ℚ
-  have : CharZero K := algebraRat.charZero K
+  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := hasEnoughRootsOfUnity_pow K two_pos n
   rw [wInvariant_eq_prod_primary_of_forall_notMem (S := {2}) (by simp [Nat.prime_two]),
     Finset.prod_singleton, WInvariant.natCard_primary_two_rat K hi0, ite_eq_left hi]
   intro ℓ hp h2
@@ -76,8 +84,7 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
       ∏ ℓ ∈ Finset.range (i.natAbs + 2) with ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i,
         ℓ ^ (1 + padicValInt ℓ i) := by
   have := WInvariant.finite_of_numberField ℚ K hi
-  have : IsSepClosed K := IsSepClosure.sep_closed ℚ
-  have : CharZero K := algebraRat.charZero K
+  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := hasEnoughRootsOfUnity_pow K two_pos n
   rw [wInvariant_eq_prod_primary_of_forall_notMem (S := insert 2 (Finset.filter
     (fun ℓ : ℕ ↦ ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i) (Finset.range (i.natAbs + 2)))),
     Finset.prod_insert (by simp), WInvariant.natCard_primary_two_rat K hi,
@@ -86,6 +93,7 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
     refine Finset.prod_congr rfl fun ℓ hℓ ↦ ?_
     obtain ⟨-, hp, hℓ2, hdvd⟩ := Finset.mem_filter.1 hℓ
     have : Fact ℓ.Prime := ⟨hp⟩
+    have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := hasEnoughRootsOfUnity_pow K hp.pos n
     rw [WInvariant.natCard_primary_rat K hℓ2 hi, ite_eq_left hdvd]
   · intro ℓ hℓ
     rcases Finset.mem_insert.1 hℓ with rfl | hℓ

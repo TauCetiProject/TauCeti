@@ -19,7 +19,7 @@ import TauCeti.NumberTheory.Cyclotomic.WInvariant.Rat
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Int
-import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
+import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 /-!
 # Checks for the numbers `w_i(F)`

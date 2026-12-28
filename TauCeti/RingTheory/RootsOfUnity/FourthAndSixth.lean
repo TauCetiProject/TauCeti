@@ -12,15 +12,14 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
-# Primitive fourth, sixth and eighth roots of unity
+# Primitive fourth and sixth roots of unity
 
 The primitive fourth and sixth roots of unity are governed by the quadratic cyclotomic
 polynomials `Φ₄ = X² + 1` and `Φ₆ = X² - X + 1`. In a commutative ring where `2 ≠ 0`, a square
 root of `-1` is a primitive fourth root of unity; where moreover `3 ≠ 0`, a root of `Φ₆` is a
 primitive sixth root of unity. So if `2` is invertible and `3 ≠ 0`, for a square root `θ` of `-3`
 the element `(1 + θ) * ⅟2` is a primitive sixth root of unity. These are the exceptional roots of
-unity of the quadratic fields `ℚ(√-1)` and `ℚ(√-3)`. In a field where `2 ≠ 0`, square roots `x` of
-`-1` and `s` of `-2` give the primitive eighth root of unity `(1 + x)/s`.
+unity of the quadratic fields `ℚ(√-1)` and `ℚ(√-3)`.
 
 Conversely, in an integral domain, for `0 < n` every primitive `n`-th root of unity is a root
 of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cyclotomic_six` for
@@ -42,8 +41,6 @@ sixth root of unity is `1 - ζ`.
 * `TauCeti.isPrimitiveRoot_one_add_mul_invOf_two_of_sq_eq_neg_three`: for `θ² = -3`,
   `(1 + θ) * ⅟2` is a primitive sixth root of unity.
 * `TauCeti.isPrimitiveRoot_one_add_div_two_of_sq_eq_neg_three`: its field form `(1 + θ)/2`.
-* `TauCeti.isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two`: for `x² = -1` and
-  `s² = -2`, `(1 + x)/s` is a primitive eighth root of unity.
 * `IsPrimitiveRoot.inv_eq_neg`: a primitive fourth root of unity `ζ` in a field has inverse `-ζ`.
 * `IsPrimitiveRoot.sq_eq_sub_one`: a primitive sixth root of unity `ζ` satisfies `ζ² = ζ - 1`.
 * `IsPrimitiveRoot.inv_eq_one_sub`: a primitive sixth root of unity `ζ` in a field has inverse
@@ -136,23 +133,6 @@ theorem isPrimitiveRoot_one_add_div_two_of_sq_eq_neg_three {F : Type*} [Field F]
   let : Invertible (2 : F) := invertibleOfNonzero (NeZero.ne 2)
   simpa only [invOf_eq_inv, div_eq_mul_inv] using
     isPrimitiveRoot_one_add_mul_invOf_two_of_sq_eq_neg_three h
-
-/-- In a field where `2 ≠ 0`, if `x² = -1` and `s² = -2`, then `(1 + x)/s` is a primitive eighth
-root of unity: its square is `-x`, so its fourth power is `-1 ≠ 1`. -/
-theorem isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two {F : Type*} [Field F]
-    [NeZero (2 : F)] {x s : F} (hx : x ^ 2 = -1) (hs : s ^ 2 = -2) :
-    IsPrimitiveRoot ((1 + x) / s) 8 := by
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    exact NeZero.ne (2 : F) (by linear_combination hs)
-  have h2 : ((1 + x) / s) ^ 2 = -x := by
-    rw [div_pow, div_eq_iff (pow_ne_zero 2 hs0)]
-    linear_combination hx + x * hs
-  have h4 : ((1 + x) / s) ^ 2 ^ 2 = -1 := by
-    linear_combination (((1 + x) / s) ^ 2 - x) * h2 + hx
-  refine IsPrimitiveRoot.iff_orderOf.2 (orderOf_eq_prime_pow (p := 2) (n := 2) ?_ ?_)
-  · exact fun he ↦ NeZero.ne (2 : F) (by linear_combination h4 - he)
-  · linear_combination (((1 + x) / s) ^ 2 ^ 2 - 1) * h4
 
 /-- In a field, the inverse of a primitive fourth root of unity `ζ` is `-ζ`. -/
 theorem _root_.IsPrimitiveRoot.inv_eq_neg {F : Type*} [Field F] {ζ : F}
