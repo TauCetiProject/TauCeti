@@ -125,15 +125,15 @@ theorem measurePreserving_collisionSwap_volume [NormedSpace ℝ E] [FiniteDimens
       ((volume.prod volume).prod (volume : Measure E).toSphere) :=
   measurePreserving_collisionSwap volume volume (volume : Measure E).toSphere
 
-/-- Particle exchange does not change integrals against the product of ambient volume on the
-velocities and unit-sphere surface measure on the normal. -/
-theorem integral_comp_collisionSwap [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : (E × E) × sphere (0 : E) 1 → F) :
-    ∫ z, f (collisionSwap z) ∂((volume.prod volume).prod (volume : Measure E).toSphere) =
-      ∫ z, f z ∂((volume.prod volume).prod (volume : Measure E).toSphere) :=
-  measurePreserving_collisionSwap_volume.integral_comp (MeasurableEquiv.ofInvolutive _
-    collisionSwap_involutive
-    measurePreserving_collisionSwap_volume.measurable).measurableEmbedding f
+/-- Particle exchange as a change of variables in an integral: it swaps the two velocity laws, for
+an antipodally invariant normal law. -/
+theorem integral_comp_collisionSwap [MeasurableSpace E] (μ ν : Measure E) [SFinite μ] [SFinite ν]
+    (σ : Measure (sphere (0 : E) 1)) [σ.IsNegInvariant] [SFinite σ]
+    [MeasurableNeg (sphere (0 : E) 1)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : (E × E) × sphere (0 : E) 1 → F) :
+    ∫ z, f (collisionSwap z) ∂(μ.prod ν).prod σ = ∫ z, f z ∂(ν.prod μ).prod σ :=
+  have h := measurePreserving_collisionSwap μ ν σ
+  h.integral_comp (MeasurableEquiv.ofInvolutive _ collisionSwap_involutive
+    h.measurable).measurableEmbedding f
 
 end TauCeti.HardSphere

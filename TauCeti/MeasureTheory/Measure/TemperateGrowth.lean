@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -28,6 +29,11 @@ Restricting a measure of temperate growth to a set keeps temperate growth
 (`MeasureTheory.Measure.HasTemperateGrowth.restrict`), so for instance Lebesgue measure on a
 half-line defines a tempered distribution, the Heaviside function.
 
+The weight `(1 + ‖x‖) ^ n * exp (-b ‖x‖ ^ 2)` with `b > 0` is integrable against every measure of
+temperate growth on a normed group whose open sets are measurable
+(`MeasureTheory.Measure.integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm`), in particular
+against every additive Haar measure of a finite-dimensional real normed space with its Borel sets.
+
 ## References
 
 * William Feller, *An Introduction to Probability Theory and Its Applications*, vol. II,
@@ -46,6 +52,37 @@ namespace MeasureTheory.Measure
 instance HasTemperateGrowth.restrict {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
     (μ : Measure E) [μ.HasTemperateGrowth] (s : Set E) : (μ.restrict s).HasTemperateGrowth :=
   ⟨⟨μ.integrablePower, (integrable_pow_neg_integrablePower μ).restrict⟩⟩
+
+section Gaussian
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- For `b > 0`, the polynomial-times-Gaussian weight `(1 + ‖x‖) ^ n * exp (-b ‖x‖ ^ 2)` is
+integrable against every measure of temperate growth on a normed group with measurable open sets. -/
+theorem integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm (μ : Measure E)
+    [μ.HasTemperateGrowth] {b : ℝ} (hb : 0 < b) (n : ℕ) :
+    Integrable (fun x ↦ (1 + ‖x‖) ^ n * Real.exp (-b * ‖x‖ ^ 2)) μ := by
+  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ r : ℝ,
+      (1 + r) ^ (n + μ.integrablePower) * Real.exp (-b * r ^ 2) ≤ M :=
+    ⟨_, fun _ ↦ TauCeti.one_add_pow_mul_exp_neg_mul_sq_le hb _⟩
+  refine ((integrable_pow_neg_integrablePower μ).const_mul M).mono'
+    (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+  have hx : 0 < 1 + ‖x‖ := by positivity
+  rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg hx.le, Real.rpow_natCast,
+    ← div_eq_mul_inv, le_div_iff₀ (pow_pos hx _)]
+  calc (1 + ‖x‖) ^ n * Real.exp (-b * ‖x‖ ^ 2) * (1 + ‖x‖) ^ μ.integrablePower
+      = (1 + ‖x‖) ^ (n + μ.integrablePower) * Real.exp (-b * ‖x‖ ^ 2) := by ring
+    _ ≤ M := hM ‖x‖
+
+/-- For `b > 0`, the weight `(1 + ‖x‖) ^ n * exp (-b ‖x‖ ^ 2 / 2)` is integrable against every
+measure of temperate growth on a normed group with measurable open sets. -/
+theorem integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm_div_two (μ : Measure E)
+    [μ.HasTemperateGrowth] {b : ℝ} (hb : 0 < b) (n : ℕ) :
+    Integrable (fun x ↦ (1 + ‖x‖) ^ n * Real.exp (-b * ‖x‖ ^ 2 / 2)) μ := by
+  simpa only [neg_mul, neg_div, div_mul_eq_mul_div] using
+    integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm μ (half_pos hb) n
+
+end Gaussian
 
 /-- Uniformly bounded masses on the integer unit intervals imply integrability of every
 inverse power of `1 + ‖x‖` of order greater than one. The measure may have atoms. -/

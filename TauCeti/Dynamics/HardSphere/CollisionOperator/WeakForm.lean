@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Dynamics.HardSphere.CollisionOperator.Basic
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.SpecialFunctions.Gaussian.TemperateGrowth
+import TauCeti.Analysis.InnerProductSpace.QuadraticGrowth
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.TemperateGrowth
 
 /-!
 # Weak form and collision invariants of the Boltzmann collision operator
@@ -23,7 +25,8 @@ second one changes its sign. This gives the weak form
 ## Main results
 
 * `TauCeti.HardSphere.integral_collisionOperator_mul_of_integrable`: the weak form whenever
-  `((w − v)·ω)₊ (g(v') g(w') − g(v) g(w)) ψ(v)` is integrable.
+  `((w − v)·ω)₊ (g(v') g(w') − g(v) g(w)) ψ(v)` is integrable. Then `Q(g, g) ψ` is integrable too
+  (`TauCeti.HardSphere.integrable_collisionOperator_mul_of_integrable`).
 * `TauCeti.HardSphere.integrable_collisionKernel_mul_sub_mul`: this holds for `β > 0` and measurable
   `g` and `ψ` with `|g v| ≤ C exp(−β ‖v‖² / 2)` and `|ψ v| ≤ K (1 + ‖v‖) ^ n`.
 * `TauCeti.HardSphere.integral_collisionOperator_mul`: the weak form for such `g` and `ψ`, with
@@ -52,13 +55,6 @@ namespace TauCeti.HardSphere
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
-/-- An integral against `dv dw dσ_S(ω)` as an iterated integral. -/
-private theorem integral_velocities_sphere {f : (E × E) × sphere (0 : E) 1 → ℝ}
-    (hf : Integrable f ((volume.prod volume).prod (volume : Measure E).toSphere)) :
-    ∫ z, f z ∂((volume.prod volume).prod (volume : Measure E).toSphere) =
-      ∫ v, ∫ w, ∫ ω, f ((v, w), ω) ∂(volume : Measure E).toSphere := by
-  rw [integral_prod _ hf, integral_prod _ hf.integral_prod_left]
-
 /-- Symmetrization: if `G` is invariant under the particle exchange and changes its sign under the
 pre/post-collisional change of variables, then `G (ψ(v) + ψ(w) − ψ(v') − ψ(w'))` is
 integrable as soon as `G ψ(v)` is, and its integral is four times as large. -/
@@ -76,10 +72,12 @@ private theorem integrable_and_integral_mul_eq_quarter
   have h₂ := measurePreserving_collisionSwap_volume.integrable_comp_of_integrable h
   have h₃ := measurePreserving_collisionScatter_volume.integrable_comp_of_integrable h
   have h₄ := measurePreserving_collisionScatter_volume.integrable_comp_of_integrable h₂
-  have e₂ := integral_comp_collisionSwap fun z ↦ G z * ψ z.1.1
-  have e₃ := integral_comp_collisionScatter fun z ↦ G z * ψ z.1.1
-  have e₄ := integral_comp_collisionScatter fun z ↦
-    G (collisionSwap z) * ψ (collisionSwap z).1.1
+  have e₂ := integral_comp_collisionSwap volume volume (volume : Measure E).toSphere
+    fun z ↦ G z * ψ z.1.1
+  have e₃ := integral_comp_collisionScatter (volume.prod volume) (volume : Measure E).toSphere
+    fun z ↦ G z * ψ z.1.1
+  have e₄ := integral_comp_collisionScatter (volume.prod volume) (volume : Measure E).toSphere
+    fun z ↦ G (collisionSwap z) * ψ (collisionSwap z).1.1
   have key : ∀ z, G z * (ψ z.1.1 + ψ z.1.2 - ψ (scatter (z.2 : E) z.1).1 -
       ψ (scatter (z.2 : E) z.1).2) = G z * ψ z.1.1 +
         G (collisionSwap z) * ψ (collisionSwap z).1.1 +
@@ -119,8 +117,18 @@ theorem integral_collisionOperator_mul_of_integrable {g ψ : E → ℝ}
       simp only [collisionScatter_def, coe_neg_sphere, scatter_neg,
         scatter_scatter _ (norm_eq_of_mem_sphere z.2)]
       ring) h
-  rw [integral_velocities_sphere h, integral_velocities_sphere hi] at he
+  rw [integral_prod_prod_eq_integral_integral_integral h,
+    integral_prod_prod_eq_integral_integral_integral hi] at he
   simpa only [collisionOperator_def, collisionKernel_def, integral_mul_const] using he
+
+/-- `Q(g, g) ψ` is integrable if the integrand of `∫ Q(g, g) ψ` is integrable in `(v, w, ω)`. -/
+theorem integrable_collisionOperator_mul_of_integrable {g ψ : E → ℝ}
+    (h : Integrable (fun z : (E × E) × sphere (0 : E) 1 ↦ collisionKernel z *
+      (g (scatter (z.2 : E) z.1).1 * g (scatter (z.2 : E) z.1).2 - g z.1.1 * g z.1.2) * ψ z.1.1)
+      ((volume.prod volume).prod (volume : Measure E).toSphere)) :
+    Integrable fun v ↦ collisionOperator g v * ψ v := by
+  simpa only [collisionOperator_def, collisionKernel_def, integral_mul_const] using
+    h.integral_prod_left.integral_prod_left
 
 /-- A test function `ψ` with `ψ(v') + ψ(w') = ψ(v) + ψ(w)` in every collision is a **collision
 invariant**: `∫ Q(g, g) ψ = 0`, if the integrand of this integral is integrable in `(v, w, ω)`. -/
@@ -164,10 +172,9 @@ theorem integrable_collisionKernel_mul_sub_mul (hβ : 0 < β) (hgm : Measurable 
 theorem integrable_collisionOperator_mul (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (hψm : Measurable ψ)
     (hψ : ∀ v, |ψ v| ≤ K * (1 + ‖v‖) ^ n) :
-    Integrable fun v ↦ collisionOperator g v * ψ v := by
-  have h := (integrable_collisionKernel_mul_sub_mul hβ hgm hg hψm hψ).integral_prod_left
-    |>.integral_prod_left
-  simpa only [collisionOperator_def, collisionKernel_def, integral_mul_const] using h
+    Integrable fun v ↦ collisionOperator g v * ψ v :=
+  integrable_collisionOperator_mul_of_integrable
+    (integrable_collisionKernel_mul_sub_mul hβ hgm hg hψm hψ)
 
 /-- **Weak form of the collision operator.** For a measurable `g` with a Gaussian bound (`β > 0`)
 and a measurable `ψ` of polynomial growth, `∫ Q(g, g) ψ = ¼ ∫∫∫ ((w − v)·ω)₊ (g(v') g(w') − g(v)
@@ -195,25 +202,13 @@ theorem integral_collisionOperator_mul_eq_zero (hβ : 0 < β) (hgm : Measurable 
   integral_collisionOperator_mul_eq_zero_of_integrable hinv
     (integrable_collisionKernel_mul_sub_mul hβ hgm hg hψm hψ)
 
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] in
-private theorem abs_quadratic_le (a : ℝ) (b : E) (c : ℝ) (v : E) :
-    |a + ⟪b, v⟫_ℝ + c * ‖v‖ ^ 2| ≤ (|a| + ‖b‖ + |c|) * (1 + ‖v‖) ^ 2 := by
-  have hv := norm_nonneg v
-  have h₁ : |a| ≤ |a| * (1 + ‖v‖) ^ 2 := le_mul_of_one_le_right (abs_nonneg a) (by nlinarith)
-  have h₂ : |⟪b, v⟫_ℝ| ≤ ‖b‖ * (1 + ‖v‖) ^ 2 := (abs_real_inner_le_norm b v).trans <|
-    mul_le_mul_of_nonneg_left (by nlinarith) (norm_nonneg b)
-  have h₃ : |c * ‖v‖ ^ 2| ≤ |c| * (1 + ‖v‖) ^ 2 := by
-    rw [abs_mul, abs_of_nonneg (sq_nonneg ‖v‖)]
-    exact mul_le_mul_of_nonneg_left (by nlinarith) (abs_nonneg c)
-  linarith [abs_add_three a ⟪b, v⟫_ℝ (c * ‖v‖ ^ 2)]
-
 /-- **Conservation laws.** For a measurable `g` with a Gaussian bound (`β > 0`),
 `∫ Q(g, g)(v) (a + ⟪b, v⟫ + c ‖v‖²) dv = 0`. -/
 theorem integral_collisionOperator_mul_quadratic (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (a : ℝ) (b : E) (c : ℝ) :
     ∫ v, collisionOperator g v * (a + ⟪b, v⟫_ℝ + c * ‖v‖ ^ 2) = 0 := by
-  refine integral_collisionOperator_mul_eq_zero hβ hgm hg (by fun_prop) (abs_quadratic_le a b c)
+  refine integral_collisionOperator_mul_eq_zero hβ hgm hg (by fun_prop) 
+    (abs_add_inner_add_mul_norm_sq_le a b c)
     fun ν hν p ↦ ?_
   have h₁ := congrArg (⟪b, ·⟫_ℝ) (scatter_add ν p)
   simp only [inner_add_right] at h₁

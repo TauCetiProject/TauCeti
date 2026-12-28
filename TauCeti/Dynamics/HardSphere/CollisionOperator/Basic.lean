@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.CollisionKernel.Scatter
-import TauCeti.Analysis.SpecialFunctions.Gaussian.TemperateGrowth
+public import TauCeti.Dynamics.HardSphere.Maxwellian
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.MeasureTheory.Measure.TemperateGrowth
 import TauCeti.MeasureTheory.Integral.HaarToSphere.NormalMoment
 
 /-!
@@ -18,8 +21,8 @@ collision operator is
 `Q(g, g)(v) = ∫ w, ∫ ω, ((w − v)·ω)₊ (g(v') g(w') − g(v) g(w)) dσ_S(ω) dw`,
 
 where `(v', w') = σ_ω(v, w)` are the scattered velocities (`TauCeti.HardSphere.scatter`),
-`((w − v)·ω)₊` is `TauCeti.HardSphere.collisionKernel`, and `σ_S` is the surface measure of the unit
-sphere.
+`((w − v)·ω)₊` is `TauCeti.HardSphere.collisionKernel`, and `σ_S` is the surface measure
+`volume.toSphere` of the unit sphere.
 
 ## Main definitions
 
@@ -35,16 +38,22 @@ Let `g` be measurable with `|g v| ≤ C exp(−β ‖v‖² / 2)`, where `β > 0
   `TauCeti.HardSphere.integrable_collisionKernel_mul`: the gain and the loss integral converge
   absolutely for every `v`. The bound `|g(v') g(w')| ≤ C² exp(−β (‖v‖² + ‖w‖²) / 2)`
   (`TauCeti.HardSphere.abs_mul_scatter_le`) follows from conservation of energy.
-* `TauCeti.HardSphere.collisionOperator_eq_gain_sub_loss`: `Q(g, g)` is the gain minus the loss.
+* `TauCeti.HardSphere.collisionOperator_eq_gain_sub_loss`: `Q(g, g)` is the gain minus the loss. By
+  `TauCeti.HardSphere.collisionOperator_eq_gain_sub_loss_of_integrable` this holds for every `g` for
+  which both integrals converge absolutely.
 * `TauCeti.HardSphere.abs_collisionOperator_le`: `|Q(g, g)(v)| ≤ C' (1 + ‖v‖) exp(−β ‖v‖² / 2)`,
-  where the explicit constant `C'` depends only on `C`, `β` and the space. This holds also
-  without measurability.
-* `TauCeti.HardSphere.collisionLoss_eq`: in `ℝ^d` the loss is
-  `g(v) ω_{d−1} ∫ ‖w − v‖ g(w) dw`, with `ω_{d−1}` the volume of the unit ball of `ℝ^{d−1}`. This
-  needs no assumption on `g`.
+  where the explicit constant `C'` depends only on `C`, `β`, the space and the chosen Haar measure.
+  This holds also without measurability.
+* `TauCeti.HardSphere.collisionLoss_eq`: for the canonical volume of a space of dimension `d` the
+  loss is `g(v) ω_{d−1} ∫ ‖w − v‖ g(w) dw`, with `ω_{d−1}` the volume of the unit ball of `ℝ^{d−1}`.
+  This is an identity of Bochner integrals for every `g`; it does not claim convergence, since a
+  Bochner integral is `0` when its integrand is not integrable.
 
 `Q(g, g)` vanishes when `g(v') g(w') = g(v) g(w)` in every collision
-(`TauCeti.HardSphere.collisionOperator_eq_zero_of_mul_scatter`).
+(`TauCeti.HardSphere.collisionOperator_eq_zero_of_mul_scatter`), in particular for Maxwellians
+(`TauCeti.HardSphere.collisionOperator_maxwellian`). For a measurable family of profiles it is
+measurable in the parameter and the velocity
+(`TauCeti.HardSphere.measurable_collisionOperator_uncurry`).
 
 The weak form and the collision invariants are in
 `TauCeti.Dynamics.HardSphere.CollisionOperator.WeakForm`.
@@ -111,6 +120,17 @@ theorem collisionOperator_eq_zero_of_mul_scatter {g : E → ℝ}
   funext v
   simp [collisionOperator, h _ (norm_eq_of_mem_sphere _)]
 
+/-- **Gaussian profiles are equilibria**: `Q(g, g) = 0` for `g(v) = c exp(−β ‖v − u‖² / 2)`, for all
+real `c` and `β`. -/
+theorem collisionOperator_gaussian (c β : ℝ) (u : E) :
+    collisionOperator (fun v ↦ c * Real.exp (-β * ‖v - u‖ ^ 2 / 2)) = 0 :=
+  collisionOperator_eq_zero_of_mul_scatter (mul_exp_neg_mul_norm_sub_sq_scatter_mul c β u)
+
+/-- **Maxwellians are equilibria**: `Q(M, M) = 0`. -/
+@[simp]
+theorem collisionOperator_maxwellian (β : ℝ) (u : E) : collisionOperator (maxwellian β u) = 0 :=
+  collisionOperator_eq_zero_of_mul_scatter (maxwellian_scatter_mul β u)
+
 /-- The collision operator vanishes at a constant profile. -/
 @[simp]
 theorem collisionOperator_const (c : ℝ) : collisionOperator (fun _ : E ↦ c) = 0 :=
@@ -121,7 +141,7 @@ theorem collisionOperator_const (c : ℝ) : collisionOperator (fun _ : E ↦ c) 
 theorem collisionOperator_zero : collisionOperator (0 : E → ℝ) = 0 :=
   collisionOperator_const 0
 
-/-- The collision operator is quadratic: `Q(c g, c g) = c² Q(g, g)`. -/
+/-- The collision operator is homogeneous of degree two: `Q(c g, c g) = c² Q(g, g)`. -/
 theorem collisionOperator_smul (c : ℝ) (g : E → ℝ) :
     collisionOperator (c • g) = c ^ 2 • collisionOperator g := by
   funext v
@@ -139,12 +159,6 @@ theorem collisionLoss_nonneg {g : E → ℝ} (hg : 0 ≤ g) (v : E) : 0 ≤ coll
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦
     mul_nonneg (collisionKernel_nonneg _) (mul_nonneg (hg _) (hg _))
 
-private theorem abs_mul_le_gaussian {F : Type*} [Norm F] {g : F → ℝ} {C β : ℝ}
-    (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v w : F) :
-    |g v * g w| ≤ C ^ 2 * (Real.exp (-β * ‖v‖ ^ 2 / 2) * Real.exp (-β * ‖w‖ ^ 2 / 2)) := by
-  rw [abs_mul]
-  exact (mul_le_mul (hg _) (hg _) (abs_nonneg _) ((abs_nonneg _).trans (hg _))).trans_eq (by ring)
-
 /-- For a unit normal, conservation of energy gives the Gaussian bound for the product at the
 scattered velocities. -/
 theorem abs_mul_scatter_le {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {g : F → ℝ}
@@ -153,7 +167,7 @@ theorem abs_mul_scatter_le {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
     |g (scatter ν p).1 * g (scatter ν p).2| ≤
       C ^ 2 * (Real.exp (-β * ‖p.1‖ ^ 2 / 2) * Real.exp (-β * ‖p.2‖ ^ 2 / 2)) := by
   have h := scatter_norm_sq_add ν hν p
-  refine (abs_mul_le_gaussian hg _ _).trans_eq ?_
+  refine (abs_mul_le_mul_exp_neg_mul_sq_norm_div_two hg _ _).trans_eq ?_
   rw [← Real.exp_add, ← Real.exp_add]
   congr 2
   linear_combination (-β / 2) * h
@@ -164,8 +178,7 @@ private theorem collisionKernel_mul_le {F : Type*} [NormedAddCommGroup F]
     ‖collisionKernel ((v, w), ω) * a‖ ≤ C ^ 2 * ((1 + ‖v‖) * Real.exp (-β * ‖v‖ ^ 2 / 2)) *
       ((1 + ‖w‖) * Real.exp (-β * ‖w‖ ^ 2 / 2)) := by
   have hk : collisionKernel ((v, w), ω) ≤ (1 + ‖v‖) * (1 + ‖w‖) :=
-    (collisionKernel_le _).trans <| (norm_sub_le _ _).trans <| by
-      nlinarith [mul_nonneg (norm_nonneg v) (norm_nonneg w)]
+    (collisionKernel_le _).trans (by simpa only [pow_one] using norm_sub_le_one_add_norm_mul v w)
   rw [norm_mul, Real.norm_of_nonneg (collisionKernel_nonneg _), Real.norm_eq_abs]
   exact (mul_le_mul hk ha (abs_nonneg _) (by positivity)).trans_eq (by ring)
 
@@ -187,16 +200,18 @@ theorem norm_collisionKernel_mul_le {F : Type*} [NormedAddCommGroup F]
     ‖collisionKernel ((v, w), ω) * (g v * g w)‖ ≤
       C ^ 2 * ((1 + ‖v‖) * Real.exp (-β * ‖v‖ ^ 2 / 2)) *
         ((1 + ‖w‖) * Real.exp (-β * ‖w‖ ^ 2 / 2)) :=
-  collisionKernel_mul_le (abs_mul_le_gaussian hg v w)
+  collisionKernel_mul_le (abs_mul_le_mul_exp_neg_mul_sq_norm_div_two hg v w)
 
 end Definitions
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+section General
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasureSpace E]
 
 /-- The kernels `((w − v)·ω)₊` and `((v − w)·ω)₊` give the same collision operator, since `ω` and
 `−ω` scatter in the same way. -/
-theorem collisionOperator_eq_integral_max_inner_sub (g : E → ℝ) (v : E) :
+theorem collisionOperator_eq_integral_max_inner_sub [BorelSpace E]
+    [(volume : Measure E).IsNegInvariant] (g : E → ℝ) (v : E) :
     collisionOperator g v = ∫ w, ∫ ω : sphere (0 : E) 1, max ⟪v - w, (ω : E)⟫_ℝ 0 *
       (g (scatter (ω : E) (v, w)).1 * g (scatter (ω : E) (v, w)).2 - g v * g w)
         ∂(volume : Measure E).toSphere := by
@@ -206,13 +221,51 @@ theorem collisionOperator_eq_integral_max_inner_sub (g : E → ℝ) (v : E) :
     (MeasurableEquiv.neg _).measurableEmbedding]
   simp only [coe_neg_sphere, scatter_neg, inner_neg_right, ← inner_neg_left, neg_sub]
 
-/-- The collision operator of a measurable profile is measurable. -/
-theorem _root_.Measurable.collisionOperator {g : E → ℝ} (hg : Measurable g) :
-    Measurable (collisionOperator g) := by
-  have h : Measurable fun q : (E × E) × sphere (0 : E) 1 ↦ collisionKernel q *
-      (g (scatter (q.2 : E) q.1).1 * g (scatter (q.2 : E) q.1).2 - g q.1.1 * g q.1.2) := by
+/-- The collision operator is the gain minus the loss at every `v` at which the integrands of the
+gain and of the loss are integrable in `(w, ω)`. -/
+theorem collisionOperator_eq_gain_sub_loss_of_integrable [SFinite (volume : Measure E)]
+    [SFinite (volume : Measure E).toSphere] {g : E → ℝ} {v : E}
+    (h₁ : Integrable (fun p : E × sphere (0 : E) 1 ↦ collisionKernel ((v, p.1), p.2) *
+      (g (scatter (p.2 : E) (v, p.1)).1 * g (scatter (p.2 : E) (v, p.1)).2))
+      (volume.prod (volume : Measure E).toSphere))
+    (h₂ : Integrable (fun p : E × sphere (0 : E) 1 ↦ collisionKernel ((v, p.1), p.2) *
+      (g v * g p.1)) (volume.prod (volume : Measure E).toSphere)) :
+    collisionOperator g v = collisionGain g v - collisionLoss g v := by
+  simpa only [collisionOperator, collisionGain, collisionLoss, ← mul_sub] using
+    integral_integral_sub h₁ h₂
+
+variable [SecondCountableTopology E] [BorelSpace E] [SFinite (volume : Measure E)]
+  [SFinite (volume : Measure E).toSphere]
+
+/-- The collision operator of a measurable family of profiles, for instance profiles that depend on
+time and position, is jointly measurable in the parameter and the velocity. -/
+theorem measurable_collisionOperator_uncurry {X : Type*} [MeasurableSpace X] {g : X × E → ℝ}
+    (hg : Measurable g) :
+    Measurable fun p : X × E ↦ collisionOperator (fun u ↦ g (p.1, u)) p.2 := by
+  have h : Measurable fun q : ((X × E) × E) × sphere (0 : E) 1 ↦
+      collisionKernel ((q.1.1.2, q.1.2), q.2) *
+        (g (q.1.1.1, (scatter (q.2 : E) (q.1.1.2, q.1.2)).1) *
+          g (q.1.1.1, (scatter (q.2 : E) (q.1.1.2, q.1.2)).2) -
+            g (q.1.1.1, q.1.1.2) * g (q.1.1.1, q.1.2)) := by
+    have hs : Measurable fun q : ((X × E) × E) × sphere (0 : E) 1 ↦
+        scatter (q.2 : E) (q.1.1.2, q.1.2) :=
+      continuous_scatter_uncurry.measurable.comp
+        (by fun_prop : Measurable fun q : ((X × E) × E) × sphere (0 : E) 1 ↦
+          ((q.2 : E), (q.1.1.2, q.1.2)))
     fun_prop
   exact h.stronglyMeasurable.integral_prod_right.integral_prod_right.measurable
+
+/-- The collision operator of a measurable profile is measurable. -/
+@[fun_prop]
+theorem _root_.Measurable.collisionOperator {g : E → ℝ} (hg : Measurable g) :
+    Measurable (collisionOperator g) :=
+  (measurable_collisionOperator_uncurry (X := Unit) (hg.comp measurable_snd)).comp
+    ((measurable_const (a := ())).prodMk measurable_id)
+
+end General
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
 section Gaussian
 
@@ -248,23 +301,22 @@ theorem integrable_collisionKernel_mul (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v : E) :
     Integrable (fun p : E × sphere (0 : E) 1 ↦ collisionKernel ((v, p.1), p.2) * (g v * g p.1))
       (volume.prod (volume : Measure E).toSphere) :=
-  integrable_collisionKernel_mul_of_le hβ v (by fun_prop) fun p ↦ abs_mul_le_gaussian hg v p.1
+  integrable_collisionKernel_mul_of_le hβ v (by fun_prop) fun p ↦
+    abs_mul_le_mul_exp_neg_mul_sq_norm_div_two hg v p.1
 
 /-- The collision operator is the gain minus the loss, for a measurable profile with a Gaussian
 bound (`β > 0`). -/
 theorem collisionOperator_eq_gain_sub_loss (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v : E) :
-    collisionOperator g v = collisionGain g v - collisionLoss g v := by
-  have h₁ := integrable_collisionKernel_mul_scatter hβ hgm hg v
-  have h₂ := integrable_collisionKernel_mul hβ hgm hg v
-  have h := integral_sub h₁ h₂
-  have h₃ := h₁.sub h₂
-  simp only [Pi.sub_def, ← mul_sub] at h h₃
-  rwa [integral_prod _ h₃, integral_prod _ h₁, integral_prod _ h₂] at h
+    collisionOperator g v = collisionGain g v - collisionLoss g v :=
+  collisionOperator_eq_gain_sub_loss_of_integrable
+    (integrable_collisionKernel_mul_scatter hβ hgm hg v)
+    (integrable_collisionKernel_mul hβ hgm hg v)
 
 /-- **Gaussian bound for the collision operator.** If `|g v| ≤ C exp(−β ‖v‖² / 2)` with
 `β > 0`, then `|Q(g, g)(v)| ≤ C' (1 + ‖v‖) exp(−β ‖v‖² / 2)` with an explicit constant `C'` that
-depends only on `C`, `β` and the space. No measurability is needed. -/
+depends only on `C`, `β`, the space and its Haar measure `volume` (which also normalizes the surface
+measure `volume.toSphere`). No measurability is needed. -/
 theorem abs_collisionOperator_le (hβ : 0 < β)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v : E) :
     |collisionOperator g v| ≤ 2 * C ^ 2 * (volume : Measure E).toSphere.real Set.univ *
@@ -287,16 +339,27 @@ theorem abs_collisionOperator_le (hβ : 0 < β)
 
 end Gaussian
 
-/-- **The loss term in `ℝ^d`.** The loss at `v` is `g(v) ω_{d−1} ∫ ‖w − v‖ g(w) dw`, where `ω_{d−1}`
-is the volume of the unit ball of `ℝ^{d−1}`. -/
-theorem collisionLoss_eq {d : ℕ} (g : EuclideanSpace ℝ (Fin d) → ℝ) (v : EuclideanSpace ℝ (Fin d)) :
-    collisionLoss g v = g v * ((volume : Measure (EuclideanSpace ℝ (Fin (d - 1)))).real (ball 0 1) *
-      ∫ w, ‖w - v‖ * g w) := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · simp [collisionLoss_def, Subsingleton.elim _ v]
-  · simp only [collisionLoss_def, integral_mul_const, integral_positive_inner_toSphere hd,
+/-- **The loss term.** For the canonical volume of a real inner product space of dimension `d`, the
+loss at `v` is `g(v) ω_{d−1} ∫ ‖w − v‖ g(w) dw`, where `ω_{d−1}` is the volume of the unit ball of
+`ℝ^{d−1}`. This is an identity of Bochner integrals: where an integrand is not integrable, its
+integral is `0`. -/
+theorem collisionLoss_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (g : E → ℝ) (v : E) :
+    collisionLoss g v = g v *
+      ((volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E - 1)))).real (ball 0 1) *
+        ∫ w, ‖w - v‖ * g w) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [collisionLoss_def, Subsingleton.elim _ (0 : E)]
+  · simp only [collisionLoss_def, integral_mul_const, integral_positive_inner_volume_toSphere,
       ← integral_const_mul]
     congr! 2
     ring
+
+/-- **The loss term in `ℝ^d`**: `collisionLoss_eq` in Euclidean coordinates. -/
+theorem collisionLoss_euclideanSpace {d : ℕ} (g : EuclideanSpace ℝ (Fin d) → ℝ)
+    (v : EuclideanSpace ℝ (Fin d)) :
+    collisionLoss g v = g v * ((volume : Measure (EuclideanSpace ℝ (Fin (d - 1)))).real (ball 0 1) *
+      ∫ w, ‖w - v‖ * g w) := by
+  rw [collisionLoss_eq, finrank_euclideanSpace_fin]
 
 end TauCeti.HardSphere
