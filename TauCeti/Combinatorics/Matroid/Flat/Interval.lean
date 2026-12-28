@@ -44,6 +44,9 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
   `(M ↾ G) ／ F`.
 * `Matroid.Flat.iicOrderIso`, `Matroid.Flat.iciOrderIso`: the order isomorphisms from the flats
   below `G` to the flats of `M ↾ G`, and from the flats above `F` to the flats of `M ／ F`.
+* `Matroid.Flat.iciOrderIso_mk_top`, `Matroid.Flat.coe_iciOrderIso_symm_top`: these
+  isomorphisms match the top flats.
+* `Matroid.Flat.instFiniteContract`: contracting a flat keeps the lattice of flats finite.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
@@ -134,6 +137,28 @@ def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
 
 @[simp] lemma coe_iciOrderIso_symm (F : M.Flat) (X : (M ／ (F : Set α)).Flat) :
     (((iciOrderIso F).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
+
+@[simp] lemma mem_iciOrderIso {H : Ici F} {e : α} :
+    e ∈ iciOrderIso F H ↔ e ∈ (H : M.Flat) ∧ e ∉ F := by
+  rw [← SetLike.mem_coe, coe_iciOrderIso, mem_sdiff, SetLike.mem_coe, SetLike.mem_coe]
+
+@[simp] lemma mem_iciOrderIso_symm {X : (M ／ (F : Set α)).Flat} {e : α} :
+    e ∈ ((iciOrderIso F).symm X : M.Flat) ↔ e ∈ X ∨ e ∈ F := by
+  rw [← SetLike.mem_coe, coe_iciOrderIso_symm, mem_union, SetLike.mem_coe, SetLike.mem_coe]
+
+/-- The top flat `E` of `M`, viewed as a flat above `F`, corresponds to the top flat of
+`M ／ F`. -/
+lemma iciOrderIso_mk_top : iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ := by
+  simp
+
+/-- The top flat of `M ／ F` corresponds to the top flat of `M`. -/
+lemma coe_iciOrderIso_symm_top : ((iciOrderIso F).symm ⊤ : M.Flat) = ⊤ := by
+  simp
+
+/-- A contraction of a matroid with finitely many flats by a flat has finitely many flats, as
+these are the flats of the matroid containing it. -/
+instance instFiniteContract [Finite M.Flat] : Finite (M ／ (F : Set α)).Flat :=
+  .of_equiv _ (iciOrderIso F).toEquiv
 
 /-- The interval `[F, G]` of the lattice of flats of `M` is isomorphic to the lattice of flats of
 the interval minor `(M ↾ G) ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. It is obtained by
