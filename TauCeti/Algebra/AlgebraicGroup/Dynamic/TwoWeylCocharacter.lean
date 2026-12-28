@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
@@ -58,6 +59,9 @@ connected group `G` over a field, the second one gives an equality of groups: th
   `BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`: odd weights
   of `2ρ^∨` do not occur when all nontrivial adjoint weights are roots, nor when the roots span the
   character lattice. The variants ending in `of_pairing_eq_neg_one` are for the weight `-1`.
+* `BialgHom.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter`: over
+  a domain of characteristic zero, if the roots span the character lattice, `Lie U_G(2ρ^∨)` is layer
+  `2` of the filtration by the eigenvalues of `ad 2ρ^∨`.
 
 ## References
 
@@ -215,6 +219,32 @@ theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one
     (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
     Derivation.adjointWeightSpace π χ = ⊥ :=
   π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing hspan (hχ ▸ odd_neg_one)
+
+/-- **The Lie algebra of the dynamic unipotent subgroup of `2ρ^∨` in terms of eigenvalues**: over a
+domain of characteristic zero, if the roots span the character lattice, then it is the sum of the
+eigenspaces of `ad 2ρ^∨` at the integers `≥ 2`. The eigenvalue `1` does not occur, because `2ρ^∨`
+pairs evenly with all characters. -/
+theorem comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter
+    [IsDomain R] [CharZero R] (hspan : P.rootSpan ℤ = ⊤) :
+    ((π.cocharacter (P.twoWeylCocharacter b)).unipotentDefiningHopfIdeal.lieSubalgebra
+        (B := R)).toSubmodule.comap
+      (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap =
+        (LieFiltration.ofEigenspaceAd R ((Derivation.cotangentDualLieEquiv (R := R) (H := H)).symm
+          (derivationComp (B := R) (π.cocharacter (P.twoWeylCocharacter b))
+            ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)))).layer 2 := by
+  rw [lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule,
+    Submodule.comap_map_eq_of_injective (LinearEquiv.injective _),
+    LieFiltration.ofEigenspaceAd_layer]
+  simp only [← adjointWeightSpace_cocharacter_eq_eigenspace]
+  refine le_antisymm (iSup₂_le fun n hn ↦ ?_)
+    (iSup₂_le fun n hn ↦ le_iSup₂_of_le n (by omega) le_rfl)
+  obtain rfl | hn := (Int.add_one_le_of_lt hn).eq_or_lt
+  · rw [adjointWeightSpace_cocharacter]
+    refine iSup₂_le fun χ hχ ↦ ?_
+    rw [π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing (b := b) hspan
+      (by rw [hχ]; decide)]
+    exact bot_le
+  · exact le_iSup₂_of_le n (by omega) le_rfl
 
 end OddWeight
 

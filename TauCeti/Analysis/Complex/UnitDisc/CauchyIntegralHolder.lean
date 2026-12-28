@@ -19,6 +19,7 @@ import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Integrals.AddAbsRpow
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The Cauchy integral of Hölder boundary data on the unit circle
@@ -120,13 +121,6 @@ open scoped Real NNReal
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- A point of the open unit disc is off the unit circle, in the form that
-`hasDerivAt_circleIntegral_sub_inv_smul` asks for. -/
-private theorem notMem_sphere_abs_one_of_mem_ball {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    z ∉ sphere (0 : ℂ) |1| := by
-  rw [abs_one, mem_sphere_zero_iff_norm]
-  exact (mem_ball_zero_iff.1 hz).ne
 
 /-- The kernel bound `s ↦ (|s| + ε)^p` is continuous for `ε > 0`. -/
 private theorem continuous_abs_add_rpow {ε : ℝ} (hε : 0 < ε) (p : ℝ) :
@@ -236,7 +230,7 @@ theorem norm_deriv_circleIntegral_sub_inv_smul_le [CompleteSpace E] {φ : ℂ �
   have hε : 0 < 1 - ‖z‖ := by linarith
   have hα1' : (α : ℝ) < 1 := by exact_mod_cast hα1
   have hint : CircleIntegrable φ 0 1 := (hφ.continuousOn hα0).circleIntegrable zero_le_one
-  have hz' := notMem_sphere_abs_one_of_mem_ball hz
+  have hz' := sphere_abs_disjoint_ball.notMem_of_mem_right hz
   set w₀ := circleMap 0 1 (arg z)
   set g : ℂ → E := fun w ↦ (w - z) ^ (-2 : ℤ) • (φ w - φ w₀)
   -- The kernel `(w - z)⁻²` integrates to zero, so `φ(w)` may be replaced by `φ(w) - φ(w₀)`.
@@ -289,7 +283,7 @@ theorem holderOnWith_ball_two_pi_I_inv_smul_circleIntegral_sub_inv_smul [Complet
       HasDerivAt (fun z ↦ (2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z)⁻¹ • φ w)
         ((2 * π * I)⁻¹ • deriv (fun z ↦ ∮ w in C(0, 1), (w - z)⁻¹ • φ w) z) z := by
     exact (hasDerivAt_circleIntegral_sub_inv_smul hint
-      (notMem_sphere_abs_one_of_mem_ball hz)).differentiableAt.hasDerivAt.const_smul _
+      (sphere_abs_disjoint_ball.notMem_of_mem_right hz)).differentiableAt.hasDerivAt.const_smul _
   refine holderOnWith_ball_of_norm_fderiv_le_mul_rpow hα0 hα1.le
     (fun z hz ↦ ((hderiv z hz).differentiableAt.restrictScalars ℝ).differentiableWithinAt)
     fun z hz ↦ ?_
@@ -398,7 +392,7 @@ theorem I_mul_smul_deriv_two_pi_I_inv_smul_circleIntegral_sub_inv_smul [Complete
   have hd : HasDerivAt (fun z ↦ (2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z)⁻¹ • φ w)
       ((2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z) ^ (-2 : ℤ) • φ w) z :=
     (hasDerivAt_circleIntegral_sub_inv_smul (hφe.intervalIntegrable _ _)
-      (notMem_sphere_abs_one_of_mem_ball hz)).const_smul (2 * π * I)⁻¹
+      (sphere_abs_disjoint_ball.notMem_of_mem_right hz)).const_smul (2 * π * I)⁻¹
   rw [hd.deriv, smul_comm]
   congr 1
   simp only [circleIntegral, deriv_circleMap]

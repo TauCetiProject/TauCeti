@@ -51,6 +51,8 @@ permutations of the same type.
   moves a point to another orbit of `σ`.
 * `Equiv.Perm.orbitCount_le_card`: on a finite type, a permutation has at most as many orbits as
   the type has points, the orbits being the classes of a partition of it.
+* `TauCeti.orbitCount_eq_zero_of_infinite_fixedBy`: a permutation with infinitely many fixed points
+  has orbit count zero.
 * `Equiv.Perm.card_image_invariantColouringEquiv_le_orbitCount` and
   `Equiv.Perm.card_image_invariantColouringEquiv_eq_orbitCount_iff`: an invariant colouring uses at
   most one colour per orbit and attains the bound exactly when its orbit labels are injective.
@@ -233,6 +235,20 @@ theorem _root_.Equiv.Perm.orbitCount_pos [Finite α] [Nonempty α] (σ : Equiv.P
     ⟨Quotient.mk _ (Classical.choice (inferInstance : Nonempty α))⟩
   rw [orbitCount_def]
   exact Nat.card_pos
+
+/-- A permutation with infinitely many fixed points has infinitely many orbits, so its `orbitCount`
+is `0`. -/
+theorem orbitCount_eq_zero_of_infinite_fixedBy {σ : Equiv.Perm α}
+    (h : (MulAction.fixedBy α σ).Infinite) : orbitCount σ = 0 := by
+  have := h.to_subtype
+  have := Infinite.of_injective
+    (fun x : MulAction.fixedBy α σ ↦ Quotient.mk (SameCycle.setoid σ) x.val) fun x _ hxy ↦ by
+      have hx : σ x.val = x.val := by
+        rw [← Perm.smul_def, MulAction.mem_fixedBy.1 x.property]
+      -- `Quotient.eq` produces the relation of `SameCycle.setoid σ`, which is `σ.SameCycle` by
+      -- definition.
+      exact Subtype.ext ((Quotient.eq.1 hxy).eq_of_left hx)
+  rw [orbitCount_def, Nat.card_eq_zero_of_infinite]
 
 /-- Conjugate permutations have the same number of orbits: conjugation by `g` relabels the points
 by `g`, hence relabels the orbits. -/

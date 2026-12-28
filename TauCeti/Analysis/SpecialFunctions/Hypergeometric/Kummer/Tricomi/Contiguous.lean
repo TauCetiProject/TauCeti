@@ -43,6 +43,8 @@ step, the derivative 13.3.22 rewritten by one of the contiguous relations.
 ## Main results
 
 * `Complex.hasDerivAt_kummerULog`: `∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`.
+* `Complex.hasDerivAt_kummerULog_log_add`: the derivative of `z ↦ L(a, b, log z + w)`, which is
+  DLMF 13.3.22 on every branch of `U`.
 * `Complex.hasDerivAt_kummerU`, `Complex.deriv_kummerU`: DLMF 13.3.22.
 * `Complex.iteratedDeriv_kummerU`: DLMF 13.3.23.
 * `Complex.kummerULog_contiguous_upper_add_one_lower_sub_one`,
@@ -224,6 +226,18 @@ theorem hasDerivAt_kummerULog (a b w : ℂ) :
     rw [hderiv, hfun, ((hasDerivAt_kummerUBracket a c w).const_mul _).deriv,
       kummerULog_add_one_eq _ hc]
     ring
+
+/-- The derivative of a shifted branch of Tricomi's function: on the slit plane, for all `a`, `b`
+and `w`, `d/dz L(a, b, log z + w) = -a e^w L(a + 1, b + 1, log z + w)`. This is DLMF 13.3.22 for
+`z ↦ U(a, b, e^w z)`; at `w = ±πi`, where `e^w = -1`, the derivative of `U(a, b, e^{±πi} z)` is
+`a U(a + 1, b + 1, e^{±πi} z)`. -/
+theorem hasDerivAt_kummerULog_log_add (a b w : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => kummerULog a b (log t + w))
+      (-a * exp w * kummerULog (a + 1) (b + 1) (log z + w)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  refine ((hasDerivAt_kummerULog a b _).comp z ((hasDerivAt_log hz).add_const w)).congr_deriv ?_
+  rw [exp_add, exp_log hz₀]
+  field_simp
 
 /-! ### The principal branch -/
 

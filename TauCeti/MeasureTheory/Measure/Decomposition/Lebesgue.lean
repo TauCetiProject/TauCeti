@@ -42,6 +42,13 @@ defined density, so in general its value at a single point carries no informatio
 to `ν` cannot charge `{x}`, and so `μ.rnDeriv ν x * ν {x} = μ {x}`. None of this needs the
 singleton `{x}` to be measurable. On a countable space with measurable singletons every point of
 positive `ν`-mass is such an atom, and the derivative is the ratio of the masses there.
+
+A measurable set on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f` `μ`-almost
+everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`
+(`MeasureTheory.isHahnDecomposition_withDensity`). In particular, for measures `P` and `Q`
+dominated by a common measure `μ` with respect to which both admit a Lebesgue decomposition, the
+set `{x | P.rnDeriv μ x ≤ Q.rnDeriv μ x}` is a Hahn decomposition for `P` and `Q`
+(`MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`).
 -/
 
 public section
@@ -77,6 +84,34 @@ theorem withDensity_apply_singleton {f : α → ℝ≥0∞} (hf : Measurable f) 
         have htx : ν t ≤ ν {x} := (measure_mono Set.inter_subset_left).trans_eq
           (measure_toMeasurable {x})
         gcongr
+
+/-- A measurable set `s` on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f`
+`μ`-almost everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`.
+This generalizes Mathlib's `MeasureTheory.isHahnDecomposition_withDensity_of_ae_le_one`
+(the single-density case `g = 1`) to two densities. -/
+theorem isHahnDecomposition_withDensity {f g : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s)
+    (h_le : f ≤ᵐ[μ.restrict s] g) (h_ge : g ≤ᵐ[μ.restrict sᶜ] f) :
+    IsHahnDecomposition (μ.withDensity f) (μ.withDensity g) s where
+  measurableSet := hs
+  le_on := by
+    rw [restrict_withDensity hs, restrict_withDensity hs]
+    exact withDensity_mono h_le
+  ge_on_compl := by
+    rw [restrict_withDensity hs.compl, restrict_withDensity hs.compl]
+    exact withDensity_mono h_ge
+
+/-- The set where the Radon–Nikodym derivative of `P` with respect to a common dominating
+measure `μ` for which both `P` and `Q` have a Lebesgue decomposition (e.g. `μ` σ-finite and
+`P`, `Q` s-finite) is at most that of `Q` is a Hahn decomposition for `P` and `Q`. Its
+complement is `{x | Q.rnDeriv μ x < P.rnDeriv μ x}`. -/
+theorem isHahnDecomposition_setOf_rnDeriv_le {P Q : Measure α} [P.HaveLebesgueDecomposition μ]
+    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    IsHahnDecomposition P Q {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x} := by
+  have hs : MeasurableSet {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x} :=
+    measurableSet_le (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)
+  have h := isHahnDecomposition_withDensity (μ := μ) hs (ae_restrict_mem hs)
+    ((ae_restrict_mem hs.compl).mono fun _ hx ↦ (not_le.1 hx).le)
+  rwa [P.withDensity_rnDeriv_eq μ hP, Q.withDensity_rnDeriv_eq μ hQ] at h
 
 namespace Measure
 

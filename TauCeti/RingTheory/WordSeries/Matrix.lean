@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.WordSeries.Inverse
 public import Mathlib.Data.Matrix.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.RingTheory.LocalRing.RingHom.Matrix
 
 /-!
 # Matrices of word series
@@ -30,6 +32,8 @@ then the linear system `B ᵥ* M = d` has exactly one solution `B` for every row
 * `TauCeti.WordSeries.map_constantCoeff_inverse`: the constant coefficients of an inverse matrix.
 * `TauCeti.WordSeries.map_coeff_inverse_one_sub`: the geometric series for matrices.
 * `TauCeti.WordSeries.vecMul_eq_iff_eq_vecMul_inverse`: the unique solution of a linear system.
+* `TauCeti.WordSeries.inverse_apply_mem`: if the entries of a matrix lie in a ring of series that
+  contains the constants and is closed under inverses, so do the entries of its inverse.
 
 ## References
 
@@ -134,10 +138,9 @@ variable [Ring R] {M N : Matrix n n (WordSeries ι R)}
 
 /-- A square matrix of word series is a unit if the matrix of its constant coefficients is. -/
 instance isLocalHom_mapMatrix_constantCoeff :
-    IsLocalHom (constantCoeff.mapMatrix : Matrix n n (WordSeries ι R) →+* Matrix n n R) where
-  map_nonunit M hM := by
-    rw [RingHom.mapMatrix_apply, ← constantCoeff_matrixEquiv] at hM
-    exact (isUnit_map_iff matrixEquiv M).mp (isUnit_iff_isUnit_constantCoeff.mpr hM)
+    IsLocalHom (constantCoeff.mapMatrix : Matrix n n (WordSeries ι R) →+* Matrix n n R) :=
+  RingHom.isLocalHom_mapMatrix_of_surjective (constantCoeff : WordSeries ι R →+* R)
+    fun r => ⟨C r, constantCoeff_C r⟩
 
 /-- A square matrix of word series is a unit exactly when the matrix of its constant coefficients
 is a unit. -/
@@ -167,6 +170,27 @@ theorem vecMul_eq_iff_eq_vecMul_inverse (hM : IsUnit (M.map constantCoeff))
   obtain ⟨g, rfl⟩ := isUnit_iff_isUnit_map_constantCoeff.mpr hM
   rw [Ring.inverse_unit]
   exact GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv g B d
+
+/-- Let `S` be a ring of word series that contains the constants and is closed under inverses. If
+the entries of a square matrix lie in `S`, so do the entries of its inverse. If the matrix is not a
+unit, its inverse is `0`. -/
+theorem inverse_apply_mem {S : Subring (WordSeries ι R)} (hC : ∀ r, C r ∈ S)
+    (hS : ∀ f ∈ S, f⁻¹ʳ ∈ S) (hM : ∀ i j, M i j ∈ S) (i j : n) : M⁻¹ʳ i j ∈ S := by
+  -- The constant coefficient is a surjective local homomorphism on `S`, hence local on matrices
+  -- over `S`, and so is the inclusion of `S`, through which it factors.
+  have : IsLocalHom (constantCoeff.comp S.subtype) := ⟨fun f hf => by
+    have hf' := isUnit_iff_isUnit_constantCoeff.mpr hf
+    exact ⟨⟨f, ⟨_, hS f f.property⟩, Subtype.ext (Ring.mul_inverse_cancel _ hf'),
+      Subtype.ext (Ring.inverse_mul_cancel _ hf')⟩, rfl⟩⟩
+  have : IsLocalHom ((constantCoeff.mapMatrix : Matrix n n (WordSeries ι R) →+* _).comp
+      S.subtype.mapMatrix) := by
+    rw [RingHom.mapMatrix_comp]
+    exact RingHom.isLocalHom_mapMatrix_of_surjective _ fun r => ⟨⟨C r, hC r⟩, constantCoeff_C r⟩
+  have := isLocalHom_of_comp (S.subtype.mapMatrix : Matrix n n S →+* _) constantCoeff.mapMatrix
+  let N : Matrix n n S := .of fun i j => ⟨M i j, hM i j⟩
+  have hN : S.subtype.mapMatrix N = M := by ext; simp [N]
+  rw [← hN, ← map_ringInverse, RingHom.mapMatrix_apply, Matrix.map_apply]
+  exact (N⁻¹ʳ i j).property
 
 end Ring
 

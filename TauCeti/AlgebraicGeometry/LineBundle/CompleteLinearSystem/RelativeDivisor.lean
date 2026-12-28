@@ -32,7 +32,7 @@ fixed degree divisor functor there.
 
 * S. L. Kleiman, *The Picard scheme*, Theorem 3.13 and Exercise 3.14.
 * The Stacks Project, [Projective bundles](https://stacks.math.columbia.edu/tag/01OA)
-  and [Degrees on curves, Lemma 33.44.9](https://stacks.math.columbia.edu/tag/0AYY).
+  and [Degrees on curves, Lemma 33.44.10](https://stacks.math.columbia.edu/tag/0AYY).
 -/
 
 public noncomputable section
@@ -225,8 +225,7 @@ theorem universalIdeal_comap_completeLinearSystemDivisorClassifyingHom
       InvertibleSheaf.eulerDegree (S.residueField (π s))
         ((InvertibleSheaf.pullback (f.fiberι (π s))).obj L) = (d : ℤ)) :
     (eH.universalIdeal (relativeEffectiveCartierDegreeIdealInclusion f d)).comap
-      ((Over.pullback f).map
-        (completeLinearSystemDivisorClassifyingHom E f L e d eH hInt hne hdeg)).left =
+      (baseChangeMap f (completeLinearSystemDivisorClassifyingHom E f L e d eH hInt hne hdeg)) =
       (completeLinearSystemZeroIdealSheaf E f L e).comap σ := by
   rw [Functor.RepresentableBy.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,
     homEquiv_completeLinearSystemDivisorClassifyingHom,

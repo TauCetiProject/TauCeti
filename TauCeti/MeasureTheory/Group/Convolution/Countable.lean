@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
@@ -71,6 +72,27 @@ namespace MeasureTheory.Measure
 section Monoid
 
 variable {α : Type*} [Monoid α] [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
+
+open DiscreteConvolution in
+/-- The mass function of a convolution of σ-finite measures is the discrete convolution of
+their mass functions, with the pairs of factors taken in order. -/
+@[to_additive measureReal_conv_singleton_eq_addRingConvolution
+  /-- The mass function of an additive convolution of σ-finite measures is the discrete
+  additive convolution of their mass functions, with the summands taken in order. -/]
+theorem measureReal_mconv_singleton_eq_ringConvolution (μ ν : Measure α)
+    [SigmaFinite μ] [SigmaFinite ν] (x : α) :
+    (μ ∗ₘ ν).real {x} = ((fun a ↦ μ.real {a}) ⋆ᵣ (fun b ↦ ν.real {b})) x := by
+  have hf : (fun ab : α × α ↦ ab.1 * ab.2) ⁻¹' {x} = mulFiber x := by
+    ext
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, mem_mulFiber]
+  have hsum : (μ.prod ν) (mulFiber x) = ∑' ab : mulFiber x, (μ.prod ν) {ab.val} := by
+    simpa using (tsum_measure_preimage_singleton (μ := μ.prod ν) (f := id)
+      (Set.to_countable (mulFiber x)) fun y _ ↦ measurableSet_singleton y).symm
+  rw [measureReal_def, mconv, map_apply (by fun_prop) (measurableSet_singleton _), hf, hsum,
+    ENNReal.tsum_toReal_eq (fun _ ↦ measure_singleton_lt_top.ne), ringConvolution_apply]
+  refine tsum_congr fun ⟨⟨a, b⟩, _⟩ ↦ ?_
+  rw [← Set.singleton_prod_singleton, prod_prod, ENNReal.toReal_mul, measureReal_def,
+    measureReal_def]
 
 /-- On a countable monoid with measurable singletons, the integral of `f` against the `n`-th
 convolution power of `μ` is the sum over the words `x` of length `n` of the value of `f` at the

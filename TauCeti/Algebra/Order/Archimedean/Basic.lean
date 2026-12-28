@@ -31,6 +31,8 @@ dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whos
 `r ^ n * u` stay bounded is `0`. For `0 < a < 1` the half-open intervals `[a ^ (n + 1), a ^ n)`
 partition `(0, 1)`; for `a = 1 / 2` this splits integrals over `(0, 1)` into dyadic pieces.
 Similarly, for `s > 1` the intervals `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
+The integer powers of a single `0 < c < 1` separate `0 ≤ a < b` after raising `a` and `b` to a
+common positive power.
 A positive `ε` with `v₂ ε < v₁ ε` under two multiplicative maps `v₁ v₂` into the field acts on
 slopes `v₂ u / v₁ u` by a factor below `1`, so an integer power of `ε` moves any positive slope
 into a fundamental interval `[1, v₁ ε / v₂ ε)`.
@@ -63,6 +65,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
 * `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
   `0 < R`, then `a ≤ R`.
+* `TauCeti.exists_pow_lt_zpow_lt_pow`: for `0 ≤ a < b` and `0 < c < 1` there are `n > 0` and
+  `m : ℤ` with `a ^ n < c ^ m < b ^ n`.
 * `TauCeti.iUnion_Ico_pow_succ_pow`: for `0 < a < 1` the intervals `[a ^ (n + 1), a ^ n)`
   partition `(0, 1)`.
 * `TauCeti.iUnion_Ioc_div_pow_succ_div_pow`: for `s > 1` the intervals
@@ -175,6 +179,16 @@ theorem exists_nat_ge_and_div_le {δ : K} (hδ : 0 < δ) (n₀ : ℕ) :
         one_div_le_one_div_of_le (Nat.cast_pos.2 hNpos) (le_add_of_nonneg_right zero_le_one)
     _ ≤ 2 * ((n₀ + 1 : ℕ) : K) / N := by gcongr; norm_cast; omega
     _ ≤ δ := h2.le
+
+/-- The integer powers of a single `0 < c < 1` separate two elements `0 ≤ a < b` after raising
+these to a common positive power. -/
+theorem exists_pow_lt_zpow_lt_pow [ExistsAddOfLE K] {a b c : K} (ha : 0 ≤ a) (hab : a < b)
+    (hc₀ : 0 < c) (hc₁ : c < 1) : ∃ (n : ℕ) (m : ℤ), 0 < n ∧ a ^ n < c ^ m ∧ c ^ m < b ^ n := by
+  have hb := ha.trans_lt hab
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hc₀ ((div_lt_one hb).mpr hab)
+  rw [div_pow, div_lt_iff₀' (pow_pos hb _)] at hn
+  obtain ⟨m, hl, hr⟩ := exists_zpow_btwn_of_lt_mul hn (pow_pos hb _) hc₀ hc₁
+  exact ⟨n, m, Nat.pos_of_ne_zero (by rintro rfl; simpa using hl.trans hr), hl, hr⟩
 
 section Field
 

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -69,8 +70,15 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.pow_binomialPow_of_nsmul_eq_one`,
   `PowerSeries.pow_eq_iff_eq_binomialPow_of_nsmul_eq_one`: if `n • r = 1`, then `f.binomialPow r` is
   the unique `n`-th root of `f` with constant coefficient `1`.
+* `PowerSeries.pow_eq_expand_X_mul_iff_of_nsmul_eq_one`: if `n • r = 1`, then `X g(X ^ n)` with
+  `g = f.binomialPow r` is the unique series with linear coefficient `1` whose `n`-th power is
+  `X f` read in `X ^ n`.
+* `PowerSeries.binomialPow_inv_natCast_mul_pow`: over a `ℚ`-algebra, the `k`-th power of the
+  `(m k)`-th binomial root is the `m`-th one.
 * `PowerSeries.coeff_one_binomialPow`, `PowerSeries.coeff_two_binomialPow`: the linear and
   quadratic coefficients of `binomialPow`.
+* `PowerSeries.coeff_binomialPow_one_sub_C_mul_X_neg`: the coefficients `(r multichoose n) • aⁿ` of
+  `(1 - aX) ^ (-r)`.
 * `PowerSeries.subst_binomialPow`, `PowerSeries.rescale_binomialPow`,
   `PowerSeries.map_binomialPow`, `PowerSeries.binomialPow_algebraMap`,
   `PowerSeries.binomialPow_left_inj`, `PowerSeries.trunc_binomialPow_eq_trunc_binomialPow_iff`:
@@ -524,6 +532,34 @@ theorem pow_eq_iff_eq_binomialPow_of_nsmul_eq_one {f u : A⟦X⟧} (hf : constan
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ pow_binomialPow_of_nsmul_eq_one hf hr⟩
   rw [← h, binomialPow_pow hu, hr, binomialPow_one hu]
 
+/-- **Uniqueness of the branch of an `n`-th root of `X f`.** Let `f` have constant coefficient `1`
+and `n • r = 1`, for instance `r = 1 / n` over `ℚ`. Then `X g(X ^ n)`, with `g = f.binomialPow r`,
+is the only series `y` with linear coefficient `1` whose `n`-th power is `X f` read in `X ^ n`. The
+equation forces `y` to have no constant term. -/
+theorem pow_eq_expand_X_mul_iff_of_nsmul_eq_one {f y : A⟦X⟧} (hf : constantCoeff f = 1)
+    (hy : coeff 1 y = 1) {n : ℕ} (hn : n ≠ 0) {r : R} (hr : n • r = 1) :
+    y ^ n = expand n hn (X * f) ↔ y = X * expand n hn (f.binomialPow r) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by
+    rw [h, X_mul_expand_pow, pow_binomialPow_of_nsmul_eq_one hf hr]⟩
+  rw [map_mul, expand_X] at h
+  set c := constantCoeff y
+  set u : A⟦X⟧ := mk fun k ↦ coeff (k + 1) y
+  have hyu : y = X * u + C c := eq_X_mul_shift_add_const y
+  have hu : constantCoeff u = 1 := by simp [u, hy]
+  have hf' : constantCoeff (expand n hn f) = 1 := by simpa using hf
+  have hn' : IsUnit (n : A) := .of_mul_eq_one (algebraMap R A r) (by
+    rw [← map_natCast (algebraMap R A), ← map_mul, ← nsmul_eq_mul, hr, map_one])
+  have hc : c = 0 := constantCoeff_eq_zero_of_pow_eq_X_pow_mul hn'.mem_nonZeroDivisors
+    (by rw [hf']; exact one_mem _) h
+  rw [hc, map_zero, add_zero] at hyu
+  rw [hyu, mul_pow, X_pow_mul_inj] at h
+  -- `u` and `f.binomialPow r` read in `X ^ n` are both the root of `f` read in `X ^ n`
+  have hroot : expand n hn (f.binomialPow r) ^ n = expand n hn f := by
+    rw [← map_pow, pow_binomialPow_of_nsmul_eq_one hf hr]
+  rw [hyu, (pow_eq_iff_eq_binomialPow_of_nsmul_eq_one hf' hu hr).mp h,
+    (pow_eq_iff_eq_binomialPow_of_nsmul_eq_one hf'
+      (by simp [constantCoeff_binomialPow hf]) hr).mp hroot]
+
 /-- The linear coefficient of `f.binomialPow r` is `r • coeff 1 f`. -/
 theorem coeff_one_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
     coeff 1 (f.binomialPow r) = r • coeff 1 f := by
@@ -563,6 +599,18 @@ theorem rescale_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) (r
     rescale a (f.binomialPow r) = (rescale a f).binomialPow r := by
   rw [rescale_eq_subst, rescale_eq_subst,
     subst_binomialPow hf (.of_constantCoeff_zero' (by simp))]
+
+/-- The coefficients of the formal binomial power `(1 - aX)^{-r}`: the `n`-th one is
+`(r multichoose n) • aⁿ`. -/
+theorem coeff_binomialPow_one_sub_C_mul_X_neg (a : A) (r : R) (n : ℕ) :
+    coeff n ((1 - C a * X : A⟦X⟧).binomialPow (-r)) = Ring.multichoose r n • a ^ n := by
+  have h : (1 - C a * X : A⟦X⟧) = rescale (-a) (1 + X) := by
+    rw [map_add, map_one, rescale_X, map_neg, neg_mul, ← sub_eq_add_neg]
+  rw [h, ← rescale_binomialPow (by simp), binomialPow_one_add_X, coeff_rescale,
+    binomialSeries_coeff, Ring.choose_neg']
+  rcases n.even_or_odd with hn | hn
+  · simp [hn.neg_pow, Int.negOnePow_even _ ((Int.even_natCast n).2 hn)]
+  · simp [hn.neg_pow, Int.negOnePow_odd _ ((Int.odd_natCast n).2 hn)]
 
 /-- Mapping coefficients along an `R`-algebra homomorphism commutes with `binomialPow`. -/
 @[simp]
@@ -1132,6 +1180,15 @@ theorem rescale_neg_one_binomialPow_of_rescale_neg_one_eq_mul_exp {F : A⟦X⟧}
     (hF : constantCoeff F = 1) (h : rescale (-1) F = F * exp A) (a : R) :
     rescale (-1) (F.binomialPow a) = rescale (algebraMap R A a) (exp A) * F.binomialPow a := by
   rw [rescale_binomialPow hF, h, binomialPow_mul hF constantCoeff_exp, binomialPow_exp, mul_comm]
+
+/-- **Compatibility of binomial roots** over a `ℚ`-algebra: the `k`-th power of the `(m k)`-th root
+of `f` is its `m`-th root. At `m = 0` both sides are `1`. -/
+theorem binomialPow_inv_natCast_mul_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) (m : ℕ) {k : ℕ}
+    (hk : k ≠ 0) :
+    f.binomialPow ((m * k : ℕ) : ℚ)⁻¹ ^ k = f.binomialPow (m : ℚ)⁻¹ := by
+  rw [pow_binomialPow hf]
+  congr 1
+  simp [field]
 
 end RatAlgebra
 

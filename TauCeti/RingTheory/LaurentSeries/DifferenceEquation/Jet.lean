@@ -8,6 +8,7 @@ module
 import TauCeti.Data.Matrix.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.RingTheory.LaurentSeries.Matrix.Jet
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 public import TauCeti.RingTheory.PowerSeries.Matrix.Jet
 
@@ -22,6 +23,10 @@ introduces the factor `q ^ e` on the right, independently of the bound for `A` a
 `mul_map_rescale_eq_mul_iff_forall_jet` reduces the Laurent equation to one equation in
 each `R[X]/(X ^ N)` given regularizations. With entrywise order bounds,
 `exists_mul_map_rescale_eq_mul_iff_forall_jet_of_le_orderTop` constructs them.
+
+`existsUnique_GL_mul_map_rescale_eq_mul_of_forall_jet` reconstructs a horizontal
+isomorphism from a compatible family of regularized maps. One jet tests the bound
+on the inverse, even when the regularized map is singular at the closed point.
 -/
 
 public section
@@ -91,4 +96,43 @@ theorem exists_mul_map_rescale_eq_mul_iff_forall_jet_of_le_orderTop (q : Rˣ) (d
   · rw [Matrix.map_smul' _ _ _ (map_mul (HahnSeries.ofPowerSeries ℤ R)),
       hB, ofPowerSeries_C, C_apply, smul_smul, smul_smul]
     simp [t, rescale_single, single_mul_single]
+
+open scoped Polynomial
+variable [DecidableEq n]
+
+/-- Let `Y` be compatible horizontal jets for the regularized equation. If the
+`N`-jet admits a right multiple equal to `X ^ d • 1` with `d < N`, then there is a
+unique horizontal isomorphism `F` whose regularization `X ^ a • F` has jets `Y`.
+The orders of the entries of its inverse are at least `a - d`. -/
+theorem existsUnique_GL_mul_map_rescale_eq_mul_of_forall_jet
+    (q : Rˣ) {A B : Matrix n n R⸨X⸩} {P Q : Matrix n n R⟦X⟧}
+    {s : R⸨X⸩} (hs : IsLeftRegular s) {a : ℤ} {d N : ℕ}
+    (ha : rescale q (single a 1) • P.map (ofPowerSeries ℤ R) = s • A)
+    (hb : single a (1 : R) • Q.map (ofPowerSeries ℤ R) = s • B)
+    (Y : ∀ k, Matrix n n (AdjoinRoot (Polynomial.X ^ k : R[X])))
+    (hY : ∀ k, (Y (k + 1)).map (AdjoinRoot.algHomOfDvd R _ _
+      (pow_dvd_pow Polynomial.X k.le_succ)) = Y k)
+    (h : ∀ k, P.map (PowerSeries.jet R k) * (Y k).map (PowerSeries.jetRescale k (q : R)) =
+      Y k * Q.map (PowerSeries.jet R k))
+    (hN : d < N)
+    (hi : ∃ Z, Y N * Z = PowerSeries.jet R N (PowerSeries.X ^ d) • (1 : Matrix n n _)) :
+    ∃! F : GL n R⸨X⸩, A * (F.val.map (rescale q)) = F.val * B ∧
+      (∀ i j, ((a - d : ℤ) : WithTop ℤ) ≤ ((F⁻¹).val i j).orderTop) ∧
+      ∃ T : Matrix n n R⟦X⟧, T.map (ofPowerSeries ℤ R) = single a (1 : R) • F.val ∧
+        ∀ k, T.map (PowerSeries.jet R k) = Y k := by
+  obtain ⟨T, hT, hu⟩ := PowerSeries.existsUnique_forall_map_jet_eq Y hY
+  let L := single (-a) (1 : R) • T.map (ofPowerSeries ℤ R)
+  have he : T.map (ofPowerSeries ℤ R) = single a (1 : R) • L := by simp [L, smul_smul]
+  obtain ⟨M, hM, hm⟩ := (exists_mul_eq_one_and_le_orderTop_iff_jet he hN).mpr
+    (by rw [hT]; exact hi)
+  let F : GL n R⸨X⸩ := ⟨L, M, hM, mul_eq_one_comm.mp hM⟩
+  refine ⟨F, ⟨?_, hm, T, he, hT⟩, ?_⟩
+  · apply (mul_map_rescale_eq_mul_iff_forall_jet q hs _ ha hb he).mpr
+    intro k
+    rw [hT, h]
+  · rintro G ⟨-, -, U, hU, hG⟩
+    apply Units.ext
+    have hu' : IsUnit (single a (1 : R)) := ⟨unitX ^ a, val_unitX_zpow _⟩
+    apply hu'.isRegular.left.isSMulRegular.matrix
+    exact hU.symm.trans ((congrArg (fun V ↦ V.map (ofPowerSeries ℤ R)) (hu U hG)).trans he)
 end TauCeti.LaurentSeries

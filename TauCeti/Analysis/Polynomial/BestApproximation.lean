@@ -46,6 +46,7 @@ space `TauCeti.polyRestrict (Set.Icc a b) (n + 1)` of dimension `n + 1`
 * `TauCeti.bestApproxError`: the error `Eₙ(f)` of best uniform approximation.
 * `TauCeti.le_bestApproxError_iff`, `TauCeti.bestApproxError_lt_iff`: `Eₙ(f)` as an infimum of
   the errors `‖f - p‖` over the polynomials `p` of degree at most `n`.
+* `TauCeti.bestApproxError_eq_zero_of_le`: `Eₙ(f) = 0` when `b ≤ a`.
 * `TauCeti.exists_norm_sub_eq_bestApproxError`: a polynomial of best approximation exists.
 * `ContinuousOn.exists_forall_abs_sub_eval_le_bestApproxError`: the same for a function continuous
   on `[a, b]`, with the bound at every point.
@@ -132,6 +133,16 @@ theorem bestApproxError_lt_iff {f : C(Icc a b, ℝ)} {r : ℝ} :
 theorem bestApproxError_toContinuousMapOn {p : ℝ[X]} (hp : p.natDegree ≤ n) :
     bestApproxError a b n (p.toContinuousMapOn (Icc a b)) = 0 :=
   Metric.infDist_zero_of_mem (toContinuousMapOn_mem_polyDegLE hp)
+
+/-- If `b ≤ a`, then `[a, b]` has at most one point and `Eₙ(f) = 0` for every `f`. -/
+@[simp]
+theorem bestApproxError_eq_zero_of_le (hba : b ≤ a) (f : C(Icc a b, ℝ)) :
+    bestApproxError a b n f = 0 := by
+  have := (subsingleton_Icc_of_ge hba).coe_sort
+  obtain ⟨c, hc⟩ :=
+    Function.isConst_iff_exists_forall_eq.mp (Function.IsConst.of_subsingleton_domain ⇑f)
+  have hp : (C c).toContinuousMapOn (Icc a b) = f := by ext x; simp [hc x]
+  rw [← hp, bestApproxError_toContinuousMapOn (by simp)]
 
 /-- Allowing a larger degree can only lower the error: `Eₘ(f) ≤ Eₙ(f)` for `n ≤ m`. -/
 theorem bestApproxError_antitone (f : C(Icc a b, ℝ)) :

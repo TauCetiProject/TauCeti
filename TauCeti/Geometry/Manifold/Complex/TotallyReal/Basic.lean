@@ -32,6 +32,8 @@ assumes half-dimensionality or a nonempty source.
   `IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective` reads this in extended charts.
 * `IsMaximalTotallyRealMap.isMaximalTotallyReal_range_mfderiv`: the tangent images, read with the
   fibre endomorphisms of an almost complex structure.
+* `IsTotallyRealEmbedding.isMaximalTotallyReal_range_mfderiv`: the tangent spaces of a totally real
+  embedding into a complex normed space are maximal totally real subspaces.
 * `IsMaximalTotallyRealMap.tangentEquivNormalSpace`: for a maximal totally real immersion, the
   identification `v ↦ [A df_x v]` of each tangent space with the normal space.
 * `isTotallyRealEmbedding_of_contMDiff`: construct embeddings without supplying immersion.
@@ -208,6 +210,17 @@ regularity label. This also follows from its geometric and dimension conditions.
 theorem IsTotallyRealEmbedding.mfderiv_injective (h : IsTotallyRealEmbedding I' I n A f) (x : N) :
     Function.Injective (mfderiv I' I f x) :=
   h.isMaximalTotallyRealMap.mfderiv_injective h.two_mul_finrank x
+
+/-- The tangent spaces of a totally real embedding into a complex normed space `V` are maximal
+totally real subspaces of `V`. -/
+theorem IsTotallyRealEmbedding.isMaximalTotallyReal_range_mfderiv {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℝ V] {ι : N → V}
+    (h : IsTotallyRealEmbedding I' 𝓘(ℝ, V) n
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule V) ι) (x : N) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ V Complex.I).restrictScalars ℝ)
+      (mfderiv I' 𝓘(ℝ, V) ι x).range := by
+  rw [← AlmostComplexStructure.ofComplexModule_toLinearMap V]
+  exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- Altering the pointwise structure away from the image does not change the geometric

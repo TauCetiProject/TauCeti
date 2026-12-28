@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Fredholm.Criteria
-import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.Convergence
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Coefficient
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
@@ -87,8 +86,8 @@ read in the end chart. Far out on the end `r √ρ` tends to a constant
 (`TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf`,
 `TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf`), so the
 comparison on `W^{1,2}` gives the one on `W^{1,p}` with the cylinder piece multiplied by the
-limit of `(r √ρ) ^ (2 / p - 1)`. These right inverses are likewise proved for any family with
-glued coefficient fields
+limit of `(r √ρ) ^ (2 / p - 1)` (`TauCeti.Floer.exists_pos_smul_glued_areaTransferCoeff`).
+These right inverses are likewise proved for any family with glued coefficient fields
 (`SymplecticForm.exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued`).
 
 ## Main results
@@ -632,18 +631,6 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperat
 
 /-! ### Uniformly bounded right inverses on `W^{1,p}` -/
 
-/-- Along the end `q`, the conformal factor `r √ρ` of the cylindrical metric read in the end chart
-tends to a positive limit as the height `s` of the chart tends to `∞`. -/
-private theorem exists_pos_tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight
-    (q : Puncture) :
-    ∃ c > 0, Tendsto (fun ζ ↦ (positiveEndBandChart q).scale ζ *
-      √(cylindricalWeight ((positiveEndBandChart q).chart ζ))) (comap Prod.fst atTop) (𝓝 c) := by
-  by_cases hq : q = Puncture.inf
-  · subst hq
-    exact ⟨_, by positivity, tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf⟩
-  · exact ⟨_, by positivity,
-      tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf hq⟩
-
 /-- **Uniformly bounded right inverses on `W^{1,p}` from a glued coefficient field.** Let
 `2 ≤ p < ∞`. Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued`, with the linearized
@@ -715,41 +702,20 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨B, hglued⟩ := hglued
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
-  have hNB := norm_endModelRotation_comp_floerJetCoeff_le ω (q := q) hvB
-  have hac := ConformalSobolev.areaMeasure_absolutelyContinuous (U := thricePuncturedSphereReal)
-    (ρ := cylindricalWeight)
-  -- The conformal factor `r √ρ` tends to `c > 0` along the end, so the `W^{1,p}` jet coefficient
-  -- of the transfer is eventually close to `l = c ^ (2 / p - 1)` times that of the `W^{1,2}` one.
-  obtain ⟨c, hc, hlim⟩ := exists_pos_tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
-  set l := c ^ (2 / p.toReal - 1)
-  -- The limit `G` is bounded on `[0, 1]`, as a uniform limit of the bounded rotated field.
-  have hGB (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := le_of_tendsto
-    ((continuous_norm.tendsto _).comp (hNG.tendsto_at ht)) (.of_forall fun s ↦ hNB (s, t))
-  have hMG' := (positiveEndBandChart q).tendstoUniformlyOn_comp_areaTransferCoeff (p := p) hc hlim
-    hGB (by simpa only [positiveEndBandChart_chart] using hMG)
-  simp only [positiveEndBandChart_chart] at hMG'
-  -- The linear gluing estimate on `W^{1,p}`, with the cylinder piece `l` times the rotated field.
+  -- On `W^{1,p}` the cylinder piece is a positive multiple `k` of the rotated operator of `D_v`.
+  obtain ⟨k, hk, G', hMG', hNG', hglued'⟩ := exists_pos_smul_glued_areaTransferCoeff q p
+    (norm_endModelRotation_comp_floerJetCoeff_le ω (q := q) hvB) hMG hNG hglued
   obtain ⟨Q₂, hQ₂⟩ := exists_jetOperator_smul_endModelRotation_comp_floerJetCoeff_comp_eq_id ω q
-    hHv hJq hv hvB (Real.rpow_pos_of_pos hc _).ne' hQv
+    hHv hJq hv hvB hk.ne' hQv
+  simp only [smul_comp] at hQ₂
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ :=
     Floer.exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p q hp hpt
-      (hM.mono_ac_top hac) ((hRot.const_smul l).clm_comp ∞ hFv) hMG'
-      (((uniformContinuous_const_smul l).comp_tendstoUniformlyOn hNG).congr
-        (.of_forall fun s t _ ↦ by simp [smul_comp]))
+      (hM.mono_ac_top ConformalSobolev.areaMeasure_absolutelyContinuous)
+      ((hRot.clm_comp ∞ hFv).const_smul k) hMG' hNG'
       (Q₁ := Qu) (by rwa [floerConformalW1pOperator_def] at hQu) hQ₂ B
-  -- Far out, fields within `η` of the rotated field through the `W^{1,2}` jet coefficient are
-  -- within `δ` of `l` times it through the `W^{1,p}` jet coefficient.
-  obtain ⟨η, hη, S, hS⟩ :=
-    (positiveEndBandChart q).exists_pos_exists_forall_norm_comp_areaTransferCoeff_sub_smul_le
-      (p := p) (V := V) (W := V) hc hlim (fun _ ↦ 1) ((1 + Bv) * Bv) hδ
   refine ⟨Cg, ?_⟩
-  filter_upwards [hglued (min η δ) (lt_min hη hδ), eventually_ge_atTop R₀, eventually_ge_atTop S]
-    with R ⟨hM', hM'B, hcore, hend⟩ hR hRS
-  obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ (hM'.mono_ac_top hac) (hac.ae_le hM'B)
-    (hac.ae_le (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right _ _)))
-    (hend.mono fun ζ h hζ ↦ by
-      rw [Pi.smul_apply, smul_comp]
-      exact hS ζ (hRS.trans hζ) _ _ (hNB _) ((h hζ).trans (min_le_left _ _)))
+  filter_upwards [hglued' δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ hM' hM'B hcore hend
   exact ⟨Q, by rwa [floerConformalW1pOperator_def], hQn⟩
 
 /-- **Uniformly bounded right inverses on `W^{1,p}` along the pre-glued pair of pants.** Let

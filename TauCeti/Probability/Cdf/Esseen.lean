@@ -185,10 +185,9 @@ private theorem mul_integral_mul_sinc_eq_im_charFun (s t : ℝ) :
   simpa [charFun_apply_real] using
     mul_integral_mul_sinc_eq_im (μ := P) (w := fun _ ↦ (1 : ℝ)) (integrable_const _) s t
 
-/-- If `P` and `g` have first moments and the same total mass `1`, the integrand
-`t ↦ ‖charFun P t - ĝ t‖ / |t|` of Esseen's inequality is bounded by the sum of the first
-absolute moments, hence integrable over every bounded interval: both transforms are Lipschitz with
-value `1` at `0`. -/
+/-- If `P` and `g` have finite first absolute moments and total mass `1`, the integrand
+`t ↦ ‖charFun P t - fourierStieltjes g t‖ / |t|` in Esseen's inequality is interval integrable
+between any two real endpoints. -/
 theorem intervalIntegrable_norm_charFun_sub_fourierStieltjes_div (hP : Integrable id P)
     (hg1 : ∫ x, g x = 1) (hgx : Integrable fun x ↦ x * g x) (a b : ℝ) :
     IntervalIntegrable (fun t ↦ ‖charFun P t - fourierStieltjes g t‖ / |t|) volume a b := by

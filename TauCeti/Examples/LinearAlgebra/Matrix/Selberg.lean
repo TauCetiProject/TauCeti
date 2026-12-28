@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Examples.LinearAlgebra.Matrix.Neat
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Neat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Neat.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
@@ -97,9 +98,7 @@ theorem isNeat_toLin_map_of_mem_Gamma_three {g : SL(2, ℤ)} (hg : g ∈ Gamma 3
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hle hζ)
   rcases eq_or_ne k 0 with rfl | hk
   · exact zpow_zero μ
-  obtain ⟨l, hl, hkl⟩ := isOfFinOrder_iff_zpow_eq_one.mp hfin
-  have hμfin : IsOfFinOrder μ :=
-    isOfFinOrder_iff_zpow_eq_one.mpr ⟨k * l, mul_ne_zero hk hl, by rw [zpow_mul, hkl]⟩
+  have hμfin : IsOfFinOrder μ := (isOfFinOrder_zpow_iff.mp hfin).resolve_right hk
   -- As `μ` is a root of unity, the trace `μ + μ⁻¹` is an integer between `-2` and `2`. A trace
   -- other than `2` in `Γ(3)` is at least `7` in absolute value, so the trace is `2` and `μ = 1`.
   have hgap (h : t ≠ 2) : 2 < |t| :=

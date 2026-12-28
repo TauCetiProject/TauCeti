@@ -188,7 +188,7 @@ theorem exists_polynomial_sipg_approximation (σ : ℝ) (m : ℕ) :
               (tr₂(K) a (Wkp.firstOrder (m + 1) u) x - polynomialEvalₗ _ q x) ^ 2 ∂μHE[n + 1]) +
             (K.faceOpposite a).cellDiam *
             ∫ x in (K.faceOpposite a).closedInterior,
-              (tr₂(K) a (Wkp.firstOrder m (Wkp.lineDerivL (K.facetNormal a) (m + 1) u)) x -
+              (K.normalDerivTrace finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a u x -
                 normalComp (polyGradient q) (K.facetNormal a) x) ^ 2 ∂μHE[n + 1]) ≤
           C * (K.cellDiam ^ (m + 1) * Wkp.seminorm (m + 2) (m + 2) le_rfl u) ^ 2 := by
   obtain ⟨C, hC, h⟩ := exists_approximation_facetTrace_le (n := n) σ m
@@ -216,7 +216,7 @@ theorem exists_polynomial_sipg_approximation (σ : ℝ) (m : ℕ) :
       filter_upwards [hn] with x hx
       rw [hx, q.fderiv_polynomialEvalₗ_apply, normalComp_def]
       simp only [polyGradient_apply, mul_comm]
-    rw [integral_facetTrace_sub_sq a hc.continuous hv,
+    rw [K.normalDerivTrace_apply, integral_facetTrace_sub_sq a hc.continuous hv,
       integral_facetTrace_sub_sq a (continuous_normalComp _ _) hn']
     rw [← Wkp.firstOrder_sub, sub_sub_cancel, ← Wkp.firstOrder_sub, ← map_sub, sub_sub_cancel]
 

@@ -50,6 +50,10 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   of the iterated logarithm, is monotone on `[exp (exp 1), ∞)` and tends to infinity;
 * `TauCeti.eventually_forall_lt_div_log_log_le`: eventually, `k / log (log k) ≤ n / log (log n)`
   for every `k < n`;
+* `TauCeti.eventually_forall_le_mul_sqrt_div_log_log`: if `b n → ∞` and
+  `m n = o(√(b n / log (log (b n))))`, then for every `ε > 0` and every large `t`, each `m n`
+  with `b n ≤ t` is at most `ε * √(t / log (log t))`. This is the form in which Kolmogorov's
+  condition on the bounds of the summands enters the law of the iterated logarithm;
 * `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
   is at most four times the increment of the level `√(k / log (log k))` from `k` to `k + 1`.
   These are the truncation levels of the Hartman–Wintner law.
@@ -294,6 +298,31 @@ theorem eventually_forall_lt_div_log_log_le :
       (Finset.mem_range.2 hkK)).trans hM)
   · have hcast {i : ℕ} (hi : K ≤ i) : exp (exp 1) ≤ (i : ℝ) := Nat.ceil_le.1 hi
     exact monotoneOn_div_log_log (hcast hkK) (hcast hK) (by exact_mod_cast hk.le)
+
+/-- **Uniform control of the summand bounds in Kolmogorov's condition.** If `b n → ∞` and
+`m n / √(b n / log (log (b n))) → 0`, then for every `ε > 0` and every large `t`, each `m n` with
+`b n ≤ t` is at most `ε * √(t / log (log t))`. -/
+theorem eventually_forall_le_mul_sqrt_div_log_log {m b : ℕ → ℝ} (hb : Tendsto b atTop atTop)
+    (hm : Tendsto (fun n ↦ m n / √(b n / log (log (b n)))) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ t in atTop, ∀ n, b n ≤ t → m n ≤ ε * √(t / log (log t)) := by
+  obtain ⟨I, hI⟩ := eventually_atTop.1
+    ((hb.eventually_ge_atTop (exp (exp 1))).and (hm.eventually (gt_mem_nhds hε)))
+  -- The finitely many indices below `I` are handled by the bound `M` on their `|m n|`.
+  set M := ∑ n ∈ Finset.range I, |m n|
+  have hg : Tendsto (fun t : ℝ ↦ ε * √(t / log (log t))) atTop atTop :=
+    (tendsto_sqrt_atTop.comp tendsto_div_log_log_atTop).const_mul_atTop hε
+  filter_upwards [hg.eventually_ge_atTop M] with t hMt n hnt
+  rcases lt_or_ge n I with hn | hn
+  · exact (le_abs_self _).trans ((Finset.single_le_sum (fun i _ ↦ abs_nonneg (m i))
+      (Finset.mem_range.2 hn)).trans hMt)
+  obtain ⟨hbn, hmn⟩ := hI n hn
+  have hbn0 : 0 < b n := (exp_pos _).trans_le hbn
+  have h1 : 1 < exp 1 := by linarith [add_one_lt_exp (one_ne_zero (α := ℝ))]
+  have hLn : 0 < log (log (b n)) :=
+    log_pos ((lt_log_iff_exp_lt hbn0).2 ((exp_lt_exp.2 h1).trans_le hbn))
+  rw [div_lt_iff₀ (by positivity)] at hmn
+  exact hmn.le.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt
+    (monotoneOn_div_log_log hbn (hbn.trans hnt) hnt)) hε.le)
 
 /-- The reciprocal of `√((x + 1) * L')` is at most four times the increment of
 `√(x / L)` to `√((x + 1) / L')`, provided `0 < L ≤ L'` and `2 * x * (L' - L) ≤ L`. -/

@@ -25,7 +25,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.EulerProduct.Summable
 import TauCeti.NumberTheory.EulerProduct.Zeta
-import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree
+import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree.ResidueClass
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!

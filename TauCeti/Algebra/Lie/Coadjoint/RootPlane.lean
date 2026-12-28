@@ -419,10 +419,8 @@ variable [CommRing R] [LieAlgebra R L] {B : LinearMap.BilinForm R L} {t : Submod
 /-- If every `H ∈ t` rotates the pair `x, y` by `α(H)`, then an invariant form pairs `H` with
 `⁅x, y⁆` to `α(H) B(y, y)`. -/
 theorem apply_lie_eq_mul_of_lie_eq_smul (hB : B.lieInvariant L)
-    (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (H : t) : B H ⁅x, y⁆ = α H * B y y := by
-  have h := hB x H y
-  simp [← lie_skew x (H : L), hx] at h
-  exact h.symm
+    (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (H : t) : B H ⁅x, y⁆ = α H * B y y :=
+  hB.apply_lie_of_lie_eq_smul (hx H) y
 
 /-- If every `H ∈ t` rotates the pair `x, y` by a nonzero `α`, then `x`, `y` and `⁅x, y⁆` are
 orthogonal for a symmetric invariant form. -/

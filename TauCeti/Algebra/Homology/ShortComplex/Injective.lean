@@ -15,7 +15,9 @@ whose middle object is injective. A
 morphism `f : S.X₁ ⟶ T.X₁` extends to a morphism of short complexes `S ⟶ T`
 (`CategoryTheory.ShortComplex.ShortExact.homOfInjective`): its middle component extends
 `f ≫ T.f` along the monomorphism `S.f`, and its last component is induced on the cokernel `S.X₃`
-of `S.f`. The extension is a choice, not unique.
+of `S.f`. The extension is a choice, not unique. In particular, if `S.X₂` is injective, then every
+endomorphism of `S.X₁` extends to an endomorphism of `S`
+(`CategoryTheory.ShortComplex.ShortExact.π₁_mapEnd_surjective`).
 -/
 
 public section
@@ -61,5 +63,11 @@ cokernel `S.X₃` of `S.f`. -/
 lemma g_homOfInjective_τ₃ (hS : S.ShortExact) [Injective T.X₂] (f : S.X₁ ⟶ T.X₁) :
     S.g ≫ (hS.homOfInjective f).τ₃ = (hS.homOfInjective f).τ₂ ≫ T.g :=
   (hS.homOfInjective f).comm₂₃.symm
+
+/-- If the middle object of a short exact sequence `S` is injective, then every endomorphism of
+`S.X₁` is the first component of an endomorphism of `S`. -/
+lemma π₁_mapEnd_surjective (hS : S.ShortExact) [Injective S.X₂] :
+    Function.Surjective (π₁.mapEnd S) :=
+  fun f ↦ ⟨End.of (hS.homOfInjective (End.asHom f)), End.ext (hS.homOfInjective_τ₁ _)⟩
 
 end CategoryTheory.ShortComplex.ShortExact

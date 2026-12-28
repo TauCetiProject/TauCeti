@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.CharacteristicSet
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Transpose
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -45,6 +47,21 @@ the characteristic set: `Char(R ∘ P) = Char(P)` when `R` is elliptic, and `Cha
 when `P` is elliptic. This is how an elliptic parametrix or an elliptic change of order is
 composed with an operator without changing where it is characteristic.
 
+For a properly supported transpose `Q : Γ(F') → Γ(E')` of `P` for complex-bilinear pairings `βE`
+of `E` with `E'` and `β` of `F` with `F'`, `∫ β (P u) v dμ = ∫ βE u (Q v) dμ`, the principal
+symbol of `Q` at `ξ` is the transpose of that of `P` at `-ξ`
+(`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`). For nondegenerate
+pairings the characteristic set of `Q` is therefore the reflection `-Char(P)`
+(`TauCeti.mem_sectionClassicalCharacteristicSet_iff_of_forall_integral_eq`). The transpose is the
+operation by which `P` acts on distributional sections
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`), so the reflection is part of any
+statement comparing the wave front sets of `T` and `P T` with `Char(P)`. The characteristic set
+need not be symmetric: on the trivial line bundle over the circle, the projection onto the
+nonnegative Fourier modes is characteristic exactly at the negative covectors, and its transpose,
+the projection onto the nonpositive modes, exactly at the positive ones. For a formal adjoint the
+principal symbol at `ξ` is the adjoint of that of `P` at the same covector, and there is no
+reflection: `Char(Q) = Char(P)` (`TauCeti.sectionClassicalCharacteristicSet_eq_of_isFormalAdjoint`).
+
 The characteristic set is intrinsic and agrees in every chart with the characteristic set of the
 chart symbol, defined on `ℝⁿ` by ellipticity in conic neighbourhoods at large frequencies
 (`TauCeti.Symbol.characteristicSet`), which for a matrix-valued classical symbol `a` consists of
@@ -80,6 +97,10 @@ to the chart symbols of `P`.
   `TauCeti.sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_left`,
   `TauCeti.sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_right`: the
   characteristic set of a composition.
+* `TauCeti.mem_sectionClassicalCharacteristicSet_iff_of_forall_integral_eq`: the characteristic
+  set of a transpose is the reflected characteristic set.
+* `TauCeti.sectionClassicalCharacteristicSet_eq_of_isFormalAdjoint`: a formal adjoint has the
+  characteristic set of the operator.
 * `TauCeti.mk_mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet`,
   `TauCeti.mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet`: the characteristic
   set read in a chart and frames is the characteristic set of the chart symbol.
@@ -315,5 +336,108 @@ theorem mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet
   exact mk_mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet hP hF ha hx hφψ _
 
 end Chart
+
+end TauCeti
+
+namespace TauCeti
+
+open MeasureTheory
+open scoped RealInnerProductSpace
+
+/-! ### Transposes and formal adjoints -/
+
+section Transpose
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [FiniteDimensional ℂ V']
+  {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
+  [∀ x, Module ℝ (E' x)] [∀ x, Module ℂ (E' x)]
+  [∀ x, TopologicalSpace (E' x)] [FiberBundle V' E'] [VectorBundle ℝ V' E'] [VectorBundle ℂ V' E']
+  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
+  {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W'] [FiniteDimensional ℂ W']
+  {F' : M → Type*} [TopologicalSpace (TotalSpace W' F')] [∀ x, AddCommGroup (F' x)]
+  [∀ x, Module ℝ (F' x)] [∀ x, Module ℂ (F' x)]
+  [∀ x, TopologicalSpace (F' x)] [FiberBundle W' F'] [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F']
+  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯}
+  {m : ℝ} {β : ∀ x, F x →ₗ[ℂ] F' x →ₗ[ℂ] ℂ} {βE : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ}
+  (hβ : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x))
+  (hβE : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯),
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ fun x ↦ βE x (s x) (s' x))
+  [MeasurableSpace M] {μ : Measure M}
+
+include hβ hβE in
+/-- **The characteristic set of a transpose is the reflected characteristic set.** Let `P` be a
+classical pseudodifferential operator of order `m` and `Q` a properly supported transpose of `P` for
+pairings `βE` and `β`, with `βE` fibrewise nondegenerate. At a covector `p` over a point where `β`
+is nondegenerate, `p` is characteristic for `Q` exactly when `-p` is characteristic for `P`
+(`TauCeti.bijective_sectionClassicalPrincipalSymbol_iff_of_forall_integral_eq`). -/
+theorem mem_sectionClassicalCharacteristicSet_iff_of_forall_integral_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hβEb : ∀ x, Function.Bijective (βE x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ)
+    {p : CotangentBundle 𝓘(ℝ, CoordinateSpace n) M} (hβp : Function.Bijective (β p.proj)) :
+    p ∈ sectionClassicalCharacteristicSet m Q ↔
+      TotalSpace.mk p.proj (-p.snd) ∈ sectionClassicalCharacteristicSet m P := by
+  rw [mem_sectionClassicalCharacteristicSet_iff, mem_sectionClassicalCharacteristicSet_iff,
+    bijective_sectionClassicalPrincipalSymbol_iff_of_forall_integral_eq hβ hβE hμ hβEb hP hQ hPQ
+      hβp]
+  exact and_congr_left fun _ ↦ neg_ne_zero.symm
+
+end Transpose
+
+section Adjoint
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+  {m : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+
+/-- **A formal adjoint has the characteristic set of the operator.** Under the hypotheses of
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`, the formal adjoint
+`Q` of `P` is characteristic at exactly the same covectors as `P`, since its principal symbol is the
+adjoint of that of `P` at the same covector. -/
+theorem sectionClassicalCharacteristicSet_eq_of_isFormalAdjoint
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
+    sectionClassicalCharacteristicSet m Q = sectionClassicalCharacteristicSet m P := by
+  ext p
+  rw [mem_sectionClassicalCharacteristicSet_iff, mem_sectionClassicalCharacteristicSet_iff,
+    bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint hμ hE hF hP hQ hPQ]
+
+end Adjoint
 
 end TauCeti

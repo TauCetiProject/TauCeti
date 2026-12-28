@@ -115,7 +115,7 @@ theorem contDiffOn_riemannianExpPullbackMetric (p : M) :
   have h := g.contMDiffAt_pullback
     ((contMDiffOn_riemannianExp (I := I) p).contMDiffAt ((isOpen_expDomain p).mem_nhds hx))
   apply ContDiffAt.contDiffWithinAt
-  convert contMDiffAt_section_model_space_iff.mp h using 1
+  convert (contMDiffAt_section_model_space_iff.mp h).contDiffAt using 1
   ext x v w
   let L := mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) x
   -- On the model space the section's fibre is definitionally the fixed space of forms.
