@@ -15,7 +15,9 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
 
 /-!
 # Integrals of the kernel `t / (1 + t m)`
@@ -282,21 +284,16 @@ theorem ae_one_add_ofReal_mul_ne_zero_of_tendsto {ι : Type*} {l : Filter ι} [l
     simp_rw [div_eq_mul_inv, norm_mul _ (_)⁻¹]
     exact hnum.pos_mul_atTop one_pos (tendsto_norm_inv_nhdsNE_zero_atTop.comp hden)
   -- The mass at `t₀` is finite, since a kernel in `L²(ν)` does not vanish there.
-  have hfin : ν {t₀} ≠ ⊤ := by
+  have hfin : ν {t₀} ≠ ⊤ := fun h ↦ by
     obtain ⟨i, hi, hi0⟩ := (hmem.and (htop.eventually_gt_atTop 0)).exists
-    have hpos : ‖(t₀ : ℂ) * ms i / (1 + t₀ * ms i)‖₊ ≠ 0 := by
-      rw [← NNReal.coe_ne_zero, coe_nnNorm]
-      exact (pow_ne_zero_iff two_ne_zero).1 hi0.ne'
-    refine ((measure_mono ?_).trans_lt (hi.meas_ge_lt_top two_ne_zero ENNReal.ofNat_ne_top hpos)).ne
-    exact Set.singleton_subset_iff.2 (Set.mem_ofPred.2 le_rfl)
+    exact not_integrable_of_measure_singleton_eq_top h hi0.ne' (hi.integrable_norm_pow two_ne_zero)
   have hν : ν.real {t₀} = 0 := by
     by_contra h
     have hpos : 0 < ν.real {t₀} := measureReal_nonneg.lt_of_ne' h
     obtain ⟨i, hgt, hi, hle⟩ :=
       ((htop.eventually_gt_atTop (C / ν.real {t₀})).and (hmem.and hC)).exists
-    have h1 := setIntegral_le_integral (s := {t₀}) (hi.integrable_norm_pow two_ne_zero)
-      (.of_forall fun _ ↦ sq_nonneg _)
-    rw [integral_singleton, smul_eq_mul] at h1
+    have h1 := measureReal_singleton_mul_le_integral (.of_forall fun _ ↦ sq_nonneg _)
+      (hi.integrable_norm_pow two_ne_zero) t₀
     exact ((div_lt_iff₀' hpos).1 hgt).not_ge (h1.trans hle)
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 ((measureReal_eq_zero_iff hfin).1 hν)] with t ht h
   refine ht (Set.mem_singleton_iff.2 (ofReal_injective (mul_right_cancel₀ hm0 ?_)))

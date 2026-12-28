@@ -179,10 +179,11 @@ theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.
   set f := TauCeti.toComplexStarAlgHom 𝕜
   set U : Matrix n n 𝕜 := (hA.eigenvectorUnitary : Matrix n n 𝕜) with hU
   set d : n → ℂ := fun i ↦ (hA.eigenvalues i : ℂ) - z with hdef
-  have hd (i : n) : d i ≠ 0 := fun h ↦ hz <| by
-    have hAf : (A.map f).IsHermitian := hA.map f (map_star f)
-    rw [← sub_eq_zero.1 h, ← hA.eigenvalues_map_starAlgHom f hAf]
-    exact spectrum.algebraMap_mem ℂ (hAf.eigenvalues_mem_spectrum_real i)
+  have hAf : (A.map f).IsHermitian := hA.map f (map_star f)
+  have hd (i : n) : d i ≠ 0 := by
+    have h := hAf.notMem_spectrum_iff_forall_eigenvalues_ne.1 hz i
+    rw [hA.eigenvalues_map_starAlgHom f hAf] at h
+    exact sub_ne_zero.2 h
   have hpair (B : Matrix n n 𝕜) : (U.map f)ᴴ * B.map f * U.map f = (Uᴴ * B * U).map f := by
     simpa only [RingHom.coe_coe] using
       conjTranspose_map_mul_mul (f := (f : 𝕜 →+* ℂ)) (map_star f) B U U
