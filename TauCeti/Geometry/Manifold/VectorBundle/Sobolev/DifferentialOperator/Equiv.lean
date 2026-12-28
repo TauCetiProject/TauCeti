@@ -33,9 +33,10 @@ ranges and Fredholm indices of `D` and `D'` on Sobolev spaces correspond in this
 ## Main results
 
 * `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection`,
-  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_symm` and
-  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_refl`: the values on smooth sections, the
-  inverse, and the identity.
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_symm`,
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_refl` and
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_trans`: the values on smooth sections, the
+  inverse, the identity, and compositions.
 * `TauCeti.SquareChartPartition.inclusion_sobolevSpaceMapEquiv`: compatibility with the inclusions
   `H^s ⊆ H^r`.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv`: intertwining
@@ -121,8 +122,26 @@ theorem sobolevSpaceMapEquiv_refl :
     (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) <|
       funext fun u ↦ by simp
 
+/-- The isomorphism of Sobolev spaces induced by a composition is the composition of the induced
+isomorphisms. -/
+@[simp]
+theorem sobolevSpaceMapEquiv_trans {μ : Type*} [Fintype μ]
+    {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ H]
+    {U : M → Type*} [TopologicalSpace (TotalSpace H U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+    [FiberBundle H U] [VectorBundle ℝ H U] [ContMDiffVectorBundle ∞ H U 𝓘(ℝ, E)]
+    (C : SquareChartPartition μ 𝓘(ℝ, E) (H →L[ℝ] ℝ)
+      (fun x ↦ U x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (e₂ : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ ≃ₗ[C^∞⟮𝓘(ℝ, E), M; ℝ⟯] Cₛ^∞⟮𝓘(ℝ, E); H, U⟯) :
+    (A.sobolevSpaceMapEquiv B e s).trans (B.sobolevSpaceMapEquiv C e₂ s) =
+      A.sobolevSpaceMapEquiv C (e.trans e₂) s :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+    (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) <|
+      funext fun u ↦ by simp
+
 /-- The isomorphisms of Sobolev spaces of different orders are compatible with the inclusions
 `H^s ⊆ H^r`. -/
+@[simp]
 theorem inclusion_sobolevSpaceMapEquiv (hrs : r ≤ s) (u : A.sobolevSpace s) :
     B.inclusion hrs (A.sobolevSpaceMapEquiv B e s u) =
       A.sobolevSpaceMapEquiv B e r (A.inclusion hrs u) := by

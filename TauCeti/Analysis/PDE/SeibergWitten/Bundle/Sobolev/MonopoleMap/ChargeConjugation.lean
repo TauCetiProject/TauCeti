@@ -204,17 +204,17 @@ theorem sobolevMonopoleMap_chargeConj
     sobolevMonopoleValueChargeConjEquiv_apply]
   refine Prod.ext ?_ ?_
   · dsimp only
-    rw [s.selfDualCurvatureSection_chargeConj_conjDetConnection hs hA, map_neg, map_neg,
-      ← sobolevSelfDualChargeConjEquiv_ofContMDiffSection s P₃ P₃',
-      s.sobolevSelfDualDerivL_chargeConj hs P₁ P₃ P₃' ht,
-      s.sobolevQuadraticTwoFormSelfDual_sobolevSpinorChargeConjEquiv j hj P₂ P₂' P₃ P₃' hr,
-      map_neg, s.inclusion_sobolevSelfDualChargeConjEquiv P₃ P₃', map_sub, map_sub, map_add]
+    rw [s.selfDualCurvatureSection_chargeConj_conjDetConnection hs hA,
+      s.sobolevQuadraticTwoFormSelfDual_sobolevSpinorChargeConjEquiv j hj P₂ P₂' P₃ P₃' hr]
+    simp only [map_neg, map_sub, map_add, s.sobolevSelfDualDerivL_chargeConj hs P₁ P₃ P₃' ht,
+      sobolevSelfDualChargeConjEquiv_ofContMDiffSection, inclusion_sobolevSelfDualChargeConjEquiv]
     abel
   · dsimp only
     rw [s.sobolevDiracL_sobolevSpinorChargeConjEquiv j hj hs (map_one _) hε hε' P₂ P₂' P₄ P₄' cov
         hcov hA ht, ContinuousLinearMap.map_neg₂,
       s.sobolevHalfCliffordOneFormL_sobolevSpinorChargeConjEquiv j hj hs (map_one _) hε hε' P₁ P₂
-        P₂' P₄ P₄' hr, neg_neg, s.inclusion_sobolevSpinorChargeConjEquiv j hj _ P₄ P₄', map_add]
+        P₂' P₄ P₄' hr]
+    simp only [neg_neg, map_add, inclusion_sobolevSpinorChargeConjEquiv]
 
 /-- **Charge conjugation of the Seiberg–Witten equations on Sobolev spaces**: `(-θ, Θ ψ)` solves the
 equations of the charge conjugate with perturbation `-κ η` exactly when `(θ, ψ)` solves those of `s`
