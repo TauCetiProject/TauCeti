@@ -78,6 +78,8 @@ local systems is invariant under weak homotopy equivalences of the base.
 
 ## Main definitions
 
+* `TauCeti.BrownModel.IsLift`: a continuation cocycle between Brown models lifts a based map,
+  compatibly with their comparisons up to homotopy.
 * `TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap`: the direct map of a commutative square
   along a continuation cocycle, on the twisted complexes with coefficients in the DG local systems
   of the two vertical maps.
@@ -159,6 +161,48 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy (M : BrownModel B b H R
     (pathFromChain_isDGLeftModule B' b' H R)
     (fun x ↦ cubicalChainModuleLinearMap_mem _ (M.comparison_mem x)) N.comparison_mem
     (M.linearCombination_map_m φ hb) N.exists_differential_eq_and_linearCombination_add_eq
+
+/-- **A continuation cocycle lifts a map.** For Brown models `M` at `b` and `N` at `b'` and a map
+`φ : B → B'` with `φ b = b'`, a continuation cocycle `ν` from the image `C_*(Ωφ) ∘ m_M` of the
+cocycle of `M` to the cocycle of `N` lifts `φ` if the map of free modules it defines commutes with
+the push-forward `φ_*` of paths, through the comparisons `g_M` and `g_N`, up to a homotopy `k`: for
+every generator `x`, `∂ k_x + ∑_y (-1)^{|m_{x,y}|} φ_*(m_{x,y}) · k_y = φ_* g_M(x) - g_N(ν x)`. The
+direct map of such a `ν` is the direct map `φ_*` on homology with DG coefficients. -/
+def IsLift (M : BrownModel B b H R P ind) (N : BrownModel B' b' H R Q indQ) {φ : C(B, B')}
+    {hb : φ b = b'}
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle) : Prop :=
+  ∃ k : P → cubicalChainModule (MoorePathFrom B' b') H R,
+    (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1)) ∧
+    ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+          ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
+        linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)
+
+/-- The defining property of a lift: a homotopy `k` between the two composites with the
+comparisons. -/
+theorem isLift_iff {M : BrownModel B b H R P ind} {N : BrownModel B' b' H R Q indQ} {φ : C(B, B')}
+    {hb : φ b = b'}
+    {ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle} :
+    M.IsLift N ν ↔ ∃ k : P → cubicalChainModule (MoorePathFrom B' b') H R,
+      (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1)) ∧
+      ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+            ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+        cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
+          linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) :=
+  .rfl
+
+/-- **Every based map lifts to a continuation cocycle between Brown models**:
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, in terms of
+`TauCeti.BrownModel.IsLift`. -/
+theorem exists_isLift (M : BrownModel B b H R P ind) (N : BrownModel B' b' H R Q indQ)
+    (φ : C(B, B')) (hb : φ b = b') :
+    ∃ ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle,
+      M.IsLift N ν :=
+  M.exists_rowFiniteContinuationCocycle_map_homotopy N φ hb
 
 end BrownModel
 

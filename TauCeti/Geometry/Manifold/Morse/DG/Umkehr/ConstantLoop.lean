@@ -102,42 +102,6 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
 
-/-- If the direct map of a row-finite continuation cocycle `ψ` kills a class `z` with `r • z ≠ 0`,
-then so does the direct map of `ψ` out of the DG Morse complex. -/
-private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
-    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {f : M → ℝ} (hX : IsAdaptedPseudoGradient f X)
-    (hf : IsMorse 𝓘(ℝ, E) f) {ι : Type} {c : ι → ℝ}
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y₀ Y : Type} [TopologicalSpace Y₀] [TopologicalSpace Y] {θ : C(M, Y₀)} {x₀ : Y₀} {y₀ : Y}
-    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = x₀) (g : C(Y₀, Y)) (hg : g x₀ = y₀)
-    {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
-    {P : Type} {indP : P → ℤ}
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
-    (ψ : RowFiniteContinuationCocycle
-      ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R g hg)) m)
-    (𝓕 : DGLocalSystem Y y₀ R) (r : R) (i : ℤ)
-    (h : ∃ z, (homologyMap (ψ.directMap 𝓕) i).hom z = 0 ∧ r • z ≠ 0) :
-    ∃ z, (homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ g hg ψ 𝓕) i).hom z = 0 ∧
-      r • z ≠ 0 := by
-  obtain ⟨z, hz, hrz⟩ := h
-  let I := (hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexIsoToRowFinite
-    ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
-  let e := (homologyMapIso I i).toLinearEquiv
-  refine ⟨e.symm z, ?_, fun h0 ↦ hrz ?_⟩
-  · have h1 : (homologyMap I.hom i ≫ homologyMap (ψ.directMap 𝓕) i).hom (e.symm z) = 0 := by
-      rw [ModuleCat.hom_comp, LinearMap.comp_apply, ← homologyMapIso_hom,
-        ← Iso.toLinearEquiv_apply, e.apply_symm_apply]
-      exact hz
-    rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
-    -- The DG Morse complex is the twisted complex of `I` by definition (`dgMorseComplex_def`).
-    exact h1
-  · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
-
 namespace IsMorseSmaleMap
 
 /-! ### The integral degree -/
