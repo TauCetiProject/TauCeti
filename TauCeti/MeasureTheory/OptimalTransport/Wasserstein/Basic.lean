@@ -1139,7 +1139,7 @@ end Bridge
 
 section SecondMoment
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
   [SecondCountableTopology E]
 
 /-- Laws with finite second moment have finite transport cost for `‖x - y‖ ^ 2 / 2`: the cost is
