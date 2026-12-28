@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Continuation
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Map
-public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
+import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange.SpectralSequence
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.Fibration
 import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase.ApproximationIndependence
 
@@ -51,11 +50,6 @@ general: the first page of the index spectral sequence is a sum over the generat
 the Serre spectral sequence a sum over the cells of a CW approximation. The isomorphism is not
 claimed to be induced by the fibration comparison of `M`, nor to be natural in `p`.
 
-## Main definitions
-
-* `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSquareIso`: change of base for the index
-  spectral sequence of a cocycle over loop chains with coefficients in the chains on the fibre.
-
 ## Main results
 
 * `TauCeti.BrownModel.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`: over a
@@ -82,53 +76,6 @@ namespace TauCeti
 open MooreReplacement
 
 universe u
-
-/-! ### Change of base -/
-
-namespace RowFiniteTwistingCocycle
-
-variable {W B E' E : Type u} [TopologicalSpace W] [TopologicalSpace B] [TopologicalSpace E']
-  [TopologicalSpace E] {w : W} {b : B} {R : Type u} [CommRing R] {P : Type*} {ind : P → ℤ}
-  (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra W w R)
-    (cubicalChainGrading (MooreLoopSpace W w) R) (cubicalChainDifferential (MooreLoopSpace W w) R)
-    P ind)
-  (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0) {a : ℤ} (ha : ∀ x, a < ind x) (φ : C(W, B))
-  (hb : φ w = b) {p' : C(E', W)} {p : C(E, B)} (h : C(E', E)) (hsq : p.comp h = φ.comp p')
-  (hF : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h φ hsq hb))
-
-/-- **Change of base for the index spectral sequence with coefficients in the chains on the
-fibre.** Let `φ : W → B` be a map with `φ w = b`, `m` a one-sided row-finite twisting cocycle over
-the loop chains `C_*(Ω_w W)`, such as the cocycle of a Brown model, whose generators have indices
-bounded below, and `p ∘ h = φ ∘ p'` a commutative square from `p' : E' → W` to `p : E → B` inducing
-a quasi-isomorphism `C_*(F'_{p'}) → φ^* C_*(F'_p)` of DG local systems. Then the index spectral
-sequence of `m` with coefficients in the chains on the fibre of the Moore-path replacement of `p'`
-is isomorphic, on every page, to that of the image cocycle `C_*(Ωφ) ∘ m` with coefficients in the
-chains on the fibre of the Moore-path replacement of `p`. -/
-def indexSpectralSequenceSquareIso :
-    m.indexSpectralSequence
-        (cubicalChainModule_isDGRightModule (Fiber p' w) (MooreLoopSpace W w) R) hm ≅
-      (m.map (loopChainMap R φ hb)).indexSpectralSequence
-        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (m.map_m_eq_zero_of_le _ hm) :=
-  haveI := m.isIso_indexSpectralSequenceCoefficientMap _ _ hm ha
-    (isQuasiIso_fibrationLocalSystemSquareMapRestrict R h φ hsq hb hF)
-  asIso (m.indexSpectralSequenceCoefficientMap _ _ hm
-      (fibrationLocalSystemSquareMapRestrict R h φ hsq hb)) ≪≫
-    m.indexSpectralSequenceRestrictScalarsIso (loopChainMap R φ hb) _ hm
-
-/-- The change of base isomorphism is the morphism induced by the morphism
-`C_*(F'_{p'}) → φ^* C_*(F'_p)` of coefficients, followed by the identification of the index spectral
-sequence with coefficients in a restriction of scalars. -/
-@[simp]
-theorem indexSpectralSequenceSquareIso_hom :
-    (m.indexSpectralSequenceSquareIso hm ha φ hb h hsq hF).hom =
-      m.indexSpectralSequenceCoefficientMap _ _ hm
-          (fibrationLocalSystemSquareMapRestrict R h φ hsq hb) ≫
-        (m.indexSpectralSequenceRestrictScalarsIso (loopChainMap R φ hb)
-          (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) hm).hom :=
-  (rfl)
-
-end RowFiniteTwistingCocycle
 
 /-! ### Brown models over a path-connected base -/
 

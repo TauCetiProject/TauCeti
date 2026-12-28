@@ -40,7 +40,10 @@ homology are computed from those of the original fibration.
 For arbitrary maps `p` and `p'` the morphism is a quasi-isomorphism as soon as `h` and `g` are weak
 homotopy equivalences, since the map of Moore-path fibres is then a weak homotopy equivalence. This
 covers the base change of a Serre fibration along a weak homotopy equivalence, such as a CW
-approximation of the base.
+approximation of the base. The resulting change of base for index spectral sequences with
+coefficients in the chains on the fibre is
+`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSquareIso`, in
+`TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange.SpectralSequence`.
 
 ## Main definitions
 
