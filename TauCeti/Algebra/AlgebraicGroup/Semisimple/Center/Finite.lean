@@ -26,8 +26,8 @@ the component group and of the nilpotent thickening then gives finiteness of the
 finiteness descends to the ground field.
 
 Over an algebraically closed field the points of the scheme-theoretic center are the elements of the
-center of the group of points, so the latter is a finite group. Hence a semisimple closed subgroup of
-an affine group has only finitely many points that are central in the ambient group.
+center of the group of points, so the latter is a finite group. Hence a semisimple closed subgroup
+of an affine group has only finitely many points that are central in the ambient group.
 
 ## References
 

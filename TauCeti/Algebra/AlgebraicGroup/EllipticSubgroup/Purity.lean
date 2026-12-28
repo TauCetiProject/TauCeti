@@ -34,10 +34,10 @@ suppose that `Γ` preserves the weight filtration of `γ` on one faithful repres
 file proves:
 
 * `γ` has a single weight on every simple representation of `J`;
-* if only finitely many points of `N` are central in `J(k)`, for example if `N` is semisimple, **then
-  `γ` is pure of weight `0` on every representation of `J`**, and the real part of its semisimple
-  part vanishes. For a parameter `σ` the second statement says that the Satake parameter at the
-  place is tempered.
+* if only finitely many points of `N` are central in `J(k)`, for example if `N` is semisimple,
+  **then `γ` is pure of weight `0` on every representation of `J`**, and the real part of its
+  semisimple part vanishes. For a parameter `σ` the second statement says that the Satake
+  parameter at the place is tempered.
 
 A cocharacter `λ` of `J` takes values in `N`, because `kˣ` is divisible and `N(k)` has finite index.
 If `Γ` lies in the dynamic parabolic subgroup `P(λ)`, then `λ` is central by
