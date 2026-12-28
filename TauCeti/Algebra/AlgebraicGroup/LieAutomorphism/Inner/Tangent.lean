@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent.Map
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Killing.GeneratedByNilpotent
 
 /-!
@@ -28,10 +27,11 @@ identifies it, together with its adjoint action, with `L` and the group `Int(L)`
   nilpotent `ad x`, these generate `L`, and it consists of derivations of `L`, which are inner;
 * hence `L` is Lie-isomorphic to the Lie algebra of `G`
   (`TauCeti.LieAutomorphism.innerTangentLieEquiv`), through `x ↦ ad x`;
-* the rational points of `G` form the group `Int(L)`
-  (`TauCeti.LieAutomorphism.innerPointsMulEquiv`);
-* under these identifications the adjoint action of `G(k)` on its Lie algebra is the action of
-  `Int(L)` on `L` (`TauCeti.LieAutomorphism.basePointsRepresentation_innerTangentLieEquiv`).
+* under this identification, and that of the rational points of `G` with the group `Int(L)`
+  (`TauCeti.LieAutomorphism.innerPointsMulEquiv`, in
+  `TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.Basic`), the adjoint action of `G(k)` on
+  its Lie algebra is the action of `Int(L)` on `L`
+  (`TauCeti.LieAutomorphism.basePointsRepresentation_innerTangentLieEquiv`).
 
 So statements about the adjoint orbits of an affine algebraic group with Killing Lie algebra,
 such as the finiteness of nilpotent orbits, become statements about `Int(L)`-orbits in `L`.
@@ -100,7 +100,7 @@ theorem mem_map_lieSubalgebra_innerHopfIdeal_iff (X : Matrix (Fin n) (Fin n) k) 
           ((LinearMap.toMatrixAlgEquiv b).toLieEquiv.toLieHom.comp (ad k L)) :=
       LieSubalgebra.lieSpan_le.mpr fun y hy ↦
         toMatrixAlgEquiv_ad_mem_map_lieSubalgebra_innerHopfIdeal b hy
-    rw [IsKilling.lieSpan_setOf_isNilpotent_ad_eq_top] at hle
+    rw [LieAlgebra.IsKilling.lieSpan_setOf_isNilpotent_ad_eq_top] at hle
     exact hle (LieSubalgebra.mem_top x)
 
 /-- The matrix-valued adjoint representation `x ↦ [ad x]_b`. -/
@@ -108,42 +108,34 @@ private noncomputable abbrev adMatrix : L →ₗ⁅k⁆ Matrix (Fin n) (Fin n) k
   (LinearMap.toMatrixAlgEquiv b).toLieEquiv.toLieHom.comp (ad k L)
 
 omit [CharZero k] [IsAlgClosed k] in
-/-- The adjoint representation is faithful, the centre of `L` being trivial. -/
+/-- The adjoint representation is faithful, the radical of `L` being trivial. -/
 private theorem adMatrix_injective : Function.Injective (adMatrix b) := by
   have : FiniteDimensional k L := Module.Finite.of_basis b
-  intro x y h
-  have h' : ad k L x = ad k L y := (LinearMap.toMatrixAlgEquiv b).injective h
-  exact LieDerivation.injective_ad_of_center_eq_bot (center_eq_bot k L)
-    (LieDerivation.ext fun z ↦ by simpa using LinearMap.congr_fun h' z)
-
-/-- The differential of the inclusion of the inner automorphism group scheme into `GLₙ`, with
-values in `𝔤𝔩ₙ(k)`. -/
-private noncomputable abbrev tangentMatrixHom :
-    Derivation k (GeneralLinear.coordinateHopfAlgebra k n ⧸ (innerHopfIdeal b).toIdeal)
-        (Bialgebra.CounitAlgebra k
-          (GeneralLinear.coordinateHopfAlgebra k n ⧸ (innerHopfIdeal b).toIdeal) k) →ₗ⁅k⁆
-      Matrix (Fin n) (Fin n) k :=
-  (GeneralLinear.tangentLieEquivMatrix n).toLieHom.comp (innerHopfIdeal b).quotientLieHom
+  exact (LinearMap.toMatrixAlgEquiv b).injective.comp
+    ((LieHom.ker_eq_bot _).mp (ad_ker_eq_bot_of_hasTrivialRadical k L))
 
 omit [IsAlgClosed k] [IsKilling k L] in
-/-- The differential of the inclusion of the inner automorphism group scheme is injective. -/
-private theorem tangentMatrixHom_injective : Function.Injective (tangentMatrixHom b) :=
-  (GeneralLinear.tangentLieEquivMatrix n).injective.comp
-    (HopfIdeal.quotientLieHom_injective (innerHopfIdeal b))
+/-- The matrix of the image of a tangent vector of the inner automorphism group scheme in `GLₙ`. -/
+private theorem tangentMatrixLieHom_mkBialgHom_apply
+    (d : Derivation k (GeneralLinear.coordinateHopfAlgebra k n ⧸ (innerHopfIdeal b).toIdeal)
+      (Bialgebra.CounitAlgebra k
+        (GeneralLinear.coordinateHopfAlgebra k n ⧸ (innerHopfIdeal b).toIdeal) k)) :
+    GeneralLinear.tangentMatrixLieHom (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal) d =
+      GeneralLinear.tangentMatrix n ((innerHopfIdeal b).quotientLieHom d) := by
+  rw [GeneralLinear.tangentMatrixLieHom_apply, HopfIdeal.quotientLieHom_apply]
 
 /-- The matrices of `ad L` are exactly the tangent matrices of the inner automorphism group
 scheme. -/
-private theorem range_adMatrix : (adMatrix b).range = (tangentMatrixHom b).range := by
+private theorem range_adMatrix : (adMatrix b).range =
+    (GeneralLinear.tangentMatrixLieHom (B := k)
+      (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal)).range := by
   ext X
   rw [LieHom.mem_range, LieHom.mem_range]
   have h := mem_map_lieSubalgebra_innerHopfIdeal_iff b X
-  rw [LieSubalgebra.mem_map, HopfIdeal.lieSubalgebra_eq_range] at h
-  constructor
-  · intro hX
-    obtain ⟨_, ⟨d, rfl⟩, hd⟩ := h.mpr hX
-    exact ⟨d, hd⟩
-  · rintro ⟨d, rfl⟩
-    exact h.mp ⟨_, ⟨d, rfl⟩, rfl⟩
+  simp only [LieSubalgebra.mem_map, HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range,
+    LieEquiv.coe_toLieHom, GeneralLinear.tangentLieEquivMatrix_apply, exists_exists_eq_and] at h
+  simp only [tangentMatrixLieHom_mkBialgHom_apply]
+  exact h.symm
 
 /-- **The Lie algebra of the inner automorphism group scheme is `L`.** Over an algebraically closed
 field of characteristic zero, when `L` has nondegenerate Killing form, `L` is Lie-isomorphic to the
@@ -155,91 +147,57 @@ noncomputable def innerTangentLieEquiv :
       (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))) :=
   ((adMatrix b).equivRangeOfInjective (adMatrix_injective b)).trans <|
     (LieEquiv.ofEq _ _ (congrArg _ (range_adMatrix b))).trans <|
-      ((tangentMatrixHom b).equivRangeOfInjective (tangentMatrixHom_injective b)).symm.trans
+      ((GeneralLinear.tangentMatrixLieHom
+        (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal)).equivRangeOfInjective
+          (GeneralLinear.tangentMatrixLieHom_injective_of_surjective _
+            Ideal.Quotient.mk_surjective)).symm.trans
         Derivation.cotangentDualLieEquiv.symm
 
 /-- The tangent vector attached to `x` by `TauCeti.LieAutomorphism.innerTangentLieEquiv` has, as
 a tangent vector of `GLₙ`, the matrix of `ad x`. -/
+-- Not `@[simp]`: `Derivation.cotangentDualLieEquiv_apply` and
+-- `TauCeti.HopfIdeal.cotangentLinearEquiv_comp_quotientCotangentMap` rewrite the left-hand side
+-- first.
 theorem tangentMatrix_innerTangentLieEquiv (x : L) :
     GeneralLinear.tangentMatrix n ((innerHopfIdeal b).quotientLieHom
         (Derivation.cotangentDualLieEquiv (innerTangentLieEquiv b x))) =
       LinearMap.toMatrixAlgEquiv b (ad k L x) := by
   rw [innerTangentLieEquiv, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.trans_apply,
-    LieEquiv.apply_symm_apply, ← GeneralLinear.tangentLieEquivMatrix_apply]
+    LieEquiv.apply_symm_apply, ← tangentMatrixLieHom_mkBialgHom_apply]
   set y := (LieEquiv.ofEq _ _ (congrArg _ (range_adMatrix b)))
     ((adMatrix b).equivRangeOfInjective (adMatrix_injective b) x)
   have hy := congrArg Subtype.val
-    (((tangentMatrixHom b).equivRangeOfInjective (tangentMatrixHom_injective b)).apply_symm_apply y)
+    (((GeneralLinear.tangentMatrixLieHom
+      (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal)).equivRangeOfInjective
+        (GeneralLinear.tangentMatrixLieHom_injective_of_surjective _
+          Ideal.Quotient.mk_surjective)).apply_symm_apply y)
   rw [LieHom.equivRangeOfInjective_apply] at hy
   exact hy
 
+/-- The element of `L` attached to a tangent vector `v` by the inverse of
+`TauCeti.LieAutomorphism.innerTangentLieEquiv` is the one whose `ad` has the matrix of `v`, as a
+tangent vector of `GLₙ`. -/
+@[simp]
+theorem toMatrixAlgEquiv_ad_innerTangentLieEquiv_symm
+    (v : Module.Dual k (Bialgebra.CotangentSpace k
+      (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b)))) :
+    LinearMap.toMatrixAlgEquiv b (ad k L ((innerTangentLieEquiv b).symm v)) =
+      GeneralLinear.tangentMatrix n ((innerHopfIdeal b).quotientLieHom
+        (Derivation.cotangentDualLieEquiv v)) := by
+  rw [← tangentMatrix_innerTangentLieEquiv, LieEquiv.apply_symm_apply]
+
 end Field
-
-section Points
-
-variable [Field k] [CharZero k] [IsAlgClosed k] [LieAlgebra k L] [LieAlgebra ℚ L]
-  (b : Module.Basis (Fin n) k L)
-
-/-- **The rational points of the inner automorphism group scheme form `Int(L)`.** Over an
-algebraically closed field of characteristic zero, a rational point of the closed subgroup scheme
-of `GLₙ` generated by the `exp (t ad x)` is, through its matrix in the basis `b`, an element of the
-group `Int(L)` of inner automorphisms, and this is a group isomorphism. -/
-noncomputable def innerPointsMulEquiv :
-    WithConv (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n)
-      (innerHopfIdeal b) →ₐ[k] k) ≃* intLieAlgebra k L :=
-  (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (innerHopfIdeal b) (CommAlgCat.of k k)).trans <|
-    (MulEquiv.subgroupCongr (hopfIdealPointsSubgroup_innerHopfIdeal_eq_map_intLieAlgebra b)).trans
-      ((intLieAlgebra k L).equivMapOfInjective _
-        (Matrix.GeneralLinearGroup.toLin' b).symm.injective).symm
-
-/-- The matrix in the basis `b` of the inner automorphism attached to a rational point is the
-matrix of the point in `GLₙ`. -/
-theorem toLin'_symm_innerPointsMulEquiv
-    (g : WithConv (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n)
-      (innerHopfIdeal b) →ₐ[k] k)) :
-    (Matrix.GeneralLinearGroup.toLin' b).symm (innerPointsMulEquiv b g) =
-      GeneralLinear.pointsMulEquiv n (CommHopfAlgCat.quotientPointsHom
-        (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b) (CommAlgCat.of k k) g) := by
-  rw [← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply, innerPointsMulEquiv,
-    MulEquiv.trans_apply, MulEquiv.trans_apply]
-  set h := MulEquiv.subgroupCongr (hopfIdealPointsSubgroup_innerHopfIdeal_eq_map_intLieAlgebra b)
-    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (innerHopfIdeal b) (CommAlgCat.of k k) g)
-  have hh := congrArg Subtype.val (((intLieAlgebra k L).equivMapOfInjective _
-    (Matrix.GeneralLinearGroup.toLin' b).symm.injective).apply_symm_apply h)
-  rw [Subgroup.coe_equivMapOfInjective_apply] at hh
-  exact hh
-
-end Points
 
 section Adjoint
 
 variable [Field k] [CharZero k] [IsAlgClosed k] [LieAlgebra k L] [IsKilling k L] [LieAlgebra ℚ L]
   (b : Module.Basis (Fin n) k L)
 
-omit [CharZero k] [IsAlgClosed k] [IsKilling k L] in
-/-- Conjugating the matrix of `ad x` by the matrix of an inner automorphism `γ` gives the matrix of
-`ad (γ x)`. -/
-private theorem toLin'_symm_mul_toMatrixAlgEquiv_ad_mul_inv (γ : intLieAlgebra k L) (x : L) :
-    ((Matrix.GeneralLinearGroup.toLin' b).symm γ : Matrix (Fin n) (Fin n) k) *
-        LinearMap.toMatrixAlgEquiv b (ad k L x) *
-        (((Matrix.GeneralLinearGroup.toLin' b).symm γ)⁻¹ : GL (Fin n) k) =
-      LinearMap.toMatrixAlgEquiv b (ad k L ((γ : LinearMap.GeneralLinearGroup k L) • x)) := by
-  have hγ : (γ : LinearMap.GeneralLinearGroup k L) =
-      LinearMap.GeneralLinearGroup.ofLinearEquiv (intLieAlgebraLieEquiv γ).toLinearEquiv :=
-    Units.ext (LinearMap.ext fun y ↦ (intLieAlgebraLieEquiv_apply γ y).symm)
-  rw [← map_inv, hγ, ← LinearMap.GeneralLinearGroup.ofLinearEquiv_inv,
-    Module.Basis.toLin'_symm_ofLinearEquiv, Module.Basis.toLin'_symm_ofLinearEquiv,
-    Module.Basis.coe_toGL, Module.Basis.coe_toGL, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
-    LinearMap.toMatrixAlgEquiv_eq_toMatrix, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul,
-    LinearMap.GeneralLinearGroup.ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv,
-    ← conj_ad_apply]
-  -- Both sides are now the same matrix, up to unfolding the coercion of `intLieAlgebraLieEquiv γ`.
-  rfl
-
 /-- **The adjoint action of the inner automorphism group scheme is the action of `Int(L)`.**
 Under the identification `TauCeti.LieAutomorphism.innerTangentLieEquiv` of `L` with the Lie algebra
 of the inner automorphism group scheme, a rational point acts by the adjoint representation as the
 corresponding inner automorphism `TauCeti.LieAutomorphism.innerPointsMulEquiv b g` acts on `L`. -/
+@[simp]
 theorem basePointsRepresentation_innerTangentLieEquiv
     (g : WithConv (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n)
       (innerHopfIdeal b) →ₐ[k] k)) (x : L) :
@@ -253,25 +211,15 @@ theorem basePointsRepresentation_innerTangentLieEquiv
   let _ := Derivation.adjointComodule (R := k)
     (H := CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))
   -- Both sides are compared through their matrices as tangent vectors of `GLₙ`.
-  have hΦ : Function.Injective fun v : Module.Dual k (Bialgebra.CotangentSpace k
-      (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k n) (innerHopfIdeal b))) ↦
-      GeneralLinear.tangentMatrix n ((innerHopfIdeal b).quotientLieHom
-        (Derivation.cotangentDualLieEquiv v)) := by
-    intro v w h
-    refine Derivation.cotangentDualLieEquiv.injective
-      (HopfIdeal.quotientLieHom_injective (innerHopfIdeal b)
-        ((GeneralLinear.tangentLinearEquivMatrix n).injective ?_))
-    simpa only [GeneralLinear.tangentLinearEquivMatrix_apply, LieEquiv.coe_toLieHom] using h
+  have hΦ := (GeneralLinear.tangentMatrixLieHom_injective_of_surjective (B := k)
+    (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal) Ideal.Quotient.mk_surjective).comp
+      Derivation.cotangentDualLieEquiv.injective
   have hP : BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (innerHopfIdeal b).toIdeal) g =
       CommHopfAlgCat.quotientPointsHom (GeneralLinear.coordinateHopfAlgebra k n)
         (innerHopfIdeal b) (CommAlgCat.of k k) g := by
-    apply WithConv.ofConv_injective
-    ext h
-    rw [CommHopfAlgCat.quotientPointsHom_apply_apply, BialgHom.mapDomain_apply_apply]
-    -- Both quotient maps are `Ideal.Quotient.mk` of the underlying ideal.
-    rfl
+    rw [CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
   apply hΦ
-  dsimp only
+  simp only [Function.comp_apply, LieEquiv.coe_toLieHom, tangentMatrixLieHom_mkBialgHom_apply]
   -- The adjoint action of the point is conjugation by its matrix in `GLₙ`.
   rw [tangentMatrix_innerTangentLieEquiv,
     ← Derivation.cotangentDualLieEquiv.symm_apply_apply (innerTangentLieEquiv b x),
@@ -279,7 +227,13 @@ theorem basePointsRepresentation_innerTangentLieEquiv
     HopfIdeal.quotientLieHom_adDerivation, GeneralLinear.tangentMatrix_adDerivation,
     tangentMatrix_innerTangentLieEquiv, Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
     GeneralLinear.counitPointsMulEquiv_pointsMulEquiv_symm, hP, ← toLin'_symm_innerPointsMulEquiv]
-  exact toLin'_symm_mul_toMatrixAlgEquiv_ad_mul_inv b _ x
+  -- The matrix of `γ ∈ Int(L)` is that of the Lie automorphism `intLieAlgebraLieEquiv γ`.
+  set γ := innerPointsMulEquiv b g
+  have hγ : (γ : LinearMap.GeneralLinearGroup k L) =
+      LinearMap.GeneralLinearGroup.ofLinearEquiv (intLieAlgebraLieEquiv γ).toLinearEquiv :=
+    Units.ext (LinearMap.ext fun y ↦ (intLieAlgebraLieEquiv_apply γ y).symm)
+  rw [← intLieAlgebraLieEquiv_apply, hγ, Module.Basis.toLin'_symm_ofLinearEquiv]
+  exact b.toGL_mul_toMatrixAlgEquiv_ad_mul_inv _ x
 
 end Adjoint
 

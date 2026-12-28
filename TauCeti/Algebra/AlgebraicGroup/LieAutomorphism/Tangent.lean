@@ -103,10 +103,7 @@ theorem exists_toMatrixAlgEquiv_ad_eq_tangentMatrix
   set f := Matrix.toLin b b (GeneralLinear.tangentMatrix n d)
   have hf := (mem_lieSubalgebra_definingHopfIdeal_bracketMatrix_iff b d).mp hd
   let D : LieDerivation k L L :=
-    { f with
-      leibniz' := fun x y ↦ by
-        change f ⁅x, y⁆ = ⁅x, f y⁆ - ⁅y, f x⁆
-        rw [hf, ← lie_skew (f x) y, sub_eq_add_neg, add_comm] }
+    ⟨f, fun x y ↦ by rw [hf, ← lie_skew (f x) y, sub_eq_add_neg, add_comm]⟩
   obtain ⟨x, hx⟩ := LieDerivation.IsKilling.exists_eq_ad D
   refine ⟨x, ?_⟩
   rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, ← LinearMap.toMatrix_toLin b b
