@@ -26,10 +26,9 @@ probability `1 - 1/q`. Over `𝔽_p` these are the probabilities that an integra
 discriminant prime to `p`, the valuation-zero part of the local densities of binary forms with
 squarefree discriminant.
 
-The same count of squarefree polynomials gives the quartic case
-`TauCeti.BinaryQuartic.ncard_setOf_disc_ne_zero` and the even-degree count
-`TauCeti.card_hyperellipticPolynomials`; this file states it through `Polynomial.formDiscr` in
-every degree.
+The quartic count `TauCeti.BinaryQuartic.ncard_setOf_disc_ne_zero` is the case `n = 4`, and the
+same count of squarefree polynomials gives the even-degree count
+`TauCeti.card_hyperellipticPolynomials`.
 
 ## Main results
 

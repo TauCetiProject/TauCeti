@@ -10,12 +10,14 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.FieldTheory.Perfect
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Stickelberger
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Local discriminant proportions of monic polynomials
@@ -116,15 +118,8 @@ theorem monicProportion_nonneg (n : ℕ) (p : ℕ+) (j : ℕ) : 0 ≤ monicPropo
 /-- The proportion `ν_j(n, p)` is at most one: there are `p ^ ((j + 1) * n)` tuples of `n` residues
 modulo `p ^ (j + 1)`. -/
 theorem monicProportion_le_one (n : ℕ) (p : ℕ+) (j : ℕ) : monicProportion n p j ≤ 1 := by
-  rw [monicProportion_def]
-  refine div_le_one_of_le₀ ?_ (by positivity)
-  calc (Nat.card {c : Fin n → ZMod ((p : ℕ) ^ (j + 1)) // _} : ℝ)
-      ≤ Nat.card (Fin n → ZMod ((p : ℕ) ^ (j + 1))) := by
-        exact_mod_cast Finite.card_subtype_le _
-    _ = (p : ℝ) ^ ((j + 1) * n) := by
-        rw [Nat.card_fun, Nat.card_zmod, Nat.card_fin]
-        push_cast
-        ring
+  rw [monicProportion_def, ← ZMod.natCard_fun_fin_pow]
+  exact Nat.card_div_card_le_one_of_injective _ Subtype.val_injective
 
 /-- In degrees `0` and `1` the discriminant is `1`, so at every modulus `p > 1` the proportion
 `ν_j(n, p)` is `1` in valuation `j = 0` and `0` in every valuation `j ≥ 1`. -/

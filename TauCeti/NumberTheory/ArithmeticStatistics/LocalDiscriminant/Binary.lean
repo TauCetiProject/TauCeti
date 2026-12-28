@@ -9,9 +9,11 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 import TauCeti.Algebra.MvPolynomial.ZMod
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.FieldTheory.Finite.BinaryFormDiscriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Stickelberger
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The local proportion of binary forms with squarefree discriminant
@@ -97,15 +99,8 @@ theorem binaryLocalProportion_nonneg (n : ℕ) (p : ℕ+) : 0 ≤ binaryLocalPro
 /-- The proportion `α_n(p)` is at most one: there are `p ^ (2 (n + 1))` tuples of `n + 1` residues
 modulo `p ^ 2`. -/
 theorem binaryLocalProportion_le_one (n : ℕ) (p : ℕ+) : binaryLocalProportion n p ≤ 1 := by
-  rw [binaryLocalProportion_def]
-  refine div_le_one_of_le₀ ?_ (by positivity)
-  calc (Nat.card {a : Fin (n + 1) → ZMod ((p : ℕ) ^ 2) // _} : ℝ)
-      ≤ Nat.card (Fin (n + 1) → ZMod ((p : ℕ) ^ 2)) := by
-        exact_mod_cast Finite.card_subtype_le _
-    _ = (p : ℝ) ^ (2 * (n + 1)) := by
-        rw [Nat.card_fun, Nat.card_zmod, Nat.card_fin]
-        push_cast
-        ring
+  rw [binaryLocalProportion_def, ← ZMod.natCard_fun_fin_pow]
+  exact Nat.card_div_card_le_one_of_injective _ Subtype.val_injective
 
 /-- **The local proportion through integral lifts.** The numerator of `α_n(p)` counts the tuples
 of residues modulo `p ^ 2` whose canonical integral representatives have discriminant `Δ_n` not

@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Data.Set.Card
 public import TauCeti.NumberTheory.BinaryQuartic.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.FieldTheory.Finite.BinaryFormDiscriminant
 import TauCeti.NumberTheory.BinaryQuartic.Dehomogenize
-import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 
 /-!
 # Nonsingular binary quartic forms over a finite field
@@ -20,11 +20,11 @@ discriminant, in every characteristic. This is the count of nonsingular quartics
 and Shankar compare with the size of `PGL₂(𝔽_q)` times the number of invariant pairs `(I, J)` of
 nonzero discriminant, in order to show that every nonsingular quartic over `𝔽_p` is soluble.
 
-A form `f` has `Δ(f) ≠ 0` exactly when its dehomogenization `f(X, 1)` is squarefree of degree
-four or three (`TauCeti.BinaryQuartic.disc_ne_zero_iff`, finite fields being perfect). The
-dehomogenization identifies binary quartics with the polynomials of degree at most four, and
-there are `(q - 1)(q⁴ - q²)` squarefree polynomials of degree four or three
-(`Polynomial.ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le`).
+The discriminant `Δ(f)` is the discriminant of `f(X, 1)` as a binary form of degree four
+(`TauCeti.BinaryQuartic.disc_eq_formDiscr_dehomogenize`), and the dehomogenization identifies
+binary quartics with the polynomials of degree at most four. So this is the case `n = 4` of the
+count of `(q - 1)(qⁿ - qⁿ⁻²)` binary forms of degree `n ≥ 3` with nonzero discriminant
+(`Polynomial.ncard_setOf_formDiscr_ne_zero_of_three_le`).
 
 ## References
 
@@ -46,23 +46,16 @@ variable (K : Type*) [Field K] [Finite K]
 theorem ncard_setOf_disc_ne_zero :
     {f : BinaryQuartic K | f.disc ≠ 0}.ncard =
       Nat.card K ^ 2 * (Nat.card K + 1) * (Nat.card K - 1) ^ 2 := by
-  let S : Set K[X] := {g | Squarefree g ∧ (g.natDegree = 4 ∨ g.natDegree = 4 - 1)}
+  let S : Set K[X] := {g | g.natDegree ≤ 4 ∧ g.formDiscr 4 ≠ 0}
   have hS : {f : BinaryQuartic K | f.disc ≠ 0} = dehomogenize ⁻¹' S := by
     ext f
-    have := f.natDegree_dehomogenize_le
-    simp only [Set.mem_ofPred_eq, disc_ne_zero_iff, PerfectField.separable_iff_squarefree,
-      Set.mem_preimage, S]
-    by_cases hsq : Squarefree f.dehomogenize
-    · simp only [hsq, true_and, and_true]
-      omega
-    · simp [hsq]
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, S, disc_eq_formDiscr_dehomogenize,
+      natDegree_dehomogenize_le, true_and]
   have hrange : S ⊆ Set.range dehomogenize := by
     rw [range_dehomogenize]
-    rintro g ⟨-, hg⟩
-    rw [Set.mem_ofPred_eq]
-    omega
+    exact Set.ofPred_subset_ofPred.2 fun _ hg ↦ hg.1
   rw [hS, Set.ncard_preimage_of_injective_subset_range dehomogenize_injective hrange,
-    ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le K (by norm_num)]
+    ncard_setOf_formDiscr_ne_zero_of_three_le K (by norm_num)]
   -- With `q = r + 1`, `r ((r + 1)⁴ - (r + 1)²)` is `(r + 1)² (r + 2) r²`.
   obtain ⟨r, hr⟩ : ∃ r, Nat.card K = r + 1 := Nat.exists_eq_succ_of_ne_zero Nat.card_pos.ne'
   rw [hr, Nat.add_sub_cancel, Nat.sub_eq_of_eq_add (show (r + 1) ^ 4 =
