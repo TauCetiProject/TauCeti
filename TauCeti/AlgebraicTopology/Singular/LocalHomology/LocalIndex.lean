@@ -75,8 +75,12 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   in any open neighbourhood isolating `x` in its fibre.
 * `TauCeti.HomologicalOrientation.localIndex_congr`: maps agreeing near `x` have the same local
   index at `x`.
+* `TauCeti.HomologicalOrientation.localIndex_eq_of_homotopy`: maps joined by a homotopy taking the
+  value at `x` only at `x` have the same local index at `x`.
 * `TauCeti.HomologicalOrientation.localIndex_comap`: the local index is natural under open
   embeddings of the source and target, with the pulled-back orientations.
+* `TauCeti.HomologicalOrientation.localIndex_comap_opens`: the local index of a map defined on an
+  open subset is unchanged by restriction to a smaller one.
 * `TauCeti.HomologicalOrientation.comap_eq_iff_localIndex_eq_one`: an open embedding pulls the
   target orientation back to the source orientation if and only if it has local index `1`
   everywhere in the model dimension.
@@ -306,6 +310,19 @@ theorem localIndex_eq_iff_of_preimage_subset (hF : finrank ℝ F = n) (f : C(M, 
   -- `f.comp ⟨Subtype.val, _⟩` is `f.restrict univ` by definition.
   rfl
 
+/-- **Homotopy invariance of the local index.** If `f` and `g` send `x` to `y` and are joined by a
+homotopy that takes the value `y` only at `x`, they have the same local index at `x`. -/
+theorem localIndex_eq_of_homotopy (hF : finrank ℝ F = n) {f g : C(M, N)} (H : f.Homotopy g)
+    {x : M} {y : N} (hf : f x = y) (hg : g x = y) (hH : ∀ t z, z ≠ x → H (t, z) ≠ y) :
+    o.localIndex o' f x = o.localIndex o' g x := by
+  have hfx : f ⁻¹' {y} ⊆ {x} := fun z hz ↦
+    by_contra fun h ↦ hH 0 z h ((H.apply_zero z).trans hz)
+  have hgx : g ⁻¹' {y} ⊆ {x} := fun z hz ↦
+    by_contra fun h ↦ hH 1 z h ((H.apply_one z).trans hz)
+  rw [o.localIndex_eq_iff_of_preimage_subset o' hF f hf hfx,
+    localHomologyMap_eq_of_homotopy _ H (fun t z hz ↦ hH t z hz) hfx hgx n]
+  exact (o.localIndex_eq_iff_of_preimage_subset o' hF g hg hgx).1 rfl
+
 /-- **The local index only depends on the orientations at the point and its image**: if `o` and
 `p` agree at `x`, and `o'` and `p'` agree at `f x`, the two local indices of `f` at `x` agree. The
 orientations `p` and `p'` may be read in other model spaces. -/
@@ -459,6 +476,21 @@ theorem localIndex_comap (hF : finrank ℝ F = n) {U V : Type} [TopologicalSpace
         fun z hz ↦ hz.2.trans ((congrArg k hz.1).trans h.self_of_nhds.symm)
     rw [(o.comap hj).localIndex_of_frequently_eq (o'.comap hk) f hf,
       o.localIndex_of_frequently_eq o' g hg]
+
+/-- **The local index of a map of an open subset, restricted further.** Let `f` be defined on an
+open subset `U` of `M`, and let `i : W → U` lift an open embedding `j : W → M`. The local index of
+`f ∘ i` at `w` is that of `f` at `i w`, for the orientations of `W` and `U` pulled back from
+`M`. -/
+theorem localIndex_comap_opens (hF : finrank ℝ F = n) {W : Type} [TopologicalSpace W]
+    [T2Space W] [ChartedSpace E W] {j : W → M} (hj : IsOpenEmbedding j)
+    {U : TopologicalSpace.Opens M} {i : C(W, U)} (hi : ∀ w, (i w : M) = j w) {f : C(U, N)}
+    {f' : C(W, N)} (hf : ∀ w, f (i w) = f' w) (w : W) :
+    (o.comap hj).localIndex o' f' w = (o.comap U.isOpenEmbedding').localIndex o' f (i w) := by
+  have hio : IsOpenEmbedding i :=
+    (IsOpenEmbedding.of_comp_iff i U.isOpenEmbedding').1 ((funext hi : _ ∘ i = j) ▸ hj)
+  have h := (o.comap U.isOpenEmbedding').localIndex_comap o' hF hio IsOpenEmbedding.id (f := f')
+    (g := f) (x := w) (.of_forall hf)
+  rwa [comap_id, comap_comap, comap_congr _ _ hj (funext hi)] at h
 
 /-- **The chain rule for local indices.** If `f x` is isolated in its fibre under `g`, the local
 index of `g ∘ f` at `x` is the product of the local index of `g` at `f x` and that of `f` at `x`.
