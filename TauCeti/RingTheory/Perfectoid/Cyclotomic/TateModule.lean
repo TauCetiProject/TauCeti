@@ -47,6 +47,8 @@ primitive `p`-th root of unity
 * `TauCeti.PreTilt.padicIntEquivTateModule`: the Tate module is free of rank one on a primitive
   root system `ε`; it sends `c` to `c • ε` (`TauCeti.PreTilt.padicIntEquivTateModule_apply`),
   with levels `TauCeti.PreTilt.coe_tateModuleProj_padicIntEquivTateModule`.
+* `PreTilt.IsPrimitiveRootSystem.exists_units_smul_eq`: two primitive root systems differ by a unit
+  of `ℤ_p`.
 
 ## References
 
@@ -274,6 +276,19 @@ theorem coe_tateModuleProj_padicIntEquivTateModule [IsDomain A] (c : ℤ_[p]) (n
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) ε).untilt ^ (c.toZModPow n).val := by
   rw [padicIntEquivTateModule_apply, PadicTateTwist.coe_tateModuleProj_smul,
     coe_tateModuleProj_tateModuleEquiv, hε.coe_toTateSubgroup]
+
+/-- Two primitive root systems of a domain differ by a unit of `ℤ_p`: the corresponding elements of
+the Tate module are unit multiples of each other. -/
+theorem _root_.PreTilt.IsPrimitiveRootSystem.exists_units_smul_eq [IsDomain A] {η : PreTilt A p}
+    (hη : IsPrimitiveRootSystem η) :
+    ∃ u : ℤ_[p]ˣ, (u : ℤ_[p]) • tateModuleEquiv A p hε.toTateSubgroup =
+      tateModuleEquiv A p hη.toTateSubgroup := by
+  let e := (padicIntEquivTateModule hη).trans (padicIntEquivTateModule hε).symm
+  have he : e 1 * e.symm 1 = 1 := by
+    rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+  refine ⟨.mkOfMulEqOne _ _ he, ?_⟩
+  rw [Units.val_mkOfMulEqOne, ← padicIntEquivTateModule_apply, ← padicIntEquivTateModule_one hη]
+  exact (padicIntEquivTateModule hε).apply_symm_apply _
 
 end PrimitiveRootSystem
 

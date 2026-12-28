@@ -15,7 +15,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 Let `R` be a `p`-adically complete ring in which `p` is not a unit. The logarithm
 `ε ↦ log[ε]` is a `ℤ_p`-linear map from the Tate module `ℤ_p(1) = T_p(Rˣ)` to `A_cris`
-(`ACris.Ideal.tateLogarithm`). The image of its rationalization `ℚ_p(1) → B⁺_cris` is the period
+(`ACris.tateLogarithm`). The image of its rationalization `ℚ_p(1) → B⁺_cris` is the period
 line of `B⁺_cris`, and the image of that in `B⁺_max` is the period line of `B⁺_max`. The rings
 `B_cris` and `B_max` are obtained by inverting all nonzero elements of these lines.
 
@@ -57,12 +57,12 @@ a basis, and its rationalization `ℚ_p(1)→BCrisPlus`." -/
 def rationalTateLogarithm :
     ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Rˣ) →ₗ[ℚ_[p]] BCrisPlus p R :=
   ((IsScalarTower.toAlgHom ℤ_[p] (ACris p R) (BCrisPlus p R)).toLinearMap.comp
-    (ACris.Ideal.tateLogarithm p R)).liftBaseChange ℚ_[p]
+    (ACris.tateLogarithm p R)).liftBaseChange ℚ_[p]
 
 @[simp]
 theorem rationalTateLogarithm_tmul (a : ℚ_[p]) (x : TateModule p (Additive Rˣ)) :
     rationalTateLogarithm p R (a ⊗ₜ x) =
-      a • algebraMap (ACris p R) (BCrisPlus p R) (ACris.Ideal.tateLogarithm p R x) := by
+      a • algebraMap (ACris p R) (BCrisPlus p R) (ACris.tateLogarithm p R x) := by
   simp [rationalTateLogarithm]
 
 /-- The cyclotomic period line of `B⁺_cris`: the image of `ℚ_p(1)` under the logarithm.

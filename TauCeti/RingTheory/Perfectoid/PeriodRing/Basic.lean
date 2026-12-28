@@ -85,6 +85,16 @@ instance BCrisPlus.instAlgebraPadic : Algebra ℚ_[p] (BCrisPlus p R) :=
 instance BCrisPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BCrisPlus p R) :=
   Localization.isScalarTower_awayNatCastAlgebra ℤ_[p] ℚ_[p] p (ACris p R)
 
+/-- The scalar multiplication of `ℚ_p` on `B⁺_cris`. This and the next instance are stated separately
+because otherwise the search for them first tries the normed structures of the completion, and can
+time out. -/
+instance BCrisPlus.instSMulPadic : SMul ℚ_[p] (BCrisPlus p R) :=
+  (BCrisPlus.instAlgebraPadic p R).toSMul
+
+/-- The `ℚ_p`-vector space structure of `B⁺_cris`. -/
+instance BCrisPlus.instModulePadic : Module ℚ_[p] (BCrisPlus p R) :=
+  (BCrisPlus.instAlgebraPadic p R).toModule
+
 /-- The rational scalars of `B⁺_max = A_max[1/p]`, extending the `p`-adic integer scalars of
 `A_max`. -/
 instance BMaxPlus.instAlgebraPadic : Algebra ℚ_[p] (BMaxPlus p R) :=
@@ -92,6 +102,16 @@ instance BMaxPlus.instAlgebraPadic : Algebra ℚ_[p] (BMaxPlus p R) :=
 
 instance BMaxPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPlus p R) :=
   Localization.isScalarTower_awayNatCastAlgebra ℤ_[p] ℚ_[p] p (AMax p R)
+
+/-- The scalar multiplication of `ℚ_p` on `B⁺_max`. This and the next instance are stated separately
+because otherwise the search for them first tries the normed structures of the completion, and can
+time out. -/
+instance BMaxPlus.instSMulPadic : SMul ℚ_[p] (BMaxPlus p R) :=
+  (BMaxPlus.instAlgebraPadic p R).toSMul
+
+/-- The `ℚ_p`-vector space structure of `B⁺_max`. -/
+instance BMaxPlus.instModulePadic : Module ℚ_[p] (BMaxPlus p R) :=
+  (BMaxPlus.instAlgebraPadic p R).toModule
 
 /-- The comparison map `A_cris → A_max`, induced by the inclusion
 `A_inf[x ^ n / n! | x ∈ ker θ] ⊆ A_inf[x / p | x ∈ ker θ]`. -/
