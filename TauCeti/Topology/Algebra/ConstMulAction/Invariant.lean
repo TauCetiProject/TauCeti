@@ -11,7 +11,7 @@ public import Mathlib.Topology.ContinuousOn
 /-!
 # Continuity of invariant functions
 
-Let a group act on a topological space by homeomorphisms. A function which is invariant under the
+Let a type act on a topological space by continuous maps. A function which is invariant under the
 action is continuous as soon as its restriction to a set `D` is continuous, provided that every
 orbit comes arbitrarily close to each of its points within `D`
 (`TauCeti.continuous_of_forall_exists_smul_mem`). For example, a function on a space of connections
@@ -26,10 +26,10 @@ open Filter Set Topology
 namespace TauCeti
 
 /-- **Continuity of invariant functions, tested on a set meeting every orbit densely.** A function
-`f` which is invariant under a group acting by homeomorphisms is continuous if its restriction to a
+`f` which is invariant under an action by continuous maps is continuous if its restriction to a
 set `D` is, provided that every orbit comes arbitrarily close to each of its points within `D`. -/
-theorem continuous_of_forall_exists_smul_mem {Γ X Z : Type*} [Group Γ] [TopologicalSpace X]
-    [MulAction Γ X] [ContinuousConstSMul Γ X] [TopologicalSpace Z] {f : X → Z}
+theorem continuous_of_forall_exists_smul_mem {Γ X Z : Type*} [TopologicalSpace X] [SMul Γ X]
+    [ContinuousConstSMul Γ X] [TopologicalSpace Z] {f : X → Z}
     (hf : ∀ (g : Γ) x, f (g • x) = f x) {D : Set X} (hD : ContinuousOn f D)
     (h : ∀ x, ∀ U ∈ 𝓝 x, ∃ g : Γ, g • x ∈ U ∩ D) : Continuous f := by
   have hcont {x : X} (hx : x ∈ D) : ContinuousAt f x := by

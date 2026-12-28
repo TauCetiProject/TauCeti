@@ -214,8 +214,10 @@ theorem weaklyFlatConnectionsOfSmooth_mem_orbit_iff {α α' : flatConnectionForm
       α ∈ MulAction.orbit (gaugeGroup G P I₀ IG) α' := by
   constructor
   · rintro ⟨g, hg⟩
-    have h := mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup hΘ A B g.property
-      (congrArg Subtype.val hg)
+    have hg' := congrArg Subtype.val hg
+    rw [coe_smul_weaklyFlatConnections, coe_weaklyFlatConnectionsOfSmooth,
+      coe_weaklyFlatConnectionsOfSmooth] at hg'
+    have h := mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup hΘ A B g.property hg'
     rw [add_sub_cancel, add_sub_cancel] at h
     exact SubMulAction.mem_orbit_subMul_iff.2 h
   · rintro ⟨u, hu⟩

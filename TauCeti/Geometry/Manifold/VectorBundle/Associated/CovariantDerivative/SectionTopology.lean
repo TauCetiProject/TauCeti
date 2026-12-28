@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.OperatorBasis
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.DenseRange
 
 /-!
 # The weak Whitney topology on tensorial one-forms and the topology on sections
@@ -31,6 +32,8 @@ connection form.
   one-forms to sections is continuous.
 * `TauCeti.AssociatedBundle.continuous_ofContMDiffSection_adTensorialOneFormsEquivSection`: over a
   compact base, tensorial one-forms map continuously into every Sobolev space `H^s(T*B ⊗ ad P)`.
+* `TauCeti.AssociatedBundle.denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection`: over a
+  σ-compact base, tensorial one-forms are dense in every Sobolev space `H^s(T*B ⊗ ad P)`.
 
 ## Implementation notes
 
@@ -185,6 +188,17 @@ theorem continuous_ofContMDiffSection_adTensorialOneFormsEquivSection (s : ℝ) 
   exact (S.continuous_ofContMDiffSection e U (fun _ ↦ subset_rfl)
     (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) s).comp
       (continuous_adTensorialOneFormsEquivSection e U fun _ ↦ subset_rfl)
+
+omit [CompactSpace M] in
+/-- **Smooth tensorial one-forms are dense in the Sobolev spaces.** Over a σ-compact base `M`, the
+classes in `H^s(T*M ⊗ ad Q)` of the sections descended from tensorial one-forms on `Q` are dense,
+for every real order `s`. -/
+theorem denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection [SigmaCompactSpace M]
+    (s : ℝ) :
+    DenseRange fun η : adTensorialForms G Q 𝓘(ℝ, E) IG 1 ↦
+      S.ofContMDiffSection s (adTensorialOneFormsEquivSection η) :=
+  (adTensorialOneFormsEquivSection.surjective.denseRange_comp_iff _).2
+    (S.denseRange_ofContMDiffSection s)
 
 end Sobolev
 

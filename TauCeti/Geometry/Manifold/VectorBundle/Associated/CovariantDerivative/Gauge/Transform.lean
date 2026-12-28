@@ -130,7 +130,7 @@ theorem adTensorialOneFormsEquivSection_gaugePullback_inv [FiniteDimensional ℝ
   refine congrArg (fun X ↦ mk G p (AdjointModule.of (I := IG) (G := G) X)) ?_
   refine ((mem_adTensorialForms.1 η.property).apply_eq_adjointContinuousLinearMap_apply
     ((u : ManifoldTotalSpace G P → G) y)⁻¹ ?_ ![w] _ ?_).trans (by rw [inv_inv])
-  · rw [gaugeMap_apply]; rfl
+  · rw [gaugeMap_apply, Subgroup.coe_inv, Pi.inv_apply]
   · intro i
     rw [Matrix.cons_val_fin_one, Matrix.cons_val_fin_one]
     exact hπ.symm

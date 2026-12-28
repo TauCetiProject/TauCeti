@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.OneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Transform
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
-import TauCeti.Topology.DenseRange
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
 
 /-!
 # Smooth gauge transformations of the connections of class `H^s`
@@ -106,13 +106,6 @@ theorem sobolevGaugeTransform_ofContMDiffSection (u : gaugeGroup G P 𝓘(ℝ, E
 theorem continuous_sobolevGaugeTransform (u : gaugeGroup G P 𝓘(ℝ, E) IG) :
     Continuous (sobolevGaugeTransform hΘ B s u) :=
   (ContinuousLinearMap.continuous _).add continuous_const
-
-/-- The smooth tensorial one-forms are dense in `H^s(T*M ⊗ ad P)`. -/
-private theorem denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection :
-    DenseRange fun η : adTensorialForms G P 𝓘(ℝ, E) IG 1 ↦
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) :=
-  (adTensorialOneFormsEquivSection.surjective.denseRange_comp_iff _).2
-    (B.denseRange_ofContMDiffSection s)
 
 /-- The unit of the gauge group acts trivially. -/
 @[simp]
