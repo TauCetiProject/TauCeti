@@ -35,7 +35,7 @@ takes values in `Γ` (with `(0 : HahnSeries Γ R).order = 0`), where `s⁻¹.ord
 These four hold with no nonzero hypothesis, since inversion, division by zero, and powers of zero
 agree on both sides, and all four are `@[simp]`.
 
-* `HahnSeries.inv_ofPowerSeries_map_units`: for a ring homomorphism `A → R`, inverses of units of
+* `RingHom.inv_ofPowerSeries_map_units`: for a ring homomorphism `A → R`, inverses of units of
   `A⟦X⟧` stay in the image of `A⟦X⟧` in the Hahn series over `R`.
 
 ## Provenance
@@ -89,8 +89,8 @@ theorem order_zpow (s : HahnSeries Γ R) (k : ℤ) : (s ^ k).order = k • s.ord
 /-- Let `f : A →+* R` be a ring homomorphism to a field. The inverse of the image of a unit of
 `A⟦X⟧` in the Hahn series over `R` is the image of its inverse. For `Γ = ℤ` this is a statement on
 Laurent series. -/
-theorem inv_ofPowerSeries_map_units {Γ A : Type*} [Ring Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ]
-    [Semiring A] (f : A →+* R) (u : (PowerSeries A)ˣ) :
+theorem _root_.RingHom.inv_ofPowerSeries_map_units {Γ A : Type*} [Ring Γ] [LinearOrder Γ]
+    [IsStrictOrderedRing Γ] [Semiring A] (f : A →+* R) (u : (PowerSeries A)ˣ) :
     (ofPowerSeries Γ R ((u : PowerSeries A).map f))⁻¹ =
       ofPowerSeries Γ R ((↑u⁻¹ : PowerSeries A).map f) :=
   (map_units_inv ((ofPowerSeries Γ R).comp (PowerSeries.map f)) u).symm

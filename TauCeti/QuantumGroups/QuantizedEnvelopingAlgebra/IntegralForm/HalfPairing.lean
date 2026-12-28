@@ -168,7 +168,7 @@ theorem map_lusztigHalfPairing_mem_coeffSubring (hψ : ψ v⁻¹ = HahnSeries.si
     have h : ψ (1 - (v ^ m)⁻¹)⁻¹ = (((u : ℤ⟦X⟧).map (Int.castRingHom k) : k⟦X⟧) : k⸨X⸩)⁻¹ := by
       rw [map_inv₀, map_sub, map_one, hm, hu]
       simp
-    rw [Subring.mem_comap, h, HahnSeries.inv_ofPowerSeries_map_units,
+    rw [Subring.mem_comap, h, RingHom.inv_ofPowerSeries_map_units,
       LaurentSeries.coe_mem_coeffSubring]
     simp
 

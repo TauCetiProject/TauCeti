@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 import Mathlib.FieldTheory.PrimeField
+import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
 # Laurent series with coefficients in a subfield or a subring
@@ -203,10 +204,11 @@ theorem exists_powerSeries_map_eq {A : Type*} [Ring A] {f : A →+* L} {F : Laur
   obtain rfl : ((PowerSeries.C (f a) + g : PowerSeries L) : LaurentSeries L) = F := by
     rw [PowerSeries.coe_add, PowerSeries.coe_C]
     exact add_eq_of_eq_sub' hg
-  choose c hc using coe_mem_coeffSubring.1 hF
-  refine ⟨.mk fun n => if n = 0 then a else c n, by simp, congrArg _ (PowerSeries.ext fun n => ?_)⟩
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [hg0]
-  · simp [hn, hc]
+  obtain ⟨q, hq⟩ := (PowerSeries.mem_map_range f).2 (coe_mem_coeffSubring.1 hF)
+  have hq0 : f (PowerSeries.constantCoeff q) = f a := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, ← PowerSeries.coeff_map, hq]
+    simp [hg0]
+  refine ⟨q + PowerSeries.C (a - PowerSeries.constantCoeff q), by simp, congrArg _ ?_⟩
+  rw [map_add, hq, PowerSeries.map_C, map_sub, hq0, sub_self, map_zero, add_zero]
 
 end TauCeti.LaurentSeries
