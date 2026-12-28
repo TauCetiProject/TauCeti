@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.MeasureTheory.Group.GeometryOfNumbers
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MixedImage
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 
 /-!
@@ -26,9 +27,9 @@ applies Minkowski's theorem to it. If
 d_K ^ s * q ^ (s - 1) ≤ (t * |∏ w, ξ w ^ [K_w : ℝ]|) ^ s,
 ```
 
-where `d_K = NumberField.mixedEmbedding.convexBodySumSqConst K`, then the lattice contains a
+where `d_K = TauCeti.NumberField.mixedEmbedding.convexBodySumSqConst K`, then the lattice contains a
 nonzero tuple with every coordinate in the stretched ball `ξ B_t`
-(`NumberField.mixedEmbedding.convexBodySumSq ξ t`), so with coordinates of norm at most
+(`TauCeti.NumberField.mixedEmbedding.convexBodySumSq ξ t`), so with coordinates of norm at most
 `t * |∏ w, ξ w ^ [K_w : ℝ]|`. Usually the stretch is normalised by `∏ w, ξ w ^ [K_w : ℝ] = 1`, and
 the condition is `d_K ^ s * q ^ (s - 1) ≤ t ^ s`.
 
@@ -57,7 +58,7 @@ residue, and `s = 3` represents two residues with a common denominator.
 public section
 
 open IsDedekindDomain MeasureTheory Module NumberField NumberField.InfinitePlace
-open NumberField.mixedEmbedding
+open NumberField.mixedEmbedding TauCeti.NumberField.mixedEmbedding
 
 namespace Ideal
 
@@ -72,7 +73,8 @@ private theorem ne_zero_of_convexBodySumSqConst_pow_mul_le {m : ℕ} (hv : v ≠
   have hq : (0 : ℝ) < absNorm v := by
     exact_mod_cast Nat.pos_of_ne_zero (absNorm_eq_zero_iff.not.2 hv)
   have hT := (mul_pos (pow_pos (convexBodySumSqConst_pos K) (m + 1)) (pow_pos hq m)).trans_le h
-  exact (by simpa [Finset.prod_ne_zero_iff] using hT.ne' : t ≠ 0 ∧ ∀ w, ξ w ≠ 0).2
+  exact prod_pow_mult_ne_zero_iff.1 (abs_ne_zero.1 (right_ne_zero_of_mul
+    ((pow_ne_zero_iff (Nat.succ_ne_zero m)).1 hT.ne')))
 
 /-- **Small tuples in a congruence lattice.** Let `v` be a nonzero ideal of `𝓞 K` of norm `q` and
 `a : ι → 𝓞 K ⧸ v` a finite family of residues. If
@@ -100,9 +102,12 @@ theorem exists_ne_zero_mem_congruenceLattice [Fintype ι] (hv : v ≠ ⊥) (a : 
       rw [covolume_congruenceMixedLattice hv, ← covolume_integerLattice,
         NumberField.mixedEmbedding.finrank_pi, measureReal_def, volume_pi_pi, ENNReal.toReal_prod,
         Finset.prod_const, Finset.card_univ, ← measureReal_def,
-        volume_real_convexBodySumSq_eq_covolume hξ ht, Fintype.card_option, mul_pow _ (_ / _),
-        mul_pow, ← pow_mul, mul_comm (finrank ℚ K), mul_left_comm, mul_comm]
-      gcongr)
+        volume_real_convexBodySumSq_eq_covolume ξ ht, Fintype.card_option]
+      calc _ = (2 ^ finrank ℚ K * ZLattice.covolume (mixedEmbedding.integerLattice K)) ^
+            (Fintype.card ι + 1) * (absNorm v : ℝ) ^ Fintype.card ι := by ring
+        _ ≤ _ := by
+          rw [mul_pow _ (_ / _)]
+          gcongr)
   obtain ⟨x, hx, rfl⟩ := mem_congruenceMixedLattice.1 hy
   refine ⟨x, hx, fun h0 ↦ hy0 ?_, fun i ↦ hyB i (Set.mem_univ i)⟩
   simp [h0, Pi.zero_def]

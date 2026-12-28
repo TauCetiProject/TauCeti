@@ -16,15 +16,17 @@ import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 * Over `ℤ`, the tuple with numerator `2` and denominator `1` lies in the congruence lattice of the
   residue `2` modulo `5`, and the tuple with both entries `1` does not.
 * Over `ℚ` the Minkowski threshold is `1`, and the small tuples of length two are Thue's lemma:
-  every residue modulo an ideal of norm `q` is a ratio `x / y` with `|x|, |y| ≤ √q`.
+  for every residue `c` modulo an ideal of norm `q`, some integers `x` and `y`, not both zero, with
+  `|x|, |y| ≤ √q` satisfy `x ≡ c * y`.
 * The norm bound for old units has to be strict. If all coordinates of a tuple lie in the prime `v`,
   the tuple is in every congruence lattice of `v`, and none of its coordinates is a unit away from
-  the primes of norm smaller than `N(v)`. For instance `(q, …, q)` has coordinates of norm `q`.
+  the primes of norm smaller than `N(v)`.
 * Over `ℚ(√5)` every unit residue modulo an ideal of norm at least `3` is a fraction of units away
   from the primes of smaller norm.
 -/
 
 open IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Polynomial
+open TauCeti.NumberField.mixedEmbedding
 
 namespace TauCeti.Examples.SmallTuple
 
@@ -39,8 +41,9 @@ example : (1 : Option Unit → ℤ) ∉
   rw [Ideal.mem_congruenceLattice_iff_of_mk_eq fun _ ↦ rfl]
   simp [Ideal.mem_span_singleton]
 
-/-- **Thue's lemma** from Minkowski's theorem: a residue modulo a nonzero ideal of the integers of
-`ℚ`, of norm `q`, is the ratio of two integers of absolute value at most `√q`, not both zero. -/
+/-- **Thue's lemma** from Minkowski's theorem: for a residue `c` modulo a nonzero ideal of the
+integers of `ℚ`, of norm `q`, some integers `x` and `y` of absolute value at most `√q`, not both
+zero, satisfy `x ≡ c * y`. -/
 example {v : Ideal (𝓞 ℚ)} (hv : v ≠ ⊥) (c : 𝓞 ℚ ⧸ v) :
     ∃ x ∈ v.congruenceLattice fun _ : Unit ↦ c, x ≠ 0 ∧
       ∀ i, |((x i : ℚ) : ℝ)| ≤ √(Ideal.absNorm v) := by

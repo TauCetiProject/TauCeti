@@ -39,7 +39,7 @@ at least `3`, since `d_K ^ 2 < 9 / 4`.
 
 public section
 
-open Polynomial NumberField NumberField.mixedEmbedding
+open Polynomial NumberField NumberField.mixedEmbedding TauCeti.NumberField.mixedEmbedding
 
 namespace TauCeti.NumberField.Sqrt5
 

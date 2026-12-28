@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.NormTrace.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import TauCeti.RingTheory.Norm.NonZeroDivisors
 
 /-!
 # The volume scaling of multiplication on the mixed space
@@ -32,11 +33,15 @@ mixed space leaves the volume of every set unchanged.
   the places;
 * `NumberField.mixedEmbedding.abs_algebraNorm`: the absolute value of that norm is
   `mixedEmbedding.norm c`;
+* `NumberField.mixedEmbedding.isUnit_iff_norm_ne_zero`: `c` is a unit exactly when
+  `mixedEmbedding.norm c` is nonzero;
 * `NumberField.mixedEmbedding.abs_det_changeOfVariables`: the absolute value of the real
   determinant of the `mixedSpace K`-linear change of variables `z ↦ ∑ i, z i • b i` of
   `ι → mixedSpace K`, for any family `b` of vectors of `ι → K`, is `|N (det b)|`;
 * `NumberField.mixedEmbedding.volume_image_mul_left`: multiplication by `c` scales volume by
   `mixedEmbedding.norm c`;
+* `NumberField.mixedEmbedding.volume_preimage_mul_left`: taking the preimage under multiplication
+  by `c` of nonzero norm scales volume by `(mixedEmbedding.norm c)⁻¹`;
 * `NumberField.mixedEmbedding.mixedSpace.map_volume_mul_left`: the corresponding pushforward
   of volume for a multiplier of nonzero algebra norm;
 * `NumberField.mixedEmbedding.integral_comp_mul_left`: the corresponding change of variables
@@ -76,6 +81,10 @@ theorem abs_algebraNorm (c : mixedSpace K) : |Algebra.norm ℝ c| = mixedEmbeddi
     mixedEmbedding.norm_eq_prod_mul_prod]
   simp [Complex.normSq_eq_norm_sq]
 
+/-- A point of the mixed space is a unit exactly when its mixed norm is nonzero. -/
+theorem isUnit_iff_norm_ne_zero {c : mixedSpace K} : IsUnit c ↔ mixedEmbedding.norm c ≠ 0 := by
+  rw [← Algebra.isUnit_norm_iff (R := ℝ), isUnit_iff_ne_zero, ← abs_ne_zero, abs_algebraNorm]
+
 open scoped Classical in
 /-- **Multiplication by `c` scales volume by the mixed norm of `c`.**  The set `A` is arbitrary,
 so there is no measurability hypothesis to discharge.  Its specialisation to the action of a
@@ -84,6 +93,18 @@ theorem volume_image_mul_left (c : mixedSpace K) (A : Set (mixedSpace K)) :
     volume ((c * ·) '' A) = ENNReal.ofReal (mixedEmbedding.norm c) * volume A := by
   have h : (c * ·) = ⇑(Algebra.lmul ℝ (mixedSpace K) c) := funext fun _ ↦ by simp
   rw [h, Measure.addHaar_image_linearMap, ← Algebra.norm_apply, abs_algebraNorm]
+
+open scoped Classical in
+/-- **The preimage of a set under multiplication by `c`** of nonzero mixed norm has the volume of
+the set divided by the mixed norm of `c`. The set `A` is arbitrary, as in
+`volume_image_mul_left`. -/
+theorem volume_preimage_mul_left {c : mixedSpace K} (hc : mixedEmbedding.norm c ≠ 0)
+    (A : Set (mixedSpace K)) :
+    volume ((c * ·) ⁻¹' A) = ENNReal.ofReal (mixedEmbedding.norm c)⁻¹ * volume A := by
+  have h : (c * ·) = ⇑(Algebra.lmul ℝ (mixedSpace K) c) := funext fun _ ↦ by simp
+  rw [← abs_algebraNorm, abs_ne_zero] at hc
+  rw [h, Measure.addHaar_preimage_linearMap _ (by rwa [← Algebra.norm_apply]),
+    ← Algebra.norm_apply, abs_inv, abs_algebraNorm]
 
 open scoped Classical in
 /-- Left multiplication by `c` of nonzero algebra norm pushes volume on the mixed space
