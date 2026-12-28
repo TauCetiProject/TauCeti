@@ -44,6 +44,15 @@ theorem characterSatake_def (g : G) (r : ℂ) (s : Multiset ((G →* Circle) × 
     characterSatake g r s = (isobaricTwists s).map fun p => (p.1 g : ℂ) * r ^ p.2 := by
   rw [characterSatake]
 
+/-- The spectrum depends only on the conjugacy class of the Frobenius representative. -/
+theorem characterSatake_eq_of_isConj {M : Type*} [Monoid M] {g h : M} (hc : IsConj g h)
+    (r : ℂ) (s : Multiset ((M →* Circle) × ℕ)) :
+    characterSatake g r s = characterSatake h r s := by
+  rw [characterSatake_def, characterSatake_def]
+  apply Multiset.map_congr rfl
+  intro p _
+  rw [isConj_iff_eq.mp (p.1.map_isConj hc)]
+
 /-- Each eigenvalue comes from one of the twists of a constituent. -/
 @[simp]
 theorem mem_characterSatake {g : G} {r z : ℂ} {s : Multiset ((G →* Circle) × ℕ)} :
