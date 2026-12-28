@@ -5,24 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
+public import TauCeti.CategoryTheory.Functor.ReflectsIso.Faithful
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
-# Faithfulness of conservative functors
+# Faithfulness of additive functors that reflect isomorphisms
 
-A functor that reflects isomorphisms is faithful if it preserves an equalizer for each pair of
-morphisms it identifies. The dual criterion uses coequalizers. For an additive functor it suffices
-that
-every morphism that it kills has a kernel which it preserves, or every such morphism has a cokernel
-which it preserves. No other kernel or cokernel is needed, so the criterion applies to categories
-that are not abelian, such as categories of flat objects.
+For each pair of morphisms identified by an additive functor, the functor kills their difference.
+A preserved kernel of this difference gives a preserved equalizer of the pair. Dually, a preserved
+cokernel gives a preserved coequalizer. These criteria only require kernels or cokernels of
+morphisms killed by the functor.
 
 ## Main results
-
-* `CategoryTheory.Functor.faithful_of_hasEqualizer_of_map_eq`: the equalizer criterion.
-* `CategoryTheory.Functor.faithful_of_hasCoequalizer_of_map_eq`: the coequalizer criterion.
 
 * `CategoryTheory.Functor.faithful_of_hasKernel_of_map_eq_zero`: an additive functor that reflects
   isomorphisms is faithful if each morphism that it kills has a kernel and it preserves this kernel.
@@ -41,31 +36,6 @@ namespace CategoryTheory.Functor
 open Limits
 
 variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.ReflectsIsomorphisms]
-
-/-- A functor that reflects isomorphisms is faithful if each pair of morphisms that it identifies
-has an equalizer and the functor preserves this equalizer. -/
-theorem faithful_of_hasEqualizer_of_map_eq
-    (h : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g →
-      HasEqualizer f g ∧ PreservesLimit (parallelPair f g) F) : F.Faithful where
-  map_injective {X Y} f g hfg := by
-    obtain ⟨_, _⟩ := h f g hfg
-    have : IsIso (F.map (equalizer.ι f g)) :=
-      isIso_limit_cone_parallelPair_of_eq hfg (isLimitOfHasEqualizerOfPreservesLimit F f g)
-    have := isIso_of_reflects_iso (equalizer.ι f g) F
-    exact (cancel_epi (equalizer.ι f g)).mp (equalizer.condition f g)
-
-/-- A functor that reflects isomorphisms is faithful if each pair of morphisms that it identifies
-has a coequalizer and the functor preserves this coequalizer. -/
-theorem faithful_of_hasCoequalizer_of_map_eq
-    (h : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g →
-      HasCoequalizer f g ∧ PreservesColimit (parallelPair f g) F) : F.Faithful where
-  map_injective {X Y} f g hfg := by
-    obtain ⟨_, _⟩ := h f g hfg
-    have : IsIso (F.map (coequalizer.π f g)) :=
-      isIso_colimit_cocone_parallelPair_of_eq hfg
-        (isColimitOfHasCoequalizerOfPreservesColimit F f g)
-    have := isIso_of_reflects_iso (coequalizer.π f g) F
-    exact (cancel_mono (coequalizer.π f g)).mp (coequalizer.condition f g)
 
 variable [Preadditive C] [Preadditive D] [F.Additive]
 
