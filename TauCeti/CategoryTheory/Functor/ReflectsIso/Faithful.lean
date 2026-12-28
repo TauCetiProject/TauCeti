@@ -47,6 +47,19 @@ open Limits
 variable {C : Type*} [Category* C] {I : Type*} {D : I → Type*} [∀ i, Category* (D i)]
   (F : ∀ i, C ⥤ D i)
 
+/-- An identified pair is equal if the family preserves its equalizer and jointly
+reflects isomorphisms on monos. -/
+theorem eq_of_hasEqualizer_of_map_eq
+    (hF : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [Mono f], (∀ i, IsIso ((F i).map f)) → IsIso f)
+    {X Y : C} {f g : X ⟶ Y} [HasEqualizer f g]
+    (hp : ∀ i, PreservesLimit (parallelPair f g) (F i))
+    (hfg : ∀ i, (F i).map f = (F i).map g) : f = g := by
+  have := hF (equalizer.ι f g) fun i ↦ by
+    have := hp i
+    exact isIso_limit_cone_parallelPair_of_eq (hfg i)
+      (isLimitOfHasEqualizerOfPreservesLimit (F i) f g)
+  exact eq_of_epi_equalizer
+
 /-- The family is jointly faithful if it reflects isomorphisms on monos and every
 pair identified by all functors has an equalizer preserved by each functor. -/
 theorem of_hasEqualizer_of_map_eq
@@ -57,11 +70,20 @@ theorem of_hasEqualizer_of_map_eq
   constructor
   intro X Y f g hfg
   obtain ⟨_, hp⟩ := h f g hfg
-  have := hF (equalizer.ι f g) fun i ↦ by
+  exact eq_of_hasEqualizer_of_map_eq F hF hp hfg
+
+/-- An identified pair is equal if the family preserves its coequalizer and jointly
+reflects isomorphisms on epis. -/
+theorem eq_of_hasCoequalizer_of_map_eq
+    (hF : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [Epi f], (∀ i, IsIso ((F i).map f)) → IsIso f)
+    {X Y : C} {f g : X ⟶ Y} [HasCoequalizer f g]
+    (hp : ∀ i, PreservesColimit (parallelPair f g) (F i))
+    (hfg : ∀ i, (F i).map f = (F i).map g) : f = g := by
+  have := hF (coequalizer.π f g) fun i ↦ by
     have := hp i
-    exact isIso_limit_cone_parallelPair_of_eq (hfg i)
-      (isLimitOfHasEqualizerOfPreservesLimit (F i) f g)
-  exact (cancel_epi (equalizer.ι f g)).mp (equalizer.condition f g)
+    exact isIso_colimit_cocone_parallelPair_of_eq (hfg i)
+      (isColimitOfHasCoequalizerOfPreservesColimit (F i) f g)
+  exact eq_of_mono_coequalizer
 
 /-- The family is jointly faithful if it reflects isomorphisms on epis and every
 pair identified by all functors has a coequalizer preserved by each functor. -/
@@ -73,11 +95,7 @@ theorem of_hasCoequalizer_of_map_eq
   constructor
   intro X Y f g hfg
   obtain ⟨_, hp⟩ := h f g hfg
-  have := hF (coequalizer.π f g) fun i ↦ by
-    have := hp i
-    exact isIso_colimit_cocone_parallelPair_of_eq (hfg i)
-      (isColimitOfHasCoequalizerOfPreservesColimit (F i) f g)
-  exact (cancel_mono (coequalizer.π f g)).mp (coequalizer.condition f g)
+  exact eq_of_hasCoequalizer_of_map_eq F hF hp hfg
 
 end CategoryTheory.JointlyFaithful
 
@@ -87,38 +105,45 @@ open Limits
 
 variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.ReflectsIsomorphisms]
 
+/-- A criterion for joint faithfulness of the constant family indexed by `Unit`
+gives faithfulness of the original functor. -/
+theorem faithful_of_jointlyFaithful_unit
+    (h : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) →
+      JointlyFaithful (fun _ : Unit ↦ F)) : F.Faithful where
+  map_injective {X Y} f g hfg := by
+    have hr : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) := by
+      constructor
+      intro X Y a ha
+      have : IsIso (F.map a) := ha ()
+      exact isIso_of_reflects_iso a F
+    exact (h hr).map_injective fun _ ↦ hfg
+
 /-- A functor that reflects isomorphisms is faithful if each pair of morphisms that it identifies
 has an equalizer and the functor preserves this equalizer. -/
 theorem faithful_of_hasEqualizer_of_map_eq
     (h : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g →
-      HasEqualizer f g ∧ PreservesLimit (parallelPair f g) F) : F.Faithful where
-  map_injective {X Y} f g hfg := by
-    let G : Unit → C ⥤ D := fun _ ↦ F
-    have hG : JointlyFaithful G := by
-      apply JointlyFaithful.of_hasEqualizer_of_map_eq G
-      · intro X Y a _ ha
-        have : IsIso (F.map a) := ha ()
-        exact isIso_of_reflects_iso a F
-      · intro X Y f g ha
-        obtain ⟨e, p⟩ := h f g (ha ())
-        exact ⟨e, fun _ ↦ p⟩
-    exact hG.map_injective fun _ ↦ hfg
+      HasEqualizer f g ∧ PreservesLimit (parallelPair f g) F) : F.Faithful := by
+  apply faithful_of_jointlyFaithful_unit F
+  intro hr
+  apply JointlyFaithful.of_hasEqualizer_of_map_eq (fun _ : Unit ↦ F)
+  · intro X Y a _ ha
+    exact (hr.isIso_iff a).mpr ha
+  · intro X Y f g ha
+    obtain ⟨e, p⟩ := h f g (ha ())
+    exact ⟨e, fun _ ↦ p⟩
 
 /-- A functor that reflects isomorphisms is faithful if each pair of morphisms that it identifies
 has a coequalizer and the functor preserves this coequalizer. -/
 theorem faithful_of_hasCoequalizer_of_map_eq
     (h : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g →
-      HasCoequalizer f g ∧ PreservesColimit (parallelPair f g) F) : F.Faithful where
-  map_injective {X Y} f g hfg := by
-    let G : Unit → C ⥤ D := fun _ ↦ F
-    have hG : JointlyFaithful G := by
-      apply JointlyFaithful.of_hasCoequalizer_of_map_eq G
-      · intro X Y a _ ha
-        have : IsIso (F.map a) := ha ()
-        exact isIso_of_reflects_iso a F
-      · intro X Y f g ha
-        obtain ⟨e, p⟩ := h f g (ha ())
-        exact ⟨e, fun _ ↦ p⟩
-    exact hG.map_injective fun _ ↦ hfg
+      HasCoequalizer f g ∧ PreservesColimit (parallelPair f g) F) : F.Faithful := by
+  apply faithful_of_jointlyFaithful_unit F
+  intro hr
+  apply JointlyFaithful.of_hasCoequalizer_of_map_eq (fun _ : Unit ↦ F)
+  · intro X Y a _ ha
+    exact (hr.isIso_iff a).mpr ha
+  · intro X Y f g ha
+    obtain ⟨e, p⟩ := h f g (ha ())
+    exact ⟨e, fun _ ↦ p⟩
 
 end CategoryTheory.Functor
