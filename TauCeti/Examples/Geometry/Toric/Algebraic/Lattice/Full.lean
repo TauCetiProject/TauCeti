@@ -42,7 +42,7 @@ theorem isFullLattice_range_intCast (d : ℕ) :
   isFullLattice_range_of_isIntegralLattice (isIntegralLattice_intCast d)
 
 /-- The set `{1, √2}` is linearly independent over `ℤ`. -/
-private theorem linearIndepOn_int_range_sqrtTwoLineMap :
+private theorem linearIndepOn_int_pair_one_sqrtTwo :
     LinearIndepOn ℤ id ({1, Real.sqrt 2} : Set ℝ) := by
   rw [LinearIndepOn.pair_iff (i := (1 : ℝ)) (j := Real.sqrt 2) id
     irrational_sqrt_two.ne_one.symm]
@@ -67,7 +67,7 @@ theorem not_isFullLattice_range_sqrtTwoLineMap :
   intro hfull
   exact not_linearIndepOn_real_sqrtTwo
     (hfull.linearIndepOn _ (Set.pair_subset ⟨(1, 0), by simp⟩ ⟨(0, 1), by simp⟩)
-      linearIndepOn_int_range_sqrtTwoLineMap)
+      linearIndepOn_int_pair_one_sqrtTwo)
 
 /-- **Injectivity is not enough for an integral lattice.** The additive map `ℤ² → ℝ`,
 `(a, b) ↦ a + b * √2`, is injective but is not an integral lattice. -/
