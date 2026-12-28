@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 

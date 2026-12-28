@@ -34,6 +34,7 @@ In the main example the absolute Galois group of `ℚ_p` acts on the valuation r
 
 ## Main results
 
+* `BDeRham.instSMulCommClassPadic`: the action on `B_dR` is `ℚ_p`-linear.
 * `BDeRhamPlus.smul_toBDeRhamPlus`, `TauCeti.fontaineThetaBDeRhamPlus_smul`,
   `BDeRham.smul_algebraMap_eq_algebraMap_smul`: the maps `W(R♭) → B_dR⁺`, `θ : B_dR⁺ → R[1/p]` and
   `B_dR⁺ → B_dR` are equivariant.
@@ -157,9 +158,9 @@ theorem _root_.BDeRham.smul_def (g : G) (x : BDeRham R p) :
       (map_ker_fontaineThetaInvertP_toRingHom p g) x :=
   RingHom.congr_fun (bDeRhamMapMonoidHom_apply p g) x
 
-/-- The induced action on the de Rham period ring is `ℚ_[p]`-linear. -/
-instance _root_.BDeRham.instSMulCommClassPadic : SMulCommClass G ℚ_[p] (BDeRham R p) where
-  smul_comm g a x := by rw [BDeRham.smul_def, BDeRham.smul_def, bDeRhamMap_smul]
+/-- The action on `B_dR` is `ℚ_p`-linear. -/
+instance _root_.BDeRham.instSMulCommClassPadic : SMulCommClass G ℚ_[p] (BDeRham R p) :=
+  ⟨fun g a x ↦ by rw [BDeRham.smul_def, bDeRhamMap_smul, BDeRham.smul_def]⟩
 
 /-- The map `B_dR⁺ → B_dR` is equivariant. -/
 @[simp]
