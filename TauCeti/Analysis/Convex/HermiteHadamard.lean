@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.Convex.Slope
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Probability.ConditionalProbability
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Convex.AffineOn
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Order.Interval.Set.Disjoint
@@ -27,8 +29,8 @@ A convex function on `[a, b]` need not be continuous at the endpoints, but it is
 `[a, b]` (`ConvexOn.integrableOn_Icc`), so integrability is not a hypothesis.
 
 The left inequality is an equality exactly when `φ` agrees with an affine function on the open
-interval `(a, b)`, whatever its values at the endpoints; the right one exactly when `φ` agrees
-with an affine function on the closed interval `[a, b]`.
+interval `(a, b)`. Convexity on `[a, b]` requires the endpoint values to be at least the
+corresponding affine values. Right equality requires agreement on all of `[a, b]`.
 
 ## Main results
 
@@ -47,14 +49,15 @@ For `x ∈ [a, b]` the reflection `a + b - x` lies in `[a, b]`, and
 `ConvexOn.map_add_map_add_sub_le`. Integrating over `[a, b]`, where the reflection
 preserves the integral, gives both inequalities.
 
-In the equality cases, a nonnegative function continuous on `(a, b)` with integral zero vanishes
-on `(a, b)` (`ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero`). For the left inequality this
-gives `φ x + φ (a + b - x) = 2 φ ((a + b) / 2)` on `(a, b)`, so `φ` is also concave there; for
-the right one it shows that `φ` agrees with its chord.
+Left equality is Jensen equality for the uniform measure on `(a, b)`. Continuity extends
+almost everywhere agreement with a supporting line to the whole open interval.
+For right equality, the nonnegative gap between the chord and `φ` has integral zero,
+so it vanishes on the interior by `ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero`.
 
 ## References
 
-* P. S. Bullen, *A Dictionary of Inequalities*, Chapter I, Theorem 9 (p. 29).
+* P. S. Bullen, *Handbook of Means and Their Inequalities* (2003), Chapter I, §4.1,
+  Theorem 9 (p. 29).
 * C. P. Niculescu, L.-E. Persson, *Convex Functions and Their Applications*, 2nd ed., Springer
   (2018), (1.32) (p. 60).
 -/
@@ -156,68 +159,60 @@ theorem ConvexOn.sum_mul_le_intervalIntegral_midpoint {ι : Type*} {s : Finset �
 
 namespace TauCeti
 
-/-- Both Hermite–Hadamard inequalities are equalities for an affine function. -/
-private theorem hermite_hadamard_mul_add (hab : a < b) (c d : ℝ) :
-    (b - a)⁻¹ * ∫ x in a..b, (c * x + d) = c * ((a + b) / 2) + d ∧
-      (b - a)⁻¹ * ∫ x in a..b, (c * x + d) = ((c * a + d) + (c * b + d)) / 2 := by
-  -- apply the inequalities to `x ↦ c * x + d` and to its negative, both convex
-  have h := ((convex_Icc a b : Convex ℝ (Icc a b)).convexOn_and_concaveOn_iff
-    (f := fun x : ℝ ↦ c * x + d)).2 fun x _ y _ s t _ _ hst ↦ by
-      simp only [smul_eq_mul]
-      linear_combination d * hst.symm
-  have h₁ := hermite_hadamard hab h.1
-  have h₂ := hermite_hadamard hab h.2.neg
-  simp only [Pi.neg_apply, intervalIntegral.integral_neg, mul_neg] at h₂
-  constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
-
-/-- **Equality in the left Hermite–Hadamard inequality**: for `a < b` and `φ` convex on `[a, b]`,
-`φ ((a + b) / 2) = (b - a)⁻¹ ∫_a^b φ` exactly when `φ` agrees with an affine function on the open
-interval `(a, b)`; the values at the endpoints are arbitrary. -/
-theorem hermite_hadamard_left_eq_iff (hab : a < b) (hφ : ConvexOn ℝ (Icc a b) φ) :
+open ProbabilityTheory in
+/-- For an interval integrable function convex on the open interval, equality in the
+lower Hermite–Hadamard bound characterizes affine agreement there. -/
+theorem hermite_hadamard_left_eq_iff_of_intervalIntegrable (hab : a < b)
+    (hφ : ConvexOn ℝ (Ioo a b) φ) (hi : IntervalIntegrable φ volume a b) :
     φ ((a + b) / 2) = (b - a)⁻¹ * ∫ x in a..b, φ x ↔
       ∃ c d : ℝ, ∀ x ∈ Ioo a b, φ x = c * x + d := by
   have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
+  have hba := sub_pos.mpr hab
   constructor
   · intro h
-    have hi : IntervalIntegrable φ volume a b :=
-      (intervalIntegrable_iff_integrableOn_Icc_of_le hab.le).2 hφ.integrableOn_Icc
-    have hi' : IntervalIntegrable (fun x ↦ φ (a + b - x)) volume a b := by
-      simpa using (hi.comp_sub_left (a + b)).symm
-    have hrefl : ∀ x ∈ Ioo a b, a + b - x ∈ Ioo a b := fun x hx ↦
-      ⟨by linarith [hx.2], by linarith [hx.1]⟩
-    have hc : ContinuousOn φ (Ioo a b) := by simpa using hφ.continuousOn_interior
-    -- `φ x + φ (a + b - x) - 2 φ ((a + b) / 2)` is nonnegative on `[a, b]` with integral zero
-    have hzero := ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero
-      (f := fun x ↦ φ x + φ (a + b - x) - 2 * φ ((a + b) / 2))
-      ((hc.add (hc.comp (continuousOn_const.sub continuousOn_id) hrefl)).sub continuousOn_const)
-      ((hi.add hi').sub intervalIntegrable_const)
-      (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦
-        sub_nonneg.2 (hφ.two_mul_map_add_div_two_le (Ioc_subset_Icc_self hx))) (by
-        rw [intervalIntegral.integral_sub (hi.add hi') intervalIntegrable_const,
-          intervalIntegral.integral_add hi hi', intervalIntegral.integral_comp_sub_left,
-          add_sub_cancel_right, add_sub_cancel_left, intervalIntegral.integral_const,
-          smul_eq_mul, h]
-        field_simp
-        ring)
-    have hsym : ∀ x ∈ Ioo a b, φ x + φ (a + b - x) = 2 * φ ((a + b) / 2) := fun x hx ↦
-      sub_eq_zero.1 (hzero hx)
-    -- hence `φ = 2 φ ((a + b) / 2) - φ (a + b - ·)` is also concave on `(a, b)`
-    have hconv := hφ.subset Ioo_subset_Icc_self (convex_Ioo a b)
-    refine hconv.exists_forall_eq_mul_add_of_concaveOn
-      ⟨convex_Ioo a b, fun x hx y hy s t hs ht hst ↦ ?_⟩
-    have key := hconv.2 (hrefl x hx) (hrefl y hy) hs ht hst
-    have hpt : s • (a + b - x) + t • (a + b - y) = a + b - (s • x + t • y) := by
-      simp only [smul_eq_mul]
-      linear_combination (a + b) * hst
-    rw [hpt] at key
-    simp only [smul_eq_mul] at key ⊢
-    linear_combination key + s * hsym x hx + t * hsym y hy -
-      hsym _ (convex_Ioo a b hx hy hs ht hst) + 2 * φ ((a + b) / 2) * hst
+    -- Normalize volume on the open interval to apply Jensen equality to the identity.
+    let μ := cond volume (Ioo a b)
+    have hpos := (isOpen_Ioo.measure_pos volume ⟨_, hm⟩).ne'
+    have hfin : volume (Ioo a b) ≠ ⊤ := by simp
+    have : IsProbabilityMeasure μ := cond_isProbabilityMeasure_of_finite hpos hfin
+    have hint {g : ℝ → ℝ} (hg : IntervalIntegrable g volume a b) : Integrable g μ :=
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).mp hg).integrable.smul_measure
+        (ENNReal.inv_ne_top.mpr hpos)
+    have havg (g : ℝ → ℝ) : ∫ x, g x ∂μ = (b - a)⁻¹ * ∫ x in a..b, g x := by
+      unfold μ ProbabilityTheory.cond
+      rw [intervalIntegral.integral_eq_integral_Ioo_of_le hab.le,
+        integral_smul_measure, ENNReal.toReal_inv, Real.volume_Ioo,
+        ENNReal.toReal_ofReal hba.le, smul_eq_mul]
+    have hmid : ∫ x, x ∂μ = (a + b) / 2 := by
+      rw [havg (fun x ↦ x), integral_id]
+      field_simp
+      ring
+    obtain ⟨c, _, hae⟩ := (hφ.map_integral_eq_integral_comp_iff (μ := μ) (f := id)
+      isOpen_Ioo (ae_cond_mem measurableSet_Ioo)
+      (hint (continuous_id.intervalIntegrable _ _)) (hint hi)).mp (by
+        simp only [id_eq, hmid, havg φ, h])
+    simp only [id_eq, hmid] at hae
+    unfold μ ProbabilityTheory.cond at hae
+    rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.mpr hfin)] at hae
+    refine ⟨c, φ ((a + b) / 2) - c * ((a + b) / 2), ?_⟩
+    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ isOpen_Ioo
+      (hφ.continuousOn isOpen_Ioo)
+      (by fun_prop)
+    filter_upwards [hae] with x hx
+    rw [hx]
+    ring
   · rintro ⟨c, d, h⟩
-    rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo,
-      setIntegral_congr_fun measurableSet_Ioo h, ← integral_Ioc_eq_integral_Ioo,
-      ← intervalIntegral.integral_of_le hab.le, h _ hm]
-    exact (hermite_hadamard_mul_add hab c d).1.symm
+    rw [intervalIntegral.integral_congr_Ioo_of_le hab.le h, h _ hm,
+      intervalIntegral.integral_mul_add, inv_mul_cancel_left₀ hba.ne']
+
+/-- **Equality in the left Hermite–Hadamard inequality** for a function convex on
+`[a, b]` requires affine agreement only on the open interval `(a, b)`. -/
+theorem hermite_hadamard_left_eq_iff (hab : a < b) (hφ : ConvexOn ℝ (Icc a b) φ) :
+    φ ((a + b) / 2) = (b - a)⁻¹ * ∫ x in a..b, φ x ↔
+      ∃ c d : ℝ, ∀ x ∈ Ioo a b, φ x = c * x + d :=
+  hermite_hadamard_left_eq_iff_of_intervalIntegrable hab
+    (hφ.subset Ioo_subset_Icc_self (convex_Ioo a b))
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hab.le).2 hφ.integrableOn_Icc)
 
 /-- **Equality in the right Hermite–Hadamard inequality**: for `a < b` and `φ` convex on
 `[a, b]`, `(b - a)⁻¹ ∫_a^b φ = (φ a + φ b) / 2` exactly when `φ` agrees with an affine function
@@ -233,19 +228,12 @@ theorem hermite_hadamard_right_eq_iff (hab : a < b) (hφ : ConvexOn ℝ (Icc a b
       ⟨(φ b - φ a) / (b - a), φ a - (φ b - φ a) / (b - a) * a, by ring, by field_simp; ring⟩
     have hle : ∀ x ∈ Icc a b, φ x ≤ c * x + d := by
       intro x hx
-      have hst : (b - x) / (b - a) + (x - a) / (b - a) = 1 := by
-        field_simp
-        ring
-      have key := hφ.2 (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le)
-        (div_nonneg (sub_nonneg.2 hx.2) hba.le) (div_nonneg (sub_nonneg.2 hx.1) hba.le) hst
-      have hpt : ((b - x) / (b - a)) • a + ((x - a) / (b - a)) • b = x := by
-        simp only [smul_eq_mul]
-        field_simp
-        ring
-      rw [hpt, smul_eq_mul, smul_eq_mul, ← hca, ← hcb] at key
-      refine key.trans_eq ?_
-      field_simp
-      ring
+      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hx with rfl | rfl | hx
+      · exact hca.ge
+      · exact hcb.ge
+      have key := hφ.secant_mono_aux1 (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hx.1 hx.2
+      refine le_of_mul_le_mul_left ?_ hba
+      linear_combination key - (b - x) * hca - (x - a) * hcb
     have hi : IntervalIntegrable φ volume a b :=
       (intervalIntegrable_iff_integrableOn_Icc_of_le hab.le).2 hφ.integrableOn_Icc
     have hψ : Continuous fun x : ℝ ↦ c * x + d := by fun_prop
@@ -256,16 +244,18 @@ theorem hermite_hadamard_right_eq_iff (hab : a < b) (hφ : ConvexOn ℝ (Icc a b
       ((hψ.intervalIntegrable a b).sub hi)
       (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦
         sub_nonneg.2 (hle x (Ioc_subset_Icc_self hx))) (by
-        have e := (hermite_hadamard_mul_add hab c d).2
-        rw [hca, hcb, ← h] at e
+        replace h := congrArg ((b - a) * ·) h
+        rw [mul_inv_cancel_left₀ hba.ne', ← hca, ← hcb] at h
         rw [intervalIntegral.integral_sub (hψ.intervalIntegrable a b) hi,
-          mul_left_cancel₀ (inv_ne_zero hba.ne') e, sub_self])
+          intervalIntegral.integral_mul_add, h]
+        ring)
     refine ⟨c, d, fun x hx ↦ ?_⟩
     rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hx with rfl | rfl | hx
     exacts [hca.symm, hcb.symm, (sub_eq_zero.1 (hzero hx)).symm]
   · rintro ⟨c, d, h⟩
     rw [intervalIntegral.integral_congr fun x hx ↦ h x (by rwa [uIcc_of_le hab.le] at hx),
       h a (left_mem_Icc.2 hab.le), h b (right_mem_Icc.2 hab.le)]
-    exact (hermite_hadamard_mul_add hab c d).2
+    rw [intervalIntegral.integral_mul_add, inv_mul_cancel_left₀ hba.ne']
+    ring
 
 end TauCeti
