@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Augmentation.Basic
 import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
-import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -822,9 +822,7 @@ variable (G) in
 is constant on the orbits of `G`. -/
 def coinvariantsDesc {n : ℕ} (f : (Fin (n + 1) ↪ X) → M) (hf : ∀ (g : G) w, f (g • w) = f w) :
     (coinvariants k G X).X n →ₗ[k] M :=
-  Coinvariants.lift (ofMulAction k G (Fin (n + 1) ↪ X))
-      ((MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).constr k f)
-      (fun g ↦ (MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).ext fun w ↦ by simp [hf]) ∘ₗ
+  ofMulActionCoinvariantsLift f hf ∘ₗ
     ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
 
 /-- The map `configurationComplex.coinvariantsDesc G f hf` sends the class of `w` to `f w`. -/

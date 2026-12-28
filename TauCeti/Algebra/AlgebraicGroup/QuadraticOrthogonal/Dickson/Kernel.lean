@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Basic
 
 /-!
@@ -48,6 +49,9 @@ Since `det = 1 - 2 D_q`, the points of `SO(q_{2n})` have determinant `1`
 
 * `TauCeti.QuadraticOrthogonal.mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff`: a point
   of `O(q_{2n})` lies in `SO(q_{2n})` exactly when its Dickson invariant is `0`.
+* `TauCeti.QuadraticOrthogonal.splitDicksonKernelHopfIdeal_toIdeal_le_ker_of_dickson_eq_zero`: a
+  homomorphism to `ker(det) ⊆ O(q_{2n})` whose generic point has Dickson invariant `0` lands in
+  `SO(q_{2n})`.
 
 ## References
 
@@ -57,7 +61,7 @@ Since `det = 1 - 2 D_q`, the points of `SO(q_{2n})` have determinant `1`
 
 public section
 
-open CategoryTheory
+open CategoryTheory Matrix WithConv
 open TauCeti.QuadraticForm (splitForm)
 
 namespace TauCeti.QuadraticOrthogonal
@@ -124,6 +128,38 @@ theorem mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff
       splitEvenDickson (splitPointsMulEquiv R n A p) = 0 := by
   rw [← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff, ← mapDomain_splitDicksonMap_eq_one_iff,
     BialgHom.mapDomain_apply]
+
+/-- **Homomorphisms to `ker(det) ⊆ O(q_{2n})` that land in `SO(q_{2n})`**: let `f` be the coordinate
+morphism of a homomorphism from an affine group to `ker(det) ⊆ O(q_{2n})`. If the point of
+`O(q_{2n})` with the matrix of its generic point has Dickson invariant `0`, then the Hopf ideal of
+`SO(q_{2n})` vanishes on that affine group. -/
+theorem splitDicksonKernelHopfIdeal_toIdeal_le_ker_of_dickson_eq_zero
+    {K : _root_.CommHopfAlgCat.{u} R}
+    (f : detKernelCoordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)) ⟶ K)
+    (hf : ∀ p : HopfAlgebra.points (R := R)
+        (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))) (CommAlgCat.of R K),
+      (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) K p : GL (Fin (2 * n)) K) =
+          GeneralLinear.pointToGeneralLinear (2 * n)
+            (toConv (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+              (detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫ f).hom.toAlgHom) →
+        splitEvenDickson (splitPointsMulEquiv R n K p) = 0) :
+    (splitDicksonKernelHopfIdeal R n).toIdeal ≤
+      RingHom.ker (CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+        (definingHopfIdeal_le_detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
+          f).hom.toAlgHom.toRingHom := by
+  set g := CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+    (definingHopfIdeal_le_detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫ f
+  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _
+    (CommAlgCat.of R K) (toConv g.hom.toAlgHom)).mp ?_
+  refine (mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff _).mpr (hf _ ?_)
+  -- Evaluate the point maps at the identity point of `K`.
+  have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (definingHopfIdeal R (2 * n) (splitForm R (2 * n))) g _
+    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _ _ _)
+    (CommAlgCat.of R K) (toConv (AlgHom.id R _))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply g, AlgHom.id_comp, AlgHom.id_comp] at hquot
+  rw [← pointsMulEquiv_coe, ← hquot, GeneralLinear.pointsMulEquiv_apply]
 
 variable (R n A) in
 /-- The points of `O(q_{2n})` cut out by the Hopf ideal of `SO(q_{2n})` are, as orthogonal

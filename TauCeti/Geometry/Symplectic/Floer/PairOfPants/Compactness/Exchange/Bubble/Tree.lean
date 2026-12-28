@@ -129,7 +129,7 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_exchange
         J₀ e η (u ∘ χ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
   have hS : IsOpen thricePuncturedSphereReal := isOpen_thricePuncturedSphereReal
   have hX (w : ℂ) (α : M) := (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
-    hH hHs w α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
+    (n := 2) hH hHs w α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   -- The data are read on the open set `W ∩ (ℝ × S)`, which contains `{c₀} × S`.
   obtain ⟨χ, hχ, htree⟩ :=
     hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset

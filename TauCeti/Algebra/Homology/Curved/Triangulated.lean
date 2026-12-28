@@ -11,13 +11,13 @@ public import TauCeti.CategoryTheory.Exact.Stable.Triangulated
 /-!
 # The homotopy category of curved duplexes is triangulated
 
-Let `C` be an `R`-linear additive category and `w : R`. The componentwise split exact structure
-on curved duplexes of curvature `w` is Frobenius, and its stable category is identified with the
+Let `C` be an `R`-linear additive category and `w : R`. The componentwise split exact structure on
+curved duplexes of curvature `w` is Frobenius, and its stable category is identified with the
 homotopy category `CurvedDuplex.HomotopyCategory C w` by
 `ExactStructure.curvedDuplexSplitStableToHomotopy`, compatibly with the shifts by `ℤ` (stable
-suspension on one side, the parity shift on the other). This file transports Happel's
-triangulation of the stable category along this equivalence, which makes the homotopy category of
-curved duplexes a triangulated category whose shift by `1` is the parity shift.
+suspension on one side, the parity shift on the other). This file transports the triangulation of
+the stable category along this equivalence, which makes the homotopy category of curved duplexes a
+triangulated category whose shift by `1` is the parity shift.
 
 The distinguished triangles are described concretely. Let `X₁ ⟶ X₂ ⟶ X₃` be a short complex of
 curved duplexes which splits in both components. Since the disk sum `diskSum X₁` is contractible,
@@ -74,7 +74,7 @@ namespace CurvedDuplex.HomotopyCategory
 variable (C w)
 
 /-- The homotopy category of curved duplexes is pretriangulated: its distinguished triangles are
-the images of Happel's distinguished triangles under the equivalence with the componentwise split
+the images of the distinguished triangles under the equivalence with the componentwise split
 stable category. -/
 noncomputable instance instPretriangulated : Pretriangulated (HomotopyCategory C w) :=
   (curvedDuplex_split_isFrobenius C w).pretriangulatedOfCommShiftEquivalence
@@ -113,7 +113,7 @@ instance instIsTriangulated : IsTriangulated (HomotopyCategory C w) :=
 
 variable {S : ShortComplex (CurvedDuplex C w)}
 
-/-- The image of Happel's standard triangle of a componentwise split conflation is isomorphic to
+/-- The image of the standard triangle of a componentwise split conflation is isomorphic to
 the triangle of homotopy classes whose third map is induced by an extension to the disk sum. -/
 private noncomputable def mapStableConflationTriangleIso
     (hS : ((split C).curvedDuplex w).Conflation S) (a : S.X₂ ⟶ diskSum S.X₁)

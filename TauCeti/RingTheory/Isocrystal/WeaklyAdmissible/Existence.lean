@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 public import TauCeti.RingTheory.WittVector.FractionRing
@@ -49,11 +50,10 @@ filtration of type `(1, -1)` over `K = ℚ_p` is weakly admissible, although `(0
 
 * `LinearMap.HasNewtonSlopes.exists_basis_forall_disjoint_flag`: one flag in general position to
   all stable subspaces.
-* `LinearMap.HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict`: the Newton number of a
-  stable subspace of dimension `r` is at least the sum of the `r` smallest slopes.
 * `LinearMap.HasNewtonSlopes.exists_submodule_newtonNumber_restrict_eq`: the stable subspace of the
   smallest slopes, for every length at which the slopes drop strictly.
-* `LinearMap.IsWeaklyAdmissible.dominates`: necessity.
+* `LinearMap.IsWeaklyAdmissible.dominates`, `LinearMap.IsWeaklyAdmissible.majorizes`: necessity, for
+  decreasing and for unordered tuples.
 * `LinearMap.HasNewtonSlopes.exists_isWeaklyAdmissible_iff_dominates`: the criterion.
 * `WittVector.exists_isWeaklyAdmissible_iff_mem_admissibleNewtonVectors`: the criterion for
   isocrystals over the fraction field of the Witt vectors.
@@ -105,22 +105,6 @@ section
 
 variable [FiniteDimensional L N]
 
-/-- Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect
-to an element `π` of additive valuation `1`. Then the Newton number of a `Φ`-stable subspace of
-dimension `r` is at least the sum of the `r` smallest slopes. -/
-theorem HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν)
-    {W : Submodule L N} (hW : ∀ x ∈ W, Φ x ∈ W) :
-    ∑ i, ν i - prefixSum (n - finrank L W) ν ≤ (Φ.restrict hW).newtonNumber v := by
-  classical
-  obtain ⟨s, hs⟩ := h.exists_set_restrict hW
-  obtain ⟨b, -⟩ := hasNewtonSlopes_iff.1 hs
-  have hcard : #s.toFinsetᶜ = n - finrank L W := by
-    rw [card_compl, Fintype.card_fin, Set.toFinset_card, finrank_eq_card_basis b]
-  rw [hs.newtonNumber_eq_sum hv hvπ, sub_le_iff_le_add, ← hcard,
-    ← sum_add_sum_compl s.toFinset ν, ← sum_subtype s.toFinset (fun _ ↦ Set.mem_toFinset) ν]
-  exact add_le_add_right (hν.sum_le_prefixSum _) _
-
 /-- **The part of small slopes.** Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes
 `ν` with respect to an element `π` of additive valuation `1`. Let `ν` drop strictly at `m`, that is,
 `ν j < ν i` for all `i < m ≤ j`. Then `N` has a `Φ`-stable subspace of dimension `n - m`
@@ -169,6 +153,20 @@ theorem IsWeaklyAdmissible.dominates (hv : ∀ x, v (σ x) = v x)
       (Φ.restrict hW).newtonNumber v := by
     exact_mod_cast hle
   linarith
+
+/-- **Necessity, for unordered tuples.** Let `σ` preserve the valuation `v` and let `Φ` have Newton
+slopes `s` with respect to an element `π` of additive valuation `1`. If a filtration of type `w` is
+weakly admissible, then `w` majorizes `s`. -/
+theorem IsWeaklyAdmissible.majorizes {ι : Type*} [Fintype ι] (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π = WithZero.exp (-1)) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) {w : ι → ℤ}
+    {Fil : ℤ → Submodule K (K ⊗[L] N)} (hFil : HasFiltrationType Fil w)
+    (hadm : Φ.IsWeaklyAdmissible v Fil) : Majorizes s fun i ↦ (w i : ℚ) := by
+  -- List both tuples in decreasing order.
+  let ε := (Fintype.equivFin ι).symm
+  rw [← majorizes_comp_equiv_iff ε, majorizes_iff_dominates]
+  exact hadm.dominates hv hvπ ((h.comp_equiv ε).comp_equiv _) (Tuple.antitone_sortDesc _)
+    (fun _ _ hij ↦ Int.cast_le.1 (Tuple.antitone_sortDesc (fun i ↦ (w (ε i) : ℚ)) hij))
+    ((hFil.comp_equiv ε).comp_equiv _)
 
 /-- **Sufficiency.** Let `σ` preserve the valuation `v`, let for every `m` some element of `L` have
 `m` distinct iterates under `σ`, and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect to an

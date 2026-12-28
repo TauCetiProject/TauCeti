@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Quotient.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
@@ -27,6 +30,10 @@ component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`. The left and 
 and `Rᵢ` lower the multidegree by `αᵢ`, and vanish on the components whose multidegree does not
 involve `αᵢ`. The component of multidegree `0` consists of the scalars, so over a domain `0` and `1`
 are the only idempotents of the half algebra.
+
+For any grading of the free algebra with homogeneous generators whose degrees are linearly
+independent over `ℕ`, the component in the degree of a generator is given by the pairing with this
+generator.
 
 ## References
 
@@ -86,6 +93,34 @@ theorem map_eq_zero_of_mem_halfRadical {M F : Type*} [AddCommMonoid M]
   rw [← DirectSum.sum_support_decompose 𝒯 x, map_sum]
   exact Finset.sum_eq_zero fun ν _ =>
     h ν _ (SetLike.coe_mem _) (decompose_mem_halfRadical χ hx ν)
+
+/-- If the degrees `β c` of the free generators are linearly independent over `ℕ`, the component of
+degree `β b` of an element `x` of the free algebra is the generator `b` times the pairing of this
+generator with `x` in Lusztig's form for any braiding `χ`. -/
+theorem decompose_eq_freePairing_smul {G : Type*} [AddCommMonoid G] [DecidableEq G]
+    {𝒮 : G → Submodule R (FreeAlgebra R I)} [GradedAlgebra 𝒮] {β : I → G}
+    (hι : ∀ c, ι R c ∈ 𝒮 (β c)) (hβ : LinearIndependent ℕ β) (b : I) (x : FreeAlgebra R I) :
+    (DirectSum.decompose 𝒮 x (β b) : FreeAlgebra R I) = freePairing χ (ι R b) x • ι R b := by
+  suffices h : GradedAlgebra.proj 𝒮 (β b) = (freePairing χ (ι R b)).smulRight (ι R b) by
+    simpa [GradedAlgebra.proj_apply] using DFunLike.congr_fun h x
+  refine (basisFreeMonoid R I).ext fun w ↦ ?_
+  have hw : (w.toList.map (ι R)).prod ∈ 𝒮 (w.toList.map β).sum :=
+    SetLike.list_prod_map_mem_graded _ _ _ fun c _ ↦ hι c
+  simp only [basisFreeMonoid_apply, LinearMap.smulRight_apply, GradedAlgebra.proj_apply]
+  by_cases h : (w.toList.map β).sum = β b
+  · have hb : w.toList = [b] := by
+      simpa using (hβ.sum_map_eq_nsmul_iff (m := 1)).mp (by simpa using h)
+    simp [hb, DirectSum.decompose_of_mem_same _ (hι b)]
+  · rw [DirectSum.decompose_of_mem_ne _ hw h]
+    cases hl : w.toList with
+    | nil => simp
+    | cons c l =>
+      rw [List.map_cons, List.prod_cons, freePairing_ι_ι_mul]
+      cases l with
+      | nil =>
+        have hbc : b ≠ c := by rintro rfl; simp [hl] at h
+        simp [hbc]
+      | cons d l => simp
 
 end FreePairing
 

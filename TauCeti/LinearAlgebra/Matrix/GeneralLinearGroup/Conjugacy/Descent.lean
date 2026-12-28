@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.Algebra.Group.Conj
-import TauCeti.LinearAlgebra.Matrix.AEvalBaseChange
+import TauCeti.LinearAlgebra.Matrix.AEval.BaseChange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.RingTheory.KrullSchmidt.DirectSum

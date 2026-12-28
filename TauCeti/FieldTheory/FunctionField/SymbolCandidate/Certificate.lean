@@ -33,6 +33,8 @@ of the norm of the tame value to `k`: at a place of degree larger than one these
   `divisorSupport hK α`, of a candidate whose tame value is one at every place.
 * `TauCeti.SymbolCertificate.ofForallOrdEqZero`: the certificate with empty support of a candidate
   whose functions have neither zeros nor poles, such as a symbol of constants.
+* `TauCeti.SymbolCertificate.map`: the transport of a certificate along an isomorphism of
+  function fields.
 
 ## Main results
 
@@ -162,6 +164,29 @@ def ofForallOrdEqZero
 theorem ofForallOrdEqZero_support
     (h : ∀ P : Place k K, ∀ fg ∈ α.support, P.ord (fg.1 : K) = 0 ∧ P.ord (fg.2 : K) = 0) :
     (ofForallOrdEqZero (k := k) h).support = ∅ :=
+  (rfl)
+
+/-- **Transport of certificates along an isomorphism** `e : K ≃ₐ[k] K'` of function fields: a
+certificate for `∑ n_{(f, g)} {f, g}` gives one for `∑ n_{(f, g)} {e f, e g}`, supported on the
+transported places. -/
+def map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (c : SymbolCertificate k α) :
+    SymbolCertificate k (SymbolCandidate.map (e : K →* K') α) where
+  support := c.support.map (Place.mapEquiv e).toEmbedding
+  unit_outside P hP fg hfg := by
+    classical
+    obtain ⟨P, rfl⟩ := (Place.mapEquiv e).surjective P
+    rw [SymbolCandidate.map_apply] at hfg
+    obtain ⟨xy, hxy, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hfg)
+    simpa using c.unit_outside P (by simpa using hP) xy hxy
+  tame_eq_one P hP := by
+    obtain ⟨P, rfl⟩ := (Place.mapEquiv e).surjective P
+    rw [Place.mapEquiv_apply, SymbolCandidate.tame_map, c.tame_eq_one_everywhere, map_one]
+
+/-- The support of the transported certificate consists of the transported places. -/
+@[simp]
+theorem map_support {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K')
+    (c : SymbolCertificate k α) :
+    (c.map e).support = c.support.map (Place.mapEquiv e).toEmbedding :=
   (rfl)
 
 /-- **The class of a certified candidate lies in the kernel of the tame symbol**: for every place

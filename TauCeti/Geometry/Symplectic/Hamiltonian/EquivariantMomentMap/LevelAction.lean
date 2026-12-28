@@ -91,7 +91,7 @@ namespace IsEquivariantMomentMap
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
@@ -99,6 +99,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   {c : Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] lieGroupOne
+
+section Complete
+
+variable [CompleteSpace E']
 
 /-! ### Stabilizers and the level -/
 
@@ -342,11 +346,11 @@ theorem isCancelSMul_levelMulAction (h : σ.IsEquivariantMomentMap μ)
 
 end GroupSymmetry
 
-variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+end Complete
 
-/-! ### Regularity -/
+/-! ### Regularity for finite-dimensional target manifolds -/
 
-variable [T2Space M] [BoundarylessManifold I' M] [FiniteDimensional ℝ E']
+variable [FiniteDimensional ℝ E']
 
 /-- **Locally free points of the level are regular.** At a point `z` of the level `μ⁻¹(c)` where
 the form is nondegenerate, the differential `dμ_z` is surjective exactly when the stabilizer of `z`

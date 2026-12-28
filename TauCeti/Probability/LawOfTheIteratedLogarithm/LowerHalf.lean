@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LawOfTheIteratedLogarithm.UpperHalf
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.FloorPow
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.BorelCantelli
 import TauCeti.Probability.LawOfTheIteratedLogarithm.BoundedParts
-import TauCeti.Probability.Moments.KolmogorovExponential
+import TauCeti.Probability.LawOfTheIteratedLogarithm.Kolmogorov
 
 /-!
 # The lower half of the Hartman–Wintner law of the iterated logarithm
@@ -28,12 +27,13 @@ and lower limits of `S n / a n` are almost surely `σ` and `-σ`.
 `θ > 1`. Suppose that `B n = ∑ k < n, E[X k ^ 2]` satisfies `B n / n → v` and that, for large `n`,
 every `|X k|` with `k < n` is at most `η * √(n / log (log n))`. The block sum
 `S (n (j + 1)) - S (n j)` then has variance close to `v * (1 - θ⁻¹) * n (j + 1)`, and Kolmogorov's
-lower exponential bound (`ProbabilityTheory.iIndepFun.exp_lt_measureReal_sum_gt_of_abs_le`) shows
-that it exceeds `c * a (n (j + 1))` with probability at least `1 / log (n (j + 1))`, as soon as
-`c ^ 2 * (1 + ε) < v * (1 - θ⁻¹)` and `η` is small compared with `ε`. Since
-`log (n (j + 1)) ≤ (j + 1) * log θ`, these probabilities are not summable, and since the block
-sums are independent, the second Borel–Cantelli lemma shows that almost surely infinitely many of
-these events occur.
+lower exponential bound, in the one-block form
+`ProbabilityTheory.iIndepFun.inv_log_lt_measureReal_mul_sqrt_lt_sum_sub` shared with Kolmogorov's
+law (here with the clock `t = n (j + 1)`), shows that it exceeds `c * a (n (j + 1))` with
+probability at least `1 / log (n (j + 1))`, as soon as `c ^ 2 * (1 + ε) < v * (1 - θ⁻¹)`
+and `η` is small compared with `ε`. Since `log (n (j + 1)) ≤ (j + 1) * log θ`, these probabilities
+are not summable, and since the block sums are independent, the second Borel–Cantelli lemma shows
+that almost surely infinitely many of these events occur.
 
 *Identically distributed summands.* Truncate `X k` at `η * √(k / log (log k))` and recentre
 (`TauCeti.Probability.centeredTruncation`). The truncations satisfy the hypotheses of the first
@@ -77,53 +77,6 @@ open scoped Topology NNReal ENNReal
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℕ → Ω → ℝ}
-
-/-- **One block of Kolmogorov's lower bound.** Let `X` be independent with mean `0` and
-`|X k| ≤ η * √(N / log (log N))` for `k < N`, and let `B = ∑ k ∈ [m, N), E[X k ^ 2]`. If
-`log (log N) > 0`, `c > 0`, `0 < ε ≤ 1`, `c ^ 2 * (1 + ε) * N ≤ B`,
-`√2 * c * η * N ≤ (ε / 64) ^ 2 * B` and `256 * B ≤ c ^ 2 * ε ^ 2 * N * log (log N)`, then the
-block sum `S N - S m` exceeds `c * √(2 * N * log (log N))` with probability more than
-`1 / log N`. -/
-private theorem inv_log_lt_measureReal_mul_sqrt_lt_sum_sub (h_indep : iIndepFun X P)
-    (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0) {η c ε : ℝ} {m N : ℕ}
-    (hc : 0 < c) (hε : 0 < ε) (hε1 : ε ≤ 1) (hL : 0 < log (log N))
-    (hb : ∀ k < N, ∀ᵐ ω ∂P, |X k ω| ≤ η * √(N / log (log N)))
-    (hB : c ^ 2 * (1 + ε) * N ≤ ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P)
-    (hBη : √2 * c * η * N ≤ (ε / 64) ^ 2 * ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P)
-    (hBl : 256 * ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P ≤ c ^ 2 * ε ^ 2 * N * log (log N)) :
-    (log N)⁻¹ < P.real {ω | c * √(2 * N * log (log N)) <
-      ∑ k ∈ range N, X k ω - ∑ k ∈ range m, X k ω} := by
-  set B := ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P
-  set L := log (log (N : ℝ))
-  -- `log (log N) > 0` forces `log N > 1`, hence `N > 0`.
-  have hln : 1 < log (N : ℝ) := (log_pos_iff (log_natCast_nonneg N)).1 hL
-  have hN : 0 < (N : ℝ) := one_pos.trans ((log_pos_iff N.cast_nonneg).1 (one_pos.trans hln))
-  have hB0 : 0 < B := lt_of_lt_of_le (by positivity) hB
-  -- The block is nonempty, since its variance is positive.
-  have hmN : m ≤ N := by
-    by_contra h
-    rw [show B = 0 by simp [B, Ico_eq_empty_of_le (not_le.1 h).le]] at hB0
-    exact hB0.false
-  set x := c * √(2 * N * L)
-  have hx : 0 < x := by positivity
-  have hx2 : x ^ 2 = c ^ 2 * (2 * N * L) := by rw [mul_pow, sq_sqrt (by positivity)]
-  have hxM : x * (η * √(N / L)) = √2 * c * η * N := by
-    have hsq : √(2 * N * L) * √(N / L) = √2 * N := by
-      rw [← sqrt_mul (by positivity), show 2 * N * L * (N / L) = 2 * (N : ℝ) ^ 2 by
-        field_simp, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), sqrt_sq hN.le]
-    calc x * (η * √(N / L)) = c * η * (√(2 * N * L) * √(N / L)) := by ring
-      _ = √2 * c * η * N := by rw [hsq]; ring
-  have hkol := h_indep.exp_lt_measureReal_sum_gt_of_abs_le (s := Ico m N) (B := B) (x := x)
-    (fun k _ ↦ hX k) (fun k _ ↦ hmean k) (fun k hk ↦ hb k (mem_Ico.1 hk).2) rfl hx hε.le hε1
-    (by rw [hxM, div_le_iff₀ hB0]; linarith)
-    (by rw [hx2, div_mul_eq_mul_div, le_div_iff₀ hB0]; nlinarith)
-  simp_rw [sum_Ico_eq_sub _ hmN] at hkol
-  refine lt_of_le_of_lt ?_ hkol
-  -- The exponent is at least `-log (log N)`, since `c ^ 2 * (1 + ε) * N ≤ B`.
-  rw [show (log N)⁻¹ = exp (-L) by rw [exp_neg, exp_log (by linarith)]]
-  refine exp_le_exp.2 ?_
-  rw [hx2, neg_mul, neg_le_neg_iff, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_left hB hL.le]
 
 /-- **Kolmogorov's lower bound for each geometric block.** Under the hypotheses of
 `ProbabilityTheory.iIndepFun.ae_frequently_mul_sqrt_two_mul_log_log_lt_sum_sub` with `c > 0`, for
@@ -228,17 +181,9 @@ theorem ae_frequently_mul_sqrt_two_mul_log_log_lt_sum_sub (h_indep : iIndepFun X
   set x : ℕ → ℝ := fun j ↦ c * √(2 * n (j + 1) * log (log (n (j + 1) : ℝ)))
   -- The probabilities of exceeding `x j` are not summable since `∑ 1 / (j + 1)` diverges: the
   -- second Borel–Cantelli lemma for block sums applies.
-  refine h_indep.ae_frequently_sum_sub_mem_of_not_summable hX (S := fun j ↦ range (n j))
+  exact h_indep.ae_frequently_sum_sub_mem_of_inv_le_measureReal hX (S := fun j ↦ range (n j))
     (fun _ _ hij ↦ range_mono (hn_mono hij)) (s := fun j ↦ Set.Ioi (x j))
-    (fun _ ↦ measurableSet_Ioi) fun h ↦ ?_
-  have hg : Summable fun j : ℕ ↦ (((j : ℝ) + 1) * log θ)⁻¹ := by
-    refine h.of_norm_bounded_eventually_nat ?_
-    filter_upwards [hprob] with j hj
-    rwa [Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
-  refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-  refine (hg.mul_left (log θ)).congr fun j ↦ ?_
-  push_cast
-  field_simp
+    (fun _ ↦ measurableSet_Ioi) hlogθ 1 (by simpa only [Nat.cast_one, Set.mem_Ioi] using hprob)
 
 end ProbabilityTheory.iIndepFun
 

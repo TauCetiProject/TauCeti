@@ -70,6 +70,8 @@ with families converging in measure
   measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
   countably generated filter, with measurability required only eventually.
+  `MeasureTheory.TendstoInMeasure.eLpNorm_le_of_tendsto` is the form for bounds that vary along the
+  filter and converge.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated, eventually in the filter
@@ -775,6 +777,17 @@ theorem TendstoInMeasure.eLpNorm_le [SeminormedAddGroup E] [l.NeBot] [l.IsCounta
     eLpNorm g p μ ≤ C := by
   obtain ⟨n, hn, hP⟩ := exists_seq_forall_of_frequently (hbound.and hfm).frequently
   exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hP k).1) (hf.comp hn) fun k ↦ (hP k).2
+
+/-- **Convergent `Lᵖ` bounds pass to limits in measure.** If `f i → g` in measure along a countably
+generated filter, eventually `f i` is a.e. strongly measurable with `Lᵖ` seminorm at most `b i`,
+and `b i → C`, then the `Lᵖ` seminorm of `g` is at most `C`. -/
+theorem TendstoInMeasure.eLpNorm_le_of_tendsto [SeminormedAddGroup E] [l.NeBot]
+    [l.IsCountablyGenerated] {f : ι → α → E} {g : α → E} {p C : ℝ≥0∞} {b : ι → ℝ≥0∞}
+    (hf : TendstoInMeasure μ f l g) (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hbound : ∀ᶠ i in l, eLpNorm (f i) p μ ≤ b i) (hb : Tendsto b l (𝓝 C)) :
+    eLpNorm g p μ ≤ C :=
+  le_of_forall_gt_imp_ge_of_dense fun _ hc ↦
+    hf.eLpNorm_le hfm (hbound.mp ((hb.eventually_le_const hc).mono fun _ hi h ↦ h.trans hi))
 
 /-- Pointwise multiplication by a fixed scalar preserves convergence in measure whenever
 constant scalar multiplication is uniformly continuous, on any measure space. -/

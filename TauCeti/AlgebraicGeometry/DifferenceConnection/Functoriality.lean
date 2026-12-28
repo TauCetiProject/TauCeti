@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative.Basic
 
 /-!
 # Functoriality and coherence for relative difference connections
@@ -18,6 +18,8 @@ compatible in the following ways.
 * `enlargeEquivOfComplEq` turns two ideal sheaves with the same open complement into an
   equivalence of categories. This applies in particular to thickening a pole divisor,
   since positive powers of an ideal sheaf have the same support.
+* `changeCommonDivisor` compares regular horizontal maps computed with two different
+  common effective Cartier pole divisors, even when their supports are incomparable.
 * `enlargePullbackIso` commutes divisor enlargement with equivariant pullback.
 * `pullbackCongr`, `pullbackId` and `pullbackComp` compare congruent, identity and composite
   pullback.
@@ -237,6 +239,135 @@ def enlargeEquivOfComplEq {I J : X.IdealSheafData} (h : I.support.compl = J.supp
   simp only [enlargeEquivOfComplEq, Iso.trans_inv, NatTrans.comp_app,
     ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
     enlargeId_inv_app_hom_hom, enlargeComp_inv_app_hom_hom, eqToHom_trans]
+
+section CommonDivisor
+
+open Scheme.IdealSheafData (compl_support_mul compl_support_mul_le_left compl_support_mul_le_right)
+
+variable {σ} {I J K L : X.IdealSheafData}
+    (i : K.support.compl ≤ I.support.compl) (j : K.support.compl ≤ J.support.compl)
+    (k : L.support.compl ≤ K.support.compl)
+    (E : RelativeDifferenceConnection σ I) (F : RelativeDifferenceConnection σ J)
+
+/-- Enlarge a horizontal map between two presentations at a common pole divisor. The two
+composition comparisons identify the source and target with their direct enlargements. -/
+def enlargeHom (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    (enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F :=
+  Iso.homCongr ((enlargeComp σ i k).app E) ((enlargeComp σ j k).app F) ((enlarge σ k).map f)
+
+@[simp] lemma enlargeHom_hom_hom (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    (enlargeHom i j k E F f).hom.hom = f.hom.hom := by
+  simp only [enlargeHom, Iso.homCongr_apply, Iso.app_inv, Iso.app_hom,
+    ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+    enlargeComp_inv_app_hom_hom, enlargeComp_hom_app_hom_hom, enlarge_map_hom]
+  -- Enlargement retains the same sheaves, so both transports are identities.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- A further enlargement gives the same maps whenever it is full. For an effective
+Cartier divisor this follows from `enlarge_full`. -/
+def enlargeHomEquiv [(enlarge σ k).Full] :
+    ((enlarge σ i).obj E ⟶ (enlarge σ j).obj F) ≃
+      ((enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F) :=
+  (Functor.FullyFaithful.ofFullyFaithful (enlarge σ k)).homEquiv.trans
+    (Iso.homCongr ((enlargeComp σ i k).app E) ((enlargeComp σ j k).app F))
+
+@[simp] lemma enlargeHomEquiv_apply [(enlarge σ k).Full]
+    (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    enlargeHomEquiv i j k E F f = enlargeHom i j k E F f := (rfl)
+
+@[simp] lemma enlargeHomEquiv_symm_hom_hom [(enlarge σ k).Full]
+    (f : (enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F) :
+    ((enlargeHomEquiv i j k E F).symm f).hom.hom = f.hom.hom := by
+  obtain ⟨g, rfl⟩ := (enlargeHomEquiv i j k E F).surjective f
+  rw [Equiv.symm_apply_apply, enlargeHomEquiv_apply, enlargeHom_hom_hom]
+
+variable (i' : L.support.compl ≤ I.support.compl) (j' : L.support.compl ≤ J.support.compl)
+    (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier)
+
+/-- The comparison of regular horizontal maps is independent of the common effective
+Cartier divisor. The two pole complements need not be comparable. Both comparisons
+factor through the intersection of the original complements. -/
+def changeCommonDivisor (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier) :
+    ((enlarge σ i).obj E ⟶ (enlarge σ j).obj F) ≃
+      ((enlarge σ i').obj E ⟶ (enlarge σ j').obj F) :=
+  let a := compl_support_mul_le_left I J
+  let b := compl_support_mul_le_right I J
+  let u := (le_inf i j).trans (compl_support_mul I J).ge
+  let v := (le_inf i' j').trans (compl_support_mul I J).ge
+  have := enlarge_full σ u hK
+  have := enlarge_full σ v hL
+  (enlargeHomEquiv a b u E F).symm.trans (enlargeHomEquiv a b v E F)
+
+@[simp] lemma changeCommonDivisor_hom_hom
+    (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    (changeCommonDivisor i j E F i' j' hK hL f).hom.hom = f.hom.hom := by
+  simp only [changeCommonDivisor, Equiv.trans_apply, enlargeHomEquiv_apply, enlargeHom_hom_hom,
+    enlargeHomEquiv_symm_hom_hom]
+  -- Both enlargements retain the same source and target sheaves.
+  rfl
+
+@[simp] lemma changeCommonDivisor_symm :
+    (changeCommonDivisor i j E F i' j' hK hL).symm =
+      changeCommonDivisor i' j' E F i j hL hK := (rfl)
+
+@[simp] lemma changeCommonDivisor_self :
+    changeCommonDivisor i j E F i j hK hK = Equiv.refl _ := by
+  exact Equiv.ext fun f ↦ hom_ext (changeCommonDivisor_hom_hom i j E F i j hK hK f)
+
+@[simp] lemma changeCommonDivisor_trans {M : X.IdealSheafData}
+    (i'' : M.support.compl ≤ I.support.compl) (j'' : M.support.compl ≤ J.support.compl)
+    (hM : M.IsEffectiveCartier) :
+    (changeCommonDivisor i j E F i' j' hK hL).trans
+      (changeCommonDivisor i' j' E F i'' j'' hL hM) =
+        changeCommonDivisor i j E F i'' j'' hK hM := by
+  apply Equiv.ext
+  intro f
+  apply hom_ext
+  simp only [Equiv.trans_apply, changeCommonDivisor_hom_hom]
+  -- The underlying maps are unchanged by each enlargement.
+  rfl
+
+@[simp] lemma changeCommonDivisor_id :
+    changeCommonDivisor i i E E i' i' hK hL (𝟙 _) = 𝟙 _ := by
+  apply hom_ext
+  rw [changeCommonDivisor_hom_hom]
+  -- Both inserter identities project to the identity on the unchanged sheaf E.sheaf.
+  rfl
+
+lemma changeCommonDivisor_comp {N : X.IdealSheafData}
+    (n : K.support.compl ≤ N.support.compl) (n' : L.support.compl ≤ N.support.compl)
+    (G : RelativeDifferenceConnection σ N)
+    (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F)
+    (g : (enlarge σ j).obj F ⟶ (enlarge σ n).obj G) :
+    changeCommonDivisor i n E G i' n' hK hL (f ≫ g) =
+      changeCommonDivisor i j E F i' j' hK hL f ≫
+        changeCommonDivisor j n F G j' n' hK hL g := by
+  apply hom_ext
+  simp only [changeCommonDivisor_hom_hom, ObjectProperty.FullSubcategory.comp_hom,
+    Inserter.comp_hom]
+  -- Composition is that of the original sheaf morphisms.
+  rfl
+
+/-- Transport a regular horizontal isomorphism to a different common pole divisor. -/
+def changeCommonDivisorIso (e : (enlarge σ i).obj E ≅ (enlarge σ j).obj F)
+    (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier) :
+    (enlarge σ i').obj E ≅ (enlarge σ j').obj F where
+  hom := changeCommonDivisor i j E F i' j' hK hL e.hom
+  inv := changeCommonDivisor j i F E j' i' hK hL e.inv
+  hom_inv_id := by
+    rw [← changeCommonDivisor_comp, e.hom_inv_id, changeCommonDivisor_id]
+  inv_hom_id := by
+    rw [← changeCommonDivisor_comp, e.inv_hom_id, changeCommonDivisor_id]
+
+@[simp] lemma changeCommonDivisorIso_hom (e : (enlarge σ i).obj E ≅ (enlarge σ j).obj F) :
+    (changeCommonDivisorIso i j E F i' j' e hK hL).hom =
+      changeCommonDivisor i j E F i' j' hK hL e.hom := (rfl)
+
+@[simp] lemma changeCommonDivisorIso_inv (e : (enlarge σ i).obj E ≅ (enlarge σ j).obj F) :
+    (changeCommonDivisorIso i j E F i' j' e hK hL).inv =
+      changeCommonDivisor j i F E j' i' hK hL e.inv := (rfl)
+
+end CommonDivisor
 
 end Enlargement
 
