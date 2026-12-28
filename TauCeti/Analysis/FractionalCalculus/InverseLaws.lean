@@ -44,6 +44,9 @@ differential equations into integral equations.
 * `TauCeti.fractionalIntegral_riemannLiouvilleDeriv`: the correction term,
   `I^α D^α f = f - x^(α - 1) / Γ(α) • g(0)` almost everywhere on `(0, T]`, for `0 < α < 1` and
   values in a space with the Radon–Nikodým property.
+* `TauCeti.riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral`: for `E` complete, `D^α f = φ`
+  almost everywhere on `(0, T]` when `f = I^α φ` almost everywhere there, with `φ` integrable and
+  `α > 0`.
 * `TauCeti.fractionalIntegral_riemannLiouvilleDeriv_of_eqOn_fractionalIntegral`: `I^α D^α f = f` on
   `(0, T]` when `f = I^α φ` there, with `φ` integrable and `α ≥ 0`.
 * `TauCeti.riemannLiouvilleDeriv_riemannLiouvilleDeriv`: `D^μ D^ν f = D^(μ + ν) f` almost
@@ -139,17 +142,18 @@ theorem riemannLiouvilleDeriv_fractionalIntegral [CompleteSpace E] {α : ℝ} (h
     ae_restrict_Ioc_mem_Ioo 0 T] with x hx hxT
   rw [riemannLiouvilleDeriv_def, ← hm, hI.iteratedDeriv_of_isOpen isOpen_Ioo _ hxT, hx]
 
-/-- For `α > 0` and `φ` integrable on `(0, T]` with values in a Banach space, if `f = I^α φ`
-almost everywhere on `(0, T]`, then `D^α f = φ` almost everywhere there. -/
-private lemma riemannLiouvilleDeriv_ae_eq [CompleteSpace E] {α : ℝ} (hα : 0 < α) {φ : ℝ → E}
-    (hφ : IntegrableOn φ (Ioc 0 T))
+/-! ### Consequences on the range of `I^α` -/
+
+/-- **`D^α` inverts `I^α` on its range**: for `α > 0` and `φ` integrable on `(0, T]` with values
+in a Banach space, if `f = I^α φ` almost everywhere on `(0, T]`, then `D^α f = φ` almost
+everywhere there. -/
+theorem riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral [CompleteSpace E] {α : ℝ} (hα : 0 < α)
+    {φ : ℝ → E} (hφ : IntegrableOn φ (Ioc 0 T))
     (hf : f =ᵐ[volume.restrict (Ioc 0 T)] fractionalIntegral α φ) :
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), riemannLiouvilleDeriv α f x = φ x := by
   filter_upwards [riemannLiouvilleDeriv_fractionalIntegral hα hφ, ae_restrict_Ioc_mem_Ioo 0 T]
     with x hx hxT
   rw [hf.riemannLiouvilleDeriv_eq hxT, hx]
-
-/-! ### Consequences on the range of `I^α` -/
 
 /-- **`I^α` inverts `D^α` on its range**: for `α ≥ 0`, if `f = I^α φ` on `(0, T]` for some `φ`
 integrable on `(0, T]`, then `I^α D^α f = f` at every point of `(0, T]`. For `α = 0` both sides
@@ -163,8 +167,8 @@ theorem fractionalIntegral_riemannLiouvilleDeriv_of_eqOn_fractionalIntegral {α 
   · simp [hf hx, fractionalIntegral_of_not_completeSpace hE]
   rcases hα.eq_or_lt with rfl | hα
   · rw [hf hx, fractionalIntegral_zero, fractionalIntegral_zero]
-  have h := riemannLiouvilleDeriv_ae_eq hα hφ ((ae_restrict_iff' measurableSet_Ioc).2
-    (ae_of_all _ hf))
+  have h := riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral hα hφ
+    ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ hf))
   rw [hf hx, fractionalIntegral_congr_ae hx.1.le
     (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hx.2) h)]
 
@@ -191,7 +195,7 @@ theorem riemannLiouvilleDeriv_riemannLiouvilleDeriv {μ ν : ℝ} (hμ : 0 ≤ �
   rcases hμ.eq_or_lt with rfl | hμ
   · -- `D^ν f = φ` almost everywhere, and `D^0` fixes integrable functions almost everywhere
     rw [zero_add] at hf
-    have h := riemannLiouvilleDeriv_ae_eq hν hφ hf
+    have h := riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral hν hφ hf
     filter_upwards [IntegrableOn.riemannLiouvilleDeriv_zero_ae
       (hφ.congr (h.mono fun _ hx ↦ hx.symm))] with x hx
     rw [hx, zero_add]
@@ -199,9 +203,10 @@ theorem riemannLiouvilleDeriv_riemannLiouvilleDeriv {μ ν : ℝ} (hμ : 0 ≤ �
   have hνμ : f =ᵐ[volume.restrict (Ioc 0 T)] fractionalIntegral ν (fractionalIntegral μ φ) := by
     filter_upwards [hf, fractionalIntegral_fractionalIntegral_ae hν hμ hφ] with x hx h
     rw [hx, h, add_comm]
-  have h₁ := riemannLiouvilleDeriv_ae_eq hν (integrableOn_fractionalIntegral hμ.le hφ) hνμ
-  filter_upwards [riemannLiouvilleDeriv_ae_eq hμ hφ h₁, riemannLiouvilleDeriv_ae_eq
-    (add_pos hμ hν) hφ hf] with x hx₁ hx₂
+  have h₁ := riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral hν
+    (integrableOn_fractionalIntegral hμ.le hφ) hνμ
+  filter_upwards [riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral hμ hφ h₁,
+    riemannLiouvilleDeriv_of_ae_eq_fractionalIntegral (add_pos hμ hν) hφ hf] with x hx₁ hx₂
   rw [hx₁, hx₂]
 
 /-! ### The correction term -/
