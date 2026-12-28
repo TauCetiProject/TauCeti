@@ -36,6 +36,10 @@ of an open subscheme of it, which is the condition `CoarseModuliData.IsZariskiLo
   moduli scheme over `B` restricts to the ones over `B[1/3]` and `B[1/4]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_coarseModuliData`: a relatively representable
   moduli problem which is affine over `Ell/B` has a coarse moduli scheme, affine over `B`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isAffineHom_structureMap`: every coarse moduli scheme
+  of such a problem is affine over `B`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.hasInvariantAffineCover`: the coarse moduli scheme of
+  such a problem is covered by affine opens invariant under a given group action on the problem.
 
 ## References
 
@@ -511,5 +515,23 @@ theorem exists_coarseModuliData : ∃ C : CoarseModuliData P, IsAffineHom C.stru
     exact B.basicOpen_natCast_sup_basicOpen_natCast (by norm_num))).2 h⟩
 
 end ModuliProblem
+
+/-- Every coarse moduli scheme of a relatively representable moduli problem over `Ell/B` which is
+affine over `Ell/B` is affine over `B`. -/
+theorem CoarseModuliData.isAffineHom_structureMap {B : Scheme.{u}} {P : ModuliProblem B}
+    (C : CoarseModuliData P) (D : P.RelRepData) (hD : D.HasProperty @IsAffineHom) :
+    IsAffineHom C.structureMap := by
+  obtain ⟨C₀, _⟩ := ModuliProblem.exists_coarseModuliData D hD
+  rw [← C.map_structureMap C₀ (Iso.refl P).hom, ← C.mapIso_hom C₀]
+  infer_instance
+
+/-- Let a group `H` act on a relatively representable moduli problem `𝒫` which is affine over
+`Ell/B`. Then `M(𝒫)` is covered by affine opens invariant under the induced action of `H`. -/
+theorem CoarseModuliData.hasInvariantAffineCover {B : Scheme.{u}} {P : ModuliProblem B}
+    {H : Type*} [Group H] (C : CoarseModuliData P) (ρ : H →* Aut P) (D : P.RelRepData)
+    (hD : D.HasProperty @IsAffineHom) :
+    InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp ρ) :=
+  have := C.isAffineHom_structureMap D hD
+  InvariantQuotient.hasInvariantAffineCover_of_isAffineHom C.structureMap fun h ↦ by simp
 
 end TauCeti.AlgebraicGeometry

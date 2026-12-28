@@ -27,13 +27,11 @@ classes of elliptic curves with level structure over that field.
   a morphism of moduli problems. It is compatible with identities and composition, so an isomorphism
   of moduli problems induces an isomorphism (`CoarseModuliData.mapIso`). In particular two coarse
   moduli schemes for the same problem are isomorphic, compatibly with the classifying morphisms.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.mapAut`: the action of the automorphisms of a moduli
+  problem on its coarse moduli scheme. This is an action over `B`
+  (`CoarseModuliData.mapAutOver`).
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.IsZariskiLocal`: the universal property holds over
   every open subscheme of the coarse moduli scheme.
-
-## Main results
-
-* `TauCeti.AlgebraicGeometry.CoarseModuliData.isIso_classify_homEquiv_id`: the coarse moduli scheme
-  of a problem represented by `U` is the base of `U`.
 
 ## References
 
@@ -156,17 +154,39 @@ theorem mapIso_hom (e : P ≅ P') : (C.mapIso C' e).hom = C.map C' e.hom := (rfl
 @[simp]
 theorem mapIso_inv (e : P ≅ P') : (C.mapIso C' e).inv = C'.map C e.inv := (rfl)
 
-/-- If `𝒫` is represented by `U`, then the coarse moduli scheme of `𝒫` is the base of `U`: the
-universal level structure is classified by an isomorphism. -/
-theorem isIso_classify_homEquiv_id {U : EllObj B}
-    (R : P.RepresentableBy U) : IsIso (C.classify U (R.homEquiv (𝟙 U))) := by
-  have hg {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)) :
-      (R.homEquiv.symm (P.map f.op α)).base = f.base ≫ (R.homEquiv.symm α).base := by
-    rw [← EllObj.comp_base, R.comp_homEquiv_symm]
-  refine ⟨C.desc (fun X α ↦ (R.homEquiv.symm α).base) hg, ?_, C.hom_ext fun X α ↦ ?_⟩
-  · rw [C.classify_desc _ hg, Equiv.symm_apply_apply, EllObj.id_base]
-  · rw [C.classify_desc_assoc _ hg, ← C.classify_natural, ← R.homEquiv_eq,
-      Equiv.apply_symm_apply, Category.comp_id]
+/-- Automorphisms of a moduli problem act on its coarse moduli scheme by functoriality. An action
+`ρ : H →* Aut 𝒫` of a group on `𝒫` thus induces the action `C.mapAut.comp ρ` on `C.M`. -/
+noncomputable def mapAut : Aut P →* Aut C.M where
+  toFun σ := .of (C.mapIso C σ.asIso)
+  map_one' := by ext1; ext1; simp
+  map_mul' σ τ := by ext1; ext1; simp
+
+/-- The automorphism `mapAut σ` of the coarse moduli scheme is the one induced by `σ`. -/
+@[simp]
+theorem mapAut_apply_asIso (σ : Aut P) : (C.mapAut σ).asIso = C.mapIso C σ.asIso := (rfl)
+
+/-- The action `mapAut` of the automorphisms of a moduli problem on its coarse moduli scheme, as an
+action by automorphisms over `B`. -/
+noncomputable def mapAutOver : Aut P →* Aut (Over.mk C.structureMap) where
+  toFun σ := .of (Over.isoMk (C.mapIso C σ.asIso))
+  map_one' := by ext1; ext1; ext1; simp
+  map_mul' σ τ := by ext1; ext1; ext1; simp
+
+/-- The morphism underlying the automorphism `mapAutOver σ` is the one induced by `σ`. -/
+@[simp]
+theorem mapAutOver_apply_asIso_hom_left (σ : Aut P) :
+    (C.mapAutOver σ).asIso.hom.left = C.map C σ.asIso.hom := (rfl)
+
+/-- The morphism underlying the inverse of `mapAutOver σ` is the one induced by the inverse of
+`σ`. -/
+@[simp]
+theorem mapAutOver_apply_asIso_inv_left (σ : Aut P) :
+    (C.mapAutOver σ).asIso.inv.left = C.map C σ.asIso.inv := (rfl)
+
+/-- Forgetting the structure morphism to `B` takes `mapAutOver` to `mapAut`. -/
+@[simp]
+theorem forget_mapAut_comp_mapAutOver :
+    ((Over.forget B).mapAut (Over.mk C.structureMap)).comp C.mapAutOver = C.mapAut := (rfl)
 
 /-- Coarse moduli data are **Zariski-local** if the universal property holds over every open
 subscheme `i : O ⟶ C.M`. Consider the elliptic curves with level structure whose classifying

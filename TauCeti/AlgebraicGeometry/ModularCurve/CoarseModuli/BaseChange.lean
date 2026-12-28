@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Glue
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Representable
 
 /-!
 # Base change of coarse moduli schemes

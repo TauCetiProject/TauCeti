@@ -153,7 +153,7 @@ theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
   · -- In index difference at most one no trajectory breaks.
     have : IsEmpty (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).snd :=
-      Set.isEmpty_coe_sort.2 (h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁)
+      Set.isEmpty_coe_sort.2 (h.morseBrokenTrajectorySpaceBoundary_eq_empty hf h₁)
     exact isZero_normalizedCubicalChainComplex_homology_of_isEmpty (R := k) _ _
   · -- Otherwise the boundary is a manifold of dimension `ind x - ind y - 2`, one less than the
     -- degree `ind x - ind y - 1`.
