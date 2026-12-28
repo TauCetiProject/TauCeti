@@ -165,16 +165,19 @@ noncomputable def coinvariantsTensorLeftRegularIso :
       Functor.map_comp_assoc]
 
 /-- `Rep.coinvariantsTensorLeftRegularIso` sends the class of `r g ⊗ a` to `r g⁻¹ a`. -/
+-- Here and below the type of the map is spelled out in the form to which `simp` reduces it.
 @[simp]
 theorem coinvariantsTensorLeftRegularIso_hom_app_mk_single_tmul (g : G) (r : k) (a : A) :
-    ((coinvariantsTensorLeftRegularIso k G).hom.app A).hom
+    DFunLike.coe (F := ((Representation.leftRegular k G).tprod A.ρ).Coinvariants →ₗ[k] A)
+      ((coinvariantsTensorLeftRegularIso k G).hom.app A).hom
       (Representation.Coinvariants.mk _ (MonoidAlgebra.single g r ⊗ₜ[k] a)) = r • A.ρ g⁻¹ a := by
   simp [coinvariantsTensorLeftRegularIso]
 
 /-- The inverse of `Rep.coinvariantsTensorLeftRegularIso` sends `a` to the class of `1 ⊗ a`. -/
 @[simp]
 theorem coinvariantsTensorLeftRegularIso_inv_app_apply (a : A) :
-    ((coinvariantsTensorLeftRegularIso k G).inv.app A).hom a =
+    DFunLike.coe (F := A →ₗ[k] ((Representation.leftRegular k G).tprod A.ρ).Coinvariants)
+      ((coinvariantsTensorLeftRegularIso k G).inv.app A).hom a =
       Representation.Coinvariants.mk _ (MonoidAlgebra.single (1 : G) (1 : k) ⊗ₜ[k] a) := by
   simp [coinvariantsTensorLeftRegularIso, ← SymmetricCategory.braiding_swap_eq_inv_braiding]
 
