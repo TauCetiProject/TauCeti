@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.PosetPolytope.Volume
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Order.Atoms
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.Order.Chain.Maximal
@@ -15,14 +14,15 @@ import TauCeti.Order.Chain.Maximal
 /-!
 # Cover predecessors and the linear pieces of inverse transfer
 
-For a monotone function on a finite poset, Stanley's transfer at `x` only needs the values at
-the elements covered by `x`. On the sorting cell of a linear extension, the last such element
-in the extension works simultaneously for every point of the cell.
+For a monotone function `f` on a finite poset, Stanley's transfer at `x` needs only `f x` and
+the values of `f` at the lower covers of `x` (`Monotone.transfer_apply_eq_sub_sSup_covBy`).
+If `x` is nonminimal, the last lower cover in a linear extension works simultaneously for
+every point of its sorting cell.
 
 Following these predecessors down from `x` gives a maximal chain in the principal ideal of
 `x`. On the transfer image of the cell, this one chain attains the maximum defining
 `TauCeti.inverseTransfer` at `x`, even on the boundary where other chains may tie. Thus
-`TauCeti.exists_eqOn_inverseTransfer_image_sortingCell` gives a linear formula on each piece
+`Monotone.exists_eqOn_inverseTransfer_image_sortingCell` gives a linear formula on each piece
 of a finite cover of the chain polytope.
 
 ## References
@@ -39,44 +39,25 @@ open Set
 
 variable {P : Type*} {n : ℕ}
 
-/-- **Stanley's cover formula.** For a monotone function, transfer subtracts the supremum of
-zero and the values at the lower covers. This also works on infinite orders in which every
-strict predecessor lies below a lower cover. -/
-theorem transfer_apply_eq_sub_sSup_covBy [Preorder P] [IsStronglyCoatomic P] {f : P → ℝ}
-    (hf : Monotone f) (x : P) :
-    transfer f x = f x - sSup (insert 0 (f '' {y | y ⋖ x})) := by
-  rw [transfer_apply]
-  congr 1
-  apply csSup_eq_csSup_of_forall_exists_le
-  · rintro _ (rfl | ⟨z, hz, rfl⟩)
-    · exact ⟨0, mem_insert _ _, le_rfl⟩
-    obtain ⟨y, hzy, hyx⟩ := exists_le_covBy_of_lt hz
-    exact ⟨f y, mem_insert_of_mem _ ⟨y, hyx, rfl⟩, hf hzy⟩
-  · exact fun r hr ↦ ⟨r, insert_subset_insert (image_mono fun _ h ↦ CovBy.lt h) hr, le_rfl⟩
-
 /-- On the sorting cell of a linear extension, a single lower cover of a nonminimal element
 `x` realizes the difference formula for transfer at `x` throughout the cell. -/
-theorem exists_covBy_transfer_eq_sub_on_sortingCell [Preorder P] {e : P ≃ Fin n}
+theorem _root_.Monotone.exists_covBy_transfer_eq_sub_on_sortingCell [Preorder P] {e : P ≃ Fin n}
     (he : Monotone e) {x : P} (hx : ¬IsMin x) :
     ∃ y, y ⋖ x ∧ ∀ f ∈ sortingCell e, transfer f x = f x - f y := by
   have : Finite P := .of_equiv _ e.symm
   obtain ⟨y, hy, hmax⟩ := Set.exists_max_image {y | y ⋖ x} e (toFinite _)
     (exists_covBy_of_wellFoundedGT hx)
   refine ⟨y, hy, fun f hf ↦ ?_⟩
-  obtain ⟨hbox, hsort⟩ := mem_sortingCell.1 hf
-  have hmono : Monotone f := by simpa [Function.comp_def] using hsort.comp he
-  rw [transfer_apply_eq_sub_sSup_covBy hmono]
-  congr 1
-  refine IsGreatest.csSup_eq ⟨mem_insert_of_mem _ ⟨y, hy, rfl⟩, ?_⟩
-  rintro _ (rfl | ⟨v, hv, rfl⟩)
-  · exact hbox.1 y
-  · simpa using hsort (hmax v hv)
+  have hmono : Monotone f := by
+    simpa [Function.comp_def] using (mem_sortingCell.1 hf).2.comp he
+  rw [hmono.transfer_apply_eq_sub_sSup_covBy,
+    sSup_insert_zero_image_eq_of_mem_sortingCell hf hy hmax]
 
 variable [PartialOrder P] {e : P ≃ Fin n}
 
 /-- For each coordinate, one maximal chain in its principal ideal computes the inverse
 transfer on the entire image of the sorting cell of a linear extension. -/
-theorem exists_isMaxChain_inverseTransfer_eq_finsum_on_image_sortingCell
+theorem _root_.Monotone.exists_isMaxChain_inverseTransfer_eq_finsum_on_image_sortingCell
     (he : Monotone e) (x : P) :
     ∃ C : Set (Iic x), IsMaxChain (· ≤ ·) C ∧
       ∀ g ∈ transfer '' sortingCell e, inverseTransfer g x = ∑ᶠ y ∈ Subtype.val '' C, g y := by
@@ -88,7 +69,7 @@ theorem exists_isMaxChain_inverseTransfer_eq_finsum_on_image_sortingCell
     refine ⟨{t}, isMaxChain_le_iff_forall.2 ⟨IsChain.singleton, fun z _ ↦ ?_⟩, fun g _ ↦ ?_⟩
     · exact Subtype.ext (hx.eq_of_le z.property)
     · rw [inverseTransfer_apply_of_isMin g hx, image_singleton, finsum_mem_singleton]
-  obtain ⟨y, hy, hdiff⟩ := exists_covBy_transfer_eq_sub_on_sortingCell he hx
+  obtain ⟨y, hy, hdiff⟩ := he.exists_covBy_transfer_eq_sub_on_sortingCell hx
   obtain ⟨C, hC, hsum⟩ := ih y hy.lt
   refine ⟨_, hC.insert_image_inclusion hy, ?_⟩
   rintro _ ⟨f, hf, rfl⟩
@@ -100,12 +81,12 @@ theorem exists_isMaxChain_inverseTransfer_eq_finsum_on_image_sortingCell
 /-- **Inverse transfer is piecewise linear.** On the transfer image of each sorting cell of
 a linear extension it agrees with a linear map whose rows are indicators of maximal chains
 in the corresponding principal ideals. -/
-theorem exists_eqOn_inverseTransfer_image_sortingCell (he : Monotone e) :
+theorem _root_.Monotone.exists_eqOn_inverseTransfer_image_sortingCell (he : Monotone e) :
     ∃ L : (P → ℝ) →ₗ[ℝ] P → ℝ, EqOn inverseTransfer L (transfer '' sortingCell e) ∧
       ∀ x, ∃ C : Set (Iic x), IsMaxChain (· ≤ ·) C ∧
         ∀ g, L g x = ∑ᶠ y ∈ Subtype.val '' C, g y := by
   have : Finite P := .of_equiv _ e.symm
-  choose C hC hsum using exists_isMaxChain_inverseTransfer_eq_finsum_on_image_sortingCell he
+  choose C hC hsum using he.exists_isMaxChain_inverseTransfer_eq_finsum_on_image_sortingCell
   let L : (P → ℝ) →ₗ[ℝ] P → ℝ :=
     LinearMap.pi fun x ↦ ∑ y ∈ (toFinite (Subtype.val '' C x)).toFinset, LinearMap.proj y
   have hL (g : P → ℝ) (x : P) : L g x = ∑ᶠ y ∈ Subtype.val '' C x, g y := by
@@ -113,13 +94,5 @@ theorem exists_eqOn_inverseTransfer_image_sortingCell (he : Monotone e) :
     simp [L, LinearMap.sum_apply]
   exact ⟨L, fun g hg ↦ funext fun x ↦ (hsum x g hg).trans (hL g x).symm,
     fun x ↦ ⟨C x, hC x, fun g ↦ hL g x⟩⟩
-
-/-- The linear pieces of inverse transfer indexed by the linear extensions cover the
-chain polytope. -/
-theorem iUnion_image_transfer_sortingCell_subtype_monotone [Fintype P] :
-    ⋃ e : {e : P ≃ Fin (Fintype.card P) // Monotone e}, transfer '' sortingCell e.val =
-      chainPolytope P := by
-  rw [← image_iUnion, iUnion_sortingCell_subtype_monotone,
-    ← orderPolytope_eq_Icc_inter_setOf_monotone, image_transfer_orderPolytope]
 
 end TauCeti
