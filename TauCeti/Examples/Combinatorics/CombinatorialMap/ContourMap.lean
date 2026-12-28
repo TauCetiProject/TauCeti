@@ -65,6 +65,12 @@ theorem cherry_σ : cherry.σ = swap 0 2 := by
   rw [cherry, ofFacePerm_σ]
   decide
 
+/-- The rotation of the path rooted at one end turns around the middle vertex. -/
+@[simp]
+theorem path_σ : path.σ = swap 1 3 := by
+  rw [path, ofFacePerm_σ]
+  decide
+
 /-- The path rooted at one end is the contour map of the plane tree in which the root has one child,
 which has one child. -/
 theorem isContourMap_path : (node () [node () [leaf ()]]).IsContourMap path where
@@ -101,5 +107,16 @@ example : ¬ (ofFacePerm (finRotate (2 * 2))
   rw [vertexCount_def, ofFacePerm_σ, orbitCount_eq_one_of_forall_sameCycle (by decide),
     edgeCount_fin] at hV
   omega
+
+/-- The endpoints of the rotated darts `σ 0`, `σ 1`, `σ 2`, `σ 3` in the cherry and in the path
+rooted at one end. -/
+example :
+    (let a := (node () [leaf (), leaf ()]).contourAddr
+     a (cherry.σ 0 + 1) = [2] ∧ a (cherry.σ 1 + 1) = [] ∧
+       a (cherry.σ 2 + 1) = [1] ∧ a (cherry.σ 3 + 1) = []) ∧
+    (let a := (node () [node () [leaf ()]]).contourAddr
+     a (path.σ 0 + 1) = [1] ∧ a (path.σ 1 + 1) = [] ∧
+       a (path.σ 2 + 1) = [1] ∧ a (path.σ 3 + 1) = [1, 1]) := by
+  simp [contourAddr_def, swap_apply_def]
 
 end TauCeti.Examples.ContourMap
