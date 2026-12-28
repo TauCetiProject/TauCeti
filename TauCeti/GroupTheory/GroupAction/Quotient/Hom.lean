@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Equivariant maps out of a coset space
@@ -27,6 +29,8 @@ computes the effect of a change of base point between two coset spaces.
 
 * `Subgroup.quotientHom_ext`: equivariant maps out of `G ⧸ H` that agree at the base coset are
   equal.
+* `Subgroup.range_quotientLift`, `Subgroup.quotientLift_injective_iff`: `quotientLift` has
+  image the orbit of `s`, and it is injective exactly when `H` is the stabilizer of `s`.
 * `Subgroup.quotientHomEquivFixedPoints_symm_apply_mk`: the inverse of the evaluation sends a
   fixed point `s` to the map `x H ↦ x • s`.
 * `Subgroup.quotientHomEquivFixedPoints_comp`: the evaluation is natural in `S`.
@@ -64,6 +68,22 @@ variable {H} {s : S} {hs : s ∈ MulAction.fixedPoints H S}
 @[simp]
 theorem quotientLift_mk (x : G) : H.quotientLift s hs (QuotientGroup.mk x) = x • s :=
   (rfl)
+
+/-- The image of the map `x H ↦ x • s` is the orbit of `s`. -/
+@[simp]
+theorem range_quotientLift : Set.range (H.quotientLift s hs) = MulAction.orbit G s := by
+  rw [TauCeti.range_eq_orbit (map_smul (H.quotientLift s hs)), quotientLift_mk, one_smul]
+
+/-- The map `x H ↦ x • s` is injective if and only if `H` is the whole stabilizer of `s`. -/
+theorem quotientLift_injective_iff :
+    Function.Injective (H.quotientLift s hs) ↔ MulAction.stabilizer G s = H := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · simpa only [quotientLift_mk, one_smul, MulAction.stabilizer_quotient] using
+      TauCeti.MulAction.stabilizer_eq_of_injective (x := QuotientGroup.mk 1) _ h
+        fun g : G ↦ map_smul (H.quotientLift s hs) g _
+  · rintro rfl
+    -- By definition, `quotientLift` is here the map `MulAction.ofQuotientStabilizer G s`.
+    exact MulAction.injective_ofQuotientStabilizer G s
 
 /-- Two equivariant maps out of `G ⧸ H` are equal if they agree at the base coset. -/
 @[ext high]
