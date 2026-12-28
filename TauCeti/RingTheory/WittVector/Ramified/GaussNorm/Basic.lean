@@ -57,10 +57,15 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 
 * `TauCeti.RamifiedWittVector.gaussNorm_add_le_max`, `TauCeti.RamifiedWittVector.gaussNorm_mul_le`:
   the Gauss norm is nonarchimedean and submultiplicative.
+* `TauCeti.RamifiedWittVector.gaussNorm_mono_left`: the Gauss norm is monotone in `c`.
+* `TauCeti.RamifiedWittVector.HasGaussNorm.exists_gaussTerm_eq_of_lt`: for a smaller value of `c`,
+  a finite Gauss norm is attained.
 * `TauCeti.RamifiedWittVector.exists_gaussTerm_eq_gaussNorm`: a Gauss norm whose terms tend to zero
   is attained.
 * `TauCeti.RamifiedWittVector.gaussNorm_teichmuller`: `|[a]|_ρ = f(a) ^ ρ`.
-* `TauCeti.RamifiedWittVector.gaussNorm_verschiebung`: `|V x|_ρ = c |x|_{ρ / q}`.
+* `TauCeti.RamifiedWittVector.gaussNorm_verschiebung`,
+  `TauCeti.RamifiedWittVector.gaussNorm_verschiebung_pow`: `|V x|_ρ = c |x|_{ρ / q}` and
+  `|V ^ n x|_ρ = c ^ n |x|_{ρ / q ^ n}`.
 * `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul_le`,
   `TauCeti.RamifiedWittVector.gaussNorm_frobenius_le`: `|π x|_ρ ≤ c |x|_ρ` and
   `|F x|_ρ ≤ |x|_{q ρ}`.
@@ -147,6 +152,22 @@ theorem gaussTerm_nonneg (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (x : W A) (n : �
 theorem gaussNorm_nonneg (hf : ∀ a, 0 ≤ f a) (x : W A) : 0 ≤ gaussNorm f c ρ x :=
   Real.iSup_nonneg' ⟨0, by simpa using Real.rpow_nonneg (hf _) ρ⟩
 
+/-- The terms of the Gauss norm are monotone in the value `c` of `π`. -/
+theorem gaussTerm_mono_left (hf : ∀ a, 0 ≤ f a) {d : ℝ} (hd : 0 ≤ d) (hdc : d ≤ c) (x : W A)
+    (n : ℕ) : gaussTerm f d ρ x n ≤ gaussTerm f c ρ x n := by
+  rw [gaussTerm_def, gaussTerm_def]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hd hdc n) (Real.rpow_nonneg (hf _) _)
+
+/-- A finite Gauss norm stays finite when the value `c` of `π` decreases. -/
+theorem HasGaussNorm.mono_left (h : HasGaussNorm f c ρ x) (hf : ∀ a, 0 ≤ f a) {d : ℝ}
+    (hd : 0 ≤ d) (hdc : d ≤ c) : HasGaussNorm f d ρ x :=
+  .of_forall_le fun n ↦ (gaussTerm_mono_left hf hd hdc x n).trans (h.gaussTerm_le n)
+
+/-- A finite Gauss norm is monotone in the value `c` of `π`. -/
+theorem gaussNorm_mono_left (h : HasGaussNorm f c ρ x) (hf : ∀ a, 0 ≤ f a) {d : ℝ} (hd : 0 ≤ d)
+    (hdc : d ≤ c) : gaussNorm f d ρ x ≤ gaussNorm f c ρ x :=
+  gaussNorm_le fun n ↦ (gaussTerm_mono_left hf hd hdc x n).trans (h.gaussTerm_le n)
+
 /-- **A Gauss norm whose terms tend to zero is attained.** -/
 theorem exists_gaussTerm_eq_gaussNorm (hf : ∀ a, 0 ≤ f a)
     (h : Tendsto (gaussTerm f c ρ x) atTop (𝓝 0)) :
@@ -163,9 +184,45 @@ theorem exists_gaussTerm_eq_gaussNorm (hf : ∀ a, 0 ≤ f a)
     rw [cocompact_eq_atTop]
     exact (h.eventually_lt_const hm).mono fun _ ↦ le_of_lt
 
+/-- If `|x|_ρ` is finite for the value `c` of `π`, then for `d < c` the terms of the Gauss norm of
+`x` tend to zero, so that it is finite and attained. -/
+theorem HasGaussNorm.exists_gaussTerm_eq_of_lt (hx : HasGaussNorm f c ρ x) (hf : ∀ a, 0 ≤ f a)
+    {d : ℝ} (hd : 0 ≤ d) (hdc : d < c) :
+    HasGaussNorm f d ρ x ∧ ∃ n, gaussTerm f d ρ x n = gaussNorm f d ρ x := by
+  have hc := hd.trans_lt hdc
+  refine ⟨hx.mono_left hf hd hdc.le, exists_gaussTerm_eq_gaussNorm hf <|
+    squeeze_zero (gaussTerm_nonneg hf hd x) (fun n ↦ ?_) <| by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hd hc.le)
+        ((div_lt_one hc).2 hdc)).mul_const (gaussNorm f c ρ x)⟩
+  calc gaussTerm f d ρ x n = (d / c) ^ n * gaussTerm f c ρ x n := by
+        rw [gaussTerm_def, gaussTerm_def, div_pow]
+        field_simp
+    _ ≤ _ := by
+        gcongr
+        exact hx.gaussTerm_le n
+
 /-- The junk value of the Gauss norm when it is not finite. -/
 theorem gaussNorm_of_not_hasGaussNorm (h : ¬ HasGaussNorm f c ρ x) : gaussNorm f c ρ x = 0 :=
   Real.iSup_of_not_bddAbove h
+
+private theorem gaussTerm_le_of_eq_zero (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (h0 : c = 0 ∨ ρ = 0) (x : W A) (n : ℕ) : gaussTerm f c ρ x n ≤ f (x.coeff 0) ^ ρ := by
+  rcases n with _ | n
+  · simp
+  rcases h0 with rfl | rfl
+  · simpa [gaussTerm_def] using Real.rpow_nonneg (hf _) ρ
+  · simpa [gaussTerm_def] using pow_le_one₀ hc hc1
+
+/-- For `c = 0` or `ρ = 0` the Gauss norm of every vector is finite. -/
+theorem hasGaussNorm_of_eq_zero (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (h0 : c = 0 ∨ ρ = 0) (x : W A) : HasGaussNorm f c ρ x :=
+  .of_forall_le (gaussTerm_le_of_eq_zero hf hc hc1 h0 x)
+
+/-- For `c = 0` or `ρ = 0` the Gauss norm of every vector is its term of index `0`. -/
+theorem gaussNorm_eq_of_eq_zero (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (h0 : c = 0 ∨ ρ = 0) (x : W A) : gaussNorm f c ρ x = f (x.coeff 0) ^ ρ :=
+  (gaussNorm_le (gaussTerm_le_of_eq_zero hf hc hc1 h0 x)).antisymm <| by
+    simpa using (hasGaussNorm_of_eq_zero hf hc hc1 h0 x).gaussTerm_le 0
 
 private theorem gaussTerm_le_one (hf : ∀ a, 0 ≤ f a) (hf1 : ∀ a, f a ≤ 1) (hc : 0 ≤ c)
     (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (x : W A) (n : ℕ) : gaussTerm f c ρ x n ≤ 1 :=
@@ -465,6 +522,16 @@ theorem gaussNorm_verschiebung (hc : 0 ≤ c) (hρ : 0 < ρ) (x : W A) :
       exact (h.verschiebung hc.le).gaussTerm_le (n + 1)
   · rw [gaussNorm_of_not_hasGaussNorm h,
       gaussNorm_of_not_hasGaussNorm ((hasGaussNorm_verschiebung_iff hc).not.2 h), mul_zero]
+
+/-- The `n`-fold Verschiebung multiplies the Gauss norm by `cⁿ` and divides the exponent by `qⁿ`. -/
+theorem gaussNorm_verschiebung_pow (hc : 0 ≤ c) (hρ : 0 < ρ) (n : ℕ) (x : W A) :
+    gaussNorm f c ρ ((verschiebung ^ n) x) = c ^ n * gaussNorm f c (ρ / (q : ℝ) ^ n) x := by
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+  induction n generalizing ρ with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, gaussNorm_verschiebung hc hρ, ih (by positivity), div_div,
+      ← pow_succ', pow_succ' c, mul_assoc]
 
 /-- For power-multiplicative `f`, multiplication by `π` shifts the terms of the Gauss norm and
 multiplies them by `c`. -/

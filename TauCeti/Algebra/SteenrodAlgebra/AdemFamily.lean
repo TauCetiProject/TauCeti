@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Binomial
+public import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Module.ZMod
@@ -133,6 +134,27 @@ theorem of_forall_apply {R : Type*} [Semiring R] [Module R M] [Module R N]
 theorem of_map_injective {a : ℕ → ℕ → M} {f : M →+ N} (hf : Function.Injective f)
     (h : IsAdemFamily p fun i j ↦ f (a i j)) : IsAdemFamily p a :=
   fun i j hij ↦ hf <| by simpa only [map_sum, map_zsmul] using h i j hij
+
+/-- **Homogeneous Adem relations.** Let `a i j` be elements of an external direct sum `⨁ d, ℳ d` of
+submodules of `M`, homogeneous of a degree which only depends on `i + j`. Then `a` is an Adem family
+if its image in `M` is one, although `⨁ d, ℳ d → M` need not be injective. -/
+theorem of_mem_summand {R ι : Type*} [Ring R] [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M}
+    {deg : ℕ → ι} {a : ℕ → ℕ → DirectSum ι fun d ↦ ℳ d}
+    (hmem : ∀ i j, a i j ∈ DirectSum.summand R (fun d ↦ ℳ d) (deg (i + j)))
+    (ha : IsAdemFamily p fun i j ↦ DirectSum.coeLinearMap ℳ (a i j)) : IsAdemFamily p a :=
+  fun i j hij ↦ by
+    -- Both sides of the relation are homogeneous of the same degree.
+    obtain ⟨x, hx⟩ := DirectSum.mem_summand.1 <| sum_mem (t := range (i / p + 1))
+      (f := fun c ↦ ((-1 : ℤ) ^ (i + c) * ((p - 1) * (j - c) - 1).choose (i - p * c)) •
+        a (i + j - c) c)
+      fun c hc ↦ zsmul_mem (by
+        have := Nat.div_le_self i p
+        rw [mem_range] at hc
+        simpa only [show i + j - c + c = i + j by lia] using hmem (i + j - c) c) _
+    rw [← hx]
+    refine DirectSum.eq_of_mem_summand_of_coeLinearMap_eq ℳ (hmem i j) ?_
+    rw [← DirectSum.coeLinearMap_of ℳ, hx]
+    simpa only [map_sum, map_zsmul] using ha i j hij
 
 /-- A family of functions is an Adem family if its values at every point form one. -/
 theorem pi {ι : Type*} {f : ℕ → ℕ → ι → M} (hf : ∀ x, IsAdemFamily p fun i j ↦ f i j x) :

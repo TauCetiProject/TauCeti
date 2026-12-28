@@ -105,19 +105,14 @@ rational number. -/
 theorem exists_pos_algebraMap_mul_finiteAdeleExtension_eq (a : (𝔸ᶠ[ℚ])ˣ) :
     ∃ c : ℚ, 0 < c ∧ ∃ ε : (integralAdeles ℤ ℚ)ˣ,
       algebraMap K 𝔸ᶠ[K] c * finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 K) K a = zhatUnitsMap K ε := by
-  -- pass from the finite adeles of `ℚ` over `𝓞 ℚ` to those over `ℤ` along `𝓞 ℚ ≃ ℤ`
-  let : Algebra (𝓞 ℚ) ℤ := Rat.ringOfIntegersEquiv.toRingHom.toAlgebra
-  have : IsScalarTower (𝓞 ℚ) ℤ ℚ := .of_algebraMap_eq fun x ↦ by
-    simp [RingHom.algebraMap_toAlgebra, Rat.ringOfIntegersEquiv_apply_coe]
-  have : Algebra.IsIntegral (𝓞 ℚ) ℤ :=
-    .of_surjective (Algebra.ofId (𝓞 ℚ) ℤ) Rat.ringOfIntegersEquiv.surjective
+  -- pass from the finite adeles of `ℚ` over `𝓞 ℚ` to those over `ℤ`
   obtain ⟨q, hq, ε, hb⟩ := exists_pos_eq_algebraMap_mul_integralAdeles
-    (Units.map (finiteAdeleExtension (𝓞 ℚ) ℚ ℤ ℚ).toMonoidHom a)
+    (Units.map (finiteAdeleExtensionEquiv ℤ ℚ (𝓞 ℚ)).symm a)
   refine ⟨q⁻¹, inv_pos.2 hq, ε, ?_⟩
   have h : finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 K) K a =
       finiteAdeleExtension ℤ ℚ (𝓞 K) K (algebraMap ℚ _ q * (ε : integralAdeles ℤ ℚ)) := by
-    rw [← hb, ← finiteAdeleExtension_comp (𝓞 ℚ) ℚ ℤ ℚ (𝓞 K) K, Units.coe_map,
-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply]
+    rw [← hb, ← finiteAdeleExtension_comp ℤ ℚ (𝓞 ℚ) ℚ (𝓞 K) K, RingHom.comp_apply]
+    simp
   rw [h, map_mul, finiteAdeleExtension_algebraMap, coe_zhatUnitsMap, ← mul_assoc,
     ← map_mul]
   simp [hq.ne']

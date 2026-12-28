@@ -160,8 +160,6 @@ theorem exists_nonempty_prod_narrowMk0_eq_one (hmin : minpoly ℤ θ = X ^ 2 - C
     ∃ S : Finset ℕ, S.Nonempty ∧ ↑S ⊆ ramifiedPrimes K ∧
       ∏ p ∈ S, NarrowClassGroup.mk0 (Q p) = 1 := by
   classical
-  have hθK : ((θ : 𝓞 K) : K) ≠ 0 := coe_gen_ne_zero hmin
-  have hθ0 : (θ : 𝓞 K) ≠ 0 := fun h0 => hθK (by rw [h0]; simp)
   by_cases hA : ∃ u : (𝓞 K)ˣ, IsTotallyPositive ((θ * (u : 𝓞 K) : 𝓞 K) : K) ∨
       IsTotallyPositive (-((θ * (u : 𝓞 K) : 𝓞 K) : K))
   · -- The product over the prime factors of `d` is `(θ)`, which is narrowly principal.
@@ -173,13 +171,12 @@ theorem exists_nonempty_prod_narrowMk0_eq_one (hmin : minpoly ℤ θ = X ^ 2 - C
       rw [Submonoid.coe_finsetProd, ← span_singleton_eq_prod_primeFactors hmin hgen hsf _
         (fun p hp => hprime p (hsub hp)) fun p hp => hover p (hsub hp)]
       exact Ideal.span_singleton_eq_span_singleton.mpr ⟨u, rfl⟩
-    have hθu0 : θ * (u : 𝓞 K) ≠ 0 := mul_ne_zero hθ0 u.ne_zero
     refine ⟨d.natAbs.primeFactors, Nat.nonempty_primeFactors.mpr hd, hsub, ?_⟩
     rw [← map_prod]
     rcases hu with h | h
-    · exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive hθu0 h hspan
+    · exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive h hspan
     · refine NarrowClassGroup.mk0_eq_one_of_isTotallyPositive (a := -(θ * (u : 𝓞 K)))
-        (neg_ne_zero.mpr hθu0) (by push_cast; exact h) ?_
+        (by push_cast; exact h) ?_
       rw [Ideal.span_singleton_neg]
       exact hspan
   · -- No such unit: `K` is real and every unit has norm one.
