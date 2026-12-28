@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.Topology.Sets.Closeds
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 import TauCeti.Topology.Sets.Closeds
 
 /-!
@@ -44,7 +45,7 @@ namespace AlgebraicGeometry.Scheme
 morphism over `S`. -/
 instance Hom.isOver_resLE {X Y : Scheme.{u}} (S : Scheme.{u}) [X.Over S] [Y.Over S] (f : X ⟶ Y)
     [f.IsOver S] (U : Y.Opens) (V : X.Opens) (h : V ≤ f ⁻¹ᵁ U) : (f.resLE U V h).IsOver S :=
-  ⟨by rw [← comp_over U.ι S, Hom.resLE_comp_ι_assoc, comp_over f S, comp_over V.ι S]⟩
+  homIsOver_of_comp_eq U.ι (f.resLE_comp_ι h)
 
 variable {S : Scheme.{u}}
 

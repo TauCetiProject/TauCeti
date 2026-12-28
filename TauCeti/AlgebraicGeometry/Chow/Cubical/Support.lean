@@ -398,8 +398,10 @@ theorem cubicalCycleRestrictionArrowPullback_comp_cubicalCycleRestrictionArrowMa
     have hV' : g' ⁻¹ᵁ V ≤ f' ⁻¹ᵁ g ⁻¹ᵁ U := by
       rw [← Scheme.Hom.comp_preimage, ← H.w, Scheme.Hom.comp_preimage]
       exact g'.preimage_mono hV
-    cubicalCycleRestrictionArrowPullback k f' e h hV' ≫ cubicalCycleRestrictionArrowMap k g' V j' =
-      cubicalCycleRestrictionArrowMap k g U j ≫ cubicalCycleRestrictionArrowPullback k f e h hV := by
+    cubicalCycleRestrictionArrowPullback k f' e h hV' ≫
+        cubicalCycleRestrictionArrowMap k g' V j' =
+      cubicalCycleRestrictionArrowMap k g U j ≫
+        cubicalCycleRestrictionArrowPullback k f e h hV := by
   intro hV'
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   have := f'.locallyOfFiniteType_of_isOver (Spec (.of k))
