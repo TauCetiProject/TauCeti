@@ -120,12 +120,13 @@ theorem exists_exteriorAlgebra_repr_reindex_eq_smul {J : Type*} [LinearOrder J] 
     have hp : t.sort.Perm ((t.map e.toEmbedding).sort.map e.symm) :=
       (List.perm_ext_iff_of_nodup (t.sort_nodup _)
         ((Finset.sort_nodup _ _).map e.symm.injective)).2 fun i ↦ by
-          simpa using ⟨fun hi ↦ ⟨e i, by simpa using hi⟩, by rintro ⟨_, hi, rfl⟩; exact hi⟩
+          simp [Equiv.symm_apply_eq]
     simpa [Function.comp_def] using hp.map b
   choose ε hε using h
   refine ⟨ε s, fun x ↦ ?_⟩
   suffices h : (b.reindex e).ExteriorAlgebra.coord (s.map e.toEmbedding) =
-      (ε s : ℤ) • b.ExteriorAlgebra.coord s from congr($h x)
+      (ε s : ℤ) • b.ExteriorAlgebra.coord s by
+    simpa [Units.smul_def] using congr($h x)
   refine b.ExteriorAlgebra.ext fun t ↦ ?_
   rw [LinearMap.smul_apply, coord_apply, coord_apply, repr_self, hε, Units.smul_def, map_zsmul,
     repr_self]

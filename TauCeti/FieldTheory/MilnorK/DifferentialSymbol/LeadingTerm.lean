@@ -165,7 +165,8 @@ private theorem coeffOp_dualDerivation (i j : ι) (x : k) :
   rcases eq_or_ne i j with rfl | hij
   · simp only [coeffOp_apply, map_neg, ← Function.iterate_succ_apply,
       ← Function.iterate_succ_apply']
-  · exact congr($(((B.pairwise_commute_dualDerivation hB hij).pow_left (p - 1)).neg_left.eq) x)
+  · simpa [coeffOp] using
+      congr($(((B.pairwise_commute_dualDerivation hB hij).pow_left (p - 1)).neg_left.eq) x)
 
 /-- If `∂ᵢ r = 0`, then `-∂ᵢ ^ (p - 1)` sends `bᵢ ^ (p - 1) r` to `r`, by Wilson's theorem. -/
 private theorem coeffOp_pow_mul {i : ι} {r : k} (hr : B.dualDerivation i r = 0) :
@@ -289,10 +290,8 @@ private theorem valuation_prod_mul_repr_dlog_le_one
   · rw [Valuation.mem_leAddSubgroup_iff] at ha ⊢
     rw [map_mul]
     exact mul_le_one hc ha
-  · have h := B.ExteriorAlgebra.repr_self ∅
-    rw [B.exteriorAlgebra_eq_prod_map_sort, sort_empty, List.map_nil, List.map_nil,
-      List.prod_nil] at h
-    rw [Valuation.mem_leAddSubgroup_iff, h]
+  · have h : B.ExteriorAlgebra ∅ = 1 := by simp [B.exteriorAlgebra_eq_prod_map_sort]
+    rw [Valuation.mem_leAddSubgroup_iff, ← h, B.ExteriorAlgebra.repr_self]
     rcases eq_or_ne t ∅ with rfl | ht
     · simp
     · simp [Finsupp.single_eq_of_ne ht]
@@ -353,7 +352,7 @@ private theorem dualDerivation_sub_iterate_eq_zero (hB : ∀ i, D A k (b i) = B 
   · have hc : Function.Commute (B.dualDerivation j) ⇑(b i • B.dualDerivation i) := fun x ↦ by
       rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, Derivation.leibniz,
         B.pairwise_dualDerivation_apply_eq_zero hB hj, smul_zero, add_zero, smul_eq_mul]
-      exact congrArg _ congr($((B.pairwise_commute_dualDerivation hB hj).eq) x)
+      exact congrArg _ (by simpa using congr($((B.pairwise_commute_dualDerivation hB hj).eq) x))
     rw [map_sub, (hc.iterate_right _).eq, hu hj, iterate_map_zero, sub_zero]
 
 /-- **Principal solutions of `∂ᵢ w = c w`.** Suppose that `∂ᵢ u = c u` for a unit `u`, and that
