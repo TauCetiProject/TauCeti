@@ -39,6 +39,10 @@ instance isLocallyEssSurj_mapStrongTrans [StrongTrans.IsLocallyEssSurj η (J.ove
       StrongTrans.IsLocallyEssSurj.exists_covering_lift (η := η) (J := J.over S) y
     refine ⟨Sieve.overEquiv _ R, (J.mem_over_iff R).1 hR, fun V f hf ↦ ?_⟩
     obtain ⟨x, ⟨e⟩⟩ := h _ ((Sieve.overEquiv_iff _ _).1 hf)
+    -- The functor of `mapStrongTrans η` sends `(f ≫ a, x)` to `(ι F' (f ≫ a)).obj (η x)`, and the
+    -- pullback of `(a, y)` along `f` is `(ι F' (f ≫ a)).obj` of the pullback of `y`, by definition
+    -- (`mapStrongTrans_app_toFunctor`, `sigmaOver_map_toFunctor`, `mapFiber_obj_base`,
+    -- `mapFiber_obj_fiber`, `map_obj_base`, `map_obj_fiber`, `ι_obj_base`, `ι_obj_fiber`).
     exact ⟨⟨_, x⟩, ⟨(ι F' (f ≫ a)).mapIso e⟩⟩
 
 end CategoryTheory.Pseudofunctor.sigmaOver

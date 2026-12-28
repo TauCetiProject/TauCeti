@@ -492,6 +492,9 @@ lemma comp_ι_map_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a))
   exact key (Hom.base_eq φ) (Hom.fiber φ)
 
 /-- Pulling back the image under `ι` of a morphism of `F` gives the image of its pullback. -/
+-- The functor `map F g` is reducible, so `simp` unfolds the left-hand side unless it tries this
+-- lemma before simplifying the subterms.
+@[simp↓]
 lemma map_map_ι_map {T T' : C} (g : T' ⟶ T) {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))}
     (m : x ⟶ y) :
     (map F g).map ((ι F a).map m) = (ι F (g ≫ a)).map ((pull F (lift g a)).map m) := by
