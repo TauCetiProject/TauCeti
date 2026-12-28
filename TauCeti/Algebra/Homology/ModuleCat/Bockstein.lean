@@ -26,6 +26,11 @@ The quotient tower on the left has surjective transitions, so the sequence stays
 short exact on passing to limits. Thus the obstruction to computing the middle limit
 by adic completion of homology is exactly the adic Tate module in degree `j`.
 
+For integral control, suppose in addition that the terms of `K` are derived
+`(r)`-complete and that the inverse limit of `Hᵢ(K / rⁿ K)` has bounded `r`-power
+torsion. Then `Hᵢ(K)` is `(r)`-adically complete. If `c.Rel i j`, reduction maps
+`Hᵢ(K)` bijectively onto that limit.
+
 We use the homology maps of `HomologicalComplex.homologyReductionTower` and the
 power-kernel description of the Tate module. The tower `TauCeti.ModuleTower.reduction`
 starts at exponent one, so we restrict the other two towers to positive exponents

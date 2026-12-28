@@ -17,16 +17,19 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 /-!
 # Homology and reduction by powers of a regular scalar
 
-For a complex `K` of modules on which `r` acts injectively termwise, the homology of
-`K / rⁿ K` differs from `H(K) / rⁿ H(K)` by torsion in the next degree. As `n` decreases,
-the transition on this error term is multiplication by `r`. Thus if the terms are derived
-`(r)`-complete, the error disappears in the inverse limit: the next homology is itself
-derived complete and admits no nonzero compatible sequence of `r`-power roots.
+Derived complete modules are closed under homology. For a complex `K` of modules, the
+groups `Hᵢ(K / rⁿ K)` form a tower functorial in `K`, starting at the zero quotient
+for `n = 0`. The map `HomologicalComplex.homologyToLimReduction` sends a homology class
+to its family of reductions.
 
-This gives the control argument of Lue Pan, *On locally analytic vectors of the completed
-cohomology of modular curves*, Lemma 4.4.4, using `TauCeti.IsDerivedComplete` and the
-homology sequence of the cokernel of scalar multiplication. We index powers starting at
-zero (the zero quotient). No boundedness of the complex is required.
+If `r` acts injectively on each term, the kernel of reduction at level `n` is
+`rⁿ Hᵢ(K)`, so the comparison with the inverse limit has the same kernel as the map
+to `(r)`-adic completion. The Bockstein map has image `Hⱼ(K)[rⁿ]` in the next degree,
+and the transition from level `n + 1` to `n` on these images is multiplication by `r`.
+
+See `TauCeti.Algebra.Homology.ModuleCat.Bockstein` for the integral control theorem
+of Lue Pan, *On locally analytic vectors of the completed cohomology of modular curves*,
+Lemma 4.4.4.
 -/
 
 public noncomputable section
