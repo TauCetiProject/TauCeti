@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.TensorProduct
 
 /-!
 # Composition and the convolution product of bialgebra morphisms
@@ -30,6 +31,8 @@ homomorphisms, so that they can be moved through finite products.
 
 * `BialgHom.mapDomain_id_pow`, `BialgHom.comp_id_pow`: the `n`-th convolution power of the identity
   of `C` is the coordinate map of the `n`-th power map of the commutative monoid scheme `Spec C`.
+* `BialgHom.comp_tensorProduct_map_id_pow`: for a bialgebra morphism `f` on `S ⊗[R] C`, composition
+  with the scalar extension of the `n`-th power map of `Spec C` is the `n`-th power of `f`.
 -/
 
 public section
@@ -138,6 +141,19 @@ theorem mapDomain_id_pow {S : Type*} [CommSemiring S] [Algebra R S] (n : ℕ)
 theorem comp_id_pow (f : C →ₐc[R] A) (n : ℕ) :
     toConv (f.comp (toConv (BialgHom.id R C) ^ n).ofConv) = toConv f ^ n := by
   rw [← convPostcomp_apply, map_pow, convPostcomp_apply, ofConv_toConv, comp_id]
+
+/-- Composition of a bialgebra morphism `f` on a scalar extension `S ⊗[R] C` with the scalar
+extension of the `n`-th convolution power of the identity of `C` is the `n`-th convolution power of
+`f`. -/
+theorem comp_tensorProduct_map_id_pow {S B : Type*} [CommSemiring S] [Algebra R S] [CommSemiring B]
+    [Bialgebra S B] (f : S ⊗[R] C →ₐc[S] B) (n : ℕ) :
+    toConv (f.comp (Bialgebra.TensorProduct.map (.id S S) (toConv (BialgHom.id R C) ^ n).ofConv)) =
+      toConv f ^ n := by
+  -- Scalar extension is compatible with powers.
+  have h := map_pow (convBaseChange C C S) (toConv (BialgHom.id R C)) n
+  rw [convBaseChange_apply, convBaseChange_apply, ofConv_toConv,
+    TauCeti.Bialgebra.TensorProduct.map_id] at h
+  rw [← ofConv_toConv (Bialgebra.TensorProduct.map _ _), h, comp_id_pow]
 
 end PowerMap
 

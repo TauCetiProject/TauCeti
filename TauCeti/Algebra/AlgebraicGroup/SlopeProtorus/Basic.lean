@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.Algebra.Group.TypeTags.Hom
 
 /-!
@@ -51,8 +50,7 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
 * `TauCeti.SlopeProtorus.toConv_scale_natCast_comp`: for a natural number `n`, the homomorphism
   `n ν` is the `n`-th power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is the version
-  for a point of `D`. If `G` is commutative, then `n ν` is also the composite of `ν` with the `n`-th
-  power map of `G` (`BialgHom.comp_tensorProduct_map_id_pow`).
+  for a point of `D`.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
   by `r ≠ 0` is an automorphism. So `ν` is determined by `r ν`
   (`TauCeti.SlopeProtorus.scale_comp_injective`).
@@ -214,24 +212,6 @@ theorem mapDomain_scale_natCast {A : Type*} [CommSemiring A] [Algebra R A] (n : 
     (z : WithConv (CoordinateRing R →ₐ[R] A)) :
     BialgHom.mapDomain (scale R n) z = z ^ n := by
   rw [← BialgHom.mapDomain_id_pow, ← toConv_scale_natCast, ofConv_toConv]
-
-open scoped TensorProduct in
-/-- **Multiples of a homomorphism to a commutative group.** Let `H` be a cocommutative bialgebra
-over `R`, and let `ν : D → G_S` be a homomorphism to the base change of `G = Spec H`. The composite
-of `ν` with the `n`-th power map of `G` is `n ν`. -/
-theorem _root_.BialgHom.comp_tensorProduct_map_id_pow {S H : Type*} [CommSemiring S] [Algebra R S]
-    [CommSemiring H] [Bialgebra R H] [Coalgebra.IsCocomm R H]
-    (ν : S ⊗[R] H →ₐc[S] CoordinateRing S) (n : ℕ) :
-    ν.comp (Bialgebra.TensorProduct.map (.id S S) (toConv (BialgHom.id R H) ^ n).ofConv) =
-      (scale S n).comp ν := by
-  -- Scalar extension is compatible with powers.
-  have h := map_pow (BialgHom.convBaseChange H H S) (toConv (BialgHom.id R H)) n
-  rw [BialgHom.convBaseChange_apply, BialgHom.convBaseChange_apply, ofConv_toConv,
-    Bialgebra.TensorProduct.map_id] at h
-  refine toConv_injective (BialgHom.convToAlgHom_injective ?_)
-  rw [← ofConv_toConv (Bialgebra.TensorProduct.map (.id S S) _), h, BialgHom.comp_id_pow, map_pow,
-    BialgHom.convToAlgHom_apply, BialgHom.convToAlgHom_apply]
-  exact (toConv_scale_natCast_comp S ν n).symm
 
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/

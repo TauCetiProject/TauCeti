@@ -318,8 +318,11 @@ theorem newtonHom_pow {H : Type*} [CommSemiring H] [Bialgebra E H] [Coalgebra.Is
     (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ (b ^ n)).slopeSpace π)) :
     newtonHom hπ hσπ h' = (scale L n).comp (newtonHom hπ hσπ h) := by
   have hb := BialgHom.mapDomain_id_pow n b
+  refine toConv_injective (BialgHom.convToAlgHom_injective ?_)
   rw [← newtonHom_congr hπ hσπ h' hb (hb ▸ h'), ← newtonHom_comp_map hπ hσπ h,
-    BialgHom.comp_tensorProduct_map_id_pow]
+    BialgHom.comp_tensorProduct_map_id_pow, map_pow, BialgHom.convToAlgHom_apply,
+    BialgHom.convToAlgHom_apply]
+  exact (toConv_scale_natCast_comp L _ n).symm
 
 /-- **Functoriality of the Newton morphism**, on elements. -/
 theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E] H)
