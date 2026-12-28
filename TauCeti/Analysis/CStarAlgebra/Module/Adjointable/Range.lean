@@ -37,8 +37,9 @@ injective, but its range is not dense.
 * `TauCeti.AdjointableMap.codRestrict`, `TauCeti.AdjointableMap.rangeRestrict`: restrict the
   codomain to a C⋆-submodule containing the image or to the range itself.
 * `TauCeti.AdjointableMap.kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint`,
-  `kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule`: kernels are orthogonal complements of the
-  ranges of the adjoints.
+  `kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule`,
+  `kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint`: kernels are orthogonal
+  complements of the ranges of the adjoints and of their closures.
 * `TauCeti.AdjointableMap.topologicalClosure_rangeSubmodule_adjoint_le_orthogonal_kerSubmodule`:
   `closure (range T*) ≤ (ker T)ᗮ`.
 * `TauCeti.AdjointableMap.adjoint_apply_mem_closure_range_adjoint_comp_self`: `T* y` is a limit of
@@ -47,6 +48,8 @@ injective, but its range is not dense.
   `topologicalClosure_rangeSubmodule_abs`: `closure (range (T* T)) = closure (range T*)` and
   `closure (range |T|) = closure (range T*)`; in particular `|T|` has dense range exactly when `T*`
   does (`denseRange_abs_iff`).
+* `TauCeti.AdjointableMap.denseRange_codRestrict_abs`: `|T|` has dense range in
+  `closure (range T*)`.
 * `TauCeti.AdjointableMap.isUnit_iff_exists_antilipschitzWith`: a normal adjointable operator is
   invertible if and only if it is bounded below.
 * `TauCeti.AdjointableMap.exists_antilipschitzWith_adjoint_of_surjective`,
@@ -184,6 +187,14 @@ theorem kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule (T : AdjointableMap A 
   rw [kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint, adjoint_adjoint]
 
 variable [StarOrderedRing A] in
+/-- The kernel of `T` is the orthogonal complement of the closure of the range of `T*`. -/
+theorem kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint
+    (T : AdjointableMap A E F) :
+    T.kerSubmodule = T.adjoint.rangeSubmodule.topologicalClosure.orthogonal := by
+  rw [CStarSubmodule.orthogonal_topologicalClosure,
+    kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint]
+
+variable [StarOrderedRing A] in
 /-- The closure of the range of `T*` lies in the orthogonal complement of the kernel of `T`. -/
 theorem topologicalClosure_rangeSubmodule_adjoint_le_orthogonal_kerSubmodule
     (T : AdjointableMap A E F) :
@@ -313,6 +324,22 @@ theorem denseRange_abs_iff {T : AdjointableMap A E F} :
   have h := congrArg ((↑) : CStarSubmodule A E → Set E) (topologicalClosure_rangeSubmodule_abs T)
   simp only [CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule] at h
   rw [DenseRange, DenseRange, ← dense_closure, h, dense_closure]
+
+/-- The modulus `|T|` takes values in the closure of the range of `T*`. -/
+theorem abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint (T : AdjointableMap A E F)
+    (x : E) : T.abs x ∈ T.adjoint.rangeSubmodule.topologicalClosure := by
+  rw [← topologicalClosure_rangeSubmodule_abs]
+  exact CStarSubmodule.le_topologicalClosure _ (mem_rangeSubmodule.2 ⟨x, rfl⟩)
+
+/-- The modulus `|T|`, with codomain restricted to the closure of the range of `T*`, has dense
+range. -/
+theorem denseRange_codRestrict_abs (T : AdjointableMap A E F) :
+    DenseRange
+      (T.abs.codRestrict _ (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T)) := by
+  have h := congrArg ((↑) : CStarSubmodule A E → Set E) (topologicalClosure_rangeSubmodule_abs T)
+  rw [CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule] at h
+  rw [DenseRange, Subtype.dense_iff, ← Set.range_comp]
+  exact h.symm.subset
 
 end Closure
 
