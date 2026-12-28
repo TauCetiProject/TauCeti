@@ -114,16 +114,23 @@ theorem existsUnique_pullbackDifferentialPower_eq (s : ∀ i, Γ((Y i).different
   let g (i : ι) : T i ⟶ Over.mk (𝟙 X.base) := Over.homMk (f i).base (Category.comp_id _)
   have hq : (X.differentialPower k).IsQuasicoherent :=
     InvertibleSheaf.isQuasicoherent_obj (X.curve.invariantDifferentialLine.objTensorPow k)
-  have hF := (isSheaf_bigPresheaf_comp_forget_fpqcTopology (S := X.base)
-    (X.differentialPower k)).isSheafFor_ofArrows_over g hf
-  rw [Presieve.isSheafFor_arrows_iff] at hF
+  -- the sheaf condition; the restriction maps of `bigPresheaf` are `bigSectionsRestrict` by
+  -- definition (`bigPresheaf_presheaf_comp_forget_map_apply`), and `rw` cannot replace them because
+  -- the sections `x i` are elements of the values of the presheaf only by unfolding as well
+  have hF (x : ∀ i, Γ((Scheme.Modules.pullback (T i).hom).obj F, ⊤))
+      (hx : ∀ i j Z (gi : Z ⟶ T i) (gj : Z ⟶ T j), gi ≫ g i = gj ≫ g j →
+        bigSectionsRestrict F gi (x i) = bigSectionsRestrict F gj (x j)) :
+      ∃! t, ∀ i, bigSectionsRestrict F (g i) t = x i :=
+    (Presieve.isSheafFor_arrows_iff _ _).mp
+      ((isSheaf_bigPresheaf_comp_forget_fpqcTopology (S := X.base)
+        (X.differentialPower k)).isSheafFor_ofArrows_over g hf) x hx
   let e := (sectionsLinearEquiv ((pullbackId X.base).app F) ⊤).toEquiv
   have he (i : ι) (t : Γ((Scheme.Modules.pullback (𝟙 X.base)).obj F, ⊤)) :
       (f i).pullbackDifferentialPower k (e t) = s i ↔
         bigSectionsRestrict F (g i) t = (bigSectionsEquiv (f i) k).symm (s i) := by
     rw [LinearEquiv.eq_symm_apply, bigSectionsRestrict_eq_bigSectionsRestrictLE]
     exact (Eq.congr_left (bigSectionsEquiv_of_final (f i) t)).symm
-  refine (e.existsUnique_congr (q := _) fun {t} ↦ (forall_congr' (he · t)).symm).mp
+  refine (e.existsUnique_congr fun {t} ↦ (forall_congr' (he · t)).symm).mp
     (hF (fun i ↦ (bigSectionsEquiv (f i) k).symm (s i)) fun i j Z gi gj hg ↦ ?_)
   -- the overlap `Z` is the base of an object `W` of `Ell/R` over the two members
   obtain ⟨W, e', ki, kj, hi, hj, hk⟩ := exists_comp_eq_comp (f i) (f j) gi.left gj.left
@@ -137,8 +144,7 @@ theorem existsUnique_pullbackDifferentialPower_eq (s : ∀ i, Γ((Y i).different
     (by rw [comp_base, reassoc_of% hj]; exact Over.w gj) ⊤ ⊤ e'.hom.preimage_top.ge)
     ((bigSectionsEquiv _ k).injective h)
   rw [bigSectionsRestrictLE_comp, bigSectionsRestrictLE_comp] at h
-  refine (bigSectionsRestrict_eq_bigSectionsRestrictLE _ gi _).trans
-    (Eq.trans ?_ (bigSectionsRestrict_eq_bigSectionsRestrictLE _ gj _).symm)
+  rw [bigSectionsRestrict_eq_bigSectionsRestrictLE, bigSectionsRestrict_eq_bigSectionsRestrictLE]
   exact (bigSectionsRestrictLE_congr _ hi.symm _ _ _ _ _).trans
     (h.trans (bigSectionsRestrictLE_congr _ hj _ _ _ _ _))
 

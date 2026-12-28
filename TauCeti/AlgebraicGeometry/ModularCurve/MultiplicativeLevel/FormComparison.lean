@@ -125,7 +125,7 @@ private theorem apply_eq_toWeakArithmeticForms
     F (W.toEllObjOver K) α =
       W.differentialPowerEquiv K k ((toWeakArithmeticForms F).val A (ofLevel W α)) := by
   rw [toWeakArithmeticForms_apply]
-  -- the curve of `ofLevel W α` is `W` by unfolding, and it occurs in the type of the level structure
+  -- the curve of `ofLevel W α` is `W` by unfolding; it occurs in the type of the level structure
   exact ((LinearEquiv.apply_symm_apply _ _).trans
     (congrArg (F (W.toEllObjOver K)) (level_ofLevel W α))).symm
 
