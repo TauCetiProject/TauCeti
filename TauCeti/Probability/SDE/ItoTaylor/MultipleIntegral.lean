@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.MeasureTheory.Function.L2Space.Prod
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
