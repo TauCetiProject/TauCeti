@@ -20,26 +20,28 @@ A class of a cycle `z` is lifted step by step along the bar differential `d` and
 `δ`: one chooses chains `c₀`, `c₁`, `c₂` of `G` of degrees `0`, `1`, `2` with coefficients in `M 3`,
 `M 2`, `M 1`, such that `c₀` maps to `z`, `d c₁ = δ c₀` and `d c₂ = δ c₁`. Then `δ c₂` is a
 `2`-cycle with coefficients in `M 0`. The pairs formed by the class of `z` and the class of `δ c₂`
-are a submodule `HomologicalComplex.groupHyperhomologyTransgression` of `H₃(C_G) × H₂(G, M 0)`. It
-is the relation which underlies the differential `d³ : E³_(3,0) ⟶ E³_(0,2)` of the spectral sequence
-of hyperhomology, stated on classes and without a choice of signs; the comparison with that
-differential is not made here.
+are a submodule `HomologicalComplex.groupHyperhomologyTransgressionThree` of
+`H₃(C_G) × H₂(G, M 0)`. It is the relation which underlies the differential
+`d³ : E³_(3,0) ⟶ E³_(0,2)` of the spectral sequence of hyperhomology, stated on classes and without
+a choice of signs; the comparison with that differential is not made here.
 
-If `H₁(G, M 2) ⟶ H₁(G, M 1)` is injective, the class of `δ c₂` is determined by the class of `z` up
-to the image of `H₂(G, M 1)`, and the class of `z` lifts to `H₃(G; C)` if and only if the class of
-`δ c₂` lies in that image
-(`HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`).
+If `H₁(G, M 3) ⟶ H₁(G, M 2) ⟶ H₁(G, M 1)` is exact, for example if its second map is injective, the
+class of `δ c₂` is determined by the class of `z` up to the image of `H₂(G, M 1)`, and the
+class of `z` lifts to `H₃(G; C)` if and only if the class of `δ c₂` lies in that image
+(`mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
+`HomologicalComplex`).
 
 ## Main definitions
 
-* `HomologicalComplex.groupHyperhomologyTransgression`: the pairs of classes joined by a zigzag.
+* `HomologicalComplex.groupHyperhomologyTransgressionThree`: the pairs of classes joined by a
+  zigzag.
 
 ## Main results
 
-* `HomologicalComplex.mk_zero_mem_groupHyperhomologyTransgression_iff`: a class lifts to `H₃(G; C)`
-  if and only if it is related to `0`.
-* `HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`: the
-  criterion above.
+* `HomologicalComplex.mk_zero_mem_groupHyperhomologyTransgressionThree_iff`: a class lifts to
+  `H₃(G; C)` if and only if it is related to `0`.
+* `mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
+  `HomologicalComplex`: the criterion above.
 
 ## References
 
@@ -66,7 +68,7 @@ variable {k G : Type u} [CommRing k] [Group G] (C : ChainComplex (Rep.{u} k G) �
 chains `c₀`, `c₁`, `c₂` of degrees `0`, `1`, `2` with coefficients in `M 3`, `M 2`, `M 1`, such that
 the first class is that of `c₀`, the bar differentials of `c₁` and `c₂` are the images under `δ` of
 `c₀` and `c₁`, and the second class is that of the image under `δ` of `c₂`. -/
-def groupHyperhomologyTransgression :
+def groupHyperhomologyTransgressionThree :
     Submodule k ((((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).homology 3 ×
       groupHomology (M 0) 2) where
   carrier := {p | ∃ (c₀ : (inhomogeneousChains (M 3)).X 0) (c₁ : (inhomogeneousChains (M 2)).X 1)
@@ -99,8 +101,8 @@ def groupHyperhomologyTransgression :
 variable {C e δ} {x : (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).homology 3}
 
 /-- Membership in the transgression, by definition: the two classes are joined by a zigzag. -/
-theorem mk_mem_groupHyperhomologyTransgression_iff {θ : groupHomology (M 0) 2} :
-    (x, θ) ∈ C.groupHyperhomologyTransgression e δ ↔
+theorem mk_mem_groupHyperhomologyTransgressionThree_iff {θ : groupHomology (M 0) 2} :
+    (x, θ) ∈ C.groupHyperhomologyTransgressionThree e δ ↔
       ∃ (c₀ : (inhomogeneousChains (M 3)).X 0) (c₁ : (inhomogeneousChains (M 2)).X 1)
         (c₂ : (inhomogeneousChains (M 1)).X 2)
         (z : LinearMap.ker
@@ -116,9 +118,9 @@ theorem mk_mem_groupHyperhomologyTransgression_iff {θ : groupHomology (M 0) 2} 
   Iff.rfl
 
 /-- The classes in the image of `H₂(G, M 1) ⟶ H₂(G, M 0)` are related to `0`. -/
-theorem zero_mk_map_mem_groupHyperhomologyTransgression (η : groupHomology (M 1) 2) :
+theorem zero_mk_map_mem_groupHyperhomologyTransgressionThree (η : groupHomology (M 1) 2) :
     (0, (groupHomology.map (MonoidHom.id G) (δ 0) 2).hom η) ∈
-      C.groupHyperhomologyTransgression e δ := by
+      C.groupHyperhomologyTransgressionThree e δ := by
   obtain ⟨v, rfl⟩ := moduleCatKerHomologyClass_surjective _ (ChainComplex.next_nat_succ 1) η
   exact ⟨0, 0, v, 0, _, by simp, by simp [LinearMap.mem_ker.1 v.property], by simp, rfl, map_zero _,
     (homologyMap_moduleCatKerHomologyClass _ _ v).symm⟩
@@ -130,8 +132,8 @@ variable (hδ : ∀ p, C.d (p + 1) p = (e (p + 1)).hom ≫ δ p ≫ (e p).inv)
 include hδ
 
 /-- A class of `H₃(C_G)` is related to `0` if and only if it comes from `H₃(G; C)`. -/
-theorem mk_zero_mem_groupHyperhomologyTransgression_iff :
-    (x, 0) ∈ C.groupHyperhomologyTransgression e δ ↔
+theorem mk_zero_mem_groupHyperhomologyTransgressionThree_iff :
+    (x, 0) ∈ C.groupHyperhomologyTransgressionThree e δ ↔
       x ∈ LinearMap.range (C.groupHyperhomologyToCoinvariants 3).hom := by
   rw [mem_range_groupHyperhomologyToCoinvariants_iff C e δ hδ]
   constructor
@@ -180,11 +182,12 @@ private lemma sub_chainsMap_f_mem_ker {n i j : ℕ} {a : (inhomogeneousChains (M
   rw [LinearMap.mem_ker, map_sub, hc, sub_eq_zero, ← chainsMap_f_sub_chainsMap_f hδ a s, ← hf]
   exact h.symm
 
-/-- **The indeterminacy.** If `H₁(G, M 2) ⟶ H₁(G, M 1)` is injective, every class related to `0`
-lies in the image of `H₂(G, M 1) ⟶ H₂(G, M 0)`. -/
-theorem mem_range_map_of_zero_mk_mem_groupHyperhomologyTransgression
-    {θ : groupHomology (M 0) 2} (h : (0, θ) ∈ C.groupHyperhomologyTransgression e δ)
-    [Mono (groupHomology.map (MonoidHom.id G) (δ 1) 1)] :
+/-- **The indeterminacy.** If `H₁(G, M 3) ⟶ H₁(G, M 2) ⟶ H₁(G, M 1)` is exact, every class related
+to `0` lies in the image of `H₂(G, M 1) ⟶ H₂(G, M 0)`. -/
+theorem mem_range_map_of_zero_mk_mem_groupHyperhomologyTransgressionThree
+    (hex : Function.Exact (groupHomology.map (MonoidHom.id G) (δ 2) 1).hom
+      (groupHomology.map (MonoidHom.id G) (δ 1) 1).hom)
+    {θ : groupHomology (M 0) 2} (h : (0, θ) ∈ C.groupHyperhomologyTransgressionThree e δ) :
     θ ∈ LinearMap.range (groupHomology.map (MonoidHom.id G) (δ 0) 2).hom := by
   obtain ⟨c₀, c₁, c₂, z, w, h₁, h₂, hz, hw, hx, rfl⟩ := h
   -- The class of `z` vanishes, so `c₀ = δ s + d f`, and `c₁ - δ f` is a cycle.
@@ -197,38 +200,43 @@ theorem mem_range_map_of_zero_mk_mem_groupHyperhomologyTransgression
       exact (ConcreteCategory.congr_hom
         (C.chainsMap_f_comp_zeroChainsToCoinvariants e δ hδ 3) s).symm)
   have hc₁ := sub_chainsMap_f_mem_ker hδ h₁ hf
-  -- The class of this cycle vanishes, as its image does, so `c₁ - δ f = d g`.
-  have hc₁' : moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ 0) ⟨_, hc₁⟩ = 0 := by
-    refine (ModuleCat.mono_iff_injective (groupHomology.map (MonoidHom.id G) (δ 1) 1)).1
-      inferInstance ?_
-    rw [map_zero]
-    exact (homologyMap_moduleCatKerHomologyClass _ _ _).trans
+  -- The image of the class of this cycle vanishes, so by exactness `c₁ - δ f = δ u + d g`.
+  obtain ⟨η, hη⟩ := (hex (moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ 0) ⟨_, hc₁⟩)).1
+    ((homologyMap_moduleCatKerHomologyClass _ _ _).trans
       ((exact_inclusion_moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ 0)
         (ChainComplex.prev ℕ 1) _).2 ⟨⟨_, c₂, rfl⟩, Subtype.ext
-          (h₂.trans (chainsMap_f_sub_chainsMap_f hδ c₁ f).symm)⟩)
+          (h₂.trans (chainsMap_f_sub_chainsMap_f hδ c₁ f).symm)⟩))
+  obtain ⟨u, rfl⟩ := moduleCatKerHomologyClass_surjective _ (ChainComplex.next_nat_succ 0) η
   obtain ⟨⟨_, g, rfl⟩, hg⟩ := (exact_inclusion_moduleCatKerHomologyClass _
-    (ChainComplex.next_nat_succ 0) (ChainComplex.prev ℕ 1) _).1 hc₁'
+    (ChainComplex.next_nat_succ 0) (ChainComplex.prev ℕ 1) _).1 ((map_sub _ _ _).trans
+      (sub_eq_zero.2 (hη.symm.trans (homologyMap_moduleCatKerHomologyClass _ _ u))))
+  have hg' : ((inhomogeneousChains _).d 2 1).hom g =
+      c₁ - ((chainsMap (MonoidHom.id G) (δ 2)).f 1).hom (f + u) := by
+    rw [map_add, ← sub_sub]
+    exact congrArg Subtype.val hg
   -- The chain `c₂ - δ g` is a cycle with the same image as `c₂`.
-  have hv := sub_chainsMap_f_mem_ker hδ h₂ (congrArg Subtype.val hg)
+  have hv := sub_chainsMap_f_mem_ker hδ h₂ hg'
   exact ⟨moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ 1) ⟨_, hv⟩,
     (homologyMap_moduleCatKerHomologyClass _ _ _).trans (congrArg _ (Subtype.ext
       ((chainsMap_f_sub_chainsMap_f hδ c₂ g).trans hw.symm)))⟩
 
-/-- **The obstruction to lifting to hyperhomology.** Suppose that `H₁(G, M 2) ⟶ H₁(G, M 1)` is
-injective, and let a zigzag join a class `x` of `H₃(C_G)` to a class `θ` of `H₂(G, M 0)`. Then `x`
-comes from `H₃(G; C)` if and only if `θ` comes from `H₂(G, M 1)`. -/
-theorem mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
-    [Mono (groupHomology.map (MonoidHom.id G) (δ 1) 1)] {θ : groupHomology (M 0) 2}
-    (h : (x, θ) ∈ C.groupHyperhomologyTransgression e δ) :
+/-- **The obstruction to lifting to hyperhomology.** Suppose that
+`H₁(G, M 3) ⟶ H₁(G, M 2) ⟶ H₁(G, M 1)` is exact, and let a zigzag join a class `x` of `H₃(C_G)` to a
+class `θ` of `H₂(G, M 0)`. Then `x` comes from `H₃(G; C)` if and only if `θ` comes from
+`H₂(G, M 1)`. -/
+theorem mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree
+    (hex : Function.Exact (groupHomology.map (MonoidHom.id G) (δ 2) 1).hom
+      (groupHomology.map (MonoidHom.id G) (δ 1) 1).hom)
+    {θ : groupHomology (M 0) 2} (h : (x, θ) ∈ C.groupHyperhomologyTransgressionThree e δ) :
     x ∈ LinearMap.range (C.groupHyperhomologyToCoinvariants 3).hom ↔
       θ ∈ LinearMap.range (groupHomology.map (MonoidHom.id G) (δ 0) 2).hom := by
-  rw [← mk_zero_mem_groupHyperhomologyTransgression_iff hδ]
+  rw [← mk_zero_mem_groupHyperhomologyTransgressionThree_iff hδ]
   constructor
   · intro h'
-    exact mem_range_map_of_zero_mk_mem_groupHyperhomologyTransgression hδ
+    exact mem_range_map_of_zero_mk_mem_groupHyperhomologyTransgressionThree hδ hex
       (by simpa using sub_mem h h')
   · rintro ⟨η, rfl⟩
-    simpa using sub_mem h (zero_mk_map_mem_groupHyperhomologyTransgression η)
+    simpa using sub_mem h (zero_mk_map_mem_groupHyperhomologyTransgressionThree η)
 
 end Differential
 

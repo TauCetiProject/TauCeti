@@ -28,15 +28,15 @@ image is the kernel `B(F)` of the Bloch boundary `∂[a] = a ∧ (1 - a)`.
 
 A class of `P(F)` comes from hyperhomology if and only if a class in `H₂(GL₂(F), C_0)`, the end of
 a zigzag of chains which starts at the given class, comes from `H₂(GL₂(F), C_1)`
-(`mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`, in the namespace
+(`mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
 `TauCeti.configurationComplex`). For `[a]` the zigzag and its end are explicit
 (`TauCeti.rankTwoLiftCycle`), so every class `x` of `P(F)` has a zigzag, and the image of its end in
 `H₂(Fˣ × Fˣ, ℤ)`, modulo the exchange of the two factors of the torus, is a pair in
 `⋀²Fˣ × antisymSquare ℤ Fˣ` with second component `-∂x` and first component the image of `∂x`
-(`TauCeti.preBloch.exists_mem_transgression`). The image of `H₂(GL₂(F), C_1)` lies in the kernel
-of the map to these pairs, and is equal to it for infinite `F`
-(`TauCeti.mem_range_homologyDifferential_one_two_iff`), so the obstruction then vanishes if and only
-if `∂x = 0`.
+(`TauCeti.preBloch.exists_mem_transgressionThree`). The image of `H₂(GL₂(F), C_1)` lies in the
+kernel of the map to these pairs, and is equal to it for infinite `F`
+(`TauCeti.mem_range_homologyDifferential_one_two_projectiveLine_iff`), so the obstruction then
+vanishes if and only if `∂x = 0`.
 
 That the image lies in `B(F)` holds for hyperhomology over every field, also a finite one. The field
 is assumed to be infinite where `C_*` has to resolve `ℤ`, and where the group of upper triangular
@@ -54,10 +54,10 @@ matrices has to have the homology of its torus.
 * `ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus`,
   in the namespace `TauCeti`: on the homology of the torus, the differential from the pairs of
   points to the points is `1 - σ_*`.
-* `TauCeti.preBloch.exists_mem_transgression`: every class `x` of `P(F)` has a zigzag, whose end has
-  the invariants `(∂x, -∂x)`.
-* `TauCeti.mem_range_homologyDifferential_one_two_iff`: for an infinite field, the image of
-  `H₂(GL₂(F), C_1)` in `H₂(GL₂(F), C_0)` is the kernel of the map to these pairs.
+* `TauCeti.preBloch.exists_mem_transgressionThree`: every class `x` of `P(F)` has a zigzag, whose
+  end has the invariants `(∂x, -∂x)`.
+* `TauCeti.mem_range_homologyDifferential_one_two_projectiveLine_iff`: for an infinite field,
+  the image of `H₂(GL₂(F), C_1)` in `H₂(GL₂(F), C_0)` is the kernel of the map to these pairs.
 * `TauCeti.coe_rankTwoGroupHomologyToBlochGroup`: the composite of the rank-two Bloch map with the
   inclusion of `B(F)` in `P(F)` is the canonical map to the homology of the coinvariants.
 * `TauCeti.rankTwoGroupHomologyToBlochGroup_surjective`: the rank-two Bloch map is surjective.
@@ -120,11 +120,11 @@ private lemma toCoinvariants_rankTwoLiftCycle {a b : Fˣ} (h : (a : F) + b = 1) 
 
 /-- For `a + b = 1`, the chains `y` and `u` of `TauCeti.rankTwoLiftOne` and
 `TauCeti.rankTwoLiftTwo` join the class `[a]` to the class of the cycle `∂ u`. -/
-private lemma mk_rankTwoLiftCycle_mem_transgression {a b : Fˣ} (h : (a : F) + b = 1) :
+private lemma mk_rankTwoLiftCycle_mem_transgressionThree {a b : Fˣ} (h : (a : F) + b = 1) :
     ((coinvariantsHomologyThreeEquivPreBloch F).symm (preBlochSymbol (a : F)),
         π _ 2 (rankTwoLiftCycle ℤ h)) ∈
-      transgression ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) := by
-  refine mk_mem_groupHyperhomologyTransgression_iff.2 ⟨_, rankTwoLiftOne ℤ a b,
+      transgressionThree ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) := by
+  refine mk_mem_groupHyperhomologyTransgressionThree_iff.2 ⟨_, rankTwoLiftOne ℤ a b,
     rankTwoLiftTwo ℤ a b, _, moduleCatCyclesToKer _ 2 1 (rankTwoLiftCycle ℤ h),
     d_rankTwoLiftOne ℤ h, rankTwo_d3_lift ℤ h, ?_, ?_,
     (coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol F
@@ -137,9 +137,9 @@ private lemma mk_rankTwoLiftCycle_mem_transgression {a b : Fˣ} (h : (a : F) + b
 whose end is a class of `H₂(GL₂(F), ℤ[ℙ¹(F)])` with image `(∂x, -∂x)` in
 `⋀²Fˣ × antisymSquare ℤ Fˣ`, the homology of the torus in degree two modulo the exchange of the two
 factors. -/
-theorem preBloch.exists_mem_transgression (x : preBloch F) :
+theorem preBloch.exists_mem_transgressionThree (x : preBloch F) :
     ∃ θ, ((coinvariantsHomologyThreeEquivPreBloch F).symm x, θ) ∈
-        transgression ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) ∧
+        transgressionThree ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) ∧
       h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) =
         (antisymSquare.toExterior ℤ _ (preBloch.boundary F x), -preBloch.boundary F x) := by
   have hx : x ∈ AddSubgroup.closure (preBlochSymbol '' exceptionalUnits F) :=
@@ -149,7 +149,7 @@ theorem preBloch.exists_mem_transgression (x : preBloch F) :
     obtain ⟨a, ha, rfl⟩ := hx
     obtain ⟨⟨a, rfl⟩, b, hb⟩ := mem_exceptionalUnits.1 ha
     have h : (a : F) + b = 1 := by rw [hb, add_sub_cancel]
-    exact ⟨_, mk_rankTwoLiftCycle_mem_transgression h, toCoinvariants_rankTwoLiftCycle h⟩
+    exact ⟨_, mk_rankTwoLiftCycle_mem_transgressionThree h, toCoinvariants_rankTwoLiftCycle h⟩
   | zero => exact ⟨0, by rw [map_zero]; exact zero_mem _, by simp only [map_zero, neg_zero]; rfl⟩
   | add x y _ _ hx hy =>
     obtain ⟨θ, h, e⟩ := hx
@@ -178,7 +178,7 @@ theorem h2ProdSelfToExteriorSquareProdAntisymSquare_rankTwoPointsToTorus_homolog
 `H₂(GL₂(F), ℤ[ℙ¹(F)])` comes from the pairs of points if and only if it goes to zero in
 `⋀²Fˣ × antisymSquare ℤ Fˣ`, the homology of the torus in degree two modulo the exchange of the two
 factors. -/
-theorem mem_range_homologyDifferential_one_two_iff [Infinite F]
+theorem mem_range_homologyDifferential_one_two_projectiveLine_iff [Infinite F]
     {θ : groupHomology (Rep.ofMulAction ℤ (GL (Fin 2) F) (Fin 1 ↪ ℙ F (Fin 2 → F))) 2} :
     θ ∈ LinearMap.range (homologyDifferential ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 2).hom ↔
       h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) = 0 := by
@@ -204,10 +204,13 @@ def rankTwoGroupHyperhomologyToBlochGroup :
   AddMonoidHom.codRestrict
     ((coinvariantsHomologyThreeEquivPreBloch F).toLinearMap ∘ₗ
       (groupHyperhomologyToCoinvariants _ 3).hom).toAddMonoidHom (blochGroup F) fun y ↦ by
-    obtain ⟨θ, hθ, h⟩ := preBloch.exists_mem_transgression (coinvariantsHomologyThreeEquivPreBloch F
-      ((configurationComplex ℤ (GL (Fin 2) F) _).groupHyperhomologyToCoinvariants 3 y))
-    obtain ⟨η, rfl⟩ := (mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression hθ).1
-      ⟨y, by rw [LinearEquiv.symm_apply_apply]⟩
+    obtain ⟨θ, hθ, h⟩ := preBloch.exists_mem_transgressionThree
+      (coinvariantsHomologyThreeEquivPreBloch F
+        ((configurationComplex ℤ (GL (Fin 2) F) _).groupHyperhomologyToCoinvariants 3 y))
+    obtain ⟨η, rfl⟩ :=
+      (mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree
+        (exact_homologyDifferential_three_two_projectiveLine ℤ F 1) hθ).1
+        ⟨y, by rw [LinearEquiv.symm_apply_apply]⟩
     rw [mem_blochGroup, ← neg_eq_zero]
     exact (congrArg Prod.snd h).symm.trans (congrArg Prod.snd
       (h2ProdSelfToExteriorSquareProdAntisymSquare_rankTwoPointsToTorus_homologyDifferential η))
@@ -228,10 +231,11 @@ complex of ordered configurations. -/
 theorem rankTwoGroupHyperhomologyToBlochGroup_surjective [Infinite F] :
     Function.Surjective (rankTwoGroupHyperhomologyToBlochGroup F) := by
   rintro ⟨x, hx⟩
-  obtain ⟨θ, hθ, h⟩ := preBloch.exists_mem_transgression x
+  obtain ⟨θ, hθ, h⟩ := preBloch.exists_mem_transgressionThree x
   rw [mem_blochGroup.1 hx, map_zero, neg_zero] at h
-  obtain ⟨y, hy⟩ := (mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression hθ).2
-    (mem_range_homologyDifferential_one_two_iff.2 h)
+  obtain ⟨y, hy⟩ := (mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree
+      (exact_homologyDifferential_three_two_projectiveLine ℤ F 1) hθ).2
+    (mem_range_homologyDifferential_one_two_projectiveLine_iff.2 h)
   exact ⟨y, Subtype.ext ((LinearEquiv.eq_symm_apply _).1 hy)⟩
 
 section Infinite

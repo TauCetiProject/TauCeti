@@ -55,9 +55,9 @@ The hyperhomology of `C_*(X)` is the abutment of a spectral sequence with first 
 
 A class of `H_3(C_*(X)_G)` which a zigzag of chains joins to a class of `H_2(G, C_0(X))` comes from
 `H_3(G; C_*(X))` if and only if the latter class comes from `H_2(G, C_1(X))`, provided that
-`H_1(G, C_2(X)) ⟶ H_1(G, C_1(X))` is injective. This is the case of `C_*(X)` of the criterion for
-complexes of representations
-(`HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`).
+`H_1(G, C_3(X)) ⟶ H_1(G, C_2(X)) ⟶ H_1(G, C_1(X))` is exact. This is the case of `C_*(X)` of the
+criterion for complexes of representations, which has the same name in the namespace
+`HomologicalComplex`.
 
 ## Main definitions
 
@@ -69,8 +69,8 @@ complexes of representations
   `H_n(G, k) ⟶ H_n(C_*(X)_G)`.
 * `TauCeti.configurationComplex.homologyZeroCoinvariantsAugmentation`: the augmentation
   `H_0(C_*(X)_G) ⟶ k_G`.
-* `TauCeti.configurationComplex.transgression`: the pairs of a class of `H_3(C_*(X)_G)` and a class
-  of `H_2(G, C_0(X))` which are joined by a zigzag.
+* `TauCeti.configurationComplex.transgressionThree`: the pairs of a class of `H_3(C_*(X)_G)` and a
+  class of `H_2(G, C_0(X))` which are joined by a zigzag.
 * `TauCeti.configurationComplex.spectralSequenceFirstPageXIso`: the terms of the first page as the
   homology of stabilizers of words.
 
@@ -86,7 +86,7 @@ complexes of representations
 * `TauCeti.configurationComplex.homologyZeroCoinvariantsAugmentation_apply`: for nonempty `X`, the
   augmentation `H_0(C_*(X)_G) ⟶ k_G` is the isomorphism
   `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
-* `mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`, in the namespace
+* `mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree`, in the namespace
   `TauCeti.configurationComplex`: the criterion for lifting a class to hyperhomology.
 * `ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom`, in the namespace
   `TauCeti.configurationComplex`: the maps `homologyDifferential` as alternating sums of maps
@@ -122,6 +122,15 @@ abbrev homologyDifferential (n q : ℕ) :
     groupHomology (Rep.ofMulAction k G (Fin (n + 1) ↪ X)) q ⟶
       groupHomology (Rep.ofMulAction k G (Fin n ↪ X)) q :=
   groupHomology.map (MonoidHom.id G) (configurationDifferential k G X n) q
+
+/-- The maps induced on group homology by two successive differentials of the complex of ordered
+configurations compose to zero. -/
+@[reassoc (attr := simp)]
+lemma homologyDifferential_comp_homologyDifferential (n q : ℕ) :
+    homologyDifferential k G X (n + 1) q ≫ homologyDifferential k G X n q = 0 := by
+  rw [homologyDifferential, homologyDifferential, ← groupHomology.map_id_comp,
+    configurationDifferential_comp_configurationDifferential, ← groupHomology.functor_map,
+    Functor.map_zero]
 
 /-- The map `H_n(G; C_*(X)) ⟶ H_n(G, k)` induced by the augmentation of the complex of ordered
 configurations. -/
@@ -269,27 +278,28 @@ lemma zeroChainsToCoinvariants_homogeneousChain {n : ℕ} (g : Fin 1 → G) (w :
 variable (k G X) in
 /-- The transgression of the complex of ordered configurations: the pairs of a class of
 `H₃(C_*(X)_G)` and a class of `H₂(G, C_0(X))` which are joined by a zigzag, see
-`HomologicalComplex.groupHyperhomologyTransgression`. -/
-abbrev transgression : Submodule k ((coinvariants k G X).homology 3 ×
+`HomologicalComplex.groupHyperhomologyTransgressionThree`. -/
+abbrev transgressionThree : Submodule k ((coinvariants k G X).homology 3 ×
     groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2) :=
-  (configurationComplex k G X).groupHyperhomologyTransgression
+  (configurationComplex k G X).groupHyperhomologyTransgressionThree
     (fun p ↦ eqToIso (configurationComplex_X k G X p))
     (fun p ↦ configurationDifferential k G X (p + 1))
 
 /-- **The obstruction to lifting classes of configurations to hyperhomology.** Suppose that
-`H₁(G, C_2(X)) ⟶ H₁(G, C_1(X))` is injective, and let a zigzag join a class `x` of `H₃(C_*(X)_G)` to
-a class `θ` of `H₂(G, C_0(X))`. Then `x` comes from `H₃(G; C_*(X))` if and only if `θ` comes from
-`H₂(G, C_1(X))`. -/
-theorem mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
-    [Mono (homologyDifferential k G X 2 1)] {x : (coinvariants k G X).homology 3}
-    {θ : groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2} (h : (x, θ) ∈ transgression k G X) :
+`H₁(G, C_3(X)) ⟶ H₁(G, C_2(X)) ⟶ H₁(G, C_1(X))` is exact, and let a zigzag join a class `x` of
+`H₃(C_*(X)_G)` to a class `θ` of `H₂(G, C_0(X))`. Then `x` comes from `H₃(G; C_*(X))` if and only if
+`θ` comes from `H₂(G, C_1(X))`. -/
+theorem mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree
+    (hex : Function.Exact (homologyDifferential k G X 3 1).hom (homologyDifferential k G X 2 1).hom)
+    {x : (coinvariants k G X).homology 3} {θ : groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2}
+    (h : (x, θ) ∈ transgressionThree k G X) :
     x ∈ LinearMap.range
         ((configurationComplex k G X).groupHyperhomologyToCoinvariants 3).hom ↔
       θ ∈ LinearMap.range (homologyDifferential k G X 1 2).hom :=
-  HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
+  HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_three_iff_of_mem_transgressionThree
     (C := configurationComplex k G X) (M := fun p ↦ Rep.ofMulAction k G (Fin (p + 1) ↪ X))
     (e := fun p ↦ eqToIso (configurationComplex_X k G X p))
-    (δ := fun p ↦ configurationDifferential k G X (p + 1)) (fun p ↦ by simp) h
+    (δ := fun p ↦ configurationDifferential k G X (p + 1)) (fun p ↦ by simp) hex h
 
 end Transgression
 

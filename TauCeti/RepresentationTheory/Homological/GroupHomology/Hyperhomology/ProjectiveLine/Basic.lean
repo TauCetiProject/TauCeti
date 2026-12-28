@@ -61,7 +61,8 @@ word `(0, ∞)` would give `σ_* - 1` in its place.
   `TauCeti.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_two_comp_hom_projectiveLine`:
   the maps `H_q(GL₂(F), C_1) ⟶ H_q(GL₂(F), C_0)` and `H_q(GL₂(F), C_2) ⟶ H_q(GL₂(F), C_1)` in terms
   of the torus. The second is a monomorphism
-  (`TauCeti.mono_homologyDifferential_two_projectiveLine`).
+  (`TauCeti.mono_homologyDifferential_two_projectiveLine`), so the sequence is exact at
+  `H_q(GL₂(F), C_2)` (`TauCeti.exact_homologyDifferential_three_two_projectiveLine`).
 * `TauCeti.projectiveLineSpectralSequence.page_two_d_one_zero`,
   `TauCeti.projectiveLineSpectralSequence.page_two_d_two_one`: the first differentials.
 * `TauCeti.projectiveLineSpectralSequence.mono_page_two_d_two_one`,
@@ -202,6 +203,17 @@ instance mono_homologyDifferential_two_projectiveLine (q : ℕ) :
   rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hd
   rw [hd]
   infer_instance
+
+variable (F) in
+/-- The sequence `H_q(GL₂(F), C_3) ⟶ H_q(GL₂(F), C_2) ⟶ H_q(GL₂(F), C_1)` is exact: its first map is
+zero and its second map is a monomorphism. -/
+theorem exact_homologyDifferential_three_two_projectiveLine (q : ℕ) :
+    Function.Exact
+      (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3 q).hom
+      (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 2 q).hom := by
+  rw [zero_of_comp_mono _ (configurationComplex.homologyDifferential_comp_homologyDifferential k _ _
+    2 q), ModuleCat.hom_zero, LinearMap.exact_zero_iff_injective]
+  exact (ModuleCat.mono_iff_injective _).1 inferInstance
 
 end HomologyDifferential
 

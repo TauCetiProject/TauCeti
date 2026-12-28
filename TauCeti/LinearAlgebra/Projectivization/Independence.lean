@@ -21,8 +21,10 @@ of families of points of `ℙ K V` (`Projectivization.independent_smul_iff`), so
 carry an independent family to a dependent one. An independent family of points is injective
 (`Projectivization.Independent.injective`). The converse fails: for linearly independent `u` and
 `v`, the points `[u]`, `[v]`, `[u + v]` are pairwise distinct
-(`Projectivization.injective_mk_pair_add`), though dependent, and so are the points `[u + a v]` for
-the scalars `a` (`Projectivization.injective_mk_add_smul`).
+(`Projectivization.injective_mk_pair_add`), though dependent.
+
+For linearly independent `u` and `v`, the points `[u + a v]` for the scalars `a` are also pairwise
+distinct (`Projectivization.injective_mk_add_smul`).
 -/
 
 public section
