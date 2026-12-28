@@ -19,6 +19,10 @@ step matrix exists and has spectral norm at most `1`, by the inequality
 `(1 - 2 θ) ‖A x‖² ≤ -2 Re ⟪A x, x⟫` for all `x` (with `τ` absorbed in `A`). The proof compares
 `‖(1 + (1 - θ) A) x‖` with `‖(1 - θ A) x‖` and does not diagonalize `A`.
 
+For the related Cayley contraction bound for bounded operators, corresponding to the
+trapezoidal rule with step `τ = 2`, see
+`ContinuousLinearMap.norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos`.
+
 ## Main results
 
 * `Matrix.isUnit_and_norm_thetaStep_le_one_iff`: the step matrix of the θ-method exists and has
