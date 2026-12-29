@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
@@ -30,7 +31,7 @@ Two elements of `G(K)` that are conjugate over an extension of `K` need not be c
 For a strongly regular `g` the obstruction is a class in the Galois cohomology of the torus
 `T = Z_G(g)`. More precisely, the torus is smooth, so `g` and `g'` are conjugate by an element `x`
 of `G(L)` for some finite Galois extension `L` of `K`, and the obstruction is the class of the
-cocycle `γ ↦ x⁻¹ * γ(x)` with values in `T(L)`. If `K` is the fraction field of a complete discrete
+cocycle `γ ↦ x⁻¹ * γ(x)` with values in `T(L)`. If `K` is the fraction field of a henselian discrete
 valuation ring with algebraically closed residue field, Steinberg's theorem says that this class is
 trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any characteristic, and
 `G` need not be reductive or connected.
@@ -47,7 +48,7 @@ trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any c
   over an algebraic closure.
 * `WithConv.IsStronglyRegular.pointsBaseChange`: strongly regular elements stay strongly regular
   over an extension of the base field.
-* `WithConv.IsStronglyRegular.isConj_of_isConj_mapValue`: over the fraction field of a complete
+* `WithConv.IsStronglyRegular.isConj_of_isConj_mapValue`: over the fraction field of a henselian
   discrete valuation ring with algebraically closed residue field, an element that becomes conjugate
   to a strongly regular one over some extension is conjugate to it.
 * `WithConv.IsStronglyRegular.isConj_mapValue_iff`: the same statement for a strongly regular
@@ -150,12 +151,12 @@ theorem isSemisimplePoint_mapValue :
     (AlgebraicClosure K)).ge (Subgroup.mem_centralizer_singleton_iff.2 rfl)
   exact ht ▸ ((geometricallySemisimplePointsCommHopfAlgProperty_iff K _).1 hss t).mapDomain _
 
-/-- **Conjugacy over an extension implies conjugacy.** Let `K` be the fraction field of a complete
+/-- **Conjugacy over an extension implies conjugacy.** Let `K` be the fraction field of a henselian
 discrete valuation ring `R` with algebraically closed residue field. If `g` is strongly regular and
 is conjugate to `g'` over some nonzero `K`-algebra `A`, for instance an algebraic closure of `K`,
 then `g` and `g'` are conjugate in `G(K)`. -/
 theorem isConj_of_isConj_mapValue (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R K]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
     [IsFractionRing R K] (A : Type v) [CommRing A] [Nontrivial A] [Algebra K A]
     (h : IsConj (mapValue (Algebra.ofId K A) g) (mapValue (Algebra.ofId K A) g')) :
     IsConj g g' := by
@@ -166,12 +167,12 @@ theorem isConj_of_isConj_mapValue (R : Type*) [CommRing R] [IsDomain R] [IsDiscr
     (hg.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField R) h
 
 /-- **Conjugacy over an extension, for an element defined over a subfield.** Let `L` be an extension
-of `K` that is the fraction field of a complete discrete valuation ring `R` with algebraically
+of `K` that is the fraction field of a henselian discrete valuation ring `R` with algebraically
 closed residue field, and let `A` be a nonzero `L`-algebra. If `g` in `G(K)` is strongly regular, an
 element `x` of `G(L)` is conjugate to `g` over `A` exactly when it is conjugate to `g` over `L`. -/
 theorem isConj_mapValue_iff {L : Type u} [Field L] [Algebra K L]
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R L]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R L]
     [IsFractionRing R L] (A : Type v) [CommRing A] [Nontrivial A] [Algebra K A] [Algebra L A]
     [IsScalarTower K L A] {x : WithConv (H →ₐ[K] L)} :
     IsConj (mapValue (Algebra.ofId K A) g) (mapValue (IsScalarTower.toAlgHom K L A) x) ↔

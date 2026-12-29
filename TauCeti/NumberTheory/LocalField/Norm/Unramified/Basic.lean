@@ -34,7 +34,7 @@ The inclusion `N_{L/K}(U(L,i)) ⊆ U(K,i)` is the case `e(L/K) = 1` of the gener
 `𝓂[K] 𝒪[L] = 𝓂[L]`, so that `𝒪[L] ⧸ 𝓂[K] 𝒪[L]` is the residue field of `L`, a finite extension
 of the finite residue field of `K`: the norm of a finite extension of finite fields is surjective,
 which supplies the approximate solution at depth `0`, and its trace is surjective because the
-extension is separable, which supplies the unit of unit trace that Hensel's lemma needs. At
+extension is separable, which supplies the element of unit trace that Hensel's lemma needs. At
 positive depth `i` the approximate solution is `1`, and Hensel's lemma at `𝓂[K]^i` returns a
 solution congruent to `1` modulo `𝓂[K]^i 𝒪[L] = 𝓂[L]^i`.
 
@@ -101,19 +101,15 @@ private theorem exists_norm_sub_mem_maximalIdeal (v : 𝒪[K]) :
   refine ⟨a, Ideal.Quotient.eq.1 ?_⟩
   rw [← Algebra.norm_quotient_mk, ha]
 
-/-- Some unit of `𝒪[L]` has a unit trace over `𝒪[K]`. -/
-private theorem exists_isUnit_trace :
-    ∃ w : 𝒪[L], IsUnit w ∧ IsUnit (Algebra.trace 𝒪[K] 𝒪[L] w) := by
+/-- Some element of `𝒪[L]` has a unit trace over `𝒪[K]`. -/
+private theorem exists_isUnit_trace : ∃ w : 𝒪[L], IsUnit (Algebra.trace 𝒪[K] 𝒪[L] w) := by
   obtain ⟨w, hw⟩ := Algebra.trace_surjective (𝒪[K] ⧸ 𝓂[K])
     (𝒪[L] ⧸ 𝓂[K].map (algebraMap 𝒪[K] 𝒪[L])) 1
   obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w
-  refine ⟨w, notMem_maximalIdeal.1 fun h ↦ ?_, notMem_maximalIdeal.1 fun h ↦ ?_⟩
-  · rw [← IsUnramified.map_maximalIdeal (K := K), ← Ideal.Quotient.eq_zero_iff_mem] at h
-    rw [h, map_zero] at hw
-    exact zero_ne_one hw
-  · rw [← Ideal.Quotient.eq_zero_iff_mem] at h
-    rw [Algebra.trace_quotient_mk, h] at hw
-    exact zero_ne_one hw
+  refine ⟨w, notMem_maximalIdeal.1 fun h ↦ ?_⟩
+  rw [← Ideal.Quotient.eq_zero_iff_mem] at h
+  rw [Algebra.trace_quotient_mk, h] at hw
+  exact zero_ne_one hw
 
 variable (K L) in
 /-- **The norm is surjective on every step of the unit filtration in an unramified extension.** If
@@ -126,20 +122,20 @@ theorem map_normUnits_unitFiltration (i : ℕ) :
   refine le_antisymm ?_ fun x hx ↦ ?_
   · have h := map_normUnits_unitFiltration_le K L i
     rwa [IsUnramified.ramificationIndex_eq_one, one_mul] at h
-  obtain ⟨w, hw, htr⟩ := exists_isUnit_trace (K := K) (L := L)
+  obtain ⟨w, htr⟩ := exists_isUnit_trace (K := K) (L := L)
   obtain ⟨u, hu, hux⟩ := mem_unitFiltration_iff_exists.mp hx
   rcases i with _ | i
   · -- Depth `0`: the residue norm is surjective, and Hensel's lemma at `𝓂[K]` lifts an
     -- approximate solution to a solution, which is a unit because its norm is one.
     obtain ⟨a, ha⟩ := exists_norm_sub_mem_maximalIdeal (L := L) (u : 𝒪[K])
-    obtain ⟨y, hy, -⟩ := Algebra.exists_norm_eq_of_norm_sub_mem hw htr u.isUnit ha
+    obtain ⟨y, hy, -⟩ := Algebra.exists_norm_eq_of_norm_sub_mem htr u.isUnit ha
     have hyK : Algebra.norm K (y : L) = x := by rw [← coe_norm_integerRing, hy, hux]
     have hy0 : (y : L) ≠ 0 := fun h ↦ x.ne_zero (by rw [← hyK, h, Algebra.norm_zero])
     have hyx : Algebra.normUnits K (Units.mk0 (y : L) hy0) = x := Units.ext (by simpa using hyK)
     exact ⟨Units.mk0 (y : L) hy0, normUnits_mem_unitFiltration_zero_iff.1 (hyx ▸ hx), hyx⟩
   · -- Positive depth: `1` is an approximate solution modulo `𝓂[K]^(i+1)`, and Hensel's lemma at
     -- `𝓂[K]^(i+1)` lifts it to a solution congruent to `1` modulo `𝓂[K]^(i+1) 𝒪[L] = 𝓂[L]^(i+1)`.
-    obtain ⟨y, hy, hy1⟩ := Algebra.exists_norm_eq_of_norm_sub_mem (I := 𝓂[K] ^ (i + 1)) hw htr
+    obtain ⟨y, hy, hy1⟩ := Algebra.exists_norm_eq_of_norm_sub_mem (I := 𝓂[K] ^ (i + 1)) htr
       (a := 1) u.isUnit (by rw [map_one, ← neg_sub, Ideal.neg_mem_iff]; exact hu)
     rw [Ideal.map_pow, IsUnramified.map_maximalIdeal (K := K)] at hy1
     have hyu : IsUnit y := isUnit_of_mem_nonunits_one_sub_self y <|

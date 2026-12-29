@@ -58,6 +58,10 @@ injectivity of inflation then gives the identity, composition, and injectivity l
 
 ## Main results
 
+* `TauCeti.NonabelianH1.map_injective_of_surjective` and
+  `TauCeti.NonabelianH1.mem_range_map_iff_res_ker_eq_one`: inflation is injective, and its image is
+  the kernel of restriction, for a compatible pair `G' → G`, `A → A'` that is isomorphic to the pair
+  of `G ⧸ N` and `Aᴺ`.
 * `TauCeti.NonabelianH1.infl_injective`: inflation is injective; in particular it reflects the
   base point (`TauCeti.NonabelianH1.infl_eq_one_iff`).
 * `TauCeti.NonabelianH1.infl_transition`: inflation commutes with refinement.
@@ -220,26 +224,38 @@ theorem infl_mk_descend (f : Cocycle G A) (hf : ∀ n ∈ N, f n = 1) :
     infl N (mk (f.descend N hf)) = mk f := by
   rw [infl_mk, Cocycle.map_descend]
 
+section Surjective
+
+variable {G' A' : Type*} [Group G'] [TopologicalSpace G'] [Group A'] [TopologicalSpace A']
+  [MulDistribMulAction G' A'] {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+
+/-- **Inflation along a surjection is injective.** Let `ψ : G' → G` be surjective and `φ : A → A'`
+injective and compatible with `ψ`. If the image of `φ` contains the elements of `A'` fixed by the
+kernel of `ψ`, then the induced map `H¹(G, A) → H¹(G', A')` is injective. -/
+theorem map_injective_of_surjective (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (hψ : Function.Surjective ψ) (hφ : Function.Injective φ)
+    (hfix : ∀ a' : A', (∀ g, ψ g = 1 → g • a' = a') → a' ∈ Set.range φ) :
+    Function.Injective (map ψ φ h) := by
+  intro c₁ c₂ hc
+  induction c₁ using induction_on with | mk f₁ =>
+  induction c₂ using induction_on with | mk f₂ =>
+  rw [map_mk, map_mk] at hc
+  obtain ⟨a', ha'⟩ := mk_eq_mk_iff.mp hc
+  -- The cocycle identity at the elements of the kernel of `ψ` forces `a'` into the image of `φ`.
+  obtain ⟨a, rfl⟩ := hfix a' fun g hg ↦ by
+    simpa [hg, inv_mul_eq_one, eq_comm (a := a')] using (ha' g).symm
+  refine mk_eq_mk_iff.mpr ⟨a, hψ.forall.2 fun g ↦ hφ ?_⟩
+  simpa [h] using ha' g
+
+end Surjective
+
 /-- **Inflation is injective**: for every normal subgroup `N` of `G`, the map
 `H¹(G ⧸ N, Aᴺ) → H¹(G, A)` is injective. No continuity of the multiplication of `A` or of the
 action of `G` on `A` is needed. -/
-theorem infl_injective : Function.Injective (infl (A := A) N) := by
-  intro c₁ c₂ h
-  induction c₁ using induction_on with | mk f₁ =>
-  induction c₂ using induction_on with | mk f₂ =>
-  rw [infl_mk, infl_mk] at h
-  obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp h
-  -- The cocycle identity at the elements of `N` forces the witness `a` into `Aᴺ`.
-  have haN : a ∈ FixedPoints.subgroup N A := fun n ↦ by
-    have hn := ha n
-    simp only [Cocycle.map_apply, QuotientTopGroup.mk_apply,
-      (QuotientGroup.eq_one_iff (n : G)).mpr n.property, Cocycle.apply_one,
-      ContinuousMonoidHom.subgroupSubtype_apply, OneMemClass.coe_one, mul_one] at hn
-    rw [eq_comm, inv_mul_eq_one] at hn
-    exact hn.symm
-  refine mk_eq_mk_iff.mpr ⟨⟨a, haN⟩, fun q ↦ ?_⟩
-  induction q using QuotientGroup.induction_on with | H g =>
-  exact Subtype.ext (by simpa using ha g)
+theorem infl_injective : Function.Injective (infl (A := A) N) :=
+  map_injective_of_surjective (subgroupSubtype_quotientMk_smul N) (QuotientGroup.mk'_surjective N)
+    Subtype.val_injective fun a ha ↦
+      ⟨⟨a, fun n ↦ ha n ((QuotientGroup.eq_one_iff _).2 n.property)⟩, rfl⟩
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
 @[simp]
@@ -399,6 +415,46 @@ theorem Cocycle.exists_twist_forall_mem_eq_one [ContinuousMul A] [ContinuousSMul
     ContinuousMonoidHom.id_toFun] at hn
   rw [Cocycle.twist_apply, hn]
   simp [smul_inv']
+
+section QuotientMap
+
+variable {G' A' : Type*} [Group G'] [TopologicalSpace G'] [Group A'] [TopologicalSpace A']
+  [MulDistribMulAction G' A'] {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+
+/-- **Inflation–restriction along a quotient map.** Let `ψ : G' → G` be a quotient map and
+`φ : A → A'` a topological embedding compatible with `ψ`, whose image is the group of elements of
+`A'` fixed by the kernel of `ψ`. A class in `H¹(G', A')` comes from `H¹(G, A)` exactly when its
+restriction to the kernel of `ψ` is the base point. -/
+theorem mem_range_map_iff_res_ker_eq_one [ContinuousMul A'] [ContinuousSMul G' A']
+    (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (hψ : Topology.IsQuotientMap ψ) (hφ : Topology.IsEmbedding φ)
+    (hfix : ∀ a' : A', (∀ g, ψ g = 1 → g • a' = a') → a' ∈ Set.range φ) {c : NonabelianH1 G' A'} :
+    c ∈ Set.range (map ψ φ h) ↔ res ψ.toMonoidHom.ker c = 1 := by
+  constructor
+  · rintro ⟨c, rfl⟩
+    induction c using induction_on with | mk f =>
+    rw [map_mk, res_mk, mk_eq_one_iff]
+    refine ⟨1, fun ⟨n, hn⟩ ↦ ?_⟩
+    simp [show ψ n = 1 from hn]
+  intro hc
+  induction c using induction_on with | mk f =>
+  obtain ⟨a, hf⟩ := Cocycle.exists_twist_forall_mem_eq_one _ hc
+  rw [← mk_twist f a]
+  set f' := f.twist a
+  -- `f'` is constant on the fibres of `ψ`, with values in the image of `φ`.
+  have key (g : G') : ∃ a, φ a = f' g := hfix _ fun n hn ↦ Cocycle.smul_apply_of_mem hf g hn
+  choose d hd using fun g ↦ key (Function.surjInv hψ.surjective g)
+  have hdψ (g : G') : φ (d (ψ g)) = f' g := by
+    rw [hd, ← mul_inv_cancel_left g (Function.surjInv hψ.surjective (ψ g))]
+    exact Cocycle.apply_mul_of_mem hf g (MonoidHom.mem_ker.2 <| by
+      simp [Function.surjInv_eq hψ.surjective])
+  refine ⟨mk ⟨d, ?_, hψ.surjective.forall₂.2 fun g g' ↦ hφ.injective ?_⟩,
+    (map_mk _ _ _ _).trans (congrArg mk (Cocycle.ext fun g ↦ (Cocycle.map_apply ..).trans (hdψ g)))⟩
+  · rw [hφ.continuous_iff, hψ.continuous_iff]
+    exact f'.continuous.congr fun g ↦ (hdψ g).symm
+  · rw [← _root_.map_mul, hdψ, f'.apply_mul, _root_.map_mul, h, hdψ, hdψ]
+
+end QuotientMap
 
 /-- **Inflation–restriction**: a class restricts to the base point of `H¹(N, A)` exactly when it is
 inflated from `H¹(G ⧸ N, Aᴺ)`. -/

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Norm.Defs
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
@@ -27,9 +27,9 @@ principal. By Tate's criterion `Lˣ` is cohomologically trivial, and so is `Hom(
 `Gal(L/K)`-lattice `X`. If `L/K` is Galois, these are the points in `L` of the tori over `K` that
 split over `L`.
 
-The hypothesis holds for every finite Galois extension of the fraction field `K` of a complete
-discrete valuation ring with algebraically closed residue field, for example the completion of the
-maximal unramified extension of a nonarchimedean local field
+The hypothesis holds for every finite Galois extension of the fraction field `K` of a henselian
+discrete valuation ring with algebraically closed residue field, for example the maximal
+unramified extension of a nonarchimedean local field or its completion
 (`TauCeti.norm_surjective_of_isAlgClosed_residueField_of_tower`).
 
 ## Main results
@@ -37,7 +37,7 @@ maximal unramified extension of a nonarchimedean local field
 * `TauCeti.exists_monoidHom_units_eq_inv_mul_smul_of_norm_surjective`: if the norms from `L` to the
   intermediate fields are surjective, every cocycle of `Gal(L/K)` in `Hom(X, Lˣ)` is a coboundary.
 * `TauCeti.exists_monoidHom_units_eq_inv_mul_smul_of_isAlgClosed_residueField`: the same over the
-  fraction field of a complete discrete valuation ring with algebraically closed residue field.
+  fraction field of a henselian discrete valuation ring with algebraically closed residue field.
 
 ## References
 
@@ -80,12 +80,12 @@ theorem exists_monoidHom_units_eq_inv_mul_smul_of_norm_surjective
   exact ⟨.mk0 y hy₀, Units.ext (by rw [Units.coe_prod]; exact hy')⟩
 
 /-- **Cocycles of homomorphisms from a lattice to the units.** Let `K` be the fraction field of a
-complete discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite Galois
+henselian discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite Galois
 extension, and `X` a finitely generated torsion-free abelian group on which `Gal(L/K)` acts. Then
 every `1`-cocycle `c` of `Gal(L/K)` in the homomorphisms `X → Lˣ`, on which the Galois group acts by
 conjugation, has the form `c γ = b⁻¹ * γ(b)`. -/
 theorem exists_monoidHom_units_eq_inv_mul_smul_of_isAlgClosed_residueField (R : Type*) [CommRing R]
-    [IsDomain R] [IsDiscreteValuationRing R] [IsAdicComplete (maximalIdeal R) R]
+    [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R]
     [IsAlgClosed (ResidueField R)] [Algebra R K] [IsFractionRing R K] [IsGalois K L]
     (c : Gal(L/K) → X →* Lˣ) (hc : ∀ γ δ x, c (γ * δ) x = c γ x * γ • c δ (γ⁻¹ • x)) :
     ∃ b : X →* Lˣ, ∀ γ x, c γ x = (b x)⁻¹ * γ • b (γ⁻¹ • x) :=

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
@@ -23,9 +23,9 @@ import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 /-!
 # Vanishing of the first Galois cohomology of a torus over a field with surjective norms
 
-Let `K` be the fraction field of a complete discrete valuation ring with algebraically closed
-residue field, for instance the completion of the maximal unramified extension of a nonarchimedean
-local field. This file proves that `H¹(K, T) = 1` for every torus `T` over `K`, in the form of an
+Let `K` be the fraction field of a henselian discrete valuation ring with algebraically closed
+residue field, for instance the maximal unramified extension of a nonarchimedean local field or its
+completion. This file proves that `H¹(K, T) = 1` for every torus `T` over `K`, in the form of an
 explicit statement about cocycles: for every finite Galois extension `L/K`, a map
 `c : Gal(L/K) → T(L)` with `c (γ * δ) = c γ * γ(c δ)` has the form `c γ = b⁻¹ * γ(b)` for some
 `b ∈ T(L)`. It is the case of tori of a theorem of Steinberg, for perfect `K`, and of Borel and
@@ -46,8 +46,8 @@ to `Gal(M/K)` is the coboundary of some `b ∈ T(M)`, and `b` lies in `T(L)`.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective`: the theorem for
   every torus and every finite Galois extension, if the norms are surjective.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField`: **the
-  theorem for every torus and every finite Galois extension**, over the fraction field of a complete
-  discrete valuation ring with algebraically closed residue field.
+  theorem for every torus and every finite Galois extension**, over the fraction field of a
+  henselian discrete valuation ring with algebraically closed residue field.
 
 ## References
 
@@ -93,14 +93,14 @@ theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surj
   refine ⟨e.symm b, fun γ ↦ e.injective (MonoidHom.ext fun χ ↦ ?_)⟩
   rw [map_mul, map_inv, mul_apply, inv_apply, he, e.apply_symm_apply, hb]
 
-/-- **Cocycles in the points of a split torus.** Let `K` be the fraction field of a complete
+/-- **Cocycles in the points of a split torus.** Let `K` be the fraction field of a henselian
 discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite Galois
 extension, and `Spec H` an affine group over `K` that splits over `L` and whose group of characters
 over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the
 `L`-points of `Spec H` is a coboundary. -/
 theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R K]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
     [IsFractionRing R K] [IsGalois K L] (hsplit : SplitsOver K L H)
     [Group.FG (CharacterGroup K L H)] [IsMulTorsionFree (CharacterGroup K L H)]
     (c : Gal(L/K) → WithConv (H →ₐ[K] L))
@@ -162,12 +162,12 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]
 
 /-- **The Galois cohomology of a torus vanishes in degree one**, over the fraction field `K` of a
-complete discrete valuation ring `R` with algebraically closed residue field. For every finite
+henselian discrete valuation ring `R` with algebraically closed residue field. For every finite
 Galois extension `L/K`, which need not split the torus `T`, a map `c : Gal(L/K) → T(L)` with
 `c (γ * δ) = c γ * γ(c δ)` has the form `c γ = b⁻¹ * γ(b)`. -/
 theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R K]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
     [IsFractionRing R K]
     (c : Gal(L/K) → WithConv (T →ₐ[K] L))
     (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) :

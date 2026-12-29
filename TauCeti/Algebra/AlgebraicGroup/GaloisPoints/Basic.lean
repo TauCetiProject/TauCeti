@@ -34,6 +34,7 @@ fixed points are the rational points `G(k)`.
 * `TauCeti.GaloisPoints k A L`: the group `G(L)`, discrete, with its Galois action.
 * `TauCeti.GaloisPoints.equiv`: its identification with the convolution group of points.
 * `TauCeti.GaloisPoints.map`: functoriality in the affine group.
+* `TauCeti.GaloisPoints.mapValue`: extension of scalars `G(L) → G(M)` along a homomorphism `L → M`.
 * `TauCeti.GaloisPoints.ofRational`: extension of scalars `G(k) → G(L)`.
 * `TauCeti.GaloisPoints.fixedPointsEquiv`: over a Galois extension, `G(k) ≃* G(L)^{Gal(L/k)}`.
 
@@ -41,6 +42,8 @@ fixed points are the rational points `G(k)`.
 
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
+* `TauCeti.GaloisPoints.mem_range_mapValue_iff`: Galois descent for points of `G(M)` along an
+  embedding `L → M`.
 * `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
   coboundary if its inflation to a larger extension is one.
 
@@ -182,6 +185,77 @@ theorem map_smul (φ : A →ₐc[k] B) (σ : L ≃ₐ[k] L) (x : GaloisPoints k 
 
 end Map
 
+section MapValue
+
+variable {k : Type*} (A : Type*) {L M N : Type*} [CommSemiring k] [Semiring A]
+  [_root_.HopfAlgebra k A] [CommSemiring L] [Algebra k L] [CommSemiring M] [Algebra k M]
+  [CommSemiring N] [Algebra k N]
+
+/-- Extension of scalars `G(L) → G(M)` along a homomorphism `τ : L →ₐ[k] M`. -/
+noncomputable def mapValue (τ : L →ₐ[k] M) : GaloisPoints k A L →ₜ* GaloisPoints k A M where
+  toMonoidHom := (equiv k A M).toMonoidHom.comp <|
+    (AlgHom.mapValue τ).comp (equiv k A L).symm.toMonoidHom
+  continuous_toFun := continuous_of_discreteTopology
+
+/-- Extension of scalars is postcomposition with the homomorphism of value algebras. -/
+@[simp]
+theorem mapValue_equiv (τ : L →ₐ[k] M) (x : WithConv (A →ₐ[k] L)) :
+    mapValue A τ (equiv k A L x) = equiv k A M (AlgHom.mapValue τ x) :=
+  (rfl)
+
+variable {A}
+
+/-- The values of the image of a point under extension of scalars. -/
+@[simp]
+theorem equiv_symm_mapValue_apply (τ : L →ₐ[k] M) (x : GaloisPoints k A L) (a : A) :
+    ((equiv k A M).symm (mapValue A τ x)).ofConv a = τ (((equiv k A L).symm x).ofConv a) := by
+  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
+  rw [mapValue_equiv, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_apply]
+
+variable (k A L) in
+/-- Extension of scalars along the identity is the identity. -/
+@[simp]
+theorem mapValue_id : mapValue A (AlgHom.id k L) = .id (GaloisPoints k A L) := by
+  ext x a
+  simp
+
+/-- Extension of scalars along a composite is the composite of the extensions of scalars. -/
+theorem mapValue_comp (υ : M →ₐ[k] N) (τ : L →ₐ[k] M) :
+    mapValue A (υ.comp τ) = (mapValue A υ).comp (mapValue A τ) := by
+  ext x a
+  simp
+
+/-- Extension of scalars along an injective homomorphism is injective. -/
+theorem mapValue_injective {τ : L →ₐ[k] M} (hτ : Function.Injective τ) :
+    Function.Injective (mapValue A τ) :=
+  (equiv k A M).injective.comp <|
+    (AlgHom.mapValue_injective hτ).comp (equiv k A L).symm.injective
+
+/-- Extension of scalars along `τ` is equivariant for automorphisms `σ` of `L` and `g` of `M` that
+`τ` intertwines. -/
+theorem mapValue_smul {τ : L →ₐ[k] M} {σ : L ≃ₐ[k] L} {g : M ≃ₐ[k] M}
+    (h : ∀ x, τ (σ x) = g (τ x)) (x : GaloisPoints k A L) :
+    mapValue A τ (σ • x) = g • mapValue A τ x := by
+  ext a
+  simp [h]
+
+/-- Extension of scalars along an automorphism is the Galois action. -/
+@[simp]
+theorem mapValue_algEquiv (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) :
+    mapValue A (σ : L →ₐ[k] L) x = σ • x := by
+  ext a
+  simp
+
+/-- Extension of scalars is natural in the affine group. -/
+theorem map_mapValue {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B)
+    (τ : L →ₐ[k] M) (x : GaloisPoints k B L) :
+    map M φ (mapValue B τ x) = mapValue A τ (map L φ x) := by
+  ext a
+  simp
+
+end MapValue
+
 section Rational
 
 variable (k A L) in
@@ -276,6 +350,22 @@ instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
   convert AlgHom.stabilizer_isOpen_of_finiteType ((equiv k A L).symm x).ofConv
     fun a ↦ Algebra.IsIntegral.isIntegral _ using 1
   exact Set.ext fun _ ↦ smul_eq_self_iff
+
+/-- **Galois descent for points.** Let `M/k` be a Galois extension and `τ : L → M` an embedding of
+extensions of `k`. A point of `G(M)` comes from `G(L)` exactly when it is fixed by the automorphisms
+of `M` that fix the image of `L`. -/
+theorem mem_range_mapValue_iff {M : Type*} [Field M] [Algebra k M] [IsGalois k M] (τ : L →ₐ[k] M)
+    {x : GaloisPoints k A M} :
+    x ∈ Set.range (mapValue A τ) ↔ ∀ g ∈ τ.fieldRange.fixingSubgroup, g • x = x := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ g hg
+    exact (mapValue_smul (σ := 1) (fun y ↦ (hg ⟨τ y, y, rfl⟩).symm) x).symm.trans (by rw [one_smul])
+  obtain ⟨y, hy⟩ : (equiv k A M).symm x ∈ MonoidHom.mrange (AlgHom.mapValue (H := A) τ) := by
+    refine (AlgHom.mem_mrange_mapValue_iff τ.injective).2 fun a ↦ ?_
+    rw [← AlgHom.fieldRange_toSubalgebra, IntermediateField.mem_toSubalgebra,
+      ← InfiniteGalois.fixedField_fixingSubgroup τ.fieldRange, IntermediateField.mem_fixedField_iff]
+    exact fun g hg ↦ by rw [← equiv_symm_smul_apply, h g hg]
+  exact ⟨equiv k A L y, by rw [mapValue_equiv, hy, MulEquiv.apply_symm_apply]⟩
 
 /-- **Extension of scalars is equivariant along restriction of automorphisms.** Let `L/K` be a
 normal subextension of `M/K`. For an automorphism `γ` of `M/K` and an `L`-point `b`, applying the

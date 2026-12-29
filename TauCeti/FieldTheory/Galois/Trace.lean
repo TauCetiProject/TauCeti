@@ -30,6 +30,7 @@ a tower `K ⊆ L ⊆ M`.
 * `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
   Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
   of `x` is the product, of the `g • x` over `g : G`.
+* `IsGaloisGroup.trace_ne_zero`: the trace of such an extension is not identically zero.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
   cyclic Galois extension is the sum of the powers of a generator;
   `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
@@ -97,6 +98,23 @@ theorem algebraMap_norm_eq_prod (x : B) :
     ← Algebra.norm_localization A (nonZeroDivisors A) (Sₘ := FractionRing B),
     Algebra.norm_eq_prod_automorphisms, map_prod]
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
+
+omit [Fintype G] in
+variable (B) in
+include G in
+/-- The trace of a free extension `B/A` of domains with a finite Galois group is not identically
+zero: it is a sum of distinct automorphisms, which are linearly independent by Dedekind. This is
+`Algebra.trace_ne_zero` for an abstract Galois group, and for rings instead of fields. -/
+theorem trace_ne_zero [Finite G] : Algebra.trace A B ≠ 0 := by
+  have := Fintype.ofFinite G
+  have := IsGaloisGroup.faithful (G := G) A (B := B)
+  intro h
+  have hli := (linearIndependent_monoidHom B B).comp
+    (fun g : G ↦ (MulSemiringAction.toRingHom G B g : B →* B)) fun g g' hg ↦
+      eq_of_smul_eq_smul (α := B) fun x ↦ DFunLike.congr_fun hg x
+  refine one_ne_zero (Fintype.linearIndependent_iff.1 hli (fun _ ↦ 1) ?_ (1 : G))
+  funext x
+  simpa [h] using (algebraMap_trace_eq_sum G A x).symm
 
 end IsGaloisGroup
 
