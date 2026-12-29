@@ -50,6 +50,9 @@ the target (`TauCeti.localHomologyMap_complexHomologicalOrientation_of_isPseudoh
 * `TauCeti.localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt`: a map of
   Riemann surfaces, pseudoholomorphic with injective derivative at the only point of its fibre,
   carries local orientation to local orientation.
+* `TauCeti.comap_complexHomologicalOrientation_of_isPseudoholomorphicAt`: an open embedding of a
+  connected Riemann surface, pseudoholomorphic with injective derivative at one point, pulls the
+  canonical homological orientation back to the canonical homological orientation.
 
 ## References
 
@@ -64,7 +67,7 @@ public section
 
 noncomputable section
 
-open Module
+open Module Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothAlmostComplexStructure
@@ -130,6 +133,25 @@ theorem localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt 
       Complex.finrank_real_complex Complex.finrank_real_complex _ _ φ hxy h
       ((ofComplexManifold ℂ M).isOrientationPreservingAt_orientation Complex.finrank_real_complex
         Complex.finrank_real_complex hφ.mfderiv_apply_commute hinj)
+
+open SmoothAlmostComplexStructure in
+/-- **Pseudoholomorphic open embeddings of a connected Riemann surface pull back the canonical
+orientation.** If an open embedding `φ : M → N` of a connected Riemann surface is pseudoholomorphic
+at one point `x`, with injective derivative there, then it pulls the canonical homological
+orientation of `N` back to that of `M`. Nothing is assumed about `φ` away from `x` but
+continuity. -/
+theorem comap_complexHomologicalOrientation_of_isPseudoholomorphicAt [ConnectedSpace M]
+    {φ : C(M, N)} (hφo : IsOpenEmbedding φ) {x : M}
+    (hφ : IsPseudoholomorphicAt (ofComplexManifold ℂ M) (ofComplexManifold ℂ N) φ x)
+    (hinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ x)) :
+    (complexHomologicalOrientation N).comap hφo = complexHomologicalOrientation M := by
+  refine HomologicalOrientation.eq_of_apply_eq (x := x)
+    ((hφo.localOrientationEquiv x (1 + 1)).injective (Subtype.ext ?_))
+  rw [HomologicalOrientation.localOrientationEquiv_comap_apply,
+    ← localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt φ rfl
+      (fun _ h ↦ hφo.injective h) hφ hinj, IsOpenEmbedding.coe_localOrientationEquiv,
+    localHomologyIsoOfIsOpenEmbedding_hom]
+  rfl
 
 end RiemannSurfaceOrientation
 
