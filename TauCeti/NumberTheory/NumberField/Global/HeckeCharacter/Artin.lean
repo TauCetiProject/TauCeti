@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import Mathlib.Analysis.Complex.Circle
-import Mathlib.Analysis.Normed.Ring.Finite
+import TauCeti.Analysis.Complex.Circle.Torsion
+import TauCeti.NumberTheory.MulChar.Circle
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -53,13 +54,10 @@ theorem GlobalNumberFields.HeckeCharacter.ofArtin_apply (χ : Gal(L/K) →* Circ
     (c : IdeleClassGroup (𝓞 K) K) :
     (HeckeCharacter.ofArtin χ c : ℂ) = χ (ideleClassArtinMap K L c) := (rfl)
 
-/-- The degree of the extension is a common exponent for the Artin pullbacks. -/
+/-- The Artin pullback of a Galois character has finite order. -/
 theorem GlobalNumberFields.HeckeCharacter.isFiniteOrder_ofArtin (χ : Gal(L/K) →* Circle) :
-    (HeckeCharacter.ofArtin χ).IsFiniteOrder := by
-  refine (HeckeCharacter.isFiniteOrder_iff _).mpr ⟨Nat.card Gal(L/K), Nat.card_pos, ?_⟩
-  intro c
-  change (Circle.toUnits.comp χ) (ideleClassArtinMap K L c) ^ Nat.card Gal(L/K) = 1
-  rw [← map_pow, pow_card_eq_one', map_one]
+    (HeckeCharacter.ofArtin χ).IsFiniteOrder :=
+  HeckeCharacter.ofArtin.isOfFinOrder (isOfFinOrder_of_finite χ)
 
 /-- Surjectivity of reciprocity gives uniqueness of the Galois character. -/
 theorem GlobalNumberFields.HeckeCharacter.ofArtin_injective :
@@ -87,12 +85,10 @@ theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeChara
   · intro h
     let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
       ⟨(μ : IdeleClassGroup (𝓞 K) K →* ℂˣ), h⟩
-    let g := (Units.coeHom ℂ).comp ψ
-    let χ : Gal(L/K) →* Circle := g.codRestrict (Submonoid.unitSphere ℂ) fun σ ↦
-      mem_sphere_zero_iff_norm.2 (g.isOfFinOrder (isOfFinOrder_of_finite σ)).norm_eq_one
-    refine ⟨χ, ContinuousMonoidHom.ext fun c ↦ Units.ext ?_⟩
+    refine ⟨ψ.restrictToCircle isMulTorsion_of_finite, ContinuousMonoidHom.ext fun c ↦
+      Units.ext ?_⟩
     rw [HeckeCharacter.ofArtin_apply]
-    change (ψ (ideleClassArtinMap K L c) : ℂ) = _
+    refine (ψ.coe_restrictToCircle_apply isMulTorsion_of_finite _).trans ?_
     have he : ψ (ideleClassArtinMap K L c) = μ c :=
       MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ c
     rw [he]

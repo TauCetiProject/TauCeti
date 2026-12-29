@@ -20,6 +20,22 @@ equivalent to circle-valued homomorphisms on units. The equivalence refines Math
 
 public noncomputable section
 
+namespace MonoidHom
+
+variable {G : Type*} [Monoid G]
+
+/-- A complex unit character of a torsion monoid takes values in the unit circle. -/
+def restrictToCircle (f : G →* ℂˣ) (h : IsMulTorsion G) : G →* Circle :=
+  let g := (Units.coeHom ℂ).comp f
+  g.codRestrict (Submonoid.unitSphere ℂ) fun x ↦
+    mem_sphere_zero_iff_norm.2 (g.isOfFinOrder (h x)).norm_eq_one
+
+/-- Restricting the codomain preserves the underlying complex value. -/
+@[simp] theorem coe_restrictToCircle_apply (f : G →* ℂˣ) (h : IsMulTorsion G) (x : G) :
+    (f.restrictToCircle h x : ℂ) = (f x : ℂ) := (rfl)
+
+end MonoidHom
+
 namespace MulChar
 
 variable {R : Type*} [CommMonoid R]
@@ -27,20 +43,18 @@ variable {R : Type*} [CommMonoid R]
 /-- For a torsion unit group, restricting a complex multiplicative character to the units
 gives a circle-valued homomorphism. The inverse extends it by zero off the units. -/
 def mulEquivToCircleValuedHom (h : IsMulTorsion Rˣ) : MulChar R ℂ ≃* (Rˣ →* Circle) :=
-  let restrict (f : Rˣ →* ℂˣ) : Rˣ →* Circle :=
-    let g := (Units.coeHom ℂ).comp f
-    g.codRestrict (Submonoid.unitSphere ℂ) fun u ↦
-      mem_sphere_zero_iff_norm.2 (g.isOfFinOrder (h u)).norm_eq_one
-  have hval (f : Rˣ →* ℂˣ) (u : Rˣ) : (restrict f u : ℂ) = (f u : ℂ) := rfl
   mulEquivToUnitHom.trans
-    { toFun := restrict
+    { toFun := fun f ↦ f.restrictToCircle h
       invFun := Circle.toUnits.comp
       left_inv := fun f ↦ MonoidHom.ext fun u ↦ Units.ext (by
-        simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0, hval])
+        simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0,
+          MonoidHom.coe_restrictToCircle_apply])
       right_inv := fun f ↦ MonoidHom.ext fun u ↦ Circle.ext (by
-        simp only [hval, MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0])
+        simp only [MonoidHom.coe_restrictToCircle_apply, MonoidHom.comp_apply,
+          Circle.toUnits_apply, Units.val_mk0])
       map_mul' := fun f g ↦ MonoidHom.ext fun u ↦ Circle.ext (by
-        simp only [hval, _root_.mul_apply, Units.val_mul, Circle.coe_mul]) }
+        simp only [MonoidHom.coe_restrictToCircle_apply, _root_.mul_apply, Units.val_mul,
+          Circle.coe_mul]) }
 
 /-- On a unit, the circle-valued character has the original complex value. -/
 @[simp] theorem coe_mulEquivToCircleValuedHom_apply (h : IsMulTorsion Rˣ)
