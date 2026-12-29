@@ -7,25 +7,22 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
-public import Mathlib.CategoryTheory.Pi.Basic
-public import Mathlib.Logic.Equiv.Option
+public import TauCeti.CategoryTheory.Pi.Basic
 public import TauCeti.CategoryTheory.Products.Basic
 
 /-!
 # Epimorphisms, limits and colimits in indexed product categories
 
-Splitting off a coordinate `i : I` via `Equiv.optionSubtypeNe` and
-`CategoryTheory.Pi.optionEquivalence` identifies the evaluation functor
-`Pi.eval C i : (∀ j, C j) ⥤ C i` with the composite of equivalences and `Prod.fst`.
-Consequently, each `Pi.eval C i` preserves epimorphisms, limits and colimits of arbitrary size
-without universe restrictions on the index type or diagram category (complementing
-`Mathlib.CategoryTheory.Limits.Pi`), the evaluation functors are jointly faithful
-(`CategoryTheory.Pi.jointlyFaithful_eval`), and epimorphisms in `∀ i, C i` are characterized
-componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly reflect colimits,
-again without universe restrictions (`CategoryTheory.Limits.Cocone.isColimitOfPiEval`). So a diagram
-in `∀ i, C i` has a colimit when all its components do
-(`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`), and a functor into `∀ i, C i`
-preserves the colimits that all its components preserve
+The evaluation functor `Pi.eval C i : (∀ j, C j) ⥤ C i` is a composite of equivalences and
+`Prod.fst` (`CategoryTheory.Pi.evalIso`). Consequently, each `Pi.eval C i` preserves epimorphisms,
+limits and colimits of arbitrary size without universe restrictions on the index type or diagram
+category (complementing `Mathlib.CategoryTheory.Limits.Pi`), the evaluation functors are jointly
+faithful (`CategoryTheory.Pi.jointlyFaithful_eval`), and epimorphisms in `∀ i, C i` are
+characterized componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly
+reflect colimits, again without universe restrictions
+(`CategoryTheory.Limits.Cocone.isColimitOfPiEval`). So a diagram in `∀ i, C i` has a colimit when
+all its components do (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`), and a functor
+into `∀ i, C i` preserves the colimits that all its components preserve
 (`CategoryTheory.Functor.preservesColimitsOfShape_pi'`); so does a product of functors
 (`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
 -/
@@ -46,45 +43,6 @@ variable (C) in
 /-- The evaluation functors out of an indexed product of categories are jointly faithful. -/
 theorem jointlyFaithful_eval : JointlyFaithful (Pi.eval C) :=
   ⟨fun h ↦ funext h⟩
-
-/-- Splitting off coordinate `i` writes `Pi.eval C i` as a composite of equivalences and
-`Prod.fst`. The natural isomorphism is `CategoryTheory.Pi.evalIso`. -/
-theorem optionSubtypeNe_comp_fst_eq_eval (i : I) :
-    letI := Classical.decEq I
-    ((Pi.equivalenceOfEquiv C (Equiv.optionSubtypeNe i)).inverse ⋙
-        (Pi.optionEquivalence _).functor ⋙ Prod.fst _ _) ⋙
-      (Pi.eqToEquivalence C (Equiv.optionSubtypeNe_none i)).functor = Pi.eval C i := by
-  have h {j k : I} (h : j = k) :
-      Pi.eval C j ⋙ (Pi.eqToEquivalence C h).functor = Pi.eval C k := by
-    subst h
-    rfl
-  rw [Pi.optionEquivalence_functor, Pi.equivalenceOfEquiv_inverse]
-  -- What stands before the last functor is now `Pi.eval C (Equiv.optionSubtypeNe i none)` by
-  -- definition of `Functor.pi'` and `Functor.prod'`. The unfolding is needed because Mathlib states
-  -- this only up to isomorphism (`Functor.pi'CompEval`, `Functor.prod'CompFst`), while an equality
-  -- describes the components of `evalIso` below.
-  exact h _
-
-/-- Splitting off coordinate `i` identifies `Pi.eval C i` with a composite of equivalences and
-`Prod.fst`. -/
-noncomputable def evalIso (i : I) :
-    letI := Classical.decEq I
-    ((Pi.equivalenceOfEquiv C (Equiv.optionSubtypeNe i)).inverse ⋙
-        (Pi.optionEquivalence _).functor ⋙ Prod.fst _ _) ⋙
-      (Pi.eqToEquivalence C (Equiv.optionSubtypeNe_none i)).functor ≅ Pi.eval C i :=
-  eqToIso (optionSubtypeNe_comp_fst_eq_eval i)
-
-@[simp]
-lemma evalIso_hom_app (i : I) (X : ∀ i, C i) :
-    (evalIso i).hom.app X =
-      eqToHom (Functor.congr_obj (optionSubtypeNe_comp_fst_eq_eval i) X) := by
-  rw [evalIso, eqToIso.hom, eqToHom_app]
-
-@[simp]
-lemma evalIso_inv_app (i : I) (X : ∀ i, C i) :
-    (evalIso i).inv.app X =
-      eqToHom (Functor.congr_obj (optionSubtypeNe_comp_fst_eq_eval i) X).symm := by
-  rw [evalIso, eqToIso.inv, eqToHom_app]
 
 /-- Every evaluation functor `Pi.eval C i : (∀ i, C i) ⥤ C i` preserves epimorphisms. -/
 instance preservesEpimorphisms_eval (i : I) : (Pi.eval C i).PreservesEpimorphisms :=
