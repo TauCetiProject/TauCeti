@@ -30,8 +30,9 @@ threshold by the tail there, uniformly in the threshold. The tails at the propor
 at most a constant multiple of `y ^ t F((y, ∞))`. Both bounds enter the Fuk–Nagaev inequality for
 sums with a truncated maximum.
 
-The number of independent variables of law `F` whose sum is of the order of `y` is of the order of
-the cutoff index `⌊1 / F((y, ∞))⌋`. The file records its asymptotics at `y = δ x`, as `x → ∞`.
+The file also records the asymptotics of the cutoff index `⌊1 / F((y, ∞))⌋` at `y = δ x`, as
+`x → ∞`. For a tail of index `-α` with `0 < α < 1`, this is the order of the number of independent
+variables of law `F` whose sum is typically of the order of `y`.
 
 ## Main results
 
@@ -50,8 +51,9 @@ the cutoff index `⌊1 / F((y, ∞))⌋`. The file records its asymptotics at `y
   `TauCeti.tendsto_natFloor_inv_tailFn_mul_tailFn_const_mul`,
   `TauCeti.tendsto_natFloor_inv_tailFn_mul_tailFn` and
   `TauCeti.tendsto_comp_natFloor_inv_tailFn_div`: for `δ > 0` the cutoff index
-  `N = ⌊1 / F((δ x, ∞))⌋` satisfies `N → ∞`, `N F((δ x, ∞)) → 1`, `N F((x, ∞)) → δ ^ α` and
-  `a N / (δ x) → 1` as `x → ∞`, for a tail of index `-α` and a quantile norming `a`.
+  `N = ⌊1 / F((δ x, ∞))⌋` satisfies `N → ∞`, `N F((δ x, ∞)) → 1` and `N F((x, ∞)) → δ ^ α` as
+  `x → ∞`, for a tail of index `-α`. If moreover `α > 0` and `a` is a quantile norming, then
+  `a N / (δ x) → 1`.
 
 ## References
 

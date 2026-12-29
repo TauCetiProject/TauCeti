@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.Probability.Distributions.Gamma.Beta
 public import TauCeti.Probability.Distributions.Gamma.Sum
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Block marginals of the Dirichlet distribution
@@ -86,13 +87,8 @@ theorem map_sum_dirichletMeasure [DecidableEq ι] {a : ι → ℝ} (ha : ∀ i, 
       (Measure.pi fun k ↦ gammaMeasure (a k) 1) :=
     hindep.hasLaw_sum_gammaMeasure one_pos hsc (fun j _ ↦ ha j) fun j _ ↦ hlaw j
   have hpair : IndepFun (fun x : ι → ℝ ↦ ∑ i ∈ s, x i) (fun x ↦ ∑ i ∈ sᶜ, x i)
-      (Measure.pi fun k ↦ gammaMeasure (a k) 1) := by
-    have h := (hindep.indepFun_finset s sᶜ disjoint_compl_right fun j ↦ measurable_pi_apply j).comp
-      (Finset.measurable_sum (f := fun (i : s) (y : s → ℝ) ↦ y i) Finset.univ
-        fun i _ ↦ measurable_pi_apply i)
-      (Finset.measurable_sum (f := fun (i : ↥sᶜ) (y : ↥sᶜ → ℝ) ↦ y i) Finset.univ
-        fun i _ ↦ measurable_pi_apply i)
-    simpa only [Function.comp_def, Finset.sum_coe_sort] using h
+      (Measure.pi fun k ↦ gammaMeasure (a k) 1) :=
+    hindep.indepFun_finsetSum_finsetSum (fun j ↦ (hlaw j).aemeasurable) disjoint_compl_right
   have hbeta := hasLaw_div_add_gammaMeasure_of_indepFun hspos hscpos one_pos hpair hblock hrest
   rw [map_sum_dirichletMeasure_eq ha s, ← hbeta.map_eq]
   refine Measure.map_congr (.of_forall fun x ↦ ?_)

@@ -73,7 +73,7 @@ Finally `G(y) ≤ K G(x)` by regular variation, and the norming constants at `n 
 `n - m` are at least a fixed multiple of `a n`, since `a` is regularly varying with index `1 / α`.
 
 If all gaps are at most `γ x`, one of the two halves of the sum is at least `x / 2`, and the
-Fuk–Nagaev inequality in place of Markov's gives this a probability of the order
+Fuk–Nagaev inequality in place of Markov's bounds the probability of this by a constant multiple of
 `(n G(x)) ^ (1 / (2 γ))`. The other half has to fall into a window of length `h`.
 
 ## References

@@ -144,18 +144,6 @@ private theorem lintegral_sq_sum_sub_eq {X : ℕ → Ω → ℤ} (hindep : iInde
     hmean]
   simp
 
-/-- The sums of an independent family of integer variables over two disjoint finite sets of indices
-are independent. -/
-private theorem indepFun_sum_sum {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hm : ∀ i, AEMeasurable (X i) P) {s t : Finset ℕ} (hst : Disjoint s t) :
-    IndepFun (fun ω ↦ ∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ t, X i ω) P := by
-  have h := (hindep.indepFun_finset₀ s t hst hm).comp
-    (φ := fun x : s → ℤ ↦ ∑ i, x i) (ψ := fun x : t → ℤ ↦ ∑ i, x i)
-    (measurable_of_countable _) (measurable_of_countable _)
-  have hsum (u : Finset ℕ) (ω : Ω) : ∑ i : u, X i ω = ∑ i ∈ u, X i ω :=
-    Finset.sum_coe_sort u fun i ↦ X i ω
-  simpa only [Function.comp_def, hsum] using h
-
 /-- The bound of `measure_sum_eq_le` in terms of any `n ≥ 1` with `n ≤ 2 (#t + 1)`, for the sections
 of the event that the sums over two blocks add up to `k`. -/
 private theorem measure_sum_mem_section_le {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
@@ -190,8 +178,8 @@ private theorem setLIntegral_comp_sum_le {X : ℕ → Ω → ℤ} (hindep : iInd
   have hsm (s : Finset ℕ) : AEMeasurable (fun ω ↦ ∑ i ∈ s, X i ω) P :=
     Finset.aemeasurable_fun_sum s fun i _ ↦ hm i
   simp only [← hun, Finset.sum_union hst]
-  refine (indepFun_sum_sum hindep hm hst).setLIntegral_comp_le_mul_lintegral (hsm s) (hsm t)
-    (s := {p : ℤ × ℤ | p.1 + p.2 = k}) .of_discrete (f := f)
+  refine (hindep.indepFun_finsetSum_finsetSum hm hst).setLIntegral_comp_le_mul_lintegral
+    (hsm s) (hsm t) (s := {p : ℤ × ℤ | p.1 + p.2 = k}) .of_discrete (f := f)
     (measurable_of_countable _) (.of_forall fun j ↦ ?_)
   rw [Measure.map_apply_of_aemeasurable (hsm t) .of_discrete]
   exact measure_sum_mem_section_le hindep hident hC hn ht k j
@@ -344,7 +332,7 @@ private theorem measureReal_sum_eq_inter_le {X : ℕ → Ω → ℤ} (hindep : i
       simp only [Function.comp_apply, hsq, Finset.sum_const, nsmul_eq_mul]
       gcongr
   have hm (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
-  have h := (indepFun_sum_sum hindep hm hst).measureReal_preimage_inter_preimage_le
+  have h := (hindep.indepFun_finsetSum_finsetSum hm hst).measureReal_preimage_inter_preimage_le
     (Finset.aemeasurable_fun_sum s fun i _ ↦ hm i) (Finset.aemeasurable_fun_sum t fun i _ ↦ hm i)
     (t := A) .of_discrete (s := {p : ℤ × ℤ | p.1 + p.2 = k}) .of_discrete fun j _ ↦
       ENNReal.toReal_le_of_le_ofReal (by positivity)

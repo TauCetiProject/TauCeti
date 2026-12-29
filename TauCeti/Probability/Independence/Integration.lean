@@ -29,7 +29,10 @@ A finite product of independent integrable variables is integrable
 (`ProbabilityTheory.iIndepFun.integrable_fun_prod`), and a finite product of independent variables
 in `Lᵖ` is in `Lᵖ` (`ProbabilityTheory.iIndepFun.memLp_finsetProd`). Products of functions of
 members of an independent family that read disjoint sets of members are independent
-(`ProbabilityTheory.iIndepFun.indepFun_fun_prod_comp_of_disjoint`), so such a product has
+(`ProbabilityTheory.iIndepFun.indepFun_fun_prod_comp_of_disjoint`; for the products, or sums, of
+the members themselves over two disjoint finite sets of indices,
+`ProbabilityTheory.iIndepFun.indepFun_finsetProd_finsetProd` and
+`ProbabilityTheory.iIndepFun.indepFun_finsetSum_finsetSum`), so such a product has
 expectation zero as soon as one member is read exactly once, through a factor of mean zero
 (`ProbabilityTheory.iIndepFun.integral_fun_prod_comp_eq_zero`). This is the vanishing of
 singleton edges in the moment method for random matrices.
@@ -174,6 +177,9 @@ theorem integrable_fun_prod {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
 /-- Let `Y` be an independent family. Two finite products of measurable functions of members of
 `Y`, the first reading the members `e₁ s` and the second the members `e₂ t`, are independent when
 no member is read by both. A member may be read several times within one product. -/
+@[to_additive /-- Let `Y` be an independent family. Two finite sums of measurable functions of
+members of `Y`, the first reading the members `e₁ s` and the second the members `e₂ t`, are
+independent when no member is read by both. A member may be read several times within one sum. -/]
 theorem indepFun_fun_prod_comp_of_disjoint {Ω κ ι₁ ι₂ β M : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [MeasurableSpace β] [CommMonoid M] [MeasurableSpace M] [MeasurableMul₂ M]
     [Fintype ι₁] [Fintype ι₂] {Y : κ → Ω → β} (hY : iIndepFun Y μ)
@@ -195,6 +201,21 @@ theorem indepFun_fun_prod_comp_of_disjoint {Ω κ ι₁ ι₂ β M : Type*} [Mea
   have hφ₂ : Measurable φ₂ :=
     Finset.measurable_prod _ fun t _ ↦ (hg₂ t).comp (measurable_pi_apply _)
   exact (hY.indepFun_finset₀ S₁ S₂ hS hYm).comp hφ₁ hφ₂
+
+/-- The products of an independent family over two disjoint finite sets of indices are
+independent. -/
+@[to_additive /-- The sums of an independent family over two disjoint finite sets of indices are
+independent. -/]
+theorem indepFun_finsetProd_finsetProd {Ω κ M : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [CommMonoid M] [MeasurableSpace M] [MeasurableMul₂ M] {Y : κ → Ω → M} (hY : iIndepFun Y μ)
+    (hYm : ∀ a, AEMeasurable (Y a) μ) {s t : Finset κ} (hst : Disjoint s t) :
+    IndepFun (fun ω ↦ ∏ a ∈ s, Y a ω) (fun ω ↦ ∏ a ∈ t, Y a ω) μ := by
+  have hprod (u : Finset κ) (ω : Ω) : ∏ a : u, Y a ω = ∏ a ∈ u, Y a ω :=
+    Finset.prod_coe_sort u (Y · ω)
+  simpa only [hprod] using
+    hY.indepFun_fun_prod_comp_of_disjoint hYm (e₁ := ((↑) : s → κ)) (e₂ := ((↑) : t → κ))
+      (fun a b ↦ Finset.disjoint_iff_ne.1 hst a a.property b b.property) (g₁ := fun _ y ↦ y)
+      (g₂ := fun _ y ↦ y) (fun _ ↦ measurable_id) fun _ ↦ measurable_id
 
 /-- **Singleton reads vanish.** Let `Y` be an independent family. If, in a finite product of
 measurable functions of members of `Y`, the member read by the factor `t` is read by no other

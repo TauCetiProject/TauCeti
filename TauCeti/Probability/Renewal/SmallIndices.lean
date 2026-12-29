@@ -20,9 +20,10 @@ import TauCeti.Probability.Renewal.LargeDeviation
 
 Let `F` be a probability measure on `ℝ≥0` whose tail `F((x, ∞))` is regularly varying with index
 `-α`, `1/2 < α < 1`. The renewal measure of `F` gives the window `[x, x + h]` the mass
-`∑ n, F^{∗n}([x, x + h])`, of the order `1 / (x F((x, ∞)))` for large `x`. This file shows that the
-indices `n ≤ 1 / F((δ x, ∞))`, for which the `n`-th arrival time is typically small compared with
-`x`, contribute little to this mass when `δ` is small.
+`∑ n, F^{∗n}([x, x + h])`. Strong renewal theorems describe this mass on the scale
+`1 / (x F((x, ∞)))`. This file shows that, for small `δ`, the indices `n ≤ 1 / F((δ x, ∞))`, for
+which the `n`-th arrival time is typically small compared with `x`, contribute at most a small
+multiple of `1 / (x F((x, ∞)))` for all large `x`.
 
 This is the estimate that turns a local limit theorem into a strong renewal theorem. No assumption
 is made on the local behaviour of `F`, which may be lattice or have atoms; for `α ≤ 1/2` the
