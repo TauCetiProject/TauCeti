@@ -126,7 +126,13 @@ theorem contDiffOn_pathTubeField [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube
       ((contMDiff_snd (I := 𝓘(ℝ, ℝ)) (J := 𝓘(ℝ, E)) (n := ∞)).contMDiff_tangentMap
         (m := n) (by exact_mod_cast le_top))).contMDiffAt.comp z h₁
     refine h₃.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
-    exact (DFunLike.congr_fun (mfderiv_snd (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E)) (x := w)) _).symm
+    -- Unfolding the composite and `tangentMap`, the right side is `mfderiv Prod.snd w (V w)` for
+    -- the pullback `V` of the suspension, which `mfderiv_snd` turns into `snd (V w)`. Here `snd`
+    -- is typed on the tangent space of `ℝ × E` at `w`, which is a product only by definition, so
+    -- `ContinuousLinearMap.coe_snd'` does not rewrite; `snd (V w)` is `(V w).2` by `rfl`.
+    dsimp only [Function.comp, tangentMap]
+    rw [mfderiv_snd, pathTubeField_def]
+    rfl
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiffAt_iff_contDiffAt] at h₂
   exact h₂.contDiffWithinAt
 
@@ -144,6 +150,9 @@ private theorem hasMFDerivAt_snd_apply (h : IsPathTube J x y Θ) {ξ : ℝ → E
     ((h.mdifferentiableAt hξ).hasMFDerivAt.comp s h₁)).congr_mfderiv ?_
   refine ContinuousLinearMap.ext_ring (Eq.trans ?_ (one_smul ℝ _).symm)
   -- The composite sends `1` to the space component of the derivative of `Θ` at `(1, 1 • w)`.
+  -- Its factors are typed on tangent spaces of `ℝ × E` and `ℝ × N`, which are products only by
+  -- definition, so `ContinuousLinearMap.comp_apply`, `ContinuousLinearMap.prod_apply` and
+  -- `ContinuousLinearMap.coe_snd'` do not rewrite it; the evaluation is definitional.
   change (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, ξ s) ((1 : ℝ), (1 : ℝ) • w)).2 = _
   rw [one_smul]
 

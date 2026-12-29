@@ -23,10 +23,11 @@ from `x` to `y` are the zeros of the **trajectory section**
 
 `β ↦ β' - X(β)`
 
-on the Banach manifold `P^{1,p}(x, y)` of Sobolev paths (`TauCeti.SobolevPathSpace`), whose value at
-`β` is an `Lᵖ` vector field along `β`. In the chart of a tube `Θ` around a path from `x` to `y` the
-path `β` is given by a Sobolev path `ξ ∈ W^{1,p}(ℝ, E)`, with `β s = (Θ (s, ξ s)).2`, and the
-section is
+on the Banach manifold `P^{1,p}(x, y)` of Sobolev paths (`TauCeti.SobolevPathSpace`). Intrinsically
+its value at `β` should be an `Lᵖ` vector field along `β`; that section is not built here, and this
+file gives its coordinate expression in each tube. In the chart of a tube `Θ` around a path from `x`
+to `y` the path `β` is given by a Sobolev path `ξ ∈ W^{1,p}(ℝ, E)`, with `β s = (Θ (s, ξ s)).2`, and
+the section is
 
 `ξ ↦ ξ' - Y(·, ξ) ∈ Lᵖ(ℝ, E)`,
 
@@ -37,8 +38,8 @@ coordinate expression, `TauCeti.IsPathTube.trajectorySection`, and proves:
 * it is as regular as `X`, as a map on the manifold `P^{1,p}(x, y)`;
 * in two tubes the expressions differ by the derivative in space of the change of coordinates `τ`
   between the tubes: almost everywhere, `F' β s = ∂ᵥτ (s, ξ s) (F β s)`. These are the transition
-  maps of the bundle of `Lᵖ` vector fields along the paths, so the expressions in the different
-  tubes are those of a single section;
+  maps that the bundle of `Lᵖ` vector fields along the paths will have, and this law is what will
+  make the expressions in the different tubes glue to a single section once that bundle is built;
 * its derivative at `ξ₀` in the chart is the trajectory operator `η ↦ η' - ∂ᵥY(·, ξ₀) η`;
 * if `p = 2` and the linearizations `DX⁻(x)` and `DX⁺(y)` are hyperbolic, that is, have no purely
   imaginary eigenvalue, this derivative is a Fredholm operator from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)`,
