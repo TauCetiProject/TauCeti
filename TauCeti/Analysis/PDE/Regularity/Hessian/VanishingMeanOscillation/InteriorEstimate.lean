@@ -335,7 +335,7 @@ private theorem exists_forall_mem_finset_exists_wkp_value_ae_eq (hp : 1 < p) (hp
   refine ⟨δ₀, hδ₀, fun t ht _ {lam Lam a} hloc hell hratio hbmo {V} w {g} hg hw hgw heq x hx => ?_⟩
   have hlam : 0 < lam := hell.pos
   obtain ⟨B, hxB, hBV, hBc⟩ := Opens.exists_mem_and_isCompact_closure hx
-  obtain ⟨v, hv, -⟩ := H ⟨t, ht⟩ hloc hlam hell.le hratio one_pos
+  obtain ⟨v, hv, -⟩ := H ⟨t, ht⟩ hloc hratio one_pos
     ((vmoModulus_le_bmoSeminorm _ _ _).trans (hbmo.trans (ENNReal.ofReal_le_ofReal
       (by gcongr; exact hle _ (hδ _)))))
     hell.ae w hg hw hgw heq hBc hBV

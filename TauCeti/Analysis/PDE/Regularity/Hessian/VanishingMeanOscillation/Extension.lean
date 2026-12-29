@@ -14,11 +14,12 @@ import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Bilinear
 /-!
 # Extending an elliptic coefficient of vanishing mean oscillation to the whole space
 
-The interior `W^{2,p}` regularity for coefficients `A` of vanishing mean oscillation asks for `A`
-to be elliptic everywhere, while the coefficients of a boundary value problem are often elliptic
-only on a neighbourhood `W` of the closure of the domain. This file replaces such a coefficient by
-one elliptic everywhere that agrees with it on a compact set `K ⊆ W`: the blend `(1 - ψ) I + ψ A`
-for a continuous cutoff `0 ≤ ψ ≤ 1` equal to `1` on `K` with compact support in `W`
+Some results for coefficients `A` of vanishing mean oscillation, such as Krylov's shifted
+estimates and solvability on a half-space, ask for `A` to be elliptic everywhere, while the
+coefficients of a boundary value problem are often elliptic only on a neighbourhood `W` of the
+closure of the domain. This file replaces such a coefficient by one elliptic everywhere that
+agrees with it on a compact set `K ⊆ W`: the blend `(1 - ψ) I + ψ A` for a continuous cutoff
+`0 ≤ ψ ≤ 1` equal to `1` on `K` with compact support in `W`
 (`TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`). It keeps vanishing mean oscillation, since
 `(1 - ψ) I + ψ A = I + ψ (A - I)` and `ψ (A - I)` is the product of a bounded function of vanishing
 mean oscillation with a uniformly continuous one (`TauCeti.MemVMO.bilinear`).
