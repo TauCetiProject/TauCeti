@@ -157,6 +157,18 @@ theorem homogeneousExtension_flowOf_eq_exp_mul (t : ℝ) (x : M) :
     rw [flowOf_flowOf hZ hc, hσ.homogeneousExtension_flowOf hZ hc,
       hσ.homogeneousExtension_flowOf hZ hc, mul_add, Real.exp_add, mul_assoc]
 
+/-- The homogeneous extension does not depend on the parametrization of the section. -/
+theorem homogeneousExtension_comp_diffeomorph {H₁ S₁ : Type*} [TopologicalSpace H₁]
+    {J₁ : ModelWithCorners ℝ E' H₁} [TopologicalSpace S₁] [ChartedSpace H₁ S₁]
+    (e : S₁ ≃ₘ^(⊤ : ℕ∞)⟮J₁, J⟯ S) :
+    (hσ.comp_diffeomorph e).homogeneousExtension d (f ∘ e) = hσ.homogeneousExtension d f := by
+  funext x
+  by_cases hx : x ∈ liouvilleSkeleton Z
+  · rw [homogeneousExtension_of_mem _ hx, homogeneousExtension_of_mem _ hx]
+  · rw [homogeneousExtension_of_notMem _ hx, homogeneousExtension_of_notMem _ hx,
+      hσ.crossingTime_comp_diffeomorph e hZ hc, projection_comp_diffeomorph, comp_apply,
+      Diffeomorph.apply_symm_apply]
+
 end Flow
 
 variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
@@ -236,6 +248,15 @@ theorem liouvilleBoundaryProfile_eq_of_tendsto {a : ℝ} {s : S}
     (h : Tendsto (fun t : ℝ ↦ Real.exp (-(d * t)) * F (flowOf Z t (ι s))) atTop (𝓝 a)) :
     liouvilleBoundaryProfile Z ι d F s = a :=
   (liouvilleBoundaryProfile_def ..).trans h.limUnder_eq
+
+omit [TopologicalSpace S] in
+/-- The boundary profile along a reparametrized map `ι ∘ g` is the boundary profile along `ι`, read
+in the new parameter. -/
+@[simp]
+theorem liouvilleBoundaryProfile_comp {S₁ : Type*} (g : S₁ → S) :
+    liouvilleBoundaryProfile Z (ι ∘ g) d F = liouvilleBoundaryProfile Z ι d F ∘ g := by
+  funext s
+  simp only [liouvilleBoundaryProfile_def, comp_apply]
 
 omit [TopologicalSpace S] in
 /-- The boundary profile of the zero function is zero. -/

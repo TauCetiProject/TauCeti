@@ -488,10 +488,9 @@ theorem mfderiv_openProjection_mfderiv_flowOf_comp {p : ℝ × S}
   have hg : ContMDiff (𝓘(ℝ).prod J) I (⊤ : ℕ∞) g :=
     (ContMDiff.subtypeVal_comp_iff _ g).1 (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).contMDiff
   have hval : mfderiv (𝓘(ℝ).prod J) I (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) p v =
-      Manifold.tangentSpaceOpenEquiv (I := I) (g p) (mfderiv (𝓘(ℝ).prod J) I g p v) := by
-    rw [← ContinuousLinearEquiv.coe_coe, ← Manifold.mfderiv_subtype_val]
-    exact mfderiv_comp_apply p (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
-      (hg.mdifferentiableAt (by simp)) v
+      Manifold.tangentSpaceOpenEquiv (I := I) (g p) (mfderiv (𝓘(ℝ).prod J) I g p v) :=
+    (Manifold.mfderiv_subtype_val_comp_apply (f := g) v).trans
+      (Manifold.tangentSpaceOpenEquiv_apply _ _).symm
   have hsnd : hσ.openProjection ∘ g = Prod.snd :=
     funext fun p ↦ hσ.openProjection_flowOf (g p).property
   rw [hval, ContinuousLinearEquiv.symm_apply_apply, ← mfderiv_comp_apply p
@@ -664,6 +663,14 @@ projection to the section, read in the new parameter. -/
 theorem openProjection_comp_diffeomorph (x : liouvilleSkeletonCompl Z) :
     (hσ.comp_diffeomorph e).openProjection x = e.symm (hσ.openProjection x) := by
   rw [openProjection_apply, openProjection_apply, projection_comp_diffeomorph]
+
+/-- For a complete `C¹` field, reparametrizing a section does not change the crossing time. -/
+theorem crossingTime_comp_diffeomorph [IsManifold I 1 M] [T2Space M]
+    (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
+    (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    (hσ.comp_diffeomorph e).crossingTime x = hσ.crossingTime x :=
+  ((hσ.flowOf_eq_iff hZ hc (s := e ((hσ.comp_diffeomorph e).projection x))).1
+    ((hσ.comp_diffeomorph e).flowOf_crossingTime_projection x)).1.symm
 
 end Reparametrization
 

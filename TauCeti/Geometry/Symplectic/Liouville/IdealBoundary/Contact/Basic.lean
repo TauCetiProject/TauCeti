@@ -119,7 +119,7 @@ theorem boundarylessManifold_chartedSpace :
     letI := hσ.chartedSpace hZ hc
     BoundarylessManifold J (IdealContactBoundary Z) :=
   letI := hσ.chartedSpace hZ hc
-  (hσ.idealBoundaryDiffeomorph hZ hc).symm.isLocalDiffeomorph.boundarylessManifold (by simp)
+  (hσ.idealBoundaryDiffeomorph hZ hc).boundarylessManifold (by simp)
 
 /-- The diffeomorphism from a section to the ideal contact boundary sends a point to its class. -/
 @[simp]
