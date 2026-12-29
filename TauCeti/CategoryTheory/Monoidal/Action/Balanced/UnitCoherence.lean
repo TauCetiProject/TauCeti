@@ -264,7 +264,6 @@ def isoMk (η : q ⋙ F.obj.obj ≅ q ⋙ G.obj.obj)
 
 end UnitRestrictionHom
 
-
 end Universal
 
 section UnitComposites
@@ -764,13 +763,11 @@ theorem middleUnitIso_right_equivariance
     (c.middleUnitIso k b β h multiplicativity hF).hom (mop a) x
   exact hh
 
-
 end ExteriorRight
 
 end UniversalLift
 
 end UnitCompositeData
-
 
 end UnitComposites
 
@@ -1006,7 +1003,6 @@ def isoMk (η : q ⋙ F.obj.obj ≅ q ⋙ G.obj.obj)
     exact η.inv_hom_id
 
 end OuterRestrictionHom
-
 
 section OuterLift
 variable {F G : Q ⥤ P} {W : (A × M) × N ⥤ P}
@@ -1247,149 +1243,5 @@ end ExteriorRight
 end OuterLift
 
 end Triple
-section LeftOuterComposites
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
-  {N : Type u₃} [Category.{v₃} N]
-  {P : Type u₄} [Category.{v₄} P] [MonoidalLeftAction C P]
-  {CM : Type u₅} [Category.{v₅} CM]
-  {QL : Type u₆} [Category.{v₆} QL]
-  {QR : Type u₇} [Category.{v₇} QR]
-  (U : M × N ⥤ P) (qCM : C × M ⥤ CM)
-  (qL : CM × N ⥤ QL) (qR : C × P ⥤ QR)
-
-/-- The actual left outer unit, action-defined units and associator comparisons.
-The exterior comparison is the supplied coherent binary left lineator in
-uncurried coordinates, rather than a comparison between the sought composites. -/
-structure LeftOuterCompositeData where
-  moduleUnit : CM ≌ M
-  outerUnit : QR ≌ P
-  associator : QL ≌ QR
-  contract : QL ⥤ P
-  moduleComparison : qCM ⋙ moduleUnit.functor ≅
-    Functor.uncurry.obj (MonoidalLeftAction.curriedAction C M)
-  contractionComparison : qL ⋙ contract ≅ moduleUnit.functor.prod (𝟭 N) ⋙ U
-  outerComparison : qR ⋙ outerUnit.functor ≅
-    Functor.uncurry.obj (MonoidalLeftAction.curriedAction C P)
-  associatorComparison : (qCM.prod (𝟭 N) ⋙ qL) ⋙ associator.functor ≅
-    prod.associator C M N ⋙ (𝟭 C).prod U ⋙ qR
-  exteriorComparison :
-    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction C M)).prod (𝟭 N) ⋙ U ≅
-      prod.associator C M N ⋙ (𝟭 C).prod U ⋙
-        Functor.uncurry.obj (MonoidalLeftAction.curriedAction C P)
-
-  exterior_tensor (a b : C) (m : M) (n : N) :
-    exteriorComparison.app ((a ⊗ b, m), n) ≪≫ αₗ a b (U.obj (m, n)) =
-      U.mapIso (Iso.prod (αₗ a b m) (Iso.refl n)) ≪≫
-        exteriorComparison.app ((a, b ⊙ₗ m), n) ≪≫
-          (MonoidalLeftAction.actionLeft P a).mapIso (exteriorComparison.app ((b, m), n))
-  exterior_unit (m : M) (n : N) :
-    exteriorComparison.app ((𝟙_ C, m), n) ≪≫ λₗ (U.obj (m, n)) =
-      U.mapIso (Iso.prod (λₗ m) (Iso.refl n))
-
-namespace LeftOuterCompositeData
-variable {U qCM qL qR} (c : LeftOuterCompositeData U qCM qL qR)
-
-/-- Contract the actual regular left outer factor before rebracketing. -/
-abbrev firstFunctor : QL ⥤ P := c.contract
-
-/-- Rebracket, then use the actual action-defined left unit of the binary product. -/
-abbrev secondFunctor : QL ⥤ P := c.associator.functor ⋙ c.outerUnit.functor
-
-/-- The first composite in the common coordinates `c ▷ U(m,n)`. -/
-@[expose] def firstComparison : (qCM.prod (𝟭 N) ⋙ qL) ⋙ c.firstFunctor ≅
-    prod.associator C M N ⋙ (𝟭 C).prod U ⋙
-      Functor.uncurry.obj (MonoidalLeftAction.curriedAction C P) :=
-  Functor.associator (qCM.prod (𝟭 N)) qL c.contract ≪≫
-    Functor.isoWhiskerLeft (qCM.prod (𝟭 N)) c.contractionComparison ≪≫
-      (Functor.associator (qCM.prod (𝟭 N)) (c.moduleUnit.functor.prod (𝟭 N)) U).symm ≪≫
-        Functor.isoWhiskerRight (NatIso.prod c.moduleComparison (Iso.refl (𝟭 N))) U ≪≫
-          c.exteriorComparison
-
-/-- The second composite in the same coordinates, using the actual associator. -/
-@[expose] def secondComparison : (qCM.prod (𝟭 N) ⋙ qL) ⋙ c.secondFunctor ≅
-    prod.associator C M N ⋙ (𝟭 C).prod U ⋙
-      Functor.uncurry.obj (MonoidalLeftAction.curriedAction C P) :=
-  (Functor.associator (qCM.prod (𝟭 N) ⋙ qL) c.associator.functor
-    c.outerUnit.functor).symm ≪≫
-    Functor.isoWhiskerRight c.associatorComparison c.outerUnit.functor ≪≫
-      Functor.associator (prod.associator C M N ⋙ (𝟭 C).prod U) qR
-        c.outerUnit.functor ≪≫
-        Functor.isoWhiskerLeft (prod.associator C M N ⋙ (𝟭 C).prod U) c.outerComparison
-
-
-end LeftOuterCompositeData
-end LeftOuterComposites
-
-section RightOuterComposites
-variable {E : Type u₁} [Category.{v₁} E] [MonoidalCategory E]
-  {M : Type u₂} [Category.{v₂} M]
-  {N : Type u₃} [Category.{v₃} N] [MonoidalRightAction E N]
-  {P : Type u₄} [Category.{v₄} P] [MonoidalRightAction E P]
-  {NE : Type u₅} [Category.{v₅} NE]
-  {QL : Type u₆} [Category.{v₆} QL]
-  {QR : Type u₇} [Category.{v₇} QR]
-  (U : M × N ⥤ P) (qNE : N × E ⥤ NE)
-  (qL : P × E ⥤ QL) (qR : M × NE ⥤ QR)
-
-/-- Actual right outer unit and associator data with the supplied coherent
-binary right lineator in uncurried coordinates. -/
-structure RightOuterCompositeData where
-  moduleUnit : NE ≌ N
-  outerUnit : QL ≌ P
-  associator : QL ≌ QR
-  contract : QR ⥤ P
-  moduleComparison : qNE ⋙ moduleUnit.functor ≅
-    Functor.uncurry.obj (MonoidalRightAction.curriedAction E N).flip
-  contractionComparison : qR ⋙ contract ≅ (𝟭 M).prod moduleUnit.functor ⋙ U
-  outerComparison : qL ⋙ outerUnit.functor ≅
-    Functor.uncurry.obj (MonoidalRightAction.curriedAction E P).flip
-  associatorComparison : (U.prod (𝟭 E) ⋙ qL) ⋙ associator.functor ≅
-    prod.associator M N E ⋙ (𝟭 M).prod qNE ⋙ qR
-  exteriorComparison : prod.associator M N E ⋙ (𝟭 M).prod
-      (Functor.uncurry.obj (MonoidalRightAction.curriedAction E N).flip) ⋙ U ≅
-    U.prod (𝟭 E) ⋙ Functor.uncurry.obj (MonoidalRightAction.curriedAction E P).flip
-
-  exterior_tensor (m : M) (n : N) (a b : E) :
-    exteriorComparison.app ((m, n), a ⊗ b) ≪≫ αᵣ (U.obj (m, n)) a b =
-      U.mapIso (Iso.prod (Iso.refl m) (αᵣ n a b)) ≪≫
-        exteriorComparison.app ((m, n ⊙ᵣ a), b) ≪≫
-          (MonoidalRightAction.actionRight P b).mapIso (exteriorComparison.app ((m, n), a))
-  exterior_unit (m : M) (n : N) :
-    exteriorComparison.app ((m, n), 𝟙_ E) ≪≫ ρᵣ (U.obj (m, n)) =
-      U.mapIso (Iso.prod (Iso.refl m) (ρᵣ n))
-
-namespace RightOuterCompositeData
-variable {U qNE qL qR} (c : RightOuterCompositeData U qNE qL qR)
-
-/-- Use the actual regular right outer unit before rebracketing. -/
-abbrev firstFunctor : QL ⥤ P := c.outerUnit.functor
-
-/-- Rebracket, then contract the regular right factor in `N ⊠ E`. -/
-abbrev secondFunctor : QL ⥤ P := c.associator.functor ⋙ c.contract
-
-/-- The actual right outer contraction in the coordinates `U(m,n) ◁ e`. -/
-@[expose] def firstComparison : (U.prod (𝟭 E) ⋙ qL) ⋙ c.firstFunctor ≅
-    U.prod (𝟭 E) ⋙ Functor.uncurry.obj (MonoidalRightAction.curriedAction E P).flip :=
-  Functor.associator (U.prod (𝟭 E)) qL c.outerUnit.functor ≪≫
-    Functor.isoWhiskerLeft (U.prod (𝟭 E)) c.outerComparison
-
-/-- Rebracketing and the action-defined module unit in the same coordinates. -/
-@[expose] def secondComparison : (U.prod (𝟭 E) ⋙ qL) ⋙ c.secondFunctor ≅
-    U.prod (𝟭 E) ⋙ Functor.uncurry.obj (MonoidalRightAction.curriedAction E P).flip :=
-  (Functor.associator (U.prod (𝟭 E) ⋙ qL) c.associator.functor c.contract).symm ≪≫
-    Functor.isoWhiskerRight c.associatorComparison c.contract ≪≫
-      Functor.associator (prod.associator M N E ⋙ (𝟭 M).prod qNE) qR c.contract ≪≫
-        Functor.isoWhiskerLeft (prod.associator M N E ⋙ (𝟭 M).prod qNE)
-          c.contractionComparison ≪≫
-          (Functor.associator (prod.associator M N E ⋙ (𝟭 M).prod qNE)
-            ((𝟭 M).prod c.moduleUnit.functor) U).symm ≪≫
-            Functor.isoWhiskerRight (Functor.isoWhiskerLeft (prod.associator M N E)
-              (NatIso.prod (Iso.refl (𝟭 M)) c.moduleComparison)) U ≪≫
-                c.exteriorComparison
-
-
-end RightOuterCompositeData
-end RightOuterComposites
 
 end CategoryTheory.RelativeBalancedTensor
