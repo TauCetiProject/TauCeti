@@ -98,7 +98,8 @@ theorem hasSum_padeResidualCoeff_of_summable_norm_mul_pow {m : ℕ} {x : 𝔸}
   hasSum_padeResidualCoeff (h.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (norm_residual_term_le m x))
 
 /-- A finite majorant bounds the residual and puts `x` strictly inside the pole radius. -/
-theorem norm_exp_neg_mul_padeApprox_sub_one_le {m : ℕ} {x : 𝔸}
+theorem norm_exp_neg_mul_padeApprox_sub_one_le_and_eNorm_lt_padeRadius
+    {m : ℕ} {x : 𝔸}
     (h : ∑' i, ‖padeResidualCoeff m i‖ₑ * ‖x‖ₑ ^ i ≠ ∞) :
     ‖exp (-x) * padeApprox m x - 1‖ ≤ (∑' i, ‖padeResidualCoeff m i‖ₑ * ‖x‖ₑ ^ i).toReal ∧
       ‖x‖ₑ < padeRadius m := by
@@ -123,7 +124,7 @@ theorem norm_padeBackwardError_le (m s : ℕ) {A : 𝔸}
           padeApprox m (((2 : ℂ) ^ s)⁻¹ • A))‖ / ‖A‖ ≤
         -Real.log (1 - (∑' i, ‖padeResidualCoeff m i‖ₑ *
           ‖((2 : ℂ) ^ s)⁻¹ • A‖ₑ ^ i).toReal) / ‖((2 : ℂ) ^ s)⁻¹ • A‖ := by
-  obtain ⟨he, hr⟩ := norm_exp_neg_mul_padeApprox_sub_one_le
+  obtain ⟨he, hr⟩ := norm_exp_neg_mul_padeApprox_sub_one_le_and_eNorm_lt_padeRadius
     (hF.trans ENNReal.one_lt_top).ne
   let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
   have hF' := (ENNReal.toReal_lt_toReal (hF.trans ENNReal.one_lt_top).ne

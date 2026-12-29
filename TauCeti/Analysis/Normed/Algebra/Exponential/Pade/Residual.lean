@@ -51,9 +51,9 @@ private theorem mul_residualSeries (m : ℕ) :
   have ha (p : ℂ[X]) : AnalyticAt ℂ (fun z ↦ p.eval z) 0 :=
     AnalyticOnNhd.eval_polynomial _ 0 trivial
   have he : AnalyticAt ℂ (fun z : ℂ ↦ Complex.exp (-1 * z)) 0 := by fun_prop
-  rw [← taylorSeries_eval_zero, residualSeries,
+  rw [← Polynomial.taylorSeries_eval_zero, residualSeries,
     ← taylorSeries_mul (ha _) (analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one m),
-    ← taylorSeries_cexp_const_mul_zero, ← taylorSeries_eval_zero,
+    ← taylorSeries_cexp_const_mul_zero, ← Polynomial.taylorSeries_eval_zero,
     ← taylorSeries_mul he (ha _), ← taylorSeries_sub (he.mul (ha _)) (ha _)]
   apply taylorSeries_congr
   filter_upwards [(ha (padeDen m m)).continuousAt.eventually_ne (y := 0) (by simp)] with z hz

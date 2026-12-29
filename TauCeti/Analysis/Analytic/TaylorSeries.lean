@@ -486,15 +486,15 @@ theorem AnalyticAt.taylorSeries_eval {B : Type*} [NormedCommRing B] [NormedAlgeb
     rw [hfun, TauCeti.taylorSeries_mul analyticAt_const (hf.pow n),
       TauCeti.taylorSeries_const, TauCeti.taylorSeries_pow hf]
 
-namespace TauCeti
-
 /-- The Taylor series at zero of a polynomial is its image in the power series ring. -/
 @[simp]
-theorem taylorSeries_eval_zero (p : Polynomial 𝕜) :
-    taylorSeries (fun z ↦ p.eval z) 0 = (p : PowerSeries 𝕜) := by
+theorem Polynomial.taylorSeries_eval_zero (p : Polynomial 𝕜) :
+    TauCeti.taylorSeries (fun z ↦ p.eval z) 0 = (p : PowerSeries 𝕜) := by
   have hid : AnalyticAt 𝕜 (fun z : 𝕜 ↦ z) 0 := analyticAt_id
-  rw [hid.taylorSeries_eval p, taylorSeries_id, Polynomial.aeval_def,
+  rw [hid.taylorSeries_eval p, TauCeti.taylorSeries_id, Polynomial.aeval_def,
     PowerSeries.algebraMap_eq, Polynomial.eval₂_C_X_eq_coe]
+
+namespace TauCeti
 
 /-- Formal differentiation of the Taylor series of an analytic function `f : 𝕜 → B` at `a` gives
 the Taylor series of `deriv f` at `a`. -/
