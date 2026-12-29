@@ -376,12 +376,6 @@ namespace Representation
 
 variable {M L L' : Type*} [AddCommGroup M] [CommSemiring L] [CommSemiring L']
 
-/-- An injective coefficient map embeds the points of the diagonalizable group. -/
-theorem diagonalizablePoints_injective {φ : L →* L'} (hφ : Function.Injective φ) :
-    Function.Injective (MonoidHom.compHom (M := Multiplicative M) (Units.map φ)) := by
-  intro t u h
-  exact (MonoidHom.cancel_left (Units.map_injective hφ)).mp h
-
 variable {k k' : Type*} [CommSemiring k] [CommSemiring k'] [Algebra k L] [Algebra k' L']
 
 /-- Postcomposition is equivariant for a pair of automorphisms that agree on coefficients
