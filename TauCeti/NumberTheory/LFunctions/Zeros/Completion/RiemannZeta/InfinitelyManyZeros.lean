@@ -103,8 +103,7 @@ theorem infinite_support_zetaZeroMult : (Function.support zetaZeroMult).Infinite
   rw [div_le_iff₀ (by positivity)] at hlow
   linear_combination hlow
 
-/-- A zero-free right half-plane for zeta cannot extend past the critical line.
-A nontrivial zero and its reflection have real parts adding to one. -/
+/-- If the Riemann zeta function has no zeros in `Re s > θ`, then `1 / 2 ≤ θ`. -/
 theorem one_half_le_of_zeroFreeRightOf_riemannZeta {θ : ℝ}
     (h : ZeroFreeRightOf θ riemannZeta) : 1 / 2 ≤ θ := by
   obtain ⟨ρ, hρ⟩ := infinite_support_zetaZeroMult.nonempty
