@@ -86,8 +86,7 @@ finite set `s` of positive indices and any real `T`, the integrated square of `�
 `[-T, T]` differs from `2T ∑ |aₙ|²` by at most `3π ∑ (n + 1) |aₙ|²`, a bound independent of `T`.
 
 This is Corollary 3 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
-Math. Soc. (2) **8** (1974), 73–82, for finite sums and with an explicit constant. As there, the
-spacing used is `|log m - log n| ≥ 1 / (n + 1)`. -/
+Math. Soc. (2) **8** (1974), 73–82, for finite sums and with an explicit constant. -/
 theorem abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le (s : Finset ℕ) (h₀ : 0 ∉ s)
     (a : ℕ → ℂ) (T : ℝ) :
     |(∫ t in -T..T, ‖∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I)‖ ^ 2) -

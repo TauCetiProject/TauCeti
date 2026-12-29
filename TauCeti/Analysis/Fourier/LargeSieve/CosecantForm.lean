@@ -431,8 +431,7 @@ bound independent of the length of the interval. The integral is oriented, so `b
 allowed.
 
 This is Corollary 2 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
-Math. Soc. (2) **8** (1974), 73–82, in the weighted form (1.9). As there, it follows from two
-applications of the weighted Hilbert inequality (1.7). -/
+Math. Soc. (2) **8** (1974), 73–82, in the weighted form (1.9). -/
 theorem abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le (s : Finset ι) (c : ι → ℂ)
     {ν δ : ι → ℝ} (hδ : ∀ i ∈ s, 0 < δ i)
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ |ν i - ν j|) (a b : ℝ) :
