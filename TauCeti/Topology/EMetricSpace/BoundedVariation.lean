@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Analysis.ConstantSpeed
@@ -16,6 +17,8 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Algebra.Order.Group.Indicator
+import Mathlib.Analysis.Normed.Field.Basic
+import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
@@ -73,6 +76,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   the values of a function does not change its variation.
 * `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
   function is at most the supremum of its norm.
+* `Set.OrdConnected.eVariationOn_indicator_const_le`: the function equal to `c` on an
+  order-connected set and to `0` elsewhere has variation at most `2 * ‖c‖ₑ` on every set.
 * `Set.OrdConnected.eVariationOn_indicator_one_le_two` and
   `Set.OrdConnected.eVariationOn_indicator_compl_one_le_two`: the indicators of an
   order-connected set and of its complement have variation at most `2` on every set.
@@ -354,12 +359,12 @@ theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f :
 
 namespace Set.OrdConnected
 
-variable {α : Type*} [LinearOrder α] {s : Set α}
+variable {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E] {s : Set α}
 
 open OrderDual in
-/-- The indicator of an order-connected set has variation at most `2` on every set: it is
+/-- The real indicator of an order-connected set has variation at most `2` on every set: it is
 nondecreasing to the left of any point of the set and nonincreasing to the right of it. -/
-theorem eVariationOn_indicator_one_le_two (hs : s.OrdConnected) (t : Set α) :
+private theorem eVariationOn_indicator_one_real_le_two (hs : s.OrdConnected) (t : Set α) :
     eVariationOn (s.indicator (1 : α → ℝ)) t ≤ 2 := by
   obtain rfl | ⟨c, hc⟩ := s.eq_empty_or_nonempty
   · rw [Set.indicator_empty, eVariationOn.constant_on (by simp)]
@@ -382,16 +387,36 @@ theorem eVariationOn_indicator_one_le_two (hs : s.OrdConnected) (t : Set α) :
     ((MonotoneOn.eVariationOn_le_iSup_eNorm (fun a _ b hb hab ↦ hmono fun ha ↦ hs.out hc ha
       ⟨hb, hab⟩) fun x _ ↦ h₀ _).trans (h₁ _ ofDual))
 
+/-- The function equal to `c` on an order-connected set and to `0` elsewhere has variation at most
+`2 * ‖c‖ₑ` on every set. -/
+theorem eVariationOn_indicator_const_le (hs : s.OrdConnected) (c : E) (t : Set α) :
+    eVariationOn (s.indicator fun _ ↦ c) t ≤ 2 * ‖c‖ₑ := by
+  -- The function is the real indicator followed by `y ↦ if y = 0 then 0 else c`, which is
+  -- `‖c‖`-Lipschitz on `{0, 1}`.
+  have hlip : LipschitzOnWith ‖c‖₊ (fun y : ℝ ↦ if y = 0 then 0 else c) {0, 1} := by
+    rintro _ (rfl | rfl) _ (rfl | rfl) <;> simp [eNorm_eq_nnNorm]
+  have hcomp : s.indicator (fun _ ↦ c) =
+      (fun y : ℝ ↦ if y = 0 then 0 else c) ∘ s.indicator 1 := by
+    ext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [hcomp, mul_comm]
+  refine (hlip.comp_eVariationOn_le fun x _ ↦ ?_).trans
+    (mul_le_mul_right (hs.eVariationOn_indicator_one_real_le_two t) _)
+  by_cases hx : x ∈ s <;> simp [hx]
+
+/-- The indicator of an order-connected set has variation at most `2` on every set. -/
+theorem eVariationOn_indicator_one_le_two [One E] [NormOneClass E] (hs : s.OrdConnected)
+    (t : Set α) : eVariationOn (s.indicator (1 : α → E)) t ≤ 2 := by
+  simpa [Pi.one_def] using hs.eVariationOn_indicator_const_le (1 : E) t
+
 /-- The indicator of the complement of an order-connected set has variation at most `2` on every
 set, since it differs from the indicator of the set by the isometry `y ↦ 1 - y`. -/
-theorem eVariationOn_indicator_compl_one_le_two (hs : s.OrdConnected) (t : Set α) :
-    eVariationOn (sᶜ.indicator (1 : α → ℝ)) t ≤ 2 := by
-  have h : sᶜ.indicator (1 : α → ℝ) = (fun y ↦ 1 - y) ∘ s.indicator 1 := by
+theorem eVariationOn_indicator_compl_one_le_two [One E] [NormOneClass E] (hs : s.OrdConnected)
+    (t : Set α) : eVariationOn (sᶜ.indicator (1 : α → E)) t ≤ 2 := by
+  have h : sᶜ.indicator (1 : α → E) = (fun y ↦ 1 - y) ∘ s.indicator 1 := by
     ext x
     rw [Set.indicator_compl, Pi.sub_apply, Pi.one_apply, Function.comp_apply]
-  rw [h, eVariationOn.comp_eq_of_edist_eq fun _ _ _ _ ↦ by
-    rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, sub_sub_sub_cancel_left,
-      abs_sub_comm]]
+  rw [h, eVariationOn.comp_eq_of_edist_eq fun _ _ _ _ ↦ edist_sub_left _ _ _]
   exact hs.eVariationOn_indicator_one_le_two t
 
 end Set.OrdConnected
