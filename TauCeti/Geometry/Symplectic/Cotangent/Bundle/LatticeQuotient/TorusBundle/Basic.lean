@@ -188,6 +188,14 @@ theorem IsClosedLatticeFamily.isSmoothLatticeFamily (h : IsClosedLatticeFamily �
   obtain ⟨U, hU, hx, α, hα, -⟩ := h x
   exact ⟨U, hU, hx, α, hα⟩
 
+/-- The index type of a smooth lattice family on a finite-dimensional manifold is finite as
+soon as the base has a point. At that point a lattice frame gives a cotangent basis. -/
+theorem IsSmoothLatticeFamily.finite [FiniteDimensional ℝ E] (h : IsSmoothLatticeFamily ι Λ)
+    (x : B) : Finite ι := by
+  obtain ⟨U, _, hx, _, hα⟩ := isSmoothLatticeFamily_iff.1 h x
+  let := hα.isLocalFrameOn.fintypeOfFiniteDimensional hx
+  infer_instance
+
 section GlobalFrame
 
 variable {α : ι → SmoothForm I B ℝ 1}

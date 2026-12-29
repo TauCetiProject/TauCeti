@@ -100,7 +100,7 @@ theorem eq_periodLatticeFamily_of_torusBundle
     ((Ψ.symm.isLocalDiffeomorph (h.surjective b).choose).finiteDimensional_iff (by simp)).2
       inferInstance
   have hΛ := TorusBundle.isLagrangianTorusFibration_proj hc.isSmoothLatticeFamily hc
-  exact (TorusBundle.periodLattice_eq hc.isSmoothLatticeFamily hc b).symm.trans
+  exact (TorusBundle.periodLattice_eq hc b).symm.trans
     (hΛ.periodLattice_eq_of_diffeomorph hσc Ψ hΨσ (funext hΨπ) h b).symm
 
 /-- **The torus bundle models of a regular Lagrangian torus fibration.** For a closed lattice

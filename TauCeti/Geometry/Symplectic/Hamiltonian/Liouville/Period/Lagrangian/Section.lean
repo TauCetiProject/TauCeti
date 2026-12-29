@@ -283,9 +283,8 @@ theorem eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDiff J I ∞ s) (α 
 theorem isLagrangianMap_sectionMapGraph_iff (hsm : ContMDiff J I ∞ s) (α : SmoothForm J B ℝ 1) :
     hσ.IsLagrangianMap J (h.sectionMapGraph hσc hs α) ↔
       mextDerivₗ J 1 α = SmoothForm.mpullback s hsm σ := by
-  rw [h.isLagrangianMap_iff_isIsotropicMap (h.proj_sectionMapGraph hσc hs α)
-      ((h.contMDiff_sectionMapGraph hσc hs hsm α).mdifferentiable (by simp)),
-    isIsotropicMap_iff_mpullback_eq_zero (h.contMDiff_sectionMapGraph hσc hs hsm α),
+  rw [h.isLagrangianMap_iff_mpullback_eq_zero (h.proj_sectionMapGraph hσc hs α)
+      (h.contMDiff_sectionMapGraph hσc hs hsm α),
     h.mpullback_sectionMapGraph_eq_zero_iff hσc hs hsm]
 
 /-- **Relative to a Lagrangian section, the Lagrangian sections are the closed one-forms.** If the

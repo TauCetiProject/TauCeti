@@ -46,6 +46,8 @@ dimension count but no isotropic/Lagrangian vocabulary, which this file supplies
 * `TauCeti.SymplecticForm.isIsotropic_iff`: isotropy is the vanishing of `ω` on `L × L`, and
   `isIsotropic_span_iff` tests it on spanning vectors.
 * `TauCeti.SymplecticForm.isLagrangian_iff`: Lagrangian is isotropic and coisotropic.
+* `TauCeti.SymplecticForm.IsIsotropic.isLagrangian_of_codisjoint`: two isotropic subspaces
+  spanning the whole space are Lagrangian, in any dimension.
 * `TauCeti.SymplecticForm.isLagrangian_iff_maximal_isIsotropic`: Lagrangian subspaces are exactly
   the maximal isotropic subspaces, in any dimension.
 * `TauCeti.SymplecticForm.isIsotropic_of_finrank_le_one`: a subspace of dimension at most one is
@@ -228,6 +230,17 @@ lemma orthogonal_bot : ω.orthogonal ⊥ = ⊤ :=
 @[simp]
 lemma orthogonal_top : ω.orthogonal ⊤ = ⊥ :=
   ω.toBilinForm.orthogonal_top_eq_bot ω.nondegenerate
+
+/-- **Two isotropic subspaces spanning the whole space are Lagrangian.** A vector of `L'`
+orthogonal to `L` is orthogonal to both summands, so it vanishes. The modular law then
+identifies the orthogonal of `L` with `L` itself. -/
+theorem IsIsotropic.isLagrangian_of_codisjoint (hL : ω.IsIsotropic L)
+    (hL' : ω.IsIsotropic L') (h : Codisjoint L L') : ω.IsLagrangian L := by
+  have hbot : L' ⊓ ω.orthogonal L = ⊥ := by
+    refine eq_bot_iff.2 ((inf_le_inf_right _ (isIsotropic_iff_le.1 hL')).trans ?_)
+    rw [← ω.orthogonal_sup, h.symm.eq_top, orthogonal_top]
+  rw [IsLagrangian, ← top_inf_eq (ω.orthogonal L), ← h.eq_top,
+    sup_inf_assoc_of_le _ (isIsotropic_iff_le.1 hL), hbot, sup_bot_eq]
 
 /-- The zero subspace is Lagrangian exactly when the ambient space is zero. -/
 @[simp]

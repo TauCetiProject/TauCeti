@@ -78,7 +78,7 @@ theorem periodLattice_eq_closure (b : B) :
         (isClosedLatticeFamily_closure_range hα hclosed)).isClosed
       (diffeomorphTorusBundle hα) (mpullback_diffeomorphTorusBundle_symplecticForm hα hclosed)
       (funext fun y ↦ by simp) (TorusBundle.isLagrangianTorusFibration_proj _ _) b).symm.trans
-    (TorusBundle.periodLattice_eq _ _ b)
+    (TorusBundle.periodLattice_eq (isClosedLatticeFamily_closure_range hα hclosed) b)
 
 /-- **The period lattice of `T*B/Λ` is `Λ`.** A covector at `b` lies in the period lattice of the
 fibration `T*B/Λ → B` exactly when it is an integer combination of the covectors `α i b`. -/

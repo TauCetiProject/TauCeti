@@ -750,13 +750,7 @@ theorem exists_isLagrangianMap_iff_exists_d₀₁_eq_torsorCochain (hU : ∀ b, 
   have key := h.exists_mpullback_eq_iff_exists_d₀₁_eq_torsorCochain_sub_primitiveCochain hσc hsm
     hs hL hU h0
   rw [primitiveCochain_const, sub_zero] at key
-  rw [← key]
-  refine exists_congr fun s' ↦ ⟨fun ⟨hs'm, hs', hL'⟩ ↦ ⟨hs'm, hs', ?_⟩,
-    fun ⟨hs'm, hs', hL'⟩ ↦ ⟨hs'm, hs', ?_⟩⟩
-  · exact (isIsotropicMap_iff_mpullback_eq_zero hs'm).1
-      ((h.isLagrangianMap_iff_isIsotropicMap hs' (hs'm.mdifferentiable (by simp))).1 hL')
-  · exact (h.isLagrangianMap_iff_isIsotropicMap hs' (hs'm.mdifferentiable (by simp))).2
-      ((isIsotropicMap_iff_mpullback_eq_zero hs'm).2 hL')
+  exact h.exists_isLagrangianMap_iff_exists_mpullback_eq_zero.trans key
 
 end Torsor
 
