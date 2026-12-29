@@ -20,7 +20,7 @@ point `y₀` of a path-connected space `Y`, and `S` a chain system representing 
 classes of the trajectory spaces. For a Serre fibration `p : Z → Y`, the DG Morse complex with
 coefficients in the chains `C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
 computes the homology of `Z`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_dgMorseFibrationHomologyIso_naturality`).
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_quasiIso_dgMorseComplex_naturality`).
 Filtering it by the Morse index gives the index spectral sequence, and filtering the chains of the
 pullback `ΓY ×_Y Z` of `p` to a CW approximation `ΓY` of `Y` by the preimages of the skeleta of `ΓY`
 gives the Serre spectral sequence of `p`
