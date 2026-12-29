@@ -119,19 +119,20 @@ theorem pushforwardFrobenius_hom_app_apply {U : (Opens (spaXRingSheafedSpace P h
 
 /-- On sections, the pullback of functions from `𝒳` to `𝒴` is the inclusion `spaXPresheafι` of the
 Frobenius-invariant sections. -/
-theorem pushforwardSheafι_hom_app_apply {U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ}
+theorem sheafMap_quotientRingSheafedSpaceHom_hom_app_eq_spaXPresheafι
+    {U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ}
     (r : (spaXRingSheafedSpace P hI h).sheaf.obj.obj U) :
-    (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h)).hom.app U r =
+    (sheafMap (quotientRingSheafedSpaceHom P hI h)).hom.app U r =
       ((spaXPresheafι P hI).app U).hom.val r :=
   -- the map on sections of `q` is by definition `spaXPresheafι`
-  congr($(pushforwardSheafι_hom_app _ U) r)
+  congr($(sheafMap_hom_app _ U) r)
 
 /-- **The functions on `𝒳` are the Frobenius-invariant functions on `𝒴`**: `𝒪_𝒳` is the fixed
 subsheaf of Frobenius on `q_* 𝒪_𝒴`. -/
 theorem isFixedSubsheaf_pushforwardFrobenius :
-    IsFixedSubsheaf (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h))
+    IsFixedSubsheaf (sheafMap (quotientRingSheafedSpaceHom P hI h))
       (pushforwardFrobenius P hI h) :=
-  isFixedSubsheaf_pushforwardSheafι (isColimitQuotientRingSheafedSpaceCofork P hI h)
+  isFixedSubsheaf_sheafMap (isColimitQuotientRingSheafedSpaceCofork P hI h)
 
 /-! ### The twists -/
 
@@ -159,46 +160,47 @@ variable {P hI h} {U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ}
   {s : (pushforwardSheaf (quotientRingSheafedSpaceHom P hI h)).obj.obj U}
 
 /-- The prime `p` is an invertible section of `q_* 𝒪_𝒴`. -/
-theorem isUnit_natCast_p_pushforwardSheaf (U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ) :
+theorem isUnit_natCast_p_pushforwardSheaf_quotientRingSheafedSpaceHom
+    (U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ) :
     IsUnit (p : (pushforwardSheaf (quotientRingSheafedSpaceHom P hI h)).obj.obj U) :=
   -- the sections of `q_* 𝒪_𝒴` over `U` are by definition those of `spaYPresheaf` over `q⁻¹ U`
   isUnit_natCast_p_spaY (P := P) hI
     ((Opens.map (quotientRingSheafedSpaceHom P hI h).hom.base).obj U.unop)
 
 /-- The pullback of `p` to `q_* 𝒪_𝒴` over `U` is `p`. -/
-private theorem pushforwardSheafι_hom_app_primeUnit
+private theorem sheafMap_hom_app_primeUnit
     (U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ) :
-    (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h)).hom.app U
+    (sheafMap (quotientRingSheafedSpaceHom P hI h)).hom.app U
       ((spaXRingSheafedSpace P hI h).sheaf.obj.map (isTerminalTop.from U.unop).op
         (primeUnit P hI h).val) = p := by
   rw [coe_primeUnit, map_natCast, map_natCast]
 
 /-- **The sections of `𝒪(n)`** are the functions `f` with `φ f = pⁿ f`. -/
 theorem isEigensection_primeUnit_zpow_iff {n : ℤ} :
-    IsEigensection (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h))
+    IsEigensection (sheafMap (quotientRingSheafedSpaceHom P hI h))
         (pushforwardFrobenius P hI h)
         isTerminalTop (primeUnit P hI h ^ n).val s ↔
       (pushforwardFrobenius P hI h).hom.app U s =
-        ((isUnit_natCast_p_pushforwardSheaf U).unit ^ n).val * s :=
-  isEigensection_zpow_iff ((IsUnit.unit_spec _).trans (pushforwardSheafι_hom_app_primeUnit U).symm)
+        ((isUnit_natCast_p_pushforwardSheaf_quotientRingSheafedSpaceHom U).unit ^ n).val * s :=
+  isEigensection_zpow_iff ((IsUnit.unit_spec _).trans (sheafMap_hom_app_primeUnit U).symm)
 
 /-- For a natural number `n` the sections of `𝒪(n)` are the functions `f` with `φ f = pⁿ f`. In
 particular those of `𝒪(1)` are multiplied by `p`, not by its inverse. -/
 theorem isEigensection_primeUnit_zpow_natCast_iff {n : ℕ} :
-    IsEigensection (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h))
+    IsEigensection (sheafMap (quotientRingSheafedSpaceHom P hI h))
         (pushforwardFrobenius P hI h)
         isTerminalTop (primeUnit P hI h ^ (n : ℤ)).val s ↔
       (pushforwardFrobenius P hI h).hom.app U s = (p : _) ^ n * s := by
-  rw [isEigensection_zpow_natCast_iff, pushforwardSheafι_hom_app_primeUnit]
+  rw [isEigensection_zpow_natCast_iff, sheafMap_hom_app_primeUnit]
 
 /-- For a natural number `n` the sections of `𝒪(-n)` are the functions `f` with `pⁿ φ f = f`. -/
 theorem isEigensection_primeUnit_zpow_neg_natCast_iff {n : ℕ} :
-    IsEigensection (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h))
+    IsEigensection (sheafMap (quotientRingSheafedSpaceHom P hI h))
         (pushforwardFrobenius P hI h)
         isTerminalTop (primeUnit P hI h ^ (-n : ℤ)).val s ↔
       (p : (pushforwardSheaf (quotientRingSheafedSpaceHom P hI h)).obj.obj U) ^ n *
         (pushforwardFrobenius P hI h).hom.app U s = s := by
-  rw [isEigensection_zpow_neg_natCast_iff, pushforwardSheafι_hom_app_primeUnit]
+  rw [isEigensection_zpow_neg_natCast_iff, sheafMap_hom_app_primeUnit]
 
 end Sections
 
@@ -208,15 +210,15 @@ end Sections
 invertible functions `u` on `𝒴` with `φ u = c u`. -/
 theorem hasLocalEigenunits_pushforwardFrobenius
     (c : ((spaXRingSheafedSpace P hI h).sheaf.obj.obj (op ⊤))ˣ) :
-    HasLocalEigenunits (pushforwardSheafι (quotientRingSheafedSpaceHom P hI h))
+    HasLocalEigenunits (sheafMap (quotientRingSheafedSpaceHom P hI h))
       (pushforwardFrobenius P hI h)
       isTerminalTop c.val :=
-  hasLocalEigenunits_pushforwardSheafι (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
+  hasLocalEigenunits_sheafMap (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitQuotientRingSheafedSpaceCofork P hI h))
     -- on points, `spaYFrobeniusRingSheafedSpaceIso` is `spaYFrobenius` by definition
     (nonwanderingSet_spaYFrobenius_base P hI)
-    (c.isUnit.map ((pushforwardSheafι (quotientRingSheafedSpaceHom P hI h)).hom.app _).hom)
+    (c.isUnit.map ((sheafMap (quotientRingSheafedSpaceHom P hI h)).hom.app _).hom)
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_𝒳`-modules. -/
 instance isInvertible_twist (n : ℤ) : SheafOfModules.IsInvertible.{v} (twist P hI h n) :=

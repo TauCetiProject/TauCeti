@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Restrict
 
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.MapPresheaf
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
 /-!
@@ -500,6 +501,13 @@ abbrev ramifiedQuotientRingSheafedSpaceHom :
   PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom
     (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-- On points, the projection of ringed spaces to `X` is that of presheafed spaces, whose fibres are
+the Frobenius orbits by `ramifiedQuotientPresheafedHom_base_eq_iff`. -/
+theorem ramifiedQuotientRingSheafedSpaceHom_hom_base :
+    (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base =
+      (ramifiedQuotientPresheafedHom P hI hπ hR).base :=
+  congrArg PresheafedSpace.Hom.base (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom _ h _)
 
 /-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
 abbrev ramifiedSpaYFrobeniusRingSheafedSpaceIso :

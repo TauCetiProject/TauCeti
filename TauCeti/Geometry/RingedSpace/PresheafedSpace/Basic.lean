@@ -38,8 +38,6 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 
 ## Main results
 
-* `CategoryTheory.Functor.mapPresheaf_map_appLE`: changing coefficients along a functor applies the
-  functor to the restricted section maps.
 * `AlgebraicGeometry.PresheafedSpace.ext_of_app`: morphisms of presheafed spaces agreeing on the
   underlying map and on sections over every open are equal.
 * `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`: a morphism which is
@@ -241,24 +239,6 @@ theorem c_app_comp_appLE_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) 
 end CompEq
 
 end AlgebraicGeometry.PresheafedSpace
-
-namespace CategoryTheory.Functor
-
-open AlgebraicGeometry
-
-universe w v u
-
-/-- Changing coefficients along a functor `F` applies `F` to the restricted section maps. -/
-theorem mapPresheaf_map_appLE {C : Type u} [Category.{v} C] {D : Type*} [Category* D] (F : C ⥤ D)
-    {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y) {U : Opens Y} {V : Opens X}
-    (e : V ≤ (Opens.map f.base).obj U) :
-    (F.mapPresheaf.map f).appLE U V e = F.map (f.appLE U V e) :=
-  -- `U` and `V` are opens of `F.mapPresheaf.obj Y` and `F.mapPresheaf.obj X` only by
-  -- `mapPresheaf_obj_X`, which holds by definition, so `rw` cannot use `mapPresheaf_map_c` here
-  (PresheafedSpace.Hom.appLE_def _ _ _ _).trans <| (F.map_comp _ _).symm.trans <|
-    congrArg F.map (PresheafedSpace.Hom.appLE_def _ _ _ _).symm
-
-end CategoryTheory.Functor
 
 namespace CategoryTheory.Aut
 

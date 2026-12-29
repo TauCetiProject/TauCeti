@@ -233,6 +233,13 @@ abbrev toCyclicQuotientRingSheafedSpaceHom :
         ⟨cyclicQuotient hq hX hφ, isSheafy_cyclicQuotient hq hX hφ⟩ :=
   SheafyPreAdicSpace.forgetToRingSheafedSpace.map (ObjectProperty.homMk (toCyclicQuotient hq hX hφ))
 
+/-- The morphism of presheafed spaces of rings underlying `toCyclicQuotientRingSheafedSpaceHom` is
+`q`, with the topology on sections forgotten. -/
+theorem toCyclicQuotientRingSheafedSpaceHom_hom :
+    (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom = toRingPresheafedSpaceHom q :=
+  -- `forgetToRingSheafedSpace` is `toRingPresheafedSpaceHom` on morphisms, by definition
+  congrArg (toRingPresheafedSpaceHom (X := X)) (toCyclicQuotient_toHom hq hX hφ)
+
 /-- The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant. -/
 theorem comp_toCyclicQuotientRingSheafedSpaceHom_hom :
     𝟙 _ ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom =
@@ -255,8 +262,7 @@ def isColimitToCyclicQuotientRingSheafedSpaceHomCofork :
   -- functor on rings does
   (PresheafedSpace.isColimitCoforkMapPresheaf hq (TopCommRingCat.isCompleteSeparated.ι ⋙
     forget₂ TopCommRingCat CommRingCat)).ofIsoColimit (Cofork.ext (Iso.refl _)
-      ((Category.comp_id _).trans
-        (congrArg (toRingPresheafedSpaceHom (X := X)) (toCyclicQuotient_toHom hq hX hφ).symm)))
+      ((Category.comp_id _).trans (toCyclicQuotientRingSheafedSpaceHom_hom hq hX hφ).symm))
 
 /-! ### The universal property -/
 

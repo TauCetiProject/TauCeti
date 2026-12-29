@@ -26,14 +26,14 @@ the maps that come with it:
 ## Main definitions
 
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheaf`: the sheaf `q_* 𝒪_X`.
-* `AlgebraicGeometry.SheafedSpace.pushforwardSheafι`: the morphism `𝒪_Z ⟶ q_* 𝒪_X`.
+* `AlgebraicGeometry.SheafedSpace.sheafMap`: the morphism `𝒪_Z ⟶ q_* 𝒪_X`.
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`: the endomorphism of `q_* 𝒪_X` given by `φ`.
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict`: the restriction of functions from
   `q⁻¹ U` to an open `V ⊆ q⁻¹ U`.
 
 ## Main results
 
-* `AlgebraicGeometry.SheafedSpace.pushforwardSheafι_comp_pushforwardSheafEnd`: functions pulled back
+* `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
   from `Z` are invariant under `φ`.
 -/
 
@@ -63,13 +63,14 @@ theorem pushforwardSheaf_obj_map {U V : (Opens Z)ᵒᵖ} (i : U ⟶ V) :
     (pushforwardSheaf q).obj.map i = X.presheaf.map ((Opens.map q.hom.base).map i.unop).op :=
   (rfl)
 
-/-- The morphism `𝒪_Z ⟶ q_* 𝒪_X` given by the pullback of functions along `q : X ⟶ Z`. -/
-def pushforwardSheafι : Z.sheaf ⟶ pushforwardSheaf q :=
+/-- The morphism `𝒪_Z ⟶ q_* 𝒪_X` given by the pullback of functions along `q : X ⟶ Z`. For schemes
+this is `AlgebraicGeometry.Scheme.Hom.sheafMap`. -/
+def sheafMap : Z.sheaf ⟶ pushforwardSheaf q :=
   ⟨q.hom.c⟩
 
-/-- On sections, `pushforwardSheafι` is the pullback of functions. -/
-theorem pushforwardSheafι_hom_app (U : (Opens Z)ᵒᵖ) :
-    (pushforwardSheafι q).hom.app U = q.hom.c.app U :=
+/-- On sections, `sheafMap` is the pullback of functions. -/
+theorem sheafMap_hom_app (U : (Opens Z)ᵒᵖ) :
+    (sheafMap q).hom.app U = q.hom.c.app U :=
   (rfl)
 
 variable {q} (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom)
@@ -89,8 +90,8 @@ theorem pushforwardSheafEnd_hom_app (U : (Opens Z)ᵒᵖ) :
 
 /-- The functions pulled back from `Z` are `φ`-invariant. -/
 @[reassoc (attr := simp)]
-theorem pushforwardSheafι_comp_pushforwardSheafEnd :
-    pushforwardSheafι q ≫ pushforwardSheafEnd w = pushforwardSheafι q := by
+theorem sheafMap_comp_pushforwardSheafEnd :
+    sheafMap q ≫ pushforwardSheafEnd w = sheafMap q := by
   ext U : 3
   exact PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop
 
@@ -116,9 +117,9 @@ variable {q}
 
 /-- The restriction to `V` of a function pulled back from `U` is its pullback to `V`. -/
 @[simp]
-theorem pushforwardSheafRestrict_pushforwardSheafι {U : Opens Z} {V : Opens X}
+theorem pushforwardSheafRestrict_sheafMap {U : Opens Z} {V : Opens X}
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (r : Z.sheaf.obj.obj (op U)) :
-    pushforwardSheafRestrict q hVU ((pushforwardSheafι q).hom.app (op U) r) =
+    pushforwardSheafRestrict q hVU ((sheafMap q).hom.app (op U) r) =
       q.hom.appLE U V hVU r := by
   rw [PresheafedSpace.Hom.appLE_def]
   -- the composite is evaluated on sections one morphism at a time, by definition

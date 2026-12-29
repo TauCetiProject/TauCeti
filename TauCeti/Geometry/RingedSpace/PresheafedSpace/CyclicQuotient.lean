@@ -14,15 +14,16 @@ import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
 import TauCeti.Topology.Maps.IsOpenMap
+import TauCeti.Topology.Sheaves.DisjointGluing
 
 /-!
 # Quotients of presheafed spaces by an automorphism
 
 Let `φ` be an automorphism of a presheafed space `X` with values in a category `C` with equalizers,
 and let `q : X ⟶ Z` be its quotient, that is, a coequalizer of `𝟙 X` and `φ`. This file describes
-`Z` without choosing a construction of the coequalizer: every statement takes the colimit property
-of `q` as a hypothesis, so it applies to Mathlib's `coequalizer (𝟙 X) φ` as well as to a quotient
-built by hand. On points `q` is then the quotient by the homeomorphism underlying `φ`, by
+`Z` without choosing a construction of the coequalizer: every statement about `Z` takes the colimit
+property of `q` as a hypothesis, so it applies to Mathlib's `coequalizer (𝟙 X) φ` as well as to a
+quotient built by hand. On points `q` is then the quotient by the homeomorphism underlying `φ`, by
 `isColimitCoforkMapOfIsColimit` for the forgetful functor to topological spaces, and
 `TauCeti.Topology.Category.TopCat.CyclicQuotient` applies: the points of `Z` are the orbits of the
 integer powers of `φ`, and `q` is an open quotient map.
@@ -31,11 +32,12 @@ integer powers of `φ`, and `q` is an open quotient map.
 * If `𝒪_X` is a sheaf and `V` is a wandering open, disjoint from its images under the positive
   iterates of `φ`, then `V ⟶ X ⟶ Z` is an open immersion. Indeed `q⁻¹ (q V)` is the disjoint union
   of the translates of `V`, so a section over `V` extends uniquely to an invariant one.
-* For sheaves of rings, let `W` be the union of the translates of a wandering open `V`, which is
-  `q⁻¹ (q V)` if there is a quotient. Then every `φ`-invariant invertible function `a` on `W`, for
-  instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function `u` on
-  `W` with `φ u = a * u`. This needs no quotient, and `φ` need only be a homeomorphism on points.
-  If `φ` is an automorphism, every function on `V` extends uniquely to a `φ`-invariant one on `W`.
+* The last two results concern only `X` and `φ`. For sheaves of rings, let `W` be the union of the
+  translates of a wandering open `V`, which is `q⁻¹ (q V)` if there is a quotient. Then every
+  `φ`-invariant invertible function `a` on `W`, for instance the pullback of one on `q V`, is an
+  eigenvalue: there is an invertible function `u` on `W` with `φ u = a * u`. This needs no quotient,
+  and `φ` need only be a homeomorphism on points. If `φ` is an automorphism, every function on `V`
+  extends uniquely to a `φ`-invariant one on `W`.
 
 The homeomorphism underlying `φ` is an argument `e : X ≃ₜ X` with `⇑φ.base = e`, so that the integer
 powers can be taken in the form in which they are known in an application.
@@ -282,15 +284,16 @@ private theorem existsUnique_map_translate_eq (hX : X.presheaf.IsSheaf) (hV : Is
     (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (f : ℤ → X.presheaf.obj (op W)) :
     ∃! s, ∀ k, X.presheaf.map (homOfLE (translate_le hW k)).op s =
       X.presheaf.map (homOfLE (translate_le hW k)).op (f k) := by
-  let G : TopCat.Sheaf CommRingCat X := ⟨X.presheaf, hX⟩
-  refine G.existsUnique_gluing' (translate e V) _ (fun k ↦ homOfLE (translate_le hW k))
-    (fun x hx ↦ Opens.mem_iSup.mpr (Set.mem_iUnion.mp (hW.le hx))) _ fun i j ↦ ?_
-  rcases eq_or_ne i j with rfl | hij
-  · rfl
-  · -- distinct translates are disjoint, and a sheaf has only one section over the empty set
-    have := CommRingCat.subsingleton_of_isTerminal
-      (G.isTerminalOfEqEmpty (disjoint_translate hV hij))
-    exact Subsingleton.elim _ _
+  -- distinct translates are disjoint, so there is no compatibility condition
+  obtain rfl : W = iSup (translate e V) :=
+    Opens.ext (hW.trans (Opens.coe_iSup (translate e V)).symm)
+  obtain ⟨s, hs⟩ :=
+    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' (CategoryTheory.forget CommRingCat.{v}) _).mp
+      hX).exists_isGluing_of_pairwise_disjoint
+        (fun _ _ hij ↦ disjoint_iff.mpr (disjoint_translate hV hij))
+        fun k ↦ X.presheaf.map (homOfLE (translate_le hW k)).op (f k)
+  exact ⟨s, hs, fun t ht ↦ TopCat.Sheaf.eq_of_locally_eq ⟨X.presheaf, hX⟩ _ t s fun k ↦
+    (ht k).trans (hs k).symm⟩
 
 /-- Pulling back along `φ` shifts the translates of `V`: functions that agree on `φ⁻⁽ˡ⁻¹⁾ V` have
 pullbacks that agree on `φ⁻ˡ V`. -/

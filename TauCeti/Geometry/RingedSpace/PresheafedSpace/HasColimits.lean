@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace.HasColimits
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.MapPresheaf
 
 /-!
 # Sections of colimits of presheafed spaces

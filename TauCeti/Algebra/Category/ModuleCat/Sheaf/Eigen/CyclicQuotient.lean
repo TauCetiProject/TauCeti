@@ -46,9 +46,9 @@ a hypothesis, so the results apply to every construction of the quotient.
 
 ## Main results
 
-* `TauCeti.SheafOfModules.isFixedSubsheaf_pushforwardSheafι`: `𝒪_Z` is the subsheaf of
+* `TauCeti.SheafOfModules.isFixedSubsheaf_sheafMap`: `𝒪_Z` is the subsheaf of
   `φ`-invariant sections of `q_* 𝒪_X`.
-* `TauCeti.SheafOfModules.hasLocalEigenunits_pushforwardSheafι`: there are local eigenunits for
+* `TauCeti.SheafOfModules.hasLocalEigenunits_sheafMap`: there are local eigenunits for
   every global function on `Z` with invertible pullback to `X`, when `φ` has no non-wandering points
   and `q` is the quotient on points.
 * `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: restriction to a wandering open `V` is
@@ -95,21 +95,21 @@ include hq
 
 /-- **The functions on the quotient are the invariant functions**: `𝒪_Z` is the fixed subsheaf of
 `φ` on `q_* 𝒪_X`. -/
-theorem isFixedSubsheaf_pushforwardSheafι :
-    IsFixedSubsheaf (pushforwardSheafι q) (pushforwardSheafEnd w) := by
+theorem isFixedSubsheaf_sheafMap :
+    IsFixedSubsheaf (sheafMap q) (pushforwardSheafEnd w) := by
   have h (U : (Opens Z)ᵒᵖ) (s : (pushforwardSheaf q).obj.obj U)
       (hs : s = (pushforwardSheafEnd w).hom.app U s) :
-      ∃! r, (pushforwardSheafι q).hom.app U r = s := by
+      ∃! r, (sheafMap q).hom.app U r = s := by
     rw [pushforwardSheafEnd_hom_app] at hs
-    rw [pushforwardSheafι_hom_app]
+    rw [sheafMap_hom_app]
     -- the forgetful functor to types sends a ring homomorphism to its underlying function
     exact Types.unique_of_type_equalizer _ _ (isLimitForkMapOfIsLimit
       (CategoryTheory.forget CommRingCat.{v}) _
       (PresheafedSpace.isLimitInvariantSectionsFork hq U.unop)) s hs
   have hinv (U : (Opens Z)ᵒᵖ) (r : Z.sheaf.obj.obj U) :
-      (pushforwardSheafEnd w).hom.app U ((pushforwardSheafι q).hom.app U r) =
-        (pushforwardSheafι q).hom.app U r :=
-    congr(($(pushforwardSheafι_comp_pushforwardSheafEnd w)).hom.app U r)
+      (pushforwardSheafEnd w).hom.app U ((sheafMap q).hom.app U r) =
+        (sheafMap q).hom.app U r :=
+    congr(($(sheafMap_comp_pushforwardSheafEnd w)).hom.app U r)
   exact ⟨fun U r r' hr ↦ (h U _ (hinv U r').symm).unique hr rfl, fun U ↦ Set.ext fun s ↦
     ⟨fun ⟨r, hr⟩ ↦ hr ▸ hinv U r, fun hs ↦ (h U s hs.symm).exists⟩⟩
 
@@ -131,28 +131,28 @@ is an invertible function `u` on `q⁻¹ U` with `φ u = c * u` that restricts t
 theorem exists_isUnit_isEigensection_of_isWanderingOpen [IsIso φ.hom.base] {V : Opens X}
     (hV : IsWanderingOpen φ.hom.base V) {U : Opens Z} (hVU : V ≤ (Opens.map q.hom.base).obj U)
     (hU : (U : Set Z) ⊆ q.hom.base '' V) {c : Z.sheaf.obj.obj (op ⊤)}
-    (hc : IsUnit ((pushforwardSheafι q).hom.app (op U)
+    (hc : IsUnit ((sheafMap q).hom.app (op U)
       (Z.sheaf.obj.map (isTerminalTop.from U).op c))) :
     ∃ u : (pushforwardSheaf q).obj.obj (op U), IsUnit u ∧
-      IsEigensection (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop c u ∧
+      IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c u ∧
         pushforwardSheafRestrict q hVU u = 1 := by
-  rw [pushforwardSheafι_hom_app] at hc
+  rw [sheafMap_hom_app] at hc
   obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen
     X.IsSheaf (e := homeo φ) rfl hV ((homeo φ).preimage_eq_iUnion_preimage_zpow
       (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq rfl) hVU hU) hVU
     (PresheafedSpace.map_base_obj_le_of_comp_eq w U) hc
     congr($(PresheafedSpace.c_app_comp_appLE_of_comp_eq w U) _)
   exact ⟨u, hu, isEigensection_iff.mpr <| by
-    rwa [pushforwardSheafEnd_hom_app, pushforwardSheafι_hom_app],
+    rwa [pushforwardSheafEnd_hom_app, sheafMap_hom_app],
     (pushforwardSheafRestrict_apply ..).trans hu1⟩
 
 /-- **Local eigenunits.** If `q` is the quotient by `φ` on points and every point of `X` lies in a
 wandering open, then for every global function `c` on `Z` with invertible pullback to `X` there are,
 locally on `Z`, invertible functions `u` on `X` with `φ u = c * u`. -/
-theorem hasLocalEigenunits_pushforwardSheafι [IsIso φ.hom.base]
+theorem hasLocalEigenunits_sheafMap [IsIso φ.hom.base]
     (hφ : nonwanderingSet φ.hom.base = ∅) {c : Z.sheaf.obj.obj (op ⊤)}
-    (hc : IsUnit ((pushforwardSheafι q).hom.app (op ⊤) c)) :
-    HasLocalEigenunits (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop c := by
+    (hc : IsUnit ((sheafMap q).hom.app (op ⊤) c)) :
+    HasLocalEigenunits (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c := by
   have hopen : IsOpenQuotientMap q.hom.base :=
     TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hq (e := homeo φ) rfl
   -- the images of the wandering opens cover `Z`
@@ -165,7 +165,7 @@ theorem hasLocalEigenunits_pushforwardSheafι [IsIso φ.hom.base]
   refine .of_coversTop hU fun x ↦ ?_
   obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w hq
     (V := ⟨V x, (hV x).isOpen⟩) (hV x) (U := U x) (fun y hy ↦ ⟨y, hy, rfl⟩) subset_rfl
-    (NatTrans.naturality_apply (pushforwardSheafι q).hom (isTerminalTop.from (U x)).op c ▸
+    (NatTrans.naturality_apply (sheafMap q).hom (isTerminalTop.from (U x)).op c ▸
       hc.map ((pushforwardSheaf q).obj.map _).hom)
   exact ⟨u, hu, hφ⟩
 
@@ -179,20 +179,20 @@ eigensection over `U` is a function on `q⁻¹ U ⊇ V`. It is semilinear over t
 `𝒪_Z(U) → 𝒪_X(V)`. Here `q : X ⟶ Z` can be any `φ`-invariant morphism. -/
 def eigensheafRestrict (c : Z.sheaf.obj.obj (op ⊤)) {U : Opens Z} {V : Opens X}
     (hVU : V ≤ (Opens.map q.hom.base).obj U) :
-    (eigensheaf.{v} (pushforwardSheafι q) (pushforwardSheafEnd w)
-      (pushforwardSheafι_comp_pushforwardSheafEnd w) isTerminalTop c).val.obj (op U)
+    (eigensheaf.{v} (sheafMap q) (pushforwardSheafEnd w)
+      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).val.obj (op U)
       →ₛₗ[(q.hom.appLE U V hVU).hom] X.presheaf.obj (op V) where
   toFun s := pushforwardSheafRestrict q hVU (eigensheaf.coe.{v} s)
   map_add' s t := by rw [eigensheaf.coe_add.{v}, map_add]
   map_smul' r s := by
-    rw [eigensheaf.coe_smul.{v}, map_mul, pushforwardSheafRestrict_pushforwardSheafι, smul_eq_mul]
+    rw [eigensheaf.coe_smul.{v}, map_mul, pushforwardSheafRestrict_sheafMap, smul_eq_mul]
 
 variable {c : Z.sheaf.obj.obj (op ⊤)} {U : Opens Z} {V : Opens X}
 
 @[simp]
 theorem eigensheafRestrict_apply (hVU : V ≤ (Opens.map q.hom.base).obj U)
-    (s : (eigensheaf.{v} (pushforwardSheafι q) (pushforwardSheafEnd w)
-      (pushforwardSheafι_comp_pushforwardSheafEnd w) isTerminalTop c).val.obj (op U)) :
+    (s : (eigensheaf.{v} (sheafMap q) (pushforwardSheafEnd w)
+      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).val.obj (op U)) :
     eigensheafRestrict w c hVU s = pushforwardSheafRestrict q hVU (eigensheaf.coe.{v} s) :=
   (rfl)
 
@@ -200,11 +200,11 @@ theorem eigensheafRestrict_apply (hVU : V ≤ (Opens.map q.hom.base).obj U)
 theorem map_eigensheafRestrict {U' : Opens Z} {V' : Opens X}
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (hVU' : V' ≤ (Opens.map q.hom.base).obj U')
     (i : U' ⟶ U) (j : V' ⟶ V)
-    (s : (eigensheaf.{v} (pushforwardSheafι q) (pushforwardSheafEnd w)
-      (pushforwardSheafι_comp_pushforwardSheafEnd w) isTerminalTop c).val.obj (op U)) :
+    (s : (eigensheaf.{v} (sheafMap q) (pushforwardSheafEnd w)
+      (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).val.obj (op U)) :
     X.presheaf.map j.op (eigensheafRestrict w c hVU s) =
-      eigensheafRestrict w c hVU' ((eigensheaf.{v} (pushforwardSheafι q) (pushforwardSheafEnd w)
-        (pushforwardSheafι_comp_pushforwardSheafEnd w) isTerminalTop c).val.map i.op s) := by
+      eigensheafRestrict w c hVU' ((eigensheaf.{v} (sheafMap q) (pushforwardSheafEnd w)
+        (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop c).val.map i.op s) := by
   rw [eigensheafRestrict_apply, map_pushforwardSheafRestrict hVU hVU' i j]
   -- `rw` cannot be used on the right, where the restriction maps of the eigensheaf take values in a
   -- restriction of scalars of the module of sections
@@ -220,7 +220,7 @@ theorem bijective_eigensheafRestrict [IsIso φ]
       (congrArg PresheafedSpace.Hom.base w)))
     (hV : IsWanderingOpen φ.hom.base V)
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (hU : (U : Set Z) ⊆ q.hom.base '' V)
-    (hc : IsUnit ((pushforwardSheafι q).hom.app (op U)
+    (hc : IsUnit ((sheafMap q).hom.app (op U)
       (Z.sheaf.obj.map (isTerminalTop.from U).op c))) :
     Function.Bijective (eigensheafRestrict w c hVU) := by
   -- the eigensections over `U` are the products of `u` with the invariant functions on `q⁻¹ U`, and
@@ -228,7 +228,7 @@ theorem bijective_eigensheafRestrict [IsIso φ]
   obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w hq hV hVU hU hc
   have hinv (r : X.presheaf.obj (op V)) :
       ∃! s : (pushforwardSheaf q).obj.obj (op U),
-        IsEigensection (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop 1 s ∧
+        IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop 1 s ∧
           pushforwardSheafRestrict q hVU s = r := by
     simp only [isEigensection_one_iff, pushforwardSheafEnd_hom_app, pushforwardSheafRestrict_apply]
     exact PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen X.IsSheaf

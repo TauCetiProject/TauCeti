@@ -571,6 +571,13 @@ abbrev quotientRingSheafedSpaceHom : spaYRingSheafedSpace P hI h ⟶ spaXRingShe
   PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom (isColimitQuotientPresheafedCofork P hI) h
     (nonwanderingSet_spaYFrobenius_base P hI)
 
+/-- On points, the projection of ringed spaces to `𝒳` sends a point to its Frobenius orbit. -/
+theorem quotientRingSheafedSpaceHom_hom_base_apply (y : spaY p ϖ) :
+    (quotientRingSheafedSpaceHom P hI h).hom.base y = quotientMap hI y :=
+  (congr(($(PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom
+    (isColimitQuotientPresheafedCofork P hI) h _)).base y)).trans
+    (quotientPresheafedHom_base_apply P hI y)
+
 /-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
 abbrev spaYFrobeniusRingSheafedSpaceIso :
     spaYRingSheafedSpace P hI h ≅ spaYRingSheafedSpace P hI h :=
