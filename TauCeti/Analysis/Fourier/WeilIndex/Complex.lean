@@ -8,10 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Fourier.Archimedean.RealCoordinates
 import TauCeti.Analysis.Fourier.WeilIndex.Distribution
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.QuadraticForm.Transfer.Complex
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -58,6 +61,8 @@ into the complex one.
 * `QuadraticForm.complexWeilIndex_eq_of_equivalent`: equivalent forms have equal Weil index.
 * `QuadraticForm.integral_mul_fourierIntegral_eq_complexWeilIndex_mul`: the Fourier transform of the
   distribution `ψ_ℂ ∘ Q` is `γ(Q) |det A|⁻¹ ψ_ℂ (-Q (A⁻¹ w))`.
+* `QuadraticForm.eq_complexWeilIndex_of_forall_integral_mul_fourierIntegral_eq`: `γ(Q)` is the only
+  scalar for which this holds.
 
 ## References
 
@@ -81,6 +86,14 @@ omit [Fintype ι] in
 private theorem fourierChar_realTraceTransfer (Q : QuadraticForm ℂ (ι → ℂ)) (z : ι → ℂ) :
     𝐞 (Q.realTraceTransfer (complexToRealPi ι z)) = complexTraceChar (Q z) := by
   rw [realTraceTransfer_complexToRealPi, complexTraceChar_apply]
+
+/-- The sum of the squares of the real coordinates of `z` is `|z|²`. -/
+private theorem sum_complexToRealPi_sq (z : ι → ℂ) :
+    ∑ i, (complexToRealPi ι z i : ℂ) ^ 2 = ∑ i, (‖z i‖ : ℂ) ^ 2 := by
+  have hnorm := congrArg (· ^ 2) (norm_complexToRealEuclidean ι z)
+  simp only [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.norm_sq_eq,
+    ofLp_complexToRealEuclidean] at hnorm
+  exact_mod_cast hnorm
 
 variable [DecidableEq ι]
 
@@ -135,12 +148,7 @@ theorem tendsto_integral_complexTraceChar_mul {Q : QuadraticForm ℂ (ι → ℂ
     simp only [NNReal.smul_def, NNReal.coe_pow, NNReal.coe_ofNat, Complex.real_smul]
     push_cast
     congr 2 with z
-    rw [fourierChar_realTraceTransfer]
-    congr 3
-    have hnorm := congrArg (· ^ 2) (norm_complexToRealEuclidean ι z)
-    simp only [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.norm_sq_eq,
-      ofLp_complexToRealEuclidean] at hnorm
-    exact_mod_cast hnorm.symm
+    rw [fourierChar_realTraceTransfer, sum_complexToRealPi_sq]
   · push_cast
     field_simp
 
@@ -206,15 +214,15 @@ theorem integral_mul_fourierIntegral_eq_complexWeilIndex_mul {Q : QuadraticForm 
   -- The function `h (2 conj w) = f w` on `ℝ^(2n)`, whose real transform is `2 ^ n f^`.
   let h : (ι ⊕ ι → ℝ) → ℂ := fun v ↦ f (star ((complexToRealPi ι).symm ((2 : ℝ)⁻¹ • v)))
   have hh (w : ι → ℂ) : h ((2 : ℝ) • complexToRealPi ι (star w)) = f w := by
-    simp only [h, smul_smul, inv_mul_cancel₀ (two_ne_zero' ℝ), one_smul,
-      ContinuousLinearEquiv.symm_apply_apply, star_star]
+    simp only [h, inv_smul_smul₀ (two_ne_zero' ℝ), ContinuousLinearEquiv.symm_apply_apply,
+      star_star]
   have hF := fourierIntegral_complexToRealPi h
   simp only [hh] at hF
   have hinv (w : ι → ℂ) : B⁻¹ *ᵥ ((2 : ℝ) • complexToRealPi ι (star w)) =
       complexToRealPi ι (A⁻¹ *ᵥ w) := by
     have := toMatrix'_realTraceTransfer_mulVec Q (A⁻¹ *ᵥ w)
-    rw [mulVec_mulVec, mul_nonsing_inv _ hA, one_mulVec] at this
-    rw [← this, mulVec_mulVec, nonsing_inv_mul _ hB, one_mulVec]
+    rw [mulVec_nonsing_inv_mulVec hA] at this
+    rw [← this, nonsing_inv_mulVec_mulVec hB]
   have hμ : μ = (2 : NNReal) ^ Fintype.card ι • volume := pi_two_smul_volume_complex
   have hvol {G : (ι → ℂ) → ℂ} (hG : Integrable G μ) : Integrable G := by
     rw [hμ, ENNReal.smul_def] at hG
@@ -240,5 +248,99 @@ theorem integral_mul_fourierIntegral_eq_complexWeilIndex_mul {Q : QuadraticForm 
   simp only [AddChar.map_neg_eq_inv, ofReal_pow, ofReal_ofNat, ofReal_mul, Circle.coe_inv] at key ⊢
   rw [key, one_mul, one_mul, mul_inv, mul_assoc,
     mul_inv_cancel_left₀ (pow_ne_zero _ (two_ne_zero' ℂ))]
+
+/-! ### Uniqueness of the scalar -/
+
+omit [DecidableEq ι] in
+/-- The Fourier transform on `ℂ^n` of the Gaussian `exp (-π ε |w|²)` is integrable. -/
+private theorem integrable_fourierIntegral_gaussian {ε : ℝ} (hε : 0 < ε) :
+    Integrable (VectorFourier.fourierIntegral complexTraceChar⁻¹
+      (Measure.pi fun _ : ι ↦ (2 : ℝ≥0∞) • volume) (dotProductBilin ℂ ℂ)
+      fun w ↦ cexp (-(π * ε) * ∑ i, (‖w i‖ : ℂ) ^ 2))
+      (Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume) := by
+  -- In real coordinates the transform is that of `h`, which is again a Gaussian.
+  let b : ℂ := (π * ε / 4 : ℝ)
+  have hb : 0 < b.re := by simp only [b, ofReal_re]; positivity
+  have hb' : 0 < (π ^ 2 / b).re := by
+    have : π ^ 2 / b = ((π ^ 2 / (π * ε / 4) : ℝ) : ℂ) := by simp [b]
+    rw [this, ofReal_re]; positivity
+  let h : (ι ⊕ ι → ℝ) → ℂ := fun v ↦ cexp (-b * ∑ i, (v i : ℂ) ^ 2)
+  have hh (w : ι → ℂ) : h ((2 : ℝ) • complexToRealPi ι (star w)) =
+      cexp (-(π * ε) * ∑ i, (‖w i‖ : ℂ) ^ 2) := by
+    have := sum_complexToRealPi_sq (star w)
+    simp only [Pi.star_apply, norm_star] at this
+    simp only [h, b, Pi.smul_apply, smul_eq_mul, ofReal_mul, mul_pow, ← Finset.mul_sum, this]
+    congr 1
+    push_cast
+    ring
+  have hreal (u : ι ⊕ ι → ℝ) :
+      VectorFourier.fourierIntegral 𝐞⁻¹ volume (dotProductBilin ℝ ℝ) h u =
+        (π / b) ^ (Fintype.card (ι ⊕ ι) / 2 : ℂ) * cexp (-(π ^ 2 / b) * ∑ i, (u i : ℂ) ^ 2) := by
+    have := GaussianFourier.integral_cexp_neg_mul_sum_add hb fun i ↦ 2 * π * I * u i
+    rw [VectorFourier.fourierIntegral]
+    convert this using 2 with v
+    · ext v
+      simp only [h, dotProductBilin_apply_apply, AddChar.inv_apply, neg_neg, Circle.smul_def,
+        Real.fourierChar_apply, smul_eq_mul, ← Complex.exp_add, dotProduct]
+      congr 1
+      push_cast
+      rw [Finset.mul_sum, Finset.sum_mul, add_comm]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    · congr 1
+      simp only [mul_pow, I_sq, ← Finset.mul_sum]
+      ring
+  have hF := fourierIntegral_complexToRealPi h
+  simp only [hh, hreal] at hF
+  have hG := (volume_preserving_complexToRealPi (ι := ι)).integrable_comp_of_integrable
+    ((GaussianFourier.integrable_cexp_neg_mul_sum_add (ι := ι ⊕ ι) hb' 0).const_mul
+      ((π / b) ^ (Fintype.card (ι ⊕ ι) / 2 : ℂ)))
+  suffices hvol : Integrable (VectorFourier.fourierIntegral complexTraceChar⁻¹
+      (Measure.pi fun _ : ι ↦ (2 : ℝ≥0∞) • volume) (dotProductBilin ℂ ℂ)
+      fun w ↦ cexp (-(π * ε) * ∑ i, (‖w i‖ : ℂ) ^ 2)) by
+    convert hvol.smul_measure_nnreal (c := 2 ^ Fintype.card ι) using 1
+    exact pi_two_smul_volume_complex
+  refine (hG.smul ((2 : ℝ) ^ Fintype.card ι)⁻¹).congr (Eventually.of_forall fun z ↦ ?_)
+  simp only [Pi.smul_apply, Function.comp_apply, Pi.zero_apply, zero_mul, Finset.sum_const_zero,
+    add_zero, hF]
+  exact inv_smul_smul₀ (by positivity) _
+
+/-- **The Fourier transform identity characterizes the Weil index.** If the polar form of `Q` is
+nondegenerate and `c` satisfies the identity of
+`QuadraticForm.integral_mul_fourierIntegral_eq_complexWeilIndex_mul` for every `f` with integrable
+transform, then `c = γ(Q)`. -/
+theorem eq_complexWeilIndex_of_forall_integral_mul_fourierIntegral_eq
+    {Q : QuadraticForm ℂ (ι → ℂ)} (hQ : (polarBilin Q).Nondegenerate) {c : ℂ}
+    (hc : ∀ f : (ι → ℂ) → ℂ,
+      Integrable (VectorFourier.fourierIntegral complexTraceChar⁻¹
+        (Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume) (dotProductBilin ℂ ℂ) f)
+        (Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume) →
+      ∫ z, (complexTraceChar (Q z) : ℂ) * VectorFourier.fourierIntegral complexTraceChar⁻¹
+          (Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume) (dotProductBilin ℂ ℂ) f z
+          ∂(Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume) =
+        c * (‖(LinearMap.BilinForm.toMatrix' (polarBilin Q)).det‖ : ℂ)⁻¹ *
+          ∫ w, (complexTraceChar
+            (-Q ((LinearMap.BilinForm.toMatrix' (polarBilin Q))⁻¹ *ᵥ w)) : ℂ) * f w
+            ∂(Measure.pi fun _ ↦ (2 : ℝ≥0∞) • volume)) :
+    c = complexWeilIndex Q := by
+  set A := LinearMap.BilinForm.toMatrix' (polarBilin Q)
+  have hA : A.det ≠ 0 := LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ
+  -- For a Gaussian `f` the right-hand integral is a damped Gauss integral of `-Q ∘ A⁻¹`, whose
+  -- limit is nonzero.
+  let e : (ι → ℂ) ≃ₗ[ℂ] (ι → ℂ) := A⁻¹.toLinearEquiv (Pi.basisFun ℂ ι)
+    (isUnit_nonsing_inv_det A (isUnit_iff_ne_zero.mpr hA))
+  have he (w : ι → ℂ) : e w = A⁻¹ *ᵥ w := by simp [e, toLinearEquiv, toLin_eq_toLin']
+  have hneg : (polarBilin (-Q)).Nondegenerate := by
+    rwa [nondegenerate_polar_iff, nondegenerate_neg, ← nondegenerate_polar_iff]
+  have hQ' := (isometryEquivOfCompLinearEquiv (-Q) e).nondegenerate_polarBilin_iff.mp hneg
+  have hlim := tendsto_integral_complexTraceChar_mul hQ'
+  obtain ⟨ε, hne, hε⟩ := ((hlim.eventually_ne (inv_ne_zero (ofReal_ne_zero.mpr
+    (norm_ne_zero_iff.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp
+      hQ'))))).and self_mem_nhdsWithin).exists
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, he, neg_apply] at hne
+  have hf := integrable_fourierIntegral_gaussian (ι := ι) hε
+  have h := (hc _ hf).symm.trans (integral_mul_fourierIntegral_eq_complexWeilIndex_mul hQ hf)
+  exact mul_right_cancel₀ (inv_ne_zero (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hA)))
+    (mul_right_cancel₀ hne h)
 
 end QuadraticForm
