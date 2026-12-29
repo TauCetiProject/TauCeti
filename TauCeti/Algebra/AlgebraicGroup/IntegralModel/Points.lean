@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointAction
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
 
 /-!
 # Integral points of a Hopf algebra

@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 
 /-!
 # Conjugation on affine group homomorphisms

@@ -249,6 +249,14 @@ theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSp
   exact div_le_div_of_nonneg_right ((norm_sub_le _ _).trans
     (add_le_add (bound T) (by simpa using bound 0))) hT.le
 
+/-- Reflection symmetry on the averaging window gives equal averages at opposite centers. -/
+theorem intervalAverage_neg_sub_add_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {r x : ℝ} (he : ∀ t ∈ uIcc (x - r) (x + r), f (-t) = f t) :
+    ⨍ t in -x - r..-x + r, f t = ⨍ t in x - r..x + r, f t := by
+  have h := intervalIntegral.integral_congr (μ := volume) he
+  rw [intervalIntegral.integral_comp_neg, neg_add', neg_sub', sub_neg_eq_add] at h
+  simp only [interval_average_eq, add_sub_sub_cancel, h]
+
 namespace intervalIntegral
 
 /-- **Reflection of an interval integral.** The substitution `t ↦ -t` negates both endpoints, in

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointAction
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.Bialgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
@@ -85,9 +84,7 @@ theorem AlgHom.toConv_scalarConj {k K H G : Type*}
         (ScalarAut.toAlgAut σ) (toConv f) := by
   apply (BialgEquiv.refl K (K ⊗[k] H)).point_ext
   intro h
-  rw [BialgEquiv.refl_apply, BialgEquiv.scalarActionOnPoints_refl_apply_tmul, one_smul,
-    WithConv.ofConv_toConv, AlgHom.scalarConj_tmul, one_smul, ScalarAut.toAlgAut_apply,
-    ScalarAut.tensorProductMap_eq_smul]
+  simp [ScalarAut.toAlgAut_apply, ScalarAut.tensorProductMap_eq_smul]
 
 namespace TauCeti.CommHopfAlgCat
 
