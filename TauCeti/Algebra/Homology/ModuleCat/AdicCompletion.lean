@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Cokernel
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.RingTheory.AdicCompletion.Basic
 
@@ -79,6 +80,43 @@ theorem homologyReductionTower_transition (i : ι) (n : ℕ) :
   rw [ModuleTower.transition_def]
   exact congrArg ModuleCat.Hom.hom (Functor.ofOpSequence_map_homOfLE_succ _ n)
 
+/-- The composite transition between any two exponents is induced by the quotient map
+between the two complexes. -/
+theorem homologyReductionTower_transitionOfLE (i : ι) {n m : ℕ} (h : n ≤ m)
+    (f : cokernel (r ^ m • 𝟙 K) ⟶ cokernel (r ^ n • 𝟙 K))
+    (hf : cokernel.π (r ^ m • 𝟙 K) ≫ f = cokernel.π (r ^ n • 𝟙 K)) :
+    (K.homologyReductionTower r i).transitionOfLE h = (homologyMap f i).hom := by
+  induction h with
+  | refl =>
+    have : f = 𝟙 _ := (cancel_epi (cokernel.π _)).mp (by rw [hf, Category.comp_id])
+    rw [this, homologyMap_id, ModuleCat.hom_id, ModuleTower.transitionOfLE_refl]
+    rfl
+  | @step m h ih =>
+    let g := cokernel.map (r ^ m • 𝟙 K) (r ^ n • 𝟙 K) (r ^ (m - n) • 𝟙 K) (𝟙 K)
+      (by simp [← mul_smul, ← pow_add, Nat.add_sub_of_le h])
+    have hg : cokernel.π _ ≫ g = cokernel.π (r ^ n • 𝟙 K) := by simp [g]
+    have : f = K.reductionSucc r m ≫ g := (cancel_epi (cokernel.π _)).mp
+      (by rw [hf, ← Category.assoc, π_reductionSucc, hg])
+    rw [this, homologyMap_comp, ModuleCat.hom_comp, ← ih g hg,
+      ← homologyReductionTower_transition, ← ModuleTower.transitionOfLE_succ]
+    exact ((K.homologyReductionTower r i).transitionOfLE_comp_transitionOfLE h
+      (Nat.le_succ m)).symm
+
+/-- The entire homology of a reduction is killed by the defining ideal, including
+classes that do not lift to integral homology. -/
+theorem pow_smul_top_homologyReductionTower_eq_bot (i : ι) (n : ℕ) :
+    Ideal.span {r} ^ n •
+      (⊤ : Submodule R ((K.homologyReductionTower r i).obj (Opposite.op n))) = ⊥ := by
+  rw [← Submodule.le_annihilator_iff, Submodule.annihilator_top, Ideal.span_singleton_pow,
+    Ideal.span_singleton_le_iff_mem, Module.mem_annihilator]
+  refine ((cokernel (r ^ n • 𝟙 K)).forall_smul_homology_eq_zero_iff
+    (n := i) rfl rfl (r ^ n)).mpr ?_
+  intro z _
+  obtain ⟨x, rfl⟩ := cokernel_π_f_surjective _ i z
+  refine ⟨0, ?_⟩
+  rw [map_zero, eq_comm, ← map_smul, cokernel_π_f_apply_eq_zero_iff]
+  exact ⟨x, by simp⟩
+
 namespace Hom
 
 open Opposite
@@ -139,6 +177,40 @@ theorem coe_homologyToLimReduction_apply (i : ι) (x : K.homology i) (n : ℕ) :
     (K.homologyToLimReduction r i x).val n =
       (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
   (K.homologyReductionTower r i).coe_limLift_apply _ _ x n
+
+/-- If every coordinate of a compatible family lifts to integral homology and the
+reduction kernels at level `n + a` lie in `r^n Hᵢ`, adic precompleteness gives a single
+lift of the family. This adapts the original Cauchy lifting proof of
+`HomologicalComplex.homologyToLimReduction_surjective` to a fixed shift `a`. -/
+theorem homologyToLimReduction_surjective_of_ker_le {r : R} {i : ι} {a : ℕ}
+    (hi : IsPrecomplete (Ideal.span {r}) (K.homology i))
+    (hker : ∀ n : ℕ, (homologyMap (cokernel.π (r ^ (n + a) • 𝟙 K)) i).hom.ker ≤
+      Ideal.span {r} ^ n • (⊤ : Submodule R (K.homology i)))
+    (hlift : ∀ (x : (K.homologyReductionTower r i).lim) (n : ℕ), ∃ z,
+      (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i z) =
+        (K.homologyReductionTower r i).limπ n x) :
+    Function.Surjective (K.homologyToLimReduction r i) := by
+  intro x
+  let F := K.homologyReductionTower r i
+  let f := K.homologyToLimReduction r i
+  choose z hz using hlift x
+  have hle (m n : ℕ) (h : m ≤ n) : F.limπ m (f (z n)) = F.limπ m x := by
+    rw [← F.transitionOfLE_comp_limπ h, LinearMap.comp_apply, LinearMap.comp_apply, hz]
+  -- The shifted sequence of lifts is Cauchy in the intrinsic filtration.
+  have hc : AdicCompletion.IsAdicCauchy (Ideal.span {r}) (K.homology i) (fun n ↦ z (n + a)) := by
+    intro m n h
+    rw [SModEq.sub_mem]
+    apply hker m
+    rw [LinearMap.sub_mem_ker_iff]
+    have he := (hz (m + a)).trans (hle _ _ (Nat.add_le_add_right h a)).symm
+    simp only [ModuleTower.limπ_apply, f, coe_homologyToLimReduction_apply] at he
+    exact he
+  obtain ⟨y, hy⟩ := hi.prec' _ hc
+  refine ⟨y, F.lim_ext fun n ↦ Eq.trans ?_ (hle n _ (Nat.le_add_right n a))⟩
+  have h := Submodule.smul_top_le_comap_smul_top _ (F.limπ n ∘ₗ f) (SModEq.sub_mem.mp (hy n))
+  rw [Submodule.mem_comap, K.pow_smul_top_homologyReductionTower_eq_bot r i n,
+    Submodule.mem_bot, map_sub, sub_eq_zero] at h
+  exact h.symm
 
 /-- Reduction modulo any scalar `r` kills the multiples of `r` in homology. -/
 theorem smul_top_le_ker_homologyMap_cokernel_π_smul_id (i : ι) :
