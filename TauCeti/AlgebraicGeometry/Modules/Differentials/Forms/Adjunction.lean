@@ -78,19 +78,16 @@ theorem mk_adjunctionLineBundle :
 
 end AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
 
-namespace AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
+namespace AlgebraicGeometry.Scheme.Hom
 
-section Evaluation
+section AmbientDeterminant
 
-variable {X P : Scheme.{u}} {i : X ⟶ P} [IsImmersion i] {c : ℕ} (h : i.IsRegularImmersion c)
-  (R : Type u) [CommRing R] [P.Over (Spec (.of R))]
-
-variable (n : ℕ) [Smooth (P ↘ Spec (.of R))] [SmoothOfRelativeDimension n (P ↘ Spec (.of R))]
+variable {X P : Scheme.{u}} (i : X ⟶ P) (R : Type u) [CommRing R] [P.Over (Spec (.of R))]
+  (n : ℕ) [Smooth (P ↘ Spec (.of R))] [SmoothOfRelativeDimension n (P ↘ Spec (.of R))]
 
 local notation "D[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
 
-variable (i) in
 /-- The restriction to `X` of the canonical bundle of the ambient scheme is the determinant of the
 restriction of its differentials. -/
 def pullbackAmbientDeterminantIso :
@@ -105,12 +102,10 @@ def pullbackAmbientDeterminantIso :
       rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
         FixedRank.relativeDifferentials_obj_obj])))
 
-omit [IsImmersion i] in
-variable (i) in
 /-- `pullbackAmbientDeterminantIso` is the comparison `det Ω_{P/R} ≅ ⋀ⁿ Ω_{P/R}`, pulled back to
 `X`, followed by the compatibility of determinants with pullback. -/
 theorem pullbackAmbientDeterminantIso_def :
-    pullbackAmbientDeterminantIso i R n =
+    i.pullbackAmbientDeterminantIso R n =
       (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
           (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
             detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
@@ -119,6 +114,22 @@ theorem pullbackAmbientDeterminantIso_def :
           rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
             FixedRank.relativeDifferentials_obj_obj]))) :=
   (rfl)
+
+end AmbientDeterminant
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
+
+section Evaluation
+
+variable {X P : Scheme.{u}} {i : X ⟶ P} [IsImmersion i] {c : ℕ} (h : i.IsRegularImmersion c)
+  (R : Type u) [CommRing R] [P.Over (Spec (.of R))]
+
+variable (n : ℕ) [Smooth (P ↘ Spec (.of R))] [SmoothOfRelativeDimension n (P ↘ Spec (.of R))]
+
+local notation "D[" d "," A "]" =>
+  (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
 
 /-- The evaluation isomorphism `ω ⊗ det (I/I²) ≅ i^* det Ω_{P/R}` of the adjunction line bundle
 `ω = i^* det Ω_{P/R} ⊗ det (I/I²)^∨` of a regular immersion `i : X ⟶ P`. -/
@@ -132,7 +143,7 @@ def adjunctionEvaluation :
     whiskerLeftIso A.obj (whiskerLeftIso K.dual.obj
         (eqToIso (by rw [determinant_obj_obj, h.conormal_obj_obj])) ≪≫
       β_ _ _ ≪≫ InvertibleSheaf.evaluationDualIso K) ≪≫ ρ_ _ ≪≫
-    pullbackAmbientDeterminantIso i R n
+    i.pullbackAmbientDeterminantIso R n
 
 /-- `adjunctionEvaluation` is the evaluation `det (I/I²)^∨ ⊗ det (I/I²) ≅ 𝒪_X`, tensored with
 `i^* det Ω_{P/R}` and followed by `pullbackAmbientDeterminantIso`. -/
@@ -146,7 +157,7 @@ theorem adjunctionEvaluation_def :
         whiskerLeftIso A.obj (whiskerLeftIso K.dual.obj
             (eqToIso (by rw [determinant_obj_obj, h.conormal_obj_obj])) ≪≫
           β_ _ _ ≪≫ InvertibleSheaf.evaluationDualIso K) ≪≫ ρ_ _ ≪≫
-        pullbackAmbientDeterminantIso i R n :=
+        i.pullbackAmbientDeterminantIso R n :=
   (rfl)
 
 end Evaluation

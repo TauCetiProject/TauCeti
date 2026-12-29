@@ -101,7 +101,7 @@ theorem isVectorBundleOfRank_conormal_of_add_eq {n r m c d : ℕ}
     (hd : c + r = d) :
     isVectorBundleOfRank X d j.conormalModule :=
   hd ▸ isVectorBundleOfRank_conormal_of_cokernel R hi h
-    (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr)
+    (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R p j hr)
 
 end
 

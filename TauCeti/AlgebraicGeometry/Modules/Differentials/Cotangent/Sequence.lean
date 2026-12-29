@@ -410,7 +410,7 @@ theorem isVectorBundleOfRank_pullback_cokernel_cotangentMap (i' : X ⟶ Y') (r :
 variable (p) in
 /-- Let `p : Y' ⟶ Y` be a smooth morphism between schemes smooth over `Spec R`, of relative
 dimensions `n + r` and `n`. The pullback of `Ω_{Y'/Y}` to `X` is a vector bundle of rank `r`. -/
-theorem isVectorBundleOfRank_pullback_cokernel_of_add_eq (i' : X ⟶ Y') [Smooth p]
+theorem isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq (i' : X ⟶ Y') [Smooth p]
     {n r m : ℕ} [SmoothOfRelativeDimension n (Y ↘ Spec (.of R))]
     [SmoothOfRelativeDimension m (Y' ↘ Spec (.of R))] (h : n + r = m) :
     isVectorBundleOfRank X r

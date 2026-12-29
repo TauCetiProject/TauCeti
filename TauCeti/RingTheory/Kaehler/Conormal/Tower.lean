@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.Extension.ExtendScalars
-import Mathlib.RingTheory.Smooth.Kaehler
 import TauCeti.RingTheory.Ideal.Cotangent.Smooth
 
 /-!

@@ -115,7 +115,8 @@ def extendEvaluation {L : X.Modules} (hi : isVectorBundleOfRank X c i.conormalMo
     L ⊗ D[d,j.conormalModule] ≅ D[m,(Scheme.Modules.pullback j).obj (Q.relativeDifferentials R)] :=
   extendDeterminantIso (C := .ofIsVectorBundleOfRank hi)
     (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
-    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
+    (E := .ofIsVectorBundleOfRank
+      (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R p j hr))
     (shortExact_conormalHom R h)
     (shortExact_pullbackCotangentMap R h) hd hr e
 
@@ -131,7 +132,7 @@ theorem extendEvaluation_def {L : X.Modules}
       extendDeterminantIso (C := .ofIsVectorBundleOfRank hi)
         (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
         (E := .ofIsVectorBundleOfRank
-          (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
+          (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R p j hr))
         (shortExact_conormalHom R h)
         (shortExact_pullbackCotangentMap R h) hd hr e :=
   (rfl)
@@ -146,7 +147,8 @@ theorem extendEvaluation_whiskerRightIso {L L₂ : X.Modules}
       whiskerRightIso θ _ ≪≫ extendEvaluation R hi h hr hd e :=
   extendDeterminantIso_whiskerRightIso (C := .ofIsVectorBundleOfRank hi)
     (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
-    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
+    (E := .ofIsVectorBundleOfRank
+      (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R p j hr))
     (shortExact_conormalHom R h)
     (shortExact_pullbackCotangentMap R h) hd hr θ e
 
@@ -178,10 +180,12 @@ theorem extendEvaluation_comp {Q' : Scheme.{u}} {j' : X ⟶ Q'} {q : Q' ⟶ Q} [
     (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
     (C₁ := .ofIsVectorBundleOfRank hj)
     (W₁ := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R j m))
-    (P := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
-    (Q := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R q j' hr'))
+    (P := .ofIsVectorBundleOfRank
+      (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R p j hr))
+    (Q := .ofIsVectorBundleOfRank
+      (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R q j' hr'))
     (G := .ofIsVectorBundleOfRank
-      (isVectorBundleOfRank_pullback_cokernel_of_add_eq R (q ≫ p) j' hs))
+      (isVectorBundleOfRank_pullback_cokernel_cotangentMap_of_add_eq R (q ≫ p) j' hs))
     (shortExact_conormalHom R h) (shortExact_conormalHom R h') (shortExact_conormalHom R h'')
     (shortExact_pullbackCotangentMap R h) (shortExact_pullbackCotangentMap R h')
     (shortExact_pullbackCotangentMap R h'') hG (by omega) hd hd' hs' hr hr' hs
