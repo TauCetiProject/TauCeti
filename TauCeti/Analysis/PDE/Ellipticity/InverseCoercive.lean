@@ -37,6 +37,11 @@ operator constant `√(1 + r²)`
 constant `1 + r²` (`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_coord_smul_skew_ball`): on
 the unit disc, `√2` and `2`.
 
+Inverse coercivity gives `‖A ξ‖² ≤ Λ ξ · A ξ`, so an inverse-coercive matrix `A` is close to a
+multiple of the identity: the map `ξ ↦ ξ - Λ⁻¹ A ξ` has norm at most `√(1 - λ / Λ) < 1`
+(`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le`), so the operator `-div (a ∇u)` is a
+perturbation of a multiple of the Laplacian.
+
 The inverse-coercive convention and the argument deriving the mixed bound follow
 S. Armstrong and J. Kempe, *Formalization of De Giorgi–Nash–Moser theory in Lean*
 (arXiv:2604.05984), specifically the `EllipticCoeff`, `quadratic_upper` and `mixed_bound`
@@ -80,6 +85,36 @@ theorem norm_mulVec_sq_le_of_inverse_lower_bound (hLam : 0 < Lam)
     A.nonsing_inv_mul ((Matrix.isUnit_iff_isUnit_det A).mp hA), one_mulVec,
     dotProduct_comm] at h
   exact (inv_mul_le_iff₀ hLam).mp h
+
+/-- **Inverse-coercive matrices are close to a multiple of the identity.** If a matrix `A`, not
+necessarily symmetric, satisfies `λ ‖ξ‖² ≤ ξ · A ξ` and `Λ⁻¹ ‖ξ‖² ≤ ξ · A⁻¹ ξ` for every `ξ`, with
+`0 < λ ≤ Λ`, then `‖ξ - Λ⁻¹ A ξ‖ ≤ √(1 - λ / Λ) ‖ξ‖`: inverse coercivity gives
+`‖A ξ‖² ≤ Λ ξ · A ξ`, so `‖ξ - Λ⁻¹ A ξ‖² ≤ ‖ξ‖² - Λ⁻¹ ξ · A ξ`. -/
+theorem norm_sub_inv_smul_toEuclideanCLM_apply_le (hlam : 0 < lam) (hle : lam ≤ Lam)
+    (hlower : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ))
+    (hinv : ∀ ξ : EuclideanSpace ℝ ι, Lam⁻¹ * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A⁻¹ *ᵥ ξ))
+    (ξ : EuclideanSpace ℝ ι) :
+    ‖ξ - Lam⁻¹ • Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ≤ √(1 - lam / Lam) * ‖ξ‖ := by
+  have hLam : 0 < Lam := hlam.trans_le hle
+  have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2 ≤ Lam * (ξ ⬝ᵥ (A *ᵥ ξ)) := by
+    simpa only [← Matrix.toEuclideanCLM_toLp, WithLp.toLp_ofLp] using
+      norm_mulVec_sq_le_of_inverse_lower_bound hLam hinv ξ
+  have h1 : 0 ≤ 1 - lam / Lam := sub_nonneg.2 ((div_le_one hLam).2 hle)
+  rw [← Real.sqrt_sq (norm_nonneg ξ), ← Real.sqrt_mul h1]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [@norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hLam.le),
+    Matrix.inner_toEuclideanCLM, mul_pow]
+  calc ‖ξ‖ ^ 2 - 2 * (Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ))) +
+        Lam⁻¹ ^ 2 * ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2
+      ≤ ‖ξ‖ ^ 2 - 2 * (Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ))) +
+          Lam⁻¹ ^ 2 * (Lam * (ξ ⬝ᵥ (A *ᵥ ξ))) := by gcongr
+    _ = ‖ξ‖ ^ 2 - Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ)) := by
+        field_simp
+        ring
+    _ ≤ ‖ξ‖ ^ 2 - Lam⁻¹ * (lam * ‖ξ‖ ^ 2) := by
+        gcongr
+        exact hlower ξ
+    _ = (1 - lam / Lam) * ‖ξ‖ ^ 2 := by ring
 
 /-- Inverse coercivity implies the mixed bound with the same upper constant. -/
 theorem abs_dotProduct_mulVec_le_of_inverse_lower_bound (hLam : 0 < Lam)
@@ -254,6 +289,13 @@ theorem const_smul (h : IsUniformlyEllipticAE mu Ω a lam Lam) {c : ℝ} (hc : 0
       invOf_eq_inv, smul_mulVec, dotProduct_smul, smul_eq_mul, mul_inv, mul_assoc]
     gcongr
     exact hx.2 ξ
+
+/-- Transposing the coefficient field preserves inverse-coercive ellipticity with the same
+constants: `ξ · aᵀ ξ = ξ · a ξ` and `ξ · (aᵀ)⁻¹ ξ = ξ · a⁻¹ ξ`. -/
+theorem transpose (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
+    IsUniformlyEllipticAE mu Ω (fun x => (a x)ᵀ) lam Lam := by
+  refine ⟨h.pos, h.le, h.ae_bounds.mono fun x hx => ?_⟩
+  simpa only [← transpose_nonsing_inv, dotProduct_transpose_mulVec] using hx
 
 /-- The principal bilinear form is essentially bounded by the inverse-coercive upper
 constant, as required for boundedness of the energy form. -/
