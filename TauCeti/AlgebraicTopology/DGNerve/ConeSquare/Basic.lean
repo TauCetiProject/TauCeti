@@ -20,9 +20,9 @@ first square carries `mappingCone.inl f`; the triangle through `X` in the second
 `-mappingCocone.snd f`. The triangles through zero are both instances of
 `TauCeti.dgNerve.zeroTriangle` and carry zero homotopies.
 
-For each map with a homotopy cofibre, the edge and vertex formulas compute all four
-sides and corners of both squares in the dg nerve. With a zero object, the four
-equivalence criteria compare the edges for `f`, `mappingCone.inr f` and `mappingCocone.fst f`
+Suppose the category has a zero object and the map has a homotopy cofibre. The edge and
+vertex formulas compute all four sides and corners of both squares in the dg nerve. The
+four equivalence criteria compare the edges for `f`, `mappingCone.inr f` and `mappingCocone.fst f`
 with their images in the homotopy category. In particular,
 `isEquivalence_edgeFst_mappingCoconeSquare_zero_iff` treats the cocone projection.
 

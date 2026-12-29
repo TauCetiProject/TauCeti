@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGNerve.ConeSquare.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Fiber
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare
 public import TauCeti.AlgebraicTopology.DGNerve.Zero
 
@@ -207,31 +208,23 @@ section
 
 variable [HasBinaryBiproducts C]
 
-/-- A contraction makes the third object of the distinguished cone triangle zero. -/
-private lemma isIso_quotient_map_of_cone_contraction
-    (h : Homotopy (𝟙 (mappingCone f)) 0) :
-    IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=
-  (Pretriangulated.Triangle.isZero₃_iff_isIso₁ _
-    (_root_.HomotopyCategory.mappingCone_triangleh_distinguished f)).1
-      ((_root_.HomotopyCategory.isZero_quotient_obj_iff (mappingCone f)).2 ⟨h⟩)
+variable {A B : CochainComplex C ℤ} (g : A ⟶ B)
 
 /-- A contraction of the mapping cone gives a cofibre square. -/
 theorem isCofiberSquare_mappingConeSquare_of_cone_contraction
-    (h : Homotopy (𝟙 (mappingCone f)) 0) :
-    IsCofiberSquare (square.edgeFst (mappingConeSquare R f) 0) (mappingConeSquare R f) :=
-  isCofiberSquare_mappingConeSquare_of_edge_equivalence R f
-    ((isEquivalence_edgeFst_mappingConeSquare_zero_iff R f).2
-      (isIso_quotient_map_of_cone_contraction f h)) h
+    (h : Homotopy (𝟙 (mappingCone g)) 0) :
+    IsCofiberSquare (square.edgeFst (mappingConeSquare R g) 0) (mappingConeSquare R g) :=
+  isCofiberSquare_mappingConeSquare_of_edge_equivalence R g
+    ((isEquivalence_edgeFst_mappingConeSquare_zero_iff R g).2
+      (mappingCone.isIso_quotient_map_of_cone_contraction g h)) h
 
 /-- A contraction of the mapping cone gives a fibre square. -/
 theorem isFiberSquare_mappingCoconeSquare_of_cone_contraction
-    (h : Homotopy (𝟙 (mappingCone f)) 0) :
-    IsFiberSquare (square.edgeSnd (mappingCoconeSquare R f) 1) (mappingCoconeSquare R f) :=
-  isFiberSquare_mappingCoconeSquare_of_edge_equivalence R f
-    ((isEquivalence_edgeSnd_mappingCoconeSquare_one_iff R f).2
-      (isIso_quotient_map_of_cone_contraction f h)) h
-
-variable {A B : CochainComplex C ℤ} (g : A ⟶ B)
+    (h : Homotopy (𝟙 (mappingCone g)) 0) :
+    IsFiberSquare (square.edgeSnd (mappingCoconeSquare R g) 1) (mappingCoconeSquare R g) :=
+  isFiberSquare_mappingCoconeSquare_of_edge_equivalence R g
+    ((isEquivalence_edgeSnd_mappingCoconeSquare_one_iff R g).2
+      (mappingCone.isIso_quotient_map_of_cone_contraction g h)) h
 
 /-- The cone square of a homotopy equivalence is a cofibre square. -/
 theorem isCofiberSquare_mappingConeSquare_of_isIso_quotient_map
