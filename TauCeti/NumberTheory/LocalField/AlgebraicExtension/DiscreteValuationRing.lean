@@ -53,7 +53,8 @@ relation on `M` extending that of `K`. -/
 theorem isEquiv_valuation_maximalIdeal_of_isLocalHom [ValuativeRel M] [ValuativeExtension K M]
     (h : (algebraMap S M).comp (algebraMap 𝒪[K] S) = (algebraMap K M).comp (algebraMap 𝒪[K] K)) :
     ((IsDiscreteValuationRing.maximalIdeal S).valuation M).IsEquiv (valuation M) :=
-  algebraicExtensionValuation_isEquiv (isEquiv_comap_valuation_maximalIdeal_of_isLocalHom h)
+  algebraicExtensionValuation_isEquiv
+    (isEquiv_comap_valuation_maximalIdeal_of_isLocalHom (Valuation.integer.integers _) h)
     (ValuativeRel.isEquiv ((valuation M).comap (algebraMap K M)) (valuation K))
 
 /-- **A discrete valuation ring dominating `𝒪[K]` lies in `𝒪[M]`.** Every element of a discrete

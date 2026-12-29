@@ -185,31 +185,28 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
   have : Ring.KrullDimLE 2 (X.presheaf.stalk z) := krullDimLE_of_coheight_le hz
   let p (q : {q : PrimeSpectrum (X.presheaf.stalk z) // q.asIdeal.height = 1}) : X :=
     X.fromSpecStalk z q.val
-  have hp (q) : p q ⤳ z := Scheme.range_fromSpecStalk.subset ⟨q.val, rfl⟩
   have hp1 (q) : Order.coheight (p q) = 1 := (X.coheight_fromSpecStalk z q.val).trans q.property
-  have hq (q) : (maximalIdeal (X.presheaf.stalk (p q))).comap
-      (X.presheaf.stalkSpecializes (hp q)).hom = q.val.asIdeal :=
-    Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk q.val (hp q)
   have hdvr (q) : IsDiscreteValuationRing (X.presheaf.stalk (p q)) :=
     IsNormalScheme.isDiscreteValuationRing_stalk _ (hp1 q)
   let v (q) : Valuation X.functionField ℤᵐ⁰ :=
     (IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk (p q))).valuation X.functionField
   have hv (q) : (v q).valuationSubring.IsCenteredAt q.val.asIdeal :=
-    Scheme.isCenteredAt_valuationSubring_stalk (hp q) (hq q)
+    Scheme.isCenteredAt_valuationSubring_stalk_fromSpecStalk q.val
   obtain ⟨q, hqw⟩ := Scheme.range_fromSpecStalk.superset h
   obtain ⟨q, rfl⟩ : ∃ q' : {q : PrimeSpectrum (X.presheaf.stalk z) // q.asIdeal.height = 1},
       q'.val = q := ⟨⟨q, by rw [← X.coheight_fromSpecStalk z q, hqw, hw]⟩, rfl⟩
   obtain rfl : p q = w := hqw
   have : IsDiscreteValuationRing (X.presheaf.stalk z ⧸ q.val.asIdeal) :=
     IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-      ((Ideal.quotEquivOfEq (hker.trans (hq q)).symm).trans
-        (RingHom.quotientKerEquivOfSurjective hψ)).symm
+      ((Ideal.quotEquivOfEq (hker.trans
+        (Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk q.val h)).symm).trans
+          (RingHom.quotientKerEquivOfSurjective hψ)).symm
   obtain ⟨a, -, ha⟩ := exists_isUnit_mk_and_coe_toMul_tameSymbolHom_eq_residue hv
     (fun q ↦ IsDedekindDomain.HeightOneSpectrum.valuation_surjective _ _)
     (MilnorK.degreeTwoEquiv _ c) q fun q' hq' ↦
       (TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_iff _).1 <| by
         rw [← tameHom_def]
-        exact hc (p q') (hp1 q') (hp q') fun h' ↦ hq' (Subtype.ext
+        exact hc (p q') (hp1 q') (Scheme.range_fromSpecStalk.subset ⟨q'.val, rfl⟩) fun h' ↦ hq' (Subtype.ext
           ((X.fromSpecStalk z).isEmbedding.injective h'))
   refine ⟨a, ?_⟩
   rw [tameHom_def]

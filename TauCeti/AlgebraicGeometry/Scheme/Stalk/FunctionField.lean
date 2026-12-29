@@ -23,6 +23,8 @@ For integral `X`, every element of `K(X)` is a fraction of elements in the stalk
 is also integral, stalk elements of `Y` are ratios of images from the stalk of `X` below. If some
 element of `κ(η)` is transcendental over `κ(p η)`, then some ratio of images from the stalk of `X`
 below has transcendental residue (`AlgebraicGeometry.Scheme.Hom.exists_ratio_of_transcendental`).
+The generic point of `X` factors through each local scheme by the map of the local ring to the
+function field (`AlgebraicGeometry.Scheme.SpecMap_algebraMap_stalk_functionField_fromSpecStalk`).
 A morphism `Spec V ⟶ Y` from a local ring is compatible with the function fields if its composite to
 `X` is (`AlgebraicGeometry.Scheme.Hom.algebraMap_stalkClosedPointTo_of_comp`).
 Transporting sections gives finite generation bounds for locally finite type morphisms.
@@ -34,6 +36,20 @@ public section
 open AlgebraicGeometry CategoryTheory IsLocalRing TopologicalSpace TauCeti.AlgebraicGeometry
 
 universe u
+
+namespace AlgebraicGeometry.Scheme
+
+/-- The generic point of `X` factors through the local scheme at `x` by the map of the local ring to
+the function field. -/
+@[reassoc (attr := simp)]
+theorem SpecMap_algebraMap_stalk_functionField_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X]
+    (x : X) :
+    Spec.map (CommRingCat.ofHom (algebraMap (X.presheaf.stalk x) X.functionField)) ≫
+      X.fromSpecStalk x = fromSpecFunctionField X := by
+  rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, fromSpecFunctionField_def]
+  exact X.specFunctionFieldToSpecStalk_fromSpecStalk x
+
+end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.Hom
 

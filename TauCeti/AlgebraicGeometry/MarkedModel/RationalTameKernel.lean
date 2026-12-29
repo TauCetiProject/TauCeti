@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.MarkedModel.TameKernel
 public import TauCeti.GroupTheory.Torsion.DivisionHull
 import TauCeti.AlgebraicGeometry.Blowup.Tower.TameSymbol
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
@@ -58,7 +59,7 @@ public section
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry Order
-open AlgebraicGeometry.Scheme (fromSpecFunctionField fromSpecFunctionField_def)
+open AlgebraicGeometry.Scheme (fromSpecFunctionField)
 open IsDedekindDomain TauCeti.AlgebraicGeometry TauCeti.SymbolCandidate
 
 namespace TauCeti.RegularProperModel
@@ -105,57 +106,52 @@ theorem mem_divisionHull_tameKernel_iff_functionField_and_forall_isOfFinAddOrder
 
 /-! ### Independence of the model -/
 
-/-- An isomorphism `e` from the fraction field `K` of a discrete valuation ring `V` to a field `K'`
-makes `K'` a fraction field of `V`, and whether a tame symbol of `V` has finite order can be tested
-after `e`. -/
-private theorem exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff {V K K' : Type*}
-    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V] [Field K] [Algebra V K]
-    [IsFractionRing V K] [Field K'] (e : K ≃+* K') :
-    ∃ (_ : Algebra V K') (_ : IsFractionRing V K'),
-      algebraMap V K' = (e : K →+* K').comp (algebraMap V K) ∧
-      ∀ c : MilnorK.degree K 2,
-        IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V K'
-          (MilnorK.degreeMap (e : K →+* K') 2 c)) ↔
-            IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V K c) := by
-  let _ : Algebra V K' := ((e : K →+* K').comp (algebraMap V K)).toAlgebra
-  have h : algebraMap V K' = (e : K →+* K').comp (algebraMap V K) := RingHom.algebraMap_toAlgebra _
-  have : IsFractionRing V K' := (IsLocalization.isLocalization_iff_of_ringEquiv _ e).1 inferInstance
-  exact ⟨_, this, h, fun _ ↦ IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_iff
-    (RingHom.id V) (e : K →+* K') fun a ↦ (RingHom.congr_fun h a).symm⟩
-
 variable [IsDedekindDomain O] [IsIntegral C]
 
 /-- **Tame symbols of finite order at all discrete valuation rings over the base.** Let `M` be a
 regular proper model of a curve `C` over a Dedekind domain `O` whose residue fields have torsion
 unit groups. If all tame symbols of a class at the codimension-one points of `M.X` have finite
 order, then so has its tame symbol for every discrete valuation ring `V` of the function field of
-`C` over `O`, that is, with a morphism `b : Spec V ⟶ Spec O` compatible with the structure of
-`C`. -/
+`C` over `O`. Here the fraction field `L` of `V` is identified with the function field by `e`, and
+`V` is over `O` by a morphism `b : Spec V ⟶ Spec O` compatible with the structure of `C`. -/
 theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq (M : RegularProperModel O F C toField)
     (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ)
     (hC : topologicalKrullDim C ≤ 1) {c : MilnorK.degree C.functionField 2}
-    (hc : ∀ x, IsOfFinAddOrder (M.tameHom x c)) {V : Type u} [CommRing V] [IsDomain V]
-    [IsDiscreteValuationRing V] [Algebra V C.functionField] [IsFractionRing V C.functionField]
-    (b : Spec (.of V) ⟶ Spec (.of O))
-    (hb : Spec.map (CommRingCat.ofHom (algebraMap V C.functionField)) ≫ b =
-      fromSpecFunctionField C ≫ toField ≫ Spec.map (CommRingCat.ofHom (algebraMap O F))) :
-    IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V C.functionField c) := by
-  let e := M.functionFieldEquiv
-  obtain ⟨_, _, h, hiff⟩ :=
-    exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff (V := V) e
+    (hc : ∀ x, IsOfFinAddOrder (M.tameHom x c)) {V L : Type u} [CommRing V] [IsDomain V]
+    [IsDiscreteValuationRing V] [Field L] [Algebra V L] [IsFractionRing V L]
+    (e : C.functionField ≃+* L) (b : Spec (.of V) ⟶ Spec (.of O))
+    (hb : Spec.map (CommRingCat.ofHom (algebraMap V L)) ≫ b =
+      Spec.map (CommRingCat.ofHom (e : C.functionField →+* L)) ≫ fromSpecFunctionField C ≫
+        toField ≫ Spec.map (CommRingCat.ofHom (algebraMap O F))) :
+    IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V L
+      (MilnorK.degreeMap (e : C.functionField →+* L) 2 c)) := by
+  -- Make the function field of `M.X` a fraction field of `V`.
+  let g : L ≃+* M.X.functionField := e.symm.trans M.functionFieldEquiv
+  have hg : (g : L →+* M.X.functionField).comp (e : C.functionField →+* L) =
+      M.functionFieldEquiv := by
+    ext
+    simp [g]
+  let _ : Algebra V M.X.functionField := ((g : L →+* M.X.functionField).comp
+    (algebraMap V L)).toAlgebra
+  have h : algebraMap V M.X.functionField = (g : L →+* M.X.functionField).comp (algebraMap V L) :=
+    RingHom.algebraMap_toAlgebra _
+  have : IsFractionRing V M.X.functionField :=
+    (IsLocalization.isLocalization_iff_of_ringEquiv _ g).1 inferInstance
   have hsq : Spec.map (CommRingCat.ofHom (algebraMap V M.X.functionField)) ≫ b =
       fromSpecFunctionField M.X ≫ M.toBase := by
-    rw [h, CommRingCat.ofHom_comp, Spec.map_comp_assoc, hb, ← M.genericFibreInclusion_toBase,
-      ← M.SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion]
-    simp only [Category.assoc, e]
+    rw [h, CommRingCat.ofHom_comp, Spec.map_comp_assoc, hb, ← Spec.map_comp_assoc,
+      ← CommRingCat.ofHom_comp, hg, ← M.genericFibreInclusion_toBase,
+      M.SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion_assoc]
   have := M.isProper
   obtain ⟨⟨s, hs, -⟩⟩ := UniversallyClosed.valuativeCriterion_existence M.toBase
     ⟨V, M.X.functionField, fromSpecFunctionField M.X, b, ⟨hsq.symm⟩⟩
   have : IsRegular M.X := ⟨M.regular⟩
-  exact (hiff c).1 <|
-    Scheme.isOfFinAddOrder_tameHom_of_specMap_comp_eq (M.topologicalKrullDim_X_le_two hC)
-      (fun x hx ↦ M.isMulTorsion_units_residueField hO hC hx)
-      (fun x _ hx ↦ M.tameHom_apply ⟨x, hx⟩ c ▸ hc ⟨x, hx⟩) s hs
+  refine (IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_iff (RingHom.id V)
+    (g : L →+* M.X.functionField) fun a ↦ (RingHom.congr_fun h a).symm).1 ?_
+  rw [MilnorK.degreeMap_degreeMap, hg]
+  exact Scheme.isOfFinAddOrder_tameHom_of_specMap_comp_eq (M.topologicalKrullDim_X_le_two hC)
+    (fun x hx ↦ M.isMulTorsion_units_residueField hO hC hx)
+    (fun x _ hx ↦ M.tameHom_apply ⟨x, hx⟩ c ▸ hc ⟨x, hx⟩) s hs
 
 /-- Let `M` and `N` be regular proper models of a curve over a Dedekind domain whose residue fields
 have torsion unit groups. If all tame symbols of a class on `M` have finite order, then so have all
@@ -165,26 +161,12 @@ theorem isOfFinAddOrder_tameHom_of_forall (M N : RegularProperModel O F C toFiel
     (hC : topologicalKrullDim C ≤ 1) {c : MilnorK.degree C.functionField 2}
     (hc : ∀ x, IsOfFinAddOrder (M.tameHom x c)) (y : CodimensionOnePoint N.X) :
     IsOfFinAddOrder (N.tameHom y c) := by
-  let e := N.functionFieldEquiv
-  let V := N.X.presheaf.stalk (y : N.X)
-  obtain ⟨_, _, h, hiff⟩ :=
-    exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff (V := V) e.symm
-  have hgen : Spec.map (CommRingCat.ofHom (algebraMap V N.X.functionField)) ≫
-      N.X.fromSpecStalk y = fromSpecFunctionField N.X := by
-    rw [fromSpecFunctionField_def]
-    exact Scheme.SpecMap_stalkSpecializes_fromSpecStalk
-      ((genericPoint_spec N.X).specializes trivial)
-  have hV : Spec.map (CommRingCat.ofHom (algebraMap V C.functionField)) ≫
-      N.X.fromSpecStalk y ≫ N.toBase =
-        fromSpecFunctionField C ≫ toField ≫ Spec.map (CommRingCat.ofHom (algebraMap O F)) := by
-    rw [h, CommRingCat.ofHom_comp, Spec.map_comp_assoc, reassoc_of% hgen,
-      N.SpecMap_functionFieldEquiv_symm_fromSpecFunctionField_assoc,
-      N.genericFibreInclusion_toBase]
   rw [tameHom_apply, Scheme.tameHom_def]
-  -- The residue field of `y` is by definition that of the local ring `V`.
-  refine (hiff (MilnorK.degreeMap (e : C.functionField →+* N.X.functionField) 2 c)).1 ?_
-  rw [MilnorK.degreeMap_degreeMap_of_comp_eq_id (RingEquiv.symm_comp e)]
-  exact M.isOfFinAddOrder_tameHom_of_specMap_comp_eq hO hC hc _ hV
+  refine M.isOfFinAddOrder_tameHom_of_specMap_comp_eq hO hC hc N.functionFieldEquiv
+    (N.X.fromSpecStalk y ≫ N.toBase) ?_
+  rw [Scheme.SpecMap_algebraMap_stalk_functionField_fromSpecStalk_assoc,
+    ← N.genericFibreInclusion_toBase,
+    N.SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion_assoc]
 
 /-- **The tame kernel of a regular proper model of a curve is independent of the model up to
 torsion.** Let `M` and `N` be regular proper models of a curve over a Dedekind domain whose residue
