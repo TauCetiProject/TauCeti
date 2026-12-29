@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -27,9 +26,7 @@ it checks.
 
 Sums of partitioned matrices are computed blockwise (`Matrix.fromCols_add`,
 `Matrix.fromRows_add`), as for `Matrix.fromBlocks_add`, and so is the matrix `Aᵀ N A` for
-`A = fromCols X Y` (`Matrix.transpose_fromCols_mul_mul_fromCols`). For matrices indexed by
-`Fin (m + n)`, with blocks selected by `Fin.castAdd` and `Fin.natAdd`, a product is the sum of the
-products over the two blocks, and the off-diagonal blocks of the identity matrix vanish.
+`A = fromCols X Y` (`Matrix.transpose_fromCols_mul_mul_fromCols`).
 
 It also identifies the row-partitioned matrix `(0; 1)`, reindexed along an equivalence
 `e : ι ≃ n₁ ⊕ n₂`, with the frame of the standard basis columns `e⁻¹ (inr j)` of `ι`.
@@ -52,10 +49,6 @@ a combination of the gradients of the equations.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
 * `Matrix.transpose_fromCols_mul_mul_fromCols`: the matrix `Aᵀ N A` for `A = fromCols X Y`, in
   blocks.
-* `Matrix.submatrix_castAdd_mul_add_submatrix_natAdd_mul`: a matrix product over `Fin (m + n)` is
-  the sum of the products over the two blocks of indices.
-* `Matrix.one_submatrix_castAdd_natAdd`, `Matrix.one_submatrix_natAdd_castAdd`: the off-diagonal
-  blocks of the identity matrix of size `m + n` vanish.
 * `Matrix.conjTranspose_mul_self_fromRows_add_eq`, `Matrix.conjTranspose_mul_self_fromRows_add`:
   replacing pairs of rows by their sums adds the cross term to the Gram matrix.
 * `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
@@ -113,29 +106,6 @@ theorem transpose_fromCols_mul_mul_fromCols {m n₁ n₂ R : Type*} [Fintype m] 
     (fromCols X Y)ᵀ * N * fromCols X Y =
       fromBlocks (Xᵀ * N * X) (Xᵀ * N * Y) (Yᵀ * N * X) (Yᵀ * N * Y) := by
   rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
-
-/-- The rows of the identity matrix in the first block vanish on the columns in the second. -/
-@[simp]
-theorem one_submatrix_castAdd_natAdd {R : Type*} {m n : ℕ} [Zero R] [One R] :
-    (1 : Matrix (Fin (m + n)) (Fin (m + n)) R).submatrix (Fin.castAdd n) (Fin.natAdd m) = 0 := by
-  ext i j
-  simp [Fin.castAdd_ne_natAdd]
-
-/-- The rows of the identity matrix in the second block vanish on the columns in the first. -/
-@[simp]
-theorem one_submatrix_natAdd_castAdd {R : Type*} {m n : ℕ} [Zero R] [One R] :
-    (1 : Matrix (Fin (m + n)) (Fin (m + n)) R).submatrix (Fin.natAdd m) (Fin.castAdd n) = 0 := by
-  ext i j
-  simp [Fin.natAdd_ne_castAdd]
-
-/-- A matrix product over `Fin (m + n)` is the sum of the products over the first `m` and over the
-last `n` indices. -/
-theorem submatrix_castAdd_mul_add_submatrix_natAdd_mul {R ι κ : Type*} {m n : ℕ}
-    [NonUnitalNonAssocSemiring R] (M : Matrix ι (Fin (m + n)) R) (N : Matrix (Fin (m + n)) κ R) :
-    M.submatrix id (Fin.castAdd n) * N.submatrix (Fin.castAdd n) id +
-      M.submatrix id (Fin.natAdd m) * N.submatrix (Fin.natAdd m) id = M * N := by
-  ext i j
-  simp [Matrix.mul_apply, Fin.sum_univ_add]
 
 /-- **Replacing pairs of rows by their sums.** The Gram matrix of the matrix with rows `U + W`
 and `V` is the Gram matrix of the matrix with rows `U`, `W` and `V` plus the cross term

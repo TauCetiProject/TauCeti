@@ -14,8 +14,8 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial.Matrix
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
-import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.FinAdd
 import TauCeti.Topology.TietzeExtension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Homotopy
 
