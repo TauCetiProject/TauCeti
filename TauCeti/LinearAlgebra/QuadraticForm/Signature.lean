@@ -90,17 +90,19 @@ as the positive (negative) index.
 * `Matrix.sigPos_add_sigNeg_toQuadraticForm'`: the two indices of inertia of the quadratic form
   of a symmetric matrix add up to its rank.
 * `QuadraticForm.sigPos_eq_finrank_of_posDef` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: a
-  positive-definite form has positive index of inertia the dimension and negative index `0`.
+  positive-definite form has positive index of inertia the dimension (`finrank`, so `0` if the
+  space is not finite) and negative index `0`.
 * `QuadraticForm.sigPos_eq_finrank_of_isCompl` and `QuadraticForm.sigNeg_eq_finrank_of_isCompl`:
   a nondegenerate form vanishing on two complementary subspaces `A` and `B` has both indices of
-  inertia equal to `dim A`.
+  inertia equal to `dim A`. If the space is not finite, both sides are `0` by convention.
 * `QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef` and
   `QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef`: a form which is positive (negative)
   definite on `A` and negative (positive) semidefinite on a complement of `A` has positive
   (negative) index of inertia `dim A`.
 * `QuadraticForm.sigNeg_eq_finrank_of_le_range`: the same for a form which is negative definite
   and nonnegative on the preimages, under a linear map, of two subspaces of its range whose
-  dimensions add up to `dim M`.
+  dimensions add up to `dim M`. Dimensions are `finrank`s; if `M` is not finite, both sides are
+  `0` by convention.
 * `QuadraticForm.sigPos_le_sigPos_restrict_add` and `QuadraticForm.sigNeg_le_sigNeg_restrict_add`:
   restriction to a subspace of codimension `c` lowers each index of inertia by at most `c`.
 * `QuadraticForm.sigPos_eq_add_of_isCompl` and `QuadraticForm.sigNeg_eq_add_of_isCompl`: the
@@ -654,7 +656,7 @@ theorem sigPos_eq_finrank_of_isCompl (Q : _root_.QuadraticForm K M) (hQ : Q.Nond
 
 omit [FiniteDimensional K M] in
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
-negative index of inertia `dim A`. -/
+negative index of inertia `dim A`. If the space is not finite, both sides are `0` by convention. -/
 theorem sigNeg_eq_finrank_of_isCompl (Q : _root_.QuadraticForm K M) (hQ : Q.Nondegenerate)
     {A B : Subspace K M} (hAB : IsCompl A B) (hA : Q.IsTotallyIsotropic A)
     (hB : Q.IsTotallyIsotropic B) :
@@ -690,7 +692,8 @@ omit [FiniteDimensional K M] in
 `R₊` be subspaces of its range whose dimensions add up to that of `M`. If a quadratic form on `M` is
 negative definite on the vectors sent into `R₋` and nonnegative on those sent into `R₊`, its
 negative index is the dimension of `R₋`. The two sign conditions force `U` to be injective and
-`R₋`, `R₊` to be independent. -/
+`R₋`, `R₊` to be independent. Dimensions are `finrank`s; if `M` is not finite, both sides are `0`
+by convention. -/
 theorem sigNeg_eq_finrank_of_le_range {N : Type*} [AddCommGroup N] [Module K N]
     (Q : _root_.QuadraticForm K M) {U : M →ₗ[K] N} {Rm Rp : Submodule K N}
     (hm : Rm ≤ U.range) (hp : Rp ≤ U.range)
