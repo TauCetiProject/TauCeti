@@ -17,8 +17,8 @@ has probability `0`. So the exponent is `9 π γ / 2`, while the lower bound of
 `TauCeti.booleanLaw_oneBall` has the exponent `γ (1 / 4) π (4 ^ 2 / 2) = 2 π γ`.
 
 * `TauCeti.booleanLaw_covers_unit_disc`: the exact probability and its lower bound.
-* `TauCeti.booleanLaw_inner_gt_two`: some ball of radius larger than `2` is centred in the ball of
-  half its radius with probability `1 - exp (-2 π γ)`.
+* `TauCeti.booleanLaw_setOf_two_lt_innerRadius`: some ball of radius larger than `2` is centred in
+  the ball of half its radius with probability `1 - exp (-2 π γ)`.
 * `TauCeti.booleanLaw_fin_zero_covers_ne`: a negative control for the hypothesis `d ≥ 1`. On a
   point, a ball of radius `1` covers `ball 0 2`, but the formula gives probability `0`.
 -/
@@ -29,6 +29,27 @@ open MeasureTheory Measure Metric Set TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+open scoped Classical in
+/-- Integrate a function on a measurable set of radii for the equally weighted two-atom law. -/
+private theorem lintegral_two_atom (f : ℝ → ℝ≥0∞) {s : Set ℝ} (hs : MeasurableSet s) :
+    ∫⁻ ρ in s, f ρ ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) =
+      (2⁻¹ : ℝ≥0∞) * (if (1 : ℝ) ∈ s then f 1 else 0) +
+        (2⁻¹ : ℝ≥0∞) * (if (4 : ℝ) ∈ s then f 4 else 0) := by
+  classical
+  rw [← lintegral_indicator hs]
+  simp [lintegral_add_measure, lintegral_smul_measure, lintegral_dirac, ENNReal.smul_def,
+    smul_eq_mul, Set.indicator_apply, mul_ite]
+
+/-- The weighted area of a disc of radius `r` is half its area. -/
+private theorem half_mul_ofReal_pi_mul_sq (r : ℝ) (hr : 0 ≤ r) :
+    (2⁻¹ : ℝ≥0∞) * (ENNReal.ofReal r ^ 2 * ENNReal.ofReal Real.pi) =
+      ENNReal.ofReal (r ^ 2 * Real.pi / 2) := by
+  rw [← ENNReal.ofReal_pow hr, ← ENNReal.ofReal_mul (sq_nonneg r),
+      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
+      ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
 
 /-- In the plane, with radii `1` and `4` of probability `1 / 2`, one ball covers `ball 0 1` with
 probability `1 - exp (-9 π γ / 2)`, and the general lower bound is `1 - exp (-2 π γ)`. -/
@@ -43,48 +64,53 @@ theorem booleanLaw_covers_unit_disc (γ : ℝ≥0) :
     one_pos 0
   have h1 : ∫⁻ ρ, volume (closedBall (0 : EuclideanSpace ℝ (Fin 2)) (ρ - 1))
       ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) = ENNReal.ofReal (9 * Real.pi / 2) := by
-    simp only [lintegral_add_measure, lintegral_smul_measure, lintegral_dirac,
-      EuclideanSpace.volume_closedBall_fin_two, ENNReal.smul_def, smul_eq_mul]
-    rw [sub_self, ENNReal.ofReal_zero, zero_pow two_ne_zero, zero_mul, mul_zero, zero_add,
-      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (by norm_num),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    rw [← Measure.restrict_univ (μ := (2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4),
+      lintegral_two_atom _ MeasurableSet.univ]
+    simp only [mem_univ, ite_true, EuclideanSpace.volume_closedBall_fin_two, sub_self,
+      ENNReal.ofReal_zero, zero_pow two_ne_zero, zero_mul, mul_zero, zero_add]
+    rw [half_mul_ofReal_pi_mul_sq _ (by norm_num)]
     congr 1
-    push_cast
     ring
   have h2 : 2⁻¹ ^ 2 * volume (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) *
       ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4 : Measure ℝ).radiusTail 2 (2 * 1) =
         ENNReal.ofReal (2 * Real.pi) := by
-    rw [radiusTail_def, ← lintegral_indicator measurableSet_Ici]
-    simp only [lintegral_add_measure, lintegral_smul_measure, lintegral_dirac,
-      EuclideanSpace.volume_ball_fin_two, ENNReal.smul_def, smul_eq_mul]
-    rw [indicator_of_notMem (by norm_num), indicator_of_mem (by norm_num [mem_Ici]), mul_zero,
-      zero_add, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_ofNat 2,
-      ← ENNReal.ofReal_inv_of_pos two_pos, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_pow (by norm_num),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    push_cast
-    ring
+    rw [radiusTail_def, lintegral_two_atom _ measurableSet_Ici]
+    have htail : (2⁻¹ : ℝ≥0∞) * (ENNReal.ofReal 4 ^ 2) = 8 := by
+      rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
+        ← ENNReal.ofReal_pow (by norm_num), ← ENNReal.ofReal_mul (by positivity),
+        ← ENNReal.ofReal_ofNat 8]
+      congr 1
+      norm_num
+    rw [ite_eq_right (by norm_num [mem_Ici]), ite_eq_left (by norm_num [mem_Ici]), mul_zero,
+      zero_add, htail, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow, one_mul]
+    have hcoef : (2⁻¹ : ℝ≥0∞) ^ 2 * 8 = 2 := by
+      rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
+        ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 8,
+        ← ENNReal.ofReal_mul (by positivity)]
+      congr 1
+      norm_num
+    rw [mul_right_comm, hcoef, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   rw [h1, h2] at h
   exact ⟨h.1, h.2.1⟩
 
 /-- For the same radii, only the balls of radius `4` are larger than `2`, and one of them is centred
 in the ball of radius `2` about the origin with probability `1 - exp (-2 π γ)`. -/
-theorem booleanLaw_inner_gt_two (γ : ℝ≥0) :
+theorem booleanLaw_setOf_two_lt_innerRadius (γ : ℝ≥0) :
     booleanLaw 2 γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
       {μ | ENNReal.ofReal 2 < μ.innerRadius} =
         1 - ENNReal.expNeg (γ * ENNReal.ofReal (2 * Real.pi)) := by
   simp only [ofReal_lt_innerRadius_iff]
-  rw [(booleanLaw_oneBall one_le_two γ _ one_pos 2).2.2, ← lintegral_indicator measurableSet_Ioi]
-  simp only [lintegral_add_measure, lintegral_smul_measure, lintegral_dirac]
-  rw [indicator_of_notMem (by norm_num), indicator_of_mem (by norm_num [mem_Ioi]), smul_zero,
-    zero_add, EuclideanSpace.volume_ball_fin_two, ENNReal.smul_def, smul_eq_mul,
-    ← ENNReal.ofReal_coe_nnreal (p := 2⁻¹), ← ENNReal.ofReal_pow (by norm_num),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 5
-  push_cast
-  ring
+  rw [(booleanLaw_oneBall one_le_two γ _ one_pos 2).2.2]
+  have h : ∫⁻ ρ in Ioi (2 : ℝ), volume (ball (0 : EuclideanSpace ℝ (Fin 2)) (ρ / 2))
+      ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) =
+        ENNReal.ofReal (2 * Real.pi) := by
+    rw [lintegral_two_atom _ measurableSet_Ioi]
+    rw [ite_eq_right (by norm_num [mem_Ioi]), ite_eq_left (by norm_num [mem_Ioi]),
+      mul_zero, zero_add, EuclideanSpace.volume_ball_fin_two,
+      half_mul_ofReal_pi_mul_sq _ (by positivity)]
+    congr 1
+    ring
+  rw [h]
 
 /-- Negative control for `d ≥ 1` in `TauCeti.booleanLaw_oneBall`: on a point, with balls of radius
 `1`, some ball covers `ball 0 2` with positive probability, while the formula gives `0`. -/

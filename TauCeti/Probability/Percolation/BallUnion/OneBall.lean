@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Haar.BallIntegral
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Inequality
+public import TauCeti.Probability.PointProcess.Poisson.Laplace
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
 # One ball covering a ball in the Poisson Boolean model
@@ -28,15 +29,17 @@ of the radius makes the balls cover the space and makes the moments of the clust
 
 ## Main results
 
-* `TauCeti.Probability.IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero`: for `r > 0`, some
-  ball contains `ball 0 r` with probability `1 - expNeg (γ ∫ m (closedBall 0 (ρ - r)) ν(dρ))`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero_eq`: for `r > 0`,
+  some ball contains `ball 0 r` with probability `1 - expNeg (γ ∫ m (closedBall 0 (ρ - r)) ν(dρ))`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.le_measure_ball_subset_ball_ne_zero`: for a Haar
   measure `m` in dimension `d`, and every `r`, this is at least
   `1 - expNeg (γ 2⁻ᵈ m (ball 0 1) ∫_{[2 r, ∞)} ρ ^ d ν(dρ))`.
-* `TauCeti.Probability.IsPoissonRandomMeasure.measure_inner_ne_zero`: for every real `a`, some ball
-  of radius `ρ > a` is centred in `ball 0 (ρ / 2)` with probability
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_setOf_lt_and_norm_lt_ne_zero_eq`:
+  for every real `a`, some ball of radius `ρ > a` is centred in `ball 0 (ρ / 2)` with probability
   `1 - expNeg (γ ∫_{(a, ∞)} m (ball 0 (ρ / 2)) ν(dρ))`.
 * `MeasureTheory.Measure.ofReal_lt_innerRadius_iff`: the last event is `{ENNReal.ofReal a < A}`.
+* `MeasureTheory.Measure.measurable_innerRadius`, `MeasureTheory.Measure.innerRadius_mono`:
+  the radius is measurable and increases when the configuration grows.
 * `MeasureTheory.Measure.eball_innerRadius_subset_originCluster`,
   `MeasureTheory.Measure.innerRadius_le_clusterDiam`: the ball of radius `A / 2` about the origin
   lies in its cluster, whose diameter is at least `A`.
@@ -106,28 +109,39 @@ section Inner
 
 variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
 
-/-- The set of balls of radius `ρ > a` centred in `ball 0 (ρ / 2)` is measurable. -/
-theorem measurableSet_setOf_lt_and_norm_lt [OpensMeasurableSpace E] (a : ℝ) :
-    MeasurableSet {p : E × ℝ | a < p.2 ∧ ‖p.1‖ < p.2 / 2} := by
-  rw [ofPred_and]
-  exact (measurableSet_lt measurable_const measurable_snd).inter
+/-- For a measurable set of radii, the balls centred in the ball of half their radius
+form a measurable set. -/
+theorem measurableSet_setOf_mem_and_norm_lt [OpensMeasurableSpace E] {s : Set ℝ}
+    (hs : MeasurableSet s) : MeasurableSet {p : E × ℝ | p.2 ∈ s ∧ ‖p.1‖ < p.2 / 2} :=
+  (measurable_snd hs).inter
     (measurableSet_lt (continuous_norm.measurable.comp measurable_fst)
       (measurable_snd.div_const 2))
+
+/-- The intensity of balls whose radii belong to a measurable set and whose centres lie in
+the ball of half their radius is the integral of the measures of those half-radius balls. -/
+theorem prod_setOf_mem_and_norm_lt [OpensMeasurableSpace E] (m : Measure E) [SFinite m]
+    (ν : Measure ℝ) [SFinite ν] {s : Set ℝ} (hs : MeasurableSet s) :
+    m.prod ν {p | p.2 ∈ s ∧ ‖p.1‖ < p.2 / 2} = ∫⁻ ρ in s, m (ball 0 (ρ / 2)) ∂ν := by
+  rw [prod_apply_symm (measurableSet_setOf_mem_and_norm_lt hs), ← lintegral_indicator hs]
+  refine lintegral_congr fun ρ ↦ ?_
+  by_cases h : ρ ∈ s
+  · rw [indicator_of_mem h]
+    congr 1
+    ext c
+    simp [h]
+  · simp [h]
+
+/-- The set of balls of radius `ρ > a` centred in `ball 0 (ρ / 2)` is measurable. -/
+theorem measurableSet_setOf_lt_and_norm_lt [OpensMeasurableSpace E] (a : ℝ) :
+    MeasurableSet {p : E × ℝ | a < p.2 ∧ ‖p.1‖ < p.2 / 2} :=
+  measurableSet_setOf_mem_and_norm_lt (s := Ioi a) measurableSet_Ioi
 
 /-- The balls of radius `ρ > a` centred in `ball 0 (ρ / 2)` have intensity
 `∫⁻ ρ in Ioi a, m (ball 0 (ρ / 2)) ∂ν`. -/
 theorem prod_setOf_lt_and_norm_lt [OpensMeasurableSpace E] (m : Measure E) [SFinite m]
     (ν : Measure ℝ) [SFinite ν] (a : ℝ) :
-    m.prod ν {p | a < p.2 ∧ ‖p.1‖ < p.2 / 2} = ∫⁻ ρ in Ioi a, m (ball 0 (ρ / 2)) ∂ν := by
-  rw [prod_apply_symm (measurableSet_setOf_lt_and_norm_lt a),
-    ← lintegral_indicator measurableSet_Ioi]
-  refine lintegral_congr fun ρ ↦ ?_
-  by_cases h : a < ρ
-  · rw [indicator_of_mem (mem_Ioi.2 h)]
-    congr 1
-    ext c
-    simp [h]
-  · simp [h]
+    m.prod ν {p | a < p.2 ∧ ‖p.1‖ < p.2 / 2} = ∫⁻ ρ in Ioi a, m (ball 0 (ρ / 2)) ∂ν :=
+  prod_setOf_mem_and_norm_lt m ν measurableSet_Ioi
 
 /-! ### The largest radius of a ball centred well inside itself -/
 
@@ -176,6 +190,28 @@ theorem ofReal_lt_innerRadius_iff {a : ℝ} :
     have hpos : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity
     exact (ENNReal.ofReal_lt_ofReal_iff (by linarith [le_max_right a 0])).2
       (by linarith [le_max_left a 0])
+
+/-- The largest inner-ball radius grows when the configuration grows. -/
+@[gcongr]
+theorem innerRadius_mono {ν : Measure (E × ℝ)} (h : μ ≤ ν) :
+    μ.innerRadius ≤ ν.innerRadius := by
+  rw [innerRadius_def, innerRadius_def]
+  exact iSup₂_le fun a ha ↦ le_iSup₂ (f := fun (b : ℝ)
+    (_ : ν {p | b < p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0) ↦ ENNReal.ofReal b) a
+    (fun hz ↦ ha (le_antisymm ((h _).trans (le_of_eq hz)) bot_le))
+
+/-- The largest inner-ball radius is a measurable function of the configuration. -/
+@[fun_prop]
+theorem measurable_innerRadius [OpensMeasurableSpace E] :
+    Measurable (innerRadius : Measure (E × ℝ) → ℝ≥0∞) := by
+  refine measurable_of_Ioi fun t ↦ ?_
+  rcases eq_or_ne t ∞ with rfl | ht
+  · simp
+  lift t to ℝ≥0 using ht with a ha
+  rw [← ENNReal.ofReal_coe_nnreal]
+  simpa only [preimage, mem_Ioi, ofReal_lt_innerRadius_iff, mem_compl_iff, mem_singleton_iff] using
+    (measurable_coe (measurableSet_setOf_lt_and_norm_lt (a : ℝ)))
+      (measurableSet_singleton 0).compl
 
 variable [NormedSpace ℝ E]
 
@@ -228,21 +264,12 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {γ : ℝ≥0} {ν : Measure ℝ}
 
-/-- A Poisson random measure charges a measurable set `A` with probability `1 - expNeg (Λ A)`. -/
-theorem IsPoissonRandomMeasure.measure_apply_ne_zero_eq {X : Type*} [MeasurableSpace X]
-    {N : Ω → Measure X} {Λ : Measure X} (h : IsPoissonRandomMeasure P N Λ) {A : Set X}
-    (hA : MeasurableSet A) : P {ω | N ω A ≠ 0} = 1 - ENNReal.expNeg (Λ A) := by
-  have := h.isProbabilityMeasure
-  rw [← h.measure_apply_eq_zero_eq_expNeg hA]
-  exact prob_compl_eq_one_sub
-    ((measurable_coe hA).comp h.measurable (measurableSet_singleton 0))
-
 /-- **One ball covering a ball.** For `r > 0`, some ball of the Poisson Boolean model contains
 `ball 0 r` with probability `1 - expNeg (γ ∫ m (closedBall 0 (ρ - r)) ν(dρ))`. The space must be
 nontrivial: on a point every ball of positive radius contains `ball 0 r`. -/
-theorem IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Nontrivial E] [MeasurableSpace E] [OpensMeasurableSpace E] {m : Measure E}
-    [SFinite m] [SFinite ν] {N : Ω → Measure (E × ℝ)}
+theorem IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero_eq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {m : Measure E} [SFinite m] [SFinite ν] {N : Ω → Measure (E × ℝ)}
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) {r : ℝ} (hr : 0 < r) :
     P {ω | N ω {p | ball (0 : E) r ⊆ ball p.1 p.2} ≠ 0} =
       1 - ENNReal.expNeg (γ * ∫⁻ ρ, m (closedBall 0 (ρ - r)) ∂ν) := by
@@ -251,8 +278,9 @@ theorem IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero {E : Type*} [Nor
 
 /-- For every real `a`, some ball of radius `ρ > a` of the Poisson Boolean model has its centre in
 `ball 0 (ρ / 2)` with probability `1 - expNeg (γ ∫_{(a, ∞)} m (ball 0 (ρ / 2)) ν(dρ))`. -/
-theorem IsPoissonRandomMeasure.measure_inner_ne_zero {E : Type*} [SeminormedAddCommGroup E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {m : Measure E} [SFinite m] [SFinite ν]
+theorem IsPoissonRandomMeasure.measure_setOf_lt_and_norm_lt_ne_zero_eq
+    {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {m : Measure E} [SFinite m] [SFinite ν]
     {N : Ω → Measure (E × ℝ)} (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (a : ℝ) :
     P {ω | N ω {p | a < p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0} =
       1 - ENNReal.expNeg (γ * ∫⁻ ρ in Ioi a, m (ball 0 (ρ / 2)) ∂ν) := by
@@ -261,41 +289,6 @@ theorem IsPoissonRandomMeasure.measure_inner_ne_zero {E : Type*} [SeminormedAddC
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure]
-
-/-- For a Haar measure `m` in dimension `d`, the balls of radius `ρ / 2` about the origin,
-integrated over a set of radii `ρ > 0`, give `2⁻ᵈ m (ball 0 1)` times the integral of `ρ ^ d`. -/
-theorem setLIntegral_measure_ball_half (m : Measure E) [m.IsAddHaarMeasure] (ν : Measure ℝ)
-    {s : Set ℝ} (hpos : ∀ ρ ∈ s, 0 < ρ) :
-    ∫⁻ ρ in s, m (ball 0 (ρ / 2)) ∂ν =
-      2⁻¹ ^ finrank ℝ E * m (ball 0 1) * ∫⁻ ρ in s, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν := by
-  rw [← lintegral_const_mul _ (by fun_prop)]
-  have hae : ∀ᵐ ρ ∂ν.restrict s, 0 < ρ := by
-    have h0 : MeasurableSet {ρ : ℝ | ¬ 0 < ρ} :=
-      (measurableSet_lt measurable_const measurable_id).compl
-    have h1 : {ρ : ℝ | ¬ 0 < ρ} ∩ s = ∅ :=
-      eq_empty_of_forall_notMem fun ρ hρ ↦ hρ.1 (hpos ρ hρ.2)
-    rw [ae_iff, Measure.restrict_apply h0, h1, measure_empty]
-  refine lintegral_congr_ae (hae.mono fun ρ hρ0 ↦ ?_)
-  beta_reduce
-  rw [addHaar_ball_of_pos m 0 (half_pos hρ0), ENNReal.ofReal_pow (by positivity), div_eq_inv_mul,
-    ENNReal.ofReal_mul (by positivity), mul_pow, ENNReal.ofReal_inv_of_pos zero_lt_two,
-    ENNReal.ofReal_ofNat]
-  ring
-
-/-- For `ρ > 0` the ball of radius `ρ / 2` about the origin has measure `2⁻ᵈ m (ball 0 1) ρ ^ d`.
-For every `ρ` this is at most the measure of the space. -/
-private theorem mul_ofReal_pow_le_measure_univ (m : Measure E) [m.IsAddHaarMeasure] (ρ : ℝ) :
-    2⁻¹ ^ finrank ℝ E * m (ball 0 1) * ENNReal.ofReal ρ ^ finrank ℝ E ≤ m univ := by
-  have h : (2⁻¹ * ENNReal.ofReal ρ) ^ finrank ℝ E ≤ ENNReal.ofReal (max ρ 1) ^ finrank ℝ E := by
-    refine pow_le_pow_left₀ zero_le ?_ _
-    exact (mul_le_of_le_one_left zero_le (by simp)).trans
-      (ENNReal.ofReal_le_ofReal (le_max_left ρ 1))
-  calc _ = (2⁻¹ * ENNReal.ofReal ρ) ^ finrank ℝ E * m (ball 0 1) := by ring
-    _ ≤ ENNReal.ofReal (max ρ 1) ^ finrank ℝ E * m (ball 0 1) := by gcongr
-    _ = m (ball 0 (max ρ 1)) := by
-        rw [addHaar_ball_of_pos m 0 (lt_max_of_lt_right one_pos : 0 < max ρ 1),
-          ENNReal.ofReal_pow (by positivity)]
-    _ ≤ m univ := measure_mono (subset_univ _)
 
 /-- **The lower bound for one ball covering a ball.** For a Haar measure `m` in dimension `d`, some
 ball contains `ball 0 r` with probability at least
@@ -316,21 +309,15 @@ theorem IsPoissonRandomMeasure.le_measure_ball_subset_ball_ne_zero [SFinite ν]
     · refine ⟨univ, .univ, fun p _ ↦ by simp [ball_eq_empty.2 hr], ?_⟩
       rw [← univ_prod_univ, prod_prod, ← lintegral_const]
       exact (setLIntegral_le_lintegral _ _).trans
-        (lintegral_mono fun ρ ↦ mul_ofReal_pow_le_measure_univ m ρ)
-    · have hm : MeasurableSet {p : E × ℝ | p.2 ∈ Ici (2 * r) ∧ ‖p.1‖ < p.2 / 2} :=
-        (measurable_snd measurableSet_Ici).inter
-          (measurableSet_lt measurable_fst.norm (measurable_snd.div_const 2))
-      refine ⟨_, hm, fun p hp ↦ ball_subset_ball' ?_, ?_⟩
+        (lintegral_mono fun ρ ↦ half_pow_mul_measure_ball_one_mul_ofReal_pow_le_measure_univ m ρ)
+    · refine ⟨{p | p.2 ∈ Ici (2 * r) ∧ ‖p.1‖ < p.2 / 2},
+        measurableSet_setOf_mem_and_norm_lt measurableSet_Ici,
+        fun p hp ↦ ball_subset_ball' ?_, ?_⟩
       · rw [dist_zero_left]
         linarith [hp.2, mem_Ici.1 hp.1]
       · rw [lintegral_const_mul _ (by fun_prop), ← setLIntegral_measure_ball_half m ν
           fun ρ hρ ↦ (show 0 < 2 * r by positivity).trans_le hρ,
-          prod_apply_symm hm, ← lintegral_indicator measurableSet_Ici]
-        refine lintegral_mono fun ρ ↦ ?_
-        by_cases hρ : ρ ∈ Ici (2 * r)
-        · rw [indicator_of_mem hρ]
-          exact measure_mono fun c hc ↦ ⟨hρ, mem_ball_zero_iff.1 hc⟩
-        · simp [hρ]
+          prod_setOf_mem_and_norm_lt m ν measurableSet_Ici]
   refine le_trans ?_ (measure_mono (s := {ω | N ω A ≠ 0}) fun ω hω h0 ↦
     hω (measure_mono_null hsub h0))
   rw [h.measure_apply_ne_zero_eq hA, smul_apply, ENNReal.smul_def, smul_eq_mul]
@@ -363,6 +350,6 @@ theorem booleanLaw_oneBall {d : ℕ} (hd : 1 ≤ d) (γ : ℝ≥0) (ν : Measure
   have h := isPoissonRandomMeasure_booleanLaw d γ ν
   have hle := h.le_measure_ball_subset_ball_ne_zero r
   rw [finrank_euclideanSpace_fin] at hle
-  exact ⟨h.measure_ball_subset_ball_ne_zero hr, hle, h.measure_inner_ne_zero a⟩
+  exact ⟨h.measure_ball_subset_ball_ne_zero_eq hr, hle, h.measure_setOf_lt_and_norm_lt_ne_zero_eq a⟩
 
 end TauCeti
