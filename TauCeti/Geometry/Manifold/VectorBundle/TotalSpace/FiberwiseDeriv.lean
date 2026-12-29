@@ -33,6 +33,8 @@ smooth vector fields along `(Φ ·).2`. It uses no connection on `V`.
 
 * `TauCeti.Manifold.fiberwiseDeriv_apply`: `L_w b` is the second component of the image under
   `dΦ_w` of the velocity of the line `r ↦ w + r • b` in the fibre.
+* `TauCeti.Manifold.mk_fiberwiseDeriv_eq`: `L_w b` is the velocity at `0` of the curve
+  `r ↦ (Φ (w + r • b)).2`.
 * `TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply`: `L_w` sends smooth fields to smooth fields.
 -/
 
@@ -78,8 +80,10 @@ theorem fiberwiseDeriv_apply (Φ : TotalSpace F V → M × N) (w : TotalSpace F 
   -- sides are the second component of `dΦ_w (0, b)`, for `b` read in the trivialization.
   rfl
 
-/-- The fibre derivative as the velocity at `0` of the curve `r ↦ (Φ (w + r • b)).2`. -/
-private theorem mk_fiberwiseDeriv_eq {Φ : TotalSpace F V → M × N} {w : TotalSpace F V}
+/-- The fibre derivative as the velocity at `0` of the curve `r ↦ (Φ (w + r • b)).2`. The base
+points of the two tangent vectors are equal, but not by definition, so this is an equality in the
+tangent bundle. -/
+theorem mk_fiberwiseDeriv_eq {Φ : TotalSpace F V → M × N} {w : TotalSpace F V}
     (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w) (b : V w.proj) :
     (⟨(Φ w).2, fiberwiseDeriv I I' Φ w b⟩ : TangentBundle I' N) =
       ⟨(Φ (TotalSpace.mk' F w.proj (w.snd + (0 : ℝ) • b))).2,
