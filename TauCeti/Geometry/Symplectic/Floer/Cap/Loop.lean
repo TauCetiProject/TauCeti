@@ -467,6 +467,18 @@ protected theorem neg_vsub_eq_vsub_rev (q' q : SphericalCapClass ω c γ) :
     have : Nonempty (RawCap γ) := ⟨D⟩
     rw [mk_vsub_mk, mk_vsub_mk, ← map_neg, _root_.neg_vsub_eq_vsub_rev]
 
+/-- The classes of the period group by which cap classes differ add up. Unlike the torsor lemma
+`vsub_add_vsub_cancel`, this needs no path-connectedness. -/
+@[simp]
+protected theorem vsub_add_vsub_cancel (q₁ q₂ q₃ : SphericalCapClass ω c γ) :
+    (q₁ -ᵥ q₂) + (q₂ -ᵥ q₃) = q₁ -ᵥ q₃ := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with | h D₂ =>
+  induction q₃ using induction_on with
+  | h D₃ =>
+    have : Nonempty (RawCap γ) := ⟨D₁⟩
+    rw [mk_vsub_mk, mk_vsub_mk, mk_vsub_mk, ← map_add, _root_.vsub_add_vsub_cancel]
+
 /-- **A map of cap classes covering a surjection of raw caps is a bijection** when it changes the
 class by which two cap classes differ by a map `φ` of the period group vanishing only at zero. -/
 theorem bijective_of_vsub {y : X} {γ' : Ω X y} {f : RawCap γ → RawCap γ'}

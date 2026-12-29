@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
 
 /-!
 # L-parameters with relatively discrete coefficients
@@ -48,6 +51,10 @@ that the two definitions agree.
   lift.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
+* `TauCeti.LParameter.isLocallyConstant_of_hasUnitProOrder`: if `R` is a noetherian ring
+  with the `I`-adic topology for an ideal `I` in the Jacobson radical, `H` is of finite type and the
+  action of `Γ` has open kernel, every L-parameter of a group with a compact open subgroup of
+  invertible pro-order is locally constant.
 
 ## References
 
@@ -360,5 +367,33 @@ theorem LParameter.isLocallyConstant [ContinuousAdd R] {ρ : Q →* Aut H} {η :
     (hA : ∀ a : A, IsOpen (Ideal.torsionOf R A a : Set R))
     (φ : LParameter ρ η A) : IsLocallyConstant φ :=
   (isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf hA).1 φ.isCondensedFamily
+
+/-- **L-parameters of a group with a compact open subgroup of invertible pro-order are locally
+constant.** Let `R` be a noetherian ring with the `I`-adic topology for an ideal `I` in the Jacobson
+radical, for instance `ℤ_ℓ`, and let `H` be of finite type. Let the action `ρ ∘ η` of `Γ` have
+open kernel, and let `P` be a compact open subgroup whose pro-order is invertible in `R`, for
+instance a pro-`p` group with `p ≠ ℓ`. There is no condition on the algebra `A`. If `R` is compact
+and Hausdorff, then `I` can be the Jacobson radical, by `IsNoetherianRing.isAdic_jacobson`. -/
+theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsNoetherianRing R]
+    [Algebra.FiniteType R H] [SeparatelyContinuousMul Γ] {I : Ideal R} (hI : IsAdic I)
+    (hIj : I ≤ Ring.jacobson R) {ρ : Q →* Aut H} {η : Γ →ₜ* Q}
+    (hη : IsOpen ((ρ.comp (η : Γ →* Q)).ker : Set Γ)) {P : Subgroup Γ}
+    (hPo : IsOpen (P : Set Γ)) (hPc : IsCompact (P : Set Γ)) (hP : HasUnitProOrder R P)
+    (φ : LParameter ρ η A) : IsLocallyConstant φ := by
+  have := isCompact_iff_compactSpace.1 hPc
+  -- The same cocycle, for the action of `Γ` on `H` instead of the action of `Q`.
+  let c : CrossedCocycle ((pointsAction (.id (Aut H)) A).comp (ρ.comp (η : Γ →* Q))) :=
+    φ.toCrossedCocycle.comapOfEq (.id Γ) <| by ext; simp
+  have hc (γ : Γ) : c γ = φ γ := by simp [c]
+  have hcut := (CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff_forall_fgContinuous
+    (c := c) hI hIj hPc hP (hη.preimage continuous_subtypeVal)).2 fun h ↦ by
+      simpa [hc] using fgContinuousOnCompacts_iff_fgContinuous.1
+        (isCondensedFamily_iff.1 (φ.isCondensedFamily.comp continuous_subtypeVal) h)
+  have hopen : IsOpen (c.wildCutoff P : Set Γ) := by
+    rw [← Subgroup.map_subgroupOf_eq_of_le CrossedCocycle.wildCutoff_le_left, Subgroup.coe_map]
+    exact hPo.isOpenMap_subtypeVal _ hcut
+  exact (CrossedCocycle.isLocallyConstant_iff_isOpen_ker (c := φ.toCrossedCocycle)).2 <|
+    Subgroup.isOpen_mono (fun γ h ↦ CrossedCocycle.mem_ker.2 <|
+      (hc γ).symm.trans (CrossedCocycle.apply_eq_one_of_mem_wildCutoff h)) hopen
 
 end TauCeti

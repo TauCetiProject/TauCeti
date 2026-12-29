@@ -38,9 +38,12 @@ consequences.
   and `m < n`, the weight `m` component of `g v` vanishes for `g` in `P(l)`
   (`BialgHom.map_cocharacterWeightProj_coact_eq_zero_of_lt`). For `v ∈ Fᵃ V` the component `pₐ(g v)`
   is the constant coefficient of the conjugate acting on `pₐ(v)`
-  (`BialgHom.map_cocharacterWeightProj_coact_of_mem_weightFiltration`). So if `Fᵃ V = V` and the
-  centralizer acts on `V_a` through a character, then `P(l)` acts through a character on the
-  functionals that factor through `pₐ`
+  (`BialgHom.map_cocharacterWeightProj_coact_of_mem_weightFiltration`). So the points of `P(l)` act
+  on the graded pieces through the limit `P(l) → Z(l)`
+  (`BialgHom.cocharacterWeightProj_basePointsRepresentation`), and so does every linear functional
+  on the coordinate algebra of `P(l)` (`BialgHom.cocharacterWeightProj_convolutionAction`). If
+  `Fᵃ V = V` and the centralizer acts on `V_a` through a character, then `P(l)` acts through a
+  character on the functionals that factor through `pₐ`
   (`BialgHom.comp_cocharacterWeightProj_mem_semiInvariantFunctionals`).
 * `U(l)` acts trivially on the graded pieces of this filtration. For `v` of weight `n`, the
   weight `n` component of `g v` is `v` for `g` in `U(l)`
@@ -112,22 +115,22 @@ theorem conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
     ← l.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace hv,
     ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
-/-- Let `h` be a function which has weight `n` under right translation and is invariant under left
-translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t⁻ⁿ`, so the only
-nonzero coefficient of the conjugation family of `h` is the one of degree `-n`, which is `h`. -/
+/-- Let `h` be a function which has weight `n` under right translation and weight `m` under left
+translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t ^ (m - n)`, so
+the only nonzero coefficient of the conjugation family of `h` is the one of degree `m - n`, which
+is `h`. -/
 theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
-    (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {h : H}
+    (l : H →ₐc[R] LaurentPolynomial R) {m n : ℤ} {h : H}
     (hh : h ∈ l.cocharacterWeightSpace H n)
-    (hinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) (j : ℤ) :
-    conjugationCoeff l j h = if n + j = 0 then h else 0 := by
+    (hm : l.toLinearMap.rTensor H (Coalgebra.comul h) = LaurentPolynomial.T m ⊗ₜ[R] h) (j : ℤ) :
+    conjugationCoeff l j h = if n + j = m then h else 0 := by
   have key := l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
     (Coalgebra.counit (R := R) (A := H)) hh j
   rw [matrixCoefficient_counit_self] at key
   rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
-    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
-  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
-  simp only [LaurentPolynomial.lcoeff_apply, LaurentPolynomial.coeff_one]
-  split_ifs <;> simp_all
+    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hm]
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, LaurentPolynomial.lcoeff_apply]
+  split_ifs with hj <;> simp [LaurentPolynomial.T_apply, hj]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
@@ -175,6 +178,57 @@ theorem map_cocharacterWeightProj_coact_of_mem_weightFiltration
       exact l.map_cocharacterWeightProj_coact_eq_zero_of_lt hq h hv
   · intro x y hx hy
     simp only [map_add, hx, hy]
+
+/-- **Functionals on the dynamic parabolic preserve the weight filtration.** Let `f` be a linear
+functional on `H` that vanishes on the defining ideal of `P(l)`, such as a point of `P(l)` or a
+tangent vector to `P(l)` at the identity. Its action `v ↦ ∑ f(v₁) v₀` maps every step `F^a V` of the
+weight filtration into itself. -/
+theorem convolutionAction_mem_weightFiltration (l : H →ₐc[R] LaurentPolynomial R)
+    {f : WithConv (H →ₗ[R] R)} (hf : ∀ h ∈ parabolicDefiningHopfIdeal l, f.ofConv h = 0) {a : ℤ}
+    {v : V} (hv : v ∈ l.weightFiltration V a) :
+    convolutionAction (M := V) f v ∈ l.weightFiltration V a := by
+  refine l.weightFiltration_induction_on hv (fun i hi v hv ↦ ?_) fun x y hx hy ↦ by
+    rw [map_add]
+    exact add_mem hx hy
+  refine l.mem_weightFiltration_iff.mpr fun m hm ↦ ?_
+  have h := l.map_cocharacterWeightProj_coact_eq_zero_of_lt hf (hm.trans_le hi) hv
+  simpa only [LinearMap.tensorComponent_map, LinearMap.id_comp, map_zero,
+    ← convolutionAction_apply] using congrArg (LinearMap.tensorComponent LinearMap.id) h
+
+/-- **Functionals on the dynamic parabolic act on the graded pieces through the limit.** Let `f` be
+a linear functional on `H` that vanishes on the defining ideal of `P(l)`, such as a point of `P(l)`
+or a tangent vector to `P(l)` at the identity. For `v` in the step `F^a V` of the weight filtration,
+the component of weight `a` of the action of `f` on `v` is the action on the component of weight `a`
+of `v` of the functional `f ∘ c₀`, where `c₀` is the constant coefficient of universal
+conjugation. -/
+theorem cocharacterWeightProj_convolutionAction (l : H →ₐc[R] LaurentPolynomial R)
+    {f : WithConv (H →ₗ[R] R)} (hf : ∀ h ∈ parabolicDefiningHopfIdeal l, f.ofConv h = 0) {a : ℤ}
+    {v : V} (hv : v ∈ l.weightFiltration V a) :
+    l.cocharacterWeightProj V a (convolutionAction (M := V) f v) =
+      convolutionAction (M := V) (toConv (f.ofConv ∘ₗ conjugationCoeff l 0))
+        (l.cocharacterWeightProj V a v) := by
+  have h := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration hf hv
+  rw [convolutionAction_apply, convolutionAction_apply, ofConv_toConv]
+  simpa only [LinearMap.tensorComponent_map, LinearMap.tensorComponent_lTensor,
+    LinearMap.id_comp] using congrArg (LinearMap.tensorComponent LinearMap.id) h
+
+/-- **The dynamic parabolic acts on the graded pieces of the weight filtration through the limit.**
+For a point `g` of `P(l)` and a vector `v` in the step `F^a V`, the component of weight `a` of
+`g · v` is `g₀ · vₐ`, where `g₀` is the limit of `l(t) g l(t)⁻¹` at `t = 0` and `vₐ` is the
+component of weight `a` of `v`. -/
+theorem cocharacterWeightProj_basePointsRepresentation (l : H →ₐc[R] LaurentPolynomial R)
+    (g : parabolic R l) {a : ℤ} {v : V} (hv : v ∈ l.weightFiltration V a) :
+    l.cocharacterWeightProj V a (basePointsRepresentation V (g : WithConv (H →ₐ[R] R)) v) =
+      basePointsRepresentation V (limit R l g) (l.cocharacterWeightProj V a v) := by
+  have hP {g : WithConv (H →ₐ[R] R)} (hg : g ∈ parabolic R l) :
+      ∀ h ∈ parabolicDefiningHopfIdeal l, g.ofConv h = 0 := by
+    rwa [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+      CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg
+  rw [basePointsRepresentation_eq_convolutionAction, basePointsRepresentation_eq_convolutionAction,
+    l.cocharacterWeightProj_convolutionAction (hP g.property) hv]
+  congr 2
+  refine WithConv.ext (LinearMap.ext fun h ↦ ?_)
+  simp [limit_apply_eq_coeff_conjugate, coeff_conjugate, -conjugate_apply]
 
 /-- **Functionals on the piece of lowest weight are semi-invariant for the dynamic parabolic.** Let
 no weight of `V` be below `a`, and let the limit of `l(t) g l(t)⁻¹` at `t = 0` multiply the vectors

@@ -43,6 +43,7 @@ after `open scoped TauCeti.ManifoldWeakWhitney`.
 * `TauCeti.SmoothForm.isEmbedding_tangentBundleMap`: one-forms are a subspace of the smooth
   functions on the tangent bundle.
 * `TauCeti.SmoothForm.continuous_eval_weakWhitney`: joint continuity of evaluation.
+* `TauCeti.SmoothForm.continuous_sub_weakWhitney`: subtraction is continuous.
 * `TauCeti.SmoothForm.continuous_mpullback_weakWhitney`: pullback is continuous.
 * `TauCeti.SmoothForm.tendsto_weakWhitney_of_eventually_contMDiffAt`: convergence of one-forms given
   near every point by a jointly smooth family.
@@ -80,6 +81,13 @@ def tangentBundleMap (α : SmoothForm I M F 1) : C^∞⟮I.tangent, TangentBundl
 theorem tangentBundleMap_apply (α : SmoothForm I M F 1) (v : TangentBundle I M) :
     tangentBundleMap α v = α.val v.proj ![v.snd] :=
   (rfl)
+
+/-- The function on the tangent bundle of a difference of one-forms is the difference of the
+functions. -/
+@[simp]
+theorem tangentBundleMap_sub (α β : SmoothForm I M F 1) :
+    tangentBundleMap (α - β) = tangentBundleMap α - tangentBundleMap β :=
+  ContMDiffMap.ext fun _ ↦ rfl
 
 /-- A smooth one-form is determined by its function on the tangent bundle. -/
 theorem tangentBundleMap_injective :
@@ -123,6 +131,14 @@ theorem continuous_eval_weakWhitney [LocallyCompactSpace E] :
     Continuous fun q : SmoothForm I M F 1 × TangentBundle I M ↦ q.1.val q.2.proj ![q.2.snd] :=
   ContMDiffMap.continuous_eval_manifoldWeakWhitney.comp
     (isEmbedding_tangentBundleMap.continuous.prodMap continuous_id)
+
+/-- **Subtraction of one-forms is jointly continuous.** -/
+theorem continuous_sub_weakWhitney :
+    Continuous fun p : SmoothForm I M F 1 × SmoothForm I M F 1 ↦ p.1 - p.2 := by
+  refine isEmbedding_tangentBundleMap.isInducing.continuous_iff.2 ?_
+  simp only [comp_def, tangentBundleMap_sub]
+  exact ContMDiffMap.continuous_sub_manifoldWeakWhitney.comp
+    (isEmbedding_tangentBundleMap.continuous.prodMap isEmbedding_tangentBundleMap.continuous)
 
 /-- **Pullback of one-forms along a smooth map is continuous**: it is composition with the tangent
 map. -/
