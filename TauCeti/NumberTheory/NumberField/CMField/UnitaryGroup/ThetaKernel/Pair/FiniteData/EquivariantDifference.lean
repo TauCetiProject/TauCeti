@@ -435,13 +435,11 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
     simp [GeneralLinearGroup.val_det_apply]
   rw [colReading_compactlySupportedRep, hT _ _ hp', map_smul, Pi.smul_apply, smul_eq_mul, hΛ, hdet,
     W.rowCharacter_mul_thetaLarge h₄ h₇ hθ v h hν hS σ f hg x, hT _ _ hp, hΛ f hs]
-  -- the translate vanishes unless `xᵀ` has a left inverse
-  intro y hy
-  rw [← congrFun (comp_rowReadingHomeomorph_mul_right σ _ f) y] at hy
-  have := mul_mem_unimodularFrames (inverseTranspose (GeneralLinearGroup.reindex _ σ.symm
-    (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))) (hs _ hy)
-  rwa [coe_inverseTranspose, ← transpose_mul, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
-    Units.val_one, Matrix.mul_one] at this
+  -- the translate vanishes unless `xᵀ` has a left inverse, since it is in a same-section pair
+  obtain ⟨-, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp'
+  refine fun y hy ↦ hs' y ?_
+  rw [Pi.smul_apply]
+  exact smul_ne_zero (MulChar.apply_ne_zero_iff.mpr (Matrix.isUnits_det_units _)) hy
 
 /-- **The large theta integral as an equivariant lift.** For a split tame character `ν` on `S`,
 `v` of finite moments and a finite measure on `[U(V)]`, there are a space `M` of functions of the
