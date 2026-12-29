@@ -293,9 +293,10 @@ private theorem yun_state (hf : f ≠ 0)
     rw [yunW_add_two, hg, hw, (yun_step f (i + 1)).2,
       mul_div_cancel_left₀ _ (squarefreeFactor_ne_zero f _)]
 
-/-- Yun's invariants for separable irreducible factors whose multiplicities are below the
-characteristic when it is positive. The first polynomial retains one copy of each remaining
-factor and the second, after subtracting the derivative, has weights `j - i`. -/
+/-- Yun's invariants for `1 ≤ i` when the irreducible factors are separable and, in positive
+characteristic, their multiplicities are below the characteristic. The first polynomial retains
+one copy of each remaining factor and the second, after subtracting the derivative, has weights
+`j - i`. -/
 theorem yun_invariants_of_separable
     (h : ∀ p ∈ normalizedFactors f, p.Separable ∧
       (ringChar F = 0 ∨ (normalizedFactors f).count p < ringChar F)) {i : ℕ} (hi : 1 ≤ i) :
@@ -310,8 +311,9 @@ theorem yun_invariants_of_separable
   obtain ⟨hv, hw, -⟩ := yun_state hf h k
   exact ⟨hv, hw⟩
 
-/-- Yun's algorithm recovers every squarefree factor of a nonzero polynomial with separable
-irreducible factors and, in positive characteristic, multiplicities below the characteristic. -/
+/-- For `1 ≤ i`, Yun's algorithm recovers `squarefreeFactor f i` when `f` is nonzero, its
+irreducible factors are separable and, in positive characteristic, their multiplicities are
+below the characteristic. -/
 theorem yunFactor_eq_squarefreeFactor_of_separable (hf : f ≠ 0)
     (h : ∀ p ∈ normalizedFactors f, p.Separable ∧
       (ringChar F = 0 ∨ (normalizedFactors f).count p < ringChar F)) {i : ℕ} (hi : 1 ≤ i) :
@@ -319,26 +321,8 @@ theorem yunFactor_eq_squarefreeFactor_of_separable (hf : f ≠ 0)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i ≠ 0)
   exact (yun_state hf h k).2.2
 
-private theorem yun_hypotheses_of_natDegree
-    (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) :
-    ∀ p ∈ normalizedFactors f, p.Separable ∧
-      (ringChar F = 0 ∨ (normalizedFactors f).count p < ringChar F) := by
-  intro p hp
-  have hirr := irreducible_of_normalized_factor p hp
-  rcases hchar with hc | hc
-  · refine ⟨hirr.separable_of_not_dvd ?_, Or.inl hc⟩
-    rw [hc, zero_dvd_iff]
-    exact hirr.natDegree_pos.ne'
-  · have hf : f ≠ 0 := by
-      rintro rfl
-      simp at hp
-    have hdeg := natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hp) hf
-    exact ⟨hirr.separable_of_not_dvd (Nat.not_dvd_of_pos_of_lt hirr.natDegree_pos
-      (hdeg.trans_lt hc)), Or.inr ((Multiset.count_le_card p _).trans_lt
-        ((card_normalizedFactors_le_natDegree f).trans_lt hc))⟩
-
-/-- **Yun's invariants.** In characteristic zero or above the degree, `yunV f i` is the
-leading coefficient times the product of the factors of multiplicities at least `i`.
+/-- **Yun's invariants.** In characteristic zero or above the degree, for `1 ≤ i`,
+`yunV f i` is the leading coefficient times the product of the factors of multiplicity ≥ `i`.
 In `yunW f i - derivative (yunV f i)` the corresponding derivative terms have weight `j - i`. -/
 theorem yun_invariants (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F)
     {i : ℕ} (hi : 1 ≤ i) :
@@ -347,13 +331,16 @@ theorem yun_invariants (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F)
         C f.leadingCoeff * ∑ j ∈ Icc i f.natDegree, ((j - i : ℕ) : F[X]) *
           derivative (squarefreeFactor f j) *
             ∏ k ∈ (Icc i f.natDegree).erase j, squarefreeFactor f k :=
-  yun_invariants_of_separable (yun_hypotheses_of_natDegree hchar) hi
+  yun_invariants_of_separable
+    (separable_and_count_lt_ringChar_of_mem_normalizedFactors hchar) hi
 
-/-- **Correctness of Yun's algorithm.** In characteristic zero or above the degree, the gcd
-at each positive index is the monic product of the factors of exactly that multiplicity. -/
+/-- **Correctness of Yun's algorithm.** For a nonzero polynomial `f` in characteristic zero
+or above its degree, the gcd at each index `1 ≤ i` is the monic product of the irreducible
+factors of `f` of multiplicity `i`. -/
 theorem yunFactor_eq_squarefreeFactor (hf : f ≠ 0)
     (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) {i : ℕ} (hi : 1 ≤ i) :
     yunFactor f i = squarefreeFactor f i :=
-  yunFactor_eq_squarefreeFactor_of_separable hf (yun_hypotheses_of_natDegree hchar) hi
+  yunFactor_eq_squarefreeFactor_of_separable hf
+    (separable_and_count_lt_ringChar_of_mem_normalizedFactors hchar) hi
 
 end Polynomial

@@ -340,6 +340,26 @@ lemma card_normalizedFactors_le_natDegree (g : K[X]) :
       obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp hn
       exact (irreducible_of_normalized_factor p hp).natDegree_pos
 
+/-- If the characteristic is zero or exceeds the degree of `f`, each normalized factor of
+`f` is separable and, in positive characteristic, its multiplicity is below the characteristic. -/
+lemma separable_and_count_lt_ringChar_of_mem_normalizedFactors
+    (hchar : ringChar K = 0 ∨ f.natDegree < ringChar K) :
+    ∀ p ∈ normalizedFactors f, p.Separable ∧
+      (ringChar K = 0 ∨ (normalizedFactors f).count p < ringChar K) := by
+  intro p hp
+  have hirr := irreducible_of_normalized_factor p hp
+  rcases hchar with hc | hc
+  · refine ⟨hirr.separable_of_not_dvd ?_, Or.inl hc⟩
+    rw [hc, zero_dvd_iff]
+    exact hirr.natDegree_pos.ne'
+  · have hf : f ≠ 0 := by
+      rintro rfl
+      simp at hp
+    have hdeg := natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hp) hf
+    exact ⟨hirr.separable_of_not_dvd (Nat.not_dvd_of_pos_of_lt hirr.natDegree_pos
+      (hdeg.trans_lt hc)), Or.inr ((Multiset.count_le_card p _).trans_lt
+        ((card_normalizedFactors_le_natDegree f).trans_lt hc))⟩
+
 /-- The product of a duplicate-free multiset of monic irreducible polynomials is monic and
 squarefree, and its normalized factors are the multiset itself. -/
 theorem monic_squarefree_normalizedFactors_prod {s : Multiset K[X]}
