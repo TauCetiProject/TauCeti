@@ -33,14 +33,6 @@ open Filter Real Asymptotics
 
 namespace TauCeti.OneSidedBound.Parameters
 
-private theorem isBigO_log_of_eventually_abs_le {R : ℝ → ℝ} {B : ℝ}
-    (h : ∀ᶠ y : ℝ in atTop, |R y| ≤ log y ^ (-B)) :
-    R =O[atTop] (fun y ↦ log y ^ (-B)) := by
-  refine isBigO_iff.mpr ⟨1, ?_⟩
-  filter_upwards [h] with y hy
-  rw [one_mul, norm_eq_abs, norm_eq_abs]
-  exact hy.trans (le_abs_self _)
-
 private theorem long_cutoff_pos {x y : ℕ} {δ : ℝ} (hx : 1 < x) (hδ : 0 < δ)
     (hl : (x : ℝ) ^ δ - 1 ≤ log y) : 0 < y := by
   have hp := one_lt_rpow (by exact_mod_cast hx : (1 : ℝ) < x) hδ
@@ -90,9 +82,8 @@ theorem eventually_primeRemainder_natCast_le_of_totalRemainder_bound (P : Parame
   have hq : P.q₀.Coprime P.d := (P.coprime_q₁_d 0).coprime_dvd_left (P.q₀_dvd_q₁ 0)
   refine eventually_le_mul_rpow_natCast_of_two_cutoffs (by positivity : 0 ≤ B)
     (mul_nonneg (Nat.cast_nonneg _) hC) hε hη hg
-    (isBigO_log_of_eventually_abs_le (eventually_abs_primeRemainder_le_log_rpow P.d P.q₀ hd hq B))
-    (isBigO_log_of_eventually_abs_le (eventually_abs_primeRemainder_le_log_rpow P.d 1 hd
-      (Nat.coprime_one_left _) B)) ?_
+    (eventually_abs_primeRemainder_le_log_rpow P.d P.q₀ hd hq B).isBigO
+    (eventually_abs_primeRemainder_le_log_rpow P.d 1 hd (Nat.coprime_one_left _) B).isBigO ?_
   filter_upwards [hpos] with x hx
   obtain ⟨s, x₁, b, m, A, hx₁, hx_gt_one, hcut, hlog₁, hlogb, hm, hclass, hcard, hrem⟩ := hx
   have hx₀ := zero_lt_one.trans hx_gt_one

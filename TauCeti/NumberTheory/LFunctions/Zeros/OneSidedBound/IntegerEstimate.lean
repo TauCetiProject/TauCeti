@@ -29,18 +29,6 @@ open scoped Topology
 
 namespace TauCeti
 
-private theorem eventually_le_of_log_rpow_decay {f : ℝ → ℝ} {B r c : ℝ}
-    (hB : 0 ≤ B) (hr : 0 < r) (hc : 0 < c)
-    (hf : f =O[atTop] (fun y ↦ log y ^ (-B))) :
-    ∀ᶠ x : ℝ in atTop, f x ≤ c * x ^ r := by
-  obtain ⟨K, hK, hk⟩ := hf.exists_nonneg
-  filter_upwards [hk.bound, tendsto_log_atTop.eventually_ge_atTop 1,
-    eventually_const_mul_rpow_le_rpow hr (K / c)] with x hx hl h
-  rw [rpow_zero, mul_one] at h
-  simp only [norm_eq_abs, abs_of_nonneg (rpow_nonneg (zero_le_one.trans hl) (-B))] at hx
-  exact (le_abs_self _).trans <| hx.trans <| (mul_le_of_le_one_right hK
-    (rpow_le_one_of_one_le_of_nonpos hl (neg_nonpos.mpr hB))).trans ((div_le_iff₀' hc).mp h)
-
 /-- At a fixed short-cutoff exponent `ε`, a power `k` in the input costs
 `k * ε` in the conclusion. The unit rounding error in the scale does not
 change the leading coefficient. For `δ > 0`, both long-cutoff terms are lower order when
@@ -61,7 +49,9 @@ theorem eventually_le_mul_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ}
   case neg =>
     have hr : 0 < r := lt_of_le_of_lt
       (sub_nonneg.mpr ((mul_nonpos_of_nonpos_of_nonneg (not_lt.mp hδ) hB₀).trans hε.le)) hB
-    exact hcast.eventually (eventually_le_of_log_rpow_decay hB₀ hr (by positivity) hR)
+    exact hcast.eventually <|
+      (hR.trans_isLittleO (isLittleO_log_rpow_rpow_atTop (-B) hr)).eventually_le_mul
+        (by positivity) ((eventually_ge_atTop (0 : ℝ)).mono fun x hx ↦ rpow_nonneg hx r)
   have hpow : -δ * (B : ℝ) + max ε 0 < r := by
     rw [max_eq_left hε.le, neg_mul, add_comm, ← sub_eq_add_neg]
     exact hB
