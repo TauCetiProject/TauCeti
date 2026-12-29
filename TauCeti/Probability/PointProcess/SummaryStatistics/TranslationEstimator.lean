@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.SummaryStatistics.ReducedSecondMoment
-import Mathlib.MeasureTheory.Group.Prod
 
 /-!
 # The translation-corrected estimator of the reduced second moment measure
