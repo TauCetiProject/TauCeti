@@ -18,6 +18,11 @@ elements `σ i` that generates it and whose orders multiply to `|G|`
 distinguishes such a basis from an arbitrary finite generating family, whose orders multiply to a
 multiple of `|G|`; it is the input to determinant arguments over the group ring of `G`, where the
 order of each basis element appears as a diagonal entry.
+
+Applied to the quotient by a subgroup `H` of finite index of a commutative group `A`, and with the
+trivial generators dropped, it gives elements `a i` of `A` and integers `n i ≥ 2` with
+`∏ n i = [A : H]` and `a i ^ n i ∈ H`, such that a homomorphism trivial on `H` and at the `a i` is
+trivial (`CommGroup.exists_generators_quotient`).
 -/
 
 public section
@@ -43,5 +48,39 @@ theorem exists_closure_range_eq_top_and_prod_orderOf_eq_card (G : Type*) [CommGr
     rw [← hk, Pi.mulSingle_pow, map_pow]
     exact pow_mem (Subgroup.subset_closure (Set.mem_range_self i)) _
   · simp [hσ, Nat.card_congr e.toEquiv]
+
+/-- **Generators of a finite quotient of a commutative group.** For a subgroup `H` of finite index
+of a commutative group `A`, there are `a_i ∈ A` and `n_i ≥ 2` with `∏ n_i = [A : H]` such that
+`a_i ^ n_i ∈ H` and every homomorphism trivial on `H` and at the `a_i` is trivial: the `a_i` lift
+the nontrivial members of a basis of `A ⧸ H`
+(`CommGroup.exists_closure_range_eq_top_and_prod_orderOf_eq_card`), and `n_i` are their orders. -/
+theorem exists_generators_quotient {A : Type*} [CommGroup A] (H : Subgroup A) [H.FiniteIndex] :
+    ∃ (ι : Type) (_ : Fintype ι) (a : ι → A) (n : ι → ℕ), (∀ i, 2 ≤ n i) ∧
+      ∏ i, n i = H.index ∧ (∀ i, a i ^ n i ∈ H) ∧
+      ∀ {G : Type*} [CommMonoid G] (θ : A →* G), H ≤ θ.ker → (∀ i, θ (a i) = 1) → θ = 1 := by
+  classical
+  have : Finite (A ⧸ H) := Subgroup.finite_quotient_of_finiteIndex
+  obtain ⟨ι, _, σ, hσ, hcard⟩ := exists_closure_range_eq_top_and_prod_orderOf_eq_card (A ⧸ H)
+  choose a ha using fun i : {i // σ i ≠ 1} ↦ QuotientGroup.mk_surjective (σ i)
+  refine ⟨{i // σ i ≠ 1}, inferInstance, a, fun i ↦ orderOf (σ i), fun i ↦ ?_, ?_, fun i ↦ ?_,
+    fun {G} _ θ hθH h1 ↦ ?_⟩
+  · dsimp only
+    have := orderOf_pos (σ i)
+    have : orderOf (σ i) ≠ 1 := fun h ↦ i.property (orderOf_eq_one_iff.mp h)
+    omega
+  · -- the trivial generators have order `1`
+    rw [Subgroup.index, ← hcard, ← Fintype.prod_subtype_mul_prod_subtype (fun i ↦ σ i ≠ 1)]
+    refine (mul_one _).symm.trans (congrArg _ (Finset.prod_eq_one fun i _ ↦ ?_).symm)
+    exact orderOf_eq_one_iff.mpr (not_not.mp i.property)
+  · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, ha, pow_orderOf_eq_one]
+  -- `θ` factors through `A ⧸ H`, where it is trivial on a generating family
+  have hθ' : QuotientGroup.lift H θ hθH = 1 := by
+    refine MonoidHom.eq_of_eqOn_dense hσ ?_
+    rintro _ ⟨i, rfl⟩
+    by_cases hi : σ i = 1
+    · rw [hi, map_one, map_one]
+    · rw [← ha ⟨i, hi⟩, QuotientGroup.lift_mk, h1, _root_.one_apply]
+  ext b
+  rw [← QuotientGroup.lift_mk (N := H) hθH b, hθ', _root_.one_apply, _root_.one_apply]
 
 end CommGroup

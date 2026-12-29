@@ -47,7 +47,9 @@ The ring homomorphism `a ↦ a ⊗ₜ 1` has three forms in Mathlib. The lemmas
 homomorphism of `includeLeft` and the structure map of `A ⊗[R] B` over `A` to
 `includeLeftRingHom`. If `R → A` is surjective, a map which is an `R`-algebra homomorphism on the
 tensors `1 ⊗ b` fixes the image of this structure map
-(`Algebra.TensorProduct.apply_algebraMap_of_one_tmul`).
+(`Algebra.TensorProduct.apply_algebraMap_of_one_tmul`). A map from `A ⊗[R] B` to `C ⊗[S] D` which
+is given on the tensors `a ⊗ 1` by a map `A → C` over `σ : R → S` lies over `σ`
+(`Algebra.TensorProduct.apply_algebraMap_of_tmul_one`).
 -/
 
 public section
@@ -169,6 +171,15 @@ theorem apply_algebraMap_of_one_tmul {R A B C F : Type*} [CommSemiring R] [CommS
   obtain ⟨r, rfl⟩ := hA a
   rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, algebraMap_apply',
     algebraMap_apply', he, AlgHomClass.commutes]
+
+/-- Let `φ : A → C` be a map over a map `σ : R → S` of the ground rings. A map
+`A ⊗[R] B → C ⊗[S] D` which is given by `φ` on the tensors `a ⊗ 1` also lies over `σ`. -/
+theorem apply_algebraMap_of_tmul_one {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
+    [Semiring A] [Semiring B] [Semiring C] [Semiring D] [Algebra R A] [Algebra R B] [Algebra S C]
+    [Algebra S D] {σ : R → S} {φ : A → C} {e : A ⊗[R] B → C ⊗[S] D}
+    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap S C (σ r)) (he : ∀ a, e (a ⊗ₜ 1) = φ a ⊗ₜ 1)
+    (r : R) : e (algebraMap R (A ⊗[R] B) r) = algebraMap S (C ⊗[S] D) (σ r) := by
+  rw [algebraMap_apply, he, hφ, algebraMap_apply]
 
 end Algebra.TensorProduct
 

@@ -36,6 +36,8 @@ the part of the total space of `V` over the domain of chart `i` by `E × F`: the
 
 ## Main results
 
+* `TauCeti.FiniteBundleAtlas.injOn_totalSpaceChart`: a bundle chart is injective over the chart
+  image.
 * `TauCeti.FiniteBundleAtlas.chartTangentHom_mfderiv_mk`: in a bundle chart, the differential of a
   section whose reading has the derivative `D` is `(id, D)`.
 * `TauCeti.FiniteBundleAtlas.totalSpaceChart_eq_chartAt_symm`: over the chart image, a bundle chart
@@ -96,6 +98,17 @@ as `p.2`. -/
 theorem triv_totalSpaceChart {i : Fin A.n} {p : E × F} (hp : p.1 ∈ A.image i) :
     A.triv i (A.totalSpaceChart i p) = ((A.chart i).symm p.1, p.2) :=
   (A.triv i).apply_mk_symm (A.dom_subset_baseSet i (A.symm_mem_dom hp)) p.2
+
+/-- A bundle chart is injective over the chart image. -/
+theorem injOn_totalSpaceChart (i : Fin A.n) :
+    InjOn (A.totalSpaceChart i) ((A.image i : Set E) ×ˢ univ) := by
+  rintro ⟨z, w⟩ ⟨hz, -⟩ ⟨z', w'⟩ ⟨hz', -⟩ h
+  have h' := congrArg (A.triv i) h
+  rw [A.triv_totalSpaceChart hz, A.triv_totalSpaceChart hz', Prod.mk.injEq] at h'
+  have ht := (A.image_subset_target_inter_preimage_baseSet i hz).1
+  have ht' := (A.image_subset_target_inter_preimage_baseSet i hz').1
+  rw [Prod.mk.injEq]
+  exact ⟨(A.chart i).symm.injOn ht ht' h'.1, h'.2⟩
 
 /-- Over the chart image, the bundle chart `i` is the inverse of the chart of the total space at
 the zero vector over the centre of chart `i`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 import Mathlib.CategoryTheory.RepresentedBy
 import TauCeti.CategoryTheory.Yoneda
@@ -81,6 +82,9 @@ on an elliptic curve over an algebraically closed field are related by an elemen
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isPullback`: for an arrow `(E'/S') ⟶ (E/S)`
   of `Ell/B`, `𝒫_{E'/S'}` is the base change of `𝒫_{E/S}` along `S' ⟶ S`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_iff_of_representableBy`: a
+  property which descends along the representing morphisms of a representable problem holds over
+  `Ell/B` as soon as it holds over the representing object.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_surjective_iff`: a relatively
   representable problem is surjective over `Ell/B` exactly when every point of the base of every
   object lies under a scheme over which the base-changed curve carries a level structure.
@@ -289,6 +293,33 @@ def HasProperty (W : MorphismProperty Scheme.{u}) : Prop :=
 theorem hasProperty_iff {W : MorphismProperty Scheme.{u}} :
     D.HasProperty W ↔ ∀ X : EllObj B, W (D.rep X).hom :=
   Iff.rfl
+
+variable {D} in
+/-- A property of morphisms implied by one which `𝒫` has over `Ell/B` is also one which `𝒫` has. -/
+theorem HasProperty.mono {W W' : MorphismProperty Scheme.{u}} (h : D.HasProperty W) (hW : W ≤ W') :
+    D.HasProperty W' :=
+  fun X ↦ hW _ (h X)
+
+variable {D} in
+/-- If `𝒫` has two properties of morphisms over `Ell/B`, it has their conjunction. -/
+theorem HasProperty.inf {W W' : MorphismProperty Scheme.{u}} (h : D.HasProperty W)
+    (h' : D.HasProperty W') : D.HasProperty (W ⊓ W') :=
+  fun X ↦ ⟨h X, h' X⟩
+
+/-- **Properties over `Ell/B` are detected by a rigidifier.** Let `𝒬` be a moduli problem
+represented by `U`, with representing morphisms `𝒬_{E/S} ⟶ S` in `W'`. A property `W` of morphisms
+of schemes which is stable under base change and descends along `W'` holds for `𝒫` over `Ell/B` as
+soon as it holds for the one representing morphism `𝒫_U ⟶ U`. -/
+theorem hasProperty_iff_of_representableBy {W W' : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderBaseChange] [W.DescendsAlong W'] {U : EllObj B} (R : Q.RepresentableBy U)
+    (DQ : Q.RelRepData) (hQ : DQ.HasProperty W') : D.HasProperty W ↔ W (D.rep U).hom := by
+  refine ⟨fun h ↦ h U, fun h X ↦ ?_⟩
+  -- the universal `𝒬`-structure gives an arrow to `U` from the base change of `X` to `𝒬_X`
+  refine MorphismProperty.of_isPullback_of_descendsAlong (Q := W')
+    (D.isPullback (X.baseChangeFunctorHom (DQ.rep X))).flip ?_
+    (D.rep_mem_of_hom (R.homEquiv.symm (DQ.universal X)) h)
+  rw [EllObj.baseChangeFunctorHom_base]
+  exact hQ X
 
 /-- For a property `W` respecting isomorphisms, `HasProperty W` does not depend on the choice of
 representing schemes. -/

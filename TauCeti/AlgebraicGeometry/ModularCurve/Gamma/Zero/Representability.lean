@@ -10,8 +10,9 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Field.Points
 import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Descent
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rank
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.Topology.Sets.OpenCover
@@ -226,10 +227,8 @@ to a relatively representable moduli problem which is invariant under the diamon
 uniquely through `(E, P) ↦ (E, ⟨P⟩)`. -/
 theorem existsUnique_gammaOneToGammaZero_comp_eq {P : ModuliProblem B} (D : P.RelRepData)
     (φ : gammaOne B N ⟶ P) (hφ : ∀ a : (ZMod N)ˣ, gammaOneDiamondHom a ≫ φ = φ) :
-    ∃! χ : gammaZero B N ⟶ P, gammaOneToGammaZero B N ≫ χ = φ :=
-  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (isFppfQuotient_gammaOneToGammaZero B N hN).existsUnique_comp_eq (gammaOneRelRepData B N) D φ
-    fun a ↦ by simpa using hφ a
+    ∃! χ : gammaZero B N ⟶ P, gammaOneToGammaZero B N ≫ χ = φ := by
+  simpa using (gammaZeroKatzMazurQuotientData B N hN).existsUnique_desc D φ (by simpa using hφ)
 
 variable (B N) in
 /-- **The moduli problem `[Γ₀(N)]` is finite over `Ell/B` where `N` is invertible.** -/

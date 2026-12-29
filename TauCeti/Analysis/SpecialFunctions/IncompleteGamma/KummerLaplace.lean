@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -55,6 +55,8 @@ incomplete Gamma combination `z^{-a} e^z Γ(a, z)` on `Complex.slitPlane`; in ge
   `Complex.mul_kummerLaplace_add_one`, `Complex.kummerLaplace_zero_middle` — the contiguous
   difference relation, integration-by-parts recurrences, and evaluation
   `K(c, 0; z) = c! z^{-(c+1)}`.
+* `Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma` — on `slitPlane`,
+  `K(0, a - 1; z) = z^{-a} e^z Γ(a, z)`.
 
 ## References
 
@@ -585,5 +587,38 @@ theorem kummerLaplace_zero_middle (c : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
     rw [h, Nat.factorial_succ, pow_succ]
     push_cast
     ring
+
+/-! ### The upper incomplete Gamma function on the slit plane -/
+
+/-- On `slitPlane`, the Kummer-Laplace integral `K(0, a - 1; z)` is the normalized upper
+incomplete Gamma function `z^{-a} e^z Γ(a, z)`. -/
+theorem kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma (a : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    kummerLaplace 0 (a - 1) z = z ^ (-a) * cexp z * upperIncompleteGamma a z := by
+  have hexp (w : ℂ) : cexp w * upperIncompleteGamma a w =
+      ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) * ((t : ℂ) + w) ^ (a - 1) := by
+    rw [upperIncompleteGamma_def, ← mul_assoc, ← Complex.exp_add, add_neg_cancel,
+      Complex.exp_zero, one_mul]
+    congr 1
+    ext t
+    rw [mul_comm, add_comm]
+  have hint : IntegrableOn
+      (fun t : ℝ => cexp (-(t : ℂ)) * ((t : ℂ) + 1) ^ (a - 1)) (Ioi 0) := by
+    refine IntegrableOn.congr_fun
+      ((integrableOn_upperIncompleteGamma_integrand a one_mem_slitPlane).const_mul (cexp 1))
+      (fun t _ => ?_) measurableSet_Ioi
+    rw [neg_add, Complex.exp_add, Complex.exp_neg 1, add_comm (1 : ℂ)]
+    field_simp
+  have hI := TauCeti.differentiableOn_integral_mul_ofReal_add_cpow one_mem_slitPlane hint
+  have hg : AnalyticOnNhd ℂ (fun w => w ^ (-a) *
+      ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) * ((t : ℂ) + w) ^ (a - 1)) slitPlane :=
+    DifferentiableOn.analyticOnNhd (fun w hw => ((differentiableAt_id.cpow_const hw).mul
+      ((hI w hw).differentiableAt (isOpen_slitPlane.mem_nhds hw))).differentiableWithinAt)
+      isOpen_slitPlane
+  have heq := ((differentiableOn_kummerLaplace 0 (a - 1)).analyticOnNhd
+    isOpen_slitPlane).eqOn_slitPlane_of_ofReal_pos_eq hg (fun x hx => ?_) hz
+  · simpa only [mul_assoc, hexp] using heq
+  · rw [kummerLaplace_zero_ofReal_eq_cpow_neg_mul_exp_mul_integral a hx, ← hexp,
+      upperIncompleteGamma_ofReal, mul_assoc]
 
 end Complex

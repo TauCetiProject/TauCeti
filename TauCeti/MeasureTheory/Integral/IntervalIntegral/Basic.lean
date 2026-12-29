@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
@@ -128,6 +129,9 @@ not belong to any particular application.
   translate `u ↦ f (u + c)` integrable on `[a - c, b - c]`.
 * `intervalIntegral.integral_of_not_completeSpace`: in an incomplete codomain every interval
   integral is `0`.
+* `ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero`: for a measure positive on nonempty open
+  sets, a real function continuous on `(a, b)`, interval integrable and almost everywhere
+  nonnegative on `(a, b]`, with integral zero over `a..b`, vanishes on `(a, b)`.
 * `ContinuousLinearEquiv.intervalIntegral_comp_comm`: a continuous linear equivalence commutes
   with interval integrals, with no integrability assumption.
 * `PiLp.ofLp_intervalIntegral`: `WithLp.ofLp` commutes with interval integrals of `PiLp`-valued
@@ -1045,7 +1049,29 @@ theorem abs_integral_norm_le_abs_integral_of_norm_le {G : Type*} [NormedAddCommG
     _root_.intervalIntegral.norm_integral_le_abs_of_norm_le (f := fun r ↦ ‖M r‖)
       ((ae_restrict_iff' measurableSet_uIoc).2 (by simpa only [norm_norm] using hMm)) hm
 
+/-- The integral of an affine function is the signed width times its midpoint value. -/
+theorem integral_mul_add (a b c d : ℝ) :
+    ∫ x in a..b, (c * x + d) = (b - a) * (c * ((a + b) / 2) + d) := by
+  have hc : Continuous (fun x : ℝ ↦ c * x) := by fun_prop
+  rw [_root_.intervalIntegral.integral_add (hc.intervalIntegrable _ _) intervalIntegrable_const,
+    _root_.intervalIntegral.integral_const_mul, integral_id,
+    _root_.intervalIntegral.integral_const, smul_eq_mul]
+  ring
+
 end TauCeti.intervalIntegral
+
+/-- For a measure positive on nonempty open sets, a real function continuous on `(a, b)`,
+interval integrable and almost everywhere nonnegative on `(a, b]`, whose integral over `a..b`
+vanishes, vanishes on `(a, b)`. This abstracts the argument in
+`Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`. -/
+theorem ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero {μ : Measure ℝ} [μ.IsOpenPosMeasure]
+    {f : ℝ → ℝ} {a b : ℝ} (hf : ContinuousOn f (Ioo a b)) (hfi : IntervalIntegrable f μ a b)
+    (h0 : 0 ≤ᵐ[μ.restrict (Ioc a b)] f) (h : ∫ x in a..b, f x ∂μ = 0) : EqOn f 0 (Ioo a b) := by
+  rw [← interior_Ioc] at hf ⊢
+  exact hf.eqOn_zero_of_setIntegral_eq_zero hfi.1 h0 (by
+    rcases le_or_gt a b with hab | hab
+    · rwa [← intervalIntegral.integral_of_le hab]
+    · simp [Ioc_eq_empty hab.not_gt])
 
 /-- A continuous linear equivalence commutes with interval integrals of arbitrary functions;
 compare `ContinuousLinearMap.intervalIntegral_comp_comm`, which needs integrability. -/

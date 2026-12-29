@@ -26,7 +26,10 @@ event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A �
 `ProbabilityTheory.Indep.hasLaw_restrict`.
 
 Two independent random variables almost surely differ when the law of the second one has no
-point masses (`ProbabilityTheory.IndepFun.ae_ne`).
+point masses (`ProbabilityTheory.IndepFun.ae_ne`). So the values of a countable family of pairwise
+independent random variables whose laws have no point masses are almost surely pairwise distinct
+(`ProbabilityTheory.ae_injective_of_pairwise_indepFun`,
+`ProbabilityTheory.ae_injective_of_pairwise_indepFun_of_identDistrib`).
 
 Two independent σ-algebras, and in particular two independent functions, force a finite measure to
 be zero or a probability measure (`ProbabilityTheory.Indep.isZeroOrProbabilityMeasure`,
@@ -396,6 +399,31 @@ theorem IndepFun.ae_ne {Ω β : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpa
   rw [ae_iff, hdiag, ← Measure.map_apply_of_aemeasurable (hX.prodMk hY) measurableSet_diagonal,
     hXY.map_prod_eq_prod_map_map hX hY, Measure.prod_apply measurableSet_diagonal]
   simp [hsec]
+
+/-- The values of a countable family of pairwise independent random variables whose laws give every
+point mass zero are almost surely pairwise distinct. -/
+theorem ae_injective_of_pairwise_indepFun {Ω ι β : Type*} {mΩ : MeasurableSpace Ω} [Countable ι]
+    [MeasurableSpace β] [MeasurableEq β] {P : Measure Ω} [IsFiniteMeasure P] {X : ι → Ω → β}
+    (h : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (hX : ∀ i, AEMeasurable (X i) P)
+    [∀ i, NullSingletonClass (P.map (X i))] :
+    ∀ᵐ ω ∂P, Function.Injective (X · ω) := by
+  simp only [Function.injective_iff_pairwise_ne, Pairwise]
+  exact ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ Filter.eventually_imp_distrib_left.2 fun hij ↦
+    (h hij).ae_ne (hX i) (hX j)
+
+/-- The values of a countable family of pairwise independent random variables with the law of `Y`
+are almost surely pairwise distinct if `Y` takes every value with probability zero. -/
+theorem ae_injective_of_pairwise_indepFun_of_identDistrib {Ω Ω' ι β : Type*}
+    {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'} [Countable ι] [MeasurableSpace β]
+    [MeasurableEq β] {P : Measure Ω} [IsFiniteMeasure P] {Q : Measure Ω'} {X : ι → Ω → β}
+    {Y : Ω' → β} (h : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
+    (hid : ∀ i, IdentDistrib (X i) Y P Q) (hY : ∀ y, Q {ω | Y ω = y} = 0) :
+    ∀ᵐ ω ∂P, Function.Injective (X · ω) := by
+  have (i : ι) : NullSingletonClass (P.map (X i)) := ⟨fun y ↦ by
+    rw [(hid i).map_eq, Measure.map_apply_of_aemeasurable (hid i).aemeasurable_snd
+      (measurableSet_singleton y)]
+    exact hY y⟩
+  exact ae_injective_of_pairwise_indepFun h fun i ↦ (hid i).aemeasurable_fst
 
 /-- A function into a nonempty countably separated measurable space that is independent of itself
 is almost everywhere constant. No measurability of the function and no finiteness of the measure

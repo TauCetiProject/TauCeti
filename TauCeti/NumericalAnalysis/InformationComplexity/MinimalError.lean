@@ -40,6 +40,10 @@ compactness nor completeness is needed.
   `e(n) ≤ aₙ(S)`.
 * `ContinuousLinearMap.singularValue_le_minimalError_closedBall`: from an inner product space to
   a seminormed space, `aₙ(S) ≤ e(n)` for every class of functionals.
+* `ContinuousLinearMap.singularValue_le_of_informationComplexity_closedBall_le`: on an inner
+  product space, `n(ε) ≤ n` gives `aₙ(S) ≤ ε`.
+* `ContinuousLinearMap.singularValue_eq_zero_of_forall_informationComplexity_le`: on an inner
+  product space, `n(ε) ≤ j` for every `ε ∈ (0, 1)` gives `a_j(S) = 0`.
 * `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: from an inner product space to
   a seminormed space, `e(n) = aₙ(S)`.
 
@@ -159,6 +163,33 @@ theorem singularValue_le_minimalError_closedBall (S : H →L[ℝ] G) (n : ℕ)
   simpa only [hN] using
     (enorm_le_initialError (S := S) (F := closedBall 0 1 ∩ N.toAddMonoidHom.ker)
       ⟨hx1, AddMonoidHom.mem_ker.2 (LinearMap.mem_ker.1 hxN)⟩).trans hbound
+
+/-- **Approximation numbers from the complexity.** For a bounded linear map `S` from a real inner
+product space to a seminormed space, on the unit ball with any class of linear functionals,
+`n(ε) ≤ n` gives `aₙ(S) ≤ ε`. -/
+theorem singularValue_le_of_informationComplexity_closedBall_le
+    (S : H →L[ℝ] G) {Λ : Set (StrongDual ℝ H)} {n : ℕ} {ε : ℝ≥0∞}
+    (h : informationComplexity S (closedBall 0 1) Λ ε ≤ n) :
+    (S.singularValue n : ℝ≥0∞) ≤ ε :=
+  (S.singularValue_le_minimalError_closedBall n Set.univ).trans
+    (minimalError_le_of_informationComplexity_le Set.univ_nonempty
+      ((informationComplexity_le_of_subset (Set.subset_univ Λ)).trans h))
+
+/-- **Vanishing approximation numbers.** For a bounded linear map `S` from a real inner product
+space to a seminormed space, on the unit ball with any class of linear functionals, if
+`n(ε) ≤ j` for every `ε ∈ (0, 1)`, then `a_j(S) = 0`. -/
+theorem singularValue_eq_zero_of_forall_informationComplexity_le
+    (S : H →L[ℝ] G) {Λ : Set (StrongDual ℝ H)} {j : ℕ}
+    (h : ∀ ε ∈ Set.Ioo (0 : ℝ) 1,
+      informationComplexity S (closedBall 0 1) Λ (ENNReal.ofReal ε) ≤ j) :
+    S.singularValue j = 0 := by
+  -- `a_j(S) ≤ ε` for every `ε ∈ (0, 1)`
+  have key (ε : ℝ) (hε : ε ∈ Set.Ioo (0 : ℝ) 1) : (S.singularValue j : ℝ) ≤ ε := by
+    have := S.singularValue_le_of_informationComplexity_closedBall_le (h ε hε)
+    rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff hε.1.le] at this
+  exact NNReal.coe_eq_zero.1 (le_antisymm
+    ((isGLB_Ioo (zero_lt_one : (0 : ℝ) < 1)).2 (fun {ε} hε ↦ key ε hε))
+    (NNReal.coe_nonneg _))
 
 /-- **The minimal error on the unit ball is the approximation number** (Novak–Wozniakowski,
 Corollary 4.12, p. 119, there for compact `S` between Hilbert spaces). For a bounded linear map
