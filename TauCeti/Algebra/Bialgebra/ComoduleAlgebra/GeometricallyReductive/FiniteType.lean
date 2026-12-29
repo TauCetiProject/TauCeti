@@ -157,10 +157,11 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
       (mem_irrelevant_of_mem 𝒜 hn hfn)))
   have key {C : Type w} [CommRing C] [Algebra k C] [ComoduleAlgebra k H C] {q : A →ₐ[k] C} (hq) :=
     hH.fg_of_comap_span_singleton_le (q := q) hf (quotient_coact_mk _ hI) hq
-      (Ideal.Quotient.mkₐ_surjective _ _) (hpker := fun a ↦ Ideal.Quotient.eq_zero_iff_mem)
+      (Ideal.Quotient.mkₐ_surjective _ _) (hpker := fun a ↦ by
+        rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem])
       (hJ := hle)
-  have hKmem (a : A) : a ∈ (⊥ : Ideal A).colon {f} ↔ a * f = 0 :=
-    Submodule.mem_colon_singleton
+  have hKmem (a : A) : a ∈ (⊥ : Ideal A).colon {f} ↔ a * f = 0 := by
+    rw [Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
   by_cases hK0 : (⊥ : Ideal A).colon {f} = ⊥
   · -- If `f` is regular, its annihilator is zero, so `A` itself is the quotient by it.
     refine key (q := AlgHom.id k A) (by simp) Function.surjective_id (fun a ↦ ?_)
@@ -171,7 +172,7 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
     let := quotient _ hK
     have := ih _ hK ((Ideal.IsHomogeneous.bot 𝒜).colon_singleton ⟨n, hfn⟩) hK0
     exact key (quotient_coact_mk _ hK) (Ideal.Quotient.mkₐ_surjective _ _)
-      (fun a ↦ Ideal.Quotient.eq_zero_iff_mem.trans (hKmem a))
+      (fun a ↦ by rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, hKmem])
       (AlgHom.finite_of_isIntegral _
         (hH.isIntegral_coinvariantsMap _ _ (Ideal.Quotient.mkₐ_surjective _ _)))
 

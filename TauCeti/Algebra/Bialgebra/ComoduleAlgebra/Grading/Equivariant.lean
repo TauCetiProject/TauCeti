@@ -121,8 +121,8 @@ theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Se
   have hza : z = (⟨a, ha⟩ : 𝒜 i) ⊗ₜ[R] 1 := by
     apply Module.Flat.rTensor_preserves_injective_linearMap (M := H) _ hinj
     rw [LinearMap.rTensor_comp_apply, hz, AlgHom.rTensor_toLinearMap_apply, ← hφ,
-      mem_coinvariants.1 haφ, LinearMap.rTensor_tmul, LinearMap.comp_apply, Submodule.subtype_apply,
-      AlgHom.toLinearMap_apply]
+      mem_coinvariants.1 haφ]
+    simp
   rw [mem_coinvariants, ← hz, hza, LinearMap.rTensor_tmul, Submodule.subtype_apply]
 
 /-- **Homogenizing invariants.** Let the coaction of `A` preserve a grading `𝒜` by degrees in `ℕ`,
