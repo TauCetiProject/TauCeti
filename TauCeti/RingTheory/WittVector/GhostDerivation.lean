@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.WittVector.Verschiebung
 public import Mathlib.RingTheory.WittVector.Teichmuller
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
+public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
+public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -67,7 +69,8 @@ Frobenius relation.
   `Derivation.wittGhost_iterate_verschiebung_teichmuller`, `Derivation.wittGhost_frobenius`: the
   values on Teichmüller representatives and the relations with `V` and `F`.
 * `Derivation.truncatedWittGhost_truncate`, `Derivation.truncatedWittGhost_mul`,
-  `Derivation.map_truncatedGhostComponent`: the same map on truncated Witt vectors.
+  `Derivation.map_truncatedGhostComponent`, `Derivation.truncatedWittGhost_teichmuller`,
+  `Derivation.truncatedWittGhost_verschiebung`: the same map on truncated Witt vectors.
 
 ## References
 
@@ -94,33 +97,11 @@ private theorem map_aeval_wittPolynomial_aux {S : Type*} [CommSemiring S] [Algeb
     [Module S N] [Algebra ℤ B] (D : Derivation S B N) (m : ℕ) (x : ℕ → B) :
     D (aeval x (wittPolynomial p ℤ m)) =
       p ^ m • ∑ k ∈ range (m + 1), x k ^ (p ^ (m - k) - 1) • D (x k) := by
-  rw [wittPolynomial_eq_sum_C_mul_X_pow, map_sum, map_sum, smul_sum]
+  rw [aeval_wittPolynomial, map_sum, smul_sum]
   refine sum_congr rfl fun k hk => ?_
   have hk : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  simp only [map_mul, map_pow, map_natCast, aeval_X]
-  rw [← Nat.cast_pow, D.leibniz, D.map_natCast, smul_zero, add_zero, D.leibniz_pow,
-    Nat.cast_smul_eq_nsmul, smul_smul, ← pow_add, Nat.add_sub_cancel' hk]
-
-/-- A sum of polynomial one-forms `∑ aᵢ(x) • D (bᵢ(x))`, expanded in the differentials `D xᵥ`. -/
-private theorem sum_smul_map_aeval_eq {σ ι : Type*} (D : Derivation ℤ B N) (x : σ → B)
-    {s : Finset σ} (I : Finset ι) (a b : ι → MvPolynomial σ ℤ) (hb : ∀ i ∈ I, (b i).vars ⊆ s) :
-    ∑ i ∈ I, aeval x (a i) • D (aeval x (b i)) =
-      ∑ v ∈ s, aeval x (∑ i ∈ I, a i * pderiv v (b i)) • D (x v) := by
-  simp_rw [map_sum, map_mul, sum_smul, mul_smul]
-  rw [sum_comm]
-  refine sum_congr rfl fun i hi => ?_
-  rw [D.map_aeval_eq_sum_of_vars_subset x (hb i hi), smul_sum]
-
-/-- Two families of polynomial one-forms with the same partial derivatives give the same
-one-form after evaluation. -/
-private theorem sum_smul_map_aeval_congr {σ ι κ : Type*} (D : Derivation ℤ B N) (x : σ → B)
-    (s : Finset σ) (I : Finset ι) (J : Finset κ) (a b : ι → MvPolynomial σ ℤ)
-    (a' b' : κ → MvPolynomial σ ℤ) (hb : ∀ i ∈ I, (b i).vars ⊆ s)
-    (hb' : ∀ j ∈ J, (b' j).vars ⊆ s)
-    (h : ∀ v ∈ s, ∑ i ∈ I, a i * pderiv v (b i) = ∑ j ∈ J, a' j * pderiv v (b' j)) :
-    ∑ i ∈ I, aeval x (a i) • D (aeval x (b i)) = ∑ j ∈ J, aeval x (a' j) • D (aeval x (b' j)) := by
-  rw [sum_smul_map_aeval_eq D x I a b hb, sum_smul_map_aeval_eq D x J a' b' hb']
-  exact sum_congr rfl fun v hv => by rw [h v hv]
+  rw [← Nat.cast_pow, ← nsmul_eq_mul, map_nsmul, D.leibniz_pow, smul_smul, ← pow_add,
+    Nat.add_sub_cancel' hk]
 
 /-- The identity behind the structure polynomials, in the universal case. -/
 private theorem sum_pow_mul_pderiv_wittStructureInt {idx : Type*} [Fintype idx]
@@ -154,7 +135,7 @@ private theorem sum_pow_smul_coeff_eq_of_wittStructureInt {idx : Type*} [Fintype
       ∑ i, aeval (fun i => ghostComponent m (x i)) (pderiv i Φ) •
         ∑ k ∈ range (m + 1), (x i).coeff k ^ (p ^ (m - k) - 1) • D ((x i).coeff k) := by
   classical
-  have h := sum_smul_map_aeval_congr D (Function.uncurry fun i => (x i).coeff)
+  have h := D.sum_smul_map_aeval_congr (Function.uncurry fun i => (x i).coeff)
     ((univ : Finset idx) ×ˢ range (m + 1)) (range (m + 1)) ((univ : Finset idx) ×ˢ range (m + 1))
     (fun j => wittStructureInt p Φ j ^ (p ^ (m - j) - 1)) (wittStructureInt p Φ)
     (fun ik => aeval (fun i => rename (Prod.mk i) (wittPolynomial p ℤ m)) (pderiv ik.1 Φ) *
@@ -196,13 +177,6 @@ variable {p : ℕ} [hp : Fact p.Prime]
 variable {A R M : Type*} [CommSemiring A] [CommRing R] [Algebra A R] [AddCommGroup M] [Module A M]
   [Module R M]
 
-/-- The coordinates of the family `![x, y]`, as a function of two variables. -/
-private theorem uncurry_coeff_vecCons (x y : WittVector p R) :
-    (Function.uncurry fun i => (![x, y] i).coeff) = Function.uncurry ![x.coeff, y.coeff] := by
-  congr 1
-  funext i
-  fin_cases i <;> simp
-
 /-- The twisted derivation `F^m d : W(R) → M` attached to a derivation `d : R → M`, sending a Witt
 vector `x` to `∑_{k ≤ m} x_k ^ (p ^ (m - k) - 1) • d x_k`. It is additive and a derivation along
 the ghost component `w_m` (`Derivation.wittGhost_mul`), and `d (w_m x) = p ^ m • F^m d(x)`
@@ -211,7 +185,7 @@ noncomputable def wittGhost (d : Derivation A R M) (m : ℕ) : WittVector p R �
   AddMonoidHom.mk' (fun x => ∑ k ∈ range (m + 1), x.coeff k ^ (p ^ (m - k) - 1) • d (x.coeff k))
     fun x y => by
       have := sum_pow_smul_coeff_eq_of_wittStructureInt (d.restrictScalars ℤ) (X 0 + X 1) m ![x, y]
-        (x + y) fun n => by rw [add_coeff, peval, uncurry_coeff_vecCons, wittAdd]
+        (x + y) fun n => by simp only [add_coeff, peval, v2_coeff, wittAdd]
       simpa [Fin.sum_univ_two] using this
 
 /-- The defining formula of `F^m d`. -/
@@ -225,17 +199,22 @@ theorem wittGhost_mul (d : Derivation A R M) (m : ℕ) (x y : WittVector p R) :
     d.wittGhost m (x * y) =
       ghostComponent m x • d.wittGhost m y + ghostComponent m y • d.wittGhost m x := by
   have := sum_pow_smul_coeff_eq_of_wittStructureInt (d.restrictScalars ℤ) (X 0 * X 1) m ![x, y]
-    (x * y) fun n => by rw [mul_coeff, peval, uncurry_coeff_vecCons, wittMul]
+    (x * y) fun n => by simp only [mul_coeff, peval, v2_coeff, wittMul]
   simpa [Fin.sum_univ_two, wittGhost_apply, add_comm] using this
+
+/-- On a Teichmüller representative, `F^m d [a] = a ^ (p ^ m - 1) • d a`. -/
+@[simp]
+theorem wittGhost_teichmuller (d : Derivation A R M) (m : ℕ) (a : R) :
+    d.wittGhost m (teichmuller p a) = a ^ (p ^ m - 1) • d a := by
+  rw [wittGhost_apply, sum_range_succ', teichmuller_coeff_zero, Nat.sub_zero]
+  refine add_eq_right.mpr (sum_eq_zero fun k _ => ?_)
+  rw [teichmuller_coeff_pos p a (k + 1) k.succ_pos, d.map_zero, smul_zero]
 
 /-- `F^m d` vanishes on `1`. -/
 @[simp]
 theorem wittGhost_one (d : Derivation A R M) (m : ℕ) : d.wittGhost m (1 : WittVector p R) = 0 := by
-  rw [wittGhost_apply]
-  refine sum_eq_zero fun k _ => ?_
-  rcases k.eq_zero_or_pos with rfl | hk
-  · rw [one_coeff_zero, d.map_one_eq_zero, smul_zero]
-  · rw [one_coeff_eq_of_pos p R k hk, d.map_zero, smul_zero]
+  simpa only [map_one, d.map_one_eq_zero, smul_zero] using
+    d.wittGhost_teichmuller (p := p) m (1 : R)
 
 /-- `F^m d` vanishes on the image of `ℕ`. -/
 @[simp]
@@ -261,14 +240,6 @@ theorem map_ghostComponent (d : Derivation A R M) (m : ℕ) (x : WittVector p R)
 theorem wittGhost_zero_apply (d : Derivation A R M) (x : WittVector p R) :
     d.wittGhost 0 x = d (x.coeff 0) := by
   simp [wittGhost_apply]
-
-/-- On a Teichmüller representative, `F^m d [a] = a ^ (p ^ m - 1) • d a`. -/
-@[simp]
-theorem wittGhost_teichmuller (d : Derivation A R M) (m : ℕ) (a : R) :
-    d.wittGhost m (teichmuller p a) = a ^ (p ^ m - 1) • d a := by
-  rw [wittGhost_apply, sum_range_succ', teichmuller_coeff_zero, Nat.sub_zero]
-  refine add_eq_right.mpr (sum_eq_zero fun k _ => ?_)
-  rw [teichmuller_coeff_pos p a (k + 1) k.succ_pos, d.map_zero, smul_zero]
 
 /-- `F^{m+1} d ∘ V = F^m d`. -/
 @[simp]
@@ -299,7 +270,7 @@ theorem wittGhost_iterate_verschiebung_teichmuller (d : Derivation A R M) (m : �
 theorem wittGhost_frobenius (d : Derivation A R M) (m : ℕ) (x : WittVector p R) :
     d.wittGhost m (frobenius x) = p • d.wittGhost (m + 1) x := by
   classical
-  have h := sum_smul_map_aeval_congr (d.restrictScalars ℤ) x.coeff
+  have h := (d.restrictScalars ℤ).sum_smul_map_aeval_congr x.coeff
     (range (m + 1 + 1) ∪ (range (m + 1)).biUnion fun j => (frobeniusPoly p j).vars)
     (range (m + 1)) (range (m + 1 + 1)) (fun j => frobeniusPoly p j ^ (p ^ (m - j) - 1))
     (frobeniusPoly p)
@@ -316,7 +287,7 @@ theorem wittGhost_frobenius (d : Derivation A R M) (m : ℕ) (x : WittVector p R
 /-- `F^m d` is natural in the module: `F^m (f ∘ d) = f ∘ F^m d` for a linear map `f`. -/
 @[simp]
 theorem wittGhost_compDer {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
-    [IsScalarTower A R M] [IsScalarTower A R N] (f : M →ₗ[R] N) (d : Derivation A R M) (m : ℕ)
+    [IsScalarTower A R M] [IsScalarTower A R N] (d : Derivation A R M) (f : M →ₗ[R] N) (m : ℕ)
     (x : WittVector p R) : (f.compDer d).wittGhost m x = f (d.wittGhost m x) := by
   simp [wittGhost_apply]
 
@@ -340,9 +311,9 @@ private theorem sum_fin_truncate (d : Derivation A R M) (m : ℕ) (x : WittVecto
   exact Fin.sum_univ_eq_sum_range (fun k => x.coeff k ^ (p ^ (m - k) - 1) • d (x.coeff k)) _
 
 /-- The twisted derivation `F^m d : W_{m+1}(R) → M` on Witt vectors of length `m + 1`, sending `x`
-to `∑_{k ≤ m} x_k ^ (p ^ (m - k) - 1) • d x_k`. It is the map `Derivation.wittGhost` through which
-it factors along truncation (`Derivation.truncatedWittGhost_truncate`), and it is a derivation
-along the last ghost component (`Derivation.truncatedWittGhost_mul`). -/
+to `∑_{k ≤ m} x_k ^ (p ^ (m - k) - 1) • d x_k`. The map `Derivation.wittGhost` factors through
+truncation to length `m + 1` followed by this map (`Derivation.truncatedWittGhost_truncate`), and
+it is a derivation along the last ghost component (`Derivation.truncatedWittGhost_mul`). -/
 noncomputable def truncatedWittGhost (d : Derivation A R M) (m : ℕ) :
     TruncatedWittVector p (m + 1) R →+ M :=
   AddMonoidHom.mk' (fun x => ∑ k : Fin (m + 1), x.coeff k ^ (p ^ (m - k) - 1) • d (x.coeff k))
@@ -362,6 +333,24 @@ theorem truncatedWittGhost_apply (d : Derivation A R M) (m : ℕ)
 theorem truncatedWittGhost_truncate (d : Derivation A R M) (m : ℕ) (x : WittVector p R) :
     d.truncatedWittGhost m (truncate (m + 1) x) = d.wittGhost m x :=
   sum_fin_truncate d m x
+
+/-- On a finite Teichmüller representative, `F^m d [a] = a ^ (p ^ m - 1) • d a`. -/
+@[simp]
+theorem truncatedWittGhost_teichmuller (d : Derivation A R M) (m : ℕ) (a : R) :
+    d.truncatedWittGhost m (TruncatedWittVector.teichmuller p (m + 1) a) =
+      a ^ (p ^ m - 1) • d a := by
+  rw [← TruncatedWittVector.wittVector_truncate_teichmuller, truncatedWittGhost_truncate,
+    wittGhost_teichmuller]
+
+/-- `F^{m+1} d ∘ V = F^m d` for the Verschiebung `V : W_{m+1}(R) → W_{m+2}(R)`. -/
+@[simp]
+theorem truncatedWittGhost_verschiebung (d : Derivation A R M) (m : ℕ)
+    (x : TruncatedWittVector p (m + 1) R) :
+    d.truncatedWittGhost (m + 1) (TruncatedWittVector.verschiebung (m + 1) x) =
+      d.truncatedWittGhost m x := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (m + 1) R x
+  rw [TruncatedWittVector.verschiebung_wittVector_truncate, truncatedWittGhost_truncate,
+    truncatedWittGhost_truncate, wittGhost_verschiebung]
 
 /-- **The Leibniz rule** for `F^m d` on `W_{m+1}(R)`, along the last ghost component. -/
 theorem truncatedWittGhost_mul (d : Derivation A R M) (m : ℕ)
