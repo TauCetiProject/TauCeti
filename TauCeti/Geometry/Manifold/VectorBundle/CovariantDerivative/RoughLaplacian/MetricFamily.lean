@@ -97,7 +97,8 @@ theorem contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection
   -- `∇²σ(X, Y) = ∇_X (∇_Y σ) - ∇_{∇ᵖ_X Y} σ`, whose first term does not depend on the metric.
   have h₁ := (cov.contMDiffOn_apply hu hX (n := ∞) (by
     simpa using hD.contMDiffOn.clm_bundle_apply hY)).comp hsnd hmaps
-  have hLC := ContMDiffRiemannianMetric.contMDiffOn_uncurry_leviCivitaConnection hg hu hY
+  have hLC := ContMDiffRiemannianMetric.contMDiffOn_uncurry_leviCivitaConnection (n := ∞) le_rfl hu
+    (by simpa using hg.contMDiffOn) (by simpa using hY)
   have h₂ := (hD.comp_contMDiffOn hsnd).clm_bundle_apply
     (hLC.clm_bundle_apply (hX.comp hsnd hmaps))
   refine (h₁.sub_sectionAlong h₂).congr fun q hq ↦ ?_
