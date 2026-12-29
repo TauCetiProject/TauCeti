@@ -8,6 +8,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Mean
 public import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
+import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Formula
 
 /-!
@@ -40,15 +41,14 @@ theorem tendsto_riemannZetaData_zeroCountingFunction_div_mul_log :
   obtain ⟨C, hC⟩ := riemannVonMangoldt
   let M := fun T : ℝ ↦ T / (2 * π) * Real.log (T / (2 * π * Real.exp 1))
   have hmain : Tendsto (fun T ↦ M T / (T * Real.log T)) atTop (𝓝 (1 / (2 * π))) := by
-    have h : Tendsto (fun T ↦ Real.log (2 * π * Real.exp 1) / Real.log T) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop Real.tendsto_log_atTop
-    have ha := (h.const_sub 1).div_const (2 * π)
-    rw [sub_zero] at ha
-    refine ha.congr' ?_
+    have h := (TauCeti.isRegularlyVarying_log.tendsto_div
+      (2 * π * Real.exp 1)⁻¹ (by positivity)).div_const (2 * π)
+    rw [Real.rpow_zero] at h
+    refine h.congr' ?_
     filter_upwards [eventually_gt_atTop (1 : ℝ)] with T hT
     have ht := Real.log_pos hT
     dsimp only [M]
-    rw [Real.log_div (by linarith : T ≠ 0) (by positivity)]
+    rw [← div_eq_mul_inv]
     field_simp
   have herr : Tendsto (fun T ↦ ((riemannZetaData.zeroCountingFunction T : ℝ) - M T) /
       (T * Real.log T)) atTop (𝓝 0) := by
