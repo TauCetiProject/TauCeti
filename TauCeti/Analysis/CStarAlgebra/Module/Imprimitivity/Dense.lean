@@ -394,16 +394,30 @@ noncomputable def liftOfInner : P.Completion →ₗᵢ[ℂ] F :=
   letI := P.normedSpace
   letI := P.rightCore.toInner
   haveI := P.isPosSemidef
-  IsPosSemidefCStarModuleAlong.liftOfInner β.op f hf
+  IsPosSemidefCStarModuleAlong.liftOfInner β.op f
+    fun x y ↦ (hf x y).trans (P.inner_rightCore x y).symm
+
+/-- `P.liftOfInner` is `IsPosSemidefCStarModuleAlong.liftOfInner` on `UniformSpace.Completion E₀`,
+which is `P.Completion` by definition. -/
+private theorem liftOfInner_toCompletion_eq_coe (x : E₀) :
+    letI := P.rightSMul
+    letI := P.seminormed
+    letI := P.normedSpace
+    letI := P.rightCore.toInner
+    haveI := P.isPosSemidef
+    P.liftOfInner f hf (P.toCompletion x) =
+      IsPosSemidefCStarModuleAlong.liftOfInner β.op f
+        (fun x y ↦ (hf x y).trans (P.inner_rightCore x y).symm) (x : UniformSpace.Completion E₀) :=
+  rfl
 
 @[simp]
-theorem liftOfInner_toCompletion (x : E₀) : P.liftOfInner f hf (P.toCompletion x) = f x :=
-  letI := P.rightSMul
-  letI := P.seminormed
-  letI := P.normedSpace
-  letI := P.rightCore.toInner
-  haveI := P.isPosSemidef
-  IsPosSemidefCStarModuleAlong.liftOfInner_coe β.op f hf x
+theorem liftOfInner_toCompletion (x : E₀) : P.liftOfInner f hf (P.toCompletion x) = f x := by
+  let := P.rightSMul
+  let := P.seminormed
+  let := P.normedSpace
+  let := P.rightCore.toInner
+  have := P.isPosSemidef
+  rw [liftOfInner_toCompletion_eq_coe, IsPosSemidefCStarModuleAlong.liftOfInner_coe]
 
 /-- `P.liftOfInner f hf` is the only isometric linear extension of `f`. -/
 theorem eq_liftOfInner_iff {g : P.Completion →ₗᵢ[ℂ] F} :
@@ -414,13 +428,13 @@ theorem eq_liftOfInner_iff {g : P.Completion →ₗᵢ[ℂ] F} :
 
 @[simp]
 theorem inner_liftOfInner (u v : P.Completion) :
-    inner Bᵐᵒᵖ (P.liftOfInner f hf u) (P.liftOfInner f hf v) = inner Bᵐᵒᵖ u v :=
-  letI := P.rightSMul
-  letI := P.seminormed
-  letI := P.normedSpace
-  letI := P.rightCore.toInner
-  haveI := P.isPosSemidef
-  IsPosSemidefCStarModuleAlong.inner_liftOfInner P.denseRange_op f hf u v
+    inner Bᵐᵒᵖ (P.liftOfInner f hf u) (P.liftOfInner f hf v) = inner Bᵐᵒᵖ u v := by
+  refine P.denseRange_toCompletion.induction_on₂ (isClosed_eq
+    (CStarModule.continuous_inner.comp
+      (((P.liftOfInner f hf).continuous.comp continuous_fst).prodMk
+        ((P.liftOfInner f hf).continuous.comp continuous_snd)))
+    CStarModule.continuous_inner) (fun x y ↦ ?_) u v
+  rw [liftOfInner_toCompletion, liftOfInner_toCompletion, hf, inner_toCompletion]
 
 /-- The extension of a map preserving the inner products is `B`-linear. -/
 @[simp]
