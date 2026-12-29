@@ -15,10 +15,13 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 
 Let `λ` be a cocharacter of an affine group `G` over a commutative ring `R`, with dynamic parabolic
 `P(λ)` and dynamic unipotent subgroup `U(λ)`. The rational points of `P(λ)` normalize `U(λ)`, so
-they act on its Lie algebra by the adjoint representation of `G`. The determinant of this action is
-a character of `P(λ)(R)` with values in `Rˣ`. Over a field, it is trivial on `U(λ)(R)`.
+they act on its Lie algebra by the adjoint representation of `G`. If `Lie U(λ)` is a finite
+projective module, the determinant of this action is a character of `P(λ)(R)` with values in `Rˣ`.
+Over a field, if `G` is of finite type, it is trivial on `U(λ)(R)`.
 
-Over a nonarchimedean local field its absolute value is the modulus character of `P(λ)(R)`.
+Over a nonarchimedean local field, if `G` is smooth, its absolute value is the factor by which
+conjugation scales Haar measure on the points of `U(λ)`; see
+`TauCeti.Cocharacter.conjModulus_unipotent`.
 
 ## Main definitions
 
@@ -63,8 +66,12 @@ theorem parabolic_le_stabilizer_unipotentDefiningHopfIdeal :
   MulAction.mem_stabilizer_iff.mpr
     (l.conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic hp)
 
+variable [Module.Finite R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
+  [Module.Projective R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
+
 /-- The determinant of the adjoint action of the rational points of the dynamic parabolic `P(λ)` on
-the Lie algebra of the dynamic unipotent subgroup `U(λ)`. -/
+the Lie algebra of the dynamic unipotent subgroup `U(λ)`, which is assumed to be a finite projective
+module. -/
 noncomputable def unipotentAdjointDet : parabolic R l →* Rˣ :=
   l.unipotentDefiningHopfIdeal.stabilizerAdjointDet.comp
     (Subgroup.inclusion (parabolic_le_stabilizer_unipotentDefiningHopfIdeal l))

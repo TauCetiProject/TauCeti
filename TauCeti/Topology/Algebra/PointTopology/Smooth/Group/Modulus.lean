@@ -161,8 +161,9 @@ theorem conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet [ValuativeRe
     N.conjModulus m = normalizedAbsoluteValue K (I.stabilizerAdjointDet ⟨m, hm⟩ : Kˣ) := by
   subst hN
   have hI : I.conjugate m = I := MulAction.mem_stabilizer_iff.mp hm
-  rw [Subgroup.conjModulus_apply, ← I.det_dualCotangentMap_quotientConjugationEquiv ⟨m, hm⟩ hI.symm,
-    ← BialgEquiv.modulus_mapDomainContinuousMulEquiv]
+  rw [Subgroup.conjModulus_apply,
+    ← I.projectiveDet_dualCotangentMap_quotientConjugationEquiv ⟨m, hm⟩ hI.symm,
+    LinearMap.projectiveDet_eq_det, ← BialgEquiv.modulus_mapDomainContinuousMulEquiv]
   exact (ContinuousAut.modulus_eq_modulus_of_forall_apply_eq
     (quotientPointsContinuousMulEquiv K (.of K H) I)
     (I.normalizerConj_quotientPointsContinuousMulEquiv hI)).symm

@@ -7,10 +7,13 @@ module
 
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
@@ -26,7 +29,11 @@ of `N` by the adjoint representation of `G`. On `N` itself such a `g` acts by co
 automorphism of the coordinate ring `H ⧸ I`, and its differential at the identity is this
 action.
 
-The determinant of this action is a character of the stabilizer with values in the units of `R`.
+If `Lie N` is a finite projective `R`-module, the determinant `LinearMap.projectiveDet` of this
+action is a character of the stabilizer with values in the units of `R`. The hypothesis holds if the
+cotangent space of `N` at the identity is finite projective, for instance if `R` is a field and `N`
+is of finite type.
+
 Over a nonarchimedean local field, if `N` is smooth, its absolute value is the factor by which
 conjugation scales Haar measure on the points of `N`; see
 `TauCeti.HopfIdeal.conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet`.
@@ -41,8 +48,8 @@ conjugation scales Haar measure on the points of `N`; see
 
 * `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra`: a point normalizing `N`
   preserves `Lie N`.
-* `TauCeti.HopfIdeal.det_dualCotangentMap_quotientConjugationEquiv`: the determinant of the
-  differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
+* `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
+  the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a field, unipotent
   points act with determinant `1`.
 
@@ -102,29 +109,42 @@ theorem coe_stabilizerAdjointRepresentation_apply
       Derivation.adjointRepresentation R H R g d :=
   (rfl)
 
+section Det
+
+variable [Module.Finite R (I.lieSubalgebra (B := R))]
+  [Module.Projective R (I.lieSubalgebra (B := R))]
+
 /-- The determinant of the adjoint action on the Lie algebra of a closed subgroup, as a character
-of the group of rational points normalizing it. -/
+of the group of rational points normalizing it. The Lie algebra is assumed to be a finite projective
+module, and the determinant is `LinearMap.projectiveDet`. -/
 noncomputable def stabilizerAdjointDet : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I →* Rˣ :=
-  (LinearMap.det.comp I.stabilizerAdjointRepresentation).toHomUnits
+  (LinearMap.projectiveDet.comp I.stabilizerAdjointRepresentation).toHomUnits
 
 @[simp]
 theorem val_stabilizerAdjointDet_apply (g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I) :
-    (I.stabilizerAdjointDet g : R) = LinearMap.det (I.stabilizerAdjointRepresentation g) :=
+    (I.stabilizerAdjointDet g : R) =
+      LinearMap.projectiveDet (I.stabilizerAdjointRepresentation g) :=
   (rfl)
+
+end Det
 
 /-- **The differential of conjugation on a closed subgroup has the determinant of the adjoint
 action.** For a rational point `g` normalizing the closed subgroup `N` cut out by `I`, conjugation
 by `g` is an automorphism of the coordinate ring `H ⧸ I`, and its differential on the dual of the
-cotangent space has the determinant of `Ad(g)` on `Lie N`. -/
-theorem det_dualCotangentMap_quotientConjugationEquiv
+cotangent space has the determinant of `Ad(g)` on `Lie N`. The cotangent space is assumed to be
+finite projective. -/
+theorem projectiveDet_dualCotangentMap_quotientConjugationEquiv
+    [Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
+    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
     (g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I) (hg : I = I.conjugate g) :
-    LinearMap.det (Derivation.dualCotangentMap (I.quotientConjugationEquiv I g hg).toBialgHom) =
+    LinearMap.projectiveDet
+        (Derivation.dualCotangentMap (I.quotientConjugationEquiv I g hg).toBialgHom) =
       I.stabilizerAdjointDet g := by
   let e : Module.Dual R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal)) ≃ₗ[R]
       I.lieSubalgebra (B := R) :=
     (Derivation.cotangentLinearEquiv (R := R) (A := H ⧸ I.toIdeal) (B := R)).trans
       (I.quotientLieEquiv (B := R)).toLinearEquiv
-  rw [val_stabilizerAdjointDet_apply, ← LinearMap.det_conj _ e]
+  rw [val_stabilizerAdjointDet_apply, ← LinearMap.projectiveDet_conj _ e]
   congr 1
   refine LinearMap.ext fun x ↦ Subtype.ext (Derivation.ext fun h ↦ ?_)
   obtain ⟨y, rfl⟩ := e.surjective x
@@ -167,7 +187,7 @@ theorem stabilizerAdjointDet_eq_one_of_isUnipotentPoint
     obtain ⟨x, rfl⟩ := e.surjective d
     simp [e, Derivation.cotangentLinearEquiv_basePointsRepresentation]
   refine Units.ext ?_
-  rw [val_stabilizerAdjointDet_apply, Units.val_one]
+  rw [val_stabilizerAdjointDet_apply, LinearMap.projectiveDet_eq_det, Units.val_one]
   refine LinearMap.det_eq_one_of_isNilpotent_sub_one ?_
   exact Module.End.isNilpotent.restrict (p := (I.lieSubalgebra (B := k)).toSubmodule)
     (fun d hd ↦ sub_mem (I.stabilizerAdjointRepresentation g ⟨d, hd⟩).property hd) hAd
