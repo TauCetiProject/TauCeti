@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization.Tangent
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.HolomorphicHom
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Basic
 
@@ -22,8 +23,9 @@ biholomorphic: `A(ℂ)` is the complex torus of the lattice `Λ`.
 
 Holomorphic homomorphisms `A(ℂ) → B(ℂ)` between uniformised groups of points therefore correspond
 to the `ℂ`-linear maps of the uniformising spaces that take the first lattice into the second. This
-is a statement about complex Lie groups: whether such a homomorphism comes from a homomorphism
-`A ⟶ B` of group schemes is not discussed here.
+is the correspondence `ContMDiffMonoidMorphism.mfderivKerEquiv` for commutative complex Lie groups,
+read through the isomorphisms of the uniformising spaces with the tangent spaces at `1`. Whether
+such a homomorphism comes from a homomorphism `A ⟶ B` of group schemes is not discussed here.
 
 ## Main definitions
 
@@ -163,54 +165,58 @@ variable {B : Over (Spec (.of ℂ))} [GrpObj B] {m : ℕ} [SmoothOfRelativeDimen
   {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
   {e' : V' →+ Additive (Points (R := ℂ) B.hom)}
 
-/-- The homomorphism `A(ℂ) → B(ℂ)`, written additively, induced by a linear map `F` of uniformising
-spaces that preserves the kernels. -/
-private noncomputable def homOfLinearMap (h : IsUniformization e) (F : V →ₗ[ℂ] V')
-    (hF : ∀ v ∈ e.ker, F v ∈ e'.ker) :
-    Additive (Points (R := ℂ) A.hom) →+ Additive (Points (R := ℂ) B.hom) :=
-  e.liftOfSurjective h.surjective ⟨e'.comp F.toAddMonoidHom, hF⟩
-
-private theorem homOfLinearMap_apply (h : IsUniformization e) (F : V →ₗ[ℂ] V')
-    (hF : ∀ v ∈ e.ker, F v ∈ e'.ker) (v : V) : h.homOfLinearMap F hF (e v) = e' (F v) :=
-  e.liftOfRightInverse_comp_apply _ _ ⟨e'.comp F.toAddMonoidHom, hF⟩ v
-
 variable (n m) in
 /-- **Holomorphic homomorphisms are the linear maps preserving the lattices.** For uniformisations
 `e : V → A(ℂ)` and `e' : V' → B(ℂ)`, the holomorphic homomorphisms `γ : A(ℂ) → B(ℂ)` correspond to
 the `ℂ`-linear maps `F : V → V'` that take `ker e` into `ker e'`, by `e' (F v) = γ (e v)`. -/
 noncomputable def analyticHomEquiv (h : IsUniformization e) (h' : IsUniformization e') :
     ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
-      (Points (R := ℂ) B.hom) ≃ {F : V →ₗ[ℂ] V' // ∀ v ∈ e.ker, F v ∈ e'.ker} where
-  toFun γ := ⟨h.analyticLift h' γ, fun _ ↦ h.analyticLift_mem_ker h' γ⟩
-  invFun F :=
-    { toMonoidHom := MonoidHom.toAdditive.symm (h.homOfLinearMap F.val F.property)
-      contMDiff_toFun := by
-        have : FiniteDimensional ℂ V := h.finiteDimensional n
-        refine ((h.isLocalDiffeomorph n).contMDiff_comp_iff h.surjective_toMul le_rfl).1 ?_
-        exact (h'.contMDiff.comp F.val.toContinuousLinearMap.contMDiff).congr fun v ↦
-          congrArg Additive.toMul (h.homOfLinearMap_apply F.val F.property v) }
-  left_inv γ := DFunLike.ext _ _ fun x ↦ by
-    obtain ⟨v, rfl⟩ := h.surjective_toMul x
-    exact congrArg Additive.toMul
-      ((h.homOfLinearMap_apply _ _ v).trans (h.apply_analyticLift h' γ v))
-  right_inv F := Subtype.ext
-    (h.eq_analyticLift h' _ fun v ↦ (h.homOfLinearMap_apply F.val F.property v).symm).symm
+      (Points (R := ℂ) B.hom) ≃ {F : V →ₗ[ℂ] V' // ∀ v ∈ e.ker, F v ∈ e'.ker} :=
+  have := h.isMulCommutative_points
+  have := h'.isMulCommutative_points
+  have := h.connectedSpace_points
+  have : LieGroup 𝓘(ℂ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) := LieGroup.of_le (n := ω) le_top
+  have : LieGroup 𝓘(ℂ, Fin m → ℂ) ∞ (Points (R := ℂ) B.hom) := LieGroup.of_le (n := ω) le_top
+  have := lieGroup_real_points (A := A) n
+  have := lieGroup_real_points (A := B) m
+  -- The tangent spaces at `1` are by definition the model spaces `ℂⁿ` and `ℂᵐ`.
+  let E : V ≃ₗ[ℂ] (Fin n → ℂ) := (h.tangentEquiv n).toLinearEquiv
+  let E' : V' ≃ₗ[ℂ] (Fin m → ℂ) := (h'.tangentEquiv m).toLinearEquiv
+  ContMDiffMonoidMorphism.mfderivKerEquiv.trans <|
+    (E.symm.arrowCongr E'.symm).toEquiv.subtypeEquiv fun F ↦ by
+      rw [E.surjective.forall]
+      refine forall_congr' fun v ↦ imp_congr ?_ ?_
+      · exact mem_ker_mulInvariantExpAddMonoidHom.trans
+          h.mem_ker_iff_mulInvariantExp_eq_one.symm
+      · obtain ⟨w, hw⟩ := E'.surjective (F (E v))
+        rw [LinearEquiv.coe_toEquiv, LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, ← hw,
+          LinearEquiv.symm_apply_apply]
+        exact mem_ker_mulInvariantExpAddMonoidHom.trans
+          h'.mem_ker_iff_mulInvariantExp_eq_one.symm
 
 /-- The linear map of a holomorphic homomorphism is its linear lift. -/
 @[simp]
 theorem coe_analyticHomEquiv_apply (h : IsUniformization e) (h' : IsUniformization e')
     (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
       (Points (R := ℂ) B.hom)) :
-    (h.analyticHomEquiv n m h' γ : V →ₗ[ℂ] V') = h.analyticLift h' γ :=
-  (rfl)
+    (h.analyticHomEquiv n m h' γ : V →ₗ[ℂ] V') = h.analyticLift h' γ := by
+  ext v
+  apply (h'.tangentEquiv m).injective
+  rw [tangentEquiv_analyticLift]
+  simp only [analyticHomEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    LinearEquiv.coe_toEquiv, LinearEquiv.arrowCongr_apply,
+    ContMDiffMonoidMorphism.mfderivKerEquiv_apply_coe_apply]
+  exact (h'.tangentEquiv m).apply_symm_apply _
 
 /-- The holomorphic homomorphism of a linear map `F` that preserves the lattices sends `e v` to
 `e' (F v)`. -/
 @[simp]
 theorem analyticHomEquiv_symm_apply_toMul (h : IsUniformization e) (h' : IsUniformization e')
     (F : {F : V →ₗ[ℂ] V' // ∀ v ∈ e.ker, F v ∈ e'.ker}) (v : V) :
-    (h.analyticHomEquiv n m h').symm F (e v).toMul = (e' (F.val v)).toMul :=
-  congrArg Additive.toMul (h.homOfLinearMap_apply F.val F.property v)
+    (h.analyticHomEquiv n m h').symm F (e v).toMul = (e' (F.val v)).toMul := by
+  have hF := h.apply_analyticLift h' ((h.analyticHomEquiv n m h').symm F) v
+  rw [← coe_analyticHomEquiv_apply, Equiv.apply_symm_apply] at hF
+  rw [hF, toMul_ofMul]
 
 end Hom
 

@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Group
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.HolomorphicHom
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Immersion
 
@@ -204,33 +205,43 @@ variable {B : Over (Spec (.of ℂ))} [GrpObj B] {m : ℕ} [SmoothOfRelativeDimen
   {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
   {e' : V' →+ Additive (Points (R := ℂ) B.hom)}
 
-/-- A holomorphic homomorphism `γ : A(ℂ) → B(ℂ)` lifts to a `ℂ`-linear map between spaces that
-uniformise `A(ℂ)` and `B(ℂ)`. -/
-private theorem exists_linearMap_analyticHom (h : IsUniformization e) (h' : IsUniformization e')
-    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
-      (Points (R := ℂ) B.hom)) :
-    ∃ F : V →ₗ[ℂ] V', ∀ v, e' (F v) = .ofMul (γ (e v).toMul) := by
-  obtain ⟨F, hF⟩ := h'.exists_linearMap (γ.toMonoidHom.toAdditive.comp e) <| by
-    simp only [TauCeti.IsScalarTower.toAlgHom_self, mapAlgHom_id]
-    exact contMDiffAt_iff_isAnalyticFamilyAt.1 ((γ.contMDiff_toFun.comp h.contMDiff) 0)
-  exact ⟨F, fun v ↦ (hF v).symm⟩
-
 /-- **The linear lift of a holomorphic homomorphism.** For uniformisations `e : V → A(ℂ)` and
 `e' : V' → B(ℂ)` and a holomorphic homomorphism `γ : A(ℂ) → B(ℂ)`, not assumed to come from a
 homomorphism of group schemes, the unique `ℂ`-linear map `F : V → V'` with `e' (F v) = γ (e v)`;
-see `apply_analyticLift` and `eq_analyticLift`. -/
+see `apply_analyticLift` and `eq_analyticLift`. It is the derivative of `γ` at `1`, read through
+`IsUniformization.tangentEquiv`. -/
 noncomputable def analyticLift (h : IsUniformization e) (h' : IsUniformization e')
     (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
       (Points (R := ℂ) B.hom)) : V →ₗ[ℂ] V' :=
-  (h.exists_linearMap_analyticHom h' γ).choose
+  -- The tangent spaces of `B(ℂ)` at `γ 1` and at `1` are both the model space `ℂᵐ`.
+  let D : TangentSpace 𝓘(ℂ, Fin n → ℂ) (1 : Points (R := ℂ) A.hom) →ₗ[ℂ]
+      TangentSpace 𝓘(ℂ, Fin m → ℂ) (1 : Points (R := ℂ) B.hom) :=
+    (mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) γ 1).toLinearMap
+  (h'.tangentEquiv m).symm.toLinearEquiv.toLinearMap ∘ₗ D ∘ₗ
+    (h.tangentEquiv n).toLinearEquiv.toLinearMap
+
+/-- **Linear lifts are derivatives.** For a holomorphic homomorphism `γ : A(ℂ) → B(ℂ)` of
+uniformised groups of points, the linear lift of `γ` between the uniformising spaces corresponds to
+the derivative of `γ` at `1` between the tangent spaces. -/
+theorem tangentEquiv_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) (v : V) :
+    h'.tangentEquiv m (h.analyticLift h' γ v) =
+      mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) γ 1 (h.tangentEquiv n v) :=
+  (h'.tangentEquiv m).apply_symm_apply _
 
 /-- The linear lift of `γ` covers `γ`. -/
 @[simp]
 theorem apply_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
     (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
       (Points (R := ℂ) B.hom)) (v : V) :
-    e' (h.analyticLift h' γ v) = .ofMul (γ (e v).toMul) :=
-  (h.exists_linearMap_analyticHom h' γ).choose_spec v
+    e' (h.analyticLift h' γ v) = .ofMul (γ (e v).toMul) := by
+  have : LieGroup 𝓘(ℂ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) := LieGroup.of_le (n := ω) le_top
+  have : LieGroup 𝓘(ℂ, Fin m → ℂ) ∞ (Points (R := ℂ) B.hom) := LieGroup.of_le (n := ω) le_top
+  apply Additive.toMul.injective
+  rw [toMul_ofMul, h'.toMul_eq_mulInvariantExp (n := m), tangentEquiv_analyticLift,
+    h.toMul_eq_mulInvariantExp (n := n)]
+  exact (γ.map_mulInvariantExp_complex (h.tangentEquiv n v)).symm
 
 /-- The linear lift of `γ` is the only `ℂ`-linear map that covers `γ`. -/
 theorem eq_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
@@ -281,34 +292,6 @@ theorem analyticLift_mapContMDiffMonoidMorphism (h : IsUniformization e)
     (h' : IsUniformization e') (g : A ⟶ B) [IsMonHom g] :
     h.analyticLift h' (mapContMDiffMonoidMorphism n m g) = h.linearLift h' g :=
   h.eq_linearLift h' g fun v ↦ by rw [apply_analyticLift, mapContMDiffMonoidMorphism_apply]
-
-/-- **Linear lifts are derivatives.** For a holomorphic homomorphism `γ : A(ℂ) → B(ℂ)` of
-uniformised groups of points, the linear lift of `γ` between the uniformising spaces corresponds to
-the derivative of `γ` at `1` between the tangent spaces. -/
-theorem tangentEquiv_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
-    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
-      (Points (R := ℂ) B.hom)) (v : V) :
-    h'.tangentEquiv m (h.analyticLift h' γ v) =
-      mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) γ 1 (h.tangentEquiv n v) := by
-  have : FiniteDimensional ℂ V := h.finiteDimensional n
-  have hF : HasMFDerivAt 𝓘(ℂ, V) 𝓘(ℂ, V') (h.analyticLift h' γ) 0
-      (h.analyticLift h' γ).toContinuousLinearMap :=
-    (h.analyticLift h' γ).toContinuousLinearMap.hasFDerivAt.hasMFDerivAt
-  -- `h.analyticLift h' γ` is its own derivative; the tangent spaces of `V` and `V'` are by
-  -- definition `V` and `V'`.
-  have hFv : mfderiv 𝓘(ℂ, V) 𝓘(ℂ, V') (h.analyticLift h' γ) 0 v = h.analyticLift h' γ v :=
-    DFunLike.congr_fun hF.mfderiv v
-  -- Both sides are the derivative at `0` of `e' ∘ analyticLift γ = γ ∘ e`.
-  have hl := mfderiv_comp_apply_of_eq 0 ((h'.contMDiff (n := m) 0).mdifferentiableAt (by simp))
-    hF.mdifferentiableAt (map_zero (h.analyticLift h' γ)) v
-  have hr := mfderiv_comp_apply_of_eq 0 (y := (1 : Points (R := ℂ) A.hom))
-    ((γ.contMDiff_toFun 1).mdifferentiableAt (by simp))
-    ((h.contMDiff (n := n) 0).mdifferentiableAt (by simp)) (by simp) v
-  have hfun : (fun v ↦ (e' v).toMul) ∘ h.analyticLift h' γ = γ ∘ fun v ↦ (e v).toMul :=
-    funext fun v ↦ by simp
-  rw [hFv, hfun] at hl
-  rw [tangentEquiv_apply, tangentEquiv_apply]
-  exact hl.symm.trans hr
 
 /-- For a homomorphism `g : A ⟶ B` of uniformised group schemes, the linear lift of `g` between the
 uniformising spaces corresponds to the derivative of `g` at `1` between the tangent spaces. -/
