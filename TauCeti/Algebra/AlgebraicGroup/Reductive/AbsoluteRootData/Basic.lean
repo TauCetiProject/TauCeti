@@ -59,6 +59,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 
 * `TauCeti.AbsoluteRootData.galoisAction_eq_iff`: the based action of `σ` is the only based
   automorphism that agrees with the action on the characters of the torus up to the Weyl group.
+* `TauCeti.AbsoluteRootData.galoisAction_smul_of_mem_corootKer`: the two actions agree on the
+  weights killed by every coroot.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_torusGaloisAction`: the two actions agree if the action
   on the characters of the torus preserves the base, as for a quasi-split group and the base of a
   Borel subgroup over `k` containing the torus.
@@ -379,6 +381,17 @@ group.** -/
 theorem exists_weylGroup_mul_eq_galoisAction (σ : Field.absoluteGaloisGroup k) :
     ∃ w ∈ D.rootDatum.weylGroup, w * D.torusGaloisAction σ = D.galoisAction σ :=
   (D.galoisAction_eq_iff (D.galoisAction_mem_basedAut σ)).mp rfl
+
+/-- **The based action and the action on the characters of the torus agree on the weights killed by
+every coroot**, because the Weyl group fixes these weights. -/
+theorem galoisAction_smul_of_mem_corootKer (σ : Field.absoluteGaloisGroup k) {x : X}
+    (hx : x ∈ D.rootDatum.corootKer) : D.galoisAction σ • x = D.torusGaloisAction σ • x := by
+  obtain ⟨w, hw, h⟩ := D.exists_weylGroup_mul_eq_galoisAction σ
+  -- The Weyl group is normal, so `w * τ = τ * w'` for an element `w'` of it, which fixes `x`.
+  have hw' := Subgroup.Normal.conj_mem' inferInstance w hw (D.torusGaloisAction σ)
+  have hx' := RootPairing.weylGroup_smul_eq_self_of_mem_corootKer hx ⟨_, hw'⟩
+  rw [Subgroup.mk_smul, mul_assoc, h, mul_smul, inv_smul_eq_iff] at hx'
+  exact hx'
 
 /-- **If the action on the characters of the torus preserves the base, it is the based action.** For
 a quasi-split group this applies to a maximal torus in a Borel subgroup defined over the base field,

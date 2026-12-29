@@ -77,21 +77,6 @@ theorem coroot'_diagonalStaircase (n : ℕ) {p : DiagonalRootIndex.{u} (n + 1)}
   rw [diagonalRootDatum_coroot'_apply]
   simp [Fin.val_succ]
 
-/-- A character killed by every simple coroot has all its coordinates equal. -/
-private theorem apply_eq_apply_zero_of_forall_coroot'_eq_zero (n : ℕ)
-    {x : ULift.{u} (Fin (n + 1)) →₀ ℤ}
-    (hx : ∀ p ∈ (diagonalRootBase.{u} n).support, (diagonalRootDatum (n + 1)).coroot' p x = 0)
-    (a : ULift.{u} (Fin (n + 1))) : x a = x (ULift.up 0) := by
-  obtain ⟨a⟩ := a
-  induction a using Fin.induction with
-  | zero => rfl
-  | succ i ih =>
-    have h := hx _ ((mem_diagonalRootBase_support n _).2 ⟨i, rfl⟩)
-    rw [diagonalRootDatum_coroot'_apply] at h
-    simp only [diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd] at h
-    rw [← ih]
-    omega
-
 /-- The coordinates of the sum of the positive roots add up to `0`, since those of each root
 `e_i - e_j` do. -/
 private theorem sum_twoWeylVector_diagonalRootBase_apply (n : ℕ) :
@@ -130,7 +115,9 @@ private theorem two_smul_diagonalStaircase_sub_twoWeylVector_apply (n : ℕ)
   have hz : ∀ p ∈ (diagonalRootBase.{u} n).support,
       (diagonalRootDatum (n + 1)).coroot' p z = 0 := fun _ hp ↦
     coroot'_two_smul_sub_twoWeylVector_eq_zero _ _ hp (coroot'_diagonalStaircase n hp)
-  have hconst := apply_eq_apply_zero_of_forall_coroot'_eq_zero n hz
+  have hconst (c : ULift.{u} (Fin (n + 1))) : z c = z (ULift.up 0) :=
+    mem_corootKer_diagonalRootDatum_iff.mp (RootPairing.mem_corootKer.mpr
+      (RootPairing.coroot'_eq_zero_of_forall_mem_support _ (diagonalRootBase n) hz)) _ _
   have hsum : ∑ b, z b = (n + 1) * z (ULift.up 0) := by
     rw [Finset.sum_congr rfl fun b _ ↦ hconst b, Finset.sum_const, Finset.card_univ,
       Fintype.card_ulift, Fintype.card_fin, nsmul_eq_mul]
