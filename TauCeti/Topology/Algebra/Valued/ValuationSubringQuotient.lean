@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Quotients of the valuation subring of a valued field under completion
@@ -54,14 +55,12 @@ valuation subring of its completion `K̂`. -/
 noncomputable def valuationSubringToCompletion :
     (Valued.v : Valuation K Γ₀).valuationSubring →+*
       (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring :=
-  ((UniformSpace.Completion.coeRingHom (α := K)).comp
-    (Valued.v : Valuation K Γ₀).valuationSubring.subtype).codRestrict
+  (UniformSpace.Completion.coeRingHom (α := K)).restrict
+    (Valued.v : Valuation K Γ₀).valuationSubring
     (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring
-    fun x ↦ by
-      rw [Valuation.mem_valuationSubring_iff, RingHom.comp_apply,
-        ValuationSubring.coe_subtype]
-      exact (Valued.valuedCompletion_apply (K := K) (x : K)).trans_le
-        ((Valuation.mem_valuationSubring_iff _ _).mp x.property)
+    fun x hx ↦ (Valuation.mem_valuationSubring_iff _ _).mpr <|
+      (Valued.valuedCompletion_apply (K := K) x).trans_le
+        ((Valuation.mem_valuationSubring_iff _ _).mp hx)
 
 /-- On underlying elements, `valuationSubringToCompletion` is the canonical embedding `K → K̂`. -/
 @[simp]
@@ -78,17 +77,19 @@ theorem ker_mk_comp_valuationSubringToCompletion
     RingHom.ker ((Ideal.Quotient.mk
         (Ideal.span {valuationSubringToCompletion ϖ})).comp valuationSubringToCompletion) =
       Ideal.span {ϖ} := by
-  refine le_antisymm (fun x hx ↦ ?_) (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr ?_))
-  · rw [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem,
-      Ideal.mem_span_singleton] at hx
-    have hle := ((Valuation.valuationSubring.integers
-      (Valued.v : Valuation (UniformSpace.Completion K) Γ₀)).dvd_iff_le).mp hx
-    rw [Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply,
-      coe_valuationSubringToCompletion, coe_valuationSubringToCompletion,
-      Valued.valuedCompletion_apply, Valued.valuedCompletion_apply] at hle
-    exact Ideal.mem_span_singleton.mpr
-      (((Valuation.valuationSubring.integers (Valued.v : Valuation K Γ₀)).dvd_iff_le).mpr hle)
-  · simp [RingHom.mem_ker]
+  rw [← RingHom.comap_ker, Ideal.mk_ker]
+  let Ohat := (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring
+  let f := UniformSpace.Completion.coeRingHom (α := K)
+  have hcomap : (Valued.v : Valuation K Γ₀).valuationSubring = Ohat.comap f := by
+    ext x
+    change Valued.v x ≤ 1 ↔ Valued.v (x : UniformSpace.Completion K) ≤ 1
+    rw [Valued.valuedCompletion_apply]
+  have hgen : ∀ (O : ValuationSubring K) (_ : O = Ohat.comap f) (h : ∀ x ∈ O, f x ∈ Ohat)
+      (a : O), (Ideal.span {f.restrict O Ohat h a}).comap (f.restrict O Ohat h) =
+        Ideal.span {a} := by
+    rintro _ rfl _ a
+    exact Ohat.comap_span_singleton_restrict f a
+  exact hgen _ hcomap _ ϖ
 
 /-- For nonzero `ϖ ∈ O_K`, the composite `O_K →+* O_{K̂} ⧸ (ϖ)` is surjective, since `K` is dense
 in `K̂` and any element of `K` within distance `v(ϖ)` of an element of `O_{K̂}` lies in `O_K`. -/

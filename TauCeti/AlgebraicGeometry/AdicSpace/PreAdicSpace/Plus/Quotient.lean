@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Stalk
 public import TauCeti.Topology.Sheaves.QuotientNat
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.ResidueField
+import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.Valued.ValuationSubringQuotient
 import TauCeti.Topology.Algebra.Valued.WithVal
 import TauCeti.Topology.Sheaves.Stalks
@@ -70,45 +72,48 @@ universe u
 
 /-! ### Functoriality of `𝒪_X⁺` and `𝒪_X⁺ / m` -/
 
+/-- Component of `Hom.plusPresheafMap` on an open set `V`. -/
+private noncomputable def Hom.plusPresheafMapApp {X Y : PreAdicSpace.{u}} (f : X ⟶ Y)
+    (V : (Opens Y)ᵒᵖ) :
+    Y.plusPresheaf.obj V ⟶
+      ((TopCat.Presheaf.pushforward CommRingCat.{u} f.base).obj X.plusPresheaf).obj V :=
+  eqToHom (Y.plusPresheaf_obj V) ≫
+    CommRingCat.ofHom (R := Y.plusSubring V.unop)
+      (S := X.plusSubring ((Opens.map f.base).obj V.unop))
+      (((toRingPresheafedSpaceHom f.toHom).c.app V).hom.restrict
+        (Y.plusSubring V.unop) (X.plusSubring ((Opens.map f.base).obj V.unop))
+        fun _ hs ↦ f.plusSubring_le_comap V.unop hs) ≫
+    eqToHom (X.plusPresheaf_obj (op ((Opens.map f.base).obj V.unop))).symm
+
+/-- Compatibility of `Hom.plusPresheafMapApp` with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
+private theorem Hom.plusPresheafMapApp_comp_plusPresheafι {X Y : PreAdicSpace.{u}} (f : X ⟶ Y)
+    (V : (Opens Y)ᵒᵖ) :
+    f.plusPresheafMapApp V ≫ X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) =
+      Y.plusPresheafι.app V ≫ (toRingPresheafedSpaceHom f.toHom).c.app V := by
+  dsimp only [Hom.plusPresheafMapApp]
+  -- `X.toRingPresheafedSpace` and `X.toTopCat` are definitionally equal but not at `implicit`
+  -- transparency, so `rw` cannot reassociate after rewriting `plusPresheafι_app`.
+  rw [X.plusPresheafι_app, Y.plusPresheafι_app]
+  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  exact congrArg (eqToHom (Y.plusPresheaf_obj V) ≫ ·)
+    (CommRingCat.hom_ext (RingHom.ext fun _ ↦ rfl))
+
 /-- **Morphisms of pre-adic spaces induce maps on `𝒪⁺`.** For `f : X ⟶ Y`, pullback of sections
 restricts to a morphism of presheaves `𝒪_Y⁺ ⟶ f_* 𝒪_X⁺`. -/
 noncomputable def Hom.plusPresheafMap {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) :
     Y.plusPresheaf ⟶ (TopCat.Presheaf.pushforward CommRingCat.{u} f.base).obj X.plusPresheaf where
-  app V :=
-    eqToHom (Y.plusPresheaf_obj V) ≫
-      CommRingCat.ofHom (R := Y.plusSubring V.unop)
-        (S := X.plusSubring ((Opens.map f.base).obj V.unop))
-        (((toRingPresheafedSpaceHom f.toHom).c.app V).hom.restrict
-          (Y.plusSubring V.unop) (X.plusSubring ((Opens.map f.base).obj V.unop))
-          fun _ hs ↦ f.plusSubring_le_comap V.unop hs) ≫
-      eqToHom (X.plusPresheaf_obj (op ((Opens.map f.base).obj V.unop))).symm
+  app V := f.plusPresheafMapApp V
   naturality U V i := by
     have : Mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop))) :=
       ConcreteCategory.mono_of_injective _ (X.plusPresheafι_app_injective _)
     rw [← cancel_mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)))]
-    have hcomp : ∀ W : (Opens Y)ᵒᵖ,
-        (eqToHom (Y.plusPresheaf_obj W) ≫
-          CommRingCat.ofHom (R := Y.plusSubring W.unop)
-            (S := X.plusSubring ((Opens.map f.base).obj W.unop))
-            (((toRingPresheafedSpaceHom f.toHom).c.app W).hom.restrict
-              (Y.plusSubring W.unop) (X.plusSubring ((Opens.map f.base).obj W.unop))
-              fun _ hs ↦ f.plusSubring_le_comap W.unop hs) ≫
-          eqToHom (X.plusPresheaf_obj (op ((Opens.map f.base).obj W.unop))).symm) ≫
-          X.plusPresheafι.app (op ((Opens.map f.base).obj W.unop)) =
-        Y.plusPresheafι.app W ≫ (toRingPresheafedSpaceHom f.toHom).c.app W := fun W ↦ by
-      -- `X.toRingPresheafedSpace` and `X.toTopCat` are definitionally equal but not at `implicit`
-      -- transparency, so `rw` cannot reassociate after rewriting `plusPresheafι_app`.
-      rw [X.plusPresheafι_app, Y.plusPresheafι_app]
-      erw [Category.assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      exact congrArg (eqToHom (Y.plusPresheaf_obj W) ≫ ·)
-        (CommRingCat.hom_ext (RingHom.ext fun _ ↦ rfl))
-    rw [Category.assoc, hcomp V, Category.assoc,
+    rw [Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι V, Category.assoc,
       show ((TopCat.Presheaf.pushforward CommRingCat.{u} f.base).obj X.plusPresheaf).map i ≫
           X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) =
         X.plusPresheafι.app (op ((Opens.map f.base).obj U.unop)) ≫
           X.toRingPresheafedSpace.presheaf.map ((Opens.map f.base).map i.unop).op from
         X.plusPresheafι.naturality ((Opens.map f.base).map i.unop).op,
-      ← Category.assoc, hcomp U]
+      ← Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι U]
     erw [← Category.assoc, Y.plusPresheafι.naturality i, Category.assoc, Category.assoc]
     congr 1
     exact (toRingPresheafedSpaceHom f.toHom).c.naturality i
@@ -116,17 +121,8 @@ noncomputable def Hom.plusPresheafMap {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) :
 /-- `plusPresheafMap` is compatible with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
 theorem Hom.plusPresheafMap_comp_plusPresheafι {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) :
     f.plusPresheafMap ≫ (TopCat.Presheaf.pushforward CommRingCat.{u} f.base).map X.plusPresheafι =
-      Y.plusPresheafι ≫ (toRingPresheafedSpaceHom f.toHom).c := by
-  apply NatTrans.ext
-  funext V
-  -- Evaluate the composite at `V`, rewriting the `plusPresheafι` components.
-  change f.plusPresheafMap.app V ≫ X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) =
-    Y.plusPresheafι.app V ≫ (toRingPresheafedSpaceHom f.toHom).c.app V
-  dsimp only [Hom.plusPresheafMap]
-  rw [X.plusPresheafι_app, Y.plusPresheafι_app]
-  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  exact congrArg (eqToHom (Y.plusPresheaf_obj V) ≫ ·)
-    (CommRingCat.hom_ext (RingHom.ext fun _ ↦ rfl))
+      Y.plusPresheafι ≫ (toRingPresheafedSpaceHom f.toHom).c :=
+  NatTrans.ext (funext fun V ↦ f.plusPresheafMapApp_comp_plusPresheafι V)
 
 /-- The canonical isomorphism between the stalk of the presheaf `𝒪_X⁺` at `x` and the subring
 `plusStalk X x` of `𝒪_{X,x}`. -/
@@ -227,12 +223,12 @@ noncomputable def Hom.completedValuationSubringMap {X Y : PreAdicSpace.{u}} (f :
       (f.residueFieldMap x))) :
     (Valued.v : Valuation (Y.valuation (f.base x)).valuation.Completion _).valuationSubring →+*
       (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring :=
-  ((f.completedResidueFieldMap x hcont).comp
-    (Valued.v : Valuation (Y.valuation (f.base x)).valuation.Completion _).valuationSubring.subtype
-    ).codRestrict _ fun a ↦ by
-      rw [Valuation.mem_valuationSubring_iff, RingHom.comp_apply, ValuationSubring.coe_subtype]
-      exact (f.isEquiv_comap_completedResidueFieldMap x hcont).le_one_iff_le_one.mpr
-        ((Valuation.mem_valuationSubring_iff _ _).mp a.property)
+  (f.completedResidueFieldMap x hcont).restrict
+    (Valued.v : Valuation (Y.valuation (f.base x)).valuation.Completion _).valuationSubring
+    (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring
+    fun _ ha ↦ (Valuation.mem_valuationSubring_iff _ _).mpr <|
+      (f.isEquiv_comap_completedResidueFieldMap x hcont).le_one_iff_le_one.mpr
+        ((Valuation.mem_valuationSubring_iff _ _).mp ha)
 
 /-- On underlying elements, `completedValuationSubringMap` is `completedResidueFieldMap`. -/
 @[simp]
@@ -255,16 +251,14 @@ theorem Hom.completedValuationSubringMap_bijective_of_surjective {X Y : PreAdicS
       (f.residueFieldMap x)))
     (hsurj : Function.Surjective (f.completedResidueFieldMap x hcont)) :
     Function.Bijective (f.completedValuationSubringMap x hcont) := by
-  refine ⟨fun _ _ h ↦ Subtype.ext ((f.completedResidueFieldMap x hcont).injective
-    (congrArg Subtype.val h)), fun b ↦ ?_⟩
-  obtain ⟨a, ha⟩ := hsurj b.val
-  have hamem : a ∈ (Valued.v : Valuation
-      (Y.valuation (f.base x)).valuation.Completion _).valuationSubring := by
-    rw [Valuation.mem_valuationSubring_iff]
-    refine (f.isEquiv_comap_completedResidueFieldMap x hcont).le_one_iff_le_one.mp ?_
-    rw [Valuation.comap_apply, ha]
-    exact (Valuation.mem_valuationSubring_iff _ _).mp b.property
-  exact ⟨⟨a, hamem⟩, Subtype.ext ha⟩
+  let e := RingEquiv.ofBijective (f.completedResidueFieldMap x hcont)
+    ⟨(f.completedResidueFieldMap x hcont).injective, hsurj⟩
+  exact (e.restrict
+    (Valued.v : Valuation (Y.valuation (f.base x)).valuation.Completion _).valuationSubring
+    (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring
+    fun _ ↦ by
+      rw [Valuation.mem_valuationSubring_iff, Valuation.mem_valuationSubring_iff]
+      exact (f.isEquiv_comap_completedResidueFieldMap x hcont).le_one_iff_le_one.symm).bijective
 
 /-! ### Topological nilpotence and continuity of residue-field maps -/
 
@@ -277,29 +271,15 @@ private theorem isTopologicallyNilpotent_of_isOpenImmersion_residue
     IsTopologicallyNilpotent (WithVal.toVal (X.valuation (g.base z)).valuation k) := by
   have hsurjG : Function.Surjective (g.residueFieldMap z) := by
     have : IsIso (g.stalkMap z) := IsOpenImmersion.isIso_stalkMap g z
-    intro r
-    obtain ⟨t, rfl⟩ := IsLocalRing.residue_surjective r
-    obtain ⟨u, rfl⟩ := (ConcreteCategory.bijective_of_isIso (g.stalkMap z)).2 t
-    exact ⟨IsLocalRing.residue _ u, g.residueFieldMap_residue z u⟩
+    rw [Hom.residueFieldMap_def]
+    exact (IsLocalRing.ResidueField.mapEquiv
+      (asIso (g.stalkMap z)).commRingCatIsoToRingEquiv).surjective
   have hindG : IsUniformInducing (WithVal.map (X.valuation (g.base z)).valuation
       (U.valuation z).valuation (g.residueFieldMap z)) :=
     Valuation.isUniformInducing_withValMap _ _ _ (g.isEquiv_comap_residueFieldMap z) fun r hr ↦ by
       obtain ⟨s, rfl⟩ := hsurjG r
       exact ⟨s, fun hs ↦ hr (by rw [hs, map_zero]), le_rfl⟩
-  have htend : Filter.Tendsto (fun n : ℕ ↦
-      WithVal.map (X.valuation (g.base z)).valuation (U.valuation z).valuation
-        (g.residueFieldMap z) ((WithVal.toVal (X.valuation (g.base z)).valuation k) ^ n))
-      Filter.atTop (nhds 0) := by
-    have hfun : (fun n : ℕ ↦
-        WithVal.map (X.valuation (g.base z)).valuation (U.valuation z).valuation
-          (g.residueFieldMap z) ((WithVal.toVal (X.valuation (g.base z)).valuation k) ^ n)) =
-        (fun n : ℕ ↦ (WithVal.toVal (U.valuation z).valuation (g.residueFieldMap z k)) ^ n) := by
-      funext n
-      rw [map_pow, WithVal.map_apply, WithVal.ofVal_toVal]
-    rw [hfun]
-    exact hk
-  rw [IsTopologicallyNilpotent, hindG.isInducing.tendsto_nhds_iff]
-  rwa [map_zero]
+  exact hindG.isInducing.isTopologicallyNilpotent_map_iff.mp hk
 
 /-- In an affinoid pre-adic space `Spa(A, A⁺)`, a topologically nilpotent element of `A` maps to a
 topologically nilpotent element of the valued residue field at every point. -/
@@ -332,30 +312,6 @@ private theorem isTopologicallyNilpotent_presentationLimit_residue
     exact congrArg (WithVal.toVal _)
       (ValuationSpectrum.residueFieldToStalkResidueField_algebraMap P S.plus hAplus hP z b)
   rwa [hEq] at h
-
-/-- The global-sections isomorphism inverse of `Spa(A, A⁺)` followed by the germ at `z` agrees with
-`presentationLimitGlobalGerm`. -/
-private theorem presentationLimitTopIso_inv_germ
-    {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-    [CompleteSpace A] [T2Space A]
-    (P : Huber.PairOfDefinition A) (Aplus : Subring A)
-    (hAplus : ∀ ⦃b⦄, b ∈ Aplus → Huber.IsPowerBounded b) (hP : P.ringOfDefinition ≤ Aplus)
-    (z : ValuationSpectrum.presentationLimitPreAdicSpace P Aplus hAplus hP) (b : A) :
-    (ValuationSpectrum.presentationLimitPreAdicSpace P Aplus hAplus hP
-      ).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)
-      ((ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv b) =
-      ValuationSpectrum.presentationLimitGlobalGerm P Aplus z b := by
-  have hhom : ((forget₂ _root_.TopCommRingCat CommRingCat).map
-        (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
-      (ValuationSpectrum.presentationLimitPreAdicSpace P Aplus hAplus hP
-        ).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)).hom =
-      ValuationSpectrum.presentationLimitGlobalGerm P Aplus z := by
-    erw [ValuationSpectrum.presentationLimitPreAdicSpaceTopIso_inv,
-      ValuationSpectrum.presentationLimitGlobalGerm_def]
-    apply congrArg CommRingCat.Hom.hom
-    erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map, Category.assoc,
-      Category.assoc]
-  exact RingHom.congr_fun hhom b
 
 /-- A topologically nilpotent global section of a locally affinoid pre-adic space has topologically
 nilpotent image in the valued residue field at every point. -/
@@ -392,7 +348,14 @@ theorem isTopologicallyNilpotent_residue_germ {X : PreAdicSpace.{u}} (hX : isLoc
       IsLocalRing.residue _ (ValuationSpectrum.presentationLimitGlobalGerm P S.plus z b) := by
     rw [Hom.residueFieldMap_residue]
     have hgerm := Hom.stalkMap_germ_apply g ⊤ z (Opens.mem_top _) a
-    have h1 := presentationLimitTopIso_inv_germ P S.plus hAplus hP z b
+    have h1 : (ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP
+        ).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)
+        ((ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).inv b) =
+        ValuationSpectrum.presentationLimitGlobalGerm P S.plus z b := by
+      have h := RingHom.congr_fun
+        (ValuationSpectrum.presentationLimitAppTop_comp_germ P S.plus hAplus hP (𝟙 _) z) b
+      rw [ValuationSpectrum.presentationLimitAppTop_id, PreAdicSpace.stalkMap_id] at h
+      exact h
     have h2 : (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).inv b =
         (toRingPresheafedSpaceHom g.toHom).c.app (op ⊤) a :=
       (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P S.plus hAplus hP
@@ -464,23 +427,6 @@ theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
 
 /-! ### Integral structure sheaves modulo `m` and `p^n` -/
 
-/-- The canonical ring isomorphism identifying the valuation subring of `v` on `K` with that of
-`Valued.v` on `WithVal v`. -/
-private noncomputable def valuationSubringWithValEquiv {K Γ₀ : Type*} [Field K]
-    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) :
-    v.valuationSubring ≃+* (Valued.v : Valuation (WithVal v) Γ₀).valuationSubring :=
-  let φ : v.valuationSubring →+* (Valued.v : Valuation (WithVal v) Γ₀).valuationSubring :=
-    ((WithVal.equiv v).symm.toRingHom.comp v.valuationSubring.subtype).codRestrict _ fun a ↦
-      (Valuation.mem_valuationSubring_iff _ _).mpr
-        ((WithVal.valued_toVal v a.val).trans_le
-          ((Valuation.mem_valuationSubring_iff _ _).mp a.property))
-  RingEquiv.ofBijective φ
-    ⟨fun _ _ h ↦ Subtype.ext (WithVal.toVal_injective v (congrArg Subtype.val h)),
-      fun b ↦ ⟨⟨b.val.ofVal, (Valuation.mem_valuationSubring_iff _ _).mpr
-          (by simpa only [WithVal.apply_ofVal] using
-            (Valuation.mem_valuationSubring_iff _ _).mp b.property)⟩,
-        Subtype.ext (WithVal.toVal_ofVal v b.val)⟩⟩
-
 /-- For a locally affinoid pre-adic space `X`, a point `x`, and `m : ℕ` invertible in `𝒪_{X,x}`,
 the residue map followed by completion identifies `(𝒪_X⁺)_x ⧸ (m)` with `K(x)⁺ ⧸ (m)`. -/
 private noncomputable def plusStalkQuotientToCompletionEquiv (X : PreAdicSpace.{u})
@@ -515,7 +461,7 @@ private noncomputable def plusStalkQuotientToCompletionEquiv (X : PreAdicSpace.{
             Ideal.span {X.plusStalkResidue x (m : X.plusStalk x) ^ 1} =
               Ideal.span {(m : v.valuationSubring)})))
   let eWith := Ideal.quotientEquiv (Ideal.span {(m : v.valuationSubring)})
-    (Ideal.span {(m : vSubW)}) (valuationSubringWithValEquiv v)
+    (Ideal.span {(m : vSubW)}) ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm
     (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
   let eComp := (Valued.valuationSubringQuotientCompletionEquiv (ϖ := (m : vSubW)) hm_ne).trans
     (Ideal.quotEquivOfEq (by rw [map_natCast]))
@@ -537,8 +483,9 @@ private theorem plusStalkQuotientToCompletionEquiv_mk (X : PreAdicSpace.{u})
               (X.plusStalkResidue x (X.plusStalkEquiv x a)).property)⟩ := by
   dsimp only [plusStalkQuotientToCompletionEquiv, RingEquiv.trans_apply]
   rw [Ideal.quotientEquiv_mk, Ideal.quotEquivOfEq_mk, X.plusStalkQuotientEquiv_mk,
-    Ideal.quotEquivOfEq_mk, Ideal.quotientEquiv_mk,
-    Valued.valuationSubringQuotientCompletionEquiv_mk, Ideal.quotEquivOfEq_mk]
+    Ideal.quotEquivOfEq_mk]
+  erw [Ideal.quotientEquiv_mk]
+  rw [Valued.valuationSubringQuotientCompletionEquiv_mk, Ideal.quotEquivOfEq_mk]
   refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   rw [Valued.coe_valuationSubringToCompletion]
   exact congrArg (fun k ↦ ((WithVal.toVal (X.valuation x).valuation k :
