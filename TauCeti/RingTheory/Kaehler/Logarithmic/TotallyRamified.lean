@@ -145,12 +145,9 @@ theorem annihilator_logKaehlerDifferential_le :
   -- It suffices that every power of `π` that divides the maximal ideal of `R` divides `π c`.
   obtain ⟨r, hr⟩ := IsPrincipalIdealRing.principal ((maximalIdeal R).map (algebraMap R A))
   rw [← Ideal.span] at hr
-  rw [hr, Ideal.mem_span_singleton, ← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd,
-    ← ENat.forall_natCast_le_iff_le]
-  intro n hn
-  rw [← mem_maximalIdeal_pow_iff_le_addVal, ← hπ.span_pow_eq_maximalIdeal_pow] at hn ⊢
-  exact Ideal.mem_span_singleton.mpr <| pow_dvd_mul_of_smul_D_eq_zero hres hπ
-    (hr ▸ (Ideal.span_singleton_le_iff_mem _).mpr hn) hc
+  rw [hr, Ideal.mem_span_singleton, hπ.dvd_iff_forall_pow_dvd]
+  exact fun n hn ↦ pow_dvd_mul_of_smul_D_eq_zero hres hπ
+    (hr.trans_le (Ideal.span_singleton_le_span_singleton.mpr hn)) hc
 
 end Bound
 

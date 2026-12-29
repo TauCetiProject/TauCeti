@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Kaehler.Logarithmic.DiscreteValuationRing
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Kaehler.Logarithmic.TotallyRamified
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Ideal.ConstantCoeff
@@ -77,8 +78,9 @@ theorem annihilator_logKaehlerDifferential_le :
     rw [hp, zero_dvd_iff]
     exact hker hx
   · have := perfectRing_of_surjective_algebraMap_residueField hp hres
-    rw [(_root_.WittVector.irreducible p).maximalIdeal_eq, Ideal.mem_span_singleton] at hx
-    simpa using map_dvd (algebraMap (WittVector p k) A) hx
+    simpa using map_dvd (algebraMap (WittVector p k) A)
+      ((IsLocalRing.mem_maximalIdeal_iff_dvd (_root_.WittVector.irreducible p).maximalIdeal_eq).mp
+        hx)
 
 /-- **Tame ramification over `W(k)`.** Let `A` be a discrete valuation ring over `W(k)` in which
 `p ≠ 0`, and let `W(k)` map onto its residue field. Then the annihilator of the logarithmic
