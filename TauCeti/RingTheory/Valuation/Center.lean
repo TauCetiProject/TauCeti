@@ -44,6 +44,9 @@ centre of `c • A` is `τ(P)`.
 * `ValuationSubring.IsCenteredAt.apply_algebraMap_lt_one_iff`,
   `ValuationSubring.IsCenteredAt.apply_algebraMap_eq_one_iff`: the values on `B` of a valuation
   whose valuation subring has centre `P`.
+* `Ideal.exists_valuationSubring_isCenteredAt`: every prime of `B` containing the kernel of
+  `B → L` is the centre of a valuation subring of `L`.
+* `ValuationSubring.isCenteredAt_top_iff`: the centre of `L` itself is the kernel of `B → L`.
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
 * `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
@@ -225,6 +228,25 @@ theorem isCenteredAt_centerIdeal (A : ValuationSubring L)
     A.IsCenteredAt (A.valuation.centerIdeal B hA) where
   algebraMap_mem b := (A.valuation_le_one_iff _).mp (hA b)
   algebraMap_mem_nonunits_iff b := by rw [mem_nonunits_iff, Valuation.mem_centerIdeal]
+
+/-- **Existence of a valuation subring with a given centre**: every prime ideal `P` of `B` that
+contains the kernel of `B → L` is the centre on `B` of some valuation subring of `L`. -/
+theorem _root_.Ideal.exists_valuationSubring_isCenteredAt (P : Ideal B) [P.IsPrime]
+    (hP : RingHom.ker (algebraMap B L) ≤ P) : ∃ A : ValuationSubring L, A.IsCenteredAt P :=
+  have ⟨A, hmem, hnon⟩ := (algebraMap B L).exists_valuationSubring_mem_and_mem_nonunits_iff P hP
+  ⟨A, hmem, hnon⟩
+
+/-- The field `L`, as a valuation subring of itself, is centred on `B` exactly at the kernel of
+`B → L`. In particular it is centred at `⊥` when `B` embeds in `L`. -/
+@[simp]
+theorem isCenteredAt_top_iff {P : Ideal B} :
+    (⊤ : ValuationSubring L).IsCenteredAt P ↔ P = RingHom.ker (algebraMap B L) := by
+  have hker (b : B) :
+      algebraMap B L b ∈ (⊤ : ValuationSubring L).nonunits ↔ b ∈ RingHom.ker (algebraMap B L) := by
+    simp [mem_nonunits_iff_or]
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun _ ↦ mem_top _, fun b ↦ by rw [hker, h]⟩⟩
+  ext b
+  rw [← h.algebraMap_mem_nonunits_iff, hker]
 
 namespace IsCenteredAt
 
