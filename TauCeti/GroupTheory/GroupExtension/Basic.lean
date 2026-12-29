@@ -31,6 +31,7 @@ This file provides operations on an existing group extension.
   the image of the kernel term.
 * `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
   term is surjective.
+* `GroupExtension.inlEquivOfSubsingleton`: a trivial quotient makes the inclusion an isomorphism.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -139,6 +140,32 @@ theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Su
   fun w ↦ by
     rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
     exact Subsingleton.elim _ _
+
+section SubsingletonQuotient
+
+variable (S : GroupExtension N E G) [Subsingleton G]
+
+/-- With trivial quotient the inclusion identifies the kernel with the total group. -/
+noncomputable def inlEquivOfSubsingleton : N ≃* E :=
+  MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
+
+/-- The forward map is the original inclusion. -/
+@[simp]
+lemma inlEquivOfSubsingleton_apply (n : N) : S.inlEquivOfSubsingleton n = S.inl n := (rfl)
+
+/-- The inclusion takes the inverse image of an element back to that element. -/
+@[simp]
+lemma inl_inlEquivOfSubsingleton_symm (e : E) :
+    S.inl (S.inlEquivOfSubsingleton.symm e) = e := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.apply_symm_apply]
+
+/-- The inverse equivalence recovers an element of the kernel from its inclusion. -/
+@[simp]
+lemma inlEquivOfSubsingleton_symm_inl (n : N) :
+    S.inlEquivOfSubsingleton.symm (S.inl n) = n := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.symm_apply_apply]
+
+end SubsingletonQuotient
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive

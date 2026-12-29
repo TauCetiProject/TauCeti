@@ -41,7 +41,20 @@ noncomputable def rightHomEquivOfSubsingleton : E ≃* G :=
 lemma rightHomEquivOfSubsingleton_apply (e : E) :
     S.rightHomEquivOfSubsingleton e = S.rightHom e := (rfl)
 
-/-- With trivial kernel the image of each element is determined by its projection. -/
+/-- Projecting the inverse image of a quotient element gives that element. -/
+@[simp]
+lemma rightHom_rightHomEquivOfSubsingleton_symm (g : G) :
+    S.rightHom (S.rightHomEquivOfSubsingleton.symm g) = g := by
+  rw [← rightHomEquivOfSubsingleton_apply, MulEquiv.apply_symm_apply]
+
+/-- The inverse equivalence recovers an element of the total group from its projection. -/
+@[simp]
+lemma rightHomEquivOfSubsingleton_symm_rightHom (e : E) :
+    S.rightHomEquivOfSubsingleton.symm (S.rightHom e) = e := by
+  rw [← rightHomEquivOfSubsingleton_apply, MulEquiv.symm_apply_apply]
+
+/-- Two extensions of `G` by a trivial kernel `N` admit a unique equivalence
+that commutes with the inclusions and projections. -/
 @[instance_reducible]
 noncomputable def uniqueEquivOfSubsingletonKernel : Unique (S.Equiv T) where
   default :=
@@ -52,7 +65,8 @@ noncomputable def uniqueEquivOfSubsingletonKernel : Unique (S.Equiv T) where
         simp
       rightHom_comm := by
         funext e
-        exact T.rightHomEquivOfSubsingleton.apply_symm_apply (S.rightHom e) }
+        simp only [Function.comp_apply, MulEquiv.trans_apply, rightHomEquivOfSubsingleton_apply,
+          rightHom_rightHomEquivOfSubsingleton_symm] }
   uniq f := by
     apply DFunLike.ext
     intro e
@@ -65,22 +79,16 @@ section Quotient
 
 variable [Subsingleton G]
 
-/-- With trivial quotient the inclusion identifies the kernel with the total group. -/
-noncomputable def inlEquivOfSubsingleton : N ≃* E :=
-  MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
-
-/-- The forward map is the original inclusion. -/
-@[simp]
-lemma inlEquivOfSubsingleton_apply (n : N) : S.inlEquivOfSubsingleton n = S.inl n := (rfl)
-
-/-- With trivial quotient every element comes from the kernel and its image is prescribed. -/
+/-- Two extensions of a trivial quotient `G` by the same kernel `N` admit a unique equivalence
+that commutes with the inclusions and projections. -/
 @[instance_reducible]
 noncomputable def uniqueEquivOfSubsingletonQuotient : Unique (S.Equiv T) where
   default :=
     { toMulEquiv := S.inlEquivOfSubsingleton.symm.trans T.inlEquivOfSubsingleton
       inl_comm := by
         funext n
-        exact congrArg T.inl (S.inlEquivOfSubsingleton.symm_apply_apply n)
+        simp only [Function.comp_apply, MulEquiv.trans_apply, inlEquivOfSubsingleton_apply,
+          inlEquivOfSubsingleton_symm_inl]
       rightHom_comm := by funext e; exact Subsingleton.elim _ _ }
   uniq f := by
     apply DFunLike.ext
@@ -94,9 +102,10 @@ end Quotient
 Taking the second equivalence to be the identity gives the automorphism case. -/
 theorem Equiv.eq_of_subsingleton {S : GroupExtension N E G} {T : GroupExtension N E' G}
     (f g : S.Equiv T) (h : Subsingleton N ∨ Subsingleton G) : f = g := by
-  have eq (u : Unique (S.Equiv T)) : f = g := (u.uniq f).trans (u.uniq g).symm
   rcases h with hn | hg
-  · exact eq (S.uniqueEquivOfSubsingletonKernel T)
-  · exact eq (S.uniqueEquivOfSubsingletonQuotient T)
+  · exact @Subsingleton.elim _
+      (@Unique.instSubsingleton _ (S.uniqueEquivOfSubsingletonKernel T)) f g
+  · exact @Subsingleton.elim _
+      (@Unique.instSubsingleton _ (S.uniqueEquivOfSubsingletonQuotient T)) f g
 
 end GroupExtension
