@@ -24,7 +24,8 @@ In rank one this is the whole half algebra and the radical of the free pairing v
 The radical also vanishes for empty index types, with no restriction on the parameter.
 
 The rank-one norm is the quantum factorial times a power of the parameter in Lusztig's
-form with generator norm one.
+form with generator norm one. So `θᵢⁿ = 0` if `[n]! = 0` and the parameter is not its own inverse,
+and the product formula for the divided powers of `θᵢ` holds at every parameter.
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 for the form and its normalization.
 -/
 
@@ -54,6 +55,14 @@ theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
 theorem halfGenerator_pow_ne_zero {i : I} {n : ℕ}
     (h : freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) : halfGenerator χ hχ i ^ n ≠ 0 := fun h0 =>
   h (by simpa [h0] using (halfPairing_generator_pow_aeval χ hχ i n (X ^ n)).symm)
+
+/-- A power of a simple generator is zero exactly when its norm for Lusztig's form is zero. -/
+theorem halfGenerator_pow_eq_zero_iff {i : I} {n : ℕ} :
+    halfGenerator χ hχ i ^ n = 0 ↔ freePairing χ (ι R i ^ n) (ι R i ^ n) = 0 := by
+  refine ⟨fun h ↦ by_contra fun h' ↦ halfGenerator_pow_ne_zero χ hχ h' h, fun h ↦ ?_⟩
+  rw [← halfMk_ι, ← map_pow, halfMk_eq_zero_iff, mem_halfRadical]
+  intro y
+  rw [freePairing_ι_pow_left, h, zero_mul]
 
 /-- Polynomial evaluation at a simple generator is injective when the norms of its powers for
 Lusztig's form are not zero divisors. -/
@@ -175,6 +184,33 @@ theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I} {t : K}
     · rw [quantumFactorial_succ, quantumInteger_def, h1, div_zero, mul_zero]
   · rw [freePairing_ι_pow_ι_pow_quantumFactorial χ i h1 hχ] at h
     exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (ne_zero_of_sub_inv_ne_zero h1))
+
+/-- If the diagonal braiding at `i` is `t²` with `t ≠ t⁻¹`, and `[n]_t! = 0`, then `θᵢⁿ = 0` in the
+half algebra. -/
+theorem halfGenerator_pow_eq_zero_of_quantumFactorial_eq_zero (hsymm : ∀ i j, χ i j = χ j i)
+    {i : I} {t : K} (ht : t - t⁻¹ ≠ 0) (hχ : χ i i = t ^ 2) {n : ℕ}
+    (h : quantumFactorial t n = 0) : halfGenerator χ hsymm i ^ n = 0 := by
+  rw [halfGenerator_pow_eq_zero_iff, freePairing_ι_pow_ι_pow_quantumFactorial χ i ht hχ, h,
+    mul_zero]
+
+/-- The product `θᵢ^(a) θᵢ^(b) = [a + b choose a]_t θᵢ^(a + b)` in the half algebra, if the diagonal
+braiding at `i` is `t²`. This holds for every `t`: if `[a + b]_t! = 0`, then both sides are zero. -/
+theorem quantumDividedPower_halfGenerator_mul_quantumDividedPower_halfGenerator
+    (hsymm : ∀ i j, χ i j = χ j i) {i : I} {t : K} (hχ : χ i i = t ^ 2) (a b : ℕ) :
+    quantumDividedPower t (halfGenerator χ hsymm i) a *
+        quantumDividedPower t (halfGenerator χ hsymm i) b =
+      quantumBinomial t (a + b) a • quantumDividedPower t (halfGenerator χ hsymm i) (a + b) := by
+  by_cases hab : quantumFactorial t (a + b) = 0
+  · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hab, smul_zero]
+    rcases quantumDividedPower_cases t (halfGenerator χ hsymm i) (halfGenerator χ hsymm i) a b with
+      h | h | h
+    · rw [h, zero_mul]
+    · rw [h, mul_zero]
+    · have ht := sub_inv_ne_zero_of_quantumFactorial_ne_zero (n := max a b)
+        (fun h0 ↦ by simp [show a = 0 by omega, show b = 0 by omega] at hab) h
+      rw [quantumDividedPower_def, quantumDividedPower_def, smul_mul_smul_comm, ← pow_add,
+        halfGenerator_pow_eq_zero_of_quantumFactorial_eq_zero χ hsymm ht hχ hab, smul_zero]
+  · exact quantumDividedPower_mul_quantumDividedPower _ hab
 
 end QuantumFactorial
 
