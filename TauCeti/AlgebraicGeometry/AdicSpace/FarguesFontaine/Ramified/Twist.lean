@@ -308,11 +308,15 @@ theorem bijective_ramifiedTwistRestrict (n : ℤ)
       (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base '' V) :
     Function.Bijective (ramifiedTwistRestrict P hI hπ hR h n hVU) :=
   bijective_eigensheafRestrict (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
-    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
-      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
     -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
     -- definition
-    ((ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR).symm ▸ hV) hVU hU
+    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR) hV hVU
+    -- the fibres of the projection are the Frobenius orbits
+    ((Equiv.Perm.preimage_eq_iUnion_preimage_zpow (ramifiedFrobeniusHomeomorph hI hπ hR).toEquiv
+      (fun _ _ ↦ (ramifiedQuotientPresheafedHom_base_eq_iff P hI hπ hR).trans
+        (exists_congr fun n ↦ by rw [Homeomorph.coe_zpow])) hVU hU).trans
+          (Set.iUnion_congr fun k ↦
+            congrArg (· ⁻¹' _) ((ramifiedFrobeniusHomeomorph hI hπ hR).coe_zpow k).symm))
     (((Units.isUnit _).map (CommRingCat.Hom.hom _)).map (CommRingCat.Hom.hom _))
 
 end TauCeti.FarguesFontaine

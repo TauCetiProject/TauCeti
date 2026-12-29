@@ -400,10 +400,13 @@ theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
     (ramifiedQuotientPresheafedHom P hI hπ hR).base y =
         (ramifiedQuotientPresheafedHom P hI hπ hR).base z ↔
       ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
-  TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
+  (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR))
-    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (e := (ramifiedFrobeniusHomeomorph hI hπ hR).toEquiv)
+    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)).trans
+      (exists_congr fun n ↦ Eq.congr_left
+        (congrFun ((ramifiedFrobeniusHomeomorph hI hπ hR).coe_zpow n) z).symm)
 
 /-- **The sections of `𝒪_X` are the Frobenius-invariant sections of `𝒪_𝒴`**: over an open `U` of
 `X`, they are the equalizer of the identity and Frobenius on the sections of `𝒪_𝒴` over the

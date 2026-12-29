@@ -118,7 +118,9 @@ private theorem exists_hom_base_eq {x x' : X} (h : q.base x = q.base x') :
     ∃ g : X ⟶ X, g.toHom ≫ q = q ∧ g.base x' = x := by
   obtain ⟨n, hn⟩ :=
     (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
-      (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) (e := homeo φ) rfl).mp h
+      (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq)
+      (e := (homeo φ).toEquiv) rfl).mp h
+  replace hn : (homeo φ ^ n) x' = x := (congrFun ((homeo φ).coe_zpow n) x').trans hn
   let γ : Aut X := .of (asIso φ)
   -- the underlying morphism of `φ ^ n` is the power of the underlying morphism of `φ`
   have hγ : forgetToPresheafedSpace.mapAut X (γ ^ n) = forgetToPresheafedSpace.mapAut X γ ^ n :=
@@ -193,8 +195,9 @@ theorem toCyclicQuotient_base_eq_iff {e : X ≃ₜ X} (he : ⇑φ.base = e) {x y
     (toCyclicQuotient hq hX hφ).base x = (toCyclicQuotient hq hX hφ).base y ↔
       ∃ n : ℤ, (e ^ n) y = x := by
   rw [congrArg PresheafedSpace.Hom.base (toCyclicQuotient_toHom hq hX hφ)]
-  exact TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
-    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) he
+  exact (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) (e := e.toEquiv) he).trans
+      (exists_congr fun n ↦ Eq.congr_left (congrFun (e.coe_zpow n) y).symm)
 
 /-- **The quotient of a sheafy pre-adic space by an automorphism is sheafy.** -/
 theorem isSheafy_cyclicQuotient : isSheafy (cyclicQuotient hq hX hφ) :=

@@ -32,12 +32,12 @@ integer powers of `φ`, and `q` is an open quotient map.
 * If `𝒪_X` is a sheaf and `V` is a wandering open, disjoint from its images under the positive
   iterates of `φ`, then `V ⟶ X ⟶ Z` is an open immersion. Indeed `q⁻¹ (q V)` is the disjoint union
   of the translates of `V`, so a section over `V` extends uniquely to an invariant one.
-* The last two results concern only `X` and `φ`. For sheaves of rings, let `W` be the union of the
-  translates of a wandering open `V`, which is `q⁻¹ (q V)` if there is a quotient. Then every
-  `φ`-invariant invertible function `a` on `W`, for instance the pullback of one on `q V`, is an
-  eigenvalue: there is an invertible function `u` on `W` with `φ u = a * u`. This needs no quotient,
-  and `φ` need only be a homeomorphism on points. If `φ` is an automorphism, every function on `V`
-  extends uniquely to a `φ`-invariant one on `W`.
+* Two results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. Let `W` be
+  the union of the translates of a wandering open `V`, which is `q⁻¹ (q V)` if there is a quotient.
+  Every section over `V` extends uniquely to a `φ`-invariant one over `W`. For sheaves of rings,
+  where `φ` need only be a homeomorphism on points, every `φ`-invariant invertible function `a` on
+  `W`, for instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function
+  `u` on `W` with `φ u = a * u`.
 
 The homeomorphism underlying `φ` is an argument `e : X ≃ₜ X` with `⇑φ.base = e`, so that the integer
 powers can be taken in the form in which they are known in an application.
@@ -49,14 +49,14 @@ powers can be taken in the form in which they are known in an application.
 
 ## Main results
 
+* `AlgebraicGeometry.PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen`: sections
+  over a wandering open extend uniquely to invariant sections over the union of its translates.
 * `AlgebraicGeometry.PresheafedSpace.isIso_appLE_of_isWanderingOpen`: over the image of a wandering
   open `V`, the sections of `𝒪_Z` are the sections of `𝒪_X` over `V`.
 * `AlgebraicGeometry.PresheafedSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen`: wandering
   opens are charts of the quotient.
 * `AlgebraicGeometry.PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen`: eigenunits over
   the union of the translates of a wandering open.
-* `AlgebraicGeometry.PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen`: functions
-  on a wandering open extend uniquely to invariant functions on the union of its translates.
 
 ## References
 
@@ -158,63 +158,124 @@ private theorem ofArrows_translate_mem {W : Opens X}
   (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun _ hx ↦
     Set.mem_iUnion.mp (hW.le hx)
 
-variable [HasEqualizers C] {w : 𝟙 X ≫ q = φ ≫ q} (hq : IsColimit (Cofork.ofπ q w))
+/-- Pulling back along `φ` a section over the union `W` of the translates of `V`, and restricting to
+`φ⁻ᵏ V`, is restricting to `φ⁻⁽ᵏ⁻¹⁾ V` and pulling back along `φ`. -/
+private theorem appLE_comp_map_translate (he : ⇑φ.base = e) {W : Opens X}
+    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hφW : W ≤ (Opens.map φ.base).obj W) (k : ℤ) :
+    φ.appLE W W hφW ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
+      X.presheaf.map (homOfLE (translate_le hW (k - 1))).op ≫
+        φ.appLE _ _ (translate_le_map_translate_sub_one he k) := by
+  rw [Hom.appLE_map, Hom.map_appLE]
 
-include hq
+/-- For an automorphism `φ`, pullback along `φ` is an isomorphism from the sections over
+`φ⁻⁽ᵏ⁻¹⁾ V` to those over its preimage `φ⁻ᵏ V`. -/
+private theorem isIso_appLE_translate [IsIso φ] (he : ⇑φ.base = e) (k : ℤ) :
+    IsIso (φ.appLE _ _ (translate_le_map_translate_sub_one (V := V) he k)) := by
+  have hle := translate_le_map_translate_sub_one (V := V) he k
+  have h : (Opens.map φ.base).obj (translate e V (k - 1)) ≤ translate e V k := fun x hx ↦ by
+    have hx : (e ^ (k - 1)) (φ.base x) ∈ V := hx
+    rw [he, ← Homeomorph.mul_apply, ← zpow_add_one, sub_add_cancel] at hx
+    exact hx
+  have : IsIso (homOfLE hle) := ⟨homOfLE h, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  rw [Hom.appLE_def]
+  infer_instance
 
-/-- A section over the image of `V` in the quotient is determined by its restriction to `V`. -/
-private theorem mono_appLE [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) {U : Opens Z}
-    (hVU : V ≤ (Opens.map q.base).obj U)
-    (hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
-    Mono (q.appLE U V hVU) := by
-  have hres (k : ℤ) : q.c.app (op U) ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
-      q.appLE U V hVU ≫ (aut φ ^ k).asIso.hom.appLE V _ (translate_le_map_aut_zpow he k) := by
-    rw [← Hom.appLE_def, Hom.appLE_comp_appLE]
-    exact Hom.congr_appLE
-      ((aut φ).zpow_asIso_hom_comp_eq (w.symm.trans (Category.id_comp q)) k).symm _ _
-  refine ⟨fun a b hab ↦ ?_⟩
-  have := mono_c_app_of_isColimit_cofork hq U
-  rw [← cancel_mono (q.c.app (op U))]
+/-- An invariant section over the union `W` of the translates of `V` is determined by its
+restriction to `V`. -/
+private theorem hom_ext_of_comp_appLE_eq [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e)
+    {W : Opens X} (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
+    (hφW : W ≤ (Opens.map φ.base).obj W) {T : C} {s t : T ⟶ X.presheaf.obj (op W)}
+    (hs : s ≫ φ.appLE W W hφW = s) (ht : t ≫ φ.appLE W W hφW = t)
+    (h : s ≫ X.presheaf.map (homOfLE hVW).op = t ≫ X.presheaf.map (homOfLE hVW).op) : s = t := by
+  -- the sections agree on `φ⁻ᵏ V` exactly when they agree on `φ⁻⁽ᵏ⁻¹⁾ V`
+  have hstep (k : ℤ) :
+      s ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
+          t ≫ X.presheaf.map (homOfLE (translate_le hW k)).op ↔
+        s ≫ X.presheaf.map (homOfLE (translate_le hW (k - 1))).op =
+          t ≫ X.presheaf.map (homOfLE (translate_le hW (k - 1))).op := by
+    have := isIso_appLE_translate (V := V) he k
+    conv_lhs => rw [← hs, ← ht, Category.assoc, Category.assoc, appLE_comp_map_translate he hW hφW k,
+      ← Category.assoc, ← Category.assoc, cancel_mono]
   refine hX.hom_ext_ofArrows _ (ofArrows_translate_mem hW) fun k ↦ ?_
-  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
-  rw [hres, reassoc_of% hab]
+  induction k using Int.induction_on with
+  | zero =>
+    have h0 : translate e V 0 ≤ V := fun x hx ↦ by simpa using hx
+    rw [← X.presheaf.map_comp_map_eq (homOfLE hVW).op (homOfLE h0).op, reassoc_of% h]
+  | succ k ih => exact (hstep _).mpr (by rwa [add_sub_cancel_right])
+  | pred k ih => exact (hstep _).mp ih
 
-/-- Every section over a wandering open `V` is the restriction of a section over its image in the
-quotient: its transports to the translates of `V` glue to an invariant section. -/
-private theorem exists_comp_appLE_eq_id [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e)
-    (hV : IsWanderingOpen e V) {U : Opens Z} (hVU : V ≤ (Opens.map q.base).obj U)
-    (hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
-    ∃ t, t ≫ q.appLE U V hVU = 𝟙 _ := by
+/-- Every section over a wandering open `V` extends to an invariant section over the union `W` of
+its translates: its transports to the translates of `V` glue. -/
+private theorem exists_comp_appLE_eq_and_comp_map_eq_id [IsIso φ] (hX : X.presheaf.IsSheaf)
+    (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {W : Opens X}
+    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
+    (hφW : W ≤ (Opens.map φ.base).obj W) :
+    ∃ s, s ≫ φ.appLE W W hφW = s ∧ s ≫ X.presheaf.map (homOfLE hVW).op = 𝟙 _ := by
   have hcover := ofArrows_translate_mem hW
   let s := hX.amalgamateOfArrows _ hcover _ fun _ _ _ a b _ ↦
     appLE_aut_zpow_comp_map_eq hX he hV a b
   have hs (k : ℤ) : s ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
       (aut φ ^ k).asIso.hom.appLE V _ (translate_le_map_aut_zpow he k) :=
     hX.amalgamateOfArrows_map _ hcover _ _ k
-  -- `φ` shifts the transports, so `s` is invariant
-  have hinv : s ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq w U) = s := by
-    refine hX.hom_ext_ofArrows _ hcover fun k ↦ ?_
+  refine ⟨s, hX.hom_ext_ofArrows _ hcover fun k ↦ ?_, ?_⟩
+  · -- `φ` shifts the transports, so `s` is invariant
     have hk : φ ≫ (aut φ ^ (k - 1)).asIso.hom = (aut φ ^ k).asIso.hom := by
       conv_rhs => rw [← sub_add_cancel k 1, zpow_add_one, Aut.mul_asIso, Iso.trans_hom]
       rw [asIso_hom]
-    have hle := translate_le_map_translate_sub_one (V := V) he k
-    rw [hs, Category.assoc, Hom.appLE_map,
-      ← Hom.map_appLE φ hle (homOfLE (translate_le hW (k - 1))).op, reassoc_of% hs,
+    rw [hs, Category.assoc, appLE_comp_map_translate he hW hφW, reassoc_of% hs,
       Hom.appLE_comp_appLE]
     exact Hom.congr_appLE hk _ _
-  obtain ⟨t, ht⟩ : ∃ t, t ≫ q.c.app (op U) = s :=
-    ⟨_, Fork.IsLimit.lift_ι' (isLimitInvariantSectionsFork hq U) s
-      ((Category.comp_id s).trans hinv.symm)⟩
-  have h0 : V ≤ translate e V 0 := fun x hx ↦ by simpa using hx
-  -- restriction to `V` factors through the translate `φ⁰ V`, as the opens of `X` form a poset
-  have hfac : (homOfLE hVU).op = (homOfLE (translate_le hW 0)).op ≫ (homOfLE h0).op :=
-    Subsingleton.elim _ _
-  refine ⟨t, ?_⟩
-  rw [Hom.appLE_def, reassoc_of% ht, hfac, Functor.map_comp, reassoc_of% hs, Hom.appLE_map]
-  have h1 : (aut φ ^ (0 : ℤ)).asIso.hom = 𝟙 X := by rw [zpow_zero, Aut.one_asIso, Iso.refl_hom]
-  refine (Hom.congr_appLE h1 _ le_rfl).trans ?_
-  rw [Hom.id_appLE]
-  exact X.presheaf.map_id _
+  · -- restriction to `V` factors through the translate `φ⁰ V`
+    have h0 : V ≤ translate e V 0 := fun x hx ↦ by simpa using hx
+    rw [← X.presheaf.map_comp_map_eq (homOfLE (translate_le hW 0)).op (homOfLE h0).op,
+      reassoc_of% hs, Hom.appLE_map]
+    have h1 : (aut φ ^ (0 : ℤ)).asIso.hom = 𝟙 X := by rw [zpow_zero, Aut.one_asIso, Iso.refl_hom]
+    refine (Hom.congr_appLE h1 _ le_rfl).trans ?_
+    rw [Hom.id_appLE]
+    exact X.presheaf.map_id _
+
+/-- The sections over a wandering open `V` are the equalizer of the identity and `φ` on the sections
+over the union `W` of its translates, by a map `s` which is a section of the restriction to `V`. -/
+private theorem exists_isLimit_fork_comp_map_eq_id [IsIso φ] (hX : X.presheaf.IsSheaf)
+    (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {W : Opens X}
+    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
+    (hφW : W ≤ (Opens.map φ.base).obj W) :
+    ∃ (s : X.presheaf.obj (op V) ⟶ X.presheaf.obj (op W))
+      (hs : s ≫ 𝟙 _ = s ≫ φ.appLE W W hφW),
+      Nonempty (IsLimit (Fork.ofι s hs)) ∧ s ≫ X.presheaf.map (homOfLE hVW).op = 𝟙 _ := by
+  obtain ⟨s, hs, hs1⟩ := exists_comp_appLE_eq_and_comp_map_eq_id hX he hV hW hVW hφW
+  have : Mono s := mono_of_mono_fac hs1
+  refine ⟨s, (Category.comp_id s).trans hs.symm, ⟨Fork.IsLimit.mk' _ fun t ↦ ?_⟩, hs1⟩
+  have ht : (t.ι ≫ X.presheaf.map (homOfLE hVW).op) ≫ s = t.ι :=
+    hom_ext_of_comp_appLE_eq hX he hW hVW hφW (by rw [Category.assoc, hs])
+      (t.condition.symm.trans (Category.comp_id _))
+      (by rw [Category.assoc, hs1, Category.comp_id])
+  exact ⟨_, ht, fun hm ↦ (cancel_mono s).mp (hm.trans ht.symm)⟩
+
+/-- **Invariant sections on the translates of a wandering open.** Let `φ` be an automorphism of a
+presheafed space `X` with `𝒪_X` a sheaf, let `V` be a wandering open and let `W` be the union of its
+translates by the integer powers of `φ`. Then every section over `V` extends uniquely to a section
+`s` over `W` with `φ s = s`. Sections are taken as elements of their images under a functor `F` to
+types that preserves equalizers, for instance the forgetful functor of commutative rings, or
+`Hom(T, -)`. -/
+theorem existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen [IsIso φ] (F : C ⥤ Type v)
+    [PreservesLimitsOfShape WalkingParallelPair F] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e)
+    (hV : IsWanderingOpen e V) {W : Opens X} (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
+    (hVW : V ≤ W) (hφW : W ≤ (Opens.map φ.base).obj W) (r : F.obj (X.presheaf.obj (op V))) :
+    ∃! s, F.map (φ.appLE W W hφW) s = s ∧ F.map (X.presheaf.map (homOfLE hVW).op) s = r := by
+  obtain ⟨t, ht, ⟨hlim⟩, ht1⟩ := exists_isLimit_fork_comp_map_eq_id hX he hV hW hVW hφW
+  have hres (x) : F.map (X.presheaf.map (homOfLE hVW).op) (F.map t x) = x := by
+    rw [← comp_apply, ← F.map_comp, ht1, F.map_id, id_apply]
+  refine ⟨F.map t r, ⟨?_, hres r⟩, ?_⟩
+  · rw [← comp_apply, ← F.map_comp, ← ht, Category.comp_id]
+  · rintro s ⟨hs, rfl⟩
+    obtain ⟨x, rfl⟩ := (Types.unique_of_type_equalizer _ _ (isLimitForkMapOfIsLimit F _ hlim) s
+      (by rw [hs, F.map_id, id_apply])).exists
+    rw [hres]
+
+variable [HasEqualizers C] {w : 𝟙 X ≫ q = φ ≫ q} (hq : IsColimit (Cofork.ofπ q w))
+
+include hq
 
 /-- **Sections over the image of a wandering open.** Let `q : X ⟶ Z` be the quotient of `X` by an
 automorphism `φ`, with `𝒪_X` a sheaf. If `V` is a wandering open, disjoint from its translates by
@@ -224,13 +285,18 @@ theorem isIso_appLE_of_isWanderingOpen [IsIso φ] (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {U : Opens Z} (hVU : V ≤ (Opens.map q.base).obj U)
     (hU : (U : Set Z) ⊆ q.base '' V) : IsIso (q.appLE U V hVU) := by
   have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    e.preimage_eq_iUnion_preimage_zpow
+    (Equiv.Perm.preimage_eq_iUnion_preimage_zpow e.toEquiv
       (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
-        (isColimitCoforkMapOfIsColimit (forget C) w hq) he) hVU hU
-  have := mono_appLE hq hX he hVU hW
-  obtain ⟨t, ht⟩ := exists_comp_appLE_eq_id hq hX he hV hVU hW
-  have : IsSplitEpi (q.appLE U V hVU) := .mk' ⟨t, ht⟩
-  exact isIso_of_mono_of_isSplitEpi _
+        (isColimitCoforkMapOfIsColimit (forget C) w hq) he) hVU hU).trans
+      (by simp only [Homeomorph.coe_zpow])
+  -- the sections over `U` and those over `V` are both the invariant sections over `q⁻¹ U`
+  obtain ⟨s, hs, ⟨hlim⟩, hs1⟩ := exists_isLimit_fork_comp_map_eq_id hX he hV hW hVU
+    (map_base_obj_le_of_comp_eq w U)
+  let i : X.presheaf.obj (op V) ≅ Z.presheaf.obj (op U) :=
+    hlim.conePointUniqueUpToIso (isLimitInvariantSectionsFork hq U)
+  have hi : i.hom ≫ q.c.app (op U) = s := hlim.conePointUniqueUpToIso_hom_comp _ .zero
+  refine isIso_of_hom_comp_eq_id i.hom ?_
+  rw [Hom.appLE_def, reassoc_of% hi, hs1]
 
 /-- A wandering open embeds as an open subspace of the quotient. -/
 private theorem isOpenEmbedding_ofRestrict_comp_base (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) :
@@ -238,9 +304,10 @@ private theorem isOpenEmbedding_ofRestrict_comp_base (he : ⇑φ.base = e) (hV :
   have hb := isColimitCoforkMapOfIsColimit (forget C) w hq
   have ho := TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hb he
   ho.isOpenMap.isOpenEmbedding_domRestrict ho.continuous.continuousOn V.isOpen
-    (e.injOn_of_disjoint_preimage_zpow
+    (Equiv.Perm.injOn_of_disjoint_preimage_zpow e.toEquiv
       (fun _ _ ↦ (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hb he).mp)
-      (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2)
+      (by simpa only [Homeomorph.coe_zpow] using
+        (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2))
 
 /-- **Wandering opens are charts of the quotient.** Let `q : X ⟶ Z` be the quotient of `X` by an
 automorphism `φ`, with `𝒪_X` a sheaf. If `V` is a wandering open, then `V ⟶ X ⟶ Z` is an open
@@ -304,11 +371,8 @@ private theorem map_translate_appLE_congr (he : ⇑φ.base = e)
       X.presheaf.map (homOfLE (translate_le hW (l - 1))).op t) :
     X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW s) =
       X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW t) := by
-  have hle := translate_le_map_translate_sub_one (V := V) he l
-  have h : φ.appLE W W hφW ≫ X.presheaf.map (homOfLE (translate_le hW l)).op =
-      X.presheaf.map (homOfLE (translate_le hW (l - 1))).op ≫ φ.appLE _ _ hle := by
-    rw [Hom.appLE_map, Hom.map_appLE]
-  exact congr($h s).trans ((congrArg (φ.appLE _ _ hle) hst).trans congr($h t).symm)
+  have h := appLE_comp_map_translate he hW hφW l
+  exact congr($h s).trans ((congrArg (φ.appLE _ _ _) hst).trans congr($h t).symm)
 
 /-- **Eigenunits over the translates of a wandering open.** Let `φ` be an endomorphism of a ringed
 space `X` that is a homeomorphism `e` on points, for instance an automorphism. Let `V` be a
@@ -317,7 +381,7 @@ unit of `𝒪_X(W)` with `φ a = a`. Then there is a unit `u` of `𝒪_X(W)` wit
 restricts to `1` on `V`: on the translate `φ⁻ᵏ V` it is `a⁻ᵏ`.
 
 If `q : X ⟶ Z` is a quotient by `φ`, then `W` is the preimage of the image `U` of `V`, by
-`Homeomorph.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
+`Equiv.Perm.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
 theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
     (hVW : V ≤ W) (hφW : W ≤ (Opens.map φ.base).obj W) {a : X.presheaf.obj (op W)} (ha : IsUnit a)
@@ -358,41 +422,5 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
     rw [h, hu, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
 
 end Eigenunits
-
-/-! ### Invariant functions on the translates of a wandering open -/
-
-/-- **Invariant functions on the translates of a wandering open.** Let `φ` be an automorphism of a
-ringed space `X`, let `V` be a wandering open and let `W` be the union of its translates by the
-integer powers of `φ`. Then every function on `V` extends uniquely to a function `s` on `W` with
-`φ s = s`. -/
-theorem existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen
-    {X : PresheafedSpace.{v, v + 1, v} CommRingCat.{v}} {φ : X ⟶ X} [IsIso φ] {e : X ≃ₜ X}
-    {V W : Opens X} (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) (hV : IsWanderingOpen e V)
-    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
-    (hφW : W ≤ (Opens.map φ.base).obj W) (r : X.presheaf.obj (op V)) :
-    ∃! s, φ.appLE W W hφW s = s ∧ X.presheaf.map (homOfLE hVW).op s = r := by
-  -- the invariant functions on `W` are the functions on the image `U` of `V` in the quotient by `φ`
-  let q := coequalizer.π (𝟙 X) φ
-  have w : 𝟙 X ≫ q = φ ≫ q := coequalizer.condition _ _
-  have hq : IsColimit (Cofork.ofπ q w) := coequalizerIsCoequalizer _ _
-  have hb := isColimitCoforkMapOfIsColimit (forget _) w hq
-  let U : Opens ↥(coequalizer (𝟙 X) φ) := ⟨q.base '' V,
-    (TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hb he).isOpenMap _ V.isOpen⟩
-  have hVU : V ≤ (Opens.map q.base).obj U := fun x hx ↦ ⟨x, hx, rfl⟩
-  obtain rfl : (Opens.map q.base).obj U = W :=
-    Opens.ext ((e.preimage_eq_iUnion_preimage_zpow
-      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hb he) hVU subset_rfl).trans
-        hW.symm)
-  have := isIso_appLE_of_isWanderingOpen hq hX he hV hVU subset_rfl
-  have hbij := ConcreteCategory.bijective_of_isIso (q.appLE U V hVU)
-  have hres (t) : X.presheaf.map (homOfLE hVW).op (q.c.app (op U) t) = q.appLE U V hVU t :=
-    congr($(Hom.appLE_def q U V hVU) t).symm
-  obtain ⟨t, ht⟩ := hbij.surjective r
-  refine ⟨q.c.app (op U) t, ⟨congr($(c_app_comp_appLE_of_comp_eq w U) t), (hres t).trans ht⟩, ?_⟩
-  rintro s ⟨hs, hsr⟩
-  -- the forgetful functor to types sends a ring homomorphism to its underlying function
-  obtain ⟨t', rfl⟩ := (Types.unique_of_type_equalizer _ _ (isLimitForkMapOfIsLimit
-    (CategoryTheory.forget CommRingCat.{v}) _ (isLimitInvariantSectionsFork hq U)) s hs.symm).exists
-  exact congrArg _ (hbij.injective (((hres t').symm.trans hsr).trans ht.symm))
 
 end AlgebraicGeometry.PresheafedSpace
