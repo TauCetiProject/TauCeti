@@ -320,9 +320,9 @@ theorem mvPolynomialEquiv_mem_homogeneousSubmodule_iff {f : MvPolynomial ℕ ℤ
       f.IsWeightedHomogeneous (fun r ↦ r + 1) n := by
   have hX (r : ℕ) : basis p (columnClass (r + 1)) ∈ homogeneousSubmodule p (r + 1) := by
     simpa using basis_mem_homogeneousSubmodule p (columnClass (r + 1))
-  rw [← map_aeval_weightedHomogeneousSubmodule (homogeneousSubmodule p) hX
-    bijective_aeval_columnClass.surjective n, mvPolynomialEquiv_apply]
-  simp [bijective_aeval_columnClass.injective.eq_iff]
+  rw [mvPolynomialEquiv_apply]
+  exact ⟨isWeightedHomogeneous_of_aeval_mem (homogeneousSubmodule p) hX
+    bijective_aeval_columnClass.injective, fun h ↦ h.aeval_mem hX⟩
 
 end PGroupHallAlgebra
 
