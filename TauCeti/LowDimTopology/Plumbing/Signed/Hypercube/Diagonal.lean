@@ -82,11 +82,6 @@ section Line
 
 variable {V : Type*} [LinearOrder V] {R : Type*} [CommRing R]
 
-/-- Subtracting a basis vector from a point on a line in its direction. -/
-private theorem update_sub_single_one (z : V → ℤ) (v : V) (t : ℤ) :
-    update z v t - Pi.single v 1 = update z v (t - 1) := by
-  rw [sub_eq_iff_eq_add, update_add_single_eq_update_add, sub_add_cancel]
-
 /-- The sign `(-1) ^ k` as a power series. -/
 private abbrev lineSign (R : Type*) [CommRing R] (k : ℤ) : PowerSeries R :=
   ((k.negOnePow : ℤ) : PowerSeries R)
@@ -136,13 +131,18 @@ private theorem nodeLine_arrow_eq_zigzagMap (hw : IsFaceMonotone w) {S : Finset 
   funext k
   have hsq : ((-1 : PowerSeries R) ^ #{u ∈ Sᶜ | u ≤ v}) * (-1) ^ #{u ∈ Sᶜ | u ≤ v} = 1 := by
     rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  rw [nodeLine_apply, arrow_completedSignedWeightedHypercube_insert_apply hw hv, directionIndex_mk,
-    PowerSeries.zigzagMap_apply, edgeLine_apply, edgeLine_apply, update_sub_single_one, hmax, hmax,
-    update_add_single_eq_update_add, update_add_single_eq_update_add, sub_add_cancel,
-    lineSign_add_one, lineIncrement, lineIncrement, add_sub_cancel_right]
-  set u := fun t : ℤ ↦ w ⟨update z v t, (insert v S)ᶜ⟩
-  rw [show (max (u k) (u (k + 1)) - u k).toNat = (u (k + 1) - u k).toNat by omega,
-    show (max (u (k - 1)) (u k) - u k).toNat = (-(u k - u (k - 1))).toNat by omega]
+  let u : ℤ → ℤ := fun t ↦ w ⟨update z v t, (insert v S)ᶜ⟩
+  have hu (t : ℤ) : w ⟨update z v t, Sᶜ⟩ = max (u t) (u (t + 1)) := by
+    rw [hmax, update_add_single_eq_update_add]
+  -- The exponents of the two faces are those of the zigzag at its two edges.
+  have hupper : (w ⟨update z v k, Sᶜ⟩ - u k).toNat = (u (k + 1) - u k).toNat := by
+    rw [hu]; omega
+  have hlower : (w ⟨update z v (k - 1), Sᶜ⟩ - u k).toNat = (-(u k - u (k - 1))).toNat := by
+    rw [hu, sub_add_cancel]; omega
+  simp only [nodeLine_apply, arrow_completedSignedWeightedHypercube_insert_apply hw hv,
+    directionIndex_mk, PowerSeries.zigzagMap_apply, edgeLine_apply, lineIncrement,
+    update_sub_single_eq_update_sub, lineSign_add_one, add_sub_cancel_right]
+  rw [hupper, hlower]
   linear_combination -lineSign R k * (PowerSeries.X ^ (u (k + 1) - u k).toNat * f (update z v k) -
     PowerSeries.X ^ (-(u k - u (k - 1))).toNat * f (update z v (k - 1))) * hsq
 
@@ -224,7 +224,7 @@ theorem exists_comp_arrow_completedSignedLatticeHypercube_eq_id {S : Finset V} {
   refine PlumbingCube.exists_comp_arrow_eq_id _ hv (P.characteristicWeight_compl_eq_max k hv)
     fun z ↦ strictMono_int_of_lt_succ fun t ↦ ?_
   have h := P.two_mul_characteristicCubeWeight_sub_weight_le k (update z v t) (insert v S)ᶜ v
-  rw [update_add_single_eq_update_add, PlumbingCube.update_sub_single_one] at h
+  rw [update_add_single_eq_update_add, update_sub_single_eq_update_sub] at h
   simp only [PlumbingCube.lineIncrement, PlumbingCube.characteristicWeight_mk, add_sub_cancel_right]
   omega
 
@@ -242,7 +242,7 @@ theorem exists_arrow_completedSignedLatticeHypercube_comp_eq_id {v : V} (hv : 0 
     (P.characteristicWeight_compl_eq_max k hv') fun z ↦ antitone_int_of_succ_le fun t ↦ ?_
   · rwa [huniv] at key
   · have h := P.characteristicWeight_add_single_add_sub_single k (update z v t) v
-    rw [update_add_single_eq_update_add, PlumbingCube.update_sub_single_one] at h
+    rw [update_add_single_eq_update_add, update_sub_single_eq_update_sub] at h
     simp only [PlumbingCube.lineIncrement, PlumbingCube.characteristicWeight_mk, huniv,
       compl_univ, characteristicCubeWeight_empty, add_sub_cancel_right]
     omega

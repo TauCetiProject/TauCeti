@@ -96,9 +96,11 @@ private theorem exists_zigzagMap_comp_eq_id_of_maximum {j : ℤ} (hl : ∀ k ≤
   let l : ℕ → (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] R⟦X⟧ := fun n ↦ n.rec (LinearMap.proj j) fun n f ↦
     LinearMap.proj (j - n - 1) - (X : R⟦X⟧) ^ (d (j - n)).toNat • f
   have hrs (n : ℕ) (b : ℤ → R⟦X⟧) :
-      r (n + 1) b = b (j + 1 + n) - X ^ (-d (j + 1 + n)).toNat * r n b := rfl
+      r (n + 1) b = b (j + 1 + n) - X ^ (-d (j + 1 + n)).toNat * r n b := by
+    simp only [r, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
   have hls (n : ℕ) (b : ℤ → R⟦X⟧) :
-      l (n + 1) b = b (j - n - 1) - X ^ (d (j - n)).toNat * l n b := rfl
+      l (n + 1) b = b (j - n - 1) - X ^ (d (j - n)).toNat * l n b := by
+    simp only [l, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
   let L : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧ :=
     LinearMap.pi fun k ↦ if j < k then r (k - j - 1).toNat else l (j - k).toNat
   have hLr (n : ℕ) (b : ℤ → R⟦X⟧) : L b (j + 1 + n) = r n b := by
@@ -141,13 +143,14 @@ private theorem bijective_zigzagMap_of_pos (hd : ∀ k, 0 < d k) :
   choose s hs huniq using hrec
   have hshift (k : ℤ) : s k 1 = s (k + 1) 0 :=
     congrFun (huniq (k + 1) (fun n ↦ s k (n + 1)) fun n ↦ by
-      have := hs k (n + 1)
-      push_cast at this
-      simpa only [add_assoc, add_left_comm, add_comm] using this) 0
+      have hn : k + 1 + (n : ℤ) = k + (n + 1 : ℕ) := by push_cast; ring
+      rw [hn]
+      exact hs k (n + 1)) 0
   refine ⟨fun k ↦ s k 0, funext fun k ↦ ?_⟩
-  have := hs k 0
-  rw [zigzagMap_apply, ← hshift, show (-d k).toNat = 0 by have := hd k; omega, pow_zero, one_mul]
-  simpa using this
+  have h₀ := hs k 0
+  rw [Nat.cast_zero, add_zero, zero_add] at h₀
+  rw [zigzagMap_apply, ← hshift, show (-d k).toNat = 0 by have := hd k; omega, pow_zero, one_mul,
+    h₀]
 
 /-- Reversing the direction of the path. -/
 private theorem zigzagMap_apply_neg (a : ℤ → R⟦X⟧) (k : ℤ) :
@@ -167,7 +170,9 @@ private theorem bijective_zigzagMap_of_neg (hd : ∀ k, d k < 0) :
     funext a k
     have ha : (Equiv.subLeft (1 : ℤ)).arrowCongr (Equiv.refl R⟦X⟧) a = fun i ↦ a (1 - i) :=
       funext fun i ↦ by simp [sub_eq_neg_add]
-    simpa [ha] using zigzagMap_apply_neg (d := d) a (-k)
+    simp only [Function.comp_apply, ha, Equiv.arrowCongr_apply, Equiv.refl_apply, Equiv.neg_symm,
+      Equiv.neg_apply]
+    rw [← zigzagMap_apply_neg, neg_neg]
   rw [heq]
   exact (Equiv.bijective _).comp (h.comp (Equiv.bijective _))
 
