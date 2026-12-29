@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Map.Precomp
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Single
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.CupProduct
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Single
 
 /-!
 # Cup products on the cohomology of objects of an abelian monoidal category

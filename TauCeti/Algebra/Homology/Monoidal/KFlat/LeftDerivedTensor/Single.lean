@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 
@@ -16,11 +15,12 @@ import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 Let `C` be an abelian monoidal category with a derived tensor product `⊗ᴸ`, and let `A` and `B` be
 objects of `C`, placed in degree `0` of the derived category. The universal comparison of the
 derived tensor product with the tensor product of complexes gives a morphism
-`A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`. It is natural in `A` and `B`, compatible with the unitors, an
-isomorphism when one of `A` and `B` is flat, and compatible with exact monoidal functors.
+`A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`. It is natural in `A` and `B`, compatible with the unitors and the
+braidings, and an isomorphism when one of `A` and `B` is flat.
 
 This is the morphism which turns a cup product with values in a derived tensor product into one
-with values in the tensor product.
+with values in the tensor product. In homology of degree `0` it is the morphism
+`Tor₀(A, B) ⟶ A ⊗ B`.
 
 ## Main declarations
 
@@ -30,8 +30,7 @@ with values in the tensor product.
   `TauCeti.isIso_derivedTensorSingle_of_flat_right`: invertibility for flat objects.
 * `TauCeti.derivedTensorSingle_leftUnitor`, `TauCeti.derivedTensorSingle_rightUnitor`: the unit
   laws.
-* `CategoryTheory.Functor.mapDerivedTensorComparison_derivedTensorSingle`: compatibility with an
-  exact monoidal functor.
+* `TauCeti.derivedTensorBraiding_hom_comp_derivedTensorSingle`: compatibility with the braidings.
 
 ## References
 
@@ -45,9 +44,7 @@ noncomputable section
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits HomologicalComplex DerivedCategory
 open scoped MonoidalCategory
 
-universe w₁ w₂
-
-section Derived
+universe w
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
@@ -58,7 +55,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
   [BraidedCategory C]
   [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
-  [HasDerivedCategory.{w₁} C]
+  [HasDerivedCategory.{w} C]
 
 namespace TauCeti
 
@@ -133,92 +130,15 @@ theorem derivedTensorSingle_rightUnitor (A : C) :
   rw [derivedTensorSingle_eq, tensorSingleIso_hom, Category.assoc]
   exact (congrArg _ h).trans (derivedTensorRightUnitor_hom_app_Q C _).symm
 
-end TauCeti
-
-end Derived
-
-section Functor
-
-variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
-  [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
-  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
-  [∀ (X₁ X₂ X₃ X₄ : GradedObject ℤ C), GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
-  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
-  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
-  [BraidedCategory C]
-  [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
-  [HasDerivedCategory.{w₁} C]
-  {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
-  [∀ (X₁ X₂ : GradedObject ℤ D), GradedObject.HasTensor X₁ X₂]
-  [∀ X₁, PreservesColimit (Functor.empty.{0} D) ((MonoidalCategory.curriedTensor D).obj X₁)]
-  [∀ X₂, PreservesColimit (Functor.empty.{0} D) ((MonoidalCategory.curriedTensor D).flip.obj X₂)]
-  [∀ (X₁ X₂ X₃ X₄ : GradedObject ℤ D), GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
-  [∀ (X₁ X₂ X₃ : GradedObject ℤ D), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
-  [∀ (X₁ X₂ X₃ : GradedObject ℤ D), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
-  [BraidedCategory D]
-  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
-  [HasDerivedCategory.{w₂} D]
-  (F : C ⥤ D) [F.Additive] [F.LaxMonoidal] [∀ X Y, IsIso (LaxMonoidal.μ F X Y)]
-  [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
-  [PreservesFiniteLimits F] [PreservesFiniteColimits F]
-
-/-- **Exact monoidal functors and the underived tensor product.** The derived tensor comparison
-`F M ⊗ᴸ F N ⟶ F (M ⊗ᴸ N)` of an exact functor `F` with invertible tensorators, on objects `A` and
-`B` in degree `0`, induces the tensorator `F A ⊗ F B ⟶ F (A ⊗ B)` through the morphisms
-`TauCeti.derivedTensorSingle`. -/
+/-- The morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]` carries the braiding of the derived tensor product to
+the braiding of the tensor product. -/
 @[reassoc]
-theorem CategoryTheory.Functor.mapDerivedTensorComparison_derivedTensorSingle (A B : C) :
-    ((TauCeti.derivedTensor D).map ((F.mapDerivedCategorySingleFunctor 0).inv.app A)).app
-          ((singleFunctor D 0).obj (F.obj B)) ≫
-        ((TauCeti.derivedTensor D).obj _).map ((F.mapDerivedCategorySingleFunctor 0).inv.app B) ≫
-        ((F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom).app
-          ((singleFunctor C 0).obj A)).app ((singleFunctor C 0).obj B) ≫
-        F.mapDerivedCategory.map (TauCeti.derivedTensorSingle A B) =
-      TauCeti.derivedTensorSingle (F.obj A) (F.obj B) ≫
-        (singleFunctor D 0).map (LaxMonoidal.μ F A B) ≫
-        (F.mapDerivedCategorySingleFunctor 0).inv.app (A ⊗ B) := by
-  let L := (single C (.up ℤ) 0).obj A
-  let M := (single C (.up ℤ) 0).obj B
-  have hA := F.mapDerivedCategorySingleFunctor_inv_app_mapDerivedCategoryFactors_hom_app A
-  have hB := F.mapDerivedCategorySingleFunctor_inv_app_mapDerivedCategoryFactors_hom_app B
-  have hAB := F.mapDerivedCategorySingleFunctor_inv_app_mapDerivedCategoryFactors_hom_app (A ⊗ B)
-  have hγ := F.mapDerivedTensorComparison_fac_app_app F.mapCochainTensorCurriedIso.hom L M
-  rw [mapCochainTensorCurriedIso_hom_app_app] at hγ
-  have hσ := F.mapDerivedCategoryFactors.inv.naturality
-    ((MonoidalCategory.curriedTensor C).mapBifunctorSingleIso A B 0 0).hom
-  have hc := TauCeti.derivedTensorCounit_naturality
-    ((singleMapHomologicalComplex F (.up ℤ) 0).inv.app A)
-    ((singleMapHomologicalComplex F (.up ℤ) 0).inv.app B)
-  have hτ := congrArg (fun u ↦ Q.map u)
-    (F.tensorHom_comp_mapCochainTensorIso_hom_comp_mapBifunctorSingleIso A B 0 0)
-  dsimp only [Functor.comp_map] at hσ
-  simp only [Functor.map_comp] at hτ
-  have hT {X Y Z X' Y' Z' : DerivedCategory D} (a : X ⟶ Y) (f : Y ⟶ Z) (b : X' ⟶ Y')
-      (g : Y' ⟶ Z') : ((TauCeti.derivedTensor D).map a).app X' ≫
-        ((TauCeti.derivedTensor D).obj Y).map b ≫ ((TauCeti.derivedTensor D).map f).app Y' ≫
-          ((TauCeti.derivedTensor D).obj Z).map g =
-      ((TauCeti.derivedTensor D).map (a ≫ f)).app X' ≫
-        ((TauCeti.derivedTensor D).obj Z).map (b ≫ g) := by
-    simp
-  have hAB' : (F.mapDerivedCategorySingleFunctor 0).inv.app (A ⊗ B) =
-      Q.map ((singleMapHomologicalComplex F (.up ℤ) 0).inv.app (A ⊗ B)) ≫
-        F.mapDerivedCategoryFactors.inv.app ((single C (.up ℤ) 0).obj (A ⊗ B)) :=
-    (F.mapDerivedCategoryFactors.app _).eq_comp_inv.2 hAB
-  have hT' := hT ((F.mapDerivedCategorySingleFunctor 0).inv.app A)
-    (F.mapDerivedCategoryFactors.hom.app L) ((F.mapDerivedCategorySingleFunctor 0).inv.app B)
-    (F.mapDerivedCategoryFactors.hom.app M)
-  rw [TauCeti.derivedTensorSingle_eq, TauCeti.tensorSingleIso_hom, Functor.map_comp]
-  -- The objects `Q.obj ((single C _ 0).obj X)` and `(singleFunctor C 0).obj X` agree by
-  -- `DerivedCategory.Q_obj_single_obj`, so the equations are composed up to this identification.
-  refine (congrArg (fun u ↦ _ ≫ _ ≫ u) ((reassoc_of% hγ) _)).trans ?_
-  refine ((reassoc_of% hT') _).trans ?_
-  refine (congrArg₂ (fun u v ↦ ((TauCeti.derivedTensor D).map u).app _ ≫
-    ((TauCeti.derivedTensor D).obj _).map v ≫ _) hA hB).trans ?_
-  refine ((reassoc_of% hc) _).trans ?_
-  rw [hAB', TauCeti.derivedTensorSingle_eq, TauCeti.tensorSingleIso_hom, Category.assoc]
-  refine congrArg (_ ≫ ·) ?_
-  refine (congrArg (fun u ↦ _ ≫ _ ≫ u) hσ.symm).trans ?_
-  exact (reassoc_of% hτ) _
+theorem derivedTensorBraiding_hom_comp_derivedTensorSingle (A B : C) :
+    ((derivedTensorBraiding C).hom.app ((singleFunctor C 0).obj A)).app
+        ((singleFunctor C 0).obj B) ≫ derivedTensorSingle B A =
+      derivedTensorSingle A B ≫ (singleFunctor C 0).map (β_ A B).hom := by
+  rw [derivedTensorSingle_eq, derivedTensorSingle_eq]
+  exact (CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit_assoc _ _ _).trans
+    ((_ ≫= Q_map_braiding_hom_comp_tensorSingleIso_hom A B).trans (Category.assoc _ _ _).symm)
 
-end Functor
+end TauCeti
