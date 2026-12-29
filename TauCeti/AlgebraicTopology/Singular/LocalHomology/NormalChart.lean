@@ -20,10 +20,13 @@ zero-normal plane. The identification uses radial compression into the coordinat
 and the inverse chart. Relative singular homology of the chart ball is then identified
 with that of the normal fibre by contracting the tangential vector-space factor. The two
 comparison maps are characterized by the radial chart and the fibre projection/inclusion;
-this does not yet compare orientation generators or prove ambient purity.
+this does not yet compare orientation generators or prove ambient purity. Normal projection
+also factors through a common transverse slice in overlapping charts, and commutes
+with restriction to smaller subsets.
 
 ## References
 
+* Adapted from [HodgeConjecture, NormalProjectionOverlap](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalProjectionOverlap.lean).
 * Adapted from [HodgeConjecture, FlattenedSupport](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/FlattenedSupport.lean).
 -/
 
@@ -116,5 +119,96 @@ by the radial chart. -/
     TauCeti.prodThomPairSndSingularHomologyIso_inv, TopPair.singularHomologyMap_comp]
 
 end Homology
+
+section Overlap
+
+variable {A B : Type u} [TopologicalSpace A] [TopologicalSpace B] [Zero B]
+  (e₀ : OpenPartialHomeomorph M (A × B)) (S : Set M) (W : Set M) (hW : W ⊆ e₀.source)
+  (hS : ∀ x ∈ W, x ∈ S ↔ (e₀ x).2 = 0)
+
+/-- Normal projection on a subset of the chart source, as a map of pairs. -/
+def chartNormalProjectionPair (hS₀ : ∀ x ∈ W, (e₀ x).2 = 0 → x ∈ S) :
+    TopPair.ofSubset (X := TopCat.of W) {x | x.val ∉ S} ⟶
+      TopPair.ofSubset (X := TopCat.of B) ({0}ᶜ : Set B) := by
+  have hc : Continuous (fun x : W ↦ (e₀ x.val).2) :=
+    (e₀.continuousOn.comp_continuous continuous_subtypeVal (fun x ↦ hW x.property)).snd
+  exact TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hc⟩) fun x hx hz ↦
+    hx (hS₀ x.val x.property hz)
+
+/-- The inclusion of a normal slice into the chart subset, provided the slice lies in it. -/
+def chartNormalFiberPair (hS₁ : ∀ x ∈ W, x ∈ S → (e₀ x).2 = 0) (a : A) (V : Set B)
+    (hV : ∀ v ∈ V, (a, v) ∈ e₀.target ∧ e₀.symm (a, v) ∈ W) :
+    TopPair.ofSubset (X := TopCat.of V) {v | v.val ≠ 0} ⟶
+      TopPair.ofSubset (X := TopCat.of W) {x | x.val ∉ S} := by
+  have hc : Continuous (fun v : V ↦ e₀.symm (a, v.val)) :=
+    e₀.symm.continuousOn.comp_continuous
+      (continuous_const.prodMk continuous_subtypeVal) (fun v ↦ (hV v.val v.property).1)
+  refine TopPair.ofSubsetMap
+    (TopCat.ofHom ⟨fun v : V ↦ ⟨e₀.symm (a, v.val), (hV v.val v.property).2⟩, hc.subtype_mk _⟩) ?_
+  intro v hv hs
+  have hz := hS₁ _ (hV v.val v.property).2 hs
+  rw [e₀.right_inv (hV v.val v.property).1] at hz
+  exact hv hz
+
+/-- Inclusion of a punctured normal neighborhood into the full normal pair. -/
+def normalNeighborhoodPairMap (V : Set B) :
+    TopPair.ofSubset (X := TopCat.of V) {v | v.val ≠ 0} ⟶
+      TopPair.ofSubset (X := TopCat.of B) ({0}ᶜ : Set B) :=
+  TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (fun _ hv ↦ hv)
+
+/-- Projecting a slice through its own chart gives the inclusion of the normal neighborhood. -/
+theorem chartNormalFiberPair_comp_projection (a : A) (V : Set B)
+    (hV : ∀ v ∈ V, (a, v) ∈ e₀.target ∧ e₀.symm (a, v) ∈ W) :
+    chartNormalFiberPair e₀ S W (fun x hx ↦ (hS x hx).1) a V hV ≫
+      chartNormalProjectionPair e₀ S W hW (fun x hx ↦ (hS x hx).2) =
+      normalNeighborhoodPairMap V := by
+  apply TopPair.hom_ext_of_fst
+  rw [TopPair.Hom.fst_comp]
+  dsimp only [chartNormalFiberPair, chartNormalProjectionPair, normalNeighborhoodPairMap]
+  erw [TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
+  apply TopCat.ext
+  intro v
+  erw [TopCat.comp_app]
+  exact congrArg Prod.snd (e₀.right_inv (hV v.val v.property).1)
+
+/-- In another chart the same slice projects by the transverse coordinate transition. -/
+theorem chartNormalFiberPair_comp_otherProjection
+    (hS₁ : ∀ x ∈ W, x ∈ S → (e₀ x).2 = 0)
+    {A' : Type u} [TopologicalSpace A'] (e₀' : OpenPartialHomeomorph M (A' × B))
+    (hW' : W ⊆ e₀'.source)
+    (hS' : ∀ x ∈ W, (e₀' x).2 = 0 → x ∈ S)
+    (a : A) (V : Set B) (hV : ∀ v ∈ V, (a, v) ∈ e₀.target ∧ e₀.symm (a, v) ∈ W) :
+    TopPair.Hom.fst
+      (chartNormalFiberPair e₀ S W hS₁ a V hV ≫
+        chartNormalProjectionPair e₀' S W hW' hS') =
+      TopCat.ofHom ⟨fun v : V ↦ (e₀' (e₀.symm (a, v.val))).2,
+        (e₀'.continuousOn.comp_continuous
+          (e₀.symm.continuousOn.comp_continuous
+            (continuous_const.prodMk continuous_subtypeVal) (fun v ↦ (hV v.val v.property).1))
+          (fun v ↦ hW' (hV v.val v.property).2)).snd⟩ := by
+  rw [TopPair.Hom.fst_comp]
+  unfold chartNormalFiberPair chartNormalProjectionPair
+  erw [TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
+  apply TopCat.ext
+  intro v
+  erw [TopCat.comp_app]
+
+/-- Normal projections commute with restriction to a smaller chart subset. -/
+theorem chartNormalProjectionPair_restrict (hS₀ : ∀ x ∈ W, (e₀ x).2 = 0 → x ∈ S)
+    (W' : Set M) (hWW' : W' ⊆ W) :
+    TopPair.ofSubsetMap
+        (TopCat.ofHom ⟨Set.inclusion hWW', continuous_inclusion hWW'⟩)
+        (fun _ hx ↦ hx) ≫ chartNormalProjectionPair e₀ S W hW hS₀ =
+      chartNormalProjectionPair e₀ S W' (hWW'.trans hW)
+        (fun x hx hz ↦ hS₀ x (hWW' hx) hz) := by
+  apply TopPair.hom_ext_of_fst
+  rw [TopPair.Hom.fst_comp]
+  unfold chartNormalProjectionPair
+  erw [TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
+  apply TopCat.ext
+  intro v
+  erw [TopCat.comp_app]
+
+end Overlap
 
 end OpenPartialHomeomorph
