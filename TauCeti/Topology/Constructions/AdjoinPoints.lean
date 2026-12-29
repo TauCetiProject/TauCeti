@@ -265,14 +265,18 @@ theorem exists_homeomorph_Ico_of_map_atTop_eq [T2Space (AdjoinPoints N)]
   have hi : IsEmbedding (inclusion (Ico_subset_Icc_self : Ico (0 : ℝ) 1 ⊆ Icc 0 1)) :=
     .inclusion _
   have hemb := hf.isEmbedding.comp hi
-  have h₀ : reparamRay N i g 0 = point i := reparamRay_of_not_pos (lt_irrefl 0)
-  refine ⟨_, ?_, hemb.toHomeomorph, h₀⟩
+  have hfi (t : Ico (0 : ℝ) 1) : (f ∘ inclusion Ico_subset_Icc_self) t = reparamRay N i g t := by
+    simp only [f, Function.comp_apply]
+  have h₀ : (f ∘ inclusion Ico_subset_Icc_self) ⟨0, left_mem_Ico.2 one_pos⟩ = point i :=
+    (hfi _).trans (reparamRay_of_not_pos (lt_irrefl 0))
+  refine ⟨_, ?_, hemb.toHomeomorph, (hemb.toHomeomorph_apply_coe _).trans h₀⟩
   rw [nhds_point hN, ← hgN]
-  refine ⟨⟨⟨0, left_mem_Ico.2 one_pos⟩, h₀⟩, mem_map.2 (mem_map.2 ?_)⟩
+  refine ⟨⟨_, h₀⟩, mem_map.2 (mem_map.2 ?_)⟩
   filter_upwards [Ioi_mem_atTop (⟨a + 1, lt_add_one a⟩ : Ioi a)] with R hR
   have hR₁ : 1 < R.val - a := lt_sub_iff_add_lt'.2 (Subtype.coe_lt_coe.2 hR)
   have hR₀ := inv_pos.2 (one_pos.trans hR₁)
-  refine ⟨⟨(R.val - a)⁻¹, hR₀.le, inv_lt_one_of_one_lt₀ hR₁⟩, (reparamRay_of_pos hR₀).trans ?_⟩
+  refine ⟨⟨(R.val - a)⁻¹, hR₀.le, inv_lt_one_of_one_lt₀ hR₁⟩, (hfi _).trans ?_⟩
+  rw [reparamRay_of_pos hR₀]
   exact congrArg (fun R ↦ of (g R)) (Subtype.ext (by simp))
 
 end Ray

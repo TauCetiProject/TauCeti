@@ -40,9 +40,18 @@ with one-dimensional kernels, the theorem applies
 Neither of these two regularity conditions is derived from the other here.
 Modulo two, the number of once-broken trajectories is the matrix entry at `(x₀, x₁)` of the square
 of the Floer differential, which counts trajectories modulo translation between orbits of index
-difference one. This number is even if, in addition, all the trajectories from `x₀` to `x₁` lie in
-the compact set `K₀` below and are regular, so that the moduli space is a one-manifold
-(`TauCeti.SymplecticForm.even_natCard_brokenModuliSpace_of_floerDegree_eq`).
+difference one. This file does not show that this number is even. If, in addition, all the
+trajectories from `x₀` to `x₁` lie in the compact set `K₀` below and their linearized operators on
+`W^{1,q}` are onto with two-dimensional kernels, then the moduli space together with the once-broken
+trajectories is a compact one-manifold, whose boundary consists of the once-broken trajectories
+(`TauCeti.SymplecticForm.exists_chartedSpace_compactifiedModuliSpace_boundary_eq`).
+Evenness is deduced from this in
+`TauCeti.SymplecticForm.even_natCard_brokenModuliSpace_of_floerDegree_eq`, under stronger
+assumptions: `V` is a complex inner product space with `ω = Im ⟪·, ·⟫`, `J` is compatible with `ω`,
+the linearized operators on `W^{1,2}` of all nonstationary trajectories in `K` are onto, and the
+trajectories in `K` between any two different orbits in `K`, the degree of the second exceeding that
+of the first by at most two, lie in `K₀` and have linearized operators on `W^{1,q}` which are onto,
+with kernels whose dimension is the difference of the degrees.
 
 As in the gluing theorem, the glued trajectories lie near the broken ones, but not necessarily in
 the same compact set. So the broken trajectories are assumed to lie in a compact set `K₀` of which
