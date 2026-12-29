@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -20,6 +21,9 @@ example, `π ∉ 2π ℤ`. In a division ring of characteristic zero, a half-odd
 not an integer, since `2 m + 1` is odd. Even with zero divisors, integer multiples of each nonzero
 element are infinite in number if the additive group is torsion-free.
 
+In any commutative additive group with one, an element that is not a natural step `x - l` below `x`
+either differs from `x` by no integer, or lies a positive integer above `x`.
+
 ## Main results
 
 * `TauCeti.infinite_range_intCast_mul`: a nonzero step gives infinitely many integer multiples
@@ -28,6 +32,8 @@ element are infinite in number if the additive group is torsion-free.
   nonzero integer is nonzero.
 * `TauCeti.self_ne_two_mul_self_mul_intCast`: a nonzero `x` is not an integer multiple of `2 x`.
 * `TauCeti.intCast_add_one_half_ne_intCast`: `m + 1/2` is not an integer.
+* `TauCeti.forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub`: if `y` is not of the form `x - l`
+  with `l` a natural number, then `y - x` is not an integer or `x` is a natural step below `y - 1`.
 -/
 
 public section
@@ -61,5 +67,20 @@ theorem intCast_add_one_half_ne_intCast {K : Type*} [DivisionRing K] [CharZero K
   have h₂ : (m : K) * 2 + 1 = k * 2 := by rw [← h, add_mul, div_mul_cancel₀ _ two_ne_zero]
   have h' : (m * 2 + 1 : ℤ) = k * 2 := by exact_mod_cast h₂
   omega
+
+/-- If `y` differs from every `x - l`, `l ∈ ℕ`, then either `y - x` is not an integer, or it is a
+positive integer, so that `x` is a natural step below `y - 1`. -/
+theorem forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub {R : Type*} [AddCommGroupWithOne R]
+    {x y : R} (h : ∀ l : ℕ, y ≠ x - l) :
+    (∀ k : ℤ, y - x ≠ k) ∨ ∃ l : ℕ, x = y - 1 - l := by
+  refine or_iff_not_imp_left.2 fun hy ↦ ?_
+  push Not at hy
+  obtain ⟨k, hk⟩ := hy
+  rw [sub_eq_iff_eq_add] at hk
+  obtain ⟨l, rfl | rfl⟩ := k.eq_nat_or_neg
+  · obtain _ | l := l
+    · exact (h 0 (by simpa using hk)).elim
+    · exact ⟨l, by rw [hk]; push_cast; abel⟩
+  · exact (h l (by rw [hk]; push_cast; abel)).elim
 
 end TauCeti

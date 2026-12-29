@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.BesselPotential
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 
 /-!
@@ -58,20 +59,6 @@ public section
 namespace TauCeti
 
 open HomogeneousSymbol
-
-/-- **Orders that are not a natural step below `m`.** If `m'` differs from every `m - l`, `l ∈ ℕ`,
-then either `m' - m` is not an integer, or it is a positive integer, so that `m` is a natural step
-below `m' - 1`. -/
-theorem forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub {m m' : ℝ}
-    (hk : ∀ l : ℕ, m' ≠ m - l) : (∀ k : ℤ, m' - m ≠ k) ∨ ∃ l : ℕ, m = m' - 1 - l := by
-  refine or_iff_not_imp_left.2 fun hm ↦ ?_
-  push Not at hm
-  obtain ⟨k, hkm⟩ := hm
-  obtain ⟨l, rfl | rfl⟩ := k.eq_nat_or_neg
-  · obtain _ | l := l
-    · exact (hk 0 (by push_cast at hkm ⊢; linarith)).elim
-    · exact ⟨l, by push_cast at hkm; linarith⟩
-  · exact (hk l (by push_cast at hkm; linarith)).elim
 
 namespace ClassicalSymbol
 

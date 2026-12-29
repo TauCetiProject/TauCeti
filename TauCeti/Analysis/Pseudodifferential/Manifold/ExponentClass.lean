@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ExponentClass
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
