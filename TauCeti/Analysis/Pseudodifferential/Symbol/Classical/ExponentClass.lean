@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.BesselPotential
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 
 /-!
 # Exponent classes of classical symbols
@@ -28,8 +29,8 @@ Two consequences delimit the one-step classical calculus.
   a classical symbol of order `m`, then `m' = m - k` for a natural number `k`.
 * The classical symbols of all orders are not closed under addition: the sum of two classical
   symbols whose orders differ by a noninteger is classical, of any order whatsoever, only if one of
-  the two is smoothing. For instance `⟨ξ⟩ ^ s + 1` is not classical when `s` is not an integer,
-  although it is a symbol of order `max s 0`.
+  the two is smoothing. For instance, in positive dimension, `⟨ξ / 2π⟩ ^ s + 1` is not classical
+  when `s` is not an integer, although it is a symbol of order `max s 0`.
 
 ## Main results
 
@@ -41,8 +42,8 @@ Two consequences delimit the one-step classical calculus.
   `m'` with nonzero principal symbol is classical of order `m` only if `m' = m - k`, `k ∈ ℕ`.
 * `TauCeti.ClassicalSymbol.isSmoothing_or_isSmoothing_of_coefficient_eq_add`: a classical sum of
   two classical symbols whose orders differ by a noninteger has a smoothing summand.
-* `TauCeti.ClassicalSymbol.coefficient_ne_besselPotential_add_const`: `⟨ξ / 2π⟩ ^ s + T` is not a
-  classical symbol when `s` is not an integer and `T ≠ 0`.
+* `TauCeti.ClassicalSymbol.coefficient_ne_besselPotential_add_const`: in positive dimension,
+  `⟨ξ / 2π⟩ ^ s + T` is not a classical symbol when `s` is not an integer and `T ≠ 0`.
 
 ## References
 
@@ -58,44 +59,26 @@ namespace TauCeti
 
 open HomogeneousSymbol
 
+/-- **Orders that are not a natural step below `m`.** If `m'` differs from every `m - l`, `l ∈ ℕ`,
+then either `m' - m` is not an integer, or it is a positive integer, so that `m` is a natural step
+below `m' - 1`. -/
+theorem forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub {m m' : ℝ}
+    (hk : ∀ l : ℕ, m' ≠ m - l) : (∀ k : ℤ, m' - m ≠ k) ∨ ∃ l : ℕ, m = m' - 1 - l := by
+  refine or_iff_not_imp_left.2 fun hm ↦ ?_
+  push Not at hm
+  obtain ⟨k, hkm⟩ := hm
+  obtain ⟨l, rfl | rfl⟩ := k.eq_nat_or_neg
+  · obtain _ | l := l
+    · exact (hk 0 (by push_cast at hkm ⊢; linarith)).elim
+    · exact ⟨l, by push_cast at hkm; linarith⟩
+  · exact (hk l (by push_cast at hkm; linarith)).elim
+
 namespace ClassicalSymbol
 
 variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] {m m' r : ℝ}
 
 /-! ### Independence modulo smoothing symbols -/
-
-/-- A finite sum of coefficients of symbols of orders `< d` is the coefficient of a symbol of order
-`< d`. -/
-private theorem exists_lt_coefficient_eq_sum {ι : Type*} {s : Finset ι} {d : ℝ}
-    {f : ι → CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
-    (h : ∀ i ∈ s, ∃ r < d, ∃ c : Symbol n V W r, c.coefficient = f i) :
-    ∃ r < d, ∃ c : Symbol n V W r, c.coefficient = ∑ i ∈ s, f i := by
-  refine Finset.sum_induction f (fun g ↦ ∃ r < d, ∃ c : Symbol n V W r, c.coefficient = g) ?_
-    ⟨d - 1, sub_one_lt d, 0, Symbol.coefficient_zero⟩ h
-  rintro _ _ ⟨r₁, h₁, c₁, rfl⟩ ⟨r₂, h₂, c₂, rfl⟩
-  exact ⟨max r₁ r₂, max_lt h₁ h₂,
-    Symbol.inclusion (le_max_left _ _) c₁ + Symbol.inclusion (le_max_right _ _) c₂, by simp⟩
-
-/-- If the terms of a classical symbol of order `m` vanish before the `J`-th one, then its
-coefficient is that of its remainder after `J` terms, a symbol of order `m - J`. -/
-private theorem coefficient_remainder_of_forall_lt_term_eq_zero (a : ClassicalSymbol n V W m)
-    (χ : FrequencyCutoff (CoordinateSpace n)) {J : ℕ} (hJ : ∀ j < J, a.term j = 0) :
-    (a.remainder χ J).coefficient = a.toSymbol.coefficient := by
-  funext p
-  rw [coefficient_remainder, Finset.sum_eq_zero fun j hj ↦ by
-    rw [hJ j (Finset.mem_range.1 hj), HomogeneousSymbol.coefficient_zero, Pi.zero_apply,
-      smul_zero], sub_zero]
-
-/-- The remainders of a classical symbol after `J` and `J + 1` terms differ by the cut-off `J`-th
-term. -/
-private theorem coefficient_remainder_succ (a : ClassicalSymbol n V W m)
-    (χ : FrequencyCutoff (CoordinateSpace n)) (J : ℕ) :
-    (a.remainder χ (J + 1)).coefficient =
-      (a.remainder χ J).coefficient - (cutoffSymbol χ (a.term J)).coefficient := by
-  funext p
-  rw [Pi.sub_apply, coefficient_remainder, coefficient_remainder, Finset.sum_range_succ,
-    coefficient_cutoffSymbol, sub_sub]
 
 /-- **Classical symbols of incongruent orders are independent modulo smoothing symbols.** Let `a i`,
 `i ∈ s`, be finitely many classical symbols whose orders `m i` are pairwise incongruent modulo `ℤ`.
@@ -122,8 +105,8 @@ theorem isSmoothing_toSymbol_of_sum {ι : Type*} {s : Finset ι} {m : ι → ℝ
   refine hJ₁ i₀ hai₀ ?_
   let χ : FrequencyCutoff (CoordinateSpace n) := default
   -- All other symbols have order less than that degree: the degrees are incongruent.
-  obtain ⟨r₁, hr₁, c, hc⟩ := exists_lt_coefficient_eq_sum (s := s.erase i₀) (d := m i₀ - J i₀)
-    (f := fun i ↦ (a i).toSymbol.coefficient) fun i hi ↦ by
+  obtain ⟨r₁, hr₁, c, hc⟩ := Symbol.exists_lt_coefficient_eq_sum (s := s.erase i₀)
+    (d := m i₀ - J i₀) (f := fun i ↦ (a i).toSymbol.coefficient) fun i hi ↦ by
       obtain ⟨hne, his⟩ := Finset.mem_erase.1 hi
       by_cases hs : (a i).toSymbol.IsSmoothing
       · exact ⟨_, sub_one_lt _, Symbol.isSmoothing_iff.1 hs _⟩
@@ -164,16 +147,10 @@ theorem exists_nat_eq_sub_of_principal_ne_zero {a : ClassicalSymbol n V W m'}
   by_contra! hk
   -- Otherwise `a` has the coefficient of a symbol of order `m' - 1`.
   refine ha (a.principal_eq_zero_iff.2 ?_)
-  by_cases hm : ∀ k : ℤ, m' - m ≠ k
+  rcases forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub hk with hm | ⟨l, hl⟩
   · exact Symbol.isSmoothing_iff.1 (isSmoothing_toSymbol_of_coefficient_eq hm h) _
-  · push Not at hm
-    obtain ⟨k, hkm⟩ := hm
-    have hpos : 0 < k := by
-      by_contra! hneg
-      obtain ⟨l, rfl⟩ := Int.exists_eq_neg_ofNat hneg
-      exact hk l (by push_cast at hkm; linarith)
-    have hle : (1 : ℝ) ≤ k := by exact_mod_cast hpos
-    exact ⟨Symbol.inclusion (by linarith) b.toSymbol, by rw [Symbol.coefficient_inclusion, h]⟩
+  · exact ⟨Symbol.inclusion (by linarith [l.cast_nonneg (α := ℝ)]) b.toSymbol,
+      by rw [Symbol.coefficient_inclusion, h]⟩
 
 /-! ### Sums of classical symbols -/
 

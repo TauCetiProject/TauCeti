@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ExponentClass
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
@@ -34,8 +33,6 @@ of orders in `ℝ / ℤ`.
   `Ψ^m ⊓ Ψ^{m'} = Ψ^{-∞}` when `m - m'` is not an integer.
 * `TauCeti.exists_nat_eq_sub_of_classicalPrincipalSymbol_ne_zero`: an operator of order `m'` with
   a nonzero principal symbol has order `m` only if `m' = m - k`, `k ∈ ℕ`.
-* `TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_ne_zero`: at
-  each point there are operators of every real order with nonvanishing principal symbol.
 * `TauCeti.classicalPseudodifferentialOperators_le_iff`: `Ψ^{m'} ≤ Ψ^m` exactly when `m' = m - k`,
   `k ∈ ℕ`.
 
@@ -123,45 +120,13 @@ theorem exists_nat_eq_sub_of_classicalPrincipalSymbol_ne_zero
     by_contra h
     exact hξ (by rw [classicalPrincipalSymbol_of_notMem h])
   by_contra! hk
-  by_cases hm : ∀ k : ℤ, m - m' ≠ k
+  rcases forall_sub_ne_intCast_or_exists_nat_eq_sub_one_sub hk with hm | ⟨l, hl⟩
   · refine hξ (classicalPrincipalSymbol_eq_zero_of_mem_smoothingPseudodifferentialOperators ?_ ..)
     rw [← classicalPseudodifferentialOperators_inf_eq_smoothingPseudodifferentialOperators hm]
-    exact ⟨hP, hP'⟩
+    exact ⟨hP', hP⟩
   · -- The difference `m' - m` is a positive integer, so `P` has order `m' - 1`.
-    push Not at hm
-    obtain ⟨k, hkm⟩ := hm
-    obtain ⟨l, rfl | rfl⟩ := k.eq_nat_or_neg
-    · exact hk l (by push_cast at hkm; linarith)
-    · obtain _ | l := l
-      · exact hk 0 (by push_cast at hkm ⊢; linarith)
-      · exact hξ (classicalPrincipalSymbol_eq_zero_of_mem_sub_one
-          (classicalPseudodifferentialOperators_le l (by push_cast at hkm; linarith) hP) x ξ)
-
-/-- **Operators of every order with principal symbol nonzero at a point.** For every point `x` of a
-manifold and every real `m` there is a classical pseudodifferential operator of order `m` whose
-principal symbol does not vanish at the nonzero covectors at `x`: the quantization of `‖η‖ ^ m` in a
-chart at `x`. On a σ-compact manifold these can be patched to an operator with positive principal
-symbol everywhere
-(`TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos`). -/
-theorem exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_ne_zero (m : ℝ)
-    (x : M) : ∃ P ∈ classicalPseudodifferentialOperators (n := n) (M := M) m,
-      ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
-        classicalPrincipalSymbol m P x ξ ≠ 0 := by
-  set e := chartAt (CoordinateSpace n) x
-  have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    IsManifold.chart_mem_maximalAtlas x
-  have hx : x ∈ e.source := mem_chart_source _ x
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhds (Ω := ⟨e.target, e.open_target⟩)
-    (n := ⊤) (e.map_source hx)
-  refine ⟨e.chartQuantization he χ χ (ClassicalSymbol.ofHomogeneous default
-    (HomogeneousSymbol.normRpow (CoordinateSpace n) (CoordinateSpace n) ℂ m)),
-    e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _, fun ξ hξ ↦ ?_⟩
-  have hη := toDual_symm_comp_inverse_mvfderiv_ne_zero
-    (IsManifold.maximalAtlas_subset_of_le (by simp) he) hx hξ
-  rw [OpenPartialHomeomorph.classicalPrincipalSymbol_chartQuantization he _ _ _ hx,
-    ClassicalSymbol.principal_ofHomogeneous,
-    HomogeneousSymbol.coefficient_normRpow_of_ne_zero _ _ _ hη, hχ.self_of_nhds]
-  simpa using (Real.rpow_pos_of_pos (norm_pos_iff.2 hη) m).ne'
+    exact hξ (classicalPrincipalSymbol_eq_zero_of_mem_sub_one
+      (classicalPseudodifferentialOperators_le l hl hP) x ξ)
 
 /-- **Comparison of orders.** On a nonempty manifold of positive dimension, every classical
 pseudodifferential operator of order `m'` has order `m` exactly when `m' = m - k` for a natural
