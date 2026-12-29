@@ -13,13 +13,15 @@ import TauCeti.Topology.Order.Interval.Exhaustion
 /-!
 # Interval projections and the Hilbert transform
 
-The Fourier projections onto nonempty bounded intervals have a common multiplier norm.
+The Fourier projections onto nondegenerate bounded intervals have a common multiplier norm.
 For `1 ≤ p ≤ ∞`, this norm lies between half the Hilbert multiplier norm and that norm,
 for arbitrary complex Banach fibres. Norms take values in the extended nonnegative reals,
 so the comparisons also apply when no bounded extension exists.
 
 These estimates relate sharp frequency localization to the Hilbert transform and allow a
-bound for even one interval projection to control the Hilbert transform.
+bound for even one nondegenerate bounded interval projection to control the Hilbert transform.
+The projections onto a single point and onto all of `ℝ` are zero and the identity, so they give no
+such control.
 
 The projection symbols of all intervals, described as order-connected subsets of `ℝ`, are almost
 everywhere limits of symbols of bounded open intervals
