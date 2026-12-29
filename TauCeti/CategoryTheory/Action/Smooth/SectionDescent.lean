@@ -77,13 +77,12 @@ theorem mem_range_map_iff_of_transitive (hf : Function.Surjective f.hom.toMulAct
   constructor
   · rintro ⟨t, rfl⟩ h hh Z p q hpq
     have e : p ≫ f = q ≫ f := by
-      apply (forgetToType G).map_injective
-      apply ConcreteCategory.hom_ext
+      apply SmoothSet.hom_ext
       intro z
       obtain ⟨g, hp, hq⟩ := hpq z
-      refine (toMulActionHom_comp_apply p f z).trans
-        (Eq.trans ?_ (toMulActionHom_comp_apply q f z).symm)
-      rw [← hp, ← hq, _root_.map_smul, _root_.map_smul, _root_.map_smul, hh]
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        Action.Hom.toMulActionHom_comp_apply, Action.Hom.toMulActionHom_comp_apply,
+        ← hp, ← hq, _root_.map_smul, _root_.map_smul, _root_.map_smul, hh]
     rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, e]
   · intro hs
     apply ExistsUnique.exists
@@ -95,13 +94,15 @@ theorem mem_range_map_iff_of_transitive (hf : Function.Surjective f.hom.toMulAct
       obtain ⟨a, ha⟩ := hx (p.hom.toMulActionHom z)
       obtain ⟨b, hb⟩ := hx (q.hom.toMulActionHom z)
       have he := congrArg (fun k : Z ⟶ Y ↦ k.hom.toMulActionHom z) e
-      rw [toMulActionHom_comp_apply, toMulActionHom_comp_apply, ← ha, ← hb, _root_.map_smul,
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        Action.Hom.toMulActionHom_comp_apply, Action.Hom.toMulActionHom_comp_apply, ← ha, ← hb,
+        _root_.map_smul,
         _root_.map_smul] at he
       rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
       refine hs (a⁻¹ * b) (by rw [mul_smul, ← he, inv_smul_smul]) (i ≫ p) (i ≫ q) ?_
       intro w
       obtain ⟨c, hc⟩ := MulAction.mem_orbit_iff.mp (hz w)
-      simp only [toMulActionHom_comp_apply]
+      simp only [ObjectProperty.FullSubcategory.comp_hom, Action.Hom.toMulActionHom_comp_apply]
       exact ⟨c * a, by rw [← hc, _root_.map_smul, mul_smul, ha],
         by rw [← hc, _root_.map_smul, mul_smul, mul_smul, smul_inv_smul, hb]⟩
 

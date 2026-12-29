@@ -52,16 +52,25 @@ abbrev SmoothSet.forgetToType : SmoothSet G ⥤ Type u :=
 
 variable {G}
 
-/-- The underlying equivariant map of a composite applies the two maps in order. -/
-theorem SmoothSet.toMulActionHom_comp_apply {X Y Z : SmoothSet G} (p : X ⟶ Y) (f : Y ⟶ Z)
-    (x : X.obj.V) :
-    (p ≫ f).hom.toMulActionHom x = f.hom.toMulActionHom (p.hom.toMulActionHom x) := by
-  exact ConcreteCategory.congr_hom ((SmoothSet.forgetToType G).map_comp p f) x
-
 /-- A `G`-set is smooth exactly when the stabilizer of every point is open. -/
 theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   Iff.rfl
+
+/-- Smoothness of a bundled action can be tested using its original stabilizers. -/
+theorem isSmooth_ofMulAction_iff (S : Type u) [MulAction G S] :
+    isSmooth G (ofMulAction G S) ↔ ∀ x : S, IsOpen (MulAction.stabilizer G x : Set G) :=
+  Iff.rfl
+
+/-- Smooth maps agree if their underlying equivariant maps agree at every point. -/
+theorem SmoothSet.hom_ext {X Y : SmoothSet G} {f g : X ⟶ Y}
+    (h : ∀ x : X.obj.V, f.hom.toMulActionHom x = g.hom.toMulActionHom x) : f = g := by
+  apply (isSmooth G).ι.map_injective
+  -- The inclusion takes a morphism to its underlying action morphism.
+  change f.hom = g.hom
+  apply Action.homEquivMulActionHom.injective
+  rw [Action.homEquivMulActionHom_apply, Action.homEquivMulActionHom_apply]
+  exact MulActionHom.ext h
 
 /-- The left action on the cosets of an open subgroup is smooth. -/
 theorem _root_.OpenSubgroup.isSmooth_ofMulAction_quotient [ContinuousConstSMul (ConjAct G) G]

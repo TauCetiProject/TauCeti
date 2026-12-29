@@ -79,6 +79,14 @@ theorem orbitPresieve_iff {W Z : SmoothSet G} {i : W ⟶ Z} :
       ∃ z : Z.obj.V, ∀ w : W.obj.V, i.hom.toMulActionHom w ∈ MulAction.orbit G z :=
   Iff.rfl
 
+/-- Each orbit of a smooth set is smooth with the restricted action. -/
+theorem isSmooth_orbit {Z : SmoothSet G} (z : Z.obj.V) :
+    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
+  rw [isSmooth_ofMulAction_iff]
+  intro w
+  rw [TauCeti.stabilizer_orbit_coe]
+  exact (isSmooth_iff Z.obj).mp Z.property w.val
+
 /-- The orbit inclusions cover a smooth set for the jointly surjective pretopology. -/
 theorem orbitPresieve_mem (Z : SmoothSet G) :
     orbitPresieve Z ∈ jointlySurjectivePretopology G Z := by
@@ -86,12 +94,7 @@ theorem orbitPresieve_mem (Z : SmoothSet G) :
   intro z
   -- The underlying set is the action carrier.
   change Z.obj.V at z
-  let W : SmoothSet G := ⟨ofMulAction G (MulAction.orbit G z), by
-    rw [isSmooth_iff]
-    intro w
-    exact Eq.mpr (congrArg (fun H : Subgroup G ↦ IsOpen (H : Set G))
-      (TauCeti.stabilizer_orbit_coe (G := G) (x := z) w))
-      ((isSmooth_iff Z.obj).mp Z.property w.val)⟩
+  let W : SmoothSet G := ⟨ofMulAction G (MulAction.orbit G z), isSmooth_orbit (Z := Z) z⟩
   let i : W ⟶ Z := ⟨Action.Hom.ofMulActionHom (TauCeti.MulAction.orbitInclusion G z)⟩
   have hi (w : W.obj.V) : i.hom.toMulActionHom w = (w : MulAction.orbit G z).val := by
     rw [Action.Hom.toMulActionHom_apply]
