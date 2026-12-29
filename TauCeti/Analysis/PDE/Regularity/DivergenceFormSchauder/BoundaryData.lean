@@ -85,7 +85,7 @@ variable {n : ℕ}
 `η ↦ ⟨a(x) Dg(x), η⟩`, is `α`-Hölder on `s` with constant `K_a M_g + Λ K_g` and bounded by
 `Λ M_g`, when on `s` the coefficient `a` is uniformly elliptic and `α`-Hölder with constant `K_a`
 and `Dg` is `α`-Hölder with constant `K_g` and bounded by `M_g`. -/
-private theorem holderOnWith_and_norm_le_continuousLinearMapOfBilin_flip_matrixBilinearForm
+theorem holderOnWith_and_norm_le_continuousLinearMapOfBilin_flip_matrixBilinearForm
     {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {lam Lam : ℝ}

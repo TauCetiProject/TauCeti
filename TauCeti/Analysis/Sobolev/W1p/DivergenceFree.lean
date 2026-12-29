@@ -21,6 +21,10 @@ against `H¹₀(Ω)`: `∫_Ω ⟪σ, ∇ψ⟫ = 0` for every `ψ ∈ H¹₀(Ω)`
 `setIntegral_value_mul_inner_gradient_add_setIntegral_inner_gradient_mul_value_eq_zero`), which is
 `∫_Ω ⟪σ, ∇(w φ)⟫ = 0` although `w φ` need not lie in `H¹₀(Ω)`. Such fields arise from a change of
 unknown that absorbs a flux term `div (e u)` into the principal part of a divergence-form equation.
+
+The simplest such field is a constant one: on a domain of finite measure `∫_Ω ⟪e, ∇v⟫ = 0` for every
+`v ∈ W^{1,p}_0(Ω)` (`TauCeti.W1p.setIntegral_inner_const_gradient_eq_zero`). So the datum `G` of an
+equation with right-hand side `div G` matters only up to an additive constant.
 -/
 
 public section
@@ -35,6 +39,29 @@ open scoped ENNReal InnerProductSpace Gradient Distributions
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E}
+
+/-- **A constant field is divergence free**, tested against `W^{1,p}_0(Ω)`: on a domain of finite
+measure, `∫_Ω ⟪e, ∇v⟫ = 0` for every `v ∈ W^{1,p}_0(Ω)` and every vector `e`. No regularity of the
+frontier of `Ω` is needed. -/
+theorem W1p.setIntegral_inner_const_gradient_eq_zero {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    [IsFiniteMeasure (mu.restrict (Omega : Set E))] {v : W1p mu Omega p}
+    (hv : v ∈ w1p0Submodule mu Omega p) (e : E) :
+    ∫ x in Omega, ⟪e, W1p.gradient v x⟫_ℝ ∂mu = 0 := by
+  -- Integrate by parts against the constant function `1`, whose gradient vanishes.
+  have hconj : (ENNReal.conjExponent p).HolderConjugate p :=
+    (ENNReal.HolderConjugate.conjExponent (Fact.out : 1 ≤ p)).symm
+  have : Fact (1 ≤ ENNReal.conjExponent p) := ⟨hconj.one_le⟩
+  have h := W1p.setIntegral_inner_gradient_mul_value_eq_neg
+    (W1p.const 1 : W1p mu Omega (ENNReal.conjExponent p)) hv e
+  rw [W1p.gradient_const, integral_eq_zero_of_ae, zero_eq_neg] at h
+  · rw [← h]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.value_const_ae (mu := mu) (Omega := Omega)
+      (p := ENNReal.conjExponent p) 1] with x hx
+    rw [hx, one_mul, real_inner_comm]
+  · filter_upwards [Lp.coeFn_zero E (ENNReal.conjExponent p) (mu.restrict (Omega : Set E))]
+      with x hx
+    rw [hx, Pi.zero_apply, inner_zero_left, zero_mul, Pi.zero_apply]
 
 /-- **Pairing with a divergence-free field.** Let `σ` be an essentially bounded vector field on
 `Ω` with weak divergence zero, tested against `H¹₀(Ω)`: `∫_Ω ⟪σ, ∇ψ⟫ = 0` for every

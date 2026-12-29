@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
-import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.ZeroBoundary
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
@@ -123,7 +123,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_sub_mul
 measure, and `u` is essentially bounded, then the datum `f - c u` of the equation
 `-∂ᵢ(aⁱʲ ∂ⱼu) = (f - c u) - div G` lies in `L^q(Ω)` whenever `f` does, with
 `‖f - c u‖_{L^q} ≤ ‖f‖_{L^q} + Γ |Ω|^{1/q} ‖u‖_{L^∞}`. -/
-private theorem memLp_sub_mul_value_and_toReal_eLpNorm_le
+theorem memLp_sub_mul_value_and_toReal_eLpNorm_le
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     [IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))]
     {q : ℝ≥0∞} (hq : 1 ≤ q) {c f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Γ : ℝ}
@@ -154,26 +154,6 @@ private theorem memLp_sub_mul_value_and_toReal_eLpNorm_le
   rw [ENNReal.toReal_add hf.eLpNorm_ne_top (by finiteness), ENNReal.toReal_mul,
     ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity)]
   ring
-
-/-- For `n + 1 < q` and `f ∈ L^q(Ω)` on a set of finite measure, there is an exponent
-`r > max 2 (n + 1)` with `f ∈ L^{r/2}(Ω)`: `r = 2q` if `q < ∞`, and `r = n + 3` if `q = ∞`. This is
-the exponent at which Stampacchia's global bound applies. -/
-private theorem exists_two_lt_and_lt_and_memLp_div_two {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} [IsFiniteMeasure μ] {q : ℝ≥0∞} (hnq : (n : ℝ≥0∞) + 1 < q) {f : X → ℝ}
-    (hf : MemLp f q μ) :
-    ∃ r : ℝ≥0, 2 < (r : ℝ) ∧ (n : ℝ) + 1 < r ∧ MemLp f (r / 2 : ℝ≥0) μ := by
-  rcases eq_or_ne q ⊤ with rfl | hqt
-  · refine ⟨n + 3, by push_cast; linarith [n.cast_nonneg (α := ℝ)], by push_cast; linarith,
-      hf.mono_exponent le_top⟩
-  have hnq' : (n : ℝ) + 1 < q.toReal := by
-    simpa [ENNReal.toReal_add] using ENNReal.toReal_strict_mono hqt hnq
-  refine ⟨2 * q.toNNReal, ?_, ?_, ?_⟩
-  · push_cast
-    linarith [n.cast_nonneg (α := ℝ)]
-  · push_cast
-    linarith [n.cast_nonneg (α := ℝ)]
-  · rw [mul_div_cancel_left₀ _ two_ne_zero, ENNReal.coe_toNNReal hqt]
-    exact hf
 
 /-- **The global `C^{1,β}` estimate with a zero-order term** (Gilbarg–Trudinger, Theorem 8.33).
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary: for every frontier point `x` there
@@ -366,12 +346,13 @@ existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradi
         rw [hx]
         exact hMg x (subset_closure hxΩ)))
   -- `u` is essentially bounded, by Stampacchia's bound with the boundary values of `g`.
-  obtain ⟨r, hr2, hrn, hfr⟩ := exists_two_lt_and_lt_and_memLp_div_two hnq hf
+  obtain ⟨r, hr2, hrn, hrq⟩ := exists_two_lt_and_natCast_lt_and_div_two_le (d := n + 1)
+    le_add_self (by exact_mod_cast hnq)
   obtain ⟨CS, -, HS⟩ := exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule (mu := volume)
     (ι := Fin (n + 1)) hr2 (by simpa using hrn) 0
   have hbd := HS (b := 0) (beta := 0) (k := (eLpNorm (W1p.value g) ⊤ ν).toReal)
     hΩ.measure_lt_top.ne hellΩ ha aestronglyMeasurable_zero hc (fun _ _ => by simp) hcΓ hc0
-    (by simp) hfr (hGinf.mono_exponent le_top).neg hu' hu0
+    (by simp) (hf.mono_exponent hrq) (hGinf.mono_exponent le_top).neg hu' hu0
     ((ae_le_lpNorm_exponent_top hg).mono fun x hx => by rwa [← Real.norm_eq_abs, toReal_eLpNorm])
   have huinf : MemLp (W1p.value u) ⊤ ν :=
     memLp_top_of_bound (Lp.aestronglyMeasurable _) _ (hbd.mono fun x hx => by

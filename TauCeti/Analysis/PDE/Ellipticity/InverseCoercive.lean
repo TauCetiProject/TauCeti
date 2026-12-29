@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Inverse-coercive ellipticity
@@ -21,9 +22,11 @@ ellipticity and converts it to the operator-bound convention used by the energy 
 The forward conversion keeps the upper constant; the reverse conversion changes an operator
 bound `M` to `M² / λ`, so a bound `ratio` for the ellipticity ratio becomes `ratio²`
 (`TauCeti.PDE.UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul`). Neither conversion requires
-symmetry or coefficient continuity. For symmetric coefficients both predicates are the Loewner
-bounds `λ I ≤ a(x) ≤ Λ I`, and a separate conversion keeps the constants
-(`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`).
+symmetry or coefficient continuity. For coefficients that are continuous up to the boundary of an
+open set the almost-everywhere condition gives the operator bound at every point, with no change of
+the field (`TauCeti.PDE.IsUniformlyEllipticAE.uniformlyEllipticOn_of_continuousOn`). For symmetric
+coefficients both predicates are the Loewner bounds `λ I ≤ a(x) ≤ Λ I`, and a separate conversion
+keeps the constants (`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`).
 
 For nonsymmetric coefficients neither general conversion is an identity of constants. In the
 plane, with `J = !![0, -1; 1, 0]`, the constant coefficient `1 + k J` has least operator constant
@@ -286,6 +289,43 @@ theorem exists_ae_eq_uniformlyEllipticOn (h : IsUniformlyEllipticAE mu Ω a lam 
       have hc := uniformlyEllipticOn_const_smul_one (n := ι) (X := X) univ
         h.pos le_rfl h.le
       exact ⟨hc.lower_bound (mem_univ x), hc.upper_bound (mem_univ x)⟩
+
+/-- **Continuous coefficients are elliptic at every point.** Let `Ω` be open, let `mu` be positive
+on nonempty open sets, and let `Ω ⊆ S ⊆ closure Ω`. If the bilinear forms of `a` are continuous on
+`S` and `a` is inverse-coercive almost everywhere on `Ω` with constants `λ, Λ`, then `a` satisfies
+the operator-bound predicate `TauCeti.PDE.UniformlyEllipticOn` at every point of `S`, with the same
+constants: the two bounds are closed conditions, and they hold on a dense subset of `Ω`.
+
+So the estimates for Hölder coefficients stated with the operator bound on `Ω` or on `closure Ω`
+apply to inverse-coercive coefficients, with no change of the field on a null set. -/
+theorem uniformlyEllipticOn_of_continuousOn [TopologicalSpace X] [OpensMeasurableSpace X]
+    [mu.IsOpenPosMeasure] {S : Set X} (h : IsUniformlyEllipticAE mu Ω a lam Lam) (hΩ : IsOpen Ω)
+    (hΩS : Ω ⊆ S) (hS : S ⊆ closure Ω)
+    (ha : ContinuousOn (fun x => matrixBilinearForm (a x)) S) :
+    UniformlyEllipticOn S a lam Lam := by
+  -- The points of `Ω` at which the operator bounds hold are dense in `S`.
+  set D : Set X := {x | x ∈ Ω ∧ ∀ ξ : EuclideanSpace ℝ ι,
+    lam * ‖ξ‖ ^ 2 ≤ matrixBilinearForm (a x) ξ ξ ∧
+      ∀ η : EuclideanSpace ℝ ι, |matrixBilinearForm (a x) η ξ| ≤ Lam * ‖η‖ * ‖ξ‖}
+  have hDΩ : Ω ≤ᵐ[mu] D := by
+    filter_upwards [(ae_restrict_iff' hΩ.measurableSet).1 h.ae_bounds,
+      (ae_restrict_iff' hΩ.measurableSet).1 h.ae_upper_bound] with x hl hu hx
+    refine ⟨hx, fun ξ => ⟨?_, fun η => ?_⟩⟩
+    · rw [matrixBilinearForm_apply]
+      exact (hl hx).1 ξ
+    · rw [matrixBilinearForm_apply]
+      exact hu hx η ξ
+  have hDS : D ⊆ S := fun x hx => hΩS hx.1
+  have hcl {x : X} (hx : x ∈ S) : x ∈ closure D :=
+    closure_minimal (hΩ.subset_closure_of_ae_le hDΩ) isClosed_closure (hS hx)
+  have hcont {x : X} (hx : x ∈ S) (η ξ : EuclideanSpace ℝ ι) :
+      ContinuousWithinAt (fun y => matrixBilinearForm (a y) η ξ) D x :=
+    (((ha.clm_apply continuousOn_const).clm_apply continuousOn_const) x hx).mono hDS
+  refine uniformlyEllipticOn_iff.2 ⟨h.pos, h.le, fun x hx => ⟨fun ξ => ?_, fun η ξ => ?_⟩⟩
+  · rw [← matrixBilinearForm_self]
+    exact continuousWithinAt_const.closure_le (hcl hx) (hcont hx ξ ξ) fun y hy => (hy.2 ξ).1
+  · rw [← matrixBilinearForm_apply]
+    exact (hcont hx η ξ).abs.closure_le (hcl hx) continuousWithinAt_const fun y hy => (hy.2 ξ).2 η
 
 end IsUniformlyEllipticAE
 
