@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Comma
+public import TauCeti.CategoryTheory.Comma.Pullback
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 public import TauCeti.RepresentationTheory.Species.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 
@@ -54,43 +56,39 @@ def Arrow.singleSpecies (A : Arrow.{u}) (h : A.FiniteLeft) (hr : A.FiniteRight) 
   finiteRight i j := by
     cases i <;> cases j <;> first | exact A.finiteRight_def.mp hr | infer_instance
 
+/-- Reading the arrow from `false` to `true` recovers the original bimodule and its endpoints. -/
+@[simp]
+theorem Arrow.singleSpecies_arrowAt (A : Arrow.{u}) (h : A.FiniteLeft) (hr : A.FiniteRight) :
+    (A.singleSpecies h hr).arrowAt false true = A := (rfl)
+
+/-- Every other ordered pair of vertices has zero bimodule. -/
+theorem Arrow.subsingleton_singleSpecies_M_of_ne (A : Arrow.{u})
+    (h : A.FiniteLeft) (hr : A.FiniteRight) (i j : Bool) (hij : (i, j) ≠ (false, true)) :
+    Subsingleton ((A.singleSpecies h hr).M i j) := by
+  cases i <;> cases j <;> first
+    | exact (hij rfl).elim
+    | exact (inferInstance : Subsingleton PUnit.{u + 1})
+
 variable (S : Species.{u} Bool)
 
+-- Unfold the two lifts once so that `simp` can identify the endpoints of dependent morphisms.
 /-- Retain the source and target spaces and the structure map on `false → true`. -/
-@[expose, implicit_reducible, simps obj_left obj_right obj_hom map_left map_right]
-def toArrowComma : S.Rep ⥤ Comma (S.tensor false true) (𝟭 _) where
-  obj X := ⟨X.obj false, X.obj true, X.hom (false, true)⟩
-  map f := ⟨f.hom false, f.hom true, S.comm f false true⟩
-  map_id _ := Comma.hom_ext _ _ rfl rfl
-  map_comp _ _ := Comma.hom_ext _ _ rfl rfl
+@[expose, implicit_reducible, simps! obj_left obj_right obj_hom map_left map_right]
+def toArrowComma : S.Rep ⥤ Comma (S.tensor false true) (𝟭 _) :=
+  delta% Comma.lift (S.eval false) (S.eval true)
+    (Functor.whiskerRight (Inserter.τ _ _) (Pi.eval _ (false, true)))
 
 /-- Interpret a comma object as a representation by using zero structure maps on
 the other pairs of vertices. -/
 @[expose, implicit_reducible]
-def fromArrowComma : Comma (S.tensor false true) (𝟭 _) ⥤ S.Rep where
-  obj X := S.repMk
-    (fun
-      | false => X.left
-      | true => X.right)
-    (fun
-      | false, true => X.hom
-      | _, _ => 0)
-  map f := S.homMk
-    (fun
-      | false => f.left
-      | true => f.right)
-    (by
-      intro i j
-      cases i <;> cases j
-      all_goals first | exact f.w | exact comp_zero.trans zero_comp.symm)
-  map_id _ := by
-    apply Inserter.hom_ext
-    funext i
-    cases i <;> rfl
-  map_comp _ _ := by
-    apply Inserter.hom_ext
-    funext i
-    cases i <;> rfl
+def fromArrowComma : Comma (S.tensor false true) (𝟭 _) ⥤ S.Rep :=
+  delta% Inserter.lift _ _
+    (Functor.pi' fun
+      | false => Comma.fst _ _
+      | true => Comma.snd _ _)
+    (NatTrans.pi' fun
+      | (false, true) => Comma.natTrans _ _
+      | _ => 0)
 
 @[simp]
 theorem fromArrowComma_obj_obj_false (X : Comma (S.tensor false true) (𝟭 _)) :
@@ -166,10 +164,7 @@ theorem Arrow.singleSpecies_tensor (A : Arrow.{u}) (h : A.FiniteLeft) (hr : A.Fi
 @[expose, implicit_reducible, simps! functor inverse]
 def Arrow.singleSpeciesEquivalence (A : Arrow.{u}) (h : A.FiniteLeft) (hr : A.FiniteRight) :
     (A.singleSpecies h hr).Rep ≌ Comma (A.tensorFunctor h) (𝟭 _) :=
-  (A.singleSpecies h hr).singleArrowEquivalence fun i j hij ↦ by
-    cases i <;> cases j <;> first
-      | exact (hij rfl).elim
-      | exact (inferInstance : Subsingleton PUnit.{u + 1})
+  (A.singleSpecies h hr).singleArrowEquivalence (A.subsingleton_singleSpecies_M_of_ne h hr)
 
 /-- The two comma coordinates are the dimensions of the source and target. -/
 @[simp]

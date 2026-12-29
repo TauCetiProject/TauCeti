@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 public import TauCeti.RepresentationTheory.Species.Basic
 import TauCeti.Logic.Function.Extend
 
@@ -37,11 +38,10 @@ abbrev comap (f : κ → ι) : Species.{u} κ where
 
 /-- Pull back a representation and its morphisms by reindexing all components. -/
 @[expose, implicit_reducible]
-def comapFunctor (f : κ → ι) : S.Rep ⥤ (S.comap f).Rep where
-  obj X := (S.comap f).repMk (fun i ↦ X.obj (f i)) (fun i j ↦ X.hom (f i, f j))
-  map g := (S.comap f).homMk (fun i ↦ g.hom (f i)) (fun i j ↦ S.comm g (f i) (f j))
-  map_id _ := rfl
-  map_comp _ _ := rfl
+def comapFunctor (f : κ → ι) : S.Rep ⥤ (S.comap f).Rep :=
+  -- Expose the vertex spaces so that `simp` can match the endpoints of the maps.
+  delta% Inserter.lift _ _ (Inserter.proj _ _ ⋙ Pi.comap _ f)
+    (Functor.whiskerRight (Inserter.τ _ _) (Pi.comap _ (Prod.map f f)))
 
 @[simp]
 theorem comapFunctor_obj_obj (f : κ → ι) (X : S.Rep) (i : κ) :
