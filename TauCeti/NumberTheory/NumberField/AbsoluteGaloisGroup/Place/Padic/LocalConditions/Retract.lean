@@ -25,8 +25,8 @@ that `ρ ∘ φ` is a retract of `ρ'` near `1`: there is an injective linear ma
 field, an injective map is the same as one with a linear left inverse, so in terms of matrices `f`
 is a `P` with `P' P = 1` for some `P'`. Then the local conditions of `ρ'` at `c⁻¹(A)` give those of
 `ρ` at `A`. Subrepresentations, restrictions to open subgroups and conjugate fields are special
-cases. For finite type it is enough that `f` is `ℤ_[ℓ]`-linear; for killing polynomials it has to
-commute with the coefficients `ℚ_ℓᵃˡᵍ` of the polynomials.
+cases. For finite type it is enough that `f` is `ℤ_[ℓ]`-linear. For polynomials that kill an element
+`s`, `f` has to commute with their coefficients in `ℚ_ℓᵃˡᵍ`, and to be equivariant at `s` as well.
 
 The homomorphism `φ` is an open embedding, because `E'` is a number field
 (`AlgEquiv.isOpenEmbedding_of_apply_apply_eq`), so near `1` every element of `Gal(Ω/E)` is some
@@ -36,8 +36,10 @@ potential `B_max`-admissibility and killing polynomials pass to subrepresentatio
 
 ## Main results
 
-* `TauCeti.GaloisRep.IsFiniteTypeAt.of_comap_injective`: finite type passes to retracts.
-* `TauCeti.GaloisRep.PolyKillsAt.of_comap_injective`: killing polynomials pass to retracts.
+* `TauCeti.GaloisRep.IsFiniteTypeAt.of_comap_injective`: for `f` injective and `ℤ_[ℓ]`-linear, if
+  `ρ'` is of finite type at `c⁻¹(A)`, then `ρ` is of finite type at `A`.
+* `TauCeti.GaloisRep.PolyKillsAt.of_comap_injective`: for `f` injective, `ℚ_ℓᵃˡᵍ`-linear and also
+  equivariant at `s`, a polynomial that kills `s` for `ρ'` at `c⁻¹(A)` kills `φ s` for `ρ` at `A`.
 
 The corresponding statement about Hodge–Tate jumps needs an equivalence `f`, and is
 `TauCeti.GaloisRep.JumpsRelAt.of_comap_equiv`.
@@ -85,8 +87,7 @@ theorem IsFiniteTypeAt.of_comap_injective (f : V →ₗ[ℤ_[ℓ]] V') (hinj : F
     have : Algebra.IsAlgebraic ℚ Ω := c.toRatAlgEquiv.isAlgebraic
     have : Algebra.IsAlgebraic ℚ E := .tower_bot ℚ E Ω
     have hopen := AlgEquiv.isOpenEmbedding_of_apply_apply_eq c.toRatAlgEquiv φ hφ
-    have h' := h.eventually_eq_one_of_mem_inertiaGroup
-      ((A.valuation_comap_eq_one_iff _ _).2 (by rwa [map_natCast]))
+    have h' := h.eventually_eq_one_of_mem_inertiaGroup (by simpa using hℓ)
     rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hf
     rw [← map_one φ, ← hopen.map_nhds_eq, Filter.eventually_map]
     filter_upwards [h', hf] with g hg hfg hI
@@ -117,7 +118,7 @@ theorem PolyKillsAt.of_comap_injective (f : V →ₗ[PadicAlgCl ℓ] V') (hinj :
     (hs : ∀ v, f (ρ (φ s) v) = ρ' s (f v))
     (h : PolyKillsAt E' ρ' (A.comap (c : Ω' →+* Ω)) s P) : PolyKillsAt E ρ A (φ s) P := by
   refine polyKillsAt_iff.2 ⟨fun hℓ ↦ ?_, fun L hsA k hk ↦ ?_⟩
-  · have h' := h.aeval_eq_zero ((A.valuation_comap_eq_one_iff _ _).2 (by rwa [map_natCast]))
+  · have h' := h.aeval_eq_zero (by simpa using hℓ)
     have key := Module.End.aeval_comp_of_comp_eq (f := f) (g := ρ (φ s)) (g₂ := ρ' s)
       (LinearMap.ext fun v ↦ (hs v).symm) P
     rw [h', LinearMap.zero_comp] at key

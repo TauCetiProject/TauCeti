@@ -13,11 +13,12 @@ import TauCeti.RingTheory.Perfectoid.Chart.PeriodRatio
 /-!
 # Ratios of elements of `B_max` fixed near `1`
 
-Let `a, b ∈ B_max` with `b ≠ 0`, and suppose that the fraction `a / b` is fixed by all `σ` near `1`
-in `Gal(PadicAlgCl p / ℚ_[p])`, in the form `b * σ a = σ b * a`. Then `a / b` is, up to a power of
-`p`, a Witt vector over a finite field; in particular `b` divides `a` in `B_max`. This is the
-statement that the fixed elements of `Frac(B_max)` under an open subgroup lie in `W(𝔽_{p^f})[1/p]`
-for some `f`.
+Let `ε` be a compatible system of primitive `p`-power roots of unity and `B_max` the period ring
+`TauCeti.Perfectoid.BMaxAwayPeriod p ε`. Let `a, b ∈ B_max` with `b ≠ 0`, and suppose that the
+fraction `a / b` is fixed by all `σ` near `1` in `Gal(PadicAlgCl p / ℚ_[p])`, in the form
+`b * σ a = σ b * a`. Then `a / b` is, up to a power of `p`, a Witt vector over a finite field; in
+particular `b` divides `a` in `B_max`. This is the statement that the fixed elements of
+`Frac(B_max)` under an open subgroup lie in `W(𝔽_{p^f})[1/p]` for some `f`.
 
 The fraction is an algebraic number `α` in `B_dR`, because it is fixed near `1`. Some `p ^ n α` is
 the value of `θ` at an element of the ring `S` of a chart
@@ -28,7 +29,7 @@ the value of `θ` at an element of the ring `S` of a chart
 
 * `TauCeti.PadicComplexInt.exists_natCast_pow_mul_eq_mul_of_eventually_mul_mapMonoidHom_eq`:
   `p ^ r a = w b` with a Witt vector `w` over a finite field.
-* `TauCeti.PadicComplexInt.dvd_of_eventually_mul_mapMonoidHom_eq`: `b` divides `a`.
+* `TauCeti.PadicComplexInt.dvd_of_eventually_mul_mapMonoidHom_eq`: `b` divides `a` in `B_max`.
 
 ## References
 

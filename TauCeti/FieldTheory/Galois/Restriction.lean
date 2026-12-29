@@ -661,9 +661,10 @@ theorem AlgEquiv.isOpenEmbedding_restrictScalarsHom [FiniteDimensional K L] :
   ⟨isEmbedding_restrictScalarsHom K L M, by
     simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom K L M⟩
 
-/-- **Conjugation is an open embedding of Galois groups.** Let `c : Ω' ≃ Ω` be an isomorphism over
-`F`, and let `E / F` be algebraic and `E' / F` finite. A homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)`
-with `φ g (c x) = c (g x)` is an open embedding. -/
+/-- **Conjugation is an open embedding of Galois groups.** Let `F ⊆ E ⊆ Ω` and `F ⊆ E' ⊆ Ω'` be
+towers of fields with `E / F` algebraic and `E' / F` finite, and let `c : Ω' ≃ Ω` be an isomorphism
+over `F`. A homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)` with `φ g (c x) = c (g x)` is an open
+embedding. -/
 theorem AlgEquiv.isOpenEmbedding_of_apply_apply_eq {F E E' Ω Ω' : Type*} [Field F] [Field E]
     [Field E'] [Field Ω] [Field Ω'] [Algebra F E] [Algebra F E'] [Algebra F Ω] [Algebra F Ω']
     [Algebra E Ω] [Algebra E' Ω'] [IsScalarTower F E Ω] [IsScalarTower F E' Ω']

@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Retraction
-import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
-import TauCeti.RingTheory.Perfectoid.Chart.FixedRatio
+import TauCeti.RepresentationTheory.PeriodRing.Filter.Subrepresentation
+import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.FixedRatio
 
 /-!
 # Functoriality of `B_max`-admissibility
@@ -40,8 +40,8 @@ fields.
   `TauCeti.GaloisRep.IsMaxAdmissible.of_surjective`: admissibility of quotients.
 * `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible.of_jointly_injective`,
   `TauCeti.GaloisRep.IsKilledBy.of_jointly_injective`: potential admissibility and killing
-  polynomials of subrepresentations of finite products, with the cases of one map
-  `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible.of_injective` and
+  polynomials of subrepresentations of finite products, if the range of `j` is a neighbourhood of
+  `1`, with the cases of one map `TauCeti.GaloisRep.IsPotentiallyMaxAdmissible.of_injective` and
   `TauCeti.GaloisRep.IsKilledBy.of_injective`.
 * `TauCeti.GaloisRep.IsLinearFrob.of_linearEquiv`, `TauCeti.GaloisRep.IsKilledBy.of_linearEquiv`:
   invariance under equivariant linear equivalences.
@@ -154,7 +154,9 @@ theorem IsLinearFrob.of_leftInverse_pi
     {β : ∀ i, Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] W i)}
     (hβ : ∀ i, IsLinearFrob j (τ i) s m (β i)) :
     IsLinearFrob j ρ s m (Ψ ∘ₗ LinearMap.pi fun i ↦ β i ∘ₗ (f i).baseChange (BMax ℓ)) := by
-  refine isLinearFrob_iff.2 fun d hd ↦ (congrArg Ψ (funext fun i ↦ ?_)).trans (hΨ _)
+  refine isLinearFrob_iff.2 fun d hd ↦ ?_
+  rw [LinearMap.comp_apply]
+  refine (congrArg Ψ (funext fun i ↦ ?_)).trans (hΨ _)
   rw [LinearMap.pi_apply, LinearMap.pi_apply, LinearMap.comp_apply,
     isLinearFrob_iff.1 (hβ i) _ (baseChange_mem_potentialPeriods (hf i) hd),
     ← baseChange_map_frobGal_apply (hfs i)]
@@ -173,7 +175,7 @@ theorem IsKilledBy.of_jointly_injective_of_isPotentiallyMaxAdmissible [Finite κ
   have hβ := IsLinearFrob.of_leftInverse_pi hf hfs hΨ fun i ↦ (h i).isLinearFrob
   refine hβ.isKilledBy hρ (eval₂_eq_zero_of_trivial_common_kernel P
     (fun i ↦ (f i).baseChange (BMax ℓ))
-    (fun x hx ↦ hΨ.injective ((funext hx).trans (map_zero _).symm))
+    (fun x hx ↦ hΨ.injective (by ext1 i; simpa using hx i))
     (fun i ↦ LinearMap.ext (hβ.baseChange_apply (h i).isLinearFrob hρ (hf i) (hfs i)))
     (fun i a ↦ ?_) fun i ↦ (h i).eval₂_eq_zero)
   rw [baseChangeToModuleEnd_apply, baseChangeToModuleEnd_apply, ← LinearMap.baseChange_comp,
@@ -207,7 +209,7 @@ theorem IsPotentiallyMaxAdmissible.of_injective (hj : Set.range j ∈ 𝓝 1)
     (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v)) (hinj : Function.Injective f) :
     IsPotentiallyMaxAdmissible j ρ :=
   .of_jointly_injective (κ := Unit) hj (fun _ ↦ h) (fun _ ↦ hf) fun _ _ hxy ↦
-    hinj (congrFun hxy ())
+    hinj (by simpa using congrFun hxy ())
 
 variable (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
   {s : Γ} (hfs : ∀ v, f (ρ s v) = ρ' s (f v)) {m : ℕ}
@@ -219,9 +221,11 @@ the linear Frobenius `Ψ ∘ β ∘ f` on `V`. -/
 theorem IsLinearFrob.of_leftInverse {Ψ : BMax ℓ ⊗[ℤ_[ℓ]] W →ₗ[BMax ℓ] BMax ℓ ⊗[ℤ_[ℓ]] V}
     (hΨ : Function.LeftInverse Ψ (f.baseChange (BMax ℓ)))
     {β : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] W)} (hβ : IsLinearFrob j ρ' s m β) :
-    IsLinearFrob j ρ s m (Ψ ∘ₗ β ∘ₗ f.baseChange (BMax ℓ)) :=
-  .of_leftInverse_pi (κ := Unit) (Ψ := Ψ ∘ₗ LinearMap.proj ()) (fun _ ↦ hf) (fun _ ↦ hfs) hΨ
-    fun _ ↦ hβ
+    IsLinearFrob j ρ s m (Ψ ∘ₗ β ∘ₗ f.baseChange (BMax ℓ)) := by
+  have h := IsLinearFrob.of_leftInverse_pi (κ := Unit) (W := fun _ ↦ W) (τ := fun _ ↦ ρ')
+    (f := fun _ ↦ f) (Ψ := Ψ ∘ₗ LinearMap.proj ()) (fun _ ↦ hf) (fun _ ↦ hfs)
+    (fun x ↦ by simpa using hΨ x) fun _ ↦ hβ
+  rwa [LinearMap.comp_assoc, LinearMap.proj_pi] at h
 
 /-- Let `ρ` be potentially `B_max`-admissible and let `f : V → W` be an injective linear map that
 commutes with the coefficients `R` and is equivariant at `s` and for the `g` with `j g` near `1`.
@@ -232,7 +236,8 @@ theorem IsKilledBy.of_injective_of_isPotentiallyMaxAdmissible {R : Type*} [Semir
     (hρ : IsPotentiallyMaxAdmissible j ρ) {P : R[X]} (h : IsKilledBy j ρ' s m P) :
     IsKilledBy j ρ s m P :=
   .of_jointly_injective_of_isPotentiallyMaxAdmissible (κ := Unit) (fun _ ↦ hf) (fun _ ↦ hfs)
-    (fun _ ↦ RingHom.id R) (fun _ ↦ hR) (fun _ _ hxy ↦ hinj (congrFun hxy ())) hρ
+    (fun _ ↦ RingHom.id R) (fun _ ↦ hR)
+    (fun _ _ hxy ↦ hinj (by simpa using congrFun hxy ())) hρ
     fun _ ↦ by rwa [Polynomial.map_id]
 
 /-- Let the range of `j` be a neighbourhood of `1`. An injective linear map that commutes with the

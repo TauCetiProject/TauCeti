@@ -38,9 +38,10 @@ value of `θ` at an element of the ring `S` of a chart.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.exists_chart_of_irreducible`: the chart of a uniformizer.
-* `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_eq_pow_mul`: every algebraic number is seen
-  by a chart.
+* `TauCeti.PadicComplexInt.exists_chart_of_irreducible`: there is a chart with the residue degree
+  and the ramification index of `K`, with `θ(z) = π`, and such that `θ(S)` contains `𝒪[K]`.
+* `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_eq_pow_mul`: for `α ∈ PadicAlgCl p`, some
+  `p ^ n α` lies in `θ(S)` for the ring `S` of some chart.
 
 ## References
 
@@ -117,8 +118,7 @@ theorem exists_chart_of_irreducible {π : 𝒪[K]} (hπ : Irreducible π) :
 end LocalField
 
 /-- **Every algebraic number is seen by a chart.** For `α ∈ PadicAlgCl p`, some `p ^ n α` is the
-value of `θ` at an element of the ring `S` of a chart, namely of the chart of a uniformizer of
-`ℚ_p(α)`. -/
+value of `θ` at an element of the ring `S` of some chart. -/
 theorem exists_chart_fontaineTheta_eq_pow_mul (α : PadicAlgCl p) :
     ∃ (f : ℕ) (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f) (n : ℕ), ∃ s ∈ c.S,
       ((fontaineTheta 𝓞_ℂ_[p] p s : 𝓞_ℂ_[p]) : ℂ_[p]) = p ^ n * (α : ℂ_[p]) := by

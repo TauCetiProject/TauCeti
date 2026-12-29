@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
-import TauCeti.LinearAlgebra.Submodule.FixedBySemilinear
-import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Bases of filter-invariant periods
@@ -25,10 +23,6 @@ Connects filter-based admissibility (`Representation.periodComparisonFilter`) to
   `Representation.periodComparisonFilter_surjective_iff_exists_basis`: under invariant-fraction
   divisibility along `l`, an `l`-admissible representation admits a `B`-basis of `l`-invariant
   periods, and conversely.
-* `Representation.periodComparisonFilter_surjective_of_jointly_injective`: under the same condition
-  on `B`, admissibility along `l` passes to subrepresentations of finite products, also over a ring
-  `F` of coefficients that maps to a field contained in `B`;
-  `Representation.periodComparisonFilter_surjective_of_injective` is the case of one injective map.
 
 ## References
 
@@ -37,10 +31,6 @@ Connects filter-based admissibility (`Representation.periodComparisonFilter`) to
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   `src/Lib/PadicHodge/Crystalline/Regularity.lean` (`New.Period.IsAdmissible.exists_basis`).
-* `periodComparisonFilter_surjective_of_jointly_injective` is adapted from
-  `New.Period.IsAdmissible.of_jointly_injective` in the same file of
-  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -96,50 +86,5 @@ theorem periodComparisonFilter_surjective_iff_exists_basis
     fun ⟨_, b, hb⟩ ↦ ρ.periodComparisonFilter_surjective_of_basis l b hb⟩
 
 end Basis
-
-section Injective
-
-variable {F : Type*} (K : Type*) {G B E V : Type*} [CommRing F] [Field K] [Algebra F K]
-  [CommRing B] [IsDomain B] [Algebra F B] [Algebra K B] [IsScalarTower F K B] [Module.Flat F B]
-  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
-  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-  {ρ : Representation F G V} {l : Filter G}
-
-include K in
-/-- **Admissibility along `l` passes to subrepresentations of finite products.** Let `B` be an
-algebra over a field `K` under `F`, and assume invariant-fraction divisibility along `l`. If the
-finitely many `τ i` are admissible along `l` and `f i : V → W i` are jointly injective linear maps
-such that `f i` intertwines `ρ` and `τ i` at `l`-almost every `g`, then `ρ` is admissible along
-`l`. -/
-theorem periodComparisonFilter_surjective_of_jointly_injective {κ : Type*} [Finite κ]
-    {W : κ → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module F (W i)]
-    {τ : ∀ i, Representation F G (W i)}
-    (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in l, (g • b) * c = b * (g • c)) → c ∣ b)
-    (f : ∀ i, V →ₗ[F] W i) (hf : ∀ i, ∀ᶠ g in l, ∀ v, f i (ρ g v) = τ i g (f i v))
-    (hinj : Function.Injective (LinearMap.pi f))
-    (h : ∀ i, Function.Surjective ((τ i).periodComparisonFilter B E l)) :
-    Function.Surjective (ρ.periodComparisonFilter B E l) := by
-  simp only [periodComparisonFilter_surjective_iff_span_eq_top, coe_periodInvariantsFilter] at h ⊢
-  -- `B ⊗[F] W i` is free over `B`, being the scalar extension of `K ⊗[F] W i`
-  have (i : κ) : Module.Free B (B ⊗[F] W i) :=
-    .of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange F K B B (W i))
-  obtain ⟨Ψ, hΨ⟩ := TauCeti.exists_leftInverse_pi_baseChange_of_flat K (A := B) f hinj
-  exact TauCeti.span_fixed_eq_top_of_retraction (σ := ρ.periodAction B)
-    (τ := fun i ↦ (τ i).periodAction B) hfrac h (fun i ↦ (f i).baseChange B)
-    (fun i x ↦ (hf i).mono fun g hg ↦ (periodAction_baseChange_apply_of_forall hg x).symm) Ψ hΨ
-
-include K in
-/-- **Admissibility along `l` passes to subrepresentations**: the case of one injective map of
-`periodComparisonFilter_surjective_of_jointly_injective`. -/
-theorem periodComparisonFilter_surjective_of_injective {W : Type*} [AddCommGroup W] [Module F W]
-    {τ : Representation F G W}
-    (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in l, (g • b) * c = b * (g • c)) → c ∣ b)
-    (f : V →ₗ[F] W) (hf : ∀ᶠ g in l, ∀ v, f (ρ g v) = τ g (f v)) (hinj : Function.Injective f)
-    (h : Function.Surjective (τ.periodComparisonFilter B E l)) :
-    Function.Surjective (ρ.periodComparisonFilter B E l) :=
-  periodComparisonFilter_surjective_of_jointly_injective K (κ := Unit) hfrac (fun _ ↦ f)
-    (fun _ ↦ hf) (fun _ _ hxy ↦ hinj (congrFun hxy ())) fun _ ↦ h
-
-end Injective
 
 end Representation

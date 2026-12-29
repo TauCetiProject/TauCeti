@@ -31,10 +31,12 @@ and `E' = E`, where `c` is an automorphism of `Ω` that maps `E` to itself.
   the image of that homomorphism is a neighbourhood of `1` if `E'` is a number field, and the
   neighbourhoods of `1` in the decomposition group of `c⁻¹(A)` are pulled back along it.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.range_decompositionSubgroupComap_mem_comap`: if `E'` is a
-  number field, `φ` maps the decomposition group of `c⁻¹(A)` onto a neighbourhood of `1` in that of
-  `A`.
-* `TauCeti.GaloisRep.JumpsRelAt.of_comap_equiv`: if `ρ ∘ φ` and `ρ'` are isomorphic near `1`, the
-  jumps of `ρ'` at `c⁻¹(A)` determine those of `ρ` at `A`.
+  number field, the image under `φ` of the decomposition group of `c⁻¹(A)` contains the elements of
+  that of `A` whose image under `L` is near `1`.
+* `TauCeti.GaloisRep.JumpsRelAt.of_comap_equiv`: if `E'` is a number field, `i : E → E'` is
+  compatible with `c`, and a linear equivalence intertwines `ρ ∘ φ` and `ρ'` near `1`, then a
+  comparison of the jumps of `ρ'` at `c⁻¹(A)` with the multisets `J (σ ∘ i)` gives the same
+  comparison of the jumps of `ρ` at `A` with `J`.
 
 ## References
 
@@ -112,11 +114,12 @@ variable {V V' : Type*} [AddCommMonoid V] [Module (PadicAlgCl ℓ) V] [AddCommMo
 
 include hφ in
 /-- **Jumps descend along a conjugation of places.** Let `E'` be a number field, let `i : E → E'` be
-compatible with `c`, and let `e : V ≃ V'` be a linear equivalence that intertwines `ρ ∘ φ` and `ρ'`
-near `1` in the decomposition group of `c⁻¹(A)`. If the jumps of `ρ'` at `c⁻¹(A)` are related by `R`
-to the multisets `J (σ ∘ i)`, for `σ : E' → ℂ`, then the jumps of `ρ` at `A` are related by `R` to
-`J`. With `R` equality these are the exact jumps, and with `R = OccursIn`, that is
-`R m n = (m ≠ 0 → n ≠ 0)`, the statement is that every member of `J` occurs. -/
+compatible with `c`, and let `e : V ≃ V'` be a linear equivalence such that, for every `v`,
+`e (ρ (φ g) v) = ρ' g (e v)` for the `g` near `1` in the decomposition group of `c⁻¹(A)`. If the
+jumps of `ρ'` at `c⁻¹(A)` are related by `R` to the multisets `J (σ ∘ i)`, for `σ : E' → ℂ`, then
+the jumps of `ρ` at `A` are related by `R` to `J`. With `R` equality these are the exact jumps, and
+with `R = OccursIn`, that is `R m n = (m ≠ 0 → n ≠ 0)`, the statement is that every member of `J`
+occurs. -/
 theorem JumpsRelAt.of_comap_equiv [NumberField E'] {ι : ℂ ≃+* PadicAlgCl ℓ} {R : ℕ → ℕ → Prop}
     {J : (E →+* ℂ) → Multiset ℤ} {i : E →+* E'}
     (hi : ∀ x, c (algebraMap E' Ω' (i x)) = algebraMap E Ω x)

@@ -115,8 +115,10 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
-* `ValuationSubring.valuation_comap_le_iff`, `ValuationSubring.valuation_comap_eq_one_iff`: values
-  for the pullback `A.comap f` compare as the values for `A` of the images under `f`.
+* `ValuationSubring.isEquiv_comap_valuation`: the valuation of `A`, pulled back along `f`, is
+  equivalent to the valuation of the pullback `A.comap f`; hence values for `A.comap f` compare as
+  the values for `A` of the images under `f` (`ValuationSubring.valuation_comap_le_iff`,
+  `ValuationSubring.valuation_comap_eq_one_iff`).
 * `ValuationSubring.valuation_algebraMap_le_iff`: values of elements of `K` compare in a
   prolongation `W` of `V` to `L` as they do in `V`.
 * `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
@@ -812,20 +814,24 @@ section Comap
 
 variable {K L : Type*} [Field K] [Field L] (A : ValuationSubring L) (f : K →+* L)
 
+/-- The valuation of `A`, pulled back along `f`, is equivalent to the valuation of the pullback
+`A.comap f`. -/
+theorem isEquiv_comap_valuation : (A.valuation.comap f).IsEquiv (A.comap f).valuation := by
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+    valuationSubring_valuation, valuationSubring_valuation]
+
 /-- Values for the pullback `A.comap f` compare as the values for `A` of the images under `f`. -/
+@[simp]
 theorem valuation_comap_le_iff (a b : K) :
     (A.comap f).valuation a ≤ (A.comap f).valuation b ↔ A.valuation (f a) ≤ A.valuation (f b) := by
-  have : (A.valuation.comap f).IsEquiv (A.comap f).valuation := by
-    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
-      valuationSubring_valuation, valuationSubring_valuation]
-  exact (this a b).symm
+  rw [← (A.isEquiv_comap_valuation f).le_iff_le, Valuation.comap_apply, Valuation.comap_apply]
 
 /-- An element has value `1` for the pullback `A.comap f` exactly when its image under `f` has value
 `1` for `A`. -/
+@[simp]
 theorem valuation_comap_eq_one_iff (a : K) :
     (A.comap f).valuation a = 1 ↔ A.valuation (f a) = 1 := by
-  simpa only [le_antisymm_iff, map_one] using
-    and_congr (A.valuation_comap_le_iff f a 1) (A.valuation_comap_le_iff f 1 a)
+  rw [← (A.isEquiv_comap_valuation f).eq_one_iff_eq_one, Valuation.comap_apply]
 
 end Comap
 
