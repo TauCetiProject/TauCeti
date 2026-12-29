@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.Alexander.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.RingTheory.FittingIdeal.Semilinear
 
 /-!
@@ -29,8 +30,9 @@ Accordingly, the substitution by `t⁻¹` here is not quoted as a classical reve
 the conclusion of the direct calculation from Tau Ceti's oriented PD-code definitions below.
 
 The comparison of the ideals of minors applies `t ↦ t⁻¹` to every coordinate. This is a
-semilinear automorphism of the coordinate module over `LaurentPolynomial.invert`, and the minors
-ideals are transported along it by `Submodule.minorsIdeal_map_semilinearEquiv`.
+semilinear automorphism of the coordinate module over `LaurentPolynomial.invert`
+(`LinearEquiv.piCongrRightₛₗ`), and the minors ideals are transported along it by
+`Submodule.minorsIdeal_map_semilinearEquiv`.
 
 ## Main results
 
@@ -58,42 +60,51 @@ namespace TauCeti.OrientedPDCode
 
 variable {n : ℕ} (D : OrientedPDCode n)
 
+/-- With the same underlying code and every orientation flipped, the crossing signs agree and
+the weight `t ^ ε` of each under-slot becomes `t ^ (-ε)`: each weight is the image of the original
+one under `LaurentPolynomial.invert`. -/
+private theorem alexanderWeight_of_orientation_not {E : OrientedPDCode n}
+    (hE : E.toPDCode = D.toPDCode) (ho : ∀ h, E.orientation h = !D.orientation h)
+    (i : Fin n) (slot : Fin 4) :
+    E.alexanderWeight i slot = invert (D.alexanderWeight i slot) := by
+  obtain ⟨P, oE, e₁, e₂, cE, hcE⟩ := E
+  obtain ⟨P', oD, f₁, f₂, cD, hcD⟩ := D
+  simp only at hE ho
+  subst hE
+  have hsign : (⟨P, oE, e₁, e₂, cE, hcE⟩ : OrientedPDCode n).crossingSign i =
+      (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).crossingSign i := by
+    simp only [crossingSign_def, ho, Bool.not_xor_not]
+  simp only [alexanderWeight_def, hsign, ho]
+  split_ifs <;> simp_all
+
 /-- **Reversal inverts the weights of the crossing relations**: it keeps the over-strands and the
 crossing signs and swaps incoming and outgoing slots, so the weight `t ^ ε` of an under-slot
 becomes `t ^ (-ε)`. -/
+@[simp]
 theorem alexanderWeight_reverse (i : Fin n) (slot : Fin 4) :
-    D.reverse.alexanderWeight i slot = invert (D.alexanderWeight i slot) := by
-  simp only [alexanderWeight_def, reverse_toPDCode, reverse_orientation, crossingSign_reverse]
-  split_ifs <;> simp_all
+    D.reverse.alexanderWeight i slot = invert (D.alexanderWeight i slot) :=
+  D.alexanderWeight_of_orientation_not (reverse_toPDCode D) (reverse_orientation D) i slot
 
 /-- The elementary ideals of a code whose orientations are all reversed, with the same underlying
 code, are the images of those of the code under `LaurentPolynomial.invert`. -/
 private theorem elementaryIdeal_of_orientation_not {E : OrientedPDCode n}
     (hE : E.toPDCode = D.toPDCode) (ho : ∀ h, E.orientation h = !D.orientation h) (k : ℕ) :
     E.elementaryIdeal k = (D.elementaryIdeal k).map (invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]) := by
+  have hweight := D.alexanderWeight_of_orientation_not hE ho
   obtain ⟨P, oE, e₁, e₂, cE, hcE⟩ := E
   obtain ⟨P', oD, f₁, f₂, cD, hcD⟩ := D
   simp only at hE ho
   subst hE
-  have hsign (i : Fin n) : (⟨P, oE, e₁, e₂, cE, hcE⟩ : OrientedPDCode n).crossingSign i =
-      (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).crossingSign i := by
-    simp only [crossingSign_def, ho, Bool.not_xor_not]
-  have hweight (i : Fin n) (slot : Fin 4) :
-      (⟨P, oE, e₁, e₂, cE, hcE⟩ : OrientedPDCode n).alexanderWeight i slot =
-        invert ((⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).alexanderWeight i slot) := by
-    simp only [alexanderWeight_def, hsign, ho]
-    split_ifs <;> simp_all
   have hrel : (⟨P, oE, e₁, e₂, cE, hcE⟩ : OrientedPDCode n).alexanderRelation =
       fun r ↦ (invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]).toRingEquiv ∘
         (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).alexanderRelation r := by
     funext r g
     rw [Function.comp_apply, AlgEquiv.coe_toRingEquiv]
     rcases r with h | ⟨i, slot⟩
-    · simp only [alexanderRelation_inl, Pi.sub_apply, map_sub, Pi.single_apply]
-      split_ifs <;> simp
+    · simp only [alexanderRelation_inl, Pi.sub_apply, map_sub, Pi.single_apply,
+        MonoidWithZeroHom.map_ite_one_zero]
     · simp only [alexanderRelation_inr, hweight, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-        map_sub, map_mul, map_one, Pi.single_apply]
-      split_ifs <;> simp
+        map_sub, map_mul, map_one, Pi.single_apply, MonoidWithZeroHom.map_ite_one_zero]
   -- Applying `invert` to every coordinate is a semilinear automorphism of the coordinate module.
   let σ := (invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]).toRingEquiv
   have := RingHomInvPair.of_ringEquiv σ
@@ -101,26 +112,28 @@ private theorem elementaryIdeal_of_orientation_not {E : OrientedPDCode n}
   let G := Fin (4 * n) ⊕
     Fin (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).crossinglessComponentCount
   let e : (G → ℤ[T;T⁻¹]) ≃ₛₗ[(σ : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])] (G → ℤ[T;T⁻¹]) :=
-    { toFun x := σ ∘ x
-      invFun y := σ.symm ∘ y
-      map_add' x y := by ext; simp
-      map_smul' a x := by ext; simp
-      left_inv x := by ext; simp
-      right_inv y := by ext; simp }
+    LinearEquiv.piCongrRightₛₗ fun _ : G ↦ σ.toSemilinearEquiv
+  have he : ⇑e = fun x : G → ℤ[T;T⁻¹] ↦ σ ∘ x := by
+    funext x g
+    simp only [Function.comp_apply, e, LinearEquiv.piCongrRightₛₗ_apply,
+      RingEquiv.toSemilinearEquiv_apply]
   have hspan :
       Submodule.span ℤ[T;T⁻¹]
           (Set.range (⟨P, oE, e₁, e₂, cE, hcE⟩ : OrientedPDCode n).alexanderRelation) =
         (Submodule.span ℤ[T;T⁻¹]
           (Set.range (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).alexanderRelation)).map
           (e : (G → ℤ[T;T⁻¹]) →ₛₗ[(σ : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])] (G → ℤ[T;T⁻¹])) := by
-    rw [Submodule.map_span, hrel, ← Set.range_comp]
+    rw [Submodule.map_span, hrel, ← Set.range_comp, LinearEquiv.coe_toLinearMap, he]
+    simp only [Function.comp_def, σ]
+    -- Both coordinate types are `Fin (4 * n) ⊕ Fin P.crossinglessComponentCount`.
     rfl
   rw [elementaryIdeal_eq_minorsIdeal, elementaryIdeal_eq_minorsIdeal, hspan,
     Submodule.minorsIdeal_map_semilinearEquiv]
-  rfl
+  simp only [σ, AlgEquiv.toRingEquiv_toRingHom]
 
 /-- **The elementary ideals of the reversed code** are the images of those of the code under the
 involution `t ↦ t⁻¹` of `ℤ[T;T⁻¹]`, for every oriented PD-code, planar or not. -/
+@[simp]
 theorem elementaryIdeal_reverse (k : ℕ) :
     D.reverse.elementaryIdeal k =
       (D.elementaryIdeal k).map (invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]) :=
