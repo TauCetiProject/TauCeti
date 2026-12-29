@@ -55,7 +55,9 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 ## Main results
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
-  quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
+  quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients, and
+  `TauCeti.inner_mfderiv_eq_inner_toEuclideanCLM_pullbackMetricCoeff` its polarization
+  `⟪dφ_x v, dφ_x w⟫ = Σᵢⱼ vᵢ g_ij(x) wⱼ`.
 * `TauCeti.pullbackMetricCoeff_comp_eq_coordinatePullback`: reparametrizing `φ` by a map `ψ`
   differentiable at `x`, when `φ` is manifold-differentiable at `ψ x`, pulls back the metric
   coefficients via `TauCeti.coordinatePullback` (adapted from
@@ -149,18 +151,29 @@ theorem pullbackMetricCoeff_apply (φ : EuclideanSpace ℝ (Fin n) → M)
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x (EuclideanSpace.basisFun (Fin n) ℝ j)) :=
   (rfl)
 
+/-- The inner product of the images of two vectors under the differential of `φ` is the bilinear
+form of the pulled-back metric coefficients: `⟪dφ_x v, dφ_x w⟫ = Σᵢⱼ vᵢ g_ij(x) wⱼ`. -/
+theorem inner_mfderiv_eq_inner_toEuclideanCLM_pullbackMetricCoeff
+    (φ : EuclideanSpace ℝ (Fin n) → M) (x v w : EuclideanSpace ℝ (Fin n)) :
+    inner ℝ (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x v)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x w) =
+      inner ℝ v (Matrix.toEuclideanCLM (𝕜 := ℝ) (pullbackMetricCoeff I φ x) w) := by
+  set L := mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x
+  have hL (u : EuclideanSpace ℝ (Fin n)) :
+      L u = ∑ i, u i • L (EuclideanSpace.basisFun (Fin n) ℝ i) := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr u]
+    exact (map_sum L _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ _ _)
+  rw [Matrix.inner_toEuclideanCLM, hL v, hL w, pullbackMetricCoeff_def,
+    ← Matrix.star_dotProduct_gram_mulVec, star_trivial]
+
 /-- The squared length of the image of a vector `v` under the differential of `φ` is the quadratic
 form of the pulled-back metric coefficients: `‖dφ_x v‖² = Σᵢⱼ g_ij(x) vᵢ vⱼ`. -/
 theorem norm_mfderiv_sq_eq_sum_pullbackMetricCoeff (φ : EuclideanSpace ℝ (Fin n) → M)
     (x v : EuclideanSpace ℝ (Fin n)) :
     ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x v‖ ^ 2 =
       ∑ i, ∑ j, pullbackMetricCoeff I φ x i j * v i * v j := by
-  set L := mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x
-  have hv : L v = ∑ i, v i • L (EuclideanSpace.basisFun (Fin n) ℝ i) := by
-    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr v]
-    exact (map_sum L _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ _ _)
-  rw [← real_inner_self_eq_norm_sq, hv, pullbackMetricCoeff_def,
-    ← Matrix.star_dotProduct_gram_mulVec, star_trivial]
+  rw [← real_inner_self_eq_norm_sq, inner_mfderiv_eq_inner_toEuclideanCLM_pullbackMetricCoeff,
+    Matrix.inner_toEuclideanCLM]
   simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 

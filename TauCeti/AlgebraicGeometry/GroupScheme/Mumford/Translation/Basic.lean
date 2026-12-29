@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ResidueFiber
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
@@ -50,6 +51,8 @@ suffice: on an elliptic curve `E` over `K` whose only `K`-point is its origin `0
 
 ## Main results
 
+* `TauCeti.GroupScheme.pairing_toUnit_comp_id_mem_ker_mumfordClass`: over any field, the class
+  `t_a^*c · c⁻¹`, normalized along the unit, has trivial Mumford class for every `K`-point `a`.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_mem_pairingKernel_of_isDominant`: over any field,
   the Mumford class of `c` is trivial exactly when a given dominant point lies in `K(c)`.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_mem_pairingKernel`: the Mumford class of
@@ -96,6 +99,19 @@ theorem mumfordClass_eq_one_iff_mem_pairingKernel_of_isDominant
   rw [Set.mem_ofPred_eq, ← (mumfordClass G c).pullback_fiberι_pullback_eq_one_iff _
       (Over.isPullback_whiskerRight f G).flip t,
     mem_pairingKernel_iff_pullback_mumfordClass.mp h, pullback_one]
+
+/-- The class `t_a^* c · c⁻¹`, normalized along the unit, lies in the kernel of the Mumford
+correspondence. -/
+theorem pairing_toUnit_comp_id_mem_ker_mumfordClass (c : LineBundleClass G.left)
+    (a : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
+    pairing c (toUnit G ≫ a) (𝟙 G) ∈ (mumfordClass G).ker := by
+  have h (e : LineBundleClass (𝟙_ (Over (Spec (.of K)))).left) :
+      mumfordClass G (LineBundleClass.pullback (toUnit G).left e) = 1 := by
+    rw [Over.toUnit_left]
+    exact mumfordClass_pullback_hom G e
+  rw [pairing_toUnit_comp_id, MonoidHom.mem_ker, map_mul, map_mul, map_inv, h, _root_.mul_one,
+    leftTranslation_hom, mumfordClass_pullback_mulLeft_of_cubeClass_eq_one G (cubeClass_eq_one c),
+    mul_inv_cancel]
 
 end Field
 

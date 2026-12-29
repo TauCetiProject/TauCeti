@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ConstantTerm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
+public import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
 
 /-!
 # Arithmetic modular forms over `ℂ` and holomorphic modular forms
@@ -22,6 +23,9 @@ conditions on `f` at the Tate curves and the conditions on the avatar at the cus
   (`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff_exists_modularForm`);
 * `f` is an arithmetic cusp form exactly when its avatar is a cusp form
   (`TauCeti.IsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm`).
+
+The constant terms of `f` and of its avatar at the cusps agree as well
+(`TauCeti.arithmeticConstantTermAt_eq_constantTermAt`).
 
 At the cusp `i∞`, where no root of `q` is needed, the `q`-expansion of the avatar is the value of
 `f` at the Tate curve with parameter `q` and the canonical embedding `μ_N ⊆ 𝔾_m`
@@ -93,5 +97,27 @@ theorem isArithmeticCuspForm_iff_exists_cuspForm (hf : IsWeakArithmeticForm k f)
     hf.laurentQExpansion_slash_analyticAvatar_eq_cuspTateMarkedCurve]
 
 end IsWeakArithmeticForm
+
+/-- **Arithmetic and analytic constant terms agree.** Let `f` be an arithmetic modular form over `ℂ`
+and `F` the modular form given by its avatar. The constant term of `f` at `γ`, for the root of unity
+`exp (2 π i / N)`, is that of `F` at `γ`. -/
+theorem arithmeticConstantTermAt_eq_constantTermAt {N : ℕ} [NeZero N] {k : ℤ}
+    (f : arithmeticForms ℂ N k) {F : ModularForm (Gamma1 N) k} (hF : ⇑F = analyticAvatar k f.val)
+    (γ : SL(2, ℤ)) :
+    arithmeticConstantTermAt (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ f =
+      ModularForm.constantTermAt γ F := by
+  have hf := mem_arithmeticForms.mp f.property
+  have hw := hf.isWeakForm_analyticAvatar
+  have he := hf.laurentQExpansion_slash_analyticAvatar_eq_cuspTateMarkedCurve γ
+  have hper := periodic_slash_comp_ofComplex hw.slash_eq γ
+  have hmer := hw.meromorphicAt_cuspFunction_slash γ
+  rw [strictLevel_Gamma1] at hper hmer
+  have h0 := (hf.isArithmeticForm_iff (Complex.isPrimitiveRoot_exp N (NeZero.ne N))).mp hf γ
+  rw [arithmeticConstantTermAt_apply]
+  rw [← he] at h0 ⊢
+  refine tendsto_nhds_unique (tendsto_laurentQExpansion_coeff_zero
+    (Nat.cast_pos.mpr (NeZero.pos N)) hper hmer h0) ?_
+  have h := ModularForm.tendsto_translate_constantTermAt γ F
+  rwa [ModularForm.coe_translate, hF] at h
 
 end TauCeti
