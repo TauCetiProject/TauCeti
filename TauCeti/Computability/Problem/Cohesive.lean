@@ -7,16 +7,11 @@ module
 
 public import TauCeti.Computability.Problem.KonigLemma
 public import TauCeti.Computability.Problem.Preservation
-public import TauCeti.Computability.SingleOracle.Code
-public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
-import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Approximation.Jump
-import TauCeti.Computability.Hierarchy.Closure
-import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Limit
-import TauCeti.Computability.SingleOracle.Relative
+import TauCeti.Data.Set.Finite
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 
@@ -39,7 +34,8 @@ and cohesiveness (`COH`):
   `A`-computable `COH` instance `R` such that for every solution `G`, `(G ⊕ A)'` computes a
   2-valued diagonally non-computable function over `A'`
   (`exists_turingReducible_coh_forall_isCohesive_eval_ne`). Consequently
-  `¬ (G ⊕ A)' ≤_T A'`, so `COH` does not admit low solutions, and a low Scott set yields
+  `¬ (G ⊕ A)' ≤_T A'`, so `COH` does not admit low solutions. Since every problem `ω`-model
+  reducible to `WKL` admits low solutions (via jump-bounded Scott sets), this yields
   `¬ Problem.coh ≤_ω Problem.wkl` and `¬ Problem.coh ≤_c Problem.wkl`.
 
 ## Main results
@@ -59,6 +55,8 @@ and cohesiveness (`COH`):
 * `TauCeti.ReverseMathematics.Problem.coh_not_admitsLowSolutions`,
   `TauCeti.ReverseMathematics.Problem.coh_not_admitsComputableSolutions`: `COH` admits neither
   low nor computable solutions.
+* `TauCeti.ReverseMathematics.OmegaModelReducible.admitsLowSolutions_of_wkl`: every problem
+  `ω`-model reducible to `WKL` admits low solutions.
 * `TauCeti.ReverseMathematics.coh_not_omegaModelReducible_wkl`,
   `TauCeti.ReverseMathematics.coh_not_computableReducible_wkl`: `COH ≰_ω WKL` and `COH ≰_c WKL`.
 
@@ -225,12 +223,12 @@ private def avoidStepPred (A : Set ℕ) (c : CohesiveCond A) (e : Code)
     (q : (List Bool × ℕ) × ℕ) (m : ℕ) : Prop :=
   ¬ValidSuffix c.bits c.reservoir q.1.1 ∨
     (Encodable.decode (α := List Bool × ℕ) m).elim False fun p =>
-      ValidSuffix (c.bits ++ q.1.1) c.reservoir p.1 ∧ q.1.2 ≤ p.2 ∧
+      ValidSuffix (c.bits ++ q.1.1) c.reservoir p.1 ∧
       (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ q.1.1 ++ p.1))) p.2 e q.2).isSome
 
 private theorem isSigma_zero_avoidStepInner (A : Set ℕ) (c : CohesiveCond A) (e : Code) :
     IsSigma A 0 fun s : (((List Bool × ℕ) × ℕ) × ℕ) × (List Bool × ℕ) =>
-      ValidSuffix (c.bits ++ s.1.1.1.1) c.reservoir s.2.1 ∧ s.1.1.1.2 ≤ s.2.2 ∧
+      ValidSuffix (c.bits ++ s.1.1.1.1) c.reservoir s.2.1 ∧
       (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ s.1.1.1.1 ++ s.2.1))) s.2.2 e
         s.1.1.2).isSome := by
   have hpref : ComputableIn {A.oracle} fun s : (((List Bool × ℕ) × ℕ) × ℕ) × (List Bool × ℕ) =>
@@ -242,11 +240,6 @@ private theorem isSigma_zero_avoidStepInner (A : Set ℕ) (c : CohesiveCond A) (
       ValidSuffix (c.bits ++ s.1.1.1.1) c.reservoir s.2.1 :=
     (isSigma_zero_validSuffix c.turingReducible).preimage
       (hpref.pair (ComputableIn.fst.comp ComputableIn.snd))
-  have hle : IsSigma A 0 fun s : (((List Bool × ℕ) × ℕ) × ℕ) × (List Bool × ℕ) =>
-      s.1.1.1.2 ≤ s.2.2 :=
-    isSigma_zero_iff.2 ⟨_, Primrec.nat_le.decide.computableIn.comp
-      ((ComputableIn.snd.comp (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))).pair
-        (ComputableIn.snd.comp ComputableIn.snd)), fun _ => decide_eq_true_iff⟩
   have hfull : ComputableIn {A.oracle} fun s : (((List Bool × ℕ) × ℕ) × ℕ) × (List Bool × ℕ) =>
       A.joinBits (c.bits ++ s.1.1.1.1 ++ s.2.1) :=
     A.computableIn_joinBits.comp
@@ -259,7 +252,7 @@ private theorem isSigma_zero_avoidStepInner (A : Set ℕ) (c : CohesiveCond A) (
         (hfull.pair ((ComputableIn.snd.comp ComputableIn.snd).pair
           ((ComputableIn.const e).pair
             (ComputableIn.snd.comp (ComputableIn.fst.comp ComputableIn.fst))))))
-  exact hvs.and (hle.and (isSigma_zero_iff.2 ⟨_, hrun, fun _ => Iff.rfl⟩))
+  exact hvs.and (isSigma_zero_iff.2 ⟨_, hrun, fun _ => Iff.rfl⟩)
 
 private theorem isSigma_zero_avoidStepPred (A : Set ℕ) (c : CohesiveCond A) (e : Code) :
     IsSigma A 0 fun r : ((List Bool × ℕ) × ℕ) × ℕ => avoidStepPred A c e r.1 r.2 := by
@@ -279,7 +272,7 @@ private theorem isSigma_zero_avoidStepPred (A : Set ℕ) (c : CohesiveCond A) (e
       (hdec.option_map hbin)
   have hopt_sigma : IsSigma A 0 fun r : ((List Bool × ℕ) × ℕ) × ℕ =>
       (Encodable.decode (α := List Bool × ℕ) r.2).elim False fun p =>
-        ValidSuffix (c.bits ++ r.1.1.1) c.reservoir p.1 ∧ r.1.1.2 ≤ p.2 ∧
+        ValidSuffix (c.bits ++ r.1.1.1) c.reservoir p.1 ∧
         (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ r.1.1.1 ++ p.1))) p.2 e
           r.1.2).isSome :=
     isSigma_zero_iff.2 ⟨_, hopt, fun r => by
@@ -304,21 +297,6 @@ private theorem primrec_decodeAppendStep :
         (Primrec.snd.comp Primrec.snd))).to₂
   exact Primrec.option_getD.comp (Primrec.option_map hdec hupd) Primrec.fst
 
-/-- Iterating a primitive-recursive state update parameterized by an oracle-computable step
-function is oracle-computable. -/
-private theorem computableIn_iterate_param {O : Set (ℕ →. ℕ)}
-    {β : Type*} [Primcodable β] (init : β) (step : β → ℕ → β)
-    (hstep : Primrec fun r : β × ℕ => step r.1 r.2)
-    {f : (β × ℕ) → ℕ} (hf : ComputableIn O f) :
-    ComputableIn O fun n =>
-      Nat.rec (motive := fun _ => β) init (fun j s => step s (f (s, j))) n := by
-  have hargs : ComputableIn O fun q : ℕ × (ℕ × β) => (q.2.2, q.2.1) :=
-    (ComputableIn.snd.comp ComputableIn.snd).pair (ComputableIn.fst.comp ComputableIn.snd)
-  have hrec : ComputableIn₂ O fun (_ : ℕ) (p : ℕ × β) => step p.2 (f (p.2, p.1)) :=
-    (hstep.computableIn.comp
-      ((ComputableIn.snd.comp ComputableIn.snd).pair (hf.comp hargs))).of_eq fun _ => rfl
-  exact (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const init) hrec).of_eq fun _ => rfl
-
 private theorem exists_computable_seq_of_finder {A : Set ℕ}
     {b : ((List Bool × ℕ) × ℕ) → ℕ → Bool} (hb : ComputableIn₂ {A.oracle} b)
     (hex : ∀ q, ∃ m, b q m = true) :
@@ -327,7 +305,7 @@ private theorem exists_computable_seq_of_finder {A : Set ℕ}
       ∀ n, seq (n + 1) = decodeAppendStep (seq n) (Nat.find (hex (seq n, n))) := by
   have hfind : ComputableIn {A.oracle} fun q => Nat.find (hex q) :=
     ComputableIn.find (P := fun q m => b q m = true) (hb.of_eq fun _ => by simp) hex
-  exact ⟨_, computableIn_iterate_param ([], 0) decodeAppendStep primrec_decodeAppendStep hfind,
+  exact ⟨_, ComputableIn.iterate_param ([], 0) primrec_decodeAppendStep.to₂.computableIn hfind,
     rfl, fun _ => rfl⟩
 
 private theorem avoidSeq_step_spec {A : Set ℕ} {c : CohesiveCond A} {e : Code}
@@ -354,7 +332,7 @@ private theorem avoidSeq_step_spec {A : Set ℕ} {c : CohesiveCond A} {e : Code}
       exact Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono (le_max_left _ _)
         (Code.evaln_bitAnswers_of_prefix hpre hd)⟩
     · obtain rfl : j = n := by omega
-      obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hpos.2.2
+      obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hpos.2
       exact Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono (le_max_right _ _)
         (by rwa [List.append_assoc] at hd)⟩
 
@@ -379,11 +357,9 @@ private theorem exists_computable_avoidSeq {A : Set ℕ} {c : CohesiveCond A} {e
   have hex (q : (List Bool × ℕ) × ℕ) : ∃ m, b (q, m) = true := by
     by_cases hv : ValidSuffix c.bits c.reservoir q.1.1
     · obtain ⟨δ', k', hδ', hsome⟩ := hcont q.1.1 q.2 hv
-      obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hsome
-      refine ⟨Encodable.encode (δ', max q.1.2 k'), (hbeq _).2 (Or.inr ?_)⟩
+      refine ⟨Encodable.encode (δ', k'), (hbeq _).2 (Or.inr ?_)⟩
       simp only [Encodable.encodek, Option.elim_some]
-      exact ⟨hδ', le_max_left _ _, Option.isSome_iff_exists.2
-        ⟨d, Code.evaln_mono (le_max_right q.1.2 k') hd⟩⟩
+      exact ⟨hδ', hsome⟩
     · exact ⟨0, (hbeq _).2 (Or.inl hv)⟩
   obtain ⟨seq, hseq_comp, hseq_zero, hseq_succ⟩ :=
     exists_computable_seq_of_finder (b := fun q m => b (q, m)) hb hex
@@ -538,12 +514,8 @@ private theorem exists_cohesiveStep {A S : Set ℕ} (c : CohesiveCond A)
   have hm_bit : c₁.bits[m]? = some true := by
     rw [CohesiveCond.extendSuffix_bits, List.getElem?_append_right hmlen]
     simp [δ]
-  have hpart : c₁.reservoir = (c₁.reservoir ∩ S) ∪ (c₁.reservoir ∩ Sᶜ) := by
-    ext x; simp
-  have hinf_or : (c₁.reservoir ∩ S).Infinite ∨ (c₁.reservoir ∩ Sᶜ).Infinite := by
-    by_contra h
-    push Not at h
-    exact c₁.infinite (hpart ▸ h.1.union h.2)
+  have hinf_or : (c₁.reservoir ∩ S).Infinite ∨ (c₁.reservoir ∩ Sᶜ).Infinite :=
+    Set.infinite_union.1 (by rw [Set.inter_union_compl]; exact c₁.infinite)
   rcases hinf_or with hinf | hinf
   · refine ⟨⟨c₁.bits, c₁.reservoir ∩ S, hinf, c₁.turingReducible.inter_oracle hSA,
       fun x hx => c₁.ge_length x hx.1⟩, List.prefix_append _ _, ⟨m, hmlen, hm_lt, hm_bit⟩,
@@ -582,15 +554,6 @@ private theorem avoidChain_prefix_succ {A : Set ℕ} {R : ℕ → Set ℕ} {T : 
   · exact (exists_cohesiveStep (avoidChain hR hno s) (hR (s / 2))).choose_spec.1
   · exact List.prefix_append _ _
 
-private theorem avoidChain_bits_length_mono {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle)
-    {u v : ℕ} (huv : u ≤ v) :
-    (avoidChain hR hno u).bits.length ≤ (avoidChain hR hno v).bits.length := by
-  induction huv with
-  | refl => exact le_rfl
-  | @step v _ ih => exact ih.trans (avoidChain_prefix_succ hR hno v).length_le
-
 private theorem avoidChain_step_compat {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
     (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
     (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
@@ -600,37 +563,6 @@ private theorem avoidChain_step_compat {A : Set ℕ} {R : ℕ → Set ℕ} {T : 
   · exact (exists_cohesiveStep (avoidChain hR hno s) (hR (s / 2))).choose_spec.2.2.1
   · exact fun G hG => (avoidChain hR hno s).compat_of_extendSuffix
       (exists_avoidStep (avoidChain hR hno s) hno (Code.ofNatCode (s / 2))).choose_spec.1 hG
-
-private theorem avoidChain_reservoir_subset_succ {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
-    (avoidChain hR hno (s + 1)).reservoir ⊆ (avoidChain hR hno s).reservoir := by
-  intro x hx
-  let c₁ := avoidChain hR hno (s + 1)
-  have hxge : c₁.bits.length ≤ x := c₁.ge_length x hx
-  let G : Set ℕ := {z | c₁.bits[z]? = some true} ∪ {x}
-  have hcomp : c₁.Compat G := by
-    refine ⟨(Set.extendsBits_def G c₁.bits).2 fun z b hz => ?_, fun y hy hyG => ?_⟩
-    · have hzlt : z < c₁.bits.length := (List.getElem?_eq_some_iff.1 hz).1
-      have hne : z ≠ x := by omega
-      simp [G, hz, hne]
-    · rcases hyG with hyG | rfl
-      · simp [List.getElem?_eq_none hy] at hyG
-      · exact hx
-  exact (avoidChain_step_compat hR hno s G hcomp).2 x
-    ((avoidChain_prefix_succ hR hno s).length_le.trans hxge) (Or.inr rfl)
-
-private theorem avoidChain_step_mem_reservoir {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle)
-    (s : ℕ) {x : ℕ} (hlo : (avoidChain hR hno s).bits.length ≤ x)
-    (hx : (avoidChain hR hno (s + 1)).bits[x]? = some true) :
-    x ∈ (avoidChain hR hno s).reservoir := by
-  let G : Set ℕ := {z | (avoidChain hR hno (s + 1)).bits[z]? = some true}
-  have hGcompat : (avoidChain hR hno (s + 1)).Compat G :=
-    ⟨Set.extendsBits_setOf_getElem?_eq_some_true, fun y hy h => by
-      simp [G, List.getElem?_eq_none hy] at h⟩
-  exact (avoidChain_step_compat hR hno s G hGcompat).2 x hlo hx
 
 private theorem avoidChain_length_ge {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
     (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
@@ -656,48 +588,20 @@ private theorem avoidChain_compat_bitLimit {A : Set ℕ} {R : ℕ → Set ℕ} {
     (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
     (avoidChain hR hno s).Compat (TauCeti.bitLimit fun t => (avoidChain hR hno t).bits) := by
   have hpref := avoidChain_prefix_succ hR hno
-  have hres_mono : ∀ {u v : ℕ}, u ≤ v →
-      (avoidChain hR hno v).reservoir ⊆ (avoidChain hR hno u).reservoir := by
-    intro u v huv
-    induction huv with
-    | refl => exact Set.Subset.rfl
-    | @step v _ ih => exact (avoidChain_reservoir_subset_succ hR hno v).trans ih
+  have hanti : Antitone fun u => {G : Set ℕ | (avoidChain hR hno u).Compat G} :=
+    antitone_nat_of_succ_le (avoidChain_step_compat hR hno)
   refine ⟨TauCeti.extendsBits_bitLimit hpref s, fun x hlo hx => ?_⟩
-  obtain ⟨t, ht⟩ := TauCeti.mem_bitLimit.1 hx
-  have hmem : ∀ u, s ≤ u → x < (avoidChain hR hno u).bits.length →
-      (avoidChain hR hno u).bits[x]? = some true → x ∈ (avoidChain hR hno s).reservoir := by
-    intro u
-    induction u with
-    | zero =>
-      intro hsu hlt _
-      have hs0 : s = 0 := by omega
-      rw [hs0] at hlo
-      omega
-    | succ u ih =>
-      intro hsu hlt hbit
-      by_cases hprev : x < (avoidChain hR hno u).bits.length
-      · have hbit_u : (avoidChain hR hno u).bits[x]? = some true := by
-          have := List.prefix_iff_getElem?.1 (hpref u) x hprev
-          rw [this] at hbit
-          rw [List.getElem?_eq_getElem hprev]
-          exact hbit
-        have hs_le_u : s ≤ u := by
-          by_contra hnot
-          have hle_s := avoidChain_bits_length_mono hR hno (show u + 1 ≤ s by omega)
-          omega
-        exact ih hs_le_u hprev hbit_u
-      · have hlo_u : (avoidChain hR hno u).bits.length ≤ x := Nat.le_of_not_lt hprev
-        have hs_le_u : s ≤ u := by
-          by_contra hnot
-          have hle_s := avoidChain_bits_length_mono hR hno (show u + 1 ≤ s by omega)
-          omega
-        exact hres_mono hs_le_u (avoidChain_step_mem_reservoir hR hno u hlo_u hbit)
-  by_cases hst : s ≤ t
-  · exact hmem t hst (List.getElem?_eq_some_iff.1 ht).1 ht
-  · have hlt_s : x < (avoidChain hR hno s).bits.length :=
-      (List.getElem?_eq_some_iff.1 ht).1.trans_le
-        (avoidChain_bits_length_mono hR hno (Nat.le_of_not_ge hst))
+  let t := max s (2 * x + 1)
+  have hxlt : x < (avoidChain hR hno t).bits.length := by
+    have hlen := avoidChain_length_ge hR hno t
     omega
+  have hbit : (avoidChain hR hno t).bits[x]? = some true :=
+    (TauCeti.mem_bitLimit_iff_getElem?_of_lt hpref hxlt).1 hx
+  let G₀ : Set ℕ := {z | (avoidChain hR hno t).bits[z]? = some true}
+  have hG₀ : (avoidChain hR hno t).Compat G₀ :=
+    ⟨Set.extendsBits_setOf_getElem?_eq_some_true, fun y hy h => by
+      simp [G₀, List.getElem?_eq_none hy] at h⟩
+  exact (hanti (le_max_left s (2 * x + 1)) hG₀).2 x hlo hbit
 
 private theorem avoidChain_succ_even {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
     (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
@@ -802,18 +706,16 @@ end PathAvoidance
 
 section NonLowness
 
-private theorem finite_sdiff_iff_exists_forall_ge {G S : Set ℕ} :
-    (G \ S).Finite ↔ ∃ b : ℕ, ∀ s, b ≤ s → s ∈ G → s ∈ S := by
-  constructor
-  · intro hfin
-    obtain ⟨M, hM⟩ := hfin.bddAbove
-    exact ⟨M + 1, fun s hs hsG => by
-      by_contra hsS
-      have : s ≤ M := hM ⟨hsG, hsS⟩
-      omega⟩
-  · rintro ⟨b, hb⟩
-    exact (Set.finite_Iio b).subset fun s ⟨hsG, hsS⟩ =>
-      lt_of_not_ge fun hge => hsS (hb s hge hsG)
+private theorem not_finite_sdiff_iff_of_isCohesive {G : Set ℕ} {R : ℕ → Set ℕ}
+    (hG : G.IsCohesive R) (i : ℕ) :
+    ¬(G \ R i).Finite ↔ ∃ b, ∀ s, b ≤ s → s ∈ G → s ∉ R i := by
+  have hfin_inter : (G ∩ R i).Finite ↔ (G \ (R i)ᶜ).Finite := by
+    simp
+  refine ⟨fun hinf => ?_, fun ⟨b, hb⟩ hfin => ?_⟩
+  · exact Set.finite_sdiff_iff_exists_forall_ge.1
+      (hfin_inter.1 ((hG.finite_inter_or_finite_diff i).resolve_right hinf))
+  · exact hG.infinite.inter_of_finite_sdiff hfin
+      (hfin_inter.2 (Set.finite_sdiff_iff_exists_forall_ge.2 ⟨b, hb⟩))
 
 /-- If `G` is cohesive for the columns `R_i = {s | ⟨i, s⟩ ∈ R}` of `R`, then the set of indices
 `i` for which `G \ R_i` is finite is Turing reducible to `(G ⊕ R)'`. -/
@@ -822,17 +724,6 @@ theorem turingReducible_setOf_finite_sdiff_jump_join {G R : Set ℕ}
     TuringReducible ({i : ℕ | (G \ {s | Nat.pair i s ∈ R}).Finite} : Set ℕ).oracle
       (G.join R).jump.oracle := by
   let D : Set ℕ := {i | (G \ {s | Nat.pair i s ∈ R}).Finite}
-  have hnot_iff (i : ℕ) : i ∉ D ↔ ∃ b, ∀ s, b ≤ s → s ∈ G → Nat.pair i s ∉ R := by
-    have hfin_inter :
-        (G ∩ {s | Nat.pair i s ∈ R}).Finite ↔ (G \ {s | Nat.pair i s ∉ R}).Finite := by
-      simp [Set.sdiff_eq, Set.compl_def]
-    refine ⟨fun hinf => ?_, fun ⟨b, hb⟩ hfin => ?_⟩
-    · exact finite_sdiff_iff_exists_forall_ge.1
-        (hfin_inter.1 ((hG.finite_inter_or_finite_diff i).resolve_right hinf))
-    · have hinter := hfin_inter.2 (finite_sdiff_iff_exists_forall_ge.2 ⟨b, hb⟩)
-      have hsub : G ⊆ (G ∩ {s | Nat.pair i s ∈ R}) ∪ (G \ {s | Nat.pair i s ∈ R}) :=
-        fun s hs => by by_cases Nat.pair i s ∈ R <;> simp [hs]
-      exact hG.infinite ((hinter.union hfin).subset hsub)
   have hle : IsSigma (G.join R) 0 fun q : (ℕ × ℕ) × ℕ => q.1.2 ≤ q.2 :=
     isSigma_zero_iff.2 ⟨_, Primrec.nat_le.decide.computableIn.comp
       ((Primrec.snd.comp Primrec.fst).pair Primrec.snd).computableIn, fun _ => decide_eq_true_iff⟩
@@ -847,13 +738,14 @@ theorem turingReducible_setOf_finite_sdiff_jump_join {G R : Set ℕ}
       isPi_succ_iff.2 ⟨fun q => q.1.2 ≤ q.2 ∧ q.2 ∈ G → Nat.pair q.1.1 q.2 ∈ R,
         IsSigma.imp (isPi_zero_iff.2 (hle.and hinG)) hinR,
         fun _ => forall_congr' fun _ => by simp [and_imp]⟩,
-      fun _ => finite_sdiff_iff_exists_forall_ge⟩
+      fun _ => Set.finite_sdiff_iff_exists_forall_ge⟩
   have hpi : IsPi (G.join R) 2 (· ∈ D) :=
     isSigma_not_iff.1 <| isSigma_succ_iff.2
       ⟨fun p => ∀ s, p.2 ≤ s → s ∈ G → Nat.pair p.1 s ∉ R,
         isPi_succ_iff.2 ⟨fun q => q.1.2 ≤ q.2 ∧ q.2 ∈ G → Nat.pair q.1.1 q.2 ∉ R,
           IsSigma.imp (isPi_zero_iff.2 (hle.and hinG)) (isSigma_not_iff.2 (isPi_zero_iff.2 hinR)),
-          fun _ => forall_congr' fun _ => by simp [and_imp]⟩, hnot_iff⟩
+          fun _ => forall_congr' fun _ => by simp [and_imp]⟩,
+        not_finite_sdiff_iff_of_isCohesive hG⟩
   exact isDelta_two_mem_iff_turingReducible_jump.1 (isDelta_iff.2 ⟨hsig, hpi⟩)
 
 /-- The Jockusch–Stephan `COH` instance relative to `A`: column `e` at stage `s` holds when the
@@ -919,20 +811,13 @@ theorem exists_turingReducible_coh_forall_isCohesive_eval_ne (A : Set ℕ) :
   · have hy : (1 : ℕ) ∈ Code.eval A.jump.oracle c c.encodeCode := by
       rw [hc]; simp [hmem]
     obtain ⟨b, hb⟩ := Filter.eventually_atTop.1 (jumpDiagInst_eventually_of_mem_eval hy)
-    have hinter : (G ∩ {s | Nat.pair c.encodeCode s ∈ jumpDiagInst A}).Finite :=
-      (Set.finite_Iio b).subset fun s ⟨_, hsR⟩ => by
-        by_contra hlt
-        exact absurd ((hb s (Nat.le_of_not_lt hlt)).1 hsR) one_ne_zero
-    have hsub : G ⊆ (G ∩ {s | Nat.pair c.encodeCode s ∈ jumpDiagInst A}) ∪
-        (G \ {s | Nat.pair c.encodeCode s ∈ jumpDiagInst A}) :=
-      fun s hs => by by_cases Nat.pair c.encodeCode s ∈ jumpDiagInst A <;> simp [hs]
-    exact hcoh.infinite ((hinter.union hmem).subset hsub)
+    exact (not_finite_sdiff_iff_of_isCohesive hcoh c.encodeCode).2
+      ⟨b, fun s hs _ hsR => one_ne_zero ((hb s hs).1 hsR)⟩ hmem
   · have hy : (0 : ℕ) ∈ Code.eval A.jump.oracle c c.encodeCode := by
       rw [hc]; simp [hmem]
     obtain ⟨b, hb⟩ := Filter.eventually_atTop.1 (jumpDiagInst_eventually_of_mem_eval hy)
-    exact hmem <| (Set.finite_Iio b).subset fun s ⟨_, hsR⟩ => by
-      by_contra hlt
-      exact hsR ((hb s (Nat.le_of_not_lt hlt)).2 rfl)
+    exact hmem <| Set.finite_sdiff_iff_exists_forall_ge.2
+      ⟨b, fun s hs _ => (hb s hs).2 rfl⟩
 
 /-- Relative to any set `A`, there is an `A`-computable instance `R` of `COH` with no solution
 `G` low over `A`. -/
@@ -956,26 +841,28 @@ theorem Problem.coh_not_admitsLowSolutions : ¬Problem.coh.AdmitsLowSolutions :=
 theorem Problem.coh_not_admitsComputableSolutions : ¬Problem.coh.AdmitsComputableSolutions :=
   fun h => Problem.coh_not_admitsLowSolutions h.admitsLowSolutions
 
-/-- Cohesiveness is not `ω`-model reducible to weak König's lemma: every low Scott set satisfies
-`WKL` and fails `COH` (Dzhafarov–Mummert, Corollary 8.4.14). -/
-theorem coh_not_omegaModelReducible_wkl : ¬Problem.coh ≤_ω Problem.wkl := by
-  intro hred
-  obtain ⟨S, hS, hlow⟩ := exists_low_scottSet
+/-- Every problem `ω`-model reducible to weak König's lemma admits low solutions. -/
+theorem OmegaModelReducible.admitsLowSolutions_of_wkl {P : Problem}
+    (h : P ≤_ω Problem.wkl) : P.AdmitsLowSolutions := by
+  rw [Problem.admitsLowSolutions_iff]
+  intro A X hX hXA
+  obtain ⟨S, hS, -, hAS, hbound⟩ :=
+    exists_isScottSet_mem_forall_jump_turingReducible (A := A) (TuringReducible.refl _)
   have hmodWKL : ModelsProblem S Problem.wkl := by
     rw [modelsProblem_iff]
-    intro X hX hXS
-    obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hX
-    obtain ⟨f, hf, hfS⟩ := hS.has_path hT hXS
+    intro Z hZ hZS
+    obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hZ
+    obtain ⟨f, hf, hfS⟩ := hS.has_path hT hZS
     exact ⟨pathSet f, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfS⟩
-  have hmodCOH := omegaModelReducible_iff.1 hred S hS.toIsTuringIdeal hmodWKL
-  obtain ⟨R, hR, hno⟩ := exists_turingReducible_coh_not_jump_turingReducible ∅
-  obtain ⟨G, hG, hGS⟩ := modelsProblem_iff.1 hmodCOH R (by simp)
-    (hS.mem_of_turingReducible hS.empty_mem hR)
-  have hGlow : TuringReducible (G.join ∅).jump.oracle (∅ : Set ℕ).jump.oracle :=
-    (Set.turingReducible_jump_jump
-      (Set.join_turingReducible (TuringReducible.refl _) (Set.empty_turingReducible _))).trans
-      (Set.low_iff_jump_turingReducible.1 (hlow G hGS))
-  exact hno G hG hGlow
+  obtain ⟨Y, hY, hYS⟩ :=
+    modelsProblem_iff.1 (omegaModelReducible_iff.1 h S hS.toIsTuringIdeal hmodWKL) X hX
+      (hS.mem_of_turingReducible hAS hXA)
+  exact ⟨Y, hY, hbound _ (hS.join_mem hYS hAS)⟩
+
+/-- Cohesiveness is not `ω`-model reducible to weak König's lemma (Dzhafarov–Mummert,
+Corollary 8.4.14). -/
+theorem coh_not_omegaModelReducible_wkl : ¬Problem.coh ≤_ω Problem.wkl :=
+  fun h => Problem.coh_not_admitsLowSolutions h.admitsLowSolutions_of_wkl
 
 /-- Cohesiveness is not computably reducible to weak König's lemma (Dzhafarov–Mummert,
 Corollary 4.5.6). -/

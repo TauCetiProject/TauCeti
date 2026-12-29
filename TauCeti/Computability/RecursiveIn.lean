@@ -34,7 +34,8 @@ join of two oracles.
 Mathlib's `ComputableIn₂` expresses computability of binary total functions in terms of
 encodings; `ComputableIn₂.iff_nat` restates it for functions on `ℕ` as a `Nat.RecursiveIn`
 statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions are closed under
-composition, pairing, primitive recursion, forming finite initial segments of a sequence, and
+composition, pairing, primitive recursion, iterated state updates with an oracle-computable
+parameter (`ComputableIn.iterate_param`), forming finite initial segments of a sequence, and
 total unbounded search (`ComputableIn.find`), derived from partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
 (`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
@@ -239,6 +240,19 @@ theorem nat_rec {f : α → ℕ} {g : α → β} {h : α → ℕ × β → β}
     induction k with
     | zero => rfl
     | succ k ih => simp [ih]
+
+/-- Iterating a binary state update `step : β → γ → β` whose auxiliary argument `f (s, j)` is
+computable in `O` yields an `O`-computable sequence `ℕ → β`. -/
+theorem iterate_param (init : β) {step : β → γ → β} (hstep : ComputableIn₂ O step)
+    {f : β × ℕ → γ} (hf : ComputableIn O f) :
+    ComputableIn O fun n =>
+      Nat.rec (motive := fun _ => β) init (fun j s => step s (f (s, j))) n := by
+  have hargs : ComputableIn O fun q : ℕ × (ℕ × β) => (q.2.2, q.2.1) :=
+    (ComputableIn.snd.comp ComputableIn.snd).pair (ComputableIn.fst.comp ComputableIn.snd)
+  have hrec : ComputableIn₂ O fun (_ : ℕ) (p : ℕ × β) => step p.2 (f (p.2, p.1)) :=
+    (hstep.comp
+      ((ComputableIn.snd.comp ComputableIn.snd).pair (hf.comp hargs))).of_eq fun _ => rfl
+  exact (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const init) hrec).of_eq fun _ => rfl
 
 end ComputableIn
 

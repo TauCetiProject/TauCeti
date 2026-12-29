@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Problem.Reducibility
-public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
 
 /-!
 # Preservation of classes and `ω`-model separation
@@ -14,8 +13,8 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
 A problem `P` **admits preservation** of a collection `C : Set (Set ℕ)` when, for every `A ∈ C`
 and every `A`-computable instance `X` of `P`, there is a solution `Y` to `X` such that the parity
 join `Y ⊕ A` still lies in `C`. Both cone avoidance and admitting low solutions are instances of
-class preservation, quantified over all cones `{A | ¬ C ≤_T A}` and all jump bounds
-`{A | A' ≤_T g}`, respectively.
+class preservation, quantified over all complements of upper Turing cones `{A | ¬ C ≤_T A}` and
+all jump bounds `{A | A' ≤_T g}`, respectively.
 
 When `C` is downward closed under Turing reducibility, preservation is preserved downward by
 computable reducibility. Moreover, the dovetailing construction
@@ -106,32 +105,6 @@ theorem admitsLowSolutions_iff_forall_admitsPreservation {P : Problem} :
 
 end Problem
 
-/-- Computable reducibility transfers preservation downward for any class downward closed under
-Turing reducibility. -/
-theorem ComputableReducible.admitsPreservation {P Q : Problem} {C : Set (Set ℕ)}
-    (h : P ≤_c Q)
-    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
-    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C := by
-  intro A hA X hX hXA
-  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
-  obtain ⟨Y', hY', hY'A⟩ := hQ A hA X' hX' hX'A
-  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
-  exact ⟨Y, hY, hdown hY'A hYA⟩
-
-/-- `ω`-model reducibility transfers preservation downward for any class downward closed under
-Turing reducibility. -/
-theorem OmegaModelReducible.admitsPreservation {P Q : Problem} {C : Set (Set ℕ)}
-    (h : P ≤_ω Q)
-    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
-    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C := by
-  intro A₀ hA₀ X hX hXA₀
-  obtain ⟨S, hTI, -, hA₀S, hSC, hmodQ⟩ :=
-    exists_isTuringIdeal_mem_subset (P := Q) hA₀ hdown fun A Z hA hZ hZA => hQ A hA Z hZ hZA
-  obtain ⟨Y, hY, hYS⟩ :=
-    modelsProblem_iff.1 (omegaModelReducible_iff.1 h S hTI hmodQ) X hX
-      (hTI.mem_of_turingReducible hA₀S hXA₀)
-  exact ⟨Y, hY, hSC (hTI.join_mem hYS hA₀S)⟩
-
 /-- **General `ω`-model separation theorem** (Dzhafarov–Mummert, Theorem 4.6.13): if `C` is
 downward closed under Turing reducibility, `Q` admits preservation of `C`, and `P` does not, then
 there is a countable Turing ideal `S ⊆ C` satisfying `Q` and not `P`. -/
@@ -158,5 +131,21 @@ theorem not_omegaModelReducible_of_admitsPreservation {P Q : Problem} {C : Set (
   obtain ⟨S, hTI, -, -, hmodQ, hnotP⟩ :=
     exists_isTuringIdeal_modelsProblem_not_modelsProblem hdown hQ hP
   exact hnotP (omegaModelReducible_iff.1 hred S hTI hmodQ)
+
+/-- `ω`-model reducibility transfers preservation downward for any class downward closed under
+Turing reducibility. -/
+theorem OmegaModelReducible.admitsPreservation {P Q : Problem} {C : Set (Set ℕ)}
+    (h : P ≤_ω Q)
+    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
+    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C :=
+  by_contra fun hP => not_omegaModelReducible_of_admitsPreservation hdown hQ hP h
+
+/-- Computable reducibility transfers preservation downward for any class downward closed under
+Turing reducibility. -/
+theorem ComputableReducible.admitsPreservation {P Q : Problem} {C : Set (Set ℕ)}
+    (h : P ≤_c Q)
+    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
+    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C :=
+  h.omegaModelReducible.admitsPreservation hdown hQ
 
 end TauCeti.ReverseMathematics

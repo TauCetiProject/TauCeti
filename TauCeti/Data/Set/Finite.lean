@@ -13,6 +13,7 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Data.Set.Finite.Range
+import Mathlib.Order.Filter.Cofinite
 
 /-!
 # Finite subsets of a set as finsets of the subtype
@@ -51,6 +52,9 @@ function vanishing off the set and somewhere on it (`Set.Finite.existsUnique_eq_
 
 A finite, nonempty strict superlevel set gives an attained maximum with finitely many maximizers
 and a gap to the remaining values (`Set.exists_isGreatest_image_and_gap_of_finite_superlevel`).
+
+For subsets of `ℕ`, finiteness of `s \ t` characterizes eventual inclusion of `s` in `t`
+(`Set.finite_sdiff_iff_exists_forall_ge`).
 -/
 
 public section
@@ -81,6 +85,14 @@ theorem exists_isGreatest_image_and_gap_of_finite_superlevel {α β : Type*} [Li
   · exact h.trans har
   · have hlt : f x < f m := (hM.2 ⟨x, hx, rfl⟩).lt_of_ne hne
     exact hbound (f x) (mem_insert_of_mem _ ⟨⟨x, ⟨hx, h⟩, rfl⟩, hlt⟩)
+
+/-- For subsets `s, t` of `ℕ`, `s \ t` is finite if and only if all sufficiently large elements
+of `s` belong to `t`. -/
+theorem finite_sdiff_iff_exists_forall_ge {s t : Set ℕ} :
+    (s \ t).Finite ↔ ∃ b : ℕ, ∀ n, b ≤ n → n ∈ s → n ∈ t := by
+  rw [← Filter.eventually_atTop, ← Nat.cofinite_eq_atTop, Filter.eventually_cofinite]
+  simp only [not_imp]
+  rfl
 
 end Set
 
