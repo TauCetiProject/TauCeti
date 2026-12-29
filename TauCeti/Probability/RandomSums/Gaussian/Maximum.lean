@@ -9,6 +9,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Algebra.Order.Field.SquareGap
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -99,10 +100,8 @@ theorem IsStandardGaussianLaw.eLpNorm_excess_two_le (hν : IsStandardGaussianLaw
     eLpNorm (fun z ↦ max (‖z‖ - t) 0) 2 ν ≤ ENNReal.ofReal (exp (-t ^ 2 / 4)) := by
   have := hν.isProbabilityMeasure
   have hid := hν.memLp_id (p := 2) ENNReal.ofNat_ne_top
-  have hm : MemLp (fun z ↦ max (‖z‖ - t) 0) 2 ν := by
-    refine hid.mono (by fun_prop) (.of_forall fun z ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-    exact max_le (sub_le_self _ ht) (norm_nonneg _)
+  have hm : MemLp (fun z ↦ max (‖z‖ - t) 0) 2 ν :=
+    (hid.norm.sub (memLp_const t)).pos_part
   have hi : Integrable (fun z ↦ max (‖z‖ ^ 2 - t ^ 2) 0) ν :=
     (hid.norm.integrable_sq.sub (integrable_const _)).pos_part
   rw [hm.eLpNorm_two_eq_ofReal_sqrt_integral, show -t ^ 2 / 4 = -(t ^ 2 / 2) / 2 by ring,
@@ -115,7 +114,7 @@ theorem IsStandardGaussianLaw.eLpNorm_excess_two_le (hν : IsStandardGaussianLaw
   · rw [max_eq_right (sub_nonpos.mpr hz), zero_pow two_ne_zero]
     exact le_max_right _ _
   · rw [max_eq_left (sub_nonneg.mpr hz)]
-    exact le_max_of_le_left (by nlinarith [mul_nonneg ht (sub_nonneg.mpr hz)])
+    exact le_max_of_le_left (sub_sq_le_sq_sub_sq ht hz)
 
 /-- **Expected maximum of squared standard Gaussian moduli.** If each of `g₁, …, g_N` has a
 standard Gaussian law over `𝕜`, then `E maxᵢ ‖gᵢ‖² ≤ log N / ((1 + ‖I‖) / 2) + 1`.

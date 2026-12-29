@@ -24,11 +24,12 @@ The converse estimates are `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le` fo
 norms and `TauCeti.TypeCotype.eLpNorm_mul_cot_le_cot` for cotype two, since a standard
 Gaussian has second moment one.
 
-We extend the real-sign argument of
-`TauCeti.Analysis.Normed.Module.GaussianSum.Cotype.LogarithmicComparison` to both scalar
-fields. After splitting the moduli with `MeasureTheory.Measure.lawNorm_le_add_excess`,
-randomized synthesis controls the excess by the original Gaussian norm times an
-exponentially decreasing factor.
+We extend the real-sign argument of Tau Ceti PR #69980 to both scalar fields.
+`MeasureTheory.Measure.lawNorm_le_add_excess` splits the Gaussian moduli at a threshold `t`.
+Randomized synthesis bounds the excess contribution by `C exp (-t² / 4)` times the
+Gaussian norm. Taking `t = 2 √(log (2 C))` lets us absorb half of that norm.
+`TauCeti.Analysis.Normed.Module.GaussianSum.Cotype.LogarithmicComparison` specializes
+these bounds to real signs.
 
 ## References
 
