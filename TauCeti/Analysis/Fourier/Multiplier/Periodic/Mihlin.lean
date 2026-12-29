@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Mihlin.Isotropic
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic.DyadicBlock
 import TauCeti.Analysis.Fourier.Multiplier.HatExtension.Mihlin
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
@@ -125,20 +126,18 @@ theorem eLpNorm_sum_fourier_smul_le_of_radBound_bwdDiff {T : ℝ} [Fact (0 < T)]
         haarAddCircle := by
   let C : Finset (Fin 1) → ℝ≥0 := fun B ↦ if B = ∅ then C₀ else C₁
   have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
-  have hnorm (k : Fin 1 → ℤ) : ‖latticePoint k‖ = |(k 0 : ℝ)| := by
-    simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
   have ha : ∀ B, RadBound p (range fun k ↦
       ‖latticePoint k‖ ^ B.card • inwardDifference (fun k : Fin 1 → ℤ ↦ a (k 0)) B k) (C B) := by
     intro B
     have hB : B = ∅ ∨ B = {0} := by simpa [huniv] using Finset.mem_univ B
     rcases hB with rfl | rfl
     · refine h₀.mono ?_ le_rfl
-      rintro _ ⟨k, rfl⟩
-      exact ⟨k 0, by simp⟩
+      simpa [Function.comp_def] using range_comp_subset_range (fun k : Fin 1 → ℤ ↦ k 0) a
     · refine h₁.mono ?_ le_rfl
-      rintro _ ⟨k, rfl⟩
-      refine ⟨k 0, ?_⟩
-      simp [inwardDifference_singleton, bwdDiff_apply, hnorm]
+      simpa [inwardDifference_singleton, bwdDiff_apply, EuclideanSpace.norm_fin_one,
+        Function.comp_def] using
+        range_comp_subset_range (fun k : Fin 1 → ℤ ↦ k 0)
+          (fun k : ℤ ↦ |(k : ℝ)| • bwdDiff (Int.sign k) a k)
   refine (UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique (m := fun k ↦ a k)
     (eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference hp hX hY ha) s c).trans
     (mul_le_mul_left (le_of_eq ?_) _)
