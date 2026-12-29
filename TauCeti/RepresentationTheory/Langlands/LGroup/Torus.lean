@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.DualBasis
 public import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Diagonalizable
+import Mathlib.Tactic.DSimpPercent
 
 /-!
 # L-groups of tori
@@ -41,6 +42,10 @@ and the L-group is a direct product.
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup_torus`: the L-group of a torus is a topological
   group.
+* `TauCeti.Langlands.LGroup.continuous_inducedTorusMulEquiv`,
+  `TauCeti.Langlands.LGroup.continuous_inducedTorusMulEquiv_symm`, and the same for
+  `weilRestrictionMulEquiv` and `rankOneTorusMulEquiv`: for a topological ring of coefficients the
+  three isomorphisms are isomorphisms of topological groups.
 
 ## References
 
@@ -96,12 +101,13 @@ theorem inducedTorusMulEquiv_right (x : LGroup (T.dualAction R) A) :
     (inducedTorusMulEquiv A b hb x).right = x.right :=
   permutationMulEquiv_right ..
 
+-- Here and below, `dsimp%` reduces the bundled carrier in the statement, so that `simp` can use it.
 /-- The point with prescribed units takes these units on the dual basis of cocharacters. -/
 @[simp]
 theorem inducedTorusMulEquiv_symm_left_single
     (x : (S → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k) (s : S) :
-    ((inducedTorusMulEquiv (R := R) A b hb).symm x).left.ofConv
-      (MonoidAlgebra.single (.ofAdd (cocharacterBasis b s)) 1) = x.left s :=
+    dsimp% only (((inducedTorusMulEquiv (R := R) A b hb).symm x).left.ofConv
+      (MonoidAlgebra.single (.ofAdd (cocharacterBasis b s)) 1) = x.left s) :=
   permutationMulEquiv_symm_left_single ..
 
 @[simp]
@@ -109,6 +115,18 @@ theorem inducedTorusMulEquiv_symm_right
     (x : (S → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k) :
     ((inducedTorusMulEquiv (R := R) A b hb).symm x).right = x.right :=
   permutationMulEquiv_symm_right ..
+
+/-- The isomorphism `inducedTorusMulEquiv` is continuous. -/
+@[fun_prop]
+theorem continuous_inducedTorusMulEquiv [TopologicalSpace A] :
+    Continuous (inducedTorusMulEquiv (R := R) A b hb) :=
+  continuous_permutationMulEquiv ..
+
+/-- The inverse of `inducedTorusMulEquiv` is continuous if `A` is a topological ring. -/
+@[fun_prop]
+theorem continuous_inducedTorusMulEquiv_symm [TopologicalSpace A] [IsTopologicalSemiring A] :
+    Continuous (inducedTorusMulEquiv (R := R) A b hb).symm :=
+  continuous_permutationMulEquiv_symm ..
 
 end Induced
 
@@ -146,8 +164,8 @@ of `τ`. -/
 theorem weilRestrictionMulEquiv_symm_left_single
     (x : ((B →ₐ[k] AlgebraicClosure k) → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k)
     (τ : B →ₐ[k] AlgebraicClosure k) :
-    ((weilRestrictionMulEquiv (R := R) A B).symm x).left.ofConv (MonoidAlgebra.single
-      (.ofAdd (cocharacterBasis (multiplicativeGroupCharacterBasis k B) τ)) 1) = x.left τ :=
+    dsimp% only (((weilRestrictionMulEquiv (R := R) A B).symm x).left.ofConv (MonoidAlgebra.single
+      (.ofAdd (cocharacterBasis (multiplicativeGroupCharacterBasis k B) τ)) 1) = x.left τ) :=
   inducedTorusMulEquiv_symm_left_single ..
 
 @[simp]
@@ -155,6 +173,18 @@ theorem weilRestrictionMulEquiv_symm_right
     (x : ((B →ₐ[k] AlgebraicClosure k) → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k) :
     ((weilRestrictionMulEquiv (R := R) A B).symm x).right = x.right :=
   inducedTorusMulEquiv_symm_right ..
+
+/-- The isomorphism `weilRestrictionMulEquiv` is continuous. -/
+@[fun_prop]
+theorem continuous_weilRestrictionMulEquiv [TopologicalSpace A] :
+    Continuous (weilRestrictionMulEquiv (k := k) (R := R) A B) :=
+  continuous_inducedTorusMulEquiv ..
+
+/-- The inverse of `weilRestrictionMulEquiv` is continuous if `A` is a topological ring. -/
+@[fun_prop]
+theorem continuous_weilRestrictionMulEquiv_symm [TopologicalSpace A] [IsTopologicalSemiring A] :
+    Continuous (weilRestrictionMulEquiv (k := k) (R := R) A B).symm :=
+  continuous_inducedTorusMulEquiv_symm ..
 
 end WeilRestriction
 
@@ -189,8 +219,8 @@ theorem rankOneTorusMulEquiv_right (x : LGroup (T.dualAction R) A) :
 @[simp]
 theorem rankOneTorusMulEquiv_symm_left_single
     (x : Aˣ ⋊[(zpowMulAut Aˣ).comp T.dualSign] Field.absoluteGaloisGroup k) :
-    ((rankOneTorusMulEquiv (R := R) A v).symm x).left.ofConv
-      (MonoidAlgebra.single (.ofAdd (v default)) 1) = x.left :=
+    dsimp% only (((rankOneTorusMulEquiv (R := R) A v).symm x).left.ofConv
+      (MonoidAlgebra.single (.ofAdd (v default)) 1) = x.left) :=
   signMulEquiv_symm_left_single ..
 
 @[simp]
@@ -198,6 +228,18 @@ theorem rankOneTorusMulEquiv_symm_right
     (x : Aˣ ⋊[(zpowMulAut Aˣ).comp T.dualSign] Field.absoluteGaloisGroup k) :
     ((rankOneTorusMulEquiv (R := R) A v).symm x).right = x.right :=
   signMulEquiv_symm_right ..
+
+/-- The isomorphism `rankOneTorusMulEquiv` is continuous. -/
+@[fun_prop]
+theorem continuous_rankOneTorusMulEquiv [TopologicalSpace A] :
+    Continuous (rankOneTorusMulEquiv (R := R) A v) :=
+  continuous_signMulEquiv ..
+
+/-- The inverse of `rankOneTorusMulEquiv` is continuous if `A` is a topological ring. -/
+@[fun_prop]
+theorem continuous_rankOneTorusMulEquiv_symm [TopologicalSpace A] [IsTopologicalSemiring A] :
+    Continuous (rankOneTorusMulEquiv (R := R) A v).symm :=
+  continuous_signMulEquiv_symm ..
 
 end RankOne
 

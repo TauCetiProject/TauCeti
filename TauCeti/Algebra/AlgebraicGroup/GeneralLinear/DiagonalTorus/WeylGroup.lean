@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Relabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The scheme-theoretic Weyl group of the diagonal torus of `GL_N`
@@ -24,10 +25,10 @@ normalizes `T` scheme-theoretically and acts on `X` by relabelling the coordinat
 (`TauCeti.SplitTorus.characterRelabel`). If the spectrum of `R` is connected, these are the only
 elements of the Weyl group: if `m` conjugates the generic diagonal matrix `diag(t₁, …, t_N)` over
 `R[X]` to the diagonal matrix of the images `w(tᵢ)`, then a nonzero entry `mᵢⱼ` of `m`
-forces `w(tᵢ) = tⱼ`, and every row of `m` has a nonzero entry. So the Weyl group of the diagonal
-torus of `GL_N` is the symmetric group on the coordinates, over every connected base. This includes
-`𝔽₂`, where the group of rational diagonal matrices is trivial, so that the Weyl group is not
-visible on the rational points of the torus alone.
+forces `w(tᵢ) = tⱼ`, and `m` has a nonzero entry in every position `(i, σ i)` for some permutation
+`σ`. So the Weyl group of the diagonal torus of `GL_N` is the symmetric group on the coordinates,
+over every connected base. This includes `𝔽₂`, where the group of rational diagonal matrices is
+trivial, so that the Weyl group is not visible on the rational points of the torus alone.
 
 Consequently the formal character of every finite-dimensional rational representation of `GL_N`
 over a field, restricted to the diagonal torus, is a symmetric Laurent polynomial: it is invariant
@@ -302,17 +303,10 @@ theorem exists_characterRelabel_eq_of_mem_weylGroup_diagonalTorusCoordinateMap
       Function.comp_apply, Algebra.algebraMap_self, RingHom.id_apply,
       MonoidAlgebra.single_mul_single, one_mul, mul_one] at hc
     exact (MonoidAlgebra.single_left_injective hij hc).symm
-  -- Every row of the invertible matrix `m` has a nonzero entry.
-  have hrow (i : Fin N) : ∃ j, m i j ≠ 0 := by
-    by_contra! h
-    exact m.isUnit.map Matrix.detMonoidHom |>.ne_zero (Matrix.det_eq_zero_of_row_eq_zero i h)
-  choose f hf using hrow
-  have hfinj : Function.Injective f := fun i i' h ↦ by
-    have := w.injective ((hent (hf i)).trans (h ▸ (hent (hf i')).symm))
-    simpa using Finsupp.single_left_injective one_ne_zero (Multiplicative.ofAdd.injective this)
-  let ρ := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hfinj)
+  -- As `det m ≠ 0`, some permutation picks a nonzero entry of `m` in every row.
+  obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_ne_zero_of_det_ne_zero m.det_ne_zero
   -- The coordinate characters generate the character lattice.
-  refine ⟨ρ, MulEquiv.ext fun x ↦ ?_⟩
+  refine ⟨σ.symm, MulEquiv.ext fun x ↦ ?_⟩
   obtain ⟨f, rfl⟩ : ∃ f, Multiplicative.ofAdd f = x := ⟨x.toAdd, rfl⟩
   induction f using Finsupp.induction_linear with
   | zero => simp
@@ -320,7 +314,7 @@ theorem exists_characterRelabel_eq_of_mem_weylGroup_diagonalTorusCoordinateMap
   | single a n =>
     obtain ⟨i⟩ := a
     rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, map_zpow,
-      characterRelabel_permCongr_single, hent (hf i), Equiv.ofBijective_apply]
+      characterRelabel_permCongr_single, hent (by simpa using hσ (σ.symm i))]
 
 /-- Over a connected base, **the Weyl group of the diagonal torus of `GL_N` consists exactly of the
 coordinate relabellings.** -/

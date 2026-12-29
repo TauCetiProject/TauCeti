@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.ToMultiplicative
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Rational
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 
 /-!
 # The dual group of a torus with its Galois action
@@ -87,17 +87,12 @@ theorem dualAction_eq_one_iff [Nontrivial R] :
 defined over a finite extension. -/
 theorem isOpen_ker_dualAction :
     IsOpen ((T.dualAction R).ker : Set (Field.absoluteGaloisGroup k)) := by
-  have := cocharacterLattice_module_finite T
-  have : (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).IsSmooth :=
-    (Representation.isSmooth_iff _).2 fun y ↦ by
-      convert stabilizer_cocharacterLattice_isOpen _ y using 1
-      ext σ
-      simp only [SetLike.mem_coe, Representation.mem_stabilizer, MulAction.mem_stabilizer_iff,
-        cocharacterLattice_smul_def]
-  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) (Representation.IsSmooth.isOpen_ker
-    (ρ := cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)))
-  refine MonoidHom.ker_le_ker_diagonalizableAction _ R (MulEquiv.ext fun y ↦ ?_)
-  simp [MonoidHom.mem_ker.1 hσ]
+  have h : galoisLatticeProperty k (cocharacterLatticeRepresentation T) := by
+    simpa only [cocharacterLatticeFunctor_obj_obj] using
+      (cocharacterLatticeFunctor.obj (.op T)).property
+  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) ((galoisLatticeProperty_iff_isOpen_ker k _).1 h).2
+  rw [Rep.of_ρ, MonoidHom.mem_ker] at hσ
+  exact MonoidHom.ker_le_ker_diagonalizableAction _ R (MulEquiv.ext fun y ↦ by simp [hσ])
 
 section Sign
 

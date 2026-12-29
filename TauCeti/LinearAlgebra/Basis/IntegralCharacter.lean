@@ -40,9 +40,16 @@ theorem charEquiv_apply (χ : Multiplicative Y →* M) (s : S) :
     v.charEquiv M χ s = χ (ofAdd (v s)) := by
   simp [charEquiv]
 
+/-- The homomorphism with prescribed values on the basis, evaluated at a general element of the
+lattice through its coordinates. -/
+theorem charEquiv_symm_apply_ofAdd (c : S → M) (y : Y) :
+    (v.charEquiv M).symm c (ofAdd y) = (v.repr y).prod fun s n ↦ c s ^ n := by
+  rw [← TauCeti.freeAbelianCharEquiv_symm_apply_ofAdd]
+  simp [charEquiv]
+
 /-- The homomorphism with prescribed values takes these values on the basis. -/
 @[simp]
-theorem charEquiv_symm_apply_ofAdd (c : S → M) (s : S) :
+theorem charEquiv_symm_apply_ofAdd_self (c : S → M) (s : S) :
     (v.charEquiv M).symm c (ofAdd (v s)) = c s := by
   rw [← charEquiv_apply, MulEquiv.apply_symm_apply]
 

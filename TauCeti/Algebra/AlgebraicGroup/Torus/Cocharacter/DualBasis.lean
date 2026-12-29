@@ -65,6 +65,18 @@ theorem cocharacterLatticeLinearEquivDual_cocharacterBasis [DecidableEq S] (s t 
   rw [← characterCocharacterPairing_apply, ← LinearMap.flip_apply, cocharacterBasis,
     LinearMap.apply_leftDualBasis]
 
+/-- The coordinates of a cocharacter in the dual basis are its values on the basis of
+characters. -/
+@[simp]
+theorem cocharacterBasis_repr_apply
+    (y : cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) (s : S) :
+    (cocharacterBasis b).repr y s =
+      cocharacterLatticeLinearEquivDual (toMultiplicativeTypeCommHopfAlgCat T) y (b s) := by
+  let _ := Classical.decEq S
+  have := Module.Finite.finite_basis b
+  rw [cocharacterBasis, LinearMap.leftDualBasis_repr_apply, LinearMap.flip_apply,
+    characterCocharacterPairing_apply]
+
 /-- **The Galois action on the dual of a permuted basis.** If the absolute Galois group permutes the
 basis `b` of characters, it permutes the dual basis in the same way. -/
 theorem cocharacterGaloisRepresentation_cocharacterBasis
