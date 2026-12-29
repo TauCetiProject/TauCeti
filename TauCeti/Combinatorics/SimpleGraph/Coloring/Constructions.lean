@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
+import Mathlib.Basic.Finite.Sum
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
@@ -29,7 +30,8 @@ A graph with no edge between a set of vertices and its complement can be coloure
 separately (`SimpleGraph.colorable_iff_induce_and_induce_compl`).
 In any graph, the colourings by a disjoint union `α ⊕ β` that use `α` exactly on a set `S` of
 vertices are the pairs of a colouring of `G[S]` by `α` and one of `G[Sᶜ]` by `β`
-(`SimpleGraph.Coloring.sumFiberEquiv`).
+(`SimpleGraph.Coloring.sumFiberEquiv`), and summing over `S` counts all colourings by `α ⊕ β`
+(`SimpleGraph.natCard_coloring_sum`).
 
 If the finite colour type of a colouring also indexes a clique, the colouring is optimal
 and the graph can be coloured with as many colours as its clique number
@@ -215,5 +217,21 @@ theorem sumFiberEquiv_symm_apply_of_notMem {S : Set V}
   simpa using (inr_sumFiberEquiv_snd_apply ((sumFiberEquiv G S).symm C) ⟨v, hv⟩).symm
 
 end Coloring
+
+variable (G) in
+/-- The number of proper colourings of `G` by a disjoint union `α ⊕ β` of two finite sets of colours
+is the sum, over the sets `S` of vertices, of the number of proper colourings of `G[S]` by `α` times
+that of `G[Sᶜ]` by `β`. -/
+theorem natCard_coloring_sum {α β : Type*} [Fintype V] [Finite α] [Finite β] :
+    Nat.card (G.Coloring (α ⊕ β)) =
+      ∑ S : Finset V, Nat.card ((G.induce (S : Set V)).Coloring α) *
+        Nat.card ((G.induce (S : Set V)ᶜ).Coloring β) := by
+  classical
+  have : Finite (G.Coloring (α ⊕ β)) := Finite.of_injective _ DFunLike.coe_injective
+  rw [Nat.card_congr (Equiv.sigmaFiberEquiv fun C : G.Coloring (α ⊕ β) ↦
+    {v | (C v).isLeft}).symm, Nat.card_sigma]
+  refine (Fintype.sum_equiv Fintype.finsetEquivSet _ _ fun S ↦ ?_).symm
+  rw [Fintype.finsetEquivSet_apply, Nat.card_congr (Coloring.sumFiberEquiv G (S : Set V)),
+    Nat.card_prod]
 
 end SimpleGraph

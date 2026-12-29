@@ -48,6 +48,9 @@ that orientation.
   is `SimpleGraph.Coloring.sourceSink`.
 * `SimpleGraph.exists_isAcyclic_orientation_of_colorable`: a `k`-colourable graph has an acyclic
   orientation in which every directed path has fewer than `k` arcs.
+* `SimpleGraph.IsIndepSet.bijOn_orientation_comap_induce_compl`: for an independent set `S`, an
+  acyclic orientation of `G[Sᶜ]` extends uniquely to one of `G` in which every vertex of `S` is a
+  source.
 * `SimpleGraph.colorable_of_forall_length_lt`: the theorem of Gallai, Roy and Vitaver; a graph
   with an orientation whose directed paths without repeated vertices have fewer than `k` arcs is
   `k`-colourable.
@@ -134,6 +137,42 @@ theorem exists_isAcyclic_orientation_of_colorable {k : ℕ} (hk : G.Colorable k)
   obtain ⟨C⟩ := hk
   exact ⟨C.orientation, C.isAcyclic_orientation, fun _ _ p _ ↦ by
     simpa using C.length_lt_card_of_path_orientation p⟩
+
+/-- If `S` is independent, restriction to the vertices outside `S` is a bijection from the acyclic
+orientations of `G` in which every vertex of `S` is a source onto the acyclic orientations of
+`G[Sᶜ]`. -/
+theorem IsIndepSet.bijOn_orientation_comap_induce_compl {S : Set V} (hS : G.IsIndepSet S) :
+    Set.BijOn (Orientation.comap (Embedding.induce Sᶜ).toHom)
+      {o : Orientation G | TauCeti.Quiver.IsAcyclic (OrientedQuiver G o) ∧
+        ∀ d : G.Dart, d.fst ∈ S → d ∈ o}
+      {o | TauCeti.Quiver.IsAcyclic (OrientedQuiver (G.induce Sᶜ) o)} := by
+  classical
+  refine ⟨fun o ho ↦ ?_, fun o₁ h₁ o₂ h₂ h ↦ ?_, fun o ho ↦ ?_⟩
+  · exact (OrientedQuiver.map (Embedding.induce Sᶜ).toHom
+      fun d hd ↦ by simpa using hd).isAcyclic_of_codomain ho.1
+  · ext d
+    by_cases hf : d.fst ∈ S
+    · exact iff_of_true (h₁.2 d hf) (h₂.2 d hf)
+    by_cases hs : d.snd ∈ S
+    · exact iff_of_false ((o₁.symm_mem_iff_notMem d).1 (h₁.2 d.symm hs))
+        ((o₂.symm_mem_iff_notMem d).1 (h₂.2 d.symm hs))
+    simpa using SetLike.ext_iff.1 h ⟨(⟨d.fst, hf⟩, ⟨d.snd, hs⟩), d.adj⟩
+  · -- Put the vertices of `S` below all others in a linear order that induces `o`.
+    obtain ⟨_, rfl⟩ := (OrientedQuiver.isAcyclic_iff_exists_ofLinearOrder_eq _ o).1 ho
+    let C : G.Coloring (WithBot ↥Sᶜ) :=
+      Coloring.mk (fun v ↦ if h : v ∈ S then ⊥ else ((⟨v, h⟩ : ↥Sᶜ) : WithBot ↥Sᶜ)) <| by
+        intro v w hvw
+        by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
+        · exact absurd hvw (hS hv hw hvw.ne)
+        all_goals simp [hv, hw, hvw.ne]
+    have hC (v : V) : C v = if h : v ∈ S then ⊥ else ((⟨v, h⟩ : ↥Sᶜ) : WithBot ↥Sᶜ) := rfl
+    refine ⟨C.orientation, ⟨C.isAcyclic_orientation, fun d hd ↦ ?_⟩, ?_⟩
+    · have hs : d.snd ∉ S := fun hs ↦ hS hd hs d.fst_ne_snd d.adj
+      simp [hC, hd, hs]
+    · ext d
+      have hf : (d.fst : V) ∉ S := d.fst.property
+      have hs : (d.snd : V) ∉ S := d.snd.property
+      simp [hC, hf, hs]
 
 /-- **The theorem of Gallai, Roy and Vitaver.** If every directed path without repeated vertices in
 an orientation of `G` has fewer than `k` arcs, then `G` is `k`-colourable. No finiteness of `V` is

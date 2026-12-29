@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Basic
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 public import TauCeti.RepresentationTheory.Quiver.Symmetrify
 import Mathlib.Combinatorics.Quiver.Cast
-import Mathlib.Order.Extension.Linear
+import TauCeti.Order.Extension.Linear
 
 /-!
 # Orienting a simple graph and recovering its doubled quiver
@@ -428,16 +428,16 @@ theorem isAcyclic_iff_exists_ofLinearOrder_eq :
   refine ⟨fun h ↦ ?_, ?_⟩
   · -- Extend the reachability order of the oriented quiver to a linear order.
     let _ : PartialOrder V :=
-      { le a b := Nonempty (Path (vertex G o a) (vertex G o b))
-        le_refl _ := ⟨.nil⟩
-        le_trans _ _ _ := fun ⟨p⟩ ⟨q⟩ ↦ ⟨p.comp q⟩
+      { le a b := Reachable (vertex G o a) (vertex G o b)
+        le_refl _ := .refl _
+        le_trans _ _ _ := .trans
         le_antisymm _ _ := fun ⟨p⟩ ⟨q⟩ ↦ (vertexEquiv G o).injective (h.eq_of_paths p q) }
-    -- By definition of this order, `a ≤ b` means that there is a path from `a` to `b`.
-    have hle (d : G.Dart) (hd : d ∈ o) : d.fst ≤ d.snd := Nonempty.intro (arrow G o d.adj hd).toPath
-    -- `LinearExtension V` is a type synonym of `V`, and `toLinearExtension` is the identity map.
-    have hinj : Function.Injective (toLinearExtension (α := V)) := fun _ _ h ↦ h
+    -- By definition of this order, `a ≤ b` means that `b` is reachable from `a`.
+    have hle (d : G.Dart) (hd : d ∈ o) : d.fst ≤ d.snd := (arrow G o d.adj hd).reachable
+    have hinj : Function.Injective (toLinearExtension (α := V)) := by
+      simpa only [coe_linearExtensionEquiv] using (linearExtensionEquiv (S := V)).injective
     have hlt (d : G.Dart) (hd : d ∈ o) : toLinearExtension d.fst < toLinearExtension d.snd :=
-      (toLinearExtension.monotone (hle d hd)).lt_of_ne (hinj.ne d.fst_ne_snd)
+      strictMono_toLinearExtension ((hle d hd).lt_of_ne d.fst_ne_snd)
     -- The order lifted along `toLinearExtension` compares images, by definition.
     have hmem (d : G.Dart) :
         d ∈ @Orientation.ofLinearOrder V G (LinearOrder.lift' toLinearExtension hinj) ↔

@@ -19,11 +19,12 @@ evaluation `T_M(2, 0)`, and the complete graph on `n` vertices has `n!` acyclic 
 
 The proof compares two recursions over the independent sets `S` of vertices. Restricting to the
 vertices outside `S` is a bijection from the acyclic orientations of `G` in which every vertex of
-`S` is a source onto the acyclic orientations of `G[Sᶜ]`. An acyclic orientation of a nonempty
-finite graph has a source, so by inclusion–exclusion over the sets of sources the numbers `a` of
-acyclic orientations satisfy `∑_S (-1)^|S| a(G[Sᶜ]) = 0`. The addition formula for the chromatic
-polynomial at `0 = 1 + (-1)` is the same recursion for `(-1)^n P_G(-1)`, because `P_{G[S]}(1)` is
-`1` when `S` is independent and `0` otherwise.
+`S` is a source onto the acyclic orientations of `G[Sᶜ]`
+(`SimpleGraph.IsIndepSet.bijOn_orientation_comap_induce_compl`). An acyclic orientation of a
+nonempty finite graph has a source, so by inclusion–exclusion over the sets of sources the numbers
+`a` of acyclic orientations satisfy `∑_S (-1)^|S| a(G[Sᶜ]) = 0`. The addition formula for the
+chromatic polynomial at `0 = 1 + (-1)` is the same recursion for `(-1)^n P_G(-1)`, because
+`P_{G[S]}(1)` is `1` when `S` is independent and `0` otherwise.
 
 This is the plan of Lass's note cited below, where the two recursions are identities between
 generating functions in the algebra of set functions. With `T_S` the product of the variables of the
@@ -62,42 +63,6 @@ universe u
 namespace SimpleGraph
 
 variable {V : Type u} (G : SimpleGraph V)
-
-/-- If `S` is independent, restriction to the vertices outside `S` is a bijection from the acyclic
-orientations of `G` in which every vertex of `S` is a source onto the acyclic orientations of
-`G[Sᶜ]`. -/
-private lemma bijOn_comap_induce_compl {S : Set V} (hS : G.IsIndepSet S) :
-    Set.BijOn (Orientation.comap (Embedding.induce Sᶜ).toHom)
-      {o : Orientation G | TauCeti.Quiver.IsAcyclic (OrientedQuiver G o) ∧
-        ∀ d : G.Dart, d.fst ∈ S → d ∈ o}
-      {o | TauCeti.Quiver.IsAcyclic (OrientedQuiver (G.induce Sᶜ) o)} := by
-  classical
-  refine ⟨fun o ho ↦ ?_, fun o₁ h₁ o₂ h₂ h ↦ ?_, fun o ho ↦ ?_⟩
-  · exact (OrientedQuiver.map (Embedding.induce Sᶜ).toHom
-      fun d hd ↦ by simpa using hd).isAcyclic_of_codomain ho.1
-  · ext d
-    by_cases hf : d.fst ∈ S
-    · exact iff_of_true (h₁.2 d hf) (h₂.2 d hf)
-    by_cases hs : d.snd ∈ S
-    · exact iff_of_false ((o₁.symm_mem_iff_notMem d).1 (h₁.2 d.symm hs))
-        ((o₂.symm_mem_iff_notMem d).1 (h₂.2 d.symm hs))
-    simpa using SetLike.ext_iff.1 h ⟨(⟨d.fst, hf⟩, ⟨d.snd, hs⟩), d.adj⟩
-  · -- Put the vertices of `S` below all others in a linear order that induces `o`.
-    obtain ⟨_, rfl⟩ := (OrientedQuiver.isAcyclic_iff_exists_ofLinearOrder_eq _ o).1 ho
-    let C : G.Coloring (WithBot ↥Sᶜ) :=
-      Coloring.mk (fun v ↦ if h : v ∈ S then ⊥ else ((⟨v, h⟩ : ↥Sᶜ) : WithBot ↥Sᶜ)) <| by
-        intro v w hvw
-        by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
-        · exact absurd hvw (hS hv hw hvw.ne)
-        all_goals simp [hv, hw, hvw.ne]
-    have hC (v : V) : C v = if h : v ∈ S then ⊥ else ((⟨v, h⟩ : ↥Sᶜ) : WithBot ↥Sᶜ) := rfl
-    refine ⟨C.orientation, ⟨C.isAcyclic_orientation, fun d hd ↦ ?_⟩, ?_⟩
-    · have hs : d.snd ∉ S := fun hs ↦ hS hd hs d.fst_ne_snd d.adj
-      simp [hC, hd, hs]
-    · ext d
-      have hf : (d.fst : V) ∉ S := d.fst.property
-      have hs : (d.snd : V) ∉ S := d.snd.property
-      simp [hC, hf, hs]
 
 open Classical in
 /-- An acyclic orientation of a finite nonempty graph has a source, so the alternating sum over its
@@ -142,7 +107,7 @@ private lemma sum_ncard_isAcyclic_orientation_induce_compl [Fintype V] [Nonempty
           ∑ o : Orientation G with TauCeti.Quiver.IsAcyclic (OrientedQuiver G o),
             (-1 : ℤ) ^ #S * (if ∀ d : G.Dart, d.fst ∈ (S : Set V) → d ∈ o then 1 else 0) := by
       refine sum_congr rfl fun S hS ↦ ?_
-      rw [← (G.bijOn_comap_induce_compl (mem_filter.1 hS).2).ncard_eq, ← mul_sum, sum_boole,
+      rw [← (mem_filter.1 hS).2.bijOn_orientation_comap_induce_compl.ncard_eq, ← mul_sum, sum_boole,
         filter_filter, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
     _ = 0 := by
       rw [sum_comm]
@@ -183,7 +148,7 @@ theorem ncard_isAcyclic_orientation [Finite V] [Fintype G.edgeSet] :
       have h := sub_eq_zero.2 <| (G.sum_ncard_isAcyclic_orientation_induce_compl).trans
         (mul_eq_zero_of_right ((-1) ^ n) G.sum_eval_neg_one_chromaticPolynomial_induce_compl).symm
       rw [mul_sum, ← sum_sub_distrib, sum_eq_single_of_mem ∅ (by simp) fun S _ hne ↦ ?_,
-        sub_eq_zero, ← (G.bijOn_comap_induce_compl (by simp)).ncard_eq] at h
+        sub_eq_zero, ← (IsIndepSet.bijOn_orientation_comap_induce_compl (by simp)).ncard_eq] at h
       · have e : G.induce ((∅ : Finset V) : Set V)ᶜ ≃g G := by
           rw [coe_empty, Set.compl_empty]
           exact induceUnivIso G

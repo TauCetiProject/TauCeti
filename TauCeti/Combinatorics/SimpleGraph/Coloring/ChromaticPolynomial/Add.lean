@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Basic.Finite.Prod
-import Mathlib.Basic.Finite.Sum
-import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
@@ -18,7 +15,8 @@ import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 A proper colouring of a graph `G` by the disjoint union of two sets of colours splits the vertices
 into the set `S` coloured from the first set and its complement, and restricts to proper colourings
 of the induced subgraphs `G[S]` and `G[Sᶜ]`; any two such colourings arise from exactly one
-colouring of `G`. Counting colourings gives the addition formula
+colouring of `G`. Counting colourings (`SimpleGraph.natCard_coloring_sum`) gives the addition
+formula
 
 `P_G(a + b) = ∑_S P_{G[S]}(a) P_{G[Sᶜ]}(b)`,
 
@@ -28,8 +26,6 @@ subgraphs behave like a sequence of polynomials of binomial type.
 
 ## Main statements
 
-* `SimpleGraph.natCard_coloring_sum`: the number of proper colourings by a disjoint union of two
-  sets of colours.
 * `SimpleGraph.eval_add_chromaticPolynomial`: the addition formula.
 
 ## References
@@ -48,22 +44,7 @@ open Finset Polynomial
 
 namespace SimpleGraph
 
-variable {V α β : Type*} (G : SimpleGraph V)
-
-/-- The number of proper colourings of `G` by a disjoint union `α ⊕ β` of two finite sets of colours
-is the sum, over the sets `S` of vertices, of the number of proper colourings of `G[S]` by `α` times
-that of `G[Sᶜ]` by `β`. -/
-theorem natCard_coloring_sum [Fintype V] [Finite α] [Finite β] :
-    Nat.card (G.Coloring (α ⊕ β)) =
-      ∑ S : Finset V, Nat.card ((G.induce (S : Set V)).Coloring α) *
-        Nat.card ((G.induce (S : Set V)ᶜ).Coloring β) := by
-  classical
-  have : Finite (G.Coloring (α ⊕ β)) := Finite.of_injective _ DFunLike.coe_injective
-  rw [Nat.card_congr (Equiv.sigmaFiberEquiv fun C : G.Coloring (α ⊕ β) ↦
-    {v | (C v).isLeft}).symm, Nat.card_sigma]
-  refine (Fintype.sum_equiv Fintype.finsetEquivSet _ _ fun S ↦ ?_).symm
-  rw [Fintype.finsetEquivSet_apply, Nat.card_congr (Coloring.sumFiberEquiv G (S : Set V)),
-    Nat.card_prod]
+variable {V : Type*} (G : SimpleGraph V)
 
 /-- **The addition formula for the chromatic polynomial**:
 `P_G(a + b) = ∑_S P_{G[S]}(a) P_{G[Sᶜ]}(b)` for all integers `a` and `b`, the sum over the sets `S`
