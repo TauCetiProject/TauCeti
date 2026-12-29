@@ -225,42 +225,6 @@ theorem prod_prod_smoothedSiegelUnit {N A c : ℕ} [NeZero N] [NeZero A] (hc : O
       not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h12 h.2)
     simp only [hz, prod_const, card_range, zero_pow hA.ne']
 
-/-- For `c` prime to `A`, the last Kubert–Lang condition `12 ∣ gcd(12, A N) (c² - 1)` at level
-`A N` implies it at level `N`. Since `gcd(12, A N) ∣ A gcd(12, N)`, the factors `4` and `3` of `12`
-pass to level `N` when they are prime to `A`; if `2 ∣ A` then `c` is odd and `8 ∣ c² - 1`, and if
-`3 ∣ A` then `3 ∤ c` and `3 ∣ c² - 1`. -/
-private theorem twelve_dvd_gcd_mul_sq_sub_one_of_mul {N A c : ℕ} (hcA : c.Coprime A)
-    (h : (12 : ℤ) ∣ Nat.gcd 12 (A * N) * ((c : ℤ) ^ 2 - 1)) :
-    (12 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1) := by
-  have hAN : (Nat.gcd 12 (A * N) : ℤ) * ((c : ℤ) ^ 2 - 1) ∣
-      A * (Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1)) := by
-    rw [← mul_assoc]
-    refine mul_dvd_mul_right ?_ _
-    have : Nat.gcd 12 (A * N) ∣ A * Nat.gcd 12 N :=
-      (gcd_mul_dvd_mul_gcd 12 A N).trans (Nat.mul_dvd_mul_right (Nat.gcd_dvd_right 12 A) _)
-    exact_mod_cast this
-  have h4 : (4 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1) := by
-    by_cases h2 : 2 ∣ A
-    · -- `c` is odd, so `8 ∣ c² - 1`.
-      have hc : Odd (c : ℤ) := by
-        exact_mod_cast Nat.coprime_two_right.mp (hcA.coprime_dvd_right h2)
-      exact dvd_mul_of_dvd_right
-        (dvd_trans (by norm_num : (4 : ℤ) ∣ 8) (Int.eight_dvd_sq_sub_one_of_odd hc)) _
-    · have h4A : IsCoprime (4 : ℤ) A := Nat.isCoprime_iff_coprime.mpr
-        (Nat.Coprime.pow_left 2 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr h2))
-      exact h4A.dvd_of_dvd_mul_left ((dvd_trans (by norm_num) h).trans hAN)
-  have h3 : (3 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1) := by
-    by_cases h3A : 3 ∣ A
-    · -- `3 ∤ c`, so `3 ∣ c² - 1` by Fermat's little theorem.
-      have := Int.prime_dvd_pow_sub_one Nat.prime_three
-        (Nat.isCoprime_iff_coprime.mpr (hcA.coprime_dvd_right h3A))
-      exact dvd_mul_of_dvd_right (by exact_mod_cast this) _
-    · have h3A' : IsCoprime (3 : ℤ) A :=
-        Nat.isCoprime_iff_coprime.mpr ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr h3A)
-      exact h3A'.dvd_of_dvd_mul_left ((dvd_trans (by norm_num) h).trans hAN)
-  have h43 : IsCoprime (4 : ℤ) 3 := by norm_num [Int.isCoprime_iff_gcd_eq_one]
-  simpa using h43.mul_dvd h4 h3
-
 /-- **The distribution relation of the smoothed Siegel units on `X(A N)`, with the level-`N` unit
 pulled back.** For odd `c` prime to `A ≥ 1` and `a ∈ ℤ²`, the product of the smoothed Siegel units
 `c-g_{(a + N m)/(A N)}` of level `A N` over `m ∈ {0, …, A - 1}²` is the pullback along
