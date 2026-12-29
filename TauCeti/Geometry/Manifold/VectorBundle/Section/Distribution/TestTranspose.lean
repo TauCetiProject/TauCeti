@@ -210,27 +210,6 @@ private theorem integralDensityPairing_apply (t : BundleTest J F' W)
     integralDensityPairing t σ = integralDensity fun y ↦ σ y (t y) :=
   rfl
 
-private theorem integrableDensity_dualDensityTest_apply (φ : DualDensityTest I M F V)
-    (s : Cₛ^∞⟮I; F, V⟯) : IntegrableDensity fun x ↦ φ x (s x) := by
-  simpa only [BundleTest.toSection_apply] using s.integrableDensity_apply_apply
-    (BundleTest.toSection ℝ I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) φ)
-    (.inr (BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ φ)))
-
-/-- Pairing the dual-density tests with a fixed smooth section, as a linear map. -/
-private def dualDensityTestPairing (s : Cₛ^∞⟮I; F, V⟯) : DualDensityTest I M F V →ₗ[ℝ] ℝ where
-  toFun φ := integralDensity fun x ↦ φ x (s x)
-  map_add' φ ψ := by
-    rw [← integralDensity_add (integrableDensity_dualDensityTest_apply φ s)
-      (integrableDensity_dualDensityTest_apply ψ s)]
-    exact congrArg integralDensity (funext fun x ↦ by simp)
-  map_smul' c φ := by
-    rw [RingHom.id_apply, smul_eq_mul, ← integralDensity_smul]
-    exact congrArg integralDensity (funext fun x ↦ by simp)
-
-private theorem dualDensityTestPairing_apply (s : Cₛ^∞⟮I; F, V⟯) (φ : DualDensityTest I M F V) :
-    dualDensityTestPairing s φ = integralDensity fun x ↦ φ x (s x) :=
-  rfl
-
 /-- A real multiple `c • B` of a density transpose `B` of `A` is a density transpose of `c • A`. -/
 theorem IsTestDensityTranspose.smul (h : A.IsTestDensityTranspose B) (c : ℝ) :
     (c • A).IsTestDensityTranspose (c • B) := fun φ t ↦ by
@@ -247,7 +226,9 @@ theorem IsTestDensityTranspose.add {A' : BundleTest J F' W →ₗ[ℝ] Cₛ^∞�
       Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯}
     (h : A.IsTestDensityTranspose B) (h' : A'.IsTestDensityTranspose B') :
     (A + A').IsTestDensityTranspose (B + B') := fun φ t ↦ by
-  have hφ := integrableDensity_dualDensityTest_apply φ
+  borelize E
+  have hφ (s : Cₛ^∞⟮I; F, V⟯) :=
+    (s.contMDiff.continuous.locallyIntegrableSection I).integrableDensity φ
   have hr : (fun x ↦ φ x ((A + A') t x)) = (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
     ext1 x; simp
   rw [← integralDensityPairing_apply, LinearMap.add_apply, map_add, integralDensityPairing_apply,
@@ -320,11 +301,13 @@ theorem exists_isTestDensityTranspose
     ∃ B, A.IsTestDensityTranspose B := by
   choose B hB using fun φ ↦ exists_forall_integralDensity_apply_eq
     (fun t ↦ integralDensity fun x ↦ φ x (A t x)) (h φ)
+  borelize E
   -- Linearity in `φ` follows from uniqueness, since the pairings with a test `t` and with the
   -- section `A t` are both linear.
   have key (φ : DualDensityTest I M F V) (t : BundleTest J F' W) :
-      integralDensityPairing t (B φ) = dualDensityTestPairing (A t) φ := by
-    rw [integralDensityPairing_apply, hB, dualDensityTestPairing_apply]
+      integralDensityPairing t (B φ) = BundleDistribution.ofSectionₗ
+        ((A t).contMDiff.continuous.locallyIntegrableSection I) φ := by
+    rw [integralDensityPairing_apply, hB, BundleDistribution.ofSectionₗ_apply]
   refine ⟨⟨⟨B, fun φ ψ ↦ eq_of_forall_integralDensity_apply_eq fun t ↦ ?_⟩,
     fun c φ ↦ eq_of_forall_integralDensity_apply_eq fun t ↦ ?_⟩, hB⟩
   · simp only [← integralDensityPairing_apply, key, map_add]

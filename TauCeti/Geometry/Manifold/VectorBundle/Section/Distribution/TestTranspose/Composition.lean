@@ -48,17 +48,75 @@ namespace LinearMap
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+/-! ### Density transposes of composites on the right -/
+
+section CompRight
+
+variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {N : Type*} [TopologicalSpace N]
   [ChartedSpace H' N] [IsManifold J ∞ N]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
   {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
   [ContMDiffVectorBundle ∞ F' W J]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
+  {A : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+
+variable {E'' H'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
+  [FiniteDimensional ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+  {L : Type*} [TopologicalSpace L] [ChartedSpace H'' L] [IsManifold K ∞ L]
+  {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+  {U : L → Type*} [∀ z, AddCommGroup (U z)] [∀ z, Module ℝ (U z)] [∀ z, TopologicalSpace (U z)]
+  [TopologicalSpace (TotalSpace F'' U)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
+  [ContMDiffVectorBundle ∞ F'' U K] {P : BundleTest K F'' U →L[ℝ] BundleTest J F' W}
+
+/-- If `g = 1` on the support of `P t`, then `∫ (Pᵗ (g Aᵗ φ)) (t) = ∫ φ (A (P t))`. -/
+private theorem integralDensity_densityTranspose_cutoff_apply
+    (hA : ∃ B, A.IsTestDensityTranspose B) (hP : ∃ S, P.IsDensityTranspose S)
+    {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (φ : DualDensityTest I M F V)
+    (t : BundleTest K F'' U) (ht : ∀ y ∈ closure {y | P t y ≠ 0}, g y = 1) :
+    integralDensity (fun z ↦ P.densityTranspose (BundleTest.cutoff (F' →L[ℝ] ℝ)
+      (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg (A.testDensityTranspose φ)) z (t z)) =
+      integralDensity fun x ↦ φ x (A (P t) x) := by
+  rw [ContinuousLinearMap.integralDensity_densityTranspose_apply hP,
+    BundleTest.integralDensity_cutoff_apply, integralDensity_testDensityTranspose_apply hA,
+    BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero fun y hy ↦ ht y (subset_closure hy)]
+
+variable [T2Space N] [K.Boundaryless] [T2Space L] [SigmaCompactSpace L] [FiniteDimensional ℝ F'']
+
+/-- **Density transposes of composites with a map between bundle tests on the right.** Let
+`P : Γ_c(U) → Γ_c(W)` be a continuous linear map between bundle tests with a density transpose,
+which sends the tests supported in each compact set to tests supported in one compact set. If
+`A : Γ_c(W) → Γ(V)` has a density transpose, then so has `A ∘ P`. -/
+theorem exists_isTestDensityTranspose_comp_right (hA : ∃ B, A.IsTestDensityTranspose B)
+    (hP : ∃ S, P.IsDensityTranspose S)
+    (hPs : ∀ Z : Set L, IsCompact Z → ∃ Z' : Set N, IsCompact Z' ∧ ∀ t : BundleTest K F'' U,
+      closure {z | t z ≠ 0} ⊆ Z → closure {y | P t y ≠ 0} ⊆ Z') :
+    ∃ B, (A ∘ₗ P.toLinearMap).IsTestDensityTranspose B := by
+  refine exists_isTestDensityTranspose fun φ Z hZ ↦ ?_
+  obtain ⟨Z', hZ', hPZ⟩ := hPs Z hZ
+  obtain ⟨g, hg, hg1⟩ := hZ'.exists_contMDiffMap_one_nhds_hasCompactSupport J
+  exact ⟨((BundleTest.ofCompactlySupported K _ _).symm (P.densityTranspose
+    (BundleTest.cutoff (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg
+      (A.testDensityTranspose φ)))).val, fun t ht ↦
+      integralDensity_densityTranspose_cutoff_apply hA hP hg φ t
+        fun y hy ↦ hg1.self_of_nhdsSet y (hPZ t ht hy)⟩
+
+end CompRight
+
+section Action
+
+variable {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace H' N] [IsManifold J ∞ N]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [ContMDiffVectorBundle ∞ F' W J]
 
 variable [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] [FiniteDimensional ℝ F']
   {A : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
@@ -108,35 +166,7 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
   [TopologicalSpace (TotalSpace F'' U)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
   [ContMDiffVectorBundle ∞ F'' U K] {P : BundleTest K F'' U →L[ℝ] BundleTest J F' W}
 
-/-- If `g = 1` on the support of `P t`, then `∫ (Pᵗ (g Aᵗ φ)) (t) = ∫ φ (A (P t))`. -/
-private theorem integralDensity_densityTranspose_cutoffTestDensityTranspose_apply
-    (hA : ∃ B, A.IsTestDensityTranspose B) (hP : ∃ S, P.IsDensityTranspose S)
-    {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (φ : DualDensityTest I M F V)
-    (t : BundleTest K F'' U) (ht : ∀ y ∈ closure {y | P t y ≠ 0}, g y = 1) :
-    integralDensity (fun z ↦ P.densityTranspose (A.cutoffTestDensityTranspose g hg φ) z (t z)) =
-      integralDensity fun x ↦ φ x (A (P t) x) := by
-  rw [ContinuousLinearMap.integralDensity_densityTranspose_apply hP,
-    integralDensity_cutoffTestDensityTranspose_apply hA,
-    BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero fun y hy ↦ ht y (subset_closure hy)]
-
 variable [K.Boundaryless] [T2Space L] [SigmaCompactSpace L] [FiniteDimensional ℝ F'']
-
-/-- **Density transposes of composites with a map between bundle tests on the right.** Let
-`P : Γ_c(U) → Γ_c(W)` be a continuous linear map between bundle tests with a density transpose,
-which sends the tests supported in each compact set to tests supported in one compact set. If
-`A : Γ_c(W) → Γ(V)` has a density transpose, then so has `A ∘ P`. -/
-theorem exists_isTestDensityTranspose_comp_right (hA : ∃ B, A.IsTestDensityTranspose B)
-    (hP : ∃ S, P.IsDensityTranspose S)
-    (hPs : ∀ Z : Set L, IsCompact Z → ∃ Z' : Set N, IsCompact Z' ∧ ∀ t : BundleTest K F'' U,
-      closure {z | t z ≠ 0} ⊆ Z → closure {y | P t y ≠ 0} ⊆ Z') :
-    ∃ B, (A ∘ₗ P.toLinearMap).IsTestDensityTranspose B := by
-  refine exists_isTestDensityTranspose fun φ Z hZ ↦ ?_
-  obtain ⟨Z', hZ', hPZ⟩ := hPs Z hZ
-  obtain ⟨g, hg, hg1⟩ := hZ'.exists_contMDiffMap_one_nhds_hasCompactSupport J
-  exact ⟨((BundleTest.ofCompactlySupported K _ _).symm
-    (P.densityTranspose (A.cutoffTestDensityTranspose g hg φ))).val, fun t ht ↦
-      integralDensity_densityTranspose_cutoffTestDensityTranspose_apply hA hP hg φ t
-        fun y hy ↦ hg1.self_of_nhdsSet y (hPZ t ht hy)⟩
 
 /-- **The action of a composite with a map between bundle tests on the right.** Under the hypotheses
 of `LinearMap.exists_isTestDensityTranspose_comp_right`, `(A ∘ P) T = A (P T)` for every compactly
@@ -166,13 +196,18 @@ theorem extendCompactlySupportedBundleDistribution_comp_right
   refine Eq.trans ?_ (P.extendBundleDistributionCLM_apply T.val _).symm
   refine BundleTest.map_eq_map_of_eventuallyEq T.val ?_
   filter_upwards [hh1, isOpen_interior.mem_nhdsSet.2 hTY] with z hz hzY
-  rw [cutoffTestDensityTranspose_apply, hz, one_smul]
+  have hgA : A.cutoffTestDensityTranspose g hg φ = BundleTest.cutoff (F' →L[ℝ] ℝ)
+      (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg (A.testDensityTranspose φ) :=
+    BundleTest.ext fun y ↦ by rw [cutoffTestDensityTranspose_apply, BundleTest.cutoff_apply]
+  rw [cutoffTestDensityTranspose_apply, hz, one_smul, hgA]
   refine eqOn_of_forall_integralDensity_apply_eq (τ := ((BundleTest.ofCompactlySupported K _ _).symm
-    (P.densityTranspose (A.cutoffTestDensityTranspose g hg φ))).val) isOpen_interior
-    (fun t ht ↦ ?_) z hzY
+    (P.densityTranspose (BundleTest.cutoff (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) g
+      hg (A.testDensityTranspose φ)))).val) isOpen_interior (fun t ht ↦ ?_) z hzY
   exact (integralDensity_testDensityTranspose_apply (exists_isTestDensityTranspose_comp_right hA hP
       hPs) φ t).trans
-    (integralDensity_densityTranspose_cutoffTestDensityTranspose_apply hA hP hg φ t fun y hy ↦
+    (integralDensity_densityTranspose_cutoff_apply hA hP hg φ t fun y hy ↦
       hg1.self_of_nhdsSet y (.inl (hPY t (ht.trans interior_subset) hy))).symm
+
+end Action
 
 end LinearMap
