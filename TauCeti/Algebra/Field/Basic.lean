@@ -29,7 +29,9 @@ In a division ring, a nonzero `a` is separated from its inverse unless it is a s
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
 each other (`TauCeti.add_inv_eq_add_inv_iff`), the case `q = 1` of the same statement for
 `t ↦ t + q / t` (`TauCeti.add_div_eq_add_div_iff`). This sum is the coefficient `a` for which
-`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
+`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`, which vanishes exactly when
+`x = x⁻¹`, that is when `x ^ 2 = 1` (`TauCeti.sq_eq_four_iff_eq_inv`,
+`TauCeti.sq_eq_four_iff_sq_eq_one`). Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
@@ -44,6 +46,8 @@ the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
 (`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
+For `x + 1 ≠ 0`, the odds `(x + 1)⁻¹ / (1 - (x + 1)⁻¹)` of a probability `1 / (x + 1)` are
+`x⁻¹` (`TauCeti.inv_add_one_div_one_sub_inv_add_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
 (`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
@@ -111,6 +115,19 @@ theorem sq_sub_four_eq_sub_inv_sq {K : Type*} [DivisionRing K] {a x : K}
   have hc : Commute x x⁻¹ := (mul_inv_cancel₀ hx).trans (inv_mul_cancel₀ hx).symm
   rw [hc.add_sq, hc.sub_sq, mul_assoc, mul_inv_cancel₀ hx, mul_one, ← two_add_two_eq_four]
   abel
+
+/-- **The discriminant of a reciprocal quadratic vanishes at a self-inverse root.** For a root `x`
+of `X² - a X + 1`, `a ^ 2 = 4` exactly when `x = x⁻¹`, since `a² - 4 = (x - x⁻¹)²`. -/
+theorem sq_eq_four_iff_eq_inv {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 = 4 ↔ x = x⁻¹ := by
+  rw [← sub_eq_zero, sq_sub_four_eq_sub_inv_sq h, sq_eq_zero_iff, sub_eq_zero]
+
+/-- **The discriminant of a reciprocal quadratic vanishes at a square root of unity.** For a root
+`x` of `X² - a X + 1`, `a ^ 2 = 4` exactly when `x ^ 2 = 1`. -/
+theorem sq_eq_four_iff_sq_eq_one {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 = 4 ↔ x ^ 2 = 1 := by
+  rw [← sub_eq_zero, sq_sub_four_eq_sub_inv_sq h, sq_eq_zero_iff,
+    sub_inv_eq_zero_iff (sq_sub_mul_add_one_eq_zero_iff.mp h).1]
 
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies
@@ -205,6 +222,14 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
     (1 - 1 / x) * (x / (x - 1)) = 1 := by
   rw [← mul_div_assoc, sub_mul, one_mul, one_div, inv_mul_cancel₀ h0,
     div_self (sub_ne_zero.2 h1)]
+
+/-- **The odds of a probability `1 / (x + 1)`.** For `x + 1 ≠ 0`, the ratio of `(x + 1)⁻¹` to
+`1 - (x + 1)⁻¹` is `x⁻¹`; at `x = 0` both sides are `0`. -/
+theorem inv_add_one_div_one_sub_inv_add_one {x : K} (hx : x + 1 ≠ 0) :
+    (x + 1)⁻¹ / (1 - (x + 1)⁻¹) = x⁻¹ := by
+  have h : 1 - (x + 1)⁻¹ = x * (x + 1)⁻¹ := by
+    rw [sub_eq_iff_eq_add, ← add_one_mul, mul_inv_cancel₀ hx]
+  rw [h, div_eq_mul_inv, mul_inv_rev, inv_inv, inv_mul_cancel_left₀ hx]
 
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :

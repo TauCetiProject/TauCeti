@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Retract
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 import TauCeti.CategoryTheory.Monoidal.Category
@@ -15,7 +16,8 @@ import TauCeti.CategoryTheory.Monoidal.Category
 Let `P` be an exact pairing of `X` with `Y`, let `Z` be a retract of `X` and let `W` be a retract
 of `Y`. If the idempotent of `Y` cutting out `W` is the mate of the idempotent of `X` cutting out
 `Z`, then compressing the coevaluation and evaluation of `P` to `Z` and `W` gives an exact pairing
-of `Z` with `W`.
+of `Z` with `W`. In an idempotent complete category such a retract `W` of `Y` always exists, so
+retracts of dualizable objects are dualizable.
 
 An exact pairing of `X` with `Y` also exhibits `X` as a retract of `(X ⊗ Y) ⊗ X`, and `Y` as a
 retract of `Y ⊗ X ⊗ Y`, by the zigzag identities.
@@ -28,6 +30,11 @@ retract of `Y ⊗ X ⊗ Y`, by the zigzag identities.
 * `CategoryTheory.ExactPairing.rightMate_ofRetract_i`,
   `CategoryTheory.ExactPairing.rightMate_ofRetract_r`: the mates of the inclusion of `Z` and of the
   retraction onto `Z` are the retraction onto `W` and the inclusion of `W`;
+* `CategoryTheory.ExactPairing.exists_retract_rightMate_eq`: in an idempotent complete category,
+  every retract `Z` of `X` has a matching retract `W` of `Y`;
+* `CategoryTheory.ExactPairing.nonempty_hasRightDual_of_retract`,
+  `CategoryTheory.ExactPairing.nonempty_hasLeftDual_of_retract`: in an idempotent complete category,
+  every retract of `X` has a right dual and every retract of `Y` has a left dual;
 * `CategoryTheory.ExactPairing.retractLeft`, `CategoryTheory.ExactPairing.retractRight`: `X` as a
   retract of `(X ⊗ Y) ⊗ X`, and `Y` as a retract of `Y ⊗ X ⊗ Y`.
 -/
@@ -116,6 +123,32 @@ theorem rightMate_ofRetract_r (P : ExactPairing X Y) (h : Retract Z X) (k : Retr
   refine rightHom_ext (X := X) ?_
   rw [rightMate_comp_evaluation, ofRetract_evaluation, whiskerLeft_comp_tensorHom_assoc,
     i_tensorHom_idem_comp_evaluation P h k hk, tensorHom_id]
+
+/-- In an idempotent complete category, let `Z` be a retract of an object `X` with right dual `Y`.
+The mate of the idempotent of `X` cutting out `Z` splits, so it cuts out a retract `W` of `Y`. By
+`CategoryTheory.ExactPairing.ofRetract`, the object `W` is a right dual of `Z`. -/
+theorem exists_retract_rightMate_eq [IsIdempotentComplete C] (P : ExactPairing X Y)
+    (h : Retract Z X) : ∃ (W : C) (k : Retract W Y), rightMate P P (h.r ≫ h.i) = k.r ≫ k.i := by
+  obtain ⟨W, i, r, hir, hri⟩ := IsIdempotentComplete.idempotents_split Y
+    (rightMate P P (h.r ≫ h.i)) (by rw [← comp_rightMate, Category.assoc, h.retract_assoc])
+  exact ⟨W, ⟨i, r, hir⟩, hri.symm⟩
+
+/-- In an idempotent complete category, every retract `Z` of an object `X` with right dual `Y` has a
+right dual. -/
+theorem nonempty_hasRightDual_of_retract [IsIdempotentComplete C] (P : ExactPairing X Y)
+    (h : Retract Z X) : Nonempty (HasRightDual Z) := by
+  obtain ⟨W, k, hk⟩ := P.exists_retract_rightMate_eq h
+  let _ := P.ofRetract h k hk
+  exact ⟨⟨W⟩⟩
+
+/-- In an idempotent complete category, every retract `W` of an object `Y` with left dual `X` has a
+left dual. -/
+theorem nonempty_hasLeftDual_of_retract [IsIdempotentComplete C] (P : ExactPairing X Y)
+    (k : Retract W Y) : Nonempty (HasLeftDual W) := by
+  obtain ⟨Z, i, r, hir, hri⟩ := IsIdempotentComplete.idempotents_split X
+    (leftMate P P (k.r ≫ k.i)) (by rw [← comp_leftMate, Category.assoc, k.retract_assoc])
+  let _ := P.ofRetract ⟨i, r, hir⟩ k (by rw [hri, rightMate_leftMate])
+  exact ⟨⟨Z⟩⟩
 
 /-- An object `X` with a right dual `Y` is a retract of `(X ⊗ Y) ⊗ X`, through the coevaluation and
 the evaluation. -/

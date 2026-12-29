@@ -21,7 +21,9 @@ An automorphism of a ring as a module over itself sends one to a unit. Consequen
 the scalar comparing the images of one under two isomorphisms is a unit as well.
 
 A natural number or integer `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M`
-vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`).
+vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`). Over a commutative
+ring, `r • 𝟙 M` vanishes exactly when `r` lies in the annihilator of `M`
+(`ModuleCat.smul_id_eq_zero_iff_mem_annihilator`).
 
 Conjugating an endomorphism by an isomorphism of modules does not change its trace
 (`ModuleCat.trace_hom_conj`).
@@ -139,6 +141,13 @@ theorem trace_hom_conj {R : Type u} [CommRing R] {M N : ModuleCat.{v} R} (e : M 
 for every element `x` of `M`. -/
 theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
   ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
+
+/-- An element `r` of a commutative ring satisfies `r • 𝟙 M = 0` exactly when it lies in the
+annihilator of the module `M`. -/
+theorem smul_id_eq_zero_iff_mem_annihilator {R : Type u} [CommRing R] {M : ModuleCat.{v} R}
+    {r : R} : r • 𝟙 M = 0 ↔ r ∈ Module.annihilator R M := by
+  rw [← ModuleCat.lsmul_eq_smul_id, ← ModuleCat.hom_injective.eq_iff]
+  simp only [ModuleCat.hom_ofHom, ModuleCat.hom_zero, Module.mem_annihilator_iff_lsmul_eq_zero]
 
 end ModuleCat
 

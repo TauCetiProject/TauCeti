@@ -32,6 +32,10 @@ monoidal. Mathlib has it, for instance, when presheaves of types on `C` have int
 * `TauCeti.CategoryTheory.cosetSheaf.action`: the action morphism on the coset sheaf.
 * `TauCeti.CategoryTheory.cosetSheaf.instMulAction`: the action of `G(X)` on the sections of `G/N`
   over `X`, with `x • gN = xgN` (`cosetSheaf.smul_π_app`).
+* `TauCeti.CategoryTheory.cosetSheaf.tensor_hom_ext`,
+  `TauCeti.CategoryTheory.cosetSheaf.eq_of_natural`:
+  two maps, or two natural families of operations, on `P × G/N` with values in a sheaf agree if they
+  agree on the classes of sections of `G`.
 * `TauCeti.CategoryTheory.cosetSheaf.map_smul`: the action is natural in `X`.
 * `TauCeti.CategoryTheory.cosetSheaf.map_app_smul`: induced maps of coset sheaves are equivariant.
 
@@ -77,7 +81,7 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   [(J.W (A := Type (max w w'))).IsMonoidal]
 
 /-- Taking the product with a presheaf preserves the sheafification of the coset presheaf. -/
-private theorem W_whiskerLeft_toSheafify (P : Cᵒᵖ ⥤ Type (max w w')) :
+theorem W_whiskerLeft_toSheafify (P : Cᵒᵖ ⥤ Type (max w w')) :
     J.W (P ◁ toSheafify J (cosetPresheaf.{w'} i)) :=
   MorphismProperty.IsMonoidal.whiskerLeft P _ (J.W_toSheafify _)
 
@@ -98,7 +102,7 @@ theorem tensor_hom_ext {P : Cᵒᵖ ⥤ Type (max w w')} {F : Sheaf J (Type (max
 
 /-- Elementwise form of `tensor_hom_ext`: two natural families of operations of `P` on the
 sections of the coset sheaf agree as soon as they agree on the classes of sections of `G`. -/
-private theorem eq_of_natural (P : Cᵒᵖ ⥤ Type (max w w')) (F : Sheaf J (Type (max w w')))
+theorem eq_of_natural (P : Cᵒᵖ ⥤ Type (max w w')) (F : Sheaf J (Type (max w w')))
     (a b : ∀ X, P.obj X → (cosetSheaf.{w'} J i).obj.obj X → F.obj.obj X)
     (ha : ∀ ⦃X Y⦄ (f : X ⟶ Y) (p : P.obj X) (z : (cosetSheaf.{w'} J i).obj.obj X),
       F.obj.map f (a X p z) = a Y (P.map f p) ((cosetSheaf J i).obj.map f z))

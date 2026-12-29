@@ -31,6 +31,8 @@ Neither the σ-finiteness of `μ` nor regularity of the measurable space `X` is 
 * `TauCeti.ConullFlow.toAddAction`: the extended flow, as an action of `ℝ` on `X`.
 * `TauCeti.ConullFlow.ofFamily`: the conull flow of a jointly measurable family of
   measure-preserving maps of `X` that satisfies the group law on an invariant measurable conull set.
+* `TauCeti.ConullFlow.ofMeasurableEquiv`: the conull flow on a measurable conull set `s` transported
+  from a measurable flow on `Y` by a measure-preserving equivalence of `s` with `Y`.
 * `TauCeti.ConullFlow.ofVAdd`: a measurable flow on `X`, as a conull flow with carrier `X`.
 * `TauCeti.ConullFlow.restrict`: restriction to an invariant measurable conull set.
 
@@ -302,6 +304,41 @@ theorem timeMap_ofFamily (t : ℝ) {x : X} (hx : x ∈ s) :
   timeMap_of_mem (Φ := ofFamily s hs h0 T hT hTμ hTs hzero hadd) t hx
 
 end OfFamily
+
+section OfMeasurableEquiv
+
+variable {Y : Type*} [MeasurableSpace Y] {ν : Measure Y} [AddAction ℝ Y] [MeasurableVAdd₂ ℝ Y]
+  [VAddInvariantMeasure ℝ Y ν] (s : Set X) (hs : MeasurableSet s) (h0 : μ sᶜ = 0) (e : s ≃ᵐ Y)
+  (he : MeasurePreserving e (μ.comap (↑)) ν)
+
+/-- The conull flow on `(X, μ)` with carrier `s` that corresponds to a measurable flow on `(Y, ν)`
+under a measure-preserving measurable equivalence of `s` with `Y`. -/
+def ofMeasurableEquiv : ConullFlow μ :=
+  letI : AddAction ℝ s := e.toEquiv.addAction ℝ
+  have hvadd (t : ℝ) (x : s) : t +ᵥ x = e.symm (t +ᵥ e x) := e.toEquiv.vadd_def t x
+  { carrier := s
+    measurableSet_carrier := hs
+    measure_compl_carrier := h0
+    addAction := this
+    measurableVAdd₂ := ⟨by
+      simp only [hvadd]
+      exact e.symm.measurable.comp (measurable_fst.vadd (e.measurable.comp measurable_snd))⟩
+    vaddInvariantMeasure := ⟨fun t _ hA ↦ by
+      simp only [hvadd]
+      exact ((he.symm e).comp ((measurePreserving_vadd t ν).comp he)).measure_preimage
+        hA.nullMeasurableSet⟩ }
+
+@[simp]
+theorem carrier_ofMeasurableEquiv : (ofMeasurableEquiv s hs h0 e he).carrier = s :=
+  (rfl)
+
+/-- On its carrier, the transported flow is given by the flow on `Y`. -/
+theorem timeMap_ofMeasurableEquiv (t : ℝ) {x : X} (hx : x ∈ s) :
+    (ofMeasurableEquiv s hs h0 e he).timeMap t x = e.symm (t +ᵥ e ⟨x, hx⟩) :=
+  (timeMap_of_mem (Φ := ofMeasurableEquiv s hs h0 e he) t hx).trans
+    (congrArg Subtype.val (e.toEquiv.vadd_def t ⟨x, hx⟩))
+
+end OfMeasurableEquiv
 
 /-- A measurable flow on `X` preserving `μ`, as a conull flow whose carrier is all of `X`. -/
 def ofVAdd (μ : Measure X) [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] [VAddInvariantMeasure ℝ X μ] :

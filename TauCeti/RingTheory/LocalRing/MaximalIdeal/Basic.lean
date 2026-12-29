@@ -31,7 +31,8 @@ In a commutative local ring, a minimal nonzero ideal is annihilated by the maxim
 
 For a homomorphism `f` of commutative local rings, the maximal ideal of the target is the greatest
 ideal whose contraction along `f` is contained in the maximal ideal of the source
-(`Ideal.isGreatest_comap_le_maximalIdeal`).
+(`Ideal.isGreatest_comap_le_maximalIdeal`). For the structure map of a local algebra, the maximal
+ideal of the base maps into the maximal ideal (`TauCeti.IsLocalRing.maximalIdeal_le_comap_ofId`).
 
 In a local domain that is not a field, such as a discrete valuation ring, the maximal ideal is
 infinite (`TauCeti.IsLocalRing.infinite_maximalIdeal`).
@@ -42,6 +43,16 @@ public section
 namespace TauCeti.IsLocalRing
 
 open _root_.IsLocalRing
+
+/-- The structure map of a local algebra `S` over a local ring `R`, as the algebra homomorphism
+`Algebra.ofId R S`, maps the maximal ideal into the maximal ideal. This is the form of
+`IsLocalRing.maximalIdeal_comap` which is needed for `AdicCompletion.mapₐ (Algebra.ofId R S)`:
+`Ideal.comap (algebraMap R S)` and `Ideal.comap (Algebra.ofId R S)` agree only after unfolding
+`Algebra.ofId`. -/
+theorem maximalIdeal_le_comap_ofId (R S : Type*) [CommSemiring R] [IsLocalRing R] [CommSemiring S]
+    [IsLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] :
+    maximalIdeal R ≤ (maximalIdeal S).comap (Algebra.ofId R S) :=
+  fun r hr ↦ by simpa [Algebra.ofId_apply] using hr
 
 /-- A commutative square with vertical ring isomorphisms transports the statement that the
 image of the source maximal ideal generates the target maximal ideal. -/

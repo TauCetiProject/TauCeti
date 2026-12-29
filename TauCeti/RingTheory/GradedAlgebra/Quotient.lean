@@ -30,6 +30,8 @@ The quotient-piece construction follows Antoine Chambert-Loir's
 
 * `TauCeti.GradedAlgebra.quotientPiece_mul_quotientPiece_le`: multiplication respects the family.
 * `TauCeti.GradedAlgebra.quotientPiece_eq_span_image`: taking quotient pieces commutes with spans.
+* `TauCeti.GradedAlgebra.map_quotientPiece_factorₐ`: quotienting further maps each piece onto
+  the corresponding piece of the new quotient.
 * `TauCeti.GradedAlgebra.quotientPiece_le_iff_of_eq_span`: a piece lies in a submodule of the
   quotient exactly when the classes of a spanning set of the original piece do.
 * `TauCeti.GradedAlgebra.quotientPiece_eq_bot_iff`: a piece vanishes exactly when it lies in `I`.
@@ -51,6 +53,15 @@ noncomputable def quotientPiece (i : ι) : Submodule R (A ⧸ I) :=
 /-- A quotient piece is the image of its original submodule under the quotient map. -/
 theorem quotientPiece_def (i : ι) :
     quotientPiece 𝒜 I i = (𝒜 i).map (Ideal.Quotient.mkₐ R I).toLinearMap := (rfl)
+
+/-- The factor map along an inclusion of ideals sends each quotient piece onto the corresponding
+piece of the larger quotient. -/
+@[simp]
+theorem map_quotientPiece_factorₐ {J : Ideal A} [J.IsTwoSided] (hIJ : I ≤ J) (i : ι) :
+    (quotientPiece 𝒜 I i).map (Ideal.Quotient.factorₐ R hIJ).toLinearMap =
+      quotientPiece 𝒜 J i := by
+  rw [quotientPiece_def, quotientPiece_def, ← Submodule.map_comp, ← AlgHom.comp_toLinearMap,
+    Ideal.Quotient.factorₐ_comp_mk]
 
 /-- A quotient piece remains finite whenever the corresponding original piece is finite. -/
 instance finite_quotientPiece (𝒜 : ι → Submodule R A) (I : Ideal A) [I.IsTwoSided] (n : ι)

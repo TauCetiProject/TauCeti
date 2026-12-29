@@ -316,7 +316,8 @@ theorem vectorFrame_canonicalSpinCStructureInl_apply_apply {x : X}
         (canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) (J x v) =
       JV ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b
         (canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) v) := by
-  rw [SpinCStructure.vectorFrame_apply_eq_repr_symm, SpinCStructure.vectorFrame_apply_eq_repr_symm,
+  rw [OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm,
+    OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm,
     frameAt_canonicalSpinCStructureInl, hJV]
   congr 1
   have hp := mem_unitaryFrames_iff.1 p.property (p.val.frame.symm v)

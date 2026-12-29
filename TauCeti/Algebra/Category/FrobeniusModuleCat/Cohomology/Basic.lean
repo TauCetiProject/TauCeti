@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
-public import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
@@ -98,15 +98,15 @@ variable {k : Type*} [CommSemiring k] [Algebra k S]
 
 /-- The Frobenius differential over any base semiring whose image is fixed by the shift. -/
 noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier :=
-  M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1
+  M.frobenius.restrictScalarsₛₗ hσ - 1
 
 theorem frobeniusSubOneOfAlgebra_def :
-    M.frobeniusSubOneOfAlgebra hσ = M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1 := (rfl)
+    M.frobeniusSubOneOfAlgebra hσ = M.frobenius.restrictScalarsₛₗ hσ - 1 := (rfl)
 
 @[simp]
 theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :
     M.frobeniusSubOneOfAlgebra hσ m = M.frobenius m - m := by
-  rw [frobeniusSubOneOfAlgebra, LinearMap.sub_apply, LinearMap.coe_toLinearMapOfMapAlgebraMap,
+  rw [frobeniusSubOneOfAlgebra, LinearMap.sub_apply, LinearMap.coe_restrictScalarsₛₗ,
     one_apply_eq_self]
 
 /-- Restricting the differential to constants preserves the fixed-vector criterion. -/
@@ -222,12 +222,12 @@ end IsoOfAlgebra
 /-- The Frobenius of a linearized Frobenius module as an endomorphism linear over the fixed ring
 `S^{σ = 1}`, which it is because the Frobenius is `σ`-semilinear. -/
 noncomputable def fixedRingFrobenius : Module.End (σ.eqLocus (RingHom.id S)) M.carrier :=
-  M.frobenius.toLinearMapOfMapAlgebraMap (fun t ↦ t.prop)
+  M.frobenius.restrictScalarsₛₗ (fun t ↦ t.prop)
 
 @[simp]
-theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m := by
-  exact congrFun (M.frobenius.coe_toLinearMapOfMapAlgebraMap
-    (F := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)) m
+theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m :=
+  LinearMap.restrictScalarsₛₗ_apply (τ := RingHom.id (σ.eqLocus (RingHom.id S)))
+    (fun t ↦ t.prop) M.frobenius m
 
 /-- The map `F - 1` of a linearized Frobenius module, linear over the fixed ring `S^{σ = 1}`
 because the Frobenius is `σ`-semilinear. It is not `S`-linear in general. -/
