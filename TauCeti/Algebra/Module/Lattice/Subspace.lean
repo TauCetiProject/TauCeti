@@ -46,20 +46,13 @@ theorem IsLattice.comap {W : Type*} [AddCommGroup W] [Module R W] [Module A W]
 spanned by vectors of `L`. -/
 theorem isFullLattice_comap_subtype_iff {L : Submodule R V} [L.IsLattice A] {W : Submodule A V} :
     (L.comap (W.subtype.restrictScalars R)).IsFullLattice A ↔ W ≤ span A (L ∩ W : Set V) := by
-  have hspan : (span A (L.comap (W.subtype.restrictScalars R) : Set W)).map W.subtype =
-      span A (L ∩ W : Set V) := by
-    rw [map_span]
-    congr 1
-    ext x
-    simp [and_comm]
-  rw [← hspan]
-  constructor
-  · intro h
-    rw [h.span_eq_top, map_subtype_top]
-  · intro h
-    have := IsLattice.comap (A := A) L W.subtype W.injective_subtype
-    refine ⟨eq_top_iff.2 fun x _ ↦ ?_⟩
-    obtain ⟨y, hy, hyx⟩ := h x.property
-    rwa [← W.injective_subtype hyx]
+  have himage : Subtype.val '' (L.comap (W.subtype.restrictScalars R) : Set W) =
+      (L ∩ W : Set V) := by
+    simpa using Set.image_preimage_eq_inter_range (f := W.subtype) (t := (L : Set V))
+  have hspan := span_val_image_eq_iff W (L.comap (W.subtype.restrictScalars R) : Set W)
+  rw [himage] at hspan
+  have := IsLattice.comap (A := A) L W.subtype W.injective_subtype
+  exact ⟨fun h ↦ (hspan.2 h.span_eq_top).ge,
+    fun h ↦ ⟨hspan.1 ((span_le.2 Set.inter_subset_right).antisymm h)⟩⟩
 
 end Submodule

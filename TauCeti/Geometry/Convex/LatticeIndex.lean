@@ -294,13 +294,9 @@ theorem directionLattice_image {F : Type*} [AddCommGroup F] [Module ℝ F] [Deci
     M.directionLattice (s.image f) =
       ((M.comap (f.linear.restrictScalars ℤ)).directionLattice s).map
         f.linear.toAddMonoidHom := by
-  ext w
-  rw [mem_directionLattice, Finset.coe_image, ← f.map_vectorSpan]
-  constructor
-  · rintro ⟨hw, v, hv, rfl⟩
-    exact ⟨v, ⟨hw, hv⟩, rfl⟩
-  · rintro ⟨v, ⟨hvM, hv⟩, rfl⟩
-    exact ⟨hvM, v, hv, rfl⟩
+  rw [directionLattice_def, Finset.coe_image, ← f.map_vectorSpan]
+  exact SetLike.coe_injective
+    (Set.image_preimage_inter f.linear (vectorSpan ℝ (s : Set E)) M).symm
 
 /-- An injective affine map `f` preserves the index: the index of the image of `s` for `M` is the
 index of `s` for the lattice of the vectors that the linear part of `f` sends into `M`. -/

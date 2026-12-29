@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.Lattice.Subspace
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
@@ -794,17 +795,7 @@ Noetherian commutative ring gives a full lattice. -/
 theorem isFullLattice_comap_of_isLocalization (M : Submonoid R) [IsLocalization M A]
     [IsNoetherianRing R] (S : Submodule R V) [S.IsFullLattice A] (f : W →ₗ[A] V)
     (hf : Function.Injective f) : (S.comap (f.restrictScalars R)).IsFullLattice A where
-  fg := Submodule.fg_of_fg_map_injective (f.restrictScalars R)
-    (fun _ _ h ↦ hf (by simpa using h))
-    (Submodule.FG.of_le (IsLattice.fg A S) (Submodule.map_comap_le _ _))
-  linearIndepOn s hs hli := by
-    -- Transport `s` into `S`, where `R`-independence implies `A`-independence, and back.
-    have hR : LinearIndepOn R id (f '' s) :=
-      LinearIndepOn.id_image (v := f.restrictScalars R)
-        (hli.map' (f.restrictScalars R) (LinearMap.ker_eq_bot_of_injective hf))
-    have hA : LinearIndepOn A id (f '' s) :=
-      IsLattice.linearIndepOn (f '' s) (Set.image_subset_iff.mpr hs) hR
-    exact LinearIndepOn.of_comp f ((linearIndepOn_iff_image hf.injOn).mpr hA)
+  toIsLattice := IsLattice.comap S f hf
   span_eq_top :=
     Submodule.span_comap_eq_top_of_isLocalization M f _root_.Submodule.IsFullLattice.span_eq_top
 
