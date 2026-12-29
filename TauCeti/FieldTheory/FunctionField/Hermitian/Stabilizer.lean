@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.AlgebraicGeometry.WeilDivisor.Action
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.FunctionField.Hermitian.WeierstrassGaps
@@ -85,23 +87,19 @@ private theorem mem_roots_X_pow_sub_X {m : ℕ} (hm : 1 < m) {a : K} :
     a ∈ (X ^ m - X : K[X]).roots.toFinset ↔ a ^ m = a := by
   simp [mem_roots (X_pow_sub_X_ne_zero hm), sub_eq_zero]
 
-omit [DecidableEq K] in
-private theorem monic_X_pow_add_X_sub_C {m : ℕ} (hm : 1 < m) (t : K) :
-    (X ^ m + X - C t : K[X]).Monic := by
-  monicity!
-  simp [hm.le, hm.not_ge]
-
 /-- `X ^ m + X - t` has at most `m` roots. -/
 private theorem card_roots_X_pow_add_X_sub_C_le {m : ℕ} (hm : 1 < m) (t : K) :
     (X ^ m + X - C t : K[X]).roots.toFinset.card ≤ m := by
   refine (Multiset.toFinset_card_le _).trans ((card_roots' _).trans ?_)
-  compute_degree
-  exact max_le le_rfl hm.le
+  simpa [sub_eq_add_neg] using
+    (natDegree_X_pow_add_C_mul_X_add_C (1 : K) (-t) hm).le
 
 /-- The roots of `X ^ m + X - t` are the `c` with `c ^ m + c = t`. -/
 private theorem mem_roots_X_pow_add_X_sub_C {m : ℕ} (hm : 1 < m) {t c : K} :
     c ∈ (X ^ m + X - C t : K[X]).roots.toFinset ↔ c ^ m + c = t := by
-  simp [mem_roots (monic_X_pow_add_X_sub_C hm t).ne_zero, sub_eq_zero]
+  have hmonic : (X ^ m + X - C t : K[X]).Monic := by
+    simpa [sub_eq_add_neg] using monic_X_pow_add_C_mul_X_pow_add_C hm (1 : K) (-t)
+  simp [mem_roots hmonic.ne_zero, sub_eq_zero]
 
 omit [DecidableEq K] in
 /-- The parameters `(a, b, c)` with `a ≠ 0`, `a ^ (q ^ 2) = a`, `b ^ (q ^ 2) = b` and
@@ -119,12 +117,11 @@ private theorem exists_finset_params {q : ℕ} (hq : 1 < q) :
       rw [Finset.card_erase_of_mem ((mem_roots_X_pow_sub_X hq2).mpr (zero_pow (by omega)))]
       omega
     have hRS : (R.biUnion fun b ↦ {b} ×ˢ S b).card ≤ q ^ 3 := by
-      refine Finset.card_biUnion_le.trans ?_
-      calc ∑ b ∈ R, ({b} ×ˢ S b).card ≤ ∑ _b ∈ R, q :=
-            Finset.sum_le_sum fun b _ ↦ by
-              rw [Finset.card_product, Finset.card_singleton, one_mul]
-              exact card_roots_X_pow_add_X_sub_C_le hq _
-        _ = R.card * q := by rw [Finset.sum_const, smul_eq_mul]
+      have hS (b : K) : ({b} ×ˢ S b).card ≤ q := by
+        simpa only [Finset.card_product, Finset.card_singleton, one_mul] using
+          card_roots_X_pow_add_X_sub_C_le hq (b ^ (q + 1))
+      calc (R.biUnion fun b ↦ {b} ×ˢ S b).card ≤ R.card * q :=
+            Finset.card_biUnion_le_card_mul (β := K × K) R _ q fun b _ ↦ hS b
         _ ≤ q ^ 2 * q := Nat.mul_le_mul_right _ hR
         _ = q ^ 3 := by ring
     rw [Finset.card_product, mul_comm]
@@ -232,16 +229,6 @@ section Stabilizer
 
 variable {p n : ℕ} [ExpChar K p] (h : IsHermitianCoordinates K (p ^ n) x y) (hq : 1 < p ^ n)
 
-omit [Algebra K F] in
-/-- `q = p ^ n > 1` vanishes in a field of exponential characteristic `p`. -/
-private theorem natCast_pow_eq_zero (hq : 1 < p ^ n) : ((p ^ n : ℕ) : K) = 0 := by
-  rcases expChar_is_prime_or_one K p with hp | rfl
-  · have : CharP K p := (expChar_prime_iff K hp).mp ‹_›
-    rw [Nat.cast_pow, CharP.cast_eq_zero, zero_pow]
-    rintro rfl
-    simp at hq
-  · simp at hq
-
 include h hq
 
 variable {P : Place K F} (hP : P.ord x < 0)
@@ -252,7 +239,7 @@ preserving `L(q P_∞)` and `L((q + 1) P_∞)`. -/
 private theorem exists_apply_eq_add_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
     ∃ a b e d c : K, σ x = algebraMap K F a * x + algebraMap K F b ∧
       σ y = algebraMap K F e * y + algebraMap K F d * x + algebraMap K F c := by
-  have hchar := natCast_pow_eq_zero (K := K) hq
+  have hchar := natCast_pow_expChar_eq_zero (R := K) hq
   have hmem {m : ℤ} {f : F} (hf : f ∈ riemannRochSpace (m • WeilDivisor.ofPoint P)) :
       σ f ∈ riemannRochSpace (m • WeilDivisor.ofPoint P) := by
     have hD : σ • (m • WeilDivisor.ofPoint P) = m • WeilDivisor.ofPoint P := by
