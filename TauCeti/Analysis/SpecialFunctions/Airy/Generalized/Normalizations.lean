@@ -385,7 +385,7 @@ private theorem smirnovAiryU1_derivatives (α : ℝ) {x : ℝ} (hx : 0 < x) :
     DifferentiableAt ℝ (smirnovAiryU1 α) x ∧
       HasDerivAt (deriv (smirnovAiryU1 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU1 α x) x := by
   refine differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
-    hx _ _ (neg_sq _) ?_ (smirnovAiryU1_def α)
+    hx _ _ (neg_sq _) ?_ (Filter.Eventually.of_forall (smirnovAiryU1_def α))
   intro h
   simp [h]
 
@@ -409,7 +409,7 @@ private theorem smirnovAiryU2_derivatives (α : ℝ) {x : ℝ} (hx : 0 < x) :
     DifferentiableAt ℝ (smirnovAiryU2 α) x ∧
       HasDerivAt (deriv (smirnovAiryU2 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU2 α x) x := by
   refine differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
-    hx _ _ rfl ?_ (smirnovAiryU2_def α)
+    hx _ _ rfl ?_ (Filter.Eventually.of_forall (smirnovAiryU2_def α))
   intro h
   simp [h]
 

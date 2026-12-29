@@ -41,19 +41,23 @@ private theorem exists_pos_besselJ_factor {m : ℝ} (hm : m ≠ 0) (ν : ℂ) :
     ring_nf
   · exact ⟨1, 1, one_pow _, by positivity, fun u _ => by simp⟩
 
-/-- For `m = α + 2 ≠ 0` and `ν = ±1/m`, the function `K √x J_ν((2/m) x^(m/2))` is
-differentiable and satisfies `f′′(x) = −x^α f(x)` for `x > 0` (DLMF 10.13.3).
+/-- For `m = α + 2 ≠ 0` and `ν = ±1/m`, any function `f` agreeing near `x` with
+`K √t J_ν((2/m) t^(m/2))` is differentiable and satisfies `f′′(x) = −x^α f(x)` for `x > 0`
+(DLMF 10.13.3).
 This includes negative Bessel arguments when `m < 0`. At `m = 0` we require `K = 0`. -/
 theorem differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
     {f : ℝ → ℂ} {α x : ℝ} (hx : 0 < x) (K ν : ℝ)
     (hν : ν ^ 2 = ((α + 2)⁻¹) ^ 2) (hK : α + 2 = 0 → K = 0)
-    (hf : ∀ t, f t = ((K * √t : ℝ) : ℂ) *
+    (hf : f =ᶠ[𝓝 x] fun t => ((K * √t : ℝ) : ℂ) *
       besselJ ν ((2 / (α + 2) * t ^ ((α + 2) / 2) : ℝ) : ℂ)) :
     DifferentiableAt ℝ f x ∧ HasDerivAt (deriv f) (-((x ^ α : ℝ) : ℂ) * f x) x := by
   rcases eq_or_ne (α + 2) 0 with hm | hm
-  · have h0 : f = 0 := funext fun t => by simp [hf, hK hm]
-    rw [h0, deriv_zero, Pi.zero_apply, mul_zero]
-    exact ⟨differentiableAt_const _, hasDerivAt_const _ _⟩
+  · have h0 : f =ᶠ[𝓝 x] (fun _ => 0) := by
+      simpa only [hK hm, zero_mul, ofReal_zero] using hf
+    rw [h0.eq_of_nhds, mul_zero]
+    refine ⟨((hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq h0).differentiableAt, ?_⟩
+    apply (hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq
+    exact h0.deriv.trans (Eventually.of_forall fun t => deriv_const t (0 : ℂ))
   obtain ⟨l, c, hl, hp, hc⟩ := exists_pos_besselJ_factor hm ν
   let p : ℂ := ↑(α + 2 : ℝ)
   let g (z : ℂ) := 2 * l / p * z ^ (p / 2)
@@ -63,8 +67,8 @@ theorem differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
     simp only [g, p, ofReal_mul, ofReal_div, ofReal_ofNat, ofReal_cpow ht.le]
   -- Identify the real solution locally so both derivatives transfer.
   have he : f =ᶠ[𝓝 x] fun t : ℝ => (K * c) * F t := by
-    filter_upwards [Ioi_mem_nhds hx] with t ht
-    rw [hf, hc _ (Real.rpow_pos_of_pos ht _), ofReal_mul, ofReal_sqrt_eq_cpow (le_of_lt ht)]
+    filter_upwards [Ioi_mem_nhds hx, hf] with t ht hft
+    rw [hft, hc _ (Real.rpow_pos_of_pos ht _), ofReal_mul, ofReal_sqrt_eq_cpow (le_of_lt ht)]
     simp only [F, hg t ht]
     ring
   have hz := ofReal_mem_slitPlane.mpr hx
