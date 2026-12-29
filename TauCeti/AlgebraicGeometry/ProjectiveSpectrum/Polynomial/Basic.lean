@@ -281,6 +281,110 @@ theorem polynomialIsoOfEquiv_inv_toSpecCoeff (e : σ ≃ τ) :
       toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) := by
   rw [Iso.inv_comp_eq, polynomialIsoOfEquiv_hom_toSpecCoeff]
 
+/-- The isomorphism induced by a bijection of the coordinates is a morphism of schemes over
+`Spec R`. -/
+instance isOver_polynomialIsoOfEquiv_hom (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom.IsOver (Spec (.of R)) :=
+  ⟨polynomialIsoOfEquiv_hom_toSpecCoeff R e⟩
+
+/-- The inverse of the isomorphism induced by a bijection of the coordinates is a morphism of
+schemes over `Spec R`. -/
+instance isOver_polynomialIsoOfEquiv_inv (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv.IsOver (Spec (.of R)) :=
+  ⟨polynomialIsoOfEquiv_inv_toSpecCoeff R e⟩
+
+/-- Passing from the reindexing along `e : σ ≃ τ` of the standard basis of `σ →₀ R` back to the
+standard basis renames the variables along `e.symm`. -/
+private theorem equivMvPolynomial_symm_reindex_apply (e : σ ≃ τ) (p : MvPolynomial τ R) :
+    SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R))
+        ((SymmetricAlgebra.equivMvPolynomial
+          (Finsupp.basisSingleOne.reindex e)).symm p) =
+      MvPolynomial.rename e.symm p := by
+  have h : (SymmetricAlgebra.equivMvPolynomial
+      (Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R))).toAlgHom.comp
+        (SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne.reindex e)).symm.toAlgHom =
+      MvPolynomial.rename e.symm :=
+    MvPolynomial.algHom_ext fun j ↦ by
+      change SymmetricAlgebra.equivMvPolynomial _
+        ((SymmetricAlgebra.equivMvPolynomial _).symm (MvPolynomial.X j)) = _
+      rw [SymmetricAlgebra.equivMvPolynomial_symm_X, MvPolynomial.rename_X,
+        Module.Basis.reindex_apply, SymmetricAlgebra.equivMvPolynomial_ι_apply]
+  exact AlgHom.congr_fun h p
+
+/-- Passing from the standard basis of `σ →₀ R` to its reindexing along `e : σ ≃ τ` renames the
+variables along `e`. -/
+private theorem equivMvPolynomial_reindex_symm_apply (e : σ ≃ τ) (p : MvPolynomial σ R) :
+    SymmetricAlgebra.equivMvPolynomial
+        ((Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R)).reindex e)
+        ((SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne).symm p) =
+      MvPolynomial.rename e p := by
+  have h : (SymmetricAlgebra.equivMvPolynomial
+      ((Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R)).reindex e)).toAlgHom.comp
+        (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne).symm.toAlgHom =
+      MvPolynomial.rename e :=
+    MvPolynomial.algHom_ext fun j ↦ by
+      change SymmetricAlgebra.equivMvPolynomial _
+        ((SymmetricAlgebra.equivMvPolynomial _).symm (MvPolynomial.X j)) = _
+      rw [SymmetricAlgebra.equivMvPolynomial_symm_X, MvPolynomial.rename_X,
+        ← Equiv.symm_apply_apply e j, ← Module.Basis.reindex_apply,
+        SymmetricAlgebra.equivMvPolynomial_ι_apply, Equiv.apply_symm_apply]
+  exact AlgHom.congr_fun h p
+
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj R[σ]` under the
+renaming of the coordinates along `e` exactly when its renaming along `e.symm` lies in the prime of
+that point. -/
+@[simp]
+theorem mem_polynomialIsoOfEquiv_hom_asHomogeneousIdeal (e : σ ≃ τ)
+    (x : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule σ R)) (p : MvPolynomial τ R) :
+    p ∈ ((polynomialIsoOfEquiv R e).hom x :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule τ R)).asHomogeneousIdeal ↔
+      MvPolynomial.rename e.symm p ∈ x.asHomogeneousIdeal := by
+  rw [polynomialIsoOfEquiv, Iso.trans_hom, Iso.symm_hom]
+  exact (Module.Basis.mem_projSymmetricAlgebraIsoPolynomial_hom_asHomogeneousIdeal _ _ p).trans
+    ((Module.Basis.mem_projSymmetricAlgebraIsoPolynomial_inv_asHomogeneousIdeal _ x _).trans
+      (by rw [equivMvPolynomial_symm_reindex_apply]))
+
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj R[τ]` under the
+inverse renaming of the coordinates along `e` exactly when its renaming along `e` lies in the
+prime of that point. -/
+@[simp]
+theorem mem_polynomialIsoOfEquiv_inv_asHomogeneousIdeal (e : σ ≃ τ)
+    (y : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule τ R)) (p : MvPolynomial σ R) :
+    p ∈ ((polynomialIsoOfEquiv R e).inv y :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule σ R)).asHomogeneousIdeal ↔
+      MvPolynomial.rename e p ∈ y.asHomogeneousIdeal := by
+  rw [polynomialIsoOfEquiv, Iso.trans_inv, Iso.symm_inv]
+  exact (Module.Basis.mem_projSymmetricAlgebraIsoPolynomial_hom_asHomogeneousIdeal _ _ p).trans
+    ((Module.Basis.mem_projSymmetricAlgebraIsoPolynomial_inv_asHomogeneousIdeal _ y _).trans
+      (by rw [equivMvPolynomial_reindex_symm_apply]))
+
+/-- The standard open of the variable `X (e i)` pulls back, along the renaming of the coordinates
+along `e`, to the standard open of `X i`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_hom_preimage_basicOpen (e : σ ≃ τ) (i : σ) :
+    (polynomialIsoOfEquiv R e).hom ⁻¹ᵁ
+        basicOpen (MvPolynomial.homogeneousSubmodule τ R) (MvPolynomial.X (e i)) =
+      basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) := by
+  rw [polynomialIsoOfEquiv, Iso.trans_hom, Iso.symm_hom, Scheme.Hom.comp_preimage,
+    Module.Basis.projSymmetricAlgebraIsoPolynomial_hom_preimage_basicOpen,
+    Module.Basis.reindex_apply, Equiv.symm_apply_apply,
+    Module.Basis.projSymmetricAlgebraIsoPolynomial_inv_preimage_basicOpen]
+
+/-- The standard open of the variable `X i` pulls back, along the inverse renaming of the
+coordinates along `e`, to the standard open of `X (e i)`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_inv_preimage_basicOpen (e : σ ≃ τ) (i : σ) :
+    (polynomialIsoOfEquiv R e).inv ⁻¹ᵁ
+        basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) =
+      basicOpen (MvPolynomial.homogeneousSubmodule τ R) (MvPolynomial.X (e i)) := by
+  have h : (Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R)) i =
+      Finsupp.basisSingleOne.reindex e (e i) := by
+    rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply]
+  rw [polynomialIsoOfEquiv, Iso.trans_inv, Iso.symm_inv, Scheme.Hom.comp_preimage,
+    Module.Basis.projSymmetricAlgebraIsoPolynomial_hom_preimage_basicOpen, h,
+    Module.Basis.projSymmetricAlgebraIsoPolynomial_inv_preimage_basicOpen]
+
 end Reindex
 
 /-- A polynomial projective spectrum on finitely many coordinates is projective over the base. -/

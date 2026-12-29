@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
@@ -26,6 +27,8 @@ Both are the proper schemes over `Spec R` with an ample line bundle: over the af
 
 * `AlgebraicGeometry.Scheme.isProjective_iff_isProjectiveOver`: `X ↘ Spec R` is projective
   exactly when `X` is projective over `R`.
+* `AlgebraicGeometry.Proj.isProjective_toSpecCoeff`: projective space `Proj R[σ]` on finitely many
+  coordinates is projective over `Spec R`.
 -/
 
 public section
@@ -50,3 +53,16 @@ theorem isProjective_iff_isProjectiveOver :
     exact IsProjective.of_isRelativelyAmple _ (hL.isRelativelyAmple (X ↘ Spec (.of R)))
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Proj
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+universe u
+
+/-- Projective space `Proj R[σ]` on finitely many coordinates is projective over `Spec R`. -/
+instance isProjective_toSpecCoeff (R σ : Type u) [CommRing R] [Finite σ] :
+    IsProjective (toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R)) :=
+  (Scheme.isProjective_iff_isProjectiveOver R _).mpr inferInstance
+
+end AlgebraicGeometry.Proj

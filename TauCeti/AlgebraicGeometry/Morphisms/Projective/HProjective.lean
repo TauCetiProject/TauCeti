@@ -101,17 +101,6 @@ class IsHQuasiProjective (f : X ⟶ S) : Prop where
       (specULiftZIsTerminal.from S)),
     IsImmersion i ∧ QuasiCompact i ∧ i ≫ pullback.snd _ _ = f
 
-/-! ### Projective space over a base -/
-
-section ProjectiveSpace
-
-/-- Projective space `Proj R[σ]` on finitely many coordinates is projective over `Spec R`. -/
-instance isProjective_toSpecCoeff (R σ : Type u) [CommRing R] [Finite σ] :
-    IsProjective (Proj.toSpecCoeff (homogeneousSubmodule σ R)) :=
-  (Scheme.isProjective_iff_isProjectiveOver R _).mpr inferInstance
-
-end ProjectiveSpace
-
 /-! ### H-projective morphisms -/
 
 section IsHProjective
@@ -202,6 +191,16 @@ instance comp (f : X ⟶ Y) (g : Y ⟶ S) [IsHProjective f] [IsHProjective g] :
   exact ⟨ρ, inferInstance, i ≫ pullback.mapSnd (π σ) _ _ j (specULiftZIsTerminal.comp_from j) ≫
     e.hom ≫ E.left, inferInstance, by simp [e, hE', P, π]⟩
 
+/-- The base change `X ×_S Y ⟶ Y` of an H-projective morphism `X ⟶ S` is H-projective. -/
+instance pullback_snd (f : X ⟶ S) (g : Y ⟶ S) [IsHProjective f] :
+    IsHProjective (pullback.snd f g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasPullback _ _) ‹_›
+
+/-- The base change `X ×_S Y ⟶ X` of an H-projective morphism `Y ⟶ S` is H-projective. -/
+instance pullback_fst (f : X ⟶ S) (g : Y ⟶ S) [IsHProjective g] :
+    IsHProjective (pullback.fst f g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasPullback _ _).flip ‹_›
+
 /-- H-projective morphisms form a multiplicative morphism property. -/
 instance : MorphismProperty.IsMultiplicative @IsHProjective.{u} where
   id_mem _ := inferInstance
@@ -274,6 +273,18 @@ instance : MorphismProperty.IsStableUnderBaseChange @IsHQuasiProjective.{u} wher
       (specULiftZIsTerminal.comp_from f) (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
     exact ⟨σ, hσ, _, MorphismProperty.of_isPullback (h.of_bot' t) hi,
       MorphismProperty.of_isPullback (h.of_bot' t) hi', t.lift_snd _ _ _⟩
+
+/-- The base change `X ×_S Y ⟶ Y` of an H-quasi-projective morphism `X ⟶ S` is
+H-quasi-projective. -/
+instance pullback_snd (f : X ⟶ S) (g : Y ⟶ S) [IsHQuasiProjective f] :
+    IsHQuasiProjective (pullback.snd f g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasPullback _ _) ‹_›
+
+/-- The base change `X ×_S Y ⟶ X` of an H-quasi-projective morphism `Y ⟶ S` is
+H-quasi-projective. -/
+instance pullback_fst (f : X ⟶ S) (g : Y ⟶ S) [IsHQuasiProjective g] :
+    IsHQuasiProjective (pullback.fst f g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasPullback _ _).flip ‹_›
 
 end IsHQuasiProjective
 
