@@ -159,27 +159,6 @@ theorem HasLaplace.tendsto_integral_Ioi_cocompact {f : ℝ → E} {s₀ : ℂ} {
   simp only [Function.comp_apply, integral_Ici_eq_integral_Ioi, smul_smul, ← Complex.exp_add]
   ring_nf
 
-/-- The case `x = 0` of `TauCeti.tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact`. -/
-private theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact_zero {f : ℝ → E} {t : ℝ}
-    (ht : 0 ≤ t) (hf : IntegrableOn f (Ioc 0 t)) :
-    Tendsto (fun z : ℂ ↦ ∫ s in (0 : ℝ)..t, exp (-z * s) • f s)
-      (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}) (𝓝 0) := by
-  have hi : IntegrableOn ((Ioc 0 t).indicator f) (Ici 0) :=
-    ((integrable_indicator_iff measurableSet_Ioc).mpr hf).integrableOn
-  refine (tendsto_integral_Ici_smul_cexp_neg_mul_cocompact hi).congr ?_
-  intro z
-  rw [intervalIntegral.integral_of_le ht, ← integral_indicator measurableSet_Ici,
-    ← integral_indicator measurableSet_Ioc]
-  apply integral_congr_ae
-  exact ae_of_all _ fun s ↦ by
-    by_cases hs : s ∈ Ioc 0 t
-    · have h0 : s ∈ Ici (0 : ℝ) := hs.1.le
-      rw [indicator_of_mem hs, indicator_of_mem h0, indicator_of_mem hs]
-    · rw [indicator_of_notMem hs]
-      by_cases h0 : s ∈ Ici 0
-      · rw [indicator_of_mem h0, indicator_of_notMem hs, smul_zero]
-      · rw [indicator_of_notMem h0]
-
 /-- **Decay of a truncated Laplace transform.** If `f` is integrable on `(0, T]`, then
 `∫₀^T e^{-st} f(t) dt` tends to `0` as `|s| → ∞` in every closed half-plane `x ≤ Re s`. -/
 theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact {f : ℝ → E} {T : ℝ}
@@ -190,11 +169,15 @@ theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact {f : ℝ → E} {T 
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mp
       ((intervalIntegrable_cexp_neg_mul_smul_iff (x : ℂ)).mpr
         ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mpr hf))
-  have hshift := Complex.tendsto_sub_cocompact_inf_principal_le_re 0 (x : ℂ)
-  rw [zero_add, ofReal_re] at hshift
-  refine ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact_zero hT hi).comp hshift).congr
-    fun s ↦ ?_
-  simp only [Function.comp_apply, smul_smul, ← Complex.exp_add]
-  ring_nf
+  -- extend `f` by `0` outside `(0, T]`
+  have hind (s : ℂ) : (fun t : ℝ ↦ exp (-s * t) • (Ioc 0 T).indicator f t) =
+      (Ioc 0 T).indicator fun t : ℝ ↦ exp (-s * t) • f t :=
+    (indicator_smul _ _ _).symm
+  have h : IntegrableOn (fun t : ℝ ↦ exp (-(x : ℂ) * t) • (Ioc 0 T).indicator f t) (Ioi 0) := by
+    rw [hind]
+    exact ((integrable_indicator_iff measurableSet_Ioc).mpr hi).integrableOn
+  refine h.hasLaplace.tendsto_integral_Ioi_cocompact.congr fun s ↦ ?_
+  rw [hind, setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 Ioc_subset_Ioi_self,
+    ← intervalIntegral.integral_of_le hT]
 
 end TauCeti
