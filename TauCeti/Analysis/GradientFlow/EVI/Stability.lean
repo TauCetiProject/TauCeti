@@ -46,9 +46,10 @@ variable {X : Type*} [PseudoMetricSpace X] {lam : ℝ} {φ : X → EReal} {u : �
 recovery sequences for the comparison point and the Γ-liminf inequality along the curves. -/
 private theorem TendstoGamma.apply_le_of_isEVISolution
     {F : ℕ → X → EReal} {U : ℕ → ℝ → X} (hΓ : TendstoGamma F φ)
-    (hF : ∀ n, LowerSemicontinuous (F n)) (hU : ∀ n, IsEVISolution lam (F n) (U n))
-    (hlim : ∀ t ≥ 0, Tendsto (fun n ↦ U n t) atTop (𝓝 (u t)))
-    {y : X} {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) :
+    (hF : ∀ᶠ n in atTop, LowerSemicontinuous (F n))
+    (hU : ∀ᶠ n in atTop, IsEVISolution lam (F n) (U n))
+    (hlim : ∀ t > 0, Tendsto (fun n ↦ U n t) atTop (𝓝 (u t)))
+    {y : X} {s t : ℝ} (hs : 0 < s) (hst : s < t) :
     φ (u t) ≤ φ y + (((dist (u s) y ^ 2 - exp (lam * (t - s)) * dist (u t) y ^ 2) /
       (2 * ∫ r in 0..(t - s), exp (lam * r)) : ℝ) : EReal) := by
   obtain ⟨v, hv, hrec⟩ := hΓ.exists_tendsto_limsup_le y
@@ -60,12 +61,12 @@ private theorem TendstoGamma.apply_le_of_isEVISolution
     apply (continuous_coe_real_ereal.tendsto _).comp
     dsimp [C]
     exact (((hlim s hs).dist hv).pow 2 |>.sub
-      (tendsto_const_nhds.mul (((hlim t (hs.trans hst.le)).dist hv).pow 2))).div_const _
+      (tendsto_const_nhds.mul (((hlim t (hs.trans hst)).dist hv).pow 2))).div_const _
   have hreg : ∀ᶠ n in atTop, F n (U n t) ≤ F n (v n) +
       ((C (U n s) (U n t) (v n) : ℝ) : EReal) := by
-    exact Eventually.of_forall fun n ↦ (hU n).apply_le_of_nonneg (hF n) hs hst
+    filter_upwards [hF, hU] with n hFn hUn using hUn.apply_le_of_nonneg hFn hs.le hst
   calc φ (u t)
-      ≤ liminf (fun n ↦ F n (U n t)) atTop := hΓ.le_liminf (hlim t (hs.trans hst.le))
+      ≤ liminf (fun n ↦ F n (U n t)) atTop := hΓ.le_liminf (hlim t (hs.trans hst))
     _ ≤ limsup (fun n ↦ F n (v n) + ((C (U n s) (U n t) (v n) : ℝ) : EReal)) atTop :=
       (liminf_le_liminf hreg).trans liminf_le_limsup
     _ ≤ limsup (fun n ↦ F n (v n)) atTop +
@@ -76,15 +77,17 @@ private theorem TendstoGamma.apply_le_of_isEVISolution
     _ ≤ _ := by rw [hC.limsup_eq]; exact add_le_add hrec le_rfl
 
 /-- **Stability of EVI flows under Γ-convergence on a fixed carrier.** Suppose the energies
-`F n` are lower semicontinuous and Γ-converge to `φ`, and their `EVI_lam` solutions converge
-pointwise at nonnegative times to a continuous curve `u`. If `φ` is not identically `⊤` and
-never takes the value `⊥` along `u` at positive times, then `u` is an `EVI_lam` solution.
+`F n` Γ-converge to `φ` and, for all but finitely many `n`, are lower semicontinuous with `EVI_lam`
+solutions `U n`. Suppose that the `U n` converge pointwise at positive times to a curve `u` that is
+continuous on `[0, ∞)`. If `φ` is not identically `⊤` and never takes the value `⊥` along `u` at
+positive times, then `u` is an `EVI_lam` solution.
 In particular, neither energy convergence along the curves nor trajectory compactness is
 hidden in Γ-convergence; convergence to a continuous trajectory is an explicit hypothesis. -/
 theorem TendstoGamma.isEVISolution_of_tendsto
     {F : ℕ → X → EReal} {U : ℕ → ℝ → X} (hΓ : TendstoGamma F φ)
-    (hF : ∀ n, LowerSemicontinuous (F n)) (hU : ∀ n, IsEVISolution lam (F n) (U n))
-    (hlim : ∀ t ≥ 0, Tendsto (fun n ↦ U n t) atTop (𝓝 (u t)))
+    (hF : ∀ᶠ n in atTop, LowerSemicontinuous (F n))
+    (hU : ∀ᶠ n in atTop, IsEVISolution lam (F n) (U n))
+    (hlim : ∀ t > 0, Tendsto (fun n ↦ U n t) atTop (𝓝 (u t)))
     (hu : ContinuousOn u (Ici 0)) (hdom : ∃ y, φ y ≠ ⊤)
     (hbot : ∀ t > 0, φ (u t) ≠ ⊥) : IsEVISolution lam φ u :=
   isEVISolution_of_apply_le hΓ.lowerSemicontinuous hu hdom hbot fun y _ s t hs hst ↦

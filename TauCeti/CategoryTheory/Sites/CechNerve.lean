@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.CategoryTheory.Sites.Abelian
-public import TauCeti.AlgebraicTopology.CechNerve
+public import TauCeti.AlgebraicTopology.CechNerve.Basic
 
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory

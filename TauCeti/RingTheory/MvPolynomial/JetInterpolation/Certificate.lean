@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.PackedMatrix
 public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
 import Mathlib.Data.Finsupp.Weight
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.List.GetD
 
 /-!
 # Kernel-checked rank certificates for first-jet matrices
@@ -26,7 +27,11 @@ an identity between packed matrices modulo a prime `p`.
 
 Such an identity makes a square submatrix of the first-jet matrix invertible over `ZMod p`
 (`TauCeti.JetCertificate.toMatrix_ofFn_table`), and then the configuration attains that rank over
-every field of characteristic zero (`TauCeti.rank_firstJetMatrix_eq_of_isUnit_submatrix`).
+every field of characteristic zero (`TauCeti.rank_firstJetMatrix_eq_of_isUnit_submatrix`). When
+the columns are the monomials of degree exactly `d`, listed by
+`TauCeti.JetCertificate.homogeneousCols`, the rows of the certificate kill the forms of degree `d`
+over every field of characteristic zero
+(`TauCeti.eq_zero_of_isUnit_submatrix_firstJetMatrix`).
 
 ## Main results
 
@@ -38,6 +43,11 @@ every field of characteristic zero (`TauCeti.rank_firstJetMatrix_eq_of_isUnit_su
   `TauCeti.JetCertificate.exists_rank_eq_of_cert_cols`: a certificate modulo a prime for a square
   submatrix of the maximal size, with all the jet rows or all the monomial columns, gives distinct
   points of every field of characteristic zero at which the first-jet matrix has maximal rank.
+* `TauCeti.JetCertificate.homogeneousCols`, `TauCeti.JetCertificate.sum_expOf_homogeneousCols`:
+  the columns of the table at the monomials of degree exactly `d`.
+* `TauCeti.JetCertificate.eq_zero_of_cert`: a certificate modulo a prime for a square submatrix on
+  the monomials of degree exactly `d` kills the forms of degree `d` whose first-jet entries vanish
+  at its rows, over every field of characteristic zero.
 -/
 
 public section
@@ -104,6 +114,13 @@ noncomputable def expCol (d : ℕ) (a : Fin r → ℕ) : {s : Fin r →₀ ℕ /
     rw [Finsupp.degree_eq_sum]
     exact sum_truncExp_le d a⟩
 
+/-- The column `expCol d a` is the monomial of the exponent function `a` when `a` has total degree
+exactly `d`, so its degree is then `d`. -/
+theorem degree_expCol {d : ℕ} {a : Fin r → ℕ} (h : ∑ j, a j = d) :
+    (expCol d a : Fin r →₀ ℕ).degree = d := by
+  have hsum : ∑ j, truncExp d a j = d := by rw [truncExp_def, ite_eq_left h.le, h]
+  simpa [expCol, Finsupp.degree_eq_sum] using hsum
+
 /-- At the column `expCol d a`, the first-jet matrix of a configuration with natural coordinates
 has the entries `entry`, mapped to the coefficient ring. -/
 theorem firstJetMatrix_expCol {R : Type*} [CommSemiring R] (P : Fin q → Fin r → ℕ)
@@ -135,6 +152,21 @@ def boundedExps : ℕ → ℕ → List (List ℕ)
 @[expose]
 def expOf (r d c : ℕ) : Fin r → ℕ :=
   fun j ↦ ((boundedExps r d).getD c []).getD j 0
+
+/-- The indices `c` of the exponent lists in `boundedExps r d` of sum exactly `d`, that is, the
+columns `expOf r d c` at the monomials of degree exactly `d` (`sum_expOf_homogeneousCols`). The sum
+is written with `Nat.sumRange`, which the kernel evaluates in few steps. -/
+@[expose]
+def homogeneousCols (r d : ℕ) : List ℕ :=
+  (List.range (boundedExps r d).length).filter fun c ↦
+    Nat.beq (Nat.sumRange (fun j ↦ ((boundedExps r d).getD c []).getD j 0) r) d
+
+/-- The columns listed by `homogeneousCols r d` are exponent functions of total degree `d`. -/
+theorem sum_expOf_homogeneousCols {r d k : ℕ} (hk : k < (homogeneousCols r d).length) :
+    ∑ j, expOf r d ((homogeneousCols r d).getD k 0) j = d := by
+  have hmem := Nat.eq_of_beq_eq_true (List.mem_filter.1 (List.getElem_mem hk)).2
+  rw [Nat.sumRange_eq_sum_range, ← Fin.sum_univ_eq_sum_range] at hmem
+  rwa [List.getD_eq_getElem _ _ hk]
 
 /-- The configuration of `q` points of `ℕʳ` with coordinates read from a list of lists. -/
 @[expose]
@@ -215,6 +247,32 @@ theorem exists_rank_eq_of_cert_cols {q r d t : ℕ} (hq : 0 < q) (pts : List (Li
     toMatrix_ofFn_table p t hq pts (InverseCertificate.pivot cert) (fun i ↦ i),
     Matrix.isUnit_transpose] at h
   exact exists_rank_eq_of_isUnit hinj ht _ _ h
+
+/-- A certificate modulo the prime `p` for a square submatrix of the first-jet matrix in degree
+`d`, with the columns `cols i` at monomials of degree exactly `d` and as many rows as there are such
+monomials, kills the forms of degree `d`: over every field of characteristic zero, a form of degree
+`d` whose first-jet entries at the certified rows vanish is zero. The rows are read through `rows`,
+so that the certificate only selects among the rows that `rows` lists. -/
+theorem eq_zero_of_cert {q n d t : ℕ} (ht : t = n.multichoose d) (hq : 0 < q)
+    (pts : List (List ℕ)) (rows cols : ℕ → ℕ) (cert : List ℕ × List ℕ)
+    (hcols : ∀ k < t, ∑ j, expOf n d (cols k) j = d)
+    (hcert : PackedMatrix.ofFn p t (InverseCertificate.inverse p cert) *
+      PackedMatrix.ofFn p t (fun i k ↦
+        table q n d hq pts (rows (InverseCertificate.pivot cert k)) (cols i)) = 1)
+    {f : MvPolynomial.restrictTotalDegree (Fin n) K d}
+    (hf : (f : MvPolynomial (Fin n) K).IsHomogeneous d)
+    (hjet : ∀ k < t, firstJetMap (fun i j ↦ (points q n pts i j : K)) d f
+      (rowOf q n hq (rows (InverseCertificate.pivot cert k))).1
+      (rowOf q n hq (rows (InverseCertificate.pivot cert k))).2 = 0) :
+    f = 0 := by
+  have h := PackedMatrix.isUnit_toMatrix_of_mul_eq_one (R := ZMod p) hcert
+  rw [PackedMatrix.toMatrix_ofFn_swap
+      (fun k i ↦ table q n d hq pts (rows (InverseCertificate.pivot cert k)) (cols i)),
+    toMatrix_ofFn_table p t hq pts (fun k ↦ rows (InverseCertificate.pivot cert k)) cols,
+    Matrix.isUnit_transpose] at h
+  exact eq_zero_of_isUnit_submatrix_firstJetMatrix (points q n pts)
+    (by rw [Fintype.card_fin, ht]) _ _ (fun k ↦ degree_expCol (hcols k k.isLt)) h hf
+    fun k ↦ hjet k k.isLt
 
 end Rank
 
