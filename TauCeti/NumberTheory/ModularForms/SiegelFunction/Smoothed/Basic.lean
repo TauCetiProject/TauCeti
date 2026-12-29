@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -174,25 +175,20 @@ theorem smoothedTheta_add_intCast_mul_add_intCast (c : ℕ) {τ : ℂ} (hτ : 0 
 
 /-- For odd `c`, the smoothed theta function is even in `z`: `c-θ(τ, -z) = c-θ(τ, z)`, for every
 `τ`. For even `c` it is odd in `z` instead. -/
+@[simp]
 theorem smoothedTheta_neg {c : ℕ} (hc : Odd c) (τ z : ℂ) :
     smoothedTheta c τ (-z) = smoothedTheta c τ z := by
-  -- The theta product satisfies `θ_q(t⁻¹) = -t⁻¹ θ_q(t)` for every `q`, since its defining product
-  -- is symmetric under `t ↦ t⁻¹`. The resulting factors cancel because `2 · c(c-1)/2 + c = c²`
-  -- and `c` is odd.
-  have hθ (q w : ℂ) (hw : w ≠ 0) : qTheta q w⁻¹ = -w⁻¹ * qTheta q w := by
-    simp_rw [qTheta_def, inv_inv, mul_comm (1 - q ^ (_ + 1) * w⁻¹)]
-    field_simp
-    ring
-  rw [smoothedTheta_def, smoothedTheta_def, mul_neg, exp_neg, inv_pow, hθ _ _ (exp_ne_zero _),
-    hθ _ _ (pow_ne_zero _ (exp_ne_zero _))]
+  -- The factors `-t⁻¹` and `-t⁻ᶜ` from `θ_q(t⁻¹) = -t⁻¹ θ_q(t)` cancel because
+  -- `2 · c(c-1)/2 + c = c²` and `c` is odd.
+  rw [smoothedTheta_def, smoothedTheta_def, mul_neg, exp_neg, inv_pow, qTheta_inv _ (exp_ne_zero _),
+    qTheta_inv _ (pow_ne_zero _ (exp_ne_zero _))]
   have hw : cexp (2 * π * I * z) ≠ 0 := exp_ne_zero _
   generalize cexp (2 * π * I * z) = w at hw ⊢
   generalize qTheta (cexp (2 * π * I * τ)) w = θ
   generalize qTheta (cexp (2 * π * I * τ)) (w ^ c) = θc
   have key : (-w⁻¹) ^ (c ^ 2) * (-w) ^ c.choose 2 = (-w⁻¹) ^ c.choose 2 * -(w ^ c)⁻¹ := by
     have hm : 2 * c.choose 2 + c = c ^ 2 := by
-      rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self c).two_dvd]
-      cases c <;> simp [pow_two]; ring
+      simpa only [add_comm] using (Nat.sq_eq_add_two_mul_choose_two c).symm
     have h1 : (-w⁻¹) ^ c.choose 2 * (-w) ^ c.choose 2 = 1 := by
       rw [← mul_pow, neg_mul_neg, inv_mul_cancel₀ hw, one_pow]
     rw [← hm, ← inv_pow, ← hc.neg_pow]

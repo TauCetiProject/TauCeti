@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Smoothed.ModularUnit
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Data.Int.LinearCongruence
 
 /-!
 # The distribution relations of the smoothed Siegel units
@@ -138,25 +139,6 @@ theorem smoothedTheta_eq_prod_prod {c : ℕ} (hc : Odd c) {τ : ℂ} (hτ : 0 < 
 
 /-! ### The distribution relation on `X(A N)` -/
 
-/-- If `c a ∈ N ℤ²` and `c` is prime to `A`, then some index `a + N m` with `m ∈ {0, …, A - 1}²`
-has `c (a + N m) ∈ A N ℤ²`: writing `c aₖ = N bₖ`, take `mₖ ≡ -bₖ c⁻¹` modulo `A`. -/
-private theorem exists_dvd_mul_add_mul {N A c : ℕ} [NeZero A] (hcA : c.Coprime A)
-    {a : Fin 2 → ℤ} (ha : ∀ k, (N : ℤ) ∣ c * a k) :
-    ∃ m : Fin 2 → ℕ, (∀ k, m k < A) ∧ ∀ k, ((A * N : ℕ) : ℤ) ∣ c * (a k + N * m k) := by
-  choose b hb using ha
-  set u := ZMod.unitOfCoprime c hcA
-  have hu : (c : ZMod A) * ↑u⁻¹ = 1 := by rw [← ZMod.coe_unitOfCoprime c hcA, Units.mul_inv]
-  refine ⟨fun k ↦ (-(b k : ZMod A) * ↑u⁻¹).val, fun k ↦ ZMod.val_lt _, fun k ↦ ?_⟩
-  have hdvd : (A : ℤ) ∣ b k + c * (-(b k : ZMod A) * ↑u⁻¹).val := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
-    linear_combination (-(b k : ZMod A)) * hu
-  obtain ⟨t, ht⟩ := hdvd
-  refine ⟨t, ?_⟩
-  push_cast
-  linear_combination (N : ℤ) * ht + hb k
-
 /-- The distribution relation on `X(A N)` when `c a ∉ N ℤ²` and `12 ∣ gcd(12, A N) (c² - 1)`, so
 that every unit involved is nonzero and is evaluated by `smoothedSiegelUnit_ofQuotient_mk`. -/
 private theorem prod_prod_smoothedSiegelUnit_of_not_dvd {N A c : ℕ} [NeZero N] [NeZero A]
@@ -205,19 +187,20 @@ theorem prod_prod_smoothedSiegelUnit {N A c : ℕ} [NeZero N] [NeZero A] (hc : O
     ∏ i ∈ range A, ∏ j ∈ range A, smoothedSiegelUnit (A * N) c ![a 0 + N * i, a 1 + N * j] =
       smoothedSiegelUnit (A * N) c (A • a) := by
   have hA : 0 < A := NeZero.pos A
-  -- The unit `c-g_{A a/(A N)}` is nonzero exactly when `c a ∉ N ℤ²`.
+  -- Multiplying the level and the numerator by `A` preserves the index condition `c a ∉ N ℤ²`.
   have hAa : (¬ ∀ k, ((A * N : ℕ) : ℤ) ∣ c * (A • a) k) ↔ ¬ ∀ k, (N : ℤ) ∣ c * a k := by
     rw [mul_comm A N]
     exact not_congr (forall_natCast_mul_dvd_mul_nsmul_iff hA.ne')
   by_cases ha : ∀ k, (N : ℤ) ∣ c * a k
   · -- Both sides vanish: one index of the fibre has `c (a + N m) ∈ A N ℤ²`.
-    obtain ⟨m, hm, hdvd⟩ := exists_dvd_mul_add_mul hcA ha
+    choose m hm hdvd using fun k ↦
+      Int.exists_lt_mul_dvd_mul_add_mul hA (by rwa [Int.gcd_natCast_natCast]) (ha k)
     rw [not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ hAa.mp h.1 ha)]
     refine prod_eq_zero (mem_range.mpr (hm 0)) (prod_eq_zero (mem_range.mpr (hm 1)) ?_)
     refine not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 fun k ↦ ?_)
     fin_cases k
-    · exact hdvd 0
-    · exact hdvd 1
+    · exact_mod_cast hdvd 0
+    · exact_mod_cast hdvd 1
   by_cases h12 : (12 : ℤ) ∣ Nat.gcd 12 (A * N) * ((c : ℤ) ^ 2 - 1)
   · exact prod_prod_smoothedSiegelUnit_of_not_dvd hc hcA ha (hAa.mpr ha) h12
   · -- Both sides vanish: the units of level `A N` are `0` when `12 ∤ gcd(12, A N) (c² - 1)`.
