@@ -7,9 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Skeleton
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.CWComplex
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
+import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConnectedMap
+import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesTheorem
 import TauCeti.Topology.CWComplex.Classical.Normal
+import TauCeti.Topology.CWComplex.Classical.PathComponent
 import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
@@ -31,8 +35,15 @@ particular `π_i(J W)` is already computed by the stage `J_r W` as soon as `i + 
 For the sphere `Sⁿ`, `n ≥ 1`, with one `0`-cell at the pole and one `n`-cell, the inclusion
 `J_r Sⁿ → J Sⁿ` is `((r + 1) n - 1)`-connected
 (`TauCeti.JamesReducedProduct.isNConnected_subtypeVal_filtration_sphere`); for `S²` it is
-`(2 r + 1)`-connected. Once `J(Sⁿ)` is identified with `ΩSⁿ⁺¹` by the James equivalence, this is
-the connectivity of the James filtration of `ΩSⁿ⁺¹`.
+`(2 r + 1)`-connected.
+
+Such a complex `W` is connected, so the James map `J W → Ωᴹ(ΣW)` is a weak homotopy equivalence and
+its restriction to `J_r W` is `((r + 1) c - 1)`-connected as well
+(`TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal`), and the Moore loop map of
+this restriction is `((r + 1) c - 2)`-connected
+(`TauCeti.JamesReducedProduct.isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal`). For `S²`
+the two maps `J_r S² → Ωᴹ(ΣS²)` and `Ωᴹ(J_r S²) → Ωᴹ(Ωᴹ(ΣS²))` are `(2 r + 1)`-connected and
+`2 r`-connected.
 
 The hypothesis `c ≥ 1` cannot be dropped: for `W = S⁰`, whose cells other than the basepoint are
 `0`-cells, `J W` is the discrete space of the words `a^k`, and no stage `J_r W` meets every path
@@ -48,6 +59,12 @@ component of `J W`.
   is `((r + 1) c - 1)`-connected.
 * `TauCeti.JamesReducedProduct.isNConnected_subtypeVal_filtration_sphere`: the inclusion
   `J_r Sⁿ → J Sⁿ` is `((r + 1) n - 1)`-connected.
+* `TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal`,
+  `TauCeti.JamesReducedProduct.isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal`: the
+  connectivity of `J_r W → Ωᴹ(ΣW)` and of its Moore loop map, with the cases
+  `TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal_sphere` and
+  `TauCeti.JamesReducedProduct.isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal_sphere` of
+  the sphere.
 
 ## References
 
@@ -61,6 +78,7 @@ public section
 noncomputable section
 
 open Metric Set Topology Topology.RelCWComplex
+open scoped NNReal
 
 universe u
 
@@ -100,9 +118,7 @@ theorem isNConnected_subtypeVal_filtration
   -- The basepoint is a `0`-cell: `W` has a `0`-cell, which cannot miss the basepoint.
   have hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀ := by
     obtain ⟨i⟩ := nonempty_cell_zero (K := (univ : Set W)) ⟨w₀, mem_univ _⟩
-    have hi : w₀ ∈ openCell 0 i := by_contra fun h ↦ absurd (hc 0 i h) (by omega)
-    rw [openCell_zero_eq_singleton, mem_singleton_iff] at hi
-    exact ⟨i, by rw [hi, Subsingleton.elim (0 : Fin 0 → ℝ) ![]]⟩
+    exact ⟨i, map_zero_eq_of_forall_notMem_openCell (fun m e he ↦ hc₁.trans (hc m e he)) i⟩
   let _ := cwComplex hw₀
   -- `J W` is a CW complex relative to `J_r W`, with no cells of dimension below `(r + 1) c`, so
   -- `J_r W` is its `((r + 1) c - 1)`-skeleton.
@@ -132,13 +148,71 @@ theorem isNConnected_subtypeVal_filtration_sphere {ι : Type u} [Fintype ι] {n 
       (filtration (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) r)).IsNConnected
       ((r + 1) * n - 1) := by
   let _ := sphereSpaceCWComplex h
-  refine isNConnected_subtypeVal_filtration (fun m e he ↦ ?_) hn r
-  -- An open cell of dimension `m < n` lies in the `m`-skeleton, which is the pole.
-  by_contra! hm
-  have hsub := openCell_subset_skeletonLT (C := (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)))
-    m e
-  rw [skeletonLT_sphereSpaceCWComplex h (by simp) (by exact_mod_cast hm)] at hsub
-  obtain ⟨x, hx⟩ := openCell_nonempty m e
-  exact he (mem_singleton_iff.1 (hsub hx) ▸ hx)
+  exact isNConnected_subtypeVal_filtration (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn r
+
+/-! ### The James filtration of the loop space of a suspension -/
+
+section JamesMap
+
+variable (u : C(W, ℝ≥0)) (hu : ∀ w, u w = 0 ↔ w = w₀)
+
+/-- **The stages of the James reduced product approximate `ΩΣW`.** Let `W` be a Hausdorff CW
+complex all of whose cells other than the basepoint have dimension at least `c ≥ 1`. Then the
+restriction `J_r W → Ωᴹ(ΣW)` of the James map to the `r`-th stage of the word-length filtration is
+a `((r + 1) c - 1)`-connected map. -/
+theorem isNConnected_jamesMap_comp_subtypeVal
+    (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c) (r : ℕ) :
+    ((jamesMap u hu).toContinuousMap.comp
+      (.subtypeVal (filtration W w₀ r))).IsNConnected ((r + 1) * c - 1) :=
+  have hW : PathConnectedSpace (univ : Set W) :=
+    pathConnectedSpace_of_forall_map_zero_eq ⟨w₀, mem_univ _⟩
+      (map_zero_eq_of_forall_notMem_openCell fun m e he ↦ hc₁.trans (hc m e he))
+  have : PathConnectedSpace W :=
+    pathConnectedSpace_iff_univ.2 (isPathConnected_iff_pathConnectedSpace.2 hW)
+  (isWeakHomotopyEquivalence_jamesMap_of_cwComplex u hu).isNConnected_comp_iff.2
+    (isNConnected_subtypeVal_filtration hc hc₁ r)
+
+/-- **The looped stages of the James reduced product approximate `Ω²ΣW`.** Under the hypotheses of
+`TauCeti.JamesReducedProduct.isNConnected_jamesMap_comp_subtypeVal`, the Moore loop map
+`Ωᴹ(J_r W) → Ωᴹ(Ωᴹ(ΣW))` of the restricted James map, based at the empty word, is
+`((r + 1) c - 2)`-connected as soon as `(r + 1) c ≥ 2`. -/
+theorem isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal
+    (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c) {r : ℕ}
+    (hr : 2 ≤ (r + 1) * c) :
+    (MooreLoopSpace.map (x := ⟨1, one_mem_filtration r⟩) (y := 1)
+      ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration W w₀ r)))
+      (map_one (jamesMap u hu))).toContinuousMap.IsNConnected ((r + 1) * c - 2) := by
+  have h := isNConnected_jamesMap_comp_subtypeVal u hu hc hc₁ r
+  rw [show (r + 1) * c - 1 = (r + 1) * c - 2 + 1 by omega] at h
+  exact h.mooreLoopSpaceMap _
+
+end JamesMap
+
+section Sphere
+
+variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1)
+  (u : C(sphere (0 : EuclideanSpace ℝ ι) 1, ℝ≥0)) (hu : ∀ w, u w = 0 ↔ w = spherePolePoint h)
+
+/-- **The James filtration of `ΩΣSⁿ`.** For `n ≥ 1` the map `J_r Sⁿ → Ωᴹ(ΣSⁿ)` is
+`((r + 1) n - 1)`-connected. For `S²` it is `(2 r + 1)`-connected. -/
+theorem isNConnected_jamesMap_comp_subtypeVal_sphere (hn : 1 ≤ n) (r : ℕ) :
+    ((jamesMap u hu).toContinuousMap.comp
+      (.subtypeVal (filtration _ (spherePolePoint h) r))).IsNConnected ((r + 1) * n - 1) := by
+  let _ := sphereSpaceCWComplex h
+  exact isNConnected_jamesMap_comp_subtypeVal u hu
+    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn r
+
+/-- **The looped James filtration of `Ω²ΣSⁿ`.** For `n ≥ 1` and `(r + 1) n ≥ 2` the map
+`Ωᴹ(J_r Sⁿ) → Ωᴹ(Ωᴹ(ΣSⁿ))` is `((r + 1) n - 2)`-connected. For `S²` it is `2 r`-connected. -/
+theorem isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal_sphere (hn : 1 ≤ n) {r : ℕ}
+    (hr : 2 ≤ (r + 1) * n) :
+    (MooreLoopSpace.map (x := ⟨1, one_mem_filtration r⟩) (y := 1)
+      ((jamesMap u hu).toContinuousMap.comp (.subtypeVal (filtration _ (spherePolePoint h) r)))
+      (map_one (jamesMap u hu))).toContinuousMap.IsNConnected ((r + 1) * n - 2) := by
+  let _ := sphereSpaceCWComplex h
+  exact isNConnected_mooreLoopSpaceMap_jamesMap_comp_subtypeVal u hu
+    (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn hr
+
+end Sphere
 
 end TauCeti.JamesReducedProduct

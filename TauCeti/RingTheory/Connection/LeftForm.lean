@@ -17,6 +17,8 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 Much of the literature writes `∇ : M → Ω ⊗ M` with `∇ (a m) = da ⊗ m + a ∇ m`, extended to forms
 by `∇ (ξ ⊗ m) = dξ ⊗ m + involute ξ ∧ ∇ m` (so `dξ ⊗ m + (-1) ^ n ξ ∧ ∇ m` for `ξ` of degree `n`).
 Exchanging the tensor factors identifies the two conventions, including the sign and the curvature.
+A map `f` is horizontal if and only if `∇ (f m) = (1 ⊗ f) (∇ m)`
+(`TauCeti.ModuleConnection.isHorizontal_iff_leftForm`).
 
 ## References
 
@@ -46,6 +48,13 @@ theorem leftForm_apply (c : ModuleConnection d M) (m : M) :
 theorem leftForm_smul (c : ModuleConnection d M) (a : A) (m : M) :
     c.leftForm (a • m) = d a ⊗ₜ m + a • c.leftForm m := by
   simp [c.leibniz, add_comm]
+
+/-- A map is horizontal if and only if it commutes with the left forms of the connections. -/
+theorem isHorizontal_iff_leftForm {N : Type*} [AddCommMonoid N] [Module A N]
+    (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M →ₗ[A] N) :
+    c.IsHorizontal c' f ↔ ∀ m, c'.leftForm (f m) = f.lTensor Ω (c.leftForm m) := by
+  simp only [isHorizontal_iff, leftForm_apply, LinearMap.lTensor_comm,
+    EmbeddingLike.apply_eq_iff_eq]
 
 /-- A connection written with the forms on the left, as an `R`-linear map `M →ₗ[R] Ω ⊗[A] M`. -/
 def leftFormLinearMap [Module R M] [IsScalarTower R A M] [IsScalarTower R A Ω]

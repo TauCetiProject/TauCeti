@@ -120,6 +120,9 @@ convergence of the derivatives.
   the two boundary circles, is the change of action minus the integrated curvature.
 * `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub`: the energy of a map over
   `[a, b] × [0, 1]` for a cylindrical perturbation is the change of action.
+* `SymplecticForm.exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le`: windows of
+  heights at which the loops of a map are close to a limit loop have small energy, when the actions
+  of the loops converge.
 * `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`,
   `integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq`,
   `setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq`,
@@ -494,6 +497,29 @@ theorem integral_floerEnergyDensity_eq_hamiltonianAction_sub (ω : SymplecticFor
       ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) :=
   ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq hH hU hu hab hRU
     (ω.integral_symplecticForm_deriv_eq_of_eqOn hab hper)
+
+/-- **Windows of heights at which the loops are close to a loop have small energy.** Let `u` be a
+`C²` map with closed loops, and suppose that, along a filter `l` of heights `s`, the loops `u(s, ·)`
+converge uniformly to a loop `x` and their actions converge. For `δ > 0` there is a set `S ∈ l` such
+that on each window `[a, b] ⊆ S` the map is `δ`-close to `x` and has energy at most `δ`: the energy
+of the window is the difference of the actions of its two sides. -/
+theorem exists_mem_forall_norm_sub_le_and_integral_floerEnergyDensity_le (ω : SymplecticForm V)
+    (hu : ContDiff ℝ 2 u) (huper : ∀ s, u (s, 1) = u (s, 0)) (hH : ContDiff ℝ 1 (uncurry H))
+    {x : ℝ → V} {l : Filter ℝ} {c δ : ℝ}
+    (hx : TendstoUniformly (fun s t ↦ u (s, t)) x l)
+    (hc : Tendsto (fun s ↦ ω.hamiltonianAction H fun t ↦ u (s, t)) l (𝓝 c)) (hδ : 0 < δ) :
+    ∃ S ∈ l, ∀ a b, Icc a b ⊆ S → (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖u z - x z.2‖ ≤ δ) ∧
+      ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u z ≤ δ := by
+  refine ⟨_, (Metric.tendstoUniformly_iff.1 hx δ hδ).and
+    (hc.eventually (Metric.closedBall_mem_nhds _ (half_pos hδ))), fun a b hab ↦
+      ⟨fun z hz ↦ by simpa [dist_eq_norm'] using ((hab hz.1).1 z.2).le, ?_⟩⟩
+  rcases le_or_gt a b with hab' | hab'
+  · rw [ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH isOpen_univ
+      hu.contDiffOn hab' (subset_univ _) (fun s _ ↦ huper s)]
+    have ha := Real.dist_eq _ _ ▸ (hab (left_mem_Icc.2 hab')).2
+    have hb := Real.dist_eq _ _ ▸ (hab (right_mem_Icc.2 hab')).2
+    linarith [abs_le.1 ha, abs_le.1 hb]
+  · simpa [Icc_eq_empty hab'.not_ge] using hδ.le
 
 /-- **The energy identity in slices, with matching horizontal sides.** Under the hypotheses of
 `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`, the energy

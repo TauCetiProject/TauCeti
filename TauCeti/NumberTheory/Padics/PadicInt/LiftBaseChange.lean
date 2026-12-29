@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Dual.Torsionless
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.TensorProduct
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -36,16 +40,25 @@ Let `φ : M →ₗ[ℤ] T` be a `ℤ`-linear map from an abelian group to a `ℤ
   (`LinearMap.isSMulRegular_and_exists_eq_smul_of_injective_liftBaseChange_padicInt`). For free
   `M` the converse holds as well
   (`LinearMap.injective_liftBaseChange_padicInt_and_isTorsionFree_quotient_range_iff`).
+* Suppose that `T` has finite rank and `φ` detects divisibility by every power of `p`. If
+  linear functionals `M → ℤ` separate the points of `M`, then the rank of `M` is at most that of
+  `T` (`LinearMap.rank_le_finrank_padicInt`) and `M` is finitely generated
+  (`LinearMap.finite_int_of_padicInt`), hence free. Some hypothesis on `M` is needed here: if `p`
+  is invertible on `M`, as for `M = ℚ`, then even the zero map detects divisibility by `p`.
 
 The proofs rest on the density of `M` in `ℤ_[p] ⊗[ℤ] M`
 (`PadicInt.exists_eq_one_tmul_add_pow_smul`) and on the separation of `ℤ_[p] ⊗[ℤ] M` for the
 `p`-adic topology when `M` is free (`IsHausdorff.of_free`).
 
+The last point applies the first one to the saturations of the finitely generated subgroups of `M`,
+which are finitely generated because `M` is torsionless
+(`Submodule.FG.saturation_nonZeroDivisors`).
+
 For abelian varieties `A` and `B` over a field and a prime `ℓ` invertible in it, the Tate
 realization `Hom(A, B) → Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)` detects divisibility by every power of `ℓ`
-(Milne, Lemma 10.16). Once `Hom(A, B)` is known to be free, these results therefore give the
-embedding of `ℤ_ℓ ⊗ Hom(A, B)` into `Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)` with torsion-free cokernel
-(Milne, Theorem 10.15).
+(Milne, Lemma 10.16), and additive functionals `Hom(A, B) → ℤ` separate points. These results
+therefore show that `Hom(A, B)` is free of finite rank and that `ℤ_ℓ ⊗ Hom(A, B)` embeds into
+`Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)` with torsion-free cokernel (Milne, Theorem 10.15).
 
 ## References
 
@@ -54,7 +67,7 @@ embedding of `ℤ_ℓ ⊗ Hom(A, B)` into `Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)` with
 
 public section
 
-open TensorProduct Pointwise
+open TensorProduct Pointwise Cardinal
 
 namespace LinearMap
 
@@ -164,5 +177,41 @@ theorem injective_liftBaseChange_padicInt_and_isTorsionFree_quotient_range_iff
     Submodule.mem_smul_top_iff_exists.2 ⟨t, by simp [hx, ← Int.cast_smul_eq_zsmul ℤ_[p]]⟩
   obtain ⟨y, hy⟩ := Submodule.mem_smul_top_iff_exists.1 (hTℤ.comap_pow_smul_top_le hφ m hxm)
   exact ⟨y, hy.symm⟩
+
+/-- **The rank is bounded by a `p`-adic realization.** Let `M` be an abelian group whose points are
+separated by additive functionals `M → ℤ`, and `T` a `ℤ_[p]`-module of finite rank. If
+`φ : M → T` detects divisibility by every power of `p`, the rank of `M` is at most that of `T`. -/
+theorem rank_le_finrank_padicInt (hT : Module.rank ℤ_[p] T < ℵ₀)
+    (hM : Function.Injective (Module.Dual.eval ℤ M))
+    (h : ∀ (m : ℕ) (x : M) (t : T), φ x = (p : ℤ_[p]) ^ m • t → ∃ y, x = (p : ℤ) ^ m • y) :
+    Module.rank ℤ M ≤ Module.finrank ℤ_[p] T := by
+  refine rank_le fun s hs ↦ ?_
+  -- replace `M` by the saturation of the span of `s`, which is free of finite rank
+  let S := Submodule.span ℤ (s : Set M)
+  let N := Submodule.saturation (nonZeroDivisors ℤ) S
+  have hSN : S ≤ N := (Submodule.saturation _).le_closure S
+  have : Module.Finite ℤ N :=
+    .of_fg ((Submodule.fg_span s.finite_toSet).saturation_nonZeroDivisors hM)
+  have : Module.IsTorsionFree ℤ M := hM.moduleIsTorsionFree _ (map_smul _)
+  have hN := (φ.domRestrict N).injective_liftBaseChange_padicInt fun m x t hx ↦ by
+    obtain ⟨y, hy⟩ := h m x t hx
+    have hp : (p : ℤ) ^ m ≠ 0 := pow_ne_zero _ (mod_cast (Fact.out : p.Prime).ne_zero)
+    exact ⟨⟨y, Submodule.mem_saturation_of_smul_mem dvd_rfl (mem_nonZeroDivisors_of_ne_zero hp)
+      (hy ▸ x.property)⟩, Subtype.ext hy⟩
+  calc
+    s.card = Module.finrank ℤ S := (finrank_span_finset_eq_card hs).symm
+    _ ≤ Module.finrank ℤ N := Submodule.finrank_mono hSN
+    _ = Module.finrank ℤ_[p] (ℤ_[p] ⊗[ℤ] N) := Module.finrank_baseChange.symm
+    _ ≤ Module.finrank ℤ_[p] T :=
+      Module.finrank_le_finrank_of_rank_le_rank (lift_rank_le_of_injective _ hN) hT
+
+/-- **Finite generation from a `p`-adic realization.** Let `M` be an abelian group whose points are
+separated by additive functionals `M → ℤ`, and `T` a `ℤ_[p]`-module of finite rank. If some
+`φ : M → T` detects divisibility by every power of `p`, then `M` is finitely generated. -/
+theorem finite_int_of_padicInt (hT : Module.rank ℤ_[p] T < ℵ₀)
+    (hM : Function.Injective (Module.Dual.eval ℤ M))
+    (h : ∀ (m : ℕ) (x : M) (t : T), φ x = (p : ℤ_[p]) ^ m • t → ∃ y, x = (p : ℤ) ^ m • y) :
+    Module.Finite ℤ M :=
+  .of_injective_dual_eval hM ((φ.rank_le_finrank_padicInt hT hM h).trans_lt natCast_lt_aleph0)
 
 end LinearMap

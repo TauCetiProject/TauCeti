@@ -139,7 +139,7 @@ theorem contDiff_of_contDiff {ℓ : ℕ∞}
     (hJ : ContDiff ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hu : ω.IsFloerPlane K J B x u) : ContDiff ℝ ℓ u :=
-  contDiff_of_floer_plane hKs hKt hJ hu.contDiff hu.isComplexLinearMap
+  ω.contDiff_of_isComplexLinearMap_perturbedFDeriv hJ hKs hKt hu.contDiff hu.isComplexLinearMap
 
 end IsFloerPlane
 

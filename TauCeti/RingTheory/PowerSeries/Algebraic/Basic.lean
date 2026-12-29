@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.Algebraic.Basic
+public import Mathlib.RingTheory.LaurentSeries
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Perfect
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -15,7 +16,10 @@ import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Polynomial.CommonXPower
 import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.FieldTheory.Minpoly.Dvd
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.RingTheory.HahnSeries.PowerSeries
+import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -40,6 +44,8 @@ power of a smaller one.
 
 * `PowerSeries.isAlgebraic_of_mul_eq`: a rational series, `f * Q = P` for polynomials `P` and
   `Q ≠ 0`, is algebraic, over any commutative ring.
+* `PowerSeries.isAlgebraic_coe_iff`: over a field, a series is algebraic over `K(X)` in `K⸨X⸩` if
+  and only if it is algebraic over `K[X]`.
 * `PowerSeries.isAlgebraic_map_algebraMap_iff`: for a nontrivial torsion-free algebra `S` over a
   domain `R`, a series over `R` is algebraic over `S[X]` if and only if it is algebraic over `R[X]`.
 * `PowerSeries.exists_irreducible_aeval_eq_zero_map_dvd`: over an extension `L` of a field `k`,
@@ -48,6 +54,10 @@ power of a smaller one.
 * `PowerSeries.isAlgebraic_inv`: `g⁻¹` is algebraic if `g` is, over a field.
 * `PowerSeries.isAlgebraic_subst`: `g(h)` is algebraic if `g` and `h` are and `h` has zero constant
   coefficient, over a domain.
+* `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`: over every field, an
+  algebraic series `f` is a root of some `P` with `P_Y(X, f) ≠ 0`.
+* `PowerSeries.isSeparable_coe_iff`: over every field, a series is separable over `K(X)` in `K⸨X⸩`
+  if and only if it is algebraic over `K[X]`.
 * `PowerSeries.isAlgebraic_derivative`: `d⁄dX g` is algebraic if `g` is, over any domain.
 
 ## References
@@ -64,7 +74,7 @@ in a field, of characteristic `0` for the derivative.
 
 public section
 
-open scoped Polynomial
+open scoped Polynomial LaurentSeries RatFunc
 
 namespace PowerSeries
 
@@ -79,6 +89,14 @@ theorem isAlgebraic_of_mul_eq {f : R⟦X⟧} {P Q : R[X]} (hQ : Q ≠ 0) (h : f 
   · simpa [Polynomial.coeff_C] using congrArg (fun p : R[X][X] ↦ p.coeff 1) h0
   · rw [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Polynomial.aeval_C,
       algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, ← h, mul_comm, sub_self]
+
+/-- A power series over a field `K` is algebraic over the field `K(X)`, inside the field `K⸨X⸩` of
+Laurent series, if and only if it is algebraic over `K[X]`. -/
+@[simp]
+theorem isAlgebraic_coe_iff {K : Type*} [Field K] {f : K⟦X⟧} :
+    IsAlgebraic K⟮X⟯ (f : K⸨X⸩) ↔ IsAlgebraic K[X] f :=
+  (IsFractionRing.isAlgebraic_iff K[X] K⟮X⟯ K⸨X⸩).symm.trans
+    (isAlgebraic_algebraMap_iff (IsFractionRing.injective K⟦X⟧ K⸨X⸩))
 
 /-! ### Coefficient rings -/
 
@@ -314,6 +332,43 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
     (pow_eq_zero_iff hprime.ne_zero |>.mp hPg)
 termination_by (P.natDegree, P.leadingCoeff.natDegree)
 decreasing_by all_goals (simp only [Prod.lex_iff]; omega)
+
+/-- **Algebraic series are simple roots**: over every field `K`, an algebraic series `f` is a root
+of some `P(X, Y)` over `K` with `P_Y(X, f) ≠ 0`. In characteristic `p` this says that no algebraic
+series is inseparable over `K(X)`. -/
+theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic {K : Type*} [Field K]
+    {f : K⟦X⟧} (hf : IsAlgebraic K[X] f) :
+    ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧
+      Polynomial.aeval f (Polynomial.derivative P) ≠ 0 := by
+  -- Find `P` over the algebraic closure `L`, which is perfect.
+  let L := AlgebraicClosure K
+  obtain ⟨P₀, hP₀, hP₀f⟩ := (isAlgebraic_map_algebraMap_iff (S := L)).mpr hf
+  obtain ⟨P, hP, hP'⟩ := exists_aeval_derivative_ne_zero P₀ hP₀ hP₀f
+  -- An equation `Q` over `K` divides `P`, so `P = Q R` and `P_Y(X, f) = Q_Y(X, f) R(X, f)`.
+  obtain ⟨Q, -, hQ, R, rfl⟩ := exists_irreducible_aeval_eq_zero_map_dvd
+    (fun h ↦ hP' (by rw [h, Polynomial.derivative_zero, map_zero])) hP
+  refine ⟨Q, hQ, fun h ↦ hP' ?_⟩
+  have hmap (p : K[X][X]) : Polynomial.aeval (map (algebraMap K L) f)
+      (p.map (Polynomial.mapRingHom (algebraMap K L))) =
+        map (algebraMap K L) (Polynomial.aeval f p) :=
+    (Polynomial.map_aeval_eq_aeval_map (RingHom.ext fun p ↦ by
+      simp [algebraMap_polynomial_powerSeries]) p f).symm
+  simp only [Polynomial.derivative_mul, Polynomial.derivative_map, map_add, map_mul, hmap, h, hQ,
+    map_zero, zero_mul, add_zero]
+
+/-- A power series is separable over the field `K(X)`, inside the field `K⸨X⸩` of Laurent series, if
+and only if it is algebraic over `K[X]`. The characteristic of `K` is arbitrary. -/
+@[simp]
+theorem isSeparable_coe_iff {K : Type*} [Field K] {f : K⟦X⟧} :
+    IsSeparable K⟮X⟯ (f : K⸨X⸩) ↔ IsAlgebraic K[X] f := by
+  refine ⟨fun h ↦ isAlgebraic_coe_iff.mp h.isIntegral.isAlgebraic, fun h ↦ ?_⟩
+  obtain ⟨P, hP, hP'⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic h
+  refine TauCeti.isSeparable_of_aeval_derivative_ne_zero
+    (p := P.map (algebraMap K[X] K⟮X⟯)) ?_ ?_
+  · rw [Polynomial.aeval_map_algebraMap, ← coe_aeval_polynomial_powerSeries, hP, map_zero]
+  · rw [Polynomial.derivative_map, Polynomial.aeval_map_algebraMap,
+      ← coe_aeval_polynomial_powerSeries]
+    exact (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr hP'
 
 /-- The derivative of an algebraic series over a domain is algebraic, in every characteristic. In
 characteristic `p` the equation `P(X, g) = 0` has to be chosen with `P_Y(X, g) ≠ 0`, which is

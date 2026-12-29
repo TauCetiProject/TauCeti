@@ -59,6 +59,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   linear equivalence after restriction along compatible coefficient homomorphisms.
 * `RingHom.restrictScalarsSemilinearMap`: the identity of a module, as a semilinear map from its
   restriction of scalars.
+* `RingHom.restrictScalarsLinearEquiv`: the identity of a module, as an `R`-linear equivalence to
+  its restriction of scalars along a ring homomorphism compatible with the maps from `R`.
 * `RingEquiv.restrictScalarsSemilinearEquiv`: the identity of a module, as a semilinear
   equivalence from its restriction of scalars along a ring isomorphism.
 * `RingHom.finiteModulesRestrictScalars`: restriction of scalars along a finite ring
@@ -132,6 +134,39 @@ theorem restrictScalarsSemilinearMap_apply (f : R →+* S) (M : ModuleCat.{v} S)
     (m : (ModuleCat.restrictScalars f).obj M) :
     f.restrictScalarsSemilinearMap M m = m :=
   (rfl)
+
+section LinearEquiv
+
+open scoped ModuleCat.Algebra
+
+variable {R : Type*} [CommSemiring R] {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] [Algebra R A]
+  [Algebra R B] (f : B →+* A) (hf : ∀ r : R, f (algebraMap R B r) = algebraMap R A r)
+
+/-- **Restriction of scalars does not change the coefficient action.** If a ring homomorphism
+`f : B →+* A` between `R`-algebras is compatible with the structure maps, the restriction of scalars
+of an `A`-module along `f` is the same `R`-module, by the identity. -/
+def restrictScalarsLinearEquiv (M : ModuleCat.{v} A) :
+    M ≃ₗ[R] (ModuleCat.restrictScalars f).obj M where
+  toFun m := m
+  invFun m := m
+  map_add' _ _ := rfl
+  -- `r` acts on the restriction as `f (algebraMap R B r) = algebraMap R A r` acts on `M`.
+  map_smul' r m := congrArg (· • m) (hf r).symm
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem restrictScalarsLinearEquiv_apply (M : ModuleCat.{v} A) (m : M) :
+    f.restrictScalarsLinearEquiv hf M m = m :=
+  (rfl)
+
+@[simp]
+theorem restrictScalarsLinearEquiv_symm_apply (M : ModuleCat.{v} A)
+    (m : (ModuleCat.restrictScalars f).obj M) :
+    (f.restrictScalarsLinearEquiv hf M).symm m = m :=
+  (rfl)
+
+end LinearEquiv
 
 /-- **Finite generation along a surjective ring homomorphism.** Restricting scalars along a
 surjective ring homomorphism preserves and reflects finite generation: every scalar of `S` is the

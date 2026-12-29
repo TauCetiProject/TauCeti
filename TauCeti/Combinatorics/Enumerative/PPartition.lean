@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
@@ -80,6 +81,8 @@ Further facts:
 * `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
 * `TauCeti.isPPartition_iff_monotone`, `TauCeti.isPPartition_iff_strictMono`: the P-partitions for
   natural and for dual natural labellings.
+* `Monotone.natCard_isPPartition`: for a monotone labelling, the `(P, γ)`-partitions are as many as
+  the monotone maps.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter; `TauCeti.isPPartition_congr_label_iff`: on a finite poset, two labellings have the same
   P-partitions exactly when they label the same covering pairs decreasingly.
@@ -198,6 +201,15 @@ variable [Preorder L] [Preorder σ] {γ : P → L} {f : P → σ}
 natural (strictly monotone) one, the `(P, γ)`-partitions are the monotone functions. -/
 theorem isPPartition_iff_monotone (hγ : Monotone γ) : IsPPartition γ f ↔ Monotone f :=
   ⟨IsPPartition.monotone, fun hf => ⟨hf, fun _ _ hst hγ' => absurd hγ' (hγ hst.le).not_gt⟩⟩
+
+/-- For a monotone labelling, there are as many `(P, γ)`-partitions as monotone maps. -/
+theorem _root_.Monotone.natCard_isPPartition (hγ : Monotone γ) (σ : Type*) [Preorder σ] :
+    Nat.card {f : P → σ // IsPPartition γ f} = Nat.card (P →o σ) :=
+  Nat.card_congr
+    { toFun f := ⟨f.val, f.prop.monotone⟩
+      invFun f := ⟨f, (isPPartition_iff_monotone hγ).mpr f.monotone⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
 
 /-- **P-partitions for a dual natural labelling**: for a strictly antitone labelling `γ`, the
 `(P, γ)`-partitions are the strictly monotone functions. -/

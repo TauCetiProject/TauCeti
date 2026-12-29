@@ -29,7 +29,8 @@ above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_f
 the injectivity and zero-slice consequences, and the density of the complement of the boundary
 (`TauCeti.IsCollared.dense_compl_range`).  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
-subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
+subset, as for the boundary fundamental class; `TauCeti.IsCollared.subtypeVal_compl_range` says the
+same of the complement of the interior, and `TauCeti.IsCollared.of_homeomorph` transports
 the collar of a subset along a homeomorphism. Locally, `IsOpen.exists_isCollar_of_homeomorph`
 pulls a collar of a subset of a model back along a chart, as a local collar in Brown's sense.
 
@@ -291,6 +292,13 @@ theorem subtypeVal_range (h : IsCollared f) : IsCollared (Subtype.val : range f 
   have hf : f ∘ h.isEmbedding.toHomeomorph.symm = Subtype.val :=
     funext fun y ↦ congrArg Subtype.val (h.isEmbedding.toHomeomorph.apply_symm_apply y)
   exact hf ▸ h.comp_homeomorph h.isEmbedding.toHomeomorph.symm
+
+/-- If the range of `ι` is the complement of the range of a collared map, then the inclusion of
+the complement of the range of `ι` is collared. -/
+theorem subtypeVal_compl_range {X : Type*} {ι : X → M} (h : IsCollared f)
+    (hι : range ι = (range f)ᶜ) : IsCollared (Subtype.val : ↥((range ι)ᶜ : Set M) → M) := by
+  rw [hι, compl_compl]
+  exact h.subtypeVal_range
 
 /-- **A collar of a subset transports along a homeomorphism.** If `Ψ : P ≃ₜ M` carries a subset
 `A` of `P` onto a subset `B` of `M` and the inclusion of `B` is collared, so is the inclusion of
