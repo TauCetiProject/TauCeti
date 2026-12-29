@@ -57,10 +57,12 @@ theorem linearIndependent_fiveEdges : LinearIndependent ℝ fun i ↦
   intro i
   fin_cases i <;> assumption
 
-/-- Two infinitesimal translations and an infinitesimal rotation are linearly independent elements
-of the kernel of the rigidity matrix, so its rank is at most `8 - 3`. -/
+/-- At a generic placement in the plane, the rigidity matrix of the complete graph on four vertices
+has rank at most `5 = 2 * 4 - 3`. -/
 theorem rank_rigidityMatrix_le {p : Fin 4 → EuclideanSpace ℝ (Fin 2)}
     (hp : IsGenericPlacement p) : ((⊤ : SimpleGraph (Fin 4)).rigidityMatrix p).rank ≤ 5 := by
+  -- Two infinitesimal translations and an infinitesimal rotation are linearly independent elements
+  -- of the kernel of the rigidity matrix, so its rank is at most `8 - 3`.
   let q : Fin 3 → Fin 4 → EuclideanSpace ℝ (Fin 2) :=
     ![fun _ ↦ !₂[1, 0], fun _ ↦ !₂[0, 1], fun v ↦ !₂[-p v 1, p v 0]]
   have hq (i : Fin 3) : (fun wk : Fin 4 × Fin 2 ↦ q i wk.1 wk.2) ∈
@@ -119,10 +121,8 @@ example : ((⊤ : SimpleGraph (Fin 4)).rigidityMatroid 2).Indep {s(0, 1), s(0, 2
 example : ((⊤ : SimpleGraph (Fin 4)).rigidityMatroid 2).eRank = 5 := by
   obtain ⟨p, hp⟩ := exists_isGenericPlacement (Fin 4) 2
   refine le_antisymm ?_ ?_
-  · rw [← eRk_ground, rigidityMatroid_ground, ← Subtype.range_coe (s := edgeSet _), ← image_univ,
-      hp.eRk_rigidityMatroid_image]
-    exact_mod_cast (Matrix.rank_submatrix_le_of_finite_width _ _ _).trans
-      (rank_rigidityMatrix_le hp)
+  · rw [hp.eRank_rigidityMatroid]
+    exact_mod_cast rank_rigidityMatrix_le hp
   · have hinj : Function.Injective fun i ↦ (fiveEdges i : Sym2 (Fin 4)) := by decide
     have h := indep_range_fiveEdges.encard_le_eRank
     rwa [← image_univ, hinj.encard_image, encard_univ, ENat.card_eq_coe_fintype_card,

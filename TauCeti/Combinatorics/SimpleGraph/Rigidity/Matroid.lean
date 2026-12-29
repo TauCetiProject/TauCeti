@@ -51,6 +51,8 @@ The matroid is defined for graphs on countably many vertices, for which generic 
   matroid, in terms of some placement and of a given generic one.
 * `TauCeti.IsGenericPlacement.eRk_rigidityMatroid_image` and
   `SimpleGraph.isGreatest_eRk_rigidityMatroid_image`: the rank function.
+* `TauCeti.IsGenericPlacement.eRank_rigidityMatroid`: the rank of the matroid is the rank of the
+  rigidity matrix at a generic placement.
 * `SimpleGraph.rigidityMatroid_map`, `SimpleGraph.rigidityMatroid_eq_restrict_of_le` and
   `SimpleGraph.Iso.rigidityMatroid_map`: injective homomorphisms, subgraphs and isomorphisms.
 * `SimpleGraph.rigidityMatroid_one`: the one-dimensional rigidity matroid is the cycle matroid.
@@ -271,6 +273,15 @@ theorem eRk_rigidityMatroid_image [Finite V] (hp : IsGenericPlacement p) (F : Se
     funext fun e ↦ by rw [Matrix.row_submatrix_eq_comp, Function.comp_id]
   rw [← eRk_comap, hp.isLinearMatroid_comap_rigidityMatroid.eRk_eq_finrank, image_eq_range,
     ← Matrix.finrank_span_range_row, hrow]
+
+/-- The rank of the rigidity matroid is the rank of the rigidity matrix at any generic placement. -/
+theorem eRank_rigidityMatroid [Finite V] (hp : IsGenericPlacement p) :
+    (G.rigidityMatroid d).eRank = (G.rigidityMatrix p).rank := by
+  have hE : (G.rigidityMatroid d).eRank =
+      (G.rigidityMatroid d).eRk ((↑) '' (univ : Set G.edgeSet)) := by
+    rw [← eRk_ground, SimpleGraph.rigidityMatroid_ground, image_univ, Subtype.range_coe]
+  rw [hE, ← eRk_comap, hp.isLinearMatroid_comap_rigidityMatroid.eRk_eq_finrank, image_univ,
+    ← Matrix.finrank_span_range_row]
 
 end TauCeti.IsGenericPlacement
 
