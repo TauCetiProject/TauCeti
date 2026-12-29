@@ -16,8 +16,9 @@ When every object is filtered by a family with linearly independent classes, the
 classes form an integral basis. The coordinates of an object in this basis are exactly
 its flag multiplicities. More generally, to read the coordinates of one filtered
 object in a given basis we only need the basis vectors to be the prescribed classes.
-For a full abelian subcategory, `Module.Basis.repr_eq_card_of_isLabeling_ι` also
-counts the labels of a flag in the ambient category.
+For a full abelian subcategory with its abelian exact structure,
+`Module.Basis.repr_eq_card_of_isLabeling_ι` also counts the labels of a flag
+in the ambient category.
 -/
 
 public section
@@ -79,8 +80,9 @@ theorem _root_.Module.Basis.repr_of_hasFiniteFlag (b : Module.Basis ι ℤ (Exac
   have diag : a.obj (Θ i) = 1 := by simp only [a, ← hb, b.repr_self, Finsupp.single_eq_same]
   exact (hX.obj_eq_nsmul_multiplicities a i off).trans (by rw [diag, nsmul_eq_mul, mul_one])
 
-/-- If the basis vectors are the classes of `Θ i`, the coordinate of the class of `X` at
-`i` counts the pieces labelled `i` in any labelled flag of `X.obj` in the ambient category.
+/-- Suppose the classes of `Θ i` form a basis for the Grothendieck group of a full abelian
+subcategory with its abelian exact structure. The coordinate of the class of `X` at `i`
+counts the pieces labelled `i` in any labelled flag of `X.obj` in the ambient category.
 The images of the basis vectors in the ambient Grothendieck group need not be independent. -/
 theorem _root_.Module.Basis.repr_eq_card_of_isLabeling_ι [DecidableEq ι]
     {A : Type*} [Category* A] [Abelian A] {Q : ObjectProperty A}

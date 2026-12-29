@@ -11,9 +11,9 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 /-!
 # Simple classes indexed by labelled covers
 
-The simple representatives of a family of labelled projective covers give the
-simple-class basis of the Grothendieck group of finitely generated left modules.
-This indexes Jordan–Hölder coordinates by the same labels as the projective covers.
+For a left Artinian ring, the classes of the simple modules indexed by a family of
+labelled projective covers form an integral basis of the Grothendieck group of finitely
+generated left modules. The same labels index the Jordan–Hölder coordinates.
 -/
 
 public section
@@ -26,8 +26,8 @@ universe u w
 
 variable {R : Type u} [Ring R] [IsArtinianRing R] {I : Type w} (D : LabelledCovers.{u, u} R I)
 
-/-- The basis of the Grothendieck group of finitely generated left `R`-modules whose
-vector at `i` is the class of the simple module `D.L i`. -/
+/-- For a left Artinian ring `R`, the basis of the Grothendieck group of finitely
+generated left `R`-modules whose vector at `i` is the class of the simple module `D.L i`. -/
 noncomputable def simpleClassBasis :
     Module.Basis I ℤ (ExactK0 (finiteModulesExactStructure R)) := by
   refine TauCeti.simpleClassBasis (fun i ↦ FGModuleCat.of R (D.L i)) ?_ ?_
