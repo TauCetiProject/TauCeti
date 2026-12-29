@@ -46,7 +46,10 @@ point of `V`.
   over `T`.
 * `Matrix.unitaryGroupOf.isFiniteMeasureOnCompacts_gramFiberKernel`: the measure at `T` is finite on
   compact sets.
-* `Matrix.unitaryGroupOf.continuousOn_lintegral_gramFiberKernel`: continuous dependence on `T`.
+* `Matrix.unitaryGroupOf.continuousAt_lintegral_val_mul`: the integral of `g ↦ f (g * M)` over
+  `U(A)` is continuous at every invertible matrix `M`, for `f` continuous with compact support.
+* `Matrix.unitaryGroupOf.continuousWithinAt_lintegral_gramFiberKernel` and
+  `Matrix.unitaryGroupOf.continuousOn_lintegral_gramFiberKernel`: continuous dependence on `T`.
 * `Matrix.IsGramSection.lintegral_eq_lintegral_gramFiberKernel`: the disintegration of Lebesgue
   measure.
 
@@ -135,44 +138,61 @@ theorem isFiniteMeasureOnCompacts_gramFiberKernel (hσ : Measurable σ)
     (cayleyMeasure A (skewHermitianLebesgue r)) hp
   exact IsFiniteMeasureOnCompacts.smul _ (gramFiberKernel_scale_ne_top hAu)
 
-/-- Lower integrals of compactly supported nonnegative continuous tests vary continuously on an
-open set on which `σ` is continuous and takes invertible values. -/
-theorem continuousOn_lintegral_gramFiberKernel (hσ : Measurable σ) (hV : IsOpen V)
+/-- Let `A` be invertible, let `μ` be a measure on `U(A)` that is finite on compact sets, and let
+`f` be a compactly supported nonnegative continuous function on matrices. The lower integral of
+`g ↦ f (g * M)` against `μ` is continuous in the matrix `M` at every invertible matrix. -/
+theorem continuousAt_lintegral_val_mul {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+    [MeasurableSpace (unitaryGroupOf A)] [OpensMeasurableSpace (unitaryGroupOf A)] (hAu : IsUnit A)
+    (μ : Measure (unitaryGroupOf A)) [IsFiniteMeasureOnCompacts μ] (f : C_c(Matrix n n ℂ, ℝ≥0))
+    {M : Matrix n n ℂ} (hM : IsUnit M) :
+    ContinuousAt (fun M : Matrix n n ℂ ↦ ∫⁻ g, f (g.val * M) ∂μ) M := by
+  have hval : IsOpenEmbedding (Units.val : GL n ℂ → Matrix n n ℂ) :=
+    IsOpenUnits.isOpenEmbedding_unitsVal
+  have := hval.locallyCompactSpace
+  have := hval.isEmbedding.firstCountableTopology
+  have := (isClosedEmbedding_val hAu).locallyCompactSpace
+  obtain ⟨u, rfl⟩ := hM
+  rw [← hval.continuousAt_iff]
+  obtain ⟨W, hW, huW⟩ := exists_compact_mem_nhds u
+  have : CompactSpace W := isCompact_iff_compactSpace.mp hW
+  -- A single compact set contains the support in the group variable for all parameters in `W`.
+  let L := tsupport f * range (fun w : W ↦ (w.val⁻¹ : GL n ℂ).val)
+  have hL : IsCompact L := f.hasCompactSupport.mul
+    (isCompact_range (Units.continuous_val.comp continuous_subtypeVal.inv))
+  have hzero (w : W) (g : unitaryGroupOf A) (hg : g.val.val ∉ L) : f (g.val * w.val.val) = 0 := by
+    refine image_eq_zero_of_notMem_tsupport (fun ht ↦ hg ?_)
+    simpa only [Units.mul_inv_cancel_right] using
+      Set.mul_mem_mul ht (mem_range_self (f := fun w : W ↦ (w.val⁻¹ : GL n ℂ).val) w)
+  exact (continuousOn_iff_continuous_domRestrict.mpr
+    (continuous_lintegral_of_forall_notMem_eq_zero
+      (Φ := fun p : W × unitaryGroupOf A ↦ (f ((p.2.val : Matrix n n ℂ) * p.1.val.val) : ℝ≥0∞))
+      (ENNReal.continuous_coe.comp (f.continuous.comp
+        ((continuous_val.comp continuous_snd).matrix_mul
+          (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_fst)))))
+      (fun _ ↦ ENNReal.coe_ne_top) ((isClosedEmbedding_val hAu).isCompact_preimage hL)
+      (fun w g hg ↦ by simp only [hzero w g hg, ENNReal.coe_zero]))).continuousAt huW
+
+/-- If `σ` is continuous within `V` at `T` and `σ T` is invertible, then lower integrals of
+compactly supported nonnegative continuous tests against the kernel are continuous within `V` at
+`T`. -/
+theorem continuousWithinAt_lintegral_gramFiberKernel (hσ : Measurable σ) {T}
+    (hσC : ContinuousWithinAt σ V T) (hσT : IsUnit (σ T))
+    (hA : A.IsHermitian) (hAu : IsUnit A) (f : C_c(Matrix (Fin r) (Fin r) ℂ, ℝ≥0)) :
+    ContinuousWithinAt (fun T ↦ ∫⁻ Y, f Y ∂gramFiberKernel A σ T) V T := by
+  have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hAu
+  have hf : Measurable fun Y ↦ (f Y : ℝ≥0∞) := (ENNReal.continuous_coe.comp f.continuous).measurable
+  simp only [lintegral_gramFiberKernel hσ hf]
+  exact (ENNReal.continuous_const_mul (gramFiberKernel_scale_ne_top hAu)).continuousAt
+    |>.comp_continuousWithinAt ((continuousAt_lintegral_val_mul hAu
+      (cayleyMeasure A (skewHermitianLebesgue r)) f hσT).comp_continuousWithinAt hσC)
+
+/-- Lower integrals of compactly supported nonnegative continuous tests vary continuously on a
+set on which `σ` is continuous and takes invertible values. -/
+theorem continuousOn_lintegral_gramFiberKernel (hσ : Measurable σ)
     (hσC : ContinuousOn σ V) (hσU : ∀ T ∈ V, IsUnit (σ T))
     (hA : A.IsHermitian) (hAu : IsUnit A) (f : C_c(Matrix (Fin r) (Fin r) ℂ, ℝ≥0)) :
-    ContinuousOn (fun T ↦ ∫⁻ Y, f Y ∂gramFiberKernel A σ T) V := by
-  have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hAu
-  have : LocallyCompactSpace (selfAdjoint.submodule ℝ (Matrix (Fin r) (Fin r) ℂ)) :=
-    LocallyCompactSpace.of_finiteDimensional_of_complete ℝ _
-  intro T hT
-  obtain ⟨W, hW, hTW, hWV⟩ := exists_compact_subset hV hT
-  have : CompactSpace W := isCompact_iff_compactSpace.mp hW
-  have hσW := continuousOn_iff_continuous_domRestrict.mp (hσC.mono hWV)
-  let u (t : W) : GL (Fin r) ℂ := (hσU t (hWV t.property)).unit
-  have hu (t : W) : (u t : Matrix (Fin r) (Fin r) ℂ) = σ t := (hσU t (hWV t.property)).unit_spec
-  have huc : Continuous u := IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.continuous_iff.mpr
-    (hσW.congr fun t ↦ (hu t).symm)
-  -- A single compact set contains the support in the group variable for all parameters in W.
-  let L := tsupport f * range (fun t : W ↦ ((u t)⁻¹ : GL (Fin r) ℂ).val)
-  have hL := f.hasCompactSupport.mul (isCompact_range (Units.continuous_val.comp huc.inv))
-  have hzero (t : W) (g : unitaryGroupOf A) (hg : g.val.val ∉ L) : f (g.val * σ t) = 0 := by
-    refine image_eq_zero_of_notMem_tsupport (fun ht ↦ hg ?_)
-    simpa only [← hu t, Units.mul_inv_cancel_right] using
-      Set.mul_mem_mul ht (mem_range_self (f := fun t : W ↦ ((u t)⁻¹ : GL (Fin r) ℂ).val) t)
-  have hcont := continuous_lintegral_of_forall_notMem_eq_zero
-    (μ := cayleyMeasure A (skewHermitianLebesgue r))
-    (Φ := fun p : W × unitaryGroupOf A ↦ (f ((p.2.val : Matrix (Fin r) (Fin r) ℂ) * σ p.1) : ℝ≥0∞))
-    (ENNReal.continuous_coe.comp (f.continuous.comp
-      ((continuous_val.comp continuous_snd).matrix_mul (hσW.comp continuous_fst))))
-    (fun _ ↦ ENNReal.coe_ne_top) ((isClosedEmbedding_val hAu).isCompact_preimage hL)
-    (fun t g hg ↦ by simp only [hzero t g hg, ENNReal.coe_zero])
-  have hcont' := (ENNReal.continuous_const_mul (gramFiberKernel_scale_ne_top hAu)).comp hcont
-  refine ((continuousOn_iff_continuous_domRestrict.mpr (hcont'.congr ?_)).continuousAt
-    (mem_interior_iff_mem_nhds.mp hTW)).continuousWithinAt
-  intro t
-  have hf : Measurable fun Y ↦ (f Y : ℝ≥0∞) := (ENNReal.continuous_coe.comp f.continuous).measurable
-  rw [Set.domRestrict_apply]
-  exact (lintegral_gramFiberKernel hσ hf t).symm
+    ContinuousOn (fun T ↦ ∫⁻ Y, f Y ∂gramFiberKernel A σ T) V := fun T hT ↦
+  continuousWithinAt_lintegral_gramFiberKernel hσ (hσC T hT) (hσU T hT) hA hAu f
 end unitaryGroupOf
 
 namespace IsGramSection
