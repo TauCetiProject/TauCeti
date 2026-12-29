@@ -23,8 +23,9 @@ with values in an abelian group `B` that agree along the two maps, that is
 
 For `Γ = Γ₁(N)` it follows that `ψ = φ = 0`. This is Ihara's lemma in the form of Ribet, for
 characters. There is no condition on the characteristic of the coefficients, which may divide `N p`,
-and this has an integral consequence: if the sum of the pullbacks of `ψ` and `φ` takes values in
-`r B`, then so do `ψ` and `φ`. The statements for parabolic cohomology are in
+and this has an integral consequence: if the sum of the pullbacks of `ψ` and `φ` takes values in a
+subgroup of `B`, for instance `r B`, then so do `ψ` and `φ`. The statements for parabolic cohomology
+are in
 `TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Ihara`.
 
 By Ihara's lemma at principal level, the restrictions of `ψ` and `φ` to `Γ(N)` are congruence
@@ -40,9 +41,9 @@ divisible by `p`, and no proper normal subgroup of `Γ` contains them, so `ψ = 
   when the two characters are equal and trivial on `Γ₁(N)`.
 * `TauCeti.eq_zero_and_eq_zero_of_forall_eq_conj`: Ihara's lemma for characters of `Γ₁(N)`, with the
   second degeneracy map given by conjugation of rational matrices by `diag(p, 1)`.
-* `TauCeti.exists_smul_eq_and_exists_smul_eq_of_forall_add`: for characters `ψ` and `φ` of
-  `Γ₁(N)`, the first of which kills the elements of trace `2`, if the sum of the pullbacks of `ψ`
-  and `φ` along the two degeneracy maps takes values in `r B`, then so do `ψ` and `φ`.
+* `TauCeti.mem_and_mem_of_forall_add_mem`: for a subgroup `C` of `B` and characters `ψ` and `φ` of
+  `Γ₁(N)`, the first of which maps the elements of trace `2` into `C`, if the sum of the pullbacks
+  of `ψ` and `φ` along the two degeneracy maps takes values in `C`, then so do `ψ` and `φ`.
 
 ## References
 
@@ -165,23 +166,23 @@ theorem eq_zero_and_eq_zero_of_forall_eq_conj [Fact p.Prime] (hN : N ≠ 0)
   have hψ₀ : ψ = 0 := AddMonoidHom.ext fun g ↦ by simpa using hψ₁ g.toMul g.toMul.property
   exact ⟨hψ₀, hψ₀⟩
 
-/-- **Saturation.** Let `p` be a prime not dividing `N`, let `A = diag(p, 1)`, and let `r` act on
-`B` by an additive map. Let `ψ` and `φ` be characters of `Γ₁(N)` with values in `B`, such that `ψ`
-vanishes on the elements of trace `2`. If the character `g ↦ ψ(g) + φ(A g A⁻¹)` of
-`Γ₁(N) ∩ Γ₀(p)` takes values in `r B`, then `ψ` and `φ` take values in `r B`. -/
-theorem exists_smul_eq_and_exists_smul_eq_of_forall_add {R : Type*} [DistribSMul R B]
-    [Fact p.Prime] (hpN : p.Coprime N) (r : R) {ψ φ : Additive (Gamma1 N) →+ B}
-    (hψ : ∀ g : Gamma1 N, (g : SL(2, ℤ)).val.trace = 2 → ψ (Additive.ofMul g) = 0)
-    (h : ∀ g : ↥(Gamma1 N ⊓ Gamma0 p), ∃ b : B,
-      r • b = ψ (Additive.ofMul (Subgroup.inclusion inf_le_left g)) +
-        φ (Additive.ofMul (degeneracyConjHom hpN le_rfl (Gamma1_le_Gamma0 N) g))) (g) :
-    (∃ b, r • b = ψ g) ∧ ∃ b, r • b = φ g := by
-  -- apply the theorem to the reductions of `ψ` and `-φ` modulo `r B`
-  let π := QuotientAddGroup.mk' (DistribSMul.toAddMonoidHom B r).range
-  have hπ {b : B} : π b = 0 ↔ ∃ b', r • b' = b := QuotientAddGroup.eq_zero_iff b
+/-- **Saturation.** Let `p` be a prime not dividing `N`, let `A = diag(p, 1)`, and let `C` be a
+subgroup of `B`. Let `ψ` and `φ` be characters of `Γ₁(N)` with values in `B`, such that `ψ` takes
+values in `C` on the elements of trace `2`. If the character `g ↦ ψ(g) + φ(A g A⁻¹)` of
+`Γ₁(N) ∩ Γ₀(p)` takes values in `C`, then `ψ` and `φ` take values in `C`. -/
+theorem mem_and_mem_of_forall_add_mem [Fact p.Prime] (hpN : p.Coprime N) (C : AddSubgroup B)
+    {ψ φ : Additive (Gamma1 N) →+ B}
+    (hψ : ∀ g : Gamma1 N, (g : SL(2, ℤ)).val.trace = 2 → ψ (Additive.ofMul g) ∈ C)
+    (h : ∀ g : ↥(Gamma1 N ⊓ Gamma0 p), ψ (Additive.ofMul (Subgroup.inclusion inf_le_left g)) +
+      φ (Additive.ofMul (degeneracyConjHom hpN le_rfl (Gamma1_le_Gamma0 N) g)) ∈ C) (g) :
+    ψ g ∈ C ∧ φ g ∈ C := by
+  -- apply the theorem to the reductions of `ψ` and `-φ` modulo `C`
+  let π := QuotientAddGroup.mk' C
+  have hπ {b : B} : π b = 0 ↔ b ∈ C := by
+    rw [QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
   obtain ⟨h₁, h₂⟩ := (comp_inclusion_eq_comp_degeneracyConjHom_iff hpN le_rfl
     (Gamma1_le_Gamma0 N) (ψ := π.comp ψ) (φ := π.comp (-φ))
-    fun g _ hg ↦ by simp [hψ g hg]).1 <|
+    fun g _ hg ↦ by rw [AddMonoidHom.comp_apply, hπ]; exact hψ g hg).1 <|
       (comp_inclusion_eq_comp_degeneracyConjHom_iff_forall hpN le_rfl _).2 fun g ↦ by
         rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, neg_apply, map_neg,
           eq_neg_iff_add_eq_zero, ← map_add]

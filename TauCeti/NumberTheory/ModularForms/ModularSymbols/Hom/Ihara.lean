@@ -67,13 +67,13 @@ namespace TauCeti.ModularSymbol
 
 variable {N p : ℕ} {Γ : Subgroup SL(2, ℤ)} {R V : Type} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- The homomorphism `TauCeti.degeneracyConjHom` maps the stabiliser of a cusp `c` into the
-stabiliser of a cusp. For `p ≠ 0` this is the cusp `A c`, where `A = diag(p, 1)`, and for `p = 0` it
-is `∞`. -/
+/-- The homomorphism `TauCeti.degeneracyConjHom` maps the stabiliser of every cusp into the
+stabiliser of some cusp. -/
 theorem exists_map_degeneracyConjHom_cuspStabilizer_le (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
     (h₀ : Γ ≤ Gamma0 N) (c : OnePoint ℚ) :
     ∃ c', (cuspStabilizer (Γ ⊓ Gamma0 p) c).map (degeneracyConjHom hpN h₁ h₀) ≤
       cuspStabilizer Γ c' := by
+  -- the cusp `c'` is `∞` for `p = 0`, and `A c` with `A = diag(p, 1)` for `p ≠ 0`
   rcases eq_or_ne p 0 with rfl | hp
   · refine ⟨OnePoint.infty, ?_⟩
     rintro _ ⟨g, -, rfl⟩
@@ -86,9 +86,8 @@ theorem exists_map_degeneracyConjHom_cuspStabilizer_le (hpN : p.Coprime N) (h₁
       A * SpecialLinearGroup.mapGL ℚ (g : SL(2, ℤ)) * A⁻¹ := by
     refine Units.ext ?_
     rw [SpecialLinearGroup.mapGL_coe_matrix, SpecialLinearGroup.map_apply_coe, algebraMap_int_eq,
-      (degeneracyConjHom_eq_iff_map_eq_conj hpN h₁ h₀).1 rfl, Units.val_mul, Units.val_mul,
-      ← map_inv, GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
-      diagonal_fin_two, diagonal_fin_two, diagonal_fin_two, diagonal_fin_two]
+      (degeneracyConjHom_eq_iff_map_eq_conj hpN h₁ h₀).1 rfl]
+    simp only [A, Units.val_mul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply, diagonal_fin_two]
     simp
   rw [mem_cuspStabilizer_iff, hA, mul_smul, inv_smul_smul, mul_smul, mem_cuspStabilizer_iff.1 hg]
 
@@ -172,10 +171,14 @@ theorem isTorsionFree_quotient_range_parabolicDegeneracySum_Gamma1 [Module.IsTor
     Module.IsTorsionFree R (parabolicH1 (Representation.trivial R ↥(Gamma1 N ⊓ Gamma0 p) V) ⧸
       LinearMap.range (parabolicDegeneracySum R V hpN le_rfl (Gamma1_le_Gamma0 N))) := by
   refine Submodule.isTorsionFree_quotient_iff.mpr fun r z hr ⟨⟨x, y⟩, hxy⟩ ↦ ?_
-  have hdvd := exists_smul_eq_and_exists_smul_eq_of_forall_add hpN r
-    (fun g hg ↦ parabolicCharacter_apply_ofMul_eq_zero x (by simp [hg])) fun g ↦ by
+  have hdvd := mem_and_mem_of_forall_add_mem hpN (DistribSMul.toAddMonoidHom V r).range
+    (ψ := parabolicCharacter _ x) (φ := parabolicCharacter _ y)
+    (fun g hg ↦ by
+      rw [parabolicCharacter_apply_ofMul_eq_zero x (by simp [hg])]
+      exact zero_mem _) fun g ↦ by
       simpa using (exists_smul_eq_iff_forall_parabolicCharacter hr.isSMulRegular).1 ⟨z, hxy.symm⟩
         (Additive.ofMul g)
+  simp only [AddMonoidHom.mem_range, DistribSMul.toAddMonoidHom_apply] at hdvd
   obtain ⟨x, rfl⟩ := (exists_smul_eq_iff_forall_parabolicCharacter hr.isSMulRegular).2
     fun g ↦ (hdvd g).1
   obtain ⟨y, rfl⟩ := (exists_smul_eq_iff_forall_parabolicCharacter hr.isSMulRegular).2

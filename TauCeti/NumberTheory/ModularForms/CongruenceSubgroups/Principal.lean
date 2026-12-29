@@ -214,8 +214,8 @@ theorem card_quotient_normalCore_dvd_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, 
   Subgroup.card_dvd_of_surjective (slZModToQuotientNormalCore_surjective h)
 
 /-- Let `Γ` contain `Γ(N)`, and let `p` be prime to `N`. A normal subgroup of `Γ` that contains
-the matrices of `Γ` whose upper right entry is divisible by `p` is all of `Γ`. This is the statement
-that the upper and the lower triangular matrices generate `SL₂(ℤ/pℤ)`. -/
+the matrices of `Γ` whose upper right entry is divisible by `p` is all of `Γ`. Modulo `p`, this says
+that the normal closure of the lower triangular matrices is all of `SL₂(ℤ/pℤ)`. -/
 theorem eq_top_of_forall_dvd_apply_zero_one {N p : ℕ} (hpN : p.Coprime N)
     {Γ : Subgroup SL(2, ℤ)} (hΓ : Gamma N ≤ Γ) {K : Subgroup Γ} [K.Normal]
     (hK : ∀ γ : Γ, (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 → γ ∈ K) : K = ⊤ := by

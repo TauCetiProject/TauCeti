@@ -183,8 +183,8 @@ theorem coe_parabolicH1Map_apply {f : Γ' →* Γ} (φ : Rep.res f (Rep.of ρ) �
 theorem parabolicH1Map_id
     (hf : ∀ c, ∃ c', (cuspStabilizer Γ c).map (MonoidHom.id Γ) ≤ cuspStabilizer Γ c') :
     parabolicH1Map (MonoidHom.id Γ) (𝟙 (Rep.of ρ)) hf = LinearMap.id :=
-  LinearMap.ext fun x ↦ Subtype.ext <| (coe_parabolicH1Map_apply _ hf x).trans
-    congr($(groupCohomology.map_id (B := Rep.of ρ) (n := 1)).hom x)
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_parabolicH1Map_apply, groupCohomology.map_id, ModuleCat.id_apply, LinearMap.id_apply]
 
 /-- The map of parabolic classes induced by a composition is the composition of the maps. -/
 theorem parabolicH1Map_comp {f : Γ' →* Γ} {g : Γ'' →* Γ'} (φ : Rep.res f (Rep.of ρ) ⟶ Rep.of ρ')
@@ -318,9 +318,12 @@ theorem exists_smul_eq_iff_forall_parabolicCharacter [ρ.IsTrivial] {r : R} (hr 
     {x : parabolicH1 ρ} :
     (∃ y, r • y = x) ↔ ∀ g, ∃ v : V, r • v = parabolicCharacter ρ x g := by
   refine ⟨fun ⟨y, hy⟩ g ↦ ⟨parabolicCharacter ρ y g, by simp [← hy]⟩, fun h ↦ ?_⟩
-  let ψ := (parabolicCharacter ρ x).codLift (DistribSMul.toAddMonoidHom V r) hr h
-  have hψ (g) : r • ψ g = parabolicCharacter ρ x g :=
-    AddMonoidHom.comp_codLift_apply _ (DistribSMul.toAddMonoidHom V r) hr h g
+  have hr' : Function.Injective (DistribSMul.toAddMonoidHom V r) := fun v w hvw ↦
+    hr (by simpa only [DistribSMul.toAddMonoidHom_apply] using hvw)
+  let ψ := (parabolicCharacter ρ x).codLift (DistribSMul.toAddMonoidHom V r) hr' fun g ↦ by
+    simpa only [Set.mem_range, DistribSMul.toAddMonoidHom_apply] using h g
+  have hψ (g) : r • ψ g = parabolicCharacter ρ x g := by
+    rw [← DistribSMul.toAddMonoidHom_apply, AddMonoidHom.comp_codLift_apply]
   obtain ⟨y, hy⟩ := mem_range_parabolicCharacter_iff (ρ := ρ) (ψ := ψ) |>.2 fun γ hγ ↦
     hr.right_eq_zero_of_smul <| (hψ _).trans (parabolicCharacter_apply_ofMul_eq_zero x hγ)
   exact ⟨y, parabolicCharacter_injective <| AddMonoidHom.ext fun g ↦ by simp [hy, hψ]⟩
