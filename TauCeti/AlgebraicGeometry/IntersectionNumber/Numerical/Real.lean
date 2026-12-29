@@ -131,8 +131,8 @@ theorem formalEulerIntersectionForm_mapDomain_pullback_of_isIso {Y : Scheme.{u}}
   simp [formalEulerIntersectionForm, Finsupp.multilinearCombination_mapDomain,
     eulerIntersectionNumber_pullback_of_isIso k f]
 
-/-- If pullback along `f` multiplies all numerical intersection numbers by `c`, it multiplies the form
-on formal combinations by `c`. -/
+/-- If pullback along `f` multiplies all numerical intersection numbers by `c`, it multiplies the
+form on formal combinations by `c`. -/
 theorem formalEulerIntersectionForm_mapDomain_pullback_eq_mul {Y : Scheme.{u}}
     [Y.Over (Spec (.of k))] (f : X ⟶ Y) {c : ℝ}
     (h : ∀ a : ι → LineBundleClass Y,
