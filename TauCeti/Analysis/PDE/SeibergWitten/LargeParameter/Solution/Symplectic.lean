@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.UniformCurvature
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Lipschitz
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Taubes's Hermitian curvature theorem for solutions on a closed symplectic four-manifold
@@ -321,9 +322,12 @@ theorem exists_forall_isCoarselyBounded_of_isLargeParameterSolution {Λ : ℝ} (
     (by linarith : K₁ ≤ _) (by linarith : K₃ ≤ _) h.contMDiff hφc hωF hχ hβ hsd
     (hasd r hr₃' θ η χ h.contMDiff h.mem_positiveHalfSpinors h.diracOperator_eq_zero
       h.add_hodgeStar_apply_eq h.abs_apply_le h.abs_mextDerivₗ_codifferential_le)
+  have hχi : Integrable (fun x ↦ 1 - ‖χ x‖ ^ 2) (riemannianVolume I M) :=
+    (continuous_const.sub (h.contMDiff.continuous.norm_bundle.pow 2)).integrable_of_compactSpace
   exact ⟨hcb, fun x y ↦ (hgrow r hr₂' h x y).trans (by gcongr; linarith),
-    (defectMeasure_univ_le_ofReal_of_mul_integral_abs_le hPadj hPP hr0.le hφc hcb.continuous_right
-      hint).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
+    (defectMeasure_le_ofReal_of_mul_setIntegral_abs_one_sub_norm_sq_le (A := K₁) hPadj hPP
+      hr0.le hχi.integrableOn (by rwa [setIntegral_univ])).trans
+        (ENNReal.ofReal_le_ofReal (by linarith))⟩
 
 /-- **Taubes's refined bound on the anti-self-dual curvature, for solutions.** On a closed
 symplectic four-manifold with a compatible metric, for every `Λ ≥ 0` there are constants `C` and

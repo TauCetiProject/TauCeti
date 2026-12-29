@@ -282,16 +282,9 @@ theorem hodgeStar_eq_self_of_inner_eq_kahlerTwoForm (hJo : J.IsCompatibleOrienta
     (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ =
       (J.kahlerTwoForm hJo.inner_apply_apply).val x ![u, w]) :
     oU.hodgeStar (Fact.out : finrank ℝ U = 4).symm Ω = Ω := by
-  have hkl : 2 + 2 = finrank ℝ U := (Fact.out : finrank ℝ U = 4).symm
-  have hstar := RoughForm.hodgeStar_eq_compContinuousLinearMap_of_inner_eq oU hkl o hτo
-    (forall_inner_ιMulti_two_comp_iff.2 hΩ)
-  rw [← SmoothForm.coe_hodgeStar, hJo.hodgeStar_kahlerTwoForm] at hstar
-  refine exteriorPower.ext_inner_ιMulti_two fun u w ↦ ?_
-  obtain ⟨u, rfl⟩ := τ.surjective u
-  obtain ⟨w, rfl⟩ := τ.surjective w
-  rw [hΩ, hstar, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
-    alternatingFormEquiv_apply]
-  simp
+  have hΩ' := forall_inner_ιMulti_two_comp_iff.2 hΩ
+  refine RoughForm.hodgeStar_eq_of_inner_eq oU _ o hτo hΩ' ?_
+  rwa [← SmoothForm.coe_hodgeStar, hJo.hodgeStar_kahlerTwoForm]
 
 /-- **A closed Kähler form is coclosed**: on an oriented Riemannian four-manifold with a
 compatible almost complex structure `J` whose Kähler form `ω` is closed, `d*ω = 0`, since `ω` is

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.CoarseAntiSelfDual
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The refined bound on the anti-self-dual curvature on a closed symplectic four-manifold
@@ -266,8 +267,12 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_
       gcongr
       linarith
   · refine hup r hr1 _ _ _ hcb ?_ x σ hσ
-    exact (defectMeasure_univ_le_ofReal_of_mul_integral_abs_le hPadj hPP hr0.le hφ
-      hcb.continuous_right hint).trans
+    have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+      (V := V)
+    have hχi : Integrable (fun x ↦ 1 - ‖χ x‖ ^ 2) (riemannianVolume I M) :=
+      (continuous_const.sub (hχ.continuous.norm_bundle.pow 2)).integrable_of_compactSpace
+    exact (defectMeasure_le_ofReal_of_mul_setIntegral_abs_one_sub_norm_sq_le (A := A) hPadj hPP
+      hr0.le hχi.integrableOn (by rwa [setIntegral_univ])).trans
         (ENNReal.ofReal_le_ofReal (by linarith [le_abs_self A, abs_nonneg A]))
 
 end Global

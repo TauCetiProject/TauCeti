@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Covering
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The defect energy of a ball centred where the spinor component is small
@@ -76,9 +75,9 @@ computed only for an additive Haar measure.
   real numbers, and `TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`: a bound
   `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`, with the converse
   `TauCeti.SeibergWitten.defectMeasure_le_ofReal_of_mul_setIntegral_abs_le`.
-* `TauCeti.SeibergWitten.defectMeasure_univ_le_ofReal_of_mul_integral_abs_le`: the total defect
-  energy of the components `φ = P χ` and `β = χ - P χ` on a compact space, from the `L¹` bound on
-  `1 - |χ|²`.
+* `TauCeti.SeibergWitten.defectMeasure_le_ofReal_of_mul_setIntegral_abs_one_sub_norm_sq_le`: the
+  defect energy of the components `φ = P χ` and `β = χ - P χ` on a set, from the `L¹` bound on
+  `1 - |χ|²` there.
 * `TauCeti.SeibergWitten.norm_sq_le_norm_sq_add_mul_dist`:
   `|α(y)|² ≤ |α(x₀)|² + 2 A G |y - x₀|` on a convex set containing `x₀`, if `|α| ≤ A` and
   `|∇_a α| ≤ G` there.
@@ -272,29 +271,26 @@ theorem defectMeasure_le_ofReal_of_mul_setIntegral_abs_le {G : Type*} [NormedAdd
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
 open scoped RealInnerProductSpace in
-/-- **The total defect energy from the `L¹` bound on `1 - |χ|²`.** Let `μ` be a finite measure on a
-compact space `X`, and let `φ = P χ` and `β = χ - P χ` be the components of `χ` for a field `P` of
-orthogonal projections, with `|φ|` and `|β|` continuous. If `r ≥ 0` and `r ∫ |1 - |χ|²| dμ ≤ A`,
-then the defect energy `(r / 4) ∫ |1 - |φ|² - |β|²| dμ` of `X` is at most `A / 4`, since
-`|φ|² + |β|² = |χ|²`. -/
-theorem defectMeasure_univ_le_ofReal_of_mul_integral_abs_le {X : Type*} [TopologicalSpace X]
-    [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
-    [IsFiniteMeasure μ] {V : X → Type*} [∀ x, NormedAddCommGroup (V x)]
-    [∀ x, InnerProductSpace ℝ (V x)] {P : Π x, V x →L[ℝ] V x}
+/-- **The defect energy from an `L¹` bound on `1 - |χ|²`.** Let `P` be a field of orthogonal
+projections, and let `φ = P χ` and `β = χ - P χ` be the components of `χ`. If `1 - |χ|²` is
+integrable on a set `B`, `r ≥ 0` and `r ∫_B |1 - |χ|²| ≤ A`, then the defect energy
+`(r / 4) ∫_B |1 - |φ|² - |β|²|` of `B` is at most `A / 4`, since `|φ|² + |β|² = |χ|²`. -/
+theorem defectMeasure_le_ofReal_of_mul_setIntegral_abs_one_sub_norm_sq_le {X : Type*}
+    [MeasurableSpace X] {μ : Measure X} [SFinite μ] {V : X → Type*}
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] {P : Π x, V x →L[ℝ] V x}
     (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ x (s : V x), P x (P x s) = P x s)
-    {χ : Π x, V x} {r A : ℝ} (hr : 0 ≤ r) (hφ : Continuous fun x ↦ ‖P x (χ x)‖)
-    (hβ : Continuous fun x ↦ ‖χ x - P x (χ x)‖) (hint : r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂μ ≤ A) :
-    defectMeasure μ r (fun x ↦ ‖P x (χ x)‖) (fun x ↦ ‖χ x - P x (χ x)‖) Set.univ ≤
+    {χ : Π x, V x} {r A : ℝ} {s : Set X} (hr : 0 ≤ r)
+    (hχ : IntegrableOn (fun x ↦ 1 - ‖χ x‖ ^ 2) s μ)
+    (hint : r * ∫ x in s, |1 - ‖χ x‖ ^ 2| ∂μ ≤ A) :
+    defectMeasure μ r (fun x ↦ ‖P x (χ x)‖) (fun x ↦ ‖χ x - P x (χ x)‖) s ≤
       ENNReal.ofReal (A / 4) := by
   have hd (y : X) : 1 - ‖P y (χ y)‖ ^ 2 - ‖χ y - P y (χ y)‖ ^ 2 = 1 - ‖χ y‖ ^ 2 := by
     rw [sub_sub]
     exact congrArg (1 - ·) ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y)
       (hPadj y)).norm_sq_eq_add_norm_sub_apply_sq (χ y)).symm
   refine defectMeasure_le_ofReal_of_mul_setIntegral_abs_le hr ?_ ?_
-  · have hc : Continuous fun y ↦ 1 - ‖‖P y (χ y)‖‖ ^ 2 - ‖‖χ y - P y (χ y)‖‖ ^ 2 :=
-      (continuous_const.sub (hφ.norm.pow 2)).sub (hβ.norm.pow 2)
-    exact hc.integrable_of_compactSpace.integrableOn
-  · simpa only [norm_norm, hd, setIntegral_univ] using hint
+  · simpa only [norm_norm, hd] using hχ
+  · simpa only [norm_norm, hd] using hint
 
 section OpensMeasurable
 
