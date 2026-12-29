@@ -16,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Decay
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # Floer pairs of pants from Sobolev perturbations
@@ -174,9 +175,8 @@ theorem exists_forall_add_continuousValue_mem_floerPairsOfPants
     (hKH r) (hH r) (fun t ↦ (hHs.comp (contDiff_prodMk_right t)).differentiable (by norm_num))
     hus (by norm_num) hxB hufl' (hJeq r)
   -- The limit of closed loops is closed.
-  have hyper : y r 1 = y r 0 := tendsto_nhds_unique ((hwy r).tendsto_at 1)
-    (((hwy r).tendsto_at 0).congr fun s ↦ by
-      simpa using congrArg w (positiveEndChart_add_one r s 0).symm)
+  have hyper : Periodic (y r) 1 := .of_tendsto
+    (.of_forall fun s t ↦ congrArg w (positiveEndChart_add_one r s t)) (hwy r).tendsto_at
   exact tendsto_hamiltonianAction_of_tendsto_setLIntegral_enorm_fderiv_sq hHe
     (periodic_positiveEndHamiltonian (hH r)) isOpen_univ
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ (hJeq r)).contDiffOn
@@ -184,7 +184,8 @@ theorem exists_forall_add_continuousValue_mem_floerPairsOfPants
     (forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) hv hvper hvB hvfl
     (tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart_sq hp hpt hw hξs r
       (hdw r))
-    (contDiff_one_of_hasDerivAt_hamiltonianVectorField ω (hHe.of_le (by norm_num)) (hy r)) hyper
+    (contDiff_one_of_hasDerivAt_hamiltonianVectorField ω (hHe.of_le (by norm_num)) (hy r))
+    (by simpa using hyper 0)
     (tendstoUniformly_add_continuousValue_comp_positiveEndChart hp hpt x r (hwy r))
 
 /-- **Small Sobolev perturbations of Floer pairs of pants.** Let `K` be equal to `H_q(t) dt` beyond

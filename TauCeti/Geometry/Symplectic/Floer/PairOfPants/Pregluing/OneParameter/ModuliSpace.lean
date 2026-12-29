@@ -34,10 +34,11 @@ with a one-dimensional kernel. Then the gluing theorem corrects the pre-glued ma
 shows that the glued maps are points of the moduli space of Floer pairs of pants with the orbit
 `y_q` replaced by `x₊`: they have finite energy, take values in the prescribed set, and converge to
 the right orbits. The gluing parameter `R` therefore parametrizes a path in this moduli space, along
-which the pairs of pants break into `(u, v)` as `R → ∞`, and which every sequence in the moduli
-space converging to `(u, v)` with its first derivatives eventually enters. In the study of the ends
-of the one-dimensional moduli spaces of pairs of pants, whose boundary points are such broken
-configurations, this is the construction of an end from a broken pair of pants.
+which the pairs of pants break into `(u, v)` as `R → ∞`, and which eventually contains every
+sequence of Floer pairs of pants with the same actions at the ends that converges to `(u, v)` with
+its first derivatives, with gluing parameters tending to `∞`. Such broken configurations are the
+expected boundary points of the one-dimensional moduli spaces of pairs of pants. That the path is an
+embedding onto a neighbourhood of an end of the moduli space is not proved here.
 
 The energy is bounded without computing it on the pre-glued maps. Any solution `w + ξ` with values
 in a compact set, where `w` is a `C¹` map asymptotic to orbits together with its derivative and
@@ -53,8 +54,10 @@ not depend on `w`, hence not on `R`. The map `w` need not solve the equation, an
   `exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOfPants`: solutions
   `w_R + ξ` with `ξ` small are Floer pairs of pants, with an energy bound independent of `R`.
 * `TauCeti.SymplecticForm.exists_continuous_floerPairOfPantsSpace_of_broken`: a regular broken pair
-  of pants of index one is the limit of a path in the moduli space, which contains all pairs of
-  pants close to the broken one, in the sense of sequences.
+  of pants `(u, v)` of index one is the limit of a continuous path in the moduli space, which
+  eventually contains every sequence of Floer pairs of pants with the same actions at the ends that
+  converges to `(u, v)` locally uniformly with its first derivatives, with gluing parameters
+  `R_k → ∞`.
 
 ## References
 
@@ -145,10 +148,8 @@ theorem exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOf
       ∀ r, TendstoUniformly (fun s t ↦ ((fun z ↦ preglueEnd q (y q) u v R z +
           continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) ∘ positiveEndChart r) (s, t))
         (update y q xp r) atTop := by
-  have hyper : Periodic (y q) 1 := fun t ↦ tendsto_nhds_unique (hvx.tendsto_at (t + 1))
-    ((hvx.tendsto_at t).congr fun s ↦ (hvper s t).symm)
-  have hxpper : Periodic xp 1 := fun t ↦ tendsto_nhds_unique (hvxp.tendsto_at (t + 1))
-    ((hvxp.tendsto_at t).congr fun s ↦ (hvper s t).symm)
+  have hyper : Periodic (y q) 1 := .of_tendsto (.of_forall hvper) hvx.tendsto_at
+  have hxpper : Periodic xp 1 := .of_tendsto (.of_forall hvper) hvxp.tendsto_at
   have hy' (r : Puncture) (t : ℝ) : HasDerivAt (update y q xp r)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (update y q xp r t)) t := by
     rcases eq_or_ne r q with rfl | hr
@@ -166,14 +167,14 @@ theorem exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOf
   have hloop (r : Puncture) : TendstoUniformly (fun s t ↦
       (preglueEnd q (y q) u v R ∘ positiveEndChart r) (s, t)) (update y q xp r) atTop := by
     refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (c := 1)
-      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (fun t ↦ ?_) one_pos
+      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) ?_ one_pos
       (tendstoUniformlyOn_preglueEnd_positiveEndChart (x := y) hyper hvper
         (fun _ ↦ (huy r).tendstoUniformlyOn) hvxp.tendstoUniformlyOn hR)
     rcases eq_or_ne r q with rfl | hr
-    · simpa only [update_self] using hxpper t
-    · simpa only [update_of_ne hr] using tendsto_nhds_unique ((huy r).tendsto_at (t + 1))
-        (((huy r).tendsto_at t).congr fun s ↦ by
-          simp only [comp_apply, positiveEndChart_add_one])
+    · simpa only [update_self] using hxpper
+    · simpa only [update_of_ne hr] using Periodic.of_tendsto
+        (.of_forall fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
+        (huy r).tendsto_at
   refine ⟨hE hp hpt (contDiffOn_preglueEnd hyq hyper hu hv hvper hR.le) hloop (fun r ↦ ?_) ξ hs
     (hmemR ξ hξ) hF, fun r ↦ ?_⟩
   · convert tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub (x := y q) hyper hvper
