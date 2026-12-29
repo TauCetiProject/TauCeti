@@ -80,16 +80,6 @@ theorem totalWeight_add (t : ℝ) (m n : ℕ) (ω : Environment) :
 
 /-! ### The smoothing equation -/
 
-/-- Outside the admissible parameters, the limit of the additive martingale vanishes almost
-surely. -/
-theorem ae_additiveMartingaleLimit_eq_zero_of_not_admissible {t : ℝ} (ht : ¬ Admissible L t) :
-    ∀ᵐ ω ∂fieldLaw L, additiveMartingaleLimit L t ω = 0 := by
-  filter_upwards [ae_all_iff.2 fun n : ℕ ↦
-    ae_totalWeight_eq_zero_of_not_admissible ht n.add_one_ne_zero] with ω hω
-  simp only [additiveMartingaleLimit_def]
-  rw [← liminf_nat_add _ 1]
-  simp [hω]
-
 /-- At an admissible parameter, the sum over generation `m` in the smoothing equation has the mean
 of `W∞`: the fields rooted at the members of generation `m` are independent copies of the field,
 and the weights of the members have mean one. -/
@@ -192,7 +182,7 @@ theorem additiveMartingaleLimit_eq_zero_of_mem_extinction (t : ℝ) {ω : Enviro
 
 /-- Almost surely, if the limit of the additive martingale vanishes, then so does the limit read in
 the field rooted at every child of the root. -/
-theorem ae_additiveMartingaleLimit_subtree_eq_zero (t : ℝ) :
+theorem ae_additiveMartingaleLimit_subtree_eq_zero_of_eq_zero (t : ℝ) :
     ∀ᵐ ω ∂fieldLaw L, additiveMartingaleLimit L t ω = 0 →
       ∀ i, ω [] i ≠ none → additiveMartingaleLimit L t (subtree ω [i + 1]) = 0 := by
   by_cases ht : Admissible L t
@@ -222,7 +212,7 @@ theorem setOf_additiveMartingaleLimit_eq_zero_ae_eq_extinction {t : ℝ}
     measurable_additiveMartingaleLimit t (measurableSet_singleton 0)
   refine ae_eq_extinction_of_ae_forall_subtree_mem hN hA
     (prob_le_one.lt_of_ne fun h ↦ hW ((mem_ae_iff_prob_eq_one hA).2 h))
-    (ae_additiveMartingaleLimit_subtree_eq_zero t)
+    (ae_additiveMartingaleLimit_subtree_eq_zero_of_eq_zero t)
     (ae_of_all _ fun ω ↦ additiveMartingaleLimit_eq_zero_of_mem_extinction t)
 
 end TauCeti.BranchingRandomWalk
