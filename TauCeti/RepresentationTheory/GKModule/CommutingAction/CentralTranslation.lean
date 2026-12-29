@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.RepresentationTheory.Admissible
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 
@@ -29,18 +27,13 @@ have to contain each `K`-type with finite multiplicity. For automorphic forms th
 theorem of Harish-Chandra. The translates of `v` share its level and its `K`-types, and one ideal of
 finite codimension kills them all.
 
-Suppose that the translates of every vector under `C` span a finite-dimensional space and that the
-operators of `C` commute with each other, as they do for the action of the centre. Then, over an
-algebraically closed field, `M` is the direct sum of the joint generalized eigenspaces of `C`,
-indexed by characters. Each summand is a `(𝔤, K)`-submodule stable under `G`.
+For the resulting decomposition of `M` into joint generalized eigenspaces of `C`, over an
+algebraically closed field and for commuting operators, see
+`TauCeti.GKModule.CommutingAction.isInternal_genWeightSubmodule`, in
+`TauCeti/RepresentationTheory/GKModule/CommutingAction/GenWeight.lean`.
 
 The acting object `H` is any monoid. In the application it is the group of adelic points of the
 centre, which acts at infinity too, so it need not act through `G`.
-
-## Main definitions
-
-* `TauCeti.GKModule.CommutingAction.genWeightSubmodule C χ`: the joint generalized eigenspace of the
-  action `C` for the character `χ`, as a `(𝔤, K)`-submodule.
 
 ## Main statements
 
@@ -48,9 +41,6 @@ centre, which acts at infinity too, so it need not act through `G`.
   a commuting action span a finite-dimensional space.
 * `TauCeti.GKModule.CommutingAction.isGFinite_of_isSmooth`: the same for all vectors, when the
   action of `G` is smooth and every vector is finite under `Z(U(𝔤))`.
-* `TauCeti.GKModule.CommutingAction.isInternal_genWeightSubmodule`: over an algebraically closed
-  field, the decomposition into generalized characters under an action by commuting operators with
-  finite-dimensional orbit spans.
 
 ## References
 
@@ -66,17 +56,11 @@ open Module Representation _root_.TauCeti.UniversalEnvelopingAlgebra
 
 variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤]
   {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
-  {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
-  {G H : Type*}
 
 local notation "Z" => Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)
 
-/-! ### Finiteness of the translates -/
-
-section Finite
-
 variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
-  [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
+  {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
 
 /-- **Finiteness of central translations.** Let `C` be an action on a `(𝔤, K)`-module that commutes
 with the action `A` of `G`. Let `v` be fixed by the subgroup `J` of `G` and killed by an ideal of
@@ -129,73 +113,5 @@ theorem isGFinite_of_isSmooth [TopologicalSpace G] [NonarchimedeanGroup G]
   obtain ⟨J, hJ, hJv⟩ := isSmooth_iff_exists_isCompact_openSubgroup.1 ‹A.ρ.IsSmooth› v
   exact isGFinite_of_isCenterFinite hc (hfin J hJ) (A.mem_invariants.2 fun g ↦ hJv g.property)
     (hv v)
-
-end Finite
-
-/-! ### The decomposition into generalized characters -/
-
-section GenWeight
-
-variable [Monoid K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
-  {N : GKModule Ad W} [Monoid G] [Monoid H]
-
-/-- The joint generalized eigenspace of a commuting action `C` of `H` for the character `χ`, as a
-`(𝔤, K)`-submodule: the vectors killed by a power of `C.ρ h - χ h` for every `h`. -/
-def genWeightSubmodule (C : CommutingAction M H) (χ : H →* k) : GKSubmodule M where
-  toLieSubmodule :=
-    { toSubmodule := ⨅ h, End.maxGenEigenspace (C.ρ h) (χ h)
-      lie_mem {x _} hv := End.mapsTo_iInf_genEigenspace_of_comm (g := LieModule.toEnd k 𝔤 V x)
-        (fun h ↦ LinearMap.ext fun w ↦ C.map_lie h x w) (fun h ↦ χ h) ⊤ hv }
-  apply_mem a _ hv := End.mapsTo_iInf_genEigenspace_of_comm (g := M.ρ a)
-    (fun h ↦ LinearMap.ext fun w ↦ C.map_ρ h a w) (fun h ↦ χ h) ⊤ hv
-
-variable {C : CommutingAction M H} {χ : H →* k}
-
-theorem toSubmodule_genWeightSubmodule (C : CommutingAction M H) (χ : H →* k) :
-    (C.genWeightSubmodule χ).toLieSubmodule.toSubmodule =
-      ⨅ h, End.maxGenEigenspace (C.ρ h) (χ h) :=
-  (rfl)
-
-@[simp]
-theorem mem_genWeightSubmodule {v : V} :
-    v ∈ C.genWeightSubmodule χ ↔ ∀ h, ∃ n : ℕ, ((C.ρ h - χ h • 1) ^ n) v = 0 :=
-  End.mem_iInf_maxGenEigenspace_iff (fun h ↦ C.ρ h) _ v
-
-/-- The generalized eigenspaces of an action commuting with `A` are stable under `A`. -/
-theorem isStable_genWeightSubmodule {A : CommutingAction M G}
-    (hc : ∀ h g, Commute (C.ρ h) (A.ρ g)) : A.IsStable (C.genWeightSubmodule χ) :=
-  A.isStable_iff.2 fun g _ hv ↦
-    End.mapsTo_iInf_genEigenspace_of_comm (fun h ↦ hc h g) (fun h ↦ χ h) ⊤ hv
-
-/-- A joint intertwiner carries generalized eigenspaces into those for the same character. -/
-theorem map_mem_genWeightSubmodule {C' : CommutingAction N H} {f : M.Hom N}
-    (hf : C.ρ.IsIntertwiningMap C'.ρ f.toLieModuleHom.toLinearMap) {v : V}
-    (hv : v ∈ C.genWeightSubmodule χ) : f v ∈ C'.genWeightSubmodule χ := by
-  refine (Submodule.mem_iInf _).2 fun h ↦ ?_
-  exact End.mapsTo_genEigenspace_of_comp f.toLieModuleHom.toLinearMap
-    (LinearMap.ext fun w ↦ (hf.isIntertwining h w).symm) (χ h) ⊤ ((Submodule.mem_iInf _).1 hv h)
-
-/-- The generalized eigenspaces of a commuting action for distinct characters are independent. -/
-theorem iSupIndep_genWeightSubmodule (C : CommutingAction M H) :
-    iSupIndep fun χ : H →* k ↦ (C.genWeightSubmodule χ).toLieSubmodule.toSubmodule :=
-  Representation.iSupIndep_iInf_maxGenEigenspace C.ρ
-
-variable [IsAlgClosed k]
-
-/-- **Decomposition into generalized characters.** Over an algebraically closed field, let `C` be an
-action by commuting operators under which every vector has finite-dimensional span. Then the module
-is the direct sum of the generalized eigenspaces of `C`. For the finiteness see
-`TauCeti.GKModule.CommutingAction.isGFinite_of_isSmooth`. -/
-theorem isInternal_genWeightSubmodule [DecidableEq (H →* k)]
-    (hcomm : ∀ h h', Commute (C.ρ h) (C.ρ h')) (hfin : ∀ v, C.ρ.IsGFinite v) :
-    DirectSum.IsInternal fun χ : H →* k ↦
-      (C.genWeightSubmodule χ).toLieSubmodule.toSubmodule := by
-  refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).2
-    ⟨C.iSupIndep_genWeightSubmodule, ?_⟩
-  simpa only [top_inf_eq, toSubmodule_genWeightSubmodule] using
-    iSup_inf_iInf_maxGenEigenspace_eq_of_isGFinite hcomm (p := ⊤)
-      (fun _ _ _ ↦ Submodule.mem_top) fun v _ ↦ hfin v
-
-end GenWeight
 
 end TauCeti.GKModule.CommutingAction
