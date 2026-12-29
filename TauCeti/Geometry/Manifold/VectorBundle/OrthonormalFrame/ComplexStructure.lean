@@ -29,7 +29,7 @@ embedded Lie subgroup. The same holds with `C^n` in place of smooth, for `n ≤ 
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameBundle.contMDiffOn_localUnitaryFrame`: the local unitary frames are
+* `Bundle.Trivialization.contMDiffOn_localUnitaryFrame`: the local unitary frames are
   smooth.
 * `TauCeti.OrthonormalFrameBundle.contMDiffFiberBundle_unitaryFrameLift`: the unitary frame bundle
   is a smooth principal bundle.
@@ -69,29 +69,33 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
   [FiniteDimensional ℝ V] {J : ∀ b, E b ≃ₗᵢ[ℝ] E b}
   (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
 
-/-- If `J` is `C^n` on the total space, the complex structure `localComplexStructure` read in the
-local Gram–Schmidt frame of `e` is `C^n` over the base set of `e`. -/
-theorem contMDiffOn_localComplexStructure
+/-- If `J` is `C^n` on the total space over the base set of `e`, the complex structure
+`localComplexStructure` read in the local Gram–Schmidt frame of `e` is `C^n` over that base set. -/
+theorem _root_.Bundle.Trivialization.contMDiffOn_localComplexStructure
     {ι : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
     (cF : Module.Basis ι ℝ F) (β : OrthonormalBasis ι ℝ V)
-    (hJ : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
-      fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
+    (hJ : ContMDiffOn (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
+      (fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
+      (TotalSpace.proj ⁻¹' e.baseSet)) :
     ContMDiffOn IB (Unitary.model (V →L[ℝ] V)) n (localComplexStructure J e cF β) e.baseSet := by
   intro y hy
   rw [Unitary.contMDiffWithinAt_iff, TauCeti.contMDiffWithinAt_clm_apply]
   intro v
   refine (((e.contMDiffOn_orthonormalFrameAt_symm cF β).comp
-    (hJ.comp_contMDiffOn (e.contMDiffOn_totalSpaceMk_orthonormalFrameAt cF β v))
+    (hJ.comp (e.contMDiffOn_totalSpaceMk_orthonormalFrameAt cF β v) fun _ hy ↦ hy)
       fun y hy ↦ hy).congr fun y _ ↦ ?_) y hy
   simp
 
-/-- If `J` is `C^n` on the total space, the corrected Gram–Schmidt frame `localUnitaryFrame` is a
-`C^n` local section of the orthonormal frame bundle over `unitaryFrameBaseSet`. -/
-theorem contMDiffOn_localUnitaryFrame [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
+/-- If `J` is `C^n` on the total space over the base set of `e`, the corrected Gram–Schmidt frame
+`localUnitaryFrame` is a `C^n` local section of the orthonormal frame bundle over
+`unitaryFrameBaseSet`. -/
+theorem _root_.Bundle.Trivialization.contMDiffOn_localUnitaryFrame
+    [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
     [Fact (finrank ℝ V = 4)] [Fact (finrank ℝ V = finrank ℝ F)]
     (cF : Module.Basis (Fin 4) ℝ F) (β : OrthonormalBasis (Fin 4) ℝ V) (c : V)
-    (hJ : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
-      fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
+    (hJ : ContMDiffOn (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
+      (fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
+      (TotalSpace.proj ⁻¹' e.baseSet))
     (hJ₂ : ∀ y ∈ unitaryFrameBaseSet J e cF β c, ∀ v, J y (J y v) = -v) :
     ContMDiffOn IB (IB.prod (Unitary.model (V →L[ℝ] V))) n
       (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
@@ -100,9 +104,9 @@ theorem contMDiffOn_localUnitaryFrame [FiniteDimensional ℝ F] [ContinuousFiber
   refine ContMDiffOn.totalSpaceMk_smul (f := fun y ↦ y)
     ((e.contMDiffOn_orthonormalFrameAt cF β).mono fun _ hy ↦ (mem_unitaryFrameBaseSet_iff.1 hy).1)
     (OrthonormalBasis.contMDiffOn_unitaryToAdaptedFourBasis_comp β c
-      ((contMDiffOn_localComplexStructure e cF β hJ).mono
+      ((Trivialization.contMDiffOn_localComplexStructure e cF β hJ).mono
         fun _ hy ↦ (mem_unitaryFrameBaseSet_iff.1 hy).1)
-      (fun y hy ↦ localComplexStructure_apply_apply e cF β (hJ₂ y hy))
+      (fun y hy ↦ Trivialization.localComplexStructure_apply_apply e cF β (hJ₂ y hy))
       fun y hy ↦ (mem_unitaryFrameBaseSet_iff.1 hy).2)
 
 end Local
@@ -147,7 +151,8 @@ private theorem contMDiffOn_extendSection_unitarySectionAtlas [FiniteDimensional
   obtain ⟨cF, β, -, -, hx⟩ := exists_sectionAt_unitarySectionAtlas_eq hJ hJ₂ hJ₀ hF
   obtain ⟨j, h, h'⟩ := hx x
   rw [h]
-  exact (contMDiffOn_localUnitaryFrame (trivializationAt F E x) cF β (β j) hJs
+  exact (Trivialization.contMDiffOn_localUnitaryFrame (trivializationAt F E x) cF β (β j)
+    hJs.contMDiffOn
     fun y _ ↦ hJ₂ y).congr
     fun y hy ↦ by
       rw [SectionAtlas.extendSection_of_mem _ (h.ge hy), h']

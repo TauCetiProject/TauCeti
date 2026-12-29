@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Orthogonal
+import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.UnitaryLift
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.ComplexStructure
 public import TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Basic
-import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Extension
 
 /-!
@@ -88,16 +88,6 @@ private def centralizerLieSubgroupData :
       (Lie.lieSubalgebraOfSubgroup (I := IO) (Subgroup.centralizer {J₀})).toSubmodule :=
   .ofIsClosed (Set.isClosed_centralizer _)
 
-/-- The lift `U(ℝ⁴, J₀) → Spinᶜ(4)` is smooth, being a continuous homomorphism of Lie groups. -/
-private theorem contMDiff_unitarySpinCLift :
-    letI := (centralizerLieSubgroupData J₀).chartedSpace
-    ContMDiff 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := IO) (Subgroup.centralizer {J₀})).toSubmodule)
-      IC ∞ (unitarySpinCLift hJ₀ e h₀ h₂) := by
-  let := (centralizerLieSubgroupData J₀).chartedSpace
-  have := (centralizerLieSubgroupData J₀).lieGroup
-  have := (centralizerLieSubgroupData J₀).finiteDimensional
-  exact Lie.contMDiff_of_continuous_monoidHom _ (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
-
 /-- **The canonical `Spinᶜ` structure of a `C^n` complex structure is `C^n`**, `n ≤ ∞`: its
 principal bundle is a `C^n` bundle when the vector bundle, its metric and `J` are `C^n`. -/
 theorem contMDiffFiberBundle_canonicalSpinCStructure {n : ℕ∞ω} [ENat.LEInfty n]
@@ -110,7 +100,7 @@ theorem contMDiffFiberBundle_canonicalSpinCStructure {n : ℕ∞ω} [ENat.LEInft
   have := d.lieGroup
   have := contMDiffFiberBundle_unitaryFrameLift hJ hJ₂ hJ₀ hF hJs d
   exact Extend.contMDiffFiberBundle _
-    ((contMDiff_unitarySpinCLift hJ₀ e h₀ h₂).of_le ENat.LEInfty.out)
+    ((contMDiff_unitarySpinCLift hJ₀ e h₀ h₂ d).of_le ENat.LEInfty.out)
 
 /-- **The frame map of the canonical `Spinᶜ` structure is `C^n`**, `n ≤ ∞`, when the vector bundle,
 its metric and the complex structure `J` are `C^n`. -/
@@ -127,7 +117,7 @@ theorem contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure [FiniteDimensi
   exact (unitaryFrameLift hJ hJ₂ hJ₀ hF).contMDiff_fiberwiseMap_frameFiber_extendSpinC
     (unitarySpinCLift hJ₀ e h₀ h₂) (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
     (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
-    ((contMDiff_unitarySpinCLift hJ₀ e h₀ h₂).of_le ENat.LEInfty.out)
+    ((contMDiff_unitarySpinCLift hJ₀ e h₀ h₂ d).of_le ENat.LEInfty.out)
     (contMDiff_fiberwiseMap_frameFiber_unitaryFrameLift hJ hJ₂ hJ₀ hF hJs d)
 
 end OrthonormalFrameBundle
