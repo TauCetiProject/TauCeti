@@ -72,7 +72,7 @@ open CategoryTheory Limits AlgebraicGeometry
 surjective morphism `g`, followed by a closed immersion `i`. Then `B` is faithfully flat over the
 image of `f`. -/
 theorem AlgHom.faithfullyFlat_range_of_comp_eq.{u} {R : Type*} {A B : Type u} [CommRing R]
-    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] {f : A →ₐ[R] B} {Z : Scheme.{u}}
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) {Z : Scheme.{u}}
     (g : Spec (.of B) ⟶ Z) (i : Z ⟶ Spec (.of A)) [Flat g] [Surjective g] [IsClosedImmersion i]
     (h : g ≫ i = Spec.map (CommRingCat.ofHom (f : A →+* B))) : Module.FaithfullyFlat f.range B := by
   -- The closed subscheme `Z` is `Spec (A ⧸ I)`, and `f` factors through a homomorphism `p`.

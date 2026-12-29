@@ -204,17 +204,18 @@ end FiniteType
 section Evaluation
 
 variable {k : Type u} {H : Type v} {A M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] [CommRing M] [Algebra k M]
+  [Ring A] [Algebra k A] [ComoduleAlgebra k H A] [Ring M] [Algebra k M]
   [ComoduleAlgebra k H M]
 
 attribute [local instance] Comodule.tensor in
 /-- **Functions on the fiber over a closed orbit are invariants.** Let `G = Spec H` be linearly
-reductive, and let `r` be an equivariant map `Y → X` from `Y = Spec M` to `X = Spec A`. Let `q` be
-a rational point of `X` such that `H` is faithfully flat over the image of the orbit map `A → H` of
-`q`. This is the case if the orbit is closed and `H` is geometrically reduced and of finite type.
-Then for each function `m` on `Y` there is an invariant function `t` on `Y` that agrees with `m` at
-each rational point `p` over `q` that is fixed by the stabilizer of `q`. The stabilizers are group
-schemes, so the last condition is about the points of `G` with values in all `k`-algebras `T`. -/
+reductive, and let `r` be an equivariant map `Y → X` from `Y = Spec M` to `X = Spec A`. Let `q` be a
+rational point of `X` such that `H` is faithfully flat over the image of the orbit map `A → H` of
+`q`. This is the case if the orbit is closed, `X` is of finite type, and `H` is geometrically
+reduced and of finite type. Then for each function `m` on `Y` there is an invariant function `t` on
+`Y` that agrees with `m` at each rational point `p` over `q` that is fixed by the stabilizer of `q`.
+The stabilizers are group schemes, so the last condition is about the points of `G` with values in
+all `k`-algebras `T`. -/
 theorem exists_mem_coinvariants_forall_apply_eq
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) (r : A →ₐ[k] M)
     (hr : ∀ a, Comodule.coact (R := k) (C := H) (r a) =
@@ -231,28 +232,15 @@ theorem exists_mem_coinvariants_forall_apply_eq
     simp [orbitAlgHom_apply]
   obtain ⟨t, ht, h⟩ := Comodule.exists_mem_fixedSubcomodule_forall_apply_eq hH q.toLinearMap hB m
   -- Restrict the invariant function `t` on `Y × X` to the graph of the equivariant map `Y → X`.
-  let w : M ⊗[k] A →ₗ[k] M := LinearMap.mul' k M ∘ₗ TensorProduct.map .id r.toLinearMap
-  have hw (z : M ⊗[k] A) : Comodule.coact (R := k) (C := H) (w z) =
-      w.rTensor H (Comodule.coact (R := k) (C := H) z) := by
-    have hr' : (toComoduleHom r hr).toLinearMap = r.toLinearMap :=
-      LinearMap.ext (toComoduleHom_apply r hr)
-    have h₁ := Comodule.Hom.map_coact_apply (mulHom k H M) (TensorProduct.map .id r.toLinearMap z)
-    have h₂ := LinearMap.congr_fun
-      (Comodule.tensorCoact_natural (Comodule.Hom.id k H M) (toComoduleHom r hr)) z
-    rw [hr', Comodule.Hom.id_toLinearMap] at h₂
-    have hw' : w = (mulHom k H M).toLinearMap ∘ₗ TensorProduct.map .id r.toLinearMap := by
-      rw [mulHom_toLinearMap]
-    rw [hw', LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, ← h₁, Comodule.tensor_coact,
-      ← LinearMap.comp_apply (Comodule.tensorCoact) (TensorProduct.map .id r.toLinearMap), ← h₂,
-      Comodule.tensor_coact, LinearMap.rTensor_def, LinearMap.comp_apply, ← LinearMap.comp_apply,
-      ← TensorProduct.map_comp, LinearMap.id_comp]
-  refine ⟨w t, ?_, fun p hp hstab ↦ ?_⟩
-  · rw [mem_coinvariants, hw, Comodule.mem_fixedSubcomodule.1 ht, LinearMap.rTensor_tmul]
-  · have hpw : p.toLinearMap ∘ₗ w = (TensorProduct.rid k k).toLinearMap ∘ₗ
+  let w : Comodule.Hom k H (M ⊗[k] A) M :=
+    (mulHom k H M).comp (Comodule.Hom.tensorMap (Comodule.Hom.id k H M) (toComoduleHom r hr))
+  refine ⟨w t, mem_coinvariants_iff_mem_fixedSubcomodule.2 (w.mem_fixedSubcomodule ht),
+    fun p hp hstab ↦ ?_⟩
+  · have hpw : p.toLinearMap ∘ₗ w.toLinearMap = (TensorProduct.rid k k).toLinearMap ∘ₗ
         TensorProduct.map p.toLinearMap q.toLinearMap :=
       TensorProduct.ext' fun m a ↦ by simp [w, ← hp, mul_comm]
     refine (LinearMap.congr_fun hpw t).trans (h p.toLinearMap fun T _ _ c hc ↦ ?_)
-    rw [baseChange_comp_endOfPoint_eq_iff] at hc ⊢
+    rw [AlgHom.baseChange_comp_endOfPoint_eq_iff] at hc ⊢
     exact hstab T _ hc
 
 end Evaluation

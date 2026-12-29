@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
-import TauCeti.RingTheory.FiniteType.AlgHom
+import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
 
 /-!
 # Finitely many values with the stabilizer of a crossed cocycle
@@ -20,9 +20,9 @@ values in the points over `k`, for the action through a homomorphism `Γ →* Q`
 act on the crossed cocycles by gauge transformations. This file shows that finitely many values of
 `c` decide whether a gauge transformation fixes `c`.
 
-The coordinates of the gauge transform of `c` by the universal point of `Spec H` are elements of
-`H`. A point `g` fixes `c` if and only if `g` and `1` agree on these elements. Since `H` is of
-finite type over a Noetherian ring, finitely many of them are sufficient.
+This is the case of the rational points of
+`TauCeti.crossedCocycleFunctor.exists_finset_determinesStabilizer`, which is about the points in all
+`k`-algebras.
 
 ## Main results
 
@@ -55,43 +55,12 @@ theorem exists_fin_forall_smul_eq {Γ : Type w} [Monoid Γ] {q : Γ →* Q}
     (c : CrossedCocycle ((φ (.of k k)).comp q)) :
     ∃ (n : ℕ) (δ : Fin n → Γ), ∀ g : 𝐏[k, H].obj (.of k k),
       (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
-  classical
-  -- The coordinates of a crossed cocycle `d` with values in the `R`-points.
-  let F {R : CommAlgCat.{u} k} (d : CrossedCocycle ((φ R).comp q)) (x : Γ × H) : R :=
-    WithConv.ofConv (A := H →ₐ[k] R) (d x.1) x.2
-  -- The gauge transform `u • c'` of `c` by the universal point of `Spec H`.
-  let j : CommAlgCat.of k k ⟶ .of k H := CommAlgCat.ofHom (Algebra.ofId k H)
-  let u : 𝐏[k, H].obj (.of k H) := toConv (AlgHom.id k H)
-  let c' : CrossedCocycle ((φ (.of k H)).comp q) :=
-    c.map (𝐏[k, H].map j).hom fun γ n ↦ hφ j (q γ) n
-  -- The values of its coordinates at a point `g` are the coordinates of `g • c`.
-  have key (g : 𝐏[k, H].obj (.of k k)) (x : Γ × H) :
-      WithConv.ofConv (A := H →ₐ[k] k) g (F (u • c') x) = F (g • c) x := by
-    let p : CommAlgCat.of k H ⟶ .of k k := CommAlgCat.ofHom (WithConv.ofConv (A := H →ₐ[k] k) g)
-    have hu : 𝐏[k, H].map p u = g :=
-      (HopfAlgebra.mapPoints_toConv p (AlgHom.id k H)).trans (WithConv.ext (AlgHom.comp_id _))
-    have hc : c'.map (𝐏[k, H].map p).hom (fun γ n ↦ hφ p (q γ) n) = c := by
-      have hjp : j ≫ p = 𝟙 _ := CommAlgCat.hom_ext (Subsingleton.elim _ _)
-      refine CrossedCocycle.ext fun γ ↦ ?_
-      simpa [c'] using congrArg (fun f ↦ (𝐏[k, H].map f).hom (c γ)) hjp
-    have hp : (u • c').map (𝐏[k, H].map p).hom (fun γ n ↦ hφ p (q γ) n) = g • c :=
-      (CrossedCocycle.map_smul _ _ u c').trans (congrArg₂ (· • ·) hu hc)
-    refine .trans ?_ (congrArg (F · x) hp)
-    exact congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] k) y x.2) <|
-      (HopfAlgebra.mapPoints_apply p ((u • c') x.1)).symm.trans
-        (CrossedCocycle.map_apply _ _ (u • c') x.1).symm
-  obtain ⟨s, hs, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range (F (u • c')))
-  obtain ⟨t, rfl⟩ := Finset.subset_range_iff.1 hs
-  refine ⟨t.card, fun i ↦ (t.equivFin.symm i).val.1, fun g hg ↦ CrossedCocycle.ext fun γ ↦ ?_⟩
-  -- The points `g` and `1` agree on the coordinates in `t`, so they agree on all coordinates.
-  have key₁ (x : Γ × H) :
-      WithConv.ofConv (A := H →ₐ[k] k) (1 : 𝐏[k, H].obj (.of k k)) (F (u • c') x) = F c x :=
-    (key 1 x).trans (congrArg (F · x) (one_smul _ c))
-  refine WithConv.ext (AlgHom.ext fun a ↦ ?_)
-  refine (key g (γ, a)).symm.trans <| (h _ _ (fun y hy ↦ ?_) ⟨(γ, a), rfl⟩).trans (key₁ (γ, a))
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hy)
-  have hgx : (g • c) x.1 = c x.1 := by simpa using hg (t.equivFin ⟨x, hx⟩)
-  exact (key g x).trans <|
-    (congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] k) y x.2) hgx).trans (key₁ x).symm
+  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  obtain ⟨S, hS⟩ := crossedCocycleFunctor.exists_finset_determinesStabilizer
+    (φ := fun R ↦ (φ R).comp q) (hφ := fun _ _ f γ n ↦ hφ f (q γ) n) c
+  refine ⟨S.card, fun i ↦ S.equivFin.symm i, fun g hg ↦ ?_⟩
+  have h := crossedCocycleFunctor.determinesStabilizer_iff.1 hS (.of k k) g
+  rw [crossedCocycleFunctor.extendCoeff_self] at h
+  exact h fun γ hγ ↦ by simpa using hg (S.equivFin ⟨γ, hγ⟩)
 
 end TauCeti.CrossedCocycle

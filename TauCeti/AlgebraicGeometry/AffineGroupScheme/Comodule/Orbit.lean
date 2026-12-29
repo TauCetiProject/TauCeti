@@ -126,7 +126,8 @@ theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H]
   have hS : (S : H →+* H).comp ((HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q) : A →+* H) =
       (orbitAlgHom H q : A →+* H) :=
     RingHom.ext fun a ↦ by simp [S]
-  refine AlgHom.faithfullyFlat_range_of_comp_eq (Spec.map S.toCommRingCatIso.hom ≫ t) i ?_
+  refine (orbitAlgHom H q).faithfullyFlat_range_of_comp_eq
+    (Spec.map S.toCommRingCatIso.hom ≫ t) i ?_
   have ht : t ≫ i = Spec.map (CommRingCat.ofHom
       ((HopfAlgebra.antipodeAlgHom k H).comp (orbitAlgHom H q) : A →+* H)) := by
     refine (SchemeAction.toOrbit_ι 𝐆[k, H] x).trans ?_

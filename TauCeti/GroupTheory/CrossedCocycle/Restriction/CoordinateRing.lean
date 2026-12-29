@@ -24,8 +24,8 @@ commutes with the gauge action.
 
 ## Main results
 
-* `TauCeti.crossedCocycleFunctor.homEquiv_symm_hom_homEquiv_id_apply`: the point of a crossed
-  cocycle on the coordinates of the universal crossed cocycle.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEquiv_id_apply`: the point of a
+  crossed cocycle on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.comapHom_hom_homEquiv_id_apply`: the restriction along a
   homomorphism on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.surjective_of_homEquiv_apply_eq`: the restriction along a
@@ -75,8 +75,8 @@ variable {k : Type u} [CommRing k] {H : Type a} [Semiring H] [_root_.HopfAlgebra
 /-- The point of a crossed cocycle `c` with values in `R` sends the coordinate `x` of the universal
 crossed cocycle at `δ` to the coordinate `x` of `c δ`. -/
 @[simp]
-theorem homEquiv_symm_hom_homEquiv_id_apply {R : CommAlgCat.{b} k} (c : CrossedCocycle (ψ R))
-    (δ : Δ) (x : H) :
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEquiv_id_apply
+    {R : CommAlgCat.{b} k} (c : CrossedCocycle (ψ R)) (δ : Δ) (x : H) :
     ((E.homEquiv (Y := R)).symm c).hom (WithConv.ofConv (A := H →ₐ[k] D)
         (DFunLike.coe (F := CrossedCocycle (ψ D)) (E.homEquiv (𝟙 D)) δ) x) =
       WithConv.ofConv (A := H →ₐ[k] R) (c δ) x := by

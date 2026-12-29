@@ -13,17 +13,17 @@ public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Basic
 # Continuity of a parameter of the Weil group from its invariants
 
 Let `W` be the Weil group of a nonarchimedean local field, and let `η` be a homomorphism from `W` to
-a group `Q` that acts on an affine group `G = Spec H` of finite type over a topological ring `R`,
-for instance `R = ℤ_ℓ`. Let `L` be a field that is an `R`-algebra. There is no topology on `L`. Let
-`c` be a crossed cocycle of `W` with values in `G(L)`, for instance the lift of `η` to `G(L) ⋊ Q`
-that is reconstructed from the values of invariants. The base change of `G` to `L` has to be
-linearly reductive and geometrically reduced. If `L` has characteristic zero, then it is smooth, by
-`TauCeti.HopfAlgebra.smooth_of_charZero`, and so geometrically reduced.
+a group `Q` that acts on an affine group `G = Spec H` over a topological ring `R`, for instance `R =
+ℤ_ℓ`. Let `L` be a field that is an `R`-algebra. There is no topology on `L`. Let `c` be a crossed
+cocycle of `W` with values in `G(L)`, for instance the lift of `η` to `G(L) ⋊ Q` that is
+reconstructed from the values of invariants. The base change of `G` to `L` has to be linearly
+reductive, geometrically reduced and of finite type. If `L` has characteristic zero, then it is
+smooth, by `TauCeti.HopfAlgebra.smooth_of_charZero`, and so geometrically reduced.
 
-This file shows that the values of the invariants decide whether `c` is a condensed family of
-points. If `Q` is discrete and `η` is continuous, then this is the condition for `c` to be an
-L-parameter (`TauCeti.LParameter`). The values of the invariants have to be FG-continuous: they lie
-in a finitely generated `R`-submodule of `L` and are continuous for its module topology.
+This file shows that `c` is a condensed family of points if the values of the invariants are
+FG-continuous: they lie in a finitely generated `R`-submodule of `L` and are continuous for its
+module topology. If `Q` is discrete and `η` is continuous, then `c` is an L-parameter
+(`TauCeti.LParameter`) as soon as it is a condensed family of points.
 
 The crossed cocycle has to satisfy a closed orbit condition, because the invariants cannot
 distinguish an orbit from the closed orbit in its closure. The condition is that there is a tuple
@@ -53,8 +53,7 @@ inertia group.
 
 public section
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite AlgebraicGeometry WithConv
-open scoped CategoryTheory.Obj
+open CategoryTheory WithConv
 open TauCeti.ClassFieldTheory TauCeti.CommHopfAlgCat TauCeti.crossedCocycleFunctor
 open TauCeti.InvariantWordAlgebra
 
@@ -65,52 +64,33 @@ namespace TauCeti
 /-- The functor of points of the affine group `Spec H`, on commutative `k`-algebras. -/
 local notation "𝐏[" k ", " B "]" => HopfAlgebra.pointsFunctor (R := k) (H := B)
 
-/-- The affine group scheme `Spec H` over `Spec k`. -/
-local notation "𝐆[" k ", " H "]" =>
-  Grp.X (Functor.obj (hopfSpec (CommRingCat.of k)) (op (CommHopfAlgCat.of k H)))
-
-/-- The affine scheme `Spec A` over `Spec k`. -/
-local notation "𝐗[" k ", " A "]" =>
-  Functor.obj (algSpec (CommRingCat.of k)) (op (CommAlgCat.of k A))
-
 /-- The action of `Q` on the points of `Spec H` is natural in the algebra of values. -/
 local notation "natural[" ρ "]" =>
   fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
 
-attribute [local instance] ComoduleAlgebra.specModObj
-
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   {L : Type u} [Field L] [Algebra R L]
-  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType L (baseChange (K := L) H)]
   [Algebra.IsGeometricallyReduced L (baseChange (K := L) H)]
   {Q : Type v} [Group Q] {ρ : Q →* Aut H}
 
-/-- **Continuous invariants give a continuous parameter.** Let `G = Spec H` be of finite type over
-the topological ring `R`, with a linearly reductive and geometrically reduced base change to the
-field `L`. Let `c` be a crossed cocycle of the Weil group with values in `G(L)`, for the action
-through a homomorphism `η` to a group `Q`. Let `δ` be a tuple in the Weil group that determines the
-stabilizer of `c`, and such that the values of `c` at `δ` have a closed orbit. If the value of each
-invariant at the tuple `(δ, σ)` is FG-continuous for `σ` in the inertia group, then `c` is a
-condensed family of points. If `Q` is discrete and `η` is continuous, then `c` is an L-parameter, by
-`TauCeti.LParameter.mk`. -/
+/-- **Continuous invariants give a continuous parameter.** Let `G = Spec H` be an affine group over
+the topological ring `R` with a linearly reductive and geometrically reduced base change of finite
+type to the field `L`. Let `c` be a crossed cocycle of the Weil group with values in `G(L)`, for the
+action through a homomorphism `η` to a group `Q`. Let `δ` be a tuple in the Weil group that
+determines the stabilizer of `c`, and such that the values of `c` at `δ` have a closed orbit. If the
+value of each invariant at the tuple `(δ, σ)` is FG-continuous for `σ` in the inertia group, then
+`c` is a condensed family of points. If `Q` is discrete and `η` is continuous, then `c` is an
+L-parameter, by `TauCeti.LParameter.mk`. -/
 theorem CrossedCocycle.isCondensedFamily_of_fgContinuous_evalCocycle
     {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} L (baseChange (K := L) H))
     {η : WeilGroup K →* Q} (c : CrossedCocycle ((pointsAction ρ L).comp η))
-    {n : ℕ} {δ : Fin n → WeilGroup K} {A : CommAlgCat.{u} L}
-    (e : (crossedCocycleFunctor 𝐏[L, baseChange (K := L) H]
-      (fun S ↦ (pointsAction (baseChangeAction L ρ) S).comp
-        (η.comp (FreeGroup.lift δ)))
-      fun _ _ f _ x ↦
-        mapValue_pointsAction (baseChangeAction L ρ) (CommAlgCat.Hom.hom f) _
-          x).CorepresentableBy A)
-    {x : 𝟙_ (Over (Spec (CommRingCat.of L))) ⟶ 𝐗[L, A]}
-    (hx : toUnit 𝐗[L, L] ≫ x = (algSpec (CommRingCat.of L)).map
-      ((e.homEquiv (Y := .of L L)).symm
-        ((baseChangeCocycleEquiv L L ρ η c).comap (FreeGroup.lift δ))).op)
-    (hδ : letI := (gaugeAction _ (fun S ↦ pointsAction (baseChangeAction L ρ) S)
-        natural[baseChangeAction L ρ] (𝟙 _) _ e).toComoduleAlgebra
-      IsClosed (SchemeAction.orbit 𝐆[L, baseChange (K := L) H] x))
+    {n : ℕ} {δ : Fin n → WeilGroup K}
+    (hδ : HasClosedGaugeOrbit 𝐏[L, baseChange (K := L) H]
+      (fun S ↦ pointsAction (baseChangeAction L ρ) S) natural[baseChangeAction L ρ] (𝟙 _)
+      (θ := η.comp (FreeGroup.lift δ))
+      ((baseChangeCocycleEquiv L L ρ η c).comap (FreeGroup.lift δ)))
     (hstab : DeterminesStabilizer 𝐏[L, baseChange (K := L) H]
       (fun S ↦ (pointsAction (baseChangeAction L ρ) S).comp η)
       (fun _ _ f _ x ↦ mapValue_pointsAction (baseChangeAction L ρ) (CommAlgCat.Hom.hom f) _ x)
@@ -122,12 +102,10 @@ theorem CrossedCocycle.isCondensedFamily_of_fgContinuous_evalCocycle
           (ι _ _ natural[baseChangeAction L ρ] η
             (Fin.snoc δ (inertiaToWeil K σ)) F)) :
     IsCondensedFamily c := by
-  have : Algebra.FiniteType L (baseChange (K := L) H) :=
-    inferInstanceAs (Algebra.FiniteType L (TensorProduct R L H))
   refine (CrossedCocycle.isCondensedFamily_iff_inertia c).2 fun h ↦ ?_
   obtain ⟨F, hF⟩ := exists_invariants_forall_evalCocycle_eq
     (φ := fun S ↦ pointsAction (baseChangeAction L ρ) S) (hφ := natural[baseChangeAction L ρ])
-    (q := η) hH (baseChangeCocycleEquiv L L ρ η c) e hx hδ hstab (1 ⊗ₜ h)
+    (q := η) hH (baseChangeCocycleEquiv L L ρ η c) hδ hstab (1 ⊗ₜ h)
   refine (congrArg (FGContinuous R) (funext fun σ ↦ ?_)).mp (hinv F)
   -- The value at `1 ⊗ h` of the base change of a point is the value of the point at `h`.
   exact (hF _).trans <| (congrArg (fun y : WithConv (baseChange (K := L) H →ₐ[L] L) ↦

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
-public import TauCeti.GroupTheory.CrossedCocycle.Functor
+public import TauCeti.GroupTheory.CrossedCocycle.Coaction
 public import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
@@ -35,6 +35,8 @@ subset larger until the tuple of the values of `c` has a closed orbit.
 * `TauCeti.crossedCocycleFunctor.DeterminesStabilizer.mono`: larger subsets also determine the
   stabilizer.
 * `TauCeti.crossedCocycleFunctor.DeterminesStabilizer.comapOfEq`: restriction along a homomorphism.
+* `TauCeti.crossedCocycleFunctor.pointAct_ofId_comp_eq_iff`: a point of a group fixes the point of
+  `c` in the scheme of crossed cocycles if and only if its gauge transformation fixes `c`.
 * `TauCeti.crossedCocycleFunctor.exists_finset_determinesStabilizer`: the existence of a finite
   subset that determines the stabilizer.
 
@@ -82,14 +84,28 @@ theorem extendCoeff_apply (c : CrossedCocycle (φ (.of k k))) (T : CommAlgCat.{u
     extendCoeff N φ hφ c T γ = N.map (CommAlgCat.ofHom (Algebra.ofId k T)) (c γ) :=
   c.map_apply _ _ γ
 
-/-- A homomorphism `R ⟶ T` sends the gauge transform of the extension to `R` by `n` to the gauge
-transform of the extension to `T` by the image of `n`. -/
-theorem map_smul_extendCoeff_apply (c : CrossedCocycle (φ (.of k k))) {R T : CommAlgCat.{u} k}
-    (f : R ⟶ T) (n : N.obj R) (γ : Γ) :
-    N.map f ((n • extendCoeff N φ hφ c R) γ) = (N.map f n • extendCoeff N φ hφ c T) γ := by
+/-- The extension of the coefficients to `k` itself does nothing. -/
+@[simp]
+theorem extendCoeff_self (c : CrossedCocycle (φ (.of k k))) :
+    extendCoeff N φ hφ c (.of k k) = c :=
+  CrossedCocycle.ext fun γ ↦ by simp
+
+/-- The extension of the coefficients sends the gauge transform by `n` to the gauge transform by
+the image of `n`. -/
+@[simp]
+theorem extendCoeff_smul (n : N.obj (.of k k)) (c : CrossedCocycle (φ (.of k k)))
+    (T : CommAlgCat.{u} k) :
+    extendCoeff N φ hφ (n • c) T =
+      N.map (CommAlgCat.ofHom (Algebra.ofId k T)) n • extendCoeff N φ hφ c T :=
+  CrossedCocycle.map_smul _ _ n c
+
+/-- A homomorphism `R ⟶ T` sends the extension to `R` to the extension to `T`. -/
+@[simp]
+theorem map_extendCoeff (c : CrossedCocycle (φ (.of k k))) {R T : CommAlgCat.{u} k} (f : R ⟶ T) :
+    (extendCoeff N φ hφ c R).map (N.map f).hom (hφ f) = extendCoeff N φ hφ c T := by
   have h : CommAlgCat.ofHom (Algebra.ofId k R) ≫ f = CommAlgCat.ofHom (Algebra.ofId k T) :=
     CommAlgCat.hom_ext (Subsingleton.elim _ _)
-  simp [← hφ, ← h]
+  exact CrossedCocycle.ext fun γ ↦ by simp [← h]
 
 /-- A set `S` of elements of `Γ` **determines the stabilizer** of a crossed cocycle `c` if each
 gauge transformation that fixes the values of `c` on `S` fixes `c`. The gauge transformations have
@@ -129,9 +145,7 @@ variable {Δ : Type w'} [Monoid Δ] {ψ : ∀ R, Δ →* MulAut (N.obj R)}
 /-- Restriction to `Δ` commutes with the extension of the coefficients. -/
 theorem extendCoeff_comapOfEq (c : CrossedCocycle (φ (.of k k))) (T : CommAlgCat.{u} k) :
     extendCoeff N ψ hψ (c.comapOfEq f (hf _)) T = (extendCoeff N φ hφ c T).comapOfEq f (hf T) :=
-  CrossedCocycle.ext fun δ ↦ by
-    rw [extendCoeff_apply, CrossedCocycle.comapOfEq_apply, CrossedCocycle.comapOfEq_apply,
-      extendCoeff_apply]
+  (c.comapOfEq_map f (hf _) (hf T) _ (hφ _)).symm
 
 /-- The gauge transform of a restriction to `Δ` has the values of the gauge transform. -/
 theorem smul_extendCoeff_comapOfEq_apply (c : CrossedCocycle (φ (.of k k))) {T : CommAlgCat.{u} k}
@@ -158,6 +172,42 @@ theorem DeterminesStabilizer.comapOfEq {c : CrossedCocycle (φ (.of k k))} {S : 
 end Restrict
 
 end DeterminesStabilizer
+
+section Gauge
+
+open ComoduleAlgebra
+
+variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] {Q : Type w} [Monoid Q]
+  (N : CommAlgCat.{u} k ⥤ GrpCat.{u}) (φ : ∀ R, Q →* MulAut (N.obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : N.obj R),
+    N.map f (φ R q n) = φ T q (N.map f n))
+  (ν : HopfAlgebra.pointsFunctor (R := k) (H := H) ⟶ N)
+
+/-- **The stabilizer of a point of the scheme of crossed cocycles is the stabilizer for the gauge
+action.** A point `g` of `Spec H` with values in `T` fixes the point of `c` in the scheme of crossed
+cocycles if and only if the gauge transformation by `ν g` fixes the extension of `c` to `T`. -/
+theorem pointAct_ofId_comp_eq_iff {Δ : Type w'} [Monoid Δ] (η : Δ →* Q)
+    {A : CommAlgCat.{u} k} (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
+    (c : CrossedCocycle ((φ (.of k k)).comp η)) (T : CommAlgCat.{u} k) (g : WithConv (H →ₐ[k] T)) :
+    letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+    ((Algebra.ofId k T).comp ((e.homEquiv (Y := .of k k)).symm c).hom).pointAct g =
+        (Algebra.ofId k T).comp ((e.homEquiv (Y := .of k k)).symm c).hom ↔
+      (ν.app T).hom g •
+          extendCoeff N (fun R ↦ (φ R).comp η) (fun _ _ f δ n ↦ hφ f (η δ) n) c T =
+        extendCoeff N (fun R ↦ (φ R).comp η) (fun _ _ f δ n ↦ hφ f (η δ) n) c T := by
+  let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+  set d := extendCoeff N (fun R ↦ (φ R).comp η) (fun _ _ f δ n ↦ hφ f (η δ) n) c T
+  have h : (Algebra.ofId k T).comp ((e.homEquiv (Y := .of k k)).symm c).hom =
+      ((e.homEquiv (Y := T)).symm d).hom :=
+    congrArg CommAlgCat.Hom.hom ((e.homEquiv_symm_comp c (CommAlgCat.ofHom _)).trans <|
+      congrArg (e.homEquiv (Y := T)).symm <| map_ofId_eq_extendCoeff N (fun R ↦ (φ R).comp η)
+        (fun _ _ f δ n ↦ hφ f (η δ) n) c T)
+  rw [h, NaturalAction.pointAct_toComoduleAlgebra, gaugeAction_act_homEquiv_symm]
+  refine (CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := T)).symm.injective.eq_iff).trans ?_
+  exact (inv_smul_eq_iff (g := (ν.app T).hom g) (a := d) (b := d)).trans eq_comm
+
+end Gauge
 
 section Points
 
@@ -188,13 +238,18 @@ theorem exists_finset_determinesStabilizer [IsNoetherianRing H]
   let p : CommAlgCat.of k H ⟶ T := CommAlgCat.ofHom (WithConv.ofConv (A := H →ₐ[k] T) g)
   have hu : 𝐏[k, H].map p u = g :=
     (HopfAlgebra.mapPoints_toConv p (AlgHom.id k H)).trans (WithConv.ext (AlgHom.comp_id _))
+  have hmap (n : 𝐏[k, H].obj (.of k H)) (γ : Γ) :
+      𝐏[k, H].map p ((n • extendCoeff 𝐏[k, H] φ hφ c (.of k H)) γ) =
+        (𝐏[k, H].map p n • extendCoeff 𝐏[k, H] φ hφ c T) γ := by
+    rw [← map_extendCoeff _ _ _ c p]
+    exact (CrossedCocycle.map_apply _ (hφ p) _ γ).symm.trans
+      (DFunLike.congr_fun (CrossedCocycle.map_smul _ (hφ p) n _) γ)
   -- At the point `g` the coordinates of `u • c` are those of `g • c`.
   have hF (n : 𝐏[k, H].obj (.of k H)) (x : Γ × H) : p.hom (F n x) =
       WithConv.ofConv (A := H →ₐ[k] T)
         ((𝐏[k, H].map p n • extendCoeff 𝐏[k, H] φ hφ c T) x.1) x.2 :=
     (HopfAlgebra.pointsFunctor_map_apply_apply p _ x.2).symm.trans
-      (congrArg (fun y : WithConv (H →ₐ[k] T) ↦ y.ofConv x.2)
-        (map_smul_extendCoeff_apply _ φ hφ c p n x.1))
+      (congrArg (fun y : WithConv (H →ₐ[k] T) ↦ y.ofConv x.2) (hmap n x.1))
   have hp (x : Γ × H) : p.hom (d x) = 0 ↔
       WithConv.ofConv (A := H →ₐ[k] T) ((g • extendCoeff 𝐏[k, H] φ hφ c T) x.1) x.2 =
         WithConv.ofConv (A := H →ₐ[k] T) (extendCoeff 𝐏[k, H] φ hφ c T x.1) x.2 := by
