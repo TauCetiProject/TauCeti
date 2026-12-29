@@ -37,7 +37,9 @@ with right-translation invariance for bi-invariant `μ`
 The total mass of `Γ.cutoffMeasure μ` is the covolume `vol(Γ \ G)`: for any fundamental domain `s`
 of the action of `Γ`, the integral over `Γ \ G` of an invariant function is its integral over `s`
 (`MeasureTheory.IsOrbitCutoff.lintegral_withDensity_eq_setLIntegral`), so the cutoff measure has the
-mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`). If the
+mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`), and a
+measurable invariant function has the same distribution under the cutoff measure as over `s`
+(`MeasureTheory.identDistrib_cutoffMeasure_restrict`). If the
 covolume is finite, `μ` is also right invariant
 (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
 some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
@@ -71,7 +73,7 @@ integrable `f : Y × Z → E`). The comparison with fundamental domains is new.
 
 public section
 
-open MeasureTheory Measure Set
+open MeasureTheory Measure ProbabilityTheory Set
 
 open scoped ENNReal Pointwise Topology
 
@@ -169,6 +171,26 @@ theorem cutoffMeasure_univ_eq_covolume [HasOrbitCutoff (count : Measure H) X]
     (μ := μ) hs measurable_const (F := fun _ ↦ 1) fun _ _ ↦ rfl
   simp only [lintegral_const, one_mul, Measure.restrict_apply_univ] at this
   rw [cutoffMeasure_def, this, hs.covolume_eq_volume]
+
+/-- **The cutoff measure and a fundamental domain give invariant functions the same distribution.**
+For a countable group with counting measure and a fundamental domain `s`, a measurable invariant
+function has the same distribution under the cutoff measure of `μ` as under `μ` restricted
+to `s`. -/
+@[to_additive identDistrib_addCutoffMeasure_restrict
+/-- For a countable additive group with counting measure and an additive fundamental
+domain `s`, a measurable invariant function has the same distribution under the cutoff measure of
+`μ` as under `μ` restricted to `s`. -/]
+theorem identDistrib_cutoffMeasure_restrict [HasOrbitCutoff (count : Measure H) X]
+    (hs : IsFundamentalDomain H s μ) {Y : Type*} [MeasurableSpace Y] {F : X → Y}
+    (hF : Measurable F) (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
+    IdentDistrib F F ((count : Measure H).cutoffMeasure μ) (μ.restrict s) := by
+  refine ⟨hF.aemeasurable, hF.aemeasurable, Measure.ext fun A hA ↦ ?_⟩
+  -- Compare the integrals of the indicator function of `F ⁻¹' A`.
+  have h := (isOrbitCutoff_orbitCutoff (count : Measure H)).lintegral_withDensity_eq_setLIntegral
+    (μ := μ) hs (F := (F ⁻¹' A).indicator 1) (measurable_one.indicator (hF hA))
+    fun h x ↦ by by_cases hx : F x ∈ A <;> simp [indicator, hF_inv, hx]
+  rwa [lintegral_indicator_one (hF hA), lintegral_indicator_one (hF hA), ← cutoffMeasure_def,
+    ← map_apply hF hA, ← map_apply hF hA] at h
 
 end FundamentalDomain
 
@@ -353,13 +375,9 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
 **A discrete additive subgroup with compact quotient has finite cutoff measure.** -/]
 instance instIsFiniteMeasureCutoffMeasure [CompactSpace (G ⧸ Γ)] :
     IsFiniteMeasure (Γ.cutoffMeasure μ) := by
-  obtain ⟨K, hK, hKΓ⟩ :=
-    (QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ (Γ := Γ)).mp inferInstance
-  refine Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK.inv (eq_univ_of_forall fun x ↦ ?_)
-  obtain ⟨k, hk, γ, hγ, hkx⟩ := hKΓ.ge (mem_univ x⁻¹)
-  refine ⟨γ⁻¹, Γ.inv_mem hγ, k⁻¹, Set.inv_mem_inv.mpr hk, ?_⟩
-  dsimp only at hkx ⊢
-  rw [← mul_inv_rev, hkx, inv_inv]
+  obtain ⟨K, hK, hΓK⟩ :=
+    (QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ (Γ := Γ)).mp inferInstance
+  exact Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK hΓK
 
 /-- **Continuous invariant functions are integrable over a cocompact quotient**: if `Γ C = G` for a
 compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/
