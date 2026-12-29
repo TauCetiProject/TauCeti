@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Analysis.Normed.Affine.HalfSpace
 import TauCeti.Analysis.Normed.Module.HalfSpace
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Closure
 
 /-!
@@ -28,8 +29,9 @@ on the reflection of `W` in the hyperplane `ℓ = c`, the doubled map is the ref
 hyperplane `ℓ' = c'` of `h` read through the reflection. Since `h` keeps both the hyperplanes and
 the open half-spaces, the doubled map is continuous and injective on an open set of the ambient
 space, so it has open image, and the part of that image in `R'` is the image of `h`. The
-reflections are `TauCeti.hyperplaneReflectionAlong`, and the interiors of the half-spaces are
-read with `ContinuousLinearMap.interior_setOfPred_le`.
+reflections are `TauCeti.hyperplaneReflectionAlong`, the doubled map is
+`TauCeti.reflectedExtension`, and the interiors of the half-spaces are read with
+`ContinuousLinearMap.interior_setOfPred_le`.
 
 The boundary condition is needed: the inclusion of `[0, 1)` into `[0, ∞)` shifted by one,
 `t ↦ t + 1`, is continuous and injective, but its image `[1, 2)` is not open in `[0, ∞)`.
@@ -73,72 +75,38 @@ private theorem mapsTo_setOfPred_le_of_continuousOn (hW : ∀ y ∈ W, W ∈ �
 
 variable {O : Set E} {e : E} {e' : F}
 
-/-- The double of `h` across the hyperplanes `ℓ = c` and `ℓ' = c'`: `h` on the half-space
-`c ≤ ℓ`, and on the other side `h` conjugated by the reflections in the two hyperplanes. -/
-private noncomputable def double (ℓ : StrongDual ℝ E) (c : ℝ) (e : E) (ℓ' : StrongDual ℝ F)
-    (c' : ℝ) (e' : F) (h : E → F) (z : E) : F :=
-  if c ≤ ℓ z then h z
-  else hyperplaneReflectionAlong ℓ' e' c' (h (hyperplaneReflectionAlong ℓ e c z))
-
-/-- On the half-space `c ≤ ℓ`, the double is `h`. -/
-private theorem double_of_le {z : E} (hz : c ≤ ℓ z) : double ℓ c e ℓ' c' e' h z = h z :=
-  ite_eq_left hz
-
-/-- Off the half-space `c ≤ ℓ`, the double is `h` conjugated by the reflections. -/
-private theorem double_of_not_le {z : E} (hz : ¬c ≤ ℓ z) :
-    double ℓ c e ℓ' c' e' h z =
-      hyperplaneReflectionAlong ℓ' e' c' (h (hyperplaneReflectionAlong ℓ e c z)) :=
-  ite_eq_right hz
-
-/-- The double of a map which keeps the hyperplanes is continuous on an open set `O` which meets
-the half-space `c ≤ ℓ` inside `W` and whose part on the other side is reflected into `W`. -/
-private theorem continuousOn_double (hc : ContinuousOn h W)
-    (hOW : ∀ z ∈ O, c ≤ ℓ z → z ∈ W)
-    (hρW : ∀ z ∈ O, ℓ z ≤ c → hyperplaneReflectionAlong ℓ e c z ∈ W)
-    (hbd : ∀ z ∈ W, ℓ z = c → ℓ' (h z) = c') :
-    ContinuousOn (double ℓ c e ℓ' c' e' h) O := by
-  unfold double
-  refine ContinuousOn.if (fun z hz => ?_) ((hc.mono fun z hz => ?_)) ?_
-  · -- On the hyperplane, `h z` lies on the other hyperplane, which the reflection fixes.
-    have hzc : ℓ z = c := (frontier_le_subset_eq continuous_const ℓ.continuous hz.2).symm
-    rw [hyperplaneReflectionAlong_of_eq hzc,
-      hyperplaneReflectionAlong_of_eq (hbd z (hOW z hz.1 hzc.ge) hzc)]
-  · exact hOW z hz.1 ((isClosed_le continuous_const ℓ.continuous).closure_subset hz.2)
-  · refine continuous_hyperplaneReflectionAlong.comp_continuousOn
-      (hc.comp continuous_hyperplaneReflectionAlong.continuousOn fun z hz => hρW z hz.1 ?_)
-    exact closure_lt_subset_le ℓ.continuous continuous_const (by simpa only [not_le] using hz.2)
-
-/-- On the side `ℓ < c`, the double takes values strictly on the side `ℓ' < c'`. -/
-private theorem apply_double_lt (he : ℓ e = 1) (he' : ℓ' e' = 1)
+/-- On the side `ℓ < c`, the reflected extension takes values strictly on the side `ℓ' < c'`. -/
+private theorem apply_reflectedExtension_lt (he : ℓ e = 1) (he' : ℓ' e' = 1)
     (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) {z : E}
     (hzW : hyperplaneReflectionAlong ℓ e c z ∈ W)
-    (hz : ¬c ≤ ℓ z) : ℓ' (double ℓ c e ℓ' c' e' h z) < c' := by
+    (hz : ¬c ≤ ℓ z) : ℓ' (reflectedExtension ℓ e c ℓ' e' c' h z) < c' := by
   have hlt : c < ℓ (hyperplaneReflectionAlong ℓ e c z) := by
     rw [apply_hyperplaneReflectionAlong he]; linarith
   have := (hside _ hzW).mp hlt
-  rw [double_of_not_le hz, apply_hyperplaneReflectionAlong he']
+  rw [reflectedExtension_of_not_le hz, apply_hyperplaneReflectionAlong he']
   linarith
 
-/-- The double of a map injective on `W`, which keeps the hyperplanes and the open half-spaces,
-is injective on `O`. -/
-private theorem injOn_double (he : ℓ e = 1) (he' : ℓ' e' = 1) (hinj : InjOn h W)
+/-- The reflected extension of a map injective on `W`, which keeps the hyperplanes and the open
+half-spaces, is injective on `O`. -/
+private theorem injOn_reflectedExtension (he : ℓ e = 1) (he' : ℓ' e' = 1) (hinj : InjOn h W)
     (hmaps : MapsTo h W {z | c' ≤ ℓ' z}) (hOW : ∀ z ∈ O, c ≤ ℓ z → z ∈ W)
     (hρW : ∀ z ∈ O, ℓ z ≤ c → hyperplaneReflectionAlong ℓ e c z ∈ W)
-    (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) : InjOn (double ℓ c e ℓ' c' e' h) O := by
+    (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) :
+    InjOn (reflectedExtension ℓ e c ℓ' e' c' h) O := by
   intro z₁ hz₁ z₂ hz₂ hg
   by_cases h₁ : c ≤ ℓ z₁ <;> by_cases h₂ : c ≤ ℓ z₂
-  · rw [double_of_le h₁, double_of_le h₂] at hg
+  · rw [reflectedExtension_of_le h₁, reflectedExtension_of_le h₂] at hg
     exact hinj (hOW z₁ hz₁ h₁) (hOW z₂ hz₂ h₂) hg
   · -- One value lies in the half-space `c' ≤ ℓ'`, the other strictly outside.
-    have := apply_double_lt he he' hside (hρW z₂ hz₂ (le_of_not_ge h₂)) h₂
+    have := apply_reflectedExtension_lt he he' hside (hρW z₂ hz₂ (le_of_not_ge h₂)) h₂
     have h₁' : c' ≤ ℓ' (h z₁) := hmaps (hOW z₁ hz₁ h₁)
-    rw [← hg, double_of_le h₁] at this
+    rw [← hg, reflectedExtension_of_le h₁] at this
     linarith
-  · have := apply_double_lt he he' hside (hρW z₁ hz₁ (le_of_not_ge h₁)) h₁
+  · have := apply_reflectedExtension_lt he he' hside (hρW z₁ hz₁ (le_of_not_ge h₁)) h₁
     have h₂' : c' ≤ ℓ' (h z₂) := hmaps (hOW z₂ hz₂ h₂)
-    rw [hg, double_of_le h₂] at this
+    rw [hg, reflectedExtension_of_le h₂] at this
     linarith
-  · rw [double_of_not_le h₁, double_of_not_le h₂] at hg
+  · rw [reflectedExtension_of_not_le h₁, reflectedExtension_of_not_le h₂] at hg
     have := congrArg (hyperplaneReflectionAlong ℓ' e' c') hg
     rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong he',
       hyperplaneReflectionAlong_hyperplaneReflectionAlong he'] at this
@@ -179,8 +147,8 @@ theorem image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn
     have := hint z hz
     rw [ℓ.interior_setOfPred_le hℓ, ℓ'.interior_setOfPred_le hℓ'] at this
     exact this.symm
-  obtain ⟨e, he⟩ := ContinuousLinearMap.exists_apply_eq_one hℓ
-  obtain ⟨e', he'⟩ := ContinuousLinearMap.exists_apply_eq_one hℓ'
+  obtain ⟨e, he⟩ := ContinuousLinearMap.surjective_iff_ne_zero.mpr hℓ 1
+  obtain ⟨e', he'⟩ := ContinuousLinearMap.surjective_iff_ne_zero.mpr hℓ' 1
   -- An open set `O` around `y`, symmetric under the reflection, meeting the half-space in `W`.
   obtain ⟨U, hU, hyU, hUW⟩ := mem_nhdsWithin.mp (hW y hy)
   set O := U ∩ hyperplaneReflectionAlong ℓ e c ⁻¹' U
@@ -193,14 +161,14 @@ theorem image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn
   have hbd (z) (hz : z ∈ W) (hzc : ℓ z = c) : ℓ' (h z) = c' :=
     le_antisymm (not_lt.mp fun hlt => ((hside hz).mpr hlt).ne' hzc) (hmaps hz)
   have hopen := hO.image_of_continuousOn_of_injOn (M := E) (N := F)
-    (continuousOn_double hc hOW hρW hbd)
-    (injOn_double he he' hinj hmaps hOW hρW fun z hz => hside hz) hEF
-  refine mem_nhdsWithin.mpr ⟨_, hopen, ⟨y, hyO, double_of_le (hWR hy)⟩, ?_⟩
-  -- The points of the image of the double in `R'` are values of `h`.
+    (continuousOn_reflectedExtension hc hOW hρW hbd)
+    (injOn_reflectedExtension he he' hinj hmaps hOW hρW fun z hz => hside hz) hEF
+  refine mem_nhdsWithin.mpr ⟨_, hopen, ⟨y, hyO, reflectedExtension_of_le (hWR hy)⟩, ?_⟩
+  -- The points of the image of the reflected extension in `R'` are values of `h`.
   rintro _ ⟨⟨z, hz, rfl⟩, hzR'⟩
   by_cases hzc : c ≤ ℓ z
-  · exact ⟨z, hOW z hz hzc, (double_of_le hzc).symm⟩
-  · exact absurd hzR' (not_le.mpr (apply_double_lt he he' (fun z hz => hside hz)
+  · exact ⟨z, hOW z hz hzc, (reflectedExtension_of_le hzc).symm⟩
+  · exact absurd hzR' (not_le.mpr (apply_reflectedExtension_lt he he' (fun z hz => hside hz)
       (hρW z hz (le_of_not_ge hzc)) hzc))
 
 end TauCeti

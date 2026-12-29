@@ -60,7 +60,6 @@ inequalities, such as a cone of curvature tensors, with its strict counterpart.
   open half-space `{y | c < ℓ y}`, and `ContinuousLinearMap.notMem_interior_setOfPred_le_iff`
   places the remaining points of the half-space on the hyperplane `ℓ = c`; dually,
   `ContinuousLinearMap.closure_setOfPred_lt` makes the open half-space dense in the closed one.
-* `ContinuousLinearMap.exists_apply_eq_one` — a nonzero continuous functional takes the value `1`.
 -/
 
 public section
@@ -234,12 +233,6 @@ end TauCeti
 namespace ContinuousLinearMap
 
 open Set
-
-/-- A nonzero continuous linear functional takes the value `1`. -/
-theorem exists_apply_eq_one {R M : Type*} [DivisionSemiring R] [TopologicalSpace R]
-    [AddCommMonoid M] [TopologicalSpace M] [Module R M] {ℓ : M →L[R] R} (hℓ : ℓ ≠ 0) :
-    ∃ e, ℓ e = 1 :=
-  LinearMap.surjective_iff_ne_zero.mpr (coe_injective.ne hℓ) 1
 
 variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E] [Module ℝ E]
   [ContinuousSMul ℝ E]
