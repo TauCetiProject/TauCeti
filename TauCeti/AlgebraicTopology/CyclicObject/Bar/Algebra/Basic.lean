@@ -390,6 +390,26 @@ lemma toPrecyclicIso_hom_naturality {B : Type v} [Ring B] [Algebra R B] (φ : A 
   exact (congrArg _ (algebraCyclicBarMap_app_mk φ x)).trans <| (objIso_hom_mk R _).trans <|
     h.symm.trans (congrArg _ (objIso_hom_mk R x).symm)
 
+/-- The extra degeneracy inserts the unit in front of a pure tensor. -/
+@[reassoc]
+lemma extraDegeneracy_comp_toPrecyclicIso_hom_app (n : ℕ) :
+    ((ConnesCyclicObject.toCyclicObject _).obj (algebraCyclicBar R A)).extraDegeneracy n ≫
+        (toPrecyclicIso R A).hom.app (n + 1) =
+      (toPrecyclicIso R A).hom.app n ≫ (precyclicBar.barContraction R A).hom n (n + 1) := by
+  refine hom_ext fun x ↦ ?_
+  rw [toPrecyclicIso_hom_app, toPrecyclicIso_hom_app, CyclicObject.extraDegeneracy_def]
+  have h (x : Fin (n + 1) → A) : (Fin.last n).succ.insertNth 1 x ∘ (finRotate (n + 2)).symm =
+      (Fin.cons 1 x : Fin (n + 2) → A) := by
+    rw [Equiv.comp_symm_eq, Fin.succ_last, Fin.insertNth_last']
+    exact Fin.snoc_eq_cons_rotate ..
+  -- The cyclic operators and the degeneracies of the operator presentation are the action of
+  -- morphisms of `Λ` by definition.
+  exact (congrArg (objIso R A (op (.mk (n + 1)))).hom.hom
+    ((congrArg _ (map_σ_mk (Fin.last n) x)).trans ((map_τ_mk _).trans (congrArg _ (h x))))).trans <|
+      (objIso_hom_mk R (a := .mk (n + 1)) _).trans <|
+        (precyclicBar.barContraction_hom_tprod n x).symm.trans
+          (congrArg _ (objIso_hom_mk R (a := .mk n) x).symm)
+
 section Hochschild
 
 variable (k A : Type u) [CommRing k] [Ring A] [Algebra k A]
