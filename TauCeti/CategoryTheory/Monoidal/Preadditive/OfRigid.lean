@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
@@ -31,34 +32,16 @@ namespace TauCeti
 
 variable (C : Type*) [Category* C] [Preadditive C] [HasBinaryBiproducts C] [MonoidalCategory C]
 
-private theorem additive_of_isRightAdjoint {D : Type*} [Category* D] [Preadditive D]
-    [HasBinaryBiproducts D] (F : D ⥤ D) [F.IsRightAdjoint] : F.Additive :=
-  have : PreservesLimitsOfSize.{0, 0} F :=
-    (Adjunction.ofIsRightAdjoint F).rightAdjoint_preservesLimits
-  have := F.preservesZeroMorphisms_of_isRightAdjoint
-  have := preservesBinaryBiproducts_of_preservesBinaryProducts F
-  F.additive_of_preservesBinaryBiproducts
-
-private theorem additive_of_isLeftAdjoint {D : Type*} [Category* D] [Preadditive D]
-    [HasBinaryBiproducts D] (F : D ⥤ D) [F.IsLeftAdjoint] : F.Additive :=
-  have : PreservesColimitsOfSize.{0, 0} F :=
-    (Adjunction.ofIsLeftAdjoint F).leftAdjoint_preservesColimits
-  have := F.preservesZeroMorphisms_of_isLeftAdjoint
-  have := preservesBinaryBiproducts_of_preservesBinaryCoproducts F
-  F.additive_of_preservesBinaryBiproducts
-
 /-- In a right rigid preadditive category with binary biproducts, the tensor product is additive in
 both variables. -/
 theorem monoidalPreadditive_of_rightRigid [RightRigidCategory C] : MonoidalPreadditive C :=
-  have (X : C) : (tensorLeft X).Additive := additive_of_isRightAdjoint _
-  have (X : C) : (tensorRight X).Additive := additive_of_isLeftAdjoint _
+  have (X : C) : (tensorRight X).Additive := Functor.additive_of_isLeftAdjoint _
   monoidalPreadditive_of_additive C
 
 /-- In a left rigid preadditive category with binary biproducts, the tensor product is additive in
 both variables. -/
 theorem monoidalPreadditive_of_leftRigid [LeftRigidCategory C] : MonoidalPreadditive C :=
-  have (X : C) : (tensorLeft X).Additive := additive_of_isLeftAdjoint _
-  have (X : C) : (tensorRight X).Additive := additive_of_isRightAdjoint _
+  have (X : C) : (tensorLeft X).Additive := Functor.additive_of_isLeftAdjoint _
   monoidalPreadditive_of_additive C
 
 end TauCeti

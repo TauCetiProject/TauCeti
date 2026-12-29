@@ -102,11 +102,11 @@ theorem simple_rightDual_of_isFiniteSemisimpleCategory (X : C) [HasRightDual X] 
   -- Taking mates is an anti-isomorphism between the endomorphism rings of `X` and `Xᘁ`.
   have hne : 𝟙 Xᘁ ≠ 0 := fun h ↦ CategoryTheory.id_ne_zero X <| by
     rw [← leftMate_rightMate p p (𝟙 X), rightMate_id, h, ← h0, leftMate_rightMate]
-  have : Nontrivial (End Xᘁ) := ⟨1, 0, fun h ↦ hne (congrArg End.asHom h)⟩
+  have : Nontrivial (End Xᘁ) := ⟨1, 0, fun h ↦ hne (by simpa using congrArg End.asHom h)⟩
   refine simple_of_nontrivial_end_of_isUnit Xᘁ (fun _ f _ ↦ isSplitMono_of_mono f) fun f hf ↦ ?_
   let g : X ⟶ X := leftMate p p f.asHom
   have hg : rightMate p p g = f.asHom := rightMate_leftMate p p f.asHom
-  have : IsIso g := isIso_of_hom_simple fun h ↦ hf (End.ext (by rw [← hg, h, h0]; rfl))
+  have : IsIso g := isIso_of_hom_simple fun h ↦ hf (End.ext (by rw [← hg, h, h0, End.zero_asHom]))
   refine (isUnit_iff_isIso _).2 ⟨rightMate p p (inv g), ?_, ?_⟩
   · rw [← hg, ← comp_rightMate, IsIso.inv_hom_id, rightMate_id]
   · rw [← hg, ← comp_rightMate, IsIso.hom_inv_id, rightMate_id]

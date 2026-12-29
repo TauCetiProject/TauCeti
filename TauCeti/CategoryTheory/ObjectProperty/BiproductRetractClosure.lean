@@ -49,7 +49,7 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
 
 /-- The **biproduct-retract closure** of a property `P` of objects: an object satisfies it when it
 is a retract of a biproduct of finitely many objects satisfying `P`. -/
-abbrev biproductRetractClosure (P : ObjectProperty C) : ObjectProperty C :=
+def biproductRetractClosure (P : ObjectProperty C) : ObjectProperty C :=
   (ofObj fun s : Σ n : ℕ, Fin n → Subtype P ↦ ⨁ fun j ↦ (s.2 j).val).retractClosure
 
 variable (P : ObjectProperty C) {Q : ObjectProperty C}
@@ -76,6 +76,9 @@ theorem le_biproductRetractClosure : P ≤ P.biproductRetractClosure := fun Y hY
   (P.biproductRetractClosure_iff_exists_finite).2 ⟨Unit, inferInstance, fun _ ↦ Y, fun _ ↦ hY,
     ⟨.ofIso (biproductUniqueIso fun _ ↦ Y).symm⟩⟩
 
+instance : P.biproductRetractClosure.IsStableUnderRetracts :=
+  inferInstanceAs (retractClosure _).IsStableUnderRetracts
+
 instance : P.biproductRetractClosure.IsClosedUnderFiniteProducts :=
   isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ Y hY ↦ by
     choose ι _ W hW r using fun j ↦ (P.biproductRetractClosure_iff_exists_finite).1 (hY j)
@@ -92,7 +95,7 @@ closed under finite products, it contains the closure of `P` if and only if it c
 theorem biproductRetractClosure_le_iff [Q.IsStableUnderRetracts] [Q.IsClosedUnderFiniteProducts] :
     P.biproductRetractClosure ≤ Q ↔ P ≤ Q := by
   refine ⟨P.le_biproductRetractClosure.trans, fun h ↦ ?_⟩
-  rw [retractClosure_le_iff, ofObj_le_iff]
+  rw [biproductRetractClosure, retractClosure_le_iff, ofObj_le_iff]
   exact fun s ↦ Q.prop_biproduct_iff.2 fun j ↦ h _ (s.2 j).property
 
 /-- The biproduct-retract closure is monotone. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Rigid.TensorGenerated.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Generated.Basic
 public import TauCeti.CategoryTheory.Semisimple.ObjectProperty
 public import TauCeti.CategoryTheory.Semisimple.Rigid
 import TauCeti.CategoryTheory.Monoidal.Preadditive.OfRigid
