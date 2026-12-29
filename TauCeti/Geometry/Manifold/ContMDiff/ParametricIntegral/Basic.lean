@@ -40,9 +40,9 @@ finitely many pieces are then added up by induction on the cover.
 The same argument applies when the parameter manifold is not compact but `f x` vanishes outside a
 fixed compact set `K` for all `x` near the base point, and `μ K` is finite
 (`IsCompact.contMDiffAt_parametric_integral`), and to the integral over a compact set `K` of
-finite measure (`IsCompact.contMDiffAt_parametric_setIntegral`). The parameter may also enter through
-a map that is only continuous: for a compact set `K` in any measured Hausdorff space and `q`
-continuous on `K`, the integral `x ↦ ∫ a in K, Φ x (q a) ∂μ` is `C^n` when `Φ` is
+finite measure (`IsCompact.contMDiffAt_parametric_setIntegral`). The parameter may also enter
+through a map that is only continuous: for a compact set `K` of finite measure in a Hausdorff space
+and `q` continuous on `K`, the integral `x ↦ ∫ a in K, Φ x (q a) ∂μ` is `C^n` when `Φ` is
 (`IsCompact.contMDiffAt_parametric_setIntegral_comp`). In particular a `C^n` function
 `(x, a) ↦ f x a` with compact support has `C^n` integral against a measure that is finite on
 compact sets (`ContMDiff.parametric_integral_of_hasCompactSupport`).

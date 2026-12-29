@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Constant terms of smooth functions of finite level
@@ -84,10 +85,7 @@ private theorem contMDiff_integral_mul_left [MeasurableSpace N] [BorelSpace N]
   let φ (n : N) : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := slice I G ((n : G × D).2 * t) f
   have hφ : IsLocallyConstant φ :=
     (isLocallyConstant_slice f).comp_continuous (f := fun n : N ↦ (n : G × D).2 * t) (by fun_prop)
-  have hfin : (φ '' C).Finite := by
-    have := isCompact_iff_compactSpace.mp hC
-    simpa [range_comp] using
-      (hφ.comp_continuous (f := ((↑) : C → N)) continuous_subtypeVal).range_finite
+  have hfin : (φ '' C).Finite := hφ.finite_image_of_isCompact hC
   let P (a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : Set N := C ∩ φ ⁻¹' {a}
   have hP (a) : IsCompact (P a) := hC.inter_right (hφ.isClosed_fiber a)
   have hC_eq : ⋃ a ∈ hfin.toFinset, P a = C := by

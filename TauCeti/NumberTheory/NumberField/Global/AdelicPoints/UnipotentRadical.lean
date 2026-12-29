@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
@@ -14,17 +15,17 @@ import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 /-!
 # Adelic points of the unipotent radical of a closed subgroup
 
-Let `G` be an affine group of finite type over a number field `K` and let `P` be a closed subgroup of
-`G`, for instance a parabolic subgroup. The adelic points `N(𝔸_K)` of the unipotent radical `N` of
-`P` form a closed subgroup of `G(𝔸_K)`, hence a second countable locally compact group, and
+Let `G` be an affine group of finite type over a number field `K` and let `P` be a closed subgroup
+of `G`, for instance a parabolic subgroup. The adelic points `N(𝔸_K)` of the unipotent radical `N`
+of `P` form a closed subgroup of `G(𝔸_K)`, hence a second countable locally compact group, and
 conjugating `P` by a rational point `γ ∈ G(K)` conjugates `N(𝔸_K)` by `γ`.
 
 ## Main declarations
 
 * `TauCeti.AdelicPoints.unipotentRadicalPoints`: the adelic points of the unipotent radical of `P`.
 * `TauCeti.AdelicPoints.isClosed_unipotentRadicalPoints`: they are closed in `G(𝔸_K)`.
-* `TauCeti.AdelicPoints.map_conj_unipotentRadicalPoints`: the conjugate of `N(𝔸_K)` by `γ` belongs
-  to `γ P γ⁻¹`.
+* `TauCeti.AdelicPoints.map_conj_unipotentRadicalPoints`: the conjugate of `N(𝔸_K)` by
+  `γ ∈ G(K)` is the group of adelic points of the unipotent radical of `γ P γ⁻¹`.
 -/
 
 public section
@@ -63,8 +64,7 @@ theorem map_conj_unipotentRadicalPoints (P : HopfIdeal K G) (γ : WithConv (G �
       unipotentRadicalPoints (P.conjugate γ) := by
   rw [unipotentRadicalPoints, unipotentRadicalPoints, HopfIdeal.unipotentRadical_conjugate,
     quotientPointsSubgroup_conjugate, diagonal_eq_mapValue]
-  -- the pointwise action of an automorphism on subgroups is by definition the image under it
-  rfl
+  exact map_conj_eq_conj_smul _ _
 
 end AdelicPoints
 
