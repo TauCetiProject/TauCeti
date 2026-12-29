@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Convex.InnerApprox
+import TauCeti.Analysis.Convex.LowerEnvelope
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.InnerProductSpace.Reflection
@@ -96,30 +97,6 @@ private theorem sub_le_of_toLp_mem {Ω : Set (WithLp 2 (ℝ × E))} {s R : ℝ}
 
 variable [InnerProductSpace ℝ E]
 
-/-- Linear combinations in `WithLp 2 (ℝ × E)` in coordinates. -/
-private theorem smul_toLp_add_smul_toLp (a b t t' : ℝ) (v v' : E) :
-    a • WithLp.toLp 2 (t, v) + b • WithLp.toLp 2 (t', v') =
-      WithLp.toLp 2 (a * t + b * t', a • v + b • v') := by
-  rw [← WithLp.toLp_smul, ← WithLp.toLp_smul, ← WithLp.toLp_add]
-  simp
-
-/-- A convex set contains, with `(t₁, v)` and `(s, v)`, every point `(t, v)` with
-`t₁ ≤ t ≤ s` of the vertical segment between them. -/
-private theorem toLp_mem_of_le_of_le {Ω : Set (WithLp 2 (ℝ × E))} (hc : Convex ℝ Ω)
-    {t₁ t s : ℝ} {v : E} (h₁ : WithLp.toLp 2 (t₁, v) ∈ Ω) (hs : WithLp.toLp 2 (s, v) ∈ Ω)
-    (ht₁ : t₁ ≤ t) (hts : t ≤ s) : WithLp.toLp 2 (t, v) ∈ Ω := by
-  rcases ht₁.eq_or_lt with rfl | ht₁
-  · exact h₁
-  have hst : 0 < s - t₁ := by linarith
-  have hab : (s - t) / (s - t₁) + (t - t₁) / (s - t₁) = 1 := by
-    field_simp
-    ring
-  have hcomb := hc h₁ hs (div_nonneg (by linarith) hst.le) (div_nonneg (by linarith) hst.le) hab
-  rw [smul_toLp_add_smul_toLp, ← add_smul, hab, one_smul] at hcomb
-  convert hcomb using 3
-  field_simp
-  ring
-
 /-- Below the centre, the lower graph describes `Ω`: for `‖v‖ < ρ` and `t ≤ s`, the point
 `(t, v)` lies in the open set `Ω ⊆ closedBall (s, 0) R` exactly when `lowerGraph Ω v < t`. -/
 private theorem toLp_mem_iff_lowerGraph_lt {Ω : Set (WithLp 2 (ℝ × E))} (hc : Convex ℝ Ω)
@@ -137,29 +114,22 @@ private theorem toLp_mem_iff_lowerGraph_lt {Ω : Set (WithLp 2 (ℝ × E))} (hc 
   · intro h
     obtain ⟨t', ht'mem, ht't⟩ :=
       exists_lt_of_csInf_lt ⟨s, toLp_mem_of_norm_lt hball hv⟩ h
-    exact toLp_mem_of_le_of_le hc ht'mem (toLp_mem_of_norm_lt hball hv) ht't.le hts
+    -- The vertical slice of the convex set `Ω` through `v` is convex, hence order-connected.
+    have hslice : Convex ℝ {t : ℝ | WithLp.toLp 2 (t, v) ∈ Ω} := fun t₁ h₁ t₂ h₂ a b ha hb hab ↦ by
+      have h := hc h₁ h₂ ha hb hab
+      rwa [← WithLp.toLp_smul, ← WithLp.toLp_smul, ← WithLp.toLp_add, Prod.smul_mk, Prod.smul_mk,
+        Prod.mk_add_mk, ← add_smul, hab, one_smul] at h
+    exact hslice.ordConnected.out ht'mem (toLp_mem_of_norm_lt hball hv) ⟨ht't.le, hts⟩
 
 /-- The lower graph of a convex set `Ω` with `ball (s, 0) ρ ⊆ Ω ⊆ closedBall (s, 0) R` is a
 convex function on the disc of radius `ρ`. -/
 private theorem convexOn_lowerGraph {Ω : Set (WithLp 2 (ℝ × E))} (hc : Convex ℝ Ω) {s ρ R : ℝ}
     (hball : ball (WithLp.toLp 2 (s, (0 : E))) ρ ⊆ Ω)
     (hsub : Ω ⊆ closedBall (WithLp.toLp 2 (s, (0 : E))) R) :
-    ConvexOn ℝ (ball 0 ρ) (lowerGraph Ω) := by
-  refine ⟨convex_ball 0 ρ, fun v₁ hv₁ v₂ hv₂ a b ha hb hab ↦ ?_⟩
-  rw [mem_ball_zero_iff] at hv₁ hv₂
-  -- Compare with convex combinations of points of `Ω` almost at the lower ends.
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨t₁, ht₁, ht₁ε⟩ := exists_lt_of_csInf_lt ⟨s, toLp_mem_of_norm_lt hball hv₁⟩
-    (lt_add_of_pos_right (lowerGraph Ω v₁) hε)
-  obtain ⟨t₂, ht₂, ht₂ε⟩ := exists_lt_of_csInf_lt ⟨s, toLp_mem_of_norm_lt hball hv₂⟩
-    (lt_add_of_pos_right (lowerGraph Ω v₂) hε)
-  have hmem := hc ht₁ ht₂ ha hb hab
-  rw [smul_toLp_add_smul_toLp] at hmem
-  have hle : lowerGraph Ω (a • v₁ + b • v₂) ≤ a * t₁ + b * t₂ :=
-    csInf_le ⟨s - R, fun t ht ↦ by linarith [sub_le_of_toLp_mem hsub ht]⟩ hmem
-  have hε' : a * ε + b * ε = ε := by rw [← add_mul, hab, one_mul]
-  simp only [smul_eq_mul]
-  nlinarith [mul_le_mul_of_nonneg_left ht₁ε.le ha, mul_le_mul_of_nonneg_left ht₂ε.le hb]
+    ConvexOn ℝ (ball 0 ρ) (lowerGraph Ω) :=
+  (hc.linear_preimage (WithLp.linearEquiv 2 ℝ (ℝ × E)).symm.toLinearMap).convexOn_sInf_fiber
+    (convex_ball 0 ρ) (fun v hv ↦ ⟨s, toLp_mem_of_norm_lt hball (mem_ball_zero_iff.1 hv)⟩)
+    fun _ _ ↦ ⟨s - R, fun t ht ↦ by linarith [sub_le_of_toLp_mem hsub ht]⟩
 
 /-- The lower graph of a convex set `Ω` with `ball (s, 0) ρ ⊆ Ω ⊆ closedBall (s, 0) R` is
 `L`-Lipschitz on the disc of radius `ρ - R / L`: on the disc of radius `ρ` it is convex with
@@ -168,7 +138,7 @@ private theorem lipschitzOnWith_lowerGraph {Ω : Set (WithLp 2 (ℝ × E))} (hc 
     {s ρ R : ℝ} {L : ℝ≥0} (hball : ball (WithLp.toLp 2 (s, (0 : E))) ρ ⊆ Ω)
     (hsub : Ω ⊆ closedBall (WithLp.toLp 2 (s, (0 : E))) R) (hR : 0 < R) (hL : 0 < L) :
     LipschitzOnWith L (lowerGraph Ω) (ball 0 (ρ - R / L)) := by
-  have hL' : (0 : ℝ) < L := hL
+  have hL' : (0 : ℝ) < L := NNReal.coe_pos.2 hL
   have hM : ∀ v : E, dist v 0 < ρ → |lowerGraph Ω v + -(s - R / 2)| ≤ R / 2 := by
     intro v hv
     rw [dist_zero_right] at hv
@@ -236,7 +206,7 @@ theorem _root_.Convex.exists_isLipschitzChartWith_of_ball_subset_of_subset_close
   -- In these coordinates `Ω` is the region above a Lipschitz graph.
   obtain ⟨φ, hφ, hgraph⟩ := exists_lipschitzOnWith_graph (Ω := e.symm ⁻¹' Ω)
     (hc.affine_preimage e.symm.toAffineEquiv.toAffineMap) (ho.preimage e.symm.continuous)
-    hρx (hρ.trans_le (hρx.trans hxR)) hL0
+    hρx (hρ.trans_le (hρx.trans hxR)) (NNReal.coe_pos.1 hL0)
     (fun z hz ↦ hball (by rwa [mem_ball, ← hsymm, e.symm.dist_map]))
     (fun z hz ↦ by
       have := hsub hz
