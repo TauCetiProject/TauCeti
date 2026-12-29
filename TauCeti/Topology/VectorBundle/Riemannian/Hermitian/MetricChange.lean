@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
-import TauCeti.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Topology.VectorBundle.FiniteDimensional.Model
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 

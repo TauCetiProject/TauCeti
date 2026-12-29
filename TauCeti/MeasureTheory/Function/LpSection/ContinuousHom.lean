@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 import TauCeti.Topology.VectorBundle.BundleMap.Hom
-import TauCeti.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Topology.VectorBundle.FiniteDimensional.Model
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
