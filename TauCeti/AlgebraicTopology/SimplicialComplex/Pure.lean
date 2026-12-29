@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.LinkStar
+import Mathlib.Data.Finset.Interval
 import Mathlib.Data.Nat.Cast.Order.Basic
-import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Order.UpperLower.LocallyFinite
 
 /-!
 # Pure simplicial complexes and dimensions of links
@@ -71,10 +72,9 @@ theorem IsPure.finite_setOf_card_iff (h : IsPure K n) {k : ℕ} (hk : 0 < k)
   constructor
   · exact finite_setOf_card_of_le hk hkn
   · intro hT
-    refine (hT.biUnion fun τ _ => (τ.powerset : Set (Finset ι)).toFinite).subset ?_
-    intro σ hσ
+    refine hT.lowerClosure.subset fun σ hσ => ?_
     obtain ⟨τ, hτ, hστ, hτc⟩ := h.exists_coface hσ.1
-    exact Set.mem_biUnion (x := τ) ⟨hτ, hτc⟩ (Finset.mem_coe.mpr (Finset.mem_powerset.mpr hστ))
+    exact mem_lowerClosure.mpr ⟨τ, ⟨hτ, hτc⟩, hστ⟩
 
 /-- Every face of a pure `n`-complex has at most `n + 1` vertices. -/
 theorem IsPure.card_le (h : IsPure K n) (hσ : σ ∈ K) : σ.card ≤ n + 1 := by

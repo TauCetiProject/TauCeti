@@ -462,8 +462,8 @@ one more vertex. -/
 theorem ncard_setOf_singleton_mem_link :
     {v | ({v} : Finset ι) ∈ link K σ}.ncard = {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = σ.card + 1}.ncard := by
   rw [← image_insert_setOf_singleton_mem_link]
-  exact (Set.InjOn.ncard_image fun v hv w _ h =>
-    (Finset.insert_inj (singleton_mem_link_iff.mp hv).1).mp h).symm
+  exact ((Finset.insert_inj_on σ).mono fun _ hv =>
+    (singleton_mem_link_iff.mp hv).1).ncard_image.symm
 
 /-- A vertex map commutes with taking the closed star when it separates every starred vertex
 from the vertices used by the complex. Vertices outside the starred set may be identified. -/

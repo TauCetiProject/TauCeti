@@ -84,18 +84,14 @@ faces with `m` vertices for every `m ≥ n`. -/
 theorem finite_setOf_card_of_le {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
     (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite) : {τ | τ ∈ K ∧ τ.card = m}.Finite := by
   classical
-  let V := hS.toFinset.biUnion id
-  refine (V.powerset : Set (Finset ι)).toFinite.subset ?_
+  refine ((hS.toFinset.biUnion id).powerset : Set (Finset ι)).toFinite.subset ?_
   rintro τ ⟨hτ, hτc⟩
-  refine Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun v hv => ?_)
-  obtain ⟨σ, hvσ, hστ, hσc⟩ := Finset.exists_subsuperset_card_eq
-    (Finset.singleton_subset_iff.mpr hv)
-    (by simpa only [Finset.card_singleton] using Nat.succ_le_of_lt hn)
-    (by omega : n ≤ τ.card)
-  have hσ : σ ∈ K :=
-    (K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn))
-  exact Finset.mem_biUnion.mpr
-    ⟨σ, hS.mem_toFinset.mpr ⟨hσ, hσc⟩, Finset.singleton_subset_iff.mp hvσ⟩
+  refine Finset.mem_coe.mpr (Finset.mem_powerset.mpr ?_)
+  conv_lhs => rw [← Finset.powersetCard_biUnion hn.ne' (by omega : n ≤ τ.card)]
+  refine Finset.biUnion_subset_biUnion_of_subset_left id fun σ hσ => ?_
+  obtain ⟨hστ, hσc⟩ := Finset.mem_powersetCard.mp hσ
+  exact hS.mem_toFinset.mpr
+    ⟨(K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn)), hσc⟩
 
 /-- The number of subfaces with `k > 0` vertices of a face `τ` is `τ.card.choose k`.
 The empty set is excluded because a preabstract simplicial complex has no empty face. -/
