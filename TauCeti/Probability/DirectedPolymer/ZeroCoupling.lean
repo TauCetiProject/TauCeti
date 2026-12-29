@@ -79,20 +79,7 @@ theorem isChapmanKolmogorov_heatKernel (κ : ℝ) :
     IsChapmanKolmogorov volume fun q : ForwardPair ℝ ↦
       heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) :=
   isChapmanKolmogorov_iff.2 fun p _ h₁ h₂ ↦
-    integral_heatKernel_mul_heatKernel h₁ h₂ p.val.1.1 p.val.2.1
-
-/-- In the environment of the heat kernel, the polymer density is the density of the Brownian bridge
-of rate `κ`, a quotient of Gaussian densities. -/
-private theorem pointToPointDensity_heatKernel (hκ : 0 < κ) {p q : ℝ × ℝ} (hpq : p.2 < q.2) {k : ℕ}
-    {τ : Fin k → ℝ} (hτ : StrictMono τ) (hmem : ∀ i, τ i ∈ Ioo p.2 q.2) (u : Fin k → ℝ) :
-    (pointToPointDensity (fun q : ForwardPair ℝ ↦
-        heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1)) p q τ u : ℝ) =
-      (∏ j, gaussianPDFReal 0 (κ * tupleSpacings p.2 q.2 τ j).toNNReal
-        (tupleSpacings p.1 q.1 u j)) /
-          gaussianPDFReal 0 (κ * (q.2 - p.2)).toNNReal (q.1 - p.1) := by
-  rw [coe_pointToPointDensity (fun q ↦ (heatKernel_pos (heatKernel_time_pos hκ q) _).le) hpq hτ
-    hmem]
-  simp only [heatKernel_half_eq_gaussianPDFReal, snd_vertices, fst_vertices, tupleSpacings_apply]
+    integral_heatKernel_mul_heatKernel κ h₁ h₂ p.val.1.1 p.val.2.1
 
 namespace IsPolymerEnvironment
 
@@ -133,8 +120,8 @@ theorem isPointToPointPolymer_intervalBrownianBridgeMeasure
     filter_upwards [hZ.ae_eq_heatKernel] with ω h k τ hτ hmem
     have hκ := hZ.pos_of_zero_coupling
     rw [map_eval_intervalBrownianBridgeMeasure_eq_withDensity hκ q.property _ _ hτ hmem, funext h]
-    congr with u
-    rw [← pointToPointDensity_heatKernel hκ q.property (fun _ _ h ↦ hτ h) hmem,
+    simp only [heatKernel_half_eq_gaussianPDFReal,
+      ← coe_pointToPointDensity_gaussianPDFReal hκ.le,
       ENNReal.ofReal_coe_nnreal]
 
 /-- Every polymer in an environment with the coupling `β = 0` is almost surely the law of the

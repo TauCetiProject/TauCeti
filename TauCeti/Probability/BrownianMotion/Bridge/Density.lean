@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.Fin.Tuple.Spacing
 public import TauCeti.Probability.BrownianMotion.Bridge.Interval
-import TauCeti.LinearAlgebra.Matrix.PathWeight
+public import TauCeti.Probability.DirectedPolymer.Environment
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.BrownianMotion.Bridge.Markov
@@ -29,13 +29,17 @@ rate `θ > 0` from `(a, x)` to `(b, y)`. Write `p_v(m, ·)` for the density of t
 where `(τ₀, u₀) = (a, x)` and `(τₙ₊₁, uₙ₊₁) = (b, y)`: the bridge is Brownian motion of rate `θ`
 from `(a, x)` conditioned to be at `y` at the time `b`.
 
-The proof is by induction on the number of times. By the Markov property, given the path up to a
-time `r < b`, the position at a time `t ∈ (r, b)` has the density
-`p_{θ(t - r)}(w, ·) p_{θ(b - t)}(·, y) / p_{θ(b - r)}(w, y)`, where `w` is the position at the time
-`r`.
+This is the point-to-point density `TauCeti.DirectedPolymer.pointToPointDensity` in the environment
+of the Gaussian transition densities. The proof is by induction on the number of times. By the
+Markov property, given the path up to a time `r < b`, the position at a time `t ∈ (r, b)` has the
+density `p_{θ(t - r)}(w, ·) p_{θ(b - t)}(·, y) / p_{θ(b - r)}(w, y)`, where `w` is the position at
+the time `r`.
 
 ## Main results
 
+* `TauCeti.map_bridgePath_eval_eq_withDensity_pointToPointDensity`: the finite-dimensional densities
+  as polymer densities, and `TauCeti.coe_pointToPointDensity_gaussianPDFReal`: these in terms of the
+  gaps of the times and of the positions.
 * `TauCeti.map_bridgePath_eval_eq_withDensity`,
   `TauCeti.map_eval_intervalBrownianBridgeMeasure_eq_withDensity`: the finite-dimensional
   densities, for the process and for its law on the paths on `[a, b]`.
@@ -53,32 +57,9 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {a b θ x y : ℝ}
+open DirectedPolymer
 
-/-- For `r < t < b`, the density at `v` of a bridge of rate `θ` at the time `t`, given its position
-`w` at the time `r` and its position `y` at the time `b`, is a Gaussian density. -/
-private theorem gaussianPDFReal_mul_gaussianPDFReal_eq_bridge (hθ : 0 < θ) {r t : ℝ} (hrt : r < t)
-    (htb : t < b) (w v : ℝ) :
-    gaussianPDFReal 0 (θ * (t - r)).toNNReal (v - w) *
-        gaussianPDFReal 0 (θ * (b - t)).toNNReal (y - v) =
-      gaussianPDFReal 0 (θ * (b - r)).toNNReal (y - w) *
-        gaussianPDFReal (y + (b - t) / (b - r) * (w - y))
-          (θ * ((t - r) * (b - t) / (b - r))).toNNReal v := by
-  have := sub_pos.2 hrt
-  have := sub_pos.2 htb
-  have h3 := sub_pos.2 (hrt.trans htb)
-  simp only [gaussianPDFReal_sub, zero_add]
-  rw [Probability.gaussianPDFReal_mul_gaussianPDFReal,
-    ← Real.toNNReal_add (by positivity) (by positivity)]
-  congr 2
-  · ring_nf
-  · rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity)]
-    field_simp
-    ring
-  · rw [← Real.toNNReal_mul (by positivity), ← Real.toNNReal_div (by positivity)]
-    congr 1
-    field_simp
-    ring
+variable {a b θ x y : ℝ}
 
 /-- The time of `[0, 1]` that corresponds to the time `s` of `[a, b]`. -/
 private noncomputable def unitTime (a b s : ℝ) : I :=
@@ -181,96 +162,103 @@ private theorem map_bridgePath_prodMk (hθ : 0 < θ) {r t : ℝ} (har : a ≤ r)
   field_simp
   ring
 
-/-- The Gaussian transition density of variance `θ (t - s)` from `(u, s)` to `(v, t)`. -/
-private noncomputable def bridgeStep (θ : ℝ) : Matrix (ℝ × ℝ) (ℝ × ℝ) ℝ :=
-  .of fun p q ↦ gaussianPDFReal 0 (θ * (q.2 - p.2)).toNNReal (q.1 - p.1)
+/-! ### The densities as polymer densities -/
 
-private theorem bridgeStep_apply (θ : ℝ) (p q : ℝ × ℝ) :
-    bridgeStep θ p q = gaussianPDFReal 0 (θ * (q.2 - p.2)).toNNReal (q.1 - p.1) := (rfl)
+/-- For `0 ≤ θ` the weight of the Gaussian transition density is its value for all pairs of points:
+if the time does not increase, the variance is `0`, and so is the density. -/
+private theorem forwardWeight_gaussianPDFReal (hθ : 0 ≤ θ) (p q : ℝ × ℝ) :
+    forwardWeight (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p q =
+      (gaussianPDFReal 0 (θ * (q.2 - p.2)).toNNReal (q.1 - p.1)).toNNReal := by
+  by_cases h : p.2 < q.2
+  · exact forwardWeight_of_lt _ h
+  · simp [h, Real.toNNReal_of_nonpos
+      (mul_nonpos_of_nonneg_of_nonpos hθ (sub_nonpos.2 (not_lt.1 h)))]
 
-private theorem bridgeStep_pos (hθ : 0 < θ) {p q : ℝ × ℝ} (h : p.2 < q.2) :
-    0 < bridgeStep θ p q :=
-  gaussianPDFReal_pos _ _ _ (Real.toNNReal_pos.2 (mul_pos hθ (sub_pos.2 h))).ne'
+/-- **The polymer density in the environment of the Gaussian transition densities**, in terms of the
+gaps of the times and of the positions. If the times do not increase, both sides are `0`. -/
+theorem coe_pointToPointDensity_gaussianPDFReal (hθ : 0 ≤ θ) (p q : ℝ × ℝ) {n : ℕ}
+    (τ u : Fin n → ℝ) :
+    (pointToPointDensity (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p q τ u : ℝ) =
+      (∏ j, gaussianPDFReal 0 (θ * tupleSpacings p.2 q.2 τ j).toNNReal
+        (tupleSpacings p.1 q.1 u j)) /
+          gaussianPDFReal 0 (θ * (q.2 - p.2)).toNNReal (q.1 - p.1) := by
+  rw [pointToPointDensity_def, density_def, vertices_zero, vertices_last]
+  simp only [forwardWeight_gaussianPDFReal hθ, NNReal.coe_div, NNReal.coe_prod,
+    Real.coe_toNNReal _ (gaussianPDFReal_nonneg _ _ _), snd_vertices, fst_vertices,
+    tupleSpacings_apply]
 
-private theorem bridgeStep_nonneg (θ : ℝ) (p q : ℝ × ℝ) : 0 ≤ bridgeStep θ p q :=
-  gaussianPDFReal_nonneg _ _ _
-
-/-- The points `(x, a), (u₁, τ₁), …, (uₙ, τₙ)` visited by a path from `(x, a)`. -/
-private def pathFrom (p : ℝ × ℝ) {n : ℕ} (τ u : Fin n → ℝ) : Fin (n + 1) → ℝ × ℝ :=
-  Fin.cons p fun i ↦ (u i, τ i)
-
-/-- Appending a time and a position appends a point. -/
-private theorem pathFrom_snoc (p : ℝ × ℝ) {n : ℕ} (τ u : Fin n → ℝ) (t v : ℝ) :
-    pathFrom p (Fin.snoc τ t : Fin (n + 1) → ℝ) (Fin.snoc u v : Fin (n + 1) → ℝ) =
-      Fin.snoc (pathFrom p τ u) (v, t) := by
-  rw [pathFrom, pathFrom, ← Fin.cons_snoc_eq_snoc_cons]
-  congr 1
-  ext i <;> cases i using Fin.lastCases <;> simp
-
-/-- The product of the transition densities along a path from `(x, a)` to `(y, b)`, in terms of the
-gaps of the times and of the positions. -/
-private theorem prod_gaussianPDFReal_tupleSpacings (a b θ x y : ℝ) {n : ℕ} (τ u : Fin n → ℝ) :
-    ∏ j, gaussianPDFReal 0 (θ * tupleSpacings a b τ j).toNNReal (tupleSpacings x y u j) =
-      (bridgeStep θ).pathWeight (pathFrom (x, a) τ u) *
-        bridgeStep θ (pathFrom (x, a) τ u (Fin.last n)) (y, b) := by
-  have hsnoc (j : Fin (n + 2)) :
-      (Fin.snoc (pathFrom (x, a) τ u) (y, b) : Fin (n + 2) → ℝ × ℝ) j =
-        ((Fin.cons x (Fin.snoc u y) : Fin (n + 2) → ℝ) j,
-          (Fin.cons a (Fin.snoc τ b) : Fin (n + 2) → ℝ) j) := by
-    rw [pathFrom, ← Fin.cons_snoc_eq_snoc_cons]
-    cases j using Fin.cases with
-    | zero => simp
-    | succ j => cases j using Fin.lastCases <;> simp
-  rw [← Matrix.pathWeight_snoc, Matrix.pathWeight_def]
-  simp only [hsnoc, bridgeStep_apply, tupleSpacings_apply]
-
-/-- The density of the bridge is measurable in the positions. -/
-@[fun_prop]
-private theorem measurable_pathWeight_pathFrom (θ : ℝ) (p q : ℝ × ℝ) {n : ℕ} (τ : Fin n → ℝ) :
-    Measurable fun u ↦ ENNReal.ofReal ((bridgeStep θ).pathWeight (pathFrom p τ u) *
-      bridgeStep θ (pathFrom p τ u (Fin.last n)) q / bridgeStep θ p q) := by
-  have hstep : Measurable fun p : (ℝ × ℝ) × (ℝ × ℝ) ↦ bridgeStep θ p.1 p.2 := by
-    simp only [bridgeStep_apply]
-    fun_prop
-  have hpath (j : Fin (n + 1)) : Measurable fun u ↦ pathFrom p τ u j := by
-    cases j using Fin.cases <;> simp only [pathFrom, Fin.cons_zero, Fin.cons_succ] <;> fun_prop
-  simp only [Matrix.pathWeight_def]
-  exact (((Finset.measurable_prod _ fun j _ ↦ hstep.comp ((hpath _).prodMk (hpath _))).mul
-    (hstep.comp ((hpath _).prodMk measurable_const))).div_const _).ennreal_ofReal
-
-/-- The last point of a path from `(x, a)` with increasing times below `t`, all after `a`: its time
-`r` satisfies `a ≤ r < t` and is at least all times of the path, and its position is a measurable
-function of the positions of the path which computes the position of the bridge at the time `r`. -/
-private theorem exists_pathFrom_last (θ x y : ℝ) {n : ℕ} {τ : Fin n → ℝ} {t : ℝ} (hat : a < t)
-    (hτ : Monotone τ) (hmem : ∀ i, τ i ∈ Ioo a t) :
+/-- The last vertex before `q` of a path from `(x, a)` with increasing times below `t`, all after
+`a`: its time `r` satisfies `a ≤ r < t` and is at least all times of the path, and its position is a
+measurable function of the positions of the path which computes the position of the bridge at the
+time `r`. -/
+private theorem exists_vertices_last_castSucc (θ x y : ℝ) (q : ℝ × ℝ) {n : ℕ} {τ : Fin n → ℝ}
+    {t : ℝ} (hat : a < t) (hτ : Monotone τ) (hmem : ∀ i, τ i ∈ Ioo a t) :
     ∃ (r : ℝ) (g : (Fin n → ℝ) → ℝ), a ≤ r ∧ r < t ∧ (∀ i, τ i ∈ Icc a r) ∧ Measurable g ∧
-      (∀ u, pathFrom (x, a) τ u (Fin.last n) = (g u, r)) ∧
+      (∀ u, vertices (x, a) q τ u (Fin.last n).castSucc = (g u, r)) ∧
       ∀ᵐ X ∂standardBrownianBridgeMeasure,
         g (fun i ↦ bridgePath a b θ x y X (τ i)) = bridgePath a b θ x y X r := by
   cases n with
   | zero =>
-    refine ⟨a, fun _ ↦ x, le_rfl, hat, fun i ↦ i.elim0, measurable_const, fun u ↦ rfl, ?_⟩
+    refine ⟨a, fun _ ↦ x, le_rfl, hat, fun i ↦ i.elim0, measurable_const,
+      fun u ↦ vertices_zero, ?_⟩
     filter_upwards [ae_eval_zero_standardBrownianBridgeMeasure] with X hX
     exact (bridgePath_left a b θ x y hX).symm
   | succ n =>
     exact ⟨τ (Fin.last n), fun u ↦ u (Fin.last n), (hmem _).1.le, (hmem _).2,
       fun i ↦ ⟨(hmem i).1.le, hτ (Fin.le_last i)⟩, measurable_pi_apply _, fun u ↦ by
-        rw [pathFrom, ← Fin.succ_last, Fin.cons_succ], .of_forall fun _ ↦ rfl⟩
+        rw [← Fin.succ_last, Fin.castSucc_succ, vertices_castSucc_succ], .of_forall fun _ ↦ rfl⟩
 
-/-- The finite-dimensional densities of the bridge, by induction on the number of times. -/
-private theorem map_bridgePath_eval_eq_withDensity_pathWeight (hθ : 0 < θ) (hab : a < b) (x y : ℝ)
+/-- **The transition of the polymer density.** Appending the time `t` and the position `v` to a path
+whose last vertex before `(y, b)` is `(w, r)` multiplies the density in the environment of the
+Gaussian transition densities by a Gaussian density at `v`. For `0 < θ` and `r < t < b` this is the
+density of the position at the time `t` of the bridge from `(w, r)` to `(y, b)`. -/
+private theorem pointToPointDensity_gaussianPDFReal_snoc (θ : ℝ) {p : ℝ × ℝ} {r w : ℝ} {n : ℕ}
+    {τ u : Fin n → ℝ} (hlast : vertices p (y, b) τ u (Fin.last n).castSucc = (w, r)) (t v : ℝ) :
+    pointToPointDensity (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p (y, b)
+          (Fin.snoc τ t : Fin (n + 1) → ℝ) (Fin.snoc u v : Fin (n + 1) → ℝ) =
+      pointToPointDensity (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p (y, b) τ u *
+          (gaussianPDFReal (y + (b - t) / (b - r) * (w - y))
+            (θ * ((t - r) * (b - t) / (b - r))).toNNReal v).toNNReal := by
+  rcases lt_or_ge θ 0 with hθ | hθ
+  · -- The weight between the end points is `0`, and so are both densities.
+    have h0 : forwardWeight (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p (y, b) = 0 := by
+      by_cases h : p.2 < b
+      · simp [h, Real.toNNReal_of_nonpos (mul_neg_of_neg_of_pos hθ (sub_pos.2 h)).le]
+      · exact forwardWeight_of_not_lt _ h
+    simp [pointToPointDensity_def, density_def, h0]
+  have hstep := congrArg Real.toNNReal
+    (Probability.gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal θ r t b w v y)
+  rw [Real.toNNReal_mul (gaussianPDFReal_nonneg _ _ _),
+    Real.toNNReal_mul (gaussianPDFReal_nonneg _ _ _)] at hstep
+  rw [← Fin.insertNth_last' v u, pointToPointDensity_def, vertices_insertNth, density_insertNth,
+    pointToPointDensity_def, density_def,
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ (Fin.last n)), Fin.removeNth_last,
+    Fin.init_snoc, Fin.snoc_last, Fin.succ_last, vertices_last, hlast]
+  simp only [forwardWeight_gaussianPDFReal hθ, hstep]
+  ring
+
+/-- **The finite-dimensional densities of the Brownian bridge are polymer densities.** Let `θ > 0`.
+At the times `a < τ₁ < ⋯ < τₙ < b` the Brownian bridge of rate `θ` from `(a, x)` to `(b, y)` has the
+point-to-point density in the environment of the Gaussian transition densities. -/
+theorem map_bridgePath_eval_eq_withDensity_pointToPointDensity (hθ : 0 < θ) (hab : a < b) (x y : ℝ)
     {n : ℕ} {τ : Fin n → ℝ} (hτ : StrictMono τ) (hmem : ∀ i, τ i ∈ Ioo a b) :
     standardBrownianBridgeMeasure.map (fun X i ↦ bridgePath a b θ x y X (τ i)) =
-      volume.withDensity fun u ↦ ENNReal.ofReal ((bridgeStep θ).pathWeight (pathFrom (x, a) τ u) *
-        bridgeStep θ (pathFrom (x, a) τ u (Fin.last n)) (y, b) /
-          bridgeStep θ (x, a) (y, b)) := by
+      volume.withDensity fun u ↦ (pointToPointDensity (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1))
+          (x, a) (y, b) τ u : ℝ≥0∞) := by
   induction n with
   | zero =>
-    have h (u : Fin 0 → ℝ) : pathFrom (x, a) τ u (Fin.last 0) = (x, a) := rfl
     have hc : (fun (X : C(I, ℝ)) i ↦ bridgePath a b θ x y X (τ i)) = fun _ ↦ 0 :=
       funext fun _ ↦ Subsingleton.elim _ _
-    have hpos := bridgeStep_pos (p := (x, a)) (q := (y, b)) hθ hab
-    simp only [h, Matrix.pathWeight_fin_one, one_mul, div_self hpos.ne', ENNReal.ofReal_one]
+    have hpos : 0 < gaussianPDFReal 0 (θ * (b - a)).toNNReal (y - x) :=
+      gaussianPDFReal_pos _ _ _ (Real.toNNReal_pos.2 (mul_pos hθ (sub_pos.2 hab))).ne'
+    simp only [pointToPointDensity_fin_zero (p := (x, a)) (q := (y, b)) hab, hpos,
+      ENNReal.coe_one]
     rw [hc, Measure.map_const, measure_univ, withDensity_const, volume_pi, Measure.pi_of_empty _ 0]
   | succ n ih =>
     cases τ using Fin.snocCases with | snoc τ t => ?_
@@ -279,38 +267,23 @@ private theorem map_bridgePath_eval_eq_withDensity_pathWeight (hθ : 0 < θ) (ha
     have hmem' (i) : τ i ∈ Ioo a b := by simpa using hmem i.castSucc
     have hτ' : StrictMono τ := fun i j hij ↦ by
       simpa using hτ (Fin.castSucc_lt_castSucc_iff.2 hij)
-    obtain ⟨r, g, har, hrt, hτr, hg, hlast, hgr⟩ := exists_pathFrom_last (b := b) θ x y ht.1
-      hτ'.monotone fun i ↦ ⟨(hmem' i).1, hlt i⟩
+    obtain ⟨r, g, har, hrt, hτr, hg, hlast, hgr⟩ := exists_vertices_last_castSucc (b := b) θ x y
+      (y, b) ht.1 hτ'.monotone fun i ↦ ⟨(hmem' i).1, hlt i⟩
     have hS := measurePreserving_finSnoc fun _ : Fin (n + 1) ↦ (volume : Measure ℝ)
     have hsplit : (fun (X : C(I, ℝ)) i ↦
         bridgePath a b θ x y X ((Fin.snoc τ t : Fin (n + 1) → ℝ) i)) =
           (fun z : (Fin n → ℝ) × ℝ ↦ (Fin.snoc z.1 z.2 : Fin (n + 1) → ℝ)) ∘
-            fun X ↦ (fun i ↦ bridgePath a b θ x y X (τ i), bridgePath a b θ x y X t) := by
-      ext X i
-      cases i using Fin.lastCases <;> simp
-    have hf : Measurable fun z : (Fin n → ℝ) × ℝ ↦ ENNReal.ofReal
-        ((bridgeStep θ).pathWeight (pathFrom (x, a) τ z.1) *
-          bridgeStep θ (pathFrom (x, a) τ z.1 (Fin.last n)) (y, b) / bridgeStep θ (x, a) (y, b)) :=
-      (measurable_pathWeight_pathFrom θ _ _ τ).comp measurable_fst
+            fun X ↦ (fun i ↦ bridgePath a b θ x y X (τ i), bridgePath a b θ x y X t) :=
+      funext fun X ↦ Fin.comp_snoc (bridgePath a b θ x y X) τ t
     rw [hsplit, ← Measure.map_map hS.measurable (by fun_prop),
       map_bridgePath_prodMk hθ har hrt ht.2 hτr hg hgr, ih hτ' hmem',
       prod_withDensity_left (ν := volume) (by fun_prop),
-      ← withDensity_mul _ hf (by fun_prop), volume_pi, volume_pi,
-      ← (hS.withDensity_comp (measurable_pathWeight_pathFrom θ _ _ _).aemeasurable).map_eq]
+      ← withDensity_mul _ (by fun_prop) (by fun_prop), volume_pi, volume_pi,
+      ← (hS.withDensity_comp (by fun_prop)).map_eq]
     refine congrArg (Measure.map _) (congrArg _ (funext fun z ↦ ?_))
-    have hz := gaussianPDFReal_mul_gaussianPDFReal_eq_bridge (y := y) hθ hrt ht.2 (g z.1) z.2
-    have hr := bridgeStep_pos (p := (g z.1, r)) (q := (y, b)) hθ (hrt.trans ht.2)
-    simp only [Pi.mul_apply, Function.comp_apply, pathFrom_snoc, Matrix.pathWeight_snoc,
-      Fin.snoc_last, hlast]
-    have hw : 0 ≤ (bridgeStep θ).pathWeight (pathFrom (x, a) τ z.1) := by
-      rw [Matrix.pathWeight_def]
-      exact Finset.prod_nonneg fun _ _ ↦ bridgeStep_nonneg _ _ _
-    rw [← ENNReal.ofReal_mul (div_nonneg (mul_nonneg hw (bridgeStep_nonneg _ _ _))
-      (bridgeStep_nonneg _ _ _))]
-    congr 1
-    simp only [bridgeStep_apply] at hr ⊢
-    rw [mul_assoc _ _ (gaussianPDFReal 0 (θ * (b - t)).toNNReal (y - z.2)), hz]
-    ring
+    rw [Pi.mul_apply, Function.comp_apply,
+      pointToPointDensity_gaussianPDFReal_snoc θ (hlast z.1), ENNReal.coe_mul,
+      ENNReal.ofNNReal_toNNReal]
 
 /-- **The finite-dimensional densities of the Brownian bridge.** Let `θ > 0`. At the times
 `a < τ₁ < ⋯ < τₙ < b` the Brownian bridge of rate `θ` from `(a, x)` to `(b, y)` has the density
@@ -322,8 +295,9 @@ theorem map_bridgePath_eval_eq_withDensity (hθ : 0 < θ) (hab : a < b) (x y : �
       volume.withDensity fun u ↦ ENNReal.ofReal
         ((∏ j, gaussianPDFReal 0 (θ * tupleSpacings a b τ j).toNNReal (tupleSpacings x y u j)) /
           gaussianPDFReal 0 (θ * (b - a)).toNNReal (y - x)) := by
-  simp only [prod_gaussianPDFReal_tupleSpacings]
-  exact map_bridgePath_eval_eq_withDensity_pathWeight hθ hab x y hτ hmem
+  rw [map_bridgePath_eval_eq_withDensity_pointToPointDensity hθ hab x y hτ hmem]
+  simp only [← coe_pointToPointDensity_gaussianPDFReal hθ.le (x, a) (y, b),
+    ENNReal.ofReal_coe_nnreal]
 
 /-- The finite-dimensional densities of the law of the Brownian bridge on the paths on `[a, b]`, see
 `TauCeti.map_bridgePath_eval_eq_withDensity`. -/

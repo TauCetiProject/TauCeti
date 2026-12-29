@@ -26,7 +26,7 @@ times `s₀ < s₁ < ⋯ < sₖ < sₖ₊₁` have the joint density
 `∏_{i ≤ k + 1} z(xᵢ₋₁, sᵢ₋₁; xᵢ, sᵢ) / z(p; q)`.
 
 This file defines these densities and proves that they are the densities of a consistent family of
-probability measures if `z` satisfies the Chapman–Kolmogorov identity
+probability measures if `z` is positive, measurable and satisfies the Chapman–Kolmogorov identity
 `∫ z(x, s; a, r) z(a, r; y, t) μ(da) = z(x, s; y, t)`.
 
 ## Main definitions
@@ -42,8 +42,8 @@ probability measures if `z` satisfies the Chapman–Kolmogorov identity
   functions.
 * `TauCeti.DirectedPolymer.IsChapmanKolmogorov.map_removeNth_withDensity_pointToPointDensity`:
   forgetting the position at one time gives the density at the other times.
-* `TauCeti.DirectedPolymer.IsChapmanKolmogorov.lintegral_pointToPointDensity`: the densities have
-  total mass `1`.
+* `TauCeti.DirectedPolymer.IsChapmanKolmogorov.lintegral_pointToPointDensity_eq_one`: the densities
+  have total mass `1`.
 * `TauCeti.DirectedPolymer.IsChapmanKolmogorov.sigmaFinite`: the identity for a positive environment
   forces the reference measure to be σ-finite.
 
@@ -134,8 +134,10 @@ theorem forwardWeight_of_not_lt (z : ForwardPair X → ℝ) (h : ¬ p.2 < q.2) :
   dite_eq_right h
 
 /-- **The point-to-point polymer density** in the environment `z`: the product of the partition
-functions `z` along the space-time points `p, (u₁, τ₁), …, (uₖ, τₖ), q`, divided by `z(p; q)`. It is
-the density of the positions `u` at the times `τ` of the polymer from `p` to `q`. -/
+functions `z` along the space-time points `p, (u₁, τ₁), …, (uₖ, τₖ), q`, divided by `z(p; q)`. For a
+positive measurable environment satisfying the Chapman–Kolmogorov identity and increasing times `τ`
+strictly between those of `p` and `q`, it is the density of the positions `u` at the times `τ` of
+the polymer from `p` to `q`. -/
 noncomputable def pointToPointDensity (z : ForwardPair X → ℝ) (p q : X × ℝ) (τ : Fin k → ℝ)
     (u : Fin k → X) : ℝ≥0 :=
   density (forwardWeight z) (vertices p q τ u)
@@ -223,7 +225,8 @@ theorem lintegral_forwardWeight_mul (h : IsChapmanKolmogorov μ z) (hz : ∀ q, 
   exact (ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (hCK.trans_ne (hz _).ne'))
     (.of_forall fun a ↦ (mul_pos (hz _) (hz _)).le)).symm
 
-/-- **Integrating out the position at one time** gives the density at the other times. -/
+/-- **Integrating out the position at one time** gives the density at the other times, in a positive
+environment satisfying the Chapman–Kolmogorov identity. -/
 theorem lintegral_pointToPointDensity_insertNth (h : IsChapmanKolmogorov μ z)
     (hz : ∀ q, 0 < z q) {τ : Fin (k + 1) → ℝ} (hτ : StrictMono τ)
     (hmem : ∀ i, τ i ∈ Ioo p.2 q.2) (i : Fin (k + 1)) (u : Fin k → X) :
@@ -259,9 +262,10 @@ theorem sigmaFinite (h : IsChapmanKolmogorov μ z) (hz : ∀ q, 0 < z q) : Sigma
     (measure_eq_zero_iff_ae_notMem.1 (Measure.restrict_eq_zero.1 h0) |>.mono
       fun _ ↦ not_not.1)] at hσ
 
-/-- **Consistency of the polymer densities**: the measure on `k + 1` positions with the
-point-to-point density at the times `τ` projects, when the position at the time `τ i` is forgotten,
-to the measure with the density at the other times. -/
+/-- **Consistency of the polymer densities** in a positive measurable environment satisfying the
+Chapman–Kolmogorov identity: the measure on `k + 1` positions with the point-to-point density at the
+times `τ` projects, when the position at the time `τ i` is forgotten, to the measure with the
+density at the other times. -/
 theorem map_removeNth_withDensity_pointToPointDensity (h : IsChapmanKolmogorov μ z)
     (hz : ∀ q, 0 < z q) (hzm : Measurable z) {τ : Fin (k + 1) → ℝ} (hτ : StrictMono τ)
     (hmem : ∀ i, τ i ∈ Ioo p.2 q.2) (i : Fin (k + 1)) :
@@ -273,8 +277,9 @@ theorem map_removeNth_withDensity_pointToPointDensity (h : IsChapmanKolmogorov �
   rw [Measure.map_removeNth_withDensity_pi _ _ (by fun_prop)]
   simp only [h.lintegral_pointToPointDensity_insertNth hz hτ hmem]
 
-/-- **The point-to-point densities are probability densities.** -/
-theorem lintegral_pointToPointDensity (h : IsChapmanKolmogorov μ z) (hz : ∀ q, 0 < z q)
+/-- **The point-to-point densities are probability densities**, in a positive measurable environment
+satisfying the Chapman–Kolmogorov identity. -/
+theorem lintegral_pointToPointDensity_eq_one (h : IsChapmanKolmogorov μ z) (hz : ∀ q, 0 < z q)
     (hzm : Measurable z) (hpq : p.2 < q.2) (hτ : StrictMono τ) (hmem : ∀ i, τ i ∈ Ioo p.2 q.2) :
     ∫⁻ u, pointToPointDensity z p q τ u ∂(Measure.pi fun _ : Fin k ↦ μ) = 1 := by
   induction k with

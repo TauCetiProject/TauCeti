@@ -41,7 +41,7 @@ surely satisfies the Chapman–Kolmogorov identity.
 * `TauCeti.IsPointToPointPolymer.ae_eq`: two polymers with the same end points in the same
   environment agree almost surely.
 * `TauCeti.IsPointToPointPolymer.congr`: a polymer can be changed on a null event of the noise.
-* `TauCeti.IsPolymerEnvironment.ae_lintegral_pointToPointDensity`,
+* `TauCeti.IsPolymerEnvironment.ae_lintegral_pointToPointDensity_eq_one`,
   `TauCeti.IsPolymerEnvironment.ae_map_removeNth_withDensity_pointToPointDensity`: consistency of
   the densities.
 
@@ -147,13 +147,13 @@ namespace IsPolymerEnvironment
 /-- **The polymer densities are probability densities.** If the environment almost surely satisfies
 the Chapman–Kolmogorov identity, then almost surely the point-to-point densities between any two
 points and at any times have total mass `1`. -/
-theorem ae_lintegral_pointToPointDensity (hZ : IsPolymerEnvironment κ β W P Z)
+theorem ae_lintegral_pointToPointDensity_eq_one (hZ : IsPolymerEnvironment κ β W P Z)
     (hCK : ∀ᵐ ω ∂P, IsChapmanKolmogorov volume (Z · ω)) :
     ∀ᵐ ω ∂P, ∀ (p q : ℝ × ℝ), p.2 < q.2 → ∀ (k : ℕ) (τ : Fin k → ℝ), StrictMono τ →
       (∀ i, τ i ∈ Ioo p.2 q.2) → ∫⁻ u, pointToPointDensity (Z · ω) p q τ u = 1 := by
   filter_upwards [hCK, hZ.ae_pos] with ω h hpos p q hpq k τ hτ hmem
-  exact h.lintegral_pointToPointDensity hpos (hZ.measurable_uncurry.comp measurable_prodMk_right)
-    hpq hτ hmem
+  exact h.lintegral_pointToPointDensity_eq_one hpos
+    (hZ.measurable_uncurry.comp measurable_prodMk_right) hpq hτ hmem
 
 /-- **Consistency of the polymer densities.** If the environment almost surely satisfies the
 Chapman–Kolmogorov identity, then almost surely, for any two points and at any times, integrating
