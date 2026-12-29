@@ -8,21 +8,20 @@ module
 public import TauCeti.NumberTheory.Redei.Ramification
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Squarefree
-import TauCeti.Data.Rat.PrimitiveDenominator
+import TauCeti.Data.Int.DivMod
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
-import TauCeti.NumberTheory.NumberField.Frobenius
+import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
-import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Dyadic twists of conic fields
@@ -106,31 +105,25 @@ private theorem isUnramifiedOverQuadAt_two_iff_of_adjoin_eq_top [IsGalois ℚ F]
   have hgen : (AdjoinSimple.gen ℚ sa) ^ 2 = algebraMap ℤ ℚ⟮sa⟯ a :=
     AdjoinSimple.gen_pow_eq_algebraMap_iff.mpr (by simpa using hsa)
   have : Q.LiesOver (span {((2 : ℕ) : ℤ)}) := by simpa
-  -- The ramification index over `ℚ(√a)` is the order of the inertia group in `Gal(F/ℚ(√a))`.
+  -- The ramification index over `ℚ(√a)` is the order of the inertia group in `Gal(F/ℚ(√a))`, whose
+  -- image in `Gal(F/ℚ)` consists of the inertia elements that fix `√a`.
+  have hrange (σ : F ≃ₐ[ℚ] F) :
+      σ ∈ (AlgEquiv.restrictScalarsHom ℚ : (F ≃ₐ[ℚ⟮sa⟯] F) →* (F ≃ₐ[ℚ] F)).range ↔ σ sa = sa := by
+    rw [range_restrictScalarsHom_eq_embeddingSubgroup, embeddingSubgroup_intermediateField,
+      fixingSubgroup_adjoin_simple, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
   rw [isUnramifiedOverQuadAt_iff_ramificationIdx_eq_one ha hgen
       (_root_.IntermediateField.adjoin_adjoinSimple_gen_eq_top sa) Q,
     ← Ideal.card_inertia_eq_ramificationIdx (𝓞 ℚ⟮sa⟯) (F ≃ₐ[ℚ⟮sa⟯] F) Q, Subgroup.card_eq_one,
-    Subgroup.eq_bot_iff_forall]
-  constructor
-  · intro h σ hσ hσa
-    obtain ⟨τ, rfl⟩ : ∃ τ : F ≃ₐ[ℚ⟮sa⟯] F, τ.restrictScalars ℚ = σ :=
-      ⟨fixingSubgroupEquiv _ ⟨σ, by simpa using hσa⟩, by ext; simp⟩
-    have hτ : τ = 1 := h τ <| by
-      simpa only [Ideal.mem_inertia, AlgEquiv.restrictScalars_smul_ringOfIntegers] using hσ
-    rw [AlgEquiv.restrictScalars_apply, hτ, AlgEquiv.one_apply]
-  · intro h τ hτ
-    have hτ' : τ.restrictScalars ℚ ∈ Q.inertia (F ≃ₐ[ℚ] F) := by
-      simpa only [Ideal.mem_inertia, AlgEquiv.restrictScalars_smul_ringOfIntegers] using hτ
-    have hτa : τ sa = sa := τ.commutes (AdjoinSimple.gen ℚ sa)
-    have h1 : τ.restrictScalars ℚ = 1 := by
-      refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
-      rintro s (rfl | rfl | rfl)
-      · exact hτa
-      · exact Multiquadratic.apply_eq_self_of_mem_inertia_of_mod_four_eq_one
-          (by simpa using hsb) hb Q hτ'
-      · exact h _ hτ' hτa
-    ext s
-    exact congr($h1 s)
+    ← Subgroup.map_eq_bot_iff_of_injective _ (AlgEquiv.restrictScalarsHom_injective ℚ),
+    Ideal.map_inertia_restrictScalarsHom, Subgroup.eq_bot_iff_forall]
+  simp only [Subgroup.mem_inf, hrange, and_imp]
+  refine forall₃_congr fun σ hσ hσa ↦ ⟨fun h ↦ by rw [h, AlgEquiv.one_apply], fun h ↦ ?_⟩
+  refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
+  rintro s (rfl | rfl | rfl)
+  · exact hσa
+  · exact Multiquadratic.apply_eq_self_of_mem_inertia_of_mod_four_eq_one
+      (by simpa using hsb) hb Q hσ
+  · exact h
 
 namespace IsConicFieldOf
 
@@ -153,29 +146,27 @@ theorem isUnramifiedOverQuadAt_two_iff_forall_mem_inertia {Ω : Type*} [Field Ω
   have := h.isGalois
   have hns : ¬IsSquare (a : ℚ) := by simpa [ha.isSquare_intCast_rat_iff_eq_one]
   -- `sa` and, up to sign, `r` come from `F`.
-  obtain ⟨-, -, sa', sb, -, hsa', hsb, -⟩ := isConicFieldOf_iff.mp h
-  obtain ⟨sa₀, hsa₀, rfl⟩ : ∃ sa₀ : F, sa₀ ^ 2 = algebraMap ℚ F a ∧ algebraMap F Ω sa₀ = sa := by
-    have h1 : algebraMap F Ω sa' ^ 2 = sa ^ 2 := by
-      rw [← map_pow, hsa', hsa, ← IsScalarTower.algebraMap_apply]
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h1 with h1 | h1
-    · exact ⟨sa', hsa', h1⟩
-    · exact ⟨-sa', by rw [neg_sq, hsa'], by rw [map_neg, h1, neg_neg]⟩
-  obtain ⟨r₀, hr₀, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top hns hsa₀ hsb
+  obtain ⟨sa₀, sb, r₀, rfl, hsa₀, hsb, hr₀, htop⟩ :=
+    h.exists_apply_eq_and_adjoin_eq_top hns (IsScalarTower.toAlgHom ℚ F Ω) hsa
+  rw [IsScalarTower.coe_toAlgHom'] at hr ⊢
   have hrr : r = algebraMap F Ω r₀ ∨ r = -algebraMap F Ω r₀ := by
     refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
     rw [hr, ← map_pow, hr₀, map_add, map_mul, ← IsScalarTower.algebraMap_apply,
       ← IsScalarTower.algebraMap_apply]
   -- The inertia group in `Gal(F/ℚ)` is the image of the one in `Gal(Ω/ℚ)`.
   have : (Q.under (𝓞 F)).LiesOver (span {(2 : ℤ)}) := LiesOver.tower_bot Q _ _
-  rw [isUnramifiedOverQuadAt_two_squarefreePart_mul_iff ha hb,
+  rw [isUnramifiedOverQuadAt_two_squarefreePart_mul_iff
+      (TauCeti.Int.not_four_dvd_of_squarefree ha) hb,
     isUnramifiedOverQuadAt_two_iff_of_adjoin_eq_top ha hb hsa₀ hsb htop (Q.under (𝓞 F)),
     ← map_inertia_restrictNormalHom Q]
   simp only [Subgroup.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
   refine forall₂_congr fun σ _ ↦ ?_
+  -- `AlgEquiv.restrictNormalHom F σ` is by definition `σ.restrictNormal F`.
   have hres (s : F) : AlgEquiv.restrictNormalHom F σ s = s ↔
       σ (algebraMap F Ω s) = algebraMap F Ω s := by
-    rw [← (algebraMap F Ω).injective.eq_iff]
-    exact Eq.congr_left (AlgEquiv.restrictNormal_commutes σ F s)
+    have h1 : algebraMap F Ω (AlgEquiv.restrictNormalHom F σ s) = σ (algebraMap F Ω s) :=
+      AlgEquiv.restrictNormal_commutes σ F s
+    rw [← h1, (algebraMap F Ω).injective.eq_iff]
   rw [hres, hres]
   rcases hrr with rfl | rfl <;> simp
 
@@ -197,7 +188,6 @@ theorem isUnramifiedOverQuadAt_two_twist_iff (h : IsConicFieldOf (a : ℚ) b x y
   have hns : ¬IsSquare (a : ℚ) := by simpa [ha.isSquare_intCast_rat_iff_eq_one]
   have hb0 : (b : ℚ) ≠ 0 := by exact_mod_cast (by omega : b ≠ 0)
   obtain ⟨-, hpt, sa, -, r, hsa, -, hr, -⟩ := isConicFieldOf_iff.mp h
-  obtain ⟨-, -, sa', sb', -, hsa', hsb', -⟩ := isConicFieldOf_iff.mp h'
   have hisa : i sa ^ 2 = algebraMap ℚ Ω a := by rw [← map_pow, hsa, i.commutes]
   have hir : i r ^ 2 = algebraMap ℚ Ω x + algebraMap ℚ Ω y * i sa := by
     rw [← map_pow, hr, map_add, map_mul, i.commutes, i.commutes]
@@ -205,14 +195,8 @@ theorem isUnramifiedOverQuadAt_two_twist_iff (h : IsConicFieldOf (a : ℚ) b x y
     hb0 (h.z_ne_zero hns) hpt (by rw [← hir, h0, zero_pow two_ne_zero])
   -- A square root `ρ` of `t (x + y √a)` coming from `F'`, for the same choice of `√a`.
   obtain ⟨ρ, hρ⟩ : ∃ ρ : Ω, ρ ^ 2 = algebraMap ℚ Ω (t * x) + algebraMap ℚ Ω (t * y) * i sa := by
-    have key {s : F'} (hs : s ^ 2 = algebraMap ℚ F' a) (hjs : j s = i sa) :
-        ∃ ρ : Ω, ρ ^ 2 = algebraMap ℚ Ω (t * x) + algebraMap ℚ Ω (t * y) * i sa := by
-      obtain ⟨r', hr', -⟩ := h'.exists_sq_eq_and_adjoin_eq_top hns hs hsb'
-      exact ⟨j r', by rw [← map_pow, hr', ← hjs, map_add, map_mul j, j.commutes, j.commutes]⟩
-    have h1 : j sa' ^ 2 = i sa ^ 2 := by rw [← map_pow, hsa', hisa, j.commutes]
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h1 with h1 | h1
-    · exact key hsa' h1
-    · exact key (s := -sa') (by rw [neg_sq, hsa']) (by rw [map_neg, h1, neg_neg])
+    obtain ⟨sa', -, r', hsa', -, -, hr', -⟩ := h'.exists_apply_eq_and_adjoin_eq_top hns j hisa
+    exact ⟨j r', by rw [← map_pow, hr', ← hsa', map_add, map_mul j, j.commutes, j.commutes]⟩
   -- `u = ρ / (c √β)` is a square root of the squarefree part of `t`.
   obtain ⟨c, hc, htc⟩ := Rat.exists_eq_squarefreePart_mul_sq ht
   have hc' : algebraMap ℚ Ω c ≠ 0 := (_root_.map_ne_zero _).mpr hc
@@ -226,30 +210,14 @@ theorem isUnramifiedOverQuadAt_two_twist_iff (h : IsConicFieldOf (a : ℚ) b x y
   have : Q.LiesOver (span {(2 : ℤ)}) := by simpa
   have hF' := (h.isUnramifiedOverQuadAt_two_iff_forall_mem_inertia ha ha1 hb i hisa hir Q).mp hF
   rw [h'.isUnramifiedOverQuadAt_two_iff_forall_mem_inertia ha ha1 hb j hisa hρ Q,
-    ← Multiquadratic.forall_mem_inertia_apply_eq_self_iff ha (Rat.squarefree_squarefreePart ht)
+    ← Multiquadratic.forall_mem_inertia_apply_eq_self_iff
+      (TauCeti.Int.not_four_dvd_of_squarefree ha)
+      (TauCeti.Int.not_four_dvd_of_squarefree (Rat.squarefree_squarefreePart ht))
       (by simpa using hisa) hu Q]
   refine forall₃_congr fun σ hσ hσa ↦ ?_
   rw [map_div₀, map_mul, hF' σ hσ hσa, AlgEquiv.commutes, div_left_inj₀ (mul_ne_zero hc' hr0)]
 
 /-! ### The case `b ≡ 5 mod 8` -/
-
-/-- An element of the decomposition group above `2` that fixes `√a` and negates `√b`, for
-`a ≡ 2, 3 mod 4` and `b ≡ 5 mod 8`. -/
-private theorem exists_mem_stabilizer_apply_eq [IsGalois ℚ F] (hb : b % 8 = 5) {sa sb : F}
-    (hsa : sa ^ 2 = algebraMap ℤ F a) (hsb : sb ^ 2 = algebraMap ℤ F b) (Q : Ideal (𝓞 F))
-    [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] {σ : F ≃ₐ[ℚ] F}
-    (hσ : σ ∈ Q.inertia (F ≃ₐ[ℚ] F)) (hσa : σ sa = -sa) :
-    ∃ φ ∈ MulAction.stabilizer (F ≃ₐ[ℚ] F) Q, φ sa = sa ∧ φ sb = -sb := by
-  have : Q.LiesOver (span {((2 : ℕ) : ℤ)}) := by simpa
-  obtain ⟨φ, hφ⟩ := NumberField.exists_isArithFrobAt_int_of_liesOver (p := 2) Q
-  have hφb : φ sb = -sb := (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hsb).resolve_left fun h1 ↦ by
-    have := (isArithFrobAt_apply_sqrt_eq_self_iff_mod_eight hsb (by omega) Q hφ).mp h1
-    omega
-  have hσb := Multiquadratic.apply_eq_self_of_mem_inertia_of_mod_four_eq_one hsb (by omega) Q hσ
-  rcases AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hsa with h1 | h1
-  · exact ⟨φ, hφ.mem_stabilizer, h1, hφb⟩
-  · exact ⟨φ * σ, mul_mem hφ.mem_stabilizer (inertia_le_stabilizer Q hσ), by simp [hσa, h1],
-      by simp [hσb, hφb]⟩
 
 /-- **Ramified conic fields.** If `a` is squarefree with `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, then a
 conic field of `(a, b)`, at any point, is ramified over `ℚ(√(ab))` at `2`. In particular every twist
@@ -276,7 +244,8 @@ theorem not_isUnramifiedOverQuadAt_two (h : IsConicFieldOf (a : ℚ) b x y z F) 
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree ha
   obtain ⟨σ, hσ, hσa⟩ :=
     Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hsa' (by omega) Q
-  obtain ⟨φ, hφ, hφa, hφb⟩ := exists_mem_stabilizer_apply_eq hb hsa' hsb' Q hσ hσa
+  obtain ⟨φ, hφ, hφa, hφb⟩ :=
+    Multiquadratic.exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg hsa' hsb' (by omega) hb Q
   have hφa' : φ.symm sa = sa := φ.symm_apply_eq.mpr hφa.symm
   have hφr : φ r = r ∨ φ r = -r := sq_eq_sq_iff_eq_or_eq_neg.mp (by
     rw [← map_pow, hr, map_add, map_mul, φ.commutes, φ.commutes, hφa])
@@ -312,113 +281,84 @@ end Inertia
 
 section Arithmetic
 
-/-- If `a` is not a square, a nonzero rational point of `x² - a y² - b z² = 0` is a rational
-multiple of an integral point whose coordinates are not all even. -/
-private theorem exists_eq_mul_intCast_not_two_dvd {a b : ℤ} {x y z : ℚ} (ha : ¬IsSquare (a : ℚ))
-    (hne : (x, y, z) ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
-    ∃ (q : ℚ) (X Y Z : ℤ), q ≠ 0 ∧ x = q * X ∧ y = q * Y ∧ z = q * Z ∧
-      X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0 ∧ ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z) := by
-  have hz : z ≠ 0 := by
-    rintro rfl
-    obtain ⟨rfl, rfl⟩ := (sq_sub_mul_sq_eq_zero_iff ha).mp (by simpa using hpt)
-    exact hne rfl
-  obtain ⟨D, X, Y, hD, hX, hY, u, v, w, huvw⟩ :=
-    Rat.exists_primitive_common_denominator (x / z) (y / z)
-  have hD0 : (D : ℚ) ≠ 0 := by exact_mod_cast hD.ne'
-  have hx : x = z / D * X := by rw [← hX]; field_simp
-  have hy : y = z / D * Y := by rw [← hY]; field_simp
-  refine ⟨z / D, X, Y, D, div_ne_zero hz hD0, hx, hy, by field_simp, ?_, ?_⟩
-  · have h0 : (z / D) ^ 2 * ((X : ℚ) ^ 2 - a * Y ^ 2 - b * D ^ 2) = 0 := by
-      rw [hx, hy] at hpt
-      field_simp at hpt ⊢
-      linear_combination hpt
-    exact_mod_cast (mul_eq_zero.mp h0).resolve_left (pow_ne_zero 2 (div_ne_zero hz hD0))
-  · rintro ⟨⟨X', rfl⟩, ⟨Y', rfl⟩, ⟨D', rfl⟩⟩
-    have : 2 * (u * D' + v * X' + w * Y') = 1 := by linear_combination huvw
-    omega
-
-/-- Squares of integers modulo `16` and `8`. -/
-private theorem sq_mod_sixteen (X : ℤ) : (X % 2 = 0 ∧ ((X % 4 = 0 ∧ ∃ k, X ^ 2 = 16 * k) ∨
-      (X % 4 = 2 ∧ ∃ k, X ^ 2 = 32 * k + 4))) ∨
-    (X % 2 = 1 ∧ ∃ k, X ^ 2 = 8 * k + 1) := by
-  have h8 {j : ℤ} (hj : j % 2 = 1) : ∃ k, j ^ 2 = 8 * k + 1 := by
-    obtain ⟨k, hk⟩ := Int.eight_dvd_sq_sub_one_of_odd (Int.odd_iff.mpr hj)
-    exact ⟨k, by omega⟩
-  rcases Int.emod_two_eq_zero_or_one X with h | h
-  · refine .inl ⟨h, ?_⟩
-    obtain ⟨j, rfl⟩ : ∃ j, X = 2 * j := ⟨X / 2, by omega⟩
-    rcases Int.emod_two_eq_zero_or_one j with hj | hj
-    · obtain ⟨i, rfl⟩ : ∃ i, j = 2 * i := ⟨j / 2, by omega⟩
-      exact .inl ⟨by omega, i ^ 2, by ring⟩
-    · obtain ⟨k, hk⟩ := h8 hj
-      exact .inr ⟨by omega, k, by linear_combination 4 * hk⟩
-  · exact .inr ⟨h, h8 h⟩
-
-/-- Squares of integers modulo `4` and `8`. -/
-private theorem sq_mod_eight (X : ℤ) :
-    (X % 2 = 0 ∧ ∃ k, X ^ 2 = 4 * k) ∨ (X % 2 = 1 ∧ ∃ k, X ^ 2 = 8 * k + 1) := by
-  rcases sq_mod_sixteen X with ⟨h, ⟨-, k, hk⟩ | ⟨-, k, hk⟩⟩ | h
-  · exact .inl ⟨h, 4 * k, by omega⟩
-  · exact .inl ⟨h, 8 * k + 1, by omega⟩
-  · exact .inr h
-
 variable {a b X Y Z : ℤ}
+
+/-- The coordinates of a primitive integral point are not all even. -/
+private theorem not_two_dvd_of_primitive (h : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
+    ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z) := by
+  rintro ⟨hX, hY, hZ⟩
+  obtain ⟨u, v, w, h⟩ := h
+  have h2 : (2 : ℤ) ∣ 1 :=
+    h ▸ dvd_add (dvd_add (hX.mul_left u) (hY.mul_left v)) (hZ.mul_left w)
+  omega
+
+/-- The equation of the conic modulo `4`, for `b ≡ 1 mod 4`. Here `X² ≡ X % 2 mod 4`. -/
+private theorem emod_two_sub_emod_four_eq_zero (hb : b % 4 = 1)
+    (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) :
+    (X % 2 - a % 4 * (Y % 2) - Z % 2) % 4 = 0 := by
+  have h : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 ≡ X % 2 - a % 4 * (Y % 2) - 1 * (Z % 2) [ZMOD 4] := by
+    rw [← hb, ← Int.sq_emod_four, ← Int.sq_emod_four, ← Int.sq_emod_four]
+    exact (((Int.mod_modEq _ _).sub ((Int.mod_modEq _ _).mul (Int.mod_modEq _ _))).sub
+      ((Int.mod_modEq _ _).mul (Int.mod_modEq _ _))).symm
+  rw [hpt, one_mul] at h
+  exact h.symm
+
+/-- The equation of the conic modulo `8`. Here `X²` modulo `8` depends on `X` modulo `4`. -/
+private theorem sq_emod_four_sub_emod_eight_eq_zero (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) :
+    ((X % 4) ^ 2 - a % 8 * (Y % 4) ^ 2 - b % 8 * (Z % 4) ^ 2) % 8 = 0 := by
+  have hsq (n : ℤ) : (n % 4) ^ 2 ≡ n ^ 2 [ZMOD 8] := Int.emod_four_sq_emod_eight n
+  have h := ((hsq X).sub ((Int.mod_modEq a 8).mul (hsq Y))).sub ((Int.mod_modEq b 8).mul (hsq Z))
+  rwa [hpt] at h
 
 /-- Points on the conic for `a ≡ b ≡ 1 mod 4`. -/
 private theorem mod_two_of_mod_four_eq_one (ha : a % 4 = 1) (hb : b % 4 = 1)
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
     X % 2 = 1 ∧ (Y % 2 = 0 ∨ Z % 2 = 0) := by
-  obtain ⟨b', rfl⟩ : ∃ b', b = 4 * b' + 1 := ⟨b / 4, by omega⟩
-  obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 1 := ⟨a / 4, by omega⟩
-  obtain ⟨hX, i, hi⟩ | ⟨hX, i, hi⟩ := sq_mod_eight X <;>
-    obtain ⟨hY, j, hj⟩ | ⟨hY, j, hj⟩ := sq_mod_eight Y <;>
-    obtain ⟨hZ, k, hk⟩ | ⟨hZ, k, hk⟩ := sq_mod_eight Z <;>
-  first
-    | omega
-    | (exfalso; rw [hi, hj, hk] at hpt; ring_nf at hpt; omega)
+  have h := emod_two_sub_emod_four_eq_zero hb hpt
+  rw [ha] at h
+  omega
 
-/-- Points on the conic for `a ≡ 2 mod 4` and `b ≡ 1 mod 8`. -/
-private theorem mod_two_of_mod_four_eq_two (ha : a % 4 = 2) (hb : b % 8 = 1)
+/-- Points on the conic for `a ≡ 2 mod 4` and `b ≡ 1 mod 4`. -/
+private theorem mod_two_of_mod_four_eq_two (ha : a % 4 = 2) (hb : b % 4 = 1)
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
-    X % 2 = 1 ∧ Y % 2 = 0 := by
-  obtain ⟨b', rfl⟩ : ∃ b', b = 8 * b' + 1 := ⟨b / 8, by omega⟩
-  obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 2 := ⟨a / 4, by omega⟩
-  obtain ⟨hX, i, hi⟩ | ⟨hX, i, hi⟩ := sq_mod_eight X <;>
-    obtain ⟨hY, j, hj⟩ | ⟨hY, j, hj⟩ := sq_mod_eight Y <;>
-    obtain ⟨hZ, k, hk⟩ | ⟨hZ, k, hk⟩ := sq_mod_eight Z <;>
-  first
-    | omega
-    | (exfalso; rw [hi, hj, hk] at hpt; ring_nf at hpt; omega)
+    X % 2 = 1 ∧ Y % 2 = 0 ∧ Z % 2 = 1 := by
+  have h := emod_two_sub_emod_four_eq_zero hb hpt
+  rw [ha] at h
+  omega
 
 /-- Points on the conic for `a ≡ 3 mod 4` and `b ≡ 1 mod 8`. -/
 private theorem mod_four_of_mod_four_eq_three (ha : a % 4 = 3) (hb : b % 8 = 1)
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
     (X % 2 = 1 ∧ Y % 4 = 0) ∨ (X % 2 = 0 ∧ Y % 2 = 1 ∧ (X + Y * ((1 + a) / 2)) % 4 = 0) := by
-  obtain ⟨b', rfl⟩ : ∃ b', b = 8 * b' + 1 := ⟨b / 8, by omega⟩
-  obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 3 := ⟨a / 4, by omega⟩
-  rw [show (1 + (4 * a' + 3)) / 2 = 2 * a' + 2 by omega]
-  obtain ⟨hX, ⟨hX4, i, hi⟩ | ⟨hX4, i, hi⟩⟩ | ⟨hX, i, hi⟩ := sq_mod_sixteen X <;>
-    obtain ⟨hY, ⟨hY4, j, hj⟩ | ⟨hY4, j, hj⟩⟩ | ⟨hY, j, hj⟩ := sq_mod_sixteen Y <;>
-    obtain ⟨hZ, k, hk⟩ | ⟨hZ, k, hk⟩ := sq_mod_eight Z <;>
-  first
-    | omega
-    | (exfalso; rw [hi, hj, hk] at hpt; ring_nf at hpt; omega)
-    | (refine .inr ⟨hX, hY, ?_⟩
-       have := Int.emod_two_eq_zero_or_one a'
-       obtain ⟨y, rfl⟩ : ∃ y, Y = 2 * y + 1 := ⟨Y / 2, by omega⟩
-       rw [hi, hj, hk] at hpt; ring_nf at hpt ⊢; omega)
+  have h4 := emod_two_sub_emod_four_eq_zero (by omega) hpt
+  have h8 := sq_emod_four_sub_emod_eight_eq_zero hpt
+  rw [ha] at h4
+  rw [hb] at h8
+  rcases (by omega : X % 2 = 1 ∧ Y % 2 = 0 ∧ Z % 2 = 1 ∨ X % 2 = 0 ∧ Y % 2 = 1 ∧ Z % 2 = 1) with
+    ⟨hX, hY, hZ⟩ | ⟨hX, hY, _⟩
+  · refine .inl ⟨hX, ?_⟩
+    rcases (by omega : X % 4 = 1 ∨ X % 4 = 3) with h | h <;>
+      rcases (by omega : Y % 4 = 0 ∨ Y % 4 = 2) with h' | h' <;>
+      rcases (by omega : Z % 4 = 1 ∨ Z % 4 = 3) with h'' | h'' <;>
+      rw [h, h', h''] at h8 <;> omega
+  · refine .inr ⟨hX, hY, ?_⟩
+    rw [Int.add_emod, Int.mul_emod]
+    rcases (by omega : X % 4 = 0 ∧ (1 + a) / 2 % 4 = 0 ∨ X % 4 = 0 ∧ a % 8 = 3 ∨
+        X % 4 = 2 ∧ (1 + a) / 2 % 4 = 2 ∨ X % 4 = 2 ∧ a % 8 = 7) with
+      ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ <;>
+      rcases (by omega : Y % 4 = 1 ∨ Y % 4 = 3) with hY | hY <;>
+      rcases (by omega : Z % 4 = 1 ∨ Z % 4 = 3) with hZ | hZ <;>
+      simp only [h, h', hY, hZ] at h8 ⊢ <;> omega
 
 /-- There are no points on the conic for `a ≡ 2 mod 4` and `b ≡ 5 mod 8`. -/
 private theorem conic_ne_zero_of_mod_four_eq_two (ha : a % 4 = 2) (hb : b % 8 = 5)
     (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 ≠ 0 := fun hpt ↦ by
-  obtain ⟨b', rfl⟩ : ∃ b', b = 8 * b' + 5 := ⟨b / 8, by omega⟩
-  obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 2 := ⟨a / 4, by omega⟩
-  obtain ⟨_, i, hi⟩ | ⟨_, i, hi⟩ := sq_mod_eight X <;>
-    obtain ⟨hY, ⟨hY4, j, hj⟩ | ⟨hY4, j, hj⟩⟩ | ⟨hY, j, hj⟩ := sq_mod_sixteen Y <;>
-    obtain ⟨hZ, k, hk⟩ | ⟨hZ, k, hk⟩ := sq_mod_eight Z <;>
-  first
-    | omega
-    | (rw [hi, hj, hk] at hpt; ring_nf at hpt; omega)
+  obtain ⟨hX, hY, hZ⟩ := mod_two_of_mod_four_eq_two ha (by omega) hpt hp
+  have h8 := sq_emod_four_sub_emod_eight_eq_zero hpt
+  rcases (by omega : X % 4 = 1 ∨ X % 4 = 3) with h | h <;>
+    rcases (by omega : Y % 4 = 0 ∨ Y % 4 = 2) with h' | h' <;>
+    rcases (by omega : Z % 4 = 1 ∨ Z % 4 = 3) with h'' | h'' <;>
+    rw [hb, h, h', h''] at h8 <;> omega
 
 /-- `IsDyadicallyNormalizable a x y` says that `c² (x + y √a) = A + B √a` for some nonzero
 `c = u + v √a`, `u, v ∈ ℚ`, and integers `A`, `B` such that one of `A + B √a`, `-(A + B √a)` is
@@ -474,7 +414,7 @@ private theorem isDyadicallyNormalizable_or (ha4 : ¬ 4 ∣ a) (ha : a % 4 ≠ 1
   have h1 (hX : X % 2 = 1) (hY : Y % 4 = 0) : IsDyadicallyNormalizable a X Y :=
     ⟨1, 0, X, Y, by simp, by simp, by simp, by omega, hX, .inr hY⟩
   rcases (by omega : a % 4 = 2 ∨ a % 4 = 3) with ha | ha
-  · obtain ⟨hX, hY⟩ := mod_two_of_mod_four_eq_two ha hb hpt hp
+  · obtain ⟨hX, hY, -⟩ := mod_two_of_mod_four_eq_two ha (by omega) hpt hp
     rcases (by omega : Y % 4 = 0 ∨ Y % 4 = 2) with hY | hY
     · exact .inl (h1 hX hY)
     · obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 2 := ⟨a / 4, by omega⟩
@@ -535,11 +475,26 @@ private theorem IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_tw
     linear_combination (ε * algebraMap ℚ F x * algebraMap ℚ F v ^ 2 + 2 * ε * algebraMap ℚ F y *
       algebraMap ℚ F u * algebraMap ℚ F v + ε * algebraMap ℚ F y * algebraMap ℚ F v ^ 2 * sa) * hsa
   have hσ2 : σ ((c * r) ^ 2) = (c * r) ^ 2 := by rw [hsq]; simp [hσa]
-  have key := Multiquadratic.apply_eq_self_of_mem_inertia_of_isIntegral
+  have key := TauCeti.NumberField.apply_eq_self_of_mem_inertia_of_isIntegral
     (hsq ▸ isIntegral_one_sub_div_four_of_sq_eq (by simpa using hsa) hε4
       (by rcases hε with rfl | rfl <;> omega) (by rcases hε with rfl | rfl <;> omega)) Q hσ hσ2
   rw [map_mul, show σ c = c by simp [c, hσa]] at key
   exact mul_left_cancel₀ hc0 key
+
+/-- If a point or its twist by `2` is normalizable, then for every rational `q ≠ 0` some
+`t ∈ {1, -1, 2, -2}` is such that every conic field at `t q` times the point is unramified over
+`ℚ(√(ab))` at `2`. -/
+private theorem IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_two_mul
+    (hn : IsDyadicallyNormalizable a x y ∨ IsDyadicallyNormalizable a (2 * x) (2 * y))
+    (ha : Squarefree a) (ha1 : a ≠ 1) (hb : b % 4 = 1) {q : ℚ} (hq : q ≠ 0) :
+    ∃ t ∈ ({1, -1, 2, -2} : Set ℤ), ∀ (F : Type*) [Field F] [NumberField F],
+      IsConicFieldOf (a : ℚ) b (t * (q * x)) (t * (q * y)) (t * (q * z)) F →
+        IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 := by
+  obtain ⟨t, ht, h⟩ := IsDyadicallyNormalizable.exists_mul hn hq
+  obtain ⟨ε, hε, hF⟩ :=
+    h.exists_forall_isUnramifiedOverQuadAt_two (b := b) (z := t * (q * z)) ha ha1 hb
+  exact ⟨ε * t, by rcases hε with rfl | rfl <;> rcases ht with rfl | rfl <;> simp,
+    fun F _ _ h ↦ hF F (by simpa [mul_assoc] using h)⟩
 
 /-- **Existence of an unramified dyadic twist, for `b ≡ 1 mod 8`.** Let `a` be squarefree with
 `a ≢ 1 mod 4`, let `b ≡ 1 mod 8`, and let `(x, y, z) ≠ 0` be a rational point of
@@ -552,16 +507,11 @@ theorem exists_forall_isUnramifiedOverQuadAt_two_of_mod_eight_eq_one (ha : Squar
       IsConicFieldOf (a : ℚ) b (t * x) (t * y) (t * z) F →
         IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 := by
   have ha1 : a ≠ 1 := by rintro rfl; exact ha4 rfl
-  obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hpt', hXYZ⟩ :=
-    exists_eq_mul_intCast_not_two_dvd (by simpa [ha.isSquare_intCast_rat_iff_eq_one] using ha1)
-      hne hpt
-  obtain ⟨t, ht, h⟩ := IsDyadicallyNormalizable.exists_mul (isDyadicallyNormalizable_or
-    (TauCeti.Int.not_four_dvd_of_squarefree ha) ha4 hb hpt' hXYZ) hq
-  obtain ⟨ε, hε, hF⟩ := h.exists_forall_isUnramifiedOverQuadAt_two (b := b) (z := t * (q * Z)) ha
-    ha1 (by omega)
-  refine ⟨ε * t, by rcases hε with rfl | rfl <;> rcases ht with rfl | rfl <;> simp,
-    fun F _ _ h ↦ hF F ?_⟩
-  simpa [mul_assoc] using h
+  obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hpt', hprim⟩ :=
+    exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero hne hpt
+  exact IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_two_mul
+    (isDyadicallyNormalizable_or (TauCeti.Int.not_four_dvd_of_squarefree ha) ha4 hb hpt'
+      (not_two_dvd_of_primitive hprim)) ha ha1 (by omega) hq
 
 /-- **Existence of an unramified dyadic twist, for `a ≡ b ≡ 1 mod 4`.** Let `a, b ≠ 1` be squarefree
 with `a ≡ b ≡ 1 mod 4`, and let `(x, y, z) ≠ 0` be a rational point of `x² - a y² - b z² = 0`. For
@@ -573,30 +523,23 @@ theorem exists_forall_isUnramifiedOverQuadAt_two_of_mod_four_eq_one (ha : Square
     ∃ t ∈ ({1, -1, 2, -2} : Set ℤ), ∀ (F : Type*) [Field F] [NumberField F],
       IsConicFieldOf (a : ℚ) b (t * x) (t * y) (t * z) F →
         IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 := by
-  obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hpt', hXYZ⟩ :=
-    exists_eq_mul_intCast_not_two_dvd (by simpa [ha.isSquare_intCast_rat_iff_eq_one] using ha1)
-      hne hpt
-  have hmem {ε t : ℤ} (hε : ε = 1 ∨ ε = -1) (ht : t = 1 ∨ t = 2) :
-      ε * t ∈ ({1, -1, 2, -2} : Set ℤ) := by
-    rcases hε with rfl | rfl <;> rcases ht with rfl | rfl <;> simp
-  obtain ⟨hX, hY | hZ⟩ := mod_two_of_mod_four_eq_one ha4 hb4 hpt' hXYZ
-  · have hn : IsDyadicallyNormalizable a X Y :=
-      ⟨1, 0, X, Y, by simp, by simp, by simp, hY, hX, .inl ha4⟩
-    obtain ⟨t, ht, h⟩ := IsDyadicallyNormalizable.exists_mul (.inl hn) hq
-    obtain ⟨ε, hε, hF⟩ :=
-      h.exists_forall_isUnramifiedOverQuadAt_two (b := b) (z := t * (q * Z)) ha ha1 hb4
-    exact ⟨ε * t, hmem hε ht, fun F _ _ h ↦ hF F (by simpa [mul_assoc] using h)⟩
+  obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hpt', hprim⟩ :=
+    exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero hne hpt
+  have hn {d W : ℤ} (hd : d % 4 = 1) (hX : X % 2 = 1) (hW : W % 2 = 0) :
+      IsDyadicallyNormalizable d X W :=
+    ⟨1, 0, X, W, by simp, by simp, by simp, hW, hX, .inl hd⟩
+  obtain ⟨hX, hY | hZ⟩ :=
+    mod_two_of_mod_four_eq_one ha4 hb4 hpt' (not_two_dvd_of_primitive hprim)
+  · exact IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_two_mul
+      (.inl (hn ha4 hX hY)) ha ha1 hb4 hq
   · -- A conic field of `(a, b)` at `(x, y, z)` is one of `(b, a)` at `(2x, 2z, 2y)`.
-    have hn : IsDyadicallyNormalizable b X Z :=
-      ⟨1, 0, X, Z, by simp, by simp, by simp, hZ, hX, .inl hb4⟩
-    obtain ⟨t, ht, h⟩ := IsDyadicallyNormalizable.exists_mul (.inl hn) (mul_ne_zero two_ne_zero hq)
-    obtain ⟨ε, hε, hF⟩ :=
-      h.exists_forall_isUnramifiedOverQuadAt_two (b := a) (z := t * (2 * q * Y)) hb hb1 ha4
-    refine ⟨ε * t, hmem hε ht, fun F _ _ h ↦ ?_⟩
+    obtain ⟨t, ht, hF⟩ := IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_two_mul
+      (b := a) (z := Y) (.inl (hn hb4 hX hZ)) hb hb1 ha4 (mul_ne_zero two_ne_zero hq)
+    refine ⟨t, ht, fun F _ _ h ↦ ?_⟩
     rw [mul_comm (a : ℚ)]
     refine hF F ?_
     convert h.swap (by simpa [ha.isSquare_intCast_rat_iff_eq_one])
-      (by simpa [hb.isSquare_intCast_rat_iff_eq_one]) using 1 <;> push_cast <;> ring
+      (by simpa [hb.isSquare_intCast_rat_iff_eq_one]) using 1 <;> ring
 
 /-- The squarefree part of `t' / t`, for `t, t' ∈ {1, -1, 2, -2}`. -/
 private theorem squarefreePart_div_eq {t t' : ℤ} (ht : t ∈ ({1, -1, 2, -2} : Set ℤ))
@@ -697,24 +640,21 @@ theorem ncard_isUnramifiedOverQuadAt_two_twist_eq_two (ha : Squarefree a) (ha4 :
     have := h₁ t' (by simpa using ht')
     exact ⟨ht', (hiff ht').mpr ((hae _ this.1).mpr (this.2.mpr h))⟩
 
-/-- If `a ≢ 1 mod 4` is squarefree and `b ≡ 5 mod 8`, the conic `x² - a y² - b z² = 0` can only have
-a nonzero rational point if `a ≡ 3 mod 4`: there is none for `a ≡ 2 mod 4`. -/
-theorem mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : Squarefree a)
+/-- If `a ≢ 1 mod 4` is not divisible by `4` and `b ≡ 5 mod 8`, the conic `x² - a y² - b z² = 0` can
+only have a nonzero rational point if `a ≡ 3 mod 4`: there is none for `a ≡ 2 mod 4`. -/
+theorem mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : ¬(4 : ℤ) ∣ a)
     (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) (hne : (x, y, z) ≠ 0)
     (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) : a % 4 = 3 := by
-  have ha1 : a ≠ 1 := by rintro rfl; exact ha4 rfl
-  obtain ⟨_, X, Y, Z, -, rfl, rfl, rfl, hpt', hXYZ⟩ :=
-    exists_eq_mul_intCast_not_two_dvd (by simpa [ha.isSquare_intCast_rat_iff_eq_one] using ha1)
-      hne hpt
-  have h4 := TauCeti.Int.not_four_dvd_of_squarefree ha
+  obtain ⟨_, X, Y, Z, -, rfl, rfl, rfl, hpt', hprim⟩ :=
+    exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero hne hpt
   by_contra ha3
-  exact conic_ne_zero_of_mod_four_eq_two (by omega) hb hXYZ hpt'
+  exact conic_ne_zero_of_mod_four_eq_two (by omega) hb (not_two_dvd_of_primitive hprim) hpt'
 
-/-- For a squarefree `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, a conic field of `(a, b)` can only exist if
-`a ≡ 3 mod 4`. -/
+/-- For `a ≢ 1 mod 4` not divisible by `4` and `b ≡ 5 mod 8`, a conic field of `(a, b)` can only
+exist if `a ≡ 3 mod 4`. -/
 theorem IsConicFieldOf.mod_four_eq_three {F : Type*} [Field F] [Algebra ℚ F]
-    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) :
-    a % 4 = 3 :=
+    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : ¬(4 : ℤ) ∣ a) (ha4 : a % 4 ≠ 1)
+    (hb : b % 8 = 5) : a % 4 = 3 :=
   let ⟨hne, hpt, _⟩ := isConicFieldOf_iff.mp h
   mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha ha4 hb hne hpt
 
