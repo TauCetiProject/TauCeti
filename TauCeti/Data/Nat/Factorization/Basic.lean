@@ -45,8 +45,9 @@ interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i
 `Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
 `c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
 
-Every `p`-part `p ^ v_p(n)` of `n` is nonzero (`Nat.neZero_ordProj`), so it is a
-nonzero modulus, and the primes dividing `n` form the set of prime factors of `n`
+Every `p`-part `p ^ v_p(n)` of `n` is nonzero (`Nat.neZero_ordProj`), so it is a nonzero modulus.
+
+For `n ≠ 0`, the primes dividing `n` form the set of prime factors of `n`
 (`Nat.setOf_prime_and_dvd`). Conversely, a nonzero `n` is coprime to `q` once no prime factor of
 `n` divides `q`. Thus, for a set `S`, the nonzero `n` all of whose prime factors lie in `S` (the
 `S`-factored numbers) are all nonzero `n` when `S` contains every prime, only `1` when `S = ∅`,
