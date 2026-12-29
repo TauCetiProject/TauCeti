@@ -30,8 +30,8 @@ function `U`, and the expansion is the case `a = ½` of DLMF 12.9.1. On the posi
 the corresponding expansion of the real function `TauCeti.Real.erfc`. In the opposite sector
 `|arg (−z)| ≤ 3π/4 − δ` the same series represents `√π z e^{z²} (erfc z − 2)`.
 
-The series diverges for every `z`, so its use depends on a bound for the remainder after `N` terms.
-In the open right half-plane `√π erfc z = Γ(½, z²)`, and the bounds for the incomplete Gamma
+The series diverges for every `z ≠ 0`, so its use depends on a bound for the remainder after `N`
+terms. In the open right half-plane `√π erfc z = Γ(½, z²)`, and the bounds for the incomplete Gamma
 function at `a = ½` give (DLMF §7.12(i)) a bound by the first neglected term `(½)_N |z|^{−2N}` for
 `|arg z| ≤ π/4`, and by `csc(2 |arg z|)` times that term for `0 < |arg z| < π/2`. For real `z > 0`
 the remainder lies between `0` and the first neglected term, so the partial sums are alternately
@@ -154,12 +154,6 @@ private theorem mul_erfc_sub_sum_eq {z : ℂ} (hz : 0 < z.re) (N : ℕ) :
     rw [show (2⁻¹ - 1 : ℂ) = -2⁻¹ by norm_num, descPochhammer_eval_neg, pow_mul]
     ring
 
-/-- The first neglected term: `|(−½)(−3/2)⋯(½ − N)| = (½)_N`. -/
-private theorem abs_descPochhammer_eval_half_sub_one (N : ℕ) :
-    |(descPochhammer ℝ N).eval (1 / 2 - 1 : ℝ)| = (ascPochhammer ℝ N).eval (1 / 2) := by
-  rw [show (1 / 2 - 1 : ℝ) = -(1 / 2) by norm_num, descPochhammer_eval_neg, abs_mul,
-    abs_neg_one_pow, one_mul, abs_of_pos (ascPochhammer_pos N _ (by norm_num))]
-
 /-- **The remainder for `|arg z| ≤ π/4`** (DLMF §7.12(i)): for `z ≠ 0` with `|Im z| ≤ Re z`, the
 remainder of the expansion of `√π z e^{z²} erfc z` after `N` terms is at most the first neglected
 term `(½)_N |z|^{−2N}` in modulus. -/
@@ -168,7 +162,8 @@ theorem Complex.norm_erfc_sub_sum_le {z : ℂ} (hz : |z.im| ≤ z.re) (hz0 : z �
         ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m)‖ ≤
       (ascPochhammer ℝ N).eval (1 / 2) / ‖z‖ ^ (2 * N) := by
   have hre : 0 < z.re := re_pos_of_abs_im_le_re hz hz0
-  rw [mul_erfc_sub_sum_eq hre, ← abs_descPochhammer_eval_half_sub_one, pow_mul, ← norm_pow]
+  rw [mul_erfc_sub_sum_eq hre, ← abs_descPochhammer_eval_neg (x := (1 / 2 : ℝ)) (by norm_num),
+    show (-(1 / 2) : ℝ) = 1 / 2 - 1 by norm_num, pow_mul, ← norm_pow]
   exact Complex.norm_cpow_mul_exp_mul_upperIncompleteGamma_sub_sum_le
     (by linarith [N.cast_nonneg (α := ℝ)]) (pow_ne_zero 2 hz0)
     ((sq_re_nonneg_iff hre.le).2 hz)
@@ -184,7 +179,8 @@ theorem Complex.norm_erfc_sub_sum_le_mul {z : ℂ} (hre : 0 < z.re) (him : z.im 
   have hsq : (z ^ 2).im = 2 * z.re * z.im := by rw [sq, mul_im]; ring
   have habs : |(z ^ 2).im| = 2 * z.re * |z.im| := by
     rw [hsq, abs_mul, abs_of_pos (by positivity)]
-  rw [mul_erfc_sub_sum_eq hre, ← abs_descPochhammer_eval_half_sub_one, pow_mul, ← norm_pow, ← habs]
+  rw [mul_erfc_sub_sum_eq hre, ← abs_descPochhammer_eval_neg (x := (1 / 2 : ℝ)) (by norm_num),
+    show (-(1 / 2) : ℝ) = 1 / 2 - 1 by norm_num, pow_mul, ← norm_pow, ← habs]
   exact Complex.norm_cpow_mul_exp_mul_upperIncompleteGamma_sub_sum_le_norm_div_abs_im_mul
     (by linarith [N.cast_nonneg (α := ℝ)]) (by rw [hsq]; positivity)
 
