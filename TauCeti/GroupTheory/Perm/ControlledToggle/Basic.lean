@@ -26,6 +26,7 @@ and the Toffoli gate of reversible circuits.
   other bits.
 * `TauCeti.controlledNot u C`: the toggle of `u` controlled by the product of the bits in `C`.
 * `TauCeti.toffoliGates W`: the Toffoli gates, that is the `C²`-NOT gates.
+* `TauCeti.cntGates W`: the NOT, CNOT and Toffoli gates, that is the `Cᵏ`-NOT gates with `k ≤ 2`.
 
 ## Main results
 
@@ -42,6 +43,9 @@ and the Toffoli gate of reversible circuits.
 * A. Barenco, C. H. Bennett, R. Cleve, D. P. DiVincenzo, N. Margolus, P. Shor, T. Sleator,
   J. Smolin and H. Weinfurter, *Elementary gates for quantum computation*, Phys. Rev. A 52 (1995),
   3457, arXiv:quant-ph/9503016.
+* V. V. Shende, A. K. Prasad, I. L. Markov and J. P. Hayes, *Synthesis of reversible logic
+  circuits*, IEEE Trans. Comput.-Aided Des. Integr. Circuits Syst. 22 (2003), 710–722,
+  arXiv:quant-ph/0207001.
 -/
 
 public section
@@ -181,6 +185,13 @@ theorem controlledNot_apply_of_eq_zero {x : W → ZMod 2} {v : {v // v ≠ u}} (
     (hx : x v = 0) : controlledNot u C x = x := by
   rw [controlledNot_apply, Finset.prod_eq_zero hv hx, add_zero, update_eq_self]
 
+variable {u C} in
+/-- A `Cᵏ`-NOT fixes exactly the strings with a control equal to `0`. -/
+@[simp]
+theorem controlledNot_apply_eq_self_iff {x : W → ZMod 2} :
+    controlledNot u C x = x ↔ ∃ v ∈ C, x v = 0 := by
+  rw [controlledNot_apply, update_eq_self_iff, add_eq_left, Finset.prod_eq_zero_iff]
+
 /-- A `Cᵏ`-NOT is an involution. -/
 @[simp]
 theorem controlledNot_mul_self : controlledNot u C * controlledNot u C = 1 :=
@@ -237,5 +248,26 @@ theorem controlledNot_subtype_mem_toffoliGates {u : W} {S : Finset W} (hu : u �
   refine controlledNot_mem_toffoliGates ?_
   rw [Finset.card_subtype,
     Finset.filter_true_of_mem fun v hv ↦ ne_of_mem_of_not_mem hv hu, hS]
+
+variable (W) in
+/-- The NOT, CNOT and Toffoli gates on the positions `W`, the *CNT gates* of Shende, Prasad, Markov
+and Hayes: the `Cᵏ`-NOT gates with `k ≤ 2`, for every target and every set of controls. -/
+def cntGates : Set (Perm (W → ZMod 2)) :=
+  {g | ∃ (u : W) (C : Finset {v // v ≠ u}), C.card ≤ 2 ∧ controlledNot u C = g}
+
+/-- A CNT gate is a `Cᵏ`-NOT with at most two controls. -/
+theorem mem_cntGates {g : Perm (W → ZMod 2)} :
+    g ∈ cntGates W ↔ ∃ (u : W) (C : Finset {v // v ≠ u}), C.card ≤ 2 ∧ controlledNot u C = g :=
+  Iff.rfl
+
+/-- A `Cᵏ`-NOT with at most two controls is a CNT gate. -/
+theorem controlledNot_mem_cntGates {u : W} {C : Finset {v // v ≠ u}} (hC : C.card ≤ 2) :
+    controlledNot u C ∈ cntGates W :=
+  ⟨u, C, hC, rfl⟩
+
+/-- Toffoli gates are CNT gates. -/
+theorem toffoliGates_subset_cntGates : toffoliGates W ⊆ cntGates W := by
+  rintro _ ⟨u, C, hC, rfl⟩
+  exact controlledNot_mem_cntGates hC.le
 
 end TauCeti
