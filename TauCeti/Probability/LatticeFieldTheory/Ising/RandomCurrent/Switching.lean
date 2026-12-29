@@ -217,6 +217,15 @@ theorem currentLaw_eq_zero (hJ : ∀ e : Edge V, 0 ≤ J e) {D : Finset V}
   rw [← Measure.measure_univ_eq_zero, ← lintegral_one, lintegral_currentLaw]
   simp only [mul_one, tsum_ite_sources_ofReal_currentWeight hJ D, hD, ENNReal.ofReal_zero, mul_zero]
 
+/-- Under the law `P^D`, almost every current has sources `D`. -/
+theorem ae_sources_eq_currentLaw (J : Sym2 V → ℝ) (D : Finset V) :
+    ∀ᵐ n ∂currentLaw J D, sources n = D := by
+  refine Measure.ae_smul_measure (Measure.ae_sum_iff.2 fun n ↦ ?_) _
+  split_ifs with h
+  · refine Measure.ae_smul_measure ?_ _
+    rwa [ae_dirac_eq, Filter.eventually_pure]
+  · simp
+
 /-! ### Products of Ising correlations -/
 
 /-- Expectations of `[0, ∞]`-valued functions of two independent random currents. -/

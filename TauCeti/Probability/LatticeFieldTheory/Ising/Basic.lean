@@ -40,6 +40,7 @@ computed.
   measure for every coupling.
 * `ae_gibbsMeasure_rademacherMeasure_mem_range`: Ising configurations are almost surely spin
   configurations.
+* `ae_gibbsMeasure_rademacherMeasure_sq_eq_one`: almost surely `σ_x² = 1` for every site `x`.
 
 ## References
 
@@ -120,5 +121,11 @@ theorem ae_gibbsMeasure_rademacherMeasure_mem_range (J : Sym2 V → ℝ) :
   refine fun s _ ↦ Measure.ae_smul_measure ?_ _
   rw [ae_dirac_eq, Filter.eventually_pure]
   exact ⟨s, rfl⟩
+
+/-- Under the Ising measure the spins almost surely satisfy `σ_x² = 1`. -/
+theorem ae_gibbsMeasure_rademacherMeasure_sq_eq_one (J : Sym2 V → ℝ) :
+    ∀ᵐ σ ∂gibbsMeasure J rademacherMeasure, ∀ x, σ x ^ 2 = 1 := by
+  filter_upwards [ae_gibbsMeasure_rademacherMeasure_mem_range J] with σ ⟨s, hs⟩ x
+  rcases Int.units_eq_one_or (s x) with h | h <;> simp [← hs, h]
 
 end TauCeti.LatticeFieldTheory
