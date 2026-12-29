@@ -41,6 +41,12 @@ public section
 
 open Finset Polynomial
 
+/-- Sign twisting preserves the degree of every entry. -/
+theorem TauCeti.natDegree_incidenceSignTwist_apply {R α : Type*} [Ring R] [Preorder α]
+    [LocallyFiniteOrder α] (σ : α → ℕ) (f : IncidenceAlgebra R[X] α) (a b : α) :
+    (incidenceSignTwist σ f a b).natDegree = (f a b).natDegree := by
+  obtain h | h := neg_one_pow_eq_or R[X] (σ a + σ b) <;> simp [h]
+
 namespace IncidenceAlgebra
 
 variable {R α : Type*}
@@ -73,16 +79,19 @@ theorem reflect_zero : reflect ρ (0 : IncidenceAlgebra R[X] α) = 0 :=
   IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_zero
 
 /-- Reversal is additive. -/
+@[simp]
 theorem reflect_add (f g : IncidenceAlgebra R[X] α) :
     reflect ρ (f + g) = reflect ρ f + reflect ρ g :=
   IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_add _ _ _
 
 /-- Reversal commutes with negation. -/
+@[simp]
 theorem reflect_neg {R : Type*} [Ring R] (f : IncidenceAlgebra R[X] α) :
     reflect ρ (-f) = -reflect ρ f :=
   IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_neg _ _
 
 /-- Reversal commutes with subtraction. -/
+@[simp]
 theorem reflect_sub {R : Type*} [Ring R] (f g : IncidenceAlgebra R[X] α) :
     reflect ρ (f - g) = reflect ρ f - reflect ρ g :=
   IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_sub _ _ _
@@ -105,12 +114,6 @@ theorem reflect_incidenceSignTwist {R : Type*} [Ring R] [LocallyFiniteOrder α] 
     reflect ρ (TauCeti.incidenceSignTwist σ f) = TauCeti.incidenceSignTwist σ (reflect ρ f) := by
   refine IncidenceAlgebra.ext fun a b _ ↦ ?_
   obtain h | h := neg_one_pow_eq_or R[X] (σ a + σ b) <;> simp [h, Polynomial.reflect_neg]
-
-/-- Sign twisting preserves the degree of every entry. -/
-theorem natDegree_incidenceSignTwist_apply {R : Type*} [Ring R] [LocallyFiniteOrder α] (σ : α → ℕ)
-    (f : IncidenceAlgebra R[X] α) (a b : α) :
-    (TauCeti.incidenceSignTwist σ f a b).natDegree = (f a b).natDegree := by
-  obtain h | h := neg_one_pow_eq_or R[X] (σ a + σ b) <;> simp [h]
 
 variable {ρ} [LocallyFiniteOrder α] {f g : IncidenceAlgebra R[X] α}
 

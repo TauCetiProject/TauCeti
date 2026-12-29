@@ -14,7 +14,9 @@ public import Mathlib.Order.Interval.Set.Basic
 
 For `u ∈ [a, b]`, the elements of the order `[a, b]` below `u` form the interval `[a, u]`, and those
 above `u` form the interval `[u, b]`. For `u` and `v` in `[a, b]`, the interval from `u` to `v` in
-the order `[a, b]` is the interval `[u, v]`.
+the order `[a, b]` is the interval `[u, v]`. If `[a, b]` and `[c, d]` are isomorphic orders, then
+`a ≤ b` if and only if `c ≤ d`, since these are the conditions for the intervals to be nonempty
+(`OrderIso.le_iff_le_of_Icc`).
 
 ## Main definitions
 
@@ -24,6 +26,12 @@ the order `[a, b]` is the interval `[u, v]`.
 -/
 
 public section
+
+/-- Isomorphic closed intervals are both nonempty or both empty, so their endpoints are comparable
+in one order if and only if they are in the other. -/
+theorem OrderIso.le_iff_le_of_Icc {α β : Type*} [Preorder α] [Preorder β] {a b : α} {c d : β}
+    (e : Set.Icc a b ≃o Set.Icc c d) : a ≤ b ↔ c ≤ d := by
+  simpa only [Set.nonempty_coe_sort, Set.nonempty_Icc] using e.toEquiv.nonempty_congr
 
 namespace Set.Icc
 

@@ -11,6 +11,7 @@ import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Units
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Interval
 import TauCeti.Combinatorics.Matroid.Rank.ENat
+import TauCeti.Order.Interval.Set.OrderIso
 
 /-!
 # The Kazhdan–Lusztig function of the lattice of flats
@@ -121,37 +122,40 @@ theorem isUnit_kazhdanLusztigIncidence [M.Finite] [DecidableEq M.Flat] :
     IsUnit M.kazhdanLusztigIncidence :=
   isUnit_iff_forall_isUnit_apply_self.2 fun F ↦ by simp
 
+/-- To compare entries of two incidence functions on isomorphic intervals of flats, it is enough to
+compare them when the endpoints are comparable, given an isomorphism between the lattices of flats
+of the interval minors, which are loopless. -/
+private theorem apply_eq_of_Icc {R : Type*} [Zero R] {f : IncidenceAlgebra R M.Flat}
+    {g : IncidenceAlgebra R N.Flat} (e : Set.Icc F G ≃o Set.Icc F' G')
+    (h : ∀ (_ : F ≤ G) (_ : F' ≤ G') [((M ↾ (G : Set α)) ／ (F : Set α)).Loopless]
+      [((N ↾ (G' : Set β)) ／ (F' : Set β)).Loopless],
+      ((M ↾ (G : Set α)) ／ (F : Set α)).Flat ≃o ((N ↾ (G' : Set β)) ／ (F' : Set β)).Flat →
+        f F G = g F' G') :
+    f F G = g F' G' := by
+  by_cases hFG : F ≤ G
+  · have hFG' := e.le_iff_le_of_Icc.1 hFG
+    have := Flat.restrict_contract_loopless hFG
+    have := Flat.restrict_contract_loopless hFG'
+    exact h hFG hFG' ((Flat.iccOrderIso hFG).symm.trans (e.trans (Flat.iccOrderIso hFG')))
+  · rw [apply_eq_zero_of_not_le hFG, apply_eq_zero_of_not_le (mt e.le_iff_le_of_Icc.2 hFG)]
+
 /-- The entries of the Kazhdan–Lusztig function only depend on the isomorphism type of the interval
 of flats. -/
 theorem kazhdanLusztigIncidence_apply_eq_of_Icc [M.Finite] [N.Finite]
     (e : Set.Icc F G ≃o Set.Icc F' G') :
-    M.kazhdanLusztigIncidence F G = N.kazhdanLusztigIncidence F' G' := by
-  have hle : F ≤ G ↔ F' ≤ G' := by
-    simpa only [Set.nonempty_coe_sort, Set.nonempty_Icc] using e.toEquiv.nonempty_congr
-  by_cases h : F ≤ G
-  · have h' := hle.1 h
-    have := Flat.restrict_contract_loopless h
-    have := Flat.restrict_contract_loopless h'
-    rw [kazhdanLusztigIncidence_apply_of_le h, kazhdanLusztigIncidence_apply_of_le h']
-    exact kazhdanLusztigPolynomial_eq_of_orderIso
-      ((Flat.iccOrderIso h).symm.trans (e.trans (Flat.iccOrderIso h')))
-  · rw [apply_eq_zero_of_not_le h, apply_eq_zero_of_not_le (mt hle.2 h)]
+    M.kazhdanLusztigIncidence F G = N.kazhdanLusztigIncidence F' G' :=
+  apply_eq_of_Icc e fun h h' _ _ e' ↦ by
+    simpa only [kazhdanLusztigIncidence_apply_of_le, h, h'] using
+      kazhdanLusztigPolynomial_eq_of_orderIso e'
 
 /-- The entries of the characteristic function only depend on the isomorphism type of the interval
 of flats. -/
 theorem characteristicIncidence_apply_eq_of_Icc [M.Finite] [N.Finite]
     (e : Set.Icc F G ≃o Set.Icc F' G') :
-    M.characteristicIncidence F G = N.characteristicIncidence F' G' := by
-  have hle : F ≤ G ↔ F' ≤ G' := by
-    simpa only [Set.nonempty_coe_sort, Set.nonempty_Icc] using e.toEquiv.nonempty_congr
-  by_cases h : F ≤ G
-  · have h' := hle.1 h
-    have := Flat.restrict_contract_loopless h
-    have := Flat.restrict_contract_loopless h'
-    rw [characteristicIncidence_apply_of_le h, characteristicIncidence_apply_of_le h']
-    exact characteristicPolynomial_eq_of_orderIso
-      ((Flat.iccOrderIso h).symm.trans (e.trans (Flat.iccOrderIso h')))
-  · rw [apply_eq_zero_of_not_le h, apply_eq_zero_of_not_le (mt hle.2 h)]
+    M.characteristicIncidence F G = N.characteristicIncidence F' G' :=
+  apply_eq_of_Icc e fun h h' _ _ e' ↦ by
+    simpa only [characteristicIncidence_apply_of_le, h, h'] using
+      characteristicPolynomial_eq_of_orderIso e'
 
 variable [M.Finite]
 
