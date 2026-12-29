@@ -43,8 +43,9 @@ Here `W` can be any module over any base ring. If `W` is a finite-dimensional ve
 field, the product is a partial flag variety of a product of general linear groups if every `d i` is
 at most `dim W`, and it is empty otherwise.
 
-If a datum without forms over `R` becomes split over an `R`-algebra `K`, the fibre product of its
-naive local model with `Spec K` is that product of Grassmannians
+If a datum without forms over `R` becomes split over an `R`-algebra `K`, again with at least one
+step and `m ≥ 1`, the fibre product of its naive local model with `Spec K` is that product of
+Grassmannians
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.isPullback_flagGrassmannianProduct`). For `R` a
 discrete valuation ring and `K` its fraction field, this is the generic fibre.
 
@@ -60,7 +61,8 @@ lattices.
 
 ## Main definitions
 
-In the statements below, except the last one, the chain has at least one step and `m ≥ 1`.
+The statements below, except `IsSplit` and `IsSplit.smooth_scheme_hom`, assume that the chain has at
+least one step and that `m ≥ 1`.
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit`: split data.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`: the naive

@@ -52,7 +52,8 @@ quotient.
   are stable under the action and have the expected determinant polynomial.
 * `Module.Grassmannian.forall_mem_isotypicPoint_baseChange_eq_zero_iff`: for a bilinear form on `M`
   which in coordinates pairs the `i`th summand with the `σ i`th one through a form on the
-  multiplicity space, orthogonality of two such points is orthogonality of the two families.
+  multiplicity space, orthogonality of two such points is orthogonality of the two families, if the
+  matrix algebras have size at least one.
 
 ## References
 
@@ -312,8 +313,8 @@ theorem baseChange_apply_eq_sum_isotypicCoords {y : ι → Matrix l l R}
         simp [tmul_sum, tmul_smul]
       simp only [h, isotypicCoords_tmul, LinearMap.BilinForm.baseChange_tmul, hω, Finset.sum_smul]
 
-/-- **Orthogonal isotypic points.** Let a bilinear form `ω` on `M` pair, in two systems of
-coordinates, the `i`th summand of the first argument, after the action of a unit of
+/-- **Orthogonal isotypic points.** Let `l` be nonempty, and let a bilinear form `ω` on `M` pair, in
+two systems of coordinates, the `i`th summand of the first argument, after the action of a unit of
 `ι → Matrix l l R`, with the `σ i`th summand of the second, through the form `ψ i`. The isotypic
 points of `P` and `P'` are orthogonal for `ω` exactly when `P i` and `P' (σ i)` are orthogonal for
 `ψ i` for every `i`. -/

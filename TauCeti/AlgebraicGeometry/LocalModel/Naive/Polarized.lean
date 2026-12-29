@@ -25,17 +25,17 @@ ring.
 In these coordinates a point of the naive local model is a family of submodules `P j` of `W` with
 quotients of the prescribed ranks `d j`, such that `P j` and `P (σ j)` are orthogonal for `ψ j`
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.isPoint_iff`). Under the conditions
-`TauCeti.AlgebraicGeometry.IsConjugatePairing` on the pairs `j ≠ σ j`, the naive local model is
-therefore a product of
+`TauCeti.AlgebraicGeometry.IsConjugatePairing` on the pairs `j ≠ σ j` (perfect forms and
+complementary ranks), and for `W` finite projective, the naive local model is therefore a product of
 
 * the isotropic Grassmannian of `ψ j` for each factor `j` fixed by the involution;
 * the Grassmannian of quotients of `W` of rank `d j` for one factor `j` out of each pair of factors
   exchanged by the involution.
 
-If the forms at the fixed factors are symplectic, with `W` of rank `2 * d j`, the first factors are
-Lagrangian Grassmannians and the model is smooth. This covers the symplectic and the unitary types.
-Fixed factors with a symmetric form are covered by the description as a product, but their
-smoothness is not treated here.
+If moreover the forms at the fixed factors are symplectic, with `W` of rank `2 * d j`, the first
+factors are Lagrangian Grassmannians and the model is smooth. This covers the symplectic and the
+unitary types. Fixed factors with a symmetric form are covered by the description as a product, but
+their smoothness is not treated here.
 
 As in `TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`, all the matrix algebras have the
 same size and the same multiplicity space `W`. That a PEL datum gives a split datum of this shape
@@ -48,24 +48,27 @@ conditions are conditions on the kernels.
 
 ## Main definitions
 
-In the statements below, except those about smoothness, there is at least one duality condition, and
-the matrix algebras have size at least one.
+The description of the points, the two descriptions of the scheme and that of its fibre assume that
+there is at least one duality condition and that the matrix algebras have size at least one.
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized`: split data with forms.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.conjugatePairingSchemeIso`: the
   naive local model as the scheme of families paired by the involution.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.isLimitFan`: the naive local model as
-  a product of isotropic and of ordinary Grassmannians.
+  a product of isotropic and of ordinary Grassmannians, under
+  `TauCeti.AlgebraicGeometry.IsConjugatePairing` and for `W` finite projective.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.selfDualDatum`: the datum of one self-dual lattice.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.isPoint_iff`: the points.
-* `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.smooth_scheme_hom`: smoothness if the
-  forms at the fixed factors are symplectic.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.smooth_scheme_hom`: smoothness, under
+  `TauCeti.AlgebraicGeometry.IsConjugatePairing` and for `W` finite projective, if the forms at the
+  fixed factors are symplectic.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.isPullback_conjugatePairingScheme`
   and `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplitPolarized.smooth_pullback_snd`: the fibre of
-  a naive local model over an algebra which splits the datum, and its smoothness.
+  a naive local model over an algebra which splits the datum, and its smoothness under the same
+  conditions.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.smooth_scheme_hom_selfDualDatum`: the naive local model
   of one self-dual symplectic lattice is smooth over the whole base.
 
@@ -110,8 +113,9 @@ variable {D : NaiveModelDatum R M n κ τ β} {e : Fin n → M ≃ₗ[R] (Fin s 
   {ψ : Fin s → LinearMap.BilinForm R W}
   {A : Type u} [CommRing A] [Algebra R A] [Nonempty m] [Nonempty β]
 
-/-- The isotypic points attached to a family `P` satisfy the duality conditions exactly when `P j`
-and `P (σ j)` are orthogonal for `ψ j`, for every `j`. -/
+/-- If there is at least one duality condition and `m` is nonempty, the isotypic points attached to
+a family `P` satisfy the duality conditions exactly when `P j` and `P (σ j)` are orthogonal for
+`ψ j`, for every `j`. -/
 theorem forall_form_eq_zero_iff (h : D.IsSplitPolarized e ρ d σ ψ)
     (P : ∀ j, G(d j, A ⊗[R] W; A)) :
     (∀ b, ∀ x ∈ (isotypicPoint (e (D.left b)) h.rank_eq P).toSubmodule,
@@ -129,7 +133,8 @@ private theorem neZero_of_nonempty (D : NaiveModelDatum R M n κ τ β) : NeZero
 
 /-- **The points of the naive local model of a split datum with forms** are the families of isotypic
 points attached to one family `P` of points of the Grassmannians of `W`, the same for all steps,
-such that `P j` and `P (σ j)` are orthogonal for `ψ j`, for every `j`. -/
+such that `P j` and `P (σ j)` are orthogonal for `ψ j`, for every `j`. Here there is at least one
+duality condition and `m` is nonempty. -/
 theorem isPoint_iff (h : D.IsSplitPolarized e ρ d σ ψ) (N : Fin n → G(D.rank, A ⊗[R] M; A)) :
     D.IsPoint N ↔ ∃ P : ∀ j, G(d j, A ⊗[R] W; A),
       (∀ j, ∀ x ∈ (P j).toSubmodule, ∀ y ∈ (P (σ j)).toSubmodule,
@@ -143,19 +148,18 @@ theorem isPoint_iff (h : D.IsSplitPolarized e ρ d σ ψ) (N : Fin n → G(D.ran
     exact (h.isPoint_isotypicPoint_iff P).2 ((h.forall_form_eq_zero_iff P).2 hP)
 
 /-- **The naive local model of a split datum with forms** is the scheme of families of quotients of
-`W` of ranks `d j` whose kernels at `j` and `σ j` are orthogonal for `ψ j`. A family is sent to its
-isotypic point in each step of the chain (`homEquiv_comp_conjugatePairingSchemeIso_hom`). -/
+`W` of ranks `d j` whose kernels at `j` and `σ j` are orthogonal for `ψ j`, if there is at least one
+duality condition and `m` is nonempty. A family is sent to its isotypic point in each step of the
+chain (`homEquiv_comp_conjugatePairingSchemeIso_hom`). -/
 noncomputable def conjugatePairingSchemeIso (h : D.IsSplitPolarized e ρ d σ ψ) :
     conjugatePairingScheme R W d σ ψ ≅ D.scheme :=
   have := neZero_of_nonempty D
-  isoOfPoints (fun A _ _ ↦ pairingSchemeHomEquiv.trans <|
-      (Equiv.subtypeEquivRight fun P ↦
-        (and_iff_right isEmptyElim).trans (h.forall_form_eq_zero_iff P).symm).trans
-          (h.pointsEquiv A))
+  isoOfPoints (fun A _ _ ↦ conjugatePairingSchemeHomEquiv.trans <|
+      (Equiv.subtypeEquivRight fun P ↦ (h.forall_form_eq_zero_iff P).symm).trans (h.pointsEquiv A))
     fun _ _ _ _ _ _ f g g' hg i ↦ by
       simp only [Equiv.trans_apply, IsSplit.coe_pointsEquiv_apply,
         Equiv.subtypeEquivRight_apply_coe, map_isotypicPoint,
-        ← funext (pairingSchemeHomEquiv_apply_of_comp f g g' hg)]
+        ← funext (conjugatePairingSchemeHomEquiv_apply_of_comp f g g' hg)]
 
 /-- **The isomorphism on points.** -/
 @[simp]
@@ -163,16 +167,19 @@ theorem homEquiv_comp_conjugatePairingSchemeIso_hom (h : D.IsSplitPolarized e ρ
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
       conjugatePairingScheme R W d σ ψ) (i : Fin n) :
     (homEquiv (g ≫ h.conjugatePairingSchemeIso.hom)).val i =
-      isotypicPoint (e i) h.rank_eq (pairingSchemeHomEquiv g).val := by
+      isotypicPoint (e i) h.rank_eq (conjugatePairingSchemeHomEquiv g).val := by
   simp [conjugatePairingSchemeIso]
 
 section Product
 
 variable [Module.Finite R W] [Module.Projective R W]
 
-/-- **The naive local model of a split datum with forms is a product** over the base: of the
-isotropic Grassmannians of `ψ j` for the factors `j` fixed by `σ`, and of the Grassmannians of
-quotients of `W` of rank `d j` for the factors `j ∈ T`, one out of each pair exchanged by `σ`. -/
+/-- **The naive local model of a split datum with forms is a product** over the base, if `W` is
+finite projective and, at the factors exchanged by `σ`, the forms are perfect and the ranks
+complementary (`IsConjugatePairing`). The factors of the product are the isotropic Grassmannians of
+`ψ j` for the factors `j` fixed by `σ`, and the Grassmannians of quotients of `W` of rank `d j` for
+the factors `j ∈ T`, one out of each pair exchanged by `σ`. Here there is at least one duality
+condition and `m` is nonempty. -/
 noncomputable def isLimitFan (h : D.IsSplitPolarized e ρ d σ ψ) (hψ : IsConjugatePairing d σ ψ)
     {T : Set (Fin s)} (hT : ∀ j, j ∈ T ↔ σ j ≠ j ∧ σ j ∉ T) :
     IsLimit (Fan.mk D.scheme fun i ↦
@@ -181,8 +188,10 @@ noncomputable def isLimitFan (h : D.IsSplitPolarized e ρ d σ ψ) (hψ : IsConj
     Fan.ext h.conjugatePairingSchemeIso fun i ↦ by simp
 
 omit [Nonempty m] [Nonempty β] in
-/-- **Smoothness.** The naive local model of a split datum with forms is smooth over the base if,
-for every factor `j` fixed by `σ`, the form `ψ j` has a symplectic basis with `2 * d j` elements. -/
+/-- **Smoothness.** Let `W` be finite projective and suppose that, at the factors exchanged by `σ`,
+the forms are perfect and the ranks complementary (`IsConjugatePairing`). The naive local model of a
+split datum with forms is smooth over the base if, for every factor `j` fixed by `σ`, the form `ψ j`
+has a symplectic basis with `2 * d j` elements. -/
 theorem smooth_scheme_hom (h : D.IsSplitPolarized e ρ d σ ψ) (hψ : IsConjugatePairing d σ ψ)
     (hJ : ∀ j, σ j = j →
       ∃ b : Basis (Fin (d j) ⊕ Fin (d j)) R W, (ψ j).toMatrix b = Matrix.J (Fin (d j)) R) :
@@ -203,8 +212,9 @@ end Product
 /-- **The fibre of a naive local model with forms over a splitting algebra.** Let `D` be a datum
 over `R` whose base change to the `R`-algebra `K` is split with forms `ψ j`. The fibre product of
 the naive local model of `D` with `Spec K` over `Spec R` is the scheme of families of quotients of
-the `K`-module `W` of ranks `d j` whose kernels at `j` and `σ j` are orthogonal for `ψ j`. For `R` a
-discrete valuation ring and `K` its fraction field, this is the generic fibre. -/
+the `K`-module `W` of ranks `d j` whose kernels at `j` and `σ j` are orthogonal for `ψ j`, if there
+is at least one duality condition and `m` is nonempty. For `R` a discrete valuation ring and `K` its
+fraction field, this is the generic fibre. -/
 theorem isPullback_conjugatePairingScheme {K : Type u} [CommRing K] [Algebra R K] {W : Type u}
     [AddCommGroup W] [Module K W] {e : Fin n → K ⊗[R] M ≃ₗ[K] (Fin s → m → W)}
     {ρ : κ → Fin s → Matrix m m K} {ψ : Fin s → LinearMap.BilinForm K W}
@@ -217,10 +227,11 @@ theorem isPullback_conjugatePairingScheme {K : Type u} [CommRing K] [Algebra R K
 
 omit [Nonempty m] [Nonempty β] in
 /-- **Smoothness of the fibre over a splitting algebra.** Let `D` be a datum over `R` whose base
-change to the `R`-algebra `K` is split with forms `ψ j`, and suppose that for every factor `j` fixed
-by `σ` the form `ψ j` has a symplectic basis with `2 * d j` elements. Then the fibre of the naive
-local model of `D` over `Spec K` is smooth. The naive local model itself need not be smooth or flat
-over `R`. -/
+change to the `R`-algebra `K` is split with forms `ψ j`, with `W` finite projective over `K`.
+Suppose that at the factors exchanged by `σ` the forms are perfect and the ranks complementary
+(`IsConjugatePairing`), and that for every factor `j` fixed by `σ` the form `ψ j` has a symplectic
+basis with `2 * d j` elements. Then the fibre of the naive local model of `D` over `Spec K` is
+smooth. The naive local model itself need not be smooth or flat over `R`. -/
 theorem smooth_pullback_snd {K : Type u} [CommRing K] [Algebra R K] {W : Type u}
     [AddCommGroup W] [Module K W] [Module.Finite K W] [Module.Projective K W]
     {e : Fin n → K ⊗[R] M ≃ₗ[K] (Fin s → m → W)}
@@ -251,6 +262,36 @@ noncomputable def selfDualDatum (ω : LinearMap.BilinForm R M) (d : ℕ) :
   form _ := ω
   detPoly := MvPolynomial.X () ^ d
 
+section SelfDualDatum
+
+variable (ω : LinearMap.BilinForm R M) (d : ℕ)
+
+@[simp]
+theorem selfDualDatum_rank : (selfDualDatum ω d).rank = d :=
+  (rfl)
+
+@[simp]
+theorem selfDualDatum_act (i : Fin 1) (k : Unit) : (selfDualDatum ω d).act i k = 1 :=
+  (rfl)
+
+@[simp]
+theorem selfDualDatum_left (b : Unit) : (selfDualDatum ω d).left b = 0 :=
+  (rfl)
+
+@[simp]
+theorem selfDualDatum_right (b : Unit) : (selfDualDatum ω d).right b = 0 :=
+  (rfl)
+
+@[simp]
+theorem selfDualDatum_form (b : Unit) : (selfDualDatum ω d).form b = ω :=
+  (rfl)
+
+@[simp]
+theorem selfDualDatum_detPoly : (selfDualDatum ω d).detPoly = MvPolynomial.X () ^ d :=
+  (rfl)
+
+end SelfDualDatum
+
 /-- The datum of one lattice with a form is split, with one factor, over any base. -/
 theorem isSplitPolarized_selfDualDatum (ω : LinearMap.BilinForm R M) (d : ℕ) :
     (selfDualDatum ω d).IsSplitPolarized
@@ -262,12 +303,12 @@ theorem isSplitPolarized_selfDualDatum (ω : LinearMap.BilinForm R M) (d : ℕ) 
       (Submodule.mem_span_range_iff_exists_fun R).2 ⟨fun _ ↦ x 0 () (), ?_⟩
     ext i a b
     simp [Subsingleton.elim i 0]
-  act_apply _ _ _ := by simp [selfDualDatum]
+  act_apply _ _ _ := by simp
   exists_unit_trans a := a.elim
   connected i j := Subsingleton.elim i j ▸ .refl _
-  rank_eq := by simp [selfDualDatum]
-  detPoly_eq := by simp [selfDualDatum]
-  exists_unit_form _ := ⟨1, fun _ _ ↦ by simp [selfDualDatum]⟩
+  rank_eq := by simp
+  detPoly_eq := by simp
+  exists_unit_form _ := ⟨1, fun _ _ ↦ by simp⟩
 
 /-- **Hyperspecial level in the symplectic case.** The naive local model of one self-dual lattice
 with a symplectic form is smooth over the whole base. -/
