@@ -41,9 +41,10 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ℤ m} {f : ℤ → Ω → E} {a b : ℤ}
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y}
 
-/-- Stop the transform at time `b` and start the filtration at time `a`. The initial
-operator need only have measurable orbits at `a`. The difference operators need predictable
-orbits with a common essential bound only in `(a, b]`. -/
+/-- The transform `j ↦ martingaleTransform z v a f (min j b)` started at `a` and stopped
+at `b` is a martingale on a cover for the filtration `j ↦ ℱ (max a j)`. The initial operator
+need only have measurable orbits at `a`. The difference operators need predictable orbits
+with a common essential bound only in `(a, b]`. -/
 theorem MartingaleOnCover.martingaleTransform_min
     (hf : MartingaleOnCover f ℱ μ) (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
@@ -73,7 +74,9 @@ theorem MartingaleOnCover.martingaleTransform_min
   have hsum := ((hf.comp hτ).sum_Ioc_clm_apply_sub a hw hwL).min_const b
   have hza := (hf.stronglyAdapted a).clm_apply_of_forall hz
   have hzi := ((hf.isRelativeCondExp (i := a) le_rfl).clm_apply_of_forall
-    (v := fun ω ↦ R (z ω)) (hf.sigmaIntegrable le_rfl) hz).sigmaIntegrable
+    (v := fun ω ↦ R (z ω)) (hf.sigmaIntegrable le_rfl)
+    (by simpa only [hR] using hz)).sigmaIntegrable
+  simp only [hR] at hzi
   have hle (i : ℤ) : ℱ a ≤ ℱ.comp hτ i := by
     rw [Filtration.comp_apply]
     exact ℱ.mono (le_max_left _ _)
@@ -108,8 +111,9 @@ theorem IsTransformPath.exists_martingaleOnCover
   rw [Order.succ_eq_add_one]
   have hi : i ≤ i + 1 := by omega
   let w (ω : Ω) := (v (i + 1) ω : E →+ Y).toRealLinearMap (v (i + 1) ω).continuous
-  have hv' (x : E) : StronglyMeasurable[ℱ i] fun ω ↦ w ω x :=
-    (hv (i + 1) x).mono (ℱ.mono (by omega))
+  have hv' (x : E) : StronglyMeasurable[ℱ i] fun ω ↦ w ω x := by
+    simpa only [w, AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
+      (hv (i + 1) x).mono (ℱ.mono (by omega : i + 1 - 1 ≤ i))
   have hc := (hf.isRelativeCondExp_sub hi).clm_apply_of_forall
     ((hf.sigmaIntegrable hi).sub (hf.sigmaIntegrable le_rfl)) hv'
   simp only [Pi.zero_apply, map_zero, w, AddMonoidHom.coe_toRealLinearMap,

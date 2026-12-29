@@ -45,7 +45,17 @@ bound on the terminal transform `t` or on the maximal path `⨆ j, ‖g j‖`.
 * `TauCeti.IsTransformPath.clm_comp`: continuous linear maps carry transformed paths to
   transformed paths.
 * `TauCeti.IsTransformPath.ae_sub_eq_sum_Ioc`: the increments of a transformed path are the sums
-  of the weighted differences of the input.
+  of the weighted differences of the input. `TauCeti.IsTransformPath.ae_sub_eq_clm_apply`
+  identifies each jump as the corresponding operator applied to the input jump.
+* `TauCeti.IsTransformPath.ae_tendsto_martingaleTransform` gives the transformed path at each
+  fixed time as the almost everywhere limit of finite transforms as the starting time tends to
+  minus infinity.
+* `TauCeti.IsTransformPath.ae_tendsto_atBot` identifies the backward limit of the transformed
+  path as the tail operator applied to the backward limit of the input.
+* `TauCeti.IsTransformPath.differential_subordination` shows that operator contractions
+  bound the norms of the backward limit and each jump by the corresponding input norms.
+* `TauCeti.IsTransformPath.aestronglyMeasurable_of_forall_le` gives almost everywhere strong
+  measurability at time `j` for a single σ-algebra from measurability through `j`.
 * `TauCeti.IsTransformPath.aestronglyMeasurable_filtration`: if the input is almost everywhere
   strongly measurable at each time with respect to the filtration, the orbits of the initial
   coefficient are strongly measurable for the tail σ-algebra and the difference coefficients have

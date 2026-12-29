@@ -148,8 +148,9 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
 
 end Bounds
 
-/-- For each pair of nonzero real or complex Hilbert spaces, a constant works for
-all predictable contraction transforms exactly when it is at least `p★ - 1`.
+/-- For each pair of nonzero real or complex Hilbert spaces, a constant bounds the Lᵖ norm
+of all predictable contraction transforms on finite windows `[a, b]` relative to the Lᵖ norm
+of the input at `b` exactly when it is at least `max p (Real.conjExponent p) - 1`.
 The necessity already follows from deterministic coefficients on finite cubes. -/
 theorem forall_eLpNorm_martingaleTransform_le_of_contractions_iff
     (𝕜 H K : Type*) [RCLike 𝕜]
