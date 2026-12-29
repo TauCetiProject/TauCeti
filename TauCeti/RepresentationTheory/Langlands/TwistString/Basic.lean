@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Multiset.Bind
 public import Mathlib.Data.Multiset.Range
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import TauCeti.RepresentationTheory.Langlands.Isobaric.Twists
 import TauCeti.Algebra.BigOperators.ZPow
 
@@ -78,20 +77,21 @@ factor can vary with the label, allowing blocks of different ranks. -/
 theorem prod_map_isobaricTwists [CommGroup G] (ω t : α → G) (s : Multiset (α × ℕ)) :
     ((isobaricTwists s).map fun p => ω p.1 * t p.1 ^ p.2).prod =
       parameterDeterminant ω s := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons p s ih =>
-    rw [isobaricTwists_cons, map_add, prod_add, ih, map_map, Function.comp_def]
-    have h : ((twistString p.2).map fun k => t p.1 ^ k).prod = 1 := by
-      have he := Finset.prod_zpow_eq_zpow_sum
-        ⟨twistString p.2, nodup_twistString p.2⟩ (t p.1) id
-      change _ = t p.1 ^ ((twistString p.2).map id).sum at he
-      simpa using he
-    simp [prod_map_mul, h, pow_succ']
+  rw [isobaricTwists_def, Multiset.map_bind, Multiset.prod_bind, parameterDeterminant_def]
+  congr 1
+  apply Multiset.map_congr rfl
+  intro p _
+  rw [map_map, Function.comp_def]
+  have h : ((twistString p.2).map fun k => t p.1 ^ k).prod = 1 := by
+    have he := Finset.prod_zpow_eq_zpow_sum
+      ⟨twistString p.2, nodup_twistString p.2⟩ (t p.1) id
+    change _ = t p.1 ^ ((twistString p.2).map id).sum at he
+    simpa using he
+  simp [prod_map_mul, h, pow_succ']
 
 /-- The dual determinant is the inverse of the transformed determinant.
 The endomorphism can act by conjugation on character values. -/
-theorem parameterDeterminant_map_eq_inv [CommGroup G] (ω : α → G) (d : α → α)
+theorem parameterDeterminant_map_eq_inv [DivisionCommMonoid G] (ω : α → G) (d : α → α)
     (σ : G →* G) {s : Multiset (α × ℕ)}
     (hω : ∀ p ∈ s, ω (d p.1) = (σ (ω p.1))⁻¹) :
     parameterDeterminant ω (s.map (Prod.map d id)) = (σ (parameterDeterminant ω s))⁻¹ := by
