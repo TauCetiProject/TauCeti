@@ -103,29 +103,21 @@ private theorem mem_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool} {e : Cod
       w ∈ T ∧ ¬ Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
   Iff.rfl
 
--- Adapts `Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle` to interleaved parity joins.
 private theorem not_mem_eval_of_branch_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
     {e : Code} {k v : ℕ} {f : ℕ → Bool}
     (hf : f ∈ Descriptive.Tree.body (avoidTree X T e k v)) :
     v ∉ Code.eval ({n | f n = true}.join X).oracle e k := by
   intro hv
-  let A : Set ℕ := {n | f n = true}
-  obtain ⟨δ, fuel, d, hδ, hd, hout⟩ :=
-    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (A := A.join X) (σ := [])
-      (Set.extendsBits_nil _) hv
-  rw [List.nil_append] at hδ hd
-  let m := max fuel δ.length
+  obtain ⟨m, d, hout, hm⟩ := Code.exists_evaln_bitAnswers_of_mem_eval_oracle hv
   let w := Descriptive.Tree.initialSegment f m
-  have hw : A.ExtendsBits w := by
+  have hw : ({n | f n = true} : Set ℕ).ExtendsBits w := by
     rw [Set.extendsBits_iff_getElem]
     intro i hi
-    simp [A, w, Descriptive.Tree.initialSegment_def]
-  have hpre : δ <+: X.joinBits w :=
-    hδ.prefix_of_length_le hw.join_joinBits (by simp [w, m]; omega)
-  have hagree : Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
-    Code.agreesAt_bitAnswers_of_prefix_of_le hpre (by simp [w, m])
-      ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
-  exact (mem_avoidTree.1 (Descriptive.Tree.mem_body.1 hf m)).2 hagree
+    simp [w, Descriptive.Tree.initialSegment_def]
+  have hd : Code.evaln (Code.bitAnswers (X.joinBits w)) w.length e k = some d := by
+    simpa [w] using hm (X.joinBits w) hw.join_joinBits (by simp [w]; omega)
+  exact (mem_avoidTree.1 (Descriptive.Tree.mem_body.1 hf m)).2
+    ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
 
 private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
     (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle)

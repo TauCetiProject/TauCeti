@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Problem.KonigLemma
 public import TauCeti.Computability.Problem.Preservation
+import Mathlib.Data.List.GetD
 import TauCeti.Computability.Approximation.Jump
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.SingleOracle.BitString
@@ -102,12 +103,11 @@ private theorem validSuffix_append {w : List Bool} {E : Set ℕ} {δ₁ δ₂ : 
     (h₁ : ValidSuffix w E δ₁) (h₂ : ValidSuffix (w ++ δ₁) E δ₂) :
     ValidSuffix w E (δ₁ ++ δ₂) := by
   intro i hi htrue
-  rw [List.getD_eq_getElem?_getD] at htrue
   by_cases hlt : i < δ₁.length
-  · rw [List.getElem?_append_left hlt, ← List.getD_eq_getElem?_getD] at htrue
+  · rw [List.getD_append _ _ _ _ hlt] at htrue
     exact h₁ i hlt htrue
   · have hle : δ₁.length ≤ i := Nat.le_of_not_lt hlt
-    rw [List.getElem?_append_right hle, ← List.getD_eq_getElem?_getD] at htrue
+    rw [List.getD_append_right _ _ _ _ hle] at htrue
     have hi₂ : i - δ₁.length < δ₂.length := by rw [List.length_append] at hi; omega
     have hmem := h₂ (i - δ₁.length) hi₂ htrue
     simpa [List.length_append, add_assoc, Nat.add_sub_cancel' hle] using hmem
@@ -117,9 +117,7 @@ private theorem validSuffix_of_getElem? {w : List Bool} {E : Set ℕ} {δ : List
     (hx : (w ++ δ)[x]? = some true) : x ∈ E := by
   have hi : x - w.length < δ.length := by rw [List.length_append] at hhi; omega
   rw [List.getElem?_append_right hlo, List.getElem?_eq_getElem hi, Option.some.injEq] at hx
-  have hget : δ.getD (x - w.length) false = true := by
-    simpa [List.getD_eq_getElem?_getD, hi] using hx
-  have := h (x - w.length) hi hget
+  have := h (x - w.length) hi (by rwa [List.getD_eq_getElem _ _ hi])
   rwa [Nat.add_sub_cancel' hlo] at this
 
 private theorem isSigma_zero_validSuffix {A E : Set ℕ}
@@ -189,26 +187,22 @@ private theorem exists_validSuffix_evaln_of_mem_eval_join {A G : Set ℕ} {c : C
       ValidSuffix c.bits c.reservoir δ ∧
       Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e n = some d ∧ d.output = y := by
   classical
-  obtain ⟨τ, k, d, hτext, hτeval, hτout⟩ :=
-    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (A := G.join A) (σ := [])
-      (Set.extendsBits_nil _) hy
-  rw [List.nil_append] at hτext hτeval
-  let m := max c.bits.length τ.length
+  obtain ⟨k, d, hout, hk⟩ := Code.exists_evaln_bitAnswers_of_mem_eval_oracle hy
+  let m := max c.bits.length k
   let w' := (List.range m).map fun z => decide (z ∈ G)
-  obtain ⟨δ, hδeq⟩ := hG.1.prefix_map_range (le_max_left c.bits.length τ.length)
+  obtain ⟨δ, hδeq⟩ := hG.1.prefix_map_range (le_max_left c.bits.length k)
   have hδeq' : c.bits ++ δ = w' := hδeq
   have hw'ext : G.ExtendsBits w' := Set.extendsBits_map_range G m
   have hvalid : ValidSuffix c.bits c.reservoir δ := by
     intro i hi htrue
-    have hget : w'[c.bits.length + i]? = some true := by
-      rw [← hδeq', List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
-      simpa [List.getD_eq_getElem?_getD, hi] using htrue
-    exact hG.2 _ (Nat.le_add_right _ _) (hw'ext.mem_iff hget |>.2 rfl)
-  have hpre : τ <+: A.joinBits w' :=
-    hτext.prefix_of_length_le hw'ext.join_joinBits (by simp [w', m]; omega)
-  refine ⟨δ, k, d, hvalid, ?_, hτout⟩
-  rw [hδeq']
-  exact Code.evaln_bitAnswers_of_prefix hpre hτeval
+    have hlt : c.bits.length + i < w'.length := by rw [← hδeq', List.length_append]; omega
+    have hbit : w'[c.bits.length + i] = true := by
+      simp only [← hδeq', List.getElem_append_right (Nat.le_add_right _ _),
+        Nat.add_sub_cancel_left]
+      rwa [List.getD_eq_getElem _ _ hi] at htrue
+    exact hG.2 _ (Nat.le_add_right _ _) ((hw'ext.mem_iff_getElem hlt).2 hbit)
+  exact ⟨δ, k, d, hvalid,
+    hδeq'.symm ▸ hk (A.joinBits w') hw'ext.join_joinBits (by simp [w', m]; omega), hout⟩
 
 /-- Total decoder of candidate suffix/fuel pairs from natural-number codes. -/
 private def decodeAvoidCand (m : ℕ) : List Bool × ℕ :=
@@ -301,10 +295,6 @@ private theorem avoidSeq_step_spec {A : Set ℕ} {c : CohesiveCond A} {e : Code}
   exact ⟨validSuffix_append hv hpos.1, Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono
     (le_max_right _ _) (by rwa [List.append_assoc] at hd)⟩⟩
 
-private theorem decodeAppendStep_mono (s : List Bool × ℕ) (m : ℕ) :
-    s.1 <+: (decodeAppendStep s m).1 ∧ s.2 ≤ (decodeAppendStep s m).2 :=
-  ⟨List.prefix_append _ _, le_max_left _ _⟩
-
 /-- Construct a computable sequence of valid suffix/fuel extensions for `e` over `c`. -/
 private theorem exists_computable_avoidSeq {A : Set ℕ} {c : CohesiveCond A} {e : Code}
     (hcont : ∀ δ n, ValidSuffix c.bits c.reservoir δ →
@@ -339,9 +329,8 @@ private theorem exists_computable_avoidSeq {A : Set ℕ} {c : CohesiveCond A} {e
   · induction hmn with
     | refl => exact ⟨List.prefix_rfl, le_rfl⟩
     | @step n _ ih =>
-      have hst := decodeAppendStep_mono (seq n) (Nat.find (hex (seq n, n)))
-      rw [← hseq_succ n] at hst
-      exact ⟨ih.1.trans hst.1, ih.2.trans hst.2⟩
+      rw [hseq_succ n]
+      exact ⟨ih.1.trans (List.prefix_append _ _), ih.2.trans (le_max_left _ _)⟩
 
 /-- If `e` only outputs Booleans along valid suffixes of `c`, every finite tuple forced by `e`
 along a valid suffix lies in `T`, and `e` can always be extended to halt on any input, then `T`
@@ -468,10 +457,10 @@ private theorem exists_cohesiveStep {A S : Set ℕ} (c : CohesiveCond A)
   let δ := List.replicate (m - c.bits.length) false ++ [true]
   have hδvalid : ValidSuffix c.bits c.reservoir δ := by
     intro i hi htrue
-    rw [List.getD_eq_getElem?_getD] at htrue
     by_cases hlt : i < m - c.bits.length
-    · rw [List.getElem?_append_left (by simp [hlt])] at htrue
-      simp [hlt] at htrue
+    · dsimp only [δ] at htrue
+      rw [List.getD_append _ _ _ _ (by simp [hlt]), List.getD_replicate _ hlt] at htrue
+      cases htrue
     · have hieq : i = m - c.bits.length := by simp [δ] at hi; omega
       simpa [hieq, Nat.add_sub_cancel' hmlen] using hm
   let c₁ := c.extendSuffix δ
