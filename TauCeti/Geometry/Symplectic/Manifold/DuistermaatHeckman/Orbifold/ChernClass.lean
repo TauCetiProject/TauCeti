@@ -38,7 +38,10 @@ basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸
 nonempty and `H¹(N) = 0` these equations determine the class `T [i₁^* σ]`
 (`TauCeti.SmoothTwoForm.IsMomentMap.eq_gaussManinTransport_basicClass_iff`), so no information is
 lost by reading it on the Borel model. For the circle one may take for `N` an odd-dimensional sphere
-of dimension at least three.
+of dimension at least three. The rational images of the Chern classes on the Borel model are
+pulled back from rational first Chern classes of the reduced orbifold `P₀ ⧸ G`, and
+`TauCeti.SmoothTwoForm.IsMomentMap.borelAreaHom_gaussManinTransport_basicClass_eq_rational` is the
+formula in terms of those.
 
 The connection form does not appear in the statements. It exists because the action on a level of
 regular values is locally free
