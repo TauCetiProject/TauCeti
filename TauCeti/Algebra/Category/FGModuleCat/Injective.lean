@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Injective
+public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import TauCeti.CategoryTheory.Injective.Envelope
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Ring.NonZeroDivisors
@@ -108,6 +109,11 @@ theorem injective_obj_iff (X : FGModuleCat.{v} R) : Injective X.obj ↔ Injectiv
     exact ⟨x, congrArg Subtype.val hx⟩
   have := isIso_of_mono_of_epi (f ≫ q)
   exact TauCeti.isSplitMono_of_isSplitMono_comp f q
+
+/-- The inclusion of finitely generated modules into all modules preserves injectives. -/
+instance :
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).PreservesInjectiveObjects :=
+  ⟨fun {X} hX ↦ (injective_obj_iff X).2 hX⟩
 
 /-- An injective object among finitely generated modules is an injective `R`-module. -/
 theorem moduleInjective_of_injective (X : FGModuleCat.{v} R) [Injective X] :
