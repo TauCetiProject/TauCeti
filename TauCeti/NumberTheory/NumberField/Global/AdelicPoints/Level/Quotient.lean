@@ -50,7 +50,6 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
   components.
 * `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
-* `TauCeti.AdelicPoints.ClassSet U`: the class set `G(K)\G(𝔸_{K,f})/U`.
 * `TauCeti.AdelicPoints.LevelQuotient.toClassSet`,
   `TauCeti.AdelicPoints.LevelQuotient.classSetHomeomorph`: the map to the class set
   `G(K)\G(𝔸_{K,f})/U`, and the homeomorphism when `K_∞ = G(K_∞)`.
@@ -106,13 +105,6 @@ rational points `G(K)` on the left, through the diagonal, and by `K_∞ × U` on
 quotient topology. -/
 abbrev LevelQuotient : Type _ :=
   DoubleCoset.Quotient ((diagonal R K H).range : Set (AdelicPoints R K H)) (levelSubgroup U Kinf)
-
-variable (U) in
-/-- **The class set** `G(K)\G(𝔸_{K,f})/U` of the finite adelic points of `G = Spec H` by the
-rational points `G(K)` on the left, through the finite diagonal, and by `U` on the right, with the
-quotient topology. -/
-abbrev ClassSet : Type _ :=
-  DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U
 
 namespace LevelQuotient
 
@@ -339,7 +331,7 @@ theorem toClassSet_levelMap (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (q : LevelQuot
 
 variable (U) in
 /-- When the archimedean level is all of `G(K_∞)`, the map to the class set is injective. -/
-theorem toClassSet_injective_top : Function.Injective (toClassSet U ⊤ (R := R)) := by
+theorem toClassSet_top_injective : Function.Injective (toClassSet U ⊤ (R := R)) := by
   intro p q hpq
   obtain ⟨x, rfl⟩ := mk_surjective _ _ p
   obtain ⟨y, rfl⟩ := mk_surjective _ _ q
@@ -354,7 +346,7 @@ variable (U) in
 is a homeomorphism `G(K)\G(𝔸_K)/G(K_∞)U ≃ G(K)\G(𝔸_{K,f})/U`. -/
 noncomputable def classSetHomeomorph :
     LevelQuotient U ⊤ ≃ₜ ClassSet U :=
-  (Equiv.ofBijective _ ⟨toClassSet_injective_top U,
+  (Equiv.ofBijective _ ⟨toClassSet_top_injective U,
     toClassSet_surjective U ⊤⟩).toHomeomorphOfContinuousOpen
     (continuous_toClassSet U ⊤) (isOpenQuotientMap_toClassSet U ⊤).isOpenMap
 

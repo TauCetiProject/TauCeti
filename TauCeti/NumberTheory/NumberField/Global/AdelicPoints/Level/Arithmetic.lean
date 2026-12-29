@@ -223,19 +223,19 @@ variable (U : Subgroup (FiniteAdelicPoints R K H))
 /-- The orbits of `G(K)` on the coset space `G(𝔸_{K,f}) ⧸ U` are the double cosets
 `G(K)\G(𝔸_{K,f})/U`. -/
 noncomputable def doubleCosetEquivOrbitRelQuotient :
-    DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U ≃
+    ClassSet U ≃
       MulAction.orbitRel.Quotient (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U) :=
   doubleCosetRangeEquivOrbitRelQuotient (finiteDiagonal R K H) (rational_smul_mk U)
 
-/-- The double coset of `x` corresponds to the orbit of the coset `x U`. (Not a simp lemma: simp
-rewrites the coercion of the range of the diagonal in the type of double cosets.) -/
+/-- The double coset of `x` corresponds to the orbit of the coset `x U`. -/
+@[simp]
 theorem doubleCosetEquivOrbitRelQuotient_mk (x : FiniteAdelicPoints R K H) :
     doubleCosetEquivOrbitRelQuotient U (DoubleCoset.mk (finiteDiagonal R K H).range U x) =
       Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :=
   doubleCosetRangeEquivOrbitRelQuotient_mk _ (rational_smul_mk U) x
 
-/-- The orbit of the coset `x U` corresponds to the double coset of `x`. (Not a simp lemma, for the
-same reason as `TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk`.) -/
+/-- The orbit of the coset `x U` corresponds to the double coset of `x`. -/
+@[simp]
 theorem doubleCosetEquivOrbitRelQuotient_symm_mk (x : FiniteAdelicPoints R K H) :
     (doubleCosetEquivOrbitRelQuotient U).symm
         (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
