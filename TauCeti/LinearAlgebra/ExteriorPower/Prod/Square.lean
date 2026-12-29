@@ -307,7 +307,8 @@ theorem prodSquareMixedEquiv_symm_apply (x : prodSquareMixed R M N) :
   obtain ⟨h₁, h₂⟩ := mem_prodSquareMixed_iff.1 x.property
   rw [LinearEquiv.symm_apply_eq, Subtype.ext_iff, coe_prodSquareMixedEquiv_apply,
     wedgeTwo_map_inl_inr, LinearEquiv.eq_symm_apply]
-  exact Prod.ext h₁ (Prod.ext h₂ rfl)
+  exact Prod.ext ((prodSquareEquiv_apply_fst _).trans h₁)
+    (Prod.ext ((prodSquareEquiv_apply_snd_fst _).trans h₂) rfl)
 
 /-- An element of `⋀²(M × N)` lies in the mixed summand exactly when it is the image of some
 `t : M ⊗ N`. -/

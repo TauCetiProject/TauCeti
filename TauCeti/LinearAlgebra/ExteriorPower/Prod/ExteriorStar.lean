@@ -174,32 +174,30 @@ private theorem mem_range_map_iff_forall_wedgePairing {P₁ P₂ : Type*} [AddCo
     x ∈ LinearMap.range (map 2 g) ↔
       (∀ y ∈ prodSquareMixed R M N, wedgePairing vol hkk x y = 0) ∧
         ∀ b, wedgePairing vol hkk x (map 2 g b) = 0 := by
+  have hf (a : ⋀[R]^2 P₁) : map 2 f a ∈ prodSquareDiag R M N :=
+    hfg ▸ Submodule.mem_sup_left (LinearMap.mem_range_self _ a)
   have hg (b : ⋀[R]^2 P₂) : map 2 g b ∈ prodSquareDiag R M N :=
     hfg ▸ Submodule.mem_sup_right (LinearMap.mem_range_self _ b)
-  refine ⟨?_, fun ⟨hW, hgg⟩ ↦ ?_⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨(mem_prodSquareDiag_iff_forall_wedgePairing vol hkk).1 (hg b), fun b' ↦
-      wedgePairing_eq_zero_of_wedge_eq_zero vol hkk (wedge_map_map_eq_zero _ b b')⟩
-  have hx := (mem_prodSquareDiag_iff_forall_wedgePairing vol hkk).2 hW
-  rw [← hfg, Submodule.mem_sup] at hx
-  obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩ := hx
-  -- The `⋀²P₁`-component `⋀²f a` pairs to zero with everything.
-  suffices map 2 f a = 0 by
-    rw [this, zero_add]
-    exact LinearMap.mem_range_self _ b
-  have hf : map 2 f a ∈ prodSquareDiag R M N :=
-    hfg ▸ Submodule.mem_sup_left (LinearMap.mem_range_self _ a)
-  refine eq_zero_of_forall_wedgePairing_eq_zero vol hkk fun y ↦ ?_
-  obtain ⟨w, d, hw, hd, rfl⟩ :=
-    Submodule.codisjoint_iff_exists_add_eq.1 isCompl_prodSquareMixed_prodSquareDiag.codisjoint y
-  rw [← hfg, Submodule.mem_sup] at hd
-  obtain ⟨_, ⟨a', rfl⟩, _, ⟨b', rfl⟩, rfl⟩ := hd
-  have hb := hgg b'
-  rw [map_add, LinearMap.add_apply,
-    wedgePairing_eq_zero_of_wedge_eq_zero vol hkk (wedge_map_map_eq_zero _ b b'), add_zero] at hb
-  rw [map_add, map_add, (mem_prodSquareDiag_iff_forall_wedgePairing vol hkk).1 hf w hw,
-    wedgePairing_eq_zero_of_wedge_eq_zero vol hkk (wedge_map_map_eq_zero _ a a'), hb, zero_add,
-    zero_add]
+  have htop : prodSquareMixed R M N ⊔ (LinearMap.range (map 2 f) ⊔ LinearMap.range (map 2 g)) = ⊤ :=
+    hfg ▸ isCompl_prodSquareMixed_prodSquareDiag.sup_eq_top
+  rw [mem_iff_forall_wedgePairing_of_codisjoint vol hkk
+    (P' := prodSquareMixed R M N ⊔ LinearMap.range (map 2 f))
+    (Q := prodSquareMixed R M N ⊔ LinearMap.range (map 2 g)) (Q' := LinearMap.range (map 2 f))
+    (codisjoint_iff.2 (by rw [sup_comm, sup_assoc, htop]))
+    (codisjoint_iff.2 (by rw [sup_assoc, sup_comm (LinearMap.range (map 2 g)), htop]))]
+  · refine ⟨fun h ↦ ⟨fun y hy ↦ h y (Submodule.mem_sup_left hy), fun b ↦
+      h _ (Submodule.mem_sup_right (LinearMap.mem_range_self _ b))⟩, fun ⟨hW, hgg⟩ y hy ↦ ?_⟩
+    obtain ⟨w, hw, _, ⟨b, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hy
+    rw [map_add, hW w hw, hgg b, add_zero]
+  · rintro _ ⟨b, rfl⟩ y hy
+    obtain ⟨w, hw, _, ⟨b', rfl⟩, rfl⟩ := Submodule.mem_sup.1 hy
+    rw [map_add, wedge_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed (hg b) hw,
+      wedge_map_map_eq_zero, add_zero]
+  · rintro x hx _ ⟨a, rfl⟩
+    obtain ⟨w, hw, _, ⟨a', rfl⟩, rfl⟩ := Submodule.mem_sup.1 hx
+    rw [map_add, LinearMap.add_apply,
+      wedge_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag hw (hf a),
+      wedge_map_map_eq_zero, add_zero]
 
 /-- **The line `⋀²N` is the annihilator of the mixed summand and of `⋀²N`**: for free `M` and
 `N` with vanishing third exterior powers, `x ∈ ⋀²(M × N)` lies in the image of `⋀²N` exactly when
