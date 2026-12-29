@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Algebra.Vertex.Comparison.Jacobi
 public import TauCeti.Algebra.Vertex.Module.Simple
-public import Mathlib.LinearAlgebra.Complex.Module
 
 /-!
 # Stable subspaces in the weak-module comparison
 
-Exponent coefficients and native modes act on the same complex vector space.
+Exponent coefficients and native modes act on the same module over a commutative ring.
 The involution `j = -n - 1` identifies the subspaces stable under the two
 actions. Their restrictions agree as complete weak modules, and the original
 submodule inclusion intertwines all modes. Stability transports the nonzero
@@ -22,7 +21,8 @@ The restriction formulas and the two predicates use the conventions of the
 Apache-2.0 Lean VOA development of Fedor K. Popov and Leonardo Rastelli,
 revision `72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1`, and of _Vertex Operator
 Algebras in Lean_, v1.1, with Claude (Anthropic), Definitions 12.1, 12.4, and
-12.5, printed pages 569–570, 572, and 574. Integration aided by Muse Spark and Codex.
+12.5, printed pages 569–570, 572, and 574. The sources work over `ℂ`; the comparison here holds
+over any commutative ring. Integration aided by Muse Spark and Codex.
 -/
 
 public section
@@ -32,56 +32,53 @@ namespace TauCeti.VertexCoefficientComparison
 
 open scoped VertexOperator
 
-variable {V M : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup M] [Module ℂ M]
-
-/-- Complete exponent data for a weak module over the fixed formal vertex algebra. -/
-abbrev ExponentWeakModule (A : FormalVertexAxioms ℂ V) (M : Type*)
-    [AddCommGroup M] [Module ℂ M] :=
-  {Y : StateCoefficients ℂ V M // IsRegular Y ∧ HasExponentVacuum A Y ∧ HasExponentJacobi A Y}
+variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup M]
+  [Module R M]
 
 namespace ExponentWeakModule
 
-variable {A : FormalVertexAxioms ℂ V} (Y : ExponentWeakModule A M)
+variable {A : FormalVertexAxioms R V} (Y : ExponentWeakModule A M)
 
 /-- Every exponent coefficient preserves the specified linear subspace. -/
-def IsStable (p : Submodule ℂ M) : Prop :=
+def IsStable (p : Submodule R M) : Prop :=
   ∀ (a : V) (j : ℤ) (x : M), x ∈ p → Y.val a j x ∈ p
 
+/-- Stability is exactly closure under every exponent coefficient of every state. -/
+theorem isStable_iff (p : Submodule R M) :
+    Y.IsStable p ↔ ∀ (a : V) (j : ℤ) (x : M), x ∈ p → Y.val a j x ∈ p :=
+  Iff.rfl
+
 /-- The coefficient and native mode stability tests agree on the same subspace. -/
-theorem isStable_iff_native (p : Submodule ℂ M) :
+theorem isStable_iff_native (p : Submodule R M) :
     Y.IsStable p ↔ (exponentCoefficientsEquivWeakModule A Y).IsStable p := by
-  rw [FormalVertexAxioms.WeakModule.isStable_iff]
-  simp only [exponentCoefficientsEquivWeakModule_apply_field, ncoeff_toNativeFields]
+  rw [FormalVertexAxioms.WeakModule.isStable_iff, exponentCoefficientsEquivWeakModule_apply_field]
   constructor
   · intro h a n x hx
-    exact h a (-n - 1) x hx
+    simpa only [ncoeff_toNativeFields] using h a (-n - 1) x hx
   · intro h a j x hx
-    have hj : -(-j - 1) - 1 = j := by omega
-    simpa only [hj] using h a (-j - 1) x hx
+    rw [← coeff_toNativeFields Y.val Y.property.1, VertexOperator.coeff_eq_ncoeff]
+    exact h a (-j - 1) x hx
 
 /-- Carrier-preserving equivalence between coefficient-stable and mode-stable subspaces. -/
 def stableSubspaceEquiv :
-    {p : Submodule ℂ M // Y.IsStable p} ≃
-      {p : Submodule ℂ M // (exponentCoefficientsEquivWeakModule A Y).IsStable p} where
-  toFun p := ⟨p.val, (Y.isStable_iff_native p.val).mp p.property⟩
-  invFun p := ⟨p.val, (Y.isStable_iff_native p.val).mpr p.property⟩
-  left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
+    {p : Submodule R M // Y.IsStable p} ≃
+      {p : Submodule R M // (exponentCoefficientsEquivWeakModule A Y).IsStable p} :=
+  Equiv.subtypeEquivRight Y.isStable_iff_native
 
 /-- The forward comparison leaves the underlying subspace unchanged. -/
 @[simp]
-theorem stableSubspaceEquiv_apply_val (p : {p : Submodule ℂ M // Y.IsStable p}) :
+theorem stableSubspaceEquiv_apply_val (p : {p : Submodule R M // Y.IsStable p}) :
     (Y.stableSubspaceEquiv p).val = p.val := by
   rfl
 
 /-- The inverse comparison leaves the underlying subspace unchanged. -/
 @[simp]
 theorem stableSubspaceEquiv_symm_apply_val
-    (p : {p : Submodule ℂ M // (exponentCoefficientsEquivWeakModule A Y).IsStable p}) :
+    (p : {p : Submodule R M // (exponentCoefficientsEquivWeakModule A Y).IsStable p}) :
     (Y.stableSubspaceEquiv.symm p).val = p.val := by
   rfl
 
-variable (p : {p : Submodule ℂ M // Y.IsStable p})
+variable (p : {p : Submodule R M // Y.IsStable p})
 
 /-- Restrict the complete exponent weak-module structure to a stable subspace. -/
 def restrict : ExponentWeakModule A p.val :=
@@ -98,14 +95,15 @@ theorem toNative_restrict :
   (exponentCoefficientsEquivWeakModule A).apply_symm_apply _
 
 /-- The restricted exponent coefficient agrees after coercion with its ambient coefficient. -/
+@[simp]
 theorem coe_restrict_coeff (a : V) (j : ℤ) (x : p.val) :
     ((Y.restrict p).val a j x : M) = Y.val a j (x : M) := by
   unfold restrict
   simp only [exponentCoefficientsEquivWeakModule_symm_apply_val,
     LinearMap.toVertexExponentCoefficients_apply, VertexOperator.coeff_eq_ncoeff]
   rw [FormalVertexAxioms.WeakModule.coe_ncoeff_restrict_apply,
-    exponentCoefficientsEquivWeakModule_apply_field, ncoeff_toNativeFields]
-  rw [show -(-j - 1) - 1 = j by omega]
+    exponentCoefficientsEquivWeakModule_apply_field, ← VertexOperator.coeff_eq_ncoeff,
+    coeff_toNativeFields]
 
 /-- The submodule inclusion is a morphism for the transported weak-module structures. -/
 def restrictInclusion :
@@ -122,6 +120,11 @@ def restrictInclusion :
 theorem restrictInclusion_toLinearMap : (Y.restrictInclusion p).toLinearMap = p.val.subtype := by
   rfl
 
+/-- The transported morphism sends a vector of the stable subspace to itself in the ambient
+module. -/
+@[simp]
+theorem restrictInclusion_apply (x : p.val) : Y.restrictInclusion p x = (x : M) := (rfl)
+
 /-- The original inclusion intertwines every integer mode of every state. -/
 theorem restrictInclusion_map_mode (a : V) (n : ℤ) (x : p.val) :
     p.val.subtype ((((exponentCoefficientsEquivWeakModule A (Y.restrict p)).field a)[[n]]) x) =
@@ -130,7 +133,7 @@ theorem restrictInclusion_map_mode (a : V) (n : ℤ) (x : p.val) :
 
 /-- A nonzero coefficient module with no proper nonzero stable subspace is native-simple. -/
 theorem isSimple_iff :
-    (Nontrivial M ∧ ∀ p : {p : Submodule ℂ M // Y.IsStable p}, p.val = ⊥ ∨ p.val = ⊤) ↔
+    (Nontrivial M ∧ ∀ p : {p : Submodule R M // Y.IsStable p}, p.val = ⊥ ∨ p.val = ⊤) ↔
       (exponentCoefficientsEquivWeakModule A Y).IsSimple := by
   constructor
   · rintro ⟨hne, h⟩
@@ -141,18 +144,12 @@ theorem isSimple_iff :
 
 /-- Existence of a stable complement for every stable subspace is convention-independent. -/
 theorem exists_stable_complement_iff :
-    (∀ p : {p : Submodule ℂ M // Y.IsStable p},
-      ∃ q : {p : Submodule ℂ M // Y.IsStable p}, IsCompl p.val q.val) ↔
-    (∀ p : {p : Submodule ℂ M // (exponentCoefficientsEquivWeakModule A Y).IsStable p},
-      ∃ q : {p : Submodule ℂ M // (exponentCoefficientsEquivWeakModule A Y).IsStable p},
-        IsCompl p.val q.val) := by
-  constructor
-  · intro h p
-    obtain ⟨q, hq⟩ := h (Y.stableSubspaceEquiv.symm p)
-    exact ⟨Y.stableSubspaceEquiv q, hq⟩
-  · intro h p
-    obtain ⟨q, hq⟩ := h (Y.stableSubspaceEquiv p)
-    exact ⟨Y.stableSubspaceEquiv.symm q, hq⟩
+    (∀ p : {p : Submodule R M // Y.IsStable p},
+      ∃ q : {p : Submodule R M // Y.IsStable p}, IsCompl p.val q.val) ↔
+    (∀ p : {p : Submodule R M // (exponentCoefficientsEquivWeakModule A Y).IsStable p},
+      ∃ q : {p : Submodule R M // (exponentCoefficientsEquivWeakModule A Y).IsStable p},
+        IsCompl p.val q.val) :=
+  Y.stableSubspaceEquiv.forall_congr fun _ => Y.stableSubspaceEquiv.exists_congr fun _ => Iff.rfl
 
 end ExponentWeakModule
 
