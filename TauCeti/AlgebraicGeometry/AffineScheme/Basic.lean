@@ -164,11 +164,11 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   bijective after inverting `b`.
 * `TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom`: a commutative square of commutative rings
   gives a commutative square of their spectra.
-* `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for morphisms `f : X ⟶ T` and
-  `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and `T ⟶ Spec Γ(T, 𝒪)` a monomorphism, for
-  instance `T` quasi-affine, the fibre product of `f` and `g` is affine, with global sections
-  isomorphic to `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)`, and its projections induce the canonical ring maps
-  `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`.
+* `TauCeti.AlgebraicGeometry.exists_isAffine_isPullback_tensorProduct`: for morphisms
+  `f : X ⟶ T` and `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and `T ⟶ Spec Γ(T, 𝒪)` a
+  monomorphism, for instance `T` quasi-affine, the fibre product of `f` and `g` is affine, with
+  global sections isomorphic to `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)`, and its projections induce the
+  canonical ring maps `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`.
 -/
 
 public section
@@ -1220,8 +1220,8 @@ the canonical ring maps `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`. So `Z` is the
 product. The pushout structure on the tensor product and its two maps is Mathlib's
 `CommRingCat.isPushout_tensorProduct`, and `κ` compares it with the pushout formed by the global
 sections. -/
-theorem exists_affine_pair_comp_eq {S : Scheme.{u}} {T X Y : Over S} (f : X ⟶ T) (g : Y ⟶ T)
-    [Mono T.left.toSpecΓ] [IsAffine X.left] [IsAffine Y.left] :
+theorem exists_isAffine_isPullback_tensorProduct {S : Scheme.{u}} {T X Y : Over S}
+    (f : X ⟶ T) (g : Y ⟶ T) [Mono T.left.toSpecΓ] [IsAffine X.left] [IsAffine Y.left] :
     letI := f.left.appTop.hom.toAlgebra
     letI := g.left.appTop.hom.toAlgebra
     ∃ (Z : Over S) (_ : IsAffine Z.left) (p : Z ⟶ X) (q : Z ⟶ Y)

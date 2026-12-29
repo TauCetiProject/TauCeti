@@ -201,7 +201,7 @@ theorem isSheafFor_bigPresheaf_singleton_of_flat_of_surjective {T T' : Over S} (
   let A' := Γ(T'.left, ⊤)
   let M := Γ((pullback T.hom).obj F, ⊤)
   obtain ⟨Z, _, g₁, g₂, κ, hg, hκ₁, hκ₂⟩ :=
-    TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq f f
+    TauCeti.AlgebraicGeometry.exists_isAffine_isPullback_tensorProduct f f
   have hamitsur := lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq F f g₁ g₂ hg.w
     κ.toRingHom hκ₁ hκ₂
   let e := bigSectionsBaseChange F f
