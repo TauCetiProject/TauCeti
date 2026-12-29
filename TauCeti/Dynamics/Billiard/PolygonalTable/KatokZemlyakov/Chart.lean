@@ -398,6 +398,7 @@ private theorem sideInv_of_reflection_mem (hW : IsSideNhd s W) {w : ℂ} (hw : w
     exact congrArg _ (Subtype.ext (coe_toCarrier hw'))
 
 private theorem continuousOn_sideInv (hW : IsSideNhd s W) : ContinuousOn (sideInv g s) W := by
+  classical
   unfold sideInv
   refine ContinuousOn.if (fun w ⟨hw, hwT⟩ => ?_) ?_ ?_
   · -- On the frontier of the table both formulas give the same point over the side.

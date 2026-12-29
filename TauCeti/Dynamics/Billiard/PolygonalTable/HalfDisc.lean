@@ -257,8 +257,8 @@ structure IsHalfDisc (s : T.Side) (a : ℂ) (r ε : ℝ) : Prop where
   mem_sideInterior {z : ℂ} (hz : z ∈ ball a r) (h : ε * sideHeight s a z = 0) :
     z ∈ T.sideInterior s
 
-/-- If the table is a half-disc in a disc of positive radius about `a`, then `a` lies in the relative
-interior of the side. -/
+/-- If the table is a half-disc in a disc of positive radius about `a`, then `a` lies in the
+relative interior of the side. -/
 theorem IsHalfDisc.center_mem_sideInterior {s : T.Side} {a : ℂ} {r ε : ℝ} (h : IsHalfDisc s a r ε)
     (hr : 0 < r) : a ∈ T.sideInterior s :=
   h.mem_sideInterior (mem_ball_self hr) (by simp)
