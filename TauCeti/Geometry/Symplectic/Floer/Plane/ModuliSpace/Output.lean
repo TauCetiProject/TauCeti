@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.Plane.Action
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
-import TauCeti.Geometry.Symplectic.Floer.Plane.EnergyBound
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index

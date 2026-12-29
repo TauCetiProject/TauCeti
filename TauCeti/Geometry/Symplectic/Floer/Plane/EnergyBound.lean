@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.ODE.SuperlinearBound
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
@@ -43,7 +42,8 @@ proof shows that these actions cannot be large.
   (`TauCeti.SymplecticForm.exists_forall_abs_setIntegral_hamiltonianCurvature_closedBall_le`). If
   the actions of the loops converge, the identity on discs gives the energy of the whole plane
   (`TauCeti.SymplecticForm.`
-  `integrable_and_integral_floerEnergyDensity_eq_endSign_mul_sub`).
+  `integrable_and_integral_floerEnergyDensity_eq_endSign_mul_sub`). Both identities are proved in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Action`.
 * **The action grows at least quadratically.** On the end the action `y(s)` of the loop at height
   `s` has derivative `y'(s) = ∫ ‖∂_s u‖²`, for the norm of `ω` and `J`
   (`TauCeti.SymplecticForm.hasDerivAt_hamiltonianAction_slice`). A loop `x` in `B` satisfies
@@ -79,190 +79,11 @@ open Floer Floer.PSSPlane
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : ℝ → V → ℝ}
 
-/-! ### The energy over discs -/
+/-! ### The curvature over discs -/
 
-section Disc
-
-variable {p : PSSPlane} {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ} {u : ℝ × ℝ → V}
-
-omit [FiniteDimensional ℝ V] in
-/-- Along a map `u`, the components of a perturbation that is `H(t) dt` beyond the height `T₀` of
-the end and those of the perturbation of the PSS plane given by `H` have derivatives with the same
-integrals over the disc `‖w‖ ≤ exp (2πR)`, `R ≥ max T₀ 2`: their difference is supported there. -/
-private theorem setIntegral_fderiv_apply_sub_fderiv_perturbation_apply_eq_zero
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w) (hH : Periodic H 1)
-    (hHs : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 1 u) {R : ℝ} (hR : max T₀ 2 ≤ R) (v : ℂ)
-    (hv : ContDiff ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)) (e : ℝ × ℝ) :
-    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R)),
-      (fderiv ℝ (fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v) z e -
-        fderiv ℝ (fun z ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) (u z) v) z e) =
-      0 := by
-  set D := Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R))
-  have hDc : IsCompact D := Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-    (isCompact_closedBall _ _)
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have h1 : ContDiff ℝ 1 (fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v) :=
-    hv.comp (contDiff_id.prodMk hu)
-  have h2 : ContDiff ℝ 1 (fun z ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) (u z) v) :=
-    (contDiff_uncurry_perturbation (p := p) hH hHs v).comp (contDiff_id.prodMk hu)
-  have hsupp : ∀ z ∉ D, K (Complex.equivRealProdCLM.symm z) (u z) v -
-      p.perturbation H (Complex.equivRealProdCLM.symm z) (u z) v = 0 := fun z hz ↦ by
-    rw [p.eq_perturbation_of_exp_le_norm hKH hR (le_of_lt (by simpa [D] using hz)), sub_self]
-  have hzero := integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := volume)
-    (u := fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v -
-      p.perturbation H (Complex.equivRealProdCLM.symm z) (u z) v) (h1.sub h2)
-    (HasCompactSupport.intro hDc hsupp) e
-  simp only [fderiv_fun_sub (h1.differentiable one_ne_zero _) (h2.differentiable one_ne_zero _),
-    _root_.sub_apply] at hzero
-  refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ ?_).trans hzero
-  rw [← _root_.sub_apply, ← fderiv_fun_sub (h1.differentiable one_ne_zero _)
-    (h2.differentiable one_ne_zero _), fderiv_of_notMem_tsupport, _root_.zero_apply]
-  exact fun h ↦ hz (closure_minimal (support_subset_iff'.2 hsupp) hDc.isClosed h)
-
-/-- **The energy identity on discs of a plane with a cylindrical end.** Let `K` be a `C¹`
-perturbation on the plane that is `H(t) dt` beyond the height `T₀` of the end, for a one-periodic
-Hamiltonian `H`, and let `u` be a `C²` map. For `R ≥ max T₀ 2`, the Floer energy of `u` over the
-disc `D_R = {‖w‖ ≤ exp (2πR)}` is `ε` times the action of the loop `t ↦ u(φ(ε R, t))` along the
-boundary circle, minus the integrated curvature over the disc, for the end lift `φ` and the sign
-`ε` of the end. No condition is imposed on `K` inside the disc. This extends
-`integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction`, the
-case of the perturbation of the PSS plane given by `H`. -/
-theorem integral_floerEnergyDensity_closedBall_eq_endSign_mul_hamiltonianAction_sub
-    (ω : SymplecticForm V)
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w) (hH : Periodic H 1)
-    (hKs : ContDiff ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hu : ContDiff ℝ 2 u) {R : ℝ} (hR : max T₀ 2 ≤ R) :
-    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R)),
-        ω.floerEnergyDensity (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      p.endSign * ω.hamiltonianAction H
-          (fun t ↦ (u ∘ realChart p.cylindricalEndLift) (p.endSign * R, t)) -
-        ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R)),
-          ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  set D := Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R))
-  have hDc : IsCompact D := Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-    (isCompact_closedBall _ _)
-  have hHs : ContDiff ℝ 1 (uncurry H) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt
-  have hu1 : ContDiff ℝ 1 u := hu.of_le one_le_two
-  -- The components of `K` and those of the model perturbation have the same boundary terms.
-  have hsi := setIntegral_fderiv_apply_sub_fderiv_perturbation_apply_eq_zero hKH hH hHs hu1 hR 1 hKs
-    stdComplexLineImag
-  have hti := setIntegral_fderiv_apply_sub_fderiv_perturbation_apply_eq_zero hKH hH hHs hu1 hR
-    Complex.I hKt stdComplexLineReal
-  have hP (v : ℂ) := contDiff_uncurry_perturbation (p := p) hH hHs v
-  have hdc {f : ℝ × ℝ → V → ℝ} (hf : ContDiff ℝ 1 (uncurry f)) (e : ℝ × ℝ) :
-      Continuous fun z ↦ fderiv ℝ (fun z ↦ f z (u z)) z e :=
-    ((hf.comp (contDiff_id.prodMk hu1)).continuous_fderiv one_ne_zero).clm_apply continuous_const
-  have hint {f : ℝ × ℝ → ℝ} (hf : Continuous f) : IntegrableOn f D :=
-    hf.continuousOn.integrableOn_compact hDc
-  -- So the energy of `K` plus its curvature has the integral it has for the model perturbation.
-  have hmodel :=
-    integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction
-      (p := p) ω hH hHs hu ((le_max_right _ _).trans hR)
-  rw [← ω.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall (p := p) hH hHs u
-    ((le_max_right _ _).trans hR)] at hmodel
-  have hloop : (fun t ↦ (u ∘ realChart p.cylindricalEndLift) (p.endSign * R, t)) =
-      fun t : ℝ ↦ u (Complex.equivRealProdCLM
-        (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))) := funext fun t ↦ by
-    simp [TauCeti.Complex.realChart_apply, Complex.equivRealProdCLM_symm_apply]
-  have hcK := hint (ω.continuous_hamiltonianCurvature_comp hu.continuous hKs hKt)
-  have hcP := hint (ω.continuous_hamiltonianCurvature_comp hu.continuous (hP 1) (hP Complex.I))
-  have hEc := continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ
-    hu1.contDiffOn (by simpa using hKs.contDiffOn) (by simpa using hKt.contDiffOn))
-  have hEP := hint (continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ
-    hu1.contDiffOn (by simpa using (hP 1).contDiffOn) (by simpa using (hP Complex.I).contDiffOn)))
-  have hpt (z : ℝ × ℝ) := ω.floerEnergyDensity_eq (z := z) (hu1.differentiable one_ne_zero z)
-    (hKs.differentiable one_ne_zero (z, u z)) (hKt.differentiable one_ne_zero (z, u z))
-  have hpt' (z : ℝ × ℝ) := ω.floerEnergyDensity_eq (z := z) (hu1.differentiable one_ne_zero z)
-    ((hP 1).differentiable one_ne_zero (z, u z))
-    ((hP Complex.I).differentiable one_ne_zero (z, u z))
-  have hkey := integral_sub
-    (hint ((hdc hKt stdComplexLineReal).sub (hdc (hP Complex.I) stdComplexLineReal)))
-    (hint ((hdc hKs stdComplexLineImag).sub (hdc (hP 1) stdComplexLineImag)))
-  simp only [Pi.sub_apply] at hkey
-  rw [hti, hsi, sub_zero] at hkey
-  have hsum := integral_sub ((hint hEc).add hcK) (hEP.add hcP)
-  simp only [Pi.add_apply] at hsum
-  have hdiff := hsum.symm.trans ((integral_congr_ae (.of_forall fun z ↦ by
-    simp only [hpt, hpt']
-    ring)).trans hkey)
-  rw [hloop]
-  linarith [integral_add (hint hEc) hcK, integral_add hEP hcP]
-
-end Disc
-
-section Bound
+section Curvature
 
 variable {p : PSSPlane} {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ} {B : Set V}
-
-/-- **The energy of a plane with a cylindrical end.** Let `K` be a `C¹` perturbation on the plane
-that is `H(t) dt` beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H`, and let `u`
-be a `C²` solution of the Floer equation `(du - X_K)^{0,1} = 0` on the plane, for almost complex
-structures `J(z)` tamed by `ω`. If the actions of the loops `t ↦ u(φ(ε R, t))` along the end tend to
-`a` as `R → ∞`, then the energy density of `u` is integrable, and the energy is
-
-`E(u) = ε a - ∫_ℂ R_K(u)`,
-
-for the end lift `φ` and the sign `ε` of the end. In particular the right-hand side is nonnegative.
-For the perturbation of the PSS plane given by `H`, the energy as an integral with values in
-`[0, ∞]` is computed in
-`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`. -/
-theorem integrable_and_integral_floerEnergyDensity_eq_endSign_mul_sub
-    (ω : SymplecticForm V)
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w) (hH : Periodic H 1)
-    (hKs : ContDiff ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u) {J : ℝ × ℝ → AlmostComplexStructure V}
-    (hJ : ∀ z, ω.Tames (J z))
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
-    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H
-      (fun t ↦ (u ∘ realChart p.cylindricalEndLift) (p.endSign * R, t))) atTop (𝓝 a)) :
-    Integrable (ω.floerEnergyDensity (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∧
-      ∫ z, ω.floerEnergyDensity (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-        p.endSign * a -
-          ∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have hHs : ContDiff ℝ 1 (uncurry H) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt
-  have hEc := continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ
-    (hu.of_le one_le_two).contDiffOn (by simpa using hKs.contDiffOn)
-    (by simpa using hKt.contDiffOn))
-  -- The curvature is supported in a disc, so the energies of the discs `D_R` converge.
-  have hlim : Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
-      Metric.closedBall 0 (Real.exp (2 * Real.pi * R)), ω.floerEnergyDensity
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) atTop
-      (𝓝 (p.endSign * a -
-        ∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))) := by
-    refine ((ha.const_mul p.endSign).sub_const _).congr' <|
-      (eventually_ge_atTop (max T₀ 2)).mono fun R hR ↦ ?_
-    beta_reduce
-    rw [ω.integral_floerEnergyDensity_closedBall_eq_endSign_mul_hamiltonianAction_sub hKH hH hKs hKt
-      hu hR, setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ ?_]
-    have hz' : Real.exp (2 * Real.pi * R) < ‖Complex.equivRealProdCLM.symm z‖ := by simpa using hz
-    exact ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH hHs
-      (lt_of_le_of_lt (by gcongr) hz') _
-  have hae : AECover volume atTop fun R : ℝ ↦ Complex.equivRealProdCLM.symm ⁻¹'
-      Metric.closedBall (0 : ℂ) (Real.exp (2 * Real.pi * R)) :=
-    aecover_preimage_closedBall Complex.equivRealProdCLM.symm.continuous
-      (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos))
-  have hE0 := ae_of_all volume fun z ↦ ω.floerEnergyDensity_nonneg (hJ z) (hfl z)
-  have hEi (R : ℝ) := hEc.continuousOn.integrableOn_compact (μ := volume)
-    (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-      (isCompact_closedBall (0 : ℂ) (Real.exp (2 * Real.pi * R))))
-  exact ⟨hae.integrable_of_integral_tendsto_of_nonneg_ae _ hEi hE0 hlim,
-    hae.integral_eq_of_tendsto_of_nonneg_ae _ hE0 hEi hlim⟩
 
 /-- **The integrated curvature over discs is uniformly bounded.** Let `K` be a `C¹` perturbation on
 the plane that is `H(t) dt` beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H`,
@@ -303,7 +124,7 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_closedBall_le (ω : S
     rintro z ⟨-, hz⟩
     exact ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH hHs (by simpa [D] using hz) _
 
-end Bound
+end Curvature
 
 section Energy
 

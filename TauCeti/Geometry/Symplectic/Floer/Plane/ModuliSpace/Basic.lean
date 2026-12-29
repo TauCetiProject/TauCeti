@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Plane.EnergyBound
+import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -60,7 +61,7 @@ planes the conditions at the end are stable.
 public section
 
 open Filter Function MeasureTheory Set Topology
-open TauCeti.Complex (realChart contDiff_realChart)
+open TauCeti.Complex (realChart realChart_mk)
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
@@ -222,8 +223,7 @@ namespace IsFloerPlane
 tend to the action of the orbit. Let `K` be `C³` and equal to `H(t) dt` beyond the height `T₀` of
 the end, for a `1`-periodic Hamiltonian `H`. Let `J(z, x)` be `C²`, tamed by `ω` for `x` in a
 compact set `B`, and equal to `J_e(t, x)` beyond `T₀` in the end lift. The orbits of `H` may be
-degenerate: a finite-energy solution converges to an orbit along a sequence of heights, with
-convergence of the actions along the whole end, and that orbit is the uniform limit of the loops. -/
+degenerate, and finite energy is not assumed. -/
 theorem hasDerivAt_and_tendsto_hamiltonianAction
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
@@ -240,36 +240,29 @@ theorem hasDerivAt_and_tendsto_hamiltonianAction
   have hKH' : ∀ w x, w ≠ 0 → T₀ ≤ positive.endSign * (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w := by simpa using hKH
   obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
-  have hHd (t : ℝ) : Differentiable ℝ (H t) :=
-    (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hud := hu.contDiff.differentiable one_ne_zero
   obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le (ω := ω) hB
     hJe.continuous.continuousOn hJeper fun t x hx ↦ by
       simpa only [hJeq (T₀, t) le_rfl] using
         hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
   obtain ⟨E, hE⟩ := ω.exists_forall_lintegral_floerEnergyDensity_le_of_isCompact hKH hH hB hJt hJeq
     hKs hKt hJ
-  -- Read in the end lift, `u` is a half-cylinder of finite energy, so it has an asymptotic orbit.
-  obtain ⟨y, -, hy, ⟨σ, -, hσ, hσy⟩, hA⟩ :=
-    exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer (ω := ω) (a := T₀)
-      (u := u ∘ realChart positive.cylindricalEndLift)
-      (J := fun ζ ↦ Je ζ.2 ((u ∘ realChart positive.cylindricalEndLift) ζ))
-      (hHs.of_le (by norm_num)) hH
-      ((contDiff_of_contDiff (ℓ := 2) hKs hKt hJ hu).comp
-        (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn
-      (fun s _ ↦ periodic_comp_realChart_cylindricalEndLift positive u s) hB
-      (fun _ _ _ ↦ hu.mem _) hc (fun ζ _ v ↦ (hcM ζ.2 _ (hu.mem _) v).1)
-      (fun ζ _ v ↦ (hcM ζ.2 _ (hu.mem _) v).2)
-      (fun ζ hζ ↦ by
-        have hζ' : T₀ ≤ ζ.1 := le_of_lt hζ.1
-        rw [← hJeq ζ hζ']
-        exact isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift hKH' hH
-          (by simpa using hζ') (hud _) (hHd _ _) (hu.isComplexLinearMap _))
-      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-        ((setLIntegral_floerEnergyDensity_comp_realChart_cylindricalEndLift_le hKH' hH
-          measurableSet_Ioi (fun s hs ↦ by simpa using le_of_lt hs) (fun _ _ ↦ mem_univ _)
-          (fun _ _ ↦ hud _) fun _ _ ↦ hHd _ _).trans ((setLIntegral_univ _).trans_le
-            (hE u hu.contDiff hu.mem hu.isComplexLinearMap))))
+  -- The bounds on `Je` are bounds on `J` along `u` at the points of the end of height above `T₀`.
+  have hJu (z : ℝ × ℝ) (hz : Real.exp (2 * Real.pi * T₀) < ‖Complex.equivRealProdCLM.symm z‖)
+      (v : V) : c * ‖v‖ ^ 2 ≤ ω v (J z (u z) v) ∧ ‖J z (u z) v‖ ≤ M * ‖v‖ := by
+    obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+    rw [hJeq ζ (by simpa using hζ.le)]
+    exact hcM ζ.2 _ (hu.mem _) v
+  -- The energy of `u` is finite, so its loops converge to an orbit along a sequence of heights, and
+  -- their actions converge. That orbit is the uniform limit `x` of the loops.
+  obtain ⟨y, -, hy, ⟨σ, hσ, hσy⟩, hA⟩ :=
+    exists_periodic_hasDerivAt_tendsto_hamiltonianAction_cylindricalEndLift_of_floer (ω := ω)
+      (p := positive) (J := fun z ↦ J z (u z)) hKH' hH (hHs.of_le (by norm_num))
+      (contDiff_of_contDiff (ℓ := 2) hKs hKt hJ hu).contDiffOn hB (fun z _ ↦ hu.mem z) hc
+      (fun z hz v ↦ (hJu z hz v).1) (fun z hz v ↦ (hJu z hz v).2)
+      (fun z _ ↦ hu.isComplexLinearMap z)
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
+        (hE u hu.contDiff hu.mem hu.isComplexLinearMap)))
+  simp only [endSign_positive, one_mul, ← realChart_mk] at hσy hA
   obtain rfl : x = y := funext fun t ↦
     tendsto_nhds_unique ((hu.tendstoUniformly.tendsto_at t).comp hσ) (hσy.tendsto_at t)
   exact ⟨hy, hA⟩

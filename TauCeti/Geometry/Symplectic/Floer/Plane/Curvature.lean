@@ -958,8 +958,10 @@ private theorem intervalIntegral_realChart {X : Type*} {H : ℝ → X → ℝ} (
   simp only [realChart_apply, Complex.equivRealProdCLM_symm_apply]
   exact hper.intervalIntegral_neg_div_two_eq
 
-/-- In end coordinates, the curvature of the perturbation along `u`, times the Jacobian of the end
-lift, is `ε β'(ε s - 1) H(t)`. -/
+/-- **The curvature of a PSS plane in end coordinates.** Let `K` be the perturbation of a PSS plane
+given by a period-one `C¹` Hamiltonian `H` on a manifold with a two-form. At the point `φ(s, t)` of
+the plane and the target point `x`, the curvature of `K` times the Jacobian of the end lift `φ` at
+`(s, t)` is `ε β'(ε s - 1) H(t, x)`, for the sign `ε` of the end and the smooth transition `β`. -/
 theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℝ × ℝ) (x : M) :
     (fderiv ℝ (realChart p.cylindricalEndLift) w).det * ω.hamiltonianCurvature
