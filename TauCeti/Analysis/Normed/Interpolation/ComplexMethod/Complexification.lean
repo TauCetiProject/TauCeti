@@ -17,7 +17,7 @@ normed spaces, take a compatible couple `(Y₀, Y₁)` of complex normed spaces 
 `J₀ : X₀ → Y₀`, `J₁ : X₁ → Y₁` that agree on the intersection. For any such data,
 `TauCeti.CompatibleCouple.ComplexMethodSpace.realInterClosure` is the closure of the image of
 `X₀ ∩ X₁` in `[Y₀, Y₁]_θ`, a real subspace with the inherited norm, complete when `Y₀` and `Y₁`
-are. The image of `X₀ ∩ X₁` is dense in it, through the bundled inclusion
+are. The image of `X₀ ∩ X₁` is dense in it, under the bundled canonical map
 `TauCeti.CompatibleCouple.ComplexMethodSpace.interToRealInterClosure`.
 
 When `J₀`, `J₁` are complexification inclusions, that is, `Y₀`, `Y₁` are complexifications of
@@ -116,7 +116,8 @@ theorem realInterClosure_le_iff {S : Submodule ℝ (D.ComplexMethodSpace θ)}
   rintro _ ⟨x, rfl⟩
   exact h x
 
-/-- The inclusion of the real intersection `X₀ ∩ X₁` into the real interpolation space. -/
+/-- The canonical map of the real intersection `X₀ ∩ X₁` into the real interpolation space:
+`ofInter θ` applied to the image under `J₀`, `J₁`. -/
 def interToRealInterClosure : C.inter →L[ℝ] realInterClosure θ J₀ J₁ hJ :=
   (((ofInter θ).restrictScalars ℝ) ∘L interOfReal J₀ J₁ hJ).codRestrict _ fun x ↦ by
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
@@ -138,13 +139,14 @@ theorem denseRange_interToRealInterClosure : DenseRange (interToRealInterClosure
 variable {θ J₀ J₁}
 
 /-- **The interpolation inequality** on the real intersection:
-`‖x‖_θ ≤ ‖J₀ x‖_{Y₀} ^ (1 - θ) ‖J₁ x‖_{Y₁} ^ θ` for `x ∈ X₀ ∩ X₁` and `0 ≤ θ ≤ 1`. -/
-theorem norm_interToRealInterClosure_le_rpow_mul_rpow (hθ : θ ∈ Icc 0 1) (x : C.inter) :
+`‖x‖_θ ≤ ‖J₀ x‖_{Y₀} ^ (1 - θ) ‖J₁ x‖_{Y₁} ^ θ` for `x ∈ X₀ ∩ X₁`. For `θ` outside `[0, 1]`
+the left-hand side is zero. -/
+theorem norm_interToRealInterClosure_le_rpow_mul_rpow (x : C.inter) :
     ‖interToRealInterClosure θ J₀ J₁ hJ x‖ ≤
       ‖J₀ (C.interFst x)‖ ^ (1 - θ) * ‖J₁ (C.interSnd x)‖ ^ θ := by
   rw [← Submodule.norm_coe, coe_interToRealInterClosure, ← interFst_interOfReal J₀ J₁ hJ,
     ← interSnd_interOfReal J₀ J₁ hJ]
-  exact norm_ofInter_le_rpow_mul_rpow hθ _
+  exact norm_ofInter_le_rpow_mul_rpow θ _
 
 end RealInterClosure
 
@@ -178,10 +180,6 @@ since an element of an intersection is determined by its first coordinate.) -/
 theorem map_mem_realInterClosure {u : D.ComplexMethodSpace θ}
     (hu : u ∈ realInterClosure θ J₀ J₁ hJ) :
     map θ S₀ S₁ hS u ∈ realInterClosure θ J₀' J₁' hJ' := by
-  by_cases hθ : θ ∉ Icc 0 1
-  · rw [eq_zero_of_notMem hθ (map θ S₀ S₁ hS u)]
-    exact zero_mem _
-  rw [not_not] at hθ
   let f : D.ComplexMethodSpace θ →L[ℝ] D'.ComplexMethodSpace θ :=
     (map θ S₀ S₁ hS).restrictScalars ℝ
   -- `f` maps the generating range into the target generating range, hence closures to closures
@@ -194,7 +192,7 @@ theorem map_mem_realInterClosure {u : D.ComplexMethodSpace θ}
     refine ⟨x', ?_⟩
     simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp,
       Function.comp_apply, ContinuousLinearMap.coe_restrictScalars', f]
-    refine (map_ofInter S₀ S₁ hS hθ ?_).symm
+    refine (map_ofInter S₀ S₁ hS ?_).symm
     rw [interFst_interOfReal, interFst_interOfReal, hST₀, interFst_apply]
   exact ((Submodule.topologicalClosure_map f _).trans
     (Submodule.topologicalClosure_mono hgen)) (Submodule.mem_map_of_mem hu)
@@ -217,29 +215,29 @@ theorem coe_realInterClosureMap (u : realInterClosure θ J₀ J₁ hJ) :
   rw [realInterClosureMap, ContinuousLinearMap.coe_restrict_apply,
     ContinuousLinearMap.coe_restrictScalars']
 
-/-- On the real intersection, `realInterClosureMap` sends `x` to any `x'` with first coordinate
-`T₀ x`. -/
-theorem realInterClosureMap_interToRealInterClosure (hθ : θ ∈ Icc 0 1) {x : C.inter}
+/-- `realInterClosureMap` sends the image of `x ∈ X₀ ∩ X₁` under the canonical map
+`interToRealInterClosure` to the image of any `x'` with first coordinate `T₀ x`. -/
+theorem realInterClosureMap_interToRealInterClosure {x : C.inter}
     {x' : C'.inter} (hx : C'.interFst x' = T₀ (C.interFst x)) :
     realInterClosureMap θ hJ hJ' S₀ S₁ hS T₀ T₁ hT hST₀ (interToRealInterClosure θ J₀ J₁ hJ x) =
       interToRealInterClosure θ J₀' J₁' hJ' x' := by
   refine Subtype.ext ?_
   rw [coe_realInterClosureMap, coe_interToRealInterClosure, coe_interToRealInterClosure]
-  refine map_ofInter S₀ S₁ hS hθ ?_
+  refine map_ofInter S₀ S₁ hS ?_
   rw [interFst_interOfReal, interFst_interOfReal, hx, hST₀]
 
 /-- The map of real interpolation spaces induced by `S₀`, `S₁` has norm at most
 `‖S₀‖ ^ (1 - θ) ‖S₁‖ ^ θ`. -/
-theorem norm_realInterClosureMap_le (hθ : θ ∈ Icc 0 1) (u : realInterClosure θ J₀ J₁ hJ) :
+theorem norm_realInterClosureMap_le (u : realInterClosure θ J₀ J₁ hJ) :
     ‖realInterClosureMap θ hJ hJ' S₀ S₁ hS T₀ T₁ hT hST₀ u‖ ≤ ‖S₀‖ ^ (1 - θ) * ‖S₁‖ ^ θ * ‖u‖ := by
   rw [← Submodule.norm_coe, ← Submodule.norm_coe, coe_realInterClosureMap]
-  exact (map θ S₀ S₁ hS).le_of_opNorm_le (opNorm_map_le_opNorm S₀ S₁ hS hθ) u.val
+  exact (map θ S₀ S₁ hS).le_of_opNorm_le (opNorm_map_le_opNorm S₀ S₁ hS) u.val
 
 /-- The operator norm form of `norm_realInterClosureMap_le`. -/
-theorem opNorm_realInterClosureMap_le (hθ : θ ∈ Icc 0 1) :
+theorem opNorm_realInterClosureMap_le :
     ‖realInterClosureMap θ hJ hJ' S₀ S₁ hS T₀ T₁ hT hST₀‖ ≤ ‖S₀‖ ^ (1 - θ) * ‖S₁‖ ^ θ :=
   ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    (norm_realInterClosureMap_le S₀ S₁ hS T₀ T₁ hT hST₀ hθ)
+    (norm_realInterClosureMap_le S₀ S₁ hS T₀ T₁ hT hST₀)
 
 end Map
 
@@ -343,39 +341,42 @@ theorem realInterClosureEquiv_symm_apply (u : realInterClosure θ J₀' J₁' hJ
     rw [coe_realInterClosureEquiv_symm, mapEquiv_symm_apply]
     exact (coe_realInterClosureMap _ _ _ _ _ _ _ _).symm
 
-/-- On the real intersection, the isomorphism of real interpolation spaces is the identity of
-`X₀ ∩ X₁`. -/
-theorem realInterClosureEquiv_interToRealInterClosure (hθ : θ ∈ Icc 0 1) (x : C.inter) :
+/-- The isomorphism of real interpolation spaces sends the image of `x ∈ X₀ ∩ X₁` under the
+canonical map `interToRealInterClosure` for `J₀`, `J₁` to its image under the one for `J₀'`,
+`J₁'`. -/
+@[simp]
+theorem realInterClosureEquiv_interToRealInterClosure (x : C.inter) :
     realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀ (interToRealInterClosure θ J₀ J₁ hJ x) =
       interToRealInterClosure θ J₀' J₁' hJ' x := by
   rw [realInterClosureEquiv_apply]
-  exact realInterClosureMap_interToRealInterClosure _ _ _ _ _ _ _ hθ rfl
+  exact realInterClosureMap_interToRealInterClosure _ _ _ _ _ _ _ rfl
 
-/-- On the real intersection, the inverse isomorphism of real interpolation spaces is the identity
-of `X₀ ∩ X₁`. -/
-theorem realInterClosureEquiv_symm_interToRealInterClosure (hθ : θ ∈ Icc 0 1) (x : C.inter) :
+/-- The inverse isomorphism of real interpolation spaces sends the image of `x ∈ X₀ ∩ X₁` under
+the canonical map `interToRealInterClosure` for `J₀'`, `J₁'` to its image under the one for `J₀`,
+`J₁`. -/
+@[simp]
+theorem realInterClosureEquiv_symm_interToRealInterClosure (x : C.inter) :
     (realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀).symm
         (interToRealInterClosure θ J₀' J₁' hJ' x) =
       interToRealInterClosure θ J₀ J₁ hJ x := by
-  rw [ContinuousLinearEquiv.symm_apply_eq,
-    realInterClosureEquiv_interToRealInterClosure hθ]
+  rw [ContinuousLinearEquiv.symm_apply_eq, realInterClosureEquiv_interToRealInterClosure]
 
 /-- The isomorphism of real interpolation spaces induced by endpoint isomorphisms `e₀`, `e₁` has
 norm at most `‖e₀‖ ^ (1 - θ) ‖e₁‖ ^ θ`. -/
-theorem norm_realInterClosureEquiv_le (hθ : θ ∈ Icc 0 1) (u : realInterClosure θ J₀ J₁ hJ) :
+theorem norm_realInterClosureEquiv_le (u : realInterClosure θ J₀ J₁ hJ) :
     ‖realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀ u‖ ≤
       ‖(e₀ : Y₀ →L[ℂ] Y₀')‖ ^ (1 - θ) * ‖(e₁ : Y₁ →L[ℂ] Y₁')‖ ^ θ * ‖u‖ := by
   rw [realInterClosureEquiv_apply]
-  exact norm_realInterClosureMap_le _ _ _ _ _ _ _ hθ u
+  exact norm_realInterClosureMap_le _ _ _ _ _ _ _ u
 
 /-- The inverse of the isomorphism of real interpolation spaces induced by `e₀`, `e₁` has norm at
 most `‖e₀⁻¹‖ ^ (1 - θ) ‖e₁⁻¹‖ ^ θ`. -/
-theorem norm_realInterClosureEquiv_symm_le (hθ : θ ∈ Icc 0 1)
+theorem norm_realInterClosureEquiv_symm_le
     (u : realInterClosure θ J₀' J₁' hJ') :
     ‖(realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀).symm u‖ ≤
       ‖(e₀.symm : Y₀' →L[ℂ] Y₀)‖ ^ (1 - θ) * ‖(e₁.symm : Y₁' →L[ℂ] Y₁)‖ ^ θ * ‖u‖ := by
   rw [realInterClosureEquiv_symm_apply]
-  exact norm_realInterClosureMap_le _ _ _ _ _ _ _ hθ u
+  exact norm_realInterClosureMap_le _ _ _ _ _ _ _ u
 
 end Equiv
 
@@ -398,20 +399,21 @@ abbrev realComplexMethod (θ : ℝ) : Submodule ℝ (C.complexify.ComplexMethodS
   realInterClosure θ (Complexification.ofRealLI X₀).toContinuousLinearMap
     (Complexification.ofRealLI X₁).toContinuousLinearMap C.complexify_embed₀_ofRealLI_interFst
 
-/-- The inclusion of `X₀ ∩ X₁` into the complex interpolation space of the real couple, with
-dense range by `ComplexMethodSpace.denseRange_interToRealInterClosure`. -/
+/-- The canonical map of `X₀ ∩ X₁` into the complex interpolation space of the real couple (an
+inclusion for `0 ≤ θ ≤ 1`), with dense range by
+`ComplexMethodSpace.denseRange_interToRealInterClosure`. -/
 abbrev interToRealComplexMethod (θ : ℝ) : C.inter →L[ℝ] C.realComplexMethod θ :=
   interToRealInterClosure θ _ _ C.complexify_embed₀_ofRealLI_interFst
 
 variable {C}
 
 /-- **The interpolation inequality** on the real intersection:
-`‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁` and `0 ≤ θ ≤ 1`. -/
-theorem norm_interToRealComplexMethod_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1)
-    (x : C.inter) :
+`‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`. For `θ` outside `[0, 1]` the
+left-hand side is zero. -/
+theorem norm_interToRealComplexMethod_le_rpow_mul_rpow {θ : ℝ} (x : C.inter) :
     ‖C.interToRealComplexMethod θ x‖ ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ := by
   simpa using norm_interToRealInterClosure_le_rpow_mul_rpow
-    C.complexify_embed₀_ofRealLI_interFst hθ x
+    C.complexify_embed₀_ofRealLI_interFst x
 
 variable {X₀' X₁' V' : Type*} [NormedAddCommGroup X₀'] [NormedSpace ℝ X₀']
   [NormedAddCommGroup X₁'] [NormedSpace ℝ X₁'] [AddCommGroup V'] [Module ℝ V'] [TopologicalSpace V']
@@ -430,18 +432,18 @@ abbrev realComplexMethodMap (θ : ℝ) : C.realComplexMethod θ →L[ℝ] C'.rea
 /-- **Exact interpolation for real couples.** The map of complex interpolation spaces induced by
 real maps `T₀`, `T₁` has norm at most `‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ`, with no loss in the passage to
 complex scalars. -/
-theorem norm_realComplexMethodMap_le {θ : ℝ} (hθ : θ ∈ Icc 0 1) (u : C.realComplexMethod θ) :
+theorem norm_realComplexMethodMap_le {θ : ℝ} (u : C.realComplexMethod θ) :
     ‖realComplexMethodMap T₀ T₁ hT θ u‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ * ‖u‖ := by
   simpa only [ContinuousLinearMap.norm_complexify] using
     norm_realInterClosureMap_le T₀.complexify T₁.complexify
-      (complexify_fstToSum_complexify_interFst T₀ T₁ hT) T₀ T₁ hT _ hθ u
+      (complexify_fstToSum_complexify_interFst T₀ T₁ hT) T₀ T₁ hT _ u
 
 /-- The operator norm form of `norm_realComplexMethodMap_le`. -/
-theorem opNorm_realComplexMethodMap_le {θ : ℝ} (hθ : θ ∈ Icc 0 1) :
+theorem opNorm_realComplexMethodMap_le (θ : ℝ) :
     ‖realComplexMethodMap T₀ T₁ hT θ‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ := by
   simpa only [ContinuousLinearMap.norm_complexify] using
     opNorm_realInterClosureMap_le T₀.complexify T₁.complexify
-      (complexify_fstToSum_complexify_interFst T₀ T₁ hT) T₀ T₁ hT _ hθ
+      (complexify_fstToSum_complexify_interFst T₀ T₁ hT) T₀ T₁ hT _
 
 end Complexify
 

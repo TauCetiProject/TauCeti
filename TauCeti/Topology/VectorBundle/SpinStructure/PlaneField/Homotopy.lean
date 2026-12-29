@@ -23,7 +23,8 @@ continuous nowhere vanishing section `V` has a `Spinᶜ` structure `𝔰(V)`
 unit sections `R` and `R'` this is homotopy invariance of the `Spinᶜ` structure of an oriented plane
 field, a homotopy of oriented plane fields being a homotopy of their unit normals
 (`nonempty_planeFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`). There is also a version over
-a subset of `X` (`nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`).
+a subset `A` of `X`, for the pullbacks along continuous maps from paracompact R₁ spaces with values
+in `A` (`nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`).
 These names are in the namespace `TauCeti.OrthonormalFrameBundle`.
 
 **The proof.** A homotopy `H` from `V` to `W` is a nowhere vanishing section of the pullback
@@ -41,7 +42,7 @@ In the namespace `TauCeti.OrthonormalFrameBundle`:
   `nonempty_planeFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`: homotopy invariance for
   nowhere vanishing vector fields and for oriented plane fields.
 * `nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn`: sections homotopic
-  over `A ⊆ X` have equivalent `Spinᶜ` structures over `A`.
+  over `A ⊆ X` have equivalent `Spinᶜ` structures over every paracompact R₁ space mapping to `A`.
 
 ## References
 
@@ -136,29 +137,29 @@ theorem nonempty_planeFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn
 
 end Cylinder
 
-/-- **Vector fields homotopic over a subset have equivalent `Spinᶜ` structures there.** Let `V` and
-`W` be continuous nowhere vanishing sections of an oriented rank-three bundle over `X`, homotopic
-through sections without zeros over a paracompact R₁ subspace `A` of `X`. Then the restrictions to
-`A` of the `Spinᶜ` structures of `V` and `W` are equivalent. -/
+/-- **Vector fields homotopic over a subset have equivalent `Spinᶜ` structures over it.** Let `V`
+and `W` be continuous nowhere vanishing sections of an oriented rank-three bundle over `X`,
+homotopic through sections without zeros over `A ⊆ X`, and let `f : Y → X` be a continuous map
+from a paracompact R₁ space with values in `A`, for instance the inclusion of a paracompact R₁
+subspace `A`. Then the pullbacks along `f` of the `Spinᶜ` structures of `V` and `W` are
+equivalent. -/
 theorem nonempty_pullback_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn
-    {A : Set X} [R1Space A] [ParacompactSpace A] (h : NonvanishingHomotopicOn F A V W) :
-    Nonempty (((vectorFieldSpinCStructure s o hV hV₀ hF).pullback
-        (⟨(↑), continuous_subtypeVal⟩ : C(A, X))).Equiv
-      ((vectorFieldSpinCStructure s o hW hW₀ hF).pullback
-        (⟨(↑), continuous_subtypeVal⟩ : C(A, X)))) := by
-  let ι : C(A, X) := ⟨(↑), continuous_subtypeVal⟩
-  have hV' : Continuous fun x : A ↦ (⟨x, V x⟩ : TotalSpace F (ι *ᵖ E)) :=
-    Pullback.continuous_section_comp hV ι.continuous
-  have hW' : Continuous fun x : A ↦ (⟨x, W x⟩ : TotalSpace F (ι *ᵖ E)) :=
-    Pullback.continuous_section_comp hW ι.continuous
-  have h' := h.pullback ι.continuous
-  rw [show ι ⁻¹' A = univ from Subtype.coe_preimage_self A] at h'
-  obtain ⟨φ⟩ := nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF ι hV hV₀ hV'
-    (fun x ↦ hV₀ x) fun _ ↦ rfl
-  obtain ⟨ψ⟩ := nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF ι hW hW₀ hW'
-    (fun x ↦ hW₀ x) fun _ ↦ rfl
-  obtain ⟨χ⟩ := nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn (s.pullback ι) o
-    hV' (fun x ↦ hV₀ x) hW' (fun x ↦ hW₀ x) hF h'
+    {Y : Type*} [TopologicalSpace Y] [R1Space Y] [ParacompactSpace Y] (f : C(Y, X)) {A : Set X}
+    (hf : ∀ y, f y ∈ A) (h : NonvanishingHomotopicOn F A V W) :
+    Nonempty (((vectorFieldSpinCStructure s o hV hV₀ hF).pullback f).Equiv
+      ((vectorFieldSpinCStructure s o hW hW₀ hF).pullback f)) := by
+  have hV' : Continuous fun y : Y ↦ (⟨y, V (f y)⟩ : TotalSpace F ((f : Y → X) *ᵖ E)) :=
+    Pullback.continuous_section_comp hV f.continuous
+  have hW' : Continuous fun y : Y ↦ (⟨y, W (f y)⟩ : TotalSpace F ((f : Y → X) *ᵖ E)) :=
+    Pullback.continuous_section_comp hW f.continuous
+  have h' := h.pullback f.continuous
+  rw [show f ⁻¹' A = univ from eq_univ_of_forall hf] at h'
+  obtain ⟨φ⟩ := nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF f hV hV₀ hV'
+    (fun y ↦ hV₀ (f y)) fun _ ↦ rfl
+  obtain ⟨ψ⟩ := nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF f hW hW₀ hW'
+    (fun y ↦ hW₀ (f y)) fun _ ↦ rfl
+  obtain ⟨χ⟩ := nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn (s.pullback f) o
+    hV' (fun y ↦ hV₀ (f y)) hW' (fun y ↦ hW₀ (f y)) hF h'
   exact ⟨φ.symm.trans (χ.trans ψ)⟩
 
 end OrthonormalFrameBundle

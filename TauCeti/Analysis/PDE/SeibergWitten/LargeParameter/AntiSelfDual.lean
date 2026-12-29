@@ -93,8 +93,9 @@ The curvature of `M` and of the reference connection is bounded because `M` is c
 
 ## Main results
 
-* `TauCeti.SeibergWitten.mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq`: the formula
-  for `d d* F`.
+* `TauCeti.SeibergWitten.codifferential_apply_eq_of_add_hodgeStar_eq`,
+  `TauCeti.SeibergWitten.mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq`: the formulas
+  for `d* F` and `d d* F`.
 * `TauCeti.SeibergWitten.alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le`: the
   bound on its pairing with `F⁻`.
 * `TauCeti.SeibergWitten.sqrt_alternatingFormInner_self_le_add_antiSelfDualPart`: the bound on `|F|`
@@ -196,7 +197,62 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hF : ∀ x (u w : TangentSpace I x), (G + SmoothForm.hodgeStar o rfl G).val x ![u, w] =
     r / 4 * cliffordTwoForm c J χ x u w + ζ.val x ![u, w])
 
-include hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD hG hr hF
+include hG hF in
+omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V] in
+/-- If the closed two-form `G` satisfies `G + ⋆G = (r / 4) σ_χ + ζ` with `r = 0`, then
+`d*G = d*ζ`. -/
+private theorem codifferential_eq_of_add_hodgeStar_eq_of_eq_zero (hr : r = 0) :
+    SmoothForm.codifferential o rfl G = SmoothForm.codifferential o rfl ζ := by
+  subst hr
+  refine SmoothForm.codifferential_eq_of_add_hodgeStar_eq o rfl hG
+    (Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_))
+  have hv : v = ![v 0, v 1] := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hv, hF y (v 0) (v 1), zero_div, zero_mul, zero_add]
+
+include hG hF in
+omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V] in
+/-- If the closed two-form `G` satisfies `G + ⋆G = (r / 4) σ_χ + ζ` with `r ≠ 0`, then the
+Clifford two-form `σ_χ` is a smooth form `S`, and `d*G = (r / 4) d*S + d*ζ`. -/
+private theorem exists_codifferential_eq_of_add_hodgeStar_eq (hr : r ≠ 0) :
+    ∃ S : SmoothForm I M ℝ 2,
+    (∀ y (u w : TangentSpace I y), S.val y ![u, w] = cliffordTwoForm c J χ y u w) ∧
+      SmoothForm.codifferential o rfl G =
+        (r / 4) • SmoothForm.codifferential o rfl S + SmoothForm.codifferential o rfl ζ := by
+  refine ⟨(4 / r) • (G + SmoothForm.hodgeStar o rfl G - ζ), fun y u w ↦ ?_, ?_⟩
+  · have h := hF y u w
+    simp only [SetLike.val_smul, Submodule.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_apply,
+      _root_.sub_apply, smul_eq_mul, h]
+    field_simp
+    ring
+  · rw [← map_smul, ← map_add]
+    refine SmoothForm.codifferential_eq_of_add_hodgeStar_eq o rfl hG ?_
+    rw [smul_smul, show r / 4 * (4 / r) = 1 by field_simp, one_smul, sub_add_cancel]
+
+include hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD hG hF
+
+open SmoothForm in
+omit [ContMDiffCovariantDerivative cov ∞] in
+/-- **The codifferential of the curvature.** Let `χ` solve the Dirac equation of the connection `∇`,
+and let the closed two-form `G` satisfy the curvature equation `G + ⋆G = (r / 4) σ_χ + ζ`. Then
+`(d*G)(a) = (d*ζ)(a) - (r / 2) ⟪J χ, ∇_a χ⟫`. -/
+theorem codifferential_apply_eq_of_add_hodgeStar_eq (x : M) (a : TangentSpace I x) :
+    (SmoothForm.codifferential o rfl G).val x ![a] =
+      (SmoothForm.codifferential o rfl ζ).val x ![a] - r / 2 * ⟪J x (χ x), cov χ x a⟫ := by
+  rcases eq_or_ne r 0 with hr | hr
+  · rw [codifferential_eq_of_add_hodgeStar_eq_of_eq_zero o hG hF hr, hr, zero_div, zero_mul,
+      sub_zero]
+  obtain ⟨S, hS, hdG⟩ := exists_codifferential_eq_of_add_hodgeStar_eq o hG hF hr
+  have h := codifferential_cliffordTwoForm_apply_eq_neg_two_mul_phaseForm_of_diracOperator_eq_zero
+    hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD o rfl hS x a
+  rw [hdG]
+  simp only [Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply, _root_.add_apply,
+    smul_apply, smul_eq_mul]
+  rw [h, phaseForm_apply]
+  ring
 
 /-- **The Hodge Laplacian of the curvature.** Let `χ` solve the Dirac equation of the connection
 `∇`, with curvature `R`, and let the closed two-form `G` satisfy the curvature equation
@@ -208,24 +264,19 @@ theorem mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq (x : M)
       -r * ⟪J x (cov χ x a), cov χ x b⟫ -
         r / 2 * ⟪J x (χ x), cov.curvatureTensor x a b (χ x)⟫ +
         (mextDerivₗ I 1 (SmoothForm.codifferential o rfl ζ)).val x ![a, b] := by
-  -- `S` is the Clifford two-form of `χ`, as a smooth form.
-  let S : SmoothForm I M ℝ 2 := (4 / r) • (G + SmoothForm.hodgeStar o rfl G - ζ)
-  have hS (y : M) (u w : TangentSpace I y) : S.val y ![u, w] = cliffordTwoForm c J χ y u w := by
-    have h := hF y u w
-    simp only [S, SetLike.val_smul, Submodule.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_apply,
-      _root_.sub_apply, smul_eq_mul, h]
-    field_simp
+  rcases eq_or_ne r 0 with hr | hr
+  · rw [codifferential_eq_of_add_hodgeStar_eq_of_eq_zero o hG hF hr, hr]
     ring
-  have hsum : G + SmoothForm.hodgeStar o rfl G = (r / 4) • S + ζ := by
-    simp only [S, smul_smul]
-    rw [show r / 4 * (4 / r) = 1 by field_simp, one_smul, sub_add_cancel]
+  obtain ⟨S, hS, hdG⟩ := exists_codifferential_eq_of_add_hodgeStar_eq o hG hF hr
   have h := SmoothForm.mextDerivₗ_codifferential_cliffordTwoForm_apply_eq_of_diracOperator_eq_zero
     hcov hcomp hcd hskew hcl hJskew hJc hJs hJp hχ hD o rfl hS x a b
-  rw [SmoothForm.codifferential_eq_of_add_hodgeStar_eq o rfl hG hsum]
+  rw [hdG]
   simp only [map_add, map_smul, Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, smul_apply, smul_eq_mul]
   rw [h]
   ring
+
+include hr
 
 include hJJ in
 /-- **The part of `dd*F` without derivatives of the spinor.** Apart from the quadratic term
@@ -246,7 +297,7 @@ private theorem abs_mextDerivₗ_codifferential_add_le (x : M) {Cᵥ Z : ℝ}
       (mextDerivₗ I 1 (SmoothForm.codifferential o rfl ζ)).val x ![u, w] -
         r / 2 * ⟪J x (χ x), cov.curvatureTensor x u w (χ x) - G.val x ![u, w] • J x (χ x)⟫ := by
     rw [mextDerivₗ_codifferential_apply_eq_of_add_hodgeStar_eq hcov hcomp hcd hskew hcl hJskew
-      hJc hJs hJp hχ hD o hG hr hF x u w, inner_sub_right, real_inner_smul_right,
+      hJc hJs hJp hχ hD o hG hF x u w, inner_sub_right, real_inner_smul_right,
       real_inner_self_eq_norm_sq, hJn]
     ring
   have hin := (abs_real_inner_le_norm (J x (χ x)) (cov.curvatureTensor x u w (χ x) -
@@ -567,7 +618,7 @@ theorem neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm
         ((isCliffordCompatibleAt_iff _ _ _).1 (hcomp y) hY ht v)
   have hJp' (y : M) : (cov.addOneForm (smulRightOneForm θ J)).hom
       (cov.addOneForm (smulRightOneForm θ J)) J y = 0 := by
-    rw [hom_addOneForm_smulRightOneForm cov θ J ((hJs y).mdifferentiableAt (by simp)) rfl]
+    rw [hom_addOneForm_smulRightOneForm_apply cov θ J ((hJs y).mdifferentiableAt (by simp)) rfl]
     exact hJp y
   refine neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero hcov' hcomp' hcd
     hskew hcl hJskew hJJ hJc hJs hJp' hχ hD o
