@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BaseChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
@@ -28,11 +28,14 @@ homology with these coefficients is the homology of the total space,
 
 `H_n(M; C_*(F')) ≅ H_n(Z)`.
 
-This file proves it over a path-connected `Y`, for coefficients in a commutative ring whose only
-unit is `1`, such as `ZMod 2`, and for every chain system `S` representing the fundamental classes
-of the trajectory spaces, with no CW structure on the base
-(`exists_dgMorseFibrationHomologyIso_naturality` in
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`). The isomorphisms are natural in maps over `Y`.
+This file proves it over a path-connected `Y`, for coefficients in any commutative ring, `ℤ`
+included, and for every chain system `S` representing cell-oriented fundamental classes of the
+trajectory spaces (`TauCeti.IsAdaptedPseudoGradient.RepresentsCellOrientedFundamentalClasses`), with
+no CW structure on the base (`exists_dgMorseFibrationHomologyIso_naturality` in
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`). The isomorphisms are natural in maps over `Y`. Over
+a ring whose only unit is `1`, such as `ZMod 2`, the condition on `S` is that it represents the
+fundamental classes. Over `ℤ` it also says that the signs of `S` come from orientations of the
+unstable manifolds.
 For a closed connected manifold `M`, the case `Y = M` and `θ` homotopic to the identity, all the
 data exist for every Morse function
 (`TauCeti.IsMorse.exists_dgMorseFibrationHomologyIso_naturality`).
@@ -44,12 +47,14 @@ data exist for every Morse function
   (`TauCeti.IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso`): the DG Morse complex is the
   twisted complex of the model (`TauCeti.TwistingCocycle.twistedCochainComplexIsoToRowFinite`), to
   which Brown's theorem applies (`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq`).
-* When `1` is the only unit, such a model exists for every `S` representing fundamental classes
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`). The boundaries of
-  the Latour cells are manifolds, so a cell chain system over `S` represents the fundamental classes
-  of the cells (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`), and the
-  evaluations of its chains in the path space of `Y` form a Brown model
+* Such a model exists for every `S` representing cell-oriented fundamental classes
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`). Some cell chain
+  system over `S` represents fundamental classes of the Latour cells, and the evaluations of its
+  chains in the path space of `Y` form a Brown model
   (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`).
+* Such an `S` exists over every commutative ring
+  (`IsMorseSmale.exists_representsCellOrientedFundamentalClasses`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`).
 
 When `p` has a transitive Moore lifting function `Φ`, transport identifies the DG Morse homology
 with coefficients in `C_*(F')` with that with coefficients in the chains on the fibre `p⁻¹(y₀)`
@@ -71,8 +76,8 @@ itself, on which the loops act through `Φ`. So the latter is the homology of `Z
   cocycle of a representing chain system is the cocycle of a Brown model.
 * `exists_dgMorseFibrationHomologyIso_naturality`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the fibration theorem.
-* `TauCeti.IsMorse.exists_isMorseSmale_representsFundamentalClasses`: over a closed connected
-  manifold, every Morse function has the data the fibration theorem needs.
+* `TauCeti.IsMorse.exists_isMorseSmale_representsCellOrientedFundamentalClasses`: over a closed
+  connected manifold, every Morse function has the data the fibration theorem needs.
 * `TauCeti.IsMorse.exists_dgMorseFibrationHomologyIso_naturality`: the fibration theorem over a
   closed connected manifold.
 
@@ -226,39 +231,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  {k : Type} [CommRing k] [Subsingleton kˣ] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
 
 include h in
 /-- **The Barraud–Cornea cocycle is the cocycle of a Brown model.** Let `θ : M → Y` be a weak
-homotopy equivalence sending the critical points to `y₀`, and `S` a chain system representing the
-fundamental classes of the trajectory spaces, over a commutative ring whose only unit is `1`. Then
-some Brown model of `Y` at `y₀` has the Barraud–Cornea cocycle of `S` as its cocycle: the evaluated
-chains of any cell chain system over `S` representing the fundamental classes of the Latour cells
-complete it to one. -/
-theorem exists_brownModel_cocycle_eq (hS : hX.RepresentsFundamentalClasses hc S)
+homotopy equivalence sending the critical points to `y₀`, and `S` a chain system representing
+cell-oriented fundamental classes of the trajectory spaces, over a commutative ring. Then some Brown
+model of `Y` at `y₀` has the Barraud–Cornea cocycle of `S` as its cocycle: the evaluated chains of
+any cell chain system over `S` representing fundamental classes of the Latour cells complete it to
+one. -/
+theorem exists_brownModel_cocycle_eq (hS : hX.RepresentsCellOrientedFundamentalClasses hc S)
     (hθw : θ.IsWeakHomotopyEquivalence) (K : Type*) :
     ∃ N : BrownModel Y y₀ K k (criticalPoints 𝓘(ℝ, E) f)
         fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ),
       N.cocycle = (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite := by
-  obtain ⟨μ, hμ, hSμ⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
-  obtain ⟨ν, hν, Γ, hΓ⟩ :=
-    h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hSμ
+  obtain ⟨-, ν, hν, Γ, hΓ⟩ := (hX.representsCellOrientedFundamentalClasses_iff hc).1 hS
   exact ⟨hX.morseBrownModel h hf hc hdense hθ K Γ fun u w hu hw ↦
     hX.exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting h hf
       hc hdense hθ K Γ (fun _ ↦ rfl) hν hΓ hθw u w hu hw, hX.morseBrownModel_cocycle ..⟩
 
 include h in
 /-- **The fibration theorem for DG Morse homology** (Barraud–Damian–Humilière–Oancea, Theorem
-7.2.1, with coefficients in a commutative ring whose only unit is `1`, such as `ZMod 2`). Let
-`θ : M → Y` be a weak homotopy equivalence to a path-connected space sending the critical points of
-the Morse function `f` to `y₀`, and `S` a chain system representing the fundamental classes of the
-trajectory spaces. For every map `p : Z → Y`, the DG Morse homology in degree `-n` with coefficients
-in the chains on the fibre of the Moore-path replacement of `p` is isomorphic to `H_n(Z)`, naturally
-in maps over `Y`. -/
+7.2.1), with coefficients in any commutative ring. Let `θ : M → Y` be a weak homotopy equivalence to
+a path-connected space sending the critical points of the Morse function `f` to `y₀`, and `S` a
+chain system representing cell-oriented fundamental classes of the trajectory spaces. For every map
+`p : Z → Y`, the DG Morse homology in degree `-n` with coefficients in the chains on the fibre of
+the Moore-path replacement of `p` is isomorphic to `H_n(Z)`, naturally in maps over `Y`. -/
 theorem exists_dgMorseFibrationHomologyIso_naturality [PathConnectedSpace Y]
-    (hS : hX.RepresentsFundamentalClasses hc S) (hθw : θ.IsWeakHomotopyEquivalence) :
+    (hS : hX.RepresentsCellOrientedFundamentalClasses hc S) (hθw : θ.IsWeakHomotopyEquivalence) :
     ∃ Ψ : ∀ (Z : Type) [TopologicalSpace Z] (p : C(Z, Y)) (n : ℕ),
         (hX.dgMorseComplex hf hdense hθ hc S (fibrationLocalSystem k p y₀)).homology (-n) ≅
           ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology n,
@@ -281,14 +283,14 @@ end IsAdaptedPseudoGradient
 /-- **Morse data on a closed connected manifold.** Let `f` be a Morse function on a closed connected
 manifold `M` and `m₀` a point of `M`. Then `f` has a Morse–Smale adapted pseudo-gradient `X`, levels
 `c` on which to record its trajectories, a map `θ : M → M` homotopic to the identity which sends
-every critical point to `m₀`, and a chain system `S` representing the fundamental classes of the
-trajectory spaces, over any commutative ring whose only unit is `1`, such as `ZMod 2`. These are the
-data from which the DG Morse complex of `f` and its comparison with fibrations are built. -/
-theorem IsMorse.exists_isMorseSmale_representsFundamentalClasses
+every critical point to `m₀`, and a chain system `S` representing cell-oriented fundamental classes
+of the trajectory spaces, over any commutative ring. These are the data from which the DG Morse
+complex of `f` and its comparison with fibrations are built. -/
+theorem IsMorse.exists_isMorseSmale_representsCellOrientedFundamentalClasses
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
     [CompactSpace M] [T2Space M] [ConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f) (m₀ : M)
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ] :
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] :
     ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X) (ι : Type)
       (_ : Countable ι) (c : ι → ℝ) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
       (_ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -296,22 +298,22 @@ theorem IsMorse.exists_isMorseSmale_representsFundamentalClasses
       (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k),
       hX.IsMorseSmale ∧ (ContinuousMap.id M).Homotopic θ ∧
-      hX.RepresentsFundamentalClasses hc S := by
+      hX.RepresentsCellOrientedFundamentalClasses hc S := by
   have := ChartedSpace.locallyPathConnectedSpace E M
   have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
   obtain ⟨X, hX, h⟩ := hf.exists_isMorseSmale
   obtain ⟨c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθm⟩ := hf.finite_criticalPoints.exists_homotopic_forall_eq E
     (ContinuousMap.id M) (y := fun _ ↦ m₀) fun x _ ↦ PathConnectedSpace.joined x m₀
-  obtain ⟨S, hS⟩ := h.exists_representsFundamentalClasses hf hc hdense k
+  obtain ⟨S, hS⟩ := h.exists_representsCellOrientedFundamentalClasses hf hc hdense k
   exact ⟨X, hX, ℕ, inferInstance, c, hc, hdense, θ, fun x ↦ hθm x x.property, S, h, hθ, hS⟩
 
 /-- **The fibration theorem over a closed connected manifold**
-(Barraud–Damian–Humilière–Oancea, Theorem 7.2.1, with coefficients in a commutative ring whose only
-unit is `1`, such as `ZMod 2`). Let `f` be a Morse function on a closed connected manifold `M` and
-`m₀` a point of `M`. Then `f` has a Morse–Smale adapted pseudo-gradient `X`, levels `c` on which to
-record its trajectories, a map `θ : M → M` homotopic to the identity which sends every critical
-point to `m₀`, and a chain system `S` representing the fundamental classes of the trajectory spaces.
+(Barraud–Damian–Humilière–Oancea, Theorem 7.2.1), with coefficients in any commutative ring, `ℤ`
+included. Let `f` be a Morse function on a closed connected manifold `M` and `m₀` a point of `M`.
+Then `f` has a Morse–Smale adapted pseudo-gradient `X`, levels `c` on which to record its
+trajectories, a map `θ : M → M` homotopic to the identity which sends every critical point to `m₀`,
+and a chain system `S` representing cell-oriented fundamental classes of the trajectory spaces.
 With all these data the DG Morse homology in degree `-n` with coefficients in the chains on the
 fibre of the Moore-path replacement of any map `p : Z → M`, in particular of any fibration, is
 isomorphic to `H_n(Z)`, naturally in maps over `M`. -/
@@ -319,7 +321,7 @@ theorem IsMorse.exists_dgMorseFibrationHomologyIso_naturality
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
     [CompactSpace M] [T2Space M] [ConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f) (m₀ : M)
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ] :
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] :
     ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X) (ι : Type)
       (_ : Countable ι) (c : ι → ℝ) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
       (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -327,7 +329,7 @@ theorem IsMorse.exists_dgMorseFibrationHomologyIso_naturality
       (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k),
       hX.IsMorseSmale ∧ (ContinuousMap.id M).Homotopic θ ∧
-      hX.RepresentsFundamentalClasses hc S ∧
+      hX.RepresentsCellOrientedFundamentalClasses hc S ∧
       ∃ Ψ : ∀ (Z : Type) [TopologicalSpace Z] (p : C(Z, M)) (n : ℕ),
           (hX.dgMorseComplex hf hdense hθ hc S (fibrationLocalSystem k p m₀)).homology (-n) ≅
             ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology n,
@@ -340,7 +342,7 @@ theorem IsMorse.exists_dgMorseFibrationHomologyIso_naturality
   have := ChartedSpace.locallyPathConnectedSpace E M
   have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
   obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS⟩ :=
-    hf.exists_isMorseSmale_representsFundamentalClasses m₀ k
+    hf.exists_isMorseSmale_representsCellOrientedFundamentalClasses m₀ k
   exact ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS,
     h.exists_dgMorseFibrationHomologyIso_naturality hf hdense _ hc hS
       (.of_homotopic .id hθ)⟩
