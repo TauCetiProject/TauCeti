@@ -92,6 +92,26 @@ theorem localHomologySdiffCross_def (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
         (localHomologyCrossLeft 0 o' r 0 o) :=
   (rfl)
 
+/-- The product with a local orientation `o'` of `E_(K ∖ J)` is a bijection `o ↦ o' × o` from the
+local homology of `E_(J ∖ I)` at `0` to that of `E_(K ∖ I)`, in every degree. -/
+theorem IsLocalOrientation.bijective_localHomologySdiffCross [∀ α, FiniteDimensional ℝ (E α)]
+    (hIJ : I ⊆ J) (hJK : J ⊆ K) {s : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    {o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s} (ho' : IsLocalOrientation 0 s o') (r : ℕ) :
+    Function.Bijective (TauCeti.localHomologySdiffCross (r := r) hIJ hJK o') := by
+  let L := (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).toHomeomorph
+  have hL : L.toContinuousMap ⁻¹' {0} ⊆ {(0, 0)} :=
+    Homeomorph.preimage_singleton_subset_of_apply_eq
+      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))
+  have hL' : L.symm.toContinuousMap ⁻¹' {(0, 0)} ⊆ {0} :=
+    Homeomorph.preimage_singleton_subset_of_apply_eq
+      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).symm)
+  have := isIso_localHomologyMap_homeomorph (ModuleCat.of ℤ (ULift.{0} ℤ)) L hL hL' (s + r)
+  rw [funext (TauCeti.localHomologySdiffCross_def hIJ hJK o')]
+  exact (ConcreteCategory.bijective_of_isIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+    L.toContinuousMap hL (s + r))).comp (bijective_localHomologyCrossLeft 0 hs ho'
+      (OpenPartialHomeomorph.refl ((α : ↥(J \ I)) → E α)) (by simp) r)
+
 /-- The product of normal classes is additive in its first factor. -/
 @[simp]
 theorem localHomologySdiffCross_add_left (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
