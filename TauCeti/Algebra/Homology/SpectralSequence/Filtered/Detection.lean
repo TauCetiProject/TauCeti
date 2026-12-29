@@ -23,7 +23,9 @@ to a limit page:
   (`CochainComplex.SubmoduleFiltration.isDetectedBy_zero_iff`), so that an element of a page
   determines the classes it detects up to filtration `s + 1`;
 * the differential `d_r` vanishes on an element of page `r` which detects a class
-  (`CochainComplex.SubmoduleFiltration.IsDetectedBy.pageD_eq_zero`);
+  (`CochainComplex.SubmoduleFiltration.IsDetectedBy.pageD_eq_zero`), and its class on page `r + 1`
+  detects the same classes
+  (`CochainComplex.SubmoduleFiltration.isDetectedBy_pageSuccEquiv_symm_mk_iff`);
 * if `c` is detected by `e` and `c'` by `e'`, the product `c c'` is detected by `e e'`
   (`CochainComplex.SubmoduleFiltration.IsDetectedBy.product`).
 
@@ -95,16 +97,7 @@ theorem isDetectedBy_zero_iff {c : K.homology n} :
   constructor
   · rintro ⟨x, rfl, hx⟩
     rw [page_mk_eq_zero_iff, Submodule.coe_inclusion] at hx
-    -- `x = a + b` with `b` a coboundary, so `a` is a cocycle of filtration `s + 1` in the class of
-    -- `x`.
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hx
-    have hb' := 𝓕.almostBoundaries_le_filtrationBoundaries _ _ _ hb
-    have ha' : a ∈ 𝓕.filtrationCycles (s + 1) n := by
-      refine 𝓕.mem_filtrationCycles_iff.2 ⟨𝓕.mem_F_of_mem_almostCycles ha, ?_⟩
-      rw [← add_sub_cancel_right a b, hab, map_sub, (𝓕.mem_filtrationCycles_iff.1 x.property).2,
-        (𝓕.mem_filtrationCycles_iff.1 (𝓕.filtrationBoundaries_le_filtrationCycles s n hb')).2,
-        sub_zero]
-    have h := (𝓕.toHomologyGr_eq_zero_iff x).2 (Submodule.mem_sup.2 ⟨a, ha', b, hb', hab⟩)
+    have h := toHomologyGr_eq_zero_of_mem_sup x hx
     rwa [toHomologyGr_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at h
   · intro h
     obtain ⟨x, rfl⟩ := (𝓕.range_toHomology (s + 1) n).ge h
@@ -149,6 +142,51 @@ theorem IsDetectedBy.pageD_eq_zero {c : K.homology n} {e : 𝓕.page r s n}
   rw [pageD_mk, page_mk_eq_zero_iff, coe_almostCyclesD_apply, Submodule.coe_inclusion,
     (𝓕.mem_filtrationCycles_iff.1 x.property).2]
   exact zero_mem _
+
+/-- The boundaries of `d_r` detect the class `0`. -/
+theorem isDetectedBy_zero_of_mem_boundaries {e : 𝓕.page r s n}
+    (he : e ∈ TauCeti.BigradedDifferential.boundaries (𝓕.pageD r) s n) :
+    𝓕.IsDetectedBy r s n 0 e := by
+  cases n with
+  | zero =>
+    rw [TauCeti.BigradedDifferential.boundaries_zero, Submodule.mem_bot] at he
+    rw [he, isDetectedBy_zero_iff]
+    exact zero_mem _
+  | succ n =>
+    obtain ⟨w, rfl⟩ := (TauCeti.BigradedDifferential.mem_boundaries_succ_iff _ _).1 he
+    obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ w
+    -- The class of an almost cycle `y` is sent by `d_r` to the class of the coboundary `d y`.
+    have hy : (K.d n (n + 1)).hom y ∈ 𝓕.filtrationBoundaries s (n + 1) :=
+      𝓕.almostBoundaries_le_filtrationBoundaries r s (n + 1)
+        (𝓕.d_mem_almostBoundaries (by omega) y.property)
+    refine ⟨⟨_, 𝓕.filtrationBoundaries_le_filtrationCycles s (n + 1) hy⟩, ?_, ?_⟩
+    · rw [← map_zero (𝓕.toHomology s (n + 1)), toHomology_eq_toHomology_iff]
+      simpa using (𝓕.mem_filtrationBoundaries_iff.1 hy).2
+    · rw [Submodule.mkQ_apply, pageD_mk]
+      exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
+
+/-- **Detection on the next page**: under the isomorphism of page `r + 1` with the cohomology of
+page `r`, the class of a `d_r`-cycle `z` detects `c` on page `r + 1` exactly when `z` detects `c` on
+page `r`. -/
+@[simp]
+theorem isDetectedBy_pageSuccEquiv_symm_mk_iff {c : K.homology n}
+    {z : TauCeti.BigradedDifferential.cycles (𝓕.pageD r) s n} :
+    𝓕.IsDetectedBy (r + 1) s n c ((𝓕.pageSuccEquiv r s n).symm (Submodule.Quotient.mk z)) ↔
+      𝓕.IsDetectedBy r s n c z := by
+  constructor
+  · rintro ⟨x, rfl, hx⟩
+    rw [LinearEquiv.eq_symm_apply, pageSuccEquiv_mk, eq_comm, Submodule.Quotient.eq,
+      Submodule.mem_comap, Submodule.coe_subtype, AddSubgroupClass.coe_sub,
+      coe_toPageCycles_apply] at hx
+    -- `z` differs from the class of `x` on page `r` by a boundary of `d_r`, which detects `0`.
+    have h : 𝓕.IsDetectedBy r s n 0 ((z : 𝓕.page r s n) - Submodule.Quotient.mk
+        (Submodule.inclusion (𝓕.filtrationCycles_le_almostCycles r s n) x)) :=
+      isDetectedBy_zero_of_mem_boundaries hx
+    simpa using (isDetectedBy_toHomology r x).add h
+  · rintro ⟨x, rfl, hx⟩
+    refine ⟨x, rfl, ?_⟩
+    rw [LinearEquiv.eq_symm_apply, pageSuccEquiv_mk]
+    exact congrArg Submodule.Quotient.mk (Subtype.ext ((𝓕.coe_toPageCycles_apply r s n _).trans hx))
 
 /-- **Detection on a limit page**: when page `r` maps to `gr^s Hⁿ(K)`, an element detects a class
 of filtration `s` exactly when it maps to the class of the latter in `gr^s Hⁿ(K)`. -/

@@ -337,7 +337,7 @@ cohomology of `E` induced by `TopCat.Hom.simplexLiftsTotalπ`. -/
 def simplexLiftsTotalHomologyEquiv (n : ℕ) :
     ((p.simplexLiftsBicomplex R k M).total (up ℕ)).homology n ≃ₗ[k]
       E.singularCohomology R k M n :=
-  (asIso (HomologicalComplex.homologyMap (p.simplexLiftsTotalπ R k M) n)).toLinearEquiv
+  (isoOfQuasiIsoAt (p.simplexLiftsTotalπ R k M) n).toLinearEquiv
 
 /-- The isomorphism with the cohomology of `E` is the map induced by
 `TopCat.Hom.simplexLiftsTotalπ`. -/
