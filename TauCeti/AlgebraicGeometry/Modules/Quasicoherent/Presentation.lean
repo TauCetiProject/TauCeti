@@ -128,14 +128,12 @@ theorem exists_epi_free_of_isQuasicoherent_restrict {X : Scheme.{u}} {V : X.Open
     have h : j.map p ≫ adj.counit.app (N.restrict V.ι) = e.hom ≫ π :=
       (adj.homEquiv_counit (g := p)).symm.trans ((adj.homEquiv _ _).symm_apply_apply _)
     exact (epi_comp_iff_of_isIso _ (adj.counit.app (N.restrict V.ι))).1 (h ▸ epi_comp _ _)
-  have ha : IsIso (j.map (adj.unit.app N)) :=
-    IsIso.of_isIso_fac_right (adj.left_triangle_components N)
   have hb : IsIso (j.map (image.ι p)) := by
     rw [← image.fac p, Functor.map_comp] at hp
     have : Epi (j.map (image.ι p)) := epi_of_epi (j.map (factorThruImage p)) _
     exact isIso_of_mono_of_epi _
   have hq : Epi (factorThruImage p) := inferInstance
-  refine ⟨_, _, _, adj.unit.app N, image.ι p, factorThruImage p, ha, hb, hq, ?_⟩
+  refine ⟨_, _, _, adj.unit.app N, image.ι p, factorThruImage p, inferInstance, hb, hq, ?_⟩
   let e' := asIso (j.map (adj.unit.app N)) ≪≫ (asIso (j.map (image.ι p))).symm
   have : ((image p).restrict V.ι).IsQuasicoherent :=
     (SheafOfModules.isQuasicoherent V.toScheme.ringCatSheaf).prop_of_iso e' hN

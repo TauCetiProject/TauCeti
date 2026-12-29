@@ -420,10 +420,8 @@ theorem isZero_higherDirectImage_quillenSyzygy_tensor_twistingSheaf
     let R := tensorRight (twistingSheaf S E.obj n).obj ⋙ P
     have : IsIso (R.map ((quillenTermToSyzygy E.obj n).app F)) :=
       isIso_map_quillenTermToSyzygy_app n
-    exact IsZero.of_mono_eq_zero (R.map ((quillenSyzygyToTerm E.obj n).app F))
-      ((cancel_mono (R.map ((quillenTermToSyzygy E.obj n).app F))).1 (by
-        rw [← R.map_comp, quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app, R.map_zero,
-          zero_comp]))
+    exact KernelFork.IsLimit.isZero_of_mono
+      (KernelFork.mapIsLimit _ (isLimitQuillenSyzygy E.obj F n) R)
   | succ q ih =>
     obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
     have hT := (shortExact_quillenShortComplex hF (n + 1)).map_of_exact
@@ -550,9 +548,9 @@ theorem isZero_quillenSyzygy_pullback {n : ℕ} (hn : n ≠ 0) :
   induction n with
   | zero =>
     have := isIso_quillenTermToSyzygy_zero_app_pullback E N
-    exact IsZero.of_mono_eq_zero ((quillenSyzygyToTerm E.obj 0).app _)
-      ((cancel_mono ((quillenTermToSyzygy E.obj 0).app _)).1 (by
-        rw [quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app, zero_comp]))
+    have h := KernelFork.IsLimit.isZero_of_mono (isLimitQuillenSyzygy E.obj
+      ((Scheme.Modules.pullback (projection S E.obj)).obj N) 0)
+    exact h
   | succ n ih =>
     exact IsZero.of_mono ((quillenSyzygyToTerm E.obj (n + 1)).app _)
       (isZero_quillenTerm_of_quillenCoefficient E.obj
