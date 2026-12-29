@@ -77,9 +77,8 @@ point, including the case of a domain made of squares only, is not proved here.
   a weakly admissible nice diagram, such a domain of index one moves exactly one or two points.
 * `TauCeti.HeegaardRegionSystem.IsNice.eq_zero_of_maslovIndex_nonpos`: in a nice diagram, such a
   domain of index at most zero is zero.
-* `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_self` and
-  `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_of_ne`: so the only such domain
-  of index zero is the zero domain from a generator to itself.
+* `TauCeti.HeegaardRegionSystem.IsNice.setOf_maslovIndex_eq_zero_of_ne`: so no such domain of
+  index zero joins distinct generators.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_eq`: in a nice diagram, the Euler measure of
   a domain avoiding the basepoints is half its multiplicity on the bigons.
 * `TauCeti.HeegaardRegionSystem.IsNice.eulerMeasure_eq_zero_iff`: such a nonnegative domain has
@@ -250,16 +249,6 @@ theorem IsNice.eq_zero_of_maslovIndex_nonpos (h : H.IsNice χ) (hD : H.IsDomainB
     have := h r fun z hrz => hr (hrz ▸ hz z)
     simp [cornerCount_eq_card] at this
   · exact hD.eq_zero_of_generatorPointMeasure_eq_zero hD0 (by linarith)
-
-/-- In a nice diagram the only nonnegative domain of Maslov index zero from a generator to itself
-avoiding the basepoints is the zero domain. -/
-theorem IsNice.setOf_maslovIndex_eq_zero_self (h : H.IsNice χ) (x : H.Generator) :
-    {E | H.IsDomainBetween x x E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
-      H.maslovIndex χ x x E = 0} = {0} := by
-  ext E
-  refine ⟨fun ⟨hD, hz, hD0, hμ⟩ => h.eq_zero_of_maslovIndex_nonpos hD hD0 hz hμ.le, ?_⟩
-  rintro rfl
-  exact ⟨isDomainBetween_zero x, fun _ => rfl, le_rfl, map_zero _⟩
 
 /-- In a nice diagram there is no nonnegative domain of Maslov index zero between distinct
 generators avoiding the basepoints. -/

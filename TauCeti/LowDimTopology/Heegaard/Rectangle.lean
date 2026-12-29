@@ -9,8 +9,6 @@ public import TauCeti.LowDimTopology.Heegaard.Corner
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Int.Interval
-import Mathlib.Data.Pi.Interval
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -74,9 +72,8 @@ The counted domains moving one point, which are the empty embedded bigons, are n
   is an empty embedded rectangle.
 * `TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_iff_exists_isEmptyRectangle`: the resulting
   description of the counted domains moving two points.
-* `TauCeti.HeegaardRegionSystem.IsNice.le_one_of_mem_hatDomains` and
-  `TauCeti.HeegaardRegionSystem.IsNice.finite_hatDomains_of_hammingDist_eq_two`: these domains have
-  multiplicities zero and one, and there are finitely many.
+* `TauCeti.HeegaardRegionSystem.IsNice.le_one_of_mem_hatDomains`: these domains have
+  multiplicities zero and one.
 
 ## References
 
@@ -1101,7 +1098,7 @@ theorem IsNice.exists_isEmptyRectangle [DecidableEq Point] (hN : H.IsNice χ)
     (isNice_iff.mp hN _ (hR.basepoint_ne i hi j hj)).1
   have hle := hR.gridDomain_le hS.sign hD0 hS.one_le
   obtain rfl := hN.left_eq_of_mem_hatDomains_of_le hD hmem hle
-  exact ⟨c, k, l, hR, (hN.eq_of_mem_hatDomains_of_le hD hmem hle).symm⟩
+  exact ⟨c, k, l, hR, ((hN.weaklyAdmissibleAt y).eq_of_mem_hatDomains_of_le hD hmem hle).symm⟩
 
 /-- **The hat differential counts empty embedded rectangles.** In a nice diagram in which the
 regions without basepoints have connected boundary, the domains counted by the hat differential
@@ -1121,15 +1118,6 @@ theorem IsNice.le_one_of_mem_hatDomains [DecidableEq Point] (hN : H.IsNice χ)
     (hm : hammingDist (H.point x) (H.point y) = 2) : D ≤ 1 := by
   obtain ⟨c, k, l, hR, rfl⟩ := hN.exists_isEmptyRectangle hσ hD hm
   exact hR.gridDomain_le_one hσ.isCrossingSign
-
-/-- In a nice diagram in which the regions without basepoints have connected boundary, finitely many
-domains are counted between two generators which differ on two `α`-curves, with no admissibility
-hypothesis. -/
-theorem IsNice.finite_hatDomains_of_hammingDist_eq_two [DecidableEq Point] (hN : H.IsNice χ)
-    (hσ : H.IsConnectedCrossingSign σ) (hm : hammingDist (H.point x) (H.point y) = 2) :
-    (H.hatDomains χ x y).Finite :=
-  (Set.finite_Icc (0 : Region → ℤ) 1).subset fun _ hD =>
-    ⟨(mem_hatDomains_iff.mp hD).2.2.1, hN.le_one_of_mem_hatDomains hσ hD hm⟩
 
 end HeegaardRegionSystem
 

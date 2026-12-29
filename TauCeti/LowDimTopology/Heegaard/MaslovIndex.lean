@@ -100,8 +100,8 @@ differential (`TauCeti.LowDimTopology.Heegaard.Nice`).
 * `TauCeti.HeegaardRegionSystem.pointMeasure_eq_zero_iff`: a nonnegative domain has point measure
   zero at `p` exactly when it vanishes at the four corners at `p`.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero`: in a
-  diagram with at least one intersection point, a nonnegative domain from a generator to itself
-  with point measure zero there is zero.
+  diagram with at least one intersection point, a nonnegative domain with point measure zero at the
+  generator from which it starts is zero.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_iff` and
   `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_right_eq_inv_four_iff`: a
   moved point has point measure `1 / 4` exactly when the domain is a convex corner there.
@@ -480,6 +480,25 @@ theorem pointMeasure_eq_zero_iff (hD : 0 ≤ D) (p : Point) :
   rw [pointMeasure_apply_eq_sum, div_eq_zero_iff, or_iff_left (by norm_num), h]
   simp
 
+/-- For a nonnegative domain `D` from `x` to `y`, the point of `x` on an `α`-curve where `x` and
+`y` differ has point measure at least `1 / 4`. -/
+theorem IsDomainBetween.inv_four_le_pointMeasure_point_left (hD : H.IsDomainBetween x y D)
+    (hD0 : 0 ≤ D) {i : Fin n} (hi : H.point x i ≠ H.point y i) :
+    4⁻¹ ≤ H.pointMeasure D (H.point x i) := by
+  have := H.abs_alphaArcBoundary_alphaBoundary_le_four_mul_pointMeasure hD0 (H.point x i)
+  rw [hD.alphaArcBoundary_alphaBoundary_point_left hi, Int.cast_neg, Int.cast_one, abs_neg,
+    abs_one] at this
+  linarith
+
+/-- For a nonnegative domain `D` from `x` to `y`, the point of `y` on an `α`-curve where `x` and
+`y` differ has point measure at least `1 / 4`. -/
+theorem IsDomainBetween.inv_four_le_pointMeasure_point_right (hD : H.IsDomainBetween x y D)
+    (hD0 : 0 ≤ D) {i : Fin n} (hi : H.point x i ≠ H.point y i) :
+    4⁻¹ ≤ H.pointMeasure D (H.point y i) := by
+  have := H.abs_alphaArcBoundary_alphaBoundary_le_four_mul_pointMeasure hD0 (H.point y i)
+  rw [hD.alphaArcBoundary_alphaBoundary_point_right hi, Int.cast_one, abs_one] at this
+  linarith
+
 /-- A domain with zero boundary which vanishes on the left of the `α`-arc starting at each point of
 a generator is zero: it is constant along each `α`-curve. -/
 private theorem eq_zero_of_forall_eq [Nonempty Point]
@@ -510,18 +529,23 @@ private theorem eq_zero_of_forall_eq [Nonempty Point]
   · exact h'.elim (Classical.arbitrary Point)
 
 /-- **In a diagram with at least one intersection point, a nonnegative domain from a generator `x`
-to itself with point measure zero at `x` is zero.** This fails for a diagram without curves: its
-whole surface is such a domain. -/
+with point measure zero at `x` is zero.** It ends at `x`, since a moved point of `x` has point
+measure at least `1 / 4`. This fails for a diagram without curves: its whole surface is such a
+domain. -/
 theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point]
-    (hD : H.IsDomainBetween x x D) (hD0 : 0 ≤ D) (h : H.generatorPointMeasure x D = 0) :
+    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) (h : H.generatorPointMeasure x D = 0) :
     D = 0 := by
+  rw [generatorPointMeasure_apply,
+    sum_eq_zero_iff_of_nonneg fun i _ => H.pointMeasure_nonneg hD0 _] at h
+  -- The domain ends where it starts.
+  obtain rfl : x = y := H.point_injective <| funext fun i => by
+    by_contra hi
+    linarith [hD.inv_four_le_pointMeasure_point_left hD0 hi, h i (mem_univ i)]
   -- The boundary of the domain is a combination of whole curves, and each curve contains a point
   -- of `x`.
   obtain ⟨hα, hβ⟩ := isDomainBetween_self_iff_arcBoundary_eq_zero.mp hD
   obtain ⟨a, ha⟩ := (H.alphaArcBoundary_eq_zero_iff _).mp hα
   obtain ⟨b, hb⟩ := (H.betaArcBoundary_eq_zero_iff _).mp hβ
-  rw [generatorPointMeasure_apply,
-    sum_eq_zero_iff_of_nonneg fun i _ => H.pointMeasure_nonneg hD0 _] at h
   -- The domain vanishes on the four quadrants at every point of `x`.
   have hx (i : Fin n) : D (H.alphaLeft (H.alphaNext.symm (H.point x i))) = 0 ∧
       D (H.alphaRight (H.alphaNext.symm (H.point x i))) = 0 ∧
@@ -547,25 +571,6 @@ theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point
     rcases isCrossingCompatible_iff.mp (H.crossingCompatible (H.point x i)) with
       ⟨h₇, -, h₈, -⟩ | ⟨-, h₇, -, h₈⟩ <;> rw [← h₇, ← h₈] at h₂ <;> linarith
   exact eq_zero_of_forall_eq hαp hβp fun i => (hx i).2.2.1
-
-/-- For a nonnegative domain `D` from `x` to `y`, the point of `x` on an `α`-curve where `x` and
-`y` differ has point measure at least `1 / 4`. -/
-theorem IsDomainBetween.inv_four_le_pointMeasure_point_left (hD : H.IsDomainBetween x y D)
-    (hD0 : 0 ≤ D) {i : Fin n} (hi : H.point x i ≠ H.point y i) :
-    4⁻¹ ≤ H.pointMeasure D (H.point x i) := by
-  have := H.abs_alphaArcBoundary_alphaBoundary_le_four_mul_pointMeasure hD0 (H.point x i)
-  rw [hD.alphaArcBoundary_alphaBoundary_point_left hi, Int.cast_neg, Int.cast_one, abs_neg,
-    abs_one] at this
-  linarith
-
-/-- For a nonnegative domain `D` from `x` to `y`, the point of `y` on an `α`-curve where `x` and
-`y` differ has point measure at least `1 / 4`. -/
-theorem IsDomainBetween.inv_four_le_pointMeasure_point_right (hD : H.IsDomainBetween x y D)
-    (hD0 : 0 ≤ D) {i : Fin n} (hi : H.point x i ≠ H.point y i) :
-    4⁻¹ ≤ H.pointMeasure D (H.point y i) := by
-  have := H.abs_alphaArcBoundary_alphaBoundary_le_four_mul_pointMeasure hD0 (H.point y i)
-  rw [hD.alphaArcBoundary_alphaBoundary_point_right hi, Int.cast_one, abs_one] at this
-  linarith
 
 /-- The arithmetic of a convex corner: if four corners of a nonnegative domain `D` at `p`, listed
 as `a`, `b`, `c`, `d`, satisfy `D a - D b - D c + D d = -1`, then `D` has point measure `1 / 4` at

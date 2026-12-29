@@ -214,18 +214,19 @@ theorem hatCurveCoefficient_sumCircleTimesSphere_one_zero (hr₀ : r₀ ∈ Set.
     (H.hatDomains_sumCircleTimesSphere_one_zero r₀ hr₀ x y)
 
 variable {H} in
-/-- In a nice diagram, the action of a curve on the connected sum with `S¹ × S²` in a region
-containing a basepoint has coefficient from `(x, p)` to `(x, q)` the weight
+/-- In a diagram weakly admissible at `x`, the action of a curve on the connected sum with
+`S¹ × S²` in a region containing a basepoint has coefficient from `(x, p)` to `(x, q)` the weight
 `ζ (Sum.inr 0) + ζ (Sum.inr 1)` of the curve on the new `α`-circle: the counted domains are the
 two bigons. -/
-theorem IsNice.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self (hN : H.IsNice χ)
-    (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2) (x : H.Generator) :
+theorem WeaklyAdmissibleAt.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self
+    {x : H.Generator} (hW : H.WeaklyAdmissibleAt χ x) (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (ζ : Point ⊕ Fin 2 → ZMod 2) :
     (H.sumCircleTimesSphere r₀).hatCurveCoefficient (sumCircleTimesSphereEuler χ r₀) ζ
         (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) =
       ζ (Sum.inr 0) + ζ (Sum.inr 1) := by
   rw [H.hatCurveCoefficient_sumCircleTimesSphere_zero_one r₀ hr₀ ζ x x
-      (hN.setOf_maslovIndex_eq_zero_self x ▸ Set.finite_singleton _),
-    hN.setOf_maslovIndex_eq_zero_self, Set.ncard_singleton, Nat.cast_one, mul_one]
+      (hW.setOf_maslovIndex_eq_zero_self ▸ Set.finite_singleton _),
+    hW.setOf_maslovIndex_eq_zero_self, Set.ncard_singleton, Nat.cast_one, mul_one]
 
 variable {H} in
 /-- In a nice diagram, the action of a curve on the connected sum with `S¹ × S²` in a region
@@ -262,7 +263,7 @@ theorem IsNice.hatCurveAction_sumCircleTimesSphere_comp_addBasepointChainEquiv (
   · subst hxy
     fin_cases k <;> fin_cases m <;>
       simp [H.hatCurveCoefficient_sumCircleTimesSphere_self r₀ hr₀,
-        hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self r₀ hr₀,
+        (hN.weaklyAdmissibleAt x).hatCurveCoefficient_sumCircleTimesSphere_zero_one_self r₀ hr₀,
         H.hatCurveCoefficient_sumCircleTimesSphere_one_zero r₀ hr₀,
         finsuppTensorFinsupp'_apply_apply]
   · fin_cases k <;> fin_cases m <;>

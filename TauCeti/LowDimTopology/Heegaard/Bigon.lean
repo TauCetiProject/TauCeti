@@ -278,7 +278,7 @@ theorem IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (h : H.IsNice �
     hα hβ hx hz'
   have hle := single_le_of_mem_hatDomains hDm hDr
   obtain rfl : z = y := h.right_eq_of_mem_hatDomains_of_le hDm hBm hle
-  exact ⟨h.eq_of_mem_hatDomains_of_le hDm hBm hle, hx, hz'⟩
+  exact ⟨(h.weaklyAdmissibleAt z).eq_of_mem_hatDomains_of_le hDm hBm hle, hx, hz'⟩
 
 /-- **The coefficients at the two ends of a bigon.** In a nice diagram, let every domain
 counted from `x` to `y` cover the bigon `r`, which contains no basepoint, to the left of the `α`-arc
@@ -294,12 +294,8 @@ theorem IsNice.hatCoefficient_eq_ite_of_cornerCount_eq_two (h : H.IsNice χ)
       if H.point x (H.alpha p) = p ∧
         H.point y = Function.update (H.point x) (H.alpha p) (H.alphaNext p) then 1 else 0 := by
   split_ifs with hxy
-  · have hB := single_mem_hatDomains_of_cornerCount_eq_two (isNice_iff.mp h r hz).1 hr hz hα hβ
-      hxy.1 hxy.2
-    have hs : H.hatDomains χ x y = {Pi.single r 1} := Set.eq_singleton_iff_unique_mem.mpr
-      ⟨hB, fun D hDm =>
-        h.eq_of_mem_hatDomains_of_le hDm hB (single_le_of_mem_hatDomains hDm (hD D hDm).1)⟩
-    rw [hatCoefficient_def, hs, Set.ncard_singleton, Nat.cast_one]
+  · exact hatCoefficient_eq_one_of_cornerCount_eq_two (h.weaklyAdmissibleAt y)
+      (isNice_iff.mp h r hz).1 hr hz hα hβ hxy.1 hxy.2 fun D hDm => (hD D hDm).1
   · by_contra hne
     obtain ⟨D, hDm⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
     obtain ⟨hr', hα', hβ'⟩ := hD D hDm

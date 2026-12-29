@@ -55,7 +55,7 @@ sum are:
   domains are those of the original diagram, extended by zero on the bigons;
 * from `(x, q)` to `(y, p)`, zero
   (`TauCeti.HeegaardRegionSystem.twistedHatCoefficient_sumCircleTimesSphere_one_zero`);
-* from `(x, p)` to `(x, q)`, in a nice diagram, `1 + t`
+* from `(x, p)` to `(x, q)`, in a diagram weakly admissible at `x`, `1 + t`
   (`TauCeti.HeegaardRegionSystem.twistedHatCoefficient_sumCircleTimesSphere_zero_one_self`):
   the counted domains are the two bigons, with labels `B₁ - B₂` and `0`;
 * from `(x, p)` to `(y, q)` with `x ≠ y`, in a nice diagram, zero
@@ -301,13 +301,13 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_self (hr₀ : r₀ ∈ Set.ra
     rw [hS]
     exact hinf.image hinj.injOn
 
-/-- **The Koszul coefficient `1 + t`.** In a nice diagram, for the reference
+/-- **The Koszul coefficient `1 + t`.** In a diagram weakly admissible at `x`, for the reference
 domains induced by `r`, the twisted coefficient of the connected sum with `S¹ × S²` in a region
 containing a basepoint, from `(x, p)` to `(x, q)`, is `1 + t`, where `t = t^{B₁ - B₂}` is the
 monomial of the sphere class: the counted domains are the two bigons `B₁` and `B₂`, whose labels
 are `B₁ - B₂` and `0`. -/
 theorem twistedHatCoefficient_sumCircleTimesSphere_zero_one_self (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (hN : H.IsNice χ) (x : H.Generator) :
+    {x : H.Generator} (hW : H.WeaklyAdmissibleAt χ x) :
     (H.sumCircleTimesSphere r₀).twistedHatCoefficient (r.sumCircleTimesSphere r₀)
         (sumCircleTimesSphereEuler χ r₀) (H.addBasepointGenerator r₀ x 0)
         (H.addBasepointGenerator r₀ x 1) =
@@ -320,7 +320,7 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_zero_one_self (hr₀ : r₀ �
   have hS : Set.range f = (H.sumCircleTimesSphere r₀).hatDomains
       (sumCircleTimesSphereEuler χ r₀) (H.addBasepointGenerator r₀ x 0)
       (H.addBasepointGenerator r₀ x 1) := by
-    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, hN.setOf_maslovIndex_eq_zero_self,
+    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, hW.setOf_maslovIndex_eq_zero_self,
       Set.singleton_prod, Set.image_image, Set.image_univ]
   let e : Fin 2 ≃ (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
       (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) :=
@@ -396,7 +396,8 @@ theorem twistedHatDifferential_sumCircleTimesSphere_single (hr₀ : r₀ ∈ Set
     by_cases hxy : x = y
     · subst hxy
       simp [hout 0 1 (by decide),
-        H.twistedHatCoefficient_sumCircleTimesSphere_zero_one_self r hr₀ hN, mul_comm]
+        H.twistedHatCoefficient_sumCircleTimesSphere_zero_one_self r hr₀ (hN.weaklyAdmissibleAt x),
+        mul_comm]
     · simp [hout 0 1 (by decide),
         H.twistedHatCoefficient_sumCircleTimesSphere_zero_one_of_ne r hr₀ hN hxy, hxy]
   · -- From `(x, q)` to `(y, p)`: nothing.
