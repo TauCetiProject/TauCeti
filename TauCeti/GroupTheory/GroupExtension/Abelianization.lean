@@ -101,20 +101,25 @@ abbrev splittingModuleIncl (m : M) : σ.splittingModule hσ hS :=
 -- The carrier of `Rep.ofMulDistribMulAction G M` is `Additive M` by definition, and Mathlib has no
 -- lemma for this. So below the additivity of the inclusion is applied to `Additive.ofMul`, with
 -- `ofMul_mul`, `ofMul_one` and `ofMul_prod` as terms, since they do not rewrite in that carrier.
+-- Conversely, an element `m` of the carrier is `Additive.ofMul m.toMul`, and is given as `m.toMul`.
 
 /-- The inclusion of the kernel in the splitting module turns products into sums. -/
+@[simp]
 theorem splittingModuleIncl_mul (m n : M) : σ.splittingModuleIncl hσ hS (m * n) =
     σ.splittingModuleIncl hσ hS m + σ.splittingModuleIncl hσ hS n :=
   (congrArg _ (ofMul_mul m n)).trans (map_add _ _ _)
 
 /-- The inclusion of the kernel in the splitting module takes `1` to `0`. -/
+@[simp]
 theorem splittingModuleIncl_one : σ.splittingModuleIncl hσ hS 1 = 0 :=
   (congrArg _ ofMul_one).trans (map_zero _)
 
 /-- The inclusion of the kernel in the splitting module is equivariant. -/
+@[simp]
 theorem splittingModuleIncl_smul (g : G) (m : M) : σ.splittingModuleIncl hσ hS (g • m) =
     (σ.splittingModule hσ hS).ρ g (σ.splittingModuleIncl hσ hS m) :=
-  Rep.hom_comm_apply (Rep.splittingModuleIncl _ (factorSet σ hσ hS).cohomologyClass) g _
+  (congrArg _ (Rep.ofMulDistribMulAction_ρ_apply_apply g (Additive.ofMul m)).symm).trans
+    (Rep.hom_comm_apply (Rep.splittingModuleIncl _ (factorSet σ hσ hS).cohomologyClass) g _)
 
 /-- The inclusion of the kernel in the splitting module is injective. -/
 theorem splittingModuleIncl_injective : Function.Injective (σ.splittingModuleIncl hσ hS) :=
@@ -254,8 +259,10 @@ private theorem exists_linearMap_abelianization :
   obtain ⟨θ, hθ, hθ'⟩ := Rep.exists_linearMap_splittingModule (σ.proj_cochain hσ hS)
     (σ.cochain_one hσ hS) (Group.Abelianization.of.comp S.inl).toAdditive.toIntLinearMap
     (w := fun g ↦ .ofMul (Group.Abelianization.of (σ g))) (by rw [hσ, map_one, ofMul_one])
+  have hof (m : M) : (Group.Abelianization.of.comp S.inl).toAdditive.toIntLinearMap (.ofMul m) =
+      .ofMul (Group.Abelianization.of (S.inl m)) := by simp
   have hθi (m : M) : θ (σ.splittingModuleIncl hσ hS m) =
-      .ofMul (Group.Abelianization.of (S.inl m)) := hθ _
+      .ofMul (Group.Abelianization.of (S.inl m)) := (hθ _).trans (hof m)
   -- Conjugate elements have the same class in the abelianization.
   have hinl (g : G) (m : M) :
       θ ((σ.splittingModule hσ hS).ρ g (σ.splittingModuleIncl hσ hS m)) =
@@ -265,7 +272,8 @@ private theorem exists_linearMap_abelianization :
   refine ⟨θ, hθi, hθ', fun g ↦ LinearMap.ext_on
     (Rep.span_range_splittingModuleIncl_union_eq_top (σ.proj_cochain hσ hS)) ?_⟩
   rintro _ (⟨m, rfl⟩ | ⟨h, rfl⟩)
-  · exact hinl g m.toMul
+  · rw [LinearMap.comp_apply]
+    exact hinl g m.toMul
   · -- The values of `θ` satisfy the relation `σ g * σ h = f (g, h) * σ (g * h)` of the factor set.
     have hsec := congrArg (fun e ↦ Additive.ofMul (Group.Abelianization.of e)) (section_mul σ g h)
     simp only [map_mul, ofMul_mul] at hsec

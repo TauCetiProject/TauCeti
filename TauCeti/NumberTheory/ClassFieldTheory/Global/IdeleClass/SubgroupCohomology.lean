@@ -40,6 +40,22 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K L : Type} [Field K] [Field L] [NumberField L] [Algebra K L]
 
+/-- An element of a subgroup `S` of the automorphism group acts on the idele classes of `L` in the
+same way over `K` and over the fixed field of `S`. -/
+private theorem res_ideleClassRep_ρ_apply [FiniteDimensional K L] (S : Subgroup Gal(L/K)) (σ : S)
+    (c : IdeleClassGroup (𝓞 L) L) :
+    ((Rep.res S.subtype (ideleClassRep K L)).ρ σ (Additive.ofMul c) :
+        Additive (IdeleClassGroup (𝓞 L) L)) =
+      (ideleClassRep (fixedField S) L).ρ (subgroupEquivAlgEquiv S σ) (Additive.ofMul c) := by
+  -- Both actions are induced by the same automorphism of the ring `L`.
+  have h : (σ : Gal(L/K)) • c = subgroupEquivAlgEquiv S σ • c :=
+    (ideleClass_smul_eq_ideleClassEquiv (σ : Gal(L/K)) c).trans
+      (ideleClass_smul_eq_ideleClassEquiv (subgroupEquivAlgEquiv S σ) c).symm
+  rw [Rep.coe_res_obj_ρ', Subgroup.subtype_apply]
+  exact (Rep.ofMulDistribMulAction_ρ_apply_apply (σ : Gal(L/K)) (Additive.ofMul c)).trans <|
+    (congrArg Additive.ofMul h).trans
+      (Rep.ofMulDistribMulAction_ρ_apply_apply (subgroupEquivAlgEquiv S σ) (Additive.ofMul c)).symm
+
 /-- For a subgroup `S` of the automorphism group of an extension `L/K` of number fields, the
 cohomology of `S` with values in the idele class group of `L` is the cohomology of the idele
 classes of `L` over the fixed field of `S`. -/
@@ -49,10 +65,9 @@ private def ideleClassSubgroupCohomologyIso (S : Subgroup Gal(L/K)) (n : ℕ) :
   have : CharZero K := RingHom.charZero (algebraMap K L)
   have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
   groupCohomology.mapIso (subgroupEquivAlgEquiv S) (LinearEquiv.refl ℤ _)
-    (fun σ ↦ LinearMap.ext fun c ↦ congrArg Additive.ofMul <|
-      -- Both actions are induced by the same automorphism of the ring `L`.
-      (ideleClass_smul_eq_ideleClassEquiv (σ : Gal(L/K)) (Additive.toMul c)).trans
-        (ideleClass_smul_eq_ideleClassEquiv (subgroupEquivAlgEquiv S σ) (Additive.toMul c)).symm) n
+    -- The two representations have the same carrier `Additive C_L`, on which the linear equivalence
+    -- is the identity.
+    (fun σ ↦ LinearMap.ext fun c ↦ res_ideleClassRep_ρ_apply S σ (Additive.toMul c)) n
 
 /-- **`H¹` of the idele classes vanishes on every subgroup of the Galois group.** -/
 theorem subsingleton_groupCohomology_one_res_ideleClassRep (S : Subgroup Gal(L/K)) :

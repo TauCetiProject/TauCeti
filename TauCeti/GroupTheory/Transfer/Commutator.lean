@@ -8,10 +8,10 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.GroupTheory.Transfer.Basic
 import Mathlib.GroupTheory.Commutator.Basic
-import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.Abelianization.Conjugation
 import TauCeti.RepresentationTheory.Homological.Augmentation.Norm
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SplittingModule
 
 /-!
@@ -184,12 +184,6 @@ private theorem ρ_toCoeff (q : Group.Abelianization G) (α : Group.Abelianizati
 private noncomputable abbrev cocycle : groupCohomology.cocycles₂ (coefficients G) :=
   groupCohomology.cocyclesOfIsMulCocycle₂ isMulCocycle₂_factorSet
 
-/-- The values of the `2`-cocycle are those of the factor set. -/
-private theorem cocycle_apply (σ τ : Group.Abelianization G) :
-    cocycle (σ, τ) = toCoeff (factorSet (σ, τ)) :=
-  -- `cocyclesOfIsMulCocycle₂` is `Additive.ofMul ∘ f` by definition, with no lemma for its values.
-  rfl
-
 /-- The splitting module of the extension `G ⧸ G''` of `G^{ab}` by `G' ⧸ G''`. -/
 private noncomputable abbrev splitting (G : Type) [Group G] : Rep ℤ (Group.Abelianization G) :=
   Rep.splittingModule (coefficients G) (groupCohomology.H2π _ cocycle)
@@ -200,7 +194,7 @@ private theorem exists_coboundary_eq_factorSet : ∃ ψ : Group.Abelianization G
       (Rep.splittingModuleIncl (coefficients G) (groupCohomology.H2π _ cocycle)).hom
         (toCoeff (factorSet (σ, τ))) := by
   obtain ⟨ψ, -, hψ⟩ := Rep.exists_cochain_splittingModule (coefficients G) cocycle rfl
-  exact ⟨ψ, fun σ τ ↦ by rw [hψ, cocycle_apply]⟩
+  exact ⟨ψ, fun σ τ ↦ by rw [hψ, groupCohomology.coe_cocyclesOfIsMulCocycle₂]⟩
 
 /-- `G' ⧸ G''` lies in `I_Q B` inside the splitting module `B`. -/
 private theorem incl_mem_coinvariantsKer (a : coefficients G) :

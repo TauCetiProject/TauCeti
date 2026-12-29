@@ -21,7 +21,9 @@ This file evaluates Mathlib's pullbacks `groupCohomology.mapCocycles₁` and
 `(f, φ)` at group elements, without unfolding the cochain map, and characterises the classes in
 `H¹(G, A)` that restrict to zero on a subgroup. For a trivial representation `A`, under Mathlib's
 identification `H¹(G, A) ≅ Hom(G, A)` the map induced by a group homomorphism `f` is precomposition
-with `f`; in particular restriction to a subgroup is restriction of characters.
+with `f`; in particular restriction to a subgroup is restriction of characters. It also evaluates
+the `2`-cocycle that Mathlib's `groupCohomology.cocyclesOfIsMulCocycle₂` makes of a multiplicative
+one.
 
 It also records that `cochainsFunctor k G` and `Hⁿ(G, -)` are additive, `k`-linear functors on
 `Rep k G`, so that the map `groupCohomology.map (MonoidHom.id G) φ n` induced by a morphism `φ` of
@@ -36,6 +38,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
+* `groupCohomology.coe_cocyclesOfIsMulCocycle₂`: the values of the `2`-cocycle of a multiplicative
+  `2`-cocycle.
 * `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
   `1`-cocycles of `H` with those of `G` with values in the restricted representation.
 * `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sub`,
@@ -232,6 +236,14 @@ namespace groupCohomology
 open TauCeti.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
+
+/-- The `2`-cocycle that Mathlib makes of a multiplicative `2`-cocycle `f` takes the value `f p`,
+read in `Additive M`, at `p`. -/
+@[simp]
+theorem coe_cocyclesOfIsMulCocycle₂ {G M : Type} [Group G] [CommGroup M] [MulDistribMulAction G M]
+    {f : G × G → M} (hf : IsMulCocycle₂ f) :
+    ⇑(cocyclesOfIsMulCocycle₂ hf) = fun p : G × G ↦ Additive.ofMul (f p) :=
+  (rfl)
 
 /-- A compatible pair `(f, φ)` consisting of an isomorphism of groups and an isomorphism of
 representations induces a bijection on cohomology in every degree. -/
