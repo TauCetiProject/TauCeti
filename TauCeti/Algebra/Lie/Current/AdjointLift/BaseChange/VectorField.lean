@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.BaseChange.Derivation
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.VectorField
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Conjugating vector fields by loops with coefficients
@@ -38,6 +39,10 @@ for an infinitesimal loop, with `dlog g = e x′` for a scalar `e` of `S` of squ
 
 * `isInnerCorrection_baseChange_vectorFieldCompletedEnvelopingDerivation`, in the namespace
   `TauCeti.CurrentAlgebra`: the conjugation formula and the product law.
+* `TauCeti.CurrentAlgebra.baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq`: the formula
+  for `b g` in `S ⊗[R] Û`.
+* `TauCeti.CurrentAlgebra.map_baseChangeLoopVectorFieldCorrection`: the elements `b g` are natural
+  in `S`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopVectorFieldCorrection_adjointFormStabilizerMap`: the value
   at a loop over `R`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopVectorFieldCorrection_of_logDeriv_eq_smul`: the value at an
@@ -167,23 +172,76 @@ theorem isInnerCorrection_baseChange_vectorFieldCompletedEnvelopingDerivation {r
   · simpa using completedEnvelopingBaseChangeHom_baseChange_vectorFieldCompletedEnvelopingDerivation
       S h x
 
+/-- **The formula for the correction in `S ⊗[R] Û`.** If `h dlog g` is the current over `S` given by
+`w ∈ S ⊗[R] 𝔤((t))`, then the correction at `g` is `r Res(h Φ(dlog g, dlog g) dt) - ι(w)`. -/
+theorem baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq (r : R) (h : R⸨X⸩)
+    {g : Derivation.adjointFormStabilizer S⸨X⸩ Φ} {w : S ⊗[R] currentAlgebra R 𝔤}
+    (hw : baseChangeHom R S 𝔤 w =
+      HahnSeries.mapAlgHom (Algebra.ofId R S) h • baseChangeLoopLogDeriv R H S g) :
+    baseChangeLoopVectorFieldCorrection S hΦ hΦs a r h g =
+      algebraMap S (S ⊗[R] Û) (algebraMap R S r * residueProductPairing S (S ⊗[R] 𝔤) ΦS
+        (baseChangeLoopLogDeriv R H S g) (baseChangeHom R S 𝔤 w)) -
+      ((toCompletedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ
+        envelopingι (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) a).baseChange S w := by
+  apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
+  simp only [completedEnvelopingBaseChangeEquiv_apply, map_sub, AlgHom.commutes,
+    completedEnvelopingBaseChangeHom_baseChangeLoopVectorFieldCorrection,
+    completedEnvelopingBaseChangeHom_baseChange_envelopingι,
+    MaurerCartanAction.vectorFieldCorrection_def, baseChangeLoopMaurerCartanAction_logDeriv, hw]
+
+/-- **The correction is natural in the coefficients**: for a map `φ : S → T` of finite projective
+`R`-algebras, `φ ⊗ Û` carries the correction at `g` to the correction at the image of `g` over
+`T`. -/
+theorem map_baseChangeLoopVectorFieldCorrection {T : Type*} [CommRing T] [Algebra R T]
+    [Module.Finite R T] [Module.Projective R T] (φ : S →ₐ[R] T) (r : R) (h : R⸨X⸩)
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
+    Algebra.TensorProduct.map φ (.id R Û) (baseChangeLoopVectorFieldCorrection S hΦ hΦs a r h g) =
+      baseChangeLoopVectorFieldCorrection T hΦ hΦs a r h
+        (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g) := by
+  have := Module.finitePresentation_of_projective R S
+  obtain ⟨w, hw⟩ := (baseChangeHom_bijective (R := R) (S := S) (L := 𝔤)).2
+    (HahnSeries.mapAlgHom (Algebra.ofId R S) h • baseChangeLoopLogDeriv R H S g)
+  set gT := Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g with hgT
+  have hκ : LieAlgebra.ExtendScalars.cancelBaseChange R T T⸨X⸩ 𝔤
+      (baseChangeLoopLogDeriv R H T gT) =
+      (HahnSeries.mapAlgHom φ).toLinearMap.rTensor 𝔤
+        (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ 𝔤 (baseChangeLoopLogDeriv R H S g)) := by
+    rw [hgT, Derivation.coe_adjointFormStabilizerMap,
+      cancelBaseChange_baseChangeLoopLogDeriv_mapValue]
+  -- The image of `w` represents `h dlog g` over `T`.
+  have hwT : baseChangeHom R T 𝔤 (φ.toLinearMap.rTensor _ w) =
+      HahnSeries.mapAlgHom (Algebra.ofId R T) h • baseChangeLoopLogDeriv R H T gT := by
+    apply (LieAlgebra.ExtendScalars.cancelBaseChange R T T⸨X⸩ 𝔤).injective
+    have hh : HahnSeries.mapAlgHom φ (HahnSeries.mapAlgHom (Algebra.ofId R S) h) =
+        HahnSeries.mapAlgHom (Algebra.ofId R T) h := by
+      rw [← AlgHom.comp_apply, ← HahnSeries.mapAlgHom_comp, Algebra.comp_ofId]
+    simp only [LieEquiv.coe_toLieHom, cancelBaseChange_baseChangeHom_rTensor, hw, map_smul,
+      AlgHom.rTensor_toLinearMap_apply_smul, hκ, hh]
+  rw [baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq r h hw,
+    baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq r h hwT, map_sub,
+    map_baseChange_envelopingι, residueProductPairing_baseChange, residueProductPairing_baseChange,
+    hκ, cancelBaseChange_baseChangeHom_rTensor, LinearMap.BilinForm.baseChange_rTensor_rTensor,
+    HahnSeries.coeff_mapAlgHom]
+  simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.map_tmul, map_mul,
+    map_one, Algebra.algebraMap_self_apply, AlgHom.commutes]
+
 /-- **The correction at a loop over `R`** is the extension `1 ⊗ b g` of the correction over `R`. -/
 theorem baseChangeLoopVectorFieldCorrection_adjointFormStabilizerMap (r : R) (h : R⸨X⸩)
     (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
     baseChangeLoopVectorFieldCorrection S hΦ hΦs a r h
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S)) g) =
       1 ⊗ₜ (loopMaurerCartanAction R H Φ).vectorFieldCorrection hΦ hΦs a r h g := by
-  apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
   have hr (s : R) : (1 : S) ⊗ₜ[R] algebraMap R Û s = algebraMap S (S ⊗[R] Û) (algebraMap R S s) :=
     (Algebra.TensorProduct.tmul_one_eq_one_tmul s).symm
-  simp only [completedEnvelopingBaseChangeEquiv_apply,
-    completedEnvelopingBaseChangeHom_baseChangeLoopVectorFieldCorrection,
-    MaurerCartanAction.vectorFieldCorrection_def, baseChangeLoopMaurerCartanAction_logDeriv,
-    loopMaurerCartanAction_logDeriv, Derivation.coe_adjointFormStabilizerMap,
-    baseChangeLoopLogDeriv_mapValue, TensorProduct.tmul_sub, map_sub]
-  rw [hr, AlgHom.commutes, ← baseChangeHom_tmul_smul, residueProductPairing_baseChangeHom_one_tmul,
-    map_mul]
-  simp
+  have hg : baseChangeLoopLogDeriv R H S
+      (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId R S)) g) =
+        baseChangeHom R S 𝔤 (1 ⊗ₜ loopLogDeriv R H g) := by
+    rw [Derivation.coe_adjointFormStabilizerMap, baseChangeLoopLogDeriv_mapValue]
+  rw [baseChangeLoopVectorFieldCorrection_eq_of_baseChangeHom_eq r h
+    (w := 1 ⊗ₜ (h • loopLogDeriv R H g)) (by rw [hg, baseChangeHom_tmul_smul]), hg,
+    residueProductPairing_baseChangeHom_one_tmul, ← map_mul, ← hr, LinearMap.baseChange_tmul,
+    ← TensorProduct.tmul_sub, MaurerCartanAction.vectorFieldCorrection_def,
+    loopMaurerCartanAction_logDeriv, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
 
 /-- **The correction at an infinitesimal loop.** Let `e : S` have square zero, and let the loop `g`
 have the logarithmic derivative `e x′`, for the current over `S` given by `x ∈ S ⊗[R] 𝔤((t))`. Then

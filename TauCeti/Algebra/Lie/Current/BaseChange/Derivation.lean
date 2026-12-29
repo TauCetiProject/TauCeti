@@ -106,8 +106,8 @@ theorem completedEnvelopingBaseChangeHom_baseChange_of_envelopingι
       mul_mem' {x y} hx hy := by
         have hmul (x y : Û) : (1 : S) ⊗ₜ[R] (x * y) = (1 ⊗ₜ x) * (1 ⊗ₜ y) := by simp
         rw [Set.mem_ofPred_eq] at hx hy ⊢
-        rw [derivationLieAlgebra.leibniz, TensorProduct.tmul_add, hmul, hmul, hmul, map_add,
-          map_mul, map_mul, map_mul, derivationLieAlgebra.leibniz, hx, hy]
+        simp only [derivationLieAlgebra.leibniz, TensorProduct.tmul_add, hmul, map_add, map_mul,
+          hx, hy]
       add_mem' {x y} hx hy := by
         rw [Set.mem_ofPred_eq] at hx hy ⊢
         simp only [map_add, TensorProduct.tmul_add, hx, hy]
@@ -129,8 +129,8 @@ theorem completedEnvelopingBaseChangeHom_baseChange_of_envelopingι
   | tmul s x =>
     have hx : x ∈ A := hA ▸ Algebra.mem_top
     rw [derivationLieAlgebra.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul s x,
-      TensorProduct.tmul_eq_smul_one_tmul s ((D : Module.End R Û) x), map_smul, map_smul, map_smul,
-      (hmem x).1 hx]
+      TensorProduct.tmul_eq_smul_one_tmul s ((D : Module.End R Û) x),]
+    simp only [map_smul, (hmem x).1 hx]
 
 variable (S) in
 /-- **The comparison `S ⊗[R] Û → Û_S` commutes with vector fields**: it intertwines the extension to

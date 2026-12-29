@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twist
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.VectorField
-public import TauCeti.Algebra.Lie.Current.Sugawara.CompletedDifferential
+public import TauCeti.Algebra.Lie.Current.BaseChange.Sugawara
 import TauCeti.Algebra.Central.TensorProduct
 import TauCeti.Topology.Algebra.Ring.Basic
 
@@ -56,8 +56,11 @@ scalars along the first-order automorphism `1 + e (S ⊗ D_ξ)` is an equivarian
   converges.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_eq_of_hasSum`: its sum determines `b (g, ξ)`.
 * `isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift` and its version
-  `isInnerCorrection_baseChange_completedLevelDividedDerivation_specialLinear` for loops of `SLₙ`,
-  in the namespace `TauCeti.CurrentAlgebra`: the conjugation formula and the product law.
+  `isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear` for
+  loops of `SLₙ`, in the namespace `TauCeti.CurrentAlgebra`: the conjugation formula and the product
+  law.
+* `TauCeti.CurrentAlgebra.map_baseChangeLoopOperCorrection`: the elements `b (g, ξ)` are natural in
+  `S`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_adjointFormStabilizerMap`: for loops over `K`
   the elements `b (g, ξ)` are `1 ⊗ b` for the correction `b` over `K`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_of_logDeriv_eq_smul`: the value
@@ -115,48 +118,6 @@ local notation "D[" p "]" => vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦ
 local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
   (tendsto_sugawaraOperLift hΦ hΦs h)
 
-omit [Module.Finite K S] in
-/-- **The extension of `D_ξ` to `S ⊗[K] Û` as a convergent series**, in the completed enveloping
-algebra over `S`. -/
-theorem hasSum_baseChange_completedLevelDividedDerivation_sugawaraOperLift
-    (ξ : CompletedDifferential Unit K) (z : S ⊗[K] Û) :
-    HasSum (fun p : Unit × ℤ ↦ E (1 ⊗ₜ (ψ (CompletedDifferential.coeff p ξ) : Û) *
-        (derivationLieAlgebra.baseChange S (λ₀ • D[p]) : Module.End S (S ⊗[K] Û)) z))
-      (E ((derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û) :
-        Module.End S (S ⊗[K] Û)) z)) := by
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw => simpa only [map_add, mul_add] using hz.add hw
-  | tmul s x =>
-    have := (hasSum_completedLevelDividedDerivation_sugawaraOperLift hΦ hΦs h ξ x).map
-      ((E).toLinearMap.toAddMonoidHom.comp (TensorProduct.mk K S Û s).toAddMonoidHom)
-      (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a s)
-    simpa only [derivationLieAlgebra.baseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-      SetLike.val_smul, LinearMap.smul_apply, Function.comp_def, AddMonoidHom.comp_apply,
-      LinearMap.toAddMonoidHom_coe, AlgHom.toLinearMap_apply, TensorProduct.mk_apply] using this
-
-/-- Series `∑ⱼ (1 ⊗ ψ (f_j)) m_j` converge in the completed enveloping algebra over `S` if the `m_j`
-tend to zero as `j → -∞`. -/
-private theorem summable_sugawaraOperHom_mul {m : Unit × ℤ → ÛS}
-    (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0)) (ξ : CompletedDifferential Unit K) :
-    Summable fun p : Unit × ℤ ↦ E (1 ⊗ₜ (ψ (CompletedDifferential.coeff p ξ) : Û)) * m p := by
-  let : Algebra K ÛS := Algebra.compHom ÛS (algebraMap K S)
-  have : IsScalarTower K S ÛS := .of_algebraMap_eq fun _ ↦ rfl
-  -- The coefficients `1 ⊗ ψ f` are central, since the comparison is surjective.
-  let c : LaurentCoordinateAlgebra Unit K →ₐ[K] Subalgebra.center K ÛS :=
-    (((E).restrictScalars K).comp (Algebra.TensorProduct.includeRight.comp
-      ((Subalgebra.center K Û).val.comp ψ))).codRestrict _ fun f ↦
-        Subalgebra.map_center_le_center (f := (E).restrictScalars K)
-          (completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a)
-          ⟨_, Algebra.TensorProduct.tmul_mem_center (one_mem _) (ψ f).property, rfl⟩
-  have hc_apply (f : LaurentCoordinateAlgebra Unit K) : (c f : ÛS) = E (1 ⊗ₜ (ψ f : Û)) := by
-    simp [c]
-  have hc : Continuous c := by
-    rw [continuous_induced_rng]
-    simpa only [Function.comp_def, hc_apply] using
-      (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1).comp
-        (continuous_subtypeVal.comp (continuous_sugawaraOperHom hΦ hΦs h))
-  simpa only [hc_apply] using (CompletedDifferential.hasSum_centerLift c hc hm ξ).summable
-
 /-- **The correction `b (g, ξ)`** of the derivation `D_ξ` of a continuous differential
 `ξ = ∑ⱼ f_j dq_j` on `PGL₂`-opers, under a loop `g` with coefficients in `S`: the element
 `∑ⱼ (1 ⊗ ψ (f_j)) (6 / dim 𝔤) a⁻¹ c_j(g)` of `S ⊗[K] Û`, for the corrections `c_j(g)` of the vector
@@ -188,7 +149,8 @@ theorem hasSum_baseChangeLoopOperCorrection (ξ : CompletedDifferential Unit K)
     rw [mul_zero] at this
     refine this.congr fun p ↦ ?_
     rw [← algebraMap_smul S λ₀, map_smul, Algebra.smul_def, Function.comp_apply]
-  simpa only [map_mul] using (summable_sugawaraOperHom_mul S h hm ξ).hasSum
+  simpa only [map_mul] using
+    (summable_completedEnvelopingBaseChangeHom_sugawaraOperHom_mul S h hm ξ).hasSum
 
 variable {S} in
 /-- The correction `b (g, ξ)` is the only element `z` of `S ⊗[K] Û` whose image in the completed
@@ -239,6 +201,29 @@ theorem baseChangeLoopOperCorrection_smul (f : LaurentCoordinateAlgebra Unit K)
 
 variable {S}
 
+/-- **The correction is natural in the coefficients**: for a map `φ : S → T` of finite-dimensional
+`K`-algebras, `φ ⊗ Û` carries `b (g, ξ)` to `b (φ(g), ξ)`. -/
+theorem map_baseChangeLoopOperCorrection {T : Type*} [CommRing T] [Algebra K T] [Module.Finite K T]
+    (φ : S →ₐ[K] T) (ξ : CompletedDifferential Unit K)
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
+    Algebra.TensorProduct.map φ (.id K Û) (baseChangeLoopOperCorrection S h ξ g) =
+      baseChangeLoopOperCorrection T h ξ
+        (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g) := by
+  refine (baseChangeLoopOperCorrection_eq_of_hasSum h ?_).symm
+  let F := (completedEnvelopingBaseChangeHom T Φ hΦ hΦs a).toRingHom.comp
+    ((Algebra.TensorProduct.map φ (.id K Û)).toRingHom.comp
+      (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).symm.toAlgHom.toRingHom)
+  have hF (z : S ⊗[K] Û) : F (E z) = completedEnvelopingBaseChangeHom T Φ hΦ hΦs a
+      (Algebra.TensorProduct.map φ (.id K Û) z) := by
+    simp [F]
+  have := (hasSum_baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ g).map F
+    (continuous_completedEnvelopingBaseChangeHom_map_symm φ)
+  rw [hF] at this
+  refine this.congr_fun fun p ↦ ?_
+  rw [Function.comp_apply, hF, map_mul (Algebra.TensorProduct.map φ (.id K Û)), map_smul,
+    map_baseChangeLoopVectorFieldCorrection, Algebra.TensorProduct.map_tmul, map_one φ,
+    AlgHom.id_apply]
+
 /-- **The correction at a loop over `K`** is the extension `1 ⊗ β` of the correction
 `β = ∑ⱼ ψ (f_j) (6 / dim 𝔤) a⁻¹ c_j(g)` over `K`. For loops of `SLₙ` that series converges by
 `TauCeti.CurrentAlgebra.hasSum_completedCorrection_sugawaraOperLift_specialLinear`. -/
@@ -274,8 +259,8 @@ theorem baseChangeLoopOperCorrection_of_logDeriv_eq_smul (ξ : CompletedDifferen
     _).neg.congr_fun fun p ↦ ?_
   rw [baseChangeLoopVectorFieldCorrection_of_logDeriv_eq_smul he _ _ hg, ← Algebra.smul_def,
     derivationLieAlgebra.baseChange_smul, SetLike.val_smul, LinearMap.smul_apply,
-    ← algebraMap_smul S λ₀, map_mul E, map_mul E, map_smul E, map_smul E, map_neg E, map_smul E]
-  simp only [smul_neg, mul_neg, mul_smul_comm, smul_comm e]
+    ← algebraMap_smul S λ₀]
+  simp only [map_mul, map_smul, map_neg, smul_neg, mul_neg, mul_smul_comm, smul_comm e]
 
 omit [IsKilling K 𝔤] in
 /-- The inner correction of a multiple of a vector field under loops with coefficients in `S`. -/
@@ -355,7 +340,7 @@ local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOpe
 level, in characteristic zero, conjugating the extension of `D_ξ` to `S ⊗[K] Û` by any loop `g` with
 coefficients in `S` adds the inner derivation of `b (g, ξ)`, and
 `b (g g', ξ) = b (g, ξ) + g · b (g', ξ)`. -/
-theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_specialLinear
+theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
     (ξ : CompletedDifferential Unit K) :
     derivationLieAlgebra.IsInnerCorrection (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
       (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û))
@@ -389,7 +374,8 @@ def leftLinearRestrictScalarsOperSpecialLinear {e : S} (he : e * e = 0)
   derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder he
     (a := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
     baseChangeLoopCompletedEnvelopingRingAut_algebraMap
-    (isInnerCorrection_baseChange_completedLevelDividedDerivation_specialLinear h ξ)
+    (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+      h ξ)
 
 -- The next two lemmas are not tagged `simp`: `simp` proves them from the general lemmas for
 -- `leftLinearRestrictScalarsFirstOrder`, so the `simpNF` linter rejects the attribute.
