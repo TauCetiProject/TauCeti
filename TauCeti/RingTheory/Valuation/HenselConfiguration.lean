@@ -206,11 +206,12 @@ theorem existsUnique_isRoot [HenselianLocalRing O] (hv : v.Integers O)
   obtain ⟨g, hg, hgf⟩ := h.exists_rescaled hv hfa
   have hres (z : O) : residue O (g.eval z) = 1 + residue O z := by
     simp [← eval_map_apply, hg]
-  have hder : residue O (g.derivative.eval (-1)) = 1 := by
+  have hder : IsUnit (g.derivative.eval (-1)) := by
+    rw [← residue_ne_zero_iff_isUnit]
     simp [← eval_map_apply, ← derivative_map, hg]
   -- The roots of `f` near `a` correspond to the integral roots of `g`, which all reduce to `-1`.
   obtain ⟨z, ⟨hz, -⟩, hz_unique⟩ := existsUnique_isRoot_sub_mem (J := maximalIdeal O) g (a₀ := -1)
-    ((residue_eq_zero_iff _).1 (by simp [hres])) (hder ▸ isUnit_one)
+    ((residue_eq_zero_iff _).1 (by simp [hres])) (hder.map _)
   refine ⟨_, ⟨(hgf z).1 hz, ?_⟩, fun b ⟨hb, hba⟩ ↦ ?_⟩
   · rw [add_sub_cancel_right, map_mul]
     exact mul_le_of_le_one_right' (hv.map_le_one z)
