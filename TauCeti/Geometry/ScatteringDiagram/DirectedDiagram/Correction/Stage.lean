@@ -70,6 +70,7 @@ structure IsCorrectionStage (k : ℕ) (F : DirectedDiagram (d := d) h H (ι ⊕ 
   hasPureBirthLog (j : κ) : ∃ b < k, (F.wall (.inr j)).HasPureBirthLog b
 
 /-- A directed diagram with an empty family of added walls is a correction stage of index `1`. -/
+@[simp]
 theorem isCorrectionStage_one [IsEmpty κ] (E : DirectedDiagram (d := d) h H κ) :
     D.IsCorrectionStage 1 (D.sum E) where
   wall_inl := sum_wall_inl D E
