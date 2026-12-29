@@ -59,6 +59,10 @@ Exactness at `Pic(X)` and the quotient form `Pic(X) / ⟨[D₁], …, [D_r]⟩ �
 * `LineBundleClass.primeDivisorClassEquiv`: for one boundary prime divisor, this gives
   `ℤ ≃+ Pic(X)` sending one to its class.
 
+* `LineBundleClass.primeDivisorClassEquiv_symm_weilToLineBundleClassHom`: if principal
+  divisors have weighted degree zero and the boundary point has weight one, the inverse
+  equivalence takes the class of a Weil divisor to its weighted degree.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Proposition 6.5.
@@ -262,6 +266,29 @@ theorem primeDivisorClassEquiv_apply (n : ℤ) :
   rw [Finsupp.uniqueAddEquiv_symm_apply, WeilDivisor.single_eq_zsmul_ofPoint]
   rw [map_zsmul, WeilDivisor.pushforward_ofPoint, map_zsmul, weilToLineBundleClassHom_ofPoint,
     ofMul_zpow]
+
+/-- If the sole boundary point has weight one and principal divisors have weighted degree zero,
+the integer class of a Weil divisor is its weighted degree. The open must have trivial Picard
+group and every unit on it must extend to a global unit. -/
+theorem primeDivisorClassEquiv_symm_weilToLineBundleClassHom
+    {w : CodimensionOnePoint X → ℤ}
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) (hηw : w η = 1)
+    (A : SchemeWeilDivisor X) :
+    (primeDivisorClassEquiv hunits η hη).symm (weilToLineBundleClassHom X A) =
+      WeilDivisor.weightedDegree w A := by
+  let e := primeDivisorClassEquiv hunits η hη
+  let n := e.symm (weilToLineBundleClassHom X A)
+  have hn : e n = weilToLineBundleClassHom X A := e.apply_symm_apply _
+  have h : A - n • WeilDivisor.ofPoint η ∈
+      (WeilDivisor.OrderSystem.ofScheme X).principalSubgroup := by
+    rw [← ker_weilToLineBundleClassHom, AddMonoidHom.mem_ker, map_sub, map_zsmul,
+      weilToLineBundleClassHom_ofPoint, sub_eq_zero, ← ofMul_zpow,
+      ← primeDivisorClassEquiv_apply hunits η hη]
+    exact hn.symm
+  have hd := hw.principalSubgroup_le_weightedDegree_ker h
+  rw [AddMonoidHom.mem_ker, map_sub, map_zsmul, WeilDivisor.weightedDegree_ofPoint,
+    hηw, zsmul_eq_mul, mul_one, sub_eq_zero] at hd
+  exact hd.symm
 
 end
 
