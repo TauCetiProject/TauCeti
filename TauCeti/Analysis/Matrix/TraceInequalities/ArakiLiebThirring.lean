@@ -165,6 +165,27 @@ end RCLike
 variable {A B : Matrix n n ℂ} {s t : ℝ}
 
 open scoped Matrix.Norms.L2Operator in
+/-- The products of the `k` largest singular values of `A * B` and of all `A ^ s * B ^ s` are the
+operator norms of `C * D` and of `C ^ s * D ^ s`, for the same positive semidefinite matrices `C`
+and `D`, namely the `k`-th compounds of `A` and `B`. -/
+private theorem PosSemidef.exists_prod_singularValues_mul_eq_l2_opNorm (hA : A.PosSemidef)
+    (hB : B.PosSemidef) (k : ℕ) :
+    ∃ C D : Matrix (Set.powersetCard n k) (Set.powersetCard n k) ℂ,
+      C.PosSemidef ∧ D.PosSemidef ∧
+      ∏ i ∈ range k, (toEuclideanLin (A * B)).singularValues i = ‖C * D‖ ∧
+      ∀ s : ℝ, ∏ i ∈ range k, (toEuclideanLin (A ^ s * B ^ s)).singularValues i =
+        ‖C ^ s * D ^ s‖ := by
+  -- Compounds are indexed using a linear order on `n`. The statement does not mention it, so any
+  -- order will do.
+  let _ : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
+  -- The order brings its own decidable equality. Identify it with the given one, so that
+  -- `l2_opNorm_compound` applies to the matrices in the statement.
+  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  refine ⟨A.compound k, B.compound k, hA.compound k, hB.compound k, ?_, fun s ↦ ?_⟩
+  · rw [← l2_opNorm_compound, compound_mul]
+  · rw [← l2_opNorm_compound, compound_mul, hA.compound_rpow, hB.compound_rpow]
+
+open scoped Matrix.Norms.L2Operator in
 /-- **The Cordes inequality for products of singular values.** For `s ∈ [0, 1]`, the product of the
 `k` largest singular values of `A ^ s * B ^ s` is at most the `s`-th power of the product of the `k`
 largest singular values of `A * B`. For `k = 1` this is `‖A ^ s * B ^ s‖ ≤ ‖A * B‖ ^ s`. -/
@@ -172,11 +193,9 @@ theorem PosSemidef.prod_singularValues_rpow_mul_rpow_le (hA : A.PosSemidef) (hB 
     (hs : s ∈ Set.Icc (0 : ℝ) 1) (k : ℕ) :
     ∏ i ∈ range k, (toEuclideanLin (A ^ s * B ^ s)).singularValues i ≤
       (∏ i ∈ range k, (toEuclideanLin (A * B)).singularValues i) ^ s := by
-  let _ : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
-  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
-  rw [← l2_opNorm_compound, ← l2_opNorm_compound, compound_mul, compound_mul,
-    hA.compound_rpow, hB.compound_rpow]
-  exact CFC.norm_rpow_mul_rpow_le hs _ _
+  obtain ⟨C, D, _, _, hCD, hCDs⟩ := hA.exists_prod_singularValues_mul_eq_l2_opNorm hB k
+  rw [hCD, hCDs]
+  exact CFC.norm_rpow_mul_rpow_le hs C D
 
 open scoped Matrix.Norms.L2Operator in
 /-- **The reversed Cordes inequality for products of singular values.** For `1 ≤ s`, the `s`-th
@@ -186,11 +205,9 @@ theorem PosSemidef.rpow_prod_singularValues_mul_le (hA : A.PosSemidef) (hB : B.P
     (hs : 1 ≤ s) (k : ℕ) :
     (∏ i ∈ range k, (toEuclideanLin (A * B)).singularValues i) ^ s ≤
       ∏ i ∈ range k, (toEuclideanLin (A ^ s * B ^ s)).singularValues i := by
-  let _ : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
-  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
-  rw [← l2_opNorm_compound, ← l2_opNorm_compound, compound_mul, compound_mul,
-    hA.compound_rpow, hB.compound_rpow]
-  exact CFC.norm_mul_rpow_le_norm_rpow_mul_rpow hs (hA.compound k).nonneg (hB.compound k).nonneg
+  obtain ⟨C, D, hC, hD, hCD, hCDs⟩ := hA.exists_prod_singularValues_mul_eq_l2_opNorm hB k
+  rw [hCD, hCDs]
+  exact CFC.norm_mul_rpow_le_norm_rpow_mul_rpow hs hC.nonneg hD.nonneg
 
 /-- **Araki's log-majorization.** For positive semidefinite `A` and `B` and `1 ≤ t`, the sorted
 eigenvalues of `(B^(1/2) A B^(1/2))^t` are weakly log-majorized by those of `B^(t/2) A^t B^(t/2)`.
