@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.SquaredBessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -19,9 +14,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.Probability.Martingale.Local.Dominated
 import TauCeti.Probability.Martingale.Local.Exponential
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
-import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Martingale.NaturalFiltration
+import TauCeti.Probability.Process.TimeAverage
 import TauCeti.Probability.Process.TimeIntegral
 import TauCeti.Probability.Process.Version
 
@@ -43,8 +38,10 @@ sign condition on `δ` or `x` is needed.
 
 * `TauCeti.Probability.isBESQLaw_of_martingaleProblem`: the martingale problem implies the squared
   Bessel law.
-* `TauCeti.Probability.not_isBESQLaw_const_add_mul`: the deterministic process `x + δ h`, which has
-  the right drift but no bracket, does not have the squared Bessel law.
+
+The condition on the bracket cannot be omitted. Under a probability measure, for `x > 0`, `δ ≥ 0`
+and a horizon `T > 0`, the deterministic process `x + δ h` has the right drift but no bracket, and
+it does not have the squared Bessel law (`TauCeti.Probability.not_isBESQLaw_const_add_mul`).
 
 ## Proof outline
 
@@ -108,8 +105,7 @@ private theorem tendsto_exponentError {φ ℓ y : ℝ → ℝ} {s : ℝ} (δ : �
     (hφ : HasDerivAt φ (2 * φ s ^ 2) s) (hℓ : HasDerivAt ℓ (φ s) s) (hy : Continuous y) :
     Tendsto (exponentError φ ℓ δ s y) (𝓝[>] s) (𝓝 0) := by
   have hsl {f : ℝ → ℝ} {f' : ℝ} (hf : HasDerivAt f f' s) :
-      Tendsto (slope f s) (𝓝[>] s) (𝓝 f') :=
-    (hasDerivAt_iff_tendsto_slope.1 hf).mono_left (nhdsWithin_mono s fun _ ↦ ne_of_gt)
+      Tendsto (slope f s) (𝓝[>] s) (𝓝 f') := (hasDerivAt_iff_tendsto_slope_left_right.1 hf).2
   have h1 := (hsl hφ).mul (hy.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi s)))
   have h2 := (hsl (hy.integral_hasStrictDerivAt s s).hasDerivAt).const_mul (2 * φ s ^ 2)
   have h3 := (hsl hℓ).const_mul δ
@@ -184,7 +180,7 @@ integrable at the horizon, is dominated by an integrable random variable up to t
 private theorem exists_integrable_forall_le [IsFiniteMeasure P] (hYc : ∀ ω, Continuous (Y · ω))
     (hM : Martingale (fun t ω ↦ Y (min t b) ω - x - δ * (min t b : ℝ≥0)) F P)
     (hY2 : MemLp (Y b) 2 P) :
-    ∃ D : Ω → ℝ, Integrable D P ∧ ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω := by
+    ∃ D : Ω → ℝ, Integrable D P ∧ ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω := by
   set M : ℝ≥0 → Ω → ℝ := fun t ω ↦ Y (min t b) ω - x - δ * (min t b : ℝ≥0)
   have hMc (ω : Ω) : Continuous (M · ω) := by
     have := hYc ω
@@ -192,23 +188,11 @@ private theorem exists_integrable_forall_le [IsFiniteMeasure P] (hYc : ∀ ω, C
   have hMb : MemLp (M b) 2 P := by
     simp only [M, min_self]
     exact (hY2.sub (memLp_const x)).sub (memLp_const (δ * b))
-  have hS := (hM.memLp_toReal_iSup_eNorm (T := b)
-    (.of_forall fun ω t _ ↦ (hMc ω).continuousWithinAt) (by norm_num) (by norm_num) hMb).integrable
-    (by norm_num)
-  refine ⟨fun ω ↦ (⨆ t ≤ b, ‖M t ω‖ₑ).toReal + (|x| + |δ| * b), hS.add (integrable_const _),
-    fun ω t ht ↦ ?_⟩
-  -- the path is bounded on the compact interval, so its supremum is finite
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := b)).exists_bound_of_continuousOn
-    (hMc ω).continuousOn
-  have hfin : ⨆ t ≤ b, ‖M t ω‖ₑ ≠ ∞ := by
-    refine ne_top_of_le_ne_top (b := ENNReal.ofReal C) ENNReal.ofReal_ne_top
-      (iSup₂_le fun s hs ↦ ?_)
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hC s ⟨bot_le, hs⟩)
-  have h1 : M t ω ≤ (⨆ t ≤ b, ‖M t ω‖ₑ).toReal := by
-    refine (le_abs_self _).trans ?_
-    rw [← Real.norm_eq_abs, ← toReal_eNorm]
-    exact ENNReal.toReal_mono hfin (le_iSup₂ (f := fun s (_ : s ≤ b) ↦ ‖M s ω‖ₑ) t ht)
+  obtain ⟨g, hg, hMg⟩ := hM.exists_memLp_forall_norm_le (T := b)
+    (.of_forall fun ω t _ ↦ (hMc ω).continuousWithinAt) (by norm_num) (by norm_num) hMb
+  refine ⟨fun ω ↦ g ω + (|x| + |δ| * b), (hg.integrable (by norm_num)).add (integrable_const _),
+    hMg.mono fun ω hω t ht ↦ ?_⟩
+  have h1 : M t ω ≤ g ω := (le_abs_self _).trans (hω t ht)
   have h2 : δ * t ≤ |δ| * b := by
     have : (t : ℝ) ≤ b := by exact_mod_cast ht
     exact mul_le_mul (le_abs_self δ) this t.coe_nonneg (abs_nonneg δ)
@@ -300,59 +284,56 @@ private theorem setIntegral_exp_eq [IsFiniteMeasure P] (h : IsStoppedSolution F 
       fun r _ ↦ h.nonneg r.toNNReal ω
     nlinarith [mul_nonneg hc (h.nonneg t ω), mul_nonneg (sq_nonneg c) h1]
   rw [← hWt, ← hWs, ← setIntegral_condExp (F.le s) hint hS]
-  refine setIntegral_congr_ae (F.le s S hS) ?_
-  filter_upwards [condExp_mul_of_stronglyMeasurable_left hW hint (hE.integrable t),
-    hE.condExp_ae_eq hst] with ω h1 h2 _
-  rw [h1, Pi.mul_apply, Pi.mul_apply, h2]
+  exact integral_congr_ae (ae_restrict_of_ae
+    (hE.condExp_bilin_left (ContinuousLinearMap.mul ℝ ℝ) hst hW.aestronglyMeasurable hint))
 
 /-- The time integral of a solution over an interval is measurable. -/
-private theorem measurable_integral (h : IsStoppedSolution F P δ x b Y) (s t : ℝ) :
-    Measurable fun ω ↦ ∫ r in s..t, Y r.toNNReal ω := by
+private theorem measurable_integral (h : IsStoppedSolution F P δ x b Y) {s t : ℝ}
+    (hst : s ≤ t) : Measurable fun ω ↦ ∫ r in s..t, Y r.toNNReal ω := by
   have hu : StronglyMeasurable (Function.uncurry fun (ω : Ω) (r : ℝ) ↦ Y r.toNNReal ω) :=
     (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable
       (u := fun (r : ℝ) ω ↦ Y r.toNNReal ω) h.continuous_toNNReal
       fun r ↦ (h.adapted _).mono (F.le _)).comp_measurable measurable_swap
-  exact (hu.integral_prod_right.sub hu.integral_prod_right).measurable
+  simp only [intervalIntegral.integral_of_le hst]
+  exact hu.integral_prod_right.measurable
 
 /-- The error of the exponents along the path of a solution is integrable. -/
 private theorem integrable_exponentError (h : IsStoppedSolution F P δ x b Y)
-    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω)
+    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω)
     (φ ℓ : ℝ → ℝ) {s t : ℝ} (ht : t ∈ Ioc s (b : ℝ)) :
     Integrable (fun ω ↦ exponentError φ ℓ δ s (fun r ↦ Y r.toNNReal ω) t) P := by
   refine Integrable.mono' ((((hD.const_mul |slope φ s t|).add (hD.const_mul (2 * φ s ^ 2))).add
     (integrable_const (|δ| * |slope ℓ s t|))).add (integrable_const |φ s * δ|)) ?_
-    (.of_forall fun ω ↦ abs_exponentError_le ht.1 (fun _ ↦ h.nonneg _ ω)
-      fun r hr ↦ hYD ω _ (Real.toNNReal_le_iff_le_coe.2 (hr.trans ht.2)))
+    (hYD.mono fun ω hω ↦ abs_exponentError_le ht.1 (fun _ ↦ h.nonneg _ ω)
+      fun r hr ↦ hω _ (Real.toNNReal_le_iff_le_coe.2 (hr.trans ht.2)))
   simp only [exponentError, slope_def_field, intervalIntegral.integral_same, sub_zero]
   have h1 : Measurable (Y t.toNNReal) := ((h.adapted _).mono (F.le _)).measurable
-  have h2 := h.measurable_integral s t
+  have h2 := h.measurable_integral ht.1.le
   exact Measurable.aestronglyMeasurable (by fun_prop)
 
 /-- The mean error of the exponents tends to zero, by dominated convergence. -/
 private theorem tendsto_integral_abs_exponentError (h : IsStoppedSolution F P δ x b Y)
-    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω)
+    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω)
     {φ ℓ : ℝ → ℝ} {s : ℝ} (hsb : s < b) (hφ : HasDerivAt φ (2 * φ s ^ 2) s)
     (hℓ : HasDerivAt ℓ (φ s) s) (S : Set Ω) :
     Tendsto (fun t ↦ ∫ ω in S, |exponentError φ ℓ δ s (fun r ↦ Y r.toNNReal ω) t| ∂P) (𝓝[>] s)
       (𝓝 0) := by
   have hsl {f : ℝ → ℝ} {f' : ℝ} (hf : HasDerivAt f f' s) :
       ∀ᶠ t in 𝓝[>] s, |slope f s t| ≤ |f'| + 1 :=
-    ((hasDerivAt_iff_tendsto_slope.1 hf).mono_left (nhdsWithin_mono s fun _ ↦ ne_of_gt)).abs
-      |>.eventually_le_const (lt_add_one _)
+    (hasDerivAt_iff_tendsto_slope_left_right.1 hf).2.abs.eventually_le_const (lt_add_one _)
   have hmem : ∀ᶠ t in 𝓝[>] s, t ∈ Ioc s (b : ℝ) := Ioc_mem_nhdsGT hsb
-  have hD0 (ω : Ω) : 0 ≤ D ω := (h.nonneg 0 ω).trans (hYD ω 0 bot_le)
   rw [← integral_zero Ω ℝ (μ := P.restrict S)]
   refine tendsto_integral_filter_of_dominated_convergence
     (fun ω ↦ (|2 * φ s ^ 2| + 1) * D ω + 2 * φ s ^ 2 * D ω + |δ| * (|φ s| + 1) + |φ s * δ|)
     (hmem.mono fun t ht ↦ (h.integrable_exponentError hD hYD φ ℓ ht).abs.aestronglyMeasurable
       |>.restrict) ?_ ?_ (.of_forall fun ω ↦ ?_)
   · filter_upwards [hmem, hsl hφ, hsl hℓ] with t ht h1 h2
-    refine .of_forall fun ω ↦ ?_
+    filter_upwards [ae_restrict_of_ae hYD] with ω hω
     rw [Real.norm_eq_abs, abs_abs]
     refine (abs_exponentError_le ht.1 (fun _ ↦ h.nonneg _ ω)
-      fun r hr ↦ hYD ω _ (Real.toNNReal_le_iff_le_coe.2 (hr.trans ht.2))).trans ?_
+      fun r hr ↦ hω _ (Real.toNNReal_le_iff_le_coe.2 (hr.trans ht.2))).trans ?_
     gcongr
-    exact hD0 ω
+    exact (h.nonneg 0 ω).trans (hω 0 bot_le)
   · exact (((hD.const_mul _).add (hD.const_mul _)).add (integrable_const _)).add
       (integrable_const _) |>.integrableOn
   · simpa using (tendsto_exponentError δ hφ hℓ (h.continuous_toNNReal ω)).abs
@@ -370,7 +351,7 @@ private theorem integrable_exp (h : IsStoppedSolution F P δ x b Y) [IsFiniteMea
 /-- The difference quotient of the Laplace functional is controlled by the mean error of the
 exponents. The exponential martingale moves the functional at `s` to the time `t`. -/
 private theorem norm_slope_setIntegral_exp_le (h : IsStoppedSolution F P δ x b Y)
-    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω)
+    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω)
     {a : ℝ≥0} {S : Set Ω} (hS : MeasurableSet[F a] S) {φ ℓ : ℝ → ℝ}
     (hφ0 : ∀ r ∈ Icc (a : ℝ) b, 0 ≤ φ r) {C : ℝ} (hC : ∀ r ∈ Icc (a : ℝ) b, δ * ℓ r ≤ C) {s t : ℝ}
     (has : a ≤ s) (ht : t ∈ Ioc s (b : ℝ)) :
@@ -397,7 +378,7 @@ private theorem norm_slope_setIntegral_exp_le (h : IsStoppedSolution F P δ x b 
   have hU := h.integrable_exp (hφ0 t htm) (δ * ℓ t) t.toNNReal
   have hV : Integrable V P := by
     have h1 : Measurable (Y t.toNNReal) := ((h.adapted _).mono (F.le _)).measurable
-    have h2 := h.measurable_integral s t
+    have h2 := h.measurable_integral ht.1.le
     have hVm : Measurable V := by fun_prop
     simpa using hU.sub (hR.mono' (hU.aestronglyMeasurable.sub hVm.aestronglyMeasurable)
       (.of_forall hle))
@@ -407,7 +388,7 @@ private theorem norm_slope_setIntegral_exp_le (h : IsStoppedSolution F P δ x b 
 
 /-- **The Laplace transition of a solution**, against an event of the past of `a`. -/
 private theorem setIntegral_exp_neg_mul (h : IsStoppedSolution F P δ x b Y)
-    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω)
+    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω)
     {a : ℝ≥0} (hab : a ≤ b) {S : Set Ω} (hS : MeasurableSet[F a] S) {l : ℝ} (hl : 0 < l) :
     ∫ ω in S, Real.exp (-(l * Y b ω)) ∂P = (1 + 2 * l * ((b : ℝ) - a)) ^ (-(δ / 2)) *
       ∫ ω in S, Real.exp (-(l / (1 + 2 * l * ((b : ℝ) - a)) * Y a ω)) ∂P := by
@@ -446,7 +427,7 @@ private theorem setIntegral_exp_neg_mul (h : IsStoppedSolution F P δ x b Y)
 
 /-- The Laplace transition of a solution, against a nonnegative random variable of the past. -/
 private theorem lintegral_mul_exp_eq (h : IsStoppedSolution F P δ x b Y)
-    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω)
+    [IsFiniteMeasure P] {D : Ω → ℝ} (hD : Integrable D P) (hYD : ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω)
     {a : ℝ≥0} (hab : a ≤ b) {g : Ω → ℝ≥0∞} (hg : Measurable[F a] g) {l : ℝ} (hl : 0 < l) :
     ∫⁻ ω, g ω * ENNReal.ofReal (Real.exp (-(l * Y b ω))) ∂P =
       ENNReal.ofReal ((1 + 2 * l * ((b : ℝ) - a)) ^ (-(δ / 2))) *
@@ -487,25 +468,6 @@ end Filtration
 
 /-! ### From the martingale problem to a solution on one horizon -/
 
-/-- A process that is almost surely continuous and nonnegative up to the horizon `b` has a version
-all of whose paths are continuous and nonnegative. -/
-private theorem exists_continuous_nonneg_version {Z : ℝ≥0 → Ω → ℝ} (b : ℝ≥0)
-    (hZm : ∀ t ≤ b, AEStronglyMeasurable (Z t) P)
-    (hcont : ∀ᵐ ω ∂P, ContinuousOn (Z · ω) (Iic b)) (hnonneg : ∀ t ≤ b, ∀ᵐ ω ∂P, 0 ≤ Z t ω) :
-    ∃ Y : ℝ≥0 → Ω → ℝ, (∀ t, StronglyMeasurable (Y t)) ∧ (∀ ω, Continuous (Y · ω)) ∧
-      (∀ t ω, 0 ≤ Y t ω) ∧ ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω = Z t ω := by
-  have hXc : ∀ᵐ ω ∂P, Continuous fun t ↦ Z (min t b) ω := hcont.mono fun ω hω ↦
-    hω.comp_continuous (by fun_prop) fun t ↦ min_le_right t b
-  obtain ⟨Y, hYm, hYc, hYX⟩ := exists_stronglyMeasurable_continuous_indist
-    (X := fun t ω ↦ Z (min t b) ω) (fun t ↦ hZm _ (min_le_right t b)) hXc
-  have hind := indist_of_ae_continuous (X := fun t ω ↦ |Y t ω|)
-    (.of_forall fun ω ↦ (hYc ω).abs) hXc fun t ↦ by
-      filter_upwards [hYX, hnonneg _ (min_le_right t b)] with ω h1 h2
-      rw [h1 t, abs_of_nonneg h2]
-  refine ⟨fun t ω ↦ |Y t ω|, fun t ↦ (hYm t).norm, fun ω ↦ (hYc ω).abs, fun t ω ↦ abs_nonneg _,
-    hind.mono fun ω hω t ht ↦ ?_⟩
-  simpa only [min_eq_left ht] using hω t
-
 /-- A process adapted to the natural filtration of `Y` and stopped at `b` is a martingale if its
 increments up to `b` are orthogonal to the bounded functionals of the past of `Y`. -/
 private theorem martingale_natural_of_integral_mul_eq_zero [IsFiniteMeasure P] {b : ℝ≥0}
@@ -515,50 +477,26 @@ private theorem martingale_natural_of_integral_mul_eq_zero [IsFiniteMeasure P] {
     (h : ∀ s t, s ≤ t → t ≤ b → ∀ G : (Iic s → ℝ) → ℝ, Measurable G → (∃ C, ∀ z, |G z| ≤ C) →
       ∫ ω, (N t ω - N s ω) * G (fun c : Iic s ↦ Y c ω) ∂P = 0) :
     Martingale N (Filtration.natural Y hYm) P := by
-  refine (hN.martingale_iff_setIntegral_eq hNi).2 fun s t hst A hA ↦ ?_
+  refine (hN.martingale_natural_iff_integral_smul_sub_eq_zero hNi).2 fun s t hst G hG hGb ↦ ?_
   rcases le_total b s with hbs | hsb
-  · rw [← hNb t, ← hNb s, min_eq_right hbs, min_eq_right (hbs.trans hst)]
-  have hAm := (Filtration.natural Y hYm).le s A hA
-  rw [Filtration.natural_eq_comap] at hA
-  obtain ⟨B, hB, rfl⟩ := hA
-  have key := h s (min t b) (le_min hst hsb) (min_le_right t b) (B.indicator fun _ ↦ 1)
-    (measurable_const.indicator hB) ⟨1, fun z ↦ by by_cases hz : z ∈ B <;> simp [hz]⟩
-  rw [hNb] at key
-  rw [eq_comm, ← sub_eq_zero, ← integral_sub (hNi t).integrableOn (hNi s).integrableOn,
-    ← integral_indicator hAm, ← key]
-  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-  by_cases hω : (fun c : Iic s ↦ Y c ω) ∈ B <;> simp [indicator, hω]
+  · have hts : N t = N s := by rw [← hNb t, ← hNb s, min_eq_right hbs, min_eq_right (hbs.trans hst)]
+    simp [hts]
+  · refine Eq.trans ?_ (h s (min t b) (le_min hst hsb) (min_le_right t b) G hG hGb)
+    simp only [hNb, smul_eq_mul, mul_comm (G _)]
 
-/-- The time integral of a continuous adapted process, stopped at `b`, is adapted. -/
-private theorem stronglyAdapted_integral_min {F : Filtration ℝ≥0 mΩ} {Y : ℝ≥0 → Ω → ℝ}
-    (hYa : StronglyAdapted F Y) (hYc : ∀ ω, Continuous (Y · ω)) (b : ℝ≥0) :
-    StronglyAdapted F fun t ω ↦ ∫ r in (0 : ℝ)..(min t b : ℝ≥0), Y r.toNNReal ω := fun t ↦ by
-  have := ((hYa.isStronglyProgressive_of_continuous hYc).integral_Ioc nnvolume 0).stronglyAdapted
-    (min t b)
-  simp only [setIntegral_Ioc_nnvolume _ (zero_le (a := min t b)), NNReal.coe_zero] at this
-  exact this.mono (F.mono (min_le_left t b))
-
-/-- The time integral up to `t ≤ b` of a nonnegative process dominated up to `b` by an integrable
-random variable is integrable. -/
-private theorem integrable_integral_of_forall_le {Y : ℝ≥0 → Ω → ℝ} {D : Ω → ℝ} {t b : ℝ≥0}
-    (hY0 : ∀ t ω, 0 ≤ Y t ω) (hD : Integrable D P) (hYD : ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω) (htb : t ≤ b)
-    (hm : AEStronglyMeasurable (fun ω ↦ ∫ r in (0 : ℝ)..t, Y r.toNNReal ω) P) :
-    Integrable (fun ω ↦ ∫ r in (0 : ℝ)..t, Y r.toNNReal ω) P := by
-  refine (hD.mul_const |(t : ℝ) - 0|).mono' hm (.of_forall fun ω ↦
-    intervalIntegral.norm_integral_le_of_norm_le_const fun r hr ↦ ?_)
-  rw [uIoc_of_le t.coe_nonneg] at hr
-  rw [Real.norm_of_nonneg (hY0 _ ω)]
-  exact hYD ω _ ((Real.toNNReal_le_iff_le_coe.2 hr.2).trans htb)
-
-/-- The integral over `(s, t]` of a path that agrees up to `t` with a continuous one. -/
-private theorem setIntegral_Ioc_eq_sub_of_eqOn {y z : ℝ≥0 → ℝ} (hy : Continuous y) {s t : ℝ≥0}
-    (hst : s ≤ t) (hyz : ∀ r ≤ t, y r = z r) :
-    ∫ r in Ioc s t, z r ∂nnvolume =
-      (∫ r in (0 : ℝ)..t, y r.toNNReal) - ∫ r in (0 : ℝ)..s, y r.toNNReal := by
-  have hyi : Continuous fun r : ℝ ↦ y r.toNNReal := hy.comp continuous_real_toNNReal
-  rw [intervalIntegral.integral_interval_sub_left (hyi.intervalIntegrable _ _)
-    (hyi.intervalIntegrable _ _), ← setIntegral_Ioc_nnvolume y hst]
-  exact setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ (hyz r hr.2).symm
+/-- The bracket `4 ∫ Y` of the martingale problem, stopped at the horizon `b`, is integrable if `Y`
+is dominated up to `b` by an integrable random variable. -/
+private theorem integrable_bracket {Y : ℝ≥0 → Ω → ℝ} {D : Ω → ℝ} {t b : ℝ≥0}
+    (hY0 : ∀ t ω, 0 ≤ Y t ω) (hD : Integrable D P) (hYD : ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω)
+    (hm : AEStronglyMeasurable
+      (fun ω ↦ 4 * ∫ r in (0 : ℝ)..(min t b : ℝ≥0), Y r.toNNReal ω) P) :
+    Integrable (fun ω ↦ 4 * ∫ r in (0 : ℝ)..(min t b : ℝ≥0), Y r.toNNReal ω) P := by
+  simp only [intervalIntegral.integral_of_le (NNReal.coe_nonneg _), ← integral_const_mul] at hm ⊢
+  refine integrable_setIntegral_of_forall_norm_le measure_Ioc_lt_top.ne (hD.const_mul 4)
+    (hYD.mono fun ω hω r hr ↦ ?_) hm
+  rw [Real.norm_of_nonneg (mul_nonneg zero_le_four (hY0 _ ω))]
+  gcongr
+  exact hω _ ((Real.toNNReal_le_iff_le_coe.2 hr.2).trans (min_le_right t b))
 
 /-- The martingale problem on the horizon `b`, against bounded functionals of the past, is solved up
 to indistinguishability by a process in the sense of `IsStoppedSolution`, relative to its natural
@@ -576,13 +514,13 @@ private theorem exists_isStoppedSolution [IsFiniteMeasure P] {δ x : ℝ} {b : �
     ∃ (Y : ℝ≥0 → Ω → ℝ) (hYm : ∀ t, StronglyMeasurable (Y t)),
       (∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω = Z t ω) ∧
       IsStoppedSolution (Filtration.natural Y hYm) P δ x b Y ∧
-      ∃ D : Ω → ℝ, Integrable D P ∧ ∀ ω, ∀ t ≤ b, Y t ω ≤ D ω := by
-  obtain ⟨Y, hYm, hYc, hY0, hYZ⟩ := exists_continuous_nonneg_version b
-    (fun t ht ↦ (hZ2 t ht).aestronglyMeasurable) hcont hnonneg
+      ∃ D : Ω → ℝ, Integrable D P ∧ ∀ᵐ ω ∂P, ∀ t ≤ b, Y t ω ≤ D ω := by
+  obtain ⟨Y, hYm, hYc, hY0, hYZ⟩ := exists_stronglyMeasurable_continuous_mem_eqOn_Iic isClosed_Ici
+    nonempty_Ici b (fun t ht ↦ (hZ2 t ht).aestronglyMeasurable) hcont hnonneg
   set F := Filtration.natural Y hYm
   have hYa : StronglyAdapted F Y := Filtration.stronglyAdapted_natural hYm
   have hY2 (t : ℝ≥0) (ht : t ≤ b) : MemLp (Y t) 2 P :=
-    (hZ2 t ht).ae_eq (hYZ.mono fun ω hω ↦ (hω t ht).symm)
+    (hZ2 t ht).ae_eq (hYZ.mono fun ω hω ↦ (hω ht).symm)
   let M (t : ℝ≥0) (ω : Ω) : ℝ := Y (min t b) ω - x - δ * (min t b : ℝ≥0)
   let A (t : ℝ≥0) (ω : Ω) : ℝ := 4 * ∫ r in (0 : ℝ)..(min t b : ℝ≥0), Y r.toNNReal ω
   have hMa : StronglyAdapted F M := fun t ↦ (((hYa _).mono (F.mono (min_le_left t b))).sub
@@ -590,30 +528,33 @@ private theorem exists_isStoppedSolution [IsFiniteMeasure P] {δ x : ℝ} {b : �
   have hM2 (t : ℝ≥0) : MemLp (M t) 2 P :=
     ((hY2 _ (min_le_right t b)).sub (memLp_const x)).sub (memLp_const _)
   have hAa : StronglyAdapted F A := fun t ↦
-    (stronglyAdapted_integral_min hYa hYc b t).const_mul 4
+    (((hYa.isStronglyProgressive_of_continuous hYc).stronglyAdapted_timeIntegral (min t b)).mono
+      (F.mono (min_le_left t b))).const_mul 4
   have hM : Martingale M F P := by
     refine martingale_natural_of_integral_mul_eq_zero (b := b) hYm hMa
       (fun t ↦ (hM2 t).integrable (by norm_num))
       (fun t ↦ funext fun ω ↦ by simp [M]) fun s t hst htb G hG hGb ↦ ?_
     refine (integral_congr_ae (hYZ.mono fun ω hω ↦ ?_)).trans (hmart s t hst htb G hG hGb)
     have hpast : (fun c : Iic s ↦ Y c ω) = fun c : Iic s ↦ Z c ω :=
-      funext fun c ↦ hω c (c.property.trans (hst.trans htb))
-    simp only [M, min_eq_left htb, min_eq_left (hst.trans htb), hpast, hω t htb,
-      hω s (hst.trans htb)]
+      funext fun c ↦ hω (c.property.trans (hst.trans htb))
+    simp only [M, min_eq_left htb, min_eq_left (hst.trans htb), hpast, hω htb,
+      hω (hst.trans htb)]
     ring
   obtain ⟨D, hD, hYD⟩ := exists_integrable_forall_le hYc hM (hY2 b le_rfl)
-  refine ⟨Y, hYm, hYZ, ⟨hYa, hYc, hY0, hM, ?_⟩, D, hD, hYD⟩
+  refine ⟨Y, hYm, hYZ.mono fun ω hω t ht ↦ hω ht, ⟨hYa, hYc, hY0, hM, ?_⟩, D, hD, hYD⟩
   have hAi (t : ℝ≥0) : Integrable (A t) P :=
-    (integrable_integral_of_forall_le hY0 hD hYD (min_le_right t b)
-      ((stronglyAdapted_integral_min hYa hYc b t).mono (F.le t)).aestronglyMeasurable).const_mul 4
+    integrable_bracket hY0 hD hYD ((hAa t).mono (F.le t)).aestronglyMeasurable
   refine martingale_natural_of_integral_mul_eq_zero (b := b) hYm
     (fun t ↦ ((hMa t).pow 2).sub (hAa t)) (fun t ↦ (hM2 t).integrable_sq.sub (hAi t))
     (fun t ↦ by simp) fun s t hst htb G hG hGb ↦ ?_
   refine (integral_congr_ae (hYZ.mono fun ω hω ↦ ?_)).trans (hmart_sq s t hst htb G hG hGb)
   have hpast : (fun c : Iic s ↦ Y c ω) = fun c : Iic s ↦ Z c ω :=
-    funext fun c ↦ hω c (c.property.trans (hst.trans htb))
-  simp only [min_eq_left htb, min_eq_left (hst.trans htb), hpast, hω t htb, hω s (hst.trans htb),
-    setIntegral_Ioc_eq_sub_of_eqOn (hYc ω) hst fun r hr ↦ hω r (hr.trans htb)]
+    funext fun c ↦ hω (c.property.trans (hst.trans htb))
+  have hint : ∫ r in Ioc s t, Z r ω ∂nnvolume = _ :=
+    (setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ (hω (hr.2.trans htb)).symm).trans
+      (setIntegral_Ioc_nnvolume_eq_sub hst
+        (((hYc ω).comp continuous_real_toNNReal).intervalIntegrable _ _))
+  simp only [min_eq_left htb, min_eq_left (hst.trans htb), hpast, hω htb, hω (hst.trans htb), hint]
   ring
 
 public section
@@ -658,25 +599,6 @@ theorem isBESQLaw_of_martingaleProblem [IsFiniteMeasure P] {δ x : ℝ} {T : ℝ
       refine lintegral_congr_ae ?_
       filter_upwards [hpast, hYZ] with ω h1 h2
       rw [h1, h2 a hab]
-
-/-- For `x > 0` and `δ ≥ 0`, the deterministic process `x + δ h` does not have the squared Bessel
-law of dimension `δ` from `x` on a nondegenerate horizon. It is nonnegative and continuous and
-`x + δ h - x - δ h = 0` is a martingale, so the condition on the square in
-`isBESQLaw_of_martingaleProblem` cannot be omitted. -/
-theorem not_isBESQLaw_const_add_mul [IsProbabilityMeasure P] {δ x : ℝ} (hδ : 0 ≤ δ) (hx : 0 < x)
-    {T : ℝ≥0∞} (hT : 0 < T) : ¬ IsBESQLaw P δ x T fun h _ ↦ x + δ * h := by
-  intro hZ
-  obtain ⟨h, h0, hT⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hT
-  have hh : (0 : ℝ) < h := by exact_mod_cast h0
-  have key := hZ.lintegral_exp_neg_mul hT.le zero_le_one
-  have h1 : 0 < 1 + 2 * 1 * (h : ℝ) := by positivity
-  rw [lintegral_const, measure_univ, mul_one, ENNReal.ofReal_eq_ofReal_iff (Real.exp_nonneg _)
-    (by positivity), Real.rpow_def_of_pos h1, ← Real.exp_add, Real.exp_eq_exp] at key
-  have h2 : 1 / (1 + 2 * 1 * (h : ℝ)) * x < x :=
-    mul_lt_of_lt_one_left hx ((div_lt_one h1).2 (by linarith))
-  have h3 := Real.log_le_sub_one_of_pos h1
-  have h4 := mul_le_mul_of_nonneg_right h3 (div_nonneg hδ zero_le_two)
-  linarith
 
 end
 

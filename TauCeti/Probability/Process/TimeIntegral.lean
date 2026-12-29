@@ -19,7 +19,9 @@ and Banach-valued drift integrals, without integrability in the sample variable 
 conditions on the filtration. The integrals run over all times up to `t`, or over `(a, t]`.
 Stopping the integral over all times up to `t` at `τ`, for a measure that does not depend on the
 sample, gives the integral over the times up to `t` and up to `τ`
-(`MeasureTheory.stoppedProcess_setIntegral_Iic`).
+(`MeasureTheory.stoppedProcess_setIntegral_Iic`). The time integral of a process dominated by an
+integrable random variable is integrable
+(`MeasureTheory.integrable_setIntegral_of_forall_norm_le`).
 
 The integral is the ordinary Bochner integral, including its zero value for nonintegrable
 sections. Path regularity requires pathwise integrability; measurability alone makes no
@@ -49,6 +51,17 @@ theorem stoppedProcess_setIntegral_Iic {ι Ω E : Type*} [LinearOrder ι] [Nonem
     rw [mem_Iic, WithTop.le_untopA_iff (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)),
       le_min_iff, WithTop.coe_le_coe, mem_ofPred_eq]
   rw [hset, stoppedProcess]
+
+/-- The integral over a set of times of finite measure of a process dominated on this set by an
+integrable random variable is integrable, provided it is almost everywhere strongly measurable. -/
+theorem integrable_setIntegral_of_forall_norm_le {ι Ω E : Type*} [MeasurableSpace ι]
+    [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure Ω} {μ : Measure ι}
+    {H : ι → Ω → E} {S : Set ι} (hS : μ S ≠ ⊤) {D : Ω → ℝ} (hD : Integrable D P)
+    (hHD : ∀ᵐ ω ∂P, ∀ s ∈ S, ‖H s ω‖ ≤ D ω)
+    (hm : AEStronglyMeasurable (fun ω ↦ ∫ s in S, H s ω ∂μ) P) :
+    Integrable (fun ω ↦ ∫ s in S, H s ω ∂μ) P :=
+  (hD.mul_const (μ.real S)).mono' hm
+    (hHD.mono fun _ h ↦ norm_setIntegral_le_of_norm_le_const hS.lt_top h)
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
