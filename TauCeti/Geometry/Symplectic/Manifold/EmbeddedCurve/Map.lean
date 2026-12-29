@@ -146,7 +146,8 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {ι : Type*} [Finite ι] {v : X ≃ₘ⟮I, I⟯ X'}
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
-local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+local instance instFactFinrankComplexCurveMap : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
+  ⟨by simp⟩
 
 /-- The smooth embedding of the image of `C` under `v` is the smooth embedding of `C` transported
 by `v`. -/
@@ -181,7 +182,7 @@ theorem EmbeddedPseudoholomorphicCurve.incidenceSign_map (C : EmbeddedPseudoholo
     (g := (C.map v hv).toSmoothEmbedding) _ _ _ _ _
     (by rw [toSmoothEmbedding_map, SmoothEmbedding.coe_transDiffeomorph])
     v.contMDiff
-    (fun _ ↦ v.isInvertible_mfderiv (by simp)) hv _ _ x
+    (fun _ ↦ v.isInvertible_mfderiv (by simp)) (.of_forall hv.isPseudoholomorphicAt) _ _ x
 
 /-- **The incidence sign of an image is invariant under pseudoholomorphic diffeomorphisms**: the
 sign of `v '' S` through the points `v (y i)` is the sign of `S` through the points `y i`. -/

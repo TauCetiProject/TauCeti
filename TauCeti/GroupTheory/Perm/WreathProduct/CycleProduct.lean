@@ -48,6 +48,8 @@ direction `i, σ i, σ² i, …`. The cycle product of `w = (f, v)` is that of t
   conjugate.
 * `TauCeti.WreathProduct.isConj_cycleProduct_of_sameCycle`: the cycle products at two points of
   one cycle are conjugate.
+* `TauCeti.WreathProduct.exists_pow_eq_inl_const`: for commutative `D` and a top permutation with a
+  single cycle, a power of `w` with trivial top permutation is a constant element of the base group.
 * `TauCeti.WreathProduct.sum_prod_cycleProduct`: the sum over the base group of a product of
   functions of the cycle products.
 * `TauCeti.WreathProduct.fullCycleType_imprimitiveToPerm` and
@@ -174,6 +176,26 @@ theorem isConj_cycleProduct_of_sameCycle {w : WreathProduct D ι} {i j : ι}
   have hconj := cycleProduct_conj (w ^ k) w i
   rw [((Commute.refl w).zpow_left k).eq, mul_inv_cancel_right, hright] at hconj
   exact isConj_iff.mpr ⟨_, hconj.symm⟩
+
+/-- If the top permutation of `w` has a single cycle and its `m`-th power is trivial, then `w ^ m`
+is a constant element of the base group, for a commutative group `D`. -/
+theorem exists_pow_eq_inl_const {C : Type*} [CommGroup C] {w : WreathProduct C ι}
+    (hw : ∀ i j, w.right.SameCycle i j) {m : ℕ} (hm : w.right ^ m = 1) :
+    ∃ d : C, w ^ m = SemidirectProduct.inl fun _ ↦ d := by
+  have hright : (w ^ m).right = 1 := by rw [SemidirectProduct.pow_right, hm]
+  have hcomm := pow_mul_comm' w m
+  generalize w ^ m = y at hright hcomm ⊢
+  -- `w` commutes with `y`, so the top permutation of `w` fixes the base coordinates of `y`.
+  have hfix (i : ι) : y.left (w.right i) = y.left i := by
+    have h := congrFun (congrArg SemidirectProduct.left hcomm) (w.right • i)
+    rw [PermutationWreathProduct.mul_left, PermutationWreathProduct.mul_left, hright, inv_one,
+      one_smul, inv_smul_smul, Perm.smul_def, mul_comm] at h
+    exact mul_left_cancel h
+  obtain hι | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
+  · exact ⟨1, SemidirectProduct.ext (funext hι.elim) hright⟩
+  refine ⟨y.left i₀, SemidirectProduct.ext (funext fun i ↦ ?_) hright⟩
+  rw [SemidirectProduct.left_inl]
+  exact ((hw i₀ i).apply_eq_of_apply_eq hfix).symm
 
 /-- **The sum over the base group.** Let `v` be a permutation of a finite set `ι` and let `D` be a
 finite group. For functions `F q` on `D` indexed by the cycles `q` of `v`, fixed points included,

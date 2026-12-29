@@ -46,6 +46,9 @@ finitely generated modules over an arbitrary ring is finitely generated
   identify its value on the biproduct with the product of its values on the summands.
 * `CategoryTheory.Functor.mapBiproductDirectSumEquiv`: for a functor preserving a biproduct,
   identify its value on the biproduct with the external direct sum of its values on the summands.
+* `CategoryTheory.Functor.mapBiprodIsoProd`: for a functor out of `ModuleCat R` preserving the
+  biproduct of `M` and `N`, identify the biproduct of its values on `M` and `N` with its value on
+  the product module `M × N`.
 
 * `TauCeti.biproductDirectSumEquiv`: the carrier of a finite biproduct in `ModuleCat A` is the
   external direct sum of the carriers of the summands.
@@ -81,6 +84,10 @@ finitely generated modules over an arbitrary ring is finitely generated
 * `ModuleCat.inl_comp_biprodIsoProd_hom`, `ModuleCat.inr_comp_biprodIsoProd_hom`: under
   `ModuleCat.biprodIsoProd`, the binary biproduct inclusions are `LinearMap.inl` and
   `LinearMap.inr`.
+* `CategoryTheory.Functor.inl_comp_mapBiprodIsoProd_hom`,
+  `CategoryTheory.Functor.inr_comp_mapBiprodIsoProd_hom`: under
+  `CategoryTheory.Functor.mapBiprodIsoProd`, the binary biproduct inclusions are the values of the
+  functor on `LinearMap.inl` and `LinearMap.inr`.
 * `ModuleCat.biprod_lift_comp_biprodIsoProd_hom`, `ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod`:
   under `ModuleCat.biprodIsoProd`, `biprod.lift f g` and `biprod.desc f g` are the pair map
   `f.hom.prod g.hom` and the sum map `f.hom.coprod g.hom`.
@@ -422,5 +429,44 @@ noncomputable def mapBiprodLinearEquiv : F.obj (X ⊞ Y) ≃ₗ[R] F.obj X × F.
   apply (F.mapBiprodLinearEquiv X Y).injective
   rw [LinearEquiv.apply_symm_apply, mapBiprodLinearEquiv_apply]
   simp [← ModuleCat.comp_apply, ← F.map_comp]
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+open CategoryTheory.Limits
+
+universe u v
+
+variable {R : Type u} [Ring R] {D : Type*} [Category* D] [HasZeroMorphisms D]
+    (F : ModuleCat.{v} R ⥤ D) [F.PreservesZeroMorphisms] (M N : ModuleCat.{v} R)
+    [PreservesBinaryBiproduct M N F]
+
+/-- For a functor `F` out of the category of modules which preserves the biproduct of `M` and `N`,
+the biproduct of `F.obj M` and `F.obj N` is the value of `F` on the product module `M × N`. -/
+noncomputable def mapBiprodIsoProd :
+    haveI := hasBinaryBiproduct_of_preserves F M N
+    F.obj M ⊞ F.obj N ≅ F.obj (.of R (M × N)) :=
+  (F.mapBiprod M N).symm ≪≫ F.mapIso (ModuleCat.biprodIsoProd M N)
+
+/-- The first biproduct inclusion followed by `F.mapBiprodIsoProd M N` is the value of `F` on the
+first inclusion `LinearMap.inl` into the product. -/
+@[reassoc (attr := simp)]
+theorem inl_comp_mapBiprodIsoProd_hom :
+    haveI := hasBinaryBiproduct_of_preserves F M N
+    biprod.inl ≫ (F.mapBiprodIsoProd M N).hom =
+      F.map (ModuleCat.ofHom (LinearMap.inl R M N)) := by
+  rw [mapBiprodIsoProd, Iso.trans_hom, Iso.symm_hom, mapBiprod_inv, biprod.inl_desc_assoc,
+    mapIso_hom, ← F.map_comp, ModuleCat.inl_comp_biprodIsoProd_hom]
+
+/-- The second biproduct inclusion followed by `F.mapBiprodIsoProd M N` is the value of `F` on the
+second inclusion `LinearMap.inr` into the product. -/
+@[reassoc (attr := simp)]
+theorem inr_comp_mapBiprodIsoProd_hom :
+    haveI := hasBinaryBiproduct_of_preserves F M N
+    biprod.inr ≫ (F.mapBiprodIsoProd M N).hom =
+      F.map (ModuleCat.ofHom (LinearMap.inr R M N)) := by
+  rw [mapBiprodIsoProd, Iso.trans_hom, Iso.symm_hom, mapBiprod_inv, biprod.inr_desc_assoc,
+    mapIso_hom, ← F.map_comp, ModuleCat.inr_comp_biprodIsoProd_hom]
 
 end CategoryTheory.Functor
