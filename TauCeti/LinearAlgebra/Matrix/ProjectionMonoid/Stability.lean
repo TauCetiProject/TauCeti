@@ -93,9 +93,13 @@ of `p` as an element of `M_n(R)`, that is, as a `1 × 1` matrix over `M_n(R)`. -
 theorem map_singleNonUnitalStarRingHom_mk (i : n) {p : Matrix n n R} (hp : IsStarProjection p) :
     map (singleNonUnitalStarRingHom R i) (mk p hp) =
       mk (diagonal fun _ : Fin 1 ↦ p) (isStarProjection_diagonal_iff.2 fun _ ↦ hp) := by
+  have h : reindex (Equiv.uniqueProd n (Fin 1)) (Equiv.uniqueProd n (Fin 1))
+      (comp _ _ _ _ R (diagonal fun _ : Fin 1 ↦ p)) = p := by
+    ext a b
+    simp
   rw [← cornerEquiv_apply, ← AddEquiv.eq_symm_apply, cornerEquiv_symm_mk,
     ← mk_reindex _ (Equiv.uniqueProd n (Fin 1))]
-  congr 2
+  simp only [h]
 
 end ProjectionMonoid
 

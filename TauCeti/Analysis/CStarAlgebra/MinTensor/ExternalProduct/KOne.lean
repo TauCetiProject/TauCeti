@@ -59,7 +59,7 @@ The last line fixes the sign of the product `K₁ × K₁`: the suspension coord
 * `TauCeti.UnitizationKZero.map_comm_externalProductKOne`: the flip exchanges the products
   `K₀ × K₁` and `K₁ × K₀`.
 * `TauCeti.UnitizationKOne.map_assoc_externalProductKZero`,
-  `TauCeti.UnitizationKZero.map_assoc_externalProductKOne_externalProductKZero`,
+  `TauCeti.UnitizationKZero.map_assoc_externalProductKZero_externalProductKOne`,
   `TauCeti.UnitizationKZero.map_assoc_externalProductKOne`: associativity with one odd factor.
 
 ## References
@@ -146,8 +146,8 @@ theorem externalProductKZero_ofUnits_projectionClass {A B : Type*} [CStarAlgebra
     (hv : (v : MinTensorProduct A B) = 1 + of (minCStarTensorNorm A B) (((w : A) - 1) ⊗ₜ q)) :
     externalProductKZero A B (.ofMul (ofUnits ℂ A w)) (UnitizationKZero.projectionClass ℂ hq) =
       .ofMul (ofUnits ℂ _ v) := by
-  rw [externalProductKZero_projectionClass]
-  exact congrArg Additive.ofMul (map_ofUnits_of_coe_eq _ (by simpa using hv))
+  rw [externalProductKZero_projectionClass, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    map_ofUnits_of_coe_eq (v := v) _ (by simpa using hv)]
 
 /-- **Associativity** of the external products `K₁ × K₀ × K₀ → K₁`. -/
 theorem map_assoc_externalProductKZero (x : Additive (UnitizationKOne ℂ A))
@@ -233,8 +233,8 @@ theorem projectionClass_externalProductKOne_ofUnits {A B : Type*} [CStarAlgebra 
     (hv : (v : MinTensorProduct A B) = 1 + of (minCStarTensorNorm A B) (p ⊗ₜ ((w : B) - 1))) :
     externalProductKOne A B (projectionClass ℂ hp) (.ofMul (UnitizationKOne.ofUnits ℂ B w)) =
       .ofMul (UnitizationKOne.ofUnits ℂ _ v) := by
-  rw [projectionClass_externalProductKOne]
-  exact congrArg Additive.ofMul (UnitizationKOne.map_ofUnits_of_coe_eq _ (by simpa using hv))
+  rw [projectionClass_externalProductKOne, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    UnitizationKOne.map_ofUnits_of_coe_eq (v := v) _ (by simpa using hv)]
 
 /-- **Commutativity.** The flip `A ⊗min B → B ⊗min A` exchanges the external products
 `K₀(A) × K₁(B) → K₁(A ⊗min B)` and `K₁(B) × K₀(A) → K₁(B ⊗min A)`. -/
@@ -251,7 +251,7 @@ theorem map_comm_externalProductKOne (x : UnitizationKZero ℂ A)
   exact starAlgHom_ext fun a f ↦ by ext t; simp
 
 /-- **Associativity** of the external products `K₀ × K₁ × K₀ → K₁`. -/
-theorem map_assoc_externalProductKOne_externalProductKZero (x : UnitizationKZero ℂ A)
+theorem map_assoc_externalProductKZero_externalProductKOne (x : UnitizationKZero ℂ A)
     (y : Additive (UnitizationKOne ℂ B)) (z : UnitizationKZero ℂ C) :
     (UnitizationKOne.map (MinTensorProduct.assoc A B C).toNonUnitalStarAlgHom).toAdditive
         (UnitizationKOne.externalProductKZero _ C (externalProductKOne A B x y) z) =

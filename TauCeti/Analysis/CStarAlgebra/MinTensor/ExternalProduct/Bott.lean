@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct.KOne
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Stability
 import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
+import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
 
 /-!
 # External products and the Bott map
@@ -158,25 +159,22 @@ private theorem toAdditive_map_assoc_eq (x : Additive (UnitizationKOne ℂ (MinT
       (CStarSuspension ℂ)).toNonUnitalStarAlgHom).toAdditive x =
       (map (commHom minCStarTensorNorm_comm)).toAdditive x := by
   -- the cyclic permutation `(f ⊗ g) ⊗ h ↦ (g ⊗ h) ⊗ f`
-  let c := (commHom minCStarTensorNorm_comm).comp (MinTensorProduct.assoc (CStarSuspension ℂ)
-    (CStarSuspension ℂ) (CStarSuspension ℂ)).toNonUnitalStarAlgHom
-  have hc : (c.comp c).comp c = .id ℂ _ :=
+  let c := (MinTensorProduct.assoc (CStarSuspension ℂ) (CStarSuspension ℂ)
+    (CStarSuspension ℂ)).trans (comm minCStarTensorNorm_comm)
+  have hc : (c.toNonUnitalStarAlgHom.comp c.toNonUnitalStarAlgHom).comp c.toNonUnitalStarAlgHom =
+      .id ℂ _ :=
     starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun f g h ↦ by simp [c]
-  -- read in `ℤ`, the map induced by `c` is multiplication by an integer `g 1` with `(g 1) ^ 3 = 1`
-  let e := suspensionThreefoldEquiv
-  let g : ℤ →+ ℤ := (e.toAddMonoidHom.comp (map c).toAdditive).comp e.symm.toAddMonoidHom
-  have hg (n : ℤ) : g n = n * g 1 := by simpa using map_zsmul g n 1
-  have hc' y : (map c).toAdditive ((map c).toAdditive ((map c).toAdditive y)) = y := by
-    rw [toAdditive_map_map, toAdditive_map_map, hc, toAdditive_map_id]
-  have h1 : g 1 ^ 3 = 1 ^ 3 := by
-    have h : g (g (g 1)) = 1 := by
-      simpa [g, -MonoidHom.toAdditive_apply_apply] using congrArg e (hc' (e.symm 1))
-    rw [hg (g (g 1)), hg (g 1)] at h
-    linear_combination h
-  have hx : (map c).toAdditive x = x := by
-    have h := hg (e x)
-    rw [(Odd.strictMono_pow (by decide : Odd 3)).injective h1, mul_one] at h
-    exact e.injective (by simpa [g, -MonoidHom.toAdditive_apply_apply] using h)
+  have hx : (map c.toNonUnitalStarAlgHom).toAdditive x = x := by
+    have h3 := toAdditive_map_id x
+    rw [← hc, ← toAdditive_map_map, ← toAdditive_map_map] at h3
+    -- `c` induces the identity or the inversion, and an inversion of order three is the identity
+    rcases MulAut.eq_one_or_apply_eq_inv_of_mulEquiv_int
+      suspensionThreefoldEquiv.toMultiplicativeRight (mapEquiv c) with h | h
+    · simpa using congrArg Additive.ofMul (DFunLike.congr_fun h x.toMul)
+    · have hneg y : (map c.toNonUnitalStarAlgHom).toAdditive y = -y := by
+        simpa using congrArg Additive.ofMul (h y.toMul)
+      rw [hneg, hneg, hneg, neg_neg] at h3
+      rw [hneg, h3]
   conv_rhs => rw [← hx, toAdditive_map_map]
   congr 3
   exact starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun f g h ↦ by simp [c]
@@ -217,7 +215,7 @@ theorem map_assoc_externalProduct (x : Additive (UnitizationKOne ℂ A))
   apply (bott_bijective _).1
   rw [bott_map, bott_externalProduct, ← UnitizationKZero.map_externalProductKZero_bott,
     bott_externalProduct, ← hn,
-    ← UnitizationKZero.map_assoc_externalProductKOne_externalProductKZero,
+    ← UnitizationKZero.map_assoc_externalProductKZero_externalProductKOne,
     toAdditive_map_map (minTensorLeftEquiv A _).toNonUnitalStarAlgHom, ← minTensorLeftEquiv_assoc,
     toAdditive_map_map, toAdditive_map_map, NonUnitalStarAlgHom.comp_assoc]
 
