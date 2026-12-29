@@ -34,6 +34,8 @@ category, it suffices that maps to `Y` extend along every step. Partial sums giv
 identity even for infinite lengths, where subtraction would lose information. In an
 abelian category, first Ext vanishing gives the extension property for flags in any
 exact structure. A finite positive diagonal length suffices to recover the multiplicity.
+Over a division ring, applying `ENat.toNat` to the length identities gives the corresponding
+`finrank` formulas when only one label contributes.
 
 ## Main results
 
@@ -289,7 +291,7 @@ end Length
 section Finrank
 
 variable {C : Type*} [Category* C] [Abelian C] [HasExt.{t} C]
-  (k : Type*) [Field k] [Linear k C] {E : ExactStructure C} {P : ObjectProperty C}
+  (k : Type*) [DivisionRing k] [Linear k C] {E : ExactStructure C} {P : ObjectProperty C}
   {X Y : C} {n : ℕ} {ι : Type*} {Θ : ι → C} {i : ι}
 
 namespace FiniteFlag.IsLabeling
