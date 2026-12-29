@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.Topology.ContinuousMap.ExtendZero
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
@@ -41,8 +43,11 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
   `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
   measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), multiplication by
-  `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), so a function `η`
+  with `√ρ η` vanishing almost everywhere on a subset of full measure in `U` vanishes almost
+  everywhere for the area measure
+  (`TauCeti.ConformalSobolev.IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero`),
+  multiplication by `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
   (`TauCeti.ConformalSobolev.eLpNorm_eq_of_eqOn_sqrt_smul`), and the Lebesgue
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
@@ -51,8 +56,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`, in which the
   Lebesgue pairing with `√ρ η` is the area pairing with `η` of `ρ^(-1/2) h`). A function
   continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
-  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U` the
-  area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`), and so does `ρ^(-1/2)` times the
+  extension by zero of a continuous function on a compact subset of `U`, continuously and linearly
+  in the function (`TauCeti.ConformalSobolev.invSqrtSmulExtendZeroL`). On a compact subset of `U`
+  the area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
   `Lᵖ(ρ ds dt)` over it
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
 * **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
@@ -76,7 +83,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet`),
   and the powers of `ρ z` cancel. So the constant depends only on `p` and on the constants `c`
   and `C` of bounded geometry
-  (`TauCeti.ConformalSobolev.exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball`).
+  (`TauCeti.ConformalSobolev.exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball`). Hence
+  maps `w_k` whose differences `w_k - v` tend to zero in the `W^{1,p}` norm converge to `v`
+  uniformly on `U` (`tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub`, in the namespace
+  `TauCeti.ConformalSobolev.HasBoundedGeometry`).
 * **The Sobolev embedding.** Consequently the inclusion of the test sections into the bounded
   continuous functions extends to a continuous linear map
   `TauCeti.ConformalSobolev.continuousValue p hρ : W^{1,p}_0(U, V) →L[ℝ] (ℝ × ℝ →ᵇ V)` for
@@ -369,6 +379,21 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
 
+/-- **Vanishing on a set of full measure, for the area measure.** Let `ρ` be a conformal weight on
+`U` and let `U \ Ω` be a null set. If `√ρ η` vanishes almost everywhere on `Ω` for Lebesgue
+measure, then `η` vanishes almost everywhere for the area measure `ρ ds dt`. This is how unique
+continuation on a connected open set of full measure, such as the complement of finitely many
+points, gives vanishing in the `Lᵖ` spaces of the area measure. -/
+theorem IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero (hρ : IsWeight U ρ)
+    {Ω : Set (ℝ × ℝ)} (hUΩ : volume (U \ Ω) = 0) {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {η : ℝ × ℝ → E} (h : (fun z ↦ √(ρ z) • η z) =ᵐ[volume.restrict Ω] 0) :
+    η =ᵐ[areaMeasure U ρ] 0 := by
+  have hUae : volume.restrict U ≤ volume.restrict Ω :=
+    Measure.restrict_mono_ae ((ae_subset (μ := volume)).2 hUΩ)
+  filter_upwards [areaMeasure_absolutelyContinuous.ae_le (ae_mono hUae h),
+    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
+  exact (smul_eq_zero_iff_right (Real.sqrt_pos.2 (hρ.pos z hzU)).ne').1 hz
+
 /-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
 theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f g : ℝ × ℝ → E} (hg : AEStronglyMeasurable g (areaMeasure U ρ))
@@ -449,6 +474,79 @@ theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
   exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
     (hρ.areaMeasure_lt_top hK hKU).ne (hg.mono hKU) hM
 
+/-- The function `ρ^(-1/2)`, cut off to a compact subset of `U`, lies in every `Lᵖ` of the area
+measure. -/
+theorem memLp_indicator_inv_sqrt (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
+    (hKU : K ⊆ U) (q : ℝ≥0∞) :
+    MemLp (K.indicator fun z ↦ (√(ρ z))⁻¹) q (areaMeasure U ρ) := by
+  have hc : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) K :=
+    ((Real.continuous_sqrt.comp_continuousOn hρ.continuousOn).inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (hρ.pos z hz)).ne').mono hKU
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hc
+  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
+    (hρ.areaMeasure_lt_top hK hKU).ne hc hM
+
+/-! ### Weighted extension by zero from a compact subset -/
+
+section ExtendZero
+
+variable {p : ℝ≥0∞} {K : Set (ℝ × ℝ)} [CompactSpace K]
+
+/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
+subset `K` of `ℝ × ℝ` is bounded by the sup norm times the cut-off weight `ρ^(-1/2)`. -/
+theorem norm_inv_sqrt_smul_extendZero_le (f : C(K, V)) (z : ℝ × ℝ) :
+    ‖(√(ρ z))⁻¹ • f.extendZero z‖ ≤ ‖f‖ * ‖K.indicator (fun z ↦ (√(ρ z))⁻¹) z‖ := by
+  by_cases hz : z ∈ K
+  · rw [indicator_of_mem hz, norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (f.norm_extendZero_le z) (norm_nonneg _)
+  · rw [f.extendZero_of_notMem hz, smul_zero, norm_zero]
+    positivity
+
+/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
+subset of `U` lies in every `Lᵖ` of the area measure. -/
+theorem memLp_inv_sqrt_smul_extendZero (hρ : IsWeight U ρ) (hKU : K ⊆ U) (f : C(K, V)) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • f.extendZero z) p (areaMeasure U ρ) :=
+  have hK : IsCompact K := isCompact_iff_compactSpace.2 ‹_›
+  (memLp_indicator_inv_sqrt hρ hK hKU p).of_le_mul
+    ((Real.continuous_sqrt.measurable.comp_aemeasurable
+      hρ.aemeasurable).inv.aestronglyMeasurable.smul
+      (f.memLp_top_extendZero hK.measurableSet.nullMeasurableSet).aestronglyMeasurable)
+    (.of_forall (norm_inv_sqrt_smul_extendZero_le f))
+
+variable [Fact (1 ≤ p)]
+
+variable (p) in
+/-- Extension by zero followed by multiplication by `ρ^(-1/2)`, from the continuous functions on a
+compact subset `K` of `U` to `Lᵖ(U, ρ ds dt; V)`, as a continuous linear map. -/
+def invSqrtSmulExtendZeroL (hρ : IsWeight U ρ) (hKU : K ⊆ U) :
+    C(K, V) →L[ℝ] Lp V p (areaMeasure U ρ) :=
+  LinearMap.mkContinuous
+    { toFun := fun f ↦ (memLp_inv_sqrt_smul_extendZero hρ hKU f).toLp _
+      map_add' := fun f g ↦ by
+        rw [← MemLp.toLp_add]
+        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
+          simp only [Pi.add_apply, ContinuousMap.extendZero_add, smul_add])
+      map_smul' := fun c f ↦ by
+        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
+          simp only [Pi.smul_apply, ContinuousMap.extendZero_smul, smul_comm c]) }
+    ‖(memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).toLp _‖ fun f ↦ by
+      rw [mul_comm]
+      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+      filter_upwards [(memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp,
+        (memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).coeFn_toLp]
+        with z h₁ h₂
+      rw [LinearMap.coe_mk, AddHom.coe_mk, h₁, h₂]
+      exact norm_inv_sqrt_smul_extendZero_le f z
+
+/-- The weighted extension by zero of `f` is represented by `z ↦ ρ^(-1/2) f(z)` on `K` and `0` off
+`K`. -/
+theorem coeFn_invSqrtSmulExtendZeroL (hρ : IsWeight U ρ) (hKU : K ⊆ U) (f : C(K, V)) :
+    invSqrtSmulExtendZeroL p hρ hKU f =ᵐ[areaMeasure U ρ] fun z ↦ (√(ρ z))⁻¹ • f.extendZero z :=
+  (memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp
+
+end ExtendZero
+
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 
 /-- A conformal weight `ρ` on `U` has **bounded geometry** when there are constants `c > 0` and `C`
@@ -477,6 +575,32 @@ theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : Measura
     _ = ENNReal.ofReal b • (volume.restrict U).restrict K := withDensity_const _
     _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
         by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
+
+/-- On a measurable subset of `U`, the area measure is Lebesgue measure with the density `ρ`. -/
+theorem restrict_areaMeasure_eq {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsU : s ⊆ U) :
+    (areaMeasure U ρ).restrict s =
+      (volume.restrict s).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
+  rw [areaMeasure_def, restrict_withDensity hs, Measure.restrict_restrict hs, inter_eq_left.2 hsU]
+
+omit [NormedSpace ℝ V] in
+/-- On a compact subset of `U`, the `Lᵖ` norm for the area measure of a field vanishing off that
+set is controlled by its `Lᵖ` norm for Lebesgue measure. -/
+theorem IsWeight.exists_eLpNorm_areaMeasure_le (hρ : IsWeight U ρ) {p : ℝ≥0∞} (hpt : p ≠ ∞)
+    {L : Set (ℝ × ℝ)} (hL : IsCompact L) (hLU : L ⊆ U) :
+    ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ {g : ℝ × ℝ → V}, AEStronglyMeasurable g (volume.restrict U) →
+      (∀ z ∉ L, g z = 0) → eLpNorm g p (areaMeasure U ρ) ≤ c * eLpNorm g p (volume.restrict L) := by
+  obtain ⟨_, b, -, hb⟩ := hρ.exists_pos_forall_le_and_le hL hLU
+  refine ⟨ENNReal.ofReal b ^ (1 / p).toReal,
+    ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top, fun {g} hg hgL ↦ ?_⟩
+  have hle : (areaMeasure U ρ).restrict L ≤ ENNReal.ofReal b • volume.restrict L := by
+    rw [← Measure.restrict_smul, ← Measure.restrict_restrict_of_subset (subset_refl L)]
+    exact Measure.restrict_mono_measure
+      (restrict_areaMeasure_le_smul_volume hL.measurableSet fun y hy ↦ (hb y hy).2) L
+  rw [← eLpNorm_restrict_eq_of_support_subset (hg.mono_ac areaMeasure_absolutelyContinuous)
+    (s := L) fun z hz ↦ by_contra fun h ↦ hz (hgL z h)]
+  refine (eLpNorm_mono_measure g hle).trans_eq ?_
+  rw [eLpNorm_smul_measure_of_ne_top hpt _ _ (hg.mono_measure (Measure.restrict_mono hLU le_rfl)),
+    smul_eq_mul]
 
 /-- **Area measures agree where their weights agree.** On a measurable set `E` which lies almost
 everywhere in both `U` and `U'`, and on which the weights `ρ` and `ρ'` agree, the area measures of
@@ -649,6 +773,22 @@ theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet
   obtain ⟨c, hc, C, hC⟩ := hρ.exists_ball
   obtain ⟨K, hK⟩ := exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball (V := V) hp hc C
   exact ⟨K, hK hρ.isWeight hC⟩
+
+/-- **Convergence in `W^{1,p}` is uniform, for `p > 2`.** Let `ρ` be a weight of bounded geometry on
+`U`. If the differences `w_k - v` are eventually `C¹` on `U` and their orthonormal jets tend to zero
+in `Lᵖ(ρ ds dt)`, then `w_k` converges to `v` uniformly on `U`, by Morrey's estimate. -/
+theorem HasBoundedGeometry.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub
+    (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0} (hp : 2 < p) {ι : Type*} {l : Filter ι}
+    {w : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V} (hwv : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - v) U)
+    (h : Tendsto (fun k ↦ eLpNorm (orthonormalJet ρ (w k - v)) p (areaMeasure U ρ)) l (𝓝 0)) :
+    TendstoUniformlyOn w v l U := by
+  obtain ⟨K, hK⟩ := hρ.exists_enorm_le_mul_eLpNorm_orthonormalJet (V := V) hp
+  refine EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  have h0 := ENNReal.Tendsto.const_mul h (.inr (ENNReal.coe_ne_top (r := K)))
+  rw [mul_zero] at h0
+  filter_upwards [hwv, h0.eventually (Iio_mem_nhds hε)] with k hk hlt z hz
+  rw [edist_comm, eDist_eq_eNorm_sub]
+  exact (hK (w k - v) hk z hz).trans_lt hlt
 
 /-! ### The Sobolev space -/
 

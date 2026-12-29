@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.ContinuedFractions.Pincherle
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-import TauCeti.Topology.Algebra.GroupWithZero
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecificLimits.ConsecutiveRatio
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
 
 /-!
@@ -140,21 +140,21 @@ private theorem tendsto_besselJ_add_natCast_add_two_div (ν z : ℂ) :
     Tendsto (fun n : ℕ => besselJ (ν + (n + 2 : ℕ)) z / besselJ (ν + n) z) atTop (𝓝 0) := by
   rcases eq_or_ne z 0 with rfl | hz
   · exact tendsto_bessel_zero_add_natCast_add_two_div besselJ_zero ν
-  have h := tendsto_add_two_div_of_tendsto_add_one_div
-    (g := fun n : ℕ => besselJ (ν + n) z) (eventually_besselJ_add_natCast_ne_zero ν hz)
+  have h := Filter.Tendsto.apply_add_div_apply (u := fun n : ℕ => besselJ (ν + n) z)
     (by simpa only [Nat.cast_add_one, add_assoc] using
       tendsto_besselJ_add_natCast_add_one_div ν z)
-  simpa only [mul_zero] using h
+    (eventually_besselJ_add_natCast_ne_zero ν hz) 2
+  simpa only [zero_pow two_ne_zero] using h
 
 private theorem tendsto_besselI_add_natCast_add_two_div (ν z : ℂ) :
     Tendsto (fun n : ℕ => besselI (ν + (n + 2 : ℕ)) z / besselI (ν + n) z) atTop (𝓝 0) := by
   rcases eq_or_ne z 0 with rfl | hz
   · exact tendsto_bessel_zero_add_natCast_add_two_div besselI_zero ν
-  have h := tendsto_add_two_div_of_tendsto_add_one_div
-    (g := fun n : ℕ => besselI (ν + n) z) (eventually_besselI_add_natCast_ne_zero ν hz)
+  have h := Filter.Tendsto.apply_add_div_apply (u := fun n : ℕ => besselI (ν + n) z)
     (by simpa only [Nat.cast_add_one, add_assoc] using
       tendsto_besselI_add_natCast_add_one_div ν z)
-  simpa only [mul_zero] using h
+    (eventually_besselI_add_natCast_ne_zero ν hz) 2
+  simpa only [zero_pow two_ne_zero] using h
 
 /-! ### Minimal solutions -/
 

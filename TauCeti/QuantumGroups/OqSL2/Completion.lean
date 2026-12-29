@@ -1,0 +1,208 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.OqSL2.CompactType
+public import TauCeti.QuantumGroups.OqSL2.UniversalSeminorm
+public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
+/-!
+# The compact matrix quantum group SU_q(2)
+
+For a nonzero real parameter, the fundamental coefficients generate the Hopf star core
+and their tensor products give a spanning family of unitary coefficients. The resulting
+compact-type Haar functional makes the universal C*-seminorm faithful.
+
+The universal completion has the presentation by two generators whose fundamental matrix
+is unitary. Its coproduct is coassociative, has the matrix coproduct formula, and satisfies
+both norm-dense cancellation laws. The entries of the fundamental matrix generate the
+completion as a C*-algebra, and the entrywise star of this matrix is invertible.
+
+## References
+
+* T. Timmermann, *An Invitation to Quantum Groups and Duality*, Chapter 6, §2.
+-/
+
+public noncomputable section
+
+open scoped TensorProduct
+open TauCeti.CStarAlgebra TauCeti.CStarAlgebra.UniversalCompletion
+
+namespace TauCeti
+
+/-- The universal C*-algebra of the compact real form of `OqSL2 q`, for nonzero real `q`. -/
+abbrev SUq2 (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)] :=
+  UniversalCompletion (OqSL2.bddAbove_representationSeminorms q)
+
+namespace OqSL2
+
+variable (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
+
+/-- The canonical star algebra map from the coordinate Hopf star algebra into SU_q(2). -/
+abbrev toSUq2 : OqSL2 q →⋆ₐ[ℂ] SUq2 q :=
+  UniversalCompletion.of (bddAbove_representationSeminorms q)
+
+/-- The completion contains a faithful copy of the coordinate algebra. -/
+theorem toSUq2_injective : Function.Injective (toSUq2 q) := by
+  obtain ⟨h⟩ := nonempty_algebraicHaar q
+  exact h.universalCompletionOf_injective
+
+end OqSL2
+
+namespace SUq2
+
+variable (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
+
+local notation "ι" => OqSL2.toSUq2 q
+
+/-- The upper-left generator in the fundamental matrix. -/
+abbrev a : SUq2 q := ι (OqSL2.a q)
+
+/-- The lower-left generator in the fundamental matrix. -/
+abbrev c : SUq2 q := ι (OqSL2.c q)
+
+/-- The fundamental matrix in the universal C*-algebra, obtained from the coordinate core. -/
+def fundamentalMatrix : Matrix (Fin 2) (Fin 2) (SUq2 q) :=
+  (OqSL2.fundamentalMatrix q).map ι
+
+/-- Each coefficient of the completed fundamental matrix is the image of the core coefficient. -/
+theorem fundamentalMatrix_apply (i j : Fin 2) :
+    fundamentalMatrix q i j = ι (OqSL2.fundamentalMatrix q i j) := (rfl)
+
+/-- The fundamental matrix expressed using the two star algebra generators. -/
+theorem fundamentalMatrix_eq :
+    fundamentalMatrix q = !![a q, -q • star (c q); c q, star (a q)] := by
+  rw [fundamentalMatrix, OqSL2.fundamentalMatrix_eq]
+  rw [← Matrix.ext_iff]
+  simp only [Fin.forall_fin_two, Matrix.map_apply, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, map_smul, map_star, and_self]
+
+/-- The upper-left coefficient is the generator `a`. -/
+@[simp]
+theorem fundamentalMatrix_apply_zero_zero : fundamentalMatrix q 0 0 = a q := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The upper-right coefficient is `-q` times the star of the generator `c`. -/
+@[simp]
+theorem fundamentalMatrix_apply_zero_one : fundamentalMatrix q 0 1 = -q • star (c q) := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The lower-left coefficient is the generator `c`. -/
+@[simp]
+theorem fundamentalMatrix_apply_one_zero : fundamentalMatrix q 1 0 = c q := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The lower-right coefficient is the star of the generator `a`. -/
+@[simp]
+theorem fundamentalMatrix_apply_one_one : fundamentalMatrix q 1 1 = star (a q) := by
+  rw [fundamentalMatrix_eq]
+  rfl
+
+/-- The completed generators satisfy the five defining relations of SU_q(2). -/
+theorem isSUq2Pair_a_c : OqSL2.IsSUq2Pair q (a q) (c q) :=
+  (OqSL2.isSUq2Pair_a_c q).map ι
+
+/-- The fundamental matrix of SU_q(2) is unitary. -/
+theorem fundamentalMatrix_mem_unitary :
+    fundamentalMatrix q ∈ unitary (Matrix (Fin 2) (Fin 2) (SUq2 q)) :=
+  Matrix.map_mem_unitary (ι).toRingHom (map_star ι) (OqSL2.fundamentalMatrix_mem_unitary q)
+
+/-- The entrywise star of the fundamental matrix is invertible. -/
+theorem isUnit_fundamentalMatrix_map_star : IsUnit ((fundamentalMatrix q).map star) := by
+  let _ := OqSL2.fundamentalComodule q
+  let b := Pi.basisFun ℂ (Fin 2)
+  have h := b.isUnit_map_star_coefficientMatrix
+    (OqSL2.coefficientMatrix_fundamentalComodule_mem_unitary q)
+  rw [OqSL2.coefficientMatrix_fundamentalComodule q] at h
+  have himage := h.map ((ι).toAlgHom.toRingHom.mapMatrix (m := Fin 2))
+  rw [RingHom.mapMatrix_apply] at himage
+  convert himage using 1
+  have ht := Matrix.conjTranspose_map (A := (OqSL2.fundamentalMatrix q).transpose) ι (map_star ι)
+  rw [Matrix.transpose_conjTranspose, Matrix.transpose_map, Matrix.transpose_conjTranspose] at ht
+  rw [fundamentalMatrix]
+  exact ht.symm
+
+/-- The fundamental coefficients generate SU_q(2) as a C*-algebra. -/
+theorem topologicalClosure_adjoin_fundamentalMatrix :
+    (StarAlgebra.adjoin ℂ (Set.range fun ij : Fin 2 × Fin 2 ↦
+      fundamentalMatrix q ij.1 ij.2)).topologicalClosure = ⊤ := by
+  let s := Set.range fun ij : Fin 2 × Fin 2 ↦ fundamentalMatrix q ij.1 ij.2
+  have hgen : ι '' Set.range (OqSL2.generator q) ⊆ s := by
+    rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
+    exact ⟨(g.row, g.col), by simp [fundamentalMatrix_apply]⟩
+  have hle : (ι).toAlgHom.range ≤ (StarAlgebra.adjoin ℂ s).toSubalgebra := by
+    rw [← Algebra.adjoin_image_eq_range (ι).toAlgHom (OqSL2.adjoin_range_generator q)]
+    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ s (hgen hx)
+  apply StarSubalgebra.dense_iff_topologicalClosure_eq_top.mp
+  exact (denseRange_of (OqSL2.bddAbove_representationSeminorms q)).mono fun _ hx ↦ hle hx
+
+/-- Star homomorphisms from SU_q(2) are determined by their values on the two generators. -/
+@[ext high]
+theorem hom_ext {B : Type*} [CStarAlgebra B] {φ ψ : SUq2 q →⋆ₐ[ℂ] B}
+    (ha : φ (a q) = ψ (a q)) (hc : φ (c q) = ψ (c q)) : φ = ψ := by
+  apply UniversalCompletion.hom_ext
+  have h : φ.comp ι = ψ.comp ι := OqSL2.starAlgHom_ext ha hc
+  exact DFunLike.congr_fun h
+
+/-- Star homomorphisms from SU_q(2) to a unital C*-algebra are classified by pairs
+satisfying the five defining relations. -/
+def homEquiv {B : Type*} [CStarAlgebra B] :
+    (SUq2 q →⋆ₐ[ℂ] B) ≃ {p : B × B // OqSL2.IsSUq2Pair q p.1 p.2} :=
+  (UniversalCompletion.homEquiv _).trans OqSL2.starLiftEquiv
+
+/-- The universal property evaluates a homomorphism on the two generators. -/
+@[simp]
+theorem homEquiv_apply {B : Type*} [CStarAlgebra B] (f : SUq2 q →⋆ₐ[ℂ] B) :
+    ((homEquiv q f).val : B × B) = (f (a q), f (c q)) := by
+  simp [homEquiv]
+
+/-- The map attached to a pair restricts to the algebraic presentation map. -/
+@[simp]
+theorem homEquiv_symm_apply_toSUq2 {B : Type*} [CStarAlgebra B]
+    (p : {p : B × B // OqSL2.IsSUq2Pair q p.1 p.2}) (x : OqSL2 q) :
+    (homEquiv q).symm p (ι x) = OqSL2.starLift p.property x := by
+  simp [homEquiv]
+
+open MinTensorProduct CStarTensorProduct
+
+/-- The coproduct of SU_q(2), valued in the minimal C*-tensor square.
+Its laws are `universalComul_coassoc`, `dense_span_universalComul_mul_includeRight`,
+and `dense_span_universalComul_mul_includeLeft`. -/
+abbrev comul : SUq2 q →⋆ₐ[ℂ] MinTensorProduct (SUq2 q) (SUq2 q) :=
+  universalComul (OqSL2.bddAbove_representationSeminorms q)
+
+local notation "N" => minCStarTensorNorm (SUq2 q) (SUq2 q)
+
+/-- The coproduct of a fundamental coefficient is the corresponding matrix product of the
+two tensor legs of the fundamental matrix. -/
+theorem comul_fundamentalMatrix (i j : Fin 2) :
+    comul q (fundamentalMatrix q i j) =
+      ∑ k, CStarTensorProduct.of N (fundamentalMatrix q i k ⊗ₜ[ℂ] fundamentalMatrix q k j) := by
+  simp only [fundamentalMatrix_apply, universalComul_of, OqSL2.comul_fundamentalMatrix,
+    map_sum, tensorMap_tmul]
+
+/-- The coproduct sends the upper-left generator to `a ⊗ a - q c* ⊗ c`. -/
+theorem comul_a :
+    comul q (a q) =
+      CStarTensorProduct.of N (a q ⊗ₜ[ℂ] a q) -
+        CStarTensorProduct.of N ((q • star (c q)) ⊗ₜ[ℂ] c q) := by
+  simp only [a, c, universalComul_of, OqSL2.comul_a_eq_star, map_sub, tensorMap_tmul,
+    map_smul, map_star]
+
+/-- The coproduct sends the lower-left generator to `c ⊗ a + a* ⊗ c`. -/
+theorem comul_c :
+    comul q (c q) =
+      CStarTensorProduct.of N (c q ⊗ₜ[ℂ] a q) +
+        CStarTensorProduct.of N (star (a q) ⊗ₜ[ℂ] c q) := by
+  simp only [a, c, universalComul_of, OqSL2.comul_c_eq_star, map_add, tensorMap_tmul, map_star]
+
+end SUq2
+
+end TauCeti

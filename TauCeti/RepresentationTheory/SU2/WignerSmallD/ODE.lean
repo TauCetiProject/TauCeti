@@ -98,12 +98,8 @@ theorem wignerSmallD_generatingFunction (d k : ℕ) (hk : k ≤ d) (β : ℝ) (w
 
 /-! ### The first-order recurrence -/
 
-/-- **The first-order recurrence in the column index** [Vilenkin–Klimyk, §6.7.2]. For every
-real `β`, every row `i` and every column `k ≤ d`,
-`d/dβ d_{m'm} = ½ (√((j-m)(j+m+1)) d_{m',m+1} - √((j+m)(j-m+1)) d_{m',m-1})`; with `m = k - j`
-the neighbours are the columns `k + 1` and `k - 1`, and the coefficients vanish at the ends
-`k = d` and `k = 0`. -/
-theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
+/-- The first-order recurrence for the columns `k ≤ d`, in the form used below. -/
+private theorem hasDerivAt_wignerSmallD_of_le (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
     HasDerivAt (wignerSmallD d i k)
       (1 / 2 * (Real.sqrt ((d - k : ℕ) * (k + 1)) * wignerSmallD d i (k + 1) β -
         Real.sqrt (k * (d - k + 1 : ℕ)) * wignerSmallD d i (k - 1) β)) β := by
@@ -132,6 +128,25 @@ theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
   rw [sum_mul_raisingMatrix d X j, sum_congr rfl (fun μ _ ↦ hlow μ), sum_raisingMatrix_mul d X j]
   simp [j, X, show d + 1 - k = d - k + 1 by omega, mul_comm ((k : ℝ) + 1),
     Complex.mul_re]
+
+/-- **The first-order recurrence in the column index** [Vilenkin–Klimyk, §6.7.2]. For every
+real `β`,
+`d/dβ d_{m'm} = ½ (√((j - m) (j + m + 1)) d_{m',m+1} - √((j + m) (j - m + 1)) d_{m',m-1})`.
+With `m = k - d / 2` the neighbours are the columns `k + 1` and `k - 1`; the coefficients
+`√((k + 1) (d - k))` and `√(k (d + 1 - k))` vanish where a neighbour leaves `0, …, d`, and both
+sides vanish when an index exceeds `d`. -/
+theorem hasDerivAt_wignerSmallD (d i k : ℕ) (β : ℝ) :
+    HasDerivAt (wignerSmallD d i k)
+      (1 / 2 * (Real.sqrt (((k + 1) * (d - k) : ℕ) : ℝ) * wignerSmallD d i (k + 1) β -
+        Real.sqrt ((k * (d + 1 - k) : ℕ) : ℝ) * wignerSmallD d i (k - 1) β)) β := by
+  rcases le_or_gt k d with hk | hk
+  · refine (hasDerivAt_wignerSmallD_of_le d i k hk β).congr_deriv ?_
+    rw [show d + 1 - k = d - k + 1 by omega, mul_comm ((d - k : ℕ) : ℝ)]
+    push_cast
+    rfl
+  · rw [funext (wignerSmallD_eq_zero_of_lt_right hk i)]
+    refine (hasDerivAt_const β (0 : ℝ)).congr_deriv ?_
+    simp [Nat.sub_eq_zero_of_le hk.le, Nat.sub_eq_zero_of_le (Nat.succ_le_of_lt hk)]
 
 /-! ### The algebraic three-term relation -/
 
@@ -316,7 +331,7 @@ private theorem deriv_wignerSmallD_eq {d i k : ℕ} (hk : k ≤ d) {x : ℝ} (hx
       Real.sqrt ((d - k : ℕ) * (k + 1)) * wignerSmallD d i (k + 1) x -
         (magneticWeight d i - magneticWeight d k * Real.cos x) / Real.sin x *
           wignerSmallD d i k x := by
-  rw [(hasDerivAt_wignerSmallD d i k hk x).deriv, sqrt_mul_wignerSmallD_pred_eq hk hx]
+  rw [(hasDerivAt_wignerSmallD_of_le d i k hk x).deriv, sqrt_mul_wignerSmallD_pred_eq hk hx]
   ring
 
 /-- The derivative of `√((j-m)(j+m+1)) d_{m',m+1}`, by the two relations in the column `k + 1`;
@@ -330,7 +345,7 @@ private theorem hasDerivAt_sqrt_mul_wignerSmallD_succ {d i k : ℕ} (hk : k ≤ 
         Real.sqrt ((d - k : ℕ) * (k + 1)) ^ 2 * wignerSmallD d i k β) β := by
   set A := Real.sqrt ((d - k : ℕ) * (k + 1))
   rcases hk.lt_or_eq with hk' | rfl
-  · have h₁ := hasDerivAt_wignerSmallD d i (k + 1) hk' β
+  · have h₁ := hasDerivAt_wignerSmallD_of_le d i (k + 1) hk' β
     have h₂ := magneticWeight_sub_mul_cos_mul_wignerSmallD d i (k + 1) hk' β
     have hB : Real.sqrt (((k + 1 : ℕ) : ℝ) * (d - (k + 1) + 1 : ℕ)) = A := by
       rw [show d - (k + 1) + 1 = d - k by omega, mul_comm]
@@ -383,7 +398,7 @@ theorem wignerSmallD_ode (d i k : ℕ) {β : ℝ} (hs : Real.sin β ≠ 0) :
     ((hasDerivAt_const β μ).sub ((Real.hasDerivAt_cos β).const_mul m)).div
       (Real.hasDerivAt_sin β) hs
   rw [hev.deriv_eq, ((hasDerivAt_sqrt_mul_wignerSmallD_succ hk hs).fun_sub
-    (hg.fun_mul (hasDerivAt_wignerSmallD d i k hk β))).deriv, deriv_wignerSmallD_eq hk hs,
+    (hg.fun_mul (hasDerivAt_wignerSmallD_of_le d i k hk β))).deriv, deriv_wignerSmallD_eq hk hs,
     Real.cot_eq_cos_div_sin, sqrt_mul_wignerSmallD_pred_eq hk hs]
   -- insert `A² = (j - m)(j + m + 1)`
   have hA : A ^ 2 = (d / 2 - m) * (d / 2 + m + 1) := by

@@ -32,7 +32,8 @@ variable (p : ℕ) [Fact p.Prime] (m : ℕ) [NeZero m] (K : Type*) [Field K] [Nu
 
 /-- The linear action of unit residues on the p-primary class module at conductor `m`. -/
 def cyclotomicPrimaryClassAction : (ZMod m)ˣ →* Module.End ℤ_[p] (primaryClassModule p K) where
-  toFun a := (cyclotomicClassGroupAction m K a).toAdditive.toAddMonoidHom.primaryComponent p
+  toFun a :=
+    (cyclotomicClassGroupAction m K a).toAdditive.toAddMonoidHom.primaryComponentLinearMap p
   map_one' := by
     ext x
     simp

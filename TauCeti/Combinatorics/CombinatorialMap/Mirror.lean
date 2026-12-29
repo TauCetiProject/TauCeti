@@ -43,6 +43,8 @@ root `ρ` has to be mirrored with the root `α ρ`.
   `TauCeti.CombinatorialMap.genus_mirror`, `TauCeti.CombinatorialMap.isPlanar_mirror_iff`: the
   mirror image preserves connectedness and, when there are finitely many darts, the Euler
   characteristic, the genus and planarity.
+* `TauCeti.CombinatorialMap.simple_multigraph_mirror_iff`: the mirror image has no loops and no
+  multiple edges iff the map has none.
 * `TauCeti.CombinatorialMap.dist_graph_mirror`: the mirror image preserves the graph distance.
 * `TauCeti.CombinatorialMap.toPermutationTriple_mirror`: the triple of the mirror image is the
   mirror of the triple, relabelled by `α`.
@@ -261,6 +263,11 @@ end Finite
 
 /-! ### The graph -/
 
+/-- The mirror image has no loops and no multiple edges iff the map has none. -/
+@[simp]
+theorem simple_multigraph_mirror_iff : M.mirror.multigraph.Simple ↔ M.multigraph.Simple := by
+  simp only [simple_multigraph_iff, mirror_α, vertexOf_mirror_eq_iff]
+
 /-- The graph of a map is isomorphic to the graph of its mirror image, by the bijection of the
 vertices that keeps the vertex of every dart. -/
 noncomputable def mirrorGraphIso : M.graph ≃g M.mirror.graph where
@@ -289,6 +296,11 @@ theorem edist_graph_mirror (d d' : D) :
     M.mirror.graph.edist (M.mirror.vertexOf d) (M.mirror.vertexOf d') =
       M.graph.edist (M.vertexOf d) (M.vertexOf d') := by
   simpa using M.mirrorGraphIso.edist_eq (M.vertexOf d) (M.vertexOf d')
+
+/-- The mirror image preserves the distances from a root dart. -/
+@[simp]
+theorem rootDist_mirror (ρ d : D) : M.mirror.rootDist ρ d = M.rootDist ρ d := by
+  rw [rootDist_def, edist_graph_mirror, rootDist_def]
 
 /-- **The mirror image preserves distances**: the vertices of two darts are at the same graph
 distance in the mirror image and in the map. -/

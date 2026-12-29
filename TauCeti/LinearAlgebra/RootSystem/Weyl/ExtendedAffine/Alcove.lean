@@ -335,14 +335,9 @@ theorem fundamentalAlcoveStabilizerToQuotient_surjective :
   obtain ⟨f, rfl⟩ := P.extendedAffineWeylGroupToQuotient_surjective q
   obtain ⟨g, hg, hgf⟩ := exists_mem_affineWeylGroup_mul_mem_fundamentalAlcoveStabilizer b f.property
   refine ⟨⟨g * f, hgf⟩, ?_⟩
-  -- `g` lies in the kernel `W_aff` of `W_ext → P∨ / Q∨`.
-  have hg' : (⟨g, P.affineWeylGroup_le_extendedAffineWeylGroup hg⟩ : P.extendedAffineWeylGroup) ∈
-      P.extendedAffineWeylGroupToQuotient.ker := by
-    rw [ker_extendedAffineWeylGroupToQuotient, Subgroup.mem_subgroupOf]
-    exact hg
   have h := map_mul P.extendedAffineWeylGroupToQuotient
-    ⟨g, P.affineWeylGroup_le_extendedAffineWeylGroup hg⟩ f
-  rw [MonoidHom.mem_ker.mp hg', one_mul] at h
+    (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup ⟨g, hg⟩) f
+  rw [extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup, one_mul] at h
   exact h
 
 /-- **Every coweight is congruent modulo the coroot lattice to the translation part of an element

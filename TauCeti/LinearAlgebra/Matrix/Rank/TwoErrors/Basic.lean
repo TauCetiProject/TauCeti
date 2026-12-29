@@ -53,6 +53,9 @@ for flattenings of tensors.
 * `Matrix.le_rank_of_add_add_eq_one_of_frobenius_norm_sq_le`: if `Z + G + E = 1` and
   `‖E‖_F² ≤ ε² N` with `ε ≥ 0`, then
   `(1 - ε²) N (q - log_p (1 + ε / √(1 - ε²))) / (q + b) ≤ rank Z`.
+* `Matrix.le_rank_of_add_add_eq_of_submatrix_eq_one`: the same bound with `N = |ν|` when
+  `Z + G + E = Y` for a matrix `Y` with `|κ| ≥ 1` identity blocks of size `|ν|` on disjoint entries
+  and `‖E‖_F² ≤ ε² |κ| |ν|`.
 
 ## References
 
@@ -223,5 +226,45 @@ theorem le_rank_of_add_add_eq_one_of_frobenius_norm_sq_le {p b q : ℕ} (hp : 1 
     positivity
   rw [div_le_iff₀ h0]
   exact (mul_le_mul_of_nonneg_right hs (sub_nonneg.2 hqL.le)).trans hrank
+
+open scoped Matrix.Norms.Frobenius in
+/-- **The rank under two errors, on identity blocks.** Let `p > 1`, `b` and `q` be natural numbers
+and write a real matrix `Y` as `Z + G + E`, with the entries of `Z` in `p ^ (-b) ℤ` and those of
+`G` in `p ^ q ℤ`. Suppose that `Y` has `|κ| ≥ 1` identity blocks of size `|ν|`: for each `k : κ`
+the submatrix of `Y` on the rows `r k` and the columns `c k` is the identity, and no two blocks
+share an entry. If `‖E‖_F² ≤ ε² |κ| |ν|` with `ε ≥ 0`, then
+`(1 - ε²) |ν| (q - log_p (1 + ε / √(1 - ε²))) / (q + b) ≤ rank Z`. -/
+theorem le_rank_of_add_add_eq_of_submatrix_eq_one {m n' κ ν : Type*} [Fintype m] [Fintype n']
+    [Fintype κ] [Nonempty κ] [Fintype ν] [DecidableEq ν] {p b q : ℕ} (hp : 1 < p)
+    {Y Z G E : Matrix m n' ℝ} (hsum : Z + G + E = Y)
+    (hZ : ∀ i j, ∃ k : ℤ, Z i j = k / (p : ℝ) ^ b) (hG : ∀ i j, ∃ k : ℤ, G i j = (p : ℝ) ^ q * k)
+    (r : κ → ν → m) (c : κ → ν → n')
+    (hrc : Function.Injective fun x : κ × ν × ν => (r x.1 x.2.1, c x.1 x.2.2))
+    (hY : ∀ k, Y.submatrix (r k) (c k) = 1) {ε : ℝ} (hε : 0 ≤ ε)
+    (hE : ‖E‖ ^ 2 ≤ ε ^ 2 * (Fintype.card κ * Fintype.card ν)) :
+    (1 - ε ^ 2) * Fintype.card ν * (q - Real.logb p (1 + ε / √(1 - ε ^ 2))) / (q + b) ≤
+      Z.rank := by
+  classical
+  -- The blocks of `E` have disjoint entries, so their squared norms add up to at most `‖E‖_F²`.
+  have hblocks : ∑ k, ‖E.submatrix (r k) (c k)‖ ^ 2 ≤ ‖E‖ ^ 2 := by
+    have h : ∑ k, ‖E.submatrix (r k) (c k)‖ ^ 2 =
+        ∑ x : κ × ν × ν, ‖E (r x.1 x.2.1) (c x.1 x.2.2)‖ ^ 2 := by
+      simp only [frobenius_norm_sq_eq_sum_norm_sq, submatrix_apply, Fintype.sum_prod_type]
+    rw [h, frobenius_norm_sq_eq_sum_norm_sq, ← Fintype.sum_prod_type']
+    exact Finset.sum_le_sum_of_injOn _ hrc.injOn (Finset.subset_univ _) (fun _ _ ↦ le_rfl)
+      fun _ _ _ ↦ sq_nonneg _
+  -- Hence some block carries at most the average `ε² |ν|`.
+  obtain ⟨k, -, hk⟩ := Finset.exists_le_of_sum_le (s := Finset.univ) Finset.univ_nonempty
+    (f := fun k ↦ ‖E.submatrix (r k) (c k)‖ ^ 2) (g := fun _ ↦ ε ^ 2 * Fintype.card ν) (by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      linarith)
+  -- On that block, the identity is `Z + G + E` restricted to the block.
+  have hsum' : Z.submatrix (r k) (c k) + G.submatrix (r k) (c k) + E.submatrix (r k) (c k) = 1 := by
+    rw [← hY k, ← hsum]
+    ext i j
+    simp only [submatrix_apply, Matrix.add_apply]
+  exact (le_rank_of_add_add_eq_one_of_frobenius_norm_sq_le hp hsum'
+    (fun _ _ ↦ hZ _ _) (fun _ _ ↦ hG _ _) hε hk).trans
+    (by exact_mod_cast rank_submatrix_le_of_finite_width Z (r k) (c k))
 
 end Matrix
