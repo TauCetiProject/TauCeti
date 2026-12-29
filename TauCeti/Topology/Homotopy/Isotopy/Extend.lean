@@ -52,23 +52,16 @@ theorem exists_ambientIsotopy_extend
     · obtain ⟨x, rfl⟩ := hy
       exact congrArg Prod.fst (hFj t x)
     · exact congrArg Prod.fst (hfix (t, y) (fun h ↦ hy (hCr h)))
-  let Ψ : AmbientIsotopy Y :=
-    { toFun := fun z ↦ (F z).2
-      continuous_toFun := continuous_snd.comp F.continuous
-      isHomeomorph_total' := by
-        have he : (fun z : I × Y ↦ (z.1, (F z).2)) = F :=
-          funext fun ⟨t, y⟩ ↦ Prod.ext (htime t y).symm rfl
-        rw [he]
-        exact F.isHomeomorph
-      map_zero_left' := fun y ↦ by
-        by_cases hy : y ∈ range j
-        · obtain ⟨x, rfl⟩ := hy
-          exact (congrArg Prod.snd (hFj 0 x)).trans (congrArg j (Φ.map_zero_left x))
-        · exact congrArg Prod.snd (hfix (0, y) (fun h ↦ hy (hCr h))) }
-  -- The second coordinate of the extended total map is the point moved by the new isotopy.
-  have hΨ_apply (t : I) (y : Y) : Ψ.toContinuousMap (t, y) = (F (t, y)).2 := rfl
-  exact ⟨Ψ, fun t x ↦ (hΨ_apply t (j x)).trans (congrArg Prod.snd (hFj t x)),
-    fun t y hy ↦ (hΨ_apply t y).trans (congrArg Prod.snd (hfix (t, y) hy))⟩
+  have hzero (y : Y) : (F (0, y)).2 = y := by
+    by_cases hy : y ∈ range j
+    · obtain ⟨x, rfl⟩ := hy
+      exact (congrArg Prod.snd (hFj 0 x)).trans (congrArg j (Φ.map_zero_left x))
+    · exact congrArg Prod.snd (hfix (0, y) (fun h ↦ hy (hCr h)))
+  refine ⟨F.toAmbientIsotopy (fun p ↦ htime p.1 p.2) hzero, ?_, ?_⟩
+  · intro t x
+    simpa only [Homeomorph.toAmbientIsotopy_apply] using congrArg Prod.snd (hFj t x)
+  · intro t y hy
+    simpa only [Homeomorph.toAmbientIsotopy_apply] using congrArg Prod.snd (hfix (t, y) hy)
 
 end Topology.IsOpenEmbedding
 

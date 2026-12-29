@@ -303,6 +303,13 @@ lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : Parallelogram
   fun T x y ↦ by
     simp only [pullback_inv, ← mul_inv, inv_pow, hc T x y]
 
+/-- The powers of a class satisfying the parallelogram law satisfy it. -/
+lemma pow {c : LineBundleClass G.left} (hc : ParallelogramLaw c) (n : ℕ) :
+    ParallelogramLaw (c ^ n) := by
+  induction n with
+  | zero => rw [pow_zero]; exact one
+  | succ n ih => rw [pow_succ]; exact ih.mul hc
+
 /-- **The parallelogram law along homomorphisms.** If the class `c` on `G` satisfies the
 parallelogram law, so does its pullback along a homomorphism `f : H ⟶ G`. -/
 protected lemma pullback {H : Over S} [GrpObj H] (f : H ⟶ G) [IsMonHom f]

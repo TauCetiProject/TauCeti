@@ -44,6 +44,8 @@ measurable space, since the path is deterministic.
 ## Main statements
 
 * `TauCeti.enorm_harmonicPath_sub_sq`: `‖x b - x a‖² = harmonicPathMeasure (a, b]`.
+* `TauCeti.norm_harmonicPath_sub_sq`: `‖x b - x a‖²` is the increment from `a` to `b` of the
+  distribution function of `harmonicPathMeasure`.
 * `TauCeti.isCadlag_harmonicPath`: the path is càdlàg.
 * `TauCeti.norm_integral_harmonicPath_sq_le`: the elementary integrals of real integrands are
   bounded.
@@ -127,14 +129,18 @@ theorem enorm_harmonicPath_sub_sq (a b : ℝ≥0) (hab : a ≤ b) :
 theorem hasOrthogonalIncrements_harmonicPath : HasOrthogonalIncrements harmonicPath :=
   .of_enorm_sub_sq_eq_measure enorm_harmonicPath_sub_sq
 
+/-- The squared norms of the increments of the path are the increments of the distribution function
+of the measure. -/
+theorem norm_harmonicPath_sub_sq {a b : ℝ≥0} (hab : a ≤ b) :
+    ‖harmonicPath b - harmonicPath a‖ ^ 2 =
+      harmonicPathMeasure.real (Iic b) - harmonicPathMeasure.real (Iic a) := by
+  rw [norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq hab, measureReal_Ioc_eq_sub hab]
+
 /-- The path is càdlàg. -/
-theorem isCadlag_harmonicPath : IsCadlag harmonicPath := by
-  refine isCadlag_of_norm_sub_sq_le (g := fun t ↦ harmonicPathMeasure.real (Iic t)) (fun t ↦ ?_)
-    fun a b hab ↦ ?_
-  · refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp ?_
-    exact tendsto_measure_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩
-  · rw [norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq hab, ← Iic_union_Ioc_eq_Iic hab,
-      measureReal_union (Iic_disjoint_Ioc le_rfl) measurableSet_Ioc, add_sub_cancel_left]
+theorem isCadlag_harmonicPath : IsCadlag harmonicPath :=
+  isCadlag_of_norm_sub_sq_le
+    (fun t ↦ tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩)
+    fun _ _ hab ↦ (norm_harmonicPath_sub_sq hab).le
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ℝ≥0 mΩ}
 

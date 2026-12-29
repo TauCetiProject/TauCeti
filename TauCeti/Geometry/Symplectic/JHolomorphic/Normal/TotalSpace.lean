@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Adjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 
 /-!
@@ -215,16 +216,10 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
     rw [hcf, add_apply, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL, hZ i _ hz,
       add_assoc]
   rw [h1]
-  -- The reading of `D s` is a complex antilinear form, so it vanishes exactly at its value at `1`,
-  -- and it vanishes exactly where `D s` does.
-  have hz' : A.chart i x ∈ A.tangentHom.image i := by rwa [image_tangentHom]
-  have hcoord : A.tangentHom.coord i (D s) (A.chart i x) = 0 ↔ D s x = 0 := by
-    rw [← A.tangentHom.coord_zero i hz', A.tangentHom.coord_eq_coord_iff hz', chart_tangentHom,
-      hsym, Pi.zero_apply]
-  rw [← hcoord]
-  refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, zero_apply]⟩
-  ext ξ
-  rw [A.coord_tangentHom_apply_eq_conj_smul hz (hD.isZeroOneForm _ _) ξ, h0, smul_zero, zero_apply]
+  -- `D s x` is a `(0,1)`-form, so it vanishes exactly when its reading vanishes at `1`.
+  exact A.coord_tangentHom_apply_one_eq_zero_iff i (hD.isZeroOneForm s x)
+    (A.mem_tangentHom_triv_baseSet_iff.2
+      ⟨A.dom_subset_chart_source i hx, A.dom_subset_baseSet i hx⟩)
 
 /-- **Holomorphic sections of the total space are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph

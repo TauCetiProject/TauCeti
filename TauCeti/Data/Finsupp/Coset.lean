@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.GroupTheory.Coset.Defs
 import Mathlib.GroupTheory.Coset.Basic
+import TauCeti.Data.Finsupp.Fiber
 
 /-!
 # Pushing a finitely supported function forward to the cosets of a subgroup
@@ -29,13 +30,11 @@ of the values of `f` on the coset `g + U`. -/]
 theorem mapDomain_quotientGroupMk_apply {G A : Type*} [Group G] [AddCommMonoid A] (f : G →₀ A)
     (U : Subgroup G) (g : G) :
     mapDomain (QuotientGroup.mk : G → G ⧸ U) f (g : G ⧸ U) = ∑ᶠ u : U, f (g * u) := by
-  classical
   have hinj : Function.Injective fun u : U ↦ g * u :=
     (mul_right_injective g).comp Subtype.val_injective
   have hs : Set.range (fun u : U ↦ g * u) = {x : G | (x : G ⧸ U) = g} := by
     rw [QuotientGroup.eq_class_eq_leftCoset, ← Set.image_smul, Set.image_eq_range]
     simp only [smul_eq_mul, SetLike.coe_sort_coe]
-  rw [mapDomain_apply_eq_sum, ← finsum_mem_range (f := f) hinj, hs]
-  exact (finsum_cond_eq_sum_of_cond_iff f fun hx ↦ by simp [hx]).symm
+  simp only [mapDomain_apply_eq_finsum, ← finsum_mem_range (f := f) hinj, hs, Set.mem_ofPred_eq]
 
 end Finsupp

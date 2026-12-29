@@ -52,6 +52,8 @@ discarding `X a` and renaming back.
   renaming is killed by `killCompl`.
 * `MvPolynomial.rename_killCompl_of_vars_subset_range`: a polynomial whose variables lie in the
   range of an injective renaming is recovered by renaming back after `killCompl`.
+* `MvPolynomial.eval_comp_killCompl`: at a point whose coordinates outside the range of an
+  injective renaming vanish, `killCompl` does not change the value.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
 * `MvPolynomial.killCompl_castSucc_rename_rev`: discarding the last variable after reversing the
@@ -167,6 +169,19 @@ theorem rename_killCompl_of_vars_subset_range {p : MvPolynomial τ R}
     (hp : ↑p.vars ⊆ Set.range f) : rename f (killCompl hf p) = p := by
   obtain ⟨q, rfl⟩ := exists_rename_eq_of_vars_subset_range p f hf hp
   rw [killCompl_rename_app]
+
+/-- At a point `x` whose coordinates outside the range of an injective renaming `f` vanish,
+discarding the variables outside the range does not change the value: `p` and `killCompl hf p` have
+the same value at `x` and at the restriction `x ∘ f`. -/
+theorem eval_comp_killCompl {x : τ → R} (hx : ∀ a ∉ Set.range f, x a = 0) (p : MvPolynomial τ R) :
+    eval (x ∘ f) (killCompl hf p) = eval x p := by
+  have h : (aeval (x ∘ f)).comp (killCompl hf) = (aeval x : MvPolynomial τ R →ₐ[R] R) :=
+    algHom_ext fun i ↦ by
+      by_cases hi : i ∈ Set.range f
+      · obtain ⟨j, rfl⟩ := hi
+        simp
+      · simp [killCompl_X_of_notMem_range hf hi, hx i hi]
+  simpa [coe_aeval_eq_eval] using AlgHom.congr_fun h p
 
 /-- **Setting the last variable to zero is discarding it**: evaluating the variables of
 `Fin (n + 1)` at `X 0, …, X (n - 1), 0` is `MvPolynomial.killCompl` along `Fin.castSucc`, so its
