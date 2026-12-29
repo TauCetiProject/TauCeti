@@ -33,8 +33,8 @@ open Filter Function Topology
 
 namespace TauCeti
 
-variable {ι E F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] {l : Filter ι}
+variable {𝕜 ι E F P : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup P] [NormedSpace 𝕜 P] {l : Filter ι}
 
 /-- **Translated differences of `C¹` maps converge in `C¹`.** Let the `C¹` maps `g i` converge to
 the `C¹` map `f` with their derivatives, locally uniformly, let `a i → c` and `b i → d`, and let
@@ -42,28 +42,28 @@ the `C¹` map `f` with their derivatives, locally uniformly, let `a i → c` and
 converge to `f (z - d) - W c z`, also along convergent families of points, and so do their
 derivatives. -/
 theorem tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv {W : P → E → F}
-    (hW : ContDiff ℝ 1 (uncurry W)) {g : ι → E → F} {f : E → F}
-    (hg : ∀ i, ContDiff ℝ 1 (g i)) (hf : ContDiff ℝ 1 f)
+    (hW : ContDiff 𝕜 1 (uncurry W)) {g : ι → E → F} {f : E → F}
+    (hg : ∀ i, ContDiff 𝕜 1 (g i)) (hf : ContDiff 𝕜 1 f)
     (hlim : TendstoLocallyUniformly g f l)
-    (hdlim : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (g i)) (fderiv ℝ f) l)
+    (hdlim : TendstoLocallyUniformly (fun i ↦ fderiv 𝕜 (g i)) (fderiv 𝕜 f) l)
     {a : ι → P} {c : P} (ha : Tendsto a l (𝓝 c)) {b : ι → E} {d : E} (hb : Tendsto b l (𝓝 d)) :
     (∀ (y : ι → E) (z : E), Tendsto y l (𝓝 z) →
       Tendsto (fun i ↦ g i (y i - b i) - W (a i) (y i)) l (𝓝 (f (z - d) - W c z))) ∧
-      ∀ z, Tendsto (fun i ↦ fderiv ℝ (fun z ↦ g i (z - b i) - W (a i) z) z) l
-        (𝓝 (fderiv ℝ (fun z ↦ f (z - d) - W c z) z)) := by
+      ∀ z, Tendsto (fun i ↦ fderiv 𝕜 (fun z ↦ g i (z - b i) - W (a i) z) z) l
+        (𝓝 (fderiv 𝕜 (fun z ↦ f (z - d) - W c z) z)) := by
   have hsub {y : ι → E} {z : E} (hy : Tendsto y l (𝓝 z)) :
       Tendsto (fun i ↦ y i - b i) l (𝓝 (z - d)) :=
     hy.sub hb
   refine ⟨fun y z hy ↦ (hlim.tendsto_comp hf.continuous.continuousAt (hsub hy)).sub
     ((hW.continuous.tendsto (c, z)).comp (ha.prodMk_nhds hy)), fun z ↦ ?_⟩
-  have hdW : Continuous fun p : P × E ↦ fderiv ℝ (W p.1) p.2 :=
+  have hdW : Continuous fun p : P × E ↦ fderiv 𝕜 (W p.1) p.2 :=
     Continuous.fderiv_one (f := fun (p : P × E) z ↦ W p.1 z)
       (hW.comp ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd)) continuous_snd
-  have hfd {h : E → F} (hh : ContDiff ℝ 1 h) (p : P) (e : E) :
-      fderiv ℝ (fun z ↦ h (z - e) - W p z) z = fderiv ℝ h (z - e) - fderiv ℝ (W p) z := by
-    have hhe : DifferentiableAt ℝ (fun z ↦ h (z - e)) z :=
+  have hfd {h : E → F} (hh : ContDiff 𝕜 1 h) (p : P) (e : E) :
+      fderiv 𝕜 (fun z ↦ h (z - e) - W p z) z = fderiv 𝕜 h (z - e) - fderiv 𝕜 (W p) z := by
+    have hhe : DifferentiableAt 𝕜 (fun z ↦ h (z - e)) z :=
       (hh.comp (contDiff_id.sub contDiff_const)).differentiable one_ne_zero z
-    have hWp : DifferentiableAt ℝ (W p) z :=
+    have hWp : DifferentiableAt 𝕜 (W p) z :=
       (hW.comp (contDiff_prodMk_right p)).differentiable one_ne_zero z
     rw [fderiv_fun_sub hhe hWp, fderiv_comp_sub]
   simp only [hfd (hg _), hfd hf]

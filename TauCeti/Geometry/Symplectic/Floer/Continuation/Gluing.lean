@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Constr
 import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
+import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
@@ -43,9 +43,12 @@ of such cylinders.
   large `R` exactly one `ξ_R` in a small ball of `W^{1,q}` with `lu (ξ_R (zu - (R, 0))) = 0` gives a
   continuation cylinder, and `ξ_R → 0` as `R → ∞`
   (`TauCeti.SymplecticForm.exists_tendsto_zero_forall_mem_connectingCylinderSet_iff`).
-* **The end.** The glued cylinders `G_R` depend continuously on `R` in the compact-open topology. As
-  `R → ∞` they converge to `v` and their translates by `-2 R` converge to `u`, and they leave every
-  compact subset of the space of continuation cylinders from `x₀` to `x₁`
+* **Continuity.** Corrections `ξ_R` with this uniqueness property give glued cylinders `G_R` that
+  depend continuously on `R` in the compact-open topology
+  (`TauCeti.SymplecticForm.continuousOn_of_forall_mem_connectingCylinderSet_iff`).
+* **The end.** For regular rigid `u` and `v` there is such a continuous family `G_R`. As
+  `R → ∞` the `G_R` converge to `v` and their translates by `-2 R` converge to `u`, and they leave
+  every compact subset of the space of continuation cylinders from `x₀` to `x₁`
   (`TauCeti.SymplecticForm.exists_continuousOn_connectingCylinderSpace_tendstoLocallyUniformly`).
 
 Counting rigid continuation cylinders gives the continuation map between the Floer complexes of `H₋`
@@ -236,11 +239,19 @@ private theorem mem_connectingCylinderSet_of_mem_floerCylinderSet (hq : 2 < q) (
     by simpa only [add_zero, Pi.add_def] using hp.add (hdecay atTop_le_cocompact)⟩
 
 omit hJper in
-/-- **Continuity of the glued cylinders in the gluing parameter.** If, for `R > R₀`, the correction
-`ξ_R` is the only `η` in a fixed ball of `W^{1,q}` that satisfies the constraint at `R` and makes
-`w_R + η` a continuation cylinder, then these cylinders depend continuously on `R` in the
-compact-open topology. -/
-private theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt : q ≠ ∞)
+/-- **Continuity of the glued cylinders in the gluing parameter.** Let `H` be a smooth homotopy and
+`J` a smooth family of almost complex structures, cylindrical near the ends, with `H` of period one
+in `t` and `J` tamed by `ω` on the compact set `K`. Let `u` be a connecting trajectory of `(H₋, J₋)`
+in `K` from `x₀` to `x`, and `v` a continuation cylinder in `K` from `x` to `x₁`, between orbits.
+Let `2 < q < ∞`, and suppose that, for `R > R₀`, the correction `ξ_R` is the only `η` in a fixed
+ball of `W^{1,q}` that satisfies the point constraint at `R` and for which the translate
+`(w_R + η)(s + R, t)` is a continuation cylinder in `K` from `x₀` to `x₁`. Then the glued cylinders
+`G_R = (w_R + ξ_R)(s + R, t)` depend continuously on `R > R₀` in the compact-open topology.
+
+The hypothesis `hξ` is the conclusion of
+`TauCeti.SymplecticForm.exists_tendsto_zero_forall_mem_connectingCylinderSet_iff`, so the family
+found there is both continuous and characterized by uniqueness. -/
+theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt : q ≠ ∞)
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hm t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (Hp t) (x₁ t)) t)
     {zu : ℝ × ℝ} {lu : V →L[ℝ] ℝ} {r R₀ : ℝ} {ξ : ℝ → CylinderSobolev.W1p V q}
@@ -327,23 +338,9 @@ private theorem exists_pos_eventually_norm_sub_le_exp_of_mem
   obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ :=
     exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
       hJper hK hJt hLm hLp hx hnd hx₁ hnd₁ hv
-  -- Weaken both estimates to the smaller rate and the larger constant.
-  have hle {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
-      C' * Real.exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * Real.exp (-(min κ₁ κ₂ * |s|)) := by
-    gcongr
-  have hue : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ + ‖fderiv ℝ u (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (x t))‖ ≤
-        max |C₁| |C₂| * Real.exp (-(min κ₁ κ₂ * s)) := by
-    filter_upwards [eventually_ge_atTop R₁, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using ((h₁ s t ht).2 hs).trans
-      (hle (min_le_left _ _) ((le_abs_self _).trans (le_max_left _ _)) s)
-  have hve : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ + ‖fderiv ℝ v (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (x t))‖ ≤
-        max |C₁| |C₂| * Real.exp (min κ₁ κ₂ * s) := by
-    filter_upwards [eventually_le_atBot (-R₂), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using ((h₂ s t ht).1 hs).trans
-      (hle (min_le_right _ _) ((le_abs_self _).trans (le_max_right _ _)) s)
-  exact ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|,
+  obtain ⟨κ, hκ, C, -, hue, hve, -⟩ :=
+    StripSobolev.exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs hκ₁ hκ₂ h₁ h₂
+  exact ⟨κ, hκ, C,
     hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),
     hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _),
     hve.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),

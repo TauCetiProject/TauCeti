@@ -512,10 +512,10 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id
       hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt) hS hξ hη hξF hηF
 
 /-- **Floer cylinders near an approximate solution, under a linear condition.** Let `2 < p < ∞`,
-let `w` be a continuous map of the cylinder with `∂t w` bounded by `B`, and let the data
-`(J, K_s, K_t)` be `C¹`, `C²`, `C²`, with `J` bounded and the derivatives in the target point of `J`
-and of the zeroth-order term bounded by `K` and `L` and `M`- and `N`-Lipschitz, uniformly in the
-domain point. Let `ℓ` be a bounded linear map on `W^{1,p}(ℝ × S¹, V)` such that
+let `w` be an almost everywhere strongly measurable map of the cylinder with `∂t w` bounded by `B`,
+and let the data `(J, K_s, K_t)` be `C¹`, `C²`, `C²`, with `J` bounded and the derivatives in the
+target point of `J` and of the zeroth-order term bounded by `K` and `L` and `M`- and `N`-Lipschitz,
+uniformly in the domain point. Let `ℓ` be a bounded linear map on `W^{1,p}(ℝ × S¹, V)` such that
 `(D_w, ℓ)` has a two-sided inverse of norm at most `A`, and let `Λ = ‖e‖ (2 K + M B + N)`. If the
 defect `F(w)` lies in `Lᵖ` with norm at most `c`, and `2 A² Λ c < 1`, `2 A c ≤ r` and `A Λ r < 1`,
 then exactly one `ξ` with `ℓ ξ = 0` and `‖ξ‖ ≤ r` makes `w + ξ` a weak solution of the Floer
@@ -523,7 +523,7 @@ equation, and `‖ξ‖ ≤ 2 A c`. -/
 theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (hp : 2 < p) (hpt : p ≠ ∞)
     (hJ : ContDiff ℝ 1 (Function.uncurry J)) (hKs : ContDiff ℝ 2 (Function.uncurry Ks))
-    (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) (hw : Continuous w)
+    (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) (hw : AEStronglyMeasurable w stripMeasure)
     {A B C c r : ℝ} {K L M N : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B)
     (hJC : ∀ z y, ‖J z y‖ ≤ C)
     (hJ'K : ∀ z y, ‖fderiv ℝ (J z) y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (fderiv ℝ (J z)))
@@ -557,7 +557,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAdd
       (ℓ := 1) le_rfl hJ hKs hKt hJd hGd
   obtain ⟨Q, hQ, hQr, hQn⟩ := ContinuousLinearMap.exists_comp_eq_id_range_eq_ker_norm_le hS hS' hSA
   obtain ⟨ξ, hξQ, hξn, hξF⟩ := exists_mem_range_norm_le_ae_floer_add hp hpt hJc hGc hJ'c hG'c
-    hw.aestronglyMeasurable hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ (hX z _).1)
+    hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ (hX z _).1)
     (fun z ↦ (hX z _).2) hQ hF (lt_of_le_of_lt (by gcongr) h₁)
   replace hξn : ‖ξ‖ ≤ 2 * A * c := hξn.trans (by gcongr)
   have hξ0 : ℓ ξ = 0 := by
@@ -565,7 +565,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAdd
     exact hξQ
   refine ⟨ξ, hξ0, hξn, fun η hη hηr ↦ ⟨fun hηF ↦ ?_, fun h ↦ h ▸ hξF⟩⟩
   have h := one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id hp hpt hJc hGc hJ'c
-    hG'c hw.aestronglyMeasurable hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ (hX z _).1)
+    hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ (hX z _).1)
     (fun z ↦ (hX z _).2) hS' hηr (hξn.trans h₂) hηF hξF
   rw [map_sub, hη, hξ0, sub_zero, norm_zero, mul_zero] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h

@@ -251,24 +251,6 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp
     hJper hK hJt hL hx₀ hnd₀ hx hnd
   obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ := hv.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ
     hJper hK hJt hL hx hnd hx₁ hnd₁
-  -- Weaken both estimates to the smaller rate and the larger constant.
-  have hle {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
-      C' * Real.exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * Real.exp (-(min κ₁ κ₂ * |s|)) := by
-    gcongr
-  have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
-  have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
-  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, ?_, ?_, ?_⟩
-  · filter_upwards [eventually_le_atBot (-R₁), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using
-      ((h₁ s t ht).1 hs).trans (hle (min_le_left _ _) hC₁ s)
-  · filter_upwards [eventually_ge_atTop R₁, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using
-      ((h₁ s t ht).2 hs).trans (hle (min_le_left _ _) hC₁ s)
-  · filter_upwards [eventually_le_atBot (-R₂), eventually_le_atBot 0] with s hs hs0 t ht
-    simpa [abs_of_nonpos hs0] using
-      ((h₂ s t ht).1 hs).trans (hle (min_le_right _ _) hC₂ s)
-  · filter_upwards [eventually_ge_atTop R₂, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa [abs_of_nonneg hs0] using
-      ((h₂ s t ht).2 hs).trans (hle (min_le_right _ _) hC₂ s)
+  exact StripSobolev.exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs hκ₁ hκ₂ h₁ h₂
 
 end TauCeti.SymplecticForm
