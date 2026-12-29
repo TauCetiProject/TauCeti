@@ -5,6 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Complex.Convex
@@ -35,6 +36,8 @@ and `|ph z| < π/2` (DLMF 10.32.9).
 * `Complex.besselK_eq_integral`: DLMF 10.32.9.
 * `Complex.two_mul_besselK_eq_integral`: its form over the whole line,
   `2 K_ν(z) = ∫ e^{-z cosh t + νt} dt` for `Re z > 0`.
+* `Complex.verticalIntegrable_besselK`: for `Re z > 0`, `ν ↦ K_ν(z)` is integrable along every
+  vertical line.
 
 ## References
 
@@ -49,7 +52,7 @@ Macdonald integrals and the identity theorem.
 
 public section
 
-open Set Filter Topology
+open MeasureTheory Set Filter Topology
 open scoped Real
 
 namespace Complex
@@ -119,5 +122,53 @@ theorem two_mul_besselK_eq_integral (ν : ℂ) {z : ℂ} (hz : 0 < z.re) :
   simp only [← neg_mul] at h
   rw [besselK_eq_integral ν (abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)) hz₀, ← h]
   simp only [Complex.exp_add, mul_comm]
+
+/-- **`K_ν(z)` is integrable in the order** along every vertical line `Re ν = b`, for `Re z > 0`.
+By Schläfli's integral it is bounded on vertical lines, and the recurrence
+`2ν K_ν = z (K_{ν+1} - K_{ν-1})`, used twice, improves this to `O(|Im ν|⁻²)`. -/
+theorem verticalIntegrable_besselK {z : ℂ} (hz : 0 < z.re) (b : ℝ) :
+    VerticalIntegrable (fun ν ↦ besselK ν z) b := by
+  -- `K_ν(z)` is bounded on vertical lines
+  have hbdd (c : ℝ) : ∃ M, ∀ t : ℝ, ‖besselK (c + t * I) z‖ ≤ M := by
+    refine ⟨∫ u : ℝ, Real.exp (-z.re * Real.cosh u + c * u), fun t ↦ ?_⟩
+    calc ‖besselK (c + t * I) z‖ ≤ ‖2 * besselK (c + t * I) z‖ := by
+          rw [norm_mul, norm_ofNat]
+          linarith [norm_nonneg (besselK (c + t * I) z)]
+      _ ≤ _ := by
+          rw [two_mul_besselK_eq_integral _ hz]
+          refine (norm_integral_le_integral_norm _).trans_eq
+            (integral_congr_ae (.of_forall fun u ↦ ?_))
+          simp [norm_exp]
+  choose M hM using hbdd
+  -- one use of the recurrence gains a factor `|t|`
+  have hstep (c t : ℝ) : |t| * ‖besselK (c + t * I) z‖ ≤
+      ‖z‖ * (‖besselK ((c + 1 : ℝ) + t * I) z‖ + ‖besselK ((c - 1 : ℝ) + t * I) z‖) := by
+    have h := two_mul_self_mul_besselK (c + t * I) z
+    rw [show (c + t * I + 1 : ℂ) = (c + 1 : ℝ) + t * I by push_cast; ring,
+      show (c + t * I - 1 : ℂ) = (c - 1 : ℝ) + t * I by push_cast; ring, ← mul_sub] at h
+    have him : |t| ≤ ‖2 * (c + t * I : ℂ)‖ := by
+      rw [norm_mul, norm_ofNat]
+      linarith [abs_nonneg t, show |t| ≤ ‖(c + t * I : ℂ)‖ by
+        simpa using abs_im_le_norm (c + t * I : ℂ)]
+    calc |t| * ‖besselK (c + t * I) z‖ ≤ ‖2 * (c + t * I : ℂ)‖ * ‖besselK (c + t * I) z‖ := by
+          gcongr
+      _ = ‖z‖ * ‖besselK ((c + 1 : ℝ) + t * I) z - besselK ((c - 1 : ℝ) + t * I) z‖ := by
+          rw [← norm_mul, h, norm_mul]
+      _ ≤ _ := by gcongr; exact norm_sub_le _ _
+  have hstepM (c t : ℝ) : |t| * ‖besselK (c + t * I) z‖ ≤ ‖z‖ * (M (c + 1) + M (c - 1)) :=
+    (hstep c t).trans (by gcongr <;> exact hM _ t)
+  -- a second use, on the lines `Re ν = b ± 1`, gives the bound by a multiple of `(1 + t²)⁻¹`
+  refine (integrable_inv_one_add_sq.const_mul (M b + ‖z‖ * (‖z‖ * (M (b + 1 + 1) + M (b + 1 - 1)) +
+    ‖z‖ * (M (b - 1 + 1) + M (b - 1 - 1))))).mono' (Continuous.aestronglyMeasurable
+      ((differentiable_besselK_left z).continuous.comp (by fun_prop))) (.of_forall fun t ↦ ?_)
+  rw [← div_eq_mul_inv, le_div_iff₀' (by positivity), add_mul, one_mul]
+  refine add_le_add (hM b t) ?_
+  calc t ^ 2 * ‖besselK (b + t * I) z‖ = |t| * (|t| * ‖besselK (b + t * I) z‖) := by
+        rw [← sq_abs]; ring
+    _ ≤ |t| * (‖z‖ * (‖besselK ((b + 1 : ℝ) + t * I) z‖ + ‖besselK ((b - 1 : ℝ) + t * I) z‖)) := by
+        exact mul_le_mul_of_nonneg_left (hstep b t) (abs_nonneg t)
+    _ = ‖z‖ * (|t| * ‖besselK ((b + 1 : ℝ) + t * I) z‖ +
+          |t| * ‖besselK ((b - 1 : ℝ) + t * I) z‖) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (add_le_add (hstepM _ t) (hstepM _ t)) (norm_nonneg z)
 
 end Complex

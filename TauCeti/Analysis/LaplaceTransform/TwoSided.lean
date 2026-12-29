@@ -11,6 +11,7 @@ import Mathlib.Analysis.MellinInversion
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Fourier.Integrable
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The two-sided Laplace transform
@@ -131,16 +132,13 @@ theorem fourierLaplace_inversion {Φ : ℝ → ℂ} {a θ : ℝ} (hΦ : Continuo
     ContinuousAt.comp (by rwa [Real.log_exp]) (Real.continuousAt_log (Real.exp_ne_zero θ))
   have h := mellinInv_mellin_eq a (fun x ↦ Φ (Real.log x)) (Real.exp_pos θ) hconv
     (by simpa only [VerticalIntegrable, hmellin] using hF) hcont
-  have hpow (s : ℂ) : cexp θ ^ s = cexp (s * θ) := by
-    rw [cpow_def_of_ne_zero (Complex.exp_ne_zero _), ← ofReal_exp,
-      ← ofReal_log (Real.exp_pos θ).le, Real.log_exp, mul_comm]
   have hinv : mellinInv a (mellin fun x ↦ Φ (Real.log x)) (Real.exp θ) =
       (2 * π)⁻¹ * ∫ t : ℝ, fourierLaplace Φ (a + t * I) * cexp (-(a + t * I) * θ) := by
     rw [mellinInv, one_div, real_smul, ofReal_inv, ofReal_mul, ofReal_ofNat]
     congr 1
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
-    simp only [ofReal_exp, hpow, hmellin, smul_eq_mul]
-    exact mul_comm _ _
+    simp only [ofReal_exp_cpow, hmellin, smul_eq_mul]
+    rw [mul_comm, mul_comm (θ : ℂ)]
   rw [← hinv, h, Real.log_exp]
 
 /-- For smooth `Φ` with compact support the two-sided Laplace transform is integrable along every
