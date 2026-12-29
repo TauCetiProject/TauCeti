@@ -200,13 +200,9 @@ private theorem summable_coeff_and_tendsto {f : ℕ → ℕ} (hf : Function.Inje
       Tendsto (fun k ↦ ‖((f k : ℕ) : ℂ)‖) cofinite atTop := by
   refine ⟨((Real.summable_pow_div_factorial ‖z‖).comp_injective hf).of_norm_bounded
     fun k ↦ ?_, ?_⟩
-  · -- dividing by `f k`, which is `0` or at least `1`, does not increase the norm
-    rcases Nat.eq_zero_or_pos (f k) with h | h
-    · simp [h]
-    · rw [norm_div]
-      refine (div_le_self (norm_nonneg _)
-        (by simpa using Nat.one_le_iff_ne_zero.2 h.ne')).trans_eq ?_
-      simp [norm_pow]
+  · rw [norm_div, Complex.norm_natCast]
+    refine (div_nat_le_self_of_nonneg (norm_nonneg _) (f k)).trans_eq ?_
+    simp [norm_pow]
   · simp only [Complex.norm_natCast, Nat.cofinite_eq_atTop]
     exact tendsto_natCast_atTop_atTop.comp hf.nat_tendsto_atTop
 

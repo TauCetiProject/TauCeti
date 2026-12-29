@@ -35,14 +35,6 @@ namespace TauCeti
 
 variable {ι : Type*} {c p : ι → ℂ}
 
-/-- If `‖p k‖ → ∞`, then eventually `‖a + p k‖ ≥ (1 + ‖p k‖) / 3`. -/
-private theorem eventually_le_norm_add (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) (a : ℂ) :
-    ∀ᶠ k in cofinite, (1 + ‖p k‖) / 3 ≤ ‖a + p k‖ := by
-  filter_upwards [hp.eventually_ge_atTop (3 * ‖a‖ + 2)] with k hk
-  have h := norm_sub_le (a + p k) a
-  rw [add_sub_cancel_left] at h
-  linarith [norm_nonneg a]
-
 /-- If `∑ c k / p k` converges and `‖p k‖ → ∞`, then so does `∑ ‖c k‖ / (1 + ‖p k‖)`. -/
 private theorem summable_norm_div_one_add (hc : Summable fun k ↦ c k / p k)
     (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) :
@@ -66,10 +58,10 @@ private theorem exists_pos_mul_le_norm_add (hp : Tendsto (fun k ↦ ‖p k‖) c
     {a₀ : ℂ} (h : ∀ k, a₀ + p k = 0 → c k = 0) :
     ∃ θ : ℝ, 0 < θ ∧ ∀ k, c k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
   have hO : (fun k ↦ 1 + ‖p k‖) =O[cofinite] (fun k ↦ a₀ + p k) := by
-    refine isBigO_iff.mpr ⟨3, ?_⟩
-    filter_upwards [eventually_le_norm_add hp a₀] with k hk
-    rw [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)]
-    linarith
+    have h₁ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := (1 : ℝ))
+      (v := fun k ↦ ‖p k‖) (tendsto_norm_atTop_atTop.comp hp)
+    have h₂ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a₀) (v := p) hp
+    exact h₁.isBigO.trans h₂.isBigO_symm.norm_left
   obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_cofinite hO
   refine ⟨C⁻¹, inv_pos.mpr hC, fun k hk ↦ (inv_mul_le_iff₀ hC).mpr ?_⟩
   simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)] using
@@ -90,8 +82,7 @@ theorem analyticAt_tsum_div_add (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atT
       θ / 2 * (1 + ‖p k‖) ≤ ‖a + p k‖ := by
     intro k hk a ha
     have h₂ : ‖a₀ + p k‖ ≤ ‖a + p k‖ + ‖a - a₀‖ := by
-      calc ‖a₀ + p k‖ = ‖(a + p k) - (a - a₀)‖ := by ring_nf
-        _ ≤ _ := norm_sub_le _ _
+      simpa only [add_sub_add_right_eq_sub] using norm_le_norm_add_norm_sub (a + p k) (a₀ + p k)
     rw [Metric.mem_ball, dist_eq_norm] at ha
     nlinarith [hθle k hk, norm_nonneg (p k)]
   refine DifferentiableOn.analyticAt (s := Metric.ball a₀ (θ / 2)) ?_
