@@ -87,16 +87,14 @@ theorem positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff (x : WithConv (H �
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
   let y := AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x
   have h (g) : positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A) =
-      (loopGrassmannianProjection k H).app (op (op A)) (ULift.up (i g * y)) := by
-    rw [constPt_loopGrassmannianClass, positiveLoopPerm_loopGrassmannianProjection_app]
+      loopGrassmannianClass (i g * y) := by
+    rw [constPt_loopGrassmannianClass]
+    exact positiveLoopPerm_loopGrassmannianClass g y
   have hy : (i g * y)⁻¹ * (i g' * y) = positiveLoopConjInv x A (g⁻¹ * g') := by
     rw [positiveLoopConjInv_apply]
     simp only [map_mul, map_inv, mul_inv_rev, mul_assoc, i, y]
-  rw [h, h, mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero, ← hy]
-  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
-  -- unfolding.
-  exact (loopGrassmannianProjection_app_eq_iff k H (op (op A)) _ _).trans
-    mem_range_positiveLoopToLoop_app_iff
+  rw [h, h, mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero, ← hy,
+    loopGrassmannianClass_eq_iff]
 
 /-- **The orbit of a point under the positive loop group.** For `x ∈ LG(k)`, the fpqc subsheaf
 `L⁺G · x` of `Gr_G`: its sections are the points of `Gr_G` which are fpqc locally of the form

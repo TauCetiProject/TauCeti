@@ -38,6 +38,8 @@ not belong to any particular application.
   adjacent panels `[a + i h, a + (i + 1) h]` of width `h`.
 * `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
+* `MonotoneOn.intervalIntegrable_mul`: the product of a monotone function and an interval integrable
+  function is interval integrable.
 * `IntervalIntegrable.exists_mul_le_intervalIntegral`: a function integrable on `[a, b]`, `a < b`,
   has a point `x ∈ (a, b)` with `(b - a) * f x ≤ ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
@@ -174,6 +176,19 @@ theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
     exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
       fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
 
+/-- The product of a function monotone on `[a, b]` and an interval integrable function is interval
+integrable. -/
+theorem MonotoneOn.intervalIntegrable_mul {A w : ℝ → ℝ} {a b : ℝ} {μ : Measure ℝ}
+    (hA : MonotoneOn A (uIcc a b)) (hw : IntervalIntegrable w μ a b) :
+    IntervalIntegrable (fun u ↦ A u * w u) μ a b := by
+  rw [intervalIntegrable_iff] at hw ⊢
+  refine hw.bdd_mul (c := max |A (min a b)| |A (max a b)|)
+    (aemeasurable_restrict_of_monotoneOn measurableSet_uIoc
+      (hA.mono uIoc_subset_uIcc)).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_uIoc] with u hu
+  have hu' := uIoc_subset_uIcc hu
+  exact abs_le_max_abs_abs (hA ⟨le_rfl, min_le_max⟩ hu' hu'.1) (hA hu' ⟨min_le_max, le_rfl⟩ hu'.2)
+
 /-- A function integrable on `[a, b]`, `a < b`, is somewhere in `(a, b)` at most its mean value:
 `(b - a) * f x ≤ ∫ t in a..b, f t`. -/
 theorem IntervalIntegrable.exists_mul_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
@@ -248,6 +263,14 @@ theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSp
   rw [intervalIntegral.integral_comp_add_right q s, zero_add, he, two_mul]
   exact div_le_div_of_nonneg_right ((norm_sub_le _ _).trans
     (add_le_add (bound T) (by simpa using bound 0))) hT.le
+
+/-- Reflection symmetry on the averaging window gives equal averages at opposite centers. -/
+theorem intervalAverage_neg_sub_add_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {r x : ℝ} (he : ∀ t ∈ uIcc (x - r) (x + r), f (-t) = f t) :
+    ⨍ t in -x - r..-x + r, f t = ⨍ t in x - r..x + r, f t := by
+  have h := intervalIntegral.integral_congr (μ := volume) he
+  rw [intervalIntegral.integral_comp_neg, neg_add', neg_sub', sub_neg_eq_add] at h
+  simp only [interval_average_eq, add_sub_sub_cancel, h]
 
 namespace intervalIntegral
 

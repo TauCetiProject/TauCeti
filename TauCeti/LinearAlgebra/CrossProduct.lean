@@ -40,6 +40,7 @@ length whose cross product has zero square are equal or opposite.
 * `TauCeti.exists_eq_units_smul_of_crossProduct_eq_zero`: if `v ⨯₃ w = 0` and `v` and `w` each
   have a unit coordinate, then `v = u • w` for a unit `u`.
 * `RingHom.map_cross`: ring homomorphisms commute with the cross product.
+* `RingHom.map_single_cross`: they fix the standard basis vector in `eⱼ ⨯₃ w`.
 * `TauCeti.cross_cross_cross_eq_smul`: `(u ⨯₃ w) ⨯₃ (v ⨯₃ w) = (u ⬝ᵥ v ⨯₃ w) • w`.
 * `TauCeti.cross_cross_cross_left_eq_neg_smul`: `u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • u ⨯₃ x)`.
 * `TauCeti.dotProduct_cross_eq_neg`: `x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y))`.
@@ -95,6 +96,14 @@ theorem _root_.RingHom.map_cross {S : Type*} [CommRing S] (f : R →+* S) (v w :
     f ∘ (v ⨯₃ w) = (f ∘ v) ⨯₃ (f ∘ w) := by
   ext i
   fin_cases i <;> simp [cross_apply]
+
+/-- A ring homomorphism, applied coordinatewise to the cross product `eⱼ ⨯₃ w` with a standard basis
+vector, acts on `w` only. -/
+theorem _root_.RingHom.map_single_cross {S : Type*} [CommRing S] (f : R →+* S) (j : Fin 3)
+    (w : Fin 3 → R) : f ∘ (Pi.single j 1 ⨯₃ w) = Pi.single j 1 ⨯₃ (f ∘ w) := by
+  rw [f.map_cross]
+  congr 2
+  exact funext fun k ↦ by simpa using Pi.apply_single (fun _ ↦ f) (fun _ ↦ f.map_zero) j 1 k
 
 /-- The cross product of `u ⨯₃ w` and `v ⨯₃ w` is the multiple of `w` by the triple product of
 `u`, `v` and `w`. -/

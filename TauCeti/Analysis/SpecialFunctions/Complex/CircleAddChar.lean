@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.Group.AddChar.Prod
+public import TauCeti.Data.Nat.Factorization.Basic
 public import TauCeti.Data.ZMod.MulCastHom
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -19,6 +20,8 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Data.Nat.ExactDivisor
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.FinEquiv
 
@@ -55,7 +58,9 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.le_norm_stdAddChar_sub_one`: a lower bound for the distance to `1`.
 * `ZMod.map_stdAddChar_of_map_stdAddChar_one`: a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
+* `ZMod.stdAddChar_one_eq_exp`: `stdAddChar 1 = exp (2πi/N)`.
 * `ZMod.isPrimitiveRoot_stdAddChar_one`: `ζ_N = stdAddChar 1` is a primitive `N`-th root of unity.
+* `ZMod.exists_stdAddChar_eq_of_pow_eq_one`: every `N`-th root of unity is a value of `stdAddChar`.
 * `ZMod.isUnit_stdAddChar_one_sub_one`: for `N ≠ 1`, `stdAddChar 1 - 1` is a unit, the
   nondegeneracy hypothesis of `AddChar.existsUnique_compAddMonoidHom`.
 * `ZMod.exists_map_stdAddChar_one_eq`: every ring endomorphism of `ℂ` sends `ζ_N` to `ζ_N^d` for
@@ -74,6 +79,9 @@ logarithmic estimate, after summing over nonzero frequencies.
   `c₁ c₂` is `e(c₂' x / c₁) e(c₁' x / c₂)` with `c₂' c₂ ≡ 1 (mod c₁)` and `c₁' c₁ ≡ 1 (mod c₂)`.
 * `ZMod.stdAddChar_compAddMonoidHom_chineseRemainder_symm`: the same statement for characters,
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
+* `ZMod.stdAddChar_eq_prod_primeFactors`: the standard character modulo `c` is the product over
+  the prime-power parts `q_p` of `c` of `e(r_p' x / q_p)`, with `r_p' r_p ≡ 1 (mod q_p)` for the
+  cofactor `r_p = c / q_p`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_stdAddChar_sub_one`: the chord length `‖stdAddChar k - 1‖ = 2 sin (π k / N)`.
 * `ZMod.dist_stdAddChar`: the distance `2 sin (π (j - k) / N)` of the values at `j` and `k`.
@@ -244,13 +252,22 @@ theorem map_stdAddChar_of_map_stdAddChar_one {F : Type*} [FunLike F ℂ ℂ]
     rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one, natCast_zmod_val]
   rw [hj, map_pow, hσ, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, natCast_zmod_val, mul_comm]
 
+/-- The value of the standard additive character at `1` is `exp (2πi/N)`. -/
+theorem stdAddChar_one_eq_exp :
+    stdAddChar (1 : ZMod N) = Complex.exp (2 * π * Complex.I / N) := by
+  simpa using stdAddChar_coe (N := N) 1
+
 variable (N) in
 /-- The generator `ζ_N = stdAddChar 1 = exp (2πi/N)` is a primitive `N`-th root of unity. -/
 theorem isPrimitiveRoot_stdAddChar_one : IsPrimitiveRoot (stdAddChar (1 : ZMod N)) N := by
-  have h : stdAddChar (1 : ZMod N) = Complex.exp (2 * π * Complex.I / N) := by
-    simpa using stdAddChar_coe (N := N) 1
-  rw [h]
+  rw [stdAddChar_one_eq_exp]
   exact Complex.isPrimitiveRoot_exp N (NeZero.ne N)
+
+/-- Every complex `N`-th root of unity is a value of the standard additive character. -/
+theorem exists_stdAddChar_eq_of_pow_eq_one {z : ℂ} (hz : z ^ N = 1) :
+    ∃ j : ZMod N, stdAddChar j = z := by
+  obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_stdAddChar_one N).eq_pow_of_pow_eq_one hz
+  exact ⟨i, by rw [← hi, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one]⟩
 
 /-- For `N ≠ 1`, `stdAddChar 1 - 1` is a unit of `ℂ`: the standard character of `ZMod N` is
 nondegenerate. -/
@@ -368,6 +385,43 @@ theorem stdAddChar_compAddMonoidHom_chineseRemainder_symm {c₁ c₂ : ℕ} [NeZ
   obtain ⟨y, rfl⟩ := (chineseRemainder h).surjective x
   obtain ⟨k, rfl⟩ := ZMod.intCast_surjective y
   simp [stdAddChar_eq_mul_of_coprime h, map_intCast]
+
+/-- **The standard character along the prime factorization of the modulus.** For `c ≠ 0`, write
+`q_p = p ^ v_p(c)` for the prime-power parts of `c` and `r_p = c / q_p` for their cofactors. Then
+`e(x / c) = ∏_p e(r_p' x_p / q_p)`, where `e(t) = exp (2πi t)`, `x_p` is the reduction of `x` modulo
+`q_p` and `r_p' = r_p⁻¹` modulo `q_p`. This is `ZMod.stdAddChar_eq_mul_of_coprime` for all the
+prime-power factors of `c` at once. -/
+theorem stdAddChar_eq_prod_primeFactors {c : ℕ} [NeZero c] (x : ZMod c) :
+    stdAddChar x = ∏ p ∈ c.primeFactors,
+      stdAddChar (((ordCompl[p] c : ℕ) : ZMod (ordProj[p] c))⁻¹ *
+        castHom (Nat.ordProj_dvd c p) (ZMod (ordProj[p] c)) x) := by
+  have hc : c ≠ 0 := NeZero.ne c
+  have hmul (p : ℕ) : ordProj[p] c * ordCompl[p] c = c := Nat.ordProj_mul_ordCompl_eq_self c p
+  -- Each factor is the standard character modulo `c` at `x` times the lift `r_p (r_p' mod q_p)`.
+  have hterm (p : ℕ) :
+      stdAddChar (((ordCompl[p] c : ℕ) : ZMod (ordProj[p] c))⁻¹ *
+        castHom (Nat.ordProj_dvd c p) (ZMod (ordProj[p] c)) x) =
+      stdAddChar (x * mulCastHom _ (hmul p) ((ordCompl[p] c : ℕ) : ZMod (ordProj[p] c))⁻¹) := by
+    rw [mul_comm, stdAddChar_castHom_mul]
+  simp_rw [hterm, ← AddChar.map_sum_eq_prod, ← mul_sum]
+  -- The lifts sum to `1`: modulo `q_ℓ`, the term at `ℓ` is `r_ℓ' r_ℓ = 1` and the others vanish.
+  suffices hs : ∑ p ∈ c.primeFactors,
+      mulCastHom _ (hmul p) ((ordCompl[p] c : ℕ) : ZMod (ordProj[p] c))⁻¹ = 1 by
+    rw [hs, mul_one]
+  refine (equivPi c hc).injective (funext fun ℓ ↦ ?_)
+  have hℓ : (ℓ : ℕ).Prime := Nat.prime_of_mem_primeFactors ℓ.property
+  rw [map_sum, Finset.sum_apply, map_one, Pi.one_apply, Finset.sum_eq_single (ℓ : ℕ)]
+  · have hunit : IsUnit ((ordCompl[(ℓ : ℕ)] c : ℕ) : ZMod (ordProj[(ℓ : ℕ)] c)) :=
+      (isUnit_iff_coprime _ _).2 ((Nat.coprime_ordCompl hℓ hc).pow_left _).symm
+    rw [equivPi_apply, mulCastHom_apply, map_mul, map_natCast, castHom_apply,
+      cast_cast_zmod_of_le (Nat.le_of_dvd (Nat.pos_of_ne_zero hc) (Nat.ordProj_dvd c ℓ)),
+      inv_mul_of_unit _ hunit]
+  · -- `q_ℓ` divides the cofactor `r_p` for `p ≠ ℓ`.
+    intro p hp hpℓ
+    rw [equivPi_apply, mulCastHom_apply, map_mul, map_natCast, (natCast_eq_zero_iff _ _).2
+      (TauCeti.Nat.ordProj_dvd_ordCompl_of_ne (Nat.prime_of_mem_primeFactors hp) (Ne.symm hpℓ)),
+      mul_zero]
+  · exact fun h ↦ absurd ℓ.property h
 
 /-- The reciprocal chord bound in terms of the least nonnegative representatives of a
 residue and its negative. -/
