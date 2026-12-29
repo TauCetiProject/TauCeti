@@ -13,12 +13,13 @@ import Mathlib.RingTheory.HahnSeries.Valuation
 /-!
 # The Laurent expansion and principal part of `Δ⁻¹`
 
-The inverse of the discriminant is a weak modular form of weight `-12`. At positive natural
-period `N` its Laurent expansion starts with `q⁻ᴺ`, with leading coefficient `1`. At period `1`,
-write `Δ = q U`, where `U = (qExpansion 1 Δ).divXPowOrder = 1 - 24 q + 252 q² + ⋯`.
+The inverse of the discriminant is a weak modular form of weight `-12`. Since `Δ` vanishes at
+the cusp, `Δ⁻¹` has a pole there, so its cusp expansion is a Laurent series and not a
+`qExpansion` power series. At positive natural period `N` that expansion starts with `q⁻ᴺ`, with
+leading coefficient `1`. At period `1`, write `Δ = q U`, where
+`U = (qExpansion 1 Δ).divXPowOrder = 1 - 24 q + 252 q² + ⋯`.
 The power-series inverse recurrence gives `U⁻¹ = 1 + 24 q + 324 q² + ⋯`. Hence
 `Δ⁻¹ = q⁻¹ U⁻¹` has inclusive principal part `q⁻¹ + 24`, and its coefficient of `q` is `324`.
-These are precisely the coefficients used in *Modular Forms Part II*, §§6.4–6.5.
 
 ## Main results
 
