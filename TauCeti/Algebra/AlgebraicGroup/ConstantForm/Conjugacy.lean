@@ -43,8 +43,9 @@ groups, in matrix form.
   the isometries of the form with matrix `C⁻¹`.
 * `TauCeti.ConstantForm.postcomp_subtype_pointsSubgroup_injective`: the inclusion in the general
   linear group is injective on conjugacy classes of homomorphisms.
-* `TauCeti.ConstantForm.postcomp_subtype_GLSpecialOrthogonal_injective_of_odd`: the same for the
-  special orthogonal group in odd dimension.
+* `TauCeti.ConstantForm.postcomp_subtype_GLOrthogonal_injective` and
+  `TauCeti.ConstantForm.postcomp_subtype_GLSpecialOrthogonal_injective_of_odd`: the same for the
+  orthogonal group, and for the special orthogonal group in odd dimension.
 * `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff` and
   `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt`: the image of this
   map.
@@ -146,6 +147,15 @@ theorem mem_range_postcomp_subtype_pointsSubgroup_iff (h2 : (2 : K) ≠ 0)
   refine exists_congr fun D ↦ and_congr_right fun hD ↦ ?_
   rw [forall_toBilin'_apply_eq_mul_iff, transpose_inv_eq_smul_iff hD]
 
+/-- **The inclusion of the orthogonal group is injective on conjugacy classes of homomorphisms.** If
+two homomorphisms to the orthogonal group are conjugate in the general linear group, then they are
+conjugate in the orthogonal group. -/
+theorem postcomp_subtype_GLOrthogonal_injective [IsAlgClosed K] (h2 : (2 : K) ≠ 0) :
+    Function.Injective (ConjugacyClass.postcomp (GLOrthogonal ι K).subtype :
+      ConjugacyClass L (GLOrthogonal ι K) → ConjugacyClass L (GL ι K)) := by
+  rw [← pointsSubgroup_one]
+  exact postcomp_subtype_pointsSubgroup_injective (ε := 1) h2 isUnit_one (by simp)
+
 /-- **The inclusion of an odd special orthogonal group is injective on conjugacy classes of
 homomorphisms.** If two homomorphisms to the special orthogonal group in odd dimension are conjugate
 in the general linear group, then they are conjugate in the special orthogonal group. -/
@@ -153,12 +163,11 @@ theorem postcomp_subtype_GLSpecialOrthogonal_injective_of_odd [IsAlgClosed K] (h
     (hι : Odd (Fintype.card ι)) :
     Function.Injective (ConjugacyClass.postcomp (GLSpecialOrthogonal ι K).subtype :
       ConjugacyClass L (GLSpecialOrthogonal ι K) → ConjugacyClass L (GL ι K)) := by
-  have hinj := postcomp_subtype_pointsSubgroup_injective (L := L) (ε := 1) h2
-    (isUnit_one (M := Matrix ι ι K)) (by simp)
-  rw [pointsSubgroup_one, ConjugacyClass.postcomp_subtype_injective_iff] at hinj
   refine ConjugacyClass.postcomp_subtype_injective_iff.mpr fun ρ σ hρ hσ hρσ ↦ ?_
-  obtain ⟨g, hgO, hg⟩ := hinj ρ σ (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal (hρ x))
-    (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal (hσ x)) hρσ
+  obtain ⟨g, hgO, hg⟩ := ConjugacyClass.postcomp_subtype_injective_iff.mp
+    (postcomp_subtype_GLOrthogonal_injective h2) ρ σ
+      (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal (hρ x))
+      (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal (hσ x)) hρσ
   -- One of `g` and `-g` has determinant one.
   obtain hdet | hdet :=
     det_eq_one_or_neg_one_of_mem_orthogonalGroup (GLOrthogonal.mem_iff_mem_orthogonalGroup.mp hgO)

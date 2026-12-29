@@ -49,11 +49,10 @@ theorem isAlt_toBilin'_inv_iff {I R : Type*} [CommRing R] [DecidableEq I] [Finty
   refine ⟨fun h ↦ ?_, key⟩
   simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det G).mp hG)] using key h
 
-/-- The bilinear form of the inverse of an invertible matrix over an integral domain is
-nondegenerate. -/
-theorem nondegenerate_toBilin'_inv {I R : Type*} [CommRing R] [IsDomain R] [DecidableEq I]
-    [Fintype I] {G : Matrix I I R} (hG : IsUnit G) : G⁻¹.toBilin'.Nondegenerate :=
-  LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' _
-    ((isUnit_iff_isUnit_det _).mp (isUnit_nonsing_inv_iff.mpr hG)).ne_zero
+/-- The bilinear form of the inverse of an invertible matrix is nondegenerate. -/
+theorem nondegenerate_toBilin'_inv {I R : Type*} [CommRing R] [DecidableEq I] [Fintype I]
+    {G : Matrix I I R} (hG : IsUnit G) : G⁻¹.toBilin'.Nondegenerate :=
+  (Nondegenerate.of_det_mem_nonZeroDivisors
+    ((isUnit_iff_isUnit_det _).mp (isUnit_nonsing_inv_iff.mpr hG)).mem_nonZeroDivisors).toBilin'
 
 end Matrix

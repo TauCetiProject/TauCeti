@@ -168,15 +168,11 @@ theorem map_specialOrthogonal_eq_iff (h2 : (2 : k) ≠ 0) {ψ ψ' : ArthurParame
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
   constructor
   · intro hψ
-    have hinj := ConstantForm.postcomp_subtype_pointsSubgroup_injective
-      (L := (W × SL(2, k)) × SL(2, k)) (ε := 1) h2 (isUnit_one (M := Matrix (Fin n) (Fin n) k))
-      (by simp)
-    rw [ConstantForm.pointsSubgroup_one] at hinj
     have hmem (ψ : ArthurParameter σ I) (x) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈
         GLOrthogonal (Fin n) k := GLSpecialOrthogonal.le_GLOrthogonal <|
       ψ.toGeneralLinear_map_mem hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n) x
-    obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
-      (hmem ψ) (hmem ψ') hψ
+    obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp
+      (ConstantForm.postcomp_subtype_GLOrthogonal_injective h2) _ _ (hmem ψ) (hmem ψ') hψ
     exact ⟨g, hgO, DFunLike.congr_fun hg⟩
   · rintro ⟨g, -, hg⟩
     exact MonoidHom.conjugacyClass_eq_iff.mpr ⟨g, MonoidHom.ext hg⟩
