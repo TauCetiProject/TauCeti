@@ -45,8 +45,9 @@ neighbourhood inside any given identity neighbourhood.
   `IsCompact.exists_isOpen_superset_add_subset`: an open set containing `A * K` with `K` compact
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
-* `Filter.Tendsto.eventually_mul_mem_mul_of_isCompact`: small right perturbations of a compact
-  subset of `S` eventually lie in `W * S` for each identity neighborhood `W`.
+* `Filter.Tendsto.eventually_mul_mem_mul_of_isCompact` and its additive form
+  `Filter.Tendsto.eventually_add_mem_add_of_isCompact` control small right translations
+  of a compact subset.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
 * `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
   families with relatively compact range are closed under pointwise products and inverses.
@@ -153,8 +154,10 @@ theorem IsCompact.exists_isOpen_superset_mul_subset {G : Type*} [TopologicalSpac
     exact hv ⟨v * k, hvk, k⁻¹, inv_mem_inv.2 hk, mul_inv_cancel_right v k⟩
 
 open Filter in
-/-- If `g` tends to the identity, then eventually every right translate of `K` by `g i`
-lies in `W * S` for any compact subset `K` of `S` and any identity neighborhood `W`. -/
+/-- Let `K` be a compact subset of `S` and `W` a neighborhood of the identity.
+If `g` tends to the identity, then eventually `u * g i ∈ W * S` for all `u ∈ K`. -/
+@[to_additive /-- Let `K` be a compact subset of `S` and `W` a neighborhood of zero.
+If `g` tends to zero, then eventually `u + g i ∈ W + S` for all `u ∈ K`. -/]
 theorem Filter.Tendsto.eventually_mul_mem_mul_of_isCompact {G ι : Type*} [Group G]
     [TopologicalSpace G] [ContinuousMul G] {l : Filter ι} {g : ι → G} {W : Set G}
     (hg : Tendsto g l (𝓝 1)) (hw : W ∈ 𝓝 1) {K S : Set G} (hk : IsCompact K) (hKS : K ⊆ S) :

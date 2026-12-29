@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.Group.Subgroup.Pointwise
-import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Pointwise
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Monoid
 import TauCeti.Topology.Frontier
 
@@ -53,14 +52,7 @@ private theorem coset_exit_hypotheses {G Y : Type*} [Group G] [TopologicalSpace 
     simpa only [inv_one, one_mul] using (hsep 1 x).mp hx
   have hinv (x u : G) (hu : u ∈ U) : q x = q (x * u) :=
     (hsep x (x * u)).mpr (by simpa only [inv_mul_cancel_left] using hu)
-  have hs : IsClosed (W * (U : Set G)) := by
-    have heq : W * (U : Set G) = q ⁻¹' (q '' W) := by
-      rw [← QuotientGroup.preimage_image_mk_eq_mul]
-      ext x
-      simp only [mem_preimage, mem_image, hsep, QuotientGroup.eq]
-    rw [heq]
-    exact (hw.image hq).isClosed.preimage hq
-  exact ⟨hone, hinv, hs⟩
+  exact ⟨hone, hinv, hq.isClosed_mul_subgroup_of_isCompact hsep hw⟩
 
 variable {G Y : Type*} [Group G] [TopologicalSpace G] [MetricSpace Y]
   {U : Subgroup G} {W : Set G} {q : G → Y}
@@ -141,10 +133,11 @@ end RightTranslations
 
 variable [ContinuousMul G] {ι : Type*} {l : Filter ι} {g : ι → G}
 
-/-- Suppose `g` tends to the identity and a word in the compact set `B` eventually
-moves each `g i` outside `W * U`. The last length before the first exit tends to
-infinity. At the next length some word moves `g i` a uniform positive distance from
-the identity coset. The set `B` need not contain the identity. -/
+/-- Suppose `g` tends to the identity and eventually, for each `i`, some word in the
+compact set `B` moves `g i` outside `W * U`. The last length before the first exit
+tends to infinity. At the next length, some word `u` satisfies `u.val * g i ∉ W * U`,
+and `q (u.val * g i)` stays a uniform positive distance from `q 1`. The set `B`
+need not contain the identity. -/
 theorem exists_tendsto_atTop_and_le_dist_of_eventually_notMem_mul {B : Set U}
     (hq : ContinuousOn q ((Subtype.val '' B) * W))
     (hone : ∀ x, q 1 = q x → x ∈ U) (hinv : ∀ x u, u ∈ U → q x = q (x * u))
