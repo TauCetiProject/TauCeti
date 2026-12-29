@@ -24,6 +24,16 @@ the adjoint action alone. In characteristic zero this holds when every element o
 an inner automorphism, that is, an element of the group `Int 𝔤` (`TauCeti.intLieAlgebra`) generated
 by the `exp (ad x)` with `ad x` nilpotent; the group `K` need not be connected.
 
+When the centre commutes with `K`, composing an intertwining map `j` into `M` with the action of a
+central element gives an intertwining map again. If the target space of this linear map from the
+centre is finite-dimensional, and a central element that vanishes on the image of `j` vanishes on
+`M`, then the annihilator of `M` in the centre has finite codimension.
+
+## Main definitions
+
+* `TauCeti.GKModule.centralActionComp`: the linear map sending a central element `z` to the
+  composite of the action of `z` with a fixed intertwining map.
+
 ## Main statements
 
 * `TauCeti.GKModule.map_representation`: the action of `K` is covariant for the actions of `K` and
@@ -70,6 +80,30 @@ theorem map_centralAction_of_map_eq (M : GKModule Ad V) {g : K}
     (hz : map k (Ad.toLieHom g) (z : UniversalEnvelopingAlgebra k 𝔤) = z) (v : V) :
     M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) := by
   rw [centralAction_apply, centralAction_apply, map_representation, hz]
+
+/-- When the centre of `U(𝔤)` commutes with `K` on `M`, composing an intertwining map `j` into `M`
+with the action of a central element `z` gives an intertwining map, linearly in `z`. For the
+inclusion of a subrepresentation this is the restriction of `z` to it. -/
+noncomputable def centralActionComp {S : Type*} [AddCommGroup S] [Module k S]
+    {σ : Representation k K S} {M : GKModule Ad V}
+    (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
+      M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
+    (j : IntertwiningMap σ M.ρ) :
+    Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₗ[k] IntertwiningMap σ M.ρ where
+  toFun z := ((centralAction k 𝔤 V z).comp j.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _
+    fun g s ↦ by
+      simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, j.isIntertwining, hZ]
+  map_add' z z' := by ext s; simp
+  map_smul' c z := by ext s; simp
+
+@[simp]
+theorem centralActionComp_apply {S : Type*} [AddCommGroup S] [Module k S]
+    {σ : Representation k K S} {M : GKModule Ad V}
+    (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
+      M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
+    (j : IntertwiningMap σ M.ρ) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (s : S) :
+    centralActionComp hZ j z s = centralAction k 𝔤 V z (j s) :=
+  (rfl)
 
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when the algebra
 endomorphisms of `U(𝔤)` induced by `Ad(K)` fix the centre `Z(U(𝔤))` pointwise. The centre then

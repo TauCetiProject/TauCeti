@@ -21,9 +21,12 @@ and its dimension is the **multiplicity** of `B` in `A`. When `A` is the space o
 on a reductive group, with the action of the finite adelic group, and `B` is irreducible and
 admissible, this is the multiplicity of `B` as an automorphic representation.
 
-The multiplicity counts occurrences as a submodule. An irreducible `B` has nonzero multiplicity
-exactly when it embeds in `A`, and then it is a subquotient of `A`. The converse fails when `A` is
-not semisimple: a subquotient can have multiplicity zero.
+The multiplicity detects occurrence as a submodule. An irreducible `B` has nonzero multiplicity
+exactly when it embeds in `A`, and then it is a subquotient of `A`. The converse can fail when `A`
+is not semisimple: a subquotient can have multiplicity zero. The multiplicity is a dimension over
+`k`: if it is finite and `B` is irreducible, it is the number of summands in the largest direct sum
+of copies of `B` inside `A`, times the dimension of the algebra of joint endomorphisms of `B`. That
+algebra can be larger than `k` when `k` is not algebraically closed.
 
 ## Main definitions
 
@@ -61,7 +64,9 @@ variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid
   {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
   {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
   {D : Type*} [AddCommGroup D] [Module k D] [LieRingModule 𝔤 D] [LieModule k 𝔤 D]
-  {M : GKModule Ad V} {N : GKModule Ad W} {P : GKModule Ad D} {G : Type*} [Monoid G]
+  {X : Type*} [AddCommGroup X] [Module k X] [LieRingModule 𝔤 X] [LieModule k 𝔤 X]
+  {M : GKModule Ad V} {N : GKModule Ad W} {P : GKModule Ad D} {Q : GKModule Ad X}
+  {G : Type*} [Monoid G]
 
 /-! ### The space of joint intertwiners -/
 
@@ -75,6 +80,7 @@ def jointHom (B : CommutingAction N G) (A : CommutingAction M G) : Submodule k (
   smul_mem' c _ hf := ⟨fun a w ↦ by simp [hf.1], fun g w ↦ by simp [hf.2]⟩
 
 variable {A : CommutingAction M G} {B : CommutingAction N G} {C : CommutingAction P G}
+  {E : CommutingAction Q G}
 
 theorem mem_jointHom {f : W →ₗ⁅k,𝔤⁆ V} :
     f ∈ B.jointHom A ↔ (∀ (a : K) (w : W), f (N.ρ a w) = M.ρ a (f w)) ∧
@@ -86,8 +92,9 @@ of `G`. -/
 @[simp]
 theorem toLieModuleHom_mem_jointHom {f : N.Hom M} :
     f.toLieModuleHom ∈ B.jointHom A ↔
-      B.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap :=
-  ⟨fun h ↦ ⟨h.2⟩, fun h ↦ ⟨f.map_ρ, h.isIntertwining⟩⟩
+      B.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap := by
+  rw [mem_jointHom, isIntertwiningMap_iff]
+  simp
 
 namespace jointHom
 
@@ -131,6 +138,20 @@ theorem jointHomPostcomp_injective (q : M.Hom P)
   ext w
   exact hi (by simpa using congr(($h : W →ₗ⁅k,𝔤⁆ D) w))
 
+@[simp]
+theorem jointHomPostcomp_id :
+    jointHomPostcomp (B := B) (Hom.id M) A.isIntertwiningMap_id = LinearMap.id := by
+  ext f w
+  simp
+
+theorem jointHomPostcomp_comp (q : P.Hom Q) (f : M.Hom P)
+    (hq : C.ρ.IsIntertwiningMap E.ρ q.toLieModuleHom.toLinearMap)
+    (hf : A.ρ.IsIntertwiningMap C.ρ f.toLieModuleHom.toLinearMap) :
+    jointHomPostcomp (B := B) (q.comp f) (hq.comp_gkModuleHom hf) =
+      jointHomPostcomp q hq ∘ₗ jointHomPostcomp f hf := by
+  ext g w
+  simp
+
 /-- Composition with a joint intertwiner `q : B → C` of the candidates. -/
 def jointHomPrecomp (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap) :
@@ -152,6 +173,20 @@ theorem jointHomPrecomp_injective (q : N.Hom P)
   ext d
   obtain ⟨w, rfl⟩ := hs d
   simpa using congr(($h : W →ₗ⁅k,𝔤⁆ V) w)
+
+@[simp]
+theorem jointHomPrecomp_id :
+    jointHomPrecomp (A := A) (Hom.id N) B.isIntertwiningMap_id = LinearMap.id := by
+  ext f w
+  simp
+
+theorem jointHomPrecomp_comp (q : P.Hom Q) (f : N.Hom P)
+    (hq : C.ρ.IsIntertwiningMap E.ρ q.toLieModuleHom.toLinearMap)
+    (hf : B.ρ.IsIntertwiningMap C.ρ f.toLieModuleHom.toLinearMap) :
+    jointHomPrecomp (A := A) (q.comp f) (hq.comp_gkModuleHom hf) =
+      jointHomPrecomp f hf ∘ₗ jointHomPrecomp q hq := by
+  ext g w
+  simp
 
 /-- A joint intertwiner out of an irreducible action that vanishes at a nonzero vector is zero. -/
 theorem IsIrreducible.jointHom_eq_zero (hB : B.IsIrreducible) (f : B.jointHom A) {w : W}
@@ -240,7 +275,7 @@ theorem IsIrreducible.multiplicity_ne_zero_iff (hB : B.IsIrreducible) :
   · rintro ⟨f, hf, h0⟩
     let F : B.jointHom A := ⟨f, hf⟩
     exact ⟨jointHom.toHom F, jointHom.isIntertwiningMap_toHom F,
-      hB.injective_of_ne_zero (f := F) fun h ↦ h0 congr(($h : W →ₗ⁅k,𝔤⁆ V))⟩
+      hB.injective_of_ne_zero (f := F) fun h ↦ h0 (by simpa [F] using congrArg Subtype.val h)⟩
   · rintro ⟨f, hf, hi⟩
     have := hB.nontrivial
     obtain ⟨w, hw⟩ := exists_ne (0 : W)
