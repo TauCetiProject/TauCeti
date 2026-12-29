@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.FiniteCenter
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
 /-!
 # Isogenies identify center quotients
@@ -20,7 +19,7 @@ class. The comparison commutes with the quotient projections, is uniquely determ
 equation, and respects identity and composition.
 
 The inverse image of `Z(H)` is `Z(G)` by
-`TauCeti.CommHopfAlgCat.IsIsogeny.map_centerDefiningIdeal_eq_of_isReduced_kernel`,
+`TauCeti.CommHopfAlgCat.IsIsogeny.map_centerDefiningIdeal_eq`,
 so this is a case of `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientCongr`. No centrality
 hypothesis on the isogeny is needed. For quotient homomorphisms with central kernel of positive
 dimension see `TauCeti.reductiveCommHopfAlgProperty.centerQuotientIsoOfIsCentral`.
@@ -39,19 +38,7 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 universe u
 
-variable {k : Type u} [Field k] {G H L : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- The kernel of `G → H → H/Z(H)` is the center of `G`, for an isogeny `G → H` with reduced kernel
-from a connected group, over any field. In characteristic zero every kernel is reduced. -/
-theorem kernelHopfIdeal_centerQuotientι_comp_of_isIsogeny (f : H.obj ⟶ G.obj)
-    (hf : CommHopfAlgCat.IsIsogeny f) (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
-    [IsReduced (G.obj ⧸ (CommHopfAlgCat.kernelHopfIdeal f).toIdeal)] :
-    CommHopfAlgCat.kernelHopfIdeal (H.centerQuotientι ≫ f) =
-      CommHopfAlgCat.centerDefiningIdeal G.obj := by
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp, H.kernelHopfIdeal_centerQuotientι_eq,
-    hf.map_centerDefiningIdeal_eq_of_isReduced_kernel hG]
-
-variable [CharZero k]
+variable {k : Type u} [Field k] [CharZero k] {G H L : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- **An isogeny of connected groups in characteristic zero identifies the center quotients.** In
 coordinates `f : H ⟶ G` the source of the isogeny is the group of `G`. The coordinate arrow goes
@@ -60,10 +47,8 @@ noncomputable def centerQuotientIsoOfIsIsogeny (f : H.obj ⟶ G.obj)
     (hf : CommHopfAlgCat.IsIsogeny f) (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) :
     H.centerQuotient.obj ≅ G.centerQuotient.obj :=
   centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf.injective)
-    (have := HopfAlgebra.isReduced_of_charZero k
-      (G.obj ⧸ (CommHopfAlgCat.kernelHopfIdeal f).toIdeal)
-    (CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mp
-      (kernelHopfIdeal_centerQuotientι_comp_of_isIsogeny f hf hG).ge)
+    (by rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff, CommHopfAlgCat.kernelHopfIdeal_comp,
+      H.kernelHopfIdeal_centerQuotientι_eq, hf.map_centerDefiningIdeal_eq hG])
 
 section centerQuotientIsoOfIsIsogeny
 

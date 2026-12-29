@@ -149,6 +149,7 @@ noncomputable def toConjugacyClass : ConnectedConjugacyClass H → ConjugacyClas
 @[simp]
 theorem toConjugacyClass_ofHom (h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :
     toConjugacyClass (ofHom h) = ConjugacyClass.ofHom h :=
+  -- `ofHom h` is the class `⟦h⟧` and `toConjugacyClass` is `Setoid.map_of_le _` by definition.
   (ConjugacyClass.mem_orbit_iff.mp
     (MulAction.orbitRel.Quotient.mem_orbit.mpr (Setoid.map_of_le_mk _ h).symm)).symm
 

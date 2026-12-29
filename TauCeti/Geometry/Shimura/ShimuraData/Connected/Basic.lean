@@ -119,28 +119,21 @@ theorem ofHom_point (D : ConnectedDatum G) (h : D.Point) :
 equivalence `adjointCongr`. -/
 private def mapAdjointIso (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj)
     (D : ConnectedDatum G) : ConnectedDatum G' where
-  X := D.X.map (CommHopfAlgCat.baseChangeMap e.hom)
+  X := ShimuraData.ConnectedConjugacyClass.mapEquiv ((Fℝ).mapIso e) D.X
   isAdjointShimuraHom x := by
     obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
     exact ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff e).mpr
       (D.isAdjointShimuraHom h)).of_mem_connected_orbit
-      ((ShimuraData.ConnectedConjugacyClass.map_eq_iff_mem_orbit _ h).mp rfl) x.property
-
-/-- The identity of a rational group induces the identity on classes over `ℝ`. -/
-private theorem map_baseChangeMap_id {A : CommHopfAlgCat.{0} ℚ}
-    (X : ShimuraData.ConnectedConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A)) :
-    X.map (CommHopfAlgCat.baseChangeMap (𝟙 A)) = X := by
-  -- The object `(Fℝ).obj A` is `baseChange A` by `CommHopfAlgCat.baseChangeFunctor_obj`, which
-  -- holds by definition and cannot be used to rewrite in the type of `X`.
-  exact (congrArg X.map ((Fℝ).map_id A)).trans X.map_id
+      ((ShimuraData.ConnectedConjugacyClass.map_eq_iff_mem_orbit _ h).mp
+        (ShimuraData.ConnectedConjugacyClass.mapEquiv_apply ((Fℝ).mapIso e) D.X).symm) x.property
 
 private theorem mapAdjointIso_symm_mapAdjointIso
     (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj) (D : ConnectedDatum G) :
     (D.mapAdjointIso e).mapAdjointIso e.symm = D :=
   ConnectedDatum.ext <| by
     dsimp only [mapAdjointIso]
-    rw [← ShimuraData.ConnectedConjugacyClass.map_comp, ← (Fℝ).map_comp, e.symm_hom, e.inv_hom_id,
-      CommHopfAlgCat.baseChangeFunctor_map, map_baseChangeMap_id]
+    rw [Functor.mapIso_symm, ← ShimuraData.ConnectedConjugacyClass.mapEquiv_symm,
+      Equiv.symm_apply_apply]
 
 /-- **Transport along an isomorphism of adjoint groups.** An isomorphism `G^ad ≅ G'^ad`, given in
 coordinates by `e`, carries connected Shimura data on `G` to connected Shimura data on `G'`. No
@@ -160,7 +153,7 @@ variable (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj)
 @[simp]
 theorem adjointCongr_X (D : ConnectedDatum G) :
     (adjointCongr e D).X = D.X.map (CommHopfAlgCat.baseChangeMap e.hom) :=
-  (rfl)
+  ShimuraData.ConnectedConjugacyClass.mapEquiv_apply ((Fℝ).mapIso e) D.X
 
 /-- Transport of the datum of a homomorphism. -/
 @[simp]
@@ -183,7 +176,10 @@ theorem adjointCongr_symm : (adjointCongr e).symm = adjointCongr e.symm :=
 theorem adjointCongr_refl :
     adjointCongr (Iso.refl G.obj.centerQuotient.obj) = Equiv.refl (ConnectedDatum G) :=
   Equiv.ext fun D ↦ ConnectedDatum.ext <| by
-    rw [adjointCongr_X, Iso.refl_hom, map_baseChangeMap_id, Equiv.refl_apply]
+    rw [adjointCongr_X, Iso.refl_hom, Equiv.refl_apply]
+    -- The object `(Fℝ).obj A` is `baseChange A` by `CommHopfAlgCat.baseChangeFunctor_obj`, which
+    -- holds by definition and cannot be used to rewrite in the type of `D.X`.
+    exact (congrArg D.X.map ((Fℝ).map_id _)).trans D.X.map_id
 
 /-- Transport respects composition of isomorphisms of adjoint groups. -/
 @[simp]
