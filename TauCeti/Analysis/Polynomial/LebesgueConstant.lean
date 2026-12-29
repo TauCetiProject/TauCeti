@@ -52,12 +52,14 @@ values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ 
 
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
 * `TauCeti.lebesgueFunction_le_of_abs_sub_le` compares values by distances to the nodes.
-* `TauCeti.lebesgueFunction_mul_add`: invariance under affine maps of the nodes and the point.
+* `TauCeti.lebesgueFunction_mul_add`: invariance under nonconstant affine maps of the nodes and the
+  point.
 * `TauCeti.lebesgueFunction_zero`: the explicit value `∑ᵢ ∏_{j ≠ i} |vⱼ| / |vⱼ - vᵢ|` at `0`.
 * `TauCeti.norm_eval_sq_le_lebesgueFunction_mul_sum`: `|p(x)|² ≤ λ(x) ∑ᵢ |ℓᵢ(x)| |p(vᵢ)|²` for
-  polynomials `p` of degree less than the number of nodes.
-* `TauCeti.exists_degree_lt_eval_eq_one_abs_eval_le_inv`: such a `p` with `p(x) = 1` and
-  `|p(vᵢ)| ≤ 1 / λ(x)` at every node exists.
+  distinct nodes and polynomials `p` of degree less than the number of nodes.
+* `TauCeti.exists_degree_lt_eval_eq_one_abs_eval_le_inv`: for a nonempty set of distinct nodes,
+  some polynomial `p` of degree less than the number of nodes has `p(x) = 1` and
+  `|p(vᵢ)| ≤ 1 / λ(x)` at every node.
 * `TauCeti.lebesgueConstant`: its supremum `Λ` over `[a, b]`.
 * `TauCeti.one_le_lebesgueFunction`, `TauCeti.one_le_lebesgueConstant`: for distinct nodes the
   Lebesgue function is at least `1`, with equality at the nodes
@@ -358,9 +360,9 @@ private theorem signAt_mul_eval_basis (s : Finset ι) (v : ι → ℝ) (x : ℝ)
   · push Not at h
     rw [one_mul, abs_of_nonneg (h i hi rfl)]
 
-/-- Some polynomial of degree less than the number of nodes has value `1` at `x` and absolute value
-at most `1 / λ(x)` at the nodes, where `λ` is the Lebesgue function. No smaller bound at the nodes
-is possible, by `TauCeti.abs_eval_interpolate_le`. -/
+/-- For a nonempty set of distinct nodes, some polynomial of degree less than the number of nodes
+has value `1` at `x` and absolute value at most `1 / λ(x)` at the nodes, where `λ` is the Lebesgue
+function. No smaller bound at the nodes is possible, by `TauCeti.abs_eval_interpolate_le`. -/
 theorem exists_degree_lt_eval_eq_one_abs_eval_le_inv (hv : InjOn v s) (hs : s.Nonempty) (x : ℝ) :
     ∃ p : ℝ[X], p.degree < s.card ∧ p.eval x = 1 ∧
       ∀ i ∈ s, |p.eval (v i)| ≤ (lebesgueFunction s v x)⁻¹ := by

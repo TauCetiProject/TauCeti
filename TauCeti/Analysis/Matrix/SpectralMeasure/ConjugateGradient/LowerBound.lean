@@ -23,7 +23,7 @@ import TauCeti.MeasureTheory.Measure.Dirac
 Let `A` be positive definite and `x₀` a starting vector for `A x = b`, with initial error
 `e₀ = x₀ − A⁻¹ b`. A Krylov method takes its `k`-th iterate in `x₀ + K_k(A, b − A x₀)`. This file
 gives initial errors for which no such method is good: if the spectral measure of `A` at `e₀` is
-carried by `k + 1` positive points `t_l`, with mass proportional to
+carried by `k + 1` distinct positive points `t_l`, with mass proportional to
 `∏_{j ≠ l} |t_l − t_j|⁻¹ / t_l²` at `t_l`, then every point `y` of `x₀ + K_k(A, b − A x₀)` has
 `‖y − A⁻¹ b‖_A ≥ V ‖e₀‖_A`, where
 

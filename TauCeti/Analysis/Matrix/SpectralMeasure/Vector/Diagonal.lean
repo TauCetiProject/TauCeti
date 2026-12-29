@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.SpectralMeasure.Support
 import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 import TauCeti.Probability.Moments.CompactDeterminacy
@@ -60,10 +61,8 @@ theorem vectorSpectralMeasure_diagonal {ι 𝕜 : Type*} [Fintype ι] [Decidable
       simp_rw [← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
       rw [(continuous_pow k).stronglyMeasurable.integral_finsetSum_smul_dirac]
       simp
-    rw [hA.integral_pow_vectorSpectralMeasure, hr, diagonal_pow]
-    simp only [dotProduct, mulVec_diagonal, Pi.star_apply, Pi.pow_apply, RCLike.star_def,
-      RCLike.ofReal_sum, RCLike.ofReal_mul, RCLike.ofReal_pow, ← RCLike.conj_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+    rw [hA.integral_pow_vectorSpectralMeasure, hr, diagonal_pow, star_dotProduct_diagonal_mulVec]
+    simp [mul_comm]
 
 /-- The scalar spectral measure of the real diagonal matrix with entries `d i` at a real vector `b`
 is `∑ i, (b i)² δ_(d i)`. This is `Matrix.vectorSpectralMeasure_diagonal` for `𝕜 = ℝ`, without the
