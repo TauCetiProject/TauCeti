@@ -40,9 +40,7 @@ is assumed about `X₀`, `Y` and `Y'` relative to one another.
 **Moving two leaves.** The trees that compare two cup products have a third leaf `X₃` which is also
 the second internal edge, and which cannot be moved on its own. If `(X₀, X₃)` is a Morse–Smale pair,
 moving the other two leaves is enough
-(`IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTree_mpullback`). Moving both leaves of a
-Y-shaped flow line at once makes them transverse as well
-(`isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback`).
+(`IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTree_mpullback`).
 
 **The argument.** A tree of positive length `t` with root vertex `v` satisfies `v ∈ W^u_{X₀}(a)` and
 `(Ψ i s v, Ψ j s (Φ_{Y'}^t v), Ψ k s (Φ_{Y'}^t v)) ∈ W^s_{X₁}(b) × W^s_{X₂}(c) × W^s_{X₃}(d)`. The
@@ -62,8 +60,10 @@ separate times for each leaf, move points independently for small times, so ther
 arbitrarily close to zero for which the leaves are generic
 (`TauCeti.frequently_orderedFlowDiffeomorph_of_forall_isNullSet`). Since a finite union of null sets
 is null, the transversality of the trees can be reached together with that of the Y-shaped flow
-lines at their vertices. The two existence theorems below list the transversality conditions used
-by the associativity of the cup product and by its naturality.
+lines at their vertices
+(`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback`).
+The two existence theorems below list the transversality conditions used by the associativity of the
+cup product and by its naturality.
 
 ## Main results
 
@@ -74,8 +74,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTree_mpullback`: the same moving only the first
   two leaves, when the third leaf is the second internal edge and forms a Morse–Smale pair with the
   root.
-* `isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback`: for almost every parameter, moving
-  both leaves of a triple gives a Morse–Smale triple.
 * `exists_frequently_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph`: arbitrarily small motions
   of the leaves give Morse–Smale tree data whose four vertices are Morse–Smale triples.
 * `exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph`:
@@ -188,24 +186,6 @@ private theorem map_treeMap_sup_eq_top_of_inner {W' : Submodule ℝ E} (h₁ : I
   · simp
   · simp [add_assoc, hsum]
   · simp [hD, add_assoc, hsum]
-
-/-- If `w ↦ (e₁ w, e₂ w)` on `A` is transverse to `e₁ B × e₂ C`, for `e₁` and `e₂` injective, then
-`A`, `B` and `C` are in general position. -/
-private theorem sup_eq_top_and_inf_sup_eq_top (h₁ : Injective e₁) (h₂ : Injective e₂)
-    (h : (P.prod A).map ((e₁ ∘ₗ LinearMap.snd ℝ ℝ E).prod (e₂ ∘ₗ LinearMap.snd ℝ ℝ E)) ⊔
-      (B.map e₁).prod (C.map e₂) = ⊤) : A ⊔ B = ⊤ ∧ A ⊓ B ⊔ C = ⊤ := by
-  have key (b c : E) : ∃ w ∈ A, ∃ z₁ ∈ B, ∃ z₂ ∈ C, w + z₁ = b ∧ w + z₂ = c := by
-    obtain ⟨_, ⟨⟨τ, w⟩, ⟨-, hw⟩, rfl⟩, ⟨_, _⟩, ⟨⟨z₁, hz₁, rfl⟩, z₂, hz₂, rfl⟩, hsum⟩ :=
-      Submodule.mem_sup.1 (h.ge (Submodule.mem_top (x := (e₁ b, e₂ c))))
-    simp only [LinearMap.prod_apply, Function.prod, LinearMap.comp_apply, LinearMap.snd_apply,
-      Prod.mk_add_mk, ← map_add, Prod.mk.injEq, h₁.eq_iff, h₂.eq_iff] at hsum
-    exact ⟨w, hw, z₁, hz₁, z₂, hz₂, hsum⟩
-  refine ⟨eq_top_iff.2 fun b _ ↦ ?_, eq_top_iff.2 fun c _ ↦ ?_⟩
-  · obtain ⟨w, hw, z₁, hz₁, -, -, hb, -⟩ := key b 0
-    exact hb ▸ Submodule.add_mem_sup hw hz₁
-  · obtain ⟨w, hw, z₁, hz₁, z₂, hz₂, hb, hc⟩ := key 0 c
-    obtain rfl : w = -z₁ := eq_neg_iff_add_eq_zero.2 hb
-    exact hc ▸ Submodule.add_mem_sup (Submodule.mem_inf.2 ⟨hw, neg_mem hz₁⟩) hz₂
 
 end LinearAlgebra
 
@@ -769,63 +749,6 @@ theorem IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTree_mpullback
       (fun e ↦ ⟨e, mfderiv_snd_apply _ ((0 : ℝ), e)⟩) (Submodule.zero_mem _) h₃ (fun y _ hy ↦ hy)
       (isMorseSmalePair_iff.1 h ⟨h₀, h₃⟩) (not_not.1 fun hne ↦ ?_)
     exact hgood (Or.inr ⟨a, _, _, d, (0, v), Submodule.zero_mem _, ⟨h₀, h₃⟩, h₁, h₂, hne⟩)
-
-/-- **Y-shaped flow lines with two generic leaves are transverse.** Let `f₀`, `f₁` and `f₂` be Morse
-functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`, `X₁` and `X₂`.
-For families of diffeomorphisms `Ψ i s` as in `isNullSet_setOf_not_isMorseSmaleTree_mpullback`, but
-only of class `C^n` with `n ≥ dim M + 1`, and `i ≠ j`, the parameters `s` for which
-`(X₀, (Ψ i s)^* X₁, (Ψ j s)^* X₂)` is not a Morse–Smale triple form a null set. In contrast to
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`,
-which moves one leaf, no pair is assumed to be Morse–Smale. -/
-theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback
-    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
-    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hΨ : ∀ i, ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n fun p : M × S ↦ Ψ i p.2 p.1)
-    (hn : finrank ℝ E + 1 ≤ n)
-    (hsurj : ∀ (x : κ → M) (s : S) (v : κ → E), ∃ w : TangentSpace IS s,
-      ∀ i, mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ i s (x i)) s w = v i) (hij : i ≠ j) :
-    IsNullSet IS {s | ¬ IsMorseSmaleTriple hX₀ (hX₁.mpullback (Ψ i s))
-      (hX₂.mpullback (Ψ j s))} := by
-  have hn : ((finrank ℝ E + 1 : ℕ) : ℕ∞) ≤ n := by exact_mod_cast hn
-  have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
-  -- A failure happens at three critical points, of which there are finitely many.
-  refine (IsNullSet.biUnion (s := fun q : M × M × M ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1,
-      Ψ i s y ∈ hX₁.flow.stableSet q.2.1 ∧ Ψ j s y ∈ hX₂.flow.stableSet q.2.2 ∧
-      ¬ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet q.1) y) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ i s ⁻¹' hX₁.flow.stableSet q.2.1) y) = ⊤ ∧
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet q.1) y) ⊓
-            Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ i s ⁻¹' hX₁.flow.stableSet q.2.1) y) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ j s ⁻¹' hX₂.flow.stableSet q.2.2) y) = ⊤)})
-    (hf₀.finite_setOf_mfderiv_eq_zero.prod (hf₁.finite_setOf_mfderiv_eq_zero.prod
-      hf₂.finite_setOf_mfderiv_eq_zero)).countable fun q hq ↦ ?_).mono fun s hs ↦ ?_
-  · obtain ⟨L, -, ι, hι, hr, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hq.1
-    have hG : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) (𝓘(ℝ, E).prod IS) n
-        fun p : (ℝ × M) × S ↦ (p.1.2, p.2) := contMDiff_fst.snd.prodMk contMDiff_snd
-    -- A Y-shaped flow line has no length, so the lengths range over `⊥`.
-    have hdim : ((finrank ℝ (⊥ : Submodule ℝ ℝ) + finrank ℝ L + 1 : ℕ) : ℕ∞) ≤ n := by
-      rw [finrank_bot, zero_add]
-      exact le_trans (Nat.cast_le.2 (Nat.add_le_add_right (Submodule.finrank_le L) 1)) hn
-    refine (isNullSet_two_leaves (hι.contMDiff.of_le hle) ⊥ hX₁ hX₂ ((hΨ i).comp hG)
-      ((hΨ j).comp hG) hdim (fun x s ↦ surjective_mfderiv_pair hsurj hij x.2 x.2 s) q.2.1
-        q.2.2).mono ?_
-    rintro s ⟨y, hy, h₁, h₂, hne⟩
-    refine ⟨((0 : ℝ), y), Submodule.zero_mem _, hr ▸ hy, h₁, h₂, fun h ↦ hne ?_⟩
-    rw [hr] at h
-    simp only [comp_def] at h
-    rw [mfderiv_diffeomorph_comp_snd, mfderiv_diffeomorph_comp_snd,
-      ← (Ψ i s).map_span_mtangentConeAt_preimage (by simp),
-      ← (Ψ j s).map_span_mtangentConeAt_preimage (by simp)] at h
-    exact sup_eq_top_and_inf_sup_eq_top ((Ψ i s).isInvertible_mfderiv (by simp)).injective
-      ((Ψ j s).isInvertible_mfderiv (by simp)).injective h
-  · simp only [mem_ofPred_eq, isMorseSmaleTriple_iff, not_forall] at hs
-    obtain ⟨a, b, c, y, hy, hne⟩ := hs
-    obtain ⟨ha, hb, hc⟩ := (hX₀.mem_morseYSlice _ _).1 hy
-    rw [stableSet_mpullback hX₁] at hb hne
-    rw [stableSet_mpullback hX₂] at hc hne
-    exact mem_biUnion (x := (a, Ψ i s b, Ψ j s c)) ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet ha,
-      hX₁.mfderiv_eq_zero_of_mem_stableSet hb, hX₂.mfderiv_eq_zero_of_mem_stableSet hc⟩
-      ⟨y, ha, hb, hc, hne⟩
 
 end Leaves
 
