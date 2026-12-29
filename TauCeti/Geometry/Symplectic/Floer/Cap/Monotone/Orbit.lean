@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # The augmented action of an orbit in a spherically monotone manifold
@@ -31,6 +32,8 @@ quantities which depend only on the asymptotic orbits.
 
 * `TauCeti.Floer.augmentedAction_eq`: in a spherically monotone manifold the augmented action is
   `A_H(x, κ) - (τ / 2) μ(x, κ)` for every cap class `κ`.
+* `TauCeti.Floer.augmentedAction_reflectOrbit`: running a nondegenerate orbit backwards, as an orbit
+  of the reflected Hamiltonian `-H (1 - t)`, negates its augmented action.
 
 ## References
 
@@ -97,5 +100,32 @@ theorem augmentedAction_eq (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c 
   push_cast at hμ
   rw [augmentedAction, ← hκ']
   linear_combination τ / 2 * hμ - hA
+
+/-- **Reflection negates the augmented action.** Let `x` be a nondegenerate contractible orbit of
+`H` in a spherically monotone manifold. The orbit `t ↦ x (1 - t)` of the reflected Hamiltonian
+`H' t = -H (1 - t)` has augmented action `-Â_H(x)`, since reflecting a cap of `x` negates both its
+action and its grading. -/
+theorem augmentedAction_reflectOrbit (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s)
+    {H' : ℝ → M → ℝ}
+    (hH' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H'))
+    (hH'H : ∀ t y, H' t y = -H (1 - t) y)
+    (hX : ∀ t y, σ.hamiltonianVectorField (H' t) y = -σ.hamiltonianVectorField (H (1 - t)) y)
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)
+    (hx : IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x.val 0)) :
+    augmentedAction τ hσ ha hc hH' (reflectOrbit hX x) = -augmentedAction τ hσ ha hc hH x := by
+  have hXs := hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hH
+  let p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) := ⟨x, Classical.arbitrary _⟩
+  have h := augmentedAction_eq hσ ha hc hH' hmon (CappedOrbit.reflect hX p)
+  rw [CappedOrbit.reflect_fst] at h
+  rw [h, augmentedAction_eq hσ ha hc hH hmon p, CappedOrbit.hamiltonianAction,
+    CappedOrbit.action_reflect hX hXs _ hσ₁ hdσ ha hH'H, CappedOrbit.hamiltonianGrading,
+    CappedOrbit.grading_reflect hX hXs _ hσ
+      (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
+      (fun _ ↦ hH.along_snd.of_le (by simp)) _ _ hc
+      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hXs.of_le (by simp)))
+      p hx]
+  push_cast
+  ring
 
 end TauCeti.Floer
