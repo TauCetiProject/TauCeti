@@ -144,21 +144,15 @@ exactly when the vector is an integer combination of differences of points of `s
 theorem boxCarrier_eq_empty_iff (hind : AffineIndependent ℝ ((↑) : s → E))
     (hu : u ∈ vectorSpan ℝ (s : Set E)) :
     s.boxCarrier u = ∅ ↔ u ∈ vectorSpan ℤ (s : Set E) := by
-  obtain ⟨a, ha, hau⟩ := TauCeti.mem_vectorSpan_finset_iff.1 hu
-  rw [TauCeti.mem_vectorSpan_finset_iff, eq_empty_iff_forall_notMem]
-  constructor
-  · intro h
-    have hint : ∀ x ∈ s, ∃ n : ℤ, a x = n := fun x hx ↦ by
-      simpa [mem_boxCarrier_iff_of_sum_eq hind ha hau hx] using h x
-    choose! m hm using hint
-    rw [sum_congr rfl hm] at ha
-    refine ⟨m, by exact_mod_cast ha, ?_⟩
-    rw [← hau]
-    exact sum_congr rfl fun x hx ↦ by rw [hm x hx, Int.cast_smul_eq_zsmul]
-  · rintro ⟨m, hm, hmu⟩ x hx
-    have hxs := s.boxCarrier_subset u hx
-    exact (mem_boxCarrier_iff_of_sum_eq (a := fun x ↦ (m x : ℝ)) hind (by exact_mod_cast hm)
-      (by simpa [Int.cast_smul_eq_zsmul] using hmu) hxs).1 hx (m x) rfl
+  obtain ⟨a, ha, rfl⟩ := TauCeti.mem_vectorSpan_finset_iff.1 hu
+  have hs : (s : Set E) ⊆ Submodule.span ℤ (s : Set E) := Submodule.subset_span
+  rw [← Submodule.mem_toAddSubgroup, ← Submodule.edgeLattice_eq_vectorSpan_int _ s hs,
+    Submodule.sum_smul_mem_edgeLattice_iff _ s hs hind ha, eq_empty_iff_forall_notMem]
+  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
+  · simpa [mem_boxCarrier_iff_of_sum_eq hind ha rfl hx] using h x
+  · have hxs := s.boxCarrier_subset _ hx
+    obtain ⟨n, hn⟩ := h x hxs
+    exact (mem_boxCarrier_iff_of_sum_eq hind ha rfl hxs).1 hx n hn
 
 /-- Let `s` be an affinely independent set of points whose differences lie in `L`. The box carrier
 in `s` of a vector parallel to `s` is empty exactly when the vector lies in the edge lattice of

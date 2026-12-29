@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Analytic.ZeroSet.Lines

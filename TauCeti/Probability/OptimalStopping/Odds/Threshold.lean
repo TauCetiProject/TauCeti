@@ -43,8 +43,12 @@ winning when no later trial succeeds, or goes on to trial `i + 1`.
   `TauCeti.prod_le_oneSuccessProb_oddsThreshold`,
   `TauCeti.oneSuccessProb_lt_prod_of_oddsThreshold_lt`: the threshold is below `n`, it is the
   largest index satisfying the condition, and the condition fails above it.
+* `TauCeti.le_oddsThreshold_iff_one_le_sum_div`: when every `p j < 1`, the threshold is the
+  largest index from which the odds sum to at least `1`.
 * `TauCeti.oneSuccessProb_max_oddsThreshold`: the backward-induction equation for the value of
   the stopping problem started at trial `i`.
+* `TauCeti.oneSuccessProb_le_oneSuccessProb_oddsThreshold`: among the rules that stop on the first
+  success from a fixed trial `k` on, the one from the odds threshold wins most often.
 
 ## References
 
@@ -178,6 +182,14 @@ theorem le_oddsThreshold_iff (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 1) (hk : k �
   ⟨fun h ↦ prod_le_oneSuccessProb_of_le hp h
     (prod_le_oneSuccessProb_oddsThreshold_of_pos (by omega)), le_oddsThreshold⟩
 
+/-- **The threshold by the sum of the odds.** For success probabilities in `[0, 1]` that are below
+`1` on trials `k, …, n - 1`, and `k ≠ 0`, the odds threshold is at least `k` exactly when the odds
+`p j / (1 - p j)` of trials `k, …, n - 1` sum to at least `1`. -/
+theorem le_oddsThreshold_iff_one_le_sum_div (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 1)
+    (hp' : ∀ j ∈ Ico k n, p j < 1) (hk : k ≠ 0) :
+    k ≤ oddsThreshold p n ↔ 1 ≤ ∑ j ∈ Ico k n, p j / (1 - p j) := by
+  rw [le_oddsThreshold_iff hp hk, prod_le_oneSuccessProb_iff_one_le_sum_div hp']
+
 /-- **The backward-induction equation of the odds problem.** For success probabilities in
 `[0, 1]` and `i < n`, write `V i = oneSuccessProb p (max i (oddsThreshold p n)) n`. Then `V i` is
 `p i` times the larger of `∏ (1 - p j)` over `i < j < n` (the probability that no later trial
@@ -203,5 +215,42 @@ theorem oneSuccessProb_max_oddsThreshold (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 
       max_eq_left (oneSuccessProb_lt_prod_of_oddsThreshold_lt (by omega)).le,
       oneSuccessProb_of_lt hi]
     ring
+
+/-- **The odds threshold is the best starting trial.** For success probabilities in `[0, 1]`, the
+probability `oneSuccessProb p k n` of exactly one success among trials `k, …, n - 1`, which is the
+winning probability of the rule that stops on the first success from trial `k` on, is largest at
+`k = oddsThreshold p n`. -/
+theorem oneSuccessProb_le_oneSuccessProb_oddsThreshold (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 1) (k : ℕ) :
+    oneSuccessProb p k n ≤ oneSuccessProb p (oddsThreshold p n) n := by
+  -- `V i` is the value of the stopping problem started at trial `i`.
+  set V : ℕ → ℝ := fun i ↦ oneSuccessProb p (max i (oddsThreshold p n)) n with hV
+  have hbellman {i : ℕ} (hi : i < n) := oneSuccessProb_max_oddsThreshold hp hi
+  -- The value can only decrease as trials pass.
+  have hanti {i : ℕ} (hi : i ≤ n) : V i ≤ V 0 := by
+    induction i with
+    | zero => exact le_rfl
+    | succ i ih =>
+      refine le_trans ?_ (ih (by omega))
+      have h := hbellman (i := i) (by omega)
+      simp only [hV]
+      nlinarith [le_max_right (∏ j ∈ Ico (i + 1) n, (1 - p j))
+        (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n), (hp i (by omega)).1]
+  -- Starting at trial `i` does at most as well as the value, by backward induction.
+  have hle {i : ℕ} (hi : i ≤ n) : oneSuccessProb p i n ≤ V i := by
+    induction hi using Nat.decreasingInduction with
+    | self => simp [hV]
+    | of_succ i hi ih =>
+      have h := hbellman hi
+      simp only [hV] at ih ⊢
+      rw [h, oneSuccessProb_of_lt hi]
+      nlinarith [le_max_left (∏ j ∈ Ico (i + 1) n, (1 - p j))
+        (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n),
+        le_max_right (∏ j ∈ Ico (i + 1) n, (1 - p j))
+        (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n), (hp _ hi).1, (hp _ hi).2]
+  rcases lt_or_ge k n with hk | hk
+  · simpa only [hV, Nat.zero_max] using (hle hk.le).trans (hanti hk.le)
+  · rw [oneSuccessProb_of_le hk]
+    exact oneSuccessProb_nonneg (fun j hj ↦ (hp j (mem_Ico.1 hj).2).1)
+      fun j hj ↦ (hp j (mem_Ico.1 hj).2).2
 
 end TauCeti

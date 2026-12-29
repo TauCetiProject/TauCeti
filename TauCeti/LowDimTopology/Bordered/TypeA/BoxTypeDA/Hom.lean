@@ -388,16 +388,8 @@ private theorem exists_matrixAct_prod_blockMatrix_eq_zero
     ∃ L, ∀ (a : Fin n → A) k, L ≤ k → (Mm.matrixAct (Y × Fin (n + 1)) k fun _ =>
       Matrix.of fun p q => P.blockMatrix a p.2 q.2 p.1 q.1) = 0 := by
   rcases hM with hP | ⟨L, hL⟩
-  · obtain ⟨L, hL⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
-    refine ⟨L, fun a k hk => LinearMap.ext fun φ => funext fun ⟨y, z⟩ => ?_⟩
-    have hB : (Matrix.of fun x x' => (Matrix.of fun p q : Y × Fin (n + 1) =>
-        P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
-      ext
-      simp
-    rw [Mm.matrixAct_prod_apply, hB, UngradedAInfinityRightModule.matrixAct_def,
-      UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def,
-      hL (Mm.act k) hk a]
-    simp only [LinearMap.zero_apply, Pi.zero_apply]
+  · obtain ⟨L, hL⟩ := hP.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero n
+    exact ⟨L, fun a k hk => by rw [Mm.matrixAct_def, hL (Mm.act k) hk a]⟩
   · exact ⟨L, fun a k hk => by
       rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hL k hk), _root_.zero_apply]⟩
 
