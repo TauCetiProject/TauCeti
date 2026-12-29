@@ -393,6 +393,9 @@ def ofHomotopyEquiv (e : HomotopyEquiv K L) (he : e.inv ≫ e.hom = 𝟙 L) : Co
 @[simp] theorem ofHomotopyEquiv_proj (e : HomotopyEquiv K L) (he : e.inv ≫ e.hom = 𝟙 L) :
     (ofHomotopyEquiv e he).proj = e.hom := (rfl)
 
+@[simp] theorem ofHomotopyEquiv_homotopy (e : HomotopyEquiv K L) (he : e.inv ≫ e.hom = 𝟙 L) :
+    (ofHomotopyEquiv e he).homotopy = Cochain.ofHomotopy e.homotopyHomInvId.symm := (rfl)
+
 section Map
 
 variable {D : Type*} [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive]

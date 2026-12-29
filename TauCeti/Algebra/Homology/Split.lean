@@ -18,7 +18,7 @@ Let `K` be a homological complex, of any shape, in an abelian category.  Write `
 and `Hᵢ` for its homology.  Suppose that in every degree the inclusion `Zᵢ ⟶ Kᵢ` of the cycles is
 a split monomorphism and the projection `Zᵢ ⟶ Hᵢ` onto the homology is a split epimorphism.  Then
 `K` is chain homotopy equivalent to the complex with terms `Hᵢ` and zero differentials
-(`HomologicalComplex.nonempty_homotopyEquiv_homologyComplex`).
+(`HomologicalComplex.homotopyEquivHomologyComplex`).
 
 Both hypotheses hold for every complex of vector spaces, and more generally of semisimple modules
 (see `TauCeti.Algebra.Homology.Semisimple`).  The second holds whenever the homology objects are
@@ -266,11 +266,6 @@ lemma fromHomologyComplex_toHomologyComplex :
   ext i
   simp
 
-private lemma toHomologyComplex_f_fromHomologyComplex_f (i : ι) :
-    K.toHomologyComplex.f i ≫ K.fromHomologyComplex.f i =
-      retraction (K.iCycles i) ≫ K.homologyπ i ≫ section_ (K.homologyπ i) ≫ K.iCycles i := by
-  simp
-
 end
 
 end HasZeroMorphisms
@@ -398,7 +393,7 @@ private lemma id_sub_toHomologyComplex_fromHomologyComplex :
     have := K.isIso_homologyπ (c.prev i) i rfl (K.shape _ _ (hp _))
     rw [IsIso.eq_inv_of_inv_hom_id (IsSplitEpi.id (K.homologyπ i)), IsIso.hom_inv_id]
   simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.id_f, HomologicalComplex.comp_f,
-    toHomologyComplex_f_fromHomologyComplex_f]
+    toHomologyComplex_f, fromHomologyComplex_f, Category.assoc]
   by_cases hn : c.Rel i (c.next i) <;> by_cases hp : c.Rel (c.prev i) i
   · rw [Homotopy.nullHomotopicMap'_f hp hn, d_htpy, htpy_d]
     simp only [Preadditive.sub_comp, Preadditive.comp_sub, Category.id_comp, Category.assoc]
@@ -441,11 +436,6 @@ lemma homotopyEquivHomologyComplex_inv :
     K.homotopyEquivHomologyComplex.inv = K.fromHomologyComplex :=
   (rfl)
 
-/-- A complex whose cycles split off its terms and whose homology splits off its cycles is
-homotopy equivalent to the complex of its homology objects with zero differentials. -/
-theorem nonempty_homotopyEquiv_homologyComplex : Nonempty (HomotopyEquiv K K.homologyComplex) :=
-  ⟨K.homotopyEquivHomologyComplex⟩
-
 /-- A complex in an abelian category whose cycles split off its terms and whose homology splits off
 its cycles is chain homotopy equivalent to a complex with zero differentials.  This applies to
 every complex of semisimple modules, for instance of vector spaces over a division ring.  The terms
@@ -453,7 +443,7 @@ of such a complex are its homology, so by `HomotopyEquiv.toHomologyIso` they are
 `K`. -/
 theorem exists_homotopyEquiv_d_eq_zero :
     ∃ L : HomologicalComplex C c, (∀ i j, L.d i j = 0) ∧ Nonempty (HomotopyEquiv K L) :=
-  ⟨K.homologyComplex, fun _ _ ↦ rfl, K.nonempty_homotopyEquiv_homologyComplex⟩
+  ⟨K.homologyComplex, fun _ _ ↦ rfl, ⟨K.homotopyEquivHomologyComplex⟩⟩
 
 end Abelian
 
@@ -545,7 +535,7 @@ the complex of its homology objects with zero differentials. -/
 theorem nonempty_homotopyEquiv_homologyComplex_of_projective (b : ℤ) [K.IsStrictlyLE b] :
     Nonempty (HomotopyEquiv K K.homologyComplex) := by
   have (i : ℤ) : IsSplitMono (K.iCycles i) := K.isSplitMono_iCycles_of_projective_homology b i
-  exact K.nonempty_homotopyEquiv_homologyComplex
+  exact ⟨K.homotopyEquivHomologyComplex⟩
 
 end CochainComplex
 

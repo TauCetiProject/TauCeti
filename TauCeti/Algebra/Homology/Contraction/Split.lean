@@ -23,10 +23,11 @@ projection is `HomologicalComplex.toHomologyComplex`.
 Since `Kᵢ ⟶ Bᵢ₊₁` is the cokernel of `Zᵢ ⟶ Kᵢ`, the cycles split off when the boundaries are
 projective, and the homology splits off the cycles when it is projective.  So a cochain complex
 whose homology objects and boundaries are projective contracts onto its homology
-(`CochainComplex.nonempty_specialContraction_homologyComplex_of_projective`).  For complexes of
-modules over a ring no condition is put on the terms, which need not be projective, and the
-complex need not be bounded.  An additive functor, such as the base change
-`ModuleCat.extendScalars` along a ring homomorphism, preserves such a contraction
+(`CochainComplex.nonempty_specialContraction_homologyComplex_of_projective`).  Projectivity of
+the terms is not a separate hypothesis: it follows, since `Kᵢ ≅ Bᵢ ⊕ Hᵢ ⊕ Bᵢ₊₁`.  The complex
+need not be bounded, and `CochainComplex.homologyContraction` itself, which assumes only the
+splittings, applies to complexes whose terms are not projective.  An additive functor, such as
+the base change `ModuleCat.extendScalars` along a ring homomorphism, preserves such a contraction
 (`TauCeti.SpecialContraction.map`).
 
 Neither projectivity hypothesis can be dropped.  Over `ℤ`, the complex `ℤ ⟶ ℤ` given by
@@ -97,7 +98,8 @@ end Split
 
 /-- A cochain complex in an abelian category whose homology objects `Hᵢ` and boundaries
 `Bᵢ = ker (Zᵢ ⟶ Hᵢ)` are projective contracts onto the complex of its homology objects with zero
-differentials.  No condition is put on the terms, and the complex need not be bounded. -/
+differentials.  The terms are then automatically projective, and the complex need not be
+bounded. -/
 theorem nonempty_specialContraction_homologyComplex_of_projective
     [∀ i, Projective (K.homology i)] [∀ i, Projective (kernel (K.homologyπ i))] :
     Nonempty (TauCeti.SpecialContraction K K.homologyComplex) :=
