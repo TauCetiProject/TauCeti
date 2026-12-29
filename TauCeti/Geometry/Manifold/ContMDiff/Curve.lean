@@ -217,6 +217,26 @@ theorem eqOn_curveConcatIcc_right (h : γ₁ 1 = γ₂ 0) :
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
 
+/-- Concatenating a curve after the constant curve at its starting point reparametrizes it by
+`t ↦ Real.smoothTransition (3 * t - 2)`. -/
+theorem curveConcatIcc_const_left (γ : ℝ → X) :
+    curveConcatIcc (fun _ ↦ γ 0) γ = γ ∘ fun t ↦ Real.smoothTransition (3 * t - 2) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, Function.comp_apply,
+      Real.smoothTransition.zero_of_nonpos (by linarith)]
+  · rw [curveConcatIcc_of_lt ht, Function.comp_apply]
+
+/-- Concatenating the constant curve at the end point of a curve after it reparametrizes the curve
+by `t ↦ Real.smoothTransition (3 * t)`. -/
+theorem curveConcatIcc_const_right (γ : ℝ → X) :
+    curveConcatIcc γ (fun _ ↦ γ 1) = γ ∘ fun t ↦ Real.smoothTransition (3 * t) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, Function.comp_apply]
+  · rw [curveConcatIcc_of_lt ht, Function.comp_apply,
+      Real.smoothTransition.one_of_one_le (by linarith)]
+
 /-- **Concatenation of continuous families of curves.** Let `f z` and `g z` be families of
 curves, jointly continuous on `U × [0, 1]`, such that `f z` ends where `g z` starts for every
 `z ∈ U`. Then the concatenations `curveConcatIcc (f z) (g z)` form a family that is jointly

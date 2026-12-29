@@ -29,6 +29,8 @@ relative Picard presheaf, from which `TauCeti.AlgebraicGeometry.abelJacobiMap` i
 
 ## Main declarations
 
+* `TauCeti.AlgebraicGeometry.disjoint_closure_range_graphSection`: disjoint graphs have disjoint
+  closures;
 * `TauCeti.AlgebraicGeometry.ker_graphSection_comp`: the ideal sheaf of the graph commutes with
   base change;
 * `TauCeti.AlgebraicGeometry.ker_graphSection_inj`: a point is determined by the ideal sheaf of
@@ -65,6 +67,13 @@ variable {S X : Scheme.{u}} {f : X ⟶ S}
 instance [IsSeparated f] {T : Over S} (x : T ⟶ Over.mk f) :
     IsClosedImmersion (graphSection x) :=
   (graphSection x).isClosedImmersion_of_comp_eq_id (graphSection_fst x)
+
+/-- For a separated morphism, disjoint graphs have disjoint closures, since graphs are closed. -/
+theorem disjoint_closure_range_graphSection [IsSeparated f] {T : Over S} {x y : T ⟶ Over.mk f}
+    (h : Disjoint (Set.range (graphSection x)) (Set.range (graphSection y))) :
+    Disjoint (closure (Set.range (graphSection x))) (closure (Set.range (graphSection y))) := by
+  rwa [(graphSection x).isClosedEmbedding.isClosed_range.closure_eq,
+    (graphSection y).isClosedEmbedding.isClosed_range.closure_eq]
 
 /-- **The ideal sheaf of a graph commutes with base change.** For a separated morphism `f`, the
 ideal sheaf of the graph of the base change `φ ≫ x` of a `T`-point `x` along `φ : T' ⟶ T` is the

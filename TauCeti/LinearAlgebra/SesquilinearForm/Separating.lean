@@ -31,6 +31,8 @@ target.
   `LinearMap.SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero`: through a left-separating
   sesquilinear map, a nonzero vector pairs nontrivially with some vector, and two nonzero vectors
   pair nontrivially with a common vector.
+* `LinearMap.SeparatingRight.subsingleton_iff_of_injective`: for a right-separating sesquilinear
+  map that is injective in its first variable, one side is trivial exactly when the other is.
 * `LinearMap.SeparatingLeft.injective_of_pairing` and
   `LinearMap.SeparatingRight.injective_of_pairing`: one half of a pairing-preserving pair of maps is
   injective if the source pairing is separating on that side.
@@ -92,6 +94,13 @@ theorem SeparatingLeft.exists_apply_ne_zero_and_apply_ne_zero (hB : B.Separating
     · exact ⟨u + v, by simpa [hxv] using hu, by simpa [hyu] using hv⟩
     · exact ⟨v, hxv, hv⟩
   · exact ⟨u, hu, hyu⟩
+
+/-- For a right-separating sesquilinear map that is injective in its first variable, the left space
+is trivial exactly when the right space is. -/
+theorem SeparatingRight.subsingleton_iff_of_injective (hB : B.SeparatingRight)
+    (hB' : Function.Injective B) : Subsingleton M₁ ↔ Subsingleton M₂ := by
+  refine ⟨fun _ ↦ subsingleton_of_forall_eq 0 fun y ↦ hB y fun x ↦ ?_, fun _ ↦ hB'.subsingleton⟩
+  rw [Subsingleton.elim x 0, map_zero₂]
 
 end Separating
 

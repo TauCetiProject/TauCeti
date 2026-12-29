@@ -86,7 +86,7 @@ theorem integral_regret_eq_sum_mul_sub [IsFiniteMeasure P] (hf : Measurable (Fun
     integral_const_mul, mul_sub]
   -- Integrating out the sample, which is independent of the play.
   have hplay := TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep (h𝓕 t ht)
-    (hx t ht) (hξ t ht) (hind t ht).symm hf.stronglyMeasurable (hloss t ht (hx' t ht) (hxK t ht))
+    (hx t ht) (hξ t ht) (hind t ht).symm hf.aestronglyMeasurable (hloss t ht (hx' t ht) (hxK t ht))
   simp only [Function.uncurry_apply_pair, hlaw t ht] at hplay
   have hcomp : ∫ ω, f u (ξ t ω) ∂P = ∫ z, f u z ∂μ := by
     rw [← hlaw t ht, integral_map (hξ t ht).aemeasurable hf.of_uncurry_left.aestronglyMeasurable]

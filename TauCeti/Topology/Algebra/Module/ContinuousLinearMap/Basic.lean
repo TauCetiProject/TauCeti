@@ -47,6 +47,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
 * `ContinuousLinearMap.range_toLinearMap_eq_bot`: for a surjective scalar ring homomorphism, a
   continuous semilinear map is zero exactly when the submodule range of its underlying semilinear
   map is `⊥`.
+* `ContinuousLinearMap.comp_smulRight`: postcomposing a scalar-valued map multiplied by a vector
+  applies the outer map to the vector.
 * `ContinuousLinearMap.surjective_iff_ne_zero`: a continuous linear functional is surjective
   exactly when it is nonzero.
 * `ContinuousLinearMap.pi_ext_single_one`: a continuous linear map out of `κ → R`, `κ` finite, is
@@ -129,6 +131,17 @@ zero map exactly when the submodule range of its underlying semilinear map is `�
 theorem range_toLinearMap_eq_bot [RingHomSurjective σ₁₂] {f : M₁ →SL[σ₁₂] M₂} :
     (f : M₁ →ₛₗ[σ₁₂] M₂).range = ⊥ ↔ f = 0 :=
   LinearMap.range_eq_bot.trans toLinearMap_eq_zero
+
+/-- Postcomposing `ℓ.smulRight v` by a continuous linear map applies the map to `v`.
+The scalar values of `ℓ` can lie in a second semiring acting compatibly on both modules. -/
+theorem comp_smulRight {S : Type*} [Semiring S] [TopologicalSpace S] [Module R₁ S]
+    [Module R₁ M₂] [Module R₁ M₃] [Module S M₂] [Module S M₃]
+    [IsScalarTower R₁ S M₂] [IsScalarTower R₁ S M₃]
+    [ContinuousSMul S M₂] [ContinuousSMul S M₃] [LinearMap.CompatibleSMul M₂ M₃ S R₁]
+    (L : M₂ →L[R₁] M₃) (ℓ : M₁ →L[R₁] S) (v : M₂) :
+    L ∘L (ℓ.smulRight v) = ℓ.smulRight (L v) := by
+  ext x
+  exact L.map_smul_of_tower (ℓ x) v
 
 /-- A continuous linear functional with values in a division semiring is surjective exactly when
 it is nonzero. -/

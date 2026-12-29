@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Order.Filter.Defs
+import Mathlib.Order.Filter.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -29,7 +31,10 @@ coordinate, is unchanged by `b ↦ b + n * c` for every `n ∈ ℤ`
 for a function `c`-periodic in its first coordinate
 (`Function.apply_add_int_mul_of_periodic_fst`). A function
 that agrees with `f ∘ φ` along a line `{a} × γ` has every period that `φ` has along that line
-(`Function.periodic_of_forall_comp_eq`). If the end of one periodic slice matches the start of
+(`Function.periodic_of_forall_comp_eq`). A function on a product periodic in its second
+coordinate that eventually agrees, along a nontrivial filter in the first coordinate, with a
+function `x` of the second forces `x` to have the same period
+(`Function.periodic_of_eventually_eq`). If the end of one periodic slice matches the start of
 another, the opposite endpoints also match (`Function.apply_seam_symm_of_periodic_snd`).
 
 A function with period `c` composed with the reflection `x ↦ -x` still has period `c`
@@ -113,6 +118,17 @@ theorem periodic_of_forall_comp_eq {γ δ ε : Type*} [Add γ] {φ : δ × γ �
     {g : γ → β} {a : δ} {c : γ} (hφ : ∀ b, φ (a, b + c) = φ (a, b))
     (hfg : ∀ b, f (φ (a, b)) = g b) : Periodic g c := fun b ↦ by
   rw [← hfg, ← hfg, hφ]
+
+/-- If a map `u` of period `c` in its second variable eventually agrees along a nontrivial filter
+in the first variable with a function `x` of the second, then `x` has period `c`. For instance, the
+Hamiltonian at an end of a Floer cylinder inherits the periodicity of the perturbation. -/
+theorem periodic_of_eventually_eq {γ δ : Type*} [AddZeroClass γ] [Add δ] {u : γ × δ → β}
+    {x : δ → β} {c : δ} {l : Filter γ} [l.NeBot] (hu : ∀ z, u (z + (0, c)) = u z)
+    (h : ∀ᶠ s in l, ∀ t, u (s, t) = x t) :
+    Periodic x c := by
+  obtain ⟨s, hs⟩ := h.exists
+  exact periodic_of_forall_comp_eq (f := id)
+    (fun t ↦ by rw [← hu (s, t), Prod.mk_add_mk, add_zero]) hs
 
 /-- A function with period `c`, composed with the reflection `x ↦ -x`, has period `c`. -/
 theorem Periodic.comp_neg {γ : Type*} [AddCommGroup γ] {f : γ → β} {c : γ} (h : Periodic f c) :

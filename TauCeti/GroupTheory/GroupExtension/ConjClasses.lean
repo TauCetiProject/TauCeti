@@ -61,6 +61,7 @@ theorem map_inl_mk_conjAct (a : N) (g : E) :
   rw [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm, isConj_iff]
   exact ⟨g, S.inl_conjAct_comm.symm⟩
 
+/-- Choose a conjugator in `E` representing a class in the fibre over the class of `a`. -/
 private theorem exists_mk_conjAct_eq (a : N)
     (c : {c : ConjClasses N // c.map S.inl = ConjClasses.mk (S.inl a)}) :
     ∃ g : E, ConjClasses.mk (S.conjAct g a) = c.val := by
