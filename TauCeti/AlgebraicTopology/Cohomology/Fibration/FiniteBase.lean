@@ -97,6 +97,53 @@ end Stage
 variable [CWComplex (univ : Set B)] [RelCWComplex.Finite (univ : Set B)]
 
 include hp in
+/-- One step of the filtration of `E` by the preimages of the skeleta. If the cohomology of the
+stage `p⁻¹(Xⁿ⁻¹)` is finite-dimensional in degree `m`, then so is that of `p⁻¹(Xⁿ)`, and passing to
+`p⁻¹(Xⁿ)` adds at most the cohomology of the fibres over the `n`-cells in degree `m - n`. If it adds
+all of it, then restriction from `p⁻¹(Xⁿ)` to `p⁻¹(Xⁿ⁻¹)` is surjective in degree `m`. -/
+private theorem finite_and_finrank_stage_succ {m : ℕ}
+    (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
+      ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) (n : ℕ)
+    (hprev : Module.Finite k ((_root_.TopCat.of
+      (p ⁻¹' (skeletonLT (univ : Set B) (n : ℕ∞) : Set B) : Set E)).singularCohomology
+        (ModuleCat.of R R) k M m)) :
+    Module.Finite k ((_root_.TopCat.of
+      (p ⁻¹' (skeletonLT (univ : Set B) ((n + 1 : ℕ) : ℕ∞) : Set B) : Set E)).singularCohomology
+        (ModuleCat.of R R) k M m) ∧
+    finrank k ((_root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) ((n + 1 : ℕ) : ℕ∞) : Set B) :
+      Set E)).singularCohomology (ModuleCat.of R R) k M m) ≤
+      finrank k ((_root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) (n : ℕ∞) : Set B) :
+      Set E)).singularCohomology (ModuleCat.of R R) k M m) +
+      (if n ≤ m then ∑ᶠ j : cell (univ : Set B) n, finrank k
+        ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M (m - n)) else 0) ∧
+    (finrank k ((_root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) (n : ℕ∞) : Set B) :
+      Set E)).singularCohomology (ModuleCat.of R R) k M m) +
+      (if n ≤ m then ∑ᶠ j : cell (univ : Set B) n, finrank k
+        ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M (m - n)) else 0) ≤
+      finrank k ((_root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) ((n + 1 : ℕ) : ℕ∞) : Set B) :
+      Set E)).singularCohomology (ModuleCat.of R R) k M m) →
+    Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+      (preimageSkeletonPair p (univ : Set B) n).map m)) := by
+  -- The exact sequence `Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ Hᵐ(p⁻¹(Xⁿ)) ⟶ Hᵐ(p⁻¹(Xⁿ⁻¹))`.
+  have : _root_.Finite (cell (univ : Set B) n) :=
+    RelCWComplex.FiniteType.finite_cell (D := ∅) n
+  obtain ⟨hpair, hpair'⟩ := finite_and_finrank_preimageSkeletonPair hp R k M
+    (C := (univ : Set B)) n m fun hnm ↦ hfin n (m - n) (by omega)
+  -- The second space of the pair is the previous stage.
+  have : Module.Finite k ((preimageSkeletonPair p (univ : Set B) n).snd.singularCohomology
+    (ModuleCat.of R R) k M m) := hprev
+  have hS := (preimageSkeletonPair p (univ : Set B) n).singularCohomology_exact_space
+    (ModuleCat.of R R) k M m
+  rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS
+  rw [← hpair']
+  -- The middle term is Noetherian, as both ends are.
+  exact ⟨@Module.IsNoetherian.finite k _ _ _ _
+    (isNoetherian_of_range_eq_ker _ _ hS.linearMap_ker_eq.symm),
+    hS.finrank_le_finrank_add_finrank.trans_eq (add_comm _ _),
+    fun h ↦ (ModuleCat.epi_iff_surjective _).2 (hS.surjective_of_finrank_add_finrank_le
+      ((add_comm _ _).trans_le h))⟩
+
+include hp in
 private theorem finite_and_finrank_stage {m : ℕ}
     (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
       ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) (N : ℕ) :
@@ -113,24 +160,9 @@ private theorem finite_and_finrank_stage {m : ℕ}
       (isZero_singularCohomology_preimage_empty (ModuleCat.of R R) k M p m)
     exact ⟨inferInstance, finrank_zero_of_subsingleton.trans_le (Nat.zero_le _)⟩
   | succ n ih =>
-    -- The exact sequence `Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ Hᵐ(p⁻¹(Xⁿ)) ⟶ Hᵐ(p⁻¹(Xⁿ⁻¹))`.
-    have : _root_.Finite (cell (univ : Set B) n) :=
-      RelCWComplex.FiniteType.finite_cell (D := ∅) n
-    obtain ⟨hpair, hpair'⟩ := finite_and_finrank_preimageSkeletonPair hp R k M
-      (C := (univ : Set B)) n m fun hnm ↦ hfin n (m - n) (by omega)
-    obtain ⟨hprev, hprev'⟩ := ih
-    -- The second space of the pair is the previous stage.
-    have : Module.Finite k ((preimageSkeletonPair p (univ : Set B) n).snd.singularCohomology
-      (ModuleCat.of R R) k M m) := hprev
-    have hS := (preimageSkeletonPair p (univ : Set B) n).singularCohomology_exact_space
-      (ModuleCat.of R R) k M m
-    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS
-    -- The middle term is Noetherian, as both ends are.
-    refine ⟨@Module.IsNoetherian.finite k _ _ _ _
-      (isNoetherian_of_range_eq_ker _ _ hS.linearMap_ker_eq.symm),
-      hS.finrank_le_finrank_add_finrank.trans ?_⟩
-    rw [Finset.sum_range_succ, add_comm]
-    exact add_le_add hprev' hpair'.le
+    obtain ⟨hstage, hle, -⟩ := finite_and_finrank_stage_succ hp R k M hfin n ih.1
+    rw [Finset.sum_range_succ]
+    exact ⟨hstage, hle.trans (Nat.add_le_add_right ih.2 _)⟩
 
 include hp in
 /-- If the bound on the dimension of the cohomology of a stage is attained in degree `m`, then
@@ -147,23 +179,13 @@ private theorem epi_preimageSkeletonPair_map_of_sum_le_finrank_stage {m : ℕ}
   induction N with
   | zero => exact absurd hi i.not_lt_zero
   | succ n ih =>
-    have : _root_.Finite (cell (univ : Set B) n) :=
-      RelCWComplex.FiniteType.finite_cell (D := ∅) n
-    obtain ⟨hpair, hpair'⟩ := finite_and_finrank_preimageSkeletonPair hp R k M
-      (C := (univ : Set B)) n m fun hnm ↦ hfin n (m - n) (by omega)
     obtain ⟨hprev, hprev'⟩ := finite_and_finrank_stage hp R k M hfin n
-    have : Module.Finite k ((preimageSkeletonPair p (univ : Set B) n).snd.singularCohomology
-      (ModuleCat.of R R) k M m) := hprev
-    have hS := (preimageSkeletonPair p (univ : Set B) n).singularCohomology_exact_space
-      (ModuleCat.of R R) k M m
-    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS
-    have hle := hS.finrank_le_finrank_add_finrank
-    rw [Finset.sum_range_succ, ← hpair'] at h
-    -- Both the bound for the previous stage and that of the exact sequence are attained.
+    obtain ⟨-, hle, hepi⟩ := finite_and_finrank_stage_succ hp R k M hfin n hprev
+    rw [Finset.sum_range_succ] at h
+    -- Both the bound for the previous stage and that of the last step are attained.
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-    · exact ih (Nat.le_of_add_le_add_right ((h.trans hle).trans_eq (add_comm _ _))) hi
-    · exact (ModuleCat.epi_iff_surjective _).2 (hS.surjective_of_finrank_add_finrank_le
-        ((add_le_add_right hprev' _).trans ((add_comm _ _).trans_le h)))
+    · exact ih (Nat.le_of_add_le_add_right (h.trans hle)) hi
+    · exact hepi ((Nat.add_le_add_right hprev' _).trans h)
 
 include hp in
 /-- The total space is the last stage of the filtration by the preimages of the skeleta. -/
