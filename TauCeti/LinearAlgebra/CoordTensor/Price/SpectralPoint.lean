@@ -116,9 +116,7 @@ theorem apply_eq_zero_of_apply_diagonal_eq_zero [Nonempty ι] (hH : IsPrice H)
   rw [diagonal_one_eq_unaryCast] at h
   have hle : T.restrictLE (Nat.unaryCast T.tensorRank) :=
     restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl)
-  have hR : T.tensorRank ≠ 0 := fun hR => by
-    rw [hR, Nat.unaryCast.eq_1] at hle
-    exact hle.coeff_ne_zero hT (funext fun x => coeff_zero x)
+  have hR : T.tensorRank ≠ 0 := coeff_unaryCast_eq_zero_iff.not.1 (hle.coeff_ne_zero hT)
   refine le_antisymm ?_ (hH.nonneg hT)
   calc H T ≤ H (Nat.unaryCast T.tensorRank) := hH.mono hT (hle.coeff_ne_zero hT) hle
     _ = 0 := by rw [hH.apply_unaryCast hR, h, zero_mul]
@@ -149,14 +147,6 @@ private theorem expDiv_nonneg (T : CoordTensor K ι) : 0 ≤ expDiv H δ T := by
 variable (hH : IsPrice H)
 include hH
 
-private theorem expDiv_eq_of_antisymmRel {T U : CoordTensor K ι} (h : AntisymmRel restrictLE T U) :
-    expDiv H δ T = expDiv H δ U := by
-  by_cases hU : U.coeff = 0
-  · rw [expDiv_of_coeff_eq_zero hU,
-      expDiv_of_coeff_eq_zero (not_not.1 fun hT => h.1.coeff_ne_zero hT hU)]
-  · rw [expDiv_of_coeff_ne_zero hU, expDiv_of_coeff_ne_zero (h.2.coeff_ne_zero hU),
-      hH.apply_eq_of_antisymmRel h hU]
-
 private theorem expDiv_mono (hδ : 0 ≤ δ) {U T : CoordTensor K ι} (h : U.restrictLE T) :
     expDiv H δ U ≤ expDiv H δ T := by
   by_cases hU : U.coeff = 0
@@ -183,12 +173,12 @@ private theorem exists_expDiv_add_le [Nonempty ι] (hδ : 0 < δ) :
   have hκ : 1 ≤ (2 : ℝ) ^ (c / δ) := Real.one_le_rpow one_le_two (div_nonneg hc0 hδ.le)
   have hmax : 0 ≤ max (expDiv H δ T) (expDiv H δ U) := (expDiv_nonneg T).trans (le_max_left _ _)
   by_cases hT : T.coeff = 0
-  · rw [hH.expDiv_eq_of_antisymmRel ((antisymmRel_restrictLE_add_comm T U).trans
-      (antisymmRel_restrictLE_add_of_coeff_eq_zero U hT))]
-    exact (le_max_right _ _).trans (le_mul_of_one_le_left hmax hκ)
+  · exact (hH.expDiv_mono hδ.le ((antisymmRel_restrictLE_add_comm T U).1.trans
+      (antisymmRel_restrictLE_add_of_coeff_eq_zero U hT).1)).trans
+        ((le_max_right _ _).trans (le_mul_of_one_le_left hmax hκ))
   by_cases hU : U.coeff = 0
-  · rw [hH.expDiv_eq_of_antisymmRel (antisymmRel_restrictLE_add_of_coeff_eq_zero T hU)]
-    exact (le_max_left _ _).trans (le_mul_of_one_le_left hmax hκ)
+  · exact (hH.expDiv_mono hδ.le (antisymmRel_restrictLE_add_of_coeff_eq_zero T hU).1).trans
+      ((le_max_left _ _).trans (le_mul_of_one_le_left hmax hκ))
   rw [expDiv_of_coeff_ne_zero ((restrictLE_self_add T U).coeff_ne_zero hT),
     expDiv_of_coeff_ne_zero hT, expDiv_of_coeff_ne_zero hU]
   calc (2 : ℝ) ^ (H (T + U) / δ) ≤ 2 ^ ((max (H T) (H U) + c) / δ) :=
@@ -221,8 +211,7 @@ theorem exists_mem_asymptoticSpectrum [Nontrivial ι] (hH : IsPrice H) :
       hκ, fun T hT => ?_⟩
   · -- The unit tensor `⟨n⟩` has value `δ · log₂ n`.
     rcases eq_or_ne n 0 with rfl | hn
-    · rw [Nat.unaryCast.eq_1, expDiv_of_coeff_eq_zero (funext fun x => coeff_zero x),
-        Nat.cast_zero]
+    · rw [expDiv_of_coeff_eq_zero (coeff_unaryCast_eq_zero_iff.2 rfl), Nat.cast_zero]
     · rw [expDiv_of_coeff_ne_zero (coeff_unaryCast_ne_zero hn), hH.apply_unaryCast hn,
         mul_div_cancel_left₀ _ hδ.ne',
         Real.rpow_logb two_pos (by norm_num) (by exact_mod_cast Nat.pos_of_ne_zero hn)]

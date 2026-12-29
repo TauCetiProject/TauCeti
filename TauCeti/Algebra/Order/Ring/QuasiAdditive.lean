@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Nat.Log
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Nonneg.Ring
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
@@ -25,14 +24,12 @@ absolute value of `ℝ`, with `κ = 2`.
 The proof compares `f (x + y) ^ N` with `(f x + f y) ^ N` through the binomial expansion of
 `(x + y) ^ N`, which has `N + 1` terms. Each term lies below `(x + y) ^ N`, which bounds
 `(f x + f y) ^ N` by `(N + 1) * f (x + y) ^ N`. Adding the terms in pairs, along a balanced binary
-tree of depth `⌊log₂ N⌋ + 1`, bounds `f (x + y) ^ N` by `κ ^ (⌊log₂ N⌋ + 1) * (f x + f y) ^ N`. Both
-factors grow at most polynomially in `N`, so they do not survive `N`-th roots as `N → ∞`.
+tree of depth `⌊log₂ N⌋ + 1` (`TauCeti.map_sum_le_pow_mul_of_card_le_two_pow`), bounds
+`f (x + y) ^ N` by `κ ^ (⌊log₂ N⌋ + 1) * (f x + f y) ^ N`. Both factors grow at most polynomially in
+`N`, so they do not survive `N`-th roots as `N → ∞`.
 
 ## Main results
 
-* `TauCeti.map_sum_le_pow_mul_of_card_le_two_pow`: a function that is additive up to a factor
-  `κ ≥ 0` is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on which it is at most `B`, if it
-  is at most `B` at `0`.
 * `TauCeti.pow_map_add_map_le`: the lower bound for `f (x + y) ^ N`, with values in any ordered
   semiring.
 * `TauCeti.pow_map_add_le`: the upper bound for `f (x + y) ^ N`, with values in any linearly ordered
@@ -53,29 +50,6 @@ public section
 namespace TauCeti
 
 open Finset
-
-/-- Let `κ ≥ 0`. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, and `f 0 ≤ B`, then `f`
-is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on each of which it is at most `B`. -/
-theorem map_sum_le_pow_mul_of_card_le_two_pow {α S T : Type*} [AddCommMonoid S] [Semiring T]
-    [LinearOrder T] [IsOrderedRing T] {f : S → T} {κ B : T} (hκ : 0 ≤ κ)
-    (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) (h0 : f 0 ≤ B) {j : ℕ} {s : Finset α}
-    (hs : #s ≤ 2 ^ j) {z : α → S} (hz : ∀ i ∈ s, f (z i) ≤ B) :
-    f (∑ i ∈ s, z i) ≤ κ ^ j * B := by
-  classical
-  induction j generalizing s with
-  | zero =>
-    rcases s.eq_empty_or_nonempty with rfl | hne
-    · simpa using h0
-    · obtain ⟨a, rfl⟩ := card_eq_one.1 (le_antisymm (by simpa using hs) hne.card_pos)
-      simpa using hz a (mem_singleton_self a)
-  | succ j ih =>
-    -- Split `s` into two halves `t` and `s \ t`.
-    obtain ⟨t, hts, ht⟩ := exists_subset_card_eq (Nat.div_le_self #s 2)
-    have hst : #(s \ t) = #s - #s / 2 := by rw [card_sdiff_of_subset hts, ht]
-    rw [← sum_sdiff hts, pow_succ', mul_assoc]
-    refine (hadd _ _).trans (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hκ)
-    · exact ih (by omega) fun i hi => hz i (sdiff_subset hi)
-    · exact ih (by omega) fun i hi => hz i (hts hi)
 
 variable {S T : Type*} [CommSemiring S] [Semiring T]
 
