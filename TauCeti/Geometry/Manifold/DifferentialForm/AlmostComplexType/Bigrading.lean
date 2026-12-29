@@ -196,6 +196,7 @@ instance typePieceDecomposition : DirectSum.Decomposition J.typePiece :=
     J.decomposeType_comp_coeLinearMap
 
 /-- The component of type `(p,q)` of a form is its type projection. -/
+@[simp]
 theorem coe_decompose_of (p q : ℕ) (φ : SmoothForm I M ℂ k) :
     (DirectSum.decompose J.typePiece (DirectSum.of _ k φ) (↑p, ↑q) :
       ⨁ k, SmoothForm I M ℂ k) = DirectSum.of _ k (J.typeProjection p q φ) := by
@@ -215,7 +216,9 @@ theorem coe_decompose_of (p q : ℕ) (φ : SmoothForm I M ℂ k) :
 
 /-- The constant function `1` has type `(0,0)`, and the wedge product adds types. -/
 instance typePiece_gradedMonoid : SetLike.GradedMonoid J.typePiece where
-  one_mem := (SmoothForm.isOfType_zero_zero _ J).mem_typePiece
+  one_mem := by
+    rw [DirectSum.one_def]
+    exact (SmoothForm.isOfType_zero_zero _ J).mem_typePiece
   mul_mem i j x y hx hy := by
     rcases J.mem_typePiece_iff.1 hx with rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩
     · simp

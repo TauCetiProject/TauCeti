@@ -62,15 +62,6 @@ section Transport
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k l : ℕ}
 
-/-- Transporting a smooth form along an equality of degrees does not change it as an element of
-the graded monoid. -/
-theorem gradedMonoid_mk_cast (h : k = l) (φ : SmoothForm I M F k) :
-    GradedMonoid.mk (A := fun n ↦ SmoothForm I M F n) l
-      (LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm I M F n) h φ) = GradedMonoid.mk k φ := by
-  subst h
-  -- The transport along `rfl` is the identity.
-  rfl
-
 /-- Two smooth forms of equal degrees are equal in the graded monoid if they have the same values
 on tangent vectors, after reindexing the vectors along the equality of degrees. -/
 theorem gradedMonoid_mk_eq_of_apply_eq (h : k = l) {φ : SmoothForm I M F k}
@@ -122,6 +113,8 @@ instance instGRing : DirectSum.GRing (fun k ↦ SmoothForm I M R k) :=
     (fun _ _ ↦ LinearMap.toAddMonoidHom'.comp
       (wedgeWith (ContinuousLinearMap.mul ℝ R)).toAddMonoidHom)
     (ofFunction (ContMDiffMap.const 1))
+    -- The laws are stated for the bi-additive map above, whose values are by definition those of
+    -- `wedgeWith`.
     (fun φ ↦ (gradedMonoid_mk_const_wedgeWith_mul 1 φ).trans (congrArg _ (by ext; simp)))
     (fun φ ↦ congrArg _ ((wedgeWith_mul_const φ 1).trans (by ext; simp)))
     gradedMonoid_mk_wedgeWith_mul_assoc
@@ -156,18 +149,28 @@ instance instGAlgebra : DirectSum.GAlgebra S (fun k ↦ SmoothForm I M R k) wher
       map_add' r s := by ext; simp [RoughForm.ofFunction_apply, ContMDiffMap.const_apply] }
   map_one := by simp
   map_mul r s := by
-    refine Eq.trans (congrArg (GradedMonoid.mk 0) ?_)
-      (gradedMonoid_mk_const_wedgeWith_mul (algebraMap S R r) _).symm
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+    rw [gMul_mul, gradedMonoid_mk_const_wedgeWith_mul]
+    congr 1
     ext
     simp [RoughForm.ofFunction_apply, ContMDiffMap.const_apply]
-  commutes r a := by
-    refine (gradedMonoid_mk_const_wedgeWith_mul _ a.2).trans (congrArg _ (Eq.symm ?_))
-    refine (wedgeWith_mul_const _ _).trans ?_
+  commutes := by
+    rintro r ⟨k, φ⟩
+    -- An element of the graded monoid is by definition a pair; name it by `GradedMonoid.mk`.
+    change _ * GradedMonoid.mk k φ = GradedMonoid.mk k φ * _
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+    rw [GradedMonoid.mk_mul_mk, GradedMonoid.mk_mul_mk, gMul_mul, gMul_mul,
+      gradedMonoid_mk_const_wedgeWith_mul, wedgeWith_mul_const]
+    congr 1
     ext
     simp [Algebra.commutes]
-  smul_def r a := by
-    refine Eq.trans (congrArg (GradedMonoid.mk a.1) (?_ : r • a.2 = _))
-      (gradedMonoid_mk_const_wedgeWith_mul (algebraMap S R r) a.2).symm
+  smul_def := by
+    rintro r ⟨k, φ⟩
+    -- As in `commutes`.
+    change r • GradedMonoid.mk k φ = _ * GradedMonoid.mk k φ
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+    rw [GradedMonoid.smul_mk, GradedMonoid.mk_mul_mk, gMul_mul, gradedMonoid_mk_const_wedgeWith_mul]
+    congr 1
     ext
     simp [Algebra.smul_def]
 
@@ -231,23 +234,32 @@ def mpullbackAlgHom (f : M → M') (hf : ContMDiff I I' ∞ f) :
       congr 1
       ext
       simp [RoughForm.ofFunction_apply])
-    (TauCeti.DirectSum.map_mul_of_forall_gMul
-      (fun _ ↦ (mpullback f hf).toAddMonoidHom) (mpullback_wedgeWith _ f hf))
+    (fun x y ↦ by
+      simp only [DirectSum.lmap_eq_map]
+      exact TauCeti.DirectSum.map_mul_of_forall_gMul _
+        (fun φ ψ ↦ by
+          simpa only [gMul_mul, LinearMap.toAddMonoidHom_coe, LinearMap.coe_mk, AddHom.coe_mk]
+            using mpullback_wedgeWith _ f hf φ ψ) x y)
+
+/-- The linear map underlying the pullback of algebras is the pullback in each degree. -/
+theorem mpullbackAlgHom_toLinearMap (f : M → M') (hf : ContMDiff I I' ∞ f) :
+    (mpullbackAlgHom R S f hf).toLinearMap = DirectSum.lmap fun _ ↦
+      { toFun := mpullback f hf, map_add' := map_add _, map_smul' := mpullback_smul f hf } :=
+  AlgHom.toLinearMap_ofLinearMap ..
 
 /-- The pullback of a homogeneous element is the pullback of the form. -/
 @[simp]
 theorem mpullbackAlgHom_of (f : M → M') (hf : ContMDiff I I' ∞ f) {k : ℕ}
     (φ : SmoothForm I' M' R k) :
     mpullbackAlgHom R S f hf (DirectSum.of _ k φ) = DirectSum.of _ k (mpullback f hf φ) :=
-  -- `DirectSum.lof S ℕ _ k` is `DirectSum.of _ k` by definition (`DirectSum.lof_eq_of`).
-  DirectSum.lmap_lof (R := S) _ _ _
+  (LinearMap.congr_fun (mpullbackAlgHom_toLinearMap f hf) _).trans (DirectSum.lmap_of _ _ _)
 
 /-- The degree-`k` component of the pullback is the pullback of the degree-`k` component. -/
 @[simp]
 theorem mpullbackAlgHom_apply (f : M → M') (hf : ContMDiff I I' ∞ f)
     (x : ⨁ k, SmoothForm I' M' R k) (k : ℕ) :
     mpullbackAlgHom R S f hf x k = mpullback f hf (x k) :=
-  (rfl)
+  congrArg (· k) (LinearMap.congr_fun (mpullbackAlgHom_toLinearMap (S := S) f hf) x)
 
 /-- Pullback commutes with maps `g` and `g'` of degree `s` on the forms of all degrees if it
 commutes with them on the forms of each degree. -/
@@ -258,8 +270,9 @@ theorem mpullbackAlgHom_shiftLinearMap (f : M → M') (hf : ContMDiff I I' ∞ f
     (x : ⨁ k, SmoothForm I' M' R k) :
     mpullbackAlgHom R S f hf (DirectSum.shiftLinearMap s g x) =
       DirectSum.shiftLinearMap s g' (mpullbackAlgHom R S f hf x) := by
-  simp only [mpullbackAlgHom]
-  exact DirectSum.lmap_shiftLinearMap s h x
+  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply, mpullbackAlgHom_toLinearMap]
+  exact DirectSum.lmap_shiftLinearMap s
+    (fun k φ ↦ by simpa only [LinearMap.coe_mk, AddHom.coe_mk] using h k φ) x
 
 /-- Pullback along the identity is the identity. -/
 @[simp]
