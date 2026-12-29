@@ -64,6 +64,8 @@ labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEq
   depth-first walk, which change by at most `1` at each step.
 * `TauCeti.PlaneTree.IsLabelling.forall_contourLabel_eq_iff`: a labelling is determined by these
   labels.
+* `TauCeti.LabelledTree.ext_of_vertices`: a labelled tree is determined by its vertices and their
+  labels.
 * `TauCeti.PlaneTree.natCard_labelling`, `TauCeti.natCard_labelledTree`: the counts of labellings
   of a tree and of labelled trees with `n` edges.
 * `TauCeti.PlaneTree.isWellLabelling_ite_mem_vertices`: the constant label `1` on the vertices is a
@@ -595,6 +597,16 @@ labelling. -/
 theorem labelledTree_def (n : ℕ) : LabelledTree n =
     {p : PlaneTree Unit × (List ℕ → ℤ) // p.1.size = n + 1 ∧ p.1.IsLabelling p.2} :=
   (rfl)
+
+/-- Two labelled trees with the same vertices and the same labels at the vertices are equal. -/
+theorem LabelledTree.ext_of_vertices {n : ℕ} {x x' : LabelledTree n}
+    (hv : ∀ v, v ∈ x.val.1.vertices ↔ v ∈ x'.val.1.vertices)
+    (hl : ∀ v ∈ x.val.1.vertices, x.val.2 v = x'.val.2 v) : x = x' := by
+  refine Subtype.ext (Prod.ext (PlaneTree.eq_of_forall_mem_vertices_iff hv) (funext fun v ↦ ?_))
+  by_cases h : v ∈ x.val.1.vertices
+  · exact hl v h
+  · rw [x.property.2.apply_eq_zero_of_notMem h,
+      x'.property.2.apply_eq_zero_of_notMem (mt (hv v).2 h)]
 
 /-- A labelled tree with `n` edges is a plane tree with `n + 1` vertices together with a labelling
 of this tree. -/

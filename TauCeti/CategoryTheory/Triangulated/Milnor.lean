@@ -48,20 +48,10 @@ section Left
 variable [HasProduct fun n : ℕ ↦ (H.shift (q - 1)).obj (F.obj (op n))]
   [IsIso (piComparison (H.shift (q - 1)) (fun n : ℕ ↦ F.obj (op n)))]
 
-/-- The product comparison in degree `q - 1` identifies the cokernel of the mapped difference
-with lim¹ of the mapped tower. -/
-private def towerLimOneComparisonIso :
-    cokernel ((H.shift (q - 1)).map F.towerDifference) ≅
-      (F ⋙ H.shift (q - 1)).towerLimOne :=
-  cokernel.mapIso ((H.shift (q - 1)).map F.towerDifference)
-    (F ⋙ H.shift (q - 1)).towerDifference
-    (asIso (cmp F H (q - 1))) (asIso (cmp F H (q - 1)))
-    (map_towerDifference_comp_piComparison (H.shift (q - 1)) F)
-
 /-- The connecting map induces a map from lim¹, the cokernel of the product difference
 in degree `q - 1`. -/
 def milnorι : (F ⋙ H.shift (q - 1)).towerLimOne ⟶ (H.shift q).obj L :=
-  (F.towerLimOneComparisonIso H q).inv ≫ Triangle.homologyι T H hT q
+  (F.towerLimOneComparisonIso (H.shift (q - 1))).inv ≫ Triangle.homologyι T H hT q
 
 /-- On the product in degree `q - 1`, the inclusion is the connecting map after the inverse
 product comparison. -/
@@ -69,18 +59,16 @@ product comparison. -/
 lemma cokernel_π_milnorι :
     cokernel.π (F ⋙ H.shift (q - 1)).towerDifference ≫ F.milnorι H i p hT q =
       CategoryTheory.inv (cmp F H (q - 1)) ≫ H.homologySequenceδ T (q - 1) q (by omega) := by
-  simpa [milnorι, towerLimOneComparisonIso] using Triangle.cokernel_π_homologyι T H hT q
+  simpa [milnorι] using Triangle.cokernel_π_homologyι T H hT q
+
+/-- The inclusion is monic under the product comparison hypothesis in degree `q - 1`. -/
+instance mono_milnorι : Mono (F.milnorι H i p hT q) := by
+  unfold milnorι
+  infer_instance
 
 end Left
 
 variable [HasProduct fun n : ℕ ↦ (H.shift q).obj (F.obj (op n))]
-
-/-- The product comparison in degree `q` identifies the kernel of the mapped difference
-with the limit of the mapped tower. -/
-private def towerLimComparisonIso [IsIso (cmp F H q)] :
-    Limits.kernel ((H.shift q).map F.towerDifference) ≅ (F ⋙ H.shift q).towerLim :=
-  kernel.mapIso ((H.shift q).map F.towerDifference) (F ⋙ H.shift q).towerDifference
-    (asIso (cmp F H q)) (asIso (cmp F H q)) (map_towerDifference_comp_piComparison (H.shift q) F)
 
 /-- The first arrow of the triangle induces a map to the limit in degree `q`. -/
 def milnorπ : (H.shift q).obj L ⟶ (F ⋙ H.shift q).towerLim :=
@@ -94,6 +82,18 @@ lemma milnorπ_kernel_ι :
     F.milnorπ H i p hT q ≫ kernel.ι (F ⋙ H.shift q).towerDifference =
       (H.shift q).map i ≫ cmp F H q := by
   simpa [milnorπ] using Triangle.homologyπ_kernel_ι_assoc T H hT q (cmp F H q)
+
+private lemma milnorπ_eq [IsIso (cmp F H q)] :
+    F.milnorπ H i p hT q =
+      Triangle.homologyπ T H hT q ≫ (F.towerLimComparisonIso (H.shift q)).hom := by
+  apply (cancel_mono (kernel.ι (F ⋙ H.shift q).towerDifference)).1
+  rw [milnorπ_kernel_ι, Category.assoc, towerLimComparisonIso_hom_kernel_ι]
+  exact (Triangle.homologyπ_kernel_ι_assoc T H hT q (cmp F H q)).symm
+
+/-- The projection is epic when the product comparison in degree `q` is invertible. -/
+instance epi_milnorπ [IsIso (cmp F H q)] : Epi (F.milnorπ H i p hT q) := by
+  rw [milnorπ_eq]
+  infer_instance
 
 variable [HasProduct fun n : ℕ ↦ (H.shift (q - 1)).obj (F.obj (op n))]
   [IsIso (piComparison (H.shift (q - 1)) (fun n : ℕ ↦ F.obj (op n)))]
@@ -117,14 +117,15 @@ theorem milnorShortExactSequence_shortExact [IsIso (cmp F H q)] :
     (F.milnorShortExactSequence H i p hT q).ShortExact := by
   refine ShortComplex.shortExact_of_iso ?_
     (Triangle.homologyShortExactSequence_shortExact T H hT q)
-  refine ShortComplex.isoMk (F.towerLimOneComparisonIso H q)
-    (Iso.refl ((H.shift q).obj L)) (F.towerLimComparisonIso H q) ?_ ?_
+  refine ShortComplex.isoMk (F.towerLimOneComparisonIso (H.shift (q - 1)))
+    (Iso.refl ((H.shift q).obj L)) (F.towerLimComparisonIso (H.shift q)) ?_ ?_
   · simp only [Triangle.homologyShortExactSequence_f, milnorShortExactSequence_f, Iso.refl_hom,
       milnorι]
-    exact ((F.towerLimOneComparisonIso H q).hom_inv_id_assoc (Triangle.homologyι T H hT q)).trans
+    exact ((F.towerLimOneComparisonIso (H.shift (q - 1))).hom_inv_id_assoc
+      (Triangle.homologyι T H hT q)).trans
       (Category.comp_id _).symm
   · simp only [Triangle.homologyShortExactSequence_g, milnorShortExactSequence_g, Iso.refl_hom,
-      towerLimComparisonIso, kernel.mapIso_hom, asIso_hom]
-    exact Category.id_comp (F.milnorπ H i p hT q)
+      milnorπ_eq]
+    exact Category.id_comp _
 
 end CategoryTheory.Functor
