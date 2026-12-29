@@ -26,8 +26,8 @@ pieces are finite-dimensional. This file proves that for every small filtered di
 
 `Extⁿ(colim Mᵢ, N) ⟶ lim Extⁿ(Mᵢ, N)`
 
-is an isomorphism, for all `n`. Here small means that the index category fits into the universes of
-the modules and of the `Ext` groups; this always holds for index categories in `Type`, such as `ℕ`.
+is an isomorphism, for all `n`. Here small means that the index category fits into the universe of
+the modules; this always holds for index categories in `Type`, such as `ℕ`.
 Nothing is assumed of the modules `Mᵢ` or of the pieces of `A`. For a sequence of modules and a
 general `N` this map is surjective, and its kernel is the derived limit of the groups
 `Extⁿ⁻¹(Mᵢ, N)`.
@@ -81,50 +81,86 @@ namespace TauCeti.GradedModuleCat
 
 open CategoryTheory CategoryTheory.Abelian Limits
 
-universe a b t v u
+universe a b t v uk uA
 
-variable {k A : Type u} [Field k] [Ring A] [Algebra k A]
-  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [HasExt.{t} (GradedModuleCat.{max u v} 𝒜)]
-  (N : GradedModuleCat.{max u v} 𝒜) [∀ p, Module.Finite k (N.grading.piece p)] (n : ℕ)
+variable {k : Type uk} {A : Type uA} [Field k] [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+  (N : GradedModuleCat.{max uk uA v} 𝒜) (n : ℕ)
+
+/-- Over a field `k`, the module `k` is injective, also in larger universes. -/
+private theorem injective_ulift (k : Type uk) [Field k] :
+    Injective (ModuleCat.of k (ULift.{v} k)) :=
+  have := Module.injective_of_isSemisimpleRing k (ULift.{v} k)
+  Module.injective_object_of_injective_module k _
+
+/-! Instance search does not find the following two instances of general ones, as it would have to
+solve `max uk uA v = max uA ?w` for the universe `?w`. -/
+
+private local instance enoughProjectives_max :
+    EnoughProjectives (GradedModuleCat.{max uk uA v} 𝒜) :=
+  enoughProjectives.{uk, uA, max uk v}
+
+private local instance preservesProjectiveObjects_toModuleCat_max :
+    (toModuleCat.{max uk uA v} (𝒜 := 𝒜)).PreservesProjectiveObjects :=
+  preservesProjectiveObjects_toModuleCat.{uk, uA, max uk v}
+
+/-- The left derived functors of `Hom_k(N, k) ⊗_A -` on graded modules are `Torₙ`, so they preserve
+small filtered colimits. -/
+private theorem preservesColimitsOfShape_leftDerived_dualTensor (J : Type (max uk uA v))
+    [Category.{max uk uA v} J] [IsFiltered J] :
+    PreservesColimitsOfShape J ((dualTensor.{max uA v} N).leftDerived n) := by
+  have : PreservesColimitsOfShape J
+      (((BalancedTensorProduct.functor k A).obj (dualModule.{max uA v} N)).leftDerived n) := by
+    rw [← balancedTor_obj]
+    infer_instance
+  exact preservesColimitsOfShape_of_natIso
+    (Functor.leftDerivedPrecompIso toModuleCat (dualTensorIso.{max uA v} N) n)
+
+variable [HasExt.{t} (GradedModuleCat.{max uk uA v} 𝒜)] [∀ p, Module.Finite k (N.grading.piece p)]
 
 /-- **`Ext` turns filtered colimits into limits.** Let `N` be a graded module over a graded algebra
 over a field `k`, with finite-dimensional homogeneous pieces. Then the functor `Extⁿ(-, N)`, from
 the opposite of the category of graded modules to `k`-modules, preserves small cofiltered limits,
 which are the small filtered colimits of graded modules. -/
 instance preservesCofilteredLimits_linearExtFunctor_flip_obj :
-    PreservesCofilteredLimitsOfSize.{max u v, max u v}
-      ((linearExtFunctor.{t} k (GradedModuleCat.{max u v} 𝒜) n).flip.obj N) where
-  preserves_cofiltered_limits J _ _ := by
-    have : Injective (ModuleCat.of k (ULift.{v} k)) :=
-      have := Module.injective_of_isSemisimpleRing k (ULift.{v} k)
-      Module.injective_object_of_injective_module k _
-    -- the left derived functors of `Hom_k(N, k) ⊗_A -` are `Torₙ`, also on graded modules
-    have : PreservesColimitsOfShape Jᵒᵖ
-        (((BalancedTensorProduct.functor k A).obj (dualModule.{v} N)).leftDerived n) := by
-      rw [← balancedTor_obj]
-      infer_instance
-    have : PreservesColimitsOfShape Jᵒᵖ ((dualTensor.{v} N).leftDerived n) :=
-      preservesColimitsOfShape_of_natIso
-        (Functor.leftDerivedPrecompIso toModuleCat (Iso.refl (dualTensor.{v} N)) n)
-    exact Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj
-      (linearYonedaRetractDualTensor.{v} N) n
+    PreservesCofilteredLimitsOfSize.{max uk uA v, max uk uA v}
+      ((linearExtFunctor.{t} k (GradedModuleCat.{max uk uA v} 𝒜) n).flip.obj N) where
+  preserves_cofiltered_limits J _ _ :=
+    have := injective_ulift.{max uA v} k
+    have := preservesColimitsOfShape_leftDerived_dualTensor.{v} N n Jᵒᵖ
+    Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj
+      (linearYonedaRetractDualTensor.{max uA v} N) n
 
-variable {J : Type b} [Category.{a} J] [IsFiltered J] [UnivLE.{a, max u v}]
-  [UnivLE.{b, max u v}] [UnivLE.{b, t}] {D : J ⥤ GradedModuleCat.{max u v} 𝒜} {c : Cocone D}
+/-- The functor `Extⁿ(-, N)` with values in sets preserves small cofiltered limits, also if these
+are larger than the universe of the `Ext` groups. -/
+private theorem preservesCofilteredLimits_linearExtFunctor_flip_obj_comp_forget :
+    PreservesCofilteredLimitsOfSize.{max uk uA v, max uk uA v}
+      ((linearExtFunctor.{t} k (GradedModuleCat.{max uk uA v} 𝒜) n).flip.obj N ⋙ forget _) where
+  preserves_cofiltered_limits J _ _ :=
+    have := injective_ulift.{max uA v} k
+    have := preservesColimitsOfShape_leftDerived_dualTensor.{v} N n Jᵒᵖ
+    Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj_comp_forget
+      (linearYonedaRetractDualTensor.{max uA v} N) n
+
+variable {J : Type b} [Category.{a} J] [IsFiltered J] [UnivLE.{a, max uk uA v}]
+  [UnivLE.{b, max uk uA v}] {D : J ⥤ GradedModuleCat.{max uk uA v} 𝒜} {c : Cocone D}
 
 /-- **Classes in the `Ext` of a filtered colimit.** Let `N` be a graded module with
 finite-dimensional homogeneous pieces, and `c` a colimit of a small filtered diagram `D` of graded
 modules. Every family of classes in `Extⁿ(D j, N)` compatible with the maps of the diagram is the
 restriction of a unique class in `Extⁿ(c.pt, N)`. The index category is small: its objects and its
-morphisms fit into the universe of the modules, and its objects into that of the `Ext` groups. This
-always holds if it lies in `Type`, as `ℕ` does. -/
+morphisms fit into the universe of the modules, which always holds if it lies in `Type`, as `ℕ`
+does. -/
 theorem existsUnique_mk₀_comp_eq_of_isColimit (hc : IsColimit c) (x : ∀ j, Ext.{t} (D.obj j) N n)
     (hx : ∀ {i j : J} (f : i ⟶ j), (Ext.mk₀ (D.map f)).comp (x j) (zero_add n) = x i) :
     ∃! y : Ext.{t} c.pt N n, ∀ j, (Ext.mk₀ (c.ι.app j)).comp y (zero_add n) = x j := by
-  let F := (linearExtFunctor.{t} k (GradedModuleCat.{max u v} 𝒜) n).flip.obj N
+  let F := (linearExtFunctor.{t} k (GradedModuleCat.{max uk uA v} 𝒜) n).flip.obj N ⋙ forget _
+  have := preservesCofilteredLimits_linearExtFunctor_flip_obj_comp_forget.{t, v} N n
   have : PreservesCofilteredLimitsOfSize.{a, b} F :=
-    preservesCofilteredLimitsOfSize_of_univLE.{max u v, max u v, a, b} F
-  have h := (Types.isLimit_iff _).1 ⟨isLimitOfPreserves (F ⋙ forget _) hc.op⟩
+    preservesCofilteredLimitsOfSize_of_univLE.{max uk uA v, max uk uA v, a, b} F
+  have h := (Types.isLimit_iff _).1 ⟨isLimitOfPreserves F hc.op⟩
+  -- `F.map f` is the map `y ↦ (Ext.mk₀ f.unop).comp y _` by definition of `linearExtFunctor`; this
+  -- identifies the hypothesis `hx` with a section of the diagram, and `hy` with the conclusion.
   obtain ⟨y, hy, hy'⟩ := h (fun j ↦ x j.unop) fun f ↦ hx f.unop
   exact ⟨y, fun j ↦ hy (.op j), fun z hz ↦ hy' z fun j ↦ hz j.unop⟩
 
@@ -132,13 +168,13 @@ theorem existsUnique_mk₀_comp_eq_of_isColimit (hc : IsColimit c) (x : ∀ j, E
 finite-dimensional homogeneous pieces, and `c` a colimit of a small filtered diagram `D` of graded
 modules. Every family of classes in `Extⁿ(D i, N{j})` compatible with the maps of the diagram is the
 restriction of a unique class in `Extⁿ(c.pt, N{j})`. The index category is small: its objects and
-its morphisms fit into the universe of the modules, and its objects into that of the `Ext` groups.
-This always holds if it lies in `Type`, as `ℕ` does. -/
+its morphisms fit into the universe of the modules, which always holds if it lies in `Type`, as `ℕ`
+does. -/
 theorem existsUnique_mk₀_comp_gradedExt_eq_of_isColimit (hc : IsColimit c) (j : ℤ)
     (x : ∀ i, GradedExt.{t} (shift 𝒜) (D.obj i) N n j)
     (hx : ∀ {i i' : J} (f : i ⟶ i'), (Ext.mk₀ (D.map f)).comp (x i') (zero_add n) = x i) :
     ∃! y : GradedExt.{t} (shift 𝒜) c.pt N n j,
       ∀ i, (Ext.mk₀ (c.ι.app i)).comp y (zero_add n) = x i :=
-  existsUnique_mk₀_comp_eq_of_isColimit.{a, b, t, v, u} _ n hc x hx
+  existsUnique_mk₀_comp_eq_of_isColimit.{a, b, t, v, uk, uA} _ n hc x hx
 
 end TauCeti.GradedModuleCat

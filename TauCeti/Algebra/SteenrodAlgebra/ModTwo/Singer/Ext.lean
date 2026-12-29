@@ -134,10 +134,10 @@ let `N` be a graded module which vanishes below some degree and is finite in eac
 example `trivialGradedModule V d` for `V` finite-dimensional, and in particular `𝔽₂`. Then every
 family of classes in `Ext^s(D j, N{t})` compatible with the maps of the diagram is the restriction,
 along `D j ⟶ R₊(M) ⟶ M`, of a unique class in `Ext^s(M, N{t})`. The index category is small: its
-objects and its morphisms fit into the universe of the modules, and its objects into that of the
-`Ext` groups. This always holds if it lies in `Type`, as `ℕ` does. -/
+objects and its morphisms fit into the universe of the modules, which always holds if it lies in
+`Type`, as `ℕ` does. -/
 theorem existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor {J : Type b} [Category.{a} J]
-    [IsFiltered J] [UnivLE.{a, v}] [UnivLE.{b, v}] [UnivLE.{b, w}]
+    [IsFiltered J] [UnivLE.{a, v}] [UnivLE.{b, v}]
     {D : J ⥤ GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading} {c : Limits.Cocone D}
     (hc : Limits.IsColimit c) (e : c.pt ≅ gradedFunctor.obj M) {b : ℤ}
     (hN : ∀ d < b, N.grading.piece d = ⊥) [∀ d, Module.Finite (ZMod 2) (N.grading.piece d)]

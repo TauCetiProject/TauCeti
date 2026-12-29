@@ -329,6 +329,15 @@ def opLeftDerivedObjIso {X : C} (P : ProjectiveResolution X) (F : C ⥤ D) [F.Ad
       (((F.op ⋙ H).mapHomologicalComplex (ComplexShape.down ℕ).symm).obj P.complex.op).homology n :=
   H.mapIso (P.isoLeftDerivedObj F n).op.symm ≪≫ opHomologyCompIso (Iso.refl (F.op ⋙ H)) P.complex n
 
+/-- `opLeftDerivedObjIso` is the image under `H` of the computation of `LₙF X` on `P`, followed by
+the comparison of `H` with homology. -/
+@[reassoc]
+theorem opLeftDerivedObjIso_hom {X : C} (P : ProjectiveResolution X) (F : C ⥤ D) [F.Additive]
+    (H : Dᵒᵖ ⥤ E) [H.Additive] [H.PreservesHomology] (n : ℕ) :
+    (P.opLeftDerivedObjIso F H n).hom = H.map (P.isoLeftDerivedObj F n).inv.op ≫
+      (opHomologyCompIso (Iso.refl (F.op ⋙ H)) P.complex n).hom :=
+  (rfl)
+
 /-- `opLeftDerivedObjIso` is natural in `X`, for a chain map between the resolutions which
 lifts the given map. -/
 @[reassoc]
@@ -340,12 +349,11 @@ theorem opLeftDerivedObjIso_hom_naturality {X Y : C} (f : X ⟶ Y) (P : Projecti
       (Q.opLeftDerivedObjIso F H n).hom ≫ homologyMap
         (((F.op ⋙ H).mapHomologicalComplex (ComplexShape.down ℕ).symm).map
           ((opFunctor C (ComplexShape.down ℕ)).map φ.op)) n := by
-  have h : ((F.leftDerived n).map f).op ≫ (P.isoLeftDerivedObj F n).op.inv =
-      (Q.isoLeftDerivedObj F n).op.inv ≫
+  have h : ((F.leftDerived n).map f).op ≫ (P.isoLeftDerivedObj F n).inv.op =
+      (Q.isoLeftDerivedObj F n).inv.op ≫
         (homologyMap ((F.mapHomologicalComplex (.down ℕ)).map φ) n).op :=
     congrArg Quiver.Hom.op (P.isoLeftDerivedObj_inv_naturality f Q φ comm F n)
-  dsimp only [opLeftDerivedObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
-  rw [← H.map_comp_assoc, h, H.map_comp_assoc, assoc,
-    opHomologyCompIso_naturality_complex (Iso.refl (F.op ⋙ H)) φ n]
+  rw [opLeftDerivedObjIso_hom, opLeftDerivedObjIso_hom, ← H.map_comp_assoc, h,
+    H.map_comp_assoc, assoc, opHomologyCompIso_naturality_complex (Iso.refl (F.op ⋙ H)) φ n]
 
 end CategoryTheory.ProjectiveResolution

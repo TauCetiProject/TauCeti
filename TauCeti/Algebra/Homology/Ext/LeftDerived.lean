@@ -9,13 +9,16 @@ public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.CategoryTheory.Abelian.LeftDerived
 public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
+public import TauCeti.CategoryTheory.Abelian.Projective.Ext
 
-import Mathlib.CategoryTheory.MorphismProperty.Retract
+import Mathlib.Algebra.Category.Grp.Limits
+import Mathlib.CategoryTheory.Limits.Preserves.Opposites
+import Mathlib.CategoryTheory.Limits.Preserves.Ulift
+import Mathlib.CategoryTheory.Limits.Yoneda
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
-import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
-import TauCeti.CategoryTheory.Abelian.Projective.Ext
+import TauCeti.Algebra.Homology.Functor.QuasiIso
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
-import TauCeti.CategoryTheory.Linear.Yoneda
 
 /-!
 # Ext and the duals of left derived functors
@@ -41,7 +44,9 @@ and `Y` is a summand of a dual of `K`.
 ## Main results
 
 * `CategoryTheory.Abelian.Ext.precomp_mk₀_bijective_of_isIso_leftDerived_map`
-* `CategoryTheory.Abelian.Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj`
+* `CategoryTheory.Abelian.Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj`, and
+  `CategoryTheory.Abelian.Ext.preservesLimitsOfShape_linearExtFunctor_flip_obj_comp_forget` for the
+  underlying sets
 
 ## References
 
@@ -68,111 +73,142 @@ section Retract
 variable {T E} {k : Type*} [Ring k] [Linear k 𝒜] [Linear k ℬ]
   (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E)) (n : ℕ)
 
-/-- The cochain map `Hom(P, Y) ⟶ Hom(P', Y)` induced by the lift `P' ⟶ P` of `α : X' ⟶ X` to the
-chosen projective resolutions. -/
-private abbrev linearYonedaMap (k : Type*) [Ring k] [Linear k 𝒜] {X' X : 𝒜} (α : X' ⟶ X) :
-    (projectiveResolution X).linearYonedaComplex k Y ⟶
-      (projectiveResolution X').linearYonedaComplex k Y :=
-  (((linearYoneda k 𝒜).obj Y).mapHomologicalComplex _).map ((opFunctor 𝒜 _).map
-    (ProjectiveResolution.liftHom α (projectiveResolution X') (projectiveResolution X)).hom.op)
-
 /-- If `Hom(-, Y)` is a retract of `Hom(T -, E)`, then the cohomology of `Hom(P, Y)` is a retract of
-`Hom(Lₙ T X, E)`, where `P` is the chosen projective resolution of `X`. -/
-private def homologyRetract (X : 𝒜) :
-    Retract (((projectiveResolution X).linearYonedaComplex k Y).homology n)
+`Hom(Lₙ T X, E)`, for every projective resolution `P` of `X`. -/
+private def homologyRetract {X : 𝒜} (P : ProjectiveResolution X) :
+    Retract ((P.linearYonedaComplex k Y).homology n)
       (((linearYoneda k ℬ).obj E).obj (op ((T.leftDerived n).obj X))) where
-  i := homologyMap ((NatTrans.mapHomologicalComplex r.i _).app (projectiveResolution X).complex.op)
-    n ≫ ((projectiveResolution X).opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).inv
-  r := ((projectiveResolution X).opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).hom ≫
-    homologyMap ((NatTrans.mapHomologicalComplex r.r _).app (projectiveResolution X).complex.op) n
+  i := homologyMap ((NatTrans.mapHomologicalComplex r.i _).app P.complex.op) n ≫
+    (P.opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).inv
+  r := (P.opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).hom ≫
+    homologyMap ((NatTrans.mapHomologicalComplex r.r _).app P.complex.op) n
   retract := by
     rw [Category.assoc, Iso.inv_hom_id_assoc, ← homologyMap_comp, ← homologyMap_id]
     congr 1
     ext i : 1
+    -- `NatTrans.mapHomologicalComplex` applies the transformation in each degree, by definition.
     exact r.retract_app _
 
-variable (T E k) in
-omit [Linear k 𝒜] in
-/-- The isomorphisms `Hom(Lₙ T X, E) ≅ Hⁿ(Hom(T P, E))` are natural for the chosen projective
-resolutions and lifts. -/
-private theorem opLeftDerivedObjIso_hom_naturality_liftHom {X' X : 𝒜} (α : X' ⟶ X) :
-    ((linearYoneda k ℬ).obj E).map ((T.leftDerived n).map α).op ≫
-        ((projectiveResolution X').opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).hom =
-      ((projectiveResolution X).opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).hom ≫
-        homologyMap (((T.op ⋙ (linearYoneda k ℬ).obj E).mapHomologicalComplex _).map
-          ((opFunctor 𝒜 (.down ℕ)).map (ProjectiveResolution.liftHom α
-            (projectiveResolution X') (projectiveResolution X)).hom.op)) n :=
-  ProjectiveResolution.opLeftDerivedObjIso_hom_naturality α _ _ _ (by simp) T _ n
+variable {X' X : 𝒜} {α : X' ⟶ X} {P' : ProjectiveResolution X'} {P : ProjectiveResolution X}
+  (φ : ProjectiveResolution.Hom P' P α)
 
-private theorem homologyRetract_i_naturality {X' X : 𝒜} (α : X' ⟶ X) :
-    homologyMap (linearYonedaMap k α) n ≫ (homologyRetract r n X').i =
-      (homologyRetract r n X).i ≫ ((linearYoneda k ℬ).obj E).map ((T.leftDerived n).map α).op := by
+private theorem homologyRetract_i_naturality :
+    homologyMap ((((linearYoneda k 𝒜).obj Y).mapHomologicalComplex _).map
+        ((opFunctor 𝒜 _).map φ.hom.op)) n ≫ (homologyRetract r n P').i =
+      (homologyRetract r n P).i ≫ ((linearYoneda k ℬ).obj E).map ((T.leftDerived n).map α).op := by
   dsimp only [homologyRetract]
   rw [← Category.assoc, Iso.comp_inv_eq, Category.assoc, Category.assoc,
-    opLeftDerivedObjIso_hom_naturality_liftHom, Iso.inv_hom_id_assoc, ← homologyMap_comp,
-    ← homologyMap_comp]
+    ProjectiveResolution.opLeftDerivedObjIso_hom_naturality α P' P φ.hom (by simp),
+    Iso.inv_hom_id_assoc, ← homologyMap_comp, ← homologyMap_comp]
   exact congrArg (homologyMap · n) ((NatTrans.mapHomologicalComplex r.i _).naturality _)
 
-private theorem homologyRetract_r_naturality {X' X : 𝒜} (α : X' ⟶ X) :
-    ((linearYoneda k ℬ).obj E).map ((T.leftDerived n).map α).op ≫ (homologyRetract r n X').r =
-      (homologyRetract r n X).r ≫ homologyMap (linearYonedaMap k α) n := by
+private theorem homologyRetract_r_naturality :
+    ((linearYoneda k ℬ).obj E).map ((T.leftDerived n).map α).op ≫ (homologyRetract r n P').r =
+      (homologyRetract r n P).r ≫ homologyMap ((((linearYoneda k 𝒜).obj Y).mapHomologicalComplex
+        _).map ((opFunctor 𝒜 _).map φ.hom.op)) n := by
   dsimp only [homologyRetract]
-  rw [← Category.assoc, opLeftDerivedObjIso_hom_naturality_liftHom, Category.assoc, Category.assoc,
-    ← homologyMap_comp, ← homologyMap_comp]
+  rw [← Category.assoc, ProjectiveResolution.opLeftDerivedObjIso_hom_naturality α P' P φ.hom
+    (by simp), Category.assoc, Category.assoc, ← homologyMap_comp, ← homologyMap_comp]
   exact congrArg (_ ≫ homologyMap · n) ((NatTrans.mapHomologicalComplex r.r _).naturality _)
 
-/-- Computing `Ext` by the chosen projective resolutions, precomposition with `α` corresponds to the
-map induced by the lift of `α`. -/
-private theorem homologyLinearYonedaEquiv_symm_mk₀_comp [HasExt.{t} 𝒜] {X' X : 𝒜} (α : X' ⟶ X)
-    (x : Ext.{t} X Y n) :
-    ((projectiveResolution X').homologyLinearYonedaEquiv (k := k) n).symm
-        ((mk₀ α).comp x (zero_add n)) =
-      homologyMap (linearYonedaMap k α) n
-        (((projectiveResolution X).homologyLinearYonedaEquiv (k := k) n).symm x) := by
-  obtain ⟨y, rfl⟩ := ((projectiveResolution X).homologyLinearYonedaEquiv (k := k) n).surjective x
-  rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply]
-  exact ((projectiveResolution X).homologyLinearYonedaEquiv_naturality _ _ n y).symm
+variable [HasExt.{t} 𝒜]
+
+/-- The inclusion `Extⁿ(X, Y) ⟶ Hom(Lₙ T X, E)`, computed on a projective resolution of `X`. -/
+private def extInclusion (P : ProjectiveResolution X) :
+    Ext.{t} X Y n →ₗ[k] ((T.leftDerived n).obj X ⟶ E) :=
+  (homologyRetract r n P).i.hom ∘ₗ (P.homologyLinearYonedaEquiv n).symm.toLinearMap
+
+/-- The projection `Hom(Lₙ T X, E) ⟶ Extⁿ(X, Y)`, computed on a projective resolution of `X`. -/
+private def extProjection (P : ProjectiveResolution X) :
+    ((T.leftDerived n).obj X ⟶ E) →ₗ[k] Ext.{t} X Y n :=
+  (P.homologyLinearYonedaEquiv n).toLinearMap ∘ₗ (homologyRetract r n P).r.hom
+
+include φ in
+private theorem extInclusion_naturality (x : Ext.{t} X Y n) :
+    extInclusion r n P' ((mk₀ α).comp x (zero_add n)) =
+      (T.leftDerived n).map α ≫ extInclusion r n P x := by
+  obtain ⟨y, rfl⟩ := (P.homologyLinearYonedaEquiv (k := k) n).surjective x
+  simp only [extInclusion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [← P.homologyLinearYonedaEquiv_naturality P' φ n y, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply]
+  exact ConcreteCategory.congr_hom (homologyRetract_i_naturality r n φ) y
+
+include φ in
+private theorem extProjection_naturality (f : (T.leftDerived n).obj X ⟶ E) :
+    extProjection.{t} r n P' ((T.leftDerived n).map α ≫ f) =
+      (mk₀ α).comp (extProjection r n P f) (zero_add n) :=
+  (congrArg (P'.homologyLinearYonedaEquiv n)
+    (ConcreteCategory.congr_hom (homologyRetract_r_naturality r n φ) f)).trans
+      (P.homologyLinearYonedaEquiv_naturality P' φ n _)
+
+private theorem extProjection_extInclusion (P : ProjectiveResolution X) (x : Ext.{t} X Y n) :
+    extProjection r n P (extInclusion r n P x) = x :=
+  (congrArg (P.homologyLinearYonedaEquiv n) (ConcreteCategory.congr_hom
+    (homologyRetract r n P).retract _)).trans (LinearEquiv.apply_symm_apply _ x)
 
 end Retract
 
-variable {T E} in
+section RetractHomLeftDerived
+
+variable {T E} [HasExt.{t} 𝒜] {k : Type*} [CommRing k] [Linear k 𝒜] [Linear k ℬ]
+  (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E)) (n : ℕ)
+
 /-- **`Ext` as a retract of the dual of a left derived functor.** Let `T : 𝒜 ⥤ ℬ` be an additive
 functor of `k`-linear abelian categories, `E` an injective object of `ℬ` and `Y` an object of `𝒜`
 such that `Hom(-, Y)` is a retract of `Hom(T -, E)`. Then the functor `Extⁿ(-, Y)` is a retract of
 `Hom(Lₙ T -, E)`. The two functors take values in different universes, so both are lifted to the
 maximum. -/
-def retractHomLeftDerived [HasExt.{t} 𝒜] {k : Type*} [CommRing k] [Linear k 𝒜] [Linear k ℬ]
-    (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E)) (n : ℕ) :
+def retractHomLeftDerived :
     Retract ((linearExtFunctor.{t} k 𝒜 n).flip.obj Y ⋙ ModuleCat.uliftFunctor.{v} k)
-      ((T.leftDerived n).op ⋙ (linearYoneda k ℬ).obj E ⋙ ModuleCat.uliftFunctor.{t} k) :=
-  let e (X : 𝒜) := (projectiveResolution X).homologyLinearYonedaEquiv (k := k) (Y := Y) n
-  { i :=
-      { app X := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
-          (homologyRetract r n X.unop).i.hom ∘ₗ (e X.unop).symm.toLinearMap ∘ₗ
-              ULift.moduleEquiv.toLinearMap)
-        naturality X X' f := by
-          ext ⟨x⟩
-          refine congrArg ULift.up ?_
-          -- precompose with `f` in `Extⁿ(-, Y)`, then in the cohomology of `Hom(P, Y)`
-          exact (congrArg (homologyRetract r n X'.unop).i
-            (homologyLinearYonedaEquiv_symm_mk₀_comp n f.unop x)).trans
-              (ConcreteCategory.congr_hom (homologyRetract_i_naturality r n f.unop) _) }
-    r :=
-      { app X := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ (e X.unop).toLinearMap ∘ₗ
-          (homologyRetract r n X.unop).r.hom ∘ₗ ULift.moduleEquiv.toLinearMap)
-        naturality X X' f := by
-          ext ⟨x⟩
-          refine congrArg ULift.up ?_
-          -- precompose with `f` in the cohomology of `Hom(P, Y)`, then in `Extⁿ(-, Y)`
-          exact (congrArg (e X'.unop)
-            (ConcreteCategory.congr_hom (homologyRetract_r_naturality r n f.unop) x)).trans
-              ((projectiveResolution X.unop).homologyLinearYonedaEquiv_naturality (k := k)
-                (projectiveResolution X'.unop) (ProjectiveResolution.liftHom f.unop _ _) n _) }
-    retract := by
-      ext X ⟨x⟩
-      refine congrArg ULift.up ?_
-      exact (congrArg (e X.unop) (ConcreteCategory.congr_hom
-        (homologyRetract r n X.unop).retract _)).trans ((e X.unop).apply_symm_apply x) }
+      ((T.leftDerived n).op ⋙ (linearYoneda k ℬ).obj E ⋙ ModuleCat.uliftFunctor.{t} k) where
+  i :=
+    { app X := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
+        extInclusion r n (projectiveResolution X.unop) ∘ₗ ULift.moduleEquiv.toLinearMap)
+      naturality X X' f := by
+        ext ⟨x⟩
+        -- Both functors act on `ULift.up x` by precomposing `x`, by definition.
+        exact congrArg ULift.up
+          (extInclusion_naturality r n (ProjectiveResolution.liftHom f.unop _ _) x) }
+  r :=
+    { app X := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
+        extProjection r n (projectiveResolution X.unop) ∘ₗ ULift.moduleEquiv.toLinearMap)
+      naturality X X' f := by
+        ext ⟨x⟩
+        -- As above, both functors act on `ULift.up x` by precomposing `x`.
+        exact congrArg ULift.up
+          (extProjection_naturality r n (ProjectiveResolution.liftHom f.unop _ _) x) }
+  retract := by
+    ext X ⟨x⟩
+    -- The components of the two transformations are the displayed maps on `ULift.up x`.
+    exact congrArg ULift.up (extProjection_extInclusion r n _ x)
+
+variable {X : 𝒜} (P : ProjectiveResolution X)
+
+/-- On any projective resolution `P` of `X`, the inclusion of `retractHomLeftDerived` is the map
+induced by `r.i` on the cohomology of `Hom(P, Y)`. -/
+theorem retractHomLeftDerived_i_app_up (x : Ext.{t} X Y n) :
+    (retractHomLeftDerived r n).i.app (op X) (ULift.up x) =
+      ULift.up ((P.opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).inv
+        (homologyMap ((NatTrans.mapHomologicalComplex r.i _).app P.complex.op) n
+          ((P.homologyLinearYonedaEquiv n).symm x))) := by
+  have h := extInclusion_naturality r n
+    (ProjectiveResolution.liftHom (𝟙 X) (projectiveResolution X) P) x
+  rw [mk₀_id_comp, Functor.map_id, Category.id_comp] at h
+  exact congrArg ULift.up h
+
+/-- On any projective resolution `P` of `X`, the projection of `retractHomLeftDerived` is the map
+induced by `r.r` on the cohomology of `Hom(T P, E)`. -/
+theorem retractHomLeftDerived_r_app_up (f : (T.leftDerived n).obj X ⟶ E) :
+    (retractHomLeftDerived.{t} r n).r.app (op X) (ULift.up f) =
+      ULift.up (P.homologyLinearYonedaEquiv n
+        (homologyMap ((NatTrans.mapHomologicalComplex r.r _).app P.complex.op) n
+          ((P.opLeftDerivedObjIso T ((linearYoneda k ℬ).obj E) n).hom f))) := by
+  have h := extProjection_naturality.{t} r n
+    (ProjectiveResolution.liftHom (𝟙 X) (projectiveResolution X) P) f
+  rw [mk₀_id_comp, Functor.map_id, Category.id_comp] at h
+  exact congrArg ULift.up h
+
+end RetractHomLeftDerived
 
 /-- **An isomorphism on a left derived functor gives a bijection on Ext.** Let `T : 𝒜 ⥤ ℬ` be an
 additive functor of `k`-linear abelian categories, `E` an injective object of `ℬ` and `Y` an object
@@ -184,44 +220,69 @@ theorem precomp_mk₀_bijective_of_isIso_leftDerived_map [HasExt.{t} 𝒜]
     [Injective E] {Y : 𝒜} (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E))
     {X X' : 𝒜} (α : X' ⟶ X) (n : ℕ) [IsIso ((T.leftDerived n).map α)] :
     Function.Bijective ((mk₀.{t} α).precomp Y (zero_add n)) := by
-  -- the map induced by `α` on the cohomology of `Hom(P, Y)` is a retract of `Hom(Lₙ T α, E)`
-  have : IsIso (homologyMap (linearYonedaMap (Y := Y) k α) n) :=
-    MorphismProperty.of_retract (P := .isomorphisms _)
-      { i := Arrow.homMk (homologyRetract r n X).i (homologyRetract r n X').i
-          (homologyRetract_i_naturality r n α).symm
-        r := Arrow.homMk (homologyRetract r n X).r (homologyRetract r n X').r
-          (homologyRetract_r_naturality r n α).symm
-        retract := by ext1 <;> exact (homologyRetract r n _).retract }
-      (MorphismProperty.isomorphisms.infer_property
-        (((linearYoneda k ℬ).obj E).map ((T.leftDerived n).map α).op))
-  -- and the cohomology of `Hom(P, Y)` is `Extⁿ(-, Y)`
   let P' := projectiveResolution X'
   let P := projectiveResolution X
-  have h : P'.homologyLinearYonedaEquiv (k := k) (Y := Y) n ∘
-      homologyMap (linearYonedaMap (Y := Y) k α) n =
+  let φ := ProjectiveResolution.liftHom α P' P
+  let G := T.op ⋙ (linearYoneda k ℬ).obj E
+  -- The exact functor `Hom(-, E)` turns `T φ` into a quasi-isomorphism in degree `n`,
+  have hG : QuasiIsoAt ((G.mapHomologicalComplex _).map ((opFunctor 𝒜 _).map φ.hom.op)) n := by
+    have h := ProjectiveResolution.opLeftDerivedObjIso_hom_naturality α P' P φ.hom (by simp [φ]) T
+      ((linearYoneda k ℬ).obj E) n
+    rw [← Iso.inv_comp_eq] at h
+    exact (quasiIsoAt_iff_isIso_homologyMap _ n).2 (h ▸ inferInstance)
+  -- and so does its retract `Hom(-, Y)`, which computes `Extⁿ(-, Y)`.
+  have hY := (quasiIsoAt_iff_isIso_homologyMap _ n).1
+    (r.quasiIsoAt_map ((opFunctor 𝒜 (.down ℕ)).map φ.hom.op) n)
+  have h : P'.homologyLinearYonedaEquiv (k := k) (Y := Y) n ∘ homologyMap
+      ((((linearYoneda k 𝒜).obj Y).mapHomologicalComplex _).map ((opFunctor _ _).map φ.hom.op)) n =
       (mk₀ α).precomp Y (zero_add n) ∘ P.homologyLinearYonedaEquiv (k := k) (Y := Y) n :=
-    funext fun x ↦
-      P.homologyLinearYonedaEquiv_naturality P' (ProjectiveResolution.liftHom α P' P) n x
+    funext fun x ↦ P.homologyLinearYonedaEquiv_naturality P' φ n x
   rw [← Function.Bijective.of_comp_iff _
     (P.homologyLinearYonedaEquiv (k := k) (Y := Y) n).bijective, ← h]
   exact (P'.homologyLinearYonedaEquiv n).bijective.comp (ConcreteCategory.bijective_of_isIso _)
 
-variable {T E} in
+section Limits
+
+variable {T E} [HasExt.{t} 𝒜] {k : Type*} [CommRing k] [Linear k 𝒜] [Linear k ℬ]
+  (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E)) (n : ℕ)
+  {J : Type*} [Category* J] [PreservesColimitsOfShape Jᵒᵖ (T.leftDerived n)]
+
+include r in
+/-- Let `T : 𝒜 ⥤ ℬ` be an additive functor of `k`-linear abelian categories, `E` an injective object
+of `ℬ` and `Y` an object of `𝒜` such that `Hom(-, Y)` is a retract of `Hom(T -, E)`. If the `n`-th
+left derived functor of `T` preserves colimits of shape `Jᵒᵖ`, then `Extⁿ(-, Y) : 𝒜ᵒᵖ ⥤ Type` turns
+them into limits of sets. The shape `J` may be larger than the universe of the `Ext` groups, where
+the forgetful functor of `k`-modules need not preserve limits. -/
+theorem preservesLimitsOfShape_linearExtFunctor_flip_obj_comp_forget :
+    PreservesLimitsOfShape J ((linearExtFunctor.{t} k 𝒜 n).flip.obj Y ⋙ forget _) := by
+  have := preservesLimitsOfShape_op J (T.leftDerived n)
+  -- The set underlying the lift of `Hom(Lₙ T X, E)` is the lift of the set `Hom(Lₙ T X, E)`, by
+  -- definition, and similarly for `Ext`.
+  have : PreservesLimitsOfShape J (((T.leftDerived n).op ⋙ (linearYoneda k ℬ).obj E ⋙
+      ModuleCat.uliftFunctor.{t} k) ⋙ forget _) :=
+    inferInstanceAs (PreservesLimitsOfShape J
+      ((T.leftDerived n).op ⋙ yoneda.obj E ⋙ CategoryTheory.uliftFunctor.{t}))
+  have : PreservesLimitsOfShape J (((linearExtFunctor.{t} k 𝒜 n).flip.obj Y ⋙ forget _) ⋙
+      CategoryTheory.uliftFunctor.{v}) :=
+    (ObjectProperty.preservesLimitsOfShape J).prop_of_retract
+      ((retractHomLeftDerived r n).map ((Functor.whiskeringRight _ _ _).obj (forget _))) this
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ CategoryTheory.uliftFunctor.{v}
+
+include r in
 /-- **`Ext` turns colimits preserved by a left derived functor into limits.** Let `T : 𝒜 ⥤ ℬ` be an
 additive functor of `k`-linear abelian categories, `E` an injective object of `ℬ` and `Y` an object
 of `𝒜` such that `Hom(-, Y)` is a retract of `Hom(T -, E)`. If the `n`-th left derived functor of
 `T` preserves colimits of shape `Jᵒᵖ`, then `Extⁿ(-, Y) : 𝒜ᵒᵖ ⥤ ModuleCat k` preserves limits of
 shape `J`. -/
-theorem preservesLimitsOfShape_linearExtFunctor_flip_obj [HasExt.{t} 𝒜] {k : Type*} [CommRing k]
-    [Linear k 𝒜] [Linear k ℬ]
-    (r : Retract ((linearYoneda k 𝒜).obj Y) (T.op ⋙ (linearYoneda k ℬ).obj E)) (n : ℕ)
-    {J : Type v} [Category.{v} J] [PreservesColimitsOfShape Jᵒᵖ (T.leftDerived n)] :
+theorem preservesLimitsOfShape_linearExtFunctor_flip_obj :
     PreservesLimitsOfShape J ((linearExtFunctor.{t} k 𝒜 n).flip.obj Y) := by
-  have := preservesLimitsOfShape_op J (T.leftDerived n)
-  have : PreservesLimitsOfShape J
-      ((linearExtFunctor.{t} k 𝒜 n).flip.obj Y ⋙ ModuleCat.uliftFunctor.{v} k) :=
-    (ObjectProperty.preservesLimitsOfShape J).prop_of_retract (retractHomLeftDerived r n)
-      (inferInstanceAs (PreservesLimitsOfShape J _))
-  exact preservesLimitsOfShape_of_reflects_of_preserves _ (ModuleCat.uliftFunctor.{v} k)
+  have := preservesLimitsOfShape_linearExtFunctor_flip_obj_comp_forget.{t} r n (J := J)
+  -- The forgetful functor of `k`-modules factors through additive groups, by definition.
+  have : ReflectsLimitsOfShape J (forget (ModuleCat.{t} k)) :=
+    inferInstanceAs (ReflectsLimitsOfShape J
+      (forget₂ (ModuleCat.{t} k) AddCommGrpCat.{t} ⋙ forget AddCommGrpCat.{t}))
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ (forget (ModuleCat.{t} k))
+
+end Limits
 
 end CategoryTheory.Abelian.Ext
