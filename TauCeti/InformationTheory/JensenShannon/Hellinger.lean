@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.InformationTheory.JensenShannon.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.InformationTheory.JensenShannon.Fun
@@ -72,14 +72,14 @@ private lemma mul_mul_log_add_le_mul_sub_rpow_of_pos {a b u v : ℝ} (ha0 : 0 < 
   have hsum : a * (u / v) + (1 - a) = v⁻¹ := by
     field_simp
     linarith
-  have hlog := mul_log_div u hv.ne'
   have hrpow : v * (u / v) ^ b = u ^ b * v ^ (1 - b) := by
     rw [div_eq_inv_mul, mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow b hv, mul_comm]
   calc a * (u * log u) + (1 - a) * (v * log v) = v * jensenShannonFun a (u / v) := by
         rw [jensenShannonFun_def, hsum, log_inv]
         have hvv : v * v⁻¹ = 1 := mul_inv_cancel₀ hv.ne'
-        have huv : v * (u / v * log (u / v)) = u * log (u / v) := by field_simp
-        linear_combination -log v * hvv - a * huv - a * hlog + log v * h
+        have hmul := mul_normalized_mul_log v u hv.ne'
+        rw [← div_eq_inv_mul] at hmul
+        linear_combination -log v * hvv - a * hmul + log v * h
     _ ≤ _ := hx
     _ = _ := by
         have huv : v * (u / v) = u := mul_div_cancel₀ u hv.ne'

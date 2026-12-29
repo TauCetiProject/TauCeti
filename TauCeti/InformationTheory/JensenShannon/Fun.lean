@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 The Jensen–Shannon divergence of weight `a ∈ [0, 1]` compares two measures through the function
 `x ↦ a x log x - (a x + 1 - a) log (a x + 1 - a)` of their density. This file computes its first two
-derivatives, deduces that it is convex, and compares it with the functions
+derivatives, deduces that it is convex on `[0, ∞)`, and compares it there with the functions
 `x ↦ b x + 1 - b - x ^ b` of the Hellinger integrals of order `b ∈ (0, 1)`.
 
 Both functions vanish at `1` together with their derivatives, so an inequality between second
@@ -79,9 +79,8 @@ theorem continuous_jensenShannonFun (a : ℝ) : Continuous (jensenShannonFun a) 
 
 private lemma mul_add_one_sub_pos (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hx : 0 < x) :
     0 < a * x + (1 - a) := by
-  rcases ha0.eq_or_lt with rfl | ha0
-  · simp
-  · exact add_pos_of_pos_of_nonneg (mul_pos ha0 hx) (sub_nonneg.mpr ha1)
+  simpa [smul_eq_mul] using
+    convex_Ioi (0 : ℝ) hx one_pos ha0 (sub_nonneg.mpr ha1) (add_sub_cancel a 1)
 
 private lemma hasDerivAt_mul_add_one_sub (a x : ℝ) :
     HasDerivAt (fun y ↦ a * y + (1 - a)) a x := by
@@ -154,7 +153,7 @@ private lemma div_mul_le_mul_rpow (ha0 : 0 < a) (ha1 : a < 1) (hb0 : 0 < b) (hb1
 
 /-- **Comparison with the Hellinger functions.** For `a ∈ [0, 1]` and `b ∈ (0, 1)`, the
 Jensen–Shannon function of weight `a` is at most a constant times the function
-`x ↦ b x + (1 - b) - x ^ b`. -/
+`x ↦ b x + (1 - b) - x ^ b` on `[0, ∞)`. -/
 theorem jensenShannonFun_le (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 < b) (hb1 : b < 1) (hx : 0 ≤ x) :
     jensenShannonFun a x ≤ (1 - a) ^ (1 - b) * a ^ b / (b ^ (1 - b) * (1 - b) ^ b) *
       (b * x + (1 - b) - x ^ b) := by
