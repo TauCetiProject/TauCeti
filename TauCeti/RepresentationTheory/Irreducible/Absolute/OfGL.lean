@@ -109,22 +109,14 @@ theorem isAbsolutelyIrreducible_ofGL_map_iff {K : Type*} [Field K] [Algebra k K]
   exact and_congr_right fun _ ↦ span_range_map_algebraMap_eq_top_iff
 
 /-- **Absolute irreducibility is invariant under conjugation.** For `P ∈ GL(n, k)`, the
-representation `g ↦ P ρ(g) P⁻¹` is absolutely irreducible exactly when `ρ` is: conjugation by `P`
-is a linear automorphism of `M_n(k)`, so it preserves spanning. -/
+representation `g ↦ P ρ(g) P⁻¹` is absolutely irreducible exactly when `ρ` is, because `P` is an
+equivalence between the two. -/
 @[simp]
 theorem isAbsolutelyIrreducible_ofGL_conj_iff {ρ : G →* GL n k} (P : GL n k) :
     (ofGL ((MulAut.conj P : GL n k →* GL n k).comp ρ)).IsAbsolutelyIrreducible ↔
-      (ofGL ρ).IsAbsolutelyIrreducible := by
-  simp only [isAbsolutelyIrreducible_ofGL_iff]
-  refine and_congr_right fun _ ↦ ?_
-  have hrange :
-      Set.range (fun g ↦ (((MulAut.conj P : GL n k →* GL n k).comp ρ) g : Matrix n n k)) =
-      (GeneralLinearGroup.innerAut P).toLinearEquiv.toLinearMap ''
-        Set.range fun g ↦ (ρ g : Matrix n n k) := by
-    rw [← Set.range_comp]
-    refine congrArg Set.range (funext fun g ↦ ?_)
-    simp [GeneralLinearGroup.innerAut_apply]
-  rw [hrange, Submodule.span_image, Submodule.map_eq_top_iff]
+      (ofGL ρ).IsAbsolutelyIrreducible :=
+  (P.ofGLIntertwiner (ρ := ρ) (σ := (MulAut.conj P : GL n k →* GL n k).comp ρ)
+    fun g ↦ by simp).isAbsolutelyIrreducible_iff.symm
 
 /-- **Absolute irreducibility is irreducibility over an algebraic closure.** For an algebraically
 closed extension `K` of `k`, the representation `ofGL ρ` is absolutely irreducible exactly when its

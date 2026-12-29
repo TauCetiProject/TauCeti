@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Solvable
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 
 /-!
 # Checks for the image hypotheses on residual representations
@@ -32,6 +33,8 @@ These examples test the image hypotheses `MonoidHom.HasBigImage` and
   not cyclotomically absolutely irreducible at `p`.
 * The hypotheses apply to representations of `Field.absoluteGaloisGroup F`, which is
   `Gal(F^alg/F)`.
+* For a prime `p ≥ 5` a big image in rank two is nonsolvable, and big image can be checked after
+  inflation and after a field extension of the coefficients.
 
 ## References
 
@@ -130,5 +133,21 @@ example {F k : Type*} [Field F] [Field k] {p : ℕ} [NeZero p]
     {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} (h : ¬ Group.IsSolvable ρbar.range) :
     ρbar.IsCyclotomicAbsIrred p :=
   isCyclotomicAbsIrred_of_not_isSolvable_range (by simp) h
+
+/-- For a prime `p ≥ 5` the group `SL₂(𝔽_p)` is perfect, so a big image in rank two is
+nonsolvable. -/
+example {G k : Type*} [Group G] [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (hp : 5 ≤ p)
+    {ρ : G →* GL (Fin 2) k} (h : ρ.HasBigImage p) : ¬ Group.IsSolvable ρ.range :=
+  have : Group.IsPerfect (SpecialLinearGroup (Fin 2) (ZMod p)) :=
+    ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard (by rw [Nat.card_zmod]; omega)⟩
+  h.not_isSolvable_range
+
+/-- Big image of a representation of `Gal(L/F)` over `k` can be checked after inflation to a larger
+group and over an extension of `k`. -/
+example {G H k K : Type*} [Group G] [Group H] [Field k] [Field K] [Algebra k K] {p : ℕ}
+    [CharP k p] [CharP K p] {ρ : G →* GL (Fin 2) k} {f : H →* G} (hf : Function.Surjective f) :
+    ((GeneralLinearGroup.map (algebraMap k K)).comp (ρ.comp f)).HasBigImage p ↔
+      ρ.HasBigImage p := by
+  simp [hf, (algebraMap k K).injective]
 
 end TauCeti.Examples.NumberTheory.GaloisRepresentation.ImageHypotheses

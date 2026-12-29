@@ -8,15 +8,17 @@ module
 public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.GroupTheory.IsPerfect
+public import Mathlib.GroupTheory.Solvable
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
 import TauCeti.GroupTheory.IsPerfect
-import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.Matrix.Spanning
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Solvable
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Span
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.GaloisRepresentation.NonsolvableImage
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Restriction
 import TauCeti.RepresentationTheory.SolvableImage
@@ -44,12 +46,15 @@ Condition (1) is stated for `G_F`, and not for the Galois group of an arbitrary 
 through which `ρbar` factors, because such an `L` need not contain the `p`-th roots of unity. The
 three conditions are not interchangeable, and this file records how they are related. In rank two, a
 nonsolvable image gives cyclotomic absolute irreducibility, because `F(ζ_p) / F` is abelian
-(`MonoidHom.isCyclotomicAbsIrred_of_not_isSolvable_range`). For a prime `p ≥ 5`, `SL_n(𝔽_p)` is
-perfect, so in every rank `n ≥ 2` a big image is nonsolvable
+(`MonoidHom.isCyclotomicAbsIrred_of_not_isSolvable_range`). Big image survives restriction to a
+normal subgroup of index prime to `p` (`MonoidHom.HasBigImage.comp_subtype_of_coprime_index`), such
+as `G_{F(ζ_p)}`, so in every positive rank and for every prime `p` a big image gives cyclotomic
+absolute irreducibility (`MonoidHom.HasBigImage.isCyclotomicAbsIrred`). When `SL_n(𝔽_p)` is perfect,
+as it is for `p ≥ 5` and for `n ≥ 3`, a big image of rank `n ≥ 2` is moreover nonsolvable
 (`MonoidHom.HasBigImage.not_isSolvable_range`), and big image survives restriction to a subgroup
-containing the commutator subgroup (`MonoidHom.HasBigImage.comp_subtype`). Hence in every positive
-rank a big image gives cyclotomic absolute irreducibility
-(`MonoidHom.HasBigImage.isCyclotomicAbsIrred`), and in rank two it satisfies all three conditions.
+containing a term of the derived series, such as the subgroup fixing a solvable extension
+(`MonoidHom.HasBigImage.comp_subtype_of_derivedSeries_le`). In particular, in rank two and for
+`p ≥ 5` a big image satisfies all three conditions.
 For `p = 2` the field `F(ζ_2)` is `F`, and condition (1) is plain absolute irreducibility
 (`MonoidHom.isCyclotomicAbsIrred_two_iff`). Condition (1) is inherited by the subgroups between
 `G_{F(ζ_p)}` and `G_F`
@@ -66,7 +71,9 @@ canonically, but for `n ≥ 2` the group `SL_n(𝔽_p)` is not normal in `GL_n(k
 A big image gives absolute irreducibility in every positive rank and every characteristic
 (`MonoidHom.HasBigImage.isAbsolutelyIrreducible`), and its order is a multiple of the order of
 `SL_n(𝔽_p)` (`MonoidHom.HasBigImage.natCard_dvd`). Big image is kept by a change of coefficients
-(`MonoidHom.HasBigImage.map`) and passes from `ρ.comp f` to `ρ` (`MonoidHom.HasBigImage.of_comp`).
+(`MonoidHom.HasBigImage.map`), and reflected by an injective one (`MonoidHom.hasBigImage_map_iff`).
+It passes from `ρ.comp f` to `ρ` (`MonoidHom.HasBigImage.of_comp`), and is unchanged by inflation
+along a surjective `f` (`MonoidHom.hasBigImage_comp_surjective_iff`).
 
 ## Main definitions
 
@@ -89,15 +96,19 @@ A big image gives absolute irreducibility in every positive rank and every chara
   cyclotomic absolute irreducibility.
 * `MonoidHom.hasBigImage_iff`: `ρ` has big image exactly when every matrix of `SL_n(𝔽_p)`, read
   in `M_n(R)`, is a value of `ρ`.
-* `MonoidHom.HasBigImage.map` and `MonoidHom.HasBigImage.of_comp`: change of coefficients and of
-  the group.
+* `MonoidHom.HasBigImage.map` and `MonoidHom.hasBigImage_map_iff`: change of coefficients.
+* `MonoidHom.HasBigImage.of_comp` and `MonoidHom.hasBigImage_comp_surjective_iff`: change of the
+  group.
 * `MonoidHom.HasBigImage.isAbsolutelyIrreducible`: a big image is absolutely irreducible.
 * `MonoidHom.HasBigImage.natCard_dvd`: `#SL_n(𝔽_p)` divides the order of a big image.
-* `MonoidHom.HasBigImage.not_isSolvable_range`: for a prime `p ≥ 5` and `n ≥ 2`, a big image is
-  nonsolvable.
-* `MonoidHom.HasBigImage.comp_subtype` and `MonoidHom.HasBigImage.isCyclotomicAbsIrred`: for a
-  prime `p ≥ 5`, big image passes to subgroups containing the commutator subgroup and, over a
-  field, gives cyclotomic absolute irreducibility.
+* `MonoidHom.HasBigImage.not_isSolvable_range`: if `SL_n(𝔽_p)` is perfect and `n ≥ 2`, a big image
+  is nonsolvable.
+* `MonoidHom.HasBigImage.comp_subtype_of_derivedSeries_le`: if `SL_n(𝔽_p)` is perfect, big image
+  passes to subgroups containing a term of the derived series.
+* `MonoidHom.HasBigImage.comp_subtype_of_coprime_index`: big image passes to normal subgroups of
+  index prime to `p`.
+* `MonoidHom.HasBigImage.isCyclotomicAbsIrred`: over a field of positive characteristic, big image
+  gives cyclotomic absolute irreducibility.
 
 ## References
 
@@ -158,6 +169,15 @@ theorem HasBigImage.of_comp {H : Type*} [Group H] {f : H →* G} (h : (ρ.comp f
     ρ.HasBigImage p :=
   h.trans ((MonoidHom.range_comp ρ f).trans_le (Subgroup.map_le_range ρ _))
 
+/-- **Big image is invariant under inflation**: precomposing `ρ` with a surjective homomorphism does
+not change its image. For example, a representation of `Gal(L/F)` has big image exactly when its
+inflation to the absolute Galois group of `F` does. -/
+@[simp]
+theorem hasBigImage_comp_surjective_iff {H : Type*} [Group H] (f : H →* G)
+    (hf : Function.Surjective f) : (ρ.comp f).HasBigImage p ↔ ρ.HasBigImage p := by
+  rw [hasBigImage_def, hasBigImage_def, MonoidHom.range_comp, MonoidHom.range_eq_top.2 hf,
+    ← MonoidHom.range_eq_map]
+
 /-- **Big image is kept by a change of coefficients** to another ring of characteristic `p`. -/
 theorem HasBigImage.map {S : Type*} [CommRing S] [CharP S p] (f : R →+* S)
     (h : ρ.HasBigImage p) : ((GeneralLinearGroup.map f).comp ρ).HasBigImage p := by
@@ -167,6 +187,21 @@ theorem HasBigImage.map {S : Type*} [CommRing S] [CharP S p] (f : R →+* S)
   rw [MonoidHom.comp_apply, GeneralLinearGroup.val_map_apply, hg, Matrix.map_map]
   exact congrArg (fun φ : ZMod p →+* S ↦ (A : Matrix n n (ZMod p)).map φ)
     (Subsingleton.elim (f.comp (ZMod.castHom (dvd_refl p) R)) _)
+
+/-- **Big image descends along an injective change of coefficients.** For an injective ring
+homomorphism `f : R → S`, such as a field extension, `ρ` has big image exactly when its extension of
+coefficients to `S` does. -/
+@[simp]
+theorem hasBigImage_map_iff {S : Type*} [CommRing S] [CharP S p] {f : R →+* S}
+    (hf : Function.Injective f) :
+    ((GeneralLinearGroup.map f).comp ρ).HasBigImage p ↔ ρ.HasBigImage p := by
+  refine ⟨fun h ↦ hasBigImage_iff.2 fun A ↦ ?_, HasBigImage.map f⟩
+  obtain ⟨g, hg⟩ := hasBigImage_iff.1 h A
+  refine ⟨g, Matrix.map_injective hf ?_⟩
+  beta_reduce
+  rw [← GeneralLinearGroup.val_map_apply, ← MonoidHom.comp_apply, hg, Matrix.map_map]
+  exact congrArg (fun φ : ZMod p →+* S ↦ (A : Matrix n n (ZMod p)).map φ)
+    (Subsingleton.elim _ (f.comp (ZMod.castHom (dvd_refl p) R)))
 
 /-- **A big image has order divisible by `#SL_n(𝔽_p)`.** When the image of `ρ` is infinite both
 sides of the divisibility are read with `Nat.card`, and the statement is trivial. -/
@@ -179,21 +214,19 @@ theorem HasBigImage.natCard_dvd (h : ρ.HasBigImage p) :
     (SpecialLinearGroup.mapGL_injective (n := n) (R := ZMod p) (S := R))).toEquiv]
   exact Subgroup.card_dvd_of_le h
 
-/-- **For a prime `p ≥ 5` a big image of rank at least two is not solvable**, because
-`SL_n(𝔽_p)` is then perfect and nontrivial. -/
-theorem HasBigImage.not_isSolvable_range [Fact p.Prime] [Nontrivial n] (hp : 5 ≤ p)
-    (h : ρ.HasBigImage p) : ¬ Group.IsSolvable ρ.range := by
+/-- **A big image of rank at least two is not solvable** when `SL_n(𝔽_p)` is perfect. This is the
+case for `p ≥ 5` (`Matrix.SpecialLinearGroup.commutator_eq_top_of_four_le_natCard`) and, in rank at
+least three, for every prime `p`
+(`Matrix.SpecialLinearGroup.commutator_eq_top_of_three_le_card`). -/
+theorem HasBigImage.not_isSolvable_range [Group.IsPerfect (SpecialLinearGroup n (ZMod p))]
+    [Nontrivial n] [Nontrivial R] (h : ρ.HasBigImage p) : ¬ Group.IsSolvable ρ.range := by
   let _ : Algebra (ZMod p) R := ZMod.algebra R p
   have : FaithfulSMul (ZMod p) R :=
     (faithfulSMul_iff_algebraMap_injective _ _).2 (ZMod.castHom_injective R)
-  have : Group.IsPerfect (SpecialLinearGroup n (ZMod p)) :=
-    ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard (by rw [Nat.card_zmod]; omega)⟩
-  -- A transvection is a nontrivial element of `SL_n(𝔽_p)`.
+  have : Nontrivial (ZMod p) := (ZMod.castHom (dvd_refl p) R).domain_nontrivial
   have : Nontrivial (SpecialLinearGroup n (ZMod p)) := by
     obtain ⟨i, j, hij⟩ := exists_pair_ne n
-    refine ⟨⟨⟨transvection i j 1, det_transvection_of_ne i j hij 1⟩, 1, fun he ↦ ?_⟩⟩
-    have := congrArg (fun A : SpecialLinearGroup n (ZMod p) ↦ (A : Matrix n n (ZMod p)) i j) he
-    simp [transvection, hij] at this
+    exact (SpecialLinearGroup.transvection_injective hij).nontrivial
   intro hs
   -- `SL_n(𝔽_p)` embeds in the image of `ρ`, so it would be solvable.
   exact Group.IsPerfect.not_isSolvable (SpecialLinearGroup n (ZMod p))
@@ -202,19 +235,46 @@ theorem HasBigImage.not_isSolvable_range [Fact p.Prime] [Nontrivial n] (hp : 5 �
       ((Subgroup.inclusion_injective h).comp
         (MonoidHom.rangeRestrict_injective_iff.2 SpecialLinearGroup.mapGL_injective)))
 
-/-- **Big image passes to subgroups containing the commutator subgroup** for a prime `p ≥ 5`:
-the perfect group `SL_n(𝔽_p)` lies in the image of the commutator subgroup. For example, the
-subgroup of a Galois group fixing an abelian extension contains the commutator subgroup. -/
-theorem HasBigImage.comp_subtype [Fact p.Prime] (hp : 5 ≤ p) {N : Subgroup G}
-    (hN : commutator G ≤ N) (h : ρ.HasBigImage p) : (ρ.comp N.subtype).HasBigImage p := by
+/-- **Big image passes to subgroups containing a term of the derived series** when `SL_n(𝔽_p)` is
+perfect, because `SL_n(𝔽_p)` then lies in the image of every term of the derived series. For
+example, the subgroup of a Galois group fixing a solvable extension contains such a term. -/
+theorem HasBigImage.comp_subtype_of_derivedSeries_le
+    [Group.IsPerfect (SpecialLinearGroup n (ZMod p))] {N : Subgroup G} {m : ℕ}
+    (hN : Subgroup.derivedSeries G m ≤ N) (h : ρ.HasBigImage p) :
+    (ρ.comp N.subtype).HasBigImage p := by
   let _ : Algebra (ZMod p) R := ZMod.algebra R p
-  have : Group.IsPerfect (SpecialLinearGroup n (ZMod p)) :=
-    ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard (by rw [Nat.card_zmod]; omega)⟩
   have : Group.IsPerfect
       (SpecialLinearGroup.mapGL R : SpecialLinearGroup n (ZMod p) →* GL n R).range :=
     Group.IsPerfect.range _
   rw [hasBigImage_def, ← MonoidHom.map_range, N.range_subtype]
-  exact (Group.IsPerfect.le_map_commutator h).trans (Subgroup.map_mono hN)
+  exact (Group.IsPerfect.le_map_derivedSeries h m).trans (Subgroup.map_mono hN)
+
+/-- **Big image passes to normal subgroups of index prime to `p`**, in every rank and every
+characteristic. The group `SL_n(𝔽_p)` is generated by transvections, and each of them is the
+`N.index`-th power of another one, because `N.index` is invertible modulo `p`. For example, the
+subgroup fixing the `p`-th roots of unity has index prime to `p`. -/
+theorem HasBigImage.comp_subtype_of_coprime_index {N : Subgroup G} [N.Normal]
+    (hN : N.index.Coprime p) (h : ρ.HasBigImage p) : (ρ.comp N.subtype).HasBigImage p := by
+  let _ : Algebra (ZMod p) R := ZMod.algebra R p
+  rw [hasBigImage_def, ← MonoidHom.map_range, N.range_subtype]
+  -- `SL_n(ℤ)` is generated by transvections and maps onto `SL_n(ℤ/p)`.
+  let π := SpecialLinearGroup.map (n := n) (Int.castRingHom (ZMod p))
+  suffices hπ : (⊤ : Subgroup (SpecialLinearGroup n ℤ)) ≤
+      (N.map ρ).comap ((SpecialLinearGroup.mapGL R).comp π) by
+    rintro _ ⟨A, rfl⟩
+    obtain ⟨B, rfl⟩ := SpecialLinearGroup.map_intCast_zmod_surjective A
+    exact hπ (Subgroup.mem_top B)
+  rw [← SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top, Subgroup.closure_le]
+  rintro _ ⟨⟨i, j, hij, c⟩, rfl⟩
+  let u := ZMod.unitOfCoprime N.index hN
+  have hpow : π (SpecialLinearGroup.transvection hij c) =
+      SpecialLinearGroup.transvection hij (↑u⁻¹ * (c : ZMod p)) ^ N.index := by
+    have hu : (N.index : ZMod p) = u := (ZMod.coe_unitOfCoprime _ hN).symm
+    rw [SpecialLinearGroup.map_transvection, SpecialLinearGroup.transvection_pow, nsmul_eq_mul,
+      hu, Units.mul_inv_cancel_left, eq_intCast]
+  obtain ⟨g, hg⟩ := h ⟨SpecialLinearGroup.transvection hij (↑u⁻¹ * (c : ZMod p)), rfl⟩
+  refine ⟨g ^ N.index, N.pow_index_mem g, ?_⟩
+  rw [TransvectionStruct.toSpecialLinearGroup_mk, MonoidHom.comp_apply, hpow, map_pow, map_pow, hg]
 
 /-- **A big image is absolutely irreducible**, in every positive rank and every characteristic:
 the matrices of `SL_n(𝔽_p)` span `M_n(𝔽_p)`, hence their images span `M_n(k)`. -/
@@ -330,21 +390,18 @@ theorem isCyclotomicAbsIrred_of_not_isSolvable_range [NeZero p] (hn : Fintype.ca
   exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_not_isSolvable_range_asGroupHom hV _
     ((isSolvable_range_asGroupHom_ofGL_iff ρbar).not.mpr h)
 
-/-- **Big image gives cyclotomic absolute irreducibility for `p ≥ 5`**, in every positive rank.
-The field generated by the `p`-th roots of unity is abelian over `F`, so the subgroup fixing it
-contains the commutator subgroup and still has big image. This is the passage from the image
+/-- **Big image gives cyclotomic absolute irreducibility**, in every positive rank and every
+positive characteristic. The subgroup fixing the `p`-th roots of unity is normal of index prime to
+`p`, so it still has big image. For `p ≥ 5` in rank two this is the passage from the image
 hypothesis of Gee's argument to that of Khare–Wintenberger's. -/
-theorem HasBigImage.isCyclotomicAbsIrred [CharP k p] [Nonempty n] (hp : 5 ≤ p)
+theorem HasBigImage.isCyclotomicAbsIrred [CharP k p] [NeZero p] [Nonempty n]
     (h : ρbar.HasBigImage p) : ρbar.IsCyclotomicAbsIrred p := by
-  have : NeZero p := ⟨by omega⟩
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right (by omega)⟩
-  have := isAbelianGalois_adjoin_nth_roots F (M := AlgebraicClosure F) p
-  -- The subgroup fixing the abelian extension `F(ζ_p)` is the kernel of restriction to it.
-  have hN : commutator Gal(AlgebraicClosure F/F) ≤
-      (adjoin F {x : AlgebraicClosure F | x ^ p = 1}).fixingSubgroup :=
-    restrictNormalHom_ker (adjoin F {x : AlgebraicClosure F | x ^ p = 1}) ▸
-      Group.Abelianization.commutator_le_ker (AlgEquiv.restrictNormalHom _)
-  exact (h.comp_subtype hp hN).isAbsolutelyIrreducible
+  have hp : p.Prime := (CharP.char_is_prime_or_zero k p).resolve_right (NeZero.ne p)
+  have : (adjoin F {x : AlgebraicClosure F | x ^ p = 1}).fixingSubgroup.Normal := by
+    rw [fixingSubgroup_adjoin_nth_roots_eq_ker]
+    infer_instance
+  exact (h.comp_subtype_of_coprime_index
+    (coprime_index_fixingSubgroup_adjoin_nth_roots hp)).isAbsolutelyIrreducible
 
 end Cyclotomic
 

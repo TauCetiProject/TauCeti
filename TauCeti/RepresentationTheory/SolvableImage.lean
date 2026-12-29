@@ -163,6 +163,7 @@ variable [CommSemiring k] {n : Type*} [Fintype n] [DecidableEq n]
 /-- The image of the representation `ofGL ρ` of a matrix representation `ρ : G →* GL_n(k)` is
 solvable exactly when the image of `ρ` in `GL_n(k)` is: the two images correspond under the
 isomorphism of `GL_n(k)` with the automorphisms of `kⁿ`. -/
+@[simp]
 theorem isSolvable_range_asGroupHom_ofGL_iff (ρ : G →* GL n k) :
     Group.IsSolvable (ofGL ρ).asGroupHom.range ↔ Group.IsSolvable ρ.range := by
   let e : GL n k →* ((n → k) →ₗ[k] n → k)ˣ := Units.map Matrix.toLinAlgEquiv'.toMonoidHom
