@@ -12,9 +12,9 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 /-!
 # Derived limits of derived complete objects
 
-* `TauCeti.derivedComplete_derivedLimit` proves that derived completeness passes from the stages
-  of a tower to its derived limit. The fibre triangle reduces this to completeness of the
-  product complex, which can be checked on cohomology since products of modules are exact.
+* `DerivedCategory.derivedComplete_derivedLimit` proves that derived completeness passes from
+  the stages of a tower to its derived limit. The fibre triangle reduces this to completeness
+  of the product complex, which can be checked on cohomology since products of modules are exact.
 
 ## References
 
@@ -24,11 +24,11 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 
 public section
 
-open CategoryTheory DerivedCategory Opposite
+open CategoryTheory Opposite TauCeti
 
 universe w w' u
 
-namespace TauCeti
+namespace DerivedCategory
 
 open ModuleTower
 
@@ -63,4 +63,4 @@ theorem derivedComplete_derivedLimit {I : Ideal R} (M : DerivedCategory (ModuleT
     ((derivedComplete I).ext_of_isTriangulatedClosed₁ _
       (homotopyLimitTriangle_distinguished K) hK hK)
 
-end TauCeti
+end DerivedCategory
