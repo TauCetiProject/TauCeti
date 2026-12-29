@@ -268,34 +268,28 @@ theorem exists_compactInduction_directSum_surjective
       Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
   classical
   have := Fintype.ofFinite ι
-  -- The projection to the summand `τ i`.
-  let c (i : ι) : IntertwiningMap (directSum τ) (τ i) :=
-    (DirectSum.component A ι W i).intertwiningMap_of_isIntertwiningMap _ _ fun h w ↦ by
-      rw [directSum_apply, ← DirectSum.apply_eq_component, ← DirectSum.apply_eq_component,
-        DirectSum.lmap_apply]
-  have hc (i : ι) (w : ⨁ i, W i) : c i w = w i := (DirectSum.apply_eq_component A w i).symm
   -- `P` is the sum of the maps `p i` on the components, so it is `p i` on `c-Ind_H^G (τ i)`.
   let P : IntertwiningMap (directSum τ).compactInduction.toRepresentation (directSum ρ) :=
-    ∑ i, (IntertwiningMap.lof ρ i).comp ((p i).comp (compactInductionMap (c i)))
+    ∑ i, (IntertwiningMap.lof ρ i).comp ((p i).comp (compactInductionMap (.component τ i)))
   have hP (i : ι) (v) :
       P (compactInductionMap (.lof τ i) v) = IntertwiningMap.lof ρ i (p i v) := by
-    have hself : compactInductionMap (c i) (compactInductionMap (.lof τ i) v) = v := by
+    have hself : compactInductionMap (.component τ i) (compactInductionMap (.lof τ i) v) = v := by
       ext g
-      simp [hc, DirectSum.lof_eq_of]
+      simp [DirectSum.lof_eq_of]
     have hne (j : ι) (hj : j ≠ i) :
-        compactInductionMap (c j) (compactInductionMap (.lof τ i) v) = 0 := by
+        compactInductionMap (.component τ j) (compactInductionMap (.lof τ i) v) = 0 := by
       ext g
-      simp [hc, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hj]
+      simp [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hj]
     simp only [P, IntertwiningMap.sum_apply, IntertwiningMap.comp_apply]
     rw [Finset.sum_eq_single i (fun j _ hj ↦ by rw [hne j hj, map_zero, map_zero]) (by simp), hself]
   refine ⟨P, IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof hp hpk
     (f := fun i ↦ compactInductionMap (.lof τ i)) (fun z ↦ ?_) hP⟩
   -- A vector of `c-Ind_H^G (⊕ τ i)` is the sum of its components.
   refine ⟨∑ i, DirectSum.lof A ι (fun i ↦ (τ i).compactInduction.toSubmodule) i
-    (compactInductionMap (c i) z), ?_⟩
+    (compactInductionMap (.component τ i) z), ?_⟩
   simp_rw [map_sum, IntertwiningMap.directSumToModule_lof]
   ext g : 3
-  simp [hc, DirectSum.lof_eq_of, DirectSum.sum_univ_of]
+  simp [DirectSum.lof_eq_of, DirectSum.sum_univ_of]
 
 end DirectSum
 
