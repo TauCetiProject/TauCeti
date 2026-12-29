@@ -68,7 +68,7 @@ theorem exists_measure_of_truncated_nonneg [Countable ι] {K : Set (ι → ℝ)}
     ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧ ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ m →
       Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  obtain ⟨μ, hμK, hμ⟩ := hK.isClosed.exists_measure_of_isAdapted (restrictTotalDegree ι ℝ m)
+  obtain ⟨μ, hμK, hμ⟩ := exists_measure_of_isAdapted (K := K) (restrictTotalDegree ι ℝ m)
     (isAdapted_of_one_mem ⟨1, (mem_restrictTotalDegree ι _ _).2 (by simp), map_one
       (toContinuousMapOnAlgHom K)⟩) L (fun p hp ↦ hL p ((mem_restrictTotalDegree ι _ _).1 hp))
   exact ⟨μ, hμK, fun p hp ↦ hμ p ((mem_restrictTotalDegree ι _ _).2 hp)⟩

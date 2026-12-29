@@ -27,9 +27,11 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
-* `IsClosed.exists_measure_of_isAdapted` gives a measure carried by `K` that represents `L` on
+* `TauCeti.exists_measure_of_isAdapted` gives a measure carried by `K` that represents `L` on
   a polynomial subspace `P` whose restrictions to `K` are adapted. It suffices to test `L` on
   polynomials in `P` that are nonnegative on `K`.
+* `IsClosed.stochel`: a functional has a representing measure on a closed set if and only if
+  each even-degree truncation has one.
 * `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
   set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
 * `TauCeti.IsMomentFunctional.mono`, `TauCeti.IsMomentFunctional.nonneg`: a `K`-moment functional
@@ -51,7 +53,7 @@ space `K`.
 * E. K. Haviland, *On the momentum problem for distribution functions in more than one dimension.
   II*, Amer. J. Math. 58 (1936), 164–168.
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, 2017,
-  Definition 1.2 (p. 14) and Theorem 1.12 (p. 17).
+  Definition 1.2 (p. 14), Theorem 1.12 (p. 17) and Theorem 17.7 (p. 419).
 -/
 
 public section
@@ -143,11 +145,11 @@ theorem isAdapted_range_toContinuousMapOnAlgHom [Finite ι] (hK : IsClosed K) :
   rw [Function.comp_apply, toContinuousMapOnAlgHom_apply]
   simp
 
-/-- Let `ι` be countable and `K ⊆ ℝ^ι` closed and locally compact. Suppose the restrictions
+/-- Let `ι` be countable and `K ⊆ ℝ^ι` locally compact. Suppose the restrictions
 of a polynomial subspace `P` to `K` form an adapted subspace of `C(K, ℝ)`. If a linear functional
 `L` is nonnegative on every `p ∈ P` that is nonnegative on `K`, then there is a measure `μ`
 carried by `K` such that every `p ∈ P` is integrable with `∫ p dμ = L p`. -/
-theorem _root_.IsClosed.exists_measure_of_isAdapted [Countable ι] (hK : IsClosed K)
+theorem exists_measure_of_isAdapted [Countable ι]
     [LocallyCompactSpace K] (P : Submodule ℝ (MvPolynomial ι ℝ))
     (hE : IsAdapted (P.map (toContinuousMapOnAlgHom K).toLinearMap))
     (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ)
@@ -176,7 +178,11 @@ theorem _root_.IsClosed.exists_measure_of_isAdapted [Countable ι] (hK : IsClose
     obtain ⟨p, rfl⟩ := res.surjective_rangeRestrict f
     rw [hL']
     exact hL _ p.property fun x hx ↦ by simpa [hres] using hf ⟨x, hx⟩
-  have he := MeasurableEmbedding.subtypeVal hK.measurableSet
+  have hK : MeasurableSet K := by
+    obtain ⟨S, hS, hUnion⟩ :=
+      (isSigmaCompact_iff_sigmaCompactSpace (s := K)).mpr inferInstance
+    exact hUnion ▸ MeasurableSet.iUnion fun n ↦ (hS n).measurableSet
+  have he := MeasurableEmbedding.subtypeVal hK
   refine ⟨μ.map (↑), by simp [he.map_apply], fun p hp ↦ ?_⟩
   obtain ⟨hi, hint⟩ := hμ (res.rangeRestrict ⟨p, hp⟩)
   rw [hL'] at hint
@@ -190,9 +196,22 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
     (∀ p : MvPolynomial ι ℝ, (∀ x ∈ K, 0 ≤ eval x p) → 0 ≤ L p) ↔ IsMomentFunctional K L := by
   refine ⟨fun hL ↦ ?_, fun h p hp ↦ h.nonneg hp⟩
   have : LocallyCompactSpace K := hK.isClosedEmbedding_subtypeVal.locallyCompactSpace
-  obtain ⟨μ, hμK, hμ⟩ := hK.exists_measure_of_isAdapted ⊤
+  obtain ⟨μ, hμK, hμ⟩ := exists_measure_of_isAdapted (K := K) ⊤
     (by rw [Submodule.map_top]; exact isAdapted_range_toContinuousMapOnAlgHom hK)
     L (fun p _ ↦ hL p)
   exact ⟨μ, hμK, fun p ↦ hμ p trivial⟩
+
+/-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
+closed set if and only if each even-degree truncation does. The measures need not be
+compatible across degrees. -/
+theorem _root_.IsClosed.stochel [Finite ι] (hK : IsClosed K) :
+    IsMomentFunctional K L ↔ ∀ n : ℕ, ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
+      ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ 2 * n →
+        Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
+  refine ⟨fun ⟨μ, hμ, hL⟩ _ ↦ ⟨μ, hμ, fun p _ ↦ hL p⟩, fun h ↦ (haviland hK L).mp ?_⟩
+  intro p hp
+  obtain ⟨μ, hμ, hL⟩ := h p.totalDegree
+  rw [← (hL p (by omega)).2]
+  exact integral_nonneg_of_ae (ae_iff.mpr hμ |>.mono hp)
 
 end TauCeti
