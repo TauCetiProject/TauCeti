@@ -45,7 +45,8 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
   element is an element of `L` plus a multiple of `K`
   (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`);
 * `LieAlgebra.ofTwoCocycle.extendLinearMap`: for the same coefficients, the linear map on the
-  extension with given restriction to `L` and given value at `K`;
+  extension with given restriction to `L` and given value at `K`, which is unique
+  (`LieAlgebra.ofTwoCocycle.linearMap_ext`);
 * `LieAlgebra.Extension.ofTwoCocycleEquiv`: the comparison of an extension with abelian kernel
   and a linear section with the model of Mathlib's native `Extension.twoCocycleOf`.
 
@@ -610,13 +611,13 @@ theorem extendLinearMap_centralElement (f : L →ₗ[R] N) (n : N) :
     extendLinearMap c f n (centralElement c) = n := by
   simp [extendLinearMap_apply]
 
-/-- Every linear map on the extension is given by its restriction to `L` and its value at `K`. -/
-@[simp]
-theorem extendLinearMap_eta (g : ofTwoCocycle c →ₗ[R] N) :
-    extendLinearMap c (g ∘ₗ (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R L _)
-      (g (centralElement c)) = g := by
+/-- Linear maps on the central extension of `L` by `R` are equal if they agree on `L` and at the
+central element `K`. -/
+theorem linearMap_ext {g g' : ofTwoCocycle c →ₗ[R] N}
+    (h : ∀ x, g (ofProd c (x, 0)) = g' (ofProd c (x, 0)))
+    (hK : g (centralElement c) = g' (centralElement c)) : g = g' := by
   ext v
   obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd c).surjective v
-  simp [ofProd_eq_add_smul_centralElement c x a]
+  simp [ofProd_eq_add_smul_centralElement c x a, h, hK]
 
 end LieAlgebra.ofTwoCocycle

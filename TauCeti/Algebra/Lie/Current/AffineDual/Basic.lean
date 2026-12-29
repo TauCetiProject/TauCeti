@@ -76,7 +76,7 @@ noncomputable section
 open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
 open LieAlgebra.ofTwoCocycle (centralElement proj inl extendLinearMap extendLinearMap_apply
-  continuous_extendLinearMap)
+  continuous_extendLinearMap continuousLinearMap_ext)
 open scoped TensorProduct LaurentSeries
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -158,12 +158,10 @@ theorem affineFunctional_bijective : Function.Bijective (affineFunctional hκ h�
   have hb := residueFunctional_bijective hκb
   refine ⟨affineFunctional_injective_of_residueFunctional hκ hκs hb.1, fun ℓ ↦ ?_⟩
   obtain ⟨A, hA⟩ := hb.2 (ℓ.comp (inl cκ))
-  refine ⟨(A, ℓ (centralElement cκ)), ContinuousLinearMap.ext fun v ↦ ?_⟩
-  obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
-  have hx : residueProductPairing k L κ A x = ℓ (ofProd cκ (x, 0)) := by
-    simpa using DFunLike.congr_fun hA x
-  rw [affineFunctional_ofProd, LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement cκ x a,
-    map_add, map_smul, smul_eq_mul, mul_comm, hx]
+  refine ⟨(A, ℓ (centralElement cκ)), continuousLinearMap_ext cκ ?_ (by simp)⟩
+  rw [← hA]
+  ext x
+  simp
 
 /-- **The continuous dual of the affine central extension.** If `L` is finitely presented, `κ`
 identifies it with its dual and `k` is discrete, then `(A, c) ↦ (x + a K ↦ Res κ(A, x) dt + a c)`
