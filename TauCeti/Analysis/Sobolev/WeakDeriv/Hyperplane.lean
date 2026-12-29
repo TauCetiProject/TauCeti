@@ -178,8 +178,8 @@ theorem not_hasWeakFDerivOn_sign_smul {E F : Type*} [NormedAddCommGroup E] [Norm
     ¬ HasWeakFDerivOn μ Ω (fun x ↦ (SignType.sign (ℓ x - c) : ℝ) • a) Du := by
   intro h
   -- Translate the jump to the origin and take a scalar component with unit amplitude.
-  let U : Opens E := ⟨(· + x₀) ⁻¹' (Ω : Set E), Ω.isOpen.preimage (continuous_add_const x₀)⟩
-  have hU : (0 : E) ∈ U := Set.mem_preimage.mpr (by simpa using hx₀)
+  let U := Opens.comap (ContinuousMap.addRight x₀) Ω
+  have hU : (0 : E) ∈ U := by simpa [U] using hx₀
   obtain ⟨L, hL⟩ := SeparatingDual.exists_eq_one (R := ℝ) ha
   have hs := ((h.comp_add_right (V := U) (mapsTo_preimage (· + x₀) (Ω : Set E))).clm_comp L).posPart
   -- The positive part of the sign is exactly the open half-space indicator.

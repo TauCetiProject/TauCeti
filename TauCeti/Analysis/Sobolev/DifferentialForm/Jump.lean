@@ -22,9 +22,9 @@ has no weak Fréchet derivative on an open set meeting `x₁ = 0`. On a finite-m
 it represents a closed element of `TauCeti.WpForm` for every `1 ≤ p ≤ ∞`.
 
 The scalar primitive `|⟪n, x⟫ - c|` has weak gradient `sign (⟪n, x⟫ - c) n` by
-`TauCeti.HasWeakFDerivOn.abs`. Symmetry of its distributional second derivatives makes the
-testing integral of the jump proportional to `n♭ ∧ α`. A nonzero coefficient would therefore
-give a weak Fréchet derivative of a scalar jump, excluded by
+`ContinuousLinearMap.hasWeakFDerivOn_abs_sub`. Symmetry of its distributional second derivatives
+makes the testing integral of the jump proportional to `n♭ ∧ α`. A nonzero coefficient would
+therefore give a weak Fréchet derivative of a scalar jump, excluded by
 `TauCeti.not_hasWeakFDerivOn_sign_smul`.
 -/
 
@@ -40,13 +40,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {μ : Measure V} [μ.IsAddHaarMeasure] {Ω : Opens V} {k : ℕ}
   {n : V} {c : ℝ} {α : Covector V k}
 
-private theorem hasWeakFDerivOn_abs_inner_sub (n : V) (c : ℝ) :
-    HasWeakFDerivOn μ Ω (fun x ↦ |⟪n, x⟫ - c|)
-      (fun x ↦ (SignType.sign (⟪n, x⟫ - c) : ℝ) • innerSL ℝ n) := by
-  have h : HasWeakFDerivOn μ Ω (innerSL ℝ n) (fun _ ↦ innerSL ℝ n) :=
-    hasWeakFDerivOn_of_eqOn_continuousLinearMap (Set.eqOn_refl _ _)
-  simpa using (h.sub (hasWeakFDerivOn_const c)).abs
-
 /-- Testing the jump in a frame and multiplying by the normal component of `v` gives the
 scalar directional test in direction `v` times the corresponding coefficient of `n♭ ∧ α`. -/
 private theorem integral_sign_smul_sum (n : V) (c : ℝ) (α : Covector V k) (φ : 𝓓(Ω, ℝ))
@@ -56,7 +49,7 @@ private theorem integral_sign_smul_sum (n : V) (c : ℝ) (α : Covector V k) (φ
         ((SignType.sign (⟪n, x⟫ - c) : ℝ) • α).ofCovector (i.removeNth τ) ∂μ) =
     (∫ x, lineDeriv ℝ (φ : V → ℝ) x v * (SignType.sign (⟪n, x⟫ - c) : ℝ) ∂μ) *
       wedgeCovector n k α.ofCovector τ := by
-  have h := hasWeakFDerivOn_abs_inner_sub (μ := μ) (Ω := Ω) n c
+  have h := (innerSL ℝ n).hasWeakFDerivOn_abs_sub (μ := μ) (Ω := Ω) c
   rw [wedgeCovector_apply_eq_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hi := (h.hasWeakLineDerivOn v).integral_inner_lineDeriv_comm
@@ -79,7 +72,7 @@ theorem hasWeakExtDerivOn_sign_smul_of_wedgeCovector_eq_zero
         ((SignType.sign (0 - c) : ℝ) • α)).hasWeakExtDerivOn
   refine hasWeakExtDerivOn_iff_testFunction.mpr ⟨?_, locallyIntegrableOn_zero, fun φ τ ↦ ?_⟩
   · -- The derivative in the normal direction is the sign times the nonzero factor ⟪n, n⟫.
-    have h := (hasWeakFDerivOn_abs_inner_sub (μ := μ) (Ω := Ω) n c).hasWeakLineDerivOn n
+    have h := ((innerSL ℝ n).hasWeakFDerivOn_abs_sub (μ := μ) (Ω := Ω) c).hasWeakLineDerivOn n
     have hs : LocallyIntegrableOn (fun x ↦ (SignType.sign (⟪n, x⟫ - c) : ℝ)) Ω μ := by
       refine ((locallyIntegrableOn_smul_iff ⟪n, n⟫).mp ?_).resolve_left (inner_self_ne_zero.mpr hn)
       simpa only [Pi.smul_def, smul_apply, innerSL_apply_apply, smul_eq_mul, mul_comm] using
@@ -142,7 +135,7 @@ theorem hasWeakExtDerivOn_sign_smul_iff {x₀ : V} (hx₀ : x₀ ∈ Ω) (hc : �
 open set crossing this hyperplane the result is weakly closed but has no weak Fréchet
 derivative. Taking the first coordinate vectors and `c = 0` gives
 `sign x₁ dx₁ ∧ ⋯ ∧ dxₖ₊₁`. -/
-theorem hasWeakExtDerivOn_sign_smul_ιMulti_and_not_hasWeakFDerivOn
+theorem _root_.LinearIndependent.hasWeakExtDerivOn_sign_smul_ιMulti_and_not_hasWeakFDerivOn
     {v : Fin (k + 1) → V} (hv : LinearIndependent ℝ v) {x₀ : V} (hx₀ : x₀ ∈ Ω)
     (hc : ⟪v 0, x₀⟫ = c) :
     let α := Covector.toCovector (alternatingFormEquiv V (k + 1) (ιMulti ℝ (k + 1) v))
