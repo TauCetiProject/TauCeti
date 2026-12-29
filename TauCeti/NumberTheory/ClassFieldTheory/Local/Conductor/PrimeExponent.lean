@@ -43,7 +43,7 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [IsGalois K L]
   {i p : ℕ}
 
-local instance : Module.Finite K L := finite_of_valuativeExtension K L
+attribute [local instance] finite_of_valuativeExtension
 
 private theorem normResidue_pow_eq_one_of_upperRamificationGroup
     (hG : ∀ σ ∈ upperRamificationGroup K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩,
