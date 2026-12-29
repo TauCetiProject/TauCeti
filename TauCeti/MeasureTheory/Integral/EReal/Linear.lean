@@ -13,33 +13,31 @@ import TauCeti.Topology.Instances.EReal.Affine
 # Linearity of the integral of extended-real functions
 
 The integral `MeasureTheory.erealIntegral μ f` of `f : α → EReal` is `∫⁻ f⁺ - ∫⁻ f⁻`, computed in
-`EReal`, where `⊤ - ⊤ = ⊥`. This file proves that it does not depend on how `f` is written as a
-difference of functions with values in `ℝ≥0∞`, and deduces that it is linear as long as no
-indeterminate form appears in the integrals.
+`EReal`, where `⊤ - ⊤ = ⊥`. This file proves that if `f = u - v` for two almost everywhere
+measurable functions `u` and `v` with values in `ℝ≥0∞`, one of which has finite integral, then the
+integral of `f` is `∫⁻ u - ∫⁻ v`. It deduces that the integral is linear as long as no indeterminate
+form appears in the integrals.
 
-The predicate `MeasureTheory.EIntegrable f μ` says that `f` is almost everywhere measurable and that
-one of `∫⁻ f⁺` and `∫⁻ f⁻` is finite, so that `∫⁻ f⁺ - ∫⁻ f⁻` is not of the form `⊤ - ⊤`. The
-integral of such a function may still be `⊤` or `⊥`.
-
-In the theorems on sums and differences the *functions* may take the forms `⊤ + ⊥` and `⊤ - ⊤`, even
-on a set of positive measure. The conditions bear on the integrals: they must not form `⊤ + ⊥` or
-`⊤ - ⊤`, and one of the two summands, or the function that is subtracted, must be `EIntegrable`. The
-last condition cannot be dropped: if `f` is real-valued and `∫⁻ f⁺ = ∫⁻ f⁻ = ∞`, then `f` and `-f`
-both have integral `⊥`, but the integral of `f + -f = 0` is `0`.
-
-## Main definitions
-
-* `MeasureTheory.EIntegrable`: almost everywhere measurable functions with a positive or a negative
-  part of finite integral.
+In the theorems on sums and differences, the two functions are almost everywhere measurable. They
+may take the forms `⊤ + ⊥`, `⊤ - ⊤` and `⊥ - ⊥`, even on a set of positive measure. The other
+conditions bear on the integrals: for a sum they must not be opposite infinities, for a difference
+they must not be the same infinity, and one of the two summands, or the function that is subtracted,
+must be `EIntegrable`. The last condition cannot be dropped: if `f` is real-valued and
+`∫⁻ f⁺ = ∫⁻ f⁻ = ∞`, then `f` and `-f` both have integral `⊥`, but the integral of `f + -f = 0` is
+`0`.
 
 ## Main statements
 
-* `MeasureTheory.erealIntegral_coe_sub_coe`: the integral of `u - v`, for `u v : α → ℝ≥0∞`, is
-  `∫⁻ u - ∫⁻ v` if one of these two integrals is finite;
+* `MeasureTheory.erealIntegral_coe_sub_coe`: the integral of `u - v`, for almost everywhere
+  measurable `u v : α → ℝ≥0∞`, is `∫⁻ u - ∫⁻ v` if one of these two integrals is finite;
 * `MeasureTheory.erealIntegral_add`, `MeasureTheory.erealIntegral_sub`: the integral of a sum or of
-  a difference;
-* `MeasureTheory.erealIntegral_add_of_ne_bot`: the integral of a sum when neither integral is `⊥`;
-* `MeasureTheory.erealIntegral_coe_mul`: the integral of a real multiple.
+  a difference of almost everywhere measurable functions, under the conditions above;
+* `MeasureTheory.erealIntegral_add_of_ne_bot`: the integral of a sum of almost everywhere measurable
+  functions when neither integral is `⊥`;
+* `MeasureTheory.EIntegrable.add`, `MeasureTheory.EIntegrable.sub`: sums and differences of
+  `EIntegrable` functions are `EIntegrable` if no indeterminate form appears in the integrals;
+* `MeasureTheory.erealIntegral_coe_mul`: the integral of a real multiple of a function with a
+  positive or a negative part of finite integral.
 
 ## Provenance
 
@@ -47,9 +45,9 @@ Adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2025 Gaëtan Serré:
 files `Statlib/ForMathlib/MeasureTheory/Integral/EReal/EIntegrable.lean` and
 `Statlib/ForMathlib/MeasureTheory/Integral/EReal/EIntegral.lean` by Gaëtan Serré and Rémy Degenne,
-declarations `EIntegrable`, `eintegrable_congr`, `EIntegrable.neg`, `EIntegrable.real_const_mul`,
-`eintegral_coe_ennreal`, `eintegral_coe_ennreal_sub`, `eintegral_add`, `eintegral_add'`,
-`eintegral_sub`, `eintegral_sub'`, `eintegral_real_const_mul_of_nonneg`, `eintegral_real_const_mul`.
+declarations `EIntegrable.real_const_mul`, `eintegral_coe_ennreal_sub`, `eintegral_add`,
+`eintegral_add'`, `eintegral_sub`, `eintegral_sub'`, `eintegral_real_const_mul_of_nonneg`,
+`eintegral_real_const_mul`.
 There `EIntegrable` does not include measurability, and `eintegral_add` assumes that the second
 function is `EIntegrable`; here either of the two may be.
 -/
@@ -62,66 +60,11 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → EReal}
 
-/-! ### Integrable extended-real functions -/
-
-/-- An extended-real function is `EIntegrable` if it is almost everywhere measurable and its
-positive or its negative part has finite integral. Its integral `MeasureTheory.erealIntegral μ f`
-may be `⊤` or `⊥`, but it is not of the indeterminate form `⊤ - ⊤`. -/
-structure EIntegrable (f : α → EReal) (μ : Measure α := by volume_tac) : Prop where
-  /-- An `EIntegrable` function is almost everywhere measurable. -/
-  aemeasurable : AEMeasurable f μ
-  /-- One of the two parts of an `EIntegrable` function has finite integral. -/
-  lintegral_ne_top_or : ∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∨ ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞
-
-/-- A measurable function whose integral is not `⊥` is `EIntegrable`. -/
-theorem eintegrable_of_erealIntegral_ne_bot (hf : AEMeasurable f μ) (h : erealIntegral μ f ≠ ⊥) :
-    EIntegrable f μ :=
-  ⟨hf, .inr (erealIntegral_eq_bot_iff.not.1 h)⟩
-
-/-- The integral of a measurable function that is not `EIntegrable` is `⊥`. -/
-theorem erealIntegral_of_not_eintegrable (hf : AEMeasurable f μ) (h : ¬ EIntegrable f μ) :
-    erealIntegral μ f = ⊥ :=
-  not_imp_comm.1 (eintegrable_of_erealIntegral_ne_bot hf) h
-
-theorem EIntegrable.congr (hf : EIntegrable f μ) (h : f =ᵐ[μ] g) : EIntegrable g μ := by
-  refine ⟨hf.aemeasurable.congr h, ?_⟩
-  rw [← lintegral_congr_ae (h.mono fun x hx ↦ congrArg EReal.toENNReal hx),
-    ← lintegral_congr_ae (h.mono fun x hx ↦ congrArg (fun y ↦ (-y).toENNReal) hx)]
-  exact hf.lintegral_ne_top_or
-
-theorem eintegrable_congr (h : f =ᵐ[μ] g) : EIntegrable f μ ↔ EIntegrable g μ :=
-  ⟨fun hf ↦ hf.congr h, fun hg ↦ hg.congr h.symm⟩
-
-/-- A measurable function with values in `ℝ≥0∞` is `EIntegrable`, even if its integral is `∞`. -/
-theorem _root_.AEMeasurable.eintegrable_coe_ennreal {u : α → ℝ≥0∞} (hu : AEMeasurable u μ) :
-    EIntegrable (fun x ↦ (u x : EReal)) μ :=
-  ⟨hu.coe_ereal_ennreal, .inr (by simp only [EReal.toENNReal_neg_coe_ennreal]; simp)⟩
-
-/-- An integrable real function is `EIntegrable`. -/
-theorem Integrable.eintegrable_coe {f : α → ℝ} (hf : Integrable f μ) :
-    EIntegrable (fun x ↦ (f x : EReal)) μ :=
-  eintegrable_of_erealIntegral_ne_bot hf.aemeasurable.coe_real_ereal
-    (by simp [erealIntegral_coe hf])
-
-theorem EIntegrable.neg (hf : EIntegrable f μ) : EIntegrable (-f) μ :=
-  ⟨hf.aemeasurable.neg, by simpa using hf.lintegral_ne_top_or.symm⟩
-
-@[simp]
-theorem eintegrable_neg_iff : EIntegrable (-f) μ ↔ EIntegrable f μ :=
-  ⟨fun h ↦ by simpa using h.neg, .neg⟩
-
 /-! ### Differences of functions with values in `ℝ≥0∞` -/
 
-/-- The integral of a function with values in `ℝ≥0∞` is its lower integral. -/
-@[simp]
-theorem erealIntegral_coe_ennreal (u : α → ℝ≥0∞) :
-    erealIntegral μ (fun x ↦ (u x : EReal)) = ((∫⁻ x, u x ∂μ : ℝ≥0∞) : EReal) := by
-  simp only [erealIntegral_def, EReal.toENNReal_neg_coe_ennreal]
-  simp
-
-/-- **Independence of the decomposition.** The integral of a difference `u - v` of two functions
-with values in `ℝ≥0∞` is `∫⁻ u - ∫⁻ v`, provided that one of these integrals is finite; `u` and `v`
-need not be the positive and negative parts of `u - v`. -/
+/-- **Independence of the decomposition.** The integral of a difference `u - v` of two almost
+everywhere measurable functions with values in `ℝ≥0∞` is `∫⁻ u - ∫⁻ v`, provided that one of these
+integrals is finite; `u` and `v` need not be the positive and negative parts of `u - v`. -/
 theorem erealIntegral_coe_sub_coe {u v : α → ℝ≥0∞} (hu : AEMeasurable u μ) (hv : AEMeasurable v μ)
     (h : ∫⁻ x, u x ∂μ ≠ ∞ ∨ ∫⁻ x, v x ∂μ ≠ ∞) :
     erealIntegral μ (fun x ↦ (u x : EReal) - v x) =
@@ -139,8 +82,8 @@ theorem erealIntegral_coe_sub_coe {u v : α → ℝ≥0∞} (hu : AEMeasurable u
 
 /-! ### Sums and differences -/
 
-/-- The integral of a sum is the sum of the integrals if both positive parts, or both negative
-parts, have finite integral. -/
+/-- The integral of a sum of almost everywhere measurable functions is the sum of the integrals if
+both positive parts, or both negative parts, have finite integral. -/
 private theorem erealIntegral_add_of_lintegral_ne_top (hf : AEMeasurable f μ)
     (hg : AEMeasurable g μ)
     (h : (∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∧ ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) ∨
@@ -164,7 +107,7 @@ private theorem erealIntegral_add_of_lintegral_ne_top (hf : AEMeasurable f μ)
   simpa [ENNReal.add_eq_top] using h
 
 /-- If the negative part of `f` has infinite integral and the positive part of `g` finite integral,
-then the integral of `f + g` is `⊥`. -/
+and `g` is almost everywhere measurable, then the integral of `f + g` is `⊥`. -/
 private theorem erealIntegral_add_eq_bot (hg : AEMeasurable g μ) (hf : erealIntegral μ f = ⊥)
     (hg' : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) : erealIntegral μ (fun x ↦ f x + g x) = ⊥ := by
   rw [erealIntegral_eq_bot_iff] at hf ⊢
@@ -175,10 +118,10 @@ private theorem erealIntegral_add_eq_bot (hg : AEMeasurable g μ) (hf : erealInt
   rw [hf, top_le_iff, ENNReal.add_eq_top] at h
   exact h.resolve_right hg'
 
-/-- **Additivity of the integral.** The integral of `f + g` is the sum of the integrals if `f` or
-`g` is `EIntegrable` and the two integrals are not opposite infinities. If neither integral is `⊥`,
-see `MeasureTheory.erealIntegral_add_of_ne_bot`; if the integral of `g` is finite, see
-`MeasureTheory.erealIntegral_add_of_ne_bot_of_ne_top`. -/
+/-- **Additivity of the integral.** For almost everywhere measurable `f` and `g`, the integral of
+`f + g` is the sum of the integrals if `f` or `g` is `EIntegrable` and the two integrals are not
+opposite infinities. If neither integral is `⊥`, see `MeasureTheory.erealIntegral_add_of_ne_bot`;
+if the integral of `g` is finite, see `MeasureTheory.erealIntegral_add_of_ne_bot_of_ne_top`. -/
 theorem erealIntegral_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (h : EIntegrable f μ ∨ EIntegrable g μ)
     (h_bot_top : erealIntegral μ f ≠ ⊥ ∨ erealIntegral μ g ≠ ⊤)
@@ -195,24 +138,25 @@ theorem erealIntegral_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
   simp only [ne_eq, erealIntegral_eq_bot_iff, erealIntegral_eq_top_iff] at *
   tauto
 
-/-- The integral of `f + g` is the sum of the integrals if neither of them is `⊥`. -/
+/-- For almost everywhere measurable `f` and `g`, the integral of `f + g` is the sum of the
+integrals if neither of them is `⊥`. -/
 theorem erealIntegral_add_of_ne_bot (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hf_bot : erealIntegral μ f ≠ ⊥) (hg_bot : erealIntegral μ g ≠ ⊥) :
     erealIntegral μ (fun x ↦ f x + g x) = erealIntegral μ f + erealIntegral μ g :=
   erealIntegral_add hf hg (.inl (eintegrable_of_erealIntegral_ne_bot hf hf_bot)) (.inl hf_bot)
     (.inr hg_bot)
 
-/-- The integral of `f + g` is the sum of the integrals if the integral of `g` is finite, whatever
-the integral of `f` is. -/
+/-- For almost everywhere measurable `f` and `g`, the integral of `f + g` is the sum of the
+integrals if the integral of `g` is finite, whatever the integral of `f` is. -/
 theorem erealIntegral_add_of_ne_bot_of_ne_top (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hg_bot : erealIntegral μ g ≠ ⊥) (hg_top : erealIntegral μ g ≠ ⊤) :
     erealIntegral μ (fun x ↦ f x + g x) = erealIntegral μ f + erealIntegral μ g :=
   erealIntegral_add hf hg (.inr (eintegrable_of_erealIntegral_ne_bot hg hg_bot)) (.inr hg_top)
     (.inr hg_bot)
 
-/-- The integral of `f - g` is the difference of the integrals if `g` is `EIntegrable` and the two
-integrals are not the same infinity. If the integral of `g` is finite, see
-`MeasureTheory.erealIntegral_sub_of_ne_bot_of_ne_top`. -/
+/-- For an almost everywhere measurable `f` and an `EIntegrable` function `g`, the integral of
+`f - g` is the difference of the integrals if these are not the same infinity. If the integral of
+`g` is finite, see `MeasureTheory.erealIntegral_sub_of_ne_bot_of_ne_top`. -/
 theorem erealIntegral_sub (hf : AEMeasurable f μ) (hg : EIntegrable g μ)
     (h_top : erealIntegral μ f ≠ ⊤ ∨ erealIntegral μ g ≠ ⊤)
     (h_bot : erealIntegral μ f ≠ ⊥ ∨ erealIntegral μ g ≠ ⊥) :
@@ -224,12 +168,49 @@ theorem erealIntegral_sub (hf : AEMeasurable f μ) (hg : EIntegrable g μ)
   · rwa [hneg, ne_eq (-_), EReal.neg_eq_top_iff]
   · rwa [hneg, ne_eq (-_), EReal.neg_eq_bot_iff]
 
-/-- The integral of `f - g` is the difference of the integrals if the integral of `g` is finite,
-whatever the integral of `f` is. -/
+/-- For almost everywhere measurable `f` and `g`, the integral of `f - g` is the difference of the
+integrals if the integral of `g` is finite, whatever the integral of `f` is. -/
 theorem erealIntegral_sub_of_ne_bot_of_ne_top (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hg_bot : erealIntegral μ g ≠ ⊥) (hg_top : erealIntegral μ g ≠ ⊤) :
     erealIntegral μ (fun x ↦ f x - g x) = erealIntegral μ f - erealIntegral μ g :=
   erealIntegral_sub hf (eintegrable_of_erealIntegral_ne_bot hg hg_bot) (.inr hg_top) (.inr hg_bot)
+
+/-- The sum of two `EIntegrable` functions is `EIntegrable` if their integrals are not opposite
+infinities. -/
+theorem EIntegrable.add (hf : EIntegrable f μ) (hg : EIntegrable g μ)
+    (h_bot_top : erealIntegral μ f ≠ ⊥ ∨ erealIntegral μ g ≠ ⊤)
+    (h_top_bot : erealIntegral μ f ≠ ⊤ ∨ erealIntegral μ g ≠ ⊥) :
+    EIntegrable (fun x ↦ f x + g x) μ := by
+  have hf' := hf.lintegral_ne_top_or
+  have hg' := hg.lintegral_ne_top_or
+  have hf_meas := hf.aemeasurable
+  have hg_meas := hg.aemeasurable
+  -- Both positive parts or both negative parts have finite integral.
+  have h : (∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∧ ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) ∨
+      (∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞ ∧ ∫⁻ x, (-g x).toENNReal ∂μ ≠ ∞) := by
+    simp only [ne_eq, erealIntegral_eq_bot_iff, erealIntegral_eq_top_iff] at *
+    tauto
+  refine ⟨by fun_prop, h.imp (fun h ↦ ?_) fun h ↦ ?_⟩
+  · refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 h) ?_
+    rw [← lintegral_add_left' hf_meas.ereal_toENNReal]
+    exact lintegral_mono fun x ↦ EReal.toENNReal_add_le
+  · refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 h) ?_
+    have hfn : AEMeasurable (fun x ↦ (-f x).toENNReal) μ := hf_meas.neg.ereal_toENNReal
+    rw [← lintegral_add_left' hfn]
+    exact lintegral_mono fun x ↦ EReal.toENNReal_neg_add_le _ _
+
+/-- The difference of two `EIntegrable` functions is `EIntegrable` if their integrals are not the
+same infinity. -/
+theorem EIntegrable.sub (hf : EIntegrable f μ) (hg : EIntegrable g μ)
+    (h_top : erealIntegral μ f ≠ ⊤ ∨ erealIntegral μ g ≠ ⊤)
+    (h_bot : erealIntegral μ f ≠ ⊥ ∨ erealIntegral μ g ≠ ⊥) :
+    EIntegrable (fun x ↦ f x - g x) μ := by
+  have hneg : erealIntegral μ (fun x ↦ -g x) = -erealIntegral μ g :=
+    erealIntegral_neg hg.lintegral_ne_top_or
+  simp_rw [sub_eq_add_neg]
+  refine hf.add hg.neg ?_ ?_
+  · rwa [hneg, ne_eq (-_), EReal.neg_eq_top_iff]
+  · rwa [hneg, ne_eq (-_), EReal.neg_eq_bot_iff]
 
 /-! ### Real multiples -/
 
@@ -238,20 +219,21 @@ measurability or integrability assumption. -/
 theorem erealIntegral_coe_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (f : α → EReal) :
     erealIntegral μ (fun x ↦ (c : EReal) * f x) = (c : EReal) * erealIntegral μ f := by
   have hc' : (0 : EReal) ≤ c := EReal.coe_nonneg.2 hc
-  simp_rw [erealIntegral_def, ← mul_neg, EReal.toENNReal_mul hc', EReal.real_coe_toENNReal,
-    lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, EReal.coe_ennreal_mul,
-    EReal.coe_ennreal_ofReal, max_eq_left hc]
-  rw [EReal.mul_sub_of_nonneg_of_ne_top hc' (EReal.coe_ne_top c)]
+  rw [erealIntegral_def, erealIntegral_def,
+    EReal.mul_sub_of_nonneg_of_ne_top hc' (EReal.coe_ne_top c)]
+  simp [← mul_neg, EReal.toENNReal_mul hc', lintegral_const_mul', hc]
 
-/-- The integral of a real multiple of an `EIntegrable` function is that multiple of the integral.
-For a nonnegative multiple the hypothesis is not needed, see
+/-- The integral of a real multiple of `f` is that multiple of the integral, provided that the
+positive or the negative part of `f` has finite integral; `f` need not be measurable. For a
+nonnegative multiple the hypothesis is not needed, see
 `MeasureTheory.erealIntegral_coe_mul_of_nonneg`. -/
-theorem erealIntegral_coe_mul (c : ℝ) (hf : EIntegrable f μ) :
+theorem erealIntegral_coe_mul (c : ℝ)
+    (h : ∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∨ ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞) :
     erealIntegral μ (fun x ↦ (c : EReal) * f x) = (c : EReal) * erealIntegral μ f := by
   rcases le_total 0 c with hc | hc
   · exact erealIntegral_coe_mul_of_nonneg hc f
-  · have h := erealIntegral_coe_mul_of_nonneg (μ := μ) (neg_nonneg.2 hc) (-f)
-    simpa [erealIntegral_neg hf.lintegral_ne_top_or] using h
+  · simpa [erealIntegral_neg h] using
+      erealIntegral_coe_mul_of_nonneg (μ := μ) (neg_nonneg.2 hc) (-f)
 
 /-- A real multiple of an `EIntegrable` function is `EIntegrable`. -/
 theorem EIntegrable.coe_mul (hf : EIntegrable f μ) (c : ℝ) :
@@ -259,11 +241,9 @@ theorem EIntegrable.coe_mul (hf : EIntegrable f μ) (c : ℝ) :
   have key {c : ℝ} (hc : 0 ≤ c) {f : α → EReal} (hf : EIntegrable f μ) :
       EIntegrable (fun x ↦ (c : EReal) * f x) μ := by
     have hc' : (0 : EReal) ≤ c := EReal.coe_nonneg.2 hc
-    refine ⟨(EReal.continuous_coe_mul c).measurable.comp_aemeasurable hf.aemeasurable, ?_⟩
-    simp_rw [← mul_neg, EReal.toENNReal_mul hc', EReal.real_coe_toENNReal,
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    exact hf.lintegral_ne_top_or.imp (ENNReal.mul_ne_top ENNReal.ofReal_ne_top)
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top)
+    refine ⟨(EReal.continuous_coe_mul c).measurable.comp_aemeasurable hf.aemeasurable,
+      hf.lintegral_ne_top_or.imp (fun h ↦ ?_) fun h ↦ ?_⟩ <;>
+      simp [← mul_neg, EReal.toENNReal_mul hc', lintegral_const_mul', ENNReal.mul_eq_top, h]
   rcases le_total 0 c with hc | hc
   · exact key hc hf
   · simpa using key (neg_nonneg.2 hc) hf.neg

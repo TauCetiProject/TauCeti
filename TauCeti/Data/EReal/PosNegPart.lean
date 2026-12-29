@@ -13,14 +13,15 @@ public import Mathlib.Data.EReal.Operations
 The positive and negative parts of `x : EReal`, seen as elements of `ℝ≥0∞`, are `x.toENNReal` and
 `(-x).toENNReal`. This file relates them to the differences `u - v` with `u v : ℝ≥0∞`, computed in
 `EReal`: every extended real is such a difference, of its two parts, and the parts of an arbitrary
-difference `u - v` are determined by the identity `(u - v)⁺ + v = (u - v)⁻ + u` and the bounds
-`(u - v)⁺ ≤ u` and `(u - v)⁻ ≤ v`, all of which also hold for `u = v = ∞`, where `u - v = ⊥`.
+difference `u - v` satisfy the identity `(u - v)⁺ + v = (u - v)⁻ + u` and the bounds `(u - v)⁺ ≤ u`
+and `(u - v)⁻ ≤ v`, all of which also hold for `u = v = ∞`, where `u - v = ⊥`.
 
 ## Main statements
 
 * `EReal.coe_toENNReal_sub_coe_toENNReal_neg`: an extended real is the difference of its parts;
 * `EReal.toENNReal_coe_sub_coe_add`: `(u - v)⁺ + v = (u - v)⁻ + u`;
 * `EReal.toENNReal_neg_le_toENNReal_neg_add_add`: `x⁻ ≤ (x + y)⁻ + y⁺`;
+* `EReal.toENNReal_neg_add_le`: `(x + y)⁻ ≤ x⁻ + y⁻`;
 * `EReal.coe_ennreal_sub_eq_coe_ennreal_sub_of_add_eq_add`: an equation `a + d = c + b` in `ℝ≥0∞`
   gives `a - c = b - d` in `EReal`, if `a` and `b`, or `c` and `d`, are finite.
 
@@ -44,6 +45,7 @@ namespace EReal
 
 /-- An extended real is the difference of its positive and negative parts, seen as elements of
 `ℝ≥0∞`. -/
+@[simp]
 theorem coe_toENNReal_sub_coe_toENNReal_neg (x : EReal) :
     (x.toENNReal : EReal) - (-x).toENNReal = x := by
   rcases le_total x 0 with h | h <;> simp [h]
@@ -52,13 +54,28 @@ theorem coe_toENNReal_sub_coe_toENNReal_neg (x : EReal) :
 at most the positive part of `y`. -/
 theorem toENNReal_neg_le_toENNReal_neg_add_add (x y : EReal) :
     (-x).toENNReal ≤ (-(x + y)).toENNReal + y.toENNReal := by
-  induction x <;> induction y <;> try {· simp}
-  rename_i a b
-  simp only [← coe_add, ← coe_neg, real_coe_toENNReal]
-  calc ENNReal.ofReal (-a) = ENNReal.ofReal (-(a + b) + b) := by ring_nf
-    _ ≤ ENNReal.ofReal (-(a + b)) + ENNReal.ofReal b := ENNReal.ofReal_add_le
+  induction y with
+  | bot | top => simp
+  | coe b =>
+    calc (-x).toENNReal = (-(x + b) + b).toENNReal := by
+          rw [EReal.neg_add (.inr (coe_ne_top b)) (.inr (coe_ne_bot b)), EReal.sub_add_cancel]
+      _ ≤ (-(x + b)).toENNReal + (b : EReal).toENNReal := toENNReal_add_le
 
-/-- The positive part of `-u` vanishes, for `u : ℝ≥0∞`. -/
+/-- The negative part of a sum is at most the sum of the negative parts. This is
+`EReal.toENNReal_add_le` for `-x` and `-y`, but it also holds when `x + y` is of the form `⊤ + ⊥`,
+where `-(x + y) ≠ -x + -y`. -/
+theorem toENNReal_neg_add_le (x y : EReal) :
+    (-(x + y)).toENNReal ≤ (-x).toENNReal + (-y).toENNReal := by
+  by_cases h₁ : x = ⊥ ∧ y = ⊤
+  · simp [h₁]
+  by_cases h₂ : x = ⊤ ∧ y = ⊥
+  · simp [h₂]
+  rw [EReal.neg_add (not_and_or.1 h₁) (not_and_or.1 h₂), sub_eq_add_neg]
+  exact toENNReal_add_le
+
+/-- The positive part of `-u` vanishes, for `u : ℝ≥0∞`. The high priority makes `simp` use this
+lemma before `EReal.toENNReal_of_ne_top`, which would give `ENNReal.ofReal (-u.toReal)`. -/
+@[simp high]
 theorem toENNReal_neg_coe_ennreal (u : ℝ≥0∞) : (-(u : EReal)).toENNReal = 0 :=
   toENNReal_of_nonpos (EReal.neg_le_zero.2 (coe_ennreal_nonneg u))
 

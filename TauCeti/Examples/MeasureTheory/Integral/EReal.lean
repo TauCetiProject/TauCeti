@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Linear
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 
 /-!
 # The extended-real integral of `x⁻¹` on `(-1, 1)`
@@ -31,15 +31,9 @@ namespace TauCeti.Examples.ERealIntegral
 
 /-- The positive part of `x⁻¹` has infinite integral over `(-1, 1)`. -/
 theorem lintegral_ofReal_inv_Ioo : ∫⁻ x in Ioo (-1 : ℝ) 1, ENNReal.ofReal x⁻¹ = ∞ := by
-  by_contra h
-  -- Otherwise `x⁻¹` would be integrable on `(0, 1)`.
-  have hint : IntegrableOn (fun x : ℝ ↦ x⁻¹) (Ioo 0 1) := by
-    refine ⟨measurable_inv.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal ((ae_restrict_mem measurableSet_Ioo).mono
-      fun x hx ↦ inv_nonneg.2 hx.1.le)]
-    exact (lintegral_mono_set (Ioo_subset_Ioo_left (by norm_num))).trans_lt (lt_top_iff_ne_top.2 h)
-  have h01 := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 hint
-  simp [intervalIntegrable_inv_iff] at h01
+  have h : ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x⁻¹ = ∞ := by
+    simpa using lintegral_Ioo_inv_pow_eq_top le_rfl one_pos
+  exact top_unique (h.symm.trans_le (lintegral_mono_set (Ioo_subset_Ioo_left (by norm_num))))
 
 /-- The negative part of `x⁻¹` has infinite integral over `(-1, 1)`. -/
 theorem lintegral_ofReal_neg_inv_Ioo : ∫⁻ x in Ioo (-1 : ℝ) 1, ENNReal.ofReal (-x⁻¹) = ∞ := by
