@@ -20,15 +20,17 @@ separately does not give a common exponent.
 
 For a subgroup `Γ` of `G × D`, the functions of uniform moderate growth which are left invariant
 under `Γ` form the space `uniformModerateGrowth I H Γ`. If `Γ` is the group of rational points of a
-reductive group this is the space `𝒯([G])` of Beuzart-Plessis, Chaudouard and Zydor. It is the
-union of the subspaces `uniformGrowthStage I H Γ J N` of functions with a fixed level `J` and a
-fixed exponent `N`. The exponents are arbitrary real numbers. Without the invariance a negative
-exponent is a condition of decay; with it the stages of negative exponent are zero as soon as `H` is
-unbounded on every orbit `Γ x`.
+reductive group and `H` is polynomially equivalent to the height of Beuzart-Plessis, Chaudouard and
+Zydor, this is their space `𝒯([G])`; polynomially equivalent heights define the same space
+(`uniformModerateGrowth_congr`). For a height `H` it is the union of the subspaces
+`uniformGrowthStage I H Γ J N` of functions with a fixed level `J` and a fixed exponent `N`. The
+exponents are arbitrary real numbers. Without the invariance a negative exponent is a condition of
+decay; with it the stages of negative exponent are zero as soon as `H` is unbounded on every orbit
+`Γ x`.
 
 ## Main definitions
 
-* `TauCeti.adelicSmoothFunctions.uniformGrowth H N`: the functions all of whose derivatives are
+* `TauCeti.adelicSmoothFunctions.uniformGrowth I H N`: the functions all of whose derivatives are
   `O(H ^ N)` on `G × D`; for `0 ≤ H` this means bounded by multiples of `H ^ N`.
 * `TauCeti.adelicSmoothFunctions.uniformGrowthStage I H Γ J N`: those of level `J` which are left
   invariant under `Γ`.
