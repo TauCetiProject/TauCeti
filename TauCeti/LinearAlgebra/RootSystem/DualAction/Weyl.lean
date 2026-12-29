@@ -100,9 +100,14 @@ theorem coe_toAdd_fixedWeylCoweightAction_symm (w : P.fixedWeylGroup σ)
   rw [← LinearEquiv.symm_apply_eq, ← coe_toAdd_fixedWeylCoweightAction, MulEquiv.apply_symm_apply]
 
 /-- The inclusion of the coweights fixed by `σ`, in multiplicative notation. -/
-abbrev fixedCoweightsSubtype :
+def fixedCoweightsSubtype :
     Multiplicative (LinearMap.fixedSubmodule σ.coweightMap) →* Multiplicative N :=
   (LinearMap.fixedSubmodule σ.coweightMap).subtype.toAddMonoidHom.toMultiplicative
+
+@[simp]
+theorem fixedCoweightsSubtype_apply (μ : Multiplicative (LinearMap.fixedSubmodule σ.coweightMap)) :
+    P.fixedCoweightsSubtype σ μ = .ofAdd (μ.toAdd : N) :=
+  (rfl)
 
 /-- The inclusion of the fixed coweights is equivariant for the fixed Weyl group. -/
 theorem fixedCoweightsSubtype_fixedWeylCoweightAction (w : P.fixedWeylGroup σ)

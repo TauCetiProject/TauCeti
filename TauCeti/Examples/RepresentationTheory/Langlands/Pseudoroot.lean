@@ -180,7 +180,8 @@ invariants given by evaluation at the twisted orbit of `θ` has as parameter the
 example {Γ X k : Type*} [Group Γ] [Finite Γ] [CommGroup X] [Field k] [IsAlgClosed k]
     {α : Γ →* MulAut X} {c : CrossedCocycle (α.dualAction kˣ)} {s a : X →* kˣ}
     (h : IsPseudoroot c s a) (θ : X →* kˣ) :
-    CrossedCocycle.parameterEquivOfEqSMul h.eq_smul_one (c.evalAffineOrbit (Quotient.mk'' θ)) =
+    CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul h.eq_smul_one
+        (c.evalAffineOrbit (Quotient.mk'' θ)) =
       Quotient.mk'' (a⁻¹ * θ) := by
   simp
 
