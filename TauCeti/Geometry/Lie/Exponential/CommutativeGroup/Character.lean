@@ -592,9 +592,9 @@ theorem bijective_pi_of_injective_of_card_le [Fintype ι]
   exact ⟨mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G), funext fun i ↦
     (hχA ξ i).trans ((congrArg Circle.exp (congrFun hξ i)).trans (Circle.exp_arg (z i)))⟩
 
-/-- A compact group which finitely many characters map bijectively onto a torus is connected: the
-bijection `g ↦ (ψ i g)_i` is a homeomorphism onto `Circle^ι`, from a compact space to a Hausdorff
-one. -/
+/-- A compact group which characters `ψ i`, `i ∈ ι`, map bijectively onto the torus `Circle^ι` is
+connected: the bijection `g ↦ (ψ i g)_i` is a homeomorphism, from a compact space to a Hausdorff
+one. The index type `ι` need not be finite. -/
 theorem connectedSpace_of_bijective_pi {K : Type*} [Group K] [TopologicalSpace K] [CompactSpace K]
     {ψ : ι → K →ₜ* Circle} (hψ : Function.Bijective fun g i ↦ ψ i g) : ConnectedSpace K :=
   let e := Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ hψ)
