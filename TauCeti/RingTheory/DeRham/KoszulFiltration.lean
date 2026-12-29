@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
 public import TauCeti.RingTheory.DeRham.Pullback
+import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
@@ -51,6 +52,9 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
 * `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
   `α ∧ ξ`, for any lift `ξ` of `η`.
+* `TauCeti.DeRham.relative_closed_iff_exists_koszulGradedMap` gives a tensor representative
+  of the absolute differential modulo K² for a relative cycle, a step toward constructing
+  the Katz–Oda connecting map.
 * `TauCeti.DeRham.range_koszulGradedMap` and `TauCeti.DeRham.koszulGradedMap_injective`: its
   range is the image of `Kʳ`, and it is injective for a left exact cotangent sequence with
   `Ω[S⁄A]` projective.
@@ -236,6 +240,28 @@ theorem range_koszulGradedMap (r j : ℕ) :
     LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr
       (LinearMap.rTensor_surjective _ (LinearEquiv.surjective _))),
     Function.Exact.range_exteriorPowerGradedMap]
+
+/-- The relative image of an absolute form is closed exactly when its absolute
+differential modulo K² is represented by a tensor with one base differential.
+Here δ records the same differential in degree 1 + n. -/
+theorem relative_closed_iff_exists_koszulGradedMap {n : ℕ} (ω : Forms R S n) :
+    let δ : Forms R S (1 + n) :=
+      ⟨(d R S n ω).val, by rw [Nat.add_comm 1 n]; exact (d R S n ω).property⟩
+    d A S n (exteriorPower.map n (map R A S S) ω) = 0 ↔
+      ∃ t, koszulGradedMap R A S 1 n t = Submodule.Quotient.mk δ := by
+  intro δ
+  have shift {m : ℕ} (e : n + 1 = m) (x : Forms R S m)
+      (hx : x.val = (d R S n ω).val) :
+      d R S n ω ∈ koszulFiltration R A S (n + 1) 1 ↔ x ∈ koszulFiltration R A S m 1 := by
+    subst m
+    rw [Subtype.ext hx]
+  rw [← exteriorPower_map_map_d, ← LinearMap.mem_ker,
+    TauCeti.exteriorPower.ker_map_of_surjective (map_surjective R A S),
+    (exact_mapBaseChange_map R A S).linearMap_ker_eq]
+  rw [shift (Nat.add_comm n 1) δ (by simp only [δ]),
+    ← LinearMap.mem_range, range_koszulGradedMap]
+  rw [Submodule.restrictScalars_mem, Submodule.Quotient.mk_mem_map_mkQ_iff
+    (Submodule.exteriorPowerFiltration_antitone _ _ (Nat.le_succ 1))]
 
 /-- If `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and `Ω[S⁄A]` is projective, as for `S` smooth
 over `A`, the comparison map
