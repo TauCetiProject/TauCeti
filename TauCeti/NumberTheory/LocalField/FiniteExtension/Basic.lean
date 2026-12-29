@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+public import TauCeti.NumberTheory.LocalField.Basic
 
 /-!
 # Finite extensions of a nonarchimedean local field are local fields
@@ -22,6 +24,7 @@ results need only algebraicity; this file supplies the consequences that need fi
   finite extension.
 * `TauCeti.finiteExtension_isNonarchimedeanLocalField`: the constructed topology and valuative
   relation make the finite extension a nonarchimedean local field.
+* `TauCeti.finiteExtension_isLocalField`: a finite extension of any local field is a local field.
 
 ## References
 
@@ -79,5 +82,31 @@ theorem finiteExtension_isNonarchimedeanLocalField :
     rw [algebraicExtensionNormedField_norm_algebraMap] at h'
     exact ((normalizedAbsoluteValue_lt_one_iff y).2 hy1).ne (mod_cast h')
   exact { }
+
+/-- **A finite extension of a local field is a local field.** In the nonarchimedean case this is
+`TauCeti.finiteExtension_isNonarchimedeanLocalField`; a finite extension of a field isomorphic to
+`ℝ` is isomorphic to `ℝ` or `ℂ`, and a finite extension of a field isomorphic to `ℂ` is
+isomorphic to `ℂ`. -/
+theorem finiteExtension_isLocalField {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] (hK : IsLocalField K) : IsLocalField L := by
+  rw [isLocalField_iff]
+  rcases (isLocalField_iff K).1 hK with ⟨hval, htop, hloc⟩ | ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+  · let := hval
+    let := htop
+    have := hloc
+    exact Or.inl ⟨_, _, finiteExtension_isNonarchimedeanLocalField K L⟩
+  · let : Algebra ℝ L := ((algebraMap K L).comp e.symm.toRingHom).toAlgebra
+    have : FiniteDimensional ℝ L :=
+      Module.Finite.of_equiv_equiv e (RingEquiv.refl L)
+        (by ext; simp [RingHom.algebraMap_toAlgebra])
+    rcases Real.nonempty_algEquiv_or L with ⟨⟨φ⟩⟩ | ⟨⟨φ⟩⟩
+    · exact Or.inr (Or.inl ⟨φ.toRingEquiv⟩)
+    · exact Or.inr (Or.inr ⟨φ.toRingEquiv⟩)
+  · let : Algebra ℂ L := ((algebraMap K L).comp e.symm.toRingHom).toAlgebra
+    have : FiniteDimensional ℂ L :=
+      Module.Finite.of_equiv_equiv e (RingEquiv.refl L)
+        (by ext; simp [RingHom.algebraMap_toAlgebra])
+    exact Or.inr (Or.inr ⟨(RingEquiv.ofBijective (algebraMap ℂ L)
+      (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := ℂ) (K := L))).symm⟩)
 
 end TauCeti
