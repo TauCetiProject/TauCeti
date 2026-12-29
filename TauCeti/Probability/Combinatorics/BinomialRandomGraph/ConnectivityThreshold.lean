@@ -187,9 +187,11 @@ theorem tendsto_clocks_real_setOf_mul_arrival_connected_sub_log_le
     hV.eventually_gt_atTop 0] with i hi hpos
   have : Nonempty (V i) := Fintype.card_pos_iff.1 hpos
   rw [← clocks_real_setOf_arrival_le (fun _ _ h hG ↦ hG.mono h) connected_top]
+  rw [one_mul] at hi
   congr 1 with U
-  rw [mem_ofPred_eq, mem_ofPred_eq, sub_le_iff_le_add', ← one_mul (log _), ← hi,
-    mul_le_mul_iff_right₀ (Nat.cast_pos.2 hpos), Subtype.coe_le_coe]
+  simp only [mem_ofPred_eq, ← Subtype.coe_le_coe]
+  rw [← mul_le_mul_iff_right₀ (Nat.cast_pos.2 hpos), hi]
+  constructor <;> intro <;> linarith
 
 /-- **The Gumbel limit of the time of connectivity.** Let `T` be the time at which the edge-clock
 graph on `n` vertices becomes connected. As `n → ∞`, the centred and scaled time `n T - log n`
