@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.SpatialMarkov
 import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Graft
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -45,6 +46,8 @@ open scoped ENNReal Topology
 namespace TauCeti.Examples.SpatialMarkov
 
 open PlaneTree ConditionedOffspring
+open GaltonWatsonLocalLimit
+  (offspringMean_geometricMeasure_half offspringSpan_geometricMeasure_half)
 
 /-- The plane tree with three vertices whose root has two children. -/
 abbrev cherry : PlaneTree Unit := node () [leaf (), leaf ()]
@@ -88,7 +91,8 @@ example : Tendsto (fun j : ℕ ↦ (geometricMeasure half).sizeConditionedLaw (j
       rw [Probability.geometricMeasure_half_singleton]
       exact (pow_lt_one₀ zero_le ENNReal.one_half_lt_one two_ne_zero).ne)
     (by simp)
-  simpa [degreesOffSubtree_cherry, Probability.geometricMeasure_half_singleton] using h
+  simpa [degreesOffSubtree_cherry, Probability.geometricMeasure_half_singleton,
+    offspringSpan_geometricMeasure_half] using h
 
 -- A critical law of infinite variance.
 example : Tendsto (fun j : ℕ ↦ heavyLaw.sizeConditionedLaw (j + 1)
