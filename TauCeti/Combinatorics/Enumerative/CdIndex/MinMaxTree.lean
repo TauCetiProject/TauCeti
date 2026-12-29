@@ -162,8 +162,7 @@ theorem length_cdWord_eq_countP_one_lt_numNodes
     t.cdWord.length = t.inorderSubtrees.countP fun s ↦ 1 < s.numNodes := by
   rw [length_cdWord]
   refine List.countP_congr fun s hs ↦ ?_
-  specialize h s hs
-  rcases s with _ | ⟨_, _ | _, _ | _⟩ <;> grind [numNodes, left, right]
+  simp [one_lt_numNodes_iff_right_ne_nil (h s hs), -right]
 
 /-- If every vertex with a left child has a right child, then the cd-word of a nonempty tree with
 `n` vertices has weight `n - 1`, where `c` has weight `1` and `d` has weight `2`. -/
