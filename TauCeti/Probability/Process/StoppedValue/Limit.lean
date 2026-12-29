@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Process.LimitProcess
 public import Mathlib.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppedValue.Basic
-import TauCeti.Probability.Process.Stopping
 
 /-!
 # Values of a process at a possibly infinite random time
