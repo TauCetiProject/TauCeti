@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.LongNeck
 import Mathlib.Geometry.Manifold.Metrizable
 
