@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 
 /-!
-# Pull-back of a product of sections
+# Pull-back and push-forward of a product of sections
 
 Let `g : Y ⟶ X` be a morphism of schemes and let `F`, `L` be sheaves of modules on `X`. For
 sections `t` of `F` and `e` of `L` over an open `U` of `X`, the product `t ⊗ e` is the section
@@ -24,9 +24,10 @@ between the two forms). This file gives the statement in terms of `tmulRight` fo
 of sections to an open contained in the inverse image of `U`
 (`AlgebraicGeometry.Scheme.Hom.pullbackSectionsLE`), in particular for global sections.
 
-The same holds for direct images: the tensor map `g_* A ⊗ g_* B ⟶ g_* (A ⊗ B)` sends the product
-of two sections over `U` to their product over `g ⁻¹ᵁ U`, and the projection morphism
-`F ⊗ g_* N ⟶ g_* (g^* F ⊗ N)` sends `t ⊗ n` to `g^* t ⊗ n`.
+Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tensor comparison
+`f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends the product `t ⊗ e` over an open `U` of `S` to the product
+`t ⊗ e` over `f ⁻¹ᵁ U`. Consequently the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends
+`m ⊗ n` to `g^* m ⊗ n`.
 
 ## Main results
 
@@ -34,15 +35,18 @@ of two sections over `U` to their product over `g ⁻¹ᵁ U`, and the projectio
   `g^* (F ⊗ L) ⟶ g^* F ⊗ g^* L` sends the pull-back of `t ⊗ e` to an open `V ≤ g ⁻¹ᵁ U` to the
   product of the pull-backs of `t` and `e` to `V`.
 * `AlgebraicGeometry.Scheme.Hom.δ_app_pullbackSections_tmulRight`: the same over `g ⁻¹ᵁ U`.
-* `AlgebraicGeometry.Scheme.Hom.pushforward_μ_app_tmulRight`: the tensor map of the direct image
-  on products of sections.
-* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`: on sections, the projection
-  morphism sends `t ⊗ n` to `g^* t ⊗ n`.
 * `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection`:
   the comparison `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the pull-back of a product of `m` sections to
   the product of their pull-backs.
 * `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection`: the
   same for the powers `eⁿ` of one section.
+* `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_inv_app_tensorPowProdSection` and
+  `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_inv_app_tensorPowSection`: the inverse comparison
+  sends these products and powers of pull-backs back.
+* `AlgebraicGeometry.Scheme.Modules.pushforward_μ_app_tmulRight`: the tensor comparison
+  `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends `t ⊗ e` over `U` to `t ⊗ e` over `f ⁻¹ᵁ U`.
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`: on sections, the projection
+  morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to `g^* m ⊗ n`.
 
 ## References
 
@@ -87,28 +91,6 @@ theorem δ_app_pullbackSections_tmulRight (e : Γ(L, U)) (t : Γ(F, U)) :
   have h := g.δ_app_pullbackSectionsLE_tmulRight F L (g ⁻¹ᵁ U) le_rfl e t
   rwa [pullbackSectionsLE_self, pullbackSectionsLE_self, pullbackSectionsLE_self] at h
 
-/-- The tensor map of the direct image sends the product `a ⊗ b` of sections of `g_* A` and
-`g_* B` over `U` to the product of the same sections of `A` and `B` over `g⁻¹ U`. -/
-theorem pushforward_μ_app_tmulRight (A B : Y.Modules) (b : Γ((pushforward g).obj B, U))
-    (a : Γ((pushforward g).obj A, U)) :
-    (Functor.LaxMonoidal.μ (pushforward g) A B).app U
-        (tmulRight ((pushforward g).obj A) b a) =
-      tmulRight A (L := B) (U := g ⁻¹ᵁ U) b a := by
-  rw [tmulRight_apply]
-  exact (SheafOfModules.pushforward_μ_app_tmul g.toRingCatSheafHom A B (.op U) a b).trans
-    (tmulRight_apply A (L := B) (U := g ⁻¹ᵁ U) b a).symm
-
-/-- On sections over `U`, the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to
-`g^* m ⊗ n`. -/
-theorem tensorPushforwardHom_app_tmulRight (M : X.Modules) (N : Y.Modules)
-    (n : Γ((pushforward g).obj N, U)) (m : Γ(M, U)) :
-    (g.tensorPushforwardHom M N).app U (tmulRight M n m) =
-      tmulRight ((pullback g).obj M) (L := N) (U := g ⁻¹ᵁ U) n (g.pullbackSections M U m) := by
-  rw [tensorPushforwardHom_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    pullbackSections_apply]
-  exact (congrArg _ (whiskerRight_app_tmulRight _ _ _ _)).trans
-    (g.pushforward_μ_app_tmulRight ((pullback g).obj M) N n _)
-
 /-- **Pull-back of sections commutes with products.** The comparison
 `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the pull-back of the product of `m` sections of `L` over `U`,
 restricted to an open `V ≤ g ⁻¹ᵁ U`, to the product of their pull-backs restricted to `V`. -/
@@ -148,5 +130,69 @@ theorem mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection (V : Y.Opens
       tensorPowSection (g.pullbackSectionsLE L U V hV e) n := by
   simpa only [tensorPowProdSection_const] using
     mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
+
+/-- The inverse of the comparison `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the product of the pull-backs
+of `m` sections of `L` over `U`, restricted to an open `V ≤ g ⁻¹ᵁ U`, to the pull-back of the
+product of the sections, restricted to `V`. -/
+@[simp↓]
+theorem mapTensorPowIso_inv_app_tensorPowProdSection (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) {m : ℕ}
+    (e : Fin m → Γ(L, U)) :
+    ((pullback g).mapTensorPowIso L m).inv.app V
+        (tensorPowProdSection fun a ↦ g.pullbackSectionsLE L U V hV (e a)) =
+      g.pullbackSectionsLE (TauCeti.tensorPow L m) U V hV (tensorPowProdSection e) := by
+  rw [← mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection,
+    Iso.modules_hom_inv_id_app_apply]
+
+/-- The inverse of the comparison `g^* (Lⁿ) ≅ (g^* L)ⁿ` sends the `n`-th power of the pull-back of a
+section `e` of `L` over `U`, restricted to an open `V ≤ g ⁻¹ᵁ U`, to the pull-back of `eⁿ`
+restricted to `V`. -/
+@[simp↓]
+theorem mapTensorPowIso_inv_app_tensorPowSection (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) (e : Γ(L, U))
+    (n : ℕ) :
+    ((pullback g).mapTensorPowIso L n).inv.app V
+        (tensorPowSection (g.pullbackSectionsLE L U V hV e) n) =
+      g.pullbackSectionsLE (TauCeti.tensorPow L n) U V hV (tensorPowSection e n) := by
+  simpa only [tensorPowProdSection_const] using
+    mapTensorPowIso_inv_app_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+variable {X S : Scheme.{u}}
+
+/-- **Push-forward of sections is multiplicative.** The tensor comparison
+`f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` of the push-forward along `f : X ⟶ S` sends the product `t ⊗ e` of
+two sections over an open `U` of `S` to their product `t ⊗ e` over `f ⁻¹ᵁ U`. -/
+theorem pushforward_μ_app_tmulRight (f : X ⟶ S) (F L : X.Modules) {U : S.Opens}
+    (e : Γ((pushforward f).obj L, U)) (t : Γ((pushforward f).obj F, U)) :
+    (Functor.LaxMonoidal.μ (pushforward f) F L).app U (tmulRight ((pushforward f).obj F) e t) =
+      tmulRight F (U := f ⁻¹ᵁ U) e t := by
+  rw [tmulRight_apply]
+  exact (SheafOfModules.pushforward_μ_app_tmul f.toRingCatSheafHom F L (.op U) t e).trans
+    (tmulRight_apply F (L := L) (U := f ⁻¹ᵁ U) e t).symm
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+universe u
+
+variable {X Y : Scheme.{u}}
+
+/-- On sections over `U`, the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to
+`g^* m ⊗ n`. -/
+theorem tensorPushforwardHom_app_tmulRight (g : Y ⟶ X) (M : X.Modules) (N : Y.Modules)
+    {U : X.Opens} (n : Γ((pushforward g).obj N, U)) (m : Γ(M, U)) :
+    (g.tensorPushforwardHom M N).app U (tmulRight M n m) =
+      tmulRight ((pullback g).obj M) (L := N) (U := g ⁻¹ᵁ U) n (g.pullbackSections M U m) := by
+  rw [tensorPushforwardHom_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    pullbackSections_apply]
+  exact (congrArg _ (whiskerRight_app_tmulRight _ _ _ _)).trans
+    (pushforward_μ_app_tmulRight g ((pullback g).obj M) N n _)
 
 end AlgebraicGeometry.Scheme.Hom
