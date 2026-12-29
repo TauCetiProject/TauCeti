@@ -264,7 +264,7 @@ theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x :
     (MulAction.stabilizer G x).exists_mem_sq_eq_one_ne_one_of_not_discreteTopology I
       (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
       (mt discreteTopology_stabilizer_iff_isotropy_eq_bot.1 hx)
-  exact ⟨g, hg2, hg1, hg⟩
+  exact ⟨g, hg2, hg1, MulAction.mem_stabilizer_iff.1 hg⟩
 
 section Proper
 
@@ -394,7 +394,7 @@ theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
   obtain ⟨g, hg, hfin, hne⟩ :=
     (MulAction.stabilizer G x).exists_mem_isOfFinOrder_ne_one_of_isCompact I
       (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact hx
-  exact ⟨g, hfin, hne, hg⟩
+  exact ⟨g, hfin, hne, MulAction.mem_stabilizer_iff.1 hg⟩
 
 variable {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A] [LieAddGroup I ∞ A]
   [AddAction A M] [ContinuousVAdd A M]
@@ -404,13 +404,15 @@ nontrivial stabilizer is fixed by a nonzero element of finite additive order. -/
 theorem exists_isOfFinAddOrder_ne_zero_vadd_eq_of_stabilizer_ne_bot [CompactSpace A]
     {x : M} (hx : AddAction.stabilizer A x ≠ ⊥) :
     ∃ a : A, IsOfFinAddOrder a ∧ a ≠ 0 ∧ a +ᵥ x = x := by
-  have : ContinuousSMul (Multiplicative A) M :=
-    ⟨continuous_vadd.comp (continuous_toAdd.prodMap continuous_id)⟩
+  have : ContinuousSMul (Multiplicative A) M := by
+    constructor
+    simp only [← toAdd_vadd]
+    exact (continuous_toAdd.comp continuous_fst).vadd continuous_snd
   have h : MulAction.stabilizer (Multiplicative A) x ≠ ⊥ := by
-    rw [stabilizer_multiplicative]
-    exact fun he ↦ hx (AddSubgroup.toSubgroup.injective he)
+    rwa [Ne, stabilizer_multiplicative, map_eq_bot_iff AddSubgroup.toSubgroup]
   obtain ⟨g, hg, hg1, hgx⟩ := I.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot h
-  exact ⟨g.toAdd, isOfFinOrder_ofAdd_iff.1 hg, hg1, hgx⟩
+  refine ⟨g.toAdd, ?_, toAdd_eq_zero.not.2 hg1, (toAdd_vadd g x).trans hgx⟩
+  rwa [← isOfFinOrder_ofAdd_iff, ofAdd_toAdd]
 
 end Continuous
 
