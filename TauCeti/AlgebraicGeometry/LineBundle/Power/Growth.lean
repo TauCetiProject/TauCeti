@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.MvPolynomial.Quotient.Truncated
 
 /-!
 # Growth of the sections of tensor powers of a line bundle
@@ -89,9 +90,7 @@ theorem exists_linearIndependent_tensorPow_of_algebraicIndependent (k : Type u) 
     (by simpa using isCompact_univ) (by simpa using isQuasiSeparated_univ) s x
   refine ⟨e, he, fun D n hn ↦ ?_⟩
   -- The exponents `α : ι → Fin (D + 1)` as monomials, of degree at most `|ι| D`.
-  let m (α : ι → Fin (D + 1)) : ι →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ α i
-  have hm : Function.Injective m := fun α β h ↦ funext fun i ↦
-    Fin.ext (congrFun (congrArg (⇑) h) i)
+  let m := TauCeti.MvPolynomial.truncatedExponent ι (D + 1)
   have hdeg (α : ι → Fin (D + 1)) : e * (m α).degree ≤ n := by
     refine le_trans (Nat.mul_le_mul_left e ?_) (by rwa [← mul_assoc])
     rw [Finsupp.degree_eq_sum]
@@ -101,7 +100,7 @@ theorem exists_linearIndependent_tensorPow_of_algebraicIndependent (k : Type u) 
   refine ⟨σ, ?_⟩
   -- The monomials in `x` are linearly independent over `k`.
   have hmon : LinearIndependent k fun α ↦ ((m α).prod fun i j ↦ x i ^ j) :=
-    hx.linearIndependent_prod_pow.comp m hm
+    hx.linearIndependent_prod_pow.comp m m.injective
   rw [Fintype.linearIndependent_iff] at hmon ⊢
   intro g hg
   refine hmon g ?_
