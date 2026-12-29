@@ -86,12 +86,8 @@ theorem valued_algebraMap_lt_exp_iff {p : k[X]} {n : ℕ} :
 `k((T⁻¹))`. -/
 theorem finite_setOf_valued_algebraMap_le [Finite k] (γ : WithZero (Multiplicative ℤ)) :
     {p : k[X] | Valued.v (algebraMap k[X] (CompletionAtInfty k) p) ≤ γ}.Finite := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, γ < WithZero.exp (n : ℤ) := by
-    rcases eq_or_ne γ 0 with rfl | hγ
-    · exact ⟨0, WithZero.zero_lt_coe _⟩
-    · refine ⟨(WithZero.log γ).toNat + 1, ?_⟩
-      calc γ = WithZero.exp (WithZero.log γ) := (WithZero.exp_log hγ).symm
-        _ < _ := WithZero.exp_lt_exp.2 (by omega)
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, γ < WithZero.exp (n : ℤ) :=
+    ⟨(WithZero.log γ).toNat + 1, WithZero.lt_exp_of_log_lt (by omega)⟩
   have hfin : (degreeLT k n : Set k[X]).Finite :=
     Set.finite_coe_iff.1 (inferInstanceAs (Finite (degreeLT k n)))
   refine hfin.subset fun p hp ↦ ?_

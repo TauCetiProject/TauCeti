@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 
@@ -99,7 +100,7 @@ theorem Valuation.Integers.forall_map_mulVec_le_iff (hv : v.Integers O) (g : GL 
   have hle (h : GL n O) := (hv.mem_range_map_algebraMap_iff.1 ⟨h, rfl⟩).1
   refine ⟨fun hu i ↦ ?_, fun hu i ↦ one_mul γ ▸ v.map_mulVec_le (hle g i) hu⟩
   have := v.map_mulVec_le (hle g⁻¹ i) hu
-  rwa [_root_.map_inv, mulVec_mulVec, Units.inv_mul, one_mulVec, one_mul] at this
+  rwa [_root_.map_inv, GeneralLinearGroup.inv_mulVec_mulVec, one_mul] at this
 
 /-- **Integral invertible matrices preserve open balls.** For `O` the ring of integers of `v`,
 an element of `GL n O` maps a vector of `n → K` into the open ball `{u | ∀ i, v (u i) < γ}`
@@ -112,7 +113,7 @@ theorem Valuation.Integers.forall_map_mulVec_lt_iff (hv : v.Integers O) (g : GL 
   -- a strict bound at any coordinate forces `γ ≠ 0`
   refine ⟨fun hu i ↦ ?_, fun hu i ↦ v.map_mulVec_lt (hle g i) (zero_le.trans_lt (hu i)).ne' hu⟩
   have := v.map_mulVec_lt (hle g⁻¹ i) (zero_le.trans_lt (hu i)).ne' hu
-  rwa [_root_.map_inv, mulVec_mulVec, Units.inv_mul, one_mulVec] at this
+  rwa [_root_.map_inv, GeneralLinearGroup.inv_mulVec_mulVec] at this
 
 end Integers
 

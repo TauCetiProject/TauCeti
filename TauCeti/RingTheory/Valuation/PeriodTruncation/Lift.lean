@@ -116,7 +116,7 @@ theorem eq_of_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι] (hp0 : (p
   refine (((integer.integers v).forall_map_mulVec_lt_iff g
     (u := algebraMap v.integer E ∘ (x - y))).1 (fun t ↦ ?_) s).false
   rw [GeneralLinearGroup.val_map_apply, hg, ← RingHom.map_mulVec]
-  exact key t
+  simpa only [Function.comp_apply, Pi.sub_apply, Algebra.algebraMap_ofSubsemiring_apply] using key t
 
 section Henselian
 

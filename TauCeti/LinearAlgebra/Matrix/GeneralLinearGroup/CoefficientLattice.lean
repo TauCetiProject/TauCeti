@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.RingTheory.Valuation.Integers
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
@@ -51,7 +52,8 @@ vector of `coefficientLattice M` lies in `R`
 Mathlib's `LinearMap.BilinForm.dualSubmodule` for `dotProductBilin`
 (`Matrix.GeneralLinearGroup.adjointCoefficientLattice_eq_dualSubmodule`), so the dual of the dual
 is the original lattice. For `R → K` injective the columns of `M` form an `R`-basis
-`Matrix.GeneralLinearGroup.coefficientLatticeBasis`, so `coefficientLattice M` is free of rank `n`.
+`Matrix.GeneralLinearGroup.coefficientLatticeBasis`, so `coefficientLattice M` and its adjoint are
+free of rank `n`.
 
 For a valuation `v` of `K`, a coefficient lattice meets every ball `{u | ∀ i, v (u i) ≤ γ}` in a
 finite set as soon as the balls of `R` are finite
@@ -291,7 +293,7 @@ end Field
 
 section Basis
 
-variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
+variable [FaithfulSMul R K]
 
 /-- If `R → K` is injective, the columns of `M` form an `R`-basis of `coefficientLattice M`. -/
 noncomputable def coefficientLatticeBasis (M : GL n K) :
@@ -305,16 +307,44 @@ theorem coe_coefficientLatticeBasis (M : GL n K) (j : n) :
     (coefficientLatticeBasis (R := R) M j : n → K) = (M : Matrix n n K).col j := by
   simp [coefficientLatticeBasis]
 
+/-- The coordinates of a lattice vector `v` in `coefficientLatticeBasis M` are the entries of
+`M⁻¹ *ᵥ v`. -/
+@[simp]
+theorem algebraMap_coefficientLatticeBasis_repr (M : GL n K)
+    (v : (coefficientLattice M : Submodule R (n → K))) (i : n) :
+    algebraMap R K ((coefficientLatticeBasis M).repr v i) =
+      ((M⁻¹ : GL n K) *ᵥ (v : n → K)) i := by
+  have h : (M : Matrix n n K) *ᵥ (algebraMap R K ∘ (coefficientLatticeBasis M).repr v) = v := by
+    conv_rhs => rw [← (coefficientLatticeBasis M).sum_repr v]
+    rw [Function.comp_def, ← linearCombination_col_eq_mulVec, Fintype.linearCombination_apply]
+    simp only [Submodule.coe_sum, Submodule.coe_smul, coe_coefficientLatticeBasis]
+  rw [← h, inv_mulVec_mulVec, Function.comp_apply]
+
 instance (M : GL n K) : Module.Free R (coefficientLattice M : Submodule R (n → K)) :=
   .of_basis (coefficientLatticeBasis M)
 
 instance (M : GL n K) : Module.Finite R (coefficientLattice M : Submodule R (n → K)) :=
   .of_basis (coefficientLatticeBasis M)
 
+instance (M : GL n K) : Module.Free R (adjointCoefficientLattice M : Submodule R (n → K)) := by
+  rw [← coefficientLattice_inverseTranspose]
+  infer_instance
+
+instance (M : GL n K) : Module.Finite R (adjointCoefficientLattice M : Submodule R (n → K)) := by
+  rw [← coefficientLattice_inverseTranspose]
+  infer_instance
+
 /-- If `R → K` is injective, `coefficientLattice M` is free of rank the size of `M`. -/
+@[simp]
 theorem finrank_coefficientLattice [Nontrivial R] (M : GL n K) :
     Module.finrank R (coefficientLattice M : Submodule R (n → K)) = Fintype.card n :=
   Module.finrank_eq_card_basis (coefficientLatticeBasis M)
+
+/-- If `R → K` is injective, `adjointCoefficientLattice M` is free of rank the size of `M`. -/
+@[simp]
+theorem finrank_adjointCoefficientLattice [Nontrivial R] (M : GL n K) :
+    Module.finrank R (adjointCoefficientLattice M : Submodule R (n → K)) = Fintype.card n := by
+  rw [← coefficientLattice_inverseTranspose, finrank_coefficientLattice]
 
 end Basis
 
@@ -351,11 +381,8 @@ theorem finite_setOf_mem_coefficientLattice_and_forall_le [LinearOrderedCommMono
   obtain ⟨x, rfl⟩ := (mem_coefficientLattice_iff M).1 hu
   refine ⟨x, fun i ↦ ?_, rfl⟩
   -- the coefficient vector is recovered from the lattice vector by `M⁻¹`
-  have hx : algebraMap R K ∘ x =
-      (M⁻¹ : GL n K) *ᵥ ((M : Matrix n n K) *ᵥ (algebraMap R K ∘ x)) := by
-    rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
   have := v.map_mulVec_le (s := i) (fun b ↦ hC ⟨(i, b), rfl⟩) hγ
-  rwa [← hx] at this
+  rwa [inv_mulVec_mulVec] at this
 
 /-- If every closed ball of `R` is finite for the valuation `v` of `K`, then
 `coefficientLattice M` meets every open ball `{u | ∀ i, v (u i) < γ}` in a finite set. -/
