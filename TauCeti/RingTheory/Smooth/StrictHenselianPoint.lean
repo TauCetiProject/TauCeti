@@ -17,9 +17,9 @@ import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.LinearAlgebra.DirectSum.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Separation.Flat
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Smooth.SeparablePoint
@@ -180,7 +180,6 @@ theorem eq_zero_iff_forall_lTensor_algHom (S : Type*) [CommRing S] [IsStrictlyHe
     [AddCommGroup Q] [Module O Q] (hQ : Module.IsTorsion O Q) {z : Q ⊗[O] A} :
     z = 0 ↔ ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor Q z = 0 := by
   refine ⟨fun h x ↦ by rw [h, map_zero], fun h ↦ ?_⟩
-  classical
   -- `z` comes from `T ⊗ A` for a finitely generated submodule `T` of `Q`.
   obtain ⟨T, _, hT⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {z}
     (Set.finite_singleton z)
@@ -191,15 +190,10 @@ theorem eq_zero_iff_forall_lTensor_algHom (S : Type*) [CommRing S] [IsStrictlyHe
   -- `T` is a finite sum of cyclic modules `O / pᵢ ^ eᵢ`; test each component of `t`.
   obtain ⟨ι, _, p, hp, e, ⟨φ⟩⟩ := Module.equiv_directSum_of_isTorsion (R := O) (M := T)
     (hQ.of_injective T.injective_subtype)
-  let f (i : ι) : T →ₗ[O] O ⧸ Ideal.span {p i ^ e i} := DirectSum.component O ι _ i ∘ₗ φ.toLinearMap
-  have hf (i : ι) (t : T ⊗[O] A) :
-      TensorProduct.directSumLeft O O _ A (φ.rTensor A t) i = (f i).rTensor A t := by
-    rw [TensorProduct.directSumLeft_apply, LinearMap.rTensor_comp_apply, ← LinearEquiv.coe_rTensor,
-      LinearEquiv.coe_toLinearMap]
-  suffices ht0 : t = 0 by rw [ht0, map_zero]
-  apply (TensorProduct.directSumLeft O O _ A).injective.comp (φ.rTensor A).injective
-  ext i
-  rw [Function.comp_apply, Function.comp_apply, map_zero, map_zero, hf]
+  rw [tensor_eq_zero_of_forall_rTensor_eq_zero_of_flat
+    (fun i ↦ DirectSum.component O ι _ i ∘ₗ φ.toLinearMap)
+    (fun m hm ↦ φ.map_eq_zero_iff.mp (DirectSum.ext_component O fun i ↦ by simpa using hm i))
+    (fun _ ↦ Set.toFinite _) t fun i ↦ ?_, map_zero]
   refine eq_zero_of_forall_lTensor_algHom_quotient S (pow_ne_zero _ (hp i).ne_zero) fun x ↦ ?_
   rw [LinearMap.lTensor_rTensor_comm, ht x, map_zero]
 
