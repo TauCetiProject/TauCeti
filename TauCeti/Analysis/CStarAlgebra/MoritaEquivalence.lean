@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Imprimitivity.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.Imprimitivity.Dual
+import TauCeti.Analysis.CStarAlgebra.Module.ULift
 
 /-!
 # Strong Morita equivalence of C⋆-algebras
@@ -15,25 +16,23 @@ Two C⋆-algebras `A` and `B` are *strongly Morita equivalent* when there is an 
 imprimitivity bimodule (`TauCeti.ImprimitivityBimodule`). The relation is reflexive, because `A` is
 an `A`–`A` imprimitivity bimodule, and symmetric, because the conjugate of an `A`–`B` imprimitivity
 bimodule is a `B`–`A` one. Isomorphic C⋆-algebras are strongly Morita equivalent, and a full right
-Hilbert `B`-module `E` makes `K_B(E)` strongly Morita equivalent to `B`, under the restrictions on
-universes below.
+Hilbert `B`-module `E` makes `K_B(E)` strongly Morita equivalent to `B`.
 
 ## Universes
 
 For `A : Type u` and `B : Type v` the bimodule is required to live in `Type (max u v)`, the
-universe in which the conjugate bimodule lives again. The result on isomorphic algebras `A ≅ B` is
-stated for `A : Type u` and `B : Type (max u v)`, and the one on `K_B(E)` for `B : Type v` and
-`E : Type (max u v)`, so that `B`, respectively `E`, is a bimodule in the required universe. For
-instance, `B = ℂ` allows a Hilbert space `E` in any universe.
+universe in which the conjugate bimodule lives again. A bimodule in a smaller universe is replaced
+by its copy `ULift E`, so that the results on isomorphic algebras and on `K_B(E)` hold for algebras
+and modules in any universes.
 
 ## Main declarations
 
 * `TauCeti.StronglyMoritaEquivalent A B`: the relation, with `refl`, `symm` and `comm`.
 * `TauCeti.ImprimitivityBimodule.stronglyMoritaEquivalent`: the equivalence given by a bimodule.
 * `TauCeti.StronglyMoritaEquivalent.of_starAlgEquiv`: isomorphic algebras are
-  equivalent, for `B` in a universe at least the one of `A`.
+  equivalent.
 * `TauCeti.StronglyMoritaEquivalent.compactOperatorIdeal`: `K_B(E)` and `B` are equivalent, for
-  a full `E` in a universe at least the one of `B`.
+  a full `E`.
 
 ## References
 
@@ -43,7 +42,7 @@ instance, `B = ℂ` allows a Hilbert space `E` in any universe.
 
 public section
 
-universe u v
+universe u v w
 
 namespace TauCeti
 
@@ -89,20 +88,21 @@ theorem comm {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [PartialOrder A
     StronglyMoritaEquivalent A B ↔ StronglyMoritaEquivalent B A :=
   ⟨.symm, .symm⟩
 
-/-- Isomorphic C⋆-algebras `A` and `B`, with `B` in a universe at least the one of `A`, are strongly
-Morita equivalent. -/
-theorem of_starAlgEquiv {A : Type u} {B : Type (max u v)} [NonUnitalCStarAlgebra A]
+/-- Isomorphic C⋆-algebras are strongly Morita equivalent. -/
+theorem of_starAlgEquiv {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A]
     [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] (e : A ≃⋆ₐ[ℂ] B) :
     StronglyMoritaEquivalent A B :=
-  (ImprimitivityBimodule.ofStarAlgEquiv e).stronglyMoritaEquivalent
+  ((ImprimitivityBimodule.ofStarAlgEquiv e).congrUnitary
+    (CStarModuleUnitary.ulift.{u} Bᵐᵒᵖ B).symm).stronglyMoritaEquivalent
 
-/-- The module-compact operators of a full right Hilbert `B`-module, in a universe at least the one
-of `B`, are strongly Morita equivalent to `B`. -/
-theorem compactOperatorIdeal {B : Type v} {E : Type (max u v)} [NonUnitalCStarAlgebra B]
+/-- The module-compact operators of a full right Hilbert `B`-module are strongly Morita equivalent
+to `B`. -/
+theorem compactOperatorIdeal {B : Type v} {E : Type w} [NonUnitalCStarAlgebra B]
     [PartialOrder B] [StarOrderedRing B] [NormedAddCommGroup E] [NormedSpace ℂ E]
     [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E] [CompleteSpace E] (hE : CStarModule.IsFull Bᵐᵒᵖ E) :
     StronglyMoritaEquivalent (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E) B :=
-  (ImprimitivityBimodule.compactOperatorIdeal E hE).stronglyMoritaEquivalent
+  ((ImprimitivityBimodule.compactOperatorIdeal E hE).congrUnitary
+    (CStarModuleUnitary.ulift.{v} Bᵐᵒᵖ E).symm).stronglyMoritaEquivalent
 
 end StronglyMoritaEquivalent
 

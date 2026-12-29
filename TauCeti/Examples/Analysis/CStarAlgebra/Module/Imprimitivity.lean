@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Family
 public import TauCeti.Analysis.CStarAlgebra.Module.Imprimitivity.Basic
 
 /-!
@@ -64,6 +65,7 @@ noncomputable def action :
 /-- Matrices act on column vectors by matrix-vector multiplication. -/
 theorem coe_action_apply (M : CStarMatrix n n ℂ) (x : Column n) :
     ⇑(action M x) = CStarMatrix.ofMatrix.symm M *ᵥ ⇑x := by
+  -- `action M` is an `ofAdjointPair` by definition
   have h : action M x = (equiv ℂᵐᵒᵖ (n → ℂ)).symm (CStarMatrix.ofMatrix.symm M *ᵥ ⇑x) :=
     AdjointableMap.ofAdjointPair_apply ..
   rw [h, coe_equiv_symm]
@@ -81,8 +83,9 @@ def outer (x y : Column n) : CStarMatrix n n ℂ :=
 
 omit [Fintype n] in
 @[simp]
-theorem outer_apply (x y : Column n) (i j : n) : outer x y i j = x i * star (y j) :=
-  Matrix.vecMulVec_apply ..
+theorem outer_apply (x y : Column n) (i j : n) : outer x y i j = x i * star (y j) := by
+  rw [outer, CStarMatrix.ofMatrix_apply, Matrix.vecMulVec_apply, Pi.star_apply, equiv_pi_apply,
+    equiv_pi_apply]
 
 section Basis
 
@@ -95,6 +98,14 @@ omit [Fintype n] in
 @[simp]
 theorem basisVec_apply (i j : n) : basisVec i j = if j = i then 1 else 0 := by
   simp [basisVec, Pi.single_apply]
+
+omit [Fintype n] in
+/-- The matrix `e_i e_j⋆` of two basis vectors is the matrix unit `e_ij`. -/
+theorem outer_basisVec (i j : n) :
+    outer (basisVec i) (basisVec j) = CStarMatrix.matrixUnit i j := by
+  ext k l
+  rw [outer_apply, basisVec_apply, basisVec_apply, CStarMatrix.matrixUnit_apply]
+  split_ifs <;> simp_all
 
 end Basis
 
@@ -112,21 +123,9 @@ theorem dense_span_outer [Finite n] :
     Dense (Submodule.span ℂ (Set.range fun p : Column n × Column n ↦ outer p.1 p.2) :
       Set (CStarMatrix n n ℂ)) := by
   classical
-  have := Fintype.ofFinite n
-  refine dense_univ.mono fun M _ ↦ ?_
-  have h : M = ∑ i, ∑ j, M i j • outer (basisVec i) (basisVec j) := by
-    have ho (i j : n) : outer (basisVec i) (basisVec j) =
-        CStarMatrix.ofMatrix (Matrix.single i j (1 : ℂ)) := by
-      rw [Matrix.single_eq_single_vecMulVec_single]
-      ext k l
-      simp [Matrix.vecMulVec_apply, Pi.single_apply]
-    have hM := congrArg (CStarMatrix.ofMatrixₗ (R := ℂ))
-      (Matrix.matrix_eq_sum_single (CStarMatrix.ofMatrix.symm M))
-    simp only [map_sum] at hM
-    simpa [ho, CStarMatrix.smul_of, Matrix.smul_single] using hM
-  rw [h]
-  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨(_, _), rfl⟩)
+  refine CStarMatrix.dense_span_range_matrixUnit.mono (Submodule.span_mono ?_)
+  rintro _ ⟨⟨i, j⟩, rfl⟩
+  exact ⟨(basisVec i, basisVec j), outer_basisVec i j⟩
 
 /-- The compatibility identity `(x y⋆) z = x (y⋆ z)`. -/
 theorem action_outer (x y z : Column n) : action (outer x y) z = inner ℂᵐᵒᵖ y z • x := by

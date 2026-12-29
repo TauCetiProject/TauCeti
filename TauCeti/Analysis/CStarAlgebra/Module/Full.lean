@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Quotient
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -53,6 +54,8 @@ self-modules (`idealSubmodule_eq_top_iff`, `idealSubmodule_innerIdeal`, `idealSu
   `CStarModule.isFull_quotient_iff`, `CStarModule.idealSubmodule_eq_top_iff`,
   `CStarModule.idealSubmodule_innerIdeal`, and `CStarModule.idealSubmodule_eq_bot_iff`:
   compatibility between quotients, inner-product ideals, and fullness.
+* `TauCeti.CStarModuleUnitary.innerIdeal_eq` and `TauCeti.CStarModuleUnitary.isFull_iff`: the
+  inner-product ideal and fullness are invariant under unitary equivalence.
 
 ## References
 
@@ -744,3 +747,25 @@ end Self
 end Compatibility
 
 end CStarModule
+
+namespace TauCeti.CStarModuleUnitary
+
+open CStarModule
+
+variable {A E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A] [TopologicalSpace A] [IsTopologicalRing A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+
+/-- Unitarily equivalent Hilbert C⋆-modules have the same inner-product ideal. -/
+theorem innerIdeal_eq (U : CStarModuleUnitary A E F) : innerIdeal A E = innerIdeal A F := by
+  rw [innerIdeal_def, innerIdeal_def,
+    ← (U.toEquiv.prodCongr U.toEquiv).surjective.range_comp fun p : F × F ↦ inner A p.1 p.2]
+  exact congrArg _ (congrArg _ (congrArg _ (funext fun p ↦ (U.inner_map_map p.1 p.2).symm)))
+
+/-- Fullness is invariant under unitary equivalence of Hilbert C⋆-modules. -/
+theorem isFull_iff (U : CStarModuleUnitary A E F) :
+    CStarModule.IsFull A E ↔ CStarModule.IsFull A F := by
+  rw [isFull_iff_innerIdeal_eq_top, isFull_iff_innerIdeal_eq_top, U.innerIdeal_eq]
+
+end TauCeti.CStarModuleUnitary

@@ -150,6 +150,7 @@ private noncomputable def dualAction : B →⋆ₙₐ[ℂ] AdjointableMap Aᵐ�
 
 private theorem dualAction_toDual (b : B) (x : E) :
     X.dualAction b (X.toDual x) = X.toDual (op (star b) • x) :=
+  -- `X.dualAction b` is an `ofAdjointPair` by definition
   (AdjointableMap.ofAdjointPair_apply ..).trans (by simp)
 
 /-- **The conjugate bimodule.** The conjugate of an `A`–`B` imprimitivity bimodule is a `B`–`A`

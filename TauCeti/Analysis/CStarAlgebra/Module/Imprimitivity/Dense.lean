@@ -101,16 +101,6 @@ namespace PreImprimitivityBimodule
 
 attribute [simp] leftInner_leftAction star_leftInner rightInner_rightAction star_rightInner
 
-/-- A linear map has dense range if the images of some family of vectors have dense span. -/
-private theorem denseRange_of_dense_span {M N F ι : Type*} [AddCommMonoid M] [Module ℂ M]
-    [AddCommMonoid N] [Module ℂ N] [TopologicalSpace N] [FunLike F M N] [LinearMapClass F ℂ M N]
-    {f : F} {g : ι → M} (h : Dense (Submodule.span ℂ (Set.range fun i ↦ f (g i)) : Set N)) :
-    DenseRange f := by
-  rw [DenseRange, ← LinearMap.coe_ofClass (f := f), ← LinearMap.coe_range]
-  refine h.mono (SetLike.coe_subset_coe.2 (Submodule.span_le.2 ?_))
-  rintro _ ⟨i, rfl⟩
-  exact ⟨g i, congrFun (LinearMap.coe_ofClass (f := f)) _⟩
-
 variable {A₀ B₀ A B E₀ : Type*} [NonUnitalRing A₀] [StarRing A₀] [Module ℂ A₀]
   [NonUnitalRing B₀] [StarRing B₀] [Module ℂ B₀]
   [NonUnitalCStarAlgebra A] [PartialOrder A] [NonUnitalCStarAlgebra B] [PartialOrder B]
@@ -121,11 +111,11 @@ variable {A₀ B₀ A B E₀ : Type*} [NonUnitalRing A₀] [StarRing A₀] [Modu
 
 include P in
 theorem denseRange_left : DenseRange α :=
-  denseRange_of_dense_span P.dense_span_leftInner
+  .of_dense_span P.dense_span_leftInner
 
 include P in
 theorem denseRange_right : DenseRange β :=
-  denseRange_of_dense_span P.dense_span_rightInner
+  .of_dense_span P.dense_span_rightInner
 
 /-- The scalar action underlying the left action. It is not an instance. -/
 private abbrev leftSMul : SMul A₀ E₀ := ⟨fun a x ↦ P.leftAction a x⟩
@@ -230,9 +220,55 @@ noncomputable def toCompletion : E₀ →ₗ[ℂ] P.Completion :=
   letI := P.normedSpace
   (UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := E₀)).toLinearMap
 
-theorem denseRange_toCompletion : DenseRange P.toCompletion :=
-  letI := P.seminormed
-  UniformSpace.Completion.denseRange_coe
+/-- `P.toCompletion` is the coercion to `UniformSpace.Completion E₀`, which is `P.Completion` by
+definition. -/
+private theorem toCompletion_eq_coe (x : E₀) :
+    letI := P.seminormed
+    P.toCompletion x = (x : UniformSpace.Completion E₀) :=
+  rfl
+
+omit [StarOrderedRing B] in
+/-- The inner product of `rightCore`, by definition. -/
+private theorem inner_rightCore (x y : E₀) :
+    letI := P.rightSMul
+    letI := P.rightCore.toInner
+    inner Bᵐᵒᵖ x y = op (β (P.rightInner x y)) :=
+  rfl
+
+omit [StarOrderedRing B] in
+/-- The scalar action `rightSMul`, by definition. -/
+private theorem rightSMul_smul (b : B₀ᵐᵒᵖ) (x : E₀) :
+    letI := P.rightSMul
+    b • x = P.rightAction b x :=
+  rfl
+
+/-- The inner product of `P.Completion` is the extended one of `UniformSpace.Completion E₀`, by
+definition. -/
+private theorem inner_completion_coe (x y : E₀) :
+    letI := P.rightSMul
+    letI := P.seminormed
+    letI := P.normedSpace
+    letI := P.rightCore.toInner
+    haveI := P.isPosSemidef
+    inner Bᵐᵒᵖ (P.toCompletion x) (P.toCompletion y) =
+      inner Bᵐᵒᵖ (x : UniformSpace.Completion E₀) (y : UniformSpace.Completion E₀) :=
+  rfl
+
+/-- The right action of `B` on `P.Completion` is `extAction` along `β.op`, by definition. -/
+private theorem smul_toCompletion (b : Bᵐᵒᵖ) (x : E₀) :
+    letI := P.rightSMul
+    letI := P.seminormed
+    letI := P.normedSpace
+    letI := P.rightCore.toInner
+    haveI := P.isPosSemidef
+    b • P.toCompletion x = IsPosSemidefCStarModuleAlong.extAction E₀ P.denseRange_op b
+      (x : UniformSpace.Completion E₀) :=
+  rfl
+
+theorem denseRange_toCompletion : DenseRange P.toCompletion := by
+  let := P.seminormed
+  rw [funext P.toCompletion_eq_coe]
+  exact UniformSpace.Completion.denseRange_coe
 
 @[simp]
 theorem inner_toCompletion (x y : E₀) :
@@ -242,20 +278,20 @@ theorem inner_toCompletion (x y : E₀) :
   letI := P.normedSpace
   letI := P.rightCore.toInner
   haveI := P.isPosSemidef
-  IsPosSemidefCStarModuleAlong.inner_coe P.denseRange_op x y
+  (P.inner_completion_coe x y).trans <|
+    (IsPosSemidefCStarModuleAlong.inner_coe P.denseRange_op x y).trans (P.inner_rightCore x y)
 
 @[simp]
 theorem toCompletion_rightAction (b : B₀) (x : E₀) :
-    P.toCompletion (P.rightAction (op b) x) = op (β b) • P.toCompletion x :=
-  letI := P.rightSMul
-  letI := P.seminormed
-  letI := P.normedSpace
-  letI := P.rightCore.toInner
-  haveI := P.isPosSemidef
-  -- the right action is `extAction` along `β.op`, and `β.op (op b) = op (β b)`
-  (IsPosSemidefCStarModuleAlong.extAction_iota_coe P.denseRange_op (op b) x).symm.trans <|
-    congrArg (fun c ↦ IsPosSemidefCStarModuleAlong.extAction E₀ P.denseRange_op c _)
-      (NonUnitalStarAlgHom.op_apply_apply β (op b))
+    P.toCompletion (P.rightAction (op b) x) = op (β b) • P.toCompletion x := by
+  let := P.rightSMul
+  let := P.seminormed
+  let := P.normedSpace
+  let := P.rightCore.toInner
+  have := P.isPosSemidef
+  have hb : β.op (op b) = op (β b) := NonUnitalStarAlgHom.op_apply_apply β (op b)
+  rw [smul_toCompletion, ← hb, IsPosSemidefCStarModuleAlong.extAction_iota_coe, rightSMul_smul,
+    toCompletion_eq_coe]
 
 theorem norm_toCompletion_sq (x : E₀) :
     ‖P.toCompletion x‖ ^ 2 = ‖β (P.rightInner x x)‖ := by
@@ -317,9 +353,15 @@ private noncomputable def leftOpₗ : A₀ →ₗ[ℂ] AdjointableMap Bᵐᵒᵖ
       (isClosed_eq (by fun_prop) (by fun_prop)) fun x ↦ ?_
     simp [P.leftOp_toCompletion hA]
 
+/-- The defining equation of `leftOpₗ`. -/
+private theorem leftOpₗ_apply (a : A₀) :
+    P.leftOpₗ hA a =
+      .ofAdjointPair (P.leftOp a) (P.leftOp (star a)) (P.inner_leftOp hA a) :=
+  rfl
+
 private theorem leftOpₗ_toCompletion (a : A₀) (x : E₀) :
-    P.leftOpₗ hA a (P.toCompletion x) = P.toCompletion (P.leftAction a x) :=
-  (AdjointableMap.ofAdjointPair_apply ..).trans (P.leftOp_toCompletion hA a x)
+    P.leftOpₗ hA a (P.toCompletion x) = P.toCompletion (P.leftAction a x) := by
+  rw [leftOpₗ_apply, AdjointableMap.ofAdjointPair_apply, P.leftOp_toCompletion hA]
 
 private theorem norm_leftOpₗ_le (a : A₀) :
     ‖P.leftOpₗ hA a‖ ≤ 1 * ‖(LinearMap.ofClass α : A₀ →ₗ[ℂ] A) a‖ := by
@@ -354,9 +396,9 @@ private theorem leftExt_mul (a b : A) :
 private theorem leftExt_star (a : A) : P.leftExt hA (star a) = star (P.leftExt hA a) := by
   refine P.denseRange_left.induction_on a (isClosed_eq (by fun_prop) (by fun_prop)) fun a ↦ ?_
   refine AdjointableMap.ext fun u ↦ ?_
-  rw [← map_star, leftExt_apply, leftExt_apply, AdjointableMap.star_eq_adjoint]
-  exact (AdjointableMap.ofAdjointPair_apply ..).trans
-    (AdjointableMap.adjoint_ofAdjointPair_apply ..).symm
+  rw [← map_star, leftExt_apply, leftExt_apply, AdjointableMap.star_eq_adjoint, leftOpₗ_apply,
+    leftOpₗ_apply, AdjointableMap.ofAdjointPair_apply,
+    AdjointableMap.adjoint_ofAdjointPair_apply]
 
 /-- The action of `A` on the completion. -/
 private noncomputable def extAction :

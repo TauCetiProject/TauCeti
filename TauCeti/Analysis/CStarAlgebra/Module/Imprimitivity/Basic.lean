@@ -44,6 +44,8 @@ The left action is kept as the explicit `⋆`-homomorphism `X.action`; the scala
 * `TauCeti.ImprimitivityBimodule.dense_span_leftInner`: the left inner product is full.
 * `TauCeti.ImprimitivityBimodule.ofAction`, `ofLeftInner`, `ofCStarModule`: constructions from a
   faithful action, from an action and a left pairing, and from two Hilbert module structures.
+* `TauCeti.ImprimitivityBimodule.congrUnitary`: transport along a unitary of right Hilbert
+  `B`-modules.
 * `TauCeti.ImprimitivityBimodule.leftCStarModule`: the left Hilbert `A`-module structure.
 * `TauCeti.ImprimitivityBimodule.compactOperatorIdeal`: a full Hilbert `B`-module `E` as a
   `K_B(E)`–`B` imprimitivity bimodule.
@@ -315,27 +317,31 @@ private theorem compactOperator_le_range {T : AdjointableMap Bᵐᵒᵖ E E}
     exact φ.isClosed_setRange
   exact (AdjointableMap.compactOperator_le_iff hc).2 hθ hT
 
+include hφ hK hθ in
+private theorem bijective_codRestrict : Function.Bijective
+    (φ.codRestrict (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra
+      fun a ↦ (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).2 <|
+        AdjointableMap.mem_compactOperatorIdeal.2 (hK a)) :=
+  ⟨fun _ _ h ↦ hφ (congrArg Subtype.val h), fun T ↦ by
+    obtain ⟨a, ha⟩ := compactOperator_le_range φ hθ <|
+      AdjointableMap.mem_compactOperatorIdeal.1 <|
+        (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).1 T.property
+    exact ⟨a, Subtype.ext ha⟩⟩
+
 /-- **Imprimitivity bimodules from faithful actions.** A full right Hilbert `B`-module `E` with a
 faithful left action of `A` by module-compact operators, such that every rank-one operator is the
 action of some element of `A`, is an `A`–`B` imprimitivity bimodule. -/
 noncomputable def ofAction : ImprimitivityBimodule A B E where
   isFull := hE
-  compactEquiv := (StarAlgEquiv.ofBijective
-    (φ.codRestrict (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra
-      fun a ↦ (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).2 <|
-        AdjointableMap.mem_compactOperatorIdeal.2 (hK a))
-    ⟨fun _ _ h ↦ hφ (congrArg Subtype.val h), fun T ↦ by
-      obtain ⟨a, ha⟩ := compactOperator_le_range φ hθ <|
-        AdjointableMap.mem_compactOperatorIdeal.1 <|
-          (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).1 T.property
-      exact ⟨a, Subtype.ext ha⟩⟩).trans
+  compactEquiv := (StarAlgEquiv.ofBijective _ (bijective_codRestrict φ hφ hK hθ)).trans
     (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebraEquiv.symm
 
 @[simp]
 theorem action_ofAction : (ofAction φ hφ hE hK hθ).action = φ :=
   NonUnitalStarAlgHom.ext fun a ↦ by
-    rw [← coe_compactEquiv]
-    exact TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_symm_apply _ _
+    rw [← coe_compactEquiv, ofAction, StarAlgEquiv.trans_apply,
+      TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_symm_apply, StarAlgEquiv.ofBijective_apply,
+      NonUnitalStarAlgHom.coe_codRestrict]
 
 end OfAction
 
@@ -389,6 +395,44 @@ theorem leftInner_ofLeftInner (x y : E) : (ofLeftInner φ l hE hl hc hd).leftInn
     rw [action_leftInner_apply, action_ofLeftInner, hc]
 
 end OfLeftInner
+
+/-! ### Transport along a unitary -/
+
+section CongrUnitary
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Bᵐᵒᵖ F] [CStarModule Bᵐᵒᵖ F]
+  [CompleteSpace F]
+
+/-- Transport of an `A`–`B` imprimitivity bimodule along a unitary `U : E ≅ F` of right Hilbert
+`B`-modules, with left action `a y = U (a (U⁻¹ y))`. -/
+noncomputable def congrUnitary (X : ImprimitivityBimodule A B E)
+    (U : CStarModuleUnitary Bᵐᵒᵖ E F) : ImprimitivityBimodule A B F :=
+  ofAction (U.conjStarAlgEquiv.toNonUnitalStarAlgHom.comp X.action)
+    (by
+      rw [NonUnitalStarAlgHom.coe_comp]
+      exact U.conjStarAlgEquiv.injective.comp X.action_injective)
+    (U.isFull_iff.1 X.isFull)
+    (fun a ↦ by
+      rw [NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply]
+      exact U.conjStarAlgEquiv_mem_compactOperator (X.action_mem_compactOperator a))
+    fun x y ↦ Set.mem_range.2 ⟨X.leftInner (U.symm x) (U.symm y), AdjointableMap.ext fun z ↦ by
+      simp [U.inner_symm_left]⟩
+
+@[simp]
+theorem action_congrUnitary_apply (X : ImprimitivityBimodule A B E)
+    (U : CStarModuleUnitary Bᵐᵒᵖ E F) (a : A) (y : F) :
+    (X.congrUnitary U).action a y = U (X.action a (U.symm y)) := by
+  rw [congrUnitary, action_ofAction]
+  simp
+
+@[simp]
+theorem leftInner_congrUnitary (X : ImprimitivityBimodule A B E)
+    (U : CStarModuleUnitary Bᵐᵒᵖ E F) (x y : F) :
+    (X.congrUnitary U).leftInner x y = X.leftInner (U.symm x) (U.symm y) :=
+  (X.congrUnitary U).action_injective <| AdjointableMap.ext fun z ↦ by
+    simp [U.inner_symm_left]
+
+end CongrUnitary
 
 /-! ### Two Hilbert module structures on one Banach space -/
 
@@ -473,6 +517,7 @@ private noncomputable def smulAction : A →⋆ₙₐ[ℂ] AdjointableMap Bᵐ�
   map_star' a := AdjointableMap.ext fun x ↦ by simp [AdjointableMap.star_eq_adjoint]
 
 private theorem smulAction_apply (a : A) (x : E) : smulAction h a x = a • x :=
+  -- `smulAction h a` is an `ofAdjointPair` by definition
   AdjointableMap.ofAdjointPair_apply ..
 
 /-- **Imprimitivity bimodules from two Hilbert module structures.** A Banach space `E` with a full
@@ -564,6 +609,7 @@ theorem action_refl : (refl B).action = AdjointableMap.mulLeftStarHom B :=
 
 @[simp]
 theorem leftInner_refl (x y : B) : (refl B).leftInner x y = x * star y :=
+  -- the left inner product of `refl B` is this inverse at `θ_{x,y}`, by definition
   AdjointableMap.compactOperatorMulOppositeStarAlgEquiv_symm_rankOne x y
 
 /-- A `⋆`-isomorphism `e : A ≃ B` makes `B` an `A`–`B` imprimitivity bimodule, with left action
