@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.HeckeSum
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.CharZero
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.WeakForm
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Diamond
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.HeckeSum
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.QExpansion
@@ -34,16 +34,16 @@ analytic avatar carries it to the classical Hecke operator `T_p` on modular form
 (`TauCeti.IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff`). This includes the primes dividing
 `N`, where `T_p` is the operator usually written `U_p`.
 
-It follows that there is exactly one arithmetic modular form with these values
-(`TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`), which is a cusp form when `f` is
-(`TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`). So the sums over quotients of complex
-curves extend to families over all `ℂ`-algebras, and are regular at the cusps. This form is `T_p f`,
-and `T_p` is an endomorphism of the space of arithmetic modular forms (`TauCeti.arithmeticHecke`).
+Arithmetic modular forms over `ℂ` are the same as modular forms
+(`TauCeti.arithmeticFormsEquivModularForm`), so the classical operator defines an endomorphism `T_p`
+of the space of arithmetic modular forms (`TauCeti.arithmeticHecke`), which preserves the cusp
+forms. By the above, `T_p f` is the only arithmetic modular form whose values over `ℂ` are the sums
+over quotients (`TauCeti.eq_arithmeticHecke_iff`). So these sums extend to families over all
+`ℂ`-algebras, and are regular at the cusps.
 
 ## Main definitions
 
-* `TauCeti.arithmeticHecke`: the Hecke operator `T_p` on arithmetic modular forms over `ℂ`, for a
-  prime `p`.
+* `TauCeti.arithmeticHecke`: the Hecke operator `T_n` on arithmetic modular forms over `ℂ`.
 
 ## Main results
 
@@ -51,14 +51,15 @@ and `T_p` is an endomorphism of the space of arithmetic modular forms (`TauCeti.
   `(ℂ / (ℤ z + ℤ), 1 / N)` is `(T_p F)(z)`, up to the factor `(2 π i)ᵏ` of the avatar.
 * `TauCeti.IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff`: the characterization of the
   arithmetic forms with avatar `T_p F` by their values.
-* `TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`,
-  `TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`:
-  existence and uniqueness of `T_p f`.
+* `TauCeti.arithmeticFormsEquivModularForm_arithmeticHecke`,
+  `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: the
+  avatar of `T_n f` is the classical `T_n` of the avatar of `f`.
+* `TauCeti.arithmeticHecke_mem_arithmeticCuspForms`: `T_n` preserves the cusp forms.
 * `TauCeti.arithmeticHecke_apply_ofPoint`: the values of `T_p f` over `ℂ` are the Hecke sums of `f`.
 * `TauCeti.eq_arithmeticHecke_iff`: `T_p f` is the only arithmetic modular form with these values.
-* `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: the
-  avatar of `T_p f` is the classical `T_p` of the avatar of `f`.
-* `TauCeti.arithmeticHecke_mem_arithmeticCuspForms`: `T_p` preserves the cusp forms.
+* `TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`,
+  `TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`: existence and uniqueness of `T_p f`,
+  for rules rather than elements of the space of arithmetic forms.
 
 ## References
 
@@ -119,7 +120,7 @@ theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hp : p.Prime)
   · refine (congrArg _ (heckeSum_pointedWeierstrassCurve_of_dvd
       (hp.dvd_iff_not_coprime.mpr hpN) _ z hτ)).trans ?_
     rw [diamondOpNat_of_not_coprime k hpN]
-    simp only [Function.comp_apply, LinearMap.zero_apply, FunLike.coe_zero,
+    simp only [LinearMap.zero_apply, FunLike.coe_zero,
       SlashAction.zero_slash, Pi.zero_apply, add_zero]
     ring
 
@@ -152,6 +153,83 @@ theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hp : p.Prime)
   · rw [← hf.heckeSum_ofPoint_eq_heckeTNat hp hF, analyticAvatar_apply,
       muMarkedWeierstrassCurve_def, h hζ₀]
 
+/-! ### The operator -/
+
+variable (N k) in
+/-- **The Hecke operator `T_n` on arithmetic modular forms over `ℂ`**: the operator
+`HeckeRing.GL2.heckeTNat` on modular forms for `Γ₁(N)`, transported along
+`TauCeti.arithmeticFormsEquivModularForm`. For a prime `p` the form `T_p f` is the one with values
+`p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`, see `TauCeti.arithmeticHecke_apply_ofPoint` and
+`TauCeti.eq_arithmeticHecke_iff`. As for `heckeTNat`, this is the classical `T_n` unless `p ^ 2 ∣ n`
+for some prime `p ∤ N`. -/
+noncomputable def arithmeticHecke (n : ℕ) [_hn : NeZero n] : Module.End ℂ (arithmeticForms ℂ N k) :=
+  (arithmeticFormsEquivModularForm N k).symm.conj (heckeTNat k n)
+
+section Avatar
+
+variable (n : ℕ) [NeZero n] (f : arithmeticForms ℂ N k)
+
+/-- The identification of arithmetic modular forms over `ℂ` with modular forms commutes with the
+Hecke operators. -/
+@[simp]
+theorem arithmeticFormsEquivModularForm_arithmeticHecke :
+    arithmeticFormsEquivModularForm N k (arithmeticHecke N k n f) =
+      heckeTNat k n (arithmeticFormsEquivModularForm N k f) := by
+  rw [arithmeticHecke, LinearEquiv.conj_apply_apply, LinearEquiv.apply_symm_apply,
+    LinearEquiv.symm_symm]
+
+/-- If the avatar of `f` is the modular form `F`, the avatar of `T_n f` is `T_n F`. -/
+theorem analyticAvatar_arithmeticHecke {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hF : analyticAvatar k f.val = F) :
+    analyticAvatar k (arithmeticHecke N k n f).val = heckeTNat k n F := by
+  rw [← coe_arithmeticFormsEquivModularForm_apply] at hF ⊢
+  rw [arithmeticFormsEquivModularForm_arithmeticHecke, DFunLike.coe_injective hF]
+
+/-- If the avatar of `f` is the cusp form `F`, the avatar of `T_n f` is `T_n F`. -/
+theorem analyticAvatar_arithmeticHecke_cuspForm {F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hF : analyticAvatar k f.val = F) :
+    analyticAvatar k (arithmeticHecke N k n f).val = heckeTCuspNat k n F := by
+  have h := analyticAvatar_arithmeticHecke n f
+    (F := (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)) (by
+      rw [ModularFormClass.coe_modularForm, hF])
+  rwa [heckeTNat_coe_cuspForm, ModularFormClass.coe_modularForm] at h
+
+variable {f} in
+/-- **The Hecke operator `T_n` preserves the arithmetic cusp forms.** -/
+theorem arithmeticHecke_mem_arithmeticCuspForms (hf : f.val ∈ arithmeticCuspForms ℂ N k) :
+    (arithmeticHecke N k n f).val ∈ arithmeticCuspForms ℂ N k := by
+  have hf' := mem_arithmeticCuspForms.mp hf
+  have hg := (mem_arithmeticForms.mp (arithmeticHecke N k n f).property).toIsWeakArithmeticForm
+  obtain ⟨F, hF⟩ := hf'.toIsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm.mp hf'
+  exact mem_arithmeticCuspForms.mpr (hg.isArithmeticCuspForm_iff_exists_cuspForm.mpr
+    ⟨_, (analyticAvatar_arithmeticHecke_cuspForm n f hF.symm).symm⟩)
+
+end Avatar
+
+/-- **Characterization of `T_p f` by its values over `ℂ`**, for a prime `p`: an arithmetic modular
+form `g` is `T_p f` exactly when its values over `ℂ` are the Hecke sums `p⁻¹ ∑ f(E / Φ, π(P))`. -/
+theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms ℂ N k} :
+    g = arithmeticHecke N k p (_hn := ⟨hp.ne_zero⟩) f ↔
+      ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
+        (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
+          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [← (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff
+    hp (mem_arithmeticForms.mp g.property).toIsWeakArithmeticForm
+    (coe_arithmeticFormsEquivModularForm_apply f).symm,
+    ← (arithmeticFormsEquivModularForm N k).injective.eq_iff,
+    arithmeticFormsEquivModularForm_arithmeticHecke, ← DFunLike.coe_fn_eq,
+    coe_arithmeticFormsEquivModularForm_apply]
+
+/-- **The values of `T_p f` over `ℂ`**, for a prime `p`, are the Hecke sums `p⁻¹ ∑ f(E / Φ, π(P))`,
+for every primitive root of unity used to turn points into markings. -/
+theorem arithmeticHecke_apply_ofPoint (hp : p.Prime) (f : arithmeticForms ℂ N k)
+    {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
+    (X : exactOrder ℂ N) :
+    (arithmeticHecke N k p (_hn := ⟨hp.ne_zero⟩) f).val (.of ℂ ℂ) (ofPoint hζ X) =
+      heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X :=
+  (eq_arithmeticHecke_iff hp).mp rfl hζ X
+
 /-- **Existence and uniqueness of `T_p f` for arithmetic modular forms over `ℂ`**: for a prime `p`,
 there is exactly one arithmetic modular form with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
 theorem IsArithmeticForm.existsUnique_eq_heckeSum (hp : p.Prime)
@@ -161,15 +239,12 @@ theorem IsArithmeticForm.existsUnique_eq_heckeSum (hp : p.Prime)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
           heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  have hf' := hf.toIsWeakArithmeticForm
-  obtain ⟨F, hF⟩ := hf'.isArithmeticForm_iff_exists_modularForm.mp hf
-  obtain ⟨g, ⟨hg, hgF⟩, -⟩ :=
-    ModularFormClass.existsUnique_isWeakArithmeticForm (heckeTNat k p F)
-  refine ⟨g, ⟨hg.isArithmeticForm_iff_exists_modularForm.mpr ⟨_, hgF.symm⟩,
-    (hf'.analyticAvatar_eq_heckeTNat_iff hp hg hF.symm).mp hgF⟩, fun g' ⟨hg', h⟩ ↦ ?_⟩
-  exact hg'.toIsWeakArithmeticForm.eq_of_analyticAvatar_eq hg
-    (((hf'.analyticAvatar_eq_heckeTNat_iff hp hg'.toIsWeakArithmeticForm hF.symm).mpr h).trans
-      hgF.symm)
+  let f' : arithmeticForms ℂ N k := ⟨f, mem_arithmeticForms.mpr hf⟩
+  exact ⟨(arithmeticHecke N k p f').val,
+    ⟨mem_arithmeticForms.mp (arithmeticHecke N k p f').property,
+      arithmeticHecke_apply_ofPoint hp f'⟩,
+    fun g ⟨hg, h⟩ ↦ congrArg Subtype.val
+      ((eq_arithmeticHecke_iff hp (g := ⟨g, mem_arithmeticForms.mpr hg⟩) (f := f')).mpr h)⟩
 
 /-- **Existence and uniqueness of `T_p f` for arithmetic cusp forms over `ℂ`**: for a prime `p`,
 there is exactly one arithmetic cusp form with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
@@ -180,96 +255,12 @@ theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum (hp : p.Prime)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
           heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_eq_heckeSum hp
-  have hf' := hf.toIsWeakArithmeticForm
-  obtain ⟨F, hF⟩ := hf'.isArithmeticCuspForm_iff_exists_cuspForm.mp hf
-  have hF' : analyticAvatar k f = (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := hF.symm
-  have hgF := (hf'.analyticAvatar_eq_heckeTNat_iff hp hg.toIsWeakArithmeticForm hF').mpr h
-  rw [heckeTNat_coe_cuspForm] at hgF
-  exact ⟨g, ⟨hg.toIsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm.mpr
-    ⟨heckeTCuspNat k p F, hgF.symm⟩, h⟩, fun g' ⟨hg', h'⟩ ↦ huniq g' ⟨hg'.isArithmeticForm, h'⟩⟩
-
-/-! ### The operator -/
-
--- The existence and uniqueness of `T_p f`, for elements of the space of arithmetic modular forms.
-private theorem existsUnique_arithmeticForms_eq_heckeSum (hp : p.Prime)
-    (f : arithmeticForms ℂ N k) :
-    ∃! g : arithmeticForms ℂ N k,
-      ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
-        (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  obtain ⟨g, ⟨hg, h⟩, huniq⟩ := (mem_arithmeticForms.mp f.property).existsUnique_eq_heckeSum hp
-  exact ⟨⟨g, mem_arithmeticForms.mpr hg⟩, h, fun g' h' ↦
-    Subtype.ext (huniq _ ⟨mem_arithmeticForms.mp g'.property, h'⟩)⟩
-
-variable (N k) in
-/-- **The Hecke operator `T_p` on arithmetic modular forms over `ℂ`**, for a prime `p`: the form
-`T_p f` is the one with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`, see
-`TauCeti.arithmeticHecke_apply_ofPoint` and `TauCeti.eq_arithmeticHecke_iff`. -/
-noncomputable def arithmeticHecke (hp : p.Prime) : Module.End ℂ (arithmeticForms ℂ N k) where
-  toFun f := (existsUnique_arithmeticForms_eq_heckeSum hp f).choose
-  map_add' f g := by
-    have h (f : arithmeticForms ℂ N k) :=
-      (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec
-    refine (existsUnique_arithmeticForms_eq_heckeSum hp _).unique (h (f + g)).1 fun hζ X ↦ ?_
-    exact (congrArg₂ (· + ·) ((h f).1 hζ X) ((h g).1 hζ X)).trans
-      (congrFun (map_add (heckeSum p (_hn := ⟨hp.ne_zero⟩)) _ _) X).symm
-  map_smul' c f := by
-    have h (f : arithmeticForms ℂ N k) :=
-      (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec
-    refine (existsUnique_arithmeticForms_eq_heckeSum hp _).unique (h (c • f)).1 fun hζ X ↦ ?_
-    exact (congrArg (c • ·) ((h f).1 hζ X)).trans
-      (congrFun (map_smul (heckeSum p (_hn := ⟨hp.ne_zero⟩)) c _) X).symm
-
-/-- **The values of `T_p f` over `ℂ`** are the Hecke sums `p⁻¹ ∑ f(E / Φ, π(P))`, for every
-primitive root of unity used to turn points into markings. -/
-@[simp]
-theorem arithmeticHecke_apply_ofPoint (hp : p.Prime) (f : arithmeticForms ℂ N k)
-    {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
-    (X : exactOrder ℂ N) :
-    (arithmeticHecke N k hp f).val (.of ℂ ℂ) (ofPoint hζ X) =
-      heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X :=
-  (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec.1 hζ X
-
-/-- **Characterization of `T_p f` by its values over `ℂ`**: an arithmetic modular form `g` is
-`T_p f` exactly when its values over `ℂ` are the Hecke sums `p⁻¹ ∑ f(E / Φ, π(P))`. -/
-theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms ℂ N k} :
-    g = arithmeticHecke N k hp f ↔
-      ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
-        (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  refine ⟨fun h ↦ h ▸ arithmeticHecke_apply_ofPoint hp f, fun h ↦ ?_⟩
-  exact (existsUnique_arithmeticForms_eq_heckeSum hp f).unique h
-    (arithmeticHecke_apply_ofPoint hp f)
-
-/-- If the avatar of `f` is the modular form `F`, the avatar of `T_p f` is `T_p F`. -/
-theorem analyticAvatar_arithmeticHecke (hp : p.Prime) (f : arithmeticForms ℂ N k)
-    {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f.val = F) :
-    analyticAvatar k (arithmeticHecke N k hp f).val = heckeTNat k p (_hn := ⟨hp.ne_zero⟩) F :=
-  ((mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff hp
-    (mem_arithmeticForms.mp (arithmeticHecke N k hp f).property).toIsWeakArithmeticForm hF).mpr
-      (arithmeticHecke_apply_ofPoint hp f)
-
-/-- If the avatar of `f` is the cusp form `F`, the avatar of `T_p f` is `T_p F`. -/
-theorem analyticAvatar_arithmeticHecke_cuspForm (hp : p.Prime) (f : arithmeticForms ℂ N k)
-    {F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f.val = F) :
-    analyticAvatar k (arithmeticHecke N k hp f).val =
-      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) F := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have h := analyticAvatar_arithmeticHecke hp f
-    (F := (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)) (by
-      rw [ModularFormClass.coe_modularForm, hF])
-  rwa [heckeTNat_coe_cuspForm, ModularFormClass.coe_modularForm] at h
-
-/-- **The Hecke operator `T_p` preserves the arithmetic cusp forms.** -/
-theorem arithmeticHecke_mem_arithmeticCuspForms (hp : p.Prime) {f : arithmeticForms ℂ N k}
-    (hf : f.val ∈ arithmeticCuspForms ℂ N k) :
-    (arithmeticHecke N k hp f).val ∈ arithmeticCuspForms ℂ N k := by
-  have hf' := mem_arithmeticCuspForms.mp hf
-  have hg := (mem_arithmeticForms.mp (arithmeticHecke N k hp f).property).toIsWeakArithmeticForm
-  obtain ⟨F, hF⟩ := hf'.toIsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm.mp hf'
-  exact mem_arithmeticCuspForms.mpr (hg.isArithmeticCuspForm_iff_exists_cuspForm.mpr
-    ⟨_, (analyticAvatar_arithmeticHecke_cuspForm hp f hF.symm).symm⟩)
+  let f' : arithmeticForms ℂ N k := ⟨f, mem_arithmeticForms.mpr hf.isArithmeticForm⟩
+  have hg := mem_arithmeticCuspForms.mp
+    (arithmeticHecke_mem_arithmeticCuspForms p (f := f') (mem_arithmeticCuspForms.mpr hf))
+  exact ⟨_, ⟨hg, arithmeticHecke_apply_ofPoint hp f'⟩, fun g ⟨hg', h⟩ ↦
+    (hf.isArithmeticForm.existsUnique_eq_heckeSum hp).unique ⟨hg'.isArithmeticForm, h⟩
+      ⟨hg.isArithmeticForm, arithmeticHecke_apply_ofPoint hp f'⟩⟩
 
 end TauCeti
 

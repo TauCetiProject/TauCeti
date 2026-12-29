@@ -117,6 +117,10 @@ variable (C : VariableChange R) (X : PointedWeierstrassCurve R)
 @[simp]
 theorem smul_curve : (C • X).curve = C • X.curve := rfl
 
+/-- A change of variables of a pointed elliptic curve is a pointed elliptic curve. -/
+instance isElliptic_curve_smul [X.curve.IsElliptic] : (C • X).curve.IsElliptic :=
+  inferInstanceAs (C • X.curve).IsElliptic
+
 theorem smul_point : (C • X).point = (equivVariableChange X.curve C).symm X.point := rfl
 
 /-- The change of variables `C` carries the marked point of `C • X` to that of `X`. -/
@@ -228,10 +232,6 @@ theorem smul_mk_zsmul_point (n : ℤ) :
   rw [smul_mk]
   refine mk_inj.mpr ?_
   rw [smul_point, ← coe_addEquivVariableChange_symm, map_zsmul]
-
-/-- A change of variables of a pointed elliptic curve is a pointed elliptic curve. -/
-instance isElliptic_curve_smul [X.curve.IsElliptic] : (C • X).curve.IsElliptic :=
-  inferInstanceAs (C • X.curve).IsElliptic
 
 variable {N : ℕ}
 
