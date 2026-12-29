@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CInvariantExpansion
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CanonicalTateExpansion
+public import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.JacobianCurve
+import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -34,11 +36,12 @@ The results on weak forms hold over every commutative ring `K` in which `6` is i
 
 * **Weak forms** (`TauCeti.isWeakArithmeticForm_iff_exists_Δ_pow_mul_eq`): they are the weighted
   homogeneous polynomials in `c₄` and `c₆` divided by powers of `Δ`.
-* **The `q`-expansion principle** (`TauCeti.eval_ofCurve_tateCurveLaurent_injective`,
-  `TauCeti.mem_range_extendScalars_iff_coeff_mem_range`): a weak form over `K` is determined by its
+* **The `q`-expansion principle** (`TauCeti.MuMarkedWeierstrassCurve.eval_ofCurve_tateCurveLaurent_injective`,
+  `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent`): a weak form over `K` is determined by its
   value at the Tate curve over `K⸨q⸩`, and a weak form over any `K`-algebra `K'` comes from `K` if
   and only if the coefficients of its value at the Tate curve over `K'⸨q⸩` do. Here `K → K'` is not
-  assumed to be flat or injective, so `ℤ[1/6] → ℂ` is allowed. Over a field this value is the
+  assumed to be flat or injective, so reduction `ℤ[1/6] → 𝔽_p` for a prime `p ≥ 5` is
+  allowed. Over a field this value is the
   canonical Tate expansion (`TauCeti.canonicalTateExpansion_levelOne_apply`), which is therefore
   injective (`TauCeti.canonicalTateExpansion_levelOne_injective`).
 
@@ -114,12 +117,6 @@ theorem cInvariantForm_X_pow_three_sub_X_sq_mul (q : MvPolynomial (Fin 2) K) :
     Matrix.cons_val_zero, Matrix.cons_val_one]
   linear_combination -MvPolynomial.aeval ![X.curve.c₄, X.curve.c₆] q * X.curve.c_relation
 
-/-- Multiplication by `Δ` is injective on rules, as `Δ` is invertible at every curve. -/
-theorem Δ_mul_right_injective : Function.Injective
-    fun f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A ↦
-      (fun _ X ↦ X.curve.Δ) * f :=
-  fun _ _ h ↦ funext₂ fun A X ↦ X.curve.isUnit_Δ.mul_left_cancel (congrFun₂ h A X)
-
 /-- A weighted homogeneous polynomial in `c₄` and `c₆` is a weak arithmetic modular form of every
 level `N`. -/
 theorem isWeakArithmeticForm_cInvariantForm {p : MvPolynomial (Fin 2) K}
@@ -137,6 +134,50 @@ theorem cInvariantForm_ofCurve_tateCurveLaurent (p : MvPolynomial (Fin 2) K) (A 
       (cInvariantExpansion A (p.map (algebraMap K A)) : A⸨X⸩) := by
   rw [cInvariantForm_apply, coe_cInvariantExpansion, MvPolynomial.aeval_map_algebraMap,
     ofCurve_curve]
+
+/-- Extension of scalars of the rule of a polynomial in `c₄` and `c₆` is applied to the coefficients
+of the polynomial. -/
+@[simp]
+theorem extendScalarsRule_cInvariantForm (K' : Type u) [CommRing K'] [Algebra K K']
+    (p : MvPolynomial (Fin 2) K) :
+    weakArithmeticForms.extendScalarsRule K' (cInvariantForm K N p) =
+      cInvariantForm K' N (p.map (algebraMap K K')) := by
+  ext A X
+  rw [weakArithmeticForms.extendScalarsRule_apply, cInvariantForm_apply, cInvariantForm_apply,
+    MvPolynomial.aeval_def, MvPolynomial.aeval_def, MvPolynomial.eval₂_map]
+  exact congrArg (MvPolynomial.eval₂ · _ p)
+    (RingHom.ext (CommAlgCat.algebraMap_restrictScalarsObj (algebraMap K K') A))
+
+/-- If the rule of a polynomial in `c₄` and `c₆` is a weak arithmetic modular form of weight `k`,
+it is the rule of the component of weight `k` of the polynomial. -/
+theorem IsWeakArithmeticForm.cInvariantForm_weightedHomogeneousComponent
+    {p : MvPolynomial (Fin 2) K} (hp : IsWeakArithmeticForm k (cInvariantForm K N p)) :
+    cInvariantForm K N (MvPolynomial.weightedHomogeneousComponent (![4, 6] : Fin 2 → ℤ) k p) =
+      cInvariantForm K N p := by
+  ext A X
+  -- scale `X` by the variable `T` of `A[T;T⁻¹]` and compare the coefficients of `T ^ k`
+  let T : (LaurentPolynomial A)ˣ := Units.map (AddMonoidAlgebra.of A ℤ) (toUnits (.ofAdd 1))
+  have hT (m : ℤ) : (↑(T ^ m) : LaurentPolynomial A) = .single m 1 := by
+    simp only [T, ← map_zpow, ← ofAdd_zsmul, Units.coe_map, val_toUnits_apply,
+      AddMonoidAlgebra.of_apply, toAdd_ofAdd, smul_eq_mul, mul_one]
+  let C : VariableChange (LaurentPolynomial A) := ⟨T⁻¹, 0, 0, 0⟩
+  have h1 := (hp.hasWeight (.of K (LaurentPolynomial A))).apply_smul C (X.map LaurentPolynomial.C)
+  rw [hp.apply_map_of_comp_algebraMap (LaurentPolynomial.C (R := A))
+    (RingHom.ext fun a ↦ (LaurentPolynomial.algebraMap_apply a).symm) X, cInvariantForm_apply] at h1
+  have hs : ![(C • X.map LaurentPolynomial.C).curve.c₄, (C • X.map LaurentPolynomial.C).curve.c₆] =
+      fun i ↦ AddMonoidAlgebra.single ((![4, 6] : Fin 2 → ℤ) i) (![X.curve.c₄, X.curve.c₆] i) := by
+    have h4 : (T : LaurentPolynomial A) ^ 4 = .T 4 := by simpa using hT 4
+    have h6 : (T : LaurentPolynomial A) ^ 6 = .T 6 := by simpa using hT 6
+    ext1 i
+    fin_cases i
+    · simp [variableChange_c₄, C, h4]
+    · simp [variableChange_c₆, C, h6]
+  have h2 := congrArg (fun q : LaurentPolynomial A ↦ q.coeff k) h1
+  simp only [hs, C, inv_zpow', neg_neg, hT, ← LaurentPolynomial.single_eq_C] at h2
+  rw [MvPolynomial.coeff_aeval_single, AddMonoidAlgebra.single_mul_single, add_zero, one_mul,
+    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] at h2
+  rw [cInvariantForm_apply]
+  exact h2
 
 /-- If `6` is invertible, a weak arithmetic modular form of level one is a polynomial in `c₄` and
 `c₆`, not necessarily homogeneous, divided by a power of `Δ`. -/
@@ -172,7 +213,7 @@ private theorem IsWeakArithmeticForm.exists_Δ_pow_mul_apply_eq_aeval (h6 : IsUn
       exact ((w.isUnit.map _).mul X.curve.isUnit_Δ).pow m
   have hφ (q : MvPolynomial (Fin 2) K) :
       φ (x q) = MvPolynomial.aeval ![X.curve.c₄, X.curve.c₆] q :=
-    IsLocalization.lift_eq _ q
+    (IsLocalization.liftAlgHom_apply _ _).trans (IsLocalization.lift_eq _ q)
   have hX : (⟨v.map (algebraMap K A), 3 * X.curve.b₂, 3 * X.curve.a₁, 108 * X.curve.a₃⟩ :
       VariableChange A) • (ofCurve (jacobianCurve (x (.X 0)) (x (.X 1)))).map (φ : B →+* A) =
         X := by
@@ -188,8 +229,9 @@ private theorem IsWeakArithmeticForm.exists_Δ_pow_mul_apply_eq_aeval (h6 : IsUn
   rw [hX, hf.apply_map (A := .of K B) (B := .of K A) φ] at hfX
   rw [hfX, map_mul, ← hp', mul_pow, MvPolynomial.aeval_C, map_mul]
   have hw' : algebraMap K A ↑(w⁻¹ ^ n) * 1728 ^ n = 1 := by
-    rw [← map_ofNat (algebraMap K A), ← hw, ← map_pow, ← map_mul, ← Units.val_pow_eq_pow_val,
-      ← Units.val_mul, ← mul_pow, inv_mul_cancel, one_pow, Units.val_one, map_one]
+    have h : (↑(w⁻¹ ^ n) : K) * 1728 ^ n = 1 := by
+      rw [← hw, Units.val_pow_eq_pow_val, ← mul_pow, Units.inv_mul, one_pow]
+    simpa [map_ofNat] using congrArg (algebraMap K A) h
   have hv' : (↑(v.map (algebraMap K A : K →* A) ^ (-k)) : A) = algebraMap K A ↑(v ^ (-k)) := by
     rw [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
   rw [hv']
@@ -205,37 +247,19 @@ private theorem IsWeakArithmeticForm.exists_Δ_pow_mul_eq (h6 : IsUnit (6 : K))
       p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) (k + 12 * n) ∧
         (fun _ X ↦ X.curve.Δ) ^ n * f = cInvariantForm K 1 p := by
   obtain ⟨n, p, hp⟩ := hf.exists_Δ_pow_mul_apply_eq_aeval h6
-  refine ⟨n, MvPolynomial.weightedHomogeneousComponent _ (k + 12 * n) p,
-    MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous _ _, ?_⟩
-  ext A X
-  -- scale `X` by the variable `T` of `A[T;T⁻¹]` and compare the coefficients of `T ^ (k + 12n)`
-  let T : (LaurentPolynomial A)ˣ := Units.map (AddMonoidAlgebra.of A ℤ) (toUnits (.ofAdd 1))
-  have hT (m : ℤ) : (↑(T ^ m) : LaurentPolynomial A) = .single m 1 := by
-    simp only [T, ← map_zpow, ← ofAdd_zsmul, Units.coe_map, val_toUnits_apply,
-      AddMonoidAlgebra.of_apply, toAdd_ofAdd, smul_eq_mul, mul_one]
-  let C : VariableChange (LaurentPolynomial A) := ⟨T⁻¹, 0, 0, 0⟩
-  have hg : IsWeakArithmeticForm (k + 12 * n) ((fun _ X ↦ X.curve.Δ) ^ n * f) := by
-    have h := SetLike.pow_mem_graded n
+  have h : (fun _ X ↦ X.curve.Δ) ^ n * f = cInvariantForm K 1 p := by
+    ext A X
+    rw [Pi.mul_apply, Pi.mul_apply, Pi.pow_apply, Pi.pow_apply, cInvariantForm_apply]
+    -- the object `A` of `CommAlgCat K` is `.of K A` by definition
+    exact hp A X
+  have hg : IsWeakArithmeticForm (k + 12 * n) (cInvariantForm K 1 p) := by
+    rw [← h]
+    have hΔ := SetLike.pow_mem_graded n
       (mem_weakArithmeticForms.mpr (isWeakArithmeticForm_Δ (K := K) (N := 1)))
-    simpa [add_comm, mul_comm] using (mem_weakArithmeticForms.mp h).mul hf
-  have h1 := (hg.hasWeight (.of K (LaurentPolynomial A))).apply_smul C (X.map LaurentPolynomial.C)
-  rw [hg.apply_map_of_comp_algebraMap (LaurentPolynomial.C (R := A)) rfl X, Pi.mul_apply,
-    Pi.mul_apply, Pi.pow_apply, Pi.pow_apply, hp] at h1
-  have hs : ![(C • X.map LaurentPolynomial.C).curve.c₄, (C • X.map LaurentPolynomial.C).curve.c₆] =
-      fun i ↦ AddMonoidAlgebra.single ((![4, 6] : Fin 2 → ℤ) i) (![X.curve.c₄, X.curve.c₆] i) := by
-    have h4 : (T : LaurentPolynomial A) ^ 4 = .T 4 := by simpa using hT 4
-    have h6 : (T : LaurentPolynomial A) ^ 6 = .T 6 := by simpa using hT 6
-    ext1 i
-    fin_cases i
-    · simp [variableChange_c₄, C, h4]
-    · simp [variableChange_c₆, C, h6]
-  have h2 := congrArg (fun q : LaurentPolynomial A ↦ q.coeff (k + 12 * n)) h1
-  simp only [hs, C, inv_zpow', neg_neg, hT, ← LaurentPolynomial.single_eq_C] at h2
-  rw [MvPolynomial.coeff_aeval_single, AddMonoidAlgebra.single_mul_single, add_zero, one_mul,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] at h2
-  rw [cInvariantForm_apply]
-  -- the object `A` of `CommAlgCat K` is `.of K A` by definition
-  exact h2.symm
+    simpa [add_comm, mul_comm] using (mem_weakArithmeticForms.mp hΔ).mul hf
+  exact ⟨n, MvPolynomial.weightedHomogeneousComponent _ (k + 12 * n) p,
+    MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous _ _,
+    h.trans hg.cInvariantForm_weightedHomogeneousComponent.symm⟩
 
 /-- **Weak arithmetic modular forms of level one, over a ring in which `6` is invertible.** They are
 the rules which become a weighted homogeneous polynomial in `c₄` and `c₆` after multiplication by
@@ -252,11 +276,8 @@ theorem isWeakArithmeticForm_iff_exists_Δ_pow_mul_eq (h6 : IsUnit (6 : K))
   refine ⟨fun A ↦ hasWeight_iff.mpr fun C X ↦ ?_, fun {A B} φ X ↦ ?_⟩
   · refine ((C • X).curve.isUnit_Δ.pow n).mul_left_cancel ?_
     have hu : (↑C.u⁻¹ ^ 12 : A) ^ n * ↑(C.u ^ (-k)) = ↑(C.u ^ (-(k + 12 * n))) := by
-      rw [← pow_mul, ← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow, ← zpow_natCast,
-        ← zpow_neg, ← zpow_add]
-      congr 2
-      push_cast
-      ring
+      have h1 : (C.u⁻¹ ^ 12) ^ n * C.u ^ (-k) = C.u ^ (-(k + 12 * n)) := by group
+      simpa using congrArg Units.val h1
     rw [h', (hp'.hasWeight A).apply_smul, ← h', smul_curve, variableChange_Δ, ← hu]
     ring
   · refine ((X.map (φ : A →+* B)).curve.isUnit_Δ.pow n).mul_left_cancel ?_
@@ -277,7 +298,7 @@ private theorem coe_map_Δ_pow_mul_eq {f : ∀ A : CommAlgCat.{u} K, MuMarkedWei
 
 /-- **The `q`-expansion principle in level one.** If `6` is invertible in `K`, a weak arithmetic
 modular form over `K` of level one is determined by its value at the Tate curve over `K⸨q⸩`. -/
-theorem eval_ofCurve_tateCurveLaurent_injective (h6 : IsUnit (6 : K)) :
+theorem MuMarkedWeierstrassCurve.eval_ofCurve_tateCurveLaurent_injective (h6 : IsUnit (6 : K)) :
     Function.Injective ((ofCurve (tateCurveLaurent K)).eval K k) := by
   rw [injective_iff_map_eq_zero]
   intro f hf
@@ -285,18 +306,26 @@ theorem eval_ofCurve_tateCurveLaurent_injective (h6 : IsUnit (6 : K)) :
   have h1 := coe_map_Δ_pow_mul_eq h
   rw [eval_apply] at hf
   rw [hf, mul_zero, eq_comm, map_eq_zero_iff _ HahnSeries.ofPowerSeries_injective] at h1
-  rw [eq_zero_of_cInvariantExpansion_eq_zero h6 hp h1, map_zero] at h
+  rw [eq_zero_of_cInvariantExpansion_eq_zero h6.isRegular hp h1, map_zero] at h
   ext A X
   have h2 := congrFun₂ h A X
   rw [Pi.mul_apply, Pi.mul_apply, Pi.pow_apply, Pi.pow_apply] at h2
   exact ((X.curve.isUnit_Δ.pow n).mul_right_eq_zero).mp h2
 
-/-- A weighted homogeneous polynomial in `c₄` and `c₆` which vanishes at all elliptic curves is
-zero, over a ring in which `6` is invertible. -/
-theorem cInvariantForm_eq_zero_iff (h6 : IsUnit (6 : K)) {p : MvPolynomial (Fin 2) K}
-    (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) k) : cInvariantForm K 1 p = 0 ↔ p = 0 := by
-  refine ⟨fun h ↦ eq_zero_of_cInvariantExpansion_eq_zero h6 hp ?_, fun h ↦ by rw [h, map_zero]⟩
-  have h1 := cInvariantForm_ofCurve_tateCurveLaurent p K
+/-- A polynomial in `c₄` and `c₆` is determined by its values at all elliptic curves, over a ring in
+which `6` is not a zero divisor. -/
+theorem cInvariantForm_injective (h6 : IsRegular (6 : K)) :
+    Function.Injective (cInvariantForm K 1) := by
+  rw [injective_iff_map_eq_zero]
+  intro p hp
+  rw [← MvPolynomial.sum_weightedHomogeneousComponent (![4, 6] : Fin 2 → ℤ) p]
+  refine finsum_eq_zero_of_forall_eq_zero fun m ↦ eq_zero_of_cInvariantExpansion_eq_zero h6
+    (MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous m p) ?_
+  have h : cInvariantForm K 1 (MvPolynomial.weightedHomogeneousComponent ![4, 6] m p) = 0 := by
+    have hw : IsWeakArithmeticForm m (cInvariantForm K 1 p) := hp ▸ .zero
+    rw [hw.cInvariantForm_weightedHomogeneousComponent, hp]
+  have h1 := cInvariantForm_ofCurve_tateCurveLaurent
+    (MvPolynomial.weightedHomogeneousComponent ![4, 6] m p) K
   rw [h, Algebra.algebraMap_self, MvPolynomial.map_id, eq_comm] at h1
   exact (map_eq_zero_iff _ HahnSeries.ofPowerSeries_injective).mp h1
 
@@ -304,36 +333,29 @@ section Descent
 
 variable (K' : Type u) [CommRing K'] [Algebra K K']
 
-/-- The integral power series over `K'⸨q⸩` come from those over `K⸨q⸩`. -/
-private theorem mapRingHom_coe_map_intCastRingHom (g : ℤ⟦X⟧) :
-    HahnSeries.mapRingHom (algebraMap K K')
-        ((PowerSeries.map (Int.castRingHom K) g : K⟦X⟧) : K⸨X⸩) =
-      ((PowerSeries.map (Int.castRingHom K') g : K'⟦X⟧) : K'⸨X⸩) := by
-  rw [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
-    PowerSeries.map_map_intCastRingHom]
-
 /-- The value at the Tate curve of the extension of scalars of a weak form of level one is obtained
 by mapping the coefficients of the value of the form. -/
-theorem eval_extendScalars_ofCurve_tateCurveLaurent (f : weakArithmeticForms K 1 k) :
+theorem weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent (f : weakArithmeticForms K 1 k) :
     (ofCurve (tateCurveLaurent K')).eval K' k (weakArithmeticForms.extendScalars K' k f) =
       HahnSeries.mapRingHom (algebraMap K K') ((ofCurve (tateCurveLaurent K)).eval K k f) := by
   have h : ofCurve (tateCurveLaurent K') =
       (ofCurve (tateCurveLaurent K)).map (HahnSeries.mapRingHom (algebraMap K K')) :=
     eq_of_curve_eq (by simp)
   rw [weakArithmeticForms.eval_extendScalars, h, eval_apply, eval_apply]
-  exact (mem_weakArithmeticForms.mp f.property).apply_map_mapRingHom (Algebra.ofId K K') _
+  simpa only [Algebra.toRingHom_ofId] using
+    (mem_weakArithmeticForms.mp f.property).apply_map_mapRingHom (Algebra.ofId K K') _
 
 /-- **Descent of coefficients in level one.** Let `6` be invertible in `K` and let `K'` be any
 `K`-algebra. A weak arithmetic modular form over `K'` of level one comes from `K` if and only if
 the coefficients of its value at the Tate curve come from `K`. -/
-theorem mem_range_extendScalars_iff_coeff_mem_range (h6 : IsUnit (6 : K))
+theorem weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent (h6 : IsUnit (6 : K))
     (g : weakArithmeticForms K' 1 k) :
     g ∈ Set.range (weakArithmeticForms.extendScalars (K := K) K' k) ↔
       ∀ i, ((ofCurve (tateCurveLaurent K')).eval K' k g).coeff i ∈
         Set.range (algebraMap K K') := by
   constructor
   · rintro ⟨f, rfl⟩ i
-    rw [eval_extendScalars_ofCurve_tateCurveLaurent]
+    rw [weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent]
     exact ⟨_, (HahnSeries.coeff_mapRingHom _ _ _).symm⟩
   · intro hg
     obtain ⟨n, p, hp, h⟩ := (mem_weakArithmeticForms.mp g.property).exists_Δ_pow_mul_eq
@@ -343,7 +365,8 @@ theorem mem_range_extendScalars_iff_coeff_mem_range (h6 : IsUnit (6 : K))
     obtain ⟨q, hq, rfl⟩ := exists_map_eq_of_coeff_cInvariantExpansion_mem_range h6 hp fun i ↦ by
       rw [← HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ), ← h1, HahnSeries.coeff_mul]
       refine sum_mem (S := (algebraMap K K').range) fun x _ ↦ mul_mem ?_ ?_
-      · rw [← mapRingHom_coe_map_intCastRingHom (K := K), HahnSeries.coeff_mapRingHom]
+      · rw [← PowerSeries.map_map_intCastRingHom (algebraMap K K'), ← HahnSeries.map_ofPowerSeries,
+          HahnSeries.map_coeff]
         exact ⟨_, rfl⟩
       · rw [← eval_apply]
         exact hg _
@@ -352,19 +375,20 @@ theorem mem_range_extendScalars_iff_coeff_mem_range (h6 : IsUnit (6 : K))
       fun A X ↦ ↑(X.curve.Δ'⁻¹ ^ n) * cInvariantForm K 1 q A X
     have hf : (fun _ X ↦ X.curve.Δ) ^ n * f = cInvariantForm K 1 q := by
       ext A X
-      simp only [f, Pi.mul_apply, Pi.pow_apply, ← coe_Δ', ← mul_assoc, ← Units.val_pow_eq_pow_val,
-        ← Units.val_mul, ← mul_pow, mul_inv_cancel, one_pow, Units.val_one, one_mul]
+      simp only [f, Pi.mul_apply, Pi.pow_apply, ← coe_Δ', ← Units.val_pow_eq_pow_val, inv_pow,
+        Units.mul_inv_cancel_left]
     refine ⟨⟨f, mem_weakArithmeticForms.mpr
       ((isWeakArithmeticForm_iff_exists_Δ_pow_mul_eq h6).mpr ⟨n, q, hq, hf⟩)⟩,
       eval_ofCurve_tateCurveLaurent_injective (map_ofNat (algebraMap K K') 6 ▸ h6.map _) ?_⟩
-    rw [eval_extendScalars_ofCurve_tateCurveLaurent, eval_apply, eval_apply]
+    rw [weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent, eval_apply, eval_apply]
     have hu : IsUnit ((PowerSeries.map (Int.castRingHom K') (tateCurve.Δ ^ n) : K'⟦X⟧) :
         K'⸨X⸩) := by
       rw [map_pow, map_pow, ← tateCurveLaurent_Δ]
       exact (tateCurveLaurent K').isUnit_Δ.pow n
     refine hu.mul_left_cancel ?_
-    rw [h1, ← mapRingHom_coe_map_intCastRingHom (K := K), ← map_mul, coe_map_Δ_pow_mul_eq hf,
-      cInvariantExpansion_map, HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries]
+    rw [h1, ← PowerSeries.map_map_intCastRingHom (algebraMap K K'), ← HahnSeries.map_ofPowerSeries,
+      ← HahnSeries.mapRingHom_apply, ← map_mul, coe_map_Δ_pow_mul_eq hf, cInvariantExpansion_map,
+      HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries]
 
 end Descent
 
@@ -372,17 +396,13 @@ end CommRing
 
 section Field
 
-/-- The level `1` is nonzero in every nontrivial ring. -/
-instance neZero_natCast_one {R : Type*} [AddMonoidWithOne R] [NeZero (1 : R)] :
-    NeZero ((1 : ℕ) : R) := ⟨by simp⟩
-
 variable {K : Type u} [Field K] {k : ℤ}
 
 /-- In level one the marked Tate curves at the cusps are all the Tate curve over `K⸨q⸩`. -/
 theorem cuspTateMarkedCurve_one_eq_ofCurve {ζ : K} (hζ : IsPrimitiveRoot ζ 1) (γ : SL(2, ℤ)) :
     cuspTateMarkedCurve hζ γ = ofCurve (tateCurveLaurent K) := eq_of_curve_eq <| by
-  rw [cuspTateMarkedCurve_curve, show (1 : ℕ).toPNat' = 1 from rfl, _root_.LaurentSeries.expand_one]
-  exact (WeierstrassCurve.map_id _).trans (ofCurve_curve _).symm
+  rw [cuspTateMarkedCurve_curve, show (1 : ℕ).toPNat' = 1 from rfl, _root_.LaurentSeries.expand_one,
+    AlgHom.id_toRingHom, WeierstrassCurve.map_id, ofCurve_curve]
 
 /-- **Holomorphy at the cusp in level one.** A weak arithmetic modular form of level one is an
 arithmetic modular form if and only if its value at the Tate curve over `K⸨q⸩` has no negative
@@ -451,7 +471,7 @@ theorem isArithmeticForm_iff_exists_eq_cInvariantForm (h6 : (6 : K) ≠ 0)
     exact isArithmeticForm_cInvariantForm hp
 
 /-- The arithmetic modular forms of level one and weight `k` are the image of the polynomials of
-weight `k` in `c₄` and `c₆`. -/
+weight `k` in `c₄` and `c₆`, over a field in which `6` is invertible. -/
 theorem arithmeticForms_one_eq_map (h6 : (6 : K) ≠ 0) (k : ℤ) :
     arithmeticForms K 1 k =
       (MvPolynomial.weightedHomogeneousSubmodule K (![4, 6] : Fin 2 → ℤ) k).map
@@ -468,9 +488,8 @@ noncomputable def arithmeticFormsOneEquiv (h6 : (6 : K) ≠ 0) (k : ℤ) :
       arithmeticForms K 1 k :=
   .ofBijective ((cInvariantForm K 1).toLinearMap.restrict fun _ hp ↦
     mem_arithmeticForms.mpr (isArithmeticForm_cInvariantForm hp)) <| by
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun p hp ↦ Subtype.ext ?_, fun f ↦ ?_⟩
-    · exact (cInvariantForm_eq_zero_iff (isUnit_iff_ne_zero.mpr h6) p.property).mp
-        (congrArg Subtype.val hp)
+    refine ⟨fun p q h ↦ Subtype.ext ?_, fun f ↦ ?_⟩
+    · exact cInvariantForm_injective (isUnit_iff_ne_zero.mpr h6).isRegular (congrArg Subtype.val h)
     · obtain ⟨p, hp, h⟩ := (isArithmeticForm_iff_exists_eq_cInvariantForm h6).mp
         (mem_arithmeticForms.mp f.property)
       exact ⟨⟨p, hp⟩, Subtype.ext h.symm⟩
@@ -534,7 +553,7 @@ theorem finite_arithmeticForms_one (h6 : (6 : K) ≠ 0) (k : ℤ) :
   .of_basis (arithmeticFormsOneBasis h6 k)
 
 /-- The dimension of the space of arithmetic modular forms of level one and weight `k` is the number
-of pairs of natural numbers `(a, b)` with `4a + 6b = k`. -/
+of pairs of natural numbers `(a, b)` with `4a + 6b = k`, over a field in which `6` is invertible. -/
 theorem finrank_arithmeticForms_one (h6 : (6 : K) ≠ 0) (k : ℤ) :
     Module.finrank K (arithmeticForms K 1 k) =
       Nat.card {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} :=

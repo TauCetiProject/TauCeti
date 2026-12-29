@@ -249,4 +249,10 @@ theorem isWeakArithmeticForm_Δ :
     IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ := by
   simpa using isIntegralModularForm_Δ.isWeakArithmeticForm (K := K) (N := N)
 
+/-- Multiplication by `Δ` is injective on rules, as `Δ` is invertible at every curve. -/
+theorem Δ_mul_right_injective : Function.Injective
+    fun f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A ↦
+      (fun _ X ↦ X.curve.Δ) * f :=
+  fun _ _ h ↦ funext₂ fun A X ↦ X.curve.isUnit_Δ.mul_left_cancel (congrFun₂ h A X)
+
 end TauCeti

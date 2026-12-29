@@ -263,13 +263,9 @@ equation `W` is carried onto `E⟨c₄(W), c₆(W)⟩` by a change of variables 
 `u = 1/6`. -/
 theorem exists_smul_eq_jacobianCurve (h6 : (6 : K) ≠ 0) (W : WeierstrassCurve K) :
     ∃ C : VariableChange K, C.u = (Units.mk0 6 h6)⁻¹ ∧ C • W = jacobianCurve W.c₄ W.c₆ := by
-  obtain ⟨h2, h3⟩ := mul_ne_zero_iff.1 (show (2 : K) * 3 ≠ 0 by norm_num [h6])
-  let : Invertible (2 : K) := invertibleOfNonzero h2
-  let : Invertible (3 : K) := invertibleOfNonzero h3
-  refine ⟨⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩ * (⟨1, W.b₂ / 12, W.a₁ / 2, W.a₃ / 2⟩)⁻¹, ?_, ?_⟩
-  · simp [VariableChange.mul_def, VariableChange.inv_def]
-  · rw [mul_smul, inv_smul_eq_iff.2 (smul_ofCInvariants W).symm,
-      smul_ofCInvariants_eq_jacobianCurve]
+  refine ⟨(⟨Units.mk0 6 h6, 3 * W.b₂, 3 * W.a₁, 108 * W.a₃⟩ : VariableChange K)⁻¹,
+    by simp [VariableChange.inv_def], ?_⟩
+  exact inv_smul_eq_iff.2 (smul_jacobianCurve_c₄_c₆ (Units.val_mk0 h6) W).symm
 
 end Field
 

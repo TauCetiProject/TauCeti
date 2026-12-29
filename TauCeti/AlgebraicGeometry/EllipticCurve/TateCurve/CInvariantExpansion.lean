@@ -11,6 +11,7 @@ import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.MonomialCurve.TwoGenerator
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
 # Tate expansions of polynomials in `c₄` and `c₆`
@@ -25,14 +26,15 @@ the weights `4` and `6` of `c₄` and `c₆`.
   another one, of weight smaller by `12`
   (`TauCeti.constantCoeff_cInvariantExpansion_eq_zero_iff`).
 * **The expansion principle** (`TauCeti.mem_coeffsIn_of_coeff_cInvariantExpansion_mem`): let `A` be
-  an algebra over a ring `R` in which `6` is invertible, and `S` an `R`-submodule of `A`. If the
-  coefficients of the expansion of such a polynomial lie in `S`, so do those of the polynomial.
-* For `S = 0` this says that such a polynomial is determined by its expansion
-  (`TauCeti.eq_zero_of_cInvariantExpansion_eq_zero`). If `S` is the image of `R`, it says that a
+  an algebra over a ring `R`, and `S` an `R`-submodule of `A` in which division by `6` is possible,
+  for example any submodule if `6` is invertible in `R`. If the coefficients of the expansion of
+  such a polynomial lie in `S`, so do those of the polynomial.
+* For `S = 0` this says that such a polynomial is determined by its expansion, if `6` is not a zero
+  divisor (`TauCeti.eq_zero_of_cInvariantExpansion_eq_zero`). If `S` is the image of `R`, it says that a
   polynomial whose expansion has coefficients in `R` is itself defined over `R`
   (`TauCeti.exists_map_eq_of_coeff_cInvariantExpansion_mem_range`).
 
-The invertibility of `6` cannot be dropped: `c₄³ - c₆²` has expansion `1728Δ(q)`, which vanishes in
+The condition on `6` cannot be dropped: `c₄³ - c₆²` has expansion `1728Δ(q)`, which vanishes in
 characteristics `2` and `3`.
 
 The proof is by induction on the weight. Subtracting a multiple of a monomial of the same weight
@@ -153,7 +155,7 @@ theorem constantCoeff_cInvariantExpansion_eq_zero_iff
       simp at this ⊢
       omega
     have hdvd : .X 1 ^ 2 - .X 0 ^ 3 ∣ p :=
-      (hp'.X_pow_sub_X_pow_dvd_iff (by decide) isUnit_neg_one).mpr (by
+      (hp'.X_pow_sub_X_pow_dvd_iff (by decide) isUnit_neg_one.isRegular).mpr (by
         convert h using 3
         norm_num)
     rw [← neg_sub, neg_dvd] at hdvd
@@ -168,39 +170,41 @@ section Submodule
 
 variable {R : Type*} [CommRing R] [Algebra R A]
 
-/-- The power series over `A` with coefficients in a submodule `S` are stable under multiplication
-by integral power series. -/
-private theorem coeff_map_mul_mem (S : Submodule R A) (g : ℤ⟦X⟧) {f : A⟦X⟧}
-    (hf : ∀ i, coeff i f ∈ S) (i : ℕ) : coeff i (map (Int.castRingHom A) g * f) ∈ S := by
-  rw [coeff_mul]
-  refine sum_mem fun x _ ↦ ?_
-  simpa using S.toAddSubgroup.zsmul_mem (hf x.2) (coeff x.1 g)
-
-/-- If the coefficients of the Tate expansion of `(c₄³ - c₆²) q` lie in a submodule over a ring in
-which `6` is invertible, so do those of the expansion of `q`: the expansion of `c₄³ - c₆²` is
+/-- If the coefficients of the Tate expansion of `(c₄³ - c₆²) q` lie in a submodule in which
+division by `6` is possible, so do those of the expansion of `q`: the expansion of `c₄³ - c₆²` is
 `1728 q` times a unit of `ℤ⟦q⟧`. -/
-private theorem coeff_cInvariantExpansion_mem_of_mul_mem (h6 : IsUnit (6 : R)) (S : Submodule R A)
+private theorem coeff_cInvariantExpansion_mem_of_mul_mem {S : Submodule R A}
+    (hS : ∀ a : A, (6 : R) • a ∈ S → a ∈ S)
     {q : MvPolynomial (Fin 2) A}
     (h : ∀ i, coeff i (cInvariantExpansion A ((.X 0 ^ 3 - .X 1 ^ 2) * q)) ∈ S) (i : ℕ) :
     coeff i (cInvariantExpansion A q) ∈ S := by
   obtain ⟨u, -, hu, hΔ⟩ := exists_tateCurve_Δ_eq_X_mul
   obtain ⟨v, hv⟩ := hu.exists_left_inv
-  have h1 := coeff_map_mul_mem S v h (i + 1)
+  have h1 := coeff_map_mul_mem (S := S.restrictScalars ℤ) v
+    (fun j ↦ (S.restrictScalars_mem ℤ _).mpr (h j)) (i + 1)
+  rw [Submodule.restrictScalars_mem, algebraMap_int_eq] at h1
   have h2 : map (Int.castRingHom A) v * cInvariantExpansion A ((.X 0 ^ 3 - .X 1 ^ 2) * q) =
       X * (C 1728 * cInvariantExpansion A q) := by
     have h3 := congrArg (map (Int.castRingHom A)) hv
     rw [map_mul, map_one] at h3
     rw [map_mul, cInvariantExpansion_X_pow_three_sub_X_sq, hΔ, map_mul, map_X, map_ofNat]
     linear_combination 1728 * X * cInvariantExpansion A q * h3
-  have h1728 : IsUnit (1728 : R) := isUnit_of_dvd_unit ⟨27, by norm_num⟩ (h6.pow 6)
   rw [h2, coeff_succ_X_mul, coeff_C_mul] at h1
-  exact (S.smul_mem_iff_of_isUnit h1728).mp (by simpa [Algebra.smul_def, map_ofNat] using h1)
+  -- `1728` divides `6 ^ 6`, so it suffices to divide by `6` six times
+  have h3 : (6 : R) • (6 : R) • (6 : R) • (6 : R) • (6 : R) • (6 : R) •
+      coeff i (cInvariantExpansion A q) ∈ S := by
+    convert S.smul_mem (27 : R) h1 using 1
+    simp only [Algebra.smul_def, map_ofNat]
+    ring
+  exact hS _ (hS _ (hS _ (hS _ (hS _ (hS _ h3)))))
 
 /-- **The expansion principle for polynomials in `c₄` and `c₆`.** Let `A` be an algebra over a ring
-`R` in which `6` is invertible, let `S` be an `R`-submodule of `A` and let `p` be weighted
-homogeneous for the weights `4` and `6`. If the coefficients of the Tate expansion of `p` lie in
+`R`, let `S` be an `R`-submodule of `A` which contains every `a` with `6a ∈ S`, for example any
+submodule if `6` is invertible in `R`, and let `p` be weighted homogeneous for the weights `4` and
+`6`. If the coefficients of the Tate expansion of `p` lie in
 `S`, so do the coefficients of `p`. -/
-theorem mem_coeffsIn_of_coeff_cInvariantExpansion_mem (h6 : IsUnit (6 : R)) (S : Submodule R A)
+theorem mem_coeffsIn_of_coeff_cInvariantExpansion_mem {S : Submodule R A}
+    (hS : ∀ a : A, (6 : R) • a ∈ S → a ∈ S)
     (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) m)
     (h : ∀ i, coeff i (cInvariantExpansion A p) ∈ S) : p ∈ MvPolynomial.coeffsIn (Fin 2) S := by
   -- induct on the weight, in steps of `12`
@@ -227,15 +231,15 @@ theorem mem_coeffsIn_of_coeff_cInvariantExpansion_mem (h6 : IsUnit (6 : R)) (S :
           map (Int.castRingHom A) (tateCurve.c₄ ^ d₀ 0 * tateCurve.c₆ ^ d₀ 1) * C c := by
         simp [MvPolynomial.monomial_fin_two]
         ring
-      rw [h1]
-      refine coeff_map_mul_mem S _ (fun i ↦ ?_) i
-      rw [coeff_C]
+      rw [h1, ← algebraMap_int_eq, ← S.restrictScalars_mem ℤ]
+      refine coeff_map_mul_mem _ (fun i ↦ ?_) i
+      rw [Submodule.restrictScalars_mem, coeff_C]
       split_ifs <;> simp [hcS]
     -- the difference is `c₄³ - c₆² = 1728Δ` times a polynomial `q` of weight `m - 12`
     obtain ⟨q, hq, hpq⟩ := (constantCoeff_cInvariantExpansion_eq_zero_iff
       (hp.sub (MvPolynomial.isWeightedHomogeneous_monomial _ _ c (hp hd₀)))).mp (by
         rw [map_sub, map_sub, hc, sub_self])
-    have hqE := coeff_cInvariantExpansion_mem_of_mul_mem h6 S fun i ↦ by
+    have hqE := coeff_cInvariantExpansion_mem_of_mul_mem hS fun i ↦ by
       rw [← hpq, map_sub, map_sub]
       exact sub_mem (h i) (hcE i)
     have hqS := ih hq hqE (by push_cast at hj; omega)
@@ -246,13 +250,13 @@ theorem mem_coeffsIn_of_coeff_cInvariantExpansion_mem (h6 : IsUnit (6 : R)) (S :
       (MvPolynomial.monomial_mem_coeffsIn.mpr hcS)
 
 /-- **A weighted homogeneous polynomial in `c₄` and `c₆` is determined by its Tate expansion**, over
-a ring in which `6` is invertible. -/
-theorem eq_zero_of_cInvariantExpansion_eq_zero (h6 : IsUnit (6 : A))
+a ring in which `6` is not a zero divisor. -/
+theorem eq_zero_of_cInvariantExpansion_eq_zero (h6 : IsRegular (6 : A))
     (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) m) (h : cInvariantExpansion A p = 0) :
     p = 0 :=
   MvPolynomial.ext _ _ fun d ↦ by
-    simpa using mem_coeffsIn_of_coeff_cInvariantExpansion_mem h6 (⊥ : Submodule A A) hp
-      (by simp [h]) d
+    simpa using mem_coeffsIn_of_coeff_cInvariantExpansion_mem (S := (⊥ : Submodule A A))
+      (fun a ha ↦ by simpa [h6.left.mul_left_eq_zero_iff] using ha) hp (by simp [h]) d
 
 /-- **Descent of coefficients.** Let `6` be invertible in `R`. A weighted homogeneous polynomial in
 `c₄` and `c₆` over an `R`-algebra whose Tate expansion has coefficients in the image of `R` comes
@@ -266,8 +270,8 @@ theorem exists_map_eq_of_coeff_cInvariantExpansion_mem_range (h6 : IsUnit (6 : R
   obtain ⟨q, hq⟩ : p ∈ Set.range (MvPolynomial.map (algebraMap R A)) := by
     rw [MvPolynomial.mem_range_map_iff_coeffs_subset]
     exact MvPolynomial.mem_coeffsIn_iff_coeffs_subset.mp
-      (mem_coeffsIn_of_coeff_cInvariantExpansion_mem h6 (LinearMap.range (Algebra.linearMap R A))
-        hp h)
+      (mem_coeffsIn_of_coeff_cInvariantExpansion_mem (S := LinearMap.range (Algebra.linearMap R A))
+        (fun _ ha ↦ (Submodule.smul_mem_iff_of_isUnit _ h6).mp ha) hp h)
   refine ⟨MvPolynomial.weightedHomogeneousComponent _ m q,
     MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous _ _, ?_⟩
   ext d

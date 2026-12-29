@@ -44,7 +44,7 @@ For `(a, b) = (2, 3)`, where `R[X ^ 2, X ^ 3] / c = R`, see also `TauCeti.cuspSq
   `y ^ a - x ^ b`.
 * `MvPolynomial.IsWeightedHomogeneous.X_pow_sub_X_pow_dvd_iff`: a polynomial which is weighted
   homogeneous for the weights `a, b` is divisible by `y ^ a - x ^ b` if and only if it vanishes at
-  one point `(s ^ a, s ^ b)` with `s` a unit.
+  one point `(s ^ a, s ^ b)` with `s` regular, for example a unit.
 * `Polynomial.conductor_toSubring_adjoin_X_pow_pair`: the conductor of `R[X ^ a, X ^ b]` in `R[X]`
   is `(X ^ ((a - 1) (b - 1)))`.
 * `Polynomial.isPullback_adjoin_X_pow_pair`: the normalization square of the cusp is a pullback
@@ -127,10 +127,10 @@ theorem ker_aeval_X_pow_pair (hab : a.Coprime b) :
 
 /-- Let `a` and `b` be coprime. A polynomial in `x` and `y` which is weighted homogeneous for the
 weights `a, b` is divisible by `y ^ a - x ^ b` if and only if it vanishes at one given point
-`(s ^ a, s ^ b)` of the cusp with `s` a unit. -/
+`(s ^ a, s ^ b)` of the cusp with `s` regular, for example a unit. -/
 theorem _root_.MvPolynomial.IsWeightedHomogeneous.X_pow_sub_X_pow_dvd_iff (hab : a.Coprime b)
     {p : MvPolynomial (Fin 2) R} {n : ℕ} (hp : p.IsWeightedHomogeneous ![a, b] n) {s : R}
-    (hs : IsUnit s) :
+    (hs : IsRegular s) :
     MvPolynomial.X 1 ^ a - MvPolynomial.X 0 ^ b ∣ p ↔
       MvPolynomial.aeval ![s ^ a, s ^ b] p = 0 := by
   -- the value at any point `(c ^ a, c ^ b)` is `c ^ n` times the value at `(1, 1)`
@@ -142,7 +142,7 @@ theorem _root_.MvPolynomial.IsWeightedHomogeneous.X_pow_sub_X_pow_dvd_iff (hab :
     ext i
     fin_cases i <;> simp
   rw [← Ideal.mem_span_singleton, ← ker_aeval_X_pow_pair hab, RingHom.mem_ker,
-    AlgHom.coe_toRingHom, h, h, (hs.pow n).mul_right_eq_zero, algebraMap_eq, mul_comm, ← C_0,
+    AlgHom.coe_toRingHom, h, h, (hs.pow n).left.mul_left_eq_zero_iff, algebraMap_eq, mul_comm, ← C_0,
     C_mul_X_pow_eq_monomial]
   simp
 
