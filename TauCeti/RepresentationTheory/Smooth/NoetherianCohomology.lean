@@ -39,21 +39,9 @@ theorem bounded_inf_homologyIn_of_isCompactForCoproducts {𝒦 : Set (OpenSubgro
       (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (K : Subgroup G)))))
     {X : DerivedCategory (SmoothRep.{max u v} A G)} (hX : IsCompactForCoproducts X) :
     (TStructure.t.bounded ⊓ homologyIn isNoetherianObject) X := by
-  have : (isNoetherianObject (C := SmoothRep.{max u v} A G)).IsStableUnderRetracts :=
-    ⟨fun r h ↦ isNoetherianObject.prop_of_mono r.i h⟩
-  have : (TStructure.t.bounded :
-      ObjectProperty (DerivedCategory (SmoothRep.{max u v} A G))).IsStableUnderRetracts := by
-    constructor
-    rintro Y Z r ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    have hz (i : ℤ) (hi : Limits.IsZero ((homologyFunctor _ i).obj Z)) :
-        Limits.IsZero ((homologyFunctor _ i).obj Y) :=
-      Limits.IsZero.of_mono_eq_zero (r.map (homologyFunctor _ i)).i (hi.eq_zero_of_tgt _)
-    exact ⟨⟨a, (isGE_iff _ _).2 fun i hi ↦ hz i ((isGE_iff _ _).1 ha i hi)⟩,
-      ⟨b, (isLE_iff _ _).2 fun i hi ↦ hz i ((isLE_iff _ _).1 hb i hi)⟩⟩
   have h := (isCompactForCoproducts_iff_triangEnvelope_ofMulAction_quotient h𝒦 hc hU X).1 hX
-  refine (ObjectProperty.triangEnvelope_le_iff _).2 ?_ X h
-  refine (ObjectProperty.map_le_iff _ _ _).2 ((ObjectProperty.ofObj_le_iff _ _).2 fun K ↦ ?_)
-  exact (bounded_inf_homologyIn_singleFunctor_obj_iff _ _).2
-    ((isNoetherianObject.is_iff _).1 (hN K K.property))
+  refine triangEnvelope_map_singleFunctor_le_bounded_inf_homologyIn ?_ 0 X h
+  exact (ObjectProperty.ofObj_le_iff _ _).2 fun K ↦
+    (isNoetherianObject.is_iff _).1 (hN K K.property)
 
 end TauCeti.SmoothRep
