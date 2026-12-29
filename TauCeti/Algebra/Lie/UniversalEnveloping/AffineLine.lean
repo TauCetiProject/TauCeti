@@ -19,7 +19,7 @@ the central `p`-polynomial in `U(L)` whose existence
 
 The computation is driven by one identity at the Lie-algebra level: the adjoint action of
 `u : AffineLine K` satisfies `T ^ n = u.fst ^ (n - 1) • T` for `n ≠ 0`
-(`TauCeti.LieAlgebra.AffineLine.ad_pow`), because `T` kills the dilation direction into the
+(`TauCeti.LieAlgebra.AffineLine.ad_pow`), because `T` sends the dilation direction into the
 translation line and scales that line by the dilation coordinate `u.fst`.  Taking `n = p` turns it
 into a monic linearized relation of degree `p`, so
 
@@ -28,8 +28,8 @@ into a monic linearized relation of degree `p`, so
 is central in `U(L)`; having zero constant term it also lies in the augmentation ideal, by
 `TauCeti.UniversalEnvelopingAlgebra.pPolynomial_ι_mem_augmentation_toIdeal`, so it belongs to
 Hochschild's `Z(U(L)) ∩ U⁺(L)`.  At the two generators this reads
-`ι x ^ p - ι x` and `ι y ^ p`, the two shapes a linearized polynomial can take: the adjoint action
-of the dilation is idempotent, and that of the translation squares to zero.
+`ι x ^ p - ι x` and `ι y ^ p`, because the adjoint action of the dilation is idempotent and that of
+the translation squares to zero.
 
 In characteristic zero, that is for `p = 1`, the polynomials `ι u ^ p - u.fst ^ (p - 1) • ι u` and
 `ι x ^ p - ι x` are zero, so their centrality says nothing, while `ι y ^ p = ι y` is not central:

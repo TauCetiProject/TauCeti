@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Basic
 public import TauCeti.Algebra.Lie.Nilradical
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # The two-dimensional nonabelian Lie algebra
@@ -118,6 +119,10 @@ def toProdl : AffineLine K ≃ₗ[K] K × K where
 
 instance instIsNoetherian [IsNoetherian K K] : IsNoetherian K (AffineLine K) :=
   isNoetherian_of_linearEquiv toProdl.symm
+
+instance instModuleFree : Module.Free K (AffineLine K) := .of_equiv toProdl.symm
+
+instance instModuleFinite : Module.Finite K (AffineLine K) := .equiv toProdl.symm
 
 instance instBracket : Bracket (AffineLine K) (AffineLine K) :=
   ⟨fun u v ↦ ⟨0, u.fst * v.snd - u.snd * v.fst⟩⟩
@@ -380,6 +385,12 @@ def toProdHomeomorph : AffineLine K ≃ₜ K × K := toProd.toHomeomorphOfIsIndu
 
 @[fun_prop] nonrec theorem continuous_snd : Continuous (snd : AffineLine K → K) :=
   continuous_snd.comp toProdHomeomorph.continuous
+
+/-- A map into the affine Lie algebra is continuous if its two coordinates are. -/
+@[fun_prop] theorem continuous_mk {X : Type*} [TopologicalSpace X] {f g : X → K}
+    (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ (⟨f x, g x⟩ : AffineLine K) :=
+  toProdHomeomorph.symm.continuous.comp (hf.prodMk hg)
 
 instance instT2Space [T2Space K] : T2Space (AffineLine K) := toProdHomeomorph.symm.t2Space
 
