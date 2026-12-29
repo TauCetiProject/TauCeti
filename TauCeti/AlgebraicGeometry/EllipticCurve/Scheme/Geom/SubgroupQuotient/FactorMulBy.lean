@@ -20,12 +20,12 @@ Let `C` be a closed subgroup scheme of an elliptic curve `E` over `S`, killed by
 let `π : E ⟶ E/C` be a quotient. Multiplication by `n` on `E` factors as `π` followed by a
 homomorphism `E/C ⟶ E` (`EllipticCurveGeom.SubgroupQuotient.factorMulByHom`), with underlying
 morphism `EllipticCurveGeom.SubgroupQuotient.factorMulBy`. This file studies its kernel
-`kernelIdeal (Q.factorMulByHom h)`, a closed subgroup scheme of the elliptic curve `E/C`. Its inverse
-image in `E` is `E[n]`, and it is characterised by this property
+`kernelIdeal (Q.factorMulByHom h)`, a closed subgroup scheme of the elliptic curve `E/C`. The
+inverse image of the kernel in `E` is `E[n]`, and the kernel is characterised by this property
 (`EllipticCurveGeom.SubgroupQuotient.eq_kernelIdeal_factorMulByHom_iff`), so it is the subgroup
 scheme `E[n]/C` of `E/C`. If `C` has constant rank `n`, then the homomorphism is the dual isogeny of
-`π` (`EllipticCurveGeom.SubgroupQuotient.factorMulByHom_eq_factorisationDual`), and the kernel is the
-one appearing in the definition of balanced level structures.
+`π` (`EllipticCurveGeom.SubgroupQuotient.factorMulByHom_eq_factorisationDual`), and the kernel is
+the one appearing in the definition of balanced level structures.
 
 The kernel is flat and locally of finite presentation over `S`. For `n ≠ 0` it is finite locally
 free over `S`, since the homomorphism `E/C ⟶ E` is finite locally free. Its formation commutes with
