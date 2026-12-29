@@ -19,7 +19,8 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Factorization
 Let `M` be a smooth Riemannian manifold without boundary, Hausdorff and σ-compact, complete or not.
 The energy form `𝔞(u, v) = ⟪∇u, ∇v⟫`, conjugate-linear in `u`, is a closed nonnegative Hermitian
 form on `H¹(M)` (`TauCeti.Manifold.energyForm I M`) and on `H¹₀(M)`
-(`TauCeti.Manifold.energyFormZero I M`).
+(`TauCeti.Manifold.energyFormZero I M`). When `M` has a boundary, these two forms are still defined,
+but on functions that vanish on the boundary (see `TauCeti.Manifold.weakGradient`).
 
 Let `Δ₀` (`TauCeti.Manifold.initialNegLaplacian`) be the nonnegative Laplacian `Δ = -div grad` on
 test functions, and `Δ_F` (`TauCeti.Manifold.friedrichsNegLaplacian`) its Friedrichs extension.
@@ -69,11 +70,15 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 /-! ### The energy form -/
 
-/-- **The energy form on `H¹(M)`**: `𝔞(u, v) = ⟪∇u, ∇v⟫` on the domain of the weak gradient. -/
+/-- **The energy form on `H¹(M)`**, for `M` without boundary: `𝔞(u, v) = ⟪∇u, ∇v⟫` on the domain of
+the weak gradient. When `M` has a boundary, this domain is not the usual `H¹(M)`: its functions
+vanish on the boundary. -/
 def energyForm : SemiboundedForm ℂ (Lp ℂ 2 (riemannianVolume I M)) :=
   SemiboundedForm.ofLinearPMap (weakGradient I M) 0
 
-/-- **The energy form on `H¹₀(M)`**: `𝔞(u, v) = ⟪∇u, ∇v⟫` on the domain of the minimal gradient. -/
+/-- **The energy form on `H¹₀(M)`**, for `M` without boundary: `𝔞(u, v) = ⟪∇u, ∇v⟫` on the domain of
+the minimal gradient. When `M` has a boundary, this is the closure of the form on the test functions
+in the domain of `weakGradient I M` only. -/
 def energyFormZero : SemiboundedForm ℂ (Lp ℂ 2 (riemannianVolume I M)) :=
   SemiboundedForm.ofLinearPMap (minimalGradient I M) 0
 

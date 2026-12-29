@@ -35,6 +35,10 @@ for every compactly supported smooth real vector field `X`. These fields are den
 `G` is unique, and `u ↦ G` is a partial operator `TauCeti.Manifold.weakGradient I M`. It is closed,
 since each of the equations is preserved by limits in `L²`.
 
+The results that compare this operator with the classical gradient assume that `M` has no boundary.
+On a manifold with boundary the fields `X` need not vanish on the boundary, so the equations also
+impose the boundary condition `u = 0`, and `weakGradient I M` is not the usual weak gradient.
+
 A `C¹` function with square-integrable gradient has its gradient as weak gradient
 (`TauCeti.Manifold.mem_graph_weakGradient_of_contMDiff`), by the divergence theorem, so the domain
 contains the test functions and is dense. For a test function `φ` and `u` in the domain,
@@ -352,11 +356,15 @@ private theorem snd_eq_zero_of_mem_weakGradientGraph [T2Space M]
     simpa using congrArg Complex.im (hX X)
 
 variable (I M) in
-/-- **The weak gradient** on a Riemannian manifold: the partial operator from `L²(M; ℂ)` to the
-complex vector fields `L²(TM ⊗ ℂ)` that is defined at `u` when there is a square-integrable field
-`G` with `∫ (div X) u dV = - ∫ ⟨X, G⟩ dV` for every compactly supported smooth vector field `X`,
-and then takes the value `G`. The metric identifies `G` with the distributional differential of
-`u`. -/
+/-- **The weak gradient** on a Hausdorff Riemannian manifold without boundary: the partial operator
+from `L²(M; ℂ)` to the complex vector fields `L²(TM ⊗ ℂ)` that is defined at `u` when there is a
+square-integrable field `G` with `∫ (div X) u dV = - ∫ ⟨X, G⟩ dV` for every compactly supported
+smooth vector field `X`, and then takes the value `G`. The metric identifies `G` with the
+distributional differential of `u`.
+
+The definition also makes sense when `M` has a boundary, but it is then not the usual weak gradient:
+the fields `X` need not vanish on the boundary, so the equation forces `u` to vanish there (a
+Dirichlet condition). For instance, on `[0, 1]` the nonzero constants are not in the domain. -/
 def weakGradient :
     Lp ℂ 2 (riemannianVolume I M) →ₗ.[ℂ] L2ComplexVectorField I M :=
   (weakGradientGraph I M).toLinearPMap
@@ -396,10 +404,7 @@ theorem mem_graph_weakGradient_iff_integral {u : Lp ℂ 2 (riemannianVolume I M)
     apply Complex.ext <;> simp
   have hu : ⟪LieTestFunction.toL2 (riemannianVolume I M) (testDivergence X), u⟫_ℂ =
       ∫ x, (divergence I (fun y ↦ X.val y) x : ℂ) * u x ∂riemannianVolume I M := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [LieTestFunction.coeFn_toL2 (riemannianVolume I M) (testDivergence X)] with x hx
-    rw [hx, RCLike.inner_apply, testDivergence_apply, Complex.conj_ofReal, mul_comm]
+    simp only [LieTestFunction.inner_toL2_left, testDivergence_apply, Complex.conj_ofReal]
   rw [hu, h]
 
 /-- **The weak gradient is a closed operator.** -/
