@@ -52,6 +52,9 @@ representation for scalar complex linear ordinary differential equations around 
     `TauCeti.exists_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff_eball`,
     `TauCeti.exists_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff_ball`,
     `TauCeti.exists_differentiable_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff`).
+  - A solution on a convex open set `U` extends analytically across every boundary point of `U` at
+    which `f`, `g` and `h` are analytic
+    (`TauCeti.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq`).
 
 When the first-derivative term vanishes, `TauCeti.eq_ordinaryPointCoeff_zero_iff_coeff_mul`
 expresses the recurrence using the coefficient of a formal power-series product.
@@ -661,6 +664,52 @@ theorem exists_differentiableOn_eball_deriv_deriv_add_mul_deriv_add_mul_eq
     (hf.analyticOnNhd Metric.isOpen_eball z₀ (mem_eball_self hr))
     (hg.analyticOnNhd Metric.isOpen_eball z₀ (mem_eball_self hr))
     hu hw_diff hode_ev (hu₀.trans hw₀.symm) (hdu₀.trans hdw₀.symm)
+
+/-- **Extension across a boundary point.** Let `f`, `g` and `h` be analytic at `ζ`, and let `w` be
+holomorphic on a convex open set `U`. If `w'' + f(z) w' + g(z) w = h(z)` at the points of `U` near
+`ζ`, then `w` agrees, on the part of a neighbourhood of `ζ` inside `U`, with a function analytic at
+`ζ`. This has content only when `ζ` is in the closure of `U`. -/
+theorem exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
+    {f g h w : ℂ → ℂ} {U : Set ℂ} {ζ : ℂ} (hU : IsOpen U) (hUc : Convex ℝ U)
+    (hf : AnalyticAt ℂ f ζ) (hg : AnalyticAt ℂ g ζ) (hh : AnalyticAt ℂ h ζ)
+    (hw : DifferentiableOn ℂ w U)
+    (hode : ∀ᶠ z in 𝓝[U] ζ, deriv (deriv w) z + f z * deriv w z + g z * w z = h z) :
+    ∃ v : ℂ → ℂ, AnalyticAt ℂ v ζ ∧ v =ᶠ[𝓝[U] ζ] w := by
+  by_cases hζ : ζ ∈ closure U
+  swap
+  · exact ⟨0, analyticAt_const, by
+      rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hζ]
+      exact Filter.eventually_bot⟩
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (hf.eventually_analyticAt.and (hg.eventually_analyticAt.and
+      (hh.eventually_analyticAt.and (eventually_nhdsWithin_iff.1 hode))))
+  -- solve the initial-value problem on a disc about a point `z₀` of `U` that contains `ζ`
+  obtain ⟨z₀, hz₀U, hz₀⟩ := Metric.mem_closure_iff.1 hζ (ε / 2) (half_pos hε)
+  have hsub : Metric.ball z₀ (ε / 2) ⊆ Metric.ball ζ ε :=
+    Metric.ball_subset_ball' (by linarith [dist_comm ζ z₀])
+  have hball' : ∀ z ∈ Metric.eball z₀ (ENNReal.ofReal (ε / 2)),
+      AnalyticAt ℂ f z ∧ AnalyticAt ℂ g z ∧ AnalyticAt ℂ h z := fun z hz ↦
+    have hz := hball z (hsub (by simpa using hz))
+    ⟨hz.1, hz.2.1, hz.2.2.1⟩
+  obtain ⟨v, hv, hv₀, hdv₀, hvode, -⟩ :=
+    exists_differentiableOn_eball_deriv_deriv_add_mul_deriv_add_mul_eq (by positivity)
+      (fun z hz ↦ (hball' z hz).1.differentiableAt.differentiableWithinAt)
+      (fun z hz ↦ (hball' z hz).2.1.differentiableAt.differentiableWithinAt)
+      (fun z hz ↦ (hball' z hz).2.2.differentiableAt.differentiableWithinAt) (w z₀) (deriv w z₀)
+  rw [Metric.eball_ofReal] at hv hvode
+  have hz₀B : z₀ ∈ Metric.ball z₀ (ε / 2) := Metric.mem_ball_self (half_pos hε)
+  have hζB : Metric.ball z₀ (ε / 2) ∈ 𝓝 ζ := Metric.isOpen_ball.mem_nhds hz₀
+  -- by uniqueness it agrees with `w` on the convex set where both are defined
+  have heq : EqOn v w (Metric.ball z₀ (ε / 2) ∩ U) := by
+    refine eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq (Metric.isOpen_ball.inter hU)
+      ((convex_ball z₀ (ε / 2)).inter hUc).isPreconnected ⟨hz₀B, hz₀U⟩ (hball z₀ (hsub hz₀B)).1
+      (hball z₀ (hsub hz₀B)).2.1 (hv.mono inter_subset_left) (hw.mono inter_subset_right) ?_ hv₀
+      hdv₀
+    filter_upwards [Metric.isOpen_ball.mem_nhds hz₀B, hU.mem_nhds hz₀U] with z hz hzU
+    rw [hvode z hz, (hball z (hsub hz)).2.2.2 hzU]
+  refine ⟨v, hv.analyticAt hζB, ?_⟩
+  filter_upwards [mem_nhdsWithin_of_mem_nhds hζB, self_mem_nhdsWithin] with z hz hzU
+  exact heq ⟨hz, hzU⟩
 
 /-- If `f` and `g` admit scalar power series `fs` and `gs` on `Metric.eball z₀ r`, then for all
 `w₀, w₁ : ℂ` there exists a unique holomorphic solution `w` of `w'' + f(z) w' + g(z) w = 0` on
