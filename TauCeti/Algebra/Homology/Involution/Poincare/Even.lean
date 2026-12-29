@@ -193,7 +193,7 @@ theorem isEven_iff_isEven_boundary (hP : IsZero (P.complex.X (n + 1))) :
     ((ShortComplex.exact_iff_isZero_homology _).1 <| ShortComplex.exact_of_isZero_X₂
       ((J.formDualComplex P.complex).sc _) (isZero_formDualComplex_X _ (by rwa [neg_neg]))).mono _
   rw [SymmetricPoincareComplex.isEven_iff, ← P.homologyδ_form]
-  exact J.relativeWuClass_eq_zero_iff P.hom n _ _ _ _ _ _
+  exact J.relativeWuClass_eq_zero_iff_wuClass_homologyδ_eq_zero P.hom n _ _ _ _ _ _
 
 /-- The zero Poincaré pair is even. -/
 @[simp]
@@ -248,21 +248,23 @@ namespace SymmetricPoincareComplex.IsometryClass
 
 variable (J n) in
 /-- The submonoid of isometry classes of **even** symmetric Poincaré complexes. -/
-def even : AddSubmonoid (IsometryClass J n) where
+def evenComplexes : AddSubmonoid (IsometryClass J n) where
   carrier := {x | ∃ X : J.SymmetricPoincareComplex n, X.IsEven ∧ mk X = x}
   zero_mem' := ⟨0, by simp⟩
   add_mem' := by
     rintro _ _ ⟨X, hX, rfl⟩ ⟨Y, hY, rfl⟩
     exact ⟨X.orthogonalSum Y, by simp [hX, hY]⟩
 
-/-- An isometry class lies in `even` if and only if it is the class of an even Poincaré complex. -/
-theorem mem_even_iff {x : IsometryClass J n} :
-    x ∈ even J n ↔ ∃ X : J.SymmetricPoincareComplex n, X.IsEven ∧ mk X = x :=
+/-- An isometry class lies in `evenComplexes` if and only if it is the class of an even Poincaré
+complex. -/
+theorem mem_evenComplexes_iff {x : IsometryClass J n} :
+    x ∈ evenComplexes J n ↔ ∃ X : J.SymmetricPoincareComplex n, X.IsEven ∧ mk X = x :=
   Iff.rfl
 
-/-- The isometry class of `X` lies in `even` if and only if `X` is even. -/
+/-- The isometry class of `X` lies in `evenComplexes` if and only if `X` is even. -/
 @[simp]
-theorem mk_mem_even_iff {X : J.SymmetricPoincareComplex n} : mk X ∈ even J n ↔ X.IsEven :=
+theorem mk_mem_evenComplexes_iff {X : J.SymmetricPoincareComplex n} :
+    mk X ∈ evenComplexes J n ↔ X.IsEven :=
   ⟨fun ⟨_, hY, h⟩ ↦ (mk_eq_mk_iff.1 h).isEven_iff.1 hY, fun hX ↦ ⟨X, hX, rfl⟩⟩
 
 variable (J n) in
@@ -281,9 +283,9 @@ theorem mem_evenBoundaries_iff {x : IsometryClass J n} :
   Iff.rfl
 
 /-- Boundaries of even pairs are even. -/
-theorem evenBoundaries_le_even : evenBoundaries J n ≤ even J n := by
+theorem evenBoundaries_le_evenComplexes : evenBoundaries J n ≤ evenComplexes J n := by
   rintro _ ⟨P, hP, rfl⟩
-  exact mk_mem_even_iff.2 hP.boundary
+  exact mk_mem_evenComplexes_iff.2 hP.boundary
 
 /-- Boundaries of even pairs are boundaries. -/
 theorem evenBoundaries_le_boundaries : evenBoundaries J n ≤ boundaries J n := by
@@ -306,7 +308,7 @@ that equality in the quotient agrees with his relation, that `X ⊕ (-Y)` is the
 pair. -/
 def EvenShortSymmetricLGroup : Type (max u (v + 1)) :=
   ((IsometryClass.evenBoundaries J n).comap
-    (IsometryClass.even J n).subtype).quotientAddCon.Quotient
+    (IsometryClass.evenComplexes J n).subtype).quotientAddCon.Quotient
 
 namespace EvenShortSymmetricLGroup
 
@@ -316,20 +318,21 @@ because `X ⊕ (-X)` is the boundary of an even pair for even `X`; they are comp
 @[no_expose] instance : AddCommGroup (J.EvenShortSymmetricLGroup n) :=
   AddSubmonoid.quotientAddConAddCommGroup <| Subtype.forall.2 <|
     IsometryClass.mk_surjective.forall.2 fun X hX ↦ by
-      rw [IsometryClass.mk_mem_even_iff] at hX
+      rw [IsometryClass.mk_mem_evenComplexes_iff] at hX
       obtain ⟨P, hP, h⟩ :=
         SymmetricPoincarePair.exists_isEven_boundary_eq_orthogonalSum_neg_self hX
-      exact ⟨⟨.mk (-X), IsometryClass.mk_mem_even_iff.2 (isEven_neg_iff.2 hX)⟩, P, hP, by simp [h]⟩
+      exact ⟨⟨.mk (-X), IsometryClass.mk_mem_evenComplexes_iff.2 (isEven_neg_iff.2 hX)⟩,
+        P, hP, by simp [h]⟩
 
 /-- The class of an even symmetric Poincaré complex in the short even L-group. -/
 def mk (X : J.SymmetricPoincareComplex n) (hX : X.IsEven) : J.EvenShortSymmetricLGroup n :=
-  AddCon.mk' _ ⟨.mk X, IsometryClass.mk_mem_even_iff.2 hX⟩
+  AddCon.mk' _ ⟨.mk X, IsometryClass.mk_mem_evenComplexes_iff.2 hX⟩
 
 /-- Every element of the short even L-group is the class of an even Poincaré complex. -/
 theorem exists_mk_eq (x : J.EvenShortSymmetricLGroup n) : ∃ X hX, mk X hX = x := by
   obtain ⟨⟨x, hx⟩, rfl⟩ := AddCon.mk'_surjective x
   induction x using IsometryClass.ind with | _ X
-  exact ⟨X, IsometryClass.mk_mem_even_iff.1 hx, rfl⟩
+  exact ⟨X, IsometryClass.mk_mem_evenComplexes_iff.1 hx, rfl⟩
 
 /-- A property of elements of the short even L-group holds if it holds for the class of every even
 Poincaré complex. -/
@@ -352,8 +355,8 @@ theorem mk_eq_mk_iff (hX : X.IsEven) (hY : Y.IsEven) :
   · rintro ⟨⟨_, _⟩, ⟨P, hP, rfl⟩, ⟨_, _⟩, ⟨Q, hQ, rfl⟩, h⟩
     exact ⟨P, Q, hP, hQ, IsometryClass.mk_eq_mk_iff.1 (by simpa using congrArg Subtype.val h)⟩
   · rintro ⟨P, Q, hP, hQ, h⟩
-    exact ⟨⟨.mk P.boundary, IsometryClass.mk_mem_even_iff.2 hP.boundary⟩, ⟨P, hP, rfl⟩,
-      ⟨.mk Q.boundary, IsometryClass.mk_mem_even_iff.2 hQ.boundary⟩, ⟨Q, hQ, rfl⟩,
+    exact ⟨⟨.mk P.boundary, IsometryClass.mk_mem_evenComplexes_iff.2 hP.boundary⟩, ⟨P, hP, rfl⟩,
+      ⟨.mk Q.boundary, IsometryClass.mk_mem_evenComplexes_iff.2 hQ.boundary⟩, ⟨Q, hQ, rfl⟩,
        Subtype.ext (by simpa using IsometryClass.mk_eq_mk_iff.2 h)⟩
 
 /-- The class of an orthogonal sum is the sum of the classes. -/
@@ -451,19 +454,20 @@ def lift (f : ∀ X : J.SymmetricPoincareComplex n, X.IsEven → A)
       f X hX + f Y hY)
     (hf₀ : ∀ (P : J.SymmetricPoincarePair n) (hP : P.IsEven), f P.boundary hP.boundary = 0) :
     J.EvenShortSymmetricLGroup n →+ A :=
-  let g (x : IsometryClass.even J n) : A :=
-    f (IsometryClass.mem_even_iff.1 x.property).choose
-      (IsometryClass.mem_even_iff.1 x.property).choose_spec.1
-  have hg (x : IsometryClass.even J n) (X) (hX : X.IsEven) (h : .mk X = x.val) : g x = f X hX :=
+  let g (x : IsometryClass.evenComplexes J n) : A :=
+    f (IsometryClass.mem_evenComplexes_iff.1 x.property).choose
+      (IsometryClass.mem_evenComplexes_iff.1 x.property).choose_spec.1
+  have hg (x : IsometryClass.evenComplexes J n) (X) (hX : X.IsEven) (h : .mk X = x.val) :
+      g x = f X hX :=
     eq_of_isIsometric f hf hf₀ (IsometryClass.mk_eq_mk_iff.1
-      ((IsometryClass.mem_even_iff.1 x.property).choose_spec.2.trans h.symm)) _ _
-  let φ : IsometryClass.even J n →+ A :=
+      ((IsometryClass.mem_evenComplexes_iff.1 x.property).choose_spec.2.trans h.symm)) _ _
+  let φ : IsometryClass.evenComplexes J n →+ A :=
     { toFun := g
       map_zero' := (hg 0 0 isEven_zero IsometryClass.mk_zero).trans
         (hf₀ 0 SymmetricPoincarePair.isEven_zero)
       map_add' x y := by
-        obtain ⟨X, hX, h⟩ := IsometryClass.mem_even_iff.1 x.property
-        obtain ⟨Y, hY, h'⟩ := IsometryClass.mem_even_iff.1 y.property
+        obtain ⟨X, hX, h⟩ := IsometryClass.mem_evenComplexes_iff.1 x.property
+        obtain ⟨Y, hY, h'⟩ := IsometryClass.mem_evenComplexes_iff.1 y.property
         rw [hg x X hX h, hg y Y hY h', ← hf]
         exact hg _ _ _ (by rw [IsometryClass.mk_orthogonalSum, h, h', AddSubmonoid.coe_add]) }
   AddCon.lift _ φ <| AddSubmonoid.quotientAddCon_le_ker_iff.2 fun x ⟨P, hP, h⟩ ↦
@@ -476,7 +480,8 @@ theorem lift_mk (f : ∀ X : J.SymmetricPoincareComplex n, X.IsEven → A)
       f X hX + f Y hY)
     (hf₀ : ∀ (P : J.SymmetricPoincarePair n) (hP : P.IsEven), f P.boundary hP.boundary = 0)
     (X : J.SymmetricPoincareComplex n) (hX : X.IsEven) : lift f hf hf₀ (mk X hX) = f X hX :=
-  have h := (IsometryClass.mem_even_iff.1 (IsometryClass.mk_mem_even_iff.2 hX)).choose_spec
+  have h := (IsometryClass.mem_evenComplexes_iff.1
+    (IsometryClass.mk_mem_evenComplexes_iff.2 hX)).choose_spec
   eq_of_isIsometric f hf hf₀ (IsometryClass.mk_eq_mk_iff.1 h.2) h.1 hX
 
 /-- Homomorphisms out of the short even L-group agree if they agree on classes of even Poincaré
@@ -520,6 +525,14 @@ theorem coe_equivShortSymmetricLGroup [Subsingleton J.TateZero] :
     (equivShortSymmetricLGroup J n : J.EvenShortSymmetricLGroup n →+ _) =
       toShortSymmetricLGroup J n :=
   (rfl)
+
+/-- The equivalence `equivShortSymmetricLGroup` sends the class of an even Poincaré complex to its
+class in the short symmetric L-group. -/
+@[simp]
+theorem equivShortSymmetricLGroup_mk [Subsingleton J.TateZero] {X : J.SymmetricPoincareComplex n}
+    (hX : X.IsEven) : equivShortSymmetricLGroup J n (mk X hX) = .mk X := by
+  rw [← AddMonoidHom.coe_ofClass (equivShortSymmetricLGroup J n), coe_equivShortSymmetricLGroup,
+    toShortSymmetricLGroup_mk]
 
 /-- The inverse of `equivShortSymmetricLGroup` sends the class of a Poincaré complex to its class
 in the short even L-group. -/

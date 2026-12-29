@@ -66,9 +66,9 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.exists_relativeWuClass_eq_wuClass_homologyδ`: every value of the
   Wu class of the boundary is a value of the relative Wu class, at a class which does not depend on
   the relative structure.
-* `TauCeti.ModuleWithInvolution.relativeWuClass_eq_zero_iff`: if `Hⁿ⁺¹(C') → Hⁿ⁺¹(C)` is injective,
-  then the relative Wu class of a relative structure vanishes if and only if the Wu class of its
-  boundary does.
+* `TauCeti.ModuleWithInvolution.relativeWuClass_eq_zero_iff_wuClass_homologyδ_eq_zero`: if
+  `Hⁿ⁺¹(C') → Hⁿ⁺¹(C)` is injective, then the relative Wu class of a relative structure vanishes if
+  and only if the Wu class of its boundary does.
 * `TauCeti.ModuleWithInvolution.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ`,
   `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
   naturality of the boundary and of the relative Wu class in the pair.
@@ -438,7 +438,7 @@ theorem exists_wuClass_homologyδ_eq_relativeWuClass (f : C ⟶ C') (n : ℕ) {l
 /-- **The converse for even pairs.** Suppose that `f : C ⟶ C'` induces an injective map
 `Hⁿ⁺¹(C') → Hⁿ⁺¹(C)`, for instance because `Hⁿ⁺¹(C') = 0`. Then the relative Wu class of a relative
 symmetric structure on `f` vanishes if and only if the Wu class of its boundary does. -/
-theorem relativeWuClass_eq_zero_iff (f : C ⟶ C') (n : ℕ) {l m p r : ℤ}
+theorem relativeWuClass_eq_zero_iff_wuClass_homologyδ_eq_zero (f : C ⟶ C') (n : ℕ) {l m p r : ℤ}
     (hm : ((n + 1 : ℕ) : ℤ) = m) (hp : p + m = 0) (hl : (n : ℤ) = l) (hr : r + l = 0)
     (hlm : (down ℤ).Rel m l) [Mono (homologyMap (J.formDualComplexMap f) p)]
     (η : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).homology m) :
