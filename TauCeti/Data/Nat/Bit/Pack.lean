@@ -50,10 +50,11 @@ theorem packRow_lt {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r, f i < 2 ^ w) :
   rw [packRow_eq_sum, pow_mul]
   exact sum_range_mul_pow_lt hf
 
-/-- Field `i` of `packRow w f r` is `f i`, if the values fit in their fields. -/
-theorem bitField_packRow {w r i : ℕ} {f : ℕ → ℕ} (hf : ∀ j < r, f j < 2 ^ w) (hi : i < r) :
-    bitField w (packRow w f r) i = f i := by
-  rw [packRow_eq_sum, bitField, pow_mul, sum_range_mul_pow_div_pow_mod hf, ite_eq_left hi]
+/-- Field `i` of `packRow w f r` is `f i` for `i < r`, if the values fit in their fields, and the
+fields from `r` on are zero. -/
+theorem bitField_packRow {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ j < r, f j < 2 ^ w) (i : ℕ) :
+    bitField w (packRow w f r) i = if i < r then f i else 0 := by
+  rw [packRow_eq_sum, bitField, pow_mul, sum_range_mul_pow_div_pow_mod hf]
 
 /-- The natural number with the fields `f 0, …, f (r * m - 1)` of width `w`, for values `f i`
 below `2 ^ w`, written as `m` rows of `r` fields. -/
@@ -81,12 +82,14 @@ theorem bitField_packRows {w r m k : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m,
   have hkr := Nat.div_add_mod k r
   have hi : k / r < m := Nat.div_lt_of_lt_mul hk
   -- field `k` of the table is field `k % r` of row `k / r`
-  have h := div_pow_pow_mod_pow_div_pow_mod (2 ^ w) (packRows w r m f) (k / r) hj
-  simp only [hkr, ← pow_mul] at h
-  rw [bitField, ← h]
-  change bitField w (bitField (w * r) (packRows w r m f) (k / r)) (k % r) = f k
+  have h : bitField w (bitField (w * r) (packRows w r m f) (k / r)) (k % r) =
+      bitField w (packRows w r m f) k := by
+    simpa only [bitField, ← pow_mul, hkr] using
+      div_pow_pow_mod_pow_div_pow_mod (2 ^ w) (packRows w r m f) (k / r) hj
+  rw [← h]
   simp only [packRows, force_eq, Nat.mul_eq, Nat.add_eq]
-  rw [bitField_packRow (packRow_row_lt hf) hi, bitField_packRow (fun j hj ↦ hf _ ?_) hj, hkr]
+  rw [bitField_packRow (packRow_row_lt hf), ite_eq_left hi,
+    bitField_packRow (fun j hj ↦ hf _ ?_), ite_eq_left hj, hkr]
   simpa only [mul_comm r] using Nat.mul_add_lt_mul_of_lt_of_lt hi hj
 
 end Nat

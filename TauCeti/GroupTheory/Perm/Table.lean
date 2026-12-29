@@ -238,17 +238,9 @@ instance [HasTable w r m σ] [HasTable w r m τ] [HasTable w r m σ⁻¹] [HasTa
 /-- A number without bits beyond its `n` fields is the table of `σ` if its fields are the images
 under `σ`. -/
 theorem table_eq [HasTable w r m σ] {T : ℕ} (hT : ∀ x : Fin n, Nat.bitField w T x = σ x)
-    (hT' : T < 2 ^ (w * n)) : table σ = T := by
-  refine Nat.eq_of_testBit_eq fun p ↦ ?_
-  rcases lt_or_ge p (w * n) with hp | hp
-  · -- bit `p` is bit `p % w` of field `p / w`
-    have hw : 0 < w := Nat.pos_of_ne_zero (by rintro rfl; simp at hp)
-    have h := congrArg (·.testBit (p % w)) <|
-      (bitField_table (σ := σ) ⟨p / w, Nat.div_lt_of_lt_mul hp⟩).trans (hT _).symm
-    simpa [Nat.testBit_bitField, Nat.mod_lt _ hw, Nat.div_add_mod] using h
-  · have hle := Nat.pow_le_pow_right Nat.two_pos hp
-    rw [Nat.testBit_lt_two_pow ((table_lt (σ := σ)).trans_le hle),
-      Nat.testBit_lt_two_pow (hT'.trans_le hle)]
+    (hT' : T < 2 ^ (w * n)) : table σ = T :=
+  Nat.eq_of_forall_bitField_eq table_lt hT' fun i hi ↦
+    (bitField_table (σ := σ) ⟨i, hi⟩).trans (hT ⟨i, hi⟩).symm
 
 instance : Subsingleton (HasTable w r m σ) where
   allEq s t := by
@@ -267,6 +259,7 @@ theorem eq_of_table {r' m' : ℕ} {σ τ : Perm (Fin n)} [HasTable w r m σ] [Ha
   Equiv.ext fun x ↦ Fin.ext <| by rw [← bitField_table, ← bitField_table, h]
 
 /-- Two permutations have the same table exactly if they are equal. -/
+@[simp]
 theorem table_eq_table_iff {r' m' : ℕ} {σ τ : Perm (Fin n)} [s : HasTable w r m σ]
     [t : HasTable w r' m' τ] : table σ = table τ ↔ σ = τ :=
   ⟨eq_of_table, by rintro rfl; exact s.table_eq t.bitField_table t.table_lt⟩
@@ -277,6 +270,7 @@ theorem eq_one_of_table {σ : Perm (Fin n)} [HasTable w r m σ] (h : table σ = 
   Equiv.ext fun x ↦ Fin.ext <| by rw [← bitField_table, h, bitField_oneTable (size σ)]
 
 /-- The table of a permutation is the table of the identity exactly if it is the identity. -/
+@[simp]
 theorem table_eq_oneTable_iff {σ : Perm (Fin n)} [HasTable w r m σ] :
     table σ = oneTable w r m ↔ σ = 1 :=
   ⟨eq_one_of_table, by
