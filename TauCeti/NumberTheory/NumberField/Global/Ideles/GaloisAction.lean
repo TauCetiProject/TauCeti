@@ -69,6 +69,8 @@ from that of the `S`-ideles and the `S`-units.
   `K`-isomorphism is Galois equivariant.
 * `TauCeti.GlobalNumberFields.isHomeomorph_ideleClassEquiv`: transport of idele classes along a
   field isomorphism is a homeomorphism.
+* `TauCeti.GlobalNumberFields.ideleClass_restrictScalars_smul`: for `F ⊆ K ⊆ L`, the groups
+  `Aut(L/K)` and `Aut(L/F)` act compatibly on idele classes.
 * `TauCeti.GlobalNumberFields.continuous_idele_smul` and
   `TauCeti.GlobalNumberFields.continuous_ideleClass_smul`: the Galois actions on ideles and idele
   classes are continuous.
@@ -411,6 +413,15 @@ theorem ideleClass_smul_eq_ideleClassEquiv (σ : L ≃ₐ[K] L) (c : IdeleClassG
     rw [coe_idele_smul, adeleGaloisAction_apply, Units.coe_map]
     -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence
     rfl
+
+/-- For `F ⊆ K ⊆ L`, an element of `Aut(L/K)` and its restriction of scalars in `Aut(L/F)` act in
+the same way on the idele classes of `L`. -/
+@[simp]
+theorem ideleClass_restrictScalars_smul (F : Type*) [Field F] [Algebra F K] [Algebra F L]
+    [IsScalarTower F K L] (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞 L) L) :
+    σ.restrictScalars F • c = σ • c := by
+  rw [ideleClass_smul_eq_ideleClassEquiv, ideleClass_smul_eq_ideleClassEquiv]
+  exact congrArg (ideleClassEquiv · c) (RingEquiv.ext fun x ↦ σ.restrictScalars_apply F x)
 
 /-- **The Galois action on ideles is continuous**: each `σ ∈ Aut(L/K)` acts on the ideles by
 `Units.map` of the continuous ring automorphism `adeleGaloisAction K L σ` of the adeles, which is
