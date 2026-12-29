@@ -30,9 +30,11 @@ This is the homology of the cofibre of the projection
 dimension `d`, where the source is a point if `e` does not divide `s`. Hesselholt and Madsen prove
 that `B^cy(Π_e; s)` has this equivariant homotopy type, which is not shown here. The part of weight
 zero is `S⁰` (`TauCeti.TruncatedPowerMonoid.constIsoDegreePartZero`). As `B^cy(Π_e)` is the wedge of
-its weight parts, the groups above are summands of the reduced homology of `B^cy(Π_e)`
-(`TauCeti.reducedCyclicBar.isColimitHomologyWeightPart`). If `k` is commutative, this is the
-Hochschild homology of the `k`-algebra `k[x] / (x ^ e)`.
+its weight parts (`TauCeti.reducedCyclicBar.isColimitWeightPart`) and reduced homology preserves
+coproducts, the groups above are summands of the reduced homology of `B^cy(Π_e)`. If `k` is
+commutative, this is the Hochschild homology of the `k`-algebra `k[x] / (x ^ e)`, which is the
+direct sum of the reduced homology groups of the weight parts
+(`TauCeti.reducedCyclicBar.isColimitHomologyWeightPart`).
 
 The proof reduces the degree by two and the weight by `e` with the periodicity map `S` and the
 map `J`, which is a section of `S` for `e > 1`, until the degree is zero or one.

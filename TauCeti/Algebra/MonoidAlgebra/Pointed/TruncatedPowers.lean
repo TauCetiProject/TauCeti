@@ -46,7 +46,7 @@ def pointedMonoidAlgebraEquiv :
     (PointedMonoidAlgebra.lift k _ _
       (lift (AdjoinRoot.root _) (AdjoinRoot.root_X_pow_pow_eq_zero e)))
     (AdjoinRoot.liftAlgHom _ (Algebra.ofId k _) (PointedMonoidAlgebra.of k _ X) (by
-      simp [← map_pow, X_pow_self]))
+      simp [← map_pow]))
     (AdjoinRoot.algHom_ext (by simp))
     (PointedMonoidAlgebra.algHom_ext' <| hom_ext <| by simp)
 

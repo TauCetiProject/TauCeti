@@ -109,6 +109,7 @@ theorem X_eq_zero_iff : (X : TruncatedPowerMonoid.{u} e) = 0 ↔ e ≤ 1 := by
   rw [← pow_one X, X_pow_eq_zero_iff]
 
 /-- The `e`-th power of the generator is zero. -/
+@[simp]
 theorem X_pow_self : (X ^ e : TruncatedPowerMonoid.{u} e) = 0 :=
   X_pow_eq_zero_iff.2 le_rfl
 
