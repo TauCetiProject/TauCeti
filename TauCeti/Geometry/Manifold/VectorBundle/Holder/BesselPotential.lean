@@ -36,8 +36,8 @@ element to its section is a bounded operator
   represented distributional section
   (`TauCeti.SquareChartPartition.toSection_besselPotentialToHolderSection_eq_of_ofSection_eq`). So
   it does not depend on `k`, `α`, `A` or `B`, and it is unchanged by the inclusions between the
-  spaces. On the integer-order Sobolev spaces `W^{m,p}(V)` it is the continuous representative of
-  Morrey's embedding
+  spaces. On the integer-order Sobolev spaces `W^{m,p}(V)` with `1 < p < ∞` it is the continuous
+  representative of Morrey's embedding
   (`TauCeti.SobolevSection.toSection_besselPotentialToHolderSection_toBesselPotentialSpace`).
 * **Compactness.** Into a Hölder space with a smaller exponent `β < α` the embeddings are compact.
   This includes `β = 0`, the space of `C^k` sections. So the embeddings themselves are compact on
@@ -352,7 +352,7 @@ theorem besselPotentialToHolderSection_besselPotentialInclusion {r : ℝ} (hr : 
   HolderSection.toBundleDistribution_injective (by simp)
 
 /-- The Hölder embeddings are compatible with the Sobolev embeddings
-`H^{r+δ,p₁}(V) ⊆ H^{r,p₂}(V)`, `1 / p₂ = 1 / p₁ - δ / n`. -/
+`H^{r+δ,p₁}(V) ⊆ H^{r,p₂}(V)`, `1 / p₂ = 1 / p₁ - δ / n`, for `δ > 0` and `1 < p₁`. -/
 @[simp]
 theorem besselPotentialToHolderSection_besselPotentialSobolevEmbedding {r δ : ℝ} {p₁ p₂ : ℝ≥0}
     [Fact (1 ≤ (p₁ : ℝ≥0∞))] [Fact (1 ≤ (p₂ : ℝ≥0∞))] (hδ : 0 < δ) (hp₁ : 1 < p₁)
@@ -368,8 +368,8 @@ theorem besselPotentialToHolderSection_besselPotentialSobolevEmbedding {r δ : �
           linarith) u :=
   HolderSection.toBundleDistribution_injective (by simp)
 
-/-- The Hölder embeddings do not depend on the square chart partition: they are compatible with the
-identification of the Bessel-potential spaces of two partitions. -/
+/-- Let `1 < p < ∞`. The Hölder embeddings do not depend on the square chart partition: they are
+compatible with the identification of the Bessel-potential spaces of two partitions. -/
 @[simp]
 theorem besselPotentialToHolderSection_besselPotentialSpaceCongr {ν : Type*} [Fintype ν]
     (B' : SquareChartPartition ν 𝓘(ℝ, E) (F →L[ℝ] ℝ)
@@ -481,7 +481,7 @@ theorem besovToHolderSection_besovOfContMDiffSection (v : Cₛ^∞⟮𝓘(ℝ, E
     rw [HolderSection.toBundleDistribution_apply, HolderSection.toSection_ofContMDiffSection,
       besovToDistribution_besovOfContMDiffSection]
 
-/-- The Hölder embedding of `H^{s,p}(V)` does not change a smooth section. -/
+/-- Let `1 < p < ∞`. The Hölder embedding of `H^{s,p}(V)` does not change a smooth section. -/
 @[simp]
 theorem besselPotentialToHolderSection_besselPotentialOfContMDiffSection (hp : 1 < p)
     (hp_top : p ≠ ⊤) (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
