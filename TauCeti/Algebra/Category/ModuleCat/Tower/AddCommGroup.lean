@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Tower.Compact
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Exact
 public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Padic
@@ -23,7 +24,8 @@ comparisons `Tower.limComparison` and `Tower.limOneComparison` identify these wi
 first derived limit of `TauCeti.ModuleTower`, naturally in morphisms of towers.
 
 All further results are transported from `TauCeti.ModuleTower` along these comparisons: vanishing
-of `lim¹` for surjective transitions and for Mittag-Leffler towers, and the six-term exact sequence
+of `lim¹` for surjective transitions, for Mittag-Leffler towers and for towers of compact Hausdorff
+groups, and the six-term exact sequence
 
 ```text
 0 → lim A → lim B → lim C → lim¹ A → lim¹ B → lim¹ C → 0
@@ -49,8 +51,12 @@ multiplication by `p` has `lim = 0` and `lim¹ ≃ ℤ_[p] ⧸ ℤ`, so it is no
   `Hom.onProduct`, `Hom.limMap` and `Hom.limOneMap`.
 * `TauCeti.CompactCoefficients.Tower.subsingleton_limOne_of_isMittagLeffler`: Mittag-Leffler towers
   have vanishing `lim¹`.
+* `TauCeti.CompactCoefficients.Tower.subsingleton_limOne_of_compactSpace`: towers of compact
+  Hausdorff abelian groups with continuous transitions have vanishing `lim¹`.
 * `TauCeti.CompactCoefficients.Tower.connecting`: the connecting map `lim C → lim¹ A`, with the
   exactness statements of the six-term sequence.
+* `TauCeti.CompactCoefficients.Tower.subsingleton_limOne_of_exact`: `lim¹ B = 0` when `lim¹ A = 0`
+  and `lim¹ C = 0`.
 * `TauCeti.CompactCoefficients.mulTower`, `TauCeti.CompactCoefficients.limOneMulTowerEquiv`: the
   multiplication-by-`p` tower and its first derived limit `ℤ_[p] ⧸ ℤ`.
 
@@ -371,6 +377,24 @@ theorem subsingleton_limOne_of_isMittagLeffler (h : A.IsMittagLeffler) :
 
 end MittagLeffler
 
+/-- **Towers of compact Hausdorff abelian groups have vanishing `lim¹`.** If the terms `Aₙ` are
+compact Hausdorff with continuous addition and the transitions are continuous, then `lim¹ A = 0`,
+whether or not the transitions are surjective. -/
+theorem subsingleton_limOne_of_compactSpace (A : Tower.{u}) [∀ n, TopologicalSpace (A.obj n)]
+    [∀ n, CompactSpace (A.obj n)] [∀ n, T2Space (A.obj n)] [∀ n, ContinuousAdd (A.obj n)]
+    (hA : ∀ n, Continuous (A.map n)) : Subsingleton A.limOne := by
+  -- The terms of the tower of `ℤ`-modules are the groups `Aₙ`.
+  let (n : ℕ) : TopologicalSpace (A.toModuleFunctor.obj (op n)) :=
+    inferInstanceAs (TopologicalSpace (A.obj n))
+  have (n : ℕ) : CompactSpace (A.toModuleFunctor.obj (op n)) :=
+    inferInstanceAs (CompactSpace (A.obj n))
+  have (n : ℕ) : T2Space (A.toModuleFunctor.obj (op n)) := inferInstanceAs (T2Space (A.obj n))
+  have (n : ℕ) : ContinuousAdd (A.toModuleFunctor.obj (op n)) :=
+    inferInstanceAs (ContinuousAdd (A.obj n))
+  have := A.toModuleFunctor.subsingleton_limOne_of_compactSpace fun n ↦
+    (hA n).congr fun x ↦ (A.transition_toModuleFunctor_apply n x).symm
+  exact A.limOneComparison.toEquiv.subsingleton
+
 section Hom
 
 /-- A morphism of towers of abelian groups: homomorphisms `Aₙ → Bₙ` commuting with the
@@ -635,6 +659,17 @@ theorem exact_limOneMap (hfg : ∀ n, Function.Exact (f.app n) (g.app n))
     (limOneComparison_comp_limOneMap g).symm).1
     (ModuleTower.exact_limOneMap (f.exact_toNatTrans_app g hfg)
       (g.toNatTrans_app_surjective hg))
+
+/-- **`lim¹` of an extension.** For a levelwise exact sequence `A → B → C → 0` of towers, if
+`lim¹ A` and `lim¹ C` vanish then so does `lim¹ B`. -/
+theorem subsingleton_limOne_of_exact (hfg : ∀ n, Function.Exact (f.app n) (g.app n))
+    (hg : ∀ n, Function.Surjective (g.app n)) [Subsingleton A.limOne] [Subsingleton C.limOne] :
+    Subsingleton B.limOne :=
+  have := A.limOneComparison.symm.toEquiv.subsingleton
+  have := C.limOneComparison.symm.toEquiv.subsingleton
+  have := ModuleTower.subsingleton_limOne_of_exact (f.exact_toNatTrans_app g hfg)
+    (g.toNatTrans_app_surjective hg)
+  B.limOneComparison.toEquiv.subsingleton
 
 /-- `lim¹ B → lim¹ C` is surjective when every `Bₙ → Cₙ` is. -/
 theorem limOneMap_surjective (hg : ∀ n, Function.Surjective (g.app n)) :

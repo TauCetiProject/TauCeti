@@ -76,7 +76,7 @@ theorem AdicCompletion.semilinearMap_ext_of_isDerivedComplete (hI : I.FG)
   let _ : Algebra R S := σ.toAlgebra
   let _ : Module R N := Module.compHom N σ
   have _ : IsScalarTower R S N := ⟨fun r s n ↦ mul_smul (σ r) s n⟩
-  have hN' : IsDerivedComplete I N := .of_map (S := S) hN
+  have hN' : IsDerivedComplete I N := (isDerivedComplete_map_iff (S := S)).1 hN
   have := AdicCompletion.isAdicComplete hI (M := M)
   let d : AdicCompletion I M →ₗ[R] N :=
     { toFun x := g x - g' x

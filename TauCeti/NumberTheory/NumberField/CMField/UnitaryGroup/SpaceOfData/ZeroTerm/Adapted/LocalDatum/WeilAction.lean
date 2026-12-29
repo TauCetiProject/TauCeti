@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Kronecker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 
@@ -88,21 +87,12 @@ theorem dataWeilRep_ofFinite_localDatum_eq_self_of_mem_integralAdelicUnitaryGrou
     rw [Subgroup.smul_def, comp_smul_eq_map_smul, hπ, one_smul]
   have hact' (x : n → 𝔸ᶠ[E]) : π ∘ (g⁻¹ • x) = π ∘ x := by
     rw [← hact (g⁻¹ • x), smul_inv_smul]
-  have hbox : (fun x : n → 𝔸ᶠ[E] ↦ (integralBox (K := E) (ι := n) A : Set (n → 𝔸ᶠ[E])).indicator
-      (fun _ ↦ (1 : ℂ)) (g • x)) = (integralBox (K := E) (ι := n) A : Set _).indicator
-        fun _ ↦ 1 := by
-    classical
-    funext x
-    have hx (i : n) : π ((g • x) i) = π (x i) := congrFun (hact x) i
-    simp only [Set.indicator_apply, SetLike.mem_coe, h.mem_integralBox_iff_forall_map_mem, hx]
   have hΨ : IsSchwartzBruhatAbove A fun x : n → 𝔸ᶠ[E] ↦ Ψ.val (π ∘ x) :=
     h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
       (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   rw [localDatum_def, dataWeilRep_ofFinite_realIntegrated,
-    W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ]
-  simp only [adelicUnitaryGroup.finitePart_ofFinite, hact', hbox]
-  rw [schrodingerOp_indicator, projOn_dataVacuum,
-    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hg]
+    W.dataWeilRep_ofFinite_schrodingerOp_dataVacuum h₄ h₇ hc hΨ hg]
+  simp only [hact']
 
 /-- The case of `dataWeilRep_ofFinite_localDatum` for points supported on `A ∪ conj A`. -/
 private theorem dataWeilRep_ofFinite_localDatum_of_mem_supportedOn
@@ -223,9 +213,8 @@ theorem pairWeilRep_ofFinite_localDatum {k : finiteAdelicUnitaryGroup E n}
   rw [pairWeilRep_apply, ← ofFinite_finitePart_onHom_ofFinite,
     W.dataWeilRep_ofFinite_localDatum h₄ h₇ hc h
       (finitePart_onHom_ofFinite_mem_integralOn hk hk'),
-    coe_finitePart_onHom_ofFinite_eq_kroneckerHom, IsIdempotentElem.cutGL_kroneckerHom,
-    IsIdempotentElem.cutGL_inverseTranspose, det_kroneckerHom, map_kroneckerHom,
-    map_inverseTranspose, det_inverseTranspose, inv_pow, smul_smul]
+    det_cutGL_finitePart_onHom_ofFinite, coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
+    map_kroneckerHom, map_inverseTranspose, smul_smul]
 
 /-- **Integral pairs act on local data through `π`**: for `k ∈ K₀(n)` and `k′ ∈ K₀(n′)`,
 `ω_{a,b}((1, k), (1, k′))(v ⊗ (Ψ ∘ π)·vac)` is `a(det k′) b(det k)⁻¹` times `v ⊗ (Ψ′ ∘ π)·vac`,

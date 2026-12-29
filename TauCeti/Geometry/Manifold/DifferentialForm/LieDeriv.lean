@@ -44,6 +44,8 @@ The two characterizations below show that the definition is intrinsic.
   a one-form and for a two-form.
 * `TauCeti.mlieDerivFormWithin_eq_interior_mextDerivWithin_add`,
   `TauCeti.mlieDerivForm_eq_interior_mextDeriv_add`: Cartan's magic formula.
+* `TauCeti.mpullback_mlieDerivForm_eq_mextDeriv_add_apply`: Cartan's magic formula pulled back
+  along a `C²` map, `f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`.
 * `TauCeti.mlieDerivForm_apply_eq_mextDeriv_add`: Cartan's magic formula for a one-form,
   evaluated on a tangent vector.
 * `TauCeti.mlieDerivFormWithin_eq_mextDerivWithin_interior`,
@@ -335,6 +337,39 @@ theorem mlieDerivForm_eq_interior_mextDeriv_add_apply {φ : RoughForm I M F (k +
   simpa only [mlieDerivFormWithin_univ, mextDerivWithin_univ] using
     mlieDerivFormWithin_eq_interior_mextDerivWithin_add hφ.mdifferentiableWithinAt
       hV.mdifferentiableWithinAt (uniqueMDiffWithinAt_univ I)
+
+section Pullback
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+omit [IsManifold I 1 M] in
+/-- **The pullback of Cartan's formula.** For a map `f` which is `C²` at `x`, and a vector field
+`Y` and a form `β` of positive degree on `N` which are `C¹` at `f x`,
+
+`f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`
+
+at `x`. This is Cartan's formula `L_Y = d ι_Y + ι_Y d` at `f x`, pulled back along `f`, with `d`
+moved past the pullback. -/
+theorem mpullback_mlieDerivForm_eq_mextDeriv_add_apply [IsManifold I 2 M] [IsManifold I' 2 N]
+    {f : M → N} (hf : ContMDiffAt I I' 2 f x)
+    {Y : (y : N) → TangentSpace I' y}
+    (hY : ContMDiffAt I' I'.tangent 1 (fun y ↦ (Y y : TangentBundle I' N)) (f x))
+    {β : RoughForm I' N F (k + 1)}
+    (hβ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin (k + 1)]→L[ℝ] F)) 1
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin (k + 1)]→L[ℝ] F) y (β y)) (f x)) :
+    mpullback I I' f (mlieDerivForm Y β) x =
+      mextDeriv (mpullback I I' f (β.interior Y)) x +
+        mpullback I I' f ((mextDeriv β).interior Y) x := by
+  rw [mpullback_apply_eq_compContinuousLinearMapCLM,
+    mlieDerivForm_eq_interior_mextDeriv_add_apply (hβ.mdifferentiableAt one_ne_zero)
+      (hY.mdifferentiableAt one_ne_zero), map_add,
+    ← mpullback_apply_eq_compContinuousLinearMapCLM,
+    ← mpullback_apply_eq_compContinuousLinearMapCLM,
+    mpullback_mextDeriv_at hf (RoughForm.contMDiffAt_interior hY hβ)]
+  exact add_comm _ _
+
+end Pullback
 
 /-- **Cartan's magic formula** for a one-form `φ`, evaluated on a tangent vector:
 `L_V φ (v) = dφ (V, v) + df (v)`, where the function `f = φ(V)` is the contraction `ι_V φ`. -/

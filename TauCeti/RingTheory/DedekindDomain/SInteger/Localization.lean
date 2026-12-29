@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
+import Mathlib.RingTheory.Localization.Integral
 
 /-!
 # Rings of `S`-integers as localizations
@@ -49,7 +50,8 @@ containing `r` (`integer_isLocalization_away_setOf_mem`). Elementwise, some `r ^
 (`exists_pow_mul_mem_range_iff_mem_integer`). When `R` is the integral closure of `A` in `K`,
 the same holds with `r ^ n * x` integral over `A` (`exists_isIntegral_pow_mul_iff_mem_integer`);
 this describes the elements of a number field that are integral away from a rational prime `l`,
-as `ℤ[1/l]`-multiples of algebraic integers.
+as `ℤ[1/l]`-multiples of algebraic integers. If `r` is the image of `a ∈ A`, these are the elements
+integral over `A[1/a]` (`isIntegral_away_iff_mem_integer`).
 
 ## References
 
@@ -257,5 +259,21 @@ theorem exists_isIntegral_pow_mul_iff_mem_integer {A : Type*} [CommRing A] [Alge
       x ∈ {v : HeightOneSpectrum R | r ∈ v.asIdeal}.integer K := by
   rw [← exists_pow_mul_mem_range_iff_mem_integer]
   simp [IsIntegralClosure.isIntegral_iff (A := R)]
+
+/-- Let `R` be the integral closure of `A` in `K`, let `B = A[1/a]`, and let `r ∈ R` be the image of
+`a`. An element of `K` is integral over `B` exactly when it is an `S`-integer for the set `S` of
+primes of `R` containing `r`. -/
+theorem isIntegral_away_iff_mem_integer {A : Type*} (B : Type*) [CommRing A] [CommRing B]
+    [Algebra A K] [IsIntegralClosure R A K] [Algebra A B] [Algebra B K] [IsScalarTower A B K]
+    (a : A) [IsLocalization.Away a B] {r : R} (hr : algebraMap R K r = algebraMap A K a) {x : K} :
+    IsIntegral B x ↔ x ∈ {v : HeightOneSpectrum R | r ∈ v.asIdeal}.integer K := by
+  rw [← exists_isIntegral_pow_mul_iff_mem_integer (A := A) K, hr]
+  refine ⟨fun hx ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
+  · obtain ⟨⟨_, n, rfl⟩, hn⟩ := hx.exists_multiple_integral_of_isLocalization (.powers a) x
+    exact ⟨n, by rwa [Submonoid.smul_def, Algebra.smul_def, map_pow] at hn⟩
+  · obtain ⟨b, hb⟩ := ((IsLocalization.Away.algebraMap_isUnit (S := B) a).pow n).exists_left_inv
+    have h := (isIntegral_algebraMap (R := B) (A := K) (x := b)).mul (hn.tower_top (A := B))
+    rwa [IsScalarTower.algebraMap_apply A B K, ← map_pow, ← mul_assoc, ← map_mul, hb, map_one,
+      one_mul] at h
 
 end IsDedekindDomain

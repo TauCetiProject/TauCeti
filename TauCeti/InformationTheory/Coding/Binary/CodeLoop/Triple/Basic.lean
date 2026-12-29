@@ -189,6 +189,11 @@ theorem orderOf_triality :
     orderOf (triality : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ)) = 3 :=
   orderOf_eq_prime triality_pow_three triality_ne_one
 
+/-- The inverse of the triality is its square. -/
+theorem triality_inv :
+    (triality : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ))⁻¹ = triality ^ 2 :=
+  inv_eq_of_mul_eq_one_right (by rw [← pow_succ', triality_pow_three])
+
 /-- The permutation `x_τ` of the triples is an involution. -/
 @[simp]
 theorem tripleSwap_mul_tripleSwap :
@@ -218,6 +223,12 @@ theorem tripleSwap_mul_triality :
     (tripleSwap : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ)) * triality =
       triality⁻¹ * tripleSwap :=
   Equiv.ext fun _ ↦ rfl
+
+/-- **The relation `τ⁻¹ * x_τ * τ⁻¹ = x_τ`** on the triples of a code loop. -/
+theorem triality_inv_mul_tripleSwap_mul_triality_inv :
+    (triality : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ))⁻¹ * tripleSwap * triality⁻¹ =
+      tripleSwap := by
+  rw [← tripleSwap_mul_triality, mul_inv_cancel_right]
 
 /-- The automorphisms of a code loop commute with the triality. -/
 theorem commute_tripleAut_triality (f : MulAut (CodeLoop θ)) : Commute (tripleAut f) triality :=

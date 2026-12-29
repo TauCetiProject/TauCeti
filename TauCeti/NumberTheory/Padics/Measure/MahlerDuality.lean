@@ -17,8 +17,8 @@ Let `R` be a complete ultrametric normed commutative ring with a contractive `�
 structure. A measure `μ ∈ D(ℤ_p, R)` is a continuous `R`-linear functional on `C(ℤ_[p], R)`, and
 its Amice transform `A_μ` has the moments `b_n = μ (x ↦ x choose n)` as coefficients. Mahler's
 theorem identifies `C(ℤ_[p], R)` isometrically with the null sequences `C₀(ℕ, R)`, the
-coordinate vectors corresponding to the Mahler basis. Hence, dually, measures correspond to bounded
-moment sequences:
+coordinate vectors corresponding to the Mahler basis. Hence, dually, a measure is determined by its
+moments, and every bounded sequence is a moment sequence:
 
 * every integral is the convergent series `μ f = ∑ n, a_n(f) * b_n` in the Mahler coefficients
   `a_n(f) = Δ^n f (0)` of `f` (`AbstractMeasure.hasSum_mahlerEquiv_mul_coeff_amiceTransform`);
@@ -60,8 +60,8 @@ No norm is installed on the measure carrier; norms are taken on its image under 
   Mathlib's operator norm.
 * `AbstractMeasure.norm_toCLMEquiv_le_iff_forall_norm_coeff_le`: hence over such a field a measure
   has norm at most `C` exactly when its moments do.
-* `AbstractMeasure.mem_range_amiceTransform_iff`: a power series is the Amice transform of a measure
-  exactly when its coefficients are bounded.
+* `AbstractMeasure.mem_range_amiceTransform_iff`: over Tate scalars, a power series is the Amice
+  transform of a measure exactly when its coefficients are bounded.
 
 ## References
 

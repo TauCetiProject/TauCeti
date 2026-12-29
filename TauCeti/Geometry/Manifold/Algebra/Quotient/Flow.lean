@@ -62,9 +62,10 @@ theorem mfderiv_quotientMk_mpullback (x : E) :
 theorem isCompleteVectorField_mpullback_quotientMk (hVc : IsCompleteVectorField V) :
     IsCompleteVectorField (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (QuotientAddGroup.mk : E → E ⧸ N) V) :=
   (N.isAddQuotientCoveringMap_of_comm (isDiscrete_iff_discreteTopology.2 ‹_›)).isCoveringMap
-    |>.isCompleteVectorField_of_isLocalDiffeomorph
-      (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1)) one_ne_zero
-      N.mfderiv_quotientMk_mpullback hVc
+    |>.isCompleteVectorField (fun y ↦
+      ((N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1) y).isDiffImmersionAt
+        one_ne_zero).isEmbedding_mfderiv)
+      N.mfderiv_quotientMk_mpullback (fun _ ↦ hVc.maximalIntegralCurveInterval_eq_univ _)
 
 /-- The pullback of a `C^m` vector field on `E ⧸ N` along the projection is `C^m`: it is the
 composite of `V`, read as a function `E ⧸ N → E`
@@ -82,7 +83,7 @@ theorem contMDiff_mpullback_quotientMk {m : ℕ∞ω}
 
 variable [CompleteSpace E]
 
-variable [T2Space (E ⧸ N)] (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
+variable (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
     (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) _)))
   (hVc : IsCompleteVectorField V)
 
@@ -91,12 +92,12 @@ complete `C¹` vector field `V` on `E ⧸ N` projects to the global flow of `V`.
 theorem quotientMk_globalFlow_mpullback (t : ℝ) (x : E) :
     ((TauCeti.globalFlow _ (N.contMDiff_mpullback_quotientMk hV)
       (N.isCompleteVectorField_mpullback_quotientMk hVc) t x : E) : E ⧸ N) =
-        TauCeti.globalFlow V hV hVc t x := by
-  exact (N.isAddQuotientCoveringMap_of_comm (isDiscrete_iff_discreteTopology.2 ‹_›)).isCoveringMap
-    |>.apply_globalFlow (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1)) one_ne_zero
+        TauCeti.globalFlow V hV hVc t x :=
+  (N.isAddQuotientCoveringMap_of_comm (isDiscrete_iff_discreteTopology.2 ‹_›)).isCoveringMap
+    |>.apply_globalFlow (fun y ↦
+      (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1) y).isDiffImmersionAt one_ne_zero)
       N.mfderiv_quotientMk_mpullback _ hV hVc t x
 
-omit [T2Space (E ⧸ N)] in
 /-- **The lifted trajectories solve the differential equation of `V`.** A trajectory of the lifted
 flow is a differentiable curve in `E` whose velocity at each time is the value of `V` at the class
 of its position. -/

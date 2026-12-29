@@ -8,17 +8,24 @@ module
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.LocallyFinite
+public import TauCeti.Geometry.Convex.Tessellation.Basic
 public import TauCeti.Geometry.Euclidean.Voronoi.Cell
+import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Convex.Exposed
 
 /-!
-# Tessellation properties of Voronoi cells
+# The Voronoi tessellation
 
-This file proves properties of Voronoi cells that tessellations require, beyond the convexity,
-closedness, covering and disjointness of interiors proved in
-`TauCeti.Geometry.Euclidean.Voronoi.Cell`. Each property holds under the hypotheses stated with
-it; that the compact cells form a tessellation is not proved here.
+This file proves that the Voronoi cells of a locally finite set of points whose convex hull is
+the whole space form a face-to-face tessellation (`TauCeti.isTessellation_voronoiTess`,
+`TauCeti.isFaceToFace_voronoiTess`); its cells correspond one to one to the points, by
+`TauCeti.bijOn_voronoiCellNC` of `TauCeti.Geometry.Euclidean.Voronoi.Cell`. In a proper space,
+for instance `ℝ^d`, a set is locally finite, meeting every bounded set in finitely many points,
+exactly when it is closed and discrete; the statements use the latter hypotheses. The proof
+assembles the following properties of the cells, which go beyond the convexity, closedness,
+covering and disjointness of interiors proved in `TauCeti.Geometry.Euclidean.Voronoi.Cell`, and
+each of which holds under the hypotheses stated with it.
 
 * *Local finiteness.* Let `A` be a closed discrete set of a proper space, for instance a locally
   finite set of points of `ℝ^d`. A point of the cell of `x` is at least as close to `x` as to a
@@ -46,13 +53,17 @@ cells cover the space.
   `TauCeti.interior_nonempty_of_mem_voronoiTess`: the cell of `x` is a neighbourhood of `x` when
   `x` is not an accumulation point of `A`, and in a metric space exactly then; the cells of a
   discrete set have nonempty interiors.
-* `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`,
-  `TauCeti.isExposed_inter_of_mem_voronoiTess`: two cells meet in an exposed face of the first
-  cell (swap the cells and use `Set.inter_comm` for the second).
+* `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`: two cells meet in
+  an exposed face of the first cell (swap the cells and use `Set.inter_comm` for the second).
 * `TauCeti.convex_of_mem_voronoiTess`, `TauCeti.disjoint_interior_of_mem_voronoiTess`: the compact
   cells are convex, and distinct ones have disjoint interiors in a strictly convex space.
 * `TauCeti.iUnion_voronoiTess_eq_univ`: for a closed `A` in a proper real inner product space
   whose convex hull is the whole space, the compact cells cover the space.
+* `TauCeti.isFaceToFace_voronoiTess`: the compact Voronoi cells of any set of a real inner product
+  space are face-to-face.
+* `TauCeti.isTessellation_voronoiTess`: for a closed discrete `A` in a proper real inner product
+  space whose convex hull is the whole space, the compact Voronoi cells form a tessellation
+  (Schneider–Weil, Theorem 10.2.1).
 
 ## References
 
@@ -213,16 +224,6 @@ theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
   simp only [mem_ofPred_eq, ContinuousLinearMap.coe_toContinuousAffineMap, innerSL_apply_apply]
   exact and_congr_right heq
 
-/-- Two compact Voronoi cells of points of `A` meet in an exposed face of the first cell `K`.
-Swapping `K` and `L` and using `Set.inter_comm` gives exposure in `L`, so the Voronoi cells are
-face-to-face. -/
-theorem isExposed_inter_of_mem_voronoiTess {K L : NonemptyCompacts E} (hK : K ∈ voronoiTess A)
-    (hL : L ∈ voronoiTess A) : IsExposed ℝ (K : Set E) (K ∩ L) := by
-  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
-  obtain ⟨x', hx', hLx'⟩ := mem_voronoiTess.1 hL
-  rw [hKx, hLx']
-  exact isExposed_voronoiCellSet_inter hx hx'
-
 /-- The compact Voronoi cells of the points of `A` are convex. -/
 theorem convex_of_mem_voronoiTess {K : NonemptyCompacts E} (hK : K ∈ voronoiTess A) :
     Convex ℝ (K : Set E) := by
@@ -242,6 +243,30 @@ theorem iUnion_voronoiTess_eq_univ [ProperSpace E] (hAc : IsClosed A)
     isCompact_voronoiCellSet (by rw [hconv, interior_univ]; exact mem_univ x)
   exact mem_iUnion₂.2 ⟨_, voronoiCellNC_mem_voronoiTess hx hc, (coe_voronoiCellNC hc).symm ▸ hy⟩
 
+/-- The compact Voronoi cells of the points of any set `A` of a real inner product space are
+face-to-face: two of them meet, if at all, in an exposed face of each. Use
+`TauCeti.IsFaceToFace.isExposed_inter` for the exposure of an individual intersection. -/
+theorem isFaceToFace_voronoiTess (A : Set E) : IsFaceToFace (voronoiTess A) := by
+  refine isFaceToFace_iff.2 fun K hK L hL ↦ ?_
+  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
+  obtain ⟨x', hx', hLx'⟩ := mem_voronoiTess.1 hL
+  rw [hKx, hLx']
+  exact isExposed_voronoiCellSet_inter hx hx'
+
 end InnerProduct
+
+/-- **The Voronoi tessellation.** In a proper real inner product space, for instance `ℝ^d`, the
+Voronoi cells of the points of a closed discrete set `A` whose convex hull is the whole space form
+a tessellation. Every cell is then compact, so `TauCeti.voronoiTess A` consists of the cells of all
+points of `A`, distinct points having distinct cells (`TauCeti.bijOn_voronoiCellNC`), and the
+tessellation is face-to-face (`TauCeti.isFaceToFace_voronoiTess`). -/
+theorem isTessellation_voronoiTess {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [ProperSpace E] {A : Set E} (hAd : IsDiscrete A) (hAc : IsClosed A)
+    (hconv : convexHull ℝ A = univ) : IsTessellation (voronoiTess A) where
+  locallyFinite := locallyFinite_voronoiTess hAd hAc
+  convex _ hK := convex_of_mem_voronoiTess hK
+  interior_nonempty _ hK := interior_nonempty_of_mem_voronoiTess hAd hK
+  biUnion_eq_univ := iUnion_voronoiTess_eq_univ hAc hconv
+  pairwise_disjoint_interior _ hK _ hL hKL := disjoint_interior_of_mem_voronoiTess hK hL hKL
 
 end TauCeti

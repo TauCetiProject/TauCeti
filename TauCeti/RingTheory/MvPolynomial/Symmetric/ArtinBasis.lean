@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import Mathlib.RingTheory.AlgebraTower
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
@@ -19,7 +20,8 @@ import TauCeti.Algebra.Algebra.Subalgebra.Basic
 The monomials with exponent of `X i` strictly less than `n - i` form a basis of
 `R[X₀, …, Xₙ₋₁]` over its symmetric subalgebra. This gives a finite free module with `n!`
 basis vectors over every commutative coefficient ring, without a characteristic or domain
-assumption.
+assumption. The generating function of the total exponents of the basis monomials is the
+q-factorial `TauCeti.qFactorial`.
 
 The construction iterates `symmetricVariablePowerBasis`, moving the first variable into the
 coefficient ring through the stabilizer-algebra identification for the next step. Bases are
@@ -128,6 +130,18 @@ theorem card_artinExponent : Fintype.card (ArtinExponent n) = n.factorial := by
   | succ n ih =>
     rw [← Fintype.card_congr (artinExponentSuccEquiv n), Fintype.card_prod, Fintype.card_fin,
       ih, Nat.factorial_succ]
+
+/-- The generating function of the total exponents of the Artin exponent tuples is the
+q-factorial `[n]_q! = ∏_(i < n) (1 + q + ⋯ + q ^ i)`. -/
+theorem sum_pow_sum_artinExponent {S : Type*} [CommSemiring S] (q : S) :
+    ∑ a : ArtinExponent n, q ^ ∑ i, (a i : ℕ) = qFactorial q n := by
+  simp_rw [← Finset.prod_pow_eq_pow_sum]
+  rw [← Fintype.prod_sum (fun (i : Fin n) (j : Fin (n - i.val)) => q ^ (j : ℕ)), qFactorial_def,
+    ← Finset.prod_range_reflect, ← Fin.prod_univ_eq_prod_range]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun j => q ^ j)]
+  congr 2
+  omega
 
 private def artinBasisZero :
     Basis (ArtinExponent 0) (symmetricSubalgebra (Fin 0) R) (MvPolynomial (Fin 0) R) := by

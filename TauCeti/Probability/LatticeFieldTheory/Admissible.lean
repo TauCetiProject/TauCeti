@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+import TauCeti.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -34,6 +36,8 @@ facts about admissibility that the finite-volume Gibbs measures of φ⁴ and Isi
   in particular `exp (c φ² + h φ)`. It also integrates every power and every polynomial, and every
   a.e.-strongly measurable function dominated a.e. by `C exp (c φ²)`
   (`IsAdmissible.integrable_of_ae_norm_le`).
+* `IsAdmissible.differentiable_complexMGF`: the Laplace transform of an admissible measure is
+  entire.
 * Closure properties: admissibility passes to images under `φ ↦ s φ` and `φ ↦ φ + a`, to sums,
   finite scalar multiples and smaller measures (hence to finite convex combinations), and to tilts
   by functions bounded above by a quadratic, in particular by `φ ↦ a φ² + h φ`.
@@ -91,6 +95,15 @@ theorem integrable_exp_mul_sq (hρ : IsAdmissible ρ) (c : ℝ) :
     Integrable (fun φ : ℝ ↦ Real.exp (c * φ ^ 2)) ρ :=
   hρ c
 
+/-- For an admissible measure, a bound on the Bochner integral of `exp (c φ²)` is a bound on its
+lower Lebesgue integral. -/
+theorem lintegral_exp_mul_sq_le_of_integral_le (hρ : IsAdmissible ρ) {c : ℝ} {C : ℝ≥0}
+    (h : ∫ φ, Real.exp (c * φ ^ 2) ∂ρ ≤ C) :
+    ∫⁻ φ, ENNReal.ofReal (Real.exp (c * φ ^ 2)) ∂ρ ≤ C := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (hρ.integrable_exp_mul_sq c)
+    (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)]
+  exact (ENNReal.ofReal_le_ofReal h).trans_eq ENNReal.ofReal_coe_nnreal
+
 /-- An admissible measure is finite: take `c = 0`. -/
 theorem isFiniteMeasure (hρ : IsAdmissible ρ) : IsFiniteMeasure ρ := by
   have h := hρ 0
@@ -122,6 +135,11 @@ function of the coordinate is finite everywhere. -/
 theorem integrable_exp_mul (hρ : IsAdmissible ρ) (h : ℝ) :
     Integrable (fun φ : ℝ ↦ Real.exp (h * φ)) ρ := by
   simpa using hρ.integrable_exp_quadratic 0 h
+
+/-- The Laplace transform of an admissible measure is entire. -/
+theorem differentiable_complexMGF (hρ : IsAdmissible ρ) : Differentiable ℂ (complexMGF id ρ) :=
+  differentiable_complexMGF_of_integrableExpSet_eq_univ
+    (Set.eq_univ_of_forall hρ.integrable_exp_mul)
 
 /-- An admissible measure has moments of every order. -/
 theorem integrable_pow (hρ : IsAdmissible ρ) (n : ℕ) : Integrable (fun φ : ℝ ↦ φ ^ n) ρ :=

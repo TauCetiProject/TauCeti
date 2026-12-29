@@ -49,6 +49,10 @@ vectors. This file adds:
   endomorphisms of the smooth vectors.
 * `ContRepresentation.lieSmoothVectorsEnvelopingAction_map_Ad`: the adjoint covariance of the
   `U(𝔤)`-action.
+* `ContRepresentation.lieSmoothVectorsBaseChangeDerivedAction_trivial` and
+  `ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsBaseChangeDerivedAction`: the extended
+  derived action of the trivial representation is zero, and continuous intertwiners commute with
+  the extended derived actions.
 * `ContRepresentation.representation_lieSmoothVectors`: the `U(R ⊗[ℝ] 𝔤)`-representation of the
   Lie module of smooth vectors is `lieSmoothVectorsBaseChangeEnvelopingAction I π`.
 
@@ -211,6 +215,24 @@ theorem lieSmoothVectorsBaseChangeDerivedAction_tmul (a : R) (X : LeftInvariantD
     lieSmoothVectorsBaseChangeDerivedAction I π (a ⊗ₜ X) = a • lieSmoothVectorsDerivative I π X :=
   (LieHom.liftBaseChange_tmul R (lieSmoothVectorsDerivedAction I π) a X).trans
     (by rw [lieSmoothVectorsDerivedAction_apply])
+
+/-- **The extended derived action of the trivial representation is zero.** -/
+@[simp]
+theorem lieSmoothVectorsBaseChangeDerivedAction_trivial :
+    lieSmoothVectorsBaseChangeDerivedAction I (trivial R G V) = 0 :=
+  LieHom.baseChange_ext fun X ↦ by simp
+
+variable {I π} in
+/-- A continuous intertwiner commutes with the extended derived action on smooth vectors. -/
+theorem _root_.ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsBaseChangeDerivedAction
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [Module R W] [IsScalarTower ℝ R W]
+    [ContinuousConstSMul R W] {ρ : ContRepresentation R G W} (f : ContIntertwiningMap π ρ)
+    (x : R ⊗[ℝ] LeftInvariantDerivation I G) (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (lieSmoothVectorsBaseChangeDerivedAction I π x v) =
+      lieSmoothVectorsBaseChangeDerivedAction I ρ x (f.mapLieSmoothVectors v) := by
+  induction x with
+  | tmul a X => simp [ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsDerivative]
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
 
 /-- The action of the enveloping algebra `U(R ⊗[ℝ] 𝔤)` on the smooth vectors, extending the
 derived action of `R ⊗[ℝ] 𝔤`. -/

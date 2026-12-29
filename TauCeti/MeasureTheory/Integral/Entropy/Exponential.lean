@@ -137,21 +137,16 @@ theorem dropLoss_mul_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (a b : ℝ) :
 theorem dropLoss_mul_swap_le_of_nonpos {t : ℝ} (ht : t ≤ 0) (a b : ℝ) :
     dropLoss (t * b) (t * a) ≤
       exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
-  rw [dropLoss_def]
   rcases le_total a b with hab | hba
-  · rw [max_eq_right (sub_nonpos.2 (mul_le_mul_of_nonpos_left hab ht)),
-      max_eq_right (sub_nonpos.2 hab)]
+  · rw [dropLoss_of_ge (mul_le_mul_of_nonpos_left hab ht), max_eq_right (sub_nonpos.2 hab)]
     simp
-  rw [max_eq_left (sub_nonneg.2 (mul_le_mul_of_nonpos_left hba ht)),
-    max_eq_left (sub_nonneg.2 hba), show -(t * b - t * a) = t * (a - b) by ring]
+  rw [dropLoss_of_le (mul_le_mul_of_nonpos_left hba ht), max_eq_left (sub_nonneg.2 hba)]
   have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) :=
     (exp_mul_exp_neg_mul_sub t a b).symm
-  have hq : exp (-(t * (a - b))) * exp (t * (a - b)) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
   have h := mul_nonneg (exp_pos (t * a)).le
     (sub_nonneg.2 (add_one_le_exp (-(t * (a - b)))))
   rw [hb]
-  linear_combination h + exp (t * a) * hq
+  linear_combination h
 
 end TauCeti
 
@@ -170,7 +165,7 @@ private theorem integral_mul_exp_le_of_entropy_le [IsFiniteMeasure μ] [NeZero �
     ∫ x, g x * exp (g x) ∂μ ≤
       C + ((C + L * (μ.real Set.univ * exp k)) /
         (L - log (∫ x, exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x)) ∂μ))) ^ 2 := by
-  have hWi := integrable_exp_indicator_Ioi hf L k
+  have hWi := integrable_exp_indicator hf (measurableSet_Ioi (a := k)) L
   have hδ := sub_pos.2 ((log_lt_iff_lt_exp (integral_exp_pos hWi)).2 hq)
   have hWe : Integrable (fun x ↦ (Set.Ioi k).indicator (fun _ ↦ L) (f x) * exp (g x)) μ :=
     hexp.bdd_mul
@@ -380,7 +375,7 @@ theorem ofReal_entropy_exp_le_lintegral_lintegral [IsProbabilityMeasure μ]
   swap
   · refine le_top.trans_eq (Eq.symm (not_lt_top_iff.1 fun hfin ↦ h ⟨hm.aestronglyMeasurable, ?_⟩))
     exact (hasFiniteIntegral_iff_ofReal hn).2 hfin
-  obtain ⟨-, hexp, hmul⟩ := integrable_of_integrable_dropLoss hf h
+  obtain ⟨-, hexp, -⟩ := integrable_of_integrable_dropLoss hf h
   rw [← ofReal_integral_eq_lintegral_ofReal h hn]
   refine ENNReal.ofReal_le_ofReal ?_
   -- Normalize `exp f` to have mean one.
@@ -390,18 +385,15 @@ theorem ofReal_entropy_exp_le_lintegral_lintegral [IsProbabilityMeasure μ]
     rw [exp_sub, exp_log hM, mul_div_cancel₀ _ hM.ne']
   have hd (u v : ℝ) : dropLoss (u - log M) (v - log M) = M⁻¹ * dropLoss u v := by
     rw [dropLoss_sub, exp_neg, exp_log hM]
-  have hg : Integrable (fun x ↦ exp (f x - log M)) μ := by
-    simpa only [exp_sub] using hexp.div_const _
+  have hshift : Integrable (fun p : Ω × Ω ↦ dropLoss (f p.1 - log M) (f p.2 - log M))
+      (μ.prod μ) := by simpa only [hd] using h.const_mul M⁻¹
+  obtain ⟨-, hg, hmul⟩ := integrable_of_integrable_dropLoss (hf.sub_const (log M)) hshift
   have hone : ∫ x, exp (f x - log M) ∂μ = 1 := by
     simp only [exp_sub, exp_log hM, integral_div]
     exact div_self hM.ne'
   have hlog : Integrable (fun x ↦ exp (f x - log M) * log (exp (f x - log M))) μ := by
-    refine ((hmul.sub (hexp.mul_const (log M))).const_mul M⁻¹).congr (.of_forall fun x ↦ ?_)
-    simp only [Pi.sub_apply, log_exp]
-    rw [exp_sub, exp_log hM]
-    ring
-  have key := entropy_exp_le_of_integral_eq_one (hf.sub_const (log M))
-    (by simpa only [hd] using h.const_mul M⁻¹) hone
+    simpa only [log_exp] using hmul
+  have key := entropy_exp_le_of_integral_eq_one (hf.sub_const (log M)) hshift hone
   simp only [hd, integral_const_mul] at key
   calc μ.entropy (fun x ↦ exp (f x))
       = M * μ.entropy (fun x ↦ exp (f x - log M)) := by

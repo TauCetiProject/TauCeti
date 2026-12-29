@@ -56,13 +56,7 @@ theorem FourierMultiplierBound.of_ae_tendsto (hp : p ≠ 0)
     (hC : ∀ n, FourierMultiplierBound p (M n) C)
     (hlim : ∀ᵐ ξ ∂volume, ∀ x, Tendsto (fun n ↦ M n ξ x) atTop (𝓝 (m ξ x))) :
     FourierMultiplierBound p m C := by
-  have hB (n : ℕ) : ∀ᵐ ξ ∂volume, ‖M n ξ‖ ≤ C := by
-    obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp (hC n).isFourierSymbol).1
-    have hi : LocallyIntegrable (M n) volume :=
-      (locallyIntegrable_const B).mono (hM n)
-        (hB.mono fun ξ hξ ↦ hξ.trans (le_abs_self B))
-    exact ae_norm_symbol_le_of_fourierInv_bound hp hi
-      (fun a ha hap _ ↦ ((hC n).memLp_and_eLpNorm_le ha hap).2)
+  have hB (n : ℕ) : ∀ᵐ ξ ∂volume, ‖M n ξ‖ ≤ C := (hC n).ae_norm_le hp (hM n)
   have hBm : ∀ᵐ ξ ∂volume, ‖m ξ‖ ≤ C := by
     filter_upwards [ae_all_iff.2 hB, hlim] with ξ hξ hξlim
     refine (m ξ).opNorm_le_bound C.coe_nonneg fun x ↦ ?_

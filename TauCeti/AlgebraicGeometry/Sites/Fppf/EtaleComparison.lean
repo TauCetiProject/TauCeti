@@ -10,11 +10,10 @@ public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BigComparison
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
-public import TauCeti.CategoryTheory.Functor.KanExtension.Flat
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+import TauCeti.CategoryTheory.EssentialImage
 
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
@@ -63,7 +62,10 @@ The morphism `a_X` is compatible with base change along a morphism `f : Y ⟶ X`
 étale `X`-schemes after the big direct image along `f` (`T ↦ F(T ×_X Y)`) is the small étale
 direct image after restricting to étale `Y`-schemes
 (`AlgebraicGeometry.Scheme.aXPushforwardBaseChangeIso`), and dually for the inverse images
-(`AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`). Both direct images are restrictions along
+(`AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`). So the class `A_X` of big fppf sheaves of
+the form `a_X⁻¹ F` is stable under base change
+(`AlgebraicGeometry.Scheme.essImage_aXPullback_overMapPullback`, Cohomology on Sites,
+Lemma 21.30.2 (2)). Both direct images are restrictions along
 the same functor `X.Etale ⥤ Over Y`, `V ↦ V ×_X Y`. The big inverse image along `f` is the
 restriction along `Over.map f`, left adjoint to the big direct image since
 `Over.map f ⊣ Over.pullback f`. The morphism `ε` is compatible with base change in the same way:
@@ -94,6 +96,8 @@ exist without further hypotheses, despite the size of `Over X`.
   (`AlgebraicGeometry.Scheme.final_etaleForget`).
 * `AlgebraicGeometry.Scheme.aXPushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`: compatibility of `a_X` with base change.
+* `AlgebraicGeometry.Scheme.essImage_aXPullback_overMapPullback`: `A_X` is stable under base
+  change.
 * `AlgebraicGeometry.Scheme.epsilonFppfEtalePushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.epsilonFppfEtalePullbackBaseChangeIso`: compatibility of `ε` with base
   change.
@@ -102,6 +106,8 @@ exist without further hypotheses, despite the size of `Over X`.
 
 * [Stacks Project, Section 59.100](https://stacks.math.columbia.edu/tag/0DDK), *Comparing
   fppf and étale topologies*.
+* [Stacks Project, Section 21.30](https://stacks.math.columbia.edu/tag/0EZ1), *Comparing two
+  topologies*, Lemma 21.30.2.
 -/
 
 public section
@@ -219,7 +225,6 @@ noncomputable abbrev aXAdjunction : aXPullback X A ⊣ aXPushforward X A :=
 /-- The inclusion of étale `X`-schemes among all `X`-schemes is final, as it preserves finite
 limits and so is representably flat. -/
 instance final_etaleForget : (Etale.forget X).Final :=
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   final_of_representablyFlat _
 
 /-- **`a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹`.** The inverse image of `a_X` is the inverse image of
@@ -261,23 +266,12 @@ end AXPullback
 
 /-- The inverse image of `a_X` preserves finite limits for coefficients with finite limits,
 colimits of size `(u, u + 1)` and exact filtered colimits of that size, provided fppf
-sheafification is left exact. In particular this applies to `AddCommGrpCat.{u + 1}`.
-No exactness or existence assumption on the left Kan extension is needed. -/
+sheafification is left exact. In particular this applies to `AddCommGrpCat.{u + 1}`. -/
 instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
     [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
     [HasSheafify (fppfTopology.over X) A] :
-    PreservesFiniteLimits (aXPullback X A) := by
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
-  have : PreservesFiniteLimits
-      ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
-    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)
-  have : PreservesFiniteLimits
-      (Functor.sheafPullbackConstruction.sheafPullback (Etale.forget X) A
-        (smallEtaleTopology X) (fppfTopology.over X)) :=
-    comp_preservesFiniteLimits _ _
-  exact preservesFiniteLimits_of_natIso
-    (Functor.sheafPullbackConstruction.sheafPullbackIso (Etale.forget X) A
-      (smallEtaleTopology X) (fppfTopology.over X)).symm
+    PreservesFiniteLimits (aXPullback X A) :=
+  (Etale.forget X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
 
 /-! ### Compatibility of `a_X` with base change -/
 
@@ -344,6 +338,14 @@ theorem unit_aXPullbackBaseChangeIso_hom :
           (aXPushforwardBaseChangeIso A f).hom := by
   rw [aXPullbackBaseChangeIso, Adjunction.unit_leftAdjointUniq_hom]
   simp [Adjunction.ofNatIsoRight]
+
+/-- **`A_X` is stable under base change** (Cohomology on Sites, Lemma 21.30.2 (2)). For
+`f : Y ⟶ X`, the restriction along `f` of a big fppf sheaf `a_X⁻¹ F` on `X`-schemes is
+`a_Y⁻¹ (f⁻¹ F)` on `Y`-schemes. -/
+theorem essImage_aXPullback_overMapPullback {G : Sheaf (fppfTopology.over X) A}
+    (hG : (aXPullback X A).essImage G) :
+    (aXPullback Y A).essImage ((fppfTopology.overMapPullback A f).obj G) :=
+  Functor.essImage.ofCompIso (aXPullbackBaseChangeIso A f) hG
 
 end Pullback
 

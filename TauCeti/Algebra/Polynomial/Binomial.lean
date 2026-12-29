@@ -17,7 +17,8 @@ The binomial coefficient formula for `(a + b X)^n` allows coefficient calculatio
 expanding a polynomial into a finite sum at each use. Substituting `a + b X` into a polynomial
 therefore re-expands its coefficients by the same binomial scalars. Read the other way, the
 coefficients of `(X - z)^k Q` are polynomials of degree at most `k` in `z`
-(`TauCeti.coeffXSubCPowMul`).
+(`TauCeti.coeffXSubCPowMul`). At `a = 1` and `b = -1` the formula gives the coefficients
+`(-1)^k C(n, k)` of `(1 - X)^n` (`TauCeti.coeff_one_sub_X_pow`).
 -/
 
 public section
@@ -33,6 +34,17 @@ theorem coeff_C_add_C_mul_X_pow {R : Type*} [CommSemiring R] (a b : R) (n k : �
   rw [add_comm, add_pow, finsetSum_coeff]
   simp only [mul_pow, ← C_pow, coeff_mul_natCast, coeff_mul_C, coeff_C_mul, coeff_X_pow]
   simp +contextual [mul_comm, mul_assoc, Nat.choose_eq_zero_of_lt]
+
+/-- The coefficient of `X^k` in `(1 - X)^n` is `(-1)^k C(n, k)`. -/
+theorem coeff_one_sub_X_pow {R : Type*} [Ring R] (n k : ℕ) :
+    ((1 - X : R[X]) ^ n).coeff k = (-1) ^ k * n.choose k := by
+  -- The formula holds over `ℤ` by the binomial formula, and `(1 - X)^n` is defined over `ℤ`.
+  have hℤ : ((1 - X : ℤ[X]) ^ n).coeff k = (-1) ^ k * n.choose k := by
+    rw [show (1 - X : ℤ[X]) = C 1 + C (-1) * X by simp [sub_eq_add_neg], coeff_C_add_C_mul_X_pow,
+      one_pow, mul_one, mul_comm]
+  have hmap : (1 - X : R[X]) ^ n = ((1 - X : ℤ[X]) ^ n).map (Int.castRingHom R) := by simp
+  rw [hmap, coeff_map, hℤ]
+  simp
 
 /-! ### The coefficients of `(X - z)^k Q` as polynomials in `z` -/
 

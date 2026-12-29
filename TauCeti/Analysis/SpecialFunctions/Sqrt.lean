@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -20,8 +21,8 @@ This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t -
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `x ↦ β x + √(x² + p)`,
 `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`, that `1 / √(1 + f²)` is as
-smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first two derivatives and graph
-curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
+smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex with explicit first two
+derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
 Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule `d√f = (2 √f)⁻¹ df` for every
 real function `f` on a real normed space. The elementary square-root bounds, identities and
@@ -36,6 +37,7 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.abs_deriv_mul_sqrt_one_add_sq_le`: the slope of `t ↦ δ √(1 + t²)` is at most `|δ|`.
 * `Real.contDiff_div_sqrt_pow`: if `ψ` is `C^k` with support in `(0, ∞)`, then
   `t ↦ ψ (√t) / (√t) ^ n` is `C^k`.
+* `Real.hasDerivAt_sqrt_one_sub_sq_pow`: the derivative of `t ↦ √(1 - t²)^m` on `(-1, 1)`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
 * `HasDerivAt.sqrt_sq_add_sq`: if `f` and `g` have derivatives `f'` and `g'` at `x` and
@@ -43,6 +45,7 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`.
 * `Real.hasDerivAt_sqrt_one_add_sq`, `Real.iter_deriv_two_sqrt_one_add_sq`: the first and second
   derivatives `x / √(1 + x²)` and `(1 + x²)^{-3/2}` of `x ↦ √(1 + x²)`.
+* `Real.strictConvexOn_sqrt_one_add_sq`: `x ↦ √(1 + x²)` is strictly convex on `ℝ`.
 * `Real.curvature_sqrt_one_add_sq`: the curvature `w'' / (1 + w'²)^{3/2}` of the graph of
   `w(x) = √(1 + x²)` is `(1 + 2x²)^{-3/2}`.
 * `Real.hasDerivAt_add_sqrt_sq_add`: the substitution `t ↦ t + √(t² + p)` has an explicit
@@ -151,6 +154,21 @@ lemma contDiff_div_sqrt_pow {k : WithTop ℕ∞} {ψ : ℝ → ℝ} (hψ : ContD
       simp [image_eq_zero_of_notMem_tsupport hs]
     exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq hev
 
+/-- The derivative of a natural power of `√(1 - x²)` on `(-1, 1)`, expressed as a
+multiple of the same power. -/
+theorem hasDerivAt_sqrt_one_sub_sq_pow {x : ℝ} (m : ℕ) (hx : 0 < 1 - x ^ 2) :
+    HasDerivAt (fun t : ℝ => √(1 - t ^ 2) ^ m)
+      (-(m : ℝ) * x / (1 - x ^ 2) * √(1 - x ^ 2) ^ m) x := by
+  have hd := ((hasDerivAt_pow 2 x).const_sub 1).sqrt hx.ne'
+  cases m with
+  | zero => simpa using hasDerivAt_const x (1 : ℝ)
+  | succ n =>
+    refine (hd.fun_pow (n + 1)).congr_deriv ?_
+    simp only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel, pow_succ _ n]
+    field_simp
+    rw [Real.sq_sqrt hx.le]
+    ring
+
 /-- The derivative of `x ↦ √(x² + p)` at a point `t` where `t² + p ≠ 0`. Where `t² + p < 0`
 the function vanishes near `t`, matching the junk value `t / √(t² + p) = 0`. -/
 theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
@@ -187,6 +205,12 @@ theorem iter_deriv_two_sqrt_one_add_sq (x : ℝ) :
   have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := sq_sqrt (by positivity)
   field_simp
   linear_combination hs
+
+/-- The function `x ↦ √(1 + x²)` is strictly convex on `ℝ`. -/
+theorem strictConvexOn_sqrt_one_add_sq : StrictConvexOn ℝ Set.univ fun x : ℝ ↦ √(1 + x ^ 2) :=
+  strictConvexOn_univ_of_deriv2_pos (contDiff_sqrt_one_add_sq (n := 0)).continuous fun x ↦ by
+    rw [iter_deriv_two_sqrt_one_add_sq]
+    positivity
 
 /-- The curvature `w'' / (1 + w'²)^{3/2}` of the graph of `w(x) = √(1 + x²)` at `x` is
 `(1 + 2x²)^{-3/2}`. -/

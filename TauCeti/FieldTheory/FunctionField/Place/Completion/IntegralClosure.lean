@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.LocalDegree
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.ResidueExtension
 import Mathlib.FieldTheory.SeparableClosure
+import TauCeti.FieldTheory.Separable.AlgHom
 
 /-!
 # Integral closure, separability, and local invariants of completed places
@@ -54,7 +55,7 @@ transfer provides the intrinsic-place counterpart of
   when `F' / F` is separable, completed elements of `F'` are separable over `F̂_P`, and when the
   residue extension is finite `F̂_{P'} / F̂_P` is separable (even if the residue extension is
   inseparable).
-* `TauCeti.Place.completionPlace_restrict` and `TauCeti.Place.relativeDegree_completionPlace`:
+* `TauCeti.Place.restrict_completionPlace` and `TauCeti.Place.relativeDegree_completionPlace`:
   over a common constant field and with finite residue extension, completion commutes with place
   restriction and preserves the full relative degree.
 
@@ -85,16 +86,12 @@ theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
     letI := P.completionExtensionAlgebra P' hP
     IsSeparable P.Completion (P'.completionEmbedding y) := by
   let _ := P.completionExtensionAlgebra P' hP
-  have hsep : ((minpoly F y).map P.completionEmbedding.toRingHom).Separable :=
-    Polynomial.Separable.map (Algebra.IsSeparable.isSeparable F y)
-  refine hsep.of_dvd (minpoly.dvd P.Completion (P'.completionEmbedding y) ?_)
   have hcomp :
       (algebraMap P.Completion P'.Completion).comp P.completionEmbedding.toRingHom =
-        (P'.completionEmbedding : F' →+* P'.Completion).comp (algebraMap F F') := by
+        P'.completionEmbedding.toRingHom.comp (algebraMap F F') := by
     ext x
     simp [algebraMap_completionExtensionAlgebra]
-  rw [aeval_def, eval₂_map, hcomp, ← AlgHom.coe_toRingHom (f := P'.completionEmbedding),
-    ← hom_eval₂, ← aeval_def, minpoly.aeval, map_zero]
+  exact (Algebra.IsSeparable.isSeparable F y).map_of_comp_eq _ _ hcomp
 
 /-- The canonical ring homomorphism from the local integral closure `𝒪'_P` to the completed
 valuation ring `𝒪̂_{P'}` at a place `P'` lying over `P`. -/
@@ -156,7 +153,8 @@ variable {k F F' : Type*} [Field k] [Field F] [Field F']
 
 /-- Over a common constant field `k`, the completed place `P'.completionPlace` restricts to
 `P.completionPlace` along the completed field extension. -/
-theorem completionPlace_restrict :
+@[simp]
+theorem restrict_completionPlace :
     letI := P.completionExtensionAlgebra P' hP
     letI := P.isScalarTower_completionExtensionAlgebra P' hP
     haveI : FiniteDimensional P.Completion P'.Completion := finiteDimensional_completion P P' hP
@@ -184,7 +182,7 @@ theorem relativeDegree_completionPlace :
   let Q := P'.completionPlace.restrict k P.Completion
   have hsub : Q.integers.toSubring = P.completionPlace.integers.toSubring :=
     congrArg (fun R : Place k P.Completion ↦ R.integers.toSubring)
-      (completionPlace_restrict P P' rfl)
+      (restrict_completionPlace P P' rfl)
   rw [relativeDegree_def, ← P'.finrank_residueField_completion (k := k) (F := F)]
   refine Algebra.finrank_eq_of_equiv_equiv (ResidueField.mapEquiv (RingEquiv.subringCongr hsub))
     (.refl _) ?_

@@ -64,10 +64,15 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   `lim¹`.
 * `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
   derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
+* `TauCeti.isDerivedComplete_map_iff`, `TauCeti.isDerivedComplete_span_natCast_sup_map_iff`: derived
+  completeness for an extended ideal `I S`, or for `(n, I S)` with `n : ℕ`, may be tested over the
+  base ring.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
   `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
   images and extensions of derived complete modules are derived complete;
   `TauCeti.IsDerivedComplete.span_singleton`: so are cyclic submodules when `R` is.
+* `TauCeti.IsDerivedComplete.of_exact_of_exact_of_exact`: the middle term of a five-term exact
+  sequence is derived complete if the other four are.
 * `TauCeti.IsDerivedComplete.pi`: products of derived complete modules are derived complete.
 * `TauCeti.telescope_injective_of_isHausdorff`: injectivity of `telescope M f` on an
   `(f)`-adically Hausdorff module.
@@ -125,8 +130,8 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   these two lemmas.
 * B. Bhatt and P. Scholze, *The pro-étale topology for schemes*, Astérisque 369 (2015),
   Section 3.4, Definition 3.4.1, Proposition 3.4.2, Remark 3.4.3 and Lemma 3.4.14.
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
-  particular Lemma 15.93.1 (Tag 091P) for the telescope description and Lemma 15.93.2
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
+  particular Lemma 15.94.1 (Tag 091P) for the telescope description and Lemma 15.94.2
   (Tag 091Q) for testing on generators.
 -/
 
@@ -308,6 +313,27 @@ theorem isDerivedComplete_iff_lim_eq_bot_and_subsingleton_limOne :
     ModuleTower.shift_smulTower]
   rfl
 
+/-- Derived completeness of an `S`-module `M` for `I.map (algebraMap W S)` is derived completeness
+for `I` as a `W`-module. -/
+theorem isDerivedComplete_map_iff {W S M' : Type*} [CommRing W] [CommRing S] [Algebra W S]
+    [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W} :
+    IsDerivedComplete (I.map (algebraMap W S)) M' ↔ IsDerivedComplete I M' := by
+  have htel (f : W) : (telescope M' (algebraMap W S f) : (ℕ → M') → (ℕ → M')) =
+      telescope M' f := by
+    ext x n
+    simp only [telescope_apply, algebraMap_smul]
+  rw [Ideal.map, isDerivedComplete_span_iff, Set.forall_mem_image, isDerivedComplete_iff]
+  simp only [htel, SetLike.mem_coe]
+
+/-- For a natural number `n`, derived completeness of an `S`-module `M` for `(n, I S)` is derived
+completeness for `(n, I)` as a `W`-module. -/
+theorem isDerivedComplete_span_natCast_sup_map_iff {W S M' : Type*} [CommRing W] [CommRing S]
+    [Algebra W S] [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W}
+    (n : ℕ) :
+    IsDerivedComplete (Ideal.span {(n : S)} ⊔ I.map (algebraMap W S)) M' ↔
+      IsDerivedComplete (Ideal.span {(n : W)} ⊔ I) M' := by
+  rw [← isDerivedComplete_map_iff (W := W) (S := S), Ideal.map_sup, Ideal.map_span_natCast]
+
 namespace IsDerivedComplete
 
 /-- For `f ∈ I`, the telescope map of `f` on a derived `I`-complete module is bijective. -/
@@ -322,21 +348,6 @@ theorem of_le (h : IsDerivedComplete I M) (hJ : J ≤ I) : IsDerivedComplete J M
 /-- Derived completeness is invariant under linear isomorphisms. -/
 theorem of_linearEquiv (h : IsDerivedComplete I M) (e : M ≃ₗ[R] N) : IsDerivedComplete I N :=
   fun f hf ↦ (bijective_telescope_iff_of_linearEquiv e f).1 (h.bijective hf)
-
-/-- Derived completeness of an `S`-module `M` for `I.map (algebraMap W S)` implies derived
-completeness for `I` as a `W`-module. -/
-theorem of_map {W S M' : Type*} [CommRing W] [CommRing S] [Algebra W S]
-    [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W}
-    (h : IsDerivedComplete (I.map (algebraMap W S)) M') :
-    IsDerivedComplete I M' := by
-  rw [isDerivedComplete_iff]
-  intro f hf
-  have hmem : algebraMap W S f ∈ I.map (algebraMap W S) := Ideal.mem_map_of_mem _ hf
-  have htel : (telescope M' f : (ℕ → M') → (ℕ → M')) =
-      (telescope M' (algebraMap W S f) : (ℕ → M') → (ℕ → M')) := by
-    ext x n
-    simp only [telescope_apply, algebraMap_smul]
-  exact htel.symm ▸ h.bijective hmem
 
 /-- Kernels of maps between derived complete modules are derived complete. -/
 theorem ker (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) (g : M →ₗ[R] N) :
@@ -379,26 +390,36 @@ theorem span_singleton (hR : IsDerivedComplete I R) (hM : IsDerivedComplete I M)
   (hR.range hM (LinearMap.toSpanSingleton R M x)).of_linearEquiv
     (LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton x))
 
+/-- **The five lemma for derived completeness.** In an exact sequence `M₁ → M₂ → M₃ → M₄ → M₅`, if
+the other four modules are derived `I`-complete, so is `M₃`. -/
+theorem of_exact_of_exact_of_exact {M₁ M₂ M₃ M₄ M₅ : Type*}
+    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup M₄] [Module R M₄] [AddCommGroup M₅] [Module R M₅]
+    {f₁ : M₁ →ₗ[R] M₂} {f₂ : M₂ →ₗ[R] M₃} {f₃ : M₃ →ₗ[R] M₄} {f₄ : M₄ →ₗ[R] M₅}
+    (h₂ : Function.Exact f₁ f₂) (h₃ : Function.Exact f₂ f₃) (h₄ : Function.Exact f₃ f₄)
+    (hM₁ : IsDerivedComplete I M₁) (hM₂ : IsDerivedComplete I M₂)
+    (hM₄ : IsDerivedComplete I M₄) (hM₅ : IsDerivedComplete I M₅) : IsDerivedComplete I M₃ :=
+  fun f hf ↦ LinearMap.bijective_of_surjective_of_bijective_of_bijective_of_injective
+    (f₁.compLeft ℕ) (f₂.compLeft ℕ) (f₃.compLeft ℕ) (f₄.compLeft ℕ)
+    (f₁.compLeft ℕ) (f₂.compLeft ℕ) (f₃.compLeft ℕ) (f₄.compLeft ℕ)
+    (telescope M₁ f) (telescope M₂ f) (telescope M₃ f) (telescope M₄ f) (telescope M₅ f)
+    (compLeft_comp_telescope f f₁) (compLeft_comp_telescope f f₂)
+    (compLeft_comp_telescope f f₃) (compLeft_comp_telescope f f₄)
+    (.piMap fun _ ↦ h₂) (.piMap fun _ ↦ h₃) (.piMap fun _ ↦ h₄)
+    (.piMap fun _ ↦ h₂) (.piMap fun _ ↦ h₃) (.piMap fun _ ↦ h₄)
+    (hM₁.bijective hf).2 (hM₂.bijective hf) (hM₄.bijective hf) (hM₅.bijective hf).1
+
 /-- Extensions of derived complete modules are derived complete: in a short exact sequence
 `0 → M₁ → M → M₂ → 0`, if `M₁` and `M₂` are derived complete then so is `M`. -/
 theorem of_exact {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
     [Module R M₂] {g : M₁ →ₗ[R] M} {g' : M →ₗ[R] M₂} (hg : Injective g) (hgg' : Exact g g')
     (hg' : Surjective g') (h₁ : IsDerivedComplete I M₁) (h₂ : IsDerivedComplete I M₂) :
-    IsDerivedComplete I M := by
-  intro f hf
-  -- The five lemma, for the rows `0 → (ℕ → M₁) → (ℕ → M) → (ℕ → M₂) → 0`.
-  have hex : Exact (g.compLeft ℕ) (g'.compLeft ℕ) := Exact.piMap fun _ ↦ hgg'
-  have hex₀ := (LinearMap.exact_zero_iff_injective Unit (g.compLeft ℕ)).mpr hg.comp_left
-  have hex₁ := (LinearMap.exact_zero_iff_surjective Unit (g'.compLeft ℕ)).mpr hg'.comp_left
-  exact ⟨LinearMap.injective_of_surjective_of_injective_of_injective _ (g.compLeft ℕ)
-      (g'.compLeft ℕ) _ (g.compLeft ℕ) (g'.compLeft ℕ) 0 (telescope M₁ f) (telescope M f)
-      (telescope M₂ f) (by ext; simp) (compLeft_comp_telescope f g) (compLeft_comp_telescope f g')
-      hex₀ hex hex₀ (surjective_to_subsingleton _) (h₁.bijective hf).1 (h₂.bijective hf).1,
-    LinearMap.surjective_of_surjective_of_surjective_of_injective (g.compLeft ℕ)
-      (g'.compLeft ℕ) _ (g.compLeft ℕ) (g'.compLeft ℕ) _ (telescope M₁ f) (telescope M f)
-      (telescope M₂ f) 0 (compLeft_comp_telescope f g) (compLeft_comp_telescope f g')
-      (by ext) hex₁ hex hex₁ (h₁.bijective hf).2 (h₂.bijective hf).2
-      (fun _ _ _ ↦ Subsingleton.elim _ _)⟩
+    IsDerivedComplete I M :=
+  -- The five lemma, for the sequence `0 → M₁ → M → M₂ → 0`.
+  have h₀ : IsDerivedComplete I Unit := fun _ _ ↦
+    ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+  of_exact_of_exact_of_exact ((LinearMap.exact_zero_iff_injective Unit g).2 hg) hgg'
+    ((LinearMap.exact_zero_iff_surjective Unit g').2 hg') h₀ h₁ h₂ h₀
 
 /-- Products of derived complete modules are derived complete. -/
 theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]

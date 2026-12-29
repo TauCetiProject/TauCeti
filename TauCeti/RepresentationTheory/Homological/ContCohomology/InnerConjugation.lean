@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.Homotopy
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
@@ -73,12 +72,15 @@ Every profinite group is compact, hence locally compact.
 * `TauCeti.ContinuousCohomology.translateHomotopy_ρ`: the prism operator is `G`-equivariant.
 * `TauCeti.ContinuousCohomology.map_eq_id_of_inner`: **inner automorphisms act trivially on
   continuous cohomology in every degree.**
-* `TauCeti.ContinuousCohomology.exists_map_eq_id_conj_smul`: the inner compatible pair on a
-  discrete `G`-module, packaged as an existential for use inside composites of pair maps.
+* `TauCeti.ContinuousCohomology.resMap_eq_of_conj`: conjugate compatible pairs, with arbitrary
+  coefficients, induce the same map.
 * `TauCeti.ContinuousCohomology.map_comp_coeffMap_resConjHom`: restrictions along conjugate
   homomorphisms `ψ = a⁻¹ φ a` agree after the action of `a` on coefficients
   (`TauCeti.ContinuousCohomology.resConjHom`), and so have the same kernel
   (`TauCeti.ContinuousCohomology.map_hom_apply_eq_zero_iff_of_conj`).
+* `TauCeti.ContinuousCohomology.resMap_hom_apply_eq_zero_iff_of_conj_comp`: for a triangle of
+  homomorphisms that commutes up to conjugation, restriction in two steps has the same kernel as
+  restriction in one step.
 
 ## References
 
@@ -360,38 +362,6 @@ theorem map_eq_id_of_inner (n : ℕ) :
 
 end Inner
 
-section InnerPair
-
-universe u
-
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
-  [DistribMulAction G N]
-
-/-- **The inner compatible pair on a discrete `G`-module**: the pair `(x ↦ g⁻¹ x g, m ↦ g • m)`
-consisting of conjugation on `G` and the action of `g` on `N` induces the identity on `Hⁿ(G, N)`.
-This packages `TauCeti.ContinuousCohomology.map_eq_id_of_inner` for this pair, for use when the
-pair must be inserted into a composite of compatible-pair maps. -/
-theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
-    ∃ (c : G →ₜ* G) (B : TopRep.res (c : G →* G) (ofDiscreteModule ℤ G N) ⟶
-        ofDiscreteModule ℤ G N),
-      (∀ x : G, c x = g⁻¹ * x * g) ∧ (∀ m : N, B.hom m = g • m) ∧
-        _root_.ContinuousCohomology.resMap c B n = 𝟙 _ := by
-  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
-  have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
-  let B : TopRep.res (c : G →* G) (ofDiscreteModule ℤ G N) ⟶ ofDiscreteModule ℤ G N :=
-    ofDiscreteModulePair (c : G →* G) (DistribSMul.toAddMonoidHom N g).toIntLinearMap
-      fun x m => by
-        have hx : (c : G →* G) x = g⁻¹ * x * g := hc x
-        simp only [AddMonoidHom.coe_toIntLinearMap, DistribSMul.toAddMonoidHom_apply, hx,
-          smul_smul]
-        congr 1
-        group
-  have hBm (m : N) : B.hom m = g • m := ofDiscreteModulePair_hom_apply _ _ _ m
-  exact ⟨c, B, hc, hBm, map_eq_id_of_inner g c hc B hBm n⟩
-
-end InnerPair
-
 end TauCeti.ContinuousCohomology
 
 namespace TauCeti.ContinuousCohomology
@@ -450,6 +420,24 @@ theorem resConjIso_inv (h : ∀ x, ψ x = a⁻¹ * φ x * a) :
 variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [TopologicalSpace H]
   [IsTopologicalGroup H]
 
+/-- **Conjugate compatible pairs induce the same map on cohomology**: replacing `φ` by
+`ψ x = a⁻¹ * φ x * a` and the coefficient map `f` by `f' v = f (a • v)`, for `a : G`, does not
+change the map `Hⁿ(G, X) → Hⁿ(H, Y)`, because `a` acts trivially on `Hⁿ(G, X)`
+(`TauCeti.ContinuousCohomology.map_eq_id_of_inner`). -/
+theorem resMap_eq_of_conj {X : TopRep k G} {Y : TopRep k H} (φ ψ : H →ₜ* G) (a : G)
+    (f : TopRep.res (φ : H →* G) X ⟶ Y) (f' : TopRep.res (ψ : H →* G) X ⟶ Y)
+    (hψ : ∀ x, ψ x = a⁻¹ * φ x * a) (hf' : ∀ v, f'.hom v = f.hom (X.ρ a v)) (n : ℕ) :
+    _root_.ContinuousCohomology.resMap ψ f' n = _root_.ContinuousCohomology.resMap φ f n := by
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
+  have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
+  let b : TopRep.res (c : G →* G) X ⟶ X := resConjHom X a (φ := MonoidHom.id G) hc
+  -- `resMap c b` is the identity, and composing it with the map of `(φ, f)` gives that of
+  -- `(c ∘ φ, f ∘ X.ρ a) = (ψ, f')`.
+  rw [← Category.id_comp (_root_.ContinuousCohomology.resMap φ f n),
+    ← map_eq_id_of_inner a c hc b (resConjHom_hom_apply X a hc) n,
+    ← _root_.ContinuousCohomology.resMap_comp c φ b f n]
+  exact map_congr_of_hom_apply (ContinuousMonoidHom.ext fun x ↦ (hψ x).trans (hc _).symm) _ _ hf' n
+
 /-- **Conjugate homomorphisms induce the same map on cohomology**, up to the coefficient
 isomorphism `resConjHom`: if `ψ x = a⁻¹ * φ x * a` for every `x`, then the restriction
 `Hⁿ(G, X) → Hⁿ(H, X)` along `ψ`, followed by the action of `a` on coefficients, is the restriction
@@ -459,21 +447,11 @@ theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a�
     _root_.ContinuousCohomology.resMap ψ (𝟙 _) n ≫
       (continuousCohomologyFunctor _ _ n).map (resConjHom X a h) =
       _root_.ContinuousCohomology.resMap φ (𝟙 _) n := by
-  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
-  have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
-  let f : TopRep.res (c : G →* G) X ⟶ X := resConjHom X a (φ := MonoidHom.id G) hc
-  have hψ : ψ.comp (ContinuousMonoidHom.id H) = c.comp φ :=
-    ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
-  -- `resMap c f` is the identity, and composing it with the restriction along `φ` gives that
-  -- along `c ∘ φ = ψ`, with coefficient map the action of `a`.
-  rw
-    [continuousCohomologyFunctor_map,
-      ← _root_.ContinuousCohomology.resMap_comp ψ (ContinuousMonoidHom.id H) (𝟙 _)
-      (resConjHom X a h) n,
-    ← Category.id_comp (_root_.ContinuousCohomology.resMap φ _ n),
-    ← map_eq_id_of_inner a c hc f (fun _ ↦ rfl) n,
-    ← _root_.ContinuousCohomology.resMap_comp c φ f (𝟙 _) n]
-  exact map_congr_of_hom_apply hψ _ _ (fun _ ↦ rfl) n
+  rw [continuousCohomologyFunctor_map,
+    ← _root_.ContinuousCohomology.resMap_comp ψ (ContinuousMonoidHom.id H) (𝟙 _)
+      (resConjHom X a h) n]
+  -- the coefficient maps are composites with identities, and evaluate to `X.ρ a` by definition
+  exact resMap_eq_of_conj φ _ a _ _ h (fun _ ↦ rfl) n
 
 /-- The restrictions along conjugate homomorphisms have the same kernel on `Hⁿ(G, X)`. -/
 theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a)
@@ -487,5 +465,38 @@ theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x
       ((continuousCohomologyFunctor _ _ n).map (resConjHom X a h))).1.eq_iff' (map_zero _)]
 
 end Conjugate
+
+end TauCeti.ContinuousCohomology
+
+namespace TauCeti.ContinuousCohomology
+
+open _root_.ContinuousCohomology
+
+universe v w
+
+variable {k : Type*} [Ring k] [TopologicalSpace k] {G H J : Type v}
+  [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+
+/-- **Restriction in two steps along a triangle that commutes up to conjugation.** Let `φ : H → G`,
+`ψ : J → H` and `χ : J → G` be continuous homomorphisms such that `χ` is the conjugate of `φ ∘ ψ` by
+an element `a` of `G`. Then a class of `Hⁿ(G, X)` restricts to zero along `χ` exactly when its
+restriction along `φ` restricts to zero along `ψ`. -/
+theorem resMap_hom_apply_eq_zero_iff_of_conj_comp (X : TopRep.{max v w} k G) (a : G)
+    (φ : H →ₜ* G) (ψ : J →ₜ* H) (χ : J →ₜ* G) (h : ∀ x, χ x = a⁻¹ * φ (ψ x) * a) {n : ℕ}
+    (x : continuousCohomology n X) :
+    (resMap χ (𝟙 (TopRep.res (χ : J →* G) X)) n).hom x = 0 ↔
+      (resMap ψ (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n).hom
+        ((resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n).hom x) = 0 := by
+  have hcomp : resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫
+      resMap ψ (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n =
+      (resMap (X := X) (φ.comp ψ)
+        (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n :) :=
+    (resMap_comp (X := X) φ ψ (𝟙 _) (𝟙 _) n).symm.trans
+      (map_congr_of_hom_apply rfl _ _ (fun _ ↦ rfl) n)
+  have hx := congr(($hcomp).hom x)
+  exact (map_hom_apply_eq_zero_iff_of_conj X a (φ.comp ψ) χ h x).trans
+    ⟨fun h0 ↦ hx.trans h0, fun h0 ↦ hx.symm.trans h0⟩
 
 end TauCeti.ContinuousCohomology

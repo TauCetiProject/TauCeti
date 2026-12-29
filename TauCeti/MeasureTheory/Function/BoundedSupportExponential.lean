@@ -68,18 +68,19 @@ open scoped Topology
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : Ω → ℝ}
 
 /-- An exponential step of height `L` is bounded by `exp |L|`. -/
-theorem norm_exp_indicator_Ioi_le (L : ℝ) (k : ℝ) (u : ℝ) :
-    ‖exp ((Set.Ioi k).indicator (fun _ ↦ L) u)‖ ≤ exp |L| := by
+theorem norm_exp_indicator_le {α : Type*} (L : ℝ) (s : Set α) (u : α) :
+    ‖exp (s.indicator (fun _ ↦ L) u)‖ ≤ exp |L| := by
   rw [norm_of_nonneg (exp_pos _).le]
   exact exp_le_exp.2 ((le_norm_self _).trans ((norm_indicator_le_norm_self _ _).trans_eq
     (Real.norm_eq_abs _)))
 
-/-- Exponentiating a constant on an upper tail gives an integrable weight. -/
-theorem integrable_exp_indicator_Ioi [IsFiniteMeasure μ] (hf : AEMeasurable f μ) (L k : ℝ) :
-    Integrable (fun x ↦ exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x))) μ :=
+/-- Exponentiating a constant on a measurable set gives an integrable weight. -/
+theorem integrable_exp_indicator {α : Type*} [MeasurableSpace α] {f : Ω → α} {s : Set α}
+    [IsFiniteMeasure μ] (hf : AEMeasurable f μ) (hs : MeasurableSet s) (L : ℝ) :
+    Integrable (fun x ↦ exp (s.indicator (fun _ ↦ L) (f x))) μ :=
   (integrable_const (exp |L|)).mono'
-    ((measurable_const.indicator measurableSet_Ioi).exp.comp_aemeasurable hf
-    |>.aestronglyMeasurable) (.of_forall fun x ↦ norm_exp_indicator_Ioi_le L k (f x))
+    ((measurable_const.indicator hs).exp.comp_aemeasurable hf
+    |>.aestronglyMeasurable) (.of_forall fun x ↦ norm_exp_indicator_le L s (f x))
 
 /-- As the cutoff tends to infinity, the integral of the exponential step tends to the
 total mass of the measure. -/
@@ -89,8 +90,9 @@ theorem tendsto_integral_exp_indicator_Ioi [IsFiniteMeasure μ] (hf : AEMeasurab
       atTop (𝓝 (μ.real Set.univ)) := by
   rw [← show ∫ _ : Ω, (1 : ℝ) ∂μ = μ.real Set.univ by simp]
   refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ exp |L|)
-    (.of_forall fun k ↦ (integrable_exp_indicator_Ioi hf L k).aestronglyMeasurable)
-    (.of_forall fun k ↦ .of_forall fun x ↦ norm_exp_indicator_Ioi_le L k (f x))
+    (.of_forall fun k ↦
+      (integrable_exp_indicator hf (measurableSet_Ioi (a := k)) L).aestronglyMeasurable)
+    (.of_forall fun k ↦ .of_forall fun x ↦ norm_exp_indicator_le L (Set.Ioi k) (f x))
     (integrable_const _)
     (.of_forall fun x ↦ tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_ge_atTop (f x)] with k hk

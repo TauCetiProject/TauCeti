@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.Shift
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
 public import TauCeti.CategoryTheory.Shift.CommShift.Localization
+public import TauCeti.CategoryTheory.Shift.CommShift.Two
 public import TauCeti.CategoryTheory.Shift.CommShift.Zero
 
 /-!
@@ -28,6 +30,12 @@ The file also proves that these isomorphisms are compatible with the unit of `�
 is not shifted, and that both are the identity for `n = 0`. These are the properties used for
 the unit laws of cup products.
 
+Under the braided and graded tensor hypotheses of `TauCeti.derivedTensor` and a K-flat left
+derivability structure, the two families are coherent for addition of shifts and give
+`Functor.CommShift` structures in each variable. The derived braiding exchanges them.
+Interchanging shifts by `m` and `n` contributes the sign `(-1)^(m*n)`, as for the signed
+totalization shifts of Joël Riou in `Mathlib.Algebra.Homology.BifunctorShift`.
+
 ## Main declarations
 
 * `TauCeti.derivedTensorShift₁Iso`, `TauCeti.derivedTensorShift₂Iso`: the isomorphisms on the
@@ -38,6 +46,15 @@ the unit laws of cup products.
   `TauCeti.derivedTensorShift₂Iso_hom_app_comp_leftUnitor`: compatibility with the unitors.
 * `TauCeti.derivedTensorShift₁Iso_zero_hom_app_app`,
   `TauCeti.derivedTensorShift₂Iso_zero_hom_app_app`: the shift by `0`.
+* `DerivedCategory.derivedTensorObjCommShift`, `DerivedCategory.derivedTensorFlipObjCommShift`:
+  coherent shifts in the second and first variables, respectively.
+* `TauCeti.derivedTensorShift₂Iso_hom_app_app_comp_braiding`,
+  `TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_braiding`: the braiding exchanges the two
+  families.
+* `DerivedCategory.derivedTensorBraiding_commShift`,
+  `DerivedCategory.derivedTensorBraiding_flipApp_commShift`: the braiding commutes with shifts in
+  each variable.
+* `TauCeti.derivedTensorCommShift₂Int`: the signed interchange law.
 
 ## References
 
@@ -360,3 +377,251 @@ theorem derivedTensorShift₂Iso_hom_app_comp_leftUnitor (Y : DerivedCategory C)
     (fun L ↦ CochainComplex.mapBifunctorShift₂Iso_hom_comp_leftUnitor L n) Y
 
 end TauCeti
+
+namespace DerivedCategory
+
+attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃
+
+variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
+  [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
+  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+  [BraidedCategory D] [HasDerivedCategory.{w} D]
+  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
+
+open TauCeti
+open CochainComplex (kFlatTensor_commShiftIso_hom_app_Q
+  derivedTensorBraiding_hom_app_app_comp_counit derivedTensorBraiding_hom_app_app_comp_counit_assoc)
+
+local notation "E" => leftDerivedTensorObjIsoKFlatTensor (derivedTensor D) (derivedTensorCounit D)
+
+-- On a K-flat model the second shift is the signed shift of the localized tensor functor.
+private lemma _root_.CochainComplex.derivedTensorShift₂Iso_comp_model
+    (P : CochainComplex D ℤ) [P.IsKFlat] (n : ℤ) :
+    (derivedTensorShift₂Iso D n).hom.app (Q.obj P) ≫
+      whiskerRight (E P).hom (shiftFunctor _ n) =
+    whiskerLeft (shiftFunctor _ n) (E P).hom ≫ (P.kFlatTensor.commShiftIso n).hom := by
+  refine Localization.natTrans_ext Q (quasiIso D (.up ℤ)) fun L ↦ ?_
+  rw [← cancel_mono ((P.kFlatTensorModelIso.hom.app L)⟦n⟧')]
+  simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Category.assoc,
+    ← Functor.map_comp, leftDerivedTensorObjIsoKFlatTensor_hom_app_Q_comp,
+    kFlatTensor_commShiftIso_hom_app_Q]
+  -- Both the monoidal tensor and the value of map₂CochainComplex are tensorObj P L.
+  simpa [← NatTrans.naturality_assoc] using!
+    derivedTensorShift₂Iso_hom_app_app_comp_counit P L n
+
+/-- Derived tensoring with a fixed left factor commutes with shifts by the signed
+second-variable comparison. -/
+instance derivedTensorObjCommShift (X : DerivedCategory D) :
+    ((derivedTensor D).obj X).CommShift ℤ where
+  commShiftIso n := (derivedTensorShift₂Iso D n).app X
+  commShiftIso_zero := by
+    ext Y
+    rw [Iso.app_hom, CommShift.isoZero_hom_app, derivedTensorShift₂Iso_zero_hom_app_app]
+  commShiftIso_add a b := by
+    obtain ⟨P, _, ⟨i⟩⟩ := exists_isKFlat_Q_obj_iso X
+    refine commShiftIso_add_of_iso _ ((E P).symm ≪≫ (derivedTensor D).mapIso i)
+      (fun n ↦ (derivedTensorShift₂Iso D n).app X) ?_ a b
+    intro n Y
+    have h := congr_app (P.derivedTensorShift₂Iso_comp_model n) Y
+    have hi := congr_app ((derivedTensorShift₂Iso D n).hom.naturality i.hom) Y
+    dsimp at h hi
+    rw [← cancel_epi ((E P).hom.app (Y⟦n⟧))]
+    simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, NatTrans.comp_app, Iso.app_hom,
+      Category.assoc, Iso.hom_inv_id_app_assoc, ← reassoc_of% h, ← Functor.map_comp]
+    simp [hi]
+
+/-- The comparison in the second variable is the component of `derivedTensorShift₂Iso`. -/
+lemma commShiftIso_derivedTensor_obj (X : DerivedCategory D) (n : ℤ) :
+    ((derivedTensor D).obj X).commShiftIso n = (derivedTensorShift₂Iso D n).app X := (rfl)
+
+/-- The comparison with tensoring by a K-flat complex respects shifts. -/
+instance _root_.CochainComplex.leftDerivedTensorObjIsoKFlatTensor_commShift
+    (P : CochainComplex D ℤ) [P.IsKFlat] : NatTrans.CommShift (E P).hom ℤ :=
+  ⟨fun n ↦ by simpa only [commShiftIso_derivedTensor_obj, Iso.app_hom] using
+    P.derivedTensorShift₂Iso_comp_model n⟩
+
+/-- Changing the fixed left factor by any derived morphism respects shifts. -/
+instance _root_.Quiver.Hom.derivedTensor_map_commShift
+    {X Y : DerivedCategory D} (f : X ⟶ Y) :
+    NatTrans.CommShift ((derivedTensor D).map f) ℤ where
+  shift_comm n := by
+    simpa only [commShiftIso_derivedTensor_obj, Iso.app_hom, Functor.comp_map,
+      whiskeringLeft_obj_map, whiskeringRight_obj_map] using
+      ((derivedTensorShift₂Iso D n).hom.naturality f).symm
+
+-- Both comparisons of shifts with the braiding reduce to complexes: `s` and `s'` are lifts of the
+-- comparisons `m` and `m'` of total complexes, `b` is a component of the braiding and `t` is the
+-- braiding of complexes.
+private lemma comp_braiding_shift_of_counit {n : ℤ}
+    {G G' : DerivedCategory D ⥤ DerivedCategory D ⥤ DerivedCategory D}
+    (s : G ⟶ (derivedTensor D).flip ⋙
+      (whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory D) n))
+    (s' : G' ⟶ derivedTensor D ⋙
+      (whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory D) n))
+    (b : G ⟶ G') {T T' : CochainComplex D ℤ → CochainComplex D ℤ → CochainComplex D ℤ}
+    {c : ∀ K L, (G.obj (Q.obj K)).obj (Q.obj L) ⟶ Q.obj (T K L)}
+    {c' : ∀ K L, (G'.obj (Q.obj K)).obj (Q.obj L) ⟶ Q.obj (T' K L)}
+    {m : ∀ K L, T K L ⟶ (L ⊗ K)⟦n⟧} {m' : ∀ K L, T' K L ⟶ (K ⊗ L)⟦n⟧}
+    {t : ∀ K L, T K L ⟶ T' K L}
+    (hs : ∀ K L, (s.app (Q.obj K)).app (Q.obj L) ≫ (((derivedTensorCounit D).app L).app K)⟦n⟧' =
+      c K L ≫ Q.map (m K L) ≫ (Q.commShiftIso n).hom.app (L ⊗ K))
+    (hs' : ∀ K L, (s'.app (Q.obj K)).app (Q.obj L) ≫
+        (((derivedTensorCounit D).app K).app L)⟦n⟧' =
+      c' K L ≫ Q.map (m' K L) ≫ (Q.commShiftIso n).hom.app (K ⊗ L))
+    (hb : ∀ K L, (b.app (Q.obj K)).app (Q.obj L) ≫ c' K L = c K L ≫ Q.map (t K L))
+    (hm : ∀ K L, m K L ≫ (β_ L K).hom⟦n⟧' = t K L ≫ m' K L) (X Y : DerivedCategory D) :
+    (s.app X).app Y ≫ (((derivedTensorBraiding D).hom.app Y).app X)⟦n⟧' =
+      (b.app X).app Y ≫ (s'.app X).app Y := by
+  have h : s ≫ whiskerRight ((flipFunctor _ _ _).map (derivedTensorBraiding D).hom)
+      ((whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory D) n)) = b ≫ s' := by
+    refine TauCeti.shift_hom_ext fun K L ↦ ?_
+    have hQ := (Q.commShiftIso n).hom.naturality (β_ L K).hom
+    dsimp at hQ
+    simp only [NatTrans.comp_app, flipFunctor_map_app_app, whiskerRight_app,
+      whiskeringRight_obj_map, Category.assoc]
+    rw [← Functor.map_comp, derivedTensorBraiding_hom_app_app_comp_counit, Functor.map_comp,
+      reassoc_of% hs K L, ← hQ, ← Functor.map_comp_assoc, hm, hs', reassoc_of% hb K L,
+      Functor.map_comp_assoc]
+  simpa only [NatTrans.comp_app, flipFunctor_map_app_app, whiskerRight_app,
+    whiskeringRight_obj_map] using congr_app (congr_app h X) Y
+
+/-- **Shifts and the braiding.** The braiding exchanges the isomorphisms `X ⊗ᴸ Y⟦n⟧ ≅ (X ⊗ᴸ Y)⟦n⟧`
+and `Y⟦n⟧ ⊗ᴸ X ≅ (Y ⊗ᴸ X)⟦n⟧`. -/
+@[reassoc]
+theorem _root_.TauCeti.derivedTensorShift₂Iso_hom_app_app_comp_braiding (X Y : DerivedCategory D)
+    (n : ℤ) :
+    ((derivedTensorShift₂Iso D n).hom.app X).app Y ≫
+        (((derivedTensorBraiding D).hom.app X).app Y)⟦n⟧' =
+      ((derivedTensorBraiding D).hom.app X).app (Y⟦n⟧) ≫
+        ((derivedTensorShift₁Iso D n).hom.app Y).app X := by
+  refine comp_braiding_shift_of_counit
+    ((flipFunctor _ _ _).map (derivedTensorShift₂Iso D n).hom) (derivedTensorShift₁Iso D n).hom
+    (whiskerLeft (shiftFunctor _ n) ((flipFunctor _ _ _).map (derivedTensorBraiding D).hom))
+    (t := fun K L ↦ (β_ L (K⟦n⟧)).hom)
+    (fun K L ↦ (derivedTensorShift₂Iso_hom_app_app_comp_counit L K n).trans
+      (Category.assoc _ _ _).symm)
+    (fun K L ↦ (derivedTensorShift₁Iso_hom_app_app_comp_counit K L n).trans
+      (Category.assoc _ _ _).symm)
+    (fun K L ↦ ?_)
+    (fun K L ↦ CochainComplex.mapBifunctorShift₂Iso_hom_comp_tensorBraiding_hom_shift L K n) Y X
+  have hb := ((derivedTensorBraiding D).hom.app (Q.obj L)).naturality
+    ((Q.commShiftIso n).inv.app K)
+  dsimp at hb ⊢
+  rw [← reassoc_of% hb, derivedTensorBraiding_hom_app_app_comp_counit, Category.assoc]
+
+/-- **Shifts and the braiding.** The braiding exchanges the isomorphisms `X⟦n⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦n⟧`
+and `Y ⊗ᴸ X⟦n⟧ ≅ (Y ⊗ᴸ X)⟦n⟧`. -/
+@[reassoc]
+theorem _root_.TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_braiding (X Y : DerivedCategory D)
+    (n : ℤ) :
+    ((derivedTensorShift₁Iso D n).hom.app X).app Y ≫
+        (((derivedTensorBraiding D).hom.app X).app Y)⟦n⟧' =
+      ((derivedTensorBraiding D).hom.app (X⟦n⟧)).app Y ≫
+        ((derivedTensorShift₂Iso D n).hom.app Y).app X := by
+  refine comp_braiding_shift_of_counit
+    ((flipFunctor _ _ _).map (derivedTensorShift₁Iso D n).hom) (derivedTensorShift₂Iso D n).hom
+    (whiskerRight ((flipFunctor _ _ _).map (derivedTensorBraiding D).hom)
+      ((whiskeringLeft _ _ _).obj (shiftFunctor _ n)))
+    (t := fun K L ↦ (β_ (L⟦n⟧) K).hom)
+    (fun K L ↦ (derivedTensorShift₁Iso_hom_app_app_comp_counit L K n).trans
+      (Category.assoc _ _ _).symm)
+    (fun K L ↦ (derivedTensorShift₂Iso_hom_app_app_comp_counit K L n).trans
+      (Category.assoc _ _ _).symm)
+    (fun K L ↦ ?_)
+    (fun K L ↦ CochainComplex.mapBifunctorShift₁Iso_hom_comp_tensorBraiding_hom_shift L K n) Y X
+  have hb := NatTrans.naturality_app (derivedTensorBraiding D).hom (Q.obj K)
+    ((Q.commShiftIso n).inv.app L)
+  dsimp at hb ⊢
+  rw [← reassoc_of% hb, derivedTensorBraiding_hom_app_app_comp_counit, Category.assoc]
+
+/-- Derived tensoring with a fixed right factor commutes with shifts by the
+first-variable comparison. -/
+instance derivedTensorFlipObjCommShift (X : DerivedCategory D) :
+    ((derivedTensor D).flip.obj X).CommShift ℤ where
+  commShiftIso n := ((flipFunctor _ _ _).mapIso (derivedTensorShift₁Iso D n)).app X
+  commShiftIso_zero := by
+    ext Y
+    simp only [CommShift.isoZero_hom_app, flip_obj_map, Iso.app_hom, Functor.mapIso_hom,
+      flipFunctor_map_app_app, derivedTensorShift₁Iso_zero_hom_app_app, flip_obj_obj]
+  commShiftIso_add a b := by
+    exact commShiftIso_add_of_iso _ ((derivedTensorBraiding D).app X)
+      (fun n ↦ ((flipFunctor _ _ _).mapIso (derivedTensorShift₁Iso D n)).app X)
+      (fun n Y ↦ derivedTensorShift₂Iso_hom_app_app_comp_braiding X Y n) a b
+
+/-- The comparison in the first variable is the flipped component of `derivedTensorShift₁Iso`. -/
+lemma commShiftIso_derivedTensor_flip_obj (X : DerivedCategory D) (n : ℤ) :
+    ((derivedTensor D).flip.obj X).commShiftIso n =
+      ((flipFunctor _ _ _).mapIso (derivedTensorShift₁Iso D n)).app X := (rfl)
+
+/-- The derived braiding exchanges the two shift comparisons. -/
+instance derivedTensorBraiding_commShift (X : DerivedCategory D) :
+    NatTrans.CommShift ((derivedTensorBraiding D).app X).hom ℤ where
+  shift_comm n := by
+    ext Y
+    simpa only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Iso.app_hom,
+      commShiftIso_derivedTensor_obj, commShiftIso_derivedTensor_flip_obj, Functor.mapIso_hom,
+      flipFunctor_map_app_app] using derivedTensorShift₂Iso_hom_app_app_comp_braiding X Y n
+
+/-- The derived braiding with a fixed right factor exchanges the two shift comparisons. Its target,
+by definition `(derivedTensor D).flip.flip.obj Y`, is written `(derivedTensor D).obj Y`, which has
+the comparison of shifts in the second variable. -/
+instance derivedTensorBraiding_flipApp_commShift (Y : DerivedCategory D) :
+    NatTrans.CommShift (F₁ := (derivedTensor D).flip.obj Y) (F₂ := (derivedTensor D).obj Y)
+      ((derivedTensorBraiding D).hom.flipApp Y) ℤ where
+  shift_comm n := by
+    ext X
+    simpa only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Iso.app_hom,
+      commShiftIso_derivedTensor_obj, commShiftIso_derivedTensor_flip_obj, Functor.mapIso_hom,
+      flipFunctor_map_app_app] using
+      derivedTensorShift₁Iso_hom_app_app_comp_braiding X Y n
+
+/-- Changing the fixed right factor by any derived morphism respects shifts. -/
+instance _root_.Quiver.Hom.derivedTensor_flip_map_commShift
+    {X Y : DerivedCategory D} (f : X ⟶ Y) :
+    NatTrans.CommShift ((derivedTensor D).flip.map f) ℤ where
+  shift_comm n := by
+    ext Z
+    simpa only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Iso.app_hom,
+      commShiftIso_derivedTensor_flip_obj, Functor.mapIso_hom, flipFunctor_map_app_app,
+      flip_map_app, Functor.comp_map, Functor.comp_obj, whiskeringRight_obj_obj] using
+      (((derivedTensorShift₁Iso D n).hom.app Z).naturality f).symm
+
+local notation "F" => derivedTensor D
+
+/-- On a K-flat first factor the first-variable shift agrees with shifting the
+model of the localized tensor functor. -/
+lemma _root_.CochainComplex.derivedTensor_map_comp_commShiftIso₁_hom
+    (P : CochainComplex D ℤ) [P.IsKFlat] (m : ℤ) :
+    (F).map ((Q.commShiftIso m).hom.app P) ≫ ((F).commShiftIso₁ (Q.obj P) m).hom =
+      (E (P⟦m⟧)).hom ≫ (P.kFlatTensorShiftIso m).hom ≫
+        whiskerRight (E P).inv (shiftFunctor _ m) := by
+  refine Localization.natTrans_ext Q (quasiIso D (.up ℤ)) fun L ↦ ?_
+  rw [← cancel_mono ((((derivedTensorCounit D).app P).app L)⟦m⟧')]
+  simp only [NatTrans.comp_app, commShiftIso₁_hom_app, Category.assoc, whiskerRight_app,
+    commShiftIso_derivedTensor_flip_obj, Iso.app_hom, Functor.mapIso_hom, flipFunctor_map_app_app]
+  have h := ((F).map ((Q.commShiftIso m).hom.app P)).app (Q.obj L) ≫=
+    derivedTensorShift₁Iso_hom_app_app_comp_counit P L m
+  rw [← Iso.app_hom, ← Iso.app_inv, Iso.map_hom_inv_id_app_assoc, Iso.app_hom] at h
+  rw [← leftDerivedTensorObjIsoKFlatTensor_hom_app_Q_comp F (derivedTensorCounit D) P L,
+    ← Functor.map_comp, Iso.inv_hom_id_app_assoc]
+  -- The monoidal tensor of cochain complexes is HomologicalComplex.tensorObj.
+  simpa [CochainComplex.kFlatTensorShiftIso_hom_app_Q, ← Functor.map_comp] using! h
+
+/-- The two shift comparisons of the derived tensor product commute up to `(-1)^(m*n)`. -/
+instance _root_.TauCeti.derivedTensorCommShift₂Int : (F).CommShift₂Int where
+  comm X Y m n := by
+    let := shiftFunctorCommShift (DerivedCategory D) m
+    suffices NatTrans.CommShift ((F).commShiftIso₁ X m).hom ℤ from
+      ((F).commShift_commShiftIso₁_hom_iff X m).mp this Y n
+    obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso X
+    have h := (F).commShiftIso₁_hom_naturality e.hom m
+    have h' := (F).map ((Q.commShiftIso m).hom.app P) ≫= h
+    rw [← Category.assoc, ← Functor.map_comp, ← Category.assoc,
+      CochainComplex.derivedTensor_map_comp_commShiftIso₁_hom, ← IsIso.eq_inv_comp] at h'
+    rw [h']
+    have := P.kFlatTensorShiftIso_commShift m
+    have := NatTrans.CommShift.of_isIso
+      ((F).map ((Q.commShiftIso m).hom.app P ≫ e.hom⟦m⟧')) ℤ
+    infer_instance
+
+end DerivedCategory

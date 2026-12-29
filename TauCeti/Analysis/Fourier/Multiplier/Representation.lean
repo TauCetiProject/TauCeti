@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.Multiplier.Translation
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.MeasureTheory.Function.Lp.Convolution.Representation
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Representing scalar L¹ Fourier multipliers by complex measures
@@ -51,9 +52,7 @@ theorem FourierMultiplierBound.existsUnique_complexMeasure_one
     ∃! ν : ComplexMeasure V, ν.variation.Regular ∧
       ν.variation.real Set.univ ≤ C ∧ m =ᵐ[volume] ν.fourier := by
   have hs := h.scalar_of_bochner
-  obtain ⟨T, hnorm, hT, -⟩ := exists_fourierMultiplier_extension ENNReal.one_ne_top
-    (fun _ ha _ ↦ hs.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (hs.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, -⟩ := hs.exists_continuousLinearMap ENNReal.one_ne_top
   obtain ⟨ν, hreg, hvar, hν⟩ := T.exists_vectorMeasure_convolution_eq
     (T.apply_translateLp_of_fourier ENNReal.one_ne_top
       (fourierMultiplier_apply_schwartz_of_frequency hT))

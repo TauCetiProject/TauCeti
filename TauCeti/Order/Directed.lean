@@ -12,7 +12,9 @@ import Mathlib.Data.ENat.Lattice
 import Mathlib.Data.Set.Card
 
 /-!
-# A directed family in a well-founded order attains its infimum
+# Directed families: cofinal families, and attained infima
+
+A family that is mutually cofinal with a directed family, for a transitive relation, is directed.
 
 In a partial order whose strict order is well founded, a nonempty downward-directed family has a
 least member: a minimal member is below every other member, by directedness. Whenever `sInf`
@@ -29,6 +31,7 @@ member is finite: a member with the fewest elements lies inside every other memb
 
 ## Main results
 
+* `Directed.of_forall_exists`: a family mutually cofinal with a directed family is directed.
 * `Directed.exists_eq_iInf`: a nonempty downward-directed family in a partial order with
   `WellFoundedLT` and an `OrderInfSet` structure attains its infimum.
 * `Directed.exists_eq_iInter_of_finite`: a downward-directed family of sets with a finite member
@@ -36,6 +39,17 @@ member is finite: a member with the fewest elements lies inside every other memb
 -/
 
 public section
+
+/-- A family `g` that is mutually cofinal with a directed family `f`, for a transitive relation, is
+directed. For subsets `s ⊆ t` of a preorder this is `DirectedOn.of_isCofinalFor`. -/
+theorem Directed.of_forall_exists {α : Type*} {r : α → α → Prop} [IsTrans α r] {ι κ : Sort*}
+    {f : ι → α} {g : κ → α} (hf : Directed r f) (hgf : ∀ j, ∃ i, r (g j) (f i))
+    (hfg : ∀ i, ∃ j, r (f i) (g j)) : Directed r g := fun j j' ↦ by
+  obtain ⟨i, hi⟩ := hgf j
+  obtain ⟨i', hi'⟩ := hgf j'
+  obtain ⟨m, him, him'⟩ := hf i i'
+  obtain ⟨n, hn⟩ := hfg m
+  exact ⟨n, _root_.trans hi (_root_.trans him hn), _root_.trans hi' (_root_.trans him' hn)⟩
 
 /-- **A nonempty downward-directed family in a well-founded partial order attains its infimum.**
 

@@ -27,6 +27,8 @@ argument for geodesic completeness.
   with less energy than a geodesic on the same closed interval is shorter.
 * `TauCeti.Manifold.norm_curveVelocityWithin_maximalGeodesic`: the velocity of a maximal geodesic
   has the norm of its initial velocity throughout its interval.
+* `TauCeti.Manifold.norm_curveVelocityWithin_riemannianExp_smul`: the same velocity norm for
+  the radial exponential curve.
 * `TauCeti.Manifold.pathELength_maximalGeodesic`: its directed length from `s` to `t` is its
   initial speed times `ENNReal.ofReal (t - s)`.
 * `TauCeti.Manifold.pathELength_riemannianExp_smul_of_mem_geodesicInterval`: the radial
@@ -34,6 +36,8 @@ argument for geodesic completeness.
   `geodesicInterval`.
 * `TauCeti.Manifold.riemannianEDist_riemannianExp_smul_le`: the intrinsic distance along
   a radial geodesic is bounded by its speed times the elapsed time.
+* `TauCeti.Manifold.riemannianEDist_riemannianExp_le`: the intrinsic distance from `p` to `exp_p v`
+  is at most `‖v‖ₑ`.
 
 ## References
 
@@ -147,6 +151,14 @@ theorem norm_curveVelocityWithin_maximalGeodesic {t : ℝ} (ht : t ∈ geodesicI
     zero_mem_geodesicInterval]
   exact congrArg (fun z : TangentBundle I M ↦ ‖z.snd‖) h.initial_eq
 
+/-- The radial exponential curve has speed `‖v‖` on its maximal geodesic interval. -/
+theorem norm_curveVelocityWithin_riemannianExp_smul {t : ℝ}
+    (ht : t ∈ geodesicInterval I M p v) :
+    ‖curveVelocityWithin I (fun u : ℝ ↦ riemannianExp I M p (u • v))
+      (geodesicInterval I M p v) t‖ = ‖v‖ :=
+  (congrArg (fun c : ℝ → M ↦ ‖curveVelocityWithin I c (geodesicInterval I M p v) t‖)
+    (funext (riemannianExp_smul p v))).trans (norm_curveVelocityWithin_maximalGeodesic ht)
+
 /-- The directed length from `s` to `t` of the maximal geodesic from `p` with initial velocity `v`
 is `‖v‖ * ENNReal.ofReal (t - s)`, and hence is zero when `t < s`. -/
 theorem pathELength_maximalGeodesic {s t : ℝ} (hs : s ∈ geodesicInterval I M p v)
@@ -175,6 +187,15 @@ theorem riemannianEDist_riemannianExp_smul_le {s t : ℝ} (hst : s ≤ t)
     (h.contMDiffOn.mono (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
   exact (riemannianEDist_le_pathELength hsmooth rfl rfl hst).trans_eq
     (pathELength_riemannianExp_smul_of_mem_geodesicInterval hs ht)
+
+/-- The intrinsic distance from `p` to `exp_p v` is at most `‖v‖ₑ`, for every tangent vector `v`
+at `p`. -/
+theorem riemannianEDist_riemannianExp_le (p : M) (v : TangentSpace I p) :
+    riemannianEDist I p (riemannianExp I M p v) ≤ ‖v‖ₑ := by
+  by_cases hv : v ∈ expDomain I M p
+  · simpa using riemannianEDist_riemannianExp_smul_le zero_le_one zero_mem_geodesicInterval
+      (mem_expDomain_iff.1 hv)
+  · simp [hv, riemannianEDist_self]
 
 end TauCeti.Manifold
 

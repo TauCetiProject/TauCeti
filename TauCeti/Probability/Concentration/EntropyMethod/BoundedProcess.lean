@@ -167,22 +167,20 @@ variable [∀ i, IsProbabilityMeasure (Q i)]
 /-- Without centring, the squared resampling drop is controlled by the squared positive parts
 of `x` and the second moments of the negative parts of the independent copy. -/
 theorem sum_lintegral_maxCoord_sum_sub_update_sq_le_posPart [DecidableEq ι]
-    (hL : ∀ i s, MemLp (fun y ↦ y s) 2 (Q i)) (x : ι → T → ℝ) :
+    (hneg : ∀ i s, Integrable (fun y ↦ (y s)⁻ ^ 2) (Q i)) (x : ι → T → ℝ) :
     ∑ i, ∫⁻ y, ENNReal.ofReal
         (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
       ENNReal.ofReal (2 * (maxCoord (∑ i, fun s ↦ (x i s)⁺ ^ 2) +
         maxCoord (∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i))) := by
   obtain ⟨s, hs⟩ := exists_eq_maxCoord (∑ j, x j)
-  have hneg (i : ι) : Integrable (fun y ↦ (y s)⁻ ^ 2) (Q i) := by
-    simpa only [negPart_def] using (hL i s).neg_part.integrable_sq
   have hterm (i : ι) : ∫⁻ y, ENNReal.ofReal
         (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
       ENNReal.ofReal (2 * ((x i s)⁺ ^ 2 + ∫ y, (y s)⁻ ^ 2 ∂Q i)) := by
     have hi : Integrable (fun y ↦ 2 * ((x i s)⁺ ^ 2 + (y s)⁻ ^ 2)) (Q i) :=
-      ((integrable_const _).add (hneg i)).const_mul 2
+      ((integrable_const _).add (hneg i s)).const_mul 2
     have hint : ∫ y, 2 * ((x i s)⁺ ^ 2 + (y s)⁻ ^ 2) ∂Q i =
         2 * ((x i s)⁺ ^ 2 + ∫ y, (y s)⁻ ^ 2 ∂Q i) := by
-      rw [integral_const_mul, integral_add (integrable_const _) (hneg i), integral_const,
+      rw [integral_const_mul, integral_add (integrable_const _) (hneg i s), integral_const,
         probReal_univ, one_smul]
     rw [← hint, ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun y ↦ by positivity)]
     refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
@@ -241,7 +239,8 @@ theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s
     (f := fun x ↦ maxCoord (∑ i, x i)) (V := fun x ↦ 2 * (posProxy x + negProxy Q))
     (by fun_prop) ht
     (by nlinarith) (.of_forall fun x ↦ mul_nonneg zero_le_two (add_nonneg (posProxy_nonneg x) hσ))
-    (.of_forall fun x ↦ sum_lintegral_maxCoord_sum_sub_update_sq_le_posPart hL x)
+    (.of_forall fun x ↦ sum_lintegral_maxCoord_sum_sub_update_sq_le_posPart
+      (fun i s ↦ by simpa only [negPart_def] using (hL i s).neg_part.integrable_sq) x)
     (by simpa only [hV] using hexp.const_mul (exp (t * negProxy Q)))
   have hint' := (integrable_exp_mul_sub_const_iff
     (c := ∫ z, maxCoord (∑ i, z i) ∂(Measure.pi Q))).2 hint

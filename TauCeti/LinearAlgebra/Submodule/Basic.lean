@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.Data.SetLike.Fintype
+import Mathlib.GroupTheory.CosetCover
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.Noetherian.Basic
 
@@ -17,8 +19,11 @@ import Mathlib.RingTheory.Noetherian.Basic
 
 Membership in a submodule splits into membership of the parts scaled by `r` and `1 - r`,
 without requiring `r` to be idempotent. Over a finite semiring, a finite module has finitely many
-submodules (`Submodule.finite_of_finite`), and conversely a module with finitely many submodules
-is finite (`TauCeti.finite_of_finite_submodule`).
+submodules (`Submodule.finite_of_finite`), so finitely many submodules lie below a given finite one
+(`Submodule.finite_subtype_of_le`), and conversely a module with finitely many submodules is finite
+(`TauCeti.finite_of_finite_submodule`). Over an infinite division ring, a vector space with finitely
+many subspaces is spanned by one vector
+(`TauCeti.exists_span_singleton_eq_top_of_finite_submodule`).
 -/
 
 public section
@@ -38,6 +43,14 @@ instance finite_of_finite {R M : Type*} [Semiring R] [Finite R] [AddCommMonoid M
   have : Finite M := Module.finite_of_finite R
   inferInstance
 
+/-- If `Y` has finitely many submodules, for instance if `Y` is a finite module over a finite
+semiring, then finitely many submodules have a given property that forces them to lie in `Y`. -/
+theorem finite_subtype_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (Y : Submodule R M) [Finite (Submodule R Y)] {P : Submodule R M → Prop}
+    (hP : ∀ W, P W → W ≤ Y) : Finite {W // P W} := by
+  have : Finite (Set.Iic Y) := .of_equiv _ Y.mapIic.toEquiv
+  exact .of_injective _ (Subtype.impEmbedding P (· ∈ Set.Iic Y) hP).injective
+
 end Submodule
 
 namespace TauCeti
@@ -47,5 +60,16 @@ theorem finite_of_finite_submodule {K V : Type*} [Semiring K] [Finite K]
     [AddCommMonoid V] [Module K V] [Finite (Submodule K V)] : Finite V := by
   have : IsNoetherian K V := isNoetherian_mk Finite.to_wellFoundedGT
   exact Module.finite_of_finite K
+
+/-- A vector space with finitely many subspaces over an infinite division ring is spanned by one
+vector, since it is not a finite union of proper subspaces. -/
+theorem exists_span_singleton_eq_top_of_finite_submodule (K V : Type*) [DivisionRing K]
+    [Infinite K] [AddCommGroup V] [Module K V] [Finite (Submodule K V)] :
+    ∃ v : V, Submodule.span K {v} = ⊤ := by
+  obtain ⟨⟨_, v, rfl⟩, hv⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ
+    (p := fun U : Set.range fun v : V ↦ Submodule.span K {v} ↦ U.val)
+    (Set.eq_univ_of_forall fun v ↦ Set.mem_iUnion.2
+      ⟨⟨_, v, rfl⟩, Submodule.mem_span_singleton_self v⟩)
+  exact ⟨v, hv⟩
 
 end TauCeti

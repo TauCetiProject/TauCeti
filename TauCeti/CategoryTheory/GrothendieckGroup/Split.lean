@@ -7,9 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.IsoClassModel
 public import TauCeti.CategoryTheory.GrothendieckGroup.ObjectCodeMonoid
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 public import Mathlib.CategoryTheory.Adjunction.Limits
-public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
@@ -65,6 +64,7 @@ isomorphism classes, so that it does not depend on the skeleton used to build it
 * `TauCeti.SplitK0.of_biprod` and `TauCeti.SplitK0.of_eq_zero_of_isZero`: the defining biproduct
   relation and its consequence for a zero object.
 * `TauCeti.SplitK0.exists_eq_sub`: every split-`K₀` class is a difference of two object classes.
+  `TauCeti.SplitK0.exists_eq_sub_of_nonempty` needs only a nonempty category.
 * `TauCeti.SplitK0.AdditiveInvariant.obj_biproduct` and `TauCeti.SplitK0.of_biproduct`: additive
   invariants, and in particular the class map, are additive on finite biproducts.
 * `TauCeti.SplitK0.lift`: the universal property. Biproduct-additive invariants with values
@@ -215,14 +215,16 @@ theorem induction_on {motive : SplitK0 C → Prop} (x : SplitK0 C) (zero : motiv
     (neg : ∀ a, motive a → motive (-a)) : motive x :=
   PresentedK0.induction_on x zero of add neg
 
-/-- Every element of split `K₀` is a difference of the classes of two objects. -/
-theorem exists_eq_sub [HasZeroObject C] (x : SplitK0 C) :
+/-- Every element of split `K₀` of a nonempty category is a difference of the classes of two
+objects. No zero object is needed: `[X] = [X ⊞ X] - [X]`. -/
+theorem exists_eq_sub_of_nonempty [Nonempty C] (x : SplitK0 C) :
     ∃ X Y : C, x = of X - of Y := by
   induction x using induction_on with
   | zero =>
-      exact ⟨0, 0, by simp⟩
+      obtain ⟨X⟩ := ‹Nonempty C›
+      exact ⟨X, X, by simp⟩
   | of X =>
-      exact ⟨X, 0, by simp⟩
+      exact ⟨X ⊞ X, X, by simp⟩
   | add x y hx hy =>
       obtain ⟨X, Y, rfl⟩ := hx
       obtain ⟨X', Y', rfl⟩ := hy
@@ -232,6 +234,12 @@ theorem exists_eq_sub [HasZeroObject C] (x : SplitK0 C) :
   | neg x hx =>
       obtain ⟨X, Y, rfl⟩ := hx
       exact ⟨Y, X, by abel⟩
+
+/-- Every element of split `K₀` is a difference of the classes of two objects. -/
+theorem exists_eq_sub [HasZeroObject C] (x : SplitK0 C) :
+    ∃ X Y : C, x = of X - of Y :=
+  have : Nonempty C := ⟨0⟩
+  exists_eq_sub_of_nonempty x
 
 section HomExt
 
@@ -530,20 +538,8 @@ namespace SplitK0.AdditiveInvariant
 theorem obj_biproduct [HasZeroObject C] {J : Type*} [Fintype J] (f : J → C) [HasBiproduct f] :
     v.obj (⨁ f) = ∑ j, v.obj (f j) := by
   have := hasFiniteBiproducts_of_hasBinaryBiproducts (C := C)
-  revert f
-  refine Fintype.induction_empty_option
-    (P := fun J _ => ∀ (f : J → C) [HasBiproduct f], v.obj (⨁ f) = ∑ j, v.obj (f j))
-    ?_ ?_ ?_ J
-  · intro α β _ e hα f _
-    let : Fintype α := Fintype.ofEquiv β e.symm
-    rw [v.map_iso (biproduct.whiskerEquiv e fun _ => Iso.refl _).symm, hα fun a => f (e a)]
-    exact e.sum_comp fun b => v.obj (f b)
-  · intro f _
-    rw [v.obj_eq_zero_of_isZero ((IsZero.iff_id_eq_zero _).2
-      (biproduct.hom_ext _ _ fun j => j.elim))]
-    simp
-  · intro α _ ih f _
-    rw [v.map_iso (biproductOptionIso f), v.map_biprod, ih, Fintype.sum_option]
+  exact apply_biproduct_eq_sum v.obj v.map_iso (fun _ ↦ v.obj_eq_zero_of_isZero)
+    (fun X Y _ ↦ v.map_biprod X Y) f
 
 end SplitK0.AdditiveInvariant
 

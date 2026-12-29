@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
-public import TauCeti.CategoryTheory.Comma.Adjunction
+public import TauCeti.CategoryTheory.Comma.Adjunction.Preadditive
 public import TauCeti.CategoryTheory.Comma.Reflection.Indecomposable
 public import TauCeti.CategoryTheory.Skeletal
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
@@ -50,6 +50,18 @@ noncomputable def commaSinkReflection [HasKernels B] : Comma F (𝟭 B) ⥤ Comm
 /-- Transpose the structure map back and reflect at the source. -/
 noncomputable def commaSourceReflection [HasCokernels B] : Comma G (𝟭 A) ⥤ Comma F (𝟭 B) :=
   adj.commaEquivalence.inverse ⋙ cokernelFunctor F
+
+-- The functor bodies are opaque to importing modules. These equations let the Hom
+-- bijections use composition without exposing either implementation.
+/-- Sink reflection factors through kernel reflection and transposition. -/
+theorem commaSinkReflection_def [HasKernels B] :
+    adj.commaSinkReflection = kernelFunctor F ⋙ adj.commaEquivalence.functor :=
+  (rfl)
+
+/-- Source reflection factors through transposition and cokernel reflection. -/
+theorem commaSourceReflection_def [HasCokernels B] :
+    adj.commaSourceReflection = adj.commaEquivalence.inverse ⋙ cokernelFunctor F :=
+  (rfl)
 
 /-- Sink reflection transposes the kernel inclusion. -/
 theorem commaSinkReflection_obj [HasKernels B] (X : Comma F (𝟭 B)) :
@@ -234,6 +246,16 @@ end
 variable {A B : Type*} [Category* A] [Category* B] [Preadditive A] [Preadditive B]
     [HasBinaryProducts A] [HasBinaryProducts B] {G : B ⥤ A} {F : A ⥤ B}
     [F.Additive] [G.Additive] (adj : G ⊣ F)
+
+/-- Sink reflection across additive adjoints is additive. -/
+instance commaSinkReflection_additive [HasKernels B] : adj.commaSinkReflection.Additive := by
+  rw [commaSinkReflection]
+  infer_instance
+
+/-- Source reflection across additive adjoints is additive. -/
+instance commaSourceReflection_additive [HasCokernels B] : adj.commaSourceReflection.Additive := by
+  rw [commaSourceReflection]
+  infer_instance
 
 /-- Sink reflection preserves indecomposability at normal epimorphisms. -/
 theorem indecomposable_commaSinkReflection_obj [HasKernels B]

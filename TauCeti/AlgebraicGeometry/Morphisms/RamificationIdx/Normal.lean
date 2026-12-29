@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationIdx.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # Ramification indices at points with discrete valuation local rings
@@ -21,7 +22,7 @@ image point is not the generic point, `𝔪_{f(x)} 𝒪_{X,x} = 𝔪_x ^ e` with
 `e = ramificationIdxAt f x`. When `𝒪_{Y,f(x)}` is also a discrete valuation ring (for instance when
 `Y` is locally Noetherian and normal and
 `f x` has codimension one), `e` is the ramification index of the extension of discrete valuation
-rings (Stacks, Definition 15.113.1 (09E4)).
+rings (Stacks, Definition 15.114.1 (09E4)).
 
 ## Main results
 
@@ -34,7 +35,7 @@ rings (Stacks, Definition 15.113.1 (09E4)).
 
 ## References
 
-* [Stacks Project, Definition 15.113.1](https://stacks.math.columbia.edu/tag/09E4).
+* [Stacks Project, Definition 15.114.1](https://stacks.math.columbia.edu/tag/09E4).
 * Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
   `9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0):
@@ -71,7 +72,7 @@ locally Noetherian normal integral scheme `X`, for a dominant `f : X ⟶ Y` to a
 `f x` not of coheight zero, the local ring `𝒪_{X,x}` is a discrete valuation ring and
 `𝔪_{f(x)} 𝒪_{X,x} = 𝔪_x ^ e` with `e = ramificationIdxAt f x`. When `𝒪_{Y,f(x)}` is also a
 discrete valuation ring, `e` is the ramification index of the extension `𝒪_{Y,f(x)} → 𝒪_{X,x}` of
-Stacks, Definition 15.113.1 (09E4). -/
+Stacks, Definition 15.114.1 (09E4). -/
 @[stacks 09E4 "the ramification index of the stalk extension"]
 theorem map_maximalIdeal_eq_pow_ramificationIdxAt [IsDominant f] [IsIntegral X] [IsReduced Y]
     [IsLocallyNoetherian X] [IsNormalScheme X] (x : X) (hx : coheight x = 1)

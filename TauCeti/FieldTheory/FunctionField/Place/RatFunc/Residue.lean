@@ -33,6 +33,8 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 * `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible`: at the place of a monic irreducible `q`,
   the local factor of a function `f` regular and nonvanishing there is
   `Res(q, f.num) / Res(q, f.denom)`.
+* `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible_X` computes the norm of the
+  coordinate at a finite place away from the origin as the signed constant term.
 * `TauCeti.Place.coe_normResidueOrOne_infty`: at the place at infinity, the local factor of a
   function of degree `0` is the leading coefficient of its numerator.
 -/
@@ -173,5 +175,21 @@ theorem normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic {A B : k[X]
     exact mt (ord_infty_polyUnit_div_polyUnit_eq_zero_iff hA.ne_zero hB.ne_zero).mp h
 
 end Place
+
+open Place in
+/-- At the closed point of a monic irreducible polynomial away from the origin,
+the norm of the coordinate is the signed constant term. -/
+theorem Place.coe_normResidueOrOne_adicOfIrreducible_X {k : Type*} [Field k]
+    {q : k[X]} (hq : Irreducible q) (hm : q.Monic)
+    (h0 : ¬ q ∣ X) :
+    ((adicOfIrreducible hq).normResidueOrOne
+      (Units.mk0 (RatFunc.X : RatFunc k) RatFunc.X_ne_zero) : k) =
+      (-1) ^ q.natDegree * q.coeff 0 := by
+  rw [coe_normResidueOrOne_adicOfIrreducible hq hm
+    (by simpa using h0) (by simpa [isUnit_iff_dvd_one] using hq.not_isUnit)]
+  rw [Units.val_mk0, RatFunc.num_X, RatFunc.denom_X]
+  have h := resultant_X_pow_right q q.natDegree 1 le_rfl
+  rw [pow_one] at h
+  simpa using h
 
 end TauCeti

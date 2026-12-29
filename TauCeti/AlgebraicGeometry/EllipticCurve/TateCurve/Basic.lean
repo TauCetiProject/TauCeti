@@ -9,6 +9,9 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
+public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.RingTheory.HahnSeries.Inverse
 
 /-!
 # The Tate curve over `ℤ⟦q⟧`
@@ -34,6 +37,8 @@ The formal invariants are those of the Tate curve as an elliptic curve over the 
 
 * `TauCeti.divisorSumSeries k`: the series `s_k(q) = ∑_{n ≥ 1} σ_k(n) qⁿ` in `ℤ⟦q⟧`.
 * `TauCeti.tateCurve`: the Tate curve, a Weierstrass curve over `ℤ⟦q⟧`.
+* `TauCeti.tateCurveLaurent R`: the Tate curve over the Laurent series ring `R⸨q⸩` of a
+  commutative ring `R`. It is elliptic.
 
 ## Main results
 
@@ -52,6 +57,9 @@ The formal invariants are those of the Tate curve as an elliptic curve over the 
   holomorphy at the cusp (`∉ Set.range (algebraMap ℤ⟦q⟧ ℤ⸨q⸩)`).
 * `TauCeti.exists_tateCurve_j_eq`: over `ℤ⸨q⸩` the Tate curve is elliptic and
   `j = q⁻¹ · J(q)` with `J ∈ ℤ⟦q⟧` and `J = 1 + 744 q + ⋯`.
+* `TauCeti.exists_tateCurveLaurent_j_eq` and `TauCeti.order_tateCurveLaurent_j`: the same shape of
+  `j` over `R⸨q⸩` for every commutative ring `R`, and its simple pole when `R` is nontrivial.
+* `TauCeti.expand_mul_tateCurveLaurent_j`: `j(q ^ (p * d)) = j(q ^ d) ^ p` in characteristic `p`.
 
 ## References
 
@@ -276,6 +284,159 @@ theorem exists_tateCurve_j_eq :
       LaurentSeries.coe_algebraMap]
     simp only [map_mul, map_pow]
     ring
+
+/-! ### The Tate curve over `R⸨q⸩` -/
+
+section Laurent
+
+variable (R : Type*) [CommRing R]
+
+/-- The Tate curve `Tate(q)` over the Laurent series ring `R⸨q⸩`: the Tate curve over `ℤ⸨q⸩` with
+its coefficients mapped to `R`. -/
+noncomputable def tateCurveLaurent : WeierstrassCurve R⸨X⸩ :=
+  (tateCurve.baseChange ℤ⸨X⸩).map (HahnSeries.mapRingHom (Int.castRingHom R))
+
+/-- The defining formula for `tateCurveLaurent`. -/
+theorem tateCurveLaurent_def : tateCurveLaurent R =
+    (tateCurve.baseChange ℤ⸨X⸩).map (HahnSeries.mapRingHom (Int.castRingHom R)) := (rfl)
+
+/-- The Tate curve over `R⸨q⸩` is the image of the formal Tate curve under
+`ℤ⟦q⟧ → R⟦q⟧ ⊆ R⸨q⸩`. -/
+theorem tateCurveLaurent_eq_map : tateCurveLaurent R =
+    tateCurve.map ((HahnSeries.ofPowerSeries ℤ R).comp (map (Int.castRingHom R))) := by
+  rw [tateCurveLaurent, WeierstrassCurve.baseChange, WeierstrassCurve.map_map]
+  congr 1
+  refine RingHom.ext fun f ↦ ?_
+  simp only [RingHom.comp_apply, LaurentSeries.coe_algebraMap, HahnSeries.mapRingHom_apply,
+    HahnSeries.map_ofPowerSeries]
+
+/-- The Tate curve over `R⸨q⸩` is elliptic, since it is so over `ℤ⸨q⸩`. -/
+instance isElliptic_tateCurveLaurent : (tateCurveLaurent R).IsElliptic := by
+  rw [tateCurveLaurent]
+  infer_instance
+
+@[simp] theorem tateCurveLaurent_a₁ : (tateCurveLaurent R).a₁ = 1 := by
+  simp [tateCurveLaurent_eq_map]
+
+@[simp] theorem tateCurveLaurent_a₂ : (tateCurveLaurent R).a₂ = 0 := by
+  simp [tateCurveLaurent_eq_map]
+
+@[simp] theorem tateCurveLaurent_a₃ : (tateCurveLaurent R).a₃ = 0 := by
+  simp [tateCurveLaurent_eq_map]
+
+/-- The coefficient `a₄` over `R⸨q⸩` is the image of the formal coefficient. -/
+@[simp]
+theorem tateCurveLaurent_a₄ :
+    (tateCurveLaurent R).a₄ = (map (Int.castRingHom R) tateCurve.a₄ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_a₄, RingHom.comp_apply]
+
+/-- The coefficient `a₆` over `R⸨q⸩` is the image of the formal coefficient. -/
+@[simp]
+theorem tateCurveLaurent_a₆ :
+    (tateCurveLaurent R).a₆ = (map (Int.castRingHom R) tateCurve.a₆ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_a₆, RingHom.comp_apply]
+
+/-- The invariant `c₄` over `R⸨q⸩` is the image of the formal invariant. -/
+@[simp]
+theorem tateCurveLaurent_c₄ :
+    (tateCurveLaurent R).c₄ = (map (Int.castRingHom R) tateCurve.c₄ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_c₄, RingHom.comp_apply]
+
+/-- The invariant `c₆` over `R⸨q⸩` is the image of the formal invariant. -/
+@[simp]
+theorem tateCurveLaurent_c₆ :
+    (tateCurveLaurent R).c₆ = (map (Int.castRingHom R) tateCurve.c₆ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_c₆, RingHom.comp_apply]
+
+/-- The discriminant over `R⸨q⸩` is the image of the formal discriminant. -/
+@[simp]
+theorem tateCurveLaurent_Δ :
+    (tateCurveLaurent R).Δ = (map (Int.castRingHom R) tateCurve.Δ : R⟦X⟧) := by
+  rw [tateCurveLaurent_eq_map, WeierstrassCurve.map_Δ, RingHom.comp_apply]
+
+variable {R} in
+/-- The Tate curve over Laurent series is compatible with ring homomorphisms `R → S`. -/
+@[simp]
+theorem map_tateCurveLaurent {S : Type*} [CommRing S] (f : R →+* S) :
+    (tateCurveLaurent R).map (HahnSeries.mapRingHom f) = tateCurveLaurent S := by
+  rw [tateCurveLaurent, WeierstrassCurve.map_map, ← HahnSeries.mapRingHom_comp,
+    RingHom.ext_int (f.comp (Int.castRingHom R)) (Int.castRingHom S), tateCurveLaurent]
+
+variable {R} in
+/-- The `j`-invariant `j(q)` of the Tate curve is compatible with ring homomorphisms `R → S`. -/
+@[simp]
+theorem mapRingHom_tateCurveLaurent_j {S : Type*} [CommRing S] (f : R →+* S) :
+    HahnSeries.mapRingHom f (tateCurveLaurent R).j = (tateCurveLaurent S).j := by
+  simp only [← WeierstrassCurve.map_j, map_tateCurveLaurent]
+
+/-- **`j(q) = 1 / q + 744 + ⋯` over every commutative ring**: over `R⸨q⸩` the `j`-invariant of the
+Tate curve is `q⁻¹ · J(q)` for a power series `J ∈ R⟦q⟧` with `J = 1 + 744 q + ⋯`. -/
+theorem exists_tateCurveLaurent_j_eq :
+    ∃ J : R⟦X⟧, constantCoeff J = 1 ∧ coeff 1 J = 744 ∧
+      (tateCurveLaurent R).j = HahnSeries.single (-1) 1 * (J : R⸨X⸩) := by
+  obtain ⟨J, hJ₀, hJ₁, hJ⟩ := exists_tateCurve_j_eq
+  refine ⟨J.map (Int.castRingHom R), ?_, by simp [hJ₁], ?_⟩
+  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply, hJ₀,
+      map_one]
+  · simp only [tateCurveLaurent, WeierstrassCurve.map_j]
+    rw [hJ, map_mul, HahnSeries.mapRingHom_single, map_one, HahnSeries.mapRingHom_apply,
+      HahnSeries.map_ofPowerSeries]
+
+/-- The coefficient of `q⁻¹` in `j(q)` is `1`. -/
+@[simp]
+theorem coeff_neg_one_tateCurveLaurent_j : (tateCurveLaurent R).j.coeff (-1) = 1 := by
+  obtain ⟨J, hJ₀, -, hJ⟩ := exists_tateCurveLaurent_j_eq R
+  rw [hJ, HahnSeries.coeff_single_mul]
+  simp [coeff_coe, hJ₀]
+
+/-- The constant coefficient of `j(q)` is `744`. -/
+@[simp]
+theorem coeff_zero_tateCurveLaurent_j : (tateCurveLaurent R).j.coeff 0 = 744 := by
+  obtain ⟨J, -, hJ₁, hJ⟩ := exists_tateCurveLaurent_j_eq R
+  rw [hJ, HahnSeries.coeff_single_mul]
+  simp [coeff_coe, hJ₁]
+
+/-- Over a nontrivial ring `j(q)` has a simple pole at `q = 0`. -/
+@[simp]
+theorem order_tateCurveLaurent_j [Nontrivial R] : (tateCurveLaurent R).j.order = -1 := by
+  obtain ⟨J, -, -, hJ⟩ := exists_tateCurveLaurent_j_eq R
+  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero (by simp)) ?_
+  rw [HahnSeries.le_order_iff_forall
+    (by rintro h; simpa [h] using coeff_neg_one_tateCurveLaurent_j R)]
+  intro i hi
+  rw [hJ, HahnSeries.coeff_single_mul, coeff_coe, ite_eq_left (by omega), mul_zero]
+
+/-- The leading coefficient of `j(q)` is `1`. -/
+@[simp]
+theorem leadingCoeff_tateCurveLaurent_j : (tateCurveLaurent R).j.leadingCoeff = 1 := by
+  nontriviality R
+  rw [HahnSeries.leadingCoeff_eq, order_tateCurveLaurent_j, coeff_neg_one_tateCurveLaurent_j]
+
+/-- **The Frobenius identity** `j(q ^ (p * d)) = j(q ^ d) ^ p` in characteristic `p`. -/
+theorem expand_mul_tateCurveLaurent_j (p : ℕ+) [ExpChar R p] (d : ℕ+) :
+    LaurentSeries.expand R (p * d) (tateCurveLaurent R).j =
+      LaurentSeries.expand R d (tateCurveLaurent R).j ^ (p : ℕ) := by
+  rw [← LaurentSeries.mapRingHom_frobenius_expand, ← LaurentSeries.expand_expand,
+    LaurentSeries.mapRingHom_expand, LaurentSeries.mapRingHom_expand, mapRingHom_tateCurveLaurent_j]
+
+/-- The iterated Frobenius identity `j(q ^ (p ^ a * d)) = j(q ^ d) ^ (p ^ a)` in
+characteristic `p`. -/
+theorem expand_pow_mul_tateCurveLaurent_j (p : ℕ+) [ExpChar R p] (a : ℕ) (d : ℕ+) :
+    LaurentSeries.expand R (p ^ a * d) (tateCurveLaurent R).j =
+      LaurentSeries.expand R d (tateCurveLaurent R).j ^ (p : ℕ) ^ a := by
+  induction a with
+  | zero => simp
+  | succ a ih => rw [pow_succ', mul_assoc, expand_mul_tateCurveLaurent_j, ih, ← pow_mul, pow_succ]
+
+/-- Over a field `1 / j(q)`, which has order `1`, starts with `q`: its coefficient of `q` is `1`. -/
+@[simp]
+theorem coeff_one_inv_tateCurveLaurent_j (K : Type*) [Field K] :
+    ((tateCurveLaurent K).j⁻¹).coeff 1 = 1 := by
+  have h : ((tateCurveLaurent K).j⁻¹).order = 1 := by simp
+  rw [← h, ← HahnSeries.leadingCoeff_eq, HahnSeries.leadingCoeff_inv,
+    leadingCoeff_tateCurveLaurent_j, inv_one]
+
+end Laurent
 
 end TauCeti
 

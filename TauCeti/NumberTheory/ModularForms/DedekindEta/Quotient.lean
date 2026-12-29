@@ -13,6 +13,7 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.Analysis.Complex.UpperHalfPlane.Sqrt
+import TauCeti.Basic.Complex.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -282,18 +283,23 @@ theorem etaQuotient_apply (N : ℕ) (r : ℕ → ℤ) (τ : ℂ) :
     etaQuotient N r τ = ∏ δ ∈ N.divisors, η (δ * τ) ^ r δ :=
   (rfl)
 
+/-- The eta quotient with a single exponent `e`, at the divisor `δ` of `N`, is `η(δ τ) ^ e`. -/
+theorem etaQuotient_single {N δ : ℕ} (hδ : δ ∈ N.divisors) (e : ℤ) (τ : ℂ) :
+    etaQuotient N (Pi.single δ e) τ = η (δ * τ) ^ e := by
+  rw [etaQuotient_apply, Finset.prod_eq_single_of_mem δ hδ
+    fun d _ hd ↦ by rw [Pi.single_eq_of_ne hd, zpow_zero], Pi.single_eq_same]
+
 /-- An eta quotient does not vanish on the upper half-plane. -/
 theorem etaQuotient_ne_zero (N : ℕ) (r : ℕ → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
     etaQuotient N r τ ≠ 0 :=
-  Finset.prod_ne_zero_iff.2 fun δ hδ ↦ zpow_ne_zero _ <| _root_.ModularForm.eta_ne_zero <| by
-    simpa using mul_pos (Nat.cast_pos.2 (Nat.pos_of_mem_divisors hδ)) hτ
+  Finset.prod_ne_zero_iff.2 fun _ hδ ↦ zpow_ne_zero _ <| _root_.ModularForm.eta_ne_zero <|
+    Complex.im_natCast_mul_pos (Nat.pos_of_mem_divisors hδ) hτ
 
 /-- An eta quotient is complex differentiable at every point of the upper half-plane. -/
 theorem differentiableAt_etaQuotient (N : ℕ) (r : ℕ → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
     DifferentiableAt ℂ (etaQuotient N r) τ := by
   refine DifferentiableAt.fun_finsetProd fun δ hδ ↦ ?_
-  have hδτ : 0 < ((δ : ℂ) * τ).im := by
-    simpa using mul_pos (Nat.cast_pos.2 (Nat.pos_of_mem_divisors hδ)) hτ
+  have hδτ := Complex.im_natCast_mul_pos (Nat.pos_of_mem_divisors hδ) hτ
   exact ((_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hδτ).comp τ
     (differentiableAt_id.const_mul _)).zpow
       (Or.inl (_root_.ModularForm.eta_ne_zero hδτ))

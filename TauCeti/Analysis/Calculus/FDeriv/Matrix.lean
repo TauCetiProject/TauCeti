@@ -42,7 +42,8 @@ differentiability of a rectangular matrix field `M : E → Matrix κ ι 𝕜` al
 differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVecCLM`
 (`Matrix.differentiableWithinAt_mulVecCLM`, `Matrix.differentiableAt_mulVecCLM`,
 `Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
-matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
+matrix-vector product with a differentiable vector field
+(`Matrix.differentiableWithinAt_mulVec`, `Matrix.differentiableAt_mulVec`),
 whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
 Differentiability of a matrix-valued function of two variables at a point gives
 differentiability of its entries in each variable separately
@@ -56,6 +57,12 @@ self-adjoint part `(X + Xᴴ) / 2` of a matrix are smooth real-linear functions 
 entries of a matrix in the real vector space of Hermitian matrices are real-linear functions of
 it, hence their own derivatives (`Matrix.hasFDerivAt_selfAdjoint_apply`), so the matrix of these
 derivatives in a direction `H` is `H` (`Matrix.of_fderiv_selfAdjoint_apply_eq`).
+
+Differentiability (at a point or globally) passes from a matrix-valued map to its entries,
+trace, and determinant (`DifferentiableAt.matrix_elem`, `Differentiable.matrix_elem`,
+`DifferentiableAt.matrix_trace`, `Differentiable.matrix_trace`, `DifferentiableAt.matrix_det`,
+`Differentiable.matrix_det`), the counterparts of Mathlib's `Continuous.matrix_elem`,
+`Continuous.matrix_trace` and `Continuous.matrix_det`.
 
 Over a complete nontrivially normed field, a family of finite matrices `y ↦ M y` induces a
 differentiable family of continuous linear maps `y ↦ (Matrix.toLin' (M y)).toContinuousLinearMap`
@@ -126,13 +133,24 @@ theorem differentiableAt_mulVecCLM {κ : Type*} [Finite κ]
     differentiableWithinAt_mulVecCLM fun i j ↦ (hM i j).differentiableWithinAt
 
 /-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
+differentiable within `s` at `x`, then `y ↦ M y *ᵥ v y` is differentiable within `s` at `x`. -/
+theorem differentiableWithinAt_mulVec {κ : Type*} [Finite κ]
+    {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {s : Set E} {x : E}
+    (hM : ∀ i j, DifferentiableWithinAt 𝕜 (fun y ↦ M y i j) s x)
+    (hv : DifferentiableWithinAt 𝕜 v s x) :
+    DifferentiableWithinAt 𝕜 (fun y ↦ M y *ᵥ v y) s x := by
+  cases nonempty_fintype κ
+  simpa only [mulVecCLM_apply] using (differentiableWithinAt_mulVecCLM hM).clm_apply hv
+
+/-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
 differentiable at `x`, then `y ↦ M y *ᵥ v y` is differentiable at `x`. -/
 theorem differentiableAt_mulVec {κ : Type*} [Finite κ]
     {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {x : E}
     (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x) (hv : DifferentiableAt 𝕜 v x) :
-    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x := by
-  cases nonempty_fintype κ
-  simpa only [mulVecCLM_apply] using (differentiableAt_mulVecCLM hM).clm_apply hv
+    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x :=
+  differentiableWithinAt_univ.mp <|
+    differentiableWithinAt_mulVec (fun i j ↦ (hM i j).differentiableWithinAt)
+      hv.differentiableWithinAt
 
 /-- **Directional product rule for `mulVec`.** If every entry of `M : E → Matrix κ ι 𝕜` and the
 vector field `v` are differentiable at `x`, then the derivative of `y ↦ M y *ᵥ v y` in the
@@ -325,6 +343,60 @@ theorem of_fderiv_selfAdjoint_apply_eq [Finite n] (A H : selfAdjoint.submodule �
       Function.comp_apply, entryLinearMap_apply]
 
 end Matrix
+
+section
+
+variable {𝕜 E α m n : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- An entry of a matrix-valued map differentiable at `x` is differentiable at `x`. -/
+theorem DifferentiableAt.matrix_elem [NormedAddCommGroup α] [NormedSpace 𝕜 α]
+    {M : E → Matrix m n α} {x : E} (hM : DifferentiableAt 𝕜 M x) (i : m) (j : n) :
+    DifferentiableAt 𝕜 (fun y ↦ M y i j) x := by
+  simpa [Function.comp_def] using
+    (Matrix.entryContinuousLinearMap 𝕜 α i j).differentiableAt.comp x hM
+
+/-- An entry of a differentiable matrix-valued map is differentiable. -/
+theorem Differentiable.matrix_elem [NormedAddCommGroup α] [NormedSpace 𝕜 α]
+    {M : E → Matrix m n α} (hM : Differentiable 𝕜 M) (i : m) (j : n) :
+    Differentiable 𝕜 fun x ↦ M x i j :=
+  fun x ↦ (hM x).matrix_elem i j
+
+/-- The trace of a square-matrix-valued map differentiable at `x` is differentiable at `x`. -/
+@[fun_prop]
+theorem DifferentiableAt.matrix_trace [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Fintype n]
+    {M : E → Matrix n n α} {x : E} (hM : DifferentiableAt 𝕜 M x) :
+    DifferentiableAt 𝕜 (fun y ↦ (M y).trace) x := by
+  simp_rw [Matrix.trace, Matrix.diag_apply]
+  exact DifferentiableAt.fun_sum fun i _ ↦ hM.matrix_elem i i
+
+/-- The trace of a differentiable square-matrix-valued map is differentiable. -/
+@[fun_prop]
+theorem Differentiable.matrix_trace [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Fintype n]
+    {M : E → Matrix n n α} (hM : Differentiable 𝕜 M) :
+    Differentiable 𝕜 fun x ↦ (M x).trace :=
+  fun x ↦ (hM x).matrix_trace
+
+/-- The determinant of a square-matrix-valued map differentiable at `x` is differentiable
+at `x`. -/
+@[fun_prop]
+theorem DifferentiableAt.matrix_det [NormedCommRing α] [NormedAlgebra 𝕜 α] [Fintype n]
+    [DecidableEq n] {M : E → Matrix n n α} {x : E} (hM : DifferentiableAt 𝕜 M x) :
+    DifferentiableAt 𝕜 (fun y ↦ (M y).det) x := by
+  simp_rw [Matrix.det_apply']
+  refine DifferentiableAt.fun_sum fun σ _ ↦ ?_
+  have hp : DifferentiableAt 𝕜 (fun y ↦ ∏ i, M y (σ i) i) x :=
+    (HasFDerivAt.finsetProd (u := Finset.univ) (g := fun i y ↦ M y (σ i) i) fun i _ ↦
+      (hM.matrix_elem (σ i) i).hasFDerivAt).differentiableAt
+  exact hp.const_mul ((Equiv.Perm.sign σ : ℤ) : α)
+
+/-- The determinant of a differentiable square-matrix-valued map is differentiable. -/
+@[fun_prop]
+theorem Differentiable.matrix_det [NormedCommRing α] [NormedAlgebra 𝕜 α] [Fintype n]
+    [DecidableEq n] {M : E → Matrix n n α} (hM : Differentiable 𝕜 M) :
+    Differentiable 𝕜 fun x ↦ (M x).det :=
+  fun x ↦ (hM x).matrix_det
+
+end
 
 open Matrix Topology in
 /-- If `g = M *ᵥ f + b` near `x` for a constant matrix `M` and a constant vector `b`, and `f` has

@@ -34,10 +34,15 @@ differential.
 ## Main results
 
 * `CochainComplex.isZero_X_of_notMem_Icc`: the terms vanish outside the bounding interval.
+* `CochainComplex.finite_setOf_not_isZero_X`: a strictly bounded complex has only finitely many
+  nonzero terms.
 * `CochainComplex.isZero_homology_of_notMem_Icc`: the cohomology vanishes outside the
   bounding interval.
 * `CochainComplex.isStrictlyLE_of_epi`: a strict upper bound passes along a morphism which is an
   epimorphism in each degree.
+* `CochainComplex.isStrictlyLE_extend_embeddingUpNat`: the extension by zero to `ℤ` of a complex
+  indexed by `ℕ` that is zero above degree `n` is strictly bounded above by `n`;
+  `CochainComplex.isZero_extend_embeddingUpNat_X`: its terms outside `0, …, n` are zero.
 * `CochainComplex.d_eq_zero_of_isStrictlyLE`: the differentials of a complex strictly bounded
   above by `n` vanish out of degrees `≥ n`.
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
@@ -79,6 +84,13 @@ theorem isZero_X_of_notMem_Icc (K : CochainComplex A ℤ) (a b : ℤ) [K.IsStric
   obtain h | h : n < a ∨ b < n := by simp only [Finset.mem_Icc] at hn; omega
   exacts [K.isZero_of_isStrictlyGE a n h, K.isZero_of_isStrictlyLE b n h]
 
+/-- A strictly bounded cochain complex has only finitely many nonzero terms. -/
+theorem finite_setOf_not_isZero_X (K : CochainComplex A ℤ) (a b : ℤ) [K.IsStrictlyGE a]
+    [K.IsStrictlyLE b] : {n | ¬IsZero (K.X n)}.Finite :=
+  (Finset.Icc a b).finite_toSet.subset fun _ hn ↦ by
+    by_contra h
+    exact hn (K.isZero_X_of_notMem_Icc a b h)
+
 /-- The homology of a cochain complex is zero outside any interval supplied by its cohomological
 bounds. -/
 theorem isZero_homology_of_notMem_Icc (K : CochainComplex A ℤ) (a b : ℤ) [K.IsGE a]
@@ -92,6 +104,24 @@ strictly bounded above by `n` is strictly bounded above by `n`. -/
 theorem isStrictlyLE_of_epi {K L : CochainComplex A ℤ} (f : K ⟶ L) [∀ i, Epi (f.f i)] (n : ℤ)
     [K.IsStrictlyLE n] : L.IsStrictlyLE n :=
   (L.isStrictlyLE_iff n).2 fun i hi ↦ (K.isZero_of_isStrictlyLE n i hi).of_epi (f.f i)
+
+/-- The extension by zero to `ℤ` of a cochain complex that is zero above degree `n` is strictly
+bounded above by `n`. -/
+theorem isStrictlyLE_extend_embeddingUpNat [HasZeroObject A] {K : CochainComplex A ℕ} {n : ℕ}
+    (hK : ∀ i, n < i → IsZero (K.X i)) :
+    IsStrictlyLE (K.extend ComplexShape.embeddingUpNat) n := by
+  refine (isStrictlyLE_iff _ _).2 fun i hi ↦ ?_
+  lift i to ℕ using by omega
+  exact (hK i (by omega)).of_iso (K.extendXIso ComplexShape.embeddingUpNat rfl)
+
+/-- The extension by zero to `ℤ` of a cochain complex that is zero above degree `n` is zero in the
+negative degrees and in the degrees above `n`. -/
+theorem isZero_extend_embeddingUpNat_X [HasZeroObject A] {K : CochainComplex A ℕ} {n : ℕ}
+    (hK : ∀ i, n < i → IsZero (K.X i)) {m : ℤ} (hm : m < 0 ∨ n < m) :
+    IsZero ((K.extend ComplexShape.embeddingUpNat).X m) :=
+  have := isStrictlyLE_extend_embeddingUpNat hK
+  isZero_X_of_notMem_Icc (K.extend ComplexShape.embeddingUpNat) 0 n
+    (by rw [Finset.mem_Icc]; omega)
 
 /-- The differentials of a cochain complex strictly bounded above by `n` vanish out of every
 degree `i ≥ n`, since their target is zero or they are zero by the shape of the complex. -/

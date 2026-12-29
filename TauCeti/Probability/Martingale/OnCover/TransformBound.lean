@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover.OneSplitApproximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Basic.ENNReal.Approximation
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Transferring finite one-split transform bounds
@@ -68,10 +68,10 @@ theorem eLpNorm_scalarTransform_le_of_oneSplit
     have : SigmaFinite (μ.trim (ℱ.le j)) :=
       sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hL
-  refine ENNReal.le_of_forall_ne_zero_le_add_mul (K := 1 + (C : ℝ≥0∞)) (by simp) fun δ hδ ↦ ?_
+  refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := 1 + (C : ℝ≥0∞)) (by simp) fun ε hε ↦ ?_
   obtain ⟨s, N, P, g, w, t, hs, hμs, hP, -, htN, hoff, hwB, hgP, hw0, hw,
     herr, -, -⟩ := hf.exists_oneSplitPartitions_eLpNorm_scalarTransform_sub_lt
-      hp hp' hlevels hv0 hv hB hδ
+      hp hp' hlevels hv0 hv hB (ENNReal.ofReal_pos.2 hε).ne'
   have hg := (herr (Fin.last n)).1
   have hT := (herr (Fin.last n)).2
   simp only [Fin.val_last, htN] at hg hT

@@ -10,9 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Standard
 
@@ -56,10 +56,16 @@ holds in characteristic two, where `q` is not determined by its polar form.
   its polar form on vectors with coordinates in `R`.
 * `QuadraticForm.baseChangeForm_algHom_comp`, `QuadraticForm.polar_baseChangeForm_algHom_comp`:
   `q_A` and its polar form are natural in the `R`-algebra `A`.
+* `QuadraticForm.det_polar_comp_eq_map_det`: a map which carries polar values along a ring map `φ`
+  carries Gram determinants along `φ`.
+* `QuadraticForm.isAltMod_transpose_mul_coefficientMatrix_mul_sub_iff`: `P` carries `q` to `q'`
+  exactly when `Pᵀ M' P - M` is alternating.
 * `QuadraticForm.baseChangeForm_map_mulVec`: a matrix carrying `q` to `q'` over `R` carries `q_A`
   to `q'_A` over every `R`-algebra `A`.
 * `QuadraticForm.baseChangeForm_map_mulVec_of_algHom`: a matrix carrying `q_A` to `q'_A` over `A`
   carries `q_B` to `q'_B` after mapping along `A →ₐ[R] B`.
+* `QuadraticForm.eq_baseChangeForm_of_coefficientMatrix_map`: `q_A` is the form whose coefficients
+  are the images of those of `q`.
 * `QuadraticForm.baseChangeForm_zero`, `QuadraticForm.baseChangeForm_add`,
   `QuadraticForm.baseChangeForm_sum` and `QuadraticForm.baseChangeForm_proj`: `q ↦ q_A` is
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
@@ -237,30 +243,20 @@ theorem polar_baseChangeForm_algHom_comp (q : QuadraticForm R (ι → R)) {A B :
   have h : φ ∘ x + φ ∘ y = φ ∘ (x + y) := funext fun i ↦ (map_add φ (x i) (y i)).symm
   simp only [QuadraticMap.polar, h, baseChangeForm_algHom_comp, map_sub]
 
-/-- **A matrix carrying `q` to `q'` over `R` does so over every `R`-algebra.** If `q'(P x) = q(x)`
-for every `x ∈ R^ι`, then `q'_A(P x) = q_A(x)` for every `x ∈ A^ι`, with `P` read in `A`. -/
-theorem baseChangeForm_map_mulVec {κ : Type*} [Fintype κ] [LinearOrder κ]
-    {q : QuadraticForm R (ι → R)} {q' : QuadraticForm R (κ → R)} {P : Matrix κ ι R}
-    (hP : ∀ x, q' (P *ᵥ x) = q x) (A : Type*) [CommRing A] [Algebra R A] (x : ι → A) :
-    baseChangeForm q' A (P.map (algebraMap R A) *ᵥ x) = baseChangeForm q A x := by
-  set M := coefficientMatrix q (Pi.basisFun R ι)
-  set M' := coefficientMatrix q' (Pi.basisFun R κ)
-  have hR : Matrix.IsAltMod ⊥ (Pᵀ * M' * P - M) := by
-    rw [Matrix.isAltMod_bot_iff]
-    intro y
-    have h1 := hP y
-    rw [← baseChangeForm_self q', ← baseChangeForm_self q, baseChangeForm_apply,
-      baseChangeForm_apply] at h1
-    simp only [Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id] at h1
-    rw [Matrix.sub_mulVec, dotProduct_sub, Matrix.dotProduct_transpose_mul_mul_mulVec, h1,
-      sub_self]
-  have hA := (Matrix.isAltMod_bot_iff _).mp
-    (hR.map (algebraMap R A) (by rw [Ideal.map_bot])) x
-  rw [Matrix.map_sub _ (map_sub (algebraMap R A)), Matrix.map_mul, Matrix.map_mul,
-    Matrix.transpose_map, Matrix.sub_mulVec, dotProduct_sub,
-    Matrix.dotProduct_transpose_mul_mul_mulVec, sub_eq_zero] at hA
-  rw [baseChangeForm_apply, baseChangeForm_apply]
-  exact hA
+/-- **Gram determinants of polar forms along a ring map.** If `g` carries the polar values of `Q` to
+those of `Q'` along a ring map `φ`, it carries the Gram determinant of a family `v` for `Q` to that
+of `g ∘ v` for `Q'`. -/
+theorem det_polar_comp_eq_map_det {A B M N F κ : Type*} [CommRing A] [CommRing B]
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module B N] [FunLike F A B]
+    [RingHomClass F A B] [Fintype κ] [DecidableEq κ] {Q : QuadraticForm A M}
+    {Q' : QuadraticForm B N} (φ : F) {g : M → N}
+    (h : ∀ x y, QuadraticMap.polar Q' (g x) (g y) = φ (QuadraticMap.polar Q x y)) (v : κ → M) :
+    (Matrix.of fun i j ↦ QuadraticMap.polar Q' (g (v i)) (g (v j))).det =
+      φ (Matrix.of fun i j ↦ QuadraticMap.polar Q (v i) (v j)).det := by
+  rw [← RingHom.coe_coe φ, RingHom.map_det]
+  congr 1
+  ext i j
+  simp [h]
 
 /-- The form with the coefficients of `q + q'` is the sum of the forms with the coefficients of
 `q` and of `q'`. -/
@@ -332,6 +328,44 @@ theorem baseChangeForm_baseChangeForm (q : QuadraticForm R (ι → R)) (A B : Ty
   ext x
   rw [baseChangeForm_apply, baseChangeForm_apply, coefficientMatrix_baseChangeForm, Matrix.map_map,
     ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
+
+/-- A form over `A` whose coefficients are the images of those of `q` is `q_A`. -/
+theorem eq_baseChangeForm_of_coefficientMatrix_map {q : QuadraticForm R (ι → R)} {A : Type*}
+    [CommRing A] [Algebra R A] {q' : QuadraticForm A (ι → A)}
+    (h : (coefficientMatrix q (Pi.basisFun R ι)).map (algebraMap R A) =
+      coefficientMatrix q' (Pi.basisFun A ι)) : q' = baseChangeForm q A := by
+  ext x
+  rw [baseChangeForm_apply, h, ← baseChangeForm_self q', baseChangeForm_apply, baseChangeForm_self,
+    Algebra.algebraMap_self]
+  simp only [RingHom.coe_id, Matrix.map_id]
+
+/-- **Isometries in terms of coefficient matrices**: for `M` and `M'` the coefficient matrices of
+`q` and `q'`, a matrix `P` satisfies `q'(P x) = q(x)` for all `x` exactly when `Pᵀ M' P - M` is
+alternating. Nothing is assumed of `2`. -/
+theorem isAltMod_transpose_mul_coefficientMatrix_mul_sub_iff {κ : Type*} [Fintype κ]
+    [LinearOrder κ] {q : QuadraticForm R (ι → R)} {q' : QuadraticForm R (κ → R)}
+    {P : Matrix κ ι R} :
+    Matrix.IsAltMod ⊥ (Pᵀ * coefficientMatrix q' (Pi.basisFun R κ) * P -
+      coefficientMatrix q (Pi.basisFun R ι)) ↔ ∀ x, q' (P *ᵥ x) = q x := by
+  rw [Matrix.isAltMod_bot_iff]
+  refine forall_congr' fun x ↦ ?_
+  conv_rhs => rw [← baseChangeForm_self q', ← baseChangeForm_self q]
+  rw [baseChangeForm_apply, baseChangeForm_apply, Algebra.algebraMap_self, RingHom.coe_id,
+    Matrix.map_id, Matrix.map_id, Matrix.sub_mulVec, dotProduct_sub,
+    Matrix.dotProduct_transpose_mul_mul_mulVec, sub_eq_zero]
+
+/-- **A matrix carrying `q` to `q'` over `R` does so over every `R`-algebra.** If `q'(P x) = q(x)`
+for every `x ∈ R^ι`, then `q'_A(P x) = q_A(x)` for every `x ∈ A^ι`, with `P` read in `A`. -/
+theorem baseChangeForm_map_mulVec {κ : Type*} [Fintype κ] [LinearOrder κ]
+    {q : QuadraticForm R (ι → R)} {q' : QuadraticForm R (κ → R)} {P : Matrix κ ι R}
+    (hP : ∀ x, q' (P *ᵥ x) = q x) (A : Type*) [CommRing A] [Algebra R A] (x : ι → A) :
+    baseChangeForm q' A (P.map (algebraMap R A) *ᵥ x) = baseChangeForm q A x := by
+  have hA := (isAltMod_transpose_mul_coefficientMatrix_mul_sub_iff.mpr hP).map (algebraMap R A)
+    (by rw [Ideal.map_bot])
+  rw [Matrix.map_sub _ (map_sub (algebraMap R A)), Matrix.map_mul, Matrix.map_mul,
+    Matrix.transpose_map, ← coefficientMatrix_baseChangeForm,
+    ← coefficientMatrix_baseChangeForm] at hA
+  exact isAltMod_transpose_mul_coefficientMatrix_mul_sub_iff.mp hA x
 
 /-- **An isometry over `A` stays one along an algebra map.** If `Q` over `A` carries `q_A` to
 `q'_A`, `q'_A(Q x) = q_A(x)`, then its image along `φ : A →ₐ[R] B` carries `q_B` to `q'_B`. -/

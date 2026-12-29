@@ -13,12 +13,13 @@ import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space
 `E`, and let `Γ` be a set of covectors of `M`, typically a closed cone of nonzero covectors. A
-*distribution density* on `M` is a continuous linear functional `T` on the compactly supported
-smooth functions `TauCeti.BundleTest I ℝ (Bundle.Trivial M ℝ)`. These are the objects that are
-pushed forward along smooth maps (`TauCeti.BundleTest.cutoffPushforwardCLM`,
+*distribution density* on `M` is a continuous real-linear functional `T` on the compactly supported
+smooth functions `TauCeti.BundleTest I ℝ (Bundle.Trivial M ℝ)`, with values in a field `𝕜` between
+`ℝ` and `ℂ`; for `𝕜 = ℂ` these are the complex distribution densities. These are the objects that
+are pushed forward along smooth maps (`TauCeti.BundleTest.cutoffPushforwardCLM`,
 `TauCeti.BundleTest.pushforward`) and tensored (`TauCeti.BundleTest.tensorProduct`). This file
 defines Hörmander's space `𝓓'_Γ` of the distribution densities on `M` whose wave front set lies in
-`Γ` (`TauCeti.BundleTest.DensityWaveFrontSpace Γ`), with its *normal topology*.
+`Γ` (`TauCeti.BundleTest.DensityWaveFrontSpace 𝕜 Γ`), with its *normal topology*.
 
 As for scalar distributions (`TauCeti.BundleDistribution.ScalarWaveFrontSpace`), the topology is
 read in charts, and both are instances of the space `TauCeti.BundleTest.ChartWaveFrontSpace` of
@@ -50,6 +51,8 @@ for instance the locality of continuity in the charts
 * `TauCeti.BundleTest.densityChartReadings`: these readings, bundled.
 * `TauCeti.BundleTest.DensityWaveFrontSpace`: the space `𝓓'_Γ` of distribution densities with
   its normal topology.
+* `TauCeti.BundleTest.DensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub`:
+  continuity into `𝓓'_Γ` is local on `M`.
 
 ## References
 
@@ -75,6 +78,7 @@ open BundleDistribution
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-! ### Readings in the preferred charts -/
 
@@ -82,39 +86,39 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 distribution `φ ↦ T (φ ∘ c_α)` on the target of `c_α`, the test function `φ` being extended by zero
 through the chart. It is the component along `1` of `T` in the chart `c_α` and the trivial frame
 (`Bundle.Trivialization.chartComponent`). -/
-def densityReading (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+def densityReading (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
     𝓓'(⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩, ℂ) :=
   (trivializationAt ℝ (Trivial M ℝ) α).chartComponent (scalarDensityChart I α)
     (contMDiffOn_baseSetChart _ α) (by simp) T 1
 
-theorem densityReading_def (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+theorem densityReading_def (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
     densityReading T α = (trivializationAt ℝ (Trivial M ℝ) α).chartComponent
       (scalarDensityChart I α) (contMDiffOn_baseSetChart _ α) (by simp) T 1 :=
   (rfl)
 
 @[simp]
 theorem densityReading_zero (α : M) :
-    densityReading (0 : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) α = 0 :=
+    densityReading (0 : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) α = 0 :=
   Trivialization.chartComponent_zero _ _ _ _ _
 
 @[simp]
-theorem densityReading_add (S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+theorem densityReading_add (S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
     densityReading (S + T) α = densityReading S α + densityReading T α :=
   Trivialization.chartComponent_add _ _ _ _ _ _ _
 
 @[simp]
-theorem densityReading_sub (S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+theorem densityReading_sub (S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
     densityReading (S - T) α = densityReading S α - densityReading T α :=
   Trivialization.chartComponent_sub _ _ _ _ _ _ _
 
 @[simp]
-theorem densityReading_smul (a : ℝ) (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
-    densityReading (a • T) α = (a : ℂ) • densityReading T α :=
+theorem densityReading_smul (a : 𝕜) (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
+    densityReading (a • T) α = algebraMap 𝕜 ℂ a • densityReading T α :=
   Trivialization.chartComponent_smul _ _ _ _ _ _ _
 
 /-- If a distribution density `S` on `M` vanishes on a set `O`, its reading in the preferred chart
 `c_α` vanishes on every open set `B` of the chart target which `c_α` reads in `O`. -/
-theorem restrictCLM_densityReading_eq_zero {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ}
+theorem restrictCLM_densityReading_eq_zero {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜}
     {O : Set M} (hS : IsVanishingOn ⇑S O) (α : M) {B : Opens E}
     (hB : ∀ w ∈ B, w ∈ (scalarDensityChart I α).target ∧ (scalarDensityChart I α).symm w ∈ O) :
     (Distribution.restrictCLM (densityReading S α) : 𝓓'(B, ℂ)) = 0 := by
@@ -129,7 +133,7 @@ theorem restrictCLM_densityReading_eq_zero {S : BundleTest I ℝ (Trivial M ℝ)
 
 /-- **A distribution density is determined by its readings in the preferred charts**: two
 distribution densities whose readings agree in every preferred chart are equal. -/
-theorem eq_of_forall_densityReading_eq {S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ}
+theorem eq_of_forall_densityReading_eq {S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜}
     (h : ∀ α, densityReading S α = densityReading T α) : S = T := by
   refine sub_eq_zero.1 (DFunLike.coe_injective ((dsupport_eq_empty_iff _).1
     (eq_empty_of_forall_notMem fun α ↦ notMem_dsupport_iff.2 ⟨_,
@@ -142,7 +146,7 @@ theorem eq_of_forall_densityReading_eq {S T : BundleTest I ℝ (Trivial M ℝ) �
     have hφ := congrArg (fun R ↦ R φ) (h α)
     simp only [densityReading_def, Trivialization.chartComponent_apply] at hφ
     simpa [Trivialization.chartDistributionCLM_apply_apply, sub_eq_zero] using
-      Complex.ofReal_injective hφ
+      (algebraMap 𝕜 ℂ).injective hφ
   exact (Trivialization.isVanishingOn_of_isVanishingOn_chartDistributionCLM _
     (contMDiffOn_baseSetChart _ α) (by simp) (contMDiffOn_baseSetChart_symm _ α)
     (scalarDensityChart I α).open_target hloc).mono fun x hx ↦
@@ -152,7 +156,7 @@ theorem eq_of_forall_densityReading_eq {S T : BundleTest I ℝ (Trivial M ℝ) �
 density `T` in the preferred chart at `α` lies in the reading there of the wave front set of
 `T`. -/
 theorem waveFrontSet_densityReading_subset_chartCone
-    (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+    (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
     (densityReading T α).waveFrontSet ⊆ chartCone I (waveFrontSet I T) α := by
   rintro ⟨z, ζ⟩ hp
   obtain ⟨hz, hζ, -⟩ := Distribution.mem_waveFrontSet_iff.1 hp
@@ -181,36 +185,58 @@ theorem waveFrontSet_densityReading_subset_chartCone
 
 /-! ### The space `𝓓'_Γ` -/
 
-variable (I) in
+variable (I 𝕜) in
 /-- The **readings of distribution densities in the preferred charts**
 (`TauCeti.BundleTest.densityReading`), which define the normal topology of
 `TauCeti.BundleTest.DensityWaveFrontSpace`. -/
-def densityChartReadings : ChartReadings I ℝ (Trivial M ℝ) where
+def densityChartReadings : ChartReadings I ℝ (Trivial M ℝ) 𝕜 where
   read α :=
     { toFun T := densityReading T α
       map_add' S T := densityReading_add S T α
-      map_smul' a T := by
-        ext φ
-        simp [Complex.real_smul] }
+      map_smul' a T := densityReading_smul a T α }
   waveFrontSet_read_subset := waveFrontSet_densityReading_subset_chartCone
   eq_of_forall_read_eq := eq_of_forall_densityReading_eq
 
 @[simp]
-theorem densityChartReadings_read (α : M) (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) :
-    (densityChartReadings I).read α T = densityReading T α :=
+theorem densityChartReadings_read (α : M) (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) :
+    (densityChartReadings I 𝕜).read α T = densityReading T α :=
   (rfl)
 
 @[simp]
 theorem densityReading_sum {ι : Type*} (s : Finset ι)
-    (T : ι → BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+    (T : ι → BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (α : M) :
     densityReading (∑ i ∈ s, T i) α = ∑ i ∈ s, densityReading (T i) α :=
-  map_sum ((densityChartReadings I).read α) T s
+  map_sum ((densityChartReadings I 𝕜).read α) T s
 
-/-- **Hörmander's space `𝓓'_Γ`** of the distribution densities on `M` whose wave front set lies in
-`Γ`, with the *normal topology*: the coarsest topology for which the readings in the preferred
-charts (`TauCeti.BundleTest.densityReading`) are continuous into the Euclidean spaces `𝓓'_{Γ_α}`
-of the chart targets (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`). -/
+variable (𝕜) in
+/-- **Hörmander's space `𝓓'_Γ`** of the distribution densities on `M` with values in `𝕜` whose wave
+front set lies in `Γ`, with the *normal topology*: the coarsest topology for which the readings in
+the preferred charts (`TauCeti.BundleTest.densityReading`) are continuous into the Euclidean spaces
+`𝓓'_{Γ_α}` of the chart targets (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`). -/
 abbrev DensityWaveFrontSpace (Γ : Set (CotangentBundle I M)) : Type _ :=
-  ChartWaveFrontSpace (densityChartReadings I) Γ
+  ChartWaveFrontSpace (densityChartReadings I 𝕜) Γ
+
+/-- **Continuity into `𝓓'_Γ` is local on `M`.** A map `f` into the space `𝓓'_Γ` of distribution
+densities is continuous when, near every point of `M`, it differs from a continuous map `g` by
+distribution densities which vanish on a fixed neighbourhood of that point. -/
+theorem DensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub {X : Type*}
+    [TopologicalSpace X] {Γ : Set (CotangentBundle I M)} {f : X → DensityWaveFrontSpace 𝕜 Γ}
+    (h : ∀ x : M, ∃ O ∈ 𝓝 x, ∃ g : X → DensityWaveFrontSpace 𝕜 Γ, Continuous g ∧
+      ∀ a, IsVanishingOn ⇑((f a).toFunctional - (g a).toFunctional) O) : Continuous f := by
+  refine ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM fun α z hz ↦ ?_
+  obtain ⟨O, hO, g, hg, hfg⟩ := h ((scalarDensityChart I α).symm z)
+  -- On the part `B` of the chart target read in the interior of `O`, the readings of `f a` and of
+  -- `g a` agree.
+  let B : Opens E := ⟨(scalarDensityChart I α).target ∩ (scalarDensityChart I α).symm ⁻¹'
+    interior O, (scalarDensityChart I α).isOpen_inter_preimage_symm isOpen_interior⟩
+  refine ⟨B, ⟨hz, mem_interior_iff_mem_nhds.2 hO⟩, inter_subset_left, ?_⟩
+  refine ((TauCeti.WaveFrontSpace.restrictCLM (Ω' := B) subset_rfl).continuous.comp
+    ((ChartWaveFrontSpace.readingCLM α).continuous.comp hg)).congr
+      fun a ↦ TauCeti.WaveFrontSpace.ext ?_
+  have h0 := restrictCLM_densityReading_eq_zero (hfg a) α (B := B)
+    fun w hw ↦ ⟨hw.1, interior_subset hw.2⟩
+  rw [densityReading_sub, map_sub, sub_eq_zero] at h0
+  simpa only [Function.comp_apply, TauCeti.WaveFrontSpace.toDistribution_restrictCLM,
+    ChartWaveFrontSpace.toDistribution_readingCLM, densityChartReadings_read] using h0.symm
 
 end TauCeti.BundleTest

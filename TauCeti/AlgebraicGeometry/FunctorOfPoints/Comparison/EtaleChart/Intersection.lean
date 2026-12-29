@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Separated
 
 /-!
 # Restricting étale charts, and the intersection of two charts
@@ -97,14 +98,6 @@ section inter
 
 variable (a : EtaleChart F d) (b : EtaleChart F n)
 
-/-- The inclusion `R_a ⟶ R_a ⊗[k] R_b`, the first injection of the coproduct. -/
-private abbrev inl : a.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
-  (CommAlgCat.binaryCofan a.R b.R).inl
-
-/-- The inclusion `R_b ⟶ R_a ⊗[k] R_b`, the second injection of the coproduct. -/
-private abbrev inr : b.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
-  (CommAlgCat.binaryCofan a.R b.R).inr
-
 variable {a b} (J : Ideal (a.R ⊗[k] b.R))
 
 /-- The quotient map `R_a ⊗[k] R_b ⟶ (R_a ⊗[k] R_b) ⧸ J`. -/
@@ -115,7 +108,8 @@ private abbrev quot : CommAlgCat.of k (a.R ⊗[k] b.R) ⟶ CommAlgCat.of k (a.R 
 `R_a ⊗[k] R_b` makes them agree exactly when it kills `J`. -/
 private def IsEqIdeal : Prop :=
   ∀ ⦃B : CommAlgCat.{u} k⦄ (f : CommAlgCat.of k (a.R ⊗[k] b.R) ⟶ B),
-    F.map f.op.op (F.map (inl a b).op.op a.pt) = F.map f.op.op (F.map (inr a b).op.op b.pt) ↔
+    F.map f.op.op (F.map (tensorInl a b).op.op a.pt) =
+        F.map f.op.op (F.map (tensorInr a b).op.op b.pt) ↔
       ∀ t ∈ J, f t = 0
 
 variable {J}
@@ -123,7 +117,8 @@ variable {J}
 /-- Over `(R_a ⊗[k] R_b) ⧸ J` the images of the points of `a` and `b` agree. -/
 private lemma map_inl_quot_comp (hJ : IsEqIdeal J) {B : CommAlgCat.{u} k}
     (χ : CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) ⟶ B) :
-    F.map (inl a b ≫ quot J ≫ χ).op.op a.pt = F.map (inr a b ≫ quot J ≫ χ).op.op b.pt := by
+    F.map (tensorInl a b ≫ quot J ≫ χ).op.op a.pt =
+      F.map (tensorInr a b ≫ quot J ≫ χ).op.op b.pt := by
   have h := (hJ (quot J)).2 fun t ht ↦ by simpa using Ideal.Quotient.eq_zero_iff_mem.2 ht
   simp only [op_comp, Functor.map_comp_apply] at h ⊢
   rw [h]
@@ -131,13 +126,15 @@ private lemma map_inl_quot_comp (hJ : IsEqIdeal J) {B : CommAlgCat.{u} k}
 /-- A map out of `(R_a ⊗[k] R_b) ⧸ J` is determined by the image of the point of `b`. -/
 private lemma quot_ext (hJ : IsEqIdeal J) {B : CommAlgCat.{u} k}
     {χ χ' : CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) ⟶ B}
-    (h : F.map χ.op.op (F.map (inr a b ≫ quot J).op.op b.pt) =
-      F.map χ'.op.op (F.map (inr a b ≫ quot J).op.op b.pt)) : χ = χ' := by
-  have hb : inr a b ≫ quot J ≫ χ = inr a b ≫ quot J ≫ χ' := b.map_injective
-    (show F.map (inr a b ≫ quot J ≫ χ).op.op b.pt = F.map (inr a b ≫ quot J ≫ χ').op.op b.pt by
+    (h : F.map χ.op.op (F.map (tensorInr a b ≫ quot J).op.op b.pt) =
+      F.map χ'.op.op (F.map (tensorInr a b ≫ quot J).op.op b.pt)) : χ = χ' := by
+  have hb : tensorInr a b ≫ quot J ≫ χ = tensorInr a b ≫ quot J ≫ χ' := b.map_injective
+    (show F.map (tensorInr a b ≫ quot J ≫ χ).op.op b.pt =
+        F.map (tensorInr a b ≫ quot J ≫ χ').op.op b.pt by
       simpa using h)
-  have ha : inl a b ≫ quot J ≫ χ = inl a b ≫ quot J ≫ χ' := a.map_injective
-    (show F.map (inl a b ≫ quot J ≫ χ).op.op a.pt = F.map (inl a b ≫ quot J ≫ χ').op.op a.pt by
+  have ha : tensorInl a b ≫ quot J ≫ χ = tensorInl a b ≫ quot J ≫ χ' := a.map_injective
+    (show F.map (tensorInl a b ≫ quot J ≫ χ).op.op a.pt =
+        F.map (tensorInl a b ≫ quot J ≫ χ').op.op a.pt by
       rw [map_inl_quot_comp hJ, map_inl_quot_comp hJ]
       simpa using h)
   rw [← cancel_epi (quot J)]
@@ -146,39 +143,39 @@ private lemma quot_ext (hJ : IsEqIdeal J) {B : CommAlgCat.{u} k}
 /-- The points of `F` coming from the common image of the points of `a` and `b` in
 `F((R_a ⊗[k] R_b) ⧸ J)` are those of `a.locus ⊓ b.locus`. -/
 private lemma range_quot (hJ : IsEqIdeal J) :
-    Subfunctor.range (yonedaEquiv.symm (F.map (inr a b ≫ quot J).op.op b.pt)) =
+    Subfunctor.range (yonedaEquiv.symm (F.map (tensorInr a b ≫ quot J).op.op b.pt)) =
       a.locus ⊓ b.locus := by
   ext ⟨⟨B⟩⟩ x
   simp only [Subfunctor.range_obj, Set.mem_range, yonedaEquiv_symm_app_apply,
     Subfunctor.min_obj, Set.mem_inter_iff, mem_locus_obj_iff]
   constructor
   · rintro ⟨χ, rfl⟩
-    refine ⟨⟨inl a b ≫ quot J ≫ χ.unop, ?_⟩, ⟨inr a b ≫ quot J ≫ χ.unop, by simp⟩⟩
+    refine ⟨⟨tensorInl a b ≫ quot J ≫ χ.unop, ?_⟩, ⟨tensorInr a b ≫ quot J ≫ χ.unop, by simp⟩⟩
     rw [map_inl_quot_comp hJ]
     simp
   · -- Maps out of `R_a` and `R_b` carrying the points to `x` come from a map out of the
     -- tensor product that kills `J`.
     rintro ⟨⟨φ, hφ⟩, ⟨ψ, hψ⟩⟩
     obtain ⟨χ₀, h₁, h₂⟩ : { χ₀ : CommAlgCat.of k (a.R ⊗[k] b.R) ⟶ B //
-        inl a b ≫ χ₀ = φ ∧ inr a b ≫ χ₀ = ψ } :=
+        tensorInl a b ≫ χ₀ = φ ∧ tensorInr a b ≫ χ₀ = ψ } :=
       Limits.BinaryCofan.IsColimit.desc' (CommAlgCat.binaryCofanIsColimit a.R b.R) φ ψ
     have hker := (hJ χ₀).1 (by simp only [← Functor.map_comp_apply, ← op_comp, h₁, h₂, hφ, hψ])
     let χ : CommAlgCat.of k (a.R ⊗[k] b.R ⧸ J) ⟶ B :=
       CommAlgCat.quotientLift (A := CommAlgCat.of k (a.R ⊗[k] b.R)) χ₀ hker
     have hχ : quot J ≫ χ = χ₀ :=
       CommAlgCat.quotientMk_comp_quotientLift (A := CommAlgCat.of k (a.R ⊗[k] b.R)) χ₀ hker
-    have h : (inr a b ≫ quot J) ≫ χ = ψ := by simp only [Category.assoc, hχ, h₂]
+    have h : (tensorInr a b ≫ quot J) ≫ χ = ψ := by simp only [Category.assoc, hχ, h₂]
     rw [← h] at hψ
     refine ⟨χ.op, ?_⟩
     -- `yonedaEquiv_symm_app_apply` does not fire on the goal left by `refine ⟨χ.op, ?_⟩`, so
     -- unfold the application of `yonedaEquiv.symm` by definition.
-    change F.map χ.op.op (F.map (inr a b ≫ quot J).op.op b.pt) = x
+    change F.map χ.op.op (F.map (tensorInr a b ≫ quot J).op.op b.pt) = x
     simpa only [op_comp, Functor.map_comp_apply] using hψ
 
 /-- The common image of the points of `a` and `b` in `F((R_a ⊗[k] R_b) ⧸ J)` gives an open
 immersion onto `a.locus ⊓ b.locus`. -/
 private lemma isOpenImmersion_quot (hJ : IsEqIdeal J) :
-    IsOpenImmersion (yonedaEquiv.symm (F.map (inr a b ≫ quot J).op.op b.pt)) :=
+    IsOpenImmersion (yonedaEquiv.symm (F.map (tensorInr a b ≫ quot J).op.op b.pt)) :=
   ⟨fun X f f' h ↦ Quiver.Hom.unop_inj (quot_ext hJ (χ := f.unop) (χ' := f'.unop)
       (by simpa using h)),
     range_quot hJ ▸ a.isOpenSubfunctor_locus.inf b.isOpenSubfunctor_locus⟩
@@ -197,11 +194,11 @@ theorem exists_locus_eq_inf
     ∃ (R' : CommAlgCat.{u} k) (g : b.R ⟶ R')
       (hg : IsOpenImmersion (yonedaEquiv.symm (F.map g.op.op b.pt))),
       (b.restrict g hg).locus = a.locus ⊓ b.locus := by
-  obtain ⟨J, hJ⟩ := Functor.isSeparated_iff.1 hF (A := CommAlgCat.of k (a.R ⊗[k] b.R))
-    (F.map (inl a b).op.op a.pt) (F.map (inr a b).op.op b.pt)
+  obtain ⟨J, hJ⟩ := isSeparated_opOp_comp_iff.1 hF (A := CommAlgCat.of k (a.R ⊗[k] b.R))
+    (F.map (tensorInl a b).op.op a.pt) (F.map (tensorInr a b).op.op b.pt)
   have hJ' : IsEqIdeal (a := a) (b := b) J := fun _ f ↦ by
     simpa [le_iff_mem_imp_mem] using hJ f
-  exact ⟨_, inr a b ≫ quot J, isOpenImmersion_quot hJ', by
+  exact ⟨_, tensorInr a b ≫ quot J, isOpenImmersion_quot hJ', by
     rw [locus_eq_range, restrict_pt]
     exact range_quot hJ'⟩
 

@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.Operations
 The evaluation lemma for `MeasureTheory.VectorMeasure.mapRangeL`, the vector measure obtained by
 applying a continuous linear map to the values of a vector measure, together with same-set
 idempotence of `MeasureTheory.VectorMeasure.restrict` and the fact that a restriction to a
-measurable set is pushed forward from the subtype. A vector measure all of whose values lie in
+set is pushed forward from the subtype. A vector measure all of whose values lie in
 a submodule is also a vector measure with values in that submodule
 (`MeasureTheory.VectorMeasure.codRestrict`); this is how a vector measure with separable range is
 regarded as a measure in a separable space.
@@ -22,8 +22,11 @@ regarded as a measure in a separable space.
 
 * `MeasureTheory.VectorMeasure.mapRangeL_apply`: `mapRangeL f v s = f (v s)`.
 * `MeasureTheory.VectorMeasure.restrict_idem`: `(v.restrict s).restrict s = v.restrict s`.
-* `MeasureTheory.VectorMeasure.exists_map_subtypeVal_eq_restrict`: for measurable `s`, the
-  restriction `v.restrict s` is the push-forward of a vector measure on the subtype `s`.
+* `MeasureTheory.VectorMeasure.exists_map_subtypeVal_eq_restrict`: the restriction
+  `v.restrict s` is the push-forward of a vector measure on the subtype `s`.
+* `MeasureTheory.VectorMeasure.apply_eq_apply_image_of_map_eq_restrict`: if `ν.map e` is the
+  restriction of `v` to a measurable set containing the range of a measurable embedding `e`, then
+  `ν s = v (e '' s)` for every `s`.
 * `MeasureTheory.VectorMeasure.codRestrict`: a vector measure with values in a submodule `p`,
   regarded as a `p`-valued vector measure, with the elimination lemma
   `MeasureTheory.VectorMeasure.mapRange_codRestrict` and
@@ -46,18 +49,18 @@ theorem restrict_idem (v : VectorMeasure α M) (s : Set α) :
   · rw [restrict_restrict v hs hs, Set.inter_self]
   · simp [restrict_not_measurable, hs]
 
-/-- The restriction of a vector measure to a measurable set `s` is the push-forward along the
-inclusion of `s` of a vector measure on the subtype `s`. -/
-theorem exists_map_subtypeVal_eq_restrict (v : VectorMeasure α M) {s : Set α}
-    (hs : MeasurableSet s) : ∃ ν : VectorMeasure s M, ν.map ((↑) : s → α) = v.restrict s := by
-  rcases isEmpty_or_nonempty s with hempty | ⟨⟨x₀⟩⟩
-  · refine ⟨0, ?_⟩
-    rw [map_zero, Set.isEmpty_coe_sort.1 hempty, restrict_empty]
+/-- The restriction of a vector measure to a set `s` is the push-forward along the inclusion of `s`
+of a vector measure on the subtype `s`. If `s` is not measurable, both measures are zero. -/
+theorem exists_map_subtypeVal_eq_restrict (v : VectorMeasure α M) (s : Set α) :
+    ∃ ν : VectorMeasure s M, ν.map ((↑) : s → α) = v.restrict s := by
+  by_cases hs : MeasurableSet s
+  swap
+  · exact ⟨0, by rw [map_zero, restrict_not_measurable _ hs]⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, by rw [map_zero, restrict_empty]⟩
   -- Read `v.restrict s` on the subtype through a measurable map `g : α → s` that is the identity
   -- on `s`.
-  classical
-  let g : α → s := fun x => if h : x ∈ s then ⟨x, h⟩ else x₀
-  have hg : Measurable g := Measurable.dite (f := id) measurable_id measurable_const hs
+  obtain ⟨g, hg, hgs⟩ := hs.exists_measurable_proj hne
   have hval : Measurable ((↑) : s → α) := measurable_subtypeVal
   refine ⟨(v.restrict s).map g, ?_⟩
   ext t ht
@@ -65,7 +68,24 @@ theorem exists_map_subtypeVal_eq_restrict (v : VectorMeasure α M) {s : Set α}
     restrict_apply _ hs ht]
   congr 1
   ext x
-  by_cases hx : x ∈ s <;> simp [g, hx]
+  by_cases hx : x ∈ s
+  · have hgx : g x = ⟨x, hx⟩ := hgs ⟨x, hx⟩
+    simp [hx, hgx]
+  · simp [hx]
+
+/-- If the push-forward of `ν` along a measurable embedding `e` is the restriction of `v` to a
+measurable set `t` containing the range of `e`, then `ν` gives every set `s` the value that `v`
+gives its image `e '' s`. -/
+theorem apply_eq_apply_image_of_map_eq_restrict {β : Type*} [MeasurableSpace β]
+    {ν : VectorMeasure α M} {v : VectorMeasure β M} {e : α → β} {t : Set β}
+    (he : MeasurableEmbedding e) (ht : MeasurableSet t) (hrange : Set.range e ⊆ t)
+    (h : ν.map e = v.restrict t) (s : Set α) : ν s = v (e '' s) := by
+  by_cases hs : MeasurableSet s
+  · have hs' := he.measurableSet_image.2 hs
+    have h' := congr($h (e '' s))
+    rwa [map_apply _ he.measurable hs', he.injective.preimage_image, restrict_apply _ ht hs',
+      Set.inter_eq_left.2 ((Set.image_subset_range e s).trans hrange)] at h'
+  · rw [not_measurable _ hs, not_measurable _ (mt he.measurableSet_image.1 hs)]
 
 end
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Submersion
 import TauCeti.Algebra.Module.ZLattice.Scaling
-import TauCeti.Analysis.Normed.Module.Cone
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Continuity of the pullback along a surjective linear map in the normal topology
@@ -30,7 +30,7 @@ This file proves that the pullback is continuous for the normal topologies of H�
 
 for every cone `Γ` of nonzero covectors over `Ω'`, closed in `Ω' × (E' \ {0})`. Since `Aᵀ` is
 injective, no conormal condition on `Γ` is needed, unlike for the restriction
-`TauCeti.WaveFrontSpace.pullbackInlCLM` (Brouder, Dang and Hélein, Theorem 6.3, for a linear
+`TauCeti.WaveFrontSpace.pullbackInlCLM` (Brouder, Dang and Hélein, Proposition 5.1, for a linear
 submersion). Projections of products are the typical example: along `(x, y) ↦ y` the pullback is
 `T ↦ 1 ⊗ T`.
 
@@ -64,7 +64,7 @@ topology of `𝓓'(Ω)`, the same holds at `ξ = 0` for the cutoffs in a compact
   Springer, 1990, Theorem 8.2.4 (the pullback and its sequential continuity on `𝓓'_Γ`).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -99,7 +99,7 @@ private theorem exists_seminorm_localFourier_le (hAΩ : MapsTo A Ω Ω')
           u.toDistribution).localFourier j.cutoff ξ‖ ≤ p u := by
   rcases j.cone.eq_empty_or_nonempty with hV | ⟨ξ₀, hξ₀⟩
   · exact ⟨0, continuous_const, fun u ξ hξ ↦ by simp [hV] at hξ⟩
-  have hV0 := j.isClosed_cone.zero_mem_of_smul_mem j.smul_mem_cone hξ₀
+  have hV0 := (TauCeti.isConic_iff.2 j.smul_mem_cone).zero_mem j.isClosed_cone ⟨_, hξ₀⟩
   -- No covector of `Γ` over `A '' supp φ` is sent by `Aᵀ` into `V`.
   have hKV : ∀ y ∈ A '' tsupport j.cutoff, ∀ η, (y, η) ∈ Γ → (A†) η ∉ j.cone := by
     rintro _ ⟨x, hx, rfl⟩ η hη hηV
@@ -133,7 +133,7 @@ private theorem exists_seminorm_localFourier_zero_le (hAΩ : MapsTo A Ω Ω')
     ContinuousLinearMap.adjoint_injective_iff_denseRange.2 hA.denseRange
   obtain ⟨ε, hε, χ, hχ1, hχΓ⟩ := exists_cutoff_eqOn_one_forall_notMem (A†) hΓ hcone hΓ0
     (K.isCompact.image A.continuous) (image_subset_iff.2 fun x hx ↦ hAΩ (hKΩ hx))
-    isClosed_singleton (mem_singleton 0) forall_smul_mem_singleton_zero fun y _ η hη h0 ↦
+    isClosed_singleton (mem_singleton 0) (isConic_iff.1 isConic_singleton_zero) fun y _ η hη h0 ↦
       hΓ0 _ hη ((map_eq_zero_iff _ hinj).1 (mem_singleton_iff.1 h0))
   obtain ⟨L, _, _, hL⟩ :=
     ZLattice.exists_forall_add_mem_eq_zero_of_isBounded χ.hasCompactSupport.isCompact.isBounded
@@ -171,7 +171,7 @@ private theorem toDistribution_pullbackLinearₗ (hAΩ : MapsTo A Ω Ω')
 covectors over `Ω'`, closed in `Ω' × (E' \ {0})`. Then the pullback `A^* T` by integration over
 the fibres of `A` (`Distribution.compCLMOfSubmersion`) is a continuous linear map from
 `𝓓'_Γ(Ω')` to `𝓓'_{Aᵀ Γ}(Ω)`, where `Aᵀ Γ = {(x, Aᵀ η) | (A x, η) ∈ Γ}` (Brouder, Dang and
-Hélein, Theorem 6.3, for a linear submersion). -/
+Hélein, Proposition 5.1, for a linear submersion). -/
 def pullbackLinearCLM (A : E →L[ℝ] E') (hAΩ : MapsTo A Ω Ω') (hA : Function.Surjective A)
     (hΓ : IsOpen (((Ω' : Set E') ×ˢ {0}ᶜ) \ Γ))
     (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0) :

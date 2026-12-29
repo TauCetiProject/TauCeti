@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.TotallyComplex
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.NumberTheory.NumberField.NarrowClassGroup.DegreeOne
 
 /-!
 # Relative norms of narrow ideal classes
@@ -20,7 +21,8 @@ Thus the fractional ideal norm descends to narrow classes.
 For a totally complex source, `ClassGroup.relNormToNarrow` takes ordinary ideal classes to
 narrow classes of the base. This includes the norm from a CM field to its totally real
 subfield in Andreatta, Goren, Howard and Madapusi Pera, *Faltings heights of abelian
-varieties with complex multiplication*, (9.5.4).
+varieties with complex multiplication*, (9.5.4). Over `ℚ` the target is trivial, so this norm
+is surjective for every totally complex source (`ClassGroup.relNormToNarrow_rat_surjective`).
 -/
 
 public section
@@ -137,5 +139,11 @@ theorem range_relNormToNarrow :
     (relNormToNarrow K (L := L)).range = (NarrowClassGroup.relNorm K (L := L)).range := by
   rw [relNormToNarrow, MonoidHom.range_comp_of_surjective _ _
     NarrowClassGroup.toClassGroupEquiv.symm.surjective]
+
+variable (L) in
+/-- For every totally complex number field, in particular every imaginary quadratic field,
+the norm on ideal classes surjects onto the narrow class group of the rationals. -/
+theorem relNormToNarrow_rat_surjective : Function.Surjective (relNormToNarrow ℚ (L := L)) :=
+  Function.surjective_to_subsingleton _
 
 end ClassGroup

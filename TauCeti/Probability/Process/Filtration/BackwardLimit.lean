@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.LimitAtBot
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Backward limits of adapted processes
@@ -35,13 +35,7 @@ values in a nonempty completely metrizable space as time tends to `−∞`, with
 the limit does not exist, is measurable for the tail σ-algebra `⨅ i, ℱ i`. -/
 theorem StronglyAdapted.stronglyMeasurable_iInf_limUnder_atBot [Nonempty E]
     [TopologicalSpace.IsCompletelyMetrizableSpace E] (hf : StronglyAdapted ℱ f) :
-    StronglyMeasurable[⨅ i, ℱ i] (fun ω ↦ limUnder atBot (f · ω)) := by
-  -- At each level `ℱ i` the limit is strongly measurable; the tail σ-algebra is their infimum.
-  have h := hf.stronglyMeasurable_limUnder_atBot
-  let := TopologicalSpace.upgradeIsCompletelyMetrizable E
-  borelize E
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, (h i).isSeparable_range⟩
-  exact MeasurableSpace.measurableSet_iInf.2 fun j ↦ (h j).measurable hs
+    StronglyMeasurable[⨅ i, ℱ i] (fun ω ↦ limUnder atBot (f · ω)) :=
+  stronglyMeasurable_iInf_iff.2 hf.stronglyMeasurable_limUnder_atBot
 
 end MeasureTheory

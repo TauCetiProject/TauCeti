@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Grassmannian.VaryingRank
 public import TauCeti.AlgebraicGeometry.Scheme.Rank
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.BaseChange
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
+public import TauCeti.CategoryTheory.Limits.Shapes.Products.OverClass
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Surjective
 import TauCeti.AlgebraicGeometry.Limits.Sigma
 
@@ -80,6 +82,15 @@ theorem ι_schemeStableLocusCoproductToSpec (r : Fin (d + 1)) :
         schemeStableLocusCoproductToSpec d t =
       (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r :=
   Sigma.ι_comp_desc _ _
+
+/-- The structure morphism of the coproduct over `Spec R`, descended from its summands, is
+`schemeStableLocusCoproductToSpec`. -/
+theorem over_schemeStableLocusCoproduct :
+    schemeStableLocusCoproduct d t ↘ Spec (.of R) = schemeStableLocusCoproductToSpec d t := by
+  rw [over_sigma]
+  exact Sigma.hom_ext _ _ fun r ↦ by
+    rw [Sigma.ι_comp_desc, ι_schemeStableLocusCoproductToSpec,
+      Scheme.IdealSheafData.over_eq_subschemeι_comp, over_scheme]
 
 variable (N : Submodule A (A ⊗[R] M)) [Module.Finite A ((A ⊗[R] M) ⧸ N)]
   [Module.Projective A ((A ⊗[R] M) ⧸ N)]
@@ -477,7 +488,7 @@ theorem stableQuotientToScheme_toSubmodule (r : Fin (d + 1))
         Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r := by
   have h := specMap_comp_stableQuotientToScheme_of_ker d t P.val.toSubmodule hd P.property r P
     (ker_baseChangeMkQ_self _).symm
-  rwa [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp] at h
+  rwa [Spec.map_algebraMap_self, Category.id_comp] at h
 
 /-- The classifying morphism of a stable kernel commutes with arbitrary base change. -/
 theorem stableQuotientToScheme_ker_baseChangeMkQ {B : Type u} [CommRing B] [Algebra R B]

@@ -247,25 +247,24 @@ theorem lineDerivOp_prodSMul (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) (s : D) (a : 
 
 /-- For a finite type `ι`, `u ↦ ∏ᵢ φ i (u i)` is a Schwartz function on `ι → E`: induction on `ι`,
 splitting off one coordinate with `prodSMul`. -/
-private theorem exists_apply_eq_prod (ι : Type*) [Finite ι] :
-    ∀ [Fintype ι] (φ : ι → 𝓢(E, 𝕜)), ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i) := by
-  refine Finite.induction_empty_option (P := fun ι ↦ ∀ [Fintype ι] (φ : ι → 𝓢(E, 𝕜)),
-    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i)) ?_ ?_ ?_ ι
-  · intro α β e h _ φ
-    have : Fintype α := Fintype.ofEquiv β e.symm
+private theorem exists_apply_eq_prod (ι : Type*) [Fintype ι] (φ : ι → 𝓢(E, 𝕜)) :
+    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i) := by
+  refine Fintype.induction_empty_option (P := fun ι _ ↦ ∀ φ : ι → 𝓢(E, 𝕜),
+    ∃ ψ : 𝓢(ι → E, 𝕜), ∀ u, ψ u = ∏ i, φ i (u i)) ?_ ?_ ?_ ι φ
+  · intro α β _ e h φ
+    let : Fintype α := Fintype.ofEquiv β e.symm
     obtain ⟨ψ, hψ⟩ := h (φ ∘ e)
     refine ⟨compCLMOfContinuousLinearEquiv ℝ
       (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ E) e).symm ψ, fun u ↦ ?_⟩
     simp only [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, hψ,
       ContinuousLinearEquiv.piCongrLeft_symm_apply]
     exact e.prod_comp fun i ↦ φ i (u i)
-  · intro _ φ
+  · intro φ
     refine ⟨HasCompactSupport.toSchwartzMap (f := fun _ ↦ (1 : 𝕜))
       Set.subsingleton_of_subsingleton.isCompact contDiff_const, fun u ↦ ?_⟩
     rw [Fintype.prod_empty]
     rfl
-  · intro α _ h inst φ
-    obtain rfl := Subsingleton.elim inst instFintypeOption
+  · intro α _ h φ
     obtain ⟨ψ, hψ⟩ := h fun i ↦ φ (some i)
     refine ⟨compCLMOfContinuousLinearEquiv ℝ
       (ContinuousLinearEquiv.piOptionEquivProd ℝ (M := fun _ : Option α ↦ E))

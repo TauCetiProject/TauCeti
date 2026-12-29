@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.RingTheory.Idempotents.Connected.Pi
+import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
 /-!
 # Morphisms from connected affine groups to finite constant groups
@@ -89,14 +90,8 @@ theorem point_comp_eq_one_of_connected
     (f : coordinateRing k G →ₐc[k] H)
     {A : Type*} [CommSemiring A] [Algebra k A] (p : H →ₐ[k] A) :
     toConv (p.comp f.toAlgHom) = 1 := by
-  rw [bialgHom_eq_unit_comp_counit_of_connected G hconnected f]
-  apply ofConv_injective
-  ext x
-  simp only [BialgHom.comp_toAlgHom, AlgHom.comp_apply, AlgHom.convOne_apply]
-  -- Mathlib has no application lemma for the bialgebra unit; unfold that value explicitly.
-  change p (algebraMap k H (Coalgebra.counit x)) =
-    algebraMap k A (Coalgebra.counit x)
-  exact p.commutes _
+  rw [bialgHom_eq_unit_comp_counit_of_connected G hconnected f, ← ofConv_toConv p,
+    ← BialgHom.mapDomain_apply, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 end
 

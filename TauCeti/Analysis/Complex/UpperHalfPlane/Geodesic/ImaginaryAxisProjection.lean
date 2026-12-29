@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
+public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Nearest-point projection onto the imaginary axis
@@ -129,6 +130,25 @@ theorem dist_imaginaryAxisProjection (z : ℍ) :
   field_simp [z.im_ne_zero]
   simpa only [coe_re, coe_im, add_comm] using
     (sub_eq_iff_eq_add.mp (Complex.sq_norm_sub_sq_im (z : ℂ))).symm
+
+open Metric Real
+
+/-- Hyperbolic distance to the vertical geodesic through the real endpoint `a`. -/
+theorem infDist_vertical (z : ℍ) (a : ℝ) :
+    infDist z {w : ℍ | w.re = a} = arsinh (|z.re - a| / z.im) := by
+  let p := (-a) +ᵥ z
+  have he : {w : ℍ | w.re = a} = (fun w : ℍ ↦ (-a) +ᵥ w) ⁻¹' {w : ℍ | w.re = 0} := by
+    ext w
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, vadd_re]
+    constructor <;> intro h <;> linarith
+  rw [he, infDist_preimage (isometry_real_vadd (-a)) (AddAction.surjective (-a))]
+  have hd : dist p p.imaginaryAxisProjection = arsinh (|z.re - a| / z.im) := by
+    rw [dist_imaginaryAxisProjection, sub_eq_neg_add]
+    simp only [p, vadd_re, vadd_im]
+  rw [← hd]
+  have hm : p.imaginaryAxisProjection ∈ {w : ℍ | w.re = 0} := p.re_imaginaryAxisProjection
+  exact le_antisymm (infDist_le_dist_of_mem hm)
+    ((le_infDist ⟨_, hm⟩).mpr fun _ hw ↦ p.dist_imaginaryAxisProjection_le hw)
 
 private theorem dist_imaginaryAxisProjection_le_dist (z w : ℍ) :
     dist z.imaginaryAxisProjection w.imaginaryAxisProjection ≤ dist z w := by

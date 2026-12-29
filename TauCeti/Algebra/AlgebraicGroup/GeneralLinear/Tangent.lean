@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
@@ -298,6 +298,12 @@ theorem tangentLieEquivMatrix_apply (d : Derivation R (H (R := R) n)
   -- theorem itself.
   change tangentMatrix n d = tangentMatrix n d
   rfl
+
+/-- The tangent vector that a matrix names has that matrix. -/
+@[simp]
+theorem tangentMatrix_tangentLieEquivMatrix_symm (X : Matrix (Fin n) (Fin n) B) :
+    tangentMatrix n ((tangentLieEquivMatrix (R := R) n).symm X) = X := by
+  rw [← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
 
 section InvariantDerivation
 

@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.GroupTheory.ExponentialGroup.Hom
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Finite generation in groups with exponents in `ℤ[t]`
@@ -43,8 +44,8 @@ theorem not_fg_closure_range_pow_X_pow {x : G} (hx : Function.Injective (powHom 
   have hφ : Function.Injective φ := by simpa [φ] using hx
   -- the monomials `t ^ k` generate `ℤ[t]`, so the powers `x ^ (t ^ k)` generate the range of `φ`
   have hX : AddSubgroup.closure (Set.range fun k : ℕ => (X ^ k : ℤ[X])) = ⊤ := by
-    simpa [Submodule.span_int_eq_addSubgroupClosure, coe_basisMonomials,
-      monomial_one_right_eq_X_pow] using congrArg Submodule.toAddSubgroup (basisMonomials ℤ).span_eq
+    simpa [monomial_one_right_eq_X_pow] using
+      (basisMonomials ℤ).addSubgroupClosure_range_eq_top
   have hS : φ '' (Multiplicative.toAdd ⁻¹' Set.range fun k : ℕ => (X ^ k : ℤ[X])) =
       Set.range fun k : ℕ => x ^ (X ^ k : ℤ[X]) := by
     ext

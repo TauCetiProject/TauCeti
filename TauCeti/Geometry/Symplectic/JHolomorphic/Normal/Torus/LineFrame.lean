@@ -31,7 +31,9 @@ two frames are related by
 `ν_(e') = ν_e + ∂bar g / g`,  `μ_(e') = μ_e conj g / g`
 
 (`TauCeti.IsRealCauchyRiemannOperator.torusLinearCoeff_lineFrameOperator_of_eq_smul`,
-`TauCeti.IsRealCauchyRiemannOperator.torusConjCoeff_lineFrameOperator_of_eq_smul`). This is the law
+`TauCeti.IsRealCauchyRiemannOperator.torusConjCoeff_lineFrameOperator_of_eq_smul`), and any two
+smooth frames are related in this way
+(`TauCeti.IsRealCauchyRiemannOperator.exists_torusCoeff_lineFrameOperator_eq`). This is the law
 under which the twisted determinant signs of the model operator `∂bar + ν + μ conj` are invariant
 (`TauCeti.torusTwistSign_eq_of_frame`). Hence for smooth `D` the twisted signs
 `TauCeti.torusTwistSign` of `D_e`, the determinant signs of `D` twisted by the four real sign
@@ -44,7 +46,9 @@ whose complex normal line has a smooth nowhere vanishing section `e`, the normal
 (in the namespace `TauCeti.SmoothEmbedding`,
 `isRealCauchyRiemannOperator_lineFrameOperator_normalCauchyRiemannOperator` and
 `contMDiffCovariantDerivativeOn_lineFrameOperator_normalCauchyRiemannOperator`),
-so its twisted signs are defined, and they are the same in every smooth normal frame
+so its twisted signs are defined. In two smooth normal frames its coefficients are related as above
+(`TauCeti.SmoothEmbedding.exists_torusCoeff_lineFrameOperator_normalCauchyRiemannOperator_eq`), and
+its twisted signs are the same
 (`TauCeti.SmoothEmbedding.torusTwistSign_lineFrameOperator_normalCauchyRiemannOperator_eq`). These
 are the four twisted determinant signs that label the torus in Taubes's count of
 pseudoholomorphic curves; the untwisted one is the sign of the canonical orientation of `D_e` as a
@@ -149,6 +153,31 @@ section Sobolev
 variable [IsZLattice ℝ Λ.toIntSubmodule] (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ))
   {p : ℝ≥0∞} [Fact (1 ≤ p)] [VectorBundle ℝ ℂ V] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)]
 
+omit [IsZLattice ℝ Λ.toIntSubmodule] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
+/-- **The coefficients in two smooth frames.** For a real Cauchy–Riemann operator `D` on a complex
+line bundle over a torus and two smooth nowhere vanishing sections `e` and `e'`, there is a smooth
+nowhere vanishing function `g` with `e' = g e`, and the coefficients `ν` and `μ` of `D` read in the
+frame `e` become `ν + ∂bar g / g` and `μ conj g / g` in the frame `e'`. -/
+theorem exists_torusCoeff_lineFrameOperator_eq
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ (ℂ ⧸ Λ)) D)
+    (hes : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e y))
+    {e' : Π x, V x} {he' : ∀ x, e' x ≠ 0}
+    (he's : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e' y)) :
+    ∃ g : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧ (∀ x, e' x = g x • e x) ∧
+      (∀ x, torusLinearCoeff (TauCeti.lineFrameOperator e' he' D) x =
+        torusLinearCoeff (TauCeti.lineFrameOperator e he D) x +
+          (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction g x (1 : ℂ) / g x) ∧
+      ∀ x, torusConjCoeff (TauCeti.lineFrameOperator e' he' D) x =
+        torusConjCoeff (TauCeti.lineFrameOperator e he D) x * conj (g x) / g x := by
+  obtain ⟨g, hge⟩ :=
+    VectorBundle.exists_contMDiffMap_forall_eq_smul (Module.finrank_self ℂ) hes he he's
+  have hg₀ (x : ℂ ⧸ Λ) : g x ≠ 0 := fun h ↦ he' x (by rw [hge, h, zero_smul])
+  have hesd := hes.mdifferentiable (by simp)
+  have hgd := g.contMDiff.mdifferentiable (by simp)
+  exact ⟨g, g.contMDiff, hg₀, hge,
+    hD.torusLinearCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge,
+    hD.torusConjCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge⟩
+
 /-- **The twisted signs do not depend on the frame.** For a smooth real Cauchy–Riemann operator
 `D` on a complex line bundle over a torus and two smooth nowhere vanishing sections `e` and `e'`,
 the operators `D_e` and `D_(e')` read in the two frames have the same twisted determinant signs
@@ -164,17 +193,8 @@ theorem torusTwistSign_lineFrameOperator_eq
         ((hDs.lineFrameOperator he' he's).contMDiff_torusConjCoeff) hp hp_top =
       torusTwistSign A ((hDs.lineFrameOperator he hes).contMDiff_torusLinearCoeff)
         ((hDs.lineFrameOperator he hes).contMDiff_torusConjCoeff) hp hp_top := by
-  -- The coordinate function `g` of `e'` in the frame `e`, with `e' = g e`.
-  set g : ℂ ⧸ Λ → ℂ := fun y ↦ VectorBundle.lineCoord (Module.finrank_self ℂ) (he y) (e' y)
-  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g :=
-    VectorBundle.contMDiff_lineCoord_apply (Module.finrank_self ℂ) hes he he's
-  have hg₀ (x : ℂ ⧸ Λ) : g x ≠ 0 := by simpa [g] using he' x
-  have hge (x : ℂ ⧸ Λ) : e' x = g x • e x := (VectorBundle.lineCoord_smul_self _ _ _).symm
-  have hesd := hes.mdifferentiable (by simp)
-  have hgd := hg.mdifferentiable (by simp)
-  exact torusTwistSign_eq_of_frame A _ _ _ _ hg hg₀
-    (hD.torusLinearCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge)
-    (hD.torusConjCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge) hp hp_top
+  obtain ⟨g, hg, hg₀, -, hν, hμ⟩ := hD.exists_torusCoeff_lineFrameOperator_eq hes he's
+  exact torusTwistSign_eq_of_frame A _ _ _ _ hg hg₀ hν hμ hp hp_top
 
 end Sobolev
 
@@ -200,6 +220,37 @@ variable {W P H' X : Type*}
 
 /-- The complex structure `J_N` on the normal bundle of `f`. -/
 local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
+
+omit [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- **The coefficients of the normal operator of an embedded torus in two frames.** Let `f` be a
+smooth pseudoholomorphic embedding of the torus `ℂ ⧸ Λ` whose complex normal line has smooth
+nowhere vanishing sections `e` and `e'`. Then `e' = g e` for a smooth nowhere vanishing function
+`g`, and the coefficients `ν` and `μ` of the normal operator read in the frame `e` are
+`ν + ∂bar g / g` and `μ conj g / g` in the frame `e'`. -/
+theorem exists_torusCoeff_lineFrameOperator_normalCauchyRiemannOperator_eq
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ Λ)) J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI D := f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ (ℂ ⧸ Λ)) J hdim hJ
+    ∀ {e e' : Π x, (JN).Fiber x} (he : ∀ x, e x ≠ 0) (he' : ∀ x, e' x ≠ 0),
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e y)) →
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e' y)) →
+      ∃ g : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g ∧ (∀ x, g x ≠ 0) ∧ (∀ x, e' x = g x • e x) ∧
+        (∀ x, torusLinearCoeff (lineFrameOperator e' he' D) x =
+          torusLinearCoeff (lineFrameOperator e he D) x +
+            (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction g x (1 : ℂ) / g x) ∧
+        ∀ x, torusConjCoeff (lineFrameOperator e' he' D) x =
+          torusConjCoeff (lineFrameOperator e he D) x * conj (g x) / g x := by
+  intro e e' he he' hes he's
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have := f.contMDiffVectorBundle_normalComplexStructure hn J ℂ (m := ∞) (by simp) hdim hJ
+  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := by simp
+  have hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ (ℂ ⧸ Λ))
+      (f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ (ℂ ⧸ Λ)) J hdim hJ) :=
+    isRealCauchyRiemannOperator_normalCauchyRiemannOperator P ℂ h2 hdim hf
+  exact hD.exists_torusCoeff_lineFrameOperator_eq hes he's
 
 /-- **The twisted signs of an embedded torus do not depend on the normal frame.** Let `f` be a
 smooth pseudoholomorphic embedding of the torus `ℂ ⧸ Λ` whose complex normal line has smooth

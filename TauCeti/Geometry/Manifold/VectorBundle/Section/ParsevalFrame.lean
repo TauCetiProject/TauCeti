@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
@@ -38,7 +39,10 @@ sections `2^{-1/2} sᵢ`, by `TauCeti.sum_extendRCLike_innerₗ_smul_eq`. Every 
 in `K` is then the finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame sections with `C^n` coefficients
 (`ContMDiffSection.sum_complexInnerSection_smul_eq_of_tsupport_subset`); over a compact manifold,
 taking `K` to be the whole manifold, this reduces operators between bundles to finitely many
-operators on complex-valued functions.
+operators on complex-valued functions. Likewise the cut-off frame coefficients of a section `r`
+(`Bundle.Trivialization.cutoffFrameCoeff`) are, over `K`, finite combinations of the pairings
+`⟪s k, r⟫_ℂ` with `C^n` coefficients
+(`IsCompact.exists_cutoffFrameCoeff_apply_eq_sum_mul_complexInnerSection`).
 
 ## Main results
 
@@ -46,6 +50,8 @@ operators on complex-valued functions.
   set.
 * `IsCompact.exists_sum_extendRCLike_innerₗ_smul_eq`: finite Parseval frames for the complex
   pairings over a compact set.
+* `IsCompact.exists_cutoffFrameCoeff_apply_eq_sum_mul_complexInnerSection`: over a compact set, a
+  cut-off frame coefficient is a finite combination of pairings with compactly supported sections.
 -/
 
 public section
@@ -150,3 +156,37 @@ theorem IsCompact.exists_sum_extendRCLike_innerₗ_smul_eq {K : Set M} (hK : IsC
     inv_mul_cancel₀ two_ne_zero, one_smul]
 
 end Complex
+
+section CutoffFrame
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F V I] [IsContMDiffRiemannianBundle I n F V]
+
+/-- **Cut-off frame coefficients as pairings.** Over a compact set `K`, a cut-off frame coefficient
+`χ ℓ(t r)` of the `C^n` sections `r` of `V` is a finite combination `∑ᵢ aᵢ ⟪sᵢ, r⟫_ℂ` of the complex
+pairings with compactly supported `C^n` sections `sᵢ`, with `C^n` coefficients `aᵢ`. -/
+theorem IsCompact.exists_cutoffFrameCoeff_apply_eq_sum_mul_complexInnerSection
+    {K : Set M} (hK : IsCompact K) (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
+    (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ t.baseSet) (ℓ : F →L[ℂ] ℂ) :
+    ∃ (N : ℕ) (s : Fin N → Cₛ^n⟮I; F, V⟯) (a : Fin N → C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯),
+      (∀ i, IsCompact (s i).tsupport) ∧
+        ∀ r, ∀ x ∈ K, t.cutoffFrameCoeff χ hχ ℓ r x =
+          ∑ i, a i x * ContMDiffSection.complexInnerSection (s i) r x := by
+  have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
+  -- The coefficients `aᵢ` are the frame coefficients of a Parseval frame `(sᵢ)` over `K`.
+  obtain ⟨N, s, hs, hpars⟩ :=
+    hK.exists_sum_extendRCLike_innerₗ_smul_eq (I := I) (n := n) (F := F) (V := V)
+  refine ⟨N, s, fun i ↦ t.cutoffFrameCoeff χ hχ ℓ (s i), hs, fun r x hx ↦ ?_⟩
+  simp only [ContMDiffSection.complexInnerSection_apply,
+    Bundle.Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
+  conv_lhs => rw [← hpars x hx (r x)]
+  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+end CutoffFrame

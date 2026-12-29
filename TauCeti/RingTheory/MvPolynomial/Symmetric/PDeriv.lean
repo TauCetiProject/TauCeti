@@ -40,6 +40,8 @@ derivatives, so sums over all variables such as `∑_i X_i^k ∂_i^(k) f` are sy
 
 * `TauCeti.pderiv_esymm_succ` and `TauCeti.eval_pderiv_esymm_succ`: `∂e_{k+1}/∂X_i` is `e_k`
   with `X_i` set to zero, and its value at `μ` is `σ_{k;i}(μ)`.
+* `TauCeti.pderiv_esymm_succ_eq_sum`: `∂e_{k+1}/∂X_i = ∑_{r=0}^{k} (-1)^r e_{k-r} X_i^r` over a
+  commutative ring.
 * `TauCeti.sum_pderiv_esymm_succ`: `∑_i ∂e_{k+1}/∂X_i = (n - k) e_k` in `n` variables.
 * `TauCeti.sum_mul_eval_update_zero_esymm`: Euler's identity
   `∑_i μ_i σ_{k;i}(μ) = (k + 1) σ_{k+1}(μ)`.
@@ -88,6 +90,19 @@ theorem eval_pderiv_esymm_succ (μ : σ → R) (i : σ) (k : ℕ) :
     funext j
     rcases eq_or_ne j i with rfl | hj <;> simp [*]
   rw [pderiv_esymm_succ, ← aeval_eq_eval, comp_aeval_apply, h, aeval_eq_eval]
+
+omit [DecidableEq σ] in
+/-- **The partial derivatives of the elementary symmetric polynomials, in the elementary symmetric
+polynomials and the variable**: `∂e_{k+1}/∂X_i = ∑_{r=0}^{k} (-1)^r e_{k-r} X_i^r`, over a
+commutative ring. -/
+theorem pderiv_esymm_succ_eq_sum {R : Type*} [CommRing R] (i : σ) (k : ℕ) :
+    pderiv i (esymm σ R (k + 1)) =
+      ∑ r ∈ range (k + 1), (-1) ^ r * esymm σ R (k - r) * X i ^ r := by
+  classical
+  have hi : (X i : MvPolynomial σ R) ∈ univ.val.map X := Multiset.mem_map_of_mem _ (mem_univ i)
+  rw [pderiv_esymm_succ, aeval_update_zero_esymm, erase_val,
+    Multiset.map_erase_of_mem _ _ (mem_univ i), Multiset.esymm_erase hi]
+  simp_rw [← aeval_esymm_eq_multiset_esymm σ R, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
 /-- **The derivative of `e_{k+1}` in the direction `(1, …, 1)`**: in `n` variables,

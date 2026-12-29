@@ -44,39 +44,32 @@ namespace AmbientIsotopy
 
 /-- The ambient isotopy `(t, y) ↦ γ t • y` moving `Y` along a path `γ` from `1` in a group acting
 continuously on `Y`. -/
-def ofPath {g : G} (γ : Path 1 g) : AmbientIsotopy Y where
-  toFun p := γ p.1 • p.2
-  continuous_toFun := (γ.continuous.comp continuous_fst).smul continuous_snd
-  isHomeomorph_total' :=
-    (Homeomorph.mk
-      { toFun := fun p : I × Y ↦ (p.1, γ p.1 • p.2)
-        invFun := fun p ↦ (p.1, (γ p.1)⁻¹ • p.2)
-        left_inv := fun p ↦ by simp
-        right_inv := fun p ↦ by simp }
-      (continuous_fst.prodMk ((γ.continuous.comp continuous_fst).smul continuous_snd))
-      (continuous_fst.prodMk
-        ((γ.continuous.comp continuous_fst).inv.smul continuous_snd))).isHomeomorph
-  map_zero_left' y := by simp
+def ofPath {g : G} (γ : Path 1 g) : AmbientIsotopy Y :=
+  ofContinuousFamily (fun t ↦ Homeomorph.smul (γ t))
+    ((γ.continuous.comp continuous_fst).smul continuous_snd)
+    ((γ.continuous.comp continuous_fst).inv.smul continuous_snd)
+    (Homeomorph.ext fun y ↦ by simp)
 
 @[simp]
 theorem ofPath_apply {g : G} (γ : Path 1 g) (p : I × Y) :
     (ofPath γ : AmbientIsotopy Y).toContinuousMap p = γ p.1 • p.2 :=
-  (rfl)
+  ofContinuousFamily_apply _ _ _ _ p.1 p.2
 
 /-- The time-`t` homeomorphism of the ambient isotopy along `γ` is the action of `γ t`. -/
 @[simp]
 theorem homeomorph_ofPath {g : G} (γ : Path 1 g) (t : I) :
-    (ofPath γ : AmbientIsotopy Y).homeomorph t = Homeomorph.smul (γ t) := by
-  ext y
-  simp
+    (ofPath γ : AmbientIsotopy Y).homeomorph t = Homeomorph.smul (γ t) :=
+  homeomorph_ofContinuousFamily _ _ _ _ t
 
 /-- The final homeomorphism of the ambient isotopy along a path from `1` to `g` is the action
 of `g`. -/
 @[simp]
 theorem finalHomeomorph_ofPath {g : G} (γ : Path 1 g) :
     (ofPath γ : AmbientIsotopy Y).finalHomeomorph = Homeomorph.smul g := by
-  ext y
-  simp [finalHomeomorph_apply, final_apply]
+  calc
+    (ofPath γ : AmbientIsotopy Y).finalHomeomorph = Homeomorph.smul (γ 1) :=
+      finalHomeomorph_ofContinuousFamily _ _ _ _
+    _ = Homeomorph.smul g := congrArg Homeomorph.smul γ.target
 
 end AmbientIsotopy
 

@@ -75,7 +75,7 @@ theorem effResistance_singleEdge (c : ℝ≥0) : (singleEdge c).effResistance 0 
   rcases eq_or_ne c 0 with rfl | hc
   · refine ((singleEdge 0).effResistance_eq_zero_of_not_connected (fun h => ?_) 0 1).trans
       (by simp)
-    simpa [weight_def, singleEdge_cond] using
+    simpa [weight_eq_sum, singleEdge_cond] using
       weight_pos_of_preconnected (singleEdge 0) h.preconnected 0
   have hN : (singleEdge c).graph.Preconnected := by
     have h01 : (singleEdge c).graph.Adj 0 1 :=
@@ -136,7 +136,7 @@ theorem unitSquare_cond (i j : Fin 4) :
 
 /-- Each vertex of the unit square has weight two. -/
 theorem weight_unitSquare (x : Fin 4) : unitSquare.weight x = 2 := by
-  fin_cases x <;> norm_num [weight_def, Fin.sum_univ_four, unitSquare_cond]
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_four, unitSquare_cond]
 
 /-- The unit 4-cycle is connected. -/
 theorem unitSquare_preconnected : unitSquare.graph.Preconnected := by
@@ -164,18 +164,35 @@ theorem effResistance_unitSquare_zero_one : unitSquare.effResistance 0 1 = 3 / 4
     Fin.sum_univ_four]
   norm_num [unitSquare_cond]
 
+/-- On the unit 4-cycle, the voltage of the unit current from `0` to `2` is `(1, 1/2, 0, 1/2)`. -/
+theorem voltage_unitSquare_zero_two :
+    unitSquare.voltage 0 2 = ![1, 1 / 2, 0, 1 / 2] := by
+  refine unitSquare.voltage_eq_of_harmonicAt unitSquare_preconnected
+    (fun x hx => ?_) (by simp) ?_
+  · fin_cases x
+    · simp at hx
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+    · simp at hx
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+  · norm_num [Fin.sum_univ_four, unitSquare_cond]
+
 /-- **Opposite vertices of the unit 4-cycle**: two paths of two unit edges in parallel give
 `R(0 ↔ 2) = 1 / (1/2 + 1/2) = 1`. -/
 theorem effResistance_unitSquare_zero_two : unitSquare.effResistance 0 2 = 1 := by
-  have hW : ∀ x ∉ ({0, 2} : Set (Fin 4)), unitSquare.HarmonicAt ![1, 1 / 2, 0, 1 / 2] x := by
+  simp [effResistance_def, voltage_unitSquare_zero_two]
+
+/-- **The other pair of opposite vertices of the unit 4-cycle** is also at resistance
+`R(1 ↔ 3) = 1`: the potential `![1, 2, 1, 0]` is harmonic at `0` and `2` and sends the current
+`1 + 1 = 2` out of `1`. -/
+theorem effResistance_unitSquare_one_three : unitSquare.effResistance 1 3 = 1 := by
+  have hW : ∀ x ∉ ({1, 3} : Set (Fin 4)), unitSquare.HarmonicAt ![1, 2, 1, 0] x := by
     intro x hx
     fin_cases x
-    · simp at hx
     · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
     · simp at hx
     · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-  rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num),
-    Fin.sum_univ_four]
+    · simp at hx
+  rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num), Fin.sum_univ_four]
   norm_num [unitSquare_cond]
 
 /-- The mean round trip between opposite vertices of the unit square takes eight steps. -/
@@ -215,14 +232,14 @@ theorem groundedLaplacian_noEdge : noEdge.groundedLaplacian 1 = 0 := by
   rw [groundedLaplacian_apply, Matrix.zero_apply]
   by_cases hxy : (x : Fin 2) = y
   · rw [← hxy, noEdge.laplacian_apply_self]
-    simp [weight_def]
+    simp [weight_eq_sum]
   · rw [noEdge.laplacian_apply_of_ne hxy]
     simp [noEdge_cond]
 
 /-- On two vertices with no edge, the effective resistance is the junk value `0`. -/
 theorem effResistance_noEdge : noEdge.effResistance 0 1 = 0 := by
   refine noEdge.effResistance_eq_zero_of_not_connected (fun h => ?_) 0 1
-  simpa [weight_def] using weight_pos_of_preconnected noEdge h.preconnected 0
+  simpa [weight_eq_sum] using weight_pos_of_preconnected noEdge h.preconnected 0
 
 /-- With no edge the total weight times the effective resistance is zero. -/
 theorem totalWeight_mul_effResistance_noEdge :

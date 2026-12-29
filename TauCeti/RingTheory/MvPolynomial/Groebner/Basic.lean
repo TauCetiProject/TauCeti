@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Groebner
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.MonomialOrder
+import Mathlib.Algebra.MvPolynomial.Division
+import Mathlib.Algebra.MvPolynomial.Nilpotent
 
 /-!
 # Remainders and Gröbner bases
@@ -34,6 +36,8 @@ a Gröbner basis decide ideal membership.
   element of `I` is divisible by the leading monomial of a nonzero element of a Gröbner basis.
 * `MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree`: the converse, for a family
   whose nonzero members have unit leading coefficients.
+* `MonomialOrder.monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff`: a coefficient in the
+  coefficient ideal for an exponent gives a monomial in the leading-term ideal at that exponent.
 * `MonomialOrder.IsGroebnerBasis.image_leadingTerm`: the leading terms of such a Gröbner basis of
   `I` form a Gröbner basis of the ideal of leading terms of `I`.
 * `MonomialOrder.IsGroebnerBasis.sub_mem_iff`: for remainders `r₁`, `r₂` of `f₁`, `f₂` on division
@@ -46,6 +50,10 @@ a Gröbner basis decide ideal membership.
 * `MonomialOrder.IsGroebnerBasis.ideal_eq_span`: a Gröbner basis generates its ideal.
 * `MonomialOrder.isGroebnerBasis_iff_isRemainder_zero`: `G ⊆ I` is a Gröbner basis of `I` if and
   only if every element of `I` has remainder `0` on division by `G`.
+* `MonomialOrder.isGroebnerBasis_singleton`: a polynomial whose leading coefficient is not a zero
+  divisor is a Gröbner basis of the ideal it generates.
+* `MonomialOrder.IsGroebnerBasis.isRadical`: over a reduced ring, an ideal with a Gröbner basis
+  with unit leading coefficients and squarefree leading monomials is radical.
 
 None of these results assume that the coefficients form a field: the statements needing division
 assume that the nonzero members of the divisor set have unit leading coefficients, which over a
@@ -271,6 +279,24 @@ theorem coeff_mem_span_leadingCoeff {p : MvPolynomial σ R}
     rw [Finset.mem_antidiagonal] at he
     exact fun g hg ↦ ⟨hg.1, hg.2.trans (he ▸ le_add_self)⟩
 
+/-- A scalar in the coefficient ideal for an exponent produces a term in the leading-term
+ideal at that exponent. -/
+theorem monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff {D : σ →₀ ℕ} {a : R}
+    (ha : a ∈ Ideal.span (m.leadingCoeff '' {g ∈ G | m.degree g ≤ D})) :
+    monomial D a ∈ Ideal.span (m.leadingTerm '' G) := by
+  induction ha using Submodule.span_induction with
+  | mem b hb =>
+    obtain ⟨g, hg, rfl⟩ := hb
+    have hg' : m.leadingTerm g ∈ Ideal.span (m.leadingTerm '' G) :=
+      Ideal.subset_span ⟨g, hg.1, rfl⟩
+    exact (Ideal.span (m.leadingTerm '' G)).mem_of_dvd
+      (monomial_dvd_monomial.2 ⟨Or.inr hg.2, dvd_rfl⟩) hg'
+  | zero => simp
+  | add b c _ _ hb hc => simpa only [map_add] using add_mem hb hc
+  | smul b c _ hc =>
+    simpa only [smul_eq_mul, C_mul_monomial] using
+      (Ideal.span (m.leadingTerm '' G)).mul_mem_left (C b) hc
+
 /-- A Gröbner basis of `I` is contained in `I`. -/
 theorem IsGroebnerBasis.subset (h : m.IsGroebnerBasis G I) : G ⊆ I :=
   h.1
@@ -298,6 +324,18 @@ theorem isGroebnerBasis_sdiff_singleton_zero :
   simp only [isGroebnerBasis_iff, m.span_leadingTerm_sdiff_singleton_zero,
     Set.sdiff_singleton_subset_iff, Set.insert_eq_of_mem (show (0 : MvPolynomial σ R) ∈ (I : Set _)
       from I.zero_mem)]
+
+/-- A single polynomial whose leading coefficient is not a zero divisor is a Gröbner basis of the
+ideal it generates. -/
+theorem isGroebnerBasis_singleton {f : MvPolynomial σ R}
+    (hf : m.leadingCoeff f ∈ nonZeroDivisors R) : m.IsGroebnerBasis {f} (Ideal.span {f}) := by
+  refine .mk Ideal.subset_span (le_antisymm (Ideal.span_le.2 ?_)
+    (Ideal.span_mono (Set.image_mono Ideal.subset_span)))
+  rintro _ ⟨p, hp, rfl⟩
+  obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton'.1 hp
+  rw [Set.image_singleton]
+  exact Ideal.mem_span_singleton'.2
+    ⟨m.leadingTerm q, (leadingTerm_mul_of_right_mem_nonZeroDivisors hf).symm⟩
 
 /-- The leading monomial of every nonzero element of `I` is divisible by the leading monomial of a
 nonzero element of a Gröbner basis of `I`. -/
@@ -562,6 +600,29 @@ theorem isGroebnerBasis_iff_isRemainder_zero :
   refine le_antisymm (Ideal.span_le.2 ?_) (Ideal.span_mono (Set.image_mono hGI))
   rintro _ ⟨f, hf, rfl⟩
   exact leadingTerm_mem_span_leadingTerm_of_isRemainder_zero (h0 f hf)
+
+/-- Over a reduced ring, an ideal with a Gröbner basis whose nonzero members have unit leading
+coefficients and squarefree leading monomials is radical. -/
+theorem IsGroebnerBasis.isRadical [IsReduced R] (h : m.IsGroebnerBasis G I)
+    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g))
+    (hdeg : ∀ g ∈ G, g ≠ 0 → ∀ i, m.degree g i ≤ 1) : I.IsRadical := by
+  rintro f ⟨n, hn⟩
+  -- a power of the remainder `r` of `f` lies in `I`
+  obtain ⟨r, hr⟩ := exists_isRemainder hG f
+  have hrn : r ^ n ∈ I := by
+    have hfr : f - r ∈ I := Ideal.span_le.2 h.subset hr.sub_mem_span
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_pow] at hn ⊢
+    rwa [← Ideal.Quotient.eq.2 hfr]
+  refine (h.remainder_eq_zero_iff_mem hr).1 (by_contra fun hr0 ↦ ?_)
+  -- so its leading exponent, being squarefree, is divisible by one of the leading exponents of `G`
+  obtain ⟨g, hg, hg0, hgr⟩ := h.exists_degree_le_degree hrn (pow_ne_zero n hr0)
+  refine hr.not_degree_le (m.degree_mem_support hr0) hg hg0 fun i ↦ ?_
+  have h1 := hdeg g hg hg0 i
+  have h2 := hgr i
+  rw [degree_pow, smul_apply, smul_eq_mul] at h2
+  rcases Nat.eq_zero_or_pos (m.degree r i) with h0 | h0
+  · simpa [h0] using h2
+  · omega
 
 end CommRing
 

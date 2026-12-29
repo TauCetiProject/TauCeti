@@ -59,6 +59,10 @@ self-adjoint operator, to operators on real Hilbert spaces.
   `ContinuousLinearMap.complexifyL2_comp` and `ContinuousLinearMap.adjoint_complexifyL2`.
 * `ContinuousLinearMap.complexifyL2ₗᵢ`: complexification as a real-linear isometry of operator
   spaces.
+* `LinearIsometryEquiv.complexifyL2`: the complexification of a real linear isometric equivalence,
+  a complex linear isometric equivalence of the `L²` complexifications, with
+  `LinearIsometryEquiv.complexifyL2_toLp_ofReal`, `LinearIsometryEquiv.complexifyL2_symm` and
+  `LinearIsometryEquiv.complexifyL2_trans`.
 * `ContinuousLinearMap.complexifyL2StarAlgHom`: complexification of the bounded operators on a
   real Hilbert space, as a `⋆`-algebra homomorphism over `ℝ`.
 * `ContinuousLinearMap.isClosedEmbedding_complexifyL2StarAlgHom`: complexification of bounded
@@ -293,16 +297,15 @@ with `ω² g(z, z) ≥ 0` for the complex bilinear square
 `g(z, z) = ‖z.re‖² - ‖z.im‖² + 2 i ⟪z.re, z.im⟫`. -/
 theorem exists_norm_eq_one_inner_smul_re_smul_im_eq_zero (z : Complexification X) :
     ∃ ω : ℂ, ‖ω‖ = 1 ∧ ⟪(ω • z).re, (ω • z).im⟫_ℝ = 0 ∧ ‖(ω • z).im‖ ≤ ‖(ω • z).re‖ := by
-  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_sq_eq_neg_norm
-    (-⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩)
-  have hre : (_ * ω ^ 2).re ≤ 0 := (congrArg Complex.re hγω).trans_le (by simp)
+  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_pow_eq_norm
+    ⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩ two_ne_zero
+  have hre : 0 ≤ (_ * ω ^ 2).re := (norm_nonneg _).trans_eq (congrArg Complex.re hγω).symm
   have him := congrArg Complex.im hγω
-  simp only [neg_mul, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im,
-    pow_two, Complex.ofReal_im] at hre him
+  simp only [Complex.mul_re, Complex.mul_im, pow_two, Complex.ofReal_im] at hre him
   refine ⟨ω, hω, ?_, ?_⟩
   · simp only [smul_re, smul_im, inner_sub_left, inner_add_right, real_inner_smul_left,
       real_inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm z.re z.im]
-    linear_combination -him / 2
+    linear_combination him / 2
   · rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
     simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq_real_inner]
     nlinarith [hre]
@@ -569,6 +572,74 @@ theorem isSelfAdjoint_complexifyL2_iff [CompleteSpace X] {T : X →L[ℝ] X} :
 end InnerProductSpace
 
 end ContinuousLinearMap
+
+namespace LinearIsometryEquiv
+
+open Complexification WithLp
+
+variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+
+/-- The complexification `e_ℂ (x + i y) = e x + i e y` of a real linear isometric equivalence, as
+a complex linear isometric equivalence between the `L²` complexifications. As a bounded operator it
+is `ContinuousLinearMap.complexifyL2` of `e` (`LinearIsometryEquiv.coe_complexifyL2`), and its
+inverse is the complexification of `e.symm` (`LinearIsometryEquiv.complexifyL2_symm`). -/
+def complexifyL2 (e : X ≃ₗᵢ[ℝ] Y) :
+    WithLp 2 (Complexification X) ≃ₗᵢ[ℂ] WithLp 2 (Complexification Y) where
+  toLinearEquiv := e.toContinuousLinearEquiv.complexify.toLinearEquiv.withLpCongr 2
+  norm_map' z := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), complexification_norm_sq_eq,
+      complexification_norm_sq_eq]
+    simp
+
+/-- The complexification acts on the underlying vector of `WithLp 2 (Complexification X)` by
+`ContinuousLinearEquiv.complexify`. -/
+@[simp]
+theorem ofLp_complexifyL2_apply (e : X ≃ₗᵢ[ℝ] Y) (z : WithLp 2 (Complexification X)) :
+    (e.complexifyL2 z).ofLp = e.toContinuousLinearEquiv.complexify z.ofLp :=
+  (rfl)
+
+/-- The complexification extends `e`: on a real vector `x + i 0` it is `e x + i 0`. -/
+@[simp]
+theorem complexifyL2_toLp_ofReal (e : X ≃ₗᵢ[ℝ] Y) (x : X) :
+    e.complexifyL2 (toLp 2 (ofReal x)) = toLp 2 (ofReal (e x)) := by
+  apply ofLp_injective 2
+  ext <;> simp
+
+/-- As a bounded operator, the complexification of `e` is the complexification
+`ContinuousLinearMap.complexifyL2` of `e` as a bounded operator. -/
+theorem coe_complexifyL2 (e : X ≃ₗᵢ[ℝ] Y) :
+    ⇑e.complexifyL2 = ⇑(e.toContinuousLinearEquiv : X →L[ℝ] Y).complexifyL2 := by
+  ext1 z
+  apply ofLp_injective 2
+  ext <;> simp
+
+/-- The inverse of a complexification is the complexification of the inverse. -/
+@[simp]
+theorem complexifyL2_symm (e : X ≃ₗᵢ[ℝ] Y) : e.complexifyL2.symm = e.symm.complexifyL2 := by
+  ext1 z
+  apply e.complexifyL2.injective
+  apply ofLp_injective 2
+  ext <;> simp
+
+/-- Complexification sends the identity to the identity. -/
+@[simp]
+theorem complexifyL2_refl :
+    (LinearIsometryEquiv.refl ℝ X).complexifyL2 =
+      LinearIsometryEquiv.refl ℂ (WithLp 2 (Complexification X)) := by
+  ext1 z
+  apply ofLp_injective 2
+  ext <;> simp
+
+/-- Complexification preserves composition. -/
+@[simp]
+theorem complexifyL2_trans (e : X ≃ₗᵢ[ℝ] Y) (e' : Y ≃ₗᵢ[ℝ] Z) :
+    (e.trans e').complexifyL2 = e.complexifyL2.trans e'.complexifyL2 := by
+  ext1 z
+  apply ofLp_injective 2
+  ext <;> simp
+
+end LinearIsometryEquiv
 
 section RealComplexification
 

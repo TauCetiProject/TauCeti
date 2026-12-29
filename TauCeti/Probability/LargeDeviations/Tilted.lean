@@ -11,6 +11,7 @@ import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.LargeDeviations.RateFunction
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -146,13 +147,9 @@ theorem lowerSemicontinuous_tiltedRate (hI : LowerSemicontinuous I)
     rw [tiltedRate_def, hc, EReal.coe_sub, sub_eq_add_neg, sub_eq_add_neg, add_assoc,
       add_comm (-(F x : EReal))]
   rw [hsum]
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous
-    ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hI
-      fun _ _ => EReal.coe_ennreal_le_coe_ennreal_iff.2).add'
-      ((continuous_coe_real_ereal.comp (continuous_sub_left c)).comp_upperSemicontinuous_antitone
-        hF fun _ _ h => EReal.coe_le_coe_iff.2 (sub_le_sub_left h c))
-      fun x => EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _)))
-    fun _ _ => EReal.toENNReal_le_toENNReal
+  exact hI.toENNReal_coe_add
+    ((continuous_coe_real_ereal.comp (continuous_sub_left c)).comp_upperSemicontinuous_antitone
+      hF fun _ _ h => EReal.coe_le_coe_iff.2 (sub_le_sub_left h c))
 
 /-- For a good rate function `I` that is finite somewhere and an upper semicontinuous `F` bounded
 above, the tilted rate is good: its sublevel sets are closed subsets of sublevel sets of `I`. -/
@@ -211,12 +208,7 @@ theorem HasLDP.tilted [OpensMeasurableSpace X]
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F x / ε i)) ∂μ i))) l (𝓝 (-(c : EReal))) :=
     (continuous_neg.tendsto _).comp (hc ▸ (h.laplacePrinciple hε).tendsto F)
   -- The measures are eventually finite, by the upper bound on `univ`.
-  have hfin : ∀ᶠ i in l, μ i Set.univ < ⊤ := by
-    have hlt := (h.upper_bound Set.univ isClosed_univ).trans_lt
-      ((EReal.neg_le.2 (by simpa using EReal.coe_ennreal_nonneg _)).trans_lt EReal.zero_lt_top)
-    filter_upwards [eventually_lt_of_limsup_lt hlt, h.eventually_pos] with i hi hpos
-    refine lt_top_iff_ne_top.2 fun htop => hi.ne ?_
-    rw [htop, ENNReal.log_top, EReal.coe_mul_top_of_pos (NNReal.coe_pos.2 hpos)]
+  have hfin : ∀ᶠ i in l, μ i Set.univ < ⊤ := h.eventually_measure_univ_lt_top
   have hlog (A : Set X) :
       (fun i => ((ε i : ℝ) : EReal) * ENNReal.log ((μ i).tilted (fun x => F x / ε i) A)) =ᶠ[l]
         (fun i => ((ε i : ℝ) : EReal) *
