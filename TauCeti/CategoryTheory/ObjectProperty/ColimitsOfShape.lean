@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsClosure
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
 import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 import Mathlib.CategoryTheory.Limits.FullSubcategory
@@ -22,6 +23,9 @@ colimit of isomorphisms is an isomorphism when colimits are exact.
 A property closed under colimits, or limits, of one connected shape is closed under isomorphisms,
 since an object is the colimit and the limit of the constant diagram with that value. This applies
 to coproducts and products indexed by a type with one element.
+
+For countable coproducts, the same conclusion holds if the property contains a zero object
+(`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat`).
 
 The intersection of two properties closed under colimits, or limits, of a shape is again closed
 under them.
@@ -63,6 +67,25 @@ lemma isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (P : ObjectPrope
     P.IsClosedUnderIsomorphisms where
   of_iso {X _} e hX :=
     P.prop_of_isColimit ((isColimitConstCocone J X).extendIso e.hom) fun _ ↦ hX
+
+/-- A property that contains a zero object and is closed under countable coproducts is closed under
+isomorphisms: if `X ≅ Y`, then `Y` is a coproduct of `X` and countably many zero objects. -/
+theorem isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat
+    (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderColimitsOfShape (Discrete ℕ)] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := by
+    obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+    let G : ℕ → C := fun n ↦ n.casesOn X fun _ ↦ Z
+    let c : Cofan G := .mk Y fun | 0 => e.hom | _ + 1 => hZ.to_ Y
+    refine P.prop_of_isColimit (Cofan.IsColimit.mk c (fun s ↦ e.inv ≫ s.inj 0) ?_ ?_) ?_
+    · rintro s (_ | _)
+      · exact e.hom_inv_id_assoc _
+      · exact hZ.eq_of_src _ _
+    · intro s m hm
+      exact (e.inv_comp_eq.2 (hm 0).symm).symm
+    · rintro ⟨_ | _⟩
+      · exact hX
+      · exact hPZ
 
 /-- A property closed under limits of a connected shape is closed under isomorphisms. -/
 lemma isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (P : ObjectProperty C) (J : Type*)

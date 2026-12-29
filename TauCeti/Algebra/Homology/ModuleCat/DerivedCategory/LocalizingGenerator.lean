@@ -8,9 +8,10 @@ module
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-import Mathlib.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
+import TauCeti.Algebra.Category.ModuleCat.AB
+public import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.Algebra.Homology.DerivedCategory.LocalizingGenerator
+import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 
 /-!
 # The regular module generates the derived category under coproducts
@@ -39,19 +40,13 @@ derived category, for every chosen model with Hom types in the universe of `R`. 
 theorem localizingClosure_singleton_ring_eq_top :
     (ObjectProperty.singleton
       ((singleFunctor (ModuleCat R) 0).obj (ModuleCat.of R R))).localizingClosure = ⊤ := by
-  refine top_unique ?_
-  let M := ModuleCat.of.{u} R (Shrink.{u} R)
-  have hsep : IsSeparator M := ModuleCat.isSeparator R
-  have : ObjectProperty.Small.{u} (ObjectProperty.singleton M) := by
-    -- The singleton is the image of the constant family indexed by Unit.
-    change ObjectProperty.Small.{u} (ObjectProperty.ofObj fun _ : Unit ↦ M)
-    infer_instance
-  have : ObjectProperty.EssentiallySmall.{u} (ObjectProperty.singleton M) := by
-    infer_instance
-  rw [← ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top hsep]
-  refine ObjectProperty.localizingClosure_le ?_
-  rw [ObjectProperty.map_le_iff, ObjectProperty.singleton_le_iff]
-  exact ObjectProperty.prop_of_iso _ (Shrink.linearEquiv.{u} R R).symm.toModuleIso
-    (ObjectProperty.le_localizingClosure _ _ ((ObjectProperty.singleton_iff _ _).2 rfl))
+  -- Instance search for `EssentiallySmall` does not fix the universe of the smallness of `Unit`.
+  have : ObjectProperty.Small.{u} (ObjectProperty.singleton (ModuleCat.of R R)) := inferInstance
+  have h := ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top
+    (P := ObjectProperty.singleton (ModuleCat.of R R))
+    (ModuleCat.isSeparator_of_isGenerator (ModuleCat.of R R))
+  refine top_unique (h.ge.trans (ObjectProperty.localizingClosure_le ?_))
+  exact (ObjectProperty.map_le_iff _ _ _).2 (ObjectProperty.singleton_le_iff.2
+    (ObjectProperty.le_localizingClosure _ _ ((ObjectProperty.singleton_iff _ _).2 rfl)))
 
 end TauCeti

@@ -13,13 +13,14 @@ import TauCeti.Algebra.Homology.DerivedCategory.Separating
 import TauCeti.CategoryTheory.Triangulated.Compact.Localization
 
 /-!
-# Compact projective objects generate the derived category
+# Compact projective objects in the derived category
 
 Let `C` be an abelian category with coproducts and enough K-injective complexes, for example
 a Grothendieck abelian category. A projective object of `C` that is compact for coproducts stays
 compact when it is placed in one degree of the unbounded derived category. A nonempty essentially
 small separating class of such objects in degree zero generates the compact objects as a thick
-subcategory.
+subcategory. For generation of the whole derived category, see
+`TauCeti.Algebra.Homology.DerivedCategory.LocalizingGenerator`.
 
 ## Main results
 

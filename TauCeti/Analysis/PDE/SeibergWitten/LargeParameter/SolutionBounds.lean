@@ -386,7 +386,7 @@ private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
     hcov.addOneForm_smulRightOneForm θ fun y ↦
       inner_apply_eq_neg_inner_apply_of_isometry (κ y).toLinearIsometry (hκJ y)
   have hP₁' (y : M) : ‖cov'.hom cov' P y‖ ≤ c₁ := by
-    rw [hom_addOneForm_smulRightOneForm cov θ J ((hP y).mdifferentiableAt (by simp)) (hPJ y)]
+    rw [hom_addOneForm_smulRightOneForm_apply cov θ J ((hP y).mdifferentiableAt (by simp)) (hPJ y)]
     exact hP₁ y
   have hP₂' (y : M) : ‖(cov'.hom cov').roughLaplacian LC P y‖ ≤ c₂ := by
     rw [roughLaplacian_hom_addOneForm_smulRightOneForm cov LC θ hJs hJp hP hPJ]

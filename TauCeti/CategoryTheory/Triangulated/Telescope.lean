@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 import TauCeti.CategoryTheory.Functor.InverseSystem
 import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
+import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
 /-!
@@ -79,25 +80,6 @@ end CategoryTheory.Functor
 namespace CategoryTheory.ObjectProperty
 
 open Limits Pretriangulated Triangulated
-
-/-- A property that contains a zero object and is closed under countable coproducts is closed under
-isomorphisms: if `X ≅ Y`, then `Y` is a coproduct of `X` and countably many zero objects. -/
-private theorem isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat {C : Type*} [Category* C]
-    (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderColimitsOfShape (Discrete ℕ)] :
-    P.IsClosedUnderIsomorphisms where
-  of_iso {X Y} e hX := by
-    obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
-    let G : ℕ → C := fun n ↦ n.casesOn X fun _ ↦ Z
-    let c : Cofan G := .mk Y fun | 0 => e.hom | _ + 1 => hZ.to_ Y
-    refine P.prop_of_isColimit (Cofan.IsColimit.mk c (fun s ↦ e.inv ≫ s.inj 0) ?_ ?_) ?_
-    · rintro s (_ | _)
-      · exact e.hom_inv_id_assoc _
-      · exact hZ.eq_of_src _ _
-    · intro s m hm
-      exact (e.inv_comp_eq.2 (hm 0).symm).symm
-    · rintro ⟨_ | _⟩
-      · exact hX
-      · exact hPZ
 
 variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
