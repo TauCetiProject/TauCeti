@@ -304,7 +304,8 @@ theorem toRelativeProjSectionAlgebra_comp_relativeProjMap_sectionAlgebra_map
   -- the first factor of the right side is the morphism of projective bundles induced by `e`
   rw [show CommMon.relativeProjMap _ hσ =
     projectiveBundle.mapOfEpi ((toQuasicoherent X).map e.hom).hom from
-      (projectiveBundle.mapOfEpi_def _).symm] at key
+      ((projectiveBundle.mapOfEpi_def _).trans
+        (CommMon.relativeProjMap_congr (by simp [Functor.mapIso_hom]) _ _)).symm] at key
   rw [toRelativeProjSectionAlgebra_def, toRelativeProjSectionAlgebra_def]
   -- As in `toRelativeProjSectionAlgebra_relativeProjToBase`, the composites out of
   -- `projectiveBundle X M.obj` cannot be reassociated by `rw`, so the steps are terms.
