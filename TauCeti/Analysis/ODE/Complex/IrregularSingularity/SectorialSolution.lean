@@ -288,8 +288,9 @@ theorem sectorialSolution_unique (hA : IsNormalFormFamily r ρ U χ A T Λ) (hV 
     · rw [hdiag, one_apply_eq]
     · rw [one_apply_ne hij]
       by_contra hne
-      exact hab.not_ge (sub_le_pi_div_of_forall_re_mul_cexp_pos (Nat.ne_of_gt hA.one_le_rank)
-        (hoff i j hij hne))
+      exact hab.not_ge (sub_le_pi_div_of_forall_re_mul_cexp_pos (r := r)
+        (Nat.cast_pos.2 hA.one_le_rank) fun φ hφ ↦ by
+          simpa only [ofReal_natCast] using hoff i j hij hne φ hφ)
   have h := hC ζ hζ
   rw [hone, Matrix.mul_one] at h
   exact ((isUnit_formalExponential r (Λ u) ζ).mul_left_injective h).symm

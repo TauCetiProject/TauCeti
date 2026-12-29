@@ -43,7 +43,8 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
 * `TauCeti.isExpCmpFilter_map_neg_logSubsectorFilter`,
   `TauCeti.isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter` and
   `TauCeti.isBigO_exp_neg_mul_exp_logSubsectorFilter`: along a closed subsector,
-  `(log z)^m z^(-n) = o(z^(-s))` for `n < s`, and `exp (-A |z|^(-r))` is `O(|z|^N)` for every `N`;
+  `(log z)^m z^(-n) = o(z^(-s))` for real `n < s`, and `exp (-A |z|^(-r))` is `O(|z|^N)` for every
+  `N` and real `A, r > 0`;
 * `TauCeti.mul_cexp_neg_ofReal_mul_eq`: `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the
   unimodular `exp (-i r im ζ)`;
 * `TauCeti.isFlat_cexp_iff`: for `r > 0`, `exp (a z^(-r)) z^μ` is `O(|z|^N)` for every `N` on the
@@ -204,35 +205,37 @@ theorem isExpCmpFilter_map_neg_logSubsectorFilter (φ₁ φ₂ : ℝ) :
       simpa using abs_le_max_abs_abs h.1 h.2⟩
 
 /-- Along a closed subsector, `(log z) ^ m z ^ (-n) b` is negligible against `z ^ (-s)` for
-`n < s`, in the coordinate `z = exp ζ`. -/
+real `n < s`, in the coordinate `z = exp ζ`. -/
 theorem isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter [NormedAddCommGroup E]
-    [NormedSpace ℂ E] (m : ℕ) {n s : ℕ} (hn : n < s) (b : E) (φ₁ φ₂ : ℝ) :
+    [NormedSpace ℂ E] (m : ℕ) {n s : ℝ} (hn : n < s) (b : E) (φ₁ φ₂ : ℝ) :
     (fun ζ : ℂ ↦ (ζ ^ m * cexp (-(n * ζ))) • b)
       =o[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (-(s * ζ)) := by
   have h := ((isExpCmpFilter_map_neg_logSubsectorFilter φ₁ φ₂).isLittleO_pow_mul_exp
-    (Nat.cast_lt (α := ℝ).2 hn) m 0).comp_tendsto tendsto_map
+    hn m 0).comp_tendsto tendsto_map
   refine ((h.const_mul_left ((-1) ^ m)).smul_isBigO (isBigO_const_const b (one_ne_zero (α := ℂ))
     (logSubsectorFilter φ₁ φ₂))).congr (fun ζ ↦ ?_) fun ζ ↦ ?_
   · simp [← mul_assoc, ← mul_pow]
   · simp
 
 /-- Along a closed subsector, `exp (-A |z| ^ (-r))` is `O(|z| ^ N)` for every `N`, if `A > 0` and
-`r ≠ 0`, in the coordinate `z = exp ζ`. -/
-theorem isBigO_exp_neg_mul_exp_logSubsectorFilter {r : ℕ} (hr : r ≠ 0) {A : ℝ} (hA : 0 < A)
+`r > 0`, in the coordinate `z = exp ζ`. -/
+theorem isBigO_exp_neg_mul_exp_logSubsectorFilter {r : ℝ} (hr : 0 < r) {A : ℝ} (hA : 0 < A)
     (φ₁ φ₂ : ℝ) (N : ℕ) : (fun ζ : ℂ ↦ Real.exp (-A * Real.exp (-r * ζ.re)))
       =O[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (N * ζ) := by
-  have hr₀ : (1 : ℝ) ≤ r := by exact_mod_cast hr.bot_lt
+  -- compare `exp (-A u)` with `u ^ (-M)` for `u = |z| ^ (-r)` and `M r ≥ N`
+  obtain ⟨M, hM⟩ := exists_nat_ge (N / r)
+  have hMr : (N : ℝ) ≤ M * r := (div_le_iff₀ hr).1 hM
   have hu : Tendsto (fun ζ : ℂ ↦ Real.exp (-r * ζ.re)) (logSubsectorFilter φ₁ φ₂) atTop :=
     Real.tendsto_exp_atTop.comp
       ((tendsto_re_logSubsectorFilter φ₁ φ₂).const_mul_atBot_of_neg (by linarith))
-  have h := ((isLittleO_pow_exp_pos_mul_atTop N hA).comp_tendsto hu).bound one_pos
+  have h := ((isLittleO_pow_exp_pos_mul_atTop M hA).comp_tendsto hu).bound one_pos
   refine .of_bound' ?_
   filter_upwards [h, (tendsto_re_logSubsectorFilter φ₁ φ₂).eventually_le_atBot 0] with ζ hζ hre
   simp only [Function.comp_apply, one_mul, Real.norm_eq_abs, Real.abs_exp,
     ← Real.exp_natCast_mul, Real.exp_le_exp] at hζ
   rw [Real.norm_eq_abs, Real.abs_exp, norm_exp, Real.exp_le_exp,
     show (N * ζ).re = N * ζ.re by simp]
-  nlinarith [mul_nonneg N.cast_nonneg (mul_nonneg (sub_nonneg.2 hr₀) (neg_nonneg.2 hre))]
+  nlinarith [mul_nonneg (sub_nonneg.2 hMr) (neg_nonneg.2 hre)]
 
 /-- For real `r`, `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular
 `exp (-i r im ζ)`: `a exp (-r ζ) = exp (-r re ζ) (a exp (-i r im ζ))`. -/

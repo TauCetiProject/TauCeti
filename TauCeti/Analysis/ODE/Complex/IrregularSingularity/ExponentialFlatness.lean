@@ -75,7 +75,8 @@ private lemma isLittleO_cexp_div_smul {r k s : ℕ} (hk : r - k < s) (b : B) (φ
     (fun ζ : ℂ ↦ (cexp (-((r - k : ℕ) * ζ)) / (r - k : ℕ)) • b)
       =o[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (-(s * ζ)) := by
   simpa [smul_smul, div_eq_mul_inv] using
-    isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 0 hk (((r - k : ℕ) : ℂ)⁻¹ • b) φ₁ φ₂
+    isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 0 (Nat.cast_lt.2 hk)
+      (((r - k : ℕ) : ℂ)⁻¹ • b) φ₁ φ₂
 
 /-- **The leading term of the exponent.** For `r ≠ 0`, `irregularExponent r p ζ` is
 `-z ^ (-r) p₀ / r + o(z ^ (-r))` as `z = exp ζ` tends to `0` in a closed sector. -/
@@ -87,7 +88,7 @@ theorem isLittleO_irregularExponent_add {r : ℕ} (hr : r ≠ 0) (p : B[X]) (φ�
       (cexp (-((s + 1 - (k + 1) : ℕ) * ζ)) / (s + 1 - (k + 1) : ℕ)) • p.coeff (k + 1))
       =o[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (-((s + 1 : ℕ) * ζ)) :=
     .sub (by
-        simpa using isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 1 s.succ_pos
+        simpa using isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 1 (Nat.cast_lt.2 s.succ_pos)
           (p.coeff (s + 1)) φ₁ φ₂)
       (.fun_sum fun k _ ↦ isLittleO_cexp_div_smul (by lia) _ φ₁ φ₂)
   refine hsum.congr_left fun ζ ↦ ?_
@@ -100,7 +101,8 @@ private lemma isBigO_irregularExponent (r : ℕ) (p : B[X]) (φ₁ φ₂ : ℝ) 
     irregularExponent r p =O[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (-((r + 1 : ℕ) * ζ)) := by
   rw [funext (irregularExponent_def r p)]
   exact (IsLittleO.sub (by
-    simpa using isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 1 r.succ_pos (p.coeff r) φ₁ φ₂)
+    simpa using isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 1 (Nat.cast_lt.2 r.succ_pos)
+      (p.coeff r) φ₁ φ₂)
       (.fun_sum fun k _ ↦ isLittleO_cexp_div_smul (by lia) _ φ₁ φ₂)).isBigO
 
 /-- If `re (p₀ exp (-i r φ)) ≥ c > 0` on the arc `[φ₁, φ₂]`, the real part of the exponent of a
@@ -146,8 +148,8 @@ private lemma exists_isBigO_exp_irregularExponent_map (χ : B →ₐ[ℂ] ℂ) (
   obtain ⟨C, k, hC⟩ := NormedSpace.exists_norm_exp_le_of_isLocalRing χ
   have hone : (fun _ ↦ (1 : ℝ)) =O[logSubsectorFilter φ₁ φ₂]
       fun ζ ↦ cexp (-((r + 1 : ℕ) * ζ)) := by
-    simpa using (isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 0 r.succ_pos (1 : ℂ)
-      φ₁ φ₂).isBigO.norm_left
+    simpa using (isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter 0 (Nat.cast_lt.2 r.succ_pos)
+      (1 : ℂ) φ₁ φ₂).isBigO.norm_left
   have hpow := (hone.add (isBigO_irregularExponent r p φ₁ φ₂).norm_left).pow k
   refine ⟨k * (r + 1), (IsBigO.of_bound |C| (.of_forall fun ζ ↦ ?_)).trans
     (((isBigO_refl (fun ζ ↦ cexp (irregularExponent r (p.map (χ : B →+* ℂ)) ζ)) _).norm_left.mul
@@ -212,7 +214,7 @@ theorem exists_isBigO_exp_irregularExponent {r : ℕ} (hr : r ≠ 0) {χ : B →
     isBigO_of_le _ fun ζ ↦ by simp [norm_exp]
   have habsorb : (fun ζ : ℂ ↦ Real.exp (-A * Real.exp (-r * ζ.re)) * Real.exp (-(M * ζ.re)))
       =O[logSubsectorFilter φ₁ φ₂] fun _ ↦ (1 : ℝ) :=
-    ((isBigO_exp_neg_mul_exp_logSubsectorFilter hr hA φ₁ φ₂ M).norm_right.mul
+    ((isBigO_exp_neg_mul_exp_logSubsectorFilter hr₀ hA φ₁ φ₂ M).norm_right.mul
       (isBigO_refl _ _)).congr_right fun ζ ↦ by simp [norm_exp, ← Real.exp_add]
   refine ⟨A, hA, hM.trans ((hscalar.mul hpow).trans ?_)⟩
   simpa only [mul_assoc, mul_one] using (isBigO_refl (fun ζ : ℂ ↦
@@ -280,7 +282,8 @@ private lemma eq_zero_of_isBigO_exp_irregularExponent_mul {r : ℕ} (hr : r ≠ 
     (φ₁ := φ) (φ₂ := φ) fun ψ hψ ↦ by
       obtain rfl : ψ = φ := le_antisymm hψ.2 hψ.1
       simpa using hneg
-  have hprod := (hO'.trans (isBigO_exp_neg_mul_exp_logSubsectorFilter hr hA φ φ 1)).mul hO
+  have hprod := (hO'.trans (isBigO_exp_neg_mul_exp_logSubsectorFilter (Nat.cast_pos.2 hr.bot_lt)
+    hA φ φ 1)).mul hO
   have hconst (ζ : ℂ) : NormedSpace.exp (irregularExponent r (-p) ζ) *
       (NormedSpace.exp (irregularExponent r p ζ) * c) = c := by
     rw [← mul_assoc, ← NormedSpace.exp_add, irregularExponent_neg, neg_add_cancel,
@@ -304,14 +307,17 @@ theorem isFlat_exp_irregularExponent_mul_iff {r : ℕ} (hr : r ≠ 0) {χ : B �
   · intro hflat
     by_contra! hne
     obtain ⟨hc, φ₀, hφ₀, hle⟩ := hne
-    obtain ⟨φ, hφ, hneg⟩ := exists_mem_Ioo_re_mul_cexp_neg hr hp hφ₀ hle
+    obtain ⟨φ, hφ, hneg⟩ := exists_mem_Ioo_re_mul_cexp_neg (r := r) (Nat.cast_ne_zero.2 hr) hp hφ₀
+      (by simpa using hle)
+    simp only [ofReal_natCast] at hneg
     exact hc (eq_zero_of_isBigO_exp_irregularExponent_mul hr hneg
       (by simpa using hflat φ φ hφ.1 hφ.2 0))
   · rintro (rfl | h) a' b' ha hb N
     · simpa using isBigO_zero _ _
     · obtain ⟨A, hA, hO⟩ := exists_isBigO_exp_irregularExponent hr (φ₁ := a') (φ₂ := b')
         fun φ hφ ↦ h φ ⟨ha.trans_le hφ.1, hφ.2.trans_lt hb⟩
-      simpa using (hO.trans (isBigO_exp_neg_mul_exp_logSubsectorFilter hr hA a' b' N)).mul
+      simpa using (hO.trans (isBigO_exp_neg_mul_exp_logSubsectorFilter
+        (Nat.cast_pos.2 hr.bot_lt) hA a' b' N)).mul
         (isBigO_const_const c (one_ne_zero (α := ℂ)) _)
 
 end Criterion

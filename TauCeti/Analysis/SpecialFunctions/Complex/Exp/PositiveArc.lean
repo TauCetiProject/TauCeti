@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 # Arcs on which a rotated complex number has positive real part
 
-For `w ≠ 0` and a positive integer `r`, the real part of `w exp (-i r φ)` is a sinusoid in the
+For `w ≠ 0` and a real `r > 0`, the real part of `w exp (-i r φ)` is a sinusoid in the
 direction `φ`, with period `2 π / r`. Its zeros are simple, and it changes sign under
 `φ ↦ φ + π / r`. Hence an open arc of directions on which it is positive has length at most
 `π / r`, and an open arc containing a direction where it is not positive also contains one where it
@@ -35,7 +35,7 @@ open scoped Real
 
 namespace TauCeti
 
-variable {r : ℕ} {w : ℂ} {a b : ℝ}
+variable {r : ℝ} {w : ℂ} {a b : ℝ}
 
 /-- The zeros of `φ ↦ re (w exp (-i r φ))` are simple: near a direction where it is not positive
 there is one where it is negative. -/
@@ -56,20 +56,20 @@ theorem exists_mem_Ioo_re_mul_cexp_neg (hr : r ≠ 0) (hw : w ≠ 0) {φ₀ : �
     exact h₁.real_of_complex
   have him := hmin.hasDerivAt_eq_zero hd
   have hrw : w * (cexp (-(r * φ₀ * I)) * (-(r * I))) =
-      (r : ℝ) * (-(w * cexp (-(r * φ₀ * I))) * I) := by push_cast; ring
+      r * (-(w * cexp (-(r * φ₀ * I))) * I) := by ring
   rw [hrw, re_ofReal_mul, mul_I_re, neg_im, neg_neg] at him
   exact mul_ne_zero hw (Complex.exp_ne_zero _) (Complex.ext (h.antisymm (hpos φ₀ hφ₀))
-    ((mul_eq_zero.1 him).resolve_left (by exact_mod_cast hr)))
+    ((mul_eq_zero.1 him).resolve_left hr))
 
 /-- An open arc on which `re (w exp (-i r φ))` is positive has length at most `π / r`: this real
 part changes sign under `φ ↦ φ + π / r`. -/
-theorem sub_le_pi_div_of_forall_re_mul_cexp_pos (hr : r ≠ 0)
+theorem sub_le_pi_div_of_forall_re_mul_cexp_pos (hr : 0 < r)
     (h : ∀ φ ∈ Ioo a b, 0 < (w * cexp (-(r * φ * I))).re) : b - a ≤ π / r := by
   by_contra! hab
-  have hpi : 0 < π / r := div_pos Real.pi_pos (by exact_mod_cast hr.bot_lt)
+  have hpi : 0 < π / r := div_pos Real.pi_pos hr
   have h₁ := h ((a + b - π / r) / 2) ⟨by linarith, by linarith⟩
   have h₂ := h ((a + b - π / r) / 2 + π / r) ⟨by linarith, by linarith⟩
-  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr
+  have hr' : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
   rw [show -(r * (((a + b - π / r) / 2 + π / r : ℝ) : ℂ) * I) =
     -(r * (((a + b - π / r) / 2 : ℝ) : ℂ) * I) - π * I by push_cast; field_simp; ring,
     exp_sub_pi_mul_I, mul_neg, neg_re] at h₂
