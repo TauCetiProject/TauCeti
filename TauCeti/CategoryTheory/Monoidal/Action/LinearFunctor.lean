@@ -847,7 +847,7 @@ theorem actionHomRight_μₗ_associativity (c c' c'' : C) (F : D ⥤ D') [F.LaxL
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 /- Actor-opposite transport aided by Muse Spark, Codex, and Claude. -/
-namespace CategoryTheory.Functor.RightLinear
+namespace CategoryTheory.Functor.LaxRightLinear
 open MonoidalCategory
 open scoped MonoidalLeftAction MonoidalRightAction
 open MonoidalOpposite
@@ -857,23 +857,15 @@ variable (C : Type*) [Category* C] [MonoidalCategory C]
 
 attribute [local instance] MonoidalLeftAction.monoidalOppositeLeftAction
 
-/-- Turn the coherent right lineators into left lineators for the monoidal opposite actor.
+/-- Turn coherent lax right lineators into lax left lineators for the monoidal opposite actor.
 The source and target categories, and hence scalar linearity and right exactness, stay fixed. -/
-@[expose, instance_reducible] def monoidalOppositeLeftLinear (F : T ⥤ V) [F.RightLinear C] :
-    F.LeftLinear Cᴹᵒᵖ where
+@[expose, instance_reducible] def monoidalOppositeLaxLeftLinear (F : T ⥤ V) [F.LaxRightLinear C] :
+    F.LaxLeftLinear Cᴹᵒᵖ where
   μₗ a x := Functor.LaxRightLinear.μᵣ F x (unmop a)
   μₗ_naturality_left f x := Functor.LaxRightLinear.μᵣ_naturality_right F x f.unmop
   μₗ_naturality_right a {_x _y} f := Functor.LaxRightLinear.μᵣ_naturality_left F f (unmop a)
   μₗ_associativity a b x :=
     Functor.LaxRightLinear.μᵣ_associativity F x (unmop b) (unmop a)
   μₗ_unitality x := Functor.LaxRightLinear.μᵣ_unitality F x
-  δₗ a x := Functor.OplaxRightLinear.δᵣ F x (unmop a)
-  δₗ_naturality_left f x := Functor.OplaxRightLinear.δᵣ_naturality_right F x f.unmop
-  δₗ_naturality_right a {_x _y} f := Functor.OplaxRightLinear.δᵣ_naturality_left F f (unmop a)
-  δₗ_associativity a b x :=
-    Functor.OplaxRightLinear.δᵣ_associativity F x (unmop b) (unmop a)
-  δₗ_unitality_inv x := Functor.OplaxRightLinear.δᵣ_unitality_inv F x
-  μₗ_comp_δₗ a x := Functor.RightLinear.μᵣ_comp_δᵣ F x (unmop a)
-  δₗ_comp_μₗ a x := Functor.RightLinear.δᵣ_comp_μᵣ F x (unmop a)
 
-end CategoryTheory.Functor.RightLinear
+end CategoryTheory.Functor.LaxRightLinear

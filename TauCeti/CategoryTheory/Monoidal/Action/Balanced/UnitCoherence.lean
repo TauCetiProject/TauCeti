@@ -429,13 +429,14 @@ open MonoidalLeftAction
 variable (E : Type*) [Category* E] [MonoidalCategory E]
   [MonoidalLeftAction E ((A × M) × N)] [MonoidalLeftAction E Q]
   [MonoidalLeftAction E P]
-  [q.LeftLinear E] [F.LeftLinear E] [G.LeftLinear E] [W.LeftLinear E]
+  [q.LaxLeftLinear E] [F.LaxLeftLinear E] [G.LaxLeftLinear E] [W.LaxLeftLinear E]
   [NatTrans.IsLeftLinear r.hom E] [NatTrans.IsLeftLinear l.hom E]
   (hA : ∀ a : E,
     ((F ⋙ actionLeft P a).Linear k ∧ PreservesFiniteColimits (F ⋙ actionLeft P a)) ∧
-    ((G ⋙ actionLeft P a).Linear k ∧ PreservesFiniteColimits (G ⋙ actionLeft P a)))
+    ((actionLeft Q a ⋙ G).Linear k ∧ PreservesFiniteColimits (actionLeft Q a ⋙ G)))
+  (hQ : ∀ (a : E) (z : ((A × M) × N)), Mono (G.map (Functor.LaxLeftLinear.μₗ q a z)))
 
-include hA
+include hA hQ
 
 /-- Reflect left equivariance from the supplied coherent common-coordinate lineators.
 This applies to each actual outer-unit lift and uses the qualified transformation source. -/
@@ -451,12 +452,8 @@ theorem canonicalOuterIso_isLeftLinear :
   intro a x
   let FF : (ObjectProperty.FullSubcategory (fun H : Q ⥤ P ↦ H.Linear k ∧ PreservesFiniteColimits H)) :=
     ⟨F ⋙ actionLeft P a, (hA a).1⟩
-  let : (G ⋙ actionLeft P a).Linear k := (hA a).2.1
-  let : PreservesFiniteColimits (G ⋙ actionLeft P a) := (hA a).2.2
-  let i : G ⋙ MonoidalLeftAction.actionLeft P a ≅ MonoidalLeftAction.actionLeft Q a ⋙ G :=
-    NatIso.ofComponents (Functor.LeftLinear.μₗIso G a) (fun f ↦ Functor.LaxLeftLinear.μₗ_naturality_right G a f)
   let GG : (ObjectProperty.FullSubcategory (fun H : Q ⥤ P ↦ H.Linear k ∧ PreservesFiniteColimits H)) :=
-    ⟨actionLeft Q a ⋙ G, ⟨Functor.linear_of_iso k i, preservesFiniteColimits_of_natIso i⟩⟩
+    ⟨actionLeft Q a ⋙ G, (hA a).2⟩
   let τ₁ : FF.obj ⟶ GG.obj := Functor.LaxLeftLinear.lineator F a ≫
     Functor.whiskerLeft (MonoidalLeftAction.actionLeft Q a) η.hom
   let τ₂ : FF.obj ⟶ GG.obj :=
@@ -476,6 +473,7 @@ theorem canonicalOuterIso_isLeftLinear :
       η.hom.app (a ⊙ₗ q.obj z) =
         a ⊴ₗ η.hom.app (q.obj z) ≫
           Functor.LaxLeftLinear.μₗ G a (q.obj z)
+    let : Mono (G.map (Functor.LaxLeftLinear.μₗ q a z)) := hQ a z
     apply (cancel_mono (G.map
       (Functor.LaxLeftLinear.μₗ q a z))).1
     have hh := NatTrans.IsLeftLinear.μₗ_comp_app
@@ -500,12 +498,13 @@ open MonoidalOpposite
 variable (E : Type*) [Category* E] [MonoidalCategory E]
   [MonoidalRightAction E ((A × M) × N)] [MonoidalRightAction E Q]
   [MonoidalRightAction E P]
-  [q.RightLinear E] [F.RightLinear E] [G.RightLinear E] [W.RightLinear E]
+  [q.LaxRightLinear E] [F.LaxRightLinear E] [G.LaxRightLinear E] [W.LaxRightLinear E]
   (hA : ∀ a : E,
     ((F ⋙ actionRight P a).Linear k ∧ PreservesFiniteColimits (F ⋙ actionRight P a)) ∧
-    ((G ⋙ actionRight P a).Linear k ∧ PreservesFiniteColimits (G ⋙ actionRight P a)))
+    ((actionRight Q a ⋙ G).Linear k ∧ PreservesFiniteColimits (actionRight Q a ⋙ G)))
+  (hQ : ∀ (a : E) (z : ((A × M) × N)), Mono (G.map (Functor.LaxRightLinear.μᵣ q z a)))
 
-include hA
+include hA hQ
 
 /-- Right equivariance of the canonical outer lift, reflected from the two
 underlying coherent comparisons. Only the actor is replaced by its monoidal opposite. -/
@@ -526,23 +525,23 @@ theorem canonicalOuterIso_right_equivariance
   let := MonoidalLeftAction.monoidalOppositeLeftAction E ((A × M) × N)
   let := MonoidalLeftAction.monoidalOppositeLeftAction E Q
   let := MonoidalLeftAction.monoidalOppositeLeftAction E P
-  let := Functor.RightLinear.monoidalOppositeLeftLinear E q
-  let := Functor.RightLinear.monoidalOppositeLeftLinear E F
-  let := Functor.RightLinear.monoidalOppositeLeftLinear E G
-  let := Functor.RightLinear.monoidalOppositeLeftLinear E W
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear E q
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear E F
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear E G
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear E W
   let : NatTrans.IsLeftLinear r.hom Eᴹᵒᵖ := ⟨by
     intro a z
     dsimp only [Functor.LaxLeftLinear.comp_μₗ,
-      Functor.RightLinear.monoidalOppositeLeftLinear]
+      Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear]
     erw [Category.assoc]
     exact hr z (unmop a)⟩
   let : NatTrans.IsLeftLinear l.hom Eᴹᵒᵖ := ⟨by
     intro a z
     dsimp only [Functor.LaxLeftLinear.comp_μₗ,
-      Functor.RightLinear.monoidalOppositeLeftLinear]
+      Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear]
     erw [Category.assoc]
     exact hl z (unmop a)⟩
-  let := canonicalOuterIso_isLeftLinear q β r l h hF Eᴹᵒᵖ (fun a ↦ hA (unmop a))
+  let := canonicalOuterIso_isLeftLinear q β r l h hF Eᴹᵒᵖ (fun a ↦ hA (unmop a)) (fun a z ↦ hQ (unmop a) z)
   exact NatTrans.IsLeftLinear.μₗ_comp_app (canonicalOuterIso q β r l h hF).hom (mop a) x
 
 end ExteriorRight

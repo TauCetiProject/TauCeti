@@ -486,12 +486,12 @@ variable (b : (Functor.uncurry.obj (MonoidalRightAction.curriedAction D M).flip)
 variable (C : Type*) [Category* C] [MonoidalCategory C]
   [MonoidalLeftAction C ((M × D) × N)] [MonoidalLeftAction C QL]
   [MonoidalLeftAction C P]
-  [(qMD.prod (𝟭 N) ⋙ qL).LeftLinear C]
-  [c.firstFunctor.LeftLinear C] [c.secondFunctor.LeftLinear C]
+  [(qMD.prod (𝟭 N) ⋙ qL).LaxLeftLinear C]
+  [c.firstFunctor.LaxLeftLinear C] [c.secondFunctor.LaxLeftLinear C]
   [((Functor.uncurry.obj (MonoidalRightAction.curriedAction D M).flip).prod
-    (𝟭 N) ⋙ U).LeftLinear C]
+    (𝟭 N) ⋙ U).LaxLeftLinear C]
   [(prod.associator M D N ⋙ (𝟭 M).prod
-    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U).LeftLinear C]
+    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U).LaxLeftLinear C]
   [NatTrans.IsLeftLinear c.firstComparison.hom C]
   [NatTrans.IsLeftLinear c.secondComparison.hom C]
   [NatTrans.IsLeftLinear b.hom C]
@@ -619,20 +619,21 @@ open MonoidalLeftAction
 variable (C : Type*) [Category* C] [MonoidalCategory C]
   [MonoidalLeftAction C ((M × D) × N)] [MonoidalLeftAction C QL]
   [MonoidalLeftAction C P]
-  [(qMD.prod (𝟭 N) ⋙ qL).LeftLinear C]
-  [c.firstFunctor.LeftLinear C] [c.secondFunctor.LeftLinear C]
+  [(qMD.prod (𝟭 N) ⋙ qL).LaxLeftLinear C]
+  [c.firstFunctor.LaxLeftLinear C] [c.secondFunctor.LaxLeftLinear C]
   [((Functor.uncurry.obj (MonoidalRightAction.curriedAction D M).flip).prod
-    (𝟭 N) ⋙ U).LeftLinear C]
+    (𝟭 N) ⋙ U).LaxLeftLinear C]
   [(prod.associator M D N ⋙ (𝟭 M).prod
-    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U).LeftLinear C]
+    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U).LaxLeftLinear C]
   [NatTrans.IsLeftLinear c.firstComparison.hom C]
   [NatTrans.IsLeftLinear c.secondComparison.hom C]
   [NatTrans.IsLeftLinear b.hom C]
   (hA : ∀ a : C,
     ((c.firstFunctor ⋙ actionLeft P a).Linear k ∧ PreservesFiniteColimits (c.firstFunctor ⋙ actionLeft P a)) ∧
-    ((c.secondFunctor ⋙ actionLeft P a).Linear k ∧ PreservesFiniteColimits (c.secondFunctor ⋙ actionLeft P a)))
+    ((actionLeft QL a ⋙ c.secondFunctor).Linear k ∧ PreservesFiniteColimits (actionLeft QL a ⋙ c.secondFunctor)))
+  (hQ : ∀ (a : C) (z : ((M × D) × N)), Mono (c.secondFunctor.map (Functor.LaxLeftLinear.μₗ (qMD.prod (𝟭 N) ⋙ qL) a z)))
 
-include hA
+include hA hQ
 
 /-- The middle unit lift is equivariant for supplied coherent exterior lineators.
 Equivariance is assumed only for the underlying generator comparisons and binary
@@ -648,12 +649,8 @@ theorem middleUnitIso_isLeftLinear :
   intro a x
   let F : (ObjectProperty.FullSubcategory (fun H : QL ⥤ P ↦ H.Linear k ∧ PreservesFiniteColimits H)) :=
     ⟨c.firstFunctor ⋙ actionLeft P a, (hA a).1⟩
-  let : (c.secondFunctor ⋙ actionLeft P a).Linear k := (hA a).2.1
-  let : PreservesFiniteColimits (c.secondFunctor ⋙ actionLeft P a) := (hA a).2.2
-  let i : c.secondFunctor ⋙ MonoidalLeftAction.actionLeft P a ≅ MonoidalLeftAction.actionLeft QL a ⋙ c.secondFunctor :=
-    NatIso.ofComponents (Functor.LeftLinear.μₗIso c.secondFunctor a) (fun f ↦ Functor.LaxLeftLinear.μₗ_naturality_right c.secondFunctor a f)
   let G : (ObjectProperty.FullSubcategory (fun H : QL ⥤ P ↦ H.Linear k ∧ PreservesFiniteColimits H)) :=
-    ⟨actionLeft QL a ⋙ c.secondFunctor, ⟨Functor.linear_of_iso k i, preservesFiniteColimits_of_natIso i⟩⟩
+    ⟨actionLeft QL a ⋙ c.secondFunctor, (hA a).2⟩
   let τ₁ : F.obj ⟶ G.obj := Functor.LaxLeftLinear.lineator c.firstFunctor a ≫
     Functor.whiskerLeft (MonoidalLeftAction.actionLeft QL a) η.hom
   let τ₂ : F.obj ⟶ G.obj :=
@@ -673,6 +670,7 @@ theorem middleUnitIso_isLeftLinear :
       η.hom.app (a ⊙ₗ (qMD.prod (𝟭 N) ⋙ qL).obj z) =
         a ⊴ₗ η.hom.app ((qMD.prod (𝟭 N) ⋙ qL).obj z) ≫
           Functor.LaxLeftLinear.μₗ c.secondFunctor a ((qMD.prod (𝟭 N) ⋙ qL).obj z)
+    let : Mono (c.secondFunctor.map (Functor.LaxLeftLinear.μₗ (qMD.prod (𝟭 N) ⋙ qL) a z)) := hQ a z
     apply (cancel_mono (c.secondFunctor.map
       (Functor.LaxLeftLinear.μₗ (qMD.prod (𝟭 N) ⋙ qL) a z))).1
     have hh := NatTrans.IsLeftLinear.μₗ_comp_app
@@ -697,17 +695,18 @@ open MonoidalOpposite
 variable (C : Type*) [Category* C] [MonoidalCategory C]
   [MonoidalRightAction C ((M × D) × N)] [MonoidalRightAction C QL]
   [MonoidalRightAction C P]
-  [(qMD.prod (𝟭 N) ⋙ qL).RightLinear C]
-  [c.firstFunctor.RightLinear C] [c.secondFunctor.RightLinear C]
+  [(qMD.prod (𝟭 N) ⋙ qL).LaxRightLinear C]
+  [c.firstFunctor.LaxRightLinear C] [c.secondFunctor.LaxRightLinear C]
   [((Functor.uncurry.obj (MonoidalRightAction.curriedAction D M).flip).prod
-    (𝟭 N) ⋙ U).RightLinear C]
+    (𝟭 N) ⋙ U).LaxRightLinear C]
   [(prod.associator M D N ⋙ (𝟭 M).prod
-    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U).RightLinear C]
+    (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U).LaxRightLinear C]
   (hA : ∀ a : C,
     ((c.firstFunctor ⋙ actionRight P a).Linear k ∧ PreservesFiniteColimits (c.firstFunctor ⋙ actionRight P a)) ∧
-    ((c.secondFunctor ⋙ actionRight P a).Linear k ∧ PreservesFiniteColimits (c.secondFunctor ⋙ actionRight P a)))
+    ((actionRight QL a ⋙ c.secondFunctor).Linear k ∧ PreservesFiniteColimits (actionRight QL a ⋙ c.secondFunctor)))
+  (hQ : ∀ (a : C) (z : ((M × D) × N)), Mono (c.secondFunctor.map (Functor.LaxRightLinear.μᵣ (qMD.prod (𝟭 N) ⋙ qL) z a)))
 
-include hA
+include hA hQ
 
 /-- The right-equivariant middle comparison for the supplied coherent universal lineators. -/
 theorem middleUnitIso_right_equivariance
@@ -741,24 +740,24 @@ theorem middleUnitIso_right_equivariance
   let := MonoidalLeftAction.monoidalOppositeLeftAction C ((M × D) × N)
   let := MonoidalLeftAction.monoidalOppositeLeftAction C QL
   let := MonoidalLeftAction.monoidalOppositeLeftAction C P
-  let := Functor.RightLinear.monoidalOppositeLeftLinear C (qMD.prod (𝟭 N) ⋙ qL)
-  let := Functor.RightLinear.monoidalOppositeLeftLinear C c.firstFunctor
-  let := Functor.RightLinear.monoidalOppositeLeftLinear C c.secondFunctor
-  let := Functor.RightLinear.monoidalOppositeLeftLinear C
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear C (qMD.prod (𝟭 N) ⋙ qL)
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear C c.firstFunctor
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear C c.secondFunctor
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear C
     ((Functor.uncurry.obj (MonoidalRightAction.curriedAction D M).flip).prod (𝟭 N) ⋙ U)
-  let := Functor.RightLinear.monoidalOppositeLeftLinear C
+  let := Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear C
     (prod.associator M D N ⋙ (𝟭 M).prod
       (Functor.uncurry.obj (MonoidalLeftAction.curriedAction D N)) ⋙ U)
   let : NatTrans.IsLeftLinear c.firstComparison.hom Cᴹᵒᵖ := by
     constructor
     intro a z
-    dsimp only [Functor.LaxLeftLinear.comp_μₗ, Functor.RightLinear.monoidalOppositeLeftLinear]
+    dsimp only [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear]
     erw [Category.assoc]
     exact hr z (unmop a)
   let : NatTrans.IsLeftLinear c.secondComparison.hom Cᴹᵒᵖ := by
     constructor
     intro a z
-    dsimp only [Functor.LaxLeftLinear.comp_μₗ, Functor.RightLinear.monoidalOppositeLeftLinear]
+    dsimp only [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxRightLinear.monoidalOppositeLaxLeftLinear]
     erw [Category.assoc]
     exact hl z (unmop a)
   let : NatTrans.IsLeftLinear b.hom Cᴹᵒᵖ := by
@@ -766,7 +765,7 @@ theorem middleUnitIso_right_equivariance
     intro a z
     exact hb z (unmop a)
   let : NatTrans.IsLeftLinear (c.middleUnitIso k b β h multiplicativity hF).hom Cᴹᵒᵖ :=
-    c.middleUnitIso_isLeftLinear k b β h multiplicativity hF Cᴹᵒᵖ (fun a ↦ hA (unmop a))
+    c.middleUnitIso_isLeftLinear k b β h multiplicativity hF Cᴹᵒᵖ (fun a ↦ hA (unmop a)) (fun a z ↦ hQ (unmop a) z)
   have hh := NatTrans.IsLeftLinear.μₗ_comp_app
     (c.middleUnitIso k b β h multiplicativity hF).hom (mop a) x
   exact hh
