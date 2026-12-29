@@ -100,13 +100,13 @@ theorem pullbackGrassmannianHom_pluckerEmbedding :
     (f.pullbackExteriorPowerQuasicoherentIso E k).hom
   have h₄ : Modules.Hom.grassmannianComap (f.pullbackExteriorPowerQuasicoherentIso E k).hom 1 ≫
       Modules.Hom.grassmannianComap (E' := (Modules.pullback f).obj ((exteriorPower k).obj E))
-        (E := ((QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩).obj)
+        (E := (QuasicoherentSheaf.toModules Y).obj
+          ((QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩))
         ((QuasicoherentSheaf.pullbackCompιIso f).app
           ⟨(exteriorPower k).obj E, inferInstance⟩).inv 1 =
       Modules.Hom.grassmannianComap (E.pullbackExteriorPowerIso f k).hom 1 := by
-    -- The second factor is a component of `pullbackCompιIso`, a morphism of
-    -- `SheafOfModules Y.ringCatSheaf`, while `grassmannianComap_comp` is stated in `Y.Modules`; the
-    -- two categories agree only up to unfolding.
+    -- The two factors meet at the module underlying `f^* ⋀ᵏ E`, written as `obj` in the first and
+    -- as `(QuasicoherentSheaf.toModules Y).obj` in the second; they agree only up to unfolding.
     erw [Modules.Hom.grassmannianComap_comp]
     exact grassmannianComap_congr (M' := (Modules.pullback f).obj ((exteriorPower k).obj E))
       (M := (exteriorPower k).obj ((Modules.pullback f).obj E))
@@ -117,10 +117,7 @@ theorem pullbackGrassmannianHom_pluckerEmbedding :
       (f.pullbackExteriorPowerQuasicoherentIso E k)]
   refine congrArg (_ ≫ ·) ?_
   rw [← reassoc_of% h₃, ← h₂]
-  -- `h₂` is about `grassmannianPullbackHom` of a component of `pullbackCompιIso`, a morphism of
-  -- `SheafOfModules Y.ringCatSheaf`; unfolding it in `Y.Modules` crosses the same unfolding.
-  erw [Modules.Hom.grassmannianPullbackHom_def]
-  rw [← reassoc_of% h₄]
+  rw [Modules.Hom.grassmannianPullbackHom_def, ← reassoc_of% h₄]
   simp only [Category.assoc]
 
 /-- **The Plücker embedding of `f^* E` is the base change of that of `E`**: the comparisons
@@ -199,9 +196,9 @@ private theorem pullbackComp_inv_app_comp_exteriorPowerFiniteLocallyFree :
       ⟨(exteriorPower k).obj E, inferInstance⟩) ≫
         (pullback t).map (f.pullbackExteriorPowerQuasicoherentIso E k).hom =
       (pullback t).map (E.pullbackExteriorPowerIso f k).hom :=
-    -- `rw [← Functor.map_comp]` finds no match: the first factor is a component of
-    -- `pullbackCompιIso`, a morphism of `SheafOfModules Y.ringCatSheaf`, while the second is a
-    -- morphism of `Y.Modules`; the two categories agree only up to unfolding.
+    -- `rw [← Functor.map_comp]` finds no match: the target of the first factor is
+    -- `(QuasicoherentSheaf.toModules Y).obj` of a sheaf, which agrees with the source of the second
+    -- one only up to unfolding.
     ((pullback t).map_comp _ _).symm.trans (congrArg (pullback t).map
       (f.pullbackCompιIso_inv_app_pullbackExteriorPowerQuasicoherentIso_hom E k))
   rw [Hom.exteriorPowerFiniteLocallyFree_comp, reassoc_of% hc, reassoc_of% hm]
