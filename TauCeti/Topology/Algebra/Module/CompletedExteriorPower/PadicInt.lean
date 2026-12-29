@@ -34,6 +34,8 @@ canonical map to the completed exterior square is not injective.
 ## Main definitions
 
 * `TauCeti.PadicInt.detIntAlternating`: the determinant as a continuous `ℤ`-alternating map.
+* `TauCeti.PadicInt.liftDet`: the continuous homomorphism on `ℤ_p` through which a continuous
+  alternating map on `ℤ_pⁿ` factors.
 * `TauCeti.PadicInt.completedExteriorPowerEquiv`: the isomorphism induced by the determinant.
 
 ## Main results
@@ -113,18 +115,29 @@ theorem existsUnique_forall_apply_det {n : ℕ} [NeZero n] {B : Type*} [AddCommG
   · rintro _ rfl
     rw [hφ, ← hψ, he]
 
+/-- For `n ≠ 0`, the continuous homomorphism `ℤ_p → B` through which a continuous alternating map
+`c` of `n` variables from `ℤ_pⁿ` to a Hausdorff abelian group `B` factors. -/
+noncomputable def liftDet {n : ℕ} [NeZero n] {B : Type*} [AddCommGroup B] [TopologicalSpace B]
+    [T2Space B] (c : (Fin n → ℤ_[p]) [⋀^Fin n]→L[ℤ] B) : ℤ_[p] →L[ℤ] B :=
+  (existsUnique_forall_apply_det p c).exists.choose
+
+/-- The homomorphism `liftDet p c` takes the determinant of `v` to `c v`. -/
+@[simp]
+theorem liftDet_det {n : ℕ} [NeZero n] {B : Type*} [AddCommGroup B] [TopologicalSpace B]
+    [T2Space B] (c : (Fin n → ℤ_[p]) [⋀^Fin n]→L[ℤ] B) (v : Fin n → Fin n → ℤ_[p]) :
+    liftDet p c (Matrix.det v) = c v := by
+  rw [← detIntAlternating_apply]
+  exact (existsUnique_forall_apply_det p c).exists.choose_spec v
+
 /-- For `n ≠ 0`, the determinant induces an isomorphism of the `n`-th completed exterior power of
 the abelian group `ℤ_pⁿ` with `ℤ_p`. -/
 noncomputable def completedExteriorPowerEquiv (n : ℕ) [NeZero n] :
     CompletedExteriorPower ℤ n (Fin n → ℤ_[p]) ≃L[ℤ] ℤ_[p] :=
   .ofContinuousLinearMap (CompletedExteriorPower.lift (detIntAlternating p n))
-    (existsUnique_forall_apply_det p (CompletedExteriorPower.ιMulti ℤ n _)).exists.choose
+    (liftDet p (CompletedExteriorPower.ιMulti ℤ n _))
     ((existsUnique_forall_apply_det p (detIntAlternating p n)).unique
-      (fun v ↦ by
-        simp [-detIntAlternating_apply, (existsUnique_forall_apply_det p _).exists.choose_spec])
-      fun v ↦ rfl)
-    (CompletedExteriorPower.hom_ext <| ContinuousAlternatingMap.ext fun v ↦ by
-      simp [-detIntAlternating_apply, (existsUnique_forall_apply_det p _).exists.choose_spec])
+      (fun v ↦ by simp) fun v ↦ rfl)
+    (CompletedExteriorPower.hom_ext <| ContinuousAlternatingMap.ext fun v ↦ by simp)
 
 /-- The isomorphism sends a wedge to the determinant. -/
 @[simp]

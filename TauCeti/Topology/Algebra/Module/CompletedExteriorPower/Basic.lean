@@ -42,7 +42,7 @@ separate the points of `A`, and only the largest quotient of `A` in which they d
 * `TauCeti.CompletedExteriorPower`: the completed exterior power, with its projections
   `TauCeti.CompletedExteriorPower.proj` to the exterior powers of the discrete quotients.
 * `TauCeti.CompletedExteriorPower.ofExteriorPower`: the map from the algebraic exterior power.
-* `TauCeti.CompletedExteriorPower.ιMulti`: the universal continuous alternating map.
+* `TauCeti.CompletedExteriorPower.ιMulti`: the canonical continuous alternating map.
 * `TauCeti.CompletedExteriorPower.lift`, `TauCeti.CompletedExteriorPower.liftEquiv`: the
   continuous linear map induced by a continuous alternating map, and the resulting equivalence.
 * `TauCeti.CompletedExteriorPower.map`, `TauCeti.CompletedExteriorPower.mapEquiv`: functoriality.
@@ -263,7 +263,7 @@ instance [CompactSpace A] [ContinuousAdd A] [NeZero n] :
   exact isClosed_iInter fun U ↦ isClosed_iInter fun V ↦ isClosed_iInter fun h ↦
     isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply U)) (continuous_apply V)
 
-/-! ### The universal alternating map -/
+/-! ### The canonical alternating map -/
 
 variable (R n A) in
 /-- The canonical map from the exterior power of `A` to its completed exterior power. It has dense
@@ -285,8 +285,10 @@ theorem denseRange_ofExteriorPower : DenseRange (ofExteriorPower R n A) := by
   exact ⟨_, hUs (by simpa using hy), y, rfl⟩
 
 variable (R n A) in
-/-- The universal continuous alternating map `(a₁, …, aₙ) ↦ a₁ ∧ ⋯ ∧ aₙ` into the completed exterior
-power. -/
+/-- The canonical continuous alternating map `(a₁, …, aₙ) ↦ a₁ ∧ ⋯ ∧ aₙ` into the completed exterior
+power. If `A` is compact, it is universal among continuous alternating maps from `A` to compact
+Hausdorff modules with a linear topology, see
+`TauCeti.CompletedExteriorPower.existsUnique_forall_apply_ιMulti`. -/
 def ιMulti [ContinuousAdd A] : A [⋀^Fin n]→L[R] CompletedExteriorPower R n A where
   __ := (ofExteriorPower R n A).compAlternatingMap (exteriorPower.ιMulti R n)
   cont := by
@@ -523,9 +525,9 @@ theorem ofExteriorPower_bijective : Function.Bijective (ofExteriorPower R n A) :
   have h : proj ⊥ (isOpen_discrete _) ∘ ofExteriorPower R n A =
       exteriorPower.map n (⊥ : Submodule R A).mkQ :=
     funext fun x ↦ proj_ofExteriorPower _ _ x
-  have hcomp : Function.Bijective (exteriorPower.map n (⊥ : Submodule R A).mkQ) :=
-    exteriorPower.map_bijective (f := (⊥ : Submodule R A).mkQ)
-      (Submodule.quotEquivOfEqBot ⊥ rfl).symm.bijective
+  have hcomp : Function.Bijective (exteriorPower.map n (⊥ : Submodule R A).mkQ) := by
+    rw [← Submodule.coe_quotEquivOfEqBot_symm ⊥ rfl]
+    exact exteriorPower.map_bijective (LinearEquiv.bijective _)
   rw [← h] at hcomp
   exact ⟨hcomp.injective.of_comp, fun y ↦
     (hcomp.surjective (proj ⊥ (isOpen_discrete _) y)).imp fun _ hx ↦ proj_bot_injective hx⟩

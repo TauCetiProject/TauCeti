@@ -98,8 +98,8 @@ theorem exists_isProfiniteExteriorSquare (A : Type u) [AddCommGroup A] [Topologi
       IsProfiniteExteriorSquare b :=
   ⟨_, _, _, inferInstance, inferInstance, inferInstance, _, isProfiniteExteriorSquare_ιMulti⟩
 
-/-- Two profinite exterior squares of `A` are isomorphic by a unique isomorphism compatible with the
-alternating maps. -/
+/-- Two profinite exterior squares of `A` with profinite targets `W` and `W'` are isomorphic by a
+unique isomorphism compatible with the alternating maps. -/
 theorem IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv [IsTopologicalAddGroup W]
     [CompactSpace W] [TotallyDisconnectedSpace W] [IsTopologicalAddGroup W'] [CompactSpace W']
     [TotallyDisconnectedSpace W'] {b : A [⋀^Fin 2]→L[ℤ] W} {b' : A [⋀^Fin 2]→L[ℤ] W'}
