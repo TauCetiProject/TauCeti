@@ -133,17 +133,18 @@ theorem liesOver_res_alternatingGroup_iff (W B : FDRep k (Equiv.Perm α)) [Simpl
   have hB := isIrreducible_of_simple B
   refine ⟨fun h => ?_, ?_⟩
   · obtain ⟨φ, hφ⟩ := liesOver_iff.mp h
-    let e := (Representation.linHom.invariantsEquivFDRepHom
-      ((alternatingGroup α).resFDRep B) ((alternatingGroup α).resFDRep W)).symm
+    let H := alternatingGroup α
+    let e := (Representation.linHom.invariantsEquivFDRepHom (H.resFDRep B) (H.resFDRep W)).symm
     let f : B →ₗ[k] W := (e φ).val
     have hf : f ≠ 0 := fun h₀ => e.map_ne_zero_iff.mpr hφ (Subtype.ext h₀)
     let ρ := Representation.linHom B.ρ W.ρ
-    have hA (g : alternatingGroup α) : ρ g.val f = f := by
-      simpa only [ρ, f, Subgroup.resFDRep_ρ, Representation.linHom_apply,
-        MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.coe_inv] using
-        (Representation.mem_invariants _ _).mp (e φ).property g
-    have heven (g : Equiv.Perm α) (hg : Equiv.Perm.sign g = 1) : ρ g f = f :=
-      hA ⟨g, Equiv.Perm.mem_alternatingGroup.mpr hg⟩
+    have heven (g : Equiv.Perm α) (hg : Equiv.Perm.sign g = 1) : ρ g f = f := by
+      let a : H := ⟨g, Equiv.Perm.mem_alternatingGroup.mpr hg⟩
+      have ha := (Representation.linHom_apply (H.resFDRep B).ρ (H.resFDRep W).ρ a f).symm.trans
+        ((Representation.mem_invariants _ _).mp (e φ).property a)
+      simp only [Subgroup.resFDRep_ρ, MonoidHom.comp_apply, Subgroup.subtype_apply,
+        Subgroup.coe_inv] at ha
+      exact (Representation.linHom_apply B.ρ W.ρ g f).trans ha
     have recover (X : FDRep k (Equiv.Perm α)) [Simple X] (t : X →ₗ[k] W) (ht : t ≠ 0)
         (hfix : t ∈ (Representation.linHom X.ρ W.ρ).invariants) : Nonempty (X ≅ W) := by
       let E := Representation.linHom.invariantsEquivFDRepHom X W
