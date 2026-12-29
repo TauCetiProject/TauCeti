@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Polynomial.Basic
@@ -17,6 +16,7 @@ import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Growth of the Anger and Weber functions in the order
@@ -192,10 +192,7 @@ private theorem sin_pi_mul_eq_two_mul (ν : ℂ) :
 private theorem ne_zero_of_forall_le_norm_sub_intCast {ε : ℝ} (hε : 0 < ε) {ν : ℂ}
     (hν : ∀ n : ℤ, ε ≤ ‖ν - n‖) :
     sin (π * ν / 2) ≠ 0 ∧ cos (π * ν / 2) ≠ 0 ∧ ν ^ 2 - 1 ≠ 0 := by
-  have hne (n : ℤ) : ν ≠ n := fun h => by
-    have := hν n
-    rw [h, sub_self, norm_zero] at this
-    linarith
+  have hne (n : ℤ) : ν ≠ n := norm_sub_pos_iff.mp (hε.trans_le (hν n))
   have hx := mem_integerComplement_of_forall_ne_intCast hne
   have hsin := sin_pi_mul_ne_zero hx
   rw [sin_pi_mul_eq_two_mul] at hsin
@@ -421,8 +418,8 @@ theorem isEquivalent_weberE_two_mul_intCast_add_one (z : ℂ) :
   simp only [Int.cast_one]
   intro n
   have hc : cos (π * (2 * n + 1) / 2) = 0 := by
-    rw [show (π : ℂ) * (2 * n + 1) / 2 = n * π + π / 2 by ring, cos_add_pi_div_two,
-      sin_int_mul_pi, neg_zero]
+    rw [show (π : ℂ) * (2 * n + 1) / 2 = (n + 1 / 2) * π by ring,
+      cos_intCast_add_one_half_mul_pi]
   have hs₂ : sin (π * (2 * n + 1) / 2) ^ 2 = 1 := by
     simp [Complex.sin_sq, hc]
   have hs := sin_mul_Gamma_mul_Gamma (ν := 2 * n + 1) (fun h => by simp [h] at hs₂)

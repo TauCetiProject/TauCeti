@@ -188,19 +188,6 @@ open Asymptotics Bornology
 
 /-! ### The normalized entire factor -/
 
-/-- If `δ > 0` and `μ` keeps distance at least `δ` from `-(a + m)` and from `a + m` for every
-`m ∈ ℕ`, then `a + μ` and `a - μ` are not poles of `Γ`. -/
-theorem ne_neg_natCast_of_forall_le_norm (a : ℂ) {δ : ℝ} (hδ : 0 < δ) {μ : ℂ}
-    (hμ : ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖) :
-    (∀ m : ℕ, (a + μ : ℂ) ≠ -m) ∧ ∀ m : ℕ, (a - μ : ℂ) ≠ -m := by
-  refine ⟨ne_neg_natCast_of_le_norm hδ ?_, ne_neg_natCast_of_le_norm hδ ?_⟩
-  · intro j
-    rw [add_right_comm]
-    exact (hμ j).1
-  · intro j
-    rw [← add_sub_right_comm]
-    exact (hμ j).2
-
 /-- If `δ > 0`, `‖a + j ± μ‖ ≥ δ` for every `j ∈ ℕ`, and `2|a|² ≤ |μ|²`, then
 `|Γ(a + μ) Γ(a - μ) 𝐅₁₂(a + μ, a - μ; x) - 1| ≤ 2|x| exp(2|x|/δ) / |μ|²`, where
 `𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. -/
@@ -210,7 +197,12 @@ theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le (a : ℂ) {δ 
     ‖Gamma (a + μ) * Gamma (a - μ) *
         regularizedHGFun {1} {a + μ, a - μ} x - 1‖ ≤
       2 * ‖x‖ * Real.exp (2 * ‖x‖ / δ) / ‖μ‖ ^ 2 := by
-  obtain ⟨ha, hc⟩ := ne_neg_natCast_of_forall_le_norm a hδ hμ
+  have ha := ne_neg_natCast_of_le_norm (b := a + μ) hδ fun j => by
+    rw [add_right_comm]
+    exact (hμ j).1
+  have hc := ne_neg_natCast_of_le_norm (b := a - μ) hδ fun j => by
+    rw [← add_sub_right_comm]
+    exact (hμ j).2
   have hsum := hasSum_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one ha hc x
   have hac : ‖μ‖ ^ 2 / 2 ≤ ‖(a + μ : ℂ) * (a - μ)‖ := by
     have h := norm_sub_norm_le (μ ^ 2) ((a : ℂ) ^ 2)

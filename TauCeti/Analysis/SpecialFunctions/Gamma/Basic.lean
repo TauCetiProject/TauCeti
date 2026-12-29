@@ -401,10 +401,7 @@ theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ,
 /-- A positive uniform lower bound on `‖b + n‖` excludes the nonpositive integers. -/
 theorem ne_neg_natCast_of_le_norm {b : ℂ} {δ : ℝ} (hδ : 0 < δ)
     (h : ∀ n : ℕ, δ ≤ ‖b + n‖) (m : ℕ) : b ≠ -m := by
-  intro hb
-  have hm := h m
-  rw [hb, neg_add_cancel, norm_zero] at hm
-  exact hδ.not_ge hm
+  exact norm_sub_pos_iff.mp (by simpa only [sub_neg_eq_add] using hδ.trans_le (h m))
 
 /-- A complex number with positive real part is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
