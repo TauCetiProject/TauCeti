@@ -28,7 +28,7 @@ exponent of the nonzero specialization at `p` of an element of `I` of total degr
 `|b| + k`. So the refined strata can be described without homogenizing: for each `d`, let
 `L d` be the set of leading exponents of the nonzero specializations at `p` of the elements of `I`
 of total degree at most `d` (`MonomialOrder.truncatedLeadingExponents`). Two primes lie in the same
-stratum if they have the same `L d` for every `d`. This definition does not depend on an order of
+stratum if they have the same `L d` for every `d`. This definition does not depend on a numbering of
 the variables or on the choice of a coordinate for `t`.
 
 It matters that the total degree is bounded over `A`, before specializing. For `I = (a x + 1)`, with
@@ -44,7 +44,7 @@ dehomogenizes the reduced bases found on the strata of `Iʰ`.
 
 * `MonomialOrder.truncatedLeadingExponents m I p d`: the leading exponents of the nonzero
   specializations at `p` of the elements of `I` of total degree at most `d`.
-* `MonomialOrder.homogenizedStratum m I L`: the primes `p` with
+* `MonomialOrder.truncatedLeadingExponentsStratum m I L`: the primes `p` with
   `m.truncatedLeadingExponents I p = L`.
 
 ## Main statements
@@ -53,14 +53,15 @@ dehomogenizes the reduced bases found on the strata of `Iʰ`.
   exponents of `I` are the leading exponents of the fibres of the homogenization of `I`.
 * `MonomialOrder.standardMonomials_fiberIdeal_eq_compl_iUnion`: the standard monomials of a fibre
   are determined by the truncated leading exponents, so each stratum
-  `MonomialOrder.homogenizedStratum` lies in one stratum `MonomialOrder.standardMonomialsStratum`.
+  `MonomialOrder.truncatedLeadingExponentsStratum` lies in one stratum
+  `MonomialOrder.standardMonomialsStratum`.
 * `MonomialOrder.truncatedLeadingExponents_eq_iff_of_isHomogeneous`: for a homogeneous ideal the two
   kinds of strata agree.
 * `MonomialOrder.finite_range_truncatedLeadingExponents`: over a Noetherian ring, in finitely many
   variables, there are finitely many strata.
-* `MonomialOrder.exists_isChartNumerators_homogenizedStratum`: the reduced Gröbner bases on basic
-  conditions covering a stratum.
-* `MonomialOrder.isLocallyClosed_homogenizedStratum`: the strata are locally closed.
+* `MonomialOrder.exists_isChartNumerators_truncatedLeadingExponentsStratum`: the reduced Gröbner
+  bases on basic conditions covering a stratum.
+* `MonomialOrder.isLocallyClosed_truncatedLeadingExponentsStratum`: the strata are locally closed.
 
 ## References
 
@@ -91,7 +92,7 @@ def truncatedLeadingExponents (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ
 /-- The *stratum* of `Spec A` attached to a polynomial ideal `I` over `A` and a family `L` of sets
 of exponents: the primes `p` such that, for every `d`, the leading exponents of the nonzero
 specializations at `p` of the elements of `I` of total degree at most `d` form the set `L d`. -/
-def homogenizedStratum (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ A))
+def truncatedLeadingExponentsStratum (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ A))
     (L : ℕ → Set (σ →₀ ℕ)) : Set (PrimeSpectrum A) :=
   {p | m.truncatedLeadingExponents I p = L}
 
@@ -105,8 +106,8 @@ theorem mem_truncatedLeadingExponents :
   (Iff.rfl)
 
 @[simp]
-theorem mem_homogenizedStratum :
-    p ∈ m.homogenizedStratum I L ↔ m.truncatedLeadingExponents I p = L :=
+theorem mem_truncatedLeadingExponentsStratum :
+    p ∈ m.truncatedLeadingExponentsStratum I L ↔ m.truncatedLeadingExponents I p = L :=
   (Iff.rfl)
 
 /-- The leading exponents in total degree at most `d` have total degree at most `d`. -/
@@ -127,10 +128,11 @@ theorem standardMonomials_fiberIdeal_eq_compl_iUnion :
   exact ⟨fun ⟨f, hf, h⟩ ↦ ⟨f.totalDegree, f, hf, le_rfl, h⟩, fun ⟨_, f, hf, _, h⟩ ↦ ⟨f, hf, h⟩⟩
 
 /-- All the fibres over a stratum have the same standard monomials. -/
-theorem homogenizedStratum_subset_standardMonomialsStratum :
-    m.homogenizedStratum I L ⊆ m.standardMonomialsStratum I (⋃ d, L d)ᶜ := fun p hp ↦ by
+theorem truncatedLeadingExponentsStratum_subset_standardMonomialsStratum :
+    m.truncatedLeadingExponentsStratum I L ⊆ m.standardMonomialsStratum I (⋃ d, L d)ᶜ :=
+  fun p hp ↦ by
   rw [mem_standardMonomialsStratum, standardMonomials_fiberIdeal_eq_compl_iUnion,
-    mem_homogenizedStratum.1 hp]
+    mem_truncatedLeadingExponentsStratum.1 hp]
 
 /-! ### Homogeneous ideals -/
 
@@ -161,13 +163,14 @@ theorem truncatedLeadingExponents_eq_iff_of_isHomogeneous
 
 /-- **Agreement for homogeneous ideals.** The stratum through a prime `q` is the stratum of the
 standard monomials of the fibre ideal at `q`. -/
-theorem homogenizedStratum_eq_standardMonomialsStratum_of_isHomogeneous
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) (hq : q ∈ m.homogenizedStratum I L) :
-    m.homogenizedStratum I L =
+theorem truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_of_isHomogeneous
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ A))
+    (hq : q ∈ m.truncatedLeadingExponentsStratum I L) :
+    m.truncatedLeadingExponentsStratum I L =
       m.standardMonomialsStratum I (m.standardMonomials (I.fiberIdeal q)) := by
   ext p
-  rw [mem_homogenizedStratum, ← mem_homogenizedStratum.1 hq, mem_standardMonomialsStratum,
-    truncatedLeadingExponents_eq_iff_of_isHomogeneous hI]
+  rw [mem_truncatedLeadingExponentsStratum, ← mem_truncatedLeadingExponentsStratum.1 hq,
+    mem_standardMonomialsStratum, truncatedLeadingExponents_eq_iff_of_isHomogeneous hI]
 
 /-! ### Comparison with the homogenization -/
 
@@ -223,7 +226,7 @@ theorem dehomogenizeExponent_mem_truncatedLeadingExponents_iff {a : Fin (n + 1) 
 
 /-- Two primes have the same truncated leading exponents exactly when the fibres at these primes of
 the homogenization of `I` have the same standard monomials. -/
-theorem truncatedLeadingExponents_eq_iff :
+theorem truncatedLeadingExponents_eq_iff_standardMonomials_homogenization :
     m.truncatedLeadingExponents I p = m.truncatedLeadingExponents I q ↔
       (m.homogenization e i).standardMonomials
           (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
@@ -246,16 +249,18 @@ theorem truncatedLeadingExponents_eq_iff :
 variable {m I}
 
 /-- The stratum of `I` through `q` is the stratum through `q` of the homogenization of `I`. -/
-theorem homogenizedStratum_eq_standardMonomialsStratum (hq : q ∈ m.homogenizedStratum I L) :
-    m.homogenizedStratum I L =
+theorem truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization
+    (hq : q ∈ m.truncatedLeadingExponentsStratum I L) :
+    m.truncatedLeadingExponentsStratum I L =
       (m.homogenization e i).standardMonomialsStratum
         ((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization i).toIdeal
         ((m.homogenization e i).standardMonomials
           (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
             i).toIdeal.fiberIdeal q)) := by
   ext p
-  rw [mem_homogenizedStratum, ← mem_homogenizedStratum.1 hq, mem_standardMonomialsStratum,
-    truncatedLeadingExponents_eq_iff m I e i]
+  rw [mem_truncatedLeadingExponentsStratum, ← mem_truncatedLeadingExponentsStratum.1 hq,
+    mem_standardMonomialsStratum,
+    truncatedLeadingExponents_eq_iff_standardMonomials_homogenization m I e i]
 
 end Homogenization
 
@@ -271,7 +276,7 @@ theorem finite_range_truncatedLeadingExponents [IsNoetherianRing A] [Finite σ] 
     ((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization 0).toIdeal
   -- By the comparison with the homogenization, `L` is a function of its standard monomials.
   have hf : Function.FactorsThrough (m.truncatedLeadingExponents I) _ :=
-    fun p q ↦ (truncatedLeadingExponents_eq_iff m I e 0).2
+    fun p q ↦ (truncatedLeadingExponents_eq_iff_standardMonomials_homogenization m I e 0).2
   exact (h.image (Function.extend _ (m.truncatedLeadingExponents I) fun _ _ ↦ ∅)).subset <|
     Set.range_subset_iff.2 fun p ↦ ⟨_, Set.mem_range_self p, hf.extend_apply _ p⟩
 
@@ -315,20 +320,18 @@ private theorem exists_isReducedGroebnerBasis_of_homogenization (e : σ ≃ Fin 
 with `a` the ideal of the elements of `A` vanishing on `S`, such that finitely many elements of `I`
 are numerators of a reduced monic Gröbner basis of the extension of `I` to the coordinate ring
 `(A ⧸ a)[1/s]` (see `TauCeti.BasicCondition.isChartNumerators_iff`). -/
-theorem exists_isChartNumerators_homogenizedStratum [Finite σ]
-    (hq : q ∈ m.homogenizedStratum I L) :
+theorem exists_isChartNumerators_truncatedLeadingExponentsStratum [Finite σ]
+    (hq : q ∈ m.truncatedLeadingExponentsStratum I L) :
     ∃ c : BasicCondition A,
-      c.equations = PrimeSpectrum.vanishingIdeal (m.homogenizedStratum I L) ∧
-      q ∈ c.carrier ∧ c.carrier ⊆ m.homogenizedStratum I L ∧
+      c.equations = PrimeSpectrum.vanishingIdeal (m.truncatedLeadingExponentsStratum I L) ∧
+      q ∈ c.carrier ∧ c.carrier ⊆ m.truncatedLeadingExponentsStratum I L ∧
       ∃ G : Finset (MvPolynomial σ A), (G : Set (MvPolynomial σ A)) ⊆ I ∧
         c.IsChartNumerators m I G := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
-  rw [homogenizedStratum_eq_standardMonomialsStratum e 0 hq]
+  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization e 0 hq]
+  set K := (I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization 0
   obtain ⟨c, hc, hqc, hcS, G, -, hG⟩ := exists_isChartNumerators_standardMonomialsStratum
-    (HomogeneousIdeal.isHomogeneous _) (mem_standardMonomialsStratum.2 (Eq.refl
-      ((m.homogenization e 0).standardMonomials
-        (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
-          0).toIdeal.fiberIdeal q))))
+    K.isHomogeneous (mem_standardMonomialsStratum.2 rfl)
   obtain ⟨H, hH⟩ := exists_isReducedGroebnerBasis_of_homogenization e 0 hG
   obtain ⟨N, G', hG'I, hG'⟩ := hH.exists_isChartNumerators hH.finite
   exact ⟨⟨c.equations, c.inequation ^ (N + 1)⟩, hc, by rwa [c.carrier_pow_succ],
@@ -337,13 +340,13 @@ theorem exists_isChartNumerators_homogenizedStratum [Finite σ]
 /-- **The strata of an arbitrary ideal are locally closed.** For an ideal of `A[σ]`, with `σ`
 finite, the primes with given truncated leading exponents form a locally closed subset of
 `Spec A`. -/
-theorem isLocallyClosed_homogenizedStratum [Finite σ] :
-    IsLocallyClosed (m.homogenizedStratum I L) := by
-  obtain h | ⟨q, hq⟩ := (m.homogenizedStratum I L).eq_empty_or_nonempty
+theorem isLocallyClosed_truncatedLeadingExponentsStratum [Finite σ] :
+    IsLocallyClosed (m.truncatedLeadingExponentsStratum I L) := by
+  obtain h | ⟨q, hq⟩ := (m.truncatedLeadingExponentsStratum I L).eq_empty_or_nonempty
   · rw [h]
     exact isOpen_empty.isLocallyClosed
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
-  rw [homogenizedStratum_eq_standardMonomialsStratum e 0 hq]
+  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization e 0 hq]
   exact isLocallyClosed_standardMonomialsStratum (HomogeneousIdeal.isHomogeneous _)
 
 end MonomialOrder

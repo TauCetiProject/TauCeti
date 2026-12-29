@@ -76,8 +76,9 @@ theorem map_fiberIdeal {B : Type*} [CommRing B] (ψ : p.asIdeal.ResidueField →
   rw [fiberIdeal_def, Ideal.map_map]
   exact congrArg (fun f ↦ I.map f) (RingHom.ext fun _ ↦ MvPolynomial.map_map _ _ _)
 
-/-- **Clearing denominators in a fibre.** Every element of the fibre of `I` at `p` has a nonzero
-multiple, by the image of an element of `A`, which is the specialization of an element of `I`. -/
+/-- **Clearing denominators in a fibre.** Every element `g` of the fibre of `I` at `p` becomes
+the specialization of an element of `I` after multiplication by the image of some `r ∉ p`, which is
+a unit of the residue field. -/
 theorem exists_map_eq_C_mul_of_mem_fiberIdeal {g : MvPolynomial σ p.asIdeal.ResidueField}
     (hg : g ∈ I.fiberIdeal p) :
     ∃ f ∈ I, ∃ r ∉ p.asIdeal, MvPolynomial.map (algebraMap A p.asIdeal.ResidueField) f =

@@ -15,8 +15,8 @@ import TauCeti.RingTheory.MvPolynomial.Prime
 
 Let `A` be a commutative ring with elements `a, b` such that `a - b` is prime and does not divide
 `a`, for instance `A = k[a, b]` for a field `k`. We compute the strata
-`MonomialOrder.homogenizedStratum` of the ideal `I = (a x + 1, b x + 1)`, where `x` may be one of
-several variables. There are three of them.
+`MonomialOrder.truncatedLeadingExponentsStratum` of the ideal `I = (a x + 1, b x + 1)`, where `x`
+may be one of several variables. There are three of them.
 
 * On `D(a - b)` the fibre ideal is the unit ideal, and the constant `a - b ∈ I` shows this in total
   degree `0`.
@@ -30,9 +30,11 @@ their union is not locally closed (see
 
 ## Main results
 
-* `TauCeti.Examples.HomogenizedStratum.homogenizedStratum_eq_setOf_sub_notMem`,
-  `TauCeti.Examples.HomogenizedStratum.homogenizedStratum_eq_setOf_sub_mem_and_notMem` and
-  `TauCeti.Examples.HomogenizedStratum.homogenizedStratum_eq_setOf_mem_and_mem`: the three strata.
+In the namespace `TauCeti.Examples.TruncatedLeadingExponentsStratum`:
+
+* `truncatedLeadingExponentsStratum_eq_setOf_sub_notMem`,
+  `truncatedLeadingExponentsStratum_eq_setOf_sub_mem_and_notMem` and
+  `truncatedLeadingExponentsStratum_eq_setOf_mem_and_mem`: the three strata.
 
 ## References
 
@@ -42,7 +44,7 @@ their union is not locally closed (see
 
 public section
 
-namespace TauCeti.Examples.HomogenizedStratum
+namespace TauCeti.Examples.TruncatedLeadingExponentsStratum
 
 open MvPolynomial MonomialOrder
 
@@ -144,18 +146,20 @@ private theorem coeff_mem_span_of_degree_eq (hab : Prime (a - b)) (hdvd : ¬ a -
     · simp
     have h1 : 1 ≤ (C (π a) * X i + 1 : MvPolynomial σ _).totalDegree := by
       refine (Finsupp.degree_single i 1).symm.le.trans (le_totalDegree ?_)
-      rw [mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, ← C_1, coeff_C]
-      simpa using hπa
+      simpa [coeff_one] using hπa
     have h2 := totalDegree_map_le π f
     rw [← hg, totalDegree_mul_of_isDomain hg0 (by rintro h; simp [h] at h1)] at h2
     refine coeff_eq_zero_of_totalDegree_lt ?_
     rw [← Finsupp.degree_apply]
     omega
   obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective ((g * X i).coeff c)
-  have hfr : f.coeff c - r * a ∈ Ideal.span {a - b} := by
+  have hfr : f.coeff c - a * r ∈ Ideal.span {a - b} := by
     refine Ideal.Quotient.eq.1 ?_
-    rw [← coeff_map, ← hg, map_mul, hr, mul_add, mul_one, AddMonoidAlgebra.coeff_add, add_apply,
-      hgc, add_zero, mul_left_comm, coeff_C_mul, mul_comm]
+    have hg' : map π f = C (π a) * (g * X i) + g := by
+      rw [← hg]
+      ring
+    rw [← coeff_map, hg', map_mul, hr]
+    simp [hgc, π]
   obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.1 hfr
   exact Ideal.mem_span_pair.2 ⟨r, s, by rw [hs]; ring⟩
 
@@ -200,11 +204,12 @@ include hab hdvd
 
 /-- **The first stratum of `(a x + 1, b x + 1)`** is `D(a - b)`. There every monomial of degree at
 most `d` leads the specialization of an element of total degree at most `d`. -/
-theorem homogenizedStratum_eq_setOf_sub_notMem :
-    m.homogenizedStratum J (fun d ↦ {c | c.degree ≤ d}) = {p | a - b ∉ p.asIdeal} := by
+theorem truncatedLeadingExponentsStratum_eq_setOf_sub_notMem :
+    m.truncatedLeadingExponentsStratum J (fun d ↦ {c | c.degree ≤ d}) =
+      {p | a - b ∉ p.asIdeal} := by
   obtain ⟨h₁, h₂, -⟩ := families_ne i
   ext p
-  rw [mem_homogenizedStratum, Set.mem_ofPred]
+  rw [mem_truncatedLeadingExponentsStratum, Set.mem_ofPred]
   refine ⟨fun h hp ↦ ?_, truncatedLeadingExponents_of_sub_notMem m i⟩
   by_cases ha : a ∈ p.asIdeal
   · rw [truncatedLeadingExponents_of_mem m i hab hdvd ha
@@ -215,12 +220,12 @@ theorem homogenizedStratum_eq_setOf_sub_notMem :
 
 /-- **The second stratum of `(a x + 1, b x + 1)`** is `V(a - b) ∩ D(a)`. There the leading exponents
 are those of the multiples of `x`. -/
-theorem homogenizedStratum_eq_setOf_sub_mem_and_notMem :
-    m.homogenizedStratum J (fun d ↦ {c | c i ≠ 0 ∧ c.degree ≤ d}) =
+theorem truncatedLeadingExponentsStratum_eq_setOf_sub_mem_and_notMem :
+    m.truncatedLeadingExponentsStratum J (fun d ↦ {c | c i ≠ 0 ∧ c.degree ≤ d}) =
       {p | a - b ∈ p.asIdeal ∧ a ∉ p.asIdeal} := by
   obtain ⟨h₁, -, h₃⟩ := families_ne i
   ext p
-  rw [mem_homogenizedStratum, Set.mem_ofPred]
+  rw [mem_truncatedLeadingExponentsStratum, Set.mem_ofPred]
   refine ⟨fun h ↦ ?_, fun h ↦ truncatedLeadingExponents_of_notMem m i h.1 h.2⟩
   have hp : a - b ∈ p.asIdeal := by
     by_contra hp
@@ -234,12 +239,12 @@ theorem homogenizedStratum_eq_setOf_sub_mem_and_notMem :
 /-- **The third stratum of `(a x + 1, b x + 1)`** is `V(a, b)`. There every monomial of degree
 less than `d`, but none of degree `d`, leads the specialization of an element of total degree at
 most `d`. -/
-theorem homogenizedStratum_eq_setOf_mem_and_mem :
-    m.homogenizedStratum J (fun d ↦ {c | c.degree < d}) =
+theorem truncatedLeadingExponentsStratum_eq_setOf_mem_and_mem :
+    m.truncatedLeadingExponentsStratum J (fun d ↦ {c | c.degree < d}) =
       {p | a ∈ p.asIdeal ∧ b ∈ p.asIdeal} := by
   obtain ⟨-, h₂, h₃⟩ := families_ne i
   ext p
-  rw [mem_homogenizedStratum, Set.mem_ofPred]
+  rw [mem_truncatedLeadingExponentsStratum, Set.mem_ofPred]
   refine ⟨fun h ↦ ?_, fun h ↦ truncatedLeadingExponents_of_mem m i hab hdvd h.1 h.2⟩
   have hp : a - b ∈ p.asIdeal := by
     by_contra hp
@@ -259,4 +264,4 @@ example (k : Type*) [Field k] :
   ⟨prime_X_sub_X zero_ne_one, fun h ↦ mk_X_ne_zero (0 : Fin 2) 1 <|
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton.2 h)⟩
 
-end TauCeti.Examples.HomogenizedStratum
+end TauCeti.Examples.TruncatedLeadingExponentsStratum
