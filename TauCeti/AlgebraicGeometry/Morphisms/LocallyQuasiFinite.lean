@@ -48,6 +48,8 @@ of the chart is mapped into a hypersurface.
   quasi-finite morphism.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite`: a point over a closed
+  point under a locally quasi-finite morphism is closed.
 * `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
   irreducible scheme mapping injectively to the source of a locally quasi-finite morphism is not
   mapped to a single point.
@@ -204,6 +206,12 @@ theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)
     (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes (le_iff_specializes.mp hxy.le)
       hfxy.symm rfl
   exact hxy_eq ▸ le_rfl
+
+/-- A point over a closed point under a locally quasi-finite morphism is closed. -/
+theorem Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] {x : X} (hfx : IsClosed ({f x} : Set Y)) : IsClosed ({x} : Set X) :=
+  isClosed_of_subset_discrete_closed (Set.singleton_subset_iff.mpr (Set.mem_singleton (f x)))
+    (f.isDiscrete_preimage_singleton (f x)) (hfx.preimage f.continuous)
 
 /-- A nontrivial irreducible scheme mapping injectively to the source of a locally quasi-finite
 morphism is not mapped to a single point of its target, since the fibres of a locally
