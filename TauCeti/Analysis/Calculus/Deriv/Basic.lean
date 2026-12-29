@@ -28,7 +28,8 @@ consecutive time intervals are concatenated.
 
 If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution of `γ' + B γ = 0`, then
 `γ' = O(γ)`. In the reversed coordinate `s ↦ -s`, the curve `s ↦ γ (-s)` solves the equation of the
-family `s ↦ -B (-s)`.
+family `s ↦ -B (-s)`. A bound of the derivative by an inverse power of the variable at one end of
+the line is the same bound at the other end for the reversed curve.
 
 ## Main results
 
@@ -44,6 +45,8 @@ family `s ↦ -B (-s)`.
 * `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: a function controls its derivative when a bounded
   family of operators sends it to minus its derivative.
 * `TauCeti.apply_eq_neg_deriv_comp_neg`: the equation `γ' + B γ = 0` in the reversed coordinate.
+* `TauCeti.isBigO_deriv_comp_neg_atTop_iff`: a bound `γ' = O(s⁻ⁿ)` at `-∞` in the reversed
+  coordinate.
 -/
 
 public section
@@ -119,6 +122,17 @@ theorem TauCeti.apply_eq_neg_deriv_comp_neg {γ : ℝ → E} {B : ℝ → E →L
     (hBγ : B (-s) (γ (-s)) = -deriv γ (-s)) :
     (-B (-s)) (γ (-s)) = -deriv (fun s ↦ γ (-s)) s := by
   rw [neg_apply, hBγ, deriv_comp_neg]
+
+/-- **Decay of the derivative in the reversed coordinate.** The derivative of the reversed curve
+`s ↦ γ (-s)` is `O(s⁻ⁿ)` at `+∞` exactly when the derivative of `γ` is `O(s⁻ⁿ)` at `-∞`. -/
+theorem TauCeti.isBigO_deriv_comp_neg_atTop_iff {γ : ℝ → E} {n : ℕ} :
+    deriv (fun s ↦ γ (-s)) =O[atTop] (fun s : ℝ ↦ (s ^ n)⁻¹) ↔
+      deriv γ =O[atBot] fun s : ℝ ↦ (s ^ n)⁻¹ := by
+  rw [show deriv (fun s ↦ γ (-s)) = fun s ↦ -deriv γ (-s) from
+    funext fun s ↦ deriv_comp_neg (f := γ) (x := s), Asymptotics.isBigO_neg_left,
+    ← map_neg_atTop, Asymptotics.isBigO_map, ← Asymptotics.isBigO_norm_right,
+    ← Asymptotics.isBigO_norm_right (g' := (fun s : ℝ ↦ (s ^ n)⁻¹) ∘ Neg.neg)]
+  simp [Function.comp_def]
 
 /-- For every positive error tolerance, a right derivative gives a common right interval on
 which the linear-approximation error is bounded by the tolerance times the parameter increment

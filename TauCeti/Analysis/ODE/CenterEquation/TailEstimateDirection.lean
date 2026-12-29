@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Singleton
 import TauCeti.Data.ENNReal.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -77,7 +78,8 @@ dichotomy read for an operator on all of `E`. Here the direction `v / ‖v‖` o
   directions of the velocity is a unit vector in the kernel of `B₀`.
 * `TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul`: under the same hypotheses, a kernel of
   `B₀` contained in the line of `e` is that line, of dimension one;
-  `TauCeti.finrank_ker_eq_one_of_fold` is the case of the fold estimates.
+  `TauCeti.finrank_ker_eq_one_of_fold` is the case of the fold estimates, and
+  `TauCeti.finrank_ker_eq_one_of_fold_atBot` that of the fold estimates at `-∞`.
 
 ## References
 
@@ -669,6 +671,25 @@ theorem finrank_ker_eq_one_of_fold {F : Type*} [NormedAddCommGroup F] [NormedSpa
     Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 :=
   finrank_ker_eq_one_of_tendsto_inv_norm_smul (eventually_ne_zero_of_inv_sq_isBigO hfold) hvB
     ((isBigO_norm_div_norm_inv hfold hfold').trans_tendsto tendsto_inv_atTop_zero) hBlim he hker
+
+/-- **The kernel of the limit at a fold end at `-∞` is a line.** This is
+`TauCeti.finrank_ker_eq_one_of_fold` in the reversed coordinate, for a velocity with the fold
+estimates `s⁻² = O(‖v s‖)` and `v' = O(|s|⁻³)` at `-∞`. -/
+theorem finrank_ker_eq_one_of_fold_atBot {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
+    (hvB : ∀ᶠ s in atBot, deriv v s = -B s (v s))
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (hBlim : Tendsto B atBot (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atBot (𝓝 e))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 := by
+  obtain ⟨h, h'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfold hfold'
+  rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
+  exact finrank_ker_eq_one_of_fold (v := fun s ↦ v (-s)) (B := fun s ↦ -B (-s))
+    ((tendsto_neg_atTop_atBot.eventually hvB).mono fun s hs ↦ by
+      rw [apply_eq_neg_deriv_comp_neg (by rw [hs, neg_neg]), neg_neg]) h h'
+    (hBlim.comp tendsto_neg_atTop_atBot).neg (he.comp tendsto_neg_atTop_atBot)
+    fun x hx ↦ hker (by simpa using hx)
 
 /-- For nonnegative `κ` and `C` there is a tolerance `0 < ε ≤ 1/2` small enough for the
 absorption, `κ (2 C) ε ≤ 1/2` in `ℝ≥0∞`. -/

@@ -94,6 +94,9 @@ on the range and kernel of `P` are put in projection form by
   real form of hyperbolicity, and
   `ContinuousLinearMap.HasLyapunovForm.exists_projection_exponential_bounds` for an operator with a
   Lyapunov form.
+* `ContinuousLinearMap.exists_projection_exponential_bounds_neg_restrict_orthogonal`: the
+  exponential dichotomy of `-B`, for a symmetric operator `B`, on the orthogonal complement of a
+  subspace containing the kernel of `B`.
 * `ContinuousLinearMap.HasLyapunovForm.re_ne_zero_of_aeval_charpoly_eq_zero`: an operator with a
   Lyapunov form has no purely imaginary eigenvalue.
 
@@ -403,3 +406,35 @@ theorem re_ne_zero_of_aeval_charpoly_eq_zero (h : A.HasLyapunovForm) {z : ℂ}
     (fun _ _ _ hv hw ↦ h.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul hv hw) hz
 
 end ContinuousLinearMap.HasLyapunovForm
+
+namespace ContinuousLinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {B : E →L[ℝ] E} {U : Submodule ℝ E}
+
+/-- **The dichotomy across the kernel of a symmetric operator.** Let `B` be a symmetric operator on
+a finite-dimensional space whose kernel lies in a subspace `U`, and which preserves the orthogonal
+complement `Uᗮ`. Then the restriction `A` of `-B` to `Uᗮ` has an exponential dichotomy: there are an
+idempotent `P` commuting with `A` and constants `K, α > 0` such that `exp (t • A)` contracts the
+range of `P` at rate `α` for `t ≥ 0` and the kernel of `P` at rate `α` for `t ≤ 0`. The flow of `A`
+is that of the equation `x' + B x = 0` on `Uᗮ`. -/
+theorem exists_projection_exponential_bounds_neg_restrict_orthogonal
+    (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hker : B.ker ≤ U) (hU : ∀ x ∈ Uᗮ, B x ∈ Uᗮ) :
+    -- instance search does not identify the subtype topology of `Uᗮ` with that of its norm
+    haveI : IsTopologicalRing (Uᗮ →L[ℝ] Uᗮ) :=
+      NonUnitalSeminormedRing.toIsTopologicalRing (α := Uᗮ →L[ℝ] Uᗮ)
+    ∃ P : Uᗮ →L[ℝ] Uᗮ, IsIdempotentElem P ∧ Commute (-B.restrict hU) P ∧
+      ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
+      (∀ t : ℝ, 0 ≤ t → ∀ x : Uᗮ,
+        ‖exp (t • -B.restrict hU) (P x)‖ ≤ K * Real.exp (-α * t) * ‖x‖) ∧
+      (∀ t : ℝ, t ≤ 0 → ∀ x : Uᗮ,
+        ‖exp (t • -B.restrict hU) (x - P x)‖ ≤ K * Real.exp (α * t) * ‖x‖) := by
+  have hinj : Function.Injective (B.restrict hU) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      have h : B (x : E) = 0 := by
+        rw [← coe_restrict_apply hU, hx, ZeroMemClass.coe_zero]
+      exact Subtype.ext (U.inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
+  exact (hasLyapunovForm_of_isSymmetric_of_injective (hB.restrict_invariant hU)
+    hinj).neg.exists_projection_exponential_bounds
+
+end ContinuousLinearMap

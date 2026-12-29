@@ -77,6 +77,10 @@ lower Morse index `n⁻(B₁)` at `+∞`, as it does when the other end is nonde
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
   I*, arXiv:math/0111313, §§5–6, and *II*, arXiv:math/0505013 (degenerate ends at birth–death
   points).
+* M. Schwarz, *Morse Homology*, Birkhäuser, 1993, Chapter 2 (the kernel and cokernel of the
+  linearized trajectory operator through decaying solutions).
+* K. J. Palmer, *Exponential dichotomies and transversal homoclinic points*, J. Differential
+  Equations **55** (1984), 225--256, Lemma 4.2 (the range of `d/ds + A`).
 -/
 
 public section
@@ -190,26 +194,14 @@ theorem exists_evalCLM_eq_ofVelocityBothEnds [CompleteSpace E] (hq : 1 < q) (hq'
     .of_forall (ofVelocityBothEnds_proj hv hne)
   have hvd (l : Filter ℝ) : ∀ᶠ s in l, DifferentiableAt ℝ v s :=
     .of_forall (hv.differentiable (by simp))
-  -- split `f` into a part living near `+∞` and one living near `-∞`
-  have hψ : ContDiff ℝ ∞ Real.smoothTransition := Real.smoothTransition.contDiff
-  set f₁ : ℝ → E := fun s ↦ Real.smoothTransition s • f s
-  set f₂ : ℝ → E := fun s ↦ (1 - Real.smoothTransition s) • f s
-  have hf₁ : ContDiff ℝ ∞ f₁ := hψ.smul hf
-  have hf₂ : ContDiff ℝ ∞ f₂ := (contDiff_const.sub hψ).smul hf
-  have h₁ : f₁ =ᶠ[atTop] f := (eventually_gt_atTop 1).mono fun s hs ↦ by
-    simp [f₁, Real.smoothTransition.one_of_one_le hs.le]
-  have h₂ : f₂ =ᶠ[atBot] f := (eventually_lt_atBot 0).mono fun s hs ↦ by
-    simp [f₂, Real.smoothTransition.zero_of_nonpos hs.le]
-  obtain ⟨x, hx, hx₀, -⟩ := exists_mem_weightedSobolev_of_eventuallyEq_atTop q hq hq' w (hw _)
-    (hwP _) (hvd _) hfold hfold' hf₁ (b := 0)
-    (fun s hs ↦ by simp [f₁, Real.smoothTransition.zero_of_nonpos hs.le])
-    (hfO.congr' h₁.symm .rfl) (hf'O.congr' h₁.deriv_atTop.symm .rfl)
-  obtain ⟨y, hy⟩ := exists_evalCLM_eq_of_eventuallyEq_atBot q hq hq' w (hw _) (hwP _) (hvd _)
-    hfoldBot hfoldBot' hf₂ (b := 1)
-    (fun s hs ↦ by simp [f₂, Real.smoothTransition.one_of_one_le (le_of_lt hs)])
-    (hfO'.congr' h₂.symm .rfl) (hf'O'.congr' h₂.deriv_atBot.symm .rfl)
-  refine ⟨⟨x, hx⟩ + y, fun s ↦ ?_⟩
-  rw [map_add, evalCLM_eq_of_ae_eq _ q hf₁.continuous hx₀, hy, ← add_smul, add_sub_cancel, one_smul]
+  refine exists_evalCLM_eq_of_forall_eventuallyEq w q hf (fun g hg hg0 hgf ↦ ?_)
+    fun g hg hg0 hgf ↦ ?_
+  · obtain ⟨x, hx, hx₀, -⟩ := exists_mem_weightedSobolev_of_eventuallyEq_atTop q hq hq' w (hw _)
+      (hwP _) (hvd _) hfold hfold' hg hg0 (hfO.congr' hgf.symm .rfl)
+      (hf'O.congr' hgf.deriv_atTop.symm .rfl)
+    exact ⟨⟨x, hx⟩, evalCLM_eq_of_ae_eq _ q hg.continuous hx₀⟩
+  · exact exists_evalCLM_eq_of_eventuallyEq_atBot q hq hq' w (hw _) (hwP _) (hvd _) hfoldBot
+      hfoldBot' hg hg0 (hfO'.congr' hgf.symm .rfl) (hf'O'.congr' hgf.deriv_atBot.symm .rfl)
 
 /-! ### The Fredholm property and the index -/
 
@@ -273,17 +265,11 @@ private theorem ends_ofVelocityBothEnds (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E)
     (B₀ : E →ₗ[ℝ] E).IsSymmetric ∧ (B₁ : E →ₗ[ℝ] E).IsSymmetric ∧
       Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 ∧
       Module.finrank ℝ (LinearMap.ker (B₁ : E →ₗ[ℝ] E)) = 1 := by
-  refine ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm),
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm), ?_,
-    finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv, neg_neg]) hfoldTop.2 hfoldTop' htop
-      heTop hkerTop⟩
-  -- the end at `-∞` in the reversed coordinate
-  obtain ⟨h, h'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfoldBot.2 hfoldBot'
-  rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
-  exact finrank_ker_eq_one_of_fold (v := fun s ↦ v (-s)) (B := fun s ↦ -B (-s))
-    (.of_forall fun s ↦ by rw [apply_eq_neg_deriv_comp_neg (hBv (-s)), neg_neg]) h h'
-    (hbot.comp tendsto_neg_atTop_atBot).neg (heBot.comp tendsto_neg_atTop_atBot)
-    fun x hx ↦ hkerBot (by simpa using hx)
+  have hvB (s : ℝ) : deriv v s = -B s (v s) := by rw [hBv, neg_neg]
+  exact ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm),
+    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm),
+    finrank_ker_eq_one_of_fold_atBot (.of_forall hvB) hfoldBot.2 hfoldBot' hbot heBot hkerBot,
+    finrank_ker_eq_one_of_fold (.of_forall hvB) hfoldTop.2 hfoldTop' htop heTop hkerTop⟩
 
 /-- **The solutions met by `W_u` at its two ends.** Along a trajectory between two fold ends, the
 linearized operator is `∂_s + B` in weak form, a section of `W_u` that is a solution near an end is

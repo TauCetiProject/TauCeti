@@ -82,8 +82,8 @@ theorem ofVelocityBothEnds_proj (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 
 /-- **The weighted relative velocity along two degenerate ends.** For a `C¹` velocity that never
 vanishes and satisfies the fold estimates at both ends, `(‖v'‖ / ‖v‖) ‖v‖^{-1/2}` is bounded on the
 line. -/
-theorem exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le (hv : ContDiff ℝ 1 v)
-    (hne : ∀ s, v s ≠ 0)
+theorem exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ → F} (hv : ContDiff ℝ 1 v) (hne : ∀ s, v s ≠ 0)
     (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
     (hfoldBot : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)

@@ -52,8 +52,10 @@ compactly supported. This file shows when such a section defines an element of `
   components of a smooth section lies in `W_u`.
 * `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ae_eq`: the same, constructing the triple.
 * `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_of_eventuallyEq_atTop`,
-  `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ofVelocity`: sections decaying like the
-  translation variation at a degenerate tail lie in `W_u`.
+  `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ofVelocity`: smooth sections vanishing on
+  a left half-line and decaying like the translation variation at a degenerate tail lie in `W_u`.
+* `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_of_forall_eventuallyEq`: a smooth section lies in
+  `W_u` as soon as its truncations to the two ends of the line do.
 * `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_ofVelocity`: smooth sections with that decay at
   `+∞`, and of order `O(s⁻¹)` with their derivative at `-∞`, are the sections of elements of `W_u`.
 
@@ -186,6 +188,28 @@ theorem exists_mem_weightedSobolev_ae_eq (hq : q ≠ ⊤) {f : ℝ → E} (hf : 
   have hx₂ : x 2 =ᵐ[volume] fun s ↦ w.weight s • deriv (fun s ↦ w.proj s (f s)) s :=
     h₂.coeFn_toLp
   exact ⟨x, w.mem_weightedSobolev_of_ae_eq q hq hf hPf hx₀ hx₁ hx₂, hx₀, hx₁, hx₂⟩
+
+/-- **Membership in `W_u` is decided at the two ends separately.** Let `f` be a smooth section.
+Suppose that every smooth `g` that vanishes on `(-∞, 0)` and agrees with `f` near `+∞` is the
+section of an element of `W_u`, and so is every smooth `g` that vanishes on `(1, ∞)` and agrees with
+`f` near `-∞`. Then `f` is the section of an element of `W_u`. -/
+theorem exists_evalCLM_eq_of_forall_eventuallyEq [CompleteSpace E] {f : ℝ → E}
+    (hf : ContDiff ℝ ∞ f)
+    (htop : ∀ g : ℝ → E, ContDiff ℝ ∞ g → (∀ s < 0, g s = 0) → g =ᶠ[atTop] f →
+      ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = g s)
+    (hbot : ∀ g : ℝ → E, ContDiff ℝ ∞ g → (∀ s > 1, g s = 0) → g =ᶠ[atBot] f →
+      ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = g s) :
+    ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = f s := by
+  -- split `f` into a part living near `+∞` and one living near `-∞`
+  have hψ : ContDiff ℝ ∞ Real.smoothTransition := Real.smoothTransition.contDiff
+  obtain ⟨x, hx⟩ := htop (fun s ↦ Real.smoothTransition s • f s) (hψ.smul hf)
+    (fun s hs ↦ by simp [Real.smoothTransition.zero_of_nonpos hs.le])
+    ((eventually_ge_atTop 1).mono fun s hs ↦ by simp [Real.smoothTransition.one_of_one_le hs])
+  obtain ⟨y, hy⟩ := hbot (fun s ↦ (1 - Real.smoothTransition s) • f s)
+    ((contDiff_const.sub hψ).smul hf)
+    (fun s hs ↦ by simp [Real.smoothTransition.one_of_one_le (le_of_lt hs)])
+    ((eventually_le_atBot 0).mono fun s hs ↦ by simp [Real.smoothTransition.zero_of_nonpos hs])
+  exact ⟨x + y, fun s ↦ by rw [map_add, hx, hy, ← add_smul, add_sub_cancel, one_smul]⟩
 
 end DegenerateEndWeight
 
@@ -428,29 +452,16 @@ theorem exists_evalCLM_eq_ofVelocity [CompleteSpace E] (hq : 1 < q) (hq' : q ≠
     (hfO' : f =O[atBot] fun s : ℝ ↦ s⁻¹) (hf'O' : deriv f =O[atBot] fun s : ℝ ↦ s⁻¹) :
     ∃ x : (ofVelocity v c a hv hne hc).weightedSobolev q,
       ∀ s, (ofVelocity v c a hv hne hc).evalCLM q s x = f s := by
-  -- split `f` into a part living near `+∞` and one living near `-∞`
-  have hψ : ContDiff ℝ ∞ Real.smoothTransition := Real.smoothTransition.contDiff
-  set f₁ : ℝ → E := fun s ↦ Real.smoothTransition s • f s
-  set f₂ : ℝ → E := fun s ↦ (1 - Real.smoothTransition s) • f s
-  have hf₁ : ContDiff ℝ ∞ f₁ := hψ.smul hf
-  have hf₂ : ContDiff ℝ ∞ f₂ := (contDiff_const.sub hψ).smul hf
-  have h₁ : ∀ s > 1, f₁ =ᶠ[𝓝 s] f := fun s hs ↦ (eventually_gt_nhds hs).mono fun r hr ↦ by
-    simp [f₁, Real.smoothTransition.one_of_one_le hr.le]
-  have h₂ : ∀ s < 0, f₂ =ᶠ[𝓝 s] f := fun s hs ↦ (eventually_lt_nhds hs).mono fun r hr ↦ by
-    simp [f₂, Real.smoothTransition.zero_of_nonpos hr.le]
-  obtain ⟨x, hx, hx₀, -⟩ := exists_mem_weightedSobolev_ofVelocity q (a := a) hq hq' hv hne hc hfold
-    hfold' hf₁ (b := 0) (fun s hs ↦ by simp [f₁, Real.smoothTransition.zero_of_nonpos hs.le])
-    (hfO.congr' ((eventually_gt_atTop 1).mono fun s hs ↦ (h₁ s hs).eq_of_nhds.symm) .rfl)
-    (hf'O.congr' ((eventually_gt_atTop 1).mono fun s hs ↦ (h₁ s hs).deriv_eq.symm) .rfl)
-  obtain ⟨y, hy, hy₀⟩ := exists_mem_weightedSobolev_ofVelocity_of_isBigO_atBot q (a := a) hq hq' hv
-    hne hc hvbot hf₂ (b := 1)
-    (fun s hs ↦ by simp [f₂, Real.smoothTransition.one_of_one_le (le_of_lt hs)])
-    (hfO'.congr' ((eventually_lt_atBot 0).mono fun s hs ↦ (h₂ s hs).eq_of_nhds.symm) .rfl)
-    (hf'O'.congr' ((eventually_lt_atBot 0).mono fun s hs ↦ (h₂ s hs).deriv_eq.symm) .rfl)
-  refine ⟨⟨x, hx⟩ + ⟨y, hy⟩, fun s ↦ ?_⟩
-  rw [map_add, evalCLM_eq_of_ae_eq _ q hf₁.continuous (by simpa only [ofVelocity_weight] using hx₀),
-    evalCLM_eq_of_ae_eq _ q hf₂.continuous (by simpa only [ofVelocity_weight] using hy₀),
-    ← add_smul, add_sub_cancel, one_smul]
+  refine exists_evalCLM_eq_of_forall_eventuallyEq _ q hf (fun g hg hg0 hgf ↦ ?_)
+    fun g hg hg0 hgf ↦ ?_
+  · obtain ⟨x, hx, hx₀, -⟩ := exists_mem_weightedSobolev_ofVelocity q (a := a) hq hq' hv hne hc
+      hfold hfold' hg hg0 (hfO.congr' hgf.symm .rfl) (hf'O.congr' hgf.deriv_atTop.symm .rfl)
+    exact ⟨⟨x, hx⟩, evalCLM_eq_of_ae_eq _ q hg.continuous
+      (by simpa only [ofVelocity_weight] using hx₀)⟩
+  · obtain ⟨x, hx, hx₀⟩ := exists_mem_weightedSobolev_ofVelocity_of_isBigO_atBot q (a := a) hq hq'
+      hv hne hc hvbot hg hg0 (hfO'.congr' hgf.symm .rfl) (hf'O'.congr' hgf.deriv_atBot.symm .rfl)
+    exact ⟨⟨x, hx⟩, evalCLM_eq_of_ae_eq _ q hg.continuous
+      (by simpa only [ofVelocity_weight] using hx₀)⟩
 
 end DegenerateEndWeight
 

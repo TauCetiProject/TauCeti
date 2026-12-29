@@ -35,8 +35,9 @@ point, in the reversed coordinate `s ↦ -s` of `TauCeti.Analysis.ODE.CenterEqua
   varying weight data. So the two operators have corresponding kernels and ranges, and one is
   Fredholm exactly when the other is, with the same index.
 * **The end at `-∞` for general weight data.** Read in the reversed coordinate, the semi-Fredholm
-  estimate near a fold end and the membership in `W_u` of the sections that decay like the velocity
-  hold at `-∞`, for any weight data that near `-∞` are those of the trajectory
+  estimate near a fold end and the membership in `W_u` of the smooth sections that vanish on a right
+  half-line and decay like the velocity hold at `-∞`, for any weight data that near `-∞` are those
+  of the trajectory
   (`TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_fold_atBot`,
   `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_of_eventuallyEq_atBot`). They apply also when the
   end at `+∞` is degenerate, see `TauCeti.Analysis.ODE.CenterEquation.BothEnds.Index`.
@@ -62,8 +63,8 @@ point, in the reversed coordinate `s ↦ -s` of `TauCeti.Analysis.ODE.CenterEqua
   unchanged.
 * `TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_fold_atBot`: the
   semi-Fredholm estimate near a fold end at `-∞`.
-* `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_of_eventuallyEq_atBot`: smooth sections with the
-  decay of the velocity at `-∞` lie in `W_u`.
+* `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_of_eventuallyEq_atBot`: smooth sections that
+  vanish on a right half-line and decay like the velocity at `-∞` lie in `W_u`.
 * `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev_ofVelocityAtBot`: along a degenerate
   end at `-∞`, the linearized operator is `ξ ↦ ξ' + B ξ` on test functions.
 * `TauCeti.DegenerateEndWeight.isFredholm_linearizedCLM_ofVelocityAtBot`: it is Fredholm at a fold
@@ -313,18 +314,14 @@ theorem exists_evalCLM_eq_of_eventuallyEq_atBot [CompleteSpace E] (hq : 1 < q) (
     ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = f s := by
   obtain ⟨hfold₁, hfold₁'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfold hfold'
   have hf₁ : ContDiff ℝ ∞ fun s ↦ f (-s) := hf.comp contDiff_neg
-  have hf'O₁ : deriv (fun s ↦ f (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ := by
-    rw [show deriv (fun s ↦ f (-s)) = fun s ↦ -deriv f (-s) from
-      funext fun s ↦ deriv_comp_neg (f := f) (x := s)]
-    simpa [Function.comp_def, Odd.neg_pow (show Odd 3 by decide), inv_neg] using
-      hf'O.comp_tendsto tendsto_neg_atTop_atBot
   obtain ⟨x, hx, hx₀, -⟩ := exists_mem_weightedSobolev_of_eventuallyEq_atTop q hq hq' w.reflect
     (v := fun s ↦ v (-s))
     ((tendsto_neg_atTop_atBot.eventually hw).mono fun s hs ↦ by simpa using hs)
     ((tendsto_neg_atTop_atBot.eventually hwP).mono fun s hs ↦ by simpa using hs)
     ((tendsto_neg_atTop_atBot.eventually hv).mono fun s hs ↦ hs.comp s (differentiable_neg s))
     hfold₁ hfold₁' hf₁ (b := -b) (fun s hs ↦ hfb _ (lt_neg.1 hs))
-    (by simpa [Function.comp_def] using hfO.comp_tendsto tendsto_neg_atTop_atBot) hf'O₁
+    (by simpa [Function.comp_def] using hfO.comp_tendsto tendsto_neg_atTop_atBot)
+    (isBigO_deriv_comp_neg_atTop_iff.2 hf'O)
   exact ⟨(w.reflectWeightedSobolev q).symm ⟨x, hx⟩, fun s ↦ by
     rw [evalCLM_reflectWeightedSobolev_symm, evalCLM_eq_of_ae_eq _ q hf₁.continuous hx₀, neg_neg]⟩
 
@@ -583,10 +580,9 @@ theorem index_linearizedCLM_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm)
   have hB₁ : (B₁ : E →ₗ[ℝ] E).IsSymmetric :=
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
-  have hk : Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 := by
-    rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
-    exact finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv', neg_neg]) hfold₁.2 hfold₁'
-      hbot' he' hker'
+  have hk : Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 :=
+    finrank_ker_eq_one_of_fold_atBot (.of_forall fun s ↦ by rw [hBv, neg_neg]) hfold.2 hfold' hbot
+      he hker
   have h₀ :=
     hB₀.finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
   have h₁ := hB₁.finrank_pointSpectralSubspace_Iio_zero_add_finrank_pointSpectralSubspace_Ioi_zero

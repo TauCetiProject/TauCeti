@@ -677,23 +677,12 @@ theorem isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Iio_of_isTheta (hA : Co
     (fun τ ↦ dysonSeriesLeft (-A) τ x) =O[atBot] (fun τ : ℝ ↦ (τ ^ 2)⁻¹) ∧
       deriv (fun τ ↦ dysonSeriesLeft (-A) τ x) =O[atBot] fun τ : ℝ ↦ (τ ^ 3)⁻¹ := by
   obtain ⟨hA', hsym', hv', hAv', hfold₁, htop, hker'⟩ := reflect_fold hA hsym hv hAv hfold hbot hker
-  have hd (f : ℝ → E) : deriv (fun τ ↦ f (-τ)) = fun τ ↦ -deriv f (-τ) :=
-    funext fun τ ↦ deriv_comp_neg (f := f) (x := τ)
-  have hodd : (fun τ : ℝ ↦ ((-τ) ^ 3)⁻¹) = fun τ ↦ -(τ ^ 3)⁻¹ := funext fun τ ↦ by
-    rw [Odd.neg_pow (by decide), inv_neg]
-  have hfold₁' : deriv (fun τ ↦ v (-τ)) =O[atTop] fun τ : ℝ ↦ (τ ^ 3)⁻¹ := by
-    have h := hfold'.comp_tendsto tendsto_neg_atTop_atBot
-    simp only [Function.comp_def, hodd, isBigO_neg_right] at h
-    rw [hd]
-    exact h.neg_left
   obtain ⟨h₁, h₂⟩ := isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Ioi_of_isTheta hA' hsym' hv'
-    hAv' hfold₁ hfold₁' htop hker' (squareIntegrableSolutionsOn_Iio_eq_Ioi A ▸ hx)
+    hAv' hfold₁ (isBigO_deriv_comp_neg_atTop_iff.2 hfold') htop hker'
+    (squareIntegrableSolutionsOn_Iio_eq_Ioi A ▸ hx)
   simp only [dysonSeriesLeft_neg_reflect hA] at h₁ h₂
-  rw [hd fun τ ↦ dysonSeriesLeft (-A) τ x] at h₂
-  refine ⟨by simpa [Function.comp_def] using h₁.comp_tendsto tendsto_neg_atBot_atTop, ?_⟩
-  have h := h₂.comp_tendsto tendsto_neg_atBot_atTop
-  simp only [Function.comp_def, hodd, isBigO_neg_right, neg_neg] at h
-  exact h.neg_left.congr_left fun τ ↦ neg_neg _
+  exact ⟨by simpa [Function.comp_def] using h₁.comp_tendsto tendsto_neg_atBot_atTop,
+    isBigO_deriv_comp_neg_atTop_iff.1 h₂⟩
 
 end Kernel
 
