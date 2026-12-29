@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.ContinuousSection
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.Topology.ContinuousMap.ContinuousSqrt
 import Mathlib.Topology.ContinuousMap.Ideals
+import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 import TauCeti.Topology.VectorBundle.ContinuousSection.Span
 
 /-!
@@ -36,6 +37,8 @@ of a continuous section.
 ## Main results
 
 * `TauCeti.ContinuousSection.inner_apply`: the inner product of sections is computed fibrewise.
+* `TauCeti.ContinuousSection.norm_inner_self_apply`: the absolute value of `⟪s, s⟫` at `x` is
+  `‖s x‖ ^ 2`.
 * `TauCeti.ContinuousSection.isFull_iff_forall_nontrivial`: the module of continuous sections is
   full if and only if every fibre is nonzero.
 
@@ -72,6 +75,11 @@ theorem inner_apply (s t : ContinuousSection 𝕜 F E) (x : B) :
     inner C(B, 𝕜) s t x = ⟪s x, t x⟫_𝕜 :=
   (rfl)
 
+/-- The inner product of a continuous section with itself has absolute value `‖s x‖ ^ 2` at `x`. -/
+theorem norm_inner_self_apply (s : ContinuousSection 𝕜 F E) (x : B) :
+    ‖inner C(B, 𝕜) s s x‖ = ‖s x‖ ^ 2 := by
+  rw [inner_apply, norm_inner_self_eq_norm_sq]
+
 end Inner
 
 variable {B F : Type*} [TopologicalSpace B] [CompactSpace B] [NormedAddCommGroup F]
@@ -93,9 +101,10 @@ instance : CStarModule C(B, ℂ) (ContinuousSection ℂ F E) where
     refine le_antisymm ((norm_le_iff (Real.sqrt_nonneg _)).2 fun x ↦ Real.le_sqrt_of_sq_le ?_)
       (Real.sqrt_le_left (norm_nonneg s) |>.2 <|
         (ContinuousMap.norm_le _ (sq_nonneg _)).2 fun x ↦ ?_)
-    · simpa [inner_self_eq_norm_sq_to_K] using (inner C(B, ℂ) s s).norm_coe_le_norm x
-    · simpa [inner_self_eq_norm_sq_to_K] using
-        pow_le_pow_left₀ (norm_nonneg _) (s.norm_apply_le x) 2
+    · exact (norm_inner_self_apply s x).symm.trans_le ((inner C(B, ℂ) s s).norm_coe_le_norm x)
+    · rw [norm_inner_self_apply]
+      gcongr
+      exact s.norm_apply_le x
 
 /-- **Fullness.** Over a compact Hausdorff base, the Hilbert `C(B, ℂ)`-module of continuous sections
 of a Hermitian vector bundle is full if and only if every fibre is nonzero. -/

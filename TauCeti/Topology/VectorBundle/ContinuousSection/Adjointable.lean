@@ -45,8 +45,8 @@ Hermitian metric, up to unitary isomorphism.
 * `TauCeti.ContinuousSection.homEquivAdjointableMap`: the continuous sections of the bundle
   `Hom(E, E')` are the adjointable maps between the continuous sections of `E` and `E'`.
 * `TauCeti.IsContinuousBundleMap.cstarModuleUnitary` and
-  `TauCeti.CStarModuleUnitary.fiberIsometryEquiv`: the module unitary of an isometric isomorphism
-  of bundles, and the isometric isomorphism of bundles given by a module unitary.
+  `TauCeti.CStarModuleUnitary.fiberLinearIsometryEquiv`: the module unitary of an isometric
+  isomorphism of bundles, and the isometric isomorphism of bundles given by a module unitary.
 
 ## Main results
 
@@ -147,13 +147,12 @@ continuous sections satisfies `‖T s x‖ ≤ ‖T‖ * ‖s x‖` at every poi
 theorem norm_apply_apply_le
     (T : AdjointableMap C(B, ℂ) (ContinuousSection ℂ F E) (ContinuousSection ℂ F' E'))
     (s : ContinuousSection ℂ F E) (x : B) : ‖T s x‖ ≤ ‖T‖ * ‖s x‖ := by
-  have h := ContinuousMap.le_def.1 (T.inner_map_map_le_norm_sq_smul s) x
-  rw [smul_apply, ContinuousSection.inner_apply, ContinuousSection.inner_apply,
-    inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, Complex.real_smul] at h
-  simp only [Complex.coe_algebraMap] at h
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow]
-  exact_mod_cast h
+  have h := CStarAlgebra.norm_le_norm_of_le_of_nonneg
+    (ContinuousMap.le_def.1 (T.inner_map_map_le_norm_sq_smul s) x)
+    (ContinuousMap.le_def.1 (CStarModule.inner_self_nonneg (A := C(B, ℂ)) (x := T s)) x)
+  rw [smul_apply, norm_smul, ContinuousSection.norm_inner_self_apply,
+    ContinuousSection.norm_inner_self_apply, Real.norm_of_nonneg (by positivity), ← mul_pow] at h
+  exact le_of_sq_le_sq h (by positivity)
 
 /-- The value of `T s` at `x` depends only on the value of `s` at `x`. -/
 theorem apply_apply_congr
@@ -309,9 +308,10 @@ end HomEquiv
 
 /-! ### Unitaries and the choice of the metric -/
 
-/-- **The module unitary of an isometric isomorphism of bundles.** Linear isometric isomorphisms
-`u x : E x ≃ₗᵢ[ℂ] E' x` of the fibres which are continuous in charts give a unitary isomorphism
-`s ↦ (x ↦ u x (s x))` between the Hilbert modules of continuous sections. -/
+/-- **The module unitary of an isometric isomorphism of bundles.** Over a compact base, and for `E`
+of finite rank, linear isometric isomorphisms `u x : E x ≃ₗᵢ[ℂ] E' x` of the fibres which are
+continuous in charts give a unitary isomorphism `s ↦ (x ↦ u x (s x))` between the Hilbert modules of
+continuous sections. -/
 def IsContinuousBundleMap.cstarModuleUnitary [FiniteDimensional ℂ F] {u : ∀ x, E x ≃ₗᵢ[ℂ] E' x}
     (hu : IsContinuousBundleMap ℂ F F' id
       fun x ↦ ((u x).toContinuousLinearEquiv : E x →L[ℂ] E' x)) :
@@ -354,67 +354,66 @@ variable (U : CStarModuleUnitary C(B, ℂ) (ContinuousSection ℂ F E) (Continuo
 
 /-- **The isometric isomorphism of the fibres given by a module unitary** `U` between the Hilbert
 modules of continuous sections: it sends `s x` to `U s x`. -/
-def fiberIsometryEquiv (x : B) : E x ≃ₗᵢ[ℂ] E' x where
+def fiberLinearIsometryEquiv (x : B) : E x ≃ₗᵢ[ℂ] E' x where
   toLinearEquiv := .ofLinearMap (U.toAdjointableMap.fiberMap x) (U.symm.toAdjointableMap.fiberMap x)
     (by rw [← ContinuousLinearMap.toLinearMap_comp, ← AdjointableMap.fiberMap_comp]; simp)
     (by rw [← ContinuousLinearMap.toLinearMap_comp, ← AdjointableMap.fiberMap_comp]; simp)
   norm_map' v := by
     obtain ⟨s, rfl⟩ := ContinuousSection.exists_apply_eq (F := F) ℂ v
-    have h := congr($(U.inner_map_map s s) x)
-    simp only [ContinuousSection.inner_apply, inner_self_eq_norm_sq_to_K] at h
-    have h' : ‖U s x‖ ^ 2 = ‖s x‖ ^ 2 := by exact_mod_cast h
-    simpa using (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h'
+    have h := congr(‖$(U.inner_map_map s s) x‖)
+    rw [ContinuousSection.norm_inner_self_apply, ContinuousSection.norm_inner_self_apply] at h
+    simpa using (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
 @[simp]
-theorem fiberIsometryEquiv_apply (s : ContinuousSection ℂ F E) (x : B) :
-    U.fiberIsometryEquiv x (s x) = U s x := by
-  simp [fiberIsometryEquiv]
+theorem fiberLinearIsometryEquiv_apply (s : ContinuousSection ℂ F E) (x : B) :
+    U.fiberLinearIsometryEquiv x (s x) = U s x := by
+  simp [fiberLinearIsometryEquiv]
 
 @[simp]
-theorem fiberIsometryEquiv_symm (x : B) :
-    (U.fiberIsometryEquiv x).symm = U.symm.fiberIsometryEquiv x :=
+theorem fiberLinearIsometryEquiv_symm (x : B) :
+    (U.fiberLinearIsometryEquiv x).symm = U.symm.fiberLinearIsometryEquiv x :=
   LinearIsometryEquiv.ext fun v ↦ by
     obtain ⟨t, rfl⟩ := ContinuousSection.exists_apply_eq (F := F') ℂ v
-    rw [fiberIsometryEquiv_apply, LinearIsometryEquiv.symm_apply_eq, fiberIsometryEquiv_apply,
-      apply_symm_apply]
+    rw [fiberLinearIsometryEquiv_apply, LinearIsometryEquiv.symm_apply_eq,
+      fiberLinearIsometryEquiv_apply, apply_symm_apply]
 
 @[simp]
-theorem fiberIsometryEquiv_refl (x : B) :
-    (CStarModuleUnitary.refl C(B, ℂ) (ContinuousSection ℂ F E)).fiberIsometryEquiv x =
+theorem fiberLinearIsometryEquiv_refl (x : B) :
+    (CStarModuleUnitary.refl C(B, ℂ) (ContinuousSection ℂ F E)).fiberLinearIsometryEquiv x =
       .refl ℂ (E x) :=
   LinearIsometryEquiv.ext fun v ↦ by
     obtain ⟨s, rfl⟩ := ContinuousSection.exists_apply_eq (F := F) ℂ v
     simp
 
 @[simp]
-theorem fiberIsometryEquiv_trans
+theorem fiberLinearIsometryEquiv_trans
     (V : CStarModuleUnitary C(B, ℂ) (ContinuousSection ℂ F' E') (ContinuousSection ℂ F'' E''))
-    (x : B) : (U.trans V).fiberIsometryEquiv x =
-      (U.fiberIsometryEquiv x).trans (V.fiberIsometryEquiv x) :=
+    (x : B) : (U.trans V).fiberLinearIsometryEquiv x =
+      (U.fiberLinearIsometryEquiv x).trans (V.fiberLinearIsometryEquiv x) :=
   LinearIsometryEquiv.ext fun v ↦ by
     obtain ⟨s, rfl⟩ := ContinuousSection.exists_apply_eq (F := F) ℂ v
     simp
 
 /-- The fibre isometries of a module unitary are the fibre maps of its adjointable map. -/
-theorem coe_fiberIsometryEquiv (x : B) :
-    ((U.fiberIsometryEquiv x).toContinuousLinearEquiv : E x →L[ℂ] E' x) =
+theorem coe_fiberLinearIsometryEquiv (x : B) :
+    ((U.fiberLinearIsometryEquiv x).toContinuousLinearEquiv : E x →L[ℂ] E' x) =
       U.toAdjointableMap.fiberMap x :=
   (rfl)
 
-theorem isContinuousBundleMap_fiberIsometryEquiv : IsContinuousBundleMap ℂ F F' id
-    fun x ↦ ((U.fiberIsometryEquiv x).toContinuousLinearEquiv : E x →L[ℂ] E' x) := by
-  simpa only [coe_fiberIsometryEquiv] using U.toAdjointableMap.isContinuousBundleMap_fiberMap
+theorem isContinuousBundleMap_fiberLinearIsometryEquiv : IsContinuousBundleMap ℂ F F' id
+    fun x ↦ ((U.fiberLinearIsometryEquiv x).toContinuousLinearEquiv : E x →L[ℂ] E' x) := by
+  simpa only [coe_fiberLinearIsometryEquiv] using U.toAdjointableMap.isContinuousBundleMap_fiberMap
 
 @[simp]
-theorem cstarModuleUnitary_fiberIsometryEquiv [FiniteDimensional ℂ F] :
-    U.isContinuousBundleMap_fiberIsometryEquiv.cstarModuleUnitary = U :=
+theorem cstarModuleUnitary_fiberLinearIsometryEquiv [FiniteDimensional ℂ F] :
+    U.isContinuousBundleMap_fiberLinearIsometryEquiv.cstarModuleUnitary = U :=
   ext fun s ↦ ContinuousSection.ext fun x ↦ by simp
 
 @[simp]
-theorem fiberIsometryEquiv_cstarModuleUnitary [FiniteDimensional ℂ F]
+theorem fiberLinearIsometryEquiv_cstarModuleUnitary [FiniteDimensional ℂ F]
     {u : ∀ x, E x ≃ₗᵢ[ℂ] E' x} (hu : IsContinuousBundleMap ℂ F F' id
       fun x ↦ ((u x).toContinuousLinearEquiv : E x →L[ℂ] E' x))
-    (x : B) : hu.cstarModuleUnitary.fiberIsometryEquiv x = u x :=
+    (x : B) : hu.cstarModuleUnitary.fiberLinearIsometryEquiv x = u x :=
   LinearIsometryEquiv.ext fun v ↦ by
     obtain ⟨s, rfl⟩ := ContinuousSection.exists_apply_eq (F := F) ℂ v
     simp
@@ -443,7 +442,7 @@ theorem IsContinuousBundleMap.exists_linearIsometryEquiv [FiniteDimensional ℂ 
   have hT' : Function.Surjective T.adjoint := fun s ↦ ⟨S.adjoint s, by
     simpa using DFunLike.congr_fun (congrArg AdjointableMap.adjoint hST) s⟩
   exact ⟨_, (T.polarUnitary hT.denseRange
-    hT'.denseRange).isContinuousBundleMap_fiberIsometryEquiv⟩
+    hT'.denseRange).isContinuousBundleMap_fiberLinearIsometryEquiv⟩
 
 /-- **Independence of the metric.** The Hilbert `C(B, ℂ)`-modules of continuous sections of two
 Hermitian vector bundles of finite rank over a compact completely regular base, for instance a
@@ -453,7 +452,7 @@ theorem ContinuousSection.nonempty_cstarModuleUnitary_iff [FiniteDimensional ℂ
     Nonempty (CStarModuleUnitary C(B, ℂ) (ContinuousSection ℂ F E) (ContinuousSection ℂ F' E')) ↔
       ∃ e : ∀ x, E x ≃L[ℂ] E' x,
         IsContinuousBundleMap ℂ F F' id fun x ↦ (e x : E x →L[ℂ] E' x) := by
-  refine ⟨fun ⟨U⟩ ↦ ⟨_, U.isContinuousBundleMap_fiberIsometryEquiv⟩, fun ⟨e, he⟩ ↦ ?_⟩
+  refine ⟨fun ⟨U⟩ ↦ ⟨_, U.isContinuousBundleMap_fiberLinearIsometryEquiv⟩, fun ⟨e, he⟩ ↦ ?_⟩
   obtain ⟨u, hu⟩ := he.exists_linearIsometryEquiv
   exact ⟨hu.cstarModuleUnitary⟩
 

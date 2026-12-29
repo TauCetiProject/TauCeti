@@ -14,10 +14,10 @@ import TauCeti.Topology.VectorBundle.Hom
 
 A continuous section `A` of the bundle `Hom(E, E')` of continuous linear maps between two vector
 bundles over the same base is a bundle map over the identity which is continuous in charts
-(`TauCeti.isContinuousBundleMap_id_of_continuous_hom`). When `E` has finite rank the converse
-holds (`TauCeti.isContinuousBundleMap_id_iff_continuous_hom`), and continuity in charts is also
-continuity on total spaces (`TauCeti.isContinuousBundleMap_id_iff_continuous`). It follows that the
-inverse of a continuous family of isomorphisms of the fibres is again continuous
+(`TauCeti.isContinuousBundleMap_id_of_continuous_hom`). When the field is complete and `E` has
+finite rank, the converse holds (`TauCeti.isContinuousBundleMap_id_iff_continuous_hom`), continuity
+in charts is also continuity on total spaces (`TauCeti.isContinuousBundleMap_id_iff_continuous`),
+and the inverse of a continuous family of isomorphisms of the fibres is again continuous
 (`TauCeti.IsContinuousBundleMap.symm`).
 -/
 
@@ -48,8 +48,8 @@ section FiniteRank
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 
-/-- For a source bundle of finite rank, a bundle map over the identity is continuous in charts if
-and only if it is a continuous section of the bundle `Hom(E, E')`. -/
+/-- Over a complete field and for a source bundle of finite rank, a bundle map over the identity is
+continuous in charts if and only if it is a continuous section of the bundle `Hom(E, E')`. -/
 theorem isContinuousBundleMap_id_iff_continuous_hom {A : ∀ x, E x →L[𝕜] E' x} :
     IsContinuousBundleMap 𝕜 F F' id A ↔ Continuous fun x ↦
       TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) x (A x) := by
@@ -64,15 +64,15 @@ theorem isContinuousBundleMap_id_iff_continuous_hom {A : ∀ x, E x →L[𝕜] E
       ((trivializationAt F E x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E x₀))
       ((trivializationAt F' E' x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F' E' x₀)))
 
-/-- For a source bundle of finite rank, a bundle map over the identity is continuous in charts if
-and only if it is continuous on total spaces. -/
+/-- Over a complete field and for a source bundle of finite rank, a bundle map over the identity is
+continuous in charts if and only if it is continuous on total spaces. -/
 theorem isContinuousBundleMap_id_iff_continuous {A : ∀ x, E x →L[𝕜] E' x} :
     IsContinuousBundleMap 𝕜 F F' id A ↔
       Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (A z.proj z.snd) :=
   isContinuousBundleMap_id_iff_continuous_hom.trans (continuous_hom_bundle_iff A)
 
-/-- The fibrewise inverse of a bundle map over the identity consisting of isomorphisms is continuous
-in charts when the bundle map is. -/
+/-- Over a complete field and for a source bundle of finite rank, the fibrewise inverse of a bundle
+map over the identity consisting of isomorphisms is continuous in charts when the bundle map is. -/
 theorem IsContinuousBundleMap.symm {e : ∀ x, E x ≃L[𝕜] E' x}
     (he : IsContinuousBundleMap 𝕜 F F' id fun x ↦ (e x : E x →L[𝕜] E' x)) :
     IsContinuousBundleMap 𝕜 F' F id fun x ↦ ((e x).symm : E' x →L[𝕜] E x) :=

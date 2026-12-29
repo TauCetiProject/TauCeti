@@ -45,8 +45,8 @@ variable {𝕜 M F F' : Type*} [RCLike 𝕜] [TopologicalSpace M]
   [FiberBundle F' E'] [VectorBundle 𝕜 F' E'] [ContinuousFiberNorm F' E']
 
 /-- **The adjoint of a bundle map.** Let `A x : E x →L[𝕜] E' x` be a bundle map between vector
-bundles over the same base whose fibres are inner product spaces with a continuous norm. If `E` has
-finite rank and `A` is continuous in charts, so are the fibrewise adjoints
+bundles over the same base whose fibres are complete inner product spaces with a continuous norm. If
+`E` has finite rank and `A` is continuous in charts, so are the fibrewise adjoints
 `(A x)† : E' x →L[𝕜] E x`. -/
 theorem IsContinuousBundleMap.adjoint [FiniteDimensional 𝕜 F] {A : ∀ x, E x →L[𝕜] E' x}
     (hA : IsContinuousBundleMap 𝕜 F F' id A) :
