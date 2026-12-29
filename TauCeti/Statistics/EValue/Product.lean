@@ -87,9 +87,9 @@ theorem lintegral_le_mul_of_forall_lintegral_le (ha : a ≠ ∞) (hc : c ≠ ∞
   rw [← ENNReal.div_le_iff_le_mul (.inr ha) (.inl hc), ENNReal.div_eq_inv_mul]
   exact key c⁻¹ (ENNReal.inv_mul_le_one c)
 
-/-- Let `S` be a set of measures of mass at most `1`. If the integrals `∫⁻ Z / X ∂P` are bounded by
-a finite constant for the e-variables `Z` for `S`, in particular if `X` is a numeraire, then `X` is
-positive `P`-almost everywhere. -/
+/-- Let `S` be a set of measures of mass at most `1`, and let `X` be measurable. If the integrals
+`∫⁻ Z / X ∂P` are bounded by a finite constant for the e-variables `Z` for `S`, in particular if `X`
+is a numeraire, then `X` is positive `P`-almost everywhere. -/
 theorem ae_ne_zero_of_forall_lintegral_div_le (hS : ∀ μ ∈ S, μ univ ≤ 1) (hX : Measurable X)
     (ha : a ≠ ∞)
     (hXP : ∀ Z : 𝓧 → ℝ≥0∞, Measurable Z → (∀ μ ∈ S, ∫⁻ x, Z x ∂μ ≤ 1) → ∫⁻ x, Z x / X x ∂P ≤ a) :
@@ -128,19 +128,23 @@ theorem lintegral_prod_le_mul_of_forall_lintegral_le [SFinite Q]
   exact hZST μ hμ ν hν
 
 /-- **Products of e-variables.** If `X` is an e-variable for `S` and `Y` one for `T`, then
-`(x, y) ↦ X x * Y y` is an e-variable for the products `μ.prod ν` with `μ ∈ S` and `ν ∈ T`. -/
-theorem lintegral_prod_mul_le_one (hX : Measurable X) (hY : Measurable Y)
-    (hXS : ∀ μ ∈ S, ∫⁻ x, X x ∂μ ≤ 1) (hYT : ∀ ν ∈ T, ∫⁻ y, Y y ∂ν ≤ 1) :
+`(x, y) ↦ X x * Y y` is an e-variable for the products `μ.prod ν` with `μ ∈ S` and `ν ∈ T`. The
+bound on the integral, which is the statement here, does not need `X` and `Y` to be measurable. -/
+theorem lintegral_prod_mul_le_one (hXS : ∀ μ ∈ S, ∫⁻ x, X x ∂μ ≤ 1)
+    (hYT : ∀ ν ∈ T, ∫⁻ y, Y y ∂ν ≤ 1) :
     ∀ μ ∈ S, ∀ ν ∈ T, ∫⁻ z, X z.1 * Y z.2 ∂(μ.prod ν) ≤ 1 := by
   intro μ hμ ν hν
-  refine (lintegral_prod_le _).trans ?_
-  rw [lintegral_lintegral_mul hX.aemeasurable hY.aemeasurable]
-  exact mul_le_one (hXS μ hμ) (hYT ν hν)
+  refine (lintegral_prod_le _).trans ((lintegral_mono fun x ↦ ?_).trans (hXS μ hμ))
+  by_cases hx : X x = ∞
+  · simp [hx]
+  · rw [lintegral_const_mul' _ _ hx]
+    exact mul_le_of_le_one_right' (hYT ν hν)
 
-/-- Let `S` and `T` be sets of measures of mass at most `1`, and let `a` and `b` be finite. If
-`∫⁻ Z / X ∂P ≤ a` for the e-variables `Z` for `S` and `∫⁻ Z / Y ∂Q ≤ b` for the e-variables `Z` for
-`T`, then the ratios of the e-variables for the products `μ.prod ν`, `μ ∈ S` and `ν ∈ T`, to
-`X x * Y y` have integral at most `a * b` for `P.prod Q`. The measure `Q` is s-finite. -/
+/-- Let `S` and `T` be sets of measures of mass at most `1`, let `X` and `Y` be measurable, and let
+`a` and `b` be finite. If `∫⁻ Z / X ∂P ≤ a` for the e-variables `Z` for `S` and `∫⁻ Z / Y ∂Q ≤ b`
+for the e-variables `Z` for `T`, then the ratios of the e-variables for the products `μ.prod ν`,
+`μ ∈ S` and `ν ∈ T`, to `X x * Y y` have integral at most `a * b` for `P.prod Q`. The measure `Q` is
+s-finite. -/
 theorem lintegral_div_mul_le_mul [SFinite Q]
     (hS : ∀ μ ∈ S, μ univ ≤ 1) (hT : ∀ ν ∈ T, ν univ ≤ 1) (hX : Measurable X) (hY : Measurable Y)
     (ha : a ≠ ∞) (hb : b ≠ ∞)
@@ -269,10 +273,11 @@ theorem lintegral_pi_prod_le_one (hS : ∀ i, ∀ μ ∈ S i, SigmaFinite μ) (h
   rw [lintegral_fintype_prod_eq_prod μ hX]
   exact Finset.prod_le_one fun i _ ↦ hXS i _ (hμ i)
 
-/-- Let `S i` be sets of measures of mass at most `1`, let `P i` be σ-finite, and let the bounds
-`a i` be finite. If `∫⁻ Z / X i ∂(P i) ≤ a i` for every `i` and every e-variable `Z` for `S i`, then
-the ratios of the e-variables for the product measures `Measure.pi μ`, `μ i ∈ S i`, to
-`∏ i, X i (x i)` have integral at most `∏ i, a i` for `Measure.pi P`. -/
+/-- Let `S i` be sets of measures of mass at most `1`, let `P i` be σ-finite, let `X i` be
+measurable, and let the bounds `a i` be finite. If `∫⁻ Z / X i ∂(P i) ≤ a i` for every `i` and every
+e-variable `Z` for `S i`, then the ratios of the e-variables for the product measures
+`Measure.pi μ`, `μ i ∈ S i`, to `∏ i, X i (x i)` have integral at most `∏ i, a i` for
+`Measure.pi P`. -/
 theorem lintegral_div_prod_le_prod [∀ i, SigmaFinite (P i)]
     (hS : ∀ i, ∀ μ ∈ S i, μ univ ≤ 1) (hX : ∀ i, Measurable (X i)) (ha : ∀ i, a i ≠ ∞)
     (hXP : ∀ i, ∀ Z : 𝓧 i → ℝ≥0∞, Measurable Z → (∀ μ ∈ S i, ∫⁻ x, Z x ∂μ ≤ 1) →
@@ -283,8 +288,7 @@ theorem lintegral_div_prod_le_prod [∀ i, SigmaFinite (P i)]
   have hX0 (i : ι) := ae_ne_zero_of_forall_lintegral_div_le (hS i) (hX i) (ha i) (hXP i)
   have (i : ι) : SigmaFinite ((P i).withDensity fun x ↦ (X i x)⁻¹) :=
     .withDensity_of_ne_top ((hX0 i).mono fun x hx ↦ ENNReal.inv_ne_top.2 hx)
-  have hX0' : ∀ᵐ x ∂Measure.pi P, ∀ i, X i (x i) ≠ 0 := ae_all_iff.2 fun i ↦
-    (Measure.quasiMeasurePreserving_eval P i).ae (hX0 i)
+  have hX0' := Measure.ae_pi_of_ae hX0
   calc ∫⁻ x, Z x / ∏ i, X i (x i) ∂(Measure.pi P)
       = ∫⁻ x, (∏ i, (X i (x i))⁻¹) * Z x ∂(Measure.pi P) := by
         refine lintegral_congr_ae (hX0'.mono fun x hx ↦ ?_)

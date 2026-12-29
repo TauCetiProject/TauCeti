@@ -98,8 +98,8 @@ example :
               {z | ratio z.1 * ratio z.2 ≠ 0 ∧ ratio z.1 * ratio z.2 ≠ ∞} := by
   refine ⟨by norm_num, ?_, fun Z hZ ↦ ?_⟩
   · exact lintegral_prod_mul_le_one (S := {Ber(true, false, quarter)})
-      (T := {Ber(true, false, quarter)}) (measurable_of_finite _) (measurable_of_finite _)
-      (by simpa using lintegral_ratio_le_one) (by simpa using lintegral_ratio_le_one) _ rfl _ rfl
+      (T := {Ber(true, false, quarter)}) (by simpa using lintegral_ratio_le_one)
+      (by simpa using lintegral_ratio_le_one) _ rfl _ rfl
   · exact lintegral_div_mul_le_measure_prod (S := {Ber(true, false, quarter)})
       (T := {Ber(true, false, quarter)}) (by simp) (by simp)
       (measurable_of_finite _) (measurable_of_finite _)
