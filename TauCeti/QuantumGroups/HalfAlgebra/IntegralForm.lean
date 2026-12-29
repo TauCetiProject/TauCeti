@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.TensorProduct.Subalgebra
+import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 
 /-!
 # Lusztig's integral form of the half algebra
@@ -36,6 +37,7 @@ localization of `ℤ[v, v⁻¹]`.
 
 ## Main results
 
+* `TauCeti.halfDividedGenerator_mul_halfDividedGenerator`: the product of two divided powers.
 * `TauCeti.adjoin_range_halfDividedGenerator`: the divided powers generate the integral half.
 * `TauCeti.span_halfDividedForm_eq_top`: the integral half spans the half algebra over `K` if
   `ℤ[v, v⁻¹]` embeds in `K`; `TauCeti.span_halfDividedForm_eq_top_of_sub_inv_ne_zero` assumes only
@@ -93,6 +95,18 @@ theorem coe_halfDividedGenerator (i : ι) (n : ℕ) : (halfDividedGenerator D K 
 @[simp]
 theorem halfDividedGenerator_zero (i : ι) : halfDividedGenerator D K i 0 = 1 :=
   Subtype.ext (by simp)
+
+/-- The product `θᵢ^(a) θᵢ^(b) = [a + b choose a]ᵢ θᵢ^(a + b)` in the integral half, for every value
+of `v`. -/
+theorem halfDividedGenerator_mul_halfDividedGenerator (i : ι) (a b : ℕ) :
+    halfDividedGenerator D K i a * halfDividedGenerator D K i b =
+      QuantizedEnvelopingAlgebra.laurentQuantumBinomialAt D i (a + b) a •
+        halfDividedGenerator D K i (a + b) := by
+  refine Subtype.ext ?_
+  rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul K,
+    QuantizedEnvelopingAlgebra.algebraMap_laurentQuantumBinomialAt]
+  exact quantumDividedPower_halfGenerator_mul_quantumDividedPower_halfGenerator _ _
+    (cartanBraiding_self D v i) a b
 
 /-- The divided powers of the simple generators generate the integral half. -/
 theorem adjoin_range_halfDividedGenerator :

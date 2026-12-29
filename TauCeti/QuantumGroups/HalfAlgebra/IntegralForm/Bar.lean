@@ -18,6 +18,8 @@ is needed.
 
 ## Main definitions and results
 
+* `TauCeti.halfBar_algebraMap_laurentPolynomial`, `TauCeti.halfBar_mem_halfDividedForm`: the bar map
+  of the half algebra on the scalars in `ℤ[v, v⁻¹]`, and on the integral half.
 * `TauCeti.halfDividedBar`: the bar map of the integral half, a ring endomorphism.
 * `TauCeti.halfDividedBar_halfDividedGenerator`: it fixes the divided powers.
 * `TauCeti.halfDividedBar_smul`: it is semilinear for `v ↦ v⁻¹`.
@@ -43,63 +45,64 @@ local notation "χ" => cartanBraiding D (laurentParameter K)
 local notation "hχ" => cartanBraiding_symm D (laurentParameter K)
 
 variable {τ : K →+* K} (hτ : τ (laurentParameter K) = (laurentParameter K)⁻¹)
-  (hbar : ∀ i j, τ (cartanBraiding D (laurentParameter K) i j) *
-    cartanBraiding D (laurentParameter K) i j = 1)
 
 local notation "ψ" => halfBar (cartanBraiding D (laurentParameter K))
-  (cartanBraiding_symm D (laurentParameter K)) τ hbar
+  (cartanBraiding_symm D (laurentParameter K)) τ
+  (map_cartanBraiding_mul_cartanBraiding D (laurentParameter_ne_zero K) hτ)
 
-include hτ in
 private theorem halfBar_dividedPower (i : ι) (n : ℕ) :
     ψ (quantumDividedPower (v ^ D.symmetrizer i) (halfGenerator χ hχ i) n) =
       quantumDividedPower (v ^ D.symmetrizer i) (halfGenerator χ hχ i) n :=
   halfBar_quantumDividedPower_generator _ _ _ _ (by rw [map_pow, hτ, inv_pow]) i n
 
-include hτ in
-private theorem halfBar_laurent (a : ℤ[T;T⁻¹]) :
+/-- The bar map of the half algebra carries the scalar `a` of `ℤ[v, v⁻¹]` to its image under
+`v ↦ v⁻¹`. -/
+@[simp]
+theorem halfBar_algebraMap_laurentPolynomial (a : ℤ[T;T⁻¹]) :
     ψ (algebraMap ℤ[T;T⁻¹] _ a) = algebraMap ℤ[T;T⁻¹] _ (invert a) := by
   rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, halfBar_algebraMap,
     map_algebraMap_laurentPolynomial_int hτ, ← IsScalarTower.algebraMap_apply]
 
-include hτ in
-private theorem halfBar_mem {x : Half χ hχ} (hx : x ∈ halfDividedForm D K) :
+/-- The bar map of the half algebra preserves the integral half. -/
+theorem halfBar_mem_halfDividedForm {x : Half χ hχ} (hx : x ∈ halfDividedForm D K) :
     ψ x ∈ halfDividedForm D K := by
   rw [halfDividedForm_def] at hx
   induction hx using Algebra.adjoin_induction with
   | mem x hx =>
     obtain ⟨⟨i, n⟩, rfl⟩ := hx
-    rw [halfBar_dividedPower hτ hbar]
+    rw [halfBar_dividedPower hτ]
     exact quantumDividedPower_halfGenerator_mem_halfDividedForm D K i n
-  | algebraMap a => rw [halfBar_laurent hτ hbar]; exact algebraMap_mem _ _
+  | algebraMap a => rw [halfBar_algebraMap_laurentPolynomial hτ]; exact algebraMap_mem _ _
   | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
   | mul x y _ _ hx hy => rw [map_mul]; exact mul_mem hx hy
 
+variable (D) in
 /-- The bar map of the integral half, for a ring endomorphism `τ` of `K` with `τ v = v⁻¹`: the
 restriction of `halfBar`. -/
 noncomputable def halfDividedBar : halfDividedForm D K →+* halfDividedForm D K :=
-  (ψ).restrict (halfDividedForm D K) (halfDividedForm D K) fun _ ↦ halfBar_mem hτ hbar
+  (ψ).restrict (halfDividedForm D K) (halfDividedForm D K) fun _ ↦ halfBar_mem_halfDividedForm hτ
 
 @[simp]
 theorem coe_halfDividedBar (x : halfDividedForm D K) :
-    (halfDividedBar hτ hbar x : Half χ hχ) = halfBar χ hχ τ hbar x := (rfl)
+    (halfDividedBar D hτ x : Half χ hχ) = (ψ) x := (rfl)
 
 /-- The bar map fixes the divided powers `θᵢ^(n)`. -/
 @[simp]
 theorem halfDividedBar_halfDividedGenerator (i : ι) (n : ℕ) :
-    halfDividedBar hτ hbar (halfDividedGenerator D K i n) = halfDividedGenerator D K i n :=
-  Subtype.ext (by simpa using halfBar_dividedPower hτ hbar i n)
+    halfDividedBar D hτ (halfDividedGenerator D K i n) = halfDividedGenerator D K i n :=
+  Subtype.ext (by simpa using halfBar_dividedPower hτ i n)
 
 /-- The bar map of the integral half is semilinear for `v ↦ v⁻¹`. -/
 theorem halfDividedBar_smul (a : ℤ[T;T⁻¹]) (x : halfDividedForm D K) :
-    halfDividedBar hτ hbar (a • x) = invert a • halfDividedBar hτ hbar x := by
+    halfDividedBar D hτ (a • x) = invert a • halfDividedBar D hτ x := by
   rw [Algebra.smul_def, map_mul, Algebra.smul_def]
   congr 1
-  exact Subtype.ext (halfBar_laurent hτ hbar a)
+  exact Subtype.ext (halfBar_algebraMap_laurentPolynomial hτ a)
 
 /-- The bar map of the integral half is an involution, also if `τ` is not. -/
 @[simp]
 theorem halfDividedBar_halfDividedBar (x : halfDividedForm D K) :
-    halfDividedBar hτ hbar (halfDividedBar hτ hbar x) = x := by
+    halfDividedBar D hτ (halfDividedBar D hτ x) = x := by
   have hx : x ∈ Algebra.adjoin ℤ[T;T⁻¹] (Set.range fun p : ι × ℕ ↦
       halfDividedGenerator D K p.1 p.2) := adjoin_range_halfDividedGenerator D K ▸ Algebra.mem_top
   induction hx using Algebra.adjoin_induction with
