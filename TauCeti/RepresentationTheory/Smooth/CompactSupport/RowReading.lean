@@ -160,10 +160,11 @@ theorem comp_rowReadingHomeomorph_mul_right (e : m ≃ n) (h : GL n A)
         f.val (rowReadingHomeomorph e (x * (GeneralLinearGroup.reindex A e.symm h).val))) =
       fun x ↦ (compactlySupportedRep R (GL (k × n) A) _ M
         (kroneckerHom (1, inverseTranspose h)) f).val (rowReadingHomeomorph e x) := by
+  have hh : (GeneralLinearGroup.reindex A e.symm (inverseTranspose h)⁻¹).valᵀ =
+      (GeneralLinearGroup.reindex A e.symm h).val := by
+    simp [← map_inv]
   funext x
-  rw [compactlySupportedRep_apply_rowReadingHomeomorph, inv_one, Units.val_one, Matrix.one_mul,
-    coe_reindex, coe_reindex, ← map_inv, coe_inverseTranspose, inv_inv, transpose_reindex,
-    transpose_transpose]
+  rw [compactlySupportedRep_apply_rowReadingHomeomorph, inv_one, Units.val_one, Matrix.one_mul, hh]
 
 end Translate
 

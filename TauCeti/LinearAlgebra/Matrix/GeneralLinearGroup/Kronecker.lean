@@ -28,8 +28,7 @@ coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistrib
 of the columns, the factors act through their reindexings
 (`Matrix.GeneralLinearGroup.kroneckerHom_smul_equiv`, with the one-sided forms
 `Matrix.GeneralLinearGroup.kroneckerHom_smul_rows_equiv` and
-`Matrix.GeneralLinearGroup.kroneckerHom_smul_cols_equiv`), whose matrices are given by
-`Matrix.GeneralLinearGroup.coe_reindex`.
+`Matrix.GeneralLinearGroup.kroneckerHom_smul_cols_equiv`).
 It expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -225,11 +224,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
-
-/-- The matrix of a reindexed invertible matrix is the reindexed matrix. -/
-theorem coe_reindex (e : m ≃ n) (g : GL m R) :
-    (GeneralLinearGroup.reindex R e g).val = Matrix.reindex e e g.val := by
-  simp
 
 /-- With the rows read along `e : l ≃ m` and the columns along `e' : l' ≃ n`, the action of `(g, h)`
 on `m × n` vectors is `y ↦ g y hᵀ` on `l × l'` matrices, for `g` and `h` reindexed by `e` and

@@ -79,27 +79,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 open ReproducingModel
 
-section Reading
-
-variable {R a b n : Type*} [TopologicalSpace R] [CommRing R]
-
-/-- Translating a column datum by `(k, 1)` translates its reading by `k` reindexed by `σ`, so that
-same-section pairs read along `σ` are stable under these translations. -/
-private theorem translate_mem_sameSectionPairs [IsTopologicalRing R] [Fintype a] [DecidableEq a]
-    [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n] {H : Subgroup (GL a R)}
-    {K : Subgroup (GL b R)} {χ : MulChar R ℂ} {r : GL a R ⧸ H → GL a R}
-    {r' : GL b R ⧸ K → GL b R} (σ : b ⊕ a ≃ n) {Φ : Matrix a (b ⊕ a) R → ℂ}
-    {Ψ : LocallyConstant.compactlySupported ℂ (n × b → R) ℂ}
-    (h : (Φ, colReading ℂ ℂ σ Ψ) ∈ sameSectionPairs χ r r') (k : GL n R) :
-    (χ (GeneralLinearGroup.reindex R σ.symm k).val.det •
-        fun x ↦ Φ (x * (GeneralLinearGroup.reindex R σ.symm k).val),
-      colReading ℂ ℂ σ (compactlySupportedRep ℂ (GL (n × b) R) _ ℂ (kroneckerHom (k, 1)) Ψ)) ∈
-      sameSectionPairs χ r r' := by
-  rw [colReading_compactlySupportedRep]
-  exact sameSectionPairs.translate_mem h _
-
-end Reading
-
 namespace WeilData
 
 variable {Φ : CMType E} (W : WeilData Φ) (S : Finset (HeightOneSpectrum (𝓞 E)))
@@ -447,14 +426,14 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
           (g : GL n 𝔸ᶠ[E]))) : ℂ) *
         T (colReading ℂ ℂ σ Ψ) (x * adelicUnitaryGroup.ofFinite E s g) := by
   obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
-  have hp' := translate_mem_sameSectionPairs σ hp
-    (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))
+  have hp' := sameSectionPairs.translate_mem hp (GeneralLinearGroup.reindex _ σ.symm
+    (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))
   rw [comp_rowReadingHomeomorph_mul_right] at hp'
   have hdet : (GeneralLinearGroup.reindex _ σ.symm (GeneralLinearGroup.map
       (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))).val.det = GeneralLinearGroup.det
         (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])) := by
-    rw [GeneralLinearGroup.val_det_apply, coe_reindex, det_reindex_self]
-  rw [hT _ _ hp', map_smul, Pi.smul_apply, smul_eq_mul, hΛ, hdet,
+    simp [GeneralLinearGroup.val_det_apply]
+  rw [colReading_compactlySupportedRep, hT _ _ hp', map_smul, Pi.smul_apply, smul_eq_mul, hΛ, hdet,
     W.rowCharacter_mul_thetaLarge h₄ h₇ hθ v h hν hS σ f hg x, hT _ _ hp, hΛ f hs]
   -- the translate vanishes unless `xᵀ` has a left inverse
   intro y hy
@@ -518,7 +497,8 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     exact W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
       mem_unimodularFrames_iff.mp <| transpose_mem_unimodularFrames_of_rowReadingHomeomorph σ hs hx
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
-    exact hM.2 ⟨_, translate_mem_sameSectionPairs σ hp _⟩
+    rw [hM, colReading_compactlySupportedRep]
+    exact ⟨_, sameSectionPairs.translate_mem hp _⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨f, rfl, -⟩ := hpair hp
     rw [LinearMap.comp_apply, LinearMap.comp_apply]
